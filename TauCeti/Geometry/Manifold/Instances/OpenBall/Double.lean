@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Radial.Reflection
 public import TauCeti.Geometry.Manifold.Gluing.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -284,12 +285,10 @@ theorem mfderiv_doubleTransition_apply (hL : 0 ≤ L - ε) {x : X}
       mfderiv I I (doubleTransition hL) x v := Manifold.mfderiv_subtype_val_comp_apply v
   have h₂ : mfderiv I I (ι ∘ doubleTransition hL) x =
       mfderiv I I (radialReflect L ∘ ι) x := he.mfderiv_eq
-  have h₃ : mfderiv I I (radialReflect L ∘ ι) x v = mfderiv I I (radialReflect L) (x : V) v :=
-    Manifold.mfderiv_comp_subtype_val_apply v
-  have h₄ : mfderiv I I (radialReflect L) (x : V) v =
-      fderiv ℝ (radialReflect L) (x : V) v := DFunLike.congr_fun mfderiv_eq_fderiv v
+  have h₃ : mfderiv I I (radialReflect L ∘ ι) x v = fderiv ℝ (radialReflect L) (x : V) v :=
+    Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv (radialReflect L) x v
   have hx₀ := norm_ne_zero_iff.mp (hL.trans_lt ((mem_doubleTransition_source hL x).mp hx)).ne'
   exact h₁.symm.trans <| (DFunLike.congr_fun h₂ v).trans <|
-    h₃.trans <| h₄.trans (fderiv_radialReflect_apply L hx₀ v)
+    h₃.trans (fderiv_radialReflect_apply L hx₀ v)
 
 end TauCeti.OpenBall

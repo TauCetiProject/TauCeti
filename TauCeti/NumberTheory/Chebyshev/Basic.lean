@@ -43,7 +43,7 @@ this becomes a lower bound for that number of primes.
   at least `(θ(x) - θ(y)) / log B`.
 * `Chebyshev.theta_eq_sum_Ioc_ite`: `θ(x)` as a sum over all positive integers `n ≤ x` of the
   prime indicator times `log n`.
-* `Chebyshev.theta_ten`: `θ(10) = log 210`.
+* `Chebyshev.theta_ten`: `θ(10) = log 210`, and `Chebyshev.psi_three`: `ψ(3) = log 2 + log 3`.
 * `Chebyshev.psi_le_mul_log_four`: the unconditional bound `ψ x ≤ x log 4` for `x ≥ 0`. It
   follows Mathlib's `Chebyshev.theta_le_log4_mul_x`, with `Nat.lcmUpto_le_four_pow` in place of
   `primorial_le_four_pow`.
@@ -143,6 +143,12 @@ theorem theta_ten : θ 10 = log 210 := by
   rw [theta_eq_log_primorial, show ⌊(10 : ℝ)⌋₊ = 10 by norm_num,
     show primorial 10 = 210 by decide]
   norm_num
+
+/-- `ψ(3) = log 2 + log 3`: only the primes `2` and `3` contribute to `ψ(3)`. -/
+theorem psi_three : ψ 3 = log 2 + log 3 := by
+  rw [psi, show ⌊(3 : ℝ)⌋₊ = 3 by norm_num, show Ioc 0 3 = {1, 2, 3} by decide]
+  simp [ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two,
+    ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_three]
 
 /-- Chebyshev's bound for the second Chebyshev function: `ψ x ≤ x log 4` for every real
 cutoff `x ≥ 0`. -/

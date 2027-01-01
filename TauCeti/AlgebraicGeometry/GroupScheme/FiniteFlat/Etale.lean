@@ -8,8 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Projection
-import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
-import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
+import TauCeti.AlgebraicGeometry.GroupScheme.Unramified
 
 /-!
 # Étale finite flat commutative group schemes
@@ -38,22 +37,12 @@ instance etale_structureMap_baseChange (G : FiniteFlatCommGroupScheme S) (f : T 
 
 /-- A homomorphism from a connected finite flat group scheme to an étale one is trivial. -/
 theorem hom_eq_zero_of_etale [PreconnectedSpace H.carrier] [Etale Q.structureMap] (f : H ⟶ Q) :
-    f.hom = 0 := by
-  have hzero : (0 : Grp.mk H.toOver ⟶ Grp.mk Q.toOver).hom.hom = toUnit _ ≫ η[Q.toOver] := by
-    rw [Grp.zero_hom, Mon.zero_hom]
-  apply Grp.hom_ext
-  rw [hzero]
-  apply Over.OverMorphism.ext
-  cases isEmpty_or_nonempty S with
-  | inl _ =>
-    have : IsEmpty H.carrier := Function.isEmpty H.structureMap
-    exact (isInitialOfIsEmpty (X := H.carrier)).hom_ext _ _
-  | inr _ =>
-    -- Both homomorphisms agree on the unit section of `H`.
-    exact ext_of_preconnectedSpace_of_formallyUnramified (X := H.carrier) Q.structureMap
-      ((Over.w f.hom.hom.hom).trans (Over.w (toUnit H.toOver ≫ η[Q.toOver])).symm)
-      η[H.toOver].left (by
-        rw [← Over.comp_left, ← Over.comp_left, IsMonHom.one_hom, ← Category.assoc,
-          toUnit_unique (η[H.toOver] ≫ toUnit _) (𝟙 _), Category.id_comp])
+    f.hom = 0 :=
+  -- `H.carrier` and `Q.structureMap` are the underlying scheme of `H.toOver` and the structure
+  -- morphism of `Q.toOver` by definition.
+  have : PreconnectedSpace H.toOver.left := ‹PreconnectedSpace H.carrier›
+  have : Etale Q.toOver.hom := ‹Etale Q.structureMap›
+  have : IsFinite Q.toOver.hom := inferInstanceAs (IsFinite Q.structureMap)
+  CategoryTheory.Grp.eq_zero_of_preconnectedSpace_of_formallyUnramified f.hom
 
 end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme

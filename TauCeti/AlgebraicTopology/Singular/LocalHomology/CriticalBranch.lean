@@ -15,6 +15,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.DoublePoint
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.DoublePoint.Transverse
 import TauCeti.Analysis.Analytic.IsolatedCriticalPoints
 import TauCeti.Analysis.Analytic.PowBranch
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
@@ -68,6 +69,12 @@ Suppose moreover that `k ≥ 2` and that the critical branch is injective on a c
   (`eventually_finite_and_finsum_localIndex_criticalBranchSplitting`, in the namespace
   `TauCeti.HomologicalOrientation`). This is the general count of
   `TauCeti.AlgebraicTopology.Singular.LocalHomology.DoublePoint`.
+* **The double points can be made transverse.** The double points of the perturbed branch may still
+  be tangencies. A further small perturbation, whose derivative vanishes at the new double points so
+  that the derivatives of the holomorphic sheets there stay complex linear, gives a symplectic
+  immersion with transverse double points of local intersection number `1`, and there are exactly
+  as many of them as the local index above
+  (`TauCeti.HomologicalOrientation.exists_contDiff_ncard_doublePoints_eq_localIndex_dslope`).
 
 The double points are explicit when `p` is injective on the ball of radius `β.rIn`. This holds, for
 a small enough bump function, as soon as `p' 0 ≠ 0`, as for the cusp `z ↦ (z ^ 2, z ^ 3)`, where
@@ -123,6 +130,8 @@ The local intersection numbers are computed as in
   symplectic immersion.
 * `TauCeti.eventually_forall_mem_ball_of_criticalBranchSplitting_eq`: for small `ε` its double
   points in a compact set on which the critical branch is injective are close to the origin.
+* `TauCeti.eventually_forall_norm_criticalBranchSplitting_sub_lt`: for small `ε` it is `C¹`-close to
+  the critical branch, uniformly on `ℂ`.
 
 In the namespace `TauCeti.HomologicalOrientation`:
 
@@ -137,6 +146,9 @@ In the namespace `TauCeti.HomologicalOrientation`:
 * `eventually_finite_and_finsum_localIndex_criticalBranchSplitting`,
   `eventually_finsum_localIndex_criticalBranchSplitting_pos`: the double points of a general
   perturbed branch are finitely many and count positively, with that local index as their total.
+* `exists_contDiff_ncard_doublePoints_eq_localIndex_dslope`: a locally injective critical branch has
+  `C¹`-small perturbations near the origin which are symplectic immersions with only transverse
+  double points of local intersection number `1`, exactly as many as that local index.
 
 ## References
 
@@ -152,6 +164,7 @@ public section
 noncomputable section
 
 open Filter Finset Metric Module Topology
+open scoped ContDiff
 
 namespace TauCeti
 
@@ -222,6 +235,41 @@ theorem contDiff_uncurry_criticalBranchSplitting {n : ℕ∞} (hp : ContDiff ℝ
   rw [h]
   exact (contDiff_uncurry_tangencySplitting β k).smul
     (contDiff_const.prodMk (hp.comp contDiff_snd))
+
+variable (β k) in
+/-- **The perturbed branch is `C¹`-close to the critical branch** for small `ε`, uniformly on
+`ℂ`. -/
+theorem eventually_forall_norm_criticalBranchSplitting_sub_lt (hp : ContDiff ℝ 1 p) {δ : ℝ}
+    (hδ : 0 < δ) : ∀ᶠ ε in 𝓝 (0 : ℂ), ∀ z,
+      ‖criticalBranchSplitting β k ε p z - z ^ k • ((1 : ℂ), p z)‖ < δ ∧
+      ‖fderiv ℝ (criticalBranchSplitting β k ε p) z -
+        fderiv ℝ (fun z ↦ z ^ k • ((1 : ℂ), p z)) z‖ < δ := by
+  have hu : ContDiff ℝ 1 (Function.uncurry fun ε ↦ criticalBranchSplitting β k ε p) :=
+    contDiff_uncurry_criticalBranchSplitting β k hp
+  have hu' := continuous_fderiv_slice_right (f := fun ε ↦ criticalBranchSplitting β k ε p) hu
+  have h₀ := criticalBranchSplitting_zero_right β k p
+  have hc : Continuous fun q : ℂ × ℂ ↦
+      ‖criticalBranchSplitting β k q.1 p q.2 - q.2 ^ k • ((1 : ℂ), p q.2)‖ :=
+    (hu.continuous.sub ((continuous_snd.pow k).smul
+      (continuous_const.prodMk (hp.continuous.comp continuous_snd)))).norm
+  have hc' : Continuous fun q : ℂ × ℂ ↦ ‖fderiv ℝ (criticalBranchSplitting β k q.1 p) q.2 -
+      fderiv ℝ (fun z ↦ z ^ k • ((1 : ℂ), p z)) q.2‖ := by
+    refine (hu'.sub ?_).norm
+    simpa only [h₀, Function.comp_def] using hu'.comp (Continuous.prodMk_right (0 : ℂ) |>.comp
+      continuous_snd)
+  -- On the ball where the cutoff is supported use compactness; the branch is unchanged outside it.
+  filter_upwards [(isCompact_closedBall (0 : ℂ) β.rOut).eventually_forall_of_forall_eventually
+    (P := fun ε z ↦ ‖criticalBranchSplitting β k ε p z - z ^ k • ((1 : ℂ), p z)‖ < δ ∧
+      ‖fderiv ℝ (criticalBranchSplitting β k ε p) z -
+        fderiv ℝ (fun z ↦ z ^ k • ((1 : ℂ), p z)) z‖ < δ)
+    fun z _ ↦ (hc.continuousAt.eventually_lt continuousAt_const (by simpa [h₀] using hδ)).and
+      (hc'.continuousAt.eventually_lt continuousAt_const (by simpa [h₀] using hδ))] with ε hε z
+  by_cases hz : z ∈ closedBall (0 : ℂ) β.rOut
+  · exact hε z hz
+  · have hev := criticalBranchSplitting_eventuallyEq_pow (β := β) (k := k) (ε := ε) (p := p)
+      (z := z) (by simpa using hz)
+    rw [hev.fderiv_eq, hev.self_of_nhds]
+    simpa using hδ
 
 /-! ### Zeros and double points -/
 
@@ -363,16 +411,12 @@ private theorem eventually_forall_annulus_prod_stdComplexSymplecticForm_fderiv_p
         (fderiv ℝ (criticalBranchSplitting β k ε p) z 1)
         (fderiv ℝ (criticalBranchSplitting β k ε p) z Complex.I) := by
   have hpC : ContDiff ℝ 1 p := (hp.contDiff (n := 1)).restrict_scalars ℝ
-  have hs : IsOpen {L : ℂ →L[ℝ] ℂ × ℂ |
-      0 < stdComplexSymplecticForm.prod stdComplexSymplecticForm (L 1) (L Complex.I)} :=
-    isOpen_lt continuous_const (by
-      simp only [SymplecticForm.prod_apply, stdComplexSymplecticForm_eq_im_conj_mul]
-      fun_prop)
   -- For `ε = 0` the branch is holomorphic, with nonzero derivative away from the origin.
   refine ((isCompact_closedBall _ _).inter_right
     (isClosed_le continuous_const continuous_norm)).eventually_forall_fderiv_mem
     (f := fun ε ↦ criticalBranchSplitting β k ε p)
-    (contDiff_uncurry_criticalBranchSplitting β k hpC) hs fun z hz ↦ ?_
+    (contDiff_uncurry_criticalBranchSplitting β k hpC)
+    isOpen_setOf_prod_stdComplexSymplecticForm_pos fun z hz ↦ ?_
   rw [Set.mem_ofPred_eq, criticalBranchSplitting_zero_right]
   exact prod_stdComplexSymplecticForm_fderiv_pow_smul_prodMk_pos hk
     (ne_zero_of_norm_ne_zero (hr.trans_le hz.2).ne') (hp z)
@@ -775,6 +819,79 @@ theorem localIndex_dslope_pow_smul_prodMk_eq (hk : 2 ≤ k) (hp : Differentiable
   rw [← (hcount.2 F fun _ ↦ rfl).2]
   exact o.finsum_localIndex_criticalBranchSplitting_eq hn (fun _ ↦ rfl) hε₀ hε hp
     ((ball_subset_ball (half_le_self hr.le)).trans ball_subset_closedBall) hpK
+
+/-- **A critical branch perturbs to an immersed symplectic curve with transverse positive double
+points.** Let `k ≥ 2`, let `p` be holomorphic, and let the critical branch
+`u z = z ^ k • (1, p z)` be injective on a compact neighbourhood `K` of the origin. For every
+neighbourhood `N` of the origin there are smooth maps `v`, arbitrarily `C¹`-close to `u` and equal
+to it outside `N`, such that the standard symplectic form `ω ⊕ ω` is positive on the images of the
+oriented frame `(1, I)` under the derivative of `v`, at every point. In particular `v` is an
+immersion. It has finitely many double points in `K`, all transverse and with local intersection
+number `1`, and the number of ordered pairs `(z, w)` of distinct points of `K` with `v z = v w` is
+the local index at `(0, 0)` of the divided difference `D (z, w) = (u w - u z) / (w - z)` of the
+critical branch, which is positive by
+`TauCeti.HomologicalOrientation.localIndex_dslope_pow_smul_prodMk_pos`. -/
+theorem exists_contDiff_ncard_doublePoints_eq_localIndex_dslope (hk : 2 ≤ k)
+    (hp : Differentiable ℂ p) {K : Set ℂ} (hK : IsCompact K) (hK₀ : K ∈ 𝓝 0)
+    (hinj : K.InjOn fun z ↦ z ^ k • ((1 : ℂ), p z)) {N : Set ℂ} (hN : N ∈ 𝓝 0) {δ : ℝ}
+    (hδ : 0 < δ) (hD : ∀ q, D q = dslope (fun z ↦ z ^ k • ((1 : ℂ), p z)) q.1 q.2) :
+    ∃ v : ℂ → ℂ × ℂ, ContDiff ℝ ∞ v ∧ (∀ z ∉ N, v z = z ^ k • ((1 : ℂ), p z)) ∧
+      (∀ z, ‖v z - z ^ k • ((1 : ℂ), p z)‖ < δ ∧
+        ‖fderiv ℝ v z - fderiv ℝ (fun z ↦ z ^ k • ((1 : ℂ), p z)) z‖ < δ) ∧
+      (∀ z, 0 < stdComplexSymplecticForm.prod stdComplexSymplecticForm
+        (fderiv ℝ v z 1) (fderiv ℝ v z Complex.I)) ∧
+      {q ∈ K.offDiag | v q.1 = v q.2}.Finite ∧
+      (∀ q ∈ K.offDiag, v q.1 = v q.2 →
+        Function.Bijective ((fderiv ℝ v q.1).coprod (fderiv ℝ v q.2))) ∧
+      (∀ G : C(ℂ × ℂ, ℂ × ℂ), (∀ q ∈ K ×ˢ K, G q = v q.1 - v q.2) →
+        ∀ q ∈ K.offDiag, v q.1 = v q.2 → o.localIndex o G q = 1) ∧
+      ({q ∈ K.offDiag | v q.1 = v q.2}.ncard : ℤ) = o.localIndex o D (0, 0) := by
+  have hk₀ : k ≠ 0 := by omega
+  have hpC (n : ℕ∞) : ContDiff ℝ n p := (hp.contDiff (n := n)).restrict_scalars ℝ
+  obtain ⟨R, hR, hRN⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hN
+  let β : ContDiffBump (0 : ℂ) := ⟨R / 2, R, half_pos hR, half_lt_self hR⟩
+  obtain ⟨r₀, hr₀, hr₀K⟩ := Metric.mem_nhds_iff.1 hK₀
+  have hr : 0 < min r₀ β.rIn := lt_min hr₀ β.rIn_pos
+  -- First split the critical point, by a small `ε`.
+  obtain ⟨ε, ⟨⟨hcount, hball⟩, hclose⟩, hpos⟩ :=
+    ((((o.eventually_finite_and_finsum_localIndex_criticalBranchSplitting β hn hk hp hK hK₀ hinj
+      hD).and (nhdsWithin_le_nhds
+        (eventually_forall_mem_ball_of_criticalBranchSplitting_eq β hk₀ hp hK hinj hr))).and
+      (nhdsWithin_le_nhds (eventually_forall_norm_criticalBranchSplitting_sub_lt β k (hpC 1)
+        (half_pos hδ)))).and
+      (eventually_forall_prod_stdComplexSymplecticForm_fderiv_criticalBranchSplitting_pos β k hk₀
+        hp (eventually_deriv_ne_zero_of_injOn hk hp hK₀ hinj))).exists
+  set w := criticalBranchSplitting β k ε p
+  have hw : ContDiff ℝ ∞ w := contDiff_criticalBranchSplitting β k ε (hpC ⊤)
+  -- Then make its double points transverse, by a perturbation too small to destroy positivity.
+  have hnhds {q : ℂ × ℂ} (hq : q ∈ K.offDiag) (h : w q.1 = w q.2) :
+      ball 0 (min r₀ β.rIn) ∈ 𝓝 q.1 :=
+    isOpen_ball.mem_nhds (hball _ hq.1 _ hq.2.1 hq.2.2 h).1
+  obtain ⟨h, hh, -, hsupp, hsmall, hsymp, hfin, htrans, hidx⟩ :=
+    o.exists_contDiff_prod_stdComplexSymplecticForm_pos_ncard_doublePoints_eq hn
+      (hw.of_le (by simp)) hpos hK
+      (fun q hq h ↦ mem_of_superset (hnhds hq h) ((ball_subset_ball (min_le_left _ _)).trans hr₀K))
+      (fun q hq h ↦ mem_of_superset (hnhds hq h) fun z hz ↦
+        (hasDerivAt_criticalBranchSplitting_of_norm_lt
+          ((mem_ball_zero_iff.1 hz).trans_le (min_le_right _ _)) (hp z)).differentiableAt)
+      hcount.1 (N := closedBall 0 R) (fun q hq h ↦ mem_of_superset (hnhds hq h)
+        ((ball_subset_ball ((min_le_right _ _).trans β.rIn_lt_rOut.le)).trans
+          ball_subset_closedBall)) (half_pos hδ)
+  refine ⟨fun z ↦ w z + h z, hw.add hh, fun z hz ↦ ?_, fun z ↦ ⟨?_, ?_⟩, hsymp, hfin, htrans,
+    fun G hG ↦ (hidx ⟨fun q ↦ w q.1 - w q.2, by fun_prop⟩ G (fun _ _ ↦ rfl) hG).1, ?_⟩
+  · have hz' : z ∉ closedBall (0 : ℂ) R := fun hz' ↦ hz (hRN hz')
+    beta_reduce
+    rw [image_eq_zero_of_notMem_tsupport fun h' ↦ hz' (hsupp h'), add_zero]
+    exact criticalBranchSplitting_eq_of_rOut_le (not_le.1 fun h' ↦ hz' (by simpa using h')).le
+  · rw [add_sub_right_comm]
+    linarith [norm_add_le (w z - z ^ k • ((1 : ℂ), p z)) (h z), (hclose z).1, (hsmall z).1]
+  · rw [fderiv_fun_add (hw.differentiable (by simp) z) (hh.differentiable (by simp) z),
+      add_sub_right_comm]
+    linarith [norm_add_le (fderiv ℝ w z - fderiv ℝ (fun z ↦ z ^ k • ((1 : ℂ), p z)) z)
+      (fderiv ℝ h z), (hclose z).2, (hsmall z).2]
+  · let F : C(ℂ × ℂ, ℂ × ℂ) := ⟨fun q ↦ w q.1 - w q.2, by fun_prop⟩
+    let G : C(ℂ × ℂ, ℂ × ℂ) := ⟨fun q ↦ w q.1 + h q.1 - (w q.2 + h q.2), by fun_prop⟩
+    exact (hidx F G (fun _ _ ↦ rfl) fun _ _ ↦ rfl).2.trans (hcount.2 F fun _ ↦ rfl).2
 
 end HomologicalOrientation
 

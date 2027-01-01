@@ -77,8 +77,8 @@ parent and a child. -/
 theorem flipEquiv_iff_of_mem_increasingBinaryTrees {n : ℕ} {s t : BinaryTree (Fin n)}
     (hs : s ∈ increasingBinaryTrees n) (ht : t ∈ increasingBinaryTrees n) :
     s.FlipEquiv t ↔ ∀ a b, s.IsParent a b ↔ t.IsParent a b := by
+  rw [BinaryTree.flipEquiv_iff (nodup_inorder_of_mem_increasingBinaryTrees hs)]
   rw [mem_increasingBinaryTrees] at hs ht
-  rw [BinaryTree.flipEquiv_iff (hs.2.nodup_iff.2 (List.nodup_finRange n)),
-    and_iff_right (hs.2.trans ht.2.symm)]
+  rw [and_iff_right (hs.2.trans ht.2.symm)]
 
 end TauCeti

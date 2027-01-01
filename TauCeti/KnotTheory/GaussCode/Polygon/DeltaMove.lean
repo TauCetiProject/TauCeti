@@ -49,7 +49,7 @@ leaves `T`, and every other crossing is unchanged. The crossing has only slid al
 `x'` to `y'`, past no other crossing, and from `x` on edge `i` to `y`. It stays on the same side:
 the segment from `x` to `y` lies in `D` and the segment from `x'` to `y'` on edge `j`, which `D`
 does not meet, so their difference never crosses zero along the way
-(`Affine.Simplex.pos_iff_pos_of_disjoint`). It keeps its sign: the determinant of the edge
+(`TauCeti.pos_iff_pos_of_disjoint_affineSegment`). It keeps its sign: the determinant of the edge
 directions with `d`, as a function of the direction of the moving strand, vanishes on `y - x`, and
 this forces the old and new directions `a' - a` and `c - a` (or `a' - c`) to give determinants of
 the same sign. The codes are then compared by `Polygon.gaussCode_eq_of_strictMonoOn`, which allows
@@ -920,7 +920,7 @@ end CrossingTimesAux
 /-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: the
 correspondence `g` keeps over/under. At the moved crossing, `x` and `y` lie in `D` and `x'` and
 `y'` on edge `j`, which `D` does not meet, so the heights of `x` over `x'` and of `y` over `y'` have
-the same sign (`Affine.Simplex.pos_iff_pos_of_disjoint`); elsewhere `g` is the identity. -/
+the same sign (`TauCeti.pos_iff_pos_of_disjoint_affineSegment`); elsewhere `g` is the identity. -/
 private theorem exists_pos_smul_eq_vsub {i j : Fin n} {c : P}
     (hΔ : poly.IsDeltaMove ℝ i c) (ha : poly i ∉ poly.edgeSet ℝ j)
     (ha' : poly (finRotate n i) ∉ poly.edgeSet ℝ j) {g : P → P} {x x' y y' : P}
@@ -937,9 +937,9 @@ private theorem exists_pos_smul_eq_vsub {i j : Fin n} {c : P}
   rw [Polygon.edgeSet] at hdisj hx'j hy'j
   obtain ⟨h₁, hh₁⟩ := projAlong_eq_projAlong_iff.1 hπy
   have hheight {h₀ : ℝ} (hh₀ : h₀ • d = x -ᵥ x') : 0 < h₀ ↔ 0 < h₁ :=
-    hΔ.triangle.pos_iff_pos_of_disjoint
-      (fun z hz hzj ↦ Set.disjoint_left.mp hdisj hzj hz)
-      hxD hyD hx'j hy'j hh₀ hh₁
+    TauCeti.pos_iff_pos_of_disjoint_affineSegment
+      (hdisj.mono (TauCeti.affineSegment_subset_of_mem hx'j hy'j)
+        (hΔ.triangle.affineSegment_subset_closedInterior hxD hyD)).symm hh₀ hh₁
   have hsmulne : h₁ • d ≠ 0 := by
     rw [hh₁, vsub_ne_zero]
     exact hyy'

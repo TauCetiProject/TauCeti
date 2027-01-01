@@ -9,7 +9,9 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.ModulusChar
-import TauCeti.RepresentationTheory.Charpoly
+public import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.Matrix.Triangular.Factor
 import TauCeti.RepresentationTheory.OfGL
 
 /-!
@@ -35,6 +37,8 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 * `TauCeti.blockRadicalAd R b`: the representation `Ad(p) X = p X p⁻¹` of the block triangular group
   on `𝔫`.
 * `TauCeti.blockRadicalAdDet R b`: its determinant, with values in `Rˣ`.
+* `TauCeti.blockTriangularAd R b`: the representation `Ad(p) X = p X p⁻¹` of the block triangular
+  group on its own Lie algebra, the block triangular matrices.
 
 ## Main results
 
@@ -42,6 +46,8 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 * `TauCeti.blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup`: the determinant is trivial on
   `N`.
 * `TauCeti.blockRadicalAdDet_id`: the case of the upper triangular subgroup.
+* `TauCeti.detChar_blockTriangularAd_id`: for the upper triangular subgroup, the determinant of the
+  adjoint action on the whole Lie algebra is the same character.
 -/
 
 public section
@@ -116,6 +122,31 @@ theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangul
 
 end Radical
 
+section Parabolic
+
+variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (R : Type*) [CommRing R]
+  (b : m → α)
+
+/-- **The adjoint action of a parabolic subgroup of `GL_n` on its Lie algebra**: a block upper
+triangular `p` sends a block upper triangular `X` to `p X p⁻¹`. -/
+noncomputable def blockTriangularAd :
+    Representation R (blockTriangularGroup R b) (blockTriangularSubalgebra R R b).toSubmodule :=
+  (adRepresentation (blockTriangularGroup R b).subtype).subrepresentation _ fun p X hX ↦ by
+    simpa using ((mem_blockTriangularGroup_iff.1 p.property).mul
+      (mem_blockTriangularSubalgebra.1 ((Subalgebra.mem_toSubmodule _).1 hX))).mul
+        (mem_blockTriangularGroup_iff.1 (inv_mem p.property))
+
+variable {R b}
+
+/-- `blockTriangularAd R b p` sends `X` to `p X p⁻¹`. -/
+@[simp]
+theorem coe_blockTriangularAd_apply (p : blockTriangularGroup R b)
+    (X : (blockTriangularSubalgebra R R b).toSubmodule) :
+    (blockTriangularAd R b p X : Matrix m m R) = (p : GL m R).val * X * (p : GL m R)⁻¹.val := by
+  simp [blockTriangularAd]
+
+end Parabolic
+
 section Borel
 
 variable {m R : Type*} [Fintype m] [LinearOrder m] [CommRing R]
@@ -127,6 +158,34 @@ theorem blockRadicalAdDet_id (p : upperTriangularGroup m R) :
         (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) =
       borelModulusChar (MonoidHom.id Rˣ) (UpperTriangularGroup.diag p) := by
   simp [blockRadicalAdDet_eq_prod, borelModulusChar_apply]
+
+/-- **The determinant of the adjoint action of the upper triangular subgroup on its Lie algebra**
+is that of its action on the strictly upper triangular matrices, `∏_{i < j} p_i / p_j` in terms of
+the diagonal entries `p_i`: conjugation does not change the diagonal of an upper triangular
+matrix. -/
+theorem detChar_blockTriangularAd_id (p : upperTriangularGroup m R) :
+    (blockTriangularAd R (id : m → m)).detChar
+        (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) =
+      borelModulusChar (MonoidHom.id Rˣ) (UpperTriangularGroup.diag p) := by
+  rw [← blockRadicalAdDet_id]
+  set q := Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p
+  have hq : IsUpperTriangular (q : GL m R).val := mem_blockTriangularGroup_iff.1 q.property
+  let e := upperTriangularEquivProd m R
+  refine Units.ext ?_
+  rw [Representation.coe_detChar_apply, val_blockRadicalAdDet_apply,
+    ← LinearMap.det_conj (blockTriangularAd R id q) e, LinearMap.det_eq_det_snd_comp_comp_inr]
+  · congr 1
+    ext1 X
+    have h : e (blockTriangularAd R id q (e.symm (0, X))) = (0, blockRadicalAd R id q X) := by
+      rw [← e.eq_symm_apply]
+      exact Subtype.ext <| by simp [e]
+    simp [h]
+  · intro z
+    obtain ⟨X, rfl⟩ := e.surjective z
+    -- Conjugation by `q` does not change the diagonal of an upper triangular matrix.
+    simpa [e] using hq.diag_mul_mul_inv
+      (mem_blockTriangularSubalgebra.1 ((Subalgebra.mem_toSubmodule _).1 X.property))
+      (isUnits_det_units (q : GL m R))
 
 end Borel
 

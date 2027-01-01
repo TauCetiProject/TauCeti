@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.PeriodizedLaplacian
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 
@@ -19,7 +20,9 @@ densely defined nonnegative symmetric operator, and its Friedrichs extension
 `Subgroup.friedrichsLaplacian Γ` is a nonnegative self-adjoint operator on `L²(Γ \ ℍ, μ_Γ)`: the
 hyperbolic Laplacian of the orbifold `Γ \ ℍ`. It applies in particular to the congruence quotients
 `Γ₀(N) \ ℍ`. No condition is needed at the elliptic points: a periodization is smooth on `ℍ` and
-invariant, which is what smoothness on the orbifold means.
+invariant, which is what smoothness on the orbifold means. The closure of the energy `⟪Δ u, v⟫`
+on the periodizations is the closed Dirichlet form `Subgroup.dirichletForm Γ`, whose domain consists
+of the vectors of finite energy and whose operator is `Subgroup.friedrichsLaplacian Γ`.
 
 Density is proved by unfolding. If `u ∈ L²(Γ \ ℍ, μ_Γ)` is orthogonal to every periodization, then
 the lift of `u` to `ℍ`, a locally integrable function, integrates to zero against every test
@@ -45,6 +48,14 @@ of `z₀` the value `-2 (im z₀)²` multiplied by the order of the stabilizer o
 * `Subgroup.re_inner_friedrichsLaplacian_self_pos_iff`: `0 < re ⟪Δ u, u⟫` exactly when `Δ u ≠ 0`.
 * `Subgroup.exists_seq_tendsto_inner_friedrichsLaplacian`: every `u` in its domain is a limit of
   periodized test functions, together with the energies.
+* `Subgroup.dirichletForm`: the closed Dirichlet form of `Γ \ ℍ`, the closure of `⟪Δ u, v⟫` on the
+  periodized test functions; it is closed and nonnegative, represents `Δ`
+  (`Subgroup.operator_dirichletForm`) and equals `⟪Δ u, v⟫` on the domain of `Δ`
+  (`Subgroup.dirichletForm_form_eq_inner`).
+* `Subgroup.mem_domain_dirichletForm_iff`: the domain of the Dirichlet form consists of the limits
+  of periodized test functions that are Cauchy for the energy; on a periodized test function `φ` the
+  form is the pairing with the periodization of `Δ φ`
+  (`Subgroup.dirichletForm_form_periodizeLp_restrictTestFunction`).
 * `Subgroup.exists_friedrichsLaplacian_ne_zero`: `Δ u ≠ 0` for some periodized test function `u`.
 
 ## References
@@ -81,16 +92,7 @@ theorem dense_domain_periodizedLaplacian :
     (Γ.locallyIntegrable_comp_quotientMk hloc) fun φ ↦ ?_)
   have h0 := (Submodule.mem_orthogonal _ _).mp hu _
     (Γ.periodizeLp_restrictTestFunction_mem_domain φ)
-  rw [L2.inner_def] at h0
-  have hconj := Γ.integral_mul_periodize hloc (h := fun z ↦ conj (restrictTestFunction φ z))
-    ((restrictTestFunction φ).hasCompactSupport.comp_left (map_zero _))
-    (Complex.continuous_conj.comp (restrictTestFunction φ).continuous)
-  simp only [restrictTestFunction_apply] at hconj
-  rw [← hconj]
-  refine (integral_congr_ae ?_).trans h0
-  filter_upwards [Γ.coeFn_periodizeLp (restrictTestFunction φ)] with x hx
-  rw [hx, RCLike.inner_apply, ← periodize_conj]
-  simp only [restrictTestFunction_apply]
+  simpa only [inner_periodizeLp_left, restrictTestFunction_apply] using h0
 
 /-! ### The Friedrichs extension -/
 
@@ -170,6 +172,109 @@ theorem re_inner_friedrichsLaplacian_self_pos_iff {u : Γ.friedrichsLaplacian.do
   rw [(Γ.re_inner_friedrichsLaplacian_self_nonneg u).lt_iff_ne', ne_eq,
     Γ.isSelfAdjoint_friedrichsLaplacian.isFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero
       Γ.dense_domain_friedrichsLaplacian Γ.re_inner_friedrichsLaplacian_self_nonneg]
+
+/-! ### The closed Dirichlet form -/
+
+/-- **The closed Dirichlet form of `Γ \ ℍ`**: the closure of the energy `⟪Δ u, v⟫` on the
+periodizations of the test functions on `ℍ`. It is a closed nonnegative form on
+`L²(Γ \ ℍ, μ_Γ)` (`Subgroup.isClosed_dirichletForm`, `Subgroup.isLowerBound_dirichletForm`) whose
+operator is the hyperbolic Laplacian (`Subgroup.operator_dirichletForm`); its domain consists of the
+vectors of finite energy, the limits of periodized test functions that are Cauchy for the energy
+(`Subgroup.mem_domain_dirichletForm_iff`). -/
+def dirichletForm : TauCeti.SemiboundedForm ℂ (Lp ℂ 2 Γ.quotientVolume) :=
+  LinearPMap.friedrichsClosedForm Γ.isSymmetricBoundedBelow_periodizedLaplacian
+
+/-- `Subgroup.dirichletForm Γ` is the closure of the form of `Subgroup.periodizedLaplacian Γ`. -/
+theorem dirichletForm_eq_friedrichsClosedForm :
+    Γ.dirichletForm =
+      LinearPMap.friedrichsClosedForm Γ.isSymmetricBoundedBelow_periodizedLaplacian :=
+  (rfl)
+
+/-- **The Dirichlet form of `Γ \ ℍ` is closed.** -/
+theorem isClosed_dirichletForm : Γ.dirichletForm.IsClosed :=
+  LinearPMap.isClosed_friedrichsClosedForm _
+
+/-- **The Dirichlet form of `Γ \ ℍ` is nonnegative**: `0 ≤ re q(u, u)` on its domain. -/
+theorem isLowerBound_dirichletForm : Γ.dirichletForm.IsLowerBound 0 :=
+  LinearPMap.isLowerBound_friedrichsClosedForm _
+
+/-- The domain of the Dirichlet form of `Γ \ ℍ` is dense in `L²(Γ \ ℍ, μ_Γ)`. -/
+theorem dense_domain_dirichletForm :
+    Dense (Γ.dirichletForm.domain : Set (Lp ℂ 2 Γ.quotientVolume)) :=
+  LinearPMap.dense_domain_friedrichsClosedForm _ Γ.dense_domain_periodizedLaplacian
+
+/-- **The Dirichlet form of `Γ \ ℍ` represents the hyperbolic Laplacian.** -/
+theorem operator_dirichletForm :
+    Γ.dirichletForm.operator Γ.dense_domain_dirichletForm = Γ.friedrichsLaplacian :=
+  LinearPMap.operator_friedrichsClosedForm _ _
+
+/-- The domain of the hyperbolic Laplacian of `Γ \ ℍ` lies in the domain of its Dirichlet form. -/
+theorem domain_friedrichsLaplacian_le_domain_dirichletForm :
+    Γ.friedrichsLaplacian.domain ≤ Γ.dirichletForm.domain :=
+  LinearPMap.domain_friedrichsExtension_le_domain_friedrichsClosedForm _ _
+
+/-- **The domain of the Dirichlet form of `Γ \ ℍ`**: the vectors `u` of finite energy, that is, the
+limits in `L²(Γ \ ℍ, μ_Γ)` of periodizations `u_n` of test functions `φ_n` on `ℍ` that are Cauchy
+for the energy: `re ⟪Δ (u_n - u_m), u_n - u_m⟫ → 0` as `n, m → ∞`. -/
+theorem mem_domain_dirichletForm_iff {u : Lp ℂ 2 Γ.quotientVolume} :
+    u ∈ Γ.dirichletForm.domain ↔
+      ∃ φ : ℕ → 𝓓(TauCeti.upperHalfPlaneOpens, ℂ),
+        Tendsto (fun n ↦ Γ.periodizeLp (restrictTestFunction (φ n))) atTop (𝓝 u) ∧
+        Tendsto (fun p : ℕ × ℕ ↦
+          RCLike.re ⟪Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ p.1 - φ p.2)),
+            Γ.periodizeLp (restrictTestFunction (φ p.1 - φ p.2))⟫_ℂ) atTop (𝓝 0) := by
+  rw [dirichletForm_eq_friedrichsClosedForm, LinearPMap.mem_domain_friedrichsClosedForm_iff]
+  -- The energy of a difference of periodized test functions.
+  have key (φ : ℕ → 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) (p : ℕ × ℕ) :
+      RCLike.re ⟪Γ.periodizedLaplacian (⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ p.1)⟩ -
+          ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ p.2)⟩),
+        ((⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ p.1)⟩ -
+          ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ p.2)⟩ :
+            Γ.periodizedLaplacian.domain) : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ -
+        0 * ‖((⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ p.1)⟩ -
+          ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ p.2)⟩ :
+            Γ.periodizedLaplacian.domain) : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2 =
+      RCLike.re ⟪Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ p.1 - φ p.2)),
+        Γ.periodizeLp (restrictTestFunction (φ p.1 - φ p.2))⟫_ℂ := by
+    simp only [zero_mul, sub_zero, LinearPMap.map_sub, periodizedLaplacian_apply,
+      Submodule.coe_sub, map_sub]
+  constructor
+  · rintro ⟨s, hsu, hs⟩
+    choose φ hφ _ using fun n ↦ Γ.exists_periodizedLaplacian_eq (s n)
+    obtain rfl : s = fun n ↦ ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ n)⟩ :=
+      funext fun n ↦ Subtype.ext (hφ n).symm
+    exact ⟨φ, hsu, hs.congr (key φ)⟩
+  · rintro ⟨φ, hφu, hφ⟩
+    exact ⟨fun n ↦ ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain (φ n)⟩, hφu,
+      hφ.congr fun p ↦ (key φ p).symm⟩
+
+/-- The periodization of a test function on `ℍ` lies in the domain of the Dirichlet form of
+`Γ \ ℍ`. -/
+theorem periodizeLp_restrictTestFunction_mem_domain_dirichletForm
+    (φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) :
+    Γ.periodizeLp (restrictTestFunction φ) ∈ Γ.dirichletForm.domain :=
+  Γ.domain_friedrichsLaplacian_le_domain_dirichletForm
+    (Γ.periodizeLp_restrictTestFunction_mem_domain_friedrichsLaplacian φ)
+
+/-- On the domain of the hyperbolic Laplacian, the Dirichlet form of `Γ \ ℍ` is the pairing with the
+Laplacian: `q(u, v) = ⟪Δ u, v⟫`. -/
+@[simp]
+theorem dirichletForm_form_eq_inner (u : Γ.friedrichsLaplacian.domain)
+    (v : Γ.dirichletForm.domain) :
+    Γ.dirichletForm.form ⟨u, Γ.domain_friedrichsLaplacian_le_domain_dirichletForm u.property⟩ v =
+      ⟪Γ.friedrichsLaplacian u, (v : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ :=
+  LinearPMap.friedrichsClosedForm_form_eq_inner _ _ u v
+
+/-- On the periodization of a test function `φ` on `ℍ`, the Dirichlet form of `Γ \ ℍ` is the
+pairing with the periodization of `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. -/
+@[simp]
+theorem dirichletForm_form_periodizeLp_restrictTestFunction
+    (φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) (v : Γ.dirichletForm.domain) :
+    Γ.dirichletForm.form ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain_dirichletForm φ⟩ v =
+      ⟪Γ.periodizeLp (hyperbolicLaplacianTestFunction φ), (v : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ := by
+  rw [← friedrichsLaplacian_periodizeLp_restrictTestFunction]
+  exact Γ.dirichletForm_form_eq_inner
+    ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain_friedrichsLaplacian φ⟩ v
 
 /-! ### The Laplacian is not zero -/
 

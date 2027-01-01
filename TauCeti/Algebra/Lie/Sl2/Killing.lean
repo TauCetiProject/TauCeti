@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Killing.DualBasis
 public import TauCeti.Algebra.Lie.GeneralLinear.Radical
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.Algebra.Lie.Sl2.DiagonalCartan
+public import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 public import TauCeti.Algebra.Lie.Weights.InvariantForm
 
 import TauCeti.Algebra.Lie.SpecialLinear.Killing
@@ -27,6 +28,7 @@ with the weight `8`, so in the coordinate `t = λ(h)` the invariant form on weig
 
 ## Main results
 
+* `TauCeti.traceForm_slFinTwoBasis`: the values of the trace form on the standard basis.
 * `TauCeti.killingForm_slFinTwo_apply`: `κ(x, y) = 4 tr(x y)`.
 * `TauCeti.killingForm_slFinTwoBasis`: the values of the Killing form on the standard basis.
 * `TauCeti.neZero_two_of_isKilling_slFinTwo`: a nondegenerate Killing form excludes characteristic
@@ -53,6 +55,15 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
+/-- The trace form on the standard basis `(e, f, h)` of `sl₂`: `tr(e f) = tr(f e) = 1`,
+`tr(h h) = 2`, and all other pairings vanish. -/
+theorem traceForm_slFinTwoBasis (i j : Fin 3) :
+    SpecialLinear.traceForm R (Fin 2) (slFinTwoBasis R i) (slFinTwoBasis R j) =
+      ![![0, 1, 0], ![1, 0, 0], ![0, 0, 2]] i j := by
+  rw [SpecialLinear.traceForm_apply, slFinTwoBasis_apply, slFinTwoBasis_apply]
+  fin_cases i <;> fin_cases j <;>
+    norm_num [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
+
 /-- **The Killing form of `sl₂`** is four times the trace form of the standard representation. -/
 theorem killingForm_slFinTwo_apply (x y : SpecialLinear.sl (Fin 2) R) :
     killingForm R (SpecialLinear.sl (Fin 2) R) x y = 4 * (x.val * y.val).trace := by
@@ -64,9 +75,8 @@ theorem killingForm_slFinTwo_apply (x y : SpecialLinear.sl (Fin 2) R) :
 theorem killingForm_slFinTwoBasis (i j : Fin 3) :
     killingForm R (SpecialLinear.sl (Fin 2) R) (slFinTwoBasis R i) (slFinTwoBasis R j) =
       ![![0, 4, 0], ![4, 0, 0], ![0, 0, 8]] i j := by
-  rw [killingForm_slFinTwo_apply, slFinTwoBasis_apply, slFinTwoBasis_apply]
-  fin_cases i <;> fin_cases j <;>
-    norm_num [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [killingForm_slFinTwo_apply, ← SpecialLinear.traceForm_apply, traceForm_slFinTwoBasis]
+  fin_cases i <;> fin_cases j <;> norm_num
 
 end CommRing
 

@@ -11,6 +11,8 @@ public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Data.ZMod.Two
+import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
 # The Rédei value
@@ -49,10 +51,15 @@ the Artin symbol is not formalized here.
   `c'`.
 * `TauCeti.redeiValue_one`, `TauCeti.redeiValue_neg_one_eq_zero_iff`: the value at `1` is `0`, and
   the value at `-1` is `0` exactly when `F` is totally real.
+* `TauCeti.redeiValue_congr`: isomorphic Galois number fields have the same Rédei values.
 * `TauCeti.IsRedeiAdmissible.swap_left`, `TauCeti.IsRedeiAdmissible.swap_right`: admissibility is
   invariant under all permutations of `(a, b, c)`.
+* `TauCeti.IsRedeiAdmissible.not_isSquare_left`: the first entry of an admissible triple is not a
+  square in `ℚ`.
 * `TauCeti.IsRedeiAdmissible.pos_of_neg`: if the last entry of an admissible triple is negative,
   the other two are positive; together with the swap lemmas, at most one entry is negative.
+* `TauCeti.IsRedeiAdmissible.not_dvd_of_dvd_of_dvd`: no natural number other than `1` divides
+  all three entries of an admissible triple.
 
 ## References
 
@@ -238,6 +245,45 @@ theorem redeiValue_squarefreePart_mul {c c' : ℤ} (hc : Squarefree c) (hc' : Sq
 
 end RedeiValue
 
+/-! ### Invariance under isomorphism -/
+
+section Congr
+
+variable {F F' : Type*} [Field F] [Field F'] [NumberField F] [NumberField F'] [IsGalois ℚ F]
+
+/-- The split defect at a prime is an isomorphism invariant of Galois number fields. -/
+theorem splitDefect_congr (e : F ≃ₐ[ℚ] F') {p : ℕ} (hp : p.Prime) :
+    splitDefect F p = splitDefect F' p := by
+  have : IsGalois ℚ F' := IsGalois.of_algEquiv e
+  have := (Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp.ne_zero)).mpr
+    (Nat.prime_iff_prime_int.mp hp)
+  obtain ⟨⟨P, hP, hPp⟩⟩ := (Ideal.span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 F)
+  let e' : 𝓞 F ≃ₐ[ℤ] 𝓞 F' := (RingOfIntegers.mapRingEquiv (e : F ≃+* F')).toIntAlgEquiv
+  have hQ : (P.map (e' : 𝓞 F →+* 𝓞 F')).IsPrime :=
+    Ideal.map_isPrime_of_equiv (e' : 𝓞 F ≃+* 𝓞 F')
+  have hQp : (P.map (e' : 𝓞 F →+* 𝓞 F')).LiesOver (Ideal.span {(p : ℤ)}) :=
+    Ideal.map_equiv_liesOver P _ e'
+  have key : splitDefect F p = 0 ↔ splitDefect F' p = 0 := by
+    rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one P,
+      splitDefect_eq_zero_iff_inertiaDeg_eq_one (P.map (e' : 𝓞 F →+* 𝓞 F')),
+      Ideal.inertiaDeg_map_algEquiv]
+  exact ZMod.eq_iff_eq_zero_iff.mpr key
+
+omit [NumberField F] [NumberField F'] [IsGalois ℚ F] in
+/-- The archimedean defect is an isomorphism invariant. -/
+theorem archDefect_congr (e : F ≃+* F') (c : ℤ) :
+    archDefect F c = archDefect F' c := by
+  have key : archDefect F c = 0 ↔ archDefect F' c = 0 := by
+    rw [archDefect_eq_zero_iff, archDefect_eq_zero_iff, isTotallyReal_iff_ofRingEquiv e]
+  exact ZMod.eq_iff_eq_zero_iff.mpr key
+
+/-- **The Rédei value is an isomorphism invariant** of Galois number fields. -/
+theorem redeiValue_congr (e : F ≃ₐ[ℚ] F') (c : ℤ) : redeiValue F c = redeiValue F' c := by
+  rw [redeiValue_def, redeiValue_def, archDefect_congr (e : F ≃+* F'),
+    Finset.sum_congr rfl fun p hp ↦ splitDefect_congr e (Nat.prime_of_mem_primeFactors hp)]
+
+end Congr
+
 /-! ### Admissible triples -/
 
 /-- A triple `(a, b, c)` of integers is *Rédei admissible* when `a`, `b`, `c` are squarefree and
@@ -304,6 +350,12 @@ theorem swap_right (h : IsRedeiAdmissible a b c) : IsRedeiAdmissible a c b where
     rw [Int.gcd_assoc, Int.gcd_comm (Multiquadratic.fundamentalDiscriminant c), ← Int.gcd_assoc,
       h.gcd_fundamentalDiscriminant_eq_one]
 
+/-- The first entry of an admissible triple is not a square in `ℚ`. By
+`TauCeti.IsRedeiAdmissible.swap_left` and `TauCeti.IsRedeiAdmissible.swap_right`, neither are the
+others. -/
+theorem not_isSquare_left (h : IsRedeiAdmissible a b c) : ¬IsSquare (a : ℚ) :=
+  h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
+
 /-- **A negative last entry forces the others positive.** If the last entry of an admissible
 triple is negative, the first two are positive: the conic `a x² + c y² = 1` has no real point when
 `a, c < 0`. Together with `TauCeti.IsRedeiAdmissible.swap_left` and
@@ -314,6 +366,16 @@ theorem pos_of_neg (h : IsRedeiAdmissible a b c) (hc : c < 0) : 0 < a ∧ 0 < b 
       (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₁₃).resolve_right hc',
     by exact_mod_cast
       (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃).resolve_right hc'⟩
+
+/-- No natural number other than `1` divides all entries of an admissible triple. -/
+theorem not_dvd_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) {p : ℕ} (hp : p ≠ 1)
+    (hpb : (p : ℤ) ∣ b) (hpc : (p : ℤ) ∣ c) : ¬(p : ℤ) ∣ a := fun hpa ↦ by
+  have hdvd := Int.dvd_coe_gcd
+    (Int.dvd_coe_gcd (hpa.trans (Multiquadratic.dvd_fundamentalDiscriminant a))
+      (hpb.trans (Multiquadratic.dvd_fundamentalDiscriminant b)))
+    (hpc.trans (Multiquadratic.dvd_fundamentalDiscriminant c))
+  rw [h.gcd_fundamentalDiscriminant_eq_one] at hdvd
+  exact hp (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) hdvd)
 
 end IsRedeiAdmissible
 

@@ -1,0 +1,279 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+
+/-!
+# Box-counting dimension of harmonic and power-decay sequences
+
+For every real exponent `p > 0`, the sequence `{(n + 1) ^ (-p) | n : ℕ}` in `ℝ`, and hence also
+its compact closure `{0} ∪ {(n + 1) ^ (-p) | n : ℕ}`, has lower and upper box-counting dimension
+`(p + 1)⁻¹`. The first `N` points, where `N ≈ (p / (2 ε)) ^ (p + 1)⁻¹`, are pairwise separated
+by more than `2 ε` because consecutive gaps satisfy
+`p * (k + 2) ^ (-(p + 1)) < (k + 1) ^ (-p) - (k + 2) ^ (-p)`. Conversely, taking
+`N ≈ ε ^ (-(p + 1)⁻¹)` separates the sequence into `N` initial points and a tail contained in
+`[0, (N + 1) ^ (-p)]`, which is covered by `O(ε ^ (-(p + 1)⁻¹))` balls of radius `ε`.
+
+Specializing to `p = 1` shows that the compact countable set `{0} ∪ {1 / (n + 1) | n : ℕ}` has
+both box-counting dimensions equal to `1 / 2`, whereas its Hausdorff dimension is `0` by
+countability. Consequently, the inequality `dimH A ≤ lowerBoxDim A` can be strict even for a
+countable compact subset of `ℝ`, and neither box-counting dimension is countably stable.
+
+## Main results
+
+* `TauCeti.lowerBoxDim_range_add_one_rpow_neg` and `TauCeti.upperBoxDim_range_add_one_rpow_neg`:
+  for `p > 0`, the set `range fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)` has both box-counting dimensions
+  equal to `(ENNReal.ofReal (p + 1))⁻¹`.
+* `TauCeti.lowerBoxDim_harmonic` and `TauCeti.upperBoxDim_harmonic`: the harmonic set
+  `insert 0 (range fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹)` has lower and upper box-counting dimension
+  `2⁻¹`.
+* `TauCeti.exists_isCompact_countable_dimH_lt_lowerBoxDim`: there exists a countable compact
+  subset of `ℝ` with `dimH K < lowerBoxDim K`.
+* `TauCeti.not_lowerBoxDim_iUnion_eq_iSup` and `TauCeti.not_upperBoxDim_iUnion_eq_iSup`: neither
+  box-counting dimension is countably stable.
+
+## References
+
+* C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, Examples 1.1.4 and 1.2.7.
+-/
+
+public section
+
+open Filter Metric Set Topology
+open scoped ENNReal NNReal
+
+namespace TauCeti
+
+/-- The first `⌊(p / (2 * ε)) ^ (p + 1)⁻¹⌋₊` terms of `n ↦ (n + 1) ^ (-p)` are pairwise
+`(2 * ε)`-separated. -/
+private theorem isSeparated_image_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) {ε : ℝ≥0}
+    (hε : 0 < ε) :
+    IsSeparated (2 * ε) ((fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) ''
+      (Finset.range ⌊(p / (2 * (ε : ℝ))) ^ (p + 1)⁻¹⌋₊ : Set ℕ)) := by
+  set N : ℕ := ⌊(p / (2 * (ε : ℝ))) ^ (p + 1)⁻¹⌋₊
+  have hp1 : 0 < p + 1 := by linarith
+  have hanti := Real.strictAntiOn_rpow_Ioi_of_exponent_neg (neg_lt_zero.2 hp)
+  have hlt_dist {i j : ℕ} (hij : i < j) (hj : j < N) :
+      2 * (ε : ℝ) < dist (((i : ℝ) + 1) ^ (-p)) (((j : ℝ) + 1) ^ (-p)) := by
+    have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
+    have hi2N : (i : ℝ) + 2 ≤ (N : ℝ) := by exact_mod_cast (by omega : i + 2 ≤ N)
+    have hpow : (N : ℝ) ^ (p + 1) ≤ p / (2 * (ε : ℝ)) :=
+      (Real.le_rpow_inv_iff_of_pos hNpos.le (by positivity) hp1).mp (Nat.floor_le (by positivity))
+    have h2ε : 2 * (ε : ℝ) ≤ p * (N : ℝ) ^ (-(p + 1)) := by
+      rw [Real.rpow_neg hNpos.le, ← div_eq_mul_inv]
+      exact (le_div_comm₀ (Real.rpow_pos_of_pos hNpos _)
+        (mul_pos two_pos (NNReal.coe_pos.2 hε))).1 hpow
+    have hmono : p * (N : ℝ) ^ (-(p + 1)) ≤ p * ((i : ℝ) + 2) ^ (-(p + 1)) :=
+      mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_nonpos (by positivity) hi2N (by linarith)) hp.le
+    have hstep : p * ((i : ℝ) + 2) ^ (-(p + 1)) < ((i : ℝ) + 1) ^ (-p) - ((i : ℝ) + 2) ^ (-p) := by
+      have h := Real.mul_mul_add_rpow_neg_lt_rpow_neg_sub hp (x := (i : ℝ) + 1) (h := 1)
+        (by positivity) zero_lt_one
+      simpa only [mul_one, add_assoc, one_add_one_eq_two] using h
+    have hja : ((j : ℝ) + 1) ^ (-p) ≤ ((i : ℝ) + 2) ^ (-p) :=
+      hanti.antitoneOn (mem_Ioi.2 (by positivity)) (mem_Ioi.2 (by positivity))
+        (by exact_mod_cast (by omega : i + 2 ≤ j + 1))
+    linarith [Real.sub_le_dist (((i : ℝ) + 1) ^ (-p)) (((j : ℝ) + 1) ^ (-p))]
+  rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hne
+  have hreal : 2 * (ε : ℝ) < dist (((i : ℝ) + 1) ^ (-p)) (((j : ℝ) + 1) ^ (-p)) := by
+    rcases lt_or_gt_of_ne (fun h : i = j ↦
+      hne (congrArg (fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) h)) with hij | hji
+    · exact hlt_dist hij (Finset.mem_range.1 hj)
+    · rw [dist_comm]
+      exact hlt_dist hji (Finset.mem_range.1 hi)
+  have h2 : (2 * ε : ℝ≥0∞) = ENNReal.ofReal (2 * (ε : ℝ)) := by
+    simp [ENNReal.ofReal_mul]
+  rw [edist_dist, h2]
+  exact (ENNReal.ofReal_lt_ofReal_iff (dist_pos.2 hne)).2 hreal
+
+/-- Lower bound on the lower box-counting dimension of `{(n + 1) ^ (-p) | n : ℕ}`. -/
+private theorem le_lowerBoxDim_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) :
+    (ENNReal.ofReal (p + 1))⁻¹ ≤ lowerBoxDim (range fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) := by
+  have hp1 : 0 < p + 1 := by linarith
+  set q : ℝ≥0 := ⟨(p + 1)⁻¹, by positivity⟩
+  have hq : (ENNReal.ofReal (p + 1))⁻¹ = (q : ℝ≥0∞) := by
+    rw [← ENNReal.ofReal_inv_of_pos hp1, ← ENNReal.ofReal_coe_nnreal]
+    rfl
+  rw [hq]
+  set c : ℝ≥0∞ := ENNReal.ofReal (2⁻¹ * (p / 2) ^ (q : ℝ)) with hc_def
+  refine le_lowerBoxDim_of_eventually_mul_le (c := c) (ENNReal.ofReal_pos.2 (by positivity)).ne' ?_
+  set ε₀ : ℝ≥0 := NNReal.mk (p / 2) (by positivity)
+  have hε₀ : 0 < ε₀ := by
+    rw [← NNReal.coe_pos]
+    simp only [ε₀, NNReal.coe_mk]
+    exact half_pos hp
+  filter_upwards [Ioo_mem_nhdsGT hε₀] with ε ⟨hε0, hε⟩
+  set N : ℕ := ⌊(p / (2 * (ε : ℝ))) ^ (q : ℝ)⌋₊
+  have hge1 : (1 : ℝ) ≤ (p / (2 * (ε : ℝ))) ^ (q : ℝ) := by
+    have hε' : (ε : ℝ) < p / 2 := by
+      simpa only [ε₀, NNReal.coe_mk] using NNReal.coe_lt_coe.2 hε
+    have hdiv : 1 ≤ p / (2 * (ε : ℝ)) :=
+      (one_le_div (mul_pos two_pos (NNReal.coe_pos.2 hε0))).2 (by linarith)
+    exact Real.one_le_rpow hdiv q.coe_nonneg
+  have hNge : 2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ) ≤ (N : ℝ) := by
+    simpa only [N, div_eq_inv_mul] using (Nat.div_two_lt_floor hge1).le
+  have hinj : Function.Injective fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p) := fun _ _ h ↦ by
+    simpa using (Real.strictAntiOn_rpow_Ioi_of_exponent_neg (neg_lt_zero.2 hp)).injOn
+      (mem_Ioi.2 (by positivity)) (mem_Ioi.2 (by positivity)) h
+  have hcard : ((fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) '' (Finset.range N : Set ℕ)).encard = N := by
+    rw [hinj.encard_image, Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
+  have hN_le : (N : ℝ≥0∞) ≤ coveringNumber ε (range fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) := by
+    rw [← ENat.toENNReal_coe, ← hcard]
+    exact ENat.toENNReal_le.2 <|
+      ((isSeparated_image_range_add_one_rpow_neg hp hε0).encard_le_packingNumber
+        (image_subset_range _ _)).trans <|
+      (packingNumber_two_mul_le_externalCoveringNumber ε _).trans
+        (externalCoveringNumber_le_coveringNumber ε _)
+  have hfactor : 2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ) =
+      2⁻¹ * (p / 2) ^ (q : ℝ) * (ε : ℝ)⁻¹ ^ (q : ℝ) := by
+    rw [show p / (2 * (ε : ℝ)) = p / 2 * (ε : ℝ)⁻¹ by field_simp,
+      Real.mul_rpow (by positivity) (inv_pos.2 (NNReal.coe_pos.2 hε0)).le, mul_assoc]
+  have hlhs : c * (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) =
+      ENNReal.ofReal (2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ)) := by
+    rw [hfactor, ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_inv_rpow (NNReal.coe_pos.2 hε0), ENNReal.ofReal_coe_nnreal, hc_def]
+  have hle : ENNReal.ofReal (2⁻¹ * (p / (2 * (ε : ℝ))) ^ (q : ℝ)) ≤ N := by
+    rw [← ENNReal.ofReal_natCast]
+    exact ENNReal.ofReal_le_ofReal hNge
+  exact (hlhs.trans_le hle).trans hN_le
+
+/-- Covering-number bound on the tail `{(n + 1) ^ (-p) | n ≥ N}` where
+`N = ⌊ε ^ (-(p + 1)⁻¹)⌋₊`. -/
+private theorem coveringNumber_tail_add_one_rpow_neg_le {p : ℝ} (hp : 0 < p) {ε : ℝ≥0}
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
+    (coveringNumber ε ((fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) ''
+      Ici ⌊(ε : ℝ)⁻¹ ^ (p + 1)⁻¹⌋₊) : ℝ≥0∞) ≤ 3 * (ε : ℝ≥0∞)⁻¹ ^ (p + 1)⁻¹ := by
+  have hp1 : 0 < p + 1 := by linarith
+  have hεr : (0 : ℝ) < ε := NNReal.coe_pos.2 hε0
+  set N : ℕ := ⌊(ε : ℝ)⁻¹ ^ (p + 1)⁻¹⌋₊
+  set γ : ℝ≥0 := NNReal.mk (p / (p + 1)) (by positivity)
+  have hγ1 : γ ≤ 1 := by
+    rw [← NNReal.coe_le_coe]
+    simp only [γ, NNReal.coe_mk, NNReal.coe_one]
+    exact (div_le_one hp1).2 (by linarith)
+  have htail_sub : (fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) '' Ici N ⊆
+      closedBall (0 : ℝ) (1 * ε ^ (γ : ℝ) : ℝ≥0) := by
+    rintro _ ⟨n, hn, rfl⟩
+    rw [mem_closedBall, dist_zero_right, Real.norm_of_nonneg (by positivity)]
+    have hle : (ε : ℝ)⁻¹ ^ (p + 1)⁻¹ ≤ (n : ℝ) + 1 :=
+      (Nat.lt_floor_add_one _).le.trans (by exact_mod_cast Nat.add_le_add_right hn 1)
+    calc ((n : ℝ) + 1) ^ (-p)
+        ≤ ((ε : ℝ)⁻¹ ^ (p + 1)⁻¹) ^ (-p) :=
+          (Real.strictAntiOn_rpow_Ioi_of_exponent_neg (neg_lt_zero.2 hp)).antitoneOn
+            (mem_Ioi.2 (by positivity)) (mem_Ioi.2 (by positivity)) hle
+      _ = (ε : ℝ) ^ (p / (p + 1)) := by
+          rw [← Real.rpow_mul (by positivity), Real.inv_rpow hεr.le, ← Real.rpow_neg hεr.le]
+          congr 1; field_simp
+      _ = ((1 * ε ^ (γ : ℝ) : ℝ≥0) : ℝ) := by simp only [one_mul, NNReal.coe_rpow, γ, NNReal.coe_mk]
+  have h1γ : ((1 - γ : ℝ≥0) : ℝ) = (p + 1)⁻¹ := by
+    rw [NNReal.coe_sub hγ1]
+    simp only [γ, NNReal.coe_one, NNReal.coe_mk]
+    field_simp; ring
+  have h3 : (1 + 2 : ℝ≥0∞) = 3 := by norm_num
+  simpa only [Module.finrank_self, Nat.cast_one, one_mul, pow_one, ENNReal.coe_one, mul_one, h1γ,
+    h3] using coveringNumber_le_of_subset_closedBall_mul_rpow (C := 1) (γ := γ) hε1 htail_sub
+
+/-- Upper bound on the upper box-counting dimension of `{(n + 1) ^ (-p) | n : ℕ}`. -/
+private theorem upperBoxDim_range_add_one_rpow_neg_le {p : ℝ} (hp : 0 < p) :
+    upperBoxDim (range fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) ≤ (ENNReal.ofReal (p + 1))⁻¹ := by
+  have hp1 : 0 < p + 1 := by linarith
+  set q : ℝ≥0 := ⟨(p + 1)⁻¹, by positivity⟩
+  have hq : (ENNReal.ofReal (p + 1))⁻¹ = (q : ℝ≥0∞) := by
+    rw [← ENNReal.ofReal_inv_of_pos hp1, ← ENNReal.ofReal_coe_nnreal]
+    rfl
+  rw [hq]
+  refine upperBoxDim_le_of_eventually_le_mul (C := 4) (by norm_num) ?_
+  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with ε ⟨hε0, hε1⟩
+  set a : ℕ → ℝ := fun n ↦ ((n : ℝ) + 1) ^ (-p)
+  set N : ℕ := ⌊(ε : ℝ)⁻¹ ^ (q : ℝ)⌋₊
+  have hsplit : range a = a '' (Finset.range N : Set ℕ) ∪ a '' Ici N := by
+    rw [Finset.coe_range, ← Set.compl_Iio, Set.image_union_image_compl_eq_range]
+  have hhead : (coveringNumber ε (a '' (Finset.range N : Set ℕ)) : ℝ≥0∞) ≤
+      (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) :=
+    calc (coveringNumber ε (a '' (Finset.range N : Set ℕ)) : ℝ≥0∞)
+        ≤ (a '' (Finset.range N : Set ℕ)).encard :=
+          ENat.toENNReal_le.2 (coveringNumber_le_encard_self _)
+      _ ≤ (Finset.range N : Set ℕ).encard := ENat.toENNReal_le.2 (Set.encard_image_le _ _)
+      _ = ENNReal.ofReal (N : ℝ) := by
+          rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_range, ENat.toENNReal_coe,
+            ENNReal.ofReal_natCast]
+      _ ≤ ENNReal.ofReal ((ε : ℝ)⁻¹ ^ (q : ℝ)) :=
+          ENNReal.ofReal_le_ofReal (Nat.floor_le (by positivity))
+      _ = (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) := by
+          rw [ENNReal.ofReal_inv_rpow (NNReal.coe_pos.2 hε0), ENNReal.ofReal_coe_nnreal]
+  calc (coveringNumber ε (range a) : ℝ≥0∞)
+      ≤ (coveringNumber ε (a '' (Finset.range N : Set ℕ)) : ℝ≥0∞) +
+          (coveringNumber ε (a '' Ici N) : ℝ≥0∞) := by
+        rw [hsplit, ← ENat.toENNReal_add]
+        exact ENat.toENNReal_le.2 (coveringNumber_union_le ε _ _)
+    _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) + 3 * (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) :=
+        add_le_add hhead (coveringNumber_tail_add_one_rpow_neg_le hp hε0 hε1)
+    _ = 4 * (ε : ℝ≥0∞)⁻¹ ^ (q : ℝ) := by ring
+
+/-- For `p > 0`, the power-decay sequence `{(n + 1) ^ (-p) | n : ℕ}` in `ℝ` has lower
+box-counting dimension `(p + 1)⁻¹`. -/
+theorem lowerBoxDim_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) :
+    lowerBoxDim (range fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) = (ENNReal.ofReal (p + 1))⁻¹ :=
+  le_antisymm (lowerBoxDim_le_upperBoxDim.trans (upperBoxDim_range_add_one_rpow_neg_le hp))
+    (le_lowerBoxDim_range_add_one_rpow_neg hp)
+
+/-- For `p > 0`, the power-decay sequence `{(n + 1) ^ (-p) | n : ℕ}` in `ℝ` has upper
+box-counting dimension `(p + 1)⁻¹`. -/
+theorem upperBoxDim_range_add_one_rpow_neg {p : ℝ} (hp : 0 < p) :
+    upperBoxDim (range fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p)) = (ENNReal.ofReal (p + 1))⁻¹ :=
+  le_antisymm (upperBoxDim_range_add_one_rpow_neg_le hp)
+    ((le_lowerBoxDim_range_add_one_rpow_neg hp).trans lowerBoxDim_le_upperBoxDim)
+
+/-- The countable compact harmonic set `{0} ∪ {1 / (n + 1) | n : ℕ}` in `ℝ` has lower
+box-counting dimension `1 / 2` (Bishop and Peres, Example 1.1.4). -/
+theorem lowerBoxDim_harmonic :
+    lowerBoxDim (insert 0 (range fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹)) = 2⁻¹ := by
+  rw [lowerBoxDim_insert]
+  have h : (ENNReal.ofReal (1 + 1))⁻¹ = (2 : ℝ≥0∞)⁻¹ := by norm_num
+  simpa [Real.rpow_neg_one, h] using lowerBoxDim_range_add_one_rpow_neg zero_lt_one
+
+/-- The countable compact harmonic set `{0} ∪ {1 / (n + 1) | n : ℕ}` in `ℝ` has upper
+box-counting dimension `1 / 2` (Bishop and Peres, Example 1.1.4). -/
+theorem upperBoxDim_harmonic :
+    upperBoxDim (insert 0 (range fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹)) = 2⁻¹ := by
+  rw [upperBoxDim_insert]
+  have h : (ENNReal.ofReal (1 + 1))⁻¹ = (2 : ℝ≥0∞)⁻¹ := by norm_num
+  simpa [Real.rpow_neg_one, h] using upperBoxDim_range_add_one_rpow_neg zero_lt_one
+
+/-- There exists a countable compact subset of `ℝ` whose Hausdorff dimension is strictly smaller
+than its lower box-counting dimension (Bishop and Peres, Example 1.2.7). -/
+theorem exists_isCompact_countable_dimH_lt_lowerBoxDim :
+    ∃ K : Set ℝ, IsCompact K ∧ K.Countable ∧ dimH K < lowerBoxDim K := by
+  refine ⟨insert 0 (range fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹), ?_, (countable_range _).insert 0, ?_⟩
+  · simpa [one_div] using
+      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).isCompact_insert_range
+  · rw [dimH_countable ((countable_range _).insert 0), lowerBoxDim_harmonic]
+    exact ENNReal.inv_pos.2 ENNReal.ofNat_ne_top
+
+/-- The lower box-counting dimension is not countably stable (Bishop and Peres, Example 1.2.7). -/
+theorem not_lowerBoxDim_iUnion_eq_iSup :
+    ¬ ∀ s : ℕ → Set ℝ, lowerBoxDim (⋃ n, s n) = ⨆ n, lowerBoxDim (s n) := by
+  intro h
+  have h0 := h fun n : ℕ ↦ {((n : ℝ) + 1)⁻¹}
+  rw [iUnion_singleton_eq_range, ← lowerBoxDim_insert 0, lowerBoxDim_harmonic] at h0
+  simp only [lowerBoxDim_singleton, iSup_const] at h0
+  exact (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top).ne' h0
+
+/-- The upper box-counting dimension is not countably stable (Bishop and Peres, Example 1.2.7). -/
+theorem not_upperBoxDim_iUnion_eq_iSup :
+    ¬ ∀ s : ℕ → Set ℝ, upperBoxDim (⋃ n, s n) = ⨆ n, upperBoxDim (s n) := by
+  intro h
+  have h0 := h fun n : ℕ ↦ {((n : ℝ) + 1)⁻¹}
+  rw [iUnion_singleton_eq_range, ← upperBoxDim_insert 0, upperBoxDim_harmonic] at h0
+  simp only [upperBoxDim_singleton, iSup_const] at h0
+  exact (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top).ne' h0
+
+end TauCeti

@@ -19,7 +19,7 @@ import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.CStarAlgebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Data.Matrix.Basis
-import TauCeti.MeasureTheory.Group.TranslationDeriv
+import TauCeti.MeasureTheory.Group.Translation.Deriv
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.Algebra.UnitaryGroup
