@@ -130,7 +130,6 @@ theorem pairingIn_indexEquiv (f : P.Hom P₂) (S : Type*) [CommRing S] [Algebra 
 
 /-- The weight map of a root-pairing homomorphism maps the `S`-span of the roots onto the `S`-span
 of the target roots, for any scalar ring `S` compatible with `R`. -/
-@[simp]
 theorem map_rootSpan {S : Type*} [CommRing S] [Module S M] [Module S M₂]
     [LinearMap.CompatibleSMul M M₂ S R] (f : P.Hom P₂) :
     (P.rootSpan S).map (f.weightMap.restrictScalars S) = P₂.rootSpan S := by
@@ -139,7 +138,6 @@ theorem map_rootSpan {S : Type*} [CommRing S] [Module S M] [Module S M₂]
 
 /-- The contravariant coweight map of a root-pairing homomorphism maps the `S`-span of the target
 coroots onto the `S`-span of the source coroots, for any scalar ring `S` compatible with `R`. -/
-@[simp]
 theorem map_corootSpan {S : Type*} [CommRing S] [Module S N] [Module S N₂]
     [LinearMap.CompatibleSMul N₂ N S R] (f : P.Hom P₂) :
     (P₂.corootSpan S).map (f.coweightMap.restrictScalars S) = P.corootSpan S := by
