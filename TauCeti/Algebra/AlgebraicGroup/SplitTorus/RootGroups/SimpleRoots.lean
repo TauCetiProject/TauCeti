@@ -78,11 +78,12 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
   simple root by a rational point in `simpleRootTorusSubgroup`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot`: the
   group `simpleRootTorusSubgroup` is Zariski dense over every infinite field.
-* `TauCeti.SplitMaximalTorus.RootGroups.simpleRootTorusSubgroup_eq_top`: over an algebraically
-  closed field, `simpleRootTorusSubgroup` is the group of all rational points.
-* `TauCeti.SplitMaximalTorus.RootGroups.sup_iSup_range_rootPoints_reflectionPerm_eq_top`: over an
-  algebraically closed field, a subgroup which contains the torus and the root groups of the simple
-  roots generates the whole group together with the root groups of their negatives.
+* `TauCeti.SplitMaximalTorus.RootGroups.simpleRootTorusSubgroup_eq_top`: for a connected group
+  over an algebraically closed field, `simpleRootTorusSubgroup` is the group of all rational points.
+* `TauCeti.SplitMaximalTorus.RootGroups.sup_iSup_range_rootPoints_reflectionPerm_eq_top`: for a
+  connected group over an algebraically closed field, a subgroup which contains the torus and the
+  root groups of the simple roots generates the whole group together with the root groups of their
+  negatives.
 * `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_baseChange_of_base` and
   `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_base`: **homomorphisms are determined on the
   torus and the simple root groups**, with and without base change.
@@ -286,9 +287,9 @@ theorem simpleRootTorusSubgroup_eq_top [IsAlgClosed k] :
     CommHopfAlgCat.quotientPointsSubgroup_bot] at hclosed
   exact hclosed.symm
 
-/-- Over an algebraically closed field `k`, a subgroup of `G(k)` which contains `T(k)` and the root
-groups `x_i(k)` of the simple roots generates `G(k)` together with the root groups `x_{-i}(k)` of
-the negatives of the simple roots. -/
+/-- For a connected group `G` over an algebraically closed field `k`, a subgroup of `G(k)` which
+contains `T(k)` and the root groups `x_i(k)` of the simple roots generates `G(k)` together with the
+root groups `x_{-i}(k)` of the negatives of the simple roots. -/
 theorem sup_iSup_range_rootPoints_reflectionPerm_eq_top [IsAlgClosed k]
     {K : Subgroup (WithConv (H →ₐ[k] k))} (hT : (T.coordinateMap.hom.mapDomain (A := k)).range ≤ K)
     (hK : ∀ i ∈ b.support, (D.rootPoints (A := k) i).range ≤ K) :

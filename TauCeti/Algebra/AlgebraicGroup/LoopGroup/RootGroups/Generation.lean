@@ -57,9 +57,10 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k} [Alge
   [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
   {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {B : HopfIdeal k H}
 
-/-- **Generation of the positive polynomial loops.** If `B(k)` contains the points of the torus and
-of the root groups of the simple roots, then the preimage of `B(k)` in `G(k[t])` and the constant
-loops in the root groups of the negatives of the simple roots generate `G(k[t])`. -/
+/-- **Generation of the positive polynomial loops.** Let `G` be a connected group over an
+algebraically closed field `k`. If `B(k)` contains the points of the torus and of the root groups of
+the simple roots, then the preimage of `B(k)` in `G(k[t])` and the constant loops in the root groups
+of the negatives of the simple roots generate `G(k[t])`. -/
 theorem positivePolynomialLoopPreimage_sup_iSup_range_eq_top (D : T.RootGroups P) (b : P.Base)
     (hT : (T.coordinateMap.hom.mapDomain (A := k)).range ≤
       CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
@@ -74,9 +75,10 @@ theorem positivePolynomialLoopPreimage_sup_iSup_range_eq_top (D : T.RootGroups P
   exact (congrArg (Subgroup.comap _)
     (D.sup_iSup_range_rootPoints_reflectionPerm_eq_top b hT hB)).trans (Subgroup.comap_top _)
 
-/-- **Generation of the positive loops.** If `B(k)` contains the points of the torus and of the root
-groups of the simple roots, then the preimage of `B(k)` in `G(k⟦t⟧)` and the constant loops in the
-root groups of the negatives of the simple roots generate `G(k⟦t⟧)`. -/
+/-- **Generation of the positive loops.** Let `G` be a connected group over an algebraically
+closed field `k`. If `B(k)` contains the points of the torus and of the root groups of the simple
+roots, then the preimage of `B(k)` in `G(k⟦t⟧)` and the constant loops in the root groups of the
+negatives of the simple roots generate `G(k⟦t⟧)`. -/
 theorem positiveLoopPreimage_sup_iSup_range_eq_top (D : T.RootGroups P) (b : P.Base)
     (hT : (T.coordinateMap.hom.mapDomain (A := k)).range ≤
       CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
@@ -92,10 +94,11 @@ section CharZero
 
 variable [CharZero k]
 
-/-- **An Iwahori subgroup and the finite simple negative root groups generate `G(k[t])`.** Let `B`
-be a closed subgroup containing `T`, for example a Borel subgroup, over an algebraically closed
-field `k` of characteristic zero, and let `b` be a base of positive roots. The preimage of `B(k)` in
-`G(k[t])` and the constant loops `x_{-i}(u)` with `i ∈ b` and `u ∈ k` generate `G(k[t])`. -/
+/-- **An Iwahori subgroup and the finite simple negative root groups generate `G(k[t])`.** Let `G`
+be a connected group over an algebraically closed field `k` of characteristic zero, let `B` be a
+closed subgroup containing `T`, for example a Borel subgroup, and let `b` be a base of positive
+roots. The preimage of `B(k)` in `G(k[t])` and the constant loops `x_{-i}(u)` with `i ∈ b` and
+`u ∈ k` generate `G(k[t])`. -/
 theorem positivePolynomialLoopPreimage_sup_iSup_range_eq_top_of_isPositiveRoot
     (D : T.RootGroups P) (hBT : B ≤ T.definingIdeal) {b : P.Base}
     (hb : ∀ i ∈ b.support, T.IsPositiveRoot B (P.root i)) :
@@ -106,10 +109,11 @@ theorem positivePolynomialLoopPreimage_sup_iSup_range_eq_top_of_isPositiveRoot
     (T.range_mapDomain_coordinateMap_le_quotientPointsSubgroup hBT)
     fun i hi ↦ (D.range_rootPoints_le_quotientPointsSubgroup_iff B i).mpr (hb i hi)
 
-/-- **An Iwahori subgroup and the finite simple negative root groups generate `G(k⟦t⟧)`.** Let `B`
-be a closed subgroup containing `T`, for example a Borel subgroup, over an algebraically closed
-field `k` of characteristic zero, and let `b` be a base of positive roots. The preimage of `B(k)` in
-`G(k⟦t⟧)` and the constant loops `x_{-i}(u)` with `i ∈ b` and `u ∈ k` generate `G(k⟦t⟧)`. -/
+/-- **An Iwahori subgroup and the finite simple negative root groups generate `G(k⟦t⟧)`.** Let `G`
+be a connected group over an algebraically closed field `k` of characteristic zero, let `B` be a
+closed subgroup containing `T`, for example a Borel subgroup, and let `b` be a base of positive
+roots. The preimage of `B(k)` in `G(k⟦t⟧)` and the constant loops `x_{-i}(u)` with `i ∈ b` and
+`u ∈ k` generate `G(k⟦t⟧)`. -/
 theorem positiveLoopPreimage_sup_iSup_range_eq_top_of_isPositiveRoot
     (D : T.RootGroups P) (hBT : B ≤ T.definingIdeal) {b : P.Base}
     (hb : ∀ i ∈ b.support, T.IsPositiveRoot B (P.root i)) :

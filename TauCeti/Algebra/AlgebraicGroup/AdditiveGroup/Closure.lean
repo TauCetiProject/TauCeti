@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Group.ForwardDiff.Basic
@@ -142,10 +143,9 @@ theorem mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff {k : Type
         rw [LieSubalgebra.mem_comap, gaTangentLinearEquiv_symm_eq_smul_symm_one, map_smul,
           derivationCompLieHom_apply]
         exact I.lieSubalgebra.smul_mem c h
-      refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun y hy ↦ ?_
-      have hxy := HopfIdeal.mem_map_of_mem x.hom hy
-      rw [hbot, HopfIdeal.mem_bot] at hxy
-      rw [BialgHom.mapDomain_apply_apply, hxy, map_zero]
+      refine CommHopfAlgCat.mapDomain_mem_quotientPointsSubgroup_of_map_le x hbot.le _ ?_
+      rw [CommHopfAlgCat.quotientPointsSubgroup_bot]
+      exact Subgroup.mem_top _
     · rw [ofAdd_zero, map_one, map_one]
       exact one_mem _
 
