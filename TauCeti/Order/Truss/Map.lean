@@ -296,13 +296,8 @@ theorem Hom.IsRegular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsRegular)
   · have ha' : a ∈ t.sing := notMem_reg_iff.1 ha
     obtain ⟨_, hne⟩ := exists_ne a
     obtain ⟨b, hba⟩ := t.exists_lt_of_mem_sing ha' hne.symm
-    have hle : f b ≤ f a := f.monotone_face hba.le
-    have hfa : f a ∈ s.sing := by
-      by_contra h
-      have hfareg : f a ∈ s.reg := notMem_sing_iff.1 h
-      rcases hle.eq_or_lt with heq | hlt
-      · exact hinj.ne hba.ne heq
-      · exact notMem_reg_iff.2 (s.mem_sing_of_lt hlt) hfareg
+    have hfa : f a ∈ s.sing :=
+      s.mem_sing_of_lt (f.monotone_face.strictMono_of_injective hinj hba)
     rw [mem_sing_iff] at hfa ha'
     simp [hfa, ha']
 
@@ -317,13 +312,8 @@ theorem Hom.IsSingular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsSingular)
   · have ha' : a ∈ t.reg := notMem_sing_iff.1 ha
     obtain ⟨_, hne⟩ := exists_ne a
     obtain ⟨b, hab⟩ := t.exists_gt_of_mem_reg ha' hne.symm
-    have hle : f a ≤ f b := f.monotone_face hab.le
-    have hfa : f a ∈ s.reg := by
-      by_contra h
-      have hfasing : f a ∈ s.sing := notMem_reg_iff.1 h
-      rcases hle.eq_or_lt with heq | hlt
-      · exact hinj.ne hab.ne heq
-      · exact notMem_sing_iff.2 (s.mem_reg_of_lt hlt) hfasing
+    have hfa : f a ∈ s.reg :=
+      s.mem_reg_of_lt (f.monotone_face.strictMono_of_injective hinj hab)
     rw [mem_reg_iff] at hfa ha'
     simp [hfa, ha']
 

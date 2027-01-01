@@ -181,6 +181,12 @@ lemma Hom.dual_comp {U : Type*} [PartialOrder U] {t : OneTruss T} {s : OneTruss 
     {r : OneTruss U} (g : s.Hom r) (f : t.Hom s) : (g.comp f).dual = g.dual.comp f.dual :=
   Hom.ext fun a => by simp
 
+/-- The canonical isomorphisms from the double duals are natural with respect to maps. -/
+@[simp]
+lemma Hom.dual_dual {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
+    s.dualDualIso.toHom.comp f.dual.dual = f.comp t.dualDualIso.toHom :=
+  Hom.ext fun _ => by simp
+
 /-- Duality exchanges singular and regular maps. -/
 @[simp]
 lemma Hom.isSingular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
