@@ -19,7 +19,8 @@ Let `M` be a module over a commutative ring `R`. For a maximal ideal `𝔐` of `
 component `Γ_𝔐(M)` is the submodule of elements killed by a power of `𝔐`
 (`Ideal.primaryComponent`). This file describes the modules that are the sum of these components,
 such as a module in which every element generates a submodule of finite length, for instance a
-finite module, or a union of finite submodules.
+module with finitely many elements, or a union of finite submodules. Here and below a finite
+submodule is one with finitely many elements, as in the hypotheses `Finite (R ∙ x)`.
 
 Distinct maximal ideals are coprime, so the components `Γ_𝔐(M)` are always independent. When
 they span `M`, the module is their internal direct sum, and the localization of `M` at `𝔐` is
@@ -28,9 +29,9 @@ in the localization at `𝔐`. More generally, the `I`-primary component of such
 ideal `I`, is the sum of the components `Γ_𝔐(M)` over the maximal ideals `𝔐` containing `I`.
 
 For a module that is a union of finite submodules, the residue field `R ⧸ 𝔐` of a maximal ideal
-with `Γ_𝔐(M) ≠ 0` is finite, and a finite module has only finitely many nonzero components. This
-is the form in which Hecke algebras act on the cohomology of locally symmetric spaces and of Igusa
-varieties with torsion coefficients, where localizing at a maximal ideal of the Hecke algebra
+with `Γ_𝔐(M) ≠ 0` is finite, and a noetherian module has only finitely many nonzero components.
+This is the form in which Hecke algebras act on the cohomology of locally symmetric spaces and of
+Igusa varieties with torsion coefficients, where localizing at a maximal ideal of the Hecke algebra
 extracts a direct summand. The comparison with the maximal ideals of a ring acting through `R`,
 such as a subalgebra of a Hecke algebra, is in
 `TauCeti.Algebra.Module.Torsion.MaximalSpectrum.Comap`.
@@ -39,8 +40,6 @@ such as a subalgebra of a Hecke algebra, is in
 
 * `Ideal.isUnit_algebraMap_end_primaryComponent`: an element outside a maximal ideal `𝔐` acts
   bijectively on `Γ_𝔐(M)`.
-* `Ideal.exists_notMem_smul_eq_zero_of_mem_iSup_primaryComponent`: an element of a sum of primary
-  components of ideals not contained in a prime `P` is killed by an element outside `P`.
 * `MaximalSpectrum.iSupIndep_primaryComponent`: the components `Γ_𝔐(M)` are independent.
 * `MaximalSpectrum.iSup_primaryComponent_eq_top`: they span `M` when every element of `M`
   generates an Artinian submodule.
@@ -55,8 +54,8 @@ such as a subalgebra of a Hecke algebra, is in
   (`MaximalSpectrum.nontrivial_localizedModule_iff`).
 * `MaximalSpectrum.finite_quotient_of_primaryComponent_ne_bot`: for a union of finite submodules,
   the residue field of a maximal ideal with nonzero component is finite.
-* `MaximalSpectrum.finite_setOf_primaryComponent_ne_bot`: a noetherian module, such as a finite
-  one, has only finitely many nonzero components.
+* `MaximalSpectrum.finite_setOf_primaryComponent_ne_bot`: a noetherian module, such as one with
+  finitely many elements, has only finitely many nonzero components.
 
 ## References
 
@@ -104,18 +103,6 @@ theorem isUnit_algebraMap_end_primaryComponent {𝔐 : Ideal R} [𝔐.IsMaximal]
     exact ⟨a • x, Subtype.ext (by
       rw [Module.algebraMap_end_apply, ← mul_smul, mul_comm, coe_smul, ha _ hx])⟩
 
-/-- An element of a sum of primary components of ideals `p i`, none of which is contained in the
-prime ideal `P`, is killed by an element outside `P`. -/
-theorem exists_notMem_smul_eq_zero_of_mem_iSup_primaryComponent {ι : Type*} {p : ι → Ideal R}
-    {P : Ideal R} [P.IsPrime] (hp : ∀ i, ¬p i ≤ P) {x : M}
-    (hx : x ∈ ⨆ i, (p i).primaryComponent M) : ∃ s ∉ P, s • x = 0 := by
-  obtain ⟨t, ht⟩ := exists_mem_torsionBySet_prod_of_mem_iSup_primaryComponent hx
-  have hle : ¬(t.map p).prod ≤ P := by
-    rw [IsPrime.multiset_prod_map_le _ ‹_›]
-    exact fun ⟨i, _, hi⟩ ↦ hp i hi
-  obtain ⟨s, hs, hsP⟩ := not_le_iff_exists_mem_notMem.mp hle
-  exact ⟨s, hsP, (mem_torsionBySet_iff _ _).mp ht ⟨s, hs⟩⟩
-
 end AddCommMonoid
 
 end Ideal
@@ -133,6 +120,12 @@ theorem iSupIndep_primaryComponent :
     iSupIndep fun 𝔐 : MaximalSpectrum R ↦ 𝔐.asIdeal.primaryComponent M :=
   Ideal.iSupIndep_primaryComponent_of_pairwise_isCoprime (p := asIdeal) fun _ _ h ↦
     isCoprime_of_ne h
+
+/-- **A noetherian module, for instance one with finitely many elements, has only finitely many
+nonzero primary components at the maximal ideals.** -/
+theorem finite_setOf_primaryComponent_ne_bot [IsNoetherian R M] :
+    {𝔐 : MaximalSpectrum R | 𝔐.asIdeal.primaryComponent M ≠ ⊥}.Finite :=
+  WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_primaryComponent R M)
 
 /-- **The localization at a maximal ideal `𝔐` of a module that is the sum of its primary
 components at the maximal ideals is its component `Γ_𝔐(M)`**: any localization map at `𝔐`
@@ -180,8 +173,8 @@ theorem primaryComponentEquivLocalizedModule_apply
     (h : ⨆ 𝔐 : MaximalSpectrum R, 𝔐.asIdeal.primaryComponent M = ⊤) (𝔐 : MaximalSpectrum R)
     (x : 𝔐.asIdeal.primaryComponent M) :
     primaryComponentEquivLocalizedModule h 𝔐 x = LocalizedModule.mk (x : M) 1 := by
-  rw [primaryComponentEquivLocalizedModule, LinearEquiv.ofBijective_apply]
-  rfl
+  rw [primaryComponentEquivLocalizedModule, LinearEquiv.ofBijective_apply, LinearMap.comp_apply,
+    subtype_apply, LocalizedModule.mkLinearMap_apply]
 
 /-- For a module that is the sum of its primary components at the maximal ideals, the
 localization at a maximal ideal `𝔐` is nontrivial exactly when `Γ_𝔐(M) ≠ 0`. -/
@@ -244,12 +237,6 @@ theorem finite_quotient_of_primaryComponent_ne_bot (hM : ∀ x : M, Finite (R �
     𝔐.isMaximal.eq_of_le (by rwa [Ne, Ideal.torsionOf_eq_top_iff]) hle
   rw [heq]
   exact .of_equiv _ (Ideal.quotTorsionOfEquivSpanSingleton R M z).symm.toEquiv
-
-/-- **A noetherian module, for instance a finite one, has only finitely many nonzero primary
-components at the maximal ideals.** -/
-theorem finite_setOf_primaryComponent_ne_bot [IsNoetherian R M] :
-    {𝔐 : MaximalSpectrum R | 𝔐.asIdeal.primaryComponent M ≠ ⊥}.Finite :=
-  WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_primaryComponent R M)
 
 end AddCommGroup
 
