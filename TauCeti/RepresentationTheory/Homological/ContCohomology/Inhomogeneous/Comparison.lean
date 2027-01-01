@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Basic
 import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.Topology.Algebra.Monoid
 
@@ -196,8 +197,9 @@ theorem exists_cocycle_homogeneousCochainsLinearEquiv_iCycles_eq
   let z' := (HomologicalComplex.cyclesMap (continuousInhomogeneousCochainsIso X hX).hom n).hom z
   let e := ((homogeneousCochains X).sc n).mapCyclesIso (forget₂ (TopModuleCat k) (ModuleCat k))
   have he := ConcreteCategory.congr_hom
-    (((homogeneousCochains X).sc n).mapCyclesIso_hom_iCycles
-      (forget₂ (TopModuleCat k) (ModuleCat k))) z'
+    ((forget₂ (TopModuleCat k) (ModuleCat k)).mapCyclesIso_hom_comp_map_iCycles
+      _ n (homogeneousCochains X)) z'
+  -- The functor forget₂ leaves the underlying function of iCycles unchanged.
   have hw : ((homogeneousCochains X).iCycles n).hom (e.hom z') =
       (homogeneousCochainsLinearEquiv X hX n).symm
         (((continuousInhomogeneousCochains X hX).iCycles n).hom z) := by
@@ -229,8 +231,9 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom_homologyπ
         ((((homogeneousCochains X).sc n).mapCyclesIso
           (forget₂ (TopModuleCat k) (ModuleCat k))).inv w) =
       ((homogeneousCochains X).iCycles n).hom w :=
-    ConcreteCategory.congr_hom (ShortComplex.mapCyclesIso_inv_comp_iCycles
-      ((homogeneousCochains X).sc n) (forget₂ (TopModuleCat k) (ModuleCat k))) w
+    ConcreteCategory.congr_hom
+      ((forget₂ (TopModuleCat k) (ModuleCat k)).mapCyclesIso_inv_comp_iCycles
+        _ n (homogeneousCochains X)) w
   have hcyc := (ModuleCat.mono_iff_injective _).mp inferInstance (h₁.trans h₂.symm)
   rw [continuousInhomogeneousCochainsHomologyIso_hom, ConcreteCategory.comp_apply,
     ← ConcreteCategory.comp_apply ((continuousInhomogeneousCochains X hX).homologyπ n),
