@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Algebra
 public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
-public import Mathlib.Algebra.DirectSum.Decomposition
-public import Mathlib.Algebra.DirectSum.Internal
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.AlmostComplexType
 
 /-!
@@ -37,6 +36,8 @@ theory (`TauCeti.Hodge.DolbeaultComplex`) are.
 * `TauCeti.SmoothAlmostComplexStructure.coe_decompose_of`: the components of a form are its type
   projections.
 * `TauCeti.SmoothAlmostComplexStructure.typePiece_gradedMonoid`: the wedge product adds types.
+* `TauCeti.SmoothAlmostComplexStructure.typePieceGradedAlgebra`: the smooth forms of all degrees
+  are an algebra graded by the types.
 
 ## References
 
@@ -226,6 +227,11 @@ instance typePiece_gradedMonoid : SetLike.GradedMonoid J.typePiece where
     · simp
     rw [SmoothForm.of_mul_of]
     simpa using (hφ.wedgeWith (by simp [mul_assoc]) (by simp [mul_left_comm]) hψ).mem_typePiece
+
+/-- The complex-valued smooth forms of all degrees are an algebra graded by the types. -/
+instance typePieceGradedAlgebra : GradedAlgebra J.typePiece where
+  __ := J.typePiece_gradedMonoid
+  __ := J.typePieceDecomposition
 
 end SmoothAlmostComplexStructure
 

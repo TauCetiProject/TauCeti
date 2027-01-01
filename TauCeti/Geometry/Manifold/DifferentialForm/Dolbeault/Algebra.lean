@@ -47,6 +47,8 @@ complex in the critical degree is `-2 ∂∂bar`.
   of a complex manifold.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom`: pullback along a pseudoholomorphic
   map, as a morphism of Dolbeault complexes.
+* `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHomOfComplexManifold`: the special case
+  of a holomorphic map of complex manifolds.
 
 ## Main results
 
@@ -54,9 +56,8 @@ complex in the critical degree is `-2 ∂∂bar`.
   exterior derivative.
 * `TauCeti.SmoothAlmostComplexStructure.mem_totalPiece_typePiece_iff`: the sum of the types `(p,q)`
   with `p + q = k` is the space of `k`-forms.
-* `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_conj_one` and
-  `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_d_one`: the constant function `1` is real
-  and closed.
+* `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_d_one`: the constant function `1` is
+  closed. It is real by `TauCeti.Hodge.DolbeaultAlgebra.conj_one`.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_mul`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_one`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_id` and
@@ -318,11 +319,6 @@ theorem dolbeaultAlgebra_d_of (φ : SmoothForm I M ℂ k) :
       DirectSum.of _ (k + 1) (mextDerivₗ I k φ) := by
   rw [DolbeaultComplex.d_apply, dolbeaultAlgebra_del_of, dolbeaultAlgebra_delBar_of, ← map_add, hd]
 
-/-- The constant function `1` is real. -/
-@[simp]
-theorem dolbeaultAlgebra_conj_one : (J.dolbeaultAlgebra hd).conj.toEquiv 1 = 1 :=
-  (J.dolbeaultAlgebra hd).conj_eq_of_mul_eq SetLike.GradedOne.one_mem one_mul
-
 /-- The constant function `1` is closed. -/
 @[simp]
 theorem dolbeaultAlgebra_d_one : (J.dolbeaultAlgebra hd).d 1 = 0 :=
@@ -415,6 +411,19 @@ theorem mpullbackDolbeaultHom_comp {g : M' → M''} (hg : ContMDiff I' I'' ∞ g
   DolbeaultComplex.Hom.ext fun x ↦ by simp [mpullbackAlgHom_comp f g hf hg]
 
 end Pullback
+
+/-- **Holomorphic pullback.** Pullback along a holomorphic map of complex manifolds, as a morphism
+of their Dolbeault complexes. This is the special case of
+`TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom` for multiplication by `i`, whose lemmas
+apply to it. -/
+abbrev mpullbackDolbeaultHomOfComplexManifold {E M E' M' : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M]
+    [IsManifold 𝓘(ℂ, E) ∞ M] [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E']
+    [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℂ, E') ∞ M'] (f : M → M')
+    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+    DolbeaultComplex.Hom (dolbeaultAlgebraOfComplexManifold E' M').toDolbeaultComplex
+      (dolbeaultAlgebraOfComplexManifold E M).toDolbeaultComplex :=
+  mpullbackDolbeaultHom _ _ f hf.contMDiff_real (isPseudoholomorphic_ofComplexManifold_iff.2 hf)
 
 end SmoothAlmostComplexStructure
 

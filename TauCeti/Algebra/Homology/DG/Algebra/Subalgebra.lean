@@ -52,23 +52,9 @@ namespace IsDGAlgebra
 `s` of homogeneous elements into every subalgebra `T` containing `s` and `d s`. -/
 theorem map_mem_of_mem_adjoin (hA : IsDGAlgebra 𝒜 d) {s : Set A}
     (hs : ∀ a ∈ s, SetLike.IsHomogeneousElem 𝒜 a) {T : Subalgebra R A} (hsT : s ⊆ T)
-    (hdT : ∀ a ∈ s, d a ∈ T) {a : A} (ha : a ∈ Algebra.adjoin R s) : d a ∈ T := by
-  rw [← mem_toSubmodule, Algebra.adjoin_eq_span] at ha
-  induction ha using Submodule.span_induction with
-  | mem a ha =>
-    -- A product of generators: peel off the leftmost factor, which is homogeneous, and apply
-    -- the Leibniz rule.
-    induction ha using Submonoid.closure_induction_left with
-    | one => simpa only [hA.map_one_eq_zero] using zero_mem T
-    | mul_left b hb c hc ih =>
-      obtain ⟨p, hp⟩ := hs b hb
-      have hcT : c ∈ T := Algebra.adjoin_le hsT <|
-        (Submonoid.closure_le (S := (Algebra.adjoin R s).toSubmonoid)).2 Algebra.subset_adjoin hc
-      rw [hA.leibniz hp, Units.smul_def]
-      exact add_mem (mul_mem (hdT b hb) hcT) (zsmul_mem (mul_mem (hsT hb) ih) _)
-  | zero => simpa only [map_zero] using zero_mem T
-  | add a b _ _ ha hb => simpa only [map_add] using add_mem ha hb
-  | smul r a _ ha => simpa only [map_smul] using T.smul_mem ha r
+    (hdT : ∀ a ∈ s, d a ∈ T) {a : A} (ha : a ∈ Algebra.adjoin R s) : d a ∈ T :=
+  T.apply_mem_of_mem_adjoin_of_isHomogeneousElem (fun _ _ ↦ hA.leibniz)
+    (hA.map_one_eq_zero ▸ zero_mem T) hs hsT hdT ha
 
 /-- A homogeneous subalgebra `T` stable under the differential is a differential graded algebra,
 graded by its intersections with the pieces of `A`, under the restriction of the differential. -/

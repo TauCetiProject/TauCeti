@@ -12,13 +12,17 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Logarithmic.B
 
 Let `X` be an open subset of a complex manifold `M`, for instance the complement of a divisor with
 normal crossings. The smooth forms on `X` with logarithmic singularities along `M ∖ X`
-(`TauCeti.logForms`) contain their type components and are stable under complex conjugation, `∂`
-and `∂bar`. They therefore form a real Dolbeault algebra `TauCeti.logDolbeaultAlgebra`, all of
+(`TauCeti.smoothLogForms`) contain their type components and are stable under complex conjugation,
+`∂` and `∂bar`. They therefore form a real Dolbeault algebra `TauCeti.logDolbeaultAlgebra`, all of
 whose structure is inherited from the forms on `X`. In particular the Hodge filtration, the twisted
-real forms and the Deligne complexes of `TauCeti.Hodge.DolbeaultAlgebra` are available for it. These
-complexes compute the Deligne–Beilinson cohomology of a quasi-projective `X` when `M` is a smooth
-compactification with normal crossings boundary, which is the reason for considering forms with
-logarithmic singularities instead of all forms on `X`.
+real forms and the Deligne complexes of `TauCeti.Hodge.DolbeaultAlgebra` are available for it.
+
+The motivation is a theorem of Burgos. If `M` is a smooth compactification of a quasi-projective `X`
+with normal crossings boundary, then the Deligne complexes of the algebra of forms which are
+logarithmic in terms of the coordinate functions cutting out the boundary compute the
+Deligne–Beilinson cohomology of `X`. That algebra is contained in the one defined here
+(`TauCeti.isLogarithmicAt_of_mem_logAdjoin`). The equality of the two is not proved here, and
+neither is the computation of cohomology.
 
 Holomorphic maps `g : N → M` with `g(Y) ⊆ X` act by pullback. Pullback is a morphism of real
 Dolbeault complexes, is multiplicative and unital, and is functorial.
@@ -30,7 +34,7 @@ Dolbeault complexes, is multiplicative and unital, and is functorial.
 
 ## Main results
 
-* `TauCeti.isHomogeneous_logForms`: the algebra of logarithmic forms is bigraded by type.
+* `TauCeti.isHomogeneous_smoothLogForms`: the algebra of logarithmic forms is bigraded by type.
 * `TauCeti.coe_logDolbeaultAlgebra_d`: its differential is the exterior derivative on `X`.
 * `TauCeti.logPullbackHom_id`, `TauCeti.logPullbackHom_comp`: functoriality of the pullback.
 
@@ -59,20 +63,6 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {F P : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   [TopologicalSpace P] [ChartedSpace F P] [IsManifold 𝓘(ℂ, F) ∞ P]
   {X : Opens M} {Y : Opens N} {Z : Opens P} {g : N → M}
-
-/-- Pullback of forms along a holomorphic map `g : N → M` with `g(Y) ⊆ X`, as a morphism of
-Dolbeault complexes. -/
-def pairPullbackHom (g : N → M) (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X) :
-    DolbeaultComplex.Hom (dolbeaultAlgebraOfComplexManifold E X).toDolbeaultComplex
-      (dolbeaultAlgebraOfComplexManifold E' Y).toDolbeaultComplex :=
-  mpullbackDolbeaultHom _ _ (pairMap g h) (mdifferentiable_pairMap hg h).contMDiff_real
-    (isPseudoholomorphic_ofComplexManifold_iff.2 (mdifferentiable_pairMap hg h))
-
-/-- The morphism of Dolbeault complexes induced by a map of pairs is pullback of forms. -/
-@[simp]
-theorem pairPullbackHom_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
-    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) : pairPullbackHom g hg h η = pairPullback g hg h η := by
-  rw [pairPullbackHom, mpullbackDolbeaultHom_apply, pairPullback_eq_mpullbackAlgHom]
 
 /-! ### Stability of the logarithmic forms -/
 
@@ -109,19 +99,19 @@ theorem IsLogarithmicAt.decompose {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} 
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   refine isLogarithmicAt_iff.2 ⟨U, hxU, ?_⟩
   have hmem {i : ℤ × ℤ} {y} (hy : y ∈ (ofComplexManifold E X).typePiece i) :
-      restrictForms X U y ∈ (ofComplexManifold E (traceOpens X U)).typePiece i := by
+      restrictForms X U y ∈ (ofComplexManifold E (X.comap U.subtypeVal)).typePiece i := by
     rw [restrictForms, ← pairPullbackHom_apply]
     exact DolbeaultComplex.Hom.map_mem _ hy
   have h := DirectSum.map_decompose_shift (ofComplexManifold E X).typePiece
-    (ofComplexManifold E (traceOpens X U)).typePiece
+    (ofComplexManifold E (X.comap U.subtypeVal)).typePiece
     (restrictForms (E := E) X U).toLinearMap.toAddMonoidHom id Function.injective_id
     (fun _ _ ↦ hmem) i η
   exact h ▸ isHomogeneous_logAdjoin i hU
 
 /-- The algebra of logarithmic forms is bigraded by type. -/
-theorem isHomogeneous_logForms :
-    DirectSum.SetLike.IsHomogeneous (ofComplexManifold E X).typePiece (logForms E X) :=
-  fun i _ hη ↦ mem_logForms.2 fun x ↦ (mem_logForms.1 hη x).decompose i
+theorem isHomogeneous_smoothLogForms :
+    DirectSum.SetLike.IsHomogeneous (ofComplexManifold E X).typePiece (smoothLogForms E X) :=
+  fun i _ hη ↦ mem_smoothLogForms.2 fun x ↦ (mem_smoothLogForms.1 hη x).decompose i
 
 /-! ### The logarithmic Dolbeault algebra -/
 
@@ -129,49 +119,47 @@ theorem isHomogeneous_logForms :
 for them otherwise first explores the normed structures, and times out. -/
 
 /-- The ring of logarithmic forms. -/
-instance logFormsRing : Ring (logForms E X) := Subalgebra.toRing _
+instance smoothLogFormsRing : Ring (smoothLogForms E X) := Subalgebra.toRing _
 
 /-- The complex algebra of logarithmic forms. -/
-instance logFormsAlgebra : Algebra ℂ (logForms E X) := Subalgebra.algebra _
+instance smoothLogFormsAlgebra : Algebra ℂ (smoothLogForms E X) := Subalgebra.algebra _
 
 /-- The complex vector space of logarithmic forms. -/
-instance logFormsModule : Module ℂ (logForms E X) := Algebra.toModule
+instance smoothLogFormsModule : Module ℂ (smoothLogForms E X) := Algebra.toModule
 
 /-- The decomposition of the logarithmic forms into their types. -/
-instance logFormsGradedAlgebra :
-    GradedAlgebra ((logForms E X).grading (ofComplexManifold E X).typePiece) :=
-  let _ : GradedAlgebra (ofComplexManifold E X).typePiece :=
-    { typePiece_gradedMonoid _, typePieceDecomposition _ with }
-  Subalgebra.gradedAlgebra isHomogeneous_logForms
+instance smoothLogFormsGradedAlgebra :
+    GradedAlgebra ((smoothLogForms E X).grading (ofComplexManifold E X).typePiece) :=
+  Subalgebra.gradedAlgebra isHomogeneous_smoothLogForms
 
 variable (E X) in
 /-- **The logarithmic Dolbeault algebra** of a complex manifold `M` and an open subset `X`, for
-example the complement of a divisor with normal crossings: the forms on `X` with logarithmic
-singularities along the complement of `X`, with the wedge product, the types, complex conjugation
-and the operators `∂` and `∂bar` of the smooth forms on `X`. -/
+example the complement of a divisor with normal crossings: the forms on `X` which are logarithmic at
+every point of `M` (`TauCeti.smoothLogForms`), with the wedge product, the types, complex
+conjugation and the operators `∂` and `∂bar` of the smooth forms on `X`. -/
 def logDolbeaultAlgebra :
-    DolbeaultAlgebra ((logForms E X).grading (ofComplexManifold E X).typePiece) :=
-  (dolbeaultAlgebraOfComplexManifold E X).restrict (logForms E X)
-    (fun _ hη ↦ mem_logForms.2 fun x ↦ (mem_logForms.1 hη x).conj)
-    fun _ hη ↦ mem_logForms.2 fun x ↦ (mem_logForms.1 hη x).del
+    DolbeaultAlgebra ((smoothLogForms E X).grading (ofComplexManifold E X).typePiece) :=
+  (dolbeaultAlgebraOfComplexManifold E X).restrict (smoothLogForms E X)
+    (fun _ hη ↦ mem_smoothLogForms.2 fun x ↦ (mem_smoothLogForms.1 hη x).conj)
+    fun _ hη ↦ mem_smoothLogForms.2 fun x ↦ (mem_smoothLogForms.1 hη x).del
 
 /-- The conjugation of the logarithmic Dolbeault algebra is that of the smooth forms on `X`. -/
 @[simp]
-theorem coe_logDolbeaultAlgebra_conj (η : logForms E X) :
+theorem coe_logDolbeaultAlgebra_conj (η : smoothLogForms E X) :
     ((logDolbeaultAlgebra E X).conj.toEquiv η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) =
       (dolbeaultAlgebraOfComplexManifold E X).conj.toEquiv η :=
   (dolbeaultAlgebraOfComplexManifold E X).coe_restrict_conj _ _ η
 
 /-- The operator `∂` of the logarithmic Dolbeault algebra is that of the smooth forms on `X`. -/
 @[simp]
-theorem coe_logDolbeaultAlgebra_del (η : logForms E X) :
+theorem coe_logDolbeaultAlgebra_del (η : smoothLogForms E X) :
     ((logDolbeaultAlgebra E X).del η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) =
       (dolbeaultAlgebraOfComplexManifold E X).del η :=
   (dolbeaultAlgebraOfComplexManifold E X).coe_restrict_del _ _ η
 
 /-- The operator `∂bar` of the logarithmic Dolbeault algebra is that of the smooth forms on `X`. -/
 @[simp]
-theorem coe_logDolbeaultAlgebra_delBar (η : logForms E X) :
+theorem coe_logDolbeaultAlgebra_delBar (η : smoothLogForms E X) :
     ((logDolbeaultAlgebra E X).delBar η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) =
       (dolbeaultAlgebraOfComplexManifold E X).delBar η :=
   (dolbeaultAlgebraOfComplexManifold E X).coe_restrict_delBar _ _ η
@@ -179,7 +167,7 @@ theorem coe_logDolbeaultAlgebra_delBar (η : logForms E X) :
 /-- The total differential of the logarithmic Dolbeault algebra is that of the smooth forms on
 `X`, the exterior derivative. -/
 @[simp]
-theorem coe_logDolbeaultAlgebra_d (η : logForms E X) :
+theorem coe_logDolbeaultAlgebra_d (η : smoothLogForms E X) :
     ((logDolbeaultAlgebra E X).d η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) =
       (dolbeaultAlgebraOfComplexManifold E X).d η :=
   (dolbeaultAlgebraOfComplexManifold E X).coe_restrict_d _ _ η
@@ -193,18 +181,19 @@ def logPullbackHom (g : N → M) (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E
       (logDolbeaultAlgebra E' Y).toDolbeaultComplex :=
   DolbeaultAlgebra.restrictHom _ _ _ _ (pairPullbackHom g hg h) fun η hη ↦ by
     rw [pairPullbackHom_apply]
-    exact pairPullback_mem_logForms hg h hη
+    exact pairPullback_mem_smoothLogForms hg h hη
 
 /-- Pullback of logarithmic forms is pullback of forms. -/
 @[simp]
 theorem coe_logPullbackHom_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
-    (η : logForms E X) : (logPullbackHom g hg h η : ⨁ k, SmoothForm 𝓘(ℝ, E') Y ℂ k) =
+    (η : smoothLogForms E X) : (logPullbackHom g hg h η : ⨁ k, SmoothForm 𝓘(ℝ, E') Y ℂ k) =
       pairPullback g hg h η :=
   (DolbeaultAlgebra.coe_restrictHom_apply _ _ _ _ _ _ η).trans (pairPullbackHom_apply hg h η)
 
 /-- Pullback of logarithmic forms is multiplicative. -/
+@[simp]
 theorem logPullbackHom_mul (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
-    (η θ : logForms E X) :
+    (η θ : smoothLogForms E X) :
     logPullbackHom g hg h (η * θ) = logPullbackHom g hg h η * logPullbackHom g hg h θ :=
   Subtype.ext <| (coe_logPullbackHom_apply hg h _).trans <|
     (map_mul (pairPullback g hg h) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) θ).trans <|
@@ -214,7 +203,7 @@ theorem logPullbackHom_mul (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (
 /-- Pullback of logarithmic forms preserves the constant function `1`. -/
 @[simp]
 theorem logPullbackHom_one (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X) :
-    logPullbackHom g hg h (1 : logForms E X) = 1 :=
+    logPullbackHom g hg h (1 : smoothLogForms E X) = 1 :=
   Subtype.ext <| (coe_logPullbackHom_apply hg h _).trans (map_one (pairPullback g hg h))
 
 /-- Pullback of logarithmic forms along the identity is the identity. -/
