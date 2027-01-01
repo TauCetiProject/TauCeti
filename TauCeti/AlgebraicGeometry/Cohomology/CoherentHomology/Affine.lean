@@ -135,26 +135,17 @@ private def specUnitDualCoefficientIso :
 def specUnitDualCoefficientSectionsEquiv :
     Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
       (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤) ≃ₗ[O] O where
-  toFun s := (Scheme.ΓSpecIso (.of O)).hom ((specUnitDualCoefficientIso (O := O)).inv.app ⊤ s)
-  invFun r := (specUnitDualCoefficientIso (O := O)).hom.app ⊤ ((Scheme.ΓSpecIso (.of O)).inv r)
-  map_add' s t := by
-    rw [map_add]
-    exact map_add (Scheme.ΓSpecIso (.of O)).hom.hom _ _
+  __ := (sectionsLinearEquiv (specUnitDualCoefficientIso (O := O)).symm ⊤).toAddEquiv.trans
+    (Scheme.ΓSpecIso (.of O)).commRingCatIsoToRingEquiv.toAddEquiv
   map_smul' r s := by
-    rw [base_smul_globalSections, Hom.app_smul,
+    rw [base_smul_globalSections,
       TauCeti.AlgebraicGeometry.Scheme.Modules.baseRingToGlobalSections_Spec_apply]
     -- `O` acts on global functions through `algebraMap O Γ(Spec O, ⊤)`, which is
     -- `(ΓSpecIso O).inv`.
-    exact (map_mul (Scheme.ΓSpecIso (.of O)).hom.hom _ _).trans
-      (congrArg (· * _) (Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of O)) r))
-  left_inv s :=
-    (congrArg ((specUnitDualCoefficientIso (O := O)).hom.app ⊤)
-      (Iso.hom_inv_id_apply (Scheme.ΓSpecIso (.of O)) _)).trans
-      ((specUnitDualCoefficientIso (O := O)).modules_inv_hom_id_app_apply ⊤ s)
-  right_inv r :=
-    (congrArg (Scheme.ΓSpecIso (.of O)).hom
-      ((specUnitDualCoefficientIso (O := O)).modules_hom_inv_id_app_apply ⊤ _)).trans
-      (Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of O)) r)
+    exact (congrArg (Scheme.ΓSpecIso (.of O)).hom.hom ((sectionsLinearEquiv
+      (specUnitDualCoefficientIso (O := O)).symm ⊤).map_smul _ s)).trans <|
+      (map_mul (Scheme.ΓSpecIso (.of O)).hom.hom _ _).trans
+        (congrArg (· * _) (Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of O)) r))
 
 /-- `specUnitDualCoefficientSectionsEquiv` sends a section to the function it corresponds to. -/
 theorem specUnitDualCoefficientSectionsEquiv_apply
@@ -163,8 +154,9 @@ theorem specUnitDualCoefficientSectionsEquiv_apply
     specUnitDualCoefficientSectionsEquiv s = (Scheme.ΓSpecIso (.of O)).hom
       (((unitNatIso.app (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).inv ≫
         (differentialFormsZeroIso O (Spec (.of O) ↘ Spec (.of O))).hom).app ⊤ s) := by
-  simp only [specUnitDualCoefficientSectionsEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk,
-    AddHom.coe_mk, specUnitDualCoefficientIso, Iso.trans_inv, Iso.symm_inv]
+  have h := sectionsLinearEquiv_apply (specUnitDualCoefficientIso (O := O)).symm ⊤ s
+  rw [Iso.symm_hom, specUnitDualCoefficientIso, Iso.trans_inv, Iso.symm_inv] at h
+  exact congrArg (Scheme.ΓSpecIso (.of O)).hom h
 
 /-- The inverse of `specUnitDualCoefficientSectionsEquiv` sends a function to the corresponding
 section. -/
@@ -173,23 +165,24 @@ theorem specUnitDualCoefficientSectionsEquiv_symm_apply (r : O) :
       ((differentialFormsZeroIso O (Spec (.of O) ↘ Spec (.of O))).inv ≫
         (unitNatIso.app (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).hom).app ⊤
           ((Scheme.ΓSpecIso (.of O)).inv r) := by
-  simp only [specUnitDualCoefficientSectionsEquiv, LinearEquiv.coe_symm_mk,
-    specUnitDualCoefficientIso, Iso.trans_hom, Iso.symm_hom]
+  have h := sectionsLinearEquiv_symm_apply (specUnitDualCoefficientIso (O := O)).symm ⊤
+    ((Scheme.ΓSpecIso (.of O)).inv r)
+  rw [Iso.symm_inv, specUnitDualCoefficientIso, Iso.trans_hom, Iso.symm_hom] at h
+  exact h
 
 /-- `O/(a)` is the reduction modulo `a` of the global sections of `Hom(𝒪, Ω⁰)` on `Spec O`. -/
 private def quotientEquivQuotSMulTop (a : O) :
     (O ⧸ Ideal.span {a}) ≃ₗ[O] QuotSMulTop a Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
       (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤) :=
   (QuotSMulTop.equivQuotSpanSingleton a).symm.trans
-    (Submodule.Quotient.equiv _ _ (specUnitDualCoefficientSectionsEquiv (O := O)).symm (by
-      rw [Submodule.map_pointwise_smul, Submodule.map_top, LinearEquiv.range]))
+    (QuotSMulTop.congr a (specUnitDualCoefficientSectionsEquiv (O := O)).symm)
 
 private theorem quotientEquivQuotSMulTop_mk (a r : O) :
     quotientEquivQuotSMulTop a (Ideal.Quotient.mk _ r) =
       Submodule.Quotient.mk (specUnitDualCoefficientSectionsEquiv.symm r) := by
   rw [quotientEquivQuotSMulTop, LinearEquiv.trans_apply,
-    QuotSMulTop.equivQuotSpanSingleton_symm_mk, Submodule.Quotient.equiv_apply]
-  exact Submodule.mapQ_apply _ _ _ r
+    QuotSMulTop.equivQuotSpanSingleton_symm_mk, ← Ideal.Quotient.mk_eq_mk, QuotSMulTop.congr,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 private theorem quotientEquivQuotSMulTop_symm_mk (a : O)
     (s : Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
@@ -220,12 +213,10 @@ theorem divQuotient_specUnitEquiv_apply {a : O} (ha : a ≠ 0)
           (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).globalSectionsSmul
             (baseRingToGlobalSections O (Spec (.of O)) a))) 0
           ((cohomologyZeroEquiv _).symm (specUnitDualCoefficientSectionsEquiv.symm 1))) := by
-  rw [specUnitEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.restrictScalars_apply,
-    IsDiscreteValuationRing.divQuotient_quotientEquivMatlisDual_symm_apply,
-    LinearEquiv.restrictScalars_apply, MatlisDual.congr_apply,
-    ← (Ideal.Quotient.mk (Ideal.span {a})).map_one, quotientEquivQuotSMulTop_mk,
-    zeroEquivOfIsAffine_apply_mk]
+  have h : quotientEquivQuotSMulTop a 1 =
+      Submodule.Quotient.mk (specUnitDualCoefficientSectionsEquiv.symm 1) := by
+    rw [← map_one (Ideal.Quotient.mk (Ideal.span {a})), quotientEquivQuotSMulTop_mk]
+  simp [specUnitEquiv, h]
 
 /-- The inverse of `specUnitEquiv` sends a class `x ∈ O/(a)` to the functional whose value on the
 reduction modulo `a` of the class of a global section `s` of `Hom(𝒪, Ω⁰)` is `rx/a` modulo `O`,
@@ -240,11 +231,7 @@ theorem specUnitEquiv_symm_apply_apply {a : O} (ha : a ≠ 0) (x : O ⧸ Ideal.s
             (baseRingToGlobalSections O (Spec (.of O)) a))) 0
           ((cohomologyZeroEquiv _).symm s)) =
       divQuotient a (Ideal.Quotient.mk _ (specUnitDualCoefficientSectionsEquiv s) * x) := by
-  rw [specUnitEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_trans_apply,
-    zeroEquivOfIsAffine_symm_apply_apply, LinearEquiv.restrictScalars_symm_apply,
-    MatlisDual.congr_symm, MatlisDual.congr_apply, quotientEquivQuotSMulTop_symm_mk,
-    LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_symm,
-    IsDiscreteValuationRing.quotientEquivMatlisDual_apply_apply]
+  simp [specUnitEquiv, quotientEquivQuotSMulTop_symm_mk]
 
 end Spec
 

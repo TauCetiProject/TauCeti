@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Cohomology of quotients by global functions
@@ -269,37 +270,38 @@ section Affine
 
 omit [Mono (M.globalSectionsSmul f)]
 
-variable [IsAffine X] [M.IsQuasicoherent] (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
-  (a : R)
+/-- The image of multiplication by a global function `r` on global sections is `rΓ(X, M)`. -/
+private theorem range_sectionsFunctor_map_globalSectionsSmul (r : Γ(X, ⊤)) :
+    LinearMap.range ((sectionsFunctor ⊤).map (M.globalSectionsSmul r)).hom =
+      r • (⊤ : Submodule Γ(X, ⊤) Γ(M, ⊤)) := by
+  refine Submodule.ext fun (s : Γ(M, ⊤)) ↦ ?_
+  -- The left side is a submodule of `(sectionsFunctor ⊤).obj M`, so state membership in the right
+  -- side with its module `Γ(M, ⊤)` fixed.
+  have h : s ∈ r • (⊤ : Submodule Γ(X, ⊤) Γ(M, ⊤)) ↔ ∃ t ∈ (⊤ : Submodule _ _), r • t = s :=
+    Submodule.mem_smul_pointwise_iff_exists _ _ _
+  refine LinearMap.mem_range.trans (Iff.trans (exists_congr fun (t : Γ(M, ⊤)) ↦ ?_) h.symm)
+  rw [sectionsFunctor_map_hom_apply, globalSectionsSmul_app_top_apply]
+  exact (and_iff_right Submodule.mem_top).symm
 
-/-- Reduction `Γ(X, M) → Γ(X, M/aM)` on global sections, as a map linear over the base ring. -/
-private def scalarQuotientSectionsπ :
-    Γ(M, ⊤) →ₗ[R] Γ(M.scalarQuotient (baseRingToGlobalSections R X a), ⊤) where
-  toFun := (cokernel.π (M.globalSectionsSmul (baseRingToGlobalSections R X a))).app ⊤
-  map_add' := map_add _
-  map_smul' r s := by
-    simp only [base_smul_globalSections, RingHom.id_apply]
-    exact Hom.app_smul _ _ s
+variable [IsAffine X] [M.IsQuasicoherent]
 
-private theorem scalarQuotientSectionsπ_surjective :
-    Function.Surjective (scalarQuotientSectionsπ M R a) :=
-  Hom.app_surjective_of_epi_of_isAffineOpen _ ⊤ (isAffineOpen_top X)
+/-- On an affine scheme, the global sections of `M/rM` are `Γ(X, M)/rΓ(X, M)`, linearly over the
+global functions. -/
+private def sectionsScalarQuotientEquiv (r : Γ(X, ⊤)) :
+    Γ(M.scalarQuotient r, ⊤) ≃ₗ[Γ(X, ⊤)] QuotSMulTop r Γ(M, ⊤) :=
+  sectionsCokernelEquiv (M.globalSectionsSmul r) (isAffineOpen_top X) ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (range_sectionsFunctor_map_globalSectionsSmul M r)
 
-/-- On an affine scheme the kernel of reduction on global sections is `aΓ(X, M)`, because global
-sections of quasi-coherent sheaves preserve the cokernel `M/aM`. -/
-private theorem ker_scalarQuotientSectionsπ :
-    LinearMap.ker (scalarQuotientSectionsπ M R a) = a • (⊤ : Submodule R Γ(M, ⊤)) := by
-  ext s
-  let g := M.globalSectionsSmul (baseRingToGlobalSections R X a)
-  let e := sectionsCokernelEquiv g (isAffineOpen_top X)
-  have h : e ((cokernel.π g).app ⊤ s) = Submodule.Quotient.mk s :=
-    sectionsCokernelEquiv_π_app g (isAffineOpen_top X) s
-  have hker : scalarQuotientSectionsπ M R a s = 0 ↔
-      ∃ t, (M.globalSectionsSmul (baseRingToGlobalSections R X a)).app ⊤ t = s :=
-    e.map_eq_zero_iff.symm.trans ((Eq.congr_left h).trans (Submodule.Quotient.mk_eq_zero _))
-  rw [LinearMap.mem_ker, hker, Submodule.mem_smul_pointwise_iff_exists]
-  simp only [globalSectionsSmul_app_top_apply, Submodule.mem_top, true_and,
-    base_smul_globalSections]
+private theorem sectionsScalarQuotientEquiv_π_app (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
+    sectionsScalarQuotientEquiv M r ((cokernel.π (M.globalSectionsSmul r)).app ⊤ s) =
+      Submodule.Quotient.mk s :=
+  -- `sectionsCokernelEquiv` types sections as `(sectionsFunctor ⊤).obj M` rather than `Γ(M, ⊤)`,
+  -- so we compose the two named lemmas instead of rewriting.
+  (congrArg (Submodule.quotEquivOfEq _ _ (range_sectionsFunctor_map_globalSectionsSmul M r))
+    (sectionsCokernelEquiv_π_app (M.globalSectionsSmul r) (isAffineOpen_top X) s)).trans
+    (Submodule.quotEquivOfEq_mk _ _ _ _)
+
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] (a : R)
 
 /-- **Degree-zero cohomology of `M/aM` on an affine scheme.** For a quasi-coherent sheaf `M` on an
 affine scheme `X` over `R` and `a ∈ R`, reduction identifies `H⁰(X, M/aM)` with
@@ -307,10 +309,12 @@ affine scheme `X` over `R` and `a ∈ R`, reduction identifies `H⁰(X, M/aM)` w
 def cohomologyZeroScalarQuotientEquivOfIsAffine :
     Cohomology (M.scalarQuotient (baseRingToGlobalSections R X a)) 0 ≃ₗ[R]
       QuotSMulTop a Γ(M, ⊤) :=
+  letI : Algebra R Γ(X, ⊤) := (baseRingToGlobalSections R X).toAlgebra
+  haveI (N : X.Modules) : IsScalarTower R Γ(X, ⊤) Γ(N, ⊤) :=
+    .of_algebraMap_smul fun r s ↦ (base_smul_globalSections R X N r s).symm
   (cohomologyZeroBaseLinearEquiv R X _).trans
-    (((scalarQuotientSectionsπ M R a).quotKerEquivOfSurjective
-      (scalarQuotientSectionsπ_surjective M R a)).symm.trans
-      (Submodule.quotEquivOfEq _ _ (ker_scalarQuotientSectionsπ M R a)))
+    (((sectionsScalarQuotientEquiv M (algebraMap R Γ(X, ⊤) a)).restrictScalars R).trans
+      (QuotSMulTop.restrictScalarsEquiv a))
 
 /-- Under `cohomologyZeroScalarQuotientEquivOfIsAffine`, the reduction of a class of `H⁰(X, M)` is
 the residue class of the corresponding global section. -/
@@ -319,13 +323,14 @@ theorem cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap (x : Cohomolog
     cohomologyZeroScalarQuotientEquivOfIsAffine M R a
         (cohomologyMap (cokernel.π (M.globalSectionsSmul (baseRingToGlobalSections R X a))) 0 x) =
       Submodule.Quotient.mk (cohomologyZeroEquiv M x) := by
+  let _ : Algebra R Γ(X, ⊤) := (baseRingToGlobalSections R X).toAlgebra
+  have (N : X.Modules) : IsScalarTower R Γ(X, ⊤) Γ(N, ⊤) :=
+    .of_algebraMap_smul fun r s ↦ (base_smul_globalSections R X N r s).symm
   rw [cohomologyZeroScalarQuotientEquivOfIsAffine, LinearEquiv.trans_apply,
     cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroEquiv_cohomologyMap,
     LinearEquiv.trans_apply]
-  have h := (LinearEquiv.symm_apply_eq _).mpr (LinearMap.quotKerEquivOfSurjective_apply_mk
-    (scalarQuotientSectionsπ M R a) (scalarQuotientSectionsπ_surjective M R a)
-    (cohomologyZeroEquiv M x)).symm
-  exact (congrArg _ h).trans (Submodule.quotEquivOfEq_mk _ _ _ _)
+  exact (congrArg (QuotSMulTop.restrictScalarsEquiv a)
+    (sectionsScalarQuotientEquiv_π_app M _ _)).trans (QuotSMulTop.restrictScalarsEquiv_mk a _)
 
 /-- Under the inverse of `cohomologyZeroScalarQuotientEquivOfIsAffine`, the residue class of a
 global section is the reduction of the corresponding class of `H⁰(X, M)`. -/
