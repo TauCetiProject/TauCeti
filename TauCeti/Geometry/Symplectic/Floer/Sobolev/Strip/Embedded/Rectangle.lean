@@ -91,12 +91,6 @@ namespace TauCeti.StripSobolev
 
 /-! ### Sheets -/
 
-/-- The coordinates of the pair of two holomorphic functions are holomorphic. -/
-private theorem differentiableAt_coeffEquiv_pair {a b : ℂ → ℂ} {z : ℂ}
-    (ha : DifferentiableAt ℂ a z) (hb : DifferentiableAt ℂ b z) :
-    DifferentiableAt ℂ (fun t ↦ Sym.coeffEquiv ℂ 2 (a t ::ₛ b t ::ₛ .nil)) z :=
-  (Sym.hasDerivAt_coeffEquiv_pair ha.hasDerivAt hb.hasDerivAt).differentiableAt
-
 /-- **Sheets near a pair of distinct points.** Where a family `v` of unordered pairs on the closed
 strip tends to a pair of distinct points `a 0` and `a 1`, it consists of two sheets, which are
 continuous, and holomorphic on the open strip, when `v` is. -/
@@ -358,7 +352,7 @@ private theorem exists_isCornerEnd_left (h : IsCornerPairStrip Ω θ φ x y v ζ
     Ioo_subset_Ioo (by linarith [hε.2]) (by linarith [hε.2])
   have heq := eqOn_re_lt_inter_strip (R := R) hε.1 (hV.mono inter_subset_right)
     (g := fun z ↦ Sym.coeffEquiv ℂ 2 (E 0 z ::ₛ E 1 z ::ₛ .nil))
-    (fun z hz ↦ (differentiableAt_coeffEquiv_pair ((hE z hz.1 (hsub hz.2)).2 0).1
+    (fun z hz ↦ (Sym.differentiableAt_coeffEquiv_pair ((hE z hz.1 (hsub hz.2)).2 0).1
       ((hE z hz.1 (hsub hz.2)).2 1).1).differentiableWithinAt)
     fun z hz ↦ by
       simp only [hVv (Ioo_subset_Icc_self hz.2), hvE z hz.1 (Ioo_subset_Icc_self hz.2)]
@@ -403,7 +397,7 @@ private theorem exists_isHolomorphicRectangle (h : IsCornerPairStrip Ω θ φ x 
   obtain ⟨ε, hε, g, hgv, hg, hgq⟩ := exists_eqOn_closedStrip_differentiableOn_of_forall_ball
     h.differentiableOn (lt_min hδ (by norm_num))
     (F := fun p z ↦ Sym.coeffEquiv ℂ 2 (q p 0 z ::ₛ q p 1 z ::ₛ .nil))
-    (fun p hp z hz ↦ (differentiableAt_coeffEquiv_pair ((hq p hp z hz).2 0).1
+    (fun p hp z hz ↦ (Sym.differentiableAt_coeffEquiv_pair ((hq p hp z hz).2 0).1
       ((hq p hp z hz).2 1).1).differentiableWithinAt)
     fun p hp z hz ↦ congrArg _ (hvq p hp z hz.1 hz.2).symm
   set V : ℂ → Sym ℂ 2 := fun z ↦ (Sym.coeffEquiv ℂ 2).symm (g z)

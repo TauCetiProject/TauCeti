@@ -14,10 +14,11 @@ import TauCeti.RingTheory.Polynomial.SymmetricPower.Pair
 
 Along two functions `a` and `b`, the derivative of the elementary symmetric coordinates
 `(a b, -(a + b))` of the pair `a x ::ₛ b x ::ₛ .nil` is `a' (b, -1) + b' (a, -1)`
-(`Sym.hasFDerivAt_coeffEquiv_pair`, and `Sym.hasDerivAt_coeffEquiv_pair` for curves). If `a` and `b`
-are distinct at a parameter where `a` has nonzero derivative and `b` is continuous, the pair is
-transverse there to the divisor `V_w` of the pairs containing the point `w` of `a`: the monic
-polynomial of the pair, evaluated at `w`, has nonzero derivative
+(`Sym.hasFDerivAt_coeffEquiv_pair`, and `Sym.hasDerivAt_coeffEquiv_pair` for curves). In particular
+the coordinates are differentiable where `a` and `b` are (`Sym.differentiableAt_coeffEquiv_pair`).
+If `a` and `b` are distinct at a parameter where `a` has nonzero derivative and `b` is continuous,
+the pair is transverse there to the divisor `V_w` of the pairs containing the point `w` of `a`: the
+monic polynomial of the pair, evaluated at `w`, has nonzero derivative
 (`Sym.deriv_eval_toMonic_pair_ne_zero`).
 
 For two curves in `ℂ`, the pairs with one point on each of them form a torus in `Sym² ℂ`. Its
@@ -59,6 +60,13 @@ theorem hasDerivAt_coeffEquiv_pair {a b : 𝕜 → K} {a' b' : K} {t : 𝕜} (ha
     HasDerivAt (fun t ↦ coeffEquiv K 2 (a t ::ₛ b t ::ₛ .nil))
       (a' • ![b t, -1] + b' • ![a t, -1]) t :=
   (hasFDerivAt_coeffEquiv_pair ha.hasFDerivAt hb.hasFDerivAt).hasDerivAt.congr_deriv (by simp)
+
+/-- The elementary symmetric coordinates of the pair `a x ::ₛ b x ::ₛ .nil` are differentiable where
+the functions `a` and `b` are. -/
+theorem differentiableAt_coeffEquiv_pair {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {a b : E → K} {x : E} (ha : DifferentiableAt 𝕜 a x) (hb : DifferentiableAt 𝕜 b x) :
+    DifferentiableAt 𝕜 (fun x ↦ coeffEquiv K 2 (a x ::ₛ b x ::ₛ .nil)) x :=
+  (hasFDerivAt_coeffEquiv_pair ha.hasFDerivAt hb.hasFDerivAt).differentiableAt
 
 omit [IsAlgClosed K] in
 /-- **Two distinct sheets are transverse to `V_w`.** Let `a` and `b` be two curves which are
