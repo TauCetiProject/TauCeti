@@ -272,19 +272,22 @@ private theorem norm_entireCompletion_le_of_mem_closedBall (hm : d.HasMeromorphi
         gcongr
     _ = _ := by ring
 
-/-- **The lower half of the ratio bound, for one record.** At `c = 2 + iT` above the roots of the
-polar polynomial, if `γ(c) ≠ 0`, `κ_P ≤ ‖P(c)‖` and `κ ≤ ‖L(c)‖`, then
-`κ_P κ N ‖γ(c)‖ ≤ ‖Λ⁺(c)‖`. -/
+/-- **The lower half of the ratio bound, for one record.** At `c = 2 + iT`, if `γ(c) ≠ 0`,
+`κ_P ≤ ‖P(c)‖` and `κ ≤ ‖L(c)‖`, then `κ_P κ N ‖γ(c)‖ ≤ ‖Λ⁺(c)‖`, by
+`Λ⁺(c) = N ^ (c/2) γ(c) P(c) L(c)`. -/
 private theorem mul_le_norm_entireCompletion_two_add (hm : d.HasMeromorphicContinuation)
-    {T₀ κP κ T : ℝ} (hroots : ∀ r ∈ d.polarPolynomial.roots, |r.im| < T₀) (hT : T₀ ≤ |T|)
-    (hγ : d.gammaFactor (2 + T * I) ≠ 0)
+    (hD : d.HasDirichletAgreement) {κP κ T : ℝ} (hγ : d.gammaFactor (2 + T * I) ≠ 0)
     (hP : κP ≤ ‖d.polarPolynomial.eval (2 + T * I)‖) (hκ : 0 ≤ κ)
     (hL : κ ≤ ‖d.continuedL (2 + T * I)‖) :
     κP * κ * ((d.conductor : ℝ) * ‖d.gammaFactor (2 + T * I)‖) ≤
       ‖d.entireCompletion (2 + T * I)‖ := by
-  have hcim : (2 + T * I).im = T := by simp
-  rw [norm_entireCompletion_eq_of_le_abs_im hm hroots (by rwa [hcim]) hγ,
-    show (2 + T * I).re / 2 = 1 by simp, Real.rpow_one]
+  have hcre : (2 + T * I).re = 2 := by simp
+  have hLa : AnalyticAt ℂ d.continuedL (2 + T * I) :=
+    hD.analyticAt_continuedL (by rw [hcre]; norm_num)
+  rw [hm.entireCompletion_eq_mul_poleClearedContinuedL hγ, poleClearedContinuedL_eq_of_analyticAt
+    ((AnalyticOnNhd.eval_polynomial _ _ trivial).mul hLa), norm_mul, norm_mul, norm_mul,
+    norm_natCast_cpow_of_pos d.conductor.pos, div_ofNat_re, hcre,
+    show (2 : ℝ) / 2 = 1 by norm_num, Real.rpow_one]
   calc κP * κ * ((d.conductor : ℝ) * ‖d.gammaFactor (2 + T * I)‖)
       ≤ ‖d.polarPolynomial.eval (2 + T * I)‖ * ‖d.continuedL (2 + T * I)‖ *
         ((d.conductor : ℝ) * ‖d.gammaFactor (2 + T * I)‖) := by gcongr
@@ -351,7 +354,7 @@ theorem exists_norm_entireCompletion_le_mul_analyticConductorAt_rpow_of_le_abs {
   have hγc0 : d.gammaFactor (2 + T * I) ≠ 0 := gammaFactor_ne_zero_of_stirling hC₁
     (by rw [hcim]; linarith [le_max_right Tγ 1])
     (hγ d rfl hR' hC' _ (by norm_num) (by rw [hcim]; linarith [le_max_left Tγ 1])).1
-  have hlow := mul_le_norm_entireCompletion_two_add hm hroots (by linarith) hγc0
+  have hlow := mul_le_norm_entireCompletion_two_add hm hD hγc0
     (hPlow _ (by rw [hcim]; linarith)) hκ.le hκL
   have hlow0 : 0 < κP * κ * ((d.conductor : ℝ) * ‖d.gammaFactor (2 + T * I)‖) := by
     have := norm_pos_iff.2 hγc0
@@ -514,26 +517,6 @@ private theorem norm_entireCompletion_le_mul_conductor_pow (hm : d.HasMeromorphi
       ≤ (d.conductor : ℝ) ^ 3 * G * (C * (d.conductor : ℝ) ^ 3) := by gcongr
     _ = _ := by ring
 
-/-- **The lower half of the ratio bound at low height, for one record.** At `c = 2 + iT`, if
-`γ(c) ≠ 0`, `1 ≤ G ‖γ(c)‖`, `κ_P ≤ ‖P(c)‖` and `κ ≤ ‖L(c)‖`, then `κ_P κ N ≤ G ‖Λ⁺(c)‖`. -/
-private theorem mul_le_mul_norm_entireCompletion_two_add (hm : d.HasMeromorphicContinuation)
-    (hD : d.HasDirichletAgreement) {G κP κ T : ℝ} (hγ : d.gammaFactor (2 + T * I) ≠ 0)
-    (hG : 1 ≤ G * ‖d.gammaFactor (2 + T * I)‖) (hκP : 0 ≤ κP)
-    (hP : κP ≤ ‖d.polarPolynomial.eval (2 + T * I)‖) (hκ : 0 ≤ κ)
-    (hL : κ ≤ ‖d.continuedL (2 + T * I)‖) :
-    κP * κ * (d.conductor : ℝ) ≤ G * ‖d.entireCompletion (2 + T * I)‖ := by
-  have hcre : (2 + T * I).re = 2 := by simp
-  have hLa : AnalyticAt ℂ d.continuedL (2 + T * I) :=
-    hD.analyticAt_continuedL (by rw [hcre]; norm_num)
-  rw [hm.entireCompletion_eq_mul_poleClearedContinuedL hγ, poleClearedContinuedL_eq_of_analyticAt
-    ((AnalyticOnNhd.eval_polynomial _ _ trivial).mul hLa), norm_mul, norm_mul, norm_mul,
-    norm_natCast_cpow_of_pos d.conductor.pos, div_ofNat_re, hcre,
-    show (2 : ℝ) / 2 = 1 by norm_num, Real.rpow_one]
-  calc κP * κ * (d.conductor : ℝ) = (d.conductor : ℝ) * 1 * (κP * κ) := by ring
-    _ ≤ (d.conductor : ℝ) * (G * ‖d.gammaFactor (2 + T * I)‖) *
-        (‖d.polarPolynomial.eval (2 + T * I)‖ * ‖d.continuedL (2 + T * I)‖) := by gcongr
-    _ = _ := by ring
-
 /-- **The pole-cleared continued function on a rectangle.** Fix a degree `n`, a bound `M` for the
 gamma shifts with a margin `ε > 0` (`ε ≤ 1/2 + Re μ`), a polynomial `P` and a height `H`. There is
 `C > 0` such that for every record `d` with these data, Dirichlet agreement, meromorphic
@@ -653,8 +636,11 @@ theorem exists_norm_entireCompletion_le_mul_analyticConductorAt_rpow_of_abs_le {
   have him : |(2 + T * I).im| ≤ T₁ + 4 := by
     rw [show (2 + T * I).im = T by simp]
     linarith
-  have hlow := mul_le_mul_norm_entireCompletion_two_add hm hD (hγ0 _ (by rw [hre]; norm_num))
-    (hγ d hd hR hC' _ (by rw [hre]; norm_num) him).2 hκP.le (hPlow hroots T hT) hκ.le hκL
+  have hlow : κP * κ * N ≤ G * ‖d.entireCompletion (2 + T * I)‖ := by
+    have h := mul_le_norm_entireCompletion_two_add hm hD (hγ0 _ (by rw [hre]; norm_num))
+      (hPlow hroots T hT) hκ.le hκL
+    nlinarith [mul_le_mul_of_nonneg_left h hG.le, mul_le_mul_of_nonneg_left
+      (hγ d hd hR hC' _ (by rw [hre]; norm_num) him).2 (by positivity : 0 ≤ κP * κ * N)]
   have hc : 0 < ‖d.entireCompletion (2 + T * I)‖ :=
     pos_of_mul_pos_right ((by positivity : 0 < κP * κ * N).trans_le hlow) hG.le
   refine ⟨norm_pos_iff.1 hc, fun s hs ↦ ?_⟩
