@@ -21,8 +21,9 @@ shuffle product on Hochschild homology:
 
 Together they are a homomorphism of `k`-algebras `Ω^*(A) → HH_*(A)`, natural in `A`, with no
 hypothesis on `k` or `A`. Hence, whenever the maps `εₙ` are bijective, as the
-Hochschild–Kostant–Rosenberg theorem says for smooth algebras, they identify the Hochschild homology
-of `A` with its differential forms as an algebra, and not only degree by degree.
+Hochschild–Kostant–Rosenberg theorem says for smooth algebras
+(`TauCeti.formsToHochschildCommHomology_bijective`), they identify the Hochschild homology of `A`
+with its differential forms as an algebra, and not only degree by degree.
 
 The shuffle product of an antisymmetrized chain with `s₀ ⊗ x` inserts `x` at all positions, with
 alternating signs, and this is the expansion of an antisymmetrized chain along its last entry
@@ -136,9 +137,9 @@ theorem hochschildHomologyMul_hochschildCommAntisymmetrizedCycle_hochschildCommT
         ((hochschildCommChainComplex k A A).homologyπ (n + 1)
           (hochschildCommAntisymmetrizedCycle k (r₀ * s₀) (Fin.snoc a x))) := by
   obtain ⟨z, hz⟩ :=
-    exists_iCycles_eq_hochschildCommChainComplex_iCycles (hochschildCommAntisymmetrizedCycle k r₀ a)
+    exists_iCycles_hochschildChainComplex_eq (hochschildCommAntisymmetrizedCycle k r₀ a)
   obtain ⟨w, hw⟩ :=
-    exists_iCycles_eq_hochschildCommChainComplex_iCycles (hochschildCommTmulCycle k s₀ x)
+    exists_iCycles_hochschildChainComplex_eq (hochschildCommTmulCycle k s₀ x)
   rw [hochschildCommHomologyRestrictScalarsIso_hom_homologyπ _ z hz,
     hochschildCommHomologyRestrictScalarsIso_hom_homologyπ _ w hw, hochschildHomologyMul_apply,
     hochschildHomologyCross_homologyπ, AlgHom.hochschildHomologyMap,

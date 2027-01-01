@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -42,6 +43,11 @@ Finally, let `G` be a commutative nonarchimedean group, so that every neighbourh
 contains an open subgroup, and let the target be divisible abelian. A character of any subgroup
 `H` extends to a character of `G` with open kernel exactly when its own kernel is open in `H`.
 
+An extension along a homomorphism `f : H → G` instead of an inclusion exists when `f` is a strict
+map with open image and the target is divisible abelian: a continuous character `χ` of `H` is
+`ψ ∘ f` for a continuous character `ψ` of `G` exactly when it kills the kernel of `f`. This applies
+to open homomorphisms, and to norm maps, which are proper with open image.
+
 ## Main results
 
 * `MonoidHom.exists_continuous_domRestrict_eq_of_subgroupOf_le_ker`: a character of `H` trivial on
@@ -54,6 +60,8 @@ contains an open subgroup, and let the target be divisible abelian. A character 
 * `MonoidHom.exists_domRestrict_eq_and_isOpen_ker_iff`: on a commutative nonarchimedean group, a
   character of a subgroup into a divisible abelian group extends to a character with open kernel
   if and only if its kernel is open.
+* `ContinuousMonoidHom.exists_comp_eq_iff_ker_le_ker_of_isStrictMap`: the factorization criterion
+  for a character along a strict homomorphism with open image, with divisible abelian target.
 
 ## References
 
@@ -171,3 +179,27 @@ theorem exists_domRestrict_eq_and_isOpen_ker_iff [IsRootableBy A ℕ] (χ : H �
   exact DFunLike.congr_fun hψ₀ x
 
 end MonoidHom
+
+namespace ContinuousMonoidHom
+
+variable {H G A : Type*} [Group H] [TopologicalSpace H] [CommGroup G] [TopologicalSpace G]
+  [ContinuousConstSMul G G] [CommGroup A] [TopologicalSpace A] [ContinuousConstSMul A A]
+
+/-- **Factorization of characters along a strict homomorphism.** Let `f : H → G` be a continuous
+homomorphism to a commutative group that is a strict map with open image, and let `A` be a
+divisible commutative group. A continuous character `χ : H → A` is of the form `ψ ∘ f`, for a
+continuous character `ψ` of `G`, exactly when it is trivial on the kernel of `f`. -/
+theorem exists_comp_eq_iff_ker_le_ker_of_isStrictMap [IsRootableBy A ℕ] (f : H →ₜ* G)
+    (hf : Topology.IsStrictMap f) (hr : IsOpen (f.toMonoidHom.range : Set G)) (χ : H →ₜ* A) :
+    (∃ ψ : G →ₜ* A, ψ.comp f = χ) ↔ f.toMonoidHom.ker ≤ χ.toMonoidHom.ker := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨ψ, rfl⟩ x hx
+    exact (congrArg ψ (MonoidHom.mem_ker.1 hx)).trans (map_one ψ)
+  obtain ⟨ψ, hψ⟩ := (f.toMonoidHom.exists_comp_eq_iff_ker_le_ker_of_isRootableBy χ.toMonoidHom).2 h
+  refine ⟨⟨ψ, (ψ.continuous_iff_continuous_domRestrict_of_isOpen hr).2 ?_⟩,
+    ContinuousMonoidHom.ext fun c ↦ DFunLike.congr_fun hψ c⟩
+  -- `f` is a quotient map onto its range, so `ψ` is continuous there because `ψ ∘ f = χ` is.
+  exact (Topology.isStrictMap_iff_isQuotientMap_rangeFactorization.1 hf).continuous_iff.2 <|
+    χ.continuous.congr fun c ↦ (DFunLike.congr_fun hψ c).symm
+
+end ContinuousMonoidHom

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.RingTheory.Localization.Defs
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.RingHom.VCover
 
 import Mathlib.Algebra.Category.Ring.Constructions
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.RingHom.Surjective
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.TensorProduct.Pi
@@ -29,7 +31,8 @@ then so is `A' → ∏ Pᵢ`. Injectivity follows from faithful flatness. For su
 `A' → Pᵢ` is surjective as a cobase change of the surjection `A → Bᵢ`, and the images in `A'` of
 the idempotents of `A` lifting the unit vectors of `∏ Bᵢ` glue the preimages of the components.
 
-A pushout is generated as a ring by the images of its two components.
+A pushout is generated as a ring by the images of its two components, and the cobase change of
+a localization at a submonoid `M` is the localization at the image of `M`.
 
 ## Main statements
 
@@ -41,6 +44,7 @@ A pushout is generated as a ring by the images of its two components.
   ring as a finite product.
 * `CommRingCat.surjective_productMap_of_isPushout`: the tensor product over `ℤ` of the two
   components surjects onto a pushout in `CommRingCat`.
+* `CommRingCat.isLocalization_of_isPushout`: cobase change in `CommRingCat` of a localization.
 -/
 
 public section
@@ -151,5 +155,20 @@ theorem surjective_productMap_of_isPushout {R A B C : CommRingCat.{u}} {f : R �
   rintro _ (⟨a, rfl⟩ | ⟨b, rfl⟩)
   · exact ⟨a ⊗ₜ 1, by simp⟩
   · exact ⟨1 ⊗ₜ b, by simp⟩
+
+/-- **Cobase change of a localization.** A pushout square in `CommRingCat` along a localization
+`R ⟶ S'` at `M` exhibits its corner `T` as the localization of `R'` at the image of `M`. -/
+theorem isLocalization_of_isPushout {R R' S' T : CommRingCat.{u}} {a : R ⟶ R'}
+    {b : R ⟶ S'} {c : R' ⟶ T} {d : S' ⟶ T} (h : IsPushout a b c d) (M : Submonoid R)
+    (hM : letI := b.hom.toAlgebra; IsLocalization M S') :
+    letI := a.hom.toAlgebra; letI := c.hom.toAlgebra
+    IsLocalization (Algebra.algebraMapSubmonoid R' M) T := by
+  algebraize [a.hom, b.hom, c.hom, d.hom, (a ≫ c).hom]
+  have : IsScalarTower R R' T := .of_algebraMap_eq' rfl
+  have : IsScalarTower R S' T := .of_algebraMap_eq' (by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
+      ← CommRingCat.hom_comp, h.w, CommRingCat.hom_comp])
+  exact (Algebra.isLocalization_iff_isPushout M S').mpr
+    (CommRingCat.isPushout_iff_isPushout.mp h)
 
 end CommRingCat

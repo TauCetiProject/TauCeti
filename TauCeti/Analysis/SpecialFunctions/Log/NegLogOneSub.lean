@@ -26,6 +26,7 @@ together with its exact domain of summability and truncated power-series remaind
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
   remainder is strictly positive, and for `0 ≤ x < 1` it is at most `x² / (2 (1 - x))`.
+* `Real.prod_inv_one_sub_eq_exp_sum`: write `∏ (1 - f i)⁻¹` as `exp (∑ -log (1 - f i))`.
 * `Real.sum_le_log_prod_inv_one_sub`: `∑ f i ≤ log ∏ (1 - f i)⁻¹` over a finset on which `f < 1`.
 * `TauCeti.Real.isEquivalent_neg_log_one_sub_sub`: the remainder is asymptotic to `x² / 2` as
   `x → 0`.
@@ -78,6 +79,15 @@ namespace Real
 theorem neg_log_one_sub_sub_nonneg {x : ℝ} (hx1 : x < 1) :
     0 ≤ -log (1 - x) - x := by
   linarith [log_le_sub_one_of_pos (sub_pos.mpr hx1)]
+
+/-- For `f i < 1`, the product of the reciprocals of `1 - f i` is the exponential of
+the sum of `-log (1 - f i)`. -/
+theorem prod_inv_one_sub_eq_exp_sum {ι : Type*} {s : Finset ι} {f : ι → ℝ}
+    (hf : ∀ i ∈ s, f i < 1) :
+    (∏ i ∈ s, (1 - f i)⁻¹) = exp (∑ i ∈ s, -log (1 - f i)) := by
+  rw [exp_sum]
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  rw [exp_neg, exp_log (sub_pos.mpr (hf i hi))]
 
 /-- A finite sum of real numbers less than `1` is at most the logarithm of the product of the
 factors `(1 - f i)⁻¹`, since `x ≤ -log (1 - x)`. -/
