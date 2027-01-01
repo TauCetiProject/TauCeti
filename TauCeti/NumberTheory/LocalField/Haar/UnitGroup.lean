@@ -11,12 +11,8 @@ public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Group.Units
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
-import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.LocalField.Haar.Jacobian
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
@@ -33,9 +29,11 @@ from exactly one `db`. This file proves the first statement and the existence in
 topological group `H` with an open embedding `H → B` that is multiplicative. Besides `H = Bˣ` this
 covers the group of the units of a larger algebra that lie in `B`.
 
-With this description the change of variables for `db` becomes one for the Haar measure of `H`. Let
+With this description the change of variables for `db` becomes one for the Haar measure of `H`. Here
+the topologies of `K` and `B` are given by norms, and that of `B` is ultrametric. Let
 `Θ : U → H` be defined on an open subset of `H` and given in the coordinates of `B` by a function
-`θ` with invertible strict derivatives. Then `Θ` is a local homeomorphism with Jacobian
+`θ` with invertible strict derivatives. Then `Θ` is a local homeomorphism, by
+`Topology.IsOpenEmbedding.isLocalHomeomorph_of_hasStrictFDerivAt`, with Jacobian
 `δ(p) = |det θ'(p)| |N(p)| / |N(Θ(p))|` for the Haar measure, and the integral of `δ g` over `U` is
 the integral over `H` of the sums of `g` over the fibres of `Θ`. The map `Θ` need not be injective.
 
@@ -150,21 +148,23 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm 
   have : ((lam.withDensity w).comap ι).IsOpenPosMeasure :=
     hdensity ▸ (withDensity_absolutelyContinuous' hv.measurable.coe_nnreal_ennreal.aemeasurable
       (ae_of_all _ fun h ↦ ENNReal.coe_ne_zero.2 (inv_ne_zero (hN h)))).isOpenPosMeasure
-  -- The invariance holds on `Bˣ`, and `ι` factors through `Bˣ`.
-  have : ContinuousMul B := (IsModuleTopology.isTopologicalRing K B).toContinuousMul
-  have := IsModuleTopology.isOpenUnits K B
-  have hunits := IsOpenUnits.isOpenEmbedding_unitsVal (M := B)
-  have : BorelSpace Bˣ :=
-    ⟨(congrArg (MeasurableSpace.comap Units.val) BorelSpace.measurable_eq).trans
-      hunits.isInducing.comap_borel⟩
-  have : ((lam.withDensity w).comap Units.val).IsMulLeftInvariant :=
-    Units.isMulLeftInvariant_comap_val fun u ↦ by
-      simpa only [Units.smul_def, smul_eq_mul] using
-        map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm lam u
-  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant := by
-    have h := isMulLeftInvariant_comap ((lam.withDensity w).comap Units.val) ι.toHomUnits
-    rwa [hunits.measurableEmbedding.comap_comap,
-      show Units.val ∘ ι.toHomUnits = ι from funext ι.coe_toHomUnits] at h
+  -- Left translation by `g` is multiplication by the unit `ι g` in the coordinates of `B`.
+  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant := ⟨fun g ↦ by
+    have hg : (lam.withDensity w).map (ι g * ·) = lam.withDensity w := by
+      simpa only [Units.smul_def, smul_eq_mul, MonoidHom.coe_toHomUnits] using
+        map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm lam (ι.toHomUnits g)
+    have hgm : Measurable (ι g * ·) := measurable_const_mul _
+    have hrange : (ι g * ·) ⁻¹' range ι = range ι := Set.ext fun b ↦
+      ⟨fun ⟨v, hv⟩ ↦ ⟨g⁻¹ * v, by
+        rw [map_mul, hv, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]⟩,
+        fun ⟨v, hv⟩ ↦ ⟨g * v, by rw [map_mul, hv]⟩⟩
+    have hrestrict : ((lam.withDensity w).restrict (range ι)).map (ι g * ·) =
+        (lam.withDensity w).restrict (range ι) := by
+      conv_rhs => rw [← hg, restrict_map hgm hm.measurableSet_range, hrange]
+    rw [← hm.comap_map (((lam.withDensity w).comap ι).map (g * ·)),
+      map_map hm.measurable (measurable_const_mul g),
+      show ι ∘ (g * ·) = (ι g * ·) ∘ ι from funext fun h ↦ map_mul ι g h,
+      ← map_map hgm hm.measurable, hm.map_comap, hrestrict, ← hm.map_comap, hm.comap_map]⟩
   exact { }
 
 /-- **Every Haar measure on an open group of units is `|N(b)|⁻¹ db`.** Let `H` be a group with
@@ -199,7 +199,8 @@ variable {K B H : Type*} [NontriviallyNormedField K] [NormedRing B] [NormedAlgeb
 variable [ValuativeRel K] [IsNonarchimedeanLocalField K] [FiniteDimensional K B]
   [IsUltrametricDist B] [MeasurableSpace H] [BorelSpace H]
 
-/-- **Change of variables along a map between open groups of units.** Let `Θ` be a map from a
+/-- **Change of variables along a map between open groups of units**, in an algebra `B` with an
+ultrametric norm over a normed local field. Let `Θ` be a map from a
 measurable subset `U` of `H` to `H`, given in the coordinates `ι : H → B` by a function `θ` with
 invertible strict derivatives, and let `δ` be its Jacobian for the Haar measure, so that
 `|det θ'(p)| |N(p)| = δ(p) |N(Θ(p))|`. If `Θ` is injective on `s`, then `μ (Θ '' s) = ∫_s δ dμ`. -/
@@ -258,9 +259,9 @@ theorem haar_image_eq_setLIntegral_of_hasStrictFDerivAt (hι : IsOpenEmbedding �
     ((mul_comm _ _).trans (hd.trans (mul_comm _ _)))
 
 /-- **Change of variables along the fibres of a map between open groups of units.** In the situation
-of `MeasureTheory.haar_image_eq_setLIntegral_of_hasStrictFDerivAt`, but with `Θ` not necessarily
-injective, the integral of `δ g` over `U` is the integral over `H` of the sums of `g` over the
-fibres of `Θ`. -/
+of `MeasureTheory.haar_image_eq_setLIntegral_of_hasStrictFDerivAt`, but with `U` open and `Θ` not
+necessarily injective, the integral of `δ g` over `U`, for a measurable function `g ≥ 0`, is the
+integral over `H` of the sums of `g` over the fibres of `Θ`. -/
 theorem setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt (hι : IsOpenEmbedding ι)
     (μ : Measure H) [μ.IsHaarMeasure] (hU : IsOpen U) (hΘ : ∀ p, ι (Θ p) = θ (ι p))
     (hθ : ∀ p ∈ U, HasStrictFDerivAt θ (θ' p : B →L[K] B) (ι p)) {δ : H → ℝ≥0}

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Subalgebra.Units
 public import TauCeti.Algebra.Algebra.Subalgebra.WeylDiscriminant
+public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
@@ -27,10 +29,10 @@ topology. Let `E` be a commutative subalgebra, `T` the group of the units of `E`
 `∫_T |D(t)| ∫_{T ∖ Aˣ} f(x⁻¹ t x) dx dt = #(N(T) ⧸ T) ∫_R f(y) dy`,
 
 where `R` is the set of the conjugates of the `t ∈ T` with `D(t) ≠ 0`. This is the contribution of
-one torus to the Weyl integration formula. For `A = M₂(K)` and `E` a quadratic field extension of
-`K`, or `E` the diagonal matrices, it is the formula for an elliptic or for the split torus of
-`GL₂(K)`, and for `A` a quaternion division algebra it is the formula for a torus of `Aˣ`. The same
-statement covers both, so orbital integrals on `GL₂(K)` and on `Aˣ` can be compared.
+one torus to the Weyl integration formula. For `A = M₂(K)` and `E` a separable quadratic field
+extension of `K`, or `E` the diagonal matrices, it is the formula for an elliptic or for the split
+torus of `GL₂(K)`, and for `A` a quaternion division algebra it is the formula for a torus of `Aˣ`.
+The same statement covers both, so orbital integrals on `GL₂(K)` and on `Aˣ` can be compared.
 
 There is no hypothesis on `E` beyond commutativity: if `D` vanishes identically, both sides are
 zero. Nor does `Aˣ` have to be unimodular, or `K` to have characteristic zero.
@@ -80,8 +82,9 @@ private theorem coe_projection_smul_mul {P : A →ₗ[K] E}
   rw [Subgroup.smul_def, smul_eq_mul, Units.val_mul, mul_assoc, ← hPl]
 
 /-- A coset `c` of `T` in `N(T)` is determined by the orbit of `c⁻¹ x` under `T`. -/
-private theorem eq_of_smul_out_inv_mul_eq {c c' : E.WeylGroup} {s s' : E.toSubmonoid.units}
-    {x : Aˣ} (h : s • ((c.out : Aˣ)⁻¹ * x) = s' • ((c'.out : Aˣ)⁻¹ * x)) : c = c' := by
+private theorem eq_of_smul_out_inv_mul_eq {c c' : E.toSubmonoid.units.normalizerQuotient}
+    {s s' : E.toSubmonoid.units} {x : Aˣ}
+    (h : s • ((c.out : Aˣ)⁻¹ * x) = s' • ((c'.out : Aˣ)⁻¹ * x)) : c = c' := by
   rw [← QuotientGroup.out_eq' c, ← QuotientGroup.out_eq' c', QuotientGroup.eq,
     Subgroup.mem_subgroupOf]
   convert (s⁻¹ * s').property using 1
@@ -97,7 +100,8 @@ variable [FiniteDimensional K A] [IsMulCommutative E]
 the orbit of `x` under `T` is that of `c⁻¹ x₁` for a coset `c` of `T` in `N(T)`. -/
 private theorem exists_out_inv_mul_eq_smul {t t₁ : E.toSubmonoid.units}
     (ht₁ : E.weylDiscriminant t₁ ≠ 0) {x x₁ : Aˣ} (h : x⁻¹ * t * x = x₁⁻¹ * t₁ * x₁) :
-    ∃ (c : E.WeylGroup) (s : E.toSubmonoid.units), (c.out : Aˣ)⁻¹ * x₁ = s • x := by
+    ∃ (c : E.toSubmonoid.units.normalizerQuotient) (s : E.toSubmonoid.units),
+      (c.out : Aˣ)⁻¹ * x₁ = s • x := by
   have hn : x * x₁⁻¹ ∈ Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) := by
     refine mem_normalizer_units_of_weylDiscriminant_ne_zero (t' := t) ht₁ ?_
     calc x * x₁⁻¹ * t₁ * (x * x₁⁻¹)⁻¹ = x * (x₁⁻¹ * t₁ * x₁) * x⁻¹ := by group
@@ -122,14 +126,14 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
     {t₁ : E.toSubmonoid.units} (ht₁ : E.weylDiscriminant t₁ ≠ 0) (x₁ : Aˣ)
     (p : E.toSubmonoid.units) :
     ∑' z : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)}, C.indicator β z.val.val.1 =
-      ∑' c : E.WeylGroup,
+      ∑' c : E.toSubmonoid.units.normalizerQuotient,
         C.indicator (fun x ↦ β ((p * (u x)⁻¹) • x)) ((c.out : Aˣ)⁻¹ * x₁) := by
   set N := Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ)
-  let m (c : E.WeylGroup) : Aˣ := (c.out : Aˣ)⁻¹ * x₁
-  let τ (c : E.WeylGroup) : E.toSubmonoid.units := p * (u (m c))⁻¹
-  have hmem (c : E.WeylGroup) : (τ c : Aˣ) * (c.out : Aˣ)⁻¹ ∈ N :=
+  let m (c : E.toSubmonoid.units.normalizerQuotient) : Aˣ := (c.out : Aˣ)⁻¹ * x₁
+  let τ (c : E.toSubmonoid.units.normalizerQuotient) : E.toSubmonoid.units := p * (u (m c))⁻¹
+  have hmem (c : E.toSubmonoid.units.normalizerQuotient) : (τ c : Aˣ) * (c.out : Aˣ)⁻¹ ∈ N :=
     N.mul_mem (Subgroup.le_normalizer (τ c).property) (N.inv_mem c.out.property)
-  let t (c : E.WeylGroup) : E.toSubmonoid.units :=
+  let t (c : E.toSubmonoid.units.normalizerQuotient) : E.toSubmonoid.units :=
     ⟨((τ c : Aˣ) * (c.out : Aˣ)⁻¹) * t₁ * ((τ c : Aˣ) * (c.out : Aˣ)⁻¹)⁻¹,
       (Subgroup.mem_normalizer_iff.1 (hmem c) t₁).1 t₁.property⟩
   have hP (s : E.toSubmonoid.units) (x : Aˣ) :
@@ -168,9 +172,12 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
     refine ⟨⟨c, hmC⟩, hext ?_⟩
     calc (p * (u (m c))⁻¹) • m c = (p * (s * p)⁻¹) • s • z.val.val.1 := by rw [hus, ← hc]
       _ = z.val.val.1 := by rw [smul_smul]; simp
-  rw [← hj.tsum_eq hsupp, ← tsum_congr fun c ↦ ?_, tsum_subtype (m ⁻¹' C) fun c ↦ β (τ c • m c)]
-  · exact tsum_congr fun c ↦ indicator_comp_right m (g := fun x ↦ β ((p * (u x)⁻¹) • x))
-  · exact (indicator_of_mem ((hC _ _).2 c.property) β).symm
+  calc _ = ∑' c : m ⁻¹' C, β (τ c • m c) := by
+        rw [← hj.tsum_eq hsupp]
+        exact tsum_congr fun c ↦ indicator_of_mem ((hC _ _).2 c.property) β
+    _ = ∑' c, (m ⁻¹' C).indicator (fun c ↦ β (τ c • m c)) c :=
+        tsum_subtype (m ⁻¹' C) fun c ↦ β (τ c • m c)
+    _ = _ := tsum_congr fun c ↦ indicator_comp_right m (g := fun x ↦ β ((p * (u x)⁻¹) • x))
 
 end Fibre
 
@@ -272,8 +279,9 @@ private theorem mul_lintegral_orbitalMeasure_eq (hβ : Measurable (ν.orbitCutof
 /-- The Weyl integration formula for the part of `Aˣ × T` that lies over a `T`-invariant set `C` on
 which `P (x g)` is a unit, with the quotient `T ∖ Aˣ` expressed by the cutoff `β`. -/
 private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
-    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} [Countable E.WeylGroup]
-    {β : Aˣ → ℝ≥0∞} (hβ : IsOrbitCutoff ν β) {C : Set Aˣ} (hCm : MeasurableSet C)
+    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A}
+    [Countable E.toSubmonoid.units.normalizerQuotient] {β : Aˣ → ℝ≥0∞} (hβ : IsOrbitCutoff ν β)
+    {C : Set Aˣ} (hCm : MeasurableSet C)
     (hC : ∀ (s : E.toSubmonoid.units) (x : Aˣ), s • x ∈ C ↔ x ∈ C)
     (hCg : ∀ x ∈ C, IsUnit (P (x * g))) {f : Aˣ → ℝ≥0∞} (hf : Measurable f) :
     ∃ H : Aˣ → ℝ≥0∞, Measurable H ∧
@@ -282,7 +290,7 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
       (∀ y ∉ E.regularConjugates, H y = 0) ∧
       ∀ (t : E.toSubmonoid.units) (x : Aˣ), E.weylDiscriminant t ≠ 0 →
         H (x⁻¹ * t * x) = f (x⁻¹ * t * x) *
-          ∑' c : E.WeylGroup, C.indicator 1 ((c.out : Aˣ)⁻¹ * x) := by
+          ∑' c : E.toSubmonoid.units.normalizerQuotient, C.indicator 1 ((c.out : Aˣ)⁻¹ * x) := by
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
   have : LocallyCompactSpace E.toSubmonoid.units := E.isClosed_units.locallyCompactSpace
   obtain ⟨Θ, hΘ, hloc, hform⟩ := exists_isLocalHomeomorph_conj_prod hPl g (μ.prod ν)
@@ -332,7 +340,7 @@ private theorem lintegral_mul_lintegral_orbitalMeasure_of_measurable {f : Aˣ �
     ∫⁻ t : E.toSubmonoid.units, (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) *
         ∫⁻ y, f y ∂μ.orbitalMeasure ν ((Subgroup.le_centralizer _).trans
           (Subgroup.centralizer_le (singleton_subset_iff.2 t.property))) ∂ν =
-      ENat.card E.WeylGroup * ∫⁻ y in E.regularConjugates, f y ∂μ := by
+      ENat.card E.toSubmonoid.units.normalizerQuotient * ∫⁻ y in E.regularConjugates, f y ∂μ := by
   by_cases hD : ∃ t : E.toSubmonoid.units, E.weylDiscriminant t ≠ 0
   swap
   · push Not at hD
@@ -354,7 +362,7 @@ private theorem lintegral_mul_lintegral_orbitalMeasure_of_measurable {f : Aˣ �
   choose H hHm hHeq hH0 hH using fun n ↦
     exists_lintegral_eq_of_isUnit μ ν hPl hβ (hCm n) (hC n) (hCg n) hf
   have hsum (y : Aˣ) : ∑' n, H n y = E.regularConjugates.indicator
-      (fun y ↦ ENat.card E.WeylGroup * f y) y := by
+      (fun y ↦ ENat.card E.toSubmonoid.units.normalizerQuotient * f y) y := by
     by_cases hy : y ∈ E.regularConjugates
     · rw [indicator_of_mem hy]
       obtain ⟨t, ht, x, rfl⟩ := mem_regularConjugates.1 hy
@@ -394,7 +402,7 @@ theorem lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure {f : Aˣ → ℝ
     ∫⁻ t : E.toSubmonoid.units, (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) *
         ∫⁻ y, f y ∂μ.orbitalMeasure ν ((Subgroup.le_centralizer _).trans
           (Subgroup.centralizer_le (singleton_subset_iff.2 t.property))) ∂ν =
-      ENat.card E.WeylGroup * ∫⁻ y in E.regularConjugates, f y ∂μ := by
+      ENat.card E.toSubmonoid.units.normalizerQuotient * ∫⁻ y in E.regularConjugates, f y ∂μ := by
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
   have : LocallyCompactSpace E.toSubmonoid.units := E.isClosed_units.locallyCompactSpace
   have : IsClosed (E.toSubmonoid.units : Set Aˣ) := E.isClosed_units

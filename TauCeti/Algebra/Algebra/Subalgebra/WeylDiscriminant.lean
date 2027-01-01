@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
-public import TauCeti.Algebra.Algebra.Subalgebra.Units
 public import TauCeti.Algebra.Group.Units.Conjugation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Bilinear
@@ -37,7 +36,6 @@ of `E` and the image of `a ↦ t a - a t`, as a bimodule over `E`. The elements 
 
 ## Main definitions
 
-* `Subalgebra.WeylGroup`: the quotient `N(T) ⧸ T`.
 * `Subalgebra.weylDiscriminant`: the Weyl discriminant.
 * `Subalgebra.regularConjugates`: the conjugates of the `t ∈ T` with `D(t) ≠ 0`.
 
@@ -67,11 +65,6 @@ public section
 namespace Subalgebra
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-
-/-- The **Weyl group** `N(T) ⧸ T` of the group `T` of the units of `E`. -/
-abbrev WeylGroup (E : Subalgebra K A) : Type _ :=
-  Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ) ⧸
-    E.toSubmonoid.units.subgroupOf (Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ))
 
 section Discriminant
 
