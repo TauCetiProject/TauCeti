@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Lie.Weights.Projection
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.LowerCentralSeries
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
@@ -198,11 +199,8 @@ theorem killingCartanProjection_eq_zero_iff_mem_span_lie {x : L} :
       killingCartanProjection_coe] at hx
     rw [hx, ZeroMemClass.coe_zero, zero_add]
     have h1 := (posFittingComp_le_iInf_lowerCentralSeries K H _).trans (iInf_le _ 1) hd
-    rw [lowerCentralSeries_succ, lowerCentralSeries_zero, ← LieSubmodule.mem_toSubmodule,
-      LieSubmodule.lieIdeal_oper_eq_linear_span'] at h1
-    refine Submodule.span_mono ?_ h1
-    rintro _ ⟨c, -, d, -, rfl⟩
-    exact ⟨c, d, rfl⟩
+    refine toSubmodule_lowerCentralSeries_succ_le (k := 0) (fun c d _ ↦ ?_) h1
+    exact Submodule.subset_span ⟨c, d, rfl⟩
   · rintro _ ⟨c, d, rfl⟩
     have h := killingCartanProjection_lie (H := H) (χ := 0) (x := c) (fun h ↦ by
       rw [LinearMap.zero_apply, zero_smul]

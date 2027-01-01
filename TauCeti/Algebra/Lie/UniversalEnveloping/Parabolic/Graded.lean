@@ -77,10 +77,9 @@ theorem exists_gradedLeviProj_eq (m : gradedLevi ℒ) :
 @[simp]
 theorem parabolicSymbolMap_gradedLeviProj_coe (m : gradedLevi ℒ) :
     parabolicSymbolMap (isCompl_gradedNilradical_gradedOppositeParabolic ℒ) (gradedLeviProj ℒ)
-      (m : L) = m :=
-  (parabolicSymbolMap_coe _ _
-    (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic m)).trans
-      (gradedLeviProj_inclusion ℒ m)
+      (m : L) = m := by
+  rw [← LieSubalgebra.coe_inclusion gradedLevi_le_gradedOppositeParabolic m,
+    parabolicSymbolMap_coe, gradedLeviProj_inclusion]
 
 /-- The symbol map `𝔤 → 𝔪` of the parabolic decomposition is `𝔪`-equivariant. -/
 theorem parabolicSymbolMap_gradedLeviProj_lie (m : gradedLevi ℒ) (x : L) :
@@ -90,7 +89,7 @@ theorem parabolicSymbolMap_gradedLeviProj_lie (m : gradedLevi ℒ) (x : L) :
   have h := parabolicSymbolMap_lie (isCompl_gradedNilradical_gradedOppositeParabolic ℒ)
     (gradedLeviProj ℒ) (b := LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic m)
     (fun _ hx ↦ lie_mem_gradedNilradical m.property hx) x
-  rwa [gradedLeviProj_inclusion] at h
+  rwa [LieSubalgebra.coe_inclusion, gradedLeviProj_inclusion] at h
 
 variable [Module.Free R (gradedNilradical ℒ)] [Module.Free R (gradedOppositeParabolic ℒ)]
 
@@ -112,28 +111,25 @@ theorem gradedParabolicProjection_def :
 @[simp]
 theorem gradedParabolicProjection_map_incl (u : U (gradedLevi ℒ)) :
     gradedParabolicProjection ℒ (map R (gradedLevi ℒ).incl u) = u := by
-  have hq : (gradedLeviProj ℒ).comp
-      (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic) = LieHom.id :=
-    LieHom.ext (gradedLeviProj_inclusion ℒ)
   rw [gradedParabolicProjection_def, ← map_incl_comp_map_inclusion R
       (gradedLevi_le_gradedOppositeParabolic (ℒ := ℒ)), AlgHom.comp_apply,
-    parabolicProjection_map_incl, ← AlgHom.comp_apply, ← map_comp, hq, map_id, AlgHom.id_apply]
+    parabolicProjection_map_incl, ← AlgHom.comp_apply, ← map_comp,
+    gradedLeviProj_comp_inclusion, map_id, AlgHom.id_apply]
 
 /-- The Harish-Chandra projection vanishes on `𝔫 U(𝔤)`. -/
 theorem gradedParabolicProjection_ι_mul_of_mem_gradedNilradical {x : L}
     (hx : x ∈ gradedNilradical ℒ) (u : U L) :
-    gradedParabolicProjection ℒ (ιᵤ x * u) = 0 :=
-  parabolicProjection_ι_mul_of_mem _ _ hx u
+    gradedParabolicProjection ℒ (ιᵤ x * u) = 0 := by
+  rw [gradedParabolicProjection_def, parabolicProjection_ι_mul_of_mem _ _ hx]
 
 /-- The Harish-Chandra projection vanishes on `U(𝔤) 𝔫⁻`. -/
 theorem gradedParabolicProjection_mul_ι_of_mem_of_neg {n : ℤ} {x : L} (hx : x ∈ ℒ n)
     (hn : n < 0) (u : U L) :
     gradedParabolicProjection ℒ (u * ιᵤ x) = 0 := by
-  have hx0 : gradedLeviProj ℒ ⟨x, le_gradedOppositeParabolic hn.le hx⟩ = 0 :=
-    Subtype.ext (by simp [DirectSum.decompose_of_mem_ne ℒ hx hn.ne])
   have h := parabolicProjection_mul_ι_coe (isCompl_gradedNilradical_gradedOppositeParabolic ℒ)
     (gradedLeviProj ℒ) u ⟨x, le_gradedOppositeParabolic hn.le hx⟩
-  rwa [hx0, map_zero, mul_zero] at h
+  rwa [gradedLeviProj_of_mem_of_neg ℒ hn hx, map_zero, mul_zero,
+    ← gradedParabolicProjection_def] at h
 
 /-- **The Harish-Chandra homomorphism of a graded Lie algebra** `Z(U(𝔤)) → Z(U(𝔪))`, the restriction
 of `TauCeti.gradedParabolicProjection` to the centres, without a `ρ`-shift. The modules `𝔫` and
@@ -143,18 +139,18 @@ noncomputable def gradedCenterHom :
   parabolicCenterHom (isCompl_gradedNilradical_gradedOppositeParabolic ℒ) (gradedLeviProj ℒ)
     (exists_gradedLeviProj_eq ℒ)
 
-/-- The Harish-Chandra homomorphism is the restriction of the Harish-Chandra projection. -/
-@[simp]
-theorem coe_gradedCenterHom (z : Subalgebra.center R (U L)) :
-    (gradedCenterHom ℒ z : U (gradedLevi ℒ)) = gradedParabolicProjection ℒ z :=
-  coe_parabolicCenterHom_apply _ _ _ z
-
 /-- The Harish-Chandra homomorphism of a graded Lie algebra is the relative Harish-Chandra
 homomorphism of its parabolic decomposition. -/
 theorem gradedCenterHom_def :
     gradedCenterHom ℒ = parabolicCenterHom (isCompl_gradedNilradical_gradedOppositeParabolic ℒ)
       (gradedLeviProj ℒ) (exists_gradedLeviProj_eq ℒ) :=
   (rfl)
+
+/-- The Harish-Chandra homomorphism is the restriction of the Harish-Chandra projection. -/
+@[simp]
+theorem coe_gradedCenterHom (z : Subalgebra.center R (U L)) :
+    (gradedCenterHom ℒ z : U (gradedLevi ℒ)) = gradedParabolicProjection ℒ z := by
+  rw [gradedCenterHom_def, gradedParabolicProjection_def, coe_parabolicCenterHom_apply]
 
 variable {ℒ} [HasUniqueDiv R] {h : L} (hh : ∀ n : ℤ, ∀ x ∈ ℒ n, ⁅h, x⁆ = (n : R) • x)
 
@@ -196,9 +192,7 @@ private theorem map_inclusion_gradedLeviProj (h' : gradedOppositeParabolic ℒ) 
           Subtype.ext (by simp [DirectSum.decompose_of_mem_same ℒ hx])
         rw [hx0, sub_self, map_zero]
         exact zero_mem _
-      · have hx0 : gradedLeviProj ℒ ⟨x, le_gradedOppositeParabolic hn hx⟩ = 0 :=
-          Subtype.ext (by simp [DirectSum.decompose_of_mem_ne ℒ hx hn'.ne])
-        rw [hx0, map_zero, sub_zero]
+      · rw [gradedLeviProj_of_mem_of_neg ℒ hn' hx, map_zero, sub_zero]
         refine Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn' ?_)
         rw [Module.End.mem_eigenspace_iff, ad_apply, ← LieHom.map_lie, ← map_smul]
         exact congrArg _ (Subtype.ext (by simpa [hh'] using hh n x hx))
@@ -230,7 +224,7 @@ theorem apply_map_incl_gradedCenterHom {P : Type*} [AddCommMonoid P] [Module R P
   have h1 := parabolicProjection_ι_coe_mul hAB LieHom.id (b := h')
     (fun x hx ↦ lie_mem_gradedNilradical hm hx) z
   have h2 := parabolicProjection_mul_ι_coe hAB LieHom.id (z : U L) h'
-  rw [← Subalgebra.mem_center_iff.1 z.property, h1] at h2
+  rw [← Subalgebra.mem_center_iff.1 z.property, h1, LieHom.id_apply] at h2
   rw [Ring.lie_def, sub_eq_zero]
   exact h2
 
@@ -256,7 +250,8 @@ theorem map_centralAction_eq_gradedCenterHom {V W : Type*} [AddCommGroup V] [Mod
     (gradedCenterHom ℒ z : U (gradedLevi ℒ)) v
   rw [LinearMap.id_apply, LinearMap.id_apply] at hV
   rw [centralAction_apply, centralAction_apply, ← h, ← hV,
-    _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie LieHom.id r hr', map_id,
-    AlgHom.id_apply]
+    _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie LieHom.id r
+      (fun m v ↦ by rw [LieHom.id_apply, LieSubalgebra.coe_bracket_of_module, hr']),
+    map_id, AlgHom.id_apply]
 
 end TauCeti

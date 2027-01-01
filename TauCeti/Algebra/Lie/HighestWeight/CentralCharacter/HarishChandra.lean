@@ -189,8 +189,8 @@ theorem cartanProjection_one : cartanProjection b (1 : U L) = 1 := by
 -- `ι` through `ι_apply`.
 theorem cartanProjection_ι_mul_of_mem_negativeNilradical {x : L}
     (hx : x ∈ negativeNilradical H b) (u : U L) :
-    cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K x * u) = 0 :=
-  UniversalEnvelopingAlgebra.parabolicProjection_ι_mul_of_mem _ _ hx u
+    cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K x * u) = 0 := by
+  rw [cartanProjection_def, UniversalEnvelopingAlgebra.parabolicProjection_ι_mul_of_mem _ _ hx]
 
 /-- The `simp`-normal form of `cartanProjection_ι_mul_of_mem_negativeNilradical`, stated for the
 canonical generators as `simp` writes them. -/
@@ -208,6 +208,7 @@ theorem cartanProjection_ι_mul_of_mem_negativeNilradical' {x : L}
 theorem cartanProjection_mul_ι_of_mem_positiveNilradical {x : L}
     (hx : x ∈ positiveNilradical H b) (u : U L) :
     cartanProjection b (u * _root_.UniversalEnvelopingAlgebra.ι K x) = 0 := by
+  rw [cartanProjection_def]
   have h := UniversalEnvelopingAlgebra.parabolicProjection_mul_ι_coe
     (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b) u
     ⟨x, positiveNilradical_le_borelSubalgebra H b hx⟩
@@ -230,6 +231,7 @@ theorem cartanProjection_mul_ι_of_mem_positiveNilradical' {x : L}
 theorem cartanProjection_ι_coe_mul (h : H) (u : U L) :
     cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K (h : L) * u) =
       _root_.UniversalEnvelopingAlgebra.ι K h * cartanProjection b u := by
+  rw [cartanProjection_def]
   have h' := UniversalEnvelopingAlgebra.parabolicProjection_ι_coe_mul
     (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b)
     (b := ⟨h, le_borelSubalgebra H b h.property⟩)

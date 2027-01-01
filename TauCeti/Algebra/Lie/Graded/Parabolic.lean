@@ -227,6 +227,18 @@ theorem gradedLeviProj_inclusion (m : gradedLevi ℒ) :
     gradedLeviProj ℒ (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic m) = m :=
   Subtype.ext (DirectSum.decompose_of_mem_same ℒ (mem_gradedLevi.1 m.property))
 
+/-- The projection onto the Levi factor is a retraction of the inclusion of the Levi factor. -/
+@[simp]
+theorem gradedLeviProj_comp_inclusion :
+    (gradedLeviProj ℒ).comp (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic) =
+      LieHom.id :=
+  LieHom.ext (gradedLeviProj_inclusion ℒ)
+
+/-- The projection onto the Levi factor vanishes on the pieces of negative degree. -/
+theorem gradedLeviProj_of_mem_of_neg {n : ℤ} (hn : n < 0) {x : L} (hx : x ∈ ℒ n) :
+    gradedLeviProj ℒ ⟨x, le_gradedOppositeParabolic hn.le hx⟩ = 0 :=
+  Subtype.ext (by simp [DirectSum.decompose_of_mem_ne ℒ hx hn.ne])
+
 end Decomposition
 
 /-! ### Grading elements -/

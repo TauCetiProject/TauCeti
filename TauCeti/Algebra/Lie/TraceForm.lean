@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -166,21 +167,16 @@ theorem isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries {K L : Type*} [Fiel
     (hzD : z ∈ LieAlgebra.derivedSeries K L 1) : IsNilpotent (toEnd K L V z) := by
   refine LinearMap.isNilpotent_iff_forall_trace_pow_eq_zero.2 fun k hk ↦ ?_
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
-  have hc (a : L) : Commute (toEnd K L V z ^ k) (toEnd K L V a) := by
-    refine Commute.pow_left (commute_toEnd_of_lie_eq_zero V ?_) k
-    rw [← lie_skew, (mem_maxTrivSubmodule K L L z).1 hz a, neg_zero]
+  have hc (a : L) : Commute (toEnd K L V z ^ k) (toEnd K L V a) :=
+    (commute_toEnd_of_mem_center_left V hz a).pow_left k
   -- `w ↦ tr(z ^ k w)` is a linear form which vanishes on brackets
   let f : L →ₗ[K] K := LinearMap.trace K V ∘ₗ LinearMap.mulLeft K (toEnd K L V z ^ k) ∘ₗ
     (toEnd K L V : L →ₗ[K] Module.End K V)
-  have hf : (LieAlgebra.derivedSeries K L 1).toSubmodule ≤ LinearMap.ker f := by
-    rw [LieAlgebra.derivedSeries_def, LieAlgebra.derivedSeriesOfIdeal_succ,
-      LieAlgebra.derivedSeriesOfIdeal_zero, LieSubmodule.lieIdeal_oper_eq_linear_span',
-      Submodule.span_le]
-    rintro _ ⟨a, -, b, -, rfl⟩
-    have h := LinearMap.trace_mul_comm K (toEnd K L V a) (toEnd K L V z ^ k * toEnd K L V b)
-    simp only [f, SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, LieHom.coe_toLinearMap,
-      LinearMap.mulLeft_apply, LieHom.map_lie, Ring.lie_def, map_sub]
-    rw [← mul_assoc, (hc a).eq, mul_assoc, h, mul_assoc, sub_self]
+  have hf := LieAlgebra.derivedSeries_one_le_ker f fun a b ↦ by
+    simp only [f, LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearMap.mulLeft_apply,
+      LieHom.map_lie]
+    rw [LinearMap.trace_mul_comm, LinearMap.trace_lie_mul_eq,
+      commute_iff_lie_eq.1 (hc b).symm, mul_zero, map_zero]
   simpa [f, pow_succ] using hf hzD
 
 end Nilpotent
