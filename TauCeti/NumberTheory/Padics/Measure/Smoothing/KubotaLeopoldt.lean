@@ -14,8 +14,7 @@ public import TauCeti.RingTheory.Idempotents.SquareRootOne
 
 We transport the clearing equation for `AbstractMeasure.kubotaLeopoldtPseudomeasure` to the
 completed group algebra. The reflection identity gives invariance under the plus projector
-when 2 is invertible, and scalar odd-character vanishing specializes to integral characters
-at every prime.
+when 2 is invertible.
 -/
 
 public noncomputable section
@@ -53,14 +52,5 @@ theorem _root_.Units.algebraMap_completedGroupAlgebraOf_sub_one_mul_kubotaLeopol
   simpa only [e, f, map_mul, IsFractionRing.ringEquivOfRingEquiv_algebraMap, map_sub, map_one,
     AlgEquiv.coe_toRingEquiv, completedGroupAlgebraEquiv_apply, toCompletedGroupAlgebra_dirac] using
     congrArg e (algebraMap_dirac_sub_one_mul_kubotaLeopoldtPseudomeasure u)
-
-/-- The zeta pseudomeasure vanishes at odd integral-valued characters, also at the prime 2. -/
-theorem _root_.ContinuousMonoidHom.unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd
-    (κ : ℤ_[p]ˣ →ₜ* ℤ_[p]) (hκ : κ ≠ 1) (hodd : κ (-1) = -1) :
-    κ.unitCharacterEval hκ (kubotaLeopoldtPseudomeasure p) = 0 := by
-  have hneg : κ (-1) ≠ 1 := by norm_num [hodd]
-  rw [κ.unitCharacterEval_eq_div hκ hneg, numerator_kubotaLeopoldtPseudomeasure,
-    Units.padicIntrinsicNumerator_neg_one, ← ContinuousMonoidHom.characterIntegralAlgHom_apply]
-  simp only [map_zero, PadicInt.coe_zero, zero_div]
 
 end TauCeti

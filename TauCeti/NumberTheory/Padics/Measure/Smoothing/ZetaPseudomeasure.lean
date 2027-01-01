@@ -65,6 +65,8 @@ moment separation, the interpolation property determines `ζ_p` among pseudo-mea
 * `AbstractMeasure.dirac_neg_one_smul_kubotaLeopoldtPseudomeasure`: `δ_(-1) ζ_p = ζ_p`.
 * `ContinuousMonoidHom.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero`: `ζ_p`
   vanishes at every character with `χ (-1) ≠ 1`.
+* `ContinuousMonoidHom.unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd`: vanishing
+  for odd integral-valued characters at every prime.
 
 ## References
 
@@ -266,6 +268,15 @@ theorem extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero {K : Typ
     χ.extendedPseudoCharacterEval j hj _ hχ (kubotaLeopoldtPseudomeasure p) = 0 := by
   rw [extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure χ j hj hχ h,
     padicIntrinsicNumerator_neg_one, map_zero, zero_div]
+
+/-- The zeta pseudomeasure vanishes at odd integral-valued characters, also at the prime 2. -/
+theorem unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd
+    (κ : ℤ_[p]ˣ →ₜ* ℤ_[p]) (hκ : κ ≠ 1) (hodd : κ (-1) = -1) :
+    κ.unitCharacterEval hκ (kubotaLeopoldtPseudomeasure p) = 0 := by
+  have hneg : κ (-1) ≠ 1 := by norm_num [hodd]
+  rw [κ.unitCharacterEval_eq_div hκ hneg, numerator_kubotaLeopoldtPseudomeasure,
+    Units.padicIntrinsicNumerator_neg_one, ← ContinuousMonoidHom.characterIntegralAlgHom_apply]
+  simp only [map_zero, PadicInt.coe_zero, zero_div]
 
 end ContinuousMonoidHom
 
