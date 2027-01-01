@@ -270,7 +270,7 @@ theorem isAdic_cyclicQuotient (hX' : isLocallyAffinoid X) :
   isAdic_iff.mpr ⟨isSheafy_cyclicQuotient hq hX hφ, isLocallyAffinoid_cyclicQuotient hq hX hφ hX'⟩
 
 /-- **A point of `X` is analytic exactly when its image in the quotient is.** -/
-@[simp]
+-- Not `simp`: `toCyclicQuotient_toHom` already simplifies the underlying morphism to `q`.
 theorem preimage_analyticPoints_toCyclicQuotient :
     (toCyclicQuotient hq hX hφ).base ⁻¹' (cyclicQuotient hq hX hφ).analyticPoints =
       X.analyticPoints := by
