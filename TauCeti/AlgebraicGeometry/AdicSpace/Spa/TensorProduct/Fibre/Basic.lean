@@ -47,10 +47,11 @@ theorem isEmbedding_spaComap_completedTensor_inl (S : Pair B) (T : Pair C)
       c * algebraMap A C s = algebraMap A C a}) :
     IsEmbedding (Pair.completedTensor.inl A S T).spaComap := by
   classical
-  refine IsInducing.isEmbedding
-    ⟨le_antisymm (Pair.completedTensor.inl A S T).continuous_spaComap.le_induced ?_⟩
-  rw [(isTopologicalBasis_spaRationalFamily (S.completedTensor A T).plus).eq_generateFrom]
-  refine le_generateFrom fun U hU ↦ ?_
+  apply IsInducing.isEmbedding
+  rw [Pair.Hom.spaComap_def]
+  apply isInducing_spaComap_of_rational_preimage
+  intro U hU
+  rw [← Pair.Hom.spaComap_def]
   obtain ⟨T', s', hT', rfl⟩ := mem_spaRationalFamily_iff.mp hU
   obtain ⟨-, G, p, -, heq⟩ := exists_pow_mem_rationalSubset_image_eq_of_denseRange
     (fractionHom A B C) (denseRange_fractionHom hC) (u := 0)
@@ -66,8 +67,7 @@ theorem isEmbedding_spaComap_completedTensor_inl (S : Pair B) (T : Pair C)
     have h := congrArg (fractionHom A B C) hb
     rwa [Algebra.smul_def, map_mul, fractionHom_algebraMap, fractionHom_algebraMap] at h
   choose! b hb using hb
-  refine isOpen_induced_iff.mpr
-    ⟨_, isOpen_val_preimage_rationalSubset S.plus (G.image b) (b p), ?_⟩
+  refine ⟨_, isOpen_val_preimage_rationalSubset S.plus (G.image b) (b p), ?_⟩
   have h (g) (hg : g ∈ insert p G) :
       CompletedTensor.inl A B C (b g) = fractionHom A B C g * CompletedTensor.inl A B C m :=
     (hb g hg).trans (mul_comm _ _)

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGene
 import Mathlib.GroupTheory.ArchimedeanDensely
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Microbial
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.Topology.Bases
 
 /-!
 # The olivine spectrum of a Huber pair
@@ -577,13 +578,11 @@ theorem toSpa_injective : Function.Injective (toSpa : OlivineSpectrum Aplus → 
 /-- Over a Tate ring the olivine topology is induced from `Spa(A, A⁺)` by the first projection. -/
 theorem isInducing_toSpa : IsInducing (toSpa : OlivineSpectrum Aplus → spa Aplus) := by
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  refine ⟨le_antisymm (continuous_iff_le_induced.mp continuous_toSpa)
-    (le_generateFrom ?_)⟩
+  refine isInducing_of_eq_generateFrom continuous_toSpa rfl ?_
   rintro _ (⟨b₁, b₂, rfl⟩ | ⟨b₁, b₂, rfl⟩)
-  · exact isOpen_induced ((isOpen_basicOpen b₁ b₂).preimage continuous_subtypeVal)
+  · exact ⟨_, (isOpen_basicOpen b₁ b₂).preimage continuous_subtypeVal, rfl⟩
   · rw [analyticLocalization_eq_preimage hϖ]
-    exact isOpen_induced
-      (isOpen_iUnion fun n ↦ (isOpen_basicOpen _ _).preimage continuous_subtypeVal)
+    exact ⟨_, isOpen_iUnion fun n ↦ (isOpen_basicOpen _ _).preimage continuous_subtypeVal, rfl⟩
 
 /-- **Over a Tate ring the first projection is a homeomorphism** `Spo(A, A⁺) ≃ₜ Spa(A, A⁺)`
 (Gleason, Proposition 2.13). -/
