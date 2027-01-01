@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
-public import TauCeti.LinearAlgebra.BilinearForm.PairingFiltration
+public import TauCeti.LinearAlgebra.BilinearForm.PairingFiltration.Basic
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
