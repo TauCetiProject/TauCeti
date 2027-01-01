@@ -33,6 +33,7 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 ## Main results
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
+* `Matrix.kronecker_sum`: `A ⊗ₖ ∑ j ∈ s, B j = ∑ j ∈ s, A ⊗ₖ B j`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
 * `Matrix.kronecker_pow`: `(A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k)` over a commutative semiring.
 * `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
@@ -92,6 +93,18 @@ open scoped Kronecker
 
 namespace Matrix
 
+/-- A Kronecker product over a type without zero divisors vanishes exactly when a factor does. -/
+@[simp]
+theorem kronecker_eq_zero_iff {R l m n p : Type*} [MulZeroClass R] [NoZeroDivisors R]
+    (A : Matrix l m R) (B : Matrix n p R) : A ⊗ₖ B = 0 ↔ A = 0 ∨ B = 0 := by
+  refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩
+  simp only [← Matrix.ext_iff, Matrix.zero_apply]
+  by_contra! hne
+  obtain ⟨⟨i, j, hij⟩, k, l, hkl⟩ := hne
+  have he := Matrix.ext_iff.mpr h (i, k) (j, l)
+  simp only [Matrix.kronecker_apply, Matrix.zero_apply] at he
+  exact mul_ne_zero hij hkl he
+
 /-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
 theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
     {K m n p q : Type*} [MulZeroOneClass K]
@@ -116,6 +129,12 @@ theorem add_kroneckerTMul' {R α β l m n p : Type*} [CommSemiring R] [AddCommMo
     [AddCommMonoid β] [Module R α] [Module R β] (A₁ A₂ : Matrix l m α) (B : Matrix n p β) :
     (A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B :=
   kroneckerMap_add_left _ TensorProduct.add_tmul _ _ _
+
+/-- The Kronecker product distributes over finite sums in the right factor. -/
+theorem kronecker_sum {R l m n p J : Type*} [NonUnitalNonAssocSemiring R] (A : Matrix l m R)
+    (s : Finset J) (B : J → Matrix n p R) : A ⊗ₖ ∑ j ∈ s, B j = ∑ j ∈ s, A ⊗ₖ B j := by
+  ext
+  simp [Matrix.sum_apply, Finset.mul_sum]
 
 /-- Entrywise application of a multiplicative map commutes with a Kronecker product. -/
 @[simp]

@@ -25,6 +25,11 @@ homomorphism to the smooth vector fields with their Lie bracket
 centre of the Lie algebra of functions, which consists of the Casimir functions, those with
 `{f, ·} = 0` (`TauCeti.MultivectorField.IsPoisson.ker_hamiltonianLieHom`).
 
+Two pointwise consequences of the Jacobi identity: `π♯df` and `π♯dg` have vanishing Lie bracket at
+the critical points of `{f, g}` (`TauCeti.MultivectorField.IsPoisson.mlieBracket_sharp_eq_zero`),
+and `{c, {f, g}}` vanishes at the common critical points of `{c, f}` and `{c, g}`
+(`TauCeti.MultivectorField.IsPoisson.poissonBracket_poissonBracket_apply_eq_zero`).
+
 ## References
 
 * M. Crainic, R. L. Fernandes, I. Marcut, *Lectures on Poisson Geometry*, Graduate Studies in
@@ -36,7 +41,7 @@ public section
 
 noncomputable section
 
-open Manifold
+open Manifold VectorField
 open scoped ContDiff
 
 namespace TauCeti.MultivectorField
@@ -86,6 +91,30 @@ theorem sharp_mvfderivDerivation_poissonBracket (hπ : π.IsPoisson) (f g : C^�
   have hJ := congr($(hπ.toPoissonBracket.map_apply f g) h)
   simp only [Derivation.commutator_apply, toPoissonBracket_apply] at hJ
   simp only [hX, LieAlgebroid.tangent_anchorDeriv_bracket, anchorDeriv_sharp_mvfderivDerivation, hJ]
+
+/-- The Hamiltonian vector fields `π♯df` and `π♯dg` have vanishing Lie bracket at the critical
+points of `{f, g}`. -/
+theorem mlieBracket_sharp_eq_zero (hπ : π.IsPoisson) {f g : C^∞⟮I, M; ℝ⟯} {x : M}
+    (h : mvfderiv I (π.poissonBracket f g) x = 0) :
+    mlieBracket I (π.sharp (mvfderivDerivation I M f)) (π.sharp (mvfderivDerivation I M g)) x =
+      0 := by
+  rw [← LieAlgebroid.tangent_bracket_apply, ← hπ.sharp_mvfderivDerivation_poissonBracket]
+  exact π.sharp_mvfderivDerivation_apply_eq_zero h
+
+/-- By the Jacobi identity, `{c, {f, g}}` vanishes at the common critical points of `{c, f}` and
+`{c, g}`. -/
+theorem poissonBracket_poissonBracket_apply_eq_zero (hπ : π.IsPoisson) {c f g : C^∞⟮I, M; ℝ⟯}
+    {x : M} (hf : mvfderiv I (π.poissonBracket c f) x = 0)
+    (hg : mvfderiv I (π.poissonBracket c g) x = 0) :
+    π.poissonBracket c (π.poissonBracket f g) x = 0 := by
+  have h (k : C^∞⟮I, M; ℝ⟯) {l : C^∞⟮I, M; ℝ⟯} (hl : mvfderiv I l x = 0) :
+      π.poissonBracket k l x = 0 := by
+    rw [poissonBracket_apply, hl]
+    exact (π x).map_coord_zero 1 rfl
+  have hJ := congr($(hπ.jacobi c f g) x)
+  rw [← π.poissonBracket_skew g c, poissonBracket_neg_right] at hJ
+  simpa only [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_neg, Pi.neg_apply, h f hg,
+    h g hf, neg_zero, add_zero, ContMDiffMap.coe_zero, Pi.zero_apply] using hJ
 
 /-- The **Hamiltonian homomorphism** of a Poisson bivector field `π`: the map `f ↦ π♯df` from the
 Lie algebra of smooth functions under the Poisson bracket to the Lie algebra of smooth vector

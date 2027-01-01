@@ -257,6 +257,14 @@ theorem baseChange₂_tmul_tmul (p : M →ₗ[R] N →ₗ[R] L) (a b : S) (m : M
     p.baseChange₂ S (a ⊗ₜ m) (b ⊗ₜ n) = (a * b) ⊗ₜ p m n := by
   simp [baseChange₂, TensorProduct.smul_tmul']
 
+/-- Fixing the first argument of an extended bilinear map at `1 ⊗ m` gives the scalar
+extension of the linear map obtained by fixing the original argument at `m`. -/
+@[simp]
+theorem baseChange₂_one_tmul (p : M →ₗ[R] N →ₗ[R] L) (m : M) :
+    p.baseChange₂ S (1 ⊗ₜ[R] m) = (p m).baseChange S := by
+  ext n
+  simp
+
 /-- When the two sides agree, the extended bilinear map is Mathlib's. -/
 theorem BilinMap.baseChange_eq_baseChange₂ (p : BilinMap R M L) :
     BilinMap.baseChange S p = p.baseChange₂ S := by
@@ -270,6 +278,12 @@ theorem flip_baseChange₂ (p : M →ₗ[R] N →ₗ[R] L) :
   refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   simp [mul_comm]
+
+/-- Fixing the second argument at `1 ⊗ n` evaluates the scalar extension of `p.flip n`. -/
+@[simp]
+theorem baseChange₂_tmul_one (p : M →ₗ[R] N →ₗ[R] L) (n : N) (z : S ⊗[R] M) :
+    p.baseChange₂ S z (1 ⊗ₜ[R] n) = (p.flip n).baseChange S z := by
+  rw [← LinearMap.flip_apply, flip_baseChange₂, baseChange₂_one_tmul]
 
 /-- Extending scalars commutes with precomposing a bilinear map with linear maps on both sides. -/
 theorem baseChange₂_compl₁₂ (p : M →ₗ[R] N →ₗ[R] L) (f : M' →ₗ[R] M) (g : N' →ₗ[R] N) :

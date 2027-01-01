@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Nat.Cast.Order.Field
 public import Mathlib.Data.Nat.Count
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Intervals
@@ -26,7 +27,9 @@ multiples of `d` in `[a, b)` (`Nat.sub_div_le_Ico_filter_dvd_card`,
 `Nat.Ico_filter_dvd_card_le_sub_div_add_one`).
 This supplies the exact local counts for interval sieves. Complementing Mathlib's
 `Nat.Ioc_filter_dvd_card_eq_div`, the non-multiples of `d` in `(0, n]` combine with `n / d` to
-give `n`, and those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`. The multiples of `p`
+give `n`, those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`, and those in `[0, n]`
+combine with `n / d` to give `n`, so in an ordered field there are at least `(1 - 1 / d) n` of
+the latter (`Nat.one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd`). The multiples of `p`
 in `[1, K]` are the `p * k` for `k ∈ [1, K / p]` (`Nat.Icc_filter_dvd_eq_image`), so a sum over
 them is the sum over `p * k` (`Nat.sum_Icc_filter_dvd_eq`).
 The counting argument is adapted from [Arend Mellendijk, PNT+, BrunTitchmarsh.lean]
@@ -156,6 +159,28 @@ theorem Ico_filter_not_dvd_card_add_div (n d : ℕ) :
   · have hIco : Finset.Ico 1 (m + 1) = Finset.Ioc 0 m := by
       simpa only [Nat.zero_add] using Finset.Ico_add_one_add_one_eq_Ioc 0 m
     rw [hIco, Nat.add_sub_cancel, Ioc_filter_not_dvd_card_add_div]
+
+/-- Among the naturals in `[0, n]`, those not divisible by `d` together with the `n / d` nonzero
+multiples of `d` account for all `n` nonzero elements, since `0` is a multiple of `d`. -/
+theorem range_add_one_filter_not_dvd_card_add_div (n d : ℕ) :
+    ((Finset.range (n + 1)).filter (¬ d ∣ ·)).card + n / d = n := by
+  have h : (Finset.range (n + 1)).filter (¬ d ∣ ·) = (Finset.Ioc 0 n).filter (¬ d ∣ ·) := by
+    ext k
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioc]
+      omega
+  rw [h, Ioc_filter_not_dvd_card_add_div]
+
+/-- At least `(1 - 1 / d) n` of the naturals in `[0, n]` are not divisible by `d`. -/
+theorem one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd {α : Type*} [Field α]
+    [LinearOrder α] [IsStrictOrderedRing α] (n d : ℕ) :
+    (1 - 1 / (d : α)) * n ≤ ((Finset.range (n + 1)).filter (¬ d ∣ ·)).card := by
+  have hcard : (((Finset.range (n + 1)).filter (¬ d ∣ ·)).card : α) + ((n / d : ℕ) : α) = n := by
+    exact_mod_cast range_add_one_filter_not_dvd_card_add_div n d
+  have hle : ((n / d : ℕ) : α) ≤ n / d := cast_div_le
+  have h : (1 - 1 / (d : α)) * n = n - n / d := by ring
+  linarith
 
 /-- The multiples of `p` in `[1, K]` are the `p * k` for `k ∈ [1, K / p]`. Both sides are empty
 for `p = 0`. -/

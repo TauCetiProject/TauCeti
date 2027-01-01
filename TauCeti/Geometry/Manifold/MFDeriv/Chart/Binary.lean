@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Analysis.Calculus.ContDiff.MinSmoothness
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Strict derivatives of binary maps in preferred charts
 
-At an interior point of a product, the partial derivatives of an analytic map determine its
-strict derivative in coordinates.
+At an interior point of a product, the partial derivatives of a map that is `C¹` (over `ℝ` or `ℂ`)
+or analytic (over other fields) determine its strict derivative in coordinates.
 -/
 
 public section
@@ -28,11 +29,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M N P : Type*} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
   [ChartedSpace H M] [ChartedSpace H' N] [ChartedSpace H'' P]
 
-/-- At an interior point, an analytic map on a product has strict derivative `L` in preferred charts
-if its two slices have derivatives given by the restrictions of `L` to the axes. -/
+/-- At an interior point, a map on a product of smoothness at least `minSmoothness 𝕜 1` (so `C¹`
+over `ℝ` or `ℂ`, and analytic otherwise) has strict derivative `L` in preferred charts if its two
+slices have derivatives given by the restrictions of `L` to the axes. -/
 theorem ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices
-    {m : M × N → P} {x : M} {y : N} {z : P}
-    (hm : ContMDiffAt (I.prod J) K ω m (x, y)) (hz : m (x, y) = z)
+    {n : ℕ∞ω} {m : M × N → P} {x : M} {y : N} {z : P}
+    (hm : ContMDiffAt (I.prod J) K n m (x, y)) (hn : minSmoothness 𝕜 1 ≤ n) (hz : m (x, y) = z)
     (hx : I.IsInteriorPoint x) (hy : J.IsInteriorPoint y)
     (L : E × F →L[𝕜] V)
     (hl : HasFDerivAt (fun a ↦ extChartAt K z (m ((extChartAt I x).symm a, y)))
@@ -49,7 +51,7 @@ theorem ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices
     (range_mem_nhds_isInteriorPoint (I := I.prod J) (x := (x, y)) hxy)
   simp only [hz, extChartAt_prod, PartialEquiv.prod_coe_symm, PartialEquiv.prod_coe,
     Function.comp_def] at hc
-  have h := hc.analyticAt.hasStrictFDerivAt
+  have h := hc.hasStrictFDerivAt_fderiv_of_minSmoothness_le hn
   apply h.congr_fderiv
   refine ContinuousLinearMap.ext fun w ↦ ?_
   rw [TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right

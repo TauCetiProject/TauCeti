@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Two
 public import TauCeti.NumberTheory.LocalField.Eisenstein.Quadratic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.UnramifiedClass
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # A unit norm over `ℚ₂(√2)` without integral square-root coordinates

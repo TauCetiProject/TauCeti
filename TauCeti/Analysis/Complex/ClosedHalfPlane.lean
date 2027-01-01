@@ -20,7 +20,9 @@ the set of points at which the function is analytic, which is open by Mathlib's
 `isOpen_analyticAt`.
 
 Limits at points of the closed half-plane taken within the open half-plane are well defined, since
-the open half-plane accumulates at each of them (`TauCeti.nhdsWithin_setOfPred_lt_re_neBot`).
+the open half-plane accumulates at each of them (`TauCeti.nhdsWithin_setOfPred_lt_re_neBot`). In
+particular two functions that agree on the open half-plane agree at every point of the closed
+half-plane at which both are continuous within it (`TauCeti.eq_of_eqOn_lt_re`).
 -/
 
 public section

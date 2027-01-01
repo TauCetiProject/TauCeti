@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Regeneration
+public import TauCeti.Probability.GaltonWatson.Tree
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Subadditive
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Order.SuccPred.IntermediateValue
 import TauCeti.Probability.GaltonWatson.Forest
-import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.Process
 import TauCeti.Probability.GaltonWatson.Survival.Basic
 import TauCeti.Probability.Independence.ConvolutionPower
@@ -51,6 +51,10 @@ measure is `0` and there is nothing to prove.
 
 * `MeasureTheory.Measure.infinitePi_exists_add_le_forestHeight_le`: the submultiplicative
   inequality, for every offspring law.
+* `MeasureTheory.Measure.infinitePi_exists_le_forestHeight_le`: for every offspring law, a bound for
+  the probability that the height process reaches `h` within `m` steps, by the probabilities that
+  one of the first `r` trees reaches generation `h` and that the walk reaches `(-∞, -r]` within `m`
+  steps.
 * `MeasureTheory.Measure.exists_infinitePi_real_exists_le_forestHeight_le`: the exponential tail of
   the maximum over `m` steps.
 * `MeasureTheory.Measure.exists_infinitePi_real_exists_add_le_forestHeight_add_le`: the exponential
@@ -106,8 +110,9 @@ theorem infinitePi_exists_add_le_forestHeight_le (ν : Measure ℕ) (m a b : ℕ
   refine (measure_mono ?_).trans (hprod.trans_le (mul_le_mul_left (measure_mono hτa) _))
   rintro x ⟨k, hkm, hk⟩
   -- The height rises by at most one per step, so it is `a` at some time `j ≤ k`.
-  obtain ⟨j, ⟨-, hjk⟩, hj⟩ := Nat.exists_mem_Icc_eq_of_le_succ (y := a) (Nat.zero_le k)
-    (fun i _ _ ↦ forestHeight_succ_le x i) (by simp) ((Nat.le_add_right a b).trans hk)
+  obtain ⟨j, ⟨-, hjk⟩, hj⟩ := (Nat.zero_le k).exists_mem_Icc_eq_of_le_succ (y := a)
+    (fun i _ _ ↦ by simpa only [Order.succ_eq_add_one] using forestHeight_succ_le x i) (by simp)
+    ((Nat.le_add_right a b).trans hk)
   have hτj : τ x ≤ WithTop.some j := Function.hittingAfter_le_of_mem (Nat.zero_le j) hj
   have hne : τ x ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top hτj
   have hτk : (τ x).untopA ≤ k := (WithTop.untopA_le hτj).trans hjk
@@ -117,6 +122,43 @@ theorem infinitePi_exists_add_le_forestHeight_le (ν : Measure ℕ) (m a b : ℕ
     (Nat.zero_le (k - (τ x).untopA))
   rw [Nat.add_sub_cancel' hτk, add_zero, hna] at h
   omega
+
+/-! ### The maximum before the exploration of a given number of trees -/
+
+/-- The height process reaches `h` before its walk equals `-r`, that is, within the first `r` trees,
+with probability at most `r` times the probability that one tree reaches generation `h`. -/
+theorem infinitePi_exists_lt_hittingAfter_le_forestHeight_le (ν : Measure ℕ) (r h : ℕ) :
+    infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k : ℕ,
+        k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧ h ≤ forestHeight x k} ≤
+      r * bgwLaw ν {T | T.generationSize h ≠ 0} := by
+  have hi (i : Fin r) : bgwForestLaw ν r {F | (F i).generationSize h ≠ 0} ≤
+      bgwLaw ν {T | T.generationSize h ≠ 0} := by
+    by_cases hν : IsProbabilityMeasure ν
+    · rw [bgwForestLaw_def]
+      exact ((measurePreserving_eval (fun _ : Fin r ↦ bgwLaw ν) i).measure_preimage
+        (LocallyFiniteTree.measurable_generationSize h
+          (measurableSet_singleton 0)).compl.nullMeasurableSet).le
+    · simp [bgwForestLaw_of_not_isProbabilityMeasure ν hν i.pos.ne']
+  rw [← bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight, Set.ofPred_exists]
+  refine (measure_iUnion_fintype_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hi i).trans ?_)
+  simp
+
+/-- **The maximum of the height process and the extinction of a forest.** For every `r`, the height
+process reaches `h` within `m` steps with probability at most `r` times the probability that one
+tree reaches generation `h`, plus the probability that the walk reaches `(-∞, -r]` within `m` steps,
+that is, that the first `r` trees have at most `m` vertices. -/
+theorem infinitePi_exists_le_forestHeight_le (ν : Measure ℕ) (m r h : ℕ) :
+    infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k ≤ m, h ≤ forestHeight x k} ≤
+      r * bgwLaw ν {T | T.generationSize h ≠ 0} +
+        infinitePi (fun _ : ℕ ↦ ν) {x | ∃ j ≤ m, forestWalk x j ≤ -r} := by
+  refine (measure_mono ?_).trans ((measure_union_le _ _).trans
+    (add_le_add_left (infinitePi_exists_lt_hittingAfter_le_forestHeight_le ν r h) _))
+  rintro x ⟨k, hkm, hk⟩
+  by_cases hkτ : (k : WithTop ℕ) < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0
+  · exact Or.inl ⟨k, hkτ, hk⟩
+  · rw [not_lt, Nat.cast_withTop, Function.hittingAfter_le_iff] at hkτ
+    obtain ⟨j, hj, hjr⟩ := hkτ
+    exact Or.inr ⟨j, hj.2.trans hkm, hjr.le⟩
 
 variable {ν : Measure ℕ}
 
@@ -201,44 +243,6 @@ private theorem infinitePi_real_exists_forestWalk_le_neg_mul_sq_le (hcrit : ν.o
   calc _ ≤ 2 * (m * σ2 / (r / 3 : ℝ) ^ 2) * r ^ 2 := by gcongr
     _ = 18 * m * σ2 := by field_simp; ring
 
-/-- For critical offspring numbers of variance `σ² > 0`, the height process reaches `h` before its
-walk equals `-r` with probability at most `C r / h`, for `h ≥ 1`. The bound is stated after
-multiplication by `h`, and is trivial for `h = 0`. -/
-private theorem exists_mul_infinitePi_real_exists_lt_hittingAfter_le (hcrit : ν.offspringMean = 1)
-    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) :
-    ∃ C > (0 : ℝ), ∀ r h : ℕ,
-      h * (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k : ℕ,
-        k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧ h ≤ forestHeight x k} ≤ r * C := by
-  have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν := memLp_two_of_variance_ne_zero (by fun_prop) hvar.ne'
-  have heVar : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ 0 := by
-    rw [← hL2.ofReal_variance_eq]
-    exact (ENNReal.ofReal_pos.2 hvar).ne'
-  have hq (n : ℕ) : 0 ≤ 1 - (pgf id ν)^[n] 0 := sub_nonneg.2 (iterate_pgf_zero_mem_Icc ν n).2
-  -- By Kolmogorov's estimate, a BGW tree reaches generation `n` with probability `O(1 / n)`.
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ n : ℕ, n * (1 - (pgf id ν)^[n] 0) ≤ C := by
-    obtain ⟨C, hC⟩ := ((ENNReal.tendsto_toReal (ENNReal.div_ne_top ENNReal.ofNat_ne_top heVar)).comp
-      (tendsto_natCast_mul_one_sub_iterate_pgf_zero hcrit)).bddAbove_range
-    exact ⟨C, fun n ↦ by simpa [ENNReal.toReal_ofReal (hq n)] using hC (Set.mem_range_self n)⟩
-  refine ⟨|C| + 1, by positivity, fun r h ↦ ?_⟩
-  -- Before its walk equals `-r`, the height process explores `r` independent BGW trees.
-  have hi (i : Fin r) : bgwForestLaw ν r {F | (F i).generationSize h ≠ 0} =
-      ENNReal.ofReal (1 - (pgf id ν)^[h] 0) := by
-    rw [bgwForestLaw_def, ← bgwLaw_setOf_generationSize_ne_zero]
-    exact (measurePreserving_eval (fun _ : Fin r ↦ bgwLaw ν) i).measure_preimage
-      (LocallyFiniteTree.measurable_generationSize h
-        (measurableSet_singleton 0)).compl.nullMeasurableSet
-  have hle : (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k : ℕ,
-      k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧ h ≤ forestHeight x k} ≤
-        r * (1 - (pgf id ν)^[h] 0) := by
-    rw [measureReal_def, ← bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight]
-    refine ENNReal.toReal_le_of_le_ofReal (mul_nonneg r.cast_nonneg (hq h)) ?_
-    rw [Set.ofPred_exists]
-    refine (measure_iUnion_fintype_le _ _).trans ?_
-    simp [hi, ENNReal.ofReal_mul]
-  calc _ ≤ h * (r * (1 - (pgf id ν)^[h] 0)) := by gcongr
-    _ = r * (h * (1 - (pgf id ν)^[h] 0)) := by ring
-    _ ≤ r * (|C| + 1) := by gcongr; linarith [hC h, le_abs_self C]
-
 /-- The scale of the maximum is `√m`: for critical offspring numbers of variance `σ² > 0` there is
 `K` such that for `m ≥ 1` and `h ≥ K √m` the height process reaches `h` within `m` steps with
 probability at most `1 / e`. -/
@@ -246,8 +250,10 @@ private theorem exists_infinitePi_real_exists_le_forestHeight_le_exp_neg_one
     (hcrit : ν.offspringMean = 1) (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) :
     ∃ K > (0 : ℝ), ∀ m h : ℕ, 0 < m → K * √m ≤ h →
       (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k ≤ m, h ≤ forestHeight x k} ≤ Real.exp (-1) := by
+  have h1 : ν {1} ≠ 1 := (evariance_eq_zero_iff_of_offspringMean_eq_one hcrit).not.1 fun h ↦
+    hvar.ne' (by simp [variance, h])
   set σ2 := Var[fun k : ℕ ↦ (k : ℝ); ν]
-  obtain ⟨C, hC0, hC⟩ := exists_mul_infinitePi_real_exists_lt_hittingAfter_le hcrit hvar
+  obtain ⟨C, hC0, hC⟩ := exists_mul_bgwLaw_real_generationSize_ne_zero_le hcrit h1
   -- Explore `r = ⌈A √m⌉` trees, where `A² = 108 σ²`.
   set A := √(108 * σ2)
   have : 0 < A := Real.sqrt_pos.2 (by positivity)
@@ -258,16 +264,6 @@ private theorem exists_infinitePi_real_exists_le_forestHeight_le_exp_neg_one
   have hr : (r : ℝ) ≤ (A + 1) * √m := by
     linarith [Nat.ceil_lt_add_one (a := A * √m) (by positivity)]
   have hh0 : (0 : ℝ) < h := lt_of_lt_of_le (by positivity) hh
-  have hsub : {x : ℕ → ℕ | ∃ k ≤ m, h ≤ forestHeight x k} ⊆
-      {x | ∃ j ≤ m, forestWalk x j ≤ -r} ∪
-        {x | ∃ k : ℕ, k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧
-          h ≤ forestHeight x k} := by
-    rintro x ⟨k, hkm, hk⟩
-    by_cases hkτ : (k : WithTop ℕ) < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0
-    · exact Or.inr ⟨k, hkτ, hk⟩
-    · rw [not_lt, Nat.cast_withTop, Function.hittingAfter_le_iff] at hkτ
-      obtain ⟨j, hj, hjr⟩ := hkτ
-      exact Or.inl ⟨j, hj.2.trans hkm, hjr.le⟩
   have hwalk : (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ j ≤ m, forestWalk x j ≤ -r} ≤ 1 / 6 := by
     have h := infinitePi_real_exists_forestWalk_le_neg_mul_sq_le hcrit hvar m r
     have hr2 : 108 * m * σ2 ≤ (r : ℝ) ^ 2 := by
@@ -276,13 +272,16 @@ private theorem exists_infinitePi_real_exists_le_forestHeight_le_exp_neg_one
         _ ≤ (r : ℝ) ^ 2 := by gcongr; exact Nat.le_ceil _
     refine le_of_mul_le_mul_right (h.trans ?_) (by positivity : (0 : ℝ) < r ^ 2)
     linarith
-  have hheight : (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k : ℕ,
-      k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧ h ≤ forestHeight x k} ≤ 1 / 6 := by
-    refine le_of_mul_le_mul_left ((hC r h).trans ?_) hh0
-    calc (r : ℝ) * C ≤ (A + 1) * √m * C := by gcongr
+  have hheight : r * (bgwLaw ν).real {T | T.generationSize h ≠ 0} ≤ 1 / 6 := by
+    refine le_of_mul_le_mul_left ?_ hh0
+    calc h * (r * (bgwLaw ν).real {T | T.generationSize h ≠ 0})
+        = r * (h * (bgwLaw ν).real {T | T.generationSize h ≠ 0}) := by ring
+      _ ≤ (A + 1) * √m * C := by gcongr; exact hC h
       _ ≤ h * (1 / 6) := by linarith
-  calc _ ≤ 1 / 6 + 1 / 6 := (measureReal_mono hsub).trans
-        ((measureReal_union_le _ _).trans (add_le_add hwalk hheight))
+  have hmax := ENNReal.toReal_mono (by finiteness) (infinitePi_exists_le_forestHeight_le ν m r h)
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
+    ENNReal.toReal_natCast] at hmax
+  calc _ ≤ 1 / 6 + 1 / 6 := hmax.trans (add_le_add hheight hwalk)
     _ ≤ Real.exp (-1) := by
       rw [Real.exp_neg, ← one_div, le_div_iff₀ (Real.exp_pos 1)]
       linarith [Real.exp_one_lt_three]

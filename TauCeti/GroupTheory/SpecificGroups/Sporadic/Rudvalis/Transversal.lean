@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Rudvalis.Presentation
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
+import TauCeti.Data.Nat.Digits.Word
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift.Numbered
 
 /-!
 # A lower bound for the order of the permutation model of the Rudvalis group
@@ -63,7 +64,7 @@ infinite group is `0`.
 
 public section
 
-open MulAction
+open Equiv.Perm MulAction
 
 namespace TauCeti.Sporadic
 
@@ -94,6 +95,32 @@ private theorem word_mem (w : ℕ) : word w ∈ Ru :=
   Subgroup.list_prod_mem _ fun g hg ↦ by
     obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
     exact letter_mem t
+
+/-- The table of the letter `t`: field `x` of width `12` is the number of the image of the point
+`x`. -/
+private noncomputable def letterTable : ℕ → ℕ
+  | 1 => HasTable.table (a * b)
+  | 2 => HasTable.table (a * b * b)
+  | _ => HasTable.table (a * b⁻¹)
+
+/-- The image of the number `n` of a point under the letter `t`, in the form the kernel
+evaluates. -/
+private noncomputable def letterImage (t n : ℕ) : ℕ :=
+  Nat.readField 12 (letterTable t) n
+
+private theorem letter_apply_val (t : ℕ) (x : Fin 4060) :
+    (letter t x : ℕ) = letterImage t x := by
+  rw [letterImage, Nat.readField_eq_bitField]
+  unfold letter letterTable
+  split <;> exact (HasTable.bitField_table x).symm
+
+/-- The image of the number of a point under `word w` is evaluated by `Nat.digitsWordImage`, if
+`w` has at most `f` letters. -/
+private theorem word_apply_val {f w : ℕ} (hw : w < 4 ^ f) (x : Fin 4060) :
+    (word w x : ℕ) = Nat.digitsWordImage 4 letterImage f w x := by
+  rw [word, ← Equiv.Perm.smul_def]
+  refine Nat.apply_prod_map_reverse_digits_smul (φ := Fin.val) (fun t _ y ↦ ?_) hw x
+  rw [Equiv.Perm.smul_def, letter_apply_val]
 
 /-! ### The points and the words of the four levels -/
 
@@ -702,6 +729,21 @@ private noncomputable def levelWords : ℕ → List ℕ
      0x27a96a97596a, 0x39656ff966fbf, 0xa99befea966e]
   | _ => []
 
+/-- The words of the four levels have at most twenty-six letters. -/
+private theorem lt_of_mem_levelWords {i w : ℕ} (hw : w ∈ levelWords i) :
+    w < 4 ^ 26 := by
+  have hfield {v M j : ℕ} (hv : v ≤ 52) : Nat.bitField v M j < 4 ^ 26 :=
+    (Nat.bitField_lt v M j).trans_le (Nat.pow_le_pow_right two_pos hv)
+  rcases i with _ | _ | _ | _ | i
+  · rcases List.mem_append.1 hw with hw | hw <;> obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw <;>
+      exact hfield (by decide)
+  · obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw
+    exact hfield (by decide)
+  · obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw
+    exact hfield (by decide)
+  · exact (by decide : ∀ w ∈ levelWords 3, w < 4 ^ 26) w hw
+  · exact absurd hw List.not_mem_nil
+
 /-- The elements of the model given by the words of level `i`. -/
 private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 4060)) :=
   (levelWords i).map word
@@ -714,10 +756,14 @@ private theorem mem_of_mem_transversal {i : ℕ} {r : Equiv.Perm (Fin 4060)}
 /-! ### The check of the levels -/
 
 /-- The finite check: the elements of level `i` fix the earlier points of the sequence, and the
-points to which they send `basePoint i` are strictly increasing. -/
+points to which they send `basePoint i` are strictly increasing. The words are evaluated on the
+numbers of the points and not as permutations, which takes the kernel much less time and
+memory. -/
 private theorem sortedTransversalCheck_eq_true :
-    TauCeti.sortedTransversalCheck basePoint transversal 4 = true := by
-  decide +kernel
+    TauCeti.sortedTransversalCheck basePoint transversal 4 = true :=
+  (Fin.valOrderEmb 4060).sortedTransversalCheck_eq_true_of_numberedTransversalCheck
+    (ev := Nat.digitsWordImage 4 letterImage 26)
+    (fun _ _ _ hw ↦ word_apply_val (lt_of_mem_levelWords hw)) (by decide +kernel)
 
 private theorem length_transversal :
     ∀ i < 4, (transversal i).length = [4060, 1755, 1024, 20].getD i 0 := by
