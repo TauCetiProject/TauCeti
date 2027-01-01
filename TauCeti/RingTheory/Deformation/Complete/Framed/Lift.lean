@@ -128,6 +128,13 @@ def localLift (ι : H →ₜ* G) (t : T) (x : ContinuousFramedLift ρbar T A) :
 theorem localLift_def (ι : H →ₜ* G) (t : T) (x : ContinuousFramedLift ρbar T A) :
     x.localLift ι t = (x.frame t)⁻¹ • x.toContinuousLift.restrict ι := (rfl)
 
+/-- The strict class of the restricted lift is independent of the chosen frame. -/
+@[simp]
+theorem mk_localLift (ι : H →ₜ* G) (t : T) (x : ContinuousFramedLift ρbar T A) :
+    ContinuousStrictClass.mk (x.localLift ι t) =
+      ContinuousStrictClass.mk (x.toContinuousLift.restrict ι) := by
+  rw [localLift_def, ContinuousStrictClass.mk_smul]
+
 @[simp]
 theorem localLift_apply (ι : H →ₜ* G) (t : T) (x : ContinuousFramedLift ρbar T A) (h : H) :
     x.localLift ι t h = (x.frame t : GL n A.obj.left)⁻¹ * x.toContinuousLift (ι h) * x.frame t := by
@@ -316,6 +323,14 @@ def localLift (ι : H →ₜ* G) (t : T) :
 theorem localLift_mk (ι : H →ₜ* G) (t : T) (x : ContinuousFramedLift ρbar T A) :
     (mk x).localLift ι t = x.localLift ι t := (rfl)
 
+/-- Passing to the strict class removes the local change of frame. -/
+@[simp]
+theorem mk_localLift (ι : H →ₜ* G) (t : T) (c : ContinuousFramedStrictClass ρbar T A) :
+    ContinuousStrictClass.mk (c.localLift ι t) = c.forgetFraming.restrict ι := by
+  obtain ⟨x, rfl⟩ := mk_surjective c
+  rw [localLift_mk, ContinuousFramedLift.mk_localLift,
+    forgetFraming_mk, ContinuousStrictClass.restrict_mk]
+
 /-- The invariant local lift is natural in the complete coefficient ring. -/
 theorem localLift_map (ι : H →ₜ* G) (t : T) (f : A ⟶ B)
     (c : ContinuousFramedStrictClass ρbar T A) :
@@ -404,16 +419,8 @@ theorem equivContinuousFramedLift_smul (b : A.strictKernel n) (x : FramedLift ρ
     equivContinuousFramedLift (b • x) = strictKernelEquivComplete A b •
       equivContinuousFramedLift x := by
   apply ContinuousFramedLift.ext
-  · apply ContinuousLift.ext
-    intro g
-    apply GeneralLinearGroup.ext
-    intro i j
-    have h : Lift.equivContinuousLift x.toLift g = x.toLift g :=
-      GeneralLinearGroup.ext fun i j ↦ Lift.equivContinuousLift_apply x.toLift g i j
-    simp only [toContinuousLift_equivContinuousFramedLift, toLift_smul,
-      Lift.equivContinuousLift_apply, Lift.smul_apply, ContinuousFramedLift.toContinuousLift_smul,
-      ContinuousLift.smul_apply, coe_strictKernelEquivComplete, h]
-    rfl
+  · rw [toContinuousLift_equivContinuousFramedLift, toLift_smul, Lift.equivContinuousLift_smul,
+      ContinuousFramedLift.toContinuousLift_smul, toContinuousLift_equivContinuousFramedLift]
   · funext t
     exact map_mul _ _ _
 

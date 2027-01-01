@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 
@@ -38,6 +39,11 @@ morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaini
 * `CategoryTheory.Pseudofunctor.yonedaEvaluation`: evaluation at the identity of `X`.
 * `CategoryTheory.Pseudofunctor.yonedaEquiv`: the 2-Yoneda equivalence
   `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`.
+* `CategoryTheory.Pseudofunctor.yonedaEvaluationObjCompIso`: for each strong transformation `η` from
+  `ofPresheaf (yoneda.obj X)` to `F` and each morphism `f : Y ⟶ X`, the value at `𝟙 Y` of `η`
+  precomposed with `f` is isomorphic to the pullback along `f` of the value of `η` at `𝟙 X`.
+* `CategoryTheory.Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage`: factorization
+  up to isomorphism from a representable is detected on the fibre.
 
 ## References
 
@@ -288,6 +294,38 @@ lemma eq_map_obj_ofPresheaf_objEquiv_symm_id {Y : LocallyDiscrete Cᵒᵖ}
     simp only [objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply]
     simp)
 
+/-- The strong transformation induced by a morphism `f : Y ⟶ X` sends the object `𝟙 Y` to the
+pullback along `f` of the object `𝟙 X`. -/
+lemma ofPresheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id {X Y : C} (f : Y ⟶ X) :
+    ((ofPresheafMap.{w'} (yoneda.map f)).app (.mk (op Y))).toFunctor.obj
+        ((objEquiv.{w'} (P := yoneda.obj Y) (op Y)).symm (𝟙 Y)) =
+      ((ofPresheaf.{w'} (yoneda.obj X)).map f.op.toLoc).toFunctor.obj
+        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
+  (objEquiv.{w'} (P := yoneda.obj X) (op Y)).injective (by
+    rw [objEquiv_ofPresheafMap_app_toFunctor_obj, objEquiv_map_toFunctor_obj]
+    simp)
+
+variable {F X} in
+/-- **Precomposition is pullback under the 2-Yoneda equivalence.** For `η : h_X ⟶ F` and a morphism
+`f : Y ⟶ X`, the value at `𝟙 Y` of the composite of `f` and `η` is isomorphic to the pullback along
+`f` of the value of `η` at `𝟙 X`, by the naturality isomorphism of `η` along `f`. -/
+noncomputable def yonedaEvaluationObjCompIso (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) {Y : C}
+    (f : Y ⟶ X) :
+    (yonedaEvaluation F Y).obj (ofPresheafMap.{w'} (yoneda.map f) ≫ η) ≅
+      (F.map f.op.toLoc).toFunctor.obj ((yonedaEvaluation F X).obj η) :=
+  (η.app (.mk (op Y))).toFunctor.mapIso
+      (eqToIso (ofPresheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id f)) ≪≫
+    naturalityObjIso η f.op.toLoc _
+
+variable {F X} in
+/-- The definition of the forward morphism of `yonedaEvaluationObjCompIso`. -/
+lemma yonedaEvaluationObjCompIso_hom (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) {Y : C} (f : Y ⟶ X) :
+    (yonedaEvaluationObjCompIso η f).hom =
+      (η.app (.mk (op Y))).toFunctor.map
+          (eqToHom (ofPresheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id f)) ≫
+        (naturalityObjIso η f.op.toLoc _).hom :=
+  rfl
+
 /-- The component at `Y` of the unit of the 2-Yoneda equivalence at `η`: at `f : Y ⟶ X` it is
 the naturality isomorphism `η_Y(f) ≅ F(f)(η_X(𝟙 X))` of `η` at `f`. -/
 def yonedaUnitApp (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) (Y : LocallyDiscrete Cᵒᵖ) :
@@ -404,5 +442,21 @@ lemma yonedaEquiv_inverse : (yonedaEquiv F X).inverse = yonedaPullback F X :=
 @[simp]
 lemma yonedaEquiv_counitIso : (yonedaEquiv F X).counitIso = yonedaCounitIso F X :=
   rfl
+
+/-- A strong transformation from a representable factors through `f` up to isomorphism
+exactly when its value at the identity lies in the essential image of the component of `f`. -/
+theorem StrongTrans.exists_comp_iso_iff_essImage
+    {F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v, max v w'}} (f : F ⟶ G)
+    {T : C} (p : ofPresheaf.{w'} (yoneda.obj T) ⟶ G) :
+    (∃ q : ofPresheaf.{w'} (yoneda.obj T) ⟶ F, Nonempty (q ≫ f ≅ p)) ↔
+      (f.app (.mk (op T))).toFunctor.essImage ((yonedaEquiv G T).functor.obj p) := by
+  -- Evaluation at the identity takes q ≫ f to the component of f applied to the
+  -- evaluation of q, since composition of strong transformations is componentwise.
+  constructor
+  · rintro ⟨q, ⟨e⟩⟩
+    exact ⟨(yonedaEquiv F T).functor.obj q, ⟨(yonedaEquiv G T).functor.mapIso e⟩⟩
+  · rintro ⟨x, ⟨e⟩⟩
+    exact ⟨(yonedaEquiv F T).inverse.obj x, ⟨(yonedaEquiv G T).functor.preimageIso
+      ((f.app (.mk (op T))).toFunctor.mapIso ((yonedaEquiv F T).counitIso.app x) ≪≫ e)⟩⟩
 
 end CategoryTheory.Pseudofunctor

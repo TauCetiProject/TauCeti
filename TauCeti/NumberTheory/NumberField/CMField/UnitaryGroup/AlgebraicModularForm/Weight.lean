@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.AlgebraicWeight.Representation
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Weight representations of the infinite unitary group
@@ -41,10 +45,17 @@ with a rational Gram matrix and integral structure.
   `columnHighestWeight`.
 * `TauCeti.CMType.columnWeightRep_apply`: `z` acts through `coefficientRep`, by the entrywise
   conjugates of its components on the Weyl modules.
+* `TauCeti.CMType.columnWeightRep_fin_one_apply`: in rank one, the weight `(0, e)` is the character
+  `z ↦ ∏_τ det (conj (Φ_τ z)) ^ e τ`.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
+* `TauCeti.CMType.isIrreducible_schurWeightRep` and
+  `TauCeti.CMType.continuous_schurWeightRep_apply`: `schurWeightRep` is irreducible if the diagrams
+  have at most `n` rows, and it is strongly continuous.
 * `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
   coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
+* `TauCeti.FramedHermitianSpace.finrank_algebraicModularFormsOfLevel_schurWeightRep`: the
+  dimension of algebraic modular forms of weight `schurWeightRep` at an open free level.
 
 ## Provenance
 
@@ -112,6 +123,19 @@ theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E �
   exact congrArg _ (funext fun τ ↦ by
     simp only [MonoidHom.pi_apply, MonoidHom.comp_apply, Subgroup.coe_subtype])
 
+/-- In rank one, `z` acts in `columnWeightRep 1 0 e` by the scalar
+`∏_τ det (conj (Φ_τ z)) ^ e τ`. -/
+theorem columnWeightRep_fin_one_apply (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (z : infiniteAdelicUnitaryGroup E (1 : Fin 1 → ℤˣ))
+    (x : (columnEmbeddingWeight 1 0 e).CoefficientSpace) :
+    Φ.columnWeightRep 1 0 e z x = (∏ τ, (↑(GeneralLinearGroup.det
+      (GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin 1) ℂ)) ^
+        e τ) : ℂ)) • x := by
+  rw [columnWeightRep_apply, EmbeddingWeight.coefficientRep_fin_one_apply]
+  refine congrArg (· • x) (Finset.prod_congr rfl fun τ _ ↦ ?_)
+  rw [columnEmbeddingWeight_apply_coe, Fin.val_zero,
+    columnHighestWeight_eq_of_le_succ (by norm_num)]
+
 variable [DecidableEq (InfinitePlace E)]
 
 /-- The representation `ρ(z) = ρ_{μ,e}(conj z)` of `U(n)^Φ` of the weight with the Young diagram
@@ -142,6 +166,63 @@ theorem coords_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlac
           ξ.coords := by
   simp [schurWeightRep, Representation.transport_apply, smul_mulVec]
 
+/-- The representation `TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is irreducible if every
+diagram `μ τ` has at most `n` rows. -/
+theorem isIrreducible_schurWeightRep (Φ : CMType E) {n : ℕ} {μ : InfinitePlace E → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (hμ : ∀ τ, (μ τ).colLen 0 ≤ n)
+    (e : InfinitePlace E → ℤ) : (Φ.schurWeightRep n μ e).IsIrreducible := by
+  -- A family of unitary matrices is the family of components of a point of `U(n)^Φ`.
+  have hu (u : unitaryGroup (Fin n) ℂ) : Unitary.toUnits u ∈
+      unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) := by
+    simp [unitaryGroupOf_one]
+  let f : (∀ _ : InfinitePlace E, unitaryGroup (Fin n) ℂ) →*
+      infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ) :=
+    (Φ.placeEquiv 1).symm.toMulEquiv.toMonoidHom.comp
+      (MonoidHom.piMap fun _ ↦ Unitary.toUnits.codRestrict _ hu)
+  have hf (u : ∀ _ : InfinitePlace E, unitaryGroup (Fin n) ℂ) (τ : InfinitePlace E) :
+      (Φ.unitaryAt τ 1 (f u) : GL (Fin n) ℂ) = Unitary.toUnits (u τ) := by
+    simp [f]
+  -- Along this map the representation is `kroneckerPiConjSchurRep`, in coordinates.
+  have : Representation.IsIrreducible ((Φ.schurWeightRep n μ e).comp f) :=
+    Representation.isIrreducible_of_linearEquiv (DualWeylModule.WeylCoord.toCoords _ μ).symm
+      (fun u v ↦ DualWeylModule.WeylCoord.ext <| by
+        rw [MonoidHom.comp_apply, coords_schurWeightRep_apply,
+          DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
+        simp only [hf, DualWeylModule.kroneckerPiConjSchurRep_apply,
+          DualWeylModule.WeylCoord.toCoords_symm_apply])
+      (DualWeylModule.isIrreducible_kroneckerPiConjSchurRep (N := fun _ ↦ n) hμ e)
+  exact Representation.IsIrreducible.of_comp f
+
+/-- The representation `ρ = TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is strongly
+continuous: for every vector `v`, the orbit map `z ↦ ρ(z) v` is continuous on `U(n)^Φ`. -/
+theorem continuous_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (e : InfinitePlace E → ℤ)
+    (v : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
+    Continuous fun z ↦ Φ.schurWeightRep n μ e z v := by
+  have hU : unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) =
+      unitarySubgroup (GL (Fin n) ℂ) := by
+    simpa using unitaryGroupOf_one (n := Fin n) (R := ℂ)
+  -- The components of `z`, as unitary matrices.
+  let u (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) (τ : InfinitePlace E) :
+      unitaryGroup (Fin n) ℂ :=
+    unitaryEquivOfEq hU (Φ.unitaryAt τ 1 z)
+  have hu (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) (τ : InfinitePlace E) :
+      Unitary.toUnits (u z τ) = (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ) :=
+    Units.ext (by simp [u])
+  -- Through them the representation is `kroneckerPiConjSchurRep`, in coordinates; that one is
+  -- strongly continuous by `DualWeylModule.continuous_kroneckerPiConjSchurRep`.
+  have h (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) : Φ.schurWeightRep n μ e z v =
+      (DualWeylModule.WeylCoord.toCoords _ μ).symm.toLinearMap
+        (DualWeylModule.kroneckerPiConjSchurRep (fun _ ↦ n) μ e (u z) v.coords) :=
+    DualWeylModule.WeylCoord.ext <| by
+      rw [coords_schurWeightRep_apply, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
+      simp only [hu, DualWeylModule.kroneckerPiConjSchurRep_apply, LinearEquiv.coe_toLinearMap,
+        DualWeylModule.WeylCoord.toCoords_symm_apply]
+  simp only [h]
+  exact (LinearMap.continuous_of_finiteDimensional _).comp
+    ((DualWeylModule.continuous_kroneckerPiConjSchurRep _ μ e v.coords).comp
+      (continuous_pi fun τ ↦ (continuous_unitaryEquivOfEq hU).comp (Φ.continuous_unitaryAt τ 1)))
+
 /-- **Spanning translates of a nonzero vector.** Let `z ∈ U(n)^Φ` act on coordinate vectors by
 `ρ_{μ,e}(z)`, its components being read through the embeddings of the CM type and not conjugated.
 This is the action dual to `TauCeti.CMType.schurWeightRep`. The translates of any nonzero vector
@@ -164,5 +245,23 @@ theorem span_range_prodSchurRep_unitaryAt_mulVec_eq_top (Φ : CMType E) {n : ℕ
   simp only [unitaryAt_ofPlaces, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
 
 end CMType
+
+/-- At an open level with trivial class stabilizers and trivial character, the dimension of the
+algebraic modular forms of weight `Φ.schurWeightRep n μ e` is the number of rational classes times
+the number of tuples of bounded semistandard tableaux of the diagrams `μ`. -/
+theorem FramedHermitianSpace.finrank_algebraicModularFormsOfLevel_schurWeightRep
+    [DecidableEq (InfinitePlace E)] {n : ℕ}
+    (V : FramedHermitianSpace E (1 : Fin n → ℤˣ)) (Φ : CMType E)
+    (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
+    {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n))))
+    (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
+    Module.finrank ℂ (V.algebraicModularFormsOfLevel (Φ.schurWeightRep n μ e) K 1) =
+      Nat.card (DoubleCoset.Quotient
+        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n))) K) *
+        Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) := by
+  rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul (Φ.schurWeightRep n μ e) hK hfree,
+    (DualWeylModule.WeylCoord.toCoords _ _).finrank_eq, Module.finrank_fintype_fun_eq_card]
 
 end TauCeti

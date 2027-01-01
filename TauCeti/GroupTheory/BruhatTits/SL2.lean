@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Order.Interval.Finite
+import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # The valued root datum of `SL₂`
@@ -401,8 +402,7 @@ theorem mem_sl2_weylNormalizer_iff {g : SL(2, K)} :
     induction hg using Subgroup.closure_induction with
     | mem x hx =>
       rcases hx with hx | hx
-      · have hx' := _root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_iff.mp hx
-        exact Or.inl ⟨hx' (by decide), hx' (by decide)⟩
+      · exact Or.inl (_root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff.mp hx)
       · obtain ⟨_, hx⟩ := Set.mem_iUnion.mp hx
         exact Or.inr hx
     | one => simp
@@ -412,10 +412,8 @@ theorem mem_sl2_weylNormalizer_iff {g : SL(2, K)} :
     | inv x _ hx =>
       rw [_root_.Matrix.SpecialLinearGroup.coe_inv, adjugate_fin_two]
       rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
-  · rintro (⟨h1, h2⟩ | h)
-    · refine T_le_weylNormalizer (_root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_iff.mpr ?_)
-      intro i j hij
-      fin_cases i <;> fin_cases j <;> simp_all
+  · rintro (h | h)
+    · exact T_le_weylNormalizer (_root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff.mpr h)
     · exact reflectionCoset_subset_weylNormalizer (typeAIndexEquiv 1 ⟨(0, 1), zero_ne_one⟩) h
 
 end RootDatum
@@ -456,13 +454,8 @@ private lemma three_le_encard_range_sl2 (ω : AddValuation K (WithTop ℝ))
         ((typeAIndexEquiv 1).symm k).val.1 ((typeAIndexEquiv 1).symm k).val.2) :=
     ⟨⟨transvection ((typeAIndexEquiv 1).symm k).property c,
       ⟨Multiplicative.ofAdd c, transvectionHom_apply _ _⟩⟩, by simp⟩
-  calc (3 : ℕ∞) = ({ω 0, ω 1, ω x} : Set (WithTop ℝ)).encard := by
-        refine (Set.encard_eq_three.mpr ⟨_, _, _, ?_, ?_, ?_, rfl⟩).symm
-        · simp
-        · rwa [AddValuation.map_zero, ne_comm, Ne, AddValuation.top_iff]
-        · rwa [AddValuation.map_one, ne_comm]
-    _ ≤ _ := Set.encard_le_encard <| Set.insert_subset_iff.mpr
-        ⟨he 0, Set.insert_subset_iff.mpr ⟨he 1, Set.singleton_subset_iff.mpr (he x)⟩⟩
+  exact (ω.three_le_encard_range hx (ω.ne_top_iff.mpr hx0)).trans
+    (Set.encard_le_encard (Set.range_subset_iff.mpr he))
 
 end SL2
 

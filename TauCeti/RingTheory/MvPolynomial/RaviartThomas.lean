@@ -99,6 +99,19 @@ theorem xMul_mem_raviartThomas {k : ℕ} {q : MvPolynomial σ R} (hq : q.IsHomog
     xMul q ∈ raviartThomas σ R k :=
   Submodule.mem_sup_right (Submodule.mem_map_of_mem ((mem_homogeneousSubmodule k q).2 hq))
 
+/-- Every field `x q` with `q` of degree at most `k` lies in `RT_k`.
+Lower homogeneous components of `q` contribute to the polynomial summand. -/
+theorem xMul_mem_raviartThomas_of_totalDegree_le {k : ℕ} {q : MvPolynomial σ R}
+    (hq : q.totalDegree ≤ k) : xMul q ∈ raviartThomas σ R k := by
+  rw [← sum_homogeneousComponent q, map_sum]
+  refine Submodule.sum_mem _ fun j hj ↦ ?_
+  have hjk := (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)).trans hq
+  rcases hjk.lt_or_eq with h | rfl
+  · refine polyFieldsTotalDegreeLE_le_raviartThomas k (polyFieldsTotalDegreeLE_mono h ?_)
+    exact map_xMul_restrictTotalDegree j (Submodule.mem_map_of_mem
+      ((mem_restrictTotalDegree σ j _).2 (homogeneousComponent_isHomogeneous j q).totalDegree_le))
+  · exact xMul_mem_raviartThomas (homogeneousComponent_isHomogeneous j q)
+
 /-- **Normal traces of Raviart–Thomas fields**, over any commutative semiring: for `v ∈ RT_k`
 and coefficients `n` and `c`, the combination `∑ₗ nₗ vₗ(x)` agrees with one polynomial `r` of
 total degree at most `k` at every point `x` with `∑ₗ nₗ xₗ = c`. -/
@@ -156,6 +169,38 @@ theorem finrank_raviartThomas {K : Type*} [Field K] [Fintype σ] [Nonempty σ] (
     finrank_polyFieldsTotalDegreeLE, h₂] at h
   rw [raviartThomas_def, h]
 
+/-- In one variable the Raviart–Thomas space is the full space of fields of
+degree at most `k + 1`. -/
+theorem raviartThomas_eq_polyFieldsTotalDegreeLE_of_unique [Unique σ] (k : ℕ) :
+    raviartThomas σ R k = polyFieldsTotalDegreeLE σ R (k + 1) := by
+  classical
+  refine le_antisymm (raviartThomas_le_polyFieldsTotalDegreeLE_succ k) ?_
+  intro v hv
+  let i : σ := default
+  have he : v = ∑ m ∈ (v i).support, fun _ : σ ↦ monomial m ((v i).coeff m) := by
+    funext j
+    rw [Subsingleton.elim j i, Finset.sum_apply]
+    exact (v i).as_sum
+  rw [he]
+  refine Submodule.sum_mem _ fun m hm ↦ ?_
+  have h := (monomial_le_degreeOf i hm).trans
+    (((v i).degreeOf_le_totalDegree i).trans (mem_polyFieldsTotalDegreeLE.mp hv i))
+  have hm' : m = Finsupp.single i (m i) := Finsupp.unique_single m
+  rcases h.lt_or_eq with h | h
+  · apply polyFieldsTotalDegreeLE_le_raviartThomas
+    refine mem_polyFieldsTotalDegreeLE.mpr fun _ ↦ (totalDegree_monomial_le _ _).trans ?_
+    rw [hm', Finsupp.sum_single_index (by simp)]
+    exact Nat.le_of_lt_succ h
+  · have heq : (fun _ : σ ↦ monomial m ((v i).coeff m)) =
+        xMul (monomial (Finsupp.single i k) ((v i).coeff m)) := by
+      funext j
+      rw [xMul_apply, Subsingleton.elim j i, X, monomial_mul_monomial, one_mul,
+        ← Finsupp.single_add, add_comm 1, ← h, ← hm']
+    rw [heq]
+    apply xMul_mem_raviartThomas_of_totalDegree_le
+    refine (totalDegree_monomial_le _ _).trans ?_
+    simp [Finsupp.sum_single_index]
+
 /-- The divergence maps `RT_k` into `P_k`. -/
 theorem map_polyDivergence_raviartThomas_le [Fintype σ] (k : ℕ) :
     (raviartThomas σ R k).map polyDivergence ≤ restrictTotalDegree σ R k := by
@@ -178,11 +223,9 @@ theorem restrictTotalDegree_le_map_polyDivergence_raviartThomas {K : Type*} [Fie
     Nat.cast_ne_zero.2 (by have := Fintype.card_pos (α := σ); omega)
   refine ⟨∑ j ∈ Finset.range (k + 1), ((j + Fintype.card σ : ℕ) : K)⁻¹ •
     xMul (homogeneousComponent j r), Submodule.sum_mem _ fun j hj ↦ Submodule.smul_mem _ _ ?_, ?_⟩
-  · rcases (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)).lt_or_eq with hjk | rfl
-    · refine polyFieldsTotalDegreeLE_le_raviartThomas k (polyFieldsTotalDegreeLE_mono hjk ?_)
-      exact map_xMul_restrictTotalDegree j (Submodule.mem_map_of_mem
-        ((mem_restrictTotalDegree σ j _).2 (homogeneousComponent_isHomogeneous j r).totalDegree_le))
-    · exact xMul_mem_raviartThomas (homogeneousComponent_isHomogeneous j r)
+  · exact xMul_mem_raviartThomas_of_totalDegree_le
+      ((homogeneousComponent_isHomogeneous j r).totalDegree_le.trans
+        (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)))
   rw [map_sum]
   simp only [map_smul, (homogeneousComponent_isHomogeneous _ r).polyDivergence_xMul,
     ← Nat.cast_smul_eq_nsmul K, inv_smul_smul₀ (hd _)]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 
 /-!
 # Inflation along a surjection and invariants under its kernel
@@ -108,6 +108,9 @@ theorem coe_kerInvariantsFunctor_map_hom_apply {A B : Rep.{w} k G} (f : A ⟶ B)
 /-- Taking invariants under the kernel of a surjective homomorphism is an additive functor. -/
 instance kerInvariantsFunctor_additive : (kerInvariantsFunctor.{w} k π hπ).Additive where
 
+/-- Taking invariants under the kernel of a surjective homomorphism is a `k`-linear functor. -/
+instance kerInvariantsFunctor_linear : (kerInvariantsFunctor.{w} k π hπ).Linear k where
+
 /-! ### Inflation is left adjoint to kernel invariants -/
 
 /-- A `G`-equivariant map out of the inflation of a representation `M` of `Q` lands in the
@@ -197,10 +200,8 @@ noncomputable def kerAverage (A : Rep.{w} k G) : A ⟶ res π (kerInvariants π 
     ext a
     refine Eq.trans ?_ (coe_kerInvariants_ρ_apply π hπ A g _).symm
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.codRestrict_apply]
-    rw [Representation.averageMap_apply, Representation.averageMap_apply, map_smul, map_sum]
-    congr 1
-    refine Fintype.sum_equiv (MulAut.conjNormal (H := π.ker) g⁻¹).toEquiv _ _ fun u => ?_
-    simp [← mul_apply_eq_comp, ← map_mul, mul_assoc]⟩
+    exact Representation.averageMap_comp_subtype_self_apply A.ρ π.ker
+      (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g)) a⟩
 
 @[simp]
 theorem coe_kerAverage_hom_apply (A : Rep.{w} k G) (a : A) :

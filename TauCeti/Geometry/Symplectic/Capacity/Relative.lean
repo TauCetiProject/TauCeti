@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Capacity.HoferZehnder
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
@@ -33,8 +33,9 @@ The **relative `π₁`-sensitive Hofer–Zehnder capacity** of the pair `(V, Z)`
 (`TauCeti.SmoothTwoForm.relContractibleHZCapacity`). Barraud–Damian–Humilière–Oancea state the
 definition for Hamiltonians `H = -F`, which are equal to their minimum on `Z`, and take the
 supremum of `-min H`; the orbits of `X_{-F} = -X_F` are those of `X_F` run backwards, with the same
-periods and the same free homotopy classes, so the two conventions give the same number. The
-convention here is that of `TauCeti.SmoothTwoForm.contractibleHZCapacity`.
+periods and the inverse free homotopy classes. A loop is contractible exactly when its reverse is,
+so the two conventions give the same number. The convention here is that of
+`TauCeti.SmoothTwoForm.contractibleHZCapacity`.
 
 In the capacity `c°_HZ(W)` of a set, contractibility is tested in the support region `W` itself.
 In the relative capacity, as in the capacity `c°_HZ(V; W)` of `V` in `W`, it is tested in a fixed
@@ -205,12 +206,12 @@ theorem isRelContractibleHZAdmissible_zero (hV : ∃ U : Set M, IsOpen U ∧ U.N
     have hX : σ.hamiltonianVectorField (0 : M → ℝ) = 0 := hamiltonianVectorField_const σ 0
     exact hγ.apply_eq_of_forall_eq_zero (fun u ↦ by rw [hX]; rfl) 0 t
 
-/-- **Approximating a finite relative capacity.** If `V` contains a nonempty open set and
-`c°_HZ(V, Z)` in `W` is finite, then for every `ε > 0` some `(V, Z)`-admissible Hamiltonian in `W`
-has maximum greater than `c°_HZ(V, Z) - ε`. -/
+/-- **Approximating a finite relative capacity.** If `V` contains a nonempty open set, then for
+every `ε > 0` some `(V, Z)`-admissible Hamiltonian in `W` has maximum greater than
+`c°_HZ(V, Z) - ε`. An infinite capacity is read as the real number `0` here, so the statement says
+nothing about large maxima in that case. -/
 theorem exists_isRelContractibleHZAdmissible_lt_iSup
     (hV : ∃ U : Set M, IsOpen U ∧ U.Nonempty ∧ U ⊆ V)
-    (hc : σ.relContractibleHZCapacity W V Z ≠ (∞ : ℝ≥0∞))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ G, σ.IsRelContractibleHZAdmissible W V Z G ∧
       (σ.relContractibleHZCapacity W V Z).toReal - ε < ⨆ x, G x := by
@@ -221,7 +222,7 @@ theorem exists_isRelContractibleHZAdmissible_lt_iSup
     calc ENNReal.ofReal ((σ.relContractibleHZCapacity W V Z).toReal - ε)
         < ENNReal.ofReal (σ.relContractibleHZCapacity W V Z).toReal :=
           (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)
-      _ = σ.relContractibleHZCapacity W V Z := ENNReal.ofReal_toReal hc
+      _ ≤ σ.relContractibleHZCapacity W V Z := ENNReal.ofReal_toReal_le
   rw [relContractibleHZCapacity_def] at hlt
   obtain ⟨G, hG⟩ := lt_iSup_iff.1 hlt
   obtain ⟨hGadm, hGlt⟩ := lt_iSup_iff.1 hG
@@ -233,8 +234,8 @@ section Conformality
 
 variable [FiniteDimensional ℝ E]
 
-/-- Rescaling the form and a `(V, Z)`-admissible Hamiltonian in `W` by the same `c > 0` gives a
-`(V, Z)`-admissible Hamiltonian in `W`. -/
+/-- For a nondegenerate form, rescaling the form and a `(V, Z)`-admissible Hamiltonian in `W` by the
+same `c > 0` gives a `(V, Z)`-admissible Hamiltonian in `W`. -/
 private theorem IsRelContractibleHZAdmissible.smul_smul (hσ : σ.IsNondegenerate) {c : ℝ}
     (hc : 0 < c) (hF : σ.IsRelContractibleHZAdmissible W V Z F) :
     (c • σ).IsRelContractibleHZAdmissible W V Z (c • F) where
@@ -273,8 +274,8 @@ variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E�
   {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ E₂] {σ₂ : SmoothTwoForm I₂ M₂}
 
-/-- A symplectomorphism `ψ` carries a `(V, Z)`-admissible Hamiltonian `F` in `W` to the
-`(ψ(V), ψ(Z))`-admissible Hamiltonian `F ∘ ψ⁻¹` in `ψ(W)`. -/
+/-- For a nondegenerate form `σ₂`, a symplectomorphism `ψ` carries a `(V, Z)`-admissible Hamiltonian
+`F` in `W` to the `(ψ(V), ψ(Z))`-admissible Hamiltonian `F ∘ ψ⁻¹` in `ψ(W)`. -/
 theorem IsRelContractibleHZAdmissible.comp_symm (hσ₂ : σ₂.IsNondegenerate)
     (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ)
     (hF : σ.IsRelContractibleHZAdmissible W V Z F) :

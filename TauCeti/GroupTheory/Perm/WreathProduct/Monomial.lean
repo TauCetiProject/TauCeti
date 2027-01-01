@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
+public import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 public import TauCeti.GroupTheory.TransversalWord
 public import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import Mathlib.GroupTheory.GroupAction.Period
 
 /-!
@@ -19,8 +20,10 @@ coordinate at `x` is the transversal word `r(x)⁻¹ g r(g⁻¹ • x)`, where
 `r = U.leftTransversalRep s` for `s : U.LeftTransversal`. Mathlib's bundled transversal supplies
 the representatives and their section property; the monomial maps consume that same choice.
 The cocycle law gives the homomorphism, and both the coset-indexed and finite-coordinate forms
-are injective. The public maps live in the `Subgroup` namespace and are called as
-`U.monomialHom s` and `U.monomialFinHom s e`, where `e` labels the cosets by `Fin U.index`.
+are injective. More generally, `Subgroup.ker_map_comp_monomialHom` computes the kernel after a
+homomorphism from `U` is applied in every coordinate. The public maps live in the `Subgroup`
+namespace and are called as `U.monomialHom s` and `U.monomialFinHom s e`, where `e` labels the
+cosets by `Fin U.index`.
 Continuity for an open subgroup is proved in
 `TauCeti.Topology.Algebra.Group.WreathProduct.Monomial`.
 
@@ -83,29 +86,43 @@ noncomputable def monomialHom (s : U.LeftTransversal) :
     (monomialHom U s g).right⁻¹ x = g⁻¹ • x := by
   simpa only [map_inv, SemidirectProduct.inv_right] using monomialHom_right U s g⁻¹ x
 
+/-- **The kernel of a monomial representation.** Compose the monomial homomorphism of `U` with a
+homomorphism `f : U →* D` in every coordinate. The kernel is the normal core in `G` of the kernel
+of `f`, for every transversal. -/
+theorem ker_map_comp_monomialHom {D : Type*} [Group D] (f : U →* D) (s : U.LeftTransversal) :
+    ((WreathProduct.map f).comp (monomialHom U s)).ker = (f.ker.map U.subtype).normalCore := by
+  -- If `g` lies in the normal core of `U`, the coordinates of `g` are conjugates of `g`.
+  have hconj {g : G} (hg : g ∈ U.normalCore) (b : G) : b⁻¹ * g * b ∈ U :=
+    U.normalCore_le (U.normalCore_normal.conj_mem' g hg b)
+  have key {g : G} (hg : g ∈ U.normalCore) (x : G ⧸ U) :
+      f ((monomialHom U s g).left x) = f ⟨_, hconj hg (leftTransversalRep U s x)⟩ := by
+    simp only [monomialHom_left, lWord_eq_conj_of_forall_conj_mem U _ (hconj hg)]
+  ext g
+  refine ⟨fun hg b ↦ ?_, fun hg ↦ ?_⟩
+  · have hU : g ∈ U.normalCore := by
+      rw [normalCore_eq_ker, MonoidHom.mem_ker]
+      exact Equiv.ext fun x ↦ by simpa using congr(($hg).right x)
+    obtain ⟨u, hu⟩ : ∃ u : U, leftTransversalRep U s (b⁻¹ : G) = b⁻¹ * u :=
+      ⟨⟨_, U.mul_leftTransversalRep_inv_mem s b⟩, by simp⟩
+    have hf : f ⟨_, hconj hU (leftTransversalRep U s (b⁻¹ : G))⟩ = 1 := by
+      rw [← key hU]
+      simpa using congr(($hg).left (b⁻¹ : G))
+    refine ⟨_, (MonoidHom.normal_ker f).conj_mem _ hf u, ?_⟩
+    simp [hu]
+    group
+  · have hU : g ∈ U.normalCore := normalCore_mono (map_subtype_le _) hg
+    refine SemidirectProduct.ext (funext fun x ↦ ?_) (Equiv.ext fun x ↦ ?_)
+    · obtain ⟨v, hv, h⟩ := hg (leftTransversalRep U s x)⁻¹
+      rw [MonoidHom.comp_apply, WreathProduct.map_left, key hU]
+      refine (congrArg f (Subtype.ext ?_)).trans hv
+      simpa using h.symm
+    · simpa using QuotientGroup.smul_eq_self_of_mem_normalCore hU x
+
 /-- The monomial homomorphism associated to a subgroup transversal is injective. -/
 theorem monomialHom_injective (s : U.LeftTransversal) :
     Function.Injective (monomialHom U s) := by
-  intro g h heq
-  let x : G ⧸ U := QuotientGroup.mk 1
-  have hx : g • x = h • x := by
-    have := congrArg (fun w : WreathProduct U (G ⧸ U) => w.right x) heq
-    simpa only [monomialHom_right] using this
-  have hw : lWord U (leftTransversalRep U s) (g • x) g =
-      lWord U (leftTransversalRep U s) (g • x) h := by
-    have := congrArg (fun w : WreathProduct U (G ⧸ U) => ((w.left (g • x) : U) : G)) heq
-    simpa only [monomialHom_left, Subtype.coe_mk] using this
-  have heq' : g * (leftTransversalRep U s) x = h * (leftTransversalRep U s) x := by
-    calc
-      g * (leftTransversalRep U s) x =
-          (leftTransversalRep U s) (g • x) *
-            lWord U (leftTransversalRep U s) (g • x) g :=
-        (transversal_smul_mul_lWord U (leftTransversalRep U s) x g).symm
-      _ = (leftTransversalRep U s) (h • x) *
-          lWord U (leftTransversalRep U s) (h • x) h := by rw [← hx, hw]
-      _ = h * (leftTransversalRep U s) x :=
-        transversal_smul_mul_lWord U (leftTransversalRep U s) x h
-  exact mul_right_cancel heq'
+  rw [← MonoidHom.ker_eq_bot_iff]
+  simpa using ker_map_comp_monomialHom U (.id U) s
 
 section FiniteCoordinates
 
@@ -172,31 +189,17 @@ theorem monomialHom_right_zpow (s : U.LeftTransversal) (g : G) (k : ℤ) (x : G 
   rw [MonoidHom.comp_apply, SemidirectProduct.rightHom_eq_right] at h
   rw [h, ← map_zpow, MulAction.toPermHom_apply, MulAction.toPerm_apply]
 
-/-- **Orbit monodromy of the monomial homomorphism.** The product of the base coordinates of
-`U.monomialHom s g` along a `⟨(U.monomialHom s g).right⟩`-orbit on `G ⧸ U` equals the coset
-monodromy element in `U`. -/
-theorem monomialHom_orbit_prod (s : U.LeftTransversal) (g : G) (q : G ⧸ U) :
-    (List.ofFn fun t : Fin (Function.minimalPeriod ((monomialHom U s g).right • ·) q) ↦
-        (monomialHom U s g).left (((monomialHom U s g).right⁻¹ ^ (t : ℕ)) q)).prod =
+/-- **Orbit monodromy of the monomial homomorphism.** The cycle product of `U.monomialHom s g` at
+a coset `q` is the coset monodromy element in `U`. -/
+theorem cycleProduct_monomialHom (s : U.LeftTransversal) (g : G) (q : G ⧸ U) :
+    WreathProduct.cycleProduct (monomialHom U s g) q =
       ⟨(leftTransversalRep U s q)⁻¹ * g ^ Function.minimalPeriod (g • ·) q *
           leftTransversalRep U s q,
         conj_pow_minimalPeriod_mem U g (leftTransversalRep_mk U s q)⟩ := by
-  apply Subtype.ext
-  have hval :
-      ((List.ofFn fun t : Fin (Function.minimalPeriod ((monomialHom U s g).right • ·) q) ↦
-          (monomialHom U s g).left (((monomialHom U s g).right⁻¹ ^ (t : ℕ)) q)).prod : G) =
-        (List.ofFn fun k : Fin (Function.minimalPeriod (g • ·) q) ↦
-          TauCeti.lWord U (leftTransversalRep U s) ((g⁻¹ ^ (k : ℕ)) • q) g).prod := by
-    rw [SubmonoidClass.coe_list_prod]
-    refine congrArg List.prod (List.ext_getElem (by simp) fun i _ _ ↦ ?_)
-    have hinv : ((monomialHom U s g).right⁻¹ ^ (i : ℕ)) q = (g⁻¹ ^ (i : ℕ)) • q := by
-      have h1 : (monomialHom U s g).right⁻¹ = (monomialHom U s g⁻¹).right := by
-        rw [← SemidirectProduct.inv_right, ← map_inv (monomialHom U s)]
-      rw [h1, ← zpow_natCast, monomialHom_right_zpow, zpow_natCast]
-    simp only [List.getElem_map, List.getElem_ofFn]
-    rw [monomialHom_left, hinv]
+  have hright : ⇑(monomialHom U s g).right = (g • ·) := funext (monomialHom_right U s g)
   have hper : (g ^ Function.minimalPeriod (g • ·) q)⁻¹ • q = q := by
     rw [inv_smul_eq_iff, ← MulAction.period_eq_minimalPeriod, MulAction.pow_period_smul]
-  rw [hval, TauCeti.prod_ofFn_lWord_eq_lWord_pow, TauCeti.lWord_def, hper]
+  rw [WreathProduct.cycleProduct_def, hright, ← map_pow]
+  exact Subtype.ext (by simp only [monomialHom_left, TauCeti.lWord_def, hper])
 
 end Subgroup

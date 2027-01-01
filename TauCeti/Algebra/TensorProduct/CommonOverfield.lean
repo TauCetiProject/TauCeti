@@ -26,6 +26,10 @@ embedding.
 
 * `TauCeti.Algebra.TensorProduct.commonOverfield`: constructs a common overfield of two field
   extensions.
+* `TauCeti.Algebra.TensorProduct.surjective_productLeftAlgHom_commonOverfield`: the constructed
+  overfield is a quotient of `K ⊗[k] L`.
+* `RingHom.exists_comp_eq_comp`: two homomorphisms out of a field fit into a commutative square of
+  fields.
 * `TauCeti.Algebra.TensorProduct.CommonOverfield.comparison`: compares scalar extension through
   the first field with direct scalar extension to the common overfield.
 * `TauCeti.Algebra.TensorProduct.CommonOverfield.map`: extends scalars along the embedding of the
@@ -90,6 +94,35 @@ noncomputable def commonOverfield (k : Type u) (K : Type v) (L : Type w)
       algebraKΩ := inferInstance
       isScalarTower := inferInstance
       right := iL }
+
+/-- The multiplication homomorphism from `K ⊗[k] L` to the constructed common overfield is
+surjective: the overfield is the quotient of `K ⊗[k] L` by a maximal ideal. -/
+theorem surjective_productLeftAlgHom_commonOverfield (k : Type u) (K : Type v) (L : Type w)
+    [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L] :
+    Function.Surjective (Algebra.TensorProduct.productLeftAlgHom
+      (Algebra.ofId K (commonOverfield k K L).Ω) (commonOverfield k K L).right) := by
+  have hP := Classical.choose_spec (Ideal.exists_maximal (K ⊗[k] L))
+  let q := algebraMap (K ⊗[k] L) (Classical.choose (Ideal.exists_maximal (K ⊗[k] L))).ResidueField
+  intro x
+  obtain ⟨t, rfl⟩ := Ideal.algebraMap_residueField_surjective _ x
+  refine ⟨t, ?_⟩
+  induction t with
+  | add a b ha hb => exact (map_add _ a b).trans ((congrArg₂ _ ha hb).trans (map_add q a b).symm)
+  | tmul a b =>
+    -- By construction, both embeddings are restrictions of the map `q` to the residue field.
+    have h : q (a ⊗ₜ 1) * q (1 ⊗ₜ b) = q (a ⊗ₜ b) := by simp [← map_mul]
+    exact (Algebra.TensorProduct.lift_tmul _ _ _ a b).trans h
+
+/-- Fields can be amalgamated: two field homomorphisms `f : k →+* K` and `g : k →+* L` fit into a
+commutative square with field homomorphisms from `K` and `L` to a common field. -/
+theorem _root_.RingHom.exists_comp_eq_comp {k : Type u} {K : Type v} {L : Type w} [Field k]
+    [Field K] [Field L] (f : k →+* K) (g : k →+* L) :
+    ∃ (Ω : Type (max v w)) (_ : Field Ω) (i : K →+* Ω) (j : L →+* Ω), i.comp f = j.comp g := by
+  let _ : Algebra k K := f.toAlgebra
+  let _ : Algebra k L := g.toAlgebra
+  let E := commonOverfield k K L
+  exact ⟨E.Ω, inferInstance, algebraMap K E.Ω, E.right.toRingHom, RingHom.ext fun t ↦
+    (IsScalarTower.algebraMap_apply k K E.Ω t).symm.trans (E.right.commutes t).symm⟩
 
 namespace CommonOverfield
 

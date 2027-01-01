@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.ProfileBases
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.Data.Matrix.Countable
 import TauCeti.NumberTheory.NumberField.CMField.HermitianCount
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determinant
@@ -14,6 +16,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCu
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -42,6 +45,8 @@ symmetric about `0`, and for `2 t < n` this makes `4 t ν + 2 P - 4 T` at most a
 * `TauCeti.FramedHermitianSpace.lintegral_encard_setOf_inv_adelicFrame_mul_mem_lt_top` and
   `TauCeti.FramedHermitianSpace.lintegral_encard_setOf_inv_conj_mul_mem_lt_top`: the convergence, in
   the coordinates of the frame and in rational coordinates.
+* `TauCeti.FramedHermitianSpace.measurable_encard_setOf_inv_adelicFrame_mul_mem`: the count in the
+  coordinates of the frame is measurable.
 * `TauCeti.FramedHermitianSpace.isFiniteMeasure_cutoffMeasure_rationalPoints`: finite volume.
 
 ## References
@@ -229,7 +234,6 @@ theorem lintegral_cutoffMeasure_lt_top_of_le_encard_profileBases
   have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
     measurableSMul₂_of_countable
   have : Countable E := Countable.of_moduleFinite (R := ℚ)
-  have : Countable (Matrix ι ι E) := inferInstanceAs (Countable (ι → ι → E))
   calc
     ∫⁻ g, f g ∂V.rationalPoints.cutoffMeasure μ
       ≤ ∫⁻ g, ∫⁻ γ : V.rationalPoints, ∑' p, F p (γ • g) ∂.count
@@ -298,6 +302,19 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintyp
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
   [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
   (μ : Measure (adelicUnitaryGroup E s)) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+
+/-- For a closed set `Ω` of adelic `n × t` matrices, the number of rational `n × t` matrices `ξ`
+with `(x g)⁻¹ ξ ∈ Ω` is a measurable function of `g ∈ G(s)`. -/
+theorem measurable_encard_setOf_inv_adelicFrame_mul_mem {τ : Type*} [Finite τ]
+    {Ω : Set (Matrix ι τ 𝔸[E])} (hΩ : IsClosed Ω) :
+    Measurable fun g : adelicUnitaryGroup E s ↦
+      ({ξ : Matrix ι τ E | (((MulOpposite.op g • V).adelicFrame⁻¹ : GL ι 𝔸[E]) :
+        Matrix ι ι 𝔸[E]) * ξ.map (algebraMap E 𝔸[E]) ∈ Ω}.encard : ℝ≥0∞) := by
+  refine Measurable.of_discrete.comp (measurable_encard.comp (measurable_set_iff.2 fun ξ ↦
+    MeasurableSet.mem (hΩ.preimage ?_).measurableSet))
+  simp only [adelicFrame_smul, MulOpposite.unop_op, _root_.mul_inv_rev, Units.val_mul, ← map_inv,
+    adelicUnitaryGroup.coe_toAdeleGL]
+  fun_prop
 
 /-- **A weak form of Weil's convergence criterion.** Let `V = (J, x)` be a hermitian space of
 dimension `n` with an adelic frame and `Ω` a compact set of adelic `n × t` matrices, with `2 t < n`

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
@@ -34,6 +35,8 @@ the kernel of a product is the intersection of the kernels (`Representation.ker_
 * `Representation.ker_trivial` and `Representation.ker_prod`: kernels of trivial and product
   representations.
 * `Representation.isTrivial_comp_ker`: restriction to the kernel is trivial.
+* `Representation.isTrivial_comp_subtype_iff_le_ker`: restriction to a subgroup is trivial
+  exactly when the subgroup lies in the kernel.
 * `Representation.instIsTrivialOfMulActionQuotientCompSubtype`: a normal subgroup `N` acts
   trivially on `R[G ⧸ N]`.
 * `Representation.ofQuotient_comp_mk'`: restricting `ofQuotient` along the quotient map recovers
@@ -43,6 +46,8 @@ the kernel of a product is the intersection of the kernels (`Representation.ker_
 * `Representation.ofSurjective`: factor a representation through a surjective group homomorphism
   whose kernel acts trivially, with characteristic lemmas `Representation.ofSurjective_apply` and
   `Representation.ofSurjective_comp`.
+* `Representation.exists_comp_eq_iff_ker_le`: a representation factors through a surjective group
+  homomorphism exactly when it is trivial on the kernel.
 * `Representation.exists_extension_of_forall_mem_trivial`: a representation of `H₁ ≤ G₁` trivial
   on `H₁ ∩ N`, for `N` normal with `N ∩ G₁ ≤ H₁`, extends to `N H₁`, trivially on `N`.
 -/
@@ -72,6 +77,12 @@ theorem ker_prod {N : Type*} [AddCommMonoid N] [Module R N] (σ : Representation
 /-- Restriction to the kernel is a trivial representation. -/
 instance isTrivial_comp_ker : IsTrivial (ρ.comp ρ.ker.subtype) where
   out g := MonoidHom.mem_ker.mp g.property
+
+/-- The restriction to a subgroup is trivial exactly when the subgroup lies in the kernel. -/
+theorem isTrivial_comp_subtype_iff_le_ker {H : Subgroup G} :
+    IsTrivial (ρ.comp H.subtype) ↔ H ≤ ρ.ker :=
+  ⟨fun _ g hg ↦ MonoidHom.mem_ker.mpr (isTrivial_def (ρ.comp H.subtype) ⟨g, hg⟩),
+    fun h ↦ ⟨fun g ↦ MonoidHom.mem_ker.mp (h g.property)⟩⟩
 
 /-- For a normal subgroup `N` of `G`, the restriction of the coset permutation representation
 `R[G ⧸ N]` to `N` is trivial. -/
@@ -122,6 +133,14 @@ theorem ofSurjective_comp {H : Type*} [Group H] (φ : G →* H) (hφ : Function.
     [IsTrivial (ρ.comp φ.ker.subtype)] :
     (ρ.ofSurjective φ hφ).comp φ = ρ :=
   MonoidHom.ext (ρ.ofSurjective_apply φ hφ)
+
+/-- **A representation factors through a surjection exactly when it is trivial on the kernel.** -/
+theorem exists_comp_eq_iff_ker_le {H : Type*} [Group H] {φ : G →* H}
+    (hφ : Function.Surjective φ) :
+    (∃ σ : Representation R H M, σ.comp φ = ρ) ↔ φ.ker ≤ ρ.ker := by
+  have hinj : Function.Injective fun σ : Representation R H M ↦ σ.comp φ :=
+    fun _ _ ↦ (MonoidHom.cancel_right hφ).1
+  rw [← hinj.existsUnique_iff_exists, MonoidHom.existsUnique_comp_eq_iff_ker_le ρ φ hφ]
 
 /-- **Extending a representation across a normal subgroup.** Let `N` be a normal subgroup of `G`
 and `H₁` a subgroup of a subgroup `G₁` with `N ∩ G₁ ≤ H₁`. A representation `σ` of `H₁` trivial on

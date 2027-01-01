@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.Group.Submonoid.Membership
+import Mathlib.Algebra.GroupWithZero.Divisibility
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Scalars mapping to units of an algebra
@@ -19,13 +22,33 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 
 ## Main statements
 
+* `Function.Injective.val_inv_zpow_mul_algebraMap_mem_range_iff`: if a scalar becomes a unit
+  in an algebra containing the scalar ring, dividing by a signed power of that unit stays
+  in the scalar ring exactly when the corresponding natural power divides the numerator.
+* `Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff`: the division ring formulation.
+* `Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le`: comparing two scalars multiplied by
+  integer powers of a scalar which becomes a unit in an algebra containing the scalars.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
+* `TauCeti.dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no
+  nonzero scalar.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- A non-unit of a commutative algebra over a field divides the image of a scalar only when the
+scalar is zero. -/
+theorem dvd_algebraMap_iff_eq_zero {K A : Type*} [Semifield K] [CommSemiring A] [Algebra K A]
+    {a : A} (ha : ¬ IsUnit a) {c : K} : a ∣ algebraMap K A c ↔ c = 0 := by
+  refine ⟨fun h => ?_, fun h => by simp [h]⟩
+  by_contra hc
+  exact ha (isUnit_of_dvd_unit h ((IsUnit.mk0 c hc).map (algebraMap K A)))
+
+end TauCeti
 
 namespace IsUnit
 
@@ -54,3 +77,45 @@ theorem val_unit_zpow_eq_mul_algebraMap_pow_of_le {a : R} (h : IsUnit (algebraMa
   simp
 
 end IsUnit
+
+/-- In an algebra containing the scalar ring, dividing by a signed power of a scalar
+that becomes a unit preserves integrality exactly on the corresponding principal ideal. -/
+theorem Function.Injective.val_inv_zpow_mul_algebraMap_mem_range_iff
+    {S K : Type*} [CommRing S] [Ring K]
+    [Algebra S K] (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ}
+    (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
+    (↑((π ^ a)⁻¹) : K) * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
+  rw [RingHom.mem_range]
+  rcases le_total 0 a with ha | ha
+  · rw [dvd_def]
+    refine exists_congr fun x ↦ ?_
+    rw [eq_comm, Units.inv_mul_eq_iff_eq_mul, ← hinj.eq_iff, map_mul,
+      TauCeti.map_pow_toNat_eq_val_zpow (algebraMap S K) hπ ha]
+  · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
+    refine iff_of_true ⟨ϖ ^ (-a).toNat * r, ?_⟩ (one_dvd _)
+    rw [map_mul, TauCeti.map_pow_toNat_eq_val_zpow (algebraMap S K) hπ (Int.neg_nonneg.mpr ha),
+      zpow_neg]
+
+/-- After embedding a ring in a division ring, division by a signed power of a nonzero scalar
+stays in the ring precisely when the corresponding natural power divides the numerator. -/
+theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
+    {S K : Type*} [CommRing S] [DivisionRing K]
+    [Algebra S K] (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ}
+    (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
+    ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
+  simpa only [Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val] using
+    hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hπ a r
+
+/-- Let a scalar `ϖ` map to a unit `π` of an algebra containing the scalars, and let `c ≤ d` be
+integers. Then the equation `π ^ c * r = π ^ d * s` for scalars `r` and `s` means that `r` is `s`
+times the natural power `ϖ ^ (d - c)`. -/
+theorem Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le
+    {S K : Type*} [CommSemiring S] [Semiring K] [Algebra S K]
+    (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ} (hπ : algebraMap S K ϖ = π)
+    {c d : ℤ} (hcd : c ≤ d) {r s : S} :
+    (↑(π ^ c) : K) * algebraMap S K r = (↑(π ^ d) : K) * algebraMap S K s ↔
+      r = ϖ ^ (d - c).toNat * s := by
+  have hu : IsUnit (algebraMap S K ϖ) := hπ ▸ π.isUnit
+  obtain rfl : hu.unit = π := Units.ext (hu.unit_spec.trans hπ)
+  rw [hu.val_unit_zpow_eq_mul_algebraMap_pow_of_le hcd, mul_assoc, ← map_mul, Units.mul_right_inj,
+    hinj.eq_iff]

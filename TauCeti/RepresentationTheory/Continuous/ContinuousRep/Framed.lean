@@ -9,6 +9,9 @@ public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
 # Framed continuous representations
@@ -37,6 +40,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 * `TauCeti.ContinuousRep.ofFramed ρ`: the continuous representation on `n → A` of a framed
   representation `ρ : Γ →ₜ* GL_n(A)`, with underlying linear representation `Representation.ofGL ρ`.
 * `TauCeti.ContinuousRep.frame b ρ`: the frame of a continuous representation in a basis `b`.
+* `TauCeti.ContinuousRep.ofFramedIsoOfEqToMatrix`: the coordinate isomorphism for a continuous
+  matrix homomorphism which gives the action in a finite basis.
 * `TauCeti.ContinuousRep.ofFramedFrameIso b ρ`: `ofFramed (frame b ρ) ≅ ρ`.
 * `TauCeti.ContinuousRep.framedMap f hf ρ`: entrywise coefficient change along a continuous
   `f : A →+* B`.
@@ -49,6 +54,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 * `TauCeti.ContinuousRep.nonempty_iso_ofFramed_iff`: isomorphism classes of framed
   representations are `GL_n(A)`-conjugacy classes.
 * `TauCeti.ContinuousRep.det_ofFramed`: `det (ofFramed ρ) = det ∘ ρ`.
+* `TauCeti.ContinuousRep.charpoly_ofFramed_apply`: the characteristic polynomial of
+  `ofFramed ρ g` is that of the matrix `ρ g`.
 
 ## References
 
@@ -115,6 +122,12 @@ theorem nonempty_iso_ofFramed_iff (ρ σ : Γ →ₜ* GL n A) :
     have := congr_arg (fun M => M *ᵥ v) hg
     simpa [L, ofFramed_apply, Matrix.mulVec_mulVec] using this.symm
 
+/-- **The characteristic polynomials of a framed representation** are those of its matrices. -/
+@[simp]
+theorem charpoly_ofFramed_apply (ρ : Γ →ₜ* GL n A) (g : Γ) :
+    (ofFramed ρ g).charpoly = (ρ g : Matrix n n A).charpoly := by
+  rw [ofFramed_apply_eq_toLin', Matrix.toLin'_apply', Matrix.charpoly_mulVecLin]
+
 section Group
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
@@ -128,6 +141,37 @@ theorem det_ofFramed (ρ : Γ →ₜ* GL n A) :
 
 end Group
 
+
+section Coordinates
+
+variable {M : Type*} [AddCommGroup M] [Module A M] [TopologicalSpace M] [IsModuleTopology A M]
+  (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (r : Γ →ₜ* GL n A)
+  (hr : ∀ g, (r g : Matrix n n A) = LinearMap.toMatrix b b (ρ g))
+
+/-- If the continuous matrix homomorphism `r` gives the action of `ρ` in the finite basis `b`,
+then the coordinate equivalence identifies `ofFramed r` with `ρ`. -/
+def ofFramedIsoOfEqToMatrix : Iso (ofFramed r) ρ :=
+  Iso.ofEquiv (.mk b.equivFun.symm fun g => LinearMap.ext fun v => b.equivFun.injective <| by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      coe_toRepresentation, ofFramed_apply, hr]
+    -- The matrix of `ρ g` in `b` acts on the coordinates `v` of `b.equivFun.symm v`.
+    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b,
+      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply])
+
+/-- The coordinate isomorphism sends a vector of coordinates to the corresponding vector. -/
+@[simp]
+theorem ofFramedIsoOfEqToMatrix_apply (v : n → A) :
+    ofFramedIsoOfEqToMatrix b ρ r hr v = b.equivFun.symm v :=
+  Iso.ofEquiv_apply _ _
+
+/-- The inverse coordinate isomorphism gives the coordinates of a vector in the basis. -/
+@[simp]
+theorem ofFramedIsoOfEqToMatrix_symm_apply (x : M) :
+    (ofFramedIsoOfEqToMatrix b ρ r hr).symm x = b.equivFun x := by
+  rw [← b.equivFun.apply_symm_apply ((ofFramedIsoOfEqToMatrix b ρ r hr).symm x),
+    ← ofFramedIsoOfEqToMatrix_apply b ρ r hr, Iso.apply_symm_apply]
+
+end Coordinates
 
 section Frame
 
@@ -153,6 +197,15 @@ theorem frame_pi_basisFun_ofFramed (ρ : Γ →ₜ* GL n A) : frame (Pi.basisFun
     rw [coe_frame_apply, LinearMap.toMatrix_eq_toMatrix', ofFramed_apply_eq_toLin',
       Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
+/-- **A continuous representation on `n → A` is the framed representation of its frame** in the
+standard basis. -/
+@[simp]
+theorem ofFramed_frame_pi_basisFun (ρ : ContinuousRep Γ A (n → A)) :
+    ofFramed (frame (Pi.basisFun A n) ρ) = ρ :=
+  ContinuousRep.ext fun g v => by
+    rw [ofFramed_apply, coe_frame_apply, LinearMap.toMatrix_eq_toMatrix',
+      LinearMap.toMatrix'_mulVec]
+
 /-- **Change of basis for frames**: `frame b' ρ = (b'.toMatrix b) (frame b ρ) (b.toMatrix b')`,
 where `b'.toMatrix b` and `b.toMatrix b'` are inverse matrices. -/
 theorem frame_eq_mul_mul {n' : Type*} [Fintype n'] [DecidableEq n'] (b : Module.Basis n A M)
@@ -165,24 +218,18 @@ theorem frame_eq_mul_mul {n' : Type*} [Fintype n'] [DecidableEq n'] (b : Module.
 isomorphism `n → A ≃ M` of the basis `b` is an isomorphism `ofFramed (frame b ρ) ≅ ρ`. -/
 def ofFramedFrameIso (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) :
     Iso (ofFramed (frame b ρ)) ρ :=
-  Iso.ofEquiv (.mk b.equivFun.symm fun g => LinearMap.ext fun v => b.equivFun.injective <| by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      coe_toRepresentation, ofFramed_apply, coe_frame_apply]
-    -- The matrix of `ρ g` in `b` acts on the coordinates `v` of `b.equivFun.symm v`.
-    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b,
-      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply])
+  ofFramedIsoOfEqToMatrix b ρ (frame b ρ) (coe_frame_apply b ρ)
 
 @[simp]
 theorem ofFramedFrameIso_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (v : n → A) :
     ofFramedFrameIso b ρ v = b.equivFun.symm v :=
-  Iso.ofEquiv_apply _ _
+  ofFramedIsoOfEqToMatrix_apply b ρ _ (coe_frame_apply b ρ) v
 
 /-- The inverse of `ofFramedFrameIso b ρ` takes `x : M` to its coordinates in `b`. -/
 @[simp]
 theorem ofFramedFrameIso_symm_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (x : M) :
-    (ofFramedFrameIso b ρ).symm x = b.equivFun x := by
-  rw [← b.equivFun.apply_symm_apply ((ofFramedFrameIso b ρ).symm x), ← ofFramedFrameIso_apply b ρ,
-    Iso.apply_symm_apply]
+    (ofFramedFrameIso b ρ).symm x = b.equivFun x :=
+  ofFramedIsoOfEqToMatrix_symm_apply b ρ _ (coe_frame_apply b ρ) x
 
 end Frame
 

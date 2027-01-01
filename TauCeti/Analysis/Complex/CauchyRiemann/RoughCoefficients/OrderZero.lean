@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Complex.Wirtinger.DivergenceLaplace.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Local.Morrey.Higher
-import TauCeti.Analysis.Sobolev.Mollification.TestField
+import TauCeti.Analysis.Sobolev.Mollification.DivergenceForm
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Order-zero regularity for real Cauchy–Riemann equations with Sobolev coefficients
@@ -48,11 +51,9 @@ embedding (`TauCeti.IsSobolevCRCoefficients.memLpLoc_top_coeff`).
 The test field `ψ` is not smooth: it is only as regular as `J`. So the weak equation is first
 extended from smooth test functions to bounded compactly supported test fields with a weak
 derivative in `Lˢ`, `1/s + 1/q ≤ 1`
-(`TauCeti.IsWeakCRSolution.integral_inner_eq_of_hasWeakFDerivOn`). The proof mollifies the test
-field: the mollifications are smooth test functions, their derivatives are the mollifications of
-the weak derivative, and every pairing in the weak equation converges, by the strong `Lˢ`
-convergence of mollifications (`TauCeti.tendsto_integral_inner_mollify`,
-`TauCeti.tendsto_integral_inner_fderiv_mollify`).
+(`TauCeti.IsWeakCRSolution.integral_inner_eq_of_hasWeakFDerivOn`). In divergence form it reads
+`-∂_s ξ - ∂_t (J ξ) = S ξ - (∂_t J) ξ - η`, and the extension is that of general weak equations in
+divergence form (`TauCeti.HasWeakFDerivOn.sum_setIntegral_inner_eq_of_forall_testFunction`).
 
 ## Main results
 
@@ -70,8 +71,8 @@ convergence of mollifications (`TauCeti.tendsto_integral_inner_mollify`,
 
 public section
 
-open MeasureTheory TopologicalSpace Complex Set Metric Filter
-open scoped InnerProductSpace ContDiff Distributions ENNReal Convolution Topology
+open MeasureTheory TopologicalSpace Complex Set
+open scoped InnerProductSpace ContDiff Distributions ENNReal
 open Laplacian LineDeriv
 
 namespace TauCeti
@@ -80,47 +81,36 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteS
   {Ω : Opens ℂ} {p q s : ℝ≥0∞}
   {J S : ℂ → V →L[ℝ] V} {DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V} {ξ η : ℂ → V}
 
-/-! ### Mollifying a Sobolev test field -/
+/-! ### Sobolev test fields -/
 
-section Mollify
-
-variable {ψ : ℂ → V} {Dψ : ℂ → ℂ →L[ℝ] V}
-
-omit [CompleteSpace V] in
-/-- The weak equation tested against `ψ` localizes: since `Dψ` vanishes almost everywhere on `Ω`
-where `ψ` does, an identity between integrals over a set `K' ⊆ Ω` containing the support of `ψ`
-is the same identity over `Ω`. -/
-private theorem integral_inner_eq_of_setIntegral_eq (hψ : HasWeakFDerivOn volume Ω ψ Dψ)
-    {K' : Set ℂ} (hK'Ω : K' ⊆ Ω) (hKK' : tsupport ψ ⊆ K')
-    (h1 : IntegrableOn (fun z => ⟪Dψ z 1, ξ z⟫_ℝ) K')
-    (h2 : IntegrableOn (fun z => ⟪Dψ z I, J z (ξ z)⟫_ℝ) K')
-    (h3 : IntegrableOn (fun z => ⟪ψ z, DJ z I (ξ z)⟫_ℝ) K')
-    (h4 : IntegrableOn (fun z => ⟪ψ z, S z (ξ z)⟫_ℝ) K')
-    (hkey : -(∫ z in K', ⟪Dψ z 1, ξ z⟫_ℝ) - (∫ z in K', ⟪Dψ z I, J z (ξ z)⟫_ℝ) -
-      (∫ z in K', ⟪ψ z, DJ z I (ξ z)⟫_ℝ) + (∫ z in K', ⟪ψ z, S z (ξ z)⟫_ℝ) =
-        ∫ z in K', ⟪ψ z, η z⟫_ℝ) :
-    IntegrableOn (fun z => -⟪Dψ z 1, ξ z⟫_ℝ - ⟪Dψ z I, J z (ξ z)⟫_ℝ -
-        ⟪ψ z, DJ z I (ξ z)⟫_ℝ + ⟪ψ z, S z (ξ z)⟫_ℝ) Ω ∧
-      ∫ z in Ω, (-⟪Dψ z 1, ξ z⟫_ℝ - ⟪Dψ z I, J z (ξ z)⟫_ℝ -
-        ⟪ψ z, DJ z I (ξ z)⟫_ℝ + ⟪ψ z, S z (ξ z)⟫_ℝ) = ∫ z in Ω, ⟪ψ z, η z⟫_ℝ := by
-  have hDψ0 := hψ.ae_apply_eq_zero_of_notMem_tsupport
-  have hP0 : ∀ᵐ z ∂volume, z ∈ (Ω : Set ℂ) \ K' → -⟪Dψ z 1, ξ z⟫_ℝ -
-      ⟪Dψ z I, J z (ξ z)⟫_ℝ - ⟪ψ z, DJ z I (ξ z)⟫_ℝ + ⟪ψ z, S z (ξ z)⟫_ℝ = 0 := by
-    filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 ((hDψ0 1).and (hDψ0 I))]
-      with z hz hzΩ
-    have hzK : z ∉ tsupport ψ := fun h' => hzΩ.2 (hKK' h')
-    obtain ⟨h1, hI⟩ := hz hzΩ.1
-    simp [h1 hzK, hI hzK, image_eq_zero_of_notMem_tsupport hzK]
-  have hψη0 : ∀ᵐ z ∂volume, z ∈ (Ω : Set ℂ) \ K' → ⟪ψ z, η z⟫_ℝ = 0 :=
-    .of_forall fun z hz => by simp [image_eq_zero_of_notMem_tsupport fun h' => hz.2 (hKK' h')]
-  have hΩm : NullMeasurableSet (Ω : Set ℂ) := Ω.isOpen.measurableSet.nullMeasurableSet
-  refine ⟨((((h1.neg).sub h2).sub h3).add h4).of_ae_sdiff_eq_zero hΩm hP0, ?_⟩
-  rw [setIntegral_eq_of_subset_of_ae_sdiff_eq_zero hΩm hK'Ω hP0,
-    setIntegral_eq_of_subset_of_ae_sdiff_eq_zero hΩm hK'Ω hψη0, ← hkey,
-    integral_add _ h4, integral_sub _ h3, integral_sub _ h2, integral_neg]
-  exacts [h1.neg, h1.neg.sub h2, (h1.neg.sub h2).sub h3]
-
-end Mollify
+/-- The weak equation `∂_s ξ + J ∂_t ξ + S ξ = η` in divergence form,
+`-∂_s ξ - ∂_t (J ξ) = S ξ - (∂_t J) ξ - η`, tested with a test function. -/
+private theorem IsWeakCRSolution.sum_setIntegral_inner_fderiv_eq
+    (h : IsWeakCRSolution q Ω J DJ S ξ η) (hc : IsSobolevCRCoefficients p Ω J DJ S)
+    (hpq : p⁻¹ + q⁻¹ ≤ 1) (φ : 𝓓(Ω, V)) :
+    (∫ z in Ω, ⟪fderiv ℝ (φ : ℂ → V) z 1, ξ z⟫_ℝ) +
+        ∫ z in Ω, ⟪fderiv ℝ (φ : ℂ → V) z I, J z (ξ z)⟫_ℝ =
+      ∫ z in Ω, ⟪φ z, S z (ξ z) - DJ z I (ξ z) - η z⟫_ℝ := by
+  have hloc := Ω.isOpen.isLocallyClosed
+  have h₃ := φ.integrable_inner
+    ((hc.memLpLoc_deriv_apply I).locallyIntegrableOn_clm_apply h.memLpLoc hpq hloc)
+  have h₄ := φ.integrable_inner
+    (hc.memLpLoc_zeroth.locallyIntegrableOn_clm_apply h.memLpLoc hpq hloc)
+  have hout {z : ℂ} (hz : z ∉ (Ω : Set ℂ)) : z ∉ tsupport (φ : ℂ → V) :=
+    fun h' => hz (φ.tsupport_subset h')
+  have heq := (hc.integral_inner_crFormalAdjoint_eq_terms hpq h.memLpLoc φ).symm.trans
+    (h.integral_inner_crFormalAdjoint φ)
+  -- All integrands vanish off `Ω`, so the integrals may be taken over the whole plane.
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => by
+      simp [fderiv_of_notMem_tsupport ℝ (hout hz)],
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => by
+      simp [fderiv_of_notMem_tsupport ℝ (hout hz)],
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => by
+      simp [image_eq_zero_of_notMem_tsupport (hout hz)]]
+  simp only [inner_sub_right]
+  rw [integral_sub _ (φ.integrable_inner h.locallyIntegrableOn), integral_sub h₄ h₃]
+  · linarith
+  · exact h₄.sub h₃
 
 /-- **The weak equation for Sobolev test fields.** Let `ξ` be a weak solution of
 `∂_s ξ + J ∂_t ξ + S ξ = η` on `Ω` with Sobolev coefficients, `1/p + 1/q ≤ 1`, and `J` locally
@@ -138,49 +128,30 @@ theorem IsWeakCRSolution.integral_inner_eq_of_hasWeakFDerivOn
         ⟪ψ z, DJ z I (ξ z)⟫_ℝ + ⟪ψ z, S z (ξ z)⟫_ℝ) Ω ∧
       ∫ z in Ω, (-⟪Dψ z 1, ξ z⟫_ℝ - ⟪Dψ z I, J z (ξ z)⟫_ℝ -
         ⟪ψ z, DJ z I (ξ z)⟫_ℝ + ⟪ψ z, S z (ξ z)⟫_ℝ) = ∫ z in Ω, ⟪ψ z, η z⟫_ℝ := by
-  have hs1 : 1 ≤ s := ENNReal.inv_le_one.1 (le_self_add.trans hsq)
-  have : Fact (1 ≤ s) := ⟨hs1⟩
-  -- Mollifications `φ n` of `ψ`, supported in a compact set `K' ⊆ Ω` containing its support.
-  obtain ⟨K', hK'c, hK'm, hK'Ω, hψK', ρ, φ, hρ, hφ, hφs, hderiv⟩ :=
-    hψ.exists_seq_testFunction_convolution_normed hψc hψΩ hψb le_top hDψ hs1
-  have hs'q : s.conjExponent ≤ q := ENNReal.inv_le_inv.1 <|
-    (ENNReal.add_le_add_iff_left (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hs1).ne')).1 <|
-      hsq.trans (ENNReal.HolderConjugate.inv_add_inv_eq_one s s.conjExponent).ge
-  have : IsFiniteMeasure (volume.restrict K') :=
-    isFiniteMeasure_restrict.2 hK'c.measure_lt_top.ne
-  -- The fields paired with `ψ` and its derivative, on `K'`.
-  have hξK : MemLp ξ q (volume.restrict K') := memLpLoc_iff.1 h.memLpLoc K' hK'Ω hK'c
-  have hJξK : MemLp (fun z => J z (ξ z)) q (volume.restrict K') :=
-    memLpLoc_iff.1 (hJ.clm_apply h.memLpLoc) K' hK'Ω hK'c
-  have hint : ∀ {A : ℂ → V →L[ℝ] V}, MemLpLoc p Ω A → IntegrableOn (fun z => A z (ξ z)) K' :=
-    fun hA => (hA.locallyIntegrableOn_clm_apply h.memLpLoc hpq
-      Ω.isOpen.isLocallyClosed).integrableOn_compact_subset hK'Ω hK'c
-  have hDJξ : IntegrableOn (fun z => DJ z I (ξ z)) K' :=
-    hint (hc.memLpLoc_deriv.clm_comp (ContinuousLinearMap.apply ℝ (V →L[ℝ] V) I))
-  have hSξ := hint hc.memLpLoc_zeroth
-  have hintD : ∀ c : ℂ, ∀ {a : ℂ → V}, MemLp a q (volume.restrict K') →
-      IntegrableOn (fun z => ⟪Dψ z c, a z⟫_ℝ) K' := fun c a ha =>
-    memLp_one_iff_integrable.1 ((innerSL ℝ : V →L[ℝ] V →L[ℝ] ℝ).memLp_of_bilin 1
-      ((ContinuousLinearMap.apply ℝ V c).comp_memLp'
-        (hDψ.mono_measure (Measure.restrict_mono hK'Ω le_rfl))) (ha.mono_exponent hs'q))
-  have hint0 : ∀ {a : ℂ → V}, IntegrableOn a K' → IntegrableOn (fun z => ⟪ψ z, a z⟫_ℝ) K' :=
-    fun ha => memLp_one_iff_integrable.1 ((innerSL ℝ : V →L[ℝ] V →L[ℝ] ℝ).memLp_of_bilin 1
-      (hψb.restrict K') (memLp_one_iff_integrable.2 ha))
-  -- Test the weak equation against the mollifications of `ψ` and pass to the limit.
-  have hlimD : ∀ (c : ℂ) {a : ℂ → V}, MemLp a q (volume.restrict K') →
-      Tendsto (fun n => ∫ z, ⟪fderiv ℝ (φ n : ℂ → V) z c, a z⟫_ℝ) atTop
-        (𝓝 (∫ z in K', ⟪Dψ z c, a z⟫_ℝ)) := fun c _ ha =>
-    tendsto_integral_inner_fderiv_mollify hK'm hK'Ω hρ hφs hderiv hDψ c (ha.mono_exponent hs'q)
-  have hlim0 : ∀ {a : ℂ → V}, IntegrableOn a K' →
-      Tendsto (fun n => ∫ z, ⟪(φ n : ℂ → V) z, a z⟫_ℝ) atTop
-        (𝓝 (∫ z in K', ⟪ψ z, a z⟫_ℝ)) := fun ha =>
-    tendsto_integral_inner_mollify hK'm hρ hφ hφs hψb ha
-  have hlhs := (((hlimD 1 hξK).neg.sub (hlimD I hJξK)).sub (hlim0 hDJξ)).add (hlim0 hSξ)
-  have heq := fun n => (hc.integral_inner_crFormalAdjoint_eq_terms hpq h.memLpLoc (φ n)).symm.trans
-    (h.integral_inner_crFormalAdjoint (φ n))
-  exact integral_inner_eq_of_setIntegral_eq hψ hK'Ω hψK' (hintD 1 hξK)
-    (hintD I hJξK) (hint0 hDJξ) (hint0 hSξ) (tendsto_nhds_unique (hlhs.congr heq)
-      (hlim0 (h.locallyIntegrableOn.integrableOn_compact_subset hK'Ω hK'c)))
+  have hloc := Ω.isOpen.isLocallyClosed
+  have hJξ : MemLpLoc q Ω fun z => J z (ξ z) := hJ.clm_apply h.memLpLoc
+  have hDJξ := (hc.memLpLoc_deriv_apply I).locallyIntegrableOn_clm_apply h.memLpLoc hpq hloc
+  have hSξ := hc.memLpLoc_zeroth.locallyIntegrableOn_clm_apply h.memLpLoc hpq hloc
+  -- Every pairing in the equation converges.
+  have h₁ := hψ.integrableOn_inner_apply hψc hψΩ hDψ h.memLpLoc hsq 1
+  have h₂ := hψ.integrableOn_inner_apply hψc hψΩ hDψ hJξ hsq I
+  have hψi {w : ℂ → V} (hw : LocallyIntegrableOn w Ω) : IntegrableOn (fun z => ⟪ψ z, w z⟫_ℝ) Ω :=
+    (hw.integrable_inner_left_of_memLp_top hψb hψc hψΩ).integrableOn
+  have h₃ := hψi hDJξ
+  have h₄ := hψi hSξ
+  -- The equation in divergence form is `-∂_s ξ - ∂_t (J ξ) = S ξ - (∂_t J) ξ - η`.
+  have key := hψ.sum_setIntegral_inner_eq_of_forall_testFunction (v := ![1, I])
+    (G := ![ξ, fun z => J z (ξ z)]) (Fin.forall_fin_two.2 ⟨h.memLpLoc, hJξ⟩) hsq
+    ((hSξ.sub hDJξ).sub h.locallyIntegrableOn)
+    (fun φ => by simpa using h.sum_setIntegral_inner_fderiv_eq hc hpq φ) hψc hψΩ hψb hDψ
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.sub_apply,
+    inner_sub_right] at key
+  have h₄₃ : IntegrableOn (fun z => ⟪ψ z, S z (ξ z)⟫_ℝ - ⟪ψ z, DJ z I (ξ z)⟫_ℝ) Ω := h₄.sub h₃
+  rw [integral_sub h₄₃ (hψi h.locallyIntegrableOn), integral_sub h₄ h₃] at key
+  refine ⟨((h₁.neg.sub h₂).sub h₃).add h₄, ?_⟩
+  rw [integral_add _ h₄, integral_sub _ h₃, integral_sub _ h₂, integral_neg]
+  · linarith
+  exacts [h₁.neg, h₁.neg.sub h₂, (h₁.neg.sub h₂).sub h₃]
 
 /-! ### Order-zero regularity -/
 
@@ -188,7 +159,7 @@ omit [CompleteSpace V] in
 /-- **Sobolev coefficients are locally bounded.** For `p > 2`, a coefficient `J` of class
 `W^{1,p}_loc` agrees almost everywhere with a continuous map, by Morrey's embedding, so it is
 locally bounded on `Ω`. -/
-theorem IsSobolevCRCoefficients.memLpLoc_top_coeff [FiniteDimensional ℝ V]
+theorem IsSobolevCRCoefficients.memLpLoc_top_coeff
     (hc : IsSobolevCRCoefficients p Ω J DJ S) (hp : 2 < p) : MemLpLoc ⊤ Ω J :=
   (memWkpLoc_succ_iff_of_isOpen.2 ⟨hc.memLpLoc_coeff, DJ, hc.hasWeakFDerivOn,
     memWkpLoc_zero_iff.2 hc.memLpLoc_deriv⟩ : MemWkpLoc p Ω (0 + 1) J).memLpLoc_top hp

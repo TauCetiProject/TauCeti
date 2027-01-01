@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Group.Submonoid.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.Parity
@@ -46,6 +48,9 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 
 `TauCeti.sum_mul_const_of_sum_eq_one`: weights of total weight `1` average a constant to itself.
 
+`TauCeti.sum_sum_mul_mul_eq_self`: every element is the sum of its two-sided cuts
+`∑ i ∈ s, ∑ j ∈ s, e i * x * e j` by a finite family summing to `1`.
+
 ## Coefficients of a Cauchy product
 
 `TauCeti.sum_range_mul_pow_mul_mul_pow_sub`: the `n`-th term
@@ -63,11 +68,14 @@ written in reverse order, `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` times `∑_{j ≤
 semiring into its terms of degree below `k` plus `xᵏ` times the shifted tail over `Ico k n`.
 The coefficients need only vanish for `n ≤ i < k`.
 
-## Double sums against constant-diagonal, constant-off-diagonal, or antisymmetric kernels
+## Double and triple sums against kernels
 
 `Finset.sum_sum_mul_mul_eq_sum_mul_sub`: if `v` sums to `0` over `s`, pairing `u i * v j` against
 a kernel equal to `α` on the diagonal and `β` off the diagonal gives
 `(∑ i ∈ s, u i * v i) * (α - β)`.
+
+`Finset.sum_sum_sum_mul_mul_mul_eq_sum_mul` gives the triple sum for a kernel depending only
+on the equality pattern of the three indices.
 
 `Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
 antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
@@ -108,6 +116,12 @@ parity sign over `s` (and `t`).
 `Finset.eq_of_prod_pow_mul_eq`: over an additively cancellative, additively torsion-free
 commutative semiring, if `(∏ b ∈ s, x b ^ u b) * r = (∏ b ∈ s, x b ^ w b) * r` for every
 `x : ι → R` and some `r ≠ 0`, then `u a = w a` for every `a ∈ s`.
+
+## Finite products annihilating a family of functions
+
+`TauCeti.exists_prod_sub_eq_zero`: for a family `d x g` of elements of `A` with `x` in a finite
+type, there are finitely many pairs `(elt i, val i)` with `val i ∈ A` nonzero such that
+`∏ i, (val i - d x (elt i))` vanishes at every `x` for which some `d x g` is nonzero.
 -/
 
 public section
@@ -162,6 +176,12 @@ theorem sum_sum_mul_mul_eq {ι κ R : Type*} [NonUnitalSemiring R] (a : ι → R
 theorem sum_mul_const_of_sum_eq_one {ι α : Type*} [NonAssocSemiring α] {s : Finset ι}
     {p : ι → α} (hp : ∑ i ∈ s, p i = 1) (c : α) : ∑ i ∈ s, p i * c = c := by
   rw [← Finset.sum_mul, hp, one_mul]
+
+/-- Every element is the sum of its two-sided cuts by a finite family summing to `1`:
+`∑ i ∈ s, ∑ j ∈ s, e i * x * e j = x`. -/
+theorem sum_sum_mul_mul_eq_self {ι A : Type*} [NonAssocSemiring A] {s : Finset ι} {e : ι → A}
+    (he : ∑ i ∈ s, e i = 1) (x : A) : ∑ i ∈ s, ∑ j ∈ s, e i * x * e j = x := by
+  simp_rw [← Finset.mul_sum, ← Finset.sum_mul, he, one_mul, mul_one]
 
 open Finset in
 /-- The coefficient of `ζⁿ` in the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ`, written as `ζⁿ`
@@ -232,6 +252,31 @@ theorem sum_range_pow_mul_eq_sum_add_pow_mul {A : Type*} [Semiring A] {c : ℕ �
   refine sum_congr rfl fun i hi ↦ ?_
   rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' (mem_Ico.mp hi).1]
 
+/-- Let `d x g` be elements of a commutative ring `R` lying in `A` (a subring, say), with `x` in a
+finite type `Y`. Then there exist finitely many `elt i : G` and nonzero `val i : A` such that
+`∏ i, (val i - d x (elt i)) = 0` at every `x : Y` for which some `d x g` is nonzero.
+
+For matrices `u x g` with `det (1 - u x g)` in `A` (see
+`Matrix.det_one_sub_mem_of_charpoly_coeff_mem`), the case `d x g = det (1 - u x g)` gives a product
+that vanishes at every `x` for which some `u x g` does not have `1` as a characteristic root.
+
+Adapted from `New.Selmer.exists_det_one_sub_ne_zero` and
+`New.Selmer.exists_prod_sub_det_one_sub_eq_zero` in
+`grh/src/New/Congruences/FirstOrder/DenominatorBound.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_prod_sub_eq_zero {Y G R S : Type*} [Finite Y] [CommRing R] [SetLike S R]
+    [ZeroMemClass S R] {A : S} (d : Y → G → R) (hd : ∀ x g, d x g ∈ A) :
+    ∃ (k : ℕ) (elt : Fin k → G) (val : Fin k → A), (∀ i, val i ≠ 0) ∧
+      ∀ x, (∃ g, d x g ≠ 0) → ∏ i, ((val i : R) - d x (elt i)) = 0 := by
+  obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin {x : Y // ∃ g, d x g ≠ 0}
+  -- For each `x` in this subtype, choose `g` with `d x g ≠ 0`, and record the value `d x g`.
+  choose elt h_elt using fun x : {x : Y // ∃ g, d x g ≠ 0} ↦ x.property
+  refine ⟨k, elt ∘ e.symm, fun i ↦ ⟨d (e.symm i) (elt (e.symm i)), hd _ _⟩, fun i h_zero ↦ ?_,
+    fun x hx ↦ Finset.prod_eq_zero (Finset.mem_univ (e ⟨x, hx⟩)) ?_⟩
+  · exact h_elt (e.symm i) (by simpa using congrArg ((↑) : A → R) h_zero)
+  · simp
+
 end TauCeti
 
 namespace Finset
@@ -271,6 +316,46 @@ theorem sum_sum_mul_mul_eq_sum_mul_sub {ι R : Type*} [NonUnitalNonAssocRing R] 
           simp only [sum_add_distrib, ← sum_mul, ← mul_sum, sum_ite_eq, hi, ite_true]
     _ = (∑ i ∈ s, u i * v i) * (α - β) := by
         simp only [hv, mul_zero, zero_mul, zero_add, ← sum_mul]
+
+/-- If `u`, `v`, `w` sum to `0` over `s`, pairing `u i * v j * w k` against a kernel `g` that
+takes the value `A` on the diagonal, `B₁`, `B₂`, `B₃` where exactly the first two, the first and
+third, or the last two indices agree, and `C` where all three differ gives
+`(∑ i ∈ s, u i * v i * w i) * (A - B₁ - B₂ - B₃ + 2 • C)`. -/
+theorem sum_sum_sum_mul_mul_mul_eq_sum_mul {ι R : Type*} [NonUnitalNonAssocRing R]
+    (s : Finset ι) {u v w : ι → R} (hu : ∑ i ∈ s, u i = 0)
+    (hv : ∑ i ∈ s, v i = 0) (hw : ∑ i ∈ s, w i = 0) {g : ι → ι → ι → R} {A B₁ B₂ B₃ C : R}
+    (hA : ∀ i ∈ s, g i i i = A) (hB₁ : ∀ i ∈ s, ∀ k ∈ s, i ≠ k → g i i k = B₁)
+    (hB₂ : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → g i j i = B₂)
+    (hB₃ : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → g i j j = B₃)
+    (hC : ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, i ≠ j → i ≠ k → j ≠ k → g i j k = C) :
+    ∑ i ∈ s, ∑ j ∈ s, ∑ k ∈ s, u i * v j * w k * g i j k =
+      (∑ i ∈ s, u i * v i * w i) * (A - B₁ - B₂ - B₃ + 2 • C) := by
+  classical
+  have hg (i) (hi : i ∈ s) (j) (hj : j ∈ s) (k) (hk : k ∈ s) : g i j k =
+      C + (if i = j then B₁ - C else 0) + (if i = k then B₂ - C else 0) +
+        (if j = k then B₃ - C else 0) +
+          (if i = j ∧ j = k then A - B₁ - B₂ - B₃ + 2 • C else 0) := by
+    rcases eq_or_ne i j with rfl | hij <;> rcases eq_or_ne i k with rfl | hik
+    · simp only [hA i hi, and_self, ↓reduceIte]; abel
+    · simp only [hB₁ i hi k hk hik, hik, ↓reduceIte, and_false]; abel
+    · simp only [hB₂ i hi j hj hij, hij, hij.symm, ↓reduceIte, false_and]; abel
+    · rcases eq_or_ne j k with rfl | hjk
+      · simp only [hB₃ i hi j hj hij, hij, ↓reduceIte, false_and]; abel
+      · simp only [hC i hi j hj k hk hij hik hjk, hij, hik, hjk, ↓reduceIte, false_and]; abel
+  -- Swap sums and factor `w j`, then `v j`, out on the right, leaving the sum of `u` over `i`.
+  have hu' : ∑ i ∈ s, ∑ j ∈ s, u i * v j * w j = 0 := by
+    rw [sum_comm]
+    simp only [← sum_mul, hu, zero_mul, sum_const_zero]
+  calc ∑ i ∈ s, ∑ j ∈ s, ∑ k ∈ s, u i * v j * w k * g i j k
+      = ∑ i ∈ s, ∑ j ∈ s, ∑ k ∈ s, u i * v j * w k * (C + (if i = j then B₁ - C else 0) +
+          (if i = k then B₂ - C else 0) + (if j = k then B₃ - C else 0) +
+          (if i = j ∧ j = k then A - B₁ - B₂ - B₃ + 2 • C else 0)) :=
+        sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ sum_congr rfl fun k hk ↦ by
+          rw [hg i hi j hj k hk]
+    _ = _ := by
+      simp only [ite_and, mul_add, mul_ite, mul_zero, sum_add_distrib, ← mul_sum, ← sum_mul,
+        hu', hv, hw, zero_mul, sum_ite_irrel, sum_const_zero, ite_self, add_zero, sum_ite_eq,
+        zero_add, sum_ite_mem, inter_self]
 
 /-- Pairing an antisymmetric kernel with a weight on its second coordinate gives the negative
 of pairing its row sums with that weight. -/

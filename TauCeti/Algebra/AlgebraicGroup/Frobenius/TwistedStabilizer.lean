@@ -35,6 +35,8 @@ of twisted conjugation has the dimension of the group; the orbit map of `x = 1` 
   `x` under `F`-twisted conjugation is finite.
 * `TauCeti.FiniteField.finite_preimage_twistedConjugate_frobeniusPoints`: the orbit map
   `g ↦ g⁻¹ * x * F g` has finite fibres.
+* `TauCeti.FiniteField.finite_setOf_inv_mul_frobeniusPoints_eq`: the Lang map `g ↦ g⁻¹ * F g` has
+  finite fibres on the points over any domain, algebraic over `K` or not.
 
 ## References
 
@@ -56,7 +58,8 @@ variable {A : Type*} [CommRing A] [IsDomain A] [Algebra K A] [Algebra.IsAlgebrai
 `q ^ n`-Frobenius with `n ≠ 0`. -/
 theorem finite_fixedSubgroup_conj_comp_frobeniusPoints {n : ℕ} (hn : n ≠ 0)
     (x : WithConv (H →ₐ[K] A)) :
-    Finite (fixedSubgroup ((MulAut.conj x).toMonoidHom.comp (frobeniusPoints K n))) := by
+    Finite (fixedSubgroup
+      ((MulAut.conj x : WithConv (H →ₐ[K] A) →* _).comp (frobeniusPoints K n))) := by
   let F : Monoid.End (WithConv (H →ₐ[K] A)) := frobeniusPoints K n
   -- The powers of the `q ^ n`-Frobenius are the `q ^ (n * k)`-Frobenius maps.
   have hpow (k : ℕ) : F ^ k = frobeniusPoints K (n * k) :=
@@ -89,5 +92,16 @@ theorem finite_preimage_twistedConjugate_frobeniusPoints {n : ℕ} (hn : n ≠ 0
     ((frobeniusPoints K n).twistedConjugate x ⁻¹' {z}).Finite :=
   have := finite_fixedSubgroup_conj_comp_frobeniusPoints hn x
   (frobeniusPoints K n).finite_preimage_twistedConjugate x z
+
+omit [Algebra.IsAlgebraic K A] in
+/-- **The Lang map has finite fibres.** For a Hopf algebra `H` of finite type over a finite field
+`K`, a domain `A` over `K`, which need not be algebraic, and a point `z : H →ₐ[K] A`, only finitely
+many points `g` satisfy `g⁻¹ * F g = z`, where `F` is the `q ^ n`-Frobenius with `n ≠ 0`. -/
+theorem finite_setOf_inv_mul_frobeniusPoints_eq {n : ℕ} (hn : n ≠ 0) (z : WithConv (H →ₐ[K] A)) :
+    {g : WithConv (H →ₐ[K] A) | g⁻¹ * frobeniusPoints K n g = z}.Finite := by
+  have : Finite (fixedSubgroup ((MulAut.conj (1 : WithConv (H →ₐ[K] A)) :
+      WithConv (H →ₐ[K] A) →* _).comp (frobeniusPoints K n))) := by
+    simpa using finite_fixedSubgroup_frobeniusPoints (K := K) (H := H) (A := A) hn
+  simpa [Set.preimage] using (frobeniusPoints K n).finite_preimage_twistedConjugate 1 z
 
 end TauCeti.FiniteField

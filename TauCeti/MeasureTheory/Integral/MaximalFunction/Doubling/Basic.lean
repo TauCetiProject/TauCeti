@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -28,18 +27,31 @@ where the first inequality holds for every measure
 for every `t` and every `f`. No finiteness, positivity or separability of `μ` is assumed, and `f`
 need not be measurable.
 
+The maximal function also localizes: at two points `y, z` of a ball `B = B(c, r)`,
+
+`M_u f z ≤ M_u (1_{3B} ‖f‖) z + D³ M_u f y`,
+
+since a ball containing `z` that leaves `3B` has radius larger than `r`, so it lies in a ball about
+`c` that also contains `y`, of at most `D³` times its measure. So the part of `f` far from `B`
+contributes to `M_u f` on `B` at most `D³` times the value of `M_u f` at any single point of `B`,
+which is how it is handled in the Coifman–Rochberg theorem.
+
 ## Main results
 
 * `TauCeti.uncenteredMaximalFunction_le_mul_maximalFunction`: the comparison `M_u f ≤ D² M_c f`.
 * `TauCeti.uncenteredMaximalFunction_eq_zero_of_isDoubling_zero`: `M_u f = 0` if `D = 0`.
 * `TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`: the weak type `(1, 1)` bound.
+* `TauCeti.IsDoubling.uncenteredMaximalFunction_le_indicator_add_mul`: the localization of `M_u f`
+  to a ball.
 
 ## Proof of the weak type bound
 
-A ball `B` on which the average of `‖f‖ₑ` exceeds `t` has `0 < μ(B)` and
-`t μ(4B) ≤ D² t μ(B) ≤ ∫_B D² ‖f‖ₑ`. Applying the non-separable open-ball Vitali covering estimate
-`TauCeti.mul_measure_biUnion_ball_le_lintegral` with `ν = μ`, enlargement factor `τ = 4`, and
-integrand `D² ‖f‖ₑ` yields the bound directly.
+The superlevel set `{M_u f > t}` is the union of the balls `B` on which the average of `‖f‖ₑ`
+exceeds `t`. Such a ball has `0 < μ(B)`, hence `0 < ν(τB)` for every measure `ν` with `μ ≪ ν`, so
+the non-separable open-ball Vitali covering estimate `TauCeti.mul_measure_biUnion_ball_le_lintegral`
+reduces a bound for `ν({M_u f > t})` to an estimate on each such ball
+(`TauCeti.mul_measure_lt_uncenteredMaximalFunction_le_lintegral`). With `ν = μ`, enlargement
+factor `τ = 4`, and integrand `D² ‖f‖ₑ`, that estimate is `t μ(4B) ≤ D² t μ(B) ≤ ∫_B D² ‖f‖ₑ`.
 
 ## References
 
@@ -100,27 +112,70 @@ with constant `D` on a pseudometric space, every function `f` and every `t`,
 theorem mul_meas_lt_uncenteredMaximalFunction_le [OpensMeasurableSpace X] (hD : IsDoubling μ D)
     (f : X → F) (t : ℝ≥0∞) :
     t * μ {x | t < uncenteredMaximalFunction μ f x} ≤ D ^ 2 * ∫⁻ x, ‖f x‖ₑ ∂μ := by
-  let I : Set (X × ℝ) := {p | t < ⨍⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ}
-  have hU : {x | t < uncenteredMaximalFunction μ f x} = ⋃ p ∈ I, ball p.1 p.2 := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists,
-      lt_uncenteredMaximalFunction_iff, I]
-    exact ⟨fun ⟨y, r, hx, ht⟩ ↦ ⟨y, r, ht, hx⟩, fun ⟨y, r, ht, hx⟩ ↦ ⟨y, r, hx, ht⟩⟩
-  rw [hU, ← lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
-  refine mul_measure_biUnion_ball_le_lintegral (I := I) (c := Prod.fst) (r := Prod.snd)
-    (τ := 4) (by norm_num) (fun p hp ↦ ?_) (fun p hp ↦ ?_)
-  · rw [lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
-    calc t * μ (ball p.1 (4 * p.2))
-        = t * μ (ball p.1 (2 ^ 2 * p.2)) := by norm_num
-      _ ≤ t * ((D : ℝ≥0∞) ^ 2 * μ (ball p.1 p.2)) := by
-          gcongr
-          exact_mod_cast hD.measure_ball_two_pow_mul_le p.1 p.2 2
-      _ = (D : ℝ≥0∞) ^ 2 * (t * μ (ball p.1 p.2)) := by ring
-      _ ≤ (D : ℝ≥0∞) ^ 2 * ∫⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ := by
-          gcongr
-          exact mul_measure_le_setLIntegral_of_le_setLAverage hp.le
-  · have hpos : 0 < μ (ball p.1 p.2) := measure_pos_of_lt_setLAverage hp
-    have hr : 0 < p.2 := nonempty_ball.1 (nonempty_of_measure_ne_zero hpos.ne')
-    exact hpos.trans_le (measure_mono (ball_subset_ball (by linarith)))
+  rw [← lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
+  refine mul_measure_lt_uncenteredMaximalFunction_le_lintegral (τ := 4) (by norm_num)
+    (fun _ _ h ↦ h) f
+    fun y r _ ht ↦ ?_
+  rw [lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
+  calc t * μ (ball y (4 * r))
+      = t * μ (ball y (2 ^ 2 * r)) := by norm_num
+    _ ≤ t * ((D : ℝ≥0∞) ^ 2 * μ (ball y r)) := by
+        gcongr
+        exact_mod_cast hD.measure_ball_two_pow_mul_le y r 2
+    _ = (D : ℝ≥0∞) ^ 2 * (t * μ (ball y r)) := by ring
+    _ ≤ (D : ℝ≥0∞) ^ 2 * ∫⁻ z in ball y r, ‖f z‖ₑ ∂μ := by
+        gcongr
+        exact mul_measure_le_setLIntegral_of_le_setLAverage ht.le
+
+/-- **Localization of the maximal function** for a doubling measure with constant `D`. Let `y` and
+`z` lie in the ball `B = B(c, r)`. Then `M_u f z` is at most the maximal function at `z` of the part
+`1_{3B} ‖f‖` of `f` near `B`, plus `D³ M_u f y`:
+
+`M_u f z ≤ M_u (1_{3B} ‖f‖) z + D³ M_u f y`. -/
+theorem IsDoubling.uncenteredMaximalFunction_le_indicator_add_mul [OpensMeasurableSpace X]
+    (hD : IsDoubling μ D) (f : X → F) {c y z : X} {r : ℝ} (hy : y ∈ ball c r)
+    (hz : z ∈ ball c r) :
+    uncenteredMaximalFunction μ f z ≤
+      uncenteredMaximalFunction μ ((ball c (3 * r)).indicator fun x ↦ ‖f x‖ₑ) z +
+        D ^ 3 * uncenteredMaximalFunction μ f y := by
+  refine uncenteredMaximalFunction_le fun c' r' hz' ↦ ?_
+  by_cases hsub : ball c' r' ⊆ ball c (3 * r)
+  · -- On a ball inside `3B` the function `f` agrees with its part near `B`.
+    have heq : ⨍⁻ x in ball c' r', ‖f x‖ₑ ∂μ =
+        ⨍⁻ x in ball c' r', ‖(ball c (3 * r)).indicator (fun x ↦ ‖f x‖ₑ) x‖ₑ ∂μ := by
+      rw [setLAverage_eq, setLAverage_eq]
+      congr 1
+      refine setLIntegral_congr_fun measurableSet_ball fun x hx ↦ ?_
+      rw [indicator_of_mem (hsub hx), eNorm_eq_self]
+    rw [heq]
+    exact (setLAverage_le_uncenteredMaximalFunction μ _ hz').trans le_self_add
+  -- A ball leaving `3B` has radius larger than `r` and lies in `B(c, 3r')`.
+  obtain ⟨u, hu, hu3⟩ := not_subset.1 hsub
+  rw [mem_ball] at hy hz hz' hu
+  rw [mem_ball, not_lt] at hu3
+  have hr : r < r' := by linarith [dist_triangle u z c, dist_triangle u c' z, dist_comm z c']
+  have h₁ : ball c' r' ⊆ ball c (3 * r') := fun x hx ↦ by
+    rw [mem_ball] at hx ⊢
+    linarith [dist_triangle4 x c' z c, dist_comm z c']
+  have h₂ : ball c (3 * r') ⊆ ball c' (2 ^ 3 * r') := fun x hx ↦ by
+    rw [mem_ball] at hx ⊢
+    linarith [dist_triangle4 x c z c', dist_comm c z, dist_nonneg (x := z) (y := c')]
+  have hμ : μ (ball c (3 * r')) ≤ D ^ 3 * μ (ball c' r') :=
+    (measure_mono h₂).trans (hD.measure_ball_two_pow_mul_le c' r' 3)
+  rcases eq_or_ne (μ (ball c (3 * r'))) ∞ with htop | htop
+  · -- Then the ball containing `z` has infinite measure, and its average vanishes.
+    have h' : μ (ball c' r') = ∞ := by
+      by_contra hne
+      exact (htop ▸ hμ).not_gt (ENNReal.mul_lt_top (by simp) (lt_top_iff_ne_top.2 hne))
+    rw [setLAverage_eq, h', ENNReal.div_top]
+    exact zero_le
+  calc ⨍⁻ x in ball c' r', ‖f x‖ₑ ∂μ
+      ≤ μ (ball c (3 * r')) / μ (ball c' r') * ⨍⁻ x in ball c (3 * r'), ‖f x‖ₑ ∂μ :=
+        setLAverage_le_div_mul_setLAverage_of_subset h₁ htop
+    _ ≤ D ^ 3 * uncenteredMaximalFunction μ f y :=
+        mul_le_mul' (ENNReal.div_le_of_le_mul hμ)
+          (setLAverage_le_uncenteredMaximalFunction μ f
+            (mem_ball.2 (by linarith [dist_nonneg (x := y) (y := c)])))
+    _ ≤ _ := le_add_self
 
 end TauCeti

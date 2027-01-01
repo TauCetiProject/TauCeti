@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
@@ -66,6 +67,8 @@ function by a function of temperate growth multiplies the function pointwise
   `∫ φ • u` is `∫ ⟪conj φ, u⟫` in the inner product of `ℂ`.
 * `MeasureTheory.Lp.toTemperedDistribution_apply_eq_inner`: for `u ∈ L²`, the pairing `∫ φ • u`
   is the `L²` inner product `⟪conj φ, u⟫`.
+* `SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton`: the `L²` inner product of `x ↦ ψ x • v` with
+  `g` is the inner product of `v` with the value of the distribution `g` at `conj ψ`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
 * `MeasureTheory.Lp.exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero`:
@@ -103,6 +106,11 @@ function by a function of temperate growth multiplies the function pointwise
   an `L¹` function `v` agrees almost everywhere with `𝓕⁻ v`.
 * `MeasureTheory.Lp.eq_fourierInv_of_ae_eq`: every continuous representative of such a function
   is `𝓕⁻ v`.
+* `MeasureTheory.Lp.toTemperedDistribution_eq_fourierInv`: conversely, the tempered distribution of
+  an `Lᵖ` function that agrees almost everywhere with `𝓕⁻ h`, `h` integrable, is the inverse
+  Fourier transform of that of `h`.
+* `MeasureTheory.Lp.fourierMultiplierCLM_apply_of_ae_eq_fourierInv`: a Fourier multiplier with
+  symbol `σ`, applied to such a function, pairs with `φ` as `∫ (σ * 𝓕⁻ φ) • h`.
 * `MeasureTheory.Lp.smulLeftCLM_toTemperedDistribution_apply`: the product of the tempered
   distribution of an `Lᵖ` function `u` with a function `g` of temperate growth pairs with `φ` as
   `∫ φ • (g • u)`.
@@ -183,6 +191,22 @@ the `L²` inner product `⟪conj φ, u⟫` of `u` with the conjugate of `φ`. -/
 theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, ℂ)) :
     (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
   rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
+
+open scoped InnerProductSpace in
+/-- The `L²` inner product of the Schwartz function `x ↦ ψ x • v` with `g ∈ L²` is the inner product
+of `v` with the value of the distribution `g` at `conj ψ`. -/
+theorem _root_.SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [SecondCountableTopology E]
+    {μ : Measure E} [μ.HasTemperateGrowth] (ψ : 𝓢(E, ℂ)) (v : H) (g : Lp H 2 μ) :
+    ⟪(ψ.postcompCLM (.toSpanSingleton ℂ v)).toLp 2 μ, g⟫_ℂ =
+      ⟪v, (g : 𝓢'(E, H)) (conjCLM ψ)⟫_ℂ := by
+  have hint : Integrable (fun x ↦ conjCLM ψ x • g x) μ :=
+    memLp_one_iff_integrable.1 (((conjCLM ψ).memLp 2 two_ne_zero μ).smul (Lp.memLp g))
+  rw [Lp.toTemperedDistribution_apply, ← integral_inner hint, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(ψ.postcompCLM (.toSpanSingleton ℂ v)).coeFn_toLp two_ne_zero μ] with x hx
+  rw [hx]
+  simp [inner_smul_left, inner_smul_right, conjCLM_apply]
 
 /-- The `Lᵖ` class of a function `f` is, as a tempered distribution, integration against `f`. -/
 @[simp high]
@@ -543,6 +567,33 @@ theorem eq_fourierInv_of_ae_eq {p : ENNReal} [Fact (1 ≤ p)]
     g = 𝓕⁻ (v : E → F) :=
   (hg.ae_eq_iff_eq volume (L1.integrable_coeFn v).continuous_fourierInv).1
     (hug.symm.trans (ae_eq_fourierInv_of_fourier_eq h))
+
+/-- **The converse of `ae_eq_fourierInv_of_fourier_eq`.** If `u ∈ Lᵖ` agrees almost everywhere with
+the inverse Fourier transform `𝓕⁻ h` of an integrable function `h`, then the tempered distribution
+of `u` is the inverse Fourier transform of that of `h`. -/
+theorem toTemperedDistribution_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h) :
+    (u : 𝓢'(E, F)) = 𝓕⁻ (((memLp_one_iff_integrable.2 hh).toLp h :
+      Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) := by
+  ext φ
+  rw [fourierInv_toTemperedDistribution_apply _ hh (MemLp.coeFn_toLp _),
+    Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae (hu.mono fun x hx ↦ by simp only [hx])
+
+/-- **Fourier multipliers on inverse Fourier transforms of integrable functions.** If `u ∈ Lᵖ`
+agrees almost everywhere with `𝓕⁻ h` for an integrable function `h`, the Fourier multiplier with
+symbol `σ` of temperate growth, applied to `u`, pairs with a Schwartz function `φ` as
+`∫ (σ * 𝓕⁻ φ) • h`. -/
+theorem fourierMultiplierCLM_apply_of_ae_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h)
+    {σ : E → ℂ} (hσ : σ.HasTemperateGrowth) (φ : 𝓢(E, ℂ)) :
+    TemperedDistribution.fourierMultiplierCLM F σ (u : 𝓢'(E, F)) φ =
+      ∫ ξ, (σ ξ * 𝓕⁻ φ ξ) • h ξ := by
+  rw [TemperedDistribution.fourierMultiplierCLM_apply, toTemperedDistribution_eq_fourierInv hh hu,
+    FourierTransform.fourier_fourierInv_eq, TemperedDistribution.fourierInv_apply,
+    smulLeftCLM_toTemperedDistribution_apply hσ]
+  refine integral_congr_ae ((memLp_one_iff_integrable.2 hh).coeFn_toLp.mono fun ξ hξ ↦ ?_)
+  simp only [hξ, smul_smul, mul_comm]
 
 end InnerProductSpace
 

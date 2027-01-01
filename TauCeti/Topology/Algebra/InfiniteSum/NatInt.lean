@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
+import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
@@ -23,10 +24,10 @@ import TauCeti.Topology.Algebra.InfiniteSum.Ring
 /-!
 # Reindexing infinite products and sums between the integers and natural numbers
 
-This file supplements Mathlib's results on infinite products and sums over `ℕ` and `ℤ` with a
-reindexing lemma for an integer-indexed family whose support is bounded below, with reindexing
-lemmas for the tails `∏_{m > n} f m` and `∑_{m > n} f m`, with the grouping of a product or sum
-indexed by `ℤ` or `ℕ` into blocks of `M` consecutive terms, and with the splitting of a
+This file supplements Mathlib's results on infinite products and sums over `ℕ` and `ℤ` with
+reindexing lemmas for an integer-indexed family whose support is bounded below or above, with
+reindexing lemmas for the tails `∏_{m > n} f m` and `∑_{m > n} f m`, with the grouping of a product
+or sum indexed by `ℤ` or `ℕ` into blocks of `M` consecutive terms, and with the splitting of a
 multipliable or summable integer-indexed family into its residue classes modulo `M`. It also
 identifies limits of one-sided partial products or sums `∏_{a < j ≤ c} f j` and
 `∏_{c < j ≤ b} f j` with partial products or sums over `ℕ`, and passes from paired partial products
@@ -36,6 +37,8 @@ or sums over `ℕ` to ordinary ones.
 
 * `TauCeti.hasProd_int_iff_natCast_sub`, `TauCeti.hasSum_int_iff_natCast_sub`: reindex a family
   supported in `[-k, ∞)` by `n ↦ n - k`.
+* `TauCeti.hasProd_int_iff_sub_natCast`, `TauCeti.hasSum_int_iff_sub_natCast`: reindex a family
+  supported in `(-∞, m]` by `n ↦ m - n`.
 * `TauCeti.hasSum_mul_zpow_natCast_sub_iff`: move an integer-power shift between the summands and
   their sum in a division semiring with continuous right multiplication, for any summation
   filter on `ℕ`.
@@ -43,8 +46,15 @@ or sums over `ℕ` to ordinary ones.
   `TauCeti.multipliable_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
   multipliable (summable) for `SummationFilter.conditional ℕ` exactly when its partial products
   (sums) over `Finset.range N` converge, with the same limit.
+* `TauCeti.multipliable_conditional_nat_add_iff`, `TauCeti.summable_conditional_nat_add_iff`:
+  deleting a finite prefix preserves convergence of partial products (sums) over `ℕ`.
+* `Multipliable.tendsto_atTop_one_of_conditional`, `Summable.tendsto_atTop_zero_of_conditional`:
+  convergence of partial products (sums) over `ℕ` forces the factors (terms) to tend to `1` (`0`).
 * `TauCeti.tprod_Ioi_eq_tprod_nat_add`, `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail
   `∏_{m > n} f m` (`∑_{m > n} f m`) is the product (sum) of the family shifted by `n + 1`.
+* `Multipliable.prod_Icc_mul_tprod_nat_add`, `Summable.sum_Icc_add_tsum_nat_add`: a family over
+  `ℕ` that is trivial at `0` splits as `∏_{1 ≤ n ≤ N} f n` (`∑_{1 ≤ n ≤ N} f n`) times (plus) the
+  product (sum) of the family shifted by `N + 1`.
 * `HasProd.prod_fin_mul_add`, `HasSum.sum_fin_mul_add`: a family on `ℤ` has the same product (sum)
   as its products (sums) over the blocks `q * M + r`, `r < M`.
 * `HasProd.prod_fin_mul_add_nat`, `HasSum.sum_fin_mul_add_nat`: the same grouping into blocks
@@ -77,6 +87,9 @@ or sums over `ℕ` to ordinary ones.
   `Finset.range N` tend to `a`. It is adapted from `tendsto_of_tendsto_even_odd` in
   `DLMF/Gamma/RationalSeries.lean` of B. Braams, `lean-DLMF`,
   <https://github.com/bjbraams/lean-DLMF>.
+* `HasSum.odd_of_neg_one_pow_sub_one_smul`: if `∑ₘ ((-1)ᵐ - 1) • aₘ = L`, then
+  `∑ₖ a_{2k+1} = -⅟2 • L`, since the factor kills the even terms and multiplies the odd ones
+  by `-2`.
 * `Summable.hasSum_int_sub_sub_one`: a summable family of differences `g j - g (j - 1)` over `ℤ`
   telescopes to the difference of the limits of `g` at `+∞` and `-∞`;
   `Summable.hasSum_int_add_one_sub` is the same for the forward differences `g (j + 1) - g j`.
@@ -98,6 +111,18 @@ theorem hasProd_int_iff_natCast_sub {E : Type*} [CommMonoid E] [TopologicalSpace
   have hg : Function.Injective (fun n : ℕ ↦ (n : ℤ) - k) := fun m n hmn ↦ by dsimp at hmn; omega
   have hoff : ∀ j ∉ Set.range (fun n : ℕ ↦ (n : ℤ) - k), f j = 1 := fun j hj ↦
     hf j (by by_contra hjlt; exact hj ⟨(j + k).toNat, by dsimp; omega⟩)
+  simpa only [Function.comp_def] using (hg.hasProd_iff hoff).symm
+
+/-- A product over the integers whose factors equal `1` above `m` can be reindexed over the natural
+numbers by `n ↦ m - n`. -/
+@[to_additive /-- A sum over the integers whose terms vanish above `m` can be reindexed over the
+natural numbers by `n ↦ m - n`. -/]
+theorem hasProd_int_iff_sub_natCast {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    {m : ℤ} {f : ℤ → E} (hf : ∀ j, m < j → f j = 1) {s : E} :
+    HasProd f s ↔ HasProd (fun n : ℕ ↦ f (m - n)) s := by
+  have hg : Function.Injective (fun n : ℕ ↦ m - (n : ℤ)) := fun a b hab ↦ by dsimp at hab; omega
+  have hoff : ∀ j ∉ Set.range (fun n : ℕ ↦ m - (n : ℤ)), f j = 1 := fun j hj ↦
+    hf j (by by_contra hjm; exact hj ⟨(m - j).toNat, by dsimp; omega⟩)
   simpa only [Function.comp_def] using (hg.hasProd_iff hoff).symm
 
 /-- Multiplication on the right by `q ^ k` converts a sum with powers `q ^ (n - k)` into one with
@@ -132,6 +157,39 @@ theorem multipliable_conditional_nat_iff {α : Type*} [CommMonoid α] [Topologic
       ∃ a, Filter.Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
   exists_congr fun _ ↦ hasProd_conditional_nat_iff
 
+/-- In a commutative group with separately continuous multiplication, a sequence is conditionally
+multipliable if and only if its tail starting at `k` is conditionally multipliable. -/
+@[to_additive /-- In an additive commutative group with separately continuous addition, a sequence
+is conditionally summable if and only if its tail starting at `k` is conditionally summable. -/]
+theorem multipliable_conditional_nat_add_iff {G : Type*} [CommGroup G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {f : ℕ → G} (k : ℕ) :
+    Multipliable (fun n ↦ f (n + k)) (SummationFilter.conditional ℕ) ↔
+      Multipliable f (SummationFilter.conditional ℕ) := by
+  have hprod (n : ℕ) : (∏ i ∈ Finset.range n, f (i + k)) =
+      (∏ i ∈ Finset.range (n + k), f i) / ∏ i ∈ Finset.range k, f i := by
+    simpa only [Nat.add_comm k] using (Finset.prod_range_add_div_prod_range f k n).symm
+  simp_rw [multipliable_conditional_nat_iff, hprod]
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨v * ∏ i ∈ Finset.range k, f i, (Filter.tendsto_add_atTop_iff_nat k).mp ?_⟩
+    simpa only [div_mul_cancel] using hv.mul_const (∏ i ∈ Finset.range k, f i)
+  · rintro ⟨v, hv⟩
+    refine ⟨v / ∏ i ∈ Finset.range k, f i, ?_⟩
+    simpa only [div_eq_mul_inv] using
+      ((Filter.tendsto_add_atTop_iff_nat k).mpr hv).mul_const (∏ i ∈ Finset.range k, f i)⁻¹
+
+open Filter Topology in
+/-- If the partial products of a sequence in a topological commutative group converge, then
+its factors tend to `1`. -/
+@[to_additive /-- If the partial sums of a sequence in a topological additive commutative group
+converge, then its terms tend to `0`. -/]
+theorem _root_.Multipliable.tendsto_atTop_one_of_conditional {G : Type*} [CommGroup G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {f : ℕ → G}
+    (h : Multipliable f (SummationFilter.conditional ℕ)) : Tendsto f atTop (𝓝 1) := by
+  obtain ⟨a, ha⟩ := multipliable_conditional_nat_iff.mp h
+  simpa only [div_self', Function.comp_apply, Finset.prod_range_succ_div_prod] using
+    (ha.comp (tendsto_add_atTop_nat 1)).div' ha
+
 /-- A product over the natural numbers greater than `n` is the product of the family shifted by
 `n + 1`. -/
 @[to_additive /-- A sum over the natural numbers greater than `n` is the sum of the family shifted
@@ -143,6 +201,17 @@ theorem tprod_Ioi_eq_tprod_nat_add {α : Type*} [CommMonoid α] [TopologicalSpac
   rw [← hrange, tprod_range f (add_left_injective (n + 1))]
 
 end TauCeti
+
+/-- A multipliable family over `ℕ` with `f 0 = 1`, split after `N`:
+`∏ f = (∏_{1 ≤ n ≤ N} f n) * ∏ₖ f (k + N + 1)`. -/
+@[to_additive /-- A summable family over `ℕ` with `f 0 = 0`, split after `N`:
+`∑ f = ∑_{1 ≤ n ≤ N} f n + ∑ₖ f (k + N + 1)`. -/]
+theorem Multipliable.prod_Icc_mul_tprod_nat_add {G : Type*} [CommGroup G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [T2Space G] {f : ℕ → G} (hf : Multipliable f) (hf₀ : f 0 = 1)
+    (N : ℕ) : (∏ n ∈ Finset.Icc 1 N, f n) * ∏' k, f (k + (N + 1)) = ∏' n, f n := by
+  rw [← hf.prod_mul_tprod_nat_add (N + 1), Finset.range_eq_Ico,
+    Finset.prod_eq_prod_Ico_succ_bot (Nat.succ_pos N), hf₀, one_mul, zero_add,
+    Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc]
 
 section ResidueClasses
 
@@ -363,6 +432,26 @@ theorem Filter.Tendsto.prod_range_of_even_mul_odd {M : Type*} [CommMonoid M] [To
 
 end PairedPartialSums
 
+section OddTerms
+
+/-- **The odd terms of a series with the factor `(-1)ᵐ - 1`.** The factor vanishes at even `m`
+and equals `-2` at odd `m`, so if `∑ₘ ((-1)ᵐ - 1) • aₘ = L`, then `∑ₖ a_{2k+1} = -⅟2 • L`. -/
+theorem HasSum.odd_of_neg_one_pow_sub_one_smul {R E : Type*} [Ring R]
+    [Invertible (2 : R)] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+    [ContinuousConstSMul R E] {a : ℕ → E} {L : E}
+    (h : HasSum (fun m ↦ ((-1 : R) ^ m - 1) • a m) L) :
+    HasSum (fun k : ℕ ↦ a (2 * k + 1)) (-(⅟2 : R) • L) := by
+  have hinj : Function.Injective fun k : ℕ ↦ 2 * k + 1 := fun i j hij ↦ by simpa using hij
+  have h' := (hinj.hasSum_iff (f := fun m ↦ ((-1 : R) ^ m - 1) • a m) fun m hm ↦ ?_).2 h
+  · refine (h'.const_smul (-(⅟2 : R))).congr_fun fun k ↦ ?_
+    rw [Function.comp_apply, smul_smul, (odd_two_mul_add_one k).neg_one_pow,
+      show (-1 : R) - 1 = -2 by norm_num, neg_mul_neg, invOf_mul_self, one_smul]
+  · obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' m
+    · simp [pow_mul]
+    · exact absurd ⟨k, rfl⟩ hm
+
+end OddTerms
+
 section Telescoping
 
 open Filter Topology
@@ -423,3 +512,15 @@ theorem TauCeti.exists_tendsto_atTop_of_summable_add_one_sub {G : Type*} [AddCom
   exact ⟨_, by rwa [← Nat.map_cast_int_atTop, tendsto_map'_iff]⟩
 
 end Telescoping
+
+/-- If `u` is summable, then the family on `ℤ × ℤ` with the values `u m` at
+`(m, m ± 1)` and `0` elsewhere is summable. -/
+theorem Summable.ite_adjacent {G : Type*} [AddCommMonoid G] [TopologicalSpace G]
+    [ContinuousAdd G] {u : ℤ → G} (hu : Summable u) :
+    Summable fun p : ℤ × ℤ ↦ if p.1 = p.2 + 1 ∨ p.2 = p.1 + 1 then u p.1 else 0 := by
+  have h (k : ℤ) : Summable fun p : ℤ × ℤ ↦ if p.2 = p.1 + k then u p.1 else 0 := by
+    have hinj : Function.Injective fun m : ℤ ↦ (m, m + k) := fun m n h ↦ congrArg Prod.fst h
+    refine (hinj.summable_iff fun p hp ↦ ite_eq_right fun h ↦ hp ⟨p.1, Prod.ext rfl h.symm⟩).1 ?_
+    simpa [Function.comp_def] using hu
+  refine ((h 1).add (h (-1))).congr fun p ↦ ?_
+  split_ifs <;> first | omega | simp

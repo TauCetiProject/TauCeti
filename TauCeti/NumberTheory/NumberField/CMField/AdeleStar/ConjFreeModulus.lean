@@ -91,4 +91,8 @@ theorem IsConjFree.indicatorOne_support_mul_star_eq_zero {𝔪 : Modulus E} (h :
       star (indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) = 0 :=
   isConjFree_iff_indicatorOne_support_mul_star_eq_zero.1 h
 
+/-- The trivial modulus is conjugation-free: its support is empty. -/
+theorem isConjFree_one : (Modulus.one E).IsConjFree :=
+  isConjFree_def.2 fun w hw ↦ by simp at hw
+
 end TauCeti.GlobalNumberFields.Modulus

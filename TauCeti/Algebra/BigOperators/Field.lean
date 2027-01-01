@@ -18,6 +18,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Field.Basic
@@ -41,10 +42,15 @@ as `w` tends to infinity.
 
 * `Multiset.prod_map_add_eq_pow_mul`: factoring `w ^ a.card` out of a multiset product of
   `x + w` for `w ≠ 0` in a semifield.
+* `Finset.sum_inv_card_eq_one`, `Fin.sum_inv_natCast_eq_one`: the constant weights `(#s)⁻¹` on a
+  finite set `s`, and the constant weights `n⁻¹` on `Fin n`, sum to one in a division semiring where
+  their denominator is nonzero.
 * `Finset.sum_range_natCast_add_inv_two`: the first `n` unit interval midpoints sum to `n ^ 2 / 2`
   in a division semiring where `2 ≠ 0`.
 * `Finset.sum_range_natCast`, `Finset.sum_range_natCast_sq`: sums of naturals and their squares in
   a division ring where `2 ≠ 0` (and, for the squares, also `3 ≠ 0`).
+* `Finset.sum_range_mul_mod_add`: the sum of `a * (i % M) + b` over complete periods, in a division
+  ring where `2 ≠ 0`.
 * `Finset.prod_pow_sub_one`: factoring `q ^ (∑ i ∈ s, f i)` out of `∏ i ∈ s, (q ^ f i - 1)`.
 * `Finset.prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow`: factoring `w ^ (∑ i ∈ s, n i)`
   out of `∏ i ∈ s, (w - f i) ^ n i`.
@@ -116,6 +122,13 @@ theorem prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow {ι K : Type*} [Fie
   congr 1
   field_simp
 
+/-- **Uniform weights sum to one.** The constant weights `(#s)⁻¹` on a finite set `s` sum to one in
+a division semiring where `#s ≠ 0`, for instance in `ℝ≥0` for nonempty `s`. Over a division ring
+this is Mathlib's `Finset.sum_centroidWeights_eq_one_of_cast_card_ne_zero`. -/
+theorem sum_inv_card_eq_one {ι K : Type*} [DivisionSemiring K] {s : Finset ι}
+    (hs : (#s : K) ≠ 0) : ∑ _i ∈ s, (#s : K)⁻¹ = 1 := by
+  rw [sum_const, nsmul_eq_mul, mul_inv_cancel₀ hs]
+
 /-- The midpoints `k + 1/2` of the first `n` unit intervals sum to `n ^ 2 / 2`.
 Doubling each midpoint gives the corresponding odd number `2 * k + 1`. -/
 theorem sum_range_natCast_add_inv_two {K : Type*} [DivisionSemiring K] [NeZero (2 : K)]
@@ -154,6 +167,16 @@ theorem sum_range_add_mul_add_div_two {K : Type*} [DivisionSemiring K] [NeZero (
 theorem sum_range_natCast {K : Type*} [DivisionRing K] [NeZero (2 : K)] (n : ℕ) :
     ∑ r ∈ range n, (r : K) = n * (n - 1) / 2 :=
   (eq_div_iff two_ne_zero).2 (sum_range_natCast_mul_two n)
+
+/-- The sum of an affine function of the residues modulo `M` over `N` complete periods, in a
+division ring where `2 ≠ 0`. -/
+theorem sum_range_mul_mod_add {K : Type*} [DivisionRing K] [NeZero (2 : K)] (M N : ℕ) (a b : K) :
+    ∑ i ∈ range (M * N), (a * (i % M : ℕ) + b) = N * (a * (M * (M - 1) / 2) + M * b) := by
+  have hper : Function.Periodic (fun i : ℕ ↦ a * (i % M : ℕ) + b) M := fun i ↦ by simp
+  have hsum := sum_range_mul_eq_nsmul_of_periodic hper 0 N
+  simp only [zero_add] at hsum
+  rw [hsum, sum_congr rfl fun k hk ↦ by rw [Nat.mod_eq_of_lt (mem_range.1 hk)], sum_add_distrib,
+    ← mul_sum, sum_range_natCast, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
 
 /-- The sum of the squares of natural numbers below `n`, in a division ring where `2 ≠ 0` and
 `3 ≠ 0`. -/
@@ -390,3 +413,15 @@ theorem prod_Icc_ite_one_add_div_intCast {K : Type*} [Field K] (ζ : K) (M : ℕ
     rw [key]
 
 end Finset
+
+namespace Fin
+
+/-- The constant weights `n⁻¹` on `Fin n` sum to one in a division semiring where `n ≠ 0`. -/
+theorem sum_inv_natCast_eq_one {K : Type*} [DivisionSemiring K] (n : ℕ) [NeZero (n : K)] :
+    ∑ _i : Fin n, (n : K)⁻¹ = 1 := by
+  have hn : ((Finset.univ : Finset (Fin n)).card : K) ≠ 0 := by
+    rw [Finset.card_fin]
+    exact NeZero.ne _
+  simpa only [Finset.card_fin] using Finset.sum_inv_card_eq_one hn
+
+end Fin

@@ -28,8 +28,9 @@ morphisms in `FiniteTypeCommHopfAlgCat`. The points of the finite-type product a
 with pairs of points by the existing product-points equivalence from
 `TauCeti.Algebra.AlgebraicGroup.Product`.
 
-The coordinate inclusions are injective over any commutative base ring, since the counit
-projections retract them. Over a field,
+The coordinate inclusions are injective over any commutative base ring by
+`Bialgebra.TensorProduct.includeLeft_injective` and
+`Bialgebra.TensorProduct.includeRight_injective`. Over a field,
 `HopfIdeal.eq_augmentation_of_comap_includeLeft_of_comap_includeRight` shows that a closed
 subgroup of a product is trivial when both projection images are trivial, by identifying its
 Hopf ideal with the augmentation ideal.
@@ -85,6 +86,14 @@ theorem ι_mapIso_tensorProductCongr
       _root_.CommHopfAlgCat.tensorProductCongr ((finiteTypeCommHopfAlgProperty R).ι.mapIso e)
         ((finiteTypeCommHopfAlgProperty R).ι.mapIso f) :=
   (rfl)
+
+/-- The morphism of commutative Hopf algebras underlying `tensorProductCongr e f`. -/
+theorem ι_map_tensorProductCongr_hom
+    {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
+    (finiteTypeCommHopfAlgProperty R).ι.map (tensorProductCongr e f).hom =
+      (_root_.CommHopfAlgCat.tensorProductCongr ((finiteTypeCommHopfAlgProperty R).ι.mapIso e)
+        ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)).hom :=
+  congrArg Iso.hom (ι_mapIso_tensorProductCongr e f)
 
 /-- The bialgebra map underlying `tensorProductCongr e f` is the tensor product of the bialgebra
 maps underlying `e` and `f`. -/
@@ -164,9 +173,12 @@ inclusion. -/
 theorem includeLeft_comp_tensorProductCongr_hom
     {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
     includeLeft H K ≫ (tensorProductCongr e f).hom = e.hom ≫ includeLeft H' K' :=
-  hom_ext <| by
-    rw [toBialgHom_comp, toBialgHom_tensorProductCongr_hom]
-    exact Bialgebra.TensorProduct.map_comp_includeLeft (toBialgHom e.hom) (toBialgHom f.hom)
+  (finiteTypeCommHopfAlgProperty R).ι.map_injective <| by
+    rw [Functor.map_comp, Functor.map_comp, ι_map_tensorProductCongr_hom]
+    -- By definition, the inclusion of the finite-type category carries `includeLeft` to
+    -- `CommHopfAlgCat.includeLeft`.
+    exact _root_.CommHopfAlgCat.includeLeft_comp_tensorProductCongr_hom
+      ((finiteTypeCommHopfAlgProperty R).ι.mapIso e) ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)
 
 /-- A tensor-product isomorphism carries the right coordinate inclusion to the right coordinate
 inclusion. -/
@@ -174,9 +186,12 @@ inclusion. -/
 theorem includeRight_comp_tensorProductCongr_hom
     {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
     includeRight H K ≫ (tensorProductCongr e f).hom = f.hom ≫ includeRight H' K' :=
-  hom_ext <| by
-    rw [toBialgHom_comp, toBialgHom_tensorProductCongr_hom]
-    exact Bialgebra.TensorProduct.map_comp_includeRight (toBialgHom e.hom) (toBialgHom f.hom)
+  (finiteTypeCommHopfAlgProperty R).ι.map_injective <| by
+    rw [Functor.map_comp, Functor.map_comp, ι_map_tensorProductCongr_hom]
+    -- By definition, the inclusion of the finite-type category carries `includeRight` to
+    -- `CommHopfAlgCat.includeRight`.
+    exact _root_.CommHopfAlgCat.includeRight_comp_tensorProductCongr_hom
+      ((finiteTypeCommHopfAlgProperty R).ι.mapIso e) ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)
 
 /-- The inverse of a tensor-product isomorphism carries the left coordinate inclusion to the
 left coordinate inclusion. -/
@@ -195,28 +210,6 @@ theorem includeRight_comp_tensorProductCongr_inv
     includeRight H' K' ≫ (tensorProductCongr e f).inv = f.inv ≫ includeRight H K := by
   simpa only [← tensorProductCongr_symm, Iso.symm_hom] using
     includeRight_comp_tensorProductCongr_hom e.symm f.symm
-
-/-- The left coordinate inclusion is injective over any commutative base ring: applying
-the counit to the right tensor factor gives a retraction. -/
-theorem includeLeft_injective (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
-    Function.Injective (toBialgHom (includeLeft H K)) := by
-  apply Function.LeftInverse.injective
-    (g := Bialgebra.TensorProduct.projectLeft (R := R) (H₁ := H) (H₂ := K))
-  intro x
-  exact DFunLike.congr_fun
-    (Bialgebra.TensorProduct.projectLeft_comp_includeLeft
-      (R := R) (H₁ := H) (H₂ := K)) x
-
-/-- The right coordinate inclusion is injective over any commutative base ring: applying
-the counit to the left tensor factor gives a retraction. -/
-theorem includeRight_injective (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
-    Function.Injective (toBialgHom (includeRight H K)) := by
-  apply Function.LeftInverse.injective
-    (g := Bialgebra.TensorProduct.projectRight (R := R) (H₁ := H) (H₂ := K))
-  intro x
-  exact DFunLike.congr_fun
-    (Bialgebra.TensorProduct.projectRight_comp_includeRight
-      (R := R) (H₁ := H) (H₂ := K)) x
 
 variable (A : CommAlgCat.{w} R)
 

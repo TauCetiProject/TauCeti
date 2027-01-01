@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Lie.Hom
+public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 
 /-!
@@ -308,6 +308,14 @@ theorem ofTangentEquiv_lieEquiv (d : PositiveDegrees Γ) (H : DirectedWallSpaces
 variable {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {p : PositiveDegrees Γ''}
   {H : DirectedWallSpaces ρ ℒ} {H' : DirectedWallSpaces ρ' ℳ} {H'' : DirectedWallSpaces ρ'' ℋ}
 
+/-- Source cutoffs covering two successive target cutoffs cover that of the composite. -/
+theorem trans_degreeMap_modulus_le (E : CoordinateChange d e H H') (F : CoordinateChange e p H' H'')
+    {k l m : ℕ} (hE : E.degreeMap.modulus l ≤ m) (hF : F.degreeMap.modulus k ≤ l) :
+    (E.trans F).degreeMap.modulus k ≤ m := by
+  rw [degreeMap_modulus_le_iff] at hE hF ⊢
+  intro n hn hk
+  exact hE n hn (hF _ ((E.monoid_mem_iff n).mpr hn) (by simpa using hk))
+
 /-- The graded Lie homomorphism associated to a coordinate change, with its cutoff modulus. -/
 noncomputable def gradedLieHom (E : CoordinateChange d e H H') : GradedLieHom E.degreeMap ℒ ℳ where
   toLieHom := E.lieEquiv.toLieHom
@@ -322,18 +330,15 @@ def restrictScalars (E : CoordinateChange d e H H') (S : Type*) [CommRing S] [SM
     CoordinateChange d e (H.restrictScalars S) (H'.restrictScalars S) where
   degreeEquiv := E.degreeEquiv
   tangentEquiv := E.tangentEquiv
-  lieEquiv := LieEquiv.ofLieHoms (E.lieEquiv.toLieHom.restrictScalars S)
-    (E.lieEquiv.symm.toLieHom.restrictScalars S)
-    (by ext x; simp [LieHom.restrictScalars_apply])
-    (by ext x; simp [LieHom.restrictScalars_apply])
+  lieEquiv := E.lieEquiv.restrictScalars S
   monoid_mem_iff := E.monoid_mem_iff
   map_direction := E.map_direction
   piece_mem_iff n x := by
-    rw [LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
+    rw [LieEquiv.restrictScalars_apply]
     exact E.piece_mem_iff n x
   wall_mem_iff n m x := by
     simp only [restrictScalars_wall, Submodule.restrictScalars_mem]
-    rw [LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
+    rw [LieEquiv.restrictScalars_apply]
     exact E.wall_mem_iff n m x
 
 section RestrictScalars
@@ -347,8 +352,7 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
     (E.restrictScalars S).tangentEquiv = E.tangentEquiv := (rfl)
 @[simp] theorem restrictScalars_lieEquiv_apply (E : CoordinateChange d e H H') (x : L) :
     (E.restrictScalars S).lieEquiv x = E.lieEquiv x := by
-  simp only [restrictScalars, LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply,
-    LieEquiv.coe_toLieHom]
+  simp only [restrictScalars, LieEquiv.restrictScalars_apply]
 @[simp] theorem restrictScalars_refl :
     (refl d H).restrictScalars S = refl d (H.restrictScalars S) := by
   apply ext <;> ext x <;> simp
@@ -358,8 +362,7 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
   · simp
   · simp
   simp only [restrictScalars_lieEquiv_apply, symm_lieEquiv]
-  simp only [restrictScalars, LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply,
-    LieHom.restrictScalars_apply, LieEquiv.coe_toLieHom]
+  simp only [restrictScalars, LieEquiv.symm_restrictScalars, LieEquiv.restrictScalars_apply]
 @[simp] theorem restrictScalars_trans (E : CoordinateChange d e H H')
     (F : CoordinateChange e p H' H'') :
     (E.trans F).restrictScalars S = (E.restrictScalars S).trans (F.restrictScalars S) := by

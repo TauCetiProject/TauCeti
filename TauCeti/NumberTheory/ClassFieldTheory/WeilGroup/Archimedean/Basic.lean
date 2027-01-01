@@ -14,9 +14,9 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Algebra.Quaternion.ComplexSubfield
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
 # The archimedean Weil groups
@@ -64,8 +64,11 @@ when they are continuous on `ℂˣ` (`WeilGroupReal.continuous_iff_continuous_co
 * `TauCeti.ClassFieldTheory.WeilGroupReal.exists_includeComplex_or_j_mul`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.j_mul_includeComplex_notMem_range_includeComplex`:
   `W_ℝ` is the disjoint union of `ℂˣ` and `jℂˣ`.
-* `TauCeti.ClassFieldTheory.WeilGroupReal.hom_ext`: homomorphisms out of `W_ℝ` are determined on
-  `ℂˣ` and `j`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.hom_ext`,
+  `TauCeti.ClassFieldTheory.WeilGroupReal.apply_eq_of_includeComplex_of_j`: homomorphisms out of
+  `W_ℝ` are determined on `ℂˣ` and `j`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.eq_conj_of_includeComplex_of_j`: conjugacy of two
+  homomorphisms out of `W_ℝ` can be checked on `ℂˣ` and at `j`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.isOpenEmbedding_includeComplex`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.index_range_includeComplex`: `ℂˣ` is an open subgroup
   of `W_ℝ` of index two, with its own topology.
@@ -278,6 +281,21 @@ theorem hom_ext {G : Type*} [MulOneClass G] {f g : WeilGroupReal →* G}
   · exact DFunLike.congr_fun h z
   · rw [map_mul, map_mul, hj]
     exact congrArg _ (DFunLike.congr_fun h z)
+
+/-- The pointwise form of `hom_ext`: two homomorphisms out of `W_ℝ` that agree on `ℂˣ` and at `j`
+agree at every element. -/
+theorem apply_eq_of_includeComplex_of_j {G : Type*} [MulOneClass G] {f g : WeilGroupReal →* G}
+    (h : ∀ z, f (includeComplex z) = g (includeComplex z)) (hj : f j = g j) (x : WeilGroupReal) :
+    f x = g x :=
+  DFunLike.congr_fun (hom_ext (MonoidHom.ext h) hj) x
+
+/-- Two homomorphisms out of `W_ℝ` are conjugate by `a` if they are so on `ℂˣ` and at `j`. -/
+theorem eq_conj_of_includeComplex_of_j {G : Type*} [Group G] {f g : WeilGroupReal →* G}
+    {a : G} (h : ∀ z, f (includeComplex z) = a * g (includeComplex z) * a⁻¹)
+    (hj : f j = a * g j * a⁻¹) (x : WeilGroupReal) : f x = a * g x * a⁻¹ := by
+  have hg (y : WeilGroupReal) : (MulAut.conj a).toMonoidHom.comp g y = a * g y * a⁻¹ := by simp
+  rw [← hg]
+  exact apply_eq_of_includeComplex_of_j (fun z ↦ (h z).trans (hg _).symm) (hj.trans (hg _).symm) x
 
 section lift
 
@@ -580,15 +598,14 @@ theorem abelianizationEquiv_symm_norm (w : WeilGroupReal) :
 
 /-- The commutator subgroup of `W_ℝ` is closed. -/
 theorem isClosed_commutator : IsClosed (commutator WeilGroupReal : Set WeilGroupReal) := by
-  rw [← ker_norm, MonoidHom.coe_ker]
-  exact isClosed_singleton.preimage continuous_norm
+  refine TopologicalAbelianization.isClosed_commutator_of_ker_le normHom ?_
+  rw [toMonoidHom_normHom, ker_norm]
 
 /-- **The topological abelianization of `W_ℝ` is `ℝˣ`**, through the norm. -/
 def topologicalAbelianizationEquiv : TopologicalAbelianization WeilGroupReal ≃ₜ* ℝˣ :=
-  (Subgroup.quotientContinuousMulEquivOfEq
-      (isClosed_commutator.subgroup_topologicalClosure_eq.trans ker_norm.symm)).trans
-    (ContinuousMulEquiv.quotientKerEquivOfSurjective norm isQuotientMap_norm.isStrictMap
-      norm_surjective)
+  TopologicalAbelianization.equivOfIsQuotientMap normHom isQuotientMap_normHom <| by
+    rw [toMonoidHom_normHom, ker_norm]
+    exact Subgroup.le_topologicalClosure _
 
 /-- `topologicalAbelianizationEquiv` sends the class of `w` to its norm. -/
 @[simp]
@@ -636,11 +653,9 @@ theorem continuous_includeComplex : Continuous includeComplex :=
 
 /-- **A homomorphism out of `W_ℝ` is continuous exactly when it is continuous on `ℂˣ`.** -/
 theorem continuous_iff_continuous_comp_includeComplex {G : Type*} [MulOneClass G]
-    [TopologicalSpace G] [ContinuousMul G] (φ : WeilGroupReal →* G) :
+    [TopologicalSpace G] [ContinuousConstSMul G G] (φ : WeilGroupReal →* G) :
     Continuous φ ↔ Continuous (φ.comp includeComplex) := by
-  refine ⟨fun h ↦ h.comp continuous_includeComplex, fun h ↦ continuous_of_continuousAt_one φ ?_⟩
-  rw [← map_one includeComplex, ← isOpenEmbedding_includeComplex.continuousAt_iff]
-  exact h.continuousAt
+  exact φ.continuous_iff_continuous_comp_of_isOpenEmbedding isOpenEmbedding_includeComplex
 
 end WeilGroupReal
 

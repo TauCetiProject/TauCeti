@@ -63,6 +63,8 @@ are not studied here. Lipschitz initial data, which need not be bounded below, a
   `m + t l ≤ u (t, x) ≤ φ x + t L 0` for lower bounds `m` of `φ` and `l` of `L`.
 * `TauCeti.hopfLax_add_add_smul_le`: the subsolution inequality
   `u (t + h, x + h w) ≤ u (t, x) + h L w` for convex `L`.
+* `TauCeti.hopfLax_add_add_smul_le_of_eq`: the same inequality for any `L` and any time `h`, when
+  `w = (x - y) / t` is the velocity of a minimizing segment.
 * `TauCeti.antitoneOn_hopfLax`: for convex `L` with `L 0 ≤ 0`, `u (t, x)` decreases in `t > 0`.
 * `TauCeti.upperSemicontinuousOn_hopfLax`: for continuous `L`, `u` is jointly upper semicontinuous
   on the open half-space `t > 0`.
@@ -198,6 +200,28 @@ theorem hopfLax_add_add_smul_le {x w : E}
   have hconv := hLc.add_mul_inv_smul_add_smul_le ht hh (x - y) w
   rw [sub_add_eq_add_sub] at hconv
   linarith [hopfLax_le hb y]
+
+/-- **The Hopf–Lax value along a minimizing segment.** If `y` attains the minimum in the Hopf–Lax
+formula at `(t, x)`, `t ≠ 0`, then moving along the line through `(0, y)` and `(t, x)` at its
+velocity `w = (x - y) / t` for any time `h` raises the Hopf–Lax value by at most `h L w`:
+`u (t + h, x + h w) ≤ u (t, x) + h L w`, provided the penalized values at `(t + h, x + h w)` are
+bounded below. No convexity is needed, and `h` may be negative. -/
+theorem hopfLax_add_add_smul_le_of_eq {x y : E}
+    (hb : BddBelow (range fun z ↦ φ z + (t + h) * L ((t + h)⁻¹ • (x + h • t⁻¹ • (x - y) - z))))
+    (hy : hopfLax L φ t x = φ y + t * L (t⁻¹ • (x - y))) (ht : t ≠ 0) :
+    hopfLax L φ (t + h) (x + h • t⁻¹ • (x - y)) ≤ hopfLax L φ t x + h * L (t⁻¹ • (x - y)) := by
+  have hpath : (t + h) * L ((t + h)⁻¹ • (x + h • t⁻¹ • (x - y) - y)) =
+      (t + h) * L (t⁻¹ • (x - y)) := by
+    rcases eq_or_ne (t + h) 0 with hth | hth
+    · simp [hth]
+    congr 2
+    match_scalars
+    · field_simp
+    · field_simp
+      ring
+  have hle := hopfLax_le hb y
+  rw [hpath, add_mul] at hle
+  linarith
 
 /-- For a convex Lagrangian, the Hopf–Lax value grows by at most `h L 0` from time `t > 0` to time
 `t + h`. -/

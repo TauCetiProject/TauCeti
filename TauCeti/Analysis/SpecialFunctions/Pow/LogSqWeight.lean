@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -35,6 +36,8 @@ log-Cauchy product majorant.
 * `TauCeti.prod_norm_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq` and
   `TauCeti.prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq`: product-norm
   bounds for `a : ∀ i, E i` with each `E i` a `SeminormedAddGroup`.
+* `TauCeti.eNorm_prod_norm_sq_rpow_le_one_add_eNorm_pow_mul_eNorm_prod_inv_one_add_log_sq`: the
+  bound for `(∏ i, ‖a i‖ ^ 2) ^ z` in extended norms.
 
 ## Provenance
 
@@ -137,12 +140,29 @@ theorem prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq {ι : 
       (1 + z⁻¹ ^ 2) ^ Fintype.card ι * (1 + ‖a‖) ^ ((⌈2 * z⌉₊ + 2) * Fintype.card ι) *
         ∏ i : ι, (1 + Real.log ‖a i‖ ^ 2)⁻¹ := by
   have h_eq : (∏ i : ι, ‖a i‖ ^ 2) ^ z = (∏ i : ι, ‖a i‖) ^ (2 * z) := by
-    rw [Finset.prod_pow, ← Real.rpow_natCast_mul (Finset.prod_nonneg fun i _ ↦ norm_nonneg (a i)),
-      Nat.cast_ofNat]
+    rw [Real.finsetProd_pow_rpow _ fun i _ ↦ norm_nonneg (a i),
+      Real.finsetProd_rpow _ _ fun i _ ↦ norm_nonneg (a i), Nat.cast_ofNat]
   have h_const : (4 : ℝ) / (2 * z) ^ 2 = z⁻¹ ^ 2 := by
     field_simp
     norm_num
   rw [h_eq, ← h_const]
   exact prod_norm_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq (mul_pos two_pos hz) a
+
+/-- For `z > 0` and a finite family `a : ∀ i, E i` of elements of seminormed additive groups, the
+extended norm of `(∏ i, ‖a i‖ ^ 2) ^ z` is bounded by `(1 + ‖a‖ₑ) ^ ((⌈2 * z⌉₊ + 2) * #ι)` times
+that of `(1 + z⁻¹ ^ 2) ^ #ι * ∏ i, (1 + log² ‖a i‖)⁻¹`. -/
+theorem eNorm_prod_norm_sq_rpow_le_one_add_eNorm_pow_mul_eNorm_prod_inv_one_add_log_sq {ι : Type*}
+    [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddGroup (E i)] {z : ℝ} (hz : 0 < z) (a : ∀ i, E i) :
+    ‖(∏ i : ι, ‖a i‖ ^ 2) ^ z‖ₑ ≤ (1 + ‖a‖ₑ) ^ ((⌈2 * z⌉₊ + 2) * Fintype.card ι) *
+      ‖(1 + z⁻¹ ^ 2) ^ Fintype.card ι * ∏ i : ι, (1 + Real.log ‖a i‖ ^ 2)⁻¹‖ₑ := by
+  have h_one_add : 1 + ‖a‖ₑ = ‖1 + ‖a‖‖ₑ := by
+    rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_add zero_le_one (norm_nonneg a),
+      ENNReal.ofReal_one, ofReal_norm]
+  rw [h_one_add, ← eNorm_pow, ← eNorm_mul, Real.eNorm_eq_ofReal (by positivity),
+    Real.eNorm_eq_ofReal (by positivity)]
+  refine ENNReal.ofReal_le_ofReal
+    ((prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq hz a).trans_eq ?_)
+  ring
 
 end TauCeti

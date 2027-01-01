@@ -25,7 +25,7 @@ an abelian full subcategory whose inclusion preserves finite limits and finite c
 (`CategoryTheory.ObjectProperty.preservesFiniteColimits_ι`).
 
 These are the kernel, cokernel and extension closure properties of Rodríguez Camargo,
-*Notes on Solid Geometry*, [Theorem 3.2.4(1)](https://arxiv.org/abs/2603.03012v1), Section 3.2,
+*Notes on Solid Geometry*, [Theorem 3.2.4](https://arxiv.org/abs/2603.03012v1), Section 3.2,
 over a commutative coefficient ring; closure under infinite colimits is not treated here. The
 exactness input is the internal projectivity of Theorem 2.3.3(3) there.
 -/
@@ -74,10 +74,8 @@ instance : (IsLightSolid (R := R)).IsClosedUnderFiniteLimits where
 
 /-- Light solid modules are closed under kernels. With closure under cokernels and finite products,
 this makes the full subcategory of light solid modules abelian. -/
-instance : (IsLightSolid (R := R)).IsClosedUnderKernels where
-  kernels_le := by
-    rintro _ ⟨f, k, hk, hX, hY⟩
-    exact IsLightSolid.prop_of_isLimit hk (by rintro (_ | _) <;> assumption)
+instance : (IsLightSolid (R := R)).IsClosedUnderKernels :=
+  ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
 
 /-- Light solid modules are closed under cokernels. -/
 instance : (IsLightSolid (R := R)).IsClosedUnderCokernels where

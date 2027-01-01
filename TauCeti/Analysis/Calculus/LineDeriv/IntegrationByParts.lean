@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Topology.Algebra.Support
@@ -56,6 +57,8 @@ Lipschitz test function.
 * `TauCeti.integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport`: integration by parts
   `∫ B f (∂_v g) = -∫ B (∂_v f) g` against a compactly supported `C¹` map `g`, for `f` that is
   `C¹` near the support of `g`.
+  `TauCeti.integral_smul_deriv_eq_neg_integral_deriv_smul_of_hasCompactSupport` is its form
+  `∫ f • g' = -∫ f' • g` for a real function `f` on the line.
 * `TauCeti.integral_bilinear_fderiv_apply_eq_neg_integral_fderiv_fderiv_apply`: integration by
   parts `∫ B (∂_v f) (∂_w g) = -∫ B (∂_w ∂_v f) g` against a compactly supported map `g`, for `f`
   that is `C²` near the support of `g`.
@@ -82,6 +85,9 @@ Lipschitz test function.
   derivative, and `TauCeti.setIntegral_fderiv_apply_sub_fderiv_apply_eq_zero` its form for a
   difference of two directional derivatives over a set containing both supports.
   `TauCeti.integrable_fderiv_apply_of_hasCompactSupport` records the integrability.
+* `TauCeti.integrableOn_and_setIntegral_fderiv_apply_eq_zero`: the integral over an open set `U` of
+  a directional derivative of a map that is `C¹` on `U` and vanishes off a compact subset of `U` is
+  zero.
 * `TauCeti.abs_mul_integral_bilinear_le_integral_bilinear_fderiv_apply_add`: the uncertainty
   inequality, with `TauCeti.integral_mul_bilinear_fderiv_apply_eq_neg_integral_div_two` the
   integration by parts behind it, and
@@ -162,6 +168,16 @@ theorem integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport {V' : Ty
     (integrable_bilinear_of_forall_notMem_tsupport_eq_zero B hsupp hF.continuous hg.continuous
       hg0)
     (fun x _ ↦ hF.differentiable one_ne_zero x) fun x _ ↦ hg.differentiable one_ne_zero x
+
+/-- **Integration by parts on the line against a compactly supported map.** For a compactly
+supported `C¹` map `g` on the line and a real function `f` that is `C¹` at every point of the
+support of `g`, `∫ f • g' = -∫ f' • g`. -/
+theorem integral_smul_deriv_eq_neg_integral_deriv_smul_of_hasCompactSupport {f : ℝ → ℝ} {g : ℝ → V}
+    (hf : ∀ x ∈ tsupport g, ContDiffAt ℝ 1 f x) (hg : ContDiff ℝ 1 g)
+    (hsupp : HasCompactSupport g) :
+    ∫ x, f x • deriv g x = -∫ x, deriv f x • g x := by
+  simpa using integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := volume)
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] V →L[ℝ] V) hf hg hsupp 1
 
 /-- **Integration by parts against a directional derivative.** For a continuous bilinear map `B`,
 a compactly supported `C¹` map `g` and a map `f` that is `C²` at every point of the support of
@@ -260,6 +276,29 @@ theorem integrable_fderiv_apply_of_hasCompactSupport (hu : ContDiff ℝ 1 u)
     (hsupp : HasCompactSupport u) (v : E) : Integrable (fun x ↦ fderiv ℝ u x v) μ :=
   ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
     (hsupp.fderiv_apply (𝕜 := ℝ) v)
+
+/-- A directional derivative of a map that is `C¹` on an open set `U` and vanishes on `U` off a
+compact subset `K ⊆ U` is integrable on `U`, and its integral over `U` vanishes. Nothing is assumed
+about the map outside `U`. -/
+theorem integrableOn_and_setIntegral_fderiv_apply_eq_zero {U K : Set E} (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 1 u U) (hK : IsCompact K) (hKU : K ⊆ U)
+    (huK : U ∩ Function.support u ⊆ K) (v : E) :
+    IntegrableOn (fun x ↦ fderiv ℝ u x v) U μ ∧ ∫ x in U, fderiv ℝ u x v ∂μ = 0 := by
+  -- The extension by zero is `C¹` on the whole space, with support in `K`.
+  have hF : ContDiff ℝ 1 (U.indicator u) :=
+    hu.contDiff_indicator_of_isClosed hU hK.isClosed hKU huK
+  have hs : tsupport (U.indicator u) ⊆ K :=
+    closure_minimal (Set.support_indicator.trans_subset huK) hK.isClosed
+  have hc : HasCompactSupport (U.indicator u) := hK.of_isClosed_subset (isClosed_tsupport _) hs
+  have heq : Set.EqOn (fun x ↦ fderiv ℝ (U.indicator u) x v) (fun x ↦ fderiv ℝ u x v) U :=
+    fun x hx ↦ by
+      simp only [(Set.eqOn_indicator.eventuallyEq_of_mem (hU.mem_nhds hx)).fderiv_eq]
+  refine ⟨(integrable_fderiv_apply_of_hasCompactSupport hF hc v).integrableOn.congr_fun heq
+    hU.measurableSet, ?_⟩
+  rw [← setIntegral_congr_fun hU.measurableSet heq,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_,
+    integral_fderiv_apply_eq_zero_of_hasCompactSupport hF hc]
+  rw [fderiv_of_notMem_tsupport ℝ fun h ↦ hx (hKU (hs h)), zero_apply]
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
 /-- A continuous weight times the square of a continuous linear functional of a compactly

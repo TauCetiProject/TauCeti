@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
 /-!
 # Maps between double-coset quotients
@@ -24,8 +25,12 @@ a single double coset along a multiplicative map: `DoubleCoset.image_doubleCoset
 image, `DoubleCoset.map_mem_doubleCoset` transports membership when the left and right factors
 map into target sets,
 `DoubleCoset.mem_doubleCoset_image_iff` transports membership along an injective multiplicative
-map, and `DoubleCoset.image_doubleCoset_subgroupOf` and `DoubleCoset.mem_doubleCoset_subgroupOf_iff`
-specialize these to double cosets of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
+map, `DoubleCoset.map_mem_doubleCoset_map_iff` does so along a homomorphism whose kernel lies in the
+left subgroup, and `DoubleCoset.image_doubleCoset_subgroupOf` and
+`DoubleCoset.mem_doubleCoset_subgroupOf_iff` specialize these to double cosets
+of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`. The equivalence
+`DoubleCoset.leftCosetsEquivOfComap` transports the space of left cosets inside a double coset
+when the right subgroup is a full preimage.
 `Subgroup.mem_doubleCoset_subgroupOf_iff` compares double cosets in a subgroup `P` with
 double cosets in the ambient group.
 
@@ -292,6 +297,24 @@ theorem quotientMap_injective (hH : H'.comap φ = H) (hK : K.map φ = K') :
     rw [Subgroup.mem_comap, map_mul, map_mul, hy]
     simpa [mul_assoc] using ha
 
+/-- The map induced by `φ` is injective when `φ` has a left inverse `ψ` that carries `H'` into `H`
+and `K'` into `K`. -/
+theorem quotientMap_injective_of_leftInverse {ψ : G' →* G} (hψφ : Function.LeftInverse ψ φ)
+    (hH : H ≤ H'.comap φ) (hK : K ≤ K'.comap φ) (hH' : H' ≤ H.comap ψ) (hK' : K' ≤ K.comap ψ) :
+    Function.Injective (quotientMap φ hH hK) := by
+  have hid : ψ.comp φ = MonoidHom.id G := MonoidHom.ext hψφ
+  refine Function.LeftInverse.injective (g := quotientMap ψ hH' hK') fun q ↦ ?_
+  have h := congrFun (quotientMap_comp hH hK hH' hK') q
+  simpa only [hid, quotientMap_id, id_eq, Function.comp_apply] using h.symm
+
+/-- A homomorphism whose kernel lies in `H` reflects membership in double cosets: `φ x` lies in the
+double coset of `φ a` for the images of `H` and `K` exactly when `x` lies in `HaK`. -/
+theorem map_mem_doubleCoset_map_iff (hφ : φ.ker ≤ H) {a x : G} :
+    φ x ∈ doubleCoset (φ a) (H.map φ : Set G') (K.map φ) ↔ x ∈ doubleCoset a (H : Set G) K := by
+  simpa only [quotientMap_apply_mk, DoubleCoset.eq, mem_doubleCoset, SetLike.mem_coe] using
+    (quotientMap_injective (Subgroup.comap_map_eq_self hφ) (K := K) rfl).eq_iff
+      (a := DoubleCoset.mk H K a) (b := DoubleCoset.mk H K x)
+
 open scoped Pointwise in
 /-- The map induced by `φ` is surjective exactly when `G' = H' φ(G) K'`. -/
 theorem quotientMap_surjective_iff (hH : H ≤ H'.comap φ) (hK : K ≤ K'.comap φ) :
@@ -330,6 +353,32 @@ variable {α β F : Type*} [Mul α] [Mul β] [FunLike F α β] [MulHomClass F α
 theorem image_doubleCoset (f : F) (a : α) (s t : Set α) :
     f '' doubleCoset a s t = doubleCoset (f a) (f '' s) (f '' t) := by
   simp only [doubleCoset, Set.image_mul, Set.image_singleton]
+
+/-- A homomorphism identifies the left `K`-cosets in `H a K` with the left `K'`-cosets in
+`H' a' K'` when `K` is the full preimage of `K'`. The target consists of the left `K'`-cosets
+that meet the image of `H a K`. -/
+noncomputable def leftCosetsEquivOfComap {D : Type*} [Group D] (f : G →* D)
+    {H K : Subgroup G} {H' K' : Subgroup D} (hH : H.map f = H') (hK : K'.comap f = K)
+    {a : G} {a' : D} (ha : f a = a') :
+    (QuotientGroup.mk : G → G ⧸ K) '' doubleCoset a H K ≃
+      (QuotientGroup.mk : D → D ⧸ K') '' doubleCoset a' H' K' := by
+  refine (Equiv.Set.image (K'.quotientMapₑ f hK.ge) _
+    (Subgroup.quotientMapₑ_injective hK.ge hK.le)).trans (Set.equivOfEq ?_)
+  simp_rw [doubleCoset, ← QuotientGroup.preimage_image_mk_eq_mul,
+    Set.image_preimage_eq _ QuotientGroup.mk_surjective]
+  rw [Set.image_image]
+  simp_rw [Subgroup.quotientMapₑ_mk]
+  rw [← Set.image_image, Set.image_mul, Set.image_singleton, ← Subgroup.coe_map, hH, ha]
+
+/-- The equivalence on the left cosets of a double coset applies the homomorphism to a
+representative. -/
+@[simp]
+theorem coe_leftCosetsEquivOfComap_mk {D : Type*} [Group D] (f : G →* D)
+    {H K : Subgroup G} {H' K' : Subgroup D} (hH : H.map f = H') (hK : K'.comap f = K)
+    {a : G} {a' : D} (ha : f a = a') {g : G} (hg : g ∈ doubleCoset a H K) :
+    (leftCosetsEquivOfComap f hH hK ha
+      ⟨QuotientGroup.mk g, Set.mem_image_of_mem _ hg⟩ : D ⧸ K') = QuotientGroup.mk (f g) := by
+  simp [leftCosetsEquivOfComap, Subgroup.quotientMapₑ_mk]
 
 /-- A multiplicative map sending `s` into `s'` and `t` into `t'` maps the double coset `s a t`
 into `s' (f a) t'`. -/

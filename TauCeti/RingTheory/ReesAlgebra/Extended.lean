@@ -27,6 +27,8 @@ condition `aₙ ∈ I ^ 0 = R`.
 ## Main definitions
 
 * `Ideal.extendedReesAlgebra I`: the extended Rees algebra `R[It, t⁻¹]` inside `R[T;T⁻¹]`.
+* `Ideal.toExtendedRees I`: the inclusion `R[It] →ₐ[R] R[It, t⁻¹]` induced by the map from
+  polynomials to Laurent polynomials.
 * `Ideal.extendedReesAlgebra.tInv I`: the parameter `t⁻¹ = T (-1)`.
 * `Ideal.extendedReesAlgebra.aevalTInv I`: evaluation of polynomials at the deformation parameter.
 * `Ideal.extendedReesAlgebra.toAssociatedGraded I`: the symbol map `R[It, t⁻¹] → gr_I R`, whose
@@ -44,6 +46,7 @@ condition `aₙ ∈ I ^ 0 = R`.
   polynomials in the extended Rees algebra form the Rees algebra `reesAlgebra I`.
 * `Ideal.extendedReesAlgebra.isSMulRegular_tInv`: multiplication by the parameter is injective.
 * `Ideal.extendedReesAlgebra.aevalTInv_injective`: evaluation at the parameter is injective.
+* `Ideal.toExtendedRees_injective`: the inclusion of the ordinary Rees algebra is injective.
 * `Ideal.extendedReesAlgebra.mem_span_tInv_iff`: an element is a multiple of `t⁻¹` exactly when
   its coefficient of degree `n` lies in `Iⁿ⁺¹` for every `n ≥ 0`.
 * `Ideal.extendedReesAlgebra.ker_toAssociatedGraded`: the kernel of the symbol map is `(t⁻¹)`.
@@ -177,6 +180,30 @@ theorem map_toLaurentAlg_reesAlgebra :
       I.extendedReesAlgebra ⊓ Polynomial.toLaurentAlg.range := by
   rw [← comap_toLaurentAlg_extendedReesAlgebra, Subalgebra.map_comap_eq]
 
+/-- Include the ordinary Rees algebra in the extended Rees algebra.
+
+Adapted from `reesToExtended` by the GromovWitten Contributors (Apache-2.0),
+`Paul-Lez/GromovWitten` at `f27f369076556f42df6f09bb02cdd802fc0bfa2f`,
+`GromovWitten/AlgebraicGeometry/Cones/DeformationSpace.lean`. -/
+noncomputable def toExtendedRees : reesAlgebra I →ₐ[R] I.extendedReesAlgebra :=
+  AlgHom.codRestrict (Polynomial.toLaurentAlg.comp (reesAlgebra I).val) _ fun p ↦ by
+    rw [AlgHom.comp_apply, Subalgebra.val_apply, ← Subalgebra.mem_comap,
+      comap_toLaurentAlg_extendedReesAlgebra]
+    exact p.property
+
+/-- The inclusion agrees with Laurent inclusion on the underlying polynomial. -/
+@[simp]
+theorem coe_toExtendedRees (p : reesAlgebra I) :
+    (toExtendedRees I p : R[T;T⁻¹]) = Polynomial.toLaurent (p : Polynomial R) := by
+  simp only [toExtendedRees, AlgHom.coe_codRestrict, AlgHom.comp_apply, Subalgebra.val_apply,
+    Polynomial.toLaurentAlg_apply]
+
+/-- Laurent inclusion is injective on the Rees algebra. -/
+theorem toExtendedRees_injective : Function.Injective (toExtendedRees I) := by
+  unfold toExtendedRees
+  rw [AlgHom.injective_codRestrict]
+  exact Polynomial.toLaurent_injective.comp Subtype.val_injective
+
 namespace extendedReesAlgebra
 
 /-- The parameter `t⁻¹ = T (-1)` of the extended Rees algebra. -/
@@ -187,6 +214,23 @@ noncomputable def tInv : I.extendedReesAlgebra :=
 @[simp]
 theorem coe_tInv : (tInv I : R[T;T⁻¹]) = T (-1) :=
   (rfl)
+
+variable {I} in
+/-- In the extended Rees algebra, `(r tⁿ) (t⁻¹)ⁿ = r` for `r ∈ Iⁿ`. -/
+@[simp]
+theorem C_mul_T_mul_tInv_pow {r : R} {n : ℕ} (h : C r * T (n : ℤ) ∈ I.extendedReesAlgebra) :
+    (⟨C r * T (n : ℤ), h⟩ : I.extendedReesAlgebra) * tInv I ^ n =
+      algebraMap R I.extendedReesAlgebra r := by
+  refine Subtype.ext ?_
+  rw [Subalgebra.coe_mul, Subalgebra.coe_pow, coe_tInv, T_pow, Subalgebra.coe_algebraMap,
+    ← C_eq_algebraMap, mul_neg_one, mul_T_assoc, add_neg_cancel, T_zero, mul_one]
+
+variable {I} in
+/-- In the extended Rees algebra, `(r t) t⁻¹ = r` for `r ∈ I`. -/
+@[simp]
+theorem C_mul_T_one_mul_tInv {r : R} (h : C r * T 1 ∈ I.extendedReesAlgebra) :
+    (⟨C r * T 1, h⟩ : I.extendedReesAlgebra) * tInv I = algebraMap R I.extendedReesAlgebra r := by
+  simpa only [pow_one, Nat.cast_one] using C_mul_T_mul_tInv_pow (n := 1) h
 
 /-- Multiplication by the deformation parameter is injective in the extended Rees algebra. -/
 theorem isSMulRegular_tInv : IsSMulRegular I.extendedReesAlgebra (tInv I) := by

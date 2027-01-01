@@ -21,7 +21,9 @@ import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Data.ENat.Basic
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.Regular
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -50,6 +52,8 @@ The regular-sequence transfer lemmas for linear maps live in
   ring is at most the dimension of its support (Stacks, Lemma 10.72.3 (00LK)), by the bound
   `RingTheory.Sequence.IsRegular.length_le_supportDim` from
   `TauCeti.RingTheory.KrullDimension.Regular`.
+* `IsLocalRing.subsingleton_of_ringKrullDim_lt_depth`: consequently a finite module whose depth
+  exceeds the dimension of the ring is zero.
 * `IsLocalRing.maximalIdeal_ne_bot_of_depth_ne_zero`: a local ring of positive depth
   is not a field.
 * `Ideal.depth_min_snd_trd_add_one_le_fst_of_exact`,
@@ -111,6 +115,8 @@ The regular-sequence transfer lemmas for linear maps live in
   `TauCeti.RingTheory.Ideal.AssociatedPrime.Localization`.
 * `TauCeti.depth_localizedModule_quotSMulTop_add_one`: dividing a module by an `M`-regular
   element of a prime `p` lowers the depth of the localization at `p` by exactly one.
+* `TauCeti.depth_localization_quotient_span_singleton_add_one`: for a nonzerodivisor `b` of a
+  Noetherian ring `R`, the local rings of `R ⧸ (b)` have depth one less than those of `R`.
 * `Ideal.depth_le_depth_localizedModule_add_ringKrullDim_quotient`: localization at a
   prime `p` lowers depth by at most the dimension of `R ⧸ p`.
 * `Ideal.depth_le_depth_add_ringKrullDim_quotient_of_isLocalizedModule`: the same bound
@@ -446,6 +452,14 @@ theorem depth_le_supportDim [IsNoetherianRing R] [Module.Finite R M] [Nontrivial
   refine sSup_le ?_
   rintro _ ⟨rs, reg, -, rfl⟩
   exact WithBot.coe_le_coe.1 (hd ▸ reg.length_le_supportDim)
+
+/-- A finite module over a Noetherian local ring whose depth exceeds the dimension of the ring is
+zero. -/
+theorem subsingleton_of_ringKrullDim_lt_depth [IsNoetherianRing R] [Module.Finite R M]
+    (h : ringKrullDim R < depth (ModuleCat.of R M)) : Subsingleton M := by
+  by_contra hM
+  rw [not_subsingleton_iff_nontrivial] at hM
+  exact (depth_le_supportDim.trans (Module.supportDim_le_ringKrullDim R M)).not_gt h
 
 /-- The depth of a module over a local ring is zero exactly when there is a nonzero linear map to
 it from the residue field `R ⧸ 𝔪`. This is Mathlib's
@@ -902,6 +916,26 @@ theorem depth_localizedModule_quotSMulTop_add_one {a : R}
   rw [IsLocalRing.depth_eq_of_linearEquiv (localizedQuotSMulTopEquiv M a p.primeCompl)]
   exact depth_quotSMulTop_succ_eq_depth (reg.of_isLocalizedModule (S := Rₚ) p.primeCompl
     (LocalizedModule.mkLinearMap p.primeCompl M)) hmax
+
+open scoped nonZeroDivisors in
+/-- For a nonzerodivisor `b` of a Noetherian ring `R` and a prime `Q` of `R ⧸ (b)` lying over the
+prime `p` of `R`, the depth of the local ring `(R ⧸ (b))_Q` is one less than that of `R_p`. -/
+theorem depth_localization_quotient_span_singleton_add_one [IsNoetherianRing R] {b : R}
+    (hb : b ∈ R⁰) (p : Ideal R) [p.IsPrime] (Q : Ideal (R ⧸ Ideal.span {b})) [Q.IsPrime]
+    [Q.LiesOver p] :
+    depth (ModuleCat.of (Localization.AtPrime Q) (Localization.AtPrime Q)) + 1 =
+      depth (ModuleCat.of (Localization.AtPrime p) (Localization.AtPrime p)) := by
+  -- The local ring at `Q` is `R_p ⧸ (b)`.
+  let e := (Localization.AtPrime.quotientEquiv _ p Q).toRingEquiv.trans
+    (Ideal.quotEquivOfEq (by rw [Ideal.map_span, Set.image_singleton]) :
+      _ ≃+* Localization.AtPrime p ⧸ Ideal.span {algebraMap R (Localization.AtPrime p) b})
+  have := e.isLocalRing
+  have hreg := IsLocalization.nonZeroDivisors_le_comap p.primeCompl (Localization.AtPrime p) hb
+  rw [e.depth_self_eq]
+  exact depth_quotient_span_singleton_add_one_eq_depth
+    (isRegular_iff_mem_nonZeroDivisors.mpr hreg).isSMulRegular
+    ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ p b).mpr
+      ((Ideal.span_singleton_le_iff_mem p).mp (Ideal.le_of_liesOver_quotient Q)))
 
 end TauCeti
 

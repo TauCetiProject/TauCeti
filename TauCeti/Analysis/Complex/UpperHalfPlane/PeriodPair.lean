@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
 
 /-!
 # The period lattice of a point of the upper half-plane
@@ -47,6 +48,10 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
+* `UpperHalfPlane.exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair` identifies the
+  union of the zero sets of `sin(π(z − nτ))` over `n ∈ ℤ` with the period lattice `ℤ + τℤ`.
+  In particular, none of these sines vanishes at a half-integer
+  (`UpperHalfPlane.sin_pi_mul_intCast_add_half_sub_ne_zero`).
 * `UpperHalfPlane.weierstrassP_periodPair_div_eq_val`: the division value
   `℘((b₀ z + b₁) / N; ℤ z + ℤ)` depends only on `b ∈ ℤ²` modulo `N`.
 * `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`,
@@ -65,6 +70,9 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
   `PeriodPair.weierstrassP_smul`, `PeriodPair.derivWeierstrassP_smul`,
   `PeriodPair.deriv_derivWeierstrassP_smul`: rescaling the lattice by `c` rescales `G n` by `c⁻ⁿ`,
   `℘` by `c⁻²`, `℘'` by `c⁻³` and `℘''` by `c⁻⁴`.
+* `PeriodPair.exists_smul_g₂_eq_and_g₃_eq`, `PeriodPair.g₂_mul_g₃_div_mul_weierstrassP_smul`: a
+  lattice with `g₂ g₃ ≠ 0` is homothetic to one with `g₂ = g₃`, and the Weber function
+  `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` is homothety invariant.
 * `PeriodPair.weierstrassZeta_smul`, `PeriodPair.quasiPeriod_smul`: rescaling the lattice by `c`
   rescales `ζ` and the quasi-periods by `c⁻¹`.
 * `PeriodPair.G_eq_of_lattice_eq`, `PeriodPair.weierstrassP_eq_of_lattice_eq`,
@@ -122,6 +130,28 @@ lemma periodPair_im_div_neg (τ : ℍ) : (τ.periodPair.ω₂ / τ.periodPair.ω
 lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
+
+/-- The translated sines `sin(π(z − nτ))` vanish for some integer `n` exactly when
+`z` belongs to the period lattice `ℤ + τℤ`. -/
+lemma exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair (τ : ℍ) {z : ℂ} :
+    (∃ n : ℤ, sin (π * (z - n * τ)) = 0) ↔ z ∈ τ.periodPair.lattice := by
+  rw [Complex.exists_sin_pi_mul_sub_eq_zero_iff, mem_lattice]
+  simp only [periodPair_ω₁, periodPair_ω₂, mul_one]
+  constructor
+  · rintro ⟨m, n, rfl⟩
+    exact ⟨n, m, add_comm _ _⟩
+  · rintro ⟨n, m, h⟩
+    exact ⟨m, n, h.symm.trans (add_comm _ _)⟩
+
+/-- For every integer `n`, the translated sine `sin(π(z − nτ))` is nonzero at each
+half-integer `z = k + 1/2`. -/
+lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
+    sin (π * ((k + 1 / 2 : ℂ) - n * τ)) ≠ 0 := by
+  intro h
+  have hz := τ.exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair.mp ⟨n, h⟩
+  apply τ.periodPair.ω₂_div_two_notMem_lattice
+  simpa using τ.periodPair.lattice.sub_mem hz
+    (intCast_mul_add_intCast_mem_lattice_periodPair τ 0 k)
 
 /-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
 `℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:
@@ -422,6 +452,36 @@ lemma weierstrassP_smul (z : ℂ) : ℘[c • L] (c * z) = ℘[L] z / (c : ℂ) 
   congr 1 with l
   simp only [LinearEquiv.coe_toEquiv, coe_latticeSMulEquiv, ← mul_sub, mul_pow, one_div, mul_inv]
   ring
+
+/-- A lattice with `g₂ g₃ ≠ 0` is homothetic to one with `g₂ = g₃ = g₂³ / g₃²`. -/
+theorem exists_smul_g₂_eq_and_g₃_eq (hg₂ : L.g₂ ≠ 0) (hg₃ : L.g₃ ≠ 0) :
+    ∃ c : ℂˣ, (c • L).g₂ = L.g₂ ^ 3 / L.g₃ ^ 2 ∧ (c • L).g₃ = L.g₂ ^ 3 / L.g₃ ^ 2 := by
+  -- rescale by `c` with `c² = g₃ / g₂`
+  set c := (L.g₃ / L.g₂) ^ (2⁻¹ : ℂ)
+  have hc : c ^ 2 = L.g₃ / L.g₂ := Complex.cpow_ofNat_inv_pow _ 2
+  have hc0 : c ≠ 0 := by
+    intro h
+    rw [h, zero_pow two_ne_zero] at hc
+    exact div_ne_zero hg₃ hg₂ hc.symm
+  have hc4 : c ^ 4 = (L.g₃ / L.g₂) ^ 2 := by rw [← hc]; ring
+  have hc6 : c ^ 6 = (L.g₃ / L.g₂) ^ 3 := by rw [← hc]; ring
+  refine ⟨Units.mk0 c hc0, ?_, ?_⟩
+  · rw [g₂_smul, Units.val_mk0, hc4]
+    field_simp
+  · rw [g₃_smul, Units.val_mk0, hc6]
+    field_simp
+
+/-- **Homothety invariance of the Weber function.** The function
+`g₂ g₃ / (g₂³ - 27 g₃²) · ℘` is unchanged when the lattice and the argument are scaled together. -/
+theorem g₂_mul_g₃_div_mul_weierstrassP_smul (z : ℂ) :
+    (c • L).g₂ * (c • L).g₃ / ((c • L).g₂ ^ 3 - 27 * (c • L).g₃ ^ 2) * ℘[c • L] (c * z) =
+      L.g₂ * L.g₃ / (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) * ℘[L] z := by
+  have hc := c.ne_zero
+  have hΔc : (c • L).g₂ ^ 3 - 27 * (c • L).g₃ ^ 2 = (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) / (c : ℂ) ^ 12 := by
+    rw [g₂_smul, g₃_smul]
+    field_simp
+  rw [hΔc, weierstrassP_smul, g₂_smul, g₃_smul, div_div_eq_mul_div]
+  field_simp
 
 /-- `℘'(c z; c Λ) = c⁻³ ℘'(z; Λ)`. -/
 @[simp]

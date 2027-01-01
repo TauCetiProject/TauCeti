@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import Mathlib.Analysis.Normed.Field.ProperSpace
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # A number field is discrete in its adele ring
@@ -51,6 +51,8 @@ additive fact underlying the compactness of the norm-one idele class group.
   contains finitely many elements of `K`.
 * `TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact`: a compact set of adelic
   vectors contains finitely many rational vectors.
+* `TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact_prod`: only finitely many rational
+  vectors have their infinite and finite adelic images in given compact sets.
 
 ## References
 
@@ -121,9 +123,6 @@ theorem adeleBox_subset_closedAdeleBox (r : ℝ≥0) : adeleBox K r ⊆ closedAd
 
 /-- The closed box of radius `r` of adeles is compact. -/
 theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) := by
-  have hball (w : InfinitePlace K) : IsCompact (Metric.closedBall (0 : w.Completion) r) :=
-    haveI := ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace w.Completion
-    isCompact_closedBall 0 r
   have hset : closedAdeleBox K r =
       ((Set.univ.pi fun w : InfinitePlace K ↦ Metric.closedBall (0 : w.Completion) r :
         Set (InfiniteAdeleRing K)) ×ˢ (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])) := by
@@ -132,7 +131,7 @@ theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) 
     rw [mem_closedAdeleBox, Set.mem_prod, Set.mem_univ_pi, SetLike.mem_coe]
     simp only [Metric.mem_closedBall, dist_zero_right]
   rw [hset]
-  exact (isCompact_univ_pi hball).prod FiniteAdeleRing.isCompact_integralAdeles
+  exact (isCompact_univ_pi_closedBall K r).prod FiniteAdeleRing.isCompact_integralAdeles
 
 variable {K} in
 /-- The only element of a number field whose adele has norm less than `1` at every infinite place
@@ -221,5 +220,18 @@ theorem finite_setOf_comp_mem_of_isCompact {ι : Type*} [Finite ι] {s : Set (ι
   refine (Set.Finite.pi' fun i ↦ finite_preimage_algebraMap_of_isCompact
     (hs.image (continuous_apply i))).subset fun x hx i ↦ ?_
   exact ⟨_, hx, rfl⟩
+
+/-- Only finitely many rational vectors have their infinite and finite adelic images in given
+compact sets. -/
+theorem finite_setOf_comp_mem_of_isCompact_prod {ι : Type*} [Finite ι]
+    {B : Set (ι → InfiniteAdeleRing K)} {C : Set (ι → 𝔸ᶠ[K])}
+    (hB : IsCompact B) (hC : IsCompact C) :
+    {x : ι → K | algebraMap K (InfiniteAdeleRing K) ∘ x ∈ B ∧
+      algebraMap K 𝔸ᶠ[K] ∘ x ∈ C}.Finite := by
+  refine (finite_setOf_comp_mem_of_isCompact
+    ((hB.prod hC).image (adelicVectorEquiv (𝓞 K) K ι).continuous)).subset fun x hx ↦
+      ⟨(_, _), hx, funext fun i ↦ (adelicVectorEquiv_apply _ i).trans ?_⟩
+  exact Prod.ext (AdeleRing.algebraMap_fst_def (𝓞 K) K _).symm
+    (AdeleRing.algebraMap_snd_def (𝓞 K) K _).symm
 
 end TauCeti.GlobalNumberFields

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 
 /-!
@@ -19,6 +20,8 @@ covariant derivative `∇` on `TM` to be compatible with `g`,
 `X (g (Y, Z)) = g (∇_X Y, Z) + g (Y, ∇_X Z)`,
 
 and to be a Levi-Civita connection of `g`, that is, torsion free and compatible with `g`.
+The canonical connection of a bundled Riemannian metric is Levi-Civita for its associated
+nondegenerate metric (`isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection`).
 
 The Koszul formula
 
@@ -52,7 +55,8 @@ the nondegenerate metric obtained from the bundled Riemannian metric.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.koszul`: the Koszul expression of `g`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible`: compatibility of a covariant
-  derivative on `TM` with `g`.
+  derivative on `TM` with `g`; for `k ≠ 0` such a derivative preserves the pairing `g`
+  (`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.preservesPairing`).
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.two_apply_eq_koszul` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.isMetricCompatible_and_isTorsionFree_iff`: the
   Koszul formula for a torsion-free connection compatible with a metric of any regularity on a
@@ -71,6 +75,9 @@ the nondegenerate metric obtained from the bundled Riemannian metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.uniqueness` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.difference_eq_zero`:
   uniqueness of the Levi-Civita connection of `g` on differentiable vector fields.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isMetricCompatible_ofRiemannianBundle_iff`:
+  compatibility with the metric of a Riemannian bundle, regarded as a nondegenerate metric, is
+  `CovariantDerivative.IsMetricCompatible`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner`:
   for a metric given by a Riemannian bundle instance, the comparison with
   `CovariantDerivative.IsLeviCivitaConnection`.
@@ -236,6 +243,15 @@ theorem IsMetricCompatible.mvfderiv_eq (h : g.IsMetricCompatible cov) (hY : MDif
     mvfderiv I (fun y ↦ g y (Y y) (Z y)) x v = g x (cov Y x v) (Z x) + g x (Y x) (cov Z x v) :=
   h hY hZ v
 
+/-- A connection compatible with a nondegenerate metric of class `C^k`, `k ≠ 0`, preserves the
+pairing given by the metric. -/
+theorem IsMetricCompatible.preservesPairing (h : g.IsMetricCompatible cov) (hk : k ≠ 0) :
+    cov.PreservesPairing fun x ↦ (g x).toBilinForm where
+  mdifferentiableAt _ _ _ hY hZ := by
+    simpa only [ContinuousLinearMap.toBilinForm_apply] using g.mdifferentiableAt_apply hk hY hZ
+  mvfderiv_eq _ _ _ hY hZ v := by
+    simpa only [ContinuousLinearMap.toBilinForm_apply] using h.mvfderiv_eq hY hZ v
+
 /-- Compatibility with a nondegenerate metric may be tested along differentiable vector fields
 `X` rather than along arbitrary tangent vectors. -/
 theorem isMetricCompatible_iff :
@@ -340,6 +356,15 @@ theorem isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree :
   ⟨fun h ↦ ⟨h.isMetricCompatible, h.isTorsionFree⟩,
     fun h ↦ ⟨h.1, (cov.isTorsionFree_iff_torsion_eq_zero).mp h.2⟩⟩
 
+/-- Two nondegenerate metrics with the same values, possibly of different regularity classes, have
+the same Levi-Civita connections. -/
+theorem isLeviCivitaConnection_iff_of_forall_apply_eq {l : ℕ∞ω}
+    {g' : ContMDiffNondegenerateMetric (I := I) (M := M) l}
+    (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) :
+    g.IsLeviCivitaConnection cov ↔ g'.IsLeviCivitaConnection cov := by
+  simp only [isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree,
+    isMetricCompatible_def, h]
+
 /-- The covariant derivative of a nondegenerate metric along one of its Levi-Civita connections
 vanishes. -/
 theorem IsLeviCivitaConnection.derivBilinearTensor_eq_zero
@@ -383,6 +408,16 @@ theorem IsLeviCivitaConnection.difference_eq_zero (h : g.IsLeviCivitaConnection 
 
 /-! ### The positive-definite specialization -/
 
+/-- A connection is compatible with the metric of a smooth Riemannian bundle, regarded as a
+nondegenerate metric, exactly when it is compatible with the Riemannian metric. -/
+@[simp]
+theorem isMetricCompatible_ofRiemannianBundle_iff
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    (ofRiemannianBundle I M).IsMetricCompatible cov ↔
+      cov.IsMetricCompatible (M := M) (V := TangentSpace I) :=
+  isMetricCompatible_iff_of_apply_eq_inner (ofRiemannianBundle_apply I M)
+
 /-- For a metric whose pairing is the inner product of a Riemannian bundle instance, its
 Levi-Civita connections are those of Mathlib's `CovariantDerivative.IsLeviCivitaConnection`. -/
 theorem isLeviCivitaConnection_iff_of_apply_eq_inner
@@ -408,29 +443,26 @@ end LeviCivita
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 
-namespace Bundle.ContMDiffRiemannianMetric
-
 open TauCeti.Manifold
+
+namespace Bundle.ContMDiffRiemannianMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- The Levi-Civita connection of a `C¹` or more regular bundled Riemannian metric also serves
-as the Levi-Civita connection of its associated nondegenerate metric. -/
-theorem isLeviCivitaConnection_toNondegenerateMetric {n : ℕ∞ω}
-    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (hg : 1 ≤ n) :
-    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    g.toNondegenerateMetric.IsLeviCivitaConnection
-      (CovariantDerivative.leviCivitaConnection I M) := by
+
+/-- The bundled connection is Levi-Civita for the associated nondegenerate metric. -/
+theorem isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection
+    [IsManifold I ∞ M] {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (hn : 1 ≤ n) : g.toNondegenerateMetric.IsLeviCivitaConnection (g.leviCivitaConnection hn) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hg
+    IsContMDiffRiemannianBundle.of_le hn
   exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
     fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
       (g.inner_riemannianBundle x v w).symm).2
-    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+    (g.isLeviCivitaConnection_leviCivitaConnection hn)
 
 end Bundle.ContMDiffRiemannianMetric

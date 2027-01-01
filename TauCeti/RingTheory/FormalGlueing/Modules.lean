@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.Ext.Map.Surjective
-import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Pullback
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.FormalGlueing.ExtensionComparison
@@ -121,7 +120,8 @@ theorem exists_extension_of_injective_liftBaseChange
   let ψ := c.liftBaseChange S
   have hQ_bc : IsBaseChange S
       ((LinearMap.id : (N ⧸ ψ.range) →ₗ[S] (N ⧸ ψ.range)).restrictScalars R) := by
-    refine TauCeti.isBaseChange_of_primaryComponent_eq_top hI (Submodule.eq_top_iff'.mpr fun q ↦ ?_)
+    refine TauCeti.isBaseChange_of_primaryComponent_eq_top hI.2
+      (Submodule.eq_top_iff'.mpr fun q ↦ ?_)
     obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hQ_tors ▸ Submodule.mem_top (x := q))
     refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, (Submodule.mem_torsionBySet_iff _ _).mpr ?_⟩
     rintro ⟨s, hs⟩
@@ -204,7 +204,7 @@ theorem exists_extension_ker_coprod_of_formalGlueing
   let c := (LinearMap.snd R M N).domRestrict K
   let ψ := c.liftBaseChange S
   have hψ_inj : Injective ψ :=
-    injective_liftBaseChange_snd_ker_coprod_of_formalGlueing f g hf_inj G hG
+    injective_liftBaseChange_snd_ker_coprod_of_formalGlueing f g hf_inj G hG.2
       fun r hr ↦ (hg r hr).1
   have hψ_loc (r : R) (hr : r ∈ G) :
       Surjective (LocalizedModule.map (.powers (algebraMap R S r)) ψ) := by
@@ -212,14 +212,8 @@ theorem exists_extension_ker_coprod_of_formalGlueing
     exact surjective_localizedMap_liftBaseChange_snd_ker_coprod f g (.powers r)
       (by rw [Algebra.algebraMapSubmonoid_powers]; exact hf_surj r hr)
       (by rw [Algebra.algebraMapSubmonoid_powers]; exact hg r hr)
-  have hQ_tors : I.primaryComponent (N ⧸ ψ.range) = ⊤ := by
-    rw [Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized]
-    intro r hr
-    have hS : Subsingleton (LocalizedModule (.powers (algebraMap R S r)) (N ⧸ ψ.range)) :=
-      (ψ.localizedMap_surjective_iff_subsingleton_localized_coker _).mp (hψ_loc r hr)
-    rw [← Algebra.algebraMapSubmonoid_powers] at hS
-    exact (LocalizedModule.restrictScalarsEquiv (.powers r) S (N ⧸ ψ.range)).subsingleton
-  exact exists_extension_of_injective_liftBaseChange c I ⟨G, rfl⟩ hG hψ_inj hQ_tors
+  exact exists_extension_of_injective_liftBaseChange c I ⟨G, rfl⟩ hG hψ_inj
+    (Ideal.primaryComponent_span_coker_eq_top_of_surjective_localizedMap ψ hψ_loc)
 
 /-- **Formal gluing of modules (Stacks 05ER, essential surjectivity).** Given `f : M →ₗ[R] P` and
 `g : N →ₗ[S] P` such that `f.liftBaseChange S` is injective and becomes surjective on every
@@ -256,11 +250,8 @@ theorem exists_formalGlueing_module
   let K := (f.coprod (-g.restrictScalars R)).ker
   let b := (LinearMap.fst R M N).domRestrict K
   let c := (LinearMap.snd R M N).domRestrict K
-  have hi_bij (r : R) (hr : r ∈ G) : Bijective (LocalizedModule.map (.powers r) i) := by
-    refine ⟨LocalizedModule.map_injective _ _ hi_inj, ?_⟩
-    rw [i.localizedMap_surjective_iff_subsingleton_localized_coker]
-    exact (Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized
-      (G := G) (M := E ⧸ i.range)).mp hE_tors r hr
+  have hi_bij (r : R) (hr : r ∈ G) : Bijective (LocalizedModule.map (.powers r) i) :=
+    Ideal.bijective_localizedMap_of_primaryComponent_eq_top hi_inj hE_tors (Ideal.subset_span hr)
   have hb_bij (r : R) (hr : r ∈ G) : Bijective (LocalizedModule.map (.powers r) b) :=
     bijective_localizedMap_fst_ker_coprod f g (.powers r)
       (by rw [Algebra.algebraMapSubmonoid_powers]; exact hg r hr)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.ClosedOrbit
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Geometry.Manifold.Flow.Complete
 
 /-!
 # Circle parametrizations of periodic trajectories on manifolds
@@ -29,6 +30,8 @@ trajectories of `TauCeti.globalFlow`.
   `v`, `c.circleMap` has manifold derivative `r ↦ r • v (c.circleMap θ)` at every `θ`.
 * `TauCeti.contMDiff_circleMap_globalFlow`, `TauCeti.hasMFDerivAt_circleMap_globalFlow`:
   specialization to periodic trajectories of `TauCeti.globalFlow`.
+* `TauCeti.isClosed_setOf_exists_isMIntegralCurve_periodic`: on a compact manifold the periods of
+  the closed trajectories of a vector field form a closed set.
 
 ## References
 
@@ -104,5 +107,27 @@ theorem hasMFDerivAt_circleMap_globalFlow
     HasMFDerivAt 𝓘(ℝ) I c.circleMap θ
       ((1 : ℝ →L[ℝ] ℝ).smulRight (v (c.circleMap θ))) :=
   c.hasMFDerivAt_circleMap (isMIntegralCurve_globalFlow hv hcomplete c.point) θ
+
+omit [CompleteSpace E] in
+include hv in
+/-- **The periods of the closed trajectories of a vector field on a compact manifold form a closed
+set.** For a `C¹` vector field `v` on a compact boundaryless Hausdorff manifold, the set of all `T`
+for which `v` has a `T`-periodic integral curve is closed in `ℝ`. Constant curves count, so the set
+is all of `ℝ` as soon as `v` has a zero, and it always contains `0` on a nonempty manifold. -/
+theorem isClosed_setOf_exists_isMIntegralCurve_periodic [CompactSpace M] :
+    IsClosed {T : ℝ | ∃ γ : ℝ → M, IsMIntegralCurve γ v ∧ Function.Periodic γ T} := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · convert isClosed_empty using 1
+    exact Set.eq_empty_iff_forall_notMem.2 fun _ ⟨γ, _⟩ ↦ isEmptyElim (γ 0)
+  have := CompleteSpace.of_locallyCompact_manifold M I
+  set ϕ := globalFlow v hv (isCompleteVectorField_of_compactSpace hv)
+  convert ϕ.isClosed_setOf_exists_apply_eq using 1
+  ext T
+  constructor
+  · rintro ⟨γ, hγ, hT⟩
+    exact ⟨γ 0, by rw [globalFlow_eq_of_isMIntegralCurve hv _ hγ, ← hT 0, zero_add]⟩
+  · rintro ⟨x, hx⟩
+    exact ⟨fun t ↦ ϕ t x, isMIntegralCurve_globalFlow hv _ x, fun t ↦ by
+      simp only [ϕ.map_add, hx]⟩
 
 end TauCeti

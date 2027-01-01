@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Markoff.Rotation
+public import TauCeti.NumberTheory.Markoff.Rotation.Basic
 public import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -17,7 +18,9 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 /-!
 # Parametrizing Markoff–Hurwitz conics
 
-Fix coordinate `i` at `a` on the surface of coefficient `c` and level `k`. If the rotation
+Fix coordinate `i` at `a` on the surface of coefficient `c` and level `k`. Over a finite ring
+these slices partition the nonzero points of the surface, so their sizes add up to the number of
+nonzero points. If the rotation
 has distinct eigenvalues `μ` and `μ⁻¹`, the two moving coordinates have the form
 `(t + u, μ t + μ⁻¹ u)`. The conic equation fixes the product `t u` at
 `markoffHurwitzConicKappa c k a`. Rotation multiplies `t` by `μ`.
@@ -37,6 +40,25 @@ in `TauCeti.FieldTheory.Finite.FrobeniusFixed`.
 public section
 
 namespace TauCeti
+
+section Slices
+
+variable {R : Type*} [CommRing R] [Fintype R]
+
+/-- The nonzero points of a level surface are the disjoint union of its conic slices
+`x i = a`, so their number is the sum of the slice sizes. -/
+theorem ncard_markoffHurwitzSet_diff_singleton_zero_eq_sum (c k : R) (i : Fin 3) :
+    (markoffHurwitzSet 3 c k \ {0}).ncard = ∑ a : R, (markoffHurwitzConic c k i a).ncard := by
+  classical
+  rw [Set.ncard_eq_toFinset_card', Finset.card_eq_sum_card_fiberwise (f := fun x ↦ x i)
+    (t := Finset.univ) fun _ _ ↦ Finset.mem_univ _]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [← Set.ncard_coe_finset]
+  congr 1
+  ext x
+  simp +contextual [and_assoc]
+
+end Slices
 
 variable {i : Fin 3}
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
@@ -234,19 +256,17 @@ theorem bijOn_markoffHurwitzConicParam_of_notMem_range
     rw [Set.mem_ofPred_eq, pow_succ', markoffHurwitzConicParam_pow_card hμ hns]
     exact markoffHurwitzConicParam_mul_sub hx hμ hd
   intro t ht
-  let F := _root_.FiniteField.frobeniusAlgHom K L
-  have hp : t * F t = algebraMap K L (markoffHurwitzConicKappa c k a) := by
-    simpa only [Set.mem_ofPred_eq, pow_succ', F, _root_.FiniteField.frobeniusAlgHom_apply] using ht
-  have hn := left_ne_zero_of_mul (hp.trans_ne (by simp [hk, hd]))
-  have hff : F (F t) = t := by
-    apply mul_left_cancel₀ ((map_ne_zero_iff F F.injective).mpr hn)
-    rw [← map_mul, hp, AlgHom.commutes, mul_comm, hp]
-  refine mem_image_markoffHurwitzConicParam_of_mul_eq hμ hd hn hp ?_ ?_ i
-  · rw [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap,
-      ← _root_.FiniteField.frobeniusAlgHom_apply, map_add, hff, add_comm]
-  · rw [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap,
-      ← _root_.FiniteField.frobeniusAlgHom_apply, map_add, map_mul, map_mul, map_inv₀,
-      hf, inv_inv, hff, add_comm]
+  rw [Set.mem_ofPred_eq, ← Nat.card_eq_fintype_card] at ht
+  have hn := (pow_ne_zero_iff (Nat.succ_ne_zero _)).mp (ht.trans_ne (by simp [hk, hd]))
+  refine mem_image_markoffHurwitzConicParam_of_mul_eq hμ hd hn (mul_div_cancel₀ _ hn)
+    (FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq ht) ?_ i
+  have hμ0 : μ ≠ 0 := fun h ↦ hns ⟨0, by rw [map_zero, h]⟩
+  have hμ1 : μ ^ (Nat.card K + 1) = 1 := by
+    rw [Nat.card_eq_fintype_card, pow_succ, ← _root_.FiniteField.frobeniusAlgHom_apply,
+      hf, inv_mul_cancel₀ hμ0]
+  rw [inv_mul_eq_div, div_div, mul_comm t μ]
+  apply FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq
+  rw [mul_pow, hμ1, one_mul, ht]
 
 end Nonsplit
 
@@ -383,15 +403,12 @@ theorem ncard_markoffHurwitzConic_of_zero_or_sq_eq_four [Finite K] (hK : ringCha
   let := Fintype.ofFinite K
   rw [ncard_exceptional_conic h, Nat.card_eq_fintype_card, Set.ncard_eq_toFinset_card']
   have hs := quadraticChar_card_sqrts hK (-1)
+  rw [quadraticChar_neg_one_eq_ite] at hs
   by_cases hq : Fintype.card K % 4 = 3
-  · rw [ite_eq_left hq]
-    rw [quadraticChar_neg_one_iff_not_isSquare.mpr (by
-      rw [_root_.FiniteField.isSquare_neg_one_iff]; exact not_not.mpr hq)] at hs
+  · rw [ite_eq_left hq] at hs ⊢
     have hz : {s : K | s ^ 2 = -1}.toFinset.card = 0 := by omega
     rw [hz, zero_mul]
-  · rw [ite_eq_right hq]
-    rw [(quadraticChar_one_iff_isSquare (neg_ne_zero.mpr (one_ne_zero (α := K)))).mpr
-      (_root_.FiniteField.isSquare_neg_one_iff.mpr hq)] at hs
+  · rw [ite_eq_right hq] at hs ⊢
     congr 1
     omega
 

@@ -69,8 +69,6 @@ The shells are symmetric in `s` and `t`, so for `W` the whole plane they decompo
   decomposition of a double integral, over the plane or over a region, along the shells `ρ = 2ʲ`.
 * `TauCeti.enorm_setIntegral_le_tsum_timeShell_inter`: the integral over a region is at most the
   sum of the absolute values of its shell pieces.
-* `TauCeti.setIntegral_inner_eq_conj`: exchanging the arguments of a pairing over a region
-  conjugates it and reflects the region.
 * `TauCeti.setLIntegral_timeShell_enorm_inner_adjoint_le`: the bound at equal exponents.
 * `TauCeti.enorm_setIntegral_inner_adjoint_le_of_subset_timeShell`,
   `TauCeti.enorm_setIntegral_inner_adjoint_le_of_subset_timeShell'`: the bounds with an energy
@@ -211,17 +209,6 @@ theorem enorm_setIntegral_le_tsum_timeShell_inter {E : Type*} [NormedAddCommGrou
   rw [← (hasSum_setIntegral_timeShell_inter hW hf).tsum_eq]
   exact eNorm_tsum_le_tsum_eNorm
 
-/-- The pairing of two time-dependent vectors over a region `W` of pairs of times is the
-conjugate of the pairing with the arguments exchanged over the reflected region. -/
-theorem setIntegral_inner_eq_conj {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
-    [InnerProductSpace 𝕜 V] (W : Set (ℝ × ℝ)) (f g : ℝ → V) :
-    ∫ z in W, ⟪f z.1, g z.2⟫_𝕜 ∂(volume.prod volume) =
-      starRingEnd 𝕜 (∫ z in Prod.swap ⁻¹' W, ⟪g z.1, f z.2⟫_𝕜 ∂(volume.prod volume)) := by
-  rw [← integral_conj]
-  conv_lhs => rw [← Measure.measurePreserving_swap.setIntegral_preimage_emb
-    MeasurableEquiv.prodComm.measurableEmbedding _ W]
-  simp only [Prod.fst_swap, Prod.snd_swap, inner_conj_symm]
-
 variable {𝕜 X E H : Type*} [RCLike 𝕜] {mX : MeasurableSpace X} {μ : Measure X}
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
@@ -300,7 +287,7 @@ theorem setLIntegral_timeShell_enorm_inner_adjoint_le {r r' : ℝ≥0∞} [r'.Ho
         exact lintegral_congr fun s ↦ lintegral_const_mul'' _ (hinner s)
     _ ≤ c * (ENNReal.ofReal (2 * (2 * ρ)) * eLpNorm a 2 * eLpNorm b 2) := by
         gcongr
-        exact lintegral_lintegral_mul_indicator_ball_mul_le ha hb (2 * ρ)
+        exact lintegral_lintegral_mul_indicator_ball_mul_le (2 * ρ)
     _ = _ := by
         rw [h4, hpow]
         ring

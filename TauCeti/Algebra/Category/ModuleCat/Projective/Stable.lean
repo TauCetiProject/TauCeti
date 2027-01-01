@@ -50,7 +50,7 @@ theorem indecomposable_projectiveStableFunctor_obj_iff (M : ModuleCat.{v} A)
     rw [TauCeti.ExactStructure.isZero_projectiveStableFunctor_obj_iff,
       TauCeti.ExactStructure.abelian_isProjective_iff]
   exact ⟨fun h ↦ h.1 ∘ hzero.mpr,
-    fun h ↦ (S).indecomposable_obj_of_map_surjective_of_isLocalRing_end
+    fun h ↦ (S).indecomposable_obj_of_map_surjective_of_isLocalRing_end (X := M)
       (h ∘ hzero.mp) (S).map_surjective⟩
 
 /-- The projective stable quotient reflects invertibility between non-projective,

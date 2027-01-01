@@ -20,6 +20,8 @@ are the statements on descent to a finite stage.
 
 ## Main definitions
 
+* `CategoryTheory.Pseudofunctor.ιCocone`: the canonical pseudo-cocone.
+
 * `TauCeti.CategoryTheory.FilteredTwoColimit.desc`: the induced functor.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompDescIso`: the isomorphism
   `ι j ⋙ desc c ≅ c.app j`.
@@ -30,7 +32,8 @@ are the statements on descent to a finite stage.
 
 * `TauCeti.CategoryTheory.FilteredTwoColimit.faithful_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.full_desc_iff`,
-  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`: the criteria.
+  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_iff`: the criteria.
 
 ## References
 
@@ -41,6 +44,40 @@ are the statements on descent to a finite stage.
 public section
 
 universe w' w v' u' v u
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory TauCeti.CategoryTheory.FilteredTwoColimit
+
+variable {J : Type u} [Category.{v} J] (F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'})
+  [IsFilteredOrEmpty J]
+
+/-- The canonical pseudo-cocone of stage inclusions into the filtered 2-colimit. -/
+@[expose, implicit_reducible]
+noncomputable def ιCocone :
+    Cocone F (TauCeti.CategoryTheory.FilteredTwoColimit F) where
+  app := ι F
+  iso a := ιCompIso a
+  iso_comp_hom_app a b ab h X := ιCompIso_comp_hom_app a b ab h X
+
+/-- The legs of the canonical pseudo-cocone are the stage inclusions. -/
+@[simp]
+theorem ιCocone_app (i : J) : (ιCocone F).app i = ι F i := (rfl)
+
+/-- Its transition isomorphisms are the canonical comparisons of stage inclusions. -/
+@[simp]
+theorem ιCocone_iso {i j : J} (a : i ⟶ j) :
+    (ιCocone F).iso a = ιCompIso (F := F) a := (rfl)
+
+/-- Fullness of a stage inclusion gives fullness of the corresponding canonical leg. -/
+instance full_ιCocone_app (i : J) [(ι F i).Full] : ((ιCocone F).app i).Full :=
+  ‹(ι F i).Full›
+
+/-- Faithfulness of a stage inclusion gives faithfulness of the corresponding canonical leg. -/
+instance faithful_ιCocone_app (i : J) [(ι F i).Faithful] : ((ιCocone F).app i).Faithful :=
+  ‹(ι F i).Faithful›
+
+end CategoryTheory.Pseudofunctor
 
 namespace TauCeti.CategoryTheory.FilteredTwoColimit
 
@@ -206,5 +243,23 @@ theorem essSurj_desc_iff :
   · refine fun h ↦ ⟨fun d ↦ ?_⟩
     obtain ⟨j, X, e⟩ := h d
     exact ⟨(ι F j).obj X, e⟩
+
+/-- The induced functor is an equivalence exactly when morphisms between values of the
+pseudo-cocone descend to a later stage, uniquely up to a still later stage, and every object comes
+from a stage. -/
+theorem isEquivalence_desc_iff :
+    (desc c).IsEquivalence ↔
+      (∀ ⦃k : J⦄ ⦃X Y : F.obj (.mk k)⦄ (f g : X ⟶ Y), (c.app k).map f = (c.app k).map g →
+        ∃ (l : J) (a : k ⟶ l),
+          (F.map a.toLoc).toFunctor.map f = (F.map a.toLoc).toFunctor.map g) ∧
+      (∀ ⦃i j : J⦄ (X : F.obj (.mk i)) (Y : F.obj (.mk j))
+        (g : (c.app i).obj X ⟶ (c.app j).obj Y),
+        ∃ (k : J) (a : i ⟶ k) (b : j ⟶ k)
+          (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y),
+          (c.iso a).inv.app X ≫ (c.app k).map φ ≫ (c.iso b).hom.app Y = g) ∧
+      ∀ d : D, ∃ (j : J) (X : F.obj (.mk j)), Nonempty ((c.app j).obj X ≅ d) := by
+  rw [← faithful_desc_iff, ← full_desc_iff, ← essSurj_desc_iff]
+  exact ⟨fun h ↦ ⟨h.faithful, h.full, h.essSurj⟩,
+    fun ⟨hf, hF, he⟩ ↦ { faithful := hf, full := hF, essSurj := he }⟩
 
 end TauCeti.CategoryTheory.FilteredTwoColimit

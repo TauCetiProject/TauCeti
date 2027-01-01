@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 public import TauCeti.Algebra.Category.FGModuleCat.Finrank
-public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Basic
+public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Torsion
 import TauCeti.Algebra.Category.FGModuleCat.Exact
+import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Checks: weak stability functions
@@ -19,10 +21,12 @@ import TauCeti.Algebra.Module.Torsion.Basic
 * The zero charge is a weak stability function on any essentially small abelian category. Its
   zero-charge subcategory is everything (`zeroCharge_zero`), and every nonzero object is semistable
   of slope `+∞` (`isSemistable_zero`).
+* On finitely generated modules over a Noetherian ring `R`, in any universe in which `R` is small,
+  in particular on finite-dimensional vector spaces, no weak stability function has the charge
+  `Z([V]) = (Module.finrank R V : ℂ)` (`not_exists_centralCharge_eq_finrank`). This includes the
+  zero ring, over which every module is zero but has `Module.finrank` equal to `1`.
 * On finitely generated `k[x]`-modules, `Z = i·rank` is a weak stability function (`rank`) whose
-  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`). On finite-dimensional
-  vector spaces no weak stability function has charge `dim` (`not_exists_centralCharge_eq_finrank`):
-  the charge `1` of `k` has argument `0`.
+  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`).
 * With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes
   `0, 0, +∞` (`slope_xSequence`). So `μ(A) < μ(B)` holds while `μ(A) < μ(E)` fails
   (`slope_X₁_lt_slope_X₃_xSequence`): the strict see-saw holds only in the form of
@@ -33,6 +37,8 @@ import TauCeti.Algebra.Module.Torsion.Basic
   above the slope `0` of the quotient (`slope_inr_sumModule`). Yet every quotient of `k[x] ⊕ k` has
   slope at least `0 = μ(k[x] ⊕ k)` (`slope_sumModule_le_slope_cokernel`), so semistability cannot be
   tested on quotients alone.
+* For a nonnegative cut, the slope classes are the torsion and torsion-free modules. For a
+  negative cut they are all modules and the zero modules, respectively.
 -/
 
 public section
@@ -69,6 +75,35 @@ theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
     (zero C).slope_eq_top_of_zeroCharge h⟩
 
 end Zero
+
+/-! ### `Z = Module.finrank R` on finitely generated modules -/
+
+section Ring
+
+variable (R : Type u) [Ring R] [IsNoetherianRing R] [Small.{v} R]
+
+/-- **The charge `Z([V]) = (Module.finrank R V : ℂ)` is not a weak stability function** on finitely
+generated modules `V` over a Noetherian ring `R`, in any universe `v` in which `R` is small, in
+particular on finite-dimensional vector spaces. This includes the zero ring, over which every module
+is zero but has `Module.finrank` equal to `1` (`Module.finrank_subsingleton`). -/
+theorem not_exists_centralCharge_eq_finrank :
+    ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{v} R),
+      ∀ V : FGModuleCat.{v} R, W.centralCharge (AbelianK0.of V) = Module.finrank R V := by
+  rintro ⟨W, hW⟩
+  cases subsingleton_or_nontrivial R
+  · -- over the zero ring, `Shrink R` is a zero object: its class in `K₀` is `0`, its finrank `1`
+    have h := hW (FGModuleCat.of R (Shrink.{v} R))
+    rw [AbelianK0.of_eq_zero_of_isZero (FGModuleCat.isZero_iff_subsingleton.2
+      (Shrink.linearEquiv R R).toEquiv.subsingleton), map_zero, Module.finrank_subsingleton,
+      Nat.cast_one] at h
+    exact zero_ne_one h
+  · -- the charge of `R`, as the module `Shrink R` in universe `v`, would be `1`, of argument `0`
+    have h := W.arg_pos (FGModuleCat.of R (Shrink.{v} R))
+    rw [hW, (Shrink.linearEquiv R R).finrank_eq, Module.finrank_self, Nat.cast_one,
+      Complex.arg_one] at h
+    exact lt_irrefl 0 (h one_ne_zero)
+
+end Ring
 
 /-! ### `Z = i·rank` on finitely generated `k[x]`-modules -/
 
@@ -133,16 +168,6 @@ theorem finrank_eq_add_of_eq {M N P : FGModuleCat.{u} k[X]}
 theorem zeroCharge_rank_iff {M : FGModuleCat.{u} k[X]} :
     (rank k).zeroCharge M ↔ Module.IsTorsion k[X] M := by
   simp [rank_centralCharge_of, Complex.I_ne_zero, ← Module.finrank_eq_zero_iff_isTorsion]
-
-/-- **`Z = dim` is not a weak stability function** on finite-dimensional vector spaces: the charge
-of `k` would be `1`, of argument `0`. -/
-theorem not_exists_centralCharge_eq_finrank :
-    ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{u} k),
-      ∀ V : FGModuleCat.{u} k, W.centralCharge (AbelianK0.of V) = Module.finrank k V := by
-  rintro ⟨W, hW⟩
-  have h := W.arg_pos (FGModuleCat.of k k)
-  rw [hW, Module.finrank_self, Nat.cast_one, Complex.arg_one] at h
-  exact lt_irrefl 0 (h one_ne_zero)
 
 /-! ### The sequence `0 → x·k[x] → k[x] → k → 0` -/
 
@@ -279,6 +304,66 @@ theorem slope_sumModule_le_slope_cokernel {Y : FGModuleCat.{u} k[X]} (i : Y ⟶ 
     (rank k).slope (sumModule k) ≤ (rank k).slope (cokernel i) := by
   rw [slope_sumModule]
   exact zero_le_slope_rank k (cokernel i)
+
+/-! ### The torsion pair at a slope for `Z = i·rank` -/
+
+variable {b : ℝ} {M : FGModuleCat.{u} k[X]}
+
+/-- At a nonnegative cut, the torsion class consists of the torsion modules. -/
+theorem torsion_rank_iff_of_nonneg (hb : 0 ≤ b) :
+    (rank k).torsion b M ↔ Module.IsTorsion k[X] M := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (rank k).zeroCharge_le_torsion b M ((zeroCharge_rank_iff k).2 h)⟩
+  -- Apply the dual criterion for torsion quotients to M / 0.
+  let e := (⊥ : Submodule k[X] M).quotEquivOfEqBot rfl
+  refine Module.IsTorsion.of_surjective (f := e.toLinearMap) ?_ e.surjective
+  refine Submodule.isTorsion_quotient_of_forall_dual_eq_zero fun φ _ ↦ ?_
+  have hs : (rank k).slope (polynomialModule k) ≤ b := by
+    rw [slope_rank_of_finrank_ne_zero k (by simp)]
+    exact WithTop.coe_nonneg.mpr hb
+  have hz := h (FGModuleCat.ofHom φ : M ⟶ polynomialModule k)
+    ⟨(isStable_polynomial k).isSemistable, hs⟩
+  rw [FGModuleCat.hom_ext_iff, ObjectProperty.zero_hom, ModuleCat.hom_zero] at hz
+  exact (FGModuleCat.hom_hom_ofHom φ).symm.trans hz
+
+/-- At a nonnegative cut, the torsion-free class consists of the torsion-free modules. -/
+theorem torsionFree_rank_iff_of_nonneg (hb : 0 ≤ b) :
+    (rank k).torsionFree b M ↔ Module.IsTorsionFree k[X] M := by
+  constructor
+  · intro h
+    let T := Submodule.torsion k[X] M
+    let A := FGModuleCat.of k[X] T
+    have hA : (rank k).zeroCharge A := (zeroCharge_rank_iff k).2 Submodule.torsion_isTorsion
+    let f : A ⟶ M := FGModuleCat.ofHom T.subtype
+    have : Mono f := (FGModuleCat.mono_iff_injective f).2 T.subtype_injective
+    have hz := (rank k).isZero_of_zeroCharge_of_torsionFree b hA
+      (((rank k).torsionFree b).prop_of_mono f h)
+    exact Submodule.isTorsionFree_iff_torsion_eq_bot.mpr
+      (Submodule.subsingleton_iff_eq_bot.mp (FGModuleCat.isZero_iff_subsingleton.mp hz))
+  · intro h
+    rintro N f ⟨hs, hN⟩
+    have ht : Module.IsTorsion k[X] N := (torsion_rank_iff_of_nonneg k hb).mp
+      (ObjectProperty.torsion_of_prop_of_lt (rank k).IsSemistable (rank k).slope
+        (b : WithTop ℝ) hs hN)
+    refine FGModuleCat.hom_ext ?_
+    rw [ObjectProperty.zero_hom, ModuleCat.hom_zero]
+    exact LinearMap.ext fun x ↦ f.hom.hom.torsion_le_ker (@ht x)
+
+/-- At a negative cut, every module lies in the torsion class. -/
+theorem torsion_rank_eq_top_of_neg (hb : b < 0) : (rank k).torsion b = ⊤ := by
+  refine top_unique ?_
+  rintro M _ N _ ⟨_, hN⟩
+  exact (hb.not_ge (WithTop.coe_nonneg.mp ((zero_le_slope_rank k N).trans hN))).elim
+
+/-- At a negative cut, only zero modules are torsion-free. -/
+theorem torsionFree_rank_iff_of_neg (hb : b < 0) :
+    (rank k).torsionFree b M ↔ IsZero M := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ((rank k).torsionFree b).prop_of_isZero h⟩
+  apply (IsZero.iff_id_eq_zero M).2
+  apply (Preadditive.isSeparator_iff _).1 (FGModuleCat.isSeparator k[X])
+  intro f
+  rw [Category.comp_id]
+  have hb' : (b : WithTop ℝ) < 0 := by exact_mod_cast hb
+  exact h f ⟨(isStable_polynomial k).isSemistable, hb'.trans_le (zero_le_slope_rank k _)⟩
 
 end Rank
 

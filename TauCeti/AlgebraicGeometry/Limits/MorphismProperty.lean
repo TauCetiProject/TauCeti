@@ -8,10 +8,12 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Limits.Affine.Covering
 public import TauCeti.AlgebraicGeometry.Limits.Affine.SpreadOut
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 
+import TauCeti.AlgebraicGeometry.Limits.Descent
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.RingTheory.Flat.Models
 import TauCeti.RingTheory.RingHom.Etale
@@ -66,12 +68,19 @@ The first and last of these general statements are proved in
 * `CategoryTheory.Limits.IsLimit.exists_flat_pullback_snd` and
   `CategoryTheory.Limits.IsLimit.exists_flat_pullbackMap`: flatness is inherited from the limit
   by a finite stage, in absolute and relative form.
+* `CategoryTheory.Limits.IsLimit.exists_surjective_pullback_snd`: for a quasi-compact morphism
+  locally of finite presentation, surjectivity is inherited from the limit by a finite stage.
+* `CategoryTheory.Limits.IsLimit.exists_flat_surjective_isPullback`: a flat surjective
+  quasi-compact quasi-separated morphism to the limit, locally of finite presentation, is the base
+  change of one to a finite stage.
 
 ## References
 
 * The Stacks Project, Lemmas 32.8.7 ([Tag 04AI](https://stacks.math.columbia.edu/tag/04AI)),
-  32.8.9 ([Tag 0C0C](https://stacks.math.columbia.edu/tag/0C0C)) and
-  32.8.10 ([Tag 07RP](https://stacks.math.columbia.edu/tag/07RP)).
+  32.8.9 ([Tag 0C0C](https://stacks.math.columbia.edu/tag/0C0C)),
+  32.8.10 ([Tag 07RP](https://stacks.math.columbia.edu/tag/07RP)) and
+  32.10.1 ([Tag 01ZM](https://stacks.math.columbia.edu/tag/01ZM)).
+* A. Grothendieck, *Éléments de géométrie algébrique IV*, Troisième partie, Théorème 8.10.5 (vi).
 -/
 
 public section
@@ -262,5 +271,81 @@ theorem exists_flat_pullbackMap (hc : IsLimit c) {i : I} {X Y : Scheme.{u}} {p :
   exact ⟨j, a, h.1⟩
 
 end Flat
+
+section Surjective
+
+variable [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)]
+
+/-- **Surjectivity at a finite stage.** Let `S = lim Dᵢ` be a cofiltered limit of quasi-compact
+quasi-separated schemes with affine transition maps, and let `p : X ⟶ D_{i₀}` be quasi-compact and
+locally of finite presentation. If the base change of `p` to `S` is surjective, then so is its base
+change to some `Dⱼ`: the image of `p` is constructible by Chevalley's theorem, and the image of the
+limit lies in it (EGA IV₃, Théorème 8.10.5 (vi)). -/
+theorem exists_surjective_pullback_snd (hc : IsLimit c) {i₀ : I} {X : Scheme.{u}}
+    (p : X ⟶ D.obj i₀) [QuasiCompact p] [LocallyOfFinitePresentation p]
+    [Surjective (pullback.snd p (c.π.app i₀))] :
+    ∃ (j : I) (a : j ⟶ i₀), Surjective (pullback.snd p (D.map a)) := by
+  have hU : Topology.IsConstructible (Set.range p) := by
+    simpa only [Set.image_univ] using p.isConstructible_image Topology.IsConstructible.univ
+  have hS := (Surjective.surj (f := pullback.snd p (c.π.app i₀))).range_eq
+  rw [Scheme.Pullback.range_snd, Set.preimage_eq_univ_iff] at hS
+  obtain ⟨j, a, ha⟩ := Scheme.exists_range_subset_of_isConstructible_of_isLimit hc hU hS
+  refine ⟨j, a, ⟨?_⟩⟩
+  rw [← Set.range_eq_univ, Scheme.Pullback.range_snd, Set.preimage_eq_univ_iff]
+  exact ha
+
+-- The case of `exists_flat_surjective_isPullback` where every member is quasi-compact and
+-- quasi-separated.
+private theorem exists_flat_surjective_isPullback_allStages (hc : IsLimit c) (i₀ : I)
+    {V : Scheme.{u}} (q : V ⟶ c.pt) [LocallyOfFinitePresentation q] [QuasiCompact q]
+    [QuasiSeparated q] [Flat q] [Surjective q] :
+    ∃ (j : I) (_ : j ⟶ i₀) (T : Scheme.{u}) (r : T ⟶ D.obj j) (_ : LocallyOfFinitePresentation r)
+      (_ : QuasiCompact r) (_ : QuasiSeparated r) (_ : Flat r) (_ : Surjective r) (a : V ⟶ T),
+      IsPullback a q r (c.π.app j) := by
+  -- A finitely presented model `r` of `q` (Stacks 01ZM).
+  obtain ⟨j, tj, T, r, _, _, _, a, sq⟩ := hc.exists_isPullback_of_finitePresentation i₀ q
+  have hr : pullback.snd r (c.π.app j) = sq.isoPullback.inv ≫ q := by simp
+  have : Flat (pullback.snd r (c.π.app j)) := by rw [hr]; infer_instance
+  have : Surjective (pullback.snd r (c.π.app j)) := by rw [hr]; infer_instance
+  -- Flatness (Stacks 04AI) and surjectivity (EGA IV₃, Théorème 8.10.5 (vi)) hold at later stages,
+  -- and at a common one.
+  obtain ⟨j₁, a₁, h₁⟩ := hc.exists_flat_pullback_snd r
+  obtain ⟨j₂, a₂, h₂⟩ := hc.exists_surjective_pullback_snd r
+  obtain ⟨k, t₁, t₂, ht⟩ := IsCofiltered.cospan a₁ a₂
+  have : MorphismProperty.RespectsIso @Flat.{u} :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  have hf : Flat (pullback.snd r (D.map (t₁ ≫ a₁))) := by
+    rw [D.map_comp]
+    exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @Flat) _ _ _
+      (inferInstanceAs (Flat (pullback.snd (pullback.snd r (D.map a₁)) (D.map t₁))))
+  have hs : Surjective (pullback.snd r (D.map (t₁ ≫ a₁))) := by
+    rw [ht, D.map_comp]
+    exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @Surjective) _ _ _
+      (inferInstanceAs (Surjective (pullback.snd (pullback.snd r (D.map a₂)) (D.map t₂))))
+  obtain ⟨a', sq', -⟩ := c.exists_isPullback_pullback_snd (t₁ ≫ a₁) sq
+  exact ⟨k, t₁ ≫ a₁ ≫ tj, _, pullback.snd r (D.map (t₁ ≫ a₁)), inferInstance, inferInstance,
+    inferInstance, hf, hs, a', sq'⟩
+
+end Surjective
+
+/-- **Flat surjective finitely presented morphisms spread out.** Let `S = lim Dᵢ` be a cofiltered
+limit of schemes with affine transition maps, one of whose members `D_{i₀}` is quasi-compact and
+quasi-separated. Every flat surjective quasi-compact quasi-separated morphism `q : V ⟶ S`, locally
+of finite presentation, is the base change of a morphism `r : T ⟶ Dⱼ` with the same properties,
+for some `j ⟶ i₀`: `q` is the base change of a finitely presented model (Stacks 01ZM), which
+becomes flat (Stacks 04AI) and surjective (EGA IV₃, Théorème 8.10.5 (vi)) at a later stage. -/
+theorem exists_flat_surjective_isPullback (hc : IsLimit c) (i₀ : I) [CompactSpace (D.obj i₀)]
+    [QuasiSeparatedSpace (D.obj i₀)] {V : Scheme.{u}} (q : V ⟶ c.pt)
+    [LocallyOfFinitePresentation q] [QuasiCompact q] [QuasiSeparated q] [Flat q] [Surjective q] :
+    ∃ (j : I) (_ : j ⟶ i₀) (T : Scheme.{u}) (r : T ⟶ D.obj j) (_ : LocallyOfFinitePresentation r)
+      (_ : QuasiCompact r) (_ : QuasiSeparated r) (_ : Flat r) (_ : Surjective r) (a : V ⟶ T),
+      IsPullback a q r (c.π.app j) := by
+  -- Restrict to the members over `D_{i₀}`, which are quasi-compact and quasi-separated.
+  have hc' : IsLimit (c.whisker (Over.forget i₀)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
+  obtain ⟨j, -, T, r, _, _, _, _, _, a, sq⟩ :=
+    exists_flat_surjective_isPullback_allStages hc' (Over.mk (𝟙 i₀)) q
+  exact ⟨j.left, j.hom, T, r, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, a, sq⟩
 
 end CategoryTheory.Limits.IsLimit

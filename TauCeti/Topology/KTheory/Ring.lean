@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 public import TauCeti.Topology.KTheory.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Monoidal
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # The ring structure on topological `K⁰`
@@ -155,10 +156,7 @@ theorem trivialHom_mul (r s : LocallyConstant X ℤ) :
     trivialHom 𝕜 X (r * s) = trivialHom 𝕜 X r * trivialHom 𝕜 X s := by
   have hsplit (r : LocallyConstant X ℤ) :
       ∃ p q : LocallyConstant X ℕ, r = p.map (↑) - q.map (↑) :=
-    ⟨r.map Int.toNat, (-r).map Int.toNat, LocallyConstant.ext fun x ↦ by
-      simp only [LocallyConstant.map_apply, Function.comp_apply, FunLike.coe_sub, Pi.sub_apply,
-        FunLike.coe_neg, Pi.neg_apply]
-      omega⟩
+    ⟨r.map Int.toNat, (-r).map Int.toNat, r.map_toNat_sub_map_toNat_neg.symm⟩
   have hnat (p q : LocallyConstant X ℕ) :
       trivialHom 𝕜 X (p.map (↑) * q.map (↑)) =
         trivialHom 𝕜 X (p.map (↑)) * trivialHom 𝕜 X (q.map (↑)) := by
@@ -210,6 +208,14 @@ the corresponding integer multiple of the unit of `K⁰`. -/
 theorem trivialHom_intCast (n : ℤ) : trivialHom 𝕜 X n = n := by
   rw [← trivialRingHom_apply, map_intCast]
 
+/-- The class of the trivial bundle of constant rank `n` is `n`. -/
+@[simp]
+theorem of_trivial_const (n : ℕ) :
+    (SplitK0.of (trivial 𝕜 X (.const X n)) : TopologicalKZero 𝕜 X) = n := by
+  have h : (LocallyConstant.const X n).map ((↑) : ℕ → ℤ) = ((n : ℤ) : LocallyConstant X ℤ) :=
+    LocallyConstant.ext fun x ↦ by simp
+  rw [← trivialHom_map_natCast, h, trivialHom_intCast, Int.cast_natCast]
+
 end Trivial
 
 section Pullback
@@ -251,10 +257,7 @@ theorem pullbackRingHom_comp_trivialRingHom (f : C(X, Y)) :
       (trivialRingHom 𝕜 X).comp (LocallyConstant.comapRingHom f) :=
   RingHom.ext fun r ↦ by
     rw [RingHom.comp_apply, RingHom.comp_apply, pullbackRingHom_apply, trivialRingHom_apply,
-      trivialRingHom_apply, pullback_trivialHom]
-    -- `LocallyConstant.comapRingHom f r` is `r.comap f` by definition, and the pinned Mathlib has
-    -- no `_apply` lemma for `LocallyConstant.comapRingHom` to rewrite with.
-    rfl
+      trivialRingHom_apply, pullback_trivialHom, LocallyConstant.comapRingHom_apply]
 
 /-- Pullback sends the unit to the unit. -/
 @[simp]

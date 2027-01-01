@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Complex.SiegelDomain
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.BallDist
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Isometry
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Horoballs of the unit ball
@@ -45,6 +48,10 @@ that element: the level changes by a positive factor.
   to `0`, and have empty intersection.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.horosphericalHeight_ballMap`: the transformation rule of
   the height.
+* `TauCeti.abs_log_horosphericalHeight_sub_le`: the logarithm of the height is Lipschitz for the
+  distance `TauCeti.ballDist`.
+* `TauCeti.isLeast_ballDist_horosphericalHeight_eq`: the distance between the horospheres of
+  heights `c` and `c'` is `|log (c' / c)| / √2`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.image_ballMap_horoball`: `U(1, q)` maps horoballs to
   horoballs.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_image_ballMap_horoball_eq`: the
@@ -112,6 +119,17 @@ theorem horosphericalHeight_smul_self {b : V} (hb : ‖b‖ = 1) {r : ℝ} (hr :
     mul_one, sq_abs]
   field_simp
   ring
+
+/-- The height along the unit speed geodesic line `s ↦ tanh (s / √2) • b` ending at `b` is
+`exp (√2 * s)`. -/
+theorem horosphericalHeight_tanh_smul_self {b : V} (hb : ‖b‖ = 1) (s : ℝ) :
+    horosphericalHeight 𝕜 b ((Real.tanh (s / √2) : 𝕜) • b) = Real.exp (√2 * s) := by
+  have hs : √2 * s = s / √2 - -(s / √2) := by
+    field_simp
+    rw [Real.sq_sqrt zero_le_two]
+    ring
+  rw [horosphericalHeight_smul_self hb (Real.tanh_lt_one _), Real.one_add_tanh, Real.one_sub_tanh,
+    div_div_div_cancel_right₀ (Real.cosh_pos _).ne', ← Real.exp_sub, hs]
 
 /-- Every positive number is the height of a point of the open ball. -/
 theorem exists_horosphericalHeight_eq {b : V} (hb : ‖b‖ = 1) {c : ℝ} (hc : 0 < c) :
@@ -238,6 +256,118 @@ theorem image_ballMap_horoball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜
 
 end Matrix.indefiniteUnitaryGroup
 
+section Lipschitz
+
+open Matrix.GeneralLinearGroup Matrix.indefiniteUnitaryGroup
+
+/-- At a point `b` of the unit sphere, the height of `w` is at most `exp (√2 * d(0, w))`. -/
+private theorem log_horosphericalHeight_le {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q]
+    {b w : EuclideanSpace 𝕜 q} (hb : ‖b‖ = 1) (hw : ‖w‖ < 1) :
+    Real.log (horosphericalHeight 𝕜 b w) ≤ √2 * ballDist 0 w := by
+  have h0 := norm_nonneg w
+  have h1 : 1 - ‖w‖ ≤ ‖1 - ⟪b, w⟫_𝕜‖ := by
+    have h := norm_sub_norm_le (1 : 𝕜) ⟪b, w⟫_𝕜
+    have h' := norm_inner_le_norm (𝕜 := 𝕜) b w
+    rw [norm_one] at h
+    rw [hb, one_mul] at h'
+    linarith
+  have h2 : √2 * ballDist 0 w = Real.log ((1 + ‖w‖) / (1 - ‖w‖)) := by
+    rw [ballDist_zero_left, ← mul_assoc, Real.mul_self_sqrt zero_le_two,
+      Real.artanh_eq_half_log ⟨by linarith, hw.le⟩]
+    ring
+  rw [h2, horosphericalHeight_def]
+  refine Real.log_le_log (by rw [← horosphericalHeight_def]; exact horosphericalHeight_pos hb.le hw)
+    ?_
+  calc (1 - ‖w‖ ^ 2) / ‖1 - ⟪b, w⟫_𝕜‖ ^ 2 ≤ (1 - ‖w‖ ^ 2) / (1 - ‖w‖) ^ 2 := by
+        have : 0 < 1 - ‖w‖ := by linarith
+        gcongr
+        nlinarith
+    _ = (1 + ‖w‖) / (1 - ‖w‖) := by
+        have : 1 - ‖w‖ ≠ 0 := by linarith
+        field_simp
+        ring
+
+/-- **The logarithm of the height is Lipschitz for the distance on the ball**: at a point `b` of the
+unit sphere, `|log h(w') - log h(w)| ≤ √2 * d(w, w')`. So the horospheres of heights `c` and `c'`
+have distance at least `|log (c' / c)| / √2`. -/
+theorem abs_log_horosphericalHeight_sub_le {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q]
+    {b w w' : EuclideanSpace 𝕜 q} (hb : ‖b‖ = 1) (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) :
+    |Real.log (horosphericalHeight 𝕜 b w') - Real.log (horosphericalHeight 𝕜 b w)| ≤
+      √2 * ballDist w w' := by
+  classical
+  -- By symmetry one inequality is enough; move the first point to the origin.
+  have key {w w' : EuclideanSpace 𝕜 q} (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) :
+      Real.log (horosphericalHeight 𝕜 b w') - Real.log (horosphericalHeight 𝕜 b w) ≤
+        √2 * ballDist w w' := by
+    obtain ⟨g, rfl⟩ := exists_ballMap_zero_eq hw
+    obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
+    obtain ⟨a, ha, rfl⟩ := surjOn_ballMap_sphere g.property (mem_sphere_zero_iff_norm.2 hb)
+    rw [mem_sphere_zero_iff_norm] at ha
+    rw [mem_ball_zero_iff] at hx
+    have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
+    have hd := norm_ne_zero_iff.2 (ballMapDenom_ne_zero g.property ha.le)
+    rw [horosphericalHeight_ballMap g.property ha.le hx.le,
+      horosphericalHeight_ballMap g.property ha.le h0.le,
+      ballDist_ballMap g.property (ballMapDenom_ne_zero g.property h0.le)
+        (ballMapDenom_ne_zero g.property hx.le),
+      Real.log_mul (pow_ne_zero 2 hd) (horosphericalHeight_pos ha.le hx).ne',
+      Real.log_mul (pow_ne_zero 2 hd) (horosphericalHeight_pos ha.le h0).ne',
+      horosphericalHeight_def a 0]
+    simpa using log_horosphericalHeight_le ha hx
+  refine abs_sub_le_iff.2 ⟨key hw hw', ?_⟩
+  rw [ballDist_comm]
+  exact key hw' hw
+
+variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] {b w : EuclideanSpace 𝕜 q} {c c' : ℝ}
+
+/-- From every point `w` of the ball, some point of prescribed height `c'` at `b` has distance
+`|log (c' / c)| / √2`, where `c` is the height of `w`. No point of height `c'` is closer to `w`, by
+`TauCeti.abs_log_horosphericalHeight_sub_le`. -/
+theorem exists_horosphericalHeight_eq_and_ballDist_eq (hb : ‖b‖ = 1) (hw : ‖w‖ < 1)
+    (hc' : 0 < c') :
+    ∃ w' : EuclideanSpace 𝕜 q, ‖w'‖ < 1 ∧ horosphericalHeight 𝕜 b w' = c' ∧
+      ballDist w w' = |Real.log (c' / horosphericalHeight 𝕜 b w)| / √2 := by
+  classical
+  -- Move `w` to the origin, and follow the radius ending at the image `a` of `b`.
+  obtain ⟨g, rfl⟩ := exists_ballMap_zero_eq hw
+  obtain ⟨a, ha, rfl⟩ := surjOn_ballMap_sphere g.property (mem_sphere_zero_iff_norm.2 hb)
+  rw [mem_sphere_zero_iff_norm] at ha
+  have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
+  have hk : 0 < ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) a‖ ^ 2 :=
+    pow_pos (norm_pos_iff.2 (ballMapDenom_ne_zero g.property ha.le)) 2
+  have hh0 : horosphericalHeight 𝕜 a 0 = 1 := by simp [horosphericalHeight_def]
+  rw [horosphericalHeight_ballMap g.property ha.le h0.le, hh0, mul_one]
+  set k := ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) a‖ ^ 2
+  set s := Real.log (c' / k) / √2 with hs
+  have hx : ‖(Real.tanh (s / √2) : 𝕜) • a‖ < 1 := by
+    rw [norm_smul, ha, mul_one, RCLike.norm_ofReal]
+    exact Real.abs_tanh_lt_one _
+  refine ⟨ballMap (g : GL (Fin 1 ⊕ q) 𝕜) ((Real.tanh (s / √2) : 𝕜) • a),
+    mem_ball_zero_iff.1 (mapsTo_ballMap_ball g.property (mem_ball_zero_iff.2 hx)), ?_, ?_⟩
+  · rw [horosphericalHeight_ballMap g.property ha.le hx.le, horosphericalHeight_tanh_smul_self ha,
+      hs, mul_div_cancel₀ _ (by positivity), Real.exp_log (by positivity),
+      mul_div_cancel₀ _ hk.ne']
+  · have h := ballDist_tanh_smul (𝕜 := 𝕜) ha 0 s
+    rw [zero_div, Real.tanh_zero, RCLike.ofReal_zero, zero_smul, zero_sub, abs_neg] at h
+    rw [ballDist_ballMap g.property (ballMapDenom_ne_zero g.property h0.le)
+      (ballMapDenom_ne_zero g.property hx.le), h, hs, abs_div, abs_of_pos (by positivity : 0 < √2)]
+
+/-- **The distance between two horospheres** at a point `b` of the unit sphere: the least distance
+of a point of height `c` and a point of height `c'` is `|log (c' / c)| / √2`. -/
+theorem isLeast_ballDist_horosphericalHeight_eq (hb : ‖b‖ = 1) (hc : 0 < c) (hc' : 0 < c') :
+    IsLeast {d | ∃ w w' : EuclideanSpace 𝕜 q, (‖w‖ < 1 ∧ horosphericalHeight 𝕜 b w = c) ∧
+      (‖w'‖ < 1 ∧ horosphericalHeight 𝕜 b w' = c') ∧ ballDist w w' = d}
+      (|Real.log (c' / c)| / √2) := by
+  constructor
+  · obtain ⟨w, hw, rfl⟩ := exists_horosphericalHeight_eq (𝕜 := 𝕜) hb hc
+    obtain ⟨w', hw', hwc', hd⟩ := exists_horosphericalHeight_eq_and_ballDist_eq hb hw hc'
+    exact ⟨w, w', ⟨hw, rfl⟩, ⟨hw', hwc'⟩, hd⟩
+  · rintro _ ⟨w, w', ⟨hw, rfl⟩, ⟨hw', rfl⟩, rfl⟩
+    rw [div_le_iff₀' (by positivity), Real.log_div hc'.ne' hc.ne']
+    exact abs_log_horosphericalHeight_sub_le hb hw hw'
+
+end Lipschitz
+
 namespace Matrix.ProjectiveIndefiniteUnitaryGroup
 
 open Matrix.GeneralLinearGroup Matrix.indefiniteUnitaryGroup
@@ -256,7 +386,7 @@ theorem exists_image_ballMap_horoball_eq {b : sphere (0 : EuclideanSpace 𝕜 q)
   have hb : ‖(b : EuclideanSpace 𝕜 q)‖ ≤ 1 := by simp
   have := norm_pos_iff.2 (ballMapDenom_ne_zero g.property hb)
   exact ⟨‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ ^ 2, by positivity, fun c ↦ by
-    rw [image_ballMap_horoball g.property hb, mk_mem_stabilizer_iff.1 hg]⟩
+    rw [image_ballMap_horoball g.property hb, mk_mem_stabilizer_sphere_iff.1 hg]⟩
 
 end Matrix.ProjectiveIndefiniteUnitaryGroup
 

@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Ideal.Operations
 
 import TauCeti.RingTheory.Ideal.Span.Pair
 
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 
 /-!
 # Powers of weakly regular pairs
@@ -22,10 +22,14 @@ regular on `M`. Their powered scalar images intersect in `(aʳ bˢ)M`, without a
 assumption. For `M = R`, this gives the corresponding powered principal-ideal intersection.
 These results supply torsion-freeness of principal-adic completions, patching over
 `D(a) ∪ D(b)`, and powered principal intersections. In ideal form for `M = R`,
-`TauCeti.mem_span_singleton_of_mul_mem_swap` says that `a` is a nonzerodivisor modulo `(b)`,
+`TauCeti.mem_span_singleton_of_mul_mem_swap` says that `a` is a nonzerodivisor modulo `(b)`
+(`TauCeti.isSMulRegular_quotient_span_singleton_sup_of_swap` is the version relative to an ideal),
 `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_mk_quotient_span_pow` that it is one modulo
 every `(bⁿ)`, and `RingTheory.Sequence.IsWeaklyRegular.mem_span_singleton_pow_of_pow_mul_mem`
-that `bⁿ` is a nonzerodivisor modulo every `(a)ᵏ`.
+that `bⁿ` is a nonzerodivisor modulo every `(a)ᵏ`. If `M` is separated for the powers of `a`, then
+`b` is regular on `M` itself (`RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_right`). The second
+element of a weakly regular pair may be replaced by a divisor
+(`RingTheory.Sequence.IsWeaklyRegular.of_dvd_right`).
 Over a Noetherian local ring, a pair `a, b` extending `f` to a weakly regular sequence `f, a, b`
 stays weakly regular modulo every power of `f`
 (`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
@@ -56,6 +60,15 @@ open RingTheory.Sequence Module Pointwise
 section Pow
 
 variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
+
+/-- In a weakly regular pair the second element may be replaced by any of its divisors, for example
+by another generator of the ideal which it generates. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.of_dvd_right {a b c : R}
+    (h : IsWeaklyRegular M [a, b]) (hcb : c ∣ b) : IsWeaklyRegular M [a, c] := by
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff] at h ⊢
+  obtain ⟨d, rfl⟩ := hcb
+  rw [mul_comm] at h
+  exact ⟨h.1, IsSMulRegular.of_mul h.2⟩
 
 /-- An element `b` is regular on `M ⧸ a M` exactly when `a c = b m` forces `m ∈ a M`. -/
 theorem TauCeti.isSMulRegular_quotSMulTop_iff {a b : R} :
@@ -114,6 +127,25 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top 
   rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
   simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow_swap n 1
 
+/-- For a weakly regular pair `(a, b)` on `M`, the element `b` is regular on `M ⧸ aⁿ M` for
+every `n`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top_left {a b : R}
+    (h : IsWeaklyRegular M [a, b]) (n : ℕ) :
+    IsSMulRegular (M ⧸ (Ideal.span {a} ^ n • ⊤ : Submodule R M)) b := by
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+  simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow n 1
+
+/-- If `(a, b)` is a weakly regular pair on a module `M` which is separated for the powers of `a`,
+then `b` is regular on `M`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_right {a b : R}
+    [IsHausdorff (Ideal.span {a}) M] (h : IsWeaklyRegular M [a, b]) : IsSMulRegular M b := by
+  refine isSMulRegular_iff_right_eq_zero_of_smul.mpr fun m hm ↦ ?_
+  refine IsHausdorff.haus (I := Ideal.span {a}) inferInstance m fun n ↦ ?_
+  rw [SModEq.zero, ← Submodule.Quotient.mk_eq_zero]
+  refine isSMulRegular_iff_right_eq_zero_of_smul.mp
+    (h.isSMulRegular_quotient_pow_smul_top_left n) _ ?_
+  rw [← Submodule.Quotient.mk_smul, hm, Submodule.Quotient.mk_zero]
+
 /-- For a weakly regular pair `(a, b)` on `R`, the image of `a` is regular on `R ⧸ (bⁿ)` for
 every `n`. -/
 theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_mk_quotient_span_pow {a b : R}
@@ -150,6 +182,22 @@ theorem TauCeti.mem_span_singleton_of_mul_mem_swap {a b : R} (ha : IsLeftRegular
   have := h.isSMulRegular_quotient_pow_smul_top 1
   rw [pow_one, Ideal.smul_eq_mul, Ideal.mul_top, isSMulRegular_quotient_iff_mem_of_smul_mem] at this
   exact this z hz
+
+/-- If `a` is regular modulo `I` and `b` is regular modulo `(a) + I`, then `a` is regular modulo
+`(b) + I`: the swap of the weakly regular pair `(a, b)` on `R ⧸ I` in ideal form. -/
+theorem TauCeti.isSMulRegular_quotient_span_singleton_sup_of_swap {I : Ideal R} {a b : R}
+    (ha : IsSMulRegular (R ⧸ I) a) (hb : IsSMulRegular (R ⧸ (Ideal.span {a} ⊔ I)) b) :
+    IsSMulRegular (R ⧸ (Ideal.span {b} ⊔ I)) a := by
+  have hmem (r x : R) : Ideal.Quotient.mk I x ∈ Ideal.span {Ideal.Quotient.mk I r} ↔
+      x ∈ Ideal.span {r} ⊔ I := by
+    rw [← Ideal.mem_quotient_iff_mem_sup, Ideal.map_span, Set.image_singleton]
+  rw [isSMulRegular_quotient_iff_mem_of_smul_mem] at hb ⊢
+  refine fun f hf ↦ (hmem b f).mp (TauCeti.mem_span_singleton_of_mul_mem_swap
+    (a := Ideal.Quotient.mk I a) (fun x y hxy ↦ ha ?_) (Ideal.Quotient.mk_surjective.forall.mpr
+      fun z hz ↦ (hmem a z).mpr (hb z ((hmem a _).mp ?_))) ?_)
+  · simpa [Algebra.smul_def] using hxy
+  · simpa using hz
+  · simpa using (hmem b _).mpr hf
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 

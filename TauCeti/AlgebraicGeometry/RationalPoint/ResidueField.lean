@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Scheme.FixedStalkMap
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -24,9 +27,15 @@ More generally, the field-valued points with image `x` over `Spec k` correspond 
 
 * `AlgebraicGeometry.Scheme.exists_section_pullback_residueField`: the base change of `X` to the
   residue field `κ(x)` of a point `x` has a section over `Spec κ(x)`.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_and_isFinite_comp`: a point of a locally quasi-finite
+  scheme over `k` with values in a field is defined over a finite extension of `k`.
 * `AlgebraicGeometry.Scheme.residueFieldPointEquiv`: embeddings of `κ(x)` over `k` parameterize
   the points lying over `x`. Its inverse is characterized by
   `AlgebraicGeometry.Scheme.residueFieldPointEquiv_symm_eq_iff`.
+* `AlgebraicGeometry.Scheme.algebraMap_residueField_bijective_of_section`: at a `k`-rational point,
+  given by a section of the structure morphism, the residue field is `k`.
+* `AlgebraicGeometry.Scheme.algebraMap_residueField_eq_residueFieldRingEquivOfSection_symm`: the
+  algebra map `k → κ(x)` there is inverse to evaluation along the section.
 -/
 
 public section
@@ -52,6 +61,17 @@ theorem exists_section_pullback_residueField (x : X) :
   rw [X.fromSpecResidueField_comp_over (k := k), Category.id_comp]
 
 end Field
+
+/-- **Field-valued points of locally quasi-finite schemes are defined over finite extensions.** A
+morphism from the spectrum of a field `L` to a locally quasi-finite scheme over a field `k`, for
+instance a finite one, factors through the spectrum of a finite extension of `k`. -/
+theorem Hom.exists_comp_eq_and_isFinite_comp {k L : Type u} [Field k] [Field L] {X : Scheme.{u}}
+    (p : X ⟶ Spec (.of k)) [LocallyQuasiFinite p] (σ : Spec (.of L) ⟶ X) :
+    ∃ (F : Type u) (_ : Field F) (q : Spec (.of L) ⟶ Spec (.of F)) (j : Spec (.of F) ⟶ X),
+      q ≫ j = σ ∧ IsFinite (j ≫ p) :=
+  ⟨X.residueField (σ (IsLocalRing.closedPoint L)), inferInstance,
+    Spec.map (X.descResidueField (stalkClosedPointTo σ)), X.fromSpecResidueField _,
+    descResidueField_stalkClosedPointTo_fromSpecResidueField L X σ, .of_locallyQuasiFinite _⟩
 
 variable {k L : Type u} [CommRing k] [Field L] [Algebra k L]
   (X : Scheme.{u}) [X.Over (Spec (.of k))]
@@ -101,5 +121,35 @@ theorem residueFieldPointEquiv_symm_eq_iff (x : X)
       p.val.val = Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ X.fromSpecResidueField x := by
   rw [Equiv.symm_apply_eq, ← X.residueFieldPointEquiv_apply_val x φ]
   exact ⟨fun h ↦ congrArg (fun q ↦ q.val.val) h, fun h ↦ Subtype.ext (Subtype.ext h)⟩
+
+section Section
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] {s : Spec (.of k) ⟶ X}
+
+/-- At a rational point of a scheme over a field `k`, given by a section `s` of the structure
+morphism, the algebra map from `k` to the residue field is inverse to evaluation along `s`. -/
+theorem algebraMap_residueField_eq_residueFieldRingEquivOfSection_symm
+    (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) (c : k) :
+    algebraMap k (IsLocalRing.ResidueField (X.presheaf.stalk (s (IsLocalRing.closedPoint k)))) c =
+      (TauCeti.AlgebraicGeometry.residueFieldRingEquivOfSection hs).symm c := by
+  rw [RingEquiv.eq_symm_apply, TauCeti.AlgebraicGeometry.residueFieldRingEquivOfSection_apply,
+    IsScalarTower.algebraMap_apply k (X.presheaf.stalk (s (IsLocalRing.closedPoint k)))]
+  have h := congr($(residue_descResidueField (stalkClosedPointTo s))
+    (algebraMap k (X.presheaf.stalk (s (IsLocalRing.closedPoint k))) c))
+  rw [CommRingCat.comp_apply] at h
+  -- `X.residue` is by definition the residue map of the stalk, which is its algebra map.
+  exact h.trans (stalkClosedPointTo_algebraMap_of_section hs c)
+
+/-- At a rational point `x` of a scheme over a field `k`, given by a section `s` of the structure
+morphism, the residue field is `k`. -/
+theorem algebraMap_residueField_bijective_of_section (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) {x : X}
+    (hx : s (IsLocalRing.closedPoint k) = x) :
+    Function.Bijective (algebraMap k (X.residueField x)) := by
+  subst hx
+  refine ⟨(algebraMap k _).injective, (X.algebraMap_residueField_surjective_iff k _).mpr ?_⟩
+  rw [funext (algebraMap_residueField_eq_residueFieldRingEquivOfSection_symm hs)]
+  exact (TauCeti.AlgebraicGeometry.residueFieldRingEquivOfSection hs).symm.surjective
+
+end Section
 
 end AlgebraicGeometry.Scheme

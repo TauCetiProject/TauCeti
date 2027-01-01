@@ -20,10 +20,10 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.WeightedPresentation
 Two presentations of a rational localisation pair `(A⟨T/s⟩, A_U⁺)` as a quotient of a completed
 restricted power-series pair are compared with the plus rings included.
 
-* Over a Tate ring, the evaluation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩`, sending `Xᵢ` to `tᵢ/s`, is a
-  quotient mapping of Huber pairs when the listed fractions cover `T/s` and the numerators
-  together with `s` generate the unit ideal.
-* Over any Huber ring, the evaluation map `A⟨X⟩_{T ∪ {s}} → A⟨T/s⟩` out of the weighted
+* The evaluation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩`, sending `Xᵢ` to `tᵢ/s`, is a quotient mapping of
+  Huber pairs when the listed fractions cover `T/s` and the numerators together with `s` generate
+  the unit ideal.
+* The evaluation map `A⟨X⟩_{T ∪ {s}} → A⟨T/s⟩` out of the weighted
   restricted power series, sending `X` to `1/s`, is a quotient mapping of Huber pairs when
   `T ∪ {s}` generates an open ideal. Hence the structure morphism `(A, A⁺) → (A⟨T/s⟩, A_U⁺)` is
   topologically of finite type (`isTopologicallyFiniteType_toCompletionLocHom`) as a morphism of
@@ -40,7 +40,8 @@ No completeness or separation assumption on `A` is needed.
 Composing a finite-type morphism with rational localisation preserves topological finite type
 (`isTopologicallyFiniteType_toCompletionLocHom_comp`), without a Tate hypothesis. A weighted
 presentation retains the original coefficient plus ring up to integrality and lifts every rational
-fraction. This makes its final evaluation a quotient mapping of pairs.
+fraction. This makes its final evaluation a quotient mapping of pairs, by the criterion
+`isQuotientMapping_of_presentation`.
 
 Base change along a rational localisation also preserves topological finite type, both for ring
 homomorphisms (`isTopologicallyFiniteType_completionLocMap`) and for morphisms of Huber pairs: if
@@ -229,13 +230,13 @@ end TauCeti.Huber.PairOfDefinition
 
 namespace TauCeti.Huber.PairOfDefinition
 
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   (P : PairOfDefinition A) (U : Pair A) (hP : P.ringOfDefinition ≤ U.plus)
   (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
   [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
   {k : ℕ} (t : Fin k → A) (ht : ∀ i, t i ∈ T)
 
-/-- Over a Tate ring, rational evaluation is a quotient mapping of Huber pairs: its target
+/-- Rational evaluation is a quotient mapping of Huber pairs: its target
 plus ring is exactly the integral closure of the image of the completed source plus ring. -/
 theorem isQuotientMapping_rationalEvalPairHom
     (hspan : Ideal.span (insert s (Set.range t)) = ⊤)
@@ -439,10 +440,13 @@ variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (T : Finset B) (s : B) (S : Type*) [CommRing S] [Algebra B S]
   [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
 
--- A rational presentation is a quotient mapping when it retains a quotient presentation of the
--- coefficient plus ring and lifts the rational fractions. This criterion is specific to refining
--- a finite-type presentation; intermediate coefficient maps need not be quotient mappings.
-private theorem isQuotientMapping_of_presentation {C : Type*} [CommRing C] [TopologicalSpace C]
+/-- **A criterion for quotient mappings onto a rational localisation pair.** Let `σ` be a morphism
+of Huber pairs from `Z` to the rational localisation of `V` whose ring homomorphism is an open
+quotient map. Suppose that `σ ∘ ι` is a quotient mapping `π : W → V` followed by the structure map,
+for a morphism `ι : W → Z`, and that each fraction `a / s` with `a ∈ T` is the image of an element
+of the plus ring of `Z`. Then `σ` is a quotient mapping of Huber pairs. The morphism `ι` need not
+be a quotient mapping. -/
+theorem isQuotientMapping_of_presentation {C : Type*} [CommRing C] [TopologicalSpace C]
     [IsTopologicalRing C] [IsHuberRing C] {W : Pair A} {Z : Pair C}
     (π : Pair.Hom W V) (hπ : π.IsQuotientMapping) :
     letI := locUniformSpace P T s S hden

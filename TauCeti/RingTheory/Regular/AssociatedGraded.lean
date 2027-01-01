@@ -43,6 +43,8 @@ ring of the maximal ideal with a polynomial ring over the residue field.
 
 * `RingTheory.Sequence.IsWeaklyRegular.coeff_mem_of_eval_mem_pow_succ`: a weakly regular sequence
   is quasi-regular.
+* `RingTheory.Sequence.IsWeaklyRegular.mem_pow_of_mul_mem_pow`: a nonzerodivisor modulo the ideal of
+  a weakly regular sequence is a nonzerodivisor modulo its powers.
 * `RingTheory.Sequence.IsWeaklyRegular.mvPolynomialHom_injective`: for a weakly regular sequence
   generating `I`, the map is injective.
 
@@ -160,6 +162,16 @@ theorem coeff_mem_of_eval_mem_pow_succ {rs : List R} (h : IsWeaklyRegular R rs) 
   rw [ofList_eq_span_range_getElem] at hFa ⊢
   exact coeff_mem_of_eval_mem_pow_succ_aux h hF hFa e
 
+/-- An element which is a nonzerodivisor modulo the ideal `I` of a weakly regular sequence is a
+nonzerodivisor modulo every power of `I`. -/
+theorem mem_pow_of_mul_mem_pow {rs : List R} (hrs : IsWeaklyRegular R rs) {b : R}
+    (hb : ∀ y, b * y ∈ ofList rs → y ∈ ofList rs) (n : ℕ) {y : R} (hy : b * y ∈ ofList rs ^ n) :
+    y ∈ ofList rs ^ n := by
+  have hQ {ν : ℕ} {F : MvPolynomial (Fin rs.length) R} (hF : F.IsHomogeneous ν) :=
+    hrs.coeff_mem_of_eval_mem_pow_succ hF
+  rw [ofList_eq_span_range_getElem] at hb hy hQ ⊢
+  exact mem_span_pow_of_mul_mem_span_pow hQ hb n hy
+
 /-- For a weakly regular sequence `rs` generating `I`, the map `(R ⧸ I)[X₁, …, Xₙ] → gr_I R`
 sending `Xᵢ` to the degree-one class of `rsᵢ` is injective. -/
 theorem mvPolynomialHom_injective {rs : List R} (h : IsWeaklyRegular R rs) {I : Ideal R}
@@ -170,14 +182,8 @@ theorem mvPolynomialHom_injective {rs : List R} (h : IsWeaklyRegular R rs) {I : 
   obtain ⟨F, rfl⟩ := MvPolynomial.map_surjective _ Ideal.Quotient.mk_surjective P
   -- Reading off degree `ν`, the `ν`-th homogeneous component of `F` has value in `Iᵛ⁺¹`.
   have hcomp (ν : ℕ) :
-      (homogeneousComponent ν F).eval (fun i : Fin rs.length ↦ rs[i]) ∈ I ^ (ν + 1) := by
-    have hν := AssociatedGraded.mvPolynomialHom_homogeneousComponent ha ν
-      (F.map (Ideal.Quotient.mk I))
-    rw [← map_homogeneousComponent,
-      AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous ha
-        (homogeneousComponent_isHomogeneous _ _), hP, DirectSum.zero_apply, map_zero,
-      AssociatedGraded.mk_eq_zero_iff] at hν
-    exact hν
+      (homogeneousComponent ν F).eval (fun i : Fin rs.length ↦ rs[i]) ∈ I ^ (ν + 1) :=
+    AssociatedGraded.eval_homogeneousComponent_mem_pow_succ ha hP ν
   have hle : ofList rs ≤ I := span_le.mpr fun r hr ↦ by
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hr
     exact ha ⟨i, hi⟩

@@ -9,8 +9,11 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.EMetricSpace.Weak
 public import TauCeti.Order.Interval.Set.RealGrid
 
+import Mathlib.Data.NNRat.Encodable
+import TauCeti.Basic.ENNReal.NNRat
+
 /-!
-# Measurability of extended distances and uniform real grids
+# Measurability of extended distances, translations and uniform real grids
 
 ## Extended distance on `ℝ≥0∞`
 
@@ -19,6 +22,15 @@ space, which is not jointly continuous for the order topology, so Mathlib's `mea
 does not apply to it. The distance is nevertheless Borel measurable, because truncated
 subtraction is. This lets the Wasserstein distance be used for laws on `[0, ∞]`, such as the
 distribution of an extended-valued random variable.
+
+A function into `ℝ≥0∞` is measurable once its strict superlevel sets at nonnegative rational
+levels are (`ENNReal.measurable_of_measurableSet_nnratCast_lt`). This reads an extended time,
+such as the first time two labels are separated, from countably many observations.
+
+## Translations of the half-line
+
+Translation by a fixed `s : ℝ≥0` is a measurable embedding of `ℝ≥0` into itself
+(`NNReal.measurableEmbedding_const_add`).
 
 ## Uniform real grids
 
@@ -41,13 +53,31 @@ nonzero factor independent of `f`, these factors can be chosen measurably in `y`
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal NNRat
 
 /-- The extended distance on `ℝ≥0∞` is jointly measurable. -/
 @[fun_prop]
 theorem ENNReal.measurable_edist : Measurable fun z : ℝ≥0∞ × ℝ≥0∞ ↦ edist z.1 z.2 := by
   simp only [ENNReal.edist_eq_max]
   fun_prop
+
+/-- **Rational thresholds suffice.** A function into `ℝ≥0∞` is measurable as soon as its strict
+superlevel sets at nonnegative rational levels are measurable: every strict superlevel set is
+the union of those at the rational levels above it. -/
+theorem ENNReal.measurable_of_measurableSet_nnratCast_lt {Ω : Type*} {m : MeasurableSpace Ω}
+    {f : Ω → ℝ≥0∞} (hf : ∀ q : ℚ≥0, MeasurableSet {ω | (q : ℝ≥0∞) < f ω}) :
+    Measurable f := by
+  refine measurable_of_Ioi fun x => ?_
+  have h : f ⁻¹' Set.Ioi x = ⋃ (q : ℚ≥0) (_ : x < (q : ℝ≥0∞)), {ω | (q : ℝ≥0∞) < f ω} := by
+    ext ω
+    simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+    exact ENNReal.lt_iff_exists_nnrat_btwn
+  rw [h]
+  exact .iUnion fun q => .iUnion fun _ => hf q
+
+/-- Translation by `s` is a measurable embedding of the half-line `ℝ≥0`. -/
+theorem NNReal.measurableEmbedding_const_add (s : ℝ≥0) : MeasurableEmbedding (s + ·) :=
+  (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding
 
 namespace Real
 

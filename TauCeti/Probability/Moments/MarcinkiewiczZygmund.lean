@@ -10,9 +10,14 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.Analysis.Convex.Mul
-import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Function.L1Space.SumNormPow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.SumSqPow
 import TauCeti.Probability.Distributions.Rademacher.Khintchine
 import TauCeti.Probability.Independence.Symmetrization
 
@@ -45,6 +50,18 @@ contributions of `x` and `y`, give the constant `m ^ m 2 ^ m 2 ^ (m - 1) 2 = (4m
   coordinates of a finite product of probability measures on `E` with mean zero.
 * `TauCeti.Probability.integral_norm_sum_pow_le_pow_mul_integral`: the inequality for independent
   random vectors with mean zero, stated with `ProbabilityTheory.iIndepFun`.
+* `TauCeti.Probability.integral_norm_sum_pow_le_of_forall_le`: the bound
+  `𝔼 ‖∑ i, X i‖ ^ (2m) ≤ (4m) ^ m k ^ m C` for `k ≥ 1` independent mean-zero random vectors with
+  `𝔼 ‖X i‖ ^ (2m) ≤ C`.
+* `TauCeti.Probability.integral_norm_finiteMean_sub_pow_le_of_forall_le`: the bound
+  `𝔼 ‖S - c‖ ^ (2m) ≤ (4m / k) ^ m C` for the sample mean `S` of `k ≥ 1` independent random
+  vectors with common mean `c` and `𝔼 ‖X i - c‖ ^ (2m) ≤ C`.
+* `TauCeti.Probability.integral_norm_avg_sub_integral_pow_le`: the centred empirical-average bound
+  `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (4m / k) ^ m 𝔼 ‖Z - 𝔼 Z‖ ^ (2m)` for `Z ∈ L^{2m}`.
+* `TauCeti.Probability.lintegral_enorm_avg_sub_integral_pow_le`: the empirical-average bound
+  `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (16m / k) ^ m 𝔼 ‖Z‖ ^ (2m)` for almost everywhere
+  strongly measurable `Z`, combining the centred bound with
+  `TauCeti.lintegral_enorm_sub_integral_pow_le`.
 
 ## References
 
@@ -198,5 +215,142 @@ theorem integral_norm_sum_pow_le_pow_mul_integral {Ω : Type*} [MeasurableSpace 
   have h₂ (ω : Ω) : ∑ i : s, ‖X i ω‖ ^ 2 = ∑ i ∈ s, ‖X i ω‖ ^ 2 :=
     sum_coe_sort s fun i ↦ ‖X i ω‖ ^ 2
   simpa only [h₁, h₂] using key
+
+end TauCeti.Probability
+
+namespace TauCeti.Probability
+
+section SampleMoments
+
+open scoped ENNReal
+
+/-- **Even moments of a sum of independent random vectors.** If the `k ≥ 1` random vectors `X i`
+in a real inner product space are independent, with mean zero and moments `𝔼 ‖X i‖ ^ (2m) ≤ C`, then
+`𝔼 ‖∑ i, X i‖ ^ (2m) ≤ (4m) ^ m k ^ m C`. -/
+theorem integral_norm_sum_pow_le_of_forall_le {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
+    [Nonempty ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] [CompleteSpace E] {μ : Measure Ω}
+    {X : ι → Ω → E} {m : ℕ} {C : ℝ} (hX : ∀ i, MemLp (X i) (2 * m) μ) (hmean : ∀ i, μ[X i] = 0)
+    (hindep : iIndepFun X μ) (hC : ∀ i, ∫ ω, ‖X i ω‖ ^ (2 * m) ∂μ ≤ C) :
+    ∫ ω, ‖∑ i, X i ω‖ ^ (2 * m) ∂μ ≤ (4 * (m : ℝ)) ^ m * (Fintype.card ι : ℝ) ^ m * C := by
+  have := hindep.isProbabilityMeasure
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simpa using hC (Classical.arbitrary ι)
+  have hpm : ∫ ω, (∑ i, ‖X i ω‖ ^ 2) ^ m ∂μ ≤ (Fintype.card ι : ℝ) ^ m * C := by
+    have h := TauCeti.integral_sum_sq_pow_le (X := fun i ω ↦ ‖X i ω‖) (A := fun _ : ι ↦ (1 : ℝ))
+      (C := C) hm0 (fun _ ↦ zero_le_one)
+      (fun i ↦ (by exact_mod_cast hX i : MemLp (X i) (2 * m : ℕ) μ).integrable_norm_pow')
+      (fun i ↦ by simpa only [one_pow, mul_one] using hC i)
+    simpa only [sum_const, card_univ, nsmul_eq_mul, mul_one, mul_comm] using h
+  rw [mul_assoc]
+  exact (integral_norm_sum_pow_le_pow_mul_integral hindep univ (fun i _ ↦ hmean i) m
+    fun i _ ↦ hX i).trans (mul_le_mul_of_nonneg_left hpm (by positivity))
+
+/-- **Even moments of the deviation of a sample mean.** If the `k ≥ 1` random vectors `X i` in a
+real inner product space are independent, with a common mean `c` and centred moments
+`𝔼 ‖X i - c‖ ^ (2m) ≤ C`, then their sample mean `S` satisfies
+`𝔼 ‖S - c‖ ^ (2m) ≤ (4m / k) ^ m C`. The `X i` need not have the same law. -/
+theorem integral_norm_finiteMean_sub_pow_le_of_forall_le {Ω ι E : Type*} [MeasurableSpace Ω]
+    [Fintype ι] [Nonempty ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E] {μ : Measure Ω}
+    {X : ι → Ω → E} {c : E} {m : ℕ} {C : ℝ}
+    (hX : ∀ i, MemLp (X i) (2 * m) μ) (hmean : ∀ i, μ[X i] = c) (hindep : iIndepFun X μ)
+    (hC : ∀ i, ∫ ω, ‖X i ω - c‖ ^ (2 * m) ∂μ ≤ C) :
+    ∫ ω, ‖finiteMean ℝ (X · ω) - c‖ ^ (2 * m) ∂μ ≤ (4 * (m : ℝ) / Fintype.card ι) ^ m * C := by
+  have := hindep.isProbabilityMeasure
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simpa using hC (Classical.arbitrary ι)
+  have hsum := integral_norm_sum_pow_le_of_forall_le (X := fun i ω ↦ X i ω - c) (m := m) (C := C)
+    (fun i ↦ (hX i).sub (memLp_const c))
+    (fun i ↦ by
+      rw [integral_sub ((hX i).integrable (by norm_cast; omega)) (integrable_const c), hmean i]
+      simp)
+    (hindep.comp (fun _ ↦ (· - c)) fun _ ↦ measurable_sub_const c) hC
+  -- The deviation of the sample mean is `k⁻¹` times the sum of the deviations.
+  simp_rw [← finiteMean_sub_const, finiteMean_eq_inv_smul_sum, norm_smul, mul_pow, norm_inv,
+    Real.norm_natCast, inv_pow]
+  rw [integral_const_mul]
+  calc ((Fintype.card ι : ℝ) ^ (2 * m))⁻¹ * ∫ ω, ‖∑ i, (X i ω - c)‖ ^ (2 * m) ∂μ
+      ≤ ((Fintype.card ι : ℝ) ^ (2 * m))⁻¹ *
+          ((4 * (m : ℝ)) ^ m * (Fintype.card ι : ℝ) ^ m * C) := by gcongr
+    _ = (4 * (m : ℝ) / Fintype.card ι) ^ m * C := by
+        rw [div_pow, two_mul, pow_add]
+        field_simp
+
+/-- Rescaled Marcinkiewicz–Zygmund bound for the centred empirical average of `k ≥ 1` i.i.d.
+copies of `Z ∈ L^{2m}(ν)`: `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (4m / k) ^ m 𝔼 ‖Z - 𝔼 Z‖ ^ (2m)`. -/
+theorem integral_norm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E] [CompleteSpace E]
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hk : 1 ≤ k)
+    {Z : Ω → E} (hZ : MemLp Z (2 * m) ν) :
+    ∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - ∫ b, Z b ∂ν‖ ^ (2 * m)
+        ∂Measure.pi (fun _ : Fin k ↦ ν) ≤
+      (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Z b - ∫ b', Z b' ∂ν‖ ^ (2 * m) ∂ν := by
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
+  have hZm := hZ.aestronglyMeasurable
+  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin] using
+    integral_norm_finiteMean_sub_pow_le_of_forall_le
+      (X := fun (i : Fin k) (a : Fin k → Ω) ↦ Z (a i)) (m := m)
+      (fun i ↦ hZ.comp_measurePreserving (measurePreserving_eval (fun _ : Fin k ↦ ν) i))
+      (fun _ ↦ integral_comp_eval hZm) (iIndepFun_pi fun _ ↦ hZm.aemeasurable)
+      (fun i ↦ (integral_comp_eval (μ := fun _ : Fin k ↦ ν) (i := i)
+        (f := fun b ↦ ‖Z b - ∫ b', Z b' ∂ν‖ ^ (2 * m))
+        ((hZm.sub aestronglyMeasurable_const).norm.pow _)).le)
+
+/-- Empirical sampling bound for `k ≥ 1` independent copies of an almost everywhere strongly
+measurable `Z` in a real inner product space:
+`𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (16m / k) ^ m 𝔼 ‖Z‖ ^ (2m)`. For `m ≥ 1` and
+`Z ∉ L^{2m}(ν)` the right side is infinite. -/
+theorem lintegral_enorm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E] [CompleteSpace E]
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hk : 1 ≤ k)
+    {Z : Ω → E} (hZm : AEStronglyMeasurable Z ν) :
+    ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - ∫ b, Z b ∂ν‖ₑ ^ (2 * m)
+        ∂Measure.pi (fun _ : Fin k ↦ ν) ≤
+      ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp
+  by_cases hfin : ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν = ∞
+  · have hC : ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) ≠ 0 :=
+      ENNReal.ofReal_ne_zero_iff.2 (by positivity)
+    rw [hfin, ENNReal.mul_top hC]
+    exact le_top
+  have hZ : MemLp Z (2 * m) ν := by
+    have h2m : 2 * m ≠ 0 := by omega
+    rw [TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow h2m hZm, ENNReal.pow_eq_top_iff] at hfin
+    exact_mod_cast (memLp_iff_eLpNorm_of_ne_zero (by exact_mod_cast h2m)).2
+      (lt_top_iff_ne_top.2 fun h ↦ hfin ⟨h, h2m⟩)
+  set P := Measure.pi (fun _ : Fin k ↦ ν)
+  set c := ∫ b, Z b ∂ν
+  set Y : Ω → E := fun b ↦ Z b - c
+  -- Integrability of the `2m`-th powers converts between `∫⁻` and `ENNReal.ofReal (∫ ·)`.
+  have hZsum : MemLp (fun a : Fin k → Ω ↦ (k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c) (2 * m : ℕ) P := by
+    have h := ((memLp_finsetSum univ fun i _ ↦
+      hZ.comp_measurePreserving (measurePreserving_eval (fun _ : Fin k ↦ ν) i)).const_smul
+      (k : ℝ)⁻¹).sub (memLp_const c)
+    simpa only [Pi.sub_def, Pi.smul_def, Function.comp_def, Nat.cast_mul, Nat.cast_ofNat] using h
+  have hYint : Integrable (fun b ↦ ‖Y b‖ ^ (2 * m)) ν :=
+    (by exact_mod_cast hZ.sub (memLp_const c) : MemLp Y (2 * m : ℕ) ν).integrable_norm_pow'
+  -- Apply the rescaled Marcinkiewicz–Zygmund bound, then remove the centring.
+  calc ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ₑ ^ (2 * m) ∂P
+      = ENNReal.ofReal (∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) ∂P) :=
+        hZsum.integrable_norm_pow'.lintegral_enorm_pow_eq_ofReal_integral
+    _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) :=
+        ENNReal.ofReal_le_ofReal (integral_norm_avg_sub_integral_pow_le hk hZ)
+    _ = ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Y b‖ₑ ^ (2 * m) ∂ν := by
+        rw [ENNReal.ofReal_mul (by positivity), hYint.lintegral_enorm_pow_eq_ofReal_integral]
+    _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ((4 : ℝ≥0∞) ^ m * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν) := by
+        gcongr
+        simpa only [pow_mul, show (2 : ℝ≥0∞) ^ 2 = 4 by norm_num] using
+          TauCeti.lintegral_enorm_sub_integral_pow_le (n := 2 * m) hZm
+    _ = ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
+        rw [← mul_assoc, show (4 : ℝ≥0∞) ^ m = ENNReal.ofReal ((4 : ℝ) ^ m) by
+          rw [ENNReal.ofReal_pow (by norm_num)]; norm_num,
+          ← ENNReal.ofReal_mul (by positivity), ← mul_pow]
+        congr 3; ring
+
+end SampleMoments
 
 end TauCeti.Probability

@@ -27,6 +27,7 @@ Every subfamily of a fixed cardinality level is an antichain, giving the lower b
 `2 ^ n.choose (n / 2) ≤ dedekind n` in Hansel's inequality. The upper bound
 `dedekind n ≤ 3 ^ n.choose (n / 2)` is Hansel's counting argument applied to the Boolean
 symmetric chain decomposition, whose `n.choose (n / 2)` chains have Hansel's complement property.
+Together they give Hansel's theorem `TauCeti.dedekind_mem_Icc`.
 
 Splitting the subsets of `Fin (n + 1)` according to whether they contain the new element shows
 that a monotone Boolean function of `n + 1` variables is a pair `g ≤ h` of monotone Boolean
@@ -152,6 +153,12 @@ theorem dedekind_le_three_pow_choose (n : ℕ) : dedekind n ≤ 3 ^ n.choose (n 
   have := h₁.card_part_booleanDecomposition_union_sdiff h₂ (hcA ▸ hB) (hcA ▸ hC)
   rw [hcA] at this
   omega
+
+/-- **Hansel's theorem.** The number of monotone Boolean functions of `n` variables lies between
+`2 ^ n.choose (n / 2)` and `3 ^ n.choose (n / 2)`. -/
+theorem dedekind_mem_Icc (n : ℕ) :
+    dedekind n ∈ Set.Icc (2 ^ n.choose (n / 2)) (3 ^ n.choose (n / 2)) :=
+  ⟨two_pow_choose_le_dedekind n, dedekind_le_three_pow_choose n⟩
 
 /-- The Dedekind number on zero variables is `2`. -/
 @[simp] theorem dedekind_zero : dedekind 0 = 2 := by

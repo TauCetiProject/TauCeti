@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -56,6 +56,8 @@ on a choice of charts or frames.
   `p ≠ 0`.
 * `TauCeti.LpSection.inner_mk`: the `L²` inner product is `∫ ⟪s x, t x⟫ ∂μ`.
 * `TauCeti.LpSection.instCompleteSpace`: completeness in finite rank, for any measure.
+* `TauCeti.LpSection.instFiniteDimensional`: finite dimension over a finite base, for
+  finite-dimensional fibres.
 * `TauCeti.LpSection.instSecondCountableTopology`: separability in finite rank, for finite `p`
   and any separable measure.
 
@@ -169,6 +171,12 @@ instance : AddCommGroup (LpSection 𝕜 F E p μ) :=
 
 instance : Module 𝕜 (LpSection 𝕜 F E p μ) :=
   Submodule.Quotient.module _
+
+/-- Over a finite base, the `Lᵖ` sections of a bundle with finite-dimensional fibres form a
+finite-dimensional space. -/
+instance instFiniteDimensional [Finite B] [∀ x, FiniteDimensional 𝕜 (E x)] :
+    FiniteDimensional 𝕜 (LpSection 𝕜 F E p μ) :=
+  inferInstanceAs (FiniteDimensional 𝕜 (memLpSections 𝕜 F E p μ ⧸ aeZeroSections 𝕜 F E p μ))
 
 /-- The class in `Lᵖ(E, μ)` of an a.e.-strongly measurable section with `p`-integrable fibre
 norm. -/
@@ -325,6 +333,12 @@ theorem norm_eq_integral (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     ‖f‖ = (∫ x, ‖f x‖ ^ p.toReal ∂μ) ^ p.toReal⁻¹ := by
   conv_lhs => rw [← mk_coeFn f]
   exact norm_mk_eq_integral hp0 hp _ _
+
+/-- For finite `p ≠ 0`, the `p`-th power of the norm in `Lᵖ(E, μ)` is `∫ ‖f x‖ ^ p ∂μ`. -/
+theorem norm_rpow_eq_integral (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    ‖f‖ ^ p.toReal = ∫ x, ‖f x‖ ^ p.toReal ∂μ := by
+  rw [norm_eq_integral f hp0 hp,
+    Real.rpow_inv_rpow (integral_nonneg fun _ ↦ by positivity) (ENNReal.toReal_ne_zero.2 ⟨hp0, hp⟩)]
 
 /-- For a finite measure, a class whose fibre norm is almost everywhere at most `C` has norm at
 most `μ(univ) ^ (1 / p) * C`. -/

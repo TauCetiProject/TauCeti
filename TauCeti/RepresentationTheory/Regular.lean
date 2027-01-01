@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Equiv
 public import TauCeti.Algebra.MonoidAlgebra.Basis
 public import TauCeti.Algebra.MonoidAlgebra.TensorProduct
+import TauCeti.RepresentationTheory.FreeOfBasis
 
 /-!
 # Untwisting a regular tensor representation
@@ -23,17 +24,30 @@ This Hopf-module calculation is the structural input for proving that the conjug
 That projectivity, in turn, is needed in Swan's rational detection theorem for projective
 `\mathbb Z_p[G]`-lattices.
 
+For a finite group the regular representation is self-dual: a functional `f` on `k[G]`
+corresponds to the element whose coefficient at `g` is `f g`. So is every free representation on
+finitely many labels, whose dual basis is again freely permuted. This transports freeness over the
+group ring from a representation to its dual without inverting the order of `G`: the dual of a free
+`ℤ[G]`-lattice of rank `r` is again free of rank `r`.
+
 ## Main results
 
 * `Representation.leftRegularTensorEquivTrivial`: untwists the diagonal action on
   `k[G] ⊗ S` to the action on the regular factor alone.
 * `Representation.dualLeftRegularEquiv`: identifies the regular representation of a
   finite group with its dual.
+* `Representation.dualFreeEquiv`: identifies the free representation of a finite group on
+  finitely many labels with its dual, through the dual basis.
 
 ## References
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, Part III, §14–16.
 * R. G. Swan, *Induced representations and projective modules*, Ann. of Math. 71 (1960).
+* OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
+  https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
+  proof of Proposition 4.2, p. 9, for the integral self-duality through the coefficient pairing.
+  It uses the pairing `[1] (x * y)` and the pullback action on the dual; here the action is
+  contragredient and the pairing is `[1] (x⋆ * y)`, see `Representation.dualFreeEquiv`.
 -/
 
 public section
@@ -143,6 +157,44 @@ at `g`. -/
 theorem dualLeftRegularEquiv_symm_apply_single (x : MonoidAlgebra k G) (g : G) :
     (dualLeftRegularEquiv (k := k) (G := G)).symm x (MonoidAlgebra.single g 1) = x.coeff g := by
   rw [← dualLeftRegularEquiv_apply_coeff, Representation.Equiv.apply_symm_apply]
+
+variable (ι : Type*) [Finite ι]
+
+open scoped Classical in
+/-- **The free representation on finitely many labels is self-dual.** For a finite group `G` and
+a finite set of labels `ι`, the dual of `ι →₀ k[G]` is identified with `ι →₀ k[G]`, the dual basis
+vector at the generator `single i (single g 1)` corresponding to that generator. No inverse of the
+order of `G` is needed.
+
+The functional corresponding to `x` is `y ↦ ∑ i, [1] (x i⋆ * y i)`, where `[1]` is the coefficient
+of the identity and `⋆` sends each group element to its inverse. The involution is there because
+`Representation.dual` is the contragredient action, `(g • f) y = f (g⁻¹ • y)`. The pairing
+`[1] (x i * y i)` without the involution instead turns the pullback `f ↦ f (g • ·)` into right
+multiplication by `g`. Pullback by `g` is the contragredient action of `g⁻¹`, so under
+`dualFreeEquiv` it becomes left multiplication by `g⁻¹`: for a cyclic group, the two conventions
+differ by inverting the generator. -/
+def dualFreeEquiv : (free k G ι).dual.Equiv (free k G ι) :=
+  let b := Finsupp.basis fun _ : ι ↦ MonoidAlgebra.basis G k
+  ((free k G ι).dual.freeEquivOfBasis b.dualBasis (.refl _) fun g h i ↦ b.ext fun ⟨j, x⟩ ↦ by
+    by_cases hij : j = i <;>
+      simp [b, dual_apply, Module.Dual.transpose_apply, Finsupp.single_apply, hij,
+        eq_inv_mul_iff_mul_eq]).symm
+
+/-- Under the self-duality of the free representation, the coefficient at `g` of the component
+at `i` is evaluation on the generator `single i (single g 1)`. -/
+@[simp]
+theorem dualFreeEquiv_apply_coeff (f : Module.Dual k (ι →₀ MonoidAlgebra k G)) (i : ι) (g : G) :
+    (dualFreeEquiv ι f i).coeff g = f (Finsupp.single i (MonoidAlgebra.single g 1)) := by
+  classical
+  rw [dualFreeEquiv, coeff_freeEquivOfBasis_symm_apply, Module.Basis.dualBasis_repr]
+  simp
+
+/-- The inverse of the self-duality of the free representation evaluates on the generator
+`single i (single g 1)` as the coefficient at `g` of the component at `i`. -/
+@[simp]
+theorem dualFreeEquiv_symm_apply_single (x : ι →₀ MonoidAlgebra k G) (i : ι) (g : G) :
+    (dualFreeEquiv ι).symm x (Finsupp.single i (MonoidAlgebra.single g 1)) = (x i).coeff g := by
+  rw [← dualFreeEquiv_apply_coeff, Representation.Equiv.apply_symm_apply]
 
 end Finite
 

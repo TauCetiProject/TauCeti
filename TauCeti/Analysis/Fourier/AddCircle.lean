@@ -63,6 +63,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 
 * `TauCeti.fourierAddChar`: the `n`-th Fourier monomial as a bundled additive character
   `AddChar (AddCircle T) ℂ`.
+* `TauCeti.fourierPairing`: the pairing `(n, x) ↦ fourier n x` of `ℤ` with the circle group, as a
+  homomorphism in both variables.
 * `TauCeti.fourierPontryaginDual`: the `n`-th Fourier monomial as an element of the Pontryagin dual
   `PontryaginDual (Multiplicative (AddCircle T))` of the circle group, i.e. as a continuous
   homomorphism to the unit circle.
@@ -309,6 +311,22 @@ theorem fourierAddChar_apply (n : ℤ) (x : AddCircle T) :
 theorem continuous_fourierAddChar (n : ℤ) : Continuous (fourierAddChar (T := T) n) :=
   (AddCircle.fourier n).continuous.congr fun x => (fourierAddChar_apply n x).symm
 
+/-- The pairing `(n, x) ↦ fourier n x` of `ℤ` with the circle group, as a homomorphism in both
+variables. -/
+noncomputable def fourierPairing :
+    Multiplicative ℤ →* Multiplicative (AddCircle T) →* ℂ :=
+  (MonoidHom.compHom Circle.coeHom).comp
+    (zpowersHom (Multiplicative (AddCircle T) →* Circle) AddCircle.toCircle_addChar.toMonoidHom)
+
+@[simp]
+theorem fourierPairing_apply (n : Multiplicative ℤ) (x : Multiplicative (AddCircle T)) :
+    fourierPairing n x = AddCircle.fourier n.toAdd x.toAdd := by
+  -- These two maps have the stated values by definition.
+  have h : AddCircle.toCircle_addChar.toMonoidHom x = AddCircle.toCircle x.toAdd := rfl
+  have hcoe (z : Circle) : Circle.coeHom z = z := rfl
+  simp only [fourierPairing, MonoidHom.comp_apply, zpowersHom_apply, MonoidHom.compHom_apply_apply,
+    pow_apply, h, hcoe, Circle.coe_zpow, fourier_apply_eq_coe_toCircle_zpow]
+
 /-- **The `n`-th Fourier monomial as an element of the Pontryagin dual of the circle group.** The
 circle group is `Multiplicative (AddCircle T)`, and this character sends `x` to
 `AddCircle.toCircle (n • x)`, the value of `fourier n` read in the unit circle rather than in `ℂ`;
@@ -339,6 +357,12 @@ theorem fourierPontryaginDual_injective (hT : T ≠ 0) :
 theorem fourierAddChar_injective (hT : T ≠ 0) :
     Function.Injective (fourierAddChar (T := T)) := fun _ _ h =>
   fourier_injective hT (ContinuousMap.ext fun x => DFunLike.congr_fun h x)
+
+/-- The Fourier pairing separates the indices: distinct integers give distinct characters. -/
+theorem fourierPairing_injective (hT : T ≠ 0) :
+    Function.Injective (fourierPairing (T := T)) := fun n m h ↦
+  Multiplicative.toAdd.injective <| fourier_injective hT <| DFunLike.ext _ _ fun x ↦ by
+    simpa using DFunLike.congr_fun h (Multiplicative.ofAdd x)
 
 /-- **The Fourier monomials are linearly independent** as functions on `AddCircle T`. -/
 theorem linearIndependent_fourier (hT : T ≠ 0) :
@@ -1043,13 +1067,15 @@ theorem fourierModeLp_eq_smul_fourierLp (n : ℤ) (c : ℂ) :
     ContinuousLinearMap.compLpL_toSpanSingleton (ContinuousLinearMap.id ℂ ℂ) c
       (AddCircle.fourierLp (T := T) p n)
 
-/-- The representative of a finite sum of vector-valued Fourier modes. -/
-theorem coeFn_sum_fourierModeLp (s : Finset ℤ) (c : ℤ → E) :
-    (∑ n ∈ s, fourierModeLp p n (c n) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
-      fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • c n := by
-  filter_upwards [Lp.coeFn_finsetSum s (fun n ↦ fourierModeLp p n (c n)),
-    ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (p := p) n (c n))] with t ht hm
-  simpa only [Finset.sum_apply, hm] using ht
+/-- The representative of a finite sum of vector-valued Fourier modes, indexed by any type and
+possibly with repeated frequencies. -/
+theorem coeFn_sum_fourierModeLp {ι : Type*} (s : Finset ι) (n : ι → ℤ) (c : ι → E) :
+    (∑ b ∈ s, fourierModeLp p (n b) (c b) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
+      fun t ↦ ∑ b ∈ s, AddCircle.fourier (n b) t • c b := by
+  filter_upwards [Lp.coeFn_finsetSum s (fun b ↦ fourierModeLp p (n b) (c b)),
+    s.eventually_all.mpr fun b _ ↦ coeFn_fourierModeLp (p := p) (n b) (c b)] with t ht hm
+  rw [ht, Finset.sum_apply]
+  exact Finset.sum_congr rfl hm
 
 /-- A Fourier mode has the norm of its amplitude, at every exponent at least one. -/
 @[simp]
@@ -1062,29 +1088,10 @@ theorem dense_span_fourierModeLp (hp : p ≠ ∞) :
     Dense (↑(Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
       ∃ (n : ℤ) (x : E), fourierModeLp p n x = f}) :
         Set (Lp E p (haarAddCircle (T := T)))) := by
-  let S := Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
-    ∃ (n : ℤ) (x : E), fourierModeLp p n x = f}
-  rw [Submodule.dense_iff_topologicalClosure_eq_top]
-  apply top_unique
-  rw [← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top
-    (𝕜 := ℂ) (E := E) (μ := haarAddCircle (T := T)) hp]
-  apply Submodule.topologicalClosure_minimal
-  · refine Submodule.span_le.mpr ?_
-    rintro f ⟨φ, x, rfl⟩
-    let J := (ContinuousLinearMap.toSpanSingleton ℂ x).compLpL p (haarAddCircle (T := T))
-    have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr
-      (AddCircle.span_fourierLp_closure_eq_top (T := T) hp)
-    have hmem : ∀ ψ, J ψ ∈ S.topologicalClosure := by
-      refine hd.induction ?_ (S.isClosed_topologicalClosure.preimage J.continuous)
-      intro ψ hψ
-      exact (Submodule.image_span_subset J.toLinearMap _ S.topologicalClosure).2
-        (by
-          rintro ψ ⟨n, rfl⟩
-          refine S.le_topologicalClosure (Submodule.subset_span ⟨n, x, ?_⟩)
-          simpa only [J, ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLpL_apply] using
-            (fourierModeLp_apply (T := T) (p := p) n x)) ⟨ψ, hψ, rfl⟩
-    exact hmem φ
-  · exact S.isClosed_topologicalClosure
+  rw [Submodule.dense_iff_topologicalClosure_eq_top,
+    ← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top hp
+      (AddCircle.span_fourierLp_closure_eq_top (T := T) hp)]
+  simp only [Set.exists_range_iff, fourierModeLp_apply]
 
 /-- The span of vector-valued Fourier modes is the supremum of the individual mode ranges. -/
 theorem span_fourierModeLp_eq_iSup_range :
@@ -1238,9 +1245,9 @@ theorem existsUnique_circle_eq_zpow (χ : Circle →ₜ* Circle) :
       (χ.continuous.comp AddCircle.continuous_toCircle)
   obtain ⟨n, hn⟩ := AddChar.exists_fourierAddChar_eq ψ hψ
   have hn' (z : Circle) : χ z = z ^ n := by
-    obtain ⟨x, rfl⟩ := (AddCircle.homeomorphCircle (T := (1 : ℝ)) one_ne_zero).surjective z
+    obtain ⟨x, rfl⟩ := AddCircle.surjective_toCircle (T := (1 : ℝ)) one_ne_zero z
     apply Circle.ext
-    simpa only [AddCircle.homeomorphCircle_apply, TauCeti.fourierAddChar_apply,
+    simpa only [TauCeti.fourierAddChar_apply,
       AddCircle.fourier_apply, AddCircle.toCircle_zsmul, ψ, AddChar.coe_mk] using
       (DFunLike.congr_fun hn x).symm
   refine ⟨n, hn', fun m hm ↦ ?_⟩

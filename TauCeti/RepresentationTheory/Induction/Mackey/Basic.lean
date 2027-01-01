@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.InvPreimage
 public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.TransversalWord
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # The Mackey decomposition formula
@@ -57,6 +61,10 @@ conjugate Mackey subgroup (`TauCeti.mackeySubgroup_conj`).  The splitting
 
 ## Main statements
 
+* `TauCeti.mem_invCosetPreimage_range_mackeyCoset_iff`: the preimage of the `K`-orbit of `sH` under
+  `g ↦ g⁻¹ H` is the double coset `H s⁻¹ K`.
+* `TauCeti.iUnion_range_mackeyCoset`: the `K`-orbits of representatives of `K \ G / H` cover
+  `G ⧸ H`.
 * `TauCeti.index_eq_sum_relIndex_mackeySubgroup`: `[G : H] = ∑_{KsH} [K : K ⊓ sHs⁻¹]`.
 * `TauCeti.mackeyClassFun_mem_classFunction`: the conjugate of a class function is one.
 * `Subgroup.indClassFun_mackey`: the Mackey decomposition for induced class functions.
@@ -139,6 +147,45 @@ theorem mackeyCoset_smul (s : G) (H K : Subgroup G) (k : K)
     rw [MulAction.Quotient.smul_mk, mackeyCoset_mk, mackeyCoset_mk, MulAction.Quotient.smul_mk,
       smul_eq_mul, smul_eq_mul, Subgroup.coe_mul, mul_assoc]
 
+/-- `TauCeti.mackeyCoset` is injective: `K ⊓ sHs⁻¹` is the whole stabilizer of `sH` in `K`. -/
+theorem mackeyCoset_injective (s : G) (H K : Subgroup G) :
+    Function.Injective (mackeyCoset s H K) := by
+  intro u v
+  induction u using QuotientGroup.induction_on with | H u =>
+  induction v using QuotientGroup.induction_on with | H v =>
+  intro h
+  rw [mackeyCoset_mk, mackeyCoset_mk, QuotientGroup.eq] at h
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
+  exact ⟨SetLike.coe_mem _, by simpa [mul_assoc] using h⟩
+
+/-- If the `K`-orbits of `sH` and `s'H` in `G ⧸ H` share a point, then `s` and `s'` lie in the same
+double coset: orbits attached to different double cosets are disjoint. -/
+theorem doubleCosetMk_eq_of_mem_range_mackeyCoset {s s' : G} {H K : Subgroup G} {t : G ⧸ H}
+    (h : t ∈ Set.range (mackeyCoset s H K)) (h' : t ∈ Set.range (mackeyCoset s' H K)) :
+    DoubleCoset.mk K H s = DoubleCoset.mk K H s' := by
+  obtain ⟨u, rfl⟩ := h
+  obtain ⟨v, hv⟩ := h'
+  induction u using QuotientGroup.induction_on with | H u =>
+  induction v using QuotientGroup.induction_on with | H v =>
+  rw [eq_comm, mackeyCoset_mk, mackeyCoset_mk, QuotientGroup.eq] at hv
+  exact DoubleCoset.eq.mpr ⟨(v : G)⁻¹ * u, K.mul_mem (K.inv_mem v.property) u.property, _, hv,
+    by group⟩
+
+/-- The preimage under `g ↦ g⁻¹ H` of the orbit of `sH` under `K` is the double coset `H s⁻¹ K`. -/
+theorem mem_invCosetPreimage_range_mackeyCoset_iff {s : G} {H K : Subgroup G} {x : G} :
+    x ∈ H.invCosetPreimage (Set.range (mackeyCoset s H K)) ↔
+      ∃ (h : H) (k : K), h * s⁻¹ * k = x := by
+  have h := DoubleCoset.inv_mem_doubleCoset_inv_iff (Γ₁ := H) (Γ₂ := K) (g := s⁻¹) (x := x)
+  rw [inv_inv] at h
+  rw [Subgroup.mem_invCosetPreimage, range_eq_orbit (mackeyCoset_smul s H K), mackeyCoset_mk,
+    Subgroup.coe_one, one_mul, ← mem_doubleCoset_iff_mk_mem_orbit, h, DoubleCoset.mem_doubleCoset]
+  simp [eq_comm]
+
+/-- The preimage under `g ↦ g⁻¹ H` of the orbit of `sH` under `K` contains `s⁻¹ k` for `k ∈ K`. -/
+theorem inv_mul_mem_invCosetPreimage_range_mackeyCoset (s : G) (H : Subgroup G) {K : Subgroup G}
+    (k : K) : s⁻¹ * (k : G) ∈ H.invCosetPreimage (Set.range (mackeyCoset s H K)) :=
+  mem_invCosetPreimage_range_mackeyCoset_iff.2 ⟨1, k, by simp⟩
+
 /-- The map `(D, u) ↦ mackeyCoset (r D) H K u` behind `TauCeti.mackeyQuotientEquiv` is injective:
 equal values force the same double coset, and then the same coset of the Mackey subgroup. -/
 private theorem mackeyCoset_sigma_injective (H K : Subgroup G)
@@ -147,28 +194,11 @@ private theorem mackeyCoset_sigma_injective (H K : Subgroup G)
     Function.Injective (fun p : (Σ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
         K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) => mackeyCoset (r p.1) H K p.2) := by
   rintro ⟨D, u⟩ ⟨D', v⟩ hp
-  simp only [mackeyCoset_out, QuotientGroup.eq] at hp
   -- The two representatives lie in one double coset, so the double cosets agree.
-  have hD : D = D' := by
-    have hmk := (DoubleCoset.eq (H := K) (K := H) (a := r D) (b := r D')).mpr
-      ⟨(v.out : G)⁻¹ * (u.out : G),
-        K.mul_mem (K.inv_mem (SetLike.coe_mem v.out)) (SetLike.coe_mem u.out), _, hp, by
-          group⟩
-    rwa [hr, hr] at hmk
-  subst hD
+  obtain rfl : D = D' := by
+    simpa only [hr] using doubleCosetMk_eq_of_mem_range_mackeyCoset ⟨u, rfl⟩ ⟨v, hp.symm⟩
   -- With one representative fixed, the two cosets of the Mackey subgroup agree.
-  have huv : u = v := by
-    rw [← QuotientGroup.out_eq' u, ← QuotientGroup.out_eq' v, QuotientGroup.eq,
-      Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
-    refine ⟨?_, ?_⟩
-    · exact SetLike.coe_mem _
-    · have heq : (r D)⁻¹ * ((u.out⁻¹ * v.out : K) : G) * r D
-          = ((u.out : G) * r D)⁻¹ * ((v.out : G) * r D) := by
-        push_cast
-        group
-      rw [heq]
-      exact hp
-  rw [huv]
+  exact congrArg _ (mackeyCoset_injective (r D) H K hp)
 
 /-- The map `(D, u) ↦ mackeyCoset (r D) H K u` behind `TauCeti.mackeyQuotientEquiv` is surjective:
 a coset `tH` is hit from the double coset of `t`. -/
@@ -213,6 +243,16 @@ theorem mackeyQuotientEquiv_apply (H K : Subgroup G)
         K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) :
     mackeyQuotientEquiv H K r hr p = mackeyCoset (r p.1) H K p.2 :=
   (rfl)
+
+/-- The orbits of `K` through the cosets `sH`, for `s` in a set of representatives of the double
+cosets `K \ G / H`, cover `G ⧸ H`. -/
+theorem iUnion_range_mackeyCoset (H K : Subgroup G)
+    (r : DoubleCoset.Quotient (K : Set G) (H : Set G) → G)
+    (hr : ∀ D, DoubleCoset.mk K H (r D) = D) :
+    ⋃ D, Set.range (mackeyCoset (r D) H K) = Set.univ :=
+  Set.eq_univ_of_forall fun t ↦ by
+    obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv H K r hr).surjective t
+    exact Set.mem_iUnion.2 ⟨D, u, (mackeyQuotientEquiv_apply H K r hr ⟨D, u⟩).symm⟩
 
 /-- `TauCeti.mackeyQuotientEquiv` is `K`-equivariant: translation by `k ∈ K` keeps the double coset
 of an index and translates its coset of the Mackey subgroup. -/

@@ -10,8 +10,10 @@ public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Logic.Equiv.Option
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.ProdCongr
 import TauCeti.Order.MinMax
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The number of orbits of a permutation
@@ -37,6 +39,9 @@ permutations of the same type.
 * `TauCeti.orbitCount_prodCongrRight_const`: permuting the second factor of a product by the same
   permutation over every point of the first multiplies the number of orbits by the size of the
   first factor.
+* `Equiv.Perm.orbitCount_eq_sum_subtypePerm`: if a permutation with finitely many orbits preserves
+  the fibres of a function to a finite type, then its orbit count is the sum of those of its
+  restrictions to the fibres.
 * `Equiv.Perm.orbitCount_eq_card_parts_partition`: on a finite type, the orbit count is the number
   of parts in Mathlib's full, fixed-point-aware permutation partition, through
   `Equiv.Perm.card_fullCycleType` of `TauCeti.GroupTheory.Perm.Partition`.
@@ -49,9 +54,14 @@ permutations of the same type.
   moves a point to another orbit of `σ`.
 * `Equiv.Perm.orbitCount_le_card`: on a finite type, a permutation has at most as many orbits as
   the type has points, the orbits being the classes of a partition of it.
+* `TauCeti.orbitCount_eq_zero_of_infinite_fixedBy`: a permutation with infinitely many fixed points
+  has orbit count zero.
 * `Equiv.Perm.card_image_invariantColouringEquiv_le_orbitCount` and
   `Equiv.Perm.card_image_invariantColouringEquiv_eq_orbitCount_iff`: an invariant colouring uses at
   most one colour per orbit and attains the bound exactly when its orbit labels are injective.
+* `Equiv.Perm.ncard_range_le_orbitCount` and `Equiv.Perm.sameCycle_iff_apply_eq`: for a permutation
+  `π` with finitely many orbits, the same for a function `f` with `f ∘ π = f`, which separates the
+  orbits when it attains the bound.
 * `Equiv.Perm.SameCycle.of_forall_sameCycle_apply`: a permutation moving every point within its
   cycle of `π` has each of its cycles inside a cycle of `π`.
 * `Equiv.Perm.isCycleOn_fiber_of_forall_sameCycle_apply`: inserting points into the cycles of a
@@ -63,9 +73,15 @@ permutations of the same type.
 * `Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount`: the sign is determined by the parity of
   the number of points minus the number of orbits, and `Equiv.Perm.neg_one_pow_card_mul_sign`
   restates this as `(-1) ^ |α| * sign σ = (-1) ^ orbitCount σ` in any ring.
+* `Equiv.Perm.orbitCount_add_orbitCount_modEq`: the sign being multiplicative,
+  `orbitCount σ + orbitCount τ ≡ |α| + orbitCount (σ * τ) [MOD 2]`.
 * `Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one`: if `σ ^ p = 1` for a prime `p`, then
   `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
   points.
+* `Equiv.Perm.mul_orbitCount_of_forall_minimalPeriod_eq`: if every point has minimal period `k`,
+  then `k` times the number of orbits is the number of points;
+  `Equiv.Perm.minimalPeriod_add_mul_orbitCount` is the version on a finite type in which the points
+  of one orbit can have another minimal period.
 * `TauCeti.orbitCount_add_one_eq_of_semiconj`: if `σ : Equiv.Perm α` is carried by an injection
   `f : α → β` to `τ : Equiv.Perm β`, and `f` misses exactly one point `p` of `β`, then `τ` has one
   orbit more than `σ` — the extra orbit is the fixed point `p`.
@@ -148,6 +164,29 @@ theorem _root_.Equiv.Perm.card_image_invariantColouringEquiv_eq_orbitCount_iff
   simpa only [Set.image_univ, Set.injOn_univ, ← Nat.card_coe_set_eq, Nat.card_univ] using
     Set.ncard_image_iff (f := f) h
 
+/-- A function that is invariant under a permutation with finitely many orbits has at most as many
+values as the permutation has orbits. -/
+theorem _root_.Equiv.Perm.ncard_range_le_orbitCount {γ : Type*} (π : Perm α)
+    [Finite (Quotient (SameCycle.setoid π))] {f : α → γ} (hf : ∀ a, f (π a) = f a) :
+    (Set.range f).ncard ≤ orbitCount π := by
+  obtain ⟨g, hg⟩ := (invariantColouringEquiv π).surjective ⟨f, funext hf⟩
+  obtain rfl : (invariantColouringEquiv π g).val = f := congrArg Subtype.val hg
+  rw [π.range_invariantColouringEquiv, orbitCount_def, ← Nat.card_coe_set_eq]
+  exact Finite.card_range_le g
+
+/-- If a function is invariant under a permutation with finitely many orbits and has at least as
+many values as the permutation has orbits, then it separates the orbits. -/
+theorem _root_.Equiv.Perm.sameCycle_iff_apply_eq {γ : Type*} (π : Perm α)
+    [Finite (Quotient (SameCycle.setoid π))] {f : α → γ} (hf : ∀ a, f (π a) = f a)
+    (hcard : orbitCount π ≤ (Set.range f).ncard) {a b : α} : π.SameCycle a b ↔ f a = f b := by
+  obtain ⟨g, hg⟩ := (invariantColouringEquiv π).surjective ⟨f, funext hf⟩
+  obtain rfl : (invariantColouringEquiv π g).val = f := congrArg Subtype.val hg
+  rw [π.range_invariantColouringEquiv, orbitCount_def, ← Nat.card_coe_set_eq] at hcard
+  have hbij := Set.rangeFactorization_surjective.bijective_of_nat_card_le hcard
+  rw [invariantColouringEquiv_apply_coe, invariantColouringEquiv_apply_coe,
+    (Set.rangeFactorization_injective.1 hbij.injective).eq_iff]
+  exact (Quotient.eq (r := SameCycle.setoid π)).symm
+
 /-- Each point of `α` is its own orbit under the identity permutation. -/
 @[simp]
 theorem orbitCount_one : orbitCount (1 : Equiv.Perm α) = Nat.card α := by
@@ -201,6 +240,20 @@ theorem _root_.Equiv.Perm.orbitCount_pos [Finite α] [Nonempty α] (σ : Equiv.P
     ⟨Quotient.mk _ (Classical.choice (inferInstance : Nonempty α))⟩
   rw [orbitCount_def]
   exact Nat.card_pos
+
+/-- A permutation with infinitely many fixed points has infinitely many orbits, so its `orbitCount`
+is `0`. -/
+theorem orbitCount_eq_zero_of_infinite_fixedBy {σ : Equiv.Perm α}
+    (h : (MulAction.fixedBy α σ).Infinite) : orbitCount σ = 0 := by
+  have := h.to_subtype
+  have := Infinite.of_injective
+    (fun x : MulAction.fixedBy α σ ↦ Quotient.mk (SameCycle.setoid σ) x.val) fun x _ hxy ↦ by
+      have hx : σ x.val = x.val := by
+        rw [← Perm.smul_def, MulAction.mem_fixedBy.1 x.property]
+      -- `Quotient.eq` produces the relation of `SameCycle.setoid σ`, which is `σ.SameCycle` by
+      -- definition.
+      exact Subtype.ext ((Quotient.eq.1 hxy).eq_of_left hx)
+  rw [orbitCount_def, Nat.card_eq_zero_of_infinite]
 
 /-- Conjugate permutations have the same number of orbits: conjugation by `g` relabels the points
 by `g`, hence relabels the orbits. -/
@@ -282,6 +335,22 @@ theorem orbitCount_prodCongrRight_const (τ : Equiv.Perm β) :
     (SameCycle.setoid τ)) (Equiv.refl _) hsc).trans (Setoid.prodQuotientEquiv _ _).symm),
     Nat.card_prod, ← orbitCount_def, ← orbitCount_def, orbitCount_one]
 
+/-- If `σ` has finitely many cycles and preserves the fibres of `π : α → ι`, then the number of
+cycles of `σ` is the sum, over the fibres, of the numbers of cycles of the restrictions of `σ` to
+them. An empty fibre contributes `0`. -/
+theorem _root_.Equiv.Perm.orbitCount_eq_sum_subtypePerm {ι : Type*} [Fintype ι] (σ : Perm α)
+    [Finite (Quotient (SameCycle.setoid σ))] (π : α → ι) (hπ : ∀ x, π (σ x) = π x) :
+    orbitCount σ =
+      ∑ i, orbitCount (σ.subtypePerm (p := fun x ↦ π x = i) fun x ↦ by rw [hπ]) := by
+  obtain ⟨g, hg⟩ := (invariantColouringEquiv σ).surjective ⟨π, funext hπ⟩
+  obtain rfl : (invariantColouringEquiv σ g).val = π := congrArg Subtype.val hg
+  simp only [orbitCount_def]
+  -- Count the cycles by the value of `π` on them.
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv g), Nat.card_sigma]
+  exact Finset.sum_congr rfl fun i _ ↦ Nat.card_congr <|
+    Equiv.subtypeQuotientEquivQuotientSubtype _ _
+      (fun x ↦ by rw [invariantColouringEquiv_apply_coe]) fun _ _ ↦ sameCycle_subtypePerm
+
 section Finite
 
 variable [Fintype α] [DecidableEq α]
@@ -326,6 +395,26 @@ theorem _root_.Equiv.Perm.neg_one_pow_card_mul_sign {R : Type*} [Ring R] (σ : E
     Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one, ← pow_add, hadd, pow_add, pow_mul]
   simp
 
+omit [DecidableEq α] in
+/-- **The parity of orbit counts**: since the sign is multiplicative,
+`orbitCount σ + orbitCount τ ≡ |α| + orbitCount (σ * τ) [MOD 2]`. -/
+theorem _root_.Equiv.Perm.orbitCount_add_orbitCount_modEq (σ τ : Equiv.Perm α) :
+    orbitCount σ + orbitCount τ ≡ Fintype.card α + orbitCount (σ * τ) [MOD 2] := by
+  classical
+  -- Multiply `(-1) ^ |α| * sign = (-1) ^ orbitCount` for `σ` and `τ`, using `sign_mul`.
+  have h : (-1 : ℤ) ^ (orbitCount σ + orbitCount τ) =
+      (-1) ^ (Fintype.card α + orbitCount (σ * τ)) := by
+    rw [pow_add, pow_add, ← σ.neg_one_pow_card_mul_sign, ← τ.neg_one_pow_card_mul_sign,
+      ← (σ * τ).neg_one_pow_card_mul_sign, sign_mul, Units.val_mul]
+    push_cast
+    ring
+  have he : Even (orbitCount σ + orbitCount τ + (Fintype.card α + orbitCount (σ * τ))) := by
+    rw [← neg_one_pow_eq_one_iff_even (R := ℤ) (by decide), pow_add, h, ← pow_add, ← two_mul,
+      pow_mul, neg_one_sq, one_pow]
+  rw [Nat.even_iff] at he
+  unfold Nat.ModEq
+  omega
+
 /-- If `σ ^ p = 1` for a prime `p`, every orbit of `σ` is a fixed point or has exactly `p` points,
 so `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
 points. -/
@@ -343,6 +432,39 @@ theorem _root_.Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one {p : ℕ} [Fact p.P
   ring
 
 end Finite
+
+/-- If every point has minimal period `k` under `σ`, then `k` times the number of orbits of `σ` is
+the number of points. If `α` is infinite, then both sides are `0`. -/
+theorem _root_.Equiv.Perm.mul_orbitCount_of_forall_minimalPeriod_eq {σ : Equiv.Perm α} {k : ℕ}
+    (h : ∀ x, Function.minimalPeriod σ x = k) : k * orbitCount σ = Nat.card α := by
+  have hcard (q : σ.SameCycleQuotient) : Nat.card (σ.CycleCarrier q) = k :=
+    (Nat.card_coe_set_eq {x | σ.SameCycle q.out x}).trans
+      ((σ.ncard_setOf_sameCycle q.out).trans (h q.out))
+  rw [Nat.card_congr σ.equivSigmaCycleCarrier, Nat.card_sigma_of_forall_card_eq hcard,
+    orbitCount_def]
+
+/-- If all the points of a finite type outside the orbit of `r` have minimal period `k` under `σ`,
+then the minimal period of `r` plus `k` times the number of the other orbits is the number of
+points. The number of the other orbits is `orbitCount σ - 1`; the subtraction is avoided by adding
+`k` to both sides. -/
+theorem _root_.Equiv.Perm.minimalPeriod_add_mul_orbitCount [Finite α] {σ : Equiv.Perm α} {k : ℕ}
+    {r : α} (h : ∀ x, ¬ σ.SameCycle x r → Function.minimalPeriod σ x = k) :
+    Function.minimalPeriod σ r + k * orbitCount σ = Nat.card α + k := by
+  classical
+  have := Fintype.ofFinite α
+  let q : σ.SameCycleQuotient := ⟦r⟧
+  have hother : ∀ p ∈ ({q} : Finset σ.SameCycleQuotient)ᶜ, Function.minimalPeriod σ p.out = k :=
+    fun p hp ↦ h _ fun hpr ↦ by simp [q, ← σ.sameCycle_out_iff.1 hpr] at hp
+  have hroot : Function.minimalPeriod σ q.out = Function.minimalPeriod σ r :=
+    (σ.sameCycle_out_iff.2 rfl).minimalPeriod_eq
+  have hcard : #({q} : Finset σ.SameCycleQuotient)ᶜ + 1 = orbitCount σ := by
+    rw [orbitCount_def, Nat.card_eq_fintype_card, ← Finset.card_compl_add_card {q},
+      Finset.card_singleton]
+  have hsum : ∑ p : σ.SameCycleQuotient, Function.minimalPeriod σ p.out = Nat.card α := by
+    simpa using σ.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
+  rw [Fintype.sum_eq_add_sum_compl q, hroot, Finset.sum_const_nat hother] at hsum
+  rw [← hsum, ← hcard]
+  ring
 
 /-- A permutation of a finite type has at least `Nat.card α / orderOf σ` orbits: every orbit has
 length dividing the order of `σ`, so at most `orderOf σ` points. -/

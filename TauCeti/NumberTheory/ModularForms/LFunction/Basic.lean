@@ -7,10 +7,14 @@ module
 
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.NumberTheory.LSeries.Injectivity
+import Mathlib.NumberTheory.LSeries.SumCoeff
 public import Mathlib.NumberTheory.ModularForms.LFunction
 public import TauCeti.NumberTheory.LSeries.EntireExtension
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.LSeries.MeanSquare
+import TauCeti.NumberTheory.LSeries.Positivity
+import TauCeti.NumberTheory.LSeries.SumCoeff
+import TauCeti.NumberTheory.LSeries.Term
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 
 /-!
@@ -37,11 +41,17 @@ API and Mathlib's `LSeries` of the `q`-expansion coefficients:
   `k`, the abscissa of absolute convergence of the coefficient series is at most
   `k + 1` (from `aₙ = O(nᵏ)`), with `ModularForm.LSeriesSummable_qExpansion_coeff` giving
   absolute convergence on `Re s > k + 1`.
+* `CuspForm.sum_Icc_norm_sq_qExpansion_coeff_isBigO`: the mean-square bound
+  `∑_{1 ≤ n ≤ M} |a(n)|² = O(M ^ k)` for a cusp form of any integer weight `k`.
 * `CuspForm.abscissaOfAbsConv_qExpansion_coeff_le`: for a cusp form, at most `(k+1)/2`
-  (from Mathlib's mean-square coefficient bound and Cauchy–Schwarz). In weight one this
+  (from the mean-square bound and Cauchy–Schwarz). In weight one this
   gives the bound `1`, which the pointwise estimate `aₙ = O(n^{k/2})` does not give.
   `CuspForm.LSeriesSummable_qExpansion_coeff` is the resulting absolute convergence on
   `Re s > (k+1)/2`.
+* `CuspForm.summable_norm_sq_qExpansion_coeff_div_rpow`: the same mean-square bound gives
+  convergence of the Rankin–Selberg series `∑ |a(n)|² / n^(k+s-1)` for `s > 1`, and
+  `CuspForm.tsum_norm_sq_qExpansion_coeff_div_rpow_isBigO` the bound `O(1 / (s - 1))` for its sum
+  as `s → 1⁺`.
 * `ModularForm.LSeries_qExpansion_coeff_eq`, `CuspForm.LSeries_qExpansion_coeff_eq`:
   on the respective half-planes, `LSeries` of the coefficients is
   `(Γ.strictWidthInfty : ℂ) ^ (-s) * L hk f s` for Mathlib's `ModularForm.L`.
@@ -66,8 +76,9 @@ Ported from the AINTLIB `LeanModularForms` project
 (`LeanModularForms/Modularforms/LFunction.lean`), rebuilt to consume Mathlib's
 `ModularForm.L` rather than defining a parallel Dirichlet series.
 The sharper cuspidal abscissa uses Mathlib's
-`CuspFormClass.sum_range_norm_sq_qExpansion_coeff_isBigO`, followed by Cauchy–Schwarz
-and Abel summation through `TauCeti.LSeries.abscissaOfAbsConv_le_of_sum_norm_sq_bigO`.
+`CuspFormClass.exists_sum_range_norm_sq_qExpansion_coeff_le_of_mem_strictPeriods`, followed by
+Cauchy–Schwarz and Abel summation through
+`TauCeti.LSeries.abscissaOfAbsConv_le_of_sum_norm_sq_bigO`.
 
 ## References
 
@@ -82,7 +93,7 @@ public section
 
 noncomputable section
 
-open Filter LSeries UpperHalfPlane
+open Filter LSeries Topology UpperHalfPlane
 
 variable {k : ℤ} {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic]
 variable {F : Type*} [FunLike F ℍ ℂ] {s : ℂ}
@@ -186,6 +197,22 @@ end ModularForm
 
 namespace CuspForm
 
+/-- **The mean-square bound for cusp forms**, `∑_{1 ≤ n ≤ M} |a(n)|² = O(M ^ k)`, for the
+`q`-expansion of any strict period of the arithmetic level. -/
+theorem sum_Icc_norm_sq_qExpansion_coeff_isBigO [CuspFormClass F Γ k] (f : F) {h : ℝ} (hh : 0 < h)
+    (hΓ : h ∈ Γ.strictPeriods) :
+    (fun n ↦ ∑ j ∈ Finset.Icc 1 n, ‖(qExpansion h f).coeff j‖ ^ 2) =O[atTop]
+      fun n ↦ (n : ℝ) ^ (k : ℝ) := by
+  rcases le_or_gt k 0 with hk | hk
+  · simpa [qExpansion_eq_zero_of_weight_nonpos hk f] using Asymptotics.isBigO_zero _ _
+  lift k to ℕ using hk.le
+  obtain ⟨C, hC⟩ :=
+    CuspFormClass.exists_sum_range_norm_sq_qExpansion_coeff_le_of_mem_strictPeriods f hh hΓ
+  exact TauCeti.isBigO_sum_Icc_of_sum_range (fun _ ↦ sq_nonneg _)
+    (Asymptotics.isBigO_of_le' (c := C) _ fun M ↦ by
+      simpa [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
+        Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (M : ℝ) ^ k)] using hC M)
+
 /-- **The mean-square abscissa bound for cusp forms**: the Dirichlet series of the
 `q`-expansion coefficients converges absolutely for `Re s > (k+1)/2`. In particular its
 abscissa is at most one in weight one. -/
@@ -193,16 +220,10 @@ theorem abscissaOfAbsConv_qExpansion_coeff_le [CuspFormClass F Γ k] (f : F) :
     abscissaOfAbsConv (fun n ↦ (qExpansion Γ.strictWidthInfty f).coeff n) ≤
       ((((k : ℝ) + 1) / 2 : ℝ) : EReal) := by
   by_cases hk : 0 ≤ k
-  · lift k to ℕ using hk
-    have hO : (fun n ↦ ∑ j ∈ Finset.Icc 1 n,
-        ‖(qExpansion Γ.strictWidthInfty f).coeff j‖ ^ 2) =O[atTop]
-        fun n ↦ (n : ℝ) ^ (k : ℝ) :=
-      TauCeti.isBigO_sum_Icc_of_sum_range (fun _ ↦ sq_nonneg _)
-        (by simpa only [Real.rpow_natCast] using
-          CuspFormClass.sum_range_norm_sq_qExpansion_coeff_isBigO f)
-    simpa only [Int.cast_natCast] using
-      TauCeti.LSeries.abscissaOfAbsConv_le_of_sum_norm_sq_bigO hO
-        (le_trans (by norm_num) (Nat.cast_nonneg k))
+  · exact TauCeti.LSeries.abscissaOfAbsConv_le_of_sum_norm_sq_bigO
+      (sum_Icc_norm_sq_qExpansion_coeff_isBigO f Γ.strictWidthInfty_pos
+        Γ.strictWidthInfty_mem_strictPeriods)
+      (le_trans (by norm_num) (Int.cast_nonneg hk))
   · refine LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun y _ ↦ ?_
     rw [qExpansion_eq_zero_of_weight_nonpos (le_of_lt (lt_of_not_ge hk)) f]
     simp only [map_zero]
@@ -215,6 +236,62 @@ theorem LSeriesSummable_qExpansion_coeff [CuspFormClass F Γ k] (f : F)
     LSeriesSummable (fun n ↦ (qExpansion Γ.strictWidthInfty f).coeff n) s :=
   LSeriesSummable_of_abscissaOfAbsConv_lt_re
     ((abscissaOfAbsConv_qExpansion_coeff_le f).trans_lt (mod_cast hs))
+
+/-- **Convergence of the Rankin–Selberg series.** For a cusp form `f` of weight `k`, a strict
+period `h` of its arithmetic level and real `s > 1`, the series `∑ |a(n)|² / n^(k+s-1)` of its
+squared `q`-expansion coefficients converges. This follows from the mean-square bound
+`∑_{n < M} |a(n)|² = O(M^k)` by partial summation; the pointwise Hecke bound
+`a(n) = O(n^(k/2))` only gives convergence for `s > 2`. -/
+theorem summable_norm_sq_qExpansion_coeff_div_rpow [CuspFormClass F Γ k] (f : F) {h : ℝ}
+    (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) {s : ℝ} (hs : 1 < s) :
+    Summable fun n : ℕ ↦ ‖(qExpansion h f).coeff n‖ ^ 2 / (n : ℝ) ^ (k + s - 1) := by
+  rcases le_or_gt k 0 with hk | hk
+  · simp [qExpansion_eq_zero_of_weight_nonpos hk f]
+  have hk₀ : (0 : ℝ) < k := Int.cast_pos.mpr hk
+  have hσ : (k : ℝ) + s - 1 ≠ 0 := by linarith
+  have hL := LSeriesSummable_of_sum_norm_bigO_and_nonneg (s := ((k : ℝ) + s - 1 : ℝ))
+    (sum_Icc_norm_sq_qExpansion_coeff_isBigO f hh hΓ) (fun _ ↦ sq_nonneg _) hk₀.le
+    (by rw [Complex.ofReal_re]; linarith)
+  exact (summable_norm_iff.mpr hL).congr fun n ↦ by
+    rw [TauCeti.LSeries.norm_term_eq_div_rpow _ (by rwa [Complex.ofReal_re]), Complex.ofReal_re,
+      Complex.norm_real, norm_pow, norm_norm]
+
+/-- **Growth of the Rankin–Selberg series at `s = 1`.** For a cusp form `f` of
+weight `k` and a strict period `h` of its arithmetic level, `∑ |a(n)|² / n^(k+s-1)` is
+`O(1 / (s - 1))` as `s → 1⁺`. Like the convergence, this follows from the mean-square bound. -/
+theorem tsum_norm_sq_qExpansion_coeff_div_rpow_isBigO [CuspFormClass F Γ k] (f : F) {h : ℝ}
+    (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) :
+    (fun s : ℝ ↦ ∑' n : ℕ, ‖(qExpansion h f).coeff n‖ ^ 2 / (n : ℝ) ^ (k + s - 1)) =O[𝓝[>] 1]
+      fun s ↦ (s - 1)⁻¹ := by
+  rcases le_or_gt k 0 with hk | hk
+  · simpa [qExpansion_eq_zero_of_weight_nonpos hk f] using Asymptotics.isBigO_zero _ _
+  have hk₀ : (0 : ℝ) < k := Int.cast_pos.mpr hk
+  set a : ℕ → ℂ := fun n ↦ ((‖(qExpansion h f).coeff n‖ ^ 2 : ℝ) : ℂ)
+  have hO : (fun n ↦ ∑ j ∈ Finset.Icc 1 n, ‖a j‖) =O[atTop] fun n ↦ (n : ℝ) ^ (k : ℝ) :=
+    (sum_Icc_norm_sq_qExpansion_coeff_isBigO f hh hΓ).congr_left fun n ↦ by simp [a]
+  obtain ⟨C, hC⟩ := TauCeti.LSeries.exists_norm_mul_integral_le_of_isBigO a <|
+    .trans (.of_norm_le fun n ↦ norm_sum_le _ _) hO
+  refine Asymptotics.IsBigO.of_bound (|C| * (k + 1)) ?_
+  filter_upwards [Ioo_mem_nhdsGT (one_lt_two (α := ℝ))] with s hs
+  have hs₁ : 0 < s - 1 := sub_pos.mpr hs.1
+  have hσ : 0 < (k : ℝ) + s - 1 := by linarith
+  have hre : (k : ℝ) < (((k : ℝ) + s - 1 : ℝ) : ℂ).re := by
+    rw [Complex.ofReal_re]
+    linarith
+  have hle := hC ((k : ℝ) + s - 1 : ℝ) hre
+  rw [← LSeries_eq_mul_integral' a hk₀.le hre hO,
+    TauCeti.LSeries.LSeries_eq_ofReal_tsum_norm_of_nonneg
+      (fun _ ↦ Complex.zero_le_real.mpr (sq_nonneg _)), Complex.norm_real, Complex.norm_real,
+    Real.norm_of_nonneg hσ.le, Complex.ofReal_re] at hle
+  have hterm := TauCeti.LSeries.norm_term_eq_div_rpow a (s := ((k : ℝ) + s - 1 : ℝ))
+    (by simpa only [Complex.ofReal_re] using hσ.ne')
+  simp only [hterm, a, Complex.norm_real, norm_pow, norm_norm, Complex.ofReal_re] at hle
+  refine hle.trans ?_
+  rw [Real.norm_of_nonneg (inv_nonneg.mpr hs₁.le), div_eq_mul_inv,
+    show (k : ℝ) + s - 1 - k = s - 1 by ring]
+  gcongr
+  · exact le_abs_self C
+  · linarith [hs.2]
 
 /-- On the half-plane `Re s > k/2 + 1`, the Dirichlet series of the `q`-expansion
 coefficients of a cusp form is Mathlib's `ModularForm.L`, up to the width factor.

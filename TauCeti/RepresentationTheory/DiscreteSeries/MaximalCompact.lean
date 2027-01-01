@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
+public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Topology.Algebra.Group.FirstCountable
@@ -38,6 +38,8 @@ functions on `K` built from the product of principal minors
   `K_ε` if and only if it is block diagonal, that is, commutes with `diag ε`.
 * `TauCeti.Fock.mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra`: `K_ε`
   consists of the block diagonal unitary matrices.
+* `TauCeti.Fock.compactPart_eq_self_of_mem_maxCompact`: an element of `K_ε` is its own compact part
+  `Matrix.compactPart ε`.
 * `TauCeti.Fock.indefiniteUnitaryGroupEquiv_mem_maxCompact_iff`: an element of `U(p, q)` goes
   into `K_ε` under the sorting isomorphism `TauCeti.Fock.indefiniteUnitaryGroupEquiv` exactly when
   it is a unitary matrix.
@@ -137,6 +139,20 @@ theorem mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra {g :
     ((mem_maxCompact_iff ε).2 hg)⟩, fun ⟨hu, hb⟩ ↦ ⟨mem_unitaryGroupOf_iff.2 ?_, hu⟩⟩
   exact (commute_unitary_iff_star_left_conjugate
     (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hu)).1 (mem_blockDiagonalSubalgebra.1 hb)
+
+variable {ε} in
+/-- An element of `K_ε` is block diagonal for `ε`, so it equals its compact part. -/
+theorem compactPart_eq_self_of_mem_maxCompact {k : GL ι ℂ} (hk : k ∈ maxCompact ε) :
+    compactPart ε (k : Matrix ι ι ℂ) = k :=
+  compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2
+    (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 hk).2
+
+variable {ε} in
+/-- The compact part of a bundled element of `K_ε` is the element itself. -/
+@[simp]
+theorem compactPart_coe_maxCompact (k : maxCompact ε) :
+    compactPart ε ((k : GL ι ℂ) : Matrix ι ι ℂ) = (k : GL ι ℂ) :=
+  compactPart_eq_self_of_mem_maxCompact k.property
 
 /-- **`K_ε` is compact**: it is a closed subset of the compact unitary group. -/
 theorem isCompact_maxCompact : IsCompact (maxCompact ε : Set (GL ι ℂ)) := by

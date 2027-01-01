@@ -32,7 +32,7 @@ block upper-triangular system `A` with graded diagonal `scaleRowsBySlopeEval μ 
 torsor `stokesTorsor` and class `stokesClass` in `CategoryTheory.Sheaf.NonabelianH1` whose
 cocycle on overlaps matches `StokesSection.transition`.
 
-The rigidity theorem imported from `TauCeti.Analysis.Meromorphic.DifferenceEquation.BlockEquation`
+The rigidity theorem imported from `TauCeti.Analysis.Meromorphic.DifferenceEquation.Block.Equation`
 shows that the single-block equation
 `X (q * z) * B - z ^ d • (A * X z) = ∑ k : Fin d, z ^ k • y k` forces `X = 0` on `ℂˣ` and `y = 0`
 when `‖(q : ℂ)‖ < 1`, `d > 0`, `A, B` are invertible, and `X` is holomorphic on `ℂˣ`.
@@ -275,7 +275,8 @@ theorem nonempty_iso_stokesTorsorOfLocallyNonempty_of_sdiv_eq_transition
   have hY : (Opens.grothendieckTopology (ℂˣ ⧸ Subgroup.zpowers q)).CoversTop
       (fun i ↦ stokesOpen hq (c i)) := (Opens.coversTop_iff _ _).mpr (IsOpenCover.mk hU)
   obtain ⟨f, -⟩ := Q.exists_hom_app_eq_of_sdiv_eq
-    (Q := stokesTorsorOfLocallyNonempty q ν A B hcov) hY s
+    (Q := stokesTorsorOfLocallyNonempty q ν A B hcov)
+    (stokesTorsorOfLocallyNonempty q ν A B hcov).sheaf.property hY s
     (fun i ↦ (stokesGaugeSectionEquiv hcov (op (stokesOpen hq (c i)))).symm
       (StokesGaugeSection.ofStokesGaugeInv hq (F i)))
     (fun Z i j a b ↦ by

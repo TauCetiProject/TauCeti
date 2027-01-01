@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
 # Schemes and morphisms over an affine base
@@ -46,44 +47,63 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 
 * `AlgebraicGeometry.Scheme.Hom.sectionsAlgebra`: the algebra of sections over an arbitrary
   open induced by an explicit morphism to `Spec R`.
+* `CategoryTheory.Over.sectionsAlgebra`: the same algebra for an object of the category of schemes
+  over `Spec R`, for use as a local instance.
 * `AlgebraicGeometry.Scheme.Hom.algebraMap_sections`: the ring map underlying that algebra.
 * `AlgebraicGeometry.Scheme.Hom.fromSpec_toSpec`: an affine open chart respects its induced
   algebra structure over `R`.
 * `AlgebraicGeometry.IsAffineOpen.fromSpecOver`: the canonical affine open chart as a morphism
   over the affine base.
+* `AlgebraicGeometry.IsAffineOpen.exists_isOpenImmersion_range_eq`: an affine open of a scheme over
+  `Spec R` is the image of an open immersion `Spec A ⟶ X` over `Spec R`;
+  `AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_mem_range` gives one through each point.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the induced algebras form a
   scalar tower with restriction of functions.
 * `AlgebraicGeometry.Scheme.Hom.appLEₐ`: the pullback of sections `Γ(X, U) → Γ(Y, V)` along a
   morphism over `Spec R`, as an algebra homomorphism.
+* `AlgebraicGeometry.Spec.map_algebraMap_self`: `Spec.map (CommRingCat.ofHom (algebraMap R R))` is
+  the identity of `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
   commutative square with the structure morphisms and
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_specMap_algebraMap_self`: for an isomorphism over
   `Spec R`, that square is cartesian.
+* `AlgebraicGeometry.Scheme.Hom.overSpecPullback`: a base change `Y ×_X Spec R` along a morphism
+  `Spec R ⟶ X` lies over `Spec R` through its second projection
+  (`AlgebraicGeometry.Scheme.Hom.pullback_Spec_over`).
 * `AlgebraicGeometry.Scheme.Hom.isOver_left`: the underlying morphism of a morphism
   `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.isOver_spec`: the structure morphism `X ↘ Spec R` is a morphism over
   `Spec R` (where `Spec R` lies over itself via `AlgebraicGeometry.specOverSpec`).
+* `CategoryTheory.IsPullback.comp_toSpecΓ`: a cartesian square over a morphism
+  `t : T ⟶ Spec R` with `T` affine is cartesian over the corresponding `Spec Γ(T, ⊤) ⟶ Spec R`.
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
   `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
+* `TauCeti.AlgebraicGeometry.overMapObjOverMkIsoOverMk`: for a tower `R → A → B`, the
+  scheme `Spec B` over `Spec A`, viewed over `Spec R`, is `Spec B` over `Spec R`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
-* `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`: a field-valued point of a scheme
-  locally of finite type over `Spec R` factors through an affine open chart, the spectrum of a
-  finitely generated `R`-algebra.
+* `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`: a point of a scheme locally
+  of finite type over `Spec R` with values in a local ring factors through an affine open chart
+  over `Spec R`, the spectrum of a finitely generated `R`-algebra.
+* `CategoryTheory.Over.exists_finset_specOverMap_comp_eq`: such a point has finitely many
+  coordinates, which determine its images under homomorphisms of `R`-algebras.
 * `TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq`: a morphism `Spec B ⟶ Spec A` over
   `Spec R` is `Spec.map` of an `R`-algebra homomorphism; `SpecMap_quotient_mk_comp_SpecMap_algHom`
   and `SpecMap_algHom_comp_quotient` compute its restriction to `Spec (B ⧸ I)`.
 * `TauCeti.AlgebraicGeometry.specOverPointEquivPrimeSpectrum`: for an algebra integral over an
   algebraically closed field `k`, the points of its spectrum over `Spec k` with values in the
   spectrum of a domain are its underlying scheme points.
+* `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
 * `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`: morphisms `algSpec B ⟶ algSpec A` of schemes
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
+* `AlgebraicGeometry.isAffine_algSpec_obj_left`: the underlying scheme of `algSpec A` is affine.
+* `AlgebraicGeometry.algSpecΓIso`: the global sections of `algSpec A` are `A`.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
   morphism `Spec.algebraMap R A`.
 * `TauCeti.AlgebraicGeometry.algSpecCompOverMapIso`: `Spec A` of a `k`-algebra, viewed over `Spec R`
@@ -105,6 +125,14 @@ Install this structure locally when using the associated restriction algebra hom
 @[instance_reducible]
 noncomputable def sectionsAlgebra (U : X.Opens) : Algebra R Γ(X, U) :=
   ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ U fun _ _ ↦ trivial).hom.toAlgebra
+
+/-- The ring of functions on an open of a scheme `X` over `R`, as an `R`-algebra. This is
+`AlgebraicGeometry.Scheme.Hom.sectionsAlgebra` for an object `X` of the category of schemes over
+`Spec R`, which unlike a morphism to `Spec R` is determined by the type `Γ(X, U)`. So it can be used
+as a local instance. -/
+noncomputable abbrev _root_.CategoryTheory.Over.sectionsAlgebra (X : Over (Spec (.of R)))
+    (U : X.left.Opens) : Algebra R Γ(X.left, U) :=
+  X.hom.sectionsAlgebra U
 
 /-- The algebra map on sections is the pullback from the global sections of `Spec R`. -/
 theorem algebraMap_sections (U : X.Opens) :
@@ -213,9 +241,43 @@ instance isOpenImmersion_fromSpecOver (hU : IsAffineOpen U) :
   rw [fromSpecOver_left]
   infer_instance
 
+omit [X.Over (Spec (.of R))] in
+/-- Every affine open subset `U` of a scheme `X` over `Spec R` is the image of an open immersion
+`ι : Spec A ⟶ X` over `Spec R`, namely `IsAffineOpen.fromSpec` for the `R`-algebra structure on
+`Γ(X, U)` coming from the structure morphism. -/
+theorem exists_isOpenImmersion_range_eq (hU : IsAffineOpen U) (π : X ⟶ Spec (.of R)) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (ι : Spec (.of A) ⟶ X)
+      (_ : IsOpenImmersion ι) (_ : ι ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))),
+      Set.range ι = U :=
+  letI := π.sectionsAlgebra U
+  ⟨Γ(X, U), _, _, hU.fromSpec, inferInstance, π.fromSpec_toSpec hU, hU.range_fromSpec⟩
+
 end AlgebraicGeometry.IsAffineOpen
 
+/-- Every point of a scheme `X` over `Spec R` lies in the image of an open immersion
+`ι : Spec A ⟶ X` over `Spec R`. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_mem_range {R : Type u} [CommRing R]
+    {X : Scheme.{u}} (π : X ⟶ Spec (.of R)) (x : X) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (ι : Spec (.of A) ⟶ X)
+      (_ : IsOpenImmersion ι) (_ : ι ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))),
+      x ∈ Set.range ι := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
+  obtain ⟨A, _, _, ι, _, hι, hr⟩ := hU.exists_isOpenImmersion_range_eq π
+  exact ⟨A, _, _, ι, inferInstance, hι, hr ▸ hxU⟩
+
 namespace AlgebraicGeometry.Spec
+
+/-- The structure morphism of `Spec R` as a scheme over `Spec R` is the identity. -/
+theorem map_algebraMap_self (R : Type u) [CommRing R] :
+    Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
+  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+
+/-- The structure morphism of `Spec R` over itself, written with `algebraMap R R`, is an
+isomorphism. -/
+instance isIso_map_algebraMap_self (R : Type u) [CommRing R] :
+    IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+  rw [Spec.map_algebraMap_self]
+  infer_instance
 
 /-- The scheme morphism underlying `Spec.homEquivAlgHom.symm φ` is `Spec.map φ`. -/
 @[simp]
@@ -248,7 +310,7 @@ theorem commSq_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Typ
     CommSq f (X ↘ Spec (.of R)) (Y ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
   refine ⟨?_⟩
-  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.comp_id]
+  rw [Spec.map_algebraMap_self, Category.comp_id]
   exact hf.comp_over
 
 /-- **An isomorphism over `Spec R` is a base change along the identity.** For an isomorphism
@@ -260,9 +322,6 @@ theorem isPullback_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R :
     IsPullback f (X ↘ Spec (.of R)) (Y ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
   -- The bottom side is the identity of `Spec R`, so both horizontal sides are isomorphisms.
-  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-    infer_instance
   exact IsPullback.of_horiz_isIso (f.commSq_specMap_algebraMap_self R)
 
 /-- The underlying morphism of a morphism `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` of schemes over `S`
@@ -272,6 +331,17 @@ identify with the given `X.Over S` and `Y.Over S`. -/
 instance isOver_left {S X Y : Scheme.{u}} [X.Over S] [Y.Over S]
     (g : Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)) : Scheme.Hom.IsOver (X := X) (Y := Y) g.left S :=
   ⟨Over.w g⟩
+
+/-- A base change along a morphism from an affine scheme lies over that affine scheme through
+the second projection. -/
+noncomputable instance overSpecPullback {X Y : Scheme.{u}} (f : Y ⟶ X) {R : CommRingCat.{u}}
+    (a : Spec R ⟶ X) : (Limits.pullback f a).Over (Spec R) :=
+  ⟨Limits.pullback.snd f a⟩
+
+/-- The structure morphism of a base change to an affine scheme is its second projection. -/
+@[simp]
+theorem pullback_Spec_over {X Y : Scheme.{u}} (f : Y ⟶ X) {R : CommRingCat.{u}}
+    (a : Spec R ⟶ X) : Limits.pullback f a ↘ Spec R = Limits.pullback.snd f a := (rfl)
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -284,6 +354,20 @@ instance isOver_spec (X : Scheme.{u}) (R : Type u) [CommRing R] [X.Over (Spec (.
   comp_over := by simp [specOverSpec_over]
 
 end AlgebraicGeometry.Scheme
+
+/-- For an affine scheme `T` with a morphism `t : T ⟶ Spec R`, a cartesian square over `t` stays
+cartesian when `T` is replaced by the spectrum of its ring of functions, with the `R`-algebra
+structure induced by `t`. -/
+theorem CategoryTheory.IsPullback.comp_toSpecΓ {R : Type u} [CommRing R] {X Y T : Scheme.{u}}
+    [IsAffine T] {a : Y ⟶ X} {p : Y ⟶ T} {f : X ⟶ Spec (.of R)} {t : T ⟶ Spec (.of R)}
+    (H : IsPullback a p f t) :
+    letI := t.sectionsAlgebra ⊤
+    IsPullback a (p ≫ T.toSpecΓ) f (Spec.map (CommRingCat.ofHom (algebraMap R Γ(T, ⊤)))) := by
+  let _ := t.sectionsAlgebra ⊤
+  refine H.of_iso (Iso.refl _) (Iso.refl _) T.isoSpec (Iso.refl _) (by simp)
+    (by simp [Scheme.isoSpec_hom]) (by simp) ?_
+  rw [← t.fromSpec_toSpec (isAffineOpen_top T), IsAffineOpen.fromSpec_top, Iso.hom_inv_id_assoc,
+    Iso.refl_hom, Category.comp_id]
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -316,6 +400,48 @@ noncomputable def specOverMap (ψ : A →ₐ[R] B) :
 theorem specOverMap_left (ψ : A →ₐ[R] B) :
     (specOverMap ψ).left = Spec.map (CommRingCat.ofHom ψ.toRingHom) :=
   (rfl)
+
+/-- The identity of an algebra induces the identity of its spectrum over `Spec R`. -/
+@[simp]
+theorem specOverMap_id : specOverMap (AlgHom.id R A) = 𝟙 (Over.mk (Spec.algebraMap R A)) :=
+  Over.OverMorphism.ext <| by
+    simp only [specOverMap_left, AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom,
+      CommRingCat.ofHom_id, Spec.map_id, Over.id_left, Over.mk_left]
+
+/-- The spectrum over `Spec R` is contravariantly functorial in the algebra. -/
+theorem specOverMap_comp {C : Type u} [CommRing C] [Algebra R C] (ψ : B →ₐ[R] C)
+    (φ : A →ₐ[R] B) : specOverMap (ψ.comp φ) = specOverMap ψ ≫ specOverMap φ :=
+  Over.OverMorphism.ext <| by
+    simp only [Over.comp_left, specOverMap_left, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom,
+      CommRingCat.ofHom_comp, Spec.map_comp]
+
+section Tower
+
+variable (R A B) [Algebra A B] [IsScalarTower R A B]
+
+/-- For a tower `R → A → B` of algebras, `Spec B` over `Spec A`, viewed over `Spec R` through
+`Spec A ⟶ Spec R`, is `Spec B` with its structure morphism over `Spec R`. -/
+noncomputable def overMapObjOverMkIsoOverMk :
+    (Over.map (Spec.algebraMap R A)).obj (Over.mk (Spec.algebraMap A B)) ≅
+      Over.mk (Spec.algebraMap R B) :=
+  Over.isoMk (Iso.refl _) <| by
+    simp only [Iso.refl_hom, Category.id_comp, Over.mk_hom, Over.map_obj_hom, Spec.algebraMap,
+      ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq R A B]
+
+/-- The underlying scheme morphism of `overMapObjOverMkIsoOverMk` is the identity of `Spec B`. -/
+@[simp]
+theorem overMapObjOverMkIsoOverMk_hom_left :
+    (overMapObjOverMkIsoOverMk R A B).hom.left = 𝟙 (Spec (.of B)) :=
+  (rfl)
+
+/-- The underlying scheme morphism of the inverse of `overMapObjOverMkIsoOverMk` is the identity of
+`Spec B`. -/
+@[simp]
+theorem overMapObjOverMkIsoOverMk_inv_left :
+    (overMapObjOverMkIsoOverMk R A B).inv.left = 𝟙 (Spec (.of B)) :=
+  (rfl)
+
+end Tower
 
 /-- The points of an affine scheme whose coordinate algebra is integral over an algebraically
 closed field `k`, with values in the spectrum of any `k`-algebra that is a domain (for instance an
@@ -423,6 +549,21 @@ theorem SpecMap_algHom_comp_quotient (I : Ideal B) (f : A →ₐ[R] B ⧸ I) :
 
 section algSpec
 
+/-- Applying `algSpec` to an algebra homomorphism has underlying scheme map `Spec.map` of its
+underlying ring homomorphism.
+
+Mathlib's `algSpec_map_left` leaves this map expressed through the `CommAlgCat`/under-category
+equivalence, and no public computation lemma exposes the resulting `Under.Hom.right`. The final
+reduction is therefore definitional and is localized here. -/
+@[simp↓]
+lemma _root_.TauCeti.algSpec_map_left_ofAlgHom (R : Type u) [CommRing R] {A B : Type u}
+    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) :
+    ((algSpec (CommRingCat.of R)).map
+      (CommAlgCat.ofHom f).op).left =
+        Spec.map (CommRingCat.ofHom f) := by
+  rw [algSpec_map_left, ← AlgHom.toRingHom_eq_coe]
+  rfl
+
 variable {R : CommRingCat.{u}} {A B : CommAlgCat.{u} R}
 
 /-- Transporting the target of an algebra homomorphism along an equality of algebras
@@ -433,6 +574,31 @@ theorem algSpec_map_left_heq {C : CommAlgCat.{u} R}
   subst C
   rw [eqToHom_refl, Category.comp_id] at hg
   rw [hg]
+
+/-- The underlying scheme of `(algSpec R).obj X` is `Spec X.unop`, hence affine. Instance search
+does not see this without unfolding `algSpec`. The object is a variable `X` rather than `op A`
+so that the instance also applies over a base written as `CommRingCat.of A`. -/
+instance _root_.AlgebraicGeometry.isAffine_algSpec_obj_left {X : (CommAlgCat.{u} R)ᵒᵖ} :
+    IsAffine ((algSpec R).obj X).left :=
+  isAffine_Spec _
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The spectrum of `S` as an `S`-algebra is the unit of the schemes over `Spec S`. -/
+instance isIso_toUnit_algSpec_self {S : Type u} [CommRing S] :
+    IsIso (toUnit ((algSpec (CommRingCat.of S)).obj (op (CommAlgCat.of S S)))) := by
+  let : (algSpec (CommRingCat.of S)).Braided := braidedAlgSpec
+  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of S))
+  have he : toUnit ((algSpec (CommRingCat.of S)).obj (op (.of S S))) = e.inv := toUnit_unique _ _
+  rw [he]
+  infer_instance
+
+variable (A) in
+/-- The global sections of the `Spec R`-scheme `Spec A` of an `R`-algebra `A` are `A`. This is
+Mathlib's `AlgebraicGeometry.Scheme.ΓSpecIso`, stated for the underlying scheme of
+`(algSpec R).obj (op A)`, whose ring of global sections acts on the sections of modules over it. -/
+noncomputable abbrev _root_.AlgebraicGeometry.algSpecΓIso :
+    Γ(((algSpec R).obj (op A)).left, ⊤) ≅ CommRingCat.of A :=
+  Scheme.ΓSpecIso (.of A)
 
 variable (A) in
 /-- Mathlib's `algSpec R` sends an `R`-algebra `A` to `Spec A` over `Spec R`, with structure
@@ -469,6 +635,22 @@ theorem algSpecHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (algSpecHomEquivAlgHom A B).symm φ = (algSpec R).map (CommAlgCat.ofHom φ).op :=
   (rfl)
 
+/-- The structure morphism of `Spec A` is locally of finite type if `A` is a finitely generated
+algebra. -/
+-- `R` is unbundled in this instance and the next one: the search cannot find a bundled `R` from
+-- the type of `A`.
+instance locallyOfFiniteType_algSpec_obj_hom (R : Type u) [CommRing R] (A : CommAlgCat.{u} R)
+    [Algebra.FiniteType R A] :
+    LocallyOfFiniteType ((algSpec (CommRingCat.of R)).obj (op A)).hom := by
+  rw [algSpec_obj_hom]
+  -- The structure morphism is by definition `Spec.algebraMap R A`, which has this instance.
+  exact inferInstanceAs (LocallyOfFiniteType (Spec.algebraMap R A))
+
+/-- `Spec A` is quasi-compact. The functor `algSpec` hides the spectrum from instance search. -/
+instance compactSpace_algSpec_obj_left (R : Type u) [CommRing R] (A : CommAlgCat.{u} R) :
+    CompactSpace ((algSpec (CommRingCat.of R)).obj (op A)).left :=
+  inferInstanceAs (CompactSpace (Spec (CommRingCat.of A)))
+
 /-- Applying `algSpec` to the algebra homomorphism of a morphism over `Spec R` recovers the
 morphism. -/
 @[simp]
@@ -484,12 +666,9 @@ theorem algSpecHomEquivAlgHom_eq_appTop
       (Scheme.ΓSpecIso (CommRingCat.of B)).hom
         (p.left.appTop ((Scheme.ΓSpecIso (CommRingCat.of A)).inv a)) := by
   obtain ⟨φ, rfl⟩ := (algSpecHomEquivAlgHom A B).symm.surjective p
-  rw [Equiv.apply_symm_apply, algSpecHomEquivAlgHom_symm_apply, algSpec_map_left]
-  -- `algSpec_map_left` leaves the ring map as `Under.Hom.right` through
-  -- `commAlgCatEquivUnder`. No public computation lemma reduces that projection, so
-  -- unfold the equivalence here to expose the underlying ring map of `φ` for naturality.
-  simp only [commAlgCatEquivUnder, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom,
-    AlgHom.toUnder, Under.homMk_right]
+  have hφ : ((algSpec R).map (CommAlgCat.ofHom φ).op).left =
+      Spec.map (CommRingCat.ofHom φ.toRingHom) := algSpec_map_left_ofAlgHom R φ
+  rw [Equiv.apply_symm_apply, algSpecHomEquivAlgHom_symm_apply, hφ]
   have h := ConcreteCategory.congr_hom
     (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom φ.toRingHom)) a
   have h' := congrArg (Scheme.ΓSpecIso (CommRingCat.of B)).hom h
@@ -574,10 +753,9 @@ noncomputable def algSpecCompOverMapIso :
         -- Restricting scalars does not change the ring map (`AlgHom.coe_restrictScalars`).
         rfl
       ext1
-      -- `algSpec_map_left` states the left of `(algSpec _).map φ` as `Spec.map` of
-      -- `Under.Hom.right` through `commAlgCatEquivUnder`. No public lemma reduces that projection,
-      -- so this `exact` unfolds the equivalence to reach the ring map of `φ`, as
-      -- `algSpecHomEquivAlgHom` does above.
+      -- The underlying morphisms of both sides are computed by `algSpec_map_left_ofAlgHom`. This
+      -- `exact` unfolds `algSpec` instead, since matching that lemma with the restriction of
+      -- scalars of `φ` exceeds the heartbeat limit.
       exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm))
 
 /-- The underlying scheme morphism of a component of `algSpecCompOverMapIso` is the identity. -/
@@ -606,15 +784,18 @@ instance isAffine_overMk_spec {B : CommRingCat.{u}} {S : Scheme.{u}} (f : Spec B
     IsAffine (Over.mk f).left :=
   isAffine_Spec B
 
-variable {R L : Type u} [CommRing R] [Field L] [Algebra R L] (X : Over (Spec (.of R)))
+variable {R L : Type u} [CommRing R] [CommRing L] [IsLocalRing L] [Algebra R L]
+  (X : Over (Spec (.of R)))
 
-/-- An `L`-valued point of a scheme locally of finite type over `R` factors through the spectrum
-of a finitely generated `R`-algebra by an `R`-algebra homomorphism to `L`. The algebra is the ring
-of an affine open chart around the image of the point. -/
+/-- Let `x` be a point of a scheme `X` locally of finite type over `R` with values in a local
+`R`-algebra `L`, for instance in a field. Then `x` factors through an affine open chart
+`f : Spec A ⟶ X` over `Spec R`, for a finitely generated `R`-algebra `A`, by an `R`-algebra
+homomorphism `A →ₐ[R] L`. -/
 theorem exists_finiteType_spec_map_comp_eq [LocallyOfFiniteType X.hom]
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R L))) ⟶ X) :
     ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A), Algebra.FiniteType R A ∧
       ∃ (φ : A →ₐ[R] L) (f : Spec (.of A) ⟶ X.left), IsOpenImmersion f ∧
+        f ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap R A)) ∧
         Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ f = x.left := by
   obtain ⟨A, g, _, y, φ, hφ, hgy, hA⟩ :=
     X.hom.exists_isOpenImmersion_finiteType (x.left (IsLocalRing.closedPoint L))
@@ -622,13 +803,32 @@ theorem exists_finiteType_spec_map_comp_eq [LocallyOfFiniteType X.hom]
   let : X.left.Over (Spec (.of R)) := ⟨X.hom⟩
   have : g.IsOver (Spec (.of R)) := ⟨hφ.symm⟩
   have : x.left.IsOver (Spec (.of R)) := ⟨Over.w x⟩
-  have hx : Set.range x.left ⊆ Set.range g := by
-    rintro _ ⟨p, rfl⟩
-    rw [@Subsingleton.elim (Spec (.of L)) inferInstance p (IsLocalRing.closedPoint L), ← hgy]
-    exact Set.mem_range_self y
   obtain ⟨ψ, hψ, -⟩ :=
     TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset (R := R)
-      (A := A) (B := L) g x.left hx
-  exact ⟨A, inferInstance, inferInstance, hA, ψ, g, inferInstance, hψ⟩
+      (A := A) (B := L) g x.left
+      (Scheme.range_subset_range_of_closedPoint_mem x.left g ⟨y, hgy⟩)
+  exact ⟨A, inferInstance, inferInstance, hA, ψ, g, inferInstance, hφ.symm, hψ⟩
+
+/-- **A point with values in a local ring has finitely many coordinates.** For a point `x` of a
+scheme locally of finite type over `R` with values in a local `R`-algebra `L`, for instance in a
+field, there is a finite set of elements of `L` such that the image of `x` under a homomorphism of
+`R`-algebras `f : L → M` depends only on the values of `f` on that set. -/
+theorem exists_finset_specOverMap_comp_eq [LocallyOfFiniteType X.hom]
+    (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R L))) ⟶ X) :
+    ∃ s : Finset L, ∀ {M : Type u} [CommRing M] [Algebra R M] (f g : L →ₐ[R] M),
+      (∀ a ∈ s, f a = g a) → TauCeti.AlgebraicGeometry.specOverMap f ≫ x =
+        TauCeti.AlgebraicGeometry.specOverMap g ≫ x := by
+  classical
+  -- The point factors through `Spec A` for a finitely generated `R`-algebra `A`, and a
+  -- homomorphism out of `L` is determined on `A` by the images of finitely many generators.
+  obtain ⟨A, _, _, hA, φ, i, -, -, hfactor⟩ := exists_finiteType_spec_map_comp_eq X x
+  obtain ⟨generators, hgen⟩ := hA.out
+  refine ⟨generators.image φ, fun f g hfg ↦ Over.OverMorphism.ext ?_⟩
+  have h : f.comp φ = g.comp φ :=
+    AlgHom.ext_of_adjoin_eq_top hgen fun a ha ↦ hfg (φ a) (Finset.mem_image_of_mem φ ha)
+  have h' : f.toRingHom.comp φ.toRingHom = g.toRingHom.comp φ.toRingHom :=
+    congrArg AlgHom.toRingHom h
+  simp only [Over.comp_left, TauCeti.AlgebraicGeometry.specOverMap_left, ← hfactor,
+    ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h']
 
 end CategoryTheory.Over

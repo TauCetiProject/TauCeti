@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gibbs.Basic
 public import TauCeti.Probability.Kernel.Matrix.AcceptReject
+public import TauCeti.Probability.Kernel.Reversibility
 public import TauCeti.Statistics.Bayes.MetropolisHastings
 import TauCeti.Basic.ENNReal.Real
 
@@ -35,9 +36,12 @@ kernel is the Metropolis–Hastings kernel `TauCeti.metropolisHastingsKernel` of
 which is symmetric in `x` and `y`. So the kernel satisfies detailed balance with respect to the
 Gibbs law `TauCeti.gibbs U β` for every `β` (`TauCeti.isReversible_metropolis`), and the Gibbs law
 is invariant whenever the kernel is Markov (`TauCeti.invariant_metropolis`), for instance for a
-nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`. Invariance of the Gibbs law at
-each fixed `β` is the ingredient on which the convergence of simulated annealing, the chain of
-Metropolis kernels at increasing inverse temperatures, to the minimizers of `U` is built.
+nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`. A Markov Metropolis kernel is
+then its own posterior under the Gibbs law, which charges every state
+(`TauCeti.posterior_metropolis`): the stationary Metropolis chain run backwards in time is the
+same chain. Invariance of the Gibbs law at each fixed `β` is the ingredient on which the
+convergence of simulated annealing, the chain of Metropolis kernels at increasing inverse
+temperatures, to the minimizers of `U` is built.
 
 ## Main definitions
 
@@ -50,6 +54,10 @@ Metropolis kernels at increasing inverse temperatures, to the minimizers of `U` 
 
 * `TauCeti.metropolisMatrix_apply_self_of_sum_eq_one`: the probability of staying at a state is
   the self-proposal plus the rejected part of the proposal.
+* `TauCeti.mul_one_sub_exp_neg_le_metropolisMatrix_apply_self`,
+  `TauCeti.mul_exp_neg_le_metropolisMatrix`: lower bounds for the probability of staying at a
+  state, by the rejected part of one proposal, and for that of a proposed step, by a bound on the
+  increase of the energy.
 * `TauCeti.metropolisMatrix_zero_right`: at `β = 0` the transition matrix is the proposal.
 * `TauCeti.isMarkovKernel_metropolis`: for a nonnegative proposal with rows summing to at most
   `1` and `β ≥ 0`, the Metropolis kernel is Markov.
@@ -58,6 +66,8 @@ Metropolis kernels at increasing inverse temperatures, to the minimizers of `U` 
 * `TauCeti.isReversible_metropolis`, `TauCeti.invariant_metropolis`: for a symmetric proposal,
   the kernel is reversible with respect to `TauCeti.gibbs U β`, and the Gibbs law is invariant
   when the kernel is Markov.
+* `TauCeti.posterior_metropolis`: for a symmetric proposal, a Markov Metropolis kernel is its own
+  posterior under the Gibbs law.
 
 ## References
 
@@ -140,6 +150,27 @@ theorem metropolisMatrix_nonneg {q : S → S → ℝ} (U : S → ℝ) {β : ℝ}
     0 ≤ metropolisMatrix q U β x y :=
   acceptRejectMatrix_nonneg hq₀ hq₁ (fun _ ↦ (exp_pos _).le)
     (fun _ ↦ exp_neg_mul_max_le_one hβ _) y
+
+/-- For a nonnegative row of the proposal summing to at most `1` and `β ≥ 0`, the probability of
+staying at `x` is at least the rejected part `q x y * (1 - exp (-(β * (U y - U x))))` of the
+proposal of any state `y`. -/
+theorem mul_one_sub_exp_neg_le_metropolisMatrix_apply_self {q : S → S → ℝ} (U : S → ℝ) {β : ℝ}
+    {x : S} (hq₀ : ∀ y, 0 ≤ q x y) (hq₁ : ∑ y, q x y ≤ 1) (hβ : 0 ≤ β) (y : S) :
+    q x y * (1 - exp (-(β * (U y - U x)))) ≤ metropolisMatrix q U β x x := by
+  refine le_trans ?_ <| mul_one_sub_le_acceptRejectMatrix_apply_self hq₀ hq₁ (exp_pos _).le
+    (fun _ ↦ exp_neg_mul_max_le_one hβ _) y
+  gcongr
+  exacts [hq₀ y, le_max_left _ _]
+
+/-- For a step `x ≠ y` with `q x y ≥ 0`, `0 ≤ β` and an energy increase `U y - U x ≤ L` with
+`0 ≤ L`, the Metropolis transition probability from `x` to `y` is at least
+`q x y * exp (-(β * L))`. -/
+theorem mul_exp_neg_le_metropolisMatrix {q : S → S → ℝ} {U : S → ℝ} {β L : ℝ} {x y : S}
+    (hxy : x ≠ y) (hq : 0 ≤ q x y) (hβ : 0 ≤ β) (hL₀ : 0 ≤ L) (hL : U y - U x ≤ L) :
+    q x y * exp (-(β * L)) ≤ metropolisMatrix q U β x y := by
+  simp only [acceptRejectMatrix_apply_of_ne _ _ hxy, Matrix.of_apply]
+  gcongr
+  exact max_le hL hL₀
 
 /-- At `β = 0` every proposal is accepted: for a proposal with rows summing to `1`, the
 Metropolis matrix is the proposal. -/
@@ -237,5 +268,13 @@ whenever that kernel is Markov, for instance by `TauCeti.isMarkovKernel_metropol
 theorem invariant_metropolis {q : S → S → ℝ} (U : S → ℝ) (β : ℝ) (hqs : ∀ x y, q x y = q y x)
     [IsMarkovKernel (metropolis q U β)] : (metropolis q U β).Invariant (gibbs U β) :=
   (isReversible_metropolis U β hqs).invariant
+
+/-- **The Metropolis chain is its own time reversal.** For a symmetric proposal, a Markov
+Metropolis kernel on a nonempty set is its own posterior under the Gibbs law `π_β`: the stationary
+chain run backwards in time moves by the same kernel. -/
+theorem posterior_metropolis [Nonempty S] {q : S → S → ℝ} (U : S → ℝ) (β : ℝ)
+    (hqs : ∀ x y, q x y = q y x) [IsMarkovKernel (metropolis q U β)] :
+    (metropolis q U β)†(gibbs U β) = metropolis q U β :=
+  (isReversible_metropolis U β hqs).posterior_eq fun x ↦ (gibbs_singleton_pos U β x).ne'
 
 end TauCeti

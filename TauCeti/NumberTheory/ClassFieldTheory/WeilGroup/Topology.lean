@@ -6,6 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
+import TauCeti.Algebra.Group.Hom.Powers
+public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.LocallyConstant.Compact
+public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
+public import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # The Weil topology on the local Weil group
@@ -31,19 +39,41 @@ topologies; the description used here needs no choice.
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.instTopologicalSpaceWeilGroup`: the Weil topology on `WeilGroup K`.
+* `TauCeti.ClassFieldTheory.wildInertiaToWeil`: the inclusion of wild inertia into `W_K`, as a
+  continuous homomorphism.
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.isOpenEmbedding_inertiaToWeil`: `I_K`, with its profinite topology,
   is an open topological subgroup of `W_K` via the inclusion `inertiaToWeil K : I_K →* W_K`.
+* `TauCeti.ClassFieldTheory.exists_openSubgroup_forall_iff_inertia`: a property holds on an open
+  subgroup of `W_K` exactly when it holds on an open subgroup of `I_K`.
+* `TauCeti.ClassFieldTheory.continuous_iff_continuous_comp_inertiaToWeil`: a homomorphism from
+  `W_K` is continuous exactly when its restriction to inertia is continuous.
 * `TauCeti.ClassFieldTheory.weilTopology_unique`: the Weil topology is the only group topology on
   `W_K` with this property.
+* `TauCeti.ClassFieldTheory.isEmbedding_wildInertiaToWeil`: wild inertia, with its profinite
+  topology, is a topological subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
   `TauCeti.ClassFieldTheory.denseRange_weilToAbsolute`: the inclusion `W_K → G_K` is a continuous
   injection with dense image.
 * `TauCeti.ClassFieldTheory.continuous_weilDegree`: the degree `W_K → ℤ` is continuous, so the exact
   sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
+* `TauCeti.ClassFieldTheory.exists_normal_isOpen_le_ker_weilDegree`: the open normal subgroups of
+  `W_K` that lie in inertia form a basis of neighbourhoods of `1`.
+* `TauCeti.ClassFieldTheory.exists_normal_isOpen_forall_wildInertiaToWeil`: they can be chosen so
+  that a property that holds near `1` on wild inertia holds on their wild elements.
 * `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
+* `TauCeti.ClassFieldTheory.isCompactlyGeneratedGroup_weilGroup`: `W_K` is compactly generated.
+* `TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`: a homomorphism from `W_K` with open kernel
+  has finite inertia image.
+* `TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`: such a homomorphism sends
+  every element of the inertia group to an element of finite order. If it sends one element
+  of nonzero degree to an element of finite order, for instance an arithmetic Frobenius lift, then
+  it does so for every element
+  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder`).
+* `TauCeti.ClassFieldTheory.exists_pow_mem_of_weilDegree_eq_one`: an open subgroup of `W_K`
+  contains a nontrivial power of each element of the inertia group.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
   (`TauCeti.ClassFieldTheory.instLocallyCompactSpaceWeilGroup`,
   `TauCeti.ClassFieldTheory.instTotallyDisconnectedSpaceWeilGroup`), and it is not compact
@@ -122,35 +152,91 @@ theorem isOpen_inertia_weil :
 /-- **The characterization of the Weil topology, first half.** The inclusion of `I_K`, with its
 profinite topology as a closed subgroup of `G_K`, into `W_K` is an open topological embedding. -/
 theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
-  have hcomp : Continuous ((weilToAbsolute K).prod (weilDegree K) ∘ inertiaToWeil K) := by
-    have : (weilToAbsolute K).prod (weilDegree K) ∘ inertiaToWeil K = fun σ : inertiaSubgroup K ↦
-        ((σ : Field.absoluteGaloisGroup K), (1 : Multiplicative ℤ)) := by
-      ext σ <;> simp
-    rw [this]
-    fun_prop
-  have hcont := (isEmbedding_weilToAbsolute_prod_weilDegree K).continuous_iff.2 hcomp
-  refine ⟨.of_comp hcont (continuous_weilToAbsolute K) ?_, ?_⟩
-  · have : weilToAbsolute K ∘ inertiaToWeil K = Subtype.val := funext weilToAbsolute_inertiaToWeil
-    rw [this]
-    exact .subtypeVal
-  · rw [← MonoidHom.coe_range, range_inertiaToWeil]
-    exact isOpen_inertia_weil K
+  refine (inertiaToWeil K).isOpenEmbedding_of_isEmbedding_prod
+    (isEmbedding_weilToAbsolute_prod_weilDegree K) ?_
+    ((range_inertiaToWeil K).trans (ker_weilDegree K).symm)
+  rw [MonoidHom.coe_comp,
+    show weilToAbsolute K ∘ inertiaToWeil K = Subtype.val from funext weilToAbsolute_inertiaToWeil]
+  exact .subtypeVal
 
-/-- **The characterization of the Weil topology, second half: uniqueness.** Any group topology on
-`W_K` in which `I_K`, with its profinite topology, includes as an open embedding is the Weil
-topology. -/
+/-- **It is enough to test on inertia.** A property holds on an open subgroup of the Weil group if
+and only if it holds on an open subgroup of inertia, because inertia is open in the Weil group. -/
+theorem exists_openSubgroup_forall_iff_inertia {p : WeilGroup K → Prop} :
+    (∃ U : OpenSubgroup (WeilGroup K), ∀ w ∈ U, p w) ↔
+      ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p (inertiaToWeil K σ) :=
+  (inertiaToWeil K).exists_openSubgroup_forall_iff (isOpenEmbedding_inertiaToWeil K).continuous
+    (isOpenEmbedding_inertiaToWeil K).isOpenMap
+
+variable {K} in
+/-- **Small open normal subgroups.** Each neighbourhood of `1` in the Weil group contains an open
+normal subgroup of the Weil group that lies in inertia, the kernel of the degree. -/
+theorem exists_normal_isOpen_le_ker_weilDegree {U : Set (WeilGroup K)} (hU : U ∈ 𝓝 1) :
+    ∃ N : Subgroup (WeilGroup K), N.Normal ∧ IsOpen (N : Set (WeilGroup K)) ∧
+      N ≤ (weilDegree K).ker ∧ (N : Set (WeilGroup K)) ⊆ U := by
+  rw [(isEmbedding_weilToAbsolute_prod_weilDegree K).nhds_eq_comap, map_one, Prod.one_eq_mk,
+    nhds_prod_eq, nhds_discrete (Multiplicative ℤ), Filter.mem_comap] at hU
+  obtain ⟨V, hV, hVU⟩ := hU
+  rw [Filter.prod_pure, Filter.mem_map] at hV
+  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    isOpen_interior (mem_interior_iff_mem_nhds.2 hV)
+  refine ⟨N.toSubgroup.comap (weilToAbsolute K) ⊓ (weilDegree K).ker, inferInstance,
+    (N.isOpen'.preimage (continuous_weilToAbsolute K)).inter
+      ((continuous_weilDegree K).isOpen_preimage {1} (isOpen_discrete _)), inf_le_right, ?_⟩
+  rintro w ⟨hw, hw1⟩
+  have hwV := interior_subset (hN hw)
+  refine hVU ?_
+  rw [Set.mem_preimage, MonoidHom.prod_apply, MonoidHom.mem_ker.1 hw1]
+  exact hwV
+
+/-- **The characterization of the Weil topology, second half: uniqueness.** The Weil topology
+is the only topology on `W_K` with continuous left translations, and so the only group topology, in
+which `I_K`, with its profinite topology, includes as an open embedding. -/
 theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
-    (ht : @IsTopologicalGroup (WeilGroup K) t _)
+    (ht : @ContinuousConstSMul (WeilGroup K) (WeilGroup K) t _)
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
-    t = instTopologicalSpaceWeilGroup K := by
-  refine ht.ext (instIsTopologicalGroupWeilGroup K) ?_
-  -- In both topologies, the neighbourhoods of `1` are the images of those of `1` in `I_K`. The
-  -- instance arguments are explicit because `t` is a local instance here.
-  have h := @IsOpenEmbedding.map_nhds_eq _ _ _ _ t hopen 1
-  have h' := @IsOpenEmbedding.map_nhds_eq _ _ _ _ (instTopologicalSpaceWeilGroup K)
-    (isOpenEmbedding_inertiaToWeil K) 1
-  rw [map_one] at h h'
-  exact h.symm.trans h'
+    t = instTopologicalSpaceWeilGroup K :=
+  hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_inertiaToWeil K)
+
+variable {K} in
+/-- **A homomorphism from the local Weil group is continuous exactly when its restriction to
+inertia is continuous.** -/
+theorem continuous_iff_continuous_comp_inertiaToWeil {M : Type*} [MulOneClass M]
+    [TopologicalSpace M] [ContinuousConstSMul M M] (ψ : WeilGroup K →* M) :
+    Continuous ψ ↔ Continuous (ψ.comp (inertiaToWeil K)) :=
+  ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (isOpenEmbedding_inertiaToWeil K)
+
+/-- The inclusion of the wild inertia group, with its profinite topology, into the Weil group, as a
+continuous homomorphism. -/
+def wildInertiaToWeil : wildInertiaSubgroup K →ₜ* WeilGroup K where
+  toMonoidHom := (inertiaToWeil K).comp
+    (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+  continuous_toFun := (isOpenEmbedding_inertiaToWeil K).continuous.comp
+    (continuous_inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+
+variable {K} in
+@[simp]
+theorem wildInertiaToWeil_apply (σ : wildInertiaSubgroup K) :
+    wildInertiaToWeil K σ =
+      inertiaToWeil K (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K) σ) :=
+  (rfl)
+
+/-- Wild inertia, with its profinite topology, is a topological subgroup of the Weil group. -/
+theorem isEmbedding_wildInertiaToWeil : IsEmbedding (wildInertiaToWeil K) :=
+  (isOpenEmbedding_inertiaToWeil K).isEmbedding.comp
+    (IsEmbedding.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+
+variable {K} in
+/-- Let `U` be a neighbourhood of `1` in the Weil group and let `p` hold near `1` on wild inertia.
+Then some open normal subgroup of the Weil group in `U` lies in inertia, and `p` holds on its wild
+elements. -/
+theorem exists_normal_isOpen_forall_wildInertiaToWeil {U : Set (WeilGroup K)} (hU : U ∈ 𝓝 1)
+    {p : wildInertiaSubgroup K → Prop} (hp : ∀ᶠ w in 𝓝 1, p w) :
+    ∃ N : Subgroup (WeilGroup K), N.Normal ∧ IsOpen (N : Set (WeilGroup K)) ∧
+      N ≤ (weilDegree K).ker ∧ (N : Set (WeilGroup K)) ⊆ U ∧
+        ∀ w, wildInertiaToWeil K w ∈ N → p w := by
+  rw [(isEmbedding_wildInertiaToWeil K).nhds_eq_comap, map_one, Filter.eventually_comap] at hp
+  obtain ⟨N, hN, hNo, hNI, hNU⟩ := exists_normal_isOpen_le_ker_weilDegree (Filter.inter_mem hU hp)
+  exact ⟨N, hN, hNo, hNI, fun _ hx ↦ (hNU hx).1, fun w hw ↦ (hNU hw).2 w rfl⟩
 
 /-! ### Local compactness and noncompactness -/
 
@@ -160,6 +246,58 @@ theorem isCompact_ker_weilDegree : IsCompact ((weilDegree K).ker : Set (WeilGrou
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   rw [ker_weilDegree, ← range_inertiaToWeil, MonoidHom.coe_range]
   exact isCompact_range (isOpenEmbedding_inertiaToWeil K).continuous
+
+/-- **The Weil group is compactly generated**: it is generated by the compact group of inertia and a
+Frobenius lift. -/
+theorem isCompactlyGeneratedGroup_weilGroup : IsCompactlyGeneratedGroup (WeilGroup K) :=
+  .of_isCompact_ker (isCompact_ker_weilDegree K)
+
+variable {K} in
+/-- A homomorphism from the Weil group of a local field with open kernel has finite inertia image,
+because the inertia group is compact. -/
+theorem finite_image_ker_weilDegree {M : Type*} [MulOneClass M] (φ : WeilGroup K →* M)
+    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) :
+    (φ '' ((weilDegree K).ker : Set (WeilGroup K))).Finite :=
+  (φ.isLocallyConstant_of_isOpen_ker hφ).finite_image_of_isCompact (isCompact_ker_weilDegree K)
+
+variable {K} in
+/-- A homomorphism with open kernel from the Weil group sends every element of degree `0`, that is
+every element of the inertia group, to an element of finite order. -/
+theorem isOfFinOrder_apply_of_weilDegree_eq_one {M : Type*} [Monoid M] {φ : WeilGroup K →* M}
+    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {w : WeilGroup K} (hw : weilDegree K w = 1) :
+    IsOfFinOrder (φ w) :=
+  (φ.isOfFinOrder_apply_iff_of_finite_image_ker (weilDegree K) (finite_image_ker_weilDegree φ hφ)
+    (hw.trans (map_one _).symm)).2 <| map_one φ ▸ .one
+
+variable {K} in
+/-- If a homomorphism with open kernel from the Weil group sends one element of nonzero degree to an
+element of finite order, then it sends every element to an element of finite order. -/
+theorem isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder {M : Type*} [Monoid M]
+    {φ : WeilGroup K →* M} (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K}
+    (hv : weilDegree K v ≠ 1) (hφv : IsOfFinOrder (φ v)) (w : WeilGroup K) : IsOfFinOrder (φ w) :=
+  φ.isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder (weilDegree K)
+    (finite_image_ker_weilDegree φ hφ) hv hφv w
+
+variable {K} in
+/-- The case of `TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder`
+in which the element of nonzero degree is an arithmetic Frobenius lift. -/
+theorem isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder {M : Type*} [Monoid M]
+    {φ : WeilGroup K →* M} (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K}
+    (hv : IsArithFrobeniusLift K (weilToAbsolute K v)) (hφv : IsOfFinOrder (φ v))
+    (w : WeilGroup K) : IsOfFinOrder (φ w) :=
+  isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder hφ
+    (by simp [weilDegree_eq_ofAdd_one_iff.2 hv]) hφv w
+
+variable {K} in
+/-- An open subgroup of the Weil group contains a nontrivial power of each element of degree `0`,
+that is of each element of the inertia group. -/
+theorem exists_pow_mem_of_weilDegree_eq_one {N : Subgroup (WeilGroup K)}
+    (hN : IsOpen (N : Set (WeilGroup K))) {w : WeilGroup K} (hw : weilDegree K w = 1) :
+    ∃ n ≠ 0, w ^ n ∈ N := by
+  obtain ⟨n, hn, -, h⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hN (isCompact_ker_weilDegree K))
+    (MonoidHom.mem_ker.2 hw)
+  exact ⟨n, hn.ne', h.1⟩
 
 /-- **The Weil group is locally compact**: inertia is a compact open neighbourhood of `1`. -/
 instance instLocallyCompactSpaceWeilGroup : LocallyCompactSpace (WeilGroup K) := by

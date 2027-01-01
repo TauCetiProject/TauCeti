@@ -12,6 +12,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Algebra.Order.BigOperators.Sum.UnitWeights
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
+import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
@@ -55,6 +56,8 @@ so the inequality reduces to `Finset.sum_mul_add_sum_compl_le`. Equality forces 
   `Matrix.IsHermitian.rank_principalProjection`,
   `Matrix.IsHermitian.trace_principalProjection_mul`: it is an orthogonal projection commuting
   with `S`, its rank is the number of eigenvalues at least `c`, and `tr (P S)` is their sum.
+* `Matrix.IsHermitian.principalProjection_eq_vecMulVec`: when at most one eigenvalue is at least
+  `c`, it is `θ θᴴ` for a normalized eigenvector `θ` of that eigenvalue.
 * `IsStarProjection.re_trace_mul_le_re_trace_principalProjection_mul`,
   `IsStarProjection.mul_principalProjection_eq_of_re_trace_mul_le`: Ky Fan's inequality
   `Re tr (Q S) ≤ Re tr (P S)` for positive semidefinite `S` and star projections `Q` of rank at
@@ -159,6 +162,16 @@ theorem rank_principalProjection (hS : S.IsHermitian) (c : ℝ) :
     simp only [Set.indicator_apply, Set.mem_Ici, Pi.one_apply]
     split_ifs <;> simp
   exact_mod_cast h.symm.trans h'
+
+/-- If at most one eigenvalue of `S`, counted with multiplicity, is at least `c`, the principal
+projection at the threshold `c` is the rank-one projection `θ θᴴ` for every eigenvector `θ` of `S`
+with eigenvalue at least `c` and `θᴴ θ = 1`. This is the case `Ω = [c, ∞)` of
+`Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul`. -/
+theorem principalProjection_eq_vecMulVec (hS : S.IsHermitian) {c : ℝ}
+    (hc : #{i | c ≤ hS.eigenvalues i} ≤ 1) {γ : ℝ} {θ : κ → 𝕜} (hθ : S *ᵥ θ = (γ : 𝕜) • θ)
+    (hγ : c ≤ γ) (hnorm : star θ ⬝ᵥ θ = 1) : S.principalProjection c = vecMulVec θ (star θ) := by
+  rw [principalProjection_def]
+  exact hS.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hnorm hθ hγ (by simpa using hc)
 
 end IsHermitian
 

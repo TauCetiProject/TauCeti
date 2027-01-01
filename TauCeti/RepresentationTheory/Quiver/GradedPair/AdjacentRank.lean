@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.BlockCoordinates
-public import TauCeti.RepresentationTheory.Quiver.GradedPair.GenericLocus
+public import TauCeti.RepresentationTheory.Quiver.GradedPair.Generic.Locus
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.EndpointPoset
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Adjacent generic ranks of commuting lowering operators
@@ -135,26 +135,20 @@ private noncomputable def cutMatrix (L : (standardPair m .up).centralizer) (a : 
     ((L : Module.End ℂ (standardSpace m).Carrier) (standardVector m (cutLabelEquiv m a y) (a + 1)))
 
 /-- A vector of degree `a` is recovered from its coordinates at the labels of the adjacent cut. -/
-private theorem sum_standardCoord_smul_standardVector {a : ℤ} {v : (standardSpace m).Carrier}
-    (hv : v ∈ (standardSpace m).grade a) :
+private theorem sum_cutLabel_standardCoord_smul_standardVector {a : ℤ}
+    {v : (standardSpace m).Carrier} (hv : v ∈ (standardSpace m).grade a) :
     ∑ x, standardCoord m (cutLabelEquiv m a x) a v • standardVector m (cutLabelEquiv m a x) a =
       v := by
   classical
-  refine ext_standardCoord fun k b ↦ ?_
-  simp only [map_sum, map_smul, standardCoord_standardVector, smul_eq_mul, mul_ite, mul_one,
-    mul_zero]
-  by_cases hb : a = b ∧ b ∈ occurrenceInterval m k
-  · obtain ⟨rfl, hk⟩ := hb
-    -- The label `k` contains `a`, so it is a cut label; only its term survives.
-    let x₀ := (cutLabelEquiv m a).symm ⟨k, Or.inl hk⟩
-    have hx₀ : (cutLabelEquiv m a x₀ : Fin m.card) = k := by simp [x₀]
-    rw [Fintype.sum_eq_single x₀ fun x hx ↦ ite_eq_right fun h ↦ hx ((cutLabelEquiv m a).injective
-      (Subtype.ext (h.1.trans hx₀.symm))), ite_eq_left ⟨hx₀, rfl, hk⟩, hx₀]
-  · rw [Finset.sum_eq_zero fun x _ ↦ ite_eq_right fun h ↦ hb h.2]
-    by_cases hab : a = b
-    · subst hab
-      rw [standardCoord_of_notMem fun h ↦ hb ⟨rfl, h⟩, LinearMap.zero_apply]
-    · exact (standardCoord_eq_zero_of_mem_grade hv (Ne.symm hab) k).symm
+  let f i := standardCoord m i a v • standardVector m i a
+  let p i := a ∈ occurrenceInterval m i ∨ a + 1 ∈ occurrenceInterval m i
+  -- Labels outside the cut do not contain `a`, so their terms vanish.
+  have h₀ : ∑ i : {i // ¬ p i}, f i = 0 := Fintype.sum_eq_zero _ fun i ↦ by
+    simp only [f, standardCoord_of_notMem (not_or.1 i.property).1, LinearMap.zero_apply,
+      zero_smul]
+  conv_rhs => rw [← sum_standardCoord_smul_standardVector hv]
+  exact (Equiv.sum_comp (cutLabelEquiv m a) fun i ↦ f i).trans
+    ((add_zero _).symm.trans (h₀ ▸ Fintype.sum_subtype_add_sum_subtype p f))
 
 /-- The path rank of a commuting lowering operator from grade `a + 1` is the rank of its matrix on
 the labels of the adjacent cut. -/
@@ -185,7 +179,8 @@ private theorem pathRank_oppositePair_eq_rank_cutMatrix (L : (standardPair m .up
     have := (GradedPair.isHomogeneous_of_mem_centralizer L.property).map_mem hv
     rwa [StepDirection.step_up, add_neg_cancel_right] at this
   have hid : ∀ w ∈ (standardSpace m).grade a, Ψ' (Φ w) = w := fun w hw ↦ by
-    simpa [Ψ', Φ, Fintype.linearCombination_apply] using sum_standardCoord_smul_standardVector hw
+    simpa [Ψ', Φ, Fintype.linearCombination_apply] using
+      sum_cutLabel_standardCoord_smul_standardVector hw
   have hrecon : (LinearMap.range (L.val ∘ₗ Ψ)).map (Ψ' ∘ₗ Φ) = LinearMap.range (L.val ∘ₗ Ψ) := by
     ext v
     refine ⟨?_, fun hv ↦ ⟨v, hv, hid v (hW hv)⟩⟩

@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # The Koszul complex of a linear functional
@@ -35,6 +38,8 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
   retract along linear maps compatible with the functionals.
 * `TauCeti.exact_koszulDifferential_of_subsingleton`: the Koszul complex on the zero module is
   exact in positive degrees.
+* `TauCeti.exact_koszulDifferential_of_surjective`: the Koszul complex of a surjective functional
+  is exact in positive degrees.
 * `TauCeti.map_fst_koszulDifferential_coprod`: the coordinate formula for the differential
   after adjoining one scalar to a linear functional.
 * `TauCeti.wedgeLeft_comp_add_map_inl_comp`: the splitting `z = a + e ∧ b` of
@@ -52,7 +57,9 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
   (`TauCeti.koszulComplex.smul_homology_eq_zero`).
 * `TauCeti.koszulComplex.homologyZeroEquiv`: `H₀(K(φ)) ≃ R ⧸ φ(M)`, and its specialization
   `TauCeti.koszulComplex.homologyZeroEquivSpan` to `H₀(K(x)) ≃ R ⧸ (x₁, …, xₙ)` for a finite
-  sequence.
+  sequence. Both identifications carry induced maps to quotient maps by
+  `TauCeti.koszulComplex.homologyZeroEquiv_homologyMap_map` and
+  `TauCeti.koszulComplex.homologyZeroEquivSpan_homologyMap_map`.
 
 ## References
 
@@ -294,6 +301,17 @@ theorem wedgeLeft_comp_koszulDifferential_add (m : M) (n : ℕ) :
       φ m • LinearMap.id :=
   LinearMap.ext fun x ↦ Subtype.ext <| by simp [contractLeft_ι_mul]
 
+variable {φ} in
+/-- The Koszul complex of a surjective functional is exact in positive degrees: if `φ(m) = 1`, then
+exterior multiplication by `m` is a contracting homotopy. No condition on `M` is needed. -/
+theorem exact_koszulDifferential_of_surjective (hφ : Function.Surjective φ) (n : ℕ) :
+    Function.Exact (koszulDifferential φ (n + 1)) (koszulDifferential φ n) := by
+  obtain ⟨m, hm⟩ := hφ 1
+  refine LinearMap.exact_of_comp_of_mem_range
+    (koszulDifferential_comp_koszulDifferential φ n) fun z hz ↦
+      ⟨ExteriorAlgebra.wedgeLeft m (n + 1) z, ?_⟩
+  simpa [hz, hm] using LinearMap.congr_fun (wedgeLeft_comp_koszulDifferential_add φ m n) z
+
 end Differential
 
 /-- The **Koszul complex** `K(φ)` of a linear functional `φ : M → R`: the `ℕ`-indexed chain complex
@@ -330,6 +348,16 @@ end
 
 namespace koszulComplex
 
+/-- The Koszul complex of a functional on `Rᵐ`, for instance that of `m` elements of `R`, vanishes
+above degree `m`. -/
+theorem isZero_X_of_lt {m n : ℕ} (φ : Module.Dual R (Fin m → R)) (hn : m < n) :
+    Limits.IsZero ((koszulComplex φ).X n) := by
+  have : Subsingleton (⋀[R]^n (Fin m → R)) :=
+    exteriorPower.subsingleton_of_span_eq_top_of_card_lt (Pi.basisFun R (Fin m))
+      (Pi.basisFun R (Fin m)).span_eq n (by simpa using hn)
+  rw [koszulComplex_X]
+  exact ModuleCat.isZero_of_subsingleton _
+
 variable (φ : Module.Dual R M)
 
 /-- The Koszul complex `K(φ)` is exact at `⋀ᵏ⁺¹ M`, i.e. `Hₖ₊₁(K(φ)) = 0`, exactly when the
@@ -362,6 +390,17 @@ def map (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) : koszulComplex φ ⟶ koszul
 theorem map_f (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) (n : ℕ) :
     (map g h).f n = ModuleCat.ofHom (exteriorPower.map n g) := by
   rfl
+
+/-- A linear endomorphism intertwining two forms induces the identity in degree zero. -/
+@[simp↓]
+theorem map_f_zero {ψ : Module.Dual R M} (g : M →ₗ[R] M) (h : ψ ∘ₗ g = φ) :
+    (map g h).f 0 = 𝟙 (ModuleCat.of R (⋀[R]^0 M)) := by
+  rw [map_f]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro z
+  exact (exteriorPower.zeroEquiv R M).injective
+    (LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality g) z)
 
 /-- The identity of `M` induces the identity of `K(φ)`. -/
 @[simp]
@@ -492,6 +531,27 @@ theorem homologyZeroEquiv_apply (x : ⋀[R]^0 M) :
   rw [homologyZeroEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, hx]
   simp
 
+/-- Under the degree-zero identification, a map of Koszul complexes induces the quotient
+map for the inclusion of the images of the two functionals. -/
+@[simp]
+theorem homologyZeroEquiv_homologyMap_map {N : Type v} [AddCommGroup N] [Module R N]
+    {φ : Module.Dual R M} {ψ : Module.Dual R N} (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ)
+    (z : (koszulComplex φ).homology 0) :
+    homologyZeroEquiv ψ (HomologicalComplex.homologyMap (map g h) 0 z) =
+      Ideal.Quotient.factor (show LinearMap.range φ ≤ LinearMap.range ψ by
+        rw [← h]
+        exact LinearMap.range_comp_le_range g ψ) (homologyZeroEquiv φ z) := by
+  let K := koszulComplex φ
+  obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
+    (K.pOpcycles 0 ≫ K.isoHomologyι₀.inv)).mp inferInstance z
+  rw [← ModuleCat.comp_apply, Category.assoc,
+    ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap, map_f]
+  simp only [ConcreteCategory.comp_apply]
+  -- The degree-zero chain objects reduce to the corresponding zeroth exterior powers.
+  erw [homologyZeroEquiv_apply, homologyZeroEquiv_apply]
+  exact congrArg (Ideal.Quotient.mk (LinearMap.range ψ)) (LinearMap.congr_fun
+    (exteriorPower.zeroEquiv_naturality g) y)
+
 /-- **Zeroth Koszul homology of a finite sequence**: for `x = (xᵢ)` in `R`, the Koszul complex of
 the functional `v ↦ ∑ᵢ vᵢ xᵢ` has `H₀ ≃ R ⧸ (xᵢ)`. -/
 def homologyZeroEquivSpan {ι : Type*} [Fintype ι] (x : ι → R) :
@@ -510,6 +570,24 @@ theorem homologyZeroEquivSpan_apply {ι : Type*} [Fintype ι] (x : ι → R)
       Ideal.Quotient.mk _ (exteriorPower.zeroEquiv R (ι → R) y) := by
   simpa [homologyZeroEquivSpan] using Submodule.quotEquivOfEq_mk _ _
     (Fintype.range_linearCombination R x) (exteriorPower.zeroEquiv R (ι → R) y)
+
+/-- A compatible map between finite families induces reduction modulo the target ideal. -/
+@[simp]
+theorem homologyZeroEquivSpan_homologyMap_map {ι κ : Type v} [Fintype ι] [Fintype κ]
+    {x : ι → R} {y : κ → R} (g : (ι → R) →ₗ[R] (κ → R))
+    (h : Fintype.linearCombination R y ∘ₗ g = Fintype.linearCombination R x)
+    (z : (koszulComplex (Fintype.linearCombination R x)).homology 0) :
+    homologyZeroEquivSpan y (HomologicalComplex.homologyMap (map g h) 0 z) =
+      Ideal.Quotient.factor (show Ideal.span (Set.range x) ≤ Ideal.span (Set.range y) by
+        simp only [← Ideal.submodule_span_eq]
+        rw [← Fintype.range_linearCombination R x, ← Fintype.range_linearCombination R y, ← h]
+        exact LinearMap.range_comp_le_range g _) (homologyZeroEquivSpan x z) := by
+  simp only [homologyZeroEquivSpan, LinearEquiv.trans_apply, homologyZeroEquiv_homologyMap_map]
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective
+    (homologyZeroEquiv (Fintype.linearCombination R x) z)
+  rw [← ha, Ideal.Quotient.factor_mk]
+  -- Both quotient transports act on representatives by sending the class of a to itself.
+  rfl
 
 end HomologyZero
 

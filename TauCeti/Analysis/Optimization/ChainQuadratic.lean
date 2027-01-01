@@ -10,18 +10,15 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import TauCeti.Analysis.Optimization.SpanMethod.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.Optimization.LeastSquares
 
 /-!
-# Span methods and Nesterov's chain quadratic
-
-A first-order method is a *span method* (`IsSpanFirstOrder f x`) if each iterate `x k` lies in
-`x 0` plus the span of the gradients `∇f(x 0), …, ∇f(x (k - 1))` (Nesterov, Assumption 2.1.4).
+# Nesterov's chain quadratic
 
 Nesterov's chain quadratic on `ℝⁿ` (`chainQuadratic n k L`), with coordinates numbered from `0`,
 is `L/4 (½ [x₀² + ∑_{i < k-1} (xᵢ - xᵢ₊₁)² + x_{k-1}²] - x₀)`; coordinates are read by
@@ -30,15 +27,12 @@ convex with `L`-Lipschitz gradient, and it is minimized at `chainMinimizer n k`,
 coordinates decrease linearly from `k/(k + 1)` to `1/(k + 1)` and vanish from index `k` on. For
 `k ≤ p`, the chain quadratics of levels `p` and `k` agree on a vector that vanishes from coordinate
 `k` on. Its gradient at a vector supported in the first `i` coordinates is supported in the first
-`i + 1` coordinates, so a span method started at `0` reaches at most one
-new coordinate per step. For `L ≥ 0`, on a vector supported in the first `k` coordinates every
+`i + 1` coordinates, so a span method (`TauCeti.IsSpanFirstOrder`) started at `0` reaches at most
+one new coordinate per step. For `L ≥ 0`, on a vector supported in the first `k` coordinates every
 chain quadratic is at least `L/8 (-1 + 1/(k + 1))`, which for `1 ≤ k ≤ n` is the minimum of the
 one of level `k`; for the level `2k + 1` this gives an optimality gap of at least
 `L / (16 (k + 1))` and a squared distance to the minimizer of at least `1/8` of its squared norm.
-These are the ingredients of the lower complexity bounds for smooth convex optimization. A span
-method for a rescaled function `y ↦ c f (a • (y - b))` gives, after the same affine change of
-variable, a span method for `f`, which moves a lower bound proved at the origin to any starting
-point.
+These are the ingredients of the lower complexity bounds for smooth convex optimization.
 
 The proofs write the chain quadratic as the least-squares objective
 `L/4 (½ ‖D x - b‖² - ½)` of the difference map `D : ℝⁿ → ℝᵏ⁺¹`,
@@ -48,8 +42,6 @@ The proofs write the chain quadratic as the least-squares objective
 
 ## Main definitions
 
-* `TauCeti.IsSpanFirstOrder f x`: `x k - x 0` lies in the span of the gradients of `f` at
-  `x 0, …, x (k - 1)`.
 * `TauCeti.chainCoord x i`: the `i`-th coordinate of `x`, and `0` past the dimension.
 * `TauCeti.chainQuadratic n k L`: Nesterov's chain quadratic.
 * `TauCeti.chainMinimizer n k`: the vector with coordinates `1 - (i + 1)/(k + 1)` for `i < k`
@@ -57,10 +49,8 @@ The proofs write the chain quadratic as the least-squares objective
 
 ## Main results
 
-* `TauCeti.IsSpanFirstOrder.mem_of_gradient_mem`: a span method whose gradients advance by at
-  most one step along an increasing chain of subspaces stays in the chain.
-* `TauCeti.IsSpanFirstOrder.smul_sub`: a span method `x` for `y ↦ c f (a • (y - b))` gives the
-  span method `k ↦ a • (x k - b)` for `f`.
+* `TauCeti.exists_pos_rescale_minimizer_norm_sub_eq`: a function with a nonzero minimizer can be
+  rescaled around any given point so that its minimizer is at a given distance `R > 0` from it.
 * `TauCeti.norm_chainMinimizer_sq`: for `k ≤ n`,
   `‖chainMinimizer n k‖² = k (2k + 1)/(6 (k + 1))`.
 * `TauCeti.chainQuadratic_eq_of_chainCoord_eq_zero`: for `k ≤ p`, the chain quadratics of levels
@@ -80,8 +70,8 @@ The proofs write the chain quadratic as the least-squares objective
 ## References
 
 * Yu. Nesterov, *Lectures on Convex Optimization*, 2nd ed., Springer Optimization and Its
-  Applications 137, Springer, 2018, Assumption 2.1.4, p. 69, §2.1.2, pp. 69–70,
-  Lemma 2.1.5, p. 71, and the proof of Theorem 2.1.7, pp. 71–72.
+  Applications 137, Springer, 2018, §2.1.2, pp. 69–70, Lemma 2.1.5, p. 71, and the proof
+  of Theorem 2.1.7, pp. 71–72.
 -/
 
 public section
@@ -93,52 +83,26 @@ open scoped Gradient RealInnerProductSpace NNReal ContDiff
 
 namespace TauCeti
 
-section SpanMethod
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-/-- Nesterov's span condition (Assumption 2.1.4): `x k - x 0` lies in the span of the gradients
-of `f` at `x 0, …, x (k - 1)`. -/
-def IsSpanFirstOrder (f : E → ℝ) (x : ℕ → E) : Prop :=
-  ∀ k, x k - x 0 ∈ Submodule.span ℝ ((fun i ↦ ∇ f (x i)) '' Set.Iio k)
-
-/-- Unfolding lemma for `IsSpanFirstOrder`. -/
-theorem isSpanFirstOrder_iff {f : E → ℝ} {x : ℕ → E} :
-    IsSpanFirstOrder f x ↔
-      ∀ k, x k - x 0 ∈ Submodule.span ℝ ((fun i ↦ ∇ f (x i)) '' Set.Iio k) :=
-  Iff.rfl
-
-/-- If the gradient of `f` maps the `i`-th subspace `W i` of an increasing chain into `W (i + 1)`,
-then a span method for `f` started in `W 0` has `x k ∈ W k` for every `k`. -/
-theorem IsSpanFirstOrder.mem_of_gradient_mem {f : E → ℝ} {x : ℕ → E}
-    (hx : IsSpanFirstOrder f x) {W : ℕ → Submodule ℝ E} (hW : Monotone W) (h0 : x 0 ∈ W 0)
-    (hgrad : ∀ i y, y ∈ W i → ∇ f y ∈ W (i + 1)) (k : ℕ) : x k ∈ W k := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    have hspan : Submodule.span ℝ ((fun i ↦ ∇ f (x i)) '' Set.Iio k) ≤ W k := by
-      rw [Submodule.span_le]
-      rintro _ ⟨i, hi, rfl⟩
-      exact hW (Nat.succ_le_of_lt hi) (hgrad i (x i) (ih i hi))
-    simpa using add_mem (hW (Nat.zero_le k) h0) (hspan (hx k))
-
-/-- **Rescaling a span method.** If `x` is a span method for the rescaled function
-`y ↦ c f (a • (y - b))`, then `k ↦ a • (x k - b)` is a span method for `f`. -/
-theorem IsSpanFirstOrder.smul_sub {f : E → ℝ} {c a : ℝ} {b : E} {x : ℕ → E}
-    (hx : IsSpanFirstOrder (fun y ↦ c * f (a • (y - b))) x) :
-    IsSpanFirstOrder f fun k ↦ a • (x k - b) := by
-  intro k
-  have hspan : Submodule.span ℝ ((fun i ↦ ∇ (fun y ↦ c * f (a • (y - b))) (x i)) '' Set.Iio k) ≤
-      Submodule.span ℝ ((fun i ↦ ∇ f (a • (x i - b))) '' Set.Iio k) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, hi, rfl⟩
-    rw [SetLike.mem_coe]
-    beta_reduce
-    rw [gradient_mul_comp_smul_sub]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, hi, rfl⟩)
-  rw [← _root_.smul_sub, sub_sub_sub_cancel_right]
-  exact Submodule.smul_mem _ _ (hspan (hx k))
-
-end SpanMethod
+/-- **Rescaling to a minimizer at a given distance.** If `z ≠ 0` minimizes `φ`, then for every
+`x₀` and `R > 0` some scale `s > 0` puts the minimizer `x₀ + s • z` of
+`y ↦ s² φ (s⁻¹ • (y - x₀))` at distance `R` from `x₀`. Moreover `R² = s² ‖z‖²`, and the squared
+distance from any `w` to `x₀ + s • z` is `s²` times the squared distance from `s⁻¹ • (w - x₀)`
+to `z`. -/
+theorem exists_pos_rescale_minimizer_norm_sub_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {φ : F → ℝ} {z : F} (hz : z ≠ 0) (hmin : ∀ y, φ z ≤ φ y) (x₀ : F) {R : ℝ}
+    (hR : 0 < R) :
+    ∃ s : ℝ, 0 < s ∧ ‖x₀ - (x₀ + s • z)‖ = R ∧ R ^ 2 = s ^ 2 * ‖z‖ ^ 2 ∧
+      (∀ y, s ^ 2 * φ (s⁻¹ • (x₀ + s • z - x₀)) ≤ s ^ 2 * φ (s⁻¹ • (y - x₀))) ∧
+      ∀ w, ‖w - (x₀ + s • z)‖ ^ 2 = s ^ 2 * ‖s⁻¹ • (w - x₀) - z‖ ^ 2 := by
+  have hz0 : 0 < ‖z‖ := norm_pos_iff.2 hz
+  have hs : 0 < R / ‖z‖ := div_pos hR hz0
+  have hsR : R / ‖z‖ * ‖z‖ = R := div_mul_cancel₀ R hz0.ne'
+  refine ⟨R / ‖z‖, hs, ?_, by rw [← mul_pow, hsR], fun y ↦ ?_, fun w ↦ ?_⟩
+  · rw [sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hs.le, hsR]
+  · rw [add_sub_cancel_left, inv_smul_smul₀ hs.ne']
+    exact mul_le_mul_of_nonneg_left (hmin _) (sq_nonneg _)
+  · rw [← sub_sub, ← smul_inv_smul₀ hs.ne' (w - x₀), ← _root_.smul_sub, norm_smul,
+      Real.norm_of_nonneg hs.le, mul_pow, inv_smul_smul₀ hs.ne']
 
 section Chain
 

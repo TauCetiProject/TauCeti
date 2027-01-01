@@ -31,9 +31,16 @@ vanishes to order at least `k + m + 1` at `0`.
 ## Main definitions
 
 * `TauCeti.padeNum k m`, `TauCeti.padeDen k m`: the polynomials `p_km` and `q_km`.
+* `TauCeti.padeRadius m`: the least modulus of a zero of the diagonal denominator,
+  or `∞` when there are no zeros.
 
 ## Main results
 
+* `TauCeti.le_padeRadius_iff`, `TauCeti.lt_padeRadius_iff`: lower bounds on the pole radius
+  in terms of the denominator roots.
+* `TauCeti.padeRadius_pos`, `TauCeti.padeRadius_zero`: the radius is positive and is
+  infinite at order zero.
+* `TauCeti.natDegree_padeNum`, `TauCeti.natDegree_padeDen`: the degrees.
 * `TauCeti.isBakerPade_exp_padeNum_padeDen`: `p_km / q_km` is the Baker approximant `[k/m]` of
   the formal exponential series, in the sense of `PowerSeries.IsBakerPade`.
 * `Polynomial.natCast_le_analyticOrderAt_iff_X_pow_dvd`: `q(z) eᶻ - p(z)` vanishes to order at
@@ -127,6 +134,31 @@ theorem natDegree_padeDen_le (k m : ℕ) : (padeDen k m).natDegree ≤ m :=
     have hjm : ¬ j ≤ m := by exact_mod_cast hj.not_ge
     simp [coeff_padeDen, hjm]
 
+/-- The coefficient of `X^k` in `p_km` is `m! / (k + m)!`. -/
+theorem coeff_padeNum_self (k m : ℕ) :
+    (padeNum k m).coeff k = (m.factorial : ℂ) / (k + m).factorial := by
+  have hk : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  simp [coeff_padeNum, mul_div_mul_right _ _ hk]
+
+/-- The coefficient of `X^m` in `q_km` is `(-1)^m k! / (k + m)!`. -/
+theorem coeff_padeDen_self (k m : ℕ) :
+    (padeDen k m).coeff m = (-1) ^ m * k.factorial / (k + m).factorial := by
+  have hm : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
+  simp [coeff_padeDen, mul_div_mul_right _ _ hm, div_mul_eq_mul_div,
+    mul_comm (k.factorial : ℂ) ((-1) ^ m)]
+
+/-- The numerator `p_km` has degree exactly `k`. -/
+@[simp]
+theorem natDegree_padeNum (k m : ℕ) : (padeNum k m).natDegree = k :=
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_padeNum_le k m)
+    (by simp [coeff_padeNum_self, Nat.factorial_ne_zero])
+
+/-- The denominator `q_km` has degree exactly `m`. -/
+@[simp]
+theorem natDegree_padeDen (k m : ℕ) : (padeDen k m).natDegree = m :=
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_padeDen_le k m)
+    (by simp [coeff_padeDen_self, Nat.factorial_ne_zero])
+
 /-- `q_km(0) = 1`. -/
 @[simp]
 theorem eval_zero_padeDen (k m : ℕ) : (padeDen k m).eval 0 = 1 := by
@@ -140,6 +172,58 @@ theorem eval_zero_padeNum (k m : ℕ) : (padeNum k m).eval 0 = 1 := by
 /-- `q_km ≠ 0`. -/
 theorem padeDen_ne_zero (k m : ℕ) : padeDen k m ≠ 0 := fun h ↦ by
   simpa [h] using eval_zero_padeDen k m
+
+open scoped ENNReal NNReal
+
+/-- Least modulus of a pole of the diagonal Padé approximant, or `∞` if none exists. -/
+noncomputable def padeRadius (m : ℕ) : ℝ≥0∞ :=
+  ⨅ z ∈ (padeDen m m).roots, (‖z‖₊ : ℝ≥0∞)
+
+/-- The radius is the infimum over the roots of the denominator. -/
+theorem padeRadius_def (m : ℕ) :
+    padeRadius m = ⨅ z ∈ (padeDen m m).roots, (‖z‖₊ : ℝ≥0∞) := (rfl)
+
+/-- Each zero of the diagonal Padé denominator bounds the pole radius from above. -/
+theorem padeRadius_le_eNorm_of_eval_padeDen_eq_zero {m : ℕ} {z : ℂ}
+    (hz : (padeDen m m).eval z = 0) : padeRadius m ≤ ‖z‖ₑ := by
+  rw [padeRadius_def]
+  exact iInf₂_le z ((Polynomial.mem_roots (padeDen_ne_zero m m)).mpr hz)
+
+/-- An extended nonnegative real is a lower bound on the pole radius exactly when it
+bounds the modulus of every denominator root from below. -/
+theorem le_padeRadius_iff {m : ℕ} {r : ℝ≥0∞} :
+    r ≤ padeRadius m ↔ ∀ z : ℂ, (padeDen m m).eval z = 0 → r ≤ ‖z‖ₑ := by
+  refine ⟨fun h _ hz ↦ h.trans (padeRadius_le_eNorm_of_eval_padeDen_eq_zero hz), ?_⟩
+  intro h
+  rw [padeRadius_def]
+  exact le_iInf₂ fun z hz ↦ h z ((Polynomial.mem_roots (padeDen_ne_zero m m)).mp hz)
+
+/-- The order-zero denominator is constant and has no poles. -/
+@[simp]
+theorem padeRadius_zero : padeRadius 0 = ⊤ := by
+  apply top_unique
+  rw [le_padeRadius_iff]
+  intro z hz
+  simp [padeDen_def] at hz
+
+/-- A finite radius lies below the first pole exactly when the closed disk of that radius
+contains no denominator root. This includes the constant denominator. -/
+theorem lt_padeRadius_iff {m : ℕ} {r : ℝ≥0} :
+    (r : ℝ≥0∞) < padeRadius m ↔ ∀ z : ℂ, (padeDen m m).eval z = 0 → r < ‖z‖₊ := by
+  classical
+  rw [padeRadius_def]
+  simp_rw [← Multiset.mem_toFinset]
+  rw [← Finset.inf_eq_iInf, Finset.lt_inf_iff ENNReal.coe_lt_top]
+  simp only [Multiset.mem_toFinset, Polynomial.mem_roots (padeDen_ne_zero m m),
+    Polynomial.IsRoot.def, ENNReal.coe_lt_coe]
+
+/-- The first pole of a diagonal Padé approximant is a positive distance from zero. -/
+theorem padeRadius_pos (m : ℕ) : 0 < padeRadius m := by
+  rw [← ENNReal.coe_zero, lt_padeRadius_iff]
+  intro z hz
+  apply nnNorm_pos.mpr
+  rintro rfl
+  simp at hz
 
 /-- `q_km(z) = p_mk(-z)`. -/
 theorem padeDen_eq_padeNum_comp_neg_X (k m : ℕ) : padeDen k m = (padeNum m k).comp (-X) := by
@@ -170,6 +254,27 @@ theorem factorial_mul_eval_padeDen (m n : ℕ) (z : ℂ) :
       ∑ k ∈ Finset.range (n + 1), (n.choose k : ℂ) * (m + n - k).factorial * (-z) ^ k := by
   rw [padeDen_eq_padeNum_comp_neg_X, eval_comp, eval_neg, eval_X, add_comm m n,
     factorial_mul_eval_padeNum]
+
+open scoped Nat ComplexOrder in
+/-- For `x ≥ 0` the denominator `q` of the `[m/n]` Padé approximant of the exponential is real
+and positive at `-x`, in the order `ComplexOrder`. -/
+theorem eval_padeDen_neg_ofReal_pos (m n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    0 < (padeDen m n).eval (-(x : ℂ)) := by
+  have h := factorial_mul_eval_padeDen m n (-(x : ℂ))
+  have hN : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  -- the scaled value `(m + n)! q(-x) = ∑ₖ C(n, k) (m + n - k)! xᵏ` has a positive constant term
+  have hS : (0 : ℝ) < ((m + n)! : ℝ)⁻¹ *
+      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * (m + n - k)! * x ^ k := by
+    rw [Finset.sum_range_succ']
+    simp only [Nat.choose_zero_right, Nat.cast_one, Nat.sub_zero, pow_zero, mul_one, one_mul]
+    positivity
+  have hq : (padeDen m n).eval (-(x : ℂ)) = ((((m + n)! : ℝ)⁻¹ *
+      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * (m + n - k)! * x ^ k : ℝ) : ℂ) := by
+    rw [neg_neg] at h
+    push_cast
+    rw [← h, inv_mul_cancel_left₀ hN]
+  rw [hq]
+  exact Complex.zero_lt_real.2 hS
 
 /-! ### The order condition, formally -/
 
@@ -251,14 +356,18 @@ private theorem iteratedDeriv_eval_mul_exp_sub_eval (p q : ℂ[X]) (i : ℕ) :
   rw [Nat.cast_choose ℂ hj]
   field_simp
 
+/-- The function `q(z) e^z - p(z)` is analytic at every point `z₀`. -/
+theorem _root_.Polynomial.analyticAt_eval_mul_exp_sub_eval (p q : ℂ[X]) (z₀ : ℂ) :
+    AnalyticAt ℂ (fun z ↦ q.eval z * exp z - p.eval z) z₀ :=
+  ((AnalyticOnNhd.eval_polynomial q z₀ trivial).mul analyticAt_cexp).sub
+    (AnalyticOnNhd.eval_polynomial p z₀ trivial)
+
 /-- `q(z) eᶻ - p(z)` vanishes to order at least `n` at `0` exactly when `Xⁿ` divides the formal
 power series `p - exp · q`. -/
 theorem _root_.Polynomial.natCast_le_analyticOrderAt_iff_X_pow_dvd (p q : ℂ[X]) (n : ℕ) :
     (n : ℕ∞) ≤ analyticOrderAt (fun z ↦ q.eval z * exp z - p.eval z) 0 ↔
       PowerSeries.X ^ n ∣ (p : PowerSeries ℂ) - PowerSeries.exp ℂ * (q : PowerSeries ℂ) := by
-  have han : AnalyticAt ℂ (fun z ↦ q.eval z * exp z - p.eval z) 0 :=
-    ((AnalyticOnNhd.eval_polynomial q 0 trivial).mul analyticAt_cexp).sub
-      (AnalyticOnNhd.eval_polynomial p 0 trivial)
+  have han := p.analyticAt_eval_mul_exp_sub_eval q 0
   rw [natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero han, ← dvd_neg, neg_sub, mul_comm,
     PowerSeries.X_pow_dvd_iff]
   simp [iteratedDeriv_eval_mul_exp_sub_eval, Nat.factorial_ne_zero]

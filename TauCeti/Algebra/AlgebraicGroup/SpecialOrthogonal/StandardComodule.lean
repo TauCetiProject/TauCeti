@@ -42,7 +42,7 @@ subcomodule is stable under the action of every base-valued special orthogonal m
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 
 The construction follows the corestriction and point-action interface of
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`.
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`.
 -/
 
 public section
@@ -125,10 +125,9 @@ theorem piScalarRight_comp_endOfPoint
     rw [← GeneralLinear.pointsMulEquiv_apply, pointsMulEquiv_coe]
   apply LinearMap.ext
   intro x
-  have hx := DFunLike.congr_fun (GeneralLinear.piScalarRight_comp_endOfPoint R n q) x
+  have hx := GeneralLinear.piScalarRight_endOfPoint R n q x
   rw [Comodule.endOfPoint_corestrict, hpoint]
-  simpa only [LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply,
-    Matrix.mulVecLin_apply, hmatrix] using hx
+  rwa [hmatrix] at hx
 
 end PointAction
 
@@ -163,7 +162,7 @@ theorem scalar_sq_eq_one_of_basePointsRepresentation_eq_smul (hn : n ≠ 0)
     rw [basePointsRepresentation_eq_mulVec] at hv
     simpa [Matrix.smul_mulVec] using hv
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
-  exact sq_eq_one_of_smul_one_mem_orthogonalGroup
+  exact Matrix.smul_one_mem_orthogonalGroup_iff.mp
     (hmat ▸ (Matrix.mem_specialOrthogonalGroup_iff.mp
       (pointsMulEquiv (R := R) (A := R) n g).property).1)
 

@@ -59,7 +59,9 @@ part of the pinned type-`A` graph automorphism.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections, and
   `TauCeti.unop_transposeMulEquiv_transvectionUnit`: the transpose of `e_{i,j}(c)` is `e_{j,i}(c)`.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
-  invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
+  invertible matrix is unitary exactly when its inverse transpose is its entrywise star, so
+  (`TauCeti.inverseTranspose_map_comp_star_of_mem_unitarySubgroup`) the inverse transpose of the
+  image of its entrywise star under a ring homomorphism is its image.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq_self`: over a commutative ring with
   trivial star, the unitary group is the fixed group of inverse transpose.
 * `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
@@ -320,6 +322,18 @@ theorem mem_unitarySubgroup_GL_iff_inverseTranspose_eq_self [CommRing A] [StarRi
     g ∈ unitarySubgroup (GL n A) ↔ Matrix.GeneralLinearGroup.inverseTranspose g = g := by
   have h : Matrix.GeneralLinearGroup.map (starRingEnd A) g = g := by ext; simp
   rw [mem_unitarySubgroup_GL_iff_inverseTranspose_eq, h]
+
+/-- For a unitary `g` over a commutative star ring and a ring homomorphism `π`, the inverse
+transpose of the image of the entrywise star of `g` under `π` is the image of `g`. -/
+theorem inverseTranspose_map_comp_star_of_mem_unitarySubgroup [CommRing A] [StarRing A]
+    {F : Type*} [CommRing F] (π : A →+* F) {g : GL n A} (hg : g ∈ unitarySubgroup (GL n A)) :
+    Matrix.GeneralLinearGroup.inverseTranspose
+        (Matrix.GeneralLinearGroup.map (π.comp (starRingEnd A)) g) =
+      Matrix.GeneralLinearGroup.map π g := by
+  rw [Matrix.GeneralLinearGroup.map_comp, MonoidHom.comp_apply,
+    ← Matrix.GeneralLinearGroup.map_inverseTranspose,
+    ← (mem_unitarySubgroup_GL_iff_inverseTranspose_eq g).1 hg,
+    Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose]
 
 end TauCeti
 

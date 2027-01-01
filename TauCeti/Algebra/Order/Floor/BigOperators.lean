@@ -7,15 +7,27 @@ module
 
 public import Mathlib.Algebra.Order.Floor.BigOperators
 public import Mathlib.RingTheory.Int.Basic
+import Mathlib.Algebra.Order.BigOperators.Expect
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.ModEq
+import Mathlib.Tactic.LinearCombination
+public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
-# Floor differences over rational grids
+# Floor sums and their differences over rational grids
 
 Mathlib's `Int.sum_floor_add_div` evaluates sums of floors on an equally spaced grid. In a
 difference of such sums, integer translates of individual grid points cancel. Multiplication of the
 indices by any integer coprime to the grid size leaves the same formula. This form is useful
 for counting points of rational rotations, including intervals crossing an integer.
+
+For an integer progression with step coprime to the modulus, `Int.sum_range_add_mul_ediv`
+evaluates the sum of the Euclidean quotients over one period.
+`Int.two_mul_sum_range_add_mul_ediv` gives the doubled formula without division by two.
+
+For an integer `a`, the floor of an average of numbers in `[a, a + 1]`, not all equal to `a + 1`,
+is `a` (`Int.floor_sum_div_card_eq`).
 -/
 
 public section
@@ -23,6 +35,15 @@ public section
 open Finset
 
 namespace Int
+
+/-- If finitely many numbers all lie in `[a, a + 1]` for an integer `a` and one of them is less than
+`a + 1`, then the integer part of their average is `a`. -/
+theorem floor_sum_div_card_eq {ι K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [FloorRing K] {s : Finset ι} {f : ι → K} {a : ℤ} (h : ∀ i ∈ s, (a : K) ≤ f i ∧ f i ≤ a + 1)
+    (ha : ∃ i ∈ s, f i < a + 1) : ⌊(∑ i ∈ s, f i) / #s⌋ = a := by
+  rw [Int.floor_eq_iff, ← expect_eq_sum_div_card]
+  exact ⟨le_expect (ha.imp fun _ ↦ And.left) fun i hi ↦ (h i hi).1,
+    expect_lt (fun i hi ↦ (h i hi).2) ha⟩
 
 /-- Hermite's identity for a difference of floors along a reduced rational rotation.
 The integer parts contributed by the numerator cancel between the two sums. -/
@@ -66,5 +87,36 @@ theorem sum_floor_sub_floor_mul_div {K : Type*} [Field K] [LinearOrder K]
     _ = ∑ j ∈ range q, (⌊x + j / (q : K)⌋ - ⌊y + j / (q : K)⌋) :=
       hcop.sum_range_mul_mod (fun j : ℕ ↦ ⌊x + j / (q : K)⌋ - ⌊y + j / (q : K)⌋)
     _ = _ := by rw [sum_sub_distrib, Int.sum_floor_add_div, Int.sum_floor_add_div]
+
+/-- Doubled Hermite floor sum for an arithmetic progression of step `a` prime to its length.
+The offset `s` and step may both be negative. -/
+theorem two_mul_sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : ZMod m))
+    (s : ℤ) :
+    2 * ∑ i ∈ range m, (s + i * a) / (m : ℤ) = 2 * s + (a - 1) * (m - 1 : ℤ) := by
+  let e := ha.unit.mulRight.trans (Equiv.addLeft (s : ZMod m))
+  have hr : ∑ i ∈ range m, (s + i * a) % (m : ℤ) = ∑ i ∈ range m, (i : ℤ) := by
+    rw [← ZMod.sum_val_eq_sum_range (n := m) (fun i ↦ (s + i * a) % (m : ℤ)),
+      ← ZMod.sum_val_eq_sum_range (n := m) (fun i ↦ (i : ℤ))]
+    refine Eq.trans (Finset.sum_congr rfl ?_) (Equiv.sum_comp e (fun j ↦ (j.val : ℤ)))
+    intro i _
+    rw [← ZMod.val_intCast]
+    simp [e]
+  have hm := congrArg (fun x : ℤ ↦ 2 * x) (Finset.sum_congr (s₁ := range m) rfl
+    (fun i _ ↦ Int.mul_ediv_add_emod (s + i * a) (m : ℤ)))
+  simp only [sum_add_distrib, ← mul_sum, hr, ← sum_mul, sum_const, card_range, nsmul_eq_mul] at hm
+  have ht : 2 * ∑ i ∈ range m, (i : ℤ) = m * (m - 1 : ℤ) := by
+    rw [mul_comm, Finset.sum_range_natCast_mul_two]
+  have he : 2 * ((∑ i ∈ range m, (s + i * a) / (m : ℤ)) - s) = (a - 1) * (m - 1 : ℤ) := by
+    apply mul_left_cancel₀ (Int.natCast_ne_zero.mpr (NeZero.ne m))
+    linear_combination hm + (a - 1) * ht
+  omega
+
+/-- Hermite's floor sum for an arithmetic progression of step `a` prime to its length.
+The offset `s` and step may both be negative. -/
+theorem sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : ZMod m))
+    (s : ℤ) :
+    ∑ i ∈ range m, (s + i * a) / (m : ℤ) = s + (a - 1) * (m - 1 : ℤ) / 2 := by
+  have := two_mul_sum_range_add_mul_ediv ha s
+  omega
 
 end Int

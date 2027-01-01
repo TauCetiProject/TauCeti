@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap
 public import TauCeti.LinearAlgebra.Finsupp.Transvection
-import TauCeti.Dynamics.Flow.Lyapunov
-import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 import TauCeti.LinearAlgebra.Finsupp.TriangularIntMatrix
 
 /-!
@@ -28,7 +26,10 @@ handle-slide chain change.
   the critical points. So a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` with `p ≠ q` forces `f q < f p`
   (`TauCeti.IsAdaptedPseudoGradient.value_lt_of_mem_unstableSet_inter_stableSet`), and
   `W^u_{X₀}(p) ∩ W^s_{X₁}(p) = {p}`
-  (`TauCeti.IsAdaptedPseudoGradient.unstableSet_inter_stableSet_eq_singleton`). Hence the
+  (`TauCeti.IsAdaptedPseudoGradient.unstableSet_inter_stableSet_eq_singleton`). Both follow from
+  the same statement for pseudo-gradients of two functions agreeing at the point of the
+  intersection (`TauCeti.IsAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_inter_stableSet`),
+  which also serves to compare the Morse complexes across a birth or a death. Hence the
   coefficient of `q` in the image of `p` vanishes when `p ≠ q` and `f p ≤ f q`
   (`TauCeti.IsAdaptedPseudoGradient.signedPairCoeff_eq_zero_of_ne_of_value_le`), and for a
   Morse–Smale pair the coefficient of `p` in its own image is the sign `±1` of the single point `p`
@@ -108,15 +109,9 @@ variable (hX₀ : IsAdaptedPseudoGradient f X₀) (hX₁ : IsAdaptedPseudoGradie
 `p ≠ q`, then `f q < f p`: `f` decreases along both flows, strictly at the common point, which is
 not critical. -/
 theorem value_lt_of_mem_unstableSet_inter_stableSet {p q y : M}
-    (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) (hpq : p ≠ q) : f q < f p := by
-  have hyp : y ≠ p := by
-    rintro rfl
-    exact hpq (hX₁.eq_of_mem_stableSet_of_mfderiv_eq_zero
-      (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) hy.2)
-  have hlt := hX₀.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
-    (hX₀.isBottAdaptedPseudoGradient_flow ▸ hy.1) hyp
-  exact (Flow.le_of_mem_stableSet_of_antitone hy.2
-    hX₁.mdifferentiable.continuous.continuousAt (hX₁.antitone_flow y)).trans_lt hlt
+    (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) (hpq : p ≠ q) : f q < f p :=
+  apply_lt_of_mem_unstableSet_inter_stableSet hX₀ hX₁ hy rfl
+    (not_and_or.1 fun h ↦ hpq (h.1.symm.trans h.2))
 
 /-- **The unstable manifold of a critical point for one field meets its stable manifold for the
 other only at the point itself**, for two pseudo-gradients adapted to the same function. -/
@@ -125,11 +120,7 @@ theorem unstableSet_inter_stableSet_eq_singleton {p : M} (hp : mfderiv 𝓘(ℝ,
   refine eq_singleton_iff_unique_mem.2 ⟨⟨(hX₀.mem_unstableSet_inter_stableSet_self hp).1,
     (hX₁.mem_unstableSet_inter_stableSet_self hp).2⟩, fun y hy ↦ ?_⟩
   by_contra hyp
-  have h₀ := hX₀.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
-    (hX₀.isBottAdaptedPseudoGradient_flow ▸ hy.1) hyp
-  have h₁ := hX₁.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne
-    (hX₁.isBottAdaptedPseudoGradient_flow ▸ hy.2) hyp
-  exact h₀.not_gt h₁
+  exact (apply_lt_of_mem_unstableSet_inter_stableSet hX₀ hX₁ hy rfl (.inl hyp)).false
 
 end Intersection
 
@@ -164,13 +155,10 @@ the sign of `p`, the only point of `W^u_{X₀}(p) ∩ W^s_{X₁}(p)`, where the 
 transverse. -/
 theorem IsMorseSmalePair.signedPairCoeff_self_eq_one_or_eq_neg_one
     (h : IsMorseSmalePair hX₀ hX₁) (hf : IsMorse 𝓘(ℝ, E) f) (p : criticalPoints 𝓘(ℝ, E) f) :
-    hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p p = 1 ∨ hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p p = -1 := by
-  have hp := mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property
-  rw [signedPairCoeff_of_morseIndex_eq rfl, signedPairCount_def,
-    unstableSet_inter_stableSet_eq_singleton hX₀ hX₁ hp, finsum_mem_singleton]
-  exact pairSign_eq_one_or_eq_neg_one (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart p) h hf
-    ⟨(hX₀.mem_unstableSet_inter_stableSet_self hp).1,
-      (hX₁.mem_unstableSet_inter_stableSet_self hp).2⟩
+    hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p p = 1 ∨ hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p p = -1 :=
+  h.signedPairCoeff_eq_one_or_eq_neg_one_of_inter_eq_singleton hf rfl
+    (unstableSet_inter_stableSet_eq_singleton hX₀ hX₁
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property))
 
 /-- For a Morse–Smale pair of pseudo-gradients adapted to the same Morse function, the diagonal
 coefficients of the pair map are units of `ℤ`. -/

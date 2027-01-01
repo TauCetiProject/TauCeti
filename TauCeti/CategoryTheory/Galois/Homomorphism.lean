@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Galois.Decomposition
 public import Mathlib.CategoryTheory.Galois.IsFundamentalgroup
 public import TauCeti.CategoryTheory.Galois.Connected
 public import TauCeti.CategoryTheory.Galois.Topology
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Supplement
 
 /-!
 # Surjectivity, injectivity and image of homomorphisms of fundamental groups
@@ -51,8 +52,16 @@ of the identity. If `τ` preserves the fibre of the connected component `Z` of `
 `y`, then some `σ` in `Aut F`, acting transitively on that fibre, moves `y` to `τ • y`, so the
 image of `σ` lies in `τ • V`, a contradiction.
 
+The same stabilisers give the following complement: for an open subgroup `U` of `Aut F` there is one
+connected object `Y` such that every subgroup of `Aut F` acting transitively on the fibre of `Y`
+generates `Aut F` together with `U`. So if the image of a homomorphism to `Aut F` acts transitively
+on the fibre of `Y`, that image and `U` together generate `Aut F`.
+
 ## Main results
 
+* `CategoryTheory.PreGaloisCategory.exists_isConnected_forall_codisjoint`: a connected object `Y`
+  such that every subgroup of `Aut F` transitive on the fibre of `Y` generates `Aut F` together with
+  a given open subgroup.
 * `CategoryTheory.PreGaloisCategory.mapAut_whiskeringLeft_surjective_iff`: the homomorphism
   `Aut F →* Aut (P ⋙ F)` is surjective if and only if `P` preserves connectedness.
 * `CategoryTheory.PreGaloisCategory.mapAut_whiskeringLeft_injective_iff`: the homomorphism
@@ -222,6 +231,18 @@ theorem mem_range_mapAut_whiskeringLeft_iff [FiberFunctor (P ⋙ F)] (τ : Aut (
     exact (mulAction_naturality F σ i z).trans hz'.symm
   exact hY (show τ⁻¹ * φ σ ∈ MulAction.stabilizer _ y by
     rw [MulAction.mem_stabilizer_iff, mul_smul, hσ, inv_smul_smul]) (by simp)
+
+/-- **A connected object whose transitive subgroups generate modulo an open subgroup.** For an open
+subgroup `U` of `Aut F` there is a connected object `Y` such that every subgroup `G` of `Aut F`
+acting transitively on the fibre of `Y` satisfies `G ⊔ U = ⊤`. -/
+theorem exists_isConnected_forall_codisjoint {U : Subgroup (Aut F)}
+    (hU : IsOpen (U : Set (Aut F))) :
+    ∃ Y : C, IsConnected Y ∧ ∀ G : Subgroup (Aut F), MulAction.IsPretransitive G (F.obj Y) →
+      Codisjoint G U := by
+  obtain ⟨⟨Y, y, _⟩, -, hY⟩ :=
+    (nhds_one_has_basis_stabilizers F).mem_iff.mp (hU.mem_nhds U.one_mem)
+  exact ⟨Y, inferInstance, fun G _ ↦ codisjoint_iff.mpr <|
+    eq_top_mono (sup_le_sup_left (SetLike.coe_subset_coe.mp hY) G) (G.sup_stabilizer_eq_top y)⟩
 
 end PreGaloisCategory
 

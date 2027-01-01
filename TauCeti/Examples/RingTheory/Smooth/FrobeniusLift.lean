@@ -45,6 +45,7 @@ variable (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p]
 abbrev σW : (WittVector p k)[X] →+* (WittVector p k)[X] :=
   eval₂RingHom (C.comp WittVector.frobenius) (X ^ p)
 
+omit [CharP k p] [PerfectRing k p] in
 /-- `TauCeti.Examples.FrobeniusLift.σW` is a Frobenius lift. -/
 theorem isFrobeniusLift_σW : IsFrobeniusLift p (σW p k) :=
   (WittVector.isFrobeniusLift_frobenius p k).polynomial (by simp)

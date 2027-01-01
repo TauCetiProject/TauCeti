@@ -13,6 +13,7 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RepresentationTheory.GaloisDescent.Discrete
 import TauCeti.RepresentationTheory.GaloisDescent.Span
+import TauCeti.RepresentationTheory.OfAlgEquiv
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -105,36 +106,25 @@ namespace TauCeti.GaloisDescent
 
 variable {k L F : Type*} [Field k] [Field L] [Field F] [Algebra k L] [Algebra k F]
 
-/-- The `k`-linear representation of `Gal(L/k)` on `F` underlying a semilinear action. -/
-private noncomputable def toRepresentation (ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)) :
-    Representation k (L ≃ₐ[k] L) F :=
-  (AlgEquiv.toLinearMapHom k F).comp ρ
-
-@[simp]
-private theorem toRepresentation_apply (ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F))
-    (σ : L ≃ₐ[k] L) (x : F) :
-    toRepresentation ρ σ x = ρ σ x :=
-  rfl
-
 private theorem mem_invariants_toRepresentation_iff {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)} {x : F} :
-    x ∈ (toRepresentation ρ).invariants ↔ x ∈ fixedField ρ.range := by
+    x ∈ ρ.toRepresentation.invariants ↔ x ∈ fixedField ρ.range := by
   simp [Representation.mem_invariants, mem_fixedField_iff]
 
 private theorem invariants_toRepresentation_eq_fixedField (ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)) :
-    ((toRepresentation ρ).invariants : Set F) = fixedField ρ.range :=
+    (ρ.toRepresentation.invariants : Set F) = fixedField ρ.range :=
   Set.ext fun _ ↦ mem_invariants_toRepresentation_iff
 
 private theorem mem_stabilizer_toRepresentation {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
     {x : F} {σ : L ≃ₐ[k] L} :
-    σ ∈ (toRepresentation ρ).stabilizer x ↔ ρ σ x = x := by
-  rw [Representation.mem_stabilizer, toRepresentation_apply]
+    σ ∈ ρ.toRepresentation.stabilizer x ↔ ρ σ x = x := by
+  rw [Representation.mem_stabilizer, MonoidHom.toRepresentation_apply]
 
 private theorem coe_stabilizer_toRepresentation (ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)) (x : F) :
-    ((toRepresentation ρ).stabilizer x : Set (L ≃ₐ[k] L)) = {σ : L ≃ₐ[k] L | ρ σ x = x} := by
-  simp_rw [(toRepresentation ρ).coe_stabilizer, toRepresentation_apply]
+    (ρ.toRepresentation.stabilizer x : Set (L ≃ₐ[k] L)) = {σ : L ≃ₐ[k] L | ρ σ x = x} := by
+  simp_rw [ρ.toRepresentation.coe_stabilizer, MonoidHom.toRepresentation_apply]
 
 private theorem isSmooth_toRepresentation_iff (ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)) :
-    (toRepresentation ρ).IsSmooth ↔ ∀ x : F, IsOpen {σ : L ≃ₐ[k] L | ρ σ x = x} := by
+    ρ.toRepresentation.IsSmooth ↔ ∀ x : F, IsOpen {σ : L ≃ₐ[k] L | ρ σ x = x} := by
   simp_rw [Representation.isSmooth_iff, coe_stabilizer_toRepresentation]
 
 /-- If every automorphism in an open subgroup `H` fixes `z` under `ρ`, then the stabilizer of `z`
@@ -144,7 +134,7 @@ private theorem isOpen_stabilizer_of_forall_eq {ρ : (L ≃ₐ[k] L) →* (F ≃
     (hz : ∀ σ ∈ H, ρ σ z = z) :
     IsOpen {σ : L ≃ₐ[k] L | ρ σ z = z} := by
   rw [← coe_stabilizer_toRepresentation]
-  exact Subgroup.isOpen_mono (H₂ := (toRepresentation ρ).stabilizer z)
+  exact Subgroup.isOpen_mono (H₂ := ρ.toRepresentation.stabilizer z)
     (fun σ hσ ↦ mem_stabilizer_toRepresentation.mpr (hz σ hσ)) hH
 
 /-- If `ρ σ z = z` whenever `ρ σ x = x` and `ρ σ y = y`, and `x` and `y` have open stabilizers,
@@ -154,7 +144,7 @@ private theorem isOpen_stabilizer_of_inter {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[
     (hz : ∀ σ, ρ σ x = x → ρ σ y = y → ρ σ z = z) :
     IsOpen {σ : L ≃ₐ[k] L | ρ σ z = z} := by
   refine isOpen_stabilizer_of_forall_eq
-    (H := (toRepresentation ρ).stabilizer x ⊓ (toRepresentation ρ).stabilizer y) ?_
+    (H := ρ.toRepresentation.stabilizer x ⊓ ρ.toRepresentation.stabilizer y) ?_
     fun σ hσ ↦ ?_
   · rw [Subgroup.coe_inf, coe_stabilizer_toRepresentation, coe_stabilizer_toRepresentation]
     exact hx.inter hy
@@ -172,8 +162,8 @@ private theorem apply_smul {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
 
 private theorem toRepresentation_apply_smul {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
     (hρ : ∀ σ a, ρ σ (algebraMap L F a) = algebraMap L F (σ a)) (σ : L ≃ₐ[k] L) (a : L)
-    (x : F) : toRepresentation ρ σ (a • x) = σ a • toRepresentation ρ σ x := by
-  simp_rw [toRepresentation_apply, apply_smul hρ]
+    (x : F) : ρ.toRepresentation σ (a • x) = σ a • ρ.toRepresentation σ x := by
+  simp_rw [MonoidHom.toRepresentation_apply, apply_smul hρ]
 
 /-- **The fixed field spans.** For a semilinear action `ρ` of the automorphism group of `L / k`
 on `F`, every element of `F` is an `L`-linear combination of elements fixed by the action. Only
@@ -294,12 +284,12 @@ theorem liftEquiv_fixedField_bijective {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F
     (hopen : ∀ x : F, IsOpen {σ : L ≃ₐ[k] L | ρ σ x = x}) :
     Function.Bijective
       (AlgHom.liftEquiv k L (fixedField ρ.range) F (fixedField ρ.range).val) := by
-  let e : (toRepresentation ρ).invariants ≃ₗ[k] fixedField ρ.range :=
+  let e : ρ.toRepresentation.invariants ≃ₗ[k] fixedField ρ.range :=
     { Equiv.subtypeEquivRight fun _ ↦ mem_invariants_toRepresentation_iff with
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
   have hval : (fixedField ρ.range).val.toLinearMap.comp e.toLinearMap =
-      (toRepresentation ρ).invariants.subtype := by
+      ρ.toRepresentation.invariants.subtype := by
     ext x
     simp [e]
   have hcomp := congrArg (LinearMap.liftBaseChange L) hval
@@ -417,10 +407,10 @@ actions of `Gal(L/k)` on `F` for any Galois extension `L / k`. -/
 theorem fixedField_baseChangeAction (hE : Function.Bijective (AlgHom.liftEquiv k L E F E.val)) :
     fixedField (baseChangeAction hE).range = E := by
   have h := range_eq_invariants_of_liftBaseChange_surjective_of_isGalois
-    (ρ := toRepresentation (baseChangeAction hE)) (f := E.val.toLinearMap)
+    (ρ := (baseChangeAction hE).toRepresentation) (f := E.val.toLinearMap)
     (toRepresentation_apply_smul (baseChangeAction_algebraMap hE))
     (fun (σ : L ≃ₐ[k] L) (x : E) ↦ by
-      rw [AlgHom.toLinearMap_apply, IntermediateField.coe_val, toRepresentation_apply]
+      rw [AlgHom.toLinearMap_apply, IntermediateField.coe_val, MonoidHom.toRepresentation_apply]
       exact baseChangeAction_apply_coe hE σ x)
     (by rw [← AlgHom.liftEquiv_toLinearMap, AlgHom.coe_toLinearMap]; exact hE.2)
   ext x

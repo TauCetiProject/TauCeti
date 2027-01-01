@@ -46,7 +46,8 @@ monoidal categories.
   images `fo` of the generating objects and `fc` of the coupons satisfying the equations, with
   computation rules `TauCeti.TensorSignature.Presented.lift_obj` and
   `TauCeti.TensorSignature.Presented.lift_map`, and the factorization
-  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`;
+  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`, and the strictness rules such as
+  `TauCeti.TensorSignature.Presented.lift_map_whiskerLeft`;
   `TauCeti.TensorSignature.Presented.exists_monoidal_quotientFunctor_comp_iso_lift_iff`: an
   interpretation descends to the presented category exactly when its free lift satisfies `R`.
 * `TauCeti.TensorSignature.Presented.monoidalNatIso`: two strong monoidal functors out of
@@ -151,6 +152,64 @@ theorem lift_μ (X Y : S.Presented R) : Functor.LaxMonoidal.μ (lift fo fc h) X 
 @[simp]
 theorem lift_δ (X Y : S.Presented R) : Functor.OplaxMonoidal.δ (lift fo fc h) X Y = 𝟙 _ :=
   (CategoryTheory.Quotient.lift_δ _ _ X.as Y.as).trans (FreeMonoidal.lift_δ fo fc X.as Y.as)
+
+/-- `lift fo fc h` preserves left whiskering strictly. -/
+@[simp]
+theorem lift_map_whiskerLeft (X : S.Presented R) {Y₁ Y₂ : S.Presented R} (f : Y₁ ⟶ Y₂) :
+    (lift fo fc h).map (X ◁ f) = (lift fo fc h).obj X ◁ (lift fo fc h).map f := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  exact (congrArg (lift fo fc h).map (CategoryTheory.Quotient.whiskerLeft_map _ _)).trans
+    (FreeMonoidal.lift_map_whiskerLeft fo fc X.as f)
+
+/-- `lift fo fc h` preserves right whiskering strictly. -/
+@[simp]
+theorem lift_map_whiskerRight {X₁ X₂ : S.Presented R} (f : X₁ ⟶ X₂) (Y : S.Presented R) :
+    (lift fo fc h).map (f ▷ Y) = (lift fo fc h).map f ▷ (lift fo fc h).obj Y := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  exact (congrArg (lift fo fc h).map (CategoryTheory.Quotient.map_whiskerRight _ _)).trans
+    (FreeMonoidal.lift_map_whiskerRight fo fc f Y.as)
+
+/-- `lift fo fc h` sends the forward associator to the forward associator. -/
+@[simp]
+theorem lift_map_associator_hom (X Y Z : S.Presented R) :
+    (lift fo fc h).map (α_ X Y Z).hom =
+      (α_ ((lift fo fc h).obj X) ((lift fo fc h).obj Y) ((lift fo fc h).obj Z)).hom :=
+  (congrArg (lift fo fc h).map (CategoryTheory.Quotient.associator_hom_obj _ _ _)).trans
+    (FreeMonoidal.lift_map_associator_hom fo fc X.as Y.as Z.as)
+
+/-- `lift fo fc h` sends the inverse associator to the inverse associator. -/
+@[simp]
+theorem lift_map_associator_inv (X Y Z : S.Presented R) :
+    (lift fo fc h).map (α_ X Y Z).inv =
+      (α_ ((lift fo fc h).obj X) ((lift fo fc h).obj Y) ((lift fo fc h).obj Z)).inv :=
+  (congrArg (lift fo fc h).map (CategoryTheory.Quotient.associator_inv_obj _ _ _)).trans
+    (FreeMonoidal.lift_map_associator_inv fo fc X.as Y.as Z.as)
+
+/- The unitor lemmas are not `@[simp]`, matching `FreeMonoidal.lift`. -/
+
+/-- `lift fo fc h` sends the forward left unitor to the forward left unitor. -/
+theorem lift_map_leftUnitor_hom (X : S.Presented R) :
+    (lift fo fc h).map (λ_ X).hom = (λ_ ((lift fo fc h).obj X)).hom :=
+  (congrArg (lift fo fc h).map (CategoryTheory.Quotient.leftUnitor_hom_obj _)).trans
+    (FreeMonoidal.lift_map_leftUnitor_hom fo fc X.as)
+
+/-- `lift fo fc h` sends the inverse left unitor to the inverse left unitor. -/
+theorem lift_map_leftUnitor_inv (X : S.Presented R) :
+    (lift fo fc h).map (λ_ X).inv = (λ_ ((lift fo fc h).obj X)).inv :=
+  (congrArg (lift fo fc h).map (CategoryTheory.Quotient.leftUnitor_inv_obj _)).trans
+    (FreeMonoidal.lift_map_leftUnitor_inv fo fc X.as)
+
+/-- `lift fo fc h` sends the forward right unitor to the forward right unitor. -/
+theorem lift_map_rightUnitor_hom (X : S.Presented R) :
+    (lift fo fc h).map (ρ_ X).hom = (ρ_ ((lift fo fc h).obj X)).hom :=
+  (congrArg (lift fo fc h).map (CategoryTheory.Quotient.rightUnitor_hom_obj _)).trans
+    (FreeMonoidal.lift_map_rightUnitor_hom fo fc X.as)
+
+/-- `lift fo fc h` sends the inverse right unitor to the inverse right unitor. -/
+theorem lift_map_rightUnitor_inv (X : S.Presented R) :
+    (lift fo fc h).map (ρ_ X).inv = (ρ_ ((lift fo fc h).obj X)).inv :=
+  (congrArg (lift fo fc h).map (CategoryTheory.Quotient.rightUnitor_inv_obj _)).trans
+    (FreeMonoidal.lift_map_rightUnitor_inv fo fc X.as)
 
 end Lift
 

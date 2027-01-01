@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.MeasureTheory.Function.AreaFormula.Basic
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Polish
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates
 
 /-!
 # Riemannian volume of an isometrically immersed manifold
@@ -79,17 +79,11 @@ theorem riemannianJacobian_eq_normDet_fderiv_comp {ι : Type*} [Fintype ι] [Dec
       ⟪mfderiv I 𝓘(ℝ, V) Φ (f x) v, mfderiv I 𝓘(ℝ, V) Φ (f x) w⟫_ℝ = ⟪v, w⟫_ℝ) :
     riemannianJacobian (I := I) b.toBasis f x =
       LinearMap.normDet (fderiv ℝ (Φ ∘ f) x).toLinearMap := by
-  have hΦ : MDifferentiableAt I 𝓘(ℝ, V) Φ (f x) :=
-    mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner v v
-  have hgram : Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b.toBasis i)) =
-      Matrix.gram ℝ (fun i ↦ (fderiv ℝ (Φ ∘ f) x).toLinearMap (b i)) := by
-    ext i j
-    simp only [Matrix.gram_apply, OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe]
-    rw [fderiv_comp_apply_eq_mfderiv hΦ hf, fderiv_comp_apply_eq_mfderiv hΦ hf]
-    exact (hinner _ _).symm
-  have hsq := LinearMap.normDet_sq_eq_det_gram (fderiv ℝ (Φ ∘ f) x).toLinearMap b
-  simp only [RCLike.ofReal_real_eq_id, id_eq] at hsq
-  rw [riemannianJacobian_eq_sqrt_det_gram, hgram, ← hsq, Real.sqrt_sq (LinearMap.normDet_nonneg _)]
+  rw [← b.toBasis.riemannianJacobian_postcomp_of_inner_mfderiv (J := 𝓘(ℝ, V)) hf hinner,
+    riemannianJacobian_eq_normDet, mfderiv_eq_fderiv]
+  -- The codomain on the left is the tangent space of `V`, whose inner product is that of `V` by
+  -- definition; its norm is not, so the two norm determinants are compared through inner products.
+  exact LinearMap.normDet_eq_of_inner_eq fun _ _ ↦ rfl
 
 /-- If the tangent map of `Φ` at `f x` preserves the inner products and `f` has injective
 differential at `x`, then `Φ ∘ f` has injective derivative at `x`. -/
@@ -119,43 +113,16 @@ private theorem euclideanHausdorffMeasure_image_eq_riemannianVolume_of_subset_ch
     (hinner : ∀ x ∈ u, ∀ v w : TangentSpace I x,
       ⟪mfderiv I 𝓘(ℝ, V) Φ x v, mfderiv I 𝓘(ℝ, V) Φ x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     μHE[Module.finrank ℝ E] (Φ '' u) = riemannianVolume I M u := by
-  -- Parametrize `u` by `f = e⁻¹ ∘ L` on `s = L⁻¹ (e '' u)`, where `e` is the chart at `α` and `L`
-  -- is a linear isomorphism from a Euclidean space, so that the area formula applies to `Φ ∘ f`.
-  let F := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
-  let L : F ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin
-  let e := extChartAt I α
-  let f : F → M := e.symm ∘ L
-  let s : Set F := L ⁻¹' (e '' u)
-  have hue : u ⊆ e.source := by rwa [extChartAt_source]
-  have hs : MeasurableSet s := by
-    let : MeasurableSpace E := borel E
-    have : BorelSpace E := ⟨rfl⟩
-    exact (hu.image_extChartAt α hue).preimage L.continuous.measurable
-  have hsT {y : F} (hy : y ∈ s) : L y ∈ e.target := by
-    obtain ⟨z, hz, hzy⟩ := hy
-    exact hzy ▸ e.map_source (hue hz)
-  have hfs : f '' s = u := by
-    rw [image_comp, image_preimage_eq _ L.surjective]
-    exact e.symm_image_image_of_subset_source hue
+  -- Parametrize `u` by the inverse chart `f` on a subset `s` of a Euclidean space, and compare the
+  -- change of variables formula for `f` with the area formula for `Φ ∘ f`.
+  obtain ⟨O, s, -, hs, hsO, -, hfD, hinjf, hfs, hvol⟩ :=
+    exists_euclidean_parametrization_of_subset_chart (I := I) hu huα
+  set f := Manifold.chartInvMap (I := I) α
   have hfu : MapsTo f s u := fun y hy ↦ hfs ▸ mem_image_of_mem f hy
-  have hinjf : InjOn f s := fun y hy y' hy' h ↦
-    L.injective (e.symm.injOn (by simpa using hsT hy) (by simpa using hsT hy') h)
-  -- `f` has invertible differential on `s`, as the inverse chart composed with `L`.
-  have hfD {y : F} (hy : y ∈ s) : (mfderiv 𝓘(ℝ, F) I f y).IsInvertible := by
-    refine isInvertible_mfderiv_comp (isInvertible_mfderiv_extChartAt_symm (hsT hy)) ?_
-    rw [L.hasFDerivAt.hasMFDerivAt.mfderiv]
-    exact ⟨L, rfl⟩
-  have hf {y : F} (hy : y ∈ s) := mdifferentiableAt_of_isInvertible_mfderiv (hfD hy)
-  have hΦ {y : F} (hy : y ∈ s) : MDifferentiableAt I 𝓘(ℝ, V) Φ (f y) :=
-    mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner (f y) (hfu hy) v v
-  -- Compare the change of variables formula for `f` with the area formula for `Φ ∘ f`.
+  have hf {y} (hy : y ∈ s) := mdifferentiableAt_of_isInvertible_mfderiv (hfD y (hsO hy))
   let b := EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ
-  have hvol := b.toBasis.setLIntegral_riemannianVolume_image_of_injOn (I := I)
-    (by simp) hs hinjf (fun y hy ↦ hf hy) (fun _ ↦ 1)
-  simp only [lintegral_one, Measure.restrict_apply_univ, mul_one, b.addHaar_eq_volume, hfs] at hvol
   have harea := lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs
-    (fun y hy ↦ ((hΦ hy).comp y (hf hy)).differentiableAt)
-    (fun y hy ↦ injective_fderiv_comp_of_inner_mfderiv (hf hy) (hfD hy).injective
+    (fun y hy ↦ injective_fderiv_comp_of_inner_mfderiv (hf hy) (hfD y (hsO hy)).injective
       (hinner (f y) (hfu hy)))
     (hinj.comp hinjf hfu)
   rw [finrank_euclideanSpace_fin, image_comp, hfs] at harea

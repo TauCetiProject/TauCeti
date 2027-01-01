@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Measure.OpenPos
+public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # Minkowski's integral inequality
@@ -73,6 +74,9 @@ the average over `s` of its pointwise `ℓʳ` norm (`TauCeti.tsum_setLAverage_rp
   the `Lᵖ` seminorm of a Bochner integral, `1 ≤ p < ∞`.
 * `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm`: the same for `1 ≤ p ≤ ∞`, for integrands
   continuous in the variable of the `Lᵖ` norm.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_integral_le_of_eLpNorm_le` bounds the `Lᵖ`
+  seminorm of a Bochner integral by a uniform bound on the sections times the mass of the
+  integrating measure, for `1 ≤ p ≤ ∞`.
 * `TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le`: if almost every section `K · y` of a kernel has
   `Lᵖ` norm at most `C`, then `‖x ↦ ∫⁻ y, f y * K x y ∂ν‖_p ≤ (∫⁻ f) * C`, for `1 ≤ p ≤ ∞`.
 * `TauCeti.tsum_setLAverage_rpow_le`: Minkowski's inequality for the averages of a countable
@@ -459,29 +463,25 @@ theorem eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top {E : Type*} [NormedAddCo
 
 /-- **Minkowski's integral inequality for Bochner integrals.** Let `1 ≤ p ≤ ∞` and let
 `F : α → β → E` be jointly a.e. strongly measurable, and continuous in `x` for every `y`, where `μ`
-is positive on nonempty open sets. Then the `Lᵖ(μ)` seminorm of `x ↦ ∫ y, F x y ∂ν` is at most the
-integral over `ν` of the `Lᵖ(μ)` seminorms of the functions `x ↦ F x y`. Continuity is used only
-for `p = ∞`, where it turns the almost-everywhere bound `‖F x y‖ ≤ ‖F · y‖_∞` into a bound at
-every `x`, uniformly in `y`; for `p < ∞` see
+has conull support. Then the `Lᵖ(μ)` seminorm of `x ↦ ∫ y, F x y ∂ν` is at most the integral
+over `ν` of the `Lᵖ(μ)` seminorms of the functions `x ↦ F x y`. Continuity is used only for
+`p = ∞`, where it turns the almost-everywhere bound `‖F x y‖ ≤ ‖F · y‖_∞` into a bound on the
+support, uniformly in `y`; for `p < ∞` see
 `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top`. -/
 theorem eLpNorm_integral_le_lintegral_eLpNorm {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace α] [μ.IsOpenPosMeasure] [SFinite μ] [SFinite ν]
-    {F : α → β → E} (hF : AEStronglyMeasurable (uncurry F) (μ.prod ν))
+    [NormedSpace ℝ E] [TopologicalSpace α] [SFinite μ] [SFinite ν]
+    (hμ : μ.support ∈ ae μ) {F : α → β → E} (hF : AEStronglyMeasurable (uncurry F) (μ.prod ν))
     (hc : ∀ y, Continuous fun x ↦ F x y) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun x ↦ ∫ y, F x y ∂ν) p μ ≤ ∫⁻ y, eLpNorm (fun x ↦ F x y) p μ ∂ν := by
   rcases eq_or_ne p ∞ with rfl | hp_top
   · have hint : AEStronglyMeasurable (fun x ↦ ∫ y, F x y ∂ν) μ := hF.integral_prod_right'
     rw [eLpNorm_exponent_top hint]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x ↦ ?_)
+    apply eLpNormEssSup_le_of_ae_eNorm_bound
+    filter_upwards [hμ] with x hx
     refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
     refine le_trans ?_ eLpNormEssSup_le_eLpNorm_top
-    -- The bound holds almost everywhere, on a closed set by continuity, hence everywhere.
-    have hcl : IsClosed {x | ‖F x y‖ₑ ≤ eLpNormEssSup (fun x ↦ F x y) μ} :=
-      isClosed_le (hc y).eNorm continuous_const
-    have hd := μ.dense_of_ae (ae_le_eLpNormEssSup (f := fun x ↦ F x y))
-    have hx : x ∈ closure {x | ‖F x y‖ₑ ≤ eLpNormEssSup (fun x ↦ F x y) μ} :=
-      hd.closure_eq ▸ Set.mem_univ x
-    rwa [hcl.closure_eq, Set.mem_ofPred_eq] at hx
+    rw [eLpNormEssSup_eq_essSup_eNorm]
+    exact le_essSup_of_lowerSemicontinuousAt ((hc y).eNorm.lowerSemicontinuous x) hx
   · exact eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hF hp hp_top
 
 /-- **Minkowski's integral inequality with a weight.** Let `1 ≤ p ≤ ∞`, let `f` and `K` be a.e.
@@ -526,6 +526,23 @@ theorem eLpNorm_lintegral_mul_le_of_eLpNorm_le [SFinite μ] [SFinite ν] {f : β
         simp only [eNorm_eq_self]
     _ = f y * eLpNorm (K · y) p μ := eLpNorm_const_mul_ennreal hy
     _ ≤ f y * C := by gcongr
+
+/-- For `1 ≤ p ≤ ∞`, if almost every section of a jointly a.e. strongly measurable kernel
+has `Lᵖ(μ)` seminorm at most `C`, its Bochner integral has seminorm at most `ν univ * C`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_integral_le_of_eLpNorm_le
+    {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SFinite μ] [SFinite ν] {F : α → β → E} {p C : ℝ≥0∞}
+    (hF : AEStronglyMeasurable (uncurry F) (μ.prod ν)) (hp : 1 ≤ p)
+    (hC : ∀ᵐ y ∂ν, eLpNorm (F · y) p μ ≤ C) :
+    eLpNorm (fun x ↦ ∫ y, F x y ∂ν) p μ ≤ ν univ * C := by
+  have hK := eLpNorm_lintegral_mul_le_of_eLpNorm_le
+    (K := fun x y ↦ ‖F x y‖ₑ) (f := fun _ ↦ 1) (C := C) aemeasurable_const hF.eNorm hp (by
+      filter_upwards [hC, hF.prodMk_right] with y hy hmy
+      exact (eLpNorm_eNorm _ hmy).trans_le hy)
+  simp only [one_mul, lintegral_const] at hK
+  refine le_trans (eLpNorm_mono_eNorm hF.integral_prod_right' fun x ↦ ?_) hK
+  rw [eNorm_eq_self]
+  exact eNorm_integral_le_lintegral_eNorm _
 
 /-- **Minkowski's inequality for averages.** The `ℓʳ` norm of the averages over `s` of a countable
 family of functions is at most the average over `s` of their pointwise `ℓʳ` norm:

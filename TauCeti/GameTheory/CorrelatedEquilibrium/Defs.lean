@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import TauCeti.Data.Finset.Update
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Topology.Algebra.Ring.Real
 
 /-!
 # Expected utilities and correlated equilibria
@@ -31,8 +33,13 @@ constant replacements.
 
 * `TauCeti.expectedUtility_pi_single`: at a pure profile, the expected utility is the utility.
 * `TauCeti.IsCorrelatedEq.isCoarseCorrelatedEq`: a correlated equilibrium is coarse correlated.
+* `TauCeti.IsCorrelatedEq.mono`, `TauCeti.IsCoarseCorrelatedEq.mono`: both notions are preserved
+  when the tolerances are raised.
 * `TauCeti.sum_prod_mul_update_eq`: the expected utility of a replacement `φ` of the actions of
   player `i` is the `σ i`-average of the expected utilities of the pure deviations `φ c`.
+* `TauCeti.continuous_expectedUtility`, `TauCeti.expectedUtility_update_eq_dotProduct`: the
+  expected utility is continuous in the mixed profile, and linear in the strategy of each player.
+* `TauCeti.expectedUtility_fin_two`: the expected utility for two players as a double sum.
 
 ## References
 
@@ -64,6 +71,21 @@ noncomputable def expectedUtility (u : N → (∀ i, A i) → ℝ) (σ : ∀ i, 
 theorem expectedUtility_def (u : N → (∀ i, A i) → ℝ) (σ : ∀ i, A i → ℝ) (i : N) :
     expectedUtility u σ i = ∑ a : ∀ j, A j, (∏ j, σ j (a j)) * u i a :=
   (rfl)
+
+/-- The expected utility of player `i` is continuous in the mixed profile. -/
+@[fun_prop]
+theorem continuous_expectedUtility (u : N → (∀ i, A i) → ℝ) (i : N) :
+    Continuous fun σ : ∀ i, A i → ℝ ↦ expectedUtility u σ i := by
+  simp only [expectedUtility_def]
+  fun_prop
+
+/-- The expected utility in a game of two players is a double sum over their actions. -/
+theorem expectedUtility_fin_two {A : Fin 2 → Type*} [∀ i, Fintype (A i)]
+    (u : Fin 2 → (∀ i, A i) → ℝ) (σ : ∀ i, A i → ℝ) (i : Fin 2) :
+    expectedUtility u σ i =
+      ∑ x, ∑ y, σ 0 x * σ 1 y * u i ((piFinTwoEquiv A).symm (x, y)) := by
+  rw [expectedUtility_def, ← (piFinTwoEquiv A).symm.sum_comp, Fintype.sum_prod_type]
+  simp only [Fin.prod_univ_two, piFinTwoEquiv_symm_apply, Fin.cons_zero, Fin.cons_one]
 
 /-- `μ` is a coarse correlated equilibrium with per-player tolerances `ε`: it is a distribution on
 the action profiles, and no player `i` gains more than `ε i` by a constant deviation `b`. -/
@@ -98,6 +120,18 @@ theorem IsCorrelatedEq.isCoarseCorrelatedEq {u : N → (∀ i, A i) → ℝ} {μ
     {ε : N → ℝ} (h : IsCorrelatedEq u μ ε) : IsCoarseCorrelatedEq u μ ε :=
   isCoarseCorrelatedEq_iff.2
     ⟨(isCorrelatedEq_iff.1 h).1, fun i b ↦ (isCorrelatedEq_iff.1 h).2 i fun _ ↦ b⟩
+
+/-- A coarse correlated equilibrium remains one when the tolerances are raised. -/
+theorem IsCoarseCorrelatedEq.mono {u : N → (∀ i, A i) → ℝ} {μ : (∀ i, A i) → ℝ} {ε ε' : N → ℝ}
+    (h : IsCoarseCorrelatedEq u μ ε) (hε : ε ≤ ε') : IsCoarseCorrelatedEq u μ ε' :=
+  isCoarseCorrelatedEq_iff.2 ⟨(isCoarseCorrelatedEq_iff.1 h).1, fun i b ↦
+    ((isCoarseCorrelatedEq_iff.1 h).2 i b).trans (add_le_add_right (hε i) _)⟩
+
+/-- A correlated equilibrium remains one when the tolerances are raised. -/
+theorem IsCorrelatedEq.mono {u : N → (∀ i, A i) → ℝ} {μ : (∀ i, A i) → ℝ} {ε ε' : N → ℝ}
+    (h : IsCorrelatedEq u μ ε) (hε : ε ≤ ε') : IsCorrelatedEq u μ ε' :=
+  isCorrelatedEq_iff.2 ⟨(isCorrelatedEq_iff.1 h).1, fun i φ ↦
+    ((isCorrelatedEq_iff.1 h).2 i φ).trans (add_le_add_right (hε i) _)⟩
 
 section Deviation
 
@@ -147,6 +181,24 @@ theorem sum_prod_mul_update_eq (u : N → (∀ i, A i) → ℝ) (σ : ∀ i, A i
       ∏ j ∈ univ.erase i, σ j (a j) :=
     prod_congr rfl fun j hj ↦ by rw [update_of_ne (ne_of_mem_erase hj)]
   rw [hsplit, hrest, hc, mul_assoc]
+
+/-- For any players `i` and `j`, the expected utility of player `i` under the mixed profile `σ` is
+the `σ j`-average of its expected utilities when player `j` switches to a pure strategy `c`. -/
+theorem expectedUtility_eq_dotProduct (u : N → (∀ i, A i) → ℝ) (σ : ∀ i, A i → ℝ) (i j : N) :
+    expectedUtility u σ i =
+      σ j ⬝ᵥ fun c ↦ expectedUtility u (update σ j (Pi.single c 1)) i := by
+  have h := sum_prod_mul_update_eq (fun _ ↦ u i) σ j id
+  simp only [id_eq, update_eq_self] at h
+  simpa only [dotProduct, expectedUtility_def] using h
+
+/-- The expected utility of player `i` is linear in the strategy `τ` of each player `j`: it is the
+dot product of `τ` with the expected utilities of player `i` at the pure strategies of `j`. -/
+theorem expectedUtility_update_eq_dotProduct (u : N → (∀ i, A i) → ℝ) (σ : ∀ i, A i → ℝ)
+    (i j : N) (τ : A j → ℝ) :
+    expectedUtility u (update σ j τ) i =
+      τ ⬝ᵥ fun c ↦ expectedUtility u (update σ j (Pi.single c 1)) i := by
+  simpa only [update_self, update_idem] using
+    expectedUtility_eq_dotProduct u (update σ j τ) i j
 
 end Deviation
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Grading
+import TauCeti.Combinatorics.Enumerative.Composition.Refinement
 
 /-!
 # The ribbon basis of the noncommutative symmetric functions
@@ -92,12 +93,11 @@ theorem ribbon_mem_homogeneousSubmodule {n : ℕ} (α : Composition n) :
 /-- **The complete products in the ribbon basis**: `H_α = ∑_β R_β`, the sum over the compositions
 `β` that `α` refines. -/
 theorem hsymmComposition_eq_sum_ribbon {n : ℕ} (α : Composition n) :
-    hsymmComposition R α = ∑ β : Composition n with β.boundaries ⊆ α.boundaries, ribbon R β := by
-  simp_rw [ribbon_def, Composition.sum_sum_boundaries_subset_comm α fun β γ =>
-      (-1 : R) ^ (β.length - γ.length) • hsymmComposition R γ, ← Finset.sum_smul,
-    Composition.sum_neg_one_pow_length_sub_length, ite_smul, one_smul, zero_smul]
-  rw [Finset.sum_ite_eq']
-  simp
+    hsymmComposition R α = ∑ β : Composition n with β.boundaries ⊆ α.boundaries, ribbon R β :=
+  Composition.forall_eq_sum_boundaries_subset_iff.2
+    (fun β => by
+      simp only [ribbon_def, ← Int.cast_smul_eq_zsmul R, Int.cast_pow, Int.cast_neg, Int.cast_one])
+    α
 
 /-- The ribbon functions are the image of the basis `H_α` under the linear map `H_α ↦ R_α`. -/
 private noncomputable def toRibbon : NoncommSymmetricFunction R →ₗ[R] NoncommSymmetricFunction R :=
@@ -126,13 +126,10 @@ private theorem toRibbon_comp_ofRibbon : toRibbon R ∘ₗ ofRibbon R = LinearMa
 private theorem ofRibbon_comp_toRibbon : ofRibbon R ∘ₗ toRibbon R = LinearMap.id := by
   refine (basisHsymm R).ext fun α => ?_
   rw [LinearMap.comp_apply, basisHsymm_apply, toRibbon_hsymmComposition, LinearMap.id_apply,
-    ribbon_def, map_sum]
-  simp_rw [map_smul, ofRibbon_hsymmComposition, Finset.smul_sum,
-    Composition.sum_sum_boundaries_subset_comm α.2 fun β γ =>
-      (-1 : R) ^ (α.2.length - β.length) • hsymmComposition R γ, ← Finset.sum_smul,
-    Composition.sum_neg_one_pow_length_sub_length_right, ite_smul, one_smul, zero_smul]
-  rw [Finset.sum_ite_eq']
-  simp
+    ribbon_def, map_sum, (Composition.forall_eq_sum_boundaries_subset_iff
+      (g := hsymmComposition R)).1 (fun _ => rfl) α.2]
+  simp only [map_smul, ofRibbon_hsymmComposition, ← Int.cast_smul_eq_zsmul R, Int.cast_pow,
+    Int.cast_neg, Int.cast_one]
 
 /-- **The ribbon basis** `R_α` of `NSym`, indexed by the compositions of all sizes. -/
 noncomputable def basisRibbon :
@@ -187,9 +184,9 @@ theorem ribbon_single {n : ℕ} (h : 0 < n) : ribbon R (Composition.single n h) 
 /-- **The ribbon function of the empty composition** is `1`: `R_∅ = H_∅ = 1`. -/
 @[simp]
 theorem ribbon_of_composition_zero (α : Composition 0) : ribbon R α = 1 := by
-  have hα : ∀ β : Composition 0, β = α := fun β =>
-    Composition.ext (by rw [β.blocks_eq_nil.2 rfl, α.blocks_eq_nil.2 rfl])
-  rw [ribbon_def, Finset.sum_eq_single_of_mem α (by simp) fun β _ hβ => absurd (hα β) hβ,
+  have hα : α ∈ Finset.univ.filter fun β : Composition 0 => β.boundaries ⊆ α.boundaries :=
+    Finset.mem_filter.2 ⟨Finset.mem_univ α, Finset.Subset.refl _⟩
+  rw [ribbon_def, Finset.sum_eq_single_of_mem α hα fun β _ hβ => absurd (Subsingleton.elim β α) hβ,
     Nat.sub_self, pow_zero, one_smul, hsymmComposition_def, α.blocks_eq_nil.2 rfl]
   simp
 

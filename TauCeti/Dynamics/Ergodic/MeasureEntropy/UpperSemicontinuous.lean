@@ -13,6 +13,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.WeakConvergence
 import TauCeti.InformationTheory.LabelEntropy.WeakConvergence
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.MeasureTheory.Measure.SmallPartition
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Upper semicontinuity of the entropy map for expansive maps
@@ -34,6 +35,9 @@ entropy, and around each `ν` such a label with `ν`-null frontiers exists.
 * `TauCeti.upperSemicontinuousAt_partitionEntropyRate`: for a continuous map and a finite label
   whose atoms have null frontiers for an invariant probability `ν`, the entropy rate of the label
   is upper semicontinuous at `ν`.
+* `TauCeti.upperSemicontinuousOn_measureEntropy_of_forall_small`: if all finite labels with small
+  atoms compute the entropy of every invariant probability, the entropy map is upper semicontinuous
+  on the invariant probabilities.
 * `TauCeti.IsPositivelyExpansive.upperSemicontinuousOn_measureEntropy`: the entropy map of a
   continuous positively expansive map of a compact metric space is upper semicontinuous on its
   invariant probabilities.
@@ -76,15 +80,11 @@ theorem upperSemicontinuousAt_partitionEntropyRate (hT : Continuous T)
 
 end Rate
 
-section Metric
-
-variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
-  {T : X → X} {δ : ℝ}
-
 /-- If every finite measurable label whose fibres have diameter at most `δ > 0` computes the
 entropy of every invariant probability, then entropy is upper semicontinuous on the invariant
 probabilities. -/
-private theorem upperSemicontinuousOn_measureEntropy_of_forall_small (hT : Continuous T)
+theorem upperSemicontinuousOn_measureEntropy_of_forall_small {X : Type*} [PseudoMetricSpace X]
+    [CompactSpace X] [MeasurableSpace X] [BorelSpace X] {T : X → X} {δ : ℝ} (hT : Continuous T)
     (hδ : 0 < δ)
     (h : ∀ (m : ℕ) (a : X → Fin m), Measurable a → (∀ x y, a x = a y → dist x y ≤ δ) →
       ∀ η ∈ invariantProbabilities T,
@@ -94,13 +94,18 @@ private theorem upperSemicontinuousOn_measureEntropy_of_forall_small (hT : Conti
   intro ν hν
   obtain ⟨m, a, ha, hdiam, hnull⟩ := (ν : Measure X).exists_partition_diam_lt_null_frontier hδ
   have hsmall (x y : X) (hxy : a x = a y) : dist x y ≤ δ :=
-    (dist_le_diam_of_mem isBounded_of_compactSpace rfl hxy.symm).trans (hdiam _).le
+    (dist_lt_of_forall_diam_preimage_singleton_lt hdiam hxy).le
   have husc := continuous_coe_ennreal_ereal.continuousAt.comp_upperSemicontinuousAt
     (upperSemicontinuousAt_partitionEntropyRate hT (mem_invariantProbabilities.1 hν) hnull)
     fun _ _ hle ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2 hle
   refine (husc.upperSemicontinuousWithinAt _).congr_of_eventuallyEq hν ?_
   filter_upwards [self_mem_nhdsWithin] with η hη
   simp [h m a ha hsmall η hη]
+
+section Metric
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+  {T : X → X} {δ : ℝ}
 
 /-- The entropy map `ν ↦ h_ν(T)` of a continuous positively expansive map of a compact metric
 space is upper semicontinuous on the invariant probabilities, with the weak topology. -/

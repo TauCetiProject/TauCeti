@@ -60,6 +60,8 @@ spatial data on `X_φ` given by a block structure pull back to deck-compatible t
   which is determined by this action.
 * `TauCeti.SmoothMappingTorus.verticalFamily_suspensionAlmostComplexStructure`: the vertical family
   of the descent of a vertical family `K` is `K`.
+* `TauCeti.SmoothMappingTorus.verticalFamily_seamAlmostComplexStructure`: the vertical family of
+  the seam structure of `J₀` is the seam family of `J₀`.
 * `TauCeti.SmoothMappingTorus.contMDiff_verticalFamily`,
   `TauCeti.SmoothMappingTorus.verticalFamily_add_fst`,
   `TauCeti.SmoothMappingTorus.mfderiv_symm_verticalFamily`: the vertical family is smooth,
@@ -68,10 +70,17 @@ spatial data on `X_φ` given by a block structure pull back to deck-compatible t
   `J ∂_s = T`, then `J` is the descent of its vertical family.
 * `TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eq_iff`: the descended block
   structures are exactly the smooth almost complex structures with `J ∂_s = T` and `J V ⊆ V`.
+* `TauCeti.SmoothMappingTorus.eval₂_verticalFamily_pos`: if the vertical form tames `J` on `V`, then
+  `σ` tames every member of the vertical family.
 * `TauCeti.SmoothMappingTorus.tames_suspensionForm_iff_verticalFamily`,
   `TauCeti.SmoothMappingTorus.compatible_suspensionForm_iff_verticalFamily`: `J` is tamed by, or
   compatible with, `Ω` exactly when every member of its vertical family is tamed by, or compatible
   with, `σ`.
+* `TauCeti.SmoothMappingTorus.tames_suspensionForm_of_block`: a block structure whose vertical
+  restriction is tamed by the vertical form `ω_v` is tamed by `Ω`.
+* `TauCeti.SmoothMappingTorus.isSymplectic_of_block`: on a four-dimensional suspension, a structure
+  preserving the vertical subbundle with vertical restriction tamed by `ω_v` makes the fibre form
+  `σ` symplectic.
 
 ## References
 
@@ -241,6 +250,20 @@ theorem verticalFamily_suspensionAlmostComplexStructure
   (verticalFamily_eq_iff _ K).2 fun s t x v ↦ by
     have h := suspensionAlmostComplexStructure_mk φ hK hs ht s t x 0 0 v
     rwa [neg_zero] at h
+
+omit hJV in
+/-- The vertical family of the seam structure built from a `σ`-compatible structure `J₀` on `M` is
+the seam family of `J₀`. -/
+@[simp]
+theorem verticalFamily_seamAlmostComplexStructure {σ : SmoothTwoForm I M}
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) {J₀ : SmoothAlmostComplexStructure I M}
+    (hJ₀ : σ.Compatible J₀) :
+    verticalFamily (seamAlmostComplexStructure hσ hJ₀)
+        (fun y _ hξ ↦ seamAlmostComplexStructure_apply_mem_suspensionVerticalSubspace hσ hJ₀ y hξ) =
+      seamFamily hσ hJ₀ := by
+  convert verticalFamily_suspensionAlmostComplexStructure (contMDiff_seamFamily hσ hJ₀)
+    (seamFamily_add_fst hσ hJ₀) (mfderiv_symm_seamFamily hσ hJ₀) using 2
+  exact seamAlmostComplexStructure_def hσ hJ₀
 
 /-! ### Smoothness, periodicity and the seam identity -/
 
@@ -435,6 +458,22 @@ theorem exists_suspensionAlmostComplexStructure_eq_iff :
 
 variable {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
 
+/-- If `ω_v` tames `J` on the vertical subbundle, then `σ` tames the vertical family of `J`. -/
+theorem eval₂_verticalFamily_pos
+    (hJtame : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v))
+    (p : (ℝ × ℝ) × M) {v : TangentSpace I p.2} (hv : v ≠ 0) :
+    0 < σ.eval₂ p.2 v (verticalFamily J hJV p v) := by
+  obtain ⟨⟨s, t⟩, x⟩ := p
+  have h := hJtame ((s : UnitAddCircle), mk φ t x)
+    ((Manifold.tangentSpaceProdEquiv _).symm
+      ((0 : ℝ), mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v))))
+    (mem_suspensionVerticalSubspace_mk_iff.2 ⟨v, rfl⟩)
+    fun h0 ↦ hv ((symm_tangentSpaceProdEquiv_eq_zero_iff _ _ _ _ _ _).1 h0).2.2
+  rwa [apply_mk_eq_verticalFamily hJV, eval₂_mpullback_snd_fiberForm_mk] at h
+
 include hJs hJV in
 /-- A block almost complex structure on `X_φ` is tamed by `Ω = ds ∧ dt + σ_v` exactly when `σ`
 tames every member of its vertical family. -/
@@ -452,6 +491,33 @@ theorem tames_suspensionForm_iff_verticalFamily :
     simpa only [mul_zero, sub_zero, zero_add] using hpos
   · rw [← suspensionAlmostComplexStructure_verticalFamily hJV hJs]
     exact tames_suspensionAlmostComplexStructure φ _ _ _ h
+
+include hJs hJV in
+/-- A block almost complex structure on `X_φ` whose restriction to the vertical subbundle is tamed
+by the vertical form `ω_v` is tamed by `Ω = ds ∧ dt + σ_v`. -/
+theorem tames_suspensionForm_of_block
+    (hJtame : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v)) :
+    (suspensionForm φ σ hσ).Tames J :=
+  (tames_suspensionForm_iff_verticalFamily hJV hJs).2 fun p _ hv ↦
+    eval₂_verticalFamily_pos hJV hJtame p hv
+
+omit [FiniteDimensional ℝ E] in
+include hJV in
+/-- The fibre form `σ` is symplectic when an almost complex structure preserving the vertical
+subbundle, such as a block structure, has vertical restriction tamed by `ω_v`: it is closed
+because the fibre is a surface, and nondegenerate because it tames the vertical family. -/
+theorem isSymplectic_of_block
+    (hJtame : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v))
+    (hW : Module.finrank ℝ (ℝ × (ℝ × E)) = 4) : σ.IsSymplectic :=
+  have : FiniteDimensional ℝ E :=
+    Module.finite_of_finrank_eq_succ (finrank_eq_two_of_finrank_prod_prod hW)
+  ⟨SmoothForm.isClosed_of_finrank_le (finrank_eq_two_of_finrank_prod_prod hW).le σ,
+    SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x _ hv ↦ by_contra fun h0 ↦
+      (eval₂_verticalFamily_pos hJV hJtame ((0, 0), x) h0).ne' (hv _)⟩
 
 include hJs hJV in
 /-- A block almost complex structure on `X_φ` is compatible with `Ω = ds ∧ dt + σ_v` exactly when

@@ -12,7 +12,8 @@ public import Mathlib.SetTheory.Cardinal.Arithmetic
 
 Elementary bounds on the cardinalities of unions, ordinal intervals, surjections onto initial
 segments of ordinals, and types stratified by an ordinal-valued rank, complementing Mathlib's
-`Mathlib.SetTheory.Cardinal.Arithmetic`.
+`Mathlib.SetTheory.Cardinal.Arithmetic`, an avoidance principle for sets indexed by finite
+tuples, and the replacement of a map by one with values in the universe of its domain.
 
 ## Main results
 
@@ -20,12 +21,19 @@ segments of ordinals, and types stratified by an ordinal-valued rank, complement
   `c` has cardinality less than `c`.
 * `Cardinal.mk_Iic_le_max_aleph0_mk_Iio`: a closed initial segment `Iic a` has at most
   `max ℵ₀ #(Iio a)` elements.
+* `Cardinal.le_powerlt_of_two_le`, `Cardinal.powerlt_aleph0_of_two_le`: lower bounds on `a ^< b`
+  for `2 ≤ a`, and the value `a ^< ℵ₀ = max a ℵ₀`.
 * `TauCeti.lift_mk_le_lift_card_mul_of_lift_mk_preimage_le`: a map `r : X → Ordinal` below `a`
   with fibres of size at most `c` gives `lift #X ≤ lift a.card * c`.
 * `TauCeti.cardinalMk_Ico_ord`: for an infinite cardinal `κ` and `a < κ.ord`, the interval
   `[a, κ.ord)` has cardinality `lift κ`.
 * `TauCeti.exists_surjective_Iio_iff`: a type `X` maps surjectively onto `Iio a` (for `0 < a`)
   iff `lift a.card ≤ lift #X`.
+* `TauCeti.exists_notMem_forall_notMem`: if `#V ≤ κ < #α` for an infinite cardinal `κ`, and
+  `S σ` has at most `κ` elements for each finite tuple `σ : ι → V`, then some point of `α` lies
+  outside `V` and outside every `S σ`.
+* `TauCeti.exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq`: every map `f : X → Y` has the
+  same fibres as a surjection of `X` onto a type in the universe of `X` with at most `#Y` elements.
 -/
 
 public section
@@ -53,6 +61,17 @@ theorem Cardinal.mk_Iic_le_max_aleph0_mk_Iio {α : Type u} [PartialOrder α] (a 
   rw [← insert_Iio]
   refine mk_insert_le.trans ((add_le_max _ _).trans_eq ?_)
   rw [max_assoc, max_eq_right one_le_aleph0, max_comm]
+
+/-- For every cardinal `a ≥ 2` and every cardinal `b`, we have `b ≤ a ^< b`. -/
+theorem Cardinal.le_powerlt_of_two_le {a b : Cardinal.{u}} (ha : 2 ≤ a) : b ≤ a ^< b := by
+  by_contra! h
+  exact (cantor (a ^< b)).not_ge ((power_le_power_right ha).trans (le_powerlt a h))
+
+/-- For every cardinal `a ≥ 2`, `a ^< ℵ₀ = max a ℵ₀`. -/
+theorem Cardinal.powerlt_aleph0_of_two_le {a : Cardinal.{u}} (ha : 2 ≤ a) :
+    a ^< ℵ₀ = max a ℵ₀ := by
+  refine le_antisymm (powerlt_aleph0_le a) (max_le ?_ (le_powerlt_of_two_le ha))
+  simpa only [power_one] using le_powerlt a one_lt_aleph0
 
 namespace TauCeti
 
@@ -94,6 +113,36 @@ theorem exists_surjective_Iio_iff {X : Type u} {a : Ordinal.{w}} (ha : 0 < a) :
   rw [Function.exists_surjective_iff, and_iff_right ⟨fun _ ↦ Classical.arbitrary _⟩,
     (Equiv.embeddingCongr Ordinal.ToType.mk.toEquiv (Equiv.refl X)).nonempty_congr,
     ← lift_mk_le', Cardinal.mk_toType]
+
+/-- **Avoiding sets indexed by finite tuples.** Let `κ` be an infinite cardinal and `V ⊆ α` a set
+with `#V ≤ κ < #α`. If `S σ` has at most `κ` elements for every tuple `σ : ι → V` indexed by a
+finite type `ι`, then some `x ∈ α` lies outside `V` and outside every `S σ`: there are at most
+`κ` such tuples, so `V` together with all the sets `S σ` has at most `κ` elements. -/
+theorem exists_notMem_forall_notMem {α : Type u} {ι : Type v} [Finite ι] {V : Set α}
+    {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) (hV : #V ≤ κ) (hα : κ < #α) {S : (ι → V) → Set α}
+    (hS : ∀ σ, #(S σ) ≤ κ) : ∃ x ∉ V, ∀ σ, x ∉ S σ := by
+  have hκ' : ℵ₀ ≤ lift.{max u v} κ := aleph0_le_lift.mpr hκ
+  have hT : #(⋃ σ, S σ) ≤ κ := by
+    rw [← lift_le.{max u v}]
+    refine (mk_iUnion_le_lift S).trans <|
+      mul_le_of_le hκ' ?_ (ciSup_le' fun σ ↦ lift_le.mpr (hS σ))
+    rw [mk_arrow, lift_power, lift_lift]
+    exact (power_le_power_right (lift_le.mpr hV)).trans <|
+      pow_le hκ' (lift_lt_aleph0.mpr (lift_lt_aleph0.mpr (mk_lt_aleph0 (α := ι))))
+  obtain ⟨x, hx⟩ := compl_nonempty_of_mk_lt_mk <|
+    ((mk_union_le V _).trans (add_le_of_le hκ hV hT)).trans_lt hα
+  rw [Set.mem_compl_iff, Set.mem_union, not_or, Set.mem_iUnion, not_exists] at hx
+  exact ⟨x, hx⟩
+
+/-- **Moving the values of a map into the universe of its domain.** For every map `f : X → Y`
+there is a surjection `q` of `X` onto a type `Z` in the universe of `X`, of cardinality at most that
+of `Y`, which identifies the same points as `f`. -/
+theorem exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq {X : Type u} {Y : Type v}
+    (f : X → Y) :
+    ∃ (Z : Type u) (q : X → Z), Function.Surjective q ∧ lift.{v} #Z ≤ lift.{u} #Y ∧
+      ∀ x y, q x = q y ↔ f x = f y :=
+  ⟨Quotient (Setoid.ker f), Quotient.mk _, Quotient.mk_surjective,
+    lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective f), fun _ _ ↦ Quotient.eq⟩
 
 end TauCeti
 

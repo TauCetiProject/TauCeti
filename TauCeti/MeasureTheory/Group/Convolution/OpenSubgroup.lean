@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.GroupConvolution
 public import TauCeti.MeasureTheory.Group.Convolution.UCB
 public import TauCeti.MeasureTheory.Group.OpenSubgroup.Translation
 
@@ -65,6 +64,9 @@ ambient convolutions and do not depend on the open subgroup chosen:
 public section
 
 noncomputable section
+
+attribute [local instance] ContinuousConstSMul.smulCommClass_real
+attribute [local instance 100] SMulCommClass.symm
 
 open Set
 open scoped BoundedContinuousFunction ENNReal
@@ -129,7 +131,7 @@ variable {G E 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
   [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant]
   [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ ∞}
-  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
 
 /-- **Open-subgroup reduction of `Lp.convolutionL` for arbitrary `f ∈ Lᵖ(G, μ)`.** When the `L¹`
 kernel comes from an open subgroup `H` via `extendByZeroComapₗᵢ`, restricting `h ⋆_G f` to `H`
@@ -216,7 +218,7 @@ variable {G E 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   [μ.IsHaarMeasure] [μ.Regular] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ ∞}
-  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
 
 /-- **Right-coset reduction of `Lp.convolutionL`.** For a kernel supported in an open subgroup `H`
 and any `f ∈ Lᵖ(G, μ)` and `g : G`, restricting `R_g (h ⋆_G f)` to `H` equals

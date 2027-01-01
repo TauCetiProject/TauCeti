@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.QuotientMeasure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
@@ -55,11 +55,15 @@ closed form defines the Laplacian of `Γ \ ℍ`.
   in every `Lᵖ(Γ \ ℍ, μ_Γ)`; in particular it is integrable (`Subgroup.integrable_periodize`).
 * `Subgroup.hyperbolicLaplacian_periodize`: `Δ (periodize h) = periodize (Δ h)`.
 * `Subgroup.locallyIntegrable_comp_quotientMk`: the lift to `ℍ` of a locally integrable function on
-  `Γ \ ℍ` is locally integrable.
-* `Subgroup.integral_mul_periodize`: the unfolding identity.
+  `Γ \ ℍ` is locally integrable; the converse is `Subgroup.locallyIntegrable_of_comp_quotientMk`.
+* `Subgroup.periodize_mk_eq_tsum_map_mk'`: the periodization as a sum over the image of `Γ` in
+  `PSL(2, ℤ)`.
+* `Subgroup.integral_mul_periodize`, `Subgroup.integral_mul_conj_periodize`: the unfolding identity.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
   symmetry of `Δ` on periodizations, `∫ periodize (Δ h₁) · conj (periodize h₂) dμ_Γ =
   ∫ periodize h₁ · conj (periodize (Δ h₂)) dμ_Γ`.
+* `Subgroup.integrableOn_dirichletIntegrand_periodize`: the Dirichlet integrand of a periodization
+  is integrable over every fundamental domain.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_self`: the energy identity
   `⟨Δ u, u⟩ = ∫_s y² (|∂ₓ u|² + |∂ᵧ u|²) dμ` over a fundamental domain `s`, and its consequence
   `Subgroup.re_integral_periodize_hyperbolicLaplacian_mul_conj_self_nonneg`.
@@ -104,6 +108,16 @@ def periodize (h : ℍ → E) : orbitRel.Quotient Γ ℍ → E :=
 theorem periodize_mk (h : ℍ → E) (z : ℍ) :
     Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) = ∑' g : Γ.map sl2zToPSL2R, h (g • z) :=
   (rfl)
+
+/-- The periodization at the orbit of `z` is the orbit sum over the image of `Γ` in `PSL(2, ℤ)`. -/
+theorem periodize_mk_eq_tsum_map_mk' (h : ℍ → E) (z : ℍ) :
+    Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) =
+      ∑' γ : Γ.map (QuotientGroup.mk' (center SL(2, ℤ))), h ((γ : PSL(2, ℤ)) • z) := by
+  rw [periodize_mk, ← map_psl2zToPSL2R_map_mk',
+    ← ((Γ.map (QuotientGroup.mk' (center SL(2, ℤ)))).equivMapOfInjective _
+      psl2zToPSL2R_injective).toEquiv.tsum_eq]
+  simp only [Subgroup.smul_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+    coe_equivMapOfInjective_apply, psl2zToPSL2R_smul]
 
 /-- The periodization of the zero function vanishes. -/
 @[simp]
@@ -172,6 +186,12 @@ theorem support_periodize_subset (h : ℍ → E) :
   refine hx ?_
   rw [periodize_mk, tsum_congr fun g ↦ Function.notMem_support.mp fun hg ↦
     hz ⟨g • z, hg, Γ.quotientMk_smul g z⟩, tsum_zero]
+
+/-- The periodization of a compactly supported function on `ℍ` has compact support in `Γ \ ℍ`. -/
+theorem hasCompactSupport_periodize {h : ℍ → E} (hh : HasCompactSupport h) :
+    HasCompactSupport (Γ.periodize h) :=
+  .of_support_subset_isCompact (hh.isCompact.image continuous_quotient_mk')
+    ((Γ.support_periodize_subset h).trans (image_mono (subset_tsupport h)))
 
 variable {h : ℍ → ℂ}
 
@@ -323,6 +343,16 @@ theorem integral_mul_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
   refine setIntegral_congr_fun₀ hs.nullMeasurableSet fun z _ ↦ ?_
   simp only [periodize_mk, quotientMk_smul, tsum_mul_left]
 
+/-- **The unfolding identity for the sesquilinear pairing**: for `f` locally integrable on `Γ \ ℍ`
+and `h` continuous with compact support on `ℍ`,
+`∫_{Γ \ ℍ} f · conj (periodize h) dμ_Γ = ∫_ℍ f(Γ z) conj (h z) dμ`. -/
+theorem integral_mul_conj_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
+    (hf : LocallyIntegrable f Γ.quotientVolume) (hh : HasCompactSupport h) (hc : Continuous h) :
+    ∫ x, f x * conj (Γ.periodize h x) ∂Γ.quotientVolume =
+      ∫ z, f (Quotient.mk (orbitRel Γ ℍ) z) * conj (h z) := by
+  simp_rw [← periodize_conj]
+  exact Γ.integral_mul_periodize hf (hh.comp_left (map_zero _)) (Complex.continuous_conj.comp hc)
+
 variable {Γ}
 
 /-- The pairing of the periodizations of `Δ h₁` and `h₂` over `Γ \ ℍ`, unfolded to `ℍ`. -/
@@ -332,11 +362,8 @@ private theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq {h₁ h₂ : 
     ∫ x, Γ.periodize (hyperbolicLaplacian h₁) x * conj (Γ.periodize h₂ x) ∂Γ.quotientVolume =
       ∫ z, hyperbolicLaplacian (fun z ↦ Γ.periodize h₁ (Quotient.mk (orbitRel Γ ℍ) z)) z *
         conj (h₂ z) := by
-  simp_rw [← periodize_conj]
-  rw [integral_mul_periodize Γ (h := fun z ↦ conj (h₂ z))
-    (Γ.integrable_periodize hh₁.hyperbolicLaplacian
-      (continuous_hyperbolicLaplacian hC₁)).locallyIntegrable
-    (hh₂.comp_left (map_zero _)) (Complex.continuous_conj.comp hc₂),
+  rw [Γ.integral_mul_conj_periodize (Γ.integrable_periodize hh₁.hyperbolicLaplacian
+      (continuous_hyperbolicLaplacian hC₁)).locallyIntegrable hh₂ hc₂,
     hyperbolicLaplacian_periodize hh₁ hC₁]
 
 variable (Γ)
@@ -356,25 +383,22 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_per
       (continuous_of_contDiffOn_comp_ofComplex hC₂),
     integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
       (fun z _ ↦ (contDiffOn_periodize hh₁ hC₁).contDiffAt_coe_upperHalfPlane z) hC₂ hh₂]
-  simp_rw [← periodize_conj]
-  exact (integral_mul_periodize Γ (h := fun z ↦ conj (hyperbolicLaplacian h₂ z))
-    (Γ.integrable_periodize hh₁
-      (continuous_of_contDiffOn_comp_ofComplex hC₁)).locallyIntegrable
-    (hh₂.hyperbolicLaplacian.comp_left (map_zero _))
-    (Complex.continuous_conj.comp (continuous_hyperbolicLaplacian hC₂))).symm
+  exact (Γ.integral_mul_conj_periodize (Γ.integrable_periodize hh₁
+    (continuous_of_contDiffOn_comp_ofComplex hC₁)).locallyIntegrable
+    hh₂.hyperbolicLaplacian (continuous_hyperbolicLaplacian hC₂)).symm
 
 variable {Γ}
 
 /-- The orbit sum of the Dirichlet integrand of the periodization `u` of `h` against the
 translates of `h` is the Dirichlet integrand of `u` against itself. -/
 private theorem tsum_dirichletIntegrand_smul (hh : HasCompactSupport h)
-    (hC : ContDiffOn ℝ 2 (h ∘ ofComplex) upperHalfPlaneSet) (z : ℍ) :
+    (hC : ContDiffOn ℝ 1 (h ∘ ofComplex) upperHalfPlaneSet) (z : ℍ) :
     ∑' g : Γ.map sl2zToPSL2R,
         dirichletIntegrand (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) h (g • z) =
       dirichletIntegrand (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))
         (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) z := by
   set u : ℍ → ℂ := fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)
-  have hu : ContDiffOn ℝ 2 (u ∘ ofComplex) upperHalfPlaneSet := contDiffOn_periodize hh hC
+  have hu : ContDiffOn ℝ 1 (u ∘ ofComplex) upperHalfPlaneSet := contDiffOn_periodize hh hC
   have hhg (g : PSL(2, ℝ)) : DifferentiableAt ℝ ((fun τ ↦ h (g • τ)) ∘ ofComplex) z :=
     (contDiffAt_comp_psl_smul g (hC.contDiffAt_coe_upperHalfPlane _)).differentiableAt (by norm_num)
   -- by conformal invariance, each term is the integrand of `u` against a translate of `h` at `z`
@@ -400,6 +424,25 @@ private theorem tsum_dirichletIntegrand_smul (hh : HasCompactSupport h)
   · simp only [dirichletIntegrand_apply, hfd, map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   · exact dirichletIntegrand_eq_zero_of_notMem_tsupport (hzero g hg)
 
+/-- The Dirichlet integrand `y² (|∂ₓ u|² + |∂ᵧ u|²)` of the periodization `u` of a compactly
+supported `C¹` function on `ℍ` is integrable over every fundamental domain. -/
+theorem integrableOn_dirichletIntegrand_periodize (hh : HasCompactSupport h)
+    (hC : ContDiffOn ℝ 1 (h ∘ ofComplex) upperHalfPlaneSet) {s : Set ℍ}
+    (hs : IsFundamentalDomain (Γ.map sl2zToPSL2R) s) :
+    IntegrableOn (dirichletIntegrand (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))
+      (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))) s := by
+  have hu := contDiffOn_periodize (Γ := Γ) hh hC
+  have hi := integrable_dirichletIntegrand hu hC hh
+  refine ⟨(continuous_dirichletIntegrand hu hu).aestronglyMeasurable, lt_of_le_of_lt ?_ hi.2⟩
+  have hm (g : Γ.map sl2zToPSL2R) : AEMeasurable (fun z ↦ ‖dirichletIntegrand
+      (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) h (g • z)‖ₑ) (volume.restrict s) :=
+    (hi.aestronglyMeasurable.comp_quasiMeasurePreserving
+      (measurePreserving_smul g volume).quasiMeasurePreserving).eNorm.restrict
+  rw [hs.lintegral_eq_tsum'', ← lintegral_tsum hm]
+  refine lintegral_mono fun z ↦ ?_
+  rw [← tsum_dirichletIntegrand_smul hh hC z]
+  exact eNorm_tsum_le_tsum_eNorm
+
 /-- **The energy identity on `Γ \ ℍ`.** For a function `h` of class `C²` on `ℍ` with compact
 support, with periodization `u = periodize h`, and for any fundamental domain `s` of the effective
 image of `Γ`, the quadratic form `⟨Δ u, u⟩` in `L²(Γ \ ℍ, μ_Γ)` is the Dirichlet energy
@@ -424,8 +467,8 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_self (hh : HasCompactSup
       (hC.of_le one_le_two) hh),
     ← integral_complex_ofReal]
   refine setIntegral_congr_fun₀ hs.nullMeasurableSet fun z _ ↦ ?_
-  rw [tsum_dirichletIntegrand_smul hh hC z, dirichletIntegrand_apply, Complex.mul_conj',
-    Complex.mul_conj']
+  rw [tsum_dirichletIntegrand_smul hh (hC.of_le one_le_two) z, dirichletIntegrand_apply,
+    Complex.mul_conj', Complex.mul_conj']
   push_cast
   ring
 

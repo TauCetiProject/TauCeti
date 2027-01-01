@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+public import TauCeti.Topology.ClusterSet
 public import TauCeti.Topology.Connected.FiniteComponents
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Convex.ClusterSet
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Epigraph
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -24,10 +27,10 @@ The local input is that the domain is connected near each of its frontier points
 cylinder of a chart centred at a frontier point, after shrinking the radius so that the graph
 stays below the top of the cylinder, the domain is the region between the graph and the top,
 which is connected (`TauCeti.isPreconnected_setOf_lt_fst_inter_normalCylinder`,
-`Set.IsLipschitzDomain.exists_mem_nhds_isPreconnected_inter`). Each component other than the
+`Set.IsLipschitzDomain.isPreconnectedApproachAt`). Each component other than the
 whole space reaches the frontier, so it contains the part of the domain in one of the finitely
 many chart cylinders covering the compact frontier
-(`TauCeti.finite_connectedComponents_of_isCompact_frontier`).
+(`IsCompact.finite_connectedComponents_of_frontier`).
 
 Some boundary regularity is needed: the union of the disjoint open discs of radius `4⁻⁽ᵏ⁺¹⁾`
 centred at `(2⁻ᵏ, 0)`, `k ∈ ℕ`, in the plane is bounded with infinitely many components; it is not
@@ -37,8 +40,8 @@ a Lipschitz domain at the origin, where the discs accumulate.
 
 * `TauCeti.isPreconnected_setOf_lt_fst_inter_normalCylinder`: the part of a normal cylinder
   above a continuous graph which stays below the top of the cylinder is preconnected.
-* `Set.IsLipschitzDomain.exists_mem_nhds_isPreconnected_inter`: a Lipschitz domain is connected
-  near each frontier point.
+* `Set.IsLipschitzDomain.isPreconnectedApproachAt`: arbitrarily small
+  neighbourhoods with preconnected intersection with the domain.
 * `Set.IsLipschitzDomain.finite_connectedComponents`: a Lipschitz domain with compact frontier
   has finitely many connected components.
 * `Set.IsLipschitzDomain.finite_connectedComponents_of_isBounded`: so does a bounded Lipschitz
@@ -104,28 +107,69 @@ theorem isPreconnected_setOf_lt_fst_inter_normalCylinder {γ : E → ℝ} {h r :
 
 end TauCeti
 
+/-- For a centred chart the region inside the entire cylinder can be disconnected.
+Here the graph `1 - |y - 1|` meets the ceiling at `y = 1`, separating the sections over
+`0` and `2`. Consequently no continuous image of the cube can equal this chart region. -/
+theorem Set.IsLipschitzChartWith.exists_not_isPreconnected_inter_normalCylinder :
+    ∃ (s : Set (WithLp 2 (ℝ × ℝ))) (φ : ℝ → ℝ), s.IsLipschitzDomainWith 1 ∧
+      s.IsLipschitzChartWith 1 (AffineIsometryEquiv.refl ℝ _) φ 1 3 ∧
+      ¬ IsPreconnected (s ∩ normalCylinder 1 3) := by
+  let φ : ℝ → ℝ := fun y ↦ 1 - dist y 1
+  have hφ : LipschitzWith 1 φ := by
+    intro x y
+    simpa [φ] using LipschitzWith.dist_left (1 : ℝ) x y
+  let g : C(ℝ, ℝ) := ⟨φ, hφ.continuous⟩
+  refine ⟨normalEpigraph g, φ, hφ.isLipschitzDomainWith_normalEpigraph (φ := g), ?_, ?_⟩
+  · rw [coe_normalEpigraph]
+    exact (isLipschitzChart_refl_setOf_lt_fst hφ zero_lt_one (by norm_num)).isLipschitzChartWith
+      (by norm_num [φ, Real.dist_eq])
+  · rw [coe_normalEpigraph]
+    intro hc
+    have hmem (y : ℝ) (hy : y = 0 ∨ y = 2) :
+        WithLp.toLp 2 ((1 : ℝ) / 2, y) ∈
+          {x : WithLp 2 (ℝ × ℝ) | g x.snd < x.fst} ∩ normalCylinder 1 3 := by
+      rcases hy with rfl | rfl <;> norm_num [g, φ, Real.dist_eq]
+    obtain ⟨x, ⟨hx, hx'⟩, hx1⟩ := hc.intermediate_value (hmem 0 (.inl rfl))
+      (hmem 2 (.inr rfl)) (WithLp.prod_continuous_ofLp 2 ℝ ℝ).snd.continuousOn
+      (by norm_num : (1 : ℝ) ∈ Icc _ _)
+    have hs : x.snd = 1 := hx1
+    have htop : 1 < x.fst := by simpa [g, φ, hs] using hx
+    exact htop.not_ge (mem_normalCylinder.mp hx').2.1.le
+
 namespace Set.IsLipschitzDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Set F}
 
-/-- **A Lipschitz domain is connected near each frontier point.** Every frontier point `x` of a
-Lipschitz domain `Ω` has a neighbourhood `N` for which `N ∩ Ω` is preconnected. -/
-theorem exists_mem_nhds_isPreconnected_inter (hΩ : Ω.IsLipschitzDomain E) {x : F}
-    (hx : x ∈ frontier Ω) : ∃ N ∈ 𝓝 x, IsPreconnected (N ∩ Ω) := by
+/-- Every point has arbitrarily small neighbourhoods whose intersection with a Lipschitz
+domain is preconnected. In particular the neighbourhood can avoid any prescribed closed set
+missing the point, even at a boundary point of the domain. -/
+theorem isPreconnectedApproachAt (hΩ : Ω.IsLipschitzDomain E) (x : F) :
+    IsPreconnectedApproachAt Ω x := by
+  by_cases hcl : x ∈ closure Ω
+  case neg => exact isPreconnectedApproachAt_of_notMem_closure hcl
+  by_cases hi : x ∈ interior Ω
+  · rw [← univ_inter Ω]
+    exact (isPreconnectedApproachAt_inter_of_mem_nhds (mem_interior_iff_mem_nhds.1 hi)).2
+      (convex_univ.isPreconnectedApproachAt x)
+  rw [isPreconnectedApproachAt_def]
+  intro V hV
+  have hx : x ∈ frontier Ω := ⟨hcl, hi⟩
   obtain ⟨e₀, γ₀, K, h₀, r₀, hc₀, hxC⟩ :=
     isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ x hx
-  obtain ⟨e, γ, h, r, hc, hex⟩ := hc₀.exists_isLipschitzChart_eq_zero hxC
+  obtain ⟨e, γ, _, _, hchart, hex⟩ := hc₀.exists_isLipschitzChart_eq_zero hxC
+  obtain ⟨h, hc, hsub⟩ := hchart.exists_preimage_normalCylinder_subset hex hV
   have hγ0 := hc.apply_zero_of_mem_frontier hx hex
   -- Take `N` to be the cylinder of a chart centred at `x`, shrunk to a radius `r' ≤ h / (K + 1)`
   -- so that `γ y ≤ K ‖y‖ < h` on the ball of radius `r'`: the graph stays below the top.
-  set r' := min r (h / (K + 1))
+  set r' := min h (h / (K + 1))
   have hr' : 0 < r' := lt_min hc.radius_pos (by have := hc.height_pos; positivity)
   have hc' := hc.mono hc.height_pos hr' le_rfl (min_le_left _ _)
   refine ⟨e ⁻¹' normalCylinder h r', ((isOpen_normalCylinder h r').preimage e.continuous).mem_nhds
-    (by simpa [hex] using zero_mem_normalCylinder (E := E) hc.height_pos hr'), ?_⟩
+    (by simpa [hex] using zero_mem_normalCylinder (E := E) hc.height_pos hr'),
+    (preimage_mono (normalCylinder_mono le_rfl (min_le_left _ _))).trans hsub, ?_⟩
   rw [← e.toHomeomorph.isPreconnected_image, AffineIsometryEquiv.coe_toHomeomorph,
-    image_preimage_inter, inter_comm, hc'.image_inter_normalCylinder]
+    image_inter_preimage, hc'.image_inter_normalCylinder]
   refine isPreconnected_setOf_lt_fst_inter_normalCylinder hc.lipschitzWith.continuous.continuousOn
     fun y hy ↦ ?_
   have hy' : (K + 1) * ‖y‖ < h := by
@@ -137,9 +181,14 @@ theorem exists_mem_nhds_isPreconnected_inter (hΩ : Ω.IsLipschitzDomain E) {x :
 /-- **A Lipschitz domain with compact frontier has finitely many connected components.** This
 includes exterior domains, whose frontier is compact although they are unbounded. -/
 theorem finite_connectedComponents (hΩ : Ω.IsLipschitzDomain E) (hc : IsCompact (frontier Ω)) :
-    Finite (ConnectedComponents Ω) :=
-  TauCeti.finite_connectedComponents_of_isCompact_frontier hc fun _ hx ↦
-    hΩ.exists_mem_nhds_isPreconnected_inter hx
+    Finite (ConnectedComponents Ω) := by
+  apply hc.finite_connectedComponents_of_frontier
+  intro x _
+  obtain ⟨N, hN, -, hpre⟩ :=
+    isPreconnectedApproachAt_def.1 (hΩ.isPreconnectedApproachAt x) _ Filter.univ_mem
+  rw [inter_comm] at hpre
+  have : PreconnectedSpace (N ∩ Ω : Set F) := Subtype.preconnectedSpace hpre
+  exact ⟨N, hN, inferInstance⟩
 
 /-- **A bounded Lipschitz domain has finitely many connected components**, in a proper space such
 as `ℝⁿ`. -/

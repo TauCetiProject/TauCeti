@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
-import TauCeti.Geometry.Euclidean.Volume.UnitBall
+public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -94,9 +94,12 @@ For a linear subspace `T` of dimension `k` of a finite-dimensional real inner pr
 (`Submodule.euclideanHausdorffMeasure_restrict_eq_map`). It is locally finite, gives balls about
 points of `T` the volume of the balls of the same radius in `EuclideanSpace ℝ (Fin k)`
 (`Submodule.euclideanHausdorffMeasure_restrict_apply_ball`,
-`Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall`) and spheres of nonzero radius about
-them measure zero (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and determines `T`
-(`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`).
+`Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall`), gives spheres of nonzero radius
+about points of `T` measure zero (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and
+determines `T` (`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`). For an affine subspace `s`
+with a finite-dimensional direction of dimension `k`, including the empty one, in a space of any
+dimension, the measure `μHE[k]⌞s` gives every ball of radius `R` mass at most `ω_k Rᵏ`
+(`AffineSubspace.euclideanHausdorffMeasure_restrict_apply_ball_le`).
 
 The intrinsic Lᵖ seminorm comparisons for Lipschitz images and inverse-Lipschitz pullbacks
 use `μHE[n]` and the factor `(K ^ n) ^ (1 / p).toReal`, where `K` is the corresponding
@@ -532,29 +535,31 @@ theorem range_coe_vadd (s : AffineSubspace ℝ P) [Nonempty s] (q : s) :
   rw [← s.val_comp_vaddConst q, range_comp, (IsometryEquiv.vaddConst q).range_eq_univ, image_univ,
     Subtype.range_coe]
 
-variable [MeasurableSpace V] [BorelSpace V] [FiniteDimensional ℝ V] [MeasurableSpace P]
-  [BorelSpace P]
+variable [MeasurableSpace V] [BorelSpace V] [MeasurableSpace P] [BorelSpace P]
 
 /-- Volume on the direction of an affine subspace `s`, transported to `s` by adding a base point
 `q`, is the Euclidean Hausdorff measure of the dimension of `s`: the volume of the set of
 directions `v` with `v +ᵥ q ∈ t` is `μHE[finrank ℝ s.direction] (t ∩ s)`. -/
-theorem volume_preimage_coe_vadd (s : AffineSubspace ℝ P) [Nonempty s] (q : s) (t : Set P) :
+theorem volume_preimage_coe_vadd (s : AffineSubspace ℝ P) [FiniteDimensional ℝ s.direction]
+    [Nonempty s] (q : s) (t : Set P) :
     volume ((fun v : s.direction ↦ ((v +ᵥ q : s) : P)) ⁻¹' t) =
       μHE[finrank ℝ s.direction] (t ∩ s) := by
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume, ← s.val_comp_vaddConst q,
     preimage_comp, (IsometryEquiv.vaddConst q).isometry.euclideanHausdorffMeasure_preimage,
     (IsometryEquiv.vaddConst q).range_eq_univ, inter_univ, euclideanHausdorffMeasure_preimage_coe]
 
+omit [MeasurableSpace V] [BorelSpace V] in
 /-- **Isodiametric inequality in an affine subspace.** The part of a set `t` lying in an affine
 subspace `s` of dimension `k` has `μHE[k] (t ∩ s) ≤ (ediam t / 2) ^ k ω_k`, where `ω_k` is the
 volume of the unit ball of `EuclideanSpace ℝ (Fin k)`. -/
 theorem euclideanHausdorffMeasure_inter_le_ediam_div_two_pow_mul (s : AffineSubspace ℝ P)
-    (t : Set P) :
+    [FiniteDimensional ℝ s.direction] (t : Set P) :
     μHE[finrank ℝ s.direction] (t ∩ s) ≤ (Metric.ediam t / 2) ^ finrank ℝ s.direction *
       volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ s.direction))) 1) := by
   rcases isEmpty_or_nonempty s with hs | hs
   · have : t ∩ (s : Set P) = ∅ := eq_empty_of_forall_notMem fun x hx => hs.false ⟨x, hx.2⟩
     simp [this]
+  borelize V
   obtain ⟨q⟩ := id hs
   rw [← s.volume_preimage_coe_vadd q t]
   refine (Measure.addHaar_le_ediam_div_two_pow_mul_addHaar_ball volume _).trans ?_
@@ -644,6 +649,26 @@ theorem eq_of_euclideanHausdorffMeasure_restrict_eq {T₁ T₂ : Submodule ℝ E
     (le_of_euclideanHausdorffMeasure_restrict_eq h.symm h₂)
 
 end Submodule
+
+namespace AffineSubspace
+
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+
+/-- The measure `μHE[k]⌞s` of an affine subspace `s` of dimension `k` satisfies the bound
+`μHE[k]⌞s (B_R(x)) ≤ ω_k Rᵏ` for every radius `R` and every point `x`: this is the isodiametric
+inequality on `s` for the ball `B_R(x)`, whose diameter is at most `2R`. -/
+theorem euclideanHausdorffMeasure_restrict_apply_ball_le (s : AffineSubspace ℝ P)
+    [FiniteDimensional ℝ s.direction] (x : P) (R : ℝ) :
+    μHE[finrank ℝ s.direction].restrict (s : Set P) (Metric.ball x R) ≤
+      TauCeti.unitBallVolume (finrank ℝ s.direction) *
+        ENNReal.ofReal R ^ finrank ℝ s.direction := by
+  rw [Measure.restrict_apply measurableSet_ball, mul_comm, TauCeti.unitBallVolume_def]
+  refine (s.euclideanHausdorffMeasure_inter_le_ediam_div_two_pow_mul _).trans ?_
+  gcongr
+  exact ENNReal.div_le_of_le_mul' Metric.ediam_ball_le
+
+end AffineSubspace
 
 namespace TauCeti
 

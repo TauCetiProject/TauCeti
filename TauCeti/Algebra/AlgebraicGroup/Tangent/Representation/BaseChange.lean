@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Morphism
 public import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 
 /-!
-# Base change of the adjoint representation
+# Base change of the adjoint representation and of differentiated representations
 
 Let `H` be a commutative Hopf algebra over `R` whose augmentation cotangent space is finite
 projective, and let `S` be a commutative `R`-algebra. The Lie algebra of `Spec H` is the
@@ -32,10 +37,21 @@ convolution conjugation of tangent vectors (`Derivation.adDerivation`); restrict
 `h ↦ 1 ⊗ h`, the convolution over `S ⊗[R] H` becomes the convolution over `H`
 (`Derivation.adDerivation_apply_one_tmul`).
 
+An `R`-valued tangent vector `d` of `H` extends to a tangent vector of `S ⊗[R] H`, and an `R`-valued
+point to a point of `S ⊗[R] H`. For any comodule `M` over `H`, the extended tangent vector acts on
+`S ⊗[R] M` by the scalar extension of the action of `d` on `M`. No finiteness of the cotangent space
+is needed for these statements.
+
 ## Main declarations
 
 * `Derivation.adDerivation_apply_one_tmul`: the adjoint action over `S ⊗[R] H`, evaluated on
   `1 ⊗ h`, is the adjoint action over `H` of the restricted point and tangent vector.
+* `TauCeti.tangentBaseChangeLieEquiv_adDerivation`: the adjoint action of an `A`-valued point on
+  `A`-valued tangent vectors is the differential of a conjugation over `A`.
+* `Derivation.adDerivation_pointsBaseChange`: the adjoint action of an `R`-valued point commutes
+  with the extension of points and tangent vectors to `S ⊗[R] H`.
+* `TauCeti.Comodule.differential_tangentBaseChangeLieEquiv_mapValue`: **differentiating a
+  representation commutes with base change.**
 * `Derivation.map_coact_cotangentDualBaseChangeEquiv`: **the identification is colinear for the
   adjoint coactions.**
 
@@ -93,6 +109,39 @@ theorem adDerivation_apply_one_tmul {A : Type*} [CommRing A] [Algebra S A] [Alge
       TensorProduct.antipode_def, TensorProduct.AlgebraTensorModule.map_tmul,
       HopfAlgebra.antipode_one]
     exact (hg _).symm
+
+/-- The adjoint action of an `A`-valued point on `A`-valued tangent vectors is the differential of
+the conjugation by the corresponding point of the base change. -/
+theorem _root_.TauCeti.tangentBaseChangeLieEquiv_adDerivation {A : Type*} [CommRing A]
+    [Algebra R A] (g : WithConv (H →ₐ[R] A))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    tangentBaseChangeLieEquiv
+        (Derivation.adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm g) d) =
+      derivationComp (HopfAlgebra.pointConjugationBialgEquiv
+        (AlgHom.baseChangePointsMulEquiv (K := A) g)).toBialgHom (tangentBaseChangeLieEquiv d) := by
+  rw [← LieEquiv.eq_symm_apply, derivationComp_pointConjugationBialgEquiv]
+  ext h
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H A).injective
+  rw [tangentBaseChangeLieEquiv_symm_apply, AlgEquiv.apply_symm_apply]
+  refine (Derivation.adDerivation_apply_one_tmul _ _ _ _ (fun h ↦ ?_) (fun h ↦ ?_) h).symm
+  · rw [Bialgebra.CounitAlgebra.algEquivSelf_apply, Bialgebra.CounitAlgebra.algEquivSelf_apply]
+    simp
+  · rw [tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply, one_mul]
+
+/-- **The adjoint action commutes with base change of points and tangent vectors.** For an
+`R`-valued point `g` and an `R`-valued tangent vector `d` of `H`, the extension of `g` to
+`S ⊗[R] H` acts on the extension of `d`, and the result is the extension of `Ad(g) d`. -/
+theorem adDerivation_pointsBaseChange (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    adDerivation S ((Bialgebra.CounitAlgebra.pointsMulEquiv S (S ⊗[R] H) S).symm
+        (AlgHom.pointsBaseChange S g))
+        (tangentBaseChangeLieEquiv (mapValue (Algebra.ofId R S) d)) =
+      tangentBaseChangeLieEquiv (mapValue (Algebra.ofId R S)
+        (adDerivation R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm g) d)) := by
+  rw [mapValue_adDerivation, Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply,
+    tangentBaseChangeLieEquiv_adDerivation, derivationComp_pointConjugationBialgEquiv,
+    mapValue_ofId_eq_pointInCounitAlgebra, pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 section Adjoint
 
@@ -196,3 +245,34 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
 end Adjoint
 
 end Derivation
+
+namespace TauCeti.Comodule
+
+variable {R S H M : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H] [Bialgebra R H]
+  [AddCommGroup M] [Module R M] [Comodule R H M]
+
+/-- **Differentiating a representation commutes with base change.** The extension to `S ⊗[R] H` of
+an `R`-valued tangent vector `d` of `H` acts on the base-changed comodule `S ⊗[R] M` by the scalar
+extension of the action of `d` on `M`. -/
+@[simp]
+theorem differential_tangentBaseChangeLieEquiv_mapValue
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := M) S
+    differential (R := S) (H := S ⊗[R] H) (M := S ⊗[R] M)
+        (tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId R S) d)) =
+      (differential (R := R) (H := H) (M := M) d).baseChange S := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := M) S
+  refine TensorProduct.AlgebraTensorModule.ext fun s m ↦ ?_
+  rw [differential_apply, baseChange_coact, baseChangeCoact_tmul, LinearMap.baseChange_tmul,
+    differential_apply]
+  induction coact (R := R) (C := H) m using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul n h =>
+    -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
+    simp only [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
+      LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
+      AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
+      Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply,
+      one_mul, TensorProduct.tmul_smul, algebraMap_smul]
+
+end TauCeti.Comodule

@@ -8,8 +8,10 @@ module
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Basic
 import Mathlib.Basic.NNReal.Basic
 import Mathlib.Dynamics.FixedPoints.Basic
+import Mathlib.Logic.Equiv.List
 import TauCeti.Logic.Function.Iterate
 
 /-!
@@ -28,6 +30,10 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 * `TauCeti.FirstPassage.translateWeights z`: the translation of the edge weights by `z`.
 * `TauCeti.FirstPassage.stepVec i b`: the unit step `eᵢ` (for `b = true`) or `-eᵢ`.
 * `TauCeti.FirstPassage.pathEnd x p`: the endpoint of the path from `x` with the steps `p`.
+* `TauCeti.FirstPassage.stepEdge x s`: the edge crossed by the step `s` from `x`; as `s` varies,
+  the `2 |ι|` edges at `x`.
+* `TauCeti.FirstPassage.pathEdges x p`: the list of edges crossed by the path from `x` with the
+  steps `p`.
 * `TauCeti.FirstPassage.pathWeight τ x p`: the total weight of the edges that path crosses.
 * `TauCeti.FirstPassage.passageTime τ x y`: the infimum of the weights of the paths from `x` to
   `y`, and `0` if there is no path (which happens only for infinite `ι`).
@@ -42,8 +48,11 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 * `TauCeti.FirstPassage.passageTime_le_add`: the triangle inequality
   `T(x, z) ≤ T(x, y) + T(y, z)`, for finite `ι`; for general `ι` it holds when `x` and `y` are
   joined by a path (`TauCeti.FirstPassage.passageTime_le_add_of_exists_pathEnd`).
+* `TauCeti.FirstPassage.iInf_stepEdge_le_passageTime`: `T(x, y)` is at least the smallest weight
+  of the edges at `y`, for distinct sites `x` and `y` joined by a path.
 * `TauCeti.FirstPassage.passageTime_translate`: translating the weights by `z` translates the
   passage times by `z`.
+* `TauCeti.FirstPassage.passageTime_comp_equiv`: covariance under coordinate equivalences.
 * `TauCeti.FirstPassage.passageTime_const_zero_nsmul_single`: for constant weights `c`,
   `T(0, n eᵢ) = n c`.
 
@@ -131,6 +140,22 @@ theorem stepVec_false (i : ι) : stepVec i false = -Pi.single i 1 := (rfl)
 theorem stepVec_not (i : ι) (b : Bool) : stepVec i (!b) = -stepVec i b := by
   cases b <;> simp
 
+/-- A unit step is nonzero. -/
+@[simp]
+theorem stepVec_ne_zero (i : ι) (b : Bool) : stepVec i b ≠ 0 := fun h ↦ by
+  have := congrFun h i
+  cases b <;> simp at this
+
+/-- A unit step determines its direction and its sign. -/
+@[simp]
+theorem stepVec_inj {i j : ι} {b c : Bool} : stepVec i b = stepVec j c ↔ i = j ∧ b = c := by
+  refine ⟨fun h ↦ ?_, fun ⟨hij, hbc⟩ ↦ hij ▸ hbc ▸ rfl⟩
+  have hi := congrFun h i
+  by_cases hij : i = j
+  · subst hij
+    cases b <;> cases c <;> simp at hi ⊢
+  · cases b <;> cases c <;> simp [Ne.symm hij] at hi
+
 /-- The endpoint of the lattice path from `x` with the given steps. -/
 def pathEnd (x : ι → ℤ) (p : List (ι × Bool)) : ι → ℤ :=
   x + (p.map fun s ↦ stepVec s.1 s.2).sum
@@ -210,16 +235,103 @@ theorem exists_pathEnd_eq_iff {x y : ι → ℤ} :
       · refine ⟨List.replicate m (i, false), ?_⟩
         simp [hm, ← Pi.single_smul, ← Pi.single_neg]
 
+/-- A nonzero natural multiple is reachable from the origin exactly when the original
+displacement is reachable. -/
+theorem exists_pathEnd_zero_nsmul_iff {x : ι → ℤ} {n : ℕ} (hn : n ≠ 0) :
+    (∃ p, pathEnd 0 p = n • x) ↔ ∃ p, pathEnd 0 p = x := by
+  simp only [exists_pathEnd_eq_iff, sub_zero, Function.support_const_smul_of_ne_zero _ _ hn]
+
 /-- For a finite index type, any two sites of the lattice are joined by a path. -/
 theorem exists_pathEnd_eq [Finite ι] (x y : ι → ℤ) : ∃ p, pathEnd x p = y :=
   exists_pathEnd_eq_iff.2 (Set.toFinite _)
+
+/-- The edge crossed by the step `s` from the site `x`: the edge `(i, x)` joining `x` and `x + eᵢ`
+for `s = (i, true)`, and the edge `(i, x - eᵢ)` joining `x - eᵢ` and `x` for `s = (i, false)`. As
+`s` ranges over `ι × Bool`, these are the `2 |ι|` edges at `x`. -/
+def stepEdge (x : ι → ℤ) (s : ι × Bool) : ι × (ι → ℤ) :=
+  (s.1, if s.2 then x else x - Pi.single s.1 1)
+
+theorem stepEdge_def (x : ι → ℤ) (s : ι × Bool) :
+    stepEdge x s = (s.1, if s.2 then x else x - Pi.single s.1 1) := (rfl)
+
+@[simp]
+theorem stepEdge_mk_true (x : ι → ℤ) (i : ι) : stepEdge x (i, true) = (i, x) := (rfl)
+
+@[simp]
+theorem stepEdge_mk_false (x : ι → ℤ) (i : ι) :
+    stepEdge x (i, false) = (i, x - Pi.single i 1) := (rfl)
+
+/-- Distinct steps from a site cross distinct edges. -/
+theorem stepEdge_injective (x : ι → ℤ) : Function.Injective (stepEdge x) := by
+  rintro ⟨i, b⟩ ⟨i', b'⟩ h
+  simp only [stepEdge_def, Prod.mk.injEq] at h
+  obtain ⟨rfl, h⟩ := h
+  have hi := congrFun h i
+  -- The edges `(i, x)` and `(i, x - eᵢ)` differ in the `i`-th coordinate of their sites.
+  cases b <;> cases b' <;> simp at hi ⊢
+  omega
+
+/-- A step and the reversed step back from its endpoint cross the same edge. -/
+@[simp]
+theorem stepEdge_add_stepVec_not (x : ι → ℤ) (i : ι) (b : Bool) :
+    stepEdge (x + stepVec i b) (i, !b) = stepEdge x (i, b) := by
+  cases b <;> simp [sub_eq_add_neg]
+
+/-- Translating the starting site by `z` translates the edge crossed by `z`. -/
+theorem stepEdge_add (x z : ι → ℤ) (s : ι × Bool) :
+    stepEdge (x + z) s = ((stepEdge x s).1, (stepEdge x s).2 + z) := by
+  obtain ⟨i, b⟩ := s
+  cases b <;> simp [sub_add_eq_add_sub]
+
+/-- The edges crossed by the lattice path from `x` with the given steps, in order. -/
+def pathEdges : (ι → ℤ) → List (ι × Bool) → List (ι × (ι → ℤ))
+  | _, [] => []
+  | x, s :: p => stepEdge x s :: pathEdges (x + stepVec s.1 s.2) p
+
+@[simp]
+theorem pathEdges_nil (x : ι → ℤ) : pathEdges x [] = [] := (rfl)
+
+@[simp]
+theorem pathEdges_cons (x : ι → ℤ) (s : ι × Bool) (p : List (ι × Bool)) :
+    pathEdges x (s :: p) = stepEdge x s :: pathEdges (x + stepVec s.1 s.2) p := (rfl)
+
+/-- The edges crossed by a concatenation are those crossed by the first path, followed by those
+crossed by the second path from the endpoint of the first. -/
+@[simp]
+theorem pathEdges_append (x : ι → ℤ) (p q : List (ι × Bool)) :
+    pathEdges x (p ++ q) = pathEdges x p ++ pathEdges (pathEnd x p) q := by
+  induction p generalizing x with
+  | nil => simp
+  | cons s p ih => simp [ih]
+
+/-- Translating the starting site by `z` translates the edges crossed by `z`. -/
+theorem pathEdges_add (x z : ι → ℤ) (p : List (ι × Bool)) :
+    pathEdges (x + z) p = (pathEdges x p).map fun e ↦ (e.1, e.2 + z) := by
+  induction p generalizing x with
+  | nil => rfl
+  | cons s p ih => simp [stepEdge_add, ← ih, add_right_comm]
+
+/-- A path crosses one edge per step. -/
+@[simp]
+theorem length_pathEdges (x : ι → ℤ) (p : List (ι × Bool)) : (pathEdges x p).length = p.length := by
+  induction p generalizing x with
+  | nil => rfl
+  | cons s p ih => rw [pathEdges_cons, List.length_cons, List.length_cons, ih]
+
+/-- The reverse of a path, with every step reversed, crosses the same edges in the opposite
+order. -/
+@[simp]
+theorem pathEdges_reverse (x : ι → ℤ) (p : List (ι × Bool)) :
+    pathEdges (pathEnd x p) (p.map fun s ↦ (s.1, !s.2)).reverse = (pathEdges x p).reverse := by
+  induction p generalizing x with
+  | nil => simp
+  | cons s p ih => simp [ih]
 
 /-- The travel time of the lattice path from `x` with the given steps, for edge weights `τ`: the
 sum of the weights of the edges crossed. The edge `(i, z)` joins `z` and `z + eᵢ`. -/
 def pathWeight (τ : ι × (ι → ℤ) → ℝ≥0) : (ι → ℤ) → List (ι × Bool) → ℝ≥0
   | _, [] => 0
-  | x, s :: p => τ (s.1, if s.2 then x else x - Pi.single s.1 1) +
-      pathWeight τ (x + stepVec s.1 s.2) p
+  | x, s :: p => τ (stepEdge x s) + pathWeight τ (x + stepVec s.1 s.2) p
 
 variable (τ : ι × (ι → ℤ) → ℝ≥0)
 
@@ -228,8 +340,31 @@ theorem pathWeight_nil (x : ι → ℤ) : pathWeight τ x [] = 0 := (rfl)
 
 @[simp]
 theorem pathWeight_cons (x : ι → ℤ) (s : ι × Bool) (p : List (ι × Bool)) :
-    pathWeight τ x (s :: p) = τ (s.1, if s.2 then x else x - Pi.single s.1 1) +
-      pathWeight τ (x + stepVec s.1 s.2) p := (rfl)
+    pathWeight τ x (s :: p) = τ (stepEdge x s) + pathWeight τ (x + stepVec s.1 s.2) p := (rfl)
+
+/-- The travel time of a path is the sum of the weights of the edges it crosses. -/
+theorem pathWeight_eq_sum_pathEdges (x : ι → ℤ) (p : List (ι × Bool)) :
+    pathWeight τ x p = ((pathEdges x p).map τ).sum := by
+  induction p generalizing x with
+  | nil => rfl
+  | cons s p ih => simp [ih]
+
+variable {τ} in
+/-- A path whose edges all have weight at most `t` has travel time at most `t` per step. -/
+theorem pathWeight_le_length_mul {x : ι → ℤ} {p : List (ι × Bool)} {t : ℝ≥0}
+    (h : ∀ e ∈ pathEdges x p, τ e ≤ t) : pathWeight τ x p ≤ p.length * t := by
+  rw [pathWeight_eq_sum_pathEdges, ← length_pathEdges x p, ← nsmul_eq_mul]
+  refine (List.sum_le_length_nsmul _ _ fun a ha ↦ ?_).trans_eq (by rw [List.length_map])
+  obtain ⟨e, he, rfl⟩ := List.mem_map.1 ha
+  exact h e he
+
+/-- The travel time of a nonempty path from `x` is at least the smallest weight of the edges at `x`,
+since the first edge it crosses is one of them. -/
+theorem iInf_stepEdge_le_pathWeight {x : ι → ℤ} {p : List (ι × Bool)} (hp : p ≠ []) :
+    ⨅ s, τ (stepEdge x s) ≤ pathWeight τ x p := by
+  obtain ⟨s, p, rfl⟩ := List.exists_cons_of_ne_nil hp
+  rw [pathWeight_cons]
+  exact (ciInf_le (OrderBot.bddBelow _) s).trans le_self_add
 
 /-- The travel time of a concatenation is the sum of the travel times. -/
 @[simp]
@@ -243,21 +378,14 @@ theorem pathWeight_append (x : ι → ℤ) (p q : List (ι × Bool)) :
 translated path. -/
 theorem pathWeight_translate (z x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight (translateWeights z τ) x p = pathWeight τ (x + z) p := by
-  induction p generalizing x with
-  | nil => simp
-  | cons s p ih =>
-    obtain ⟨i, b⟩ := s
-    cases b <;> simp [ih, add_right_comm, sub_add_eq_add_sub]
+  simp only [pathWeight_eq_sum_pathEdges, pathEdges_add, List.map_map, Function.comp_def]
+  exact congrArg List.sum (List.map_congr_left fun e _ ↦ translateWeights_apply z τ e)
 
 /-- The reverse of a path, with every step reversed, has the same travel time. -/
 @[simp]
 theorem pathWeight_reverse (x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight τ (pathEnd x p) (p.map fun s ↦ (s.1, !s.2)).reverse = pathWeight τ x p := by
-  induction p generalizing x with
-  | nil => simp
-  | cons s p ih =>
-    obtain ⟨i, b⟩ := s
-    cases b <;> simp [ih, add_comm, sub_eq_add_neg]
+  simp [pathWeight_eq_sum_pathEdges]
 
 /-- For constant weights `c` the travel time of a path is `c` times its number of steps. -/
 @[simp]
@@ -322,6 +450,17 @@ private theorem passageTime_comm_le (x y : ι → ℤ) : passageTime τ y x ≤ 
 theorem passageTime_comm (x y : ι → ℤ) : passageTime τ x y = passageTime τ y x :=
   le_antisymm (passageTime_comm_le τ y x) (passageTime_comm_le τ x y)
 
+/-- The passage time between distinct sites `x` and `y` joined by a path is at least the smallest
+weight of the `2 |ι|` edges at `y`, since every path from `x` to `y` reaches `y` along one of
+them. -/
+theorem iInf_stepEdge_le_passageTime {x y : ι → ℤ} (hxy : ∃ p, pathEnd x p = y) (hne : x ≠ y) :
+    ⨅ s, τ (stepEdge y s) ≤ passageTime τ x y := by
+  obtain ⟨p, rfl⟩ := hxy
+  rw [passageTime_comm]
+  refine le_passageTime τ ⟨_, pathEnd_reverse x p⟩ fun q hq ↦ iInf_stepEdge_le_pathWeight τ ?_
+  rintro rfl
+  exact hne (by simpa using hq.symm)
+
 /-- **The triangle inequality for passage times** through a site `y` that is joined to `x` by a
 path. -/
 theorem passageTime_le_add_of_exists_pathEnd {x y : ι → ℤ} (hxy : ∃ p, pathEnd x p = y)
@@ -354,6 +493,41 @@ theorem passageTime_translate (z x y : ι → ℤ) :
   -- The paths from `x` to `y` are the paths from `x + z` to `y + z`: the same lists of steps.
   exact (Equiv.subtypeEquivRight fun p ↦ by rw [pathEnd_add, add_left_inj]).iInf_congr
     fun p ↦ rfl
+
+/-- Reindexing the coordinates of both endpoints amounts to reindexing all edge weights.
+The new axis of a step in direction `i` is `σ.symm i`. -/
+theorem passageTime_comp_equiv {κ : Type*} [DecidableEq κ]
+    (τ : κ × (κ → ℤ) → ℝ≥0) (σ : κ ≃ ι) (x y : ι → ℤ) :
+    passageTime τ (x ∘ σ) (y ∘ σ) =
+      passageTime (fun e ↦ τ (σ.symm e.1, e.2 ∘ σ)) x y := by
+  let e := σ.symm.prodCongr (Equiv.refl Bool)
+  have hstep (i : ι) (b : Bool) : stepVec i b ∘ σ = stepVec (σ.symm i) b := by
+    cases b <;> simp only [stepVec_true, stepVec_false, Pi.neg_comp, Pi.single_comp_equiv]
+  have hend (x : ι → ℤ) (p : List (ι × Bool)) :
+      pathEnd (x ∘ σ) (p.map e) = pathEnd x p ∘ σ := by
+    induction p generalizing x with
+    | nil => simp
+    | cons s p ih =>
+      rw [List.map_cons, pathEnd_cons, pathEnd_cons]
+      simpa only [Pi.add_comp, hstep, e, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
+        Equiv.refl_apply] using ih (x + stepVec s.1 s.2)
+  have hweight (p : List (ι × Bool)) : pathWeight τ (x ∘ σ) (p.map e) =
+      pathWeight (fun a ↦ τ (σ.symm a.1, a.2 ∘ σ)) x p := by
+    induction p generalizing x with
+    | nil => simp
+    | cons s p ih =>
+      have hr := ih (x + stepVec s.1 s.2)
+      rw [Pi.add_comp, hstep] at hr
+      rw [List.map_cons, pathWeight_cons, pathWeight_cons]
+      refine congrArg₂ (· + ·) ?_ hr
+      rcases s with ⟨i, _ | _⟩ <;>
+        simp [e, Equiv.prodCongr_apply, Pi.sub_comp, Pi.single_comp_equiv]
+  rw [passageTime_def, passageTime_def, eq_comm]
+  -- The list equivalence acts by mapping the equivalence of steps.
+  have he (p : List (ι × Bool)) : e.listEquivOfEquiv p = p.map e := rfl
+  refine (e.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ ?_
+  · rw [he, hend, σ.surjective.injective_comp_right.eq_iff]
+  · exact hweight p.val
 
 /-- For constant weights `c`, the passage time from `0` to `n eᵢ` is `n c`. -/
 theorem passageTime_const_zero_nsmul_single (c : ℝ≥0) (i : ι) (n : ℕ) :

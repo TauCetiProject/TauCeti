@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Basic
-public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
 
 /-!
 # Contraction of Hopf ideals along a base change
@@ -43,8 +42,6 @@ from the Deligne torus this is the Mumford–Tate group.
   is flat over `k`.
 * `TauCeti.CommHopfAlgCat.comapOfSurjective_contractHopfIdeal`: contraction commutes with
   pulling back along an isomorphism of Hopf algebras.
-* `TauCeti.CommHopfAlgCat.exists_finset_sup_eq_contractHopfIdeal`: for noetherian `H`, the
-  contraction is the supremum of finitely many Hopf ideals whose base changes lie in `J`.
 
 ## References
 
@@ -193,17 +190,5 @@ theorem comapOfSurjective_contractHopfIdeal (J : HopfIdeal K (baseChange (K := K
             (ConcreteCategory.bijective_of_isIso e.hom).2 :=
         (comapOfSurjective_inv_hom e _).symm
     _ ≤ _ := HopfIdeal.comapOfSurjective_mono _ _ h
-
-/-- **Finiteness of the contraction.** When `H` is noetherian, the contraction of `J` is the
-supremum of finitely many Hopf ideals whose base changes lie in `J`. Contravariantly, the
-smallest closed `k`-subgroup whose base change contains a given closed `K`-subgroup is the
-intersection of finitely many closed `k`-subgroups with that property. -/
-theorem exists_finset_sup_eq_contractHopfIdeal [IsNoetherianRing H]
-    (J : HopfIdeal K (baseChange (K := K) H)) :
-    ∃ t : Finset (HopfIdeal k H),
-      (∀ I ∈ t, baseChangeHopfIdeal (K := K) I ≤ J) ∧ t.sup id = contractHopfIdeal J := by
-  obtain ⟨t, ht, hsup⟩ :=
-    HopfIdeal.exists_finset_sup_eq_sSup {I | baseChangeHopfIdeal (K := K) I ≤ J}
-  exact ⟨t, fun I hI ↦ ht hI, hsup⟩
 
 end TauCeti.CommHopfAlgCat

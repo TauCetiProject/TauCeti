@@ -36,6 +36,10 @@ The same holds after a linear map `g` is applied to one leg: `(id ⊗ g) (Δ a) 
 * `TauCeti.Coalgebra.apply_eq_counit_smul_of_lTensor_comul_eq_tmul` and
   `TauCeti.Coalgebra.apply_eq_counit_smul_of_rTensor_comul_eq_tmul`: for a linear map `g`,
   `(id ⊗ g) (Δ a) = b ⊗ m` or `(g ⊗ id) (Δ a) = m ⊗ b` implies `g a = ε(b) • m`.
+* `TauCeti.Coalgebra.injective_lTensor_comul`: the comultiplication stays injective after the tensor
+  product with any module.
+* `TauCeti.Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct`: if `f ⊗ (A ⊗ A)` is
+  injective, then so is `f ⊗ A`.
 
 ## References
 
@@ -126,6 +130,17 @@ theorem comul_eq_lTensor_lift_lTensor_comul (a : A) :
   rw [← LinearMap.lTensor_comp_apply, lift_lsmul_comp_counit_comp_comul, LinearMap.lTensor_id,
     LinearMap.id_apply]
 
+/-- `Σ ε(y₁) p(x₁) ε(x₂) q(y₂) = p(x) q(y)`. -/
+theorem sum_counit_mul_map_mul_counit_mul_map {B κ : Type*}
+    [AddCommMonoid B] [Module R B] [Coalgebra R B]
+    {x : A} {y : B} (rx : Repr R x ι) (ry : Repr R y κ)
+    (p : A →ₗ[R] R) (q : B →ₗ[R] R) :
+    ∑ i ∈ rx.index, ∑ j ∈ ry.index, counit (R := R) (ry.left j) * p (rx.left i) *
+      (counit (R := R) (rx.right i) * q (ry.right j)) = p x * q y := by
+  conv_rhs => rw [← sum_smul_counit rx, ← sum_counit_smul ry]
+  simp only [map_sum, map_smul, smul_eq_mul, Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
 end Semiring
 
 /-- Applying `a ↦ a - counit a • g` to both factors of the coproduct gives the reduced
@@ -188,5 +203,24 @@ theorem apply_eq_counit_smul_of_rTensor_comul_eq_tmul {g : A →ₗ[R] M} {a b :
   rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
     LinearMap.comp_apply, Coalgebra.lTensor_counit_comul] at h'
   simpa using h'
+
+variable (R A) in
+/-- The comultiplication `A → A ⊗ A` stays injective after the tensor product with any module `N`,
+since the counit gives a linear retraction of it. -/
+theorem injective_lTensor_comul (N : Type*) [AddCommMonoid N] [Module R N] :
+    Function.Injective ((Coalgebra.comul (R := R) (A := A)).lTensor N) :=
+  LinearMap.injective_of_comp_eq_id _
+    (((TensorProduct.lid R A).toLinearMap ∘ₗ Coalgebra.counit.rTensor A).lTensor N) <| by
+      rw [← LinearMap.lTensor_comp, LinearMap.comp_assoc, Coalgebra.rTensor_counit_comp_comul]
+      exact TensorProduct.ext' fun n a ↦ by simp
+
+/-- If a linear map `f` stays injective after the tensor product with `A ⊗ A`, then also after the
+tensor product with the coalgebra `A`. -/
+theorem injective_rTensor_of_injective_rTensor_tensorProduct {N : Type*} [AddCommMonoid N]
+    [Module R N] {f : N →ₗ[R] M} (hf : Function.Injective (f.rTensor (A ⊗[R] A))) :
+    Function.Injective (f.rTensor A) := by
+  refine .of_comp (f := Coalgebra.comul.lTensor M) ?_
+  rw [← LinearMap.coe_comp, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor]
+  exact hf.comp (injective_lTensor_comul R A N)
 
 end TauCeti.Coalgebra

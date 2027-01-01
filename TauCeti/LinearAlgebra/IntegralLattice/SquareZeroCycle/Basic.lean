@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.ZMod.IntCast
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
@@ -306,6 +307,28 @@ theorem mem_nullOrthogonal_iff (x : L) :
   rw [nullOrthogonal, LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton,
     LinearMap.mem_ker, L.isSymm_integralForm.eq]
 
+/-- An isometry permuting the components fixes their sum. -/
+theorem carrierEquiv_nullClass_of_perm (g : Isometry L L) (σ : Equiv.Perm (ZMod n))
+    (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (σ i)) :
+    g.carrierEquiv C.nullClass = C.nullClass := by
+  simp only [C.nullClass_def, map_sum, hg]
+  exact Equiv.sum_comp σ C.comp
+
+/-- Rotating the components translates the first moment of the intersection numbers by the
+rotation index times the intersection with the null class. -/
+theorem sum_mul_integralForm_carrierEquiv_of_rotation (g : Isometry L L) {k : ZMod n}
+    (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) (x : L) :
+    ∑ i : ZMod n, i * (L.integralForm (C.comp i) (g.carrierEquiv x) : ZMod n) =
+      (∑ i : ZMod n, i * (L.integralForm (C.comp i) x : ZMod n)) +
+        k * (L.integralForm C.nullClass x : ZMod n) := by
+  have h (i : ZMod n) : L.integralForm (C.comp i) (g.carrierEquiv x) =
+      L.integralForm (C.comp (i - k)) x := by
+    simpa only [hg, sub_add_cancel] using g.carrierEquiv_map_integralForm (C.comp (i - k)) x
+  rw [add_comm, ← sub_eq_iff_eq_add]
+  simpa only [h, mul_sub, Finset.sum_sub_distrib, C.nullClass_def, map_sum,
+    LinearMap.sum_apply, Int.cast_sum, mul_comm] using
+    ZMod.sum_intCast_sub_mul k (fun i ↦ L.integralForm (C.comp i) x)
+
 /-- A vector lies in `K = M^⊥` iff it pairs to zero with every cycle component `D_i`. -/
 @[simp]
 theorem mem_cycleOrthogonal_iff (x : L) :
@@ -538,7 +561,7 @@ noncomputable def cycleQuotientIsometryNegZeroSum :
 theorem cycleQuotientIsometryNegZeroSum_apply_comp (i : Fin (n - 1)) :
     C.cycleQuotientIsometryNegZeroSum
       (C.toCycleQuotient ⟨C.comp (i : ℕ), C.comp_mem_spanSubmodule _⟩ : _) =
-        zeroSumSimpleRoot (n - 1) i := by
+        zeroSumSimpleRoot (R := ℚ) (n - 1) i := by
   cases n with
   | zero => exact i.elim0
   | succ m =>

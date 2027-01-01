@@ -37,9 +37,15 @@ gauge of a symmetric convex set.
 The interior of a sum of two convex sets with nonempty interiors is the sum of their
 interiors. In particular, this describes the interior of the sum of two interval supports.
 
+The interior of a convex set together with one point of its closure is convex
+(`Convex.insert_interior`); in particular, in a real normed space an open ball together with one
+point of the closed ball is convex (`TauCeti.convex_insert_ball`).
+
 A closed segment `segment 𝕜 x y` is compact, being the continuous image of `Icc 0 1`
-(`TauCeti.isCompact_segment`). More generally, for segments from a fixed apex `x₀`, the union
-`⋃ x ∈ K, segment 𝕜 x₀ x` over a compact set `K` is compact (`IsCompact.biUnion_segment`), and if a
+(`TauCeti.isCompact_segment`). More generally, for maps `f` and `g` continuous on a compact set `K`,
+the union `⋃ x ∈ K, segment 𝕜 (f x) (g x)` is compact
+(`IsCompact.biUnion_segment_of_continuousOn`). For segments from a fixed apex `x₀`, the union
+`⋃ x ∈ K, segment 𝕜 x₀ x` is compact (`IsCompact.biUnion_segment`), and if a
 closed set `C` misses `⋃ x ∈ s, segment 𝕜 x₀ x` for an arbitrary set `s`, then `C` also misses
 `[x₀, y]` for all `y` in a neighbourhood of `s` (`IsClosed.eventually_disjoint_segment`). In a
 topological additive group, the convex join of any two compact sets is compact
@@ -60,6 +66,11 @@ hull of a single compact set need not be in infinite dimension.
 If the unit ray `t • x`, for `t ∈ [0, 1]`, lies in an open set, it has an open parameter
 neighborhood whose rays stay in the set throughout a common closed time interval
 (`IsOpen.exists_open_radialParameterSet`).
+
+In a Hausdorff space with continuous addition and scalar multiplication over a division ring
+with an additive linear order and compact closed intervals, any
+preconnected subset of a closed segment `segment 𝕜 x y` containing both endpoints equals the whole
+segment (`IsPreconnected.segment_subset`).
 -/
 
 public section
@@ -171,6 +182,23 @@ theorem Convex.mem_closure_interior_inter_linearMap_lt
       lineMap_mem_openSegment ℝ (ν p) (ν a) ht
   simpa only [mem_ofPred_eq, LinearMap.coe_toAffineMap] using hval.1
 
+/-- The interior of a convex set together with one point of its closure is convex. -/
+theorem Convex.insert_interior {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    {s : Set E} (hs : Convex 𝕜 s) {x : E} (hx : x ∈ closure s) :
+    Convex 𝕜 (insert x (interior s)) := by
+  have hseg (a : E) (ha : a ∈ insert x (interior s)) (b : E) (hb : b ∈ interior s) :
+      openSegment 𝕜 a b ⊆ interior s := by
+    refine hs.openSegment_closure_interior_subset_interior ?_ hb
+    rcases ha with rfl | ha
+    exacts [hx, interior_subset_closure ha]
+  refine convex_iff_pairwise_pos.mpr fun a ha b hb hab t u ht hu htu ↦ ?_
+  have hmem : t • a + u • b ∈ openSegment 𝕜 a b := ⟨t, u, ht, hu, htu, rfl⟩
+  rcases hb with rfl | hb
+  · rw [openSegment_symm] at hmem
+    exact Or.inr (hseg _ (mem_insert _ _) a (mem_of_mem_insert_of_ne ha hab) hmem)
+  · exact Or.inr (hseg a ha b hb hmem)
+
 namespace Affine.Simplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
@@ -196,6 +224,16 @@ theorem isCompact_segment (𝕜 : Type*) {E : Type*} [Ring 𝕜] [PartialOrder �
     IsCompact (segment 𝕜 x y) := by
   rw [segment_eq_image']
   exact isCompact_Icc.image (by fun_prop)
+
+/-- In a real normed space, an open ball together with one point of the closed ball of the same
+center and radius is convex. -/
+theorem convex_insert_ball {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x c : E}
+    {r : ℝ} (hx : x ∈ Metric.closedBall c r) : Convex ℝ (insert x (Metric.ball c r)) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · rw [Metric.ball_zero, insert_empty_eq]
+    exact convex_singleton x
+  · simpa only [Metric.isOpen_ball.interior_eq] using
+      (convex_ball c r).insert_interior (by rwa [closure_ball c hr])
 
 end TauCeti
 
@@ -241,19 +279,29 @@ variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddRightMono 𝕜] [T
   [CompactIccSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousSMul 𝕜 E]
 
+/-- The union of the segments from `f x` to `g x` over a compact set is compact if `f` and `g` are
+continuous on it. -/
+theorem IsCompact.biUnion_segment_of_continuousOn {X : Type*} [TopologicalSpace X] {K : Set X}
+    {f g : X → E} (hK : IsCompact K) (hf : ContinuousOn f K) (hg : ContinuousOn g K) :
+    IsCompact (⋃ x ∈ K, segment 𝕜 (f x) (g x)) := by
+  have h : (⋃ x ∈ K, segment 𝕜 (f x) (g x)) =
+      (fun p : X × 𝕜 ↦ f p.1 + p.2 • (g p.1 - f p.1)) '' (K ×ˢ Icc (0 : 𝕜) 1) := by
+    ext y
+    simp only [segment_eq_image', mem_iUnion, mem_image, Prod.exists, mem_prod]
+    exact ⟨fun ⟨x, hx, t, ht, h⟩ ↦ ⟨x, t, ⟨hx, ht⟩, h⟩, fun ⟨x, t, ⟨hx, ht⟩, h⟩ ↦ ⟨x, hx, t, ht, h⟩⟩
+  rw [h]
+  have : ContinuousNeg E := ContinuousNeg.of_continuousConstSMul 𝕜 E
+  have : IsTopologicalAddGroup E := ⟨⟩
+  have hfst : MapsTo Prod.fst (K ×ˢ Icc (0 : 𝕜) 1) K := fun p hp ↦ hp.1
+  have hf := hf.comp continuousOn_fst hfst
+  exact (hK.prod isCompact_Icc).image_of_continuousOn
+    (hf.add (continuousOn_snd.smul ((hg.comp continuousOn_fst hfst).sub hf)))
+
 /-- The union of segments `[x₀, x]` from a fixed point `x₀` to the points of a compact set is
 compact. -/
 theorem IsCompact.biUnion_segment {K : Set E} (hK : IsCompact K) (x₀ : E) :
-    IsCompact (⋃ x ∈ K, segment 𝕜 x₀ x) := by
-  have heq : (⋃ x ∈ K, segment 𝕜 x₀ x) =
-      (fun p : E × 𝕜 ↦ x₀ + p.2 • (p.1 + -x₀)) '' (K ×ˢ Icc (0 : 𝕜) 1) := by
-    ext z
-    simp only [mem_iUnion, exists_prop, segment_eq_image', sub_eq_add_neg, mem_image, Prod.exists,
-      mem_prod]
-    exact ⟨fun ⟨x, hx, t, ht, hxt⟩ ↦ ⟨x, t, ⟨hx, ht⟩, hxt⟩,
-      fun ⟨x, t, ⟨hx, ht⟩, hxt⟩ ↦ ⟨x, hx, t, ht, hxt⟩⟩
-  rw [heq]
-  exact (hK.prod isCompact_Icc).image (by fun_prop)
+    IsCompact (⋃ x ∈ K, segment 𝕜 x₀ x) :=
+  hK.biUnion_segment_of_continuousOn continuousOn_const continuousOn_id
 
 /-- If a closed set `C` is disjoint from every segment `[x₀, x]` for `x ∈ s`, then `C` is disjoint
 from `[x₀, y]` for all `y` in a neighbourhood of `s`, with no compactness assumption on `s` or
@@ -283,6 +331,43 @@ theorem IsClosed.eventually_disjoint_segment {x₀ : E} {C s : Set E} (hC : IsCl
   exact hz (by simpa [sub_eq_add_neg] using hzC)
 
 end Segments
+
+/-- A preconnected subset of a closed segment `segment 𝕜 x y` that contains both endpoints contains
+the entire segment. -/
+theorem IsPreconnected.segment_subset {𝕜 E : Type*} [DivisionRing 𝕜] [LinearOrder 𝕜]
+    [AddRightMono 𝕜] [TopologicalSpace 𝕜] [OrderClosedTopology 𝕜] [CompactIccSpace 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E] [ContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {s : Set E} (hs : IsPreconnected s) {x y : E} (hx : x ∈ s) (hy : y ∈ s)
+    (hsub : s ⊆ segment 𝕜 x y) : segment 𝕜 x y ⊆ s := by
+  have : ZeroLEOneClass 𝕜 := by
+    obtain ⟨a, b, ha, hb, hab, -⟩ := hsub hx
+    exact ⟨hab ▸ hb.trans (le_add_of_nonneg_left ha)⟩
+  rcases eq_or_ne x y with rfl | hne
+  · simpa only [segment_same, singleton_subset_iff] using hx
+  let f : Icc (0 : 𝕜) 1 → E := fun t ↦ AffineMap.lineMap x y (t : 𝕜)
+  have hf_inj : Function.Injective f :=
+    (AffineMap.lineMap_injective 𝕜 hne).comp Subtype.val_injective
+  have hf : Continuous f := by
+    have : f = fun t : Icc (0 : 𝕜) 1 ↦ (t : 𝕜) • (y - x) + x :=
+      funext fun t ↦ AffineMap.lineMap_apply_module' x y (t : 𝕜)
+    rw [this]
+    fun_prop
+  have hrange : range f = segment 𝕜 x y :=
+    ((segment_eq_image_lineMap 𝕜 x y).trans (image_eq_range _ _)).symm
+  have hpre : IsPreconnected ((Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s)) :=
+    (hs.preimage_of_isClosedMap hf_inj hf.isClosedMap (hrange.symm ▸ hsub)).image _
+      continuous_subtypeVal.continuousOn
+  have h0 : (0 : 𝕜) ∈ (Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s) :=
+    ⟨⟨0, left_mem_Icc.2 zero_le_one⟩,
+      by simpa only [mem_preimage, f, AffineMap.lineMap_apply_zero] using hx, rfl⟩
+  have h1 : (1 : 𝕜) ∈ (Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s) :=
+    ⟨⟨1, right_mem_Icc.2 zero_le_one⟩,
+      by simpa only [mem_preimage, f, AffineMap.lineMap_apply_one] using hy, rfl⟩
+  intro z hz
+  rw [segment_eq_image_lineMap] at hz
+  obtain ⟨t, ht, rfl⟩ := hz
+  obtain ⟨t', ht', rfl⟩ := hpre.Icc_subset h0 h1 ht
+  exact ht'
 
 /-- The convex join of two compact sets is compact: it is the image of `s ×ˢ t ×ˢ [0, 1]` under
 `((a, b), θ) ↦ a + θ • (b - a)`. -/

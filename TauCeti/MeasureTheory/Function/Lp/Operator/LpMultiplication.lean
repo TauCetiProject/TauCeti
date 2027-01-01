@@ -11,10 +11,12 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import Mathlib.Order.Filter.IndicatorFunction
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Topology.Algebra.Indicator
 
 /-!
 # Operator-valued `L∞` multiplication operators on `Lᵖ`
@@ -49,7 +51,8 @@ Multiplication by the indicator of a measurable set `s` is the operator
 by zero (`TauCeti.extendByZeroRestrict_LpToLpRestrictCLM`), is the identity for `univ`,
 zero for `∅` and composes by intersection (`indicatorMultiplication_comp_indicatorMultiplication`),
 cut-offs to a set and its complement add up to the identity (`indicatorMultiplication_add_compl`),
-so their norms bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
+as do those to the members of a finite partition (`sum_indicatorMultiplication_eq`),
+so the norms of the former bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
 it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
@@ -62,11 +65,14 @@ almost disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_ae
 along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`)
 and cutoffs to their complements converge to the identity
 (`tendsto_indicatorMultiplication_compl`), cutoffs along `spanningSets μ` on a `σ`-finite space
-converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`),
+converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`), more generally
+cutoffs along sets which eventually contain almost every point exactly when `t` does converge to the
+cutoff to `t` (`tendsto_indicatorMultiplication`),
 almost-everywhere equal sets induce equal operators (`indicatorMultiplication_congr`) and
 conversely on finite-measure sets (`ae_eq_of_indicatorMultiplication_eq`,
 `indicatorMultiplication_inj`), and it is self-adjoint on `L²`
-(`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
+(`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`), where its quadratic form
+at `f` is the integral of `‖f‖²` over `s` (`inner_indicatorMultiplication_self`).
 
 Compare `MeasureTheory.Lp.multiplicationOperator` and `BoundedContinuousFunction.mulLp`.
 -/
@@ -407,6 +413,21 @@ theorem indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ)
   simpa [Set.compl_eq_univ_sdiff] using
     indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs .univ f
 
+/-- The cut-offs of an `Lᵖ` class to finitely many measurable sets which partition almost all of the
+space add up to the class. -/
+theorem sum_indicatorMultiplication_eq {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hAm : ∀ i, MeasurableSet (A i)) (hA : ∀ᵐ x ∂μ, ∃! i, x ∈ A i) (f : Lp E p μ) :
+    ∑ i, indicatorMultiplication 𝕜 p (hAm i) f = f := by
+  refine Lp.ext ?_
+  filter_upwards [hA, Lp.coeFn_fun_finsetSum Finset.univ fun i ↦
+    indicatorMultiplication 𝕜 p (hAm i) f,
+    ae_all_iff.2 fun i ↦ indicatorMultiplication_ae (𝕜 := 𝕜) (hAm i) f] with x hx h₁ h₂
+  obtain ⟨i, hi, huniq⟩ := hx
+  rw [h₁, Finset.sum_eq_single i, h₂ i, Set.indicator_of_mem hi]
+  · intro j _ hj
+    rw [h₂ j, Set.indicator_of_notMem fun hxj ↦ hj (huniq j hxj)]
+  · simp
+
 /-- The `Lᵖ` norm of a class is at most the sum of the norms of its cut-offs to a measurable set
 and to its complement. -/
 theorem norm_le_norm_indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ) :
@@ -492,38 +513,30 @@ theorem norm_indicatorMultiplication_add_rpow_of_aedisjoint (hp : p ≠ ∞) {t 
     exact Set.mem_of_indicator_ne_zero (hg ▸ hx : t.indicator g x ≠ 0)
 
 open Filter Topology in
+/-- **Convergence of cut-offs.** If almost every point eventually belongs to `s i` exactly when it
+belongs to `t`, then for `p < ∞` the cut-offs of an `Lᵖ` class to the sets `s i` converge to its
+cut-off to `t`. -/
+theorem tendsto_indicatorMultiplication {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (hp : p ≠ ∞) {s : ι → Set α} {t : Set α} (hs : ∀ i, MeasurableSet (s i)) (ht : MeasurableSet t)
+    (h : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ s i ↔ x ∈ t) (f : Lp E p μ) :
+    Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i) f) l
+      (𝓝 (indicatorMultiplication 𝕜 p ht f)) :=
+  TauCeti.tendsto_Lp_of_ae_tendsto_of_norm_le hp
+    (.of_forall fun i ↦ indicatorMultiplication_ae (hs i) f) (indicatorMultiplication_ae ht f)
+    (Lp.memLp f).norm (.of_forall fun _ ↦ .of_forall fun _ ↦ norm_indicator_le_norm_self _ _)
+    (h.mono fun _ hx ↦ tendsto_indicator_apply_of_eventually_mem_iff hx)
+
+open Filter Topology in
 /-- **Cut-offs to shrinking sets.** Cutting an `Lᵖ` class, `p < ∞`, off to the sets of a decreasing
-family with empty intersection gives classes whose norms tend to zero: the `p`-th powers of the
-norms are the measures of the sets for the finite measure `‖f‖ᵖ μ`. -/
+family with empty intersection gives classes whose norms tend to zero. -/
 theorem tendsto_norm_indicatorMultiplication {ι : Type*} [Preorder ι]
     [IsCountablyGenerated (atTop : Filter ι)] (hp : p ≠ ∞) {s : ι → Set α}
     (hs : ∀ i, MeasurableSet (s i)) (hanti : Antitone s) (hempty : ⋂ i, s i = ∅)
     (f : Lp E p μ) :
     Tendsto (fun i ↦ ‖indicatorMultiplication 𝕜 p (hs i) f‖) atTop (𝓝 0) := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · rw [atTop.filter_eq_bot_of_isEmpty]
-    exact tendsto_bot
-  have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one (Fact.out : 1 ≤ p)).ne'
-  have hpos : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp)
-  -- The `p`-th powers of the norms are the measures of the sets for `‖f‖ᵖ μ`.
-  set ν := μ.withDensity fun x ↦ ‖f x‖ₑ ^ p.toReal
-  have hν (i : ι) :
-      ‖indicatorMultiplication 𝕜 p (hs i) f‖ = (ν (s i) ^ (1 / p.toReal)).toReal := by
-    rw [Lp.norm_def, eLpNorm_congr_ae (indicatorMultiplication_ae (hs i) f),
-      eLpNorm_indicator_eq_eLpNorm_restrict (hs i).nullMeasurableSet,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (Lp.aestronglyMeasurable f).restrict,
-      withDensity_apply _ (hs i)]
-  have hfin : ν (s i₀) ≠ ∞ := by
-    refine ne_top_of_le_ne_top ?_ (measure_mono (Set.subset_univ _))
-    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    exact (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp (Lp.eLpNorm_lt_top f)).ne
-  have h := tendsto_measure_iInter_atTop (μ := ν) (fun i ↦ (hs i).nullMeasurableSet) hanti
-    ⟨i₀, hfin⟩
-  rw [hempty, measure_empty] at h
-  have h' := ((ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto 0).comp h
-  rw [ENNReal.zero_rpow_of_pos hpos] at h'
-  simp only [hν]
-  simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h'
+  have h (x : α) : ∀ᶠ i in atTop, x ∈ s i ↔ x ∈ (∅ : Set α) := by
+    simpa [EventuallyEq, hempty] using hanti.indicator_eventuallyEq_iInter s (1 : α → ℕ) x
+  simpa using (tendsto_indicatorMultiplication (𝕜 := 𝕜) hp hs .empty (.of_forall h) f).norm
 
 open Filter Topology in
 /-- **Cut-offs to growing sets.** Cutting an `Lᵖ` class `f`, `p < ∞`, off to the complements of
@@ -547,18 +560,10 @@ theorem tendsto_indicatorMultiplication_spanningSets [SigmaFinite μ] (hp : p �
     (f : Lp E p μ) :
     Tendsto (fun n ↦ indicatorMultiplication 𝕜 p (measurableSet_spanningSets μ n) f)
       atTop (𝓝 f) := by
-  have hmem (n : ℕ) : MemLp ((spanningSets μ n).indicator ⇑f) p μ :=
-    (Lp.memLp f).indicator (measurableSet_spanningSets μ n).nullMeasurableSet
-  have heq (n : ℕ) : indicatorMultiplication 𝕜 p (measurableSet_spanningSets μ n) f =
-      (hmem n).toLp _ :=
-    Lp.ext <| (indicatorMultiplication_ae (measurableSet_spanningSets μ n) f).trans
-      (hmem n).coeFn_toLp.symm
-  simp_rw [heq]
-  refine TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le hp hmem
-    EventuallyEq.rfl (fun n ↦ .of_forall fun x ↦ norm_indicator_le_norm_self _ _) ?_
-  refine .of_forall fun x ↦ tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_mem_spanningSets μ x] with n hn
-  exact (Set.indicator_of_mem hn _).symm
+  have h (x : α) : ∀ᶠ n in atTop, x ∈ spanningSets μ n ↔ x ∈ (Set.univ : Set α) :=
+    (eventually_mem_spanningSets μ x).mono fun n hn ↦ iff_of_true hn (Set.mem_univ x)
+  simpa using tendsto_indicatorMultiplication (𝕜 := 𝕜) hp (measurableSet_spanningSets μ) .univ
+    (.of_forall h) f
 
 end Indicator
 
@@ -574,6 +579,20 @@ theorem inner_indicatorMultiplication_left (hs : MeasurableSet s) (f g : Lp E 2 
   filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
     indicatorMultiplication_ae (𝕜 := 𝕜) hs g] with x hf hg
   by_cases hx : x ∈ s <;> simp [hf, hg, hx]
+
+/-- The quadratic form of multiplication by the indicator of `s` on `L²` is the mass of `s` for the
+measure `‖f‖² μ`: `⟪f, 1_s f⟫ = ∫_s ‖f‖² dμ`. -/
+theorem inner_indicatorMultiplication_self (hs : MeasurableSet s) (f : Lp E 2 μ) :
+    ⟪f, indicatorMultiplication 𝕜 2 hs f⟫_𝕜 =
+      (((μ.withDensity fun x ↦ ‖f x‖ₑ ^ 2) s).toReal : 𝕜) := by
+  have h : (fun x ↦ ⟪f x, indicatorMultiplication 𝕜 2 hs f x⟫_𝕜) =ᵐ[μ]
+      s.indicator fun x ↦ ((‖f x‖ₑ ^ 2).toReal : 𝕜) := by
+    filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f] with x hx
+    by_cases hxs : x ∈ s <;> simp [hx, hxs, inner_self_eq_norm_sq_to_K]
+  have hmeas : AEMeasurable (fun x ↦ ‖f x‖ₑ ^ 2) (μ.restrict s) :=
+    ((Lp.aestronglyMeasurable f).eNorm.pow_const 2).restrict
+  rw [L2.inner_def, integral_congr_ae h, integral_indicator hs, integral_ofReal,
+    withDensity_apply _ hs, integral_toReal hmeas (ae_of_all _ fun x ↦ by simp)]
 
 /-- Postcomposition by a skew-adjoint operator `J` (`⟪J u, v⟫ = -⟪u, J v⟫`) is skew-adjoint on
 `L²`: `⟪J ∘ f, g⟫ = -⟪f, J ∘ g⟫`. -/

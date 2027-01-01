@@ -37,8 +37,12 @@ and `schemeRankLocusHomEquiv` to identify the schemes on arbitrary affine points
 * `LinearMap.ker_grassmannianStableComap`: its scheme-theoretic image ideal.
 * `Module.Grassmannian.exists_comp_grassmannianComap_eq_iff`: the image on arbitrary affine
   points is exactly containment of the base change of `ker f` in the kernel.
+* `Module.Grassmannian.schemeIsoOfLinearEquiv_hom_comp_grassmannianComap`: the inverse image
+  along a surjection, composed with the isomorphism induced by a linear equivalence.
 * `IsBaseChange.grassmannianComap_comp_grassmannianSchemeHom`: the closed immersion commutes
   with base change along a ring map.
+* `IsBaseChange.grassmannianSchemeHom_eq_grassmannianComap`: for an isomorphism of modules the
+  closed immersion is the comparison of a base change along the identity.
 
 ## References
 
@@ -275,6 +279,29 @@ theorem exists_comp_grassmannianComap_eq_iff {A : Type u} [CommRing A] [Algebra 
   rintro ⟨c, hc⟩
   exact hiff.mp (hc ▸ c.le_ker_comp _)
 
+/-- For a surjection `f : L → M'` and linear equivalences `e : M ≃ M'` and `e' : M ≃ L` with
+`f ∘ e' = e`, the isomorphism of Grassmannians induced by `e` followed by the inverse image along
+`f` is the isomorphism induced by `e'`. -/
+@[reassoc]
+theorem schemeIsoOfLinearEquiv_hom_comp_grassmannianComap {M' L : Type u} [AddCommGroup M']
+    [Module R M'] [AddCommGroup L] [Module R L] (e : M ≃ₗ[R] M') (e' : M ≃ₗ[R] L)
+    (f : L →ₗ[R] M') (hf : Function.Surjective f) (h : f ∘ₗ e'.toLinearMap = e.toLinearMap) :
+    (schemeIsoOfLinearEquiv k e).hom ≫ f.grassmannianComap hf k =
+      (schemeIsoOfLinearEquiv k e').hom := by
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  rw [toSchemeHom_comp_schemeIsoOfLinearEquiv_hom_assoc, toSchemeHom_comp_grassmannianComap,
+    toSchemeHom_comp_schemeIsoOfLinearEquiv_hom]
+  refine congrArg toSchemeHom ?_
+  ext x
+  obtain ⟨x, rfl⟩ := (e'.baseChange R A M L).surjective x
+  have hx : f.baseChange A (e'.baseChange R A M L x) = e.baseChange R A M M' x := by
+    have := congrArg (LinearMap.baseChange A) h
+    rw [LinearMap.baseChange_comp] at this
+    exact LinearMap.congr_fun this x
+  rw [toSubmodule_comap, Submodule.mem_comap, hx, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
+    Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+
 end Module.Grassmannian
 
 namespace IsBaseChange
@@ -317,5 +344,14 @@ theorem grassmannianComap_comp_grassmannianSchemeHom (p : M →ₗ[R] P)
   | tmul a m =>
     rw [LinearMap.baseChange_tmul, h, cancelBaseChange_tmul, cancelBaseChange_tmul,
       LinearMap.baseChange_tmul]
+
+/-- For an isomorphism `f : M → P` of `R`-modules, seen as a base change along the identity of `R`,
+the comparison `G(k, P) ⟶ G(k, M)` is the closed immersion that `f` induces as a surjection. -/
+theorem grassmannianSchemeHom_eq_grassmannianComap {f : M →ₗ[R] P} (hf : IsBaseChange R f)
+    (hs : Function.Surjective f) (k : ℕ) :
+    hf.grassmannianSchemeHom k = f.grassmannianComap hs k := by
+  simpa only [LinearMap.grassmannianComap_id, grassmannianSchemeHom_refl, Category.id_comp] using
+    hf.grassmannianComap_comp_grassmannianSchemeHom (ofEquiv (LinearEquiv.refl R P)) f hs
+      LinearMap.id Function.surjective_id (fun _ ↦ rfl) k
 
 end IsBaseChange

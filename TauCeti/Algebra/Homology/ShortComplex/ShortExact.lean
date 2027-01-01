@@ -57,12 +57,17 @@ simultaneously.
   `0 ⟶ image g ⟶ Y ⟶ cokernel g ⟶ 0` of a morphism `g : X ⟶ Y` is short exact.
 * `CategoryTheory.ShortComplex.ShortExact.biprod`: a componentwise binary direct sum of short
   exact sequences is short exact.
+* `CategoryTheory.ShortComplex.ShortExact.biprod_map_id`: adding an object to the first two terms
+  of a short exact sequence keeps it short exact.
 * `CategoryTheory.ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono`: precomposing the first map
   of an exact sequence with an epimorphism and postcomposing the second with a monomorphism keeps
   it exact.
 * `CategoryTheory.ShortComplex.ShortExact.of_isColimit_cokernelCofork`: the cokernel of a morphism
   of short exact sequences whose third component is a monomorphism is short exact; the source
   only needs to be exact with an epimorphic second map.
+* `CategoryTheory.ShortComplex.ShortExact.of_isLimit_kernelFork`: dually, the kernel of a morphism
+  of short exact sequences whose first component is an epimorphism is short exact; the target only
+  needs to be exact with a monomorphic first map.
 * `CategoryTheory.Functor.cokernelMapFToMapX₃`: for a functor `G` and a short complex
   `X ⟶ I ⟶ Q`, the morphism `coker (G X ⟶ G I) ⟶ G Q`, with
   `CategoryTheory.Functor.shortExact_cokernelMapFToMapX₃` the short exactness of
@@ -336,11 +341,34 @@ lemma Exact.shortExact_cokernelDesc_kernelLift {D : Type u} [Category.{v} D] [Pr
   apply (exact_mk_epi_comp_iff (cokernel.π a) _ _ (by simp) h₁).1
   simpa only [cokernel.π_desc] using hS
 
-/-- A componentwise direct sum of short exact sequences is short exact. -/
-lemma ShortExact.biprod {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact) :
-    (S.biprod T).ShortExact :=
-  ((TauCeti.IsKernelCokernelPair.of_shortExact hS).biprod
-    (TauCeti.IsKernelCokernelPair.of_shortExact hT)).shortExact
+omit [Abelian C] in
+/-- A componentwise direct sum of short exact sequences in a balanced preadditive category is
+short exact. -/
+lemma ShortExact.biprod [Preadditive C] [Balanced C] [HasBinaryBiproducts C]
+    {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact) : (S.biprod T).ShortExact := by
+  -- The homology of the exact sequence `S` is a zero object.
+  obtain ⟨_, hz⟩ := hS.exact.condition
+  have := hz.hasZeroObject
+  have h := (TauCeti.IsKernelCokernelPair.of_shortExact hS).biprod
+    (TauCeti.IsKernelCokernelPair.of_shortExact hT)
+  have := h.hasHomology
+  exact h.shortExact
+
+omit [Abelian C] in
+/-- Adding an object `U` to the first two terms of a short exact sequence `0 → X₁ → X₂ → X₃ → 0`
+gives the short exact sequence `0 → X₁ ⊞ U → X₂ ⊞ U → X₃ → 0`: it is the direct sum with the
+split sequence `0 → U → U → 0 → 0`. -/
+lemma ShortExact.biprod_map_id [Preadditive C] [Balanced C] [HasBinaryBiproducts C]
+    {S : ShortComplex C} (hS : S.ShortExact) (U : C) :
+    (ShortComplex.mk (biprod.map S.f (𝟙 U)) (biprod.fst ≫ S.g) (by ext <;> simp)).ShortExact := by
+  -- The homology `h.left.H` of the exact sequence `S` is a zero object.
+  obtain ⟨h, hz⟩ := hS.exact.condition
+  have := hz.hasZeroObject
+  have hB : (ShortComplex.mk (biprod.map S.f (𝟙 U)) (biprod.map S.g (0 : U ⟶ h.left.H))
+      (by ext <;> simp)).ShortExact := hS.biprod (Splitting.ofIsIsoOfIsZero
+    (ShortComplex.mk (𝟙 U) (0 : U ⟶ h.left.H) (by simp)) inferInstance hz).shortExact
+  refine shortExact_of_iso ?_ hB
+  exact isoMk (Iso.refl _) (Iso.refl _) (isoBiprodZero hz).symm (by simp) (by simp)
 
 /-- Exactness of a short complex of functors is checked objectwise. -/
 lemma exact_of_forall_evaluation {J : Type*} [Category* J] (S : ShortComplex (J ⥤ C))
@@ -407,6 +435,32 @@ lemma ShortExact.of_isColimit_cokernelCofork {L₁ L₂ L₃ : ShortComplex C} (
       mono_L₂_f := h₂.mono_f }
   have hδ : S.δ = 0 := (KernelFork.IsLimit.isZero_of_mono S.h₀τ₃).eq_of_src _ _
   exact ShortExact.mk' S.L₃_exact (S.L₂'_exact.mono_g hδ) S.epi_L₃_g
+
+/-- **The kernel of a morphism from a short exact sequence.** Let `v : L₁ ⟶ L₂` be a morphism from a
+short exact sequence `L₁` to an exact sequence `L₂` whose first map is a monomorphism, and suppose
+that the first component of `v` is an epimorphism. Then the kernel `L₀` of `v`, computed
+componentwise, is short exact. This is the snake lemma in the case where the cokernel of the first
+component, and hence the connecting morphism, vanishes. -/
+lemma ShortExact.of_isLimit_kernelFork {L₀ L₁ L₂ : ShortComplex C} (h₁ : L₁.ShortExact)
+    (h₂ : L₂.Exact) [Mono L₂.f] (v : L₁ ⟶ L₂) [Epi v.τ₁] (i : L₀ ⟶ L₁) (w : i ≫ v = 0)
+    (hi : IsLimit (KernelFork.ofι i w)) : L₀.ShortExact := by
+  have := h₁.mono_f
+  let S : SnakeInput C :=
+    { L₀ := L₀
+      L₁ := L₁
+      L₂ := L₂
+      L₃ := cokernel v
+      v₀₁ := i
+      v₁₂ := v
+      v₂₃ := cokernel.π v
+      h₀ := hi
+      h₃ := cokernelIsCokernel v
+      L₁_exact := h₁.exact
+      epi_L₁_g := h₁.epi_g
+      L₂_exact := h₂
+      mono_L₂_f := inferInstance }
+  have hδ : S.δ = 0 := (CokernelCofork.IsColimit.isZero_of_epi S.h₃τ₁).eq_of_tgt _ _
+  exact ShortExact.mk' S.L₀_exact S.mono_L₀_f (S.L₁'_exact.epi_f hδ)
 
 /-- An exact sequence `A₁ ⟶ X₂ ⟶ A₂` stays exact after precomposing its first map with an
 epimorphism `X₁ ⟶ A₁` and postcomposing its second map with a monomorphism `A₂ ⟶ X₃`. -/

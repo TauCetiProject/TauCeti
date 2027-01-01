@@ -55,6 +55,8 @@ isomorphic complexes (`TauCeti.PlumbingCube.signedWeightedBoundary_comp_dimensio
   `dimensionSign`.
 * `TauCeti.PlumbingCube.finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero`: for finitely
   many directions a cube is a face of finitely many cubes.
+* `TauCeti.PlumbingCube.signedWeightedBoundaryOnGenerator_apply_eq_sum`: the coefficient of a cube
+  in the boundary of another, as a sum over the directions, from the two cofaces in each direction.
 * `TauCeti.PlumbingCube.signedWeightedBoundary_mapRange`: naturality in the coefficient ring.
 
 ## References
@@ -71,7 +73,9 @@ namespace TauCeti
 
 namespace PlumbingCube
 
-variable {V : Type*} [LinearOrder V] (R : Type*) [CommRing R]
+section FaceMonotone
+
+variable {V : Type*} [DecidableEq V]
 
 /-- A cube weight is face monotone when the weight of each codimension-one face of a cube, lower
 or upper, is at most the weight of the cube. The drops in weight are then natural numbers, the
@@ -86,6 +90,10 @@ theorem isFaceMonotone_iff (w : PlumbingCube V → ℤ) :
     IsFaceMonotone w ↔ ∀ (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions),
       w (C.lowerFace v hv) ≤ w C ∧ w (C.upperFace v hv) ≤ w C :=
   Iff.rfl
+
+end FaceMonotone
+
+variable {V : Type*} [LinearOrder V] (R : Type*) [CommRing R]
 
 /-- The oriented weighted boundary of one plumbing cube over `R[U]`: for every direction `v` of the
 cube, in position `i`, the term `(-1) ^ i` times the lower face minus the upper face, each with the
@@ -404,6 +412,30 @@ theorem signedWeightedBoundary_comp_dimensionSign (w : PlumbingCube V → ℤ) :
 
 /-! ### Cofaces of a cube -/
 
+/-- The cube `(x, S \ {v})`, for `v ∈ S`, is `D` exactly when `D = (y, T)` with `v ∉ T` and
+`(x, S)` is the coface `(y, T ∪ {v})` of `D`, of which `D` is the lower face in the direction
+`v`. -/
+private theorem mem_directions_and_eq_mk_erase_iff {C D : PlumbingCube V} {v : V} :
+    (v ∈ C.directions ∧ D = ⟨C.base, C.directions.erase v⟩) ↔
+      v ∉ D.directions ∧ C = ⟨D.base, insert v D.directions⟩ := by
+  constructor
+  · rintro ⟨hv, rfl⟩
+    simp [Finset.insert_erase hv]
+  · rintro ⟨hv, rfl⟩
+    simp [Finset.erase_insert hv]
+
+/-- The cube `(x + E_v, S \ {v})`, for `v ∈ S`, is `D` exactly when `D = (y, T)` with `v ∉ T` and
+`(x, S)` is the coface `(y - E_v, T ∪ {v})` of `D`, of which `D` is the upper face in the direction
+`v`. -/
+private theorem mem_directions_and_eq_mk_add_erase_iff {C D : PlumbingCube V} {v : V} :
+    (v ∈ C.directions ∧ D = ⟨C.base + Pi.single v 1, C.directions.erase v⟩) ↔
+      v ∉ D.directions ∧ C = ⟨D.base - Pi.single v 1, insert v D.directions⟩ := by
+  constructor
+  · rintro ⟨hv, rfl⟩
+    simp [Finset.insert_erase hv]
+  · rintro ⟨hv, rfl⟩
+    simp [Finset.erase_insert hv]
+
 section Cofaces
 
 variable [Finite V]
@@ -422,22 +454,16 @@ private theorem mem_cofaces_of_apply_ne_zero {w : PlumbingCube V → ℤ} {C D :
     (h : signedWeightedBoundaryOnGenerator R w C D ≠ 0) : C ∈ cofaces D := by
   classical
   have := Fintype.ofFinite V
-  rw [signedWeightedBoundaryOnGenerator_def, _root_.sum_apply] at h
-  obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply] at h
+  obtain ⟨v, hv, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   simp only [cofaces, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_insert, Finset.mem_singleton]
-  by_cases h₁ : C.lowerFace v hv = D
-  · subst h₁
-    refine ⟨v, by simp, Or.inl ?_⟩
-    ext1
-    · simp
-    · simp [Finset.insert_erase hv]
-  by_cases h₂ : C.upperFace v hv = D
-  · subst h₂
-    refine ⟨v, by simp, Or.inr ?_⟩
-    ext1
-    · simp
-    · simp [Finset.insert_erase hv]
+  by_cases h₁ : D = ⟨C.base, C.directions.erase v⟩
+  · obtain ⟨hvD, hC⟩ := mem_directions_and_eq_mk_erase_iff.1 ⟨hv, h₁⟩
+    exact ⟨v, hvD, Or.inl hC⟩
+  by_cases h₂ : D = ⟨C.base + Pi.single v 1, C.directions.erase v⟩
+  · obtain ⟨hvD, hC⟩ := mem_directions_and_eq_mk_add_erase_iff.1 ⟨hv, h₂⟩
+    exact ⟨v, hvD, Or.inr hC⟩
   simp [h₁, h₂] at hne
 
 /-- **Every cube is a face of only finitely many cubes.** The cubes `C` whose oriented weighted
@@ -448,6 +474,47 @@ theorem finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero (w : Plumbi
   (cofaces D).finite_toSet.subset fun _ hC => mem_cofaces_of_apply_ne_zero hC
 
 end Cofaces
+
+section Components
+
+variable [Fintype V]
+
+/-- **The coefficients of the oriented weighted boundary, from the cofaces.** The coefficient of a
+cube `D` in the oriented weighted boundary of a cube `C`, as a sum over all directions `v`: only the
+directions `v` not in `D` for which `C` is one of the two cofaces `(y, T ∪ {v})` and
+`(y - E_v, T ∪ {v})` of `D = (y, T)` in the direction `v` contribute. -/
+theorem signedWeightedBoundaryOnGenerator_apply_eq_sum (w : PlumbingCube V → ℤ)
+    (C D : PlumbingCube V) [DecidableEq (PlumbingCube V)] :
+    signedWeightedBoundaryOnGenerator R w C D =
+      ∑ v ∈ D.directionsᶜ, (-1) ^ C.directionIndex v *
+        ((if C = ⟨D.base, insert v D.directions⟩ then X ^ (w C - w D).toNat else 0) -
+          if C = ⟨D.base - Pi.single v 1, insert v D.directions⟩ then
+            X ^ (w C - w D).toNat else 0) := by
+  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply, ← Fintype.sum_ite_mem,
+    ← Fintype.sum_ite_mem D.directionsᶜ]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  simp only [smul_apply, sub_apply, Finsupp.single_apply, smul_eq_mul, Finset.mem_compl]
+  -- The nested conditions on the two sides agree by the description of the cofaces.
+  have key {p q r t : Prop} [Decidable p] [Decidable q] [Decidable r] [Decidable t]
+      {a b : R[X]} (h : p ∧ q ↔ r ∧ t) (hab : q → a = b) :
+      (if p then (if q then a else 0) else 0) = if r then (if t then b else 0) else 0 := by
+    grind
+  have h₁ := key (a := X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat)
+    (b := X ^ (w C - w D).toNat)
+    (mem_directions_and_eq_mk_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
+  have h₂ := key (a := X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)
+    (b := X ^ (w C - w D).toNat)
+    (mem_directions_and_eq_mk_add_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
+  have key' {p r : Prop} [Decidable p] [Decidable r] {a b a' b' s : R[X]}
+      (h₁ : (if p then a else 0) = if r then a' else 0)
+      (h₂ : (if p then b else 0) = if r then b' else 0) :
+      (if p then s * (a - b) else 0) = if r then s * (a' - b') else 0 := by
+    rw [← mul_ite_zero, ← mul_ite_zero]
+    congr 1
+    split_ifs at * <;> grind
+  exact key' h₁ h₂
+
+end Components
 
 /-! ### Change of coefficients -/
 

@@ -19,6 +19,11 @@ and every power of `I`; an isomorphism preserves membership in each power in bot
 For the additive law on an ideal of topologically nilpotent elements, the coordinate
 identifies this subgroup with the ordinary additive group of `I`.
 
+Points congruent modulo `I` for the formal group law have congruent coordinates
+(`FormalGroup.val_sub_val_mem_of_sub_mem_idealPointSubgroup`), and a homomorphism whose linear
+coefficient lies in an ideal `K` carries points in `K ^ n` to points in `K ^ (n + 1)` for `n ≥ 1`
+(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_mem_mul_sup`).
+
 These restrictions allow integral formal coordinates, such as an integral logarithm, to
 identify groups on a specified ideal rather than just on all topologically nilpotent elements.
 
@@ -82,6 +87,13 @@ theorem range_val_idealPointSubgroup (F : FormalGroup R) (I : Ideal A) :
   · rintro ⟨hs, hnil⟩
     exact ⟨⟨⟨s, hnil⟩, (F.mem_idealPointSubgroup I ⟨s, hnil⟩).2 hs⟩, rfl⟩
 
+/-- Two points whose difference in the formal group has coordinate in the ideal `I` have
+coordinates congruent modulo `I`. The ideal need not be closed. -/
+theorem val_sub_val_mem_of_sub_mem_idealPointSubgroup (F : FormalGroup R) {I : Ideal A}
+    {x y : F.TopNilpotentPoint A} (h : x - y ∈ F.idealPointSubgroup I) : x.val - y.val ∈ I := by
+  exact I.mem_of_dvd (TopNilpotentPoint.associated_val_sub F x y).dvd
+    ((F.mem_idealPointSubgroup I _).1 h)
+
 end FormalGroup
 
 namespace Ideal
@@ -139,6 +151,22 @@ theorem val_toTopNilpotentPointHom_mem (f : FormalGroupHom F G)
     x.hasEval f.zero_constantCoeff
   rw [val_toTopNilpotentPointHom, ← PowerSeries.coe_aeval x.hasEval, hc]
   exact I.mul_mem_right c hx
+
+/-- Let `K` be an ideal containing the linear coefficient of a formal-group homomorphism and
+containing `J`. If the coordinate of a point lies in `J + U`, then the coordinate of its image lies
+in `K J + U`. -/
+theorem val_toTopNilpotentPointHom_mem_mul_sup (f : FormalGroupHom F G) {K J U : Ideal A}
+    (hf : algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) ∈ K) (hJ : J ≤ K)
+    {x : F.TopNilpotentPoint A} (hx : x.val ∈ J ⊔ U) :
+    (f.toTopNilpotentPointHom A x).val ∈ K * J ⊔ U := by
+  obtain ⟨c, hc⟩ := f.exists_val_toTopNilpotentPointHom_eq x
+  have hmul {b : A} (hb : b ∈ K ⊔ U) : b * x.val ∈ K * J ⊔ U := by
+    refine (Ideal.sup_mul _ _ _).le.trans (sup_le ?_ (Ideal.mul_le_left.trans le_sup_right))
+      (Ideal.mul_mem_mul hb hx)
+    exact (Ideal.mul_sup _ _ _).le.trans (sup_le_sup_left Ideal.mul_le_right _)
+  rw [hc, pow_two]
+  exact add_mem (hmul (Ideal.mem_sup_left hf)) <|
+    Ideal.mul_mem_right _ _ (hmul (sup_le_sup_right hJ U hx))
 
 /-- The action of a formal-group homomorphism on points restricts to each ideal. -/
 noncomputable def toIdealPointHom (f : FormalGroupHom F G) (I : Ideal A) :

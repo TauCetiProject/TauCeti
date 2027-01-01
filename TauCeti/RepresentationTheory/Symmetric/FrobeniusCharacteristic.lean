@@ -40,6 +40,10 @@ into the second, which is Frobenius's formula; its character-pairing form
 `∑_π χ^μ(π) ψ^ν(π) = n! K_{μν}` (`TauCeti.sum_spechtChar_mul_char_permutationModule`) gives the
 inverse directly.
 
+Grouping permutations by cycle type gives `ch(f) = ∑_ρ (f(ρ) / z_ρ) p_ρ`. For the inverse formula
+we can keep the class sizes `n! / z_ρ` in `ℕ` and then map them to the coefficient ring, so the
+grouped identity still holds when `n!` is not invertible.
+
 ## Main definitions
 
 * `TauCeti.frobeniusCharacteristic`: the basis-preserving linear equivalence to symmetric
@@ -54,10 +58,13 @@ inverse directly.
 * `TauCeti.psumPart_eq_sum_spechtCharValue_smul_schurPoly`: **Frobenius's formula**
   `p_ρ = ∑_λ χ^λ(ρ) s_λ`.
 * `TauCeti.sum_spechtChar_smul_psumPart`: **its inverse**, `∑_π χ^μ(π) p_{ρ(π)} = n! s_μ`.
+* `TauCeti.factorial_smul_schurPoly_eq_sum_psumPart`: the inverse grouped by cycle type, with
+  `TauCeti.schurPoly_eq_sum_smul_psumPart` its normalized form when `n!` is a unit.
 * `TauCeti.sum_characterPairing_smul_schurPoly`: the cycle-type formula in every alphabet,
   `∑_μ ⟨χ^μ, f⟩ s_μ = (1 / n!) ∑_π f(π) p_{ρ(π)}`.
-* `TauCeti.frobeniusCharacteristic_eq_sum_psumPart`: **the cycle-type formula** for the
-  Frobenius characteristic.
+* `TauCeti.frobeniusCharacteristic_eq_sum_psumPart` and
+  `TauCeti.frobeniusCharacteristic_eq_sum_div_zPart_smul_psumPart`: **the cycle-type formula**
+  for the Frobenius characteristic, summed over permutations and over partitions respectively.
 * `TauCeti.hallInner_psumPart_schurPolyBasis`: for the Hall inner product `TauCeti.hallInner`,
   `⟨p_ρ, s_μ⟩ = χ^μ(ρ)`.
 * `TauCeti.hallInner_psumPart`: **the power sums are orthogonal**, `⟨p_ρ, p_ρ'⟩ = z_ρ δ_{ρρ'}`.
@@ -66,10 +73,9 @@ inverse directly.
 
 ## References
 
-* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Chapter I, Section 7,
-  where the power sums are expanded in the Schur functions with the characters of `Sₙ` as
-  coefficients and the characteristic map is shown to be an isometry; and Section 4 for the
-  orthogonality of the power sums.
+* [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
+  Section 7, especially (7.2) for the characteristic map and its class-size weights, and the
+  expansions between power sums and Schur functions; Section 4 for power-sum orthogonality.
 * W. Fulton and J. Harris, *Representation Theory: A First Course* (1991), Lecture 4, §4.1
   (Frobenius's formula) and Appendix A.
 -/
@@ -101,28 +107,6 @@ theorem frobeniusCharacteristic_spechtCharacter (h : n ≤ Fintype.card σ) (μ 
   simpa only [partitionEquivSchurIndex_apply] using
     coe_schurPolyBasis (partitionEquivSchurIndex σ n h μ)
 
-/-- The Schur coordinate of a Frobenius characteristic is the pairing with the corresponding
-Specht character. -/
-@[simp]
-theorem schurPolyBasis_repr_frobeniusCharacteristic (h : n ≤ Fintype.card σ)
-    (f : ClassFunction ℂ (Equiv.Perm (Fin n)))
-    (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
-    (schurPolyBasis σ ℂ n).repr (frobeniusCharacteristic σ n h f) μ =
-      ClassFunction.characterPairing (ClassFunction.ofCharacter (spechtModuleℂ μ.val).ρ) f := by
-  let e := partitionEquivSchurIndex σ n h
-  have hμ : e μ.val = μ := by
-    apply Subtype.ext
-    exact partitionEquivSchurIndex_apply σ n h μ.val
-  conv_lhs => rw [← hμ]
-  rw [frobeniusCharacteristic]
-  have hrepr := Module.Basis.repr_reindex_apply (schurPolyBasis σ ℂ n)
-    ((spechtCharacterBasis n).equiv (schurPolyBasis σ ℂ n) e f) e.symm μ.val
-  simp only [Equiv.symm_symm] at hrepr
-  rw [← hrepr]
-  rw [← Module.Basis.map_equiv (spechtCharacterBasis n) (schurPolyBasis σ ℂ n) e]
-  simp only [Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  exact spechtCharacterBasis_repr f μ.val
-
 /-- The Schur coefficient of a class function under the Frobenius characteristic is its
 character pairing with the corresponding Specht character. This gives an explicit formula for
 the map on arbitrary class functions. -/
@@ -135,6 +119,16 @@ theorem frobeniusCharacteristic_apply (h : n ≤ Fintype.card σ)
           schurPoly σ ℂ μ := by
   conv_lhs => rw [← (spechtCharacterBasis n).sum_repr f]
   simp [spechtCharacterBasis_repr, frobeniusCharacteristic_spechtCharacter]
+
+/-- The Schur coordinate of a Frobenius characteristic is the pairing with the corresponding
+Specht character. -/
+@[simp]
+theorem schurPolyBasis_repr_frobeniusCharacteristic (h : n ≤ Fintype.card σ)
+    (f : ClassFunction ℂ (Equiv.Perm (Fin n)))
+    (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
+    (schurPolyBasis σ ℂ n).repr (frobeniusCharacteristic σ n h f) μ =
+      ClassFunction.characterPairing (ClassFunction.ofCharacter (spechtModuleℂ μ.val).ρ) f :=
+  schurPolyBasis_repr_of_coe_eq_sum (frobeniusCharacteristic_apply σ h f) μ
 
 end Characteristic
 
@@ -183,6 +177,50 @@ theorem sum_spechtChar_smul_psumPart (μ : n.Partition) :
   congr 1
   exact sum_spechtChar_mul_char_permutationModule μ ν
 
+/-- Group the weighted power-sum products by conjugacy class, counting fixed points as
+parts of size one. The class size `n! / z_ρ` is computed before casting to `S`. -/
+private theorem sum_smul_psumPart_partition {S : Type*} [CommSemiring S] (w : n.Partition → S) :
+    ∑ π : Perm (Fin n), w ((partitionEquivConjClasses n).symm (ConjClasses.mk π)) •
+        psumPart σ S π.partition =
+      ∑ ρ : n.Partition, (((n.factorial / zPart ρ : ℕ) : S) * w ρ) • psumPart σ S ρ := by
+  simpa only [psumPart_partitionEquivConjClasses_symm_mk, mul_smul, Nat.cast_smul_eq_nsmul] using
+    sum_partitionEquivConjClasses_symm_mk fun ρ ↦ w ρ • psumPart σ S ρ
+
+/-- **The integral inverse Frobenius formula**, grouped by cycle type:
+`n! s_μ = ∑_ρ (n! / z_ρ) χ^μ(ρ) p_ρ`. The quotient is exact in `ℕ`
+(`TauCeti.zPart_dvd_factorial`), so this holds in every characteristic and every finite alphabet. -/
+theorem factorial_smul_schurPoly_eq_sum_psumPart (μ : n.Partition) :
+    (n.factorial : R) • schurPoly σ R μ =
+      ∑ ρ : n.Partition, (((n.factorial / zPart ρ : ℕ) : R) * (spechtCharValue μ ρ : R)) •
+        psumPart σ R ρ := by
+  rw [Nat.cast_smul_eq_nsmul, ← sum_spechtChar_smul_psumPart,
+    ← sum_smul_psumPart_partition (fun ρ => (spechtCharValue μ ρ : R))]
+  simp only [← spechtChar_eq_value, Int.cast_smul_eq_zsmul]
+
+/-- When `n!` is a unit, dividing the class sizes by `n!` gives the reciprocal centralizer
+orders in the coefficient semiring. -/
+private theorem sum_factorial_div_zPart_smul_psumPart {S : Type*} [CommSemiring S]
+    (h : IsUnit (n.factorial : S)) (w : n.Partition → S) :
+    ∑ ρ : n.Partition, (((n.factorial / zPart ρ : ℕ) : S) * w ρ) • psumPart σ S ρ =
+      (n.factorial : S) • ∑ ρ : n.Partition, (w ρ * Ring.inverse (zPart ρ : S)) •
+        psumPart σ S ρ := by
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun ρ _ => ?_
+  have hz : IsUnit (zPart ρ : S) :=
+    isUnit_of_dvd_unit (Nat.cast_dvd_cast (zPart_dvd_factorial ρ)) h
+  rw [smul_smul, ← card_carrier_partitionEquivConjClasses ρ,
+    ← card_carrier_partitionEquivConjClasses_mul_zPart ρ, Nat.cast_mul, mul_mul_mul_comm,
+    Ring.mul_inverse_cancel _ hz, mul_one]
+
+/-- **The normalized inverse Frobenius formula** in every finite alphabet when `n!` is a unit.
+In a `ℚ`-algebra, `IsUnit.natCast_factorial_of_algebra` supplies the hypothesis and
+`IsUnit.map_ringInverse` identifies the coefficient with the image of `χ^μ(ρ) / z_ρ` in `ℚ`. -/
+theorem schurPoly_eq_sum_smul_psumPart (h : IsUnit (n.factorial : R)) (μ : n.Partition) :
+    schurPoly σ R μ = ∑ ρ : n.Partition,
+      ((spechtCharValue μ ρ : R) * Ring.inverse (zPart ρ : R)) • psumPart σ R ρ := by
+  rw [← h.smul_left_cancel, factorial_smul_schurPoly_eq_sum_psumPart]
+  exact sum_factorial_div_zPart_smul_psumPart h (fun ρ => (spechtCharValue μ ρ : R))
+
 end Formula
 
 /-! ### The cycle-type formula -/
@@ -230,6 +268,23 @@ theorem frobeniusCharacteristic_eq_sum_psumPart (h : n ≤ Fintype.card σ)
       (n.factorial : ℂ)⁻¹ •
         ∑ π : Perm (Fin n), (f : Perm (Fin n) → ℂ) π • psumPart σ ℂ π.partition := by
   rw [frobeniusCharacteristic_apply, sum_characterPairing_smul_schurPoly]
+
+/-- **The Frobenius characteristic grouped by cycle type** (Macdonald, I.7, (7.2)):
+the coefficient of `p_ρ` is the value of `f` on the class of type `ρ` divided by the
+centralizer order `z_ρ`. -/
+theorem frobeniusCharacteristic_eq_sum_div_zPart_smul_psumPart (h : n ≤ Fintype.card σ)
+    (f : ClassFunction ℂ (Perm (Fin n))) :
+    (frobeniusCharacteristic σ n h f : MvPolynomial σ ℂ) =
+      ∑ ρ : n.Partition,
+        (ClassFunction.toConjClasses f (partitionEquivConjClasses n ρ) / (zPart ρ : ℂ)) •
+          psumPart σ ℂ ρ := by
+  have hn : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
+  let w (ρ : n.Partition) := ClassFunction.toConjClasses f (partitionEquivConjClasses n ρ)
+  have hsum := (sum_smul_psumPart_partition (σ := σ) w).trans
+    (sum_factorial_div_zPart_smul_psumPart hn.isUnit w)
+  simp only [w, Equiv.apply_symm_apply, ClassFunction.toConjClasses_mk, Ring.inverse_eq_inv,
+    ← div_eq_mul_inv] at hsum
+  rw [frobeniusCharacteristic_eq_sum_psumPart, hsum, inv_smul_smul₀ hn]
 
 end CycleType
 

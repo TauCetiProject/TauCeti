@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Invariant
-public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.Probability.StrongLaw
-public import TauCeti.Probability.Process.Excursion.MarkovChain
-import TauCeti.Probability.MarkovChain.Returns
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.MarkovChain.Reachability
+import TauCeti.Probability.Process.Occupation.Integral
 
 /-!
 # Sums over a return cycle and the cycle formula
@@ -36,16 +34,14 @@ space, whose cycle sum is `ℙ_x`-integrable (at any state):
 ∫⁻ w, cycleSum x h w ∂ℙ_x = ∫⁻ y, h y ∂λ_x,      ∫ w, cycleSum x h w ∂ℙ_x = ∫ y, h y ∂λ_x.
 ```
 
-On a counting-measure-irreducible chain with `x` recurrent, every invariant measure `μ` with
-`μ {x} ≠ ∞` is `μ {x} • λ_x`, which turns the cycle formula into
-`∫ h ∂μ = μ {x} · E_x[cycleSum x h]` for every invariant measure `μ`, finite or not (if
-`μ {x} = ∞`, then every state has infinite mass and both sides degenerate).
+On a counting-measure-irreducible chain with measurable singletons and `x` recurrent, every
+invariant measure `μ` is `μ {x} • λ_x`. The cycle formula gives
+`∫ h ∂μ = μ {x} · E_x[cycleSum x h]` for nonnegative functions and, with the real scalar
+`μ.real {x}`, for `μ`-integrable functions with values in a normed space. If `μ {x} = ∞`, every
+state has infinite mass and every `μ`-integrable function vanishes everywhere.
 
 These identities are the basic input of the regenerative approach to limit theorems for additive
-functionals `∑_{k < n} h (X_k)`. On a countable state space, the sums of `h` over the successive
-return cycles of the chain started at a recurrent state `x` are independent copies of
-`cycleSum x h`, so by the strong law of large numbers their averages converge almost surely to
-`∫ h ∂λ_x`.
+functionals `∑_{k < n} h (X_k)`.
 
 ## Main definitions
 
@@ -55,23 +51,38 @@ return cycles of the chain started at a recurrent state `x` are independent copi
 
 * `TauCeti.Probability.hasSum_cycleSum`: on a path that returns, the cycle sum is the sum over all
   times `n` of `h (w n)` restricted to `{n < T_x⁺}`.
+* `TauCeti.Probability.cycleSum_sq_eq_sum`: the square of a cycle sum as a sum of products with the
+  cycle sums of the paths seen from the times of the cycle.
 * `TauCeti.Probability.cycleSum_eq_add_sum_excursion_zero`: on a path started at `x` that returns,
   the cycle sum is `h x` plus the sum of `h` over the first excursion.
+* `TauCeti.Probability.cycleSum_indicator_singleton`: a return cycle contains at most one visit to
+  `x`, the one at time `0`.
+* `ProbabilityTheory.Kernel.memLp_cycleSum_of_norm_le`: the cycle sum of a bounded function has the
+  moments of the return time.
 * `ProbabilityTheory.Kernel.integrable_cycleSum`,
   `ProbabilityTheory.Kernel.IsRecurrent.lintegral_cycleSum` and
   `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum`: the cycle formula against the cycle
   occupation measure.
-* `ProbabilityTheory.Kernel.Invariant.lintegral_eq_mul_lintegral_cycleSum`,
-  `ProbabilityTheory.Kernel.Invariant.integrable_cycleSum` and
+* `ProbabilityTheory.Kernel.integrable_cycleOccupation_of_comp_le` and
+  `ProbabilityTheory.Kernel.integrable_cycleSum_of_comp_le`: with measurable singletons, a function
+  integrable for a subinvariant measure (`κ ∘ₘ μ ≤ μ`) giving positive mass to `x` is integrable
+  for the cycle occupation measure and has an integrable cycle sum. Neither irreducibility nor
+  recurrence is required.
+* `ProbabilityTheory.Kernel.Invariant.lintegral_eq_mul_lintegral_cycleSum` and
   `ProbabilityTheory.Kernel.Invariant.integral_eq_measureReal_smul_integral_cycleSum`: the cycle
-  formula against an invariant measure of an irreducible chain.
-* `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`: the strong law of
-  large numbers for the Banach-valued sums over successive return cycles.
+  formula at a recurrent state of a counting-measure-irreducible chain with measurable singletons,
+  for nonnegative functions and for functions integrable against the invariant measure.
+* `ProbabilityTheory.Kernel.Invariant.integrable_of_integrable_cycleSum`: on a
+  counting-measure-irreducible chain with a finite invariant measure `μ`, a function `f` is
+  `μ`-integrable if the cycle sum of `‖f - c‖` is integrable for some constant `c`.
+* `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub`: on a countable state space, the cycle
+  sum of a coboundary along the transitions, `h y = u y - u z` whenever `κ y {z} > 0`, vanishes
+  almost surely, by telescoping along the path.
 
 ## References
 
 * R. Durrett, *Probability: Theory and Examples*, 5th edition, Cambridge University Press, 2019,
-  Theorem 5.5.7 and Exercise 5.6.5.
+  Theorem 5.5.7.
 * J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, Theorem 1.7.5.
 -/
 
@@ -130,6 +141,19 @@ theorem cycleSum_const (x : α) (c : M) (w : ℕ → α) :
     cycleSum x (fun _ => c) w = (Function.hittingAfter w {x} 1).untopD 0 • c := by
   simp [cycleSum_def]
 
+/-- On a path that returns to `x`, the only time before the return at which the path can be at `x`
+is time `0`: the cycle sum of a function supported at `x` is its value at the starting point. -/
+@[simp]
+theorem cycleSum_indicator_singleton {x : α} {w : ℕ → α}
+    (hw : Function.hittingAfter w {x} 1 ≠ ⊤) (h : α → M) :
+    cycleSum x (({x} : Set α).indicator h) w = ({x} : Set α).indicator h (w 0) := by
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
+  have h1n : 1 ≤ n := WithTop.coe_le_coe.1 (hn ▸ Function.start_le_hittingAfter w {x} 1)
+  rw [cycleSum_of_hittingAfter_eq hn.symm]
+  refine sum_eq_single_of_mem 0 (mem_range.2 h1n) fun k hk hk0 => ?_
+  exact Set.indicator_of_notMem (Function.notMem_of_lt_hittingAfter
+    (Nat.one_le_iff_ne_zero.2 hk0) (hn ▸ WithTop.coe_lt_coe.2 (mem_range.1 hk))) h
+
 theorem cycleSum_sub {G : Type*} [AddCommGroup G] (x : α) (h g : α → G) (w : ℕ → α) :
     cycleSum x (h - g) w = cycleSum x h w - cycleSum x g w := by
   simp [cycleSum_def, sum_sub_distrib]
@@ -140,6 +164,31 @@ theorem eNorm_cycleSum_le {E : Type*} [TopologicalSpace E] [ESeminormedAddCommMo
     ‖cycleSum x h w‖ₑ ≤ cycleSum x (fun y => ‖h y‖ₑ) w :=
   eNorm_sum_le _ _
 
+/-- The extended norm of the cycle sum of `‖h‖` is the cycle sum of the extended norms of `h`. -/
+theorem eNorm_cycleSum_norm {E : Type*} [SeminormedAddCommGroup E] (x : α) (h : α → E)
+    (w : ℕ → α) :
+    ‖cycleSum x (fun z => ‖h z‖) w‖ₑ = cycleSum x (fun z => ‖h z‖ₑ) w := by
+  rw [cycleSum_def, cycleSum_def, Real.eNorm_eq_ofReal (sum_nonneg fun _ _ => norm_nonneg _),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ => norm_nonneg _]
+  simp only [ofReal_norm]
+
+/-- On a path visiting `x` first at time `n` among the times from `m` on, the sum over all times `k`
+of a path functional restricted to the event that `k` is before this visit is its sum over the times
+`k < n`. For `m = 1` the visit is the first return, and for `m = 0` the first entrance. -/
+theorem hasSum_indicator_lt_hittingAfter [TopologicalSpace M] {x : α} {w : ℕ → α} {m n : ℕ}
+    (hn : Function.hittingAfter w {x} m = n) (F : ℕ → (ℕ → α) → M) :
+    HasSum (fun k : ℕ => {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} m}.indicator
+      (F k) w) (∑ k ∈ range n, F k w) := by
+  have hsum : ∑ k ∈ range n, F k w = ∑ k ∈ range n,
+      {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} m}.indicator (F k) w := by
+    refine sum_congr rfl fun k hk => ?_
+    rw [Set.indicator_of_mem]
+    simpa [hn] using mem_range.mp hk
+  rw [hsum]
+  refine hasSum_sum_of_ne_finset_zero fun k hk => ?_
+  rw [Set.indicator_of_notMem]
+  simpa [hn] using hk
+
 /-- On a path that returns to `x`, the cycle sum is the sum over all times `n` of `h (w n)`
 restricted to the event `{n < T_x⁺}`. -/
 theorem hasSum_cycleSum [TopologicalSpace M] {x : α} {w : ℕ → α}
@@ -147,17 +196,69 @@ theorem hasSum_cycleSum [TopologicalSpace M] {x : α} {w : ℕ → α}
     HasSum (fun n : ℕ => {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
       (fun w => h (w n)) w) (cycleSum x h w) := by
   obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hw
-  have hsum : cycleSum x h w = ∑ n ∈ range m,
-      {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
-        (fun w => h (w n)) w := by
-    rw [cycleSum_of_hittingAfter_eq hm.symm]
-    refine sum_congr rfl fun n hn => ?_
-    rw [Set.indicator_of_mem]
-    simpa [← hm] using mem_range.mp hn
-  rw [hsum]
-  refine hasSum_sum_of_ne_finset_zero fun n hn => ?_
-  rw [Set.indicator_of_notMem]
-  simpa [← hm] using hn
+  simpa only [cycleSum_of_hittingAfter_eq hm.symm] using
+    hasSum_indicator_lt_hittingAfter hm.symm fun n w => h (w n)
+
+/-- On a path returning to `x` at time `n`, the cycle sum of the path seen from a time `k < n` is
+the sum of `h` over the times `k ≤ j < n`. -/
+theorem cycleSum_shift_iterate_of_hittingAfter_eq {x : α} {w : ℕ → α} {n k : ℕ}
+    (hn : Function.hittingAfter w {x} 1 = n) (hk : k < n) (h : α → M) :
+    cycleSum x h ((shift α)^[k] w) = ∑ j ∈ Ico k n, h (w j) := by
+  have hT := hittingAfter_eq_hittingAfter_shift_iterate_add (s := {x}) (x := w) (m := 1) (n := k)
+    (by rw [hn]; exact_mod_cast (by omega : 1 + k ≤ n))
+  rw [hn] at hT
+  have hT' : Function.hittingAfter ((shift α)^[k] w) {x} 1 = ((n - k : ℕ) : WithTop ℕ) := by
+    induction h : Function.hittingAfter ((shift α)^[k] w) {x} 1 using WithTop.recTopCoe with
+    | top => rw [h, WithTop.top_add] at hT; exact absurd hT WithTop.coe_ne_top
+    | coe m =>
+      rw [h, Nat.cast_withTop, Nat.cast_withTop, ← WithTop.coe_add, WithTop.coe_inj] at hT
+      rw [Nat.cast_withTop, WithTop.coe_inj]
+      omega
+  rw [cycleSum_of_hittingAfter_eq hT', sum_Ico_eq_sum_range]
+  simp only [shift_iterate_apply, add_comm]
+
+/-- **The square of a cycle sum.** On a path returning to `x` at time `n`, the square of the cycle
+sum of `h` is `∑_{k < n} h (w k) (2 C_k - h (w k))`, where `C_k` is the cycle sum of the path seen
+from time `k`, the sum of `h` over the times `k ≤ j < n`. -/
+theorem cycleSum_sq_eq_sum {R : Type*} [CommRing R] {x : α} {w : ℕ → α} {n : ℕ}
+    (hn : Function.hittingAfter w {x} 1 = n) (h : α → R) :
+    cycleSum x h w ^ 2 =
+      ∑ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) - h (w k)) := by
+  set G : ℕ → R := fun k => ∑ j ∈ Ico k n, h (w j)
+  have hstep : ∀ k ∈ range n,
+      h (w k) * (2 * cycleSum x h ((shift α)^[k] w) - h (w k)) = G k ^ 2 - G (k + 1) ^ 2 := by
+    intro k hk
+    rw [cycleSum_shift_iterate_of_hittingAfter_eq hn (mem_range.mp hk)]
+    simp only [G, sum_eq_sum_Ico_succ_bot (mem_range.mp hk)]
+    ring
+  rw [sum_congr rfl hstep, sum_range_sub' (fun k => G k ^ 2), cycleSum_of_hittingAfter_eq hn]
+  simp [G]
+
+/-- On a path returning to `x` at time `n`, the products of `h ≥ 0` at the times `k < n` with
+`2 C_k + h (w k)`, where `C_k` is the cycle sum of the path seen from time `k`, add up to at most
+three times the square of the cycle sum. -/
+theorem sum_mul_two_mul_cycleSum_shift_iterate_add_le {x : α} {w : ℕ → α} {n : ℕ}
+    (hn : Function.hittingAfter w {x} 1 = n) (h : α → ℝ≥0∞) :
+    ∑ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) + h (w k)) ≤
+      3 * cycleSum x h w ^ 2 := by
+  have hle : ∀ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) + h (w k)) ≤
+      h (w k) * (3 * cycleSum x h w) := by
+    intro k hk
+    have hk' := mem_range.mp hk
+    have hC : cycleSum x h ((shift α)^[k] w) ≤ cycleSum x h w := by
+      rw [cycleSum_shift_iterate_of_hittingAfter_eq hn hk', cycleSum_of_hittingAfter_eq hn,
+        range_eq_Ico]
+      exact sum_le_sum_of_subset (Ico_subset_Ico_left (Nat.zero_le k))
+    have hh : h (w k) ≤ cycleSum x h w := by
+      rw [cycleSum_of_hittingAfter_eq hn]
+      exact single_le_sum (fun i _ => (zero_le : 0 ≤ h (w i))) hk
+    gcongr
+    calc 2 * cycleSum x h ((shift α)^[k] w) + h (w k)
+        ≤ 2 * cycleSum x h w + cycleSum x h w := by gcongr
+      _ = 3 * cycleSum x h w := by ring
+  refine (sum_le_sum hle).trans_eq ?_
+  rw [← sum_mul, ← cycleSum_of_hittingAfter_eq hn]
+  ring
 
 /-- On a path started at `x` that returns to `x`, the cycle sum of `h` is `h x` plus the sum of `h`
 over the first excursion of the path from `x`. -/
@@ -305,6 +406,55 @@ theorem integrable_cycleSum {h : α → E} (hh : Integrable h (κ.cycleOccupatio
     _ ≤ ∫⁻ y, ‖h y‖ₑ ∂κ.cycleOccupation x := lintegral_cycleSum_le hh.1.eNorm
     _ < ∞ := hh.2
 
+/-- At any state `x`, the cycle sum of a function bounded almost everywhere for the cycle occupation
+measure has every moment that the return time to `x` has: if `‖h‖ ≤ C`, the norm of the cycle sum of
+`h` is almost surely at most `C` times the length of the cycle. -/
+theorem memLp_cycleSum_of_norm_le {h : α → E} (hh : AEStronglyMeasurable h (κ.cycleOccupation x))
+    {C : ℝ} (hC : ∀ᵐ y ∂κ.cycleOccupation x, ‖h y‖ ≤ C) {q : ℝ≥0∞}
+    (hT : MemLp (fun w => (((Function.hittingAfter w {x} 1).untopD 0 : ℕ) : ℝ)) q
+      (markovChainLaw (Measure.dirac x) κ)) :
+    MemLp (cycleSum x h) q (markovChainLaw (Measure.dirac x) κ) := by
+  refine hT.of_le_mul (c := C) (aestronglyMeasurable_cycleSum hh) ?_
+  filter_upwards [ae_forall_lt_hittingAfter_of_ae_cycleOccupation hC] with w hw
+  cases hn : Function.hittingAfter w {x} 1 with
+  | top => simp [cycleSum_of_hittingAfter_eq_top hn]
+  | coe n =>
+    rw [cycleSum_of_hittingAfter_eq hn, WithTop.untopD_coe, Real.norm_natCast]
+    refine (norm_sum_le_of_le _ fun k hk => hw k (by simpa [hn] using mem_range.1 hk)).trans_eq ?_
+    rw [Finset.sum_const, card_range, nsmul_eq_mul, mul_comm]
+
+/-- A function integrable for a subinvariant measure giving positive mass to `x` is integrable
+for the cycle occupation measure of `x`, even if the mass at `x` is infinite. -/
+theorem integrable_cycleOccupation_of_comp_le {μ : Measure α} (hμ : κ ∘ₘ μ ≤ μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable h (κ.cycleOccupation x) := by
+  refine (integrable_smul_measure (c := min (μ {x}) 1)
+    (lt_min (pos_iff_ne_zero.mpr hμx₀) one_pos).ne'
+    (min_lt_of_right_lt ENNReal.one_lt_top).ne).mp ?_
+  exact hh.mono_measure ((IsOrderedSMul.smul_le_smul (min_le_left _ _) le_rfl).trans
+    (smul_cycleOccupation_le_of_comp_le hμ x))
+
+/-- For a function integrable for a subinvariant measure giving positive mass to `x`, the cycle
+sum is integrable for the chain started at `x`. -/
+theorem integrable_cycleSum_of_comp_le {μ : Measure α} (hμ : κ ∘ₘ μ ≤ μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable (cycleSum x h) (markovChainLaw (Measure.dirac x) κ) :=
+  Kernel.integrable_cycleSum (integrable_cycleOccupation_of_comp_le hμ hμx₀ hh)
+
+/-- A function integrable for an invariant measure giving positive mass to `x` is integrable
+for the cycle occupation measure of `x`, even if the mass at `x` is infinite. -/
+theorem Invariant.integrable_cycleOccupation {μ : Measure α} (hμ : κ.Invariant μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable h (κ.cycleOccupation x) :=
+  integrable_cycleOccupation_of_comp_le hμ.def.le hμx₀ hh
+
+/-- For a function integrable for an invariant measure giving positive mass to `x`, the cycle
+sum is integrable for the chain started at `x`. -/
+theorem Invariant.integrable_cycleSum {μ : Measure α} (hμ : κ.Invariant μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable (cycleSum x h) (markovChainLaw (Measure.dirac x) κ) :=
+  integrable_cycleSum_of_comp_le hμ.def.le hμx₀ hh
+
 variable [NormedSpace ℝ E]
 
 /-- **The cycle formula**: at a recurrent state `x`, for a function `h` integrable for the cycle
@@ -313,37 +463,14 @@ of `h` against the cycle occupation measure. -/
 theorem IsRecurrent.integral_cycleSum (hx : κ.IsRecurrent x) {h : α → E}
     (hh : Integrable h (κ.cycleOccupation x)) :
     ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac x) κ = ∫ y, h y ∂κ.cycleOccupation x := by
-  set P := markovChainLaw (Measure.dirac x) κ
-  set A : ℕ → Set (ℕ → α) := fun n => {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}
-  set ν : ℕ → Measure α := fun n => (P.restrict (A n)).map fun w => w n
-  have hcyc : κ.cycleOccupation x = Measure.sum ν :=
-    (cycleOccupation_eq_occupationMeasure κ x).trans (Measure.occupationMeasure_def _ _ _)
-  have hA : ∀ n, MeasurableSet (A n) := fun n =>
-    measurable_hittingAfter_coord (measurableSet_singleton x) 1 measurableSet_Ioi
-  have hhν : ∀ n, AEStronglyMeasurable h (ν n) := fun n =>
-    hh.1.mono_measure (hcyc ▸ Measure.le_sum ν n)
-  have hmeas : ∀ n, AEStronglyMeasurable (fun w => (A n).indicator (fun w => h (w n)) w) P :=
-    fun n => (aestronglyMeasurable_indicator_iff (hA n)).mpr
-      ((hhν n).comp_aemeasurable (measurable_pi_apply n).aemeasurable)
-  have hlin : ∀ n, ∫⁻ w, ‖(A n).indicator (fun w => h (w n)) w‖ₑ ∂P = ∫⁻ y, ‖h y‖ₑ ∂ν n :=
-    fun n => by
-      simp_rw [eNorm_indicator_eq_indicator_eNorm]
-      rw [lintegral_indicator (hA n),
-        lintegral_map' (hhν n).eNorm (measurable_pi_apply n).aemeasurable]
-  have hsum : ∑' n, ∫⁻ w, ‖(A n).indicator (fun w => h (w n)) w‖ₑ ∂P ≠ ∞ := by
-    simp_rw [hlin]
-    rw [← lintegral_sum_measure, ← hcyc]
-    exact hh.2.ne
-  calc ∫ w, cycleSum x h w ∂P = ∫ w, ∑' n, (A n).indicator (fun w => h (w n)) w ∂P := by
-        refine integral_congr_ae ?_
-        filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
-        exact (hasSum_cycleSum hw h).tsum_eq.symm
-    _ = ∑' n, ∫ w, (A n).indicator (fun w => h (w n)) w ∂P := integral_tsum hmeas hsum
-    _ = ∑' n, ∫ y, h y ∂ν n := by
-        refine tsum_congr fun n => ?_
-        rw [integral_indicator (hA n), integral_map (measurable_pi_apply n).aemeasurable (hhν n)]
-    _ = ∫ y, h y ∂κ.cycleOccupation x := by
-        rw [hcyc, integral_sum_measure (hcyc ▸ hh)]
+  rw [cycleOccupation_eq_occupationMeasure] at hh ⊢
+  rw [Measure.integral_occupationMeasure_eq_integral_tsum
+    (fun n => (measurable_pi_apply n).aemeasurable) (fun n =>
+      (measurable_hittingAfter_coord (measurableSet_singleton x) 1
+        measurableSet_Ioi).nullMeasurableSet) hh]
+  refine integral_congr_ae ?_
+  filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
+  exact (hasSum_cycleSum hw h).tsum_eq.symm
 
 /-! ### The cycle formula against an invariant measure -/
 
@@ -358,42 +485,8 @@ theorem Invariant.lintegral_eq_mul_lintegral_cycleSum (hμ : κ.Invariant μ) (h
     (h : α → ℝ≥0∞) :
     ∫⁻ y, h y ∂μ = μ {x} * ∫⁻ w, cycleSum x h w ∂markovChainLaw (Measure.dirac x) κ := by
   have := countable_of_isIrreducible_count (κ := κ)
-  rw [hx.lintegral_cycleSum Measurable.of_discrete.aemeasurable]
-  rcases ne_or_eq (μ {x}) ∞ with hμx | hμx
-  · rw [← smul_eq_mul, ← lintegral_smul_measure, ← hμ.eq_smul_cycleOccupation hx hμx]
-  -- If `μ {x} = ∞`, every state has infinite `μ`-mass and positive cycle occupation, so both
-  -- sides are `∞` unless `h` vanishes identically.
-  have hreach := isIrreducible_count_iff_forall_reaches.mp ‹_› x
-  rcases eq_or_ne h 0 with rfl | hne
-  · simp
-  obtain ⟨y, hy⟩ := Function.ne_iff.mp hne
-  have key (ν : Measure α) : h y * ν {y} ≤ ∫⁻ z, h z ∂ν :=
-    (lintegral_singleton h y).symm.trans_le (setLIntegral_le_lintegral {y} h)
-  have hpos : 0 < ∫⁻ z, h z ∂κ.cycleOccupation x :=
-    (ENNReal.mul_pos hy (hx.cycleOccupation_singleton_pos_of_reaches (hreach y)).ne').trans_le
-      (key _)
-  have hle := key μ
-  rw [hμ.apply_singleton_eq_top_of_reaches hμx (hreach y), ENNReal.mul_top hy] at hle
-  rw [hμx, ENNReal.top_mul hpos.ne', top_le_iff.mp hle]
-
-omit [NormedSpace ℝ E] in
-/-- On an irreducible chain with `x` recurrent, a function integrable for an invariant measure `μ`
-with `0 < μ {x} < ∞` is integrable for the cycle occupation measure of `x`, which is `μ / μ {x}`. -/
-theorem Invariant.integrable_cycleOccupation (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
-    (hμx₀ : μ {x} ≠ 0) (hμx : μ {x} ≠ ∞) {h : α → E} (hh : Integrable h μ) :
-    Integrable h (κ.cycleOccupation x) := by
-  refine (integrable_smul_measure (c := μ {x}) hμx₀ hμx).mp ?_
-  rwa [← hμ.eq_smul_cycleOccupation hx hμx]
-
-omit [NormedSpace ℝ E] in
-/-- On an irreducible chain with `x` recurrent, the cycle sum of a function integrable for an
-invariant measure `μ` with `μ {x} ≠ 0` is integrable for the chain started at `x`. -/
-theorem Invariant.integrable_cycleSum (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
-    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
-    Integrable (cycleSum x h) (markovChainLaw (Measure.dirac x) κ) := by
-  rcases eq_or_ne (μ {x}) ∞ with hμx | hμx
-  · simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hμx hh]
-  exact Kernel.integrable_cycleSum (hμ.integrable_cycleOccupation hx hμx₀ hμx hh)
+  rw [hx.lintegral_cycleSum Measurable.of_discrete.aemeasurable, ← smul_eq_mul,
+    ← lintegral_smul_measure, ← hμ.eq_smul_cycleOccupation hx]
 
 /-- **The cycle formula against an invariant measure**: on an irreducible chain with `x`
 recurrent, every invariant measure `μ` integrates a `μ`-integrable function `h` to `μ {x}` times
@@ -401,65 +494,60 @@ the expected cycle sum of `h` under the chain started at `x`. -/
 theorem Invariant.integral_eq_measureReal_smul_integral_cycleSum (hμ : κ.Invariant μ)
     (hx : κ.IsRecurrent x) {h : α → E} (hh : Integrable h μ) :
     ∫ y, h y ∂μ = μ.real {x} • ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac x) κ := by
-  rcases eq_or_ne (μ {x}) ∞ with hμx | hμx
-  · simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hμx hh]
-  have hμeq := hμ.eq_smul_cycleOccupation hx hμx
+  have hμeq := hμ.eq_smul_cycleOccupation hx
   rcases eq_or_ne (μ {x}) 0 with hμx₀ | hμx₀
   · rw [hμx₀, zero_smul] at hμeq
     simp [hμeq]
-  rw [hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμx₀ hμx hh), measureReal_def,
-    ← integral_smul_measure, ← hμeq]
+  rw [hx.integral_cycleSum (hμ.integrable_cycleOccupation hμx₀ hh),
+    measureReal_def, ← integral_smul_measure, ← hμeq]
+
+omit [NormedSpace ℝ E] in
+/-- **Integrability from a cycle sum.** On an irreducible chain with a finite invariant measure `μ`,
+if the cycle sum of `‖f - c‖` from some state is integrable for some constant `c`, then `f` is
+`μ`-integrable. -/
+theorem Invariant.integrable_of_integrable_cycleSum [IsFiniteMeasure μ] (hμ : κ.Invariant μ)
+    {f : α → E} {c : E}
+    (hf : Integrable (cycleSum x fun z => ‖f z - c‖) (markovChainLaw (Measure.dirac x) κ)) :
+    Integrable f μ := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  rcases eq_zero_or_neZero μ with rfl | _
+  · exact integrable_zero_measure
+  have hfc : Integrable (fun z => f z - c) μ := by
+    refine ⟨.of_discrete, ?_⟩
+    rw [hasFiniteIntegral_def,
+      hμ.lintegral_eq_mul_lintegral_cycleSum (hμ.isPositiveRecurrent x).isRecurrent]
+    refine ENNReal.mul_lt_top (measure_lt_top μ {x}) ?_
+    simpa only [hasFiniteIntegral_def, eNorm_cycleSum_norm] using hf.2
+  convert hfc.add (integrable_const c) using 1
+  ext z
+  simp
 
 end Irreducible
 
-/-! ### The strong law for the sums over successive excursions -/
+/-! ### Cycle sums of coboundaries -/
 
-section Excursion
+section Coboundary
 
-variable [Countable α] [CompleteSpace E]
+variable [Countable α]
 
-/-- **The strong law for excursion sums.** At a recurrent state `x` of a chain on a countable
-state space, let `h`, with values in a Banach space, be integrable for the cycle occupation
-measure. The sums `h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles of
-the chain started at `x` are independent copies of the cycle sum of `h`, so their averages converge
-almost surely to `∫ h ∂(κ.cycleOccupation x)`. -/
-theorem IsRecurrent.ae_tendsto_inv_smul_sum_excursion (hx : κ.IsRecurrent x) {h : α → E}
-    (hh : Integrable h (κ.cycleOccupation x)) :
-    ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
-      Tendsto (fun N : ℕ => (N : ℝ)⁻¹ • ∑ j ∈ range N, (h x + ((excursion w x j).map h).sum))
-        atTop (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
-  borelize E
-  set P := markovChainLaw (Measure.dirac x) κ
-  have hret : ∀ᵐ w ∂P, {n | w n = x}.Infinite :=
-    (κ.ae_infinite_setOf_eq_markovChainLaw_dirac_iff x).mpr (isRecurrent_iff.mp hx)
-  set G : List α → E := fun l => h x + (l.map h).sum
-  set F : ℕ → (ℕ → α) → E := fun j => G ∘ excursionProcess (fun n (w : ℕ → α) => w n) x j
-  have hF : ∀ j w, F j w = h x + ((excursion w x j).map h).sum := fun j w => by
-    simp [F, G, excursionProcess_apply]
-  have hG : Measurable G := Measurable.of_discrete
-  have hexc : ∀ j, AEMeasurable (excursionProcess (fun n (w : ℕ → α) => w n) x j) P := fun j =>
-    aemeasurable_excursionProcess (fun i => (measurable_pi_apply i).aemeasurable) x
-      (measurableSet_singleton x) j
-  have hlaw : ∀ j, P.map (excursionProcess (fun n (w : ℕ → α) => w n) x j) = excursionLaw κ x :=
-    fun j => map_excursionProcess_eq_excursionLaw j
-      (hret.mono fun _ hw => exists_visitCount_of_infinite hw (j + 1))
-  have hindep : ProbabilityTheory.iIndepFun F P :=
-    (iIndepFun_excursionProcess hret).comp (fun _ => G) fun _ => hG
-  have hident : ∀ j, IdentDistrib (F j) (F 0) P P := fun j =>
-    (IdentDistrib.mk (hexc j) (hexc 0) ((hlaw j).trans (hlaw 0).symm)).comp hG
-  -- The sum over the first cycle is the cycle sum, whose law the cycle formula controls.
-  have hF0 : F 0 =ᵐ[P] cycleSum x h := by
-    filter_upwards [hx.ae_hittingAfter_one_ne_top, markovChainLaw_dirac_ae_apply_zero κ x]
-      with w hw h0
-    rw [hF]
-    exact (cycleSum_eq_add_sum_excursion_zero h0 hw h).symm
-  have hint : Integrable (F 0) P := (integrable_cycleSum hh).congr hF0.symm
-  have hmean : ∫ w, F 0 w ∂P = ∫ y, h y ∂κ.cycleOccupation x := by
-    rw [integral_congr_ae hF0, hx.integral_cycleSum hh]
-  filter_upwards [strong_law_ae F hint (fun i j hij => hindep.indepFun hij) hident] with w hw
-  rw [hmean] at hw
-  simpa only [hF] using hw
+variable (x) in
+/-- **Coboundaries have vanishing cycle sums.** On a countable state space, if `h y = u y - u z`
+along every transition `y → z` of positive mass, then the cycle sum of `h` from `x` vanishes almost
+surely for the chain started at `x`: on a path that returns to `x` it telescopes to `u x - u x`, and
+on a path that does not return it is the empty sum. -/
+theorem cycleSum_ae_eq_zero_of_eq_sub {G : Type*} [AddCommGroup G] {h u : α → G}
+    (hu : ∀ y z, 0 < κ y {z} → h y = u y - u z) :
+    cycleSum x h =ᵐ[markovChainLaw (Measure.dirac x) κ] 0 := by
+  filter_upwards [κ.ae_forall_sum_range_eq_sub hu (Measure.dirac x),
+    markovChainLaw_dirac_ae_apply_zero κ x] with w hw h0
+  by_cases hT : Function.hittingAfter w {x} 1 = ⊤
+  · exact cycleSum_of_hittingAfter_eq_top hT h
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hT
+  have hwn : w n = x := by
+    have hmem := Function.hittingAfter_mem_of_ne_top hT
+    rwa [← hn, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe] at hmem
+  rw [cycleSum_of_hittingAfter_eq hn.symm, hw n, h0, hwn, sub_self, Pi.zero_apply]
 
-end Excursion
+end Coboundary
 
 end ProbabilityTheory.Kernel

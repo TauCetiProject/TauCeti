@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Finite class sets of compact quotients
 
 For an open subgroup `K`, a compact set meets only finitely many right `K`-cosets. Consequently,
-if `G ⧸ Γ` is compact, the double coset set `Γ \ G / K` is finite. Conversely, when `K` is
+if `G ⧸ Γ` is compact, the double coset set `Γ \ G / K` is finite; equivalently, `K` has finitely
+many orbits on `G ⧸ Γ` (`QuotientGroup.finite_orbitRel_quotient`). Conversely, when `K` is
 compact, finiteness of that class set gives a compact set whose left `Γ`-translates cover `G`.
 
 If `Γ` is discrete, compactness of `K` also makes every stabilizer `Γ ∩ g K g⁻¹` finite.
@@ -39,10 +41,10 @@ open scoped Pointwise
 
 namespace Subgroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- An open level has a finite double coset set when `G ⧸ Γ` is compact. -/
-theorem finite_doubleCoset_of_compactSpace_quotient
+theorem finite_doubleCoset_of_compactSpace_quotient [SeparatelyContinuousMul G]
     (Γ K : Subgroup G) [CompactSpace (G ⧸ Γ)] (hK : IsOpen (K : Set G)) :
     Finite (DoubleCoset.Quotient (Γ : Set G) K) := by
   classical
@@ -71,6 +73,15 @@ theorem finite_doubleCoset_of_compactSpace_quotient
     refine ⟨((k * g)⁻¹ * q.out⁻¹)⁻¹, Γ.inv_mem hγ, k⁻¹, K.inv_mem hk, ?_⟩
     simp [mul_inv_rev, mul_assoc]
   exact finite_univ_iff.mp (himage ▸ S.finite_toSet.image _)
+
+/-- An open subgroup of `G` has finitely many orbits on a compact coset space `G ⧸ Γ`. -/
+instance _root_.QuotientGroup.finite_orbitRel_quotient [SeparatelyContinuousMul G]
+    (Γ : Subgroup G) [CompactSpace (G ⧸ Γ)] (K : OpenSubgroup G) :
+    Finite (MulAction.orbitRel.Quotient (K : Subgroup G) (G ⧸ Γ)) :=
+  have := Γ.finite_doubleCoset_of_compactSpace_quotient K K.isOpen
+  .of_equiv _ (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)
+
+variable [IsTopologicalGroup G]
 
 /-- If `K` is compact and `Γ \ G / K` is finite, a compact set has left `Γ`-translates covering
 `G`. No separation, openness or discreteness hypothesis is needed. -/
@@ -110,6 +121,14 @@ theorem finite_mackeySubgroup_of_isCompact (Γ K : Subgroup G) [DiscreteTopology
         g⁻¹, mem_singleton _, by simp [mul_assoc]⟩⟩
   have : Finite {γ : Γ // (γ : G) ∈ ({g} * (K : Set G)) * {g⁻¹}} := hfin.to_subtype
   exact Finite.of_injective f fun x y h ↦ Subtype.ext (congrArg (fun z ↦ (z.val : G)) h)
+
+/-- A Mackey stabilizer of a discrete subgroup at a compact level has nonzero cardinality
+in a characteristic-zero ring. -/
+theorem natCast_card_mackeySubgroup_ne_zero {R : Type*} [AddMonoidWithOne R] [CharZero R]
+    (Γ K : Subgroup G) [DiscreteTopology Γ] (hK : IsCompact (K : Set G)) (g : G) :
+    (Nat.card (TauCeti.mackeySubgroup g K Γ) : R) ≠ 0 := by
+  have := Γ.finite_mackeySubgroup_of_isCompact K hK g
+  exact Nat.cast_ne_zero.2 Nat.card_pos.ne'
 
 /-- A discrete subgroup with compact coset space has finite type at every compact open level. -/
 theorem hasFiniteType_of_compactSpace_quotient

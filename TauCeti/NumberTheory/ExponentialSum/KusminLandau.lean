@@ -7,25 +7,50 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.NumberTheory.ExponentialSum.Interval
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.HalfAngle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 
 /-!
-# The discrete Kusmin–Landau inequality
+# The Kusmin–Landau inequality
 
 Let `f : ℝ → ℝ`, `k : ℤ`, `0 < α`, `0 < β` and `α + β ≤ 1`. If the consecutive differences
-`f (n + 1) - f n` are monotone on the integers `n` with `⌈a⌉ ≤ n < ⌊b⌋` and satisfy
+`f (n + 1) - f n` are monotone (or antitone) on the integers `n` with `⌈a⌉ ≤ n < ⌊b⌋` and satisfy
 `α ≤ f (n + 1) - f n - k ≤ 1 - β` there, then the exponential sum `TauCeti.intervalExpSum f a b`
 over the integers of `[a, b]` has norm at most `(cot (π α / 2) + cot (π β / 2)) / 2` (Landau).
+The antitone case is the monotone case applied to `-f`.
+
+By the mean value theorem the same bound holds when `f` is continuous on `[a, b]` with a
+monotone (or antitone) derivative `f'` on `(a, b)` satisfying `α ≤ f' x - k ≤ 1 - β`: each
+difference `f (n + 1) - f n` is a value of `f'` between `n` and `n + 1`. This is the form in which
+the inequality is used to bound exponential sums `∑ e(f(n))` with a smooth phase, for instance in
+the second-derivative tests, which apply it on the pieces of an interval where `f'` stays away from
+the integers. Two special cases are recorded: Landau's symmetric form `cot (π θ / 2)` for
+`θ ≤ f' x - k ≤ 1 - θ`, and the asymmetric form `(U + V) / π` for
+`k + 1 / U ≤ f' x ≤ k + 1 - 1 / V`, which follows from `cot y ≤ 1 / y`.
 
 ## Main results
 
-* `TauCeti.norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff`: the bound for monotone differences.
+* `TauCeti.norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff` and
+  `TauCeti.norm_intervalExpSum_le_cot_of_antitoneOn_fwdDiff`: the bound for monotone, respectively
+  antitone, differences.
+* `TauCeti.norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn` and
+  `TauCeti.norm_intervalExpSum_le_cot_of_hasDerivAt_of_antitoneOn`: the bound for a monotone,
+  respectively antitone, derivative.
+* `TauCeti.norm_intervalExpSum_le_cot_of_hasDerivAt`: Landau's form
+  `‖∑ e(f(n))‖ ≤ cot (π θ / 2)`; note `cot (π θ / 2) ≤ 2 / (π θ)` (`Real.cot_le_inv`).
+* `TauCeti.norm_intervalExpSum_le_add_div_pi_of_hasDerivAt`: the asymmetric form
+  `‖∑ e(f(n))‖ ≤ (U + V) / π`.
 
 ## References
 
 * E. Landau, *Über eine trigonometrische Ungleichung*, Math. Z. **37** (1933), 36.
+* J. Arias de Reyna, *Explicit van der Corput's d-th derivative estimate*, arXiv:2407.02094
+  (2024), Lemma 1 and Remark 2.
+* G. A. Hiary, D. Patel and A. Yang, *An improved explicit estimate for `ζ(1/2 + it)`*,
+  J. Number Theory **256** (2024), 195–217, Lemma 2.3.
 -/
 
 public section
@@ -158,5 +183,131 @@ theorem norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff {f : ℝ → ℝ} {a b 
     exact hone
   · rw [intervalExpSum_def, Finset.Icc_eq_empty_of_lt hgt, Finset.sum_empty, norm_zero]
     linarith
+
+/-- **Discrete Kusmin–Landau inequality (antitone differences).** For `0 < α`, `0 < β` with
+`α + β ≤ 1` and `k : ℤ`, if the consecutive differences `n ↦ f (n + 1) - f n` are antitone on
+`Set.Ico ⌈a⌉ ⌊b⌋` and satisfy `α ≤ f (n + 1) - f n - k ≤ 1 - β` there, then
+`‖intervalExpSum f a b‖ ≤ (cot (π α / 2) + cot (π β / 2)) / 2`. -/
+theorem norm_intervalExpSum_le_cot_of_antitoneOn_fwdDiff {f : ℝ → ℝ} {a b α β : ℝ} {k : ℤ}
+    (hα : 0 < α) (hβ : 0 < β) (hαβ : α + β ≤ 1)
+    (hanti : AntitoneOn (fun n : ℤ ↦ f (n + 1) - f n) (Ico ⌈a⌉ ⌊b⌋))
+    (hbd : ∀ n : ℤ, n ∈ Ico ⌈a⌉ ⌊b⌋ →
+      α ≤ f (n + 1) - f n - k ∧ f (n + 1) - f n - k ≤ 1 - β) :
+    ‖intervalExpSum f a b‖ ≤ (Real.cot (π * α / 2) + Real.cot (π * β / 2)) / 2 := by
+  -- The differences of `-f` are monotone, with `-f (n + 1) + f n - (-k - 1)` in `[β, 1 - α]`.
+  rw [← norm_intervalExpSum_neg, add_comm]
+  refine norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff (k := -k - 1) hβ hα (by linarith)
+    (fun m hm n hn hmn ↦ ?_) (fun n hn ↦ ?_)
+  · have h := hanti hm hn hmn
+    simp only [Pi.neg_apply] at h ⊢
+    linarith
+  · have h := hbd n hn
+    simp only [Pi.neg_apply, Int.cast_sub, Int.cast_neg, Int.cast_one]
+    constructor <;> linarith
+
+/-- The mean value theorem at an integer `n` with `[n, n + 1] ⊆ [a, b]`: the difference
+`f (n + 1) - f n` is the value of the derivative at a point of `(n, n + 1)`. -/
+private theorem exists_mem_Ioo_hasDerivAt_eq_sub {f f' : ℝ → ℝ} {a b : ℝ}
+    (hf : ContinuousOn f (Icc a b)) (hf' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x) {n : ℤ}
+    (hn : n ∈ Ico ⌈a⌉ ⌊b⌋) :
+    ∃ ξ ∈ Ioo (n : ℝ) (n + 1), ξ ∈ Ioo a b ∧ f' ξ = f (n + 1) - f n := by
+  have ha : a ≤ n := Int.ceil_le.mp hn.1
+  have hb : (n : ℝ) + 1 ≤ b := by
+    have h : ((n + 1 : ℤ) : ℝ) ≤ ⌊b⌋ := Int.cast_le.mpr hn.2
+    push_cast at h
+    exact h.trans (Int.floor_le b)
+  obtain ⟨ξ, hξ, h⟩ := exists_hasDerivAt_eq_slope f f' (lt_add_one (n : ℝ))
+    (hf.mono (Icc_subset_Icc ha hb)) fun x hx ↦ hf' x ⟨ha.trans_lt hx.1, hx.2.trans_le hb⟩
+  exact ⟨ξ, hξ, ⟨ha.trans_lt hξ.1, hξ.2.trans_le hb⟩, by rw [h, add_sub_cancel_left, div_one]⟩
+
+/-- **Kusmin–Landau inequality (monotone derivative).** Let `0 < α`, `0 < β` with `α + β ≤ 1`
+and `k : ℤ`. If `f` is continuous on `[a, b]` with derivative `f'` on `(a, b)`, `f'` is monotone
+there and `α ≤ f' x - k ≤ 1 - β` for `x ∈ (a, b)`, then
+`‖intervalExpSum f a b‖ ≤ (cot (π α / 2) + cot (π β / 2)) / 2`. -/
+theorem norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn {f f' : ℝ → ℝ} {a b α β : ℝ}
+    {k : ℤ} (hα : 0 < α) (hβ : 0 < β) (hαβ : α + β ≤ 1) (hf : ContinuousOn f (Icc a b))
+    (hf' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x) (hmono : MonotoneOn f' (Ioo a b))
+    (hbd : ∀ x ∈ Ioo a b, α ≤ f' x - k ∧ f' x - k ≤ 1 - β) :
+    ‖intervalExpSum f a b‖ ≤ (Real.cot (π * α / 2) + Real.cot (π * β / 2)) / 2 := by
+  refine norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff (k := k) hα hβ hαβ
+    (fun m hm n hn hmn ↦ ?_) (fun n hn ↦ ?_)
+  · rcases hmn.eq_or_lt with rfl | hlt
+    · exact le_rfl
+    -- The two mean value points satisfy `ξ < m + 1 ≤ n < η`.
+    obtain ⟨ξ, hξ, hξab, hξeq⟩ := exists_mem_Ioo_hasDerivAt_eq_sub hf hf' hm
+    obtain ⟨η, hη, hηab, hηeq⟩ := exists_mem_Ioo_hasDerivAt_eq_sub hf hf' hn
+    have hmn' : (m : ℝ) + 1 ≤ n := by exact_mod_cast hlt
+    simp only [← hξeq, ← hηeq]
+    exact hmono hξab hηab (by linarith [hξ.2, hη.1])
+  · obtain ⟨ξ, -, hξab, hξeq⟩ := exists_mem_Ioo_hasDerivAt_eq_sub hf hf' hn
+    rw [← hξeq]
+    exact hbd ξ hξab
+
+/-- **Kusmin–Landau inequality (antitone derivative).** Let `0 < α`, `0 < β` with `α + β ≤ 1`
+and `k : ℤ`. If `f` is continuous on `[a, b]` with derivative `f'` on `(a, b)`, `f'` is antitone
+there and `α ≤ f' x - k ≤ 1 - β` for `x ∈ (a, b)`, then
+`‖intervalExpSum f a b‖ ≤ (cot (π α / 2) + cot (π β / 2)) / 2`. -/
+theorem norm_intervalExpSum_le_cot_of_hasDerivAt_of_antitoneOn {f f' : ℝ → ℝ} {a b α β : ℝ}
+    {k : ℤ} (hα : 0 < α) (hβ : 0 < β) (hαβ : α + β ≤ 1) (hf : ContinuousOn f (Icc a b))
+    (hf' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x) (hanti : AntitoneOn f' (Ioo a b))
+    (hbd : ∀ x ∈ Ioo a b, α ≤ f' x - k ∧ f' x - k ≤ 1 - β) :
+    ‖intervalExpSum f a b‖ ≤ (Real.cot (π * α / 2) + Real.cot (π * β / 2)) / 2 := by
+  -- `-f` has the monotone derivative `-f'`, with `-f' x - (-k - 1)` in `[β, 1 - α]`.
+  rw [← norm_intervalExpSum_neg, add_comm]
+  refine norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn (f' := -f') (k := -k - 1) hβ hα
+    (by linarith) hf.neg (fun x hx ↦ (hf' x hx).neg) (fun x hx y hy hxy ↦ neg_le_neg
+      (hanti hx hy hxy)) (fun x hx ↦ ?_)
+  have h := hbd x hx
+  simp only [Pi.neg_apply, Int.cast_sub, Int.cast_neg, Int.cast_one]
+  constructor <;> linarith
+
+/-- The Kusmin–Landau bound for a derivative that is monotone or antitone. -/
+private theorem norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn_or_antitoneOn
+    {f f' : ℝ → ℝ} {a b α β : ℝ} {k : ℤ} (hα : 0 < α) (hβ : 0 < β) (hαβ : α + β ≤ 1)
+    (hf : ContinuousOn f (Icc a b)) (hf' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (hmono : MonotoneOn f' (Ioo a b) ∨ AntitoneOn f' (Ioo a b))
+    (hbd : ∀ x ∈ Ioo a b, α ≤ f' x - k ∧ f' x - k ≤ 1 - β) :
+    ‖intervalExpSum f a b‖ ≤ (Real.cot (π * α / 2) + Real.cot (π * β / 2)) / 2 :=
+  hmono.elim (norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn hα hβ hαβ hf hf' · hbd)
+    (norm_intervalExpSum_le_cot_of_hasDerivAt_of_antitoneOn hα hβ hαβ hf hf' · hbd)
+
+/-- **Landau's form of the Kusmin–Landau inequality.** Let `0 < θ ≤ 1/2` and `k : ℤ`. If `f` is
+continuous on `[a, b]` with derivative `f'` on `(a, b)`, `f'` is monotone or antitone there and
+`θ ≤ f' x - k ≤ 1 - θ` for `x ∈ (a, b)`, then `‖intervalExpSum f a b‖ ≤ cot (π θ / 2)`. The
+constant is attained by `f x = x / 2` with `θ = 1/2`. It is at most `2 / (π θ)` by
+`Real.cot_le_inv`, which is the bound of the case `U = V = θ⁻¹` of
+`TauCeti.norm_intervalExpSum_le_add_div_pi_of_hasDerivAt`. -/
+theorem norm_intervalExpSum_le_cot_of_hasDerivAt {f f' : ℝ → ℝ} {a b θ : ℝ} {k : ℤ}
+    (hθ : 0 < θ) (hθ₂ : θ ≤ 1 / 2) (hf : ContinuousOn f (Icc a b))
+    (hf' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (hmono : MonotoneOn f' (Ioo a b) ∨ AntitoneOn f' (Ioo a b))
+    (hbd : ∀ x ∈ Ioo a b, θ ≤ f' x - k ∧ f' x - k ≤ 1 - θ) :
+    ‖intervalExpSum f a b‖ ≤ Real.cot (π * θ / 2) := by
+  simpa using norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn_or_antitoneOn hθ hθ
+    (by linarith) hf hf' hmono hbd
+
+/-- **Asymmetric Kusmin–Landau inequality.** Let `0 < U`, `0 < V` with `U⁻¹ + V⁻¹ ≤ 1` and
+`k : ℤ`. If `f` is continuous on `[a, b]` with derivative `f'` on `(a, b)`, `f'` is monotone or
+antitone there and `k + U⁻¹ ≤ f' x ≤ k + 1 - V⁻¹` for `x ∈ (a, b)`, then
+`‖intervalExpSum f a b‖ ≤ (U + V) / π`. -/
+theorem norm_intervalExpSum_le_add_div_pi_of_hasDerivAt {f f' : ℝ → ℝ} {a b U V : ℝ} {k : ℤ}
+    (hU : 0 < U) (hV : 0 < V) (hUV : U⁻¹ + V⁻¹ ≤ 1) (hf : ContinuousOn f (Icc a b))
+    (hf' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (hmono : MonotoneOn f' (Ioo a b) ∨ AntitoneOn f' (Ioo a b))
+    (hbd : ∀ x ∈ Ioo a b, k + U⁻¹ ≤ f' x ∧ f' x ≤ k + 1 - V⁻¹) :
+    ‖intervalExpSum f a b‖ ≤ (U + V) / π := by
+  have hU' : 0 < U⁻¹ := inv_pos.2 hU
+  have hV' : 0 < V⁻¹ := inv_pos.2 hV
+  refine (norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn_or_antitoneOn (k := k) hU' hV'
+    hUV hf hf' hmono fun x hx ↦ by have := hbd x hx; constructor <;> linarith).trans ?_
+  -- `cot y ≤ 1 / y` turns `cot (π / (2 U))` into `2 U / π`, and likewise for `V`.
+  have hcot : ∀ W : ℝ, 0 < W → W⁻¹ ≤ 1 → Real.cot (π * W⁻¹ / 2) ≤ 2 * W / π := fun W hW hW₁ ↦ by
+    refine (Real.cot_le_inv (by positivity) ?_).trans_eq (by field_simp)
+    nlinarith [Real.pi_pos, hW₁]
+  have h₁ := hcot U hU ((le_add_of_nonneg_right hV'.le).trans hUV)
+  have h₂ := hcot V hV ((le_add_of_nonneg_left hU'.le).trans hUV)
+  calc (Real.cot (π * U⁻¹ / 2) + Real.cot (π * V⁻¹ / 2)) / 2 ≤ (2 * U / π + 2 * V / π) / 2 := by
+        gcongr
+    _ = (U + V) / π := by ring
 
 end TauCeti

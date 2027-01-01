@@ -21,6 +21,7 @@ ordered semiring, a nonnegative square root of `1` is still `1`.
 
 * `TauCeti.mul_lt_of_lt_of_mul_le`: `a * b < d` from `0 ≤ a`, `0 < d`, `b < c`, and `a * c ≤ d`,
   covering both `a = 0` and `0 < a`.
+* `TauCeti.mul_mul_le_of_le_one`: `a * b * c ≤ b` from `0 ≤ a ≤ 1`, `0 ≤ b` and `c ≤ 1`.
 * `TauCeti.le_div_mul_of_le`: `c ≤ c / a * b` from `0 ≤ c`, `0 < a`, and `a ≤ b`.
 * `TauCeti.eq_one_of_nonneg_of_mul_self_eq_one`: `x = 1` from `0 ≤ x` and `x * x = 1`.
 -/
@@ -28,6 +29,13 @@ ordered semiring, a nonnegative square root of `1` is still `1`.
 public section
 
 namespace TauCeti
+
+/-- Multiplying `b ≥ 0` on both sides by factors at most `1`, the left one nonnegative, does not
+increase it: `a * b * c ≤ b`. -/
+theorem mul_mul_le_of_le_one {α : Type*} [MulZeroOneClass α] [Preorder α] [PosMulMono α]
+    [MulPosMono α] {a b c : α} (ha₀ : 0 ≤ a) (hb : 0 ≤ b) (ha : a ≤ 1) (hc : c ≤ 1) :
+    a * b * c ≤ b :=
+  (mul_le_of_le_one_right (mul_nonneg ha₀ hb) hc).trans (mul_le_of_le_one_left hb ha)
 
 /-- If `0 ≤ a`, `0 < d`, `b < c`, and `a * c ≤ d`, then `a * b < d`, including the case
 `a = 0`. -/

@@ -90,12 +90,8 @@ at `i` unless `4 ∣ k`. -/
 theorem apply_I_eq_zero_of_forall_slash_eq {k : ℤ}
     (f : ModularForm ((Gamma1 4).map (mapGL ℝ)) k) (hf : ∀ γ : SL(2, ℤ), ⇑f ∣[k] γ = ⇑f)
     (hk : ¬(4 : ℤ) ∣ k) : f I = 0 := by
-  -- `f` descends to level one, where `S` fixes `i` and acts there by the fourth root of unity
-  -- `i ^ (-k)`, which is `1` only when `4 ∣ k`
-  have h := TauCeti.ModularForm.apply_I_eq_zero_of_not_dvd (Γ := 𝒮ℒ) ⟨ModularGroup.S, rfl⟩
-    (ModularForm.ofSlashInvariant (Γ := 𝒮ℒ) Subgroup.IsArithmetic.isCusp_of_isCusp f
-      (by rintro _ ⟨γ, rfl⟩; exact hf γ)) hk
-  rwa [ModularForm.coe_ofSlashInvariant] at h
+  exact TauCeti.ModularForm.apply_I_eq_zero_of_slash_apply_eq
+    (congrFun (hf ModularGroup.S) I) hk
 
 /-- **`E₆` at `i`.** Restricted to `Γ₁(4)`, `E₆` vanishes at `i`. -/
 theorem restrict_E₆_apply_I :

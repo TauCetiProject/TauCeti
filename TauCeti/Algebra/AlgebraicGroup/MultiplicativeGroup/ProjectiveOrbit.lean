@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Naturality
-import TauCeti.Algebra.Polynomial.Laurent.Power
+import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 /-!

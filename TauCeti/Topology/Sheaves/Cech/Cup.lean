@@ -53,6 +53,9 @@ topological space `X` (`TauCeti.Topology.cechCohomologyCup_locallyConstantAlgCat
 
 * `TopCat.Hom.cechComplexPullbackAlong_cechCup`: pullback preserves cup products of Čech cochains.
 * `TopCat.Hom.cechComplexPullbackAlong_cechOne`: pullback preserves the unit cochain.
+* `TopCat.Hom.cechFace_cechComplexPullbackAlong_comp_cechComplexMap`: the restrictions of a
+  pulled-back and refined cochain with constant coefficients are those of the cochain, composed
+  with `f`.
 * `TopCat.Hom.cechCohomologyPullback_cechCohomologyCup`,
   `TopCat.Hom.cechCohomologyPullback_cechCohomologyOne`: pullback on Čech cohomology preserves cup
   products and the unit class.
@@ -138,6 +141,49 @@ example {R : Type u} [CommRing R] {p q n : ℕ} (h : p + q = n)
           (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
             (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f q |>.hom b) :=
   cechComplexPullbackAlong_cechCup f U _ h a b
+
+/-- **Restrictions of pulled-back cochains with constant coefficients.** Let `f : X ⟶ Y` be
+continuous, `U` a family of opens of `Y`, and `φ` a refinement of the inverse-image family
+`f⁻¹ U` by a family `W` of opens of `X`. Pull a Čech cochain `a` with coefficients in the locally
+constant functions back along `f` and refine it along `φ`. Its restriction along `σ` at a tuple
+`k` is the factor of `a` at the tuple `φ.f ∘ k ∘ σ`, composed with any continuous map `g` that
+agrees with `f` on the intersection of the `W (k j)`. -/
+theorem cechFace_cechComplexPullbackAlong_comp_cechComplexMap (R : Type u) [CommRing R]
+    {ν : Type u} {U : ι → Opens Y} {W : ν → Opens X}
+    (φ : FormalCoproduct.mk ν W ⟶ FormalCoproduct.mk ι fun i ↦ (Opens.map f).obj (U i))
+    {m l : ℕ} (k : Fin (l + 1) → ν) (σ : Fin (m + 1) → Fin (l + 1))
+    (a : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).X m)
+    (g : C(↥(∏ᶜ fun j ↦ W (k j) : Opens X), ↥(∏ᶜ fun j ↦ U (φ.f (k (σ j))) : Opens Y)))
+    (hg : ∀ z, (g z : Y) = f z) :
+    cechFace k σ (((Functor.cechComplexPullbackAlong (Opens.map f) U
+      (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+      (isIso_piComparison_opens_map f U) (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
+        (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) ≫ cechComplexMap _ φ).f m).hom a) =
+      (cechComponent (fun j ↦ φ.f (k (σ j))) a).comap g := by
+  -- the factor at `k ∘ σ` of the pulled-back and refined cochain, by the factor equation
+  have e := ConcreteCategory.congr_hom (cechComplexPullbackAlong_comp_cechComplexMap_f_π f U
+    (P := locallyConstantAlgCatPresheaf Y R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+    (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+    (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
+      (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) φ m (k ∘ σ)) a
+  rw [cechFace_apply, cechComponent_apply, cechComponent_apply]
+  refine LocallyConstant.ext fun z ↦ ?_
+  -- evaluate the restriction along `σ`, then the three maps of the factor equation, at `z`
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply _ _) z).trans ?_
+  refine (LocallyConstant.congr_fun e _).trans ?_
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply (R := R)
+    (Limits.Pi.map fun j ↦ φ.φ (k (σ j))).op _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply (R := R)
+    (inv (piComparison (Opens.map f) fun j ↦ U (φ.f (k (σ j))))).op _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine (LocallyConstant.congr_fun
+    (Hom.locallyConstantAlgCatComap_app_apply (f := f) (R := R) _ _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine Eq.trans ?_ (LocallyConstant.coe_comap_apply _ _ _).symm
+  -- both points of the intersection of the `U (φ.f (k (σ j)))` lie over `f z`
+  refine congrArg (LocallyConstant.toFun _) (Subtype.ext ?_)
+  exact (hg z).symm
 
 /-- **Pullback preserves cup products on the cohomology of a cover.** For a continuous map
 `f : X ⟶ Y` and a morphism `α : P ⟶ f_* Q` of presheaves of algebras, the map on Čech cohomology

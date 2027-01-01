@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.HessianMultiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
-import TauCeti.Analysis.Fourier.Multiplier.Extension
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Core
@@ -135,9 +135,7 @@ theorem FourierMultiplierBound.exists_hasWeakIteratedLineDerivOn_of_mem_graph_we
     {f g : Lp X p (volume : Measure E)} (hfg : (f, g) ∈ (weakLaplacianLp E X p).graph) :
     ∃ d : Lp X p (volume : Measure E), ‖d‖ ≤ C * ‖g‖ ∧
       HasWeakIteratedLineDerivOn volume ⊤ (f : E → X) (d : E → X) ![w, v] := by
-  obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension hp
-    (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hnorm, hT, _⟩ := h.exists_continuousLinearMap hp
   simp only [smul_apply, ContinuousLinearMap.id_apply] at hT
   refine ⟨T g, (T.le_opNorm g).trans ?_,
     hasWeakIteratedLineDerivOn_of_hessianSymbol hp v w T hT hfg⟩

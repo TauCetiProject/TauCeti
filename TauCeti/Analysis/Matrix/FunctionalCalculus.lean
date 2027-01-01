@@ -104,6 +104,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
   traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+* `Matrix.IsHermitian.re_trace_cfc_abs` — the trace norm `Tr |A|` is the sum of the absolute values
+  of the eigenvalues of `A`;
 * `Matrix.IsHermitian.trace_cfc_mul_mul_cfc_mul_conjTranspose` and
   `Matrix.IsHermitian.re_trace_cfc_mul_mul_cfc_mul_conjTranspose` — the trace of
   `cfc f A * K * cfc g B * Kᴴ` and its real part for rectangular `K`;
@@ -152,6 +154,13 @@ scalar function by the identity. -/
 theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
+
+/-- The shift of a Hermitian matrix by a real number, as a function of the matrix. -/
+theorem IsHermitian.sub_smul_one_eq_cfc (hA : A.IsHermitian) (ρ : ℝ) :
+    A - (ρ : 𝕜) • 1 = cfc (fun x ↦ x - ρ) A := by
+  rw [cfc_sub (fun x ↦ x) (fun _ ↦ ρ) A, cfc_id' ℝ A hA.isSelfAdjoint,
+    cfc_const ρ A hA.isSelfAdjoint, Algebra.algebraMap_eq_smul_one,
+    RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 /-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
 `A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
@@ -394,6 +403,12 @@ theorem IsHermitian.trace_cfc_eq_sum_eigenvalues₀ (hA : A.IsHermitian) (f : �
     (cfc f A).trace = ∑ i, (f (hA.eigenvalues₀ i) : 𝕜) := by
   rw [hA.trace_cfc]
   exact hA.sum_comp_eigenvalues fun x ↦ (f x : 𝕜)
+
+/-- The trace norm `‖A‖₁ = Tr |A|` of a Hermitian matrix is the sum of the absolute values of its
+eigenvalues. -/
+theorem IsHermitian.re_trace_cfc_abs (hA : A.IsHermitian) :
+    RCLike.re (cfc (fun x : ℝ ↦ |x|) A).trace = ∑ i, |hA.eigenvalues₀ i| := by
+  simp only [hA.trace_cfc_eq_sum_eigenvalues₀, map_sum, RCLike.ofReal_re]
 
 open scoped Matrix.Norms.Frobenius in
 /-- The squared Frobenius norm of `cfc f A` is the sum of the squares of the values of `f` at the

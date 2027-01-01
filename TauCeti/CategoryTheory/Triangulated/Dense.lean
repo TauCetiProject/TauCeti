@@ -19,12 +19,11 @@ distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` whose outer terms lie in `P.
 stabilized middle term `Y ⊞ (X⟦1⟧ ⊞ Z⟦1⟧)` lies in `P`
 (`CategoryTheory.ObjectProperty.prop_biprod_shift_one_of_distTriang`).
 
-For a strictly full triangulated subcategory `A`, the zero-class criterion holds in
-`TauCeti.StableClasses A`: `StableClasses.mk A X = 0` if and only if `A X`
-(`TauCeti.StableClasses.mk_eq_zero_iff`). When `A` is moreover dense (`A.retractClosure = ⊤`), the
-shift `X ↦ X⟦1⟧` supplies additive inverses (`TauCeti.StableClasses.addCommGroup`) and the
-distinguished triangle relation `[Y] = [X] + [Z]` holds in `TauCeti.StableClasses A`
-(`TauCeti.StableClasses.mk_distTriang`).
+A strictly full triangulated subcategory `A` is closed under cancellation, so
+`StableClasses.mk A X = 0` if and only if `A X` (`TauCeti.StableClasses.mk_eq_zero_iff`). When `A`
+is moreover dense (`A.retractClosure = ⊤`), the shift `X ↦ X⟦1⟧` supplies additive inverses
+(`TauCeti.StableClasses.addCommGroup`) and the distinguished triangle relation `[Y] = [X] + [Z]`
+holds in `TauCeti.StableClasses A` (`TauCeti.StableClasses.mk_distTriang`).
 
 ## Main definitions
 
@@ -36,7 +35,8 @@ distinguished triangle relation `[Y] = [X] + [Z]` holds in `TauCeti.StableClasse
 * `CategoryTheory.ObjectProperty.prop_biprod_shift_one_of_retractClosure` and
   `CategoryTheory.ObjectProperty.prop_biprod_shift_one_of_distTriang`: Thomason's stabilization
   lemmas for retracts of objects in a strictly full triangulated subcategory.
-* `TauCeti.StableClasses.mk_eq_zero_iff`: the zero-class criterion `mk A X = 0 ↔ A X`.
+* `CategoryTheory.ObjectProperty.prop_biprod_shift_one_iff`: a class that is moreover stable under
+  retracts contains `X ⊞ X⟦1⟧` exactly when it contains `X`.
 * `TauCeti.StableClasses.mk_distTriang`: distinguished triangle additivity in
   `TauCeti.StableClasses A`.
 
@@ -74,6 +74,14 @@ theorem prop_biprod_shift_one_of_retractClosure {X : C} (hX : P.retractClosure X
       (contractible_distinguished₂ Z) hXZ hXZ₁
   exact P.prop_of_iso (isoBiprodZero (isZero_zero C)).symm hmid
 
+omit [P.IsClosedUnderIsomorphisms] in
+/-- If an extension-closed class `P` stable under `⟦1⟧` is stable under retracts, then it contains
+`X ⊞ X⟦1⟧` exactly when it contains `X`. -/
+theorem prop_biprod_shift_one_iff [P.IsStableUnderRetracts] {X : C} :
+    P (X ⊞ X⟦(1 : ℤ)⟧) ↔ P X :=
+  ⟨IsStableUnderRetracts.of_biprod_left P, fun h ↦
+    P.prop_biprod_shift_one_of_retractClosure (P.le_retractClosure _ h)⟩
+
 /-- **Thomason's triangle stabilization lemma**: if `T` is a distinguished triangle whose outer
 terms lie in the retract closure of a strictly full extension-closed subcategory `P` stable under
 `⟦1⟧`, then `T.obj₂ ⊞ (T.obj₁⟦1⟧ ⊞ T.obj₃⟦1⟧)` belongs to `P`. -/
@@ -91,19 +99,6 @@ namespace TauCeti.StableClasses
 
 variable {C : Type u} [Category.{v} C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-
-/-- **Zero-class criterion**: in a pretriangulated category, an object has zero stable class modulo
-a strictly full triangulated subcategory `A` if and only if it belongs to `A`. -/
-@[simp, grind =]
-theorem mk_eq_zero_iff {A : ObjectProperty C} [A.Nonempty] [A.IsClosedUnderIsomorphisms]
-    [A.IsClosedUnderBinaryProducts] [A.IsTriangulatedClosed₁] {X : C} :
-    mk A X = 0 ↔ A X := by
-  refine ⟨fun h => ?_, mk_eq_zero_of_prop⟩
-  rw [← mk_zero, mk_eq_iff, stableEquiv_iff] at h
-  obtain ⟨A₁, A₂, hA₁, hA₂, ⟨e⟩⟩ := h
-  have hXA₁ : A (X ⊞ A₁) :=
-    A.prop_of_iso ((isoZeroBiprod (isZero_zero C)).trans e.symm) hA₂
-  exact A.prop_left_of_biprod hXA₁ hA₁
 
 variable {A : ObjectProperty C} [A.IsTriangulated] [A.IsClosedUnderIsomorphisms]
 

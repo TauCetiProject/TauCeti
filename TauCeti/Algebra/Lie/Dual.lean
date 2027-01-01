@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Lie.Schur
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
@@ -82,8 +83,8 @@ iterated dual tensor powers.
 * `TauCeti.LieModule.iSup_eigenspace_toEnd_dual_eq_top`: if a finite-dimensional Lie module is
   the direct sum of the integer eigenspaces of `x`, then the integer eigenspaces of `x` acting on
   the dual span the dual.
-* `Module.Dual.apply_eq_zero_of_mem_eigenspace`: over an integral domain, eigenvectors of `x`
-  on a module and its dual pair to zero unless their weights sum to zero.
+* `Module.Dual.apply_eq_zero_of_mem_eigenspace`: eigenvectors of `x` on a module and its dual pair
+  to zero if the sum of their weights is regular.
 * `TauCeti.dualTensorHom_lie_apply`: contraction `Module.Dual R V ⊗[R] M → (V →ₗ[R] M)` carries the
   diagonal action to the commutator action.
 
@@ -418,20 +419,21 @@ end TauCeti.LieModule
 
 namespace Module.Dual
 
-variable {K L M : Type*} [CommRing K] [IsDomain K] [LieRing L] [LieAlgebra K L]
+variable {K L M : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
 
-/-- Eigenvectors in a module and its contragredient dual pair to zero unless their weights
-sum to zero. No finite-dimensionality or semisimplicity is required. -/
+/-- Eigenvectors in a module and its contragredient dual pair to zero if the sum of their weights
+is regular, for instance if it is nonzero and `K` is a domain. No finite-dimensionality or
+semisimplicity is required. -/
 theorem apply_eq_zero_of_mem_eigenspace (φ : Dual K M) {x : L} {μ ν : K} {m : M}
     (hφ : φ ∈ (LieModule.toEnd K L (Dual K M) x).eigenspace μ)
-    (hm : m ∈ (LieModule.toEnd K L M x).eigenspace ν) (hμν : μ + ν ≠ 0) : φ m = 0 := by
+    (hm : m ∈ (LieModule.toEnd K L M x).eigenspace ν) (hμν : IsSMulRegular K (μ + ν)) :
+    φ m = 0 := by
   have H := LinearMap.congr_fun (Module.End.mem_eigenspace_iff.mp hφ) m
   have hm' : ⁅x, m⁆ = ν • m := Module.End.mem_eigenspace_iff.mp hm
   simp only [LieModule.toEnd_apply_apply, Module.Dual.lie_apply, hm', map_smul,
     LinearMap.smul_apply, smul_eq_mul] at H
-  have hprod : (μ + ν) * φ m = 0 := by linear_combination -H
-  exact (mul_eq_zero.mp hprod).resolve_left hμν
+  exact isSMulRegular_iff_right_eq_zero_of_smul.1 hμν _ (by rw [smul_eq_mul]; linear_combination -H)
 
 end Module.Dual
 

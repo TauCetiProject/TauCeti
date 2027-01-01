@@ -24,9 +24,12 @@ Throughout, `X` is a compact space whose measurable sets include the open sets
 (`OpensMeasurableSpace X`). On such a space, every continuous function is integrable against a
 finite measure (`Continuous.integrable_of_compactSpace`, `ContinuousMap.integrable`), as is its
 product with an integrable function against any measure
-(`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). When the finite measure is positive on
-nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
-(`Continuous.eq_zero_of_integral_inner_self_eq_zero`), and a pointwise bound
+(`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). Likewise a function continuous on a
+compact set `K` is integrable against every finite measure on the subtype `K`
+(`ContinuousOn.integrable_subtype_of_isCompact`). When the finite measure is positive on
+nonempty open sets, a continuous nonnegative function with integral zero vanishes
+(`Continuous.eq_zero_of_integral_eq_zero_of_nonneg`), as does a continuous `u` with
+`∫ ⟪u, u⟫ dμ = 0` (`Continuous.eq_zero_of_integral_inner_self_eq_zero`), and a pointwise bound
 `u + v ≤ C (p + q)` between continuous real functions integrates to the same bound on integrals
 (`TauCeti.integral_add_integral_le_mul_of_forall_le`). Integration against a finite
 measure is Lipschitz, hence continuous, in the integrand for the sup norm on `C(X, E)`
@@ -76,12 +79,30 @@ theorem ContinuousMap.integrable {E : Type*} [NormedAddCommGroup E] (f : C(X, E)
     (μ : Measure X) [IsFiniteMeasure μ] : Integrable f μ :=
   f.continuous.integrable_of_compactSpace
 
+/-- A function continuous on a compact set `K` is integrable against every finite measure on the
+subtype `K`. -/
+theorem ContinuousOn.integrable_subtype_of_isCompact {Y E : Type*} [TopologicalSpace Y]
+    [NormedAddCommGroup E] {K : Set Y} [MeasurableSpace K] [OpensMeasurableSpace K] {f : Y → E}
+    (hf : ContinuousOn f K) (hK : IsCompact K) {μ : Measure K} [IsFiniteMeasure μ] :
+    Integrable (fun y : K ↦ f y) μ := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  exact hf.domRestrict.integrable_of_compactSpace
+
 /-- On a compact space, the product of an integrable function with a continuous function is
 integrable. -/
 theorem MeasureTheory.Integrable.mul_continuous_of_compactSpace {𝕜 : Type*} [NormedRing 𝕜]
     {φ f : X → 𝕜} {μ : Measure X} (hφ : Integrable φ μ) (hf : Continuous f) :
     Integrable (fun x ↦ φ x * f x) μ :=
   hφ.mul_of_top_left (hf.memLp_top_of_hasCompactSupport (.of_compactSpace _) μ)
+
+/-- On a compact space with a finite measure `μ` positive on nonempty open sets, a continuous
+nonnegative function with integral zero vanishes. -/
+theorem Continuous.eq_zero_of_integral_eq_zero_of_nonneg {μ : Measure X} [IsFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] {u : X → ℝ} (hu : Continuous u) (hu₀ : 0 ≤ u) (h : ∫ x, u x ∂μ = 0) :
+    u = 0 := by
+  by_contra hne
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
+  exact (hu.integral_pos_of_hasCompactSupport_nonneg_ne_zero (.of_compactSpace _) hu₀ hx).ne' h
 
 /-- On a compact space with a finite measure `μ` positive on nonempty open sets, a continuous
 function `u` with values in an inner product space and `∫ ⟪u, u⟫ dμ = 0` vanishes. -/
@@ -91,10 +112,8 @@ theorem Continuous.eq_zero_of_integral_inner_self_eq_zero {𝕜 E : Type*} [RCLi
     u = 0 := by
   simp only [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, integral_ofReal,
     RCLike.ofReal_eq_zero] at h
-  ext x
-  by_contra hx
-  exact ((hu.norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
-    (.of_compactSpace _) (fun _ ↦ sq_nonneg _) (by simpa using hx)).ne' h
+  have h₀ := (hu.norm.pow 2).eq_zero_of_integral_eq_zero_of_nonneg (fun _ ↦ sq_nonneg _) h
+  exact funext fun x ↦ by simpa using congrFun h₀ x
 
 /-- On a compact space, a pointwise bound `u + v ≤ C (p + q)` between continuous real functions
 integrates to `∫ u + ∫ v ≤ C (∫ p + ∫ q)` against a finite measure. This is how pointwise bounds on

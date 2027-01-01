@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # The blowup of a scheme along an ideal sheaf
@@ -45,7 +46,8 @@ algebras `Γ(X, U)[I(U)t]` are finitely generated, and the blowup is proper over
   (`opensRange_blowupChart`).
 * `AlgebraicGeometry.Scheme.IdealSheafData.isProper_blowupToBase`: the blowup along an ideal sheaf
   of finite type is proper; in particular every blowup of a locally noetherian scheme is proper
-  (`isProper_blowupToBase_of_isLocallyNoetherian`).
+  (`isProper_blowupToBase_of_isLocallyNoetherian`), and the blowup of a Noetherian scheme is
+  Noetherian (`isNoetherian_blowup`).
 
 ## References
 
@@ -70,50 +72,6 @@ noncomputable section
 open TauCeti.AlgebraicGeometry
 
 variable {X : Scheme.{u}} (I : X.IdealSheafData)
-
-/-! ### The graded isomorphism over an affine open -/
-
-section Affine
-
-variable {U : X.Opens} (hU : IsAffineOpen U)
-include hU
-
-/-- `reesAlgebraSectionsEquiv`, as a graded ring homomorphism. -/
-private def reesAlgebraSectionsGradedHom :
-    I.reesAlgebra.obj.gradedSectionsGrading U →+*ᵍ reesAlgebra.grade (I.ideal ⟨U, hU⟩) where
-  __ := (I.reesAlgebraSectionsEquiv hU).toRingHom
-  map_mem hx := (I.reesAlgebraSectionsEquiv_mem_grade_iff hU).mpr hx
-
-/-- The inverse of `reesAlgebraSectionsEquiv`, as a graded ring homomorphism. -/
-private def reesAlgebraSectionsGradedHomInv :
-    reesAlgebra.grade (I.ideal ⟨U, hU⟩) →+*ᵍ I.reesAlgebra.obj.gradedSectionsGrading U where
-  __ := (I.reesAlgebraSectionsEquiv hU).symm.toRingHom
-  map_mem {_ x} hx := (I.reesAlgebraSectionsEquiv_mem_grade_iff hU).mp <| by
-    convert hx using 1
-    exact (I.reesAlgebraSectionsEquiv hU).apply_symm_apply x
-
-/-- The graded form of `reesAlgebraSectionsEquiv` preserves the scalars in degree zero. -/
-private lemma reesAlgebraSectionsGradedHom_algebraMap (r : Γ(X, U)) :
-    (I.reesAlgebraSectionsGradedHom hU).gradedZeroRingHom
-        (algebraMap Γ(X, U) (I.reesAlgebra.obj.gradedSectionsGrading U 0) r) =
-      algebraMap Γ(X, U) (reesAlgebra.grade (I.ideal ⟨U, hU⟩) 0) r :=
-  Subtype.ext <| by
-    rw [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap,
-      SetLike.GradeZero.coe_algebraMap]
-    exact (I.reesAlgebraSectionsEquiv hU).commutes r
-
-/-- The isomorphism of projective spectra induced by `reesAlgebraSectionsEquiv` lies over
-`Spec Γ(X, U)`. -/
-private lemma map_reesAlgebraSectionsGradedHom_toSpecCoeff :
-    (Proj.mapIso (I.reesAlgebraSectionsGradedHom hU) (I.reesAlgebraSectionsGradedHomInv hU)
-        (I.reesAlgebraSectionsEquiv hU).apply_symm_apply
-        (I.reesAlgebraSectionsEquiv hU).symm_apply_apply).hom ≫
-      Proj.toSpecCoeff (I.reesAlgebra.obj.gradedSectionsGrading U) =
-    Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨U, hU⟩)) :=
-  (congrArg (· ≫ _) (Proj.mapIso_hom _ _ _ _)).trans
-    (Proj.map_toSpecCoeff _ _ _ (I.reesAlgebraSectionsGradedHom_algebraMap hU))
-
-end Affine
 
 /-! ### The blowup -/
 
@@ -146,9 +104,8 @@ blowup `Proj Γ(X, U)[I(U)t]` of `Spec Γ(X, U)` along `V(I(U))` into the blowup
 `V(I)`. Its image is the preimage of `U` (`isPullback_blowupChart`). -/
 def blowupChart {U : X.Opens} (hU : IsAffineOpen U) :
     Proj (reesAlgebra.grade (I.ideal ⟨U, hU⟩)) ⟶ I.blowup :=
-  (Proj.mapIso (I.reesAlgebraSectionsGradedHom hU) (I.reesAlgebraSectionsGradedHomInv hU)
-      (I.reesAlgebraSectionsEquiv hU).apply_symm_apply
-      (I.reesAlgebraSectionsEquiv hU).symm_apply_apply).hom ≫
+  (Proj.isoOfAlgEquiv (I.reesAlgebraSectionsEquiv hU)
+      fun n _ ↦ I.reesAlgebraSectionsEquiv_mem_grade_iff hU (n := n)).symm.hom ≫
     I.reesAlgebra.obj.relativeProjCover.f (⟨U, hU⟩ : X.AffineZariskiSite)
 
 instance {U : X.Opens} (hU : IsAffineOpen U) : IsOpenImmersion (I.blowupChart hU) :=
@@ -168,7 +125,7 @@ theorem blowupChart_blowupToBase {U : X.Opens} (hU : IsAffineOpen U) :
   exact (Category.assoc _ _ _).trans
     ((congrArg (_ ≫ ·) (I.reesAlgebra.obj.relativeProjCover_f_relativeProjToBase ⟨U, hU⟩)).trans
       ((Category.assoc _ _ _).symm.trans
-        (congrArg (· ≫ hU.fromSpec) (I.map_reesAlgebraSectionsGradedHom_toSpecCoeff hU))))
+        (congrArg (· ≫ hU.fromSpec) (Proj.isoOfAlgEquiv_inv_toSpecCoeff _ _))))
 
 /-- A point of a standard affine blowup chart lies over `ξ` exactly when its prime ideal
 contracts to the prime corresponding to `ξ` in the base chart. -/
@@ -248,13 +205,13 @@ theorem isPullback_blowupChart {U : X.Opens} (hU : IsAffineOpen U) :
     IsPullback (Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨U, hU⟩)) ≫ hU.isoSpec.inv)
       (I.blowupChart hU) U.ι I.blowupToBase := by
   refine (I.reesAlgebra.obj.isPullback_relativeProjCover (⟨U, hU⟩ : X.AffineZariskiSite)).of_iso'
-    (Proj.mapIso (I.reesAlgebraSectionsGradedHom hU) (I.reesAlgebraSectionsGradedHomInv hU)
-      (I.reesAlgebraSectionsEquiv hU).apply_symm_apply
-      (I.reesAlgebraSectionsEquiv hU).symm_apply_apply) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (Proj.isoOfAlgEquiv (I.reesAlgebraSectionsEquiv hU)
+      fun n _ ↦ I.reesAlgebraSectionsEquiv_mem_grade_iff hU (n := n)).symm
+    (Iso.refl _) (Iso.refl _) (Iso.refl _)
     ?_ (Category.comp_id _).symm (by simp) (by simp)
   rw [Iso.refl_hom, Category.comp_id]
   exact (Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ hU.isoSpec.inv) (I.map_reesAlgebraSectionsGradedHom_toSpecCoeff hU))
+    (congrArg (· ≫ hU.isoSpec.inv) (Proj.isoOfAlgEquiv_inv_toSpecCoeff _ _))
 
 /-- The affine chart of the blowup over `U` is the base change of the blowup along
 `Spec Γ(X, U) ⟶ X`: the form of `isPullback_blowupChart` over the spectrum of the sections. -/
@@ -262,12 +219,12 @@ theorem isPullback_blowupChart_fromSpec {U : X.Opens} (hU : IsAffineOpen U) :
     IsPullback (Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨U, hU⟩))) (I.blowupChart hU)
       hU.fromSpec I.blowupToBase := by
   refine (I.reesAlgebra.obj.isPullback_relativeProjCover_fromSpec ⟨U, hU⟩).of_iso'
-    (Proj.mapIso (I.reesAlgebraSectionsGradedHom hU) (I.reesAlgebraSectionsGradedHomInv hU)
-      (I.reesAlgebraSectionsEquiv hU).apply_symm_apply
-      (I.reesAlgebraSectionsEquiv hU).symm_apply_apply) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (Proj.isoOfAlgEquiv (I.reesAlgebraSectionsEquiv hU)
+      fun n _ ↦ I.reesAlgebraSectionsEquiv_mem_grade_iff hU (n := n)).symm
+    (Iso.refl _) (Iso.refl _) (Iso.refl _)
     ?_ (Category.comp_id _).symm (by simp) (by simp)
   rw [Iso.refl_hom, Category.comp_id]
-  exact I.map_reesAlgebraSectionsGradedHom_toSpecCoeff hU
+  exact Proj.isoOfAlgEquiv_inv_toSpecCoeff _ _
 
 /-- **The blowup along an ideal sheaf of finite type is proper.** If the ideal `I(U)` is finitely
 generated for every affine open `U` of `X`, then `Bl_I X ⟶ X` is proper. -/
@@ -284,6 +241,10 @@ ideal sheaf is of finite type, so `Bl_I X ⟶ X` is proper for every ideal sheaf
 instance isProper_blowupToBase_of_isLocallyNoetherian [IsLocallyNoetherian X] :
     IsProper I.blowupToBase :=
   I.isProper_blowupToBase I.fg_ideal
+
+/-- **The blowup of a Noetherian scheme is Noetherian**, being of finite type over it. -/
+theorem isNoetherian_blowup [IsNoetherian X] : IsNoetherian I.blowup :=
+  isNoetherian_of_finiteType I.blowupToBase
 
 end Blowup
 

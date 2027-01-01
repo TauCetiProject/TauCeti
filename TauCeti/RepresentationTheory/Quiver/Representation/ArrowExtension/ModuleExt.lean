@@ -11,26 +11,25 @@ public import TauCeti.Algebra.Homology.Ext.Equivalence
 /-!
 # The Hom cokernel computes `Ext¹` over the path algebra
 
-Let `Q` be a quiver with finitely many vertices over a field `k`, whose path algebra `kQ` is small
-in the universe of the vertex spaces, and write `F` for the forward functor of
-`TauCeti.quiverRepEquivalence`, from representations to `kQ`-modules. For representations `M`
+Let `Q` be a quiver with finitely many vertices, let `k` be a field, and write `F` for the forward
+functor of `TauCeti.quiverRepEquivalence`, from representations to modules over the path algebra
+`kQ`. For representations `M`
 and `N`, the cokernel of the Hom differential `fᵢ ↦ N(a) fᵢ - fⱼ M(a)` is `k`-linearly isomorphic
 to native `Ext¹_{kQ}(F M, F N)`:
 
 ```text
-(⨁_{a : i ⟶ j} Hom_k(Mᵢ, Nⱼ)) ⧸ range (homDifferential M N) ≃ₗ[k] Ext¹_{kQ}(F M, F N).
+(∏_{a : i ⟶ j} Hom_k(Mᵢ, Nⱼ)) ⧸ range (homDifferential M N) ≃ₗ[k] Ext¹_{kQ}(F M, F N).
 ```
 
 The class of an arrow family `c` goes to the extension class of the image in `kQ`-modules of the
 upper triangular extension `0 ⟶ N ⟶ arrowExtension M N c ⟶ M ⟶ 0` with corner `c`
 (`TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt_mk`). The comparison is natural in both
-variables, and for pointwise finite-dimensional representations it turns the Euler form into
-`dim Hom(M, N) - dim Ext¹_{kQ}(F M, F N)`.
+variables. If `Q` also has finitely many arrows, then for pointwise finite-dimensional
+representations it turns the Euler form into `dim Hom(M, N) - dim Ext¹_{kQ}(F M, F N)`.
 
 Neither acyclicity of `Q`, nor finiteness of the arrows, nor finite-dimensionality of the vertex
 spaces is needed for the comparison. It is the representation-category comparison
-`TauCeti.QuiverRep.homDifferentialCokerEquivExt`, whose enough-projectives hypothesis is supplied
-by `TauCeti.QuiverRep.enoughProjectives`, followed by the action of the equivalence on `Ext`
+`TauCeti.QuiverRep.homDifferentialCokerEquivExt`, followed by the action of the equivalence on `Ext`
 groups, `TauCeti.extLinearEquivOfEquivalence`.
 
 ## Main definitions
@@ -70,8 +69,7 @@ variable {k : Type u} {Q : Type v} [Field k] [Quiver.{w} Q]
 
 section Comparison
 
-variable [Finite Q] [Small.{t} (pathAlgebra k Q)]
-  [HasExt.{e} (ModuleCat.{t} (pathAlgebra k Q))]
+variable [Finite Q] [HasExt.{e} (ModuleCat.{t} (pathAlgebra k Q))]
 
 /-- **The Hom cokernel computes `Ext¹` over the path algebra.** For representations `M` and `N`
 of a quiver with finitely many vertices, the cokernel of the Hom differential is `k`-linearly
@@ -166,7 +164,7 @@ of a quiver with finitely many vertices and arrows, the Euler form of the dimens
 dimension of the morphism space minus the dimension of `Ext¹` between the corresponding modules over
 the path algebra, both cast to `ℤ` before subtracting. -/
 theorem eulerForm_eq_finrank_hom_sub_finrank_ext [Fintype Q] [∀ i j : Q, Fintype (i ⟶ j)]
-    [Small.{t} (pathAlgebra k Q)] [HasExt.{e} (ModuleCat.{t} (pathAlgebra k Q))]
+    [HasExt.{e} (ModuleCat.{t} (pathAlgebra k Q))]
     (M N : QuiverRep.{u, v, w, t} k Q)
     (hM : ∀ i : Q, FiniteDimensional k (M.obj i)) (hN : ∀ i : Q, FiniteDimensional k (N.obj i)) :
     eulerForm Q (fun i ↦ (dimVector M i : ℤ)) (fun i ↦ (dimVector N i : ℤ)) =

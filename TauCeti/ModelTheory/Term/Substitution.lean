@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Sort
 public import TauCeti.ModelTheory.Syntax
 import TauCeti.Order.Hom.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Substitution in first-order terms
@@ -27,9 +28,13 @@ relabelling `BoundedFormula.relabelAux`, which `BoundedFormula.relabel` performs
 relabellings.
 The inverse of Mathlib's `Term.constantsVarsEquivLeft`, which reads variables of a left summand as
 constants, commutes with substituting for and relabelling the bound-variable slots.
+Substitution fixes constants and acts argument by argument on unary and binary applications.
 
 ## Main results
 
+* `FirstOrder.Language.Term.subst_constants`, `FirstOrder.Language.Term.subst_functions_apply₁`,
+  `FirstOrder.Language.Term.subst_functions_apply₂`:
+  substitution on constants, and on unary and binary applications.
 * `FirstOrder.Language.Term.subst_var`: substituting each variable by itself.
 * `FirstOrder.Language.Term.subst_subst`: two substitutions compose to one.
 * `FirstOrder.Language.Term.varFinset_subst`: the variables of a substituted term.
@@ -40,19 +45,32 @@ constants, commutes with substituting for and relabelling the bound-variable slo
   relabelling after and before a substitution.
 * `FirstOrder.Language.Term.relabel_sumMap_subst`: relabelling the right summand of the
   variables commutes with substituting for the left summand.
+* `FirstOrder.Language.Term.subst_sumElim_subst_sumElim_var_inl`,
+  `FirstOrder.Language.Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl`:
+  composing and commuting substitutions on a sum of variables.
 * `FirstOrder.Language.Term.liftSubst`, `FirstOrder.Language.Term.liftSubst_castSucc`,
-  `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`:
-  lifting a bound-variable substitution past a binder.
+  `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`,
+  `FirstOrder.Language.Term.liftSubst_var_succAbove`,
+  `FirstOrder.Language.Term.subst_liftSubst_liftSubst`,
+  `FirstOrder.Language.Term.subst_liftSubst_sumElim_relabel_inl`:
+  lifting a bound-variable substitution past a binder, composing lifted substitutions, and
+  commuting lifting with free-variable substitution.
 * `FirstOrder.Language.Term.liftAt_self`, `FirstOrder.Language.Term.liftAt_one_self`,
+  `FirstOrder.Language.Term.liftAt_add_one`,
   `FirstOrder.Language.Term.exists_liftAt_self_var_inr_iff`,
   `FirstOrder.Language.Term.exists_liftAt_func_iff`,
+  `FirstOrder.Language.Term.relabel_liftAt`,
+  `FirstOrder.Language.Term.relabel_sumInr_finSumFinEquiv_liftAt_one`,
+  `FirstOrder.Language.Term.relabel_sumInr_finSumFinEquiv_subst_succAbove`,
   `FirstOrder.Language.Term.subst_liftAt`,
   `FirstOrder.Language.Term.subst_liftAt_one_self_liftSubst`:
-  expressing `Term.liftAt` at the boundary as relabelling, characterizing its image on variables
-  and function applications, and commuting it with substitution.
+  expressing `Term.liftAt` at the boundary as relabelling, composing lifts, characterizing its
+  image on variables and function applications, and commuting it with relabelling and
+  substitution.
 * `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
   summand of the variables is relabelling it.
 * `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
+* `FirstOrder.Language.Term.equal_inj`: equations of terms agree exactly when both sides agree.
 * `FirstOrder.Language.Term.exists_relabel_eq_iff`: the relabellings along `g` are the terms whose
   variables lie in the range of `g`; `FirstOrder.Language.Term.exists_relabel_var_iff` and
   `FirstOrder.Language.Term.exists_relabel_func_iff` give the `[DecidableEq]`-free variable and
@@ -92,6 +110,24 @@ theorem BoundedFormula.relabelAux_inl {n : ℕ} (g : α → β ⊕ Fin n) (k : �
   rcases hx : g x with y | j <;> simp [BoundedFormula.relabelAux, hx]
 
 namespace Term
+
+/-- Substitution fixes constant symbols. -/
+@[simp]
+theorem subst_constants {c : L.Constants} {σ : α → L.Term β} :
+    c.term.subst σ = c.term := by
+  simp [Constants.term, eq_iff_true_of_subsingleton]
+
+/-- Substitution acts on the argument of a unary function. -/
+@[simp]
+theorem subst_functions_apply₁ {f : L.Functions 1} {t : L.Term α} {σ : α → L.Term β} :
+    (f.apply₁ t).subst σ = f.apply₁ (t.subst σ) := by
+  simp [Functions.apply₁, funext_iff]
+
+/-- Substitution acts on the two arguments of a binary function in order. -/
+@[simp]
+theorem subst_functions_apply₂ {f : L.Functions 2} {s t : L.Term α} {σ : α → L.Term β} :
+    (f.apply₂ s t).subst σ = f.apply₂ (s.subst σ) (t.subst σ) := by
+  simp [Functions.apply₂, funext_iff, Fin.forall_fin_two]
 
 /-- Substituting each variable by itself leaves a term unchanged. -/
 @[simp]
@@ -174,6 +210,34 @@ theorem subst_sumElim_var_eq_relabel (f : α → β) (t : L.Term (α ⊕ γ)) :
   -- and `relabel` on a variable.
   rcases x with a | i <;> rfl
 
+/-- Substituting `Sum.elim f τ` after a substitution `σ` for the right summand (keeping the left
+summand unchanged) is a single substitution with `f` on the left and the substituted terms of
+`σ` on the right. -/
+theorem subst_sumElim_subst_sumElim_var_inl {δ ε : Type*} (σ : γ → L.Term (α ⊕ δ))
+    (f : α → L.Term ε) (τ : δ → L.Term ε) (t : L.Term (α ⊕ γ)) :
+    (t.subst (Sum.elim (var ∘ Sum.inl) σ)).subst (Sum.elim f τ) =
+      t.subst (Sum.elim f fun i => (σ i).subst (Sum.elim f τ)) := by
+  rw [subst_subst]
+  congr 1
+  funext x
+  cases x <;> rfl
+
+/-- Substituting `f` for the left summand and `τ` for the right summand after substituting `σ`
+for the right summand factors through first substituting `f` for the left summand while keeping
+the right summand unchanged. -/
+theorem subst_sumElim_relabel_inl_subst_sumElim_var_inl {δ ε : Type*}
+    (f : α → L.Term β) (σ : γ → L.Term (α ⊕ δ)) (τ : δ → L.Term (β ⊕ ε))
+    (t : L.Term (α ⊕ γ)) :
+    (t.subst (Sum.elim (var ∘ Sum.inl) σ)).subst (Sum.elim (relabel Sum.inl ∘ f) τ) =
+      (t.subst (Sum.elim (relabel Sum.inl ∘ f) (var ∘ Sum.inr))).subst
+        (Sum.elim (var ∘ Sum.inl) fun i => (σ i).subst (Sum.elim (relabel Sum.inl ∘ f) τ)) := by
+  rw [subst_subst, subst_subst]
+  congr 1
+  funext x
+  rcases x with a | i
+  · simp [relabel_eq_subst, Function.comp_def]
+  · simp
+
 /-- Reading bound-variable slots as numbers after `Term.liftAt n' m` raises the numbers `≥ m` by
 `n'`. -/
 theorem relabel_val_liftAt {k : ℕ} (n' m : ℕ) (t : L.Term (α ⊕ Fin k)) :
@@ -235,8 +299,8 @@ theorem constantsVarsEquivLeft_symm_subst {m k : ℕ} (σ : Fin m → L.Term ((�
   | var x =>
     rcases x with (c | a) | i
     · simp only [constantsVarsEquivLeft_symm_apply, subst, Sum.elim_inl, Function.comp_apply,
-        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants, Constants.term]
-      exact congrArg _ (funext fun i => i.elim0)
+        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants]
+      exact subst_constants.symm
     · simp
     · simp
   | func f ts ih =>
@@ -273,6 +337,12 @@ theorem relabel_injective {g : α → β} (hg : Function.Injective g) :
       obtain ⟨rfl, hf, hts⟩ := func.inj h
       cases hf
       exact congrArg (func f) (funext fun i ↦ ih i (congrFun (eq_of_heq hts) i))
+
+/-- Two equations of terms are the same formula exactly when their left sides agree and their right
+sides agree. -/
+@[simp]
+theorem equal_inj {s t s' t' : L.Term α} : s.equal t = s'.equal t' ↔ s = s' ∧ t = t' := by
+  simp [Term.equal, Term.bdEqual, (relabel_injective Sum.inl_injective).eq_iff]
 
 /-- A term is a relabelling along `g` exactly when all of its variables lie in the range of
 `g`. -/
@@ -400,6 +470,17 @@ theorem liftSubst_var {m : ℕ} :
   simpa [liftSubst, Fin.init_def] using
     Fin.snoc_init_self (fun i : Fin (m + 1) => (var (Sum.inr i) : L.Term (α ⊕ Fin (m + 1))))
 
+/-- Lifting the bound-variable insertion `r.succAbove` past a binder inserts at
+`r.castSucc`. -/
+@[simp]
+theorem liftSubst_var_succAbove {m : ℕ} (r : Fin (m + 1)) :
+    liftSubst (fun i : Fin m => (var (Sum.inr (r.succAbove i)) : L.Term (α ⊕ Fin (m + 1)))) =
+      fun i => var (Sum.inr (r.castSucc.succAbove i)) := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp [Fin.succAbove_castSucc_of_le r (Fin.last m) (Fin.le_last r)]
+  | cast j => simp [Fin.castSucc_succAbove_castSucc]
+
 /-- Lifting a term over `α ⊕ Fin n` by `k` at position `n` is relabelling its bound positions
 along `Fin.castAdd k`. -/
 theorem liftAt_self {n : ℕ} (k : ℕ) (t : L.Term (α ⊕ Fin n)) :
@@ -416,6 +497,22 @@ theorem liftAt_one_self {n : ℕ} (t : L.Term (α ⊕ Fin n)) :
   have h : (Fin.castAdd 1 : Fin n → Fin (n + 1)) = Fin.castSucc :=
     funext fun i => Fin.ext (by simp)
   rw [liftAt_self, h]
+
+/-- Lifting a term by `d + 1` at `m` is lifting by `d` at `m` and then by `1` at `m + d`. -/
+theorem liftAt_add_one {n : ℕ} (d m : ℕ) (t : L.Term (α ⊕ Fin n)) :
+    t.liftAt (d + 1) m = (t.liftAt d m).liftAt 1 (m + d) := by
+  rw [liftAt, liftAt, liftAt, relabel_relabel, Sum.map_comp_map, Function.comp_id]
+  congr 1
+  funext x
+  rcases x with a | i
+  · rfl
+  · simp only [Sum.map_inr, Function.comp_apply]
+    congr 1
+    split_ifs with h₁ h₂ h₂
+    · exact Fin.ext rfl
+    · exact absurd (Nat.lt_of_lt_of_le h₁ (Nat.le_add_right m d)) h₂
+    · exact absurd (by simpa [Nat.add_lt_add_iff_right] using h₂) h₁
+    · exact Fin.ext (by simp [Nat.add_assoc])
 
 /-- A bound variable `var (Sum.inr i)` is in the image of `Term.liftAt k n` exactly when
 `i.val < n`. -/
@@ -438,6 +535,39 @@ theorem exists_liftAt_func_iff {n n' m l : ℕ} (f : L.Functions l)
       ∀ i : Fin l, ∃ t : L.Term (α ⊕ Fin n), t.liftAt n' m = ts i := by
   simpa only [liftAt] using exists_relabel_func_iff f ts
 
+/-- Relabelling the free variables of a term commutes with `Term.liftAt`. -/
+theorem relabel_liftAt {n : ℕ} (n' m : ℕ) (f : α → β) (t : L.Term (α ⊕ Fin n)) :
+    (t.liftAt n' m).relabel (Sum.map f id) = (t.relabel (Sum.map f id)).liftAt n' m := by
+  simp [liftAt, relabel_relabel, Sum.map_comp_map]
+
+/-- Lifting a term over `Fin p ⊕ Fin n` by `1` at position `n` commutes with moving all
+variables into bound slots via `Sum.inr ∘ finSumFinEquiv`. -/
+theorem relabel_sumInr_finSumFinEquiv_liftAt_one {p n : ℕ} (t : L.Term (Fin p ⊕ Fin n)) :
+    (t.liftAt 1 n).relabel
+        (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin (n + 1) → β ⊕ Fin (p + n + 1)) =
+      (t.relabel (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin n → β ⊕ Fin (p + n))).liftAt 1
+        (p + n) := by
+  rw [liftAt_one_self, liftAt_one_self, relabel_relabel, relabel_relabel]
+  congr 1
+  funext x
+  cases x with
+  | inl i => exact congrArg Sum.inr (Fin.ext (by simp [finSumFinEquiv_apply_left]))
+  | inr j => exact congrArg Sum.inr (Fin.ext (by simp [finSumFinEquiv_apply_right]))
+
+/-- Inserting a bound-variable slot at `r` via `Fin.succAbove` commutes with moving all
+variables into bound slots via `Sum.inr ∘ finSumFinEquiv`. -/
+theorem relabel_sumInr_finSumFinEquiv_subst_succAbove {p k : ℕ} (r : Fin (k + 1))
+    (t : L.Term (Fin p ⊕ Fin k)) :
+    (t.subst (Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr (r.succAbove i)))).relabel
+        (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin (k + 1) → β ⊕ Fin (p + (k + 1))) =
+      (t.relabel (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin k → β ⊕ Fin (p + k))).subst
+        (Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr ((Fin.natAdd p r).succAbove i))) := by
+  rw [relabel_subst, subst_relabel]
+  congr 1
+  funext x
+  rcases x with j | i <;> simp [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
+    Fin.natAdd_succAbove_castAdd, Fin.natAdd_succAbove_natAdd]
+
 /-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
 with `Term.liftAt`. -/
 theorem subst_liftAt {n : ℕ} (n' m : ℕ) (f : α → L.Term β) (t : L.Term (α ⊕ Fin n)) :
@@ -455,6 +585,33 @@ theorem subst_liftAt_one_self_liftSubst {m k : ℕ} (σ : Fin m → L.Term (α �
   congr 1
   funext x
   rcases x with a | i <;> simp
+
+/-- Substituting a lifted bound substitution `liftSubst τ` into a lifted bound substitution
+`liftSubst σ` is the lift of the composite bound substitution. -/
+theorem subst_liftSubst_liftSubst {m k n : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k))
+    (τ : Fin k → L.Term (α ⊕ Fin n)) :
+    (fun i => (liftSubst σ i).subst (Sum.elim (var ∘ Sum.inl) (liftSubst τ))) =
+      liftSubst fun i => (σ i).subst (Sum.elim (var ∘ Sum.inl) τ) := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast i =>
+    simpa only [liftSubst_castSucc, ← liftAt_one_self] using
+      subst_liftAt_one_self_liftSubst τ (σ i)
+
+/-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
+with `liftSubst`. -/
+theorem subst_liftSubst_sumElim_relabel_inl {m k : ℕ} (f : α → L.Term β)
+    (σ : Fin m → L.Term (α ⊕ Fin k)) :
+    (fun i => (liftSubst σ i).subst (Sum.elim (relabel Sum.inl ∘ f) (var ∘ Sum.inr))) =
+      liftSubst fun i =>
+        (σ i).subst (Sum.elim (relabel Sum.inl ∘ f) (var ∘ Sum.inr)) := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast i =>
+    simpa only [liftSubst_castSucc] using
+      (relabel_sumMap_subst f Fin.castSucc (σ i)).symm
 
 end Term
 

@@ -9,7 +9,9 @@ public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.LowRank
 public import TauCeti.LinearAlgebra.QuadraticForm.UInvariant
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Binary
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Realization
+import TauCeti.Algebra.Group.Even
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Isotropy of quadratic forms over a local field, rank by rank
@@ -39,6 +41,9 @@ two take every pair of values. A form of rank five contains a binary form, whose
 square classes, and a ternary form, which represents every unit outside one square class.
 
 ## Main results
+
+* `TauCeti.represents_weightedSumSquares_neg_mul_of_not_isSquare`: for units `a`, `b`, the form
+  `⟨a, b, -ab⟩` represents every nonsquare in `K` when `2` is invertible.
 
 * `TauCeti.RegularFormClass.not_anisotropic_iff_localHasse_eq_of_rank_eq_three`: the ternary
   criterion `s = (-1, -d)_K`.
@@ -207,6 +212,22 @@ theorem neg_mem_unitValueSet_presentedForm_three_of_not_isSquare (w : Fin 3 → 
     funext fun i => by fin_cases i <;> rfl
   rw [htail] at h4
   simpa using h4
+
+/-- Over a nonarchimedean local field in which `2` is invertible, the form `⟨a, b, -ab⟩`
+represents every scalar that is not a square. -/
+theorem represents_weightedSumSquares_neg_mul_of_not_isSquare {a b : Kˣ} {d : K}
+    (hd : ¬IsSquare d) :
+    Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
+  have hd0 : d ≠ 0 := fun h ↦ hd (h ▸ IsSquare.zero)
+  have h := neg_mem_unitValueSet_presentedForm_three_of_not_isSquare ![a, b, -(a * b)]
+    (-Units.mk0 d hd0) (by
+      simp only [Matrix.cons_val, mul_neg, neg_mul, neg_neg, ← _root_.sq]
+      rw [(Group.isUnit (a * b)).isSquare_mul_sq_iff, ← Units.isSquare_coe_iff, Units.val_mk0]
+      exact hd)
+  have hz := mem_unitValueSet.1 h
+  rw [presentedForm_eq_weightedSumSquares_coe] at hz
+  simpa only [← Function.comp_def, Matrix.comp_vec3, Units.val_neg, Units.val_mul,
+    neg_neg, Units.val_mk0] using hz
 
 /-- **Isotropy in rank five** (Serre IV Thm 6 (iv)). Every diagonal form of rank five over `K`
 is isotropic. -/

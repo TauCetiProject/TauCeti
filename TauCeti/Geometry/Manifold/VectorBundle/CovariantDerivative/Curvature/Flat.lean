@@ -16,6 +16,7 @@ import TauCeti.Analysis.ODE.Frobenius
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -46,6 +47,8 @@ an orthonormal basis of `V x₀` yields a smooth *orthonormal* local parallel fr
 
 * `CovariantDerivative.curvatureTensor_eq_zero_of_isLocalFrameOn`: a smooth local parallel frame on
   an open set forces the curvature tensor to vanish there.
+* `CovariantDerivative.curvatureTensor_eq_zero_of_eq_fderiv`: the connection of a normed space given
+  by the Fréchet derivative has vanishing curvature tensor.
 * `CovariantDerivative.exists_contMDiff_apply_eq_and_eventually_cov_eq_zero_of_isInteriorPoint` and
   `CovariantDerivative.exists_contMDiff_apply_eq_and_eventually_cov_eq_zero`: if the curvature
   tensor vanishes near an interior point `x₀`, every vector in `V x₀` extends to a smooth section
@@ -161,6 +164,21 @@ theorem curvatureTensor_eq_zero_of_isLocalFrameOn {ι : Type*} {s : ι → Π y 
 
 end VanishingFromParallel
 
+/-- **The flat connection on a normed space has vanishing curvature tensor.** A connection has
+unspecified values on vector fields that are not differentiable, so flatness is the hypothesis that
+it is the Fréchet derivative on differentiable ones. This applies to the Levi-Civita connections of
+constant metrics of any signature. -/
+theorem curvatureTensor_eq_zero_of_eq_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E]
+    {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
+    [ContMDiffCovariantDerivative cov ∞]
+    (hcov : ∀ (V : Π x : E, TangentSpace 𝓘(ℝ, E) x) (x : E) (v : TangentSpace 𝓘(ℝ, E) x),
+      DifferentiableAt ℝ V x → cov V x v = fderiv ℝ V x v) (x : E) :
+    cov.curvatureTensor x = 0 :=
+  cov.curvatureTensor_eq_zero_of_forall_exists_parallel fun w ↦
+    ⟨fun _ ↦ w, contMDiff_vectorSpace_iff_contDiff.2 contDiff_const, rfl,
+      .of_forall fun y ↦ congrFun (apply_const_eq_zero_of_eq_fderiv hcov w) y⟩
+
 /-! ### Frobenius integrability and local parallel sections -/
 
 section FrobeniusCoordinates
@@ -185,7 +203,9 @@ private theorem contMDiffOn_bundleChristoffelMap_comp_extChartAt_symm (x₀ : M)
       (interior (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' eV.baseSet) := by
   let eV := trivializationAt F V x₀
   let eT := trivializationAt E (TangentSpace I) x₀
-  exact (cov.contMDiffOn_bundleChristoffelMap (Module.finBasis ℝ F) eV eT).comp
+  have : ContMDiffVectorBundle (∞ + 1) F V I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
+  exact (cov.contMDiffOn_bundleChristoffelMap (n := ∞) (Module.finBasis ℝ F) eV eT).comp
     ((contMDiffOn_extChartAt_symm (n := ∞) x₀).mono (inter_subset_left.trans interior_subset))
     fun ζ hζ ↦ ⟨hζ.2, by simpa [eT] using (extChartAt I x₀).map_target (interior_subset hζ.1)⟩
 
@@ -209,8 +229,10 @@ private theorem fderiv_bundleChristoffelMap_comp_extChartAt_symm (x₀ : M) {z :
   have hyz : extChartAt I x₀ y = z := (extChartAt I x₀).right_inv hzt
   let Γ := bundleChristoffelMap (Module.finBasis ℝ F) eT
     (cov.isCovariantDerivativeOn (s := eV.baseSet))
+  have : ContMDiffVectorBundle (∞ + 1) F V I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
   have hΓ_mdiff : MDifferentiableAt I 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F) Γ y :=
-    ((cov.contMDiffOn_bundleChristoffelMap (Module.finBasis ℝ F) eV eT).contMDiffAt
+    ((cov.contMDiffOn_bundleChristoffelMap (n := ∞) (Module.finBasis ℝ F) eV eT).contMDiffAt
       ((eV.open_baseSet.inter eT.open_baseSet).mem_nhds ⟨hzV, hyT⟩)).mdifferentiableAt (by simp)
   have hsymm_mdiff : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x₀).symm z :=
     (((contMDiffOn_extChartAt_symm (n := ∞) x₀).mono interior_subset).contMDiffAt

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Semilinear endomorphisms of finite-dimensional spaces
@@ -18,7 +22,13 @@ to a surjective ring endomorphism `σ` of the scalars (`LinearMap.surjective_of_
 and consequently an injective linear map `f : M →ₗ[K] N` from a finite-dimensional space is
 bijective whenever there is an injective `σ`-semilinear map `g : N →ₛₗ[σ] M`
 (`LinearMap.bijective_of_injective_of_injectiveₛₗ`). The main example is the Frobenius of an
-isocrystal, which is semilinear with respect to an automorphism of the coefficient field.
+isocrystal, which is semilinear with respect to an automorphism of the coefficient field. It
+follows that an injective semilinear map induces an injective map on the quotient by a
+finite-dimensional stable subspace (`Submodule.injective_mapQ_of_injectiveₛₗ`).
+
+If `σ` is not surjective, for instance the Frobenius of an imperfect field, then an injective
+endomorphism need not have a spanning range. Conversely, a semilinear endomorphism whose range spans
+the space is injective for every `σ` (`LinearMap.injective_of_span_range_eq_topₛₗ`).
 
 If every scalar difference polynomial with at least one nonzero coefficient acts surjectively,
 a linear dependence among iterates transfers this solvability to the equation `Φ x - x = v`
@@ -45,6 +55,39 @@ theorem surjective_of_injectiveₛₗ {f : V →ₛₗ[σ] V} (hf : Function.Inj
   rw [← range_eq_top]
   exact Submodule.eq_top_of_finrank_eq (congrArg Cardinal.toNat hrank).symm
 
+omit [FiniteDimensional K V] in
+/-- If an injective endomorphism, semilinear with respect to a surjective ring endomorphism of the
+scalars, maps a finite-dimensional subspace `U` into itself, then it induces an injective map on the
+quotient by `U`. -/
+theorem _root_.Submodule.injective_mapQ_of_injectiveₛₗ (U : Submodule K V)
+    [FiniteDimensional K U] {f : V →ₛₗ[σ] V} (hU : U ≤ U.comap f) (hf : Function.Injective f) :
+    Function.Injective (U.mapQ U f hU) := by
+  refine (U.mapQ_injective_iff U f hU).2 fun x hx => ?_
+  -- the restriction of `f` to `U` is injective, hence onto `U`
+  obtain ⟨u, hu⟩ := surjective_of_injectiveₛₗ (f := f.restrict hU)
+    (fun x y h => Subtype.ext (hf (congrArg Subtype.val h))) ⟨f x, hx⟩
+  rw [← hf (congrArg Subtype.val hu)]
+  exact u.property
+
+omit [RingHomSurjective σ] in
+/-- If the range of a semilinear endomorphism of a finite-dimensional vector space spans the space,
+then the endomorphism is injective. The ring endomorphism `σ` of the scalars need not be surjective.
+The converse holds if `σ` is surjective (`LinearMap.surjective_of_injectiveₛₗ`), and can fail in
+dimension at least `2` otherwise. -/
+theorem injective_of_span_range_eq_topₛₗ {f : V →ₛₗ[σ] V}
+    (hf : Submodule.span K (Set.range f) = ⊤) : Function.Injective f := by
+  let b := Module.finBasis K V
+  have hspan : ⊤ ≤ Submodule.span K (Set.range (f ∘ b)) :=
+    (hf.symm.trans (Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq f)).le
+  have hli : LinearIndependent K (f ∘ b) :=
+    linearIndependent_of_top_le_span_of_card_eq_finrank hspan (Fintype.card_fin _)
+  intro x y h
+  apply b.repr.injective
+  apply Finsupp.mapRange_injective σ (map_zero σ) σ.injective
+  apply hli.finsuppLinearCombination_injective
+  rw [← Finsupp.apply_linearCombinationₛₗ, ← Finsupp.apply_linearCombinationₛₗ]
+  simp [b.linearCombination_repr, h]
+
 /-- Over a division ring `K`, an injective linear map `f : M →ₗ[K] N` from a finite-dimensional
 module `M` is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ] M`
 for a surjective ring endomorphism `σ : K →+* K`. -/
@@ -60,12 +103,13 @@ theorem bijective_of_injective_of_injectiveₛₗ {K M N : Type*} [DivisionRing 
 open Finset Function
 
 /-- If every scalar difference polynomial in `σ` with at least one nonzero coefficient acts
-surjectively, then `Φ - 1` is surjective for each finite-dimensional `σ`-semilinear endomorphism. -/
+surjectively, then `Φ - 1` is surjective for each finite-dimensional `σ`-semilinear endomorphism.
+The hypothesis contains the surjectivity of `σ`, as the polynomial with the single term `σ`. -/
 theorem surjective_sub_id_of_surjective_sum_mul_iterate {K V : Type*} [Field K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (σ : K ≃+* K)
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {σ : K →+* K}
     (hσ : ∀ (s : Finset ℕ) (a : ℕ → K), (∃ i ∈ s, a i ≠ 0) →
       Surjective (fun x : K => ∑ i ∈ s, a i * σ^[i] x))
-    (Φ : V →ₛₗ[(σ : K →+* K)] V) : Surjective (fun x => Φ x - x) := by
+    (Φ : V →ₛₗ[σ] V) : Surjective (fun x => Φ x - x) := by
   classical
   intro v
   -- The first `finrank + 1` iterates of the target vector satisfy a nonzero relation.
@@ -76,9 +120,8 @@ theorem surjective_sub_id_of_surjective_sum_mul_iterate {K V : Type*} [Field K]
     simpa [n] using h.fintype_card_le_finrank
   obtain ⟨a, ha, i₀, hi₀⟩ := Fintype.not_linearIndependent_iff.mp hu
   -- Untwist each relation coefficient by the corresponding Frobenius power.
-  let c (i : Fin (n + 1)) := σ.symm^[n - i.val] (a i)
-  have hinverse : LeftInverse σ σ.symm := σ.apply_symm_apply
-  have hinv (i : Fin (n + 1)) : σ^[n - i.val] (c i) = a i := hinverse.iterate _ _
+  have hsurj : Surjective σ := by simpa using hσ {1} 1 ⟨1, by simp⟩
+  choose c hinv using fun i : Fin (n + 1) => hsurj.iterate (n - i.val) (a i)
   let d := Function.extend Fin.val c 0
   have hd : ∃ i ∈ Finset.range (n + 1), d i ≠ 0 := by
     refine ⟨i₀, Finset.mem_range.mpr i₀.isLt, ?_⟩
@@ -98,7 +141,7 @@ theorem surjective_sub_id_of_surjective_sum_mul_iterate {K V : Type*} [Field K]
     have hindex : n - i.val + i.val = n := Nat.sub_add_cancel (by omega)
     have hscalar : σ^[n - i.val] (c i * σ^[i.val] z) = σ^[n] z * a i := by
       rw [iterate_map_mul, hinv, ← iterate_add_apply, hindex, mul_comm]
-    simp only [w, u, TauCeti.iterate_map_smulₛₗ Φ, RingHom.coe_coe, hscalar, smul_smul]
+    simp only [w, u, TauCeti.iterate_map_smulₛₗ Φ, hscalar, smul_smul]
   -- The iterated terms sum to zero, and their starting terms sum to `-v`.
   refine ⟨∑ i : Fin (n + 1), ∑ j ∈ Finset.range (n - i.val), Φ^[j] (w i), ?_⟩
   dsimp only

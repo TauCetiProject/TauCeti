@@ -50,6 +50,8 @@ On lifts of the geometric point, `σ ∈ Gal(Ω/K)` acts by precomposition with 
 
 * `TauCeti.FiniteEtaleScheme.fiberIsoFiniteEtaleFiber`: the geometric fibre functor at `x` is the
   functor of `Ω`-valued points of coordinate algebras.
+* `TauCeti.FiniteEtaleScheme.autFiberEquivGal`: the identification of `π₁(Spec K, y)` with the
+  absolute Galois group, for an étale path to `y` from the point of a separable closure.
 
 ## Main results
 
@@ -83,16 +85,6 @@ namespace TauCeti.FiniteEtaleScheme
 
 variable (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω]
 
-/-- The forward functor of the finite étale anti-equivalence, followed by the inclusion, is
-Mathlib's `algSpec` on finite étale algebras. The definitions involved are not exposed, so this
-is an equation of functors obtained by rewriting with
-`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor` and `spec_comp_ι`. -/
-private theorem functor_comp_ι :
-    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor ⋙
-        (finiteEtaleSchemeProperty (Spec (.of K))).ι =
-      (CommAlgCat.finiteEtale (CommRingCat.of K)).ι.op ⋙ algSpec (CommRingCat.of K) := by
-  rw [finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor, spec_comp_ι]
-
 variable [IsSepClosed Ω]
 
 /-- The comparison `fiberIsoFiniteEtaleFiber` on underlying types: a lift of the geometric point
@@ -105,8 +97,9 @@ private noncomputable def fiberCompInclIsoFiniteEtaleFiber :
     Functor.isoWhiskerRight (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.symm
       _ ≪≫
     Functor.isoWhiskerLeft (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse
-      (Functor.isoWhiskerRight (eqToIso (functor_comp_ι K)) _ ≪≫ Functor.associator _ _ _ ≪≫
-        algSpecCompCoyonedaIso (.of K) Ω)
+      (Functor.isoWhiskerRight
+          (eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (R := .of K))) _ ≪≫
+        Functor.associator _ _ _ ≪≫ algSpecCompCoyonedaIso (.of K) Ω)
 
 /-- **The geometric fibre of a finite étale scheme over a field is its set of `Ω`-points.**
 The geometric fibre functor of finite étale `K`-schemes at `Spec Ω ⟶ Spec K` is isomorphic to
@@ -127,7 +120,8 @@ private theorem fiberCompInclIsoFiniteEtaleFiber_hom_app_apply
     (fiberCompInclIsoFiniteEtaleFiber K Ω).hom.app X y =
       AlgebraicGeometry.algSpecHomEquivAlgHom _ (.of K Ω) ((fiberCompInclIso _).hom.app X y ≫
         ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.inv.app X).hom ≫
-          eqToHom (Functor.congr_obj (functor_comp_ι K) _)) := by
+          eqToHom (Functor.congr_obj
+            (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (R := .of K)) _)) := by
   refine (?_ : _ = (algSpecCompCoyonedaIso (.of K) Ω).hom.app _ _).trans
     (algSpecCompCoyonedaIso_hom_app_apply (.of K) Ω _ _)
   simp [fiberCompInclIsoFiniteEtaleFiber]
@@ -231,6 +225,24 @@ instance instIsFundamentalGroupFiber :
       ((fiberIsoFiniteEtaleFiber_hom_app_smul K Ω X σ y).trans
         (AlgEquiv.smul_algHom_def σ _).symm).trans <|
         (galoisFiber_obj_ρ_apply K Ω _ σ _).symm.trans (Action.ρ_apply_eq_smul _ σ _)
+
+variable {K Ω} in
+/-- For a separable closure `Ω` of `K`, an étale path `δ` to a geometric point `y` of `Spec K` from
+the point `Spec Ω ⟶ Spec K` identifies `π₁(Spec K, y)` with the absolute Galois group `Gal(Ω/K)`.
+Another path changes the identification by an inner automorphism. -/
+noncomputable def autFiberEquivGal {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
+    {y : Spec (.of Ω') ⟶ Spec (.of K)} (δ : fiber (Spec.algebraMap K Ω) ≅ fiber y) :
+    Aut (fiber y) ≃ₜ* Gal(Ω/K) :=
+  δ.continuousConjAut.symm.trans (toAutContinuousMulEquiv (fiber (Spec.algebraMap K Ω)) _).symm
+
+variable {K Ω} in
+/-- The loop at `y` with Galois automorphism `σ` is the loop of `σ`, conjugated by the path `δ`. -/
+@[simp]
+theorem autFiberEquivGal_symm_apply {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
+    {y : Spec (.of Ω') ⟶ Spec (.of K)} (δ : fiber (Spec.algebraMap K Ω) ≅ fiber y)
+    (σ : Gal(Ω/K)) :
+    (autFiberEquivGal δ).symm σ = δ.conjAut (toAut (fiber (Spec.algebraMap K Ω)) _ σ) := by
+  simp [autFiberEquivGal]
 
 variable {K} in
 /-- **The étale fundamental group of a separably closed field is trivial**, at every geometric

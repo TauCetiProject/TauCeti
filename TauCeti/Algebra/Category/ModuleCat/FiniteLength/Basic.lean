@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.RingTheory.FiniteLength
+public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
@@ -27,6 +28,11 @@ the property of being finitely generated (`ModuleCat.isFiniteLength_eq_isFG`). F
 over a commutative ring `R`, the `B`-modules of finite length over `R` are the inverse image of
 `ModuleCat.isFiniteLength R` under restriction of scalars
 (`ModuleCat.isFiniteLength_inverseImage_restrictScalars_iff`).
+
+The modules of a given length `n : ℕ` form the object property `ModuleCat.hasLength R n`, closed
+under isomorphisms. A module has at most one length (`ModuleCat.hasLength.unique`), the modules of
+length `n` have finite length (`ModuleCat.hasLength.isFiniteLength`), and the modules of length zero
+are the zero modules (`ModuleCat.hasLength_zero_iff`).
 -/
 
 public section
@@ -91,6 +97,37 @@ theorem isFiniteLength_eq_isFG [IsArtinianRing R] :
     refine ⟨fun h ↦ ?_, fun _ ↦ isFiniteLength_of_finite R M⟩
     have := (isFiniteLength_iff_isNoetherian_isArtinian.1 h).1
     infer_instance
+
+section HasLength
+
+variable (R) in
+/-- The property of an `R`-module of having length `n`, for a natural number `n`. -/
+def hasLength (n : ℕ) : ObjectProperty (ModuleCat.{u} R) := fun M ↦ Module.length R M = n
+
+/-- A module has length `n` in the sense of `ModuleCat.hasLength` exactly when its `Module.length`
+is `n`. -/
+@[simp]
+theorem hasLength_iff {n : ℕ} {M : ModuleCat.{u} R} : hasLength R n M ↔ Module.length R M = n :=
+  Iff.rfl
+
+instance (n : ℕ) : (hasLength.{u} R n).IsClosedUnderIsomorphisms where
+  of_iso e h := e.toLinearEquiv.length_eq.symm.trans h
+
+/-- A module has at most one length. -/
+theorem hasLength.unique {m n : ℕ} {M : ModuleCat.{u} R} (hm : hasLength R m M)
+    (hn : hasLength R n M) : m = n := by
+  exact_mod_cast (hasLength_iff.mp hm).symm.trans (hasLength_iff.mp hn)
+
+/-- A module of length `n`, for a natural number `n`, has finite length. -/
+theorem hasLength.isFiniteLength {n : ℕ} {M : ModuleCat.{u} R} (h : hasLength R n M) :
+    IsFiniteLength R M :=
+  Module.length_ne_top_iff.mp <| (hasLength_iff.mp h).trans_ne (ENat.natCast_ne_top n)
+
+/-- The modules of length zero are the zero modules. -/
+theorem hasLength_zero_iff {M : ModuleCat.{u} R} : hasLength R 0 M ↔ IsZero M := by
+  rw [hasLength_iff, Nat.cast_zero, Module.length_eq_zero_iff, isZero_iff_subsingleton]
+
+end HasLength
 
 section Algebra
 

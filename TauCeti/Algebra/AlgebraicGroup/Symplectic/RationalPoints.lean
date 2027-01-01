@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Generation
 
 /-!
 # Rational points of the symplectic group over an infinite field
@@ -79,21 +79,6 @@ theorem vanishingIdeal_top (k : Type u) [Field k] [Infinite k] (m : ℕ) :
   exact ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I _ _).mp hf x hx).trans
     (map_zero f).symm
 
-/-- A homomorphism to a symplectic group surjective on rational points over
-an infinite field is dominant. The source can be any affine group scheme. -/
-theorem injective_of_surjective_rational_points
-    {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
-    (f : coordinateHopfAlgebra k m →ₐc[k] H) (hf : Surjective (BialgHom.mapDomain (A := k) f)) :
-    Injective f := by
-  intro x y he
-  apply sub_eq_zero.mp
-  apply (HopfIdeal.mem_bot (R := k)).mp
-  rw [← vanishingIdeal_top k m, HopfIdeal.mem_vanishingIdeal]
-  intro p
-  obtain ⟨q, hq⟩ := hf p.val
-  rw [← hq, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, map_sub]
-  exact (congrArg q.ofConv (sub_eq_zero.mpr he)).trans (map_zero _)
-
 /-- For a source of finite type, surjectivity on rational points implies
 surjectivity on points over any algebraically closed extension. -/
 theorem surjective_geometric_points_of_surjective_rational_points
@@ -102,6 +87,7 @@ theorem surjective_geometric_points_of_surjective_rational_points
     (K : Type v) [Field K] [Algebra k K] [IsAlgClosed K] :
     Surjective (BialgHom.mapDomain (A := K) f) :=
   CommHopfAlgCat.mapDomain_surjective_of_injective K (_root_.CommHopfAlgCat.ofHom f)
-    (injective_of_surjective_rational_points f hf)
+    (HopfIdeal.injective_of_vanishingIdeal_map_eq_bot (φ := f) (T := ⊤) <| by
+      rw [Subgroup.map_top_of_surjective _ hf, vanishingIdeal_top])
 
 end TauCeti.Symplectic

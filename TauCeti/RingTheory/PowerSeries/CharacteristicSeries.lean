@@ -59,6 +59,10 @@ are the constant terms of the logarithm of the characteristic series of the Witt
 
 ## Main results
 
+* `TauCeti.rescale_neg_one_bernoulliPowerSeries`, `TauCeti.X_mul_derivative_bernoulliPowerSeries`:
+  the Bernoulli series `B(X) = X / (e^X - 1)` satisfies `B(-X) = B(X) e^X` and
+  `X B'(X) = B(X) - B(X)² e^X`.
+* `TauCeti.map_bernoulliPowerSeries`: `B` commutes with ring homomorphisms between `ℚ`-algebras.
 * `TauCeti.bernoulli'PowerSeries_mul_one_sub_exp_neg`: `Td(X) · (1 - e^{-X}) = X`.
 * `TauCeti.aHatSeries_mul_sub`, `TauCeti.rescale_two_aHatSeries_mul_sub`:
   `Â(X) · (e^{X/2} - e^{-X/2}) = X` and `Â(2X) · (e^X - e^{-X}) = 2X`.
@@ -156,6 +160,57 @@ theorem coeff_four_bernoulli'PowerSeries :
     coeff 4 (bernoulli'PowerSeries A) = algebraMap ℚ A (-1 / 720) := by
   rw [coeff_bernoulli'PowerSeries, bernoulli'_four]
   norm_num [Nat.factorial]
+
+/-! ### The Bernoulli series -/
+
+/-- The coefficients of `bernoulliPowerSeries A` are the Bernoulli numbers `bernoulli n` divided by
+`n!`. -/
+theorem coeff_bernoulliPowerSeries (n : ℕ) :
+    coeff n (bernoulliPowerSeries A) = algebraMap ℚ A (bernoulli n / n !) :=
+  coeff_mk _ _
+
+/-- The Bernoulli series `X / (e^X - 1)` has constant coefficient `1`. -/
+@[simp]
+theorem constantCoeff_bernoulliPowerSeries : constantCoeff (bernoulliPowerSeries A) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_bernoulliPowerSeries]
+  simp
+
+/- The theorems map_bernoulliPowerSeries and X_mul_derivative_bernoulliPowerSeries are adapted
+from B. Braams, lean-COMB, COMB/Bernoulli/HigherOrder.lean
+(https://github.com/bjbraams/lean-COMB). -/
+
+/-- The Bernoulli series commutes with ring homomorphisms between `ℚ`-algebras. -/
+@[simp]
+theorem map_bernoulliPowerSeries {B : Type*} [CommRing B] [Algebra ℚ B] (f : A →+* B) :
+    map f (bernoulliPowerSeries A) = bernoulliPowerSeries B := by
+  ext n
+  rw [coeff_map, coeff_bernoulliPowerSeries, coeff_bernoulliPowerSeries,
+    RingHom.map_rat_algebraMap]
+
+/-- The reflection of the Bernoulli series `B(X) = X / (e^X - 1)`: `B(-X) = B(X) e^X`. -/
+theorem rescale_neg_one_bernoulliPowerSeries :
+    rescale (-1) (bernoulliPowerSeries A) = bernoulliPowerSeries A * exp A := by
+  have hB := bernoulliPowerSeries_mul_exp_sub_one A
+  have hneg := congrArg (rescale (-1 : A)) hB
+  rw [map_mul, map_sub, map_one, rescale_neg_one_X] at hneg
+  have hexp := rescale_exp_mul_rescale_neg_exp (1 : A)
+  rw [rescale_one, RingHom.id_apply] at hexp
+  refine mul_X_cancel ?_
+  linear_combination -rescale (-1) (bernoulliPowerSeries A) * hB -
+    bernoulliPowerSeries A * exp A * hneg +
+    rescale (-1) (bernoulliPowerSeries A) * bernoulliPowerSeries A * hexp
+
+/-- The differential equation of the Bernoulli series `B(X) = X / (e^X - 1)`:
+`X B'(X) = B(X) - B(X)² e^X`. -/
+theorem X_mul_derivative_bernoulliPowerSeries :
+    X * d⁄dX (bernoulliPowerSeries A) =
+      bernoulliPowerSeries A - bernoulliPowerSeries A ^ 2 * exp A := by
+  have hB := bernoulliPowerSeries_mul_exp_sub_one A
+  have hD := congrArg (fun f : A⟦X⟧ ↦ d⁄dX f) hB
+  simp only [Derivation.leibniz, map_sub, derivative_exp, Derivation.map_one_eq_zero, sub_zero,
+    derivative_X, smul_eq_mul] at hD
+  refine mul_X_cancel ?_
+  linear_combination X * bernoulliPowerSeries A * hD - X * d⁄dX (bernoulliPowerSeries A) * hB
 
 /-! ### The Â series -/
 

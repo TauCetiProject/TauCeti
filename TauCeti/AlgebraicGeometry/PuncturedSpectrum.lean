@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.AlgebraicGeometry.Scheme
+public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.KrullDimension.LocalRing
 public import TauCeti.RingTheory.LocalRing.Spectrum
@@ -22,18 +23,26 @@ by finitely many basic opens, so that covers can be described and glued chart by
 ## Main definitions
 
 * `TauCeti.IsLocalRing.puncturedSpectrum`: the open subscheme `Spec R ∖ {𝔪}`.
+* `TauCeti.IsLocalRing.closedPointCloseds`: the closed point `{𝔪}` as a closed subset of `Spec R`,
+  the complement of the punctured spectrum.
 
 ## Main results
 
 * `TauCeti.IsLocalRing.mem_preimage_puncturedSpectrum_iff`: the primes of an `R`-algebra `B` in
   the preimage of the punctured spectrum are those not lying over `𝔪`.
+* `TauCeti.IsLocalRing.dense_puncturedSpectrum_iff`: the punctured spectrum is dense if and only if
+  `0 < ringKrullDim R`.
 * `TauCeti.IsLocalRing.nonempty_puncturedSpectrum_iff`: the punctured spectrum is nonempty if and
   only if `0 < ringKrullDim R`.
 * `TauCeti.IsLocalRing.puncturedSpectrum_eq_iSup_basicOpen`: if some set `s` generates an ideal
   whose radical is the maximal ideal, the puncture is the union of the basic opens `D(x)` for
   `x ∈ s`.
+* `TauCeti.IsLocalRing.puncturedSpectrum_eq_basicOpen`: the case of a single generator.
 * `TauCeti.IsLocalRing.exists_puncturedSpectrum_eq_basicOpen`: in a local domain of dimension at
   most one, the puncture is a single basic open `D(t)`.
+* `AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum`: the punctured spectrum of
+  `𝒪_{X,x}` is the preimage of any open of `X` which contains the proper generizations of `x` but
+  not `x`.
 * `TauCeti.IsLocalRing.isCompact_puncturedSpectrum`: the puncture is quasi-compact whenever the
   maximal ideal is the radical of a finitely generated ideal.
 * `TauCeti.IsLocalRing.isCompact_puncturedSpectrum_of_fg_maximalIdeal`: the special case of a
@@ -105,6 +114,38 @@ theorem closedPoint_notMem_puncturedSpectrum :
     IsLocalRing.closedPoint R ∉ puncturedSpectrum R := by
   simp
 
+/-- The closed point of the spectrum of a local ring, as a closed subset. -/
+def closedPointCloseds : Closeds (Spec (.of R)) :=
+  ⟨{IsLocalRing.closedPoint R}, IsLocalRing.isClosed_singleton_closedPoint R⟩
+
+@[simp]
+theorem coe_closedPointCloseds :
+    (closedPointCloseds R : Set (Spec (.of R))) = {IsLocalRing.closedPoint R} :=
+  (rfl)
+
+/-- The only point of `closedPointCloseds R` is the closed point. -/
+@[simp]
+theorem mem_closedPointCloseds_iff (x : PrimeSpectrum R) :
+    x ∈ closedPointCloseds R ↔ x = IsLocalRing.closedPoint R := by
+  -- `Spec (.of R)` and `PrimeSpectrum R` are only definitionally equal, so `rw` with
+  -- `coe_closedPointCloseds` cannot see the membership; `change` crosses that boundary.
+  change x ∈ ({IsLocalRing.closedPoint R} : Set (PrimeSpectrum R)) ↔ _
+  exact Set.mem_singleton_iff
+
+/-- The complement of the closed point is the punctured spectrum. -/
+@[simp]
+theorem compl_closedPointCloseds : (closedPointCloseds R).compl = puncturedSpectrum R :=
+  Opens.ext <| (Closeds.coe_compl _).trans <|
+    (congrArg Set.compl (coe_closedPointCloseds R)).trans (coe_puncturedSpectrum R).symm
+
+/-- The punctured spectrum of a local ring is dense if and only if the ring has positive Krull
+dimension. -/
+theorem dense_puncturedSpectrum_iff :
+    Dense (puncturedSpectrum R : Set (Spec (.of R))) ↔ 0 < ringKrullDim R := by
+  rw [← dense_compl_singleton_closedPoint_iff, ← coe_puncturedSpectrum]
+  -- the topological space `Spec (.of R)` is `PrimeSpectrum R` by definition
+  rfl
+
 /-- The punctured spectrum of a local ring is nonempty if and only if the ring has positive Krull
 dimension. -/
 theorem nonempty_puncturedSpectrum_iff :
@@ -115,8 +156,25 @@ theorem nonempty_puncturedSpectrum_iff :
     have : Ring.KrullDimLE 0 R := Ring.krullDimLE_iff.mpr (not_lt.mp hdim)
     have := Ring.KrullDimLE.subsingleton_primeSpectrum R
     exact (mem_puncturedSpectrum_iff R x).mp hx (Subsingleton.elim _ _)
-  · obtain ⟨x, hx⟩ := (dense_compl_singleton_closedPoint_iff.mpr h).nonempty
-    exact ⟨⟨x, (mem_puncturedSpectrum_iff R x).mpr hx⟩⟩
+  · obtain ⟨x, hx⟩ := ((dense_puncturedSpectrum_iff R).mpr h).nonempty
+    exact ⟨⟨x, hx⟩⟩
+
+/-- The closed point is all of `Spec R` if and only if `R` has Krull dimension zero. -/
+theorem closedPointCloseds_eq_top_iff : closedPointCloseds R = ⊤ ↔ ringKrullDim R = 0 := by
+  have htop (x : Spec (.of R)) : x ∈ (⊤ : Closeds (Spec (.of R))) := by
+    rw [← SetLike.mem_coe, Closeds.coe_top]
+    exact Set.mem_univ x
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · by_contra hdim
+    obtain ⟨x, hx⟩ := (nonempty_puncturedSpectrum_iff R).2
+      (ringKrullDim_nonneg_of_nontrivial.lt_of_ne' hdim)
+    exact (mem_puncturedSpectrum_iff R x).1 hx
+      ((mem_closedPointCloseds_iff R x).1 (h ▸ htop x))
+  · have : Ring.KrullDimLE 0 R := Ring.krullDimLE_iff.mpr h.le
+    have := Ring.KrullDimLE.subsingleton_primeSpectrum R
+    refine SetLike.ext fun x ↦ iff_of_true ?_ (htop x)
+    -- a point of `Spec (.of R)` is a point of `PrimeSpectrum R` by definition
+    exact (mem_closedPointCloseds_iff R x).2 (Subsingleton.elim (α := PrimeSpectrum R) x _)
 
 /-- The punctured spectrum is the union of basic opens when their generators have maximal
 radical. -/
@@ -128,6 +186,13 @@ theorem puncturedSpectrum_eq_iSup_basicOpen {s : Set R}
   exact (coe_puncturedSpectrum R).trans
     (congrArg Set.compl (zeroLocus_eq_singleton_closedPoint hs)).symm
 
+/-- The punctured spectrum is the basic open `D(t)` when the radical of the ideal generated by `t`
+is the maximal ideal. -/
+theorem puncturedSpectrum_eq_basicOpen {t : R}
+    (ht : (Ideal.span {t}).radical = IsLocalRing.maximalIdeal R) :
+    puncturedSpectrum R = PrimeSpectrum.basicOpen t := by
+  simpa using puncturedSpectrum_eq_iSup_basicOpen R ht
+
 /-- The punctured spectrum of a local domain of dimension at most one is a single basic open
 `D(t)`, for some `t` in the maximal ideal such that every nonzero element of `R` divides a power of
 `t`: for a field `t = 0` and the puncture is empty, and otherwise any nonzero `t` in the maximal
@@ -136,22 +201,37 @@ The divisibility says that `R_t` is the fraction field of `R` when `t ≠ 0`. -/
 theorem exists_puncturedSpectrum_eq_basicOpen [IsDomain R] (hdim : ringKrullDim R ≤ 1) :
     ∃ t ∈ IsLocalRing.maximalIdeal R, puncturedSpectrum R = PrimeSpectrum.basicOpen t ∧
       ∀ a : R, a ≠ 0 → ∃ n : ℕ, a ∣ t ^ n := by
-  have hpunct (t : R) (ht : (Ideal.span {t}).radical = IsLocalRing.maximalIdeal R) :
-      puncturedSpectrum R = PrimeSpectrum.basicOpen t := by
-    simpa using puncturedSpectrum_eq_iSup_basicOpen R (s := {t}) (by simpa using ht)
   by_cases h : IsLocalRing.maximalIdeal R = ⊥
-  · refine ⟨0, zero_mem _, hpunct 0 ?_, fun a ha ↦ ⟨0, ?_⟩⟩
+  · refine ⟨0, zero_mem _, puncturedSpectrum_eq_basicOpen R ?_, fun a ha ↦ ⟨0, ?_⟩⟩
     · rw [h, Set.singleton_zero, Ideal.span_zero, Ideal.radical_bot_of_isReduced]
     · by_contra hu
       exact ha (by simpa [h] using (IsLocalRing.mem_maximalIdeal a).mpr fun h' ↦ hu h'.dvd)
   · obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-    refine ⟨t, ht, hpunct t
-      (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim ht ht0), fun a ha ↦ ?_⟩
-    by_cases hu : IsUnit a
-    · exact ⟨0, hu.dvd⟩
-    obtain ⟨n, hn⟩ := (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim
-      ((IsLocalRing.mem_maximalIdeal a).mpr hu) ha).ge ht
-    exact ⟨n, Ideal.mem_span_singleton.mp hn⟩
+    refine ⟨t, ht, puncturedSpectrum_eq_basicOpen R
+      (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim ht
+        (mem_nonZeroDivisors_of_ne_zero ht0)), fun a ha ↦
+      exists_dvd_pow_of_ringKrullDim_le_one hdim (mem_nonZeroDivisors_of_ne_zero ha) ht⟩
+
+/-- If a point `x` of a scheme `X` lies outside an open `W` which contains all its proper
+generizations, then the preimage of `W` in the local scheme `Spec 𝒪_{X,x}` is the punctured
+spectrum. -/
+theorem _root_.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum
+    {X : Scheme.{u}} {W : X.Opens} {x : X} (hxW : x ∉ W)
+    (hgen : ∀ y : X, y ∉ W → y ⤳ x → y = x) :
+    X.fromSpecStalk x ⁻¹ᵁ W = puncturedSpectrum (X.presheaf.stalk x) := by
+  ext p
+  rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage]
+  refine Iff.trans ?_ (mem_puncturedSpectrum_iff _ p).symm
+  constructor
+  · rintro hp rfl
+    exact hxW (by rwa [Scheme.fromSpecStalk_closedPoint] at hp)
+  · intro hp
+    by_contra hpW
+    have hsp : X.fromSpecStalk x p ⤳ x := by
+      have : X.fromSpecStalk x p ∈ Set.range (X.fromSpecStalk x) := ⟨p, rfl⟩
+      rwa [Scheme.range_fromSpecStalk] at this
+    refine hp ((X.fromSpecStalk x).isEmbedding.injective ?_)
+    rw [hgen _ hpW hsp, Scheme.fromSpecStalk_closedPoint]
 
 /-- The punctured spectrum is quasi-compact when the maximal ideal is the radical of a finitely
 generated ideal. -/

@@ -6,10 +6,13 @@ Authors: Claude
 module
 
 public import Mathlib.GroupTheory.Nilpotent
+public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sylow
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.DimensionShift
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Periodic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Restriction
+import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 
 /-!
 # Tate's cohomological triviality criterion
@@ -46,6 +49,8 @@ positive degrees.
   positive degrees.
 * `TauCeti.TateCohomology.isZero_of_forall_isPGroup`: the criterion for Tate cohomology in all
   integer degrees.
+* `TauCeti.TateCohomology.isZero_res_ofDistribMulAction_of_forall_isPGroup`: the criterion in
+  degrees zero and one, with explicit norms and crossed homomorphisms.
 
 ## References
 
@@ -120,9 +125,7 @@ private theorem isZero_succ_of_isPGroup (p : ℕ) [Fact p.Prime] {q : ℕ}
     exact lt_mul_right Nat.card_pos (Fact.out : p.Prime).one_lt
   have hTp : IsPGroup p (T.map S.subtype) := IsPGroup.to_le hS (Subgroup.map_subtype_le T)
   have hTzero (m : ℕ) : IsZero (groupCohomology (res T.subtype (res S.subtype A)) (m + 1)) :=
-    (ih _ hlt (T.map S.subtype) hTp m rfl).of_iso <|
-      groupCohomology.mapIso (T.equivMapOfInjective S.subtype S.subtype_injective)
-        (LinearEquiv.refl k _) (fun _ => rfl) (m + 1)
+    (ih _ hlt (T.map S.subtype) hTp m rfl).of_iso (resMapSubtypeIso A T (m + 1))
   -- Inflation from `S ⧸ T` is an isomorphism in every positive degree.
   have e (m : ℕ) := @asIso _ _ _ _ (HInfRes (res S.subtype A) T (m + 1)).f
     (isIso_HInfRes_f (res S.subtype A) m fun i _ => hTzero i)
@@ -143,10 +146,8 @@ theorem isZero_of_forall_isPGroup {q : ℕ}
   refine isZero_of_isZero_sylow (res S.subtype A) n fun p _ _ => ?_
   obtain ⟨P⟩ : Nonempty (Sylow p S) := inferInstance
   -- Restriction to `P ≤ S` is restriction to the image of `P` in `G`.
-  refine ⟨P, (isZero_succ_of_isPGroup A p (h₁ p) (h₂ p) ((P : Subgroup S).map S.subtype)
-    (P.isPGroup.map S.subtype) n).of_iso ?_⟩
-  exact groupCohomology.mapIso ((P : Subgroup S).equivMapOfInjective S.subtype
-    S.subtype_injective) (LinearEquiv.refl k _) (fun _ => rfl) (n + 1)
+  exact ⟨P, (isZero_succ_of_isPGroup A p (h₁ p) (h₂ p) ((P : Subgroup S).map S.subtype)
+    (P.isPGroup.map S.subtype) n).of_iso (resMapSubtypeIso A (P : Subgroup S) (n + 1))⟩
 
 end TauCeti.groupCohomology
 
@@ -198,5 +199,37 @@ theorem isZero_of_forall_isPGroup (A : Rep k G) {q : ℤ}
     (S : Subgroup G) [Fintype S] (n : ℤ) : IsZero (tateCohomology (res S.subtype A) n) :=
   isZero_of_forall_isPGroup_aux ((1 - q).toNat + (1 - n).toNat) A q n (by omega) (by omega)
     h₁ h₂ S
+
+open _root_.groupCohomology in
+/-- **The triviality criterion in degrees zero and one, for explicit cocycles.** Let a finite group
+`G` act on a `k`-module `M`. Suppose that for every subgroup `S` of prime-power order each
+`S`-invariant element of `M` is a norm `∑ s • y`, and each crossed homomorphism `S → M` is
+principal. Then the Tate cohomology of `M` vanishes in every degree on every subgroup of `G`. -/
+theorem isZero_res_ofDistribMulAction_of_forall_isPGroup {M : Type u} [AddCommGroup M] [Module k M]
+    [DistribMulAction G M] [SMulCommClass G k M]
+    (h₀ : ∀ (p : ℕ) [Fact p.Prime] (S : Subgroup G) [Fintype S], IsPGroup p S →
+      ∀ x : M, (∀ s : S, s • x = x) → ∃ y : M, ∑ s : S, s • y = x)
+    (h₁ : ∀ (p : ℕ) [Fact p.Prime] (S : Subgroup G), IsPGroup p S →
+      ∀ f : S → M, IsCocycle₁ f → IsCoboundary₁ f)
+    (S : Subgroup G) [Fintype S] (n : ℤ) :
+    IsZero (tateCohomology (res S.subtype (ofDistribMulAction k G M)) n) := by
+  -- On both sides `s : S` acts on `M` as the element `s` of `G`, by definition of that action.
+  have hres (S : Subgroup G) :
+      res S.subtype (ofDistribMulAction k G M) = ofDistribMulAction k S M := rfl
+  refine isZero_of_forall_isPGroup _ (q := 0) (fun p _ S _ hS ↦ ?_) (fun p _ S _ hS ↦ ?_) S n
+  · rw [hres]
+    refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
+    induction x using H0_induction_on with | h y => ?_
+    rw [H0π_eq_zero_iff, Submodule.submoduleOf, Submodule.mem_comap]
+    obtain ⟨z, hz⟩ := h₀ p S hS y.val fun s ↦
+      (ofDistribMulAction_ρ_apply_apply k S M s _).symm.trans (y.property s)
+    exact ⟨z, (Representation.norm_ofDistribMulAction_eq (k := k) z).trans hz⟩
+  · rw [hres]
+    refine ((_root_.TateCohomology.isoGroupCohomology 1).app _).isZero_iff.2 ?_
+    refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
+    induction x using H1_induction_on with | h f => ?_
+    rw [H1π_eq_zero_iff]
+    exact (coboundariesOfIsCoboundary₁
+      (h₁ p S hS f (isCocycle₁_of_mem_cocycles₁ _ f.property))).property
 
 end TauCeti.TateCohomology

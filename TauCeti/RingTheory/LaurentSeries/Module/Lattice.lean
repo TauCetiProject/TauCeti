@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import Mathlib.Algebra.Module.Submodule.Pointwise
+public import Mathlib.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.Topology.Algebra.OpenMapping.Complete
 
 /-!
 # Power-series lattices in module-valued Laurent series
@@ -19,6 +22,16 @@ monomial `X^k` identifies the lattice at `a` with the lattice at `a + k`.
 In particular, multiplication by `X^n` takes `U_a(V)` onto `U_(a+n)(V)`. Thus the lattice
 filtration is the `X`-adic filtration on every fixed lattice, and its finite-jet quotients
 inherit the power-series action. No freeness or finite-dimensionality of `V` is needed.
+
+The map `LinearMap.powerSeriesLatticeMap` makes each lattice functorial in the coefficient module.
+
+For the topology in which the lattices form a basis of neighbourhoods of zero, `R⟦X⟧` with the
+`X`-adic topology is an open topological subspace of `HahnModule ℤ R R`
+(`HahnModule.isOpenEmbedding_of_coe_powerSeries`). So every continuous action of `R⸨X⸩`
+restricts to a continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`).
+A continuous `R⸨X⸩`-linear map out of `HahnModule ℤ R V` to a Hausdorff module is open as soon as
+the closure of the image of one lattice is a neighbourhood of zero
+(`LinearMap.isOpenMap_of_closure_image_lattice_mem_nhds`).
 -/
 
 public section
@@ -174,6 +187,18 @@ theorem powerSeriesLatticeShift_symm_apply (a k : ℤ)
       single (-k) (1 : R) • (f : HahnModule ℤ R V) :=
   (rfl)
 
+variable (R V)
+
+/-- A common power of the parameter clears the poles of a finite family. -/
+theorem exists_X_pow_smul_mem_powerSeriesLattice {ι : Type*} [Finite ι] (a : ℤ)
+    (x : ι → HahnModule ℤ R V) :
+    ∃ n : ℕ, ∀ i, (PowerSeries.X ^ n : R⟦X⟧) • x i ∈ powerSeriesLattice R V a := by
+  obtain ⟨b, hb⟩ := LaurentSeries.exists_forall_mem_lattice R (fun i ↦ (of R).symm (x i))
+  refine ⟨(a - b).toNat, fun i ↦ powerSeriesLattice_antitone R V
+    (show a ≤ b + ((a - b).toNat : ℤ) by omega) ?_⟩
+  apply (X_pow_smul_mem_powerSeriesLattice_iff _ _ _).mpr
+  simpa using (of_mem_lattice_iff R V).mpr (hb i)
+
 end Semiring
 
 section CommSemiring
@@ -309,3 +334,125 @@ theorem latticeQuotientShift_add_one_eq_zero (a : ℤ) :
 end Ring
 
 end TauCeti.HahnModule
+
+namespace LinearMap
+
+open TauCeti.HahnModule HahnModule
+
+variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+
+/-- Coefficientwise linear maps commute with the power series action. -/
+@[simp]
+theorem hahnModuleMap_powerSeries_smul (p : R⟦X⟧) (x : HahnModule ℤ R V) :
+    f.hahnModuleMap (p • x) = p • f.hahnModuleMap x := by
+  rw [powerSeries_smul, powerSeries_smul, hahnModuleMap_smul]
+
+/-- Apply a coefficient map on the lattice with lower bound `a`. -/
+noncomputable def powerSeriesLatticeMap (a : ℤ) :
+    powerSeriesLattice R V a →ₗ[R⟦X⟧] powerSeriesLattice R W a where
+  toFun x := ⟨f.hahnModuleMap x.val, (mem_powerSeriesLattice R W).mpr
+    (f.hahnModuleMap_mem_lattice ((mem_powerSeriesLattice R V).mp x.property))⟩
+  map_add' x y := Subtype.ext (map_add f.hahnModuleMap x.val y.val)
+  map_smul' r x := by
+    apply Subtype.ext
+    exact f.hahnModuleMap_powerSeries_smul r x.val
+
+@[simp]
+theorem powerSeriesLatticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
+    (powerSeriesLatticeMap f a x).val = f.hahnModuleMap x.val := (rfl)
+
+/-- Composition of coefficient maps on a fixed lattice. -/
+theorem powerSeriesLatticeMap_comp {U : Type*} [AddCommGroup U] [Module R U]
+    (g : W →ₗ[R] U) (a : ℤ) :
+    powerSeriesLatticeMap (g.comp f) a =
+      (powerSeriesLatticeMap g a).comp (powerSeriesLatticeMap f a) := by
+  ext x : 1
+  apply Subtype.ext
+  simp [LinearMap.hahnModuleMap_comp]
+
+@[simp]
+theorem powerSeriesLatticeMap_id (a : ℤ) :
+    powerSeriesLatticeMap (LinearMap.id : V →ₗ[R] V) a = LinearMap.id := by
+  ext x : 1
+  apply Subtype.ext
+  simp
+
+end LinearMap
+
+namespace HahnModule
+
+section Topology
+
+open Filter Topology TauCeti.HahnModule
+open scoped PowerSeries.WithPiTopology
+
+variable {R : Type*} [Ring R]
+
+/-- Over a discrete ring, `R⟦X⟧` with its `X`-adic topology is an open topological subspace of the
+Laurent series. -/
+theorem isOpenEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopology R] :
+    IsOpenEmbedding fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩) := by
+  let F : R⟦X⟧ →+ HahnModule ℤ R R :=
+    (ofLinearEquiv R).toLinearMap.toAddMonoidHom.comp (HahnSeries.ofPowerSeries ℤ R).toAddMonoidHom
+  have hcoe : ⇑F = fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩) := funext fun p ↦ by simp [F]
+  have hF (p : R⟦X⟧) (n : ℕ) : F p ∈ lattice R R n ↔ ∀ i < n, PowerSeries.coeff i p = 0 := by
+    rw [hcoe, of_mem_lattice_iff, TauCeti.LaurentSeries.mem_lattice_iff_exists,
+      ← PowerSeries.X_pow_dvd_iff]
+    simp only [← HahnSeries.ofPowerSeries_X_pow, ← map_mul,
+      HahnSeries.ofPowerSeries_injective.eq_iff, dvd_def, eq_comm]
+  have hinj : Function.Injective F :=
+    hcoe ▸ (of R).injective.comp HahnSeries.ofPowerSeries_injective
+  have hrange : Set.range (fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩)) = lattice R R 0 := by
+    ext f
+    simp [← of_symm_mem_lattice_iff, TauCeti.LaurentSeries.mem_lattice_zero_iff,
+      Equiv.eq_symm_apply]
+  refine ⟨?_, hrange ▸ isOpen_lattice R R 0⟩
+  rw [← hcoe]
+  refine ⟨IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr (le_antisymm ?_ ?_), hinj⟩
+  · refine ((hasBasis_nhds_zero_lattice R R).comap F).ge_iff.mpr fun a _ ↦ ?_
+    have h : ∀ᶠ p in 𝓝 (0 : R⟦X⟧), ∀ i < a.toNat, PowerSeries.coeff i p = 0 :=
+      (Set.finite_Iio a.toNat).eventually_all.mpr fun i _ ↦
+        (PowerSeries.WithPiTopology.continuous_coeff R i).tendsto' 0 0 (map_zero _)
+          ((isOpen_discrete {0}).mem_nhds rfl)
+    filter_upwards [h] with p hp
+    exact lattice_antitone R R a.self_le_toNat ((hF p _).mpr hp)
+  · refine tendsto_id'.mp
+      ((PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_)
+    refine tendsto_nhds_of_eventually_eq ?_
+    filter_upwards [preimage_mem_comap (lattice_mem_nhds_zero R R (n + 1 : ℕ))] with p hp
+    simpa using (hF p _).mp hp n n.lt_succ_self
+
+/-- Over a discrete ring, the restriction of a continuous action of `R⸨X⸩` to `R⟦X⟧` is
+continuous. The topology on `R⸨X⸩` is that of `HahnModule ℤ R R`. -/
+theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*}
+    [TopologicalSpace M] [MulAction R⸨X⸩ M] [TopologicalSpace R] [DiscreteTopology R]
+    (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (of R).symm p.1 • p.2) :
+    letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
+    ContinuousSMul R⟦X⟧ M :=
+  letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
+  ⟨(hc.comp (isOpenEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)).congr fun p ↦ by
+    simp [MulAction.compHom_smul_def]⟩
+
+/-- **An open mapping criterion for module-valued Laurent series.** A continuous `R⸨X⸩`-linear map
+from `V((t))` to a Hausdorff topological group on which each Laurent series acts continuously is
+open if the closure of the image of a single lattice is a neighbourhood of zero. -/
+theorem _root_.LinearMap.isOpenMap_of_closure_image_lattice_mem_nhds {V M : Type*} [AddCommGroup V]
+    [Module R V] [AddCommGroup M] [Module R⸨X⸩ M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    [T2Space M] [ContinuousConstSMul R⸨X⸩ M] (p : HahnModule ℤ R V →ₗ[R⸨X⸩] M) (hp : Continuous p)
+    {b : ℤ} (h : closure (p '' lattice R V b) ∈ 𝓝 0) : IsOpenMap p := by
+  refine TauCeti.isOpenMap_of_closure_image_mem_nhds p hp.continuousAt fun W hW ↦ ?_
+  obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).mem_iff.mp hW
+  -- Multiplication by `Xᵃ⁻ᵇ` moves the given neighbourhood into the closure of `p (tᵃ V⟦t⟧)`.
+  let u : R⸨X⸩ˣ := TauCeti.LaurentSeries.unitX ^ (a - b)
+  have hu : u • closure (p '' lattice R V b) ∈ 𝓝 0 := by simpa using smul_mem_nhds_smul u h
+  refine mem_of_superset hu ?_
+  rintro _ ⟨x, hx, rfl⟩
+  refine map_mem_closure (continuous_const_smul u) hx ?_
+  rintro _ ⟨y, hy, rfl⟩
+  refine ⟨(HahnSeries.single (a - b) 1 : R⸨X⸩) • y, ha ?_, by simp [u]⟩
+  simpa using (single_smul_mem_lattice_iff (a - b) b y).mpr hy
+
+end Topology
+
+end HahnModule

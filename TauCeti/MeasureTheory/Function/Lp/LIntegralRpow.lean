@@ -8,8 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # `Lᵖ` seminorm bounds out of bounds between the integrals `∫⁻ ‖·‖ₑ ^ p`
@@ -33,6 +34,10 @@ covers comparing a function with its derivative.
   the same identity at a real exponent `q`, read through `ENNReal.ofReal q`.
 * `TauCeti.eLpNorm_two_sq_eq_lintegral`: the square of the `L²` seminorm is the integral of the
   squared extended norm.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le`: for an
+  a.e. strongly measurable `f`, an a.e. bound `‖f‖ₑ ≤ M` gives `‖f‖₂² ≤ M ∫⁻ ‖f‖ₑ`;
+  `MeasureTheory.AEStronglyMeasurable.memLp_two_of_ae_enorm_le_of_lintegral_ne_top` is the
+  resulting membership in `L²` when both factors are finite.
 * `TauCeti.memLp_two_and_eLpNorm_le_of_lintegral_sq_le`: a squared-norm integral bound gives
   membership in `L²` and a seminorm bound.
 * `TauCeti.tendsto_lintegral_norm_sub_sq_of_tendsto_Lp_two`: convergence in `L²` gives convergence
@@ -54,6 +59,9 @@ covers comparing a function with its derivative.
 * `TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`: Hölder's extended-valued integral inequality
   `(∫⁻ u) ^ r ≤ μ univ ^ (r - 1) * ∫⁻ u ^ r` for `u : α → ℝ≥0∞`.  On a finite measure space it
   expresses the nesting `L^r ⊆ L¹`; for a general `μ` it is only the inequality.
+* `TauCeti.lintegral_rpow_rpow_min_le_add`: if `f ≤ h + g` pointwise with `h` a.e. measurable and
+  `0 < r`, then with `s = min 1 r⁻¹` one has `(∫⁻ f ^ r) ^ s ≤ (∫⁻ h ^ r) ^ s + (∫⁻ g ^ r) ^ s`.
+  Neither `f` nor `g` needs to be measurable.
 -/
 
 public section
@@ -61,7 +69,7 @@ public section
 namespace TauCeti
 
 open Filter
-open MeasureTheory
+open _root_.MeasureTheory
 open scoped ENNReal NNReal Topology
 
 /-- For a finite nonzero exponent, the `p`-th power of the `Lᵖ` seminorm of an a.e. measurable
@@ -102,6 +110,33 @@ theorem eLpNorm_two_sq_eq_lintegral {α ε : Type*} [MeasurableSpace α] [Topolo
     eLpNorm f 2 μ ^ 2 = ∫⁻ a, ‖f a‖ₑ ^ 2 ∂μ := by
   simpa only [NNReal.coe_ofNat, ENNReal.rpow_two, ENNReal.coe_ofNat] using
     eLpNorm_nnreal_pow_eq_lintegral (p := (2 : ℝ≥0)) two_ne_zero hf
+
+/-- **`L²` from `L¹` and `L^∞`.** If `f` is almost everywhere strongly measurable and
+`‖f‖ₑ ≤ M` almost everywhere, then the square of the `L²` seminorm of `f` is at most
+`M ∫⁻ ‖f‖ₑ`. This is the case `p = 1`, `q = 2` of
+`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le
+    {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε] [ContinuousENorm ε] {f : α → ε}
+    {μ : Measure α}
+    (hf : AEStronglyMeasurable f μ) {M : ℝ≥0∞} (hM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) :
+    eLpNorm f 2 μ ^ 2 ≤ M * ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  simpa [eLpNorm_one_eq_lintegral_eNorm hf, show (2 : ℝ) - 1 = 1 by norm_num] using
+    eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf one_ne_zero one_le_two
+      ENNReal.ofNat_ne_top hM
+
+/-- An almost everywhere strongly measurable function bounded almost everywhere by a finite
+constant, with finite `∫⁻ ‖f‖ₑ`, is in `L²`. This is `MeasureTheory.eLpNorm_le_of_exponent_le`
+from `L¹` to `L²`; for the bound `‖f‖₂² ≤ M ∫⁻ ‖f‖ₑ` see
+`MeasureTheory.AEStronglyMeasurable.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.memLp_two_of_ae_enorm_le_of_lintegral_ne_top
+    {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε] [ContinuousENorm ε] {f : α → ε}
+    {μ : Measure α}
+    (hf : AEStronglyMeasurable f μ) {M : ℝ≥0∞} (hM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) (hM' : M ≠ ∞)
+    (hI : ∫⁻ x, ‖f x‖ₑ ∂μ ≠ ∞) : MemLp f 2 μ :=
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+    (eLpNorm_le_of_exponent_le one_pos one_le_two
+      ((eLpNorm_one_eq_lintegral_eNorm hf).trans_le (le_max_right M _))
+      (hM.mono fun _ hx ↦ hx.trans (le_max_left _ _))).trans_lt (max_lt hM'.lt_top hI.lt_top)
 
 /-- A bound on the integral of the squared norm gives membership in `L²` and the
 corresponding bound on its seminorm. -/
@@ -322,5 +357,32 @@ theorem rpow_lintegral_le_measure_univ_rpow_mul {α : Type*} [MeasurableSpace α
     _ ≤ μ Set.univ ^ (r - 1) * ∫⁻ x, u x ^ r ∂μ := by
         gcongr with x
         exact hgu x
+
+/-- For an exponent `r > 0` and `s = min 1 r⁻¹`, a pointwise bound `f ≤ h + g` with `h` almost
+everywhere measurable gives `(∫⁻ f ^ r) ^ s ≤ (∫⁻ h ^ r) ^ s + (∫⁻ g ^ r) ^ s`. This is
+subadditivity of `t ↦ t ^ r` if `r ≤ 1` and Minkowski's inequality if `1 ≤ r`. Neither `f` nor `g`
+needs to be measurable. -/
+theorem lintegral_rpow_rpow_min_le_add {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g h : α → ℝ≥0∞} {r : ℝ} (hh : AEMeasurable h μ) (hr : 0 < r) (hle : ∀ x, f x ≤ h x + g x) :
+    (∫⁻ x, f x ^ r ∂μ) ^ min 1 r⁻¹ ≤
+      (∫⁻ x, h x ^ r ∂μ) ^ min 1 r⁻¹ + (∫⁻ x, g x ^ r ∂μ) ^ min 1 r⁻¹ := by
+  rcases le_total r 1 with hr₁ | hr₁
+  · simp only [min_eq_left ((one_le_inv₀ hr).2 hr₁), ENNReal.rpow_one]
+    rw [← lintegral_add_left' (hh.pow_const r)]
+    exact lintegral_mono fun x ↦ (ENNReal.rpow_le_rpow (hle x) hr.le).trans
+      (ENNReal.rpow_add_le_add_rpow _ _ hr.le hr₁)
+  rw [min_eq_right (inv_le_one_of_one_le₀ hr₁), ← one_div]
+  -- Replace `f` by a measurable minorant `u` with the same integral.
+  obtain ⟨u, hu, hule, hueq⟩ := exists_measurable_le_lintegral_rpow_eq (μ := μ) f hr.le
+  calc (∫⁻ x, f x ^ r ∂μ) ^ (1 / r)
+      ≤ (∫⁻ x, (h x + (u x - h x)) ^ r ∂μ) ^ (1 / r) := by
+        rw [hueq]
+        gcongr
+        exact le_add_tsub
+    _ ≤ (∫⁻ x, h x ^ r ∂μ) ^ (1 / r) + (∫⁻ x, (u x - h x) ^ r ∂μ) ^ (1 / r) :=
+        ENNReal.lintegral_Lp_add_le hh (hu.aemeasurable.sub hh) hr₁
+    _ ≤ (∫⁻ x, h x ^ r ∂μ) ^ (1 / r) + (∫⁻ x, g x ^ r ∂μ) ^ (1 / r) := by
+        gcongr with x
+        exact tsub_le_iff_left.2 ((hule x).trans (hle x))
 
 end TauCeti

@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Analysis.Normed.Operator.LoweringExponential
 
 /-!
 # Exponentiating the commutator operator
@@ -33,10 +36,18 @@ multiplication-operator identities in `TauCeti/Analysis/Normed/Operator/Mul.lean
 
 * `TauCeti.Lie.exp_continuousCommutator_apply`: its operator exponential acts by conjugation.
 * `TauCeti.Lie.exp_continuousCommutator`: the corresponding equality of bounded operators.
+* `TauCeti.Lie.exp_neg_smul_mul_mul_exp_smul_of_commutator_eq_smul`: conjugation by `exp (-t x)`
+  multiplies an eigenvector of `ad x` of eigenvalue `c` by `e^{-t c}`.
 * `TauCeti.Lie.hasSum_iterate_continuousCommutator`: the adjoint series
   `∑ₙ (n!)⁻¹ • (ad x)ⁿ y` sums to `exp x * y * exp (-x)`.
+* `TauCeti.Lie.exp_mul_mul_exp_neg_eq_cos_smul_add_sin_smul`: conjugation by `exp x` rotates a pair
+  of elements on which the commutator with `x` acts as an infinitesimal rotation.
+* `TauCeti.Lie.exp_smul_mul_mul_exp_neg_smul_eq_neg`: at half the period this conjugation is `-1`.
 * `TauCeti.Lie.apply_exp_apply_eq_exp_mul_mul_exp_neg`: a bounded operator intertwining `A` with
   the commutator by `x` carries `exp A` to conjugation by `exp x`.
+* `TauCeti.Lie.eventually_forall_mul_sub_mul_mem_of_exp_mul_mul_exp_neg_sub_mem`: for `x` near `0`,
+  if conjugation by `exp x` minus the identity maps `S` into a closed `T ≤ S`, so does the
+  commutator with `x`.
 * `TauCeti.Lie.continuousCommutator_toLinearMap`: its underlying linear map is Mathlib's
   `LieAlgebra.ad`.
 -/
@@ -48,7 +59,7 @@ noncomputable section
 namespace TauCeti.Lie
 
 open NormedSpace
-open scoped Nat
+open scoped Nat Topology
 
 section NonUnital
 
@@ -117,6 +128,16 @@ theorem exp_continuousCommutator (x : R) :
   ext y
   simp
 
+/-- **Conjugation by `exp (-t x)` scales the eigenvectors of `ad x`**: if `x * y - y * x = c • y`,
+then `exp (-t x) * y * exp (t x) = e^{-t c} y`. -/
+theorem exp_neg_smul_mul_mul_exp_smul_of_commutator_eq_smul {x y : R} {c : ℝ}
+    (h : x * y - y * x = c • y) (t : ℝ) :
+    exp ((-t) • x) * y * exp (t • x) = Real.exp (-t * c) • y := by
+  have hy : continuousCommutator ℝ ((-t) • x) y = (-t * c) • y := by
+    rw [map_smul, smul_apply, continuousCommutator_apply, h, smul_smul]
+  have hexp := ContinuousLinearMap.exp_apply_of_apply_eq_smul _ hy
+  rwa [exp_continuousCommutator_apply, neg_smul, neg_neg, ← neg_smul, ← Real.exp_eq_exp_ℝ] at hexp
+
 /-- **The adjoint series**: `exp x * y * exp (-x)` is the sum of the series
 `∑ₙ (n!)⁻¹ • (ad x)ⁿ y`, where `ad x` is the commutator operator `z ↦ x * z - z * x`. -/
 theorem hasSum_iterate_continuousCommutator (x y : R) :
@@ -126,6 +147,26 @@ theorem hasSum_iterate_continuousCommutator (x y : R) :
   rw [ContinuousLinearMap.apply_apply, exp_continuousCommutator_apply] at h
   convert h using 2 with n
   rw [ContinuousLinearMap.apply_apply, smul_apply, FunLike.coe_pow_eq_iterate]
+
+/-- **Conjugation by an exponential rotates a pair of elements.** If the commutator with `x` acts on
+`y` and `z` as `a` times a quarter turn, that is `x * y - y * x = a • z` and
+`x * z - z * x = -(a • y)`, then `exp x * y * exp (-x) = cos a • y + sin a • z`. -/
+theorem exp_mul_mul_exp_neg_eq_cos_smul_add_sin_smul {x y z : R} {a : ℝ}
+    (hy : x * y - y * x = a • z) (hz : x * z - z * x = -(a • y)) :
+    exp x * y * exp (-x) = Real.cos a • y + Real.sin a • z := by
+  rw [← continuousCommutator_apply ℝ] at hy hz
+  rw [← exp_continuousCommutator_apply]
+  exact ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul _ hy hz
+
+/-- **Half a period of an infinitesimal rotation is `-1`.** If `x * y - y * x = a • z` and
+`x * z - z * x = -(b • y)` with `a * b > 0`, then conjugation by `exp ((π / √(a * b)) • x)` sends
+`y` to `-y`. -/
+theorem exp_smul_mul_mul_exp_neg_smul_eq_neg {x y z : R} {a b : ℝ} (hab : 0 < a * b)
+    (hy : x * y - y * x = a • z) (hz : x * z - z * x = -(b • y)) :
+    exp ((Real.pi / √(a * b)) • x) * y * exp (-((Real.pi / √(a * b)) • x)) = -y := by
+  rw [← continuousCommutator_apply ℝ] at hy hz
+  rw [← exp_continuousCommutator_apply, map_smul]
+  exact ContinuousLinearMap.exp_pi_div_sqrt_smul_apply_eq_neg _ hab hy hz
 
 /-- **Intertwiners of the commutator carry exponentials to conjugations.** If a bounded operator
 `ι : E → R` intertwines `A` with the commutator `y ↦ x * y - y * x`, then
@@ -140,6 +181,20 @@ theorem apply_exp_apply_eq_exp_mul_mul_exp_neg {E : Type*} [NormedAddCommGroup E
     simp [h]
   rw [← exp_continuousCommutator_apply, ← ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_exp_of_comp_eq ι hA, ContinuousLinearMap.comp_apply]
+
+variable (R) in
+/-- For `x` near `0` in a real Banach algebra and subspaces `T ≤ S` with `T` closed, if
+`y ↦ exp x * y * exp (-x) - y` maps `S` into `T`, then so does the commutator
+`y ↦ x * y - y * x`. -/
+theorem eventually_forall_mul_sub_mul_mem_of_exp_mul_mul_exp_neg_sub_mem :
+    ∀ᶠ x : R in 𝓝 0, ∀ S T : Submodule ℝ R, IsClosed (T : Set R) → T ≤ S →
+      (∀ y ∈ S, exp x * y * exp (-x) - y ∈ T) → ∀ y ∈ S, x * y - y * x ∈ T := by
+  have hcomm : Filter.Tendsto (continuousCommutator ℝ (R := R)) (𝓝 0) (𝓝 0) := by
+    simpa using (continuousCommutator ℝ (R := R)).continuous.tendsto 0
+  filter_upwards [hcomm.eventually
+    (ContinuousLinearMap.eventually_forall_apply_mem_of_exp_apply_sub_mem (𝕜 := ℝ) R)]
+    with x hx S T hT hTS
+  simpa only [exp_continuousCommutator_apply, continuousCommutator_apply] using hx S T hT hTS
 
 end Complete
 

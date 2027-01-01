@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.Localization
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -74,10 +75,15 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   `(Spec φ)^* M~ ≅ (S ⊗_R M)~`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.unit_tildeFunctorCompPullbackIso_hom_app`: its characterization
   on global sections;
+* `TauCeti.AlgebraicGeometry.tildeFunctorCompRestrictFunctorAwayIso`: the isomorphism
+  `M~|_{Spec R_g} ≅ M_g~` between the restriction of `M~` to the basic open `Spec R_g` and the
+  sheaf associated with the localization `M_g`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.isFiniteLocallyFree_tilde`: `M~` is finite locally free when `M`
   is finitely generated and projective;
 * `TauCeti.AlgebraicGeometry.tilde_hom_ext`: a morphism out of `M~` is determined by its values
   on the global sections coming from `M`;
+* `TauCeti.AlgebraicGeometry.tilde_toOpen_self`: the section of `A~` given by `r : A` is the
+  global function `r` on `Spec A`;
 * `TauCeti.AlgebraicGeometry.tilde_map_smul_id`: on `M~`, multiplication by `r` on `M` induces
   multiplication by the global function `r`;
 * `AlgebraicGeometry.Scheme.Modules.moduleSpecΓFunctor_map_bijective`: morphisms of
@@ -139,6 +145,14 @@ variable {R : CommRingCat.{u}} in
 /-- The unit of the tilde adjunction is the canonical map to global sections. -/
 theorem tilde_adjunction_unit :
     (tilde.adjunction (R := R)).unit = tilde.toTildeΓNatIso.hom := rfl
+
+variable {R : CommRingCat.{u}} in
+/-- The unit of the tilde adjunction at an `R`-module `M` is the map `tilde.toOpen M ⊤` from `M` to
+the global sections of `M~`. -/
+theorem tilde_adjunction_unit_app (M : ModuleCat.{u} R) :
+    (tilde.adjunction (R := R)).unit.app M = tilde.toOpen M ⊤ := by
+  rw [tilde_adjunction_unit, tilde.toTildeΓNatIso]
+  exact (NatIso.ofComponents_hom_app _ _ M).trans (tilde.isoTop_hom M)
 
 section Exactness
 
@@ -544,6 +558,36 @@ theorem moduleSpecΓFunctor_map_comp_tilde_map {R' S' : CommRingCat.{u}} (φ : R
 
 end BaseChange
 
+section RestrictAway
+
+open Scheme.Modules
+
+variable {R : CommRingCat.{u}} (g : R)
+
+/-- The restriction of the sheaf `M~` associated with an `R`-module `M` to the basic open
+`Spec R_g ⟶ Spec R` is the sheaf associated with the localization `M_g`, naturally in `M`. -/
+def tildeFunctorCompRestrictFunctorAwayIso :
+    tilde.functor R ⋙
+        restrictFunctor (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g)))) ≅
+      ModuleCat.localizedModuleFunctor (Submonoid.powers g) ⋙
+        tilde.functor (.of (Localization.Away g)) :=
+  Functor.isoWhiskerLeft _ (restrictFunctorIsoPullback _) ≪≫ tildeFunctorCompPullbackIso _ ≪≫
+    Functor.isoWhiskerRight
+      (ModuleCat.localizedModuleFunctorIsoExtendScalars.{u, u} (Submonoid.powers g)).symm _
+
+/-- The component of `tildeFunctorCompRestrictFunctorAwayIso` at `M`: the comparison of
+restriction with pullback, then `tildeFunctorCompPullbackIso`, then the identification of
+`R_g ⊗_R M` with `M_g`. -/
+theorem tildeFunctorCompRestrictFunctorAwayIso_hom_app (M : ModuleCat.{u} R) :
+    (tildeFunctorCompRestrictFunctorAwayIso g).hom.app M =
+      (restrictFunctorIsoPullback _).hom.app ((tilde.functor R).obj M) ≫
+        (tildeFunctorCompPullbackIso _).hom.app M ≫
+        (tilde.functor _).map ((ModuleCat.localizedModuleFunctorIsoExtendScalars.{u, u}
+          (Submonoid.powers g)).inv.app M) := by
+  simp [tildeFunctorCompRestrictFunctorAwayIso]
+
+end RestrictAway
+
 section FiniteLocallyFree
 
 variable {R : CommRingCat.{u}} (M : ModuleCat.{u} R)
@@ -664,6 +708,19 @@ theorem tilde_toOpen_one (A : CommRingCat.{u}) (U : (Spec A).Opens) :
   -- modulesSpecToSheafIso. For the ring as its own module the resulting LocalizedModule.mk
   -- of 1 over 1 is definitionally Localization.mk 1 1.
   Subtype.ext (funext fun _ ↦ Localization.mk_one)
+
+/-- The section of `A~` over `U` given by an element `r` of an affine ring `A` is the restriction
+to `U` of the global function `r` on `Spec A`. -/
+theorem tilde_toOpen_self (A : CommRingCat.{u}) (U : (Spec A).Opens) (r : A) :
+    tilde.toOpen (ModuleCat.of A A) U r =
+      (Spec A).presheaf.map U.leTop.op ((Scheme.ΓSpecIso A).inv r) := by
+  have h := (tilde.toOpen (ModuleCat.of A A) U).hom.map_smul r (1 : A)
+  rw [smul_eq_mul, mul_one] at h
+  refine h.trans ((Scheme.Modules.smul_Spec_def (M := tilde (ModuleCat.of A A)) r _).trans ?_)
+  rw [tilde_toOpen_one]
+  -- The sections of `A~` over `U` are by definition the functions on `U`, on which `Γ(Spec A, U)`
+  -- acts by multiplication, so `mul_one` is applied as a term.
+  exact mul_one ((Spec A).presheaf.map U.leTop.op ((Scheme.ΓSpecIso A).inv r))
 
 variable {R : CommRingCat.{u}}
 

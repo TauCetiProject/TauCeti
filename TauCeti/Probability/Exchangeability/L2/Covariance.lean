@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Exchangeability.Contractability
+import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
 # The covariance structure of a contractable L² sequence
@@ -106,6 +107,15 @@ theorem Contractable.covariance_eq_of_ne (hX : Contractable μ X)
     · exact hX.covariance_eq_of_lt hj_meas hi_meas hk_meas hl_meas hji_lt hkl_lt
     · rw [covariance_comm (X k) (X l)]
       exact hX.covariance_eq_of_lt hj_meas hi_meas hl_meas hk_meas hji_lt hlk_lt
+
+/-- **The off-diagonal covariance is at most the variance.** For a contractable real-valued
+sequence whose first two coordinates are in `L²`, `cov[X 0, X 1]` is at most `Var[X 0]`. -/
+theorem Contractable.covariance_le_variance [IsFiniteMeasure μ] (hX : Contractable μ X)
+    (h0 : MemLp (X 0) 2 μ) (h1 : MemLp (X 1) 2 μ) :
+    cov[X 0, X 1; μ] ≤ Var[X 0; μ] := by
+  have hvar := hX.variance_coord_eq h1.aestronglyMeasurable.aemeasurable
+    h0.aestronglyMeasurable.aemeasurable
+  linarith [le_abs_self cov[X 0, X 1; μ], abs_covariance_le_add_variance h0 h1]
 
 /-- **The uniform covariance structure of a contractable L² sequence.** A contractable
 real-valued process with `L²` coordinates has constant coordinate means and variances, and a

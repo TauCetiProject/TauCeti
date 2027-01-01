@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.ProZero
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 
 /-!
 # Towers of kernels of powers
@@ -85,6 +86,52 @@ theorem powerKernelTower_transitionOfLE_apply (f : Module.End R M) {n m : ℕ}
   rw [TauCeti.ModuleTower.transitionOfLE_def]
   rfl
 
+section Functor
+
+variable {N P : Type v} [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+  (f : Module.End R M) (g : Module.End R N) (u : M →ₗ[R] N)
+
+/-- A linear map intertwining two endomorphisms restricts to a map of their
+power-kernel towers. -/
+def powerKernelTowerMap (hu : u ∘ₗ f = g ∘ₗ u) : f.powerKernelTower ⟶ g.powerKernelTower :=
+  NatTrans.ofOpSequence (fun n ↦ ModuleCat.ofHom <|
+    u.restrict (p := LinearMap.ker (f ^ n)) (q := LinearMap.ker (g ^ n)) fun x hx ↦ by
+      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, commute_pow_left_of_commute hu.symm,
+        LinearMap.comp_apply, LinearMap.mem_ker.mp hx, map_zero]) fun n ↦ by
+    ext x
+    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, ← TauCeti.ModuleTower.transition_def,
+      ← TauCeti.ModuleTower.transition_def]
+    simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.restrict_apply]
+    rw [powerKernelTower_transition_apply, powerKernelTower_transition_apply]
+    exact LinearMap.congr_fun hu x
+
+-- Index the simp lemma by the map, since the domain can appear either as a tower
+-- term or as the kernel itself.
+/-- On each kernel the induced map acts by the original linear map. -/
+@[simp]
+theorem powerKernelTowerMap_app_apply (hu : u ∘ₗ f = g ∘ₗ u) (n : ℕ)
+    (x : f.powerKernelTower.obj (op n)) :
+    (DFunLike.coe (F := no_index _) (α := no_index _)
+      ((f.powerKernelTowerMap g u hu).app (op n)).hom x : N) = u x :=
+  (rfl)
+
+@[simp]
+theorem powerKernelTowerMap_id :
+    f.powerKernelTowerMap f LinearMap.id (by simp) = 𝟙 f.powerKernelTower := by
+  ext ⟨n⟩ x
+  simp only [NatTrans.id_app, ModuleCat.hom_id, powerKernelTowerMap_app_apply, LinearMap.id_apply]
+
+theorem powerKernelTowerMap_comp (hu : u ∘ₗ f = g ∘ₗ u) (k : Module.End R P) (w : N →ₗ[R] P)
+    (hw : w ∘ₗ g = k ∘ₗ w) :
+    f.powerKernelTowerMap k (w ∘ₗ u) (by rw [LinearMap.comp_assoc, hu,
+      ← LinearMap.comp_assoc, hw, LinearMap.comp_assoc]) =
+      f.powerKernelTowerMap g u hu ≫ g.powerKernelTowerMap k w hw := by
+  ext ⟨n⟩ x
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+    powerKernelTowerMap_app_apply]
+
+end Functor
+
 /-- The power-kernel tower is pro-zero if and only if the increasing chain of kernels
 stabilizes: one kernel contains the kernels of all powers. -/
 theorem isProZero_powerKernelTower_iff (f : Module.End R M) :
@@ -140,3 +187,23 @@ theorem isProZero_powerKernelTower_of_isNilpotent (f : Module.End R M) (hf : IsN
   exact f.isProZero_powerKernelTower_iff.mpr ⟨k, fun _ ↦ by simp [hk]⟩
 
 end Module.End
+
+/-- If the only compatible sequence of `r`-power roots in `M` is zero, then the
+`r`-adic Tate module of `M` vanishes. -/
+theorem Function.Injective.subsingleton_lim_powerKernelTower
+    {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {r : R}
+    (h : Function.Injective (TauCeti.telescope M r)) :
+    Subsingleton (Algebra.lsmul R R M r).powerKernelTower.lim := by
+  let t := (Algebra.lsmul R R M r).powerKernelTower
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  let y : ℕ → M := fun n ↦ t.limπ n x
+  have hy : TauCeti.telescope M r y = 0 := by
+    ext n
+    rw [TauCeti.telescope_apply, Pi.zero_apply, sub_eq_zero]
+    have hx := LinearMap.congr_fun (t.transition_comp_limπ n) x
+    rw [LinearMap.comp_apply] at hx
+    exact (congrArg Subtype.val hx.symm).trans
+      ((Module.End.powerKernelTower_transition_apply _ _ _).trans (Algebra.lsmul_apply R R M r _))
+  refine t.lim_ext fun n ↦ ?_
+  rw [map_zero]
+  exact Subtype.ext (congrFun (h (hy.trans (map_zero _).symm)) n)

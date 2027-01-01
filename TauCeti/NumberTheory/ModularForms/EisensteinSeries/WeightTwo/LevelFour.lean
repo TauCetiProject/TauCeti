@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
+import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.ConstantTerm
 import TauCeti.NumberTheory.Divisors
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
 
@@ -35,6 +37,8 @@ Together with `θ(z) = jacobiTheta (2z)` it generates the forms of half-integral
 
 * `TauCeti.EisensteinSeries.qExpansion_coeff_oddSigmaForm`: the `n`-th coefficient of `F` is
   `σ(n)` for odd `n` and `0` for even `n`.
+* `TauCeti.EisensteinSeries.tendsto_oddSigmaForm_slash_S`: the constant term of `F` at the cusp
+  `0` is `-1/64`.
 
 ## References
 
@@ -108,5 +112,20 @@ theorem qExpansion_coeff_oddSigmaForm (n : ℕ) :
     have h4 : ¬4 ∣ n := fun h ↦ h2 ((by norm_num : 2 ∣ 4).trans h)
     simp only [hodd, h2, h4, ↓reduceIte]
     ring
+
+/-- **The constant term of `F` at the cusp `0`.** The weight-two form `F = ∑_{n odd} σ(n) qⁿ`
+satisfies `(F ∣[2] S)(z) → -1/64` at `i∞`; this is
+`(E₂(z) - 4 E₂(4z)) - 3 (E₂(z) - 2 E₂(2z))` divided by `48`, with constant terms `3/4` and `1/2`
+at the cusp `0` (`TauCeti.EisensteinSeries.tendsto_correctedE2_slash_atImInfty`). -/
+theorem tendsto_oddSigmaForm_slash_S :
+    Filter.Tendsto (⇑oddSigmaForm ∣[(2 : ℤ)] ModularGroup.S) atImInfty (nhds (-1 / 64)) := by
+  have h4 := tendsto_correctedE2_slash_atImInfty 4 ModularGroup.S
+  have h2 := tendsto_correctedE2_slash_atImInfty 2 ModularGroup.S
+  simp only [coe_oddSigmaForm, ModularForm.SL_slash, coe_GL_eq_mapGL, ModularForm.smul_slash,
+    SlashAction.sub_slash, σ_mapGL_real_eq_refl, ContinuousAlgEquiv.refl_apply]
+  have h := (h4.sub (h2.const_smul (3 : ℂ))).const_smul (48 : ℂ)⁻¹
+  convert h using 2
+  simp only [ModularGroup.coe_S, smul_eq_mul]
+  norm_num
 
 end TauCeti.EisensteinSeries

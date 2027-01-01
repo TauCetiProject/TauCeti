@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
-public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.RepresentedBy
 public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Sites.CoversTop
 
 import TauCeti.CategoryTheory.Sites.Hypercover.One
 
@@ -41,7 +40,8 @@ presheaves on the category of all schemes.
   respect to a sieve on `T`, from the sheaf conditions for `S` and for `P` over every `h : T ⟶ S`.
 * `CategoryTheory.Over.isSheafFor_of_isSheafFor_sigmaPresheaf`: conversely, the sheaf condition
   for `P` with respect to a sieve on `Y : Over S`, from the sheaf condition for `sigmaPresheaf P`
-  with respect to the corresponding sieve on `Y.left`.
+  with respect to the corresponding sieve on `Y.left`, when the presheaf represented by `S` is
+  separated for the latter sieve.
 * `CategoryTheory.Over.isSheaf_over_iff_isSheaf_sigmaPresheaf`: `P` is a sheaf for `J.over S`
   if and only if `sigmaPresheaf P` is a sheaf for `J`, when `S` is a sheaf for `J`.
 * `CategoryTheory.PreOneHypercover.over` and
@@ -69,7 +69,13 @@ presheaves on the category of all schemes.
 * `CategoryTheory.GrothendieckTopology.over_mono`: for `J ≤ K`, `J.over X ≤ K.over X`.
 * `CategoryTheory.Sheaf.over_obj_map_apply`: the restriction maps of `F.over U` are those of `F`
   along the underlying morphisms of `C`; by `CategoryTheory.Sheaf.over_obj_map_apply_of_left_eq_id`
-  they are identities along morphisms whose underlying morphism is an identity.
+  they are identities along morphisms whose underlying morphism is an identity, and by
+  `CategoryTheory.Sheaf.over_hom_app_map_apply_of_left_eq_id` morphisms of sheaves to `F.over U` do
+  not change under restriction along such morphisms.
+* `CategoryTheory.Sheaf.eq_of_forall_map_eq`, `CategoryTheory.Sheaf.hom_ext_of_restrict`: sections
+  of a sheaf of types on `J.over S`, and morphisms to a sheaf with values in any category, are
+  determined by their restrictions to the images of `Over (Y i)`, for a family `Y i ⟶ S`
+  generating a covering sieve.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
@@ -97,7 +103,7 @@ variable {C : Type u} [Category.{v} C] {S : C} (P : (Over S)ᵒᵖ ⥤ Type w)
 
 /-- For `h = h'`, transporting `s ∈ P (T, h')` along the identity of `T`, viewed as a morphism
 `(T, h) ⟶ (T, h')` over `S`, does not change the pair `⟨h', s⟩`. -/
-private lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
+lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
     (⟨h, P.map (homMk (𝟙 T) (by simp [e]) : mk h ⟶ mk h').op s⟩ :
       Σ k : T ⟶ S, P.obj (op (mk k))) = ⟨h', s⟩ := by
   subst e
@@ -133,6 +139,11 @@ lemma sigmaPresheaf_map {T T' : Cᵒᵖ} (g : T ⟶ T') (h : T.unop ⟶ S)
     (sigmaPresheaf P).map g ⟨h, s⟩ =
       ⟨g.unop ≫ h, P.map (homMk g.unop rfl : mk (g.unop ≫ h) ⟶ mk h).op s⟩ := (rfl)
 
+/-- Pairs over the same morphism to `S` are equal exactly when their sections are. -/
+lemma sigmaPresheaf_mk_inj {T : Cᵒᵖ} {h : T.unop ⟶ S} {s t : P.obj (op (mk h))} :
+    (⟨h, s⟩ : (sigmaPresheaf P).obj T) = ⟨h, t⟩ ↔ s = t :=
+  sigma_mk_injective.eq_iff
+
 /-- Restricting the pair `⟨Y.hom, s⟩` along the underlying morphism of `f : Z ⟶ Y` over `S`
 gives the pair `⟨Z.hom, f^* s⟩`. -/
 @[simp]
@@ -159,6 +170,21 @@ lemma sigmaPresheafMap_app_apply {Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) 
     (x : (sigmaPresheaf P).obj T) :
     (sigmaPresheafMap φ).app T x = ⟨x.1, φ.app (op (mk x.1)) x.2⟩ :=
   (rfl)
+
+/-- Pairs with the same image under two induced morphisms have the same morphism to `S`. -/
+lemma fst_eq_of_sigmaPresheafMap_app_eq {Q R : (Over S)ᵒᵖ ⥤ Type w} {φ : P ⟶ R} {ψ : Q ⟶ R}
+    {T : Cᵒᵖ} {x : (sigmaPresheaf P).obj T} {y : (sigmaPresheaf Q).obj T}
+    (h : (sigmaPresheafMap φ).app T x = (sigmaPresheafMap ψ).app T y) : x.1 = y.1 := by
+  simpa using congrArg Sigma.fst h
+
+/-- Two pairs over the same morphism to `S` have the same image under two induced morphisms exactly
+when their sections do. -/
+lemma sigmaPresheafMap_app_mk_eq_iff {Q R : (Over S)ᵒᵖ ⥤ Type w} {φ : P ⟶ R} {ψ : Q ⟶ R}
+    {T : Cᵒᵖ} {h : T.unop ⟶ S} {s : P.obj (op (mk h))} {t : Q.obj (op (mk h))} :
+    (sigmaPresheafMap φ).app T ⟨h, s⟩ = (sigmaPresheafMap ψ).app T ⟨h, t⟩ ↔
+      φ.app _ s = ψ.app _ t :=
+  (Eq.congr (sigmaPresheafMap_app_apply φ T ⟨h, s⟩)
+    (sigmaPresheafMap_app_apply ψ T ⟨h, t⟩)).trans sigmaPresheaf_mk_inj
 
 /-- The identity of `P` induces the identity of `sigmaPresheaf P`. -/
 @[simp]
@@ -470,8 +496,8 @@ namespace CategoryTheory.Presieve.Arrows
 
 open Limits
 
-/-- Sections over the base changes of a family of maps to `S` are compatible over `U` if
-their restrictions agree on each base change of a pairwise overlap. -/
+/-- In a category with pullbacks, sections over the base changes of a family of maps to `S` are
+compatible over `U` if their restrictions agree on each base change of a pairwise overlap. -/
 lemma compatible_pullback_of_overlap {C : Type u} [Category.{v} C] [HasPullbacks C] {S : C}
     {ι : Type*} {X : ι → C} (r : ∀ a, X a ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type w) (U : Over S)
     (x : ∀ a, P.obj (op ((Over.pullback (r a) ⋙ Over.map (r a)).obj U)))
@@ -625,6 +651,46 @@ lemma over_obj_map_apply_of_left_eq_id {FA : A → A → Type*} {CA : A → Type
   (over_obj_map_apply F φ.op s).trans (by
     rw [Quiver.Hom.unop_op, hφ]
     exact Functor.map_id_apply F.obj _ s)
+
+/-- A morphism of sheaves to `F.over U` does not change when its argument is restricted along a
+morphism of `Over U` whose underlying morphism of `C` is an identity. -/
+lemma over_hom_app_map_apply_of_left_eq_id {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (F : Sheaf J A) {U Z : C}
+    {P : Sheaf (J.over U) A} (φ : P ⟶ F.over U) {x y : Z ⟶ U} (c : Over.mk x ⟶ Over.mk y)
+    (hc : c.left = 𝟙 Z) (p : ToType (P.obj.obj (op (Over.mk y)))) :
+    φ.hom.app (op (Over.mk x)) (P.obj.map c.op p) = φ.hom.app (op (Over.mk y)) p := by
+  rw [NatTrans.naturality_apply]
+  exact over_obj_map_apply_of_left_eq_id F c hc _
+
+/-- When a family `f i : Y i ⟶ S` generates a covering sieve, a section over `T` of a sheaf `M` of
+types on `J.over S` is determined by its restrictions along the morphisms
+`(Over.map (f i)).obj Z ⟶ T`. -/
+lemma eq_of_forall_map_eq {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i ⟶ S}
+    (M : Sheaf (J.over S) (Type*)) (hf : Sieve.ofArrows Y f ∈ J S) {T : Over S}
+    {m m' : M.obj.obj (op T)}
+    (h : ∀ (i : ι) (Z : Over (Y i)) (r : (Over.map (f i)).obj Z ⟶ T),
+      M.obj.map r.op m = M.obj.map r.op m') : m = m' := by
+  refine ((J.coversTop_over_mk_iff f).2 hf).ext_of_sheaf M fun V g i b ↦ ?_
+  -- `V` is the image of `Over.mk b.left` under `Over.map (f i)`.
+  have hb : b.left ≫ f i = V.hom := Over.w b
+  let e : V ⟶ (Over.map (f i)).obj (Over.mk b.left) := Over.homMk (𝟙 _) (by simp [hb])
+  let r : (Over.map (f i)).obj (Over.mk b.left) ⟶ T := Over.homMk g.left (by simp [hb])
+  have hg : g = e ≫ r := by ext; simp [e, r]
+  rw [hg, op_comp, Functor.map_comp_apply, Functor.map_comp_apply, h i _ r]
+
+/-- When a family `f i : Y i ⟶ S` generates a covering sieve, two morphisms to a sheaf `M` on
+`J.over S` agree if their components at the objects `(Over.map (f i)).obj Z` agree. -/
+lemma hom_ext_of_restrict {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i ⟶ S}
+    (M : Sheaf (J.over S) A) (hf : Sieve.ofArrows Y f ∈ J S) {P : Sheaf (J.over S) A} {a b : P ⟶ M}
+    (h : ∀ (i : ι) (Z : Over (Y i)), a.hom.app (op ((Over.map (f i)).obj Z)) =
+      b.hom.app (op ((Over.map (f i)).obj Z))) : a = b := by
+  refine (((J.coversTop_over_mk_iff f).2 hf).jointlyFaithful_overPullback A).map_injective
+    fun i ↦ ?_
+  -- The iterated slice over `Over.mk (f i)` is `Over (Y i)`.
+  refine ((Over.mk (f i)).iteratedSliceEquiv.inverse.sheafPushforwardContinuous A
+    (J.over (Over.mk (f i)).left) ((J.over S).over (Over.mk (f i)))).map_injective ?_
+  ext ⟨Z⟩
+  exact h i Z
 
 /-- An isomorphism between the restrictions of two sheaves to `Over Y` restricts, along
 `f : V ⟶ Y`, to an isomorphism between their restrictions to `Over V`. -/

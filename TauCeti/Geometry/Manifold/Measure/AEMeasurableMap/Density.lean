@@ -21,7 +21,12 @@ everywhere measurable for `μ`, provided `M` is Lindelöf
 particular almost everywhere measurability is the same for all such measures, for instance for the
 Riemannian volume measures of all continuous metrics. For maps into a second-countable
 pseudo-metrizable space with its Borel sets, this is almost everywhere strong measurability
-(`TauCeti.IsPositiveDensityMeasure.isChartAEMeasurableMap_iff_aestronglyMeasurable`).
+(`TauCeti.IsPositiveDensityMeasure.isChartAEMeasurableMap_iff_aestronglyMeasurable`). On a compact
+set, chart almost-everywhere measurability gives almost everywhere measurability without the
+Lindelöf assumption (`TauCeti.IsPositiveDensityMeasure.aemeasurable_restrict_of_isCompact`). The
+distance from such a map to a point is in `Lᵖ(μ)` when it is dominated by an affine function of a
+function in `Lᵖ(μ)` whose constant term is in `Lᵖ(μ)`
+(`TauCeti.IsChartAEMeasurableMap.memLp_dist_of_le`).
 
 * By `PartialHomeomorph.aemeasurable_restrict_source_iff`, almost everywhere measurability on the
   source of a preferred chart transports to the chart target. There the image of `μ` is `volume`
@@ -89,6 +94,17 @@ theorem IsPositiveDensityMeasure.isChartAEMeasurableMap_iff [LindelofSpace M]
   rw [← Measure.restrict_univ (μ := μ), ← hcover, biUnion_eq_iUnion, aemeasurable_iUnion_iff]
   exact fun x ↦ (hμ.aemeasurable_restrict_extChartAt_source_iff x).2 (hu x)
 
+/-- On a compact set, a chart almost-everywhere measurable map is almost everywhere measurable for
+every positive continuous density measure. The manifold need not be Lindelöf. -/
+theorem IsPositiveDensityMeasure.aemeasurable_restrict_of_isCompact
+    (hμ : IsPositiveDensityMeasure I μ) (hu : IsChartAEMeasurableMap I u) {K : Set M}
+    (hK : IsCompact K) : AEMeasurable u (μ.restrict K) :=
+  hK.induction_on (p := fun s ↦ AEMeasurable u (μ.restrict s)) (by simp)
+    (fun _ _ hst ht ↦ ht.mono_set hst) (fun _ _ hs ht ↦ aemeasurable_union_iff.2 ⟨hs, ht⟩)
+    fun x _ ↦ ⟨_, mem_nhdsWithin_of_mem_nhds (extChartAt_source_mem_nhds x),
+      (hμ.aemeasurable_restrict_extChartAt_source_iff x).2
+        (TauCeti.isChartAEMeasurableMap_iff.1 hu x)⟩
+
 /-- For maps into a second-countable pseudo-metrizable space with its Borel sets, chart
 almost-everywhere measurability is almost everywhere strong measurability for a positive continuous
 density measure on a Lindelöf manifold. -/
@@ -98,5 +114,18 @@ theorem IsPositiveDensityMeasure.isChartAEMeasurableMap_iff_aestronglyMeasurable
     (hμ : IsPositiveDensityMeasure I μ) :
     IsChartAEMeasurableMap I v ↔ AEStronglyMeasurable v μ :=
   hμ.isChartAEMeasurableMap_iff.trans aestronglyMeasurable_iff_aemeasurable.symm
+
+/-- A chart almost-everywhere measurable map whose distance to `z₀` is at most `A + B * d`, for a
+function `d` in `Lᵖ(μ)`, has distance to `z₀` in `Lᵖ(μ)`, if the constant `A` is in `Lᵖ(μ)`. -/
+theorem IsChartAEMeasurableMap.memLp_dist_of_le [LindelofSpace M] {P : Type*} [PseudoMetricSpace P]
+    [MeasurableSpace P] [OpensMeasurableSpace P] {w : M → P} {z₀ : P} {d : M → ℝ} {A B : ℝ}
+    {p : ℝ≥0∞} (hw : IsChartAEMeasurableMap I w) (hμ : IsPositiveDensityMeasure I μ)
+    (hd : MemLp d p μ) (hA : MemLp (fun _ : M ↦ A) p μ)
+    (h : ∀ᵐ x ∂μ, dist (w x) z₀ ≤ A + B * d x) : MemLp (fun x ↦ dist (w x) z₀) p μ := by
+  refine (hA.add (hd.const_smul B)).mono (hμ.isChartAEMeasurableMap_iff_aestronglyMeasurable.1
+    ((continuous_id.dist continuous_const).measurable.comp_isChartAEMeasurableMap hw))
+    (h.mono fun x hx ↦ ?_)
+  rw [Real.norm_of_nonneg dist_nonneg]
+  exact hx.trans (le_abs_self _)
 
 end TauCeti

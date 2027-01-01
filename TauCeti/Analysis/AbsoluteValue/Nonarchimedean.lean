@@ -18,6 +18,7 @@ import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Analysis.AbsoluteValue.Rpow
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -39,8 +40,10 @@ absolute value of a finite place of the extension.
   so a field with an archimedean absolute value has characteristic zero
   (`AbsoluteValue.charZero_of_not_isNonarchimedean`).
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
-  absolute value through `WithAbs` produces an ultrametric distance, and so does its completion
-  (`IsNonarchimedean.isUltrametricDist_completion`).
+  absolute value through `WithAbs` produces an ultrametric distance. For a field, the completion is
+  ultrametric too (`IsNonarchimedean.isUltrametricDist_completion`), and each of its elements has
+  the same absolute value as some element of the field
+  (`AbsoluteValue.exists_apply_eq_norm_completion`).
 * `AbsoluteValue.apply_le_one_of_isIntegral_int`: a nonarchimedean absolute value is bounded by
   `1` on every element integral over `ℤ`. This is the case over `ℤ` of Mathlib's
   `IsNonarchimedean.apply_le_one_of_isIntegral`, by which a nonarchimedean absolute value on an
@@ -202,6 +205,20 @@ end IsNonarchimedean
 
 namespace AbsoluteValue
 
+/-- Every element of the completion at a nonarchimedean absolute value `v` has the same absolute
+value as some element of the field. -/
+theorem exists_apply_eq_norm_completion {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
+    (hv : IsNonarchimedean v) (z : v.Completion) :
+    ∃ a : K, v a = ‖z‖ := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · exact ⟨0, by simp⟩
+  have := hv.isUltrametricDist_completion
+  obtain ⟨a, ha⟩ := Metric.denseRange_iff.1 (Completion.denseRange_coe v) z _ (norm_pos_iff.2 hz)
+  refine ⟨a.ofAbs, ?_⟩
+  rw [dist_eq_norm, sub_eq_add_neg] at ha
+  rw [IsUltrametricDist.norm_eq_of_add_norm_lt_max (ha.trans_le (le_max_left _ _)), norm_neg,
+    Completion.norm_coe]
+
 section IsIntegral
 
 variable {F S : Type*} [Ring F] [Semiring S] [LinearOrder S] [IsStrictOrderedRing S]
@@ -226,12 +243,8 @@ variable {R : Type*} [Semiring R] (v : AbsoluteValue R ℝ) (hv : IsNonarchimede
 absolute value. The strong triangle inequality is what makes it subadditive; for an archimedean
 `v` and `t > 1` it is in general not an absolute value. -/
 noncomputable def nonarchRpow : AbsoluteValue R ℝ :=
-  v.rpow ht fun x y ↦ by
-    have hmax : v (x + y) ^ t ≤ max (v x ^ t) (v y ^ t) := by
-      rw [← Real.rpow_max (v.nonneg x) (v.nonneg y) ht.le]
-      exact Real.rpow_le_rpow (v.nonneg _) (hv x y) ht.le
-    exact hmax.trans (max_le_add_of_nonneg (Real.rpow_nonneg (v.nonneg x) t)
-      (Real.rpow_nonneg (v.nonneg y) t))
+  v.rpow ht fun x y ↦ (hv.rpow v.nonneg ht.le x y).trans
+    (max_le_add_of_nonneg (Real.rpow_nonneg (v.nonneg x) t) (Real.rpow_nonneg (v.nonneg y) t))
 
 @[simp]
 theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
@@ -239,8 +252,7 @@ theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
 
 /-- A real power of a nonarchimedean absolute value is nonarchimedean. -/
 theorem isNonarchimedean_nonarchRpow : IsNonarchimedean (v.nonarchRpow hv ht) := fun x y ↦ by
-  simpa [Real.rpow_max (v.nonneg x) (v.nonneg y) ht.le] using
-    Real.rpow_le_rpow (v.nonneg _) (hv x y) ht.le
+  simpa using hv.rpow v.nonneg ht.le x y
 
 /-- A nonarchimedean absolute value is equivalent to each of its positive real powers. -/
 theorem isEquiv_nonarchRpow : v.IsEquiv (v.nonarchRpow hv ht) :=

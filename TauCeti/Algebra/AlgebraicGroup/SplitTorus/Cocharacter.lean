@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterLattice
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
@@ -73,6 +73,8 @@ torus.
 * `TauCeti.SplitTorus.eq_zero_of_forall_pairing_eq_zero`,
   `TauCeti.SplitTorus.eq_one_of_forall_pairing_eq_zero`: the pairing is non-degenerate in each
   slot, for arbitrary `σ`.
+* `TauCeti.SplitTorus.exists_forall_pairing_ne_zero`: a finite set of nontrivial characters
+  admits a cocharacter that is regular for it, i.e. that pairs to `0` with none of them.
 * `TauCeti.SplitTorus.dotPairing`: the pairing as a `ℤ`-bilinear map between `X*(T) = σ →₀ ℤ`
   and the coordinate model `σ → ℤ`, with `TauCeti.SplitTorus.instIsPerfPair` proving it perfect
   (`LinearMap.IsPerfPair`) for a finite-rank split torus (`Finite σ`).
@@ -99,7 +101,7 @@ torus.
 
 The abstract diagonalizable-group character–cocharacter pairing is Tau Ceti's
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter`, and the free-abelian-group character
-identification `TauCeti.freeAbelianCharEquiv` is `TauCeti.Algebra.Group.FreeAbelianCharacter`.
+identification `TauCeti.freeAbelianCharEquiv` is `TauCeti.Algebra.Group.FreeAbelianCharacter.Basic`.
 The dot-product form reuses Mathlib's `Finsupp.linearCombination` and the additive/multiplicative
 type-tag adjunction `AddMonoidHom.toMultiplicative`; the bilinear packaging `dotPairing` and its
 perfectness use Mathlib's free-forgetful adjunction `Finsupp.llift` and `LinearMap.IsPerfPair`.
@@ -225,6 +227,13 @@ theorem pairing_eq_dotPairing (ψ : Multiplicative (σ →₀ ℤ) →* Multipli
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) ψ = dotPairing m (cocharEquiv ψ) := by
   rw [pairing_ofAdd_eq, dotPairing_apply]
 
+/-- The cocharacter that `dotPairing` assigns to `v : σ → ℤ` has the coordinates `v`. -/
+@[simp]
+theorem cocharEquiv_coweightCocharacter_dotPairing (v : σ → ℤ) :
+    cocharEquiv (dotPairing.coweightCocharacter v) = v := by
+  funext i
+  simp
+
 /-- **The split-torus character–cocharacter pairing is perfect (finite rank).** For a
 finite-rank split torus (`Finite σ`), the dot-product pairing `dotPairing` between the character
 lattice `X*(T) = σ →₀ ℤ` and the cocharacter lattice `X_*(T) = σ → ℤ` is a perfect pairing in the
@@ -295,6 +304,18 @@ theorem eq_zero_of_forall_pairing_eq_zero {m : σ →₀ ℤ}
   have hj := h (AddMonoidHom.toMultiplicative (FunLike.evalAddMonoidHom (σ →₀ ℤ) j))
   rw [DiagonalizableGroup.pairing_def] at hj
   simpa [AddMonoidHom.coe_toMultiplicative] using hj
+
+/-- **Regular cocharacters exist**: some cocharacter of a split torus pairs to a nonzero integer
+with every member of a finite set of nontrivial characters. -/
+theorem exists_forall_pairing_ne_zero {s : Set (Multiplicative (σ →₀ ℤ))}
+    (hs : s.Finite) (h₁ : 1 ∉ s) :
+    ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
+      ∀ χ ∈ s, DiagonalizableGroup.pairing χ ψ ≠ 0 := by
+  refine DiagonalizableGroup.exists_forall_pairing_ne_zero hs fun χ hχ ↦ ?_
+  by_contra! h
+  have hχ₁ : χ = 1 := Multiplicative.toAdd.injective
+    (eq_zero_of_forall_pairing_eq_zero (m := χ.toAdd) (by simpa using h))
+  exact h₁ (hχ₁ ▸ hχ)
 
 /-- **Right non-degeneracy of the split-torus pairing.** A cocharacter `ψ` pairing to `0`
 against every character is trivial: `ψ = 1`. This holds for arbitrary `σ`; for finite `σ` the

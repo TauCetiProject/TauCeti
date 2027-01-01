@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.ScalarGrading
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # The degree of a polynomial representation of `GLₙ` and the scalar torus
@@ -132,12 +133,11 @@ vectors of degree `d` of the extended comodule. -/
 theorem cocharacterWeightSpace_weightCocharacter_one_natCast (d : ℕ) :
     (weightCocharacter (R := R) (N := n) fun _ ↦ 1).cocharacterWeightSpace M d =
       (letI := σ; (MatrixMonoid.homogeneousSubcomodule R (Fin n) M d).toSubmodule) := by
-  have hfibre : AddMonoidHom.toMultiplicative (Nat.castAddMonoidHom ℤ) ⁻¹' {.ofAdd (d : ℤ)} =
-      {.ofAdd d} := by
-    ext x
-    simp [Multiplicative.ext_iff]
-  rw [cocharacterWeightSpace_weightCocharacter_one R n M σ hσ,
-    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp, hfibre, iSup_singleton,
+  have hd : (.ofAdd (d : ℤ) : Multiplicative ℤ) =
+      AddMonoidHom.toMultiplicative (Nat.castAddMonoidHom ℤ) (.ofAdd d) := by simp
+  rw [cocharacterWeightSpace_weightCocharacter_one R n M σ hσ, hd,
+    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _
+      (Nat.castAddMonoidHom_toMultiplicative_injective ℤ),
     MatrixMonoid.toSubmodule_homogeneousSubcomodule]
 
 include hσ in
@@ -225,11 +225,13 @@ theorem existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff (d : ℕ) :
   -- The inclusion of the homogeneous coordinates in the coordinate algebra of `GLₙ` is an
   -- injective coalgebra map, through which a coaction descends exactly when it lands in its range.
   let ι := (polynomialCoordinateBialgHom k n).toCoalgHom.comp
-    (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) d).subtypeCoalgHom
+    (MatrixMonoid.homogeneousSubcoalgebraInclusion k (Fin n) d)
   have hι : ι.toLinearMap = (polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap ∘ₗ
       (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) d).toSubmodule.subtype :=
     LinearMap.ext fun x ↦ by simp [ι]
-  have hιinj : Function.Injective ι := fun x y h ↦ Subtype.ext (hj (by simpa [ι] using h))
+  have hιinj : Function.Injective ι := by
+    rw [CoalgHom.coe_comp]
+    exact hj.comp (MatrixMonoid.homogeneousSubcoalgebraInclusion_injective k (Fin n) d)
   rw [← hι, CoalgHom.existsUnique_comoduleFactor_iff ι hιinj, hι, Submodule.eq_top_iff']
   constructor
   · intro h

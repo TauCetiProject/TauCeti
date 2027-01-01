@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Sections
 public import TauCeti.CategoryTheory.Abelian.Injective.Ext
 public import TauCeti.CategoryTheory.Abelian.RightDerived
+import TauCeti.CategoryTheory.Abelian.RightDerived.Naturality
 
 /-!
 # Derived supported sections and supported Ext groups
@@ -20,11 +21,16 @@ Thus supported Ext groups and derived supported sections are two computations of
 the same functor, rather than unrelated cohomology carriers. The comparison also
 commutes with restriction to smaller opens: right deriving supported-section
 restriction gives the existing restriction in `supportedModuleHPresheaf`.
+Exactness of evaluation assembles these comparisons into the presheaf isomorphism
+`TopologicalSpace.Closeds.rightDerivedSupportedSubmodulePresheafIso`.
 
 The construction uses `Closeds.supportedFreeModuleSheafHomEquiv` for the
 representation, `NatIso.rightDerived` for its transport, and
 `CategoryTheory.rightDerivedLinearCoyonedaIsoExt` for the injective-resolution
 computation of Ext. No flasqueness hypothesis on the coefficient sheaf is needed.
+On a derived class computed by the chosen injective resolution `I` of `F`, the comparison is the
+`Ext` class of the corresponding cocycle `Q_S(W) ⟶ Iⁿ`
+(`CategoryTheory.Sheaf.rightDerivedSupportedSubmoduleSectionsIso_hom_app_apply`).
 
 ## References
 
@@ -129,6 +135,36 @@ lemma rightDerivedSupportedSubmoduleSectionsIso_hom_comp (n : ℕ) :
   rw [NatIso.rightDerived_hom] at h
   exact h
 
+/-- On the class of `x`, computed by the chosen injective resolution `I` of `F`, the comparison of
+derived supported sections with supported `Ext` is the `Ext` class of the corresponding homology
+class of `Hom(Q_S(W), I)`, transported along the supported-section representation. -/
+lemma rightDerivedSupportedSubmoduleSectionsIso_hom_app_apply (n : ℕ)
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))
+    (x : ((supportedSubmoduleSectionsFunctor (R := R) S W).rightDerived n).obj F) :
+    (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W n).hom.app F x =
+      (injectiveResolution F).homologyLinearCoyonedaEquiv n (HomologicalComplex.homologyMap
+        ((NatTrans.mapHomologicalComplex
+          (supportedSubmoduleSectionsRepresentableIso (R := R) S W).inv _).app
+            (injectiveResolution F).cocomplex) n
+        (((injectiveResolution F).isoRightDerivedObj
+          (supportedSubmoduleSectionsFunctor (R := R) S W) n).hom x)) := by
+  have h := ConcreteCategory.congr_hom
+    (congr_app (rightDerivedSupportedSubmoduleSectionsIso_hom_comp (R := R) S W n) F)
+    ((NatTrans.rightDerived (supportedSubmoduleSectionsRepresentableIso S W).inv n).app _ x)
+  have hx : (NatTrans.rightDerived (supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom
+      n).app _ ((NatTrans.rightDerived
+        (supportedSubmoduleSectionsRepresentableIso (R := R) S W).inv n).app _ x) = x := by
+    rw [← NatIso.rightDerived_inv, ← NatIso.rightDerived_hom]
+    exact ((NatIso.rightDerived _ n).app _).inv_hom_id_apply x
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hx,
+    (injectiveResolution F).rightDerived_app_eq, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply] at h
+  -- `erw`: in `h` the derived Hom-to-Ext comparison is applied as a natural transformation into
+  -- `supportedModuleHPresheafFunctor S n ⋙ evaluation`, which is its target `Ext(Q_S(W), -)` only
+  -- up to unfolding, so plain `rw` cannot typecheck the motive.
+  erw [rightDerivedLinearCoyonedaIsoExt_hom_app_isoRightDerivedObj_inv_apply] at h
+  exact h
+
 /-- The derived supported-section-to-Ext comparison commutes with restriction in every
 cohomological degree, naturally in the coefficient sheaf. -/
 @[reassoc]
@@ -155,3 +191,77 @@ lemma rightDerivedSupportedSubmoduleSectionsIso_hom_restrict {W' W : Opens X}
 end
 
 end CategoryTheory.Sheaf
+
+namespace TopologicalSpace.Closeds
+
+open CategoryTheory.Sheaf CategoryTheory.Functor
+
+variable {X : TopCat.{u}} {R : Type u} [CommRing R] (S : Closeds X)
+
+noncomputable section
+
+/-- Evaluation on an open commutes with the derived presheaf of supported sections. -/
+def rightDerivedSupportedSubmoduleEvalIso (W : Opens X) (n : ℕ) :
+    (supportedSubmoduleFunctor (R := R) S ⋙ sheafToPresheaf _ _).rightDerived n ⋙
+      (evaluation _ _).obj (op W) ≅ (supportedSubmoduleSectionsFunctor S W).rightDerived n :=
+  rightDerivedCompIso (supportedSubmoduleFunctor S ⋙ sheafToPresheaf _ _)
+    ((evaluation _ _).obj (op W)) (𝟭 _) (supportedSubmoduleSectionsFunctor S W)
+    (Iso.refl _) n
+
+/-- The evaluation comparison is the derived composition isomorphism for the identity
+identification of evaluated supported sections with sections on `W`. -/
+lemma rightDerivedSupportedSubmoduleEvalIso_hom (W : Opens X) (n : ℕ) :
+    (rightDerivedSupportedSubmoduleEvalIso (R := R) S W n).hom =
+      (rightDerivedCompIso (supportedSubmoduleFunctor S ⋙ sheafToPresheaf _ _)
+        ((evaluation _ _).obj (op W)) (𝟭 _) (supportedSubmoduleSectionsFunctor S W)
+        (Iso.refl _) n).hom :=
+  (rfl)
+
+/-- Evaluation of the derived presheaf commutes with restriction to a smaller open. -/
+@[reassoc]
+lemma rightDerivedSupportedSubmoduleEvalIso_hom_restrict {W' W : Opens X} (i : W' ⟶ W) (n : ℕ) :
+    whiskerLeft ((supportedSubmoduleFunctor (R := R) S ⋙ sheafToPresheaf _ _).rightDerived n)
+        ((evaluation _ _).map i.op) ≫
+        (rightDerivedSupportedSubmoduleEvalIso S W' n).hom =
+      (rightDerivedSupportedSubmoduleEvalIso S W n).hom ≫
+        (supportedSubmoduleSectionsRestrict S i).rightDerived n := by
+  let P := supportedSubmoduleFunctor (R := R) S ⋙ sheafToPresheaf _ _
+  have h := P.rightDerivedCompIso_hom_naturality (𝟭 _)
+    (Iso.refl _) (Iso.refl _) ((evaluation _ _).map i.op)
+    (supportedSubmoduleSectionsRestrict (R := R) S i) (by
+      simp only [Iso.refl_hom, Category.id_comp, Category.comp_id]
+      ext F x
+      apply Subtype.ext
+      exact (coe_supportedSubmoduleSectionsRestrict_app_apply S i F x).symm) n
+  -- Composition on the left by the identity functor is definitionally trivial.
+  exact h
+
+/-- Deriving supported sections with presheaf values recovers the supported Ext presheaf,
+naturally in the coefficient sheaf. -/
+def rightDerivedSupportedSubmodulePresheafIso (n : ℕ) :
+    (supportedSubmoduleFunctor (R := R) S ⋙ sheafToPresheaf _ _).rightDerived n ≅
+      supportedModuleHPresheafFunctor S n :=
+  let P := (supportedSubmoduleFunctor (R := R) S ⋙ sheafToPresheaf _ _).rightDerived n
+  (flipFunctor _ _ _).mapIso (X := P.flip) (Y := (supportedModuleHPresheafFunctor S n).flip)
+    (NatIso.ofComponents (fun W ↦ rightDerivedSupportedSubmoduleEvalIso S W.unop n ≪≫
+      rightDerivedSupportedSubmoduleSectionsIso S W.unop n) fun {W W'} i ↦ by
+        rw [Iso.trans_hom, Iso.trans_hom, Category.assoc]
+        -- The maps of the flipped functors are restriction whiskered by each presheaf.
+        exact (rightDerivedSupportedSubmoduleEvalIso_hom_restrict_assoc (R := R) S i.unop n
+          (rightDerivedSupportedSubmoduleSectionsIso S W'.unop n).hom).trans
+          (congrArg ((rightDerivedSupportedSubmoduleEvalIso S W.unop n).hom ≫ ·)
+            (rightDerivedSupportedSubmoduleSectionsIso_hom_restrict S i.unop n)))
+
+/-- On each open the presheaf comparison is evaluation followed by the canonical
+identification of derived supported sections with supported Ext. -/
+@[simp]
+lemma rightDerivedSupportedSubmodulePresheafIso_hom_app_app (n : ℕ)
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) (W : (Opens X)ᵒᵖ) :
+    ((rightDerivedSupportedSubmodulePresheafIso S n).hom.app F).app W =
+      (rightDerivedSupportedSubmoduleEvalIso S W.unop n).hom.app F ≫
+        (rightDerivedSupportedSubmoduleSectionsIso S W.unop n).hom.app F :=
+  (rfl)
+
+end
+
+end TopologicalSpace.Closeds

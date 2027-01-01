@@ -8,12 +8,13 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.Data.Finset.Card
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Sums under a weakened triangle inequality
@@ -27,6 +28,9 @@ The same inequality bounds one step of elimination with partial pivoting: subtra
 multiple `p / q * b` of a pivot column, whose pivot `q` dominates `b` relative to the row weights,
 costs only the factor `c` (`AbsoluteValue.apply_sub_div_mul_le`), and a maximizing pivot exists
 (`AbsoluteValue.exists_pos_forall_apply_div_le`).
+
+The largest absolute value `⨆ i, v (f i)` of a finite nonzero family is attained at a nonzero member
+(`AbsoluteValue.exists_ne_zero_and_apply_eq_ciSup`).
 -/
 
 public section
@@ -48,22 +52,12 @@ theorem apply_natCast_mul_le {R S : Type*} [Semiring R] [Semiring S] [PartialOrd
 variable {R S : Type*} [Semiring R] [Semiring S] [LinearOrder S] [IsOrderedRing S]
 
 /-- A sum of `card s` terms of size at most `T` has size at most `c ^ card s * T`, for an
-absolute value satisfying `v (a + b) ≤ c * max (v a) (v b)` with `1 ≤ c`. -/
-theorem apply_sum_le_pow_mul {v : AbsoluteValue R S} {c : S} (hc : 1 ≤ c)
+absolute value satisfying `v (a + b) ≤ c * max (v a) (v b)` with `0 ≤ c`. -/
+theorem apply_sum_le_pow_mul {v : AbsoluteValue R S} {c : S} (hc : 0 ≤ c)
     (hv : ∀ a b, v (a + b) ≤ c * max (v a) (v b)) {ι : Type*} (s : Finset ι) (f : ι → R)
-    {T : S} (hT : 0 ≤ T) (hf : ∀ i ∈ s, v (f i) ≤ T) : v (∑ i ∈ s, f i) ≤ c ^ s.card * T := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using hT
-  | insert a s ha ih =>
-    rw [sum_insert ha, card_insert_of_notMem ha, pow_succ', mul_assoc]
-    have hs := ih fun i hi ↦ hf i (mem_insert_of_mem hi)
-    have hTs : T ≤ c ^ s.card * T := le_mul_of_one_le_left hT (one_le_pow₀ hc)
-    calc v (f a + ∑ i ∈ s, f i) ≤ c * max (v (f a)) (v (∑ i ∈ s, f i)) := hv _ _
-      _ ≤ c * (c ^ s.card * T) := by
-        have : 0 ≤ c := zero_le_one.trans hc
-        gcongr
-        exact max_le ((hf a (mem_insert_self a s)).trans hTs) hs
+    {T : S} (hT : 0 ≤ T) (hf : ∀ i ∈ s, v (f i) ≤ T) : v (∑ i ∈ s, f i) ≤ c ^ s.card * T :=
+  TauCeti.map_sum_le_pow_mul_of_card_le_two_pow hc hv (by simpa using hT)
+    Nat.lt_two_pow_self.le hf
 
 /-- One elimination step: if the pivot `q` maximizes `v (·) / s` in its column, then subtracting
 `p / q` times that column from a column bounded by `M` (in units of the row weights `s`, `t`)
@@ -119,5 +113,15 @@ theorem exists_pos_forall_apply_div_le {ρ T : Type*} [Finite ρ]
   obtain ⟨r₀, hr₀⟩ := Finite.exists_max fun r ↦ v (f r) / ν r
   exact ⟨r₀, (div_pos_iff_of_pos_right (hν r₀)).mp
     ((div_pos (v.pos hr₁) (hν r₁)).trans_le (hr₀ r₁)), hr₀⟩
+
+/-- The largest absolute value of a member of a finite nonzero family is attained at a nonzero
+member. -/
+theorem exists_ne_zero_and_apply_eq_ciSup {ι R S : Type*} [Finite ι] [Semiring R] [Semiring S]
+    [ConditionallyCompleteLinearOrder S] (v : AbsoluteValue R S) {f : ι → R} (hf : f ≠ 0) :
+    ∃ i, f i ≠ 0 ∧ v (f i) = ⨆ j, v (f j) := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hf
+  have : Nonempty ι := ⟨j⟩
+  obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i ↦ v (f i))
+  exact ⟨i, v.pos_iff.mp ((v.pos hj).trans_le (hi ▸ Finite.le_ciSup (fun i ↦ v (f i)) j)), hi⟩
 
 end AbsoluteValue

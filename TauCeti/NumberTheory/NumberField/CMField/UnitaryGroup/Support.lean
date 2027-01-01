@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.Topology.Compactness.Compact
@@ -49,6 +50,8 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut E ι S hS`: for `S` stable under conjugation
   (`hS : conjPlace ⁻¹' S = S`), the endomorphism of `G_f` keeping the components on `S` and
   replacing the others by `1`.
+* `TauCeti.finiteAdelicUnitaryGroup.cutComplPair E ι w`: the cut along the complement of
+  `{w, conj w}`, which removes the components at `w` and `conj w`.
 * `TauCeti.adelicUnitaryGroup.cut E s S hS`: the same on the adelic group `G(s)`, replacing the
   archimedean components by `1` too (`TauCeti.adelicUnitaryGroup.cut_apply`,
   `TauCeti.adelicUnitaryGroup.infinitePart_cut`, `TauCeti.adelicUnitaryGroup.finitePart_cut`).
@@ -68,7 +71,9 @@ the canonical cut along `S ∪ conj S`.
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous, and so is the cut on `G(s)`
   (`TauCeti.adelicUnitaryGroup.continuous_cut`).
 * `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
-  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`; hence by
+  `TauCeti.finiteAdelicUnitaryGroup.cutComplPair_eq_self_iff` an element is its own cut along
+  `{w, conj w}ᶜ` exactly when its component at `w` is `1`.
 * `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.comp_eq_cut`,
   `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.of_comp_eq_cut`,
   `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.range_eq_supportedOn`: a section/retraction
@@ -90,6 +95,10 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits`: for `g ∈ K₀`, the determinant
   of the cut of `g` along an idempotent finite adele, such as the indicator of a set of places, is
   an everywhere-integral unit.
+* `TauCeti.finiteAdelicUnitaryGroup.star_cutGL_preimage_conjPlace` and
+  `TauCeti.finiteAdelicUnitaryGroup.star_det_cutGL_preimage_conjPlace`: for `g ∈ G_f`, the
+  conjugate transpose of the cut of `g` along `conj S` is the inverse of the cut along `S`, and
+  the conjugate of its determinant is the inverse of that determinant.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
   places, every `g ∈ G_f` is a product `a * b` with `a` supported on `S ∪ conj S` and `b` trivial
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
@@ -297,6 +306,30 @@ theorem cutGL_indicatorOne_eq_one_of_mem_supportedOn {S T : Set (HeightOneSpectr
     FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hST, zero_smul, sub_zero, one_smul,
     zero_add, Units.val_one]
 
+/-- For `g ∈ G_f`, `(g_{conj S})* = g_S⁻¹`, where `g_S` is the matrix equal to `g` at the places
+of `S` and to `1` elsewhere and `h*` is the conjugate transpose of `h`. -/
+theorem star_cutGL_preimage_conjPlace (S : Set (HeightOneSpectrum (𝓞 E)))
+    (g : finiteAdelicUnitaryGroup E ι) :
+    star ((FiniteAdeleRing.isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL
+      (g : GL ι 𝔸ᶠ[E])) =
+      ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E]))⁻¹ := by
+  rw [IsIdempotentElem.star_cutGL_of_mem_unitarySubgroup _ g.property]
+  congr 1
+  ext : 1
+  rw [IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, FiniteAdeleRing.star_indicatorOne,
+    Function.Involutive.preimage conjPlace_conjPlace S]
+
+/-- For `g ∈ G_f`, `conj (det g_{conj S}) = (det g_S)⁻¹`, where `g_S` is the matrix equal to `g` at
+the places of `S` and to `1` elsewhere. -/
+theorem star_det_cutGL_preimage_conjPlace
+    (S : Set (HeightOneSpectrum (𝓞 E))) (g : finiteAdelicUnitaryGroup E ι) :
+    star (GeneralLinearGroup.det
+        ((FiniteAdeleRing.isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL
+          (g : GL ι 𝔸ᶠ[E]))) =
+      (GeneralLinearGroup.det
+        ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E])))⁻¹ := by
+  rw [← map_inv, ← star_cutGL_preimage_conjPlace, GeneralLinearGroup.det_star]
+
 /-- For `g ∈ K₀`, the determinant of the cut of `g` along an idempotent finite adele `e`, such as
 the indicator `e_S` of a set `S` of finite places, is an everywhere-integral finite idele. -/
 theorem det_cutGL_mem_integralUnits {g : finiteAdelicUnitaryGroup E ι}
@@ -432,6 +465,23 @@ theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
   rcases hv with rfl | rfl
   · exact h
   · exact (proj_conjPlace_eq_one_iff g w).mpr h
+
+variable (E ι) in
+/-- The part of `g ∈ G_f` off the pair `{w, conj w}`: its cut along the complement. -/
+abbrev cutComplPair (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup E ι →* finiteAdelicUnitaryGroup E ι :=
+  cut E ι ({w, w.conjPlace}ᶜ) (preimage_conjPlace_compl_pair w)
+
+/-- A point is its own part off `{w, conj w}` exactly when its component at `w` is `1`. -/
+theorem cutComplPair_eq_self_iff {w : HeightOneSpectrum (𝓞 E)} {g : finiteAdelicUnitaryGroup E ι} :
+    cutComplPair E ι w g = g ↔ proj E ι w g = 1 := by
+  rw [cut_eq_self_iff, ← ker_proj_eq_supportedOn_compl_pair, MonoidHom.mem_ker]
+
+/-- The part off `{w, conj w}` of a point supported on `{w, conj w}` is `1`. -/
+theorem cutComplPair_eq_one_of_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)}
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ supportedOn E ι {w, w.conjPlace}) :
+    cutComplPair E ι w g = 1 := by
+  rwa [← MonoidHom.mem_ker, ker_cut, compl_compl]
 
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]

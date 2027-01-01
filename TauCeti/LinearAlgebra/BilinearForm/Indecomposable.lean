@@ -53,6 +53,9 @@ the orthogonal components and the uniqueness of the decomposition.
   generated module.
 * `LinearMap.BilinForm.IsOrthIndecomposable.map`: an injective map carrying one form to another
   preserves orthogonal indecomposability.
+* `LinearMap.BilinForm.isOrthIndecomposable_top_of_connected_of_separating`: a module carrying a
+  family of irreducible vectors whose non-orthogonality graph is connected, and to which only `0`
+  is orthogonal, is indecomposable.
 * `LinearMap.BilinForm.isOrthIndecomposable_top_of_connected`: a module spanned by irreducible
   vectors whose non-orthogonality graph is connected is indecomposable.
 * `LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents`: an isometry carries the orthogonal
@@ -249,6 +252,37 @@ theorem isOrthIndecomposable_of_mem_orthComponents (hB : B.IsRefl)
     have hPQ' : P ≤ Q := (le_sup_left.trans hsup.le).trans hle
     exact Or.inl <| eq_bot_of_le_orthogonal hani <| hPQ.trans (orthogonal_le hPQ')
 
+/-- **A form with a separating connected family of irreducible vectors is indecomposable.** Let
+`B` be reflexive, and let `v i` be orthogonally irreducible vectors such that only `0` is orthogonal
+to every `v i`. If the graph joining `i` and `j` when `B (v i) (v j) ≠ 0` is connected, then `M` is
+orthogonally indecomposable. The family need not span `M`: the simple roots of `Dₙ` inside the
+overlattice `Dₙ⁺` are an example. -/
+theorem isOrthIndecomposable_top_of_connected_of_separating (hB : B.IsRefl) {ι : Type*}
+    {v : ι → M} (hv : ∀ i, B.IsOrthIrreducible (v i))
+    (hsep : ∀ x, (∀ i, B (v i) x = 0) → x = 0)
+    (hconn : (SimpleGraph.fromRel fun i j ↦ B (v i) (v j) ≠ 0).Connected) :
+    B.IsOrthIndecomposable ⊤ := by
+  obtain ⟨i₀⟩ := hconn.nonempty
+  -- A summand containing `v i₀` contains the whole family, by connectedness, so the other summand
+  -- is orthogonal to the whole family.
+  have key (P Q : Submodule R M) (hQP : Q ≤ B.orthogonal P) (hmem : ∀ i, v i ∈ P ∨ v i ∈ Q)
+      (h₀ : v i₀ ∈ P) : Q = ⊥ := by
+    have hall (i : ι) : v i ∈ P := by
+      induction (SimpleGraph.reachable_iff_reflTransGen _ _).mp (hconn.preconnected i₀ i) with
+      | refl => exact h₀
+      | @tail j k _ hjk ih =>
+        refine (hmem k).resolve_right fun hk ↦ ?_
+        have h₁ : B (v j) (v k) = 0 := hQP hk (v j) ih
+        rw [SimpleGraph.fromRel_adj] at hjk
+        exact hjk.2.elim (· h₁) (· (hB _ _ h₁))
+    exact (Submodule.eq_bot_iff Q).mpr fun x hx ↦ hsep x fun i ↦ hQP hx (v i) (hall i)
+  refine ⟨(Submodule.ne_bot_iff _).mpr ⟨v i₀, mem_top, (hv i₀).ne_zero⟩, fun P Q hPQ hsup ↦ ?_⟩
+  have hmem (i : ι) : v i ∈ P ∨ v i ∈ Q := (hv i).mem_or_mem_of_mem_sup hPQ (hsup ▸ mem_top)
+  have hQP : Q ≤ B.orthogonal P := fun x hx n hn ↦ hB _ _ (hPQ hn x hx)
+  rcases hmem i₀ with h₀ | h₀
+  · exact Or.inr (key P Q hQP hmem h₀)
+  · exact Or.inl (key Q P hPQ (fun i ↦ (hmem i).symm) h₀)
+
 /-- **A form spanned by a connected family of irreducible vectors is indecomposable.** Let `B` be
 reflexive and anisotropic, and let the orthogonally irreducible vectors `v i` span `M`. If the graph
 joining `i` and `j` when `B (v i) (v j) ≠ 0` is connected, then `M` is orthogonally
@@ -258,27 +292,12 @@ theorem isOrthIndecomposable_top_of_connected (hB : B.IsRefl)
     (hv : ∀ i, B.IsOrthIrreducible (v i)) (hspan : span R (Set.range v) = ⊤)
     (hconn : (SimpleGraph.fromRel fun i j ↦ B (v i) (v j) ≠ 0).Connected) :
     B.IsOrthIndecomposable ⊤ := by
-  obtain ⟨i₀⟩ := hconn.nonempty
-  -- A summand containing `v i₀` contains the whole family, by connectedness, hence is `⊤`.
-  have key (P Q : Submodule R M) (hQP : Q ≤ B.orthogonal P) (hmem : ∀ i, v i ∈ P ∨ v i ∈ Q)
-      (h₀ : v i₀ ∈ P) : P = ⊤ := by
-    refine eq_top_iff.mpr (hspan ▸ span_le.mpr ?_)
-    rintro _ ⟨i, rfl⟩
-    induction (SimpleGraph.reachable_iff_reflTransGen _ _).mp (hconn.preconnected i₀ i) with
-    | refl => exact h₀
-    | @tail j k _ hjk ih =>
-      refine (hmem k).resolve_right fun hk ↦ ?_
-      have h₁ : B (v j) (v k) = 0 := hQP hk (v j) ih
-      rw [SimpleGraph.fromRel_adj] at hjk
-      exact hjk.2.elim (· h₁) (· (hB _ _ h₁))
-  refine ⟨(Submodule.ne_bot_iff _).mpr ⟨v i₀, mem_top, (hv i₀).ne_zero⟩, fun P Q hPQ hsup ↦ ?_⟩
-  have hmem (i : ι) : v i ∈ P ∨ v i ∈ Q := (hv i).mem_or_mem_of_mem_sup hPQ (hsup ▸ mem_top)
-  have hQP : Q ≤ B.orthogonal P := fun x hx n hn ↦ hB _ _ (hPQ hn x hx)
-  rcases hmem i₀ with h₀ | h₀
-  · have hP := key P Q hQP hmem h₀
-    exact Or.inr <| eq_bot_of_le_orthogonal hani <| hQP.trans (orthogonal_le (hP ▸ le_top))
-  · have hQ := key Q P hPQ (fun i ↦ (hmem i).symm) h₀
-    exact Or.inl <| eq_bot_of_le_orthogonal hani <| hPQ.trans (orthogonal_le (hQ ▸ le_top))
+  refine isOrthIndecomposable_top_of_connected_of_separating hB hv (fun x hx ↦ hani x ?_) hconn
+  -- A vector orthogonal to a spanning family is orthogonal to itself.
+  have hle : span R (Set.range v) ≤ LinearMap.ker (B.flip x) :=
+    span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ hx i
+  rw [hspan] at hle
+  simpa using hle (mem_top (x := x))
 
 section Int
 

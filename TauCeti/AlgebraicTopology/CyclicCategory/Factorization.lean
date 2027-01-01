@@ -10,6 +10,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Order.Int.LeastGreatest
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.AlgebraicTopology.CyclicCategory.Relations
 
 /-!
 # Unique factorisation in the cyclic category
@@ -32,6 +33,8 @@ the morphism of `Δ` is `r ↦ f (j + r)` (`TauCeti.ParacyclicCategory.simplexPa
   `(k, φ) ↦ τ_m ^ k ≫ φ`.
 * `TauCeti.CyclicCategory.existsUnique_factorization`: every morphism of `Λ` is uniquely a cyclic
   automorphism followed by a morphism of `Δ`.
+* `TauCeti.CyclicCategory.hom_induction`: a property of morphisms of `Λ` holds for all of them if
+  it holds on `Δ` and is stable under precomposition with the cyclic operators.
 
 ## References
 
@@ -156,6 +159,12 @@ lemma ofSimplex_apply (φ : ⦋m⦌ ⟶ ⦋n⦌) (r : Fin (m + 1)) :
 lemma ofSimplex_apply_of_le (φ : ⦋m⦌ ⟶ ⦋n⦌) {r : ℕ} (hr : r ≤ m) :
     ofSimplex φ r = ((φ.toOrderHom ⟨r, Nat.lt_add_one_of_le hr⟩ : ℕ) : ℤ) :=
   ofSimplex_apply φ ⟨r, _⟩
+
+/-- On `0, …, n`, the coface map `δ i` skips `i`. -/
+lemma ofSimplex_δ_apply_natCast (i : Fin (n + 2)) {r : ℕ} (hr : r ≤ n) :
+    ofSimplex (SimplexCategory.δ i) r = if r < (i : ℕ) then (r : ℤ) else r + 1 := by
+  rw [ofSimplex_eq]
+  exact fromSimplex_map_δ_apply_natCast i hr
 
 @[simp]
 lemma ofSimplex_apply_zero (φ : ⦋m⦌ ⟶ ⦋n⦌) : ofSimplex φ 0 = ((φ.toOrderHom 0 : ℕ) : ℤ) :=
@@ -333,6 +342,21 @@ lemma homEquiv_toCyclic_map (f : ParacyclicCategory.mk m ⟶ ParacyclicCategory.
 lemma existsUnique_factorization (f : mk m ⟶ mk n) :
     ∃! p : ZMod (m + 1) × (⦋m⦌ ⟶ ⦋n⦌), τZModPow m p.1 ≫ ofSimplex p.2 = f :=
   (homEquiv m n).symm.bijective.existsUnique f
+
+/-- **Induction on the morphisms of `Λ`.** A property of morphisms `[m] ⟶ [n]` of `Λ` holds for
+all of them if it holds for the morphisms of `Δ` and is stable under precomposition with the cyclic
+operator `τ_m`. -/
+@[elab_as_elim]
+lemma hom_induction {motive : (mk m ⟶ mk n) → Prop}
+    (ofSimplex : ∀ φ : ⦋m⦌ ⟶ ⦋n⦌, motive (ofSimplex φ))
+    (τ_comp : ∀ f : mk m ⟶ mk n, motive f → motive (τ m ≫ f)) (f : mk m ⟶ mk n) : motive f := by
+  obtain ⟨⟨k, φ⟩, rfl⟩ := (homEquiv m n).symm.surjective f
+  rw [homEquiv_symm_apply, ← ZMod.natCast_zmod_val k, τZModPow_natCast]
+  induction k.val with
+  | zero => simpa only [pow_zero, End.one_asHom, Category.id_comp] using ofSimplex φ
+  | succ l ih =>
+    rw [pow_succ, End.mul_asHom, Category.assoc]
+    exact τ_comp _ ih
 
 end CyclicCategory
 

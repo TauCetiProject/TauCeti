@@ -98,6 +98,8 @@ Taubes's identification `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)` at the l
   `QuadraticMap.Isometry.toSpecialOrthogonal_spinCGroupMap_apply`: the induced map preserves the
   determinant character, and its rotations extend the rotations of the source along `f`;
   `QuadraticMap.Isometry.spinCGroupMap_chargeConj`: it commutes with charge conjugation.
+* `QuadraticMap.IsometryEquiv.toSpecialOrthogonal_spinCGroupMap`: the rotation homomorphism is
+  natural under isometric equivalences.
 
 ## References
 
@@ -347,9 +349,17 @@ theorem ofCircle_mul_mulCircle (z : Circle) (a : spinCGroup Q hQ) (w : Circle) :
     ← Subgroup.mem_center_iff.1 (ofCircle_mem_center Q hQ z) a, mul_assoc, map_mul]
 
 /-- Multiplying by the trivial circle element changes nothing: `(a, 1) ↦ a [1, 1] = a`. -/
+@[simp]
 theorem mulCircle_comp_inl :
     (mulCircle Q hQ).comp (MonoidHom.inl _ _) = MonoidHom.id _ :=
   MonoidHom.noncommCoprod_comp_inl _ _ _
+
+/-- On the circle factor, multiplication by the central circle is its inclusion:
+`(1, w) ↦ 1 [1, w] = [1, w]`. -/
+@[simp]
+theorem mulCircle_comp_inr :
+    (mulCircle Q hQ).comp (MonoidHom.inr _ _) = ofCircle Q hQ :=
+  MonoidHom.noncommCoprod_comp_inr _ _ _
 
 /-- Multiplication by the central circle does not change the rotation. -/
 @[simp]
@@ -719,3 +729,25 @@ theorem spinCGroupMap_chargeConj (x : spinCGroup Q hQ) :
   simp
 
 end QuadraticMap.Isometry
+
+namespace QuadraticMap.IsometryEquiv
+
+open CliffordAlgebra
+
+variable {M N : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
+  {Q : QuadraticForm ℝ M} {P : QuadraticForm ℝ N}
+
+/-- **The rotation homomorphism `Spinᶜ(Q) → SO(Q)` is natural under isometric equivalences** `e` of
+quadratic forms: the rotation of the image of `x` in `Spinᶜ(P)` is the rotation of `x` transported
+along `e`. -/
+@[simp]
+theorem toSpecialOrthogonal_spinCGroupMap (e : Q.IsometryEquiv P) (hQ : Q ≠ 0) (hP : P ≠ 0)
+    (x : spinCGroup Q hQ) :
+    spinCGroup.toSpecialOrthogonal P hP (e.toIsometry.spinCGroupMap hQ hP x) =
+      e.specialOrthogonalGroupCongr (spinCGroup.toSpecialOrthogonal Q hQ x) := by
+  obtain ⟨p, rfl⟩ := spinCGroup.mk_surjective Q hQ x
+  rw [Isometry.spinCGroupMap_mk, spinCGroup.toSpecialOrthogonal_mk,
+    spinCGroup.toSpecialOrthogonal_mk, specialOrthogonalGroupCongr_spinToSpecialOrthogonal,
+    spinGroupEquiv_apply]
+
+end QuadraticMap.IsometryEquiv

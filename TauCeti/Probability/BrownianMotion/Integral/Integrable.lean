@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Order.Interval.Set.LinearOrder
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 
@@ -31,7 +32,10 @@ Product-almost-everywhere replacement by predictable processes preserves the exp
 domain, and, for s-finite `P`, the pathwise-energy domain. A finite initial-measurable random
 variable, held constant in time, belongs to the pathwise domain without any moment assumption,
 while on any finite deterministic grid, left-measurable `L²` heights belong to `BrownianIntegrable`
-for s-finite `P` (`TauCeti.BrownianIntegrable.simpleHolding`), and bounded left-measurable heights
+for s-finite `P` (`TauCeti.BrownianIntegrable.simpleHolding`), and so does a predictable version of
+a process with second moments bounded on every finite horizon
+(`MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_of_lintegral_sq_le`), and bounded
+left-measurable heights
 belong to `BrownianIntegrable` for finite `P` (`TauCeti.BrownianIntegrable.simpleHolding_of_bdd`).
 The pathwise domain transfers to an absolutely continuous measure and is unchanged under
 an equivalent measure on the same filtration. This does not assert preservation of expected
@@ -147,6 +151,16 @@ theorem BrownianIntegrable.locallyBrownianIntegrable [SFinite P]
 theorem BrownianIntegrable.memLp_predictableMeasure (h : BrownianIntegrable ℱ P H) (T : ℝ≥0) :
     MemLp (Function.uncurry H) 2 (ℱ.predictableMeasure P T) :=
   (ℱ.memLp_predictableMeasure_iff P h.isStronglyPredictable T 2).mpr (h.memLp_timeMeasure T)
+
+/-- An integrand is `BrownianIntegrable` exactly when it is predictable and square integrable for
+the trimmed predictable measure `ℱ.predictableMeasure P T` on every finite horizon `T`. -/
+theorem brownianIntegrable_iff_memLp_predictableMeasure :
+    BrownianIntegrable ℱ P H ↔ IsStronglyPredictable ℱ H ∧
+      ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 (ℱ.predictableMeasure P T) := by
+  refine ⟨fun h ↦ ⟨h.isStronglyPredictable, h.memLp_predictableMeasure⟩,
+    fun ⟨hp, h⟩ ↦ ⟨hp, fun T ↦ ?_⟩⟩
+  simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+    Probability.timeMeasure_def] using (ℱ.memLp_predictableMeasure_iff P hp T 2).mp (h T)
 
 /-- For a Brownian-integrable integrand, integrating the elapsed square energy over `(s, t]`
 and an `ℱ s`-measurable event `A` equals the predictable-measure set integral over `Ioc s t ×ˢ A`
@@ -388,5 +402,26 @@ theorem BrownianIntegrable.simpleHolding_of_bdd [IsFiniteMeasure P]
   BrownianIntegrable.simpleHolding ha fun j hj ↦
     let ⟨C, hC⟩ := hb j hj
     MemLp.of_bound ((ha j hj).mono (ℱ.le _)).aestronglyMeasurable C (.of_forall hC)
+
+/-- **A criterion for Brownian integrability.** A predictable version of a process whose second
+moments are bounded on every finite horizon is Brownian-integrable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_of_lintegral_sq_le
+    [SFinite P] {V : ℝ≥0 → Ω → ℝ} (hH : IsStronglyPredictable ℱ H)
+    (hHV : ∀ T, Function.uncurry V =ᵐ[(Probability.timeMeasure T).prod P] Function.uncurry H)
+    (hb : ∀ T : ℝ≥0, ∃ C : ℝ≥0, ∀ t ∈ Set.Ioc 0 T, ∫⁻ ω, ‖V t ω‖ₑ ^ 2 ∂P ≤ C) :
+    BrownianIntegrable ℱ P H where
+  isStronglyPredictable := hH
+  memLp T := by
+    obtain ⟨C, hC⟩ := hb T
+    have hm : AEStronglyMeasurable (Function.uncurry H) ((Probability.timeMeasure T).prod P) :=
+      (hH.mono ℱ.predictable_le_prod).aestronglyMeasurable
+    have hle : ∫⁻ p, ‖Function.uncurry H p‖ₑ ^ 2 ∂(Probability.timeMeasure T).prod P ≤ C * T := by
+      rw [lintegral_congr_ae ((hHV T).mono fun p hp ↦ by rw [← hp]),
+        lintegral_prod _ ((hm.congr (hHV T).symm).aemeasurable.eNorm.pow_const 2)]
+      exact Probability.lintegral_timeMeasure_le hC
+    have hfin := hm.memLp_two_iff_lintegral_enorm_sq_lt_top.2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top))
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+      Probability.timeMeasure_def] using hfin
 
 end TauCeti

@@ -34,14 +34,20 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # Products and corner extensions of totally nonnegative matrices
 
-Cauchy–Binet makes total nonnegativity stable under multiplication. Adjoining a nonnegative
-scalar as a separate first diagonal block also preserves total nonnegativity, as does the lower
-triangular matrix of ones. These operations allow inductive matrix factorizations to certify
-nonnegativity of all minors.
+Cauchy–Binet makes total nonnegativity stable under multiplication, and a minor of a product is
+positive as soon as one term of its expansion is (`Matrix.det_submatrix_mul_pos`). Increasing the
+last diagonal entry preserves total nonnegativity, since a minor containing this entry grows by a
+multiple of a smaller minor (`Matrix.det_submatrix_add_single`). Adjoining a nonnegative
+scalar as a separate first diagonal block also preserves total nonnegativity. The lower triangular
+matrix of ones is totally nonnegative, and so are the transvections `1 + c Eᵢⱼ` with `c ≥ 0` for
+adjacent indices `i` and `j` (`Matrix.isTotallyNonneg_transvection`). These operations allow
+inductive matrix factorizations to certify nonnegativity of all minors.
 
 The corner-extension argument is adapted from `isTotallyNonneg_blockDiagOne` in
 `lean/Conjectures/WangYangFussNarayanaMatrix.lean` of
@@ -61,7 +67,35 @@ protected lemma IsTotallyNonneg.det_nonneg {ι R : Type*} [Fintype ι] [Decidabl
   rw [← det_submatrix_equiv_self e.toEquiv M]
   simpa using h
 
+/-- Reindexing the rows and the columns of a totally nonnegative matrix by strictly antitone maps
+gives a totally nonnegative matrix: reversing both index orders preserves every minor. -/
+protected theorem IsTotallyNonneg.submatrix_of_strictAnti {ι κ R : Type*} [PartialOrder ι]
+    [PartialOrder κ] [CommRing R] [PartialOrder R] {M : Matrix ι ι R} {f g : κ → ι}
+    (hM : M.IsTotallyNonneg) (hf : StrictAnti f) (hg : StrictAnti g) :
+    (M.submatrix f g).IsTotallyNonneg := by
+  intro k rows cols hrows hcols
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin k)) = Fin.rev := funext Fin.revPerm_apply
+  rw [← det_submatrix_equiv_self Fin.revPerm, submatrix_submatrix, submatrix_submatrix, hrev]
+  exact hM ((hf.comp_strictMono hrows).comp Fin.rev_strictAnti)
+    ((hg.comp_strictMono hcols).comp Fin.rev_strictAnti)
+
 variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+
+/-- A minor of a product `A * B` is positive if the minors of `A` on its rows and those of `B` on
+its columns are nonnegative, and some set of middle indices gives a positive minor of both. -/
+theorem det_submatrix_mul_pos {α β ι R : Type*} [LinearOrder ι] [Fintype ι] [CommRing R]
+    [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix α ι R} {B : Matrix ι β R} {k : ℕ}
+    {rows : Fin k → α} {cols : Fin k → β}
+    (hA : ∀ ⦃mid : Fin k → ι⦄, StrictMono mid → 0 ≤ (A.submatrix rows mid).det)
+    (hB : ∀ ⦃mid : Fin k → ι⦄, StrictMono mid → 0 ≤ (B.submatrix mid cols).det)
+    {mid : Fin k → ι} (hmid : StrictMono mid) (hAmid : 0 < (A.submatrix rows mid).det)
+    (hBmid : 0 < (B.submatrix mid cols).det) : 0 < ((A * B).submatrix rows cols).det := by
+  rw [det_submatrix_mul_eq_sum]
+  refine Finset.sum_pos' (fun T _ ↦ mul_nonneg
+    (hA (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono)
+    (hB (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono))
+    ⟨Set.powersetCard.ofFinEmbEquiv (OrderEmbedding.ofStrictMono mid hmid), Finset.mem_univ _, ?_⟩
+  simpa using mul_pos hAmid hBmid
 
 /-- A product of totally nonnegative matrices is totally nonnegative. -/
 protected theorem IsTotallyNonneg.mul {ι : Type*} [LinearOrder ι] [Fintype ι]
@@ -72,6 +106,65 @@ protected theorem IsTotallyNonneg.mul {ι : Type*} [LinearOrder ι] [Fintype ι]
   exact Finset.sum_nonneg fun T _ ↦ mul_nonneg
     (hA hrows (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono)
     (hB (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono hcols)
+
+/-- For adjacent indices `i ⋖ j` and `c ≥ 0`, the lower triangular transvection `1 + c Eⱼᵢ` is
+totally nonnegative. -/
+private theorem isTotallyNonneg_transvection_of_covBy {ι : Type*} [LinearOrder ι] {i j : ι}
+    (h : i ⋖ j) {c : R} (hc : 0 ≤ c) : (transvection j i c).IsTotallyNonneg := by
+  intro k rows cols hrows hcols
+  have h1 : (1 : Matrix ι ι R).IsTotallyNonneg := .one
+  by_cases hj : ∃ a, rows a = j
+  · obtain ⟨a, rfl⟩ := hj
+    -- The minor is linear in its row `a`, which is the sum of the rows `rows a` of `1` and `i` of
+    -- `c • 1`.
+    have hrow : (transvection (rows a) i c).submatrix rows cols =
+        ((1 : Matrix ι ι R).submatrix rows cols).updateRow a
+          ((1 : Matrix ι ι R).submatrix rows cols a +
+            c • fun b ↦ (1 : Matrix ι ι R) i (cols b)) := by
+      ext x y
+      by_cases hx : x = a
+      · simp [hx, transvection, single_apply, Matrix.one_apply (i := i)]
+      · simp [hx, transvection, hrows.injective.ne (Ne.symm hx)]
+    have hupd : ((1 : Matrix ι ι R).submatrix rows cols).updateRow a
+        (fun b ↦ (1 : Matrix ι ι R) i (cols b)) =
+          (1 : Matrix ι ι R).submatrix (Function.update rows a i) cols := by
+      ext x y
+      rw [submatrix_apply]
+      by_cases hx : x = a
+      · rw [hx, updateRow_self, Function.update_self]
+      · rw [updateRow_ne hx, submatrix_apply, Function.update_of_ne hx]
+    rw [hrow, det_updateRow_add, updateRow_eq_self, det_updateRow_smul, hupd]
+    refine add_nonneg (h1 hrows hcols) (mul_nonneg hc ?_)
+    by_cases hi : ∃ b, rows b = i
+    · obtain ⟨b, hb⟩ := hi
+      have hba : b ≠ a := fun hba ↦ h.lt.ne (by rw [← hb, hba])
+      rw [det_zero_of_row_eq hba (by
+        ext y
+        rw [submatrix_apply, submatrix_apply, Function.update_of_ne hba, Function.update_self, hb])]
+    · simp only [not_exists] at hi
+      -- Replacing `rows a` by its predecessor `i` keeps the rows increasing.
+      refine h1 (fun x y hxy ↦ ?_) hcols
+      by_cases hx : x = a
+      · subst hx
+        simpa [hxy.ne'] using h.lt.trans (hrows hxy)
+      · by_cases hy : y = a
+        · subst hy
+          simpa [hx] using (h.le_of_lt (hrows hxy)).lt_of_ne (hi x)
+        · simpa [hx, hy] using hrows hxy
+  · simp only [not_exists] at hj
+    convert h1 hrows hcols using 2
+    ext x y
+    simp [transvection, Ne.symm (hj x)]
+
+/-- For adjacent indices `i` and `j`, in either order, and `c ≥ 0`, the transvection `1 + c Eᵢⱼ` is
+totally nonnegative. -/
+theorem isTotallyNonneg_transvection {ι : Type*} [LinearOrder ι] {i j : ι} (h : i ⋖ j ∨ j ⋖ i)
+    {c : R} (hc : 0 ≤ c) : (transvection i j c).IsTotallyNonneg := by
+  rcases h with h | h
+  · rw [← isTotallyNonneg_transpose_iff]
+    rw [transpose_transvection]
+    exact isTotallyNonneg_transvection_of_covBy h hc
+  · exact isTotallyNonneg_transvection_of_covBy h hc
 
 /-- Adjoining a nonnegative scalar as the first diagonal block preserves total nonnegativity. -/
 protected theorem IsTotallyNonneg.cornerBlockSucc {n : ℕ} {A : Matrix (Fin n) (Fin n) R}
@@ -124,6 +217,30 @@ protected theorem IsTotallyNonneg.cornerBlockSucc {n : ℕ} {A : Matrix (Fin n) 
     · rw [hsub rows cols (hpred hrows hr) (hpred hcols hc')]
       exact hA (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hrows h))
         (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hcols h))
+
+/-- Increasing the entry of a totally nonnegative matrix at the greatest row and column index
+preserves total nonnegativity. -/
+protected theorem IsTotallyNonneg.add_single_top {ι : Type*} [PartialOrder ι] [OrderTop ι]
+    [DecidableEq ι] {A : Matrix ι ι R} (hA : A.IsTotallyNonneg) {c : R} (hc : 0 ≤ c) :
+    (A + single ⊤ ⊤ c).IsTotallyNonneg := by
+  intro k rows cols hrows hcols
+  cases k with
+  | zero => simp
+  | succ k =>
+    -- Strictly increasing indices reach `⊤` only in the last position.
+    have htop {f : Fin (k + 1) → ι} (hf : StrictMono f) (h : f (Fin.last k) ≠ ⊤) (i) :
+        f i ≠ ⊤ := fun hi ↦ h (top_le_iff.1 (hi ▸ hf.monotone (Fin.le_last i)))
+    by_cases hr : rows (Fin.last k) = ⊤
+    · by_cases hc' : cols (Fin.last k) = ⊤
+      · rw [det_submatrix_add_single A c hrows.injective hcols.injective hr hc']
+        exact add_nonneg (hA hrows hcols) (mul_nonneg hc
+          (hA (hrows.comp Fin.strictMono_castSucc) (hcols.comp Fin.strictMono_castSucc)))
+      · convert hA hrows hcols using 2
+        ext i j
+        simp [(htop hcols hc' j).symm]
+    · convert hA hrows hcols using 2
+      ext i j
+      simp [(htop hrows hr i).symm]
 
 /-- The lower triangular matrix with every entry on or below the diagonal equal to one is
 totally nonnegative. -/

@@ -39,11 +39,20 @@ entry by entry.
   `Matrix.posSemidef_sampleCovariance` give Hermitian and positive semidefinite.
 * `Matrix.re_trace_sampleCovariance`: its real trace is the column-normalized sum of squared
   entry norms.
+* `Matrix.trace_sampleCovariance_mul`: the trace of `S M`, for the sample covariance `S` and any
+  matrix `M`, is the average over the columns `xₖ` of the quadratic forms `xₖᴴ M xₖ`.
+* `Matrix.exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul`: a unit eigenvector `e`
+  of the sample covariance for an eigenvalue `μ > 0` gives a unit eigenvector `f` of the companion
+  `Xᴴ X / n` with `X f = √(n μ) e`.
 * `Matrix.sampleCovariance_updateCol_zero_add`: zeroing the `k`-th column removes exactly the
   rank-one term `n⁻¹ xₖ xₖᴴ`, so the leave-one-out matrix depends only on the other columns.
 * `Matrix.trace_pow_sampleCovariance_eq_sum_prod`: the trace-word expansion of its moments, a sum
   over closed walks alternating between row and column indices.
 * `Matrix.sampleCovariance_smul`: scaling the data scales the covariance quadratically.
+* `Matrix.sampleCovariance_mul`: the sample covariance of `A X` is `A S Aᴴ`, where `S` is that
+  of `X`.
+* `Matrix.sampleCovariance_map_mul_of`: applying a real star-algebra homomorphism entrywise commutes
+  with the sample covariance of `A X`.
 * `Matrix.sampleCovariance_sub_colMean`: empirical centering subtracts the outer product of the
   empirical mean, including for an empty sample.
 
@@ -132,6 +141,16 @@ theorem sampleCovariance_map {𝕜' : Type*} [RCLike 𝕜'] (X : Matrix p n 𝕜
   simpa only [RCLike.algebraMap_eq_ofReal, StarAlgHom.coe_toAlgHom] using
     (f.toAlgHom.commutes (1 / (Fintype.card n : ℝ))).symm
 
+/-- A real star-algebra homomorphism commutes with the sample covariance of `A * X`, where `X` is
+given by its entries. -/
+theorem sampleCovariance_map_mul_of {𝕜' : Type*} [RCLike 𝕜'] {m : Type*} [Fintype m]
+    (A : Matrix p m 𝕜) (x : m → n → 𝕜) (f : 𝕜 →⋆ₐ[ℝ] 𝕜') :
+    sampleCovariance (A.map f * of fun i j ↦ f (x i j)) = (sampleCovariance (A * of x)).map f := by
+  have h : (of fun i j ↦ f (x i j)) = (of x).map f := by
+    ext i j
+    rw [map_apply, of_apply, of_apply]
+  rw [h, ← Matrix.map_mul, sampleCovariance_map]
+
 /-- The real trace of a sample covariance matrix is the column-normalized sum of squared entry
 norms. This holds for empty index types, with the usual zero conventions. -/
 theorem re_trace_sampleCovariance [Fintype p] (X : Matrix p n 𝕜) :
@@ -162,6 +181,17 @@ theorem sampleCovariance_eq_sampleSecondMoment (X : Matrix p n 𝕜) :
   ext i j
   simp [TauCeti.finiteMean_eq_inv_smul_sum, RCLike.real_smul_eq_coe_mul]
 
+/-- The trace of `S M`, where `S` is the sample covariance of `X`, is the average over the columns
+`xₖ` of `X` of the quadratic forms `xₖᴴ M xₖ`. -/
+theorem trace_sampleCovariance_mul [Fintype p] (X : Matrix p n 𝕜) (M : Matrix p p 𝕜) :
+    (sampleCovariance X * M).trace =
+      ∑ k, (Fintype.card n : 𝕜)⁻¹ * (star (X.col k) ⬝ᵥ (M *ᵥ X.col k)) := by
+  rw [sampleCovariance_eq_sampleSecondMoment, TauCeti.sampleSecondMoment_def,
+    TauCeti.finiteMean_eq_inv_smul_sum, smul_mul_assoc, trace_smul, Finset.sum_mul, trace_sum,
+    smul_eq_mul, Finset.mul_sum]
+  simp only [col_apply', vecMulVec_mul, trace_vecMulVec, dotProduct_comm (fun i ↦ X i _),
+    ← dotProduct_mulVec]
+
 /-- The sample covariance matrix is Hermitian. -/
 theorem isHermitian_sampleCovariance (X : Matrix p n 𝕜) : (sampleCovariance X).IsHermitian := by
   rw [sampleCovariance_eq_sampleSecondMoment]
@@ -172,6 +202,45 @@ theorem posSemidef_sampleCovariance [Finite p] (X : Matrix p n 𝕜) :
     (sampleCovariance X).PosSemidef := by
   rw [sampleCovariance_eq_sampleSecondMoment]
   exact TauCeti.posSemidef_sampleSecondMoment _
+
+/-- If `r² = N μ`, then `v / N = μ w` says `v = r (r w)`. -/
+private lemma one_div_smul_eq_ofReal_smul_iff {ι : Type*} {v w : ι → 𝕜} {N μ r : ℝ} (hN : 0 < N)
+    (hr : r * r = N * μ) : (1 / N) • v = (μ : 𝕜) • w ↔ v = (r : 𝕜) • (r : 𝕜) • w := by
+  rw [one_div, inv_smul_eq_iff₀ hN.ne', RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_smul,
+    smul_smul, ← RCLike.ofReal_mul, ← RCLike.ofReal_mul, hr]
+
+/-- **Companion eigenvectors.** If `e` is a unit eigenvector of the sample covariance `X Xᴴ / n` for
+an eigenvalue `μ > 0`, then the companion `Xᴴ X / n` has a unit eigenvector `f` for `μ` with
+`X f = √(n μ) e`, namely `f = Xᴴ e / √(n μ)`. -/
+theorem exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul [Fintype p]
+    (X : Matrix p n 𝕜) {e : p → 𝕜} {μ : ℝ} (hμ : 0 < μ)
+    (he : sampleCovariance X *ᵥ e = (μ : 𝕜) • e) (he₁ : star e ⬝ᵥ e = 1) :
+    ∃ f : n → 𝕜, ((1 / (Fintype.card n : ℝ)) • (Xᴴ * X)) *ᵥ f = (μ : 𝕜) • f ∧
+      star f ⬝ᵥ f = 1 ∧ X *ᵥ f = ((√(Fintype.card n * μ) : ℝ) : 𝕜) • e := by
+  -- The sample is nonempty, since otherwise the covariance vanishes.
+  have hn : 0 < (Fintype.card n : ℝ) := by
+    rcases isEmpty_or_nonempty n with hn | hn
+    · have he0 : (μ : 𝕜) • e = 0 := by
+        rw [← he, sampleCovariance_def]
+        simp
+      simp [(smul_eq_zero.1 he0).resolve_left (RCLike.ofReal_ne_zero.2 hμ.ne')] at he₁
+    · exact_mod_cast Fintype.card_pos
+  set r : ℝ := √(Fintype.card n * μ)
+  have hr0 : (r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
+  have hr2 : r * r = Fintype.card n * μ := Real.mul_self_sqrt (by positivity)
+  obtain ⟨f, hf⟩ : ∃ f : n → 𝕜, Xᴴ *ᵥ e = (r : 𝕜) • f := ⟨(r : 𝕜)⁻¹ • Xᴴ *ᵥ e, by simp [hr0]⟩
+  have hXf : X *ᵥ f = (r : 𝕜) • e := by
+    rw [sampleCovariance_def, smul_mulVec, one_div_smul_eq_ofReal_smul_iff hn hr2,
+      ← mulVec_mulVec, hf, mulVec_smul] at he
+    exact smul_right_injective _ hr0 he
+  refine ⟨f, ?_, ?_, hXf⟩
+  · rw [smul_mulVec, one_div_smul_eq_ofReal_smul_iff hn hr2, ← mulVec_mulVec, hXf, mulVec_smul, hf]
+  · have h : (r : 𝕜) * (star f ⬝ᵥ f) = r * 1 := by
+      calc (r : 𝕜) * (star f ⬝ᵥ f) = star (Xᴴ *ᵥ e) ⬝ᵥ f := by
+            simp [hf, RCLike.real_smul_eq_coe_mul]
+        _ = star e ⬝ᵥ X *ᵥ f := by simp [star_mulVec, dotProduct_mulVec]
+        _ = r * 1 := by rw [hXf, dotProduct_smul, he₁, smul_eq_mul]
+    exact mul_left_cancel₀ hr0 h
 
 /-- Zeroing the `k`-th column of `X` removes exactly the rank-one term `n⁻¹ xₖ xₖᴴ` of the column
 `xₖ = X.col k` from the sample covariance, keeping the normalization by `n = card n`. -/
@@ -194,6 +263,14 @@ theorem sampleCovariance_smul (X : Matrix p n 𝕜) (c : 𝕜) :
   simp only [sampleCovariance_def, conjTranspose_smul, smul_mul, Matrix.mul_smul]
   rw [smul_smul (star c) c, mul_comm (star c) c,
     smul_comm (1 / (Fintype.card n : ℝ)) (c * star c)]
+
+/-- Multiplying the data on the left by `A` sandwiches the sample covariance between `A` and
+`Aᴴ`. -/
+theorem sampleCovariance_mul {m : Type*} [Fintype m] (A : Matrix p m 𝕜) (X : Matrix m n 𝕜) :
+    sampleCovariance (A * X) = A * sampleCovariance X * Aᴴ := by
+  rw [sampleCovariance_def, sampleCovariance_def, conjTranspose_mul, Matrix.mul_smul,
+    Matrix.smul_mul]
+  simp only [Matrix.mul_assoc]
 
 /-- Multiplying all data by a real scalar multiplies the sample covariance by its square.
 This includes zero scalars and empty samples. -/

@@ -20,6 +20,10 @@ The projective dimension of an object `Y` is at most that of an object `X`, poss
 different abelian category, exactly when every bound `HasProjectiveDimensionLT X n` implies the
 same bound on `Y` (`CategoryTheory.projectiveDimension_le_projectiveDimension_iff`). This compares
 projective dimensions degree by degree without unfolding their definition as an infimum.
+`CategoryTheory.projectiveDimension_le_of_forall_lt` gives a bound from the strict bounds
+in every natural degree above it. Equivalently, it suffices to bound the degrees of
+nonzero extensions out of the object
+(`CategoryTheory.projectiveDimension_le_of_forall_ext_ne_zero`).
 
 A fully faithful exact functor preserving projectives, out of an abelian category with enough
 projectives, preserves and reflects strict projective-dimension bounds
@@ -62,6 +66,23 @@ open CategoryTheory Limits
 namespace CategoryTheory
 
 variable {C : Type*} [Category* C] [Abelian C]
+
+/-- Bound the projective dimension by checking every natural degree above the bound. -/
+theorem projectiveDimension_le_of_forall_lt
+    {X : C} {m : WithBot ℕ∞} (h : ∀ n : ℕ, m < n → HasProjectiveDimensionLT X n) :
+    projectiveDimension X ≤ m := by
+  unfold projectiveDimension
+  exact sInf_le h
+
+/-- The projective dimension of an object is bounded by any upper bound on the degrees
+of its nonzero extensions, with arbitrary target. -/
+theorem projectiveDimension_le_of_forall_ext_ne_zero [HasExt C] {X : C} {c : WithBot ℕ∞}
+    (h : ∀ (m : ℕ) (Y : C) (x : Abelian.Ext X Y m), x ≠ 0 → (m : WithBot ℕ∞) ≤ c) :
+    projectiveDimension X ≤ c := by
+  refine projectiveDimension_le_of_forall_lt fun n hn ↦ HasProjectiveDimensionLT.mk ?_
+  intro m hm Y x
+  by_contra hx
+  exact hn.not_ge ((Nat.cast_le.mpr hm).trans (h m Y x hx))
 
 /-- The projective dimension of `Y` is at most that of `X` exactly when every bound on the
 projective dimension of `X` is also a bound for `Y`. The objects may lie in different abelian

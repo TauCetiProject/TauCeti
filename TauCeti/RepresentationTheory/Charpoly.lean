@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -38,13 +39,24 @@ eigenvalues of arithmetic and geometric Frobenius.
 
 * `Representation.Equiv.charpoly_apply_eq`, `Representation.Equiv.det_apply_eq`: invariance of
   the characteristic polynomial and of the determinant under isomorphism.
+* `Representation.Equiv.charpoly_asAlgebraHom_eq`: invariance under isomorphism of the
+  characteristic polynomial of an element of the monoid algebra.
 * `Representation.isUnit_det_apply`: a group element acts with a unit determinant.
 * `Representation.det_apply_eq_one`: over a ring whose only unit is `1`, such as `𝔽₂`, a group
   element acts with determinant `1`.
 * `Representation.detChar`: the determinant character `g ↦ det ρ(g)` of a representation of a
   group, valued in the units of the coefficient ring, with `Representation.detChar_trivial`.
+* `Representation.Equiv.detChar_eq`, `Representation.detChar_prod`,
+  `Representation.detChar_dual`: the determinant character is invariant under isomorphism,
+  multiplicative on products, and inverted by passing to the contragredient representation.
+* `Representation.apply_eq_detChar_smul_of_finrank_le_one`,
+  `Representation.detChar_eq_one_iff_of_finrank_le_one`: on a free module of rank at most one the
+  group acts through its determinant character, which is trivial exactly when the action is.
 * `Representation.charpoly_apply_mul_comm` and `Representation.charpoly_apply_conj`: cyclic and
   conjugation invariance.
+* `Representation.coeff_charpoly_mem_of_forall_dual_apply_mem`: if the matrix coefficients of a
+  representation lie in an algebra of functions, then so do the coefficients of its characteristic
+  polynomial.
 * `Representation.charpoly_prod_apply`: multiplicativity on products.
 * `Representation.charpoly_trivial_apply`: the characteristic polynomial of the trivial
   representation.
@@ -120,6 +132,11 @@ theorem detChar_comp {H : Type*} [Group H] (ρ : Representation R G V) (f : H �
   ext h
   simp only [coe_detChar_apply, MonoidHom.comp_apply]
 
+/-- Isomorphic representations have the same determinant character. -/
+theorem Equiv.detChar_eq {W : Type*} [AddCommGroup W] [Module R W] {ρ : Representation R G V}
+    {σ : Representation R G W} (φ : ρ.Equiv σ) : ρ.detChar = σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (φ.det_apply_eq g)
+
 end DetChar
 
 variable {R G V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
@@ -133,12 +150,39 @@ variable [Monoid G] {ρ : Representation R G V} {σ : Representation R G W}
 theorem Equiv.charpoly_apply_eq (φ : ρ.Equiv σ) (g : G) : (ρ g).charpoly = (σ g).charpoly := by
   rw [← φ.conj_apply_self g, LinearEquiv.charpoly_conj]
 
+/-- Isomorphic representations have the same characteristic polynomials on the monoid algebra:
+every `x ∈ R[G]` acts on both with the same characteristic polynomial. -/
+theorem Equiv.charpoly_asAlgebraHom_eq (φ : ρ.Equiv σ) (x : MonoidAlgebra R G) :
+    (ρ.asAlgebraHom x).charpoly = (σ.asAlgebraHom x).charpoly := by
+  rw [← φ.conjAlgEquiv_asAlgebraHom, LinearEquiv.conjAlgEquiv_apply, ← LinearMap.comp_assoc,
+    ← LinearEquiv.conj_apply, LinearEquiv.charpoly_conj]
+
 variable (ρ) in
 /-- Cyclic invariance of the characteristic polynomial:
 `(ρ (g * h)).charpoly = (ρ (h * g)).charpoly` for any elements `g, h` of the acting monoid `G`. -/
 theorem charpoly_apply_mul_comm (g h : G) : (ρ (g * h)).charpoly = (ρ (h * g)).charpoly := by
   rw [map_mul, map_mul]
   exact LinearMap.charpoly_comp_comm (ρ h) (ρ g) rfl
+
+variable (ρ) in
+/-- If the matrix coefficients `g ↦ f (ρ g v)` of a representation `ρ` on a finite free module lie
+in a subalgebra `A` of the functions on `G`, then so do the coefficients of the characteristic
+polynomial of `ρ g`. -/
+theorem coeff_charpoly_mem_of_forall_dual_apply_mem {A : Subalgebra R (G → R)}
+    (hρ : ∀ (f : Module.Dual R V) (v : V), (fun g => f (ρ g v)) ∈ A) (i : ℕ) :
+    (fun g => (ρ g).charpoly.coeff i) ∈ A := by
+  classical
+  let b := Module.Free.chooseBasis R V
+  -- The matrix of `ρ`, with entries in `A`.
+  let M : Matrix _ _ A := Matrix.of fun p q => ⟨_, hρ (b.coord p) (b q)⟩
+  convert (M.charpoly.coeff i).property using 1
+  funext g
+  let ev : A →+* R := (Pi.evalRingHom (fun _ : G => R) g).comp A.subtype
+  have hM : M.map ev = LinearMap.toMatrix b b (ρ g) := by
+    ext p q
+    simp [M, ev, LinearMap.toMatrix_apply]
+  rw [← LinearMap.charpoly_toMatrix (ρ g) b, ← hM, Matrix.charpoly_map, coeff_map]
+  simp [ev]
 
 variable (ρ σ) in
 /-- The characteristic polynomial is multiplicative on products of representations. -/
@@ -234,6 +278,39 @@ inverses of those of `g` in the original representation, counted with multiplici
 theorem aroots_charpoly_dual_apply {S : Type*} [Field S] [Algebra R S] (g : G) :
     (ρ.dual g).charpoly.aroots S = ((ρ g).charpoly.aroots S).map (·⁻¹) := by
   rw [charpoly_dual_apply, aroots_charpoly_apply_inv]
+
+/-- The determinant character of a direct sum is the product of the determinant characters. -/
+@[simp]
+theorem detChar_prod (σ : Representation R G W) : (ρ.prod σ).detChar = ρ.detChar * σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (LinearMap.det_prodMap (ρ g) (σ g))
+
+/-- On a free module of rank at most one a group acts through its determinant character. -/
+theorem apply_eq_detChar_smul_of_finrank_le_one (hV : Module.finrank R V ≤ 1) (g : G) (v : V) :
+    ρ g v = (ρ.detChar g : R) • v := by
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R V
+    exact Subsingleton.elim _ _
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hV with h | h
+  · have := (Module.finrank_eq_zero_iff_of_free R V).1 h
+    exact Subsingleton.elim _ _
+  · rw [coe_detChar_apply, LinearMap.apply_eq_det_smul_of_finrank_eq_one h]
+
+/-- The determinant character of a representation on a free module of rank at most one is trivial
+exactly when the group acts trivially. -/
+theorem detChar_eq_one_iff_of_finrank_le_one (hV : Module.finrank R V ≤ 1) :
+    ρ.detChar = 1 ↔ ∀ g v, ρ g v = v := by
+  refine ⟨fun h g v ↦ ?_, fun h ↦ MonoidHom.ext fun g ↦ Units.ext ?_⟩
+  · rw [apply_eq_detChar_smul_of_finrank_le_one ρ hV, h, one_apply, Units.val_one, one_smul]
+  · rw [coe_detChar_apply, show ρ g = LinearMap.id from LinearMap.ext (h g), LinearMap.det_id,
+      one_apply, Units.val_one]
+
+/-- The determinant character of the contragredient representation is the inverse of the
+determinant character. -/
+@[simp]
+theorem detChar_dual : ρ.dual.detChar = ρ.detChar⁻¹ :=
+  MonoidHom.ext fun g => Units.ext <| by
+    rw [coe_detChar_apply, dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap,
+      inv_apply, ← map_inv, coe_detChar_apply]
 
 end Group
 

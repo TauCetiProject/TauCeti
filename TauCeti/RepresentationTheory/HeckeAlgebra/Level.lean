@@ -194,6 +194,22 @@ theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
     simp [coe_indicatorDoubleCoset, hmem, Ne.symm hd]]
   simp [coe_indicatorDoubleCoset, hmem, apply_doubleCoset_out hinv]
 
+open Subgroup.HeckeFunctionAlgebra in
+/-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/
+@[ext]
+theorem Subgroup.HeckeFunctionAlgebra.linearMap_ext
+    {V : Type*} [AddCommMonoid V] [Module A V]
+    {p q : K.HeckeFunctionAlgebra A →ₗ[A] V}
+    (h : ∀ g : G, p (indicatorDoubleCoset K A g) = q (indicatorDoubleCoset K A g)) :
+    p = q := by
+  ext f
+  have hfin : Function.HasFiniteSupport fun d : DoubleCoset.Quotient (K : Set G) K ↦
+      f d.out • indicatorDoubleCoset K A d.out :=
+    (Subgroup.isHeckeFunction_iff_finite_doubleCoset.1 f.isHeckeFunction).2.subset
+      fun _ hd hz ↦ hd (by simp [hz])
+  rw [eq_finsum_smul_indicatorDoubleCoset f, map_finsum p hfin, map_finsum q hfin]
+  exact finsum_congr fun d ↦ by rw [map_smul, map_smul, h]
+
 end Semiring
 
 /-! ### The isomorphism with the Hecke algebra of level `K` -/
@@ -215,9 +231,7 @@ lies in the orbits of the pairs `(K, q)` with `q` in the support of `f`. -/
 private theorem levelFun_mem (f : K.HeckeFunctionAlgebra A) :
     levelFun f ∈ permutationHeckeModule G (G ⧸ K) A := by
   refine PermutationHecke.mem_iff.2 ⟨fun g ⟨x, y⟩ ↦ ?_, ?_⟩
-  · induction x using QuotientGroup.induction_on with | H x => ?_
-    induction y using QuotientGroup.induction_on with | H y => ?_
-    simp [Prod.smul_mk, MulAction.Quotient.smul_mk, levelFun_mk, mul_assoc]
+  · rw [Prod.smul_mk, levelFun, levelFun, f.isHeckeFunction.apply_smul_out_inv_mul_smul_out]
   · refine (f.isHeckeFunction.finite_support.image fun q ↦
       Quotient.mk (orbitRel G ((G ⧸ K) × (G ⧸ K))) (((1 : G) : G ⧸ K), q)).subset ?_
     rintro _ ⟨⟨x, y⟩, hxy, rfl⟩

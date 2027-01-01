@@ -8,17 +8,21 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
-# Whiskering coherence in strict bicategories
+# Coherence in strict bicategories
 
 In a strict bicategory, whiskering identities involving associators reduce to
 heterogeneous equalities (`HEq`) because the boundary `1`-cells coincide up to
-definitional or propositional associativity.
+definitional or propositional associativity. The composites of the two unitors of a `1`-cell are
+equality morphisms.
 
 ## Main results
 
 * `CategoryTheory.Bicategory.whiskerLeft_whiskerLeft_whiskerRight_heq`: left
   whiskering a doubly whiskered `2`-cell agrees heterogeneously with merging the
   two left-whiskering `1`-cells.
+* `CategoryTheory.Bicategory.Strict.leftUnitor_hom_comp_rightUnitor_inv` and
+  `CategoryTheory.Bicategory.Strict.rightUnitor_hom_comp_leftUnitor_inv`: the composite of one
+  unitor and the inverse of the other is an equality morphism.
 
 ## References
 
@@ -32,6 +36,24 @@ universe w v u
 namespace CategoryTheory.Bicategory
 
 variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B]
+
+namespace Strict
+
+/-- In a strict bicategory, the composite of the left unitor and the inverse right unitor of `f` is
+the equality morphism between `𝟙 a ≫ f` and `f ≫ 𝟙 b`. -/
+theorem leftUnitor_hom_comp_rightUnitor_inv {a b : B} (f : a ⟶ b) :
+    (λ_ f).hom ≫ (ρ_ f).inv = eqToHom ((Strict.id_comp f).trans (Strict.comp_id f).symm) := by
+  rw [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
+    eqToHom_trans]
+
+/-- In a strict bicategory, the composite of the right unitor and the inverse left unitor of `f` is
+the equality morphism between `f ≫ 𝟙 b` and `𝟙 a ≫ f`. -/
+theorem rightUnitor_hom_comp_leftUnitor_inv {a b : B} (f : a ⟶ b) :
+    (ρ_ f).hom ≫ (λ_ f).inv = eqToHom ((Strict.comp_id f).trans (Strict.id_comp f).symm) := by
+  rw [Strict.rightUnitor_eqToIso, Strict.leftUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
+    eqToHom_trans]
+
+end Strict
 
 /-- In a strict bicategory, left whiskering a doubly whiskered `2`-cell agrees
 heterogeneously with merging the two left-whiskering `1`-cells. -/
@@ -80,5 +102,21 @@ theorem precomp_comp_eq {a b c : B} (d : B) (r' : a ⟶ b) (s : b ⟶ c) :
   dsimp only [Functor.comp_map, Bicategory.precomp_map]
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   exact (comp_whiskerLeft_heq r' s α).symm
+
+/-- Transported left whiskering by an identity reduces to transport of the original cell. -/
+theorem conj_id_whiskerLeft {D : Type*} [Bicategory D] [Bicategory.Strict D] {x y : D}
+    {f : x ⟶ x} (hf : f = 𝟙 x) {g g' k k' : x ⟶ y} (η : g ⟶ g') (h₁ : k = f ≫ g)
+    (h₂ : f ≫ g' = k') (h₃ : k = g) (h₄ : g' = k') :
+    eqToHom h₁ ≫ f ◁ η ≫ eqToHom h₂ = eqToHom h₃ ≫ η ≫ eqToHom h₄ := by
+  subst hf h₃ h₄
+  simp [Strict.leftUnitor_eqToIso]
+
+/-- Transported right whiskering by an identity reduces to transport of the original cell. -/
+theorem conj_whiskerRight_id {D : Type*} [Bicategory D] [Bicategory.Strict D] {x y : D}
+    {f : y ⟶ y} (hf : f = 𝟙 y) {g g' k k' : x ⟶ y} (η : g ⟶ g') (h₁ : k = g ≫ f)
+    (h₂ : g' ≫ f = k') (h₃ : k = g) (h₄ : g' = k') :
+    eqToHom h₁ ≫ η ▷ f ≫ eqToHom h₂ = eqToHom h₃ ≫ η ≫ eqToHom h₄ := by
+  subst hf h₃ h₄
+  simp [Strict.rightUnitor_eqToIso]
 
 end CategoryTheory.Bicategory

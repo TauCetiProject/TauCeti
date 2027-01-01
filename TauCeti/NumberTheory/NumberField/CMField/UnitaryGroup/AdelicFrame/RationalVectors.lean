@@ -56,6 +56,8 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   the adelic Heisenberg datum.
 * `TauCeti.FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard`: rational matrices
   carry rational vectors of standard spaces to rational vectors.
+* `TauCeti.FramedHermitianSpace.rationalVectors_standard_split`: the rational vectors of the
+  standard space split coordinatewise.
 * `TauCeti.FramedHermitianSpace.rationalVectors_injective`: distinct vectors of `E^ι` have
   distinct rational vectors.
 * `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`,
@@ -124,6 +126,20 @@ theorem rationalVectors_standard (γ : ι → E) :
     (FramedHermitianSpace.standard E ι).rationalVectors γ =
       (algebraMap E (InfiniteAdeleRing E) ∘ γ, algebraMap E 𝔸ᶠ[E] ∘ γ) := by
   simp [rationalVectors_apply, frame_standard]
+
+/-- **The rational vectors of the standard space split coordinatewise** along any bijection
+`e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem rationalVectors_standard_split {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂]
+    [DecidableEq ι₂] (e : ι₁ ⊕ ι₂ ≃ ι) (p : (ι₁ → E) × (ι₂ → E)) :
+    (standard E ι).rationalVectors
+        (((Equiv.sumArrowEquivProdArrow ι₁ ι₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E)))
+          p) =
+      adelicSplitEquiv E e
+        ((standard E ι₁).rationalVectors p.1, (standard E ι₂).rationalVectors p.2) := by
+  rw [adelicSplitEquiv_apply]
+  ext i <;>
+    · obtain ⟨j, rfl⟩ := e.surjective i
+      cases j <;> simp [rationalVectors_standard, Equiv.sumArrowEquivProdArrow]
 
 /-- A rational matrix `M : E^ι → E^κ` carries the rational vectors of the standard space on `ι`
 to those of the standard space on `κ`, by `γ ↦ M γ`. -/

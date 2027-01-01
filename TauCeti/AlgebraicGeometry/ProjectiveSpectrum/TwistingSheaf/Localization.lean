@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
-public import TauCeti.RingTheory.GradedAlgebra.Localization
+import TauCeti.RingTheory.GradedAlgebra.Localization
 
 /-!
 # Twisting sheaves along localizations in degree zero
@@ -46,6 +46,8 @@ images of homogeneous elements of `A` of the same degrees.
 * `AlgebraicGeometry.Proj.isIso_twistingSheafMap_of_bijective`: a bijective graded ring
   homomorphism, the localization at the trivial submonoid, induces isomorphisms of twisting
   sheaves.
+* `GradedRingHom.bijective_toTwistingSheaf_iff_of_bijective`: along a bijective graded ring
+  homomorphism, the maps `r ↦ r / 1` to the sections of the twisting sheaves are bijective together.
 
 ## References
 
@@ -206,8 +208,11 @@ private theorem isLocallyFraction_localizationsInv (hM : ∀ m ∈ M, m ∈ 𝒜
   have hu (m : M) : IsUnit (f m) := IsLocalization.map_units B m
   obtain ⟨⟨e, m₀⟩, he : b * f m₀ = f e⟩ := IsLocalization.surj M b
   -- `r` and `s` are images of homogeneous elements of `A` of the same degrees, up to units
-  obtain ⟨a, ha, m₁, h₁⟩ := f.exists_mem_mul_eq_of_isLocalization hloc hM r.property
-  obtain ⟨c, hc, m₂, h₂⟩ := f.exists_mem_mul_eq_of_isLocalization hloc hM s.property
+  obtain ⟨a, ha, m₁, h₁⟩ :=
+    TauCeti.IsLocalization.exists_mem_mul_eq 𝒜 ℬ M (fun _ _ h ↦ f.map_mem h) hM r.property
+  obtain ⟨c, hc, m₂, h₂⟩ :=
+    TauCeti.IsLocalization.exists_mem_mul_eq 𝒜 ℬ M (fun _ _ h ↦ f.map_mem h) hM s.property
+  simp only [RingHom.algebraMap_toAlgebra, GradedRingHom.coe_toRingHom] at h₁ h₂
   -- the point over `z` lies in `D(b)` exactly when `z` lies in `D(e)`
   have hV' (z : U) (hz : e ∉ z.val.asHomogeneousIdeal.toIdeal) :
       z.val.extendOfIsLocalization hloc (hU z) ∈ V' :=
@@ -319,6 +324,23 @@ theorem isIso_twistingSheafMap_of_bijective (hbij : Function.Bijective f) (n : �
   exact (ConcreteCategory.isIso_iff_bijective _).mpr <|
     twistingSheaf.bijective_comap f hf hloc (by simp [SetLike.one_mem_graded])
       fun x ↦ by simpa using x.val.isPrime.one_notMem
+
+/-- **Sections `r / 1` and bijective graded ring homomorphisms**: if `f : 𝒜 →+*ᵍ ℬ` is bijective,
+then the map `r ↦ r / 1` from `ℬ j` to the sections of the twisting sheaf over the preimage of `U`
+in `Proj ℬ` is bijective exactly when the one from `𝒜 j` to the sections over `U` is. -/
+theorem _root_.GradedRingHom.bijective_toTwistingSheaf_iff_of_bijective
+    (hbij : Function.Bijective f) {n : ℤ} {j : ℕ} (h : (j : ℤ) = n) (U : (Proj 𝒜).Opens) :
+    Function.Bijective (toTwistingSheaf ℬ h (map f hf ⁻¹ᵁ U)) ↔
+      Function.Bijective (toTwistingSheaf 𝒜 h U) := by
+  have := isIso_twistingSheafMap_of_bijective f hf hbij n
+  have hc : Function.Bijective ((twistingSheafMap f hf n).app U) :=
+    ConcreteCategory.bijective_of_isIso _
+  have hfj : Function.Bijective (f.gradedAddHom j) :=
+    ((Equiv.ofBijective f hbij).subtypeEquiv (p := (· ∈ 𝒜 j)) (q := (· ∈ ℬ j)) fun _ ↦
+      (Graded.map_mem_iff_of_injective f hbij.1).symm).bijective
+  rw [← Function.Bijective.of_comp_iff _ hfj, ← Function.Bijective.of_comp_iff' hc]
+  exact iff_of_eq (congrArg _
+    (funext fun r ↦ (twistingSheafMap_app_toTwistingSheaf f hf U h r).symm))
 
 end AlgebraicGeometry.Proj
 

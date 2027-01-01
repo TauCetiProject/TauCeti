@@ -25,6 +25,12 @@ with the strand inclusions `TauCeti.TemperleyLieb.strandIncl`
 (`TauCeti.TemperleyLieb.toTLAlg_strandIncl`). On `n + 2` strands the last generator, the one the
 Markov property involves, is the cap followed by the cup on the last two strands
 (`TauCeti.TLAlg.asHom_e_last`).
+
+More generally `TauCeti.TLAlg.inclMid R δ a k b` adds `a` straight strands on the left and `b` on
+the right of a diagram on `k` strands, `x ↦ 𝟙_a ⊗ x ⊗ 𝟙_b`. It shifts the index of each generator
+by `a` (`TauCeti.TLAlg.inclMid_e`). As equations of morphisms, straight strands on the right keep
+the index of a generator and straight strands on the left shift it
+(`TauCeti.TLAlg.asHom_e_whiskerRight`, `TauCeti.TLAlg.whiskerLeft_asHom_e`).
 -/
 
 public section
@@ -76,6 +82,62 @@ theorem incl_e (i : Fin (n - 1)) :
     TLDiagram.ext rfl (TLDiagCat.circles_e n i).symm
   rw [he]
   exact congrArg TLDiagram.matching (TLDiagCat.diagram_e_tensor_id n i)
+
+/-- The inclusion of diagram algebras adding `a` straight strands on the left and `b` on the right,
+`x ↦ 𝟙_a ⊗ x ⊗ 𝟙_b`. -/
+noncomputable def inclMid (a k b : ℕ) : TLAlg R δ k →ₐ[R] TLAlg R δ (a + k + b) :=
+  ((tensorRight (TLCat.of b : TLCat R δ)).mapEndAlgHom R (TLCat.of (a + k))).comp
+    ((tensorLeft (TLCat.of a : TLCat R δ)).mapEndAlgHom R (TLCat.of k))
+
+/-- The inclusion `inclMid` acts on underlying morphisms by whiskering on both sides. -/
+@[simp]
+theorem asHom_inclMid (a k b : ℕ) (x : TLAlg R δ k) :
+    (inclMid R δ a k b x).asHom =
+      ((TLCat.of a : TLCat R δ) ◁ x.asHom) ▷ (TLCat.of b : TLCat R δ) :=
+  ((tensorRight (TLCat.of b : TLCat R δ)).mapEndAlgHom_asHom R (TLCat.of (a + k)) _).trans
+    (congrArg (tensorRight (TLCat.of b : TLCat R δ)).map
+      ((tensorLeft (TLCat.of a : TLCat R δ)).mapEndAlgHom_asHom R (TLCat.of k) x))
+
+/-- Adding `a` straight strands on the left and `b` on the right shifts the index of a generator
+by `a`. -/
+@[simp]
+theorem inclMid_e (a k b : ℕ) (i : Fin (k - 1)) :
+    inclMid R δ a k b (e R δ i) = e R δ ⟨a + i, by omega⟩ := by
+  apply End.ext
+  rw [asHom_inclMid, asHom_e, asHom_e, ← TLDiagCat.whiskerLeft_e_whiskerRight]
+  exact ((TLCat.linearize_map_whiskerRight _ _).trans
+    (congrArg (· ▷ _) (TLCat.linearize_map_whiskerLeft _ _))).symm
+
+/-- A generator with `b` straight strands added on the right is the generator with the same
+index. -/
+theorem asHom_e_whiskerRight (b : ℕ) (i : Fin (n - 1)) :
+    ((e R δ i).asHom ▷ TLCat.of b : (TLCat.of (n + b) : TLCat R δ) ⟶ TLCat.of (n + b)) =
+      (e R δ (⟨i, by omega⟩ : Fin (n + b - 1))).asHom := by
+  -- `of n ⊗ of b` is `of (n + b)` by definition (`TLCat.tensorObj_of`); both steps use this.
+  induction b with
+  | zero => exact TLCat.whiskerRight_of_zero _
+  | succ b ih =>
+    have h := congrArg End.asHom (incl_e (R := R) (δ := δ) (n := n + b) ⟨i, by omega⟩)
+    rw [asHom_incl, ← ih] at h
+    exact (TLCat.whiskerRight_of_whiskerRight_of_one _ b).symm.trans h
+
+/-- A generator with `a` straight strands added on the left is the generator with index shifted by
+`a`. -/
+theorem whiskerLeft_asHom_e (a : ℕ) {k : ℕ} (i : Fin (k - 1)) :
+    (TLCat.of a ◁ (e R δ i).asHom : (TLCat.of (a + k) : TLCat R δ) ⟶ TLCat.of (a + k)) =
+      (e R δ (⟨a + i, by omega⟩ : Fin (a + k - 1))).asHom := by
+  have h := congrArg End.asHom (inclMid_e (R := R) (δ := δ) a k 0 i)
+  rw [asHom_inclMid] at h
+  -- `of a ⊗ of k` is `of (a + k)` by definition (`TLCat.tensorObj_of`).
+  exact (TLCat.whiskerRight_of_zero _).symm.trans h
+
+/-- A generator is compatible with transport along an equality of the numbers of strands. -/
+@[reassoc]
+theorem asHom_e_comp_eqToHom {m : ℕ} (h : n = m) (i : Fin (n - 1)) :
+    (e R δ i).asHom ≫ eqToHom (congrArg TLCat.of h) =
+      eqToHom (congrArg TLCat.of h) ≫ (e R δ (⟨i, by omega⟩ : Fin (m - 1))).asHom := by
+  subst h
+  simp
 
 /-- The last generator on `n + 2` strands is the cap followed by the cup on the last two strands,
 to the right of `n` straight strands. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Unique
 
@@ -55,6 +55,6 @@ example (u : (AdeleRing (𝓞 K) K)ˣ) :
         (Multiplicative.ofAdd (1 : ℤ)) = u := by
   rw [GeneralLinear.pointsMulEquiv_determinantPoints_symm_apply]
   ext
-  simp [Matrix.det_unique]
+  simp
 
 end TauCeti.Examples.AdelicDeterminant

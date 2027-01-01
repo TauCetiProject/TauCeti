@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # The acyclic assembly lemma for finite antidiagonals
@@ -38,9 +39,13 @@ does not change the total complex in these degrees.
 
 ## Main definitions and results
 
+* `HomologicalComplex₂.isSplitMono_total_map_f`: a morphism split mono on one antidiagonal
+  induces a split monomorphism of total complexes in that degree.
 * `HomologicalComplex₂.isIso_total_map_f`: a morphism of double complexes which is an
   isomorphism on every term of an antidiagonal induces an isomorphism of total complexes in that
   degree.
+* `HomologicalComplex₂.XIsoOfEq_hom_ιTotal`: transporting the second index of a summand of the
+  total complex along an equality does not change its inclusion.
 * `HomologicalComplex₂.totalShortComplex`, `HomologicalComplex₂.totalShortComplexSplitting`: the
   short complex of total complexes of a short complex of double complexes, split in each degree
   when the latter is split in each bidegree.
@@ -86,6 +91,30 @@ section Preadditive
 variable {C : Type*} [Category* C] [Preadditive C] {I₁ I₂ I₁₂ : Type*}
   {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} (c₁₂ : ComplexShape I₁₂)
   [TotalComplexShape c₁ c₂ c₁₂] [DecidableEq I₁₂]
+
+/-- Transporting the second index of a summand of the total complex along an equality does not
+change the inclusion of that summand. This is Mathlib's `HomologicalComplex₂.XXIsoOfEq_hom_ιTotal`
+for the isomorphism `HomologicalComplex.XIsoOfEq` of the column, the form produced by the
+naturality of the vertical differentials. -/
+@[reassoc (attr := simp)]
+lemma XIsoOfEq_hom_ιTotal (K : HomologicalComplex₂ C c₁ c₂) [K.HasTotal c₁₂] (i₁ : I₁)
+    {i₂ i₂' : I₂} (h : i₂ = i₂') (i₁₂ : I₁₂) (h' : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂') = i₁₂) :
+    ((K.X i₁).XIsoOfEq h).hom ≫ K.ιTotal c₁₂ i₁ i₂' i₁₂ h' =
+      K.ιTotal c₁₂ i₁ i₂ i₁₂ (by rw [h, h']) :=
+  K.XXIsoOfEq_hom_ιTotal c₁₂ rfl h i₁₂ h'
+
+/-- If the components of a morphism of double complexes are split monomorphisms on the
+antidiagonal `n`, its map of total complexes is a split monomorphism in degree `n`. -/
+lemma isSplitMono_total_map_f {K L : HomologicalComplex₂ C c₁ c₂} [K.HasTotal c₁₂] [L.HasTotal c₁₂]
+    (φ : K ⟶ L) (n : I₁₂)
+    (h : ∀ i₁ i₂, ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n → IsSplitMono ((φ.f i₁).f i₂)) :
+    IsSplitMono ((total.map φ c₁₂).f n) := by
+  refine IsSplitMono.mk' ⟨L.totalDesc fun i₁ i₂ h' ↦
+    have := h i₁ i₂ h'
+    retraction ((φ.f i₁).f i₂) ≫ K.ιTotal c₁₂ i₁ i₂ n h', ?_⟩
+  refine total.hom_ext _ fun i₁ i₂ h' ↦ ?_
+  have := h i₁ i₂ h'
+  simp [ιTotal_map_assoc]
 
 /-- A morphism of double complexes which is an isomorphism on every term `(i₁, i₂)` of the
 antidiagonal `n` induces an isomorphism of total complexes in degree `n`. -/
@@ -267,10 +296,8 @@ noncomputable def shiftIsoTotalOfIsZero :
           (c + 1, n + -c) = n + 1 := by simp only [ComplexShape.π_def]; omega
       have h₂ : (ComplexShape.up ℤ).Rel (n + -c) (n + 1 + -c) := by
         simp only [ComplexShape.up_Rel]; omega
-      have h₂' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ)
-          (c, n + 1 + -c) = n + 1 := by simp only [ComplexShape.π_def]; omega
-      simp [total_d, d₁_eq L _ h₁ _ _ h₁', hc.eq_of_tgt ((L.d c (c + 1)).f (n + -c)) 0,
-        d₂_eq L _ c h₂ _ h₂', Int.negOnePow_neg])
+      simp [L.ιTotal_total_d_of_rel _ h₁ h₂ _ h₁',
+        hc.eq_of_tgt ((L.d c (c + 1)).f (n + -c)) 0, Int.negOnePow_neg])
 
 /-- In degree `n`, the isomorphism `shiftIsoTotalOfIsZero` is the inclusion of the term
 `(c, n - c)` into the total complex. -/

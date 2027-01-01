@@ -47,6 +47,7 @@ coproducts of projective schemes in the projective spectrum of a finite coordina
 For a nonzero free module `M` over a domain, `Proj(Sym M)` is integral. Over a field `k` it is
 the projective space of lines in `M∨`, of Krull dimension at most `dim M - 1`. These are the
 ambient facts needed to recognize a dense subset of a projective space by its dimension.
+For `M = 0`, the scheme `Proj(Sym M)` is empty.
 
 ## References
 
@@ -123,6 +124,13 @@ dimension zero), the standard open `D₊(x)` is the whole of `Proj (Sym M)`. -/
 theorem basicOpen_ι_eq_top {x : M} (hx : Submodule.span R {x} = ⊤) :
     Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M x) = ⊤ := by
   simpa using iSup_basicOpen_ι_eq_top R M (fun _ : Unit ↦ x) (by simpa using hx)
+
+/-- For `M = 0`, that is with no homogeneous coordinates, `Proj (Sym M)` is empty. -/
+instance instIsEmptyProj [Subsingleton M] :
+    IsEmpty (Proj (homogeneousSubmodule R M)) := by
+  have htop : (⊤ : (Proj (homogeneousSubmodule R M)).Opens) = ⊥ := by
+    simpa using (iSup_basicOpen_ι_eq_top R M (fun x : Empty ↦ x.elim) (Subsingleton.elim _ _)).symm
+  exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.mp (htop ▸ TopologicalSpace.Opens.mem_top x)⟩
 
 /-- The projective spectrum of a finite module is proper over the coefficient ring.
 Freeness and projectivity are not required. -/

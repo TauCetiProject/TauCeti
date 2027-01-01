@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Affine
 public import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
 import TauCeti.Geometry.Convex.Cone.Alternative
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -273,8 +274,8 @@ theorem abadieCQ_of_continuousAffineMap [Finite ι] (g : ι → E →ᴬ[ℝ] �
   -- inactive constraints stay negative by continuity.
   refine abadieCQ_iff_linearizedCone_subset.2 fun d hd ↦ ?_
   simp only [SetLike.mem_coe, mem_linearizedCone, ContinuousAffineMap.fderiv] at hd
-  have hadd (f : E →ᴬ[ℝ] ℝ) (t : ℝ) : f (x + t • d) = f x + t * f.contLinear d := by
-    rw [add_comm x, ← vadd_eq_add, f.map_vadd, vadd_eq_add, map_smul, smul_eq_mul, add_comm]
+  have hadd (f : E →ᴬ[ℝ] ℝ) (t : ℝ) : f (x + t • d) = f x + t * f.contLinear d :=
+    f.toAffineMap.map_add_smul x t d
   refine mem_posTangentConeAt_of_frequently_mem (Eventually.frequently ?_)
   have hg : ∀ i, ∀ᶠ t in 𝓝[>] (0 : ℝ), g i (x + t • d) ≤ 0 := by
     intro i

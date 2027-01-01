@@ -10,7 +10,6 @@ public import Mathlib.Order.Bounds.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject
 public import TauCeti.CategoryTheory.Subobject.Basic
 public import TauCeti.CategoryTheory.Subobject.Pullback
-import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.Limits
 
@@ -87,6 +86,8 @@ pages.
 * `TauCeti.SubquotientPresentation.preimage_ofMono`,
   `TauCeti.SubquotientPresentation.preimage_ofEpiTop`: preimages under the presentation given by a
   monomorphism are images, and under the one given by an epimorphism they are pullbacks.
+* `TauCeti.SubquotientPresentation.existsUnique_trans_eq`: a presentation whose subobjects lie
+  between those of `P` factors uniquely through `P`.
 * `TauCeti.SubquotientPresentation.trans_subquotient_image`,
   `TauCeti.SubquotientPresentation.subquotient_subquotient_image`: naturality of the presentation
   of a cokernel.
@@ -470,16 +471,23 @@ lemma preimageπ_ofLE {K L : Subobject X} (h : K ≤ L) :
   rw [← cancel_mono L.arrow]
   simp [ofLE_comp_ofLE_assoc]
 
-instance (K : Subobject X) : Epi (P.preimageπ K) := by
-  rw [epi_iff_surjective_up_to_refinements]
-  intro W b
-  obtain ⟨W', π', _, x, hx⟩ := surjective_up_to_refinements_of_epi P.π (b ≫ K.arrow)
-  have hx' : (P.preimage K).Factors (x ≫ P.Z.arrow) :=
-    (P.factors_preimage_iff K x).2 (by rw [← hx, ← Category.assoc]; exact factors_comp_arrow _)
-  refine ⟨W', π', inferInstance, (P.preimage K).factorThru _ hx', ?_⟩
-  have hy : (P.preimage K).factorThru _ hx' ≫ ofLE _ _ (P.preimage_le_Z K) = x := by
+/-- The restricted projection `P.preimageπ K` and the inclusion of the preimage of `K` exhibit it as
+the pullback of the inclusion of `K` along the projection. -/
+lemma isPullback_preimageπ (K : Subobject X) :
+    IsPullback (P.preimageπ K) (ofLE _ _ (P.preimage_le_Z K)) K.arrow P.π := by
+  refine .of_isLimit' ⟨P.preimageπ_arrow K⟩ (PullbackCone.isLimitAux' _ fun s ↦ ?_)
+  have h : (P.preimage K).Factors (s.snd ≫ P.Z.arrow) :=
+    (P.factors_preimage_iff K _).2 (s.condition ▸ factors_comp_arrow _)
+  have hs : (P.preimage K).factorThru _ h ≫ ofLE _ _ (P.preimage_le_Z K) = s.snd := by
     rw [← cancel_mono P.Z.arrow, Category.assoc, ofLE_arrow, factorThru_arrow]
-  rw [← cancel_mono K.arrow, Category.assoc, Category.assoc, preimageπ_arrow, reassoc_of% hy, hx]
+  refine ⟨(P.preimage K).factorThru _ h, ?_, hs, fun _ hm ↦ ?_⟩
+  · exact (cancel_mono K.arrow).1 (by
+      simpa only [CommSq.cone_fst, Category.assoc, preimageπ_arrow, reassoc_of% hs] using
+        s.condition.symm)
+  · exact (cancel_mono (ofLE _ _ (P.preimage_le_Z K))).1 (hm.trans hs.symm)
+
+instance (K : Subobject X) : Epi (P.preimageπ K) :=
+  Abelian.epi_fst_of_isLimit _ _ (P.isPullback_preimageπ K).isLimit
 
 /-- Seen inside the preimage of `K`, the preimage of `L` is the pullback along the restricted
 projection of `L` seen inside `K`. -/
@@ -773,6 +781,13 @@ lemma π_mapIso' (e : X ≅ Y) : (P.mapIso e).π = ofLE _ P.Z (P.mapIso_Z e).le 
   rw [π_mapIso]
   exact (ofLE_self_comp _ _).symm
 
+/-- The projection of the identity presentation transported along `e : X ≅ Y`, followed by
+`e.inv`, is the inclusion of its larger subobject. -/
+lemma π_mapIso_refl_comp_inv (e : X ≅ Y) :
+    ((refl X).mapIso e).π ≫ e.inv = ((refl X).mapIso e).Z.arrow := by
+  rw [π_mapIso', π_refl]
+  simp
+
 @[simp]
 lemma mapIso_refl : P.mapIso (Iso.refl X) = P :=
   ext rfl (by rw [π_mapIso', Iso.refl_hom, Category.comp_id])
@@ -914,6 +929,24 @@ lemma isoOfEq_eq_trans (Q₁ : SubquotientPresentation X Y) (Q₂ : SubquotientP
     Q₁.isoOfEq Q₂ hB hZ = (P.trans Q₁).isoOfEq (P.trans Q₂)
       (by rw [trans_B, trans_B, hB]) (by rw [trans_Z, trans_Z, hZ]) :=
   (P.trans_isoOfEq Q₁ Q₂ _ _).symm
+
+/-- A presentation of `Y` inside `X` is determined by its composite with `P`. -/
+lemma trans_injective : Function.Injective (P.trans (Y := Y)) := fun Q Q' h ↦ by
+  have hB : (P.trans Q).B = (P.trans Q').B := congrArg B h
+  have hZ : (P.trans Q).Z = (P.trans Q').Z := congrArg Z h
+  rw [← Q.mapIso_isoOfEq Q' (P.preimage_inj.1 hB) (P.preimage_inj.1 hZ),
+    ← P.trans_isoOfEq Q Q' hB hZ, isoOfEq_eq_refl h, mapIso_refl]
+
+/-- A presentation whose subobjects lie between those of `P` factors uniquely through `P`. -/
+lemma existsUnique_trans_eq (S : SubquotientPresentation A Y) (hB : P.B ≤ S.B) (hZ : S.Z ≤ P.Z) :
+    ∃! Q : SubquotientPresentation X Y, P.trans Q = S := by
+  have hB' := P.preimage_image hB (S.le.trans hZ)
+  have hZ' := P.preimage_image (hB.trans S.le) hZ
+  let T := P.subquotient (P.image S.B) (P.image S.Z) (P.image_monotone S.le)
+  exact ⟨(quotient _ _ _).mapIso (T.isoOfEq S hB' hZ'),
+    (P.trans_mapIso _ _).trans (T.mapIso_isoOfEq S hB' hZ'),
+    fun Q hQ ↦ P.trans_injective (hQ.trans
+      ((P.trans_mapIso _ _).trans (T.mapIso_isoOfEq S hB' hZ')).symm)⟩
 
 end MapIso
 

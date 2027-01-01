@@ -13,9 +13,10 @@ import TauCeti.NumberTheory.Padics.FractionField
 # Frobenius on the principal Fontaine envelope
 
 A Frobenius lift on a `ℤ_[p]`-algebra extends to its principal envelope. In particular,
-for a perfect ring `S` of characteristic `p` and `ξ ∈ W(S)`, Witt Frobenius extends to
-an endomorphism of the explicit principal envelope and continuously to its ordinary
-`p`-adic completion. For Fontaine data this supplies Frobenius on `A_cris`.
+for a commutative ring `S` such that `W(S)` is equipped with a `ℤ_[p]`-algebra structure, and
+`ξ ∈ W(S)`, Witt Frobenius extends to an endomorphism of the explicit principal envelope and
+continuously to its ordinary `p`-adic completion. For Fontaine data, where `S` is perfect of
+characteristic `p`, this supplies Frobenius on `A_cris`.
 
 The key estimate is `φ(ξ) ∈ pD`: Witt Frobenius satisfies `φ(ξ) ≡ ξ^p mod p`, and
 `ξ^p = p! γ_p(ξ)` in the envelope. Consequently Frobenius sends the entire
@@ -104,7 +105,7 @@ theorem frobeniusLift_map {B : Type*} [CommRing B] [Algebra ℤ_[p] B] (η : B)
 
 end FrobeniusLift
 
-variable (p : ℕ) [Fact p.Prime] (S : Type*) [CommRing S] [CharP S p] [PerfectRing S p]
+variable (p : ℕ) [Fact p.Prime] (S : Type*) [CommRing S]
   [Algebra ℤ_[p] (_root_.WittVector p S)] (ξ : _root_.WittVector p S)
 
 local notation "W" => _root_.WittVector p S
@@ -120,10 +121,10 @@ theorem isDPMorphism_wittFrobenius :
     IsDPMorphism (dividedPowers p W ξ) (dividedPowers p W ξ) (wittFrobenius p S ξ) :=
   isDPMorphism_frobeniusLift p W ξ φ (_root_.WittVector.isFrobeniusLift_frobenius p S)
 
-/-- Maps of perfect coefficient rings that preserve the principal ideal intertwine
-Frobenius on the corresponding envelopes. In particular this applies to automorphisms
-preserving a Fontaine kernel. -/
-theorem wittFrobenius_map {T : Type*} [CommRing T] [CharP T p] [PerfectRing T p]
+/-- Maps of coefficient rings that preserve the principal ideal intertwine Frobenius on the
+corresponding envelopes. In particular this applies to automorphisms preserving a Fontaine
+kernel. -/
+theorem wittFrobenius_map {T : Type*} [CommRing T]
     [Algebra ℤ_[p] (_root_.WittVector p T)] (f : S →+* T) (η : _root_.WittVector p T)
     (h : η ∣ _root_.WittVector.map f ξ) (x : D) :
     wittFrobenius p T η ((_root_.WittVector.map f).mapPeriodPDEnvelope h x) =
@@ -147,7 +148,7 @@ theorem map_frobeniusLift_pdIdeal_le_span_natCast (p : ℕ) [Fact p.Prime]
     (periodPDEnvelope.frobeniusLift p A ξ φ hφ).map_mapPeriodPDEnvelopeCompletion_pdIdeal_le
       (periodPDEnvelope.map_frobeniusLift_pdIdeal_le_span_natCast p A ξ φ hφ)
 
-variable (p : ℕ) [Fact p.Prime] (S : Type*) [CommRing S] [CharP S p] [PerfectRing S p]
+variable (p : ℕ) [Fact p.Prime] (S : Type*) [CommRing S]
   [Algebra ℤ_[p] (_root_.WittVector p S)] (ξ : _root_.WittVector p S)
 
 local notation "W" => _root_.WittVector p S

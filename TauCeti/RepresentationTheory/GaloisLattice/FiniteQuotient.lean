@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.FieldTheory.Galois.FixedField
+import Mathlib.RepresentationTheory.Stabilizer
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
+import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
 # Finite quotients acting on Galois lattices
 
-A finite module representation whose vectors have open stabilizers has open kernel. Indeed, the
-kernel is already the intersection of the stabilizers of a finite generating family. The Krull
-neighborhood basis then puts a finite-dimensional normal subextension's fixing subgroup inside
-that kernel, so the quotient of the Galois group by the kernel is finite. The original action
-therefore factors faithfully through a finite group.
+A finite module representation whose vectors have open stabilizers has open kernel
+(`Representation.IsSmooth.isOpen_ker`). The Krull neighborhood basis then puts a finite-dimensional
+normal subextension's fixing subgroup inside that kernel, so the quotient of the Galois group by the
+kernel is finite. The original action therefore factors faithfully through a finite group.
 
 This finite-quotient reduction is the first descent step in the classification of non-split tori:
 the Galois action on a torus character lattice factors through a finite Galois quotient, after
@@ -24,11 +25,8 @@ which the corresponding split torus can be descended from a finite extension.
 
 ## Main declarations
 
-* `Representation.isOpen_ker_of_finite`: open point stabilizers imply an open kernel on a finite
-  module.
-* `Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`: every open
-  subgroup of a Galois group contains the fixing subgroup of a finite-dimensional normal
-  subextension.
+* `TauCeti.galoisLatticeProperty_iff_isOpen_ker`: a finite free integral representation is a Galois
+  lattice exactly when its kernel is open.
 * `TauCeti.GaloisLatticeCat.actionQuotient`: the finite quotient of the absolute Galois group
   acting faithfully on a Galois lattice.
 * `TauCeti.GaloisLatticeCat.actionQuotientRepresentation`: the induced representation of that
@@ -40,82 +38,6 @@ See J. S. Milne, *Algebraic Groups* (2017), Theorem 12.23 and Corollary 12.24.
 -/
 
 public section
-
-namespace Representation
-
-universe u v w
-
-variable {R : Type u} [Semiring R]
-variable {G : Type v} [Group G] [TopologicalSpace G]
-variable {V : Type w} [AddCommMonoid V] [Module R V] [Module.Finite R V]
-
-/-- A representation on a finite module has open kernel if every vector stabilizer is open.
-
-It is enough to intersect the stabilizers of a finite generating family: an element fixes those
-generators exactly when its linear action is the identity. -/
-theorem isOpen_ker_of_finite (rho : Representation R G V)
-    (hopen : ∀ x : V, IsOpen {g | rho g x = x}) :
-    IsOpen (rho.ker : Set G) := by
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := V)
-  let _ : MulAction G V := {
-    smul g x := rho g x
-    one_smul x := by
-      -- Expose the local action, whose scalar operation is definitionally `rho`.
-      change rho 1 x = x
-      rw [map_one, one_apply_eq_self]
-    mul_smul g h x := by
-      -- Expose the local action, whose scalar operation is definitionally `rho`.
-      change rho (g * h) x = rho g (rho h x)
-      rw [map_mul, mul_apply_eq_comp]
-  }
-  let U : Subgroup G :=
-    ⨅ i : Fin n, MulAction.stabilizer G (s i)
-  have hU : U = rho.ker := by
-    apply le_antisymm
-    · intro g hg
-      rw [MonoidHom.mem_ker]
-      apply LinearMap.ext_on_range hs
-      intro i
-      exact MulAction.mem_stabilizer_iff.mp (Subgroup.mem_iInf.mp hg i)
-    · intro g hg
-      rw [Subgroup.mem_iInf]
-      intro i
-      rw [MulAction.mem_stabilizer_iff]
-      -- The stabilizer uses the local action; expose its defining representation.
-      change rho g (s i) = s i
-      rw [MonoidHom.mem_ker.mp hg, one_apply_eq_self]
-  rw [← hU, Subgroup.coe_iInf]
-  exact isOpen_iInter_of_finite fun i ↦ hopen (s i)
-
-end Representation
-
-namespace Field.absoluteGaloisGroup
-
-universe u v
-
-variable {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L] [Normal K L]
-
-/-- Every open subgroup of the Galois group of a normal extension contains the fixing subgroup of
-a finite-dimensional normal intermediate extension. -/
-theorem exists_finiteDimensional_normal_fixingSubgroup_le
-    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
-    ∃ E : IntermediateField K L,
-      FiniteDimensional K E ∧ Normal K E ∧ E.fixingSubgroup ≤ U := by
-  have hU_nhds := hU.mem_nhds U.one_mem
-  rw [_root_.krullTopology_mem_nhds_one_iff_of_normal K L] at hU_nhds
-  exact hU_nhds
-
-omit [Normal K L] in
-/-- Every open subgroup of the automorphism group of an extension has finite quotient. -/
-theorem finite_quotient_of_isOpen
-    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
-    Finite (Gal(L/K) ⧸ U) := by
-  obtain ⟨E, hEfinite, hEU⟩ :=
-    (_root_.krullTopology_mem_nhds_one_iff K L (U : Set Gal(L/K))).mp (hU.mem_nhds U.one_mem)
-  have : U.FiniteIndex := Subgroup.finiteIndex_of_le hEU
-  exact Subgroup.finite_quotient_of_finiteIndex (H := U)
-
-end Field.absoluteGaloisGroup
 
 namespace TauCeti.GaloisLatticeCat
 
@@ -133,7 +55,9 @@ theorem isOpen_ker_ρ (M : GaloisLatticeCat k) :
   have hM := (galoisLatticeProperty_iff k M.obj).mp M.property
   let _ : Module.Free ℤ M.obj := hM.1.1
   let _ : Module.Finite ℤ M.obj := hM.1.2
-  exact Representation.isOpen_ker_of_finite M.obj.ρ hM.2
+  have : M.obj.ρ.IsSmooth := (Representation.isSmooth_iff _).2 fun x ↦ by
+    simpa only [Representation.coe_stabilizer] using hM.2 x
+  exact Representation.IsSmooth.isOpen_ker
 
 /-- The finite quotient of the absolute Galois group that acts faithfully on a Galois lattice. -/
 abbrev actionQuotient (M : GaloisLatticeCat k) :=
@@ -169,3 +93,23 @@ theorem actionQuotientRepresentation_injective (M : GaloisLatticeCat k) :
   exact (QuotientGroup.injective_lift_iff M.obj.ρ.ker M.obj.ρ le_rfl).2 rfl
 
 end TauCeti.GaloisLatticeCat
+
+namespace TauCeti
+
+universe u
+
+/-- An integral representation of the absolute Galois group is a Galois lattice exactly when its
+module is finite free and its kernel is open. -/
+theorem galoisLatticeProperty_iff_isOpen_ker (k : Type u) [Field k]
+    (M : Rep.{u} ℤ (Field.absoluteGaloisGroup k)) :
+    galoisLatticeProperty k M ↔
+      (@Module.Free ℤ M _ _ M.hV2 ∧ @Module.Finite ℤ M _ _ M.hV2) ∧
+        IsOpen (M.ρ.ker : Set (Field.absoluteGaloisGroup k)) := by
+  rw [galoisLatticeProperty_iff]
+  refine and_congr_right fun h ↦
+    ⟨fun hM ↦ GaloisLatticeCat.isOpen_ker_ρ ⟨M, (galoisLatticeProperty_iff k M).2 ⟨h, hM⟩⟩,
+      fun hM x ↦ ?_⟩
+  exact Subgroup.isOpen_mono (H₂ := M.ρ.stabilizer x) (fun σ hσ ↦
+    Representation.mem_stabilizer.2 (by rw [MonoidHom.mem_ker.1 hσ, one_apply_eq_self])) hM
+
+end TauCeti

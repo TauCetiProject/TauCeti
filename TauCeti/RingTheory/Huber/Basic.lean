@@ -57,12 +57,18 @@ Huber ring is nonarchimedean, which is exactly the hypothesis under which
   continue to generate its extension to `A`.
 * `TauCeti.Huber.PairOfDefinition.hasBasis_nhds_zero`: the images of `Iⁿ` are a neighbourhood
   basis of zero.
+* `TauCeti.Huber.PairOfDefinition.exists_pow_mem_idealImage_of_continuous`: a continuous map out
+  of a ring with an adic topology maps some power of its ideal into the image of a given `Iⁿ`.
 * `TauCeti.Huber.PairOfDefinition.isOpen_closure_zero_of_eventually_constant_powers`: if two
   adjacent powers of `I` agree, the closure of zero in the Huber ring is open.
 * `TauCeti.Huber.PairOfDefinition.exists_pow_idealOfDefinition_mul_mem`: some `Iⁿ`
   multiplies a given element into a given open subring.
 * `TauCeti.Huber.IsTateRing.of_continuous`: a continuous homomorphism out of a Tate ring makes a
   Huber target Tate.
+* `TauCeti.Huber.IsPseudoUniformizer.mul_left_of_isUnit_of_isPowerBounded`: multiplying a
+  pseudouniformiser by a power-bounded unit in a commutative monoid with zero and a topology
+  gives a pseudouniformiser.
+* `TauCeti.Huber.IsPseudoUniformizer.of_pow`: a root of a pseudouniformiser is a pseudouniformiser.
 * `TauCeti.Huber.IsBounded.image_of_isPseudoUniformizer` and
   `TauCeti.Huber.IsPowerBounded.map_of_isPseudoUniformizer`: out of a topological monoid with zero
   admitting a pseudouniformiser, any morphism continuous at zero preserves boundedness and
@@ -217,15 +223,30 @@ theorem IsPseudoUniformizer.map {A B F : Type*} [MonoidWithZero A] [TopologicalS
     IsPseudoUniformizer (φ a) :=
   isPseudoUniformizer_iff.mpr ⟨ha.isUnit.map φ, ha.isTopologicallyNilpotent.map hφ⟩
 
+/-- Multiplication on the left by a power-bounded unit preserves pseudouniformisers. -/
+theorem IsPseudoUniformizer.mul_left_of_isUnit_of_isPowerBounded
+    {A : Type*} [CommMonoidWithZero A] [TopologicalSpace A] {a u : A}
+    (ha : IsPseudoUniformizer a) (hu : IsUnit u) (hb : IsPowerBounded u) :
+    IsPseudoUniformizer (u * a) :=
+  isPseudoUniformizer_iff.mpr ⟨hu.mul ha.isUnit,
+    hb.isTopologicallyNilpotent_mul ha.isTopologicallyNilpotent⟩
+
 /-- **A product of pseudouniformisers is a pseudouniformiser**: a topologically nilpotent element
 is power-bounded, and a power-bounded element times a topologically nilpotent one is
 topologically nilpotent. -/
 theorem IsPseudoUniformizer.mul {A : Type*} [CommMonoidWithZero A] [TopologicalSpace A]
     [ContinuousMul A] {a b : A} (ha : IsPseudoUniformizer a) (hb : IsPseudoUniformizer b) :
     IsPseudoUniformizer (a * b) :=
-  isPseudoUniformizer_iff.mpr ⟨ha.isUnit.mul hb.isUnit,
-    (IsPowerBounded.of_isTopologicallyNilpotent
-      ha.isTopologicallyNilpotent).isTopologicallyNilpotent_mul hb.isTopologicallyNilpotent⟩
+  hb.mul_left_of_isUnit_of_isPowerBounded ha.isUnit
+    (IsPowerBounded.of_isTopologicallyNilpotent ha.isTopologicallyNilpotent)
+
+/-- **A root of a pseudouniformiser is a pseudouniformiser**: if `a ^ n` is a pseudouniformiser for
+some `n ≠ 0`, then so is `a`. -/
+theorem IsPseudoUniformizer.of_pow {A : Type*} [MonoidWithZero A] [TopologicalSpace A]
+    [SeparatelyContinuousMul A] {a : A} {n : ℕ} (hn : n ≠ 0) (ha : IsPseudoUniformizer (a ^ n)) :
+    IsPseudoUniformizer a :=
+  isPseudoUniformizer_iff.mpr ⟨(isUnit_pow_iff hn).mp ha.isUnit,
+    (isTopologicallyNilpotent_pow_iff hn).mp ha.isTopologicallyNilpotent⟩
 
 /-- **Out of a topological monoid with zero admitting a pseudouniformiser, any morphism continuous
 at zero sends bounded sets to bounded sets.** -/
@@ -415,6 +436,16 @@ theorem hasBasis_nhds_zero (P : PairOfDefinition A) :
     P.isOpen_ringOfDefinition.isOpenEmbedding_subtypeVal.map_nhds_eq 0
   rw [← hmap]
   exact P.isAdic_idealOfDefinition.hasBasis_nhds_zero.map _
+
+/-- A continuous map out of a ring with an `I`-adic topology maps a power of `I` into the image in
+`A` of any given power of the ideal of definition of `P`, these being a neighbourhood basis of zero
+(`TauCeti.Huber.PairOfDefinition.hasBasis_nhds_zero`). -/
+theorem exists_pow_mem_idealImage_of_continuous (P : PairOfDefinition A) {R : Type*} [CommRing R]
+    [TopologicalSpace R] {I : Ideal R} (hI : IsAdic I) {g : R →+* A} (hg : Continuous g)
+    (k : ℕ) : ∃ m, ∀ w ∈ I ^ m, g w ∈ P.idealImage k := by
+  obtain ⟨m, -, hm⟩ := (hI.hasBasis_nhds_zero.tendsto_iff P.hasBasis_nhds_zero).mp
+    (map_zero g ▸ hg.tendsto 0) k trivial
+  exact ⟨m, fun w hw ↦ hm w hw⟩
 
 /-- If two adjacent powers of an ideal of definition agree, then the closure of zero in the
 ambient Huber ring is open. The stable image of that power is both a basic open neighbourhood

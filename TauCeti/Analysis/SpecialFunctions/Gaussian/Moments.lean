@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.MeasureTheory.Integral.Gamma
 
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -22,7 +26,8 @@ criterion and closed-form evaluations of the monomial moments
 `integral_rpow_mul_exp_neg_mul_rpow` to natural powers and simplifying even and odd orders to
 elementary factorial expressions. Folding the real line onto `(0, ∞)` doubles the even moments,
 which gives the even moments over the whole line.
-The whole-line absolute real-power moments are also characterized and evaluated.
+The whole-line absolute real-power moments are also characterized and evaluated, and so is the cubic
+moment over a finite interval.
 
 ## Main results
 
@@ -42,6 +47,14 @@ The whole-line absolute real-power moments are also characterized and evaluated.
   valid for all `b : ℝ`.
 * `TauCeti.integral_pow_two_mul_mul_exp_neg_sq_div_two`: the even moments of the standard
   Gaussian weight, `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`.
+* `TauCeti.integral_sq_mul_exp_neg_mul_sq`: the second moment
+  `∫ x ^ 2 * exp (-b * x ^ 2) dx = √(π / b) / (2 * b)`, valid for all `b : ℝ`.
+* `TauCeti.integral_pow_three_mul_exp_mul_sq`: the cubic moment over a finite interval,
+  `∫ x in a..b, x ^ 3 * exp (c * x ^ 2)`, for every real `c ≠ 0`.
+* `Polynomial.integrable_eval_mul_exp_neg_mul_sq`: for `0 < b`, every real or complex polynomial
+  evaluated on the real line, times `exp (-b * x ^ 2)`, is integrable over the whole line.
+* `Real.integrable_exp_neg_sub_sq_div_iff`: the translated Gaussian `y ↦ exp (-(x - y) ^ 2 / b)` is
+  integrable over the whole line if and only if `0 < b`.
 -/
 
 public section
@@ -49,7 +62,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal Nat
+open scoped ENNReal Nat Polynomial
 
 namespace TauCeti
 
@@ -176,6 +189,17 @@ theorem integral_pow_two_mul_mul_exp_neg_mul_sq (b : ℝ) (m : ℕ) :
   rw [h, integral_Ioi_pow_two_mul_mul_exp_neg_mul_sq, pow_succ]
   ring
 
+/-- The second moment of the Gaussian weight `exp (-b * x ^ 2)` over the whole real line, for every
+`b : ℝ`: the case `m = 1` of `TauCeti.integral_pow_two_mul_mul_exp_neg_mul_sq`. For `b ≤ 0` both
+sides vanish. -/
+theorem integral_sq_mul_exp_neg_mul_sq (b : ℝ) :
+    ∫ x : ℝ, x ^ 2 * Real.exp (-b * x ^ 2) = Real.sqrt (Real.pi / b) / (2 * b) := by
+  have h := integral_pow_two_mul_mul_exp_neg_mul_sq b 1
+  simp only [mul_one, Nat.factorial_two, Nat.factorial_one, Nat.cast_ofNat, Nat.cast_one,
+    pow_one] at h
+  rw [h]
+  ring
+
 /-- The even moments of the standard Gaussian weight:
 `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`, so that `(2m - 1)‼` is the `2m`-th moment
 of the standard normal law. -/
@@ -194,6 +218,50 @@ theorem integral_pow_two_mul_mul_exp_neg_sq_div_two (m : ℕ) :
   rw [pow_mul, ← mul_pow]
   norm_num
 
+/-- The cubic Gaussian moment over a finite interval, for a rate `c ≠ 0` of either sign:
+`∫ x in a..b, x ^ 3 * exp (c * x ^ 2)` is the increment of
+`(c * x ^ 2 - 1) * exp (c * x ^ 2) / (2 * c ^ 2)` from `a` to `b`. -/
+theorem integral_pow_three_mul_exp_mul_sq {c : ℝ} (hc : c ≠ 0) (a b : ℝ) :
+    ∫ x in a..b, x ^ 3 * Real.exp (c * x ^ 2) =
+      ((c * b ^ 2 - 1) * Real.exp (c * b ^ 2) - (c * a ^ 2 - 1) * Real.exp (c * a ^ 2)) /
+        (2 * c ^ 2) := by
+  have hd (x : ℝ) : HasDerivAt (fun x => (c * x ^ 2 - 1) * Real.exp (c * x ^ 2) / (2 * c ^ 2))
+      (x ^ 3 * Real.exp (c * x ^ 2)) x := by
+    have h1 : HasDerivAt (fun x : ℝ => c * x ^ 2) (c * (2 * x)) x := by
+      simpa using (hasDerivAt_pow 2 x).const_mul c
+    refine (((h1.sub_const 1).mul h1.exp).div_const (2 * c ^ 2)).congr_deriv ?_
+    field_simp
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), sub_div]
+
 end TauCeti
+
+namespace Polynomial
+
+/-- Every polynomial over `ℝ` or `ℂ`, evaluated on the real line and multiplied by the Gaussian
+weight `exp (-b * x ^ 2)` with `0 < b`, is integrable over the whole line. -/
+theorem integrable_eval_mul_exp_neg_mul_sq {𝕜 : Type*} [RCLike 𝕜] (q : 𝕜[X]) {b : ℝ}
+    (hb : 0 < b) : Integrable fun x : ℝ => q.eval (x : 𝕜) * (Real.exp (-b * x ^ 2) : 𝕜) := by
+  simp_rw [eval_eq_sum, sum_def, Finset.sum_mul]
+  refine integrable_finsetSum _ fun k _ => ?_
+  simp_rw [mul_assoc, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul]
+  refine (Integrable.ofReal ?_).const_mul _
+  simpa only [Real.rpow_natCast] using
+    integrable_rpow_mul_exp_neg_mul_sq hb (s := k) (by linarith [Nat.cast_nonneg (α := ℝ) k])
+
+end Polynomial
+
+namespace Real
+
+/-- The translated Gaussian `y ↦ exp (-(x - y) ^ 2 / b)` is integrable over the whole line if and
+only if `0 < b`. -/
+theorem integrable_exp_neg_sub_sq_div_iff (x : ℝ) {b : ℝ} :
+    Integrable (fun y : ℝ ↦ Real.exp (-(x - y) ^ 2 / b)) ↔ 0 < b := by
+  rw [← inv_pos, ← integrable_exp_neg_mul_sq_iff,
+    ← integrable_comp_sub_left (fun y : ℝ ↦ Real.exp (-b⁻¹ * y ^ 2)) x]
+  simp only [neg_mul, mul_neg, div_eq_inv_mul]
+
+end Real
 
 end

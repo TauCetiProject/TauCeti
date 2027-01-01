@@ -7,8 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -19,6 +23,16 @@ function `y ↦ V(‖y‖²)` over the closed disc of radius `r` about the origi
 `π ∫₀^{r²} V`: polar coordinates give `2π ∫₀^r s V(s²) ds`, and the substitution `τ = s²` turns
 this into `π ∫₀^{r²} V`. The parametrization by `‖y‖²` is the one used for radial vorticities and
 circular flows.
+
+The integral of `|w| ^ n` over the disc of radius `r` about the origin of `ℂ` is
+`2 * π * r ^ (n + 2) / (n + 2)`, evaluated from the formula for a power of the norm on a
+finite-dimensional real normed space (`TauCeti.setLIntegral_closedBall_enorm_sub_rpow`).
+
+## Main results
+
+* `TauCeti.setIntegral_closedBall_comp_norm_sq_of_finrank_eq_two`: the integral of `V(‖y‖²)` over
+  a disc is `π ∫₀^{r²} V`.
+* `TauCeti.Complex.setLIntegral_ball_enorm_pow`: the integral of `|w| ^ n` over a disc in `ℂ`.
 -/
 
 public section
@@ -61,5 +75,27 @@ theorem setIntegral_closedBall_comp_norm_sq_of_finrank_eq_two (hE : finrank ℝ 
     volume_real_ball_of_finrank_eq_two hE 0 zero_le_one]
   simp only [nsmul_eq_mul, smul_eq_mul]
   ring
+
+namespace Complex
+
+/-- The integral of `|w| ^ n` over the disc of radius `r` about the origin is
+`2 * π * r ^ (n + 2) / (n + 2)`. -/
+theorem setLIntegral_ball_enorm_pow (n : ℕ) {r : ℝ} (hr : 0 ≤ r) :
+    ∫⁻ w in ball (0 : ℂ) r, ‖w‖ₑ ^ n =
+      ENNReal.ofReal (2 * Real.pi * r ^ (n + 2) / (n + 2)) := by
+  have hn : -(Module.finrank ℝ ℂ : ℝ) < n := by
+    rw [Complex.finrank_real_complex]
+    exact (neg_lt_zero.2 (by norm_num)).trans_le n.cast_nonneg
+  have h := setLIntegral_closedBall_enorm_sub_rpow (mu := (volume : Measure ℂ)) hn hr 0
+  simp only [zero_sub, eNorm_neg, ENNReal.rpow_natCast, Complex.finrank_real_complex] at h
+  have hpow : r ^ (((2 : ℕ) : ℝ) + n) = r ^ (n + 2) := by
+    rw [← Nat.cast_add, Real.rpow_natCast, add_comm]
+  rw [← Measure.restrict_closedBall_eq_restrict_ball, h, hpow,
+    Complex.volume_real_ball 0 zero_le_one]
+  congr 1
+  push_cast
+  ring
+
+end Complex
 
 end TauCeti

@@ -18,9 +18,9 @@ Defines the entropy `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`.
 Entropy is nonnegative for an a.e. nonnegative function under a probability measure, assuming
 integrability of the function and its `x log x` transform. By strict convexity of `x log x`, it
 vanishes exactly when the function equals its mean almost everywhere. The file also gives formulas
-for constants, Dirac measures, and scaling the measure, and proves entropy invariance under
-measure-preserving maps. Entropy is continuous under dominated pointwise convergence of
-nonnegative functions when the bound and its `x log x` transform are integrable.
+for constants, Dirac measures, indicators of measurable sets, and scaling the measure, and proves
+entropy invariance under measure-preserving maps. Entropy is continuous under dominated pointwise
+convergence when the bound and its `x log x` transform are integrable.
 
 ## Main results
 
@@ -52,31 +52,26 @@ theorem entropy_def {α : Type*} {_ : MeasurableSpace α} (μ : Measure α) (g :
       ∫ x, g x * Real.log (g x) ∂μ - (∫ x, g x ∂μ) * Real.log (∫ x, g x ∂μ) :=
   (rfl)
 
-/-- Dominated convergence for entropy of nonnegative functions, when both the dominating
-function and its product with its logarithm are integrable. -/
+/-- Dominated convergence for entropy, when both the dominating function and its product with its
+logarithm are integrable. The functions need not be nonnegative. -/
 theorem tendsto_entropy_of_dominated {α ι : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
     {F : ι → α → ℝ} {f : α → ℝ} (bound : α → ℝ)
     (hF_meas : ∀ᶠ n in l, AEStronglyMeasurable (F n) μ)
-    (hF_nonneg : ∀ᶠ n in l, 0 ≤ᵐ[μ] F n) (hF_le : ∀ᶠ n in l, F n ≤ᵐ[μ] bound)
+    (hF_le : ∀ᶠ n in l, ∀ᵐ x ∂μ, |F n x| ≤ bound x)
     (hbound : Integrable bound μ)
     (hbound_log : Integrable (fun x ↦ bound x * Real.log (bound x)) μ)
     (hlim : ∀ᵐ x ∂μ, Filter.Tendsto (fun n ↦ F n x) l (𝓝 (f x))) :
     Filter.Tendsto (fun n ↦ entropy μ (F n)) l (𝓝 (entropy μ f)) := by
   have hlim_int : Filter.Tendsto (fun n ↦ ∫ x, F n x ∂μ) l (𝓝 (∫ x, f x ∂μ)) :=
-    tendsto_integral_filter_of_dominated_convergence bound hF_meas
-      ((hF_nonneg.and hF_le).mono fun _ ⟨h0, hle⟩ ↦
-        (h0.and hle).mono fun _ ⟨hx0, hxle⟩ ↦ by rwa [Real.norm_of_nonneg hx0])
-      hbound hlim
+    tendsto_integral_filter_of_dominated_convergence bound hF_meas hF_le hbound hlim
   have hlim_log :
       Filter.Tendsto (fun n ↦ ∫ x, F n x * Real.log (F n x) ∂μ) l
         (𝓝 (∫ x, f x * Real.log (f x) ∂μ)) :=
     tendsto_integral_filter_of_dominated_convergence
       (fun x ↦ ‖bound x * Real.log (bound x)‖ + 1)
       (hF_meas.mono fun _ hn ↦ Real.continuous_mul_log.comp_aestronglyMeasurable hn)
-      ((hF_nonneg.and hF_le).mono fun _ ⟨h0, hle⟩ ↦
-        (h0.and hle).mono fun _ ⟨hx0, hxle⟩ ↦ by
-          exact Real.norm_mul_log_le_of_abs_le (by rwa [abs_of_nonneg hx0]))
+      (hF_le.mono fun _ hn ↦ hn.mono fun _ hx ↦ Real.norm_mul_log_le_of_abs_le hx)
       (hbound_log.norm.add (integrable_const 1))
       (hlim.mono fun _ hx ↦ Real.continuous_mul_log.continuousAt.tendsto.comp hx)
   simp_rw [entropy_def]
@@ -128,6 +123,17 @@ theorem entropy_eq_zero_of_subsingleton {α : Type*} [MeasurableSpace α] [Subsi
 theorem entropy_dirac {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (a : α) (g : α → ℝ) : entropy (dirac a) g = 0 := by
   simp [entropy_def]
+
+/-- The indicator of a measurable set `s` has entropy `-μ(s) log μ(s)`. For `μ s = ∞`, the real
+projection and the entropy are zero. -/
+@[simp]
+theorem entropy_indicator_one {α : Type*} [MeasurableSpace α] (μ : Measure α) {s : Set α}
+    (hs : MeasurableSet s) :
+    entropy μ (s.indicator 1) = -(μ.real s * Real.log (μ.real s)) := by
+  have hlog : (fun x ↦ s.indicator (1 : α → ℝ) x * Real.log (s.indicator 1 x)) = fun _ ↦ 0 := by
+    funext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [entropy_def, hlog, integral_zero, integral_indicator_one hs, zero_sub]
 
 /-- Scaling a measure by `c` scales entropy by `c.toReal` and subtracts the scaled integral of
 `g` times `Real.log c.toReal`. For `c = ∞`, the real projection and the entropy are zero. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Filtration
+import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Basic
 
 /-!
 # Real Dolbeault algebras
@@ -37,8 +38,12 @@ complex scalars to be central; the results that need it assume `IsScalarTower �
 * `TauCeti.Hodge.DolbeaultAlgebra.d_mul_of_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultAlgebra.mul_comm_of_mem_totalPiece`: the Leibniz rule and graded
   commutativity for sums of types of a given total degree.
+* `TauCeti.Hodge.DolbeaultAlgebra.mem_zero_zero_of_mul_eq`: a left multiplicative identity has type
+  `(0, 0)`.
 * `TauCeti.Hodge.DolbeaultAlgebra.conj_eq_of_mul_eq`: a left multiplicative identity of type
   `(0, 0)` is fixed by the conjugation.
+* `TauCeti.Hodge.DolbeaultAlgebra.d_eq_zero_of_mul_eq`: a left multiplicative identity of type
+  `(0, 0)` is closed.
 * `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultComplex.mul_mem_hodgeFiltrationPiece`: under `SetLike.GradedMul 𝒜`, the
   terms `Aⁿ` and the Hodge filtration are multiplicative.
@@ -153,6 +158,13 @@ theorem mul_eq_left_of_mul_eq {m : ℤ} {e y : A} (he : e ∈ 𝒜 (0, 0)) (hl :
     (hy : y ∈ DolbeaultComplex.totalPiece 𝒜 m) : y * e = y := by
   simp [X.mul_comm_of_mem_totalPiece (DolbeaultComplex.mem_totalPiece_of_mem he) hy, hl]
 
+include X in
+/-- A left multiplicative identity of a real Dolbeault algebra has type `(0, 0)`. -/
+theorem mem_zero_zero_of_mul_eq [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] {e : A}
+    (hl : ∀ a, e * a = a) : e ∈ 𝒜 (0, 0) :=
+  TauCeti.mem_zero_of_forall_mul_eq 𝒜
+    (fun ha hb ↦ by simpa using X.mul_comm_of_mem hb ha) hl
+
 /-- A left multiplicative identity of type `(0, 0)` is fixed by the conjugation. -/
 theorem conj_eq_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :
     X.conj.toEquiv e = e := by
@@ -161,6 +173,13 @@ theorem conj_eq_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = 
     rw [← X.conj_mul, hl]
   have h := X.mul_comm_of_mem he (X.conj_mem he)
   rwa [hl', hl, add_zero, mul_zero, Int.negOnePow_zero, one_smul, eq_comm] at h
+
+/-- A left multiplicative identity of type `(0, 0)` is closed: its total differential vanishes. -/
+theorem d_eq_zero_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) : X.d e = 0 := by
+  have hd := X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.d_mem_totalPiece
+    (X := X.toDolbeaultComplex) (DolbeaultComplex.mem_totalPiece_of_mem he))
+  have h := X.d_mul he e
+  rwa [hl, hd, zero_add, Int.negOnePow_zero, one_smul, hl, left_eq_add] at h
 
 /-- The product of vectors of the real twists `A_ℝ(p)` and `A_ℝ(q)` lies in `A_ℝ(p + q)`. -/
 theorem mul_mem_twist {p q : ℤ} {x y : A} (hx : x ∈ X.conj.twist p) (hy : y ∈ X.conj.twist q) :

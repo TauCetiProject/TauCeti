@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -235,6 +234,18 @@ theorem leviCivitaConnection_rescale_const_apply
     IsContMDiffRiemannianBundle.of_le hn
   exact ContinuousLinearMap.ext fun X₀ ↦
     (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I).uniqueness I h hY X₀
+
+/-- The connection difference between a positive constant rescaling and the original metric
+vanishes. -/
+@[simp]
+theorem leviCivitaConnection_rescale_const_difference_eq_zero
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (hn : 1 ≤ n)
+    {c : ℝ} (hc : 0 < c) :
+    ((g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).leviCivitaConnection hn).difference
+      (g.leviCivitaConnection hn) = 0 :=
+  CovariantDerivative.difference_eq_zero_of_forall fun _ _ hY ↦ by
+    rw [leviCivitaConnection_def _ hn, g.leviCivitaConnection_def hn]
+    exact g.leviCivitaConnection_rescale_const_apply hn hc hY
 
 end LeviCivita
 

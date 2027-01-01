@@ -6,14 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
+public import TauCeti.RingTheory.HahnSeries.Map
+import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Multiplication of Laurent series
 
 A coefficient of a product is a finite convolution over the interval determined by lower
 order bounds on its factors. This form of the coefficient formula is useful when the bounds
-are specified in advance, rather than extracted from the supports.
+are specified in advance, rather than extracted from the supports. In particular the coefficient is
+the sum of the full bilateral convolution series, which has finitely many nonzero terms
+(`LaurentSeries.hasSum_coeff_mul`, and `LaurentSeries.hasSum_coeff_neg_one_sub_mul` for the
+indexing by residues). This compares products of Laurent series with convolution
+products of convergent bilateral series. If one factor is a Hasse derivative, the convolution splits
+into the contributions of its polar part and of its regular part
+(`LaurentSeries.coeff_hasseDeriv_mul_eq_sum`).
 
 Over a reduced semiring, the order of a power of a nonzero Laurent series is the exponent
 times its integer order. In particular, a power greater than one strictly lowers a negative
@@ -59,6 +68,86 @@ theorem coeff_mul_eq_sum {R : Type*} [NonUnitalNonAssocSemiring R] {f g : R⸨X�
     have hj : n - i = j := by omega
     simp [hj]
 
+/-- The coefficient of a product of Laurent series is the sum of the bilateral convolution series
+of the coefficients, all but finitely many terms of which vanish. The topology on the coefficients
+is arbitrary. -/
+theorem hasSum_coeff_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalSpace R]
+    (f g : R⸨X⸩) (n : ℤ) :
+    HasSum (fun i ↦ f.coeff i * g.coeff (n - i)) ((f * g).coeff n) := by
+  have horder (f : R⸨X⸩) : (f.order : WithTop ℤ) ≤ f.orderTop :=
+    HahnSeries.le_orderTop_iff_forall.2 fun j hj ↦
+      HahnSeries.coeff_eq_zero_of_lt_order (by exact_mod_cast hj)
+  rw [coeff_mul_eq_sum (horder f) (horder g)]
+  refine hasSum_sum_of_ne_finset_zero fun i hi ↦ ?_
+  rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hi
+  rcases hi with hi | hi
+  · rw [HahnSeries.coeff_eq_zero_of_lt_order hi, zero_mul]
+  · rw [HahnSeries.coeff_eq_zero_of_lt_order (sub_lt_comm.1 hi), mul_zero]
+
+/-- The convolution formula `LaurentSeries.hasSum_coeff_mul` indexed by residues. The coefficient of
+index `-1 - m` of a Laurent series `f` is the residue of `Xᵐ f`; writing it as `f[m]`, the formula
+reads `(f * g)[m] = ∑ⱼ f[j] * g[m - 1 - j]`. -/
+theorem hasSum_coeff_neg_one_sub_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalSpace R]
+    (f g : R⸨X⸩) (m : ℤ) :
+    HasSum (fun j ↦ f.coeff (-1 - j) * g.coeff (-1 - (m - 1 - j))) ((f * g).coeff (-1 - m)) := by
+  refine ((Equiv.subLeft (-1 : ℤ)).hasSum_iff.2 (hasSum_coeff_mul f g (-1 - m))).congr_fun
+    fun j ↦ ?_
+  rw [Function.comp_apply, Equiv.subLeft_apply]
+  congr 2
+  ring
+
+/-- **Splitting a convolution at the polar part.** The coefficient of the product of a Hasse
+derivative `D⁽ᵏ⁾ f` with `g`, as a sum over the coefficients of nonnegative index of `f` and a sum
+over its polar coefficients. Both sums are cut off at a bound `M` for the pole order of `f` and for
+the coefficients of `g` below degree `n`. -/
+theorem coeff_hasseDeriv_mul_eq_sum {S R : Type*} [Semiring S] [Ring R] [Module S R]
+    (k : ℕ) {f g : R⸨X⸩} {n : ℤ} {M : ℕ}
+    (hf : ∀ i : ℕ, M ≤ i → f.coeff (-1 - i) = 0) (hg : ∀ i : ℕ, M ≤ i → g.coeff (n - i) = 0) :
+    (hasseDeriv S k f * g).coeff n = ∑ i ∈ Finset.range M, (k + i).choose k •
+      (f.coeff (k + i) * g.coeff (n - i) +
+        (-1) ^ k * (f.coeff (-1 - i) * g.coeff (n + k + 1 + i))) := by
+  classical
+  let F (j : ℤ) : R := (hasseDeriv S k f).coeff j * g.coeff (n - j)
+  -- the terms of nonnegative index
+  have hpos (i : ℕ) : F i = (k + i).choose k • (f.coeff (k + i) * g.coeff (n - i)) := by
+    simp only [F, hasseDeriv_coeff]
+    rw [show (i : ℤ) + k = (k + i : ℕ) by push_cast; ring, Ring.choose_natCast, natCast_zsmul,
+      smul_mul_assoc, Nat.cast_add]
+  -- the terms of index below `-k`
+  have hneg (i : ℕ) : F (-1 - k - i) =
+      (k + i).choose k • ((-1) ^ k * (f.coeff (-1 - i) * g.coeff (n + k + 1 + i))) := by
+    simp only [F, hasseDeriv_coeff]
+    rw [show (-1 - k - i + k : ℤ) = -(1 + i) by ring, Ring.choose_neg,
+      show (1 + i + k - 1 : ℤ) = (k + i : ℕ) by push_cast; ring, Ring.choose_natCast,
+      show n - (-1 - k - i) = n + k + 1 + i by ring, show (-(1 + i) : ℤ) = -1 - i by ring]
+    rcases Nat.even_or_odd k with h | h <;>
+      simp [h.neg_one_pow, Units.smul_def, mul_assoc]
+  -- the terms of index between `-k` and `-1`
+  have hmid (i : ℕ) (hi : i < k) : F (-1 - i) = 0 := by
+    simp only [F, hasseDeriv_coeff]
+    rw [show (-1 - i + k : ℤ) = (k - 1 - i : ℕ) by omega, Ring.choose_natCast,
+      Nat.choose_eq_zero_of_lt (by omega)]
+    simp
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  have h₁ : HasSum (fun i : ℕ ↦ F i) (∑ i ∈ Finset.range M, F i) :=
+    hasSum_sum_of_ne_finset_zero fun i hi ↦ by
+      rw [hpos, hg i (by simpa using hi), mul_zero, smul_zero]
+  have h₂ : HasSum (fun i : ℕ ↦ F (-(i + 1))) (∑ i ∈ Finset.range M, F (-1 - k - i)) := by
+    have h : ∑ i ∈ Finset.range M, F (-1 - k - i) = ∑ i ∈ Finset.range (k + M), F (-(i + 1)) := by
+      rw [Finset.sum_range_add, Finset.sum_eq_zero (s := Finset.range k) fun i hi ↦ ?_, zero_add]
+      · exact Finset.sum_congr rfl fun i _ ↦ congrArg F (by push_cast; ring)
+      · rw [neg_add', neg_sub_comm, hmid i (Finset.mem_range.1 hi)]
+    rw [h]
+    refine hasSum_sum_of_ne_finset_zero fun i hi ↦ ?_
+    rw [Finset.mem_range, not_lt] at hi
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (show k ≤ i by omega)
+    rw [show (-((k + j : ℕ) + 1) : ℤ) = -1 - k - j by push_cast; ring, hneg,
+      hf j (by omega), zero_mul, mul_zero, smul_zero]
+  rw [(hasSum_coeff_mul (hasseDeriv S k f) g n).unique (h₁.of_nat_of_neg_add_one h₂),
+    ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [hpos, hneg, smul_add]
+
 end LaurentSeries
 
 namespace TauCeti
@@ -75,6 +164,30 @@ theorem LaurentSeries.exists_single_mul_of_le_orderTop {R : Type*} [Semiring R] 
   split_ifs with hn
   · exact (le_orderTop_iff_forall.mp hf n (by exact_mod_cast sub_neg.mp hn)).symm
   · simp [Int.natAbs_of_nonneg (le_of_not_gt hn)]
+
+/-- Clear all poles of a rectangular Laurent matrix with one power of the variable. -/
+theorem LaurentSeries.exists_map_ofPowerSeries_eq_single_smul
+    {R m n : Type*} [Semiring R] (A : Matrix m n R⸨X⸩) (d : ℤ)
+    (h : ∀ i j, ((-d : ℤ) : WithTop ℤ) ≤ (A i j).orderTop) :
+    ∃ B : Matrix m n R⟦X⟧, B.map (HahnSeries.ofPowerSeries ℤ R) = single d (1 : R) • A := by
+  choose p hp using fun i j ↦ LaurentSeries.exists_single_mul_of_le_orderTop (h i j)
+  refine ⟨Matrix.of p, ?_⟩
+  ext i j : 1
+  simp [smul_eq_mul, ← hp i j, ← mul_assoc]
+
+/-- A regularization by a power of the variable remains one after any coefficient map. -/
+theorem LaurentSeries.map_ofPowerSeries_map_eq_single_smul
+    {R S m n : Type*} [Semiring R] [Semiring S]
+    (φ : R →+* S)
+    {A : Matrix m n R⸨X⸩} {P : Matrix m n R⟦X⟧} {a : ℤ}
+    (hP : P.map (ofPowerSeries ℤ R) = single a (1 : R) • A) :
+    (P.map (PowerSeries.map φ)).map (ofPowerSeries ℤ S) =
+      single a (1 : S) • A.map (mapRingHom φ) := by
+  have he := congrArg (fun M ↦ M.map (mapRingHom (Γ := ℤ) φ)) hP
+  rw [Matrix.map_smul' _ _ _ (map_mul (mapRingHom φ)), mapRingHom_single, map_one] at he
+  refine Eq.trans ?_ he
+  ext i j : 1
+  simp only [Matrix.map_apply, mapRingHom_apply, map_ofPowerSeries]
 
 variable {k : Type*} [Semiring k] [IsReduced k] {n : ℕ}
 

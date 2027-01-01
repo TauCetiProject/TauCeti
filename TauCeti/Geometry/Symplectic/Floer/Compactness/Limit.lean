@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
 public import TauCeti.Geometry.Symplectic.Floer.DerivativeConvergence
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.ParameterAugmentation
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -50,6 +52,11 @@ Floer equation is the coordinate equation for the Hamiltonian one-form `X = X_K`
 (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_iff_fderiv_stdComplexLineImag_sub`).
 The second point comes from the accounting of the energy at the bubbling points below.
 
+Applied to translates of one solution, the `C¹` convergence also describes its ends: where the loops
+of a solution with bounded derivative converge uniformly to an orbit of the Hamiltonian, the defect
+`∂t u - X_{H_t}(u)` tends to zero uniformly
+(`TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_of_tendstoUniformly`).
+
 The energy that the limit loses is accounted for at the bubbling points. The energy densities
 converge to that of `v` locally uniformly on `Ω \ Z`
 (`TauCeti.SymplecticForm.tendstoLocallyUniformlyOn_floerEnergyDensity`), so along a further
@@ -80,6 +87,11 @@ The same holds for solutions in a symplectic chart of a manifold, in the namespa
   by adjoining the parameter.
 * `TauCeti.SymplecticForm.tendstoLocallyUniformlyOn_fderiv_of_floer`: smooth Floer solutions
   with locally bounded derivatives converging pointwise converge in `C¹` to a Floer solution.
+* `TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_eventually_floer`: the derivatives
+  converge also along a countably generated filter, for maps that solve the equation only
+  eventually, near each point.
+* `TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_of_tendstoUniformly`: the defect of a
+  solution decays along an end where its loops converge uniformly to an orbit.
 * `TauCeti.SymplecticForm.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset`:
   smooth Floer solutions of bounded energy converge in `C¹` off finitely many bubbling points to a
   Floer solution of energy at most `E`.
@@ -266,6 +278,104 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_floer (ω : SymplecticForm V)
     (fun n z _ w ↦ AlmostComplexStructure.apply_apply _ w)
     (fun n z hz ↦ (hfl' (u n) z).1 (hfl n z hz)) hbd hlim
   exact ⟨hv, hconv, fun z hz ↦ (hfl' v z).2 (heq z hz)⟩
+
+/-- **Pointwise limits of maps that eventually solve a Floer equation are limits in `C¹`.** Let
+`K = K_s ds + K_t dt` be `C²` and `J(z, x)` be `C¹`. Let `w_k` be smooth maps, whose derivatives are
+bounded on each compact set uniformly in `k`, that converge pointwise to a map `f` along a countably
+generated filter. If near every point the `w_k` eventually solve the Floer equation
+`(dw - X_K)^{0,1} = 0` for `J(z, w)`, then their derivatives converge to that of `f`, locally
+uniformly. Compare `tendstoLocallyUniformlyOn_fderiv_of_floer`, for sequences of solutions. -/
+theorem tendstoLocallyUniformly_fderiv_of_eventually_floer {ω : SymplecticForm V}
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {f : ℝ × ℝ → V}
+    (hw : ∀ k, ContDiff ℝ (⊤ : ℕ∞) (w k))
+    (hbd : ∀ C, IsCompact C → ∃ M, ∀ k, ∀ z ∈ C, ‖fderiv ℝ (w k) z‖ ≤ M)
+    (hF : ∀ z₀ : ℝ × ℝ, ∃ Ω ∈ 𝓝 z₀, ∀ᶠ k in l, ∀ z ∈ Ω,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (w k z))
+        (ω.perturbedFDeriv Ks Kt (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hlim : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (f z))) :
+    TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ f) l := by
+  -- Uniform convergence on compact sets is detected by sequences.
+  refine tendstoLocallyUniformly_iff_forall_isCompact.2 fun C hC ↦
+    tendstoUniformlyOn_iff_seq_tendstoUniformlyOn.2 fun k hk ↦
+      (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hC).1 fun U hU z₀ _ ↦ ?_
+  -- Near `z₀` a tail of the sequence solves the equation.
+  obtain ⟨Ω', hΩ', h⟩ := hF z₀
+  obtain ⟨Ω, hΩΩ', hΩ, hz₀⟩ := _root_.mem_nhds_iff.1 hΩ'
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hk.eventually h)
+  obtain ⟨t, ht, hev⟩ := (ω.tendstoLocallyUniformlyOn_fderiv_of_floer isOpen_univ
+    hKs.contDiffOn hKt.contDiffOn hJ.contDiffOn hΩ (fun _ _ ↦ mem_univ _)
+    (fun n ↦ (hw (k (n + N))).contDiffOn)
+    (fun n z hz ↦ hN _ (Nat.le_add_left N n) z (hΩΩ' hz))
+    (fun C hC _ ↦ (hbd C hC).imp fun _ hM n ↦ hM _)
+    fun z _ ↦ ((hlim z).comp hk).comp (tendsto_add_atTop_nat N)).2.1 U hU z₀ hz₀
+  rw [hΩ.nhdsWithin_eq hz₀] at ht
+  refine ⟨t, mem_nhdsWithin_of_mem_nhds ht, ?_⟩
+  rw [← map_add_atTop_eq_nat N]
+  exact hev
+
+/-- **The defect decays where the loops converge to an orbit.** Let `u` be a map that is smooth, has
+derivative bounded by `M` and solves the Floer equation of `(Jₑ_t, 0, H_t)` on the windows
+`|s - s₀| < 1`, for `s₀` eventually along a translation-invariant filter `l`. If its loops converge
+uniformly along `l` to a solution `x` of `x' = X_{H_t}(x)`, then the defect `∂t u - X_{H_t}(u)`
+tends to zero along `l`, uniformly in `t ∈ [0, 1]`: the derivatives of the translates of `u`
+converge to the derivative of the stationary cylinder `(s, t) ↦ x(t)`. -/
+theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm V}
+    {u : ℝ × ℝ → V} {H : ℝ → V → ℝ} {Je : ℝ → V → AlmostComplexStructure V}
+    (hH : ContDiff ℝ 2 (uncurry H))
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {l : Filter ℝ} [l.IsCountablyGenerated] (hl : ∀ a, Tendsto (· + a) l l)
+    (hu : ∀ᶠ s₀ in l, ContDiffOn ℝ (⊤ : ℕ∞) u (Ioo (s₀ - 1) (s₀ + 1) ×ˢ univ)) {M : ℝ}
+    (hM : ∀ᶠ s₀ in l, ∀ z : ℝ × ℝ, z.1 ∈ Ioo (s₀ - 1) (s₀ + 1) → ‖fderiv ℝ u z‖ ≤ M)
+    (hF : ∀ᶠ s₀ in l, ∀ z : ℝ × ℝ, z.1 ∈ Ioo (s₀ - 1) (s₀ + 1) →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Je z.2 (u z))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x l) :
+    TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 l
+      (Icc 0 1) := by
+  refine tendstoUniformlyOn_sliceDefect_of_fderiv
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le one_le_two)).continuous hx
+    hlim.tendstoUniformlyOn (tendstoUniformlyOn_iff_seq_tendstoUniformlyOn.2 fun σ hσ ↦ ?_)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hσ.eventually (hF.and (hu.and hM)))
+  -- The translates `w_n = u(· + (σ_{n + N}, 0))` solve one equation on the window `|s| < 1`.
+  set w : ℕ → ℝ × ℝ → V := fun n z ↦ u (z + (σ (n + N), 0))
+  have hwin (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ioo (-1 : ℝ) 1 ×ˢ univ) :
+      (z + (σ (n + N), 0)).1 ∈ Ioo (σ (n + N) - 1) (σ (n + N) + 1) := by
+    simp only [Prod.fst_add, mem_Ioo]
+    exact ⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩
+  have hdw (n : ℕ) (z : ℝ × ℝ) : fderiv ℝ (w n) z = fderiv ℝ u (z + (σ (n + N), 0)) :=
+    fderiv_comp_add_right _
+  have hconv := (ω.tendstoLocallyUniformlyOn_fderiv_of_floer (Ks := fun _ _ ↦ 0)
+    (Kt := fun w ↦ H w.2) (J := fun w ↦ Je w.2) (W := univ) (Ω := Ioo (-1 : ℝ) 1 ×ˢ univ)
+    (u := w) (v := fun z ↦ x z.2) isOpen_univ contDiffOn_const
+    (contDiff_uncurry_cylindrical hH).contDiffOn
+    (hJe.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
+    (isOpen_Ioo.prod isOpen_univ) (fun _ _ ↦ mem_univ _)
+    (fun n ↦ (hN (n + N) (Nat.le_add_left N n)).2.1.comp
+      (contDiff_id.add contDiff_const).contDiffOn fun z hz ↦ ⟨hwin n hz, mem_univ _⟩)
+    (fun n z hz ↦ ?_) (fun C _ hC ↦ ⟨M, fun n z hz ↦
+      (hdw n z).symm ▸ (hN (n + N) (Nat.le_add_left N n)).2.2 _ (hwin n (hC hz))⟩)
+    fun z _ ↦ ?_).2.1
+  · have h := hconv.tendstoUniformlyOn_slice_right (a := (0 : ℝ)) (K := Icc 0 1) isCompact_Icc
+      fun t _ ↦ ⟨by simp, mem_univ t⟩
+    intro U hU
+    rw [← Filter.map_add_atTop_eq_nat N, eventually_map]
+    refine (h U hU).mono fun n hn t ht ↦ ?_
+    have hxt : fderiv ℝ (fun z : ℝ × ℝ ↦ x z.2) (0, t) =
+        (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ) :=
+      ((hx t).differentiableAt.hasFDerivAt.comp (0, t) hasFDerivAt_snd).fderiv
+    simpa [hdw, hxt] using hn t ht
+  · have hz' := (hN (n + N) (Nat.le_add_left N n)).1 (z + (σ (n + N), 0)) (hwin n hz)
+    rw [Prod.snd_add, add_zero] at hz'
+    rw [← ω.perturbedFDeriv_comp_add_right] at hz'
+    simpa using hz'
+  · have h := (hlim.tendsto_at z.2).comp ((hl z.1).comp (hσ.comp (tendsto_add_atTop_nat N)))
+    refine h.congr fun n ↦ ?_
+    simp only [w, Function.comp_apply]
+    congr 1
+    ext <;> simp [add_comm]
 
 /-- **The energy of the bubbling points.** In the situation of
 `TauCeti.SymplecticForm.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset`, a

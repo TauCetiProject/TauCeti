@@ -56,7 +56,7 @@ field in `TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup`, as
   `TauCeti.quadraticNormSubgroup_index_eq_two_iff`: the norm subgroup has index `1` (that is,
   equals `⊤`) when `a` is a square and index `2` when `a` is not a square.
 * `TauCeti.hilbertSymbol_mul_right` and `TauCeti.hilbertSymbol_mul_left`: the Hilbert symbol is
-  bilinear in both arguments.
+  bilinear in both arguments. `TauCeti.hilbertSymbol_mul_mul` expands the symbol of two products.
 * `TauCeti.exists_hilbertSymbol_eq_neg_one`: for every nonsquare `a` there is a `b` with
   `(a, b)_K = -1`.
 * `TauCeti.exists_hilbertSymbol_eq_and_hilbertSymbol_eq`: for nonsquares `a`, `b` with `ab` a
@@ -131,6 +131,14 @@ theorem hilbertSymbol_mul_left (h2 : (2 : K) ≠ 0) (a b c : Kˣ) :
   have : Invertible (2 : K) := invertibleOfNonzero h2
   -- the first-argument law is the second-argument law read through the symmetry of the symbol
   simp only [hilbertSymbol_comm _ a, hilbertSymbol_mul_right h2]
+
+/-- If `2 ≠ 0` in `K`, the Hilbert symbol of two products expands as
+`(aa', bb')_K = ((a, b)_K (a', b')_K) ((a, b')_K (a', b)_K)`. -/
+theorem hilbertSymbol_mul_mul (h2 : (2 : K) ≠ 0) (a a' b b' : Kˣ) :
+    hilbertSymbol (a * a') (b * b') = hilbertSymbol a b * hilbertSymbol a' b' *
+      (hilbertSymbol a b' * hilbertSymbol a' b) := by
+  rw [hilbertSymbol_mul_left h2, hilbertSymbol_mul_right h2, hilbertSymbol_mul_right h2]
+  ac_rfl
 
 /-- The Hilbert symbol is multiplicative on integer powers of its second argument. -/
 @[simp]

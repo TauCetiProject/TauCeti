@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Algebra.Quaternion.BaseChange
 public import TauCeti.NumberTheory.HilbertSymbol.Archimedean
 public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.QuadraticForm.Global.ArchimedeanSymbol
 
 /-!
 # Ramification of a quaternion algebra over a number field
@@ -45,8 +48,9 @@ number of ramified places is even.
 * `TauCeti.QuaternionAlgebra.IsRamifiedAt`, `TauCeti.QuaternionAlgebra.IsRamifiedAtReal`,
   `TauCeti.QuaternionAlgebra.IsRamifiedAtPrime`: ramification at a finite place, at a real place,
   and at a rational prime.
-* `TauCeti.QuaternionAlgebra.ramifiedFinitePlaces`, `TauCeti.QuaternionAlgebra.ramifiedRealPlaces`:
-  the finite sets of finite and of real ramified places.
+* `TauCeti.QuaternionAlgebra.ramifiedFinitePlaces`, `TauCeti.QuaternionAlgebra.ramifiedRealPlaces`,
+  `TauCeti.QuaternionAlgebra.ramifiedPrimes`: the finite sets of finite and real ramified places,
+  and of rational primes where `ℍ[ℚ,a,b]` ramifies.
 
 ## Main results
 
@@ -55,7 +59,11 @@ number of ramified places is even.
   the failure of `B_v` to split, and is `B_v` being a division algebra; the real analogues are
   `isRamifiedAtReal_iff_isEmpty_algEquiv_matrix` and `isRamifiedAtReal_iff_forall_isUnit`.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtReal_iff`: `B` is ramified at a real place exactly when
-  `a` and `b` are both negative there.
+  `a` and `b` are both negative there, and by
+  `TauCeti.QuaternionAlgebra.not_isRamifiedAtReal_iff_pos_or_pos` it is unramified exactly when
+  `a` or `b` is positive there.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_completion_iff`: the completion of `B` at an
+  infinite place is split unless the place is real and `B` is ramified there.
 * `TauCeti.QuaternionAlgebra.isRamifiedAt_iff_of_nonempty_algEquiv`,
   `TauCeti.QuaternionAlgebra.ramifiedFinitePlaces_eq_of_nonempty_algEquiv`: isomorphic symbol
   algebras have the same ramified places.
@@ -64,8 +72,11 @@ number of ramified places is even.
 * `TauCeti.QuaternionAlgebra.even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces`: the
   number of ramified places is even.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_iff_isRamifiedAt`,
-  `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff`: over `ℚ`, ramification at a
-  prime `p` is ramification at the finite place above `p`.
+  `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff`,
+  `TauCeti.QuaternionAlgebra.mem_ramifiedPrimes`,
+  `TauCeti.QuaternionAlgebra.ramifiedPrimes_eq_empty_iff`: over `ℚ`, ramification at a prime `p`
+  is ramification at the finite place above `p`, and `ramifiedPrimes` records the corresponding
+  finite set of primes.
 
 ## References
 
@@ -117,6 +128,12 @@ theorem isRamifiedAtReal_iff {w : {w : InfinitePlace F // w.IsReal}} :
   rw [isRamifiedAtReal_def, hilbertSymbol_real_eq_neg_one_iff, unitAtRealPlace_apply,
     unitAtRealPlace_apply]
 
+/-- `ℍ[F,a,b]` is unramified at a real place `w` exactly when `a` or `b` is positive at `w`. -/
+theorem not_isRamifiedAtReal_iff_pos_or_pos {w : {w : InfinitePlace F // w.IsReal}} :
+    ¬IsRamifiedAtReal a b w ↔
+      0 < embedding_of_isReal w.property (a : F) ∨ 0 < embedding_of_isReal w.property (b : F) :=
+  not_isRamifiedAtReal_iff.trans (hilbertSymbol_unitAtRealPlace_eq_one_iff w a b)
+
 /-- `ℍ[F,a,b]` is ramified at a real place `w` exactly when `ℍ[ℝ,a,b]`, its completion at `w`,
 is not isomorphic to `M₂(ℝ)`. -/
 theorem isRamifiedAtReal_iff_isEmpty_algEquiv_matrix {w : {w : InfinitePlace F // w.IsReal}} :
@@ -138,15 +155,30 @@ theorem isRamifiedAtReal_iff_forall_isUnit {w : {w : InfinitePlace F // w.IsReal
     ← hilbertSymbol_eq_neg_one_iff_forall_isUnit,
     isRamifiedAtReal_def]
 
+/-- The completion `ℍ[F_w,a,b]` at an infinite place `w` is isomorphic to `M₂(F_w)` unless `w` is
+a real place at which `ℍ[F,a,b]` is ramified. In particular it is split at every complex place. -/
+theorem nonempty_algEquiv_matrix_completion_iff {w : InfinitePlace F} :
+    Nonempty (ℍ[w.Completion,algebraMap F w.Completion (a : F),algebraMap F w.Completion (b : F)]
+        ≃ₐ[w.Completion] Matrix (Fin 2) (Fin 2) w.Completion) ↔
+      ∀ hw : w.IsReal, ¬IsRamifiedAtReal a b ⟨w, hw⟩ := by
+  let : Invertible (2 : w.Completion) := invertibleOfNonzero two_ne_zero
+  have hcoe (c : Fˣ) : algebraMap F w.Completion (c : F) =
+      (Units.map (algebraMap F w.Completion).toMonoidHom c : w.Completionˣ) := by simp
+  rw [hcoe a, hcoe b, ← hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix]
+  rcases w.isReal_or_isComplex with hw | hw
+  · rw [hilbertSymbol_completion_eq_unitAtRealPlace ⟨w, hw⟩, ← not_isRamifiedAtReal_iff]
+    exact ⟨fun h _ ↦ h, fun h ↦ h hw⟩
+  · exact iff_of_true (hilbertSymbol_completion_eq_one_of_isComplex hw _ _)
+      fun hr ↦ absurd hr (not_isReal_iff_isComplex.mpr hw)
+
 /-- Isomorphic symbol algebras over `F` are ramified at the same real places. -/
 theorem isRamifiedAtReal_iff_of_nonempty_algEquiv {c d : Fˣ}
     (h : Nonempty (ℍ[F,(a : F),(b : F)] ≃ₐ[F] ℍ[F,(c : F),(d : F)]))
     (w : {w : InfinitePlace F // w.IsReal}) :
     IsRamifiedAtReal a b w ↔ IsRamifiedAtReal c d w := by
-  let : Algebra F ℝ := (embedding_of_isReal w.property).toAlgebra
-  have h' := nonempty_algEquiv_baseChangeTwoParams (S := ℝ) h
-  rw [RingHom.algebraMap_toAlgebra, ← unitAtRealPlace_apply, ← unitAtRealPlace_apply,
-    ← unitAtRealPlace_apply, ← unitAtRealPlace_apply] at h'
+  have h' := nonempty_algEquiv_map (embedding_of_isReal w.property)
+    (unitAtRealPlace_apply w a).symm (map_zero _) (unitAtRealPlace_apply w b).symm
+    (unitAtRealPlace_apply w c).symm (map_zero _) (unitAtRealPlace_apply w d).symm h
   rw [isRamifiedAtReal_def, isRamifiedAtReal_def, hilbertSymbol_eq_of_nonempty_algEquiv h']
 
 /-- Exchanging the two parameters does not change the real ramification. -/
@@ -221,9 +253,9 @@ theorem isRamifiedAt_iff_of_nonempty_algEquiv {c d : Fˣ}
     (h : Nonempty (ℍ[F,(a : F),(b : F)] ≃ₐ[F] ℍ[F,(c : F),(d : F)]))
     (v : HeightOneSpectrum (𝓞 F)) :
     IsRamifiedAt a b v ↔ IsRamifiedAt c d v := by
-  have h' := nonempty_algEquiv_baseChangeTwoParams (S := v.adicCompletion F) h
-  rw [← v.unitAtFinitePlace_apply a, ← v.unitAtFinitePlace_apply b, ← v.unitAtFinitePlace_apply c,
-    ← v.unitAtFinitePlace_apply d] at h'
+  have h' := nonempty_algEquiv_map (algebraMap F (v.adicCompletion F))
+    (v.unitAtFinitePlace_apply a).symm (map_zero _) (v.unitAtFinitePlace_apply b).symm
+    (v.unitAtFinitePlace_apply c).symm (map_zero _) (v.unitAtFinitePlace_apply d).symm h
   rw [isRamifiedAt_def, isRamifiedAt_def, hilbertSymbol_eq_of_nonempty_algEquiv h']
 
 /-- Exchanging the two parameters does not change the ramification at a finite place. -/
@@ -363,6 +395,29 @@ theorem isRamifiedAtPrime_natGenerator_iff (v : HeightOneSpectrum (𝓞 ℚ)) :
   rw [isRamifiedAtPrime_iff_isRamifiedAt,
     (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm_apply_eq.2
       (Subtype.ext (Rat.HeightOneSpectrum.coe_primesEquiv v).symm)]
+
+/-- The finite set of rational primes at which `ℍ[ℚ,a,b]` is ramified. -/
+def ramifiedPrimes (a b : ℚˣ) : Finset Nat.Primes :=
+  (ramifiedFinitePlaces a b).map (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).toEmbedding
+
+/-- `ramifiedPrimes` is the image of `ramifiedFinitePlaces` under `primesEquiv`. -/
+theorem ramifiedPrimes_eq_map_ramifiedFinitePlaces (a b : ℚˣ) :
+    ramifiedPrimes a b =
+      (ramifiedFinitePlaces a b).map (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).toEmbedding :=
+  (rfl)
+
+/-- A rational prime lies in `ramifiedPrimes a b` if and only if `ℍ[ℚ,a,b]` ramifies at it. -/
+@[simp]
+theorem mem_ramifiedPrimes {p : Nat.Primes} :
+    p ∈ ramifiedPrimes a b ↔ IsRamifiedAtPrime a b p := by
+  simp only [ramifiedPrimes, Finset.mem_map_equiv, mem_ramifiedFinitePlaces]
+  exact (isRamifiedAtPrime_iff_isRamifiedAt (p : ℕ)).symm
+
+/-- `ramifiedPrimes a b` is empty if and only if `ramifiedFinitePlaces a b` is empty. -/
+@[simp]
+theorem ramifiedPrimes_eq_empty_iff (a b : ℚˣ) :
+    ramifiedPrimes a b = ∅ ↔ ramifiedFinitePlaces a b = ∅ := by
+  simp [ramifiedPrimes]
 
 end Rat
 

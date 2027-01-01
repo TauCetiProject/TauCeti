@@ -44,6 +44,8 @@ require binary biproducts. Abelian hypotheses enter only the short-exactness the
 
 ## Main results
 
+* `CategoryTheory.Functor.mapBifunctorSingleRowZeroNatIso_hom_naturality`: the comparison for a
+  row in degree zero is natural in the object placed in that row.
 * `CategoryTheory.Functor.mapTwoTermSupport_shortExact`: the totalized support short complex is
   short exact in the functor category.
 * `CategoryTheory.Functor.mapTwoTermSupportReframed_shortExact`: the same for the reframed
@@ -370,6 +372,36 @@ theorem ι_mapBifunctorSingleRowZeroNatIso_hom_app_f (A : C₁)
   simp only [← HomologicalComplex.comp_f, Iso.inv_hom_id_app,
     HomologicalComplex.id_f, Iso.map_inv_hom_id_app]
   rfl
+
+/-- The inverse degree-zero comparison is natural in the object placed in degree zero: a morphism
+`f : A ⟶ A'` acts on the row functor `F.obj A` through `F.map f`, and on the totalization through
+the morphism of single complexes induced by `f`. -/
+@[reassoc]
+theorem mapBifunctorSingleRowZeroNatIso_inv_naturality {A A' : C₁} (f : A ⟶ A')
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A) N F c]
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A') N F c]
+    (N : CochainComplex C₂ ℤ) :
+    (NatTrans.mapHomologicalComplex (F.map f) c).app N ≫
+        (F.mapBifunctorSingleRowZeroNatIso A').inv.app N =
+      (F.mapBifunctorSingleRowZeroNatIso A).inv.app N ≫
+        mapBifunctorMap ((single C₁ c 0).map f) (𝟙 N) F c := by
+  ext j
+  simp [mapBifunctorSingleRowZeroNatIso_inv_app_f, ι_mapBifunctorMap, single_map_f_self,
+    ← NatTrans.comp_app_assoc, ← Functor.map_comp]
+
+/-- The degree-zero comparison is natural in the object placed in degree zero. -/
+@[reassoc]
+theorem mapBifunctorSingleRowZeroNatIso_hom_naturality {A A' : C₁} (f : A ⟶ A')
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A) N F c]
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A') N F c]
+    (N : CochainComplex C₂ ℤ) :
+    mapBifunctorMap ((single C₁ c 0).map f) (𝟙 N) F c ≫
+        (F.mapBifunctorSingleRowZeroNatIso A').hom.app N =
+      (F.mapBifunctorSingleRowZeroNatIso A).hom.app N ≫
+        (NatTrans.mapHomologicalComplex (F.map f) c).app N := by
+  rw [← cancel_epi ((F.mapBifunctorSingleRowZeroNatIso A).inv.app N),
+    ← mapBifunctorSingleRowZeroNatIso_inv_naturality_assoc]
+  simp
 
 variable (s : TwoTermSupport C₁)
   [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor s.K N F c]

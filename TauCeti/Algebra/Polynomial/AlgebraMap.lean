@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Group.Irreducible.Lemmas
 public import Mathlib.Algebra.Ring.Commute
@@ -16,6 +17,7 @@ import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.Algebra.Ring.Idempotent.Units
 
 /-!
@@ -23,6 +25,10 @@ import TauCeti.Algebra.Ring.Idempotent.Units
 
 Irreducibility of a polynomial after extending its coefficients is invariant under an
 isomorphism of algebras over the coefficient ring.
+
+For a regular parameter `t` killed by an algebra map `ε : A →ₐ[R] B` with injective
+scalar map `R → B`, evaluation at `t` reflects divisibility by powers of `X`
+(`AlgHom.pow_dvd_aeval_iff`).
 
 Since `x - c` divides `p(x) - p(c)`, a congruence `(x - c) e ≡ 0` modulo an ideal gives
 `(p(x) - p(c)) e ≡ 0` for every polynomial `p` (`Polynomial.aeval_sub_algebraMap_eval_mul_mem`).
@@ -32,6 +38,8 @@ splits as `P(u) e + P(0) • (1 - e)` or `P(u) (1 - e) + P(0) • e`
 and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is a unit
 (`Polynomial.isUnit_aeval_mul_one_sub_of_isIdempotentElem`). Polynomials congruent modulo a
 polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
+More generally, polynomials congruent modulo `q` act identically on a right factor
+killed by the evaluation of `q` (`Polynomial.aeval_mul_eq_aeval_mul_of_dvd_sub`).
 
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f : R[X]` at a
@@ -39,7 +47,12 @@ polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` w
 (`Polynomial.aeval_eq_map_algebraMap_comp`). Evaluating a polynomial `F : R[X]` at the image of an
 integer `m` in an `R`-algebra is the image of its value at `m`
 (`Polynomial.aeval_intCast_eq_algebraMap_eval`); for an integer polynomial this is the integer cast
-of its value (`Polynomial.aeval_intCast_eq_intCast_eval`).
+of its value (`Polynomial.aeval_intCast_eq_intCast_eval`); likewise, a rational polynomial at the
+image of a rational number in a characteristic-zero division ring is the rational cast of its value
+(`Polynomial.aeval_ratCast_eq_ratCast_eval`). For rational polynomials the values at
+integers are rational, so a product of them has the same image in a field `C` whether it
+is computed in one characteristic-zero field `A` or read in another coefficient field `B` of `C`
+(`Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -90,6 +103,28 @@ theorem irreducible_map_iff_of_algEquiv {F K K' : Type*} [CommSemiring F] [Semir
 
 end TauCeti
 
+open Polynomial in
+/-- If `ε : A →ₐ[R] B` kills a regular element `t` and `algebraMap R B` is injective, then
+`t ^ n` divides `aeval t p` exactly when `X ^ n` divides `p`. -/
+theorem AlgHom.pow_dvd_aeval_iff {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] (ε : A →ₐ[R] B)
+    (hi : Function.Injective (algebraMap R B)) {t : A} (he : ε t = 0)
+    (ht : IsLeftRegular t) (p : R[X]) (n : ℕ) :
+    t ^ n ∣ Polynomial.aeval t p ↔ Polynomial.X ^ n ∣ p := by
+  refine ⟨?_, fun hd ↦ by simpa using map_dvd (Polynomial.aeval t) hd⟩
+  have hreg : IsRegular (Polynomial.aeval (R := R) t Polynomial.X) := by
+    rw [Polynomial.aeval_X]
+    exact (Commute.isRegular_iff (Commute.all _)).mpr ht
+  intro hd
+  refine TauCeti.pow_dvd_of_map_pow_dvd (Polynomial.aeval t) hreg ?_ (by simpa using hd)
+  intro q hq
+  rw [Polynomial.aeval_X] at hq
+  obtain ⟨y, hy⟩ := hq
+  have hz : ε (Polynomial.aeval t q) = 0 := by rw [hy, map_mul, he, zero_mul]
+  rw [← Polynomial.aeval_algHom_apply ε, he, ← Polynomial.coeff_zero_eq_aeval_zero',
+    map_eq_zero_iff _ hi] at hz
+  exact Polynomial.X_dvd_iff.mpr hz
+
 namespace Polynomial
 
 /-- For an `R[X]`-algebra `S` whose `R`-algebra structure factors through `R[X]`, the algebra map
@@ -118,6 +153,23 @@ of the integer `F(m)`. -/
 theorem aeval_intCast_eq_intCast_eval {A : Type*} [Ring A] (F : ℤ[X]) (m : ℤ) :
     aeval (m : A) F = ((F.eval m : ℤ) : A) := by
   rw [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id]
+
+/-- Evaluating a rational polynomial `P` at the image of a rational number `x` in a
+characteristic-zero division ring `A` is the image of the rational number `P(x)`. -/
+theorem aeval_ratCast_eq_ratCast_eval {A : Type*} [DivisionRing A] [CharZero A] (P : ℚ[X])
+    (x : ℚ) : aeval (x : A) P = ((P.eval x : ℚ) : A) := by
+  rw [← eq_ratCast (algebraMap ℚ A) x, aeval_algebraMap_apply_eq_algebraMap_eval, eq_ratCast]
+
+/-- Values of rational polynomials at integers are rational: for `Pⱼ : ℚ[X]` and integers `zⱼ`,
+the image in a field `C` of `∏ⱼ Pⱼ(zⱼ)`, computed in a characteristic-zero field `A`, is
+the image of the rational number `∏ⱼ Pⱼ(zⱼ)` read in any other field `B` of coefficients of
+`C`. -/
+theorem _root_.Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval
+    {ι A B C : Type*} [Field A] [CharZero A] [Field B] [Field C] [Algebra A C] [Algebra B C]
+    (s : Finset ι) (P : ι → ℚ[X]) (z : ι → ℤ) :
+    algebraMap A C (∏ j ∈ s, aeval (z j : A) (P j)) =
+      algebraMap B C (∏ j ∈ s, (((P j).eval (z j : ℚ) : ℚ) : B)) := by
+  simp only [map_prod, aeval_intCast_eq_algebraMap_eval, eq_ratCast, map_ratCast]
 
 /-- If `(x - c) e` lies in an ideal `K`, then so does `(p(x) - p(c)) e` for every polynomial `p`,
 since `x - c` divides `p(x) - p(c)`. -/
@@ -181,12 +233,22 @@ theorem Monic.faithfulSMul_of_dvd {A B : Type*} [CommRing A] [Ring B] [Algebra A
   exact hp.not_dvd_of_natDegree_lt (C_ne_zero.mpr ha0) (by rwa [natDegree_C])
     (hdvd _ (by rwa [aeval_C]))
 
+/-- Two polynomials congruent modulo `q` have equal evaluations at `x` after right
+multiplication by `z`, provided that the evaluation of `q` at `x` kills `z`. -/
+theorem aeval_mul_eq_aeval_mul_of_dvd_sub {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
+    {x z : B} {q p r : R[X]} (hq : aeval x q * z = 0) (h : q ∣ p - r) :
+    aeval x p * z = aeval x r * z := by
+  obtain ⟨s, hs⟩ := h
+  rw [mul_comm q s] at hs
+  simpa only [map_sub, sub_mul, map_mul, mul_assoc, hq, mul_zero, sub_eq_zero] using
+    congrArg (fun f : R[X] ↦ aeval x f * z) hs
+
 /-- Two polynomials congruent modulo a polynomial `r` vanishing at `x` take the same value at `x`:
 if `r(x) = 0` and `r ∣ p - q`, then `p(x) = q(x)`. -/
 theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
     {r p q : R[X]} (hr : aeval x r = 0) (h : r ∣ p - q) : aeval x p = aeval x q := by
-  rw [← sub_eq_zero, ← map_sub]
-  exact aeval_eq_zero_of_dvd_aeval_eq_zero h hr
+  simpa only [mul_one] using
+    aeval_mul_eq_aeval_mul_of_dvd_sub (x := x) (z := 1) (by simpa only [mul_one] using hr) h
 
 /-- Evaluating `1 - C c * P` at `u` satisfies `1 - aeval u (1 - C c * P) = c • aeval u P`. -/
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]

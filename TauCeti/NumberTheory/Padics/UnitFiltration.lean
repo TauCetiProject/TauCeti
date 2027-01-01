@@ -35,6 +35,9 @@ The depth-zero step `U(ℚ_p,0)`, the image of `ℤ_pˣ` in `ℚ_pˣ`, is the un
   `‖x - 1‖ ≤ p ^ (-i)`.
 * `Padic.mem_unitFiltration_zero_iff_norm_eq_one`: the depth-zero step `U(ℚ_p,0)` consists of
   the units of norm one.
+* `Padic.padicPrimeUnit_zpow_mem_unitFiltration_zero_iff`: the power `p ^ n` is in `U(ℚ_p,0)` only
+  for `n = 0`.
+* `Padic.padicPrimeUnit_notMem_unitFiltration_zero`: the prime `p` is not in `U(ℚ_p,0)`.
 
 ## References
 
@@ -62,6 +65,21 @@ theorem mem_unitFiltration_zero_iff_norm_eq_one {x : ℚ_[p]ˣ} :
     x ∈ TauCeti.unitFiltration ℚ_[p] 0 ↔ ‖(x : ℚ_[p])‖ = 1 := by
   rw [TauCeti.mem_unitFiltration_zero, ← map_one (ValuativeRel.valuation ℚ_[p]),
     valuation_eq_valuation_iff_norm_eq, norm_one]
+
+/-- For an integer `n`, the power `p ^ n` of the prime `p` is a unit of `ℤ_[p]` exactly when
+`n = 0`. -/
+theorem padicPrimeUnit_zpow_mem_unitFiltration_zero_iff {n : ℤ} :
+    TauCeti.padicPrimeUnit p ^ n ∈ TauCeti.unitFiltration ℚ_[p] 0 ↔ n = 0 := by
+  rw [mem_unitFiltration_zero_iff_norm_eq_one, Units.val_zpow_eq_zpow_val,
+    TauCeti.coe_padicPrimeUnit, norm_p_zpow,
+    zpow_eq_one_iff_right₀ (Nat.cast_nonneg p) (mod_cast (Fact.out : p.Prime).ne_one), neg_eq_zero]
+
+variable (p) in
+/-- The prime `p`, as a unit of `ℚ_[p]`, is not a unit of `ℤ_[p]`. -/
+theorem padicPrimeUnit_notMem_unitFiltration_zero :
+    TauCeti.padicPrimeUnit p ∉ TauCeti.unitFiltration ℚ_[p] 0 := by
+  rw [mem_unitFiltration_zero_iff_norm_eq_one, TauCeti.coe_padicPrimeUnit]
+  exact norm_p_lt_one.ne
 
 end Padic
 

@@ -60,10 +60,19 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
 
 ## Main results
 
+* `ContMDiff.mfderiv_mem_horizontalDistribution_of_mem_mpullback`:
+  a smooth `f` carries horizontal vectors of `f^* A'` to horizontal vectors of `A'`.
+* `ContMDiff.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff`:
+  a smooth map pulling the target form back to a continuous linear image of the source form
+  carries horizontal vectors to horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`: the horizontal distribution
   of a connection form is an Ehresmann connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq`:
-  a horizontal vector is determined by its image under the derivative of the projection.
+  a horizontal vector is determined by its image under the derivative of the projection,
+  `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mfderiv_proj_eq_of_apply_eq`: any tangent vector
+  is determined by that image together with its connection value, and
+  `TauCeti.PrincipalBundle.IsConnectionForm.exists_mem_horizontalDistribution_mfderiv_proj_eq`:
+  every tangent vector of the base has a horizontal lift.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution` and
   `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnectionHom_op_smul`: it is invariant
   under the right action.
@@ -76,6 +85,9 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
   `TauCeti.PrincipalBundle.existsUnique_isConnectionForm_horizontalDistribution_eq`: the
   horizontal distributions of connection forms are exactly the invariant Ehresmann connections,
   each of which comes from exactly one connection form.
+* `IsConnectionForm.rightFundamentalVectorField_apply_eq_sub_horizontalLift` (in the namespace
+  `TauCeti.PrincipalBundle`): the vertical part of a tangent vector `v` along `ker A` is
+  `(A v)♯ = v - h (dπ v)`, for the horizontal lift `h`.
 
 ## References
 
@@ -122,6 +134,52 @@ theorem mem_horizontalDistribution {A : SmoothForm (IB.prod IG) (ManifoldTotalSp
   rw [horizontalDistribution, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     SmoothForm.degreeOneEquiv_apply_apply_vec]
 
+section
+
+variable {B' : Type*} {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+  {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+  [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B']
+
+/-- If `f^* A' = D ∘ A` for a continuous linear map `D`, then `f` carries the horizontal vectors
+of `A` to horizontal vectors of `A'`. The total spaces may lie over different bases. -/
+theorem _root_.ContMDiff.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff
+    {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
+    {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+    [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH ∞ H]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q]
+    [ContMDiffFiberBundle ∞ H Q IB' IH]
+    {A' : SmoothForm (IB'.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace H Q}
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IH) ∞ f) {D : EG →L[ℝ] EH}
+    (hAA' : SmoothForm.mpullback f hf A' = SmoothForm.mapCoeff D A)
+    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution A x) :
+    mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x) := by
+  rw [mem_horizontalDistribution, ← SmoothForm.mpullback_apply_one _ hf, hAA',
+    SmoothForm.coe_mapCoeff D A]
+  refine (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _).trans ?_
+  rw [mem_horizontalDistribution.1 hv]
+  exact map_zero _
+
+/-- A smooth map `f` of total spaces carries the horizontal vectors of the pulled back form
+`f^* A'` to horizontal vectors of `A'`. -/
+theorem _root_.ContMDiff.mfderiv_mem_horizontalDistribution_of_mem_mpullback
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle G Q]
+    [ContMDiffFiberBundle ∞ G Q IB' IG]
+    {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q}
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f) (x : ManifoldTotalSpace G P)
+    (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution (SmoothForm.mpullback f hf A') x) :
+    mfderiv (IB.prod IG) (IB'.prod IG) f x v ∈ horizontalDistribution A' (f x) :=
+  hf.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff (A' := A')
+    (D := ContinuousLinearMap.id ℝ EG) (by rw [SmoothForm.mapCoeff_id, LinearMap.id_apply]) x v hv
+
+end
+
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
 namespace IsConnectionForm
@@ -156,6 +214,28 @@ theorem eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq [PrincipalBundle G P
     (h : mfderiv (IB.prod IG) IB (proj G P) x v = mfderiv (IB.prod IG) IB (proj G P) x w) :
     v = w :=
   LinearMap.injOn_of_disjoint_ker le_rfl (hA.isCompl_horizontalDistribution x).disjoint hv hw h
+
+/-- **A tangent vector is determined by its projection and its connection value**: two tangent
+vectors at `x` with the same image under the derivative of the projection, on which a connection
+form takes the same value, are equal, since their difference is both horizontal and vertical. -/
+theorem eq_of_mfderiv_proj_eq_of_apply_eq [PrincipalBundle G P] (hA : IsConnectionForm A)
+    {x : ManifoldTotalSpace G P} {v w : TangentSpace (IB.prod IG) x}
+    (hπ : mfderiv (IB.prod IG) IB (proj G P) x v = mfderiv (IB.prod IG) IB (proj G P) x w)
+    (h : A.val x ![v] = A.val x ![w]) : v = w := by
+  rw [← sub_eq_zero]
+  refine Submodule.disjoint_def.1 (hA.isCompl_horizontalDistribution x).disjoint _ ?_ ?_
+  · rw [mem_horizontalDistribution, ContinuousAlternatingMap.map_vecCons_sub, h, sub_self]
+  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, hπ, sub_self]
+
+/-- **Horizontal lifts**: every tangent vector of the base at the image of `x` is the image under
+the derivative of the projection of a horizontal vector at `x`. -/
+theorem exists_mem_horizontalDistribution_mfderiv_proj_eq [PrincipalBundle G P]
+    (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) (v : TangentSpace IB (proj G P x)) :
+    ∃ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IB (proj G P) x w = v := by
+  obtain ⟨⟨w, hw⟩, h⟩ := (LinearMap.surjective_domRestrict_iff
+    ((ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x)).2
+      (hA.isCompl_horizontalDistribution x).codisjoint v
+  exact ⟨w, hw, h⟩
 
 /-- **A one-form is determined at a point by its values on horizontal and on fundamental
 vectors**: for a connection form `A`, every tangent vector `v` at `x` is the sum of the horizontal
@@ -534,5 +614,17 @@ theorem IsConnectionForm.connectionForm_isEhresmannConnection
   (hA.isEhresmannConnection.isConnectionForm_connectionForm
     hA.isEhresmannConnectionHom_op_smul).eq_of_horizontalDistribution_eq hA
     hA.isEhresmannConnection.horizontalDistribution_connectionForm
+
+/-- **The vertical part of a tangent vector is the fundamental vector of its connection value.** For
+a connection form `A` and the horizontal lift `h` of its Ehresmann connection `ker A`, every
+tangent vector `v` at `x` satisfies `(A v)♯ = v - h (dπ v)`. -/
+theorem IsConnectionForm.rightFundamentalVectorField_apply_eq_sub_horizontalLift
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
+    rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) (A.val x ![v]) x =
+      v - hA.isEhresmannConnection.horizontalLift x
+        (mfderiv (IB.prod IG) IB (proj G P) x v) := by
+  have h := hA.isEhresmannConnection.rightFundamentalVectorField_connectionForm_apply x v
+  rwa [hA.connectionForm_isEhresmannConnection] at h
 
 end TauCeti.PrincipalBundle

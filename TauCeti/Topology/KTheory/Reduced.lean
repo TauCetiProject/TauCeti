@@ -142,6 +142,15 @@ theorem mem_reduced_iff_pullback_eq_zero {P : Type w} [TopologicalSpace P] [Uniq
   rw [mem_reduced_iff, augmentation_eq_rankAddEquivInt_pullback (P := P),
     AddEquivClass.map_eq_zero_iff]
 
+/-- Reduced `K⁰` is the kernel of restriction to the subspace `{x₀}`. -/
+theorem ker_pullback_subtypeVal_singleton (x₀ : X) :
+    (pullback 𝕜 (.subtypeVal {x₀})).ker = (reduced 𝕜 x₀).toAddSubgroup := by
+  ext a
+  have h : ContinuousMap.const ({x₀} : Set X) x₀ = .subtypeVal {x₀} :=
+    ContinuousMap.ext fun x ↦ x.property.symm
+  rw [AddMonoidHom.mem_ker, ← h, Submodule.mem_toAddSubgroup,
+    mem_reduced_iff_pullback_eq_zero (P := ({x₀} : Set X))]
+
 /-- A class of rank zero everywhere is reduced, at every basepoint. -/
 theorem mem_reduced_of_rankHom_eq_zero {x₀ : X} {a : TopologicalKZero 𝕜 X}
     (h : rankHom 𝕜 X a = 0) : a ∈ reduced 𝕜 x₀ := by

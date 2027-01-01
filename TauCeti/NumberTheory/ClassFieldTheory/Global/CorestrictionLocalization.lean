@@ -54,6 +54,10 @@ computes the local invariant `ideleLocalInvAt K L v` of its classes
 * `TauCeti.ClassFieldTheory.ideleLocalInvAt_eq_sum_subgroupInvMap`: the local invariant at `v` of
   an idele-layer class is the sum of the invariants of its localizations along the conjugates of
   `τ`.
+* `TauCeti.ClassFieldTheory.invMap_ideleBrLocalization_explicitCor2_of_eq_zero`,
+  `TauCeti.ClassFieldTheory.ideleSumLocalInv_eq_subgroupInvMap_of_eq_zero`: for a class whose
+  localizations vanish outside one double coset at `v`, the invariant at `v` of the corestriction
+  and the sum of the local invariants are the invariant of one localization.
 
 ## References
 
@@ -157,6 +161,101 @@ theorem invMap_ideleBrLocalization_explicitCor2 (x : H2 U (IdeleCoeff K)) :
     (map_sum _ _ _).trans (Finset.sum_congr rfl fun D _ ↦ ?_)
   exact (subgroupInvMap_apply _ _ _ _).symm
 
+include hU in
+/-- If the localizations of `x ∈ H²(U, I_{Kˢ})` along all the embeddings `Kˢ → K_vˢ` vanish, so does
+the localization at the finite place `v` of its corestriction to `G_K`. -/
+theorem ideleBrLocalization_explicitCor2_eq_zero {v : HeightOneSpectrum (𝓞 K)}
+    (x : H2 U (IdeleCoeff K))
+    (hx : ∀ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
+      explicitMap2 U (IdeleCoeff K) _ (UnitsCoeff (v.adicCompletion K))
+        ((absoluteGaloisGroupMap τ).subgroupComap U) (ideleCoeffComponent τ)
+        continuous_of_discreteTopology (fun y m ↦
+          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
+        x = 0) :
+    ideleBrLocalization v (explicitCor2 (AbsoluteGaloisGroup K) (IdeleCoeff K) U hU x) = 0 := by
+  obtain ⟨τ⟩ : Nonempty (SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)) :=
+    ⟨IsSepClosed.lift⟩
+  rw [ideleBrLocalization_explicitCor2 U hU τ (fun D ↦ Quotient.out D)
+    (fun D ↦ DoubleCoset.out_eq' D)]
+  refine Finset.sum_eq_zero fun D _ ↦ ?_
+  rw [hx, map_zero, map_zero]
+
+/-- The invariant of the localization of a class along `τ₁` only depends on `τ₁`. -/
+private theorem subgroupInvMap_explicitMap2_congr {v : HeightOneSpectrum (𝓞 K)}
+    {τ₁ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)} (h : τ₁ = τ)
+    (x : H2 U (IdeleCoeff K)) :
+    subgroupInvMap (v.adicCompletion K)
+      (U.comap (absoluteGaloisGroupMap τ₁ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+        AbsoluteGaloisGroup K)) (hU.preimage (absoluteGaloisGroupMap τ₁).continuous)
+      (explicitMap2 U (IdeleCoeff K) _ (UnitsCoeff (v.adicCompletion K))
+        ((absoluteGaloisGroupMap τ₁).subgroupComap U) (ideleCoeffComponent τ₁)
+        continuous_of_discreteTopology (fun y m ↦
+          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
+        x) =
+    subgroupInvMap (v.adicCompletion K)
+      (U.comap (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+        AbsoluteGaloisGroup K)) (hU.preimage (absoluteGaloisGroupMap τ).continuous)
+      (explicitMap2 U (IdeleCoeff K) _ (UnitsCoeff (v.adicCompletion K))
+        ((absoluteGaloisGroupMap τ).subgroupComap U) (ideleCoeffComponent τ)
+        continuous_of_discreteTopology (fun y m ↦
+          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
+        x) := by
+  subst h
+  rfl
+
+/-- **A class supported on one double coset.** If the localizations of `x ∈ H²(U, I_{Kˢ})` along
+the conjugates `τ ∘ s` of `τ` vanish for all `s` outside the double coset `φ_τ(G_{K_v}) · 1 · U`,
+then the invariant at `v` of the corestriction of `x` is the invariant of its localization along
+`τ`, the only surviving term of the Mackey formula. -/
+theorem invMap_ideleBrLocalization_explicitCor2_of_eq_zero {v : HeightOneSpectrum (𝓞 K)}
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
+    (x : H2 U (IdeleCoeff K))
+    (hx : ∀ s : AbsoluteGaloisGroup K,
+      DoubleCoset.mk (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+        AbsoluteGaloisGroup K).range U s ≠ DoubleCoset.mk _ U 1 →
+      explicitMap2 U (IdeleCoeff K) _ (UnitsCoeff (v.adicCompletion K))
+        ((absoluteGaloisGroupMap (τ.comp (s : SeparableClosure K →ₐ[K]
+          SeparableClosure K))).subgroupComap U)
+        (ideleCoeffComponent (τ.comp (s : SeparableClosure K →ₐ[K] SeparableClosure K)))
+        continuous_of_discreteTopology (fun y m ↦
+          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
+        x = 0) :
+    invMap (v.adicCompletion K)
+        (ideleBrLocalization v (explicitCor2 (AbsoluteGaloisGroup K) (IdeleCoeff K) U hU x)) =
+      subgroupInvMap (v.adicCompletion K)
+        (U.comap (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+          AbsoluteGaloisGroup K)) (hU.preimage (absoluteGaloisGroupMap τ).continuous)
+        (explicitMap2 U (IdeleCoeff K) _ (UnitsCoeff (v.adicCompletion K))
+          ((absoluteGaloisGroupMap τ).subgroupComap U) (ideleCoeffComponent τ)
+          continuous_of_discreteTopology (fun y m ↦
+            ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
+          x) := by
+  classical
+  -- Representatives of the double cosets, with `1` for the double coset of `1`.
+  obtain ⟨r, hr, hr₀⟩ : ∃ r : DoubleCoset.Quotient ((absoluteGaloisGroupMap τ :
+      AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K).range :
+        Set (AbsoluteGaloisGroup K)) (U : Set (AbsoluteGaloisGroup K)) → AbsoluteGaloisGroup K,
+      (∀ D, DoubleCoset.mk _ U (r D) = D) ∧ r (DoubleCoset.mk _ U 1) = 1 := by
+    refine ⟨fun D ↦ if D = DoubleCoset.mk _ U 1 then 1 else Quotient.out D, fun D ↦ ?_,
+      by simp only [↓reduceIte]⟩
+    by_cases h : D = DoubleCoset.mk _ U 1
+    · simp only [h, ↓reduceIte]
+    · simp only [h, ↓reduceIte]
+      exact DoubleCoset.out_eq' D
+  let := Fintype.ofFinite (DoubleCoset.Quotient ((absoluteGaloisGroupMap τ :
+    AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K).range :
+      Set (AbsoluteGaloisGroup K)) (U : Set (AbsoluteGaloisGroup K)))
+  -- The statements are large, so the proof is a chain of `trans` rather than `rw`.
+  refine (invMap_ideleBrLocalization_explicitCor2 U hU τ r hr _).trans <|
+    (Fintype.sum_eq_single (DoubleCoset.mk _ U 1) fun D hD ↦ ?_).trans ?_
+  · exact (congrArg _ (hx _ (by rw [hr]; exact hD))).trans (map_zero _)
+  · have hτ₁ : τ.comp ((r (DoubleCoset.mk _ U 1) : AbsoluteGaloisGroup K) :
+        SeparableClosure K →ₐ[K] SeparableClosure K) = τ := by
+      rw [hr₀]
+      -- The unit of `G_K` is the identity map of `Kˢ` by definition.
+      rfl
+    exact subgroupInvMap_explicitMap2_congr U hU hτ₁ x
+
 /-- **The local invariant of an idele-layer class**: for a layer `L/F` of the idele formation of
 `K`, cut out by `V ◁ U`, the invariant at the finite place `v` of a class `x` is the sum, over the
 double cosets `φ_τ(G_{K_v}) \ G_K / U`, of the invariants of the localizations along the conjugates
@@ -243,6 +342,88 @@ theorem ideleInfiniteBrLocalization_explicitCor2 (x : H2 U (IdeleCoeff K)) :
     AddMonoidHom.ext fun m ↦ (ideleCoeffInfiniteComponent_comp τ (r D) m).symm
   simp only [hco]
 
+include hU in
+/-- If the localizations of `x ∈ H²(U, I_{Kˢ})` along all the embeddings `Kˢ → K_wˢ` vanish, so does
+the localization at the infinite place `w` of its corestriction to `G_K`. -/
+theorem ideleInfiniteBrLocalization_explicitCor2_eq_zero {w : InfinitePlace K}
+    (x : H2 U (IdeleCoeff K))
+    (hx : ∀ τ : SeparableClosure K →ₐ[K] SeparableClosure w.Completion,
+      explicitMap2 U (IdeleCoeff K) _ (UnitsCoeff w.Completion)
+        ((absoluteGaloisGroupMap τ).subgroupComap U) (ideleCoeffInfiniteComponent τ)
+        continuous_of_discreteTopology (fun y m ↦ ContinuousMonoidHom.subgroupComap_smul _ U y m ▸
+          ideleCoeffInfiniteComponent_smul _ y.val m) x = 0) :
+    ideleInfiniteBrLocalization w
+      (explicitCor2 (AbsoluteGaloisGroup K) (IdeleCoeff K) U hU x) = 0 := by
+  obtain ⟨τ⟩ : Nonempty (SeparableClosure K →ₐ[K] SeparableClosure w.Completion) :=
+    ⟨IsSepClosed.lift⟩
+  rw [ideleInfiniteBrLocalization_explicitCor2 U hU τ (fun D ↦ Quotient.out D)
+    (fun D ↦ DoubleCoset.out_eq' D)]
+  refine Finset.sum_eq_zero fun D _ ↦ ?_
+  rw [hx, map_zero, map_zero]
+
 end Infinite
+
+/-! ### Classes supported on one double coset at one place -/
+
+/-- **The sum of the local invariants of a class supported on one double coset.** Let `y` be a class
+of a layer `V ◁ U` whose inflation to `U` has zero localization along all the embeddings at the
+infinite places and at the finite places other than `v`, and along every conjugate `τ ∘ s` of
+`τ : Kˢ → K_vˢ` with `s` outside `φ_τ(G_{K_v}) · 1 · U`. Then the sum of the local invariants of `y`
+is the invariant of the localization of its inflation along `τ`. -/
+theorem ideleSumLocalInv_eq_subgroupInvMap_of_eq_zero (L : NormalLayer (AbsoluteGaloisGroup K))
+    {v : HeightOneSpectrum (𝓞 K)}
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
+    (x : H2 L.ground.toSubgroup (IdeleCoeff K))
+    (hfin : ∀ v' ≠ v, ∀ τ₁ : SeparableClosure K →ₐ[K] SeparableClosure (v'.adicCompletion K),
+      explicitMap2 L.ground.toSubgroup (IdeleCoeff K) _ (UnitsCoeff (v'.adicCompletion K))
+        ((absoluteGaloisGroupMap τ₁).subgroupComap L.ground.toSubgroup) (ideleCoeffComponent τ₁)
+        continuous_of_discreteTopology (fun y m ↦
+          ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸ ideleCoeffComponent_smul _ y.val m)
+        x = 0)
+    (hinf : ∀ (u : InfinitePlace K) (τ₁ : SeparableClosure K →ₐ[K] SeparableClosure u.Completion),
+      explicitMap2 L.ground.toSubgroup (IdeleCoeff K) _ (UnitsCoeff u.Completion)
+        ((absoluteGaloisGroupMap τ₁).subgroupComap L.ground.toSubgroup)
+        (ideleCoeffInfiniteComponent τ₁)
+        continuous_of_discreteTopology (fun y m ↦ ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸
+          ideleCoeffInfiniteComponent_smul _ y.val m) x = 0)
+    (hv : ∀ s : AbsoluteGaloisGroup K,
+      DoubleCoset.mk (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+        AbsoluteGaloisGroup K).range L.ground.toSubgroup s ≠ DoubleCoset.mk _ _ 1 →
+      explicitMap2 L.ground.toSubgroup (IdeleCoeff K) _ (UnitsCoeff (v.adicCompletion K))
+        ((absoluteGaloisGroupMap (τ.comp (s : SeparableClosure K →ₐ[K]
+          SeparableClosure K))).subgroupComap L.ground.toSubgroup)
+        (ideleCoeffComponent (τ.comp (s : SeparableClosure K →ₐ[K] SeparableClosure K)))
+        continuous_of_discreteTopology (fun y m ↦
+          ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸ ideleCoeffComponent_smul _ y.val m)
+        x = 0)
+    (y : L.H (ideleFormation K) 2)
+    (hy : L.explicitInfl2 (ideleCoeffEquivIdeleFormation K)
+      (ideleCoeffEquivIdeleFormation_smul K) y = x) :
+    ideleSumLocalInv K L y =
+      subgroupInvMap (v.adicCompletion K)
+        (L.ground.toSubgroup.comap (absoluteGaloisGroupMap τ :
+          AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K))
+        (L.ground.isOpen.preimage (absoluteGaloisGroupMap τ).continuous)
+        (explicitMap2 L.ground.toSubgroup (IdeleCoeff K) _ (UnitsCoeff (v.adicCompletion K))
+          ((absoluteGaloisGroupMap τ).subgroupComap L.ground.toSubgroup) (ideleCoeffComponent τ)
+          continuous_of_discreteTopology (fun y m ↦
+            ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸ ideleCoeffComponent_smul _ y.val m)
+          x) := by
+  have hfin' (v' : HeightOneSpectrum (𝓞 K)) (hv' : v' ≠ v) : ideleLocalInvAt K L v' y = 0 := by
+    rw [ideleLocalInvAt_apply, ideleLayerCorInfl_apply, hy,
+      ideleBrLocalization_explicitCor2_eq_zero _ _ _ (hfin v' hv'), map_zero]
+  have hinf' (u : InfinitePlace K) : ideleInfiniteInvAt K L u y = 0 := by
+    rw [ideleInfiniteInvAt_apply, ideleLayerCorInfl_apply, hy,
+      ideleInfiniteBrLocalization_explicitCor2_eq_zero _ _ _ (hinf u), map_zero]
+  have hsum : ideleSumLocalInv K L y = ideleLocalInvAt K L v y := by
+    rw [ideleSumLocalInv_eq_sum K L y (S := {v}) fun v' hv' ↦ ?_, Finset.sum_singleton,
+      Finset.sum_eq_zero fun u _ ↦ hinf' u, add_zero]
+    rw [mem_ideleSupport] at hv'
+    exact Finset.mem_singleton.2 (by_contra fun h ↦ hv' (hfin' v' h))
+  have h2 : ideleLocalInvAt K L v y = invMap (v.adicCompletion K) (ideleBrLocalization v
+      (explicitCor2 (AbsoluteGaloisGroup K) (IdeleCoeff K) L.ground.toSubgroup L.ground.isOpen
+        x)) := by
+    rw [ideleLocalInvAt_apply, ideleLayerCorInfl_apply, hy]
+  exact hsum.trans (h2.trans (invMap_ideleBrLocalization_explicitCor2_of_eq_zero _ _ τ x hv))
 
 end TauCeti.ClassFieldTheory

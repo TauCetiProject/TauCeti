@@ -8,7 +8,9 @@ module
 public import TauCeti.Combinatorics.ButcherTree.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Basic.Finite.Sigma
-import TauCeti.Data.Fintype.Fiber
+import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Combinatorics.ButcherTree.Finite
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Orderings of rooted trees
@@ -143,5 +145,22 @@ theorem symmetry_mul_orderingCount (t : ButcherTree) :
           rw [orderedWeight_node, Multiset.map_congr rfl ih]
 
 end ButcherTree
+
+/-- There are finitely many ordered trees with at most `n` vertices, since each rooted tree
+has finitely many orderings. -/
+theorem OrderedTree.finite_setOf_order_le (n : ℕ) : {σ : OrderedTree | σ.order ≤ n}.Finite := by
+  simpa only [Set.preimage_ofPred_eq, ButcherTree.order_mk] using
+    (ButcherTree.finite_setOf_order_le n).preimage' (f := ButcherTree.mk)
+      fun t _ ↦ Set.finite_coe_iff.1 (ButcherTree.finite_mk_eq t)
+
+/-- The ordered trees of order at most `n`. -/
+noncomputable def OrderedTree.treesLE (n : ℕ) : Finset OrderedTree :=
+  (OrderedTree.finite_setOf_order_le n).toFinset
+
+/-- Membership in the bounded set of ordered trees is determined by the order. -/
+@[simp]
+theorem OrderedTree.mem_treesLE {n : ℕ} {τ : OrderedTree} : τ ∈ OrderedTree.treesLE n ↔
+    τ.order ≤ n := by
+  simp [OrderedTree.treesLE]
 
 end TauCeti

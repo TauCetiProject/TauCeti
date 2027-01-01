@@ -78,6 +78,10 @@ theorem extDeriv_zero_of_not_differentiableAt (h : ¬ DifferentiableAt 𝕜 ω x
   rw [extDeriv, fderiv_zero_of_not_differentiableAt h,
     ← ContinuousAlternatingMap.alternatizeUncurryFinCLM_apply, map_zero]
 
+/-- The exterior derivative of a form vanishes at a point where the derivative of the form does. -/
+theorem extDeriv_eq_zero_of_fderiv_eq_zero (h : fderiv 𝕜 ω x = 0) : extDeriv ω x = 0 := by
+  rw [extDeriv, h, ← ContinuousAlternatingMap.alternatizeUncurryFinCLM_apply, map_zero]
+
 /-- **The exterior derivative under an affine dilation of the domain.** Precomposing the
 coefficients of a form with `z ↦ x₀ + c • z` multiplies its exterior derivative by `c`. No
 differentiability is needed: both sides use the junk value `0` of `fderiv` at the same points. -/
@@ -131,19 +135,15 @@ theorem extDeriv_apply_pair_of_differentiableAt {ω : E → E [⋀^Fin 1]→L[�
   simp [extDeriv_apply_pair, fderiv_continuousAlternatingMap_apply_const_apply hω]
 
 /-- **The exterior derivative of a covector field.** The one-form `β = ofSubsingletonLIE 0 ∘ L` of
-a covector field `L : E → E →L[𝕜] F` differentiable at `x` has exterior derivative
-`dβ(v, w) = dL(v)(w) - dL(w)(v)` at `x`. -/
-theorem extDeriv_ofSubsingletonLIE_apply_pair {L : E → E →L[𝕜] F}
-    (hL : DifferentiableAt 𝕜 L x) (v w : E) :
+a covector field `L : E → E →L[𝕜] F` has exterior derivative `dβ(v, w) = dL(v)(w) - dL(w)(v)`.
+This formula also respects the derivative's junk-value convention. -/
+theorem extDeriv_ofSubsingletonLIE_apply_pair {L : E → E →L[𝕜] F} (x v w : E) :
     extDeriv (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (L y)) x ![v, w] =
       fderiv 𝕜 L x v w - fderiv 𝕜 L x w v := by
-  have hβ : DifferentiableAt 𝕜
-      (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (L y)) x :=
-    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := 𝕜) (E := E) (F := F)
-      (0 : Fin 1)).differentiableAt.comp x hL
-  rw [extDeriv_apply_pair_of_differentiableAt hβ]
-  simp [(hL.hasFDerivAt.clm_apply (hasFDerivAt_const w x)).fderiv,
-    (hL.hasFDerivAt.clm_apply (hasFDerivAt_const v x)).fderiv]
+  have hβ : fderiv 𝕜 (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (L y)) x = _ :=
+    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := 𝕜) (E := E) (F := F) (0 : Fin 1)).comp_fderiv
+  rw [extDeriv_apply_pair, hβ]
+  simp
 
 /-- The exterior derivative of a one-form `ω = ∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜`, differentiable at `x`, in
 terms of its coefficient functions `ωᵢ = ω(eᵢ)` on the standard basis: `dω = ∑ᵢ dωᵢ ∧ dxᵢ`. -/

@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.Analysis.Distribution.TestFunction.Integral
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
+import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 
 /-!
@@ -26,8 +27,12 @@ hyperbolic Laplacian `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. This file packages
 
 * `TauCeti.UpperHalfPlane.restrictTestFunction`: a test function on `ℍ` as a compactly supported
   continuous function on `ℍ`.
+* `TauCeti.UpperHalfPlane.exists_restrictTestFunction_eq`: every smooth function on `ℍ` with
+  compact support arises in this way.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`: the hyperbolic Laplacian of a test
   function, as a compactly supported continuous function on `ℍ`.
+* `TauCeti.UpperHalfPlane.integral_hyperbolicLaplacian_mul_conj_testFunction`: the symmetry
+  `∫ Δ g · conj φ = ∫ g · conj (Δ φ)` for `g` of class `C²` and a test function `φ`.
 * `TauCeti.UpperHalfPlane.ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero`: a locally
   integrable function `v` on `ℍ` with `∫ v * conj φ = 0` for every test function `φ` vanishes
   almost everywhere.
@@ -46,7 +51,7 @@ noncomputable section
 
 open MeasureTheory Set Topology
 open UpperHalfPlane hiding I
-open scoped ComplexConjugate Distributions CompactlySupported
+open scoped ComplexConjugate Distributions CompactlySupported Laplacian
 
 namespace TauCeti.UpperHalfPlane
 
@@ -87,6 +92,22 @@ theorem contDiffOn_two_restrictTestFunction_comp_ofComplex
     ContDiffOn ℝ 2 (restrictTestFunction φ ∘ ofComplex) upperHalfPlaneSet :=
   (contDiffOn_restrictTestFunction_comp_ofComplex φ).of_le (by simp)
 
+/-- **Every smooth function on `ℍ` with compact support is the restriction of a test function**:
+extend it by zero to `ℂ`. -/
+theorem exists_restrictTestFunction_eq {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f)
+    (hfc : HasCompactSupport f) :
+    ∃ φ : 𝓓(upperHalfPlaneOpens, ℂ), ⇑(restrictTestFunction φ) = f := by
+  obtain ⟨G, hG, hGc, hGK, hGf⟩ := exists_contDiff_hasCompactSupport_eventuallyEq_comp_ofComplex
+    ((isSmoothOnUpperHalfPlane_iff f).mp hf) hfc
+  have hGU : tsupport G ⊆ upperHalfPlaneOpens := by
+    rw [coe_upperHalfPlaneOpens]
+    rintro _ hw
+    obtain ⟨z, -, rfl⟩ := hGK hw
+    exact z.im_pos
+  refine ⟨⟨G, hG, hGc, hGU⟩, funext fun z ↦ ?_⟩
+  rw [restrictTestFunction_apply, TestFunction.coe_mk, (hGf z z.im_pos).self_of_nhds,
+    Function.comp_apply, ofComplex_apply]
+
 /-- **The hyperbolic Laplacian of a test function on `ℍ`**, as a compactly supported continuous
 function on `ℍ`: `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ` for a smooth `φ` with compact support in `ℍ`. -/
 def hyperbolicLaplacianTestFunction : 𝓓(upperHalfPlaneOpens, ℂ) →ₗ[ℂ] C_c(ℍ, ℂ) where
@@ -118,6 +139,28 @@ theorem hyperbolicLaplacianTestFunction_apply (φ : 𝓓(upperHalfPlaneOpens, �
 theorem coe_hyperbolicLaplacianTestFunction (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
     ⇑(hyperbolicLaplacianTestFunction φ) = hyperbolicLaplacian (restrictTestFunction φ) :=
   (rfl)
+
+/-- The hyperbolic Laplacian of a test function `φ` on `ℍ` in the coordinates of `ℂ`: it is `-y²`
+times the Laplacian of `φ` as a function on `ℂ`. -/
+theorem hyperbolicLaplacianTestFunction_eq_laplacian (φ : 𝓓(upperHalfPlaneOpens, ℂ)) (z : ℍ) :
+    hyperbolicLaplacianTestFunction φ z = -(z.im : ℂ) ^ 2 * Δ ⇑φ (z : ℂ) := by
+  have h : restrictTestFunction φ ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] φ := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+    simp [ofComplex_apply_of_im_pos (show 0 < w.im from hw)]
+  rw [hyperbolicLaplacianTestFunction_apply, hyperbolicLaplacian_apply,
+    (InnerProductSpace.laplacian_congr_nhds h).self_of_nhds]
+
+/-- **The hyperbolic Laplacian is symmetric against test functions**:
+`∫_ℍ (Δ g) · conj φ dμ = ∫_ℍ g · conj (Δ φ) dμ` for `g` of class `C²` on `ℍ` and a test function `φ`
+on `ℍ`. -/
+theorem integral_hyperbolicLaplacian_mul_conj_testFunction {g : ℍ → ℂ}
+    (hg : ContDiffOn ℝ 2 (g ∘ ofComplex) upperHalfPlaneSet) (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
+    ∫ z, hyperbolicLaplacian g z * conj (φ z) =
+      ∫ z, g z * conj (hyperbolicLaplacianTestFunction φ z) := by
+  simpa using integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
+    (fun z _ ↦ hg.contDiffAt_coe_upperHalfPlane z)
+    (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)
+    (restrictTestFunction φ).hasCompactSupport
 
 /-- **The fundamental lemma of the calculus of variations on `ℍ`.** A locally integrable function
 on `ℍ` that integrates to zero against every smooth compactly supported function vanishes almost

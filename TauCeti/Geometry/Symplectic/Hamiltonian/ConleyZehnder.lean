@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.ConleyZehnder.Parity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 public import TauCeti.Analysis.Calculus.ContDiff.Prod
 
+import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -88,19 +89,14 @@ continuous path `x`, the propagator `t ↦ Ψ(t)` of the linearized Hamiltonian 
 `Ψ(1)`. Along an orbit of `H` it is `t ↦ dφ_{0,t}(x(0))`. -/
 def linearizedFlowPath (hH : ContDiff ℝ 2 (uncurry H)) (hx : Continuous x) :
     Path (1 : V →L[ℝ] V)
-      (dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1) where
-  toFun t := dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) t
-  continuous_toFun :=
-    (continuous_dysonSeriesLeft (ω.continuous_fderiv_hamiltonianVectorField_comp hH hx)).comp
-      continuous_subtypeVal
-  source' := by simp [dysonSeriesLeft_zero]
-  target' := by simp
+      (dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1) :=
+  propagatorPath (ω.continuous_fderiv_hamiltonianVectorField_comp hH hx)
 
 @[simp]
 theorem linearizedFlowPath_apply (hH : ContDiff ℝ 2 (uncurry H)) (hx : Continuous x) (t : I) :
     ω.linearizedFlowPath hH hx t =
       dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) t :=
-  (rfl)
+  propagatorPath_apply _ t
 
 /-- **The linearized Hamiltonian flow is symplectic.** Every map of the path
 `TauCeti.SymplecticForm.linearizedFlowPath` preserves `ω`. -/
@@ -170,14 +166,16 @@ theorem exists_int_orbitConleyZehnderIndex_eq (hH : ContDiff ℝ 2 (uncurry H)) 
   rw [Path.target] at hB ⊢
   exact ω.exists_int_conleyZehnderIndex_eq_of_one _ _ hB
 
-/-- The Conley–Zehnder index of an orbit depends only on the Hamiltonian and the path, not on the
-proofs of their regularity: equal Hamiltonians along equal paths have equal indices. -/
+/-- The Conley–Zehnder index of an orbit depends only on the Hamiltonian vector fields and on the
+loop, not on the proofs of their regularity. In particular it is the same for `H` and `H + c(t)`. -/
 theorem orbitConleyZehnderIndex_congr {H' : ℝ → V → ℝ} {x' : ℝ → V}
     (hH : ContDiff ℝ 2 (uncurry H)) (hx : Continuous x) (hH' : ContDiff ℝ 2 (uncurry H'))
-    (hx' : Continuous x') (hHH' : H = H') (hxx' : x = x') :
+    (hx' : Continuous x')
+    (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t)) (hxx' : x = x') :
     ω.orbitConleyZehnderIndex hH hx = ω.orbitConleyZehnderIndex hH' hx' := by
-  subst hHH' hxx'
-  rfl
+  subst hxx'
+  rw [orbitConleyZehnderIndex_def, orbitConleyZehnderIndex_def]
+  exact ω.conleyZehnderIndex_congr _ _ _ fun t ↦ by simp only [linearizedFlowPath_apply, h]
 
 /-! ### Reflection -/
 

@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
+import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Factor
+
 /-!
 # `S`-integers in an extension of Dedekind domains
 
@@ -48,10 +50,16 @@ elements of `B`, so `𝒪_{L,T}` is spanned over `𝒪_{K,S}` by `B`.
   `𝒪_{K,S}`-span of the image of `B`.
 * `IsDedekindDomain.mem_integer_primesAbove_iff`: an element of `L` is a `T`-integer exactly when
   it is integral over `𝒪_{K,S}`.
+* `IsDedekindDomain.algebraMap_mem_integer_primesAbove_iff`,
+  `IsDedekindDomain.map_mem_unit_primesAbove_iff`: an element of `K` is an `S`-integer, and an
+  element of `Kˣ` an `S`-unit, exactly when its image in `L` is a `T`-integer, respectively a
+  `T`-unit.
 * `IsDedekindDomain.isIntegralClosure_integer_primesAbove`: `𝒪_{L,T}` is an integral closure of
   `𝒪_{K,S}` in `L`.
 * `IsDedekindDomain.finrank_integer_primesAbove`: the rank of `𝒪_{L,T}` over `𝒪_{K,S}` is
   `[L : K]`.
+* `IsDedekindDomain.finite_integer_primesAbove_of_subset`: enlarging support preserves module
+  finiteness.
 * The instances `Module.Finite` of `𝒪_{L,T}` over `𝒪_{K,S}`, for `B` finite over `R` and for
   `L / K` finite and separable, and `Module.Projective`, whenever `𝒪_{L,T}` is finite.
 
@@ -155,6 +163,37 @@ theorem mem_integer_primesAbove_iff {x : L} :
     (hx.tower_top (A := (primesAbove R B S).integer L))
   exact y.property
 
+/-- An element of `K` is an `S`-integer exactly when its image in `L` is a `T`-integer, for `T` the
+primes of `B` above `S`. -/
+theorem algebraMap_mem_integer_primesAbove_iff {x : K} :
+    algebraMap K L x ∈ (primesAbove R B S).integer L ↔ x ∈ S.integer K := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ algebraMap_mem_integer_primesAbove L S ⟨x, hx⟩⟩
+  have hint : IsIntegral (S.integer K) x :=
+    (isIntegral_algHom_iff (IsScalarTower.toAlgHom (S.integer K) K L)
+      (algebraMap K L).injective).mp ((mem_integer_primesAbove_iff L S).mp hx)
+  obtain ⟨y, rfl⟩ := (IsIntegrallyClosed.isIntegral_iff (R := S.integer K)).mp hint
+  exact y.property
+
+/-- An element of `Kˣ` is an `S`-unit exactly when its image in `Lˣ` is a `T`-unit, for `T` the
+primes of `B` above `S`. -/
+theorem map_mem_unit_primesAbove_iff {x : Kˣ} :
+    Units.map (algebraMap K L : K →* L) x ∈ (primesAbove R B S).unit L ↔ x ∈ S.unit K := by
+  -- An element and its inverse are integral on both sides at once.
+  have toK (y : Kˣ) (hy : Units.map (algebraMap K L : K →* L) y ∈ (primesAbove R B S).unit L) :
+      (y : K) ∈ S.integer K :=
+    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mp <| (Set.mem_integer_iff L _).mpr
+      fun w hw ↦ by simpa using ((Set.mem_unit_iff _ L).mp hy w hw).le
+  have toL (y : Kˣ) (hy : y ∈ S.unit K) :
+      ((Units.map (algebraMap K L : K →* L) y : Lˣ) : L) ∈ (primesAbove R B S).integer L :=
+    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mpr <| (Set.mem_integer_iff K S).mpr
+      fun v hv ↦ ((Set.mem_unit_iff S K).mp hy v hv).le
+  refine ⟨fun hx ↦ Set.mem_unit_of_mul_mem_unit S (toK x hx) (y := x⁻¹)
+    (toK _ (by simpa using inv_mem hx)) (by simp), fun hx ↦ ?_⟩
+  refine Set.mem_unit_of_mul_mem_unit _ (toL x hx)
+    (y := Units.map (algebraMap K L : K →* L) x⁻¹) (toL _ (inv_mem hx)) ?_
+  rw [← map_mul, mul_inv_cancel, map_one]
+  exact one_mem _
+
 /-- The `T`-integers of `L` are an integral closure of the `S`-integers of `K` in `L`. -/
 instance isIntegralClosure_integer_primesAbove :
     IsIntegralClosure ((primesAbove R B S).integer L) (S.integer K) L where
@@ -167,24 +206,37 @@ theorem finrank_integer_primesAbove :
     Module.finrank (S.integer K) ((primesAbove R B S).integer L) = Module.finrank K L :=
   (IsFractionRing.finrank_eq (S.integer K) K ((primesAbove R B S).integer L) L).symm
 
-/-- When `B` is a finite `R`-module, the `T`-integers of `L` are a finite module over the
-`S`-integers of `K`: they are spanned by the images of generators of `B` over `R`. -/
-instance [Module.Finite R B] : Module.Finite (S.integer K) ((primesAbove R B S).integer L) := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := B)
-  let f := (IsScalarTower.toAlgHom R B L).toLinearMap
-  -- the span of `B` over `𝒪_{K,S}` is spanned by the images of the generators `s`
-  let P := Submodule.span (S.integer K) (Set.range (algebraMap B L))
-  have hspan : P = Submodule.span (S.integer K) (f '' s) := by
-    rw [← Submodule.span_span_of_tower R, ← Submodule.map_span, hs]
-    simp [P, f, LinearMap.coe_range]
-  have : IsNoetherian (S.integer K) P :=
-    isNoetherian_of_fg_of_noetherian P (hspan ▸ Submodule.fg_span (s.finite_toSet.image f))
+private theorem finite_integer_primesAbove_of_span {P : Submodule (S.integer K) L}
+    (hP : P.FG) (hB : Set.range (algebraMap B L) ⊆ P) :
+    Module.Finite (S.integer K) ((primesAbove R B S).integer L) := by
+  have : IsNoetherian (S.integer K) P := isNoetherian_of_fg_of_noetherian P hP
   -- the inclusion `𝒪_{L,T} → L` lands in that span
   let ι := (IsScalarTower.toAlgHom (S.integer K) ((primesAbove R B S).integer L) L).toLinearMap
   exact Module.Finite.of_injective
-    (ι.codRestrict P fun y ↦ mem_span_of_mem_integer_primesAbove L S y.property)
+    (ι.codRestrict P fun y ↦
+      Submodule.span_le.mpr hB (mem_span_of_mem_integer_primesAbove L S y.property))
     ((LinearMap.injective_codRestrict_iff _).mpr
       (IsIntegralClosure.algebraMap_injective _ (S.integer K) L))
+
+/-- When `B` is a finite `R`-module, the `T`-integers of `L` are a finite module over the
+`S`-integers of `K`: they are spanned by the images of generators of `B` over `R`. -/
+instance [Module.Finite R B] : Module.Finite (S.integer K) ((primesAbove R B S).integer L) := by
+  let f := (IsScalarTower.toAlgHom R B L).toLinearMap
+  exact finite_integer_primesAbove_of_span L S (Submodule.fg_range f).span
+    Submodule.subset_span
+
+/-- Enlarging the support preserves module finiteness of the extension of integer rings. -/
+theorem finite_integer_primesAbove_of_subset {S S' : Set (HeightOneSpectrum R)}
+    [Module.Finite (S.integer K) ((primesAbove R B S).integer L)] (h : S ⊆ S') :
+    Module.Finite (S'.integer K) ((primesAbove R B S').integer L) := by
+  let : Algebra (S.integer K) (S'.integer K) :=
+    (Subalgebra.inclusion (Set.integer_mono K h)).toRingHom.toAlgebra
+  have : IsScalarTower (S.integer K) (S'.integer K) L :=
+    .of_algebraMap_eq fun _ ↦ rfl
+  let f := (IsScalarTower.toAlgHom (S.integer K) ((primesAbove R B S).integer L) L).toLinearMap
+  refine finite_integer_primesAbove_of_span L S' (Submodule.fg_range f).span ?_
+  rintro _ ⟨b, rfl⟩
+  exact Submodule.subset_span ⟨algebraMap B ((primesAbove R B S).integer L) b, rfl⟩
 
 /-- For a finite separable extension `L / K`, the `T`-integers of `L` are a finite module over the
 `S`-integers of `K`. -/

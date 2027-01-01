@@ -8,8 +8,7 @@ module
 public import TauCeti.RingTheory.Etale.Discriminant
 public import TauCeti.RingTheory.Ideal.Height
 public import TauCeti.RingTheory.Unramified.Fiber
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.Smooth.Fiber
+import Mathlib.RingTheory.LocalRing.Module
 
 /-!
 # Purity for finite flat algebras
@@ -83,10 +82,6 @@ theorem etale_of_isUnramifiedAt_of_two_le_ringKrullDim
     norm_num at this
   have hunram : Algebra.IsUnramifiedIn B p :=
     fun q _ _ ↦ h q (by rwa [← q.over_def p])
-  have : Algebra.FormallyUnramified p.ResidueField (p.Fiber B) :=
-    Algebra.IsUnramifiedIn.formallyUnramified_fiber hunram
-  have : Module.FinitePresentation p.ResidueField (p.Fiber B) :=
-    Module.finitePresentation_of_projective _ _
-  exact Algebra.Etale.of_formallyUnramified_of_flat
+  exact hunram.etale_fiber
 
 end TauCeti.Algebra

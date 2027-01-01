@@ -205,7 +205,8 @@ private lemma aemeasurable_lintegral_slice (hμ : Measurable (uncurry μ))
     AEMeasurable (fun q : Z × ℝ ↦ ∫⁻ x, g (q.1, q.2, x) ∂μ q.1 q.2)
       (ρ.prod (volume.restrict (Ioo a b))) :=
   Measurable.aemeasurable_lintegral_measure (μ := uncurry μ) (f := fun q x ↦ g (q.1, q.2, x))
-    (hg.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd))) hμ
+    (hg.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd)))
+    (fun _ ht ↦ ((Measure.measurable_coe ht).comp hμ).aemeasurable)
     (ae_measure_univ_ne_top hμ hmass)
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [SFinite ρ]
@@ -293,7 +294,6 @@ private lemma slice_of_kernel (η : Kernel Z E) [∀ z, IsFiniteMeasure (η z)]
   have hWint : Integrable (uncurry U) Λ := integrable_uncurry_compProd η hU hint
   obtain ⟨v, hv, hcv, hvint, hae⟩ := exists_condExp_eq_comp η hU hint hw hset t
   have hvt : Measurable fun x ↦ v (t, x) := hv.comp measurable_prodMk_left
-  have hcint : Integrable (v ∘ G) Λ := hcv ▸ integrable_condExp
   refine ⟨hvint.congr hae.symm, fun p hp ↦ ?_, fun φ hφ hφc ↦ ?_⟩
   -- Jensen's inequality for the conditional expectation
   · calc ∫⁻ x, ‖w x‖ₑ ^ p ∂ρ.bind η = ∫⁻ x, ‖v (t, x)‖ₑ ^ p ∂ρ.bind η :=
@@ -312,7 +312,7 @@ private lemma slice_of_kernel (η : Kernel Z E) [∀ z, IsFiniteMeasure (η z)]
       _ = ∫ q, fderiv ℝ φ (G q) (1, v (G q)) ∂Λ := by
           rw [hν, integral_map measurable_snd.aemeasurable hF.aestronglyMeasurable]
       _ = ∫ q, fderiv ℝ φ (G q) (1, uncurry U q) ∂Λ :=
-          integral_fderiv_apply_comp_eq_of_condExp hG hWint hcv hcint hφ hφc
+          integral_fderiv_apply_comp_eq_of_condExp hG hWint (.of_eq hcv) hφ hφc
       _ = _ := Measure.integral_compProd (integrable_fderiv_apply hφ hφc hG.aestronglyMeasurable
           ((integrable_const 1).prodMk hWint))
 
@@ -330,7 +330,7 @@ private lemma slice {κ : Z → Measure E} (hκ : Measurable κ) (hmass : ∫⁻
       ∀ ⦃φ : ℝ × E → ℝ⦄, ContDiff ℝ 1 φ → HasCompactSupport φ →
         ∫ x, fderiv ℝ φ (t, x) (1, w x) ∂ρ.bind κ =
           ∫ z, ∫ x, fderiv ℝ φ (t, x) (1, U z x) ∂κ z ∂ρ := by
-  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ.aemeasurable
     (ae_lt_top ((Measure.measurable_coe .univ).comp hκ) hmass.ne)
   have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
   obtain ⟨h₁, h₂, h₃⟩ := slice_of_kernel η
@@ -461,7 +461,8 @@ private lemma integrable_integral_fderiv_slice (hμ : Measurable (uncurry μ))
   have hm := measurable_measure_univ hμ
   have hv := aemeasurable_lintegral_slice hμ hmass hu.eNorm
   refine ⟨StronglyMeasurable.aestronglyMeasurable_integral_measure (μ := uncurry μ)
-    (f := fun (q : Z × ℝ) (x : E) ↦ fderiv ℝ φ (q.2, x) (1, u q.1 q.2 x)) ?_ hμ
+    (f := fun (q : Z × ℝ) (x : E) ↦ fderiv ℝ φ (q.2, x) (1, u q.1 q.2 x)) ?_
+    (fun _ ht ↦ ((Measure.measurable_coe ht).comp hμ).aemeasurable)
     (ae_measure_univ_ne_top hμ hmass), ?_⟩
   · exact ((measurable_fderiv_apply ℝ φ).comp
       ((measurable_fst.snd.prodMk measurable_snd).prodMk
@@ -580,7 +581,7 @@ private lemma lintegral_eNorm_sub_sq_slice {κ : Z → Measure E} (hκ : Measura
     {v : E → E} (hv : Measurable v) :
     ∫⁻ z, ∫⁻ x, ‖v x - U z x‖ₑ ^ 2 ∂κ z ∂ρ =
       ∫⁻ x, ‖v x - w x‖ₑ ^ 2 ∂ρ.bind κ + ∫⁻ z, ∫⁻ x, ‖w x - U z x‖ₑ ^ 2 ∂κ z ∂ρ := by
-  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ.aemeasurable
     (ae_lt_top ((Measure.measurable_coe .univ).comp hκ) hmass.ne)
   have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
   have hL (F : Z → E → ℝ≥0∞) : ∫⁻ z, ∫⁻ x, F z x ∂η z ∂ρ = ∫⁻ z, ∫⁻ x, F z x ∂κ z ∂ρ :=

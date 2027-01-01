@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Killing
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 import TauCeti.Algebra.Lie.TraceForm
 
 /-!
@@ -37,11 +38,16 @@ its Killing form is zero, and a zero form is nondegenerate only on the zero modu
 * `LieIdeal.killingForm_eq_zero_of_disjoint`: the Killing form vanishes between Lie ideals with
   trivial intersection, so it is additive over sums from pairwise disjoint ideals
   (`LieIdeal.killingForm_sum_sum`).
+* `LieIdeal.eq_bot_of_disjoint_cartan`: an ideal of a Killing Lie algebra over a field that meets a
+  Cartan subalgebra trivially is zero.
 * `LieIdeal.killingForm_apply_apply_coe`: on a Lie ideal of a finite free Lie algebra over a
   principal ideal domain, the Killing form of the ambient algebra restricts to that of the ideal.
 * `LieIdeal.forall_killingForm_neg_iff`: on a Lie ideal of a finite-dimensional Lie algebra over
   an ordered field, the Killing form of the ambient algebra is negative definite exactly when the
   ideal's own Killing form is.
+* `LieEquiv.forall_killingForm_neg_iff`: equivalent Lie algebras over an ordered ring have negative
+  definite Killing forms together. `LieEquiv.forall_killingForm_lieIdealMap_neg_iff` is the same for
+  a Lie ideal and its image, each with its own Killing form.
 * `LieEquiv.forall_killingForm_map_neg_iff`: an equivalence of Lie algebras over an ordered field
   carries a Lie ideal on which the Killing form is negative definite to one on which the Killing
   form of the target is negative definite, and conversely.
@@ -144,6 +150,14 @@ theorem killingForm_apply_apply_coe [Module.Free R L] [Module.Finite R L] [IsDom
     killingForm R L x y = killingForm R I x y :=
   (LinearMap.congr_fun₂ (killingForm_eq (I := I)) x y).symm
 
+/-- An ideal of a Lie algebra over a field with nondegenerate Killing form that meets a Cartan
+subalgebra trivially is zero. -/
+theorem eq_bot_of_disjoint_cartan {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    [IsKilling K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra] {J : LieIdeal K L}
+    (hJ : Disjoint J.toSubmodule H.toSubmodule) : J = ⊥ :=
+  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
+  eq_bot_of_isCompl_of_disjoint_cartan J.isCompl_killingCompl hJ
+
 end LieIdeal
 
 namespace LieIdeal
@@ -163,6 +177,29 @@ end LieIdeal
 namespace LieEquiv
 
 open LieAlgebra LieModule
+
+section OrderedRing
+
+variable {K L L' : Type*} [CommRing K] [Preorder K] [LieRing L] [LieAlgebra K L] [LieRing L']
+  [LieAlgebra K L']
+
+/-- Equivalent Lie algebras over an ordered ring have negative definite Killing forms together. -/
+theorem forall_killingForm_neg_iff (e : L ≃ₗ⁅K⁆ L') :
+    (∀ y : L', y ≠ 0 → killingForm K L' y y < 0) ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 :=
+  e.surjective.forall.trans <| by simp
+
+/-- An equivalence of Lie algebras over an ordered ring preserves negative definiteness of the
+Killing form of a Lie ideal: the Killing form of the Lie algebra `I.map e` is negative definite
+exactly when the Killing form of the Lie algebra `I` is. For the restrictions of the Killing forms
+of the ambient Lie algebras see `LieEquiv.forall_killingForm_map_neg_iff`. -/
+theorem forall_killingForm_lieIdealMap_neg_iff (e : L ≃ₗ⁅K⁆ L') (I : LieIdeal K L) :
+    (∀ y : I.map e.toLieHom, y ≠ 0 → killingForm K (I.map e.toLieHom) y y < 0) ↔
+      ∀ x : I, x ≠ 0 → killingForm K I x x < 0 :=
+  forall_killingForm_neg_iff <| e.ofSubalgebras I.toLieSubalgebra
+    (I.map e.toLieHom).toLieSubalgebra <|
+      LieSubalgebra.toSubmodule_injective (I.coe_map_of_surjective e.surjective).symm
+
+end OrderedRing
 
 /-- An equivalence of Lie algebras over an ordered field preserves negative definiteness of the
 Killing form on Lie ideals: the Killing form of `L'` is negative definite on the image of `I`

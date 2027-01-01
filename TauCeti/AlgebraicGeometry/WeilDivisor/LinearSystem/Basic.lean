@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Basic
+public import Mathlib.Data.Set.Card
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Kernel
+-- Proof-only: a preimage under a surjective homomorphism is counted by the set and the kernel.
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # Complete linear systems of Weil divisors
@@ -21,19 +24,23 @@ the set of *effective* divisors linearly equivalent to `D`:
 
 Classically `|D|` is the set of effective divisors of the form `D + div f` for a rational function
 `f` with `D + div f ≥ 0`; its members are the effective divisors in the linear equivalence class of
-`D`, and the associated projective space is `ℙ(L(D))` for the Riemann–Roch space `L(D)`. The
-vector-space structure of `L(D)` needs coherent cohomology, so it is not built here; this file
+`D`, and the associated projective space is `ℙ(L(D))` for the Riemann–Roch space `L(D)`. An abstract
+order system has no addition of functions, so the vector space `L(D)` is not built here; this file
 supplies the set `|D|`, its description in terms of principal divisors, and the facts that make it
-well behaved: it depends only on the divisor class of `D`, every member shares the class and hence —
-when principal divisors have weighted degree zero — the weighted degree of `D`, a divisor of
-negative weighted degree has empty linear system, and a weighted-degree-zero divisor has only the
-zero effective representative.
+well behaved: it depends only on the divisor class of `D`, and every member shares that class. When
+principal divisors have weighted degree zero, every member also has the weighted degree of `D`; if
+moreover the weights are nonnegative, a divisor of negative weighted degree has empty linear system,
+and if the weights are positive, the only possible member of `|D|` for `D` of weighted degree zero
+is the zero divisor.
 
 Those facts are stated at the weighted level, for a weight `w : X → ℤ`, and are not restated for
 the unweighted `degree`. The unweighted statements are the constant weight `w = fun _ => 1`, where
 `weightedDegree_one_eq_degree` — a `simp` lemma — identifies `weightedDegree (fun _ => 1)` with
 `degree`, so a `degree`-shaped goal is reached from the weighted lemma by supplying that weight and
 normalising with it.
+
+The file also counts `|D|`: the functions `f` with `D + div f ≥ 0` are as many as the members of
+`|D|` times the functions with trivial divisor.
 
 This file reuses Tau Ceti's `WeilDivisor` and `OrderSystem` API and Mathlib's `Set` and
 quotient-group machinery; no external mathematics is vendored.
@@ -104,6 +111,28 @@ lemma mem_completeLinearSystem_iff_exists_principalDivisor {D E : WeilDivisor X}
     refine ⟨-g, ?_⟩
     rw [map_neg, hg, sub_add_cancel_left]
 
+/-- **Counting a complete linear system**: the number of functions `g` with `D + div g` effective
+is `#|D|` times the number of functions with trivial divisor. Infinite sets are counted as zero, so
+no finiteness is needed. -/
+lemma ncard_setOf_nonneg_add_principalDivisor (D : WeilDivisor X) :
+    {g : G | 0 ≤ D + S.principalDivisor g}.ncard =
+      (S.completeLinearSystem D).ncard * Nat.card S.principalKernel := by
+  -- `g ↦ D + div g` maps these functions onto `|D|`, with fibres the cosets of the kernel; `τ` is
+  -- the injective translation by `D` on the principal divisors.
+  let τ : S.principalDivisor.range → WeilDivisor X := fun P ↦ D + P
+  have hτ : (τ ⁻¹' S.completeLinearSystem D).ncard = (S.completeLinearSystem D).ncard := by
+    refine Set.ncard_preimage_of_injective_subset_range
+      ((add_right_injective D).comp Subtype.val_injective) fun E hE ↦ ?_
+    obtain ⟨-, g, rfl⟩ := S.mem_completeLinearSystem_iff_exists_principalDivisor.mp hE
+    exact ⟨S.principalDivisor.rangeRestrict g, by simp [τ]⟩
+  have hpre : S.principalDivisor.rangeRestrict ⁻¹' (τ ⁻¹' S.completeLinearSystem D) =
+      {g : G | 0 ≤ D + S.principalDivisor g} := by
+    ext g
+    simp [τ, mem_completeLinearSystem_iff_exists_principalDivisor, -mem_completeLinearSystem]
+  rw [← hpre, ← hτ, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq,
+    AddMonoidHom.natCard_preimage_of_surjective _ S.principalDivisor.rangeRestrict_surjective,
+    AddMonoidHom.ker_rangeRestrict]
+
 /-- The complete linear system depends only on the divisor class: linearly equivalent divisors
 have the same complete linear system. -/
 lemma completeLinearSystem_eq_of_divisorClass_eq {D D' : WeilDivisor X}
@@ -129,7 +158,9 @@ lemma mem_completeLinearSystem_zero {E : WeilDivisor X} :
 
 When principal divisors have weighted degree zero (the geometric fact that a rational function
 has as many zeros as poles, counted with residue-field degrees), the weighted degree is
-constant on a complete linear system, so a negative-degree divisor has none. -/
+constant on a complete linear system. If the weights are also nonnegative, effective divisors have
+nonnegative weighted degree, so the complete linear system of a divisor of negative weighted degree
+is empty. -/
 
 /-- When principal divisors have weighted degree zero, every member of `|D|` has the same
 weighted degree as `D`. -/

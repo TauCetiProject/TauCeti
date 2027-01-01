@@ -16,6 +16,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Algebra.Star.Pi
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Data.Sym.Card
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -39,12 +40,19 @@ For a symmetric integer matrix `A` and an integer vector `m`, the quadratic form
 because the summand is symmetric under swapping the indices, and `mᵢ² ≡ mᵢ` modulo two. In
 particular `∑ᵢ mᵢ aᵢᵢ` is even whenever `mᵀ A m = 0`, for instance whenever `A m = 0`.
 
-A symmetric idempotent matrix fixes each of its rows, since each row is also a column.
+A symmetric idempotent matrix fixes each of its rows, since each row is also a column. A
+symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its action.
+A finite sum of symmetric matrices is symmetric.
 
 If a symmetric matrix over an ordered ring has nonpositive off-diagonal entries and constant row
 sums `d` on a block `O`, the Laplacian identity
 `∑_{i, i' ∈ O} A i i' (sᵢ - sᵢ')² = 2 (d ∑ sᵢ² - ∑_{i, i' ∈ O} sᵢ A i i' sᵢ')` bounds the quadratic
 form on `O` below by `d ∑ sᵢ²`.
+
+For a symmetric matrix `M` over a commutative ring and vectors `a`, `ψ`, the form of `M` at the
+entrywise product `a ψ` differs from `(a a ψ)ᵀ M ψ` by half of `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y`,
+the identity of Duval and Reiner; when `M ψ = θ ψ`, `(a a ψ)ᵀ M ψ` is `θ` times the squared norm of
+`a ψ`, and the signs of the terms control the form of `M` on vectors `a ψ`.
 
 A symmetric matrix whose entries are divisible by `c` is `c • F` for a symmetric `F`; if its
 diagonal entries are also divisible by `2 * c`, it is `c • (D + Dᵀ)`, the shape in which even
@@ -73,14 +81,21 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 ## Main results
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
+* `Matrix.IsSymm.sum`: a finite sum of symmetric matrices is symmetric.
 * `Function.Even.isSymm_of_sub`: for an even function `γ` the matrix `(γ(xᵢ - xⱼ))` is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul`: for symmetric `H`, transposition
+  takes an eigenvector `X` of `X ↦ H * X - X * H` to an eigenvector for the opposite eigenvalue.
 * `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
 * `Matrix.IsSymm.of_mul_eq_smul_one`: if `G` is symmetric and `G * H = a • 1` with `a` regular,
   then `H` is symmetric.
 * `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
+* `Matrix.transpose_inv_eq_smul_iff`: an invertible matrix satisfies `Cᵀ = ε C` exactly when its
+  inverse does.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
+* `Matrix.IsSymm.sub_smul_dotProduct_mulVec_sub_smul`: the bilinear form of a symmetric matrix on
+  the residuals of two vectors after projection along a third.
 * `Matrix.IsSymm.add_mulVec_dotProduct_inv_mulVec_add_mulVec`: for an invertible symmetric `A`,
   `(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`.
 * `Matrix.IsSymm.dotProduct_eq_zero_of_mem_eigenspace`: distinct eigenspaces of a symmetric matrix
@@ -89,9 +104,13 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
   matrix then `∑ᵢ mᵢ aᵢᵢ` is even if and only if `mᵀ A m` is.
 * `Matrix.IsSymm.even_sum_mul_diag_of_dotProduct_mulVec_eq_zero`: if `A` is a symmetric integer
   matrix and `mᵀ A m = 0`, then `∑ᵢ mᵢ aᵢᵢ` is even.
+* `Matrix.IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero`: a symmetric matrix kills a vector
+  exactly when the vector is orthogonal to the range of its action.
 * `Matrix.IsSymm.mulVec_row_of_isIdempotentElem`: a symmetric idempotent matrix fixes its rows.
 * `Matrix.IsSymm.mul_sum_sq_le`: with nonpositive off-diagonal entries and constant row sums `d`
   on a block `O`, `d ∑_{i ∈ O} sᵢ² ≤ ∑_{i, i' ∈ O} sᵢ A i i' sᵢ'`.
+* `Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul`: for symmetric `M`,
+  `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y = 2 ((a a ψ)ᵀ M ψ - (a ψ)ᵀ M (a ψ))`.
 * `Matrix.IsSymm.exists_eq_smul`: a symmetric matrix with entries divisible by `c` is `c • F` for a
   symmetric `F`.
 * `Matrix.IsSymm.exists_eq_smul_add_transpose`: a symmetric matrix with entries divisible by `c`
@@ -116,6 +135,13 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq`: for a
   congruence `Jᵀ * G' * J = G` with `G'` symmetric, pairing with `v` through `G' * J` is the
   Hermitian product with a vector of the same norm.
+
+## References
+
+* A. M. Duval and V. Reiner, *Perron–Frobenius type results and discrete versions of nodal domain
+  theorems*, Linear Algebra Appl. 294 (1999), 259–268.
+* K. Naderi and K. Pankrashkin, *Introduction to Spectral Graph Theory*, Compact Textbooks in
+  Mathematics, Birkhäuser, 2025, Lemma 3.3.4.
 -/
 
 public section
@@ -128,6 +154,19 @@ open Finset
 theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
     (vecMulVec v v).IsSymm :=
   transpose_vecMulVec v v
+
+/-- If `H` is symmetric and `X` is an eigenvector of the commutator with `H`, then `Xᵀ` is an
+eigenvector for the opposite eigenvalue. -/
+theorem IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul {n R S : Type*} [Fintype n]
+    [AddCommGroup R] [CommMagma R] [SMul S R] {H X : Matrix n n R} (hH : H.IsSymm) {c : S}
+    (h : H * X - X * H = c • X) : H * Xᵀ - Xᵀ * H = -(c • Xᵀ) := by
+  rw [← transpose_smul, ← h, transpose_sub, transpose_mul, transpose_mul, hH.eq, neg_sub]
+
+/-- A finite sum of symmetric matrices is symmetric. -/
+theorem IsSymm.sum {ι R n : Type*} [AddCommMonoid R] {s : Finset ι} {A : ι → Matrix n n R}
+    (hA : ∀ i ∈ s, (A i).IsSymm) : (∑ i ∈ s, A i).IsSymm := by
+  rw [Matrix.IsSymm, Matrix.transpose_sum]
+  exact Finset.sum_congr rfl fun i hi => (hA i hi).eq
 
 /-- For an even `γ` and points `x : ι → G`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
 theorem _root_.Function.Even.isSymm_of_sub {G R ι : Type*} [SubtractionMonoid G] {γ : G → R}
@@ -173,6 +212,20 @@ theorem isSymm_mul_nonsing_inv_of_transpose_mul_eq {n R : Type*} [Fintype n] [De
     _ = N * M⁻¹ := by
         rw [← h, ← Matrix.mul_assoc, nonsing_inv_mul _ hMT, Matrix.one_mul]
 
+/-- An invertible matrix `C` satisfies `Cᵀ = ε C` exactly when its inverse does. For `ε = 1` and
+`ε = -1` these are the symmetric and the skew-symmetric matrices. -/
+theorem transpose_inv_eq_smul_iff {I R : Type*} [CommRing R] [DecidableEq I] [Fintype I]
+    {C : Matrix I I R} (hC : IsUnit C) {ε : R} : C⁻¹ᵀ = ε • C⁻¹ ↔ Cᵀ = ε • C := by
+  have key {D : Matrix I I R} (hD : IsUnit D) (h : Dᵀ = ε • D) : D⁻¹ᵀ = ε • D⁻¹ := by
+    have hdet := (isUnit_iff_isUnit_det D).mp hD
+    have h1 : ε • D⁻¹ᵀ * D = 1 := by
+      rw [Matrix.smul_mul, ← Matrix.mul_smul, ← h, ← transpose_mul, mul_nonsing_inv _ hdet,
+        transpose_one]
+    simpa using congrArg transpose (inv_eq_left_inv h1)
+  refine ⟨fun h ↦ ?_, key hC⟩
+  simpa [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det C).mp hC)] using
+    key (isUnit_nonsing_inv_iff.mpr hC) h
+
 /-- Expanding the quadratic form of a symmetric matrix at a sum. -/
 theorem IsSymm.add_dotProduct_mulVec_add {ι R : Type*} [Fintype ι] [CommSemiring R]
     {A : Matrix ι ι R} (hA : A.IsSymm) (x y : ι → R) :
@@ -187,6 +240,18 @@ theorem IsSymm.sub_dotProduct_mulVec_sub {ι R : Type*} [Fintype ι] [CommRing R
     (x - y) ⬝ᵥ A *ᵥ (x - y) = x ⬝ᵥ A *ᵥ x + y ⬝ᵥ A *ᵥ y - 2 * (x ⬝ᵥ A *ᵥ y) := by
   rw [sub_eq_add_neg, hA.add_dotProduct_mulVec_add, mulVec_neg, neg_dotProduct, dotProduct_neg,
     dotProduct_neg, neg_neg]
+  ring
+
+/-- The bilinear form of a symmetric matrix on the residuals of `x` and `y` after projection along a
+vector `v` with `vᵀ A v ≠ 0`. -/
+theorem IsSymm.sub_smul_dotProduct_mulVec_sub_smul {ι K : Type*} [Fintype ι] [Field K]
+    {A : Matrix ι ι K} (hA : A.IsSymm) {v : ι → K} (hv : v ⬝ᵥ A *ᵥ v ≠ 0) (x y : ι → K) :
+    (x - ((v ⬝ᵥ A *ᵥ x) / (v ⬝ᵥ A *ᵥ v)) • v) ⬝ᵥ
+        A *ᵥ (y - ((v ⬝ᵥ A *ᵥ y) / (v ⬝ᵥ A *ᵥ v)) • v) =
+      ((v ⬝ᵥ A *ᵥ v) * (x ⬝ᵥ A *ᵥ y) - (v ⬝ᵥ A *ᵥ x) * (v ⬝ᵥ A *ᵥ y)) / (v ⬝ᵥ A *ᵥ v) := by
+  simp only [mulVec_sub, mulVec_smul, dotProduct_sub, sub_dotProduct, dotProduct_smul,
+    smul_dotProduct, smul_eq_mul, hA.dotProduct_mulVec_comm (x := x) (y := v)]
+  field_simp
   ring
 
 /-- Translating `x` by `A y` in the quadratic form of the inverse of an invertible symmetric
@@ -263,6 +328,18 @@ theorem IsSymm.mulVec_row_of_isIdempotentElem {ι R : Type*} [Fintype ι] [Semir
     rw [mulVec_single_one, col_apply, hS.apply]
   rw [← hcol, mulVec_mulVec, hI.eq]
 
+/-- A symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its
+action. -/
+theorem IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero {ι R : Type*} [Fintype ι]
+    [CommSemiring R] {P : Matrix ι ι R} (hP : P.IsSymm) (z : ι → R) :
+    P *ᵥ z = 0 ↔ ∀ f ∈ LinearMap.range P.mulVecLin, z ⬝ᵥ f = 0 := by
+  constructor
+  · rintro hz _ ⟨u, rfl⟩
+    rw [mulVecLin_apply, hP.dotProduct_mulVec_comm, hz, dotProduct_zero]
+  · refine fun h => dotProduct_eq_zero_iff.mp fun u => ?_
+    rw [dotProduct_comm, hP.dotProduct_mulVec_comm]
+    exact h _ ⟨u, rfl⟩
+
 /-- **A Laplacian bound on a block with constant row sums.** If a symmetric matrix `A` over an
 ordered commutative ring has nonpositive off-diagonal entries and constant row sums `d` on a
 finite set `O` of indices, then `d ∑_{i ∈ O} sᵢ² ≤ ∑_{i, i' ∈ O} sᵢ A i i' sᵢ'`. Twice the
@@ -291,6 +368,36 @@ theorem IsSymm.mul_sum_sq_le {ι R : Type*} [CommRing R] [LinearOrder R] [IsStri
       · simp
       · exact mul_nonpos_of_nonpos_of_nonneg (hoff i i' h) (sq_nonneg _)
   linarith
+
+/-- **The form of a symmetric matrix at a product.** For a symmetric matrix `M` over a commutative
+ring and vectors `a`, `ψ`, the sum `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y` is twice the difference
+between `(a a ψ)ᵀ M ψ` and the form `(a ψ)ᵀ M (a ψ)` of `M` at the entrywise product `a ψ`. When
+`M ψ = θ ψ`, the first term is `θ` times the squared norm of `a ψ`. This is the identity of
+Duval and Reiner (1999), Lemma 3.3.4 of Naderi and Pankrashkin (2025); see the references in the
+module docstring. -/
+theorem IsSymm.sum_sum_mul_sub_sq_mul_mul {n R : Type*} [Fintype n] [CommRing R]
+    {M : Matrix n n R} (hM : M.IsSymm) (a ψ : n → R) :
+    ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
+      2 * ((a * a * ψ) ⬝ᵥ M *ᵥ ψ - (a * ψ) ⬝ᵥ M *ᵥ (a * ψ)) := by
+  -- The terms `a y ^ 2` contribute as much as the terms `a x ^ 2`, by the symmetry of `M`.
+  have h : ∑ x, ∑ y, M x y * a y ^ 2 * (ψ x * ψ y) =
+      ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by rw [hM.apply]; ring
+  have h₁ : (a * a * ψ) ⬝ᵥ M *ᵥ ψ = ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) := by
+    simp only [dotProduct, mulVec, Pi.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  have h₂ : (a * ψ) ⬝ᵥ M *ᵥ (a * ψ) = ∑ x, ∑ y, M x y * (a x * ψ x) * (a y * ψ y) := by
+    simp only [dotProduct, mulVec, Pi.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  have hexp : ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
+      ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) + ∑ x, ∑ y, M x y * a y ^ 2 * (ψ x * ψ y) -
+        2 * ∑ x, ∑ y, M x y * (a x * ψ x) * (a y * ψ y) := by
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  rw [hexp, h, h₁, h₂]
+  ring
+
 
 /-- A symmetric matrix all of whose entries are divisible by `c` is `c • F` for a symmetric
 matrix `F`. -/
