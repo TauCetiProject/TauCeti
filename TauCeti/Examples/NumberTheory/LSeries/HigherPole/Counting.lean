@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LSeries.Summatory.Mellin
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
 import TauCeti.NumberTheory.LSeries.Convolution
 import TauCeti.NumberTheory.LSeries.HigherPole.DivisorSum
 import TauCeti.NumberTheory.LSeries.HigherPole.Perturbation
@@ -61,12 +62,6 @@ open scoped Topology ArithmeticFunction.sigma ArithmeticFunction.zeta LSeries.no
 
 namespace TauCeti.HigherPoleTauberian.Examples
 
-/-- The summatory function with the coefficient at `0` suppressed is the sum over `1, …, ⌊X⌋₊`. -/
-private theorem summatory_ite_eq_sum_Icc (c : ℕ → ℝ) (X : ℝ) :
-    summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else c n) X = ∑ n ∈ Icc 1 ⌊X⌋₊, c n := by
-  rw [summatory_id_eq_sum_Icc (by simp)]
-  exact sum_congr rfl fun n hn ↦ by grind
-
 /-! ### The counting function of `δ` and the condition `0 < Re s` -/
 
 /-- The logarithmic counting function `t ↦ S_δ(eᵗ)` of `δ` is `1` on `[0, ∞)`. -/
@@ -98,7 +93,7 @@ theorem not_forall_hasLaplace_logSummatory :
 /-- The count of the constant sequence `1` is `⌊X⌋₊`. -/
 theorem summatory_one_eq_floor (X : ℝ) :
     summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else (1 : ℝ)) X = ⌊X⌋₊ := by
-  simp [summatory_ite_eq_sum_Icc]
+  simp [summatory_id_ite_eq_sum_Icc]
 
 /-- Delange's counting theorem for the constant sequence `1`, whose series is `ζ(s)`, gives
 `S(X) / X → 1`. -/
@@ -114,7 +109,7 @@ theorem tendsto_summatory_one_div :
 theorem summatory_natCast_eq (X : ℝ) :
     summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else (n : ℝ)) X =
       ⌊X⌋₊ * (⌊X⌋₊ + 1) / 2 := by
-  rw [summatory_ite_eq_sum_Icc]
+  rw [summatory_id_ite_eq_sum_Icc]
   induction ⌊X⌋₊ with
   | zero => simp
   | succ m ih =>
@@ -152,7 +147,7 @@ theorem tendsto_summatory_inv_natCast_atTop :
       atTop atTop := by
   refine tendsto_atTop_mono' atTop ?_ Real.tendsto_log_atTop
   filter_upwards [eventually_ge_atTop 0] with X hX
-  rw [summatory_ite_eq_sum_Icc]
+  rw [summatory_id_ite_eq_sum_Icc]
   simpa [harmonic_eq_sum_Icc] using log_le_harmonic_floor X hX
 
 /-- **`0 < a` cannot be dropped** from `delangeDirichlet_positiveAbscissa`. The sequence `1 / n` is
@@ -186,14 +181,11 @@ theorem tendsto_summatory_sigma_zero_div :
     Tendsto (fun X : ℝ ↦
       summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else (σ 0 n : ℝ)) X / (X * Real.log X))
       atTop (𝓝 1) := by
-  have hσ : (ζ ^ 2 : ArithmeticFunction ℕ) = σ 0 := by
-    rw [sq]
-    nth_rw 2 [← ArithmeticFunction.pow_zero_eq_zeta]
-    exact ArithmeticFunction.zeta_mul_pow_eq_sigma
   have h := ArithmeticFunction.tendsto_sum_Ioc_zeta_pow_succ_div 1
-  simp only [Nat.reduceAdd, hσ, pow_one, Nat.factorial_one, Nat.cast_one, inv_one] at h
+  simp only [Nat.reduceAdd, sq, ArithmeticFunction.zeta_mul_zeta, pow_one, Nat.factorial_one,
+    Nat.cast_one, inv_one] at h
   refine h.congr fun X ↦ ?_
-  rw [summatory_ite_eq_sum_Icc, ← Finset.Icc_add_one_left_eq_Ioc, zero_add]
+  rw [summatory_id_ite_eq_sum_Icc, ← Finset.Icc_add_one_left_eq_Ioc, zero_add]
 
 /-- **A finite change.** Adding `7` to the divisor function at `n = 1` keeps the limit of
 `S(X) / (X log X)` equal to `1`. -/
@@ -230,7 +222,7 @@ theorem tendsto_summatory_two_div :
   have h := tendsto_summatory_one_div.const_mul 2
   rw [mul_one] at h
   refine h.congr fun X ↦ ?_
-  simp only [summatory_ite_eq_sum_Icc, sum_const, nsmul_eq_mul, mul_one]
+  simp only [summatory_id_ite_eq_sum_Icc, sum_const, nsmul_eq_mul, mul_one]
   ring
 
 /-- **The pole orders must differ** in `tendsto_summatory_div_rpow_mul_log_pow_of_lowerPole`.
