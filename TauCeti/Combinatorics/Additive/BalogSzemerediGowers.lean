@@ -58,6 +58,19 @@ section Group
 
 variable {G : Type*} [Group G] [DecidableEq G]
 
+/-- An injective homomorphism preserves the multiplicative energy of two finite sets: it induces a
+bijection between the quadruples counted by the two energies. -/
+private theorem mulEnergy_image_of_injective {H : Type*} [Group H] [DecidableEq H] {f : H →* G}
+    (hf : Function.Injective f) (s t : Finset H) : Eₘ[s.image f, t.image f] = Eₘ[s, t] := by
+  simp only [mulEnergy_eq_card_filter]
+  refine (card_nbij (Prod.map (Prod.map f f) (Prod.map f f)) ?_
+    ((hf.prodMap hf).prodMap (hf.prodMap hf)).injOn ?_).symm
+  · simp +contextual [Set.MapsTo, ← map_mul, hf.eq_iff]
+  · rintro ⟨⟨_, _⟩, _, _⟩ h
+    simp only [coe_filter, mem_product, mem_image, Set.mem_ofPred_eq] at h
+    obtain ⟨⟨⟨⟨a, ha, rfl⟩, b, hb, rfl⟩, ⟨c, hc, rfl⟩, d, hd, rfl⟩, h⟩ := h
+    exact ⟨((a, b), c, d), by simpa [ha, hb, hc, hd, ← map_mul, hf.eq_iff] using h, rfl⟩
+
 /-- Two finite subsets of a group are the images of finite subsets of a countable subgroup, with the
 same multiplicative energy. -/
 private theorem exists_countable_subgroup_image_subtype_eq (A B : Finset G) :
@@ -69,15 +82,8 @@ private theorem exists_countable_subgroup_image_subtype_eq (A B : Finset G) :
       Subgroup.subset_closure (mem_coe.2 hx)
   obtain ⟨A₀, hA⟩ := subset_range_iff.1 fun x hx ↦ hH (mem_union_left B hx)
   obtain ⟨B₀, hB⟩ := subset_range_iff.1 fun x hx ↦ hH (mem_union_right A hx)
-  refine ⟨_, IsMulFG.countable _, A₀, B₀, hA, hB, ?_⟩
-  -- The inclusion of the subgroup is a bijection between the quadruples counted by the energies.
-  have hinj := (Subgroup.closure ((A ∪ B : Finset G) : Set G)).subtype_injective
-  generalize Subgroup.closure ((A ∪ B : Finset G) : Set G) = H at *
-  subst hA hB
-  rw [mulEnergy, mulEnergy, ← prodMap_image_product, ← prodMap_image_product,
-    ← prodMap_image_product, filter_image,
-    card_image_of_injective _ ((hinj.prodMap hinj).prodMap (hinj.prodMap hinj))]
-  simp only [Prod.map_fst, Prod.map_snd, ← map_mul, hinj.eq_iff]
+  exact ⟨_, IsMulFG.countable _, A₀, B₀, hA, hB, (congrArg₂ mulEnergy hA hB).symm.trans
+    (mulEnergy_image_of_injective (Subgroup.subtype_injective _) A₀ B₀)⟩
 
 /-- **The Balog–Szemerédi–Gowers theorem.** Let `A` and `B` be finite subsets of a group with large
 multiplicative energy: `#A ^ (3 / 2) * #B ^ (3 / 2) ≤ K * Eₘ[A, B]`, where `1 ≤ K`. Then there are
