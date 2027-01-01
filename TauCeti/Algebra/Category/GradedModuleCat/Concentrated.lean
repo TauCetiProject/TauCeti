@@ -20,20 +20,24 @@ Such modules are the test targets for detecting the generating degrees of minima
 projective resolution terms via Ext. The algebra itself need not be nonnegatively graded.
 For a decomposed graded algebra, every scalar acts through its degree-zero component, so a
 linear map over the degree-zero subalgebra between two modules concentrated in the same degree
-is a graded map over the original algebra, and any finitely generated `A`-module concentrated in
-one degree is finite over `k` whenever `𝒜 0` is finite over `k` (`finite_of_concentrated`).
+is a graded map over the original algebra. Restriction therefore identifies the endomorphism
+ring of a concentrated module with its endomorphism ring over the degree-zero subalgebra
+(`endEquivGradeZero`). Any finitely generated `A`-module concentrated in one degree is finite
+over `k` whenever `𝒜 0` is finite over `k` (`finite_of_concentrated`).
 
 ## References
 
 * A. Beilinson, V. Ginzburg and W. Soergel, *Koszul duality patterns in representation theory*,
   Section 1.2, for the concentrated targets of the diagonal Ext criterion.
+* The endomorphism ring identification is adapted from the unpublished AugmentationEnd by
+  The Tau Ceti contributors.
 -/
 
 public section
 
 namespace TauCeti.GradedModuleCat
 
-open _root_.DirectSum
+open CategoryTheory _root_.DirectSum
 
 universe uk uA v
 
@@ -141,6 +145,38 @@ theorem ofGradeZeroLinearMapOfConcentrated_apply [GradedAlgebra 𝒜]
     (hN : ∀ q, q ≠ p → N.grading.piece q = ⊥)
     (f : M →ₗ[SetLike.GradeZero.subalgebra 𝒜] N) (x : M) :
     (ofGradeZeroLinearMapOfConcentrated hM hN f).hom x = f x := (rfl)
+
+section Endomorphisms
+
+variable [GradedAlgebra 𝒜] (M : GradedModuleCat.{v} 𝒜) {p : ℤ}
+  (hc : ∀ q, q ≠ p → M.grading.piece q = ⊥)
+
+/-- Endomorphisms of a module concentrated in a single degree are exactly its endomorphisms
+over the degree-zero ring, with their usual composition product. -/
+noncomputable def endEquivGradeZero :
+    End M ≃+* Module.End (SetLike.GradeZero.subalgebra 𝒜) M where
+  toFun f := f.asHom.hom.restrictScalars _
+  invFun f := End.of (ofGradeZeroLinearMapOfConcentrated hc hc f)
+  left_inv f := End.ext (hom_ext (LinearMap.ext fun x => by
+    rw [ofGradeZeroLinearMapOfConcentrated_apply, LinearMap.restrictScalars_apply]))
+  right_inv f := LinearMap.ext fun x => by
+    rw [LinearMap.restrictScalars_apply, ofGradeZeroLinearMapOfConcentrated_apply]
+  map_mul' f g := by
+    simp only [End.mul_asHom, hom_comp, LinearMap.restrictScalars_comp, Module.End.mul_eq_comp]
+  map_add' f g := by
+    simp only [End.add_asHom, hom_add, LinearMap.restrictScalars_add]
+
+/-- Restricting the scalar action leaves the underlying function unchanged. -/
+@[simp] theorem endEquivGradeZero_apply (f : End M) (x : M) :
+    endEquivGradeZero M hc f x = f.asHom.hom x := (rfl)
+
+/-- Every degree-zero-linear endomorphism lifts with its original action on elements. -/
+@[simp] theorem endEquivGradeZero_symm_apply
+    (f : Module.End (SetLike.GradeZero.subalgebra 𝒜) M) (x : M) :
+    ((endEquivGradeZero M hc).symm f).asHom.hom x = f x :=
+  ofGradeZeroLinearMapOfConcentrated_apply hc hc f x
+
+end Endomorphisms
 
 /-- Over a decomposed graded algebra whose degree-zero piece is finite over `k`, any finitely
 generated `A`-module concentrated in one internal degree is finite over `k`. -/

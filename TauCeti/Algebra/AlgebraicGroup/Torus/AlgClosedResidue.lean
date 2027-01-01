@@ -142,7 +142,7 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   let : Algebra E M := (IntermediateField.inclusion le_sup_right).toAlgebra
   have : IsScalarTower K E M := .of_algebraMap_eq fun x ↦ rfl
   have : IsGalois L M := .tower_top_of_isGalois K L M
-  have := hT.isMulTorsionFree_characterGroup M
+  have := TorusCommHopfAlgCat.isMulTorsionFree_characterGroup ⟨T, hT⟩ M
   have hsplit : MultiplicativeType.SplitsOver K M T :=
     span_groupLike_eq_top_of_scalarTower hE
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c
