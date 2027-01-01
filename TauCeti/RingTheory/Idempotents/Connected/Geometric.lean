@@ -60,6 +60,8 @@ The scheme-theoretic counterparts, for schemes in a single universe, are
   rational point is geometrically connected.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_forall_field`: the tensor product of a
   connected algebra and a geometrically connected algebra is connected.
+* `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_tower`: connectedness descends along an
+  extension of the residue field of a fibre.
 
 ## References
 
@@ -200,5 +202,18 @@ theorem connectedSpace_primeSpectrum_tensorProduct_of_forall_field
     exact TopologicalSpace.Opens.ext (Set.image_eq_empty.mp (by rw [← hcompl, h, Set.compl_univ]))
 
 end TensorProduct
+
+/-- Let `R → k → K` be a tower with fields `k ⊆ K`, and let `A` be a commutative `R`-algebra. If the
+spectrum of `K ⊗[R] A` is connected, then so is that of `k ⊗[R] A`. -/
+theorem connectedSpace_primeSpectrum_tensorProduct_of_tower (R k K A : Type*) [CommRing R]
+    [Field k] [Field K] [CommRing A] [Algebra R k] [Algebra R K] [Algebra k K] [IsScalarTower R k K]
+    [Algebra R A] [ConnectedSpace (PrimeSpectrum (K ⊗[R] A))] :
+    ConnectedSpace (PrimeSpectrum (k ⊗[R] A)) := by
+  have : ConnectedSpace (PrimeSpectrum (K ⊗[k] (k ⊗[R] A))) :=
+    (PrimeSpectrum.homeomorphOfRingEquiv
+      (Algebra.TensorProduct.cancelBaseChange R k k K A).toRingEquiv).connectedSpace_iff.mpr ‹_›
+  exact (Algebra.TensorProduct.includeRight : k ⊗[R] A →ₐ[k] K ⊗[k] (k ⊗[R] A)).toRingHom
+    |>.connectedSpace_primeSpectrum_of_injective
+      (Algebra.TensorProduct.includeRight_injective (algebraMap k K).injective)
 
 end TauCeti

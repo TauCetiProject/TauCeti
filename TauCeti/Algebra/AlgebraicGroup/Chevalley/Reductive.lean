@@ -30,6 +30,8 @@ over arbitrary fields and of the base changes to arbitrary rings are
 
 ## Main results
 
+* `TauCeti.DynkinType.ChevalleyDatum.connectedSpace_tensorProduct_coordinateHopfAlgebra`: its
+  geometric fibres are connected.
 * `TauCeti.DynkinType.ChevalleyDatum.reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra`: the
   group scheme of a Chevalley datum is reductive over `ℤ`.
 
@@ -51,16 +53,20 @@ attribute [local instance high] Algebra.toModule
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
+/-- The geometric fibres of the group scheme of a Chevalley datum are connected. -/
+theorem connectedSpace_tensorProduct_coordinateHopfAlgebra (k : Type) [Field k] [Algebra ℤ k]
+    [IsAlgClosed k] : ConnectedSpace (PrimeSpectrum (k ⊗[ℤ] D.coordinateHopfAlgebra)) := by
+  have : IsReduced (k ⊗[ℤ] D.coordinateHopfAlgebra) := isReduced_of_smooth k _
+  exact D.rootGroups.connectedSpace_baseChange_of_vanishingIdeal_eq_bot k <| by
+    rw [D.range_mapDomain_sup_iSup_range_rootPoints_eq_top,
+      Subgroup.map_top_of_surjective _ (MulEquiv.surjective _), HopfIdeal.vanishingIdeal_top]
+
 /-- **The group scheme of a Chevalley datum is a reductive group scheme over `ℤ`**: it is smooth,
 and its geometric fibres are connected reductive groups. -/
 theorem reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra :
     reductiveCommHopfAlgPropertyOver ℤ (FiniteTypeCommHopfAlgCat.of ℤ D.coordinateHopfAlgebra) := by
   refine D.rootGroups.reductiveCommHopfAlgPropertyOver_iff.mpr ⟨inferInstance, fun k _ _ _ ↦ ?_⟩
-  have : IsReduced (k ⊗[ℤ] D.coordinateHopfAlgebra) := isReduced_of_smooth k _
-  have : ConnectedSpace (PrimeSpectrum (k ⊗[ℤ] D.coordinateHopfAlgebra)) :=
-    D.rootGroups.connectedSpace_baseChange_of_vanishingIdeal_eq_bot k <| by
-      rw [D.range_mapDomain_sup_iSup_range_rootPoints_eq_top,
-        Subgroup.map_top_of_surjective _ (MulEquiv.surjective _), HopfIdeal.vanishingIdeal_top]
+  have := D.connectedSpace_tensorProduct_coordinateHopfAlgebra k
   exact .of_connectedSpace k _
 
 end TauCeti.DynkinType.ChevalleyDatum
