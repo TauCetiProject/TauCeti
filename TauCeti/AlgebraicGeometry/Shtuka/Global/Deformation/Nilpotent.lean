@@ -104,19 +104,18 @@ variable [IsSeparated f] [SmoothOfRelativeDimension 1 f]
 
 /-- Let `X` be separated and smooth of relative dimension one over `k`. Base change of global
 shtukas along an iterate of the `q`-power Frobenius of `S` is faithful. -/
-theorem faithful_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fin m}
+private theorem faithful_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fin m}
     {x' : I₀ → (S ⟶ Over.mk f)} (s : ℕ) {φ : S ⟶ S}
     (hφ : φ = (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom)
     (h : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j) :
     (baseChange (ha := ha) (n := n) φ h).Faithful := by
   induction s generalizing φ x with
   | zero =>
-    obtain rfl : φ = 𝟙 S := hφ.trans (congrArg End.asHom (pow_zero _))
+    obtain rfl : φ = 𝟙 S := by rw [hφ, pow_zero, End.one_asHom]
     exact faithful_baseChange_of_comp_eq (Category.comp_id _) h fun _ ↦ inferInstance
   | succ s ih =>
-    -- The product in `End S` is the composition in the other order, by definition.
     obtain rfl : φ = (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom ≫
-        qPowerFrobeniusOver k a ha S := hφ.trans (congrArg End.asHom (pow_succ' _ s))
+        qPowerFrobeniusOver k a ha S := by rw [hφ, pow_succ', End.mul_asHom]
     have h' := legsCompl_eq_preimage_of_comp_eq (x := x) c (qPowerFrobeniusOver k a ha S)
       fun _ ↦ rfl
     have := faithful_baseChange_of_comp_eq (ha := ha) (n := n) (c := c) (x := x) (c₀ := c)
@@ -208,7 +207,7 @@ theorem isEquivalence_baseChange_of_comp_eq (hr : r ≫ i = qPowerFrobeniusOver 
 
 /-- Base change of global shtukas without legs along an iterate of the `q`-power Frobenius of `S` is
 an equivalence. -/
-theorem isEquivalence_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fin m}
+private theorem isEquivalence_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fin m}
     {x' : I₀ → (S ⟶ Over.mk f)} (s : ℕ) {φ : S ⟶ S}
     (hφ : φ = (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom)
     (h : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
@@ -216,12 +215,11 @@ theorem isEquivalence_baseChange_of_eq_qPowerFrobeniusOver_pow {c' : I₀ → Fi
     (baseChange (ha := ha) (n := n) φ h).IsEquivalence := by
   induction s generalizing φ with
   | zero =>
-    obtain rfl : φ = 𝟙 S := hφ.trans (congrArg End.asHom (pow_zero _))
+    obtain rfl : φ = 𝟙 S := by rw [hφ, pow_zero, End.one_asHom]
     exact isEquivalence_baseChange_of_comp_eq (Category.comp_id _) (Category.id_comp _) h hU hU'
   | succ s ih =>
-    -- The product in `End S` is the composition in the other order, by definition.
     obtain rfl : φ = (End.of (qPowerFrobeniusOver k a ha S) ^ s).asHom ≫
-        qPowerFrobeniusOver k a ha S := hφ.trans (congrArg End.asHom (pow_succ' _ s))
+        qPowerFrobeniusOver k a ha S := by rw [hφ, pow_succ', End.mul_asHom]
     have := isEquivalence_baseChange_of_comp_eq (ha := ha) (n := n) (c₀ := c) (x₀ := x)
       (Category.id_comp (qPowerFrobeniusOver k a ha S)) (Category.comp_id _)
       (fun j ↦ hU j ▸ le_top) hU hU

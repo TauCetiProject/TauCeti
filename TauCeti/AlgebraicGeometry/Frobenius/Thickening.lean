@@ -47,6 +47,9 @@ only on the restriction of the point to a square-zero closed subscheme.
   along `F ^ n` is contained in `I ^ p ^ n`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_iterateFrobenius_eq_pow_of_locallyPrincipal`: it is
   equal to `I ^ p ^ n` if `I` is locally principal.
+* `AlgebraicGeometry.Scheme.exists_comp_eq_iterateFrobenius_comp_of_comap_ker_pow_eq_bot`: if the
+  ideal of a closed subscheme of `E` pulls back to a nilpotent ideal along `t : T ⟶ E`, then
+  `F ^ n ≫ t` factors through the subscheme for large `n`.
 * `AlgebraicGeometry.Scheme.exists_comp_eq_iterateFrobenius_of_ker_pow_eq_bot`: high iterates of `F`
   factor through a closed subscheme with nilpotent ideal sheaf.
 * `AlgebraicGeometry.Scheme.exists_comp_eq_qPowerFrobeniusOver_pow`,
@@ -122,17 +125,29 @@ theorem comap_iterateFrobenius_eq_pow_of_locallyPrincipal
 
 end IdealSheafData
 
+/-- Let `i : Z ⟶ E` be a closed immersion with ideal sheaf `I` and let `t : T ⟶ E` be a morphism
+such that the pullback of `I` along `t` has vanishing `N`-th power. If `N ≤ p ^ n`, the composite
+`F ^ n ≫ t` with the `n`-fold iterate of the absolute Frobenius of `T` factors through `i`. -/
+theorem exists_comp_eq_iterateFrobenius_comp_of_comap_ker_pow_eq_bot {T Z E : Scheme.{u}}
+    (hT : (p : Γ(T, ⊤)) = 0) (i : Z ⟶ E) [IsClosedImmersion i] (t : T ⟶ E) {N n : ℕ}
+    (hN : i.ker.comap t ^ N = ⊥) (hn : N ≤ p ^ n) :
+    ∃ r : T ⟶ Z, r ≫ i = T.iterateFrobenius p hT n ≫ t := by
+  have hle : i.ker ≤ (T.iterateFrobenius p hT n ≫ t).ker := by
+    rw [← IdealSheafData.map_bot (_ ≫ t), IdealSheafData.le_map_iff_comap_le,
+      IdealSheafData.comap_comp]
+    exact (IdealSheafData.comap_iterateFrobenius_le_pow hT _ n).trans
+      ((IdealSheafData.pow_le_pow_right _ hn).trans hN.le)
+  exact ⟨IsClosedImmersion.lift i _ hle, IsClosedImmersion.lift_fac _ _ _⟩
+
 /-- **Frobenius factors through infinitesimal thickenings.** Let `i : Z ⟶ X` be a closed immersion
 whose ideal sheaf `I` satisfies `I ^ N = 0`. The iterates `F ^ n` of the absolute Frobenius of `X`
 with `N ≤ p ^ n` factor through `i`. -/
 theorem exists_comp_eq_iterateFrobenius_of_ker_pow_eq_bot {Z X : Scheme.{u}}
     (hX : (p : Γ(X, ⊤)) = 0) (i : Z ⟶ X) [IsClosedImmersion i] {N n : ℕ} (hN : i.ker ^ N = ⊥)
     (hn : N ≤ p ^ n) : ∃ r : X ⟶ Z, r ≫ i = X.iterateFrobenius p hX n := by
-  have hle : i.ker ≤ (X.iterateFrobenius p hX n).ker := by
-    rw [← IdealSheafData.map_bot (X.iterateFrobenius p hX n), IdealSheafData.le_map_iff_comap_le]
-    exact (IdealSheafData.comap_iterateFrobenius_le_pow hX _ n).trans
-      ((IdealSheafData.pow_le_pow_right _ hn).trans hN.le)
-  exact ⟨IsClosedImmersion.lift i _ hle, IsClosedImmersion.lift_fac _ _ _⟩
+  simpa only [Category.comp_id] using
+    exists_comp_eq_iterateFrobenius_comp_of_comap_ker_pow_eq_bot hX i (𝟙 X)
+      (by rwa [IdealSheafData.comap_id]) hn
 
 /-- **The `q`-power Frobenius factors through infinitesimal thickenings.** Let `k` be a finite field
 with `q = p ^ a` elements and let `i : Z ⟶ X` be a closed immersion over `k` whose ideal sheaf `I`
@@ -189,14 +204,10 @@ theorem Hom.exists_comp_eq_iterateFrobenius_comp {T B E : Scheme.{u}}
     rw [IdealSheafData.support_comap]
     exact z'.range_subset_ker_support (ht' x)
   obtain ⟨n, hn⟩ := (z'.ker.comap t').isNilpotent_of_support_eq_top hK
-  have hle : z'.ker ≤ (T.iterateFrobenius p hT n ≫ t').ker := by
-    rw [← IdealSheafData.map_bot (_ ≫ t'), IdealSheafData.le_map_iff_comap_le,
-      IdealSheafData.comap_comp]
-    exact (IdealSheafData.comap_iterateFrobenius_le_pow hT _ n).trans
-      ((IdealSheafData.pow_le_pow_right _ (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le).trans
-        hn.le)
-  refine ⟨n, IsClosedImmersion.lift z' _ hle, (congrArg (_ ≫ ·) z.liftCoborder_ι).symm.trans ?_⟩
-  rw [IsClosedImmersion.lift_fac_assoc, Category.assoc, ht't]
+  obtain ⟨r, hr⟩ := exists_comp_eq_iterateFrobenius_comp_of_comap_ker_pow_eq_bot hT z' t'
+    (hn.trans IdealSheafData.zero_eq_bot) (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le
+  refine ⟨n, r, (congrArg (_ ≫ ·) z.liftCoborder_ι).symm.trans ?_⟩
+  rw [reassoc_of% hr, ht't]
 
 /-- Let `k` be a finite field with `q = p ^ a` elements, `S` a scheme over `k` and `X` a `k`-scheme.
 Let `j : T ⟶ T'` be the inclusion of the closed subscheme of an affine `S`-scheme `T'` defined by an

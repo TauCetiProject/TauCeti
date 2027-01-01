@@ -19,8 +19,9 @@ functor `TauCeti.AlgebraicGeometry.ModificationChain.pullbackWithLast` sends a c
 pullback and its last bundle, so that its fibres are the extensions of a chain with fixed last
 bundle.
 
-If `X` is the product of a curve with a test scheme, the extensions of a chain with fixed last
-bundle are the deformations of a point of an iterated Beilinson--Drinfeld Grassmannian.
+If `X` is the product of a curve with a test scheme and the prescribed last bundle is trivialized,
+which in general is possible only locally, the extensions of a chain with this last bundle are
+deformations of a point of an iterated Beilinson--Drinfeld Grassmannian.
 
 ## Main declarations
 

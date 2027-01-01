@@ -24,10 +24,13 @@ over `S₀`. This is the infinitesimal form of the vanishing of the derivative o
 Therefore a global shtuka over `S` is the same as a global shtuka over `S₀` together with an
 extension to `S` of its chain of modifications in which the last bundle is the given one
 (`TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_toDeformationDatum`). The Frobenius
-isomorphism does not appear in the extension problem. An extension of a chain of modifications with
-fixed last bundle is a deformation of a point of an iterated Beilinson--Drinfeld Grassmannian: this
-is the infinitesimal form of the statement that the Grassmannian is a local model of the stack of
-shtukas. The scheme `X` is arbitrary here.
+isomorphism does not appear in the extension problem. The scheme `X` is arbitrary here.
+
+This is motivated by the statement that the Beilinson--Drinfeld Grassmannian is a local model of the
+stack of shtukas on a curve. Points of the iterated Grassmannian are chains of modifications with a
+trivialization of the last bundle. So if `X` is a curve and the prescribed last bundle is
+trivialized, which in general is possible only locally, the extensions with this last bundle are
+deformations of such a point. The Grassmannian is not used in this file.
 
 Only the two factorizations of Frobenius are used, so the results are stated for morphisms `i` and
 `r` with these properties.
@@ -42,7 +45,7 @@ Only the two factorizations of Frobenius are used, so the results are stated for
   `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_toDeformationDatum`: shtukas over `S` are
   equivalent to deformation data;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.exists_baseChange_iso_iff`: a shtuka over `S₀` extends to
-  `S` exactly when its chain extends with the prescribed last bundle.
+  `S` exactly when its chain extends compatibly with the prescribed last bundle.
 
 ## References
 
@@ -231,7 +234,8 @@ theorem lastIso_inv (D : DeformationDatum (n := n) h hi) : D.lastIso.inv = D.iso
 theorem lastBundleIso_hom_comp_chainIso_hom_app_last (D : DeformationDatum (n := n) h hi) :
     (lastBundleIso hi D.fst).hom ≫ D.chainIso.hom.app (Fin.last m) =
       (FiniteLocallyFreeSheaf.pullback (baseChangeMap f i)).map D.lastIso.hom :=
-  -- The isomorphism in `pullbackWithLast` is the identity, by definition.
+  -- The isomorphisms of `toLastBundleExtension` and `pullbackWithLast` are
+  -- `(lastBundleIso hi D.fst).symm` and `Iso.refl _`, by definition.
   (Iso.eq_inv_comp _).mp ((Category.comp_id _).symm.trans D.iso.hom.w)
 
 /-- A deformation datum from a shtuka `E` over `S₀`, a chain `C` on `S × X`, an isomorphism `u` of
@@ -249,6 +253,8 @@ def mk (E : GlobalShtuka ha c₀ n x₀) (C : ModificationChain n (legsCompl c x
   fst := E
   snd := C
   iso := CategoricalPullback.mkIso u v
+    -- The isomorphisms of `toLastBundleExtension` and `pullbackWithLast` are
+    -- `(lastBundleIso hi E).symm` and `Iso.refl _`, by definition.
     ((Category.comp_id _).trans ((Iso.eq_inv_comp _).mpr w))
 
 section mk
@@ -275,8 +281,12 @@ second. -/
 @[reassoc]
 theorem hom_comp_chainIso_hom {D D' : DeformationDatum (n := n) h hi} (φ : D ⟶ D') :
     φ.fst.hom.hom ≫ D'.chainIso.hom =
-      D.chainIso.hom ≫ (ModificationChain.pullback (baseChangeMap f i) h).map φ.snd :=
-  congr(($φ.w).fst)
+      D.chainIso.hom ≫ (ModificationChain.pullback (baseChangeMap f i) h).map φ.snd := by
+  rw [chainIso_hom, chainIso_hom, ← toLastBundleExtension_map_fst hi,
+    ← ModificationChain.pullbackWithLast_map_fst]
+  -- This is the first component of `φ.w`: the objects in the composites are the first components of
+  -- the values of the two functors, which are the chains above by definition.
+  exact congr(($φ.w).fst)
 
 /-- On the last bundle, the second component of a morphism of deformation data is determined by the
 first component. -/
@@ -284,8 +294,12 @@ first component. -/
 theorem map_hom_app_zero_comp_lastIso_hom {D D' : DeformationDatum (n := n) h hi} (φ : D ⟶ D') :
     (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map (φ.fst.hom.hom.app 0) ≫
         D'.lastIso.hom =
-      D.lastIso.hom ≫ φ.snd.app (Fin.last m) :=
-  congr(($φ.w).snd)
+      D.lastIso.hom ≫ φ.snd.app (Fin.last m) := by
+  rw [lastIso_hom, lastIso_hom, ← toLastBundleExtension_map_snd hi,
+    ← ModificationChain.pullbackWithLast_map_snd (baseChangeMap f i) h]
+  -- This is the second component of `φ.w`: the objects in the composites are the second components
+  -- of the values of the two functors, which are the bundles above by definition.
+  exact congr(($φ.w).snd)
 
 /-- A morphism of deformation data from a morphism of shtukas over `S₀` and a compatible morphism of
 chains over `S`. -/
@@ -296,6 +310,8 @@ def homMk {D D' : DeformationDatum (n := n) h hi} (φ : D.fst ⟶ D'.fst) (u : D
       D'.lastIso.hom = D.lastIso.hom ≫ u.app (Fin.last m)) : D ⟶ D' where
   fst := φ
   snd := u
+  -- The components of the two sides are the sides of `h₁` and `h₂`, by the definitions of
+  -- `chainIso`, `lastIso` and of the values of the two functors on morphisms.
   w := CategoricalPullback.hom_ext h₁ h₂
 
 @[simp] theorem homMk_fst {D D' : DeformationDatum (n := n) h hi} (φ : D.fst ⟶ D'.fst)
@@ -303,6 +319,29 @@ def homMk {D D' : DeformationDatum (n := n) h hi} (φ : D.fst ⟶ D'.fst) (u : D
 
 @[simp] theorem homMk_snd {D D' : DeformationDatum (n := n) h hi} (φ : D.fst ⟶ D'.fst)
     (u : D.snd ⟶ D'.snd) (h₁) (h₂) : (homMk φ u h₁ h₂).snd = u := (rfl)
+
+/-- An isomorphism of deformation data from an isomorphism of shtukas over `S₀` and a compatible
+isomorphism of chains over `S`. -/
+def isoMk {D D' : DeformationDatum (n := n) h hi} (e : D.fst ≅ D'.fst) (u : D.snd ≅ D'.snd)
+    (h₁ : e.hom.hom.hom ≫ D'.chainIso.hom =
+      D.chainIso.hom ≫ (ModificationChain.pullback (baseChangeMap f i) h).map u.hom)
+    (h₂ : (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map (e.hom.hom.hom.app 0) ≫
+      D'.lastIso.hom = D.lastIso.hom ≫ u.hom.app (Fin.last m)) : D ≅ D' :=
+  CategoricalPullback.mkIso e u (homMk e.hom u.hom h₁ h₂).w
+
+section isoMk
+
+variable {D D' : DeformationDatum (n := n) h hi} (e : D.fst ≅ D'.fst) (u : D.snd ≅ D'.snd)
+
+@[simp] theorem isoMk_hom_fst (h₁) (h₂) : (isoMk e u h₁ h₂).hom.fst = e.hom := (rfl)
+
+@[simp] theorem isoMk_hom_snd (h₁) (h₂) : (isoMk e u h₁ h₂).hom.snd = u.hom := (rfl)
+
+@[simp] theorem isoMk_inv_fst (h₁) (h₂) : (isoMk e u h₁ h₂).inv.fst = e.inv := (rfl)
+
+@[simp] theorem isoMk_inv_snd (h₁) (h₂) : (isoMk e u h₁ h₂).inv.snd = u.inv := (rfl)
+
+end isoMk
 
 end DeformationDatum
 
@@ -316,6 +355,7 @@ modifications. The last bundle of the chain is the prescribed one by `lastBundle
 @[expose]
 def toDeformationDatum : GlobalShtuka ha c n x ⥤ DeformationDatum (n := n) h hi where
   obj E := .mk ((baseChange i h).obj E) E.chain (Iso.refl _) (lastBundleIso hr E)
+    -- The component of `Iso.refl _` at the last bundle is the identity, by definition.
     ((Category.comp_id _).trans (lastBundleIso_baseChange_hom hr hi h E))
   map {E F} φ := DeformationDatum.homMk ((baseChange i h).map φ) φ.hom.hom
     -- The isomorphisms in these data are `Iso.refl _` and `lastBundleIso`, by definition.
@@ -361,7 +401,7 @@ def toGlobalShtuka : GlobalShtuka ha c n x :=
 
 @[simp] theorem toGlobalShtuka_chain : (D.toGlobalShtuka hr).chain = D.snd := (rfl)
 
-theorem toGlobalShtuka_frobeniusIso_hom :
+@[simp] theorem toGlobalShtuka_frobeniusIso_hom :
     (D.toGlobalShtuka hr).frobeniusIso.hom =
       (frobeniusTwistIsoOfComp f hr).hom.app (D.snd.bundle 0).obj ≫
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map (D.chainIso.inv.app 0) ≫
@@ -370,6 +410,7 @@ theorem toGlobalShtuka_frobeniusIso_hom :
 
 /-- The last bundle of the shtuka given by `D` is identified with the prescribed bundle by the
 isomorphism contained in `D`. -/
+@[simp]
 theorem lastBundleIso_toGlobalShtuka_hom :
     (lastBundleIso hr (D.toGlobalShtuka hr)).hom =
       (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map (D.chainIso.inv.app 0) ≫
@@ -416,28 +457,31 @@ def toGlobalShtukaIso : D.fst ≅ (baseChange i h).obj (D.toGlobalShtuka hr) :=
 `D`. -/
 def toDeformationDatumObjIso :
     (toDeformationDatum hr h hi).obj (D.toGlobalShtuka hr) ≅ D :=
-  CategoricalPullback.mkIso (D.toGlobalShtukaIso hr).symm (Iso.refl _) (by
-    refine Eq.trans ?_ ((congrArg (_ ≫ ·) (CategoryTheory.Functor.map_id _ _)).trans
-      (Category.comp_id _)).symm
-    have h₁ := D.toGlobalShtukaIso_inv_hom_hom hr
-    -- The isomorphisms in `toDeformationDatum` are `Iso.refl _` and `lastBundleIso`, by definition.
-    refine CategoricalPullback.hom_ext ?_ ?_
-    · exact (congrArg (· ≫ D.chainIso.hom) h₁).trans D.chainIso.inv_hom_id
-    · exact (congrArg (fun φ ↦ (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map
-        (ModificationChain.Hom.app φ 0) ≫ D.lastIso.hom) h₁).trans
-          (D.lastBundleIso_toGlobalShtuka_hom hr).symm)
+  isoMk (D.toGlobalShtukaIso hr).symm (Iso.refl _)
+    -- The chain of the shtuka given by `D` is the chain of `D`, by definition.
+    (by
+      rw [Iso.symm_hom, toGlobalShtukaIso_inv_hom_hom, toDeformationDatum_obj_chainIso]
+      exact D.chainIso.inv_hom_id.trans ((congrArg (𝟙 _ ≫ ·)
+        (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _)).symm)
+    (by
+      rw [Iso.symm_hom, toGlobalShtukaIso_inv_hom_hom, toDeformationDatum_obj_lastIso]
+      exact (D.lastBundleIso_toGlobalShtuka_hom hr).symm.trans (Category.comp_id _).symm)
 
 @[simp] theorem toDeformationDatumObjIso_hom_fst :
-    (D.toDeformationDatumObjIso hr).hom.fst = (D.toGlobalShtukaIso hr).inv := (rfl)
+    (D.toDeformationDatumObjIso hr).hom.fst = (D.toGlobalShtukaIso hr).inv :=
+  isoMk_hom_fst _ _ _ _
 
 @[simp] theorem toDeformationDatumObjIso_hom_snd :
-    (D.toDeformationDatumObjIso hr).hom.snd = 𝟙 D.snd := (rfl)
+    (D.toDeformationDatumObjIso hr).hom.snd = 𝟙 D.snd :=
+  isoMk_hom_snd _ _ _ _
 
 @[simp] theorem toDeformationDatumObjIso_inv_fst :
-    (D.toDeformationDatumObjIso hr).inv.fst = (D.toGlobalShtukaIso hr).hom := (rfl)
+    (D.toDeformationDatumObjIso hr).inv.fst = (D.toGlobalShtukaIso hr).hom :=
+  isoMk_inv_fst _ _ _ _
 
 @[simp] theorem toDeformationDatumObjIso_inv_snd :
-    (D.toDeformationDatumObjIso hr).inv.snd = 𝟙 D.snd := (rfl)
+    (D.toDeformationDatumObjIso hr).inv.snd = 𝟙 D.snd :=
+  isoMk_inv_snd _ _ _ _
 
 end DeformationDatum
 
@@ -459,9 +503,11 @@ theorem isEquivalence_toDeformationDatum :
   essSurj := ⟨fun D ↦ ⟨D.toGlobalShtuka hr, ⟨D.toDeformationDatumObjIso hr⟩⟩⟩
 
 include hr in
-/-- **Extension of global shtukas along thickenings.** A global shtuka `E₀ ⤳ ⋯ ⤳ E_m` over `S₀`
-extends to `S` exactly when its chain of modifications extends to `S` with last bundle the pullback
-of `E₀` along `r × id_X`. -/
+/-- **Extension of global shtukas along thickenings.** Let `E₀` be a global shtuka over `S₀`, and
+let `B` be the pullback along `r × id_X` of its first bundle. Then `E₀` extends to `S` exactly when
+there are a chain `C` of modifications on `S × X`, an isomorphism `u` of the chain of `E₀` with the
+restriction of `C`, and an isomorphism `v` of `B` with the last bundle of `C` which is compatible
+with `u`: over `S₀` it is the composite of `lastBundleIso hi E₀` and `u` on the last bundles. -/
 theorem exists_baseChange_iso_iff (E₀ : GlobalShtuka ha c₀ n x₀) :
     (∃ E : GlobalShtuka ha c n x, Nonempty ((baseChange i h).obj E ≅ E₀)) ↔
       ∃ (C : ModificationChain n (legsCompl c x))
@@ -470,13 +516,17 @@ theorem exists_baseChange_iso_iff (E₀ : GlobalShtuka ha c₀ n x₀) :
           (C.bundle (Fin.last m)).obj),
         (lastBundleIso hi E₀).hom ≫ u.hom.app (Fin.last m) =
           (FiniteLocallyFreeSheaf.pullback (baseChangeMap f i)).map v.hom := by
-  refine ⟨fun ⟨E, ⟨e⟩⟩ ↦ ?_, fun ⟨C, u, v, w⟩ ↦
+  refine ⟨fun ⟨E, ⟨e⟩⟩ ↦ ⟨E.chain, (forget ha c₀ n x₀).mapIso e.symm,
+    (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).mapIso ((forget ha c₀ n x₀ ⋙
+      ModificationChain.bundleFunctor n _ 0 ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso e.symm) ≪≫
+        lastBundleIso hr E, ?_⟩, fun ⟨C, u, v, w⟩ ↦
     ⟨_, ⟨((DeformationDatum.mk E₀ C u v w).toGlobalShtukaIso hr).symm⟩⟩⟩
-  let D : DeformationDatum (n := n) h hi :=
-    { fst := E₀
-      snd := E.chain
-      iso := (toLastBundleExtension hi).mapIso e.symm ≪≫ ((toDeformationDatum hr h hi).obj E).iso }
-  exact ⟨E.chain, D.chainIso, D.lastIso, D.lastBundleIso_hom_comp_chainIso_hom_app_last⟩
+  -- The components of the two functors `mapIso` is applied to are `e.inv.hom.hom` and its value on
+  -- the first bundle, and the bundles of a base change are the pullbacks of the bundles, by
+  -- definition.
+  exact (lastBundleIso_hom_naturality hi e.inv).symm.trans
+    ((congrArg (_ ≫ ·) (lastBundleIso_baseChange_hom hr hi h E)).trans
+      (CategoryTheory.Functor.map_comp _ _ _).symm)
 
 end DeformationDatum
 
