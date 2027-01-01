@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.TransferInstance
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Connection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Section
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Bracket
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.AdjointBundle
+public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
-import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
 
 /-!
@@ -24,14 +25,16 @@ on the total space of `P` (`TauCeti.AtiyahBundle.invariantVectorFieldsEquiv`).
 
 **The bracket.** The Lie bracket of two invariant vector fields is invariant
 (`TauCeti.AtiyahBundle.mfderiv_op_smul_mlieBracket`), by the naturality of the Lie bracket under
-the right translations. Through the identification above this gives a real Lie algebra structure on
-the smooth sections of the Atiyah bundle (`TauCeti.AtiyahBundle.instLieRing`,
+the right translations, so the invariant vector fields form a Lie subalgebra of the sections of the
+tangent Lie algebroid (`TauCeti.AtiyahBundle.invariantLieSubalgebra`). Transported along the
+identification above (`TauCeti.AtiyahBundle.invariantLieSubalgebraEquiv`), this gives a real Lie
+algebra structure on the smooth sections of the Atiyah bundle (`TauCeti.AtiyahBundle.instLieRing`,
 `TauCeti.AtiyahBundle.instLieAlgebra`): the invariant field of `⁅s, t⁆` is the Lie bracket of
 the invariant fields of `s` and `t`
-(`TauCeti.AtiyahBundle.coe_invariantVectorFieldsEquiv_symm_lie`).
+(`ContMDiffSection.coe_invariantVectorFieldsEquiv_symm_lie`).
 Since the invariant field of a section `s` is `π`-related to the vector field `b ↦ anchor (s b)`,
 the anchor carries this bracket to the Lie bracket of vector fields on the base
-(`TauCeti.AtiyahBundle.anchor_lie_apply`).
+(`ContMDiffSection.anchor_lie_apply`).
 
 **The bracket defect.** A connection form `A` has a horizontal splitting `s : TB → TP ⧸ G` of the
 anchor (`TauCeti.AtiyahBundle.horizontalSplitting`). Applied to a smooth vector field `X` on the
@@ -51,16 +54,17 @@ splitting to preserve brackets; with the injection `j [x, ξ] = -[ξ♯(x)]` the
 
 ## Main definitions
 
+* `TauCeti.AtiyahBundle.invariantLieSubalgebra`: the Lie subalgebra of invariant vector fields.
+* `TauCeti.AtiyahBundle.invariantLieSubalgebraEquiv`: its identification with the smooth sections
+  of the Atiyah bundle.
 * `TauCeti.AtiyahBundle.instLieRing`, `TauCeti.AtiyahBundle.instLieAlgebra`: the Lie algebra of
   smooth sections of the Atiyah bundle.
-* `TauCeti.AtiyahBundle.horizontalSplittingSection`: the section `s(X)` of the Atiyah bundle of a
-  vector field `X` on the base, for the horizontal splitting `s` of a connection form.
 
 ## Main results
 
 * `TauCeti.AtiyahBundle.mfderiv_op_smul_mlieBracket`: the bracket of invariant vector fields is
   invariant.
-* `TauCeti.AtiyahBundle.anchor_lie_apply`: the anchor preserves brackets.
+* `ContMDiffSection.anchor_lie_apply`: the anchor preserves brackets.
 * `TauCeti.AtiyahBundle.coe_invariantVectorFieldsEquiv_symm_horizontalSplittingSection`: the
   invariant field of `s(X)` is the horizontal lift `X^h`.
 * `TauCeti.AtiyahBundle.lie_horizontalSplittingSection_apply_sub`: the bracket defect
@@ -98,10 +102,13 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
-/-! ### The bracket of invariant vector fields -/
+/-! ### The Lie algebra of invariant vector fields -/
+
+section Invariant
+
+variable [CompleteSpace EB] [CompleteSpace EG]
 
 /-- **The Lie bracket of invariant vector fields is invariant**: if the smooth vector fields `X`
 and `Y` on the total space of `P` are invariant, then `d(R_g) ([X, Y] x) = [X, Y] (x · g)`. -/
@@ -112,8 +119,6 @@ theorem mfderiv_op_smul_mlieBracket
     (x : ManifoldTotalSpace G P) :
     mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x (mlieBracket (IB.prod IG) X Y x) =
       mlieBracket (IB.prod IG) X Y (op g • x) := by
-  have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have : IsManifold (IB.prod IG) (minSmoothness ℝ 2) (ManifoldTotalSpace G P) :=
     .of_le (n := ∞) (by simp)
   exact TauCeti.mfderiv_mlieBracket_of_eventually_related
@@ -123,94 +128,79 @@ theorem mfderiv_op_smul_mlieBracket
     (Eventually.of_forall (mem_invariantVectorFields.1 hX g))
     (Eventually.of_forall (mem_invariantVectorFields.1 hY g))
 
+variable (IB IG G P) in
+/-- The invariant vector fields on the total space of `P`, as a **Lie subalgebra** of the smooth
+vector fields, the sections of the tangent Lie algebroid `TauCeti.LieAlgebroid.tangent`. -/
+def invariantLieSubalgebra :
+    LieSubalgebra ℝ (LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).Sections where
+  toSubmodule := (invariantVectorFields IB IG G P).comap
+    ((LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv.restrictScalars
+      ℝ).toLinearMap
+  lie_mem' {X Y} hX hY := mem_invariantVectorFields.2 fun g x ↦ by
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+      LieAlgebroid.coe_tangent_sectionsEquiv_lie] using mfderiv_op_smul_mlieBracket hX hY g x
+
+end Invariant
+
 /-! ### The Lie algebra of sections of the Atiyah bundle -/
 
-/-- The **bracket of smooth sections of the Atiyah bundle**: the section of the Lie bracket of
-their invariant vector fields (`TauCeti.AtiyahBundle.coe_invariantVectorFieldsEquiv_symm_lie`). -/
-instance instBracket :
-    Bracket Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯
-      Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ where
-  bracket s t :=
-    letI X := ((invariantVectorFieldsEquiv IB IG G P).symm s).val
-    letI Y := ((invariantVectorFieldsEquiv IB IG G P).symm t).val
-    invariantVectorFieldsEquiv IB IG G P ⟨⟨mlieBracket (IB.prod IG) X Y, by
-        have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
-        have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-        exact contMDiff_mlieBracket X.contMDiff Y.contMDiff⟩,
-      mem_invariantVectorFields.2 (mfderiv_op_smul_mlieBracket
-        ((invariantVectorFieldsEquiv IB IG G P).symm s).property
-        ((invariantVectorFieldsEquiv IB IG G P).symm t).property)⟩
+variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
+
+variable (IB IG G P) in
+/-- **The smooth sections of the Atiyah bundle are the Lie algebra of invariant vector fields**:
+the identification `TauCeti.AtiyahBundle.invariantVectorFieldsEquiv`, with the invariant vector
+fields read as the Lie subalgebra `TauCeti.AtiyahBundle.invariantLieSubalgebra`. -/
+def invariantLieSubalgebraEquiv :
+    invariantLieSubalgebra IB IG G P ≃ₗ[ℝ]
+      Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ :=
+  (((LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv.restrictScalars
+    ℝ).ofSubmodule' (invariantVectorFields IB IG G P)).trans (invariantVectorFieldsEquiv IB IG G P)
+
+/-- The **Lie ring of smooth sections of the Atiyah bundle**, transported from the Lie subalgebra of
+invariant vector fields: the invariant field of `⁅s, t⁆` is the Lie bracket of the invariant fields
+of `s` and `t` (`ContMDiffSection.coe_invariantVectorFieldsEquiv_symm_lie`). -/
+instance instLieRing : LieRing Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ :=
+  (invariantLieSubalgebraEquiv IB IG G P).symm.toAddEquiv.lieRing
+
+/-- The smooth sections of the Atiyah bundle form a **real Lie algebra**. -/
+instance instLieAlgebra :
+    LieAlgebra ℝ Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ :=
+  (invariantLieSubalgebraEquiv IB IG G P).symm.lieAlgebra
 
 /-- **The invariant field of a bracket** is the Lie bracket of the invariant fields. -/
 @[simp]
-theorem coe_invariantVectorFieldsEquiv_symm_lie
+theorem _root_.ContMDiffSection.coe_invariantVectorFieldsEquiv_symm_lie
     (s t : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯) :
     ⇑((invariantVectorFieldsEquiv IB IG G P).symm ⁅s, t⁆).val =
       mlieBracket (IB.prod IG) ((invariantVectorFieldsEquiv IB IG G P).symm s).val
         ((invariantVectorFieldsEquiv IB IG G P).symm t).val := by
-  -- Unfold the bracket: it is the section of a field whose underlying function is the Lie bracket.
-  rw [Bracket.bracket, instBracket, LinearEquiv.symm_apply_apply]
-  rfl
+  -- The invariant field of the section of `Z` is `Z`, read as a vector field.
+  have he (Z : invariantLieSubalgebra IB IG G P) :
+      ((invariantVectorFieldsEquiv IB IG G P).symm
+          ((invariantLieSubalgebraEquiv IB IG G P).symm.toAddEquiv.symm Z)).val =
+        (LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv Z.val :=
+    congrArg Subtype.val ((invariantVectorFieldsEquiv IB IG G P).symm_apply_apply _)
+  rw [AddEquiv.bracket_def, he, LieSubalgebra.coe_bracket,
+    LieAlgebroid.coe_tangent_sectionsEquiv_lie, ← he, ← he, AddEquiv.symm_apply_apply,
+    AddEquiv.symm_apply_apply]
 
 /-- The bracket of two sections takes at `π x` the class of the bracket of their invariant fields
 at `x`. -/
-theorem lie_apply_proj (s t : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯)
+theorem _root_.ContMDiffSection.lie_apply_proj
+    (s t : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯)
     (x : ManifoldTotalSpace G P) :
     ⁅s, t⁆ (proj G P x) = mk IB IG x (mlieBracket (IB.prod IG)
       ((invariantVectorFieldsEquiv IB IG G P).symm s).val
         ((invariantVectorFieldsEquiv IB IG G P).symm t).val x) := by
-  rw [← coe_invariantVectorFieldsEquiv_symm_lie, ← invariantVectorFieldsEquiv_apply_proj,
+  rw [← s.coe_invariantVectorFieldsEquiv_symm_lie, ← invariantVectorFieldsEquiv_apply_proj,
     LinearEquiv.apply_symm_apply]
-
-/-- The **Lie ring of smooth sections of the Atiyah bundle**, whose bracket is that of the
-invariant vector fields. -/
-instance instLieRing : LieRing Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ where
-  add_lie s t u := (invariantVectorFieldsEquiv IB IG G P).symm.injective <| Subtype.ext <|
-    ContMDiffSection.ext fun x ↦ by
-      simp only [coe_invariantVectorFieldsEquiv_symm_lie, map_add, Submodule.coe_add,
-        ContMDiffSection.coe_add, Pi.add_apply]
-      exact mlieBracket_add_left ((ContMDiffSection.contMDiff _ x).mdifferentiableAt (by simp))
-        ((ContMDiffSection.contMDiff _ x).mdifferentiableAt (by simp))
-  lie_add s t u := (invariantVectorFieldsEquiv IB IG G P).symm.injective <| Subtype.ext <|
-    ContMDiffSection.ext fun x ↦ by
-      simp only [coe_invariantVectorFieldsEquiv_symm_lie, map_add, Submodule.coe_add,
-        ContMDiffSection.coe_add, Pi.add_apply]
-      exact mlieBracket_add_right ((ContMDiffSection.contMDiff _ x).mdifferentiableAt (by simp))
-        ((ContMDiffSection.contMDiff _ x).mdifferentiableAt (by simp))
-  lie_self s := (invariantVectorFieldsEquiv IB IG G P).symm.injective <| Subtype.ext <|
-    ContMDiffSection.ext fun x ↦ by
-      simp only [coe_invariantVectorFieldsEquiv_symm_lie, map_zero, ZeroMemClass.coe_zero,
-        ContMDiffSection.coe_zero, Pi.zero_apply, mlieBracket_self]
-  leibniz_lie s t u := (invariantVectorFieldsEquiv IB IG G P).symm.injective <| Subtype.ext <|
-    ContMDiffSection.ext fun x ↦ by
-      have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
-      have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-      have : IsManifold (IB.prod IG) (minSmoothness ℝ 3) (ManifoldTotalSpace G P) :=
-        .of_le (n := ∞) (by simp)
-      simp only [coe_invariantVectorFieldsEquiv_symm_lie, map_add, Submodule.coe_add,
-        ContMDiffSection.coe_add, Pi.add_apply]
-      exact leibniz_identity_mlieBracket_apply ((ContMDiffSection.contMDiff _ x).of_le (by simp))
-        ((ContMDiffSection.contMDiff _ x).of_le (by simp))
-        ((ContMDiffSection.contMDiff _ x).of_le (by simp))
-
-/-- The smooth sections of the Atiyah bundle form a **real Lie algebra**. -/
-instance instLieAlgebra :
-    LieAlgebra ℝ Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ where
-  lie_smul c s t := (invariantVectorFieldsEquiv IB IG G P).symm.injective <| Subtype.ext <|
-    ContMDiffSection.ext fun x ↦ by
-      simp only [coe_invariantVectorFieldsEquiv_symm_lie, map_smul, Submodule.coe_smul,
-        ContMDiffSection.coe_smul, Pi.smul_apply]
-      exact mlieBracket_const_smul_right
-        ((ContMDiffSection.contMDiff _ x).mdifferentiableAt (by simp))
 
 /-- **The anchor preserves brackets**: the anchor of `⁅s, t⁆` is the Lie bracket of the vector
 fields `b ↦ anchor (s b)` and `b ↦ anchor (t b)` on the base. -/
-theorem anchor_lie_apply (s t : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯)
-    (b : B) :
+theorem _root_.ContMDiffSection.anchor_lie_apply
+    (s t : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯) (b : B) :
     anchor b (⁅s, t⁆ b) =
       mlieBracket IB (fun b ↦ anchor b (s b)) (fun b ↦ anchor b (t b)) b := by
-  have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have : IsManifold IB (minSmoothness ℝ 2) B := .of_le (n := ∞) (by simp)
   have : IsManifold (IB.prod IG) (minSmoothness ℝ 2) (ManifoldTotalSpace G P) :=
     .of_le (n := ∞) (by simp)
@@ -226,7 +216,7 @@ theorem anchor_lie_apply (s t : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahB
       MDiffAt (T% (fun b ↦ anchor b (r b))) b :=
     ((contMDiff_anchor IB IG G P).comp r.contMDiff b).mdifferentiableAt (by simp)
   obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  rw [lie_apply_proj, anchor_mk]
+  rw [s.lie_apply_proj, anchor_mk]
   exact TauCeti.mfderiv_mlieBracket_of_eventually_related
     (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x) (by simp)
     ((ContMDiffSection.contMDiff _ x).mdifferentiableAt (by simp))
@@ -236,22 +226,6 @@ theorem anchor_lie_apply (s t : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahB
 /-! ### The bracket defect of the horizontal splitting -/
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-
-/-- The **horizontal splitting of a vector field**: the smooth section `b ↦ s (X b)` of the Atiyah
-bundle, for the horizontal splitting `s` of a connection form `A`. Its invariant vector field is
-the horizontal lift `X^h` of `X`
-(`TauCeti.AtiyahBundle.coe_invariantVectorFieldsEquiv_symm_horizontalSplittingSection`). -/
-def horizontalSplittingSection (hA : IsConnectionForm A)
-    (X : Cₛ^∞⟮IB; EB, (TangentSpace IB : B → Type _)⟯) :
-    Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ where
-  toFun b := horizontalSplitting IB A b (X b)
-  contMDiff_toFun := (contMDiff_horizontalSplitting IB hA).comp X.contMDiff
-
-@[simp]
-theorem horizontalSplittingSection_apply (hA : IsConnectionForm A)
-    (X : Cₛ^∞⟮IB; EB, (TangentSpace IB : B → Type _)⟯) (b : B) :
-    horizontalSplittingSection hA X b = horizontalSplitting IB A b (X b) :=
-  (rfl)
 
 /-- **The invariant field of the horizontal splitting of a vector field is its horizontal lift**:
 the invariant vector field of `s(X)` is `X^h`. -/
@@ -294,7 +268,8 @@ theorem lie_horizontalSplittingSection_apply_sub
   have hF := adjointBundleForm_proj_apply_mfderiv (hA.isAdTensorialForm_gaugeCurvature hβ) x
     ![hD.horizontalLiftField X x, hD.horizontalLiftField Y x]
   rw [hv] at hF
-  rw [lie_apply_proj, coe_invariantVectorFieldsEquiv_symm_horizontalSplittingSection,
+  rw [ContMDiffSection.lie_apply_proj,
+    coe_invariantVectorFieldsEquiv_symm_horizontalSplittingSection,
     coe_invariantVectorFieldsEquiv_symm_horizontalSplittingSection,
     hA.mlieBracket_horizontalLiftField β (X.contMDiff.mdifferentiableAt (by simp))
       (Y.contMDiff.mdifferentiableAt (by simp)), map_sub, ← hXY, sub_sub_cancel_left, hF]
