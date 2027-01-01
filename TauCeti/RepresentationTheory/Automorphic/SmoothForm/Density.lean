@@ -34,7 +34,7 @@ Density does not need the stability of `𝔞`, as the elements of `K` in the ide
 act trivially on the centre and form a subgroup of finite index in `K`. It follows that every smooth
 automorphic form is a limit of automorphic forms of the same level and exponent, for the topology
 given by the seminorms `sup_x ‖R(u) f x‖ / H x ^ N`
-(`TauCeti.adelicSmoothFunctions.exists_mem_closure_automorphicForms`).
+(`TauCeti.adelicSmoothFunctions.exists_mem_topologicalClosure_automorphicForms`).
 
 ## Main results
 
@@ -42,8 +42,8 @@ given by the seminorms `sup_x ‖R(u) f x‖ / H x ^ N`
   `K`-finite vectors of the stage are the automorphic forms.
 * `TauCeti.UniformGrowthStage.dense_automorphicForms_smoothAutomorphicStage`: the automorphic forms
   are dense in the stage.
-* `TauCeti.UniformGrowthStage.smoothAutomorphicStage_le_closure_automorphicForms`: a smooth
-  automorphic form is a limit of automorphic forms of the same level and exponent.
+* `TauCeti.UniformGrowthStage.smoothAutomorphicStage_le_topologicalClosure_automorphicForms`: a
+  smooth automorphic form is a limit of automorphic forms of the same level and exponent.
 
 ## References
 
@@ -180,7 +180,7 @@ theorem dense_automorphicForms_smoothAutomorphicStage (hK : IsCompact (K : Set G
 
 /-- **Every smooth automorphic form is a limit of automorphic forms** for the compact subgroup `K`,
 of the same level and exponent, in the space of functions of uniform moderate growth. -/
-theorem smoothAutomorphicStage_le_closure_automorphicForms (hK : IsCompact (K : Set G))
+theorem smoothAutomorphicStage_le_topologicalClosure_automorphicForms (hK : IsCompact (K : Set G))
     (hJ : IsOpen (J : Set D)) :
     smoothAutomorphicStage I H Γ J N 𝔞 ≤
       ((automorphicForms I Γ K H.one_le).comap (toSmooth I H Γ J N)).topologicalClosure := by
@@ -201,7 +201,7 @@ open UniformGrowthStage
 of `G`, every smooth automorphic form has an open level `J` and an exponent `N` for which it is a
 limit of automorphic forms of level `J` and exponent `N`, in the topology of the seminorms
 `sup_x ‖R(u) f x‖ / H x ^ N`. -/
-theorem exists_mem_closure_automorphicForms [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem exists_mem_topologicalClosure_automorphicForms [FiniteDimensional ℝ E] [I.Boundaryless]
     (hK : IsCompact (K : Set G)) {f : adelicSmoothFunctions I G D}
     (hf : f ∈ smoothAutomorphicForms I H Γ) :
     ∃ (J : OpenSubgroup D) (N : ℝ) (g : UniformGrowthStage I H Γ J.toSubgroup N),
@@ -209,7 +209,8 @@ theorem exists_mem_closure_automorphicForms [FiniteDimensional ℝ E] [I.Boundar
         g ∈ ((automorphicForms I Γ K H.one_le).comap
           (toSmooth I H Γ J.toSubgroup N)).topologicalClosure := by
   obtain ⟨J, N, 𝔞, h𝔞, g, hg, hgf⟩ := mem_smoothAutomorphicForms_iff_exists_stage.1 hf
-  exact ⟨J, N, g, hgf, smoothAutomorphicStage_le_closure_automorphicForms hK J.isOpen hg⟩
+  exact ⟨J, N, g, hgf,
+    smoothAutomorphicStage_le_topologicalClosure_automorphicForms hK J.isOpen hg⟩
 
 end adelicSmoothFunctions
 

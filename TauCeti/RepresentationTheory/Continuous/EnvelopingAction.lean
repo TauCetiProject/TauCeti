@@ -25,7 +25,7 @@ derivative of the orbit map of `v` at the identity.
 
 ## Main results
 
-* `TauCeti.UniversalEnvelopingAlgebra.derivedActionₗ_bracket`: compatibility with the bracket.
+* `TauCeti.UniversalEnvelopingAlgebra.derivedActionₗ_lie`: the derived action of a bracket.
 -/
 
 public section
@@ -53,14 +53,14 @@ theorem derivedActionₗ_apply (ρ : UniversalEnvelopingAlgebra A (A ⊗[R] L) �
     (x : L) : derivedActionₗ ρ v x = ρ (UniversalEnvelopingAlgebra.ι A (1 ⊗ₜ[R] x)) v :=
   (rfl)
 
-/-- The derived action is compatible with brackets: `ρ(x) ρ(y) v + ρ([y, x]) v = ρ(y) ρ(x) v`. -/
-theorem derivedActionₗ_bracket (ρ : UniversalEnvelopingAlgebra A (A ⊗[R] L) →ₐ[A] (V →L[A] V))
+/-- The derived action of a bracket: `ρ([x, y]) v = ρ(x) ρ(y) v - ρ(y) ρ(x) v`. -/
+theorem derivedActionₗ_lie (ρ : UniversalEnvelopingAlgebra A (A ⊗[R] L) →ₐ[A] (V →L[A] V))
     (v : V) (x y : L) :
-    ρ (UniversalEnvelopingAlgebra.ι A (1 ⊗ₜ[R] x)) (derivedActionₗ ρ v y) +
-        derivedActionₗ ρ v ⁅y, x⁆ =
-      ρ (UniversalEnvelopingAlgebra.ι A (1 ⊗ₜ[R] y)) (derivedActionₗ ρ v x) := by
-  have h : (1 : A) ⊗ₜ[R] ⁅y, x⁆ = ⁅(1 : A) ⊗ₜ[R] y, (1 : A) ⊗ₜ[R] x⁆ := by simp
+    derivedActionₗ ρ v ⁅x, y⁆ =
+      ρ (UniversalEnvelopingAlgebra.ι A (1 ⊗ₜ[R] x)) (derivedActionₗ ρ v y) -
+        ρ (UniversalEnvelopingAlgebra.ι A (1 ⊗ₜ[R] y)) (derivedActionₗ ρ v x) := by
+  have h : (1 : A) ⊗ₜ[R] ⁅x, y⁆ = ⁅(1 : A) ⊗ₜ[R] x, (1 : A) ⊗ₜ[R] y⁆ := by simp
   simp only [derivedActionₗ_apply, h, LieHom.map_lie, LieRing.of_associative_ring_bracket, map_sub,
-    map_mul, mul_apply_eq_comp, sub_apply, add_sub_cancel]
+    map_mul, mul_apply_eq_comp, sub_apply]
 
 end TauCeti.UniversalEnvelopingAlgebra

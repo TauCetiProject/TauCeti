@@ -508,7 +508,7 @@ private theorem hasDerivAt_weighted [T2Space G]
           ∑ j, b.repr Z j •
             derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j) := by
       simp only [← map_smul, ← map_sum, b.sum_repr]
-    rw [weighted_mul, ← derivedActionₗ_bracket, hsum Y, hsum ⁅Y, X⁆]
+    rw [weighted_mul, sub_eq_iff_eq_add'.1 (derivedActionₗ_lie _ f Y X).symm, hsum Y, hsum ⁅Y, X⁆]
     simp only [zero_smul, mulInvariantExp_zero, inv_one, map_one, one_apply_eq_self,
       Module.Basis.coord_apply, Finset.sum_add_distrib, derivedActionₗ_apply, map_add, map_sum,
       ← Complex.coe_smul, map_smul]
