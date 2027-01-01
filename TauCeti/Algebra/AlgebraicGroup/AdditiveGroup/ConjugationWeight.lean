@@ -70,7 +70,9 @@ picking out the coefficient of a character, this says how the weight projections
 * `BialgHom.HasConjugationWeight.comp_pointConjugationBialgEquiv`: if `n⁻¹` acts on `D(X)` through
   `w`, then the conjugate of `x` by `n` is normalized through `w α`.
 * `BialgHom.HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff`: the commutation relation
-  `φ * γₙ = γₙ * (αⁿ · φ)` in the convolution algebra.
+  `φ * γₙ = γₙ * (αⁿ · φ)` in the convolution algebra. By
+  `BialgHom.hasConjugationWeight_iff_forall_convPrecomp_coeff` it characterizes normalization
+  through `α`.
 * `BialgHom.HasConjugationWeight.dividedPower_mem_weightSpace`: **the operator `E⁽ⁿ⁾` maps the
   `χ`-weight submodule into the `χ αⁿ`-weight submodule.**
 
@@ -312,31 +314,26 @@ private theorem mul'_map_coeff_scaledPoint_mul (φ : MonoidAlgebra R X →ₗ[R]
   · simp [hk, coeff_pow]
   · simp [hk, coeff_pow, hkn]
 
-/-- **Distributions of the additive group and of a diagonalizable monoid scheme commute up to a
-twist by the weight.** Let `D(X)` normalize `x : 𝔾ₐ → G` through `α`, let `φ` be a linear
-functional on `R[X]`, and let `γₙ` be the `n`-th coefficient functional on `R[s]`. In the
-convolution algebra of the coordinate bialgebra of `G`, the pullbacks satisfy
-`φ * γₙ = γₙ * (αⁿ · φ)`, where `αⁿ · φ` is `φ` precomposed with multiplication by `αⁿ`. -/
-theorem HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff (h : x.HasConjugationWeight π α)
-    (φ : MonoidAlgebra R X →ₗ[R] R) (n : ℕ) :
-    π.toCoalgHom.convPrecomp (toConv φ) * x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
-      x.toCoalgHom.convPrecomp (toConv (coeff R n)) *
-        π.toCoalgHom.convPrecomp
-          (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R)))) := by
-  -- The underlying linear map of a convolution product of two points.
-  have hmul (g₁ g₂ : WithConv (H →ₐ[R] MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R)) :
-      (g₁ * g₂).ofConv.toLinearMap =
-        LinearMap.mul' R _ ∘ₗ
-          TensorProduct.map g₁.ofConv.toLinearMap g₂.ofConv.toLinearMap ∘ₗ Coalgebra.comul := by
-    have hb := _root_.AlgHom.toLinearMap_convMul g₁ g₂
-    rw [LinearMap.convMul_def] at hb
-    exact toConv_injective hb
-  -- Pair both sides of the relation between the universal points with `φ ⊗ γₙ`.
-  have key := congrArg (fun g : WithConv (H →ₐ[R] MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) ↦
-    LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ g.ofConv.toLinearMap)
-    (hasConjugationWeight_iff.mp h)
-  simp only [hmul] at key
-  have hl : LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
+/-- The underlying linear map of a product of two points is their convolution product. -/
+private theorem ofConv_mul_toLinearMap
+    (g₁ g₂ : WithConv (H →ₐ[R] MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R)) :
+    (g₁ * g₂).ofConv.toLinearMap =
+      LinearMap.mul' R _ ∘ₗ
+        TensorProduct.map g₁.ofConv.toLinearMap g₂.ofConv.toLinearMap ∘ₗ Coalgebra.comul := by
+  have hb := _root_.AlgHom.toLinearMap_convMul g₁ g₂
+  rw [LinearMap.convMul_def] at hb
+  exact toConv_injective hb
+
+/-- The pairing of the product `t · x(a)` of the universal points with `φ ⊗ γₙ` is `φ * γₙ`. -/
+private theorem pairing_torus_mul_root (x : H →ₐc[R] SymmetricAlgebra R R)
+    (π : H →ₐc[R] MonoidAlgebra R X) (φ : MonoidAlgebra R X →ₗ[R] R) (n : ℕ) :
+    LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
+        (π.mapDomain (toConv (Algebra.TensorProduct.includeLeft : MonoidAlgebra R X →ₐ[R]
+            MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R)) *
+          x.mapDomain (toConv Algebra.TensorProduct.includeRight)).ofConv.toLinearMap =
+      (π.toCoalgHom.convPrecomp (toConv φ) *
+        x.toCoalgHom.convPrecomp (toConv (coeff R n))).ofConv := by
+  have h : LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
         LinearMap.mul' R (MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) ∘ₗ
         TensorProduct.map
           (π.mapDomain (toConv (Algebra.TensorProduct.includeLeft : MonoidAlgebra R X →ₐ[R]
@@ -345,7 +342,22 @@ theorem HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff (h : x.HasConjuga
       LinearMap.mul' R R ∘ₗ TensorProduct.map (π.toCoalgHom.convPrecomp (toConv φ)).ofConv
         (x.toCoalgHom.convPrecomp (toConv (coeff R n))).ofConv :=
     TensorProduct.ext' fun a b ↦ by simp
-  have hr : LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
+  rw [ofConv_mul_toLinearMap, LinearMap.convMul_def, ofConv_toConv]
+  simp only [← LinearMap.comp_assoc] at h ⊢
+  rw [h]
+
+/-- The pairing of the product `x(α(t) a) · t` of the universal points with `φ ⊗ γₙ` is
+`γₙ * (αⁿ · φ)`. -/
+private theorem pairing_root_mul_torus (x : H →ₐc[R] SymmetricAlgebra R R)
+    (π : H →ₐc[R] MonoidAlgebra R X) (α : X) (φ : MonoidAlgebra R X →ₗ[R] R) (n : ℕ) :
+    LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
+        (x.mapDomain (gaPointsMulEquiv.symm (Multiplicative.ofAdd
+            (MonoidAlgebra.single α (1 : R) ⊗ₜ[R] ι R R 1))) *
+          π.mapDomain (toConv Algebra.TensorProduct.includeLeft)).ofConv.toLinearMap =
+      (x.toCoalgHom.convPrecomp (toConv (coeff R n)) *
+        π.toCoalgHom.convPrecomp
+          (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R))))).ofConv := by
+  have h : LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
         LinearMap.mul' R (MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) ∘ₗ
         TensorProduct.map
           (x.mapDomain (gaPointsMulEquiv.symm (Multiplicative.ofAdd
@@ -365,10 +377,50 @@ theorem HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff (h : x.HasConjuga
         Algebra.TensorProduct.includeLeft_apply, CoalgHom.convPrecomp_apply_ofConv,
         LinearMap.coe_ofClass, coe_toCoalgHom, LinearMap.mulLeft_apply]
       exact mul'_map_coeff_scaledPoint_mul φ α n (π b) (x a)
+  rw [ofConv_mul_toLinearMap, LinearMap.convMul_def, ofConv_toConv]
+  simp only [← LinearMap.comp_assoc] at h ⊢
+  rw [h]
+
+/-- **Distributions of the additive group and of a diagonalizable monoid scheme commute up to a
+twist by the weight.** Let `D(X)` normalize `x : 𝔾ₐ → G` through `α`, let `φ` be a linear
+functional on `R[X]`, and let `γₙ` be the `n`-th coefficient functional on `R[s]`. In the
+convolution algebra of the coordinate bialgebra of `G`, the pullbacks satisfy
+`φ * γₙ = γₙ * (αⁿ · φ)`, where `αⁿ · φ` is `φ` precomposed with multiplication by `αⁿ`. -/
+theorem HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff (h : x.HasConjugationWeight π α)
+    (φ : MonoidAlgebra R X →ₗ[R] R) (n : ℕ) :
+    π.toCoalgHom.convPrecomp (toConv φ) * x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
+      x.toCoalgHom.convPrecomp (toConv (coeff R n)) *
+        π.toCoalgHom.convPrecomp
+          (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R)))) := by
   refine WithConv.ofConv_injective ?_
-  rw [LinearMap.convMul_def, LinearMap.convMul_def, ofConv_toConv, ofConv_toConv,
-    ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, ← hl, ← hr]
-  simpa only [LinearMap.comp_assoc] using key
+  rw [← pairing_torus_mul_root, ← pairing_root_mul_torus, hasConjugationWeight_iff.mp h]
+
+/-- **Normalization through a character can be checked on distributions.** The homomorphism
+`x : 𝔾ₐ → G` is normalized by `D(X)` through `α` exactly when the commutation relation
+`φ * γₙ = γₙ * (αⁿ · φ)` of `HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff` holds for
+every linear functional `φ` on `R[X]` and every `n`. -/
+theorem hasConjugationWeight_iff_forall_convPrecomp_coeff :
+    x.HasConjugationWeight π α ↔ ∀ (φ : MonoidAlgebra R X →ₗ[R] R) (n : ℕ),
+      π.toCoalgHom.convPrecomp (toConv φ) * x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
+        x.toCoalgHom.convPrecomp (toConv (coeff R n)) *
+          π.toCoalgHom.convPrecomp
+            (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R)))) := by
+  refine ⟨fun h φ n ↦ h.convPrecomp_mul_convPrecomp_coeff φ n, fun h ↦
+    hasConjugationWeight_iff.mpr (WithConv.ext (AlgHom.ext fun a ↦ ?_))⟩
+  -- The functionals `φ ⊗ γₙ`, for `φ` a coefficient functional of `R[X]`, separate the elements of
+  -- `R[X] ⊗ R[s]`.
+  let b := (MonoidAlgebra.basis X R).tensorProduct (monomialBasis R)
+  refine b.ext_elem fun ⟨m, n⟩ ↦ ?_
+  have hb (c : MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) : b.repr c (m, n) =
+      (LinearMap.mul' R R ∘ₗ TensorProduct.map ((MonoidAlgebra.basis X R).coord m)
+        (coeff R n)) c := by
+    induction c with
+    | add c d hc hd => simp only [map_add, add_apply, hc, hd]
+    | tmul c d => simp [b, coeff_eq_coord, mul_comm]
+  have key := congrArg WithConv.ofConv (h ((MonoidAlgebra.basis X R).coord m) n)
+  rw [← pairing_torus_mul_root, ← pairing_root_mul_torus] at key
+  rw [hb, hb]
+  exact LinearMap.congr_fun key a
 
 end Distribution
 

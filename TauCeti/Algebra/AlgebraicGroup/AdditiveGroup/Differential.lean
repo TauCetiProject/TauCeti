@@ -18,7 +18,8 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 # Differentials of additive one-parameter subgroups
 
 The differential of a morphism from the additive group has image spanned by the image of its
-unit tangent vector, and coefficient change preserves that image. When the target's cotangent
+unit tangent vector (`TauCeti.AdditiveGroup.range_dualCotangentMap_eq_span`), and coefficient change
+preserves that image. When the target's cotangent
 space is finite projective, scalar extension gives the differential with the same parameter.
 These statements
 allow a root-space trivialization to be compared with its root-subgroup parametrization without
@@ -131,6 +132,35 @@ theorem derivationComp_eq_smul (φ : H →ₐc[R] SymmetricAlgebra R R)
   simpa only [LieHom.coe_toLinearMap, derivationCompLieHom_apply] using
     (derivationCompLieHom (B := B) φ).map_smul (gaTangentLinearEquiv d)
       ((gaTangentLinearEquiv (R := R) (B := B)).symm 1)
+
+/-- **The tangent vector of a homomorphism `φ : 𝔾ₐ → G`**, the image of the unit tangent vector of
+`𝔾ₐ`, as a functional on the cotangent space: its value at a function `a` on `G` is the linear
+coefficient of `a ∘ φ`. -/
+theorem cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap
+    (φ : H →ₐc[R] SymmetricAlgebra R R) (a : H) :
+    Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := R) φ (gaTangentLinearEquiv.symm 1)) (Bialgebra.cotangentMap R H a) =
+      coeff R 1 (φ a) := by
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+    algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, smul_eq_mul,
+    mul_one, BialgHom.coe_toAlgHom]
+
+/-- The image of the differential of a homomorphism `φ : 𝔾ₐ → G` on cotangent duals is spanned by
+the image of the unit tangent vector of `𝔾ₐ`. -/
+theorem range_dualCotangentMap_eq_span (φ : H →ₐc[R] SymmetricAlgebra R R) :
+    LinearMap.range (Derivation.dualCotangentMap φ) =
+      R ∙ Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := R) φ (gaTangentLinearEquiv.symm 1)) := by
+  rw [← Derivation.dualCotangentMap_cotangentLinearEquiv_symm, ← LinearMap.range_toSpanSingleton]
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨y, rfl⟩
+    obtain ⟨c, rfl⟩ := ((Derivation.cotangentLinearEquiv (B := R)).symm.surjective.comp
+      gaTangentLinearEquiv.symm.surjective) y
+    refine ⟨c, ?_⟩
+    rw [LinearMap.toSpanSingleton_apply, ← map_smul, ← map_smul, ← map_smul, smul_eq_mul, mul_one,
+      Function.comp_apply]
+  · rintro _ ⟨c, rfl⟩
+    exact Submodule.smul_mem _ c (LinearMap.mem_range_self _ _)
 
 /-- An injective additive one-parameter subgroup differential sends the unit tangent vector
 to a nonzero vector over every nontrivial coefficient algebra. -/

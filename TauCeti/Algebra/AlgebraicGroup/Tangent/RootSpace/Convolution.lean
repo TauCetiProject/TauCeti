@@ -19,8 +19,8 @@ This file finds the weight of a tangent vector from its commutation relations wi
 
 ## Main results
 
-* `BialgHom.mem_adjointWeightSpace_of_convPrecomp`: if `φ * D = D * (β · φ)` for all linear
-  functionals `φ` on `R[X]`, then the tangent vector `D` has weight `β`.
+* `BialgHom.mem_adjointWeightSpace_iff_forall_convPrecomp`: the tangent vector `D` has weight `β`
+  exactly when `φ * D = D * (β · φ)` for all linear functionals `φ` on `R[X]`.
 
 ## References
 
@@ -39,16 +39,15 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup 
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- **Weights of tangent vectors in the convolution algebra.** Regard a tangent vector `D` of `G` as
-a linear functional on the coordinate ring. If `φ * D = D * (β · φ)` for all linear functionals `φ`
-on `R[X]`, pulled back to the coordinate ring of `G`, then `D` has weight `β`. Here `β · φ` is `φ`
-precomposed with multiplication by `β`. -/
-theorem mem_adjointWeightSpace_of_convPrecomp (π : H →ₐc[R] MonoidAlgebra R X) (β : X)
-    (D : Module.Dual R (Bialgebra.CotangentSpace R H))
-    (h : ∀ φ : MonoidAlgebra R X →ₗ[R] R,
+a linear functional on the coordinate ring. Then `D` has weight `β` exactly when
+`φ * D = D * (β · φ)` for all linear functionals `φ` on `R[X]`, pulled back to the coordinate ring
+of `G`. Here `β · φ` is `φ` precomposed with multiplication by `β`. -/
+theorem mem_adjointWeightSpace_iff_forall_convPrecomp (π : H →ₐc[R] MonoidAlgebra R X) (β : X)
+    (D : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    D ∈ Derivation.adjointWeightSpace π β ↔ ∀ φ : MonoidAlgebra R X →ₗ[R] R,
       π.toCoalgHom.convPrecomp (toConv φ) * toConv (D ∘ₗ Bialgebra.cotangentMap R H) =
         toConv (D ∘ₗ Bialgebra.cotangentMap R H) * π.toCoalgHom.convPrecomp
-          (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single β (1 : R))))) :
-    D ∈ Derivation.adjointWeightSpace π β := by
+          (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single β (1 : R)))) := by
   -- The values of the tangent vector `D`, extended to `R[X]`.
   have hE (a : H) : Bialgebra.CounitAlgebra.algEquivSelf R H (MonoidAlgebra R X)
       (Derivation.mapValue (Algebra.ofId R _) (Derivation.cotangentLinearEquiv D) a) =
@@ -60,18 +59,22 @@ theorem mem_adjointWeightSpace_of_convPrecomp (π : H →ₐc[R] MonoidAlgebra R
     Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← Derivation.zero_pointGauge,
     Derivation.pointGauge_eq_iff]
   rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp, toConv_zero, eq_comm, sub_eq_zero]
-  -- Compare the coefficients of every character `m`.
-  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
-  ext m
-  simp only [← Comodule.monoidCoeff_apply]
-  refine LinearMap.congr_fun (toConv_injective <|
-    (LinearMap.toConv_comp_convMul_of_forall _ fun x y ↦ ?_).trans <|
-      (h (Comodule.monoidCoeff R X m)).trans
-        (LinearMap.toConv_comp_convMul_of_forall _ fun x y ↦ ?_).symm) a
-  · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe, hE]
-    simp
-  · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
-      algEquivSelf_derivation_smul_apply, hE]
-    simp
+  -- Two linear maps to `R[X]` are equal when their composites with all functionals `φ` are.
+  refine Iff.trans ⟨fun h (φ : MonoidAlgebra R X →ₗ[R] R) ↦
+    congrArg (fun z ↦ toConv (φ ∘ₗ z.ofConv)) h, fun h ↦ ?_⟩ (forall_congr' fun φ ↦ ?_)
+  · refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
+    ext m
+    have hm := LinearMap.congr_fun (toConv_injective (h (Comodule.monoidCoeff R X m))) a
+    rwa [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.monoidCoeff_apply,
+      Comodule.monoidCoeff_apply] at hm
+  · refine Eq.congr (LinearMap.toConv_comp_convMul_of_forall φ fun x y ↦ ?_)
+      (LinearMap.toConv_comp_convMul_of_forall φ fun x y ↦ ?_)
+    · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe, hE,
+        ← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+      simp
+    · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
+        algEquivSelf_derivation_smul_apply, hE, ← Algebra.commutes, mul_assoc, ← Algebra.smul_def,
+        map_smul, smul_eq_mul]
+      simp
 
 end BialgHom

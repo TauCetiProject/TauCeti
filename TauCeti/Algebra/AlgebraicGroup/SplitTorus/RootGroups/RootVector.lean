@@ -113,9 +113,7 @@ theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : 
 theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (i : ι) (a : H) :
     Derivation.cotangentLinearEquiv.symm (D.rootVector i) (Bialgebra.cotangentMap R H a) =
       coeff R 1 ((D.rootHom i).hom a) := by
-  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-    rootVector_def, algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
-    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
+  rw [rootVector_def, cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap]
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 

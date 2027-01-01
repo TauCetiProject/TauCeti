@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
@@ -46,6 +47,10 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
   coweight of `P` commutes with base change of `T`, and so does each coroot.
 * `TauCeti.SplitMaximalTorus.corootPoints_dualNumberUnit`: the differential of a coroot on
   dual-number points, `α_i^∨(1 + ε a) = 1 + ε a H_i`.
+* `TauCeti.SplitMaximalTorus.cotangentLinearEquiv_symm_corootVector`: `H_i` differentiates a
+  character `χ` of `T` to `⟨χ, α_i^∨⟩`.
+* `TauCeti.SplitMaximalTorus.isSl2Triple_corootVector`: vectors of the root spaces of `α_i` and
+  `-α_i` with bracket `H_i` form an `sl₂`-triple with `H_i`.
 * `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
   trivially on `H_i`.
 
@@ -246,6 +251,65 @@ private theorem corootVector_eq_derivationComp_coordinateMap (i : ι) :
         (MultiplicativeGroup.tangentLinearEquiv.symm 1)) := by
   rw [corootVector_def, cocharacter_def, ← BialgHom.cocharacter_id_comp, derivationComp_comp,
     LinearMap.comp_apply]
+
+/-- **The coroot vector `H_i` differentiates a character `χ` to `⟨χ, α_i^∨⟩`**: it is the tangent
+vector of `T` given by the coroot, as an additive function on the characters. -/
+theorem cotangentLinearEquiv_symm_corootVector (i : ι) :
+    Derivation.cotangentLinearEquiv.symm (T.corootVector P i) =
+      BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
+        (Algebra.linearMap ℤ R ∘ₗ P.coroot' i) := by
+  rw [LinearEquiv.symm_apply_eq, BialgHom.cotangentLinearEquiv_tangentVector,
+    corootVector_eq_derivationComp_coordinateMap]
+  congr 1
+  rw [LinearEquiv.eq_symm_apply]
+  refine LinearMap.ext fun χ ↦ ?_
+  have h : (BialgHom.id R _).cocharacter (P.toLinearMap.coweightCocharacter (P.coroot i))
+      (MonoidAlgebra.single (.ofAdd χ) 1) = LaurentPolynomial.T (P.coroot' i χ) := by simp
+  rw [DiagonalizableGroup.tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
+    BialgHom.coe_toAlgHom, h, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
+  simp
+
+/-- The coroot vector is nonzero if `2 ≠ 0` in the base ring. -/
+theorem corootVector_ne_zero (h2 : (2 : R) ≠ 0) (i : ι) : T.corootVector P i ≠ 0 := fun h ↦ h2 <| by
+  have h' := T.cotangentLinearEquiv_symm_corootVector P i
+  rw [h, map_zero, eq_comm, ← map_zero (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)
+    T.coordinateMap.hom)] at h'
+  simpa using LinearMap.congr_fun
+    (BialgHom.tangentVector_injective (X := ULift.{u} (Fin r) →₀ ℤ) _ T.surjective h') (P.root i)
+
+/-- The coroot vector `H_i` acts on the weight space of a character `χ` by `⟨χ, α_i^∨⟩`, if the
+cotangent space of `G` at the identity is projective. -/
+theorem lie_corootVector [Module.Projective R (Bialgebra.CotangentSpace R H)] (i : ι)
+    {χ : ULift.{u} (Fin r) →₀ ℤ} {X : Derivation R H (Bialgebra.CounitAlgebra R H R)}
+    (hX : Derivation.cotangentLinearEquiv.symm X ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd χ)) :
+    ⁅T.corootVector P i, X⁆ = P.coroot' i χ • X := by
+  have h := BialgHom.lie_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
+    (Algebra.linearMap ℤ R ∘ₗ P.coroot' i) hX
+  rw [← cotangentLinearEquiv_symm_corootVector] at h
+  have h' := congrArg (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)) h
+  rw [Derivation.cotangentLinearEquiv_bracket, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply] at h'
+  rw [h', LinearMap.comp_apply, Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast,
+    Int.cast_smul_eq_zsmul, map_zsmul, LinearEquiv.apply_symm_apply]
+
+/-- **Opposite root vectors whose bracket is the coroot vector form an `sl₂`-triple** with it, if
+`2 ≠ 0` in the base ring. -/
+theorem isSl2Triple_corootVector [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    (h2 : (2 : R) ≠ 0) {i : ι} {X Y : Derivation R H (Bialgebra.CounitAlgebra R H R)}
+    (hX : Derivation.cotangentLinearEquiv.symm X ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)))
+    (hY : Derivation.cotangentLinearEquiv.symm Y ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (-P.root i)))
+    (h : ⁅X, Y⁆ = T.corootVector P i) : IsSl2Triple (T.corootVector P i) X Y where
+  h_ne_zero := T.corootVector_ne_zero P h2 i
+  lie_e_f := h
+  lie_h_e_nsmul := by
+    rw [T.lie_corootVector P i hX, RootPairing.root_coroot'_eq_pairing, P.pairing_same,
+      ofNat_smul_eq_nsmul]
+  lie_h_f_nsmul := by
+    rw [T.lie_corootVector P i hY, map_neg, RootPairing.root_coroot'_eq_pairing, P.pairing_same,
+      neg_smul, ofNat_smul_eq_nsmul]
 
 /-- **The torus acts trivially on the coroot vector**: `Ad(t) H_i = H_i` for the points `t` of `T`
 with values in every `R`-algebra `A`. -/

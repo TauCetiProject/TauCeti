@@ -82,7 +82,7 @@ theorem mem_adjointWeightSpace_pow (hx : x.HasConjugationWeight π α) {n : ℕ}
     {D : Module.Dual R (Bialgebra.CotangentSpace R H)}
     (hD : ∀ a, D (Bialgebra.cotangentMap R H a) = coeff R n (x a)) :
     D ∈ Derivation.adjointWeightSpace π (α ^ n) := by
-  refine π.mem_adjointWeightSpace_of_convPrecomp _ _ fun φ ↦ ?_
+  refine (π.mem_adjointWeightSpace_iff_forall_convPrecomp _ _).mpr fun φ ↦ ?_
   have hx' : toConv (D ∘ₗ Bialgebra.cotangentMap R H) =
       x.toCoalgHom.convPrecomp (toConv (coeff R n)) := by
     ext a
@@ -191,7 +191,7 @@ theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommR
   · exact h
   · obtain ⟨D, hD⟩ := exists_comp_cotangentMap_eq_coeff_sub ih
     have hmem : D ∈ Derivation.adjointWeightSpace π (α ^ n) := by
-      refine π.mem_adjointWeightSpace_of_convPrecomp _ _ fun φ ↦ ?_
+      refine (π.mem_adjointWeightSpace_iff_forall_convPrecomp _ _).mpr fun φ ↦ ?_
       have hδ : toConv (coeff R n ∘ₗ x.toCoalgHom.toLinearMap -
           coeff R n ∘ₗ x'.toCoalgHom.toLinearMap) = x.toCoalgHom.convPrecomp (toConv (coeff R n)) -
             x'.toCoalgHom.convPrecomp (toConv (coeff R n)) := by

@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CharacteristicZero
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.CharacteristicZero
+
+/-!
+# Pinnings as normalized parameterizations of the simple root groups
+
+Let `G` be a reductive group over a field of characteristic zero, with a pinning consisting of a
+split maximal torus `T`, a Borel subgroup `B` and a nonzero vector `X_α` in the root space of every
+simple root `α`. For every simple root `α` there is exactly one homomorphism `x_α : 𝔾ₐ → G` with
+`t x_α(a) t⁻¹ = x_α(α(t) a)` for the points `t` of `T`, whose differential sends the unit tangent
+vector to `X_α`. It is a closed immersion onto the root group of `α`.
+
+Conversely, for fixed `T` and `B`, every family of closed immersions `x_α : 𝔾ₐ → G` of weight `α`,
+one for every simple root, comes from exactly one pinning. So a pinning is the same as `T`, `B` and
+a parameterization of each simple root group.
+
+## Main definitions
+
+* `TauCeti.Pinning.simpleRootHom`: the parameterization `x_α` of the root group of a simple root.
+
+## Main results
+
+* `TauCeti.Pinning.derivationComp_simpleRootHom`: the differential of `x_α` sends the unit tangent
+  vector to `X_α`.
+* `TauCeti.Pinning.eq_simpleRootHom_iff`: the characterization of `x_α`.
+* `TauCeti.SplitMaximalTorus.existsUnique_pinning_simpleRootHom_eq`: every family of
+  parameterizations of the simple root groups comes from a unique pinning.
+
+## References
+
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXIII, §1.1.
+* B. Conrad, *Reductive Group Schemes* (2014), Definition 6.1.1 and Remark 6.1.2.
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 21.11 and §23.d.
+-/
+
+public section
+
+open CategoryTheory Module TauCeti.AdditiveGroup
+
+namespace TauCeti
+
+universe u
+
+variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Algebra.Smooth k H] {r : ℕ}
+
+namespace Pinning
+
+variable (p : Pinning k H r) (α : {α // p.torus.IsSimpleRoot p.borel α})
+
+private theorem existsUnique_simpleRootHom :
+    ∃! x : H ⟶ AdditiveGroup.coordinateHopfAlgebra k,
+      x.hom.HasConjugationWeight p.torus.coordinateMap.hom (.ofAdd α.val) ∧
+        derivationComp (B := k) x.hom (gaTangentLinearEquiv.symm 1) =
+          Derivation.cotangentLinearEquiv (p.rootVector α) :=
+  p.torus.existsUnique_hasConjugationWeight α.property.isPositiveRoot.ne_zero
+    (by simpa only [LinearEquiv.symm_apply_apply] using p.rootVector_mem α)
+
+/-- **The parameterization `x_α : 𝔾ₐ → G` of the root group of a simple root of a pinning**: the
+homomorphism of weight `α` whose differential sends the unit tangent vector to the root vector
+`X_α`. -/
+noncomputable def simpleRootHom : H ⟶ AdditiveGroup.coordinateHopfAlgebra k :=
+  (p.existsUnique_simpleRootHom α).choose
+
+/-- The torus acts on the root group of `α` by `t x_α(a) t⁻¹ = x_α(α(t) a)`. -/
+theorem hasConjugationWeight_simpleRootHom :
+    (p.simpleRootHom α).hom.HasConjugationWeight p.torus.coordinateMap.hom (.ofAdd α.val) :=
+  (p.existsUnique_simpleRootHom α).choose_spec.1.1
+
+/-- **The parameterization `x_α` is normalized by the root vector**: its differential sends the unit
+tangent vector to `X_α`. -/
+@[simp]
+theorem derivationComp_simpleRootHom :
+    derivationComp (B := k) (p.simpleRootHom α).hom (gaTangentLinearEquiv.symm 1) =
+      Derivation.cotangentLinearEquiv (p.rootVector α) :=
+  (p.existsUnique_simpleRootHom α).choose_spec.1.2
+
+variable {p α} in
+/-- **The parameterization `x_α` is characterized by its tangent vector.** -/
+theorem eq_simpleRootHom_iff {x : H ⟶ AdditiveGroup.coordinateHopfAlgebra k} :
+    x = p.simpleRootHom α ↔ derivationComp (B := k) x.hom (gaTangentLinearEquiv.symm 1) =
+      Derivation.cotangentLinearEquiv (p.rootVector α) := by
+  rw [← derivationComp_simpleRootHom,
+    ← BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one]
+  exact ⟨fun h ↦ h ▸ rfl, CommHopfAlgCat.hom_ext⟩
+
+/-- The parameterization `x_α` is a closed immersion. -/
+theorem simpleRootHom_surjective : Function.Surjective (p.simpleRootHom α).hom :=
+  BialgHom.surjective_of_derivationComp_ne_zero <| by
+    rw [derivationComp_simpleRootHom]
+    exact (LinearEquiv.map_ne_zero_iff _).mpr (p.rootVector_ne_zero α)
+
+end Pinning
+
+namespace SplitMaximalTorus
+
+/-- **Pinnings are normalized parameterizations of the simple root groups.** Let `T` be a split
+maximal torus of a reductive group over a field of characteristic zero and let `B` be a Borel
+subgroup containing `T`. If `x α : 𝔾ₐ → G` is a closed immersion of weight `α` for every simple root
+`α` of `(T, B)`, then exactly one pinning has torus `T`, Borel subgroup `B` and the
+parameterizations `x α`. The values of `x` at the other characters of `T` do not matter. -/
+theorem existsUnique_pinning_simpleRootHom_eq
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
+    (hBT : B ≤ T.definingIdeal)
+    (x : (ULift.{u} (Fin r) →₀ ℤ) → (H ⟶ AdditiveGroup.coordinateHopfAlgebra k))
+    (hx : ∀ α, T.IsSimpleRoot B α →
+      (x α).hom.HasConjugationWeight T.coordinateMap.hom (.ofAdd α))
+    (hsurj : ∀ α, T.IsSimpleRoot B α → Function.Surjective (x α).hom) :
+    ∃! p : Pinning k H r, p.torus = T ∧ p.borel = B ∧
+      ∀ α (hα : p.torus.IsSimpleRoot p.borel α), p.simpleRootHom ⟨α, hα⟩ = x α := by
+  have h (p : Pinning k H r) (α) (hα : p.torus.IsSimpleRoot p.borel α) :
+      p.simpleRootHom ⟨α, hα⟩ = x α ↔ p.rootVector ⟨α, hα⟩ = Derivation.cotangentLinearEquiv.symm
+        (derivationComp (B := k) (x α).hom (gaTangentLinearEquiv.symm 1)) := by
+    rw [eq_comm, Pinning.eq_simpleRootHom_iff, LinearEquiv.eq_symm_apply, eq_comm]
+  simp only [h]
+  refine T.existsUnique_pinning_rootVector_eq hH hB hBT _
+    (fun α hα ↦ BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace.mp (hx α hα)) fun α hα ↦
+      (LinearEquiv.map_ne_zero_iff _).mpr <|
+        derivationComp_gaTangentLinearEquiv_symm_one_ne_zero _
+          (derivationComp_injective_of_surjective _ (hsurj α hα))
+
+end SplitMaximalTorus
+
+end TauCeti
