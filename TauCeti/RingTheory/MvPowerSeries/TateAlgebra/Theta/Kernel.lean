@@ -21,8 +21,9 @@ chart radius in the selected coordinate. For classical degree `n`, the order is 
 
 * `discTheta_eq_zero_iff_exists_sum` characterizes the kernel over rings without additive
   torsion: each component is polynomial of degree less than `l` in its chart variable `X i`.
-  When the image of the chart radius is a unit, affine change of coordinates gives
-  the same degree bound in the global variable.
+  When the image of the chart radius in the selected coordinate is a unit, affine change of
+  coordinates gives the same bound in the global variable. The characterization here is stated
+  in the chart variable.
 * Over rings without additive torsion, `discVarTrunc` projects onto the kernel. Its
   supremum-norm bound requires a finite family.
 * `AnalyticWeight.discTheta_refineDiscs` commutes partial theta with refinement for
@@ -39,7 +40,7 @@ The one-disc results are `iterate_restrictedPDeriv_eq_zero_iff_exists_sum` and
 
 public section
 
-open _root_.MvPowerSeries TauCeti.Matrix
+open _root_.MvPowerSeries
 
 namespace TauCeti.MvPowerSeries
 
@@ -53,6 +54,7 @@ local notation "Tate" => IsRestricted.subring (R := R) c
 local notation "Discs" => (ι → Tate)
 
 /-- Partial theta of order `l` in coordinate `i` on a family of restricted series.
+The charts have positive polyradii and ultrametric normed commutative coefficients.
 The operator scales the iterated chart derivative by `u⁻¹ ^ l` for any unit `u`.
 See `AnalyticWeight.discTheta_toDiscs` for the chart-radius choice of `u`. -/
 noncomputable def discTheta (i : σ) (l : ℕ) (u : Rˣ) : Discs →L[R] Discs :=
@@ -87,7 +89,8 @@ theorem discTheta_eq_zero_iff_exists_sum [IsAddTorsionFree R]
   rw [discTheta_eq_zero_iff_iterate_restrictedPDeriv_eq_zero]
   exact forall_congr' fun _ ↦ iterate_restrictedPDeriv_eq_zero_iff_exists_sum
 
-/-- Truncate below degree `l` in the selected variable on each member of the family. -/
+/-- Truncate below degree `l` in the selected variable on each member of a family of charts
+with positive polyradii and ultrametric normed commutative coefficients. -/
 noncomputable def discVarTrunc (i : σ) (l : ℕ) : Discs →L[R] Discs :=
   ContinuousLinearMap.piMap fun _ ↦ restrictedVarTrunc i l
 
@@ -136,11 +139,13 @@ theorem range_discVarTrunc [IsAddTorsionFree R] (i : σ) (l : ℕ) (u : Rˣ) :
     (discVarTrunc (R := R) (ι := ι) (c := c) i l).range =
       (discTheta (ι := ι) (c := c) i l u).ker := by
   have hp : IsIdempotentElem (discVarTrunc (R := R) (ι := ι) (c := c) i l).toLinearMap :=
-    LinearMap.ext fun f ↦ discVarTrunc_discVarTrunc i l f
+    LinearMap.ext fun f ↦ by
+      simpa only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe] using
+        discVarTrunc_discVarTrunc i l f
   ext f
-  rw [LinearMap.mem_ker]
-  change _ ↔ discTheta i l u f = 0
-  exact (LinearMap.IsIdempotentElem.mem_range_iff hp).trans (discVarTrunc_eq_self_iff u)
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  rw [LinearMap.IsIdempotentElem.mem_range_iff hp, ContinuousLinearMap.coe_coe]
+  exact discVarTrunc_eq_self_iff u
 
 end DiscFamily
 
@@ -165,7 +170,8 @@ variable [NormOneClass R] [CompleteSpace R] {I : Ideal O} {hI : I ≤ Ring.jacob
 
 /-- If `hu` identifies the unit scale with the image of the chart radius, disc theta of a
 restricted global series is the restriction of its `l`-fold global partial derivative,
-using the chart centers `s`. -/
+using the chart centers `s`. The analytic-weight and chart assumptions are those stated
+above for the restriction and refinement laws. -/
 theorem discTheta_toDiscs (i : Fin k) (l : ℕ) (u : Rˣ) (hu : (u : R) = σ i π) (f : Tate₁) :
     discTheta i l u ((κ.automorphyFactor (hI := hI) hσ hσI hr).toDiscs s f) =
       (κ.automorphyFactor (hI := hI) hσ hσI hr).toDiscs s ((restrictedPDeriv i)^[l] f) := by
@@ -176,7 +182,8 @@ theorem discTheta_toDiscs (i : Fin k) (l : ℕ) (u : Rˣ) (hu : (u : R) = σ i �
 
 /-- Partial theta commutes with refinement when the fine scale `u'` is the coarse scale `u`
 times the image of the refinement radius `π'` in the selected coordinate. The chart
-representatives `s` and `s'` satisfy the quotient section laws `hs` and `hs'`. -/
+representatives `s` and `s'` satisfy the quotient section laws `hs` and `hs'`. The
+analytic-weight and chart assumptions are those stated above for the refinement laws. -/
 theorem discTheta_refineDiscs (π' : O)
     (hs : ∀ a, Ideal.Quotient.mk (Ideal.span {π}) (s a) = a)
     (s' : O ⧸ Ideal.span {π * π'} → O)
@@ -197,7 +204,8 @@ theorem discTheta_refineDiscs (π' : O)
     π' hs s' hs', smul_smul, ← mul_pow, hscale, htheta, map_smul, Pi.smul_apply]
 
 /-- Refinement preserves vanishing of partial theta (`hf`) for arbitrary coarse and fine
-unit scales. The chart representatives `s` and `s'` satisfy `hs` and `hs'`. -/
+unit scales. The chart representatives `s` and `s'` satisfy `hs` and `hs'`. The
+analytic-weight and chart assumptions are those stated above for the refinement laws. -/
 theorem discTheta_refineDiscs_eq_zero (π' : O)
     (hs : ∀ a, Ideal.Quotient.mk (Ideal.span {π}) (s a) = a)
     (s' : O ⧸ Ideal.span {π * π'} → O)

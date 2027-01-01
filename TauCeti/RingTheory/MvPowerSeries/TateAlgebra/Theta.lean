@@ -129,10 +129,11 @@ theorem iterate_restrictedPDeriv_automorphyFactor_toDiscs (i : Fin k) (l : ℕ)
     iterate_restrictedPDeriv_restrictedAffine]
 
 /-- Taking `l` derivatives in the selected coordinate of a refining chart
-multiplies the restriction of the coarse chart derivative by `σ i π' ^ l`.
+gives the restriction of the `l`-fold coarse chart derivative scaled by `σ i π' ^ l`.
 The representatives satisfy the quotient section laws `hs` and `hs'`.
-The weight maps use a commutative base ring `O`, complete ultrametric coefficients with
-`‖(1 : R)‖ = 1`, and radii `0 < r i < 1`. Here `hI` puts `I` in the Jacobson radical,
+The weight maps use a commutative base ring `O` and a complete ultrametric normed commutative
+coefficient ring with `‖(1 : R)‖ = 1`. The radii satisfy `0 < r i < 1`. Here `hI` puts `I`
+in the Jacobson radical,
 and `hσ` and `hσI` bound `‖σ i x‖` by one on `O` and by `r i` on `I`. -/
 theorem iterate_restrictedPDeriv_automorphyFactor_refineDiscs (π' : O)
     (hs : ∀ a, Ideal.Quotient.mk (Ideal.span {π}) (s a) = a)
