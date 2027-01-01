@@ -30,7 +30,8 @@ set `s` of integers lies in `[-n, n]` for `n = s.sup Int.natAbs`
 `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
-For `0 < n`, the `k < d` with `a < b + k n` are counted by
+For `0 < n`, the `k < d` with `a < b + k n` form the interval `[((a - b) / n + 1).toNat, d)`
+(`Int.filter_range_lt_add_mul_eq_Ico`), so twice their number is
 `2 #{k < d | a < b + k n} = d - |(a - b) / n + 1| + |(a - b - d n) / n + 1|`
 (`Int.two_mul_card_filter_range_lt_add_mul`).
 A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
@@ -142,21 +143,24 @@ theorem abs_sub_le_of_mem_Ico {L : ℕ} {k j : ℤ} (hj : j ∈ Ico (k - L) (k +
   rw [abs_sub_le_iff]
   omega
 
+/-- For `0 < n`, the `k < d` with `a < b + k n` form the interval
+`[((a - b) / n + 1).toNat, d)`. -/
+theorem filter_range_lt_add_mul_eq_Ico {n : ℤ} (hn : 0 < n) (d : ℕ) (a b : ℤ) :
+    ((range d).filter fun k : ℕ => a < b + k * n) = Ico ((a - b) / n + 1).toNat d := by
+  ext k
+  simp only [mem_filter, mem_range, mem_Ico]
+  rw [← sub_lt_iff_lt_add', ← Int.ediv_lt_iff_lt_mul hn]
+  omega
+
 /-- For `0 < n`, the `k < d` with `a < b + k n` are those with `(a - b) / n < k`, and twice their
 number is `d - |(a - b) / n + 1| + |(a - b - d n) / n + 1|`. -/
 theorem two_mul_card_filter_range_lt_add_mul {n : ℤ} (hn : 0 < n) (d : ℕ) (a b : ℤ) :
     2 * (#((range d).filter fun k : ℕ => a < b + k * n) : ℤ) =
       d - |(a - b) / n + 1| + |(a - b - d * n) / n + 1| := by
-  have hfilter : ((range d).filter fun k : ℕ => a < b + k * n) =
-      Ico ((a - b) / n + 1).toNat d := by
-    ext k
-    simp only [mem_filter, mem_range, mem_Ico]
-    rw [← sub_lt_iff_lt_add', ← Int.ediv_lt_iff_lt_mul hn]
-    omega
   have hsub : (a - b - d * n) / n = (a - b) / n - d := by
     rw [sub_eq_add_neg _ ((d : ℤ) * n), ← neg_mul, Int.add_mul_ediv_right _ _ hn.ne',
       ← sub_eq_add_neg]
-  rw [hfilter, Nat.card_Ico, hsub]
+  rw [filter_range_lt_add_mul_eq_Ico hn, Nat.card_Ico, hsub]
   rcases abs_cases ((a - b) / n + 1) with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;>
     rcases abs_cases ((a - b) / n - d + 1) with ⟨h2, h2'⟩ | ⟨h2, h2'⟩ <;>
     omega
