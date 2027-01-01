@@ -19,10 +19,10 @@ depend on `k`, whereas `HahnSeries.HasBoundedDenominators` asks for one denomina
 coefficients of one series.
 
 For a family of maps `c i : Q i → (K i)⟦X⟧`, where `K i` is an algebra over `D i`, one can ask for
-denominators in `∏ D i`, that is uniformly in `i`. Under this condition homomorphisms `c i` glue to a
-homomorphism from `∏ Q i` to the power series over a ring `K'` between `∏ D i` and `∏ K i` in which
-the denominators are invertible. In general such a `K'` is smaller than `∏ K i`, for example for
-`D p = ℤ_p`, `K p = ℚ_p` and `K' = (∏ ℤ_p) ⊗ ℚ`.
+denominators in `∏ D i`, that is uniformly in `i`. Under this condition homomorphisms `c i` glue to
+a homomorphism from `∏ Q i` to the power series over a ring `K'` between `∏ D i` and `∏ K i` in
+which the denominators are invertible. In general such a `K'` is smaller than `∏ K i`, for example
+for `D p = ℤ_p`, `K p = ℚ_p` and `K' = (∏ ℤ_p) ⊗ ℚ`.
 
 ## Main definitions
 
