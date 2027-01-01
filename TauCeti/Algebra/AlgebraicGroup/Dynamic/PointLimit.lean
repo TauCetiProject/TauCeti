@@ -112,20 +112,29 @@ theorem laurentEval_comp_pointAct_genericPoint (l : H →ₐc[R] LaurentPolynomi
   ext
   simp
 
+/-- Let the map `ψ` of polynomial algebras extend to the map `ψ'` of Laurent polynomial algebras,
+which is `φ` on constants. If `F` extends the family `p · λ(T)` over `T = 0`, then `ψ ∘ F` extends
+its image under `ψ'`. -/
+private theorem toLaurentAlg_comp_comp_eq {T : Type*} [CommSemiring T] [Algebra R T]
+    {φ : S →ₐ[R] T} {ψ : S[X] →ₐ[R] T[X]} {ψ' : LaurentPolynomial S →ₐ[R] LaurentPolynomial T}
+    (hψ : (toLaurentAlg.restrictScalars R).comp ψ = ψ'.comp (toLaurentAlg.restrictScalars R))
+    (hφ : ψ'.comp (IsScalarTower.toAlgHom R S (LaurentPolynomial S)) =
+      (IsScalarTower.toAlgHom R T (LaurentPolynomial T)).comp φ) {F : A →ₐ[R] S[X]}
+    (hF : (toLaurentAlg.restrictScalars R).comp F =
+      ((IsScalarTower.toAlgHom R S (LaurentPolynomial S)).comp p).pointAct (genericPoint S l)) :
+    (toLaurentAlg.restrictScalars R).comp (ψ.comp F) =
+      ((IsScalarTower.toAlgHom R T (LaurentPolynomial T)).comp (φ.comp p)).pointAct
+        (AlgHom.mapValue ψ' (genericPoint S l)) := by
+  rw [← AlgHom.comp_assoc, hψ, AlgHom.comp_assoc, hF, AlgHom.comp_pointAct, ← AlgHom.comp_assoc,
+    hφ, AlgHom.comp_assoc]
+
 /-- Limits along a cocharacter are natural in the algebra of values. -/
 theorem IsCocharacterLimit.algHom_comp {T : Type*} [CommSemiring T] [Algebra R T] (φ : S →ₐ[R] T)
     (h : IsCocharacterLimit l p q) : IsCocharacterLimit l (φ.comp p) (φ.comp q) := by
   obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
   refine isCocharacterLimit_iff.mpr ⟨(Polynomial.mapAlgHom φ).comp F, ?_, ?_⟩
-  · have hφ : (toLaurentAlg.restrictScalars R).comp (Polynomial.mapAlgHom φ) =
-        (AddMonoidAlgebra.mapAlgHom ℤ φ).comp (toLaurentAlg.restrictScalars R) := by
-      ext a <;> simp
-    have hC : (AddMonoidAlgebra.mapAlgHom ℤ φ).comp
-        (IsScalarTower.toAlgHom R S (LaurentPolynomial S)) =
-          (IsScalarTower.toAlgHom R T (LaurentPolynomial T)).comp φ := by
-      ext a : 1; simp
-    rw [← AlgHom.comp_assoc, hφ, AlgHom.comp_assoc, hF, AlgHom.comp_pointAct, ← AlgHom.comp_assoc,
-      hC, AlgHom.comp_assoc, mapValue_genericPoint]
+  · rw [← mapValue_genericPoint φ]
+    exact toLaurentAlg_comp_comp_eq (by ext a <;> simp) (by ext a : 1; simp) hF
   · ext a; simp
 
 /-- An equivariant algebra map `φ : B → A` induces a map from the points of `A` to those of `B` that
@@ -156,16 +165,8 @@ theorem IsCocharacterLimit.pointAct_pointsHom (h : IsCocharacterLimit l p q) (u 
   obtain ⟨F, hF, rfl⟩ := isCocharacterLimit_iff.mp h
   let ρ : S[X] →ₐ[R] S[X] := (aeval (C (u : S) * X)).restrictScalars R
   refine isCocharacterLimit_iff.mpr ⟨ρ.comp F, ?_, ?_⟩
-  · have hρ : (toLaurentAlg.restrictScalars R).comp ρ =
-        ((LaurentPolynomial.rescale S u).restrictScalars R).comp
-          (toLaurentAlg.restrictScalars R) := by
-      ext a <;> simp [ρ]
-    have hC : ((LaurentPolynomial.rescale S u).restrictScalars R).comp
-        (IsScalarTower.toAlgHom R S (LaurentPolynomial S)) =
-          IsScalarTower.toAlgHom R S (LaurentPolynomial S) := by
-      ext a : 1; simp
-    rw [← AlgHom.comp_assoc, hρ, AlgHom.comp_assoc, hF, AlgHom.comp_pointAct, ← AlgHom.comp_assoc,
-      hC, mapValue_rescale_genericPoint, AlgHom.pointAct_mul, AlgHom.pointAct_constPoint]
+  · rw [← AlgHom.pointAct_constPoint, ← AlgHom.pointAct_mul, ← mapValue_rescale_genericPoint]
+    exact toLaurentAlg_comp_comp_eq (φ := .id R S) (by ext a <;> simp [ρ]) (by ext a : 1; simp) hF
   · rw [← AlgHom.comp_assoc]
     congr 1
     ext <;> simp [ρ]

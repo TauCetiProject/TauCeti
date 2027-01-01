@@ -9,10 +9,14 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
+import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
+import TauCeti.RingTheory.Finite.FiberPoints
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
@@ -51,7 +55,9 @@ The section of `q` is `AlgHom.toSection q`.
   the image of the orbit map.
 * `TauCeti.ComoduleAlgebra.isOpenMap_rangeFactorization_comap_orbitAlgHom`: under the same
   assumptions on `H` and `A`, the orbit map is open onto the orbit. The orbit does not need to be
-  closed.
+  closed. Over an algebraically closed field,
+  `AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq` is this statement in terms of
+  rational points.
 
 ## References
 
@@ -215,6 +221,45 @@ theorem isOpenMap_rangeFactorization_comap_orbitAlgHom (q : A →ₐ[k] k) :
     funext fun P ↦ (Scheme.Hom.comp_apply t i P).symm.trans <|
       (congrArg (fun f : Spec (.of H) ⟶ Spec (.of A) ↦ f P) h).trans (Spec.map_apply _ _)
   exact hti ▸ t.isOpenMap.rangeFactorization_comp i.isEmbedding.isInducing
+
+/-- **The orbit map is open onto the orbit, in terms of rational points.** Let `k` be algebraically
+closed. If `f` does not vanish at `g`, then the translates of `q` by points at which `f` does not
+vanish contain all points of the orbit in a principal open neighbourhood of `q · g`. -/
+theorem _root_.AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq [IsAlgClosed k]
+    (q : A →ₐ[k] k) {g : WithConv (H →ₐ[k] k)} {f : H} (hf : g.ofConv f ≠ 0) :
+    ∃ a : A, q.pointAct g a ≠ 0 ∧ ∀ g' : WithConv (H →ₐ[k] k), q.pointAct g' a ≠ 0 →
+      ∃ h : WithConv (H →ₐ[k] k), h.ofConv f ≠ 0 ∧ q.pointAct h = q.pointAct g' := by
+  -- The points of `Spec (.of H)` are those of the prime spectrum of `H` by definition.
+  let y (h : WithConv (H →ₐ[k] k)) : PrimeSpectrum H := h.ofConv.kernelPoint
+  have hy (h : WithConv (H →ₐ[k] k)) :
+      PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) (y h) = (q.pointAct h).kernelPoint :=
+    (h.ofConv.comap_kernelPoint _).trans (congrArg _ (h.ofConv_comp_orbitAlgHom q))
+  have hya (h : WithConv (H →ₐ[k] k)) (a : A) :
+      (Set.rangeFactorization (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H)) (y h)).val ∈
+        PrimeSpectrum.basicOpen a ↔ q.pointAct h a ≠ 0 := by
+    rw [Set.subtypeVal_rangeFactorization, hy]
+    exact AlgHom.kernelPoint_mem_basicOpen_iff _ a
+  obtain ⟨W, hW, hWU⟩ := isOpen_induced_iff.mp <|
+    isOpenMap_rangeFactorization_comap_orbitAlgHom (H := H) q _
+      (PrimeSpectrum.isOpen_basicOpen (a := f))
+  obtain ⟨_, ⟨a, rfl⟩, ha, haW⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
+      ((Set.ext_iff.mp hWU (Set.rangeFactorization _ (y g))).mpr
+        ⟨y g, (g.ofConv.kernelPoint_mem_basicOpen_iff f).mpr hf, rfl⟩) hW
+  refine ⟨a, (hya g a).mp ha, fun g' hg' ↦ ?_⟩
+  obtain ⟨P, hP, hPg⟩ := (Set.ext_iff.mp hWU (Set.rangeFactorization _ (y g'))).mp
+    (haW ((hya g' a).mpr hg'))
+  rw [Set.rangeFactorization_eq_rangeFactorization_iff, hy] at hPg
+  have hker : RingHom.ker (q.pointAct g' : A →+* k) ≤
+      P.asIdeal.comap (orbitAlgHom H q : A →+* H) := by
+    rw [← PrimeSpectrum.comap_asIdeal, hPg, AlgHom.kernelPoint_asIdeal]
+  obtain ⟨h, hh, hhf⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := k)
+    ((RingHom.ker (q.pointAct g' : A →+* k)).map (orbitAlgHom H q : A →+* H)) (x := f) fun hf ↦
+      (PrimeSpectrum.mem_basicOpen _ _).mp hP <|
+        P.isPrime.radical_le_iff.mpr (Ideal.map_le_iff_le_comap.mpr hker) hf
+  refine ⟨toConv h, hhf, ?_⟩
+  rw [← (toConv h).ofConv_comp_orbitAlgHom, ofConv_toConv,
+    AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr hh, Algebra.ofId_self, AlgHom.id_comp]
 
 end Factorization
 

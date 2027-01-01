@@ -17,8 +17,6 @@ import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.HilbertMumford
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
-import TauCeti.RingTheory.Finite.FiberPoints
-import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -68,51 +66,6 @@ universe u
 variable {k H A : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] [CommRing A] [Algebra k A]
   [ComoduleAlgebra k H A] {p q : A →ₐ[k] k}
-
-/-- The orbit map is open onto the orbit, in terms of rational points: if `f` does not vanish at
-`g`, then the translates of `q` by points at which `f` does not vanish contain all points of the
-orbit in a principal open neighbourhood of `q · g`. -/
-private theorem AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq [IsReduced H]
-    [Algebra.FiniteType k A] (q : A →ₐ[k] k) {g : WithConv (H →ₐ[k] k)} {f : H}
-    (hf : g.ofConv f ≠ 0) :
-    ∃ a : A, q.pointAct g a ≠ 0 ∧ ∀ g' : WithConv (H →ₐ[k] k), q.pointAct g' a ≠ 0 →
-      ∃ h : WithConv (H →ₐ[k] k), h.ofConv f ≠ 0 ∧ q.pointAct h = q.pointAct g' := by
-  let y (h : WithConv (H →ₐ[k] k)) : PrimeSpectrum H :=
-    ⟨RingHom.ker (h.ofConv : H →+* k), RingHom.ker_isPrime _⟩
-  have hy (h : WithConv (H →ₐ[k] k)) (a : A) :
-      a ∈ (PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) (y h)).asIdeal ↔
-        q.pointAct h a = 0 := by
-    rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe,
-      RingHom.coe_coe, ← AlgHom.comp_apply, h.ofConv_comp_orbitAlgHom]
-  have hya (h : WithConv (H →ₐ[k] k)) (a : A) :
-      PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) (y h) ∈ PrimeSpectrum.basicOpen a ↔
-        q.pointAct h a ≠ 0 :=
-    (PrimeSpectrum.mem_basicOpen _ _).trans (hy h a).not
-  have hyf : y g ∈ PrimeSpectrum.basicOpen f :=
-    (PrimeSpectrum.mem_basicOpen _ _).mpr (mt RingHom.mem_ker.mp hf)
-  obtain ⟨W, hW, hWU⟩ := isOpen_induced_iff.mp <|
-    isOpenMap_rangeFactorization_comap_orbitAlgHom (H := H) q _
-      (PrimeSpectrum.isOpen_basicOpen (a := f))
-  obtain ⟨_, ⟨a, rfl⟩, ha, haW⟩ :=
-    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
-      ((Set.ext_iff.mp hWU (Set.rangeFactorization _ (y g))).mpr ⟨y g, hyf, rfl⟩) hW
-  refine ⟨a, (hya g a).mp ha, fun g' hg' ↦ ?_⟩
-  obtain ⟨P, hP, hPg⟩ := (Set.ext_iff.mp hWU (Set.rangeFactorization _ (y g'))).mp
-    (haW ((hya g' a).mpr hg'))
-  replace hPg : PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) P =
-      PrimeSpectrum.comap (orbitAlgHom H q : A →+* H) (y g') :=
-    (Set.rangeFactorization_eq_rangeFactorization_iff _ _).mp hPg
-  have hker : RingHom.ker (q.pointAct g' : A →+* k) ≤
-      P.asIdeal.comap (orbitAlgHom H q : A →+* H) := fun b hb ↦ by
-    rw [← PrimeSpectrum.comap_asIdeal, hPg]
-    exact (hy g' b).mpr (RingHom.mem_ker.mp hb)
-  obtain ⟨h, hh, hhf⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := k)
-    ((RingHom.ker (q.pointAct g' : A →+* k)).map (orbitAlgHom H q : A →+* H)) (x := f) fun hf ↦
-      (PrimeSpectrum.mem_basicOpen _ _).mp hP <|
-        P.isPrime.radical_le_iff.mpr (Ideal.map_le_iff_le_comap.mpr hker) hf
-  refine ⟨toConv h, hhf, ?_⟩
-  rw [← (toConv h).ofConv_comp_orbitAlgHom, ofConv_toConv,
-    AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr hh, Algebra.ofId_self, AlgHom.id_comp]
 
 /-- The main theorem for a reduced group `G` and a scheme `X` of finite type. -/
 private theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_isReduced [IsReduced H]
