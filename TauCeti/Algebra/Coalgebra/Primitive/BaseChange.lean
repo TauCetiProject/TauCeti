@@ -24,10 +24,10 @@ If `A` is flat over the ring `R`, every skew-primitive element of `A ⊗[R] C` a
 the map `A ⊗[R] P → A ⊗[R] C`, for `P` the module of skew-primitive elements, is injective with
 image the skew-primitive elements of `A ⊗[R] C`. The skew-primitive elements are the equalizer of
 two linear maps, and base change along a flat algebra preserves equalizers. When the counits of
-`g` and `h` are one, they are already the equalizer of the comultiplication and of
-`x ↦ g ⊗ x + x ⊗ h`. For a commutative Hopf algebra `H` over a field `k`, this says that the
-homomorphisms to `𝔾ₐ` of the group with coordinate ring `H` are compatible with extension of the
-ground field: `A ⊗[k] P(H) = P(A ⊗[k] H)` for every `k`-algebra `A`.
+`g` and `h` are one and addition in `C` is cancellative, they are already the equalizer of the
+comultiplication and of `x ↦ g ⊗ x + x ⊗ h`. For a commutative Hopf algebra `H` over a field `k`,
+this says that the homomorphisms to `𝔾ₐ` of the group with coordinate ring `H` are compatible with
+extension of the ground field: `A ⊗[k] P(H) = P(A ⊗[k] H)` for every `k`-algebra `A`.
 
 ## Main declarations
 
@@ -36,7 +36,7 @@ ground field: `A ⊗[k] P(H) = P(A ⊗[k] H)` for every `k`-algebra `A`.
 * `Coalgebra.skewPrimitive_eq_eqLocus_prod`: the skew-primitive elements as an equalizer, for
   arbitrary `g` and `h`.
 * `Coalgebra.skewPrimitive_eq_eqLocus`: a simpler equalizer when the counits of `g` and `h` are
-  one.
+  one and addition in `C` is cancellative.
 * `Coalgebra.baseChange_skewPrimitive`, `Coalgebra.skewPrimitiveBaseChangeEquiv`: flat base change
   of the module of skew-primitive elements.
 * `Bialgebra.baseChange_primitive`, `Bialgebra.primitiveBaseChangeEquiv`: flat base change of the
@@ -99,8 +99,9 @@ theorem skewPrimitive_eq_eqLocus_prod (g h : C) :
 
 variable [IsCancelAdd C] {g h : C}
 
-/-- If the counits of `g` and `h` are one, the `(g, h)`-skew-primitive elements form the equalizer
-of the comultiplication and of the linear map `x ↦ g ⊗ x + x ⊗ h`. -/
+/-- If the counits of `g` and `h` are one and addition in `C` is cancellative, the
+`(g, h)`-skew-primitive elements form the equalizer of the comultiplication and of the linear map
+`x ↦ g ⊗ x + x ⊗ h`. -/
 theorem skewPrimitive_eq_eqLocus (hg : counit (R := R) g = 1) (hh : counit (R := R) h = 1) :
     skewPrimitive R g h = LinearMap.eqLocus (comul (R := R) (A := C))
       (TensorProduct.mk R C C g + (TensorProduct.mk R C C).flip h) := by
