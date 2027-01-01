@@ -11,8 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.InnerProductSpace.l2Space
-import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 
 /-!
 # Invariant means of coefficients of unitary representations
@@ -244,24 +243,17 @@ theorem sum_re_inner_orbitSecondMoment_le (ξ : V) {ι : Type*} {e : ι → V}
   exact he.sum_inner_products_le (π x ξ)
 
 /-- The second moment operator is compact. In fact it is a positive operator of finite trace, hence
-Hilbert–Schmidt. -/
+of trace class. -/
 theorem isCompactOperator_orbitSecondMoment (ξ : V) :
     IsCompactOperator (hπ.orbitSecondMoment hc M ξ) := by
-  set T := hπ.orbitSecondMoment hc M ξ
-  obtain ⟨s, b, -⟩ := exists_hilbertBasis ℂ V
-  refine ContinuousLinearMap.isCompactOperator_of_hilbertSchmidtEnergy_ne_top (b := b)
-    (ne_top_of_le_ne_top ENNReal.coe_ne_top (?_ : _ ≤ ((Real.toNNReal (√‖T‖ * ‖ξ‖) : NNReal) :
-      ENNReal) ^ 2))
-  refine ContinuousLinearMap.hilbertSchmidtEnergy_le_sq_iff.2 fun t ↦ ?_
-  rw [Real.coe_toNNReal _ (by positivity), mul_pow, Real.sq_sqrt (norm_nonneg _)]
-  calc ∑ i ∈ t, ‖T (b i)‖ ^ 2 ≤ ∑ i ∈ t, ‖T‖ * (⟪T (b i), b i⟫_ℂ).re :=
-        Finset.sum_le_sum fun i _ ↦ ContinuousLinearMap.norm_apply_sq_le_of_nonneg_of_le
-          (ContinuousLinearMap.nonneg_iff_isPositive.2 (hπ.isPositive_orbitSecondMoment hc M ξ))
-          le_rfl (b i)
-    _ ≤ ‖T‖ * ‖ξ‖ ^ 2 := by
-        rw [← Finset.mul_sum]
-        gcongr
-        exact hπ.sum_re_inner_orbitSecondMoment_le hc M ξ b.orthonormal t
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis ℂ V
+  have hT := hπ.isPositive_orbitSecondMoment hc M ξ
+  refine ContinuousLinearMap.isCompactOperator_of_nuclearENorm_ne_top
+    (ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := ‖ξ‖ ^ 2)) ?_)
+  rw [hT.nuclearENorm_eq_tsum_inner b]
+  refine CompleteLattice.summable.tsum_le_of_sum_le fun t ↦ ?_
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hT.re_inner_nonneg_left (b i)]
+  exact ENNReal.ofReal_le_ofReal (hπ.sum_re_inner_orbitSecondMoment_le hc M ξ b.orthonormal t)
 
 end Mean
 
