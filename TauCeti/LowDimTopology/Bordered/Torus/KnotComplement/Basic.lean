@@ -178,6 +178,13 @@ the knot complex, at the idempotent `ι₀`, and the generators `C.ChainGen n` o
 abbrev Gen : Type _ :=
   G ⊕ C.ChainGen n
 
+/-- Decidable equality of the generators `C.Gen n`, as a single instance. Assembled from the nested
+sums in `C.Gen n`, it exceeds the size bound of typeclass synthesis when it is only a subgoal, as it
+is for the generators of a tensor product with `C.typeD n`; this instance keeps such synthesis
+within the bound for any construction built on `C.Gen n`. -/
+instance instDecidableEqGen : DecidableEq (C.Gen n) :=
+  inferInstanceAs (DecidableEq (G ⊕ C.ChainGen n))
+
 /-- The coefficients of `ρ₁`. -/
 private def mat₁ : Matrix (C.Gen n) (C.Gen n) R := Matrix.of fun
   | .inl a, .inr (.inl ⟨v, k⟩) => if a = C.vertSource v ∧ (k : ℕ) = 0 then 1 else 0

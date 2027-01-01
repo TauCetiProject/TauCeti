@@ -756,13 +756,6 @@ private def framingIncl (C : SimplifiedKnotComplex R G V H) (n : ℤ) :
   torF (ofRel R (C.rel₁₂ (n + 1)) * (C.basisChange : Matrix G G R))
     (ofRel R (C.rel₂ (n + 1)) * (C.basisChange : Matrix G G R)) (ofRel R (C.relShift n))ᵀ
 
-/-- Decidable equality of the generators of the type `D` structure of a knot complement, as a single
-instance. Assembled from the nested sums in `TauCeti.SimplifiedKnotComplex.Gen`, it exceeds the size
-bound of typeclass synthesis as a subgoal of
-`TauCeti.StrandsAlgebra.instDecidableEqMeridianTwistBoxGen`. -/
-instance instDecidableEqGen [DecidableEq V] [DecidableEq H] : DecidableEq (C.Gen n) :=
-  inferInstanceAs (DecidableEq (G ⊕ C.ChainGen n))
-
 variable [CharP R 2] [DecidableEq V] [DecidableEq H] (hlen : ∀ h, 0 < C.horizLength h)
   (hpair : Function.Bijective
     (Sum.elim (Sum.elim C.horizSource C.horizTarget) fun _ : Unit ↦ C.horizUnpaired))
