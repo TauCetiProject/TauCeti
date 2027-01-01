@@ -17,8 +17,10 @@ import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Circle.Haar
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 
 /-!
 # The circle as an `SU(1,1)`-space and the principal-series multiplier
@@ -67,8 +69,8 @@ multiplier cocycle for the associated left action `g • θ = circleAct g⁻¹ �
 
 The Poisson density comes from the mean-value property and the Poisson integral formula,
 applied to the powers of the fractional linear map, which is holomorphic on the closed disc;
-the nonnegative Fourier moments of the two measures agree, the negative ones by conjugation,
-and a probability measure on the circle is determined by its Fourier moments.
+the nonnegative Fourier moments of the two measures agree, and a finite measure on the circle is
+determined by these (`MeasureTheory.Measure.ext_of_forall_integral_fourier_eq`).
 
 ## References
 
@@ -468,29 +470,13 @@ theorem map_circleAct_haar (g : SU11) :
     have he := congrArg norm (sub_eq_zero.1 h)
     rw [norm_mul, norm_fourier_apply, mul_one] at he
     exact g.norm_entryB_lt_norm_entryA.ne he.symm
-  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity (by
-    rw [← ofReal_integral_eq_lintegral_ofReal (hρ.integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)) (Filter.Eventually.of_forall hρ0)]
-    exact ENNReal.ofReal_ne_top)
-  have hmeas := (continuous_circleAct g).measurable
-  have hnat (n : ℕ) : ∫ θ, AddCircle.fourier (n : ℤ) θ ∂(Measure.map (circleAct g) haarAddCircle) =
-      ∫ θ, AddCircle.fourier (n : ℤ) θ ∂ν := by
-    simp only [ν]
-    rw [integral_map hmeas.aemeasurable (AddCircle.fourier (n : ℤ)).continuous.aestronglyMeasurable,
-      integral_withDensity_eq_integral_toReal_smul hρ.measurable.ennreal_ofReal
-        (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp_rw [ENNReal.toReal_ofReal (hρ0 _)]
-    exact integral_fourier_natCast_circleAct g n
-  have hint (n : ℤ) : ∫ θ, AddCircle.fourier n θ ∂(Measure.map (circleAct g) haarAddCircle) =
-      ∫ θ, AddCircle.fourier n θ ∂ν := by
-    obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
-    · exact hnat m
-    · simp only [AddCircle.fourier_neg, integral_conj, hnat]
-  have : IsProbabilityMeasure ν := by
-    rw [isProbabilityMeasure_iff_real]
-    simpa using (hint 0).symm
-  exact congrArg Subtype.val (ProbabilityMeasure.ext_of_forall_integral_fourier_eq
-    (μ := ⟨_, inferInstance⟩) (ν := ⟨ν, inferInstance⟩) hint)
+  have : IsFiniteMeasure ν :=
+    isFiniteMeasure_withDensity_ofReal hρ.integrable_of_compactSpace.hasFiniteIntegral
+  refine Measure.ext_of_forall_integral_fourier_eq Real.two_pi_pos.ne' fun n ↦ ?_
+  rw [integral_map (continuous_circleAct g).measurable.aemeasurable
+      (map_continuous _).aestronglyMeasurable,
+    MeasureTheory.integral_withDensity_ofReal hρ.measurable.aemeasurable (.of_forall hρ0)]
+  exact integral_fourier_natCast_circleAct g n
 
 /-- **Quasi-invariance.** Under the left action `g • θ = circleAct g⁻¹ θ` the Haar probability
 measure of the circle is quasi-invariant, with density `|b e^{iθ} + conj a|⁻²`, where `(a, b)` is

@@ -10,8 +10,9 @@ public import TauCeti.Topology.ClusterSet
 public import TauCeti.Topology.Connected.FiniteComponents
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Convex.ClusterSet
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Epigraph
 import TauCeti.Topology.Connected.Basic
-import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Connected.Complement
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -111,6 +112,35 @@ theorem isPreconnected_setOf_lt_fst_inter_normalCylinder {γ : E → ℝ} {h r :
 
 end TauCeti
 
+/-- For a centred chart the region inside the entire cylinder can be disconnected.
+Here the graph `1 - |y - 1|` meets the ceiling at `y = 1`, separating the sections over
+`0` and `2`. Consequently no continuous image of the cube can equal this chart region. -/
+theorem Set.IsLipschitzChartWith.exists_not_isPreconnected_inter_normalCylinder :
+    ∃ (s : Set (WithLp 2 (ℝ × ℝ))) (φ : ℝ → ℝ), s.IsLipschitzDomainWith 1 ∧
+      s.IsLipschitzChartWith 1 (AffineIsometryEquiv.refl ℝ _) φ 1 3 ∧
+      ¬ IsPreconnected (s ∩ normalCylinder 1 3) := by
+  let φ : ℝ → ℝ := fun y ↦ 1 - dist y 1
+  have hφ : LipschitzWith 1 φ := by
+    intro x y
+    simpa [φ] using LipschitzWith.dist_left (1 : ℝ) x y
+  let g : C(ℝ, ℝ) := ⟨φ, hφ.continuous⟩
+  refine ⟨normalEpigraph g, φ, hφ.isLipschitzDomainWith_normalEpigraph (φ := g), ?_, ?_⟩
+  · rw [coe_normalEpigraph]
+    exact (isLipschitzChart_refl_setOf_lt_fst hφ zero_lt_one (by norm_num)).isLipschitzChartWith
+      (by norm_num [φ, Real.dist_eq])
+  · rw [coe_normalEpigraph]
+    intro hc
+    have hmem (y : ℝ) (hy : y = 0 ∨ y = 2) :
+        WithLp.toLp 2 ((1 : ℝ) / 2, y) ∈
+          {x : WithLp 2 (ℝ × ℝ) | g x.snd < x.fst} ∩ normalCylinder 1 3 := by
+      rcases hy with rfl | rfl <;> norm_num [g, φ, Real.dist_eq]
+    obtain ⟨x, ⟨hx, hx'⟩, hx1⟩ := hc.intermediate_value (hmem 0 (.inl rfl))
+      (hmem 2 (.inr rfl)) (WithLp.prod_continuous_ofLp 2 ℝ ℝ).snd.continuousOn
+      (by norm_num : (1 : ℝ) ∈ Icc _ _)
+    have hs : x.snd = 1 := hx1
+    have htop : 1 < x.fst := by simpa [g, φ, hs] using hx
+    exact htop.not_ge (mem_normalCylinder.mp hx').2.1.le
+
 namespace Set.IsLipschitzDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -181,7 +211,7 @@ theorem isPreconnected_of_isPreconnected_frontier (hΩ : Ω.IsLipschitzDomain E)
     (hf : IsPreconnected (frontier Ω)) : IsPreconnected Ω := by
   have hcl : IsPreconnected (closure Ω) := by
     rw [← compl_compl (closure Ω)]
-    exact isPreconnected_compl_of_isPreconnected_frontier isClosed_closure.isOpen_compl
+    exact isClosed_closure.isOpen_compl.isPreconnected_compl_of_isPreconnected_frontier
       (by rwa [frontier_compl, hΩ.frontier_closure])
   refine hcl.of_subset_closure_of_isPreconnected_inter subset_closure Subset.rfl fun x _ ↦ ?_
   obtain ⟨N, hN, -, hpre⟩ :=

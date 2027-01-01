@@ -88,8 +88,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   In particular, integral frame minors can be computed after reduction to a residue ring.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
-* `TauCeti.frameMinor_eq_zero_of_mulVec_eq_zero`: a nonzero vector killed by the frame Gram matrix
-  whose coefficients vanish from `j` on forces `δ_j(γ) = 0`.
+* `TauCeti.frameMinor_eq_zero_of_mulVec_eq_zero`: a nonzero vector killed by the first `j` rows of
+  the frame Gram matrix whose coefficients vanish from `j` on forces `δ_j(γ) = 0`.
 * `TauCeti.frameMinor_eq_star_of_splitGram_mul_eq`: for a hermitian middle block, if
   `J γ' = γᴴ J`, the leading minors of `γ'` are the conjugates of those of `γ`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
@@ -110,8 +110,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `TauCeti.inv_mul_mem_floorFixingSubgroup_succ`: if `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a`
   send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`.
 * `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_pow`,
-  `TauCeti.besselSimpleRootSum_inv`, `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is
-  additive on `S` and vanishes on `H`.
+  `TauCeti.besselSimpleRootSum_inv`, `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`,
+  `TauCeti.besselSimpleRootSum_mul_of_mem_frameFixingSubgroup`: `σ` is additive on `S`, vanishes on
+  `H`, and is invariant under right multiplication by frame-fixing isometries.
 * `TauCeti.trace_besselTraceMatrix_mul`: `tr(C u) = σ(u) + star σ(u⁻¹)` for every `u ∈ G_T`, and
   `TauCeti.trace_besselTraceMatrix_mul_of_mem_besselS`: `tr(C s) = σ(s) - star σ(s)` on `S`.
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
@@ -807,8 +808,8 @@ theorem frameMinor_inv_mul_mul_of_mem_besselU {u u' : unitaryGroupOf (splitGram 
     (besselU_le_partialUnitriangularSubgroup (ϱ + 2) hu') γ j (by have := j.is_le; omega)
 
 omit [StarRing R] [DecidableEq κ] in
-/-- If the frame Gram matrix of `γ` kills a nonzero `x` whose coefficients vanish from the index
-`j` on, the leading minor `δ_j(γ)` vanishes.
+/-- If the first `j` rows of the frame Gram matrix of `γ` kill a nonzero `x` whose coefficients
+vanish from the index `j` on, the leading minor `δ_j(γ)` vanishes.
 
 Adapted from `New.Filling.leadingMinor_eq_zero_of_mulVec_eq_zero`
 (`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean`) in
@@ -816,11 +817,10 @@ https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, whic
 lsernau/grh-lean. -/
 theorem frameMinor_eq_zero_of_mulVec_eq_zero [IsDomain R]
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} {j : Fin (ϱ + 2)} {x : Fin (ϱ + 1) → R}
-    (hx : x ≠ 0) (hZx : frameGram T γ *ᵥ x = 0)
+    (hx : x ≠ 0) (hZx : ∀ a : Fin (ϱ + 1), (a : ℕ) < j → (frameGram T γ *ᵥ x) a = 0)
     (habove : ∀ b : Fin (ϱ + 1), (j : ℕ) ≤ b → x b = 0) : frameMinor T γ j = 0 := by
   have hpad : rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ) *ᵥ x = 0 :=
-    (rowPad_mulVec_eq_iff _ x 0).2 ⟨fun i _ ↦ by rw [hZx],
-      fun i hi ↦ habove i (not_lt.1 hi)⟩
+    (rowPad_mulVec_eq_iff _ x 0).2 ⟨hZx, fun i hi ↦ habove i (not_lt.1 hi)⟩
   rw [frameMinor_def, ← det_rowPad_lt]
   exact exists_mulVec_eq_zero_iff.1 ⟨x, hx, hpad⟩
 
@@ -1138,6 +1138,17 @@ theorem besselSimpleRootSum_eq_zero_of_mem_besselH {h : unitaryGroupOf (splitGra
   rw [besselSimpleRootSum_def]
   exact Finset.sum_eq_zero fun a _ ↦ ((mem_floorFixingSubgroup ϱ T).1 hh _ _ (by simp)).trans
     (Matrix.one_apply_ne (besselFrame_injective.ne (Fin.castSucc_lt_succ (i := a)).ne))
+
+/-- Right multiplication by a frame-fixing isometry preserves `σ`. -/
+theorem besselSimpleRootSum_mul_of_mem_frameFixingSubgroup (u : unitaryGroupOf (splitGram ϱ T))
+    {h : unitaryGroupOf (splitGram ϱ T)} (hh : h ∈ frameFixingSubgroup ϱ T) :
+    besselSimpleRootSum (u * h) = besselSimpleRootSum u := by
+  have hh' : (h : GL (BesselIndex ϱ κ) R) ∈
+      columnRowFixingSubgroup R (Set.range besselFrame) ∅ :=
+    mem_columnRowFixingSubgroup_iff.2
+      ⟨fun j hj i ↦ (mem_frameFixingSubgroup ϱ T).1 hh i j hj, by simp⟩
+  exact Finset.sum_congr rfl fun a _ ↦
+    mul_coe_apply_of_mem_columnRowFixingSubgroup hh' _ _ ⟨a.succ, rfl⟩
 
 omit [StarRing R] in
 variable (ϱ T) in

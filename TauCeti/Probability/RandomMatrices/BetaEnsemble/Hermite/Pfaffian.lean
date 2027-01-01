@@ -28,9 +28,14 @@ the ensemble at `β = 2` and `ε` the mean primitive, the upper right entry of `
 
 and its diagonal is the density of particles.
 
+About a point `a` and with a step `h`, the kernel is rescaled to `D K(a + h x, a + h y) D` with
+`D = diag(h, 1)`: the Jacobian `hᵏ` of the change of variables is distributed over the two sides of
+the kernel, which is the normalization in which the kernel has a scaling limit.
+
 ## Main definitions
 
 * `TauCeti.Probability.goeKernel m`: the matrix kernel of the ensemble of `2m` particles.
+* `TauCeti.Probability.goeRescaledKernel m a h`: the kernel rescaled about `a` with step `h`.
 
 ## Main results
 
@@ -41,6 +46,7 @@ and its diagonal is the density of particles.
 * `TauCeti.Probability.measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero`: gap
   probabilities.
 * `TauCeti.Probability.goeKernel_apply_zero_one` and its companions: the entries of the kernel.
+* `TauCeti.Probability.kernelPfaffian_goeRescaledKernel`: the Pfaffians of the rescaled kernel.
 
 ## References
 
@@ -125,6 +131,17 @@ theorem goeKernel_apply_one_zero (m : ℕ) (x y : ℝ) :
   rw [goeKernel_def, skewHermiteKernel_apply_one_zero, ← goeKernel_def, goeKernel_apply_zero_one,
     hermiteKernel_comm]
   ring
+
+/-- **The lower right entry of the GOE kernel is a primitive of the upper right one**, apart from
+its jump on the diagonal: `K(x, y)₁₁ = ∫_y^x K(t, y)₀₁ dt - sign(x - y) / 2`. -/
+theorem goeKernel_apply_one_one_eq_integral (m : ℕ) (x y : ℝ) :
+    goeKernel m x y 1 1 =
+      (∫ t in y..x, goeKernel m t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
+  rw [goeKernel_def, skewHermiteKernel_apply_one_one_eq_integral]
+
+/-- The GOE kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
+theorem goeKernel_transpose (m : ℕ) (x y : ℝ) : (goeKernel m y x)ᵀ = -goeKernel m x y := by
+  rw [goeKernel_def, skewHermiteKernel_transpose]
 
 /-- The GOE kernel of size `2m` is a Pfaffian projection kernel of rank `2m`. -/
 theorem isPfaffianProjectionKernel_goeKernel (m : ℕ) :
@@ -235,5 +252,56 @@ theorem measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero (m : ℕ) {B :
   exact (isConsistentDensity_hermiteBetaEnsemble_one m
     ).measureReal_particleCount_eq_zero_eq_fredholmPfaffian
       (fun _ ↦ kernelPfaffian_goeKernel_nonneg m) hB
+
+/-! ### The rescaled kernel -/
+
+/-- The **rescaled matrix kernel of the GOE** of size `2m`, about the point `a` with step `h`:
+`D K(a + h x, a + h y) D`, where `K` is the GOE kernel and `D = diag(h, 1)`. For `h > 0` its
+Pfaffians are the correlation functions of the rescaled eigenvalues `(λᵢ - a) / h`. -/
+def goeRescaledKernel (m : ℕ) (a h x y : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  diagonal ![h, 1] * goeKernel m (a + h * x) (a + h * y) * diagonal ![h, 1]
+
+/-- The defining formula of `TauCeti.Probability.goeRescaledKernel`. -/
+theorem goeRescaledKernel_def (m : ℕ) (a h x y : ℝ) : goeRescaledKernel m a h x y =
+    diagonal ![h, 1] * goeKernel m (a + h * x) (a + h * y) * diagonal ![h, 1] :=
+  (rfl)
+
+/-- The entries of the rescaled GOE kernel. -/
+theorem goeRescaledKernel_apply (m : ℕ) (a h x y : ℝ) (σ τ : Fin 2) :
+    goeRescaledKernel m a h x y σ τ =
+      ![h, 1] σ * goeKernel m (a + h * x) (a + h * y) σ τ * ![h, 1] τ := by
+  rw [goeRescaledKernel_def, mul_diagonal, diagonal_mul]
+
+/-- The rescaled GOE kernel is skew. -/
+theorem goeRescaledKernel_transpose (m : ℕ) (a h x y : ℝ) :
+    (goeRescaledKernel m a h y x)ᵀ = -goeRescaledKernel m a h x y := by
+  simp only [goeRescaledKernel_def, transpose_mul, diagonal_transpose, goeKernel_transpose,
+    Matrix.mul_assoc, Matrix.mul_neg, Matrix.neg_mul]
+
+/-- The entries of the rescaled GOE kernel are measurable. -/
+theorem measurable_goeRescaledKernel (m : ℕ) (a h : ℝ) (σ τ : Fin 2) :
+    Measurable fun p : ℝ × ℝ ↦ goeRescaledKernel m a h p.1 p.2 σ τ := by
+  simp only [goeRescaledKernel_apply]
+  exact (((measurable_goeKernel m σ τ).comp (f := fun p : ℝ × ℝ ↦ (a + h * p.1, a + h * p.2))
+    (by fun_prop)).const_mul _).mul_const _
+
+/-- The Pfaffians of the rescaled GOE kernel at `k` points are `hᵏ` times those of the GOE
+kernel. -/
+theorem kernelPfaffian_goeRescaledKernel (m : ℕ) (a h : ℝ) (x : Fin k → ℝ) :
+    kernelPfaffian (goeRescaledKernel m a h) x =
+      h ^ k * kernelPfaffian (goeKernel m) fun i ↦ a + h * x i := by
+  have hK : goeRescaledKernel m a h = fun x y ↦
+      diagonal ![h, 1] * goeKernel m (a + h * x) (a + h * y) * diagonal ![h, 1] :=
+    funext₂ (goeRescaledKernel_def m a h)
+  rw [hK, kernelPfaffian_diagonal_mul_mul_diagonal (fun _ ↦ ![h, 1])
+    fun x y ↦ goeKernel m (a + h * x) (a + h * y),
+    kernelPfaffian_comp (goeKernel m) fun x ↦ a + h * x]
+  simp [Function.comp_def]
+
+/-- For a step `h ≥ 0`, the Pfaffians of the rescaled GOE kernel are nonnegative. -/
+theorem kernelPfaffian_goeRescaledKernel_nonneg (m : ℕ) (a : ℝ) {h : ℝ} (hh : 0 ≤ h)
+    (x : Fin k → ℝ) : 0 ≤ kernelPfaffian (goeRescaledKernel m a h) x := by
+  rw [kernelPfaffian_goeRescaledKernel]
+  exact mul_nonneg (pow_nonneg hh k) (kernelPfaffian_goeKernel_nonneg m _)
 
 end TauCeti.Probability

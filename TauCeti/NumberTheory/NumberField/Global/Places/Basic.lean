@@ -57,6 +57,8 @@ products over the places give absolute heights.
   product over all places of `K`; `TauCeti.GlobalNumberFields.finprod_normAbs_eq_one` is its
   degree-normalized form, and `TauCeti.GlobalNumberFields.prod_rpow_mul_finprod_rpow_eq_one`
   splits it into the infinite places and the finite places, with norms in the completions.
+* `TauCeti.GlobalNumberFields.one_le_prod_mul_finprod_of_norm_le`: replacing the finite absolute
+  values by upper bounds, the product in the product formula is at least `1`.
 * `TauCeti.GlobalNumberFields.inv_abs_norm_le_prod_normalizedAbsValue_inl`: for an algebraic
   integer `x` and a finite set `S` of finite places, `|N_{K/ℚ}(x)|⁻¹ ≤ ∏_{v ∈ S} ‖x‖_v`.
 * `NumberField.prod_inv_finitePlace_le_prod_infinitePlace`: the product formula bounds the
@@ -403,6 +405,22 @@ theorem prod_rpow_mul_finprod_rpow_eq_one (hx : x ≠ 0) :
   congr 1
   refine finprod_congr fun v ↦ ?_
   rw [FinitePlace.norm_algebraMap_adicCompletion_eq_adicAbv]
+
+/-- If `b v` bounds the `v`-adic absolute value of `x ≠ 0` at every finite place `v`, then the
+product of the normalized absolute values of `x` at the infinite places and of the `b v` is at
+least `1`, by the product formula. -/
+theorem one_le_prod_mul_finprod_of_norm_le (hx : x ≠ 0) {b : HeightOneSpectrum (𝓞 K) → ℝ}
+    (hb : HasFiniteMulSupport b) (h : ∀ v, ‖algebraMap K (v.adicCompletion K) x‖ ≤ b v) :
+    1 ≤ (∏ w : InfinitePlace K, w x ^ w.mult) * ∏ᶠ v, b v := by
+  rw [← finprod_normalizedAbsValue_eq_one hx,
+    finprod_sum_type _ (hasFiniteMulSupport_adicAbv hx) (Set.toFinite _),
+    finprod_eq_prod_of_fintype (fun w : InfinitePlace K ↦ normalizedAbsValue (.inr w) x), mul_comm]
+  simp only [normalizedAbsValue_inr]
+  refine mul_le_mul_of_nonneg_left ?_ (Finset.prod_nonneg fun w _ ↦ by positivity)
+  refine finprod_le_finprod₀ (hasFiniteMulSupport_adicAbv hx)
+    (fun v ↦ normalizedAbsValue_nonneg _ x) hb fun v ↦ ?_
+  rw [normalizedAbsValue_inl, ← FinitePlace.norm_algebraMap_adicCompletion_eq_adicAbv]
+  exact h v
 
 /-- A function on the places which is `1` at every finite place outside a finite set `S` has
 product over all places equal to its product over the places of `S` and the infinite places. -/

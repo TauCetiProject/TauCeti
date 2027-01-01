@@ -18,8 +18,11 @@ Grade the nilHecke algebra `NHₙ` with dots in degree `2` and crossings in degr
 homogeneous pieces vanish below degree `-n(n-1)`, since the basis vectors `x^a ∂_w` have degree
 `2|a| - 2ℓ(w)`. The symmetric augmentation ideal is homogeneous, so the polynomial coinvariant
 algebra `Polₙ/Λₙ⁺Polₙ` inherits the grading of `Polₙ`, and `NHₙ` acts on it by graded
-operators. This is the graded module `TauCeti.NilHeckeAlgebra.coinvariantModule`; the module
-`L(n)` of Khovanov and Lauda is its shift by `-n(n-1)/2`.
+operators. This is the graded module `TauCeti.NilHeckeAlgebra.coinvariantModule`, which starts in
+degree `0`. Khovanov and Lauda also grade their module `L(n)` from degree `0`. The shift of the
+coinvariant module by `-n(n-1)/2` is the normalization that is symmetric about degree `0`. This is
+`TauCeti.NilHeckeAlgebra.normalizedCoinvariantModule`, the module which other nilHecke files denote
+by `L(n)`.
 
 Over a field, every simple object of the category of graded `NHₙ`-modules is isomorphic to a
 shift of the coinvariant module, and the coinvariant module is itself a simple graded module.
@@ -103,8 +106,9 @@ instance : SetLike.GradedMonoid (coinvariantGrading R n).piece := by
 
 variable (R n) in
 /-- **The graded coinvariant module** `Polₙ/Λₙ⁺Polₙ` of the nilHecke algebra, with the class of a
-variable in degree two. The graded simple module `L(n)` of Khovanov and Lauda is its shift by
-`-n(n-1)/2`, which makes its graded dimension invariant under `q ↦ q⁻¹`. -/
+variable in degree two. This is the grading of the module `L(n)` of Khovanov and Lauda, which starts
+in degree `0`. Its shift by `-n(n-1)/2`, `TauCeti.NilHeckeAlgebra.normalizedCoinvariantModule`,
+which other nilHecke files denote by `L(n)`, has graded dimension invariant under `q ↦ q⁻¹`. -/
 abbrev coinvariantModule : GradedModuleCat (gradedPiece R n) where
   carrier := PolynomialCoinvariant R (Fin n)
   grading := coinvariantGrading R n

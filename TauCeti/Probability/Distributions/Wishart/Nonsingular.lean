@@ -244,7 +244,7 @@ private theorem measurable_nonsingularWishartPDFReal_comp {γ : Type*} [Measurab
     exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun k _ =>
       (hinv.eval_matrix (i := i) (j := k)).mul (hg'.eval_matrix (i := k) (j := i))
   simp only [nonsingularWishartPDFReal]
-  refine Measurable.ite (hg (measurableSet_posDefMatrix p)) ?_ measurable_const
+  refine Measurable.ite (hg Matrix.measurableSet_setOf_posDef_selfAdjoint) ?_ measurable_const
   refine Measurable.div (Measurable.mul ?_ ?_) (Measurable.mul (Measurable.mul ?_ ?_) ?_)
   · exact hrpow.comp (hdetg.prodMk (by fun_prop))
   · exact Real.measurable_exp.comp (by fun_prop)
@@ -347,8 +347,8 @@ theorem nonsingularWishartMeasure_compl_posDef (n : ℝ) (S : Matrix (Fin p) (Fi
           (A : Matrix (Fin p) (Fin p) ℝ).PosDef}ᶜ = 0 := by
   by_cases hval : S.PosDef ∧ (p : ℝ) - 1 < n
   · rw [nonsingularWishartMeasure_of_posDef hval.1 hval.2,
-      withDensity_apply _ (measurableSet_posDefMatrix p).compl]
-    refine setLIntegral_eq_zero (measurableSet_posDefMatrix p).compl fun A hA => ?_
+      withDensity_apply _ Matrix.measurableSet_setOf_posDef_selfAdjoint.compl]
+    refine setLIntegral_eq_zero Matrix.measurableSet_setOf_posDef_selfAdjoint.compl fun A hA => ?_
     exact nonsingularWishartPDF_of_not_posDef n S hA
   · rw [not_and_or] at hval
     rcases hval with hS | hn
@@ -371,7 +371,7 @@ theorem map_subtype_val_comap_nonsingularWishartMeasure (n : ℝ) (S : Matrix (F
     ((nonsingularWishartMeasure n S).comap
         (Subtype.val : PosDefMatrix p → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ))).map
         Subtype.val = nonsingularWishartMeasure n S :=
-  (map_comap_subtypeVal (measurableSet_posDefMatrix p) _).trans
+  (map_comap_subtypeVal Matrix.measurableSet_setOf_posDef_selfAdjoint _).trans
     (Measure.restrict_eq_self_of_ae_mem (ae_posDef_nonsingularWishartMeasure n S))
 
 /-! ### The density of a Wishart random matrix -/

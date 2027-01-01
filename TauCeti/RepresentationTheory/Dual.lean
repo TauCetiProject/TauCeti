@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.SpecialLinearGroup
@@ -100,6 +101,8 @@ the tensor product of the duals is the dual of the tensor product, through
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
   faithful exactly when the representation is.
+* `Representation.dualHomEquiv_surjective_iff`: for finite-dimensional `V`, an intertwining map
+  `V → W^*` is injective exactly when its transpose `W → V^*` is surjective.
 * `Representation.range_toGeneralLinearGroup_le_range_asGroupHom_dual_iff`: on a finite free module
   `V`, the image of the dual contains `SL(V*)` exactly when the image of `ρ` contains `SL(V)`.
 * `Representation.mem_invariants_dual_tprod_iff`: when `dualTensorHom` is injective, a tensor in
@@ -265,6 +268,17 @@ theorem ker_dual : ρ.dual.ker = ρ.ker := by
 /-- Over a field, the dual representation is faithful exactly when the representation is. -/
 theorem dual_injective_iff : Function.Injective ρ.dual ↔ Function.Injective ρ := by
   simp only [injective_iff_map_eq_one, dual_apply_eq_one_iff]
+
+/-- For a finite-dimensional `V`, an intertwining map `f : V → W^*` is injective exactly when its
+transpose `W → V^*` is surjective: every linear form on `V` is then `v ↦ f v w` for some `w`. -/
+@[simp]
+theorem dualHomEquiv_surjective_iff {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K V] {ρ : Representation K G V} {σ : Representation K G W}
+    {f : IntertwiningMap ρ σ.dual} :
+    Function.Surjective (dualHomEquiv ρ σ f) ↔ Function.Injective f := by
+  have h : ⇑(dualHomEquiv ρ σ f) = f.toLinearMap.flip :=
+    funext fun w ↦ LinearMap.ext fun v ↦ by simp
+  rw [h, LinearMap.flip_surjective_iff₁, IntertwiningMap.coe_toLinearMap]
 
 end Field
 
@@ -505,6 +519,21 @@ theorem coinvariantsPairing_flip_bijective (σ : Representation k G Y) (ρ : Rep
         have h := hB g y (ρ g⁻¹ x)
         rwa [self_inv_apply, hy' (ρ g⁻¹ x), Coinvariants.mk_self_apply, ← hy'] at h
     exact ⟨⟨y, hyσ⟩, Coinvariants.hom_ext (LinearMap.ext fun x ↦ by simp [hy'])⟩
+
+/-- Suppose an invariant pairing identifies `Y` with the dual of `X`. The induced map from
+the coinvariants of `X` to the dual of the invariants of `Y` is bijective exactly when the
+coinvariants are reflexive. -/
+theorem coinvariantsPairing_bijective_iff (σ : Representation k G Y) (ρ : Representation k G X)
+    {B : Y →ₗ[k] X →ₗ[k] k} (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x)
+    (hb : Function.Bijective B) :
+    Function.Bijective (coinvariantsPairing σ ρ B hB) ↔ Module.IsReflexive k ρ.Coinvariants := by
+  have h := coinvariantsPairing_flip_bijective σ ρ hB hb
+  constructor
+  · intro h'
+    let : (coinvariantsPairing σ ρ B hB).IsPerfPair := ⟨h', h⟩
+    exact Module.IsReflexive.of_isPerfPair (coinvariantsPairing σ ρ B hB)
+  · intro h'
+    exact (LinearMap.IsPerfPair.of_bijective _ h).bijective_right
 
 variable {B : Y →ₗ[k] X →ₗ[k] k}
 

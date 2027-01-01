@@ -95,7 +95,8 @@ theorem IsMorse.exists_singularHomology_sublevelPair_comp_iso_sigma
   -- The upper sublevel deforms onto `C`, so `(p⁻¹(M_{c+ε}), p⁻¹(C))` is acyclic.
   have hacyclic (m : ℕ) : IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hC)
       ).singularHomology (ModuleCat.of R R) m) :=
-    TopCat.isZero_singularHomology_preimage_of_homotopyRel hp hC G.symm (fun x ↦ (r x).property)
+    TopCat.isZero_singularHomology_preimage_of_homotopyRel
+      (TopCat.mem_serreFibrations_restrictPreimage hp _) hC G.symm (fun x ↦ (r x).property)
       (ModuleCat.of R R) m
   have hincl := TopTriple.isIso_singularHomologyMap_innerToTotal_of_isZero
     (TopTriple.ofInclusions (X := E) (preimage_mono (f := p) base_subset_complex)

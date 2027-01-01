@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.LoopLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.LoopLimit
 
 /-!
@@ -43,6 +43,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsFloerPairOfPants.hasLoopLimit`: the loops along the ends converge in `C¹`.
 * `IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action`: the energy
   identity.
+* `IsFloerPairOfPants.hamiltonianAction_le_add_add_area_productClass_add`: the lower bound for the
+  area of the class of a Floer pair of pants, as a bound for the action of its output.
 
 ## References
 
@@ -94,42 +96,12 @@ theorem IsFloerPairOfPants.hasLoopLimit (hu : IsFloerPairOfPants ω K J x u)
     (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) (q : Puncture) :
     HasLoopLimit I (fun z ↦ u (endChart q (q.endSign * z.1, z.2)))
       fun t ↦ x q (q.endSign * t) := by
-  have hx := hu.mem_periodicSolutions hω hK hKH hH hHs hJ hJt hJe q
-  have hxs : ContMDiff 𝓘(ℝ, ℝ) I (⊤ : ℕ∞) (x q) :=
-    contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent
-      (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl
-        (contMDiff_uncurry_positiveEndHamiltonian (hHs q))) (TauCeti.mem_periodicSolutions.1 hx).1
-  have hsign (t : ℝ) : HasDerivAt (fun t ↦ q.endSign * t) q.endSign t := by
-    simpa using (hasDerivAt_id t).const_mul q.endSign
-  refine ⟨hxs.comp (contDiff_const.mul contDiff_id).contMDiff,
-    periodic_comp_endSign_mul (periodic_of_mem_periodicSolutions hx), fun t ↦ ?_⟩
-  -- The velocity of the limit loop.
-  have hlim : (Manifold.curveVelocity I (fun t ↦ x q (q.endSign * t)) t : E) =
-      q.endSign • ω.hamiltonianVectorField (positiveEndHamiltonian H q (q.endSign * t))
-        (x q (q.endSign * t)) := by
-    rw [← curveVelocity_eq_of_mem_periodicSolutions hx]
-    exact Manifold.curveVelocity_comp (hsign t) (hxs.mdifferentiableAt (by simp))
-  -- The velocities of the loops are derivatives of `u` in the positive end chart.
-  have hmap : Tendsto (fun p : ℝ × ℝ ↦ (p.1, q.endSign * p.2)) (atTop ×ˢ 𝓝 t)
-      (atTop ×ˢ 𝓝 (q.endSign * t)) :=
-    tendsto_id.prodMap ((continuous_const_mul q.endSign).tendsto t)
-  have h := (hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q (q.endSign * t)
-    (0, q.endSign)).comp hmap
-  rw [← hlim] at h
-  refine h.congr' ?_
-  filter_upwards [(eventually_gt_atTop 0).prod_inl (𝓝 t)] with p hp
-  have hd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u ∘ positiveEndChart q) (p.1, q.endSign * p.2) :=
-    ((hu.contMDiffOn_one.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (positiveEndChart_mem_thricePuncturedSphereReal (z := (p.1, q.endSign * p.2)) hp))).comp _
-        (contDiff_positiveEndChart q 1).contMDiff.contMDiffAt).mdifferentiableAt one_ne_zero
-  have hg : HasDerivAt (fun t ↦ (p.1, q.endSign * t)) ((0 : ℝ), q.endSign) p.2 :=
-    (hasDerivAt_const p.2 p.1).prodMk (hsign p.2)
-  have hv := hd.curveVelocity_comp_mfderiv (g := fun t ↦ (p.1, q.endSign * t)) hg
-  have he : (fun t ↦ u (endChart q (q.endSign * p.1, t))) =
-      (u ∘ positiveEndChart q) ∘ fun t ↦ (p.1, q.endSign * t) :=
-    comp_endChart_eq_comp_positiveEndChart u q p.1
-  exact ((congrArg (fun f : ℝ → M ↦ (⟨f p.2, Manifold.curveVelocity I f p.2⟩ :
-    TangentBundle I M)) he).trans (congrArg (Bundle.TotalSpace.mk _) hv)).symm
+  have h := hω.hasLoopLimit_endSign_mul (hHs q)
+    (hu.mem_periodicSolutions hω hK hKH hH hHs hJ hJt hJe q)
+    (hu.contMDiffOn_one.comp (contDiff_positiveEndChart q 1).contMDiff.contMDiffOn
+      fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz.1)
+    fun t ↦ hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q t (0, q.endSign)
+  simpa only [endChart_eq_positiveEndChart, comp_apply] using h
 
 end LoopLimit
 
@@ -196,6 +168,43 @@ theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_s
     (hu.contMDiffOn hσ hK hJ) hu.integrableOn (hu.tendsto_input (by decide))
     (hu.tendsto_input (by decide)) hu.tendsto_output (by simpa [comp_def] using hL .zero)
     (by simpa [comp_def] using hL .one) (by simpa using hL .inf) (ha _) (ha _) (ha _) _ _ _ _ _ _
+
+/-- **The class of a Floer pair of pants bounds the action of its output.** Let `u` be a Floer pair
+of pants with contractible orbits `x_q`, whose curvature integral is at least `-C`. For all cap
+classes `κ_q` of the orbits,
+`A(x_∞, κ_∞) ≤ A(x_0, κ_0) + A(x_1, κ_1) + σ(A_u) + C`, where `A_u` is the class of `u` relative to
+the `κ_q`. Read the other way, the area of the class of `u` is bounded below by the actions of the
+orbits and `C`. -/
+theorem IsFloerPairOfPants.hamiltonianAction_le_add_add_area_productClass_add
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (hσ : σ.IsSymplectic) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+      (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) {C : ℝ}
+    (hC : -C ≤ ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
+    (κ : ∀ q, OrbitCapClass a c (x q)) :
+    CappedOrbit.hamiltonianAction hσ ha (hHs .inf) ⟨x .inf, κ .inf⟩ ≤
+      CappedOrbit.hamiltonianAction hσ ha (hHs .zero) ⟨x .zero, κ .zero⟩ +
+        CappedOrbit.hamiltonianAction hσ ha (hHs .one) ⟨x .one, κ .one⟩ +
+        PeriodGroup.area _ _ (hu.productClass κ) + C := by
+  have h := hu.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action hσ.isNondegenerate ha
+    hK hKH hH hHs hJ hJt hJe κ
+  have h₀ := hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt
+  dsimp only at h
+  rw [h] at h₀
+  linarith
 
 end Capped
 

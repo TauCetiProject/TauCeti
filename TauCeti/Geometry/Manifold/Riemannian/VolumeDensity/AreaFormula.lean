@@ -158,9 +158,10 @@ private theorem _root_.OrthonormalBasis.riemannian_area_comparison {ι : Type*} 
   rw [nhdsWithin_eq_nhds.mpr hOmem] at hW
   have hfc := (hf.continuousOn x (hsO hx)).continuousAt hOmem
   obtain ⟨P, hP, hPopen, hxP⟩ := mem_nhds_iff.1 (inter_mem hW (hfc (hU.mem_nhds hxU)))
-  exact ⟨P, hPopen, hxP, fun t htP ht ↦ hchart f P t K w hPopen ht
-    (htP.trans inter_subset_right) (fun _ h ↦ (hP h).2) (hK.mono fun _ h ↦ (hP h).1)
-    (hw.mono_measure (Measure.restrict_mono (htP.trans inter_subset_left) le_rfl))⟩
+  exact ⟨P, hPopen, hxP, fun D hDP hD ↦ hchart f P (s ∩ D) K w hPopen
+    (hs.inter hD.nullMeasurableSet) (inter_subset_right.trans hDP) (fun _ h ↦ (hP h).2)
+    (hK.mono fun _ h ↦ (hP h).1)
+    (hw.mono_measure (Measure.restrict_mono inter_subset_left le_rfl))⟩
 
 include I in
 /-- On a null-measurable subset of an open set where a map from a finite-dimensional inner

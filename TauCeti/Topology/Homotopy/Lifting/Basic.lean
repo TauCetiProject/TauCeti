@@ -29,7 +29,9 @@ passes to postcomposition on mapping spaces out of a locally compact space `K` f
 `U.restrictPreimage p` lifts homotopies valued in `U`
 (`TauCeti.HasHomotopyLiftingProperty.exists_lift_of_mem`); it depends on the space only up to
 homeomorphism (`Homeomorph.hasHomotopyLiftingProperty_iff`), passes from open subsets along open
-embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`), and a map with it lifts paths
+embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`), a map homotopic to one that
+lifts then lifts as well (`TauCeti.HasHomotopyLiftingProperty.exists_homotopic_comp_eq`), and a map
+with it lifts paths
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift`), from fibre to fibre
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift_fiber`), so that a point of the total space
 over the path component of `b` is joined to the fibre over `b`
@@ -68,6 +70,17 @@ homotopy `G : I × A → E` starting at `f`. -/
 @[expose] def HasHomotopyLiftingProperty (p : E → B) (A : Type w) [TopologicalSpace A] : Prop :=
   ∀ (f : C(A, E)) (H : C(I × A, B)), (∀ a, H (0, a) = p (f a)) →
     ∃ G : C(I × A, E), p ∘ G = H ∧ ∀ a, G (0, a) = f a
+
+/-- **A map homotopic to a map that lifts lifts, up to homotopy of the lift.** If `p` has the
+homotopy lifting property with respect to `A` and `p ∘ f ≃ g` for maps `f : A → E` and `g : A → B`,
+then `g = p ∘ f'` for some `f' ≃ f`. -/
+theorem HasHomotopyLiftingProperty.exists_homotopic_comp_eq {p : C(E, B)}
+    (h : HasHomotopyLiftingProperty p A) (f : C(A, E)) {g : C(A, B)}
+    (hfg : (p.comp f).Homotopic g) : ∃ f' : C(A, E), f.Homotopic f' ∧ p.comp f' = g := by
+  obtain ⟨H⟩ := hfg
+  obtain ⟨G, hG, hG₀⟩ := h f H.toContinuousMap H.apply_zero
+  exact ⟨G.comp ((ContinuousMap.const A 1).prodMk (.id A)), ⟨⟨G, hG₀, by simp⟩⟩,
+    ContinuousMap.ext fun a ↦ (congrFun hG (1, a)).trans (H.apply_one a)⟩
 
 /-- A map with the homotopy lifting property with respect to a nonempty space lifts paths: a path
 in `B` starting at `p e` lifts to a path in `E` starting at `e`. -/

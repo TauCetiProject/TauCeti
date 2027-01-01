@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Node.Basic
 public import TauCeti.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.RingHom.StandardSmooth
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 
 /-!
 # Coordinate opens of a node
@@ -180,9 +181,8 @@ theorem _root_.Ideal.exists_notMem_etale_nodeAlgebra_hom_of_isStandardSmoothOfRe
     ∃ t ∉ q, ∃ φ : NodeAlgebra R 0 →ₐ[R] Localization.Away t,
       φ.toRingHom.Etale ∧ IsUnit (φ (coord 0 0)) ∧ φ (coord 0 1) = 0 := by
   obtain ⟨g, hg⟩ := Algebra.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial 1 R S
-  let e := MvPolynomial.uniqueAlgEquiv R (Fin 1)
-  let p := g.comp e.symm.toAlgHom
-  have hp : p.toRingHom.Etale := hg.comp (RingHom.Etale.of_bijective e.symm.bijective)
+  let p : R[X] →ₐ[R] S := aeval (g (MvPolynomial.X default))
+  have hp : p.toRingHom.Etale := hg.polynomial_aeval_of_mvPolynomial
   -- Translate the coordinate by either zero or one so that it does not vanish at `q`.
   obtain ⟨c, hc⟩ : ∃ c : R, p X + algebraMap R S c ∉ q := by
     by_cases h : p X ∈ q
@@ -198,14 +198,9 @@ theorem _root_.Ideal.exists_notMem_etale_nodeAlgebra_hom_of_isStandardSmoothOfRe
   let x : Localization.Away t := algebraMap S _ t
   have hx : IsUnit x := IsLocalization.Away.algebraMap_isUnit t
   have he : (aeval (R := R) x).toRingHom.Etale := by
-    have heq : (aeval (R := R) x).toRingHom = (algebraMap S (Localization.Away t)).comp
-        p'.toRingHom := by
-      apply Polynomial.ringHom_ext
-      · intro r
-        simp [Polynomial.C_eq_algebraMap, IsScalarTower.algebraMap_apply R S (Localization.Away t)]
-      · simp [x, t]
-    rw [heq]
-    exact (RingHom.etale_algebraMap.mpr (Algebra.Etale.of_isLocalizationAway t)).comp hp'
+    have : Algebra.Etale S (Localization.Away t) := .of_isLocalizationAway t
+    have ht' : aeval (R := R) t = p' := by rw [aeval_algHom, aeval_X_left, AlgHom.comp_id]
+    exact RingHom.Etale.polynomial_aeval_algebraMap _ (ht' ▸ hp')
   refine ⟨t, ht, lift 0 x 0 (by simp),
     etale_lift_of_isUnit_of_etale_aeval 0 x 0 (by simp) hx he, ?_, ?_⟩
   · simpa using hx

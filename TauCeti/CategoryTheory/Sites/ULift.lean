@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.ShortExact
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 
 /-!
 # Lifting the universe of abelian group or module coefficients preserves sheafification
@@ -26,8 +27,7 @@ that are dense subsites of essentially small ones, such as the small étale site
 The same holds for modules over a ring `R : Type u`, with the universe lift
 `ModuleCat.uliftFunctor R`
 (`CategoryTheory.GrothendieckTopology.preservesSheafification_moduleCat_uliftFunctor`), which
-preserves filtered colimits (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`) and small
-limits.
+preserves small colimits (`ModuleCat.uliftFunctor_preservesColimitsOfSize`) and small limits.
 
 On any site, lifting the universe of abelian group coefficients does not change whether a morphism
 is locally surjective

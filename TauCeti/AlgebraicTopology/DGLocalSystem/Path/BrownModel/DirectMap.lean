@@ -413,17 +413,11 @@ private theorem isHomogeneous_directHomotopy {k : P → cubicalChainModule (Moor
       (cubicalChainModuleGrading E' H R) (-1) :=
   LinearMap.isHomogeneous_def.mpr fun n u hu ↦ by
     rw [directHomotopy, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply]
-    refine cubicalChainModuleLinearMap_mem _ ?_
-    set v := mapRange.linearMap ((InternalGrading.ofDecomposition
-        (cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R)).koszulTwist 1)
-      (mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)) u)
-    have hv (x : P) :
-        v x ∈ cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R (n + ind x) := by
-      simpa [v] using InternalGrading.koszulTwist_mem_ofDecomposition _
-        (cubicalChainModuleLinearMap_mem _ ((mem_rowFiniteTotalGrading_iff _ _).1 hu x)) 1
-    simpa only [← sub_eq_add_neg] using coefficientPairing_mem_cubicalChainModuleGrading (j := -1)
-      (fun x ↦ by simpa only [sub_eq_add_neg] using hk x) _
-      ((mem_rowFiniteTotalGrading_iff _ _).2 hv)
+    -- The push-forwards along the map of fibres and the projection preserve degrees.
+    refine cubicalChainModuleLinearMap_mem _ <|
+      LinearMap.isHomogeneous_def.mp (isHomogeneous_coefficientPairing_comp_koszulTwist hk _) n _ <|
+        (mem_rowFiniteTotalGrading_iff _ _).2 fun x ↦ ?_
+    simpa using cubicalChainModuleLinearMap_mem _ ((mem_rowFiniteTotalGrading_iff _ _).1 hu x)
 
 /-- The two sides of the square agree up to the homotopy `directHomotopy`, on elements:
 `h_* proj_* Ψ_M u = ∂ K u + K (D u) + proj'_* Ψ_N (ν (sq_* u))`. -/

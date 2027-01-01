@@ -140,7 +140,7 @@ theorem isConnected_preimage_centralForceEnergyMomentumMap_kepler (hm : 0 < m) (
   rw [← Topology.IsEmbedding.subtypeVal.isInducing.isConnected_image, preimage_comp,
     image_preimage_eq_range_inter, Subtype.range_coe_subtype]
   simpa only [inter_def, mem_ofPred_eq, mem_puncturedPhaseSpace, mem_preimage, mem_singleton_iff,
-    centralForceEnergyMomentumMap_def, energyMomentumMap_eq_iff] using
+    centralForceEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff] using
     isConnected_setOf_centralForceHamiltonian_kepler_eq b hm hκ hℓ hmin hE
 
 /-! ### Properness -/

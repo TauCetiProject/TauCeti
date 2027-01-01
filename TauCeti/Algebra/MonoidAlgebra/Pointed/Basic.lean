@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.WithZero
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import Mathlib.Algebra.MonoidAlgebra.Ideal
@@ -214,6 +215,9 @@ theorem basis_apply (x : {x : P // x ≠ 0}) : basis k P x = of k P x := by
   simp [Finsupp.single_apply, Subtype.ext_iff]
 
 instance : Module.Free k (PointedMonoidAlgebra k P) := .of_basis (basis k P)
+
+/-- The pointed monoid algebra of a finite monoid with zero is a finite module. -/
+instance [Finite P] : Module.Finite k (PointedMonoidAlgebra k P) := .of_basis (basis k P)
 
 /-- Over a nontrivial ring, distinct elements of `P` have distinct classes in `k(P)`. -/
 theorem of_injective [Nontrivial k] : Function.Injective (of k P) := by

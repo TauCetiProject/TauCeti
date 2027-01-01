@@ -31,6 +31,8 @@ by `(det g) ^ (-1 / n)` in positive dimension `n`, is continuous, and so is its 
   locally equiconnected.
 * `Matrix.GeneralLinearGroup.det_mul_det_pos_of_mem_connectedComponent`: the determinant keeps
   its sign on each connected component of `GL n R`.
+* `Matrix.GeneralLinearGroup.eventually_det_pos_of_continuousAt`: a family of invertible matrices
+  with continuous entries keeps a positive determinant nearby.
 * `Matrix.GLPos.continuous_toSL`, `Matrix.GLPos.continuous_toPSL`: the determinant-one rescaling
   and its projectivization are continuous.
 -/
@@ -118,5 +120,16 @@ theorem det_mul_det_pos_of_mem_connectedComponent {g h : GL n R}
   have hclopen : IsClopen {h : GL n R | 0 < (g.det : R) * (h.det : R)} :=
     hset ▸ GLPos.isClopen.preimage (continuous_const.mul continuous_id)
   exact hclopen.connectedComponent_subset (mul_self_pos.2 g.det.ne_zero) hh
+
+omit [IsStrictOrderedRing R] in
+/-- If the entries of a family `h` of invertible matrices are continuous at `x₀` and `det (h x₀)` is
+positive, then `det (h x)` is positive for `x` near `x₀`. Continuity of `h` itself, which involves
+the entries of the inverse, is not needed. -/
+theorem eventually_det_pos_of_continuousAt {X : Type*} [TopologicalSpace X] {h : X → GL n R}
+    {x₀ : X} (hc : ∀ i j, ContinuousAt (fun x ↦ h x i j) x₀) (h₀ : 0 < (h x₀).det.val) :
+    ∀ᶠ x in nhds x₀, 0 < (h x).det.val := by
+  have hM : ContinuousAt (fun x ↦ (h x : Matrix n n R)) x₀ :=
+    continuousAt_pi.2 fun i ↦ continuousAt_pi.2 (hc i)
+  exact (continuous_id.matrix_det.continuousAt.comp hM).eventually (isOpen_Ioi.mem_nhds h₀)
 
 end Matrix.GeneralLinearGroup

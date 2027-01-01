@@ -27,6 +27,10 @@ assemble them into block operators without identifying the spaces.
   The same calculus applies to finite direct sums and Hilbert adjoints.
 * `ContinuousLinearMap.IsParametrix.coprod_prod_zero_coprod` constructs an upper
   triangular parametrix by factoring the operator through a shear.
+* `IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_left` and
+  `IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_right`: if `S ∘ T - 1` is
+  compact, the distance from `A` to the compact operators is at most `‖S‖` times that from `T ∘ A`;
+  if `T ∘ S - 1` is compact, the same holds for `B` and `B ∘ T`.
 -/
 
 public section
@@ -187,6 +191,43 @@ theorem IsParametrix.coprod_prod_zero_coprod (hT : T.IsParametrix S) (hD : D.IsP
   convert h using 1 <;> ext x <;> simp [sub_eq_add_neg]
 
 end TopologicalModules
+
+section Norm
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup G]
+  [NormedSpace 𝕜 G]
+  {T : E →L[𝕜] F} {S : F →L[𝕜] E} {r : ℝ}
+
+/-- If `S ∘ T - 1` is compact and `T ∘ A` is within `r` of a compact operator, then `A` is within
+`‖S‖ r` of a compact operator. -/
+theorem _root_.IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_left
+    (hST : IsCompactOperator ⇑(S ∘L T - 1)) {A : G →L[𝕜] E} {K : G →L[𝕜] F}
+    (hK : IsCompactOperator K) (hA : ‖T ∘L A - K‖ ≤ r) :
+    ∃ K' : G →L[𝕜] E, IsCompactOperator K' ∧ ‖A - K'‖ ≤ ‖S‖ * r := by
+  refine ⟨S ∘L K - (S ∘L T - 1) ∘L A, (hK.clm_comp S).sub (hST.comp_clm A), ?_⟩
+  have h : A - (S ∘L K - (S ∘L T - 1) ∘L A) = S ∘L (T ∘L A - K) := by
+    ext v
+    simp only [sub_apply, comp_apply, one_apply_eq_self, map_sub]
+    abel
+  rw [h]
+  exact (S.opNorm_comp_le _).trans (by gcongr)
+
+/-- If `T ∘ S - 1` is compact and `B ∘ T` is within `r` of a compact operator, then `B` is within
+`‖S‖ r` of a compact operator. -/
+theorem _root_.IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_right
+    (hTS : IsCompactOperator ⇑(T ∘L S - 1)) {B : F →L[𝕜] G} {K : E →L[𝕜] G}
+    (hK : IsCompactOperator K) (hB : ‖B ∘L T - K‖ ≤ r) :
+    ∃ K' : F →L[𝕜] G, IsCompactOperator K' ∧ ‖B - K'‖ ≤ ‖S‖ * r := by
+  refine ⟨K ∘L S - B ∘L (T ∘L S - 1), (hK.comp_clm S).sub (hTS.clm_comp B), ?_⟩
+  have h : B - (K ∘L S - B ∘L (T ∘L S - 1)) = (B ∘L T - K) ∘L S := by
+    ext v
+    simp only [sub_apply, comp_apply, one_apply_eq_self, map_sub]
+    abel
+  rw [h]
+  exact (opNorm_comp_le _ _).trans ((mul_comm _ _).trans_le (by gcongr))
+
+end Norm
 
 section Pi
 

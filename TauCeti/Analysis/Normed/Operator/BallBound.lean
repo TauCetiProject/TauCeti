@@ -24,6 +24,9 @@ first bounded by `2 A` on the ball of radius `ρ` about `0`, through
 `B z z = (B (d + z) (d + z) + B (d - z) (d - z)) / 2 - B d d`, and then `B` is bounded on pairs of
 vectors by the polarization identity `4 B v w = B (v + w) (v + w) - B (v - w) (v - w)`.
 
+Conversely, `f` sends the closed ball of radius `δ / (‖f‖ + 1)` about `0` into that of radius `δ`
+(`ContinuousLinearMap.norm_apply_le_of_norm_le_div`).
+
 These bounds turn estimates of first and second derivatives in the directions of a cone, which is
 all that is available at a boundary point of a domain, into estimates of the full derivatives.
 
@@ -134,6 +137,18 @@ theorem opNorm_le_diam_div_of_mapsTo_ball {f : E →L[ℝ] F} {b : F} {s : Set F
   calc ‖f v‖ * (2 * r) = dist (f (y + r • v) + b) (f (y - r • v) + b) := by
         rw [dist_eq_norm, hsub, norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
     _ ≤ Metric.diam s := hd
+
+/-- A continuous linear map `f` sends the closed ball of radius `δ / (‖f‖ + 1)` about `0` into the
+closed ball of radius `δ`. The denominator `‖f‖ + 1` is positive, unlike `‖f‖`, so this radius is
+positive for every `δ > 0`. -/
+theorem norm_apply_le_of_norm_le_div {𝕜 𝕜₂ E' F' : Type*} [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜₂] [SeminormedAddCommGroup E'] [SeminormedAddCommGroup F']
+    [NormedSpace 𝕜 E'] [NormedSpace 𝕜₂ F'] {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂]
+    (f : E' →SL[σ₁₂] F') {x : E'} {δ : ℝ} (hx : ‖x‖ ≤ δ / (‖f‖ + 1)) : ‖f x‖ ≤ δ :=
+  calc ‖f x‖ ≤ ‖f‖ * ‖x‖ := f.le_opNorm x
+    _ ≤ (‖f‖ + 1) * (δ / (‖f‖ + 1)) :=
+      mul_le_mul (le_add_of_nonneg_right zero_le_one) hx (norm_nonneg x) (by positivity)
+    _ = δ := mul_div_cancel₀ δ (by positivity)
 
 end ContinuousLinearMap
 

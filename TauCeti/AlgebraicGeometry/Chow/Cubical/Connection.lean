@@ -411,8 +411,6 @@ theorem cubicalCyclesRestrict_cubicalCyclesConn (k : Type u) [Field k] [X.Over (
     (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1)) (α : cubicalCycles X j (n + 1)) :
     cubicalCyclesRestrict k f j (n + 2) (cubicalCyclesConn j i α) =
       cubicalCyclesConn j i (cubicalCyclesRestrict k f j (n + 1) α) := by
-  have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin (n + 1))) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   ext y
   have hp := congr($(map_cubeConn i f) y)
   simp only [Scheme.Hom.comp_apply] at hp
@@ -436,15 +434,17 @@ theorem cubicalCyclesPullback_cubicalCyclesConn (f : Y ⟶ X) [f.IsOver (Spec (.
     coe_cubicalCyclesPullback]
   exact AlgebraicCycle.pullback_pullback_of_isPullback (isPullback_map_cubeConn i f) _
 
+include k in
+omit [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
 /-- The connection maps commute with pushforward of cubical cycles along universally closed
-morphisms. -/
+morphisms locally of finite type to a scheme locally of finite type over a field `k`. -/
 theorem cubicalCyclesMap_cubicalCyclesConn (f : Y ⟶ X) [UniversallyClosed f]
-    [f.IsOver (Spec (.of k))] (i : Fin (n + 1)) (α : cubicalCycles Y j (n + 1)) :
+    [LocallyOfFiniteType f] (i : Fin (n + 1)) (α : cubicalCycles Y j (n + 1)) :
     cubicalCyclesMap f j (n + 2) (cubicalCyclesConn j i α) =
       cubicalCyclesConn j i (cubicalCyclesMap f j (n + 1) α) := by
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesConn, coe_cubicalCyclesConn, coe_cubicalCyclesMap]
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeConn i f) 1 _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeConn i f) _
 
 end OverField
 

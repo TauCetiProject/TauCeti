@@ -127,9 +127,10 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobo
     (fun _ _ ↦ hJeq) hL hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ)
     (hJ.comp_prodMap_snd univ) (mem_univ ()) hv ?_ ?_ (fun _ ↦ mem_univ _) tendsto_const_nhds hw hwv
     hdwv).mono fun _ h ↦ h.2
-  · rw [floerPairOfPantsExtendedOperator_def]
+  · rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_def]
     exact ω.injective_coprod_floerParameterOperator_const _ _ _ v () hinj
-  · rw [floerPairOfPantsExtendedOperator_def, range_coprod_floerParameterOperator_const]
+  · rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_def,
+      range_coprod_floerParameterOperator_const]
     exact hclosed
 
 end TauCeti.SymplecticForm
