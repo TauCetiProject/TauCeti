@@ -18,6 +18,8 @@ import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Geometry.Convex.Polytope.FaceLattice
+import TauCeti.Topology.Algebra.Module.SecondCountable
 
 /-!
 # Tessellations and their faces
@@ -52,6 +54,9 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.faces_finrank` and `TauCeti.IsTessellation.tessFaces_finrank`: in a space of
   dimension `d`, a nonempty compact set with nonempty interior is its own unique `d`-face, so the
   `d`-faces of a tessellation are its cells.
+* `TauCeti.IsTessellation.faces_nonempty` and `TauCeti.IsTessellation.tessFaces_nonempty_iff`:
+  in a space of dimension `d`, every cell of a tessellation has a `k`-face for every `k ≤ d`, so a
+  tessellation has `k`-faces exactly for `k ≤ d`.
 * `TauCeti.IsTessellation.countable` and `TauCeti.IsTessellation.countable_tessFaces`: a
   tessellation of a Hausdorff real topological vector space has countably many cells, and so,
   each cell being a polyhedron with finitely many faces, countably many `k`-faces.
@@ -272,7 +277,23 @@ theorem finite_setOf_inter_nonempty (hT : IsTessellation T) {C : Set E} (hC : Is
   rintro K ⟨hK, hKC⟩
   exact ⟨⟨K, hK⟩, hKC, rfl⟩
 
-variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+variable [IsTopologicalAddGroup E]
+
+/-- A space admitting a tessellation is locally compact because a cell is a compact neighbourhood
+of any point in its interior. -/
+theorem locallyCompactSpace (hT : IsTessellation T) : LocallyCompactSpace E := by
+  obtain ⟨K, hK, _⟩ := hT.exists_mem 0
+  obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
+  exact K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+
+variable [ContinuousSMul ℝ E]
+
+/-- A tessellation of a real topological vector space has countably many cells. -/
+theorem countable (hT : IsTessellation T) : T.Countable := by
+  have := hT.locallyCompactSpace
+  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
+  exact countable_coe_iff.1 <| countable_univ_iff.1 <|
+    hT.locallyFinite.countable_univ fun K ↦ (K : NonemptyCompacts E).nonempty
 
 /-- A cell of a tessellation lies in the closure of its interior. -/
 theorem subset_closure_interior (hT : IsTessellation T) (hK : K ∈ T) :
@@ -408,19 +429,10 @@ theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces (finrank ℝ E) T 
   · intro hF
     exact ⟨F, hF, by rw [faces_finrank (hT.interior_nonempty F hF)]; rfl⟩
 
-/-- A tessellation of a Hausdorff real topological vector space has countably many cells. -/
-theorem countable (hT : IsTessellation T) : T.Countable := by
-  rcases T.eq_empty_or_nonempty with rfl | ⟨K, hK⟩
-  · exact countable_empty
-  -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz),
-  -- hence homeomorphic to some `Fin n → ℝ` and σ-compact.
-  obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
-  have : SecondCountableTopology E :=
-    (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv.toHomeomorph.secondCountableTopology
-  exact countable_coe_iff.1 <| countable_univ_iff.1 <|
-    hT.locallyFinite.countable_univ fun K ↦ (K : NonemptyCompacts E).nonempty
+/-- A Hausdorff real topological vector space admitting a tessellation is finite-dimensional. -/
+theorem finiteDimensional (hT : IsTessellation T) : FiniteDimensional ℝ E := by
+  have := hT.locallyCompactSpace
+  exact .of_locallyCompactSpace ℝ
 
 /-- A tessellation of a Hausdorff real topological vector space has countably many `k`-faces:
 it has countably many cells, each a polyhedron with finitely many faces. -/
@@ -439,13 +451,33 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 of finitely many points. -/
 theorem exists_finset_eq_convexHull (hT : IsTessellation T) (hK : K ∈ T) :
     ∃ s : Finset E, convexHull ℝ (s : Set E) = K := by
-  -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz).
-  obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have := hT.finiteDimensional
   obtain ⟨s, hs⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.1
     ⟨hT.isConvexPolyhedron hK, K.isCompact.isBounded⟩
   exact ⟨s, hs.symm⟩
+
+/-- In a space of dimension `d`, every cell of a tessellation has a `k`-face for every `k ≤ d`. -/
+theorem faces_nonempty (hT : IsTessellation T) (hK : K ∈ T) {k : ℕ} (hk : k ≤ finrank ℝ E) :
+    (faces k K).Nonempty := by
+  have := hT.finiteDimensional
+  obtain ⟨s, hs⟩ := hT.exists_finset_eq_convexHull hK
+  have hP : IsConvexPolytope (K : Set E) := hs ▸ s.finite_toSet.isConvexPolytope_convexHull
+  -- The cell is its own `d`-face, so its affine hull is the whole space.
+  have hdim : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E :=
+    (mem_faces.1 ((faces_finrank (hT.interior_nonempty K hK)).symm ▸ mem_singleton K)).2
+  obtain ⟨F, hF, hFne, hFk⟩ :=
+    hP.exists_isExposed_finrank_vectorSpan_eq K.nonempty (hdim.symm ▸ hk)
+  exact ⟨⟨⟨F, hF.isCompact K.isCompact⟩, hFne⟩, hF, hFk⟩
+
+/-- A tessellation of a space of dimension `d` has `k`-faces exactly for `k ≤ d`. -/
+theorem tessFaces_nonempty_iff (hT : IsTessellation T) {k : ℕ} :
+    (tessFaces k T).Nonempty ↔ k ≤ finrank ℝ E := by
+  have := hT.finiteDimensional
+  refine ⟨fun h ↦ not_lt.1 fun hk ↦ ?_, fun hk ↦ ?_⟩
+  · simp [tessFaces_eq_empty_of_finrank_lt hk] at h
+  · obtain ⟨K, hK, -⟩ := hT.exists_mem 0
+    obtain ⟨F, hF⟩ := hT.faces_nonempty hK hk
+    exact ⟨F, mem_tessFaces.2 ⟨K, hK, hF⟩⟩
 
 end Normed
 

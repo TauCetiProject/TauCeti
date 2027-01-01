@@ -40,9 +40,10 @@ sense of Mathlib's `MonoidalLeftAction`, that is, a coherent categorical action 
 * The action functors are additive equivalences, and they are `R`-linear for an `R`-algebra `A`
   when `H` acts by `R`-algebra automorphisms.
 * `MonoidHom.twistElem`: an element of `M` viewed in its twist, with the twisting action of `A`
-  (`MonoidHom.smul_twistElem`) and the unitor and associator computed on such elements. When `H`
-  acts by `R`-algebra automorphisms, `MonoidHom.twistLinearEquiv` identifies `M` with its twists
-  as `R`-modules.
+  (`MonoidHom.smul_twistElem`) and the unitor and associator computed on such elements.
+  Equivariance of a natural transformation can be checked on them
+  (`MonoidHom.isLeftLinear_of_twistElem`). When `H` acts by `R`-algebra automorphisms,
+  `MonoidHom.twistLinearEquiv` identifies `M` with its twists as `R`-modules.
 * `MonoidHom.twistIso`: an additive equivalence `e : X ≃ Y` with `e (t x) = (a h t) (e x)` is an
   isomorphism from the twist of `X` by `h` to `Y`.
 * A property of modules is stable under the action when it is preserved by each twist. This is the
@@ -56,6 +57,9 @@ sense of Mathlib's `MonoidalLeftAction`, that is, a coherent categorical action 
   intertwining two such actions is equivariant for the twisting actions, with identity lineators.
 * `RingHom.leftLinearRestrictScalarsOfUnits`: the same for a ring homomorphism which intertwines the
   two actions up to conjugation by a cocycle of units; the lineators are multiplication by units.
+  The comparisons of restriction of scalars along the identity and along a composite are equivariant
+  (`RingHom.isLeftLinear_restrictScalarsId'_hom` for the trivial cocycle and
+  `RingHom.isLeftLinear_restrictScalarsComp'_hom` for the product of the cocycles).
 
 Through `MonoidalLeftAction.pseudofunctor`, the action is a pseudofunctor out of the one-object
 bicategory of `H` whose unit and composition comparisons are those of restriction of scalars.
@@ -297,6 +301,25 @@ lemma actionHomRight_hom_twistElem (c : Discrete H) {X Y : ModuleCat.{v} A} (g :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (c ⊴ₗ g).hom (a.twistElem c x) = a.twistElem c (g.hom x) :=
   (rfl)
+
+/-- **Equivariance can be checked on twisted elements.** Let `H` act on a category `C`, and let `F`
+and `G` be functors from `C` to `A`-modules which are lax equivariant for the twisting action on
+`A`-modules. A natural transformation from `F` to `G` is equivariant if it commutes with the
+lineators on the elements `a.twistElem c x`. -/
+lemma isLeftLinear_of_twistElem {C : Type*} [Category* C] [MonoidalLeftAction (Discrete H) C] :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ∀ {F G : C ⥤ ModuleCat.{v} A} [F.LaxLeftLinear (Discrete H)]
+      [G.LaxLeftLinear (Discrete H)] (τ : F ⟶ G),
+      (∀ (c : Discrete H) (M : C) (x : F.obj M),
+        (τ.app (c ⊙ₗ M)).hom ((Functor.LaxLeftLinear.μₗ F c M).hom (a.twistElem c x)) =
+          (Functor.LaxLeftLinear.μₗ G c M).hom (a.twistElem c ((τ.app M).hom x))) →
+      NatTrans.IsLeftLinear τ (Discrete H) := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  intro F G _ _ τ h
+  refine ⟨fun c M ↦ ModuleCat.hom_ext <| LinearMap.ext fun y ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := a.exists_twistElem_eq c y
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, actionHomRight_hom_twistElem]
+  exact h c M x
 
 /-- The associator of the twisting action is the identity on twisted elements. -/
 @[simp]
@@ -754,9 +777,8 @@ lemma isLeftLinear_restrictScalarsIsoOfUnit_hom {g : A →+* B} {u' : H → Bˣ}
   let := b.restrictScalarsMonoidalLeftAction.{v}
   let := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
   let := g.leftLinearRestrictScalarsOfUnits.{v} hu' hmul'
-  refine ⟨fun c M ↦ ?_⟩
+  refine a.isLeftLinear_of_twistElem _ fun c M (x : M) ↦ ?_
   rw [leftLinearRestrictScalarsOfUnits_μₗ, leftLinearRestrictScalarsOfUnits_μₗ]
-  refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
   have key : (b c.as).symm (w : B) * (b c.as).symm (u c.as : B) =
       (b c.as).symm (u' c.as : B) * w := by
     rw [← map_mul, ← hwu, map_mul, RingEquiv.symm_apply_apply]
@@ -770,6 +792,74 @@ lemma isLeftLinear_restrictScalarsIsoOfUnit_hom {g : A →+* B} {u' : H → Bˣ}
         congrArg (a.twistElem c) (f.restrictScalarsIsoOfUnit_hom_app_apply g w hw M x)).trans
         (g.restrictScalarsTwistIso_hom_app_twistElem (hu' c.as) M ((w : B) • x))
   rw [b.smul_twistElem, smul_smul, smul_smul, key]
+
+/-- **The unit comparison is equivariant for the trivial cocycle.** If `f` is the identity of `A`,
+the comparison `ModuleCat.restrictScalarsId'` between restriction of scalars along `f` and the
+identity functor is compatible with the equivariant structure given by the units `u h = 1`. -/
+lemma isLeftLinear_restrictScalarsId'_hom {f : A →+* A} (hf : f = .id A)
+    {u : H → Aˣ} (hu : ∀ h x, ↑(u h) * a h (f x) = f (a h x) * ↑(u h))
+    (hmul : ∀ g h, (u (g * h) : A) = u g * a g (u h)) (hu1 : ∀ h, u h = 1) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
+    NatTrans.IsLeftLinear (ModuleCat.restrictScalarsId'.{v} f hf).hom (Discrete H) := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  let := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
+  refine ⟨fun c M ↦ ?_⟩
+  rw [leftLinearRestrictScalarsOfUnits_μₗ, Functor.LaxLeftLinear.id_μₗ]
+  refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
+  -- The lemma is applied as a term, since `rw` does not identify the underlying types of a module
+  -- and of its restriction of scalars.
+  refine (f.restrictScalarsTwistIso_hom_app_twistElem (hu c.as) M x).trans ?_
+  rw [hu1, Units.val_one, map_one, one_smul]
+  -- What remains is that `ModuleCat.restrictScalarsId'` and its twist are the identity on elements.
+  rfl
+
+/-- **The composition comparison is equivariant for the product of the cocycles.** Let `u` and `v`
+be cocycles of units for `f : A →+* B` and `g : B →+* C`. For the cocycle `w h = g (u h) * v h` of
+the composite `g ∘ f`, the comparison `ModuleCat.restrictScalarsComp'` between restriction of
+scalars along `g ∘ f` and restriction along `g` followed by restriction along `f` is compatible with
+the equivariant structures. -/
+lemma isLeftLinear_restrictScalarsComp'_hom {C : Type*} [Ring C] {a : H →* RingAut A}
+    {b : H →* RingAut B} {c : H →* RingAut C} {f : A →+* B} {g : B →+* C} {gf : A →+* C}
+    (hgf : gf = g.comp f) {u : H → Bˣ} {v : H → Cˣ} {w : H → Cˣ}
+    (hu : ∀ h x, ↑(u h) * b h (f x) = f (a h x) * ↑(u h))
+    (humul : ∀ g h, (u (g * h) : B) = u g * b g (u h))
+    (hv : ∀ h x, ↑(v h) * c h (g x) = g (b h x) * ↑(v h))
+    (hvmul : ∀ g h, (v (g * h) : C) = v g * c g (v h))
+    (hw : ∀ h x, ↑(w h) * c h (gf x) = gf (a h x) * ↑(w h))
+    (hwmul : ∀ g h, (w (g * h) : C) = w g * c g (w h))
+    (huvw : ∀ h, (w h : C) = g (u h) * v h) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    letI := c.restrictScalarsMonoidalLeftAction.{v}
+    letI := f.leftLinearRestrictScalarsOfUnits.{v} hu humul
+    letI := g.leftLinearRestrictScalarsOfUnits.{v} hv hvmul
+    letI := gf.leftLinearRestrictScalarsOfUnits.{v} hw hwmul
+    NatTrans.IsLeftLinear (ModuleCat.restrictScalarsComp'.{v} f g gf hgf).hom (Discrete H) := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  let := b.restrictScalarsMonoidalLeftAction.{v}
+  let := c.restrictScalarsMonoidalLeftAction.{v}
+  let := f.leftLinearRestrictScalarsOfUnits.{v} hu humul
+  let := g.leftLinearRestrictScalarsOfUnits.{v} hv hvmul
+  let := gf.leftLinearRestrictScalarsOfUnits.{v} hw hwmul
+  refine ⟨fun d M ↦ ?_⟩
+  rw [Functor.LaxLeftLinear.comp_μₗ, leftLinearRestrictScalarsOfUnits_μₗ,
+    leftLinearRestrictScalarsOfUnits_μₗ, leftLinearRestrictScalarsOfUnits_μₗ]
+  refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
+  have key : (c d.as).symm (w d.as : C) =
+      (c d.as).symm (v d.as : C) * g ((b d.as).symm (u d.as : B)) := by
+    rw [RingEquiv.symm_apply_eq, map_mul, RingEquiv.apply_symm_apply, hv,
+      RingEquiv.apply_symm_apply, huvw]
+  -- Evaluate both composites at `x`. The lemmas are applied as terms, since `rw` does not
+  -- identify the underlying types of a module and of its restriction of scalars. The comparison
+  -- `restrictScalarsComp'` is the identity on elements.
+  refine (gf.restrictScalarsTwistIso_hom_app_twistElem (hw d.as) M x).trans <| .trans ?_ <| .symm <|
+    (congrArg ((g.restrictScalarsTwistIso (hv d.as)).hom.app M).hom
+      (f.restrictScalarsTwistIso_hom_app_twistElem (hu d.as) ((ModuleCat.restrictScalars g).obj M)
+        x)).trans
+      (g.restrictScalarsTwistIso_hom_app_twistElem (hv d.as) M
+        (g ((b d.as).symm (u d.as : B)) • x))
+  rw [key, mul_smul]
 
 end UnitCocycle
 

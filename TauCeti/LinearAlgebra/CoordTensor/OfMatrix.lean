@@ -43,8 +43,8 @@ submatrix of its flattening across `a`, as a tensor at `a` and `b`, is an integr
 * `TauCeti.CoordTensor.restrictLE_ofMatrix_mul_mul`,
   `TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_mul_mul`: `A * M * B` is a restriction of
   `M`, and an integral restriction when `A` and `B` have entries in `O_v`.
-* `TauCeti.CoordTensor.ofMatrix_eq_diagonal`: a rectangular diagonal matrix is the diagonal tensor
-  of its diagonal.
+* `TauCeti.CoordTensor.ofMatrix_eq_diagonal`, `TauCeti.CoordTensor.ofMatrix_diagonal`: a
+  rectangular diagonal matrix is the diagonal tensor of its diagonal.
 * `TauCeti.CoordTensor.flattening_ofMatrix`, `TauCeti.CoordTensor.flatRank_ofMatrix`: the
   flattening across `a` is `M`, and the flattening rank is the rank of `M`.
 * `TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_submatrix_flattening`: submatrices of the
@@ -209,6 +209,17 @@ theorem ofMatrix_eq_diagonal [AddCommMonoid K] {D : Matrix (Fin m) (Fin n) K} (h
       · simp [hrc, hc]
   · refine (hD hrc).trans (coeff_diagonal_eq_zero D.rectDiag fun j h => hrc ?_).symm
     simpa [hr, hc] using (h ⟨a, by simp⟩).trans (h ⟨b, by simp⟩).symm
+
+/-- **A diagonal matrix is a diagonal tensor.** At the two sites `a ≠ b`, the square diagonal
+matrix with diagonal `c` is the diagonal tensor with diagonal `c` and one index of dimension `q` at
+each site. -/
+@[simp]
+theorem ofMatrix_diagonal [AddCommMonoid K] {q : ℕ} (c : Fin q → K) :
+    ofMatrix hab (Matrix.diagonal c) = diagonal (fun _ => q) c := by
+  have hdim : (ofMatrix hab (Matrix.diagonal c)).dim = fun _ => q :=
+    funext fun s => by simp [dim_ofMatrix]
+  rw [ofMatrix_eq_diagonal hab (Matrix.isRectDiag_iff_isDiag.2 (Matrix.isDiag_diagonal c)), hdim,
+    Matrix.rectDiag_eq_diag, Matrix.diag_diagonal]
 
 /-- The flattening of `ofMatrix hab M` across the site `a` is `M`, read through the indices at `a`
 and at `b`. -/

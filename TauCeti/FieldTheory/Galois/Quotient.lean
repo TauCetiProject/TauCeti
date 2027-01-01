@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # The Galois group of a normal subextension as a quotient
@@ -47,7 +46,9 @@ covering an algebraic closure; that identification is also one of abstract group
 * `TauCeti.isOpenMap_restrictNormalHom`, `TauCeti.isQuotientMap_restrictNormalHom`: restriction
   `Gal(E/F) → Gal(M/F)` is an open quotient map.
 * `AlgHom.isQuotientMap_restrictNormalHom`: restriction along an embedding of normal
-  extensions over `F` is a quotient map for the Krull topologies.
+  extensions over `F` is a quotient map for the Krull topologies;
+  `AlgHom.isQuotientMap_restrictNormalContinuousMonoidHom` is the same for the bundled continuous
+  homomorphism.
 -/
 
 public section
@@ -127,16 +128,13 @@ end TauCeti
 on its Galois group. -/
 theorem AlgHom.isQuotientMap_restrictNormalHom {F M E : Type*} [Field F] [Field M] [Field E]
     [Algebra F M] [Algebra F E] [Normal F M] [Normal F E] (f : M →ₐ[F] E) :
-    Topology.IsQuotientMap f.restrictNormalHom := by
-  have h : ⇑f.restrictNormalHom = f.equivFieldRange.symm.autCongrContinuousMulEquiv ∘
-      AlgEquiv.restrictNormalHom f.fieldRange := by
-    funext σ
-    apply f.restrictNormalHom_eq_iff.mpr
-    intro x
-    simpa only [Function.comp_apply, AlgEquiv.autCongrContinuousMulEquiv_apply,
-      AlgEquiv.autCongr_apply, AlgEquiv.symm_symm, AlgEquiv.trans_apply,
-      ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply] using
-      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
-  rw [h]
-  exact f.equivFieldRange.symm.autCongrContinuousMulEquiv.toHomeomorph.isQuotientMap.comp
-    (TauCeti.isQuotientMap_restrictNormalHom f.fieldRange)
+    Topology.IsQuotientMap f.restrictNormalHom :=
+  .of_surjective_continuous f.restrictNormalHom_surjective f.continuous_restrictNormalHom
+
+/-- Restriction along an embedding of normal extensions, as a continuous homomorphism, is a quotient
+map. -/
+theorem AlgHom.isQuotientMap_restrictNormalContinuousMonoidHom {F M E : Type*} [Field F] [Field M]
+    [Field E] [Algebra F M] [Algebra F E] [Normal F M] [Normal F E] (f : M →ₐ[F] E) :
+    Topology.IsQuotientMap f.restrictNormalContinuousMonoidHom := by
+  rw [f.coe_restrictNormalContinuousMonoidHom]
+  exact f.isQuotientMap_restrictNormalHom

@@ -44,6 +44,7 @@ sections of `ℝ ⊕ Λ⁺_s`, where the quadratic map of the Seiberg–Witten e
   `t`.
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero`:
   `T_t - T` has order zero.
+* `TauCeti.SpinCStructure.isSectionElliptic_abelianDeformationHomotopySection`: `T_t` is elliptic.
 * `TauCeti.SpinCStructure.isComplexLinearMap_abelianDeformationHomotopySection_one`: `T₁` is complex
   linear.
 * `TauCeti.SpinCStructure.deformationTargetEquiv_deformationTargetSectionEquiv`: on pairs of forms
@@ -365,6 +366,18 @@ theorem abelianDeformationHomotopySection_mem_differentialOperators_one (t : ℝ
     add_mem (differentialOperators_mono zero_le_one
       (s.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo t))
       (s.abelianDeformationSection_mem_differentialOperators_one hs)
+
+/-- **Every operator of Taubes's homotopy `T_t` is elliptic**: it differs from
+`T θ = (2 div θ♯, d⁺θ)` in order zero. -/
+theorem isSectionElliptic_abelianDeformationHomotopySection (t : ℝ) :
+    IsSectionElliptic ⟨s.abelianDeformationHomotopySection o hQ b hs hso hjo t,
+      s.abelianDeformationHomotopySection_mem_differentialOperators_one hs hso hjo t⟩ := by
+  have h₀ := s.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero (hQ := hQ) hs
+    hso hjo t
+  have h := (s.isSectionElliptic_abelianDeformationSection (hQ := hQ) hs).add
+    (Q := ⟨_, differentialOperators_mono zero_le_one h₀⟩) h₀
+  convert h using 1
+  exact Subtype.ext (add_sub_cancel _ _).symm
 
 /-! ### The complex structure of the target -/
 

@@ -115,12 +115,12 @@ def ModelCategory.ofGenerators [HasFiniteLimits C] [HasFiniteColimits C]
     have hW : weakEquivalences C ⊓ J.rlp = I.rlp := le_antisymm
       (h.elim (inf_rlp_le_rlp_of_inf_llp_rlp_le_llp_rlp _ I J hI) id) (le_inf hI hIJ)
     rw [trivialFibrations, hcof, hfib, inf_comm, hW]
-    exact isWeakFactorizationSystem_llp_rlp I
+    infer_instance
   have : IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C) := by
     have hW : weakEquivalences C ⊓ I.rlp.llp = J.rlp.llp := le_antisymm
       (h.elim id (inf_llp_rlp_le_llp_rlp_of_inf_rlp_le_rlp _ I J (hJ.trans inf_le_left))) hJ
     rw [trivialCofibrations, hcof, hfib, inf_comm, hW]
-    exact isWeakFactorizationSystem_llp_rlp J
+    infer_instance
   .mk' C
 
 /-- Hovey's recognition theorem for cofibrantly generated model categories, as an existence

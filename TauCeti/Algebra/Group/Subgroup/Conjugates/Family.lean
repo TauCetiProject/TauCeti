@@ -96,8 +96,7 @@ theorem _root_.MonoidHom.image_map_familyConjugates (φ : G →* H) (hφ : Surje
     (P : ι → Subgroup G) :
     Subgroup.map φ '' familyConjugates P = familyConjugates fun i ↦ (P i).map φ := by
   ext R
-  simp only [mem_image, mem_familyConjugates_iff, hφ.exists, ← map_conj_eq_conj_smul,
-    ← MulEquiv.toMonoidHom_eq_coe, ← Subgroup.map_map_conj]
+  simp only [mem_image, mem_familyConjugates_iff, hφ.exists, ← Subgroup.map_conj_smul]
   exact ⟨fun ⟨_, ⟨i, g, rfl⟩, hR⟩ ↦ ⟨i, g, hR⟩, fun ⟨i, g, hR⟩ ↦ ⟨_, ⟨i, g, rfl⟩, hR⟩⟩
 
 /-- A family of subgroups is pairwise non-conjugate if members with different indices lie in

@@ -152,6 +152,18 @@ theorem mem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) (hx : x ∉ li
     (h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hx) (hF ht)]
   exact ht
 
+/-- Testing the boundary representative against a stop detects precisely the extra
+trajectories added to the ordinary skeleton. This includes trapped points, where the
+boundary time defaults to zero and the test fails. -/
+theorem flowOf_neg_liouvilleBoundaryTime_mem_stop_iff (hF : F ⊆ frontier W) :
+    flowOf Z (-liouvilleBoundaryTime Z W x) x ∈ F ↔
+      x ∈ relativeLiouvilleSkeleton Z F ∧ x ∉ liouvilleSkeleton Z := by
+  by_cases hx : x ∈ liouvilleSkeleton Z
+  · rw [h.liouvilleBoundaryTime_of_mem_liouvilleSkeleton hZ hx, neg_zero, flowOf_zero Z]
+    exact iff_of_false (fun hf ↦ h.notMem_liouvilleSkeleton_of_mem_frontier hZ (hF hf) hx)
+      (fun h' ↦ h'.2 hx)
+  rw [and_iff_left hx, h.mem_relativeLiouvilleSkeleton_iff hZ hF hx]
+
 /-- The complement consists of trajectories escaping to infinity in an unstopped direction. -/
 theorem notMem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
     x ∉ relativeLiouvilleSkeleton Z F ↔

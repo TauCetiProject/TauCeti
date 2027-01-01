@@ -43,9 +43,10 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   is `σ • w` exactly when `w'.valuation L (σ x) = w.valuation L x` for every `x ∈ L`.
 * `IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`: transporting a finite
   place of `L` along an automorphism of `L` over `K` preserves the place of `K` below it.
-* `RingEquiv.liesOver_map_integralClosureRingEquiv`: if a ring automorphism `c` of a field `Ω` over
-  `E` restricts to `τ` on `E` and a prime `Q` of `integralClosure (𝓞 E) Ω` lies over `v`, then
-  `c(Q)` lies over the place corresponding to `v` under `τ`.
+* `RingEquiv.liesOver_map_integralClosureRingEquiv`: if a ring isomorphism `c : Ω ≃+* Ω'` between
+  algebras over fields `E` and `E'` restricts to `τ : E ≃+* E'` and a prime `Q` of
+  `integralClosure (𝓞 E) Ω` lies over `v`, then `c(Q)` lies over the place corresponding to `v`
+  under `τ`.
 * `IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionCongr`: the isomorphism `K_v ≃+* L_w`
   of completions extending `e` preserves the norm.
 -/
@@ -132,16 +133,19 @@ end IsDedekindDomain.HeightOneSpectrum
 
 namespace RingEquiv
 
-variable {E : Type*} [Field E] {Ω : Type*} [Field Ω] [Algebra E Ω] {c : Ω ≃+* Ω} {τ : E ≃+* E}
+variable {E E' Ω Ω' : Type*} [Field E] [Field E'] [CommRing Ω] [CommRing Ω']
+  [Algebra E Ω] [Algebra E' Ω'] {c : Ω ≃+* Ω'} {τ : E ≃+* E'}
 
 /-- If `c` restricts to `τ` on `E` and `Q` lies over `v`, then `c(Q)` lies over `τ(v)`. -/
 theorem liesOver_map_integralClosureRingEquiv
-    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (Q : Ideal (integralClosure (𝓞 E) Ω))
+    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E' Ω' (τ x))
+    (Q : Ideal (integralClosure (𝓞 E) Ω))
     {v : HeightOneSpectrum (𝓞 E)} [Q.LiesOver v.asIdeal] :
-    (Q.map (c.integralClosureRingEquiv E).toRingHom).LiesOver
+    (Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E') :
+        integralClosure (𝓞 E) Ω →+* integralClosure (𝓞 E') Ω')).LiesOver
       (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) v).asIdeal := by
   refine (Ideal.liesOver_iff _ _).mpr ?_
-  rw [under_map_integralClosureRingEquiv hc Q, ← Ideal.over_def Q v.asIdeal,
+  rw [under_map_integralClosureRingEquiv_ringOfIntegers hc Q, ← Ideal.over_def Q v.asIdeal,
     ← HeightOneSpectrum.asIdeal_equivOfRingEquiv]
 
 end RingEquiv

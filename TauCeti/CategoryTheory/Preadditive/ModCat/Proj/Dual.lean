@@ -564,7 +564,6 @@ theorem tensorObjProjDualAddEquiv_naturality_right (P : (proj C).FullSubcategory
   induction z using tensorObj_induction_on with
   | zero => simp
   | add a b ha hb => simp [ha, hb]
-  | neg a ha => simp [ha]
   | pure X a x =>
     rw [tensor_obj_map_tmul, tensorObjProjDualAddEquiv_tmul,
       tensorObjProjDualAddEquiv_tmul, Category.assoc]

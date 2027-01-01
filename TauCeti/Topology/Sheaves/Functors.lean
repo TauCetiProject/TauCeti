@@ -69,6 +69,9 @@ preadditive category is the constant sheaf with value a zero object.
   identity is the identity, and inverse images compose.
 * `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
   `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
+* `TopCat.Sheaf.pullbackIdIso_hom_app_eq_counit_app`,
+  `TopCat.Sheaf.pullbackCompIsoOfEq_inv_app_comp_counit_app`: these identifications in terms of the
+  counits of the adjunctions between inverse and direct image.
 * `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
   is left exact and additive.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
@@ -243,6 +246,13 @@ instance preservesFiniteLimits_pullback (f : X ⟶ Y) : PreservesFiniteLimits (p
   Functor.SmallCategories.instPreservesFiniteLimitsSheafSheafPullbackOfRepresentablyFlat
     (Opens.map f) A _ _
 
+/-- Direct image along a bundled continuous map has a left adjoint. Instance search does not find
+Mathlib's instance for a general morphism of `TopCat` here, since the carrier of `TopCat.of X` is
+unfolded. -/
+instance isRightAdjoint_pushforward_ofHom {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
+    (f : C(X, Y)) : (pushforward A (TopCat.ofHom f)).IsRightAdjoint :=
+  (pullbackPushforwardAdjunction A _).isRightAdjoint
+
 /-- The inverse image of sheaves with values in a preadditive category is additive. -/
 instance pullback_additive [Preadditive A] (f : X ⟶ Y) : (pullback A f).Additive :=
   inferInstanceAs ((Opens.map f).sheafPullback A _ _).Additive
@@ -268,6 +278,51 @@ theorem pullbackCompIsoOfEq_eq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : 
     pullbackCompIsoOfEq A hfg =
       Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _ :=
   (rfl)
+
+/-- The identification `(𝟙 X)⁻¹ ≅ 𝟭` of `TopCat.Sheaf.pullbackIdIso` is the counit of
+`(𝟙 X)⁻¹ ⊣ (𝟙 X)_*`. The direct image `(𝟙 X)_* F` is `F` by definition
+(`TopCat.Sheaf.pushforward_obj_of_eq_id`). -/
+theorem pullbackIdIso_hom_app_eq_counit_app (F : X.Sheaf A) :
+    (pullbackIdIso A X).hom.app F = (pullbackPushforwardAdjunction A (𝟙 X)).counit.app F := by
+  let adj := pullbackPushforwardAdjunction A (𝟙 X)
+  -- `(𝟙 X)⁻¹ ≅ 𝟭` is conjugate to `(𝟙 X)_* ≅ 𝟭`, the identity on sections.
+  have h : (conjugateEquiv .id adj (pullbackIdIso A X).hom).app F = 𝟙 F := by
+    rw [pullbackIdIso_eq]
+    refine (congrArg (·.app F)
+      (Functor.conjugateEquiv_sheafPullbackId'_hom (Opens.mapId X) A _)).trans ?_
+    ext U : 3
+    exact (Functor.sheafPushforwardContinuousId'_inv_app_hom_app _ _ _ F U).trans (F.obj.map_id U)
+  refine ((conjugateEquiv_counit .id adj _ F).trans (Category.comp_id _)).symm.trans ?_
+  refine (congrArg (fun a ↦ (pullback A (𝟙 X)).map a ≫ adj.counit.app F) h).trans ?_
+  exact (congrArg (· ≫ adj.counit.app F) (CategoryTheory.Functor.map_id _ _)).trans
+    (Category.id_comp _)
+
+/-- The counit of `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*` is, after the identification `f⁻¹ g⁻¹ ≅ (f ≫ g)⁻¹` of
+`TopCat.Sheaf.pullbackCompIsoOfEq`, the counit of the composite of `g⁻¹ ⊣ g_*` and `f⁻¹ ⊣ f_*`. The
+direct image `(f ≫ g)_* F` is `g_* f_* F` by definition
+(`TopCat.Sheaf.pushforward_obj_of_eq_comp`). -/
+theorem pullbackCompIsoOfEq_inv_app_comp_counit_app (f : X ⟶ Y) (g : Y ⟶ Z) (F : X.Sheaf A) :
+    (pullbackCompIsoOfEq A (Eq.refl (f ≫ g))).inv.app ((pushforward A (f ≫ g)).obj F) ≫
+        ((pullbackPushforwardAdjunction A g).comp
+          (pullbackPushforwardAdjunction A f)).counit.app F =
+      (pullbackPushforwardAdjunction A (f ≫ g)).counit.app F := by
+  let adjf := pullbackPushforwardAdjunction A f
+  let adjg := pullbackPushforwardAdjunction A g
+  let adj := pullbackPushforwardAdjunction A (f ≫ g)
+  -- `f⁻¹ g⁻¹ ≅ (f ≫ g)⁻¹` is conjugate to `(f ≫ g)_* ≅ g_* f_*`, the identity on sections.
+  have h : (conjugateEquiv (adjg.comp adjf) adj
+      (pullbackCompIsoOfEq A (Eq.refl (f ≫ g))).inv).app F =
+      𝟙 ((pushforward A (f ≫ g)).obj F) := by
+    rw [pullbackCompIsoOfEq_eq]
+    refine (congrArg (·.app F) (Functor.conjugateEquiv_sheafPullbackComp'_inv
+      ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ rfl) A (Opens.grothendieckTopology Z)
+      (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X))).trans ?_
+    ext U : 3
+    exact (Functor.sheafPushforwardContinuousComp'_hom_app_hom_app ..).trans (F.obj.map_id _)
+  refine (conjugateEquiv_counit (adjg.comp adjf) adj _ F).symm.trans ?_
+  refine (congrArg (fun a ↦ (pullback A (f ≫ g)).map a ≫ adj.counit.app F) h).trans ?_
+  exact (congrArg (· ≫ adj.counit.app F) (CategoryTheory.Functor.map_id _ _)).trans
+    (Category.id_comp _)
 
 variable {A} (π : X ⟶ Y) (F : Y.Sheaf A)
 

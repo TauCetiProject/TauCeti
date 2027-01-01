@@ -42,6 +42,8 @@ divisor sums with pullback.
   isomorphism is the inverse image along its inverse.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
   exactly when `f` maps into the complement of the support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.support_comap_mono`: inverse image preserves inclusions
+  between supports.
 * `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage_right` bounds the
   complement of the support of a product by the inverse image of the complement of one factor's
   support.
@@ -227,6 +229,12 @@ theorem comap_eq_top_iff (I : Y.IdealSheafData) (f : X ⟶ Y) :
   rw [← support_eq_bot_iff, ← compl_support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
     ← TopologicalSpace.Opens.coe_eq_univ]
   simp [TopologicalSpace.Closeds.compl]
+
+/-- Inverse image preserves inclusions between supports. -/
+theorem support_comap_mono {I J : Y.IdealSheafData} (hle : I.support ≤ J.support) (f : X ⟶ Y) :
+    (I.comap f).support ≤ (J.comap f).support := by
+  rw [support_comap, support_comap]
+  exact fun _ hx ↦ hle hx
 
 /-- Inverse image preserves inclusions between the open complements of supports. -/
 theorem compl_support_comap_mono {I J : Y.IdealSheafData}

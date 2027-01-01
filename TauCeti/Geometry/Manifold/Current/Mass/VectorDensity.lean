@@ -312,7 +312,7 @@ def ofMultivector (ν : Measure M) (σ : ∀ x : M, StrongDual ℝ (TangentSpace
         rw [← integral_add (hσ.integrable_apply s) (hσ.integrable_apply s')]
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
         dsimp only
-        rw [TestForm.formEquiv.map_add, BundleTest.add_apply, map_add]
+        rw [TestForm.formEquiv_add_apply, map_add]
       map_smul' a s := by
         rw [RingHom.id_apply, ← integral_smul]
         refine integral_congr_ae (.of_forall fun x ↦ ?_)

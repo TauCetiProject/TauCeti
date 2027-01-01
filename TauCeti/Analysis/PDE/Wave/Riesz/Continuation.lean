@@ -84,15 +84,14 @@ open scoped Topology ContDiff
 
 namespace TauCeti.Minkowski
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
 /-- The exponent `k = ⌈n - Re α⌉₊` in the definition of `TauCeti.Minkowski.rieszPairing` brings
 `α + 2k` into the half-plane of local integrability. -/
-private theorem lt_re_add_two_mul_ceil (α : ℂ) :
-    (finrank ℝ E : ℝ) - 1 < α.re + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊ := by
-  linarith [Nat.le_ceil ((finrank ℝ E : ℝ) - α.re),
-    (Nat.cast_nonneg _ : (0 : ℝ) ≤ ⌈(finrank ℝ E : ℝ) - α.re⌉₊)]
+theorem lt_re_add_two_mul_ceil (n : ℕ) (α : ℂ) :
+    (n : ℝ) - 1 < α.re + 2 * ⌈(n : ℝ) - α.re⌉₊ := by
+  linarith [Nat.le_ceil ((n : ℝ) - α.re),
+    (Nat.cast_nonneg _ : (0 : ℝ) ≤ ⌈(n : ℝ) - α.re⌉₊)]
 
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable [FiniteDimensional ℝ E] [MeasurableSpace E]
 
 /-- The *Riesz distribution* `R(α)` on Minkowski space `ℝ × E`, `n = dim E`, applied to a
@@ -165,7 +164,7 @@ theorem rieszPairing_eq_integral_iterate (hφ : ContDiff ℝ ∞ φ) (hc : HasCo
     rieszPairing μ α φ =
       ∫ p, rieszFunction (α + 2 * k) p * dAlembertian^[k] φ p ∂(volume.prod μ) := by
   set k₀ := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
-  have hk₀ : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k₀ := lt_re_add_two_mul_ceil α
+  have hk₀ : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k₀ := lt_re_add_two_mul_ceil (finrank ℝ E) α
   have h₀ := integral_rieszFunction_mul_iterate_add (μ := μ) hφ hc hk₀ (max k k₀ - k₀)
   have h₁ := integral_rieszFunction_mul_iterate_add (μ := μ) hφ hc hk (max k k₀ - k)
   rw [Nat.add_sub_cancel' (le_max_right k k₀)] at h₀
@@ -191,11 +190,11 @@ theorem differentiable_rieszPairing (hφ : ContDiff ℝ ∞ φ) (hc : HasCompact
   set U : Set ℂ := {α | (finrank ℝ E : ℝ) - 1 < α.re + 2 * k}
   have hU : U ∈ 𝓝 α₀ :=
     (isOpen_lt continuous_const (continuous_re.add continuous_const)).mem_nhds
-      (lt_re_add_two_mul_ceil α₀)
+      (lt_re_add_two_mul_ceil (finrank ℝ E) α₀)
   have han : AnalyticAt ℂ (fun α ↦ ∫ p, rieszFunction α p * ψ p ∂(volume.prod μ)) (α₀ + 2 * k) :=
     analyticOnNhd_integral_rieszFunction_mul (μ := μ)
       (hφ.iterate_dAlembertian k).continuous (hc.iterate_dAlembertian k) _
-      (by simpa [add_re] using lt_re_add_two_mul_ceil α₀)
+      (by simpa [add_re] using lt_re_add_two_mul_ceil (finrank ℝ E) α₀)
   refine ((han.comp (f := fun α : ℂ ↦ α + 2 * k) (x := α₀)
     (analyticAt_id.add analyticAt_const)).differentiableAt).congr_of_eventuallyEq ?_
   filter_upwards [hU] with α hα
@@ -276,7 +275,7 @@ theorem rieszPairing_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ × E → �
 theorem rieszPairing_add_two_dAlembertian (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
     (α : ℂ) : rieszPairing μ (α + 2) (dAlembertian φ) = rieszPairing μ α φ := by
   set k := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
-  have hk := lt_re_add_two_mul_ceil (E := E) α
+  have hk := lt_re_add_two_mul_ceil (finrank ℝ E) α
   have hφ' : ContDiff ℝ ∞ (dAlembertian φ) := hφ.iterate_dAlembertian 1
   rw [rieszPairing_eq_integral_iterate hφ' hc.dAlembertian (k := k) (by simp; linarith),
     rieszPairing_eq_integral_iterate hφ hc (k := k + 1) (by push_cast; linarith),
