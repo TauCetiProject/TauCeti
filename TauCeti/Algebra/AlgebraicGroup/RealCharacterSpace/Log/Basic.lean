@@ -28,7 +28,9 @@ Harish-Chandra map `TauCeti.AdelicPoints.harishChandra`, and for the norm of a n
 
 * `TauCeti.RealCharacterSpace.logHom`: the homomorphism `G(A) → a_G`.
 * `TauCeti.RealCharacterSpace.logHom_eq_one_iff`: its kernel.
-* `TauCeti.RealCharacterSpace.logHom_mapDomain`: it is natural in `G`.
+* `TauCeti.RealCharacterSpace.logHom_mapDomain`: it is natural in `G`. In particular it is trivial
+  on the image of a homomorphism `G → G'` along which all characters of `G'` become trivial
+  (`TauCeti.RealCharacterSpace.logHom_mapDomain_eq_one`).
 * `TauCeti.RealCharacterSpace.continuous_logHom`: it is continuous.
 
 ## References
@@ -84,6 +86,15 @@ theorem logHom_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ : H' 
   apply Multiplicative.toAdd.injective
   ext χ'
   rw [toAdd_ofAdd, map_apply, logHom_apply, logHom_apply, GroupLike.characterValue_mapDomain]
+
+/-- The logarithm of `G'` is trivial on the image of a homomorphism `G → G'` along which every
+character of `G'` pulls back to the trivial character. -/
+theorem logHom_mapDomain_eq_one {H' : Type*} [Semiring H'] [HopfAlgebra k H'] {φ : H' →ₐc[k] H}
+    (hφ : ∀ χ, φ.mapGroupLike χ = 1) (x : WithConv (H →ₐ[k] A)) :
+    logHom H' ν (φ.mapDomain x) = 1 := by
+  rw [logHom_mapDomain, ofAdd_eq_one]
+  ext χ
+  rw [map_apply, hφ, apply_one, zero_apply]
 
 open TauCeti.PointTopology in
 variable (H) {ν} in

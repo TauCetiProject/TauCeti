@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
