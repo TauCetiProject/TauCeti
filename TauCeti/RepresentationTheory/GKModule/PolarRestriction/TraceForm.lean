@@ -139,8 +139,8 @@ private theorem charpoly_coeff_mem_lieInvariants (hB : B.Nondegenerate)
   rwa [he] at h
 
 /-- Let `𝔞` be an abelian subspace of `𝔤`, with orthogonal projection `r` for the trace form `B`. If
-the image `J` of a subalgebra of `S(𝔤)` contains the coefficients of the characteristic polynomial
-of the generic matrix, then the generators of `S(𝔞)` are integral over `J`. -/
+a subalgebra `S` of `S(𝔤)` contains the coefficients of the characteristic polynomial of the generic
+matrix, then the generators of `S(𝔞)` are integral over the image of `S` under `S(r)`. -/
 private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondegenerate)
     (hφB : ∀ x y, B x y = (φ x * φ y).trace) {𝔞 : Submodule k 𝔤}
     (h𝔞 : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) {r : 𝔤 →ₗ[k] 𝔞}

@@ -64,9 +64,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace GKModule
 
 variable [IsTopologicalGroup G] {D : CartanInvolution I G}
-  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} {L : Subgroup G} [CompactSpace L]
-  [ChartedSpace H' L] [LieGroup J ∞ L]
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} {L : Subgroup G} [CompactSpace L] [ChartedSpace H' L]
+  [LieGroup J ∞ L]
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
   [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
@@ -82,6 +82,9 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_cartanInvolution
       (L.subtype.groupLieAlgebraMap J I).toLinearMap)) :
     M.ρ.HasFiniteMultiplicities := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  -- A manifold which is compact is modelled on a finite-dimensional space.
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ E' := .of_locallyCompact_manifold L J
   obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J) hL
   exact hM.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction hι
     ((isContinuousGFinite_complexAd I G).comp continuous_subtypeVal) hr hπ
@@ -112,6 +115,9 @@ theorem IsCompatible.isHarishChandraModule_of_cartanInvolution
             Module.End ℂ V))] :
     M.IsHarishChandraModule := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  -- A manifold which is compact is modelled on a finite-dimensional space.
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ E' := .of_locallyCompact_manifold L J
   obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J) hL
   exact hι.isHarishChandraModule_of_isPolarRestriction
     ((isContinuousGFinite_complexAd I G).comp continuous_subtypeVal) hr hπ hs

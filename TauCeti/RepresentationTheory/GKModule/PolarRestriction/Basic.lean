@@ -18,8 +18,8 @@ polynomial functions on `𝔤`. Two properties of this situation enter Harish-Ch
 theorem for `(𝔤, K)`-modules.
 
 * `S(𝔞)` is integral over the image of the invariants `S(𝔤)^{𝔤, K}`.
-* `Ad(K) 𝔞 = 𝔭`. In terms of polynomial functions: if all `K`-translates of `p` vanish on `𝔞`, then
-  `p` vanishes on `𝔭`.
+* If all `K`-translates of a polynomial function `p` vanish on `𝔞`, then `p` vanishes on `𝔭`. This
+  follows from `Ad(K) 𝔞 = 𝔭`.
 
 `Representation.IsPolarRestriction Ad r π` records these two properties for arbitrary linear maps
 `r : 𝔤 → Q` and `π : 𝔤 → 𝔤`. This file verifies it only for `Q = 0`, `π = 0`. It is proved for the
@@ -84,8 +84,8 @@ of a Cartan decomposition and `r` the orthogonal projection onto a maximal abeli
 `𝔭`. That such a group has a polar restriction is
 `TauCeti.Lie.CartanInvolution.exists_isPolarRestriction_adjointRepresentation`. An invariant form
 identifies `S(𝔤)` with the polynomial functions on `𝔤`, and `S(r)` and `S(π)` with their
-restrictions to `𝔞` and to `𝔭`; the second condition expresses that the `K`-translates of `𝔞`
-cover `𝔭`. -/
+restrictions to `𝔞` and to `𝔭`; the second condition holds because the `K`-translates of `𝔞`
+cover `𝔭`; it says only that they are Zariski dense in `𝔭`. -/
 structure IsPolarRestriction {Q : Type*} [AddCommGroup Q] [Module k Q] (Ad : Representation k K 𝔤)
     (r : 𝔤 →ₗ[k] Q) (π : 𝔤 →ₗ[k] 𝔤) : Prop where
   /-- `S(Q)` is integral over the image of the invariants. -/
