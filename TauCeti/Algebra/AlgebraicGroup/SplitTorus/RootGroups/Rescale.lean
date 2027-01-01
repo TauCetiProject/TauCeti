@@ -48,8 +48,15 @@ determined by its differential, because the multiples `n α_i` with `n ≥ 2` ar
   `TauCeti.SplitMaximalTorus.RootGroups.mapDomain_weylElement`: a homomorphism of groups which maps
   `x_i` and the coroot `α_i^∨` to a scaled root group and its coroot does the same for `x_{-i}`,
   with the inverse scalar, and for the Weyl elements.
+* `TauCeti.SplitMaximalTorus.RootGroups.reflectionPerm_self_eq_of_rootHom_comp_eq` and
+  `TauCeti.SplitMaximalTorus.RootGroups.mapDomain_weylElement_of_rootHom_comp_eq`: a homomorphism
+  which maps `x_i` and `x_{-i}` to root groups maps them to opposite ones, and it maps the Weyl
+  elements of `α_i` to Weyl elements. Here nothing is assumed on the coroots.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_weylElement_mul_inv`: if `n_i(1)` conjugates
   `x_j(a)` to `x_{s_i j}(c a)`, then it conjugates `n_j(u)` to `n_{s_i j}(c u)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.eq_reflectionPerm_of_weylElement_mul_rootPoints`: over a
+  nonzero ring, a root group `x_k` which is conjugate to `x_j` under `n_i(u)`, up to a scalar,
+  belongs to the root `s_i α_j`.
 * `TauCeti.SplitMaximalTorus.RootGroups.rescale_weylElement`,
   `TauCeti.SplitMaximalTorus.RootGroups.rescale_rootVector` and
   `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rescale`: the Weyl elements, the root vectors and
@@ -93,6 +100,13 @@ theorem mapDomain_rootPoints_ofAdd
   rw [rootPoints_ofAdd, rootPoints_ofAdd, ← mapDomain_scaleBialgHom_comp, ← h,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
+/-- If a homomorphism `φ : G → G'` satisfies `φ ∘ x_i = x'_k`, then `φ(x_i(a)) = x'_k(a)` on the
+points with values in the algebras of every universe. -/
+theorem mapDomain_rootPoints_of_rootHom_comp_eq
+    (h : (D.rootHom i).hom.comp f = (D'.rootHom k).hom) {A : Type*} [CommRing A] [Algebra R A]
+    (a : A) : f.mapDomain (D.rootPoints i (.ofAdd a)) = D'.rootPoints k (.ofAdd a) := by
+  simpa using D.mapDomain_rootPoints_ofAdd D' (c := 1) (by simpa using h) a
+
 /-- **Scaled root groups on points.** A homomorphism `φ : G → G'` satisfies `φ ∘ x_i = x'_k(c ·)` if
 and only if `φ(x_i(a)) = x'_k(c a)` on the points with values in the algebras in the universe of
 `R`. -/
@@ -105,6 +119,46 @@ theorem rootHom_comp_eq_scaleBialgHom_comp_iff :
     BialgHom.eq_scaleBialgHom_comp_iff.mpr fun A _ _ a ↦ ?_⟩
   let : CommRing A := (algebraMap R A).commSemiringToCommRing
   simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply, rootPoints_ofAdd] using h A a
+
+/-- Conjugation by a rational point `g` of `G` carries `x_i` to `a ↦ x_k(c a)` if and only if
+`g x_i(a) = x_k(c a) g` on the points with values in the algebras in the universe of `R`. -/
+theorem rootHom_comp_pointConjugationBialgEquiv_iff {g : WithConv (H →ₐ[R] R)} {k : ι} :
+    (D.rootHom i).hom.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
+        (scaleBialgHom c).comp (D.rootHom k).hom ↔
+      ∀ (A : Type u) [CommRing A] [Algebra R A] (a : A),
+        AlgHom.mapValue (Algebra.ofId R A) g * D.rootPoints i (.ofAdd a) =
+          D.rootPoints k (.ofAdd (algebraMap R A c * a)) *
+            AlgHom.mapValue (Algebra.ofId R A) g := by
+  rw [D.rootHom_comp_eq_scaleBialgHom_comp_iff D]
+  simp only [HopfAlgebra.mapDomain_pointConjugationBialgEquiv, mul_inv_eq_iff_eq_mul]
+
+/-- **Homomorphisms preserve opposite root groups.** If a homomorphism `φ : G → G'` over a nonzero
+ring satisfies `φ ∘ x_i = x'_k` and `φ ∘ x_{-i} = x'_l`, then `l = -k`. Nothing is assumed on the
+coroots. -/
+theorem reflectionPerm_self_eq_of_rootHom_comp_eq [Nontrivial R] {l : ι'}
+    (hk : (D.rootHom i).hom.comp f = (D'.rootHom k).hom)
+    (hl : (D.rootHom (P.reflectionPerm i i)).hom.comp f = (D'.rootHom l).hom) :
+    Q.reflectionPerm k k = l := by
+  obtain ⟨m, _⟩ := Ideal.exists_maximal R
+  let := Ideal.Quotient.field m
+  have h := (D.hasOppositeRootRelation i (AlgebraicClosure (R ⧸ m))).comp f
+  rw [hk, hl] at h
+  exact D'.reflectionPerm_self_eq_of_hasOppositeRootRelation one_ne_zero h
+
+/-- **Homomorphisms which match two opposite root groups match the Weyl elements.** If
+`φ ∘ x_i = x'_k` and `φ ∘ x_{-i}` is a root group of `G'`, then `φ(n_i(u)) = n'_k(u)`. In
+`mapDomain_weylElement` the hypothesis is on the coroots instead. -/
+theorem mapDomain_weylElement_of_rootHom_comp_eq {l : ι'}
+    (hk : (D.rootHom i).hom.comp f = (D'.rootHom k).hom)
+    (hl : (D.rootHom (P.reflectionPerm i i)).hom.comp f = (D'.rootHom l).hom)
+    {A : Type*} [CommRing A] [Algebra R A] (u : Aˣ) :
+    f.mapDomain (D.weylElement i u) = D'.weylElement k u := by
+  obtain _ | _ := subsingleton_or_nontrivial R
+  · have := Module.subsingleton R A
+    exact Subsingleton.elim _ _
+  simp only [weylElement_def, map_mul, D.mapDomain_rootPoints_of_rootHom_comp_eq D' hk,
+    D.mapDomain_rootPoints_of_rootHom_comp_eq D' hl,
+    D.reflectionPerm_self_eq_of_rootHom_comp_eq D' hk hl]
 
 end Hom
 
@@ -157,11 +211,29 @@ theorem weylElement_mul_weylElement_mul_inv {j : ι}
     rw [mapValue_weylElement, map_one]
   rw [← hn, ← HopfAlgebra.mapDomain_pointConjugationBialgEquiv]
   refine D.mapDomain_weylElement D ?_
-    ((D.rootHom_comp_eq_scaleBialgHom_comp_iff D).mpr fun B _ _ b ↦ ?_) u
-  · rw [← BialgHom.conjCocharacter_def, conjCocharacter_cocharacter_weylElement,
-      P.coroot_reflectionPerm]
-  · rw [HopfAlgebra.mapDomain_pointConjugationBialgEquiv, mapValue_weylElement, map_one,
-      mul_inv_eq_iff_eq_mul, h]
+    (D.rootHom_comp_pointConjugationBialgEquiv_iff.mpr fun B _ _ b ↦ by
+      rw [mapValue_weylElement, map_one, h]) u
+  rw [← BialgHom.conjCocharacter_def, conjCocharacter_cocharacter_weylElement,
+    P.coroot_reflectionPerm]
+
+/-- **The root group conjugate to `x_j` under a Weyl element is that of `s_i α_j`.** If
+`n_i(u) x_j(a) n_i(u)⁻¹ = x_k(d a)` over a nonzero ring, then `α_k = s_i α_j`. -/
+theorem eq_reflectionPerm_of_weylElement_mul_rootPoints [Nontrivial R] {j k : ι} {u : Rˣ} {d : R}
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (a : A),
+      AlgHom.mapValue (Algebra.ofId R A) (D.weylElement i u) * D.rootPoints j (.ofAdd a) =
+        D.rootPoints k (.ofAdd (algebraMap R A d * a)) *
+          AlgHom.mapValue (Algebra.ofId R A) (D.weylElement i u)) :
+    k = P.reflectionPerm i j := by
+  -- The torus acts on the conjugate of `x_j` through `s_i α_j`, and on `x_k` through `α_k`.
+  have hj := (D.hasConjugationWeight j).comp_pointConjugationBialgEquiv
+    (n := D.weylElement i u) (by rw [weylElement_inv]; exact D.conjugatesBy_weylElement i (-u))
+  have hk := (D.hasConjugationWeight k).scale d
+  have he := D.rootHom_comp_pointConjugationBialgEquiv_iff.mpr h
+  have hw := (he ▸ hk).eq_of_surjective hj
+    ((D.rootHom_surjective j).comp (HopfAlgebra.pointConjugationBialgEquiv _).surjective)
+  apply P.root.injective
+  rw [P.root_reflectionPerm]
+  exact Multiplicative.ofAdd.injective hw
 
 end Opposite
 

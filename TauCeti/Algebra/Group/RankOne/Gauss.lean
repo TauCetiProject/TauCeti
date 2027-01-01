@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Ring.Basic
+public import Mathlib.Basic.Finite.Defs
 import Mathlib.Algebra.Group.Commute.Hom
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
 
@@ -19,6 +23,10 @@ Suppose the weights on two parametrized families `x` and `y` are `2` and `-2`, r
 and `x` takes addition to multiplication. Suppose `x(b) y(c) x(d)` inverts `l` and `abc = -1`.
 For units `v` and `p = 1 + auv` with `p⁻¹` and `cp/v` squares, `TauCeti.gauss_of_inverts_of_sq`
 gives `x(u) y(v) = y(v/p) l(p) x(-cad u/p)`. No additive law for `y` is required.
+
+Conversely, the relation restricts the weights. If an element `t` of the group acts by conjugation
+on `x` and `y` with weights `k` and `m`, for parameters in an infinite field, then `k m = 1`
+(`TauCeti.mul_eq_one_of_gauss`).
 -/
 
 public section
@@ -92,5 +100,90 @@ theorem gauss_of_inverts_of_sq
     linear_combination (c * d * ↑v⁻¹ * ↑p⁻¹ : A) * hpi - (c * d * ↑v⁻¹ * ↑p⁻¹ : A) * hp -
       (c * d * a * ↑p⁻¹ * u : A) * hvi
   rwa [e1, e2, e3, e4] at key
+
+/-- Compare the relation for `(k u, m v)` with the conjugate by `t` of the relation for `(u, v)`. -/
+private theorem mul_mul_eq_conj_of_gauss {F G : Type*} [Field F] [Group G] {x y : F → G}
+    {l : Fˣ → G} (hxm : ∀ u v, x (u + v) = x u * x v) (hym : ∀ u v, y (u + v) = y u * y v) {a : F}
+    (ha : a ≠ 0) (h : ∀ (u v : F) (p : Fˣ), (p : F) = 1 + a * (u * v) →
+      x u * y v = y (↑p⁻¹ * v) * l p * x (↑p⁻¹ * u))
+    {t : G} {k m p q : Fˣ} (hx : ∀ u, t * x u = x (k * u) * t) (hy : ∀ v, t * y v = y (m * v) * t)
+    {w d e v : F} (hp : (p : F) = 1 + w) (hq : (q : F) = 1 + k * m * w) (hd : d = ↑q⁻¹ - ↑p⁻¹)
+    (he : e = k * m * w * d / a) (hv : v ≠ 0) :
+    y (v * d) * l q * x (e / v) = t * l p * t⁻¹ := by
+  obtain ⟨u, hu⟩ : ∃ u, u = w / (a * v) := ⟨_, rfl⟩
+  have h₁ := h (m * u) (↑m⁻¹ * v) p (by
+    rw [hp, mul_mul_mul_comm, Units.mul_inv, hu]; field_simp)
+  have h₂ := h (k * (m * u)) v q (by rw [hq, hu]; field_simp)
+  have h₃ : y (↑p⁻¹ * v) * (t * l p * t⁻¹) * x (k * (↑p⁻¹ * (m * u))) =
+      x (k * (m * u)) * y v := by
+    have hx' (z : F) : x (k * z) = t * x z * t⁻¹ := by rw [hx, mul_inv_cancel_right]
+    have hy' (z : F) : y z = t * y (↑m⁻¹ * z) * t⁻¹ := by
+      rw [hy, Units.mul_inv_cancel_left, mul_inv_cancel_right]
+    rw [hx', hx', hy' v, hy' (↑p⁻¹ * v), mul_left_comm (↑m⁻¹ : F)]
+    calc _ = t * (y (↑p⁻¹ * (↑m⁻¹ * v)) * l p * x (↑p⁻¹ * (m * u))) * t⁻¹ := by group
+      _ = _ := by rw [← h₁]; group
+  have h₄ : y (↑q⁻¹ * v) = y (↑p⁻¹ * v) * y (v * d) := by rw [← hym, hd]; ring_nf
+  have h₅ : x (↑q⁻¹ * (k * (m * u))) = x (e / v) * x (k * (↑p⁻¹ * (m * u))) := by
+    rw [← hxm, he, hd, hu]
+    congr 1
+    field_simp
+    ring
+  rw [h₂, h₄, h₅, ← mul_assoc _ (x _) (x _), mul_left_inj, mul_assoc (y _) (y _),
+    mul_assoc (y _), mul_right_inj] at h₃
+  exact h₃.symm
+
+/-- **The weights in a Gauss relation are inverse to each other.** Over an infinite field `F`, let
+`x` and `y` take addition to multiplication, let `x` be injective, and suppose that
+`x(u) y(v) = y(v / p) l(p) x(u / p)` whenever `p = 1 + a u v` is nonzero, where `a ≠ 0` and `l` is
+any function. If conjugation by an element `t` multiplies the parameter of `x` by `k` and that of
+`y` by `m`, then `k m = 1`. -/
+theorem mul_eq_one_of_gauss {F G : Type*} [Field F] [Infinite F] [Group G] {x y : F → G}
+    {l : Fˣ → G} (hxi : Function.Injective x) (hxm : ∀ u v, x (u + v) = x u * x v)
+    (hym : ∀ u v, y (u + v) = y u * y v) {a : F} (ha : a ≠ 0)
+    (h : ∀ (u v : F) (p : Fˣ), (p : F) = 1 + a * (u * v) →
+      x u * y v = y (↑p⁻¹ * v) * l p * x (↑p⁻¹ * u))
+    {t : G} {k m : Fˣ} (hx : ∀ u, t * x u = x (k * u) * t) (hy : ∀ v, t * y v = y (m * v) * t) :
+    k * m = 1 := by
+  classical
+  by_contra hne
+  have hz : (k * m : F) ≠ 1 := fun h ↦ hne (Units.ext h)
+  obtain ⟨w, hw⟩ := Infinite.exists_notMem_finset ({0, -1, -(k * m : F)⁻¹} : Finset F)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hw
+  lift 1 + w to Fˣ using IsUnit.mk0 _ fun h ↦ hw.2.1 (by linear_combination h) with p hp
+  lift 1 + k * m * w to Fˣ using IsUnit.mk0 _ fun h ↦ hw.2.2 (by field_simp; linear_combination h)
+    with q hq
+  obtain ⟨d, hd⟩ : ∃ d : F, d = ↑q⁻¹ - ↑p⁻¹ := ⟨_, rfl⟩
+  have hd₀ : d ≠ 0 := by
+    rw [hd, sub_ne_zero, Units.val_inv_eq_inv_val, Units.val_inv_eq_inv_val, ne_eq, inv_inj, hp, hq,
+      add_right_inj, mul_eq_right₀ hw.1]
+    exact hz
+  obtain ⟨e, he⟩ : ∃ e, e = k * m * w * d / a := ⟨_, rfl⟩
+  have he₀ : e ≠ 0 := by simp [he, hw.1, hd₀, ha]
+  have hconst (v : F) (hv : v ≠ 0) : y (v * d) * l q * x (e / v) = t * l p * t⁻¹ :=
+    mul_mul_eq_conj_of_gauss hxm hym ha h hx hy hp hq hd he hv
+  have hconj (v : F) (hv : v ≠ 0) : l q * x (e - e / v) * (l q)⁻¹ = y ((v - 1) * d) := by
+    have h₁ := (hconst v hv).trans (hconst 1 one_ne_zero).symm
+    have h₂ : x e = x (e - e / v) * x (e / v) := by rw [← hxm, sub_add_cancel]
+    have h₃ : y (v * d) = y (1 * d) * y ((v - 1) * d) := by rw [← hym]; ring_nf
+    rw [div_one, h₂, h₃, ← mul_assoc, mul_left_inj, mul_assoc, mul_assoc, mul_right_inj] at h₁
+    rw [mul_inv_eq_iff_eq_mul, h₁]
+  -- The right side is additive in `v - 1`, and the left side is not.
+  obtain ⟨b, hb⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset F)
+  obtain ⟨c, hc⟩ := Infinite.exists_notMem_finset ({0, 1, -b, 1 - b} : Finset F)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hb hc
+  have hbc : b + c - 1 ≠ 0 := fun h ↦ hc.2.2.2 (by linear_combination h)
+  have key : l q * x (e - e / b + (e - e / c)) * (l q)⁻¹ =
+      l q * x (e - e / (b + c - 1)) * (l q)⁻¹ := by
+    rw [hxm, hconj _ hbc, show (b + c - 1 - 1) * d = (b - 1) * d + (c - 1) * d by ring,
+      hym, ← hconj b hb.1, ← hconj c hc.1]
+    group
+  have h₀ := hxi (mul_left_cancel (mul_right_cancel key))
+  have h₁ : (b + c) * ((b - 1) * (c - 1)) = 0 := by
+    have hb₀ := hb.1
+    have hc₀ := hc.1
+    field_simp at h₀
+    linear_combination h₀
+  simp only [mul_eq_zero, sub_eq_zero, hb.2, hc.2.1, or_false] at h₁
+  exact hc.2.2.1 (by linear_combination h₁)
 
 end TauCeti

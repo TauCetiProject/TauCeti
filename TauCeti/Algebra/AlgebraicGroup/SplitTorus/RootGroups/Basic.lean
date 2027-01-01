@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.OppositeRootGroups
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 
@@ -40,6 +41,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_injective`: `x_i` is injective on points.
 * `TauCeti.SplitMaximalTorus.RootGroups.ext_rootPoints`: a system of root groups is determined by
   the `x_i` on points.
+* `TauCeti.SplitMaximalTorus.RootGroups.reflectionPerm_self_eq_of_hasOppositeRootRelation`: two root
+  groups which satisfy the relation of `SL₂` belong to opposite roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_inr`: the differential of `x_i` on dual-number
   points.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_range_mapValue_iff`: the point `x_i(b)` comes
@@ -218,6 +221,22 @@ theorem hasOppositeRootRelation (i : ι) (A : Type*) [CommRing A] [Algebra R A] 
     intro u v p hp
     simpa only [corootPoints_def] using D.mapDomain_mul_opposite i _ u v p hp
   simpa only [map_one] using h.of_localizationAway (Algebra.ofId R A)
+
+/-- **The relation of `SL₂` only holds between opposite root groups.** If `x_i` and `x_j` satisfy
+this relation on the points with values in an infinite field, for any cocharacter `l` of `G` and any
+nonzero constant, then `α_j = -α_i`. -/
+theorem reflectionPerm_self_eq_of_hasOppositeRootRelation {F : Type*} [Field F] [Infinite F]
+    [Algebra R F] {i j : ι} {l : H →ₐc[R] LaurentPolynomial R} {c : F} (hc : c ≠ 0)
+    (h : (D.rootHom i).hom.HasOppositeRootRelation (D.rootHom j).hom l c) :
+    P.reflectionPerm i i = j := by
+  apply P.root.injective
+  rw [P.root_reflectionPerm, P.reflection_apply_self]
+  refine P.toLinearMap.toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
+  have hy := h.pairing_eq_neg hc
+    (BialgHom.mapDomain_injective_of_surjective _ (D.rootHom_surjective i))
+    (D.hasConjugationWeight i) (D.hasConjugationWeight j) (P.toLinearMap.coweightCocharacter y)
+  have hp (k : ι) := P.toLinearMap.pairing_coweightCocharacter (.ofAdd (P.root k)) y
+  simpa using ((hp j).symm.trans (hy.trans (congrArg _ (hp i)))).symm
 
 /-- **Opposite root groups.** If `1 + ab` is a unit `c`, then
 `x_i(a) x_{-i}(b) = x_{-i}(b / c) α_i^∨(c) x_i(a / c)`. -/

@@ -45,6 +45,8 @@ root of a split reductive group over a base with connected spectrum.
 
 * `BialgHom.HasConjugationWeight.range_dualCotangentMap_le`: **the differential of a homomorphism
   `𝔾ₐ → G` of weight `α` has its image in the weight space of `α`**.
+* `BialgHom.HasConjugationWeight.mem_nontrivialAdjointWeights`: over a nonzero ring, the nontrivial
+  weight of a closed immersion `𝔾ₐ → G` is a weight on `Lie G`.
 * `BialgHom.HasConjugationWeight.range_dualCotangentMap_eq`: the image is the whole weight space if
   this is invertible and `x` induces a surjection on cotangent spaces.
 * `BialgHom.HasConjugationWeight.mem_adjointWeightSpace_pow`: the coefficient of `x` in degree `n`
@@ -101,6 +103,16 @@ theorem range_dualCotangentMap_le (hx : x.HasConjugationWeight π α) :
   refine Submodule.smul_mem _ c (pow_one α ▸ hx.mem_adjointWeightSpace_pow fun a ↦ ?_)
   rw [Derivation.dualCotangentMap_apply_cotangentMap,
     cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap, smul_eq_mul, mul_one]
+
+/-- The weight `α ≠ 1` of a closed immersion `𝔾ₐ → G` over a nonzero ring is a nontrivial weight on
+`Lie G`. -/
+theorem mem_nontrivialAdjointWeights [Nontrivial R] (hx : x.HasConjugationWeight π α)
+    (hxs : Function.Surjective x) (hα : α ≠ 1) : α ∈ Derivation.nontrivialAdjointWeights π := by
+  refine Derivation.mem_nontrivialAdjointWeights.mpr ⟨hα, fun h ↦ ?_⟩
+  have h₀ := LinearMap.range_eq_bot.mp (le_bot_iff.mp (h ▸ hx.range_dualCotangentMap_le))
+  have h₁ : (Derivation.cotangentLinearEquiv (B := R)).symm
+      ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) ≠ 0 := by simp
+  exact h₁ (x.dualCotangentMap_injective_of_surjective hxs (by rw [h₀, map_zero]; rfl))
 
 /-- Let a diagonalizable group act on a homomorphism `x : 𝔾ₐ → G` through the character `α`, and
 suppose that `x` induces a surjection on cotangent spaces, for instance that `x` is a closed

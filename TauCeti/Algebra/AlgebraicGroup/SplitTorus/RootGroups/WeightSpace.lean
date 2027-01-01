@@ -11,8 +11,12 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.LinearAlgebra.RootSystem.Basic
 
@@ -53,6 +57,8 @@ central subgroup of `G` is contained in `T`.
   same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
+* `TauCeti.SplitMaximalTorus.RootGroups.finite_index`: over a nonzero ring there are finitely many
+  roots. This does not need that the cotangent space is projective.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is
   reduced, then `n α_i` with `n ≥ 2` is not a weight.
 * `TauCeti.SplitMaximalTorus.RootGroups.definingIdeal_le_of_isCentral`: closed central subgroups of
@@ -76,10 +82,34 @@ universe u v w
 namespace TauCeti.SplitMaximalTorus.RootGroups
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
-variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
+
+include D in
+/-- The roots are weights on the Lie algebra after base change to a field. -/
+private theorem ofAdd_root_mem_nontrivialAdjointWeights_baseChange (K : Type u) [Field K]
+    [Algebra R K] (i : ι) : Multiplicative.ofAdd (P.root i) ∈
+      Derivation.nontrivialAdjointWeights (T.baseChange K).coordinateMap.hom := by
+  have h := CommHopfAlgCat.comp_iso_hom_surjective
+    (CommHopfAlgCat.baseChangeMap_surjective (K := K) _ (D.rootHom_surjective i))
+    (coordinateHopfAlgebraBaseChangeIso R K)
+  rw [hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom] at h
+  rw [hom_baseChange_coordinateMap]
+  exact ((D.hasConjugationWeight i).baseChange K).mem_nontrivialAdjointWeights h
+    ((ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i))
+
+include D in
+/-- **A root datum with a system of root groups over a nonzero ring has finitely many roots.** They
+are weights on the Lie algebra of a fiber, which has finite dimension. Here the cotangent space of
+`G` at the identity need not be projective. -/
+theorem finite_index [Nontrivial R] : Finite ι :=
+  have ⟨m, _⟩ := Ideal.exists_maximal R
+  let := Ideal.Quotient.field m
+  BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights (P := P) <|
+    Set.range_subset_iff.mpr (D.ofAdd_root_mem_nontrivialAdjointWeights_baseChange (R ⧸ m))
+
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- The weight spaces of `1` and of the roots, indexed together. -/
 private theorem adjointWeightSpace_option_elim (k : Option ι) :
@@ -226,11 +256,10 @@ include D in
 system of root groups. Over the zero ring every weight space vanishes, but `P` can have roots. -/
 theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
-      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) := by
-  refine D.nontrivialAdjointWeights_subset_range_root.antisymm
-    (Derivation.range_subset_nontrivialAdjointWeights
-      (fun i ↦ (ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i)) fun i ↦ ?_)
-  exact (D.rootSpaceEquiv i).toEquiv.symm.nontrivial
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) :=
+  D.nontrivialAdjointWeights_subset_range_root.antisymm <| Set.range_subset_iff.mpr fun i ↦
+    (D.hasConjugationWeight i).mem_nontrivialAdjointWeights (D.rootHom_surjective i)
+      ((ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i))
 
 include D in
 /-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups
