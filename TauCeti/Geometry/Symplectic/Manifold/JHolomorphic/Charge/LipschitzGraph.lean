@@ -249,7 +249,7 @@ private theorem exists_inChart_apply_eq {P : (ℂ × ℂ) ≃L[ℝ] E} {G : ℂ 
       unfold graphHeight
       fun_prop
     exact h.continuousAt.comp (continuousAt_extChartAt' ((extChartAt_source I y) ▸ (hes x' hx').1))
-  have h0 := A.fderiv_inChart_apply_eq_zero_of_charge_eq hxt hfc hfd.differentiableAt
+  have h0 := A.fderiv_inChart_apply_eq_zero_of_charge_eq hxt hfc
     (fun c ↦ ⟨P (0, c), (hker _).trans (by simp)⟩) hf0
     (by filter_upwards [het] with x' hx' using (h.mem_iff x' hx').trans (by rw [(hes x' hx').2]))
     -- The integers near `φ⁻¹ x` are a fixed multiple of the zero charges for `f`.

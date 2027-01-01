@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Complex.Pompeiu.Holder.Lp
 import TauCeti.Analysis.Complex.Pompeiu.Lipschitz
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lipschitz
+import TauCeti.Analysis.Complex.Wirtinger.Lipschitz
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Holder
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -114,8 +115,8 @@ private theorem lpNorm_conjWirtingerDeriv_le {p : ℝ} (hp : 1 ≤ p) {B : ℝ�
     filter_upwards [h] with z hz
     by_cases hzs : z ∈ s
     · simpa [hzs] using hz hzs
-    · have hz0 : g z = 0 := by
-        simp [g, conjWirtingerDeriv_of_notMem_tsupport fun h ↦ hzs (hvs h)]
+    · have hz0 : g z = 0 :=
+        Function.notMem_support.1 fun h ↦ hzs (hvs (support_conjWirtingerDeriv_apply_subset v 1 h))
       simp only [hz0, norm_zero, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         indicator_of_notMem hzs, add_zero]
       positivity
@@ -344,7 +345,8 @@ theorem exists_forall_holderOnWith_fderiv_of_ae_conjWirtingerDeriv_eq {α : ℝ�
   have hquot' : ∀ h : ℂ, ‖h‖ < r → ∀ z ∈ ball c r, ∀ w ∈ ball c r,
       ‖(f (z + h) - f z) - (f (w + h) - f w)‖ ≤ H.toNNReal * ‖h‖ * ‖z - w‖ ^ (α : ℝ) := by
     simpa only [Real.coe_toNNReal H hH] using hquot
-  exact ⟨r, hr0, hrU, contDiffOn_one_and_holderOnWith_fderiv isOpen_ball
-    (hf.mono hrU).locallyLipschitzOn hα0 (holderOnWith_fderiv_of_norm_diffQuot_sub_le hr0 hquot')⟩
+  obtain ⟨hC, hHd⟩ := contDiffOn_one_and_holderOnWith_fderiv isOpen_ball
+    (hf.mono hrU).locallyLipschitzOn hα0 (holderOnWith_fderiv_of_norm_diffQuot_sub_le hr0 hquot')
+  exact ⟨r, hr0, hrU, hC, _, hHd⟩
 
 end TauCeti

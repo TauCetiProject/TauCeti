@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Complex.Pompeiu.Weak
+import TauCeti.Analysis.Complex.Wirtinger.Lipschitz
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 
@@ -44,18 +45,6 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F] {v : ℂ → F}
   {K : ℝ≥0}
 
-omit [FiniteDimensional ℂ F] in
-private theorem support_conjWirtingerDeriv_subset (v : ℂ → F) :
-    Function.support (fun z ↦ conjWirtingerDeriv v z 1) ⊆ tsupport v := fun z hz ↦ by
-  by_contra h
-  exact hz (by simp [conjWirtingerDeriv_of_notMem_tsupport h])
-
-omit [FiniteDimensional ℂ F] in
-private theorem norm_conjWirtingerDeriv_apply_one_le (hv : LipschitzWith K v) (z : ℂ) :
-    ‖conjWirtingerDeriv v z 1‖ ≤ K :=
-  (norm_conjWirtingerDeriv_apply_le v z 1).trans <| by
-    simpa using norm_fderiv_le_of_lipschitz ℝ hv
-
 /-- **The conjugate Wirtinger derivative of a compactly supported Lipschitz function is in every
 `Lᵖ`.** It is a fixed continuous linear image of the derivative, which is bounded by the Lipschitz
 constant and vanishes off the support. -/
@@ -78,7 +67,7 @@ theorem _root_.LipschitzWith.cauchyTransform_conjWirtingerDeriv (hv : LipschitzW
   have := FiniteDimensional.completeSpace ℂ F
   have : FiniteDimensional ℝ F := .trans ℝ ℂ F
   set g : ℂ → F := fun z ↦ conjWirtingerDeriv v z 1
-  have hgc : HasCompactSupport g := hc.mono' (support_conjWirtingerDeriv_subset v)
+  have hgc : HasCompactSupport g := hc.mono' (support_conjWirtingerDeriv_apply_subset v 1)
   have hgi : Integrable g := memLp_one_iff_integrable.1 (hv.memLp_conjWirtingerDeriv hc 1)
   -- `v - T (\bar∂v)` is entire and tends to `0` at infinity.
   have hw : HasWeakConjWirtingerDerivOn volume ⊤ v g := by
@@ -90,8 +79,8 @@ theorem _root_.LipschitzWith.cauchyTransform_conjWirtingerDeriv (hv : LipschitzW
   obtain ⟨r, hr⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
   have hTc : Continuous (cauchyTransform g) :=
     continuous_cauchyTransform_of_norm_le hgi.aestronglyMeasurable
-      ((support_conjWirtingerDeriv_subset v).trans hr) (M := K)
-      (ae_of_all _ (norm_conjWirtingerDeriv_apply_one_le hv))
+      ((support_conjWirtingerDeriv_apply_subset v 1).trans hr) (M := K)
+      (ae_of_all _ fun z ↦ by simpa using hv.norm_conjWirtingerDeriv_apply_le z 1)
   have hdiff : Differentiable ℂ (v - cauchyTransform g) := differentiableOn_univ.1
     (hd.differentiableOn (hv.continuous.sub hTc).continuousOn)
   have h0 : Tendsto (v - cauchyTransform g) (cocompact ℂ) (𝓝 0) := by

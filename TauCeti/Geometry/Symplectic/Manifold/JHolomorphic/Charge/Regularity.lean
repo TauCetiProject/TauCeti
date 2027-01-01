@@ -47,12 +47,13 @@ near `y` has integer `m` times the zero charge of `f ∘ σ`
 `Z` only at its centre, with zero charge the sign of `a(v)`. Its integer is positive, so `m` has the
 sign of `a(v)`. If `J` did not map `ker df` into itself, `a` would take both signs
 (`TauCeti.exists_im_conj_mul_apply_neg`). So `ker df`, the tangent space of `Z` at `y`, is a complex
-subspace (`TauCeti.PositiveCohomologyAssignment.mvfderiv_toEndomorphism_apply_eq_zero`), and then
+subspace (`TauCeti.PositiveCohomologyAssignment.mvfderiv_toEndomorphism_apply_eq_zero_of_charge_eq`,
+`TauCeti.PositiveCohomologyAssignment.mvfderiv_toEndomorphism_apply_eq_zero`), and then
 `a(v) ≠ 0` as soon as `df v ≠ 0`. Hence `m a(v) > 0` for all `v` with `df v ≠ 0`
 (`TauCeti.PositiveCohomologyAssignment.exists_forall_mul_pos_and_charge_eq`); in particular
 `m ≠ 0`. The sign of `m` compares the orientation of the normal planes of `Z` given by `f` with the
 one given by `J`; replacing `f` by `conj ∘ f` changes it. Given the multiplicity `m`, this argument
-uses only that `f` is differentiable at `y` and continuous nearby
+uses only that `f` has surjective derivative at `y` and is continuous nearby
 (`TauCeti.PositiveCohomologyAssignment.mul_im_conj_mul_apply_pos`,
 `TauCeti.PositiveCohomologyAssignment.fderiv_inChart_apply_eq_zero_of_charge_eq`).
 
@@ -70,8 +71,10 @@ regularity (`TauCeti.isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp`
   for `f`, and `m Im (conj (df v) df (J v)) > 0` whenever `df v ≠ 0`.
 * `TauCeti.PositiveCohomologyAssignment.mvfderiv_toEndomorphism_apply_eq_zero`: the tangent space
   `ker df` of the support at a regular point is a complex subspace.
-* `TauCeti.PositiveCohomologyAssignment.fderiv_inChart_apply_eq_zero_of_charge_eq`: the same, read
-  in a chart, where `f` is only differentiable at the point, given the multiplicity near it.
+* `TauCeti.PositiveCohomologyAssignment.mvfderiv_toEndomorphism_apply_eq_zero_of_charge_eq`,
+  `TauCeti.PositiveCohomologyAssignment.fderiv_inChart_apply_eq_zero_of_charge_eq`: the same, given
+  the multiplicity near the point, where `f` need only have surjective derivative at the point; the
+  second reads it in a chart.
 * `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn`: in dimension
   four, the support is, near a regular point, a smoothly embedded `J`-holomorphic disc.
 
@@ -187,17 +190,23 @@ private theorem exists_charge_pos_and_zeroCharge_eq_sign (hfc : ∀ᶠ x in 𝓝
   simp [← Complex.UnitDisc.coe_inj] at this
 
 /-- **Positivity of the multiplicity at a point of differentiability.** Let `Z` be, near `y`, the
-zero set of a function `f : Y → ℂ` which is continuous near `y` and differentiable at `y`, with
-surjective derivative `df` there and `f y = 0`. Suppose that a positive cohomology assignment to `Z`
-gives every disc `σ` near `y` the integer `m` times the zero charge of `f ∘ σ`. Then
-`m Im (conj (df v) df (J v)) > 0` for every tangent vector `v` at `y` with `df v ≠ 0`. -/
+zero set of a function `f : Y → ℂ` which is continuous near `y` and has surjective derivative `df`
+at `y` (so it is differentiable there), with `f y = 0`. Suppose that a positive cohomology
+assignment to `Z` gives every disc `σ` near `y` the integer `m` times the zero charge of `f ∘ σ`.
+Then `m Im (conj (df v) df (J v)) > 0` for every tangent vector `v` at `y` with `df v ≠ 0`. -/
 theorem mul_im_conj_mul_apply_pos (hfc : ∀ᶠ x in 𝓝 y, ContinuousAt f x)
-    (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f y) (hsurj : Surjective (mvfderiv I f y)) (hfy : f y = 0)
+    (hsurj : Surjective (mvfderiv I f y)) (hfy : f y = 0)
     (hZ : ∀ᶠ x in 𝓝 y, x ∈ Z ↔ f x = 0) {m : ℤ} {U : Set Y} (hU : U ∈ 𝓝 y)
     (hm : ∀ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (b : C(𝔻, ℂ)), (∀ z, σ z ∈ U) →
       (∀ z, b z = f (σ z)) → A.charge σ h = (ContinuousMap.id ℂ).zeroCharge b * m)
     {v : TangentSpace I y} (hv : mvfderiv I f y v ≠ 0) :
     0 < m * (conj (mvfderiv I f y v) * mvfderiv I f y (J y v)).im := by
+  -- Where `f` is not differentiable its derivative is zero, which is not onto `ℂ`.
+  have hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f y := by
+    by_contra hf
+    obtain ⟨w, hw⟩ := hsurj 1
+    rw [mvfderiv_zero_of_not_mdifferentiableAt hf, zero_apply] at hw
+    exact zero_ne_one hw
   -- The oriented areas `Im (conj (df v) df (J v))` all have the sign of `m`.
   have hpos (v : TangentSpace I y)
       (hv : (conj (mvfderiv I f y v) * mvfderiv I f y (J y v)).im ≠ 0) :
@@ -251,8 +260,23 @@ theorem exists_forall_mul_pos_and_charge_eq (hf : ContMDiffAt I 𝓘(ℝ, ℂ) 1
   obtain ⟨m, U, hU, hm⟩ := A.exists_forall_charge_eq_zeroCharge_mul hf hsurj hfy hZ
   have hfc : ∀ᶠ x in 𝓝 y, ContinuousAt f x :=
     ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf).mono fun x hx ↦ hx.continuousAt
-  exact ⟨m, fun v hv ↦ A.mul_im_conj_mul_apply_pos hfc (hf.mdifferentiableAt one_ne_zero) hsurj hfy
-    hZ hU hm hv, U, hU, hm⟩
+  exact ⟨m, fun v hv ↦ A.mul_im_conj_mul_apply_pos hfc hsurj hfy hZ hU hm hv, U, hU, hm⟩
+
+/-- **The tangent space of the support is complex, given the multiplicity.** Let `Z` be, near `y`,
+the zero set of a function `f : Y → ℂ` which is continuous near `y` and has surjective derivative
+at `y`, with `f y = 0`. Suppose that a positive cohomology assignment to `Z` gives every disc `σ`
+near `y` the integer `m` times the zero charge of `f ∘ σ`. Then the kernel of the derivative of `f`
+at `y` is stable under `J`. -/
+theorem mvfderiv_toEndomorphism_apply_eq_zero_of_charge_eq (hfc : ∀ᶠ x in 𝓝 y, ContinuousAt f x)
+    (hsurj : Surjective (mvfderiv I f y)) (hfy : f y = 0)
+    (hZ : ∀ᶠ x in 𝓝 y, x ∈ Z ↔ f x = 0) {m : ℤ} {U : Set Y} (hU : U ∈ 𝓝 y)
+    (hm : ∀ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (b : C(𝔻, ℂ)), (∀ z, σ z ∈ U) →
+      (∀ z, b z = f (σ z)) → A.charge σ h = (ContinuousMap.id ℂ).zeroCharge b * m)
+    {v : TangentSpace I y} (hv : mvfderiv I f y v = 0) : mvfderiv I f y (J y v) = 0 := by
+  by_contra h
+  have hpos := A.mul_im_conj_mul_apply_pos hfc hsurj hfy hZ hU hm h
+  rw [J.apply_apply, map_neg, hv, neg_zero, mul_zero, zero_im, mul_zero] at hpos
+  exact hpos.false
 
 /-- **The tangent space of the support at a regular point is a complex subspace.** Let `Z` be, near
 `y`, the zero set of a function `f : Y → ℂ` which is `C¹` at `y` with surjective derivative there,
@@ -261,19 +285,19 @@ and let `f y = 0`. If `Z` carries a positive cohomology assignment, the kernel o
 theorem mvfderiv_toEndomorphism_apply_eq_zero (hf : ContMDiffAt I 𝓘(ℝ, ℂ) 1 f y)
     (hsurj : Surjective (mvfderiv I f y)) (hfy : f y = 0) (hZ : ∀ᶠ x in 𝓝 y, x ∈ Z ↔ f x = 0)
     {v : TangentSpace I y} (hv : mvfderiv I f y v = 0) : mvfderiv I f y (J y v) = 0 := by
-  obtain ⟨m, hm, -⟩ := A.exists_forall_mul_pos_and_charge_eq hf hsurj hfy hZ
-  by_contra h
-  simpa [J.apply_apply, hv] using hm _ h
+  obtain ⟨m, U, hU, hm⟩ := A.exists_forall_charge_eq_zeroCharge_mul hf hsurj hfy hZ
+  have hfc : ∀ᶠ x in 𝓝 y, ContinuousAt f x :=
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf).mono fun x hx ↦ hx.continuousAt
+  exact A.mvfderiv_toEndomorphism_apply_eq_zero_of_charge_eq hfc hsurj hfy hZ hU hm hv
 
 /-- **The tangent planes of the support at its points of differentiability are complex.** Let `x`
 be a point of the target of the chart `φ` at `y`, let `Z` be, near `φ⁻¹ x`, the zero set of a
 function `f : Y → ℂ` which is continuous there, and let `f ∘ φ⁻¹` vanish at `x` and be
-differentiable there with surjective derivative. Suppose that a positive cohomology assignment to
+has surjective derivative there. Suppose that a positive cohomology assignment to
 `Z` gives every disc `σ` near `φ⁻¹ x` a fixed integer times the zero charge of `f ∘ σ`. Then the
 kernel of the derivative of `f ∘ φ⁻¹` at `x` is stable under `J`, read in the chart. -/
 theorem fderiv_inChart_apply_eq_zero_of_charge_eq {x : E} (hx : x ∈ (extChartAt I y).target)
     (hfc : ∀ᶠ x' in 𝓝 ((extChartAt I y).symm x), ContinuousAt f x')
-    (hd : DifferentiableAt ℝ (f ∘ (extChartAt I y).symm) x)
     (hs : Surjective (fderiv ℝ (f ∘ (extChartAt I y).symm) x))
     (hx0 : f ((extChartAt I y).symm x) = 0)
     (hZ : ∀ᶠ x' in 𝓝 ((extChartAt I y).symm x), x' ∈ Z ↔ f x' = 0) {m : ℤ} {U : Set Y}
@@ -281,19 +305,10 @@ theorem fderiv_inChart_apply_eq_zero_of_charge_eq {x : E} (hx : x ∈ (extChartA
     (hm : ∀ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (b : C(𝔻, ℂ)), (∀ z, σ z ∈ U) →
       (∀ z, b z = f (σ z)) → A.charge σ h = (ContinuousMap.id ℂ).zeroCharge b * m)
     {v : E} (hv : fderiv ℝ (f ∘ (extChartAt I y).symm) x v = 0) :
-    fderiv ℝ (f ∘ (extChartAt I y).symm) x (J.inChart y x v) = 0 := by
-  set φ := extChartAt I y
-  have hxs : φ.symm x ∈ φ.source := φ.map_target hx
-  -- `f` is differentiable at `φ⁻¹ x`, as `(f ∘ φ⁻¹) ∘ φ`.
-  have hfd : MDifferentiableAt I 𝓘(ℝ, ℂ) f (φ.symm x) := by
-    rw [mdifferentiableAt_iff_source_of_mem_source ((extChartAt_source I y) ▸ hxs), φ.right_inv hx]
-    exact hd.mdifferentiableAt.mdifferentiableWithinAt
-  refine J.fderiv_comp_extChartAt_symm_inChart_apply_eq_zero y hx (fun w hw ↦ ?_) hv
-  by_contra h
-  have hpos := A.mul_im_conj_mul_apply_pos hfc hfd
-    ((surjective_mvfderiv_extChartAt_symm_iff hx).2 hs) hx0 hZ hU hm h
-  rw [J.apply_apply, map_neg, hw, neg_zero, mul_zero, zero_im, mul_zero] at hpos
-  exact hpos.false
+    fderiv ℝ (f ∘ (extChartAt I y).symm) x (J.inChart y x v) = 0 :=
+  J.fderiv_comp_extChartAt_symm_inChart_apply_eq_zero y hx
+    (fun _ hw ↦ A.mvfderiv_toEndomorphism_apply_eq_zero_of_charge_eq hfc
+      ((surjective_mvfderiv_extChartAt_symm_iff hx).2 hs) hx0 hZ hU hm hw) hv
 
 /-- `TauCeti.PositiveCohomologyAssignment.mvfderiv_toEndomorphism_apply_eq_zero` at all points of
 `Z` near `y`, read in the chart at `y`. -/

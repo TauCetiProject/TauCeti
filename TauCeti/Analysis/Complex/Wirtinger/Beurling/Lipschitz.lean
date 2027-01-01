@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Complex.Pompeiu.Lipschitz
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
+import TauCeti.Analysis.Complex.Wirtinger.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
@@ -59,7 +60,7 @@ private theorem exists_eLpNorm_fderiv_le_of_lipschitzWith_of_inner (F : Type*)
   have hgL := hv.memLp_conjWirtingerDeriv hc p
   obtain ⟨r, hr⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
   have hsupp : Function.support (fun z ↦ conjWirtingerDeriv v z 1) ⊆ Metric.closedBall 0 r :=
-    fun z hz ↦ hr (by_contra fun h ↦ hz (by simp [conjWirtingerDeriv_of_notMem_tsupport h]))
+    (support_conjWirtingerDeriv_apply_subset v 1).trans hr
   have hT := hasWeakFDerivOn_cauchyTransform_of_memLp hp hp_top hgL hsupp ⊤
   rw [hv.cauchyTransform_conjWirtingerDeriv hc] at hT
   have hv' := (hv.locallyLipschitz.locallyLipschitzOn (s := ((⊤ : Opens ℂ) : Set ℂ)))

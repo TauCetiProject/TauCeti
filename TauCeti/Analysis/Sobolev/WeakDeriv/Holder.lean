@@ -47,11 +47,12 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- **A Lipschitz function whose derivative is Hölder where it exists is `C^{1,α}`.** Let `f` be
 locally Lipschitz on an open set `U` of a finite-dimensional real normed space, and let its
 derivative be `α`-Hölder, with `α > 0`, on the set of points of `U` where `f` is differentiable.
-Then `f` is continuously differentiable on `U`, with `α`-Hölder derivative there. -/
+Then `f` is continuously differentiable on `U`, and its derivative is `α`-Hölder there with the same
+constant `H`. -/
 theorem contDiffOn_one_and_holderOnWith_fderiv {f : E → F} {U : Set E} {H α : ℝ≥0}
     (hU : IsOpen U) (hf : LocallyLipschitzOn U f) (hα : 0 < α)
     (hH : HolderOnWith H α (fderiv ℝ f) {z | z ∈ U ∧ DifferentiableAt ℝ f z}) :
-    ContDiffOn ℝ 1 f U ∧ ∃ H : ℝ≥0, HolderOnWith H α (fderiv ℝ f) U := by
+    ContDiffOn ℝ 1 f U ∧ HolderOnWith H α (fderiv ℝ f) U := by
   borelize E
   obtain ⟨A, hAS, hA⟩ := hH.exists_eqOn_holderOnWith_closure hα
   -- Almost every point of `U` is a point of differentiability, for the Haar measure.
@@ -65,7 +66,7 @@ theorem contDiffOn_one_and_holderOnWith_fderiv {f : E → F} {U : Set E} {H α :
       (hd.mono fun z hz hzU ↦ (hAS (hz hzU)).symm ▸ (hz hzU).2.hasFDerivAt)
   have hfA : EqOn (fderiv ℝ f) A U := fun z hz ↦
     hw.fderiv_eq_of_continuousOn hf.continuousOn hAc hz
-  refine ⟨by simpa using hw.contDiffOn_succ (n := 0) hf.continuousOn (contDiffOn_zero.2 hAc), H,
+  refine ⟨by simpa using hw.contDiffOn_succ (n := 0) hf.continuousOn (contDiffOn_zero.2 hAc),
     fun z hz w hw ↦ ?_⟩
   rw [hfA hz, hfA hw]
   exact hA _ (hcl hz) _ (hcl hw)

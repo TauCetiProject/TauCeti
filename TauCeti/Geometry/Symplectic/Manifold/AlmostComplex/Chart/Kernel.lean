@@ -45,8 +45,7 @@ theorem fderiv_comp_extChartAt_symm_inChart_apply_eq_zero {F : Type*} [NormedAdd
     fderiv ℝ (f ∘ (extChartAt I x).symm) z (J.inChart x z v) = 0 := by
   by_cases hd : DifferentiableAt ℝ (f ∘ (extChartAt I x).symm) z
   swap
-  · rw [fderiv_zero_of_not_differentiableAt hd]
-    rfl -- the zero map vanishes on every vector
+  · rw [fderiv_zero_of_not_differentiableAt hd, zero_apply]
   rw [J.fderiv_comp_extChartAt_symm_inChart_apply x hz hd]
   refine h _ ?_
   -- The same formula at `J v` gives `d(f ∘ φ⁻¹) (J (J v)) = df (J (J (dφ⁻¹ v)))`, and `J² = -1`.
