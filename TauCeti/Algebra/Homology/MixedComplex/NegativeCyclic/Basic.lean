@@ -46,6 +46,7 @@ and the column of `u ^ i` is `M` shifted by `2 i`), so the product total complex
 
 * `TauCeti.MixedComplex.negativeCyclic_d_π_zero`,
   `TauCeti.MixedComplex.negativeCyclic_d_π_succ`: the coefficients of the differential.
+* `TauCeti.MixedComplex.negativeCyclic_d_eq_zero`: the differential vanishes if `b = B = 0`.
 * `TauCeti.MixedComplex.negativeCyclicMap_f_π`: the coefficients of an induced map.
 * `TauCeti.MixedComplex.isZero_negativeCyclic_X`: `CC⁻(M)_n` vanishes when its coefficients do.
 * `TauCeti.MixedComplex.negativeCyclic_ext`, `TauCeti.MixedComplex.exists_negativeCyclicπ_eq`: in
@@ -153,6 +154,11 @@ lemma negativeCyclic_d_π_succ (n m : ℤ) (i : ℕ) :
     M.negativeCyclic.d n m ≫ M.negativeCyclicπ m (i + 1) =
       M.negativeCyclicπ n (i + 1) ≫ M.complex.d _ _ + M.negativeCyclicπ n i ≫ M.B _ _ :=
   Pi.lift_comp_π _ _
+
+/-- If `b = B = 0`, the differential of `CC⁻(M)` vanishes. -/
+lemma negativeCyclic_d_eq_zero (hb : ∀ i j, M.complex.d i j = 0) (hB : ∀ i j, M.B i j = 0)
+    (n m : ℤ) : M.negativeCyclic.d n m = 0 :=
+  M.negativeCyclic_hom_ext fun i ↦ by cases i <;> simp [hb, hB]
 
 /-- Transporting along an equality of degrees commutes with taking coefficients. -/
 @[reassoc (attr := simp)]

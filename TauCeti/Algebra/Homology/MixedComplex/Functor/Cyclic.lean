@@ -17,7 +17,9 @@ direct sum `⊕_{i ≥ 0} M_{n - 2 i}` in degree `n`, so applying `F` to it give
 the mixed complex `F M` (`CategoryTheory.Functor.mapCyclicIso`).
 
 The analogous statements for the negative and periodic cyclic complexes need a functor which
-preserves countable products, which extension of scalars does not do in general.
+preserves countable products, which extension of scalars does not do in general; see
+`TauCeti.Algebra.Homology.MixedComplex.Functor.NegativeCyclic` and
+`TauCeti.Algebra.Homology.MixedComplex.Functor.Periodic`.
 
 ## Main definitions
 
