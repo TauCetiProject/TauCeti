@@ -542,17 +542,13 @@ theorem abs_empiricalCdf_update_sub_empiricalCdf_le {κ : Type*} [Fintype κ] [D
     split_ifs <;> norm_num
   have hdiff : empiricalCdf (Function.update x i b) t - empiricalCdf x t =
       (g b - g (x i)) / Fintype.card κ := by
-    rw [empiricalCdf_eq_finiteMean, empiricalCdf_eq_finiteMean,
-      finiteMean_eq_inv_smul_sum, finiteMean_eq_inv_smul_sum, smul_eq_mul, smul_eq_mul,
-      ← mul_sub, inv_mul_eq_div]
-    congr 1
-    have hu : (fun j ↦ g (Function.update x i b j)) = Function.update (g ∘ x) i (g b) :=
-      Function.comp_update g x i b
-    -- The sums are those of the local abbreviation g, applied to the two samples.
-    change (∑ j, g (Function.update x i b j)) - ∑ j, (g ∘ x) j = _
-    rw [hu, Finset.sum_update_of_mem (Finset.mem_univ i),
-      Finset.sum_eq_add_sum_sdiff_singleton_of_mem (f := g ∘ x) (Finset.mem_univ i)]
-    exact add_sub_add_right_eq_sub _ _ _
+    calc empiricalCdf (Function.update x i b) t - empiricalCdf x t
+        = finiteMean ℝ (g ∘ Function.update x i b) - finiteMean ℝ (g ∘ x) := by
+          rw [empiricalCdf_eq_finiteMean, empiricalCdf_eq_finiteMean]
+          rfl
+      _ = (g b - g (x i)) / Fintype.card κ := by
+          rw [Function.comp_update, finiteMean_update_sub, smul_eq_mul, inv_mul_eq_div,
+            Function.comp_apply]
   rw [hdiff, abs_div, Nat.abs_cast]
   apply div_le_div_of_nonneg_right _ (by positivity)
   simpa only [sub_zero] using

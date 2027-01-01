@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Samples.KolmogorovSmirnov.Basic
-import TauCeti.Probability.Cdf
 import TauCeti.Probability.McDiarmid.Basic
 import TauCeti.Probability.Moments.SubGaussian.Maximum
-import TauCeti.Probability.Quantile
+import TauCeti.Probability.Cdf.Polya
 import TauCeti.Statistics.Samples.Concentration
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -57,13 +56,6 @@ namespace MeasureTheory.Measure
 
 open TauCeti
 
-private theorem coe_sample_variance_proxy (n : ℕ) :
-    (((n : ℝ≥0) * ((1 / (n : ℝ)).toNNReal / 2) ^ 2 : ℝ≥0) : ℝ) = 1 / (4 * n) := by
-  push_cast
-  rw [Real.coe_toNNReal _ (by positivity)]
-  field_simp
-  ring
-
 private theorem hasSubgaussianMGF_ksStatistic (P : Measure ℝ) [IsProbabilityMeasure P]
     {n : ℕ} :
     HasSubgaussianMGF
@@ -76,108 +68,17 @@ private theorem hasSubgaussianMGF_ksStatistic (P : Measure ℝ) [IsProbabilityMe
     (fun x i b ↦ by
       simpa only [Fintype.card_fin] using abs_ksStatistic_update_sub_ksStatistic_le P x i b)
 
-private theorem abs_empiricalCdf_sub_cdf_le_of_left (P : Measure ℝ) {κ : Type*} [Fintype κ]
-    (x : κ → ℝ) {s a δ m : ℝ} (hsa : s ≤ a) (ha : cdf P a = δ)
-    (hm : |empiricalCdf x a - cdf P a| ≤ m) :
-    |empiricalCdf x s - cdf P s| ≤ m + δ := by
-  have hE := monotone_empiricalCdf x hsa
-  have hF := monotone_cdf P hsa
-  have h := (abs_le.1 hm).2
-  have hm0 : 0 ≤ m := (abs_nonneg _).trans hm
-  rw [abs_le]
-  constructor <;> linarith [empiricalCdf_nonneg x s, cdf_nonneg P s]
-
-private theorem abs_empiricalCdf_sub_cdf_le_of_between (P : Measure ℝ) {κ : Type*} [Fintype κ]
-    (x : κ → ℝ) {s a b δ m : ℝ} (has : a ≤ s) (hsb : s ≤ b)
-    (hab : cdf P b = cdf P a + δ)
-    (hma : |empiricalCdf x a - cdf P a| ≤ m) (hmb : |empiricalCdf x b - cdf P b| ≤ m) :
-    |empiricalCdf x s - cdf P s| ≤ m + δ := by
-  have hE1 := monotone_empiricalCdf x has
-  have hE2 := monotone_empiricalCdf x hsb
-  have hF1 := monotone_cdf P has
-  have hF2 := monotone_cdf P hsb
-  have h1 := (abs_le.1 hma).1
-  have h2 := (abs_le.1 hmb).2
-  rw [abs_le]
-  constructor <;> linarith
-
-private theorem abs_empiricalCdf_sub_cdf_le_of_right (P : Measure ℝ) {κ : Type*} [Fintype κ]
-    (x : κ → ℝ) {s a δ m : ℝ} (has : a ≤ s) (ha : cdf P a + δ = 1)
-    (hm : |empiricalCdf x a - cdf P a| ≤ m) :
-    |empiricalCdf x s - cdf P s| ≤ m + δ := by
-  have hE := monotone_empiricalCdf x has
-  have hF := monotone_cdf P has
-  have h := (abs_le.1 hm).1
-  have hm0 : 0 ≤ m := (abs_nonneg _).trans hm
-  rw [abs_le]
-  constructor <;> linarith [empiricalCdf_le_one x s, cdf_le_one P s]
-
-private theorem ksStatistic_le_sup'_grid (P : Measure ℝ)
-    {n : ℕ} (q : ℕ → ℝ) (hq : ∀ k ∈ Finset.Ico 1 n, cdf P (q k) = (k : ℝ) / n)
-    (hS : (Finset.Ico 1 n).Nonempty) (x : Fin n → ℝ) :
-    ksStatistic P x ≤
-      (Finset.Ico 1 n).sup' hS (fun k ↦ |empiricalCdf x (q k) - cdf P (q k)|) + 1 / n := by
-  classical
-  rw [ksStatistic_le_iff]
-  intro s
-  set S := Finset.Ico 1 n
-  set M := S.sup' hS (fun k ↦ |empiricalCdf x (q k) - cdf P (q k)|)
-  have hbound : ∀ k ∈ S, |empiricalCdf x (q k) - cdf P (q k)| ≤ M :=
-    fun k hk ↦ Finset.le_sup' (fun k ↦ |empiricalCdf x (q k) - cdf P (q k)|) hk
-  have h1 : 1 ∈ S := by
-    obtain ⟨j, hj⟩ := hS
-    obtain ⟨hj1, hjn⟩ := Finset.mem_Ico.1 hj
-    exact Finset.mem_Ico.2 ⟨le_rfl, by omega⟩
-  let V := S.filter fun k ↦ q k ≤ s
-  rcases V.eq_empty_or_nonempty with hV | hV
-  · have hs : s ≤ q 1 := by
-      by_contra h
-      have hmem : 1 ∈ V := Finset.mem_filter.2 ⟨h1, (lt_of_not_ge h).le⟩
-      simp [hV] at hmem
-    have hfirst : cdf P (q 1) = 1 / n := by simpa using hq 1 h1
-    exact abs_empiricalCdf_sub_cdf_le_of_left P x hs hfirst (hbound 1 h1)
-  · set k := V.max' hV
-    have hkV : k ∈ V := Finset.max'_mem V hV
-    have hkS : k ∈ S := (Finset.mem_filter.1 hkV).1
-    have hks : q k ≤ s := (Finset.mem_filter.1 hkV).2
-    obtain ⟨_, hkn⟩ := Finset.mem_Ico.1 hkS
-    have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-    by_cases hnext : k + 1 < n
-    · have hk' : k + 1 ∈ S := Finset.mem_Ico.2 ⟨by omega, hnext⟩
-      have hs : s ≤ q (k + 1) := by
-        by_contra h
-        have hmem : k + 1 ∈ V := Finset.mem_filter.2 ⟨hk', (lt_of_not_ge h).le⟩
-        have hle : k + 1 ≤ k := Finset.le_max' V (k + 1) hmem
-        omega
-      have hdiff : cdf P (q (k + 1)) = cdf P (q k) + 1 / n := by
-        rw [hq _ hk', hq _ hkS]
-        push_cast
-        ring
-      exact abs_empiricalCdf_sub_cdf_le_of_between P x hks hs hdiff
-        (hbound k hkS) (hbound (k + 1) hk')
-    · have hlast : k + 1 = n := by omega
-      have hdiff : cdf P (q k) + 1 / n = 1 := by
-        rw [hq _ hkS, ← add_div]
-        have hk : (k : ℝ) + 1 = n := by exact_mod_cast hlast
-        rw [hk, div_self hn0]
-      exact abs_empiricalCdf_sub_cdf_le_of_right P x hks hdiff (hbound k hkS)
-
 private theorem integral_ksStatistic_le_of_two_le (P : Measure ℝ) [IsProbabilityMeasure P]
     (hF : Continuous (cdf P)) {n : ℕ} (hn : 2 ≤ n) :
     ∫ x : Fin n → ℝ, ksStatistic P x ∂(Measure.pi fun _ : Fin n ↦ P)
       ≤ √(Real.log (2 * n + 2) / (2 * n)) + 1 / n := by
   classical
   let q : ℕ → ℝ := fun k ↦ P.quantile ((k : ℝ) / n)
-  have hq : ∀ k ∈ Finset.Ico 1 n, cdf P (q k) = (k : ℝ) / n := by
-    intro k hk
-    obtain ⟨h1, h2⟩ : (1 : ℝ) ≤ k ∧ (k : ℝ) < n := by exact_mod_cast Finset.mem_Ico.1 hk
-    exact Measure.cdf_quantile P hF (div_pos (by linarith) (by linarith))
-      ((div_lt_one (by linarith)).2 h2)
-  have hS : (Finset.Ico 1 n).Nonempty := ⟨1, Finset.mem_Ico.2 ⟨le_rfl, by omega⟩⟩
+  have hS : (Finset.Ioo 0 n).Nonempty := ⟨1, Finset.mem_Ioo.2 ⟨by omega, by omega⟩⟩
   let μ := Measure.pi fun _ : Fin n ↦ P
   let M : (Fin n → ℝ) → ℝ := fun x ↦
-    (Finset.Ico 1 n).sup' hS fun k ↦ |empiricalCdf x (q k) - cdf P (q k)|
-  have hsub : ∀ k ∈ Finset.Ico 1 n,
+    (Finset.Ioo 0 n).sup' hS fun k ↦ |empiricalCdf x (q k) - cdf P (q k)|
+  have hsub : ∀ k ∈ Finset.Ioo 0 n,
       HasSubgaussianMGF (fun x : Fin n → ℝ ↦ empiricalCdf x (q k) - cdf P (q k))
         (4 * n : ℝ≥0)⁻¹ μ := fun k _ ↦ by
     simpa only [empiricalCdf_eq_finiteMean, empiricalMean_eq_finiteMean,
@@ -190,24 +91,32 @@ private theorem integral_ksStatistic_le_of_two_le (P : Measure ℝ) [IsProbabili
   have hMint : Integrable M μ :=
     MeasureTheory.integrable_finset_sup' hS (f := fun k (x : Fin n → ℝ) ↦
       |empiricalCdf x (q k) - cdf P (q k)|) fun k hk ↦ (hsub k hk).integrable.abs
-  have hD : Integrable (ksStatistic P : (Fin n → ℝ) → ℝ) μ := integrable_ksStatistic P μ
+  have hgrid (x : Fin n → ℝ) : ksStatistic P x ≤ M x + 1 / n := by
+    have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+    rw [ksStatistic_eq_kolmogorovDist]
+    refine kolmogorovDist_le_add_one_div_of_grid hF (by omega) ?_ fun j hj ↦ ?_
+    · exact (abs_nonneg _).trans
+        (Finset.le_sup' (fun k ↦ |empiricalCdf x (q k) - cdf P (q k)|)
+          (show 1 ∈ Finset.Ioo 0 n from Finset.mem_Ioo.2 ⟨by omega, by omega⟩))
+    · rw [cdf_empiricalFiniteMeasure]
+      exact Finset.le_sup' (fun k ↦ |empiricalCdf x (q k) - cdf P (q k)|) hj
   have hstep : ∫ x, ksStatistic P x ∂μ ≤ ∫ x, M x ∂μ + 1 / n := by
     calc ∫ x, ksStatistic P x ∂μ
-        ≤ ∫ x, (M x + 1 / (n : ℝ)) ∂μ := integral_mono hD (hMint.add (integrable_const _))
-            (fun x ↦ ksStatistic_le_sup'_grid P q hq hS x)
+        ≤ ∫ x, (M x + 1 / (n : ℝ)) ∂μ := integral_mono (integrable_ksStatistic P μ)
+            (hMint.add (integrable_const _)) hgrid
       _ = ∫ x, M x ∂μ + 1 / n := by rw [integral_add hMint (integrable_const _)]; simp [μ]
   have hmax : ∫ x, M x ∂μ ≤
-      √(2 * (1 / (4 * n : ℝ)) * Real.log (2 * ((Finset.Ico 1 n).card : ℝ))) := by
+      √(2 * (1 / (4 * n : ℝ)) * Real.log (2 * ((Finset.Ioo 0 n).card : ℝ))) := by
     simpa [one_div] using integral_sup'_abs_le_of_hasSubgaussianMGF hS hsub
-  have hcardle : ((Finset.Ico 1 n).card : ℝ) ≤ n := by
-    exact_mod_cast (show (Finset.Ico 1 n).card ≤ n by simp)
-  have hlog : Real.log (2 * ((Finset.Ico 1 n).card : ℝ)) ≤ Real.log (2 * n + 2) :=
+  have hcardle : ((Finset.Ioo 0 n).card : ℝ) ≤ n := by
+    exact_mod_cast (show (Finset.Ioo 0 n).card ≤ n by simp)
+  have hlog : Real.log (2 * ((Finset.Ioo 0 n).card : ℝ)) ≤ Real.log (2 * n + 2) :=
     Real.log_le_log (by exact_mod_cast Nat.mul_pos (by decide : 0 < 2) hS.card_pos) (by linarith)
-  have hsqrt : √(2 * (1 / (4 * n : ℝ)) * Real.log (2 * ((Finset.Ico 1 n).card : ℝ))) ≤
+  have hsqrt : √(2 * (1 / (4 * n : ℝ)) * Real.log (2 * ((Finset.Ioo 0 n).card : ℝ))) ≤
       √(Real.log (2 * n + 2) / (2 * n)) := by
     apply Real.sqrt_le_sqrt
-    calc 2 * (1 / (4 * n : ℝ)) * Real.log (2 * ((Finset.Ico 1 n).card : ℝ))
-        = Real.log (2 * ((Finset.Ico 1 n).card : ℝ)) / (2 * n) := by
+    calc 2 * (1 / (4 * n : ℝ)) * Real.log (2 * ((Finset.Ioo 0 n).card : ℝ))
+        = Real.log (2 * ((Finset.Ioo 0 n).card : ℝ)) / (2 * n) := by
           field_simp
           ring
       _ ≤ Real.log (2 * n + 2) / (2 * n) :=
@@ -256,12 +165,15 @@ theorem measure_ksStatistic_ge_le (P : Measure ℝ) [IsProbabilityMeasure P]
     simp only [Set.mem_ofPred_eq] at hx ⊢
     linarith
   have htail := (hasSubgaussianMGF_ksStatistic P (n := n)).measure_ge_le ht
-  rw [coe_sample_variance_proxy n] at htail
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
-  have hexp : -t ^ 2 / (2 * (1 / (4 * n : ℝ))) = -2 * n * t ^ 2 := by
-    field_simp
-    ring
-  rw [hexp] at htail
+  rw [show -t ^ 2 /
+      (2 * (((n : ℝ≥0) * ((1 / (n : ℝ)).toNNReal / 2) ^ 2 : ℝ≥0) : ℝ)) =
+      -2 * n * t ^ 2 by
+    have h := TauCeti.Probability.neg_sq_div_two_mul_variance_proxy
+      (q := 1) (n := n) (ε := 2 * t)
+    simp only [Nat.cast_one, one_pow, mul_one,
+      mul_div_cancel_left₀ t (two_ne_zero' ℝ)] at h
+    rw [h]
+    ring] at htail
   exact (measureReal_mono hsubset).trans htail
 
 end MeasureTheory.Measure
