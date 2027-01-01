@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.MeasureTheory.Measure.Glue
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -266,35 +267,15 @@ theorem lintegral_eq_measure_image_of_forall_exists_mem_nhdsWithin [TopologicalS
     rw [hUt y hy (V ∩ (U x ∩ U y) ∩ s) (fun z hz ↦ ⟨hz.1.2.2, hz.2⟩) hWs] at h₁
     exact (ENNReal.mul_left_inj hpos.ne'
       ((measure_mono (inter_subset_left.trans inter_subset_left)).trans_lt hVt).ne).1 h₁
-  rcases s.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · simp
-  obtain ⟨T, hTc, hTs, hT⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_nhds_subcover U
-    fun x hx ↦ (hU x hx).mem_nhds (hxU x hx)
-  obtain ⟨y₀, hy₀, -⟩ := mem_iUnion₂.1 (hT hx₀)
-  obtain ⟨c, rfl⟩ := hTc.exists_eq_range ⟨y₀, hy₀⟩
-  have hcs (n : ℕ) : c n ∈ s := hTs _ (mem_range_self n)
-  -- cut `s` into countably many disjoint pieces, each in one of the neighbourhoods
-  let P : ℕ → Set X := disjointed fun n ↦ U (c n) ∩ s
-  have hP (n : ℕ) : P n ⊆ U (c n) ∩ s := disjointed_subset _ n
-  have hPm (n : ℕ) : MeasurableSet (P n) :=
-    .disjointed (fun n ↦ (hU _ (hcs n)).measurableSet.inter hs) n
-  have hPs : ⋃ n, P n = s := by
-    rw [iUnion_disjointed, ← iUnion_inter, inter_eq_right]
-    simpa using hT
-  have hPd : Pairwise (Function.onFun Disjoint P) := disjoint_disjointed _
-  have hdisj : Pairwise (Function.onFun Disjoint fun n ↦ f '' P n) := fun m n hmn ↦
-    disjoint_image_image fun x hx y hy hxy ↦
-      (hPd hmn).ne_of_mem hx hy (hinj (hP m hx).2 (hP n hy).2 hxy)
-  calc ∫⁻ x in s, J x ∂ρ = ∑' n, ∫⁻ x in P n, J x ∂ρ := by rw [← lintegral_iUnion hPm hPd, hPs]
-    _ = ∑' n, σ (f '' P n) := tsum_congr fun n ↦ by
-      rw [hUt _ (hcs n) _ (hP n) (hPm n), ← setLIntegral_const]
-      refine lintegral_congr_ae ?_
-      filter_upwards [ae_restrict_mem (hPm n), ae_restrict_of_ae_restrict_of_subset
-        (fun x hx ↦ (hP n hx).2) (support_mem_ae (μ := ρ.restrict s))] with x hx hxsupp
-      exact hJ _ (hcs n) x (hP n hx).2 hxsupp (hP n hx).1
-    _ = σ (f '' s) := by
-      rw [← measure_iUnion hdisj fun n ↦ himage _ (fun _ hx ↦ (hP n hx).2) (hPm n),
-        ← image_iUnion, hPs]
+  -- so near each point of `s` the map `f` carries the measure with density `J` to `σ`
+  rw [← withDensity_apply _ hs]
+  refine (TauCeti.measure_image_eq_of_locally_eq_of_injOn hs hinj himage
+    (fun x hx ↦ (hU x hx).mem_nhds (hxU x hx)) fun x hx u hu hus huU ↦ ?_).symm
+  rw [hUt x hx u (subset_inter huU hus) hu, withDensity_apply _ hu, ← setLIntegral_const]
+  refine lintegral_congr_ae ?_
+  filter_upwards [ae_restrict_mem hu, ae_restrict_of_ae_restrict_of_subset hus
+    (support_mem_ae (μ := ρ.restrict s))] with y hy hysupp
+  exact (hJ x hx y (hus hy) hysupp (huU hy)).symm
 
 end MeasureTheory.Measure
 

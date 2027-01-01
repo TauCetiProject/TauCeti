@@ -211,33 +211,23 @@ theorem span_singleton_cotangentMap_ι_one_eq_top :
     exact Submodule.add_mem _ (Submodule.smul_mem _ _ ‹_›) (Submodule.smul_mem _ _ ‹_›)
   | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
 
-/-- Some linear functional on the cotangent space of `𝔾ₐ` takes the value one on the class of the
-coordinate: the one which belongs to the tangent vector with parameter one. -/
-private theorem exists_apply_cotangentMap_ι_one_eq_one :
-    ∃ φ : CotangentSpace R (SymmetricAlgebra R R) →ₗ[R] R,
-      φ (cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1)) = 1 := by
-  obtain ⟨φ, hφ⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := SymmetricAlgebra R R)
-    (B := R)).surjective ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)
-  refine ⟨φ, ?_⟩
-  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, hφ, ← gaTangentLinearEquiv_apply,
-    LinearEquiv.apply_symm_apply]
-
 /-- The cotangent space of `𝔾ₐ` at the identity has rank one. -/
 theorem finrank_cotangentSpace [Nontrivial R] :
     Module.finrank R (CotangentSpace R (SymmetricAlgebra R R)) = 1 := by
-  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R
-  refine (LinearEquiv.ofBijective φ ⟨(injective_iff_map_eq_zero φ).2 fun c hc ↦ ?_, fun r ↦
-    ⟨r • _, by rw [map_smul, hφ, smul_eq_mul, mul_one]⟩⟩).finrank_eq.trans (Module.finrank_self R)
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1
-    (span_singleton_cotangentMap_ι_one_eq_top R ▸ Submodule.mem_top (x := c))
-  rw [map_smul, hφ, smul_eq_mul, mul_one] at hc
-  rw [hc, zero_smul]
+  -- the functional which belongs to the tangent vector with parameter one
+  let φ := Derivation.cotangentLinearEquiv.symm ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)
+  have hφ : φ (cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1)) = 1 := by
+    rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+      ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+  exact Module.finrank_of_bijective_toSpanSingleton
+    ⟨Function.LeftInverse.injective (g := φ) fun r ↦ by simp [hφ],
+      (Submodule.span_singleton_eq_top_iff _ _).1 (span_singleton_cotangentMap_ι_one_eq_top R)⟩
 
 /-- The cotangent class of the coordinate `ι(1)` of `𝔾ₐ` is not zero. -/
 theorem cotangentMap_ι_one_ne_zero [Nontrivial R] :
     cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1) ≠ 0 := fun h ↦ by
-  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R
-  simp [h] at hφ
+  have := Module.nontrivial_of_finrank_eq_succ (finrank_cotangentSpace R)
+  simpa [h] using span_singleton_cotangentMap_ι_one_eq_top R
 
 end Cotangent
 

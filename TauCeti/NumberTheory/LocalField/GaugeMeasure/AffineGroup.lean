@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.Ultrametric
 import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
 import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
 import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.NumberTheory.LocalField.NormedField
@@ -240,15 +241,6 @@ section Measure
 variable [Algebra.Smooth k H] [MeasurableSpace K] [BorelSpace K]
   [MeasurableSpace (WithConv (H →ₐ[k] K))] [BorelSpace (WithConv (H →ₐ[k] K))]
 
-omit [Algebra.Smooth k H] [MeasurableSpace (WithConv (H →ₐ[k] K))]
-  [BorelSpace (WithConv (H →ₐ[k] K))] in
-/-- The linear map `coordDeriv t ψ x` scales volume by the absolute value of its determinant. -/
-private theorem addHaar_image_coordDeriv (s : Set (ModelSpace k H K)) :
-    (Measure.pi fun _ ↦ localAddHaar K) (coordDeriv t ψ x '' s) =
-      ((normalizedAbsoluteValue K (LinearMap.det (coordDeriv t ψ x)) : ℝ≥0) : ℝ≥0∞) *
-        (Measure.pi fun _ ↦ localAddHaar K) s :=
-  addHaar_image_linearMap_of_isNonarchimedeanLocalField _ _ _
-
 open scoped ContDiff in
 omit [MeasurableSpace K] [BorelSpace K] [MeasurableSpace (WithConv (H →ₐ[k] K))]
   [BorelSpace (WithConv (H →ₐ[k] K))] in
@@ -281,7 +273,7 @@ private theorem exists_mem_nhds_image_coord (hψ : ∀ h, AnalyticAt K (fun z �
       (A : ModelSpace k H K →L[K] ModelSpace k H K) x := hA ▸ hasStrictFDerivAt_coord hψ
   obtain ⟨V, hV, -, hinj, hVm⟩ := h.exists_mem_nhds_measure_image_eq_mul_of_isUltrametricDist
     (Measure.pi fun _ ↦ localAddHaar K) (Measure.pi fun _ ↦ localAddHaar K)
-    fun r ↦ addHaar_image_coordDeriv r
+    fun r ↦ addHaar_image_linearMap_of_isNonarchimedeanLocalField _ (coordDeriv t ψ x) r
   exact ⟨V, hV, hinj, hVm⟩
 
 /-- **The local formula in coordinates.** If `μ` is left-invariant and `a` times the volume in the
@@ -678,35 +670,14 @@ theorem gaugeMeasure_image_chart_symm (η : TopFormLine k H)
     {e : OpenPartialHomeomorph (WithConv (H →ₐ[k] K)) (ModelSpace k H K)}
     (he : e ∈ atlas _ (WithConv (H →ₐ[k] K))) (hse : s ⊆ e.target) :
     gaugeMeasure K η (e.symm '' s) = chartMeasure 1 (pullbackCoeff η e.symm) s := by
-  -- for measurable sets this is the formula in coordinates
-  have key (r : Set (ModelSpace k H K)) (hr : MeasurableSet r) (hre : r ⊆ e.target) :
-      gaugeMeasure K η (e.symm '' r) = chartMeasure 1 (pullbackCoeff η e.symm) r := by
-    rcases eq_or_ne η 0 with rfl | hη
-    · simp
-    · exact gaugeMeasure_image_eq_chartMeasure η hr (fun x hx ↦ analyticAt_symm he (hre hx))
-        (e.symm.injOn.mono hre) fun x hx ↦ pullbackCoeff_symm_ne_zero hη he (hre hx)
-  -- in general both sides are the infimum over the measurable sets containing `s`
-  apply le_antisymm
-  · set r := toMeasurable (chartMeasure 1 (pullbackCoeff η e.symm)) s ∩ e.target
-    calc gaugeMeasure K η (e.symm '' s) ≤ gaugeMeasure K η (e.symm '' r) :=
-          measure_mono (image_mono (subset_inter (subset_toMeasurable _ _) hse))
-      _ = chartMeasure 1 (pullbackCoeff η e.symm) r :=
-          key r ((measurableSet_toMeasurable _ _).inter e.open_target.measurableSet)
-            inter_subset_right
-      _ ≤ _ := (measure_mono inter_subset_left).trans (measure_toMeasurable s).le
-  · set q := toMeasurable (gaugeMeasure K η) (e.symm '' s) ∩ e.source
-    have hq : MeasurableSet q := (measurableSet_toMeasurable _ _).inter e.open_source.measurableSet
-    have hsq : s ⊆ e '' q := fun x hx ↦ ⟨e.symm x, ⟨subset_toMeasurable _ _ (mem_image_of_mem _ hx),
-      e.map_target (hse hx)⟩, e.right_inv (hse hx)⟩
-    have hqe : e '' q ⊆ e.target := image_subset_iff.2 fun y hy ↦ e.map_source hy.2
-    calc chartMeasure 1 (pullbackCoeff η e.symm) s
-        ≤ chartMeasure 1 (pullbackCoeff η e.symm) (e '' q) := measure_mono hsq
-      _ = gaugeMeasure K η (e.symm '' (e '' q)) :=
-          (key _ (e.measurableSet_image_of_subset_source hq inter_subset_right) hqe).symm
-      _ = gaugeMeasure K η q := by
-          congr 1
-          exact e.toPartialEquiv.symm_image_image_of_subset_source inter_subset_right
-      _ ≤ _ := (measure_mono inter_subset_left).trans (measure_toMeasurable _).le
+  rcases eq_or_ne η 0 with rfl | hη
+  · simp
+  have hs : e.symm '' s ⊆ e.source := image_subset_iff.2 fun x hx ↦ e.map_target (hse hx)
+  have h := map_restrict_chartMeasure_eq_restrict_gaugeMeasure η e.open_target.measurableSet
+    (fun _ hx ↦ analyticAt_symm he hx) e.symm.injOn fun _ hx ↦ pullbackCoeff_symm_ne_zero hη he hx
+  rw [e.symm_image_target_eq_source, ← e.comapMeasure_def] at h
+  rw [← Measure.restrict_eq_self _ hs, ← h, e.comapMeasure_apply_of_subset _ hs,
+    (e.rightInvOn.mono hse).image_image]
 
 end Chart
 

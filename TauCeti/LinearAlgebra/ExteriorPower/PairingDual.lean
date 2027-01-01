@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Logic.Function.Basic
 import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.LinearAlgebra.BilinearForm.Squares
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
@@ -97,8 +98,7 @@ theorem evalDet_ιMulti (δ : Fin n → M →ₗ[R] S) (v : Fin n → M) :
     evalDet δ (ιMulti R n v) = Matrix.det (.of fun i j ↦ δ j (v i)) := by
   rw [evalDet, alternatingMapLinearEquiv_apply_ιMulti, AlternatingMap.compLinearMap_apply,
     AlternatingMap.restrictScalars_apply]
-  -- `Matrix.detRowAlternating` is by definition the determinant as a function of the rows.
-  rfl
+  exact Matrix.detRowAlternating_apply _
 
 /-- Evaluation on linear forms is the pairing with their exterior product. -/
 theorem evalDet_eq_pairingDual (δ : Fin n → Dual R M) :

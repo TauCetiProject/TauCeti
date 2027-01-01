@@ -20,7 +20,9 @@ Let `K` be a nontrivially normed field, `A` a `K`-algebra and `x : A →ₐ[K] K
 `[a] ↦ D (z ↦ (f z) a) (w) v`
 
 on the cotangent space `𝔪 ⧸ 𝔪 ^ 2` (`TauCeti.PointTopology.pointDifferential`). It is well defined
-by the rule of Leibniz.
+by the rule of Leibniz. More generally, for a `k`-algebra with `K` an algebra over `k`, and any ideal
+`I` on which `f w` vanishes, the same formula gives functionals on `I ⧸ I ^ 2`
+(`TauCeti.PointTopology.cotangentDifferential`).
 
 The differential of the inverse of an analytic chart at `x`
 (`TauCeti.PointTopology.IsAnalyticChart.tangentMap`) is injective, and a change of charts acts on
@@ -48,6 +50,41 @@ variable {K A E E' F G : Type*} [NontriviallyNormedField K] [CommRing A] [Algebr
   [NormedAddCommGroup F] [NormedSpace K F] [NormedAddCommGroup G] [NormedSpace K G]
   {x : A →ₐ[K] K}
 
+section CotangentDifferential
+
+variable {k B : Type*} [CommRing k] [Algebra k K] [CommRing B] [Algebra k B] {f : F → B →ₐ[k] K}
+  {w : F} {I : Ideal B}
+
+/-- The **differential** at `w` of a family `f` of points of a `k`-algebra `B`, with values in a
+`k`-algebra `K` and differentiable evaluations, for an ideal `I` of `B` on which `f w` vanishes. It
+sends a direction `v` to the functional on `I ⧸ I ^ 2` that takes the class of `a` to the derivative
+of `z ↦ f z a` at `w` in the direction `v`. -/
+noncomputable def cotangentDifferential (hI : ∀ a ∈ I, f w a = 0)
+    (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) : F →ₗ[K] (I.Cotangent →ₗ[k] K) where
+  toFun v := Ideal.Cotangent.lift
+    ({ toFun := fun a ↦ fderiv K (fun z ↦ f z a) w v
+       map_add' := fun a b ↦ by simp [fderiv_fun_add (hf a) (hf b)]
+       map_smul' := fun c a ↦ by simp [Algebra.smul_def, fderiv_const_mul (hf a)] } :
+      I →ₗ[k] K) fun a b ↦ by
+        simp [fderiv_fun_mul (hf a) (hf b), hI a a.property, hI b b.property]
+  map_add' u v := by
+    ext c
+    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
+    simp
+  map_smul' r v := by
+    ext c
+    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
+    simp
+
+/-- The differential evaluated on the class of an element `a` of the ideal. -/
+@[simp]
+theorem cotangentDifferential_toCotangent (hI : ∀ a ∈ I, f w a = 0)
+    (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) (v : F) (a : I) :
+    cotangentDifferential hI hf v (I.toCotangent a) = fderiv K (fun z ↦ f z a) w v := by
+  simp [cotangentDifferential]
+
+end CotangentDifferential
+
 section Differential
 
 variable {f : F → A →ₐ[K] K} {w : F}
@@ -57,24 +94,8 @@ variable {f : F → A →ₐ[K] K} {w : F}
 takes the class of `a` to the derivative of `z ↦ f z a` at `w` in the direction `v`. -/
 noncomputable def pointDifferential (hx : f w = x)
     (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) :
-    F →ₗ[K] Module.Dual K (RingHom.ker (x : A →+* K)).Cotangent where
-  toFun v := (Ideal.Cotangent.lift
-    ({ toFun := fun a ↦ fderiv K (fun z ↦ f z a) w v
-       map_add' := fun a b ↦ by simp [fderiv_fun_add (hf a) (hf b)]
-       map_smul' := fun c a ↦ by
-        simp [fderiv_const_mul (hf a)] } :
-      RingHom.ker (x : A →+* K) →ₗ[K] K) fun a b ↦ by
-        have ha : f w a = 0 := hx ▸ a.property
-        have hb : f w b = 0 := hx ▸ b.property
-        simp [fderiv_fun_mul (hf a) (hf b), ha, hb])
-  map_add' u v := by
-    ext c
-    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
-    simp
-  map_smul' r v := by
-    ext c
-    obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
-    simp
+    F →ₗ[K] Module.Dual K (RingHom.ker (x : A →+* K)).Cotangent :=
+  cotangentDifferential (fun _ ha ↦ hx ▸ ha) hf
 
 /-- The differential evaluated on the class of an element `a` vanishing at `x`. -/
 @[simp]
