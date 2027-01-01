@@ -168,14 +168,14 @@ theorem formCocycle_eq_mapAut_iff {e : baseChange (K := L) H₁ ≅ baseChange (
     {σ : Gal(L/k)} {a : Aut H} :
     e.formCocycle σ = (baseChangeFunctor (K := L)).mapAut H a ↔
       ∀ h : H, e.inv.hom (1 ⊗ₜ a.asIso.hom.hom h) = σ • e.inv.hom (1 ⊗ₜ h) := by
-  have h := (CommHopfAlgCat.ofIso e).symm_one_tmul_eq_smul_iff (σ := σ)
+  have he : (CommHopfAlgCat.ofIso e.symm : L ⊗[k] H ≃ₐc[L] L ⊗[k] H₁).toBialgHom = e.inv.hom :=
+    coe_ofIso e.symm
+  have h := (CommHopfAlgCat.ofIso e.symm).symm.symm_one_tmul_eq_smul_iff (σ := σ)
     (γ := CommHopfAlgCat.ofIso a.asIso)
-  rw [Aut.ext_iff, Iso.ext_iff, formCocycle_asIso_hom, Functor.mapAut_apply_asIso,
+  simp only [← BialgEquiv.coe_toBialgHom, BialgEquiv.symm_symm, coe_ofIso, he] at h
+  rw [h, Aut.ext_iff, Iso.ext_iff, formCocycle_asIso_hom, Functor.mapAut_apply_asIso,
     Functor.mapIso_hom, baseChangeFunctor_map, ← Iso.eq_comp_inv, CommHopfAlgCat.hom_ext_iff,
     hom_ofHom, CommHopfAlgCat.hom_comp, hom_baseChangeMap]
-  -- `CommHopfAlgCat.ofIso e` and its inverse are defined to have the underlying maps of `e.hom` and
-  -- `e.inv`; there is no lemma for the inverse, so `exact` unfolds `ofIso`.
-  exact h.symm
 
 /-- The identity gives the trivial cocycle. -/
 @[simp]
