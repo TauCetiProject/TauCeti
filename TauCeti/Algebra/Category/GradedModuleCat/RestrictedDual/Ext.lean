@@ -81,7 +81,7 @@ theorem restrictedDualExtEquiv_symm_apply (X : GradedModuleCat.{max u v} 𝒜)
     {Y : GradedModuleCat.{max u v} ℬ} (f : Y ⟶ restrictedDual e he hℬ X) :
     restrictedDualExtEquiv e he hℬ d hd h𝒜 hA hB X Y 0 (Ext.mk₀ f) =
       Ext.mk₀ (restrictedTranspose e he hℬ d hd h𝒜 hA f) := by
-  letI := HasExt.standard (GradedModuleCat.{max u v} ℬ)ᵒᵖ
+  let := HasExt.standard (GradedModuleCat.{max u v} ℬ)ᵒᵖ
   unfold restrictedDualExtEquiv
   rw [AddEquiv.trans_apply, Ext.opAddEquiv_mk₀, Adjunction.extEquiv_mk₀,
     restrictedDualAdjunction_homEquiv_apply, Quiver.Hom.unop_op]
