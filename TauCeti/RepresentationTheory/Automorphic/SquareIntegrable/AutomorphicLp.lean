@@ -15,6 +15,7 @@ import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Continuous.Integrated.Adelic
+import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
 /-!
@@ -61,6 +62,8 @@ hence elements of the enveloping algebra that annihilate `f` annihilate it too.
   compact support.
 * `TauCeti.adelicSmoothFunctions.apply_mem_automorphicLp`: operators that commute with right
   translation preserve `automorphicLp`.
+* `TauCeti.adelicSmoothFunctions.starProjection_mem_automorphicLp`: orthogonal projections to closed
+  invariant subspaces of `L²(Γ \ (G × D))` preserve `automorphicLp`.
 * `TauCeti.adelicSmoothFunctions.mem_automorphicLp_iff_of_compactSpace`: on a compact quotient the
   classes in `automorphicLp` are those of the automorphic forms.
 
@@ -600,6 +603,32 @@ theorem apply_mem_automorphicLp {Γ' : Subgroup (G × D)} [IsClosed (Γ' : Set (
     filter_upwards [h2, Lp.coeFn_zero ℂ p' ν'] with q hq hq0
     rw [hβ g g fun x t ↦ (hαg x t).symm, ← hq, hq0]
     simp
+
+/-- The orthogonal projection to a closed invariant subspace of `L²(Γ \ (G × D))` preserves the
+classes of the smooth functions finite under `K` and the centre of the enveloping algebra. -/
+theorem starProjection_mem_automorphicLp {V : Submodule ℂ (Lp ℂ 2 ν)} [V.HasOrthogonalProjection]
+    (hV : ∀ g, ∀ v ∈ V, lpRightTranslation (G × D) ℂ ℂ 2 ν g v ∈ V) {u : Lp ℂ 2 ν}
+    (hu : u ∈ automorphicLp I Γ 2 ν C.fixedSubgroup) :
+    V.starProjection u ∈ automorphicLp I Γ 2 ν C.fixedSubgroup :=
+  apply_mem_automorphicLp C ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top
+    ⟨V.starProjection, fun g ↦ ContinuousLinearMap.ext
+      (isUnitary_lpRightTranslation.starProjection_apply_comm hV g)⟩ hu
+
+/-- The orthogonal projection inside a closed invariant subspace `W` of `L²(Γ \ (G × D))` to a
+closed invariant subspace of `W` preserves the classes in `automorphicLp`. -/
+theorem coe_starProjection_mem_automorphicLp {W : Submodule ℂ (Lp ℂ 2 ν)}
+    (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × D) ℂ ℂ 2 ν g u ∈ W) {V : Submodule ℂ W}
+    [CompleteSpace V]
+    (hV : ∀ g, ∀ v ∈ V, (lpRightTranslation (G × D) ℂ ℂ 2 ν).subrepresentation W hinv g v ∈ V)
+    {u : W} (hu : (u : Lp ℂ 2 ν) ∈ automorphicLp I Γ 2 ν C.fixedSubgroup) :
+    (V.starProjection u : Lp ℂ 2 ν) ∈ automorphicLp I Γ 2 ν C.fixedSubgroup := by
+  have : CompleteSpace (V.map W.subtypeₗᵢ.toLinearMap) := W.subtypeₗᵢ.completeSpace_map V
+  have h := W.subtypeₗᵢ.map_starProjection V u
+  rw [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, Submodule.subtype_apply] at h
+  rw [h]
+  refine starProjection_mem_automorphicLp C ?_ hu
+  rintro g _ ⟨v, hv, rfl⟩
+  exact ⟨_, hV g v hv, by simp⟩
 
 end Intertwining
 

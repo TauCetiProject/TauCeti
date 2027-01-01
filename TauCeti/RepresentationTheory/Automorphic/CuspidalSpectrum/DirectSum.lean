@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.Automorp
 import TauCeti.Analysis.InnerProductSpace.HilbertSum
 import TauCeti.Analysis.InnerProductSpace.Projection.FiniteComponents
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
-import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 
 /-!
 # The space of cusp forms as an algebraic direct sum
@@ -40,8 +39,6 @@ sum decomposition is proved for every closed invariant subspace `W` of `L²` wit
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.starProjection_mem_automorphicLp`: orthogonal projections to closed
-  invariant subspaces of `L²(Γ \ (G × D))` preserve `automorphicLp`.
 * `Subgroup.HasConvolutionBounds.isInternal_submoduleOf_automorphicLp`: for a decomposition of `W`
   as a Hilbert sum of invariant subspaces `V i`, the space `W ∩ automorphicLp` is the algebraic
   direct sum of the spaces `V i ∩ automorphicLp`.
@@ -142,40 +139,6 @@ end TauCeti.adelicSmoothFunctions
 variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [NonarchimedeanGroup D]
   [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Γ (G × D)) ν]
   (C : Lie.ReductiveCartanDatum I G)
-
-/-! ### Orthogonal projections -/
-
-namespace TauCeti.adelicSmoothFunctions
-
-variable [IsFiniteMeasureOnCompacts ν]
-
-/-- The orthogonal projection to a closed invariant subspace of `L²(Γ \ (G × D))` preserves the
-classes of the smooth functions finite under `K` and the centre of the enveloping algebra. -/
-theorem starProjection_mem_automorphicLp {V : Submodule ℂ (Lp ℂ 2 ν)} [V.HasOrthogonalProjection]
-    (hV : ∀ g, ∀ v ∈ V, lpRightTranslation (G × D) ℂ ℂ 2 ν g v ∈ V) {u : Lp ℂ 2 ν}
-    (hu : u ∈ automorphicLp I Γ 2 ν C.fixedSubgroup) :
-    V.starProjection u ∈ automorphicLp I Γ 2 ν C.fixedSubgroup :=
-  apply_mem_automorphicLp C ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top
-    ⟨V.starProjection, fun g ↦ ContinuousLinearMap.ext
-      (isUnitary_lpRightTranslation.starProjection_apply_comm hV g)⟩ hu
-
-/-- The orthogonal projection inside a closed invariant subspace `W` of `L²(Γ \ (G × D))` to a
-closed invariant subspace of `W` preserves the classes in `automorphicLp`. -/
-theorem coe_starProjection_mem_automorphicLp {W : Submodule ℂ (Lp ℂ 2 ν)}
-    (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation (G × D) ℂ ℂ 2 ν g u ∈ W) {V : Submodule ℂ W}
-    [CompleteSpace V]
-    (hV : ∀ g, ∀ v ∈ V, (lpRightTranslation (G × D) ℂ ℂ 2 ν).subrepresentation W hinv g v ∈ V)
-    {u : W} (hu : (u : Lp ℂ 2 ν) ∈ automorphicLp I Γ 2 ν C.fixedSubgroup) :
-    (V.starProjection u : Lp ℂ 2 ν) ∈ automorphicLp I Γ 2 ν C.fixedSubgroup := by
-  have : CompleteSpace (V.map W.subtypeₗᵢ.toLinearMap) := W.subtypeₗᵢ.completeSpace_map V
-  have h := W.subtypeₗᵢ.map_starProjection V u
-  rw [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, Submodule.subtype_apply] at h
-  rw [h]
-  refine starProjection_mem_automorphicLp C ?_ hu
-  rintro g _ ⟨v, hv, rfl⟩
-  exact ⟨_, hV g v hv, by simp⟩
-
-end TauCeti.adelicSmoothFunctions
 
 /-! ### The algebraic direct sum -/
 
