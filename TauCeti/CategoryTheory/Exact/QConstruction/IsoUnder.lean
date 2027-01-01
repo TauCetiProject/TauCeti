@@ -107,10 +107,15 @@ variable {V}
 namespace IsoUnder
 
 /-- The object of `IsoUnder hF V` given by an isomorphism `V ≅ F X` in `Q(D)`. -/
-@[expose, simps obj]
 noncomputable def mk (X : (abelian A).QConstruction) (e : V ≅ (map hF).obj X) : IsoUnder hF V :=
   ⟨StructuredArrow.mk e.hom, (MorphismProperty.structuredArrowObj_iff _ _).2
     ((MorphismProperty.isomorphisms.iff _).2 e.isIso_hom)⟩
+
+/-- The object of the comma category underlying `IsoUnder.mk hF X e` is given by `e.hom`. -/
+@[simp]
+theorem mk_obj (X : (abelian A).QConstruction) (e : V ≅ (map hF).obj X) :
+    (mk hF X e).obj = StructuredArrow.mk e.hom :=
+  (rfl)
 
 /-- The Q-morphism `V ⟶ F X` of an object of `IsoUnder hF V` is an isomorphism. -/
 instance (Y : IsoUnder hF V) : IsIso Y.obj.hom :=
