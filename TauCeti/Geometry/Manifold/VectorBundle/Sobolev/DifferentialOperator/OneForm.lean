@@ -19,7 +19,10 @@ are identified by `TauCeti.SmoothForm.degreeOneEquiv`. This file extends the ide
 isomorphism `H^s(Λ¹ T*M) ≃ H^s(T*M)` of Sobolev spaces on a compact manifold
 (`TauCeti.SquareChartPartition.sobolevOneFormEquiv`), whose values on smooth forms are given by
 `TauCeti.SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection` and
-`TauCeti.SquareChartPartition.sobolevOneFormEquiv_symm_ofContMDiffSection`.
+`TauCeti.SquareChartPartition.sobolevOneFormEquiv_symm_ofContMDiffSection`. It is an instance of
+the general isomorphism `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv`
+(`TauCeti.SquareChartPartition.sobolevOneFormEquiv_def`), and it commutes with the inclusions of
+Sobolev spaces (`TauCeti.SquareChartPartition.inclusion_sobolevOneFormEquiv`).
 
 ## References
 
@@ -56,6 +59,21 @@ def sobolevOneFormEquiv : A.sobolevSpace s ≃L[ℝ] B.sobolevSpace s :=
   A.sobolevSpaceMapEquiv B (ContMDiffSection.ofSubsingletonEquiv 𝓘(ℝ, E) E ∞
     (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) (Fin 1) 0).symm s
 
+/-- `TauCeti.SquareChartPartition.sobolevOneFormEquiv` is the isomorphism of Sobolev spaces induced
+by the identification of alternating maps in one variable with linear maps. -/
+theorem sobolevOneFormEquiv_def :
+    A.sobolevOneFormEquiv B s = A.sobolevSpaceMapEquiv B (ContMDiffSection.ofSubsingletonEquiv
+      𝓘(ℝ, E) E ∞ (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) (Fin 1) 0).symm s :=
+  (rfl)
+
+/-- The isomorphisms `TauCeti.SquareChartPartition.sobolevOneFormEquiv` of different orders are
+compatible with the inclusions `H^s ⊆ H^r`. -/
+@[simp]
+theorem inclusion_sobolevOneFormEquiv {r : ℝ} (hrs : r ≤ s) (u : A.sobolevSpace s) :
+    B.inclusion hrs (A.sobolevOneFormEquiv B s u) =
+      A.sobolevOneFormEquiv B r (A.inclusion hrs u) :=
+  inclusion_sobolevSpaceMapEquiv A B _ hrs u
+
 /-- On smooth one-forms, `TauCeti.SquareChartPartition.sobolevOneFormEquiv` is
 `TauCeti.SmoothForm.degreeOneEquiv`. -/
 @[simp]
@@ -63,7 +81,7 @@ theorem sobolevOneFormEquiv_ofContMDiffSection (θ : SmoothForm 𝓘(ℝ, E) M �
     A.sobolevOneFormEquiv B s
         (A.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ)) =
       B.ofContMDiffSection s (SmoothForm.degreeOneEquiv θ) := by
-  rw [sobolevOneFormEquiv, sobolevSpaceMapEquiv_ofContMDiffSection]
+  rw [sobolevOneFormEquiv_def, sobolevSpaceMapEquiv_ofContMDiffSection]
   refine congrArg _ (ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_)
   rw [SmoothForm.degreeOneEquiv_apply_apply]
   exact (ContMDiffSection.ofSubsingletonEquiv_symm_apply (I := 𝓘(ℝ, E)) (n := ∞) 0 _ x v).trans

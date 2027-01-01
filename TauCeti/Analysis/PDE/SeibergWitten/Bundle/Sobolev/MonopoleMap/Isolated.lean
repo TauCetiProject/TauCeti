@@ -30,8 +30,9 @@ modulo gauge form a discrete set.
 slice `2 div θ♯ + Re⟪i ψ₀, φ⟫ = 0` at `c₀`. The Seiberg–Witten map on `H^r` is differentiable, and
 its derivative at `c₀` is bounded below on the slice, since `ℒ` is elliptic and injective
 (`TauCeti.SpinCStructure.exists_antilipschitzWith_sobolevGaugeAdjoint_sobolevMonopoleMapDeriv`). So
-`c₀` is the only zero in the slice near `c₀`. Since both connections are smooth, `f` is smooth. This
-is `TauCeti.SeibergWitten.eventually_exists_sobolevCircleTransform_circleExp_eq_of_equiv`.
+every zero of the Seiberg–Witten map in the slice near `c₀` is `c₀` itself. Since both connections
+are smooth, `f` is smooth. This is
+`TauCeti.SeibergWitten.eventually_exists_sobolevCircleTransform_circleExp_eq_of_equiv`.
 
 Only the injectivity of `ℒ` is used, and the spinor `ψ₀` may vanish. If `ψ₀ = 0`, the first
 component `2 div θ♯` of `ℒ` has integral zero, so `ℒ` is not surjective; it can then be injective

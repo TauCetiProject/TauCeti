@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.GaugeFixedLinear
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.OneForm
+import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 
 /-!
@@ -67,24 +68,6 @@ open scoped ContDiff Manifold InnerProductSpace
 namespace TauCeti.SpinCStructure
 
 open SquareChartPartition TwoFormModel Orientation.HalfSpinModel
-
-/-! ### Lower bounds -/
-
-/-- If `L = (e⁻¹ (S, D₁), D₂)` is bounded below for an isomorphism `e`, then so is
-`q ↦ (S q, (D₁ q, D₂ q))`. -/
-private theorem exists_antilipschitzWith_prod_of_components {Y Y₀ Y₁ Y₃ Y₄ : Type*}
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Y₀] [NormedSpace ℝ Y₀]
-    [NormedAddCommGroup Y₁] [NormedSpace ℝ Y₁] [NormedAddCommGroup Y₃] [NormedSpace ℝ Y₃]
-    [NormedAddCommGroup Y₄] [NormedSpace ℝ Y₄] (e : Y₃ ≃L[ℝ] Y₀ × Y₁) {L : Y →L[ℝ] Y₃ × Y₄}
-    {S : Y → Y₀} {D : Y → Y₁ × Y₄} (hL : ∃ K, AntilipschitzWith K L)
-    (hS : ∀ q, (e (L q).1).1 = S q) (hD : ∀ q, D q = ((e (L q).1).2, (L q).2)) :
-    ∃ K, AntilipschitzWith K fun q ↦ (S q, D q) := by
-  obtain ⟨K, hK⟩ := hL
-  have h := ((e.prodCongr (.refl ℝ Y₄)).trans (.prodAssoc ℝ _ _ _)).antilipschitzWith.comp hK
-  have heq : (fun q ↦ (S q, D q)) =
-      ⇑((e.prodCongr (.refl ℝ Y₄)).trans (.prodAssoc ℝ _ _ _)) ∘ ⇑L :=
-    funext fun q ↦ by simp [hD, ← hS]
-  exact ⟨_, heq ▸ h⟩
 
 /-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
@@ -340,15 +323,6 @@ theorem sobolevMonopoleMapDeriv_zero_eq_sobolevGaugeFixedLinearizationL (h' : r 
     have hθ := SmoothBundleForm.toContMDiffSection_ofContMDiffSection p.1
     rw [Prod.map_apply, ← hθ]
     exact sobolevMonopoleMapDeriv_zero_ofContMDiffSection ..
-
-/-- If `ℒ_ψ` is injective on smooth sections, then it is bounded below on Sobolev sections. -/
-private theorem exists_antilipschitzWith_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺))
-    (ht : t + (1 : ℕ) = r)
-    (hinj : Function.Injective (s.gaugeFixedLinearizationSection hs hA' ψ)) :
-    ∃ K, AntilipschitzWith K (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ ht.le) := by
-  rw [sobolevGaugeFixedLinearizationL_def]
-  exact (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
-    ).exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM P₁ P₂ P₃ P₄ ht hinj
 
 /-- **The gauge-fixed derivative is bounded below.** Suppose that `ℒ_ψ` is injective on smooth
 sections. Then the operator `(θ, φ) ↦ (d₀*(θ, φ), (d⁺θ - q'(ψ, φ), D_A φ + (i / 2) c(θ♯) ψ))` on

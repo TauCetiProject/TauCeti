@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Circle
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.Sobolev
+import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.NonlinearSlice
-import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
 
 /-!
 # Isolated gauge orbits in the zero set of a gauge-invariant equation
@@ -19,30 +19,34 @@ complex vector bundle with a smooth fibre metric. Let `n < 2 s`. The gauge trans
 `(a, ψ) ∈ H^s(T*M) × H^s(W)`.
 
 Let `Φ` be a map on these configurations whose zero set is invariant under gauge transformations,
-such as the Seiberg–Witten map. The zeros of `Φ` are then never isolated, and its derivative is
-never injective. What can be injective is the gauge-fixed derivative `(d₀*, Φ')` at `p₀`, where
+such as the Seiberg–Witten map. Its zeros then come in gauge orbits. At a zero `p₀ = (a₀, ψ₀)` where
+`Φ` is differentiable, its derivative `Φ'` vanishes on the tangent vectors
+`d₀ f = (-2 df, f · i ψ₀)` to the orbit, so `Φ'` is not injective as soon as `d₀ ≠ 0`. What can be
+injective is the gauge-fixed derivative `(d₀*, Φ')` at a configuration `p₀`, where
 `d₀*(a, φ) = -2 d*a + ⟪i ψ₀, φ⟫` is the formal adjoint of the infinitesimal action
-(`TauCeti.SeibergWitten.sobolevGaugeAdjoint`). If `(d₀*, Φ')` is bounded below, then the gauge orbit
-of `p₀` is isolated in the zero set of `Φ`: every zero near `p₀` is gauge equivalent to `p₀`.
+(`TauCeti.SeibergWitten.sobolevGaugeAdjoint`). If `(d₀*, Φ')` is bounded below, then every zero of
+`Φ` near `p₀` is gauge equivalent to `p₀`. So if `p₀` is itself a zero, its gauge orbit is isolated
+in the zero set of `Φ`.
 
 For the proof, move a zero `p` near `p₀` into the slice `d₀*(p - p₀) = 0` by a gauge transformation
 `e^{i f}` which depends continuously on `p`. The result `q = e^{i f} · p` is again a zero of `Φ`,
-and it is close to `p₀`. So `q` and `p₀` are zeros of `q ↦ (d₀*(q - p₀), Φ q)` close to each other,
-and `p₀` is an isolated zero of this map, since its derivative at `p₀` is bounded below.
+and it is close to `p₀`. So `q` is a zero of `q ↦ (d₀*(q - p₀), Φ q)` close to `p₀`. Since the
+derivative of this map at `p₀` is bounded below, it has no zero near `p₀` other than possibly `p₀`
+itself, so `q = p₀`.
 
 The point `p₀ = (a₀, ψ₀)` may be reducible, that is, `ψ₀ = 0` is allowed. The constant gauge
 transformations then fix `p₀`, but a local slice still exists.
 
 If the one-forms of `p` and `p₀` are smooth, then `2 df` is their difference, so `f` is smooth by
-elliptic regularity. Hence smooth zeros near a smooth zero `p₀` are equivalent to it under a smooth
-gauge transformation.
+elliptic regularity
+(`TauCeti.SeibergWitten.exists_smoothToSobolev_eq_of_sobolevGaugeTransform_eq`). Hence the zeros
+with smooth one-form near a configuration `p₀` with smooth one-form are equivalent to `p₀` under
+smooth gauge transformations.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.eventually_exists_sobolevGaugeTransform_eq`: the zeros near `p₀` are gauge
   equivalent to `p₀`.
-* `TauCeti.SeibergWitten.exists_smoothToSobolev_eq_of_sobolevGaugeTransform_eq`: a gauge
-  transformation between configurations with smooth one-forms is smooth.
 * `TauCeti.SeibergWitten.eventually_exists_sobolevCircleTransform_circleExp_eq`: the zeros near
   `p₀` with smooth one-form are equivalent to `p₀` under smooth gauge transformations `e^{i g}`.
 * `TauCeti.SeibergWitten.eventually_exists_sobolevCircleTransform_circleExp_eq_of_equiv`: the same
@@ -67,35 +71,6 @@ namespace TauCeti.SeibergWitten
 
 open TauCeti.Manifold
 
-/-- Transport of a map `F` on `(Y₁ × Y₂) × E`, restricted to the slice at `e : E`, along an
-isomorphism `J : Y₁ ≃ Y₁'` of the first factor. -/
-private theorem hasFDerivAt_comp_prodCongr_symm {Y₁ Y₁' Y₂ E Y₀ Z : Type*}
-    [NormedAddCommGroup Y₁] [NormedSpace ℝ Y₁] [NormedAddCommGroup Y₁'] [NormedSpace ℝ Y₁']
-    [NormedAddCommGroup Y₂] [NormedSpace ℝ Y₂] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Y₀] [NormedSpace ℝ Y₀] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (J : Y₁ ≃L[ℝ] Y₁') {F : (Y₁ × Y₂) × E → Z} {D : (Y₁ × Y₂) × E →L[ℝ] Z}
-    {S : Y₁' × Y₂ →L[ℝ] Y₀} {x₀ : Y₁ × Y₂} {e : E} (hF : Continuous F)
-    (hD : HasFDerivAt F D (x₀, e))
-    (hK : ∃ K, AntilipschitzWith K fun q : Y₁ × Y₂ ↦ (S (J q.1, q.2), D (q, 0))) :
-    Continuous (fun p : Y₁' × Y₂ ↦ F ((J.symm p.1, p.2), e)) ∧
-      ∃ Φ' : Y₁' × Y₂ →L[ℝ] Z,
-        HasFDerivAt (fun p : Y₁' × Y₂ ↦ F ((J.symm p.1, p.2), e)) Φ' (J x₀.1, x₀.2) ∧
-        ∃ K, AntilipschitzWith K (S.prod Φ') := by
-  let T : (Y₁ × Y₂) ≃L[ℝ] Y₁' × Y₂ := J.prodCongr (.refl ℝ Y₂)
-  refine ⟨by fun_prop, D ∘L .inl ℝ _ E ∘L T.symm, ?_, ?_⟩
-  · have hg : HasFDerivAt (fun p ↦ (T.symm p, e)) (.inl ℝ _ E ∘L (T.symm : Y₁' × Y₂ →L[ℝ] _))
-        (T x₀) :=
-      (T.symm.hasFDerivAt.prodMk (hasFDerivAt_const e _)).congr_fderiv (by ext <;> simp)
-    have hD' : HasFDerivAt F D (T.symm (T x₀), e) := by rwa [T.symm_apply_apply]
-    exact HasFDerivAt.comp (T x₀) hD' hg
-  · obtain ⟨K, hK⟩ := hK
-    have h : ⇑(S.prod (D ∘L .inl ℝ _ E ∘L T.symm)) =
-        (fun q : Y₁ × Y₂ ↦ (S (J q.1, q.2), D (q, 0))) ∘ T.symm :=
-      funext fun p ↦ by
-        have hp : T (T.symm p) = p := T.apply_symm_apply p
-        exact Prod.ext (congrArg S hp.symm) rfl
-    exact ⟨_, h ▸ hK.comp T.symm.antilipschitzWith⟩
-
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [FiniteDimensional ℝ F]
@@ -114,21 +89,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-- **Regularity of gauge transformations.** If `e^{i f} · p = p₀` for `f ∈ H^(s + 1)`, and the
-one-forms of `p` and `p₀` are smooth, then `f` is smooth. The spinors need not be smooth. -/
-theorem exists_smoothToSobolev_eq_of_sobolevGaugeTransform_eq
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {f : A.sobolevSpace (s + 1)}
-    {p p₀ : B.sobolevSpace s × C.sobolevSpace s} (h : sobolevGaugeTransform A B C hs f p = p₀)
-    (hp : p.1 ∈ Set.range (B.ofContMDiffSection s))
-    (hp₀ : p₀.1 ∈ Set.range (B.ofContMDiffSection s)) :
-    ∃ g : C^∞⟮I₀, M; ℝ⟯, smoothToSobolev A (s + 1) g = f := by
-  obtain ⟨η, hη⟩ := hp
-  obtain ⟨η₀, hη₀⟩ := hp₀
-  refine exists_smoothToSobolev_eq_of_sobolevCovariantDerivativeCLM_eq A B le_rfl
-    (η := (2⁻¹ : ℝ) • (η - η₀)) ?_
-  rw [map_smul, map_sub, hη, hη₀, ← h, sobolevGaugeTransform_apply, sub_sub_cancel,
-    inv_smul_smul₀ two_ne_zero]
-
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -137,21 +97,6 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace
   {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
   {Φ : B.sobolevSpace s × C.sobolevSpace s → Z}
   {Φ' : B.sobolevSpace s × C.sobolevSpace s →L[ℝ] Z}
-
-/-- Every configuration near `p₀` is moved into the slice `d₀*(p - p₀) = 0` by a gauge
-transformation which depends continuously on it, also if `p₀` is reducible. -/
-private theorem exists_continuousAt_sobolevGaugeTransform_sub_mem_ker
-    (p₀ : B.sobolevSpace s × C.sobolevSpace s) :
-    ∃ f : B.sobolevSpace s × C.sobolevSpace s → A.sobolevSpace (s + 1),
-      f p₀ = 0 ∧ ContinuousAt f p₀ ∧ ∀ᶠ p in 𝓝 p₀, sobolevGaugeAdjoint A B C hs p₀.2
-        (sobolevGaugeTransform A B C hs (f p) p - p₀) = 0 := by
-  by_cases h : p₀.2 = 0
-  · obtain ⟨f, hf₀, hf, hf', -⟩ := exists_contDiffAt_sobolevGaugeTransform_sub_mem_ker A B C hs p₀
-      (h ▸ isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero hs)
-    exact ⟨fun p ↦ f p, by simp [hf₀], continuous_subtypeVal.continuousAt.comp hf.continuousAt, hf'⟩
-  · obtain ⟨f, hf₀, hf, hf', -⟩ :=
-      exists_contDiffAt_sobolevGaugeTransform_sub_mem_ker_of_ne_zero A B C hs p₀ h
-    exact ⟨f, hf₀, hf.continuousAt, hf'⟩
 
 /-- **Isolated gauge orbits.** Let `Φ` be a continuous map on the configurations of class `H^s`
 with derivative `Φ'` at `p₀ = (a₀, ψ₀)`, and suppose that the gauge-fixed derivative `(d₀*, Φ')` is
@@ -166,7 +111,7 @@ theorem eventually_exists_sobolevGaugeTransform_eq (hΦc : Continuous Φ) (hΦ :
       ∃ f, sobolevGaugeTransform A B C hs f p = p₀ := by
   have hT := (contDiff_sobolevGaugeTransform (k := 0) A B C hs).continuous
   obtain ⟨f, hf₀, hf, hslice⟩ := exists_continuousAt_sobolevGaugeTransform_sub_mem_ker A B C hs p₀
-  -- The point `p₀` is an isolated zero of the gauge-fixed map.
+  -- The gauge-fixed map takes the value `0` at no point near `p₀` other than possibly `p₀`.
   have hG : HasFDerivAt (fun q ↦ (sobolevGaugeAdjoint A B C hs p₀.2 (q - p₀), Φ q))
       ((sobolevGaugeAdjoint A B C hs p₀.2).prod Φ') p₀ := by
     refine HasFDerivAt.prodMk ?_ hΦ
@@ -221,7 +166,11 @@ theorem eventually_exists_sobolevCircleTransform_circleExp_eq_of_equiv
       (∀ g : C^∞⟮I₀, M; ℝ⟯, F ((J.symm (sobolevCircleTransform B C s g.circleExp p).1,
         (sobolevCircleTransform B C s g.circleExp p).2), e) = 0) →
       ∃ g : C^∞⟮I₀, M; ℝ⟯, sobolevCircleTransform B C s g.circleExp p = (J a, ψ) := by
-  obtain ⟨hc, Φ', hΦ, hΦ'⟩ := hasFDerivAt_comp_prodCongr_symm J hF hD hK
-  exact eventually_exists_sobolevCircleTransform_circleExp_eq A B C hs hc hΦ hΦ' ha
+  obtain ⟨Φ', hΦ, hΦ'⟩ := hD.exists_antilipschitzWith_prod_comp_symm (J.prodCongr (.refl ℝ _))
+    (S := sobolevGaugeAdjoint A B C hs ψ) (by simpa only [ContinuousLinearEquiv.prodCongr_apply,
+      ContinuousLinearEquiv.refl_apply] using hK)
+  simp only [ContinuousLinearEquiv.prodCongr_symm, ContinuousLinearEquiv.prodCongr_apply,
+    ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.refl_apply] at hΦ
+  exact eventually_exists_sobolevCircleTransform_circleExp_eq A B C hs (by fun_prop) hΦ hΦ' ha
 
 end TauCeti.SeibergWitten
