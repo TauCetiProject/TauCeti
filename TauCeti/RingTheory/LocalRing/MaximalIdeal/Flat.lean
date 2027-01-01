@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.SpanRankOperations
-public import TauCeti.RingTheory.Ideal.Cotangent.BaseChange
+public import Mathlib.Algebra.Module.SpanRank
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.RingTheory.Flat.FaithfullyFlat.SpanFinrank
 
 /-!
 # Generators of the maximal ideal along flat local homomorphisms
 
-Let `R → S` be a flat homomorphism of Noetherian local rings under which the maximal ideal `𝔪_R`
-of `R` generates the maximal ideal `𝔪_S` of `S`. Then `𝔪_R` and `𝔪_S` need the same number of
-generators. One inequality holds without flatness, since the images of generators of `𝔪_R`
-generate `𝔪_S`. For the other, the images of elements of `𝔪_R` that are linearly independent in
-`𝔪_R / 𝔪_R²` remain linearly independent in `𝔪_S / 𝔪_S²`. This follows from Mathlib's flat base
-change of cotangent spaces, in the form `Ideal.sum_tmul_toCotangent_eq_zero_iff_of_flat`: a
-relation modulo `𝔪_S² = (𝔪_R S)²` among them gives a vanishing element of `S ⊗[R] 𝔪_R / 𝔪_R²`,
-whose coefficients all lie in `𝔪_R S = 𝔪_S`.
+Let `R → S` be a flat homomorphism of local rings under which the maximal ideal `𝔪_R` of `R`
+generates the maximal ideal `𝔪_S` of `S`. Then `𝔪_R` and `𝔪_S` have the same
+`Submodule.spanFinrank`, which is the minimal number of generators of a finitely generated ideal and
+`0` for an ideal that is not finitely generated. Indeed `R → S` is a local homomorphism, so it is
+faithfully flat, and faithfully flat extension of a local ring preserves the `spanFinrank` of every
+ideal (`Ideal.spanFinrank_map_eq_of_faithfullyFlat`).
 
 The basic example is the completion of a Noetherian local ring at its maximal ideal, where Mathlib
 proves the same equality as `AdicCompletion.spanFinrank_maximalIdeal_eq`.
@@ -26,52 +27,26 @@ proves the same equality as `AdicCompletion.spanFinrank_maximalIdeal_eq`.
 ## Main results
 
 * `TauCeti.IsLocalRing.spanFinrank_maximalIdeal_eq_of_flat_of_map_maximalIdeal_eq`: the maximal
-  ideals of `R` and `S` have the same minimal number of generators.
+  ideals of `R` and `S` have the same `spanFinrank`.
 -/
 
 public section
 
 namespace TauCeti.IsLocalRing
 
-open _root_.IsLocalRing TensorProduct
+open _root_.IsLocalRing
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R] [IsLocalRing S]
+variable {R S : Type*} [CommRing R] [CommSemiring S] [Algebra R S] [IsLocalRing R] [IsLocalRing S]
 
-/-- Along a flat homomorphism of Noetherian local rings under which the maximal ideal of `R`
-generates the maximal ideal of `S`, the two maximal ideals have the same minimal number of
-generators. -/
-theorem spanFinrank_maximalIdeal_eq_of_flat_of_map_maximalIdeal_eq [IsNoetherianRing R]
-    [IsNoetherianRing S] [Module.Flat R S]
+/-- Along a flat homomorphism of local rings under which the maximal ideal of `R` generates the
+maximal ideal of `S`, the two maximal ideals have the same `Submodule.spanFinrank`: the minimal
+number of generators if `𝔪_R` is finitely generated, and `0` otherwise. -/
+theorem spanFinrank_maximalIdeal_eq_of_flat_of_map_maximalIdeal_eq [Module.Flat R S]
     (h : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S) :
     (maximalIdeal S).spanFinrank = (maximalIdeal R).spanFinrank := by
-  refine le_antisymm (h ▸ Ideal.spanFinrank_map_le_of_fg _ (maximalIdeal R).fg_of_isNoetherianRing)
-    ?_
-  have : IsLocalHom (algebraMap R S) :=
-    ((IsLocalRing.local_hom_tfae (algebraMap R S)).out 1 3).mpr h.le
-  rw [spanFinrank_maximalIdeal_eq_finrank_cotangentSpace,
-    spanFinrank_maximalIdeal_eq_finrank_cotangentSpace]
-  -- Lift a basis of `𝔪_R / 𝔪_R²` to elements `xᵢ ∈ 𝔪_R`.
-  let b := Module.finBasis (ResidueField R) (CotangentSpace R)
-  choose x hx using fun i ↦ (maximalIdeal R).toCotangent_surjective (b i)
-  have hxS (i) : algebraMap R S (x i) ∈ maximalIdeal S := h ▸ Ideal.mem_map_of_mem _ (x i).property
-  -- The images of the `xᵢ` in `𝔪_S / 𝔪_S²` are linearly independent.
-  suffices LinearIndependent (ResidueField S)
-      fun i ↦ (maximalIdeal S).toCotangent ⟨_, hxS i⟩ by
-    simpa using this.fintype_card_le_finrank
-  refine Fintype.linearIndependent_iff.mpr fun g hg i ↦ ?_
-  choose s hs using fun i ↦ residue_surjective (g i)
-  have hsum : ∑ i, s i * algebraMap R S (x i) ∈ maximalIdeal S ^ 2 := by
-    simp only [← hs, ← ResidueField.algebraMap_eq, algebraMap_smul, ← map_smul, ← map_sum,
-      Ideal.toCotangent_eq_zero] at hg
-    simpa using hg
-  -- By flat base change of cotangent spaces, `∑ sᵢ ⊗ xᵢ` vanishes in `S ⊗[R] 𝔪_R / 𝔪_R²`.
-  have ht := (Ideal.sum_tmul_toCotangent_eq_zero_iff_of_flat (maximalIdeal R) .univ s x).mpr
-    (h ▸ hsum)
-  -- Its `i`-th coordinate is the residue of `sᵢ`.
-  let φ : CotangentSpace R →ₗ[R] ResidueField S :=
-    ((Algebra.linearMap (ResidueField R) (ResidueField S)) ∘ₗ b.coord i).restrictScalars R
-  rw [← hs]
-  simpa [φ, hx, Finsupp.single_apply, Algebra.smul_def] using
-    congr(LinearMap.liftBaseChange S φ $ht)
+  let : CommRing S := (algebraMap R S).commSemiringToCommRing
+  have : IsLocalHom (algebraMap R S) := ((local_hom_tfae (algebraMap R S)).out 1 3).mpr h.le
+  have : Module.FaithfullyFlat R S := .of_flat_of_isLocalHom
+  rw [← h, Ideal.spanFinrank_map_eq_of_faithfullyFlat]
 
 end TauCeti.IsLocalRing
