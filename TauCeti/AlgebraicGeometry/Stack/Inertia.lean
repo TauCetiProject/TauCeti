@@ -24,6 +24,9 @@ isomorphism, it is an object `x` with the automorphism `(φ 0)⁻¹ ∘ φ 1`. A
 `f : X ⟶ Y` induces `inertia.map f : I_X ⟶ I_Y`, sending `(x, x', φ)` to `(f x, f x', f φ)`,
 over `f`.
 
+The induced maps preserve identity and composition up to canonical isomorphism, and an
+isomorphism of stack morphisms induces an isomorphism of their inertia maps.
+
 The main result compares the inertia along `f` with the base change of the inertia of `Y`: when
 `f` is fully faithful on every fibre, for instance a monomorphism, the induced morphism
 `I_X ⟶ I_Y ×_Y X` is a fiberwise equivalence (Stacks, Lemma 101.5.6). Thus the automorphisms of
@@ -33,6 +36,9 @@ an object `x` of `X` are those of `f x`.
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.inertia.map`: the morphism of inertias induced by a
   morphism of stacks in groupoids.
+* `inertia.mapId`, `inertia.mapComp` and `inertia.mapCongr`: comparison isomorphisms for
+  identity, composition and isomorphic morphisms.
+* `inertia.mapEquivalence`: the induced equivalence of inertia stacks.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.inertia.toTwoFiberProduct`: the comparison morphism
   `I_X ⟶ I_Y ×_Y X`.
 * `StackInGroupoids.Hom.IsFiberwiseFullyFaithful.isFiberwiseEquiv_inertia_toTwoFiberProduct`:
@@ -226,6 +232,117 @@ lemma mapCompπ_hom_as_app_toNatTrans_app :
 lemma mapCompπ_inv_as_app_toNatTrans_app :
     ((mapCompπ f).inv.as.app T).toNatTrans.app k = 𝟙 ((f.app T).toFunctor.obj k.fst) :=
   (rfl)
+
+variable {Z : StackInGroupoids.{u}}
+
+/-- The second projection of the induced map on inertia is the composite of the second
+projection with `f`. -/
+def mapCompSnd :
+    map f ≫ Stack.twoFiberProduct.snd.{u + 1, u} (diagonal Y) (diagonal Y) ≅
+      Stack.twoFiberProduct.snd.{u + 1, u} (diagonal X) (diagonal X) ≫ f :=
+  Stack.twoFiberProduct.liftCompSnd.{u + 1, u} (diagonal Y) (diagonal Y) _ _ (mapIso f)
+
+/-- An isomorphism of stack morphisms induces an isomorphism of their maps on inertia.
+The compatibility on each leg of the diagonal is naturality at the corresponding isomorphism.
+Adapted from the GromovWitten contributors,
+[InertiaCoherence.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/InertiaCoherence.lean#L303-L515)
+(Apache 2.0). -/
+def mapCongr {f g : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor} (e : f ≅ g) :
+    (show (inertia X).toSchPseudofunctor ⟶ (inertia Y).toSchPseudofunctor from
+      map (X := X) (Y := Y) f) ≅ map (X := X) (Y := Y) g := by
+  -- Give the projections their explicit pseudofunctor types for whiskering.
+  let p : (inertia X).toSchPseudofunctor ⟶ X.toSchPseudofunctor := π X
+  let first := mapCompπ (X := X) (Y := Y) f ≪≫
+    (whiskerLeftIso p e ≪≫ (mapCompπ (X := X) (Y := Y) g).symm)
+  let q : (inertia X).toSchPseudofunctor ⟶ X.toSchPseudofunctor :=
+    Stack.twoFiberProduct.snd.{u + 1, u} (diagonal X) (diagonal X)
+  let second := mapCompSnd (X := X) (Y := Y) f ≪≫
+    (whiskerLeftIso q e ≪≫
+      (mapCompSnd (X := X) (Y := Y) g).symm)
+  refine Stack.twoFiberProduct.isoMk (diagonal Y) (diagonal Y) first second ?_
+  refine (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mpr
+    fun T k ↦ ?_
+  funext i
+  -- The lift projections have identity components. The remaining two arrows are those of e.
+  change (𝟙 _ ≫ (e.hom.as.app T).toNatTrans.app k.fst ≫ 𝟙 _) ≫
+      (((map g).app T).toFunctor.obj k).iso.hom i =
+    (((map f).app T).toFunctor.obj k).iso.hom i ≫
+      (𝟙 _ ≫ (e.hom.as.app T).toNatTrans.app k.snd ≫ 𝟙 _)
+  rw [map_obj_iso_hom_apply, map_obj_iso_hom_apply]
+  let η := (e.hom.as.app T).toNatTrans
+  have cancel {a b : Y.toSchPseudofunctor.obj T} (v : a ⟶ b) :
+      𝟙 a ≫ v ≫ 𝟙 b = v := (Category.id_comp _).trans (Category.comp_id _)
+  exact (congrArg (· ≫ _) (cancel (η.app k.fst))).trans
+    ((η.naturality (k.iso.hom i)).symm.trans (congrArg (_ ≫ ·) (cancel (η.app k.snd))).symm)
+
+/-- The inertia map of the identity is canonically isomorphic to the identity. -/
+def mapId (X : StackInGroupoids.{u}) :
+    (show (inertia X).toSchPseudofunctor ⟶ (inertia X).toSchPseudofunctor from
+      map (X := X) (Y := X) (𝟙 X.toSchPseudofunctor)) ≅
+      𝟙 (inertia X).toSchPseudofunctor := by
+  refine Stack.twoFiberProduct.isoMk (diagonal X) (diagonal X)
+    (mapCompπ (𝟙 X.toSchPseudofunctor) ≪≫ ρ_ _ ≪≫
+      (λ_ (Stack.twoFiberProduct.fst.{u + 1, u} (diagonal X) (diagonal X))).symm)
+    (mapCompSnd (𝟙 X.toSchPseudofunctor) ≪≫ ρ_ _ ≪≫
+      (λ_ (Stack.twoFiberProduct.snd.{u + 1, u} (diagonal X) (diagonal X))).symm) ?_
+  refine (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mpr
+    fun T k ↦ ?_
+  funext i
+  -- The unitors and lift projections act by identities on objects of the fibre.
+  change (𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫ k.iso.hom i =
+    (((map (X := X) (Y := X) (𝟙 X.toSchPseudofunctor)).app T).toFunctor.obj k).iso.hom i ≫
+      (𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _)
+  rw [map_obj_iso_hom_apply]
+  change (𝟙 k.fst ≫ 𝟙 k.fst ≫ 𝟙 k.fst) ≫ k.iso.hom i =
+    k.iso.hom i ≫ (𝟙 k.snd ≫ 𝟙 k.snd ≫ 𝟙 k.snd)
+  have cancel (a : X.toSchPseudofunctor.obj T) : 𝟙 a ≫ 𝟙 a ≫ 𝟙 a = 𝟙 a :=
+    (Category.id_comp _).trans (Category.id_comp _)
+  exact (congrArg (· ≫ k.iso.hom i) (cancel k.fst)).trans ((Category.id_comp _).trans
+    ((congrArg (k.iso.hom i ≫ ·) (cancel k.snd)).trans (Category.comp_id _)).symm)
+
+/-- The inertia map of a composite is canonically isomorphic to the composite of inertia maps. -/
+def mapComp (g : Y.Hom Z) :
+    (show (inertia X).toSchPseudofunctor ⟶ (inertia Z).toSchPseudofunctor from
+      map (X := X) (Y := Z) (f ≫ g : X.toSchPseudofunctor ⟶ Z.toSchPseudofunctor)) ≅
+      (map f ≫ map g : (inertia X).toSchPseudofunctor ⟶ (inertia Z).toSchPseudofunctor) := by
+  refine Stack.twoFiberProduct.isoMk (diagonal Z) (diagonal Z)
+    (mapCompπ _ ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso (mapCompπ f).symm g ≪≫
+      α_ _ _ _ ≪≫ whiskerLeftIso _ (mapCompπ g).symm ≪≫ (α_ _ _ _).symm)
+    (mapCompSnd _ ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso (mapCompSnd f).symm g ≪≫
+      α_ _ _ _ ≪≫ whiskerLeftIso _ (mapCompSnd g).symm ≪≫ (α_ _ _ _).symm) ?_
+  refine (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mpr
+    fun T k ↦ ?_
+  funext i
+  -- The only nontrivial whiskering of an identity component is by the functor of g.
+  let h : X.toSchPseudofunctor ⟶ Z.toSchPseudofunctor := f ≫ g
+  change (𝟙 _ ≫ 𝟙 _ ≫ (g.app T).toFunctor.map (𝟙 _) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫
+      (((map g).app T).toFunctor.obj (((map f).app T).toFunctor.obj k)).iso.hom i =
+    (((map (X := X) (Y := Z) h).app T).toFunctor.obj k).iso.hom i ≫
+      (𝟙 _ ≫ 𝟙 _ ≫ (g.app T).toFunctor.map (𝟙 _) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _)
+  rw [map_obj_iso_hom_apply, map_obj_iso_hom_apply, map_obj_iso_hom_apply]
+  let a := (f.app T).toFunctor.obj k.fst
+  let b := (f.app T).toFunctor.obj k.snd
+  let F := (g.app T).toFunctor
+  let m := F.map ((f.app T).toFunctor.map (k.iso.hom i))
+  change (𝟙 (F.obj a) ≫ 𝟙 _ ≫ F.map (𝟙 a) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫ m =
+    m ≫ (𝟙 (F.obj b) ≫ 𝟙 _ ≫ F.map (𝟙 b) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _)
+  have cancel (c : Y.toSchPseudofunctor.obj T) :
+      𝟙 (F.obj c) ≫ 𝟙 _ ≫ F.map (𝟙 c) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _ := by
+    rw [F.map_id]
+    simp
+  exact (congrArg (· ≫ m) (cancel a)).trans ((Category.id_comp m).trans
+    ((congrArg (m ≫ ·) (cancel b)).trans (Category.comp_id m)).symm)
+
+/-- A stack equivalence induces an equivalence of inertia stacks. The forward and inverse
+morphisms are the inertia maps of the given equivalence and its inverse. -/
+def mapEquivalence (X Y : StackInGroupoids.{u})
+    (e : Bicategory.Equivalence X.toSchPseudofunctor Y.toSchPseudofunctor) :
+    Bicategory.Equivalence (inertia X).toSchPseudofunctor (inertia Y).toSchPseudofunctor :=
+  Bicategory.Equivalence.mkOfAdjointifyCounit
+    ((mapId X).symm ≪≫ (mapCongr (X := X) (Y := X) e.unit) ≪≫
+      mapComp (X := X) (Y := Y) (Z := X) e.hom e.inv)
+    ((mapComp (X := Y) (Y := X) (Z := Y) e.inv e.hom).symm ≪≫
+      mapCongr (X := Y) (Y := Y) e.counit ≪≫ mapId Y)
 
 /-! ### Comparison with the base change of the inertia -/
 
