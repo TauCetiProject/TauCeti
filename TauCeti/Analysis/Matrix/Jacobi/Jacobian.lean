@@ -561,8 +561,6 @@ private theorem jacobiSpectralChart_lintegrand_eq (n : ℕ)
       g (jacobiSpectralMomentMap n y) =
         h ((jacobiSpectralCoordEquiv n).symm y) /
           ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
-    (hGpos : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
-      0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
     (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)) (hp : p ∈ jacobiDomain n) :
     ENNReal.ofReal |(fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n p)).det| *
         g (jacobiMomentMap n (jacobiCoordEquiv n p)) =
@@ -580,7 +578,7 @@ private theorem jacobiSpectralChart_lintegrand_eq (n : ℕ)
     (jacobiSpectralMomentMap_jacobiSpectralChart hp).symm
   rw [hΦG, hgG _ hys, MeasurableEquiv.symm_apply_apply]
   rw [div_eq_mul_inv, mul_left_comm, mul_comm (h s), ← div_eq_mul_inv,
-    ← ENNReal.ofReal_div_of_pos (hGpos _ hys),
+    ← ENNReal.ofReal_div_of_pos (jacobiSpectralMomentMap_abs_det_pos n _ hys),
     jacobiSpectralChart_jacobian_ratio n p hp]
 
 /-- Transport the spectral moment-map integral to spectral coordinates. -/
@@ -589,9 +587,7 @@ private theorem lintegral_jacobiSpectralMomentMap_eq (n : ℕ)
     (g : (Fin (2 * n + 1) → ℝ) → ℝ≥0∞)
     (hgG : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
       g (jacobiSpectralMomentMap n y) = h ((jacobiSpectralCoordEquiv n).symm y) /
-        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
-    (hGpos : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
-      0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|) :
+        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|) :
     ∫⁻ y in jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
       ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| *
         g (jacobiSpectralMomentMap n y) =
@@ -603,7 +599,8 @@ private theorem lintegral_jacobiSpectralMomentMap_eq (n : ℕ)
         h ((jacobiSpectralCoordEquiv n).symm y) := by
       refine setLIntegral_congr_fun hUS fun y hy => ?_
       rw [hgG y hy]
-      exact ENNReal.mul_div_cancel (ENNReal.ofReal_pos.mpr (hGpos y hy)).ne'
+      exact ENNReal.mul_div_cancel
+        (ENNReal.ofReal_pos.mpr (jacobiSpectralMomentMap_abs_det_pos n y hy)).ne'
         ENNReal.ofReal_ne_top
     _ = _ := by
       simpa only [MeasurableEquiv.symm_apply_apply] using
@@ -617,9 +614,7 @@ private theorem lintegral_jacobiMomentMap_eq (n : ℕ)
     (g : (Fin (2 * n + 1) → ℝ) → ℝ≥0∞)
     (hgG : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
       g (jacobiSpectralMomentMap n y) = h ((jacobiSpectralCoordEquiv n).symm y) /
-        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
-    (hGpos : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
-      0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|) :
+        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|) :
     ∫⁻ y in jacobiCoordEquiv n '' jacobiDomain n,
       ENNReal.ofReal |(fderiv ℝ (jacobiMomentMap n) y).det| *
         g (jacobiMomentMap n y) =
@@ -637,7 +632,7 @@ private theorem lintegral_jacobiMomentMap_eq (n : ℕ)
           h (jacobiSpectralChart n ((jacobiCoordEquiv n).symm y)) := by
       refine setLIntegral_congr_fun hUJ fun y hy => ?_
       rcases hy with ⟨p, hp, rfl⟩
-      simpa using jacobiSpectralChart_lintegrand_eq n h g hgG hGpos p hp
+      simpa using jacobiSpectralChart_lintegrand_eq n h g hgG p hp
     _ = _ := by
       simpa only [MeasurableEquiv.symm_apply_apply] using
         ((measurePreserving_jacobiCoordEquiv n).setLIntegral_comp_emb
@@ -679,10 +674,8 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_jacobiSpectralDomain (n : ℕ)
       intro y hy
       dsimp [g]
       rw [(injOn_jacobiSpectralMomentMap n).leftInvOn_invFunOn hy]
-  have hGpos : ∀ y ∈ US, 0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| :=
-    jacobiSpectralMomentMap_abs_det_pos n
-  have hRHS := lintegral_jacobiSpectralMomentMap_eq n h g hgG hGpos
-  have hLHS := lintegral_jacobiMomentMap_eq n h g hgG hGpos
+  have hRHS := lintegral_jacobiSpectralMomentMap_eq n h g hgG
+  have hLHS := lintegral_jacobiMomentMap_eq n h g hgG
   have himage : jacobiMomentMap n '' UJ = jacobiSpectralMomentMap n '' US := by
     simpa [UJ, US, eJ, eS] using image_jacobiMomentMap_eq_image_jacobiSpectralMomentMap n
   have hBetween := lintegral_abs_det_fderiv_mul_eq_of_image_eq volume
