@@ -50,6 +50,8 @@ case.
   smooth representation into `smoothVectors`.
 * `Representation.IntertwiningMap.restrictSmoothVectors`: restriction of an intertwining map to
   `smoothVectors`.
+* `Representation.Equiv.restrictSmoothVectors`: restriction of an equivalence of representations to
+  `smoothVectors`.
 * `Representation.invariantsSmoothVectorsEquiv ρ hU`: for an open subgroup `U`, the
   `U`-invariants of `V^∞` are the `U`-invariants of `V`.
 
@@ -662,6 +664,48 @@ theorem IntertwiningMap.restrictSmoothVectors_comp {U : Type*} [AddCommMonoid U]
     {τ : Representation A G U} (g : σ.IntertwiningMap τ) (f : ρ.IntertwiningMap σ) :
     (g.comp f).restrictSmoothVectors = g.restrictSmoothVectors.comp f.restrictSmoothVectors :=
   IntertwiningMap.ext <| LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+
+/-- **An equivalence of representations restricts to the smooth vectors.** -/
+def Equiv.restrictSmoothVectors (e : ρ.Equiv σ) :
+    ρ.smoothVectors.toRepresentation.Equiv σ.smoothVectors.toRepresentation :=
+  e.ofSubrepresentations ρ.smoothVectors σ.smoothVectors <| le_antisymm
+    (Submodule.map_le_iff_le_comap.2 fun _ ↦ e.toIntertwiningMap.apply_mem_smoothVectors)
+    fun w hw ↦ ⟨e.symm w, e.symm.toIntertwiningMap.apply_mem_smoothVectors hw,
+      e.apply_symm_apply w⟩
+
+/-- Coercing `e.restrictSmoothVectors v` to the ambient module evaluates `e` on `v`. -/
+@[simp]
+theorem Equiv.coe_restrictSmoothVectors_apply (e : ρ.Equiv σ) (v : ρ.smoothVectors.toSubmodule) :
+    ((e.restrictSmoothVectors v : σ.smoothVectors.toSubmodule) : W) = e v :=
+  e.coe_ofSubrepresentations_apply _ v
+
+/-- The intertwining map underlying the restriction of an equivalence to the smooth vectors is the
+restriction of the underlying intertwining map. -/
+@[simp]
+theorem Equiv.toIntertwiningMap_restrictSmoothVectors (e : ρ.Equiv σ) :
+    e.restrictSmoothVectors.toIntertwiningMap = e.toIntertwiningMap.restrictSmoothVectors :=
+  IntertwiningMap.ext <| LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+
+/-- Restricting to the smooth vectors commutes with inverting an equivalence. -/
+@[simp]
+theorem Equiv.restrictSmoothVectors_symm (e : ρ.Equiv σ) :
+    e.restrictSmoothVectors.symm = e.symm.restrictSmoothVectors :=
+  Equiv.ext <| funext fun w ↦ Subtype.ext <|
+    (e.coe_ofSubrepresentations_symm_apply _ w).trans <| by simp
+
+/-- Restricting the identity equivalence to the smooth vectors yields the identity. -/
+@[simp]
+theorem Equiv.restrictSmoothVectors_refl (ρ : Representation A G V) :
+    (Equiv.refl ρ).restrictSmoothVectors = Equiv.refl _ :=
+  Equiv.ext <| funext fun _ ↦ Subtype.ext <| by simp
+
+/-- Restricting to the smooth vectors commutes with composing equivalences. -/
+@[simp]
+theorem Equiv.restrictSmoothVectors_trans {U : Type*} [AddCommMonoid U] [Module A U]
+    {τ : Representation A G U} (e : ρ.Equiv σ) (e' : σ.Equiv τ) :
+    (e.trans e').restrictSmoothVectors =
+      e.restrictSmoothVectors.trans e'.restrictSmoothVectors :=
+  Equiv.ext <| funext fun _ ↦ Subtype.ext <| by simp
 
 /-- A representation is smooth exactly when every vector is fixed by an open subgroup. -/
 theorem isSmooth_iff_exists_openSubgroup :
