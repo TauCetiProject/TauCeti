@@ -54,9 +54,6 @@ The module structure is given as a ring homomorphism from `R{F}` to the additive
 
 * J. S. Milne, *Algebraic Groups*, course notes iAG, version 2.00 (2015), Example 15.40 and
   formulas (106)–(107).
-* B. Conrad, *The structure of solvable groups over general fields*, Autour des schémas en
-  groupes II, Panoramas et Synthèses 46, Soc. Math. France (2015), 159–192, proof of
-  Proposition 4.1.
 -/
 
 public section
@@ -130,6 +127,7 @@ theorem coe_primitiveTwistedEnd_apply (hF : ∀ a : R, (ofAdd 1 : Multiplicative
   rfl
 
 /-- The constant `c` of `R{F}` acts on the primitive elements by scalar multiplication. -/
+@[simp]
 theorem primitiveTwistedEnd_C (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
     (hR : (p : R) = 0) (c : R) (a : Coalgebra.skewPrimitive R (1 : H) 1) :
     primitiveTwistedEnd p H hF hR (C c) a = c • a :=

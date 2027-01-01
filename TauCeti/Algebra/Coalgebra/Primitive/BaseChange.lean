@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.Flat.Basic
@@ -19,11 +20,12 @@ If `a` is a `(g, h)`-skew-primitive element of an `R`-coalgebra `C`, then `1 ⊗
 `R`-algebra `A`. In particular primitive elements of a bialgebra stay primitive after extension
 of scalars. No flatness is needed for this.
 
-If `A` is flat over the ring `R` and the counits of `g` and `h` are one, every skew-primitive
-element of `A ⊗[R] C` arises in this way: the map `A ⊗[R] P → A ⊗[R] C`, for `P` the module of
-skew-primitive elements, is injective with image the skew-primitive elements of `A ⊗[R] C`. The
-skew-primitive elements are the equalizer of two linear maps, and base change along a flat algebra
-preserves equalizers. For a commutative Hopf algebra `H` over a field `k`, this says that the
+If `A` is flat over the ring `R`, every skew-primitive element of `A ⊗[R] C` arises in this way:
+the map `A ⊗[R] P → A ⊗[R] C`, for `P` the module of skew-primitive elements, is injective with
+image the skew-primitive elements of `A ⊗[R] C`. The skew-primitive elements are the equalizer of
+two linear maps, and base change along a flat algebra preserves equalizers. When the counits of
+`g` and `h` are one, they are already the equalizer of the comultiplication and of
+`x ↦ g ⊗ x + x ⊗ h`. For a commutative Hopf algebra `H` over a field `k`, this says that the
 homomorphisms to `𝔾ₐ` of the group with coordinate ring `H` are compatible with extension of the
 ground field: `A ⊗[k] P(H) = P(A ⊗[k] H)` for every `k`-algebra `A`.
 
@@ -79,8 +81,10 @@ end Bialgebra.IsPrimitiveElem
 
 namespace Coalgebra
 
-variable {R A C : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup C] [Module R C]
-  [Coalgebra R C] {g h : C}
+section Equalizer
+
+variable {R C : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [IsCancelAdd C] {g h : C}
 
 /-- If the counits of `g` and `h` are one, the `(g, h)`-skew-primitive elements form the equalizer
 of the comultiplication and of the linear map `x ↦ g ⊗ x + x ⊗ h`. -/
@@ -90,47 +94,64 @@ theorem skewPrimitive_eq_eqLocus (hg : counit (R := R) g = 1) (hh : counit (R :=
   ext a
   simp [isSkewPrimitiveElem_iff_comul_eq_tmul_add_tmul hg hh]
 
+end Equalizer
+
+variable {R A C : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup C] [Module R C]
+  [Coalgebra R C] {g h : C}
+
+/-- The `(g, h)`-skew-primitive elements are the equalizer of `x ↦ (ε x, Δ x)` and
+`x ↦ (0, g ⊗ x + x ⊗ h)`. -/
+private theorem skewPrimitive_eq_eqLocus_prod {S D : Type*} [CommSemiring S] [AddCommMonoid D]
+    [Module S D] [Coalgebra S D] (g h : D) :
+    skewPrimitive S g h = LinearMap.eqLocus ((counit (R := S) (A := D)).prod comul)
+      ((0 : D →ₗ[S] S).prod (TensorProduct.mk S D D g + (TensorProduct.mk S D D).flip h)) := by
+  ext a
+  simp [isSkewPrimitiveElem_iff]
+
 variable (A) in
-/-- **Flat base change of skew-primitive elements.** If `A` is a flat `R`-algebra and the counits
-of `g` and `h` are one, the `(1 ⊗ g, 1 ⊗ h)`-skew-primitive elements of `A ⊗[R] C` are the
-`A`-linear combinations of the `1 ⊗ a` for `(g, h)`-skew-primitive `a`. -/
-theorem baseChange_skewPrimitive [Module.Flat R A] (hg : counit (R := R) g = 1)
-    (hh : counit (R := R) h = 1) :
+/-- **Flat base change of skew-primitive elements.** If `A` is a flat `R`-algebra, the
+`(1 ⊗ g, 1 ⊗ h)`-skew-primitive elements of `A ⊗[R] C` are the `A`-linear combinations of the
+`1 ⊗ a` for `(g, h)`-skew-primitive `a`. -/
+theorem baseChange_skewPrimitive [Module.Flat R A] :
     (skewPrimitive R g h).baseChange A = skewPrimitive A ((1 : A) ⊗ₜ[R] g) ((1 : A) ⊗ₜ[R] h) := by
-  have hg' : counit (R := A) ((1 : A) ⊗ₜ[R] g) = 1 := by simp [hg]
-  have hh' : counit (R := A) ((1 : A) ⊗ₜ[R] h) = 1 := by simp [hh]
   set e := TensorProduct.AlgebraTensorModule.distribBaseChange R A C C
-  -- Up to the identification `e`, the two maps for `A ⊗[R] C` are the base changes of those
+  -- Up to the identification `e'`, the two maps for `A ⊗[R] C` are the base changes of those
   -- for `C`.
-  have h₁ : comul (R := A) (A := A ⊗[R] C) =
-      e.toLinearMap ∘ₗ (comul (R := R) (A := C)).baseChange A :=
-    TauCeti.Coalgebra.baseChange_comul A
-  have h₂ : TensorProduct.mk A (A ⊗[R] C) (A ⊗[R] C) ((1 : A) ⊗ₜ[R] g) +
-      (TensorProduct.mk A (A ⊗[R] C) (A ⊗[R] C)).flip ((1 : A) ⊗ₜ[R] h) =
-      e.toLinearMap ∘ₗ
-        (TensorProduct.mk R C C g + (TensorProduct.mk R C C).flip h).baseChange A := by
+  set e' := (TensorProduct.prodRight R A A R (C ⊗[R] C)).trans
+    ((TensorProduct.AlgebraTensorModule.rid R A A).prodCongr e)
+  have h₁ : (counit (R := A) (A := A ⊗[R] C)).prod comul =
+      e'.toLinearMap ∘ₗ ((counit (R := R) (A := C)).prod comul).baseChange A := by
+    rw [TauCeti.Coalgebra.baseChange_comul A]
     ext x
-    simp [e]
-  rw [skewPrimitive_eq_eqLocus hg hh, LinearMap.eqLocus_eq_ker_sub, ← LinearMap.ker_baseChange,
-    skewPrimitive_eq_eqLocus hg' hh', h₁, h₂, LinearMap.baseChange_sub]
+    · simp [e', TauCeti.Coalgebra.baseChange_counit_eq_rid]
+    · simp [e', e]
+  have h₂ : (0 : A ⊗[R] C →ₗ[A] A).prod
+      (TensorProduct.mk A (A ⊗[R] C) (A ⊗[R] C) ((1 : A) ⊗ₜ[R] g) +
+        (TensorProduct.mk A (A ⊗[R] C) (A ⊗[R] C)).flip ((1 : A) ⊗ₜ[R] h)) =
+      e'.toLinearMap ∘ₗ ((0 : C →ₗ[R] R).prod
+        (TensorProduct.mk R C C g + (TensorProduct.mk R C C).flip h)).baseChange A := by
+    ext x
+    · simp [e']
+    · simp [e', e, TensorProduct.tmul_add]
+  rw [skewPrimitive_eq_eqLocus_prod, LinearMap.eqLocus_eq_ker_sub, ← LinearMap.ker_baseChange,
+    skewPrimitive_eq_eqLocus_prod, h₁, h₂, LinearMap.baseChange_sub]
   ext y
-  simp [sub_eq_zero, - map_add, e.injective.eq_iff]
+  simp [sub_eq_zero, - map_add, e'.injective.eq_iff]
 
 variable (A) in
 /-- **Flat base change of skew-primitive elements**, as a linear equivalence: if `A` is a flat
-`R`-algebra and the counits of `g` and `h` are one, then `a ⊗ x ↦ a ⊗ x` identifies `A ⊗[R] P` with
-the `(1 ⊗ g, 1 ⊗ h)`-skew-primitive elements of `A ⊗[R] C`, where `P` is the module of
+`R`-algebra, then `a ⊗ x ↦ a ⊗ x` identifies `A ⊗[R] P` with the
+`(1 ⊗ g, 1 ⊗ h)`-skew-primitive elements of `A ⊗[R] C`, where `P` is the module of
 `(g, h)`-skew-primitive elements of `C`. -/
-noncomputable def skewPrimitiveBaseChangeEquiv [Module.Flat R A] (hg : counit (R := R) g = 1)
-    (hh : counit (R := R) h = 1) :
+noncomputable def skewPrimitiveBaseChangeEquiv [Module.Flat R A] :
     A ⊗[R] skewPrimitive R g h ≃ₗ[A] skewPrimitive A ((1 : A) ⊗ₜ[R] g) ((1 : A) ⊗ₜ[R] h) :=
   (Submodule.toBaseChange.toLinearEquiv A _).trans
-    (LinearEquiv.ofEq _ _ (baseChange_skewPrimitive A hg hh))
+    (LinearEquiv.ofEq _ _ (baseChange_skewPrimitive A))
 
 @[simp]
-theorem coe_skewPrimitiveBaseChangeEquiv_tmul [Module.Flat R A] (hg : counit (R := R) g = 1)
-    (hh : counit (R := R) h = 1) (a : A) (x : skewPrimitive R g h) :
-    (skewPrimitiveBaseChangeEquiv A hg hh (a ⊗ₜ x) : A ⊗[R] C) = a ⊗ₜ (x : C) :=
+theorem coe_skewPrimitiveBaseChangeEquiv_tmul [Module.Flat R A] (a : A)
+    (x : skewPrimitive R g h) :
+    (skewPrimitiveBaseChangeEquiv A (a ⊗ₜ x) : A ⊗[R] C) = a ⊗ₜ (x : C) :=
   (rfl)
 
 end Coalgebra
@@ -146,7 +167,7 @@ the `A`-linear combinations of the `1 ⊗ a` for primitive `a`. -/
 theorem baseChange_primitive [Module.Flat R A] :
     (Coalgebra.skewPrimitive R (1 : H) 1).baseChange A =
       Coalgebra.skewPrimitive A (1 : A ⊗[R] H) 1 :=
-  Coalgebra.baseChange_skewPrimitive A counit_one counit_one
+  Coalgebra.baseChange_skewPrimitive A
 
 variable (A) in
 /-- **Flat base change of primitive elements**, as a linear equivalence: if `A` is a flat
@@ -155,7 +176,7 @@ variable (A) in
 noncomputable def primitiveBaseChangeEquiv [Module.Flat R A] :
     A ⊗[R] Coalgebra.skewPrimitive R (1 : H) 1 ≃ₗ[A]
       Coalgebra.skewPrimitive A (1 : A ⊗[R] H) 1 :=
-  Coalgebra.skewPrimitiveBaseChangeEquiv A counit_one counit_one
+  Coalgebra.skewPrimitiveBaseChangeEquiv A
 
 @[simp]
 theorem coe_primitiveBaseChangeEquiv_tmul [Module.Flat R A] (a : A)
