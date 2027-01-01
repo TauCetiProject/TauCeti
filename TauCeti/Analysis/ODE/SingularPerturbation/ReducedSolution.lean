@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.SingularPerturbation.CriticalManifold
 public import TauCeti.Analysis.ODE.SingularPerturbation.InvariantGraph
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.ODE.ContinuousDependence
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 import TauCeti.Analysis.ODE.Propagator.Perturbation
@@ -60,6 +61,42 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {f : E × F × ℝ → E} {g : E × F × ℝ → F} {h : E → F} {x₀ : ℝ → E} {U : Set E} {a b : ℝ}
+
+/-- Along the reduced solution the critical manifold is `C¹` in time, and the reduced curve is
+Lipschitz. -/
+theorem exists_hasDerivWithinAt_criticalManifold_comp (hf : Continuous f)
+    (hh : ContDiffOn ℝ 1 h U)
+    (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc a b))
+    (hx₀U : ∀ t ∈ Icc a b, x₀ t ∈ U) :
+    ∃ k' : ℝ → F, ∃ N ≥ (0 : ℝ), ContinuousOn k' (Icc a b) ∧
+      (∀ t ∈ Icc a b, HasDerivWithinAt (fun t ↦ h (x₀ t)) (k' t) (Icc a b) t ∧ ‖k' t‖ ≤ N) ∧
+      ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+        ‖((x₀ t, h (x₀ t), 0) : E × F × ℝ) - (x₀ s, h (x₀ s), 0)‖ ≤ N * |t - s| := by
+  rcases le_or_gt b a with hab | hab
+  · have hs : (Icc a b).Subsingleton := subsingleton_Icc_of_ge hab
+    refine ⟨0, 0, le_rfl, continuousOn_const, fun t _ ↦ ⟨?_, by simp⟩, fun s hs' t ht ↦ ?_⟩
+    · simpa using (HasFDerivWithinAt.of_subsingleton (f' := 0) hs).hasDerivWithinAt
+    · simp [hs hs' ht]
+  have hx₀c : ContinuousOn x₀ (Icc a b) := hx₀.continuousOn
+  have hfc : ContinuousOn (fun t ↦ f (x₀ t, h (x₀ t), 0)) (Icc a b) :=
+    hf.comp_continuousOn (hx₀c.prodMk ((hh.continuousOn.comp hx₀c hx₀U).prodMk continuousOn_const))
+  have hud : UniqueDiffOn ℝ (Icc a b) := uniqueDiffOn_Icc hab
+  have hx₀1 : ContDiffOn ℝ 1 x₀ (Icc a b) := (contDiffOn_one_iff_derivWithin hud).2
+    ⟨fun t ht ↦ (hx₀ t ht).differentiableWithinAt,
+      hfc.congr fun t ht ↦ (hx₀ t ht).derivWithin (hud t ht)⟩
+  have hk : ContDiffOn ℝ 1 (fun t ↦ h (x₀ t)) (Icc a b) := hh.comp hx₀1 hx₀U
+  have hk'c := hk.continuousOn_derivWithin hud le_rfl
+  obtain ⟨N₁, hN₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hfc
+  obtain ⟨N₂, hN₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hk'c
+  have hk (t : ℝ) (ht : t ∈ Icc a b) :=
+    (hk.differentiableOn one_ne_zero t ht).hasDerivWithinAt
+  refine ⟨_, max (max N₁ N₂) 0, le_max_right _ _, hk'c, fun t ht ↦ ⟨hk t ht,
+    (hN₂ t ht).trans ((le_max_right _ _).trans (le_max_left _ _))⟩, fun s hs t ht ↦ ?_⟩
+  exact (convex_Icc a b).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun t ht ↦ (hx₀ t ht).prodMk ((hk t ht).prodMk (hasDerivWithinAt_const t _ (0 : ℝ))))
+    (fun t ht ↦ norm_prod_le_iff.2 ⟨(hN₁ t ht).trans ((le_max_left _ _).trans (le_max_left _ _)),
+      norm_prod_le_iff.2 ⟨(hN₂ t ht).trans ((le_max_right _ _).trans (le_max_left _ _)),
+        norm_zero.trans_le (le_max_right _ _)⟩⟩) hs ht
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- Adjoining `ε ∈ [0, δ]` to a point of a closed ball of radius `δ` gives a point of the closed

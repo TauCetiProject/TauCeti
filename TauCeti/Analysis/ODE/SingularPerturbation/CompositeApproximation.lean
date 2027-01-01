@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.ODE.SingularPerturbation.CriticalManifold
 public import TauCeti.Analysis.ODE.SingularPerturbation.InvariantGraph
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.MeanValue.SecondDifference
 import TauCeti.Analysis.Normed.Algebra.Exponential.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall.Bootstrap
 import TauCeti.Analysis.ODE.LyapunovStability.ExponentialConvergence
 import TauCeti.Analysis.ODE.SingularPerturbation.InitialLayer
+import TauCeti.Analysis.ODE.SingularPerturbation.ReducedSolution
 import TauCeti.Analysis.ODE.SingularPerturbation.SlowlyVarying
 import TauCeti.Analysis.ODE.SingularPerturbation.Tikhonov
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -77,42 +77,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {f : E × F × ℝ → E} {g : E × F × ℝ → F} {h : E → F} {x₀ : ℝ → E} {Y : ℝ → F}
   {U : Set E} {T : ℝ}
-
-/-- Along the reduced solution the critical manifold is `C¹` in time, and the reduced curve is
-Lipschitz. -/
-private theorem exists_hasDerivWithinAt_criticalManifold_comp (hf : Continuous f)
-    (hh : ContDiffOn ℝ 1 h U)
-    (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
-    (hx₀U : ∀ t ∈ Icc 0 T, x₀ t ∈ U) :
-    ∃ k' : ℝ → F, ∃ N ≥ (0 : ℝ), ContinuousOn k' (Icc 0 T) ∧
-      (∀ t ∈ Icc 0 T, HasDerivWithinAt (fun t ↦ h (x₀ t)) (k' t) (Icc 0 T) t ∧ ‖k' t‖ ≤ N) ∧
-      ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
-        ‖((x₀ t, h (x₀ t), 0) : E × F × ℝ) - (x₀ s, h (x₀ s), 0)‖ ≤ N * |t - s| := by
-  rcases le_or_gt T 0 with hT | hT
-  · have hs : (Icc 0 T).Subsingleton := subsingleton_Icc_of_ge hT
-    refine ⟨0, 0, le_rfl, continuousOn_const, fun t _ ↦ ⟨?_, by simp⟩, fun s hs' t ht ↦ ?_⟩
-    · simpa using (HasFDerivWithinAt.of_subsingleton (f' := 0) hs).hasDerivWithinAt
-    · simp [hs hs' ht]
-  have hx₀c : ContinuousOn x₀ (Icc 0 T) := hx₀.continuousOn
-  have hfc : ContinuousOn (fun t ↦ f (x₀ t, h (x₀ t), 0)) (Icc 0 T) :=
-    hf.comp_continuousOn (hx₀c.prodMk ((hh.continuousOn.comp hx₀c hx₀U).prodMk continuousOn_const))
-  have hud : UniqueDiffOn ℝ (Icc 0 T) := uniqueDiffOn_Icc hT
-  have hx₀1 : ContDiffOn ℝ 1 x₀ (Icc 0 T) := (contDiffOn_one_iff_derivWithin hud).2
-    ⟨fun t ht ↦ (hx₀ t ht).differentiableWithinAt,
-      hfc.congr fun t ht ↦ (hx₀ t ht).derivWithin (hud t ht)⟩
-  have hk : ContDiffOn ℝ 1 (fun t ↦ h (x₀ t)) (Icc 0 T) := hh.comp hx₀1 hx₀U
-  have hk'c := hk.continuousOn_derivWithin hud le_rfl
-  obtain ⟨N₁, hN₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hfc
-  obtain ⟨N₂, hN₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hk'c
-  have hk (t : ℝ) (ht : t ∈ Icc 0 T) :=
-    (hk.differentiableOn one_ne_zero t ht).hasDerivWithinAt
-  refine ⟨_, max (max N₁ N₂) 0, le_max_right _ _, hk'c, fun t ht ↦ ⟨hk t ht,
-    (hN₂ t ht).trans ((le_max_right _ _).trans (le_max_left _ _))⟩, fun s hs t ht ↦ ?_⟩
-  exact (convex_Icc 0 T).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (fun t ht ↦ (hx₀ t ht).prodMk ((hk t ht).prodMk (hasDerivWithinAt_const t _ (0 : ℝ))))
-    (fun t ht ↦ norm_prod_le_iff.2 ⟨(hN₁ t ht).trans ((le_max_left _ _).trans (le_max_left _ _)),
-      norm_prod_le_iff.2 ⟨(hN₂ t ht).trans ((le_max_right _ _).trans (le_max_left _ _)),
-        norm_zero.trans_le (le_max_right _ _)⟩⟩) hs ht
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- The slow field near the reduced curve: `u`, `v` are the errors and `ℓ` the layer term. -/
@@ -186,8 +150,8 @@ private theorem exists_norm_fast_sub_composite_le
   have hε' : ‖ε‖ = ε := Real.norm_of_nonneg hε.1
   have h1 := (happ t ht).2 (x₀ t + u, h (x₀ t) + ℓ + v, ε) (by
       have := norm_add_le ℓ v
-      rw [mem_ball, dist_eq_norm, Prod.mk_sub_mk, Prod.mk_sub_mk, Prod.norm_def, Prod.norm_def,
-        max_lt_iff, max_lt_iff]
+      simp only [mem_ball, Prod.dist_eq, max_lt_iff]
+      simp only [dist_eq_norm]
       exact ⟨by simpa using hu.trans_lt (by linarith),
         by simpa [add_assoc] using this.trans_lt (by linarith),
         by simpa [hε'] using hε.2.trans_lt (by linarith)⟩)
@@ -228,34 +192,6 @@ private theorem exists_norm_fast_sub_le (hg : ∀ t ∈ Icc 0 T, ContDiffAt ℝ 
         g (x₀ t, h (x₀ t) + ℓ, 0) - fastJacobian g h (x₀ t) v) +
       (g (x₀ t, h (x₀ t) + ℓ, 0) - g (x₀ 0, h (x₀ 0) + ℓ, 0)) by abel]
   exact (norm_add_le _ _).trans (by linarith)
-
-/-- The fast Jacobian along the reduced curve is Lipschitz in time. -/
-private theorem exists_norm_fastJacobian_sub_le
-    (hg : ∀ t ∈ Icc 0 T, ContDiffAt ℝ 2 g (x₀ t, h (x₀ t), 0)) {N : ℝ}
-    (hP : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
-      ‖((x₀ t, h (x₀ t), 0) : E × F × ℝ) - (x₀ s, h (x₀ s), 0)‖ ≤ N * |t - s|) :
-    ∃ q : ℝ, ∀ t ∈ Icc 0 T, ∀ t' ∈ Icc 0 T,
-      ‖fastJacobian g h (x₀ t) - fastJacobian g h (x₀ t')‖ ≤ q * |t - t'| := by
-  have hPc := (LipschitzOnWith.of_dist_le' (s := Icc 0 T) (K := N)
-      (f := fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ)))
-      fun t ht a ha ↦ by
-        simpa only [dist_eq_norm, Real.norm_eq_abs] using hP a ha t ht).continuousOn
-  obtain ⟨K, δ, -, hK⟩ :=
-    (isCompact_Icc.image_of_continuousOn hPc).exists_lipschitzOnWith_cthickening
-    (f := fderiv ℝ g)
-    (forall_mem_image.2 fun t ht ↦
-      ((hg t ht).fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith)
-  let J := ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ
-  have hmem (t : ℝ) (ht : t ∈ Icc 0 T) := self_subset_cthickening (δ := δ) _
-    (mem_image_of_mem (fun t ↦ ((x₀ t, h (x₀ t), 0) : E × F × ℝ)) ht)
-  refine ⟨K * N * ‖J‖, fun t ht t' ht' ↦ ?_⟩
-  rw [fastJacobian_eq_fderiv_comp ((hg t ht).differentiableAt two_ne_zero),
-    fastJacobian_eq_fderiv_comp ((hg t' ht').differentiableAt two_ne_zero),
-    ← ContinuousLinearMap.sub_comp]
-  calc _ ≤ K * (N * |t - t'|) * ‖J‖ := (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
-        gcongr
-        exact (hK.norm_sub_le (hmem t ht) (hmem t' ht')).trans (by gcongr; exact hP t' ht' t ht))
-    _ = _ := by ring
 
 /-- The equation for the fast error `v = y - h (x₀) - (Y (· / ε) - h (x₀ 0))`: it is a linear
 equation with the coefficient `A`, any family of operators, and a remainder. -/
