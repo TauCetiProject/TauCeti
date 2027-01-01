@@ -54,7 +54,7 @@ theorem stabilizerHopfIdeal_corestrictStandardComodule_le_ker_iff
   let _ := corestrictStandardComodule k m φ
   rw [Comodule.stabilizerHopfIdeal_le_ker_iff,
     ← (TensorProduct.piScalarRight k A A (Fin m)).injective.eq_iff,
-    piScalarRight_endOfPoint_corestrictStandardComodule, TensorProduct.piScalarRight_one_tmul]
+    piScalarRight_endOfPoint_eq_matrixHom_mulVec, TensorProduct.piScalarRight_one_tmul]
 
 /-- **Points of the stabilizer of a vector.** Let `φ : O(GLₘ) → O(GLₙ)` be a representation of `GLₙ`
 on `kᵐ`, and let `e` be a closed immersion of `Spec H` into `GLₙ` whose image is the

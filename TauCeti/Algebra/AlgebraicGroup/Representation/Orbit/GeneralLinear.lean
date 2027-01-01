@@ -36,8 +36,9 @@ reductive.
 * `exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range`, in the namespace
   `TauCeti.GeneralLinear.ClosedImmersion`: a linearly reductive closed subgroup of `GLₙ` is the
   stabilizer of a vector of some `kᵐ` with closed orbit.
-* `TauCeti.GeneralLinear.ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range`: over
-  `ℚ`, it is the stabilizer of a rational vector whose orbit under `GLₙ(ℝ)` is closed.
+* `TauCeti.GeneralLinear.ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range`: over a
+  field `k` with a homomorphism to `ℝ`, it is the stabilizer of a vector over `k` whose orbit under
+  `GLₙ(ℝ)` is closed.
 
 ## References
 
@@ -81,7 +82,7 @@ theorem isClosed_range_matrixHom_mulVec_of_isAlgClosed {k : Type*} [CommRing k] 
         e (Comodule.endOfPoint (Fin m → k) (generalLinearToPoint (R := k) n g).ofConv
           (1 ⊗ₜ[k] w)) := by
     rw [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
-      piScalarRight_endOfPoint_corestrictStandardComodule, TensorProduct.piScalarRight_one_tmul]
+      piScalarRight_endOfPoint_eq_matrixHom_mulVec, TensorProduct.piScalarRight_one_tmul]
   have h := e.toHomeomorph.isClosed_image.2 (Comodule.isClosed_range_endOfPoint_tmul (K := K) hw)
   rw [← hsurj.range_comp, ← Set.range_comp] at h
   simp_rw [he]
@@ -117,26 +118,26 @@ theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_ran
     Comodule.isClosed_range_comap_orbitCoordinates_map_iff hf]
   exact ⟨by rw [hw]; exact (HopfIdeal.kerOfSurjective_toIdeal e.coord e.surjective).symm, hcl⟩
 
-/-- **Linearly reductive subgroups are stabilizers of vectors with closed real orbit.** Let `G` be a
-linearly reductive group over `ℚ` with a closed immersion into `GLₙ`. There is a rational vector `w`
-in a representation of `GLₙ` on some `ℚᵐ` such that the points of `G` in every commutative
-`ℚ`-algebra are the matrices that fix `w`, and such that the orbit of `w` under `GLₙ(ℝ)` is
-closed. -/
-theorem ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range {H : Type v} [CommRing H]
-    [HopfAlgebra ℚ H] (e : ClosedImmersion ℚ H) (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℚ H) :
-    ∃ (m : ℕ) (φ : coordinateHopfAlgebra ℚ m →ₐc[ℚ] coordinateHopfAlgebra ℚ e.dim)
-      (w : Fin m → ℚ),
-      (∀ (A : Type w) [CommRing A] [Algebra ℚ A] (g : GL (Fin e.dim) A),
+/-- **Linearly reductive subgroups are stabilizers of vectors with closed real orbit.** Let `k` be a
+field with a homomorphism to `ℝ`, for instance `ℚ`, and let `G` be a linearly reductive group over
+`k` with a closed immersion into `GLₙ`. There is a vector `w` in a representation of `GLₙ` on some
+`kᵐ` such that the points of `G` in every commutative `k`-algebra are the matrices that fix `w`, and
+such that the orbit of `w` under `GLₙ(ℝ)` is closed. -/
+theorem ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range {k : Type u} [Field k]
+    [Algebra k ℝ] {H : Type v} [CommRing H] [HopfAlgebra k H] (e : ClosedImmersion k H)
+    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
+    ∃ (m : ℕ) (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k e.dim)
+      (w : Fin m → k),
+      (∀ (A : Type w) [CommRing A] [Algebra k A] (g : GL (Fin e.dim) A),
         g ∈ Set.range (e.onPoints A) ↔ (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ
-          (algebraMap ℚ A ∘ w) = algebraMap ℚ A ∘ w) ∧
+          (algebraMap k A ∘ w) = algebraMap k A ∘ w) ∧
       IsClosed (Set.range fun g ↦
-        (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w)) := by
+        (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap k ℝ ∘ w)) := by
   obtain ⟨m, φ, w, hker, hcl⟩ := e.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range hH
   refine ⟨m, φ, w, fun A _ _ g ↦ e.mem_range_onPoints_iff_mulVec_eq φ w hker g,
     isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ ?_⟩
-  have hw : Complex.ofReal ∘ (algebraMap ℚ ℝ ∘ w) = algebraMap ℚ ℂ ∘ w := by
-    ext
-    simp
+  have hw : Complex.ofReal ∘ (algebraMap k ℝ ∘ w) = algebraMap k ℂ ∘ w :=
+    funext fun i ↦ (IsScalarTower.algebraMap_apply k ℝ ℂ (w i)).symm
   rw [hw]
   exact isClosed_range_matrixHom_mulVec_of_isAlgClosed φ w hcl ℂ
 
