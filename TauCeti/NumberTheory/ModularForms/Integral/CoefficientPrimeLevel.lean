@@ -56,6 +56,20 @@ namespace TauCeti
 
 variable {N ℓ : ℕ} {R : Type*} [CommRing R]
 
+/-- A character `ω` modulo a prime `ℓ` lifting reduction modulo `ℓ` along `red` has order
+`ℓ - 1`, so `ω ^ i = 1` forces `ℓ - 1 ∣ i`. -/
+private theorem sub_one_dvd_of_pow_eq_one_of_forall_map_eq_val [Fact ℓ.Prime] {S : Type*}
+    [CommSemiring S] {ω : DirichletCharacter S ℓ} (red : S →+* R) [CharP R ℓ]
+    (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) {i : ℕ} (h : ω ^ i = 1) : ℓ - 1 ∣ i := by
+  have : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : ℓ.Prime).ne_one
+  -- a generator `u` of `(ZMod ℓ)ˣ` has `u ^ i = 1`, since its image in `R` is `red (ω u) ^ i`
+  obtain ⟨u, hu⟩ := IsCyclic.exists_generator (α := (ZMod ℓ)ˣ)
+  have hui : u ^ i = 1 := Units.ext <| (ZMod.castHom (dvd_refl ℓ) R).injective <| by
+    simp [ZMod.cast_eq_val, ← hω, ← MulChar.pow_apply_coe, h]
+  rw [← ZMod.card_units ℓ, ← Nat.card_eq_fintype_card,
+    ← orderOf_eq_card_of_forall_mem_zpowers hu]
+  exact orderOf_dvd_of_pow_eq_one hui
+
 /-- Removal of the factor `ωⁱ` of the nebentypus for any exponent `i`, in a weight `k' ≥ k`
 congruent to `k + i` modulo `ℓ - 1`. -/
 private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow_aux
@@ -72,17 +86,7 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul
       qExpansion 1 g = G.map (algebraMap _ ℂ) ∧ G.map red = F.map red := by
   have := Fact.mk hℓ
   by_cases hωi : ω ^ i = 1
-  · -- `ω` lifts reduction modulo `ℓ`, so it has order `ℓ - 1`, which then divides `i`
-    have : Nontrivial R := CharP.nontrivial_of_char_ne_one hℓ.ne_one
-    obtain ⟨u, hu⟩ := IsCyclic.exists_generator (α := (ZMod ℓ)ˣ)
-    have hui : u ^ i = 1 := Units.ext <| (ZMod.castHom (dvd_refl ℓ) R).injective <| by
-      rw [Units.val_pow_eq_pow_val, map_pow, ZMod.castHom_apply, ZMod.cast_eq_val, ← hω,
-        ← map_pow, ← MulChar.pow_apply_coe, hωi, MulChar.one_apply_coe, map_one, Units.val_one,
-        map_one]
-    have hdvd : ℓ - 1 ∣ i := by
-      rw [← ZMod.card_units ℓ, ← Nat.card_eq_fintype_card,
-        ← orderOf_eq_card_of_forall_mem_zpowers hu]
-      exact orderOf_dvd_of_pow_eq_one hui
+  · have hdvd : ℓ - 1 ∣ i := sub_one_dvd_of_pow_eq_one_of_forall_map_eq_val red hω hωi
     simp only [hωi, MulChar.ringHomComp_one, MulChar.toUnitHom_one, MonoidHom.one_comp] at hf
     refine ⟨k, Int.modEq_iff_dvd.mpr ?_, le_rfl, f, (mul_one χ) ▸ hf, F, hF, rfl⟩
     rw [add_sub_cancel_left, ← Nat.cast_one, ← Nat.cast_sub hℓ.one_le]
