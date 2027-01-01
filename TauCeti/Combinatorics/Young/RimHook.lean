@@ -900,16 +900,6 @@ theorem exists_isRimHook_rowLen_sub_eq {k : ℕ} {ℓ : Fin k → ℕ} (hk : 0 <
     (by simpa [ρ, show ¬ i0 + k < i0 by omega] using hend.2)
   exact ⟨μ, ν, isRimHook_of_constructed_rowLen hk hℓ hμ hν⟩
 
-/-- Along a rim hook, the inner row length drops by one less than the number of cells of the next
-row. -/
-theorem IsRimHook.rowLen_inner_succ_add (h : IsRimHook μ ν)
-    (hab : μ.rimHookRows ν = Finset.Icc a b) (hai : a ≤ i) (hib : i < b) :
-    ν.rowLen (i + 1) + (μ.rowLen (i + 1) - ν.rowLen (i + 1)) = ν.rowLen i + 1 := by
-  have hi := rowLen_lt_of_rimHookRows_eq_Icc hab hai (Nat.le_of_lt hib)
-  have hi' := rowLen_lt_of_rimHookRows_eq_Icc hab (Nat.le_succ_of_le hai) hib
-  have hle' : ν.rowLen (i + 1) ≤ μ.rowLen (i + 1) := Nat.le_of_lt hi'
-  rw [Nat.add_sub_of_le hle', h.rowLen_succ i hi hi']
-
 /-- The inner row lengths of a rim hook `μ / ν` occupying the rows from `a` to `b` inclusive are
 determined by the first inner row length `ν.rowLen a` and the successive numbers of cells. For
 `t ≤ b - a`, each step from row `a + s - 1` to row `a + s`, `1 ≤ s ≤ t`, lowers the inner row
@@ -925,7 +915,9 @@ theorem IsRimHook.rowLen_inner_add_sum (h : IsRimHook μ ν)
     have ht' : t ≤ b - a := Nat.le_of_succ_le ht
     have hle : a ≤ b := h.le_of_rimHookRows_eq_Icc hab
     have hib : a + t < b := by omega
-    have hstep := h.rowLen_inner_succ_add hab (Nat.le_add_right a t) hib
+    have hstep := h.rowLen_succ (a + t)
+      (rowLen_lt_of_rimHookRows_eq_Icc hab (Nat.le_add_right a t) hib.le)
+      (rowLen_lt_of_rimHookRows_eq_Icc hab (by omega) (by omega))
     have hpos : 1 ≤ μ.rowLen (a + t + 1) - ν.rowLen (a + t + 1) :=
       Nat.succ_le_of_lt (Nat.sub_pos_of_lt
         (rowLen_lt_of_rimHookRows_eq_Icc hab (by omega) (by omega)))
