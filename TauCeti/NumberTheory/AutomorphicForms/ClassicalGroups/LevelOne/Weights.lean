@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.ModEq
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 import Mathlib.Algebra.Ring.Int.Parity
+import TauCeti.Data.Sym.Basic
 
 /-!
 # Symmetric weight vectors for level-one classical groups
@@ -22,6 +23,11 @@ characterization gives the regularity condition of Chenevier–Taïbi, §1.2 and
 `TauCeti.ModularForm.ClassicalWeightVector.isRegular_iff_lt_of_two_mul_add_one_lt` restates it
 through the coordinates before the middle, which determine the vector.
 `TauCeti.ModularForm.ClassicalWeightVector.IsIntegral` says that all weights are integers.
+`TauCeti.ModularForm.ClassicalWeightVector.doubledWeights` is the multiset of doubled
+coordinates, which determines the vector; a regular vector has at most two zero coordinates, and
+at most one unless its length is divisible by four.
+`TauCeti.ModularForm.ClassicalWeightVector.ofDoubledWeights` constructs the vector from a multiset
+of integers symmetric under negation and of one parity, by sorting it.
 -/
 
 public section
@@ -256,6 +262,165 @@ theorem not_isIntegral_iff (hm : 0 < m) (w : ClassicalWeightVector m) :
   refine ⟨fun ⟨k, hk⟩ k' => ?_, fun h => ⟨⟨0, hm⟩, h _⟩⟩
   rw [Int.odd_iff] at hk ⊢
   rw [← w.doubledCoords_emod_two k k', hk]
+
+/-! ### The multiset of doubled weights -/
+
+/-- The doubled coordinates of a weight vector, forgetting their order. A weight vector is
+determined by this multiset (`doubledWeights_injective`). -/
+def doubledWeights (w : ClassicalWeightVector m) : Multiset ℤ :=
+  Finset.univ.val.map w.doubledCoords
+
+/-- The multiset of doubled weights is the image of the doubled coordinates. -/
+theorem doubledWeights_def (w : ClassicalWeightVector m) :
+    w.doubledWeights = Finset.univ.val.map w.doubledCoords := by
+  rw [doubledWeights]
+
+/-- A weight vector in `W_m` has `m` doubled weights, counted with multiplicity. -/
+@[simp]
+theorem card_doubledWeights (w : ClassicalWeightVector m) : w.doubledWeights.card = m := by
+  simp [doubledWeights]
+
+/-- `k` is a doubled weight exactly when it is a doubled coordinate. -/
+@[simp]
+theorem mem_doubledWeights {w : ClassicalWeightVector m} {k : ℤ} :
+    k ∈ w.doubledWeights ↔ ∃ i, w.doubledCoords i = k := by
+  simp [doubledWeights]
+
+/-- The multiplicity of a doubled weight is the number of coordinates taking that value. -/
+theorem count_doubledWeights (w : ClassicalWeightVector m) (k : ℤ) :
+    w.doubledWeights.count k = (Finset.univ.filter fun i ↦ w.doubledCoords i = k).card := by
+  rw [doubledWeights, Multiset.count_map, Finset.card_def, Finset.filter_val]
+  simp_rw [eq_comm]
+
+/-- The doubled coordinates of a weight vector, read as an unordered tuple, are the doubled
+weights. -/
+private theorem coe_ofFn_doubledCoords (w : ClassicalWeightVector m) :
+    ((Sym.ofFn w.doubledCoords : Sym ℤ m) : Multiset ℤ) = w.doubledWeights := by
+  rw [Sym.coe_ofFn, doubledWeights_def, Fin.univ_val_map]
+
+/-- The negated doubled coordinates of a weight vector, read as an unordered tuple, are the
+negated doubled weights. -/
+private theorem coe_ofFn_neg_doubledCoords (w : ClassicalWeightVector m) :
+    ((Sym.ofFn fun i ↦ -w.doubledCoords i : Sym ℤ m) : Multiset ℤ) =
+      w.doubledWeights.map Neg.neg := by
+  rw [← coe_ofFn_doubledCoords, ← Sym.coe_map, Sym.map_ofFn, Function.comp_def]
+
+/-- The doubled weights of a weight vector are symmetric under negation. -/
+@[simp]
+theorem map_neg_doubledWeights (w : ClassicalWeightVector m) :
+    w.doubledWeights.map Neg.neg = w.doubledWeights := by
+  have h : (fun i ↦ -w.doubledCoords i) = w.doubledCoords ∘ Fin.revPerm := funext fun i ↦ by
+    rw [Function.comp_apply, Fin.revPerm_apply, doubledCoords_rev]
+  rw [← coe_ofFn_neg_doubledCoords, h, Sym.ofFn_comp_perm, coe_ofFn_doubledCoords]
+
+/-- All doubled weights of a weight vector have the same parity. -/
+theorem modEq_two_of_mem_doubledWeights (w : ClassicalWeightVector m) :
+    ∀ k ∈ w.doubledWeights, ∀ l ∈ w.doubledWeights, k ≡ l [ZMOD 2] := by
+  intro k hk l hl
+  obtain ⟨i, rfl⟩ := mem_doubledWeights.1 hk
+  obtain ⟨j, rfl⟩ := mem_doubledWeights.1 hl
+  exact w.modEq_two i j
+
+/-- A weight vector is determined by its multiset of doubled weights. -/
+theorem doubledWeights_injective :
+    Function.Injective (doubledWeights : ClassicalWeightVector m → Multiset ℤ) := by
+  intro v w h
+  -- The negated coordinates are the weakly increasing listing of the negated doubled weights.
+  have hvw := Sym.ofFn_injOn_monotone v.toDominantWeight.antitone.neg
+    w.toDominantWeight.antitone.neg <| Sym.coe_injective <| by
+      rw [coe_ofFn_neg_doubledCoords, coe_ofFn_neg_doubledCoords, h]
+  exact doubledCoords_injective (funext fun i ↦ neg_injective (congrFun hvw i))
+
+/-! ### Weight vectors from multisets of doubled weights -/
+
+/-- Negating the weakly increasing listing of a negation-symmetric multiset lists it again. -/
+private theorem map_univ_neg_monotoneEquiv_symm {s : Multiset ℤ} (hm : s.card = m)
+    (hs : s.map Neg.neg = s) :
+    Finset.univ.val.map (fun i ↦ -((Sym.monotoneEquiv ℤ m).symm (.mk s hm)).val i) = s := by
+  have h := congrArg (fun t : Sym ℤ m ↦ (t : Multiset ℤ).map Neg.neg)
+    (Sym.ofFn_monotoneEquiv_symm (.mk s hm))
+  simpa only [Sym.coe_ofFn, ← Fin.univ_val_map, Multiset.map_map, Function.comp_def, Sym.coe_mk,
+    hs] using h
+
+/-- The weakly increasing listing of a negation-symmetric multiset is negated by reversal. -/
+private theorem neg_monotoneEquiv_symm_rev {s : Multiset ℤ} (hm : s.card = m)
+    (hs : s.map Neg.neg = s) (i : Fin m) :
+    -((Sym.monotoneEquiv ℤ m).symm (.mk s hm)).val i.rev =
+      ((Sym.monotoneEquiv ℤ m).symm (.mk s hm)).val i := by
+  refine Sym.apply_rev_eq_of_map_ofFn_eq (Sym.monotone_monotoneEquiv_symm _)
+    (Sym.monotone_monotoneEquiv_symm _) (fun _ _ ↦ neg_le_neg) ?_ i
+  rw [Sym.ofFn_monotoneEquiv_symm]
+  exact Sym.coe_injective (by rw [Sym.coe_map, Sym.coe_mk, hs])
+
+/-- The weight vector in `W_m` with a given multiset `s` of `m` doubled weights, which must be
+symmetric under negation and of one parity: the elements of `s` in decreasing order. It records `s`
+(`doubledWeights_ofDoubledWeights`) and is the only weight vector that does
+(`ofDoubledWeights_eq_iff`). -/
+noncomputable def ofDoubledWeights (s : Multiset ℤ) (hm : s.card = m) (hs : s.map Neg.neg = s)
+    (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) : ClassicalWeightVector m :=
+  have hmem (i : Fin m) : -((Sym.monotoneEquiv ℤ m).symm (.mk s hm)).val i ∈ s := by
+    have := Multiset.mem_map_of_mem (fun i ↦ -((Sym.monotoneEquiv ℤ m).symm (.mk s hm)).val i)
+      (Finset.mem_univ_val i)
+    rwa [map_univ_neg_monotoneEquiv_symm hm hs] at this
+  ofDoubledCoords (fun i ↦ -((Sym.monotoneEquiv ℤ m).symm (.mk s hm)).val i)
+    (Sym.monotone_monotoneEquiv_symm _).neg
+    (fun i ↦ by rw [neg_neg, neg_monotoneEquiv_symm_rev hm hs]) fun i j ↦ hp _ (hmem i) _ (hmem j)
+
+/-- The weight vector built from a multiset of doubled weights records it. -/
+@[simp]
+theorem doubledWeights_ofDoubledWeights (s : Multiset ℤ) (hm : s.card = m)
+    (hs : s.map Neg.neg = s) (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) :
+    (ofDoubledWeights s hm hs hp).doubledWeights = s := by
+  rw [doubledWeights_def, ofDoubledWeights, doubledCoords_ofDoubledCoords,
+    map_univ_neg_monotoneEquiv_symm hm hs]
+
+/-- The weight vector built from a multiset of doubled weights is the only weight vector
+recording it. -/
+theorem ofDoubledWeights_eq_iff {s : Multiset ℤ} {hm : s.card = m} {hs : s.map Neg.neg = s}
+    {hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]} {w : ClassicalWeightVector m} :
+    ofDoubledWeights s hm hs hp = w ↔ w.doubledWeights = s :=
+  ⟨by rintro rfl; exact doubledWeights_ofDoubledWeights s hm hs hp, fun h ↦
+    doubledWeights_injective ((doubledWeights_ofDoubledWeights s hm hs hp).trans h.symm)⟩
+
+/-- Constructing a weight vector from its own doubled weights recovers the vector. -/
+@[simp]
+theorem ofDoubledWeights_doubledWeights (w : ClassicalWeightVector m) :
+    ofDoubledWeights w.doubledWeights w.card_doubledWeights w.map_neg_doubledWeights
+      w.modEq_two_of_mem_doubledWeights = w :=
+  ofDoubledWeights_eq_iff.2 rfl
+
+/-- Two distinct zero coordinates of a regular weight vector are the two central ones. -/
+private theorem IsRegular.val_eq_of_doubledCoords_eq_zero {w : ClassicalWeightVector m}
+    (h : w.IsRegular) {i j : Fin m} (hij : i ≠ j) (hi : w.doubledCoords i = 0)
+    (hj : w.doubledCoords j = 0) : 4 ∣ m ∧ ((i : ℕ) + 1 = m / 2 ∨ (i : ℕ) = m / 2) := by
+  rw [isRegular_iff_no_repeated_coordinates_except_central_zero] at h
+  rcases lt_or_gt_of_ne hij with hlt | hlt
+  · obtain ⟨h4, hi', -⟩ := h hlt (hi.trans hj.symm)
+    exact ⟨h4, .inl hi'⟩
+  · obtain ⟨h4, -, hi', -⟩ := h hlt (hj.trans hi.symm)
+    exact ⟨h4, .inr hi'⟩
+
+/-- A regular weight vector has at most two zero coordinates. -/
+theorem IsRegular.count_zero_doubledWeights_le_two {w : ClassicalWeightVector m}
+    (h : w.IsRegular) : w.doubledWeights.count 0 ≤ 2 := by
+  rw [count_doubledWeights]
+  by_contra hc
+  obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := Finset.two_lt_card.1 (not_le.1 hc)
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb hc
+  have h1 := (h.val_eq_of_doubledCoords_eq_zero hab ha hb).2
+  have h2 := (h.val_eq_of_doubledCoords_eq_zero hab.symm hb ha).2
+  have h3 := (h.val_eq_of_doubledCoords_eq_zero hac.symm hc ha).2
+  rw [Ne, Fin.ext_iff] at hab hac hbc
+  omega
+
+/-- Unless `4 ∣ m`, a regular weight vector has at most one zero coordinate. -/
+theorem IsRegular.count_zero_doubledWeights_le_one {w : ClassicalWeightVector m}
+    (h : w.IsRegular) (hm : ¬ 4 ∣ m) : w.doubledWeights.count 0 ≤ 1 := by
+  rw [count_doubledWeights, Finset.card_le_one]
+  intro a ha b hb
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+  by_contra hab
+  exact hm (h.val_eq_of_doubledCoords_eq_zero hab ha hb).1
 
 end ClassicalWeightVector
 
