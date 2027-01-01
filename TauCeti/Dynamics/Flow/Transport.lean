@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.WeakContinuity
 # Transport along a measure-preserving flow
 
 Let `φ` be a flow on `[a, b]` of a time-dependent vector field `v` on `E` (`TauCeti.IsFlowOn`),
-whose time maps preserve a measure `μ`, and let `ω` be carried along by the flow:
+whose time maps preserve an s-finite measure `μ`, and let `ω` be carried along by the flow:
 `ω t (φ t x) = ω a x`. On the image of `φ t` this says `ω t = ω a ∘ (φ t)⁻¹`, and it says so
 everywhere if `φ t` is surjective. Then `ω` is a weak solution of the transport
 equation `∂ₜω + v · ∇ω = 0` on `[a, b)` with initial value `ω a`: for every `C¹` test function
@@ -45,7 +45,8 @@ which carries the initial value.
 * `IsIntegralCurveOn.integral_fderiv_eq_sub`: the fundamental theorem of calculus for a function
   of time and space along an integral curve.
 * `TauCeti.IsFlowOn.integral_integral_fderiv_comp_smul_eq_neg_integral`: the weak transport
-  equation in Lagrangian coordinates, for any jointly continuous flow and any s-finite measure.
+  equation in Lagrangian coordinates, for any jointly continuous flow of a jointly continuous
+  field and any s-finite measure.
 * `TauCeti.IsFlowOn.integral_integral_fderiv_smul_eq_neg_integral`: the weak transport equation
   for a density carried along by a measure-preserving flow.
 * `TauCeti.integrable_comp_invFun` and `TauCeti.integral_norm_comp_invFun`: an integrable density
@@ -264,9 +265,10 @@ theorem integral_integral_comp_invFun_mul_fderiv_eq_neg_integral (hφ : IsFlowOn
     simp [fderiv_of_notMem_tsupport ℝ (hnot _)]
 
 /-- **The difference with the transported initial density solves the linear equation.** Let `w`
-be bounded in `L¹(μ)` and weakly continuous on `[a, b]`, and let it solve `∂ₜw + v · ∇w = 0`
-weakly against a `C¹` test function `ψ` with compact support in `(-∞, b) × E`, with initial value
-`w a`. If the time maps of the flow `φ` of `v` are homeomorphisms preserving `μ`, then
+be bounded in `L¹(μ)` and weakly continuous on `[a, b]`, where `a < b`, and let it solve
+`∂ₜw + v · ∇w = 0` weakly against a `C¹` test function `ψ` with compact support in
+`(-∞, b) × E`, with initial value `w a`. If `v` and the flow `φ` of `v` are jointly continuous on
+`[a, b] × E`, and the time maps of `φ` are homeomorphisms preserving `μ`, then
 `w t - w a ∘ (φ t)⁻¹` solves the same equation against `ψ` with initial value `0`. -/
 theorem integral_integral_sub_comp_invFun_mul_eq_zero (hφ : IsFlowOn v φ a b) (hab : a < b)
     {w : ℝ → E → ℝ} {A : ℝ} (hw : ∀ t ∈ Icc a b, Integrable (w t) μ)
