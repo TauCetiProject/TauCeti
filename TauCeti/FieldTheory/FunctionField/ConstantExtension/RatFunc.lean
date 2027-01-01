@@ -21,33 +21,36 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 
 For a field extension `k' / k`, the rational function field `k'(X)` is the constant field
 extension `k(X) · k'` of `k(X)`, for any `k(X)`-algebra structure on `k'(X)` sending `X` to `X`.
-Such a structure maps a polynomial to the polynomial with the same coefficients read in `k'`.
-When `k' / k` is finite, the place at infinity of `k'(X)` is the only place over the place at
-infinity of `k(X)`.
+If the structure is also compatible with the given map `k → k'`, then it maps a polynomial to the
+polynomial with the same coefficients read in `k'`. The results on places below assume this. When
+`k' / k` is finite, the place at infinity of `k'(X)` is the only place over the place at infinity of
+`k(X)`.
 
-The finite places are described by factorization. If `q ∈ k[X]` is irreducible, the places of
-`k'(X)` over the finite place of `q` are the finite places of the irreducible factors `q'` of `q`
-in `k'[X]`, and the ramification index of the place of `q'` is the multiplicity of `q'` in `q`.
-Neither separability of `k' / k` nor of `q` is assumed. When `q` is inseparable this
-multiplicity can exceed one: over a field of characteristic `p`, `X ^ p - a` becomes
-`(X - a ^ (1 / p)) ^ p` once a `p`-th root of `a` is adjoined. At a rational finite place, the
-place of `X - c` for `c ∈ k`, it cannot: the place of `X - c` in `k'(X)` is the only place above,
-with ramification index one and relative degree `[k' : k]`, and the conorm of the place is that
-single place.
+For algebraic `k' / k` the finite places are described by factorization. If `q ∈ k[X]` is
+irreducible, the places of `k'(X)` over the finite place of `q` are the finite places of the
+irreducible factors `q'` of `q` in `k'[X]`, and the ramification index of the place of `q'` is the
+multiplicity of `q'` in `q`. Neither separability of `k' / k` nor of `q` is assumed. When `q` is
+inseparable this multiplicity can exceed one: over a field of characteristic `p`, `X ^ p - a`
+becomes `(X - a ^ (1 / p)) ^ p` once a `p`-th root of `a` is adjoined. At a rational finite place,
+the place of `X - c` for `c ∈ k`, it cannot: the place of `X - c` in `k'(X)` is the only place
+above, with ramification index one and relative degree `[k' : k]`, and the conorm of the place is
+that single place.
 
 ## Main results
 
 * `TauCeti.constantCompositum_eq_top_of_X_mem`: a compositum `F · k'` inside `k'(X)` containing
   `X` is all of `k'(X)`.
 * `TauCeti.constantCompositum_ratFunc_eq_top`: `k'(X)` is the compositum of `k(X)` and `k'`.
-* `TauCeti.normal_ratFunc`: `k'(X) / k(X)` is normal if `k' / k` is.
-* `TauCeti.finrank_ratFunc_eq_finrank`: `[k'(X) : k(X)] = [k' : k]`.
+* `TauCeti.normal_ratFunc`: `k'(X) / k(X)` is normal if `k' / k` is, for a structure compatible with
+  `k → k'`.
+* `TauCeti.finrank_ratFunc_eq_finrank`: `[k'(X) : k(X)] = [k' : k]`, for a structure compatible with
+  `k → k'`.
 * `TauCeti.constantCompositum_eq_top_of_algebraMap_X_mem`: a compositum inside an extension `E`
   of `k'(X)` containing `X` and a generator of `E / k'(X)` is all of `E`.
 * `TauCeti.constantCompositum_adjoin_simple_ratFunc_eq_top`: if `z` generates `E` over `k'(X)`,
   then `E` is the compositum of `k(X)(z)` and `k'`.
-* `TauCeti.Place.restrict_ratFunc_eq_infty_iff`: a place of `k'(X)` lies over the place at
-  infinity of `k(X)` exactly when it is the place at infinity of `k'(X)`.
+* `TauCeti.Place.restrict_ratFunc_eq_infty_iff`: for finite `k' / k`, a place of `k'(X)` lies over
+  the place at infinity of `k(X)` exactly when it is the place at infinity of `k'(X)`.
 * `TauCeti.Place.integers_infty_eq_of_comap_eq`: the valuation ring at infinity of `k'(X)` is the
   only valuation ring of `k'(X)` over that of `k(X)`, for `k' / k` algebraic.
 * `TauCeti.Place.restrict_adicOfIrreducible_eq_iff`: the finite place of `q'` lies over the
@@ -175,7 +178,8 @@ variable [Algebra k k'] [FiniteDimensional k k']
 variable [Algebra (RatFunc k) (RatFunc k')] [IsScalarTower k (RatFunc k) (RatFunc k')]
 
 /-- **The place at infinity of `k'(X)` is the only place over the place at infinity of `k(X)`**,
-for a finite extension `k' / k` and any `k(X)`-algebra structure on `k'(X)` sending `X` to `X`. -/
+for a finite extension `k' / k` and any `k(X)`-algebra structure on `k'(X)` that is compatible with
+`k → k'` and sends `X` to `X`. -/
 @[simp]
 theorem restrict_ratFunc_eq_infty_iff
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X)
@@ -369,9 +373,9 @@ theorem _root_.TauCeti.finrank_ratFunc_eq_finrank
         (constantCompositum_ratFunc_eq_top hX)]
 
 /-- **A rational finite place of `k(X)` is unramified in `k'(X)` exactly when `k' / k` is
-separable**, when `k(X)` is embedded in `k'(X)` by `X ↦ X`. For `c ∈ k`, the only place above the
-place of `X - c` is the place of `X - c` in `k'(X)`, with ramification index one; both places are
-rational, so the residue extension is `k' / k`. -/
+separable**, when `k(X)` is embedded in `k'(X)` by `X ↦ X` and `k → k'`. For `c ∈ k`, the only place
+above the place of `X - c` is the place of `X - c` in `k'(X)`, with ramification index one; both
+places are rational, so the residue extension is `k' / k`. -/
 @[simp]
 theorem isUnramified_adicOfIrreducible_X_sub_C_iff
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) (c : k) :
@@ -387,7 +391,8 @@ theorem isUnramified_adicOfIrreducible_X_sub_C_iff
   exact ⟨ramificationIdx_adicOfIrreducible_X_sub_C_algebraMap hX c, hsep.mpr h⟩
 
 /-- **The conorm of a rational finite place is a single place**: for `c ∈ k`, the conorm of the
-place of `X - c` in `k(X)` is the place of `X - c` in `k'(X)`. -/
+place of `X - c` in `k(X)` is the place of `X - c` in `k'(X)`. The conorm is defined here under the
+hypothesis that only finitely many places of `k'(X)` lie over each place of `k(X)`. -/
 @[simp]
 theorem conorm_ofPoint_adicOfIrreducible_X_sub_C
     [∀ P : Place k (RatFunc k),

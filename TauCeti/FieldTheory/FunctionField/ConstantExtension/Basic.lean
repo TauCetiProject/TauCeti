@@ -54,7 +54,8 @@ carried out after a finite constant field extension.
   `F · k'` over `k'`.
 * `TauCeti.isSeparable_adjoin_image_of_constantCompositum_eq_top` and
   `TauCeti.isSeparable_ratFunc_of_constantCompositum_eq_top`: if `F` is separable over `k(S)` or
-  `RatFunc k`, then `F · k'` is separable over `k'(S)` or `RatFunc k'`.
+  `RatFunc k`, then `F · k'` is separable over `k'(S)` or `RatFunc k'`, where in the second case the
+  variable acts compatibly on `F` and `F · k'`.
 * `TauCeti.exists_finiteDimensional_lt_card_constantCompositum_eq_top` and
   `TauCeti.exists_finiteDimensional_normal_splits_constantCompositum_eq_top`: finite constant field
   extensions `F · k'` with more than a given number of constants, or with `k'` normal and
@@ -162,8 +163,10 @@ theorem adjoin_image_eq_top_of_constantCompositum_eq_top {S : Set F}
     ((constantCompositum_def F k' F').symm.trans h) subset_rfl
 
 /-- **Separability over an adjoined set persists in the compositum**: if `F` is separable
-algebraic over `k(S)`, then `F' = F · k'` is separable algebraic over `k'(S)`. In particular, a
-separating element stays separating. No hypothesis on `k' / k` is needed. -/
+algebraic over `k(S)`, then `F' = F · k'` is separable algebraic over `k'(S)`. No hypothesis on
+`k' / k` is needed. In particular, a separating element of `F / k` stays separating in `F' / k'` if
+its image is transcendental over `k'`, which holds when `k' / k` is algebraic. If `k' / k` is
+transcendental, the image can lie in `k'`, for example if `k' = F' = F = k(X)`. -/
 theorem isSeparable_adjoin_image_of_constantCompositum_eq_top
     (h : constantCompositum F k' F' = ⊤) {S : Set F}
     [Algebra.IsSeparable (IntermediateField.adjoin k S) F] :
