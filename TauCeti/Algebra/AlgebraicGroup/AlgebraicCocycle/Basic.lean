@@ -246,7 +246,7 @@ theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' �
 @[simp]
 theorem map_smul (φ : H' →ₐc[k] H) (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
     (g • b).map φ = GaloisPoints.map L φ g • b.map φ :=
-  AlgebraicCocycle.ext (by simp [smul_bialgHom_comp]) (CrossedCocycle.ext fun w ↦ by simp)
+  AlgebraicCocycle.ext (by simp) (CrossedCocycle.ext fun w ↦ by simp)
 
 /-! ### Inflation from the Galois group -/
 

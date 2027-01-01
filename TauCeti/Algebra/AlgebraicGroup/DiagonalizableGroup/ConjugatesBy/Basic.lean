@@ -182,8 +182,9 @@ theorem conjugatesBy_mapValue_iff {φ : B →ₐ[R] A} (hφ : Function.Injective
     MonoidAlgebra.map_injective φ.toRingHom.toAddMonoidHom hφ
   apply AlgHom.mapValue_injective hφX
   rw [map_mul, map_mul, AlgHom.mapValue_mapValue, MonoidAlgebra.mapAlgHom_comp_toAlgHom,
-    ← AlgHom.mapValue_mapValue, ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply, mapValue_mapAlgHom_groupLikePoint,
-    mapValue_mapAlgHom_groupLikePoint, conjugatesBy_iff_groupLikePoint.mp h]
+    ← AlgHom.mapValue_mapValue, ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply,
+    mapValue_mapAlgHom_groupLikePoint, mapValue_mapAlgHom_groupLikePoint,
+    conjugatesBy_iff_groupLikePoint.mp h]
 
 /-- The unit point acts trivially. -/
 @[simp]

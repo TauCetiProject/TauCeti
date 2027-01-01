@@ -108,7 +108,8 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
       RingHom.coe_coe]
   have : IsScalarTower 𝒪[K] 𝒪[Breve K] Ω := .of_algebraMap_eq fun x ↦ by
     rw [hj, ← Algebra.algebraMap_ofSubsemiring_apply, algebraMap_algebraMap_integer_breve,
-      AlgHom.commutes, IsScalarTower.algebraMap_apply 𝒪[K] K, Algebra.algebraMap_ofSubsemiring_apply]
+      AlgHom.commutes, IsScalarTower.algebraMap_apply 𝒪[K] K,
+      Algebra.algebraMap_ofSubsemiring_apply]
   refine lubinTateCharacter_mk_eq_mul_of_commutes hπ hϖ hv (ι.restrictScalars 𝒪[K])
     (τ := τ.restrictScalars 𝒪[K]) (fun x ↦ ?_) fun x ↦ ?_
   · -- `toAlgEquiv σ` is `σ`, seen as an element of `Gal(AlgebraicClosure K/K)`, by definition

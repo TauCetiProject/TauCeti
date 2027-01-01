@@ -48,15 +48,14 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
 /-- An isometric embedding `i` of `E^{ur}` into a normed field `C` extends to the completions. If a
 continuous self-map `τ` of the completion of `C` acts on the image of `i` as `ρ ∈ Gal(E^{ur}/E)`,
 then it acts on `Breve E` as `ρ`. -/
-private theorem exists_ringHom_completion {C : Type*} [NormedField C] {i : Unramified E →+* C}
-    (hi : Isometry i) :
-    ∃ j : Breve E →+* Completion C, (∀ x : Unramified E, j x = (i x : Completion C)) ∧
+private theorem exists_algHom_completion {C : Type*} [NormedField C] [Algebra E C]
+    [UniformContinuousConstSMul E C] {i : Unramified E →ₐ[E] C} (hi : Isometry i) :
+    ∃ j : Breve E →ₐ[E] Completion C, (∀ x : Unramified E, j x = (i x : Completion C)) ∧
       ∀ (τ : Completion C → Completion C) (ρ : Gal(Unramified E/E)), Continuous τ →
         (∀ x, τ (i x) = i (ρ x)) → ∀ y, τ (j y) = j (galAction ρ y) := by
-  let j := Completion.mapRingHom i hi.continuous
-  have hj (x : Unramified E) : j x = (i x : Completion C) := Completion.mapRingHom_coe _ x
-  have hjc : Continuous j := Completion.coe_mapRingHom i hi.continuous ▸ Completion.continuous_map
-  exact ⟨j, hj, fun τ ρ hτ h ↦
+  have hj := Completion.mapAlgHom_coe i hi.continuous
+  have hjc := Completion.continuous_mapAlgHom i hi.continuous
+  exact ⟨Completion.mapAlgHom i hi.continuous, hj, fun τ ρ hτ h ↦
     Completion.ext' (hτ.comp hjc) (hjc.comp (continuous_galAction ρ)) fun x ↦ by
       rw [hj, h, galAction_coe, hj]⟩
 
@@ -83,21 +82,17 @@ theorem exists_isAlgClosed_forall_exists_algEquiv_extends_galAction :
   have := algebraicExtensionNormedField_isUltrametricDist E (AlgebraicClosure E)
   let _ := spectralNorm.normedAlgebra E (Unramified E)
   let _ := spectralNorm.normedAlgebra E (AlgebraicClosure E)
-  -- the structure map `E^{ur} → E^{alg}` is by definition the inclusion `(Unramified E).val`
-  obtain ⟨j, hj, h⟩ := exists_ringHom_completion
-    (i := algebraMap (Unramified E) (AlgebraicClosure E)) (Unramified E).val.isometry
-  let ι : AlgebraicClosure E →ₐ[E] Completion (AlgebraicClosure E) :=
-    { toRingHom := Completion.coeRingHom
-      commutes' := fun _ ↦ (Completion.algebraMap_def ..).symm }
-  let j' : Breve E →ₐ[E] Completion (AlgebraicClosure E) :=
-    { toRingHom := j
-      commutes' := fun a ↦ (hj (algebraMap E (Unramified E) a)).trans <| by
-        rw [← IsScalarTower.algebraMap_apply, Completion.algebraMap_def] }
-  refine ⟨Completion (AlgebraicClosure E), inferInstance, inferInstance, inferInstance, ι, j', hj,
-    fun σ ↦ ?_⟩
+  obtain ⟨j, hj, h⟩ := exists_algHom_completion (Unramified E).val.isometry
+  let ι := IsScalarTower.toAlgHom E (AlgebraicClosure E) (Completion (AlgebraicClosure E))
+  have hι (x : AlgebraicClosure E) : ι x = (x : Completion (AlgebraicClosure E)) := by
+    rw [IsScalarTower.coe_toAlgHom', Completion.algebraMap_def, Algebra.algebraMap_self,
+      RingHom.id_apply]
+  refine ⟨Completion (AlgebraicClosure E), inferInstance, inferInstance, inferInstance, ι, j,
+    fun x ↦ (hj x).trans (hι x).symm, fun σ ↦ ?_⟩
   let σ' : Gal(AlgebraicClosure E/E) := Field.absoluteGaloisGroup.toAlgEquiv σ
-  -- `ι` is by definition the coercion into the completion, and `j'` has the same function as `j`
-  exact ⟨σ'.completion.toAlgEquiv, AlgHom.ext σ'.completion_coe, AlgHom.ext <|
+  have hσ' (x : AlgebraicClosure E) : σ'.completion.toAlgEquiv (ι x) = ι (σ' x) := by
+    rw [hι, hι, ContinuousAlgEquiv.coe_toAlgEquiv, σ'.completion_coe]
+  exact ⟨σ'.completion.toAlgEquiv, AlgHom.ext hσ', AlgHom.ext <|
     h _ _ σ'.completion.continuous fun x ↦
       (σ'.completion_coe _).trans (congrArg _ (restrictMaximalUnramifiedHom_coe_apply σ x).symm)⟩
 

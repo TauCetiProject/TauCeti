@@ -57,6 +57,8 @@ slope decomposition of the regular representation, which is infinite-dimensional
 * `WithConv.newtonHom_pow`: `ν_{b ^ n} = n ν_b` if `G` is commutative.
 * `newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv` in the namespace
   `TauCeti.MaxUnramifiedCompletion`: `ν_{σ(b)} = b⁻¹ ν_b b`.
+  `TauCeti.MaxUnramifiedCompletion.newtonHom_mapValue_frobenius_eq_smul` states it with the action
+  of `G(Breve E)` by conjugation.
 * `newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq` in the namespace
   `TauCeti.MaxUnramifiedCompletion`: an element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 
@@ -265,6 +267,14 @@ theorem newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv :
       (newtonHom b).comp (HopfAlgebra.pointConjugationBialgEquiv
         (AlgHom.baseChangePointsMulEquiv (K := Breve E) b⁻¹)).toBialgHom :=
   SlopeProtorus.newtonHom_mapValue_eq_comp_pointConjugationBialgEquiv_inv _ _ _ _
+
+/-- The Newton morphism of the Frobenius twist `σ(b)` is the conjugate by `b⁻¹` of the Newton
+morphism of `b`. -/
+theorem newtonHom_mapValue_frobenius_eq_smul :
+    newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
+      GaloisPoints.equiv E H (Breve E) b⁻¹ • newtonHom b := by
+  rw [newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv,
+    GaloisPoints.smul_bialgHom_def, GaloisPoints.baseChangeEquiv_apply, MulEquiv.symm_apply_apply]
 
 end Conjugation
 

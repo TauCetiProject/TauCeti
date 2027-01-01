@@ -74,6 +74,7 @@ theorem comp_smul_bialgHom (ψ : B →ₐc[L] B') (g : GaloisPoints k H L) (f : 
 
 /-- The composite of a conjugate `g • f` with a homomorphism `G → G'` over `k` is the conjugate of
 the composite of `f` by the image of `g`. -/
+@[simp]
 theorem smul_bialgHom_comp (φ : H' →ₐc[k] H) (g : GaloisPoints k H L) (f : L ⊗[k] H →ₐc[L] B) :
     (g • f).comp (Bialgebra.TensorProduct.map (.id L L) φ) =
       map L φ g • f.comp (Bialgebra.TensorProduct.map (.id L L) φ) := by

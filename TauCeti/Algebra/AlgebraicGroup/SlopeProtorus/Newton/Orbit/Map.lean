@@ -43,6 +43,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 ## Main results
 
 * `mapScalars_newtonMap`, `newtonMap_eq_iff`: the characterization of the Newton map.
+* `newtonMap_mk_eq_ofHom_iff`: the classes of `b` whose value is the class of a given homomorphism
+  over `E`.
 * `newtonMap_mapDomain`: the Newton map is functorial in `G`.
 * `IsNewtonRepresentative.newtonMap_eq`: the value at a class with a rational Newton representative
   `ν : D → G` is the class of `ν`.
@@ -104,13 +106,8 @@ theorem newtonClass_mapDomain {H' : Type*} [CommSemiring H'] [HopfAlgebra E H'] 
 theorem frobenius_smul_newtonClass (x : KottwitzSet E H) :
     (frobenius E : Breve E ≃ₐ[E] Breve E) • x.newtonClass = x.newtonClass := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  have h : newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
-      GaloisPoints.equiv E H (Breve E) b⁻¹ • newtonHom b := by
-    rw [newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv,
-      GaloisPoints.smul_bialgHom_def, GaloisPoints.baseChangeEquiv_apply,
-      MulEquiv.symm_apply_apply]
-  rw [newtonClass_mk, DiagonalizableHomClasses.smul_mk, mapScalars_frobenius_newtonHom, h,
-    DiagonalizableHomClasses.mk_smul]
+  rw [newtonClass_mk, DiagonalizableHomClasses.smul_mk, mapScalars_frobenius_newtonHom,
+    newtonHom_mapValue_frobenius_eq_smul, DiagonalizableHomClasses.mk_smul]
 
 end KottwitzSet
 
@@ -202,15 +199,26 @@ theorem newtonMap_mapDomain {H' : Type u} [CommRing H'] [HopfAlgebra E H'] [Alge
     NewtonOrbitSpace.coe_map, ← DiagonalizableHomClasses.map_mapScalars, mapScalars_newtonMap x _ j,
     DiagonalizableHomClasses.map_mapScalars]
 
+/-- The value of the Newton map at the class of `b` is the class of a homomorphism `ν : D → G` over
+`E` exactly when `ν_b` and `ν` are conjugate over an algebraically closed field containing
+`Breve E`. -/
+theorem newtonMap_mk_eq_ofHom_iff {b : WithConv (H →ₐ[E] Breve E)}
+    {ν : H →ₐc[E] SlopeProtorus.CoordinateRing E} {M : Type*} [Field M] [IsAlgClosed M]
+    [Algebra E M] (j : Breve E →ₐ[E] M) :
+    newtonMap (.mk _ b : KottwitzSet E H) = .ofHom ν ↔
+      (.mk (BialgHom.mapScalars j (newtonHom b)) :
+        DiagonalizableHomClasses E H (Multiplicative ℚ) M) = .mk (ν.monoidAlgebraBaseChange M) := by
+  rw [newtonMap_eq_iff IsAlgClosed.lift j, newtonClass_mk, NewtonOrbitSpace.coe_ofHom,
+    DiagonalizableHomClasses.mapScalars_mk, DiagonalizableHomClasses.mapScalars_mk,
+    BialgHom.mapScalars_monoidAlgebraBaseChange, eq_comm]
+
 /-- If `ν : D → G` is a rational Newton representative of `x`, then `ν(x)` is the class of `ν`. -/
 theorem IsNewtonRepresentative.newtonMap_eq {x : KottwitzSet E H}
     {ν : H →ₐc[E] SlopeProtorus.CoordinateRing E} (h : x.IsNewtonRepresentative ν) :
     x.newtonMap = .ofHom ν := by
   let j : Breve E →ₐ[E] AlgebraicClosure (Breve E) := IsScalarTower.toAlgHom E _ _
   obtain ⟨b, rfl, hb⟩ := isNewtonRepresentative_def.1 h
-  rw [newtonMap_eq_iff IsAlgClosed.lift j, newtonClass_mk, hb, NewtonOrbitSpace.coe_ofHom,
-    DiagonalizableHomClasses.mapScalars_mk, DiagonalizableHomClasses.mapScalars_mk,
-    BialgHom.mapScalars_monoidAlgebraBaseChange, BialgHom.mapScalars_monoidAlgebraBaseChange]
+  rw [newtonMap_mk_eq_ofHom_iff j, hb, BialgHom.mapScalars_monoidAlgebraBaseChange]
 
 variable (E H) in
 /-- The value of the Newton map at the class of `1` is the class of the trivial homomorphism. -/
@@ -230,10 +238,7 @@ theorem newtonMap_eq_ofHom_iff_of_isCentralPoint {x : KottwitzSet E H}
   refine ⟨fun h ↦ ?_, IsNewtonRepresentative.newtonMap_eq⟩
   let j : Breve E →ₐ[E] AlgebraicClosure (Breve E) := IsScalarTower.toAlgHom E _ _
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  rw [newtonMap_eq_iff IsAlgClosed.lift j, newtonClass_mk, NewtonOrbitSpace.coe_ofHom,
-    DiagonalizableHomClasses.mapScalars_mk, DiagonalizableHomClasses.mapScalars_mk,
-    BialgHom.mapScalars_monoidAlgebraBaseChange, eq_comm,
-    DiagonalizableHomClasses.mk_eq_mk_iff_of_isCentralPoint
+  rw [newtonMap_mk_eq_ofHom_iff j, DiagonalizableHomClasses.mk_eq_mk_iff_of_isCentralPoint
       ((BialgHom.isCentralPoint_monoidAlgebraBaseChange_iff ν).2 hν),
     ← BialgHom.mapScalars_monoidAlgebraBaseChange j] at h
   exact isNewtonRepresentative_def.2 ⟨b, rfl, BialgHom.mapScalars_injective j.injective h⟩

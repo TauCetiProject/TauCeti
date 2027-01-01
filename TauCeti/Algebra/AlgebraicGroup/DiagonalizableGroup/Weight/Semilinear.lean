@@ -49,7 +49,8 @@ theorem semilinearEndOfPoint_mem_weightSpace {E L H X V : Type*} [CommSemiring E
     Comodule.semilinearEndOfPoint V σ b v ∈ weightSpace (L ⊗[E] V) ν.toCoalgHom x := by
   rw [mem_weightSpace_iff_endOfPoint, ← hg,
     Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff] at hv ⊢
-  rw [Comodule.rTensor_semilinearEndOfPoint _ (MonoidAlgebra.mapAlgHom_comp_toAlgHom σ), ← Comodule.semilinearEndOfPoint_convMul, hgb,
+  rw [Comodule.rTensor_semilinearEndOfPoint _ (MonoidAlgebra.mapAlgHom_comp_toAlgHom σ),
+    ← Comodule.semilinearEndOfPoint_convMul, hgb,
     Comodule.semilinearEndOfPoint_convMul_mapValue, hv, map_smulₛₗ]
   simp
 

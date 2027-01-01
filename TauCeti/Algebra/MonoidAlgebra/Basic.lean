@@ -369,7 +369,7 @@ theorem _root_.MonoidAlgebra.mapAlgHom_injective {R A B M : Type*} [CommSemiring
   exact MonoidAlgebra.mapRingHom_injective hf
 
 /-- The structure map `A → A[M]` is natural in the coefficient algebra `A`. -/
-@[to_additive (dont_translate := R A B)
+@[to_additive (attr := simp) (dont_translate := R A B)
 /-- The structure map `A → A[M]` is natural in the coefficient algebra `A`. -/]
 theorem _root_.MonoidAlgebra.mapAlgHom_comp_toAlgHom {R A B M : Type*} [CommSemiring R]
     [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] [Monoid M] (f : A →ₐ[R] B) :
