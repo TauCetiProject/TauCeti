@@ -57,6 +57,8 @@ over a compact group only then.
   factors uniquely through the classifying map of an initial extension.
 * `TauCeti.ContinuousSectionedExtension.universalIsInitial`: the universal extension is initial
   among the continuous extensions with a section over `H`.
+* `TauCeti.ContinuousSectionedExtension.hasInitial_iff_finite_completedRelativeBarH1`: if `Γ` is
+  compact, an initial extension exists if and only if `H₁(Γ, H; M)^` is finitely generated.
 * `TauCeti.ContinuousSectionedExtension.universalForgetIsInitial`: it is initial among all
   continuous extensions if `H₀(H; M) = 0` and `H₁(H; M) = 0`.
 * `TauCeti.SectionedExtension.isSplitOver_top_completedUniversal_iff`: if `H₀(H; M) = 0`, it splits
@@ -399,6 +401,16 @@ theorem nonempty_isInitial_iff [CompactSpace Γ] [SeparatelyContinuousMul Γ]
           rw [LinearMap.comp_apply, ← classifyingMap_of]
           exact (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self _ _)) rfl
     rw [← LinearMap.range_eq_top, ← Submodule.ker_mkQ E.classifyingMap.range, h, LinearMap.ker_zero]
+
+/-- **Existence of a universal continuous extension**: over a compact group, and for a continuous
+representation `M` on a finitely generated module, there is an initial continuous extension of `M`
+with a section over `H` if and only if `H₁(Γ, H; M)^` is a finitely generated `R`-module. -/
+theorem hasInitial_iff_finite_completedRelativeBarH1 [Finite (R ⧸ I)] [CompactSpace Γ]
+    [SeparatelyContinuousMul Γ] (hM : finiteAdicRepresentations I M) :
+    HasInitial (ContinuousSectionedExtension I H M) ↔
+      Module.Finite R (CompletedRelativeBarH1 I H M) :=
+  ⟨fun _ ↦ finite_completedRelativeBarH1 (nonempty_isInitial_iff.1 ⟨initialIsInitial⟩).1,
+    fun _ ↦ (universalIsInitial hM).hasInitial⟩
 
 end ContinuousSectionedExtension
 
