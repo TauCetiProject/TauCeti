@@ -27,7 +27,8 @@ distinguished elements from Bhatt and Scholze, *Prisms and prismatic cohomology*
 * if `d, p ∈ rad(A)`, then `d` is distinguished if and only if `p ∈ (d, φ d)` (Lemma 2.25);
 * if `d ∈ rad(A)`, distinguishedness only depends on the ideal `(d)` (Lemma 2.25);
 * for an ideal `J`, if `p ∈ rad(A)` then the elements `δ x` for `x ∈ J` generate the unit ideal if
-  and only if `p ∈ J + φ(J) A`, the condition in the definition of a prism.
+  and only if `p ∈ J + φ(J) A`, the condition in the definition of a prism, and in that case
+  `p ∈ φ^r(J) A + φ^s(J) A` for all `r ≠ s`.
 
 Lemmas 2.23 and 2.24 and the last part of Lemma 2.25 assume `p ∈ rad(A)` in the source; the
 proofs here only use it to make `h` a unit, by writing `δ (x * y) = x ^ p * δ y + δ x * φ y`.
@@ -60,6 +61,8 @@ after a completion as in the source: writing `p = a d + b φ d` gives
 * `TauCeti.DeltaRing.span_delta_image_eq_top_iff`: `δ(J)` generates the unit ideal if and only if
   `p ∈ J + φ(J) A`, and then `p ∈ J ^ p + φ(J) A`
   (`TauCeti.DeltaRing.natCast_mem_pow_sup_map_frobenius`).
+* `TauCeti.DeltaRing.natCast_mem_map_frobenius_pow_sup_map_frobenius_pow`: if `p ∈ J + φ(J) A`, then
+  `p ∈ φ^r(J) A + φ^s(J) A` for `r ≠ s`.
 
 ## References
 
@@ -271,6 +274,58 @@ theorem span_delta_image_eq_top_iff (hpJ : (p : A) ∈ Ring.jacobson A) :
   · exact hm.ne_top ((eq_top_iff_one _).mpr (by simpa using add_mem h hv))
   · rw [show (p : A) * (1 - v) = a by linear_combination -hay]
     exact hδ a ha
+
+/-- Let `J` be an ideal of a `δ`-ring with `p` in the Jacobson radical. If `p ∈ J + φ(J) A`, then
+`p ∈ J + φ^k(J) A` for every `k > 0`. -/
+theorem natCast_mem_sup_map_frobenius_pow (hpJ : (p : A) ∈ Ring.jacobson A)
+    (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) {k : ℕ} (hk : 0 < k) :
+    (p : A) ∈ J ⊔ J.map (frobenius p A ^ k) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one.mpr hk
+  suffices h : (J ⊔ J.map (frobenius p A ^ (k + 1))).colon {(p : A)} = ⊤ from
+    Set.singleton_subset_iff.mp (Submodule.colon_eq_top_iff_subset.mp h)
+  -- Otherwise this colon ideal lies in a maximal ideal `m`, and we show `δ(J) ⊆ m`.
+  by_contra hT
+  obtain ⟨m, hm, hle⟩ := exists_le_maximal _ hT
+  have hpm := Ring.jacobson_le_of_isMaximal m hpJ
+  refine hm.ne_top (top_le_iff.mp
+    (((span_delta_image_eq_top_iff hpJ).mpr hJ).ge.trans (span_le.mpr ?_)))
+  rintro _ ⟨x, hx, rfl⟩
+  rw [SetLike.mem_coe, ← frobenius_pow_mem_iff_of_natCast_mem hm.isPrime.isRadical hpm k]
+  -- Write `φ^k(x) = x ^ p ^ k + c p`. Modulo `J`, `φ^(k + 1)(x) = φ^k(x) ^ p + p φ^k(δ x)` is `p`
+  -- times `φ^k(δ x) + c ^ p p ^ (p - 1)`.
+  have hmod := (isFrobeniusLift_frobenius p A).mk_pow_apply k x
+  rw [← map_pow, Ideal.Quotient.eq] at hmod
+  obtain ⟨c, hc⟩ := mem_span_singleton'.mp hmod
+  obtain ⟨e, he⟩ := sub_dvd_pow_sub_pow ((frobenius p A ^ k) x) (c * p) p
+  have hsucc : (frobenius p A ^ (k + 1)) x =
+      (frobenius p A ^ k) x ^ p + p * (frobenius p A ^ k) (delta p x) := by
+    simp only [pow_succ, RingHom.mul_def, RingHom.comp_apply, frobenius_apply, map_add, map_pow,
+      map_mul, map_natCast]
+  have hpow : (p : A) ^ (p - 1) * p = (p : A) ^ p := pow_sub_one_mul hp.out.ne_zero _
+  have hmem : (frobenius p A ^ k) (delta p x) + c ^ p * (p : A) ^ (p - 1) ∈ m := by
+    refine hle (Submodule.mem_colon_singleton.mpr ?_)
+    have heq : ((frobenius p A ^ k) (delta p x) + c ^ p * (p : A) ^ (p - 1)) • (p : A) =
+        (frobenius p A ^ (k + 1)) x - x ^ p ^ k * e := by
+      rw [smul_eq_mul]
+      linear_combination c ^ p * hpow - hsucc - he + e * hc
+    rw [heq]
+    exact sub_mem (Ideal.mem_sup_right (mem_map_of_mem _ hx))
+      (Ideal.mem_sup_left (mul_mem_right _ _ (J.pow_mem_of_mem hx _ (pow_pos hp.out.pos k))))
+  exact (add_mem_cancel_right (m.mul_mem_left _
+    (m.pow_mem_of_mem hpm _ (Nat.sub_pos_of_lt hp.out.one_lt)))).mp hmem
+
+/-- Let `J` be an ideal of a `δ`-ring with `p` in the Jacobson radical. If `p ∈ J + φ(J) A`, then
+`p ∈ φ^r(J) A + φ^s(J) A` for all `r ≠ s`. -/
+theorem natCast_mem_map_frobenius_pow_sup_map_frobenius_pow (hpJ : (p : A) ∈ Ring.jacobson A)
+    (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) {r s : ℕ} (hrs : r ≠ s) :
+    (p : A) ∈ J.map (frobenius p A ^ r) ⊔ J.map (frobenius p A ^ s) := by
+  wlog h : r < s generalizing r s
+  · rw [sup_comm]
+    exact this hrs.symm (hrs.symm.lt_of_le (not_lt.mp h))
+  have hmem := mem_map_of_mem (frobenius p A ^ r)
+    (natCast_mem_sup_map_frobenius_pow hpJ hJ (Nat.sub_pos_of_lt h))
+  rwa [map_natCast, Ideal.map_sup, Ideal.map_map, ← RingHom.mul_def, ← pow_add,
+    Nat.add_sub_cancel' h.le] at hmem
 
 end Ideal
 
