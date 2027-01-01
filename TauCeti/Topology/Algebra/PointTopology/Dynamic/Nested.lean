@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Intersection
-public import TauCeti.Topology.Algebra.PointTopology.Dynamic
+public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
@@ -52,13 +53,15 @@ variable (A l m) in
 is the projection of this parabolic subgroup of `Z(λ)` onto its Levi quotient. -/
 noncomputable def leviLimitToLevi : (parabolic A m).subgroupOf (levi A l) →ₜ* levi A m :=
   (continuousLimitToLevi A m).comp
-    { toMonoidHom := (levi A l).subtype.subgroupComap (parabolic A m)
-      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
+    ((ContinuousMonoidHom.subgroupSubtype (levi A l)).subgroupComap (parabolic A m))
 
 /-- The value of `leviLimitToLevi` at a point is the limit of this point for `μ`. -/
 theorem leviLimitToLevi_apply (g : (parabolic A m).subgroupOf (levi A l)) :
-    leviLimitToLevi A l m g = limitToLevi A m ⟨g, Subgroup.mem_subgroupOf.1 g.property⟩ :=
-  congrFun (coe_continuousLimitToLevi m) _
+    leviLimitToLevi A l m g = limitToLevi A m ⟨g, Subgroup.mem_subgroupOf.1 g.property⟩ := by
+  rw [← coe_continuousLimitToLevi]
+  exact congrArg (continuousLimitToLevi A m)
+    (Subtype.ext (ContinuousMonoidHom.subgroupComap_apply_coe
+      (ContinuousMonoidHom.subgroupSubtype (levi A l)) (parabolic A m) g))
 
 /-- **Limits in stages**, for the limits with values in the Levi subgroups: if `U(λ)(A) ≤ U(μ)(A)`
 and `g` is the limit for `λ` of a point `p` of `P(μ)(A)`, then the limits of `g` and `p` for `μ`
@@ -75,11 +78,11 @@ theorem leviLimitToLevi_eq_of_eq_limitToLevi (h : unipotent A l ≤ unipotent A 
 `U(λ)(A) ≤ U(μ)(A)`. -/
 theorem leviLimitToLevi_surjective (hP : parabolic A m ≤ parabolic A l)
     (hU : unipotent A l ≤ unipotent A m) : Function.Surjective (leviLimitToLevi A l m) := fun z ↦
-  have hz : z.val ∈ parabolic A m := levi_le_parabolic z.property
+  let x := leviToParabolic A m z
   -- The limit of `z` for `λ` is a preimage.
-  ⟨⟨_, (limitToLevi_mem_parabolic_subgroupOf_iff hU ⟨z, hP hz⟩).2 hz⟩,
-    (leviLimitToLevi_eq_of_eq_limitToLevi hU hz rfl).trans <|
-      Subtype.ext ((coe_limitToLevi_apply A m _).trans (limit_of_mem_levi z.property))⟩
+  ⟨⟨_, (limitToLevi_mem_parabolic_subgroupOf_iff hU ⟨x, hP x.property⟩).2 x.property⟩,
+    (leviLimitToLevi_eq_of_eq_limitToLevi hU x.property rfl).trans
+      (limitToLevi_leviToParabolic A m z)⟩
 
 /-- The limit for `λ`, as a continuous homomorphism from `P(μ)(A)` to `(P(μ) ∩ Z(λ))(A)`. -/
 noncomputable def limitRestrict (hP : parabolic A m ≤ parabolic A l)

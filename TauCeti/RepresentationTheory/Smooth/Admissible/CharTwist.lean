@@ -39,11 +39,7 @@ theorem isAdmissible_charTwist (hχ : IsSmoothCharacter χ)
     (ρ : Representation A G V) [IsAdmissible ρ] : IsAdmissible (charTwist χ ρ) where
   __ := hχ.isSmooth_charTwist ρ
   finite_invariants U hU := by
-    have hρ : (charTwist χ ρ).comp (U : Subgroup G).subtype = ρ.comp (U : Subgroup G).subtype :=
-      MonoidHom.ext fun u ↦ LinearMap.ext fun v ↦ by
-        have hu : χ u = 1 := MonoidHom.mem_ker.1 (h U hU u.property)
-        simp [hu]
-    rw [hρ]
+    rw [charTwist_comp_subtype_of_le_ker χ ρ (h U hU)]
     exact IsAdmissible.finite_invariants U hU
 
 /-- **Twists and admissibility.** Twisting by a smooth character that is trivial on every compact

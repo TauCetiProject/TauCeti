@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Dynamic.ParabolicModulus
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Nested
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
 
@@ -52,29 +52,18 @@ theorem exists_conjModulus_unipotent_subgroupOf_levi_eq_zpow (hP : parabolic K m
       (Subgroup.inclusion (parabolic_subgroupOf_levi_le_normalizer l m) p) =
         (Nat.card 𝓀[K] : ℚ≥0) ^ k := by
   let x : parabolic K l := leviToParabolic K l p
-  have hx : limitToLevi K l x = p := limitToLevi_leviToParabolic K l p.val
-  have hx' : (x : WithConv (H →ₐ[K] K)) = p := coe_leviToParabolic_apply K l p.val
+  have hx : (x : WithConv (H →ₐ[K] K)) = p := coe_leviToParabolic_apply K l p
+  let y : parabolic K m := ⟨p, p.property⟩
   have hO : IsOpenQuotientMap (limitToLevi K l) :=
     coe_continuousLimitToLevi (A := K) l ▸ isOpenQuotientMap_continuousLimitToLevi l
   -- The modulus of `P(μ)` is the product of the moduli of `P(λ)` and of `P(μ) ∩ Z(λ)`.
-  have h := Subgroup.conjModulus_eq_mul (φ := limitToLevi K l) hO.continuous hO.isOpenMap
+  exact Subgroup.exists_conjModulus_eq_zpow hO.continuous hO.isOpenMap
     unipotent_le_parabolic (unipotent_le_parabolic.trans hP)
-    (S := (unipotent K m).subgroupOf (levi K l))
     (fun _ ↦ by rw [← continuousLimitToLevi_eq_one_iff, coe_continuousLimitToLevi])
-    (fun g ↦ by rw [Subgroup.mem_subgroupOf, coe_limitToLevi_apply,
+    (fun _ ↦ by rw [Subgroup.mem_subgroupOf, coe_limitToLevi_apply,
       limit_mem_iff_of_unipotent_le hU])
-    (p := x) (parabolic_le_normalizer_unipotent x.property)
-    (parabolic_le_normalizer_unipotent (hx' ▸ p.property))
-    (hx ▸ parabolic_subgroupOf_levi_le_normalizer l m p.property)
-  have hp : (⟨limitToLevi K l x, hx ▸ parabolic_subgroupOf_levi_le_normalizer l m p.property⟩ :
-      Subgroup.normalizer ((unipotent K m).subgroupOf (levi K l) : Set (levi K l))) =
-        Subgroup.inclusion (parabolic_subgroupOf_levi_le_normalizer l m) p := Subtype.ext hx
-  have h₁ := l.conjModulus_unipotent_eq_zpow x
-  have h₂ := m.conjModulus_unipotent_eq_zpow ⟨x, hx' ▸ p.property⟩
-  have hq : (Nat.card 𝓀[K] : ℚ≥0) ≠ 0 :=
-    (zero_lt_one.trans (one_lt_natCard_residueField (K := K) (R := ℚ≥0))).ne'
-  rw [hp] at h
-  exact ⟨_, (eq_div_of_mul_eq (h₁ ▸ zpow_ne_zero _ hq) ((mul_comm _ _).trans h.symm)).trans
-    ((congrArg₂ (· / ·) h₂ h₁).trans (zpow_sub₀ hq _ _).symm)⟩
+    (Subgroup.coe_inclusion _ x) ((Subgroup.coe_inclusion _ y).trans hx.symm)
+    ((Subgroup.coe_inclusion _ p).trans (limitToLevi_leviToParabolic K l p).symm)
+    ⟨_, l.conjModulus_unipotent_eq_zpow x⟩ ⟨_, m.conjModulus_unipotent_eq_zpow y⟩
 
 end TauCeti.Cocharacter

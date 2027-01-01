@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Haar.DynamicLeviModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Dynamic.LeviModulus
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.Cocharacter.Basic
 
 /-!

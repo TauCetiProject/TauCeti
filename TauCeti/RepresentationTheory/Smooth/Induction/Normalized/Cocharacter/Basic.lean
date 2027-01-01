@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
-public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Dynamic.ParabolicModulus
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 import Mathlib.Topology.Algebra.ProperAction.Basic

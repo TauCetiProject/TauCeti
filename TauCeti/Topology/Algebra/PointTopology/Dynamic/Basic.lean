@@ -125,18 +125,16 @@ theorem continuousLimitToLevi_eq_one_iff {g : parabolic A l} :
   rw [coe_continuousLimitToLevi, Subtype.ext_iff, coe_limitToLevi_apply, mem_unipotent_iff]
   exact ⟨fun h ↦ ⟨g.property, h⟩, fun ⟨_, h⟩ ↦ h⟩
 
-/-- The limit homomorphism is the identity on `Z(λ)(A)`. -/
-theorem continuousLimitToLevi_inclusion (z : levi A l) :
-    continuousLimitToLevi A l (Subgroup.inclusion levi_le_parabolic z) = z :=
-  Subtype.ext <| (coe_limitToLevi_apply A l _).trans (limit_of_mem_levi z.property)
-
 /-- **The limit homomorphism `P(λ)(A) → Z(λ)(A)` is an open quotient map**: the inclusion of
 `Z(λ)(A)` is a continuous section. -/
 theorem isOpenQuotientMap_continuousLimitToLevi [IsTopologicalSemiring A] :
     IsOpenQuotientMap (continuousLimitToLevi A l) :=
   MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
-    IsQuotientMap.of_inverse (continuous_inclusion levi_le_parabolic)
-      (continuousLimitToLevi A l).continuous (continuousLimitToLevi_inclusion l)
+    IsQuotientMap.of_inverse (f := leviToParabolic A l)
+      (continuous_induced_rng.2 <| continuous_subtypeVal.congr fun z ↦
+        (coe_leviToParabolic_apply A l z).symm)
+      (continuousLimitToLevi A l).continuous
+      fun z ↦ by rw [coe_continuousLimitToLevi, limitToLevi_leviToParabolic]
 
 variable {l} in
 /-- **The limit homomorphism is a limit in the topology of `G(A)`**: if the unit `t` of `A` tends to
