@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.JointEigenspace
 public import Mathlib.LinearAlgebra.Complex.Module
+public import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.Analysis.CStarAlgebra.Fuglede
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Charpoly.Roots
@@ -39,10 +41,11 @@ complex scalars: a rotation of the real plane is normal but has no real eigenvec
 *Eigenspaces of bounded normal operators.* For a normal bounded operator `T` on a Hilbert space,
 `‖(T - μ) x‖ = ‖(T - μ)† x‖`, so `T x = μ x` exactly when `T† x = conj μ x`
 (`IsStarNormal.adjoint_apply_eq_smul_iff`). Consequently the eigenspaces of `T` are mutually
-orthogonal (`IsStarNormal.orthogonalFamily_eigenspaces`), and the orthogonal complement of all of
-them is invariant under `T`. Over `ℂ`, the eigenspace of `T` at `μ` is the joint eigenspace of its
-real part `ℜ T` at `re μ` and its imaginary part `ℑ T` at `im μ`. These facts need no finite
-dimensionality.
+orthogonal (`IsStarNormal.orthogonalFamily_eigenspaces`), each of them reduces `T`, so that its
+orthogonal projection commutes with `T` (`IsStarNormal.commute_starProjection_eigenspace`), and the
+orthogonal complement of all of them is invariant under `T`. Over `ℂ`, the eigenspace of `T` at
+`μ` is the joint eigenspace of its real part `ℜ T` at `re μ` and its imaginary part `ℑ T` at
+`im μ`. These facts need no finite dimensionality.
 
 ## Main results
 
@@ -71,6 +74,11 @@ dimensionality.
 * `IsStarNormal.orthogonalFamily_eigenspaces` and `IsStarNormal.orthogonalFamily_iInf_eigenspaces`:
   the eigenspaces of a normal bounded operator and the joint eigenspaces of a family of such
   operators are mutually orthogonal.
+
+* `IsStarNormal.commute_starProjection_eigenspace`: the orthogonal projection onto an eigenspace of
+  a normal bounded operator commutes with the operator, and
+  `IsStarNormal.starProjection_eigenspace_mul_starProjection_eigenspace`: the projections onto two
+  distinct eigenspaces annihilate each other.
 
 ## References
 
@@ -118,6 +126,25 @@ theorem orthogonalFamily_eigenspaces (hT : IsStarNormal T) :
   rw [(hT.adjoint_apply_eq_smul_iff μ v).2 hv, hw, inner_smul_left, inner_smul_right,
     RCLike.conj_conj] at h
   exact (mul_eq_mul_right_iff.mp h).resolve_left hμν
+
+/-- The orthogonal projection onto an eigenspace of a normal operator commutes with the operator:
+the eigenspace of `T` at `μ` is invariant under `T`, and under `T†` as its eigenspace at
+`conj μ`, so it reduces `T`. -/
+theorem commute_starProjection_eigenspace (hT : IsStarNormal T) (μ : 𝕜) :
+    Commute (eigenspace (T : Module.End 𝕜 E) μ).starProjection T := by
+  refine Submodule.isReducing_coe_iff_commute_starProjection.1
+    (ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.2
+      ⟨eigenspace_mem_invtSubmodule _ μ, ?_⟩)
+  rw [← hT.eigenspace_adjoint μ]
+  exact eigenspace_mem_invtSubmodule _ _
+
+/-- The orthogonal projections onto two distinct eigenspaces of a normal operator annihilate each
+other. -/
+theorem starProjection_eigenspace_mul_starProjection_eigenspace (hT : IsStarNormal T) {μ ν : 𝕜}
+    (h : μ ≠ ν) :
+    (eigenspace (T : Module.End 𝕜 E) μ).starProjection *
+      (eigenspace (T : Module.End 𝕜 E) ν).starProjection = 0 :=
+  (hT.orthogonalFamily_eigenspaces.isOrtho h).starProjection_comp_starProjection
 
 /-- Joint eigenspaces for distinct eigenvalue functions of a normal family are orthogonal.
 Commutativity and finite dimensionality are not required for orthogonality. -/
