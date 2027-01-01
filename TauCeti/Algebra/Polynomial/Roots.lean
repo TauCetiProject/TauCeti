@@ -25,6 +25,12 @@ at each label depends only on which labels coincide
 collision relation gives eventually constant multiplicities, without any continuity or
 splitting assumptions on the polynomial family.
 
+For any function `f`, the count of `y` in `P.roots.map f` is the sum of the multiplicities of
+the distinct roots `t` of `P` with `f t = y` (`Polynomial.count_map_roots_eq_sum_rootMultiplicity`).
+If `G ∘ A = H ∘ B`, the product of the multiplicities of `G` at `A(t)` and `A` at `t` equals the
+corresponding product for `H` and `B` (`Polynomial.rootMultiplicity_mul_eq_of_comp_eq`).
+Here the multiplicity of a polynomial `p` at `u` means the root multiplicity of `u` in `p - p(u)`.
+
 We also count the root zero: it occurs in `f.roots` with multiplicity the order of vanishing
 `f.natTrailingDegree`, so the roots satisfying a predicate that holds at zero number
 `f.natTrailingDegree` plus the nonzero roots satisfying it. Over any ring, zero is a simple
@@ -130,6 +136,13 @@ every degree `d` and number `e ≤ d` of roots with `d - e` even is attained, by
 
 Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
 the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
+
+## References
+
+The proof of `Polynomial.rootMultiplicity_mul_eq_of_comp_eq` adapts the centered composition
+formula `rootMultiplicity_comp_sub_C` from B. Braams,
+[lean-POLY](https://github.com/bjbraams/lean-POLY),
+`POLY/Composition/FibreProduct.lean`.
 -/
 
 public section
@@ -475,6 +488,44 @@ theorem Monic.eq_prod_X_sub_C_add_C (hm : p.Monic) (hp : 0 < p.natDegree)
 
 end EvalEq
 
+private theorem rootMultiplicity_comp_centered (P Q : R[X]) (t : R) :
+    (P.comp Q - C (P.eval (Q.eval t))).rootMultiplicity t =
+      (P - C (P.eval (Q.eval t))).rootMultiplicity (Q.eval t) *
+        (Q - C (Q.eval t)).rootMultiplicity t := by
+  classical
+  set c := P.eval (Q.eval t)
+  by_cases hP : P - C c = 0
+  · rw [show P.comp Q - C c = (P - C c).comp Q by simp, hP]
+    simp
+  have : Nontrivial R := Polynomial.nontrivial_iff.mp (nontrivial_of_ne _ _ hP)
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  have hm (p : R[X]) (a : R) : p.rootMultiplicity a = multiplicity (X - C a) p := by
+    rw [rootMultiplicity_eq_multiplicity]
+    split
+    · subst p
+      rw [multiplicity_zero_right]
+    · rfl
+  have hmap (p : R[X]) : (compRingHom Q).toMonoidHom p = p.comp Q := by
+    rw [RingHom.coe_toMonoidHom, coe_compRingHom_apply]
+  have h := multiplicity_map_eq_mul (prime_X_sub_C t)
+    (finiteMultiplicity_X_sub_C (Q.eval t) hP) (compRingHom Q).toMonoidHom
+    (fun p hp ↦ by
+      rw [hmap] at hp
+      exact dvd_iff_isRoot.mpr (isRoot_comp.mp (dvd_iff_isRoot.mp hp)))
+  simpa only [hm, hmap, sub_comp, X_comp, C_comp, mul_comm] using h
+
+/-- **Multiplicities over a point of `G(y) = H(x)`**: if `G ∘ A = H ∘ B`, then for every `t` the
+multiplicity of `A(t)` as a root of `G - G(A(t))` times that of `t` as a root of `A - A(t)` equals
+the multiplicity of `B(t)` as a root of `H - H(B(t))` times that of `t` as a root of
+`B - B(t)`. -/
+theorem rootMultiplicity_mul_eq_of_comp_eq {G A H B : R[X]} (hcomp : G.comp A = H.comp B) (t : R) :
+    (G - C (G.eval (A.eval t))).rootMultiplicity (A.eval t) *
+        (A - C (A.eval t)).rootMultiplicity t =
+      (H - C (H.eval (B.eval t))).rootMultiplicity (B.eval t) *
+        (B - C (B.eval t)).rootMultiplicity t := by
+  have heval : G.eval (A.eval t) = H.eval (B.eval t) := by rw [← eval_comp, hcomp, eval_comp]
+  rw [← rootMultiplicity_comp_centered, ← rootMultiplicity_comp_centered, hcomp, heval]
+
 end NoZeroDivisors
 
 /-- Under an injective ring homomorphism `ι` of integral domains, the roots of `f` satisfying
@@ -496,6 +547,15 @@ theorem map_eq_of_multiset_prod_X_sub_C_eq {R K : Type*} [CommRing R] [CommRing 
 section IsDomain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- Counting the roots of `P` with multiplicity, the number of occurrences of `y` among their
+images under `f` is the sum of the multiplicities of the distinct roots `t` with `f t = y`. -/
+theorem count_map_roots_eq_sum_rootMultiplicity {S : Type*} [DecidableEq R] [DecidableEq S]
+    (P : R[X]) (f : R → S) (y : S) :
+    (P.roots.map f).count y =
+      ∑ t ∈ P.roots.toFinset with f t = y, P.rootMultiplicity t := by
+  rw [Multiset.count_map, ← Multiset.countP_eq_card_filter, ← Multiset.sum_filter_count_eq_countP]
+  simp only [count_roots, eq_comm]
 
 /-- Equal cross products give the same signed root count on any set.
 Nonvanishing of one cross product ensures all four factors are nonzero. -/
