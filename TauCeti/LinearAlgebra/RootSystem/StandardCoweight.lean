@@ -40,11 +40,14 @@ integral values at a coweight.
 * `RootPairing.Base.IsStandardCoweight.toLinearMap_apply_neg_of_mem_posRootCone_of_notMem_span`:
   a standard coweight is negative on the positive root cone outside the span of `J`.
 * `RootPairing.Base.IsStandardCoweight.root'_eq_zero_iff`,
-  `RootPairing.Base.IsStandardCoweight.root'_neg_iff` and
-  `RootPairing.Base.IsStandardCoweight.root'_nonneg_iff`: the signs at all roots.
+  `RootPairing.Base.IsStandardCoweight.root'_neg_iff`,
+  `RootPairing.Base.IsStandardCoweight.root'_nonneg_iff` and
+  `RootPairing.Base.IsStandardCoweight.root'_nonpos_iff`: the signs at all roots.
 * `RootPairing.Base.isStandardCoweight_coweightEquiv_iff`: based automorphisms carry standard
   coweights to standard coweights.
 * `RootPairing.Base.exists_isStandardCoweight`: standard coweights exist.
+* `RootPairing.Base.IsStandardCoweight.add`: the sum of standard coweights for `J` and `J'` is
+  standard for `J ∩ J'`.
 
 ## References
 
@@ -102,6 +105,13 @@ variable [Preorder R] {b : P.Base} {J : Set b.support} {y : N}
 @[simp]
 theorem isStandardCoweight_zero_iff : b.IsStandardCoweight J 0 ↔ J = Set.univ := by
   simp [isStandardCoweight_iff, Set.eq_univ_iff_forall]
+
+/-- A standard coweight is nonpositive on the simple roots. -/
+theorem IsStandardCoweight.root'_nonpos (hy : b.IsStandardCoweight J y) (i : b.support) :
+    P.root' i y ≤ 0 := by
+  by_cases hi : i ∈ J
+  · exact (hy.1 i hi).le
+  · exact (hy.2 i hi).le
 
 variable [IsOrderedAddMonoid R]
 
@@ -202,6 +212,32 @@ theorem IsStandardCoweight.root'_nonneg_iff (hy : b.IsStandardCoweight J y) {i :
   · exact hy.root'_nonneg_of_not_isPos hi
 
 end Preorder
+
+section PartialOrder
+
+variable [PartialOrder R] {b : P.Base} {J J' : Set b.support} {y y' : N}
+
+/-- A standard coweight for `J` is nonpositive exactly on the positive roots and the roots in the
+span of `J`. These are the roots of the standard parabolic subgroup of type `J` that contains the
+positive Borel subgroup. -/
+theorem IsStandardCoweight.root'_nonpos_iff [IsOrderedAddMonoid R] [CharZero R]
+    (hy : b.IsStandardCoweight J y) {i : ι} :
+    P.root' i y ≤ 0 ↔ b.IsPos i ∨ i ∈ leviRoots P b J := by
+  refine ⟨fun h ↦ or_iff_not_imp_left.mpr fun hi ↦ hy.root'_eq_zero_iff.mp
+    (le_antisymm h (hy.root'_nonneg_of_not_isPos hi)), ?_⟩
+  rintro (hi | hi)
+  exacts [hy.root'_nonpos_of_isPos hi, (hy.root'_eq_zero_iff.mpr hi).le]
+
+/-- **The sum of standard coweights for `J` and `J'` is standard for `J ∩ J'`.** -/
+theorem IsStandardCoweight.add [IsOrderedCancelAddMonoid R] (hy : b.IsStandardCoweight J y)
+    (hy' : b.IsStandardCoweight J' y') : b.IsStandardCoweight (J ∩ J') (y + y') := by
+  refine ⟨fun i hi ↦ by rw [map_add, hy.1 i hi.1, hy'.1 i hi.2, add_zero], fun i hi ↦ ?_⟩
+  rw [map_add]
+  rcases not_and_or.mp hi with hi | hi
+  · exact add_neg_of_neg_of_nonpos (hy.2 i hi) (hy'.root'_nonpos i)
+  · exact add_neg_of_nonpos_of_neg (hy.root'_nonpos i) (hy'.2 i hi)
+
+end PartialOrder
 
 /-- A coweight is standard for `J` exactly when its negative is dominant and `J` consists of the
 simple roots that vanish on it. -/
