@@ -191,14 +191,36 @@ theorem norm_transferOp_le (s : ℂ) (f : (Fin d → ℝ) → ℂ) (x : Fin d �
     exact tsum_nonneg fun _ => norm_nonneg _
 
 open scoped ComplexOrder in
+/-- At a real parameter the transfer operator is nonnegative at an evaluation point if
+the input is nonnegative at every branch image of that point. -/
+theorem transferOp_nonneg_of_nonneg_branchMap (σ : ℝ) {f : (Fin d → ℝ) → ℂ}
+    {x : Fin d → ℝ} (hf : ∀ a : ℕ × Fin d, 0 ≤ f (branchMap a x)) :
+    0 ≤ transferOp d (σ : ℂ) f x := by
+  rw [transferOp_def]
+  refine tsum_nonneg fun a => mul_nonneg ?_ (hf a)
+  rw [branchWeight_ofReal]
+  exact Complex.zero_le_real.2 (Real.exp_pos _).le
+
+open scoped ComplexOrder in
 /-- **Positivity.** At a real parameter `σ`, if `f ≥ 0` on the simplex (in the partial order of
 `ℂ`, so `f` is real and nonnegative there) then `L_σ f ≥ 0` on the simplex. -/
 theorem transferOp_nonneg (σ : ℝ) {f : (Fin d → ℝ) → ℂ}
     (hf : ∀ y ∈ orderedSimplex d, 0 ≤ f y) {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
     0 ≤ transferOp d σ f x := by
-  refine tsum_nonneg fun a => mul_nonneg ?_ (hf _ (branchMap_mem_orderedSimplex a hx))
-  rw [branchWeight_ofReal]
-  exact Complex.zero_le_real.2 (Real.exp_pos _).le
+  exact transferOp_nonneg_of_nonneg_branchMap σ
+    (fun a => hf _ (branchMap_mem_orderedSimplex a hx))
+
+open scoped ComplexOrder in
+/-- Iterating the transfer operator at a real parameter preserves nonnegativity
+of an everywhere nonnegative input, at every evaluation point. -/
+theorem transferOp_iterate_nonneg (σ : ℝ) {f : (Fin d → ℝ) → ℂ}
+    (hf : ∀ y, 0 ≤ f y) (m : ℕ) (x : Fin d → ℝ) :
+    0 ≤ (transferOp d (σ : ℂ))^[m] f x := by
+  induction m generalizing x with
+  | zero => exact hf x
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    exact transferOp_nonneg_of_nonneg_branchMap σ (fun a => ih _)
 
 /-! ### Linearity -/
 
@@ -387,7 +409,7 @@ theorem transferOp_iterate_ofReal {σ : ℝ} (hσ : 1 < σ)
   rw [tsum_congr hterm, ← Complex.ofReal_tsum]
 
 /-- For `1 < Re s`, on the ordered simplex, iterates of the transfer operator are dominated by the
-iterates at the real part of the parameter, applied to the norm of a bounded function. -/
+iterates at the real part of the parameter, applied to the norm of a function bounded on Δ. -/
 theorem norm_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re) {f : (Fin d → ℝ) → ℂ} {C : ℝ}
     (hf : ∀ y ∈ orderedSimplex d, ‖f y‖ ≤ C) (m : ℕ) {w : Fin d → ℝ}
     (hw : w ∈ orderedSimplex d) :

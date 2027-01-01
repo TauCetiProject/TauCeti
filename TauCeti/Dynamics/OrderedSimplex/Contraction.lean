@@ -46,7 +46,7 @@ metric is comparable with the norm.
 * `TauCeti.norm_fderivWithin_wordMap_le`: the derivative of `F_u` within `Δ` has norm at most
   `8 (d + 1)² ρ^|u|`.
 * `TauCeti.eventual_contraction`: there are `D ≥ 1` and `0 < ρ < 1` with
-  `‖D F_u (x)‖ ≤ D ρ^|u|` for all words `u` and evaluation points `x`.
+  `‖D_Δ F_u (x)‖ ≤ D ρ^|u|` for all words `u` and evaluation points `x`.
 * `TauCeti.norm_fderivWithin_wordDelay_le_sum`, `TauCeti.norm_fderivWithin_wordDelay_le`: the
   derivative of the delay `T_u` within `Δ` is bounded by a partial geometric sum and, uniformly in
   `u`, by a constant depending only on `d`.
@@ -500,7 +500,7 @@ theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → �
       (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
         (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
   · have hnot : x ∉ closure (orderedSimplex d) := by
-      simpa only [(isCompact_orderedSimplex d).isClosed.closure_eq] using hx
+      simpa only [(isClosed_orderedSimplex d).closure_eq] using hx
     rw [fderivWithin_zero_of_notMem_closure hnot, norm_zero]
     have hρ := (contractionRatio_pos d).le
     positivity
@@ -534,8 +534,8 @@ theorem eventual_contraction (d : ℕ) :
   · nlinarith [(d.cast_nonneg : (0 : ℝ) ≤ d)]
   · exact contractionRatio_lt_one d
 
-/-- The derivative within the ordered simplex of the delay of a word is bounded by a partial
-geometric sum whose ratio comes from the contraction of the word maps. -/
+/-- The within-simplex derivative of a word delay is bounded at every evaluation point by
+a partial geometric sum whose ratio comes from word-map contraction. -/
 theorem norm_fderivWithin_wordDelay_le_sum (u : List (ℕ × Fin d)) {x : Fin d → ℝ} :
     ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
       2 * (8 * ((d : ℝ) + 1) ^ 2) * ∑ j ∈ Finset.range u.length, contractionRatio d ^ j := by
@@ -567,13 +567,13 @@ theorem norm_fderivWithin_wordDelay_le_sum (u : List (ℕ × Fin d)) {x : Fin d 
       simp only [List.length_append, List.length_singleton, Finset.sum_range_succ]
       linarith
   · have hnot : x ∉ closure (orderedSimplex d) := by
-      simpa only [(isCompact_orderedSimplex d).isClosed.closure_eq] using hx
+      simpa only [(isClosed_orderedSimplex d).closure_eq] using hx
     rw [fderivWithin_zero_of_notMem_closure hnot, norm_zero]
     have hρ := (contractionRatio_pos d).le
     positivity
 
-/-- On the ordered simplex, the derivatives of the delays of all words are bounded by one
-constant, depending only on the dimension. -/
+/-- The within-simplex derivatives of all word delays are bounded at every evaluation point
+by a constant depending only on the dimension. -/
 theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ} :
     ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
       wordDelayDerivBound d := by
