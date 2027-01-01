@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
+public import TauCeti.GroupTheory.GroupExtension.NonabelianH1
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 public import Mathlib.Topology.Algebra.Algebra
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
+import TauCeti.Topology.Algebra.GroupExtension.SectionClasses
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -20,24 +22,29 @@ and let `Λ` be a topological `k`-algebra. A *continuous parameter* of `W` over 
 homomorphism `W → G(Λ) ⋊ W` over `W`, where `G(Λ)` has the point topology. For the dual group `G` of
 a reductive group these are the Weil parameters over `Λ` if `W` is the Weil group of a local field,
 and the Galois parameters over `Λ` if `W` is an absolute Galois group. There is no condition of
-semisimplicity, so for `Λ = ℂ` there are more of them than Langlands parameters.
+semisimplicity: a Weil parameter over `ℂ` need not be semisimple, unlike the restriction of a
+classical Langlands parameter to the Weil group.
 
 The first coordinate of a continuous parameter is a continuous crossed cocycle `W → G(Λ)`, and this
 is a bijection. The group `G(Λ)` acts on parameters by conjugation, which is the gauge action on
 crossed cocycles. Parameters can be pushed forward along a continuous homomorphism `Λ → Λ'` and
 restricted along a continuous homomorphism `V → W`, both compatibly with conjugation.
 
-Conjugation by a point of `G(Λ)` has to be continuous on the L-group. This is the assumption
-`[SeparatelyContinuousMul (LGroup σ Λ)]`, which holds if `σ` has open kernel by
-`TauCeti.Langlands.LGroup.isTopologicalGroup`.
+For the action on parameters, conjugation by a point of `G(Λ)` has to be continuous on the L-group.
+This is the assumption `[SeparatelyContinuousMul (LGroup σ Λ)]`, which holds if `σ` has open kernel
+by `TauCeti.Langlands.LGroup.isTopologicalGroup`. The classes of parameters do not need it. They are
+the `G(Λ)`-conjugacy classes of continuous splittings of the extension `G(Λ) → G(Λ) ⋊ W → W`
+(`GroupExtension.ContinuousConjClasses`).
 
 ## Main definitions
 
 * `TauCeti.Langlands.ContinuousParameter σ Λ`: the continuous parameters over `Λ`.
 * `TauCeti.Langlands.ContinuousParameter.equivCrossedCocycle`: the bijection with continuous crossed
   cocycles.
-* `TauCeti.Langlands.ContinuousParameter.equivContinuousMonoidHom`: if `W` acts trivially, the
-  parameters are the continuous homomorphisms `W → G(Λ)`.
+* `TauCeti.Langlands.ContinuousParameter.splittingEquiv`: the bijection with continuous splittings
+  of `G(Λ) ⋊ W → W`.
+* `TauCeti.Langlands.ContinuousParameter.equivContinuousMonoidHom`: if `W` acts trivially on `G(Λ)`,
+  the parameters are the continuous homomorphisms `W → G(Λ)`.
 * `TauCeti.Langlands.ContinuousParameter.map`: change of coefficients.
 * `TauCeti.Langlands.ContinuousParameter.comap`: restriction along a continuous homomorphism.
 * `TauCeti.Langlands.ContinuousParameterClass σ Λ`: the parameters up to conjugation by `G(Λ)`, with
@@ -49,7 +56,10 @@ Conjugation by a point of `G(Λ)` has to be continuous on the L-group. This is t
 * `TauCeti.Langlands.ContinuousParameter.map_smul` and
   `TauCeti.Langlands.ContinuousParameter.comap_smul`: compatibility with conjugation.
 * `TauCeti.Langlands.ContinuousParameter.comap_injective`: a parameter over a Hausdorff ring is
-  determined by its restriction along a homomorphism with dense range.
+  determined by its restriction along a homomorphism with dense range. The same holds for classes
+  (`TauCeti.Langlands.ContinuousParameterClass.comap_injective`).
+* `TauCeti.Langlands.ContinuousParameterClass.mk_eq_mk_iff_exists_smul_eq`: two parameters have the
+  same class if and only if they are in one orbit of `G(Λ)`.
 
 ## References
 
@@ -150,14 +160,24 @@ theorem ofCrossedCocycle_apply (c : CrossedCocycle (pointsAction σ Λ)) (hc : C
     ofCrossedCocycle c hc w = ⟨c w, w⟩ :=
   c.toSplitting_apply w
 
+@[simp]
+theorem toCrossedCocycle_ofCrossedCocycle (c : CrossedCocycle (pointsAction σ Λ))
+    (hc : Continuous c) : (ofCrossedCocycle c hc).toCrossedCocycle = c :=
+  CrossedCocycle.ext fun w ↦ by simp
+
+@[simp]
+theorem ofCrossedCocycle_toCrossedCocycle (φ : ContinuousParameter σ Λ)
+    (hφ : Continuous φ.toCrossedCocycle) : ofCrossedCocycle φ.toCrossedCocycle hφ = φ :=
+  ext fun w ↦ by simp
+
 /-- **Parameters as crossed cocycles.** The continuous parameters over `Λ` are the continuous
 crossed cocycles `W → G(Λ)`: a parameter corresponds to its first coordinate. -/
 def equivCrossedCocycle :
     ContinuousParameter σ Λ ≃ {c : CrossedCocycle (pointsAction σ Λ) // Continuous c} where
   toFun φ := ⟨φ.toCrossedCocycle, φ.continuous_toCrossedCocycle⟩
   invFun c := ofCrossedCocycle c.val c.property
-  left_inv φ := ext fun w ↦ by simp
-  right_inv c := Subtype.ext <| CrossedCocycle.ext fun w ↦ by simp
+  left_inv φ := by simp
+  right_inv c := by simp
 
 @[simp]
 theorem coe_equivCrossedCocycle_apply (φ : ContinuousParameter σ Λ) :
@@ -172,9 +192,32 @@ theorem toCrossedCocycle_injective :
     Function.Injective (toCrossedCocycle (σ := σ) (Λ := Λ)) :=
   Subtype.val_injective.comp equivCrossedCocycle.injective
 
-/-- **Parameters for the trivial action.** If `W` acts trivially on `G`, for example for the dual
+/-- **Parameters as splittings.** The continuous parameters over `Λ` are the continuous splittings
+of the extension `G(Λ) → G(Λ) ⋊ W → W`. -/
+def splittingEquiv : ContinuousParameter σ Λ ≃
+    {s : (toGroupExtension (pointsAction σ Λ)).Splitting // Continuous s} where
+  toFun φ := ⟨φ.toCrossedCocycle.toSplitting, φ.continuous.congr fun w ↦
+    SemidirectProduct.ext (by simp) (by simp [CrossedCocycle.toSplitting_apply])⟩
+  invFun s := ofCrossedCocycle s.val.toCrossedCocycle <|
+    (continuous_left.comp s.property).congr fun w ↦ by simp
+  left_inv φ := by simp
+  right_inv s := by simp
+
+@[simp]
+theorem splittingEquiv_apply (φ : ContinuousParameter σ Λ) (w : W) :
+    (splittingEquiv φ).val w = φ w :=
+  SemidirectProduct.ext (by simp [splittingEquiv])
+    (by simp [splittingEquiv, CrossedCocycle.toSplitting_apply])
+
+@[simp]
+theorem splittingEquiv_symm_apply
+    (s : {s : (toGroupExtension (pointsAction σ Λ)).Splitting // Continuous s}) (w : W) :
+    splittingEquiv.symm s w = s.val w := by
+  rw [← splittingEquiv_apply, Equiv.apply_symm_apply]
+
+/-- **Parameters for the trivial action.** If `W` acts trivially on `G(Λ)`, for example for the dual
 group of a split group, the parameters are the continuous homomorphisms `W → G(Λ)`. -/
-def equivContinuousMonoidHom (hσ : σ = 1) :
+def equivContinuousMonoidHom (hσ : pointsAction σ Λ = 1) :
     ContinuousParameter σ Λ ≃ (W →ₜ* WithConv (H →ₐ[k] Λ)) where
   toFun φ :=
     { toFun w := (φ w).left
@@ -186,11 +229,13 @@ def equivContinuousMonoidHom (hσ : σ = 1) :
   right_inv f := ContinuousMonoidHom.ext fun w ↦ congrArg left (ofCrossedCocycle_apply _ _ w)
 
 @[simp]
-theorem equivContinuousMonoidHom_apply (hσ : σ = 1) (φ : ContinuousParameter σ Λ) (w : W) :
+theorem equivContinuousMonoidHom_apply (hσ : pointsAction σ Λ = 1) (φ : ContinuousParameter σ Λ)
+    (w : W) :
     equivContinuousMonoidHom hσ φ w = (φ w).left := (rfl)
 
 @[simp]
-theorem equivContinuousMonoidHom_symm_apply (hσ : σ = 1) (f : W →ₜ* WithConv (H →ₐ[k] Λ)) (w : W) :
+theorem equivContinuousMonoidHom_symm_apply (hσ : pointsAction σ Λ = 1)
+    (f : W →ₜ* WithConv (H →ₐ[k] Λ)) (w : W) :
     (equivContinuousMonoidHom hσ).symm f w = ⟨f w, w⟩ :=
   ofCrossedCocycle_apply _ (map_continuous f) w
 
@@ -223,7 +268,7 @@ theorem map_map (f : Λ →A[k] Λ') (g : Λ' →A[k] Λ'') (φ : ContinuousPara
 def comap (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) :
     ContinuousParameter (σ.comp (f : V →* W)) Λ :=
   ofCrossedCocycle
-    ((φ.toCrossedCocycle.comap (f : V →* W)).map (.id _) fun v x ↦ by simp [pointsAction_comp])
+    (φ.toCrossedCocycle.comapOfEq (f : V →* W) (pointsAction_comp σ _ Λ).symm)
     ((φ.continuous_toCrossedCocycle.comp (map_continuous f)).congr fun v ↦ by simp)
 
 @[simp]
@@ -271,6 +316,7 @@ instance : SMul (WithConv (H →ₐ[k] Λ)) (ContinuousParameter σ Λ) where
       rightHom_comp' := MonoidHom.ext fun w ↦ by simp }
 
 /-- The action of `G(Λ)` is conjugation in the L-group. -/
+@[simp]
 theorem smul_apply (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) (w : W) :
     (g • φ) w = inl g * φ w * (inl g)⁻¹ := (rfl)
 
@@ -278,7 +324,7 @@ theorem smul_apply (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ 
 @[simp]
 theorem toCrossedCocycle_smul (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) :
     (g • φ).toCrossedCocycle = g • φ.toCrossedCocycle :=
-  CrossedCocycle.ext fun w ↦ by simp [smul_apply, mul_assoc]
+  CrossedCocycle.ext fun w ↦ by simp [mul_assoc]
 
 instance : MulAction (WithConv (H →ₐ[k] Λ)) (ContinuousParameter σ Λ) :=
   toCrossedCocycle_injective.mulAction _ toCrossedCocycle_smul
@@ -289,14 +335,14 @@ theorem map_smul [SeparatelyContinuousMul (LGroup σ Λ')] (f : Λ →A[k] Λ')
     (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) :
     (g • φ).map f = AlgHom.mapValue (f : Λ →ₐ[k] Λ') g • φ.map f :=
   ext fun w ↦ by
-    simp [-AlgHom.mapValue_apply, smul_apply, mapValue_pointsAction]
+    simp [-AlgHom.mapValue_apply, mapValue_pointsAction]
 
 /-- Restriction is compatible with conjugation. -/
 @[simp]
 theorem comap_smul (f : V →ₜ* W) [SeparatelyContinuousMul (LGroup (σ.comp (f : V →* W)) Λ)]
     (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) :
     (g • φ).comap f = g • φ.comap f :=
-  ext fun v ↦ by simp [smul_apply, pointsAction_comp]
+  toCrossedCocycle_injective (by simp [comap])
 
 end Conjugation
 
@@ -304,54 +350,141 @@ end ContinuousParameter
 
 /-! ### Classes of parameters -/
 
-/-- The continuous parameters over `Λ` up to conjugation by `G(Λ)`. -/
+/-- The continuous parameters over `Λ` up to conjugation by `G(Λ)`: the conjugacy classes of
+continuous splittings of the extension `G(Λ) → G(Λ) ⋊ W → W`. -/
 abbrev ContinuousParameterClass (σ : W →* Aut H) (Λ : Type*) [CommRing Λ] [Algebra k Λ]
-    [TopologicalSpace Λ] [SeparatelyContinuousMul (LGroup σ Λ)] : Type _ :=
-  MulAction.orbitRel.Quotient (WithConv (H →ₐ[k] Λ)) (ContinuousParameter σ Λ)
+    [TopologicalSpace Λ] : Type _ :=
+  (toGroupExtension (pointsAction σ Λ)).ContinuousConjClasses
 
 namespace ContinuousParameterClass
 
-variable {σ : W →* Aut H} [SeparatelyContinuousMul (LGroup σ Λ)]
-  [SeparatelyContinuousMul (LGroup σ Λ')] [SeparatelyContinuousMul (LGroup σ Λ'')]
+open _root_.GroupExtension (ContinuousConjClasses)
+
+variable {σ : W →* Aut H}
+
+/-- The class of a parameter. -/
+def mk (φ : ContinuousParameter σ Λ) : ContinuousParameterClass σ Λ :=
+  ContinuousConjClasses.mk (ContinuousParameter.splittingEquiv φ).val
+    (ContinuousParameter.splittingEquiv φ).property
+
+/-- Two parameters have the same class if and only if they are conjugate by an element of `G(Λ)`. -/
+theorem mk_eq_mk_iff {φ ψ : ContinuousParameter σ Λ} :
+    mk φ = mk ψ ↔ ∃ g : WithConv (H →ₐ[k] Λ), ∀ w, φ w = inl g * ψ w * (inl g)⁻¹ := by
+  rw [mk, mk, ContinuousConjClasses.mk_eq_mk_iff]
+  refine exists_congr fun g ↦ funext_iff.trans (forall_congr' fun w ↦ ?_)
+  rw [ContinuousParameter.splittingEquiv_apply, ContinuousParameter.splittingEquiv_apply]
+  rfl
+
+@[elab_as_elim]
+theorem induction_on {motive : ContinuousParameterClass σ Λ → Prop}
+    (x : ContinuousParameterClass σ Λ) (mk : ∀ φ : ContinuousParameter σ Λ, motive (mk φ)) :
+    motive x := by
+  induction x using ContinuousConjClasses.induction_on with
+  | mk t ht =>
+    obtain ⟨φ, hφ⟩ := ContinuousParameter.splittingEquiv.surjective ⟨t, ht⟩
+    have h := mk φ
+    simp only [ContinuousParameterClass.mk, hφ] at h
+    exact h
+
+/-- Define a function on classes of parameters by a function on parameters that is constant on
+`G(Λ)`-conjugacy classes. -/
+def lift {β : Sort*} (F : ContinuousParameter σ Λ → β)
+    (hF : ∀ φ ψ, mk φ = mk ψ → F φ = F ψ) : ContinuousParameterClass σ Λ → β :=
+  ContinuousConjClasses.lift (fun t ht ↦ F (ContinuousParameter.splittingEquiv.symm ⟨t, ht⟩))
+    fun t u ht hu h ↦ hF _ _ <| by simpa [mk, ContinuousConjClasses.mk_eq_mk_iff] using h
+
+@[simp]
+theorem lift_mk {β : Sort*} (F : ContinuousParameter σ Λ → β)
+    (hF : ∀ φ ψ, mk φ = mk ψ → F φ = F ψ) (φ : ContinuousParameter σ Λ) :
+    lift F hF (mk φ) = F φ := by
+  simp [lift, mk]
+
+section Conjugation
+
+variable [SeparatelyContinuousMul (LGroup σ Λ)]
+
+/-- Two parameters have the same class if and only if they are in one orbit of `G(Λ)`. -/
+theorem mk_eq_mk_iff_exists_smul_eq {φ ψ : ContinuousParameter σ Λ} :
+    mk φ = mk ψ ↔ ∃ g : WithConv (H →ₐ[k] Λ), g • ψ = φ :=
+  mk_eq_mk_iff.trans <| exists_congr fun g ↦
+    ⟨fun h ↦ DFunLike.ext _ _ fun w ↦ by rw [ContinuousParameter.smul_apply, h], fun h w ↦ by
+      rw [← h, ContinuousParameter.smul_apply]⟩
+
+/-- Conjugation by an element of `G(Λ)` does not change the class of a parameter. -/
+@[simp]
+theorem mk_smul (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) : mk (g • φ) = mk φ :=
+  mk_eq_mk_iff_exists_smul_eq.2 ⟨g, rfl⟩
+
+end Conjugation
 
 /-- **Change of coefficients** of a class of parameters. -/
 def map (f : Λ →A[k] Λ') : ContinuousParameterClass σ Λ → ContinuousParameterClass σ Λ' :=
-  MulActionHom.orbitRelQuotientMap (σ := AlgHom.mapValue (H := H) (f : Λ →ₐ[k] Λ'))
-    ⟨ContinuousParameter.map f, ContinuousParameter.map_smul f⟩
+  ContinuousConjClasses.map
+    ⟨LGroup.mapValue σ (f : Λ →ₐ[k] Λ'), LGroup.continuous_mapValue σ f.continuous⟩
+    (by
+      intro x
+      rw [toGroupExtension_rightHom, toGroupExtension_rightHom]
+      exact LGroup.mapValue_right σ _ x)
 
 @[simp]
-theorem map_mk (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) :
-    map f (Quotient.mk _ φ) = Quotient.mk _ (φ.map f) :=
-  MulActionHom.orbitRelQuotientMap_mk _ φ
+theorem map_mk (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) : map f (mk φ) = mk (φ.map f) := by
+  rw [map, mk, mk, ContinuousConjClasses.map_mk]
+  congr 1
+  refine DFunLike.ext _ _ fun w ↦ SemidirectProduct.ext ?_ ?_ <;> simp
 
 @[simp]
 theorem map_id (x : ContinuousParameterClass σ Λ) : map (.id k Λ) x = x := by
-  induction x using Quotient.inductionOn with | h φ => simp
+  induction x using induction_on with | mk φ => simp
 
 @[simp]
 theorem map_map (f : Λ →A[k] Λ') (g : Λ' →A[k] Λ'') (x : ContinuousParameterClass σ Λ) :
     map g (map f x) = map (g.comp f) x := by
-  induction x using Quotient.inductionOn with | h φ => simp
-
-variable (f : V →ₜ* W) [SeparatelyContinuousMul (LGroup (σ.comp (f : V →* W)) Λ)]
+  induction x using induction_on with | mk φ => simp
 
 /-- **Restriction** of a class of parameters along a continuous homomorphism. -/
-def comap : ContinuousParameterClass σ Λ → ContinuousParameterClass (σ.comp (f : V →* W)) Λ :=
-  MulActionHom.orbitRelQuotientMap (σ := id)
-    ⟨fun φ ↦ φ.comap f, ContinuousParameter.comap_smul f⟩
+def comap (f : V →ₜ* W) :
+    ContinuousParameterClass σ Λ → ContinuousParameterClass (σ.comp (f : V →* W)) Λ :=
+  lift (fun φ ↦ mk (φ.comap f)) fun φ ψ h ↦ by
+    obtain ⟨g, hg⟩ := mk_eq_mk_iff.1 h
+    exact mk_eq_mk_iff.2 ⟨g, fun v ↦ SemidirectProduct.ext
+      (by simp [hg, pointsAction_comp]) (by simp)⟩
 
 @[simp]
-theorem comap_mk (φ : ContinuousParameter σ Λ) :
-    comap f (Quotient.mk _ φ) = Quotient.mk _ (φ.comap f) :=
-  MulActionHom.orbitRelQuotientMap_mk _ φ
+theorem comap_mk (f : V →ₜ* W) (φ : ContinuousParameter σ Λ) :
+    comap f (mk φ) = mk (φ.comap f) :=
+  lift_mk ..
+
+@[simp]
+theorem comap_id (x : ContinuousParameterClass σ Λ) : comap (.id W) x = x := by
+  induction x using induction_on with
+  | mk φ => exact (comap_mk _ φ).trans (congrArg mk φ.comap_id)
+
+@[simp]
+theorem comap_comap (f : V →ₜ* W) (g : U →ₜ* V) (x : ContinuousParameterClass σ Λ) :
+    comap g (comap f x) = comap (f.comp g) x := by
+  induction x using induction_on with
+  | mk φ =>
+    rw [comap_mk, comap_mk]
+    -- The two sides are classes for `(σ.comp f).comp g` and `σ.comp (f.comp g)`, which agree by
+    -- definition, but not syntactically, so the formula for the right side is used as a term.
+    exact (congrArg mk (φ.comap_comap f g)).trans (comap_mk (f.comp g) φ).symm
+
+/-- Restriction commutes with change of coefficients. -/
+theorem comap_map (f : V →ₜ* W) (g : Λ →A[k] Λ') (x : ContinuousParameterClass σ Λ) :
+    comap f (map g x) = map g (comap f x) := by
+  induction x using induction_on with
+  | mk φ => simp [ContinuousParameter.comap_map]
 
 /-- Restriction along a homomorphism with dense range is injective on classes of parameters over a
 Hausdorff ring. -/
-theorem comap_injective [T2Space Λ] {f : V →ₜ* W}
-    [SeparatelyContinuousMul (LGroup (σ.comp (f : V →* W)) Λ)] (hf : DenseRange f) :
-    Function.Injective (comap (σ := σ) (Λ := Λ) f) :=
-  MulActionHom.orbitRelQuotientMap_injective _ (ContinuousParameter.comap_injective hf)
-    Function.surjective_id
+theorem comap_injective [T2Space Λ] [SeparatelyContinuousMul (LGroup σ Λ)] {f : V →ₜ* W}
+    (hf : DenseRange f) : Function.Injective (comap (σ := σ) (Λ := Λ) f) := fun x y h ↦ by
+  induction x using induction_on with | mk φ =>
+  induction y using induction_on with | mk ψ =>
+  rw [comap_mk, comap_mk, mk_eq_mk_iff] at h
+  obtain ⟨g, hg⟩ := h
+  refine mk_eq_mk_iff_exists_smul_eq.2 ⟨g, ContinuousParameter.comap_injective hf ?_⟩
+  exact ContinuousParameter.ext fun v ↦ by simp [hg, pointsAction_comp]
 
 end ContinuousParameterClass
 

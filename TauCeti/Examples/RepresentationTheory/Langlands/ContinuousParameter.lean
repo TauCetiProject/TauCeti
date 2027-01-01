@@ -10,17 +10,17 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.TameUnipotent
 public import TauCeti.RepresentationTheory.Langlands.ContinuousParameter.Padic
 public import TauCeti.RepresentationTheory.Langlands.ContinuousParameter.Weil
 import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Matrix.Normed
+import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
 
 /-!
 # Checks for Weil parameters over a topological ring
 
-* Over `ℂ` the matrix coordinate of a Weil parameter for `GL_n` takes finitely many values on
-  inertia.
+* Let the Galois group act on an affine group `G` of finite type over `ℂ` with open kernel. Then the
+  `G(ℂ)`-coordinate of a Weil parameter over `ℂ` takes finitely many values on inertia.
 * Over `ℚ_ℓ`, with `ℓ` different from the residue characteristic, the unipotent tame homomorphism
   `σ ↦ [[1, c t_ℓ(σ)], [0, 1]]` with `c ≠ 0`, extended by `Frob ↦ diag(q, 1)`, is a Weil parameter
-  for `GL₂` that takes infinitely many values on inertia. It is an L-parameter in the sense of
-  Fargues and Scholze.
+  for `GL₂` whose `GL₂(ℚ_ℓ)`-coordinate takes infinitely many values on inertia. It is an
+  L-parameter in the sense of Fargues and Scholze.
 -/
 
 public section
@@ -34,19 +34,18 @@ namespace TauCeti.Examples
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
 
-/-- A Weil parameter over `ℂ` for `GL_n`, with any Galois action with open kernel, takes finitely
-many values on inertia. -/
-example (n : ℕ) {ρ : Field.absoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ n)}
+/-- Let `G` be an affine group of finite type over `ℂ`, with any Galois action with open kernel. The
+`G(ℂ)`-coordinate of a Weil parameter over `ℂ` takes finitely many values on inertia. -/
+example {H : CommHopfAlgCat ℂ} [Algebra.FiniteType ℂ H]
+    {ρ : Field.absoluteGaloisGroup F →* Aut H}
     (hρ : IsOpen (ρ.ker : Set (Field.absoluteGaloisGroup F))) (φ : WeilParameter ρ ℂ) :
-    (Set.range fun τ : inertiaSubgroup F ↦ (φ (inertiaToWeil F τ)).left).Finite := by
-  -- The operator norm makes `M_n(ℂ)` a normed algebra.
-  let _ : NormedRing (Matrix (Fin n) (Fin n) ℂ) := Matrix.linftyOpNormedRing
-  let _ : NormedAlgebra ℂ (Matrix (Fin n) (Fin n) ℂ) := Matrix.linftyOpNormedAlgebra
-  have : NormSMulClass ℤ (Matrix (Fin n) (Fin n) ℂ) :=
-    ⟨fun z M ↦ by rw [← Int.cast_smul_eq_zsmul ℂ, norm_smul, Complex.norm_intCast, Int.norm_eq_abs]⟩
-  exact φ.finite_range_inertia (σ := ρ.comp (weilToAbsolute F))
-    (hρ.preimage (continuous_weilToAbsolute F))
-    ((pointsContinuousMulEquiv n).hasNoSmallSubgroups_iff.2 (hasNoSmallSubgroups_units _))
+    (Set.range fun τ : inertiaSubgroup F ↦ (φ (inertiaToWeil F τ)).left).Finite :=
+  φ.finite_range_inertia
+    (Subgroup.isOpen_mono (H₁ := ρ.ker.comap ((weilToAbsolute F).comp (inertiaToWeil F)))
+      (fun _ hτ ↦ CommHopfAlgCat.ker_le_ker_pointsAction (ρ.comp (weilToAbsolute F)) ℂ hτ)
+      (hρ.preimage ((continuous_weilToAbsolute F).comp
+        (isOpenEmbedding_inertiaToWeil F).continuous)))
+    PointTopology.hasNoSmallSubgroups
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ.Coprime (ringChar 𝓀[F]))
   (e : PadicTateTwist ℓ (AlgebraicClosure F) ≃ₜ+ ℤ_[ℓ]) (c : ℚ_[ℓ])
@@ -56,7 +55,8 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ.Coprime (ringChar 𝓀[F]))
 the trivial Galois action. -/
 def tameUnipotentWeilParameter :
     WeilParameter (F := F) (1 : _ →* Aut (coordinateHopfAlgebra ℤ_[ℓ] 2)) ℚ_[ℓ] :=
-  (ContinuousParameter.equivContinuousMonoidHom (MonoidHom.one_comp _)).symm
+  (ContinuousParameter.equivContinuousMonoidHom
+    (by rw [MonoidHom.one_comp, CommHopfAlgCat.pointsAction_one])).symm
     ((pointsContinuousMulEquiv 2).symm.toContinuousMonoidHom.comp
       (tameUnipotentParameter hℓ e c hf))
 
@@ -67,7 +67,8 @@ theorem tameUnipotentWeilParameter_left (w : WeilGroup F) :
 
 variable {c}
 
-/-- For `c ≠ 0` the unipotent tame Weil parameter takes infinitely many values on inertia. -/
+/-- For `c ≠ 0` the `GL₂(ℚ_ℓ)`-coordinate of the unipotent tame Weil parameter takes infinitely many
+values on inertia. -/
 theorem infinite_range_tameUnipotentWeilParameter_inertia (hc : c ≠ 0) :
     (Set.range fun τ : inertiaSubgroup F ↦
       (tameUnipotentWeilParameter hℓ e c hf (inertiaToWeil F τ)).left).Infinite := by

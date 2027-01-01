@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Langlands.ContinuousParameter.Basic
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
-import TauCeti.GroupTheory.CrossedCocycle.WildCutoff
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Weil parameters and Galois parameters over a topological ring
@@ -26,9 +26,15 @@ A Galois parameter of a local field restricts to a Weil parameter. Since `W_F` i
 information is lost if `Λ` is Hausdorff. Not every Weil parameter is such a restriction, because the
 image of a Galois parameter is compact.
 
-The size of the image of inertia depends on `Λ`. If `G(Λ)` has no small subgroups, for example if
-`Λ = ℂ` and `G` is of finite type, a Weil parameter has finitely many values on inertia. This fails
-for `Λ = ℚ_ℓ` with `ℓ` different from the residue characteristic.
+The size of the image of inertia in `G(Λ)` depends on `Λ`. Let the action of the Weil group on `G`
+have open kernel. If `G(Λ)` has no small subgroups, for example if `Λ = ℂ` and `G` is of finite type
+(`TauCeti.PointTopology.hasNoSmallSubgroups`), then the `G(Λ)`-coordinate of a Weil parameter takes
+finitely many values on inertia. This fails for `Λ = ℚ_ℓ` with `ℓ` different from the residue
+characteristic.
+
+If `ρ` has open kernel, then so does its restriction to the Weil group, and the Weil form
+`G(Λ) ⋊ W_F` of the L-group is a topological group by `TauCeti.Langlands.LGroup.isTopologicalGroup`.
+So `G(Λ)` acts on Weil parameters by conjugation.
 
 ## Main definitions
 
@@ -37,11 +43,10 @@ for `Λ = ℚ_ℓ` with `ℓ` different from the residue characteristic.
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.isTopologicalGroup_weil`: the Weil form of the L-group is a topological
-  group if `ρ` has open kernel, so that `G(Λ)` acts on Weil parameters by conjugation.
 * `TauCeti.Langlands.GaloisParameter.toWeilParameter_injective`: a Galois parameter is determined by
   its restriction to the Weil group.
-* `TauCeti.Langlands.ContinuousParameter.finite_range_inertia`: the finiteness on inertia.
+* `TauCeti.Langlands.ContinuousParameter.finite_range_inertia`: the finiteness of the
+  `G(Λ)`-coordinate on inertia.
 
 ## References
 
@@ -76,14 +81,6 @@ absolute Galois group of `F` on an affine group `G`: the continuous homomorphism
 abbrev WeilParameter (ρ : Field.absoluteGaloisGroup F →* Aut H) (Λ : Type*) [CommRing Λ]
     [Algebra k Λ] [TopologicalSpace Λ] : Type _ :=
   ContinuousParameter (ρ.comp (weilToAbsolute F)) Λ
-
-/-- The Weil form `G(Λ) ⋊ W_F` of the L-group is a topological group if the action of the absolute
-Galois group on `G` has open kernel. -/
-theorem LGroup.isTopologicalGroup_weil {ρ : Field.absoluteGaloisGroup F →* Aut H}
-    (hρ : IsOpen (ρ.ker : Set (Field.absoluteGaloisGroup F))) (Λ : Type*) [CommRing Λ]
-    [Algebra k Λ] [TopologicalSpace Λ] [IsTopologicalSemiring Λ] :
-    IsTopologicalGroup (LGroup (ρ.comp (weilToAbsolute F)) Λ) :=
-  isTopologicalGroup (σ := ρ.comp (weilToAbsolute F)) (hρ.preimage (continuous_weilToAbsolute F)) Λ
 
 namespace GaloisParameter
 
@@ -121,35 +118,23 @@ theorem toWeilParameter_injective [T2Space Λ] :
 end GaloisParameter
 
 /-- **Finiteness on inertia.** If `G(Λ)` has no small subgroups, for example if `Λ = ℂ` and `G` is
-of finite type, and the action of the Weil group on `G` has open kernel, then the `G(Λ)`-coordinate
-of a Weil parameter takes finitely many values on inertia. -/
+of finite type, and an open subgroup of inertia acts trivially on `G(Λ)`, for example if the action
+of the Weil group on `G` has open kernel, then the `G(Λ)`-coordinate of a Weil parameter takes
+finitely many values on inertia. -/
 theorem ContinuousParameter.finite_range_inertia {σ : WeilGroup F →* Aut H}
-    (hσ : IsOpen (σ.ker : Set (WeilGroup F))) (hG : HasNoSmallSubgroups (WithConv (H →ₐ[k] Λ)))
-    (φ : ContinuousParameter σ Λ) :
+    (hσ : IsOpen (((pointsAction σ Λ).comp (inertiaToWeil F)).ker : Set (inertiaSubgroup F)))
+    (hG : HasNoSmallSubgroups (WithConv (H →ₐ[k] Λ))) (φ : ContinuousParameter σ Λ) :
     (Set.range fun τ : inertiaSubgroup F ↦ (φ (inertiaToWeil F τ)).left).Finite := by
-  -- Restrict the crossed cocycle to the profinite group `I_F`.
-  let c := φ.toCrossedCocycle.comap (inertiaToWeil F)
-  have hι := (isOpenEmbedding_inertiaToWeil F).continuous
-  have hα : IsOpen (((pointsAction σ Λ).comp (inertiaToWeil F)).ker : Set (inertiaSubgroup F)) :=
-    Subgroup.isOpen_mono (H₁ := σ.ker.comap (inertiaToWeil F))
-      (fun τ hτ ↦ ker_le_ker_pointsAction σ Λ hτ) (hσ.preimage hι)
+  have : NonarchimedeanGroup (Field.absoluteGaloisGroup F) := krullTopology.instNonarchimedeanGroup
   have : CompactSpace (inertiaSubgroup F) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup F).isCompact
-  -- `I_F` is nonarchimedean, as a subgroup of the absolute Galois group.
-  have : NonarchimedeanGroup (⊤ : Subgroup (inertiaSubgroup F)) := by
-    let ι := (inertiaSubgroup F).subtype.comp (⊤ : Subgroup (inertiaSubgroup F)).subtype
-    have hind : Topology.IsInducing ι :=
-      Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal
-    refine ⟨fun U hU ↦ ?_⟩
-    rw [hind.nhds_eq_comap, map_one] at hU
-    obtain ⟨V, hV, hVU⟩ := hU
-    have : NonarchimedeanGroup (Field.absoluteGaloisGroup F) :=
-      krullTopology.instNonarchimedeanGroup
-    obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean V hV
-    exact ⟨N.comap ι hind.continuous, fun x hx ↦ hVU (hN hx)⟩
-  have h := c.finite_image_of_hasNoSmallSubgroups (P := ⊤) isCompact_univ
-    (CrossedCocycle.continuous_comap φ.continuous_toCrossedCocycle hι).continuousOn
-    (hα.preimage continuous_subtypeVal) hG
-  simpa [c, Set.image_univ, Function.comp_def] using h
+  -- The restriction of the crossed cocycle to the profinite group `I_F` is locally constant.
+  let c := φ.toCrossedCocycle.comap (inertiaToWeil F)
+  have hc : IsLocallyConstant c := CrossedCocycle.isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups
+    (CrossedCocycle.continuous_comap φ.continuous_toCrossedCocycle
+      (isOpenEmbedding_inertiaToWeil F).continuous) hG hσ
+    fun τ hτ τ' _ ↦ by rw [c.apply_mul, MonoidHom.mem_ker.1 hτ, MulAut.one_apply]
+  have hcφ : ⇑c = fun τ ↦ (φ (inertiaToWeil F τ)).left := funext fun τ ↦ by simp [c]
+  exact hcφ ▸ hc.range_finite
 
 end TauCeti.Langlands
