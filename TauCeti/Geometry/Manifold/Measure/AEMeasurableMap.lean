@@ -45,6 +45,12 @@ functions with values in a normed space with its Borel sets are chart almost-eve
 (`TauCeti.MemLpLocM.isChartAEMeasurableMap`). Preimages of measurable sets are null measurable in
 charts (`TauCeti.IsChartAEMeasurableMap.nullMeasurableSet_extChartAt_target_inter_preimage`).
 
+The distance from a chart almost-everywhere measurable map to a point is locally `Lᵖ` when, on
+compact sets, it is dominated by an affine function of a locally `Lᵖ` function
+(`TauCeti.IsChartAEMeasurableMap.memLpLocM_dist_of_forall_isCompact_le`). For a map into a second
+countable normed group it is locally `Lᵖ` exactly when the map is
+(`TauCeti.IsChartAEMeasurableMap.memLpLocM_dist_iff`).
+
 ## References
 
 * A. Convent, J. Van Schaftingen, *Intrinsic colocal weak derivatives and Sobolev spaces between
@@ -130,6 +136,53 @@ theorem isChartAEMeasurableMap_iff_of_isAddHaarMeasure [FiniteDimensional ℝ E]
   rw [Measure.isAddLeftInvariant_eq_smul ν volume, Measure.restrict_smul, ENNReal.smul_def,
     aemeasurable_smul_measure_iff (by simpa using
       (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure ν volume).ne')]
+
+/-! ### Distance to a point -/
+
+section Dist
+
+variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  [IsManifold I 1 M] {p : ℝ≥0∞}
+
+/-- A chart almost-everywhere measurable map whose distance to `z₀` is, on every compact subset of
+`M`, at most `A + B * d` for some constants `A` and `B` and a locally `Lᵖ` function `d`, has locally
+`Lᵖ` distance to `z₀`. -/
+theorem IsChartAEMeasurableMap.memLpLocM_dist_of_forall_isCompact_le {P : Type*}
+    [PseudoMetricSpace P] [MeasurableSpace P] [OpensMeasurableSpace P] {w : M → P} {z₀ : P}
+    {d : M → ℝ} (hw : IsChartAEMeasurableMap I w) (hd : MemLpLocM I p d)
+    (h : ∀ K : Set M, IsCompact K → ∃ A B : ℝ, ∀ᶠ x in Manifold.ae I M, x ∈ K →
+      dist (w x) z₀ ≤ A + B * d x) : MemLpLocM I p fun x ↦ dist (w x) z₀ := by
+  have habs : MemLpLocM I p fun x ↦ |d x| := memLpLocM_iff.2 fun x ↦ (memLpLocM_iff.1 hd x).of_le
+    ((memLpLocM_iff.1 hd x).aestronglyMeasurable_restrict
+      (isLocallyClosed_extChartAt_target x)).norm (.of_forall fun y ↦ (abs_abs _).le)
+  refine ((memLpLocM_const (1 : ℝ)).add habs).of_forall_isCompact_norm_le
+    (fun x ↦ (isChartAEMeasurableMap_iff.1 ((continuous_id.dist
+      continuous_const).measurable.comp_isChartAEMeasurableMap hw) x).aestronglyMeasurable)
+    fun K hK ↦ ?_
+  obtain ⟨A, B, hAB⟩ := h K hK
+  refine ⟨|A| + |B|, hAB.mono fun x hx hxK ↦ ?_⟩
+  rw [Real.norm_of_nonneg dist_nonneg, Pi.add_apply, Real.norm_of_nonneg (by positivity)]
+  have hBd : B * d x ≤ |B| * |d x| := (le_abs_self _).trans_eq (abs_mul B (d x))
+  nlinarith [hx hxK, le_abs_self A, abs_nonneg B, mul_nonneg (abs_nonneg A) (abs_nonneg (d x))]
+
+/-- For a chart almost-everywhere measurable map into a second countable normed group, the distance
+to a point is locally `Lᵖ` exactly when the map is. -/
+theorem IsChartAEMeasurableMap.memLpLocM_dist_iff {F : Type*} [NormedAddCommGroup F]
+    [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F] {v : M → F}
+    (hv : IsChartAEMeasurableMap I v) (y₀ : F) :
+    MemLpLocM I p (fun x ↦ dist (v x) y₀) ↔ MemLpLocM I p v := by
+  have hmeas (x : M) : AEStronglyMeasurable ((v - fun _ ↦ y₀) ∘ (extChartAt I x).symm)
+      (volume.restrict (extChartAt I x).target) :=
+    ((isChartAEMeasurableMap_iff.1 hv x).sub_const y₀).aestronglyMeasurable
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hsub : MemLpLocM I p (v - fun _ ↦ y₀) := h.of_forall_isCompact_norm_le hmeas
+      fun _ _ ↦ ⟨1, .of_forall fun x _ ↦ by simp [dist_eq_norm]⟩
+    simpa using hsub.add (memLpLocM_const y₀)
+  · exact (h.sub (memLpLocM_const y₀)).of_forall_isCompact_norm_le (fun x ↦ (hmeas x).norm.congr
+      (.of_forall fun y ↦ by simp [dist_eq_norm]))
+      fun _ _ ↦ ⟨1, .of_forall fun x _ ↦ by simp [dist_eq_norm]⟩
+
+end Dist
 
 /-! ### Independence of the atlas -/
 

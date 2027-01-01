@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.LinearAlgebra.Complex.Determinant
 
@@ -27,6 +28,8 @@ imaginary quadratic order becomes a lattice in `ℂ`.
   number field `K`.
 * `TauCeti.NumberField.linearIndependent_real_of_span_rat_eq_top`: a nonreal embedding sends two
   elements spanning `K` over `ℚ` to two `ℝ`-linearly independent complex numbers.
+* `FiniteGaloisIntermediateField.exists_le_and_not_isReal_comp_val`: a nonreal embedding of a Galois
+  extension is not real on arbitrarily large finite Galois subextensions.
 -/
 
 public section
@@ -101,3 +104,19 @@ theorem linearIndependent_real_of_span_rat_eq_top [CharZero K] {σ : K →+* ℂ
     ((p : ℝ) * (σ v₀).re + q * (σ v₁).re) * h₁im + ((q : ℝ) * p₁ - p * q₁) * hD
 
 end TauCeti.NumberField
+
+/-- **A nonreal embedding is not real at large finite levels**: if the embedding `τ` of the Galois
+extension `Ω/K` is not real, then every finite Galois subextension of `Ω/K` is contained in one on
+which `τ` is not real. -/
+theorem FiniteGaloisIntermediateField.exists_le_and_not_isReal_comp_val {K Ω : Type*} [Field K]
+    [Field Ω] [Algebra K Ω] [IsGalois K Ω] (L : FiniteGaloisIntermediateField K Ω) {τ : Ω →+* ℂ}
+    (hτ : ¬ComplexEmbedding.IsReal τ) :
+    ∃ M : FiniteGaloisIntermediateField K Ω, L ≤ M ∧
+      ¬ComplexEmbedding.IsReal (τ.comp (M.toIntermediateField.val : M →+* Ω)) := by
+  obtain ⟨y, hy⟩ := DFunLike.exists_ne (mt ComplexEmbedding.isReal_iff.2 hτ)
+  have hyM : y ∈ (L ⊔ .adjoin K {y}).toIntermediateField :=
+    adjoin_simple_le_iff.1 le_sup_right
+  refine ⟨L ⊔ .adjoin K {y}, le_sup_left, fun h ↦ hy ?_⟩
+  rw [ComplexEmbedding.isReal_iff, ← ComplexEmbedding.conjugate_comp] at h
+  simpa only [RingHom.comp_apply, RingHom.coe_coe, IntermediateField.val_mk] using
+    RingHom.congr_fun h ⟨y, hyM⟩

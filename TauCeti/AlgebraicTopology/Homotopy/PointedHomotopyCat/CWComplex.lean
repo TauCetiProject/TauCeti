@@ -13,6 +13,7 @@ public import TauCeti.Topology.CWComplex.Classical.PairQuotient
 public import TauCeti.Topology.CWComplex.Classical.ReducedSuspension
 public import TauCeti.Topology.CWComplex.Classical.WedgeSum.Basic
 public import TauCeti.Topology.CWComplex.Comparison
+import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 
 /-!
 # The pointed homotopy category of pointed CW complexes
@@ -48,7 +49,7 @@ public section
 
 noncomputable section
 
-universe u
+universe u v
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex
 
@@ -66,6 +67,12 @@ lemma isPointedCW_iff (X : BasedTopologicalSpace.{u}) :
     isPointedCW X ↔ ∃ (_ : T2Space X.carrier) (_ : CWComplex (univ : Set X.carrier)),
       X.basepoint ∈ skeletonLT (univ : Set X.carrier) 1 :=
   Iff.rfl
+
+/-- A pointed CW complex is compactly generated, for test spaces in every universe. -/
+lemma isPointedCW.uCompactlyGeneratedSpace {X : BasedTopologicalSpace.{u}} (hX : isPointedCW X) :
+    UCompactlyGeneratedSpace.{v} X.carrier := by
+  obtain ⟨_, _, -⟩ := (isPointedCW_iff X).1 hX
+  infer_instance
 
 /-- A Hausdorff CW complex based at a `0`-cell is a pointed CW complex. -/
 lemma isPointedCW_of_cwComplex (X : BasedTopologicalSpace.{u}) [T2Space X.carrier]

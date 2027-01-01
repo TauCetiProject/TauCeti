@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Algebra.Algebra.Rat
 public import TauCeti.LinearAlgebra.End.Centralizer.Count
 public import TauCeti.LinearAlgebra.End.OrbitType.Basic
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import TauCeti.RingTheory.QCalculus.Series
 import Mathlib.Data.FunLike.Fintype
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.PowerSeries
+import TauCeti.LinearAlgebra.End.Centralizer.HallIdentity
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
 import TauCeti.LinearAlgebra.End.OrbitType.Realization
 import TauCeti.RingTheory.Polynomial.Monic.CycleIndex
+import TauCeti.RingTheory.Polynomial.Monic.QPochhammer
 
 /-!
 # The cycle index of the matrix algebra over a finite field
@@ -54,11 +60,15 @@ or diagonalizable ones.
 * `Module.End.hasProd_cycleIndex`: the cycle index theorem.
 * `Module.End.aeval_universalCycleIndex`: every cycle index whose weights are `1` at the empty
   partition is a specialization of the universal one.
+* `Module.End.hasProd_cycleIndex_pow`: the cycle index theorem for weights `t f μ = t_f ^ |μ|`
+  that depend only on the size of the partition, a product of `q`-Pochhammer series.
+* `Module.End.hasProd_tprod_cycleIndex_pow`: the same as a double product
+  `∏ f, ∏_{r ≥ 1} (1 - q ^ (-r deg f) t_f X ^ deg f)⁻¹`, over a normed field.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge University Press, 2012,
-  Section 1.10, Theorem 1.10.4.
+  Section 1.10, Theorem 1.10.4 and Corollary 1.10.10.
 * J. P. S. Kung, *The cycle structure of a linear transformation over a finite field*, Linear
   Algebra Appl. 36 (1981), 141–155.
 * J. Fulman, *Random matrix theory over finite fields*, Bull. Amer. Math. Soc. 39 (2002), 51–85,
@@ -320,5 +330,68 @@ theorem hasProd_universalCycleIndex [TopologicalSpace
   hasProd_cycleIndex fun f _ ↦ universalCycleWeight_of_eq_zero f
 
 end CycleIndex
+
+/-! ### Weights that depend only on the size of the partition -/
+
+section Size
+
+variable {A : Type*} [CommRing A] [Algebra ℚ A] [Finite K]
+
+/-- **The cycle index for weights that depend only on the size of the partition** (Stanley,
+Corollary 1.10.10). Let `K` be a finite field with `q` elements, and choose an element `t f` of a
+commutative `ℚ`-algebra for each monic irreducible polynomial `f`. For the weights
+`t f μ = t f ^ |μ|`, the generating function of the cycle indices of the spaces `Kⁿ` is the product,
+over the monic irreducible polynomials `f` of degree `d`, of the series `U_u(u t_f Xᵈ)` with
+`u = q ^ (-d)`, where `U_u = ∑ₖ Xᵏ / (u; u)ₖ` is the formal reciprocal `u`-Pochhammer series. The
+product converges coefficientwise, for every topology on the algebra.
+
+`TauCeti.hasProd_mk_finsum_finprod_pow_multiplicity_charpoly` states the same product with the
+matrices weighted by `∏_f t_f ^ v_f(χ_M)`, where `v_f(χ_M)` is the multiplicity of `f` in the
+characteristic polynomial; this theorem is phrased with the orbit-type `cycleIndex`. -/
+theorem hasProd_cycleIndex_pow [TopologicalSpace A] (t : MonicIrreducible K → A) :
+    HasProd
+      (fun f : MonicIrreducible K ↦ PowerSeries.expand f.val.natDegree
+        f.property.2.natDegree_pos.ne'
+        (PowerSeries.rescale (algebraMap ℚ A ((Nat.card K : ℚ)⁻¹ ^ f.val.natDegree) * t f)
+          (TauCeti.qPochhammerInvSeries (algebraMap ℚ A ((Nat.card K : ℚ)⁻¹ ^ f.val.natDegree)))))
+      (PowerSeries.mk fun n ↦ cycleIndex K (Fin n → K) fun f μ ↦ t f ^ μ.1) := by
+  convert hasProd_cycleIndex (t := fun f μ ↦ t f ^ μ.1) (fun f μ hμ ↦ by rw [hμ, pow_zero])
+    using 1
+  funext f
+  -- The factor of `f` is `∑ₖ (∑_{μ ⊢ k} 1 / c_f(μ)) t_f ^ k X ^ (d k)`, and the inner sum is
+  -- `uᵏ / (u; u)ₖ`.
+  ext m
+  rw [PowerSeries.coeff_mk, PowerSeries.coeff_expand]
+  split_ifs
+  · dsimp only
+    rw [f.coeff_rescale_qPochhammerInvSeries, ← Finset.sum_smul,
+      f.sum_inv_centralizerCount_eq_qPochhammer, ← inv_pow, Algebra.smul_def, mul_comm]
+  · rfl
+
+/-- **The cycle index for weights that depend only on the size of the partition, as a double
+product** (Stanley, Corollary 1.10.10). Let `K` be a finite field with `q` elements, `𝕜` a normed
+field of characteristic zero with `‖q⁻¹‖ < 1`, such as `ℝ`, and `t f ∈ 𝕜` for each monic
+irreducible polynomial `f`. For the weights `t f μ = t f ^ |μ|`, the generating function of the
+cycle indices of the spaces `Kⁿ` is `∏ f, ∏_{r ≥ 1} (1 - q ^ (-r d) t_f Xᵈ)⁻¹`, where `d` is the
+degree of `f`; the outer product converges coefficientwise. The inner factors are indexed by
+`r - 1`. The statement records only the outer product: each inner `∏'` converges coefficientwise to
+`U_u(u t_f Xᵈ)` by `TauCeti.hasProd_inv_one_sub_pow_mul_C_mul_X_pow`. -/
+theorem hasProd_tprod_cycleIndex_pow {𝕜 : Type*} [NormedField 𝕜] [CharZero 𝕜]
+    (hq : ‖(Nat.card K : 𝕜)⁻¹‖ < 1) (t : MonicIrreducible K → 𝕜) :
+    HasProd
+      (fun f : MonicIrreducible K ↦ ∏' r : ℕ, (1 - PowerSeries.C
+        (((Nat.card K : 𝕜)⁻¹ ^ f.val.natDegree) ^ (r + 1) * t f) *
+          PowerSeries.X ^ f.val.natDegree : PowerSeries 𝕜)⁻¹)
+      (PowerSeries.mk fun n ↦ cycleIndex K (Fin n → K) fun f μ ↦ t f ^ μ.1) := by
+  convert hasProd_cycleIndex_pow t using 1
+  funext f
+  have hu : ‖(Nat.card K : 𝕜)⁻¹ ^ f.val.natDegree‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg _) hq f.property.2.natDegree_pos.ne'
+  rw [(TauCeti.hasProd_inv_one_sub_pow_mul_C_mul_X_pow hu (t f)
+    f.property.2.natDegree_pos.ne').tprod_eq]
+  simp only [map_inv₀, map_pow, map_natCast]
+
+end Size
 
 end Module.End

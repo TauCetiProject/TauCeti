@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.KnotTheory.Grid.Unblocked
+import TauCeti.Algebra.CharP.Two
 
 /-!
 # The simply blocked grid map
@@ -84,6 +85,9 @@ specialization.
   over the ground semiring.
 * `TauCeti.GridDiagram.map_simplyBlockedDifferential_of_simplyBlockedSpecialization`: a compatible
   function between specialized chains inherits the unblocked chain equation.
+* `TauCeti.GridDiagram.simplyBlockedSpecialization_sub_mem_range_of_homotopy`: in characteristic
+  two, chains related by a homotopy equation on `GC⁻` differ by a boundary at `V_i = 0`, if the
+  boundary of the first one vanishes there.
 
 ## References
 
@@ -774,6 +778,35 @@ theorem simplyBlockedSpecializationLinearMap_comp_unblockedDifferential (i : Fin
       (G.simplyBlockedDifferential R i).restrictScalars R ∘ₗ
         simplyBlockedSpecializationLinearMap R i :=
   LinearMap.ext (G.simplyBlockedSpecialization_unblockedDifferential R i)
+
+end GridDiagram
+
+/-! ### Homotopy equations in characteristic two -/
+
+namespace GridDiagram
+
+variable {n : ℕ} (G : GridDiagram n) (R : Type*) [CommRing R] [CharP R 2]
+
+/-- Let `H` be a linear endomorphism of `GC⁻` and `Z`, `W` unblocked chains with
+`∂ (H Z) + H (∂ Z) = Z + W`, in characteristic two. If the boundary of `Z` vanishes at `V_i = 0`,
+then `W` and `Z` differ by a boundary at `V_i = 0`. -/
+theorem simplyBlockedSpecialization_sub_mem_range_of_homotopy (i : Fin n)
+    (H : GridChainMinus R n →ₗ[MvPolynomial (Fin n) R] GridChainMinus R n)
+    {Z W : GridChainMinus R n}
+    (hH : G.unblockedDifferential R (H Z) + H (G.unblockedDifferential R Z) = Z + W)
+    (hZ : simplyBlockedSpecialization R i (G.unblockedDifferential R Z) = 0) :
+    simplyBlockedSpecialization R i W - simplyBlockedSpecialization R i Z ∈
+      LinearMap.range (G.simplyBlockedDifferential R i) := by
+  -- `W - Z = ∂ (H Z) + H (∂ Z)`, and `∂ Z` is a multiple of `V_i`, hence so is `H (∂ Z)`.
+  obtain ⟨P, hP⟩ := (exact_X_smul_simplyBlockedSpecialization R i _).mp hZ
+  rw [← hP, LinearMap.map_smul] at hH
+  have key : W - Z = G.unblockedDifferential R (H Z) +
+      (MvPolynomial.X i : MvPolynomial (Fin n) R) • H P := by
+    calc W - Z = (Z + W) - (Z + Z) := by abel
+      _ = _ := by rw [← hH, add_self_eq_zero_of_charTwo (MvPolynomial (Fin n) R) Z, sub_zero]
+  refine ⟨simplyBlockedSpecialization R i (H Z), ?_⟩
+  rw [← simplyBlockedSpecialization_unblockedDifferential, ← map_sub, key, map_add,
+    simplyBlockedSpecialization_X_smul, add_zero]
 
 end GridDiagram
 
