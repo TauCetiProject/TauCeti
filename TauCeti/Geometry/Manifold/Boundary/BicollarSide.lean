@@ -238,10 +238,9 @@ homeomorphism's target. -/
 theorem mem_target_of_mem_offRangeChart_target (hCo : IsOpen (C \ range f)) (x : C)
     (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
     {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
-    z ∈ e.target := by
-  apply OpenPartialHomeomorph.subtypeRestr_target_subset
-    (s := ⟨C \ range f, hCo⟩) ⟨⟨x, x.property, hx⟩⟩
-  simpa only [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_target] using hz
+    z ∈ e.target :=
+  e.subtypeRestr_target_subset (s := ⟨C \ range f, hCo⟩) ⟨⟨x, x.property, hx⟩⟩ <| by
+    simpa only [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_target] using hz
 
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- The inverse of a chart off the image of `f` agrees with the inverse ambient partial
@@ -255,7 +254,7 @@ theorem coe_offRangeChart_symm_apply_of_mem_target (hCo : IsOpen (C \ range f)) 
     simpa only [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_target] using hz
   simpa only [offRangeChart, OpenPartialHomeomorph.liftOpenEmbedding_symm,
     Function.comp_apply, coe_inclusion] using
-    e.subtypeRestr_symm_apply ⟨⟨x, x.property, hx⟩⟩ hz'
+    e.subtypeRestr_symm_apply (U := ⟨C \ range f, hCo⟩) ⟨⟨x, x.property, hx⟩⟩ hz'
 
 open Classical in
 private def atlasChart (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
