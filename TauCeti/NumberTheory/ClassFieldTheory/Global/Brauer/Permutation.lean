@@ -13,8 +13,8 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Orbits
 /-!
 # Local detection for permutation modules with coefficients in field units
 
-Let `L/K` be a finite extension of number fields with automorphism group `G`, and let `G` act on a
-set `X`. A class in `H²(G, Hom(ℤ[X], Lˣ))` is zero if and only if, for a family of points that meets
+Let `L/K` be an extension of number fields with automorphism group `G`, and let `G` act on a set
+`X`. A class in `H²(G, Hom(ℤ[X], Lˣ))` is zero if and only if, for a family of points that meets
 every orbit, each of its components is zero at all places. The component at a point `x` is the
 restriction to the stabilizer of `x` followed by evaluation at `x`. It is a class with values in
 `Lˣ`, and it is read in the Brauer group of the fixed field of the stabilizer. The set of orbits may
@@ -38,27 +38,26 @@ open IntermediateField MulAction Rep
 
 namespace TauCeti.ClassFieldTheory
 
-variable {K L : Type} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
+variable {K L : Type} [Field K] [Field L] [Algebra K L]
 
 /-- Let a finite group `H` act on `Lˣ` through an injective homomorphism `f : H →* Gal(L/K)`, and
 let the fixed field `E` of the image of `f` be a number field. A class in `H²(H, Lˣ)` is zero if and
-only if its image in the Brauer group of `E` has zero localization at every place of `E`. -/
+only if its image in the Brauer group of `E` has zero localization at every place of `E`. The
+extension `L/K` can be infinite, because `L` is finite and Galois over `E`. -/
 theorem groupCohomology_two_res_units_eq_zero_iff_brLocalization {H : Type} [Group H] [Finite H]
     {f : H →* Gal(L/K)} (hf : Function.Injective f) [NumberField (fixedField f.range)]
     (σ : L →ₐ[fixedField f.range] SeparableClosure (fixedField f.range))
     (z : groupCohomology (Rep.res f (Rep.ofMulDistribMulAction Gal(L/K) Lˣ)) 2) :
+    haveI : Finite f.range := .of_surjective _ f.rangeRestrict_surjective
     z = 0 ↔ brLocalization (fixedField f.range)
       (relBrInfl _ L σ ((groupCohomologyResUnitsIso hf 2).hom z)) = 0 := by
+  have : Finite f.range := .of_surjective _ f.rangeRestrict_surjective
   rw [map_eq_zero_iff _ (brLocalization_injective _),
     map_eq_zero_iff _ (relBrInfl_injective _ L σ)]
   exact (map_eq_zero_iff _ (ModuleCat.mono_iff_injective
     (groupCohomologyResUnitsIso hf 2).hom |>.mp inferInstance)).symm
 
-variable [NumberField K] {X : Type} [MulAction Gal(L/K) X]
-
-/-- The fixed field of a subgroup is a number field because it is finite over `K`. -/
-local instance numberField_fixedField (H : Subgroup Gal(L/K)) : NumberField (fixedField H) :=
-  .of_module_finite K _
+variable [NumberField K] [NumberField L] {X : Type} [MulAction Gal(L/K) X]
 
 /-- Let `x i` be a family of points of `X` that meets every orbit. A class in
 `H²(Gal(L/K), Hom(ℤ[X], Lˣ))` is zero if and only if, for every `i`, its component at `x i` has zero
