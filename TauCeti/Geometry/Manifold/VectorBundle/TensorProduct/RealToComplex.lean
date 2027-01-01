@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct.Complex
+public import TauCeti.LinearAlgebra.TensorProduct.RealToComplex
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -26,11 +27,21 @@ tensor-product trivializations induced by those of `E₁` and `E₂` it reads as
 bundles. It turns constructions valued in real tensor products, such as the products of
 distributional sections, into constructions valued in complex ones.
 
+The quotient map has a complex-linear right inverse
+
+`σ : E₁ x ⊗[ℂ] E₂ x → E₁ x ⊗[ℝ] E₂ x`, `v ⊗ w ↦ (v ⊗ w - (i v) ⊗ (i w)) / 2`
+
+(`TauCeti.tensorOfComplex`, `TauCeti.tensorToComplexCLM_tensorOfComplex`), which is also a `C^n`
+bundle map for every `n` (`TauCeti.contMDiff_tensorOfComplex`). So every section of the complex
+tensor product lifts to a section of the real one of the same regularity.
+
 ## Main declarations
 
 * `TauCeti.tensorToComplexCLM`: the quotient map `A ⊗[ℝ] B → A ⊗[ℂ] B` of complex vector spaces.
 * `TauCeti.contMDiff_tensorToComplexCLM`: it is a `C^n` bundle map between the tensor product
   bundles.
+* `TauCeti.tensorToComplexCLM_tensorOfComplex`: `TauCeti.tensorOfComplex` is a right inverse of it.
+* `TauCeti.contMDiff_tensorOfComplex`: the right inverse is a `C^n` bundle map.
 -/
 
 public section
@@ -63,6 +74,22 @@ theorem tensorToComplexCLM_tmul (a : A) (b : B) :
   TensorProduct.mapOfCompatibleSMul_tmul ..
 
 end Fibre
+
+section RightInverse
+
+variable {A B : Type*} [AddCommGroup A] [Module ℝ A] [Module ℂ A] [IsScalarTower ℝ ℂ A]
+  [AddCommGroup B] [Module ℝ B] [Module ℂ B] [IsScalarTower ℝ ℂ B]
+  [TopologicalSpace (A ⊗[ℝ] B)] [IsModuleTopology ℝ (A ⊗[ℝ] B)]
+  [TopologicalSpace (A ⊗[ℂ] B)] [IsModuleTopology ℂ (A ⊗[ℂ] B)]
+
+/-- The map `tensorOfComplex` is a right inverse of the continuous quotient map from the real to the
+complex tensor product. -/
+@[simp]
+theorem tensorToComplexCLM_tensorOfComplex (z : A ⊗[ℂ] B) :
+    tensorToComplexCLM A B (tensorOfComplex A B z) = z := by
+  rw [tensorToComplexCLM, ContinuousLinearMap.coe_mk', mapOfCompatibleSMul_tensorOfComplex]
+
+end RightInverse
 
 section Bundle
 
@@ -116,6 +143,43 @@ theorem contMDiff_tensorToComplexCLM :
       (inCoordinates_tensorToComplexCLM_tmul hx'.1 hx'.2 u v).trans
         (inCoordinates_tensorToComplexCLM_tmul (mem_baseSet_trivializationAt F₁ E₁ a)
           (mem_baseSet_trivializationAt F₂ E₂ a) u v).symm
+
+/-- **The right inverse of the quotient map from the real to the complex tensor product is a `C^n`
+bundle map** between the tensor products of two complex vector bundles over a real manifold, for
+every `n`. In the preferred trivializations at each point it is the constant map
+`u ⊗ v ↦ (u ⊗ v - (i u) ⊗ (i v)) / 2`, so no regularity of the bundles is needed. -/
+theorem contMDiff_tensorOfComplex :
+    ContMDiff (IB.prod 𝓘(ℝ, ProjectiveTensor ℂ F₁ F₂)) (IB.prod 𝓘(ℝ, ProjectiveTensor ℝ F₁ F₂)) n
+      (fun p : TotalSpace (ProjectiveTensor ℂ F₁ F₂) (fun x ↦ E₁ x ⊗[ℂ] E₂ x) ↦
+        TotalSpace.mk' (ProjectiveTensor ℝ F₁ F₂) (E := fun x ↦ E₁ x ⊗[ℝ] E₂ x) p.proj
+          (tensorOfComplex (E₁ p.proj) (E₂ p.proj) p.snd)) := by
+  let A : ProjectiveTensor ℂ F₁ F₂ →ₗ[ℝ] ProjectiveTensor ℝ F₁ F₂ :=
+    (ProjectiveTensor.linearEquiv ℝ F₁ F₂).symm.toLinearMap ∘ₗ
+      (tensorOfComplex F₁ F₂).restrictScalars ℝ ∘ₗ
+        (ProjectiveTensor.linearEquiv ℂ F₁ F₂).toLinearMap.restrictScalars ℝ
+  refine contMDiff_bundleMap_of_contMDiffOn_symm (fun x ↦ tensorOfComplex (E₁ x) (E₂ x))
+    fun a ↦ ⟨fun _ ↦ LinearMap.toContinuousLinearMap A, contMDiffOn_const, ?_⟩
+  rintro x ⟨hx, hx'⟩ ⟨u⟩
+  obtain ⟨h₁, h₂⟩ :=
+    (tensorProduct_trivializationAt_baseSet (𝕜 := ℂ) (E₁ := E₁) (E₂ := E₂) a).subset hx
+  rw [← Trivialization.symmL_apply (R := ℝ) _ hx', ← Trivialization.symmL_apply (R := ℂ) _ hx]
+  induction u with
+  | tmul u v =>
+    have hI₁ : (trivializationAt F₁ E₁ a).symm x (Complex.I • u) =
+        Complex.I • (trivializationAt F₁ E₁ a).symm x u := by
+      simpa only [Trivialization.symmL_apply _ h₁] using
+        map_smul ((trivializationAt F₁ E₁ a).symmL ℂ x) Complex.I u
+    have hI₂ : (trivializationAt F₂ E₂ a).symm x (Complex.I • v) =
+        Complex.I • (trivializationAt F₂ E₂ a).symm x v := by
+      simpa only [Trivialization.symmL_apply _ h₂] using
+        map_smul ((trivializationAt F₂ E₂ a).symmL ℂ x) Complex.I v
+    have hA : A ⟨u ⊗ₜ v⟩ = (2⁻¹ : ℝ) • ((⟨u ⊗ₜ[ℝ] v⟩ : ProjectiveTensor ℝ F₁ F₂) -
+        ⟨(Complex.I • u) ⊗ₜ[ℝ] (Complex.I • v)⟩) := by
+      simp [A, tensorOfComplex_tmul]
+    rw [LinearMap.coe_toContinuousLinearMap', hA, map_smul, map_sub]
+    simp only [Trivialization.symmL_apply _ hx', Trivialization.symmL_apply _ hx,
+      tensorProduct_trivializationAt_symm_apply_tmul h₁ h₂, hI₁, hI₂, tensorOfComplex_tmul]
+  | add u v hu hv => rw [ProjectiveTensor.mk_add, map_add, map_add, hu, hv, map_add, map_add]
 
 end Bundle
 

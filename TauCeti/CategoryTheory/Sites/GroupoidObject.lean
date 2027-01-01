@@ -34,11 +34,13 @@ whose stackification is the quotient stack `[X/R]`.
 
 The basic example is the action groupoid `MulActionSheaf.actionGroupoid` of a sheaf of groups `G`
 acting on a sheaf of sets `X`: its presheaf of arrows is the sheaf `G × X`, with `(g, x)` an
-arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schemes).
+arrow from `x` to `g • x` (Stacks, Lemma 39.16.1 (0234), there for group schemes).
 
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
+* `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_s`: the source `s` is a split epimorphism, and
+  `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_t`: so is the target `t`.
 * `TauCeti.CategoryTheory.GroupoidObject.e_unique`, `TauCeti.CategoryTheory.GroupoidObject.i_i`: the
   identities are determined by the other data, and the inverse is an involution.
 * `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
@@ -60,7 +62,7 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 ## References
 
 * [Stacks Project, Definition 39.13.1](https://stacks.math.columbia.edu/tag/0231)
-* [Stacks Project, Section 39.15](https://stacks.math.columbia.edu/tag/0234)
+* [Stacks Project, Lemma 39.16.1](https://stacks.math.columbia.edu/tag/0234)
 -/
 
 public section
@@ -163,6 +165,16 @@ lemma e_unique {e' : G.X ⟶ G.R}
   have h₁ := h (G.e.app U x)
   rw [c_e'] at h₁
   rwa [G.s_e] at h₁
+
+/-- The source `s : R ⟶ X` is a split epimorphism, because the identities `e : X ⟶ R` are a section
+of it. -/
+instance isSplitEpi_s : IsSplitEpi G.s :=
+  .mk' ⟨G.e, by ext U x; simp⟩
+
+/-- The target `t : R ⟶ X` is a split epimorphism, because the identities `e : X ⟶ R` are a section
+of it. -/
+instance isSplitEpi_t : IsSplitEpi G.t :=
+  .mk' ⟨G.e, by ext U x; simp⟩
 
 variable {G} in
 /-- If the presheaf of arrows is separated, so is the presheaf of objects, since the identities
@@ -366,7 +378,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J
 /-- The action groupoid of a sheaf of sets `X` with an action of a sheaf of groups `G`: the
 presheaf of objects is `X`, the presheaf of arrows is `G × X`, an arrow `(g, x)` goes from `x` to
 `g • x`, the composite of `(g, x)` followed by `(h, g • x)` is `(h * g, x)`, the identity of `x`
-is `(1, x)` and the inverse of `(g, x)` is `(g⁻¹, g • x)` (Stacks, Section 39.15 (0234)).
+is `(1, x)` and the inverse of `(g, x)` is `(g⁻¹, g • x)` (Stacks, Lemma 39.16.1 (0234)).
 
 It is an abbreviation because the sections of the presheaves of objects and of arrows are, by
 definition, the sections of `X` and the pairs of sections of `G` and `X`; statements about the

@@ -57,7 +57,9 @@ as the projections onto spans of finitely many smooth sections, can be written i
 * `TauCeti.contMDiff_kernel_apply`: a smooth kernel sends a smooth section `s` of `E` to a smooth
   family `(x, y) ↦ K(x, y) (s y) ∈ F_x`. Conversely, a family of maps with this property is smooth
   in trivializations (`TauCeti.contMDiffOn_continuousLinearMapAt_kernel_symmL`), and the two
-  conditions are equivalent (`TauCeti.forall_contMDiff_kernel_apply_iff`).
+  conditions are equivalent (`TauCeti.forall_contMDiff_kernel_apply_iff`). At a fixed `x` and for a
+  real linear map `φ` on `F_x`, the function `y ↦ φ (K(x, y) (s y))` is smooth
+  (`TauCeti.contMDiff_apply_kernel_apply`).
 * `TauCeti.sectionEntry_apply_eq_integral`: the matrix entry `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))` of an
   integral operator (`TauCeti.sectionEntry`) is the scalar integral operator with kernel
   `χ(x) ψ(y) ℓ(t'ₓ (K(x, y) (t_y⁻¹ v)))`, a smooth function on `M × M` when `K` is smooth.
@@ -475,7 +477,7 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   -- Finitely many cut-off frames expand the sections of `E` on the support of `g`, and those of
   -- `F` on the support of `f`.
   obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hE⟩ :=
-    hg.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+    hg.exists_smul_eq_sum_sum_mul_cutoffFrameCoeff_smul_cutoffFrameSection
       (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) (Module.finBasis ℂ V)
   obtain ⟨κ, _, c', ρ', ψ', hρ', hψ', hF⟩ :=
     hf.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
@@ -498,14 +500,6 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   by_cases hx : x ∈ tsupport f
   swap
   · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hs : g • s = ∑ i, ∑ j, (g * (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-      ((Module.finBasis ℂ V).coord j).toContinuousLinearMap s) •
-        (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (Module.finBasis ℂ V j) := by
-    ext y
-    by_cases hy : y ∈ tsupport g
-    · conv_lhs => rw [← hE (g • s) y hy]
-      simp only [Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra]
-    · simp [image_eq_zero_of_notMem_tsupport hy]
   have hPs := hF (P (g • s)) x hx
   simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra] at hPs
@@ -514,7 +508,7 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   rw [map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [map_smul, smul_eq_mul, Bundle.Trivialization.apply_cutoffFrameSection]
-  conv_lhs => rw [hs]
+  conv_lhs => rw [hE s]
   simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← sectionEntry_apply_eq_cutoffFrameCoeff]
@@ -679,6 +673,29 @@ theorem contMDiff_kernel_apply
   filter_upwards [continuousAt_fst.preimage_mem_nhds
     ((trivializationAt W F p₀.1).open_baseSet.mem_nhds hp₀)] with p hp
   exact ((trivializationAt W F p₀.1).continuousLinearMapAt_apply_of_mem ℂ hp _).symm
+
+omit [T2Space M] [MeasurableSpace M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- At a fixed `x`, a kernel `K(x, y) : E_y → F_x` smooth in trivializations gives a smooth function
+`y ↦ φ (K(x, y) (s y))` for every smooth section `s` of `E` and continuous real linear map `φ` from
+`F_x` to a normed space. -/
+theorem contMDiff_apply_kernel_apply
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (x : M) {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] (φ : F x →L[ℝ] Z)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, Z) ∞ fun y ↦ φ (K x y (s y)) := fun y ↦ by
+  let e := trivializationAt W F x
+  have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt W F x
+  have h := (Bundle.contMDiffAt_totalSpace_iff.1 ((contMDiff_kernel_apply hK s).comp
+    (contMDiff_const.prodMk contMDiff_id : ContMDiff _ _ ∞ fun y : M ↦ (x, y)) y)).2
+  refine ((φ ∘L e.symmL ℝ x).contMDiff.contMDiffAt.comp y h).congr_of_eventuallyEq
+    (.of_forall fun z ↦ congrArg φ ?_)
+  exact ((e.symmL_apply (R := ℝ) hx _).trans (e.symm_apply_apply_mk hx _)).symm
 
 omit [MeasurableSpace M] [FiniteDimensional ℂ V] in
 /-- Conversely, a family of maps `K(x, y) : E_y → F_x` that sends every smooth section `s` of `E` to

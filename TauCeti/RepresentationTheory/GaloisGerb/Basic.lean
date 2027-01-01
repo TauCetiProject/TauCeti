@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Representations of a gerb with commutative band
@@ -17,6 +19,10 @@ The quotient of the extension acts on the coefficient field. Pulling back this a
 determines the scalar action relative to which the module action is semilinear.
 The weight decomposition is part of the data because the points of the band need
 not separate the weights.
+
+For any gerb module, `GroupExtension.GerbModule.inlEnd`
+gives the linear action of a band element and `GroupExtension.GerbModule.inlEnd_apply`
+evaluates it on vectors.
 -/
 
 public section
@@ -34,6 +40,26 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
 abbrev GerbModule :=
   letI := MulSemiringAction.compHom K S.rightHom
   EquivariantModuleCat.{v} K E
+
+namespace GerbModule
+
+variable {S}
+
+/-- The action of a band element on a gerb module is linear over the coefficient field. -/
+noncomputable def inlEnd (M : GerbModule S) (d : Multiplicative X →* Kˣ) : Module.End K M :=
+  let _ := MulSemiringAction.compHom K S.rightHom
+  (TauCeti.DistribMulAction.toSemilinearMap K M (S.inl d)).toLinearMapOfCompHom fun a w ↦ by
+    rw [MulSemiringAction.toRingHom_apply, MulAction.compHom_smul_def, S.rightHom_inl,
+      one_smul]
+
+/-- Evaluate the endomorphism attached to a band element. -/
+@[simp] theorem inlEnd_apply (M : GerbModule S) (d : Multiplicative X →* Kˣ) (v : M) :
+    inlEnd M d v = S.inl d • v := by
+  let _ := MulSemiringAction.compHom K S.rightHom
+  simp only [inlEnd, LinearMap.coe_toLinearMapOfCompHom,
+    TauCeti.DistribMulAction.toSemilinearMap_apply]
+
+end GerbModule
 
 variable [DecidableEq X]
 

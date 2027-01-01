@@ -109,6 +109,11 @@ theorem ker_fontaineTheta_eq_span_xi_of_ker_eq_span [IsDomain A] (h : IsPrimitiv
 theorem ne_one (h : IsPrimitiveRootSystem ε) : ε ≠ 1 :=
   ε.ne_one_of_isPrimitiveRoot h.isPrimitiveRoot_untilt_frobeniusEquiv_symm
 
+/-- A domain with a primitive root system has `p ≠ 0`. -/
+theorem natCast_ne_zero [IsDomain A] (h : IsPrimitiveRootSystem ε) : (p : A) ≠ 0 :=
+  have : NeZero p := ⟨hp.out.ne_zero⟩
+  h.isPrimitiveRoot_untilt_frobeniusEquiv_symm.neZero'.ne
+
 /-- The delayed system `ε ^ p` of a primitive root system `ε` is not primitive: its `p`-th root
 is `ε`, whose untilt is `1`. -/
 theorem not_isPrimitiveRootSystem_frobeniusEquiv (h : IsPrimitiveRootSystem ε) :

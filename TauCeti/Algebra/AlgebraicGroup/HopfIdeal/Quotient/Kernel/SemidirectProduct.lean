@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 
 /-!
 # The normal factor of a semidirect product as a kernel
@@ -15,10 +18,16 @@ Let `L = N ⋊ Q` be a semidirect product of affine group schemes over a commuta
 factor `N`, embedded in `L` by the first inclusion, is the kernel of the projection `L → Q`. On
 coordinate algebras this is an equality of Hopf ideals of `O(L)`.
 
+If `Q` is unramified, for example a finite constant group, then its Lie algebra is zero. So `N` has
+the full Lie algebra of `L`: the differential of the first inclusion is bijective.
+
 ## Main results
 
 * `TauCeti.GrpObj.Action.kerOfSurjective_coordinateInl`: the normal factor is the kernel of the
   projection to the acting factor.
+* `TauCeti.GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top` and
+  `TauCeti.GrpObj.Action.derivationComp_coordinateInl_bijective`: if the acting factor is
+  unramified, then the normal factor has the full Lie algebra.
 -/
 
 public section
@@ -69,5 +78,28 @@ theorem kerOfSurjective_coordinateInl :
     rw [HopfIdeal.mem_augmentation] at hx
     rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_coordinateRightHom, hx,
       map_zero]
+
+section Lie
+
+variable (B : Type*) [CommRing B] [Algebra k B] [Algebra.FormallyUnramified k K]
+
+/-- **The normal factor has the full Lie algebra** if the acting factor is unramified. -/
+theorem lieSubalgebra_kerOfSurjective_coordinateInl_eq_top :
+    (HopfIdeal.kerOfSurjective A.coordinateInl.hom A.coordinateInl_surjective).lieSubalgebra
+      (B := B) = ⊤ := by
+  rw [kerOfSurjective_coordinateInl, CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal_eq_top]
+
+/-- If the acting factor is unramified, then the differential of the inclusion of the normal factor
+is bijective. -/
+theorem derivationComp_coordinateInl_bijective :
+    Function.Bijective (derivationComp (B := B) A.coordinateInl.hom) := by
+  refine ⟨derivationComp_injective_of_surjective _ A.coordinateInl_surjective, fun d ↦ ?_⟩
+  have hd : d ∈ (derivationCompLieHom (B := B) A.coordinateInl.hom).range := by
+    rw [← BialgHom.lieSubalgebra_kerOfSurjective _ A.coordinateInl_surjective,
+      lieSubalgebra_kerOfSurjective_coordinateInl_eq_top]
+    exact LieSubalgebra.mem_top d
+  simpa only [LieHom.mem_range, derivationCompLieHom_apply] using hd
+
+end Lie
 
 end TauCeti.GrpObj.Action

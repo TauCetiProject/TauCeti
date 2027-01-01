@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.SkorokhodSpace.Concat
+public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.StoppedProcessBefore
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.LeftRightLim
@@ -42,6 +43,10 @@ in the compensation formula for the jumps of `X`.
 * `TauCeti.Cadlag.leftLim_stopBefore`: the left limits of the stopped path.
 * `TauCeti.Cadlag.stopBefore_stopBefore`: stopping strictly before two times.
 * `TauCeti.Cadlag.stopBefore_coe_eq_stop_iff`: comparison with the path stopped at a time.
+* `TauCeti.Cadlag.runningSup_stopBefore`: the running supremum of the stopped path is the stopped
+  running supremum; in particular, at `τ` it is the left limit `S (τ-)` of the running supremum.
+* `TauCeti.Cadlag.stopBefore_apply_self_eq_runningSup_iff`: at a finite time `t`, the path stopped
+  strictly before `t` is at its running supremum exactly when `x (t-) = S (t-)`.
 * `TauCeti.Cadlag.measurable_stopBefore₂`: joint measurability in the time and the path.
 * `MeasureTheory.Adapted.measurable_stopBefore_predictable`: the path of an adapted process strictly
   before the current time is predictable.
@@ -182,6 +187,44 @@ theorem stopBefore_coe_eq_stop_iff {x : Cadlag E} :
   rw [stopBefore_coe, coe_freeze, h, concat_const_eq_stop]
 
 end Path
+
+/-- **The running supremum of a path stopped strictly before a time** is the running supremum
+stopped strictly before that time. From a finite time `t` on, both are the left limit `S (t-)` of
+the running supremum `S` of `x`: the frozen value `x (t-)` does not exceed it. -/
+@[simp]
+theorem runningSup_stopBefore (τ : ℝ≥0∞) (x : Cadlag ℝ) :
+    (stopBefore τ x).runningSup = stopBefore τ x.runningSup := by
+  ext u
+  rcases lt_or_ge (u : ℝ≥0∞) τ with hu | hu
+  · rw [stopBefore_apply_of_lt _ hu]
+    exact runningSup_congr fun s hs ↦
+      stopBefore_apply_of_lt _ ((ENNReal.coe_le_coe.2 hs).trans_lt hu)
+  lift τ to ℝ≥0 using ne_top_of_le_ne_top ENNReal.coe_ne_top hu
+  rw [stopBefore_apply_of_le _ hu, ENNReal.toNNReal_coe]
+  refine le_antisymm ((runningSup_le_iff _).2 fun s _ ↦ ?_) ?_
+  · rcases lt_or_ge (s : ℝ≥0∞) τ with hs | hs
+    · rw [stopBefore_apply_of_lt _ hs]
+      exact (x.self_le_runningSup s).trans
+        (x.monotone_runningSup.le_leftLim (ENNReal.coe_lt_coe.1 hs))
+    · rw [stopBefore_apply_of_le _ hs, ENNReal.toNNReal_coe]
+      exact x.leftLim_le_leftLim_runningSup τ
+  rcases eq_zero_or_pos τ with rfl | hτ
+  · rw [leftLim_eq_of_eq_bot _ (by simp), runningSup_zero, ← stopBefore_apply_zero 0 x]
+    exact (stopBefore 0 x).le_runningSup zero_le
+  -- For `0 < τ`, `S (τ-)` is the supremum of `S` on `[0, τ)`, where `x` is unchanged.
+  have : (𝓝[<] τ).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hτ⟩
+  rw [x.monotone_runningSup.leftLim_eq_sSup]
+  refine csSup_le (⟨_, mem_image_of_mem _ hτ⟩) (forall_mem_image.2 fun s (hs : s < τ) ↦ ?_)
+  rw [runningSup_congr fun r hr ↦
+    (stopBefore_apply_of_lt x (ENNReal.coe_lt_coe.2 (hr.trans_lt hs))).symm]
+  exact (stopBefore τ x).monotone_runningSup (hs.le.trans (ENNReal.coe_le_coe.1 hu))
+
+/-- At a finite time `t`, the path stopped strictly before `t` is at its running supremum exactly
+when the left limits of the path and of its running supremum agree at `t`. -/
+theorem stopBefore_apply_self_eq_runningSup_iff (x : Cadlag ℝ) (t : ℝ≥0) :
+    stopBefore t x t = (stopBefore t x).runningSup t ↔ leftLim x t = leftLim x.runningSup t := by
+  rw [runningSup_stopBefore, stopBefore_apply_of_le _ le_rfl, stopBefore_apply_of_le _ le_rfl,
+    ENNReal.toNNReal_coe]
 
 section Measurable
 

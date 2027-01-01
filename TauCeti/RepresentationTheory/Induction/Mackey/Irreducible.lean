@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.FinGroupCharZero
 public import TauCeti.GroupTheory.DoubleCoset.Identity
 public import TauCeti.RepresentationTheory.Induction.Mackey.Intertwining
+public import TauCeti.RepresentationTheory.Intertwining.IntertwiningSet
 import TauCeti.CategoryTheory.Simple.Endomorphism
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
@@ -15,7 +16,7 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 # Mackey disjointness and the necessary condition for irreducibility
 
 Let `H` be a subgroup of a finite group `G` and let `A` be a finite-dimensional representation of
-`H` over a field. The intertwining-number formula `TauCeti.finrank_hom_indFDRep_mackey_erase` reads
+`H` over a field. The intertwining-number formula `FDRep.finrank_hom_indFDRep_mackey_erase` reads
 
 `dim End_G(Ind_H^G A) = dim End_H A + ∑_{HsH ≠ H} dim Hom_{H ⊓ sHs⁻¹}(Res A, {}^s A)`,
 
@@ -39,6 +40,8 @@ splitting-field criterion and its algebraically closed corollaries.
 * `TauCeti.mackeyDisjoint_iff_subsingleton`, `TauCeti.MackeyDisjoint.eq_zero` and
   `TauCeti.mackeyDisjoint_of_forall_eq_zero`: the predicate read back as the vanishing of every
   intertwiner.
+* `FDRep.mackeyDisjoint_iff_inv_notMem_intertwiningSet`: disjointness at `s` says that `s⁻¹` is
+  not in `Representation.intertwiningSet`.
 * `FDRep.simple_and_mackeyDisjoint_of_finrank_end_indFDRep_eq_one`: the necessary condition
   from a one-dimensional induced endomorphism space, assuming only invertibility of `|H|`.
 * `FDRep.forall_mackeyDisjoint_out_iff`: equivalence of double-coset and elementwise disjointness.
@@ -175,6 +178,27 @@ open TauCeti
 
 variable {k G : Type u} [Field k] [Group G] {H : Subgroup G}
 
+/-- **Mackey disjointness at `s` says that `s⁻¹` does not intertwine `A`**, in the sense of
+`Representation.intertwiningSet`, which is defined for representations over any semiring. -/
+theorem mackeyDisjoint_iff_inv_notMem_intertwiningSet (A : FDRep k H) (s : G) :
+    MackeyDisjoint A s ↔ s⁻¹ ∉ Representation.intertwiningSet A.ρ := by
+  obtain ⟨g, rfl⟩ : ∃ g, s = g⁻¹ := ⟨s⁻¹, (inv_inv s).symm⟩
+  rw [mackeyDisjoint_iff_subsingleton, inv_inv,
+    Representation.mem_intertwiningSet_iff_exists_intertwiningMap, not_exists_not,
+    ← subsingleton_iff_forall_eq]
+  -- The representations underlying the two restrictions of `A` are the compositions of `A.ρ` with
+  -- the inclusion of the Mackey subgroup and with `mackeyToH`. For the second there is no lemma
+  -- like `Subgroup.resFDRep_ρ`, since `Action.res` along a general homomorphism has none. It holds
+  -- by `rfl` for the same reason: both sides act at `y` by `A.ρ (mackeyToH _ _ _ y)` by definition.
+  have h1 := (forget₂_ρ _).trans (((mackeySubgroup g⁻¹ H H).subgroupOf H).resFDRep_ρ A)
+  have h2 : ((forget₂ (FDRep k _) (Rep k _)).obj
+      ((Action.res (FGModuleCat k) (mackeyToH g⁻¹ H H)).obj A)).ρ =
+        Representation.mackeyRep A.ρ H g⁻¹ := (forget₂_ρ _).trans (by ext; rfl)
+  have e := (forget₂HomLinearEquiv (((mackeySubgroup g⁻¹ H H).subgroupOf H).resFDRep A)
+    ((Action.res (FGModuleCat k) (mackeyToH g⁻¹ H H)).obj A)).symm.toEquiv.trans Rep.homEquiv
+  rw [h1, h2] at e
+  exact e.subsingleton_congr
+
 /-- Mackey disjointness outside the subgroup is equivalent to disjointness at the
 chosen representatives of all nonidentity double cosets. -/
 theorem forall_mackeyDisjoint_out_iff (A : FDRep k H) :
@@ -209,7 +233,7 @@ theorem simple_and_mackeyDisjoint_of_finrank_end_indFDRep_eq_one [Finite G] (A :
     apply not_isZero_of_finrank_end_eq_one hEnd
     simpa only [indFDRepFunctor_obj] using
       (indFDRepFunctor (k := k) (S := H)).map_isZero hz
-  rw [finrank_hom_indFDRep_mackey_erase] at hEnd
+  rw [A.finrank_hom_indFDRep_mackey_erase A] at hEnd
   have hsplit := (Nat.add_eq_one_iff.mp hEnd).resolve_left fun h => hA h.1
   refine ⟨CategoryTheory.simple_of_finrank_end_eq_one k A
     (fun _ f _ => .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩) hsplit.1, fun D hD => ?_⟩

@@ -63,6 +63,8 @@ Frobenius equations on each side are the daggers of one another, so the class
   the action `ρ_X` splits the projector on `X ⊗ Q`, with section `p(1 ⊗ i_Q)`.
 * `Bimod.whiskerRight_hom_comp_balancedProjector`, `Bimod.whiskerLeft_hom_comp_balancedProjector`:
   the projector is natural in both bimodules.
+* `Bimod.balancedProjector_outerTensor_left`, `Bimod.balancedProjector_outerTensor_right`: the
+  projectors on threefold tensor products.
 * `Bimod.isSplitCoequalizerOfBalancedProjector`: a splitting of the projector is a split
   coequalizer of the two actions, and `Bimod.isoTensorBimodXOfBalancedProjector` compares it with
   Mathlib's relative tensor product.
@@ -561,6 +563,22 @@ theorem whiskerLeft_hom_comp_balancedProjector {N' : Bimod Q R} (g : N ⟶ N') :
     ← MonoidalCategory.whiskerLeft_comp_assoc, h, MonoidalCategory.whiskerLeft_comp_assoc,
     associator_inv_naturality_right_assoc, whisker_exchange]
   simp only [Category.assoc]
+
+variable {Q' R' S : Mon C}
+
+/-- The balanced projector on `(X ⊗ Y) ⊗ Z` is the one on `Y ⊗ Z`, tensored with `X`. -/
+theorem balancedProjector_outerTensor_left (M : Bimod P Q) (N : Bimod Q' R) (K : Bimod R S) :
+    balancedProjector (M.outerTensor N) K =
+      (α_ M.X N.X K.X).hom ≫ M.X ◁ balancedProjector N K ≫ (α_ M.X N.X K.X).inv := by
+  simp only [balancedProjector_def, outerTensor_X, outerTensor_actRight]
+  monoidal
+
+/-- The balanced projector on `X ⊗ (Y ⊗ Z)` is the one on `X ⊗ Y`, tensored with `Z`. -/
+theorem balancedProjector_outerTensor_right (M : Bimod P Q) (N : Bimod Q R) (K : Bimod R' S) :
+    balancedProjector M (N.outerTensor K) =
+      (α_ M.X N.X K.X).inv ≫ balancedProjector M N ▷ K.X ≫ (α_ M.X N.X K.X).hom := by
+  simp only [balancedProjector_def, outerTensor_X, outerTensor_actLeft]
+  monoidal
 
 /-- A splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector over a Q-system is a split
 coequalizer of the right action of `Q` on `X` and its left action on `Y`: the range of the

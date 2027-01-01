@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Etale.Coordinates
+public import TauCeti.RingTheory.Etale.Coordinates.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 public import TauCeti.RingTheory.QCalculus.Framing.Rational
 public import TauCeti.RingTheory.Etale.PowerSeries

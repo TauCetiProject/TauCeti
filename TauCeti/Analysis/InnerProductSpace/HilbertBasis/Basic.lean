@@ -26,7 +26,9 @@ every nonzero vector has a nonzero inner product with at least one basis element
 It also expands the value of a continuous semilinear map in a Hilbert basis: the series
 `∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`); in particular
 the matrix coefficient `⟪y, K x⟫` of a bounded operator `K` is `∑ᵢ ⟪bᵢ, x⟫ * ⟪y, K bᵢ⟫`
-(`HilbertBasis.hasSum_inner_mul_inner_apply`). A continuous
+(`HilbertBasis.hasSum_inner_mul_inner_apply`). By Parseval's identity, a vector whose coefficients
+are at most those of another one in norm has the smaller norm
+(`HilbertBasis.norm_le_norm_of_forall_norm_inner_le`). A continuous
 semilinear map, with a surjective scalar homomorphism `σ`, into a module with a T1 topology that
 vanishes on all but finitely many vectors of a Hilbert basis has its range spanned, over the target
 scalars, by the images of the remaining ones (`HilbertBasis.range_eq_span_image_of_apply_eq_zero`),
@@ -70,6 +72,13 @@ theorem denseRange_linearCombination (b : HilbertBasis ι 𝕜 E) :
   have hd : Dense (Submodule.span 𝕜 (Set.range b) : Set E) :=
     Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
   rwa [← Finsupp.range_linearCombination, LinearMap.coe_range] at hd
+
+/-- If every coefficient of `x` in a Hilbert basis is at most that of `y` in norm, then
+`‖x‖ ≤ ‖y‖`. -/
+theorem norm_le_norm_of_forall_norm_inner_le (b : HilbertBasis ι 𝕜 E) {x y : E}
+    (h : ∀ i, ‖⟪b i, x⟫_𝕜‖ ≤ ‖⟪b i, y⟫_𝕜‖) : ‖x‖ ≤ ‖y‖ :=
+  le_of_sq_le_sq (hasSum_le (fun i ↦ pow_le_pow_left₀ (norm_nonneg _) (h i) 2)
+    (b.hasSum_norm_inner_sq x) (b.hasSum_norm_inner_sq y)) (norm_nonneg y)
 
 /-- A nonzero vector has a nonzero inner product with at least one member of any Hilbert basis. -/
 theorem exists_inner_ne_zero (b : HilbertBasis ι 𝕜 E) {x : E} (hx : x ≠ 0) :

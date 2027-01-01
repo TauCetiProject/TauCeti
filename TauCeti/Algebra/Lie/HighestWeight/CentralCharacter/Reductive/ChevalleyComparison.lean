@@ -24,10 +24,11 @@ isomorphism `S(L)^L ≃ₐ[K] S(z(L)) ⊗ S(H)^W`
 `Z(U(L)) ≃ₐ[K] S(L)^L`
 
 from the centre to the invariant polynomials (`TauCeti.reductiveHarishChandraChevalleyIso b`). It
-is the reductive counterpart of `TauCeti.harishChandraChevalleyIso`. It depends on the Cartan
-subalgebra, the base and the translation by `-ρ` (with `ρ` extended by zero on `z(L)`) built into
-the linear Harish-Chandra isomorphism; it is not the symmetrization map, which identifies
-`S(L)^L` with the centre only linearly.
+is the reductive counterpart of `TauCeti.harishChandraChevalleyIso`. The construction uses a base
+`b` and the translation by `-ρ`, extending `ρ` by zero on `z(L)`. For fixed `H`, the isomorphism is
+independent of `b` by `TauCeti.hcProjectionLinear_eq` on the derived algebra. The factor
+`S(z(L))` is unchanged. In contrast, symmetrization identifies `S(L)^L` with the centre only
+linearly.
 
 Both isomorphisms it is built from identify the PBW filtration of the centre, the total degree
 filtration of `S(z(L)) ⊗ S(H)^W` and the degree filtration of `S(L)^L`
@@ -96,7 +97,8 @@ local notation "SZ" => _root_.SymmetricAlgebra K (center K L)
 /-- **The centre of a reductive enveloping algebra is isomorphic to the invariant polynomials**,
 `Z(U(L)) ≃ₐ[K] S(L)^L`: the linear Harish-Chandra isomorphism `Z(U(L)) ≃ₐ[K] S(z(L)) ⊗ S(H)^W`
 followed by the inverse of Chevalley's restriction isomorphism `S(L)^L ≃ₐ[K] S(z(L)) ⊗ S(H)^W`.
-It depends on `H`, on the base `b` and on the translation by `-ρ`. -/
+The construction uses `b` and the translation by `-ρ`. For fixed `H` the isomorphism is
+independent of `b` by `TauCeti.hcProjectionLinear_eq` on the derived algebra. -/
 noncomputable def reductiveHarishChandraChevalleyIso :
     Subalgebra.center K (U L) ≃ₐ[K] lieInvariants K L L :=
   (reductiveHarishChandraLinearIso b).trans H.reductiveLieChevalleyRestrictionIso.symm

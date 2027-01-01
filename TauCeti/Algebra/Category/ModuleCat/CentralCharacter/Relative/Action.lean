@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Family
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
 
 /-!
 # The twisting actions in the family of relative character fibers
@@ -25,6 +26,16 @@ prescribed by the family is one for the twisting action.
 
 * `TauCeti.prescribedActionCharacterFamilyTrans`: the strong transformation from the action
   prescribed by the family to the twisting action.
+* `TauCeti.RelativeEquivariantLift.twistLift`: the value over `R` of a relative equivariant lift of
+  the family, as an equivariant lift for the twisting action of `H R`. It is the lift over `R` with
+  its actions changed along `TauCeti.prescribedActionCharacterFamilyTrans`, so its transport
+  functors are identified with those of the relative lift by
+  `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso`.
+
+## Main results
+
+* `TauCeti.RelativeEquivariantLift.isLinear_twistLift_iff`: it is linear precisely when the relative
+  lift over `R` is.
 
 ## References
 
@@ -213,5 +224,46 @@ lemma prescribedActionCharacterFamilyTrans_naturality_inv_toNatTrans_app
         g).inv.toNatTrans.app M =
       (prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).hom.app M :=
   rfl
+
+namespace RelativeEquivariantLift
+
+variable {χ a hR ha hc hz hχ}
+  (L : RelativeEquivariantLift (prescribedCharacterFamily χ a hR ha hc hz hχ))
+
+/-- **The value of a relative lift over `R`, for the twisting action.** A relative equivariant lift
+of the family of character fibers `(R, p) ↦ C_R(p)` gives, for each coefficient object `R`, an
+equivariant lift over the category `Γ R` of the actions of `H R` by twists on the categories
+`C_R(p)`: the lift over `R` with its fiber comparisons followed by
+`TauCeti.prescribedActionCharacterFamilyTrans`. The components of this transformation are identity
+functors, so `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso` identifies the transport
+functors of the two lifts, compatibly with identities, composition and the actions. -/
+-- An abbreviation, so that `mapActionsTransportIso` and its compatibilities apply to it.
+noncomputable abbrev twistLift :
+    EquivariantGroupoidLift (Γ.obj R) fun p ↦
+      letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R)
+        (hz R)
+      pseudofunctor (H.obj R)
+        (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory :=
+  (L.lift R).mapActions (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R) fun _ ↦
+    Functor.isEquivalence_refl
+
+/-- The value over `R` for the twisting action is linear over a ring `S` of scalars precisely when
+the relative lift over `R` is. -/
+lemma isLinear_twistLift_iff (S : Type*) [CommRing S] [Algebra S (F.obj R ⊗[k] Λ)] :
+    (L.twistLift R).IsLinear S ↔ (L.lift R).IsLinear S := by
+  let φ := prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R
+  -- The components of `φ` are identity functors, by definition.
+  have (p : Γ.obj R) : Functor.Linear S (show EquivariantGroupoidLift.fiber (prescribedAction
+      (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p ⥤ EquivariantGroupoidLift.fiber (fun p ↦
+        letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R)
+          (hz R)
+        pseudofunctor (H.obj R)
+          (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) p
+      from ((φ p).app ⟨SingleObj.star _⟩).toFunctor) :=
+    inferInstanceAs (Functor.Linear S
+      (𝟭 (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory))
+  exact (L.lift R).isLinear_mapActions_iff S φ _
+
+end RelativeEquivariantLift
 
 end TauCeti

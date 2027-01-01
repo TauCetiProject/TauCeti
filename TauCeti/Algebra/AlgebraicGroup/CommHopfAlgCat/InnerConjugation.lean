@@ -38,6 +38,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 * `CommHopfAlgCat.innerConjugationIso_hom_comp_self_eq_id_iff`: conjugation by a point is an
   involution exactly when the square of the point is central.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
+  By `CommHopfAlgCat.innerAut_eq_one_iff` the central points are those that act trivially, and
+  by `TauCeti.CommHopfAlgCat.normal_range_innerAut` its range is normal in the automorphism group.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
 * `CommHopfAlgCat.innerConjugationIso_tensorProduct`: inner conjugation on a product group is
@@ -185,6 +187,13 @@ theorem innerAut_asIso (g : WithConv (H →ₐ[R] R)) :
     (H.innerAut g).asIso = H.innerConjugationIso g⁻¹ :=
   (rfl)
 
+/-- A point acts trivially by inner automorphisms exactly when it is central. -/
+@[simp]
+theorem innerAut_eq_one_iff (g : WithConv (H →ₐ[R] R)) :
+    H.innerAut g = 1 ↔ HopfAlgebra.IsCentralPoint g := by
+  rw [Aut.ext_iff, innerAut_asIso, Aut.one_asIso, innerConjugationIso_eq_refl_iff]
+  exact ⟨fun h ↦ inv_inv g ▸ h.inv, HopfAlgebra.IsCentralPoint.inv⟩
+
 /-- The inverse coordinate algebra map is point conjugation by the inverse point. -/
 theorem innerConjugationIso_inv_toAlgHom
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
@@ -292,5 +301,13 @@ theorem innerAut_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H �
       (congrArg (fun x ↦ (H.innerConjugationIso x).hom ≫ ((ρ θ)⁻¹).asIso.hom) hpt).symm.trans
         (_root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp ((ρ θ)⁻¹).asIso.hom g⁻¹)
   rw [← mul_right_inj (ρ θ)⁻¹, ← mul_assoc, h', inv_mul_cancel_right, inv_mul_cancel_left]
+
+/-- The inner automorphisms given by rational points form a normal subgroup of the automorphism
+group. -/
+instance normal_range_innerAut : H.innerAut.range.Normal where
+  conj_mem := by
+    rintro _ ⟨g, rfl⟩ σ
+    exact ⟨pointsAction (MonoidHom.id (Aut H)) R σ g,
+      eq_mul_inv_of_mul_eq (innerAut_pointsAction (MonoidHom.id _) σ g)⟩
 
 end TauCeti.CommHopfAlgCat

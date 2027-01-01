@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Dagger.QSystem.Bimod.Tensor
 public import TauCeti.CategoryTheory.Monoidal.Bimod.OuterTensor
 import TauCeti.CategoryTheory.Monoidal.Mono
-import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
 # Whiskering, associators and coherence for the relative tensor product over Q-systems
@@ -18,10 +17,13 @@ Let `C` be a dagger monoidal category with unitary splittings, and let `X` be a 
 an isometry `ι : X ⊗_Q Y ⟶ X ⊗ Y` onto the range of the balanced projector and studies the relative
 tensor product `X ⊗_Q Y` on this splitting (`Bimod.tensorBimodOfBalancedProjector`).
 
-Whiskerings, associators and unitors are the restrictions along these isometries of those of the
-ambient category, and the associators and unitors are unitary. A morphism into a relative tensor
-product is determined by its composite with `ι`, so naturality and the pentagon and triangle
-identities follow from those of the ambient category.
+Whiskerings and associators are the restrictions along these isometries of those of the ambient
+category. The left and right unitors are the restrictions of the actions `Q ⊗ Y ⟶ Y` and
+`X ⊗ Q ⟶ X`. The associators and unitors are unitary. A morphism into a relative tensor product is
+determined by its composite with `ι`, and a morphism out of it by its composite with `π = ι†`, so
+naturality of the associator and the pentagon identity follow from the ambient category. The unitors
+are natural because morphisms of bimodules commute with the actions, and the triangle identity holds
+because the balanced projector identifies the two actions of `Q`.
 
 ## Main declarations
 
@@ -33,6 +35,11 @@ identities follow from those of the ambient category.
   bimodule, which commute with daggers.
 * `Bimod.relLeftUnitor`, `Bimod.relRightUnitor`, `Bimod.relAssociator`: the unitors and the
   associator, which are unitary and natural.
+* `Bimod.relTensorπ_hom_comp_relWhiskerRight_hom`, `Bimod.relTensorπ_hom_comp_relWhiskerLeft_hom`,
+  `Bimod.relTensorπ_hom_comp_relLeftUnitor_hom_hom`,
+  `Bimod.relTensorπ_hom_comp_relRightUnitor_hom_hom`,
+  `Bimod.relTensorπ_hom_comp_relAssociator_hom_hom`: these maps after the projection from the outer
+  tensor product.
 * `Bimod.relAssociator_pentagon`, `Bimod.relAssociator_triangle`: the coherence identities.
 * `Bimod.relTensorIso`: the comparison `X ⊗_Q Y ≅ X.tensorBimod Y` with Mathlib's tensor product of
   bimodules. It is natural (`Bimod.whiskerRight_comp_relTensorIso_inv`,
@@ -58,23 +65,7 @@ namespace Bimod
 open TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [DaggerCategory C]
-variable {P Q Q' R R' S T : Mon C}
-
-/-! ### The balanced projector on outer tensor products -/
-
-/-- The balanced projector on `(X ⊗ Y) ⊗ Z` is the one on `Y ⊗ Z`, tensored with `X`. -/
-theorem balancedProjector_outerTensor_left (M : Bimod P Q) (N : Bimod Q' R) (K : Bimod R S) :
-    balancedProjector (M.outerTensor N) K =
-      (α_ M.X N.X K.X).hom ≫ M.X ◁ balancedProjector N K ≫ (α_ M.X N.X K.X).inv := by
-  simp only [balancedProjector_def, outerTensor_X, outerTensor_actRight]
-  monoidal
-
-/-- The balanced projector on `X ⊗ (Y ⊗ Z)` is the one on `X ⊗ Y`, tensored with `Z`. -/
-theorem balancedProjector_outerTensor_right (M : Bimod P Q) (N : Bimod Q R) (K : Bimod R' S) :
-    balancedProjector M (N.outerTensor K) =
-      (α_ M.X N.X K.X).inv ≫ balancedProjector M N ▷ K.X ≫ (α_ M.X N.X K.X).hom := by
-  simp only [balancedProjector_def, outerTensor_X, outerTensor_actLeft]
-  monoidal
+variable {P Q R S T : Mon C}
 
 variable [DaggerMonoidalCategory C] [HasUnitarySplittings C]
 
@@ -237,6 +228,20 @@ theorem relWhiskerLeft_hom_comp_relTensorι_hom (g : N ⟶ N') :
       (relTensorι M N).hom ≫ M.X ◁ g.hom := by
   simp [relWhiskerLeft_hom, whiskerLeft_hom_comp_balancedProjector]
 
+/-- The projection onto the relative tensor product intertwines `f ⊗ Y` and `f ⊗_Q Y`. -/
+@[reassoc (attr := simp)]
+theorem relTensorπ_hom_comp_relWhiskerRight_hom (f : M ⟶ M') :
+    (relTensorπ M N).hom ≫ (relWhiskerRight N f).hom = f.hom ▷ N.X ≫ (relTensorπ M' N).hom := by
+  rw [relWhiskerRight_hom, relTensorπ_hom_comp_relTensorι_hom_assoc,
+    ← whiskerRight_hom_comp_balancedProjector_assoc, balancedProjector_comp_relTensorπ_hom]
+
+/-- The projection onto the relative tensor product intertwines `X ⊗ g` and `X ⊗_Q g`. -/
+@[reassoc (attr := simp)]
+theorem relTensorπ_hom_comp_relWhiskerLeft_hom (g : N ⟶ N') :
+    (relTensorπ M N).hom ≫ (relWhiskerLeft M g).hom = M.X ◁ g.hom ≫ (relTensorπ M N').hom := by
+  rw [relWhiskerLeft_hom, relTensorπ_hom_comp_relTensorι_hom_assoc,
+    ← whiskerLeft_hom_comp_balancedProjector_assoc, balancedProjector_comp_relTensorπ_hom]
+
 /-- The dagger of `f ⊗_Q Y` is `f† ⊗_Q Y`. -/
 theorem dagger_relWhiskerRight_hom {f : M ⟶ M'} {f' : M' ⟶ M} (h : dagger f.hom = f'.hom) :
     dagger (relWhiskerRight N f).hom = (relWhiskerRight N f').hom := by
@@ -304,13 +309,41 @@ theorem relLeftUnitor_hom_hom :
   (leftUnitorOfBalancedProjector_hom_hom _ _ _ _ _).trans
     (congrArg (· ≫ M.actLeft) (fromTensorBimodOfBalancedProjector_hom _ _ _ _ _ _).symm)
 
-/-- The left unitor is unitary. -/
+/-- The projection onto the relative tensor product followed by the left unitor is the left
+action. -/
+@[reassoc (attr := simp)]
+theorem relTensorπ_hom_comp_relLeftUnitor_hom_hom :
+    (relTensorπ (regular P) M).hom ≫ (relLeftUnitor M).hom.hom = M.actLeft :=
+  (congrArg Hom.hom (toTensorBimodOfBalancedProjector_comp_leftUnitorOfBalancedProjector_hom
+    M _ _ _ _)).trans (actLeftHom_hom M)
+
+/-- The inverse of the left unitor is the unit of the monoid object, followed by the projection
+onto the relative tensor product. -/
+theorem relLeftUnitor_inv_hom :
+    (relLeftUnitor M).inv.hom = (λ_ M.X).inv ≫ η[P.X] ▷ M.X ≫ (relTensorπ (regular P) M).hom :=
+  (leftUnitorOfBalancedProjector_inv_hom _ _ _ _ _).trans <|
+    congrArg (fun f ↦ (λ_ M.X).inv ≫ η[P.X] ▷ M.X ≫ f)
+      (toTensorBimodOfBalancedProjector_hom _ _ _ _ _ _).symm
+
+/-- The dagger of the left unitor is its inverse. -/
 @[simp]
 theorem dagger_relLeftUnitor_hom_hom :
     dagger (relLeftUnitor M).hom.hom = (relLeftUnitor M).inv.hom := by
   refine Eq.trans ?_ (leftUnitorOfBalancedProjector_inv_hom_eq_dagger _ _ _ _ _).symm
   rw [relLeftUnitor_hom_hom, dagger_comp, dagger_relTensorι_hom]
   exact congrArg (dagger M.actLeft ≫ ·) (toTensorBimodOfBalancedProjector_hom _ _ _ _ _ _)
+
+/-- The dagger of the inverse of the left unitor is the left unitor. -/
+@[simp]
+theorem dagger_relLeftUnitor_inv_hom :
+    dagger (relLeftUnitor M).inv.hom = (relLeftUnitor M).hom.hom := by
+  rw [← dagger_relLeftUnitor_hom_hom, dagger_dagger]
+
+/-- The left unitor is unitary. -/
+theorem isUnitary_relLeftUnitor_hom_hom : IsUnitary (relLeftUnitor M).hom.hom := by
+  rw [isUnitary_iff, dagger_relLeftUnitor_hom_hom]
+  exact ⟨congrArg Hom.hom (relLeftUnitor M).hom_inv_id,
+    congrArg Hom.hom (relLeftUnitor M).inv_hom_id⟩
 
 variable {M} in
 /-- The left unitor is natural. -/
@@ -339,13 +372,41 @@ theorem relRightUnitor_hom_hom :
   (rightUnitorOfBalancedProjector_hom_hom _ _ _ _ _).trans
     (congrArg (· ≫ M.actRight) (fromTensorBimodOfBalancedProjector_hom _ _ _ _ _ _).symm)
 
-/-- The right unitor is unitary. -/
+/-- The projection onto the relative tensor product followed by the right unitor is the right
+action. -/
+@[reassoc (attr := simp)]
+theorem relTensorπ_hom_comp_relRightUnitor_hom_hom :
+    (relTensorπ M (regular Q)).hom ≫ (relRightUnitor M).hom.hom = M.actRight :=
+  (congrArg Hom.hom (toTensorBimodOfBalancedProjector_comp_rightUnitorOfBalancedProjector_hom
+    M _ _ _ _)).trans (actRightHom_hom M)
+
+/-- The inverse of the right unitor is the unit of the monoid object, followed by the projection
+onto the relative tensor product. -/
+theorem relRightUnitor_inv_hom :
+    (relRightUnitor M).inv.hom = (ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ (relTensorπ M (regular Q)).hom :=
+  (rightUnitorOfBalancedProjector_inv_hom _ _ _ _ _).trans <|
+    congrArg (fun f ↦ (ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ f)
+      (toTensorBimodOfBalancedProjector_hom _ _ _ _ _ _).symm
+
+/-- The dagger of the right unitor is its inverse. -/
 @[simp]
 theorem dagger_relRightUnitor_hom_hom :
     dagger (relRightUnitor M).hom.hom = (relRightUnitor M).inv.hom := by
   refine Eq.trans ?_ (rightUnitorOfBalancedProjector_inv_hom_eq_dagger _ _ _ _ _).symm
   rw [relRightUnitor_hom_hom, dagger_comp, dagger_relTensorι_hom]
   exact congrArg (dagger M.actRight ≫ ·) (toTensorBimodOfBalancedProjector_hom _ _ _ _ _ _)
+
+/-- The dagger of the inverse of the right unitor is the right unitor. -/
+@[simp]
+theorem dagger_relRightUnitor_inv_hom :
+    dagger (relRightUnitor M).inv.hom = (relRightUnitor M).hom.hom := by
+  rw [← dagger_relRightUnitor_hom_hom, dagger_dagger]
+
+/-- The right unitor is unitary. -/
+theorem isUnitary_relRightUnitor_hom_hom : IsUnitary (relRightUnitor M).hom.hom := by
+  rw [isUnitary_iff, dagger_relRightUnitor_hom_hom]
+  exact ⟨congrArg Hom.hom (relRightUnitor M).hom_inv_id,
+    congrArg Hom.hom (relRightUnitor M).inv_hom_id⟩
 
 variable {M} in
 /-- The right unitor is natural. -/
@@ -472,13 +533,45 @@ theorem relAssociator_inv_hom_comp_relTensorι_hom :
       (relTensorι M (relTensor N K)).hom ≫ M.X ◁ (relTensorι N K).hom ≫ (α_ M.X N.X K.X).inv :=
   relAssociatorInv_comp M N K
 
-/-- The associator of the relative tensor product is unitary. -/
+/-- The dagger of the associator of the relative tensor product is its inverse. -/
 @[simp]
 theorem dagger_relAssociator_hom_hom :
     dagger (relAssociator M N K).hom.hom = (relAssociator M N K).inv.hom := by
   -- Unfold `relAssociator`: its two morphisms are compressions, and the dagger exchanges them.
   change dagger (relAssociatorHom M N K).hom = (relAssociatorInv M N K).hom
   simp [relAssociatorHom, relAssociatorInv]
+
+/-- The dagger of the inverse associator of the relative tensor product is the associator. -/
+@[simp]
+theorem dagger_relAssociator_inv_hom :
+    dagger (relAssociator M N K).inv.hom = (relAssociator M N K).hom.hom := by
+  rw [← dagger_relAssociator_hom_hom, dagger_dagger]
+
+/-- The associator of the relative tensor product is unitary. -/
+theorem isUnitary_relAssociator_hom_hom : IsUnitary (relAssociator M N K).hom.hom := by
+  rw [isUnitary_iff, dagger_relAssociator_hom_hom]
+  exact ⟨congrArg Hom.hom (relAssociator M N K).hom_inv_id,
+    congrArg Hom.hom (relAssociator M N K).inv_hom_id⟩
+
+/-- The associator of the relative tensor product is compatible with the projections from the outer
+tensor products. -/
+@[reassoc]
+theorem relTensorπ_hom_comp_relAssociator_hom_hom :
+    (relTensorπ M N).hom ▷ K.X ≫ (relTensorπ (relTensor M N) K).hom ≫
+        (relAssociator M N K).hom.hom =
+      (α_ M.X N.X K.X).hom ≫ M.X ◁ (relTensorπ N K).hom ≫ (relTensorπ M (relTensor N K)).hom := by
+  -- This is the dagger of the equation between the inverse associators and the isometries.
+  simpa using congrArg dagger (relAssociator_inv_hom_comp_relTensorι_hom M N K)
+
+/-- The inverse associator of the relative tensor product is compatible with the projections from
+the outer tensor products. -/
+@[reassoc]
+theorem relTensorπ_hom_comp_relAssociator_inv_hom :
+    M.X ◁ (relTensorπ N K).hom ≫ (relTensorπ M (relTensor N K)).hom ≫
+        (relAssociator M N K).inv.hom =
+      (α_ M.X N.X K.X).inv ≫ (relTensorπ M N).hom ▷ K.X ≫ (relTensorπ (relTensor M N) K).hom := by
+  -- This is the dagger of the equation between the associators and the isometries.
+  simpa using congrArg dagger (relAssociator_hom_hom_comp_relTensorι_hom M N K)
 
 variable {M N K}
 
@@ -539,22 +632,38 @@ theorem relAssociator_pentagon [IsQSystem S.X] (M : Bimod P Q) (N : Bimod Q R) (
     relWhiskerRight L (relAssociator M N K).hom ≫ (relAssociator M (relTensor N K) L).hom ≫
         relWhiskerLeft M (relAssociator N K L).hom =
       (relAssociator (relTensor M N) K L).hom ≫ (relAssociator M N (relTensor K L)).hom := by
-  have hx : (relTensorι M N).hom ▷ (relTensor K L).X ≫ (M.X ⊗ N.X) ◁ (relTensorι K L).hom =
-      (relTensor M N).X ◁ (relTensorι K L).hom ≫ (relTensorι M N).hom ▷ (K.X ⊗ L.X) :=
-    (whisker_exchange _ _).symm
+  -- Both sides are restrictions of maps out of `((X ⊗ Y) ⊗ Z) ⊗ W`, along the isometry `t`.
+  set t := (relTensorι (relTensor (relTensor M N) K) L).hom ≫
+    ((relTensorι (relTensor M N) K).hom ≫ (relTensorι M N).hom ▷ K.X) ▷ L.X
+  -- The left side is the restriction of the composite of three ambient associators.
+  have h₁ : (relWhiskerRight L (relAssociator M N K).hom ≫
+      (relAssociator M (relTensor N K) L).hom ≫ relWhiskerLeft M (relAssociator N K L).hom).hom ≫
+        (relTensorι M _).hom ≫ M.X ◁ ((relTensorι N _).hom ≫ N.X ◁ (relTensorι K L).hom) =
+      t ≫ (α_ M.X N.X K.X).hom ▷ L.X ≫ (α_ M.X (N.X ⊗ K.X) L.X).hom ≫
+        M.X ◁ (α_ N.X K.X L.X).hom := by
+    simp only [comp_hom', Category.assoc]
+    rw [relWhiskerLeft_hom_comp_relTensorι_hom_assoc, ← MonoidalCategory.whiskerLeft_comp,
+      relAssociator_hom_hom_comp_relTensorι_hom, MonoidalCategory.whiskerLeft_comp,
+      relAssociator_hom_hom_comp_relTensorι_hom_assoc,
+      relWhiskerRight_hom_comp_relTensorι_hom_assoc, MonoidalCategory.whiskerLeft_comp,
+      ← associator_naturality_middle_assoc, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc,
+      Category.assoc, relAssociator_hom_hom_comp_relTensorι_hom]
+    simp [t]
+  -- The right side is the restriction of the composite of two ambient associators.
+  have h₂ : ((relAssociator (relTensor M N) K L).hom ≫
+      (relAssociator M N (relTensor K L)).hom).hom ≫
+        (relTensorι M _).hom ≫ M.X ◁ ((relTensorι N _).hom ≫ N.X ◁ (relTensorι K L).hom) =
+      t ≫ (α_ (M.X ⊗ N.X) K.X L.X).hom ≫ (α_ M.X N.X (K.X ⊗ L.X)).hom := by
+    have hx : (relTensorι M N).hom ▷ (relTensor K L).X ≫ (M.X ⊗ N.X) ◁ (relTensorι K L).hom =
+        (relTensor M N).X ◁ (relTensorι K L).hom ≫ (relTensorι M N).hom ▷ (K.X ⊗ L.X) :=
+      (whisker_exchange _ _).symm
+    simp only [comp_hom', Category.assoc, MonoidalCategory.whiskerLeft_comp]
+    rw [relAssociator_hom_hom_comp_relTensorι_hom_assoc, ← associator_naturality_right,
+      reassoc_of% hx, relAssociator_hom_hom_comp_relTensorι_hom_assoc]
+    simp [t]
   refine hom_ext _ _ ((cancel_mono ((relTensorι M _).hom ≫ M.X ◁ ((relTensorι N _).hom ≫
     N.X ◁ (relTensorι K L).hom))).1 ?_)
-  simp only [comp_hom', Category.assoc]
-  rw [relWhiskerLeft_hom_comp_relTensorι_hom_assoc, ← MonoidalCategory.whiskerLeft_comp,
-    relAssociator_hom_hom_comp_relTensorι_hom, MonoidalCategory.whiskerLeft_comp,
-    relAssociator_hom_hom_comp_relTensorι_hom_assoc,
-    relWhiskerRight_hom_comp_relTensorι_hom_assoc,
-    MonoidalCategory.whiskerLeft_comp M.X (relTensorι N _).hom,
-    relAssociator_hom_hom_comp_relTensorι_hom_assoc, MonoidalCategory.whiskerLeft_comp,
-    ← associator_naturality_middle_assoc, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc,
-    Category.assoc, relAssociator_hom_hom_comp_relTensorι_hom, ← associator_naturality_right,
-    reassoc_of% hx, relAssociator_hom_hom_comp_relTensorι_hom_assoc]
-  simp
+  rw [h₁, h₂, MonoidalCategory.pentagon]
 
 end Associator
 
@@ -635,9 +744,7 @@ theorem whiskerRight_comp_relTensorIso_inv (f : M ⟶ M') :
       (relTensorIso M N).inv ≫ relWhiskerRight N f := by
   refine tensorBimod_hom_ext ?_
   simp only [comp_hom', tensorπ_whiskerRight_hom_assoc, tensorπ_comp_relTensorIso_inv_hom,
-    tensorπ_comp_relTensorIso_inv_hom_assoc, relWhiskerRight_hom,
-    relTensorπ_hom_comp_relTensorι_hom_assoc]
-  rw [← whiskerRight_hom_comp_balancedProjector_assoc, balancedProjector_comp_relTensorπ_hom]
+    tensorπ_comp_relTensorIso_inv_hom_assoc, relTensorπ_hom_comp_relWhiskerRight_hom]
 
 /-- The comparison is natural in the second bimodule. -/
 @[reassoc]
@@ -646,9 +753,7 @@ theorem whiskerLeft_comp_relTensorIso_inv (g : N ⟶ N') :
       (relTensorIso M N).inv ≫ relWhiskerLeft M g := by
   refine tensorBimod_hom_ext ?_
   simp only [comp_hom', tensorπ_whiskerLeft_hom_assoc, tensorπ_comp_relTensorIso_inv_hom,
-    tensorπ_comp_relTensorIso_inv_hom_assoc, relWhiskerLeft_hom,
-    relTensorπ_hom_comp_relTensorι_hom_assoc]
-  rw [← whiskerLeft_hom_comp_balancedProjector_assoc, balancedProjector_comp_relTensorπ_hom]
+    tensorπ_comp_relTensorIso_inv_hom_assoc, relTensorπ_hom_comp_relWhiskerLeft_hom]
 
 end
 
@@ -662,13 +767,12 @@ theorem whiskerRight_relTensorIso_inv_comp_relAssociator_hom [IsQSystem R.X] (M 
         (relAssociator M N K).hom =
       (associatorBimod M N K).hom ≫ whiskerLeft M (relTensorIso N K).inv ≫
         (relTensorIso M (relTensor N K)).inv := by
-  have h := congrArg dagger (relAssociator_inv_hom_comp_relTensorι_hom M N K)
   refine tensorBimod_hom_ext ((cancel_epi (tensorπ M N ▷ K.X)).1 ?_)
   simp only [comp_hom', tensorπ_whiskerRight_hom_assoc, tensorπ_associatorBimod_hom_hom_assoc,
     tensorπ_whiskerLeft_hom_assoc, tensorπ_comp_relTensorIso_inv_hom,
     tensorπ_comp_relTensorIso_inv_hom_assoc, ← comp_whiskerRight_assoc,
     ← MonoidalCategory.whiskerLeft_comp_assoc]
-  simpa [← dagger_relAssociator_hom_hom] using h
+  exact relTensorπ_hom_comp_relAssociator_hom_hom M N K
 
 /-- The comparison carries the left unitor of the relative tensor product to Mathlib's left unitor
 of bimodules. -/

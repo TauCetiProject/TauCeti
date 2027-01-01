@@ -381,13 +381,13 @@ private theorem norm_gradient_contDiffSMul_sub_sq_le {B : ℝ}
     {u : W1p0 volume Omega 2} {x₀ ν : EuclideanSpace ℝ (Fin (n + 1))} {R δ : ℝ} (hν : ‖ν‖ = 1)
     (hδ : δ ≤ 1 / 16) (hδR : 0 < δ * R) (hR : 0 < R)
     (hout : ball x₀ R ∩ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆
-      {z | -(δ * R) < ⟪z - x₀, ν⟫_ℝ}) {Mζ : ℝ} (hMζ : 0 ≤ Mζ)
+      {z | -(δ * R) < ⟪z - x₀, ν⟫_ℝ}) {Mζ : ℝ}
     (hζM : ∀ x ∈ (⟨ball x₀ (R / 4), isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))),
       |linearCutoff (innerSL ℝ ν) (δ * R)⁻¹ (⟪ν, x₀⟫_ℝ + δ * R) x| ≤ Mζ)
     (hgM : ∀ x ∈ (⟨ball x₀ (R / 4), isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))),
       ‖∇ (linearCutoff (innerSL ℝ ν) (δ * R)⁻¹ (⟪ν, x₀⟫_ℝ + δ * R)) x‖ ≤ Mζ) :
     ‖W1p.gradient (W1p.contDiffSMul (linearCutoff (innerSL ℝ ν) (δ * R)⁻¹ (⟪ν, x₀⟫_ℝ + δ * R))
-        (contDiff_linearCutoff _ _ _) hMζ hζM hgM
+        (contDiff_linearCutoff _ _ _) hζM hgM
           (W1p.restrictL le_top (W1p0.extendByZeroL le_top u : W1p volume ⊤ 2)) -
         W1p.restrictL le_top (W1p0.extendByZeroL le_top u : W1p volume ⊤ 2))‖ ^ 2 ≤
       (2 + 18 * B ^ 2) * ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩
@@ -408,10 +408,10 @@ private theorem norm_gradient_contDiffSMul_sub_sq_le {B : ℝ}
       2 * (B / d) ^ 2 * W1p.value (u : W1p volume Omega 2) x ^ 2
   -- Pointwise, `‖∇(ζ ū - ū)‖² ≤ 1_{Ω ∩ S} f`.
   have hpt : ∀ᵐ x ∂volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ‖W1p.gradient (W1p.contDiffSMul ζ hζ hMζ hζM hgM ū - ū) x‖ ^ 2 ≤
+      ‖W1p.gradient (W1p.contDiffSMul ζ hζ hζM hgM ū - ū) x‖ ^ 2 ≤
         ((Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ S).indicator f x := by
-    filter_upwards [W1p.gradient_sub_ae (W1p.contDiffSMul ζ hζ hMζ hζM hgM ū) ū,
-      W1p.gradient_contDiffSMul_ae hζ hMζ hζM hgM ū, hūv, hūg] with x h1 h2 h3 h4
+    filter_upwards [W1p.gradient_sub_ae (W1p.contDiffSMul ζ hζ hζM hgM ū) ū,
+      W1p.gradient_contDiffSMul_ae hζ hζM hgM ū, hūv, hūg] with x h1 h2 h3 h4
     rw [h1, Pi.sub_apply, h2, h3, h4]
     by_cases hxΩ : x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
     · rw [Set.indicator_of_mem hxΩ, Set.indicator_of_mem hxΩ,
@@ -482,17 +482,17 @@ private theorem exists_value_eq_zero_norm_gradient_sub_restrictL_sq_le :
   have hR : 0 < R := pos_of_mul_pos_right hδR hδ0
   set d := δ * R
   set ζ := linearCutoff (innerSL ℝ ν) d⁻¹ (⟪ν, x₀⟫_ℝ + d)
-  obtain ⟨Mζ, hMζ, hζM, hdζM⟩ := exists_linearCutoff_bound (innerSL ℝ ν) d⁻¹ (⟪ν, x₀⟫_ℝ + d)
+  obtain ⟨Mζ, -, hζM, hdζM⟩ := exists_linearCutoff_bound (innerSL ℝ ν) d⁻¹ (⟪ν, x₀⟫_ℝ + d)
   have hgM : ∀ x ∈ U, ‖∇ ζ x‖ ≤ Mζ := fun x _ =>
     (norm_gradient_eq_norm_fderiv ζ x).trans_le (hdζM x)
   have hζ := contDiff_linearCutoff (innerSL ℝ ν) d⁻¹ (⟪ν, x₀⟫_ℝ + d)
-  refine ⟨W1p.contDiffSMul ζ hζ hMζ (fun x _ => hζM x) hgM ū, ?_, ?_⟩
+  refine ⟨W1p.contDiffSMul ζ hζ (fun x _ => hζM x) hgM ū, ?_, ?_⟩
   · -- Below the layer the cutoff vanishes.
-    filter_upwards [W1p.value_contDiffSMul_ae hζ hMζ (fun x _ => hζM x) hgM ū] with x hx hxH
+    filter_upwards [W1p.value_contDiffSMul_ae hζ (fun x _ => hζM x) hgM ū] with x hx hxH
     rw [hx, linearCutoff_eq_zero, zero_smul]
     rw [inv_mul_innerSL_sub_eq hδR]
     exact div_nonpos_of_nonpos_of_nonneg (by linarith [not_lt.1 (mt (hH x).2 hxH)]) hδR.le
-  exact norm_gradient_contDiffSMul_sub_sq_le hB hν hδ hδR hR hout hMζ (fun x _ => hζM x) hgM
+  exact norm_gradient_contDiffSMul_sub_sq_le hB hν hδ hδR hR hout (fun x _ => hζM x) hgM
 
 /-- Inside `B_R`, where `Ω` lies above the level `-δR` of `h(z) = ⟪z - x₀, ν⟫`, the energy of `u`
 on `Ω ∩ B_{R/2} ∩ {h < 2δR}` is the integral over `B_{R/2}` of `1_S ‖1_Ω ∇u‖²`, for

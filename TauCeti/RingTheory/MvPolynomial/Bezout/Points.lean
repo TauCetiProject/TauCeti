@@ -13,6 +13,7 @@ import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.BigOperators.Associated
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
@@ -61,13 +62,9 @@ without a common factor of positive degree have at most `deg P · deg Q` common 
 theorem encard_zeroSet_inter_zeroSet_le {P Q : MvPolynomial (Fin 2) K} (hPQ : IsRelPrime P Q) :
     (zeroSet P ∩ zeroSet Q).encard ≤ (P.totalDegree * Q.totalDegree : ℕ) := by
   by_contra! hlt
-  obtain ⟨T, hT, hTcard⟩ := exists_subset_encard_eq (Order.add_one_le_of_lt hlt)
-  have hfin : T.Finite := finite_of_encard_eq_coe (k := P.totalDegree * Q.totalDegree + 1)
-    (by exact_mod_cast hTcard)
-  obtain ⟨S, rfl⟩ := hfin.exists_finset_coe
-  have hS : #S = P.totalDegree * Q.totalDegree + 1 := by
-    rw [encard_coe_eq_coe_finsetCard] at hTcard
-    exact_mod_cast hTcard
+  obtain ⟨S, hT, hS⟩ := exists_finset_subset_card_eq_of_le_encard
+    (n := P.totalDegree * Q.totalDegree + 1)
+    (by rwa [Nat.cast_add_one, ENat.natCast_add_one_le_iff])
   have hzero (x : S) : eval (x : Fin 2 → K) P = 0 ∧ eval (x : Fin 2 → K) Q = 0 := by
     simpa using hT x.property
   -- Evaluation at `S` kills the multiples of `P` and `Q`, and has rank `#S` in large degree.
@@ -77,7 +74,7 @@ theorem encard_zeroSet_inter_zeroSet_le {P Q : MvPolynomial (Fin 2) K} (hPQ : Is
     (fun B => _root_.funext fun x => by simp [(hzero x).2]) #S
   rw [finrank_map_pi_aeval_eq_card fun x _ => ?_] at key
   · simp only [TauCeti.finrank_restrictTotalDegree, Fintype.card_fin] at key
-    -- The alternating sum of the four binomial coefficients is `deg P · deg Q`.
+    -- The inclusion–exclusion sum is `deg P · deg Q`.
     have h2 := Nat.mul_le_mul_left 2 key
     have hchoose (m : ℕ) : 2 * (m + 2).choose 2 = (m + 2) * (m + 1) := by
       simp [Nat.two_mul_choose_two]
