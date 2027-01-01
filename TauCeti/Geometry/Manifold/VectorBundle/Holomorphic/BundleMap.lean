@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Bilinear
 
 Let `φ : V₁ → V₂` be a holomorphic map of holomorphic vector bundles over a complex manifold,
 complex linear on the fibres. Then `∂bar (φ σ) = φ ∘ ∂bar σ` for every section `σ` of `V₁`, at every
-point where `σ` is real differentiable (`TauCeti.dbarSection_clm_apply_of_mdifferentiableAt`): this
-is the Leibniz rule `∂bar (φ σ) = (∂bar φ) σ + φ (∂bar σ)`
+point where `σ` is real differentiable (`MDifferentiableAt.dbarSection_clm_apply_eq_comp`): this is
+the Leibniz rule `∂bar (φ σ) = (∂bar φ) σ + φ (∂bar σ)`
 (`MDifferentiableAt.dbarSection_clm_apply`), with `∂bar φ = 0`.
 
 Over a complex curve this makes `∂bar` on a quotient bundle a quotient of `∂bar` on the bundle: if
@@ -27,7 +27,7 @@ this is the implication `H¹(V₁) = 0 → H¹(V₂) = 0`, which holds on curves
 
 ## Main results
 
-* `TauCeti.dbarSection_clm_apply_of_mdifferentiableAt`: `∂bar (φ σ) = φ ∘ ∂bar σ` at a point.
+* `MDifferentiableAt.dbarSection_clm_apply_eq_comp`: `∂bar (φ σ) = φ ∘ ∂bar σ` at a point.
 * `TauCeti.dbarSmoothL_clmApplyLinearMap`: the same on smooth sections over a curve.
 * `TauCeti.dbarSmoothL_surjective_of_bundleMap`: surjectivity of `∂bar` passes to quotient bundles.
 
@@ -75,7 +75,7 @@ local instance instContMDiffVectorBundleRealBundleMap₂ : ContMDiffVectorBundle
 /-- **`∂bar` commutes with holomorphic bundle maps.** Let `φ : V₁ → V₂` be a map of holomorphic
 vector bundles, complex linear on the fibres and complex differentiable at `x`. For a section `σ`
 of `V₁` real differentiable at `x`, `∂bar (φ σ) = φ ∘ ∂bar σ` at `x`. -/
-theorem dbarSection_clm_apply_of_mdifferentiableAt {φ : Π x : M, V₁ x →L[ℂ] V₂ x}
+theorem _root_.MDifferentiableAt.dbarSection_clm_apply_eq_comp {φ : Π x : M, V₁ x →L[ℂ] V₂ x}
     {σ : Π x : M, V₁ x} {x : M}
     (hφ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F₁ →L[ℂ] F₂))
       (fun y ↦ TotalSpace.mk' (F₁ →L[ℂ] F₂) (E := fun y ↦ V₁ y →L[ℂ] V₂ y) y (φ y)) x)
@@ -135,7 +135,7 @@ theorem dbarSmoothL_clmApplyLinearMap
       ContMDiffSection.clmRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars']
   rw [ContMDiffSection.dbarSmoothL_apply, smoothZeroOneSectionsMap_apply,
     ContMDiffSection.dbarSmoothL_apply, ContMDiffSection.clmRestrictScalars_apply, hσ,
-    dbarSection_clm_apply_of_mdifferentiableAt ((Φ.contMDiff x).mdifferentiableAt (by simp))
+    ((Φ.contMDiff x).mdifferentiableAt (by simp)).dbarSection_clm_apply_eq_comp
       ((σ.contMDiff x).mdifferentiableAt (by simp))]
   -- Both sides are `Φ x (∂bar σ x v)`: restricting scalars does not change the function.
   rfl
@@ -155,8 +155,8 @@ theorem dbarSmoothL_surjective_of_bundleMap [T2Space X] [SigmaCompactSpace X]
     (fun x v ↦ Φ.clmRestrictScalars_smul ℝ x Complex.I v) _ _ _ _
     (fun x w ↦ (hΦ x w).imp fun v hv ↦ (hΦℝ x v).trans hv) (fun σ x v ↦ ?_) h
   simp only [hΦℝ]
-  exact DFunLike.congr_fun (dbarSection_clm_apply_of_mdifferentiableAt
-    ((Φ.contMDiff x).mdifferentiableAt (by simp)) ((σ.contMDiff x).mdifferentiableAt (by simp))) v
+  exact DFunLike.congr_fun (((Φ.contMDiff x).mdifferentiableAt
+    (by simp)).dbarSection_clm_apply_eq_comp ((σ.contMDiff x).mdifferentiableAt (by simp))) v
 
 end Curve
 
