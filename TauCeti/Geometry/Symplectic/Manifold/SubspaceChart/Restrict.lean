@@ -139,14 +139,14 @@ variable {U : Set X} (hU : IsOpen U) (h0 : 0 ∈ U) (hS : U ∩ S = U ∩ S')
 /-- A vector is in the domain of the restriction if and only if it is in the domain of the chart and
 the chart sends it into `U`. -/
 @[simp]
-theorem mem_source_restrict {y : ℋ} :
+theorem mem_restrict_source {y : ℋ} :
     y ∈ (D.restrict hU h0 hS).source ↔ ∃ hy : y ∈ D.source, D ⟨y, hy⟩ ∈ U :=
   D.mem_restrictSource (hU := hU)
 
 /-- The restriction has the values of the chart. -/
 @[simp]
 theorem restrict_apply (y : (D.restrict hU h0 hS).source) :
-    D.restrict hU h0 hS y = D ⟨y, ((D.mem_source_restrict hU h0 hS).1 y.property).1⟩ :=
+    D.restrict hU h0 hS y = D ⟨y, ((D.mem_restrict_source hU h0 hS).1 y.property).1⟩ :=
   (rfl)
 
 /-- The range of the restriction to `U` is the part of the range in `U`. -/
@@ -155,9 +155,9 @@ theorem range_restrict : range (D.restrict hU h0 hS) = U ∩ range D := by
   ext a
   constructor
   · rintro ⟨y, rfl⟩
-    exact ⟨((D.mem_source_restrict hU h0 hS).1 y.property).2, _, rfl⟩
+    exact ⟨((D.mem_restrict_source hU h0 hS).1 y.property).2, _, rfl⟩
   · rintro ⟨ha, y, rfl⟩
-    exact ⟨⟨y, (D.mem_source_restrict hU h0 hS).2 ⟨y.property, ha⟩⟩, rfl⟩
+    exact ⟨⟨y, (D.mem_restrict_source hU h0 hS).2 ⟨y.property, ha⟩⟩, rfl⟩
 
 include D in
 /-- **Small symplectic charts.** If `S` has a symplectic chart at `0`, then every neighbourhood `N`

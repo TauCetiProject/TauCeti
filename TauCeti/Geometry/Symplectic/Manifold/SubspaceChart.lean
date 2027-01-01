@@ -41,8 +41,6 @@ restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not 
 * `TauCeti.SmoothTwoForm.exists_opens_isSymplectic_mpullback_const`: the pullback of a constant form
   is symplectic near a point where it is nondegenerate.
 * `TauCeti.SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph`: existence of charts.
-* `TauCeti.SymplecticSubspaceChart.eq_zero_of_forall_apply_eq_zero`: if there is a chart, then `Ω`
-  is nondegenerate on the subspace.
 * `TauCeti.SymplecticSubspaceChart.apply_hamiltonianVelocity`: Hamilton's equation in `X`.
 * `TauCeti.SymplecticSubspaceChart.hamiltonianVelocity_comp`: Hamiltonian vector fields on a chart.
 
@@ -231,13 +229,6 @@ theorem eval₂_form_zero (v w : ℋ) :
     SmoothBundleForm.eval₂ D.form ⟨0, D.zero_mem_source⟩ v w = Ω v w := by
   refine (D.eval₂_form _ v w).trans ?_
   exact congrArg₂ (fun a b ↦ Ω a b) (D.mfderiv_zero_apply v) (D.mfderiv_zero_apply w)
-
-include D in
-/-- If a subset has a symplectic chart by a subspace, then `Ω` is nondegenerate on the subspace. -/
-theorem eq_zero_of_forall_apply_eq_zero {v : X} (hv : v ∈ ℋ) (h : ∀ w ∈ ℋ, Ω v w = 0) : v = 0 :=
-  congrArg Subtype.val <| SmoothTwoForm.isNondegenerate_iff_separatingLeft.1
-    D.isSymplectic_form.isNondegenerate ⟨0, D.zero_mem_source⟩ ⟨v, hv⟩ fun w : ℋ ↦
-      (D.eval₂_form_zero ⟨v, hv⟩ w).trans (h w w.property)
 
 /-- The chart is an immersion: a tangent vector killed by its derivative is in the kernel of the
 symplectic form. In particular a vector field on the chart is determined by its velocity in `X`. -/

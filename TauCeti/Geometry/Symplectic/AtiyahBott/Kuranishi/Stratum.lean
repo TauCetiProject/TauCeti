@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.StabilizerAction.Invariants
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi.Invariants
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Kuranishi.Symplectic
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi.Equivariant
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.StabilizerAction
@@ -25,9 +25,10 @@ gauge, whose stabilizer is not smaller than that of `Θ`.
 
 This file shows that near `0` the fixed points form a symplectic submanifold of the space
 `H^s(T^*Σ ⊗ ad P)`, `s > 1`, with tangent space the invariant harmonic one-forms `(ℋ¹_Θ)^{Z_Θ}` at
-`0`. By Hodge theory this is the space `H¹_Θ(Σ; ad P)^{Z_Θ}` of invariant cohomology classes. For a
-flat connection, the submanifold is the local model of the stratum of the moduli space of flat
-connections through the class of `Θ`, as the module
+`0`. By Hodge theory this is the space `H¹_Θ(Σ; ad P)^{Z_Θ}` of invariant cohomology classes
+(`TauCeti.AssociatedBundle.invariantsEquivSobolevInvariantHarmonicOneForms`). For a flat connection,
+the submanifold is the local model of the stratum of the moduli space of flat connections through
+the class of `Θ`, as the module
 `TauCeti.Geometry.Symplectic.AtiyahBott.ZeroLevelQuotient.Stratum` shows.
 
 The fixed points are a submanifold because Kuranishi's chart, which straightens the thickening onto
@@ -37,10 +38,6 @@ preserve `Ω`; no topology on `Z_Θ` is needed.
 
 ## Main definitions
 
-* `TauCeti.AssociatedBundle.sobolevInvariantHarmonicOneForms`: the harmonic one-forms fixed by the
-  stabilizer of `Θ`, as a subspace of `H^s`.
-* `TauCeti.AssociatedBundle.invariantsEquivSobolevInvariantHarmonicOneForms`: its identification
-  with the invariants of `H¹_Θ(ad P)`.
 * `TauCeti.AssociatedBundle.KuranishiStratumChart`: the symplectic charts of the fixed points of the
   stabilizer in Kuranishi's thickening.
 
@@ -106,31 +103,6 @@ attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-variable (s) in
-/-- **The invariant harmonic one-forms** `(ℋ¹_Θ)^{Z_Θ}`: the harmonic `ad(P)`-valued one-forms fixed
-by the stabilizer of `Θ` in the gauge group, as a subspace of `H^s(T^*M ⊗ ad P)`. -/
-def sobolevInvariantHarmonicOneForms : Submodule ℝ (B.sobolevSpace s) :=
-  sobolevHarmonicOneForms hΘ B s ⊓ sobolevStabilizerInvariants hΘ B s
-
-omit [IG.Boundaryless] in
-/-- A one-form of class `H^s` is an invariant harmonic one-form if and only if it is harmonic and
-fixed by the stabilizer of `Θ`. -/
-theorem mem_sobolevInvariantHarmonicOneForms {a : B.sobolevSpace s} :
-    a ∈ sobolevInvariantHarmonicOneForms hΘ B s ↔
-      a ∈ sobolevHarmonicOneForms hΘ B s ∧ a ∈ sobolevStabilizerInvariants hΘ B s :=
-  .rfl
-
-instance : FiniteDimensional ℝ (sobolevInvariantHarmonicOneForms hΘ B s) :=
-  Submodule.finiteDimensional_inf_left _ _
-
-/-- The norm of `H^s`; instance search is slow to find it. -/
-local instance : NormedAddCommGroup (sobolevHarmonicOneForms hΘ B s) :=
-  Submodule.normedAddCommGroup _
-
-/-- The companion for scalar multiplication. -/
-local instance : NormedSpace ℝ (sobolevHarmonicOneForms hΘ B s) :=
-  Submodule.normedSpace _
-
 /-- The norm of `H^s`; instance search is slow to find it. -/
 local instance : NormedAddCommGroup (sobolevInvariantHarmonicOneForms hΘ B s) :=
   Submodule.normedAddCommGroup _
@@ -155,78 +127,16 @@ abbrev KuranishiStratumChart (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :=
     (sobolevInvariantHarmonicOneForms hΘ B s)
     (sobolevKuranishiThickening hΘ B s ∩ sobolevStabilizerInvariants hΘ B s)
 
-/-! ### The invariant classes in `H¹_Θ(ad P)` -/
+/-! ### The Atiyah–Bott form on the invariant classes in `H¹_Θ(ad P)` -/
 
 section Cohomology
 
 variable [IsIsometricSMul G (AdjointModule IG G)]
   (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
 
-/-- A class in `H¹_Θ(ad P)` is invariant under the stabilizer of `Θ` if and only if its harmonic
-representative is fixed by the stabilizer of `Θ` in `H^s`. -/
-theorem ofContMDiffSection_adHarmonicOneFormsEquiv_symm_mem_sobolevStabilizerInvariants_iff
-    {c : adCohomologyOne hβ hΘ} :
-    B.ofContMDiffSection s (adTensorialOneFormsEquivSection
-        ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c : adTensorialForms G P I₀ IG 1)) ∈
-      sobolevStabilizerInvariants hΘ B s ↔
-        c ∈ (adCohomologyOne.stabilizerRep hβ hΘ).invariants := by
-  rw [ofContMDiffSection_mem_sobolevStabilizerInvariants_iff]
-  refine ⟨fun h ↦ ?_, fun hc u hu ↦
-    gaugePullback_adHarmonicOneFormsEquiv_symm_of_mem_invariants hβ hΘ hF hc hu⟩
-  rw [← mk_adHarmonicOneFormsEquiv_symm hβ hΘ hF c,
-    adCohomologyOne.mk_mem_invariants_stabilizerRep_iff]
-  exact fun u hu ↦ congrArg (adCohomologyOne.mk hβ hΘ) (Subtype.ext (h u hu))
-
-variable (s) in
-/-- The map from `H¹_Θ(ad P)` to `H^s` which sends a class to its harmonic representative. -/
-private def harmonicRepresentative : adCohomologyOne hβ hΘ →ₗ[ℝ] B.sobolevSpace s :=
-  B.ofContMDiffSection s ∘ₗ adTensorialOneFormsEquivSection.toLinearMap ∘ₗ
-    Submodule.subtype _ ∘ₗ (adHarmonicOneFormsEquiv hβ hΘ hF).symm.toLinearMap
-
-/-- A class is determined by its harmonic representative in `H^s`. -/
-private theorem harmonicRepresentative_injective :
-    Injective (harmonicRepresentative hΘ B s hβ hF) :=
-  (B.ofContMDiffSection_injective s).comp <| adTensorialOneFormsEquivSection.injective.comp <|
-    Subtype.val_injective.comp (adHarmonicOneFormsEquiv hβ hΘ hF).symm.injective
-
-/-- The harmonic representatives of the invariant classes are the invariant harmonic one-forms. -/
-private theorem map_harmonicRepresentative_invariants :
-    (adCohomologyOne.stabilizerRep hβ hΘ).invariants.map (harmonicRepresentative hΘ B s hβ hF) =
-      sobolevInvariantHarmonicOneForms hΘ B s := by
-  have hiff (c : adCohomologyOne hβ hΘ) :=
-    ofContMDiffSection_adHarmonicOneFormsEquiv_symm_mem_sobolevStabilizerInvariants_iff
-      (s := s) hΘ B hβ hF (c := c)
-  ext a
-  rw [Submodule.mem_map, mem_sobolevInvariantHarmonicOneForms, mem_sobolevHarmonicOneForms]
-  constructor
-  · rintro ⟨c, hc, rfl⟩
-    exact ⟨⟨_, ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c).property, rfl⟩, (hiff c).2 hc⟩
-  · rintro ⟨⟨η, hη, rfl⟩, h⟩
-    obtain ⟨c, hc⟩ := (adHarmonicOneFormsEquiv hβ hΘ hF).symm.surjective ⟨η, hη⟩
-    obtain rfl : ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c).val = η := congrArg Subtype.val hc
-    exact ⟨c, (hiff c).1 h, rfl⟩
-
-variable (s) in
-/-- **The invariant classes are the invariant harmonic one-forms.** If `Θ` has central curvature,
-taking the harmonic representative identifies the classes in `H¹_Θ(ad P)` which the stabilizer of
-`Θ` fixes with the harmonic one-forms which it fixes. -/
-def invariantsEquivSobolevInvariantHarmonicOneForms :
-    (adCohomologyOne.stabilizerRep hβ hΘ).invariants ≃ₗ[ℝ]
-      sobolevInvariantHarmonicOneForms hΘ B s :=
-  (Submodule.equivMapOfInjective _ (harmonicRepresentative_injective hΘ B hβ hF) _).trans
-    (.ofEq _ _ (map_harmonicRepresentative_invariants hΘ B hβ hF))
-
-/-- The identification sends a class to its harmonic representative. -/
-@[simp]
-theorem coe_invariantsEquivSobolevInvariantHarmonicOneForms
-    (c : (adCohomologyOne.stabilizerRep hβ hΘ).invariants) :
-    (invariantsEquivSobolevInvariantHarmonicOneForms hΘ B s hβ hF c : B.sobolevSpace s) =
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection
-        ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c.val : adTensorialForms G P I₀ IG 1)) :=
-  (rfl)
-
-/-- Under this identification, the Atiyah–Bott form on the invariant harmonic one-forms is the
-pairing `([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on the invariant classes. -/
+/-- Under the identification of the invariant classes in `H¹_Θ(ad P)` with their harmonic
+representatives, the Atiyah–Bott form on the invariant harmonic one-forms is the pairing
+`([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on the invariant classes. -/
 theorem sobolevAtiyahBottForm_invariantsEquivSobolevInvariantHarmonicOneForms
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (c c' : (adCohomologyOne.stabilizerRep hβ hΘ).invariants) :
@@ -245,18 +155,22 @@ end Cohomology
 
 variable [IsIsometricSMul G (AdjointModule IG G)] [PreconnectedSpace M]
 
-include hβ hκs in
-/-- **The Atiyah–Bott form is nondegenerate on the invariant harmonic one-forms.** Here `Θ` is a
-connection form with central curvature over a closed connected oriented surface, `κ` is symmetric
-and nondegenerate, and the inner product of the Lie algebra, which defines harmonic forms, is
-`Ad`-invariant. -/
-theorem eq_zero_of_forall_sobolevInvariantHarmonicOneForms_sobolevAtiyahBottForm_eq_zero
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
-    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
-    (v : sobolevInvariantHarmonicOneForms hΘ B s)
-    (hv : ∀ w : sobolevInvariantHarmonicOneForms hΘ B s, sobolevAtiyahBottForm hκ o B hs v w = 0) :
-    v = 0 := by
-  obtain ⟨D⟩ := nonempty_kuranishiSymplecticChart hΘ B hβ hκ o hκs hs hκ' hF
+/-- Let `Ω` be an alternating form on `H^s` which is nondegenerate on the harmonic one-forms and
+whose restriction to the smooth one-forms the stabilizer of `Θ` preserves. Then `Ω` is nondegenerate
+on the invariant harmonic one-forms, since the stabilizer acts on the harmonic one-forms by
+uniformly bounded operators. -/
+private theorem eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_zero
+    {Ω : B.sobolevSpace s →L[ℝ] B.sobolevSpace s →L[ℝ] ℝ} (hΩ : ∀ a, Ω a a = 0)
+    (hnd : ∀ a ∈ sobolevHarmonicOneForms hΘ B s,
+      (∀ b ∈ sobolevHarmonicOneForms hΘ B s, Ω a b = 0) → a = 0)
+    (hinv : ∀ u ∈ gaugeStabilizer Θ, ∀ η ζ : adTensorialForms G P I₀ IG 1,
+      Ω (B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u η)))
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u ζ))) =
+        Ω (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ)))
+    {a : B.sobolevSpace s} (ha : a ∈ sobolevInvariantHarmonicOneForms hΘ B s)
+    (h : ∀ b ∈ sobolevInvariantHarmonicOneForms hΘ B s, Ω a b = 0) : a = 0 := by
+  obtain ⟨ha₁, ha₂⟩ := (mem_sobolevInvariantHarmonicOneForms hΘ B).1 ha
   obtain ⟨C, hC⟩ := exists_forall_norm_sobolevGaugeTransform_le hΘ B s
   have hlin {u : gaugeGroup G P I₀ IG} (hu : u ∈ gaugeStabilizer Θ) :=
     sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s hu
@@ -271,22 +185,37 @@ theorem eq_zero_of_forall_sobolevInvariantHarmonicOneForms_sobolevAtiyahBottForm
             simp only [hlin u.property, ContinuousLinearMap.map_smul, RingHom.id_apply] }
       map_one' := LinearMap.ext (sobolevGaugeTransform_one hΘ B s)
       map_mul' u v := LinearMap.ext (sobolevGaugeTransform_mul hΘ B s u v) }
-  refine Subtype.ext <| SymplecticForm.eq_zero_of_forall_mem_invariants_apply_eq_zero
-    (ρ := ρ) (C := C) (sobolevAtiyahBottForm_self hκ o B hs hκs)
-    (fun _ ↦ D.eq_zero_of_forall_apply_eq_zero) (fun u a ha ↦ ?_) (fun u a ha b hb ↦ ?_)
-    (fun u a _ ↦ hC u u.property a) v.property.1
-    (fun u ↦ (mem_sobolevStabilizerInvariants hΘ B).1 v.property.2 u u.property)
-    fun w hw hwρ ↦ hv ⟨w, hw, (mem_sobolevStabilizerInvariants hΘ B).2 fun u hu ↦ hwρ ⟨u, hu⟩⟩
-  · obtain ⟨η, hη, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 ha
+  refine SymplecticForm.eq_zero_of_forall_mem_invariants_apply_eq_zero (ρ := ρ) (C := C) hΩ hnd
+    (fun u b hb ↦ ?_) (fun u b hb c hc ↦ ?_) (fun u b _ ↦ hC u u.property b) ha₁
+    (fun u ↦ (mem_sobolevStabilizerInvariants hΘ B).1 ha₂ u u.property)
+    fun b hb hbρ ↦ h b ((mem_sobolevInvariantHarmonicOneForms hΘ B).2
+      ⟨hb, (mem_sobolevStabilizerInvariants hΘ B).2 fun u hu ↦ hbρ ⟨u, hu⟩⟩)
+  · obtain ⟨η, hη, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hb
     exact (mem_sobolevHarmonicOneForms hΘ B).2 ⟨_,
       (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer hΘ _
         (inv_mem u.property)).2 hη, (hsm u.property η).symm⟩
-  · obtain ⟨η, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 ha
-    obtain ⟨ζ, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hb
-    refine (congrArg₂ (fun a b ↦ sobolevAtiyahBottForm hκ o B hs a b) (hsm u.property η)
-      (hsm u.property ζ)).trans ?_
-    rw [sobolevAtiyahBottForm_ofContMDiffSection, atiyahBottForm_gaugePullback]
-    exact (sobolevAtiyahBottForm_ofContMDiffSection hκ o B hs η ζ).symm
+  · obtain ⟨η, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hb
+    obtain ⟨ζ, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hc
+    exact (congrArg₂ (fun a b ↦ Ω a b) (hsm u.property η) (hsm u.property ζ)).trans
+      (hinv _ (inv_mem u.property) η ζ)
+
+include hκs in
+/-- **The Atiyah–Bott form is nondegenerate on the invariant harmonic one-forms.** Here `Θ` is a
+connection form on a principal bundle over a closed connected oriented surface, `κ` is symmetric
+and nondegenerate, and the inner product of the Lie algebra, which defines harmonic forms, is
+`Ad`-invariant. -/
+theorem eq_zero_of_forall_sobolevInvariantHarmonicOneForms_sobolevAtiyahBottForm_eq_zero
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
+    (v : sobolevInvariantHarmonicOneForms hΘ B s)
+    (hv : ∀ w : sobolevInvariantHarmonicOneForms hΘ B s, sobolevAtiyahBottForm hκ o B hs v w = 0) :
+    v = 0 := by
+  refine Subtype.ext <| eq_zero_of_forall_mem_sobolevInvariantHarmonicOneForms_apply_eq_zero hΘ B
+    (sobolevAtiyahBottForm_self hκ o B hs hκs) (fun a ha h ↦ congrArg Subtype.val <|
+      eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ'
+        ⟨a, ha⟩ fun w ↦ h w w.property) (fun u _ η ζ ↦ ?_) v.property fun w hw ↦ hv ⟨w, hw⟩
+  exact (sobolevAtiyahBottForm_ofContMDiffSection hκ o B hs _ _).trans <|
+    (atiyahBottForm_gaugePullback ..).trans
+      (sobolevAtiyahBottForm_ofContMDiffSection hκ o B hs η ζ).symm
 
 /-! ### Charts -/
 
@@ -305,8 +234,8 @@ theorem nonempty_kuranishiStratumChart (hs : finrank ℝ (CoordinateSpace n) < 2
   rw [← sobolevHarmonicOneForms_eq_map_harmonicOneForms hΘ B] at hpre
   obtain ⟨D⟩ := SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph
     (sobolevInvariantHarmonicOneForms hΘ B s) φ (sobolevAtiyahBottForm_self hκ o B hs hκs)
-    (eq_zero_of_forall_sobolevInvariantHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hβ hκ o
-      hκs hs hκ' hF) h0 hφ0 hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)
+    (eq_zero_of_forall_sobolevInvariantHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o
+      hκs hs hκ') h0 hφ0 hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)
   refine ⟨D.restrict φ.open_source h0 (Set.ext fun a ↦ and_congr_right fun ha ↦ ?_)⟩
   have hth : a ∈ sobolevKuranishiThickening hΘ B s ↔ φ a ∈ sobolevHarmonicOneForms hΘ B s :=
     (Set.ext_iff.1 (hpre.trans (Set.ext fun _ ↦ (mem_sobolevKuranishiThickening hΘ B).symm)) a).symm

@@ -12,7 +12,7 @@ import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart.Restrict
 import TauCeti.Topology.Algebra.GroupAction.Quotient.FixedPoints
 
 /-!
-# Symplectic charts of the orbit-type strata of the moduli space of flat connections
+# Local symplectic models of the orbit-type strata of the moduli space of flat connections
 
 Let `P` be a principal `G`-bundle with compact `G` over a closed connected oriented surface `Σ`, `κ`
 a symmetric nondegenerate `Ad`-invariant bilinear form on the Lie algebra, and `Θ` a flat connection
@@ -30,16 +30,16 @@ with tangent space `H¹_Θ(Σ; ad P)^{Z_Θ}`
 (`TauCeti.AssociatedBundle.nonempty_kuranishiStratumChart`).
 
 It follows that the stratum, with the topology of the moduli space of smooth flat connections, is
-locally homeomorphic to this symplectic manifold. Since every point of a stratum is the class of a
-flat connection of its type, this gives charts at all points of each stratum.
+homeomorphic near the class of `Θ` to an open subset of this symplectic manifold. Every point of a
+stratum is the class of a flat connection of its type, so it has an open neighbourhood in the
+stratum which is homeomorphic to a manifold with a symplectic form. This file does not show that the
+charts at different points are smoothly compatible, or that their symplectic forms agree where the
+charts overlap, so it does not construct a symplectic structure on the stratum.
 
 ## Main results
 
-* `flatModuliStabilizerType_mk_eq_mk_iff_mem_sobolevStabilizerInvariants`, in the namespace
-  `TauCeti.AssociatedBundle`: a flat connection `Θ + η` with `Z_{Θ + η} ⊆ Z_Θ` has the type of `Θ`
-  if and only if `Z_Θ` fixes `η`.
-* `TauCeti.AssociatedBundle.exists_isOpenEmbedding_flatModuli_stratum`: the symplectic charts of
-  the strata.
+* `TauCeti.AssociatedBundle.exists_isOpenEmbedding_flatModuli_stratum`: an open embedding of a
+  symplectic manifold into the stratum of `Θ`, whose image contains the class of `Θ`.
 
 ## References
 
@@ -86,7 +86,8 @@ private theorem exists_isOpenEmbedding_of_range_eq_inter {H X M Y : Type*} [Grou
     exact Set.ext fun a ↦ and_congr_right fun ha ↦ and_congr_left fun h ↦
       (hW a h).trans (and_iff_right (hVU ha)).symm
   obtain ⟨ψ, hψ, h⟩ :=
-    SubMulAction.exists_isOpenEmbedding_of_range_eq (T := {c | T c}) hφ (fun z ↦ (hR z).2) hf hV hr
+    MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints (T := {c | T c}) hφ
+      (fun z ↦ (hR z).2) hf hV hr
   refine ⟨ψ, hψ, fun y ↦ ?_⟩
   have hy : f y ∈ Z := (hr.le ⟨y, rfl⟩).2.1
   rw [h y ⟨f y, hy⟩ rfl]
@@ -125,34 +126,6 @@ attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
   SmoothBundleForm.normedSpaceOneFormToTwoForm SmoothBundleForm.continuousAddContinuousLinearMap
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- Let `Θ` and `Θ + η` be flat, and let the stabilizer of `Θ + η` be contained in that of `Θ`, as
-for the points of a slice at `Θ`. Then `Θ + η` has the stabilizer type of `Θ` if and only if the
-stabilizer of `Θ` fixes `η`. -/
-theorem flatModuliStabilizerType_mk_eq_mk_iff_mem_sobolevStabilizerInvariants [CompactSpace G]
-    [PreconnectedSpace M] (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    (y₀ : ManifoldTotalSpace G P) {α₀ α : flatConnectionForms G P I₀ IG hβ}
-    {η : adTensorialForms G P I₀ IG 1} (hα₀ : α₀.val = Θ) (hα : α.val = Θ + η.val)
-    (h : MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
-        (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ≤
-      MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s)) :
-    flatModuliStabilizerType hβ y₀ (Quotient.mk'' α) =
-        flatModuliStabilizerType hβ y₀ (Quotient.mk'' α₀) ↔
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈
-        sobolevStabilizerInvariants hΘ B s := by
-  have h0 : B.ofContMDiffSection s (adTensorialOneFormsEquivSection
-      (0 : adTensorialForms G P I₀ IG 1)) = 0 := by
-    rw [LinearEquiv.map_zero, LinearMap.map_zero]
-  have hle : gaugeStabilizer α.val ≤ gaugeStabilizer α₀.val := by
-    rw [← h0, stabilizer_ofContMDiffSection_le_stabilizer_iff, ZeroMemClass.coe_zero,
-      add_zero] at h
-    rwa [hα, hα₀]
-  rw [flatModuliStabilizerType_mk_eq_mk_iff_of_gaugeStabilizer_le hβ hle,
-    ofContMDiffSection_mem_sobolevStabilizerInvariants_iff_le, ← hα, ← hα₀]
-  exact ⟨fun h ↦ h.ge, hle.antisymm⟩
 
 variable {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
   (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
@@ -228,9 +201,14 @@ private theorem exists_flatConnectionForms_and_stabilizerType_eq_iff [CompactSpa
   obtain ⟨η, hη, rfl⟩ := ha
   obtain ⟨α, hα⟩ := exists_flatConnectionForms_val_eq_add hβ hΘ hη
   obtain rfl := hc α η hα rfl
+  have h0 : B.ofContMDiffSection s (adTensorialOneFormsEquivSection
+      (0 : adTensorialForms G P I₀ IG 1)) = 0 := by
+    rw [LinearEquiv.map_zero, LinearMap.map_zero]
+  have hle : gaugeStabilizer (Θ + η.val) ≤ gaugeStabilizer Θ := by
+    rwa [← h0, stabilizer_ofContMDiffSection_le_stabilizer_iff, ZeroMemClass.coe_zero,
+      add_zero] at hst
   exact ⟨⟨α, η, hα, rfl, rfl⟩,
-    flatModuliStabilizerType_mk_eq_mk_iff_mem_sobolevStabilizerInvariants hβ hΘ A B hs y₀ rfl hα
-      hst⟩
+    flatModuliStabilizerType_mk_eq_mk_iff_mem_sobolevStabilizerInvariants hΘ B hβ y₀ rfl hα hle⟩
 
 open TauCeti.ManifoldWeakWhitney TauCeti.PointwiseTopology in
 include A hκ hκs o in
@@ -265,15 +243,19 @@ private theorem exists_forall_isOpenEmbedding_flatModuli_stratum [CompactSpace G
 
 include hκs in
 open TauCeti.ManifoldWeakWhitney TauCeti.PointwiseTopology in
-/-- **The strata of the moduli space of flat connections have symplectic charts.** Let `Θ` be a flat
-connection form on a principal bundle with compact structure group over a closed connected oriented
-surface, `κ` a symmetric nondegenerate `Ad`-invariant bilinear form on the Lie algebra, and let the
-inner product of the Lie algebra be `Ad`-invariant. Then there is a chart `D` of the fixed points of
-the stabilizer of `Θ` in Kuranishi's thickening, by an open neighbourhood of `0` in the invariant
-harmonic one-forms and with the restriction of the Atiyah–Bott form as symplectic form, such that
-`y ↦ [Θ + D y]` is an open embedding into the stratum of `Θ`: the classes of flat connections with
-the stabilizer type of `Θ`, with the topology of the moduli space. Since `D 0 = 0`, the image is an
-open neighbourhood of the class of `Θ` in the stratum. -/
+/-- **The strata of the moduli space of flat connections are locally homeomorphic to symplectic
+manifolds.** Let `Θ` be a flat connection form on a principal bundle with compact structure group
+over a closed connected oriented surface, `κ` a symmetric nondegenerate `Ad`-invariant bilinear form
+on the Lie algebra, and let the inner product of the Lie algebra be `Ad`-invariant. Then there is a
+chart `D` of the fixed points of the stabilizer of `Θ` in Kuranishi's thickening, by an open
+neighbourhood of `0` in the invariant harmonic one-forms and with the restriction of the
+Atiyah–Bott form as symplectic form, such that `y ↦ [Θ + D y]` is an open embedding into the stratum
+of `Θ`: the classes of flat connections with the stabilizer type of `Θ`, with the topology of the
+moduli space. Since `D 0 = 0`, the image is an open neighbourhood of the class of `Θ` in the
+stratum.
+
+The symplectic form is on the domain of `D`. The theorem does not say that the charts at different
+points of a stratum are smoothly compatible, or that their forms agree where the charts overlap. -/
 theorem exists_isOpenEmbedding_flatModuli_stratum [CompactSpace G] [PathConnectedSpace M]
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hF : gaugeCurvature β Θ = 0)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (y₀ : ManifoldTotalSpace G P) :

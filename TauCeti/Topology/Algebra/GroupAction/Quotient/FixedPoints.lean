@@ -29,8 +29,8 @@ the largest isotropy type occurring in the model.
 * `MulAction.isEmbedding_mk_fixedPoints`: the fixed points embed into the orbit space.
 * `MulAction.isOpenEmbedding_codRestrict_mk_fixedPoints`: given an open embedding of `X / G` into
   `M`, the fixed points embed as an open subset into the subset of `M` which they fill.
-* `SubMulAction.exists_isOpenEmbedding_of_range_eq`: the same for a chart of the fixed points of an
-  invariant subset.
+* `MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints`: the same for a chart of
+  the fixed points of an invariant subset.
 -/
 
 public section
@@ -83,8 +83,8 @@ theorem MulAction.isOpenEmbedding_codRestrict_mk_fixedPoints {M : Type*} [Topolo
 that the points of `Z` over `T` are the fixed points. Let `f` be an embedding of a space `Y` into
 `X` whose range is the set of fixed points of `Z` in an open subset of `X`. Then `y ↦ φ [f y]` is an
 open embedding of `Y` into `T`. -/
-theorem SubMulAction.exists_isOpenEmbedding_of_range_eq {M Y : Type*} [TopologicalSpace M]
-    [TopologicalSpace Y] {Z : SubMulAction G X} {φ : orbitRel.Quotient G Z → M}
+theorem MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints {M Y : Type*}
+    [TopologicalSpace M] [TopologicalSpace Y] {Z : SubMulAction G X} {φ : orbitRel.Quotient G Z → M}
     (hφ : IsOpenEmbedding φ) {T : Set M}
     (hT : ∀ z : Z, φ (Quotient.mk'' z) ∈ T ↔ (z : X) ∈ fixedPoints G X) {f : Y → X}
     (hf : IsEmbedding f) {V : Set X} (hV : IsOpen V) (hfV : range f = V ∩ (Z ∩ fixedPoints G X)) :
