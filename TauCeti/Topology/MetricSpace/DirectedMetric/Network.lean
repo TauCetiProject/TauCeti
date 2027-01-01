@@ -126,12 +126,32 @@ def directedGeodesicNetworkVertices (e : X × ℝ → X × ℝ → EReal) (p q :
     ((∃ u ∈ Ioo p.2 z.2, ∀ r ∈ Ioo u z.2, γ r ≠ δ r) ∨
       ∃ u ∈ Ioo z.2 q.2, ∀ r ∈ Ioo z.2 u, γ r ≠ δ r)})
 
+/-- A vertex is an endpoint or a meeting of two geodesics that separate on one side. -/
+@[simp low] theorem mem_directedGeodesicNetworkVertices_iff {e : X × ℝ → X × ℝ → EReal}
+    {p q z : X × ℝ} :
+    z ∈ directedGeodesicNetworkVertices e p q ↔ z = p ∨ z = q ∨
+      z.2 ∈ Ioo p.2 q.2 ∧ ∃ γ δ : ℝ → X,
+      (γ p.2 = p.1 ∧ γ q.2 = q.1 ∧ IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1) ∧
+      (δ p.2 = p.1 ∧ δ q.2 = q.1 ∧ IsDirectedGeodesic e δ p.2 q.2 ∧ δ z.2 = z.1) ∧
+      ((∃ u ∈ Ioo p.2 z.2, ∀ r ∈ Ioo u z.2, γ r ≠ δ r) ∨
+        ∃ u ∈ Ioo z.2 q.2, ∀ r ∈ Ioo z.2 u, γ r ≠ δ r) := Iff.rfl
+
+/-- The initial point is always a vertex, even when there are no geodesics. -/
+@[simp] theorem left_mem_directedGeodesicNetworkVertices (e : X × ℝ → X × ℝ → EReal)
+    (p q : X × ℝ) : p ∈ directedGeodesicNetworkVertices e p q :=
+  mem_directedGeodesicNetworkVertices_iff.mpr (Or.inl rfl)
+
+/-- The terminal point is always a vertex, even when there are no geodesics. -/
+@[simp] theorem right_mem_directedGeodesicNetworkVertices (e : X × ℝ → X × ℝ → EReal)
+    (p q : X × ℝ) : q ∈ directedGeodesicNetworkVertices e p q :=
+  mem_directedGeodesicNetworkVertices_iff.mpr (Or.inr (Or.inl rfl))
+
 /-- A network with at most one spatial point at each time has only endpoint vertices. -/
 theorem directedGeodesicNetworkVertices_eq_pair_of_injOn {e : X × ℝ → X × ℝ → EReal}
     {p q : X × ℝ} (h : InjOn Prod.snd (directedGeodesicNetwork e p q)) :
     directedGeodesicNetworkVertices e p q = {p, q} := by
   ext z
-  simp only [directedGeodesicNetworkVertices, mem_insert_iff, mem_ofPred_eq, mem_singleton_iff]
+  simp only [mem_directedGeodesicNetworkVertices_iff, mem_insert_iff, mem_singleton_iff]
   refine ⟨?_, fun hz ↦ hz.imp_right Or.inl⟩
   rintro (hp | hq | ⟨⟨hs, ht⟩, γ, δ, ⟨ha, hb, hg, _⟩, ⟨hc, hd, hf, _⟩, hsep⟩)
   · exact Or.inl hp
