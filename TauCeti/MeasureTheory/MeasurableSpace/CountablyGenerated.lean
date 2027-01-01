@@ -291,25 +291,22 @@ theorem MeasurableSet.exists_measurable_preimage_prodMap_comp {ι : Type*} [Meas
       -- both maps send `x` to `r (x i)`
       rfl
     exact ⟨r, hr, hle s hsC⟩
-  let G : MeasurableSpace (α × (ι → β)) :=
-    { MeasurableSet' := fun s ↦ ∃ C : Set (Set β), C.Countable ∧ (∀ u ∈ C, MeasurableSet u) ∧
-        MeasurableSet[m C] s
-      measurableSet_empty := ⟨∅, countable_empty, by simp, @MeasurableSet.empty _ (m ∅)⟩
-      measurableSet_compl := fun s ⟨C, hC, hCm, hs⟩ ↦ ⟨C, hC, hCm, hs.compl⟩
-      measurableSet_iUnion := fun s hs ↦ by
-        choose C hC hCm hs using hs
-        refine ⟨⋃ n, C n, countable_iUnion hC, ?_, .iUnion fun n ↦ hm (subset_iUnion C n) _ (hs n)⟩
-        simp only [mem_iUnion]
-        exact fun u ⟨n, hu⟩ ↦ hCm n u hu }
-  have hG : (Prod.instMeasurableSpace : MeasurableSpace (α × (ι → β))) ≤ G := by
+  -- Each generator uses at most one measurable set of points.
+  let G := {t : Set (α × (ι → β)) | ∃ u : Set β, MeasurableSet u ∧ MeasurableSet[m {u}] t}
+  have hG : (Prod.instMeasurableSpace : MeasurableSpace (α × (ι → β))) ≤ generateFrom G := by
     refine sup_le ?_ ?_
-    · exact fun s hs ↦ ⟨∅, countable_empty, by simp,
-        le_sup_left (a := MeasurableSpace.comap Prod.fst _) s hs⟩
+    · exact fun t ht ↦ measurableSet_generateFrom (show t ∈ G from ⟨∅, .empty,
+        le_sup_left (a := MeasurableSpace.comap Prod.fst _) t ht⟩)
     · rw [MeasurableSpace.pi, comap_iSup]
       refine iSup_le fun i ↦ ?_
-      rintro _ ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-      refine ⟨{u}, countable_singleton u, by simpa using hu, ?_⟩
-      refine le_sup_right (a := MeasurableSpace.comap Prod.fst _) _ ⟨_, ?_, rfl⟩
+      rintro t ⟨_, ⟨u, hu, rfl⟩, rfl⟩
+      apply measurableSet_generateFrom
+      refine ⟨u, hu, le_sup_right (a := MeasurableSpace.comap Prod.fst _) _ ⟨_, ?_, rfl⟩⟩
       exact le_iSup (fun i ↦ MeasurableSpace.comap (fun f : ι → β ↦ f i) (generateFrom {u})) i _
         ⟨u, measurableSet_generateFrom rfl, rfl⟩
-  exact hG s hs
+  obtain ⟨D, hDG, hD, hsD⟩ := (hG s hs).exists_countable_subset_generateFrom
+  choose! u hu ht using fun t (h : t ∈ D) ↦ hDG h
+  refine ⟨u '' D, hD.image u, forall_mem_image.2 hu, ?_⟩
+  have hle : generateFrom D ≤ m (u '' D) := generateFrom_le fun t h ↦
+    hm (singleton_subset_iff.2 (mem_image_of_mem u h)) _ (ht t h)
+  exact hle s hsD

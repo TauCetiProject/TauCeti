@@ -23,16 +23,16 @@ form a measurable subset of the countable disjoint union of the finite powers of
 space. `TauCeti.increasingTuplesMeasurableEquiv` identifies this subset with configurations.
 The Borel ordering uses Mathlib's `MeasureTheory.embeddingReal`.
 
-On any measurable point space, a function of a parameter and a configuration is jointly measurable
-exactly when it is jointly measurable in the parameter and the tuple on every tuple space
-(`TauCeti.measurable_uncurry_iff_comp_toConfig`): each tuple space sees only countably many
-measurable functions on the point space, which reduces the claim to configurations in a standard
-Borel space.
-
 This structure makes finite configurations suitable as state spaces for regular conditional
 laws and Markov kernels. Throughout, configurations carry `TauCeti.configMeasurableSpace`,
 activated by the scope `TauCeti.FiniteConfiguration`, rather than the σ-algebra generated only
 by individual membership tests.
+
+On any measurable point space, a function of a parameter and a configuration is jointly measurable
+exactly when it is jointly measurable in the parameter and the tuple on every tuple space
+(`TauCeti.measurable_uncurry_iff_comp_toConfig`). For a fixed measurable set, its preimage on
+each tuple space depends on the entries through only countably many measurable Boolean functions
+on the point space. This reduces the claim to configurations in a standard Borel space.
 -/
 
 public section

@@ -125,7 +125,7 @@ theorem poissonConfigLaw_withDensity_eq_withDensity_poissonLikelihoodRatio [Meas
     rw [← withDensity_apply _ hWm, ← withDensity_apply _ hWm, ← Measure.restrict_apply_self,
       hrestr, Measure.restrict_apply_self]
   rw [← poissonConfigLaw_congr hrestr,
-    poissonConfigLaw_withDensity_eq μ₀ (hμ₀W ▸ hρ₀W) hh.aemeasurable]
+    poissonConfigLaw_withDensity_eq μ₀ (hμ₀W ▸ hρ₀W) h]
   refine withDensity_congr_ae
     ((ae_subset_poissonConfigLaw μ₀ hWm.nullMeasurableSet).mono fun x hx ↦ ?_)
   -- For an intensity function of finite integral over `W`, the Bochner integral over `W` is

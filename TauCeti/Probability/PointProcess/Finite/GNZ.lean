@@ -70,12 +70,13 @@ configurations with `n + 1` points through the part on those with `n` points.
 * J. Møller and R. P. Waagepetersen, *Modern statistics for spatial point processes*,
   Scandinavian Journal of Statistics 34 (2007), (31), p. 657.
 * D. Dereudre, *Introduction to the theory of Gibbs point processes*, in Stochastic Geometry,
-  Lecture Notes in Mathematics 2237, Springer, 2019, Proposition 5.4, p. 192.
+  Lecture Notes in Mathematics 2237, Springer, 2019, Propositions 5.4 and 5.5, pp. 192–193.
 * M. N. M. van Lieshout, *Theory of Spatial Statistics*, Chapman & Hall/CRC, 2019, Section 4.2,
   the corollary before Theorem 4.3, p. 109.
 
-The proofs are adapted from B. Braams, `lean-MSSS`
-(https://github.com/bjbraams/lean-MSSS).
+The proofs of the Mecke formula and the forward GNZ formula for configuration densities are
+adapted from B. Braams, `lean-MSSS` (https://github.com/bjbraams/lean-MSSS).
+The uniqueness and characterisation proofs were developed independently of that source.
 -/
 
 public section
