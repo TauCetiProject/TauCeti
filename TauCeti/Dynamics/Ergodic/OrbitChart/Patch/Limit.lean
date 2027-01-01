@@ -22,13 +22,17 @@ Let the measures have a regular vague limit on a locally compact space.
 If each limiting direction comes from symmetries along a frequent set of indices,
 it is tangent to the connected stabilizer of the limit measure.
 
-For the orbit and rank conclusions, suppose the action space is Hausdorff,
-the representation is a closed embedding, and the frames and base points converge.
-In addition to these translation symmetries, suppose that for each positive radius
-the corresponding patches have a strictly positive lower mass bound on a frequent
-set of indices. The bound can depend on the radius and is uniform over that set.
-Then the limit orbit has positive mass. When its stabilizer in the connected
-group is discrete, the range of the limiting frame is the full tangent space.
+Suppose also that the representation is an embedding and the frames and base points
+converge. In addition to the translation symmetries, assume that for one radius the
+patch masses have a strictly positive lower bound on a frequent set of indices.
+Then the orbit of the limiting point under the connected stabilizer of the limit
+measure has positive mass.
+
+For the rank conclusion, suppose the action space is Hausdorff, the representation
+is a closed embedding and the point stabilizer in the connected group is discrete.
+Assume the mass bound holds for every positive radius. The bound can depend on
+the radius and is uniform over the corresponding frequent set. Then the range of
+the limiting frame is the full tangent space of the connected group.
 
 For translates of an orbit of positive mass, bounds on the coordinate projections
 and the determinants of the changes of frame give the required mass bounds.
@@ -51,8 +55,55 @@ variable [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X] {y : ι → X
 
 namespace MeasureTheory.HasVagueLimit
 
+section
+
+variable [MeasurableSpace X] [LocallyCompactSpace X]
+  {μ : ι → Measure X} {ν : Measure X} [ν.OuterRegular]
+
+/-- Suppose the frames and base points converge and the frames eventually take tangent
+values on a compact parameter set. A frequent lower bound on the patch masses also
+bounds the mass of the limiting patch from below. -/
+theorem le_measure_expPatch {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {F : ι → E →L[ℝ] R} {B : E →L[ℝ] R}
+    (hv : HasVagueLimit μ l ν) (hρ : IsInducing ρ)
+    (ht : Tendsto F l (𝓝 B)) (hy : Tendsto y l (𝓝 x)) {A : Set E} (ha : IsCompact A)
+    (hm : ∀ᶠ i in l, ∀ z ∈ A, F i z ∈ linearTangent ρ ⊤)
+    {c : ℝ≥0∞} (hl : ∃ᶠ i in l, c ≤ μ i (ρ.expPatch (F i) (y i) A)) :
+    c ≤ ν (ρ.expPatch B x A) := by
+  have := hl.neBot
+  have hb (z) (hz : z ∈ A) : B z ∈ linearTangent ρ ⊤ :=
+    (linearTangent ρ ⊤).isClosed_of_finiteDimensional.mem_of_tendsto (ht.eval_const z)
+      (hm.mono fun _ hi ↦ hi z hz)
+  have hcmp : IsCompact (ρ.expPatch B x A) :=
+    hρ.isCompact_expPatch B.continuous.continuousOn hb ha
+  refine (le_limsup_of_frequently_le hl).trans (hv.limsup_measure_le_of_eventually_subset hcmp ?_)
+  exact fun _ ho hs ↦ hρ.eventually_expPatch_subset ht hy hm ha ho hs
+
+end
+
 variable [MeasurableSpace X] [BorelSpace X] [LocallyCompactSpace X]
   {μ : ι → Measure X} {ν : Measure X} [ν.Regular] [IsTopologicalGroup G]
+
+/-- Suppose the representation is an embedding and the frames and base points converge.
+Assume the translations in each direction frequently preserve the measures.
+If the patch masses at one radius also have a strictly positive lower bound on a
+frequent set of indices, the orbit under the connected stabilizer has positive mass. -/
+theorem measure_orbit_pos
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
+    {F : ι → E →L[ℝ] R} {B : E →L[ℝ] R}
+    (hv : HasVagueLimit μ l ν) (hρ : IsEmbedding ρ)
+    (ht : Tendsto F l (𝓝 B)) (hy : Tendsto y l (𝓝 x))
+    (hm : ∀ᶠ i in l, ∀ z, F i z ∈ linearTangent ρ ⊤)
+    (hp : ∀ z, ∃ᶠ i in l, MeasurePreserving (linearExp ρ (F i z) • ·) (μ i) (μ i))
+    {r : ℝ} {c : ℝ≥0∞} (hc : 0 < c)
+    (hl : ∃ᶠ i in l, c ≤ μ i (ρ.expPatch (F i) (y i) (closedBall 0 r))) :
+    0 < ν (orbit (ν.connectedSMulStabilizer G) x) := by
+  have hsub : ρ.expPatch B x (closedBall 0 r) ⊆ orbit (ν.connectedSMulStabilizer G) x :=
+    hρ.injective.expPatch_subset_orbit fun z _ ↦
+      hv.mem_linearTangent (F := fun i ↦ F i) (B := B) hρ.isInducing (fun w ↦ ht.eval_const w)
+        (fun w ↦ hm.mono fun _ hi ↦ hi w) hp z
+  exact (hc.trans_le (hv.le_measure_expPatch hρ.isInducing ht hy (isCompact_closedBall _ _)
+    (hm.mono fun _ hi z _ ↦ hi z) hl)).trans_le (measure_mono hsub)
 
 /-- Assume the translations in each direction frequently preserve the measures.
 Assume also that for each positive radius, the patch masses have a strictly positive
@@ -77,24 +128,17 @@ theorem measure_orbit_pos_and_range_eq_linearTangent [T2Space X]
     hv.mem_linearTangent (F := fun i ↦ F i) (B := B) hρ.isInducing (fun w ↦ ht.eval_const w)
       (fun w ↦ hm.mono fun _ hi ↦ hi w) hp z
   have hpos (r : ℝ) (hr : 0 < r) : 0 < ν (ρ.expPatch B x (closedBall 0 r)) := by
-    obtain ⟨c, hc', hc''⟩ := hl r hr
-    have hcmp : IsCompact (ρ.expPatch B x (closedBall 0 r)) :=
-      hρ.isInducing.isCompact_expPatch B.continuous.continuousOn (fun z _ ↦ hb z)
-        (isCompact_closedBall _ _)
-    refine hc'.trans_le ((le_limsup_of_frequently_le hc'').trans
-      (hv.limsup_measure_le_of_eventually_subset hcmp ?_))
-    exact fun _ ho hs ↦
-      hρ.isInducing.eventually_expPatch_subset ht hy
-        (hm.mono fun _ hi z _ ↦ hi z) (isCompact_closedBall _ _) ho hs
-  have hsub : ρ.expPatch B x (closedBall 0 1) ⊆ orbit H x :=
-    hρ.injective.expPatch_subset_orbit (fun z _ ↦ hb z)
+    obtain ⟨c, hc, hbound⟩ := hl r hr
+    exact hc.trans_le (hv.le_measure_expPatch hρ.isInducing ht hy (isCompact_closedBall _ _)
+      (hm.mono fun _ hi z _ ↦ hi z) hbound)
   have := hρ.isEmbedding.secondCountableTopology
   have := hρ.locallyCompactSpace
   have : SigmaCompactSpace H := hH.sigmaCompactSpace
   have horb : IsSigmaCompact (orbit H x) :=
     (continuous_id.smul continuous_const).isSigmaCompact_orbit
   have : SigmaFinite (ν.restrict (orbit H x)) := horb.sigmaFinite_restrict
-  exact ⟨(hpos 1 one_pos).trans_le (measure_mono hsub),
+  obtain ⟨c, hc, hbound⟩ := hl 1 one_pos
+  exact ⟨hv.measure_orbit_pos hρ.isEmbedding ht hy hm hp hc hbound,
     hρ.range_eq_linearTangent_of_expPatch_pos (μ := ν) (x := x) hH hb hpos⟩
 
 /-- Consider translates of an invariant measure on an orbit of positive mass.

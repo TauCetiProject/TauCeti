@@ -14,7 +14,9 @@ If the cospan `X ⟶ Z ⟵ Y` of a commutative square lies over a base object `S
 projections out of the apex induce the same morphism to `S`.
 The boundary of two vertically stacked commutative squares also commutes, with the composite
 sides replaced by any morphisms equal to them. Conversely, the top square commutes when the bottom
-square and the boundary do and the vertical sides of the bottom square are isomorphisms.
+square and the boundary do and the right vertical side of the bottom square is a monomorphism
+(`CategoryTheory.CommSq.w_of_vert_comp_w_of_mono`), for instance when its vertical sides are
+isomorphisms.
 
 Let `P` and `Q` be objects over `U`, lying over `X` and `Y` over `M`, compatibly with a morphism
 `U ⟶ M`, and let `P ⟶ X` be an epimorphism. A morphism `P ⟶ Q` over `U` whose composite to `Y`
@@ -39,6 +41,16 @@ theorem vert_comp_w_of_eq {W W' Y Y' Z Z' : C}
   exact ((CommSq.mk wa).vert_comp (CommSq.mk wd)).w
 
 /-- The top square of two stacked squares commutes when the bottom square and the boundary do and
+the vertical side `d` of the bottom square is a monomorphism, with prescribed composite sides. -/
+theorem w_of_vert_comp_w_of_mono {W W' Y Y' Z Z' : C}
+    {r : W' ⟶ W} {t : Y' ⟶ Y} {s : Z' ⟶ Z}
+    {a : W ⟶ Y} {d : Y ⟶ Z} [Mono d] {q : W ⟶ Z}
+    {a' : W' ⟶ Y'} {d' : Y' ⟶ Z'} {q' : W' ⟶ Z'}
+    (wd : t ≫ d = d' ≫ s) (ha : a ≫ d = q) (ha' : a' ≫ d' = q')
+    (w : r ≫ q = q' ≫ s) : r ≫ a = a' ≫ t := by
+  rw [← cancel_mono d, Category.assoc, ha, w, ← ha', Category.assoc, Category.assoc, wd]
+
+/-- The top square of two stacked squares commutes when the bottom square and the boundary do and
 the vertical sides `d'` and `d` of the bottom square are isomorphisms, with prescribed composite
 sides. The hypothesis `wd` is the commutativity of the bottom square, solved for `s`. -/
 theorem w_of_vert_comp_w_of_iso {W W' Y Y' Z Z' : C}
@@ -46,9 +58,8 @@ theorem w_of_vert_comp_w_of_iso {W W' Y Y' Z Z' : C}
     {a : W ⟶ Y} (d : Y ≅ Z) {q : W ⟶ Z}
     {a' : W' ⟶ Y'} (d' : Y' ≅ Z') {q' : W' ⟶ Z'}
     (wd : d'.inv ≫ t ≫ d.hom = s) (ha : a ≫ d.hom = q) (ha' : a' ≫ d'.hom = q')
-    (w : r ≫ q = q' ≫ s) : r ≫ a = a' ≫ t := by
-  rw [← cancel_mono d.hom, Category.assoc, ha, w, ← ha', ← wd, Category.assoc,
-    Iso.hom_inv_id_assoc, Category.assoc]
+    (w : r ≫ q = q' ≫ s) : r ≫ a = a' ≫ t :=
+  w_of_vert_comp_w_of_mono ((Iso.inv_comp_eq d').mp wd) ha ha' w
 
 variable {P X Y Z S : C} {p₁ : P ⟶ X} {p₂ : P ⟶ Y} {g₁ : X ⟶ Z}
   {g₂ : Y ⟶ Z} {fX : X ⟶ S} {fY : Y ⟶ S} {fZ : Z ⟶ S} {fP : P ⟶ S}
