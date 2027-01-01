@@ -88,8 +88,9 @@ private theorem linearMapRightAction_mem_homPiece {k A : Type*} [CommSemiring k]
   let T := DistribSMul.toLinearMap k A (MulOpposite.op a)
   have hT : T.IsHomogeneous G.piece G.piece r := by
     refine LinearMap.isHomogeneous_def.mpr fun q b hb ↦ ?_
-    simpa only [T, DistribSMul.toLinearMap_apply, op_smul_eq_mul,
-      G, InternalGrading.ofDecomposition_piece] using SetLike.GradedMul.mul_mem hb ha
+    simp only [T, DistribSMul.toLinearMap_apply, op_smul_eq_mul,
+      G, InternalGrading.ofDecomposition_piece] at hb ⊢
+    exact SetLike.GradedMul.mul_mem hb ha
   have heq : linearMapRightAction k A V a ψ = ψ.comp T :=
     LinearMap.ext fun b ↦ by simp [T]
   rw [heq]
@@ -187,8 +188,7 @@ private theorem coinducedSingleCarrierEquiv_smul (a : A) (ψ : coinducedSingleSu
     (coinducedSingleCarrierEquiv 𝒜 V (a • ψ)).val =
       linearMapRightAction k A V a (coinducedSingleCarrierEquiv 𝒜 V ψ).val :=
   LinearMap.ext fun b ↦ by
-    simp [coinducedSingleCarrierEquiv_apply_val, Submodule.coe_smul,
-      coextendScalarsBaseEquiv_smul_apply, op_smul_eq_mul]
+    simp [coinducedSingleCarrierEquiv_apply_val]
 
 /-- The graded `𝒜`-module coinduced from a `k`-module `V` placed in degree zero. -/
 def coinducedSingle : GradedModuleCat.{max uA v} 𝒜 :=

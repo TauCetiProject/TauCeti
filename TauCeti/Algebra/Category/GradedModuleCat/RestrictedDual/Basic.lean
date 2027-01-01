@@ -88,7 +88,7 @@ def restrictedDual : GradedModuleCat.{max u v} ℬ := by
   letI : IsScalarTower k B (restrictedDualCarrier M) := IsScalarTower.of_algebraMap_smul fun c f =>
     Subtype.ext <| LinearMap.ext fun m => by
       refine (linearMapOpAction_apply_apply k M k (e (algebraMap k B c)) f.val m).trans ?_
-      simp [IsScalarTower.algebraMap_smul, Submodule.coe_smul]
+      simp
   exact {
     carrier := restrictedDualCarrier M
     grading := dualGrading M
