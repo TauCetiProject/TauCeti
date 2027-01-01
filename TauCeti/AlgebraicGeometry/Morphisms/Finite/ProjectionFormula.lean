@@ -151,11 +151,13 @@ private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
     (T := Localization.AtPrime m.asIdeal) fun r ↦ by
       rw [IsScalarTower.algebraMap_apply (Y.presheaf.stalk (g y)) B, hB,
         ← IsScalarTower.algebraMap_apply]
-  rw [hdeg, ← m.toNat_length_quotient_eq_finrank_residueField
+  rw [← show algebraMap Γ(X, g ⁻¹ᵁ U) (X.presheaf.stalk y) (g.app U f) =
+      X.presheaf.germ (g ⁻¹ᵁ U) y (g.mem_preimage.mpr hy) (g.app U f) from
+      congr($(X.presheaf.stalk_open_algebraMap ⟨y, g.mem_preimage.mpr hy⟩) (g.app U f)),
+    hdeg, ← m.toNat_length_quotient_eq_finrank_residueField
     (S := Localization.AtPrime m.asIdeal), hB, ← IsScalarTower.algebraMap_apply, mul_comm,
     ← TauCeti.Ring.ord_algebraMap_isLocalization q.primeCompl (Localization.AtPrime m.asIdeal)
       (X.presheaf.stalk y)]
-  congr 3
 
 /-- **The local projection formula.** Let `g : X ⟶ Y` be a finite dominant morphism of integral
 schemes and `x` a point of `Y` whose local ring is noetherian of dimension at most one. For a
@@ -187,8 +189,8 @@ theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
     have ⟨y, hy⟩ := g.denseRange.exists_mem_open W.isOpen ⟨x, hxW⟩; ⟨⟨y, hy⟩⟩
   have hfin : (g.appLE W (g ⁻¹ᵁ W) le_rfl).hom.Finite := g.app_eq_appLE ▸ g.finite_app W hW
   algebraize [(g.appLE W (g ⁻¹ᵁ W) le_rfl).hom]
-  have : FaithfulSMul Γ(Y, W) Γ(X, g ⁻¹ᵁ W) := (faithfulSMul_iff_algebraMap_injective _ _).mpr
-    (g.appLE_injective_of_isDominant W (g ⁻¹ᵁ W) le_rfl)
+  have : FaithfulSMul Γ(Y, W) Γ(X, g ⁻¹ᵁ W) := (faithfulSMul_iff_algebraMap_injective _ _).mpr <|
+    RingHom.algebraMap_toAlgebra (g.appLE W _ le_rfl).hom ▸ g.appLE_injective_of_isDominant W _ _
   let := Y.presheaf.algebra_section_stalk ⟨x, hxW⟩
   have := hW.isLocalization_stalk ⟨x, hxW⟩
   set p := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
@@ -218,8 +220,8 @@ theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
     (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ W) p.primeCompl) (fun r ↦ ?_) hm _
   rw [← show algebraMap Γ(Y, W) (Y.presheaf.stalk (g y)) r = Y.presheaf.germ W (g y) hxW r from
     congr($(Y.presheaf.stalk_open_algebraMap ⟨g y, hxW⟩) r), ← IsScalarTower.algebraMap_apply,
-    IsScalarTower.algebraMap_apply Γ(Y, W) Γ(X, g ⁻¹ᵁ W) B, g.app_eq_appLE]
-  rfl
+    IsScalarTower.algebraMap_apply Γ(Y, W) Γ(X, g ⁻¹ᵁ W) B, g.app_eq_appLE,
+    RingHom.algebraMap_toAlgebra]
 
 variable [IsLocallyNoetherian Y] in
 /-- The order of a nonzero rational function, multiplied by the degree of a finite dominant map,
