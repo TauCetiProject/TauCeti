@@ -73,10 +73,10 @@ theorem card_subtype_and_comp_perm {ι : Type*} (σ : Equiv.Perm ι) (p q : ι �
     Nat.card {x : ι // p x ∧ q (σ x)} = Nat.card {x : ι // q x ∧ p (σ.symm x)} :=
   Nat.card_congr (σ.subtypeEquiv fun x ↦ by simp [and_comm])
 
-open Classical in
 /-- The fibre of a pair of Boolean indicators at given Boolean values consists of the points on
 which the two predicates take those values. -/
-theorem _root_.TauCeti.natCard_fiber_decide_pair {α : Type*} (p q : α → Prop) (b₁ b₂ : Bool) :
+theorem _root_.TauCeti.natCard_fiber_decide_pair {α : Type*} (p q : α → Prop)
+    [DecidablePred p] [DecidablePred q] (b₁ b₂ : Bool) :
     Nat.card {x : α // (decide (p x), decide (q x)) = (b₁, b₂)} =
       Nat.card {x : α // (if b₁ then p x else ¬ p x) ∧ (if b₂ then q x else ¬ q x)} := by
   refine Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ ?_)

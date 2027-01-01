@@ -16,6 +16,7 @@ import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
 
@@ -492,18 +493,6 @@ theorem _root_.Equiv.Perm.exists_prodCongrLeft_eq (w : Perm (α × β)) (hw : �
 
 end ProdCongr
 
-/-- Two maps on a finite type whose fibres have equal cardinalities are related by a permutation
-of their domain. -/
-theorem exists_perm_comp_eq_of_card_fiber_eq {β : Type*} [Finite α] {f f' : α → β}
-    (h : ∀ c, Nat.card {x // f x = c} = Nat.card {x // f' x = c}) :
-    ∃ σ : Equiv.Perm α, ∀ x, f' (σ x) = f x := by
-  let := fun c : β ↦ Fintype.ofFinite {x // f x = c}
-  let := fun c : β ↦ Fintype.ofFinite {x // f' x = c}
-  let e : ∀ c, {x // f x = c} ≃ {x // f' x = c} := fun c ↦
-    Fintype.equivOfCardEq (by
-      simpa only [← Nat.card_eq_fintype_card] using h c)
-  exact ⟨Equiv.ofFiberEquiv e, Equiv.ofFiberEquiv_map e⟩
-
 section Quotient
 
 open Finset
@@ -533,10 +522,11 @@ noncomputable def quotientFiberSubgroupEquiv (f : α → ι) :
         Equiv.symm_apply_apply] using this,
     fun c => by
       -- Matching the fibers of `c` with those of `f` produces `e` with `f ∘ e = c`.
-      obtain ⟨e, he⟩ := exists_perm_comp_eq_of_card_fiber_eq (f := c.val) (f' := f) (fun i => by
-        simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype] using c.property i)
+      obtain ⟨e, he⟩ := Function.exists_perm_of_occCount_eq (u := c.val) (v := f) (fun i => by
+        simpa only [Function.occCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype] using
+          c.property i)
       refine ⟨Quotient.mk _ e⁻¹, Subtype.ext (funext fun a => ?_)⟩
-      exact (inv_inv e).symm ▸ he a⟩
+      exact (inv_inv e).symm ▸ congrFun he a⟩
 
 /-- The coset of `g` is sent to the rearrangement `f ∘ g⁻¹` of `f`. -/
 @[simp]

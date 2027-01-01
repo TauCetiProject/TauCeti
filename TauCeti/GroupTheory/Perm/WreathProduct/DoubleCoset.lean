@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.DoubleCoset
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
+import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
 # Double cosets of block subgroups in wreath products
@@ -34,6 +35,10 @@ Mackey's formula.
 
 * `TauCeti.WreathProduct.mem_doubleCoset_iff_contingencyTable_eq`: two elements lie in the same
   double coset if and only if they have the same contingency table.
+* `TauCeti.WreathProduct.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq`: classification
+  of double cosets for arbitrary colourings.
+* `TauCeti.WreathProduct.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for
+  arbitrary colourings.
 * `TauCeti.WreathProduct.mem_blockSubgroup_inf_map_conj_iff`: the intersection of a block subgroup
   with a conjugate block subgroup is a subgroup associated to a colouring with four colours.
 
@@ -146,29 +151,26 @@ theorem contingencyTable_mul_mul {A C : Set ι} {h k : WreathProduct D ι}
   exact TauCeti.contingencyTable_mul_mul (right_mem_fiberSubgroup_iff.mpr hh)
     (right_mem_fiberSubgroup_iff.mpr hk) g.right
 
-/-- Two elements lie in the same double coset of two fibre subgroups if and only if their top
-permutations lie in the same double coset of the corresponding subgroups of permutations. -/
-theorem exists_mul_mul_eq_iff_exists_mul_mul_right {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
-    {g g' : WreathProduct D ι} :
-    (∃ h ∈ fiberSubgroup D c, ∃ k ∈ fiberSubgroup D c', g' = h * g * k) ↔
-      ∃ h ∈ TauCeti.fiberSubgroup c, ∃ k ∈ TauCeti.fiberSubgroup c',
-        g'.right = h * g.right * k := by
-  constructor
-  · rintro ⟨h, hh, k, hk, rfl⟩
-    exact ⟨h.right, right_mem_fiberSubgroup_iff.mpr hh, k.right,
-      right_mem_fiberSubgroup_iff.mpr hk, by simp [SemidirectProduct.mul_right]⟩
-  · rintro ⟨h, hh, k, hk, he⟩
-    let g₀ : WreathProduct D ι := SemidirectProduct.inr h * g * SemidirectProduct.inr k
-    have hb : g' * g₀⁻¹ ∈ fiberSubgroup D c := by
-      apply mem_fiberSubgroup_of_right_eq_one
-      simp [g₀, he]
-    have hh' : (SemidirectProduct.inr h : WreathProduct D ι) ∈ fiberSubgroup D c :=
-      right_mem_fiberSubgroup_iff.mp (by simpa using hh)
-    have hk' : (SemidirectProduct.inr k : WreathProduct D ι) ∈ fiberSubgroup D c' :=
-      right_mem_fiberSubgroup_iff.mp (by simpa using hk)
-    refine ⟨g' * g₀⁻¹ * SemidirectProduct.inr h, mul_mem hb hh',
-      SemidirectProduct.inr k, hk', ?_⟩
-    simp [g₀, mul_assoc]
+/-- Two elements of a wreath product on a finite index type lie in the same double coset of two
+fibre subgroups if and only if every pair of colours occurs equally often for their top
+permutations. -/
+theorem mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq [Finite ι] {κ κ' : Type*}
+    (c : ι → κ) (c' : ι → κ') (g g' : WreathProduct D ι) :
+    g' ∈ DoubleCoset.doubleCoset g (fiberSubgroup D c : Set (WreathProduct D ι))
+        (fiberSubgroup D c' : Set (WreathProduct D ι)) ↔
+      ∀ b : κ' × κ, Nat.card {x : ι // (c' x, c (g.right x)) = b} =
+        Nat.card {x : ι // (c' x, c (g'.right x)) = b} := by
+  have hsurj : Function.Surjective
+      (SemidirectProduct.rightHom : WreathProduct D ι →* Equiv.Perm ι) :=
+    SemidirectProduct.rightHom_surjective
+  rw [fiberSubgroup_eq_comap c, fiberSubgroup_eq_comap c',
+    ← DoubleCoset.map_mem_doubleCoset_map_iff (φ := SemidirectProduct.rightHom)
+      (H := (TauCeti.fiberSubgroup c).comap SemidirectProduct.rightHom)
+      (K := (TauCeti.fiberSubgroup c').comap SemidirectProduct.rightHom)
+      (Subgroup.ker_le_comap _ _),
+    Subgroup.map_comap_eq_self_of_surjective hsurj,
+    Subgroup.map_comap_eq_self_of_surjective hsurj]
+  exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq c c' g.right g'.right
 
 /-- Two elements of a wreath product on a finite index type lie in the same double coset of two
 block subgroups if and only if they have the same contingency table. -/
@@ -177,13 +179,12 @@ theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι)
     g' ∈ DoubleCoset.doubleCoset g (blockSubgroup D A : Set (WreathProduct D ι))
         (blockSubgroup D C : Set (WreathProduct D ι)) ↔
       contingencyTable A C g = contingencyTable A C g' := by
-  rw [DoubleCoset.mem_doubleCoset, blockSubgroup_eq_fiberSubgroup,
-    blockSubgroup_eq_fiberSubgroup]
-  simp only [SetLike.mem_coe]
-  rw [exists_mul_mul_eq_iff_exists_mul_mul_right, contingencyTable_eq_contingencyTable_right,
-    contingencyTable_eq_contingencyTable_right,
-    ← TauCeti.mem_doubleCoset_iff_contingencyTable_eq, DoubleCoset.mem_doubleCoset]
-  rfl
+  rw [blockSubgroup_eq_fiberSubgroup, blockSubgroup_eq_fiberSubgroup,
+    mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq,
+    contingencyTable_eq_contingencyTable_right, contingencyTable_eq_contingencyTable_right,
+    ← TauCeti.mem_doubleCoset_iff_contingencyTable_eq,
+    TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq]
+
 
 /-- Every nonnegative integer table with the cardinalities of the blocks and their complements
 as margins is the contingency table of some element of the wreath product. -/
@@ -199,26 +200,14 @@ their complements as margins. -/
 noncomputable def doubleCosetQuotientEquivContingencyTables [Finite ι] (A C : Set ι) :
     DoubleCoset.Quotient (blockSubgroup D A : Set (WreathProduct D ι))
       (blockSubgroup D C : Set (WreathProduct D ι)) ≃ TauCeti.ContingencyTables A C :=
-  let π : DoubleCoset.Quotient (blockSubgroup D A : Set (WreathProduct D ι))
-        (blockSubgroup D C : Set (WreathProduct D ι)) →
-      DoubleCoset.Quotient (TauCeti.fiberSubgroup (fun x ↦ x ∈ A) : Set (Equiv.Perm ι))
-        (TauCeti.fiberSubgroup (fun x ↦ x ∈ C) : Set (Equiv.Perm ι)) :=
-    Quotient.lift (s := DoubleCoset.setoid _ _) (fun g ↦ DoubleCoset.mk _ _ g.right)
-      (fun a b hab ↦ DoubleCoset.eq.mpr
-        (exists_mul_mul_eq_iff_exists_mul_mul_right.mp (DoubleCoset.rel_iff.mp hab)))
-  have π_inj : Function.Injective π := by
-    intro a b
-    refine Quotient.inductionOn₂ a b (fun x y hxy ↦ ?_)
-    exact DoubleCoset.eq.mpr
-      (exists_mul_mul_eq_iff_exists_mul_mul_right.mpr (DoubleCoset.eq.mp hxy))
-  have π_surj : Function.Surjective π := by
-    intro q
-    refine Quotient.inductionOn q (fun σ ↦ ?_)
-    exact ⟨DoubleCoset.mk _ _ (SemidirectProduct.inr σ), by
-      -- The lifted map acts on a representative through its top permutation.
-      change DoubleCoset.mk _ _ (SemidirectProduct.inr σ : WreathProduct D ι).right = _
-      rw [SemidirectProduct.right_inr]⟩
-  (Equiv.ofBijective π ⟨π_inj, π_surj⟩).trans
+  (DoubleCoset.quotientEquivOfSurjective
+      (SemidirectProduct.rightHom_surjective :
+        Function.Surjective (SemidirectProduct.rightHom : WreathProduct D ι →* Equiv.Perm ι))
+      (H := blockSubgroup D A) (K := blockSubgroup D C)
+      (H' := TauCeti.fiberSubgroup (fun x ↦ x ∈ A))
+      (K' := TauCeti.fiberSubgroup (fun x ↦ x ∈ C))
+      ((blockSubgroup_eq_fiberSubgroup A).trans (fiberSubgroup_eq_comap _))
+      ((blockSubgroup_eq_fiberSubgroup C).trans (fiberSubgroup_eq_comap _))).trans
     (TauCeti.doubleCosetQuotientEquivContingencyTables A C)
 
 @[simp]
@@ -226,8 +215,11 @@ theorem doubleCosetQuotientEquivContingencyTables_mk [Finite ι] (A C : Set ι)
     (g : WreathProduct D ι) :
     (doubleCosetQuotientEquivContingencyTables A C (DoubleCoset.mk _ _ g) : ℕ × ℕ × ℕ × ℕ) =
       contingencyTable A C g := by
-  -- The equivalence first sends the double coset of `g` to that of its top permutation.
-  exact TauCeti.doubleCosetQuotientEquivContingencyTables_mk A C g.right
+  -- The equivalence first sends the double coset of g to that of its top permutation.
+  rw [doubleCosetQuotientEquivContingencyTables, Equiv.trans_apply,
+    DoubleCoset.quotientEquivOfSurjective_apply_mk,
+    TauCeti.doubleCosetQuotientEquivContingencyTables_mk,
+    SemidirectProduct.rightHom_eq_right, contingencyTable_eq_contingencyTable_right]
 
 section Fibers
 
@@ -266,7 +258,8 @@ def fiberSubgroupMulEquivPi (c : ι → κ) :
   left_inv w := by
     apply Subtype.ext
     apply SemidirectProduct.ext
-    · rfl
+    · funext x
+      exact fiberMap_left c w (c x) ⟨x, rfl⟩
     · ext x
       exact TauCeti.fiberSubgroupMulEquivPiPerm_symm_apply c _ x ▸
         fiberMap_right_coe c w (c x) ⟨x, rfl⟩
@@ -320,30 +313,29 @@ theorem fiberSubgroupMulEquivPi_symm_apply (c : ι → κ)
   -- The inverse is the element assembled from the given components by definition.
   (rfl)
 
+variable (D) in
+/-- The intersection of the subgroup of a wreath product preserving a colouring `c` with the
+conjugate by `g` of the subgroup preserving `c'` is the subgroup preserving the paired
+colouring. -/
+theorem fiberSubgroup_inf_map_conj {κ' : Type*} (c : ι → κ) (c' : ι → κ')
+    (g : WreathProduct D ι) :
+    fiberSubgroup D c ⊓ (fiberSubgroup D c').map (MulAut.conj g).toMonoidHom =
+      fiberSubgroup D (fun x ↦ (c x, c' (g.right.symm x))) := by
+  ext w
+  rw [Subgroup.mem_inf, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
+    ← right_mem_fiberSubgroup_iff, ← right_mem_fiberSubgroup_iff,
+    ← right_mem_fiberSubgroup_iff, ← TauCeti.fiberSubgroup_inf_map_conj c c' g.right,
+    Subgroup.mem_inf, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
+  simp only [SemidirectProduct.mul_right, SemidirectProduct.inv_right]
+
 /-- The intersection of a block subgroup with the conjugate by `g` of another block subgroup is
 the subgroup preserving both membership in `A` and membership of the preimage under `g` in
 `C`. -/
 theorem mem_blockSubgroup_inf_map_conj_iff (A C : Set ι) (g w : WreathProduct D ι) :
     w ∈ blockSubgroup D A ⊓ (blockSubgroup D C).map (MulAut.conj g).toMonoidHom ↔
       w ∈ fiberSubgroup D (fun x ↦ (x ∈ A, g.right.symm x ∈ C)) := by
-  rw [← right_mem_fiberSubgroup_iff, ← TauCeti.mem_fiberSubgroup_inf_map_conj_iff,
-    Subgroup.mem_inf, Subgroup.mem_inf, right_mem_fiberSubgroup_iff,
-    ← blockSubgroup_eq_fiberSubgroup]
-  -- The first conjunct is membership in the block subgroup of A on both sides.
-  refine and_congr Iff.rfl ⟨?_, ?_⟩
-  · rintro ⟨v, hv, rfl⟩
-    refine ⟨v.right, right_mem_fiberSubgroup_iff.mpr hv, ?_⟩
-    simp [MulAut.conj_apply, SemidirectProduct.mul_right, SemidirectProduct.inv_right]
-  · rintro ⟨v, hv, he⟩
-    refine ⟨g⁻¹ * w * g, ?_, ?_⟩
-    · rw [SetLike.mem_coe, blockSubgroup_eq_fiberSubgroup,
-        ← right_mem_fiberSubgroup_iff]
-      have hv' : v = (g⁻¹ * w * g).right := by
-        simp only [SemidirectProduct.mul_right, SemidirectProduct.inv_right]
-        rw [← he]
-        simp [MulAut.conj_apply, mul_assoc]
-      rwa [← hv']
-    · simp [MulAut.conj_apply, mul_assoc]
+  rw [blockSubgroup_eq_fiberSubgroup, blockSubgroup_eq_fiberSubgroup,
+    fiberSubgroup_inf_map_conj]
 
 /-- The points of `A` whose preimage under `g` lies in `C` are counted by the first entry of the
 contingency table. -/

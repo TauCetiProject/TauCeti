@@ -10,9 +10,10 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Data.Set.Card
 import TauCeti.Data.Finite.Equiv
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
-# Double cosets of subgroups of permutations preserving two subsets
+# Double cosets of subgroups of permutations preserving colourings
 
 For subsets `A` and `C` of a finite type `ι`, the double cosets
 `fiberSubgroup (· ∈ A) \ Equiv.Perm ι / fiberSubgroup (· ∈ C)` are classified by `2 × 2`
@@ -28,6 +29,9 @@ subgroup preserving `C` is the subgroup preserving a colouring with four colours
 
 ## Main results
 
+* `TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq`: classification of double
+  cosets for arbitrary colourings by the cardinalities of the fibres of the paired colourings.
+* `TauCeti.fiberSubgroup_inf_map_conj`: the intersection with a conjugate for arbitrary colourings.
 * `TauCeti.mem_doubleCoset_iff_contingencyTable_eq`: two permutations lie in the same double coset
   if and only if they have the same contingency table.
 * `TauCeti.mem_fiberSubgroup_inf_map_conj_iff`: description of the intersection with a conjugate.
@@ -98,22 +102,61 @@ theorem contingencyTable_mem_contingencyTables [Finite ι] (A C : Set ι) (σ : 
         (fun x ↦ x ∉ C) (fun x ↦ x ∉ A)]
     exact split (fun x ↦ x ∉ A) (fun x ↦ σ.symm x ∈ C)
 
+/-- The number of points with a prescribed pair of colours is invariant under multiplication on
+the left and on the right by permutations preserving the respective colourings. -/
+theorem natCard_fiber_pair_mul_mul {κ κ' : Type*} {c : ι → κ} {c' : ι → κ'}
+    {h k : Equiv.Perm ι} (hh : h ∈ fiberSubgroup c) (hk : k ∈ fiberSubgroup c')
+    (σ : Equiv.Perm ι) (b : κ' × κ) :
+    Nat.card {x : ι // (c' x, c ((h * σ * k) x)) = b} =
+      Nat.card {x : ι // (c' x, c (σ x)) = b} :=
+  Nat.card_congr (k.subtypeEquiv fun x ↦ by
+    simp only [Equiv.Perm.mul_apply, mem_fiberSubgroup.mp hh, mem_fiberSubgroup.mp hk])
+
 /-- The contingency table is invariant under multiplication on the left and on the right by
 permutations preserving the respective subsets. -/
 theorem contingencyTable_mul_mul {A C : Set ι} {h k : Equiv.Perm ι}
     (hh : h ∈ fiberSubgroup (fun x ↦ x ∈ A)) (hk : k ∈ fiberSubgroup (fun x ↦ x ∈ C))
     (σ : Equiv.Perm ι) : contingencyTable A C (h * σ * k) = contingencyTable A C σ := by
-  have key (p q : ι → Prop) (hp : ∀ x, p (k x) ↔ p x) (hq : ∀ x, q (h x) ↔ q x) :
-      Nat.card {x : ι // p x ∧ q ((h * σ * k) x)} = Nat.card {x : ι // p x ∧ q (σ x)} :=
-    Nat.card_congr (k.subtypeEquiv fun x ↦ by simp only [Equiv.Perm.mul_apply, hp, hq])
-  have hA : ∀ x, h x ∈ A ↔ x ∈ A := fun x ↦ iff_of_eq (mem_fiberSubgroup.mp hh x)
-  have hC : ∀ x, k x ∈ C ↔ x ∈ C := fun x ↦ iff_of_eq (mem_fiberSubgroup.mp hk x)
+  have key (b₁ b₂ : Bool) :
+      Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
+        (if b₂ then (h * σ * k) x ∈ A else (h * σ * k) x ∉ A)} =
+      Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
+        (if b₂ then σ x ∈ A else σ x ∉ A)} := by
+    rw [← natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ (h * σ * k) x ∈ A),
+      ← natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A)]
+    exact natCard_fiber_pair_mul_mul hh hk σ _
   simp only [contingencyTable_def, Prod.mk.injEq]
-  exact ⟨key (fun x ↦ x ∈ C) (fun x ↦ x ∈ A) hC hA,
-    key (fun x ↦ x ∈ C) (fun x ↦ x ∉ A) hC (fun x ↦ not_congr (hA x)),
-    key (fun x ↦ x ∉ C) (fun x ↦ x ∈ A) (fun x ↦ not_congr (hC x)) hA,
-    key (fun x ↦ x ∉ C) (fun x ↦ x ∉ A) (fun x ↦ not_congr (hC x))
-      (fun x ↦ not_congr (hA x))⟩
+  exact ⟨key true true, key true false, key false true, key false false⟩
+
+/-- Two permutations of a finite type lie in the same double coset of the subgroups preserving two
+colourings if and only if every pair of colours occurs equally often for both. -/
+theorem mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq [Finite ι] {κ κ' : Type*}
+    (c : ι → κ) (c' : ι → κ') (σ τ : Equiv.Perm ι) :
+    τ ∈ DoubleCoset.doubleCoset σ (fiberSubgroup c : Set (Equiv.Perm ι))
+        (fiberSubgroup c' : Set (Equiv.Perm ι)) ↔
+      ∀ b : κ' × κ, Nat.card {x : ι // (c' x, c (σ x)) = b} =
+        Nat.card {x : ι // (c' x, c (τ x)) = b} := by
+  rw [DoubleCoset.mem_doubleCoset]
+  constructor
+  · rintro ⟨h, hh, k, hk, rfl⟩ b
+    exact (natCard_fiber_pair_mul_mul hh hk σ b).symm
+  · intro hfib
+    obtain ⟨ρ, hρ⟩ := Function.exists_perm_of_occCount_eq
+      (u := fun x ↦ (c' x, c (σ x))) (v := fun x ↦ (c' x, c (τ x)))
+      (fun b ↦ by simpa only [Function.occCount_def] using hfib b)
+    have hρ' (x : ι) : (c' (ρ x), c (τ (ρ x))) = (c' x, c (σ x)) := congrFun hρ x
+    let μ : Equiv.Perm ι := τ * ρ * σ⁻¹
+    have hμ : μ ∈ fiberSubgroup c := by
+      rw [mem_fiberSubgroup]
+      intro y
+      obtain ⟨x, rfl⟩ := σ.surjective y
+      simpa [μ, Equiv.Perm.mul_apply, Equiv.Perm.inv_def] using congrArg Prod.snd (hρ' x)
+    have hk : ρ⁻¹ ∈ fiberSubgroup c' := by
+      rw [Subgroup.inv_mem_iff, mem_fiberSubgroup]
+      intro x
+      exact congrArg Prod.fst (hρ' x)
+    refine ⟨μ, hμ, ρ⁻¹, hk, ?_⟩
+    simp [μ, mul_assoc]
 
 /-- Two permutations lie in the same double coset if and only if they have the same contingency
 table. -/
@@ -122,51 +165,37 @@ theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι) (σ �
         (fiberSubgroup (fun x ↦ x ∈ C) : Set (Equiv.Perm ι)) ↔
       contingencyTable A C σ = contingencyTable A C τ := by
   classical
-  rw [DoubleCoset.mem_doubleCoset]
+  rw [mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq]
+  have fib (b₁ b₂ : Bool) :
+      (Nat.card {x : ι // (x ∈ C, σ x ∈ A) = ((b₁ = true), (b₂ = true))} =
+        Nat.card {x : ι // (x ∈ C, τ x ∈ A) = ((b₁ = true), (b₂ = true))}) ↔
+      (Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
+          (if b₂ then σ x ∈ A else σ x ∉ A)} =
+        Nat.card {x : ι // (if b₁ then x ∈ C else x ∉ C) ∧
+          (if b₂ then τ x ∈ A else τ x ∉ A)}) := by
+    rw [natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ σ x ∈ A),
+      natCard_fiber_prop_pair (fun x ↦ x ∈ C) (fun x ↦ τ x ∈ A)]
   constructor
-  · rintro ⟨h, hh, k, hk, rfl⟩
-    exact (contingencyTable_mul_mul hh hk σ).symm
-  · intro he
-    have hfib (b : Bool × Bool) :
-        Nat.card {x : ι // (decide (x ∈ C), decide (σ x ∈ A)) = b} =
-          Nat.card {x : ι // (decide (x ∈ C), decide (τ x ∈ A)) = b} := by
-      simp only [contingencyTable_def, Prod.mk.injEq] at he
-      rcases b with ⟨b₁, b₂⟩
-      cases b₁ <;> cases b₂ <;>
-        simp only [natCard_fiber_decide_pair, Bool.false_eq_true, ↓reduceIte]
-      · exact he.2.2.2
-      · exact he.2.2.1
-      · exact he.2.1
-      · exact he.1
-    obtain ⟨κ, hκ⟩ := exists_perm_comp_eq_of_card_fiber_eq
-      (f := fun x ↦ (decide (x ∈ C), decide (σ x ∈ A)))
-      (f' := fun x ↦ (decide (x ∈ C), decide (τ x ∈ A))) hfib
-    have hκA (x : ι) : τ (κ x) ∈ A ↔ σ x ∈ A := by
-      simpa using congrArg Prod.snd (hκ x)
-    let μ : Equiv.Perm ι := τ * κ * σ⁻¹
-    have hμ : μ ∈ fiberSubgroup (fun x ↦ x ∈ A) := by
-      rw [mem_fiberSubgroup]
-      intro y
-      obtain ⟨x, rfl⟩ := σ.surjective y
-      apply propext
-      simpa [μ, Equiv.Perm.mul_apply, Equiv.Perm.inv_def] using hκA x
-    have hk : κ⁻¹ ∈ fiberSubgroup (fun x ↦ x ∈ C) := by
-      rw [Subgroup.inv_mem_iff, mem_fiberSubgroup]
-      intro x
-      have := congrArg Prod.fst (hκ x)
-      simpa using this
-    refine ⟨μ, hμ, κ⁻¹, hk, ?_⟩
-    simp [μ, mul_assoc]
+  · intro h
+    have ht (b₁ b₂ : Bool) := (fib b₁ b₂).mp (h _)
+    simp only [contingencyTable_def, Prod.mk.injEq]
+    exact ⟨ht true true, ht true false, ht false true, ht false false⟩
+  · intro he ⟨p, q⟩
+    have hp : p = (decide p = true) := propext (by simp)
+    have hq : q = (decide q = true) := propext (by simp)
+    rw [hp, hq]
+    apply (fib (decide p) (decide q)).mpr
+    simp only [contingencyTable_def, Prod.mk.injEq] at he
+    cases decide p <;> cases decide q <;> simp only [Bool.false_eq_true, ↓reduceIte]
+    · exact he.2.2.2
+    · exact he.2.2.1
+    · exact he.2.1
+    · exact he.1
 
 open Classical in
 private noncomputable def sourceColor (C U V : Set ι) (x : ι) : Bool × Bool :=
   if x ∈ C then (if x ∈ U then (true, true) else (true, false))
   else (if x ∈ V then (false, true) else (false, false))
-
-open Classical in
-private noncomputable def targetColor (A U V : Set ι) (x : ι) : Bool × Bool :=
-  if x ∈ A then (if x ∈ U then (true, true) else (false, true))
-  else (if x ∈ V then (true, false) else (false, false))
 
 private theorem card_sourceColor {C U V : Set ι} (hU : U ⊆ C)
     (hV : V ⊆ Cᶜ) (b : Bool × Bool) :
@@ -174,21 +203,16 @@ private theorem card_sourceColor {C U V : Set ι} (hU : U ⊆ C)
       if b.1 then (if b.2 then U.ncard else (C \ U).ncard)
       else (if b.2 then V.ncard else (Cᶜ \ V).ncard) := by
   rcases b with ⟨b₁, b₂⟩
-  cases b₁ <;> cases b₂ <;> simp only [Bool.false_eq_true, ↓reduceIte] <;>
+  cases b₁ <;> cases b₂ <;>
+    simp only [Bool.false_eq_true, ↓reduceIte, ← Nat.card_coe_set_eq] <;>
     refine Nat.card_congr (Equiv.subtypeEquivRight ?_) <;> intro x <;>
     simp only [sourceColor]
   all_goals grind
-
-private theorem card_targetColor {A U V : Set ι} (hU : U ⊆ A)
-    (hV : V ⊆ Aᶜ) (b : Bool × Bool) :
-    Nat.card {x // targetColor A U V x = b} =
-      if b.1 then (if b.2 then U.ncard else V.ncard)
-      else (if b.2 then (A \ U).ncard else (Aᶜ \ V).ncard) := by
-  rcases b with ⟨b₁, b₂⟩
-  cases b₁ <;> cases b₂ <;> simp only [Bool.false_eq_true, ↓reduceIte] <;>
-    refine Nat.card_congr (Equiv.subtypeEquivRight ?_) <;> intro x <;>
-    simp only [targetColor]
-  all_goals grind
+open Classical in
+private theorem sourceColor_fst (C U V : Set ι) (x : ι) :
+    (sourceColor C U V x).1 = decide (x ∈ C) := by
+  by_cases hx : x ∈ C <;> by_cases hu : x ∈ U <;> by_cases hv : x ∈ V <;>
+    simp [sourceColor, hx, hu, hv]
 
 open Classical in
 private theorem exists_perm_sourceColor_targetColor [Finite ι] {A C : Set ι}
@@ -208,22 +232,27 @@ private theorem exists_perm_sourceColor_targetColor [Finite ι] {A C : Set ι}
   have h3 := Set.ncard_sdiff_add_ncard_of_subset hU'
   have h4 := Set.ncard_sdiff_add_ncard_of_subset hV'
   simp only [← hn] at hi1 hi2 hi3 hi4
-  obtain ⟨σ, hσ⟩ := exists_perm_comp_eq_of_card_fiber_eq (f := sourceColor C U V)
-    (f' := targetColor A U' V') (by
-    intro b
-    rw [card_sourceColor hU hV, card_targetColor hU' hV']
-    rcases b with ⟨b₁, b₂⟩
-    cases b₁ <;> cases b₂ <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega)
-  have hs (x : ι) : (sourceColor C U V x).1 = decide (x ∈ C) := by
-    by_cases hx : x ∈ C <;> by_cases hu : x ∈ U <;> by_cases hv : x ∈ V <;>
-      simp [sourceColor, hx, hu, hv]
-  have ht' (x : ι) : (targetColor A U' V' x).2 = decide (x ∈ A) := by
-    by_cases hx : x ∈ A <;> by_cases hu : x ∈ U' <;> by_cases hv : x ∈ V' <;>
-      simp [targetColor, hx, hu, hv]
+  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_occCount_eq (u := sourceColor C U V)
+    (v := fun x ↦ (sourceColor A U' V' x).swap) (by
+      intro b
+      simp only [Function.occCount_def]
+      have ht : Nat.card {x // (sourceColor A U' V' x).swap = b} =
+          Nat.card {x // sourceColor A U' V' x = b.swap} := by
+        refine Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ ?_)
+        constructor
+        · intro hx
+          rw [← hx, Prod.swap_swap]
+        · intro hx
+          rw [hx, Prod.swap_swap]
+      rw [ht, card_sourceColor hU hV, card_sourceColor hU' hV']
+      rcases b with ⟨b₁, b₂⟩
+      cases b₁ <;> cases b₂ <;>
+        simp only [Prod.swap, Bool.false_eq_true, ↓reduceIte] <;> omega)
   have hc (x : ι) :
       sourceColor C U V x = (decide (x ∈ C), decide (σ x ∈ A)) := by
-    apply Prod.ext (hs x)
-    rw [← ht' (σ x), hσ x]
+    apply Prod.ext (sourceColor_fst C U V x)
+    rw [← sourceColor_fst A U' V' (σ x), ← congrFun hσ x]
+    rfl -- Swapping a pair exchanges its two components.
   exact ⟨U, V, σ, hU, hV, hUc, by omega, hVc, by omega, hc⟩
 
 open Classical in
@@ -277,6 +306,15 @@ theorem doubleCosetQuotientEquivContingencyTables_mk [Finite ι] (A C : Set ι)
   -- The equivalence sends the class of σ to the contingency table of σ by construction.
   (rfl)
 
+/-- The intersection of the subgroup of permutations preserving a colouring `c` with the
+conjugate by `σ` of the subgroup preserving `c'` is the subgroup preserving the paired
+colouring. -/
+theorem fiberSubgroup_inf_map_conj {κ κ' : Type*} (c : ι → κ) (c' : ι → κ')
+    (σ : Equiv.Perm ι) :
+    fiberSubgroup c ⊓ (fiberSubgroup c').map (MulAut.conj σ).toMonoidHom =
+      fiberSubgroup fun x ↦ (c x, c' (σ.symm x)) := by
+  rw [fiberSubgroup_map_conj (g := fun x ↦ c' (σ.symm x)) σ (by simp), fiberSubgroup_inf]
+
 /-- The intersection of the subgroup of permutations preserving `A` with the conjugate by `σ` of
 the subgroup preserving `C` consists of the permutations preserving both membership in `A` and
 membership of the preimage under `σ` in `C`. -/
@@ -284,24 +322,8 @@ theorem mem_fiberSubgroup_inf_map_conj_iff (A C : Set ι) (σ τ : Equiv.Perm ι
     τ ∈ fiberSubgroup (fun x ↦ x ∈ A) ⊓
         (fiberSubgroup (fun x ↦ x ∈ C)).map (MulAut.conj σ).toMonoidHom ↔
       τ ∈ fiberSubgroup (fun x ↦ (x ∈ A, σ.symm x ∈ C)) := by
-  have hconj : τ ∈ (fiberSubgroup (fun x ↦ x ∈ C)).map (MulAut.conj σ).toMonoidHom ↔
-      σ⁻¹ * τ * σ ∈ fiberSubgroup (fun x ↦ x ∈ C) := by
-    constructor
-    · rintro ⟨v, hv, rfl⟩
-      convert hv using 1
-      simp [MulAut.conj_apply, mul_assoc]
-    · intro h
-      refine ⟨σ⁻¹ * τ * σ, h, ?_⟩
-      simp [MulAut.conj_apply, mul_assoc]
-  rw [Subgroup.mem_inf, hconj]
-  simp only [mem_fiberSubgroup, Prod.mk.injEq, forall_and, Equiv.Perm.mul_apply,
-    Equiv.Perm.inv_def]
-  -- The condition on the subset A is the same on both sides.
-  refine and_congr Iff.rfl ⟨fun h x ↦ ?_, fun h z ↦ ?_⟩
-  · have hx := h (σ.symm x)
-    rwa [Equiv.apply_symm_apply] at hx
-  · have hz := h (σ z)
-    rwa [Equiv.symm_apply_apply] at hz
+  rw [fiberSubgroup_inf_map_conj]
+
 
 /-- The points whose membership in `A` and whose preimage's membership in `C`
 have prescribed truth values are counted on the domain side of the permutation. -/
