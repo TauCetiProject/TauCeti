@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Manifold
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Continuity of the norm determinant of a differential
@@ -25,12 +27,40 @@ basis `e` of `T_xM`, its square is the quotient of the Gram determinant of `df (
 
 * `ContMDiffAt.continuousAt_normDet_mfderiv`, `ContMDiff.continuous_normDet_mfderiv`: continuity of
   the norm determinant of the differential of a `C¹` map, at a point and globally.
+* `ContMDiffOn.continuousOn_normDet_mfderivWithin`: continuity of the within-set norm
+  determinant on a set of unique differentiability.
 -/
 
 public section
 
 open Bundle
 open scoped Manifold Topology
+
+/-- The norm determinant of the within-set differential of a `C¹` map is continuous on a
+set of unique differentiability. -/
+theorem ContMDiffOn.continuousOn_normDet_mfderivWithin
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {f : V → M} {s : Set V} (hf : ContMDiffOn 𝓘(ℝ, V) I 1 f s) (hs : UniqueDiffOn ℝ s) :
+    ContinuousOn (fun x ↦ LinearMap.normDet (U := V)
+      (mfderivWithin 𝓘(ℝ, V) I f s x).toLinearMap) s := by
+  let b := stdOrthonormalBasis ℝ V
+  have hsection (v : V) :
+      ContinuousOn (fun x : V ↦ TotalSpace.mk' E (f x)
+        (mfderivWithin 𝓘(ℝ, V) I f s x v)) s :=
+    (hf.contMDiffOn_totalSpaceMk_mfderivWithin_apply (m := 0) (by simp) hs v).continuousOn
+  have hgram : ContinuousOn
+      (fun x : V ↦ Matrix.gram ℝ (fun i ↦ mfderivWithin 𝓘(ℝ, V) I f s x (b i))) s :=
+    continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦ by
+      simpa only [Matrix.gram_apply] using (hsection (b i)).inner_bundle (hsection (b j))
+  refine (Real.continuous_sqrt.comp_continuousOn
+    (continuous_id.matrix_det.comp_continuousOn hgram)).congr fun x _ ↦ ?_
+  exact LinearMap.normDet_eq_sqrt_det_gram (U := V)
+    (mfderivWithin 𝓘(ℝ, V) I f s x).toLinearMap b
 
 variable {E H M F G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
