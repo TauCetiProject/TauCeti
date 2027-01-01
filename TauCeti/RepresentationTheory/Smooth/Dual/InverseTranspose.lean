@@ -75,7 +75,6 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
     (MulEquiv.isIrreducible_comp_equiv_iff (θ : GL n F ≃* GL n F) ρ).2 hρ
   have : ρ.HasFiniteProjectiveInvariants := ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK,
     fun _ _ _ ↦ have := Module.Free.of_divisionRing k; inferInstance⟩
-  have := HasFiniteProjectiveInvariants.comp_continuousMulEquiv (ρ := ρ) θ
   have := hρ.smoothDual hG
   -- a nonzero Haar measure is invariant under right translation and under `θ`
   obtain ⟨K, hKc, hKu, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem

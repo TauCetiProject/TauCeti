@@ -12,13 +12,18 @@ import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!
-# Continuity of the inverse transpose of invertible matrices
+# The transpose and the inverse transpose as homeomorphisms of `GL n R`
 
 Let `R` be a commutative semiring with a topology, and give `GL n R` the topology of the units of
 `M_n(R)`. The inverse transpose `g ↦ (g⁻¹)ᵀ` of `GL n R` is continuous. It is a homomorphism out
 of a group with continuous inversion (`Units.instContinuousInv`), so by
 `MonoidHom.continuous_iff_continuous_val` it suffices that the matrix `(g⁻¹)ᵀ` depends continuously
-on `g`, which holds because the matrix of `g⁻¹` does.
+on `g`, which holds because the matrix of `g⁻¹` does. So the inverse transpose is an automorphism of
+the topological group `GL n R`.
+
+Composing it with inversion gives the transpose `g ↦ gᵀ` as a homeomorphism of `GL n R`. This is an
+involution, but it reverses products. It carries conjugation by `h` to conjugation by the inverse
+transpose of `h`, and over a field it maps every `g` to a conjugate of `g`.
 
 ## Main definitions and results
 

@@ -43,7 +43,7 @@ variable {A G H V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Group H]
 
 /-- The restriction along an isomorphism of topological groups of a representation with finite
 projective invariants has finite projective invariants. -/
-theorem HasFiniteProjectiveInvariants.comp_continuousMulEquiv [ρ.HasFiniteProjectiveInvariants]
+instance HasFiniteProjectiveInvariants.comp_continuousMulEquiv [ρ.HasFiniteProjectiveInvariants]
     (e : G ≃ₜ* H) : HasFiniteProjectiveInvariants (ρ.comp ((e : G ≃* H) : G →* H)) := by
   have he : IsOpenMap ((e : G ≃* H) : G →* H) := by simpa using e.toHomeomorph.isOpenMap
   have hK (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) :
@@ -64,9 +64,7 @@ variable [IsTopologicalGroup G] [IsTopologicalGroup H] [T2Space G] [T2Space H]
 /-- **The trace distribution of a restriction** along an isomorphism `e : G ≃ₜ* H` of topological
 groups: its value at `f` and `μ` is that of `ρ` at `f ∘ e⁻¹` and `e_* μ`. -/
 theorem traceDistribution_comp_continuousMulEquiv [ρ.IsSmooth] [ρ.HasFiniteProjectiveInvariants]
-    (e : G ≃ₜ* H) [IsSmooth (ρ.comp ((e : G ≃* H) : G →* H))]
-    [HasFiniteProjectiveInvariants (ρ.comp ((e : G ≃* H) : G →* H))]
-    (hG : HasCofinalUnitProOrder A G) (hH : HasCofinalUnitProOrder A H)
+    (e : G ≃ₜ* H) (hG : HasCofinalUnitProOrder A G) (hH : HasCofinalUnitProOrder A H)
     (f : compactlySupported A G A) (μ : HaarMeasureWithValues A G) :
     traceDistribution (ρ.comp ((e : G ≃* H) : G →* H)) hG f μ =
       ρ.traceDistribution hH (compactlySupported.congrLeftₗ A A e.toHomeomorph f)

@@ -15,26 +15,35 @@ import TauCeti.RepresentationTheory.Irreducible
 # Linear independence of trace distributions
 
 Let `G` be a topological group in which the compact open subgroups of pro-order invertible in
-an algebraically closed field `k` form a neighbourhood basis of `1`
-(`TauCeti.HasCofinalUnitProOrder k G`); over `k = ℂ` this says that `G` is locally profinite.
-This file proves that the trace distributions `Θ_π(f) = tr(π(f))` of pairwise non-isomorphic
-irreducible smooth representations, whose invariants under compact open subgroups of invertible
-pro-order are finite-dimensional, are linearly independent
-(`TauCeti.linearIndependent_traceDistribution_flip`). These are the distribution characters
-of irreducible admissible representations; their independence makes the coefficients of a finite
-linear combination of characters well defined.
+a field `k` form a neighbourhood basis of `1` (`TauCeti.HasCofinalUnitProOrder k G`); over `k = ℂ`
+this says that `G` is locally profinite. This file studies the trace distributions
+`Θ_π(f) = tr(π(f))` of irreducible smooth representations whose invariants under compact open
+subgroups of invertible pro-order are finite-dimensional. These are the distribution characters of
+irreducible admissible representations.
 
-The proof is that of Casselman. Given finitely many such representations `π_i`, choose a compact
-open subgroup `K` of invertible pro-order fixing a nonzero vector of each. The invariants `π_i^K`
-are then pairwise non-isomorphic simple right modules over the Hecke algebra `H(G, K; k)`
-(`TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants` and
+* If `k` is algebraically closed, the trace distributions of pairwise non-isomorphic representations
+  are linearly independent (`TauCeti.linearIndependent_traceDistribution_flip`). This makes the
+  coefficients of a finite linear combination of characters well defined.
+* If `k` has characteristic zero, and is not necessarily algebraically closed, two representations
+  with the same trace distribution are equivalent
+  (`TauCeti.nonempty_equiv_of_traceDistribution_eq`).
+
+The proof of linear independence is that of Casselman. Given finitely many such representations
+`π_i`, choose a compact open subgroup `K` of invertible pro-order fixing a nonzero vector of each.
+The invariants `π_i^K` are then pairwise non-isomorphic simple right modules over the Hecke algebra
+`H(G, K; k)` (`TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants` and
 `TauCeti.HeckeAlgebraLevel.nonempty_equiv_iff_nonempty_invariants_equiv`), finite-dimensional over
 `k`, so their trace functionals on `H(G, K; k)` are linearly independent by Burnside's theorem
-(`IsSemisimpleModule.linearIndependent_trace_lsmul`). These functionals are read off from the
-trace distributions: on the test function of a Hecke function `f` at level `K`, the trace
-distribution is `μ(K)` times the trace on `V^K` of the Hecke operator of `f`
+(`IsSemisimpleModule.linearIndependent_trace_lsmul`). These functionals are read off from the trace
+distributions: on the test function of a Hecke function `f` at level `K`, the trace distribution is
+`μ(K)` times the trace on `V^K` of the Hecke operator of `f`
 (`Representation.traceDistribution_toCompactlySupported`), and a nonzero Haar measure gives `K`
 nonzero volume.
+
+For the second statement, choose `K` fixing a nonzero vector of each of the two representations.
+Their invariants under `K` are simple modules over `H(G, K; k)` with the same trace functional, and
+in characteristic zero this makes them isomorphic
+(`IsSemisimpleModule.nonempty_linearEquiv_of_trace_eq`).
 
 ## Main results
 
@@ -44,9 +53,8 @@ nonzero volume.
   at every level of invertible pro-order are linearly independent.
 * `TauCeti.linearIndependent_traceDistribution`: the same for the trace distributions as
   bilinear forms in the test function and the Haar measure.
-* `TauCeti.nonempty_equiv_of_traceDistribution_eq`: over a field of characteristic zero, not
-  necessarily algebraically closed, such representations with the same trace distribution are
-  equivalent.
+* `TauCeti.nonempty_equiv_of_traceDistribution_eq`: over a field of characteristic zero, two such
+  representations with the same trace distribution are equivalent.
 
 ## References
 
