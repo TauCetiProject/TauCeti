@@ -241,8 +241,9 @@ theorem _root_.Subgroup.cyclotomicGamma_prod_cyclotomicGamma (Δ : Subgroup ℤ_
     TauCeti.cyclotomicGamma O (a : ℤ_[p]ˣ)
         (∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) f) =
       ∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) f := by
-  let := MulDistribMulAction.compHom O⟦X⟧ ((TauCeti.cyclotomicGamma O).comp Δ.subtype)
-  exact Finset.smul_prod_perm f a
+  rw [map_prod]
+  exact Fintype.prod_equiv (Equiv.mulLeft a) _ _ fun δ ↦ by
+    rw [Equiv.coe_mulLeft, Subgroup.coe_mul, map_mul, AlgEquiv.mul_apply]
 
 /-- The cyclotomic substitution `(a, f) ↦ γ_a(f)` is jointly continuous in the exponent
 `a ∈ ℤ_p` and the series `f`, for the coefficientwise topology on `O⟦X⟧`. -/

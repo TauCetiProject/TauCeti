@@ -47,6 +47,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
+* `Continuous.eq_zero_of_nonneg_of_tendsto_integral_zero`: a nonnegative continuous
+  function on `ℝ` whose integrals over `[-R, R]` tend to `0` vanishes.
 * `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: for a vector-valued weight
   in a preordered real normed space where translations preserve strict order, assume interval
   integrability from the base point to every point of a set. The primitive is strictly increasing
@@ -147,6 +149,9 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrableOn.monotoneOn_intervalIntegral`: if `f` is locally integrable
+  and almost everywhere nonnegative on an interval `s`, then its primitive based at a point of `s`
+  is nondecreasing on `s`.
 * `MeasureTheory.LocallyIntegrable.intervalIntegrable`: a locally integrable function on `ℝ` is
   interval integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
@@ -406,6 +411,22 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
   _root_.intervalIntegral.integral_mono_interval le_rfl hs.1 hst
     (ae_mono (Measure.restrict_mono (Ioc_subset_Ioc_right ht.2) le_rfl) hf)
     (hfi.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2)))
+
+open Filter Topology in
+/-- A nonnegative continuous function on `ℝ` whose integrals over `[-R, R]` tend to `0` as `R → ∞`
+vanishes. -/
+theorem _root_.Continuous.eq_zero_of_nonneg_of_tendsto_integral_zero {f : ℝ → ℝ} (hf : Continuous f)
+    (hf₀ : ∀ s, 0 ≤ f s) (h : Tendsto (fun R : ℝ ↦ ∫ s in -R..R, f s) atTop (𝓝 0)) (s : ℝ) :
+    f s = 0 := by
+  by_contra hs
+  -- The integral over `[-R₀, R₀]`, with `R₀ = |s| + 1`, is positive and bounds later ones below.
+  have hR₀ : (0 : ℝ) < |s| + 1 := by positivity
+  have hpos : 0 < ∫ s in -(|s| + 1)..|s| + 1, f s :=
+    _root_.intervalIntegral.integral_pos (by linarith) hf.continuousOn (fun x _ ↦ hf₀ x)
+      ⟨s, ⟨by linarith [neg_abs_le s], by linarith [le_abs_self s]⟩, (hf₀ s).lt_of_ne' hs⟩
+  refine hpos.not_ge (ge_of_tendsto h ((eventually_ge_atTop (|s| + 1)).mono fun R hR ↦ ?_))
+  exact _root_.intervalIntegral.integral_mono_interval (by linarith) (by linarith) hR
+    (ae_of_all _ hf₀) (hf.intervalIntegrable _ _)
 
 /-- Let `f` take values in a preordered real normed space where translations preserve strict
 order. Suppose `f` is interval integrable from `a` to each point of `s`. Its primitive is strictly
@@ -1198,6 +1219,18 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- Let `f` be locally integrable on an interval `s` and nonnegative at almost every point of `s`.
+Its primitive based at a point of `s` is nondecreasing on `s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.monotoneOn_intervalIntegral {f : ℝ → ℝ} {μ : Measure ℝ}
+    {s : Set ℝ} {t₀ : ℝ} (hf : LocallyIntegrableOn f s μ) (hs : s.OrdConnected) (ht₀ : t₀ ∈ s)
+    (hnonneg : ∀ᵐ x ∂μ, x ∈ s → 0 ≤ f x) :
+    MonotoneOn (fun x ↦ ∫ r in t₀..x, f r ∂μ) s := fun x hx y hy hxy ↦ by
+  rw [← sub_nonneg, intervalIntegral.integral_interval_sub_left
+    (hf.intervalIntegrable (hs.uIcc_subset ht₀ hy)) (hf.intervalIntegrable (hs.uIcc_subset ht₀ hx))]
+  refine intervalIntegral.integral_nonneg_of_ae_restrict hxy ?_
+  rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
+  exact hnonneg.mono fun r hr hrs ↦ hr (hs.out hx hy hrs)
 
 /-- A locally integrable function on `ℝ` is interval integrable between any two points. -/
 theorem MeasureTheory.LocallyIntegrable.intervalIntegrable {E : Type*} [NormedAddCommGroup E]
