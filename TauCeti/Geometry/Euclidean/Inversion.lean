@@ -67,6 +67,8 @@ of one orientation class give an oriented atlas.
   `r⁻¹ < ‖w‖`.
 * `EuclideanGeometry.inner_fderiv_inversion`: inversion is conformal, its derivative scales inner
   products by `(R / dist x c) ^ 4`.
+* `EuclideanGeometry.norm_fderiv_inversion_le`: the operator norm of the derivative of an inversion
+  is at most `(R / dist x c) ^ 2`.
 * `EuclideanGeometry.inner_fderiv_inversion_div_dist_sq`: inversion preserves the cylinder metric
   `⟪u, v⟫ / dist x c ^ 2`.
 * `LinearIsometryEquiv.map_inversion_zero`: a linear isometry equivalence commutes with inversion
@@ -237,6 +239,14 @@ theorem inner_fderiv_inversion {V : Type*} [NormedAddCommGroup V] [InnerProductS
     real_inner_smul_left, real_inner_smul_right, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.inner_map_map]
   ring
+
+/-- The derivative of the inversion of centre `c` and radius `R` at `x` has norm at most
+`(R / dist x c) ^ 2`. -/
+theorem norm_fderiv_inversion_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (c x : V) (R : ℝ) : ‖fderiv ℝ (inversion c R) x‖ ≤ (R / dist x c) ^ 2 := by
+  rw [fderiv_inversion, norm_smul, Real.norm_of_nonneg (sq_nonneg _)]
+  exact mul_le_of_le_one_right (sq_nonneg _) (LinearIsometry.norm_toContinuousLinearMap_le
+    (ℝ ∙ (x - c))ᗮ.reflection.toLinearIsometry)
 
 /-- **Inversion preserves the cylinder metric.** The metric `⟪u, v⟫ / dist x c ^ 2` on the
 complement of `c`, which in polar coordinates about `c` is the product metric of the cylinder
