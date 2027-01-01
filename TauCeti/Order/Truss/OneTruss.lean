@@ -995,15 +995,8 @@ lemma mem_reg_iff_even_framePos [Fintype T] [Nonempty T] (h : t.endMin ∈ t.reg
 noncomputable def openSingEquivFin [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
     (hk : Fintype.card T = 2 * k + 1) : t.sing ≃ Fin k :=
   Equiv.trans
-    ({ toFun a :=
-        ⟨Fin.cast hk (t.framePos (t.toFrame a.val)),
-          (t.mem_sing_iff_odd_framePos h.1).1 a.property⟩
-       invFun i :=
-        ⟨t.toFrame.symm (t.framePos.symm (Fin.cast hk.symm i.val)), by
-          rw [t.mem_sing_iff_odd_framePos h.1]
-          simpa using i.property⟩
-       left_inv a := Subtype.ext <| by simp
-       right_inv i := Subtype.ext <| by simp } :
+    ((((t.toFrame.trans t.framePos.toEquiv).trans (finCongr hk)).subtypeEquiv
+        fun _ => t.mem_sing_iff_odd_framePos h.1) :
       t.sing ≃ {i : Fin (2 * k + 1) // Odd (i : ℕ)})
     ((Fin.oddFinEquiv (2 * k + 1)).trans
       (finCongr (by omega : (2 * k + 1) / 2 = k)))
@@ -1029,7 +1022,10 @@ lemma card_eq_two_mul_card_sing_add_one [Fintype T] [Nonempty T] (h : t.IsOpen) 
 lemma openSingEquivFin_val [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
     (hk : Fintype.card T = 2 * k + 1) (a : t.sing) :
     (t.openSingEquivFin h hk a : ℕ) = (t.framePos (t.toFrame a.val) : ℕ) / 2 := by
-  simp [openSingEquivFin]
+  simp only [openSingEquivFin, Equiv.trans_apply, finCongr_apply, Fin.val_cast,
+    Fin.oddFinEquiv_apply]
+  -- The restricted equivalence applies the composed frame equivalences by definition.
+  rfl
 
 /-- The `i`-th singular element of an open 1-truss has frame position `2i + 1`. -/
 @[simp]

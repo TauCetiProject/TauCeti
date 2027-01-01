@@ -192,18 +192,17 @@ lemma homOfOrderHom_comp {n m p : ℕ} (f : Fin n →o Fin m) (g : Fin m →o Fi
 maps `Fin n →o Fin m`, by conjugating the underlying map with casts between the cardinalities. -/
 def homEquivOrderHom (n m : ℕ) : (ofCard n ⟶ ofCard m) ≃ (Fin n →o Fin m) where
   toFun φ :=
-    { toFun i :=
-        Fin.castOrderIso (card_ofCard m)
-          (toOrderHom φ (Fin.castOrderIso (card_ofCard n).symm i))
-      monotone' := (Fin.castOrderIso (card_ofCard m)).monotone.comp
-        ((toOrderHom φ).monotone.comp (Fin.castOrderIso (card_ofCard n).symm).monotone) }
+    OrderIso.arrowCongr (Fin.castOrderIso (card_ofCard n)) (Fin.castOrderIso (card_ofCard m))
+      (toOrderHom φ)
   invFun := homOfOrderHom
   left_inv φ := by
     apply hom_ext
     ext i
+    simp only [toOrderHom_homOfOrderHom_apply, OrderIso.arrowCongr_apply]
     simp
   right_inv g := by
     ext i
+    simp only [OrderIso.arrowCongr_apply]
     simp
 
 /-- The monotone map corresponding to a morphism of augmented ordinals preserves the numerical
@@ -212,7 +211,7 @@ indices of that morphism. -/
 lemma homEquivOrderHom_apply (n m : ℕ) (φ : ofCard n ⟶ ofCard m) (i : Fin n) :
     (homEquivOrderHom n m φ i : ℕ) =
       toOrderHom φ (Fin.cast (card_ofCard n).symm i) := by
-  simp [homEquivOrderHom]
+  simp [homEquivOrderHom, OrderIso.arrowCongr_apply]
 
 /-- The inverse of `homEquivOrderHom` is the morphism given by a monotone map. -/
 @[simp]

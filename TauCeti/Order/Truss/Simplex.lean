@@ -312,19 +312,6 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
     Fin.le_iff_val_le_val] at h
   constructor <;> intro hi <;> omega
 
-/-- There is no bordism from the open 1-truss of length `1` to the open 1-truss of length
-`0`: its singular function would be a map from a nonempty set to the empty set. -/
-lemma isEmpty_hom_ofLength_one_zero : IsEmpty (ofLength 1 ⟶ ofLength 0) :=
-  ⟨fun f =>
-    (Fin.cast (length_ofLength 0) (singOrderHom f (Fin.cast (length_ofLength 1).symm 0))).elim0⟩
-
-/-- There is a unique bordism from the open 1-truss of length `0` to every open 1-truss. -/
-noncomputable instance uniqueHomOfLengthZero (Y : Open) : Unique (ofLength 0 ⟶ Y) :=
-  let h : Limits.IsInitial (ofLength 0).obj :=
-    isInitialTrivialOpen.ofIso (eqToIso ((ofLength_obj 0).trans openOfLength_zero).symm)
-  { default := ObjectProperty.homMk (h.to Y.obj)
-    uniq := fun f => ObjectProperty.hom_ext _ (h.hom_ext f.hom (h.to Y.obj)) }
-
 end Open
 
 end TBord

@@ -303,6 +303,29 @@ lemma length_ofLength (k : ℕ) : length (ofLength k).obj = k :=
 lemma isOpen_truss (X : Open) : X.obj.truss.IsOpen :=
   (isOpen_iff_isOpen_truss X.obj).1 X.property
 
+/-- There is no bordism from the open 1-truss of length `1` to the open 1-truss of length
+`0`: its singular function would be a map from a nonempty set to the empty set. -/
+lemma isEmpty_hom_ofLength_one_zero : IsEmpty (ofLength 1 ⟶ ofLength 0) := by
+  refine ⟨fun f => ?_⟩
+  have hcard (k : ℕ) : Nat.card (ofLength k).obj.truss.sing = k :=
+    (length_def _).symm.trans (length_ofLength k)
+  have hpos : 0 < Nat.card (ofLength 1).obj.truss.sing := by
+    rw [hcard]
+    exact Nat.one_pos
+  obtain ⟨a⟩ := (Nat.card_pos_iff.1 hpos).1
+  have hle : Nat.card Unit ≤ Nat.card (ofLength 0).obj.truss.sing :=
+    Nat.card_le_card_of_injective (fun _ : Unit => f.hom.isBordism.singFun a)
+      (fun _ _ _ => Subsingleton.elim _ _)
+  rw [hcard, Nat.card_unique] at hle
+  omega
+
+/-- There is a unique bordism from the open 1-truss of length `0` to every open 1-truss. -/
+noncomputable instance uniqueHomOfLengthZero (Y : Open) : Unique (ofLength 0 ⟶ Y) :=
+  let h : Limits.IsInitial (ofLength 0).obj :=
+    isInitialTrivialOpen.ofIso (eqToIso ((ofLength_obj 0).trans openOfLength_zero).symm)
+  { default := ObjectProperty.homMk (h.to Y.obj)
+    uniq := fun f => ObjectProperty.hom_ext _ (h.hom_ext f.hom (h.to Y.obj)) }
+
 end Open
 
 end TBord
