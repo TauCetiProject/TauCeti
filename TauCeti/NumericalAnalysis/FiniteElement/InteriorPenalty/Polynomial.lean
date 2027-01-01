@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty.Error
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 import TauCeti.Analysis.BoundedVariation.Simplex
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.MvPolynomial.Divergence
 
@@ -21,9 +20,10 @@ including the boundary traces, the full SIPG form therefore tests its negative
 cellwise Laplacian, for every penalty parameter.
 
 In particular a polynomial of degree at most the trial degree with zero boundary
-values solves the discrete problem. Above the coercivity threshold the discrete
-solution agrees with this polynomial on every cell. Testing a coordinate function
-against itself with zero penalty gives minus the volume of the mesh region.
+values solves the discrete problem. For `2 ≤ d` and a penalty above the coercivity
+threshold, the unique solution agrees with this polynomial on every cell. Testing
+a coordinate function against itself with zero penalty gives minus the volume
+of the mesh region.
 
 The assembly step uses `SimplicialMesh.sipgAction_eq_sum` with the broken gradient.
 The cell calculation uses `Affine.Simplex.setIntegral_trace_fderiv_mul_eq_sum_sub`
@@ -38,7 +38,6 @@ with the polynomial field `polyGradient`.
 public section
 
 open MeasureTheory MvPolynomial Set
-open scoped Gradient
 
 namespace TauCeti.SimplicialMesh
 
@@ -81,38 +80,6 @@ theorem brokenGradientForm_sub_sipgFlux_eq_of_normalDerivPoly_ae_eq_neg {u : M.C
   filter_upwards [M.coeFn_brokenGradientL2 u i] with x hx
   simp only [hx, mul_comm]
 
-/-- A broken trial function with zero jump, including zero boundary trace, contributes
-neither the transposed flux nor the penalty term to the SIPG form. -/
-theorem sipgForm_eq_of_jumpPoly_eq_zero {u : M.CellPolynomials}
-    (hu : ∀ i a, EqOn (polynomialEvalₗ (Fin d) (M.jumpPoly i a u)) 0
-      ((M.cell i).faceOpposite a).closedInterior) (η : ℝ) (v : M.CellPolynomials) :
-    M.sipgForm η u v = M.brokenGradientForm u v - M.sipgFlux u v := by
-  have hz (i a) (p : 𝒫) :
-      ((M.cell i).faceOpposite a).polynomialL2 p (M.jumpPoly i a u) = 0 := by
-    rw [Affine.Simplex.polynomialL2_apply]
-    exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hu i a hx]
-  rw [sipgForm_apply, jumpForm_comm]
-  simp only [sipgFlux_apply, jumpForm_apply, hz, mul_zero, Finset.sum_const_zero, sub_zero,
-    add_zero]
-
-/-- For a polynomial with zero boundary values the squared SIPG error against any
-broken polynomial is the squared energy norm of their difference. -/
-theorem sipgErrorSq_eq_sipgNormSq_sub_of_eqOn_frontier {p : 𝒫}
-    (hp : EqOn (polynomialEvalₗ (Fin d) p) 0 (frontier M.domain)) (v : M.CellPolynomials) :
-    M.sipgErrorSq (∇ (polynomialEvalₗ (Fin d) p)) v =
-      M.sipgNormSq ((fun _ ↦ p) - v) := by
-  rw [sipgErrorSq_def, sipgNormSq_apply, brokenGradientForm_eq_sum_setIntegral]
-  congr 1
-  · simp only [gradient_apply_eq_fderiv_apply_single, fderiv_polynomialEvalₗ_single,
-      Pi.sub_apply, map_sub, sq]
-  · rw [jumpForm_apply, jumpForm_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [Affine.Simplex.polynomialL2_apply, Affine.Simplex.polynomialL2_apply]
-    refine congrArg (_ * ·) (setIntegral_congr_fun
-      ((M.cell i).faceOpposite a).isCompact_closedInterior.measurableSet fun x hx ↦ ?_)
-    simp only [map_sub, Pi.sub_apply, M.eqOn_jumpPoly_zero_iff.mpr hp i a hx, Pi.zero_apply,
-      zero_sub, neg_mul_neg]
-
 /-- A polynomial of degree at most `k` with zero boundary values solves the degree-`k`
 SIPG equations for its negative Laplacian, independently of the penalty. -/
 theorem isSipgSolution_of_eqOn_frontier {p : 𝒫} (hk : p.totalDegree ≤ k)
@@ -124,9 +91,9 @@ theorem isSipgSolution_of_eqOn_frontier {p : 𝒫} (hk : p.totalDegree ≤ k)
   intro i a j b h
   rw [M.normalDerivPoly_eq_neg_of_neighborFacet_eq_some h, map_neg]
 
-/-- **Polynomial reproduction.** Above the coercivity threshold, the SIPG solution
-for the negative Laplacian of a polynomial of degree at most `k` that vanishes on
-the boundary equals that polynomial on each cell. -/
+/-- **Polynomial reproduction.** For `2 ≤ d` and a penalty above the coercivity
+threshold, the unique SIPG solution for the negative Laplacian of a polynomial of
+degree at most `k` that vanishes on the boundary equals that polynomial on each cell. -/
 theorem isSipgSolution_iff_eq_of_eqOn_frontier (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
     (hη : (d + 1) * c ^ 2 < η) {p : 𝒫} (hk : p.totalDegree ≤ k)
     (hp : EqOn (polynomialEvalₗ (Fin d) p) 0 (frontier M.domain)) {u : M.CellPolynomials} :

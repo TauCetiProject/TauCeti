@@ -114,6 +114,21 @@ theorem sipgForm_comm (η : ℝ) (u v : M.CellPolynomials) :
     M.sipgForm η u v = M.sipgForm η v u := by
   rw [sipgForm_apply, sipgForm_apply, brokenGradientForm_comm, jumpForm_comm, sub_right_comm]
 
+variable {M} in
+/-- A broken trial function with zero jump, including zero boundary trace, contributes
+neither the transposed flux nor the penalty term to the SIPG form. -/
+theorem sipgForm_eq_of_jumpPoly_eq_zero {u : M.CellPolynomials}
+    (hu : ∀ i a, Set.EqOn (polynomialEvalₗ (Fin d) (M.jumpPoly i a u)) 0
+      ((M.cell i).faceOpposite a).closedInterior) (η : ℝ) (v : M.CellPolynomials) :
+    M.sipgForm η u v = M.brokenGradientForm u v - M.sipgFlux u v := by
+  have hz (i a) (p : MvPolynomial (Fin d) ℝ) :
+      ((M.cell i).faceOpposite a).polynomialL2 p (M.jumpPoly i a u) = 0 := by
+    rw [Affine.Simplex.polynomialL2_apply]
+    exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hu i a hx]
+  rw [sipgForm_apply, jumpForm_comm]
+  simp only [sipgFlux_apply, jumpForm_apply, hz, mul_zero, Finset.sum_const_zero, sub_zero,
+    add_zero]
+
 /-- The discrete energy quadratic form adds the broken gradient energy and the jump penalty
 at unit strength. For `2 ≤ d` it is the squared discrete energy norm. For `d = 1` each facet
 has diameter zero, so the jump penalty vanishes and every cellwise constant has zero energy. -/
