@@ -71,8 +71,10 @@ theorem isUnramified_torusObj_iff :
     D.torusObj.IsUnramified ↔ inertiaSubgroup k ≤ D.torusGaloisAction.ker := by
   rw [TorusCommHopfAlgCat.isUnramified_iff_forall_mem_inertiaSubgroup_smul_eq]
   refine forall₂_congr fun σ _ ↦ ?_
-  rw [MonoidHom.mem_ker, torusGaloisAction_eq_one_iff]
-  exact Additive.ofMul.forall_congr fun _ ↦ Additive.ofMul.injective.eq_iff.symm
+  -- The characters of `D.torusObj` are those of the quotient by `D.torus` only after unfolding
+  -- `torusObj`, so rewriting with this equivalence fails.
+  exact (MonoidHom.mem_ker.trans
+    D.torusGaloisAction_eq_one_iff_forall_geometricCharacterGroup).symm
 
 /-- If the torus of `D` is unramified, then the group splits over an unramified extension. -/
 theorem splitsOverUnramified_of_isUnramified_torusObj (hT : D.torusObj.IsUnramified) :

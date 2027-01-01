@@ -20,7 +20,7 @@ defined over `k`, and `T` a torus in `B` which is a maximal torus over the algeb
 positive absolute roots are the nonzero characters of `T` over the algebraic closure which are
 weights of `T` on the Lie algebra of `B`. This file proves that they are cut out by a linear form on
 the character lattice which vanishes on no absolute root, and that the absolute Galois group
-permutes them (`TauCeti.HopfIdeal.IsBorel.exists_forall_pos_smul_iff`).
+permutes the absolute roots on which this form is positive.
 
 For the first claim, `B` over the algebraic closure is the dynamic parabolic subgroup `P(ψ)` of a
 regular cocharacter `ψ` of `T`, so its roots are those with `⟨α, ψ⟩ > 0`. The second holds
@@ -31,6 +31,9 @@ Hopf ideals reverse inclusion: `B ≤ T` says that the Borel subgroup contains t
 
 ## Main results
 
+* `TauCeti.HopfIdeal.IsBorel.exists_forall_mem_nontrivialAdjointWeights_iff`: the nonzero weights
+  of `T` on the Lie algebra of `B` are the absolute roots on which a linear form, nonzero on every
+  absolute root, is positive.
 * `TauCeti.HopfIdeal.IsBorel.exists_forall_pos_smul_iff`: a linear form on the characters, nonzero
   on the absolute roots, whose set of positive absolute roots is stable under the Galois group.
 
@@ -76,35 +79,35 @@ private theorem liftBialgHom_characterRestriction_mkQuotient (hBT : B ≤ T)
     rw [CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_ofHom,
       Bialgebra.Quotient.factorBialgHom_comp_mkBialgHom]
   rw [Bialgebra.Quotient.liftBialgHom_mk, hcomp, BialgHom.characterRestriction_comp,
-    BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom]
-  refine congrArg _ ?_
-  have h := CommHopfAlgCat.quotientBaseChangeIso_hom_apply (K := AlgebraicClosure k) B x
-  rw [CommHopfAlgCat.hom_baseChangeMap] at h
-  exact h.symm
+    BialgHom.comp_apply, BialgHom.comp_apply, CommHopfAlgCat.coe_ofIso,
+    ← CommHopfAlgCat.hom_baseChangeMap]
+  exact congrArg _ (CommHopfAlgCat.quotientBaseChangeIso_hom_apply B x).symm
 
-/-- Over the algebraic closure, the absolute roots which are weights of `T` on the Lie algebra of
-`B` are those on which some linear form, vanishing on no absolute root, is positive. -/
-private theorem exists_forall_mem_weights_iff [CharZero k] (hH : reductiveCommHopfAlgProperty k H)
-    (hB : IsBorel k H.obj B) (hBT : B ≤ T)
+/-- **The roots of a Borel subgroup over `k` are cut out by a linear form.** Let `B` be a Borel
+subgroup over `k` of a reductive group in characteristic zero, containing the torus `T`, which is
+maximal over the algebraic closure. Then there is a linear form `ψ` on the characters of `T` over
+the algebraic closure which vanishes on no absolute root, and such that the nonzero weights of `T`
+on the Lie algebra of `B` are the absolute roots `α` with `ψ α > 0`. -/
+theorem IsBorel.exists_forall_mem_nontrivialAdjointWeights_iff [CharZero k]
+    (hB : IsBorel k H.obj B) (hH : reductiveCommHopfAlgProperty k H) (hBT : B ≤ T)
     (hTmax : IsMaximalTorus (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj
       (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T)) :
     ∃ ψ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj T) →+ ℤ,
-      (∀ χ ∈ T.absoluteRoots hT, ψ χ ≠ 0) ∧ ∀ χ ∈ T.absoluteRoots hT,
+      (∀ χ ∈ T.absoluteRoots hT, ψ χ ≠ 0) ∧ ∀ χ,
         χ.toMul ∈ Derivation.nontrivialAdjointWeights
           ((CommHopfAlgCat.quotientMapOfLe H.obj hBT).hom.characterRestriction
             (K := AlgebraicClosure k)
-            (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top) ↔ 0 < ψ χ := by
+            (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top) ↔
+          χ ∈ T.absoluteRoots hT ∧ 0 < ψ χ := by
   let hspan := (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top
-  have hπ := BialgHom.characterRestriction_surjective hspan
-    (CommHopfAlgCat.mkQuotient_surjective H.obj T)
   obtain ⟨ψ, hψ, hP⟩ :=
     ((isBorel_iff_isBorelOverAlgClosed_baseChange k H.obj B).mp
       hB).exists_eq_parabolicDefiningHopfIdeal_of_surjective
-        (hH.baseChange (K := AlgebraicClosure k)) hπ hTmax (by
-          ext x
-          rw [mem_kerOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff,
-            CommHopfAlgCat.hom_baseChangeMap, BialgHom.characterRestriction_eq_iff, map_zero])
+        (hH.baseChange (K := AlgebraicClosure k))
+        (BialgHom.characterRestriction_surjective hspan
+          (CommHopfAlgCat.mkQuotient_surjective H.obj T)) hTmax
+        (by ext x; rw [mem_kerOfSurjective, BialgHom.characterRestriction_mkQuotient_eq_zero_iff])
         (CommHopfAlgCat.baseChangeHopfIdeal_mono hBT)
   have hweight (χ) : χ ∈ Derivation.nontrivialAdjointWeights
       ((CommHopfAlgCat.quotientMapOfLe H.obj hBT).hom.characterRestriction hspan) ↔
@@ -115,21 +118,20 @@ private theorem exists_forall_mem_weights_iff [CharZero k] (hH : reductiveCommHo
       (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker _ ψ)
     rw [← BialgHom.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff, he,
       Derivation.nontrivialAdjointWeights_comp_bialgEquiv]
-  refine ⟨MonoidHom.toAdditiveLeft ψ, fun χ hχ ↦ ?_, fun χ hχ ↦ ?_⟩
-  · have := hψ _ ((T.mem_absoluteRoots_iff hT).mp hχ)
-    rwa [DiagonalizableGroup.pairing_def] at this
-  · have hχ := (T.mem_absoluteRoots_iff hT).mp hχ
-    have := hψ _ hχ
-    rw [hweight, and_iff_right hχ]
-    rw [DiagonalizableGroup.pairing_def] at this ⊢
-    exact ⟨fun h ↦ lt_of_le_of_ne h this.symm, le_of_lt⟩
+  have hψ' (χ) (hχ : χ ∈ T.absoluteRoots hT) : MonoidHom.toAdditiveLeft ψ χ ≠ 0 := by
+    rw [MonoidHom.toAdditiveLeft_apply_apply, ← DiagonalizableGroup.pairing_def]
+    exact hψ _ ((T.mem_absoluteRoots_iff hT).mp hχ)
+  refine ⟨MonoidHom.toAdditiveLeft ψ, hψ', fun χ ↦ ?_⟩
+  rw [hweight, ← T.mem_absoluteRoots_iff hT, DiagonalizableGroup.pairing_def,
+    ← MonoidHom.toAdditiveLeft_apply_apply]
+  exact and_congr_right fun hχ ↦ (hψ' χ hχ).symm.le_iff_lt
 
 /-- **The absolute Galois group preserves the positive roots of a Borel subgroup over `k`.** Let `B`
 be a Borel subgroup over `k` of a reductive group in characteristic zero, containing the torus `T`,
 which is maximal over the algebraic closure. Then there is a linear form `ψ` on the characters of
 `T` over the algebraic closure which vanishes on no absolute root, and such that the Galois group
-permutes the absolute roots `α` with `ψ α > 0`. The form constructed in the proof is positive
-exactly on the roots of `T` in `B`. -/
+permutes the absolute roots `α` with `ψ α > 0`. For a form which cuts out the roots of `B`, see
+`TauCeti.HopfIdeal.IsBorel.exists_forall_mem_nontrivialAdjointWeights_iff`. -/
 theorem IsBorel.exists_forall_pos_smul_iff [CharZero k] (hB : IsBorel k H.obj B)
     (hH : reductiveCommHopfAlgProperty k H) (hBT : B ≤ T)
     (hTmax : IsMaximalTorus (AlgebraicClosure k)
@@ -138,11 +140,11 @@ theorem IsBorel.exists_forall_pos_smul_iff [CharZero k] (hB : IsBorel k H.obj B)
     ∃ ψ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj T) →+ ℤ,
       (∀ χ ∈ T.absoluteRoots hT, ψ χ ≠ 0) ∧ ∀ (σ : Field.absoluteGaloisGroup k),
         ∀ χ ∈ T.absoluteRoots hT, 0 < ψ (σ • χ) ↔ 0 < ψ χ := by
-  obtain ⟨ψ, hψ, h⟩ := exists_forall_mem_weights_iff (hT := hT) hH hB hBT hTmax
+  obtain ⟨ψ, hψ, h⟩ := hB.exists_forall_mem_nontrivialAdjointWeights_iff (hT := hT) hH hBT hTmax
   refine ⟨ψ, hψ, fun σ χ hχ ↦ ?_⟩
-  rw [← h _ hχ, ← h _ ((T.smul_mem_absoluteRoots_iff hT σ).mpr hχ), CommHopfAlgCat.toMul_smul,
-    ← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply σ,
-    AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike]
+  rw [← and_iff_right (b := 0 < ψ χ) hχ, ← h,
+    ← and_iff_right (b := 0 < ψ (σ • χ)) ((T.smul_mem_absoluteRoots_iff hT σ).mpr hχ), ← h,
+    CommHopfAlgCat.toMul_smul, Field.absoluteGaloisGroup.smul_groupLike_def]
   exact BialgHom.smul_mem_nontrivialAdjointWeights_iff _ _ _ _
 
 end TauCeti.HopfIdeal

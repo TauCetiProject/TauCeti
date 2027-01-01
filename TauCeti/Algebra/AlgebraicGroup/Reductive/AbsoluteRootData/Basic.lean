@@ -67,6 +67,8 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
   torus is defined over `k` exactly when the Galois action fixes it.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_iff`: the based action of `σ` is the only based
   automorphism that agrees with the action on the characters of the torus up to the Weyl group.
+* `TauCeti.AbsoluteRootData.galoisAction_eq_one_iff`: the based action of `σ` is trivial exactly when
+  `σ` acts on the characters of the torus through the Weyl group.
 * `TauCeti.AbsoluteRootData.galoisAction_smul_of_mem_corootKer`: the two actions agree on the
   weights killed by every coroot.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_torusGaloisAction`: the two actions agree if the action
@@ -426,6 +428,16 @@ theorem torusGaloisAction_eq_one_iff {σ : Field.absoluteGaloisGroup k} :
   refine forall_congr' fun x ↦ ?_
   rw [one_apply_eq_self, ← characterEquiv_weightAction, D.characterEquiv.injective.eq_iff]
 
+/-- An absolute Galois automorphism acts trivially on the root datum exactly when it fixes the
+characters of the torus, written multiplicatively. -/
+theorem torusGaloisAction_eq_one_iff_forall_geometricCharacterGroup
+    {σ : Field.absoluteGaloisGroup k} :
+    D.torusGaloisAction σ = 1 ↔ ∀ χ : CommHopfAlgCat.geometricCharacterGroup
+      (CommHopfAlgCat.quotient H.obj D.torus), σ • χ = χ := by
+  rw [torusGaloisAction_eq_one_iff, Additive.toMul.forall_congr_left]
+  refine forall_congr' fun χ ↦ ?_
+  rw [← Additive.toMul.injective.eq_iff, CommHopfAlgCat.toMul_smul, Equiv.apply_symm_apply]
+
 /-- **The absolute Galois automorphisms fixing a splitting field act trivially.** -/
 theorem torusGaloisAction_eq_one_of_split {K : Type u} [Field K] [Algebra k K]
     [Algebra K (AlgebraicClosure k)] [IsScalarTower k K (AlgebraicClosure k)]
@@ -475,6 +487,14 @@ theorem galoisAction_eq_iff {σ : Field.absoluteGaloisGroup k} {δ : D.rootDatum
     D.galoisAction σ = δ ↔ ∃ w ∈ D.rootDatum.weylGroup, w * D.torusGaloisAction σ = δ := by
   have := D.finite_index
   rw [← D.base.basedPart_eq_iff (δ := ⟨δ, hδ⟩), galoisAction_apply, Subtype.ext_iff]
+
+/-- An absolute Galois automorphism acts trivially on the based root datum exactly when it acts on
+the root datum of the torus through the Weyl group. -/
+theorem galoisAction_eq_one_iff {σ : Field.absoluteGaloisGroup k} :
+    D.galoisAction σ = 1 ↔ D.torusGaloisAction σ ∈ D.rootDatum.weylGroup := by
+  rw [D.galoisAction_eq_iff (one_mem _)]
+  exact ⟨fun ⟨w, hw, h⟩ ↦ eq_inv_of_mul_eq_one_right h ▸ inv_mem hw,
+    fun h ↦ ⟨_, inv_mem h, inv_mul_cancel _⟩⟩
 
 /-- **The based action agrees with the action on the characters of the torus up to the Weyl
 group.** -/

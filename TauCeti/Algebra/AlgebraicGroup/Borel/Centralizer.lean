@@ -298,8 +298,8 @@ theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_of_s
       rw [← hu, (BialgHom.isConjugationEquiv_domCongr
         _ _).apply_mem_nontrivialAdjointWeights_iff]
       exact hα)
-    rw [DiagonalizableGroup.pairing_def] at h ⊢
-    exact h
+    rwa [DiagonalizableGroup.pairing_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      ← DiagonalizableGroup.pairing_def]
   · congr 1
     have h : S.coordinateMap.hom.comp (.id k H) =
         (MonoidAlgebra.mapDomainBialgHom k u.toMonoidHom).comp π := by

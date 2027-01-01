@@ -181,8 +181,9 @@ theorem isUnramified_iff_forall_mem_inertiaSubgroup_smul_eq :
   let N : Subgroup (Field.absoluteGaloisGroup k) := (MulDistribMulAction.toMulAut
     (Field.absoluteGaloisGroup k) (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)).ker
   have hN {τ : Field.absoluteGaloisGroup k} : τ ∈ N ↔
-      ∀ χ : CommHopfAlgCat.geometricCharacterGroup T.obj.obj, τ • χ = χ :=
-    MonoidHom.mem_ker.trans MulEquiv.ext_iff
+      ∀ χ : CommHopfAlgCat.geometricCharacterGroup T.obj.obj, τ • χ = χ := by
+    simp only [N, MonoidHom.mem_ker, MulEquiv.ext_iff, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulEquiv_apply, MulAut.one_apply]
   have hle : E.toIntermediateField.fixingSubgroup ⊔ inertiaSubgroup k ≤ N := sup_le
     (fun τ hτ ↦ hN.mpr <| hE' τ fun a ↦
       (IntermediateField.mem_fixingSubgroup_iff _ _).mp hτ a a.property)

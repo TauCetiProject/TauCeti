@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.TensorProduct.Galois
-import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
@@ -115,13 +114,12 @@ section Tower
 variable {k K L A : Type*} [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L] [Algebra K L]
   [IsScalarTower k K L] [CommRing A] [Bialgebra k A]
 
-/-- The case of a Galois extension `L / K` of
-`span_groupLike_eq_top_iff_forall_smul_eq`. -/
-private theorem span_groupLike_eq_top_iff_forall_smul_eq_of_isGalois [IsGalois K L]
-    (hL : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
-    Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤ ↔
-      ∀ (σ : L ≃ₐ[K] L) (χ : GroupLike L (L ⊗[k] A)), σ.restrictScalars k • χ = χ := by
-  refine ⟨fun h σ ↦ GroupLike.smul_eq_self_of_span_eq_top h σ.commutes, fun h ↦ ?_⟩
+/-- The descent in `span_groupLike_eq_top_iff_forall_smul_eq` for a Galois extension `L / K`: if
+`Gal(L / K)` fixes the group-like elements of `L ⊗[k] A`, then `K ⊗[k] A` is spanned by its own. -/
+private theorem span_groupLike_eq_top_of_forall_smul_eq_of_isGalois [IsGalois K L]
+    (hL : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    (h : ∀ (σ : L ≃ₐ[K] L) (χ : GroupLike L (L ⊗[k] A)), σ.restrictScalars k • χ = χ) :
+    Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤ := by
   let t := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K A L
   have ht (σ : L ≃ₐ[K] L) (x : L ⊗[K] (K ⊗[k] A)) : t (σ • x) = σ.restrictScalars k • t x := by
     induction x using TensorProduct.inductionOn with
@@ -161,7 +159,7 @@ theorem span_groupLike_eq_top_iff_forall_smul_eq [Normal K L]
     refine span_groupLike_eq_top_of_isPurelyInseparable (L := L) ?_
     rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at hL ⊢
     exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv t.toCoalgEquiv).mpr hL
-  refine (span_groupLike_eq_top_iff_forall_smul_eq_of_isGalois hS).mpr fun σ χ ↦ ?_
+  refine span_groupLike_eq_top_of_forall_smul_eq_of_isGalois hS fun σ χ ↦ ?_
   obtain ⟨τ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := S) L σ
   apply (groupLikeScalarTowerEquiv (K := L) hS).injective
   rw [groupLikeScalarTowerEquiv_smul hS (τ.restrictScalars k) _ fun a ↦ ?_, h]

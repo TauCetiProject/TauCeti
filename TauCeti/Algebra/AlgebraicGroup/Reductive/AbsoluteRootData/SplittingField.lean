@@ -67,14 +67,6 @@ universe u
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData H ι X Y)
 
-/-- An absolute Galois automorphism acts trivially on the based root datum exactly when it acts on
-the root datum of the torus through the Weyl group. -/
-theorem galoisAction_eq_one_iff {σ : Field.absoluteGaloisGroup k} :
-    D.galoisAction σ = 1 ↔ D.torusGaloisAction σ ∈ D.rootDatum.weylGroup := by
-  rw [D.galoisAction_eq_iff (one_mem _)]
-  exact ⟨fun ⟨w, hw, h⟩ ↦ eq_inv_of_mul_eq_one_right h ▸ inv_mem hw,
-    fun h ↦ ⟨_, inv_mem h, inv_mul_cancel _⟩⟩
-
 /-- **The absolute Galois automorphisms fixing a splitting field of the group act trivially on the
 based root datum.** Here the group has some split maximal torus over `K`; the torus of `D` need not
 split over `K`. -/
@@ -100,8 +92,7 @@ theorem splitTorus_baseChange_iff_forall_torusGaloisAction_eq_one (K : Type u) [
         D.torusGaloisAction σ = 1 := by
   rw [D.isTorus.splitTorusCommHopfAlgProperty_baseChange_iff_forall_smul_eq K]
   refine forall₂_congr fun σ _ ↦ ?_
-  rw [torusGaloisAction_eq_one_iff]
-  exact Additive.ofMul.forall_congr fun _ ↦ Additive.ofMul.injective.eq_iff.symm
+  rw [torusGaloisAction_eq_one_iff_forall_geometricCharacterGroup]
 
 /-- If the torus of `D` splits over `K`, then its base change is the torus of a chosen split maximal
 torus of the base change of the group to `K`. -/
@@ -132,7 +123,9 @@ theorem exists_weylGroup_forall_galoisAction_eq_conj (hB : HopfIdeal.IsBorel k H
   obtain ⟨y, hy⟩ : ∃ y : Y, ∀ x, D.rootDatum.toLinearMap x y = ψ (D.characterEquiv x) := by
     let φ : Module.Dual ℤ X := (ψ.comp D.characterEquiv.toAddEquiv.toAddMonoidHom).toIntLinearMap
     obtain ⟨y, hy⟩ := (LinearMap.IsPerfPair.bijective_right D.rootDatum.toLinearMap).surjective φ
-    exact ⟨y, fun x ↦ LinearMap.congr_fun hy x⟩
+    refine ⟨y, fun x ↦ ?_⟩
+    rw [← LinearMap.flip_apply, hy]
+    simp [φ]
   have hroot (i : ι) : D.characterEquiv (D.rootDatum.root i) ∈ D.torus.absoluteRoots D.isTorus :=
     D.mem_absoluteRoots_iff.mpr ⟨i, rfl⟩
   obtain ⟨w, hw, h⟩ := D.base.exists_weylGroup_forall_conj_mem_basedAut (y := y) fun i ↦ by

@@ -104,8 +104,8 @@ theorem HopfIdeal.toMulAut_mem_absoluteWeylGroup_of_splitMaximalTorus
   obtain ⟨u, hu⟩ := BialgHom.exists_isConjugationEquiv hsurj S'.surjective (g := g) (by
     rw [← S'.definingIdeal_eq_kerOfSurjective, hg]
     ext x
-    rw [mem_kerOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff,
-      CommHopfAlgCat.hom_baseChangeMap, BialgHom.characterRestriction_eq_iff, map_zero])
+    rw [mem_kerOfSurjective, BialgHom.characterRestriction_mkQuotient_eq_zero_iff])
+  simp only [Field.absoluteGaloisGroup.smul_def] at hσ
   rw [T.absoluteWeylGroup_def, CommHopfAlgCat.toMulAut_absoluteGaloisGroup]
   exact BialgHom.toMulAut_mem_weylGroup _ (CommHopfAlgCat.mkQuotient_surjective H.obj T)
     (S.comapOfIso_baseChange_coordinateMap_smul hσ) hu

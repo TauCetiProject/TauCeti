@@ -360,23 +360,24 @@ theorem IsConjugationEquiv.toMulAut_symm_trans {Y : Type*} [CommGroup Y] {σ : K
     (f.characterRestriction hK).IsConjugationEquiv ρ
       ((MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ).symm.trans w) := by
   obtain ⟨g, hg⟩ := isConjugationEquiv_iff.mp hw
+  have hinner (g' y) : ((CommHopfAlgCat.baseChange (K := K)
+      (CommHopfAlgCat.of k H)).innerConjugationIso g').hom.hom y =
+        HopfAlgebra.pointConjugationAlgHom g' y :=
+    AlgHom.congr_fun (CommHopfAlgCat.innerConjugationIso_hom_toAlgHom _ g') y
   have hconj (x : K ⊗[k] H) : HopfAlgebra.pointConjugationAlgHom
-      ((SemilinearAut.standard H σ).toPointsAut g) (σ • x) =
-        σ • HopfAlgebra.pointConjugationAlgHom g x := by
+      ((SemilinearAut.standard H σ).toPointsAut g) x =
+        σ • HopfAlgebra.pointConjugationAlgHom g (σ⁻¹ • x) := by
     have h := DFunLike.congr_fun (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation
-      (H := .of k H) (G := .of k H) σ g (𝟙 _)) (σ • x)
-    rw [Category.comp_id, CommHopfAlgCat.hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id,
-      CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, id_comp, scalarConj_apply,
-      show σ⁻¹ • σ • x = x from inv_smul_smul σ x, ← coe_toAlgHom, ← coe_toAlgHom,
-      CommHopfAlgCat.innerConjugationIso_hom_toAlgHom,
-      CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
+      (H := .of k H) (G := .of k H) σ g (CommHopfAlgCat.ofHom (.id K _))) x
+    simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, AlgEquiv.scalarConj_bialgHom_id,
+      id_comp, scalarConj_apply, hinner] at h
     exact h.symm
   refine isConjugationEquiv_iff.mpr
     ⟨(SemilinearAut.standard H σ).toPointsAut g, AlgHom.ext fun x ↦ ?_⟩
   obtain ⟨x, rfl⟩ : ∃ y : K ⊗[k] H, σ • y = x := ⟨σ⁻¹ • x, smul_inv_smul σ x⟩
   have hgx := AlgHom.congr_fun hg x
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, coe_toAlgHom] at hgx ⊢
-  rw [hconj, hρ, hgx, characterRestriction_smul]
+  rw [hconj, inv_smul_smul σ x, hρ, hgx, characterRestriction_smul]
   induction f.characterRestriction hK x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add y z hy hz => simp only [map_add, hy, hz]

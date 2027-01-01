@@ -177,8 +177,17 @@ theorem groupLikeSpannedProperty_baseChange_iff_forall_smul_eq
     Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
   refine (span_groupLike_eq_top_iff_forall_smul_eq (L := AlgebraicClosure k)
     hH.span_groupLike_algebraicClosure_eq_top).trans ⟨fun h σ hσ χ ↦ ?_, fun h σ ↦ ?_⟩
-  · exact h (.ofCommutes (AlgEquiv.toRingEquiv σ) hσ) χ
-  · exact h (σ.restrictScalars k) σ.commutes
+  · simp only [Field.absoluteGaloisGroup.smul_def] at hσ
+    let τ : AlgebraicClosure k ≃ₐ[K] AlgebraicClosure k :=
+      .ofCommutes (Field.absoluteGaloisGroup.toAlgEquiv σ).toRingEquiv hσ
+    have hτ : τ.restrictScalars k = Field.absoluteGaloisGroup.toAlgEquiv σ :=
+      AlgEquiv.ext fun x ↦ by simp [τ]
+    rw [Field.absoluteGaloisGroup.smul_groupLike_def, ← hτ, h]
+  · intro χ
+    rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike]
+    refine h _ (fun a ↦ ?_) χ
+    rw [Field.absoluteGaloisGroup.smul_def, MulEquiv.apply_symm_apply,
+      AlgEquiv.restrictScalars_apply, AlgEquiv.commutes]
 
 end multiplicativeTypeCommHopfAlgProperty
 
