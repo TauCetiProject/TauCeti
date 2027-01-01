@@ -62,7 +62,7 @@ variable {h : ℕ → ℕ} {d i j k : ℕ}
 namespace IsLevelChord
 
 /-- Every place is joined to itself by a chord. -/
-@[refl]
+@[refl, simp]
 protected theorem refl (h : ℕ → ℕ) (i : ℕ) : IsLevelChord h i i :=
   ⟨le_rfl, rfl, fun l hl ↦ by rw [le_antisymm hl.1 hl.2]⟩
 
@@ -146,16 +146,16 @@ theorem exists_isLevelChord_of_down (hh : IsDyckHeight h d) (hd : h d = h (d + 1
   · have := hlt l (Nat.lt_of_succ_le hl.1) hl.2
     omega
 
-/-- **The step down matching a step up.** If the step from `i` to `i + 1` goes up, and the walk ends
-at height `0`, then it comes back to the height of `i`: there is a chord from `i` to a place
-`j > i`. -/
-theorem exists_isLevelChord_of_up (hh : IsDyckHeight h d) (hi : i < d) (hd : h d = 0)
+/-- **The chord after a step up.** If the step from `i` to `i + 1` goes up, and the walk ends at
+most as high as it was at `i`, then it comes back to the height of `i`: there is a chord from `i` to
+a place `j > i`. -/
+theorem exists_isLevelChord_of_up (hh : IsDyckHeight h d) (hi : i < d) (hd : h d ≤ h i)
     (hup : h (i + 1) = h i + 1) : ∃ j, i < j ∧ j ≤ d ∧ IsLevelChord h i j := by
   -- The first place after `i` whose height is at most that of `i`.
-  have hex : ∃ j, i < j ∧ h j ≤ h i := ⟨d, hi, by omega⟩
+  have hex : ∃ j, i < j ∧ h j ≤ h i := ⟨d, hi, hd⟩
   classical
   obtain ⟨j, hjd, hij, hj, hlt⟩ : ∃ j ≤ d, i < j ∧ h j ≤ h i ∧ ∀ l, i < l → l < j → h i < h l :=
-    ⟨Nat.find hex, Nat.find_min' hex ⟨hi, by omega⟩, (Nat.find_spec hex).1, (Nat.find_spec hex).2,
+    ⟨Nat.find hex, Nat.find_min' hex ⟨hi, hd⟩, (Nat.find_spec hex).1, (Nat.find_spec hex).2,
       fun l hl hlj ↦ not_le.1 fun hle ↦ Nat.find_min hex hlj ⟨hl, hle⟩⟩
   have hji : h j = h i := by
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hij)
@@ -186,6 +186,12 @@ letters `D` among the first `k` letters. After the end of the word it is `0`. -/
 def height (p : DyckWord) (k : ℕ) : ℕ :=
   (p.toList.take k).count U - (p.toList.take k).count D
 
+/-- The height is the truncated difference of the numbers of letters. By
+`DyckWord.natCast_height` it is the difference in `ℤ`. -/
+theorem height_def (p : DyckWord) (k : ℕ) :
+    p.height k = (p.toList.take k).count U - (p.toList.take k).count D :=
+  (rfl)
+
 /-- The height as an integer is the difference of the numbers of letters. -/
 theorem natCast_height (p : DyckWord) (k : ℕ) :
     (p.height k : ℤ) = (p.toList.take k).count U - (p.toList.take k).count D :=
@@ -193,8 +199,24 @@ theorem natCast_height (p : DyckWord) (k : ℕ) :
 
 /-- The height is `0` at the end of a Dyck word, and after it. -/
 theorem height_eq_zero (hk : 2 * p.semilength ≤ k) : p.height k = 0 := by
-  rw [height, take_of_length_le (p.two_mul_semilength_eq_length ▸ hk), p.count_U_eq_count_D,
+  rw [height_def, take_of_length_le (p.two_mul_semilength_eq_length ▸ hk), p.count_U_eq_count_D,
     Nat.sub_self]
+
+/-- The height is `0` at the beginning of a Dyck word. -/
+@[simp]
+theorem height_zero (p : DyckWord) : p.height 0 = 0 := by
+  simp [height_def]
+
+/-- The height is `0` at the end of a Dyck word. The length of the word is the simp normal form of
+`2 * p.semilength`, so that `simp` also proves `p.height (2 * p.semilength) = 0`. -/
+@[simp]
+theorem height_length (p : DyckWord) : p.height p.toList.length = 0 :=
+  height_eq_zero p.two_mul_semilength_eq_length.le
+
+/-- The height of the empty Dyck word is `0`. -/
+@[simp]
+theorem zero_height (k : ℕ) : (0 : DyckWord).height k = 0 :=
+  height_eq_zero (by simp)
 
 /-- **The height functions of Dyck words** of semilength `n` are the walks with steps `1` and `-1`
 from `0` to `0` in `2 * n` steps which stay nonnegative. -/
@@ -243,7 +265,7 @@ theorem eq_of_isLevelChord_imp (hp : p.semilength = n) (hq : q.semilength = n)
     obtain hqk | hqk := hq'.step k hk
     · -- The step up of `q` begins a chord of `q`, hence one of `p`.
       obtain ⟨j, hkj, hj, hc⟩ :=
-        hq'.exists_isLevelChord_of_up hk (q.height_eq_zero (by rw [hq])) hqk
+        hq'.exists_isLevelChord_of_up hk (by rw [← hq]; simp) hqk
       have := (h k j hj hc).le_apply (k + 1) ⟨k.le_succ, hkj⟩
       omega
     · -- The step down of `q` ends a chord of `q`, hence one of `p`.

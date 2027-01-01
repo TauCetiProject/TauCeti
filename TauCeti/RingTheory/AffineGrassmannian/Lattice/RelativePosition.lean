@@ -67,7 +67,7 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   position to the standard lattice form one orbit of `GLₙ(B)`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.eq_scalar_smul`: lattices in a constant relative
   position `(m, …, m)` differ by the scalar `ξ ^ m`.
-* `TauCeti.ProjectiveLattice.HasRelativePosition.scalar_smul_le` and
+* `TauCeti.ProjectiveLattice.HasRelativePositionLE.scalar_smul_le` and
   `TauCeti.ProjectiveLattice.HasRelativePosition.scalar_smul_le_iff`: the multiples of `Λ` which are
   contained in `Λ'`.
 * `TauCeti.ProjectiveLattice.hasRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with entries `m`
@@ -196,6 +196,21 @@ theorem hasRelativePosition_congr_of_associated_pow {ξ' : B} {d : ℕ} (h : Ass
   rw [hasRelativePosition_iff, hasRelativePosition_iff,
     diagonal_eq_diagonal_nsmul_of_associated_pow h a hξ' hξ]
 
+/-- If `ξ` is a unit, lattices in any relative position are equal. -/
+theorem HasRelativePosition.eq_of_isUnit (h : HasRelativePosition hξ a Λ Λ') (hξB : IsUnit ξ) :
+    Λ = Λ' := by
+  have h' := (hasRelativePosition_congr_of_associated_pow (d := 0) (hξ := hξ)
+    (by rwa [pow_zero, associated_one_iff_isUnit])).1 h
+  rw [zero_smul] at h'
+  exact h'.eq
+
+omit [FaithfulSMul B K] in
+/-- Multiplying a lattice by `u ^ (m + m')` is multiplying it by `u ^ m'` and then by `u ^ m`. -/
+theorem scalar_zpow_add_smul (u : Kˣ) (m m' : ℤ) (Λ : ProjectiveLattice B K (n → K)) :
+    GeneralLinearGroup.scalar n (u ^ (m + m')) • Λ =
+      GeneralLinearGroup.scalar n (u ^ m) • GeneralLinearGroup.scalar n (u ^ m') • Λ := by
+  rw [_root_.zpow_add, map_mul, mul_smul]
+
 /-- Rescaling the second lattice by `ξ ^ m` adds `m` to every exponent of the relative position. -/
 theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     HasRelativePosition hξ (fun i ↦ a i + m) Λ
@@ -207,6 +222,14 @@ theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     congr 2
     exact funext fun i ↦ add_comm _ _
   simp only [hasRelativePosition_iff, key, smul_left_cancel_iff]
+
+/-- If `Λ` is in some relative position to another lattice, that is, if `Λ` is a translate of the
+standard lattice, then `Λ` and `ξ ^ m Λ` are in relative position `(m, …, m)`. -/
+theorem HasRelativePosition.self_scalar_smul (h : HasRelativePosition hξ a Λ Λ') (m : ℤ) :
+    HasRelativePosition hξ (fun _ ↦ m) Λ (GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ) := by
+  obtain ⟨g, rfl, -⟩ := h
+  simpa using (hasRelativePosition_scalar_smul_iff m).2
+    (show HasRelativePosition hξ 0 _ _ from ⟨g, rfl, by rw [diagonal_zero]⟩)
 
 /-- Lattices in relative position `(m, …, m)` differ by the scalar `ξ ^ m`. -/
 theorem HasRelativePosition.eq_scalar_smul {m : ℤ} (h : HasRelativePosition hξ (fun _ ↦ m) Λ Λ') :
@@ -393,13 +416,6 @@ theorem HasRelativePositionLE.ge (h : HasRelativePositionLE hξ μ Λ Λ') (hμ 
   rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ]
   exact diagonal_antitone hξ (haμ.le_apply hμ)
 
-/-- If `Λ` and `Λ'` are in relative position `a` and the entries of `a` are at most `m`, then
-`ξ ^ m Λ` is contained in `Λ'`. -/
-theorem HasRelativePosition.scalar_smul_le (ha : HasRelativePosition hξ a Λ Λ') {m : ℤ}
-    (hm : ∀ i, a i ≤ m) : GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ ≤ Λ' :=
-  ((hasRelativePosition_scalar_smul_iff m).2 ha.symm).hasRelativePositionLE.ge fun i ↦ by
-    simpa using hm i
-
 /-- Translating both lattices by `g ∈ GLₙ(K)` does not change whether their relative position is
 at most `μ`. -/
 @[simp]
@@ -470,6 +486,19 @@ theorem hasRelativePositionLE_scalar_smul_iff (m : ℤ) :
     exact ⟨b, (hasRelativePosition_scalar_smul_iff m).mp ha, (majorizes_add_const_iff m).mp haμ⟩
   · rintro ⟨a, ha, haμ⟩
     exact ⟨_, (hasRelativePosition_scalar_smul_iff m).mpr ha, (majorizes_add_const_iff m).mpr haμ⟩
+
+/-- If `Λ` and `Λ'` are in relative position at most `μ` and the entries of `μ` are at most `m`,
+then `ξ ^ m Λ` is contained in `Λ'`. -/
+theorem HasRelativePositionLE.scalar_smul_le (h : HasRelativePositionLE hξ μ Λ Λ') {m : ℤ}
+    (hm : ∀ i, μ i ≤ m) : GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ ≤ Λ' :=
+  ((hasRelativePositionLE_scalar_smul_iff m).2 (hasRelativePositionLE_comm.2 h)).ge fun i ↦ by
+    simpa using hm i
+
+/-- If `Λ` and `Λ'` are in relative position `a` and the entries of `a` are at most `m`, then
+`ξ ^ m Λ` is contained in `Λ'`. -/
+theorem HasRelativePosition.scalar_smul_le (ha : HasRelativePosition hξ a Λ Λ') {m : ℤ}
+    (hm : ∀ i, a i ≤ m) : GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ ≤ Λ' :=
+  ha.hasRelativePositionLE.scalar_smul_le hm
 
 /-- **Bounded chains reach every pair within the summed bound.** Lattices in relative position at
 most `∑ j, μ j` are the end points of a chain of lattices whose `j`-th step has relative position at

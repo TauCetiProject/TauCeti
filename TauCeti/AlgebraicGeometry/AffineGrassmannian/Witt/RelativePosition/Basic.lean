@@ -63,7 +63,8 @@ of the ideals of those `ν`.
 * `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff` and
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_const_iff`: over a perfect ring with `p = 0`,
   relative position zero is equality, and relative position `(m, …, m)` is the equation
-  `Λ' = p ^ m Λ`.
+  `Λ' = p ^ m Λ`. So is relative position at most `(m, …, m)`
+  (`TauCeti.AffineGrassmannian.hasWittRelativePositionLE_const_iff`).
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with
   entries `m` and `m + 1`, relative position at most `μ` is relative position `μ`.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`,
@@ -389,6 +390,15 @@ theorem hasWittRelativePositionLE_iff_of_forall_eq_or_eq {m : ℤ}
     HasWittRelativePositionLE μ Λ Λ' ↔ HasWittRelativePosition μ Λ Λ' := by
   simp only [hasWittRelativePositionLE_iff, hasWittRelativePosition_iff,
     hasRelativePositionLE_iff_of_forall_eq_or_eq hμ]
+
+/-- Over a perfect ring with `p = 0`, two lattices `Λ` and `Λ'` are in relative position at most
+`(m, …, m)` exactly when `Λ' = p ^ m Λ`. -/
+theorem hasWittRelativePositionLE_const_iff [PerfectRing A p] (hA : (p : A) = 0) (m : ℤ) :
+    HasWittRelativePositionLE (fun _ ↦ m) Λ Λ' ↔
+      Λ' = GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ :=
+  (hasWittRelativePositionLE_iff_of_forall_eq_or_eq fun _ ↦ .inl rfl).trans
+    (hasWittRelativePosition_const_iff hA m)
 
 section Uniqueness
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Neighbouring lattices in rank two
@@ -13,8 +14,8 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleR
 Let `ξ` be an element of a ring `B` which is invertible in `K`, and consider lattices in `K²`. Two
 lattices `Λ` and `Λ'` are in relative position `(1, 0)`, in any order of the entries, when `Λ` has a
 basis `e₀, e₁` such that `ξ e₀, e₁` is a basis of `Λ'`. Up to homothety this is a symmetric
-relation: then `Λ'` and `ξ Λ` are in relative position `(1, 0)` as well. Over a discrete valuation
-ring it is the relation of being neighbours in the Bruhat–Tits tree of `PGL₂`.
+relation: then `Λ'` and `ξ Λ` are in relative position `(1, 0)` as well. If `ξ` is a uniformizer of
+a discrete valuation ring, it is the relation of being neighbours in the Bruhat–Tits tree of `PGL₂`.
 
 This file describes the neighbours of a lattice and their relative positions to another lattice
 `Λ₀`. Most results hold for more general rings, but the picture is that of a discrete valuation ring
@@ -37,9 +38,13 @@ tree.
 * `TauCeti.ProjectiveLattice.exists_hasRelativePosition_fin_two` and
   `TauCeti.ProjectiveLattice.HasRelativePosition.fin_two_unique`: the relative position
   `(b + h, b)`.
-* `TauCeti.ProjectiveLattice.HasRelativePosition.up_or_down`: the distances of the neighbours.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.fin_two_up_or_down` and
+  `TauCeti.ProjectiveLattice.HasRelativePosition.up_or_down`: the distances of the neighbours.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.toSubmodule_eq_sup`: the neighbour which is closer
   to `Λ₀`.
+* `TauCeti.ProjectiveLattice.toSubmodule_sup_scalar_smul_eq_of_chain`: in a chain of neighbours, a
+  lattice can be recovered from a later one if the distance to `Λ₀` does not get smaller between
+  them.
 
 ## References
 
@@ -145,6 +150,52 @@ theorem HasRelativePosition.fin_two_unique (hξB : ¬ IsUnit ξ)
   have := e₂ (-c)
   omega
 
+/-- **The distances of two neighbours.** Let `Λ` and `Λ'` be in relative position `(1, 0)`, and let
+the relative positions of `Λ₀` to them be `(b + h, b)` and `(c + g, c)`. Then `Λ'` is one step
+further from `Λ₀` than `Λ`, and `c = b`, or it is one step closer, and `c = b + 1`. -/
+theorem HasRelativePosition.fin_two_up_or_down (hξB : ¬ IsUnit ξ)
+    (h₁ : HasRelativePosition hξ ![b + h, b] Λ₀ Λ)
+    (h₂ : HasRelativePosition hξ (Pi.single 0 1) Λ Λ')
+    (h₃ : HasRelativePosition hξ ![c + g, c] Λ₀ Λ') :
+    c = b ∧ g = h + 1 ∨ c = b + 1 ∧ h = g + 1 := by
+  -- The inclusions `ξ Λ ⊆ Λ' ⊆ Λ` give bounds for `c` and `c + g`.
+  have hle : Λ' ≤ Λ := h₂.hasRelativePositionLE.ge (Pi.single_nonneg.2 zero_le_one)
+  have hle' : GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (1 : ℤ)) • Λ ≤ Λ' :=
+    h₂.scalar_smul_le fun i ↦ by fin_cases i <;> simp
+  have e₁ := (h₁.scalar_smul_le_iff hξB (c + g)).1
+    ((h₃.scalar_smul_le fun i ↦ by fin_cases i <;> simp).trans hle) 0
+  have e₂ := (h₁.symm.scalar_smul_le_iff hξB (-c + 1)).1 (by
+    rw [scalar_zpow_add_smul]
+    exact ((ProjectiveLattice.smul_le_smul_iff _).2 hle').trans
+      (h₃.symm.scalar_smul_le fun i ↦ by fin_cases i <;> simp)) 1
+  have e₃ := (h₃.symm.scalar_smul_le_iff hξB (-b)).1
+    (((ProjectiveLattice.smul_le_smul_iff _).2 hle).trans
+      (h₁.symm.scalar_smul_le fun i ↦ by fin_cases i <;> simp)) 1
+  -- The determinants give `2 c + g = 2 b + h + 1`.
+  have e₄ : 2 * c + g - (2 * b + h + 1) = 0 := by
+    obtain ⟨x₂, rfl, -⟩ := hasRelativePosition_iff.1 h₂.symm
+    obtain ⟨x₁, rfl, -⟩ := hasRelativePosition_iff.1 h₂
+    obtain ⟨x₀, rfl, -⟩ := hasRelativePosition_iff.1 h₁
+    obtain ⟨u₁, hu₁⟩ := h₁.exists_det_eq
+    obtain ⟨u₂, hu₂⟩ := h₂.exists_det_eq
+    obtain ⟨u₃, hu₃⟩ := h₃.exists_det_eq
+    have key : hξ.unit ^ (2 * c + g - (2 * b + h + 1)) =
+        Units.map (algebraMap B K) (u₂ * u₁ * u₃⁻¹) := by
+      have hc : ∑ i, ![c + g, c] i = 2 * c + g := by simp; ring
+      have hb : ∑ i, (Pi.single 0 1 : Fin 2 → ℤ) i + ∑ i, ![b + h, b] i = 2 * b + h + 1 := by
+        simp; ring
+      rw [hu₁, hu₃, ← mul_assoc, mul_left_inj, mul_mul_mul_comm, ← _root_.zpow_add, hb, hc,
+        ← map_mul] at hu₂
+      rw [_root_.zpow_sub, map_mul, map_inv, mul_inv_eq_iff_eq_mul, mul_right_comm,
+        eq_mul_inv_iff_mul_eq, mul_comm, hu₂]
+    -- So multiplication by this power of `ξ` preserves the standard lattice.
+    have hd : diagonal (fun _ : Fin 2 ↦ 2 * c + g - (2 * b + h + 1)) hξ = diagonal 0 hξ := by
+      rw [diagonal_const, key, ← GeneralLinearGroup.map_scalar, map_smul_standard, diagonal_zero]
+    exact le_antisymm ((diagonal_le_diagonal_iff hξB hξ).1 hd.ge 0)
+      ((diagonal_le_diagonal_iff hξB hξ).1 hd.le 0)
+  simp at e₁ e₂ e₃
+  omega
+
 /-- If `N ⊆ B²` and the relative position of `⟨ξ e₀, e₁⟩` and `N` is `(-1, a)`, then `B²` is the sum
 of `⟨ξ e₀, e₁⟩` and `N`. -/
 private theorem standard_le_diagonal_sup {a : ℤ} {N : ProjectiveLattice B K (Fin 2 → K)}
@@ -169,9 +220,8 @@ private theorem standard_le_diagonal_sup {a : ℤ} {N : ProjectiveLattice B K (F
       · simp [D, mulVec, dotProduct, Fin.sum_univ_two]
         linear_combination (-algebraMap B K (y 0 0)) * hinv
       · simp [D, mulVec, dotProduct, Fin.sum_univ_two, mul_comm]
-    rw [e, ← mul_smul, mem_GL_smul, ← GeneralLinearGroup.coe_mul, mulVec_mulVec,
-      ← GeneralLinearGroup.coe_mul, inv_mul_cancel, GeneralLinearGroup.coe_one, one_mulVec,
-      mem_diagonal, Fin.forall_fin_two]
+    rw [e, ← mul_smul, mem_GL_smul, ← GeneralLinearGroup.coe_mul,
+      GeneralLinearGroup.inv_mulVec_mulVec, mem_diagonal, Fin.forall_fin_two]
     exact ⟨⟨1, by simp⟩, 0, by simp⟩
   obtain ⟨c, hc⟩ : ∃ c, algebraMap B K c = (hξ.unit⁻¹ : Kˣ) * algebraMap B K (y 1 0) := by
     simpa using mem_standard.1 (hN hn) 1
@@ -214,6 +264,67 @@ theorem HasRelativePosition.toSubmodule_eq_sup
   exact Submodule.map_mono (standard_le_diagonal_sup ((ProjectiveLattice.smul_le_smul_iff g).1 hle)
     ((hasRelativePosition_smul_iff g).1 h₄))
 
+/-- Let `Λ` and `Λ'` be in relative position `(1, 0)`, and let their relative positions to `Λ₀` be
+`(b + h, b)` and `(b + h + 1, b)`. Then the sums of `Λ` and of `Λ'` with `ξ^(b + g) Λ₀` agree for
+`g ≤ h`. -/
+theorem HasRelativePosition.toSubmodule_sup_scalar_smul_eq
+    (h₁ : HasRelativePosition hξ ![b + h, b] Λ₀ Λ)
+    (h₂ : HasRelativePosition hξ (Pi.single 0 1) Λ Λ')
+    (h₃ : HasRelativePosition hξ ![b + (h + 1 : ℕ), b] Λ₀ Λ') (hg : g ≤ h) :
+    Λ'.toSubmodule ⊔ (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b + g)) • Λ₀).toSubmodule =
+      Λ.toSubmodule ⊔
+        (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b + g)) • Λ₀).toSubmodule := by
+  have hle := (h₁.self_scalar_smul (b + g)).scalar_smul_le (m := b + h) fun _ ↦ by simpa using hg
+  rw [h₁.toSubmodule_eq_sup h₂ h₃, sup_assoc,
+    sup_eq_right.2 (toSubmodule_le_toSubmodule.2 hle)]
+
+/-- **Recovering a lattice from a later one.** Let `M i, …, M l` be a chain of neighbours such that
+`Λ₀` and `M k` are in relative position `(b k + h k, b k)`. If the distance `h` does not go below
+`h i` between `i` and `l`, then `M i` can be recovered from `M l`, up to homothety, as
+`M l + ξ^(b l + h i) Λ₀`. -/
+theorem toSubmodule_sup_scalar_smul_eq_of_chain {M : ℕ → ProjectiveLattice B K (Fin 2 → K)}
+    {b : ℕ → ℤ} {h : ℕ → ℕ} {i l : ℕ} (hil : i ≤ l)
+    (hpos : ∀ k ∈ Set.Icc i l, HasRelativePosition hξ ![b k + h k, b k] Λ₀ (M k))
+    (hstep : ∀ k ∈ Set.Ico i l, HasRelativePosition hξ (Pi.single 0 1) (M k) (M (k + 1)))
+    (hi : ∀ k ∈ Set.Icc i l, h i ≤ h k) :
+    (M l).toSubmodule ⊔
+        (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b l + h i)) • Λ₀).toSubmodule =
+      (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b l - b i)) • M i).toSubmodule := by
+  by_cases hξB : IsUnit ξ
+  · -- In this case all the lattices are equal.
+    have hM := hpos i ⟨le_rfl, hil⟩
+    rw [← (hpos l ⟨hil, le_rfl⟩).eq_of_isUnit hξB, ← hM.eq_of_isUnit hξB,
+      ← (hM.self_scalar_smul _).eq_of_isUnit hξB, ← (hM.self_scalar_smul _).eq_of_isUnit hξB,
+      sup_idem]
+  induction l, hil using Nat.le_induction with
+  | base =>
+    rw [sub_self, zpow_zero, map_one, one_smul, sup_eq_left, toSubmodule_le_toSubmodule]
+    exact (hpos i ⟨le_rfl, le_rfl⟩).scalar_smul_le fun j ↦ by fin_cases j <;> simp
+  | succ l hil ih =>
+    have ih := ih (fun k hk ↦ hpos k ⟨hk.1, hk.2.trans l.le_succ⟩)
+      (fun k hk ↦ hstep k ⟨hk.1, hk.2.trans l.lt_succ_self⟩)
+      fun k hk ↦ hi k ⟨hk.1, hk.2.trans l.le_succ⟩
+    have hp := hpos l ⟨hil, l.le_succ⟩
+    have hp' := hpos (l + 1) ⟨hil.trans l.le_succ, le_rfl⟩
+    have hs := hstep l ⟨hil, l.lt_succ_self⟩
+    obtain ⟨hb, hh⟩ | ⟨hb, hh⟩ := hp.fin_two_up_or_down hξB hs hp'
+    · rw [hb, hh] at hp'
+      rw [hb, ← ih]
+      exact hp.toSubmodule_sup_scalar_smul_eq hs hp' (hi l ⟨hil, l.le_succ⟩)
+    · have hp₁ : HasRelativePosition hξ ![b (l + 1) + (h (l + 1) + 1 : ℕ), b (l + 1)] Λ₀
+          (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (1 : ℤ)) • M l) := by
+        rw [← hh, hb, show ![b l + 1 + (h l : ℤ), b l + 1] = fun j ↦ ![b l + h l, b l] j + 1 from
+          funext fun j ↦ by fin_cases j <;> simp [add_right_comm]]
+        exact (hasRelativePosition_scalar_smul_iff 1).2 hp
+      rw [← hp'.toSubmodule_sup_scalar_smul_eq hs.single_scalar_smul hp₁
+          (hi (l + 1) ⟨hil.trans l.le_succ, le_rfl⟩),
+        show b (l + 1) + (h i : ℤ) = 1 + (b l + h i) by omega,
+        show b (l + 1) - b i = 1 + (b l - b i) by omega]
+      -- Both sides are multiples by `ξ` of the sides of the previous step.
+      simpa only [Submodule.map_sup, ← toSubmodule_GL_smul, ← scalar_zpow_add_smul] using
+        congrArg (Submodule.map ((GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (1 : ℤ)) :
+          Matrix (Fin 2) (Fin 2) K).mulVecLin.restrictScalars B)) ih
+
 end Ring
 
 section DiscreteValuationRing
@@ -245,26 +356,9 @@ theorem HasRelativePosition.up_or_down (hϖ : Irreducible ϖ)
     HasRelativePosition hξ ![b + (h + 1 : ℕ), b] Λ₀ Λ' ∨
       ∃ g : ℕ, h = g + 1 ∧ HasRelativePosition hξ ![b + 1 + g, b + 1] Λ₀ Λ' := by
   obtain ⟨c, g, h₃⟩ := exists_hasRelativePosition_fin_two hξ Λ₀ Λ' hϖ
-  have hm₁ : Majorizes ![c + g, c] (![b + h, b] + Pi.single 0 1) :=
-    (h₃.hasRelativePositionLE_iff_majorizes hϖ).1
-      (h₁.hasRelativePositionLE.trans h₂.hasRelativePositionLE hϖ fun i j hij ↦ by
-        fin_cases i <;> fin_cases j <;> simp at hij ⊢)
-  have h₂' : HasRelativePosition hξ ![0, -1] Λ' Λ := by
-    rw [show ![0, -1] = (-Pi.single 0 1 : Fin 2 → ℤ) ∘ swap 0 1 from
-      funext fun i ↦ by fin_cases i <;> simp, hasRelativePosition_comp_perm_iff]
-    exact h₂.symm
-  have hm₂ : Majorizes ![b + h, b] (![c + g, c] + ![0, -1]) :=
-    (h₁.hasRelativePositionLE_iff_majorizes hϖ).1
-      (h₃.hasRelativePositionLE.trans h₂'.hasRelativePositionLE hϖ fun i j hij ↦ by
-        fin_cases i <;> fin_cases j <;> simp at hij ⊢)
-  have e₁ := hm₁.sum
-  have e₂ := hm₁.apply_le (c := b + h + 1) (fun j ↦ by fin_cases j <;> simp; omega) 0
-  have e₃ := hm₂.apply_le (c := c + g) (fun j ↦ by fin_cases j <;> simp) 0
-  simp at e₁ e₂ e₃
-  obtain rfl | rfl : c = b ∨ c = b + 1 := by omega
-  · obtain rfl : g = h + 1 := by omega
-    exact .inl h₃
-  · exact .inr ⟨g, by omega, h₃⟩
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, hg⟩ := h₁.fin_two_up_or_down hϖ.not_isUnit h₂ h₃
+  · exact .inl h₃
+  · exact .inr ⟨g, hg, h₃⟩
 
 end DiscreteValuationRing
 

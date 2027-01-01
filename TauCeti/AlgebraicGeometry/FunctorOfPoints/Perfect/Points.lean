@@ -48,6 +48,8 @@ given by conditions on points.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.inf` and
   `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.preimage`: the condition passes to
   intersections and preimages of subfunctors.
+* `TauCeti.FunctorOfPoints.Perfect.exists_ideal_map_mem_inf_iff`: intersections of subfunctors given
+  by closed conditions are given by closed conditions.
 
 ## References
 
@@ -298,6 +300,22 @@ theorem isFieldwiseEmbedding_ι_of_exists_ideal {G : Subfunctor F}
           J.map (φ.hom.hom : A.obj →+* B.obj) = ⊤) :
     IsFieldwiseEmbedding G.ι :=
   .of_exists_ideal (fun _ _ ↦ Subtype.val_injective) fun x ↦ by simpa using h x
+
+omit [Fact p.Prime] in
+/-- **Intersections of closed conditions are closed.** Let `x ∈ F(A)`, and suppose that for each of
+two subfunctors of `F` there is an ideal of `A` which a map `φ : A ⟶ B` sends to zero exactly when
+it carries `x` into the subfunctor. Then there is such an ideal for their intersection. -/
+theorem exists_ideal_map_mem_inf_iff {G G' : Subfunctor F} {A : PerfectFpAlgCat.{w} p R}
+    {x : F.obj A}
+    (hG : ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{w} p R} (φ : A ⟶ B),
+      F.map φ x ∈ G.obj B ↔ I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj))
+    (hG' : ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{w} p R} (φ : A ⟶ B),
+      F.map φ x ∈ G'.obj B ↔ I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj)) :
+    ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{w} p R} (φ : A ⟶ B),
+      F.map φ x ∈ (G ⊓ G').obj B ↔ I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj) := by
+  obtain ⟨I, hI⟩ := hG
+  obtain ⟨J, hJ⟩ := hG'
+  exact ⟨I ⊔ J, fun φ ↦ by rw [Subfunctor.min_obj, Set.mem_inter_iff, hI, hJ, sup_le_iff]⟩
 
 omit [Fact p.Prime] in
 /-- If the inclusion of the subfunctor `G` into `F` is a fieldwise embedding, then so is its

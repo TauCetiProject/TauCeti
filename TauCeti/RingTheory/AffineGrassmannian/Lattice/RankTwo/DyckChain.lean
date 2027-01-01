@@ -22,8 +22,10 @@ returns to the same vertex. So every level chord `(i, j)` of `h` gives an equati
 `Λ_j = ϖ^((j - i)/2) Λ_i`. The chains satisfying these equations for a given `h` are the
 *Dyck chains* of shape `h`. Every chain is a Dyck chain for its own distance function, so the closed
 chains of length `2n` are the union of the sets of Dyck chains for the Dyck words of semilength `n`.
-A chain can be a Dyck chain for several functions `h`, but if the residue field is infinite, there
-is for every `h` a *free* chain, which satisfies no equations besides those of `h`.
+A chain can be a Dyck chain for several functions `h`. But if the residue field is infinite, then
+for every `h` which starts at `0` and has steps `1` and `-1` there is a *free* chain, which
+satisfies the equation `Λ_j = ϖ^((j - i)/2) Λ_i`, for `j - i` even, only if `(i, j)` is a level
+chord of `h`.
 
 ## Main definitions
 
@@ -68,10 +70,6 @@ structure IsDyckChain (Λ : Fin (d + 1) → ProjectiveLattice B K (Fin 2 → K))
   eq_smul (i j : Fin (d + 1)) (hij : IsLevelChord h i j) :
     Λ j = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((j - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i
 
-private theorem exists_castSucc_eq_of_le {i : Fin (d + 1 + 1)} {j : Fin (d + 1)}
-    (h : (i : ℕ) ≤ j) : ∃ l, Fin.castSucc l = i :=
-  Fin.exists_castSucc_eq.2 fun hi ↦ by rw [hi, Fin.val_last] at h; omega
-
 omit [FaithfulSMul B K] in
 /-- The scalars `ξ ^ ((j - i)/2)` which occur in Dyck chains are multiplicative. -/
 private theorem scalar_smul_scalar_smul {i j l : ℕ} (hij : i ≤ j) (hjl : j ≤ l) (he : Even (j - i))
@@ -80,8 +78,14 @@ private theorem scalar_smul_scalar_smul {i j l : ℕ} (hij : i ≤ j) (hjl : j �
         GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((j - i) / 2 : ℕ) : ℤ)) • Λ =
       GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((l - i) / 2 : ℕ) : ℤ)) • Λ := by
   obtain ⟨m, hm⟩ := he
-  rw [← mul_smul, ← map_mul, ← _root_.zpow_add, ← Nat.cast_add,
-    show (l - j) / 2 + (j - i) / 2 = (l - i) / 2 by omega]
+  have hsum : (((l - j) / 2 : ℕ) : ℤ) + ((j - i) / 2 : ℕ) = ((l - i) / 2 : ℕ) := by omega
+  rw [← scalar_zpow_add_smul, hsum]
+
+/-- Every chain with no steps is a Dyck chain. -/
+@[simp]
+theorem isDyckChain_zero (Λ : Fin 1 → ProjectiveLattice B K (Fin 2 → K)) :
+    IsDyckChain (d := 0) hξ h Λ :=
+  ⟨fun i ↦ i.elim0, fun i j _ ↦ by simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]⟩
 
 /-- Only the values of `h` on `0, …, d` matter. -/
 theorem IsDyckChain.congr {h' : ℕ → ℕ} {Λ : Fin (d + 1) → ProjectiveLattice B K (Fin 2 → K)}
@@ -108,12 +112,13 @@ theorem isDyckChain_succ_iff_of_up {Λ : Fin (d + 1 + 1) → ProjectiveLattice B
       obtain rfl : i = Fin.last (d + 1) := Fin.ext (hij.eq_of_up hd)
       simp
     | cast j =>
-      obtain ⟨i, rfl⟩ := exists_castSucc_eq_of_le hij.le
+      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2
+        (Fin.ne_of_val_ne (hij.le.trans_lt j.castSucc_lt_last).ne)
       exact hΛ.eq_smul i j hij
 
 /-- **Steps down.** If `h` goes down in the last step, the last lattice of a Dyck chain of shape `h`
-is determined by the other lattices: it is a multiple of the lattice `Λ_i`, where the step of `h`
-from `i` to `i + 1` is the step up which matches the last step. -/
+is determined by the other lattices: it is a multiple of an earlier lattice `Λ_i`, where `h` has a
+level chord from `i` to the end. -/
 theorem exists_isDyckChain_succ_iff_of_down (hh : IsDyckHeight h (d + 1))
     (hd : h d = h (d + 1) + 1) : ∃ i : Fin d, IsLevelChord h i (d + 1) ∧
       ∀ Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K),
@@ -128,14 +133,14 @@ theorem exists_isDyckChain_succ_iff_of_down (hh : IsDyckHeight h (d + 1))
   · induction j using Fin.lastCases with
     | last =>
       have h₁ : Λ (Fin.last d).castSucc = _ := hΛ.eq_smul i.succ (Fin.last d) hi'
-      have h₂ := (hΛ.step i).single_scalar_smul
       -- Here `ξ ^ ((d + 1 - i)/2) Λ_i` is `ξ ^ ((d - (i + 1))/2)` times `ξ Λ_i`.
-      have hid := i.is_lt
-      rw [Fin.succ_last, h₁, hl, ← scalar_smul_scalar_smul (i := i) (j := i + 2) (by omega)
-          (by omega) (by simp), show d + 1 - (i + 2 : ℕ) = d - (i + 1) by omega,
-        show (i + 2 - i : ℕ) / 2 = 1 by omega, Fin.val_last, Fin.val_succ,
-        hasRelativePosition_smul_iff]
-      exact mod_cast h₂
+      have hexp : (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ) =
+          (((Fin.last d : ℕ) - (i.succ : ℕ) : ℕ) / 2 : ℕ) + 1 := by
+        have := i.is_lt
+        rw [Fin.val_last, Fin.val_succ]
+        omega
+      rw [Fin.succ_last, h₁, hl, hexp, scalar_zpow_add_smul, hasRelativePosition_smul_iff]
+      exact (hΛ.step i).single_scalar_smul
     | cast j => exact hΛ.step j
   · induction l using Fin.lastCases with
     | last =>
@@ -153,12 +158,14 @@ theorem exists_isDyckChain_succ_iff_of_down (hh : IsDyckHeight h (d + 1))
           rw [e]
           exact scalar_smul_scalar_smul hij hi.le (hh.even_sub hc (by omega)) _
     | cast l =>
-      obtain ⟨j, rfl⟩ := exists_castSucc_eq_of_le hjl.le
+      obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2
+        (Fin.ne_of_val_ne (hjl.le.trans_lt l.castSucc_lt_last).ne)
       exact hΛ.eq_smul j l hjl
 
 omit [FaithfulSMul B K] in
-/-- If a chain is free, and the last lattice `M` of a longer chain satisfies no superfluous
-equation, then the longer chain is free. -/
+/-- Suppose that a chain `Λ₀, …, Λ_d` satisfies the equation `Λ_j = ξ^((j - i)/2) Λ_i` only for the
+level chords `(i, j)` of `h`, and that the same holds for the equations between the `Λ_i` and a
+further lattice `M`. Then it holds for the chain `Λ₀, …, Λ_d, M`. -/
 private theorem isLevelChord_of_snoc {Λ : Fin (d + 1) → ProjectiveLattice B K (Fin 2 → K)}
     {M : ProjectiveLattice B K (Fin 2 → K)}
     (hfree : ∀ i j : Fin (d + 1), i ≤ j → Even (j - i : ℕ) →
@@ -178,14 +185,14 @@ private theorem isLevelChord_of_snoc {Λ : Fin (d + 1) → ProjectiveLattice B K
       rw [Fin.snoc_last, Fin.snoc_castSucc] at e
       exact hfree' i he e
   | cast j =>
-    obtain ⟨i, rfl⟩ := exists_castSucc_eq_of_le (Fin.le_def.1 hij)
+    obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt j.castSucc_lt_last).ne
     rw [Fin.snoc_castSucc, Fin.snoc_castSucc] at e
     exact hfree i j hij he e
 
 /-- **Free chains.** Suppose that every lattice has infinitely many neighbours. Then for every
 function `h` with `h 0 = 0` and steps `1` and `-1`, there is a Dyck chain of shape `h`, starting at
-a given lattice, in which two lattices at an even distance agree up to homothety only if `h` has a
-level chord between them. -/
+a given lattice, which satisfies the equation `Λ_j = ξ^((j - i)/2) Λ_i` for `i ≤ j` with `j - i`
+even only if `(i, j)` is a level chord of `h`. -/
 theorem exists_isDyckChain_forall_isLevelChord
     (hinf : ∀ Λ : ProjectiveLattice B K (Fin 2 → K),
       {Λ' | HasRelativePosition hξ (Pi.single 0 1) Λ Λ'}.Infinite)
@@ -196,9 +203,8 @@ theorem exists_isDyckChain_forall_isLevelChord
         IsLevelChord h i j := by
   induction d with
   | zero =>
-    refine ⟨fun _ ↦ Λ₀, rfl, ⟨fun i ↦ i.elim0, fun i j _ ↦ ?_⟩, fun i j _ _ _ ↦ ?_⟩
-    · simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
-    · rw [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
+    refine ⟨fun _ ↦ Λ₀, rfl, isDyckChain_zero _, fun i j _ _ _ ↦ ?_⟩
+    rw [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
   | succ d ih =>
     obtain ⟨Λ, h0, hΛ, hfree⟩ := ih (hh.mono d.le_succ)
     have h0' M : (Fin.snoc Λ M : Fin (d + 1 + 1) → _) 0 = Λ₀ := by
@@ -229,74 +235,6 @@ theorem exists_isDyckChain_forall_isLevelChord
         exact (hfree j i.castSucc hij hij₂ (smul_left_cancel _ (e.trans
           (scalar_smul_scalar_smul hij (by omega) hij₂ _).symm))).trans hi
 
-section Distance
-
-variable {Λ₀ Λ Λ' : ProjectiveLattice B K (Fin 2 → K)}
-
-/-- Going one step away from `Λ₀` does not change the sum with a multiple `ξ^(b + g) Λ₀`, for `g` at
-most the smaller distance. -/
-private theorem sup_eq_sup_of_up {b : ℤ} {h g : ℕ}
-    (h₁ : HasRelativePosition hξ ![b + h, b] Λ₀ Λ)
-    (h₂ : HasRelativePosition hξ (Pi.single 0 1) Λ Λ')
-    (h₃ : HasRelativePosition hξ ![b + (h + 1 : ℕ), b] Λ₀ Λ') (hg : g ≤ h) :
-    Λ'.toSubmodule ⊔ (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b + g)) • Λ₀).toSubmodule =
-      Λ.toSubmodule ⊔
-        (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b + g)) • Λ₀).toSubmodule := by
-  have h₀ : HasRelativePosition hξ (fun _ ↦ b + g) Λ₀
-      (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b + g)) • Λ₀) := by
-    simpa using (hasRelativePosition_scalar_smul_iff (a := 0) (hξ := hξ) (b + g)).2
-      (by
-        obtain ⟨g, hg, -⟩ := hasRelativePosition_iff.1 h₁
-        exact hasRelativePosition_iff.2 ⟨g, hg, by rw [diagonal_zero, hg]⟩)
-  have hle := h₀.scalar_smul_le (m := b + h) fun _ ↦ by simpa using hg
-  rw [h₁.toSubmodule_eq_sup h₂ h₃, sup_assoc,
-    sup_eq_right.2 (toSubmodule_le_toSubmodule.2 hle)]
-
-/-- Let `M₀, M₁, …` be a chain of neighbours such that `Λ₀` and `M k` are in relative position
-`(b k + h k, b k)`. If the distance does not go below `h i` between `i` and `l`, then `M i` can be
-recovered from `M l`, up to homothety, as `M l + ξ^(b l + h i) Λ₀`. -/
-private theorem sup_eq_smul {M : ℕ → ProjectiveLattice B K (Fin 2 → K)} {b : ℕ → ℤ} {h : ℕ → ℕ}
-    {i l : ℕ}
-    (hpos : ∀ k ≤ l, HasRelativePosition hξ ![b k + h k, b k] Λ₀ (M k))
-    (hstep : ∀ k < l, HasRelativePosition hξ (Pi.single 0 1) (M k) (M (k + 1)))
-    (hb : ∀ k < l, b (k + 1) = b k ∧ h (k + 1) = h k + 1 ∨
-      b (k + 1) = b k + 1 ∧ h k = h (k + 1) + 1)
-    (hil : i ≤ l) (hi : ∀ k ∈ Set.Icc i l, h i ≤ h k) :
-    (M l).toSubmodule ⊔
-        (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b l + h i)) • Λ₀).toSubmodule =
-      (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b l - b i)) • M i).toSubmodule := by
-  induction l, hil using Nat.le_induction with
-  | base =>
-    rw [sub_self, zpow_zero, map_one, one_smul, sup_eq_left, toSubmodule_le_toSubmodule]
-    exact (hpos i le_rfl).scalar_smul_le fun j ↦ by fin_cases j <;> simp
-  | succ l hil ih =>
-    have ih := ih (fun k hk ↦ hpos k (by omega)) (fun k hk ↦ hstep k (by omega))
-      (fun k hk ↦ hb k (by omega)) fun k hk ↦ hi k ⟨hk.1, by have := hk.2; omega⟩
-    have hp := hpos (l + 1) le_rfl
-    obtain ⟨hb, hh⟩ | ⟨hb, hh⟩ := hb l l.lt_succ_self
-    · rw [hb, hh] at hp
-      rw [hb, ← ih]
-      exact sup_eq_sup_of_up (hpos l l.le_succ) (hstep l l.lt_succ_self) hp
-        (hi l ⟨hil, l.le_succ⟩)
-    · have hp' : HasRelativePosition hξ ![b (l + 1) + (h (l + 1) + 1 : ℕ), b (l + 1)] Λ₀
-          (GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (1 : ℤ)) • M l) := by
-        rw [← hh, hb, show ![b l + 1 + (h l : ℤ), b l + 1] = fun j ↦ ![b l + h l, b l] j + 1 from
-          funext fun j ↦ by fin_cases j <;> simp [add_right_comm]]
-        exact (hasRelativePosition_scalar_smul_iff 1).2 (hpos l l.le_succ)
-      rw [← sup_eq_sup_of_up hp (hstep l l.lt_succ_self).single_scalar_smul hp'
-        (hi (l + 1) ⟨hil.trans l.le_succ, le_rfl⟩)]
-      -- Both sides are multiples by `ξ` of the sides of the previous step.
-      have e (m : ℤ) (Γ : ProjectiveLattice B K (Fin 2 → K)) :
-          GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (1 + m)) • Γ =
-            GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (1 : ℤ)) •
-              GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ m) • Γ := by
-        rw [_root_.zpow_add, map_mul, mul_smul]
-      rw [hb, show b l + 1 + (h i : ℤ) = 1 + (b l + h i) by ring,
-        show b l + 1 - b i = 1 + (b l - b i) by ring, e, e, toSubmodule_GL_smul _ (M l),
-        toSubmodule_GL_smul _ (_ • Λ₀), toSubmodule_GL_smul _ (_ • M i), ← Submodule.map_sup, ih]
-
-end Distance
-
 end Ring
 
 section DiscreteValuationRing
@@ -323,11 +261,8 @@ theorem exists_isDyckChain (hϖ : Irreducible ϖ)
     rwa [← hM, ← hM] at h
   choose b h hpos using fun k ↦ exists_hasRelativePosition_fin_two hξ (M 0) (M k) hϖ
   have hb (k : ℕ) (hk : k < d) : b (k + 1) = b k ∧ h (k + 1) = h k + 1 ∨
-      b (k + 1) = b k + 1 ∧ h k = h (k + 1) + 1 := by
-    obtain h' | ⟨g, hg, h'⟩ := (hpos k).up_or_down hϖ (hstep k hk)
-    · exact .inl ((hpos (k + 1)).fin_two_unique hϖ.not_isUnit h')
-    · obtain ⟨h₁, h₂⟩ := (hpos (k + 1)).fin_two_unique hϖ.not_isUnit h'
-      exact .inr ⟨h₁, by omega⟩
+      b (k + 1) = b k + 1 ∧ h k = h (k + 1) + 1 :=
+    (hpos k).fin_two_up_or_down hϖ.not_isUnit (hstep k hk) (hpos (k + 1))
   have h0 : b 0 = 0 ∧ h 0 = 0 := (hpos 0).fin_two_unique hϖ.not_isUnit (by
     rw [show ![(0 : ℤ) + (0 : ℕ), 0] = 0 from funext fun i ↦ by fin_cases i <;> simp]
     exact (hasRelativePosition_zero_iff (nonZeroDivisors R)).2 rfl)
@@ -341,11 +276,11 @@ theorem exists_isDyckChain (hϖ : Irreducible ϖ)
     | succ k ih => have := hb k hk; have := ih (by omega); omega
   refine ⟨h, ⟨h0.2, fun k hk ↦ by have := hb k hk; omega⟩, ⟨hΛ, fun i j hij ↦ ?_⟩, fun i ↦ ?_⟩
   · have hj := j.is_le
-    have h₁ := sup_eq_smul (fun k _ ↦ hpos k) (fun k hk ↦ hstep k (by omega))
-      (fun k hk ↦ hb k (by omega)) hij.le hij.le_apply
-    have h₂ := sup_eq_smul (l := j) (fun k _ ↦ hpos k) (fun k hk ↦ hstep k (by omega))
-      (fun k hk ↦ hb k (by omega)) le_rfl fun k hk ↦ by rw [le_antisymm hk.1 hk.2]
-    rw [hij.eq, h₂, sub_self, zpow_zero, map_one, one_smul, hM, hM] at h₁
+    have h₁ := toSubmodule_sup_scalar_smul_eq_of_chain hij.le (fun k _ ↦ hpos k)
+      (fun k hk ↦ hstep k (hk.2.trans_le hj)) hij.le_apply
+    have h₂ : GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b j + h j)) • M 0 ≤ M j :=
+      (hpos j).scalar_smul_le fun l ↦ by fin_cases l <;> simp
+    rw [hij.eq, sup_eq_left.2 (toSubmodule_le_toSubmodule.2 h₂), hM, hM] at h₁
     have := hb' i (by omega)
     have := hb' j hj
     have := hij.eq
@@ -368,10 +303,9 @@ theorem exists_dyckWord_isDyckChain (hϖ : Irreducible ϖ) {n : ℕ}
   obtain ⟨h, hh, hΛ', hpos⟩ := exists_isDyckChain hϖ hΛ
   obtain ⟨v, -, hv⟩ := hpos (Fin.last _)
   have h0 : HasRelativePosition hξ ![(n : ℤ) + (0 : ℕ), n] (Λ 0) (Λ (Fin.last _)) := by
-    rw [hl, show ![(n : ℤ) + (0 : ℕ), n] = fun i ↦ (0 : Fin 2 → ℤ) i + n from
+    rw [hl, show ![(n : ℤ) + (0 : ℕ), n] = fun _ ↦ (n : ℤ) from
       funext fun i ↦ by fin_cases i <;> simp]
-    exact (hasRelativePosition_scalar_smul_iff _).2
-      ((hasRelativePosition_zero_iff (nonZeroDivisors R)).2 rfl)
+    exact hv.self_scalar_smul n
   obtain ⟨w, hw, hwh⟩ := DyckWord.exists_height_eq_iff.2
     ⟨hh, (hv.fin_two_unique hϖ.not_isUnit h0).2⟩
   exact ⟨w, hw, hΛ'.congr fun k hk ↦ (hwh k hk).symm⟩
