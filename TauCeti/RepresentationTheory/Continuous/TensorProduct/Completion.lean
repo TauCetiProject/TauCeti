@@ -183,6 +183,7 @@ theorem IsUnitary.externalTensorCompletion (hπ : π.IsUnitary) (hρ : ρ.IsUnit
       (((ρ g.2) : W →ₗ[𝕜] W).isometryOfInner (hρ.inner_map_map g.2)) a
 
 /-- On nonzero spaces, an external tensor product is unitary exactly when both factors are. -/
+@[simp]
 theorem isUnitary_externalTensorCompletion_iff [Nontrivial V] [Nontrivial W] :
     (π.externalTensorCompletion ρ).IsUnitary ↔ π.IsUnitary ∧ ρ.IsUnitary := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.1.externalTensorCompletion h.2⟩

@@ -34,9 +34,9 @@ operators of `H` act on the intertwining maps by composition, hence on `M`.
 All in the namespace `ContRepresentation.IsTopologicallyIrreducible`:
 
 * `exists_linearIsometry_externalTensorCompletion`:
-  for any unitary representation `π` of `G × H`, an external tensor product `σ ⊠̂ M` embeds
-  isometrically in `π`, and its image contains the image of every bounded intertwining map
-  `σ → π|_G`.
+  for any representation `π` of `G × H` whose restriction to `G` is unitary, an external tensor
+  product `σ ⊠̂ M` embeds isometrically in `π`, and its image contains the image of every bounded
+  intertwining map `σ → π|_G`.
 * `exists_unitarilyEquivalent_externalTensorCompletion`:
   an irreducible `π` whose restriction to `G` contains `σ` has the form `σ ⊠̂ ρ`.
 * `exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul`:
@@ -57,25 +57,25 @@ open scoped InnerProductSpace ContRepresentation
 
 namespace ContRepresentation.IsTopologicallyIrreducible
 
-variable {G H V W : Type*} [Group G] [Group H]
+variable {G H V W : Type*} [Group G]
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-  {σ : ContRepresentation ℂ G W} {π : ContRepresentation ℂ (G × H) V}
+  {σ : ContRepresentation ℂ G W}
 
 /-- **An external tensor product that contains every copy of `σ`.** Let `σ` be an irreducible
-unitary representation of `G`, and `π` a unitary representation of `G × H`. There are a closed
-subspace `M` of the space of `π`, invariant under `H`, and an isometric intertwining map from
-`σ ⊠̂ M` to `π` whose range contains the range of every bounded intertwining map from `σ` to the
-restriction of `π` to `G`. -/
-theorem exists_linearIsometry_externalTensorCompletion
-    (hirr : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary) (hπ : π.IsUnitary) :
+unitary representation of `G`, and `π` a representation of `G × H` whose restriction to `G` is
+unitary. There are a closed subspace `M` of the space of `π`, invariant under `H`, and an isometric
+intertwining map from `σ ⊠̂ M` to `π` whose range contains the range of every bounded intertwining
+map from `σ` to the restriction of `π` to `G`. -/
+theorem exists_linearIsometry_externalTensorCompletion [Monoid H]
+    {π : ContRepresentation ℂ (G × H) V} (hirr : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hπ : (π.restrict (.inl G H)).IsUnitary) :
     ∃ M : Subrepresentation (π.restrict (.inr G H)).toRepresentation, IsClosed (M : Set V) ∧
       ∃ J : Completion (W ⊗[ℂ] M.toSubmodule) →ₗᵢ[ℂ] V,
         (∀ p x, J (σ.externalTensorCompletion ((π.restrict (.inr G H)).subrepresentation
           M.toSubmodule M.contRepresentation_apply_mem_toSubmodule) p x) = π p (J x)) ∧
         ∀ (A : σ →ⁱL π.restrict (.inl G H)) (w : W), A w ∈ J.range := by
   have := hirr.nontrivial
-  have hτ := hπ.restrict (.inl G H)
   obtain ⟨u, hu⟩ := exists_norm_eq W zero_le_one
   have hu0 : u ≠ 0 := norm_ne_zero_iff.1 (by simp [hu])
   have huu : ⟪u, u⟫_ℂ = 1 := inner_self_eq_one_of_norm_eq_one hu
@@ -85,7 +85,7 @@ theorem exists_linearIsometry_externalTensorCompletion
   have hev (A : σ →ⁱL π.restrict (.inl G H)) : ev A = A u := by simp [ev]
   have hinner (A B : σ →ⁱL π.restrict (.inl G H)) (w w' : W) :
       ⟪A w, B w'⟫_ℂ = ⟪w, w'⟫_ℂ * ⟪A u, B u⟫_ℂ := by
-    obtain ⟨c, hc⟩ := hirr.exists_inner_apply_apply_eq_mul hσ hτ A B
+    obtain ⟨c, hc⟩ := hirr.exists_inner_apply_apply_eq_mul hσ hπ A B
     rw [hc, hc, huu, mul_one, mul_comm]
   have hinj : Function.Injective ev := fun A B h ↦
     hirr.eq_of_apply_eq hu0 (by rwa [hev, hev] at h)
@@ -115,9 +115,11 @@ theorem exists_linearIsometry_externalTensorCompletion
   have hJ (p : G × H) : J.toContinuousLinearMap ∘L σ.externalTensorCompletion ρ p =
       π p ∘L J.toContinuousLinearMap :=
     completion_ext fun w m ↦ by simp [J, B, hρ, ContIntertwiningMap.apply_prod_apply_eq _ p]
-  exact ⟨M, hirr.isClosed_range_evalLinearMap hσ hτ u, J,
+  exact ⟨M, hirr.isClosed_range_evalLinearMap hσ hπ u, J,
     fun p x ↦ by simpa using DFunLike.congr_fun (hJ p) x,
     fun A w ↦ ⟨((w ⊗ₜ[ℂ] E A : W ⊗[ℂ] M.toSubmodule) : Completion _), by simp [J, B]⟩⟩
+
+variable [Group H] {π : ContRepresentation ℂ (G × H) V}
 
 /-- **An irreducible unitary representation of `G × H` whose restriction to `G` contains an
 irreducible representation `σ` is an external tensor product `σ ⊠̂ ρ`**, with `ρ` an irreducible
@@ -132,7 +134,8 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion
         M.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible ∧
       (σ.externalTensorCompletion ((π.restrict (.inr G H)).subrepresentation M.toSubmodule
         M.contRepresentation_apply_mem_toSubmodule)).UnitarilyEquivalent π := by
-  obtain ⟨M, hMc, J, hJ, hAJ⟩ := hirrσ.exists_linearIsometry_externalTensorCompletion hσ hπ
+  obtain ⟨M, hMc, J, hJ, hAJ⟩ := hirrσ.exists_linearIsometry_externalTensorCompletion hσ
+    (hπ.restrict (.inl G H))
   obtain ⟨w, hw⟩ : ∃ w, A w ≠ 0 := by simpa using DFunLike.ne_iff.1 hA
   -- The range of `J` is a nonzero closed invariant subspace.
   have hrange : J.range = ⊤ :=

@@ -114,14 +114,15 @@ theorem unitarilyEquivalent_externalTensorCompletion_comm :
 
 end Equivalence
 
-variable {G H V W : Type*} [Group G] [Group H]
+variable {G H V W : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-  {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ H W}
 
 /-- **An external tensor product is irreducible exactly when both factors are**, for unitary
 representations on Hilbert spaces. -/
-theorem isTopologicallyIrreducible_externalTensorCompletion_iff (hπ : π.IsUnitary)
+@[simp]
+theorem isTopologicallyIrreducible_externalTensorCompletion_iff [Group G] [Group H]
+    {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ H W} (hπ : π.IsUnitary)
     (hρ : ρ.IsUnitary) : (π.externalTensorCompletion ρ).IsTopologicallyIrreducible ↔
       π.IsTopologicallyIrreducible ∧ ρ.IsTopologicallyIrreducible := by
   rw [(hπ.externalTensorCompletion hρ).isTopologicallyIrreducible_iff_adjoin_range_eq_top,
@@ -136,14 +137,14 @@ section Uniqueness
 variable {X Y : Type*}
   [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]
-  {σ : ContRepresentation ℂ G X} {τ : ContRepresentation ℂ H Y}
 
 omit [CompleteSpace W] in
 /-- **The only irreducible constituent of the restriction to the first factor.** An irreducible
 unitary representation of `G` with a nonzero bounded intertwining map to the restriction of
 `π ⊠̂ ρ` to `G`, for `π` irreducible and unitary, is unitarily equivalent to `π`. The representation
 `ρ` is arbitrary. -/
-theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inl
+theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inl [Group G] [Monoid H]
+    {σ : ContRepresentation ℂ G X} {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ H W}
     (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
     (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
     {T : σ →ⁱL (π.externalTensorCompletion ρ).restrict (.inl G H)} (hT : T ≠ 0) :
@@ -174,7 +175,8 @@ omit [CompleteSpace V] in
 unitary representation of `H` with a nonzero bounded intertwining map to the restriction of
 `π ⊠̂ ρ` to `H`, for `ρ` irreducible and unitary, is unitarily equivalent to `ρ`. The representation
 `π` is arbitrary. -/
-theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inr
+theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompletion_inr [Monoid G] [Group H]
+    {τ : ContRepresentation ℂ H Y} {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ H W}
     (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
     (hirr : ρ.IsTopologicallyIrreducible) (hρ : ρ.IsUnitary)
     {T : τ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H)} (hT : T ≠ 0) :
@@ -193,7 +195,9 @@ theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompleti
 representations `σ` and `τ`, an external tensor product `π ⊠̂ ρ` is unitarily equivalent to `σ ⊠̂ τ`
 exactly when `π` is unitarily equivalent to `σ` and `ρ` to `τ`. Nothing is assumed about `π`
 and `ρ`. -/
-theorem unitarilyEquivalent_externalTensorCompletion_iff
+theorem unitarilyEquivalent_externalTensorCompletion_iff [Group G] [Group H]
+    {σ : ContRepresentation ℂ G X} {τ : ContRepresentation ℂ H Y}
+    {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ H W}
     (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
     (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary) :
     (σ.externalTensorCompletion τ).UnitarilyEquivalent (π.externalTensorCompletion ρ) ↔
