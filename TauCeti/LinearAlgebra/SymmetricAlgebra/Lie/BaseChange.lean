@@ -27,8 +27,13 @@ Consequently an invariant polynomial function `p` on `A ⊗[R] M` can be pushed 
 for example for a retraction of a field extension, this descends statements about the existence of
 invariant functions with prescribed values from an algebraically closed field to the ground field.
 
+For an arbitrary Lie module `M`, the canonical isomorphism `A ⊗[R] S(M) ≃ S(A ⊗[R] M)` is likewise
+equivariant (`TauCeti.SymmetricAlgebra.lieModuleDerivation_scalarTensorBialgEquiv_tmul`).
+
 ## Main results
 
+* `TauCeti.SymmetricAlgebra.lieModuleDerivation_scalarTensorBialgEquiv_tmul`: equivariance of
+  `A ⊗[R] S(M) ≃ S(A ⊗[R] M)`.
 * `TauCeti.SymmetricAlgebra.lieModuleDerivation_dualBaseChangeEquiv`: equivariance of
   `SymmetricAlgebra.dualBaseChangeEquiv`.
 * `TauCeti.SymmetricAlgebra.exists_mem_lieInvariants_lift_eval_eq`: descent of invariants along a
@@ -38,6 +43,36 @@ invariant functions with prescribed values from an algebraically closed field to
 public section
 
 open TensorProduct Module TauCeti.Module.Dual TauCeti.SymmetricAlgebra
+
+namespace TauCeti.SymmetricAlgebra
+
+variable {k L M : Type*} (A : Type*) [CommRing k] [CommRing A] [Algebra k A] [LieRing L]
+  [LieAlgebra k L] [AddCommGroup M] [Module k M] [LieRingModule L M] [LieModule k L M]
+
+/-- The canonical isomorphism `A ⊗ S(M) ≃ S(A ⊗ M)` intertwines the action of `y : L` on `S(M)`,
+extended to `A ⊗ S(M)` and multiplied by `a`, with the action of `a ⊗ y`. -/
+@[simp]
+theorem lieModuleDerivation_scalarTensorBialgEquiv_tmul (a b : A) (y : L)
+    (p : SymmetricAlgebra k M) :
+    lieModuleDerivation A (A ⊗[k] L) (A ⊗[k] M) (a ⊗ₜ y)
+        (SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (b ⊗ₜ p)) =
+      SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)
+        ((a * b) ⊗ₜ lieModuleDerivation k L M y p) := by
+  let e := SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (M := M)
+  have he (z) : e.toAlgEquiv.symm (e z) = z := by simp [AlgEquiv.symm_apply_eq]
+  have h : lieModuleDerivation A (A ⊗[k] L) (A ⊗[k] M) (a ⊗ₜ y) =
+      a • ((lieModuleDerivation k L M y).baseChange A).conjAlgEquiv e.toAlgEquiv := by
+    refine SymmetricAlgebra.derivation_ext fun x ↦ ?_
+    induction x with
+    | tmul c m =>
+      rw [← SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι, _root_.smul_apply,
+        Derivation.conjAlgEquiv_apply, he]
+      simp [e, ← map_smul, TensorProduct.smul_tmul']
+    | add x x' hx hx' => simp only [map_add, hx, hx']
+  rw [h, _root_.smul_apply, Derivation.conjAlgEquiv_apply, he]
+  simp [e, ← map_smul, TensorProduct.smul_tmul']
+
+end TauCeti.SymmetricAlgebra
 
 variable {R L M : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]

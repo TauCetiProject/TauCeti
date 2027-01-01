@@ -141,7 +141,7 @@ theorem symmetricAlgebraMapIso_baseChange_projection
         (symmetricAlgebraMapIso R e).hom := by
   -- The reduction to graded maps follows `Proj.symmetricAlgebraParameterMap_baseChangeProjection`
   -- in `SymmetricAlgebra/ParameterMap.lean`; the graded identity is the naturality theorem
-  -- `LinearMap.scalarTensorBialgEquiv_comp_map`.
+  -- `LinearMap.map_baseChange_scalarTensorBialgEquiv_tmul`.
   rw [symmetricAlgebraBaseChangeIso_hom_fst,
     symmetricAlgebraBaseChangeIso_hom_fst_assoc]
   simp only [← Category.assoc, symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection]
@@ -149,9 +149,7 @@ theorem symmetricAlgebraMapIso_baseChange_projection
   apply map_congr
   apply GradedRingHom.ext
   intro x
-  simpa [TauCeti.GradedAlgebra.baseChangeMap_apply] using
-    (AlgHom.congr_fun (e.toLinearMap.scalarTensorBialgEquiv_comp_map (S := S))
-      (1 ⊗ₜ[R] x)).symm
+  simp [TauCeti.GradedAlgebra.baseChangeMap_apply]
 
 /-- The parameter projection of the comparison is the coefficient structure morphism. -/
 @[reassoc (attr := simp)]

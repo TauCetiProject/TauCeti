@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 public import TauCeti.RepresentationTheory.LieHom
+import TauCeti.RepresentationTheory.Continuous.GFinite.TensorProduct
 public import Mathlib.LinearAlgebra.Complex.Module
 
 /-!
@@ -25,9 +27,12 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 
 ## Main results
 
+* `TauCeti.Lie.complexAd_eq_baseChange`: `complexAd` as a representation obtained by extension of
+  scalars.
 * `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
   `tangentAd g` of `𝔤₀`.
 * `TauCeti.Lie.instIsTrivialComplexAd`: a commutative Lie group acts trivially.
+* `TauCeti.Lie.isContinuousGFinite_complexAd`: the action is continuous and locally finite.
 -/
 
 public section
@@ -52,6 +57,13 @@ extension of scalars of the adjoint representation. -/
 def complexAd : @Representation ℂ G (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ _
     LieRing.toAddCommGroup.toAddCommMonoid LieAlgebra.toModule :=
   Representation.baseChange ℂ (adjointRepresentation ℝ I G)
+
+variable (I G) in
+/-- The complexified adjoint representation is the extension of scalars of the adjoint
+representation. -/
+theorem complexAd_eq_baseChange :
+    complexAd I G = Representation.baseChange ℂ (adjointRepresentation ℝ I G) :=
+  (rfl)
 
 @[simp]
 theorem complexAd_tmul (g : G) (c : ℂ) (Y : GroupLieAlgebra I G) :
@@ -93,5 +105,15 @@ theorem toLieHom_complexAd_includeRight (g : G) (Y : GroupLieAlgebra I G) :
 /-- The complexified adjoint representation of a commutative Lie group is trivial. -/
 instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial :=
   Representation.IsTrivial.baseChange (adjointRepresentation ℝ I G)
+
+variable (I G) in
+/-- The complexified adjoint representation of `G` is continuous and locally finite. -/
+theorem isContinuousGFinite_complexAd [FiniteDimensional ℝ E] :
+    Representation.IsContinuousGFinite (complexAd I G) := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  rw [complexAd_eq_baseChange]
+  exact (Representation.IsContinuousGFinite.of_continuous_apply
+    (fun X ↦ continuous_adjointRepresentation_apply.comp (Continuous.prodMk_left X))
+    fun _ ↦ .of_finiteDimensional _).baseChange Complex.continuous_ofReal
 
 end TauCeti.Lie
