@@ -36,8 +36,9 @@ geodesic only after division of the times by the distance between its endpoints.
 
 * `Metric.quasiGeodesicOnWith_univ` and `Metric.quasiGeodesicOnWith_Ici_zero_iff`: lines and rays
   as quasi-isometric embeddings of the space of times and of `ℝ≥0`.
-* `Metric.quasiGeodesicOnWith_one_zero_iff`: the `(1, 0)`-quasi-geodesics are the isometric
-  embeddings.
+* `Metric.quasiGeodesicOnWith_one_zero_iff` and `Metric.quasiGeodesicOnWith_one_zero_iff_dist_eq`:
+  the `(1, 0)`-quasi-geodesics are the isometric embeddings, that is, the maps that preserve the
+  distances between times.
 * `Metric.QuasiIsometricEmbeddingWith.comp_quasiGeodesicOnWith`: quasi-isometric embeddings map
   quasi-geodesics to quasi-geodesics.
 * `TauCeti.IsGeodesicSegment.quasiGeodesicOnWith_comp_div` and
@@ -73,6 +74,7 @@ theorem quasiGeodesicOnWith_iff_domRestrict :
     QuasiGeodesicOnWith L C γ s ↔ QuasiIsometricEmbeddingWith L C (s.domRestrict γ) := .rfl
 
 /-- Quasi-geodesics in terms of the two bounds on distances. -/
+@[grind =]
 theorem quasiGeodesicOnWith_iff : QuasiGeodesicOnWith L C γ s ↔ 1 ≤ L ∧ 0 ≤ C ∧
     ∀ a ∈ s, ∀ b ∈ s, dist (γ a) (γ b) ≤ L * dist a b + C ∧
       L⁻¹ * dist a b - C ≤ dist (γ a) (γ b) := by
@@ -100,8 +102,9 @@ theorem le_dist (h : QuasiGeodesicOnWith L C γ s) {a b : T} (ha : a ∈ s) (hb 
 
 /-- The lower bound for a quasi-geodesic, solved for the distance between the times. -/
 theorem dist_le_mul (h : QuasiGeodesicOnWith L C γ s) {a b : T} (ha : a ∈ s) (hb : b ∈ s) :
-    dist a b ≤ L * (dist (γ a) (γ b) + C) :=
-  (quasiGeodesicOnWith_iff_domRestrict.1 h).dist_le_mul ⟨a, ha⟩ ⟨b, hb⟩
+    dist a b ≤ L * (dist (γ a) (γ b) + C) := by
+  simpa only [domRestrict_apply, Subtype.dist_eq] using
+    (quasiGeodesicOnWith_iff_domRestrict.1 h).dist_le_mul ⟨a, ha⟩ ⟨b, hb⟩
 
 end QuasiGeodesicOnWith
 
@@ -126,6 +129,17 @@ theorem quasiGeodesicOnWith_one_zero_iff :
     QuasiGeodesicOnWith 1 0 γ s ↔ Isometry (s.domRestrict γ) :=
   quasiGeodesicOnWith_iff_domRestrict.trans quasiIsometricEmbeddingWith_one_zero_iff
 
+/-- The `(1, 0)`-quasi-geodesics on `s` are the maps that preserve the distances between the times
+in `s`. -/
+theorem quasiGeodesicOnWith_one_zero_iff_dist_eq :
+    QuasiGeodesicOnWith 1 0 γ s ↔ ∀ a ∈ s, ∀ b ∈ s, dist (γ a) (γ b) = dist a b := by
+  simp [quasiGeodesicOnWith_one_zero_iff, isometry_iff_dist_eq, Subtype.dist_eq]
+
+/-- The distance between two points of a geodesic is the distance between their times. -/
+theorem QuasiGeodesicOnWith.dist_eq (h : QuasiGeodesicOnWith 1 0 γ s) {a b : T} (ha : a ∈ s)
+    (hb : b ∈ s) : dist (γ a) (γ b) = dist a b :=
+  quasiGeodesicOnWith_one_zero_iff_dist_eq.1 h a ha b hb
+
 /-! ### Change of the constants, the times and the map -/
 
 namespace QuasiGeodesicOnWith
@@ -147,7 +161,7 @@ theorem weaken (h : QuasiGeodesicOnWith L C γ s) (hLM : L ≤ M) (hCD : C ≤ D
 theorem of_dist_le (h : QuasiGeodesicOnWith L C γ s) (hE : 0 ≤ E)
     (hγ : ∀ a ∈ s, dist (γ a) (γ' a) ≤ E) : QuasiGeodesicOnWith L (C + 2 * E) γ' s :=
   quasiGeodesicOnWith_iff_domRestrict.2 <| (quasiGeodesicOnWith_iff_domRestrict.1 h).of_closeWith
-    (closeWith_iff.2 fun a ↦ hγ a a.property) hE
+    (closeWith_iff.2 fun a ↦ by simpa only [domRestrict_apply] using hγ a a.property) hE
 
 /-- Being a quasi-geodesic on `s` depends only on the values on `s`. -/
 theorem congr (h : QuasiGeodesicOnWith L C γ s) (hγ : EqOn γ γ' s) :
@@ -191,20 +205,19 @@ from `x` to `y`, then `t ↦ γ (t / d)` is a geodesic on `[0, d]`. -/
 theorem TauCeti.IsGeodesicSegment.quasiGeodesicOnWith_comp_div
     (h : TauCeti.IsGeodesicSegment γ x y) :
     QuasiGeodesicOnWith 1 0 (fun t ↦ γ (t / dist x y)) (Icc 0 (dist x y)) :=
-  quasiGeodesicOnWith_one_zero_iff.2 <| .of_dist_eq fun s t ↦ h.dist_apply_div s.property t.property
+  quasiGeodesicOnWith_one_zero_iff_dist_eq.2 fun s hs t ht ↦ by
+    rw [h.dist_apply_div hs ht, Real.dist_eq]
 
 /-- A geodesic on `[a, b]`, parametrized affinely on `[0, 1]`, is a geodesic segment. -/
 theorem Metric.QuasiGeodesicOnWith.isGeodesicSegment_comp_lineMap
     (h : QuasiGeodesicOnWith 1 0 γ (Icc a b)) (hab : a ≤ b) :
     TauCeti.IsGeodesicSegment (γ ∘ AffineMap.lineMap a b) (γ a) (γ b) := by
-  have hd {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) : dist (γ s) (γ t) = dist s t :=
-    (quasiGeodesicOnWith_one_zero_iff.1 h).dist_eq ⟨s, hs⟩ ⟨t, ht⟩
   have ha := left_mem_Icc.2 hab
   have hb := right_mem_Icc.2 hab
   have hmem := (convex_Icc (𝕜 := ℝ) a b).mapsTo_lineMap ha hb
   refine ⟨by simp, by simp, fun s hs t ht ↦ ?_⟩
-  rw [Function.comp_apply, Function.comp_apply, hd (hmem hs) (hmem ht), hd ha hb,
-    dist_lineMap_lineMap, Real.dist_eq]
+  rw [Function.comp_apply, Function.comp_apply, h.dist_eq (hmem hs) (hmem ht),
+    h.dist_eq ha hb, dist_lineMap_lineMap, Real.dist_eq]
 
 /-- A geodesic segment from `x` to `y`, with its parametrization on `[0, 1]`, is an
 `(L, C)`-quasi-geodesic exactly when `1 ≤ L`, `0 ≤ C` and the distance from `x` to `y` lies between
