@@ -119,7 +119,7 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E] [NormedS
 
 /-- The moment norm of the sum of two independent real signs with the same vector
 coefficient is `2 ^ (1 - 1 / p) * ‖x‖` for `p ≠ 0`, with value `2 * ‖x‖` at infinity. -/
-theorem eLpNorm_sum_const_fin_two (hi : iIndepFun r μ)
+theorem eLpNorm_sum_smul_const_fin_two_of_rademacherMeasure (hi : iIndepFun r μ)
     (hr : ∀ i, HasLaw (r i) rademacherMeasure μ) (x : E) (hp : p ≠ 0) :
     eLpNorm (fun ω ↦ ∑ j, r j ω • x) p μ =
       ENNReal.ofReal ((2 : ℝ) ^ (1 - 1 / p.toReal) * ‖x‖) := by
@@ -156,7 +156,7 @@ theorem eLpNorm_smul_eq_two_rpow_mul_eLpNorm_sum_of_rademacherMeasure
   have hx : ∀ᵐ ω ∂μ, ‖r i ω • x‖ = ‖x‖ :=
     (hr i).ae_norm_eq_one_of_rademacherMeasure.mono fun ω hω ↦ by simp [norm_smul, hω]
   rw [eLpNorm_eq_ofReal_of_ae_norm_eq (hm i) hx hp (IsProbabilityMeasure.ne_zero μ),
-    hi.eLpNorm_sum_const_fin_two hr x hp]
+    hi.eLpNorm_sum_smul_const_fin_two_of_rademacherMeasure hr x hp]
   simp only [measure_univ, ENNReal.one_rpow, mul_one, ENNReal.ofReal_mul' (norm_nonneg x),
     ← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat, ← mul_assoc]
   rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]

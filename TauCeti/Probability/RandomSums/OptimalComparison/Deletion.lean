@@ -28,10 +28,10 @@ terms are symmetric, as shown in `TauCeti.Probability.Distributions.Rademacher.R
 
 public section
 
-open MeasureTheory TauCeti.Probability
+open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
 
-namespace ProbabilityTheory.iIndepFun
+namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ≥0∞}
 
@@ -89,4 +89,4 @@ theorem forall_eLpNorm_finsetSum_le_mul_iff [IsProbabilityMeasure μ]
       (fun i _ ↦ hm i) (fun i _ ↦ hs i) (Finset.subset_univ s) p).trans
         (mul_le_mul_left h _)
 
-end ProbabilityTheory.iIndepFun
+end TauCeti
