@@ -79,12 +79,13 @@ theorem disjoint_skewAdjointSubalgebra_selfAdjointSubmodule (L : LieSubalgebra R
 skew-adjoint and self-adjoint parts. -/
 theorem skewAdjointSubalgebra_sup_selfAdjointSubmodule (hL : ∀ X ∈ L, star X ∈ L) :
     L.skewAdjointSubalgebra.toSubmodule ⊔ L.selfAdjointSubmodule = L.toSubmodule := by
-  refine le_antisymm (sup_le (fun _ h ↦ h.1) (fun _ h ↦ h.1)) fun X hX ↦ ?_
+  refine le_antisymm (sup_le (fun _ h ↦ (mem_skewAdjointSubalgebra.mp h).1)
+    (fun _ h ↦ (mem_selfAdjointSubmodule.mp h).1)) fun X hX ↦ ?_
   have hs := hL X hX
   rw [← StarModule.selfAdjointPart_add_skewAdjointPart R X, add_comm]
-  refine Submodule.add_mem_sup ⟨?_, TauCeti.skewAdjoint.mem_lieSubalgebra.mpr
-    (skewAdjointPart R X).property⟩
-    ⟨?_, (selfAdjointPart R X).property⟩
+  refine Submodule.add_mem_sup
+    (mem_skewAdjointSubalgebra.mpr ⟨?_, skewAdjoint.mem_iff.mp (skewAdjointPart R X).property⟩)
+    (mem_selfAdjointSubmodule.mpr ⟨?_, (selfAdjointPart R X).property⟩)
   · rw [skewAdjointPart_apply_coe]
     exact L.smul_mem _ (L.sub_mem hX hs)
   · rw [selfAdjointPart_apply_coe]
@@ -100,9 +101,9 @@ def skewAdjointProdSelfAdjointEquiv (hL : ∀ X ∈ L, star X ∈ L) :
 @[simp]
 theorem coe_skewAdjointProdSelfAdjointEquiv_apply (hL : ∀ X ∈ L, star X ∈ L)
     (p : L.skewAdjointSubalgebra.toSubmodule × L.selfAdjointSubmodule) :
-    (skewAdjointProdSelfAdjointEquiv hL p : A) = (p.1 : A) + (p.2 : A) :=
-  Submodule.coe_prodEquivSupOfDisjoint_apply _ _
-    L.disjoint_skewAdjointSubalgebra_selfAdjointSubmodule p
+    (skewAdjointProdSelfAdjointEquiv hL p : A) = (p.1 : A) + (p.2 : A) := by
+  rw [skewAdjointProdSelfAdjointEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_prodEquivSupOfDisjoint_apply]
 
 @[simp]
 theorem coe_skewAdjointProdSelfAdjointEquiv_symm_apply_fst (hL : ∀ X ∈ L, star X ∈ L)

@@ -121,13 +121,19 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_star_mem (hG : ∀ g ∈ G, 
     {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) :
     ∃! p : Matrix m m ℝ × Matrix m m ℝ, (p.1 ∈ G.linearLieAlgebra ∧ p.1.IsSymm) ∧
       (p.2 ∈ G.linearLieAlgebra ∧ p.2ᵀ = -p.2) ∧ X = p.1 + p.2 := by
+  have hskew (Y : Matrix m m ℝ) :
+      Y ∈ G.linearLieSubalgebra.skewAdjointSubalgebra ↔ Y ∈ G.linearLieAlgebra ∧ Yᵀ = -Y := by
+    rw [LieSubalgebra.mem_skewAdjointSubalgebra, mem_linearLieSubalgebra_iff,
+      star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+  have hsymm (Y : Matrix m m ℝ) :
+      Y ∈ G.linearLieSubalgebra.selfAdjointSubmodule ↔ Y ∈ G.linearLieAlgebra ∧ Y.IsSymm := by
+    rw [LieSubalgebra.mem_selfAdjointSubmodule, mem_linearLieSubalgebra_iff,
+      ← isHermitian_iff_isSelfAdjoint, isHermitian_iff_isSymm]
   refine ((Equiv.prodComm _ _).existsUnique_congr fun p ↦ ?_).1
     (LieSubalgebra.existsUnique_add_skewAdjoint_selfAdjoint
       (fun _ h ↦ star_mem_linearLieSubalgebra hG h) (mem_linearLieSubalgebra_iff.2 hX))
-  rw [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap, LieSubalgebra.mem_skewAdjointSubalgebra,
-    LieSubalgebra.mem_selfAdjointSubmodule, mem_linearLieSubalgebra_iff,
-    mem_linearLieSubalgebra_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-    ← isHermitian_iff_isSelfAdjoint, isHermitian_iff_isSymm, add_comm, and_left_comm]
+  simp only [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap, hskew, hsymm]
+  rw [add_comm p.1 p.2, and_left_comm]
 
 /-- The Lie algebra of a transpose-stable subgroup of `GL m ℝ` is stable under transposition. For
 the `ℓ∞` operator norm on matrices this is `Subgroup.transpose_mem_linearLieSubalgebra`; here the
