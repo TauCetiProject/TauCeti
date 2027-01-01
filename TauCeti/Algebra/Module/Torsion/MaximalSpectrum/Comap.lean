@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.Algebra.Module.Torsion.MaximalSpectrum.Basic
 import Mathlib.LinearAlgebra.DFinsupp
-import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Localizing a locally finite module along an algebra map
@@ -20,7 +18,7 @@ Igusa variety, acted on by a Hecke algebra `R` and by a subalgebra `A` of it. Th
 the localizations of `M` at maximal ideals of `A` and of `R`.
 
 * A maximal ideal `𝔐` of `R` at which `M` does not vanish has finite residue field
-  (`MaximalSpectrum.finite_quotient_of_primaryComponent_ne_bot`), so its contraction `𝔐 ∩ A` is a
+  (`MaximalSpectrum.finite_quotient_of_primaryComponent_ne_bot`), and its contraction `𝔐 ∩ A` is a
   maximal ideal of `A`.
 * For a maximal ideal `𝔪` of `A`, the localization `M_𝔪` is the direct sum of the localizations
   `M_𝔐` over the maximal ideals `𝔐` of `R` with `𝔐 ∩ A = 𝔪`. Concretely, the direct sum of the
@@ -34,7 +32,8 @@ The last two statements hold for any module that is the sum of its primary compo
 maximal ideals of `R` and of `A`, which is the case for a union of finite submodules
 (`MaximalSpectrum.iSup_primaryComponent_eq_top_of_finite`). Some such hypothesis is needed: for
 `A = 𝔽_ℓ` and `M = R = 𝔽_ℓ[U, U⁻¹]`, every component `Γ_𝔐(M)` is zero, while the localization of
-`M` at the zero ideal of `A` is `M`. The vanishing criterion only needs the hypothesis over `A`.
+`M` at the zero ideal of `A` is `M`. The maximality of `𝔐 ∩ A` and the vanishing criterion only
+need the hypothesis over `A`.
 
 ## Main results
 
@@ -43,13 +42,15 @@ maximal ideals of `R` and of `A`, which is the case for a union of finite submod
   the `Γ_𝔐(M)` with `𝔪` contained in the contraction of `𝔐`.
 * `Ideal.primaryComponent_eq_restrictScalars_iSup_comap_eq`: for a maximal ideal `𝔪`, it is the
   sum of the `Γ_𝔐(M)` over the maximal ideals `𝔐` with `𝔐 ∩ A = 𝔪`.
-* `MaximalSpectrum.isMaximal_comap_of_primaryComponent_ne_bot`: for a union of finite submodules,
-  the contraction of a maximal ideal with nonzero component is maximal.
+* `MaximalSpectrum.isMaximal_comap_of_primaryComponent_ne_bot`: for a module that is the sum of its
+  primary components over `A`, the contraction of a maximal ideal of `R` with nonzero component is
+  maximal.
 * `MaximalSpectrum.bijective_comp_coeLinearMap_primaryComponent`: every localization map at `𝔪`
   is bijective on the direct sum of the `Γ_𝔐(M)` with `𝔐 ∩ A = 𝔪`, and
-  `MaximalSpectrum.directSumEquivLocalizedModule` is the resulting isomorphism.
-* `MaximalSpectrum.directSumEquivLocalizedModule_symm_mk_apply`: this isomorphism is natural,
-  since, composed with `Γ_𝔐(M) ≅ M_𝔐`, its inverse is the map `M_𝔪 → M_𝔐` on each summand.
+  `MaximalSpectrum.directSumPrimaryComponentEquivLocalizedModule` is the resulting isomorphism.
+* `MaximalSpectrum.directSumPrimaryComponentEquivLocalizedModule_symm_mk_apply`: this isomorphism is
+  natural, since, composed with `Γ_𝔐(M) ≅ M_𝔐`, its inverse is the map `M_𝔪 → M_𝔐` on each
+  summand.
 * `MaximalSpectrum.localizedModuleEquivDirectSum`: the natural isomorphism `M_𝔪 ≅ ⨁ M_𝔐` over the
   maximal ideals `𝔐` with `𝔐 ∩ A = 𝔪`, which sends `x / 1` to `x / 1` in every summand.
 * `MaximalSpectrum.subsingleton_localizedModule_iff_forall_comap_eq`: `M_𝔪 = 0` if and only if
@@ -83,21 +84,6 @@ theorem Ideal.primaryComponent_eq_restrictScalars_iSup_comap
   rw [← Ideal.restrictScalars_primaryComponent_map (S := R) 𝔪,
     Ideal.primaryComponent_eq_iSup_maximalSpectrum h]
   simp_rw [Ideal.map_le_iff_le_comap]
-
-namespace MaximalSpectrum
-
-omit [Module A M] [IsScalarTower A R M] in
-/-- **For a union of finite submodules, the contraction of a maximal ideal `𝔐` with
-`Γ_𝔐(M) ≠ 0` is maximal.** -/
-theorem isMaximal_comap_of_primaryComponent_ne_bot (hM : ∀ x : M, Finite (R ∙ x))
-    {𝔐 : MaximalSpectrum R} (h : 𝔐.asIdeal.primaryComponent M ≠ ⊥) :
-    (𝔐.asIdeal.comap (algebraMap A R)).IsMaximal := by
-  have := finite_quotient_of_primaryComponent_ne_bot hM h
-  have : Finite (A ⧸ 𝔐.asIdeal.comap (algebraMap A R)) :=
-    .of_injective _ (Ideal.quotientMap_injective (I := 𝔐.asIdeal) (f := algebraMap A R))
-  exact Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain _)
-
-end MaximalSpectrum
 
 /-- **For a module that is the sum of its primary components at the maximal ideals of `R`, the
 primary component at a maximal ideal `𝔪` of `A` is the sum of the components `Γ_𝔐(M)` over the
@@ -146,7 +132,7 @@ theorem bijective_comp_coeLinearMap_primaryComponent
 components at the maximal ideals of both `R` and `A` is the direct sum of the components
 `Γ_𝔐(M)` over the maximal ideals `𝔐` of `R` with `𝔐 ∩ A = 𝔪`.** Each `Γ_𝔐(M)` is the
 localization at `𝔐` (`primaryComponentEquivLocalizedModule`). -/
-noncomputable def directSumEquivLocalizedModule
+noncomputable def directSumPrimaryComponentEquivLocalizedModule
     (hR : ⨆ 𝔐 : MaximalSpectrum R, 𝔐.asIdeal.primaryComponent M = ⊤)
     (hA : ⨆ 𝔪 : MaximalSpectrum A, 𝔪.asIdeal.primaryComponent M = ⊤) (𝔪 : MaximalSpectrum A)
     [DecidableEq {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal}] :
@@ -155,41 +141,44 @@ noncomputable def directSumEquivLocalizedModule
   .ofBijective _
     (bijective_comp_coeLinearMap_primaryComponent hR hA 𝔪 (LocalizedModule.mkLinearMap _ M))
 
-/-- The isomorphism `directSumEquivLocalizedModule` sends a family to the image of its
-sum in `M_𝔪`. -/
-theorem directSumEquivLocalizedModule_apply
+/-- The isomorphism `directSumPrimaryComponentEquivLocalizedModule` sends a family to the image of
+its sum in `M_𝔪`. -/
+theorem directSumPrimaryComponentEquivLocalizedModule_apply
     (hR : ⨆ 𝔐 : MaximalSpectrum R, 𝔐.asIdeal.primaryComponent M = ⊤)
     (hA : ⨆ 𝔪 : MaximalSpectrum A, 𝔪.asIdeal.primaryComponent M = ⊤) (𝔪 : MaximalSpectrum A)
     [DecidableEq {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal}]
     (y : DirectSum {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal}
       fun 𝔐 ↦ 𝔐.val.asIdeal.primaryComponent M) :
-    directSumEquivLocalizedModule hR hA 𝔪 y =
+    directSumPrimaryComponentEquivLocalizedModule hR hA 𝔪 y =
       LocalizedModule.mk (DirectSum.coeLinearMap (fun 𝔐 : {𝔐 : MaximalSpectrum R //
         𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal} ↦ 𝔐.val.asIdeal.primaryComponent M) y) 1 := by
-  rw [directSumEquivLocalizedModule, LinearEquiv.ofBijective_apply, LinearMap.comp_apply,
-    LinearMap.restrictScalars_apply, LocalizedModule.mkLinearMap_apply]
+  rw [directSumPrimaryComponentEquivLocalizedModule, LinearEquiv.ofBijective_apply,
+    LinearMap.comp_apply, LinearMap.restrictScalars_apply, LocalizedModule.mkLinearMap_apply]
 
 @[simp]
-theorem directSumEquivLocalizedModule_of
+theorem directSumPrimaryComponentEquivLocalizedModule_of
     (hR : ⨆ 𝔐 : MaximalSpectrum R, 𝔐.asIdeal.primaryComponent M = ⊤)
     (hA : ⨆ 𝔪 : MaximalSpectrum A, 𝔪.asIdeal.primaryComponent M = ⊤) (𝔪 : MaximalSpectrum A)
     [DecidableEq {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal}]
     (𝔐 : {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal})
     (x : 𝔐.val.asIdeal.primaryComponent M) :
-    directSumEquivLocalizedModule hR hA 𝔪 (DirectSum.of _ 𝔐 x) = LocalizedModule.mk (x : M) 1 := by
-  rw [directSumEquivLocalizedModule_apply, DirectSum.coeLinearMap_of]
+    directSumPrimaryComponentEquivLocalizedModule hR hA 𝔪 (DirectSum.of _ 𝔐 x) =
+      LocalizedModule.mk (x : M) 1 := by
+  rw [directSumPrimaryComponentEquivLocalizedModule_apply, DirectSum.coeLinearMap_of]
 
-/-- **The isomorphism `directSumEquivLocalizedModule` is the natural map `M_𝔪 → ⨁ M_𝔐`.** For a
-maximal ideal `𝔐` of `R` over `𝔪`, the `𝔐`-component of the image of `x / 1 ∈ M_𝔪` is the
-element of `Γ_𝔐(M)` that `primaryComponentEquivLocalizedModule` sends to `x / 1 ∈ M_𝔐`. The
-resulting `A`-linear map `M_𝔪 → M_𝔐` is therefore the one induced by localization, the unique
-`A`-linear map sending `x / 1` to `x / 1` (`IsLocalizedModule.ext`). -/
-theorem directSumEquivLocalizedModule_symm_mk_apply
+/-- **The inverse of `directSumPrimaryComponentEquivLocalizedModule`, composed with the
+isomorphisms `Γ_𝔐(M) ≅ M_𝔐`, is the natural map `M_𝔪 → ⨁ M_𝔐`.** For a maximal ideal `𝔐` of `R`
+over `𝔪`, the `𝔐`-component of the image of `x / 1 ∈ M_𝔪` under this inverse is the element of
+`Γ_𝔐(M)` that `primaryComponentEquivLocalizedModule` sends to `x / 1 ∈ M_𝔐`. The resulting
+`A`-linear map `M_𝔪 → M_𝔐` is therefore the one induced by localization, the unique `A`-linear map
+sending `x / 1` to `x / 1` (`IsLocalizedModule.ext`). The composite isomorphism is
+`localizedModuleEquivDirectSum`. -/
+theorem directSumPrimaryComponentEquivLocalizedModule_symm_mk_apply
     (hR : ⨆ 𝔐 : MaximalSpectrum R, 𝔐.asIdeal.primaryComponent M = ⊤)
     (hA : ⨆ 𝔪 : MaximalSpectrum A, 𝔪.asIdeal.primaryComponent M = ⊤) (𝔪 : MaximalSpectrum A)
     [DecidableEq {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal}]
     (𝔐 : {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal}) (x : M) :
-    (directSumEquivLocalizedModule hR hA 𝔪).symm (LocalizedModule.mk x 1) 𝔐 =
+    (directSumPrimaryComponentEquivLocalizedModule hR hA 𝔪).symm (LocalizedModule.mk x 1) 𝔐 =
       (primaryComponentEquivLocalizedModule hR 𝔐.val).symm (LocalizedModule.mk x 1) := by
   rw [LinearEquiv.eq_symm_apply]
   set c := DirectSum.coeLinearMap fun 𝔐 : {𝔐 : MaximalSpectrum R //
@@ -208,9 +197,10 @@ theorem directSumEquivLocalizedModule_symm_mk_apply
       exact map_eq_zero_of_mem_iSup_primaryComponent_ne 𝔐.val f
         (mem_iSup_of_mem 𝔑.val (mem_iSup_of_mem (Subtype.coe_ne_coe.mpr h) w.property))
     | add z z' hz hz' => rw [map_add, map_add, hz, hz', DirectSum.add_apply, coe_add, map_add]
-  obtain ⟨y, hy⟩ := (directSumEquivLocalizedModule hR hA 𝔪).surjective (LocalizedModule.mk x 1)
+  obtain ⟨y, hy⟩ :=
+    (directSumPrimaryComponentEquivLocalizedModule hR hA 𝔪).surjective (LocalizedModule.mk x 1)
   rw [← hy, LinearEquiv.symm_apply_apply]
-  rw [directSumEquivLocalizedModule_apply, ← LocalizedModule.mkLinearMap_apply,
+  rw [directSumPrimaryComponentEquivLocalizedModule_apply, ← LocalizedModule.mkLinearMap_apply,
     ← LocalizedModule.mkLinearMap_apply _ _ x,
     IsLocalizedModule.eq_iff_exists 𝔪.asIdeal.primeCompl] at hy
   obtain ⟨t, ht⟩ := hy
@@ -234,8 +224,9 @@ noncomputable def localizedModuleEquivDirectSum
         fun 𝔐 ↦ LocalizedModule 𝔐.val.asIdeal.primeCompl M :=
   letI := Classical.decEq
     {𝔐 : MaximalSpectrum R // 𝔐.asIdeal.comap (algebraMap A R) = 𝔪.asIdeal}
-  (directSumEquivLocalizedModule hR hA 𝔪).symm ≪≫ₗ DirectSum.congrLinearEquiv fun 𝔐 ↦
-    (primaryComponentEquivLocalizedModule hR 𝔐.val).restrictScalars A
+  (directSumPrimaryComponentEquivLocalizedModule hR hA 𝔪).symm ≪≫ₗ
+    DirectSum.congrLinearEquiv fun 𝔐 ↦
+      (primaryComponentEquivLocalizedModule hR 𝔐.val).restrictScalars A
 
 @[simp]
 theorem localizedModuleEquivDirectSum_mk_apply
@@ -245,8 +236,8 @@ theorem localizedModuleEquivDirectSum_mk_apply
     localizedModuleEquivDirectSum hR hA 𝔪 (LocalizedModule.mk x 1) 𝔐 =
       LocalizedModule.mk x 1 := by
   rw [localizedModuleEquivDirectSum, LinearEquiv.trans_apply, DirectSum.coe_congrLinearEquiv,
-    DirectSum.lmap_apply, directSumEquivLocalizedModule_symm_mk_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.restrictScalars_apply, LinearEquiv.apply_symm_apply]
+    DirectSum.lmap_apply, directSumPrimaryComponentEquivLocalizedModule_symm_mk_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, LinearEquiv.apply_symm_apply]
 
 end MaximalSpectrum
 
@@ -257,6 +248,26 @@ section AddCommMonoid
 variable [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower A R M]
 
 namespace MaximalSpectrum
+
+/-- **For a module that is the sum of its primary components at the maximal ideals of `A`, the
+contraction to `A` of a maximal ideal `𝔐` of `R` with `Γ_𝔐(M) ≠ 0` is maximal.** The hypothesis
+holds for a union of finite submodules (`iSup_primaryComponent_eq_top_of_finite`). -/
+theorem isMaximal_comap_of_primaryComponent_ne_bot
+    (hA : ⨆ 𝔪 : MaximalSpectrum A, 𝔪.asIdeal.primaryComponent M = ⊤) {𝔐 : MaximalSpectrum R}
+    (h : 𝔐.asIdeal.primaryComponent M ≠ ⊥) :
+    (𝔐.asIdeal.comap (algebraMap A R)).IsMaximal := by
+  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp h
+  -- Otherwise no maximal ideal of `A` lies in `𝔐 ∩ A`, so some `s ∉ 𝔐 ∩ A` kills `x`. But `s`
+  -- acts injectively on `Γ_𝔐(M)`.
+  by_contra hmax
+  obtain ⟨s, hs, hsx⟩ := Ideal.exists_notMem_smul_eq_zero_of_mem_iSup_primaryComponent
+    (P := 𝔐.asIdeal.comap (algebraMap A R)) (p := asIdeal) (fun 𝔪 hle ↦ hmax
+      (𝔪.isMaximal.eq_of_le (Ideal.comap_ne_top _ 𝔐.isMaximal.ne_top) hle ▸ 𝔪.isMaximal))
+    (hA ▸ mem_top : x ∈ _)
+  have hunit := Ideal.isUnit_algebraMap_end_primaryComponent (M := M) (mt Ideal.mem_comap.mpr hs)
+  refine hx0 (congrArg Subtype.val (((Module.End.isUnit_iff _).mp hunit).injective
+    (a₁ := ⟨x, hx⟩) (a₂ := 0) (Subtype.ext ?_)))
+  simpa [Module.algebraMap_end_apply] using hsx
 
 /-- **For a module that is the sum of its primary components at the maximal ideals of `A`, the
 localization at a maximal ideal `𝔪` of `A` vanishes exactly when the localization at every
