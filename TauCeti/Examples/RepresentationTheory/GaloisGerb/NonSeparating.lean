@@ -23,12 +23,12 @@ points separate weights and the extension acts on the band by conjugation throug
 `rho.diagonalizablePointsAction`: see `GroupExtension.GerbModule.smul_mem_of_separates`. The split
 gerb used here satisfies the second condition, so the failure comes from non-separation.
 
-* If a field has no primitive third root of unity, then the band with weights `ZMod 3` has only
-  the trivial point.
 * Let `x` be a weight on which every band point is trivial, take any extension of the Galois
   group by the band and a Galois element that moves `x`. The tensor unit, placed in weight `x`,
   has the band acting through the weights, but no lift of this element moves the weight space of
   `x` as required.
+* The field `ℚ(i)` has no primitive third root of unity, so its band with weights `ZMod 3` has
+  only the trivial point.
 * The field `ℚ(i)`, with the nontrivial automorphism acting on `ZMod 3` by `-1` and the split
   gerb, is an instance.
 
