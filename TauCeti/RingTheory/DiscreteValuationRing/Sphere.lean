@@ -23,6 +23,10 @@ The count is purely algebraic and requires neither completeness nor a topology. 
 subtracting the numbers of classes in two successive ideal powers, computed using the third
 isomorphism theorem and the cardinality of the quotient by an ideal power.
 
+The classes in a translate of an ideal power are counted in the same way: for a uniformizer `ϖ`,
+there are `q ^ (r - s)` classes `e` such that `ϖ ^ s` divides `e + c`
+(`TauCeti.card_filter_pow_dvd_out_add`).
+
 ## References
 
 * J.-P. Serre, *Une « formule de masse » pour les extensions totalement ramifiées de degré donné
@@ -59,6 +63,40 @@ theorem ncard_image_quotient_mk_maximalIdeal_pow {s r : ℕ} (hsr : s ≤ r) :
   rw [hcard] at h
   apply Nat.eq_of_mul_eq_mul_right (pow_pos (Nat.card_pos (α := ResidueField A)) s)
   rw [h, ← pow_add, Nat.sub_add_cancel hsr]
+
+omit [Finite (ResidueField A)] in
+/-- For a uniformizer `ϖ`, there are `q ^ (r - s)` classes `e` modulo `𝓂 ^ r` such that `ϖ ^ s`
+divides `e + c`. The assumption `s ≤ r` makes this condition independent of the representative. -/
+theorem card_filter_pow_dvd_out_add {ϖ : A} (hϖ : Irreducible ϖ) {s r : ℕ} (hsr : s ≤ r)
+    [Fintype (A ⧸ maximalIdeal A ^ r)] (c : A)
+    [DecidablePred fun e : A ⧸ maximalIdeal A ^ r ↦ ϖ ^ s ∣ e.out + c] :
+    Finset.card {e : A ⧸ maximalIdeal A ^ r | ϖ ^ s ∣ e.out + c} =
+      Nat.card (ResidueField A) ^ (r - s) := by
+  have hr : Nat.card (ResidueField A) ^ r ≠ 0 := by
+    rw [← IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow]
+    exact Nat.card_pos.ne'
+  obtain rfl | hr0 := eq_or_ne r 0
+  · obtain rfl := Nat.le_zero.1 hsr
+    have : Subsingleton (A ⧸ maximalIdeal A ^ 0) :=
+      Ideal.Quotient.subsingleton_iff.2 (by rw [pow_zero, Ideal.one_eq_top])
+    simp
+  have : Finite (ResidueField A) := Nat.finite_of_card_ne_zero (ne_zero_pow hr0 hr)
+  have hmem (a : A) : ϖ ^ s ∣ a ↔ a ∈ maximalIdeal A ^ s := by
+    rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton]
+  rw [← ncard_image_quotient_mk_maximalIdeal_pow hsr, ← Set.ncard_coe_finset,
+    ← Set.ncard_image_of_injective _ (add_left_injective (Ideal.Quotient.mk _ c))]
+  congr 1
+  ext z
+  simp only [Finset.coe_filter_univ, Set.mem_image, Set.mem_ofPred_eq, hmem, SetLike.mem_coe]
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    exact ⟨_, he, by rw [map_add, Ideal.Quotient.mk_out]⟩
+  · rintro ⟨a, ha, rfl⟩
+    refine ⟨Ideal.Quotient.mk _ (a - c), ?_, by rw [← map_add, sub_add_cancel]⟩
+    have h := Ideal.pow_le_pow_right (I := maximalIdeal A) hsr
+      (Ideal.Quotient.eq.1 (Ideal.Quotient.mk_out (Ideal.Quotient.mk (maximalIdeal A ^ r) (a - c))))
+    convert add_mem h ha using 1
+    ring
 
 /-- There are `q ^ (r - s) - q ^ (r - (s + 1))` classes of valuation exactly `s` modulo
 `𝓂 ^ r`. The assumption `s < r` makes valuation `s` independent of the representative. -/

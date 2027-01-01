@@ -12,6 +12,7 @@ import Mathlib.Data.Finsupp.MonomialOrder
 import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Meeting
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Data.Fin.Basic
 import TauCeti.Order.WellFounded.Injective
 import TauCeti.RingTheory.MvPolynomial.Basic
@@ -30,7 +31,8 @@ dominance-triangular in the monomial symmetric polynomials:
 
 (`TauCeti.exists_hallLittlewood_eq_sum_smul_msymm`). This is the property through which `P_λ`
 is compared with other monic dominance-triangular families, such as the specializations of
-Macdonald's polynomials.
+Macdonald's polynomials. In particular the coefficient of `x^λ` in `P_λ(x; t)` is `1`
+(`TauCeti.coeff_hallLittlewood_self`).
 
 `P_λ(x; t)` is the symmetrization `a_δ⁻¹ ∑_w sgn(w) w(p)` of
 
@@ -301,5 +303,24 @@ theorem exists_hallLittlewood_eq_sum_smul_msymm (t : R) {lam : n.Partition}
     refine sum_congr rfl fun d hd ↦ ?_
     rw [(hc d hd).2.2, smul_sum]
     simp only [Int.cast_smul_eq_zsmul]
+
+/-- **Hall–Littlewood polynomials are monic**: for a decreasing weight `λ`, the coefficient of `x^λ`
+in `P_λ(x; t)` is `1`, over every commutative ring. -/
+theorem coeff_hallLittlewood_self (t : R) {lam : Fin N → ℕ} (hlam : Antitone lam) :
+    (hallLittlewood t lam).coeff (Finsupp.equivFunOnFinite.symm lam) = 1 := by
+  set ν := (YoungDiagram.ofRowLensFin lam hlam).toPartition rfl
+  have hνY : ofPartition ν = YoungDiagram.ofRowLensFin lam hlam := ofPartition_toPartition rfl
+  have hν : ν.parts.card ≤ N := by
+    rw [← YoungDiagram.colLen_zero_ofPartition, hνY]
+    exact YoungDiagram.colLen_zero_ofRowLensFin_le lam hlam
+  have hrow (i : Fin N) : (ofPartition ν).rowLen i = lam i := by
+    rw [hνY, YoungDiagram.rowLen_ofRowLensFin]
+  have hweight : Finsupp.equivFunOnFinite.symm lam = rowLenWeight N (ofPartition ν) := by
+    ext i
+    simp [hrow]
+  obtain ⟨c, -, hc, h⟩ := exists_hallLittlewood_eq_sum_smul_msymm t hν
+  simp only [hrow] at h
+  rw [h, hweight, coeff_sum_smul_msymm R c (degree_rowLenWeight_ofPartition ν hν),
+    weightPartition_rowLenWeight ν hν, hc]
 
 end TauCeti
