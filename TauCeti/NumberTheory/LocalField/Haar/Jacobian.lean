@@ -89,8 +89,8 @@ theorem lintegral_normalizedAbsoluteValue_det_eq_addHaar_image (hs : MeasurableS
     ∫⁻ x in s, ((normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ≥0) : ℝ≥0∞)
       ∂μ = μ (f '' s) :=
   have := FiniteDimensional.proper K E
-  lintegral_eq_addHaar_image_of_isUltrametricDist μ μ hs hf' hinj fun x _ ↦
-    addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)
+  lintegral_eq_addHaar_image_of_isUltrametricDist μ μ hs hf' hinj fun x _ _ ↦
+    addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x) _
 
 /-- **Change of variables over a local field, pushforward form.** If `f` is injective on a
 measurable set `s`, with an invertible strict derivative `f' x` at every `x ∈ s`, then the
@@ -101,8 +101,8 @@ theorem map_withDensity_normalizedAbsoluteValue_det_eq_addHaar (hs : MeasurableS
         ((normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ≥0) : ℝ≥0∞)).map f =
       μ.restrict (f '' s) :=
   have := FiniteDimensional.proper K E
-  map_withDensity_eq_addHaar_of_isUltrametricDist μ μ hs hf' hinj fun x _ ↦
-    addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)
+  map_withDensity_eq_addHaar_of_isUltrametricDist μ μ hs hf' hinj fun x _ _ ↦
+    addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x) _
 
 /-- **Change of variables in lower Lebesgue integrals over a local field.** If `f` is injective on
 a measurable set `s`, with an invertible strict derivative `f' x` at every `x ∈ s`, then
@@ -115,7 +115,7 @@ theorem lintegral_image_eq_lintegral_normalizedAbsoluteValue_det_mul (hs : Measu
         ∂μ :=
   have := FiniteDimensional.proper K E
   lintegral_image_eq_lintegral_mul_of_isUltrametricDist μ μ hs hf' hinj
-    (fun x _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)) g
+    (fun x _ _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x) _) g
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
@@ -130,7 +130,7 @@ theorem integrableOn_image_iff_integrableOn_normalizedAbsoluteValue_det_smul
         s μ := by
   have := FiniteDimensional.proper K E
   rw [integrableOn_image_iff_integrableOn_toReal_smul_of_isUltrametricDist μ μ hs hf' hinj
-    (fun x _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)) g]
+    (fun x _ _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x) _) g]
   simp [coe_nnreal_normalizedAbsoluteValue]
 
 /-- **Change of variables in Bochner integrals over a local field.** If `f` is injective on a
@@ -142,7 +142,7 @@ theorem integral_image_eq_integral_normalizedAbsoluteValue_det_smul (hs : Measur
       (normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ) • g (f x) ∂μ := by
   have := FiniteDimensional.proper K E
   rw [integral_image_eq_integral_toReal_smul_of_isUltrametricDist μ μ hs hf' hinj
-    (fun x _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)) g]
+    (fun x _ _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x) _) g]
   simp [coe_nnreal_normalizedAbsoluteValue]
 
 /-- **Change of variables between open sets over a local field.** For a partial homeomorphism
