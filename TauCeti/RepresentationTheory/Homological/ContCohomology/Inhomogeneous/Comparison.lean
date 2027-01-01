@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Basic
 import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.Topology.Algebra.Monoid
 
 /-!
