@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Hypersurface
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 import TauCeti.Analysis.Calculus.TangentCone.OneSided
+import TauCeti.Topology.ContinuousOn.NhdsWithin
 
 /-!
 # Wedge domains
@@ -25,6 +26,9 @@ points of the edge, near which it is a corner between `C` and the initial slice.
 * `TauCeti.CompressibleEuler.IsWedgeDomain`: wedge domains.
 * `TauCeti.CompressibleEuler.isWedgeDomain_iff_mem_nhdsWithin`: the description by neighbourhoods
   within the wedge.
+* `TauCeti.CompressibleEuler.IsWedgeDomain.iUnion` and
+  `TauCeti.CompressibleEuler.IsWedgeDomain.inter`: unions and finite intersections of wedge domains
+  are wedge domains.
 * `TauCeti.CompressibleEuler.IsWedgeDomain.isLocallyClosed`: wedge domains are locally closed in
   spacetime.
 * `TauCeti.CompressibleEuler.IsWedgeDomain.mem_nhds_of_pos`: a wedge domain is a neighbourhood of
@@ -89,9 +93,8 @@ theorem isWedgeDomain_empty_region_iff : IsWedgeDomain t₀ ∅ φ D ↔ IsHalfS
 namespace IsWedgeDomain
 
 /-- A wedge domain is contained in the wedge. -/
-theorem subset (hD : IsWedgeDomain t₀ W φ D) : D ⊆ characteristicWedge t₀ W φ := by
-  obtain ⟨V, -, rfl⟩ := hD
-  exact inter_subset_right
+theorem subset (hD : IsWedgeDomain t₀ W φ D) : D ⊆ characteristicWedge t₀ W φ :=
+  (exists_isOpen_eq_inter_iff.1 hD).1
 
 /-- A wedge domain is contained in the half-space `[t₀, ∞) × E`. -/
 theorem subset_Ici_prod (hD : IsWedgeDomain t₀ W φ D) : D ⊆ Ici t₀ ×ˢ univ :=
@@ -99,44 +102,45 @@ theorem subset_Ici_prod (hD : IsWedgeDomain t₀ W φ D) : D ⊆ Ici t₀ ×ˢ u
 
 /-- A wedge domain is a neighbourhood, within the wedge, of each of its points. -/
 theorem mem_nhdsWithin (hD : IsWedgeDomain t₀ W φ D) (hp : p ∈ D) :
-    D ∈ 𝓝[characteristicWedge t₀ W φ] p := by
-  obtain ⟨V, hV, rfl⟩ := hD
-  exact inter_mem (mem_nhdsWithin_of_mem_nhds (hV.mem_nhds hp.1)) self_mem_nhdsWithin
+    D ∈ 𝓝[characteristicWedge t₀ W φ] p :=
+  (exists_isOpen_eq_inter_iff.1 hD).2 p hp
 
 end IsWedgeDomain
 
 /-- A set is a wedge domain when it is contained in the wedge and is a neighbourhood, within the
 wedge, of each of its points. -/
 theorem isWedgeDomain_iff_mem_nhdsWithin : IsWedgeDomain t₀ W φ D ↔
-    D ⊆ characteristicWedge t₀ W φ ∧ ∀ p ∈ D, D ∈ 𝓝[characteristicWedge t₀ W φ] p := by
-  refine ⟨fun h ↦ ⟨h.subset, fun p hp ↦ h.mem_nhdsWithin hp⟩, fun ⟨hsub, h⟩ ↦ ?_⟩
-  choose! V hV hpV hVD using fun p hp ↦ _root_.mem_nhdsWithin.1 (h p hp)
-  refine ⟨⋃ p ∈ D, V p, isOpen_biUnion hV, Subset.antisymm
-    (fun p hp ↦ ⟨mem_biUnion hp (hpV p hp), hsub hp⟩) ?_⟩
-  rintro q ⟨hq, hq'⟩
-  obtain ⟨p, hp, hqp⟩ := mem_iUnion₂.1 hq
-  exact hVD p hp ⟨hqp, hq'⟩
+    D ⊆ characteristicWedge t₀ W φ ∧ ∀ p ∈ D, D ∈ 𝓝[characteristicWedge t₀ W φ] p :=
+  exists_isOpen_eq_inter_iff
 
 namespace IsWedgeDomain
 
 /-- The intersection of a wedge domain with an open set is a wedge domain. -/
 theorem inter_isOpen (hD : IsWedgeDomain t₀ W φ D) (hV : IsOpen V) :
-    IsWedgeDomain t₀ W φ (D ∩ V) := by
-  obtain ⟨V', hV', rfl⟩ := hD
-  exact ⟨V' ∩ V, hV'.inter hV, inter_right_comm _ _ _⟩
+    IsWedgeDomain t₀ W φ (D ∩ V) :=
+  exists_isOpen_inter_eq_inter_of_isOpen hD hV
 
 /-- The intersection of two wedge domains is a wedge domain. -/
 theorem inter (hD : IsWedgeDomain t₀ W φ D) (hD' : IsWedgeDomain t₀ W φ D') :
-    IsWedgeDomain t₀ W φ (D ∩ D') := by
-  obtain ⟨V, hV, rfl⟩ := hD
-  obtain ⟨V', hV', rfl⟩ := hD'
-  exact ⟨V ∩ V', hV.inter hV', (inter_inter_distrib_right V V' _).symm⟩
+    IsWedgeDomain t₀ W φ (D ∩ D') :=
+  exists_isOpen_inter_eq_inter hD hD'
+
+/-- A union of wedge domains is a wedge domain. -/
+theorem iUnion {ι : Sort*} {D : ι → Set (ℝ × E)} (hD : ∀ i, IsWedgeDomain t₀ W φ (D i)) :
+    IsWedgeDomain t₀ W φ (⋃ i, D i) :=
+  exists_isOpen_iUnion_eq_inter hD
 
 /-- The union of a set of wedge domains is a wedge domain. -/
 theorem sUnion {𝒟 : Set (Set (ℝ × E))} (h : ∀ D ∈ 𝒟, IsWedgeDomain t₀ W φ D) :
-    IsWedgeDomain t₀ W φ (⋃₀ 𝒟) :=
-  isWedgeDomain_iff_mem_nhdsWithin.2 ⟨sUnion_subset fun D hD ↦ (h D hD).subset,
-    fun _ ⟨D, hD, hp⟩ ↦ mem_of_superset ((h D hD).mem_nhdsWithin hp) (subset_sUnion_of_mem hD)⟩
+    IsWedgeDomain t₀ W φ (⋃₀ 𝒟) := by
+  rw [sUnion_eq_iUnion]
+  exact .iUnion fun D ↦ h D D.property
+
+/-- The union of two wedge domains is a wedge domain. -/
+theorem union (hD : IsWedgeDomain t₀ W φ D) (hD' : IsWedgeDomain t₀ W φ D') :
+    IsWedgeDomain t₀ W φ (D ∪ D') := by
+  rw [union_eq_iUnion]
+  exact .iUnion fun b ↦ by cases b <;> assumption
 
 /-- **Restriction of the region.** The part of a wedge domain in an open set `V` is a wedge domain
 for the smaller region `W ∩ V`, although the wedge of `W ∩ V` is larger than that of `W`. -/
@@ -168,20 +172,36 @@ end IsWedgeDomain
 /-! ### The characteristic boundary of a wedge domain -/
 
 /-- The characteristic boundary of a wedge domain `D`: the part of its frontier after the time `t₀`
-which is not on the hypersurface `C = {φ = 0}` carrying the data. -/
+(`TauCeti.CompressibleEuler.characteristicBoundary`) which is not on the hypersurface
+`C = {φ = 0}` carrying the data. -/
 def wedgeCharacteristicBoundary (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E → ℝ) (D : Set (ℝ × E)) :
     Set (ℝ × E) :=
-  (frontier D ∩ {p | t₀ < p.1}) \ characteristicHypersurface t₀ W φ
+  characteristicBoundary t₀ D \ characteristicHypersurface t₀ W φ
+
+/-- The characteristic boundary of a wedge domain is its characteristic boundary as a subset of the
+half-space, without the hypersurface carrying the data. -/
+theorem wedgeCharacteristicBoundary_eq_sdiff : wedgeCharacteristicBoundary t₀ W φ D =
+    characteristicBoundary t₀ D \ characteristicHypersurface t₀ W φ := (rfl)
 
 /-- Membership in the characteristic boundary of a wedge domain. -/
 @[simp]
 theorem mem_wedgeCharacteristicBoundary : p ∈ wedgeCharacteristicBoundary t₀ W φ D ↔
-    (p ∈ frontier D ∧ t₀ < p.1) ∧ p ∉ characteristicHypersurface t₀ W φ := Iff.rfl
+    (p ∈ frontier D ∧ t₀ < p.1) ∧ p ∉ characteristicHypersurface t₀ W φ := by
+  rw [wedgeCharacteristicBoundary_eq_sdiff, Set.mem_sdiff, mem_characteristicBoundary]
+
+/-- For the empty region there is no hypersurface, and the characteristic boundary is that of
+half-space domains. -/
+@[simp]
+theorem wedgeCharacteristicBoundary_empty_region :
+    wedgeCharacteristicBoundary t₀ ∅ φ D = characteristicBoundary t₀ D := by
+  ext p
+  simp
 
 /-- A wedge domain does not meet its characteristic boundary inside the region. -/
 theorem IsWedgeDomain.notMem_wedgeCharacteristicBoundary (hD : IsWedgeDomain t₀ W φ D)
     (hW : IsOpen W) (hφ : ContinuousOn φ W) (hp : p ∈ D) (hpW : p ∈ W) :
     p ∉ wedgeCharacteristicBoundary t₀ W φ D := by
+  rw [mem_wedgeCharacteristicBoundary]
   rintro ⟨⟨hfr, ht⟩, hC⟩
   have hne : φ p ≠ 0 := fun h ↦ hC (mem_characteristicHypersurface.2 ⟨hpW, le_of_lt ht, h⟩)
   have hpos : 0 < φ p := ((mem_characteristicWedge.1 (hD.subset hp)).2 hpW).lt_of_ne hne.symm
@@ -194,7 +214,8 @@ theorem wedgeCharacteristicBoundary_characteristicWedge_univ (hφ : Continuous �
   eq_empty_of_forall_notMem fun p hp ↦
     (isWedgeDomain_characteristicWedge t₀ univ φ).notMem_wedgeCharacteristicBoundary isOpen_univ
       hφ.continuousOn
-      ((isClosed_characteristicWedge isOpen_univ hφ.continuousOn).frontier_subset hp.1.1)
+      ((isClosed_characteristicWedge isOpen_univ hφ.continuousOn).frontier_subset
+        (mem_wedgeCharacteristicBoundary.1 hp).1.1)
       (mem_univ p) hp
 
 end Topology

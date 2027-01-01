@@ -280,7 +280,7 @@ theorem characteristicWedge_halfSquare :
   ext p
   simp
 
-/-- **The maximal development of constant data.** The constant state `(1, 0)` on the wedge
+/-- **The wedge development of constant data.** The constant state `(1, 0)` on the wedge
 `{0 ≤ t, x ≤ t}` is a development of the constant data on `x < 0` and on `{x = t}`. -/
 theorem isCharacteristicDevelopment_halfSquare :
     halfSquare.toEquationOfState.IsCharacteristicDevelopment 0 ⊥ univ (fun p ↦ ζ₁ (p - (0, 0)))

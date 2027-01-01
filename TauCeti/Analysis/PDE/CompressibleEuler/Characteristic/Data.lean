@@ -55,8 +55,9 @@ which is a set of unique differentiability
   to `t < T` gives a characteristic data set.
 * `TauCeti.CompressibleEuler.EquationOfState.IsCharacteristicData.edge_subset_closure`: the edge
   lies in the closure of `S₀`.
-* `TauCeti.CompressibleEuler.IsFutureNullCovector.exists_isPastCausalCurve`: null lines of a
-  constant cone.
+* `TauCeti.CompressibleEuler.IsFutureNullCovector.exists_isPastCausalCurve`: for a constant cone,
+  every point is the end of a past causal curve along which a given future null covector is
+  constant.
 * `TauCeti.CompressibleEuler.EquationOfState.isCharacteristicData_const`: constant states with a
   characteristic hyperplane.
 
@@ -75,13 +76,14 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
-/-- **Null lines of a constant cone.** Let `ζ` be a future null covector of the constant sound speed
-and velocity `κ = (c, v)`, with `c ≥ 0`. The line of velocity `v - c N` through `p`, where `N` is
-the wave normal of `ζ`, is a past causal curve on `[t₀, p.1]` along which `ζ` is constant. -/
+/-- **Null curves of a constant cone.** Let `ζ` be a future null covector of the constant sound
+speed and velocity `κ = (c, v)`, with `c ≥ 0`. For `t₀ ≤ p.1` there is a past causal curve on
+`[t₀, p.1]` ending at `p` along which `ζ` is constant. -/
 theorem IsFutureNullCovector.exists_isPastCausalCurve {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {κ : ℝ × E} {ζ : (ℝ × E) →L[ℝ] ℝ}
     (hζ : IsFutureNullCovector κ ζ) (hc : 0 ≤ κ.1) {t₀ : ℝ} {p : ℝ × E} (hp : t₀ ≤ p.1) :
     ∃ x, IsPastCausalCurve (fun _ ↦ κ) {q | t₀ ≤ q.1 ∧ ζ q = ζ p} p (Icc t₀ p.1) x := by
+  -- The curve is the line of velocity `v - c N` through `p`, where `N` is the wave normal of `ζ`.
   refine ⟨_, isPastCausalCurve_segment (c₀ := κ.1) (v₀ := κ.2) (u := κ.2 - κ.1 • waveNormal ζ)
     ?_ hp fun t ht ↦ ⟨ht.1, ?_⟩⟩
   · rw [sub_sub_cancel_left, norm_neg, norm_smul, norm_waveNormal hζ.comp_inr_ne_zero, mul_one,

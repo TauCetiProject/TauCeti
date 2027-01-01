@@ -21,7 +21,7 @@ are such curves.
 
 ## Main results
 
-* `TauCeti.CompressibleEuler.mem_futureDomainOfDependence_of_inter_isClosed`: dependence on the
+* `TauCeti.CompressibleEuler.mem_futureDomainOfDependence_inter_of_isClosed`: dependence on the
   initial slice in a relatively closed subset.
 -/
 
@@ -38,7 +38,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `[t₀, ∞) × E`, let `Z` be closed, and suppose that every point of `O ∩ Z` is the end of a past
 causal curve in `O ∩ Z` which is defined at the time `t₀`. Then a point of `Z` which depends in `O`
 on the initial slice depends on it in `O ∩ Z`. -/
-theorem mem_futureDomainOfDependence_of_inter_isClosed (hO : O ⊆ Ici t₀ ×ˢ univ)
+theorem mem_futureDomainOfDependence_inter_of_isClosed (hO : O ⊆ Ici t₀ ×ˢ univ)
     (hZ : IsClosed Z)
     (hext : ∀ q ∈ O ∩ Z, ∃ J x, t₀ ∈ J ∧ IsPastCausalCurve κ (O ∩ Z) q J x)
     (hp : p ∈ futureDomainOfDependence κ O ({t₀} ×ˢ univ)) (hpZ : p ∈ Z) :

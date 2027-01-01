@@ -26,7 +26,8 @@ data.
 
 A classical solution is `C¹` up to `C` and up to the initial slice. Its derivatives are taken within
 `D`, which is a set of unique differentiability as part of the notion of a solution. For wedge
-domains in the region of `φ` this is automatic (`IsWedgeDomain.uniqueDiffOn`).
+domains in the region of `φ` this holds if `φ` is differentiable on the region and the spatial part
+of `dφ` does not vanish on `C` (`IsWedgeDomain.uniqueDiffOn`).
 
 As for the Cauchy problem (`TauCeti.CompressibleEuler.EquationOfState.Development`), developments of
 the same data are ordered by extension, and two of them are compatible when their fields agree on
@@ -84,7 +85,7 @@ theorem futureDomainOfDependence_characteristicWedge_const {E : Type*} [NormedAd
       (fun _ _ hx ↦ hx.mem) inter_subset_right
   have hcont : Continuous fun p ↦ ζ (p - q) := by fun_prop
   rw [← hK]
-  refine mem_futureDomainOfDependence_of_inter_isClosed Subset.rfl
+  refine mem_futureDomainOfDependence_inter_of_isClosed Subset.rfl
     (isClosed_characteristicWedge isOpen_univ hcont.continuousOn) (fun r hr ↦ ?_) hO hp
   rw [hK] at hr ⊢
   rw [mem_characteristicWedge] at hr
