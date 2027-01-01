@@ -351,15 +351,7 @@ theorem exists_isCompact_forall_nonempty_hom_of_isOpenMap_smul
   let q (x : X) : MulAction.orbitRel.Quotient G M := Quotient.mk' (σ x)
   have hq (x : X) (y : M) : q x = Quotient.mk' y ↔ ∃ g : G, g • σ x = y :=
     Quotient.eq''.trans (MulAction.orbitRel_apply.trans MulAction.mem_orbit_symm)
-  -- The orbits through an open set `V` of slice points are the image of the open `G`-invariant set
-  -- `G • σ(V)`, so they form an open set of the orbit space.
-  have hqo : IsOpenMap q := fun V hV ↦ by
-    rw [← isQuotientMap_quotient_mk'.isOpen_preimage]
-    convert hΦ _ (isOpen_univ.prod hV) using 1
-    ext y
-    simp only [Set.mem_preimage, Set.mem_image, Set.mem_prod, Set.mem_univ, true_and, Prod.exists,
-      hq]
-    exact ⟨fun ⟨x, hx, g, hg⟩ ↦ ⟨g, x, hx, hg⟩, fun ⟨g, x, hx, hg⟩ ↦ ⟨x, hx, g, hg⟩⟩
+  have hqo : IsOpenMap q := TauCeti.MulAction.isOpenMap_quotientMk_of_isOpenMap_smul hΦ
   obtain ⟨L, hL, hLs⟩ := hqo.exists_isCompact_subset_image isCompact_univ fun y _ ↦
     Quotient.inductionOn y fun y ↦ let ⟨g, x, h⟩ := hsurj y; ⟨x, (hq x y).2 ⟨g, h⟩⟩
   refine ⟨L, hL, fun y ↦ ?_⟩

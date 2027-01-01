@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 public import TauCeti.Geometry.Manifold.Submersion.ConvexChart
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
+import TauCeti.Geometry.Lie.Tangent.Dual
 import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
@@ -132,10 +133,8 @@ theorem ker_mfderiv_toContinuousLinearMap
   ext v
   rw [LinearMap.mem_ker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     h.mfderiv_toContinuousLinearMap_apply]
-  -- Read in `𝔤*`, the differential is `dμ_x` followed by a linear equivalence. `exact` is needed as
-  -- `h.differential x v` is a functional on `GroupLieAlgebra I G`, which is `E` by definition.
-  exact LinearEquiv.map_eq_zero_iff
-    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E)
+  have h0 := (Lie.dualEquivStrongDual ℝ I G).map_eq_zero_iff (x := h.differential x v)
+  rwa [Lie.dualEquivStrongDual_apply] at h0
 
 /-- **The components of a moment map are Hamiltonians of orbit directions.** For a differentiable
 function `ψ` on `𝔤*`, the derivative of `ψ` at `μ(x)` is an element `ξ ∈ 𝔤`, and

@@ -16,6 +16,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SlicePresentation
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Trivialization
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.PolynomialDensity
 import TauCeti.Geometry.Symplectic.Manifold.Volume.Family
+import TauCeti.MeasureTheory.Measure.WithDensity.ContinuousOn
 import TauCeti.Topology.CategoryTheory.ActionGroupoid.Slice
 import TauCeti.Topology.Maps.Proper.Basic
 
@@ -381,12 +382,8 @@ theorem exists_totalDegree_le_weightedIntegral_volumeForm_eq_eval [ConnectedSpac
   have hν := congrArg ((ENNReal.ofReal (2 * Real.pi) ^ n)⁻¹ • ·) hCV
   simp only [smul_smul, ENNReal.inv_mul_cancel hπ (ENNReal.pow_ne_top ENNReal.ofReal_ne_top),
     one_smul] at hν
-  have hae := (withDensity_eq_iff_of_sigmaFinite
-    (ENNReal.continuous_ofReal.comp_continuousOn hf |>.aemeasurable hV.measurableSet)
-    (ENNReal.continuous_ofReal.comp hQc).aemeasurable).1 hν
-  have heq := Measure.eqOn_open_of_ae_eq hae hV (ENNReal.continuous_ofReal.comp_continuousOn hf)
-    (ENNReal.continuous_ofReal.comp hQc).continuousOn hcV
-  exact hfc.symm.trans ((ENNReal.ofReal_eq_ofReal_iff (hf0 c) (hQ0 c hc)).1 heq)
+  exact hfc.symm.trans (eqOn_of_withDensity_ofReal_eq hV hf hQc.continuousOn (fun c _ ↦ hf0 c)
+    (fun c hc ↦ hQ0 c (hVC hc)) hν hcV)
 
 end SmoothTwoForm.HamiltonianTorusData
 
