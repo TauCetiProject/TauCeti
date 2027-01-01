@@ -138,8 +138,7 @@ theorem equivFunctionFieldDivisor_ofPoint
     (hdim : ∀ x : X, coheight x ≤ 1) (x : CodimensionOnePoint X) :
     equivFunctionFieldDivisor hex hdim (WeilDivisor.ofPoint x) =
       WeilDivisor.ofPoint (X.toPlace (k := k) (x : X)) := by
-  rw [equivFunctionFieldDivisor, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_eq_mapDomain, ← WeilDivisor.pushforward_apply,
+  rw [equivFunctionFieldDivisor, WeilDivisor.domCongr_eq_pushforward,
     WeilDivisor.pushforward_ofPoint, CodimensionOnePoint.equivPlace_apply]
 
 /-- Pulling back a prime function-field divisor gives the prime divisor at the corresponding
@@ -165,8 +164,7 @@ theorem equivFunctionFieldDivisor_apply
     equivFunctionFieldDivisor hex hdim D =
       WeilDivisor.pushforward (fun x : CodimensionOnePoint X ↦
         X.toPlace (k := k) (x : X)) D := by
-  rw [equivFunctionFieldDivisor, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_eq_mapDomain, WeilDivisor.pushforward_apply]
+  rw [equivFunctionFieldDivisor, WeilDivisor.domCongr_eq_pushforward]
   congr 2
   funext x
   exact CodimensionOnePoint.equivPlace_apply hex hdim x
@@ -177,10 +175,9 @@ theorem equivFunctionFieldDivisor_le_iff
     (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
     (hdim : ∀ x : X, coheight x ≤ 1) {D E : SchemeWeilDivisor X} :
     equivFunctionFieldDivisor hex hdim D ≤ equivFunctionFieldDivisor hex hdim E ↔ D ≤ E := by
-  simpa only [equivFunctionFieldDivisor, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_eq_mapDomain] using
-    Finsupp.mapDomain_le_mapDomain_iff_le
-      (CodimensionOnePoint.equivPlace hex hdim).injective D E
+  simpa only [equivFunctionFieldDivisor, WeilDivisor.domCongr_eq_pushforward] using
+    WeilDivisor.pushforward_le_pushforward_iff_of_injective
+      (CodimensionOnePoint.equivPlace hex hdim).injective
 
 /-- Pulling back along the point-to-place equivalence preserves coefficientwise inequalities. -/
 @[simp]

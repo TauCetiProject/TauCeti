@@ -38,6 +38,8 @@ over `ℂ`.
 ## Main results
 
 * `TemperedDistribution.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
+* `TemperedDistribution.fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul`: a
+  decomposition `g = ∑ₖ g hₖ` of a symbol splits its multiplier as `g(D) = ∑ₖ g(D) hₖ(D)`.
 * `TemperedDistribution.fourierMultiplierCLM_postcomp`: Fourier multipliers commute with a
   continuous linear map applied to the values.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_transpose`: the transpose of a multiplier
@@ -186,6 +188,24 @@ theorem fourierMultiplierCLM_add {g₁ g₂ : E → ℂ} (hg₁ : g₁.HasTemper
     fourierMultiplierCLM F (g₁ + g₂) = fourierMultiplierCLM F g₁ + fourierMultiplierCLM F g₂ := by
   ext f u
   simp [SchwartzMap.smulLeftCLM_add hg₁ hg₂]
+
+/-- **A partition of a symbol splits its multiplier.** If `g = ∑_{k ∈ s} g hₖ`, with the `hₖ` of
+temperate growth, then `g(D) u = ∑_{k ∈ s} g(D) hₖ(D) u` for every tempered distribution `u`. -/
+theorem fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul {ι : Type*} {g : E → ℂ}
+    {h : ι → E → ℂ} {s : Finset ι} (hh : ∀ k ∈ s, (h k).HasTemperateGrowth)
+    (hgh : ∀ ξ, g ξ = ∑ k ∈ s, g ξ * h k ξ) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F g u =
+      ∑ k ∈ s, fourierMultiplierCLM F g (fourierMultiplierCLM F (h k) u) := by
+  -- Without temperate growth both sides are the junk value `0`.
+  by_cases hg : g.HasTemperateGrowth
+  swap
+  · simp [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hg]
+  have hsymb : g = fun ξ ↦ ∑ k ∈ s, (h k * g) ξ :=
+    funext fun ξ ↦ (hgh ξ).trans (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
+  conv_lhs => rw [hsymb, fourierMultiplierCLM_sum F fun k hk ↦ (hh k hk).mul hg]
+  rw [_root_.sum_apply]
+  exact Finset.sum_congr rfl fun k hk ↦
+    (fourierMultiplierCLM_fourierMultiplierCLM_apply (hh k hk) hg u).symm
 
 open Real Complex in
 /-- The directional derivative `∂ₘ` is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`. -/
