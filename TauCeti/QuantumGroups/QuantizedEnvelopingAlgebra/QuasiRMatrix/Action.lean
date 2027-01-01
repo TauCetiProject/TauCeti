@@ -55,6 +55,8 @@ Chevalley twist of `M`.
   and `αᵢ` to vanish. In rank one they hold on two-dimensional simple modules.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiROperator_tmul_of_f_smul_f_smul_eq_zero`: the same
   formula if `Fⱼ m = 0` for `j ≠ i` and `Fⱼ Fᵢ m = 0` for all `j`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiROperator_tmul_sub_mem`: `Θ^L (m ⊗ n) - m ⊗ n`
+  lies in each subspace that contains the `x⁻ m ⊗ y⁺ n` for `x` and `y` of the same nonzero degree.
 
 ## References
 
@@ -341,6 +343,26 @@ theorem lusztigQuasiROperator_tmul_of_f_smul_f_smul_eq_zero {m : M} (n : N) {i :
       TensorProduct.zero_tmul]
   · rw [coeff_lusztigSeries, lusztigQuasiRComponent_single, map_smul, LinearMap.smul_apply,
       tensorPairAction_tmul, neg_smul, ← sub_eq_add_neg]
+
+/-- **Triangularity.** The vector `Θ^L (m ⊗ n) - m ⊗ n` lies in each subspace `W` that contains
+`x⁻ m ⊗ y⁺ n` for all `x` and `y` of the same nonzero degree. -/
+theorem lusztigQuasiROperator_tmul_sub_mem {m : M} {n : N} {W : Submodule K (M ⊗[K] N)}
+    (hW : ∀ ν ≠ 0, ∀ x ∈ ℋ ν, ∀ y ∈ ℋ ν,
+      (negativeHalf D q x • m) ⊗ₜ[K] (positiveHalf D q y • n) ∈ W) :
+    lusztigQuasiROperator hq hq2 h (m ⊗ₜ n) - m ⊗ₜ n ∈ W := by
+  have hmem (ν : ι →₀ ℕ) (hν : ν ≠ 0) : tensorHalfPiece D q ν ≤
+      W.comap ((tensorPairAction K M N (A := U) (B := U)).toLinearMap.flip (m ⊗ₜ n)) := by
+    rw [tensorHalfPiece_eq_span, Submodule.span_le]
+    rintro _ ⟨x, hx, y, hy, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.flip_apply, AlgHom.toLinearMap_apply,
+      tensorPairAction_tmul]
+    exact hW ν hν x hx y hy
+  rw [lusztigQuasiROperator_apply, ← add_finsum_cond_ne 0 ((h (m ⊗ₜ n)).subset fun ν hν =>
+      ⟨_, lusztigQuasiRComponent_mem_tensorHalfPiece hq hq2 ν, hν⟩),
+    lusztigQuasiRComponent_zero, map_one, one_apply_eq_self, add_sub_cancel_left]
+  exact finsum_induction (· ∈ W) (zero_mem _) (fun _ _ => add_mem) fun ν =>
+    finsum_induction (· ∈ W) (zero_mem _) (fun _ _ => add_mem) fun hν =>
+      hmem ν hν (lusztigQuasiRComponent_mem_tensorHalfPiece hq hq2 ν)
 
 /-! ### The intertwining relations -/
 
