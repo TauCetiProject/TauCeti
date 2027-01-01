@@ -822,8 +822,10 @@ private theorem rowLen_ribbon_reversedComposition_of_ge (hℓ : ∀ t, 0 < ℓ t
     (reversedComposition hℓ).ribbonOuter.rowLen t = 0 ∧
       (reversedComposition hℓ).ribbonInner.rowLen t = 0 := by
   have hlen := length_reversedComposition hℓ
-  exact ⟨(reversedComposition hℓ).rowLen_ribbonOuter_of_length_le (by rw [hlen]; exact ht),
-    (reversedComposition hℓ).rowLen_ribbonInner_of_length_le (by rw [hlen]; exact ht)⟩
+  exact ⟨Composition.rowLen_ribbonOuter_eq_zero_of_length_le (reversedComposition hℓ)
+      (by rw [hlen]; exact ht),
+    Composition.rowLen_ribbonInner_eq_zero_of_length_le (reversedComposition hℓ)
+      (by rw [hlen]; omega)⟩
 
 /-- The ribbon of `reversedComposition hℓ`, shifted down by `i0` rows, occupies exactly the rows
 `i0, …, i0 + k - 1`. -/
@@ -935,13 +937,21 @@ drop by the same amount from the first occupied row. -/
 theorem IsRimHook.rowLen_inner_sub_eq_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
     (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
     (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
-    (hlen : b - a = b' - a')
     (hrow : ∀ t ≤ b - a, μ.rowLen (a + t) - ν.rowLen (a + t) =
       μ'.rowLen (a' + t) - ν'.rowLen (a' + t))
     {t : ℕ} (ht : t ≤ b - a) :
     (ν.rowLen (a + t) : ℤ) - ν.rowLen a = (ν'.rowLen (a' + t) : ℤ) - ν'.rowLen a' := by
   have hsum := h.rowLen_inner_add_sum hab ht
-  have hsum' := h'.rowLen_inner_add_sum hab' (hlen ▸ ht)
+  have hpos := rowLen_lt_of_rimHookRows_eq_Icc hab (i := a + t)
+    (Nat.le_add_right a t) (by have := h.le_of_rimHookRows_eq_Icc hab; omega)
+  have ht' : t ≤ b' - a' := by
+    have hmem : a' + t ∈ Finset.Icc a' b' := by
+      rw [← hab', mem_rimHookRows]
+      have := hrow t ht
+      omega
+    rw [Finset.mem_Icc] at hmem
+    omega
+  have hsum' := h'.rowLen_inner_add_sum hab' ht'
   have hsums :
       ∑ s ∈ Finset.Icc 1 t, (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) =
         ∑ s ∈ Finset.Icc 1 t, (μ'.rowLen (a' + s) - ν'.rowLen (a' + s) - 1) :=
@@ -955,7 +965,6 @@ cells, at the same row and column offsets from the first occupied row. -/
 theorem IsRimHook.exists_cell_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
     (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
     (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
-    (hlen : b - a = b' - a')
     (hrow : ∀ t ≤ b - a, μ.rowLen (a + t) - ν.rowLen (a + t) =
       μ'.rowLen (a' + t) - ν'.rowLen (a' + t))
     (hij : (i, j) ∈ μ.cells \ ν.cells) :
@@ -967,7 +976,7 @@ theorem IsRimHook.exists_cell_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
   obtain ⟨t, ht, rfl⟩ : ∃ t, t ≤ b - a ∧ i = a + t := ⟨i - a, by omega, by omega⟩
   refine ⟨a' + t, ν'.rowLen (a' + t) + (j - ν.rowLen (a + t)),
     mem_cells_sdiff_of_rowLen_sub_eq (hrow t ht) hij, by omega, ?_⟩
-  have hstart := h.rowLen_inner_sub_eq_of_rowLen_sub_eq h' hab hab' hlen hrow ht
+  have hstart := h.rowLen_inner_sub_eq_of_rowLen_sub_eq h' hab hab' hrow ht
   omega
 
 /-- **Rim hooks with the same row lengths are translates.**  Let `μ / ν` be a rim hook occupying
@@ -990,12 +999,12 @@ theorem IsRimHook.exists_cells_sdiff_eq_image_add_of_rowLen_sub_eq {μ' ν' : Yo
   simp only [Finset.mem_image]
   constructor
   · rintro ⟨⟨i, j⟩, hij, rfl⟩
-    obtain ⟨i', j', hcell, hi, hj⟩ := h'.exists_cell_of_rowLen_sub_eq h hab' hab hlen.symm
+    obtain ⟨i', j', hcell, hi, hj⟩ := h'.exists_cell_of_rowLen_sub_eq h hab' hab
       (fun t ht => (hrow t (hlen.symm ▸ ht)).symm) hij
     refine ⟨(i', j'), hcell, ?_⟩
     ext <;> dsimp <;> omega
   · rintro ⟨⟨i, j⟩, hij, rfl⟩
-    obtain ⟨i', j', hcell, hi, hj⟩ := h.exists_cell_of_rowLen_sub_eq h' hab hab' hlen hrow hij
+    obtain ⟨i', j', hcell, hi, hj⟩ := h.exists_cell_of_rowLen_sub_eq h' hab hab' hrow hij
     refine ⟨(i', j'), hcell, ?_⟩
     ext <;> dsimp <;> omega
 

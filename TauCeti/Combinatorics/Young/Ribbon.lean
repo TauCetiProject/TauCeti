@@ -42,9 +42,10 @@ the two. This is the word model of ribbon Schur polynomials.
   `Composition.colLen_zero_ribbonOuter`: the row lengths of the two diagrams, and the number of
   rows.
 * `Composition.rowLen_ribbonOuter_of_lt`, `Composition.rowLen_ribbonOuter_succ`,
-  `Composition.rowLen_ribbonOuter_of_length_le`, `Composition.rowLen_ribbonInner_of_length_le`:
+  `Composition.rowLen_ribbonOuter_eq_zero_of_length_le`,
+  `Composition.rowLen_ribbonInner_eq_zero_of_length_le`:
   each row of the ribbon holds one block, consecutive rows overlap in exactly one column, and the
-  rows from `ℓ(c)` on are empty.
+  outer rows from `ℓ(c)` and the inner rows from `ℓ(c) - 1` on are empty.
 * `Composition.card_ribbonOuter_sub_card_ribbonInner`,
   `Composition.add_card_ribbonInner_eq_card_ribbonOuter`: the ribbon of a composition of `n` has
   `n` cells.
@@ -189,12 +190,13 @@ theorem rowLen_ribbonOuter_succ {r : ℕ} (hr : r + 1 < c.length) :
   omega
 
 /-- The rows `r ≥ ℓ(c)` of the outer diagram of the ribbon are empty. -/
-theorem rowLen_ribbonOuter_of_length_le {r : ℕ} (hr : c.length ≤ r) :
+theorem rowLen_ribbonOuter_eq_zero_of_length_le {r : ℕ} (hr : c.length ≤ r) :
     c.ribbonOuter.rowLen r = 0 := by
   rw [rowLen_ribbonOuter, Nat.sub_eq_zero_of_le hr, sizeUpTo_zero, Nat.zero_sub]
 
-/-- The rows `r ≥ ℓ(c)` of the inner diagram of the ribbon are empty. -/
-theorem rowLen_ribbonInner_of_length_le {r : ℕ} (hr : c.length ≤ r) :
+/-- The inner diagram of the ribbon has at most `ℓ(c) - 1` rows: its rows `r` with
+`ℓ(c) - 1 ≤ r` are empty. -/
+theorem rowLen_ribbonInner_eq_zero_of_length_le {r : ℕ} (hr : c.length ≤ r + 1) :
     c.ribbonInner.rowLen r = 0 := by
   rw [rowLen_ribbonInner, Nat.sub_eq_zero_of_le (by omega : c.length - 1 ≤ r), sizeUpTo_zero,
     Nat.zero_sub]
