@@ -41,6 +41,8 @@ chart of `F` corepresented by `E` as an `R`-algebra.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_hom_comp`: the isomorphism
   `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso` between two functors which are identified with the
   fibre over `g` is compatible with their maps to `F`.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_isFiber_fromPreimage`: a fibre of `π` is a fibre
+  of its restriction to the preimage of a subfunctor.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
   `g` along `θ : S ⟶ A` comes from the fibre over `g`.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_map_eq_of_map_app_eq`: points of the fibre with
@@ -290,6 +292,26 @@ theorem isFiber_fiber_ι {S : PerfectFpAlgCat.{w} p R} (g : G.obj S) :
   mem_range_iff := by
     intro T y
     exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ z.property, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
+
+/-- **The fibres of a map over a subfunctor.** Let `Y` be a subfunctor of `G` and `g ∈ Y(S)`. The
+fibre of `π : F ⟶ G` over `g` is also the fibre over `g` of the restriction of `π` to the preimage
+of `Y`. -/
+theorem IsFiber.exists_isFiber_fromPreimage {Y : Subfunctor G} {S : PerfectFpAlgCat.{w} p R}
+    {g : Y.toFunctor.obj S} {H : PerfectFpAlgCat.{w} p S.obj ⥤ Type v}
+    {j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F} (hj : IsFiber π g.val j) :
+    ∃ j' : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ (Y.preimage π).toFunctor,
+      IsFiber (Y.fromPreimage π) g j' := by
+  have hmem (T) (z : H.obj T) : π.app _ (j.app T z) ∈ Y.obj _ := by
+    rw [hj.app_app]
+    exact Y.map _ g.property
+  refine ⟨{ app T := ↾fun z ↦ ⟨j.app T z, hmem T z⟩
+            naturality T T' φ := ConcreteCategory.hom_ext _ _ fun z ↦
+              Subtype.ext (NatTrans.naturality_apply j φ z) }, fun T z z' h ↦ ?_, ?_⟩
+  · exact hj.injective T (congrArg Subtype.val h)
+  · intro T y
+    refine Iff.trans ?_ ((hj.mem_range_iff (y := y.val)).trans
+      ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩)
+    exact ⟨fun ⟨z, hz⟩ ↦ ⟨z, congrArg Subtype.val hz⟩, fun ⟨z, hz⟩ ↦ ⟨z, Subtype.ext hz⟩⟩
 
 end Fiber
 
