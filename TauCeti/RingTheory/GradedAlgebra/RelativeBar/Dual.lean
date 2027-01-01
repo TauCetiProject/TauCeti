@@ -73,7 +73,7 @@ abbrev appendDual {T : Strand k S₀} (M : DualModel G T) : DualModel G (prepend
 
 /-- The appended dual letter is evaluated on the first primal letter. Its coefficient
 acts on the remaining primal word before the suffix functional is evaluated. -/
-@[simp] theorem appendDual_tmul {T : Strand k S₀} (M : DualModel G T) (f : M.space)
+@[simp↓] theorem appendDual_tmul {T : Strand k S₀} (M : DualModel G T) (f : M.space)
     (φ : BimoduleRightDual S₀ V₁) (v : V₁) (t : T.space) :
     (appendDual G M).pairing (tmul k S₀ f φ) (cons G v t) = M.pairing f (φ v • t) := by
   unfold appendDual cons
@@ -94,7 +94,7 @@ def diagonalDualZero : BimoduleRightDual S₀ (diagonalWord G 0) ≃ₗ[k] (diag
   LinearEquiv.refl k _
 
 /-- Pairing an empty dual word recovers its terminal functional. -/
-@[simp] theorem diagonalDualZero_pairing (φ : BimoduleRightDual S₀ (diagonalWord G 0)) :
+@[simp↓] theorem diagonalDualZero_pairing (φ : BimoduleRightDual S₀ (diagonalWord G 0)) :
     (diagonalDual G 0).pairing (diagonalDualZero G φ) = φ := by
   -- The empty model pairs by the identity on the terminal dual.
   exact LinearMap.id_apply φ

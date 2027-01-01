@@ -93,7 +93,7 @@ abbrev cons {a : ℕ} {T : Strand k S₀} (x : P[a]) (t : T.space) :
     (prepend G a T).space := tmul k S₀ x t
 
 /-- The outer left action on a pure word acts on its leading letter. -/
-@[simp] theorem smul_cons {a : ℕ} {T : Strand k S₀} (s : S₀) (x : P[a]) (t : T.space) :
+@[simp↓] theorem smul_cons {a : ℕ} {T : Strand k S₀} (s : S₀) (x : P[a]) (t : T.space) :
     s • cons G x t = cons G (s • x) t := by
   unfold cons
   exact smul_tmul_left S₀ s x t
@@ -155,7 +155,7 @@ theorem merge_apply (a b : ℕ) (T : Strand k S₀) (z : (prepend G a (prepend G
   rfl
 
 /-- The first face multiplies the two indicated entries and preserves the suffix. -/
-@[simp] theorem merge_cons (a b : ℕ) (T : Strand k S₀) (x : P[a]) (y : P[b]) (t : T.space) :
+@[simp↓] theorem merge_cons (a b : ℕ) (T : Strand k S₀) (x : P[a]) (y : P[b]) (t : T.space) :
     merge G a b T (cons G x (cons G y t)) = cons G (multiply G x y) t := by
   rw [merge_apply]
   unfold cons
