@@ -120,8 +120,8 @@ private theorem fiberPoint_map {T' : PerfectFpAlgCat.{u} p S.obj} (χ : T ⟶ T'
   exact Over.OverMorphism.ext <| (left_fiberPoint f hq h₁).trans <|
     (Category.assoc ..).trans <| h₃.symm.trans h₂.symm
 
-/-- The projection `X ×_Y Spec S ⟶ X` on points: for a morphism `f : X ⟶ Y` of schemes over `R` and a
-point `s` of `Y` with values in a perfect `R`-algebra `S`, given by `q : Spec S ⟶ Y`, the map from
+/-- The projection `X ×_Y Spec S ⟶ X` on points: for a morphism `f : X ⟶ Y` of schemes over `R` and
+a point `s` of `Y` with values in a perfect `R`-algebra `S`, given by `q : Spec S ⟶ Y`, the map from
 the points of the `S`-scheme `X ×_Y Spec S` over perfect `S`-algebras to the points of `X`. -/
 noncomputable def _root_.CategoryTheory.Over.Hom.perfectPointsFunctorFiberMap :
     (perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q)) ⟶

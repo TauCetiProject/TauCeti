@@ -70,8 +70,8 @@ variable {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type v} [CommRing 
 local notation "𝕎" => WittVector p
 
 /-- The Demazure filtrations of `W(T) ⊗ (W(S)ⁿ ⧸ Λ)` are the points of `D_μ(T)` whose lattice is the
-base change of `Λ`. By definition the points of `wittDemazureFunctor` over `T` are the filtrations for
-`(wittVector p S.obj).obj T.obj`, which is the ring `W(T)`, on which `W(S)` acts through
+base change of `Λ`. By definition the points of `wittDemazureFunctor` over `T` are the filtrations
+for `(wittVector p S.obj).obj T.obj`, which is the ring `W(T)`, on which `W(S)` acts through
 `WittVector.map`. -/
 private noncomputable def latticeFiberEquiv (T : PerfectFpAlgCat.{u} p S.obj) :
     (wittDemazureFunctor p μ (RelQuotient (standard _ _ _) Λ)).obj T ≃
