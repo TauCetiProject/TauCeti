@@ -11,7 +11,9 @@ public import TauCeti.Probability.Distributions.Pareto.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Triplet calculations for the spectrally positive stable law
-The triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent and affine scalings. -/
+The triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent and affine scalings. The
+normalization makes the integral of `expNegRemainder y` against the Lévy measure equal `y ^ α`,
+which identifies the limit in the Laplace asymptotics of the summands. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -42,8 +44,7 @@ theorem spectrallyPositiveStableTriplet_levyMeasure {α : ℝ} (hα : α ∈ Ioo
 theorem ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) :
     ∀ᵐ r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure, 0 ≤ r := by
   have hα1 : α ∈ Ioc 1 2 := ⟨hα.1, hα.2.le⟩
-  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
-  rw [hT.levyMeasure_of_stableMeasure]
+  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα; rw [hT.levyMeasure_of_stableMeasure]
   have hsupp : ∀ᵐ r ∂stableLevyMeasure α 1, 0 ≤ r := by
     filter_upwards [ae_mul_nonpos_stableLevyMeasure (α := α) (β := 1) (t := -1) (by simp) (by
       norm_num)] with r hr
@@ -69,17 +70,12 @@ theorem tripletLogLaplace_spectrallyPositiveStableTriplet {α : ℝ} (hα : α �
 theorem integrableOn_id_spectrallyPositiveStableTriplet_Ioi {α c : ℝ} (hα : α ∈ Ioo 1 2)
     (hc : 0 < c) : IntegrableOn (fun r : ℝ => r) (Ioi c)
       (spectrallyPositiveStableTriplet α hα).levyMeasure := by
-  have hα0 : α ∈ Ioo 0 2 := ⟨by linarith [hα.1], hα.2⟩
   have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
-  have hpar : Integrable (fun x : ℝ => x) (paretoMeasure c α) :=
-    (integrable_id_paretoMeasure_iff hc (by linarith [hα.1])).2 hα.1
-  have hsmall : Integrable (fun x : ℝ => x) ((stableLevyMeasure α 1).restrict (Ioi c)) := by
-    rw [stableLevyMeasure_restrict_Ioi hα0 (by simp) hc]
-    exact hpar.smul_measure ENNReal.ofReal_ne_top
+  have hsmall : IntegrableOn (fun x : ℝ => x) (Ioi c) (stableLevyMeasure α 1) :=
+    integrableOn_id_stableLevyMeasure_Ioi hα (by simp) hc
   have hscaled : Integrable (fun x : ℝ => x) (ENNReal.ofReal ((stableScale α : ℝ) ^ α) •
     (stableLevyMeasure α 1).restrict (Ioi c)) := hsmall.smul_measure ENNReal.ofReal_ne_top
-  rw [IntegrableOn, hT.levyMeasure_of_stableMeasure, Measure.restrict_smul]
-  exact hscaled
+  rw [IntegrableOn, hT.levyMeasure_of_stableMeasure, Measure.restrict_smul]; exact hscaled
 /-- The drift is minus the first moment of the Lévy measure over `(1, ∞)`. -/
 theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) :
     (spectrallyPositiveStableTriplet α hα).drift =
@@ -97,8 +93,7 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
     filter_upwards [self_mem_nhdsWithin] with y hypos
     rw [tripletLogLaplace_spectrallyPositiveStableTriplet hα hypos.le, Real.rpow_sub hypos,
       Real.rpow_one]
-  have heq := tendsto_nhds_unique hpow hrel
-  linarith
+  have heq := tendsto_nhds_unique hpow hrel; linarith
 /-- For `c > 0`, `c` times the drift of the triplet's image under `x ↦ c⁻¹ * x` is
 `-∫ r in Ioi c, r ∂T.levyMeasure`, with `T = spectrallyPositiveStableTriplet α hα`. -/
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2)
@@ -110,8 +105,7 @@ theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : 
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)
   have habs : |c⁻¹|⁻¹ = c := by rw [abs_of_pos (inv_pos.mpr hc), inv_inv]
-  rw [h, habs, spectrallyPositiveStableTriplet_drift_eq hα]
-  field_simp [hc.ne']
+  rw [h, habs, spectrallyPositiveStableTriplet_drift_eq hα]; field_simp [hc.ne']
   ring
 /-- For `y ≥ 0`, `r ↦ expNegRemainder y r` is integrable against the Lévy measure of
 `spectrallyPositiveStableTriplet α hα`. -/

@@ -29,10 +29,9 @@ theorem pgfDefect_def (ν : Measure ℕ) (u : ℝ) : pgfDefect ν u = pgf id ν 
 @[simp]
 theorem pgfDefect_zero (ν : Measure ℕ) [IsProbabilityMeasure ν] : pgfDefect ν 0 = 0 := by
   simp [pgfDefect]
-/-- The defect of a probability offspring law at `u = 1` is its mass at `0`. -/
+/-- The defect of any measure `ν` on `ℕ` at `u = 1` is its real mass `ν.real {0}` at `0`. -/
 @[simp]
-theorem pgfDefect_one (ν : Measure ℕ) : pgfDefect ν 1 = ν.real {0} := by
-  simp [pgfDefect, pgf_zero]
+theorem pgfDefect_one (ν : Measure ℕ) : pgfDefect ν 1 = ν.real {0} := by simp [pgfDefect, pgf_zero]
 /-- The defect is continuous on `[0, 1]` for a finite offspring measure. -/
 theorem continuousOn_pgfDefect (ν : Measure ℕ) [IsFiniteMeasure ν] :
     ContinuousOn (pgfDefect ν) (Icc (0 : ℝ) 1) := by
@@ -56,8 +55,7 @@ theorem convexOn_pgfDefect (ν : Measure ℕ) [IsFiniteMeasure ν] :
     have h := (convexOn_pgf ν).comp_affineMap (g := g)
     have hfun : (pgf id ν) ∘ g = fun u : ℝ => pgf id ν (1 - u) := by
       funext u; rw [Function.comp_apply, hg]
-    rw [hfun] at h
-    rw [hpre] at h
+    rw [hfun] at h; rw [hpre] at h
     exact h
   have hlin : ConcaveOn ℝ (Icc (0 : ℝ) 1) (fun u : ℝ => 1 - u) :=
     ConcaveOn.sub (concaveOn_const (c := (1 : ℝ)) (convex_Icc 0 1))
@@ -88,8 +86,7 @@ theorem monotoneOn_pgfDefect (ν : Measure ℕ) [IsProbabilityMeasure ν]
 theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.offspringMean ≤ 1)
     (h1 : ν {1} ≠ 1) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) : 0 < pgfDefect ν u := by
   have hs0 : 0 ≤ 1 - u := by linarith [hu.2]
-  have hs1 : 1 - u < 1 := sub_lt_self 1 hu.1
-  have hle : 1 - u ≤ pgf id ν (1 - u) :=
+  have hs1 : 1 - u < 1 := sub_lt_self 1 hu.1; have hle : 1 - u ≤ pgf id ν (1 - u) :=
     self_le_pgf_of_offspringMean_le_one hmean ⟨by linarith, hs1.le⟩
   rcases hle.lt_or_eq with hlt | heq
   · simpa only [pgfDefect] using sub_pos.mpr hlt
@@ -102,19 +99,32 @@ theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasur
     ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) {a b : ℝ} (ha : 0 < a) (hb : b ≤ 1) (hab : a ≤ b) :
     IntervalIntegrable (fun u : ℝ => (ν.pgfDefect u)⁻¹) volume a b := by
   have hcont : ContinuousOn (fun u : ℝ => (ν.pgfDefect u)⁻¹) (uIcc a b) := by
-    rw [uIcc_of_le hab]
-    refine ((ν.continuousOn_pgfDefect).mono ?_).inv₀ ?_
+    rw [uIcc_of_le hab]; refine ((ν.continuousOn_pgfDefect).mono ?_).inv₀ ?_
     · intro u hu; exact ⟨le_trans ha.le hu.1, le_trans hu.2 hb⟩
     · intro u hu
       exact (ν.pgfDefect_pos hmean h1 ⟨ha.trans_le hu.1, le_trans hu.2 hb⟩).ne'
   exact hcont.intervalIntegrable
+
+private theorem integral_exp_neg_sub_one_eq_exp_mul_pgf {ν : Measure ℕ}
+    (t : ℝ) : ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν =
+      Real.exp t * pgf id ν (Real.exp (-t)) := by
+  have hsub := ProbabilityTheory.mgf_sub_const (μ := ν) (X := fun k : ℕ => (k : ℝ))
+    (t := -t) 1
+  calc ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν
+      = ProbabilityTheory.mgf (fun k : ℕ => (k : ℝ) - 1) ν (-t) := by
+          simp [ProbabilityTheory.mgf]
+    _ = Real.exp t * ProbabilityTheory.mgf (fun k : ℕ => (k : ℝ)) ν (-t) := by
+          rw [hsub]; simp [mul_one]
+    _ = Real.exp t * pgf id ν (Real.exp (-t)) := by
+          congr 1
+          simpa only [id_eq] using (pgf_exp id ν (-t)).symm
+
 /-- Critical `ν`, `0 < u < 1`: `D u = (1 - u) * ∫ k, expNegRemainder (-log (1 - u)) (k - 1) ∂ν`. -/
 theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     pgfDefect ν u = (1 - u) * ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
   -- Stage 1: change variable to `t = -log (1 - u)` and record integrability.
-  set t : ℝ := -Real.log (1 - u) with ht_def
-  have h1u : 0 < 1 - u := by linarith
+  set t : ℝ := -Real.log (1 - u) with ht_def; have h1u : 0 < 1 - u := by linarith
   have htu : Real.exp (-t) = 1 - u := by rw [ht_def, neg_neg, Real.exp_log h1u]
   have hintk : Integrable (fun k : ℕ => (k : ℝ)) ν :=
     MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one hcrit
@@ -131,16 +141,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
       (ae_of_all _ fun k => by linarith [Nat.cast_nonneg (α := ℝ) k])
   -- Stage 2: identify the exponential integral with the generating function at `1 - u`.
   have hmgf_exp : ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν = Real.exp t * pgf id ν (1 - u) := by
-    have hsub := ProbabilityTheory.mgf_sub_const (μ := ν) (X := fun k : ℕ => (k : ℝ))
-      (t := -t) 1
-    calc ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν
-        = mgf (fun k : ℕ => (k : ℝ) - 1) ν (-t) := by simp [mgf]
-      _ = Real.exp t * mgf (fun k : ℕ => (k : ℝ)) ν (-t) := by
-            rw [hsub]; simp [mul_one]
-      _ = Real.exp t * pgf id ν (1 - u) := by
-            rw [← htu]
-            congr 1
-            simpa only [id_eq] using (pgf_exp id ν (-t)).symm
+    rw [integral_exp_neg_sub_one_eq_exp_mul_pgf t, ← htu]
   -- Stage 3: rewrite the defect using the exponential integral.
   have hdef : pgfDefect ν u = (1 - u) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν - 1) := by
     unfold pgfDefect
@@ -161,10 +162,8 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
   have hright : ∫ k : ℕ, (Real.exp ((-t) * ((k : ℝ) - 1)) - 1 + t * ((k : ℝ) - 1)) ∂ν =
       ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) - 1 ∂ν := by
     rw [integral_add hint_exp1 hint_tlin, hlin0, add_zero]
-  rw [hdef]
-  congr 1
-  simp only [expNegRemainder_def]
-  rw [hleft, hright]
+  rw [hdef]; congr 1
+  simp only [expNegRemainder_def]; rw [hleft, hright]
 /-- For a probability offspring law of mean at most one, `D u / u` is nondecreasing on `[0, 1]`. -/
 theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean ≤ 1) :
@@ -185,6 +184,30 @@ namespace TauCeti.Probability
 /-- The recurrence satisfied by the iterates of an offspring generating function at `0`. -/
 theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id ν)^[j + 1] 0 =
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
-  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]
-  ring_nf
+  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]; ring_nf
+
+/-- The survival probabilities `s j = 1 - f^[j] 0` are at most one. -/
+theorem one_sub_iterate_pgf_zero_le_one {ν : Measure ℕ} [IsProbabilityMeasure ν] (j : ℕ) :
+    1 - (pgf id ν)^[j] 0 ≤ 1 := by
+  have h := (iterate_pgf_zero_mem_Icc (ν := ν) j).1; linarith
+
+/-- For a critical offspring law other than the point mass at one, the survival probabilities
+`s j = 1 - f^[j] 0` converge to `0` from above. -/
+theorem tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hcrit : ν.offspringMean = 1) (h1 : ν {1} ≠ 1) :
+    Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝[>] (0 : ℝ)) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · simpa using tendsto_one_sub_iterate_pgf_zero (ν := ν) hcrit.le h1
+  · have hcrit0 : ν.offspringMean ≠ 0 := by rw [hcrit]; exact one_ne_zero
+    exact Eventually.of_forall fun j => one_sub_iterate_pgf_zero_pos (ν := ν) hcrit0 j
+
+/-- For a critical offspring law other than the point mass at one, the survival probabilities
+`s j = 1 - f^[j] 0` strictly decrease. -/
+theorem one_sub_iterate_pgf_zero_succ_lt {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hcrit : ν.offspringMean = 1) (h1 : ν {1} ≠ 1) (j : ℕ) :
+    1 - (pgf id ν)^[j + 1] 0 < 1 - (pgf id ν)^[j] 0 := by
+  have hcrit0 : ν.offspringMean ≠ 0 := by rw [hcrit]; exact one_ne_zero
+  have hDpos := ν.pgfDefect_pos hcrit.le h1
+    ⟨one_sub_iterate_pgf_zero_pos (ν := ν) hcrit0 j, one_sub_iterate_pgf_zero_le_one j⟩
+  rw [one_sub_iterate_pgf_zero_succ ν j]; linarith
 end TauCeti.Probability

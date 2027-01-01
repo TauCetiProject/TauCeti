@@ -161,7 +161,8 @@ theorem exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable (hindep 
       stableCentering_one_eq_zero_iff hs.ne' m one_lt_two] at hc
     exact one_ne_zero hc
   have hX0 : P[X 0] = 0 :=
-    hindep.integral_eq_zero_of_tendstoInDistribution hident hindex hα1 hconv
+    Pairwise.integral_eq_zero_of_tendstoInDistribution (fun _ _ hij => hindep.indepFun hij)
+      hident hint hν hconv
   have hmean : ∫ x, x ∂ν = 0 := tendsto_nhds_unique
     (hindep.tendsto_mul_integral_sub_div_of_tendstoInDistribution hident hindex hconv' hα1)
     (by simp [hX0])

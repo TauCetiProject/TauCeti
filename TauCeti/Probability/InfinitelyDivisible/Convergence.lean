@@ -903,11 +903,11 @@ theorem tendstoAwayFromZero_levyMeasure_of_tendsto {μ : ℕ → ProbabilityMeas
       HasLevyTriplet (m.map (r⁻¹ * ·)) (S.mapAffine ha 0) := by
     simpa only [ProbabilityMeasure.toMeasure_map, add_zero] using hS.map_mul_add ha 0
   have h1 : (T₀.mapAffine ha 0).levyMeasure {x | |x| = 1} = 0 := by
-    rw [LevyTriplet.mapAffine_levyMeasure, Measure.map_apply (by fun_prop)
-      (measurableSet_eq_fun (by fun_prop) measurable_const)]
+    rw [LevyTriplet.mapAffine_levyMeasure_setOf_abs_eq _ ha 0 1,
+      show (1 : ℝ) / |r⁻¹| = r by rw [abs_of_pos (inv_pos.mpr hr.1), one_div, inv_inv]]
     convert hr0 using 2
     ext x
-    simp [abs_mul, abs_of_pos hr.1, inv_mul_eq_one₀ hr.1.ne', eq_comm]
+    simp [Real.norm_eq_abs]
   have hlim := ((tendsto_iff_levyTriplet (fun n ↦ hmap _ _ (hT n)) (hmap _ _ hT₀) h1).1
     (((ProbabilityMeasure.continuous_map (continuous_const_mul r⁻¹)).tendsto μ₀).comp h)).1
   simpa only [LevyTriplet.mapAffine_levyMeasure, tendstoAwayFromZero_map_mul_iff ha] using hlim

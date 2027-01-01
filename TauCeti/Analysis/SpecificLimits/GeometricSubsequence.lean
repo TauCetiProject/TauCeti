@@ -22,6 +22,9 @@ crossings exist for any levels `v → ∞` along any filter, not only geometric 
 levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`
 (`TauCeti.tendsto_div_succ_of_tendsto_div_pow`), the ratio of the accumulated variances at
 consecutive block endpoints.
+
+Inverting the levels gives the multiplicative form
+`TauCeti.exists_tendsto_atTop_tendsto_mul_nhds_one` along any `u j → 0⁺`.
 -/
 
 public section
@@ -82,6 +85,20 @@ theorem exists_tendsto_atTop_tendsto_div_nhds_one {ι : Type*} {l : Filter ι} {
   have hlim : Tendsto (fun j => B (nidx j) / v j) l (𝓝 1) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hBratio_pred hge_one hle_ratio
   exact ⟨nidx, hnidx_tendsto, hlim, hspec, hmin⟩
+
+/-- If `B` is unbounded above, `B (n + 1) / B n → 1`, and `u j → 0⁺`, then there is
+`nidx : ι → ℕ` with `nidx → ∞` along `l` and `B (nidx j) * u j → 1` along `l`. -/
+theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {B : ℕ → ℝ}
+    (hB : ¬ BddAbove (Set.range B))
+    (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ι → ℝ}
+    (hu : Tendsto u l (𝓝[>] (0 : ℝ))) : ∃ nidx : ι → ℕ, Tendsto nidx l atTop ∧
+      Tendsto (fun j => B (nidx j) * u j) l (𝓝 1) := by
+  obtain ⟨nidx, hnidx_tendsto, hlim, -, -⟩ :=
+    exists_tendsto_atTop_tendsto_div_nhds_one hB hBratio
+      ((tendsto_inv_nhdsGT_zero (𝕜 := ℝ)).comp hu)
+  refine ⟨nidx, hnidx_tendsto, hlim.congr fun j => ?_⟩
+  simp only [Function.comp_apply, div_inv_eq_mul]
+
 /-- A real sequence unbounded above with consecutive ratio tending to one admits first
 crossings of every geometric sequence of levels, with asymptotically negligible overshoot.
 The last condition characterizes the indices as the first crossings. -/

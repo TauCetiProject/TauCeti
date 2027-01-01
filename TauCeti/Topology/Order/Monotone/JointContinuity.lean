@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.Order.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Topology.Order.LeftRight
 
 /-!
@@ -34,8 +33,6 @@ pointwise everywhere, then `t` need not be a limit from both sides: it may be an
 * `TauCeti.tendsto_comp_nhds_of_monotoneOn`, `TauCeti.tendsto_comp_nhds_of_antitoneOn`:
   composing continuous convergence with a convergent moving point gives a moving-point limit,
   assuming pointwise convergence on a neighbourhood of the limit point `t`.
-* `TauCeti.tendsto_comp_nhds_of_monotoneOn_rpow`: the moving-point limit of eventually monotone
-  functions whose pointwise limits are `s ↦ s ^ α`.
 * `TauCeti.continuousAt_uncurry_of_monotoneOn`, `TauCeti.continuousAt_uncurry_of_antitoneOn`:
   separate continuity and monotonicity in the first variable give joint continuity at a point.
 -/
@@ -168,18 +165,4 @@ theorem tendsto_comp_nhds_of_antitoneOn {ι κ : Type*} {l : Filter ι} {l' : Fi
     (hpoint.filter_mono nhdsWithin_le_nhds).frequently).comp
       (hx.prodMk hn)).congr fun _ => rfl
 
-/-- **Moving-point limit of eventually monotone functions with a power limit.** If `F · n` is
-eventually monotone on `I ∈ 𝓝 c`, `c > 0`, `F s n → s ^ p` for every `s > 0`, `x j → c` and
-`nidx j → ∞`, then `F (x j) (nidx j) → c ^ p`. -/
-theorem tendsto_comp_nhds_of_monotoneOn_rpow {ι : Type*} {l : Filter ι}
-    {F : ℝ → ℕ → ℝ} {I : Set ℝ} {c p : ℝ} (hc : 0 < c) (hI : I ∈ 𝓝 c)
-    (hmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (F · n) I)
-    (hpoint : ∀ s : ℝ, 0 < s → Tendsto (fun n : ℕ => F s n) atTop (𝓝 (s ^ p)))
-    {x : ι → ℝ} {nidx : ι → ℕ} (hx : Tendsto x l (𝓝 c)) (hn : Tendsto nidx l atTop) :
-    Tendsto (fun j => F (x j) (nidx j)) l (𝓝 (c ^ p)) := by
-  have hg : ContinuousAt (fun s : ℝ => s ^ p) c := Real.continuousAt_rpow_const c p (Or.inl hc.ne')
-  have hpt : ∀ᶠ s : ℝ in 𝓝 c, Tendsto (fun n : ℕ => F s n) atTop (𝓝 (s ^ p)) :=
-    (eventually_gt_nhds hc).mono fun s hs => hpoint s hs
-  exact tendsto_comp_nhds_of_monotoneOn (t := c) (g := fun s : ℝ => s ^ p) (F := F) (I := I)
-    hI hmono hg hpt hx hn
 end TauCeti

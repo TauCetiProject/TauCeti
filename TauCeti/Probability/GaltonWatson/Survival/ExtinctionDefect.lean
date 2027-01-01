@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Probability.GaltonWatson.Defect
-public import TauCeti.Topology.Order.Monotone.JointContinuity
+public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
@@ -42,10 +42,8 @@ private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProba
     simpa [Function.comp_def, P, X] using h
   have hscale : (∫ ω : ℕ → ℕ, expNegRemainder (-B * Real.log (1 - u)) (X 0 ω / B) ∂P) =
       ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
-    rw [← hp]
-    apply integral_congr_ae
-    filter_upwards with ω
-    rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
+    rw [← hp]; apply integral_congr_ae
+    filter_upwards with ω; rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
       expNegRemainder_mul_div _ _ B hB]
   rw [hD, hscale]
 private theorem monotoneOn_integral_expNegRemainder_div {Ω : Type*} [MeasurableSpace Ω] {P : Measure
@@ -91,8 +89,7 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
-      simp only [X]
-      have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _
+      simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _
       linarith
   -- Stage 2: truncated Laplace integral and its monotonicity in the scale variable.
   let T : ℕ → ℝ → ℝ := fun n z => (n : ℝ) * ∫ ω, expNegRemainder z (X 0 ω / B n) ∂P
@@ -103,22 +100,20 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
         (by simpa only [P, X, Q, sub_zero] using hconvQ) hz
     simpa only [T, Q] using h
   have hTmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (T n) (Set.Ioi (0 : ℝ)) := by
-    filter_upwards [hB] with n hBn
-    intro z hz w hw hzw
-    dsimp only [T]
-    exact mul_le_mul_of_nonneg_left
+    filter_upwards [hB] with n hBn; intro z hz w hw hzw
+    dsimp only [T]; exact mul_le_mul_of_nonneg_left
       (monotoneOn_integral_expNegRemainder_div hX0int hBn hlower hz hw hzw) (Nat.cast_nonneg n)
   -- Stage 3: change variable to z n = -B n log (1 - y / B n) and use the moving-point limit.
   have hu_event : ∀ᶠ n : ℕ in atTop, 0 < y / B n ∧ y / B n < 1 := by
-    filter_upwards [hBtop.eventually_gt_atTop y] with n hn
-    have hBn : 0 < B n := lt_trans hy hn
+    filter_upwards [hBtop.eventually_gt_atTop y] with n hn; have hBn : 0 < B n := lt_trans hy hn
     exact ⟨div_pos hy hBn, (div_lt_one hBn).2 hn⟩
   have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hBtop
   let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)
   have hzlim : Tendsto z atTop (𝓝 y) := TauCeti.tendsto_neg_mul_log_one_sub_div hBtop
   have hTz : Tendsto (fun n : ℕ => T n (z n)) atTop (𝓝 (y ^ α)) := by
     exact TauCeti.tendsto_comp_nhds_of_monotoneOn_rpow (F := fun z n => T n z) hy
-      (Ioi_mem_nhds hy) hTmono hphi hzlim tendsto_id
+      (Ioi_mem_nhds hy) hTmono ((eventually_gt_nhds hy).mono fun z hz => hphi z hz)
+      hzlim tendsto_id
   -- Stage 4: identify the defect with the truncated Laplace integral and pass to the limit.
   have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
     filter_upwards [hu_event, hB] with n hn hBpos
@@ -126,16 +121,13 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
     have h' : ν.pgfDefect (y / B n) = (1 - y / B n) *
         ∫ ω, expNegRemainder (z n) (X 0 ω / B n) ∂P := by
       have hz_eq : z n = -B n * Real.log (1 - y / B n) := by dsimp only [z]
-      rw [hz_eq]
-      simpa only [P, X] using h
-    rw [h']
-    dsimp only [T]
+      rw [hz_eq]; simpa only [P, X] using h
+    rw [h']; dsimp only [T]
     ring
   have hlim_mul : Tendsto (fun n : ℕ => (1 - y / B n) * T n (z n)) atTop (𝓝 (y ^ α)) := by
     have h1 : Tendsto (fun n : ℕ => 1 - y / B n) atTop (𝓝 1) := by
       simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hu0
     simpa using h1.mul hTz
   refine hlim_mul.congr' ?_
-  filter_upwards [hDeq] with n hn
-  exact hn.symm
+  filter_upwards [hDeq] with n hn; exact hn.symm
 end TauCeti.Probability

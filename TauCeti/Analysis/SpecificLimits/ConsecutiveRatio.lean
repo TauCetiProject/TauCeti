@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.Ring.Basic
 import Mathlib.Algebra.BigOperators.Field
-public import TauCeti.Analysis.SpecificLimits.GeometricSubsequence
 
 /-!
 # Sequences whose consecutive ratios converge
@@ -31,9 +30,6 @@ convolution with one of its factors.
 * `Filter.Tendsto.sum_mul_apply_sub_div_apply`: the limit of `(∑_{j ∈ s} a j * u (k - j)) / u k`.
 * `Filter.Tendsto.sum_mul_apply_sub_div_apply_of_tendsto_div`: the same for
   `(∑_{j ∈ s} a j * v (k - j)) / u k`, where `v k / u k` converges.
-* `TauCeti.exists_tendsto_atTop_tendsto_mul_nhds_one`: a sequence `B` unbounded above with
-  consecutive ratio `B (n + 1) / B n → 1` can be inverted along any `u j → 0⁺`; there is
-  `nidx : ι → ℕ` with `nidx → ∞` and `B (nidx j) * u j → 1`.
 -/
 
 public section
@@ -130,17 +126,3 @@ theorem sum_mul_apply_sub_div_apply {𝕜 : Type*} [DivisionSemiring 𝕜] [Topo
   simpa only [mul_one] using sum_mul_apply_sub_div_apply_of_tendsto_div hu hl h1 a s
 
 end Filter.Tendsto
-namespace TauCeti
-/-- If `B` is unbounded above, `B (n + 1) / B n → 1`, and `u j → 0⁺`, then there is
-`nidx : ι → ℕ` with `nidx → ∞` along `l` and `B (nidx j) * u j → 1` along `l`. -/
-theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {B : ℕ → ℝ}
-    (hB : ¬ BddAbove (Set.range B))
-    (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ι → ℝ}
-    (hu : Tendsto u l (𝓝[>] (0 : ℝ))) : ∃ nidx : ι → ℕ, Tendsto nidx l atTop ∧
-      Tendsto (fun j => B (nidx j) * u j) l (𝓝 1) := by
-  obtain ⟨nidx, hnidx_tendsto, hlim, -, -⟩ :=
-    exists_tendsto_atTop_tendsto_div_nhds_one hB hBratio
-      ((tendsto_inv_nhdsGT_zero (𝕜 := ℝ)).comp hu)
-  refine ⟨nidx, hnidx_tendsto, hlim.congr fun j => ?_⟩
-  simp only [Function.comp_apply, div_inv_eq_mul]
-end TauCeti

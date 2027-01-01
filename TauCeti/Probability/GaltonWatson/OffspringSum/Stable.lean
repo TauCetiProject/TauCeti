@@ -73,7 +73,7 @@ theorem tendsto_norming_succ_div_centered_infinitePi {ν : Measure ℕ}
   let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
   have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
   have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q) hconv
-  have h := ProbabilityTheory.iIndepFun.tendsto_norming_div_succ hhiid.iIndepFun
+  have h := ProbabilityTheory.iIndepFun.tendsto_norming_succ_div hhiid.iIndepFun
     (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
   simpa only [Function.comp_apply] using h
 /-- For centered sums with a stable limit of index `α > 1` and `B n > 0` for large `n`,
@@ -109,18 +109,17 @@ theorem offspringMean_eq_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProb
       (b := fun _ : ℕ => (0 : ℝ)) hhiid.iIndepFun (fun i => hhiid.identDistrib i 0)
       hQ hα hconvQ 0
   have hX0mean : ∫ ω : ℕ → ℕ, ((ω 0 : ℝ) - 1) ∂(Measure.infinitePi fun _ : ℕ => ν) = 0 :=
-    ProbabilityTheory.iIndepFun.integral_eq_zero_of_tendstoInDistribution hhiid.iIndepFun
-      (fun i => hhiid.identDistrib i 0) hQ hα (by simpa only [sub_zero] using hconvQ)
+    Pairwise.integral_eq_zero_of_tendstoInDistribution
+      (fun _ _ hij => hhiid.iIndepFun.indepFun hij) (fun i => hhiid.identDistrib i 0)
+      hX0int hQ.not_isDegenerate (by simpa only [sub_zero] using hconvQ)
   have hcast_mean : ∫ ω : ℕ → ℕ, (ω 0 : ℝ) ∂(Measure.infinitePi fun _ : ℕ => ν) = 1 := by
-    have h1 : (fun ω : ℕ → ℕ => (ω 0 : ℝ)) =
-        fun ω => ((ω 0 : ℝ) - 1) + 1 := by funext ω; ring
+    have h1 : (fun ω : ℕ → ℕ => (ω 0 : ℝ)) = fun ω => ((ω 0 : ℝ) - 1) + 1 := by funext ω; ring
     rw [h1, integral_add hX0int (integrable_const (1 : ℝ)), hX0mean]; simp
   have hν_eq : ∫ k : ℕ, (k : ℝ) ∂ν = 1 := by
     rw [← Measure.integral_natCast_eval_infinitePi ν 0]; simpa using hcast_mean
   have hintν : Integrable (fun k : ℕ => (k : ℝ)) ν :=
     Integrable.of_integral_ne_zero (by rw [hν_eq]; norm_num)
-  rw [Measure.offspringMean_eq_ofReal_integral hintν, hν_eq]
-  simp
+  rw [Measure.offspringMean_eq_ofReal_integral hintν, hν_eq]; simp
 /-- If the centered sums of `ν` have a nondegenerate limit, then `ν ≠ δ₁`. -/
 theorem measure_singleton_one_ne_one_of_tendstoInDistribution {ν : Measure ℕ}
     [IsProbabilityMeasure ν] {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ}
