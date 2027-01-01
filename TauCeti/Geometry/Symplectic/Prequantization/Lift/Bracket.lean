@@ -592,28 +592,24 @@ theorem mlieBracket_horizontalLiftField_add_smul [FiniteDimensional ℝ E]
           (σ.hamiltonianVectorField (-σ.poissonBracket f g)) p +
         (-σ.poissonBracket f g (πP p) / ℏ) • V p -
         (2 * σ.poissonBracket f g (πP p) / ℏ) • V p := by
-  -- The opposite-sign lift `X_h^hor + (h / ℏ) V` is the prequantum lift of `-h` at the scale `-ℏ`.
-  have hlift (h : M → ℝ) (y : ManifoldTotalSpace Circle P) :
-      hA.isEhresmannConnection.horizontalLiftField (σ.hamiltonianVectorField h) y +
-        (h (πP y) / ℏ) • V y = hA.prequantumLift σ (-ℏ) (-h) y := by
-    refine hA.eq_prequantumLift_neg_neg ?_ ?_
-    · rw [ContinuousAlternatingMap.vecCons_add, mem_horizontalDistribution.1
-          (hA.isEhresmannConnection.horizontalLiftField_mem (σ.hamiltonianVectorField h) y),
-        zero_add, hA.circleGroupLieAlgebraEquiv_apply_smul_rightFundamentalVectorField]
-    · rw [map_add, IsEhresmannConnection.mfderiv_horizontalLiftField,
-        mfderiv_proj_smul_rightFundamentalVectorField, add_zero]
+  have ha (h : M → ℝ) (y : ManifoldTotalSpace Circle P) :
+      circleGroupLieAlgebraEquiv (A.val y
+          ![hA.isEhresmannConnection.horizontalLiftField (σ.hamiltonianVectorField h) y +
+            (h (πP y) / ℏ) • V y]) = h (πP y) / ℏ := by
+    rw [ContinuousAlternatingMap.vecCons_add, mem_horizontalDistribution.1
+        (hA.isEhresmannConnection.horizontalLiftField_mem (σ.hamiltonianVectorField h) y),
+      zero_add, hA.circleGroupLieAlgebraEquiv_apply_smul_rightFundamentalVectorField]
+  have hπ (h : M → ℝ) (y : ManifoldTotalSpace Circle P) :
+      mfderiv (I.prod (𝓡 1)) I πP y
+          (hA.isEhresmannConnection.horizontalLiftField (σ.hamiltonianVectorField h) y +
+            (h (πP y) / ℏ) • V y) = σ.hamiltonianVectorField h (πP y) := by
+    rw [map_add, IsEhresmannConnection.mfderiv_horizontalLiftField,
+      mfderiv_proj_smul_rightFundamentalVectorField, add_zero]
   have hneg : σ.hamiltonianVectorField (-σ.poissonBracket f g) =
       -σ.hamiltonianVectorField (σ.poissonBracket f g) :=
     funext fun x ↦ SmoothTwoForm.hamiltonianVectorField_neg x
-  rw [hA.mlieBracket_eq_prequantumLift_sub hcurv hσ hσc hf hg
-      (.of_forall fun y ↦ by rw [hlift, circleGroupLieAlgebraEquiv_apply_prequantumLift,
-        Pi.neg_apply, neg_div_neg_eq])
-      (.of_forall fun y ↦ by rw [hlift, circleGroupLieAlgebraEquiv_apply_prequantumLift,
-        Pi.neg_apply, neg_div_neg_eq])
-      (.of_forall fun y ↦ by rw [hlift, mfderiv_proj_prequantumLift,
-        SmoothTwoForm.hamiltonianVectorField_neg, neg_neg])
-      (.of_forall fun y ↦ by rw [hlift, mfderiv_proj_prequantumLift,
-        SmoothTwoForm.hamiltonianVectorField_neg, neg_neg]),
+  rw [hA.mlieBracket_eq_prequantumLift_sub hcurv hσ hσc hf hg (.of_forall (ha f))
+      (.of_forall (ha g)) (.of_forall (hπ f)) (.of_forall (hπ g)),
     prequantumLift_def, hneg, IsEhresmannConnection.horizontalLiftField_neg, Pi.neg_apply,
     add_sub_assoc, add_sub_assoc, ← sub_smul, ← sub_smul]
   congr 2
