@@ -53,17 +53,19 @@ open scoped ENNReal commutatorElement
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
-variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {K : Type*} [Field K]
+variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
 section Root
 
-variable (degree : (Fin t.rank → ℤ) →+ ℚ) {S : Finset (Fin t.numRoots)} {γ : Fin t.numRoots}
+variable {K : Type*} [CommRing K] (degree : (Fin t.rank → ℤ) →+ ℚ)
+  {S : Finset (Fin t.numRoots)} {γ : Fin t.numRoots}
 
-/-- Let `S` contain, with a root, every root of larger degree. If `γ` has the least degree in `S`,
-then `S \ {γ}` contains every root whose degree is larger than that of some root of `S`. -/
+/-- Let `S` contain, with a root, every root of larger degree. If the degree of `γ` is at most that
+of every root of `S`, then `S \ {γ}` contains every root whose degree is larger than that of some
+root of `S`. -/
 private theorem mem_erase_of_lt_degree
     (hS : ∀ γ ∈ S, ∀ δ, degree ((t.simplyConnectedRootDatum ht).root γ) <
-      degree ((t.simplyConnectedRootDatum ht).root δ) → δ ∈ S) (hγ : γ ∈ S)
+      degree ((t.simplyConnectedRootDatum ht).root δ) → δ ∈ S)
     (hmin : ∀ δ ∈ S, degree ((t.simplyConnectedRootDatum ht).root γ) ≤
       degree ((t.simplyConnectedRootDatum ht).root δ)) {α : Fin t.numRoots} (hα : α ∈ S)
     (δ : Fin t.numRoots) (hδ : degree ((t.simplyConnectedRootDatum ht).root α) <
@@ -111,7 +113,7 @@ private theorem inv_rootSubgroupPoints_mul_mul_eq (s : Fin t.rank → Kˣ) (u : 
 
 end Root
 
-variable {O : ValuationSubring K}
+variable {K : Type*} [Field K] {O : ValuationSubring K}
 
 local notation "G₀" =>
   MonoidHom.range (GeneralLinear.IntegralPointsPresentation.map (D.pointsPresentation O)
@@ -154,7 +156,8 @@ theorem tsum_kernel_subsystemPoints {κ : (D.points K ⧸ G₀) → (D.points K 
   obtain ⟨γ, hγ, hmin⟩ := S.exists_min_image
     (fun γ ↦ degree ((t.simplyConnectedRootDatum ht).root γ)) hne
   have hN := fun α (hα : α ∈ S.erase γ) ↦
-    mem_erase_of_lt_degree degree hS hγ hmin (Finset.mem_of_mem_erase hα)
+    mem_erase_of_lt_degree degree hS hmin (Finset.mem_of_mem_erase hα)
+  have hN₀ := fun α (hα : α ∈ S.erase γ) ↦ hS₀ α (Finset.mem_of_mem_erase hα)
   have hγN : γ ∉ ((S.erase γ : Finset _) : Set (Fin t.numRoots)) := Finset.notMem_erase γ S
   have hnorm := D.subsystemPoints_le_normalizer_subsystemPoints_of_degree (S := K) degree
     (P := {γ | 0 < degree ((t.simplyConnectedRootDatum ht).root γ)}) (fun _ h ↦ h) hN
@@ -171,12 +174,13 @@ theorem tsum_kernel_subsystemPoints {κ : (D.points K ⧸ G₀) → (D.points K 
     (φ := fun q ↦ (1 - ((torusCharacter s (D.coordinateRoot γ))⁻¹ : Kˣ)) * q)
     (fun q ↦ hκ _ (D.rootSubgroupPoints_mem_subsystemPoints K hγ _))
     (D.mem_subsystemPoints_iff_exists_eq_mul hγ fun q ↦ hnorm (hxγ q)) (fun q ↦ hnorm (hxγ q))
-    (fun q ↦ (D.rootSubgroupPoints_smul_mem_orbit_iff degree hN (hS₀ γ hγ) hγN q).trans
-      (by simp [O.algebraMap_apply]))
+    (fun q ↦ (D.rootSubgroupPoints_smul_mem_orbit_iff degree hN₀
+      (mem_of_root_eq_nsmul_add_of_degree degree hN₀ hN) (hS₀ γ hγ) hγN q).trans
+        (by simp [O.algebraMap_apply]))
     (fun q ↦ ?_) (fun f hf hf' ↦ O.tsum_quotient_out_eq_ennAbs_mul ha hf hf') fun q ↦ ?_
   · rw [D.inv_rootSubgroupPoints_mul_mul_eq]
-    have hc := D.commutatorElement_mem_subsystemPoints_of_degree degree (fun _ h ↦ h) hN
-      (hS₀ γ hγ) (mem_erase_of_lt_degree degree hS hγ hmin hγ) (inv_mem hu)
+    have hc := D.commutatorElement_mem_subsystemPoints_of_degree degree (fun _ h ↦ h)
+      (hS₀ γ hγ) (mem_erase_of_lt_degree degree hS hmin hγ) (inv_mem hu)
       (ofAdd (-(((torusCharacter s (D.coordinateRoot γ))⁻¹ : Kˣ) * q)))
     exact ⟨_, (Subgroup.mem_normalizer_iff''.mp
       (hnorm (hxγ ((1 - ((torusCharacter s (D.coordinateRoot γ))⁻¹ : Kˣ)) * q))) _).mp hc, by group⟩
@@ -184,8 +188,7 @@ theorem tsum_kernel_subsystemPoints {κ : (D.points K ⧸ G₀) → (D.points K 
         D.rootSubgroupPoints γ K (ofAdd q) = D.torusPoints K s *
           ((D.torusPoints K s)⁻¹ * (D.rootSubgroupPoints γ K (ofAdd q))⁻¹ * D.torusPoints K s * u *
             D.rootSubgroupPoints γ K (ofAdd q)) by group]
-    refine ih (S.erase γ) (Finset.erase_ssubset hγ)
-      (fun α hα ↦ hS₀ α (Finset.mem_of_mem_erase hα)) hN
+    refine ih (S.erase γ) (Finset.erase_ssubset hγ) hN₀ hN
       (fun g hg ↦ hκ g (D.subsystemPoints_mono (Finset.coe_subset.2 (S.erase_subset γ)) K hg))
       (fun δ hδ ↦ hs δ (Finset.mem_of_mem_erase hδ)) (mul_mem (mul_mem ?_ hu) (hxγ q))
     exact (Subgroup.mem_normalizer_iff''.mp

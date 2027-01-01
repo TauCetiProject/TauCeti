@@ -117,14 +117,15 @@ theorem tsum_kernel_self_torusPoints_eq_of_conj {M : Type*} [AddCommMonoid M] [T
 /-- The constant term does not change when the torus parameter is multiplied by an integral one. -/
 private theorem tsum_kernel_torusPoints_mul {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
     {κ : (D.points K ⧸ G₀) → (D.points K ⧸ G₀) → M}
-    (hκ : ∀ (g : D.points K) x y, κ (g • x) (g • y) = κ x y) (s : Fin t.rank → Kˣ)
-    {r : Fin t.rank → Kˣ} (hr : D.torusPoints K r ∈ G₀) :
+    {r : Fin t.rank → Kˣ}
+    (hκ : ∀ x y, κ (D.torusPoints K r • x) (D.torusPoints K r • y) = κ x y)
+    (hr : D.torusPoints K r ∈ G₀) (s : Fin t.rank → Kˣ) :
     ∑' x : orbit (D.positivePoints K) x₀, κ x₀ (D.torusPoints K (s * r) • (x : D.points K ⧸ G₀)) =
       ∑' x : orbit (D.positivePoints K) x₀, κ x₀ (D.torusPoints K s • (x : D.points K ⧸ G₀)) := by
   refine tsum_congr fun x ↦ ?_
   have hfix : D.torusPoints K r • x₀ = x₀ := by
     rwa [← mem_stabilizer_iff, stabilizer_quotient]
-  rw [mul_comm s r, map_mul, mul_smul, ← hκ (D.torusPoints K r) x₀ (D.torusPoints K s • _), hfix]
+  rw [mul_comm s r, map_mul, mul_smul, ← hκ x₀ (D.torusPoints K s • _), hfix]
 
 variable [IsDiscreteValuationRing O] [Finite (ResidueField O)]
 
@@ -212,8 +213,8 @@ theorem rpow_mul_tsum_kernel_eq_of_conj {κ : (D.points K ⧸ G₀) → (D.point
     exact ennAbs_algebraMap_units _
   have key := D.rpow_mul_tsum_kernel_simpleReflection_of_forall_ne_one hκ i hr
   simpa only [map_mul (D.simpleReflectionTorusParameter i K),
-    D.tsum_kernel_torusPoints_mul hκ _ hr₀,
-    D.tsum_kernel_torusPoints_mul hκ _ hr₁, torusCharacter_mul, Units.val_mul, map_mul (ennAbs O K),
-    habs, torusCharacter_simpleReflectionTorusParameter_coordinateRoot, mul_one] using key
+    D.tsum_kernel_torusPoints_mul (hκ _) hr₀, D.tsum_kernel_torusPoints_mul (hκ _) hr₁,
+    torusCharacter_mul, Units.val_mul, map_mul (ennAbs O K), habs,
+    torusCharacter_simpleReflectionTorusParameter_coordinateRoot, mul_one] using key
 
 end TauCeti.DynkinType.ChevalleyDatum
