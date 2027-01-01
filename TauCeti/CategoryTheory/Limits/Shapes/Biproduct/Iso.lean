@@ -17,7 +17,7 @@ Mathlib's `CategoryTheory.Limits.hasBinaryBiproduct_of_iso` is the binary case, 
 `CategoryTheory.Limits.biproduct.mapIso` compares the two biproducts once both exist. For two
 biproducts given by bilimit bicones, `CategoryTheory.Limits.Bicone.IsBilimit.mapIso` does the same.
 In the binary case, the direct sum `biprod.map f g` of two isomorphisms is an isomorphism, as an
-instance.
+instance, and the associativity isomorphism of binary biproducts is computed on the summands.
 
 ## Main results
 
@@ -25,6 +25,8 @@ instance.
 * `CategoryTheory.Limits.Bicone.IsBilimit.mapIso`, with its composites with the projections and
   inclusions
 * `CategoryTheory.Limits.isIso_biprod_map`
+* `CategoryTheory.Limits.biprod.inl_associator_hom`,
+  `CategoryTheory.Limits.biprod.inr_associator_hom`
 -/
 
 public section
@@ -68,6 +70,25 @@ instance isIso_biprod_map {C : Type*} [Category* C] [HasZeroMorphisms C]
     {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂] [HasBinaryBiproduct Y₁ Y₂] (f : X₁ ⟶ Y₁)
     (g : X₂ ⟶ Y₂) [IsIso f] [IsIso g] : IsIso (biprod.map f g) :=
   (biprod.mapIso (asIso f) (asIso g)).isIso_hom
+
+section Associator
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasBinaryBiproducts C] (P Q R : C)
+
+/-- On the summand `P ⊞ Q` of `(P ⊞ Q) ⊞ R`, the associativity isomorphism is the sum of the
+identity of `P` and the inclusion of `Q`. -/
+@[reassoc]
+theorem biprod.inl_associator_hom :
+    biprod.inl ≫ (biprod.associator P Q R).hom = biprod.map (𝟙 P) biprod.inl := by
+  apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+
+/-- On the summand `R` of `(P ⊞ Q) ⊞ R`, the associativity isomorphism is the inclusion. -/
+@[reassoc]
+theorem biprod.inr_associator_hom :
+    biprod.inr ≫ (biprod.associator P Q R).hom = biprod.inr ≫ biprod.inr := by
+  apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+
+end Associator
 
 end CategoryTheory.Limits
 

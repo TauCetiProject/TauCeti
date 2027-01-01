@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.DimensionZero
-public import TauCeti.Algebra.Homology.Involution.QuadraticStructure
+public import TauCeti.Algebra.Homology.Involution.Quadratic.Structure
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Homology.Single.Basic
 
