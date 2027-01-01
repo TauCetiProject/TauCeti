@@ -409,7 +409,7 @@ theorem trace_adjoint_eq_conj_trace (T : E →L[𝕜] E) : (adjoint T).trace = c
 `Tr (e T e⁻¹) = Tr T`. Outside the trace class both sides vanish, since `e T e⁻¹` is trace class
 exactly when `T` is. -/
 @[simp]
-theorem trace_conjContinuousAlgEquiv (e : E ≃L[𝕜] F) (T : E →L[𝕜] E) :
+theorem trace_conjContinuousAlgEquiv (T : E →L[𝕜] E) (e : E ≃L[𝕜] F) :
     (e.conjContinuousAlgEquiv T).trace = T.trace := by
   rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply]
   by_cases hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule
@@ -429,7 +429,7 @@ theorem trace_conjContinuousAlgEquiv (e : E ≃L[𝕜] F) (T : E →L[𝕜] E) :
 /-- The simp-normal form of `ContinuousLinearMap.trace_conjContinuousAlgEquiv`:
 `Tr (e T e⁻¹) = Tr T` for a continuous linear equivalence `e`. -/
 @[simp]
-theorem trace_comp_comp_symm (e : E ≃L[𝕜] F) (T : E →L[𝕜] E) :
+theorem trace_comp_comp_symm (T : E →L[𝕜] E) (e : E ≃L[𝕜] F) :
     ((e : E →L[𝕜] F) ∘L T ∘L (e.symm : F →L[𝕜] E)).trace = T.trace := by
   rw [← ContinuousLinearEquiv.conjContinuousAlgEquiv_apply, trace_conjContinuousAlgEquiv]
 
