@@ -174,26 +174,16 @@ private theorem exists_eq_mul_mul_of_mem_filtration {v : G}
     h0.antisymm' (not_lt.mp fun h ↦ hv' (ψ.mem_filtrationGT_iff.mpr ⟨hvU, h⟩))
   have hv1 : v ≠ 1 := fun h ↦ hv' (h ▸ one_mem _)
   obtain ⟨u', hu', u'', hu'', hm⟩ := D.exists_mul_mul_mem_reflectionCoset hvU hv1
-  have h1 (χ : Valuation D) := χ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset _
-    ⟨v, hvU⟩ ⟨u', hu'⟩ ⟨u'', hu''⟩ hm
-  have h2 (χ : Valuation D) := χ.apply_reflectionPerm_right_eq_neg_of_mul_mul_mem_reflectionCoset
-    ⟨v, hvU⟩ ⟨u', hu'⟩ ⟨u'', hu''⟩ hm
+  have hmem (χ : Valuation D) (h : χ _ ⟨v, hvU⟩ ≤ (0 : ℝ)) :
+      u' ∈ χ.filtration i 0 ∧ u'' ∈ χ.filtration i 0 := by
+    simpa only [P.reflectionPerm_reflectionPerm_self] using
+      χ.mem_filtration_of_mul_mul_mem hvU hu' hu'' hm (h.trans_eq (by rw [neg_zero]))
   have hset : u' * v * u'' ∈ ψ.reflectionSet (P.reflectionPerm i i) 0 :=
     ψ.mem_reflectionSet_iff.mpr ⟨hm, ⟨v, hvU⟩, ⟨u', hu'⟩, ⟨u'', hu''⟩, rfl, hval⟩
-  have hmem (χ : Valuation D) {u : G} (hu : u ∈ D.U (P.reflectionPerm (P.reflectionPerm i i)
-      (P.reflectionPerm i i))) (h : χ _ ⟨u, hu⟩ = -χ _ ⟨v, hvU⟩) (h0 : χ _ ⟨v, hvU⟩ ≤ (0 : ℝ)) :
-      u ∈ χ.filtration i 0 := by
-    have : u ∈ χ.filtration (P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i)) 0 := by
-      refine χ.mem_filtration_iff.mpr ⟨hu, ?_⟩
-      obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top WithTop.coe_ne_top h0)
-      rw [h, ← hk]
-      rw [← hk] at h0
-      norm_cast at h0 ⊢
-      simpa using h0
-    rwa [P.reflectionPerm_reflectionPerm_self] at this
   rw [reflectionSet_neg, neg_zero] at hset
-  refine ⟨u'⁻¹, inv_mem (hmem ψ hu' (h1 ψ) hval.le), _, hset, u''⁻¹,
-    inv_mem (hmem ψ hu'' (h2 ψ) hval.le), by group, fun χ hχ ↦ inv_mem (hmem χ hu'' (h2 χ) ?_)⟩
+  obtain ⟨h1, h2⟩ := hmem ψ hval.le
+  refine ⟨u'⁻¹, inv_mem h1, _, hset, u''⁻¹, inv_mem h2, by group,
+    fun χ hχ ↦ inv_mem (hmem χ ?_).2⟩
   exact (not_le.mp fun h ↦ hχ (χ.mem_filtration_iff.mpr ⟨hvU, h⟩)).le
 
 variable [Finite ι] [P.IsCrystallographic]
@@ -431,7 +421,39 @@ private theorem zero_mem_valueSet_shift_iff (ψ : Valuation D) {i : ι} {v : N} 
     (0 : ℝ) ∈ (ψ.shift v).valueSet i ↔ -P.root' i v ∈ ψ.valueSet i := by
   simp
 
-variable [Finite ι] [P.IsCrystallographic]
+/-- A linear form is continuous along every line. -/
+private theorem continuous_apply_add_smul (g : Dual ℝ N) (u d : N) :
+    Continuous fun s : ℝ ↦ g (u + s • d) := by
+  simp only [map_add, map_smul, smul_eq_mul]
+  fun_prop
+
+/-- The values of a linear form at `u + s d` tend to its value at `u` as `s ≠ 0` tends to `0`. -/
+private theorem tendsto_apply_add_smul (g : Dual ℝ N) (u d : N) :
+    Tendsto (fun s : ℝ ↦ g (u + s • d)) (𝓝[≠] 0) (𝓝 (g u)) := by
+  simpa only [zero_smul, add_zero] using
+    ((continuous_apply_add_smul g u d).tendsto 0).mono_left nhdsWithin_le_nhds
+
+/-- The values of a linear form at `s d` tend to `0` as `s ≠ 0` tends to `0`. -/
+private theorem tendsto_apply_smul (g : Dual ℝ N) (d : N) :
+    Tendsto (fun s : ℝ ↦ g (s • d)) (𝓝[≠] 0) (𝓝 0) := by
+  simpa only [zero_add, map_zero] using tendsto_apply_add_smul g 0 d
+
+variable [Finite ι]
+
+/-- For small shifts of a discrete valuation, the elements of `U a` of nonnegative value remain the
+same if `a` is nonnegative at the shift, and become those of positive value if `a` is negative. -/
+private theorem IsDiscrete.eventually_filtration_shift (hψ : ψ.IsDiscrete) {X : Type*}
+    {l : Filter X} {w : X → N} (hw : ∀ i, Tendsto (fun t ↦ P.root' i (w t)) l (𝓝 0)) :
+    ∀ᶠ t in l, ∀ i,
+      (0 ≤ P.root' i (w t) → (ψ.shift (w t)).filtration i 0 = ψ.filtration i 0) ∧
+      (P.root' i (w t) < 0 → (ψ.shift (w t)).filtration i 0 = ψ.filtrationGT i 0) := by
+  refine eventually_all.mpr fun i ↦ ?_
+  have h0 : Tendsto (fun t ↦ 0 - P.root' i (w t)) l (𝓝 0) := by
+    simpa using (hw i).const_sub 0
+  filter_upwards [h0.eventually (hψ.eventually_filtration_eq i 0)] with t ht
+  simpa [filtration_shift] using ht
+
+variable [P.IsCrystallographic]
 
 /-- If the roots taking the value `0` are proportional, then the set `V N V'` does not change under
 small shifts of `ψ`. -/
@@ -441,15 +463,7 @@ private theorem IsDiscrete.eventually_cell_shift_eq (hψ : ψ.IsDiscrete)
     (χ : Valuation D) {X : Type*} {l : Filter X} {w : X → N}
     (hw : ∀ i, Tendsto (fun t ↦ P.root' i (w t)) l (𝓝 0)) :
     ∀ᶠ t in l, (ψ.shift (w t)).cell χ = ψ.cell χ := by
-  have hev : ∀ᶠ t in l, ∀ i,
-      (0 ≤ P.root' i (w t) → (ψ.shift (w t)).filtration i 0 = ψ.filtration i 0) ∧
-      (P.root' i (w t) < 0 → (ψ.shift (w t)).filtration i 0 = ψ.filtrationGT i 0) := by
-    refine eventually_all.mpr fun i ↦ ?_
-    have h0 : Tendsto (fun t ↦ 0 - P.root' i (w t)) l (𝓝 0) := by
-      simpa using (hw i).const_sub 0
-    filter_upwards [h0.eventually (hψ.eventually_filtration_eq i 0)] with t ht
-    simpa [filtration_shift] using ht
-  filter_upwards [hev] with t ht
+  filter_upwards [hψ.eventually_filtration_shift hw] with t ht
   have hsame {i : ι} (hi : (0 : ℝ) ∉ ψ.valueSet i) :
       (ψ.shift (w t)).filtration i 0 = ψ.filtration i 0 := by
     rcases le_or_gt 0 (P.root' i (w t)) with h | h
@@ -493,9 +507,8 @@ private theorem IsDiscrete.exists_eventually_zero_notMem_valueSet (hψ : ψ.IsDi
     fun i ↦ ⟨P.coroot i, by simp⟩
   refine ⟨d, eventually_all.mpr fun i ↦ ?_⟩
   have ht : Tendsto (fun s : ℝ ↦ -P.root' i (s • d)) (𝓝[≠] 0) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds ?_, ?_⟩
-    · have : Continuous fun s : ℝ ↦ -(s * P.root' i d) := by fun_prop
-      simpa using this.tendsto 0
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+    · simpa only [neg_zero] using (tendsto_apply_smul (P.root' i) d).neg
     · filter_upwards [self_mem_nhdsWithin] with s hs
       simpa using ⟨hs, hd i⟩
   filter_upwards [ht.eventually (hψ.eventually_notMem_valueSet i 0)] with s hs
@@ -530,17 +543,14 @@ private theorem IsDiscrete.exists_eventually_forall_mem_span (hψ : ψ.IsDiscret
       isUnit_iff_ne_zero.mpr fun hy ↦ h0 _ (hy ▸ hWv p.property.1.2)
   obtain ⟨d, hd⟩ := Module.Dual.exists_forall_ne_zero_of_forall_exists f hf
   refine ⟨d, ?_⟩
-  have hlim (g : Dual ℝ N) : Tendsto (fun s : ℝ ↦ g (u + s • d)) (𝓝[≠] 0) (𝓝 (g u)) := by
-    have : Continuous fun s : ℝ ↦ g u + s * g d := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
   have h1 : ∀ᶠ s in 𝓝[≠] (0 : ℝ), ∀ p : F, f p (u + s • d) ≠ 0 := eventually_all.mpr fun p ↦ by
     by_cases hu : f p u = 0
     · filter_upwards [self_mem_nhdsWithin] with s hs
       simpa [hu] using ⟨hs, hd p⟩
-    · exact (hlim (f p)).eventually_ne hu
+    · exact (tendsto_apply_add_smul (f p) u d).eventually_ne hu
   have h2 : ∀ᶠ s in 𝓝[≠] (0 : ℝ), ∀ i, |P.root' i (u + s • d)| ≤ C :=
     eventually_all.mpr fun i ↦
-      (hlim (P.root' i)).abs.eventually_le_const (by linarith [hC i])
+      (tendsto_apply_add_smul (P.root' i) u d).abs.eventually_le_const (by linarith [hC i])
   filter_upwards [h1, h2] with s hs hsC t ht i j hi hj
   by_contra hij
   rw [zero_mem_valueSet_shift_iff] at hi hj
@@ -561,25 +571,24 @@ private theorem IsDiscrete.cell_shift_eq (hψ : ψ.IsDiscrete) (h0 : ∀ i, (0 :
   obtain ⟨d, hd⟩ := hψ.exists_eventually_forall_mem_span h0 u
   have hend : ∀ᶠ s in 𝓝[≠] (0 : ℝ), (ψ.shift (u + s • d)).cell χ = (ψ.shift u).cell χ := by
     simp only [← shift_shift]
-    refine (hψ.shift u).eventually_cell_shift_eq (fun i _ hi ↦ (hu i hi).elim) χ fun i ↦ ?_
-    have : Continuous fun s : ℝ ↦ s * P.root' i d := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    exact (hψ.shift u).eventually_cell_shift_eq (fun i _ hi ↦ (hu i hi).elim) χ
+      fun i ↦ tendsto_apply_smul (P.root' i) d
   obtain ⟨s, hs, hs'⟩ := (hd.and hend).exists
   rw [← hs']
-  let _ : TopologicalSpace (Set G) := ⊥
-  have _ : DiscreteTopology (Set G) := ⟨rfl⟩
-  have hcont : ContinuousOn (fun t : ℝ ↦ (ψ.shift (t • (u + s • d))).cell χ) (Icc 0 1) := by
-    intro t ht
-    refine ContinuousAt.continuousWithinAt ((continuousAt_const
-      (y := (ψ.shift (t • (u + s • d))).cell χ)).congr (EventuallyEq.symm ?_))
-    · have := (hψ.shift (t • (u + s • d))).eventually_cell_shift_eq (hs t ht) χ
-        (l := 𝓝 t) (w := fun t' ↦ (t' - t) • (u + s • d)) fun i ↦ by
-          have : Continuous fun t' : ℝ ↦ (t' - t) * P.root' i (u + s • d) := by fun_prop
-          simpa only [map_smul, smul_eq_mul, sub_self, zero_mul] using this.tendsto t
-      filter_upwards [this] with t' ht'
-      rwa [shift_shift, ← add_smul, add_sub_cancel] at ht'
-  simpa using isPreconnected_Icc.constant hcont (right_mem_Icc.mpr zero_le_one)
-    (left_mem_Icc.mpr zero_le_one)
+  -- The set is locally constant along the segment from `0` to `u + s d`, which is connected.
+  have hloc (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ∀ᶠ t' in 𝓝 t,
+      (ψ.shift (t' • (u + s • d))).cell χ = (ψ.shift (t • (u + s • d))).cell χ := by
+    have := (hψ.shift (t • (u + s • d))).eventually_cell_shift_eq (hs t ht) χ
+      (l := 𝓝 t) (w := fun t' ↦ -(t • (u + s • d)) + t' • (u + s • d)) fun i ↦ by
+        have h := (continuous_apply_add_smul (P.root' i) (-(t • (u + s • d))) (u + s • d)).tendsto t
+        rwa [neg_add_cancel, map_zero] at h
+    filter_upwards [this] with t' ht'
+    rwa [shift_shift, add_neg_cancel_left] at ht'
+  simpa using isPreconnected_Icc.induction₂
+    (fun t t' ↦ (ψ.shift (t' • (u + s • d))).cell χ = (ψ.shift (t • (u + s • d))).cell χ)
+    (fun t ht ↦ (hloc t ht).filter_mono nhdsWithin_le_nhds)
+    (fun _ _ _ _ _ _ h h' ↦ h'.trans h) (fun _ _ _ _ h ↦ h.symm)
+    (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
 
 omit [P.IsCrystallographic] in
 /-- For a discrete valuation, the elements of nonnegative value for a suitable small shift that does
@@ -588,19 +597,12 @@ private theorem IsDiscrete.exists_shift_nonnegPart_le (hψ : ψ.IsDiscrete) :
     ∃ v : N, (∀ i, (0 : ℝ) ∉ (ψ.shift v).valueSet i) ∧
       (ψ.shift v).nonnegPart ≤ ψ.nonnegPart := by
   obtain ⟨d, hd⟩ := hψ.exists_eventually_zero_notMem_valueSet
-  have hle : ∀ᶠ s in 𝓝[≠] (0 : ℝ), ∀ i,
-      (ψ.shift (s • d)).filtration i 0 ≤ ψ.filtration i 0 := by
-    refine eventually_all.mpr fun i ↦ ?_
-    have hc : Continuous fun s : ℝ ↦ 0 - s * P.root' i d := by fun_prop
-    have ht : Tendsto (fun s : ℝ ↦ 0 - s * P.root' i d) (𝓝[≠] 0) (𝓝 0) := by
-      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-    filter_upwards [ht.eventually (hψ.eventually_filtration_eq i 0)] with s hs
-    rw [filtration_shift, map_smul, smul_eq_mul]
-    rcases le_or_gt (0 - s * P.root' i d) 0 with h | h
-    · exact (hs.1 h).le
-    · exact ψ.filtration_antitone i h.le
-  obtain ⟨s, hs, hs'⟩ := (hd.and hle).exists
-  exact ⟨s • d, hs, iSup_mono hs'⟩
+  obtain ⟨s, hs, hs'⟩ := (hd.and
+    (hψ.eventually_filtration_shift fun i ↦ tendsto_apply_smul (P.root' i) d)).exists
+  refine ⟨s • d, hs, iSup_mono fun i ↦ ?_⟩
+  rcases le_or_gt 0 (P.root' i (s • d)) with h | h
+  · exact ((hs' i).1 h).le
+  · exact ((hs' i).2 h).le.trans (ψ.filtrationGT_le_filtration i 0)
 
 omit [P.IsCrystallographic] in
 /-- For a discrete valuation, every element of a root subgroup has nonnegative value for a shift
@@ -615,14 +617,12 @@ private theorem IsDiscrete.exists_shift_mem_nonnegPart (hψ : ψ.IsDiscrete) {i 
       exact ⟨k, ψ.mem_filtration_iff.mpr ⟨hu, hk.ge⟩⟩
   obtain ⟨c, hc⟩ : ∃ c : ℝ, -(c * 2) < k := ⟨(1 - k) / 2, by linarith⟩
   obtain ⟨d, hd⟩ := (hψ.shift (c • P.coroot i)).exists_eventually_zero_notMem_valueSet
-  have hcont : Continuous fun s : ℝ ↦ 0 - P.root' i (c • P.coroot i) - s * P.root' i d := by
-    fun_prop
-  have hlt : ∀ᶠ s in 𝓝[≠] (0 : ℝ), 0 - P.root' i (c • P.coroot i) - s * P.root' i d < k :=
-    ((hcont.tendsto 0).mono_left nhdsWithin_le_nhds).eventually_lt_const (by simpa using hc)
+  have hlt : ∀ᶠ s in 𝓝[≠] (0 : ℝ), 0 - P.root' i (c • P.coroot i + s • d) < k :=
+    ((tendsto_apply_add_smul (P.root' i) _ d).const_sub 0).eventually_lt_const (by simpa using hc)
   obtain ⟨s, hs, hs'⟩ := (hd.and hlt).exists
   refine ⟨c • P.coroot i + s • d, by simpa only [shift_shift] using hs,
     filtration_le_nonnegPart _ i ?_⟩
-  rw [filtration_shift, map_add, ← sub_sub, map_smul _ s, smul_eq_mul]
+  rw [filtration_shift]
   exact ψ.filtration_antitone i hs'.le hk
 
 /-- If `0` is no value of the discrete valuation `ψ`, then the subgroup generated by `T` and the

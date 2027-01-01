@@ -79,6 +79,8 @@ the walls of the apartment locally finite.
   `U (a, k+)`.
 * `TauCeti.BruhatTits.Valuation.apply_reflectionPerm_right_eq_neg_of_mul_mul_mem_reflectionCoset`:
   the value form of (V5) for the right factor.
+* `TauCeti.BruhatTits.Valuation.mem_filtration_of_mul_mul_mem`: if the factor `u` in (V5) has value
+  at most `-k`, then `u'` and `u''` have value at least `k`.
 * `TauCeti.BruhatTits.Valuation.valueSet_neg`: `Γ (-a) = -Γ a`.
 * `TauCeti.BruhatTits.Valuation.filtration_eq_filtration_iff`: for `k ≤ l`, `U (a, k) = U (a, l)`
   if and only if `φ a` takes no value in `[k, l)`.
@@ -522,6 +524,24 @@ theorem apply_ne_top_of_mul_mul_mem_reflectionCoset (u : D.U i)
     (h : (u' : G) * u * u'' ∈ D.reflectionCoset i) : φ i u ≠ ⊤ := by
   rw [φ.apply_ne_top_iff, Ne, ← Subtype.coe_inj]
   exact D.ne_one_of_mul_mul_mem_reflectionCoset u'.property u''.property h
+
+/-- If `u' u u'' ∈ M a` with `u ∈ U a` of value at most `-k` and `u', u'' ∈ U (-a)`, then `u'` and
+`u''` have value at least `k`, by (V5). -/
+theorem mem_filtration_of_mul_mul_mem {k : ℝ} {u' u u'' : G} (hu : u ∈ D.U i)
+    (hu' : u' ∈ D.U (P.reflectionPerm i i)) (hu'' : u'' ∈ D.U (P.reflectionPerm i i))
+    (h : u' * u * u'' ∈ D.reflectionCoset i) (hk : φ i ⟨u, hu⟩ ≤ (-k : ℝ)) :
+    u' ∈ φ.filtration (P.reflectionPerm i i) k ∧ u'' ∈ φ.filtration (P.reflectionPerm i i) k := by
+  have hneg : (k : WithTop ℝ) ≤ -φ i ⟨u, hu⟩ := by
+    obtain ⟨l, hl⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top WithTop.coe_ne_top hk)
+    rw [← hl, WithTop.coe_le_coe] at hk
+    rw [← hl, ← WithTop.LinearOrderedAddCommGroup.coe_neg, WithTop.coe_le_coe]
+    exact le_neg_of_le_neg hk
+  refine ⟨φ.mem_filtration_iff.mpr ⟨hu', hneg.trans_eq ?_⟩,
+    φ.mem_filtration_iff.mpr ⟨hu'', hneg.trans_eq ?_⟩⟩
+  · exact (φ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset i ⟨u, hu⟩ ⟨u', hu'⟩
+      ⟨u'', hu''⟩ h).symm
+  · exact (φ.apply_reflectionPerm_right_eq_neg_of_mul_mul_mem_reflectionCoset ⟨u, hu⟩ ⟨u', hu'⟩
+      ⟨u'', hu''⟩ h).symm
 
 /-- A value `k` of `φ a` gives the value `-k` of `φ (-a)`. -/
 theorem neg_mem_valueSet_neg {k : ℝ} (hk : k ∈ φ.valueSet i) :
