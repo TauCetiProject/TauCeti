@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Congruence
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Dominant
 public import TauCeti.NumberTheory.HeckeRing.DoubleCosetSpan.Mul
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Congruence
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.NumberTheory.HeckeRing.CartanDecomposition
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
