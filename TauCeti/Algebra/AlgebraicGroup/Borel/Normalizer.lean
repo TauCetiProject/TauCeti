@@ -9,12 +9,16 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.BigOperators.Finset.Periodic
@@ -49,6 +53,8 @@ freely on the Borel subgroups containing `T`.
 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`:
   **Borel subgroups are self-normalizing** on rational points.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_connectedSpace`: the same
+  statement for a connected group that need not be smooth.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff_of_smooth_of_connectedSpace`: closed
   subgroups `P` and `Q` containing the same Borel subgroup satisfy `g P g⁻¹ = Q` only when `P = Q`
   and `g ∈ P(k)`.
@@ -221,6 +227,47 @@ theorem conjugate_eq_self_iff_of_smooth_of_connectedSpace (hB : IsBorelOverAlgCl
     T.mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le (n := b * g) hC hCT
       (by rw [conjugate_mul, hbT])
       (by rw [conjugate_mul, hg, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb])
+
+omit [Algebra.Smooth k H] in
+/-- **Borel subgroups are self-normalizing, without smoothness of the ambient group.** Let `B` be a
+Borel subgroup of a connected affine group `G` of finite type over an algebraically closed field. A
+rational point `g` satisfies `g B g⁻¹ = B` exactly when it is a rational point of `B`. Both `B` and
+the rational points of `G` lie in the reduction of `G`, which is smooth. -/
+theorem conjugate_eq_self_iff_of_connectedSpace (hB : IsBorelOverAlgClosed k H B)
+    {g : WithConv (H →ₐ[k] k)} :
+    B.conjugate g = B ↔
+      g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k) := by
+  refine ⟨fun hg ↦ ?_, conjugate_eq_self_of_mem_quotientPointsSubgroup B⟩
+  have hB' := (isBorelOverAlgClosed_iff ..).mp hB
+  have : IsAlgClosed k := hB'.1
+  let R := reduction k H
+  have hRB : R ≤ B := by
+    have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H B) :=
+      (smoothCommHopfAlgProperty_iff _).mp hB'.2.prop.smooth
+    have : IsReduced (H ⧸ B.toIdeal) := isReduced_of_smooth k _
+    exact reduction_le_of_isReduced_quotient k H B
+  let Hr := FiniteTypeCommHopfAlgCat.quotient H R
+  have : Algebra.Smooth k Hr := (smoothCommHopfAlgProperty_iff _).mp
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
+  have : ConnectedSpace (PrimeSpectrum Hr) :=
+    (PrimeSpectrum.isHomeomorph_comap (Ideal.Quotient.mk R.toIdeal)
+      (fun x ↦ ⟨1, one_pos, by rw [pow_one]; exact Ideal.Quotient.mk_surjective x⟩)
+      (by rw [Ideal.mk_ker, reduction_toIdeal])).homeomorph.connectedSpace_iff.mpr inferInstance
+  -- Descend `B` and `g` to the reduction, and apply the smooth case there.
+  obtain ⟨x, rfl⟩ := (CommHopfAlgCat.reductionPointsMulEquiv H.obj k).surjective g
+  rw [CommHopfAlgCat.reductionPointsMulEquiv_apply, CommHopfAlgCat.quotientPointsHom_apply] at hg ⊢
+  have hx : (B.map (Bialgebra.Quotient.mkBialgHom R.toIdeal)).conjugate x =
+      B.map (Bialgebra.Quotient.mkBialgHom R.toIdeal) := by
+    have h := conjugate_comapOfSurjective (B.map (Bialgebra.Quotient.mkBialgHom R.toIdeal))
+      (Bialgebra.Quotient.mkBialgHom R.toIdeal) (Bialgebra.Quotient.mkBialgHom_surjective _) x
+    rw [comapOfSurjective_map_mkBialgHom hRB] at h
+    exact (comapOfSurjective_eq_comapOfSurjective_iff _
+      (Bialgebra.Quotient.mkBialgHom_surjective R.toIdeal)).mp
+        (h.symm.trans (hg.trans (comapOfSurjective_map_mkBialgHom hRB).symm))
+  have hx' := ((hB.map_of_le hRB).conjugate_eq_self_iff_of_smooth_of_connectedSpace (g := x)).mp hx
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hx' ⊢
+  exact fun h hh ↦ hx' _ <| mem_comapOfSurjective.mp <|
+    (comapOfSurjective_map_mkBialgHom hRB).symm ▸ hh
 
 /-- **Parabolic subgroups are self-normalizing, and conjugate standard parabolic subgroups are
 equal.** Let `P` and `Q` be closed subgroups of a smooth connected affine group over an
