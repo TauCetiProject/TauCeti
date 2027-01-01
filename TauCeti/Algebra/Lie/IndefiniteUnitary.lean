@@ -17,6 +17,7 @@ import TauCeti.Algebra.Lie.GeneralLinear.Killing
 import TauCeti.Algebra.Lie.Killing.Subalgebra
 import TauCeti.LinearAlgebra.Trace.Complex
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # The indefinite unitary Lie algebras `𝔲(p, q)` and `𝔰𝔲(p, q)`

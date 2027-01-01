@@ -30,6 +30,9 @@ isomorphism `PU(p, q) ≅ Int(𝔰𝔲(p, q))`.
 
 ## Main results
 
+* `TauCeti.Matrix.indefiniteUnitaryGroup.exists_eq_mul_of_val_eq_exp`: every element of
+  `U(p, q)` factors as a product of two exponentials.
+
 In the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup`:
 
 * `specialAdjoint_eq_normedExp_ad`: conjugation by an exponential of `X ∈ 𝔰𝔲(p, q)` is the
@@ -51,15 +54,60 @@ open Matrix LieAlgebra.Orthogonal LieAlgebra.SpecialLinear Polynomial
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-! ### The adjoint group -/
-
-namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
-
 open scoped Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
 variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+
+/-! ### Exponential factorization -/
+
+namespace TauCeti.Matrix.indefiniteUnitaryGroup
+
+/-- Every complex indefinite unitary matrix is a product of two exponentials of elements of
+its indefinite unitary Lie algebra. -/
+theorem exists_eq_mul_of_val_eq_exp (g : indefiniteUnitaryGroup p q ℂ) :
+    ∃ k e : indefiniteUnitaryGroup p q ℂ, ∃ L ∈ indefiniteUnitaryLieAlgebra p q,
+      ∃ X ∈ indefiniteUnitaryLieAlgebra p q,
+        g = k * e ∧
+          ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) = NormedSpace.exp L ∧
+          ((e : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) = NormedSpace.exp X := by
+  obtain ⟨⟨⟨u, v⟩, ⟨X, hXanti⟩⟩, hgx, -⟩ :=
+    indefiniteUnitaryGroup.existsUnique_fromBlocksHom_mul_exp g
+  dsimp only at hgx
+  obtain ⟨L₁, hL₁, he₁, -⟩ :=
+    Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup u.property
+  obtain ⟨L₂, hL₂, he₂, -⟩ :=
+    Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup v.property
+  let L : Matrix (p ⊕ q) (p ⊕ q) ℂ := fromBlocks L₁ 0 0 L₂
+  have hL : L ∈ indefiniteUnitaryLieAlgebra p q := by
+    rw [mem_indefiniteUnitaryLieAlgebra_iff, indefiniteDiagonal_eq_fromBlocks]
+    simp [L, fromBlocks_conjTranspose, fromBlocks_multiply, hL₁, hL₂,
+      fromBlocks_neg]
+  let k : indefiniteUnitaryGroup p q ℂ := indefiniteUnitaryGroup.fromBlocksHom p q ℂ (u, v)
+  have hk : ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) = NormedSpace.exp L := by
+    rw [indefiniteUnitaryGroup.val_fromBlocksHom]
+    simp only [L, Matrix.exp_fromBlocks_diagonal, he₁, he₂]
+  have hXh : ((X : Matrix (p ⊕ q) (p ⊕ q) ℂ))ᴴ = X :=
+    isHermitian_iff_isSelfAdjoint.mpr X.property
+  have hXm : (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) ∈ indefiniteUnitaryLieAlgebra p q := by
+    rw [mem_indefiniteUnitaryLieAlgebra_iff, hXh]
+    exact eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact hXanti)
+  let e : indefiniteUnitaryGroup p q ℂ := expU ⟨X, indefiniteUnitaryLieAlgebra_def p q ▸ hXm⟩
+  have he : ((e : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
+      NormedSpace.exp (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) := coe_expU _
+  have hprod : g = k * e := by
+    apply Subtype.ext
+    apply Units.ext
+    rw [Subgroup.coe_mul, Units.val_mul, he]
+    exact hgx
+  exact ⟨k, e, L, hL, X, hXm, hprod, hk, he⟩
+
+end TauCeti.Matrix.indefiniteUnitaryGroup
+
+/-! ### The adjoint group -/
+
+namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
 /-- **Conjugation by an exponential is the exponential of the adjoint derivation.** -/
 theorem specialAdjoint_eq_normedExp_ad (g : indefiniteUnitaryGroup p q ℂ)
@@ -133,38 +181,11 @@ theorem range_specialAdjoint :
   · rintro _ ⟨γ, rfl⟩
     induction γ using QuotientGroup.induction_on with
     | H g =>
-      obtain ⟨⟨⟨u, v⟩, ⟨X, hXanti⟩⟩, hgx, -⟩ :=
-        indefiniteUnitaryGroup.existsUnique_fromBlocksHom_mul_exp g
-      dsimp only at hgx
-      obtain ⟨L₁, hL₁, he₁, -⟩ :=
-        Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup u.property
-      obtain ⟨L₂, hL₂, he₂, -⟩ :=
-        Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup v.property
-      let L : Matrix (p ⊕ q) (p ⊕ q) ℂ := fromBlocks L₁ 0 0 L₂
-      have hL : L ∈ indefiniteUnitaryLieAlgebra p q := by
-        rw [mem_indefiniteUnitaryLieAlgebra_iff, indefiniteDiagonal_eq_fromBlocks]
-        simp [L, fromBlocks_conjTranspose, fromBlocks_multiply, hL₁, hL₂,
-          fromBlocks_neg]
-      let k : indefiniteUnitaryGroup p q ℂ := indefiniteUnitaryGroup.fromBlocksHom p q ℂ (u, v)
-      have hk : ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) = NormedSpace.exp L := by
-        rw [indefiniteUnitaryGroup.val_fromBlocksHom]
-        simp only [L, Matrix.exp_fromBlocks_diagonal, he₁, he₂]
-      have hXh : ((X : Matrix (p ⊕ q) (p ⊕ q) ℂ))ᴴ = X :=
-        isHermitian_iff_isSelfAdjoint.mpr X.property
-      have hXm : (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) ∈ indefiniteUnitaryLieAlgebra p q := by
-        rw [mem_indefiniteUnitaryLieAlgebra_iff, hXh]
-        exact eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact hXanti)
-      let e : indefiniteUnitaryGroup p q ℂ := expU ⟨X, indefiniteUnitaryLieAlgebra_def p q ▸ hXm⟩
-      have he : ((e : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
-          NormedSpace.exp (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) := coe_expU _
-      have hprod : g = k * e := by
-        apply Subtype.ext
-        apply Units.ext
-        rw [Subgroup.coe_mul, Units.val_mul, he]
-        exact hgx
+      obtain ⟨k, e, L, hL, X, hX, hprod, hk, he⟩ :=
+        indefiniteUnitaryGroup.exists_eq_mul_of_val_eq_exp g
       rw [hprod, QuotientGroup.mk_mul, map_mul]
       exact mul_mem (specialAdjoint_mem_adjointGroup_of_val_eq_exp k hL hk)
-        (specialAdjoint_mem_adjointGroup_of_val_eq_exp e hXm he)
+        (specialAdjoint_mem_adjointGroup_of_val_eq_exp e hX he)
   · rw [LieAlgebra.adjointGroup_le_iff]
     intro X
     let g : indefiniteUnitaryGroup p q ℂ :=

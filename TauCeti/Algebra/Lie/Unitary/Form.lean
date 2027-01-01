@@ -209,12 +209,6 @@ theorem coe_unitaryLiePart_add_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1)
   rw [coe_unitaryLiePart_add, coe_unitaryLiePart_of_mem hJ hJJ hA, h,
     ZeroMemClass.coe_zero, add_zero]
 
-/-- For an involution `J`, conjugating the conjugate transpose by `J` conjugates the trace. -/
-theorem trace_mul_conjTranspose_mul {R : Type*} [CommSemiring R] [StarRing R]
-    {J : Matrix n n R} (hJJ : J * J = 1) (X : Matrix n n R) :
-    (J * Xᴴ * J).trace = star X.trace := by
-  rw [Matrix.trace_mul_cycle, hJJ, Matrix.one_mul, Matrix.trace_conjTranspose]
-
 /-- The Lie bracket of two matrices along the complexification splitting. With
 `X = Y₁ + i • Y₂` and `Y = Z₁ + i • Z₂`, where `Y₁ = unitaryLiePart X`,
 `Y₂ = unitaryLiePart (-i • X)`, `Z₁ = unitaryLiePart Y` and `Z₂ = unitaryLiePart (-i • Y)`, the

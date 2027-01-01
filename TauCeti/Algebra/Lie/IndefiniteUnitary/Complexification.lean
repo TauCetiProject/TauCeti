@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.IndefiniteUnitary
 public import TauCeti.LinearAlgebra.Complex.RealForm
 import TauCeti.Algebra.Lie.Unitary.Complexification
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # The complexification of `𝔰𝔲(p, q)`
