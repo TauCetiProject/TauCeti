@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Representative
-public import TauCeti.Analysis.Fourier.WienerAmalgam
+public import TauCeti.Analysis.FunctionalSpaces.WienerAmalgam
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 /-!

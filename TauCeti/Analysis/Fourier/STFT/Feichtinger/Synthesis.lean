@@ -63,7 +63,7 @@ public section
 noncomputable section
 
 open MeasureTheory TauCeti
-open scoped InnerProductSpace ENNReal
+open scoped InnerProductSpace ENNReal ComplexConjugate
 
 namespace TauCeti.TimeFrequencyAnalysis
 
@@ -118,6 +118,32 @@ theorem norm_synthesis_apply_le (g : FeichtingerAlgebra E) (F : M) :
 /-- The operator norm of synthesis is at most the norm of the window. -/
 theorem norm_synthesis_le (g : FeichtingerAlgebra E) : ‖synthesis g‖ ≤ ‖g‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) (norm_synthesis_apply_le g)
+
+/-- Synthesis has exactly the norm of its window, since its representing density
+has that norm everywhere. -/
+@[simp] theorem norm_synthesis (g : FeichtingerAlgebra E) : ‖synthesis g‖ = ‖g‖ := by
+  rw [synthesis, norm_representableOperatorMap_of_mem_linftySigma
+    (by rw [linftySigma_eq_top]; exact Submodule.mem_top), Lp.norm_toLp,
+    ← eLpNorm_norm _ (memLp_top_shift g).aestronglyMeasurable]
+  simp_rw [LinearIsometry.norm_map]
+  rw [eLpNorm_exponent_top aestronglyMeasurable_const, eLpNormEssSup_const _ (NeZero.ne _)]
+  simp
+
+@[simp] theorem synthesis_zero : synthesis (0 : FeichtingerAlgebra E) = 0 :=
+  norm_eq_zero.mp (by simp)
+
+theorem synthesis_add (g h : FeichtingerAlgebra E) :
+    synthesis (g + h) = synthesis g + synthesis h := by
+  ext1 a
+  simp only [FunLike.coe_add, Pi.add_apply, synthesis_apply, map_add, smul_add,
+    integral_add (integrable_smul_shift (L1.integrable_coeFn a) g)
+      (integrable_smul_shift (L1.integrable_coeFn a) h)]
+
+@[simp] theorem synthesis_smul (c : ℂ) (g : FeichtingerAlgebra E) :
+    synthesis (c • g) = c • synthesis g := by
+  ext1 a
+  simp only [FunLike.coe_smul, Pi.smul_apply, synthesis_apply, map_smul,
+    smul_comm _ c, integral_smul]
 
 /-- The underlying signal of a synthesized element is the same integral computed in `L²(E)`. -/
 theorem toL2_synthesis (g : FeichtingerAlgebra E) (F : M) :
@@ -185,6 +211,29 @@ theorem norm_analysisL1 (g f : FeichtingerAlgebra E) :
 theorem norm_analysisL1_le (g : FeichtingerAlgebra E) : ‖analysisL1 g‖ ≤ ‖g‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) fun f ↦
     (norm_analysisL1 g f).trans_le (integral_norm_stft_toL2_le g f)
+
+@[simp] theorem analysisL1_zero : analysisL1 (0 : FeichtingerAlgebra E) = 0 := by
+  apply norm_le_zero_iff.mp
+  simpa using norm_analysisL1_le (0 : FeichtingerAlgebra E)
+
+theorem analysisL1_add (g h : FeichtingerAlgebra E) :
+    analysisL1 (g + h) = analysisL1 g + analysisL1 h := by
+  ext1 f
+  rw [FunLike.coe_add, Pi.add_apply]
+  apply Lp.ext
+  filter_upwards [coeFn_analysisL1 (g + h) f, Lp.coeFn_add (analysisL1 g f) (analysisL1 h f),
+    coeFn_analysisL1 g f, coeFn_analysisL1 h f] with z h₁ h₂ h₃ h₄
+  simp only [h₁, h₂, Pi.add_apply, h₃, h₄, toL2_add, stft_add_left]
+
+/-- Analysis is conjugate-linear in its window. -/
+@[simp] theorem analysisL1_smul (c : ℂ) (g : FeichtingerAlgebra E) :
+    analysisL1 (c • g) = conj c • analysisL1 g := by
+  ext1 f
+  rw [FunLike.coe_smul, Pi.smul_apply]
+  apply Lp.ext
+  filter_upwards [coeFn_analysisL1 (c • g) f, Lp.coeFn_smul (conj c) (analysisL1 g f),
+    coeFn_analysisL1 g f] with z h₁ h₂ h₃
+  simp only [h₁, h₂, Pi.smul_apply, h₃, toL2_smul, stft_smul_left, smul_eq_mul]
 
 /-- Analysis with the unit Gaussian window is the isometric coefficient map defining the norm
 of Feichtinger's algebra. -/

@@ -107,7 +107,7 @@ theorem shift_ofSchwartz (z : E × E) (f : 𝓢(E, ℂ)) :
 
 /-- Schwartz functions are dense in the Feichtinger norm. -/
 theorem denseRange_ofSchwartz : DenseRange (ofSchwartz (E := E)) := by
-  refine Dense.mono ?_ (dense_span_range_shift (unitGaussian E) (unitGaussian_ne_zero E))
+  refine Dense.mono ?_ (dense_span_range_shift (unitGaussian_ne_zero E))
   rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, SetLike.coe_subset_coe]
   apply Submodule.span_le.mpr
   rintro _ ⟨z, rfl⟩
