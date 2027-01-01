@@ -102,7 +102,9 @@ universe u
 
 section Nonzero
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+section Extension
+
+variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
   {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
   {ψ : X →* Multiplicative ℤ} {x : X}
   {χ χ' : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
@@ -140,6 +142,13 @@ theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one
     rw [h, Subcomodule.mem_bot] at hF₀
     simpa [hF₀, χ.isGroupLikeElem_val.counit_eq_one] using congrArg
       (LinearMap.mul' k k ∘ₗ TensorProduct.map Coalgebra.counit Coalgebra.counit) hF
+
+end Extension
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+  {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+  {ψ : X →* Multiplicative ℤ} {x : X}
+  {χ χ' : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
 
 variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
 

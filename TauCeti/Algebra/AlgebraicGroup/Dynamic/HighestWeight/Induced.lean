@@ -231,11 +231,11 @@ theorem counit_ne_zero_oppositeParabolicInduced (hF₀ : F ≠ 0) :
 
 end Restriction
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
+section Fixed
+
+variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
   {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ} {x : X}
   {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
-
-section Fixed
 
 variable {F : π.oppositeParabolicInduced ψ χ}
   (hF :
@@ -272,6 +272,10 @@ theorem isLeast_cyclic_oppositeParabolicInduced (hF₀ : F ≠ 0) :
   exact (show a • w.val = F from Subtype.ext ha) ▸ W.toSubmodule.smul_mem a w.property
 
 end Fixed
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ} {x : X}
+  {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
 
 /-- **The highest weight of a representation induced from `P(-l)`.** Let `G` be smooth and connected
 over a field, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`, for the
@@ -371,6 +375,26 @@ theorem exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
   · rw [LinearMap.comp_apply, cocharacterWeightProj_of_mem _
       (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ⁻¹ x hv), he]
 
+/-- A vector of strictly highest pairing admits a morphism to the induced representation
+of matching character, normalized to take value one at the identity on that vector. -/
+theorem exists_hom_oppositeParabolicInduced_of_forall_pairing_lt
+    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
+    (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+      χ.val = MonoidAlgebra.single x 1)
+    {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] {v : V}
+    (hv : v ∈ weightSpace V π.toCoalgHom x) (hv₀ : v ≠ 0)
+    (hlt : ∀ y, y ≠ x → weightSpace V π.toCoalgHom y ≠ ⊥ → pairing y ψ < pairing x ψ) :
+    ∃ f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ),
+      Coalgebra.counit (R := k) (f v : H) = 1 := by
+  obtain ⟨φ, hφ, hφv⟩ := exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
+    hψ hχ hv hv₀ hlt
+  refine ⟨(Comodule.matrixCoefficientHom φ).codRestrict _ (fun m ↦ ?_), ?_⟩
+  · rw [Comodule.matrixCoefficientHom_apply]
+    refine GroupLike.matrixCoefficient_mem_leftWeightSubcomodule (fun m ↦ ?_) m
+    simpa using LinearMap.mem_semiInvariantFunctionals.mp hφ m
+  · rw [Comodule.Hom.codRestrict_apply, Comodule.matrixCoefficientHom_apply,
+      Comodule.counit_matrixCoefficient, hφv]
+
 /-- **The simple representation of highest weight `x` is the one that embeds into the induced
 representation.** Let `G` be smooth and connected over a field, let the scheme-theoretic image of
 `D(X)` contain the centralizer `Z(l)` of the cocharacter `l` given by `ψ`, and let `χ` be a
@@ -388,17 +412,10 @@ theorem isHighestWeight_iff_exists_injective_hom_oppositeParabolicInduced
   constructor
   · intro hx
     obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hx
-    obtain ⟨φ, hφ, hφv⟩ := exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
+    obtain ⟨f, hf⟩ := exists_hom_oppositeParabolicInduced_of_forall_pairing_lt
       hψ hχ hv.mem_weightSpace hv.ne_zero fun y hyx hy ↦ hx.pairing_lt hψ hyx hy
-    have hc : Comodule.matrixCoefficientHom (C := H) φ ≠ 0 := fun h ↦ zero_ne_one (α := k) <| by
-      rw [← hφv, ← φ.counit_comp_matrixCoefficientHom (C := H), h]
-      simp
-    refine ⟨(Comodule.matrixCoefficientHom φ).codRestrict _ fun m ↦ ?_, fun m m' h ↦
-      (Comodule.Hom.injective_or_eq_zero _).resolve_right hc ?_⟩
-    · rw [Comodule.matrixCoefficientHom_apply]
-      refine GroupLike.matrixCoefficient_mem_leftWeightSubcomodule (fun m ↦ ?_) m
-      simpa using LinearMap.mem_semiInvariantFunctionals.mp hφ m
-    · simpa using congrArg Subtype.val h
+    refine ⟨f, (Comodule.Hom.injective_or_eq_zero f).resolve_right fun h ↦ ?_⟩
+    simp [h] at hf
   · rintro ⟨φ, hφ⟩
     have := Comodule.nontrivial_of_isSimpleOrder k H L
     obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ L
