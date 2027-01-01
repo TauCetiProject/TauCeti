@@ -106,29 +106,21 @@ at the prime. The equation itself has good reduction there, without a change of 
 theorem eventually_hasGoodReduction_localizationAtPrime (W : WeierstrassCurve K) [W.IsElliptic] :
     ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
       W.HasGoodReduction (Localization.AtPrime v.asIdeal) := by
-  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R)
-    ![W.a₁, W.a₂, W.a₃, W.a₄, W.a₆, W.Δ⁻¹]
-  have hb₀ : algebraMap R K b ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors b.property
-  filter_upwards [(HeightOneSpectrum.finite_setOfPred_valuation_ne_one
-    (R := R) hb₀).eventually_cofinite_notMem] with v hv
-  have hbv : IsUnit (algebraMap R (Localization.AtPrime v.asIdeal) b) :=
-    (IsLocalization.AtPrime.isUnit_to_map_iff _ v.asIdeal _).mpr
-      (v.valuation_eq_one_iff_notMem.mp (not_not.mp hv))
-  -- `b` is a unit at `v`, so the coefficients of `W` and the inverse of `Δ` are integral at `v`
-  have hint (i : Fin 6) : ∃ y, algebraMap (Localization.AtPrime v.asIdeal) K y =
-      ![W.a₁, W.a₂, W.a₃, W.a₄, W.a₆, W.Δ⁻¹] i := by
-    obtain ⟨c, hc⟩ := hb i
-    refine ⟨algebraMap R _ c * ↑hbv.unit⁻¹, ?_⟩
-    rw [map_mul, ← IsScalarTower.algebraMap_apply, hc, Algebra.smul_def, map_units_inv,
-      IsUnit.unit_spec, ← IsScalarTower.algebraMap_apply, mul_right_comm, mul_inv_cancel₀ hb₀,
-      one_mul]
+  have hint (x : K) : ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
+      ∃ y, algebraMap (Localization.AtPrime v.asIdeal) K y = x := by
+    obtain rfl | hx := eq_or_ne x 0
+    · exact .of_forall fun v ↦ ⟨0, map_zero _⟩
+    filter_upwards [(HeightOneSpectrum.finite_setOfPred_valuation_ne_one
+      (R := R) hx).eventually_cofinite_notMem] with v hv
+    exact (v.integers_valuation_of_isLocalizationAtPrime _).exists_of_le_one (not_not.mp hv).le
+  filter_upwards [hint W.a₁, hint W.a₂, hint W.a₃, hint W.a₄, hint W.a₆,
+    (HeightOneSpectrum.finite_setOfPred_valuation_ne_one (R := R)
+      W.isUnit_Δ.ne_zero).eventually_cofinite_notMem] with v h₁ h₂ h₃ h₄ h₆ hΔ
   have : IsIntegral (Localization.AtPrime v.asIdeal) W :=
-    isIntegral_of_exists_lift _ (hint 0) (hint 1) (hint 2) (hint 3) (hint 4)
-  obtain ⟨y, hy⟩ := hint 5
-  refine (hasGoodReduction_iff_isUnit_integralModel_Δ _ W).mpr (.of_mul_eq_one y ?_)
-  apply IsFractionRing.injective (Localization.AtPrime v.asIdeal) K
-  rw [map_mul, integralModel_Δ_eq, hy, map_one]
-  exact mul_inv_cancel₀ W.isUnit_Δ.ne_zero
+    isIntegral_of_exists_lift _ h₁ h₂ h₃ h₄ h₆
+  rw [hasGoodReduction_iff_isUnit_integralModel_Δ,
+    (v.integers_valuation_of_isLocalizationAtPrime (K := K) _).isUnit_iff_valuation_eq_one,
+    integralModel_Δ_eq]
+  exact not_not.mp hΔ
 
 end TauCeti

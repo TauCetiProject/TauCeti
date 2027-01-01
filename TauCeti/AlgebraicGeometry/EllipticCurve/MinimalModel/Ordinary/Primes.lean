@@ -7,12 +7,12 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.OrdinaryReduction
+public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Ordinary.Reduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Continuous
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Frobenius
-import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.AlmostEverywhere
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
@@ -28,9 +28,9 @@ finite places of `K`, and these can be taken of prime norm.
 
 By Chebotarev's density theorem there are infinitely many places `v` of prime norm `q` with a
 Frobenius element acting trivially on `W[3]`. Such a Frobenius element has trace `2` on `W[3]`, and
-its trace is the Frobenius trace `a_v` modulo `3`, so `a_v ≠ 0`. By the Hasse bound `a_v² ≤ 4q`, and
-for `q ≥ 5` this leaves no nonzero multiple of `q` as a value of `a_v`. So `q` does not divide
-`a_v`, which is the criterion for ordinary reduction.
+its trace is the Frobenius trace `a_v` modulo `3`, so `a_v ≠ 0`. For `q ≥ 5` the reduction is
+supersingular only if `a_v = 0`, by the Hasse bound
+(`WeierstrassCurve.isSupersingular_iff_frobeniusTrace_eq_zero`). So it is ordinary.
 
 ## Main results
 
@@ -50,34 +50,36 @@ open IsDedekindDomain IsLocalRing NumberField TauCeti TauCeti.GaloisRep
 
 namespace WeierstrassCurve
 
-/-- A nonzero integer `a` with `a² ≤ 4q` is not a multiple of `q` when `q > 4`. -/
-private theorem not_dvd_of_sq_le_four_mul {a : ℤ} {q : ℕ} (hq : 4 < q) (h0 : a ≠ 0)
-    (ha : a ^ 2 ≤ 4 * q) : ¬(q : ℤ) ∣ a := by
-  intro h
-  have hle := Int.le_of_dvd (abs_pos.mpr h0) ((dvd_abs _ _).mpr h)
-  have hq' : (4 : ℤ) < q := mod_cast hq
-  rw [← sq_abs] at ha
-  nlinarith
+section DedekindDomain
 
-variable {K : Type*} [Field K] [NumberField K]
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+
+/-- The residue field at a place of prime norm `q` has characteristic `q`. -/
+private theorem expChar_residueField {v : HeightOneSpectrum R}
+    (hv : (Ideal.absNorm v.asIdeal).Prime) :
+    ExpChar (ResidueField (Localization.AtPrime v.asIdeal)) (Ideal.absNorm v.asIdeal) := by
+  have := Fact.mk hv
+  have := FiniteField.charP_of_natCard_eq_prime_pow (f := 1)
+    (v.absNorm_eq_natCard_residueField.symm.trans (pow_one _).symm)
+  exact .prime hv
 
 /-- **Good ordinary reduction at a place of prime norm by the trace of Frobenius**: if `v` has prime
 norm `q` and `W` has good reduction at `v`, then the reduction is ordinary exactly when `q` does
 not divide the Frobenius trace `a_v`. -/
-theorem hasGoodOrdinaryReduction_absNorm_iff_not_dvd_frobeniusTrace {W : WeierstrassCurve K}
-    {v : HeightOneSpectrum (𝓞 K)} (hv : (Ideal.absNorm v.asIdeal).Prime)
+theorem hasGoodOrdinaryReduction_absNorm_iff_not_dvd_frobeniusTrace
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {W : WeierstrassCurve K}
+    {v : HeightOneSpectrum R} (hv : (Ideal.absNorm v.asIdeal).Prime)
+    [Finite (ResidueField (Localization.AtPrime v.asIdeal))]
     [W.HasGoodReduction (Localization.AtPrime v.asIdeal)] :
     W.HasGoodOrdinaryReduction (Localization.AtPrime v.asIdeal) (Ideal.absNorm v.asIdeal) ↔
       ¬(Ideal.absNorm v.asIdeal : ℤ) ∣
         (W.reduction (Localization.AtPrime v.asIdeal)).frobeniusTrace := by
-  have := v.finite_residueField
-  have : CharP (ResidueField (Localization.AtPrime v.asIdeal)) (Ideal.absNorm v.asIdeal) :=
-    (CharP.charP_iff_prime_eq_zero hv).mpr <| by
-      rw [v.absNorm_eq_natCard_residueField]
-      exact FiniteField.natCast_natCard_eq_zero _ _
-  have : ExpChar (ResidueField (Localization.AtPrime v.asIdeal)) (Ideal.absNorm v.asIdeal) :=
-    .prime hv
+  have := expChar_residueField hv
   exact hasGoodOrdinaryReduction_iff_not_dvd_frobeniusTrace
+
+end DedekindDomain
+
+variable {K : Type*} [Field K] [NumberField K]
 
 /-- If a Frobenius element above a place `v ∤ 3` of good reduction acts trivially on `W[3]`, then
 the Frobenius trace of the reduction at `v` is not zero: it is `2` modulo `3`. -/
@@ -125,16 +127,15 @@ theorem infinite_setOf_prime_absNorm_hasGoodOrdinaryReduction (W : WeierstrassCu
   have hqv := Ideal.absNorm_mem v.asIdeal
   have hdvd {d : ℕ} (hd : d ∣ 6) : (d : 𝓞 K) ∉ v.asIdeal := fun h ↦ hv6 <|
     Ideal.mem_of_dvd _ (by exact_mod_cast Nat.cast_dvd_cast (α := 𝓞 K) hd) h
-  have hq4 : 4 < Ideal.absNorm v.asIdeal := by
-    by_contra! hle
-    refine hdvd ?_ hqv
-    interval_cases Ideal.absNorm v.asIdeal <;> revert hq <;> decide
-  have := v.finite_residueField
+  have hq5 : 5 ≤ Ideal.absNorm v.asIdeal := hq.five_le_of_ne_two_of_ne_three
+    (fun h ↦ hdvd (by decide) (h ▸ hqv)) fun h ↦ hdvd (by decide) (h ▸ hqv)
+  have := expChar_residueField hq
+  have := (hasGoodReduction_iff_isElliptic_reduction (R := Localization.AtPrime v.asIdeal)
+    (W := W)).mp ‹_›
   have h0 := frobeniusTrace_ne_zero_of_torsionGaloisRepresentation_eq_one (W := W)
     (hdvd (by decide)) (mem_frobeniusSet.mpr ⟨v, rfl, hσ⟩) hσ1
-  refine hord hq ((hasGoodOrdinaryReduction_absNorm_iff_not_dvd_frobeniusTrace hq).mpr
-    (not_dvd_of_sq_le_four_mul hq4 h0 ?_))
-  rw [v.absNorm_eq_natCard_residueField]
-  exact (W.reduction (Localization.AtPrime v.asIdeal)).frobeniusTrace_sq_le_four_mul_card
+  refine hord hq (hasGoodOrdinaryReduction_iff_isOrdinary_reduction.mpr ?_)
+  rwa [← not_isSupersingular, isSupersingular_iff_frobeniusTrace_eq_zero _ _
+    v.absNorm_eq_natCard_residueField.symm hq5]
 
 end WeierstrassCurve

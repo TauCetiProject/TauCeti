@@ -11,7 +11,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.CartanOrExceptional
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Frobenius
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FiniteCyclic
-import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.OrdinaryPrimes
+import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Ordinary.Primes
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Center
 import TauCeti.NumberTheory.LucasSequence.Divisibility
 import TauCeti.NumberTheory.LucasSequence.MatrixPower
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -89,10 +90,7 @@ theorem exists_isCoprime_forall_trace_det_torsionGaloisRepresentation_eq :
     hq, ?_, fun n hn ↦ ?_⟩
   · exact ((Nat.prime_iff_prime_int.mp hq).coprime_iff_not_dvd.mpr
       ((hasGoodOrdinaryReduction_absNorm_iff_not_dvd_frobeniusTrace hq).mp hv)).symm
-  · have hnv : (n : 𝓞 K) ∉ v.asIdeal := fun h ↦ by
-      obtain ⟨x, y, hxy⟩ := hn.cast (R := 𝓞 K)
-      exact v.isPrime.one_notMem <| hxy ▸ v.asIdeal.add_mem (v.asIdeal.mul_mem_left x h)
-        (v.asIdeal.mul_mem_left y (Ideal.absNorm_mem v.asIdeal))
+  · have hnv := Ideal.natCast_notMem_of_coprime_absNorm v.isPrime.ne_top hn
     exact ⟨trace_torsionGaloisRepresentation_of_mem_frobeniusSet hσ hnv,
       det_torsionGaloisRepresentation_of_mem_frobeniusSet hσ hnv⟩
 
@@ -123,14 +121,14 @@ theorem exists_forall_lt_exists_lt_orderOf_mk_torsionGaloisRepresentation (N : �
   have hpq : p.Coprime q := (Nat.coprime_primes hp hq).mpr fun h ↦
     hdvd (m := q) ((dvd_mul_right _ _).mul_right _) (by simp [← h])
   obtain ⟨ht, hd⟩ := hσ p hpq
-  have hp0 : (p : AlgebraicClosure K) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
+  have hV := finrank_torsionBy (E⁄(AlgebraicClosure K)) hp.ne_one (Nat.cast_ne_zero.mpr hp.ne_zero)
   have : Finite (End (ZMod p)
       (AddSubgroup.torsionBy (E⁄(AlgebraicClosure K)).toAffine.Point (p : ℤ))) :=
     Module.finite_of_finite (ZMod p)
-  refine GeneralLinearGroup.lt_orderOf_mk_center_of_forall_lucasU_ne_zero
-    (finrank_torsionBy (E⁄(AlgebraicClosure K)) hp.ne_one hp0) (isOfFinOrder_of_finite _) ?_
-    fun n hn hnN ↦ ?_
-  · rw [Representation.asGroupHom_apply, ht, hd, ← sub_ne_zero]
+  refine GeneralLinearGroup.lt_orderOf_mk_center_of_forall_lucasU_ne_zero hV
+    (isOfFinOrder_of_finite _)
+    (mt (GeneralLinearGroup.trace_sq_eq_four_mul_det_of_mem_center hV) ?_) fun n hn hnN ↦ ?_
+  · rw [Representation.asGroupHom_apply, ht, hd, ← sub_eq_zero]
     exact_mod_cast hdvd (m := a ^ 2 - 4 * q) ((dvd_mul_left _ _).mul_right _)
   · rw [Representation.asGroupHom_apply, ht, hd, ← Int.cast_natCast, ← intCast_lucasU]
     exact hdvd ((Finset.dvd_prod_of_mem _ (Finset.mem_Icc.mpr ⟨hn, hnN⟩)).mul_left _)
@@ -155,8 +153,7 @@ private theorem exists_addSubgroup_of_stable_line {p : ℕ} [Fact p.Prime]
         pointGaloisAction_apply, AddSubgroup.subtype_apply]⟩
   · rw [Ne, AddSubgroup.map_eq_bot_iff_of_injective _ (AddSubgroup.subtype_injective _)]
     intro h
-    have : L = ⊥ := Submodule.toAddSubgroup_injective (by rw [h]; rfl)
-    rw [this, finrank_bot] at hL
+    rw [Submodule.toAddSubgroup_eq_bot.mp h, finrank_bot] at hL
     exact zero_ne_one hL
   · refine lt_of_le_of_ne (AddSubgroup.map_subtype_le _) fun h ↦ ?_
     have : L = ⊤ := Submodule.eq_top_iff'.mpr fun P ↦ by

@@ -136,6 +136,7 @@ theorem trace_torsionGaloisRepresentation_of_forall_sub_pow_lt_one
       (K := AlgebraicClosure (ResidueField v.valuationSubring)) _ 1, pow_one]
   rwa [← map_natCast (algebraMap F _), _root_.map_ne_zero]
 
+omit [Finite F] in
 /-- **The determinant of a Frobenius element on `E[n]`.** In the situation of
 `WeierstrassCurve.trace_torsionGaloisRepresentation_of_forall_sub_pow_lt_one`, the determinant of
 `g` on `W(L)[n]` is the number `q` of elements of `F`, modulo `n`. -/
@@ -145,6 +146,8 @@ theorem det_torsionGaloisRepresentation_of_forall_sub_pow_lt_one
     (hg : ∀ x, v x ≤ 1 → v (g x - x ^ Nat.card F) < 1) (hn : (n : F) ≠ 0) :
     LinearMap.det (W.torsionGaloisRepresentation L n g) = Nat.card F := by
   classical
+  -- for infinite `F` the Frobenius condition `hg` reads `v (g 0 - 1) < 1` at `0`
+  have : Finite F := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hg 0 (by simp)
   have := isElliptic_of_map_residue_eq v hC
   obtain ⟨e, he⟩ := exists_conj_torsionGaloisRepresentation_eq v
     (IsScalarTower.toAlgHom F _ (AlgebraicClosure (ResidueField v.valuationSubring))) hC hg hn
