@@ -31,9 +31,9 @@ Two potentials `A₁` over `W₁` and `A₂` over `W₂` are patched as follows.
 `A₁ = g · A₂`. Let `Φ` be a `C²` map of `W₂` into `W₁ ∩ W₂` with invertible derivative, which is the
 identity on `V ∩ W₂` for an open `V ⊆ W₁`. Then `A₁` on `V` and `A₂' = (g ∘ Φ) · A₂` on `W₂` define
 a potential over `V ∪ W₂`. As `Φ^*A₁ = (g ∘ Φ) · Φ^*A₂`, the critical norm
-`‖A‖_{L^d} + ‖DA‖_{L^{d/2}}` (`TauCeti.eLpNormW1`) of `A₂'` is bounded by those of `A₂`, `Φ^*A₂` and
-`Φ^*A₁` (`TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormW1_le`). No bound on `g` is
-needed. This gives a bound for the patched potential.
+`‖A‖_{L^d} + ‖DA‖_{L^{d/2}}` (`TauCeti.eLpNormD1p`) of `A₂'` is bounded by those of `A₂`, `Φ^*A₂`
+and `Φ^*A₁` (`TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormD1p_le`). No bound on
+`g` is needed. This gives a bound for the patched potential.
 
 ## Main declarations
 
@@ -249,16 +249,16 @@ theorem IsPotentialOn.exists_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
     (hd : 3 ≤ finrank ℝ E) (hV : V ≤ W₁) (hW₁ : W₁ ≤ X) (hW₂ : W₂ ≤ X) {Φ : E → E}
     (hΦ : ContDiffOn ℝ 2 Φ W₂) (hdet : ∀ x ∈ W₂, (fderiv ℝ Φ x).det ≠ 0)
     (hmaps : MapsTo Φ W₂ (W₁ ⊓ W₂ : Opens E)) (hid : ∀ x ∈ V, x ∈ W₂ → Φ x = x) {M : ℝ≥0∞}
-    (hA₁ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) V A₁ μ ≤ M)
-    (hA₂ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂ A₂ μ ≤ M)
-    (hΦA₁ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂
+    (hA₁ : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) V A₁ μ ≤ M)
+    (hA₂ : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) W₂ A₂ μ ≤ M)
+    (hΦA₁ : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) W₂
       (fun x => A₁ (Φ x) ∘L fderiv ℝ Φ x) μ ≤ M)
-    (hΦA₂ : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂
+    (hΦA₂ : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) W₂
       (fun x => A₂ (Φ x) ∘L fderiv ℝ Φ x) μ ≤ M) :
     ∃ T A, D.IsPotentialOn (V ⊔ W₂) T A ∧
       (∀ i, ∀ᵐ x ∂μ, x ∈ V → x ∈ P.cover i → T i x = T₁ i x) ∧
       (∀ᵐ x ∂μ, x ∈ V → A x = A₁ x) ∧
-      eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) (V ⊔ W₂) A μ ≤
+      eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) (V ⊔ W₂) A μ ≤
         4 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 := by
   have hp : (1 : ℝ≥0∞) ≤ finrank ℝ E / 2 := (ENNReal.one_lt_natCast_div_two_iff.2 hd).le
   have hq : (1 : ℝ≥0∞) ≤ finrank ℝ E := Nat.one_le_cast.2 (by omega)
@@ -271,17 +271,17 @@ theorem IsPotentialOn.exists_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
     (by omega) hgΦ) le_rfl A₂
   have hgΦA := hgA.comp_contDiffOn_diffeo (hΦ.of_le one_le_two) hdet hmaps
   -- The bound for `A₂' = (g ∘ Φ) · A₂`, by comparison with `Φ^*A₁ = (g ∘ Φ) · Φ^*A₂`.
-  have hA₂'M : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂ A₂' μ ≤
+  have hA₂'M : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) W₂ A₂' μ ≤
       3 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 :=
-    hA₂'.eLpNormW1_le hgΦA hgΦ hd hA₂ hΦA₂ hΦA₁
+    hA₂'.eLpNormD1p_le hgΦA hgΦ hd hA₂ hΦA₂ hΦA₁
   obtain ⟨T, A, hA, hT₁, -, hAA₁, hAA₂⟩ := exists_isPotentialOn_sup (h₁.mono hV)
     (h₂.mul_left hd (hgΦ.mono inf_le_right) (hA₂'.mono inf_le_right)) (hV.trans hW₁) hW₂ fun i => by
       filter_upwards [hgT i] with x hx hxV hxW hi
       rw [Pi.mul_apply, hid x hxV hxW]
       exact hx ⟨hV hxV, hxW⟩ hi
-  refine ⟨T, A, hA, hT₁, hAA₁, (eLpNormW1_sup_le hq hp).trans ?_⟩
-  rw [eLpNormW1_congr_ae ((ae_restrict_iff' V.isOpen.measurableSet).2 hAA₁),
-    eLpNormW1_congr_ae ((ae_restrict_iff' W₂.isOpen.measurableSet).2 hAA₂)]
+  refine ⟨T, A, hA, hT₁, hAA₁, (eLpNormD1p_sup_le hq hp).trans ?_⟩
+  rw [eLpNormD1p_congr_ae ((ae_restrict_iff' V.isOpen.measurableSet).2 hAA₁),
+    eLpNormD1p_congr_ae ((ae_restrict_iff' W₂.isOpen.measurableSet).2 hAA₂)]
   refine (add_le_add hA₁ hA₂'M).trans_eq ?_
   ring
 

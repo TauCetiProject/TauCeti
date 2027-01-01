@@ -29,7 +29,7 @@ sign: the interval `[0, 1)` in `ℝ` is solid along `1`, but it does not contain
 * `TauCeti.isSolidAlong_ball`: balls centred at `c` are solid.
 * `TauCeti.isSolidAlong_affineOpenHalfSpace` and
   `TauCeti.isSolidAlong_affineOpenHalfSpace_of_inner_eq_zero`: the half-spaces
-  `{x | ⟪e, x - c⟫ < r}`, for `r > 0`, and `{x | ⟪f, x - c⟫ < r}`, for `f` orthogonal to `e`, are
+  `{x | r < ⟪e, x - c⟫}`, for `r < 0`, and `{x | r < ⟪f, x - c⟫}`, for `f` orthogonal to `e`, are
   solid along `e`.
 -/
 
@@ -80,14 +80,14 @@ theorem isSolidAlong_ball {E : Type*} [NormedAddCommGroup E] [InnerProductSpace 
   have h := (convex_ball c R).add_smul_sub_mem hx hy hθ
   rwa [sub_sub_cancel_left, smul_neg, smul_smul, ← sub_eq_add_neg] at h
 
-/-- A half-space `{x | ⟪f, x - c⟫ < r}` is solid along the vectors orthogonal to `f`. -/
+/-- A half-space `{x | r < ⟪f, x - c⟫}` is solid along the vectors orthogonal to `f`. -/
 theorem isSolidAlong_affineOpenHalfSpace_of_inner_eq_zero (hfe : ⟪f, e⟫ = 0) (c : E) (r : ℝ) :
     IsSolidAlong c e (affineOpenHalfSpace c f r : Set E) := fun x hx θ _ => by
   rw [SetLike.mem_coe, mem_affineOpenHalfSpace] at hx ⊢
   rwa [sub_right_comm, inner_sub_right, inner_smul_right, hfe, mul_zero, sub_zero]
 
-/-- For `‖e‖ ≤ 1` and `r > 0`, the half-space `{x | ⟪e, x - c⟫ < r}` is solid along `e`. -/
-theorem isSolidAlong_affineOpenHalfSpace (he : ‖e‖ ≤ 1) (c : E) (hr : 0 < r) :
+/-- For `‖e‖ ≤ 1` and `r < 0`, the half-space `{x | r < ⟪e, x - c⟫}` is solid along `e`. -/
+theorem isSolidAlong_affineOpenHalfSpace (he : ‖e‖ ≤ 1) (c : E) (hr : r < 0) :
     IsSolidAlong c e (affineOpenHalfSpace c e r : Set E) := fun x hx θ hθ => by
   rw [SetLike.mem_coe, mem_affineOpenHalfSpace] at hx ⊢
   rw [sub_right_comm, inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq]

@@ -19,14 +19,14 @@ Let `O ∈ G^{2,d/2}_loc(Ω)` be a gauge transformation in dimension `d ≥ 3`. 
 bounded by one of `A`, as `O·0 = -O;x` shows. But if `A' = O·A` and `B' = O·B` for the same `O`,
 then `A' - B' = Ad(O) (A - B)`, and the derivative of `O` in the derivative of this is expressed by
 `B` and `B'`. So `A'` is bounded by `A`, `B` and `B'`, with no norm of `O`, in the critical norm
-`‖A‖_{L^d(Ω)} + ‖DA‖_{L^{d/2}(Ω)}` (`TauCeti.eLpNormW1`). By Hölder's inequality the
+`‖A‖_{L^d(Ω)} + ‖DA‖_{L^{d/2}(Ω)}` (`TauCeti.eLpNormD1p`). By Hölder's inequality the
 product of two `L^d` functions is in `L^{d/2}`, so the constants do not depend on `Ω` either.
 
 ## Main results
 
-* `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormW1_sub_le`: the bound for
+* `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormD1p_sub_le`: the bound for
   `A' - B'`.
-* `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormW1_le`: the bound for `A'`.
+* `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormD1p_le`: the bound for `A'`.
 
 ## References
 
@@ -49,7 +49,8 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
   {A A' B B' : E → E →L[ℝ] S.NormedLieAlgebra}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The pointwise form of `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormW1_sub_le`:
+/-- The pointwise form of
+`TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.eLpNormD1p_sub_le`:
 if `Y = Ad(g) X`, and the covariant derivatives satisfy `T' + [b', Y] = Ad(g) (T + [b, X])`, then
 `‖T'‖` is at most `‖T‖ + κ ‖b‖ ‖X‖ + κ ‖b'‖ ‖X‖`, where `κ` is the norm of the bracket. -/
 private theorem norm_le_of_covariantDerivOfFDeriv_eq_Ad {g : S.group}
@@ -89,11 +90,11 @@ let `A` and `B` be rough potentials, let `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' 
 Then the critical norm of `A' - B'` is at most that of `A - B` plus
 `κ (‖B‖_{L^d} + ‖B'‖_{L^d}) ‖A - B‖_{L^d}`, where `κ` is the norm of the bracket of the Lie algebra.
 The bound does not involve `O`. -/
-theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
+theorem eLpNormD1p_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
     (h' : S.IsGaugeTransformOn Ω O B B' μ) (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
     (hd : 3 ≤ finrank ℝ E) (hA : S.IsRoughPotential Ω A μ) (hB : S.IsRoughPotential Ω B μ) :
-    eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω (A' - B') μ ≤
-      eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω (A - B) μ +
+    eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω (A' - B') μ ≤
+      eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω (A - B) μ +
         ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ *
           (eLpNorm B (finrank ℝ E) (μ.restrict Ω) + eLpNorm B' (finrank ℝ E) (μ.restrict Ω)) *
           eLpNorm (A - B) (finrank ℝ E) (μ.restrict Ω) := by
@@ -117,7 +118,7 @@ theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
   have hmul {f : E → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f (μ.restrict Ω)) :=
     eLpNorm_const_mul_norm_mul_norm_le (p := finrank ℝ E) (q := finrank ℝ E)
       (r := finrank ℝ E / 2) C hf hXm
-  rw [hDX.eLpNormW1_eq, hDY.eLpNormW1_eq, add_assoc]
+  rw [hDX.eLpNormD1p_eq, hDY.eLpNormD1p_eq, add_assoc]
   refine add_le_add ?_ ?_
   · refine eLpNorm_mono_ae hYm (hsub.mono fun x ⟨g, _, hg⟩ => ?_)
     exact (ContinuousLinearMap.opNorm_ext _ _ fun w => by rw [hg, LinearIsometryEquiv.norm_map]).le
@@ -142,12 +143,12 @@ theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
 `d ≥ 3`, let `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A` and `B' = O·B`. If the critical norms of
 `A`, `B` and `B'` are at most `M`, then that of `A'` is at most `3 M + 4 κ M ^ 2`, where `κ` is the
 norm of the bracket of the Lie algebra. -/
-theorem eLpNormW1_le (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTransformOn Ω O B B' μ)
+theorem eLpNormD1p_le (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTransformOn Ω O B B' μ)
     (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E) {M : ℝ≥0∞}
-    (hAM : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω A μ ≤ M)
-    (hBM : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω B μ ≤ M)
-    (hB'M : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω B' μ ≤ M) :
-    eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω A' μ ≤
+    (hAM : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω A μ ≤ M)
+    (hBM : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω B μ ≤ M)
+    (hB'M : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω B' μ ≤ M) :
+    eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω A' μ ≤
       3 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 := by
   rcases eq_or_ne M ∞ with rfl | hM
   · simp
@@ -155,20 +156,20 @@ theorem eLpNormW1_le (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTran
   have hq : (1 : ℝ≥0∞) ≤ finrank ℝ E := Nat.one_le_cast.2 (by omega)
   -- Potentials of finite critical norm are rough potentials.
   have hrough {X : E → E →L[ℝ] S.NormedLieAlgebra}
-      (hX : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω X μ ≤ M) : S.IsRoughPotential Ω X μ :=
-    isRoughPotential_iff.2 (memW1pLoc_of_eLpNormW1_ne_top (one_pos.trans_le hp).ne'
+      (hX : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω X μ ≤ M) : S.IsRoughPotential Ω X μ :=
+    isRoughPotential_iff.2 (memW1pLoc_of_eLpNormD1p_ne_top (one_pos.trans_le hp).ne'
       ENNReal.half_le_self (ne_top_of_le_ne_top hM hX))
-  have hAB : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω (A - B) μ ≤ M + M :=
-    (TauCeti.eLpNormW1_sub_le hq hp).trans (add_le_add hAM hBM)
-  calc _ = eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω (B' + (A' - B')) μ := by
+  have hAB : eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω (A - B) μ ≤ M + M :=
+    (TauCeti.eLpNormD1p_sub_le hq hp).trans (add_le_add hAM hBM)
+  calc _ = eLpNormD1p (finrank ℝ E) (finrank ℝ E / 2) Ω (B' + (A' - B')) μ := by
         rw [add_sub_cancel]
     _ ≤ M + ((M + M) + ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * (M + M) * (M + M)) := by
-        refine (eLpNormW1_add_le hq hp).trans (add_le_add hB'M ((h.eLpNormW1_sub_le h' hO hd
+        refine (eLpNormD1p_add_le hq hp).trans (add_le_add hB'M ((h.eLpNormD1p_sub_le h' hO hd
           (hrough hAM) (hrough hBM)).trans ?_))
         gcongr
-        · exact eLpNorm_le_eLpNormW1.trans hBM
-        · exact eLpNorm_le_eLpNormW1.trans hB'M
-        · exact eLpNorm_le_eLpNormW1.trans hAB
+        · exact eLpNorm_le_eLpNormD1p.trans hBM
+        · exact eLpNorm_le_eLpNormD1p.trans hB'M
+        · exact eLpNorm_le_eLpNormD1p.trans hAB
     _ = _ := by ring
 
 end TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn

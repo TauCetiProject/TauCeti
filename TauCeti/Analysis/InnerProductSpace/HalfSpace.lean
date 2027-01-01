@@ -55,10 +55,11 @@ the hyperplane `{x | ⟪e, x⟫ = 0}` (`TauCeti.closure_openHalfSpace`,
 (`TauCeti.convex_openHalfSpace`), and the distance from `x` to its complement is `⟪e, x⟫ / ‖e‖`, or
 `0` if this is negative (`TauCeti.infEDist_compl_openHalfSpace`).
 
-The half-space `{x | ⟪e, x - c⟫ < r}`, bounded by any hyperplane, is bundled as the open set
+The half-space `{x | r < ⟪e, x - c⟫}`, bounded by any hyperplane, is bundled as the open set
 `TauCeti.affineOpenHalfSpace c e r`. It is convex (`TauCeti.convex_affineOpenHalfSpace`), and the
-opposite half-space `{x | r < ⟪e, x - c⟫}` is `TauCeti.affineOpenHalfSpace c (-e) (-r)`
-(`TauCeti.mem_affineOpenHalfSpace_neg_neg`).
+opposite half-space `{x | ⟪e, x - c⟫ < r}` is `TauCeti.affineOpenHalfSpace c (-e) (-r)`
+(`TauCeti.mem_affineOpenHalfSpace_neg_neg`). For `c = 0` and `r = 0` it is `TauCeti.openHalfSpace e`
+(`TauCeti.affineOpenHalfSpace_zero_zero`).
 -/
 
 public section
@@ -319,42 +320,42 @@ theorem openHalfSpace_smul {E : Type*} [SeminormedAddCommGroup E] [InnerProductS
   ext x
   simp [real_inner_smul_left, hc]
 
-/-- The open half-space `{x | ⟪e, x - c⟫ < r}`, as an open set. -/
+/-- The open half-space `{x | r < ⟪e, x - c⟫}`, as an open set. -/
 def affineOpenHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] (c e : E)
     (r : ℝ) : TopologicalSpace.Opens E :=
-  ⟨{x | ⟪e, x - c⟫_ℝ < r}, isOpen_lt (by fun_prop) continuous_const⟩
+  ⟨{x | r < ⟪e, x - c⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
 
-/-- Membership in the open half-space `{x | ⟪e, x - c⟫ < r}`. -/
+/-- Membership in the open half-space `{x | r < ⟪e, x - c⟫}`. -/
 @[simp]
 theorem mem_affineOpenHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {c e x : E} {r : ℝ} : x ∈ affineOpenHalfSpace c e r ↔ ⟪e, x - c⟫_ℝ < r := by
+    {c e x : E} {r : ℝ} : x ∈ affineOpenHalfSpace c e r ↔ r < ⟪e, x - c⟫_ℝ := by
   simp [affineOpenHalfSpace, TopologicalSpace.Opens.mem_mk]
 
-/-- The open half-space `{x | ⟪e, x - c⟫ < r}` as a set. -/
+/-- The open half-space `{x | r < ⟪e, x - c⟫}` as a set. -/
 theorem coe_affineOpenHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (c e : E) (r : ℝ) : (affineOpenHalfSpace c e r : Set E) = {x | ⟪e, x - c⟫_ℝ < r} :=
+    (c e : E) (r : ℝ) : (affineOpenHalfSpace c e r : Set E) = {x | r < ⟪e, x - c⟫_ℝ} :=
   Set.ext fun _ ↦ mem_affineOpenHalfSpace
 
-/-- Membership in the opposite half-space `{x | r < ⟪e, x - c⟫}`. -/
+/-- Membership in the opposite half-space `{x | ⟪e, x - c⟫ < r}`. -/
 theorem mem_affineOpenHalfSpace_neg_neg {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] {c e x : E} {r : ℝ} :
-    x ∈ affineOpenHalfSpace c (-e) (-r) ↔ r < ⟪e, x - c⟫_ℝ := by
+    x ∈ affineOpenHalfSpace c (-e) (-r) ↔ ⟪e, x - c⟫_ℝ < r := by
   rw [mem_affineOpenHalfSpace, inner_neg_left, neg_lt_neg_iff]
 
 /-- The half-space `{x | 0 < ⟪e, x⟫}` bounded by a hyperplane through the origin is the case
-`c = 0`, `r = 0`, with the opposite normal vector. -/
+`c = 0`, `r = 0`. -/
 @[simp]
-theorem affineOpenHalfSpace_zero_neg_zero {E : Type*} [SeminormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (e : E) : affineOpenHalfSpace 0 (-e) 0 = openHalfSpace e := by
+theorem affineOpenHalfSpace_zero_zero {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (e : E) : affineOpenHalfSpace 0 e 0 = openHalfSpace e := by
   ext x
   simp
 
-/-- The open half-space `{x | ⟪e, x - c⟫ < r}` is convex. -/
+/-- The open half-space `{x | r < ⟪e, x - c⟫}` is convex. -/
 theorem convex_affineOpenHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     (c e : E) (r : ℝ) : Convex ℝ (affineOpenHalfSpace c e r : Set E) :=
-  convex_of_halfSpace (ν := -e) (c := -(r + ⟪e, c⟫_ℝ)) fun x ↦ by
-    rw [SetLike.mem_coe, mem_affineOpenHalfSpace, inner_sub_right, inner_neg_right,
-      real_inner_comm, neg_lt_neg_iff, sub_lt_iff_lt_add]
+  convex_of_halfSpace (ν := e) (c := r + ⟪e, c⟫_ℝ) fun x ↦ by
+    rw [SetLike.mem_coe, mem_affineOpenHalfSpace, inner_sub_right, real_inner_comm,
+      lt_sub_iff_add_lt]
 
 open Filter Topology in
 /-- A point `z` of the hyperplane `⟪z, ν⟫ = c₀` inside `ball y₀ r` is a limit of points outside
