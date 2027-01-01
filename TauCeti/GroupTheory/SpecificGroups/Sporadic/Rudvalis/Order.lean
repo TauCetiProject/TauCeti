@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Rudvalis.Transversal
-import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
 
 /-!
 # The order of the Rudvalis permutation model
@@ -871,22 +871,16 @@ private theorem row_lt (x : ℕ) : row x < 2 ^ 4060 :=
 private theorem testBit_row_apply_apply {g : Equiv.Perm (Fin 4060)} (hg : g ∈ Ru)
     (x y : Fin 4060) : (row (g x)).testBit (g y) = (row x).testBit y := by
   rw [Ru_def] at hg
-  refine testBit_bitRow_apply_apply_of_mem_closure ?_ hg x y
-  rintro _ (rfl | rfl)
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ row_lt x) certificate.1.1
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ row_lt x) certificate.1.2
+  exact testBit_bitRow_apply_apply_of_mem_closure_pair (fun x ↦ row_lt x) certificate.1.1
+    certificate.1.2 hg x y
 
 /-- The four points form a base: only the identity of the model fixes all of them. -/
 private theorem eq_one_of_forall_mem_seeds {g : Equiv.Perm (Fin 4060)} (hg : g ∈ Ru)
-    (hB : ∀ s ∈ seeds, g s = s) : g = 1 := by
-  obtain ⟨-, -, hpts, hsep⟩ := certificate
-  -- Such an element fixes the twenty points that are alone in their cells,
-  have hfix : ∀ f ∈ fixedPts, g f = f := fun f hf ↦
-    apply_eq_of_bitRowCell_eq_two_pow (testBit_row_apply_apply hg) hB
-      (beq_iff_eq.mp (List.all_eq_true.mp hpts f hf))
-  -- so it preserves their rows, which tell all the points apart.
-  exact Equiv.ext fun z ↦ apply_eq_of_bitPlanesCell_map_eq_two_pow (testBit_row_apply_apply hg)
-    hfix (beq_iff_eq.mp (List.all_eq_true.mp hsep z (List.mem_range.mpr z.isLt)))
+    (hB : ∀ s ∈ seeds, g s = s) : g = 1 :=
+  -- Such an element fixes the twenty points that are alone in their cells, so it preserves their
+  -- rows, which tell all the points apart.
+  eq_one_of_bitRowCell_of_bitPlanesCell (testBit_row_apply_apply hg) hB certificate.2.2.1
+    certificate.2.2.2
 
 end Ru
 
