@@ -169,6 +169,7 @@ private def coordPresheafIso :
                        refine Eq.trans ?_ (c.property.1 V.unop.hom.op f.unop.left.op p).symm
                        exact congrArg (c.val _ · _) (congrArg Quiver.Hom.op (Over.w f.unop).symm) },
         fun V ↦ c.property.2 V.hom.op⟩
+      -- both composites only repackage the same family of maps
       left_inv _ := rfl
       right_inv _ := rfl }
 
@@ -469,6 +470,8 @@ private def descPairing : P.sheaf ⊗ setSheaf P.toSheafOfModules ⟶ setSheaf M
         (coordEquiv x.1 x.2 • s U x.1 : M.val.obj U)
       naturality U V f := by
         ext x
+        -- the sections of a product of sheaves of sets are pairs, restricted componentwise, and the
+        -- restriction maps of `setSheaf` are those of the sheaves of modules, by definition
         refine Eq.trans ?_ (PresheafOfModules.map_smul M.val f (coordEquiv x.1 x.2) (s U x.1)).symm
         exact congrArg₂ (fun (a : R.obj.obj V) (b : M.val.obj V) ↦ a • b)
           (coordEquiv_map f x.1 x.2) (hmap f x.1).symm }
