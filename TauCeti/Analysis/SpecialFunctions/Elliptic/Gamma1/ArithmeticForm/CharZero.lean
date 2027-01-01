@@ -29,7 +29,9 @@ as does `ℂ`. So statements over `ℂ` pass to every field `K` of characteristi
   (`TauCeti.canonicalTateExpansion_injective`);
 * the spaces of arithmetic modular forms and cusp forms over `K` have the finite dimensions of the
   spaces of modular forms and cusp forms on `Γ₁(N)` (`TauCeti.arithmeticForms.finite_of_charZero`,
-  `TauCeti.arithmeticForms.finrank_eq_modularForm`, and the same for cusp forms).
+  `TauCeti.arithmeticForms.finrank_eq_modularForm`, and the same for cusp forms);
+* operators on arithmetic modular forms which are compatible with extension of the base field agree
+  if they agree over `ℂ` (`TauCeti.arithmeticForms.end_eq_of_eq_complex`).
 
 For a field `K` with an embedding into `ℂ`, a modular form or cusp form on `Γ₁(N)` is the avatar of
 an arithmetic form over `K` exactly when its `q`-expansion at `i∞` has coefficients in `K`
@@ -217,6 +219,16 @@ theorem analyticAvatar_arithmeticCuspFormsEquivCuspForm_symm
 
 /-! ### The canonical Tate expansion and the `q`-expansion -/
 
+/-- The coefficients of the canonical Tate expansion of an arithmetic modular form over `ℂ` are
+those of the `q`-expansion of the attached modular form, and zero in negative degrees. -/
+theorem arithmeticForms.coeff_canonicalTateExpansion_complex (f : arithmeticForms ℂ N k) (m : ℤ) :
+    (canonicalTateExpansion ℂ N k
+      (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f)).coeff m =
+        if m < 0 then 0 else
+          (qExpansion 1 (arithmeticFormsEquivModularForm N k f)).coeff m.natAbs := by
+  rw [canonicalTateExpansion_complex_eq_qExpansion (f := Submodule.inclusion _ f)
+    (coe_arithmeticFormsEquivModularForm_apply f).symm, PowerSeries.coeff_coe]
+
 section QExpansion
 
 variable {K : Type} [Field K] [NeZero (N : K)] [Algebra K ℂ]
@@ -248,6 +260,29 @@ theorem arithmeticCuspForms.mapRingHom_canonicalTateExpansion_eq_qExpansion
   simp
 
 end QExpansion
+
+/-! ### Operators -/
+
+/-- **Identities of operators may be checked over `ℂ`.** Two families of endomorphisms of the
+arithmetic modular forms, both compatible with extension of the base field from `ℚ`, agree over
+every field of characteristic zero if they agree over `ℂ`, that is, on the attached modular
+forms. -/
+theorem arithmeticForms.end_eq_of_eq_complex
+    {S T : ∀ (K : Type) [Field K] [CharZero K], Module.End K (arithmeticForms K N k)} {K : Type}
+    [Field K] [CharZero K]
+    (hS : ∀ (K : Type) [Field K] [CharZero K] (f : arithmeticForms ℚ N k),
+      arithmeticForms.extendScalars K k (S ℚ f) = S K (arithmeticForms.extendScalars K k f))
+    (hT : ∀ (K : Type) [Field K] [CharZero K] (f : arithmeticForms ℚ N k),
+      arithmeticForms.extendScalars K k (T ℚ f) = T K (arithmeticForms.extendScalars K k f))
+    (h : ∀ f, arithmeticFormsEquivModularForm N k (S ℂ f) =
+      arithmeticFormsEquivModularForm N k (T ℂ f)) : S K = T K := by
+  ext1 f
+  induction f using arithmeticForms.extendScalars_induction (K' := K) (N := N) ℚ with
+  | extendScalars f =>
+    rw [← hS, ← hT, arithmeticForms.extendScalars_injective ℂ (((hS ℂ f).trans
+      ((arithmeticFormsEquivModularForm N k).injective (h _))).trans (hT ℂ f).symm)]
+  | add f g hf hg => rw [map_add, map_add, hf, hg]
+  | smul a f hf => rw [map_smul, map_smul, hf]
 
 /-! ### Dimensions -/
 

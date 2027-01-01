@@ -51,6 +51,8 @@ commutative group functor exactly when `H` is cocommutative
   be tested after an injective map of value algebras.
   `TauCeti.HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective` is the version for
   a map which stays injective after tensoring with the bialgebra.
+* `TauCeti.HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff`: centrality of a homomorphism is
+  invariant under an isomorphism of its source.
 * `TauCeti.HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm`: the two tensor-factor
   points of `H` commute exactly when `H` is cocommutative.
 * `TauCeti.HopfAlgebra.convMul_includeRight_includeLeft`: the convolution product of the two
@@ -162,6 +164,18 @@ theorem IsCentralPoint.mapValue {g : WithConv (H →ₐ[R] A)} (hg : IsCentralPo
   intro C _ _ ψ h
   rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp]
   exact hg.commute_mapValue (ψ.comp φ) h
+
+/-- Composition with an isomorphism of coordinate rings `A ≃ B` does not change whether a
+homomorphism `Spec A → Spec H` is central. -/
+theorem isCentralPoint_bialgEquiv_comp_iff {A : Type w} {B : Type x} [CommRing A]
+    [_root_.Bialgebra R A] [CommRing B] [_root_.Bialgebra R B] (e : A ≃ₐc[R] B) (π : H →ₐc[R] A) :
+    IsCentralPoint (toConv (e.toBialgHom.comp π).toAlgHom) ↔
+      IsCentralPoint (toConv π.toAlgHom) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by
+    simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
+      h.mapValue e.toBialgHom.toAlgHom⟩
+  convert h.mapValue e.symm.toBialgHom.toAlgHom using 1
+  exact ofConv_injective (AlgHom.ext fun x ↦ by simp [AlgHom.mapValue_apply])
 
 section CoordinateEquiv
 

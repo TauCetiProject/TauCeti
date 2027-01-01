@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Join
+public import TauCeti.Computability.SingleOracle.Evaln
 public import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Computability.SingleOracle.Combinators
 
@@ -32,6 +33,9 @@ projection from and construction of parity joins.
   the oracle.
 * `TauCeti.Oracle.Single.ComputesCharFun.unique`: a program relative to a fixed oracle computes at
   most one set.
+* `TauCeti.Oracle.Single.ComputesCharFun.mem_iff_one_mem_eval`,
+  `TauCeti.Oracle.Single.ComputesCharFun.mem_iff_exists_evaln_setAnswers`: membership in a computed
+  set characterized via output `1` of evaluation and bounded runs against `Code.setAnswers`.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_preimage`: uniform computation of computable
   preimages.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_join_left`,
@@ -73,6 +77,23 @@ theorem ComputesCharFun.turingReducible {O : ℕ →. ℕ} {Φ : Code} {Y : Set 
 theorem ComputesCharFun.unique {O : ℕ →. ℕ} {Φ : Code} {X Y : Set ℕ}
     (hX : ComputesCharFun O Φ X) (hY : ComputesCharFun O Φ Y) : X = Y :=
   Set.oracle_injective (hX.symm.trans hY)
+
+/-- When `Φ` computes the characteristic oracle of `X` relative to `O`, membership `n ∈ X` is
+equivalent to `1` being the value of `Φ` on `n` relative to `O`. -/
+theorem ComputesCharFun.mem_iff_one_mem_eval {O : ℕ →. ℕ} {Φ : Code} {X : Set ℕ} {n : ℕ}
+    (h : ComputesCharFun O Φ X) : n ∈ X ↔ 1 ∈ Code.eval O Φ n := by
+  rw [computesCharFun_iff.1 h, Set.oracle_apply, Part.mem_some_iff]
+  by_cases hn : n ∈ X <;> simp [hn]
+
+/-- When `Φ` computes the characteristic oracle of `X` relative to a set oracle `A`, membership
+`n ∈ X` is equivalent to the existence of a bounded run of `Φ` against `Code.setAnswers A` on
+`n` outputting `1`. -/
+theorem ComputesCharFun.mem_iff_exists_evaln_setAnswers {A X : Set ℕ} {Φ : Code} {n : ℕ}
+    (h : ComputesCharFun A.oracle Φ X) :
+    n ∈ X ↔ ∃ k d, Code.evaln (Code.setAnswers A) k Φ n = some d ∧ d.output = 1 := by
+  rw [h.mem_iff_one_mem_eval,
+    Code.mem_eval_iff_exists_evaln (O := A.oracle) (σ := Code.setAnswers A)
+      (by simp [eq_comm])]
 
 /-- For any computable function `f : ℕ → ℕ`, there is a single program uniformly computing the
 preimage `f ⁻¹' A` relative to any set oracle `A`. -/

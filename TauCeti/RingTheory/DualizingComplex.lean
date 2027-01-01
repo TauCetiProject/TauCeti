@@ -60,7 +60,8 @@ isomorphism exactly when the chain-level homothety is a quasi-isomorphism
 `A ⟶ RHom_A(RHom_A(A, ω), ω)` of `TauCeti.derivedBidual` is invertible exactly when the homothety
 map is (`TauCeti.isIso_derivedBidual_app_singleFunctor_iff`), so the biduality map of `A` is an
 isomorphism for a dualizing complex
-(`TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`).
+(`TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`). Biduality for every
+pseudo-coherent object, which this case starts, is `TauCeti.DualizingComplex.biduality`.
 
 ## References
 

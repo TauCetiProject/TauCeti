@@ -24,7 +24,11 @@ homology does and each of `X₁` and `X₃` either lies in `P` or is joined to `
 A morphism of short complexes whose components are respectively an epimorphism, an isomorphism
 and a monomorphism modulo `P` induces an isomorphism modulo `P` on homology
 (`CategoryTheory.ObjectProperty.isoModSerre_homologyMap`). The exact localization functor
-preserves homology and turns the hypotheses into the ordinary epi, iso and mono conditions.
+preserves homology and turns the hypotheses into the ordinary epi, iso and mono conditions. In the
+same way, in any localization of `C` with respect to `P`, a short complex which is joined to a
+short exact sequence by a morphism that is an isomorphism modulo `P` on each of the three objects
+becomes short exact (`CategoryTheory.ObjectProperty.shortExact_map_of_isoModSerre`): this is how an
+exact sequence holds up to objects of `P`.
 
 These are the homological algebra steps of the arguments of Serre's theory of classes of abelian
 groups, for instance in spectral sequences
@@ -39,6 +43,9 @@ groups, for instance in spectral sequences
   the second map is a monomorphism modulo `P` if `X₁` lies in `P`, and the first map is an
   epimorphism modulo `P` if `X₃` lies in `P`.
 * `CategoryTheory.ObjectProperty.isoModSerre_homologyMap`: the five lemma modulo a Serre class.
+* `CategoryTheory.ObjectProperty.shortExact_map_of_isoModSerre`: a short complex mapping to a short
+  exact sequence by an isomorphism modulo `P` becomes short exact in a localization with respect
+  to `P`.
 
 ## References
 
@@ -109,5 +116,22 @@ lemma isoModSerre_homologyMap {S₁ S₂ : ShortComplex C} (φ : S₁ ⟶ S₂)
   have : IsIso (ShortComplex.homologyMap (L.mapShortComplex.map φ)) :=
     ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono' (L.mapShortComplex.map φ) h₁ h₂ h₃
   exact IsIso.of_isIso_fac_left (ShortComplex.mapHomologyIso_hom_naturality φ L).symm
+
+/-- **Short exact sequences modulo a Serre class.** Let `L : C ⥤ D` be a localization of `C` with
+respect to a Serre class `P`. If a morphism of short complexes `S₁ ⟶ S₂` is an isomorphism modulo
+`P` on each of the three objects and `S₂` is short exact, then `S₁` becomes short exact in `D`. -/
+lemma shortExact_map_of_isoModSerre {D : Type*} [Category* D] (L : C ⥤ D)
+    [L.IsLocalization P.isoModSerre] [Preadditive D] [L.Additive] {S₁ S₂ : ShortComplex C}
+    (φ : S₁ ⟶ S₂) (h₁ : P.isoModSerre φ.τ₁) (h₂ : P.isoModSerre φ.τ₂) (h₃ : P.isoModSerre φ.τ₃)
+    (hS₂ : S₂.ShortExact) : (S₁.map L).ShortExact := by
+  -- `D` is abelian and `L` is exact, so `L` keeps `S₂` short exact and makes `φ` an isomorphism.
+  let := SerreClassLocalization.abelian L P
+  have := SerreClassLocalization.preservesFiniteLimits L P
+  have := SerreClassLocalization.preservesFiniteColimits L P
+  rw [← SerreClassLocalization.isIso_map_iff L P] at h₁ h₂ h₃
+  have : IsIso (L.mapShortComplex.map φ) := by
+    rw [ShortComplex.isIso_iff]
+    exact ⟨h₁, h₂, h₃⟩
+  exact ShortComplex.shortExact_of_iso (asIso (L.mapShortComplex.map φ)).symm (hS₂.map_of_exact L)
 
 end CategoryTheory.ObjectProperty

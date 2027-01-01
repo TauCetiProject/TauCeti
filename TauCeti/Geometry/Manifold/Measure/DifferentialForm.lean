@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap
 public import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
@@ -35,6 +36,9 @@ multiplication by functions.
 
 * `TauCeti.isChartMeasurableForm_ofFunction_iff`, `TauCeti.memLpLocForm_ofFunction_iff`: on forms of
   degree zero these are the notions for functions.
+* `TauCeti.isChartMeasurableForm_modelWithCornersSelf_iff`,
+  `TauCeti.memLpLocForm_modelWithCornersSelf_iff`: for a form on a normed space, read as a map into
+  the alternating forms on that space, these are the notions on the whole space.
 * `TauCeti.IsChartMeasurableForm.wedgeWith`, `TauCeti.MemLpLocForm.wedgeWith`: wedge products of
   chart measurable forms are chart measurable, and **Hölder's inequality**: the wedge product of a
   locally `Lᵖ` and a locally `L^q` form is locally `Lʳ` for `1/r = 1/p + 1/q`.
@@ -83,6 +87,21 @@ theorem isChartMeasurableForm_iff : IsChartMeasurableForm I ω ↔ ∀ x₀ : M,
 theorem memLpLocForm_iff : MemLpLocForm I p ω ↔
     ∀ x₀ : M, MemLpLoc p (extChartAt I x₀).target (ω.inChartAt x₀) :=
   Iff.rfl
+
+/-- A form on a normed space seen as a manifold over itself is chart measurable exactly when it is
+almost everywhere strongly measurable as a map into the alternating forms on that space. -/
+theorem isChartMeasurableForm_modelWithCornersSelf_iff {ω : RoughForm 𝓘(ℝ, E) E F k} :
+    IsChartMeasurableForm 𝓘(ℝ, E) ω ↔
+      AEStronglyMeasurable (β := E [⋀^Fin k]→L[ℝ] F) ω volume := by
+  simp only [isChartMeasurableForm_iff, RoughForm.inChartAt_modelSpace,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_target, Measure.restrict_univ, forall_const]
+
+/-- A form on a normed space seen as a manifold over itself is locally `Lᵖ` exactly when it is
+locally `Lᵖ` on the whole space as a map into the alternating forms on that space. -/
+theorem memLpLocForm_modelWithCornersSelf_iff {ω : RoughForm 𝓘(ℝ, E) E F k} :
+    MemLpLocForm 𝓘(ℝ, E) p ω ↔ MemLpLoc (F := E [⋀^Fin k]→L[ℝ] F) p univ ω := by
+  simp only [memLpLocForm_iff, RoughForm.inChartAt_modelSpace, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_target, forall_const]
 
 /-! ### Algebraic operations -/
 
