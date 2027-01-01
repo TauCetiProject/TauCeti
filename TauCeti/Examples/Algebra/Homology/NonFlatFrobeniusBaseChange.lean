@@ -25,7 +25,7 @@ identifies with `H⁰(F_A^* K)` because the pulled-back differential vanishes.
 ## Main results
 
 * `lTensor_epsDiff_eq_zero`: the pulled-back differential `F_A^* (· * ε)` vanishes.
-* `baseChangeKerMap_eq_zero` and `not_surjective_baseChangeKerMap`: the canonical map
+* `lTensorKerIncl_eq_zero` and `not_surjective_lTensorKerIncl`: the canonical map
   `F_A^* ker(· * ε) → F_A^* A` is zero and not surjective (hence not an isomorphism).
 -/
 
@@ -57,9 +57,8 @@ private theorem eps_dvd_of_mem_ker {y : A p} (hy : y ∈ LinearMap.ker (epsDiff 
   rw [LinearMap.mem_ker, epsDiff_apply] at hy
   apply DualNumber.fst_eq_zero_iff_eps_dvd.mp
   have hs := congrArg TrivSqZeroExt.snd hy
-  simpa only [DualNumber.eps, TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_inr,
-    TrivSqZeroExt.snd_inr, zero_smul, zero_add, op_smul_eq_mul, one_mul,
-    TrivSqZeroExt.snd_zero] using hs
+  simpa only [TrivSqZeroExt.snd_mul, DualNumber.fst_eps, DualNumber.snd_eps,
+    zero_smul, zero_add, op_smul_eq_mul, one_mul, TrivSqZeroExt.snd_zero] using hs
 
 /-- `A` viewed as an `A`-algebra via `frobenius (A p) p`. -/
 @[expose] def FrobBase : Type := A p
@@ -86,28 +85,28 @@ private theorem tmul_eps_mul (x : FrobBase p) (y : A p) :
   intro x y
   rw [LinearMap.lTensor_tmul, LinearMap.zero_apply, epsDiff_apply]
   exact tmul_eps_mul p x y
-/-- The canonical base-change map `F_A^* (ker epsDiff) → F_A^* A`. -/
-noncomputable def baseChangeKerMap :
+/-- The base-changed kernel inclusion `F_A^* (ker epsDiff) → F_A^* A`. -/
+noncomputable def lTensorKerIncl :
     FrobBase p ⊗[A p] LinearMap.ker (epsDiff p) →ₗ[A p] FrobBase p ⊗[A p] A p :=
   (LinearMap.ker (epsDiff p)).subtype.lTensor (FrobBase p)
 
-/-- The base-change map evaluated on a pure tensor. -/
-theorem baseChangeKerMap_tmul (x : FrobBase p) (y : LinearMap.ker (epsDiff p)) :
-    baseChangeKerMap p (x ⊗ₜ y) = x ⊗ₜ (y : A p) := by
-  rw [baseChangeKerMap, LinearMap.lTensor_tmul, Submodule.coe_subtype]
+/-- The base-changed kernel inclusion evaluated on a pure tensor. -/
+theorem lTensorKerIncl_tmul (x : FrobBase p) (y : LinearMap.ker (epsDiff p)) :
+    lTensorKerIncl p (x ⊗ₜ y) = x ⊗ₜ (y : A p) := by
+  rw [lTensorKerIncl, LinearMap.lTensor_tmul, Submodule.coe_subtype]
 
-/-- The base-change map from `F_A^* (ker epsDiff)` to `F_A^* A` is zero. -/
-@[simp] theorem baseChangeKerMap_eq_zero : baseChangeKerMap p = 0 := by
+/-- The base-changed kernel inclusion from `F_A^* (ker epsDiff)` to `F_A^* A` is zero. -/
+@[simp] theorem lTensorKerIncl_eq_zero : lTensorKerIncl p = 0 := by
   apply TensorProduct.ext'; intro x y
   obtain ⟨z, hz⟩ := eps_dvd_of_mem_ker p y.property
-  rw [baseChangeKerMap, LinearMap.lTensor_tmul, Submodule.coe_subtype, LinearMap.zero_apply, hz]
+  rw [lTensorKerIncl_tmul, LinearMap.zero_apply, hz]
   exact tmul_eps_mul p x z
-/-- The base-change map into the degree-zero term `F_A^* A` is not surjective.
+/-- The base-changed kernel inclusion into the degree-zero term `F_A^* A` is not surjective.
 That term identifies with `H⁰(F_A^* K)` because the pulled-back differential vanishes. -/
-theorem not_surjective_baseChangeKerMap : ¬Function.Surjective (baseChangeKerMap p) := by
+theorem not_surjective_lTensorKerIncl : ¬Function.Surjective (lTensorKerIncl p) := by
   intro hsurj
   obtain ⟨z, hz⟩ := hsurj ((1 : FrobBase p) ⊗ₜ[A p] (1 : A p))
-  rw [baseChangeKerMap_eq_zero, LinearMap.zero_apply] at hz
+  rw [lTensorKerIncl_eq_zero, LinearMap.zero_apply] at hz
   have h1 : (1 : FrobBase p) = 0 := by
     simpa using congrArg (TensorProduct.rid (A p) (FrobBase p)) hz.symm
   exact one_ne_zero h1

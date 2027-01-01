@@ -306,11 +306,8 @@ theorem toComplexAnalyticSpaceStalkEquiv_stalkMap_toStalk (I : Ideal 𝒫)
         A.ulift.{u}.presheaf.Γgerm (e.base x) t :=
     CommRingCat.inv_hom_apply (asIso (I.toComplexAnalyticSpaceLeftIso.hom.stalkMap x)) _
   rw [h₁, toComplexAnalyticSpaceStalkEquiv_apply, h₃, h₂, holomorphicGerm_apply]
-  exact (closedAnalyticSubspace.toOverStalkEquiv_germ (J := toHolomorphic I) (z := z)
-    (Opens.mem_top _) _).trans
-    (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply (F := 𝒪)
-      (J := toHolomorphic I) (Z := closedAnalyticSubspace.zeroLocus (toHolomorphic I)) ⊤
-      (polynomialToHolomorphic n p) ⟨z, Opens.mem_top _⟩)
+  exact closedAnalyticSubspace.toOverStalkEquiv_Γgerm_restrictRingHom z
+    (polynomialToHolomorphic n p)
 
 attribute [local instance] ULift.algebra'
 

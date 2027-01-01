@@ -25,6 +25,8 @@ chart of `F` corepresented by `E` as an `R`-algebra.
   of `π` over `g`.
 * `TauCeti.FunctorOfPoints.Perfect.fiber π g`: the fibre of `π` over `g`, as a subfunctor of the
   restriction of `F` to perfect `S`-algebras.
+* `TauCeti.FunctorOfPoints.Perfect.pointHom x`: the map from the one-point functor on perfect
+  `S`-algebras given by a point `x` of `F` over `S`.
 
 ## Main results
 
@@ -60,6 +62,25 @@ universe v w u
 namespace TauCeti.FunctorOfPoints.Perfect
 
 variable {p : ℕ} {R : Type u} [CommRing R]
+
+/-! ### The map given by a point -/
+
+/-- The map from the one-point functor on perfect `S`-algebras to the restriction of `F` given by a
+point `x` of `F` over `S`. Its value over `T` is the extension of `x` along `S → T`. -/
+noncomputable def pointHom {F : PerfectFpAlgCat.{w} p R ⥤ Type v} {S : PerfectFpAlgCat.{w} p R}
+    (x : F.obj S) :
+    (Functor.const _).obj PUnit.{v + 1} ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F where
+  app T := ↾fun _ ↦ F.map (perfectStructureMap T) x
+  naturality _ _ f := ConcreteCategory.hom_ext _ _ fun _ ↦
+    (congrArg (fun φ ↦ F.map φ x) (perfectStructureMap_comp_map f).symm).trans
+      (Functor.map_comp_apply _ _ _ _)
+
+/-- The value of `TauCeti.FunctorOfPoints.Perfect.pointHom x` is the extension of `x`. -/
+@[simp↓]
+theorem pointHom_app_apply {F : PerfectFpAlgCat.{w} p R ⥤ Type v} {S : PerfectFpAlgCat.{w} p R}
+    (x : F.obj S) (T : PerfectFpAlgCat.{w} p S.obj) (a : PUnit) :
+    (pointHom x).app T a = F.map (perfectStructureMap T) x :=
+  (rfl)
 
 /-! ### Fibres of maps of functors -/
 

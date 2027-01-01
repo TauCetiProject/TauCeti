@@ -44,8 +44,10 @@ This is a variant of the classical exchange of path segments at a common vertex 
 references below, with its own rule for choosing `i`, `v` and `j`. The rules printed there
 differ: Krattenthaler takes the lexicographically largest pair of intersecting paths and swaps
 their parts before the last common point, but as stated that choice need not be an involution,
-because the pair it selects can change after the swap, and Stanley only asks for an involution
-of the same kind.
+because the pair it selects can change after the swap. Stanley, for lattice paths, takes the least
+`i` whose path meets another path, then the least first coordinate at which it meets a path of
+index greater than `i`, then the least index `j` of such a path, and swaps the parts of these two
+paths after the first point where the `i`-th meets the `j`-th.
 
 ## References
 
@@ -144,7 +146,7 @@ private theorem meets_update_iff {F : ∀ k, Σ s, Path (a s) (b k)} {i j k : ι
 variable (hs : ∀ s k (p : Path (a s) (b k)), p.vertices.Nodup)
 include hs
 
-/-- Exchanging again undoes an exchange. -/
+/-- If all paths from a source to a sink are simple, exchanging again undoes an exchange. -/
 private theorem IsExchange.symm {F G : ∀ k, Σ s, Path (a s) (b k)} (h : IsExchange F G) :
     IsExchange G F := by
   obtain ⟨i, j, v, s, t, p₁, p₂, q₁, q₂, hFi, hFj, hi, -, hlast, hj, rfl⟩ := h
@@ -195,7 +197,8 @@ private theorem IsExchange.symm {F G : ∀ k, Σ s, Path (a s) (b k)} (h : IsExc
     · rw [hki, hFi', hFi]
     rw [hF k hki hkj, hG k hki hkj]
 
-/-- An intersecting family determines its exchange. -/
+/-- If all paths from a source to a sink are simple, an intersecting family determines its
+exchange. -/
 private theorem IsExchange.unique {F G G' : ∀ k, Σ s, Path (a s) (b k)} (h : IsExchange F G)
     (h' : IsExchange F G') : G = G' := by
   obtain ⟨i, j, v, s, t, p₁, p₂, q₁, q₂, hFi, hFj, hi, hv, hlast, hj, rfl⟩ := h

@@ -42,14 +42,16 @@ Take orthonormal `ξ₀, η` and the discs `u_ξ` through `0` with first jets
 `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_and_apply_smul_eq`.
 Their derivatives are close to those of the complex lines `w ↦ w ξ`, and so is their dependence on
 the first jet: `Du_ξ - Du_{ξ'}` is within `‖ξ - ξ'‖ / 8` of the derivative of `w ↦ w (ξ - ξ')`.
-For the complex lines, the map `(s, z) ↦ z ξ(s)` is antilipschitz on the region `ρ < |z| < ε`,
+For the complex lines, the map `(s, z) ↦ z ξ(s)` is antilipschitz on the region `ρ ≤ |z| < ε`,
 since `ξ₀` and `η` are orthonormal; the two closeness estimates keep it so for the discs
 (`TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`). Antilipschitz maps do not decrease Hausdorff
 measure by more than a constant factor, so the set `S` of parameters `(s, z)` in this region with
-`u_{ξ(s)}(z) ∈ Z` has finite two-dimensional Hausdorff measure. By Eilenberg's inequality
+`u_{ξ(s)}(z) ∈ Z` has finite two-dimensional Hausdorff measure
+(`TauCeti.hausdorffMeasure_setOf_mem_ne_top_of_mul_dist_add_mul_dist_le`). By Eilenberg's inequality
 (`TauCeti.ae_finite_preimage_prodMk`), for almost every `s` the slice of `S` over `s` is finite:
-the disc `u_{ξ(s)}` meets `Z` in finitely many points with `ρ < |z| < ε`. Taking a sequence of
-radii `ρ` tending to `0`, almost every disc meets `Z` in countably many points. A circle of radius
+the disc `u_{ξ(s)}` meets `Z` in finitely many points with `ρ ≤ |z| < ε`. Taking a sequence of
+radii `ρ` tending to `0`, almost every disc meets `Z` in countably many points
+(`TauCeti.ae_countable_setOf_mem_of_mul_dist_add_mul_dist_le`). A circle of radius
 `ρ₂ ∈ (ρ, ε)` beyond the last of those inside it, at radius `ρ₁ < ρ₂`, then bounds a disc
 `w ↦ u_{ξ(s)}(ρ₂ w)` whose preimage of `Z` lies in the closed disc of radius `ρ₁ / ρ₂`.
 
@@ -237,49 +239,39 @@ theorem norm_sub_add_mul_norm_sub_le_mul_norm_sub {ξ₀ η : F} (h₀ : ‖ξ�
     (norm_nonneg (s - s')), mul_le_mul_of_nonneg_right hρ (norm_nonneg (s - s')),
     mul_le_mul_of_nonneg_right hκ (norm_nonneg (z - z'))]
 
-/-- **The parameters of the pencil meeting `Z` form a set of finite area.** Under the hypotheses of
-`TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`, let `0 < ρ ≤ 1` and let `Z` have finite
-two-dimensional Hausdorff measure in the ball of radius `r ≥ 2 ε`. Then the parameters `(s, z)`
-with `|s| < 1/2` and `ρ < |z| < ε` at which the disc `u_{ξ(s)}` meets `Z` form a set of finite
-two-dimensional Hausdorff measure: the pencil is antilipschitz there and maps into that ball. -/
-private theorem hausdorffMeasure_setOf_pencil_mem_ne_top [MeasurableSpace F] [BorelSpace F]
+/-- **Almost every disc of the pencil meets `Z` in countably many points, finitely many of them away
+from `0`.** Under the hypotheses of `TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`, let `ρ > 0`
+and let `Z` have finite two-dimensional Hausdorff measure in the ball of radius `r ≥ 2 ε`, which
+contains the discs of the pencil. Then for almost every `|s| < 1/2` the disc `u_{ξ(s)}` meets `Z` at
+finitely many `z` with `ρ ≤ |z| < ε`, and at countably many `z` with `|z| < ε`. -/
+private theorem ae_finite_and_countable_setOf_pencil_mem [MeasurableSpace F] [BorelSpace F]
     {ξ₀ η : F} (h₀ : ‖ξ₀‖ = 1) (hη : ‖η‖ = 1) (h : ⟪ξ₀, η⟫_ℂ = 0) (hκ : κ ≤ 16⁻¹)
-    (hu : IsNearLinearDiscFamily u ε κ) {ρ r : ℝ} (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hεr : 2 * ε ≤ r)
+    (hu : IsNearLinearDiscFamily u ε κ) {ρ r : ℝ} (hρ : 0 < ρ) (hεr : 2 * ε ≤ r)
     {Z : Set F} (hZ : μH[2] (Z ∩ ball 0 r) ≠ ∞) :
-    μH[2] {p : ℂ × ℂ | ‖p.1‖ < 2⁻¹ ∧ ρ < ‖p.2‖ ∧ ‖p.2‖ < ε ∧
-      u ((2⁻¹ : ℂ) • (ξ₀ + p.1 • η)) p.2 ∈ Z} ≠ ∞ := by
-  set R := {p : ℂ × ℂ | ‖p.1‖ < 2⁻¹ ∧ ρ < ‖p.2‖ ∧ ‖p.2‖ < ε}
-  set f : R → F := fun p ↦ u ((2⁻¹ : ℂ) • (ξ₀ + p.val.1 • η)) p.val.2
-  have hf : AntilipschitzWith (Real.toNNReal (16 / ρ)) f := by
-    refine AntilipschitzWith.of_le_mul_dist fun p q ↦ ?_
-    obtain ⟨hp1, hp2, hp3⟩ := p.property
-    obtain ⟨hq1, -, hq3⟩ := q.property
-    have key := norm_sub_add_mul_norm_sub_le_mul_norm_sub h₀ hη h hκ hu hp1 hq1
-      (mem_ball_zero_iff.2 hp3) (mem_ball_zero_iff.2 hq3) hp2.le
-    replace key : ‖p.val.2 - q.val.2‖ + ρ * ‖p.val.1 - q.val.1‖ ≤ 16 * ‖f p - f q‖ := key
-    rw [Subtype.dist_eq, Prod.dist_eq, dist_eq_norm, dist_eq_norm, dist_eq_norm,
-      Real.coe_toNNReal _ (by positivity), div_mul_eq_mul_div, le_div_iff₀ hρ]
-    have hmax := max_le_add_of_nonneg (norm_nonneg (p.val.1 - q.val.1))
-      (norm_nonneg (p.val.2 - q.val.2))
-    nlinarith [norm_nonneg (p.val.1 - q.val.1), norm_nonneg (p.val.2 - q.val.2),
-      mul_le_mul_of_nonneg_right hmax hρ.le,
-      mul_le_mul_of_nonneg_right hρ1 (norm_nonneg (p.val.2 - q.val.2))]
-  have hball : ∀ p : R, f p ∈ ball (0 : F) r := fun p ↦ by
-    obtain ⟨hp1, -, hp3⟩ := p.property
-    have hb : ‖f p‖ ≤ (1 + κ) * ‖p.val.2‖ :=
-      hu.norm_apply_le (norm_two_inv_smul_add_smul_lt h₀ hη hp1).le (mem_ball_zero_iff.2 hp3)
-    rw [mem_ball_zero_iff]
-    nlinarith [norm_nonneg p.val.2, mul_le_mul_of_nonneg_right hκ (norm_nonneg p.val.2)]
-  have hset : {p : ℂ × ℂ | ‖p.1‖ < 2⁻¹ ∧ ρ < ‖p.2‖ ∧ ‖p.2‖ < ε ∧
-      u ((2⁻¹ : ℂ) • (ξ₀ + p.1 • η)) p.2 ∈ Z} = Subtype.val '' (f ⁻¹' (Z ∩ ball 0 r)) := by
-    ext p
-    refine ⟨fun ⟨h1, h2, h3, hZp⟩ ↦ ⟨⟨p, h1, h2, h3⟩, ⟨hZp, hball _⟩, rfl⟩, ?_⟩
-    rintro ⟨q, ⟨hZq, -⟩, rfl⟩
-    exact ⟨q.property.1, q.property.2.1, q.property.2.2, hZq⟩
-  rw [hset, isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_two)]
-  exact ne_top_of_le_ne_top
-    (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg zero_le_two ENNReal.coe_ne_top) hZ)
-    (hf.hausdorffMeasure_preimage_le zero_le_two _)
+    ∀ᵐ s : ℂ, s ∈ ball (0 : ℂ) 2⁻¹ →
+      {z ∈ ball (0 : ℂ) ε | ρ ≤ ‖z‖ ∧ u ((2⁻¹ : ℂ) • (ξ₀ + s • η)) z ∈ Z}.Finite ∧
+      (ball 0 ε ∩ u ((2⁻¹ : ℂ) • (ξ₀ + s • η)) ⁻¹' Z).Countable := by
+  have hU : ∀ s ∈ ball (0 : ℂ) 2⁻¹, ∀ s' ∈ ball (0 : ℂ) 2⁻¹, ∀ z ∈ ball (0 : ℂ) ε,
+      ∀ z' ∈ ball (0 : ℂ) ε, 1 * dist z z' + ‖z‖ * dist s s' ≤ 16 *
+        dist (u ((2⁻¹ : ℂ) • (ξ₀ + s • η)) z) (u ((2⁻¹ : ℂ) • (ξ₀ + s' • η)) z') :=
+    fun s hs s' hs' z hz z' hz' ↦ by
+      simpa only [dist_eq_norm, one_mul] using norm_sub_add_mul_norm_sub_le_mul_norm_sub h₀ hη h hκ
+        hu (mem_ball_zero_iff.1 hs) (mem_ball_zero_iff.1 hs') hz hz' le_rfl
+  have hball {s z : ℂ} (hs : s ∈ ball (0 : ℂ) 2⁻¹) (hz : z ∈ ball (0 : ℂ) ε) :
+      u ((2⁻¹ : ℂ) • (ξ₀ + s • η)) z ∈ ball (0 : F) r := by
+    have hb := hu.norm_apply_le
+      (norm_two_inv_smul_add_smul_lt h₀ hη (mem_ball_zero_iff.1 hs)).le hz
+    rw [mem_ball_zero_iff] at hz ⊢
+    nlinarith [norm_nonneg z, mul_le_mul_of_nonneg_right hκ (norm_nonneg z)]
+  replace hZ : μH[(finrank ℝ ℂ : ℝ)] (Z ∩ ball 0 r) ≠ ∞ := by
+    rwa [Complex.finrank_real_complex, Nat.cast_ofNat]
+  filter_upwards [ae_finite_preimage_prodMk volume
+      (hausdorffMeasure_setOf_mem_ne_top_of_mul_dist_add_mul_dist_le one_pos hU hZ hρ),
+    ae_countable_setOf_mem_of_mul_dist_add_mul_dist_le volume one_pos hU hZ
+      ((countable_singleton (0 : ℂ)).mono fun z hz ↦ norm_le_zero_iff.1 hz.2)] with s hfin hcount hs
+  refine ⟨hfin.subset ?_, (hcount hs).mono ?_⟩
+  · exact fun z ⟨hz, hρz, hzZ⟩ ↦ ⟨hs, hz, hρz, hzZ, hball hs hz⟩
+  · exact fun z ⟨hz, hzZ⟩ ↦ ⟨hz, hzZ, hball hs hz⟩
 
 /-- **A disc of the pencil meeting `Z` only inside a smaller circle.** Let `F` have dimension at
 least `2`, let `u_ξ`, for `‖ξ‖ ≤ 1`, be a family of maps through `0` on the disc of radius `ε₀`
@@ -302,48 +294,33 @@ theorem IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem
   have h : ⟪b ⟨0, by omega⟩, b ⟨1, by omega⟩⟫_ℂ = 0 := b.orthonormal.2 (by simp [Fin.ext_iff])
   set ξ₀ := b ⟨0, by omega⟩
   set η := b ⟨1, by omega⟩
-  -- Shrink the discs to radius `ε = min ε₀ (min (r / 2) 2)`, so that `ρ = ε / (n + 2) ≤ 1`.
-  set ε := min ε₀ (min (r / 2) 2)
-  have hε : 0 < ε := lt_min hε₀ (lt_min (by positivity) two_pos)
-  have hεr : 2 * ε ≤ r := by linarith [min_le_right ε₀ (min (r / 2) 2), min_le_left (r / 2) 2]
-  have hε2 : ε ≤ 2 := (min_le_right _ _).trans (min_le_right _ _)
-  -- Almost every disc of the pencil meets `Z` finitely often in each `ε / (n + 2) < |z| < ε`.
-  have hS (n : ℕ) : μH[(finrank ℝ ℂ : ℝ)] {p : ℂ × ℂ | ‖p.1‖ < 2⁻¹ ∧ ε / (n + 2) < ‖p.2‖ ∧
-      ‖p.2‖ < ε ∧ u ((2⁻¹ : ℂ) • (ξ₀ + p.1 • η)) p.2 ∈ Z} ≠ ∞ := by
-    rw [Complex.finrank_real_complex, Nat.cast_ofNat]
-    exact hausdorffMeasure_setOf_pencil_mem_ne_top h₀ hη h le_rfl
-      (hu.mono (min_le_left _ _) le_rfl) (by positivity)
-      ((div_le_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)])) hεr hZ
-  obtain ⟨s, hs, hfins⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
+  -- Shrink the discs to radius `ε = min ε₀ (r / 2)`.
+  set ε := min ε₀ (r / 2)
+  have hε : 0 < ε := lt_min hε₀ (by positivity)
+  have hεr : 2 * ε ≤ r := by linarith [min_le_right ε₀ (r / 2)]
+  -- Almost every disc of the pencil meets `Z` finitely often in `ε / 2 ≤ |z| < ε`.
+  obtain ⟨s, hs, hfin⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
     (measure_ball_pos volume (0 : ℂ) (by norm_num : (0 : ℝ) < 2⁻¹)).ne'
-    (ae_restrict_of_ae (ae_all_iff.2 fun n ↦ ae_finite_preimage_prodMk volume (hS n)))
+    (ae_restrict_of_ae (ae_finite_and_countable_setOf_pencil_mem h₀ hη h le_rfl
+      (hu.mono (min_le_left _ _) le_rfl) (half_pos hε) hεr hZ))
+  obtain ⟨hfin, hcount⟩ := hfin hs
   rw [mem_ball_zero_iff] at hs
-  have hfin := hfins 0
-  rw [Nat.cast_zero, zero_add] at hfin
   -- The norms of that finite set beyond `ε / 2` are at least some `c > ε / 2`.
   obtain ⟨c, hc, hle⟩ := exists_lt_forall_le_of_finite_inter_Ioo
     (show ε / 2 < 3 * ε / 4 by linarith) ((hfin.image (‖·‖)).subset inter_subset_left)
   refine ⟨ε, min_le_left _ _, hεr, (2⁻¹ : ℂ) • (ξ₀ + s • η),
-    norm_two_inv_smul_add_smul_lt h₀ hη hs, fun h0 ↦ ?_, ?_, ε / 2, min c (3 * ε / 4), by linarith,
-    lt_min hc (by linarith), (min_le_right _ _).trans_lt (by linarith), fun z hz hzZ ↦ ?_⟩
+    norm_two_inv_smul_add_smul_lt h₀ hη hs, fun h0 ↦ ?_, hcount, ε / 2, min c (3 * ε / 4),
+    by linarith, lt_min hc (by linarith), (min_le_right _ _).trans_lt (by linarith),
+    fun z hz hzZ ↦ ?_⟩
   · -- The parameter is nonzero, since its coordinate along `ξ₀` is `1 / 2`.
     have := norm_add_norm_le_two_mul_norm_smul_add_smul h₀ hη h 1 s
     rw [one_smul, show ξ₀ + s • η = (2 : ℂ) • ((2⁻¹ : ℂ) • (ξ₀ + s • η)) by simp [smul_smul],
       h0, smul_zero, norm_zero, norm_one] at this
     linarith [norm_nonneg s]
-  · -- The annuli exhaust the punctured disc.
-    refine ((countable_singleton (0 : ℂ)).union
-      (countable_iUnion fun n ↦ (hfins n).countable)).mono fun z ⟨hz, hzZ⟩ ↦ ?_
-    rcases eq_or_ne z 0 with rfl | hz0
-    · exact .inl rfl
-    obtain ⟨n, hn⟩ := exists_nat_gt (ε / ‖z‖)
-    refine .inr (mem_iUnion.2 ⟨n, hs, ?_, mem_ball_zero_iff.1 hz, hzZ⟩)
-    rw [div_lt_iff₀ (norm_pos_iff.2 hz0)] at hn
-    rw [div_lt_iff₀ (by positivity)]
-    nlinarith [norm_nonneg z]
   · by_contra! hρz
     have hz' : ‖z‖ < 3 * ε / 4 := hz.trans_le (min_le_right _ _)
-    linarith [hle _ ⟨z, ⟨hs, hρz, by linarith, hzZ⟩, rfl⟩ hρz, min_le_left c (3 * ε / 4)]
+    linarith [hle _ ⟨z, ⟨mem_ball_zero_iff.2 (by linarith), hρz.le, hzZ⟩, rfl⟩ hρz,
+      min_le_left c (3 * ε / 4)]
 
 end Pencil
 

@@ -24,7 +24,10 @@ A compactly supported functional `T` can be evaluated on every smooth section `s
 supported or not, as `T (g s)` for a compactly supported smooth function `g` equal to `1` near the
 support of `T`. Such a `g` exists over a Hausdorff manifold with finite-dimensional model
 (`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport`), and the value does not depend on it
-(`TauCeti.BundleTest.map_cutoff_eq_map_cutoff`).
+(`TauCeti.BundleTest.map_cutoff_eq_map_cutoff`). Multiplication by such a `g` is also a continuous
+linear map from all functionals to the compactly supported ones
+(`TauCeti.BundleTest.cutoffDualCLM`), which fixes `T`
+(`TauCeti.BundleTest.cutoffDualCLM_coe_eq_self`).
 
 ## References
 
@@ -76,6 +79,27 @@ theorem mem_compactlySupportedDual {T : BundleTest I F V →L_c[ℝ] Z} :
     T ∈ compactlySupportedDual I F V Z ↔ IsCompact (dsupport T) :=
   Iff.rfl
 
+/-- **Cutting off a functional.** Multiplication by a compactly supported smooth function `g`, as a
+continuous linear map from all functionals on the bundle tests to the compactly supported ones.
+Without the restriction on the values this is `TauCeti.BundleTest.smulLeftDualCLM g`. -/
+def cutoffDualCLM (g : C^∞⟮I, M; ℝ⟯) (hg : HasCompactSupport g) :
+    (BundleTest I F V →L_c[ℝ] Z) →L[ℝ] compactlySupportedDual I F V Z :=
+  (smulLeftDualCLM g).codRestrict _ fun T ↦
+    mem_compactlySupportedDual.2 (isCompact_dsupport_smulLeftDualCLM g T hg)
+
+@[simp]
+theorem coe_cutoffDualCLM {g : C^∞⟮I, M; ℝ⟯} (hg : HasCompactSupport g)
+    (T : BundleTest I F V →L_c[ℝ] Z) :
+    (cutoffDualCLM g hg T : BundleTest I F V →L_c[ℝ] Z) = smulLeftDualCLM g T :=
+  (rfl)
+
+/-- The product of a functional with `g` is supported in the closed support of `g`. -/
+theorem dsupport_cutoffDualCLM_subset {g : C^∞⟮I, M; ℝ⟯} (hg : HasCompactSupport g)
+    (T : BundleTest I F V →L_c[ℝ] Z) :
+    dsupport (cutoffDualCLM g hg T : BundleTest I F V →L_c[ℝ] Z) ⊆ _root_.tsupport g := by
+  rw [coe_cutoffDualCLM]
+  exact (dsupport_smulLeftDualCLM_subset g T).trans inter_subset_right
+
 variable [FiniteDimensional ℝ E] [T2Space M]
 
 omit [IsTopologicalAddGroup Z] [ContinuousConstSMul ℝ Z] in
@@ -89,6 +113,17 @@ theorem map_cutoff_eq_map_cutoff (T : BundleTest I F V →L_c[ℝ] Z)
   map_eq_map_of_eventuallyEq T <| by
     filter_upwards [h, h'] with x hx hx'
     simp [hx, hx']
+
+/-- Cutting off a compactly supported functional by a function equal to `1` near its support does
+nothing. -/
+theorem cutoffDualCLM_coe_eq_self {g : C^∞⟮I, M; ℝ⟯} (hg : HasCompactSupport g)
+    {T : compactlySupportedDual I F V Z} (hg1 : ∀ᶠ x in 𝓝ˢ (dsupport T.val), g x = 1) :
+    cutoffDualCLM g hg T.val = T := by
+  refine Subtype.ext (DFunLike.ext _ _ fun s ↦ ?_)
+  rw [coe_cutoffDualCLM, smulLeftDualCLM_apply]
+  refine map_eq_map_of_eventuallyEq T.val ?_
+  filter_upwards [hg1] with x hx
+  simp [hx]
 
 end BundleTest
 
@@ -113,5 +148,17 @@ theorem BundleDistribution.ofSection_mem_compactlySupported [MeasurableSpace E] 
     [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] {u : (x : M) → V x}
     (hu : IsCompact (closure {x | u x ≠ 0})) : ofSection I F u ∈ compactlySupported I M F V :=
   hu.of_isClosed_subset (BundleTest.isClosed_dsupport _) (dsupport_ofSection_subset_tsupport u)
+
+/-- Cutting off the distributional section of a smooth section `u` by `g` gives the distributional
+section of the bundle test `g u`. -/
+theorem BundleDistribution.cutoffDualCLM_ofSection [MeasurableSpace E] [BorelSpace E]
+    [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] {g : C^∞⟮I, M; ℝ⟯}
+    (hg : HasCompactSupport g) (u : Cₛ^∞⟮I; F, V⟯) :
+    BundleTest.cutoffDualCLM g hg (ofSection I F (⇑u)) =
+      ⟨ofSection I F (⇑(BundleTest.cutoff F V g hg u)),
+        ofSection_mem_compactlySupported (BundleTest.cutoff F V g hg u).isCompact_tsupport⟩ := by
+  refine Subtype.ext ?_
+  rw [BundleTest.coe_cutoffDualCLM, smulLeftDualCLM_ofSection]
+  exact congrArg (ofSection I F) (funext fun x ↦ by simp)
 
 end TauCeti
