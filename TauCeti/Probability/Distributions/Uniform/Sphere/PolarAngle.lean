@@ -27,6 +27,9 @@ everywhere strongly measurable on `(-1, 1)`,
 
 `∫ f(⟪η, x⟫) dσ(x) = c_d ∫_{-1}^{1} (1 - t²)^{(d-3)/2} f(t) dt`.
 
+For an arbitrary vector `ξ : E`, the same identity holds with `⟪ξ, x⟫` on the left and `f(‖ξ‖ t)` on
+the right.
+
 This reduces every spherical integral of a function of `⟪η, x⟫` (a zonal function about `η`) to a
 weighted integral over `(-1, 1)`; it is the form in which the orthogonality of the zonal
 polynomials and the Funk–Hecke formula become one-variable statements. For `d = 3` the density is
@@ -48,6 +51,9 @@ rewritten as `1 / c_d`.
   `c_d (1 - t²)^{(d-3)/2} dt` on `(-1, 1)`.
 * `TauCeti.Probability.integral_comp_inner_uniformSphereMeasure`: the polar-angle formula
   `∫ f(⟪η, x⟫) dσ(x) = c_d ∫_{-1}^{1} (1 - t²)^{(d-3)/2} f(t) dt`.
+* `TauCeti.Probability.integral_comp_inner_uniformSphereMeasure_eq_intervalIntegral`:
+  the polar-angle formula for any `ξ : E`,
+  `∫ f(⟪ξ, x⟫) dσ(x) = c_d ∫_{-1}^{1} (1 - t²)^{(d-3)/2} f(‖ξ‖ t) dt`.
 * `TauCeti.Probability.integrable_comp_inner_uniformSphereMeasure_iff`: `f(⟪η, ·⟫)` is
   integrable on the sphere exactly when `(1 - t²)^{(d-3)/2} f(t)` is integrable on `(-1, 1)`.
 * `TauCeti.Probability.polarConstant_mul_integral_one_sub_sq_rpow`: the density has total mass

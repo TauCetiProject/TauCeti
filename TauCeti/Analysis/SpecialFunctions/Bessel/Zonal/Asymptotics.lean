@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Sphere
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
+import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.JY
 
 /-!
@@ -140,57 +141,6 @@ theorem isBigO_besselZonal_sub_cos {n : ℕ} (hn : 2 ≤ n) :
         linear_combination
           (|C| * |Real.Gamma ((n : ℝ) / 2)|) * hpow
 
-private theorem norm_besselZonal_le_of_one_le {n : ℕ} (hn : 2 ≤ n) {z C : ℝ}
-    (hz1 : 1 ≤ z)
-    (hcz : ‖besselZonal n (z : ℂ) 1 -
-      ((Probability.polarConstant n * (2 : ℝ) ^ (((n : ℝ) - 1) / 2) *
-        Real.Gamma (((n : ℝ) - 1) / 2) * z ^ (-(((n : ℝ) - 1) / 2)) *
-          Real.cos (z - ((n : ℝ) - 1) * π / 4) : ℝ) : ℂ)‖ ≤
-        C * ‖z ^ (-(((n : ℝ) + 1) / 2))‖) :
-    ‖besselZonal n (z : ℂ) 1‖ ≤
-      (|C| + |Probability.polarConstant n * (2 : ℝ) ^ (((n : ℝ) - 1) / 2) *
-        Real.Gamma (((n : ℝ) - 1) / 2)|) * (2 : ℝ) ^ (((n : ℝ) - 1) / 2) *
-          (1 + z) ^ (-(((n : ℝ) - 1) / 2)) := by
-  -- Compare the remainder and the leading term on z ≥ 1, then replace z by 1 + z.
-  set α : ℝ := ((n : ℝ) - 1) / 2
-  set K : ℝ := Probability.polarConstant n * (2 : ℝ) ^ α *
-    Real.Gamma (((n : ℝ) - 1) / 2)
-  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have hα : 0 < α := by dsimp [α]; linarith
-  have h1z : 0 < 1 + z := by linarith
-  have hz0 : 0 < z := by linarith
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg hz0.le (-(((n : ℝ) + 1) / 2)))] at hcz
-  have hsmallpow :
-      z ^ (-(((n : ℝ) + 1) / 2)) ≤ z ^ (-α) :=
-    Real.rpow_le_rpow_of_exponent_le hz1 (by dsimp [α]; linarith)
-  have hmain :
-      ‖((K * z ^ (-α) * Real.cos (z - ((n : ℝ) - 1) * π / 4) : ℝ) : ℂ)‖ ≤
-        |K| * z ^ (-α) := by
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_mul,
-      abs_of_nonneg (Real.rpow_nonneg hz0.le _)]
-    exact mul_le_of_le_one_right (by positivity) (Real.abs_cos_le_one _)
-  have htriangle := norm_sub_norm_le (besselZonal n (z : ℂ) 1)
-    ((K * z ^ (-α) * Real.cos (z - ((n : ℝ) - 1) * π / 4) : ℝ) : ℂ)
-  have hbound : ‖besselZonal n (z : ℂ) 1‖ ≤ (|C| + |K|) * z ^ (-α) := by
-    have h1 : C * z ^ (-(((n : ℝ) + 1) / 2)) ≤ |C| * z ^ (-α) := by
-      calc C * z ^ (-(((n : ℝ) + 1) / 2))
-          ≤ |C| * z ^ (-(((n : ℝ) + 1) / 2)) :=
-            mul_le_mul_of_nonneg_right (le_abs_self C) (Real.rpow_nonneg hz0.le _)
-        _ ≤ |C| * z ^ (-α) :=
-            mul_le_mul_of_nonneg_left hsmallpow (abs_nonneg C)
-    linarith [htriangle, hcz, hmain, h1]
-  have hcompare : z ^ (-α) ≤ (2 : ℝ) ^ α * (1 + z) ^ (-α) := by
-    have hle : (1 + z) / 2 ≤ z := by linarith
-    have := Real.rpow_le_rpow_of_nonpos (show 0 < (1 + z) / 2 by positivity) hle
-      (show -α ≤ 0 by linarith)
-    refine this.trans_eq ?_
-    rw [Real.div_rpow h1z.le (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
-      div_inv_eq_mul, mul_comm]
-  calc ‖besselZonal n (z : ℂ) 1‖ ≤ (|C| + |K|) * z ^ (-α) := hbound
-    _ ≤ (|C| + |K|) * ((2 : ℝ) ^ α * (1 + z) ^ (-α)) :=
-      mul_le_mul_of_nonneg_left hcompare (by positivity)
-    _ = (|C| + |K|) * (2 : ℝ) ^ α * (1 + z) ^ (-α) := by ring
-
 /-- **Decay of the zonal Bessel function.** `|Ω_n(z, 1)| ≤ C (1 + z) ^ (-(n - 1) / 2)` for all
 `z ≥ 0`. For `n ≤ 1` the exponent is nonnegative and the bound is `|Ω_n| ≤ 1`. -/
 theorem exists_norm_besselZonal_le (n : ℕ) :
@@ -203,32 +153,45 @@ theorem exists_norm_besselZonal_le (n : ℕ) :
     exact (norm_besselZonal_le_one n (lam := (z : ℂ)) (by simp) 1).trans
       (Real.one_le_rpow (by linarith) (by linarith))
   set α : ℝ := ((n : ℝ) - 1) / 2
-  set K : ℝ := Probability.polarConstant n * (2 : ℝ) ^ α *
-    Real.Gamma (((n : ℝ) - 1) / 2)
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hα : 0 < α := by dsimp [α]; linarith
-  obtain ⟨C, hC⟩ := isBigO_iff.1 (isBigO_besselZonal_sub_cos hn)
-  obtain ⟨Z, hZ⟩ := eventually_atTop.1 hC
-  set R : ℝ := max Z 1
-  have hR : 1 ≤ R := le_max_right _ _
-  let D : ℝ := (|C| + |K|) * (2 : ℝ) ^ α
-  let F : ℝ := (1 + R) ^ α
-  have hD : 0 ≤ D := by dsimp [D]; positivity
-  refine ⟨max D F, le_max_of_le_left hD, fun z hz ↦ ?_⟩
+  obtain ⟨A, hA0, hA⟩ := exists_nonneg_sqrt_mul_norm_besselJ_le
+    (ν := (n : ℂ) / 2 - 1) (by simp; linarith)
+  have hΓ : 0 ≤ Real.Gamma ((n : ℝ) / 2) := (Real.Gamma_pos_of_pos (by linarith)).le
+  set K : ℝ := Real.Gamma ((n : ℝ) / 2) * (2 : ℝ) ^ ((n : ℝ) / 2 - 1) * A with hKdef
+  have hK : 0 ≤ K := by rw [hKdef]; positivity
+  refine ⟨max K 1 * (2 : ℝ) ^ α, by positivity, fun z hz ↦ ?_⟩
   have h1z : 0 < 1 + z := by linarith
-  rcases le_or_gt R z with hlarge | hsmall
-  · have hz1 : 1 ≤ z := hR.trans hlarge
-    exact (norm_besselZonal_le_of_one_le hn hz1
-      (hZ z ((le_max_left _ _).trans hlarge))).trans
-        (mul_le_mul_of_nonneg_right (le_max_left D F) (by positivity))
-  · have hnorm : ‖besselZonal n (z : ℂ) 1‖ ≤ 1 :=
-      norm_besselZonal_le_one n (lam := (z : ℂ)) (by simp) 1
-    have hle : (1 + z) ^ α ≤ (1 + R) ^ α :=
-      Real.rpow_le_rpow h1z.le (by linarith) hα.le
-    have hone : 1 ≤ F * (1 + z) ^ (-α) := by
-      rw [Real.rpow_neg h1z.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos h1z _)]
-      simpa [F] using hle
-    exact hnorm.trans (hone.trans
-      (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
+  rcases le_or_gt 1 z with hz1 | hsmall
+  · have hz0 : 0 < z := by linarith
+    have hpow : (2 / z) ^ ((n : ℝ) / 2 - 1) =
+        (2 : ℝ) ^ ((n : ℝ) / 2 - 1) * z ^ (-α) * √z := by
+      rw [Real.div_rpow (by norm_num) hz0.le, Real.sqrt_eq_rpow, mul_assoc,
+        ← Real.rpow_add hz0, div_eq_mul_inv, ← Real.rpow_neg hz0.le]
+      congr 2
+      dsimp [α]
+      ring
+    have hbound : ‖besselZonal n (z : ℂ) 1‖ ≤ K * z ^ (-α) := by
+      rw [besselZonal_radial_eq hz0, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg (mul_nonneg hΓ (Real.rpow_nonneg (by positivity) _)), hpow]
+      calc _ = (Real.Gamma ((n : ℝ) / 2) * (2 : ℝ) ^ ((n : ℝ) / 2 - 1) * z ^ (-α)) *
+              (√z * ‖besselJ ((n : ℂ) / 2 - 1) (z : ℂ)‖) := by ring
+        _ ≤ (Real.Gamma ((n : ℝ) / 2) * (2 : ℝ) ^ ((n : ℝ) / 2 - 1) * z ^ (-α)) * A :=
+            mul_le_mul_of_nonneg_left (hA z hz0) (by positivity)
+        _ = K * z ^ (-α) := by rw [hKdef]; ring
+    have hcompare : z ^ (-α) ≤ (2 : ℝ) ^ α * (1 + z) ^ (-α) := by
+      refine (Real.rpow_le_rpow_of_nonpos (show 0 < (1 + z) / 2 by positivity)
+        (show (1 + z) / 2 ≤ z by linarith) (show -α ≤ 0 by linarith)).trans_eq ?_
+      rw [Real.div_rpow h1z.le (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
+        div_inv_eq_mul, mul_comm]
+    calc ‖besselZonal n (z : ℂ) 1‖ ≤ K * z ^ (-α) := hbound
+      _ ≤ max K 1 * ((2 : ℝ) ^ α * (1 + z) ^ (-α)) :=
+        mul_le_mul (le_max_left _ _) hcompare (by positivity) (le_max_of_le_left hK)
+      _ = max K 1 * (2 : ℝ) ^ α * (1 + z) ^ (-α) := by ring
+  · refine (norm_besselZonal_le_one n (lam := (z : ℂ)) (by simp) 1).trans ?_
+    rw [Real.rpow_neg h1z.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos h1z _),
+      one_mul]
+    exact (Real.rpow_le_rpow h1z.le (show 1 + z ≤ 2 by linarith) hα.le).trans
+      (le_mul_of_one_le_left (by positivity) (le_max_right K 1))
 
 end TauCeti
