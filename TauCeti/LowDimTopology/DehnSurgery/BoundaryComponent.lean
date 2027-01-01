@@ -20,10 +20,10 @@ on first integral homology used in gluing and filling computations.
 
 public noncomputable section
 
-open AlgebraicTopology
+open AlgebraicTopology TauCeti
 open scoped Manifold
 
-namespace TauCeti.BoundaryTorus
+namespace ConnectedComponents
 
 variable {M : Type} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace 3) M]
   (C : ConnectedComponents ((𝓡∂ 3).boundary M))
@@ -31,30 +31,30 @@ variable {M : Type} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace 3) M]
 
 /-- Regard a toroidal component of the boundary of a three-manifold as a boundary torus with
 its subspace topology. -/
-abbrev ofBoundaryComponent : BoundaryTorus :=
+abbrev toBoundaryTorus : BoundaryTorus :=
   ⟨C.carrierIn, hC.map (fun e ↦ e.trans circleProdHomeomorphUnitAddTorus)⟩
 
 /-- The map from the first integral homology of a boundary torus into that of the
 three-manifold induced by the inclusion of the component. -/
 def firstHomologyInclusion :
-    (ofBoundaryComponent C hC).firstHomology →ₗ[ℤ]
+    (C.toBoundaryTorus hC).firstHomology →ₗ[ℤ]
       (((singularHomologyFunctor (ModuleCat ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of M)) :=
   ContinuousMap.singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal C.carrierIn)
 
 /-- The map on first homology is obtained by applying singular homology to the subspace
 inclusion. -/
 theorem firstHomologyInclusion_def :
-    firstHomologyInclusion C hC =
+    C.firstHomologyInclusion hC =
       ContinuousMap.singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal C.carrierIn) :=
   (rfl)
 
 /-- Inclusion of a toroidal boundary component factors on homology through the entire boundary. -/
 theorem firstHomologyInclusion_eq_comp :
-    firstHomologyInclusion C hC =
+    C.firstHomologyInclusion hC =
       ContinuousMap.singularHomologyMap ℤ 1
         (ContinuousMap.subtypeVal ((𝓡∂ 3).boundary M)) ∘ₗ
       ContinuousMap.singularHomologyMap ℤ 1 (ContinuousMap.inclusion C.carrierIn_subset) := by
-  rw [firstHomologyInclusion_def, ← ContinuousMap.singularHomologyMap_comp']
-  rfl
+  rw [firstHomologyInclusion_def, ← ContinuousMap.singularHomologyMap_comp',
+    ContinuousMap.subtypeVal_comp_inclusion]
 
-end TauCeti.BoundaryTorus
+end ConnectedComponents
