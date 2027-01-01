@@ -109,6 +109,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Complex.norm_sq_sinh_eq` — `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`.
 * `Complex.eventually_sinh_ne_zero` — the zeros of `Complex.sinh` are isolated.
 * `Real.four_mul_sinh_half_sq` — `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`.
+* `Real.one_div_sinh_sq` — `1 / sinh x ^ 2 = 4 * exp (-2 * x) / (1 - exp (-2 * x)) ^ 2`.
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
@@ -385,6 +386,21 @@ theorem four_mul_sinh_half_sq (r : ℝ) :
     4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2 := by
   rw [sinh_eq]
   ring
+
+/-- The reciprocal of `sinh² x` in terms of `exp (-2 * x)`:
+`1 / sinh x ^ 2 = 4 * exp (-2 * x) / (1 - exp (-2 * x)) ^ 2`. Both sides are `0` at `x = 0`. -/
+theorem one_div_sinh_sq (x : ℝ) :
+    1 / sinh x ^ 2 = 4 * exp (-2 * x) / (1 - exp (-2 * x)) ^ 2 := by
+  have h : sinh x ^ 2 = exp (2 * x) * (1 - exp (-2 * x)) ^ 2 / 4 := by
+    have h2 : exp (-2 * x) = exp (-x) * exp (-x) := by rw [← exp_add]; ring_nf
+    have h1 : exp (2 * x) = exp x * exp x := by rw [← exp_add]; ring_nf
+    have h3 : exp x * (1 - exp (-x) * exp (-x)) = exp x - exp (-x) := by
+      have h4 : exp x * exp (-x) = 1 := by rw [← exp_add]; simp
+      linear_combination -exp (-x) * h4
+    rw [sinh_eq, h1, h2, ← h3]
+    ring
+  rw [h, neg_mul, exp_neg]
+  field_simp
 
 /-- The half-argument formula `cosh x = 1 + 2 * sinh (x / 2) ^ 2`. -/
 theorem cosh_eq_one_add_two_mul_sinh_half_sq (x : ℝ) : cosh x = 1 + 2 * sinh (x / 2) ^ 2 := by

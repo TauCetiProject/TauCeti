@@ -35,9 +35,9 @@ This converts hyperbolic cotangent comparison terms into reciprocal-plus-linear 
 for distance-support estimates, comparing the matched hyperbolic and linear profiles.
 
 At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
-(`Real.add_pow_three_div_six_le_sinh`), the first two terms of its power series. A partial sum of
-the power series of `cosh` plus twice the first omitted term bounds `cosh` from above
-(`Real.cosh_le_sum_range_add`).
+(`Real.add_pow_three_div_six_le_sinh`), the first two terms of its power series. When
+`x ^ 2 ≤ (2 n + 1) (n + 1)`, the sum of the first `n` terms of the power series of `cosh x` plus
+twice the next term bounds `cosh x` from above (`Real.cosh_le_sum_range_add`).
 
 For the complex hyperbolic functions on the imaginary axis,
 `Complex.cosh_pi_mul_I_div_ne_zero` and `Complex.sinh_ofReal_mul_pi_mul_I_div_ne_zero` give
