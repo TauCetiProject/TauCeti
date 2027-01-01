@@ -69,11 +69,12 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * `TauCeti.Cocharacter.unipotent_sup_levi`, `TauCeti.Cocharacter.unipotent_inf_levi`,
   `TauCeti.Cocharacter.conj_mem_unipotent` and
   `TauCeti.Cocharacter.eq_of_unipotent_mul_levi_eq`: the Levi decomposition.
-* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent`: `P(l)(A)` normalizes `U(l)(A)`,
+* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent` and
+  `TauCeti.Cocharacter.normal_unipotent_subgroupOf_parabolic`: `P(l)(A)` normalizes `U(l)(A)`,
   and so does `Z(l)(A)` (`BialgHom.range_subtype_levi_le_normalizer_unipotent`).
 * `TauCeti.Cocharacter.parabolic_le_comap`, `TauCeti.Cocharacter.levi_le_comap` and
   `TauCeti.Cocharacter.unipotent_le_comap`: the three subgroups are subgroup functors.
-
+* `BialgHom.pointsHom_mem_center_levi`: the values of a cocharacter are central in `Z(l)(A)`.
 * `BialgHom.conj_genericPoint_mem_levi_iff`: a point of `P(l)` conjugates the generic point
   `l(T)` into `Z(l)` exactly when it lies in `Z(l)`.
 
