@@ -9,8 +9,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Tilting.Basic
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Algebra.Homology.Ext.Opposite
 import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
-import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Equivalence
-import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Duality
+import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.AdditiveClosure
 
 /-!
 # Classical tilting and cotilting under Artin duality
@@ -22,7 +21,8 @@ projective dimensions and reverses the arguments of Ext.
 
 For every `C`, duality exchanges resolutions of the injective cogenerator `D A` by
 `add C` with coresolutions of the regular right module by `add (D C)` of the same length.
-The terms correspond by `CategoryTheory.Equivalence.additiveClosure_functor_obj_op_iff`.
+This specializes the length comparison for arbitrary dualities in
+`CategoryTheory.Equivalence.hasFiniteResolutionOfLength_additiveClosure_op_iff`.
 
 ## References
 
@@ -51,12 +51,8 @@ theorem hasFiniteResolutionOfLength_matlisDualRegular_iff (n : ℕ) :
       (additiveClosure (hf.fgModuleCatMatlisDuality.functor.obj
         (op C))).op.hasFiniteResolutionOfLength n (op (of Aᵐᵒᵖ Aᵐᵒᵖ)) := by
   let e := hf.fgModuleCatMatlisDuality (A := A)
-  let P := (additiveClosure (e.functor.obj (op C))).op
-  have h : additiveClosure C = P.inverseImage e.rightOp.functor := by
-    ext X
-    exact (e.additiveClosure_functor_obj_op_iff (M := C) (X := X)).symm
-  rw [h, hasFiniteResolutionOfLength_inverseImage_equivalence]
-  exact (P.hasFiniteResolutionOfLength n).prop_iff_of_iso
+  rw [← e.hasFiniteResolutionOfLength_additiveClosure_op_iff n]
+  exact ((additiveClosure (e.functor.obj (op C))).op.hasFiniteResolutionOfLength n).prop_iff_of_iso
     (hf.fgModuleCatMatlisDualObjFgModuleCatMatlisDualRegularIso (A := A)).symm.op
 
 /-- A finitely generated left module over an Artin algebra is classical cotilting
