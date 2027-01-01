@@ -11,7 +11,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -31,8 +30,10 @@ this closed form by at most
 parts in `k`; the bound decays like `1 / ‖p + 1‖` as `‖p + 1‖ → ∞`. When `-1 < Re p` the closed
 form is the integral over `(0, 1]`, so this bounds the effect of the truncation. In Mellin form,
 the integral of `t ^ (z - 1) * t ^ w * (log t) ^ k` over `(0, 1]` is
-`(-1) ^ k * k! / (z + w) ^ (k + 1)` for `0 < Re (z + w)`, also with a constant vector factor. As
-`y → 0+`, `y ^ p * (log y) ^ k` is `o(y ^ c)` for every `c < Re p`.
+`(-1) ^ k * k! / (z + w) ^ (k + 1)` for `0 < Re (z + w)`, also with a constant vector factor.
+
+* `TauCeti.locallyIntegrableOn_sum_cpow_mul_log_pow_smul`: finite sums of powers with logarithms
+  are locally integrable on `(0, ∞)`.
 
 The main-term application occurs in Levent Alpöge's `Deduction.mellin_Gchi_modOne`
 (<https://github.com/leanprover-community/riemann-hypothesis>). Here the evaluation uses the
@@ -41,8 +42,7 @@ one-sided Laplace transform of a monomial, for arbitrary complex power and natur
 
 public section
 
-open Asymptotics Filter MeasureTheory Set TauCeti
-open scoped Topology
+open MeasureTheory Set TauCeti
 
 namespace Complex
 
@@ -181,24 +181,21 @@ theorem integral_Ioc_cpow_smul_cpow_mul_log_pow_smul [CompleteSpace E] {z w : �
   refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
   rw [cpow_add _ _ (ofReal_ne_zero.mpr ht.1.ne'), smul_smul, mul_assoc]
 
-/-- For `c < Re p`, `y ^ p * (log y) ^ k = o(y ^ c)` as `y → 0+`. -/
-theorem isLittleO_cpow_mul_log_pow_nhdsGT_zero {p : ℂ} {c : ℝ} (hc : c < p.re) (k : ℕ) :
-    (fun y : ℝ ↦ (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) =o[𝓝[>] 0] fun y ↦ y ^ c := by
-  have hlog : (fun y : ℝ ↦ (Real.log y : ℂ) ^ k) =o[𝓝[>] 0] fun y ↦ y ^ (c - p.re) := by
-    refine IsLittleO.of_norm_left
-      ((isLittleO_abs_log_rpow_rpow_nhdsGT_zero (k : ℝ) (sub_neg.mpr hc)).congr_left fun y ↦ ?_)
-    rw [Real.rpow_natCast, norm_pow, norm_real, Real.norm_eq_abs]
-  refine ((isTheta_ofReal_cpow_rpow self_mem_nhdsWithin p).isBigO.mul_isLittleO hlog).congr'
-    EventuallyEq.rfl ?_
-  filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
-  rw [← Real.rpow_add hy, add_sub_cancel]
-
 /-- On a set avoiding `0`, `y ↦ y ^ p * (log y) ^ k` is continuous. -/
 theorem continuousOn_cpow_mul_log_pow (p : ℂ) (k : ℕ) {s : Set ℝ} (h : (0 : ℝ) ∉ s) :
     ContinuousOn (fun y : ℝ ↦ (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) s := fun _ hy ↦
   ((continuousAt_ofReal_cpow_const _ _ (Or.inr (ne_of_mem_of_not_mem hy h))).mul
     ((continuous_ofReal.continuousAt.comp
       (Real.continuousAt_log (ne_of_mem_of_not_mem hy h))).pow k)).continuousWithinAt
+
+/-- A finite sum of terms `t^{a_i} (log t)^{n_i} A_i` is locally integrable on `(0, ∞)`. -/
+theorem _root_.TauCeti.locallyIntegrableOn_sum_cpow_mul_log_pow_smul {ι : Type*}
+    (S : Finset ι) (a : ι → ℂ) (n : ι → ℕ) (A : ι → E) :
+    LocallyIntegrableOn
+      (fun t : ℝ ↦ ∑ i ∈ S, ((t : ℂ) ^ a i * (Real.log t : ℂ) ^ n i) • A i) (Ioi 0) :=
+  (continuousOn_finsetSum S fun i _ ↦
+    (continuousOn_cpow_mul_log_pow (a i) (n i) self_notMem_Ioi).smul
+      continuousOn_const).locallyIntegrableOn measurableSet_Ioi
 
 /-- On an interval avoiding `0`, `y ↦ y ^ p * (log y) ^ k` is interval integrable. -/
 theorem intervalIntegrable_cpow_mul_log_pow (p : ℂ) (k : ℕ) {a b : ℝ}

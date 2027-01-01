@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.Meromorphic.Basic
 public import TauCeti.Analysis.MellinTransform.Continued
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Complex.Liouville
-import Mathlib.Analysis.Complex.RemovableSingularity
-import TauCeti.Analysis.MellinTransform.Analytic
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.PowerLog
 import TauCeti.Analysis.Meromorphic.Identity
+import TauCeti.Analysis.Meromorphic.PrincipalPart
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Mellin transforms continued through an expansion with logarithms
@@ -32,8 +32,9 @@ continuation is
 A term `t^a (log t)^n A` contributes a pole of order at most `n + 1` at `-a`; contributions of
 terms with the same exponent `a` add up.
 
-The real parts `Re a_k` need not be monotone. An expansion can then contain terms which are larger
-than a later remainder, but such terms cancel in total, and
+The real parts `Re a_k` need not be monotone. Terms with `k ≥ N` may exceed the earlier
+remainder bound `O(t^{Re a_N} |log t|^{n_N})` after `N` terms. The contributions exceeding that
+bound cancel in total, and
 `TauCeti.integral_Ioc_cpow_smul_sum_cpow_mul_log_pow_smul_of_isBigO` shows that their principal
 parts cancel as well. The functions take values in a complex normed space, which is complete where
 the integral of a term is evaluated.
@@ -46,8 +47,6 @@ the integral of a term is evaluated.
 
 ## Main results
 
-* `TauCeti.locallyIntegrableOn_sum_cpow_mul_log_pow_smul`: finite sums of powers with logarithms
-  are locally integrable on `(0, ∞)`.
 * `TauCeti.integral_Ioc_cpow_smul_sum_cpow_mul_log_pow_smul_of_isBigO`: the Mellin integral over
   `(0, 1]` of a finite sum `∑ t^{a_i} (log t)^{n_i} A_i` that is `O(t^c)` as `t → 0+`, on
   `-c < Re s`.
@@ -88,14 +87,6 @@ section PowerLogSum
 
 variable {ι : Type*} (S : Finset ι) (a : ι → ℂ) (n : ι → ℕ) (A : ι → E)
 
-/-- A finite sum of terms `t^{a_i} (log t)^{n_i} A_i` is locally integrable on `(0, ∞)`. -/
-theorem locallyIntegrableOn_sum_cpow_mul_log_pow_smul :
-    LocallyIntegrableOn
-      (fun t : ℝ ↦ ∑ i ∈ S, ((t : ℂ) ^ a i * (Real.log t : ℂ) ^ n i) • A i) (Ioi 0) :=
-  (continuousOn_finsetSum S fun i _ ↦
-    (continuousOn_cpow_mul_log_pow (a i) (n i) self_notMem_Ioi).smul
-      continuousOn_const).locallyIntegrableOn measurableSet_Ioi
-
 /-- The sum `∑ (-1)^{n_i} n_i! / (s + a_i)^{n_i+1} A_i` is meromorphic in `s`. -/
 private theorem meromorphicAt_sum_div_pow (s : ℂ) :
     MeromorphicAt
@@ -114,55 +105,6 @@ private theorem differentiableAt_sum_div_pow {s : ℂ} (hs : ∀ i ∈ S, s ≠ 
     have hpow : DifferentiableAt ℂ (fun w ↦ (w + a i) ^ (n i + 1)) s := by fun_prop
     exact ((differentiableAt_const _).fun_div hpow
       (pow_ne_zero _ fun h ↦ hs i hi (eq_neg_of_add_eq_zero_left h))).smul_const _
-
-variable {S a} in
-/-- If all `a_i` are `-s`, a finite limit of `∑ (-1)^{n_i} n_i! / (z + a_i)^{n_i+1} A_i` as `z → s`
-can only be `0`. -/
-private theorem eq_zero_of_tendsto_sum_div_pow {s : ℂ} (hs : ∀ i ∈ S, s = -a i) {L : E}
-    (hL : Tendsto (fun z : ℂ ↦
-      ∑ i ∈ S, ((-1) ^ n i * (n i).factorial / (z + a i) ^ (n i + 1)) • A i) (𝓝[≠] s) (𝓝 L)) :
-    L = 0 := by
-  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun g ↦ ?_
-  -- With the value `g L` at `s`, the image of the sum under `g` is entire and tends to `0` at `∞`.
-  set Q : ℂ → ℂ := fun z ↦
-    g (∑ i ∈ S, ((-1) ^ n i * (n i).factorial / (z + a i) ^ (n i + 1)) • A i)
-  have hd : DifferentiableOn ℂ (Function.update Q s (g L)) univ := by
-    refine (differentiableOn_compl_singleton_and_continuousAt_iff univ_mem).mp
-      ⟨fun z hz ↦ ?_, continuousAt_update_same.mpr ((g.continuous.tendsto L).comp hL)⟩
-    refine (DifferentiableAt.congr_of_eventuallyEq
-      (g.differentiableAt.comp z (differentiableAt_sum_div_pow n A fun i hi ↦ ?_))
-      ((eventually_ne_nhds hz.2).mono fun w hw ↦
-        Function.update_of_ne hw _ _)).differentiableWithinAt
-    rw [← hs i hi]
-    exact hz.2
-  have hterm (i : ι) : Tendsto
-      (fun z : ℂ ↦ ((-1) ^ n i * (n i).factorial / (z + a i) ^ (n i + 1)) • A i)
-      (Bornology.cobounded ℂ) (𝓝 0) := by
-    have hinv := ((tendsto_inv₀_cobounded.comp (tendsto_add_const_cobounded (a i))).pow
-      (n i + 1)).const_mul ((-1 : ℂ) ^ n i * (n i).factorial)
-    simpa [div_eq_mul_inv] using hinv.smul_const (A i)
-  have hQ : Tendsto Q (Bornology.cobounded ℂ) (𝓝 0) := by
-    have h := (g.continuous.tendsto _).comp (tendsto_finsetSum S fun i _ ↦ hterm i)
-    simp only [Finset.sum_const_zero, map_zero] at h
-    exact h
-  have hlim : Tendsto (Function.update Q s (g L)) (cocompact ℂ) (𝓝 0) := by
-    rw [← Metric.cobounded_eq_cocompact]
-    refine hQ.congr' ?_
-    filter_upwards [Bornology.isBounded_singleton (x := s)] with z hz
-    exact (Function.update_of_ne hz _ _).symm
-  simpa using (differentiableOn_univ.mp hd).apply_eq_of_tendsto_cocompact s hlim
-
-variable {S a n A} in
-/-- The Mellin integral over `(0, 1]` of a finite sum `∑ t^{a_i} (log t)^{n_i} A_i = O(t^c)` is
-holomorphic on `-c < Re s`. -/
-private theorem differentiableAt_integral_sum_cpow_mul_log_pow {c : ℝ}
-    (hc : (fun t : ℝ ↦ ∑ i ∈ S, ((t : ℂ) ^ a i * (Real.log t : ℂ) ^ n i) • A i)
-      =O[𝓝[>] 0] fun t ↦ t ^ c)
-    {s : ℂ} (hs : -c < s.re) :
-    DifferentiableAt ℂ (fun z : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) •
-      ∑ i ∈ S, ((t : ℂ) ^ a i * (Real.log t : ℂ) ^ n i) • A i) s :=
-  differentiableAt_integral_Ioc_cpow_smul_of_isBigO
-    (locallyIntegrableOn_sum_cpow_mul_log_pow_smul S a n A) (by rwa [neg_neg]) hs
 
 variable {S a n A} in
 /-- The value of the Mellin integral over `(0, 1]` of `∑ t^{a_i} (log t)^{n_i} A_i = O(t^c)`, on a
@@ -193,7 +135,8 @@ private theorem eventuallyEq_integral_sum_cpow_mul_log_pow [CompleteSpace E] {c 
     (exists_gt (max (-c) R)).imp fun _ ↦ max_lt_iff.mp
   exact MeromorphicOn.eventuallyEq_of_isPreconnected (x := (x : ℂ))
     (fun z hz ↦ (DifferentiableOn.analyticAt (fun w hw ↦
-      (differentiableAt_integral_sum_cpow_mul_log_pow hc hw).differentiableWithinAt)
+      (differentiableAt_integral_Ioc_cpow_smul_of_isBigO
+        (by simpa only [neg_neg] using hc) hw).differentiableWithinAt)
       ((isOpen_lt continuous_const continuous_re).mem_nhds hz)).meromorphicAt)
     (fun z _ ↦ meromorphicAt_sum_div_pow S a n A z) (convex_halfSpace_re_gt (-c)).isPreconnected
     (by simpa using hxc) hs
@@ -218,12 +161,16 @@ theorem integral_Ioc_cpow_smul_sum_cpow_mul_log_pow_smul_of_isBigO [CompleteSpac
   have hreg := (differentiableAt_sum_div_pow (S := {i ∈ S | ¬s = -a i}) (a := a) (s := s) n A
     fun i hi ↦ (Finset.mem_filter.mp hi).2).continuousAt
   -- The terms with `a_i = -s` have a finite limit at `s`, hence the limit `0`.
-  have hzero := eq_zero_of_tendsto_sum_div_pow n A (S := {i ∈ S | s = -a i})
-    (fun i hi ↦ (Finset.mem_filter.mp hi).2)
-    ((((differentiableAt_integral_sum_cpow_mul_log_pow hc hs).continuousAt.tendsto.sub
-      hreg.tendsto).mono_left nhdsWithin_le_nhds).congr'
-      ((eventuallyEq_integral_sum_cpow_mul_log_pow hc hs).mono fun z hz ↦
-        sub_eq_iff_eq_add.mpr (hz.trans (hsplit z).symm)))
+  have hint := differentiableAt_integral_Ioc_cpow_smul_of_isBigO
+    (by simpa only [neg_neg] using hc) hs
+  have hlim := (hint.continuousAt.tendsto.sub hreg.tendsto).mono_left (nhdsWithin_le_nhds
+    (s := {s}ᶜ))
+  have hzero := eq_zero_of_tendsto_sum_inv_pow_smul (S := {i ∈ S | s = -a i}) (n := n)
+    (A := fun i ↦ ((-1 : ℂ) ^ n i * (n i).factorial) • A i) (a := s)
+    (hlim.congr' ((eventuallyEq_integral_sum_cpow_mul_log_pow hc hs).mono fun z hz ↦ by
+      refine (sub_eq_iff_eq_add.mpr (hz.trans (hsplit z).symm)).trans ?_
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      rw [(Finset.mem_filter.mp hi).2, sub_neg_eq_add, smul_smul, div_eq_inv_mul]))
   -- At `s` itself these terms have the value `0`.
   have hpole : ∑ i ∈ S with s = -a i,
       ((-1) ^ n i * (n i).factorial / (s + a i) ^ (n i + 1)) • A i = 0 :=
@@ -282,8 +229,9 @@ theorem mellinLogContAtZero_eq_mellin_indicator_add (f : ℝ → E) (A : ℕ →
   rw [mellinLogContAtZero_def, mellin_indicator_of_subset_Ioi _ measurableSet_Ioc
     Ioc_subset_Ioi_self, mellin_indicator_Ioi _ zero_le_one]
 
-/-- The continuations through `N` and through `M` terms agree on `-c < Re s`, when the remainders
-after `N` and after `M` terms are both `O(t^c)` as `t → 0+`. -/
+/-- For `f` locally integrable on `(0, ∞)`, the continuations through `N` and through `M` terms
+agree on `-c < Re s` when the remainders after `N` and after `M` terms are both `O(t^c)`
+as `t → 0+`. -/
 theorem mellinLogContAtZero_eq_of_isBigO [CompleteSpace E] {M : ℕ} {c : ℝ}
     (hf : LocallyIntegrableOn f (Ioi 0))
     (hN : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range N, ((t : ℂ) ^ a k * (Real.log t : ℂ) ^ n k) • A k)
@@ -324,10 +272,11 @@ theorem differentiableOn_mellinLogContAtZero_sub_sum {b c : ℝ}
         ∑ k ∈ Finset.range N, ((-1) ^ n k * (n k).factorial / (s + a k) ^ (n k + 1)) • A k)
       {s | -c < s.re ∧ s.re < b} := by
   intro s hs
-  have h := (differentiableAt_mellin_indicator_Ioc (by simpa only [neg_neg] using hN) hs.1).fun_add
-    (differentiableAt_mellin_indicator_Ioi hb hs.2)
+  have h := (differentiableAt_integral_Ioc_cpow_smul_of_isBigO
+    (by simpa only [neg_neg] using hN) hs.1).fun_add
+    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO hb hs.2)
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).differentiableWithinAt
-  rw [mellinLogContAtZero_eq_mellin_indicator_add, add_right_comm, add_sub_cancel_right]
+  rw [mellinLogContAtZero_def, add_right_comm, add_sub_cancel_right]
 
 /-- The continuation through `N` terms is meromorphic on the strip `-c < Re s < b`, when the
 remainder after `N` terms is `O(t^c)` as `t → 0+` and `f = O(t^{-b})` as `t → ∞`. -/
