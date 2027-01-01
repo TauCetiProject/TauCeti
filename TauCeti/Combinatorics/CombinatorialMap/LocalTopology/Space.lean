@@ -19,7 +19,8 @@ the vertex map. A finite rooted map gives its sequence of balls, and these seque
 the eventually constant local maps.
 
 The local space is Polish for the subspace topology of the product of discrete spaces of finite
-rooted maps. Agreement at a fixed radius gives a clopen cylinder, and the cylinders form a
+rooted maps. Continuity and measurability of maps into the local space are tested on their balls
+at each radius. Agreement at a fixed radius gives a clopen cylinder, and the cylinders form a
 countable basis. Convergence is eventual agreement at each radius. Planarity at every radius
 defines a closed subspace. The stars rooted at their centers show that the full local space is
 noncompact.
@@ -178,6 +179,19 @@ theorem continuous_ball {r : ℕ} : Continuous (fun T : LocalMap ↦ T.ball r) :
 theorem measurable_ball {r : ℕ} : Measurable (fun T : LocalMap ↦ T.ball r) :=
   (continuous_ball (r := r)).measurable
 
+/-- A map into the local space is continuous exactly when its ball at each radius is continuous. -/
+theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → LocalMap} :
+    Continuous f ↔ ∀ r, Continuous fun x ↦ (f x).ball r := by
+  have h : Continuous f ↔ Continuous (Subtype.val ∘ f) :=
+    continuous_induced_rng
+  simpa only [Function.comp_apply, ball_def] using h.trans continuous_pi_iff
+
+/-- A map into the local space is measurable exactly when its ball at each radius is measurable. -/
+theorem measurable_iff {X : Type*} [MeasurableSpace X] {f : X → LocalMap} :
+    Measurable f ↔ ∀ r, Measurable fun x ↦ (f x).ball r := by
+  have h : Measurable f ↔ Measurable (Subtype.val ∘ f) := measurable_comap_iff
+  simpa only [Function.comp_apply, ball_def] using h.trans measurable_pi_iff
+
 /-- Along any filter, local convergence is eventual agreement of the balls at each fixed radius. -/
 theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → LocalMap} {T : LocalMap} :
     Tendsto f l (𝓝 T) ↔ ∀ r, ∀ᶠ i in l, (f i).ball r = T.ball r := by
@@ -187,14 +201,24 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → LocalMap} {T :
 cannot occur as a ball at that radius. -/
 def ballCylinder (r : ℕ) (b : RootedMap) : Set LocalMap := (fun T ↦ T.ball r) ⁻¹' {b}
 
+/-- A ball cylinder is the preimage of a singleton under the ball projection at its radius. -/
+theorem ballCylinder_def {r : ℕ} (b : RootedMap) :
+    ballCylinder r b = (fun T ↦ T.ball r) ⁻¹' {b} := (rfl)
+
 /-- Membership in a ball cylinder is equality of the ball at the specified radius. -/
 @[simp]
 theorem mem_ballCylinder {T : LocalMap} {r : ℕ} {b : RootedMap} :
     T ∈ ballCylinder r b ↔ T.ball r = b := (Iff.rfl)
 
+/-- The radius-zero cylinder of the vertex map is the whole local space. -/
+@[simp]
+theorem ballCylinder_zero : ballCylinder 0 .vertexMap = univ := by
+  ext T
+  simp
+
 /-- Every ball cylinder is open and closed, including empty cylinders. -/
 theorem isClopen_ballCylinder {r : ℕ} (b : RootedMap) : IsClopen (ballCylinder r b) := by
-  unfold ballCylinder
+  rw [ballCylinder_def]
   exact (isClopen_discrete {b}).preimage (continuous_ball (r := r))
 
 /-- Cylinders containing a local map at larger radii are contained in those at smaller radii. -/
@@ -210,7 +234,7 @@ theorem hasBasis_nhds_ballCylinder (T : LocalMap) :
     (𝓝 T).HasBasis (fun _ : ℕ ↦ True) (fun r ↦ ballCylinder r (T.ball r)) := by
   have hp := Topology.IsInducing.subtypeVal
     (t := {b : ℕ → RootedMap | ∀ r, RootedMap.ball r (b (r + 1)) = b r})
-  simpa only [ballCylinder, Set.preimage, mem_singleton_iff] using
+  simpa only [ballCylinder_def, preimage_singleton] using
     hp.hasBasis_nhds_of_forall_map_eq (p := fun r (S : LocalMap) ↦ S.ball r)
       (f := fun r _ _ ↦ RootedMap.ball r) (fun _ _ h S ↦ S.ball_ball h) T
 
