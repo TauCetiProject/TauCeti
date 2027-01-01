@@ -40,9 +40,9 @@ and the products of the two longest elements in either order agree with it.
 * `TauCeti.isMinimalCosetRep_blockParabolicSet_finAddFlip_trans_finCongr`: the block exchange is
   a shuffle.
 * `TauCeti.permCoxeterSystem_length_finAddFlip_trans_finCongr`: its length is `k * l`.
-* `TauCeti.finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet` and
-  `TauCeti.permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm`: reversing each block is
-  the longest element `w₀,P` of `S_k × S_l`.
+* `TauCeti.permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm`: every element of
+  `S_k × S_l` has length at most that of the permutation `w₀,P` reversing each block, which lies in
+  `S_k × S_l` by `Equiv.Perm.finSumPerm_mem_parabolic_blockParabolicSet`.
 * `TauCeti.permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_revPerm`:
   `ℓ w₀ = k * l + ℓ w₀,P`.
 * `TauCeti.permCoxeterSystem_length_le_of_isMinimalCosetRep_blockParabolicSet`: every shuffle has
@@ -93,14 +93,6 @@ theorem revPerm_mul_finSumPerm_revPerm_revPerm :
   ext x
   induction x using Fin.addCases <;> simp [Fin.val_rev] <;> omega
 
-/-- Reversing each block, `w₀,P = finSumPerm Fin.revPerm Fin.revPerm`, lies in the parabolic
-subgroup `S_k × S_l` of `S_(k+l)`. -/
-theorem finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet :
-    finSumPerm Fin.revPerm Fin.revPerm ∈
-      (permCoxeterSystem (k + l)).parabolic (blockParabolicSet k l) := by
-  rw [permCoxeterSystem_parabolic_blockParabolicSet]
-  exact ⟨(Fin.revPerm, Fin.revPerm), finSumPermHom_apply _⟩
-
 /-- **Reversing each block is the longest element of `S_k × S_l`.** Every element of the parabolic
 subgroup `S_k × S_l` of `S_(k+l)` has length at most that of
 `finSumPerm Fin.revPerm Fin.revPerm`. -/
@@ -122,7 +114,7 @@ theorem permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_re
       k * l + (permCoxeterSystem (k + l)).length (finSumPerm Fin.revPerm Fin.revPerm) := by
   rw [← permCoxeterSystem_length_finAddFlip_trans_finCongr,
     ((isLongest_permCoxeterSystem_revPerm (k + l)).length_add_length_eq_iff_of_isMinimalCosetRep
-      finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet
+      (finSumPerm_mem_parabolic_blockParabolicSet _ _)
       (fun _ ↦ permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm)
       isMinimalCosetRep_blockParabolicSet_finAddFlip_trans_finCongr).mpr
       revPerm_mul_finSumPerm_revPerm_revPerm.symm]
@@ -134,7 +126,7 @@ theorem permCoxeterSystem_length_le_of_isMinimalCosetRep_blockParabolicSet
     (hd : (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) d) :
     (permCoxeterSystem (k + l)).length d ≤ k * l := by
   have h := (isLongest_permCoxeterSystem_revPerm (k + l)).length_add_length_le_of_isMinimalCosetRep
-    finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet hd
+    (finSumPerm_mem_parabolic_blockParabolicSet Fin.revPerm Fin.revPerm) hd
   have h' :=
     permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_revPerm (k := k) (l := l)
   omega
@@ -148,7 +140,7 @@ theorem permCoxeterSystem_length_eq_mul_iff_of_isMinimalCosetRep_blockParabolicS
       d = finAddFlip.trans (finCongr (add_comm l k)) := by
   rw [← revPerm_mul_finSumPerm_revPerm_revPerm,
     ← (isLongest_permCoxeterSystem_revPerm (k + l)).length_add_length_eq_iff_of_isMinimalCosetRep
-      finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet
+      (finSumPerm_mem_parabolic_blockParabolicSet _ _)
       (fun _ ↦ permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm) hd,
     permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_revPerm]
   omega

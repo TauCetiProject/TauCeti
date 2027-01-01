@@ -5,17 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Symplectic.Annulus.Strip.Diffeomorph
-public import TauCeti.Geometry.Symplectic.Annulus.PoincareBirkhoffLift
-import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Complex.Periodic.StripExp.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Reduction
 import TauCeti.Geometry.Symplectic.Annulus.Exp.Isotopy
-import TauCeti.Geometry.Symplectic.Annulus.PlaneIsotopy
 
 /-!
 # Reducing the isotopy problem for the closed annulus to the plane
@@ -34,17 +31,11 @@ the plane equal to the identity off the annulus `exp (-2 π) < |w| < 1`. Every i
 identity to `φ` which is stationary far from the origin and norm-preserving near the origin then
 transfers back to the strip (`TauCeti.exists_diffeomorph_plane_forall_isotopy`).
 
-For a Poincaré–Birkhoff lift `F`, an isotopy of the plane from the identity to the diffeomorphism
-`φ` obtained from `F` therefore gives two fixed points of `F`
-(`TauCeti.IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_plane`).
-
 ## Main results
 
 * `TauCeti.exists_isotopy_strip_diffeomorph_plane`: every lift is isotopic to such an extension.
 * `TauCeti.exists_diffeomorph_plane_forall_isotopy`: the reduction of the isotopy problem for the
   closed annulus to the plane.
-* `TauCeti.IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_plane`: the strict annulus
-  fixed-point theorem from an isotopy of the plane.
 
 ## References
 
@@ -168,40 +159,5 @@ theorem exists_diffeomorph_plane_forall_isotopy (hn : 1 ≤ n)
       (C := fun _ ↦ C 1) hAc hCc' (hCc'.comp (contDiff_const.prodMk contDiff_snd))
       (hA1.trans hC0.symm) rfl (fun s _ ↦ hA s) hC (fun _ _ ↦ hC 1 (right_mem_Icc.2 zero_le_one))
     exact ⟨F, hFc, hF0.trans hA0, hF1 ▸ hC1, hF⟩
-
-/-- **The strict annulus fixed-point theorem from an isotopy of the plane.** For a
-Poincaré–Birkhoff lift `F` there is a smooth diffeomorphism `φ` of the plane, equal to the identity
-off the annulus `exp (-2 π) < |w| < 1`, such that `F` has two fixed points in `[0, 1) × (0, 1)`,
-distinct points of the annulus, as soon as there are `C^m` diffeomorphisms `k t` of the plane,
-`5 ≤ m`, jointly `C^m` in `(t, w)`, from `k 0 = id` to `k 1 = φ`, which for `t ∈ [0, 1]` are the
-identity far from the origin and preserve the norm near the origin. The maps `k t` need not
-preserve an area form or the annulus. -/
-theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_plane {ρ : ℝ × ℝ → ℝ}
-    {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} (hF : IsPoincareBirkhoffLift ρ F) :
-    ∃ φ : ℂ ≃ₘ^∞⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ ℂ,
-      (∀ w, ‖w‖ ≤ Real.exp (-(2 * π)) → φ w = w) ∧ (∀ w, 1 ≤ ‖w‖ → φ w = w) ∧
-      ∀ (m : ℕ∞) (k : ℝ → ℂ ≃ₘ^m⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ ℂ) (r ε : ℝ), 5 ≤ m →
-        (ContDiff ℝ m fun q : ℝ × ℂ ↦ k q.1 q.2) → (∀ w, k 0 w = w) → (∀ w, k 1 w = φ w) →
-        (∀ t ∈ Icc (0 : ℝ) 1, ∀ w, r ≤ ‖w‖ → k t w = w) → 0 < ε →
-        (∀ t ∈ Icc (0 : ℝ) 1, ∀ w, ‖w‖ ≤ ε → ‖k t w‖ = ‖w‖) →
-        ∃ p ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, ∃ q ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1,
-          p ≠ q ∧ F p = p ∧ F q = q := by
-  have hS := hF.subset_source
-  have hinv : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1,
-      (fderivWithin ℝ F (univ ×ˢ Icc 0 1) p).IsInvertible := fun p hp ↦ by
-    have hd := (F.differentiableAt_and_differentiableAt_symm_of_contDiffOn hF.contDiffOn
-      hF.contDiffOn_symm (by simp) (hS hp)).1
-    rw [hd.fderivWithin ((uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp)]
-    exact F.isInvertible_fderiv_of_contDiffOn hF.contDiffOn hF.contDiffOn_symm (by simp) (hS hp)
-  obtain ⟨φ, hφ0, hφ1, hφ⟩ := TauCeti.exists_diffeomorph_plane_forall_isotopy (n := ⊤) le_top
-    (by simpa using hF.contDiffOn.mono hS) hF.add_fst hF.mapsTo (F.injOn.mono hS) hinv
-    hF.snd_apply_mk_zero hF.snd_apply_mk_one
-  refine ⟨φ, hφ0, hφ1, fun m k r ε hm hk hk0 hk1 hr hε hkε ↦ ?_⟩
-  obtain ⟨H, hHc, hH0, hH1, hH⟩ :=
-    hφ m k r ε ((by norm_num : (1 : ℕ∞) ≤ 5).trans hm) le_top hk hk0 hk1 hr hε hkε
-  exact hF.exists_ne_fixedPoints_of_isotopy_strip (H := H) (hHc.of_le (WithTop.coe_le_coe.2 hm))
-    (fun t _ p _ ↦ by simpa using (hH t).add_int p 1) (fun t _ ↦ (hH t).bijOn)
-    (fun t _ x ↦ ⟨(hH t).snd_mk_zero x, (hH t).snd_mk_one x⟩) (fun t _ ↦ (hH t).isInvertible)
-    (fun p _ ↦ congrFun hH0 p) hH1
 
 end TauCeti

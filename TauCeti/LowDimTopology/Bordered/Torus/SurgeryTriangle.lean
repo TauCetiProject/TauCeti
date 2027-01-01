@@ -88,9 +88,11 @@ this file.
 
 * `TauCeti.StrandsAlgebra.morphismDifferential_torusSurgeryMap`: the surgery map is a cycle.
 * `TauCeti.StrandsAlgebra.exists_homotopyEquiv_torusRho₁₂TypeD_torusSurgeryCone_zero`: for `n = 0`
-  its mapping cone is homotopy equivalent to `N_0`.
+  its mapping cone is homotopy equivalent to `N_0`, by a morphism `G` to `N_0` with the
+  coefficients above.
 * `TauCeti.StrandsAlgebra.exists_homotopyEquiv_torusChainTypeD_torusSurgeryCone_succ`: for `n + 1`
-  its mapping cone is homotopy equivalent to the chain `torusChainTypeD n`.
+  its mapping cone is homotopy equivalent to the chain `torusChainTypeD n`, by a morphism `G` to
+  the chain with the coefficients above.
 
 ## References
 
@@ -175,16 +177,20 @@ abbrev torusSurgeryCone [CharP R 2] (n : ℕ) :
 /-- **The surgery exact triangle `∞, -1, 0` of the solid-torus type `D` structures.** Over a ring
 of characteristic two, the type `D` structure `N_0 = torusRho₁₂TypeD` is homotopy equivalent to the
 mapping cone `torusSurgeryCone 0` of the surgery map `torusSurgeryMap 0` from
-`N_∞ = torusRho₂₃TypeD` to `N_{-1} = torusChainTypeD 0`. The morphisms are
-`F a = (ρ₁ + ρ₃) ⊗ y + ι₀ ⊗ x` to the cone and `G x = ι₀ ⊗ a`, `G γ = ρ₂ ⊗ a`, `G y = 0` back; both
-are cycles, `F G` is the identity, and the morphism `H` with the single coefficient `ι₁` from `γ`
-to `y` satisfies `∂H = G F + 1`. -/
+`N_∞ = torusRho₂₃TypeD` to `N_{-1} = torusChainTypeD 0`. There are cycles `F` to the cone and `G`
+back such that `F G` is the identity and `∂H = G F + 1` for some morphism `H`. For the generators
+`y, x, γ` of the cone and `a` of `N_0`, the coefficients of `G` are `G y = 0`, `G x = ι₀ ⊗ a` and
+`G γ = ρ₂ ⊗ a`, so on the summand `N_{-1}` of the cone, `G` is the second map of the triangle. -/
 theorem exists_homotopyEquiv_torusRho₁₂TypeD_torusSurgeryCone_zero [CharP R 2] :
     ∃ F ∈ (torusRho₁₂TypeD R).morphisms (torusSurgeryCone R 0),
     ∃ G ∈ (torusSurgeryCone R 0).morphisms (torusRho₁₂TypeD R),
       (torusRho₁₂TypeD R).morphismDifferential (torusSurgeryCone R 0) F = 0 ∧
       (torusSurgeryCone R 0).morphismDifferential (torusRho₁₂TypeD R) G = 0 ∧
       F * G = (torusRho₁₂TypeD R).idMorphism ∧
+      (∀ u v, G (.inl u) v = 0) ∧
+      (∀ v, G (.inr none) v =
+        oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 0)) ∧
+      (∀ l v, G (.inr (some l)) v = oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 2)) ∧
       ∃ H ∈ (torusSurgeryCone R 0).morphisms (torusSurgeryCone R 0),
         (torusSurgeryCone R 0).morphismDifferential (torusSurgeryCone R 0) H =
           G * F + (torusSurgeryCone R 0).idMorphism := by
@@ -198,7 +204,7 @@ theorem exists_homotopyEquiv_torusRho₁₂TypeD_torusSurgeryCone_zero [CharP R 
       | .inl _ => 0
       | .inr none => oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 0)
       | .inr (some _) => oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 2), ?memG,
-    ?cycleF, ?cycleG, ?FG,
+    ?cycleF, ?cycleG, ?FG, fun _ _ ↦ rfl, fun _ ↦ rfl, fun _ _ ↦ rfl,
     Matrix.of fun u v ↦ match u, v with
       | .inr (some _), .inl _ =>
         oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 1)
@@ -334,27 +340,37 @@ private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
 structures.** Over a ring of characteristic two, the chain `torusChainTypeD n` of framing
 `-(n + 1)`, with generators `a` and `c₀, …, cₙ`, is homotopy equivalent to the mapping cone
 `torusSurgeryCone (n + 1)` of the surgery map from `N_∞ = torusRho₂₃TypeD` to the chain
-`torusChainTypeD (n + 1)` of framing `-(n + 2)`, with generators `y`, `x` and `γ₀, …, γₙ₊₁`. The
-morphisms are
-
-* `F a = ρ₃ ⊗ y + ι₀ ⊗ x` and `F cₗ = ∑_{j ≤ l} ι₁ ⊗ γⱼ` to the cone,
-* `G y = 0`, `G x = ι₀ ⊗ a`, `G γⱼ = ι₁ ⊗ cⱼ + ι₁ ⊗ cⱼ₋₁` for `j ≤ n` (with `c₋₁ = 0`) and
-  `G γₙ₊₁ = ρ₂ ⊗ a + ι₁ ⊗ cₙ` back;
-
-both are cycles, `F G` is the identity, and the morphism `H` with the single coefficient `ι₁` from
-`γₙ₊₁` to `y` satisfies `∂H = G F + 1`. -/
+`torusChainTypeD (n + 1)` of framing `-(n + 2)`, with generators `y`, `x` and `γ₀, …, γₙ₊₁`. There
+are cycles `F` to the cone and `G` back such that `F G` is the identity and `∂H = G F + 1` for some
+morphism `H`. The coefficients of `G` are `G y = 0`, `G x = ι₀ ⊗ a`,
+`G γⱼ = ι₁ ⊗ cⱼ + ι₁ ⊗ cⱼ₋₁` for `j ≤ n` (with `c₋₁ = 0`) and `G γₙ₊₁ = ρ₂ ⊗ a + ι₁ ⊗ cₙ`, so on
+the summand `torusChainTypeD (n + 1)` of the cone, `G` is the second map of the triangle. -/
 theorem exists_homotopyEquiv_torusChainTypeD_torusSurgeryCone_succ [CharP R 2] (n : ℕ) :
     ∃ F ∈ (torusChainTypeD R n).morphisms (torusSurgeryCone R (n + 1)),
     ∃ G ∈ (torusSurgeryCone R (n + 1)).morphisms (torusChainTypeD R n),
       (torusChainTypeD R n).morphismDifferential (torusSurgeryCone R (n + 1)) F = 0 ∧
       (torusSurgeryCone R (n + 1)).morphismDifferential (torusChainTypeD R n) G = 0 ∧
       F * G = (torusChainTypeD R n).idMorphism ∧
+      (∀ u v, G (.inl u) v = 0) ∧
+      G (.inr none) none =
+        oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 0) ∧
+      (∀ l, G (.inr none) (some l) = 0) ∧
+      (∀ j, G (.inr (some j)) none =
+        if (j : ℕ) = n + 1 then oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 2)
+        else 0) ∧
+      (∀ j l, G (.inr (some j)) (some l) =
+        (if (j : ℕ) = l then oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 1)
+          else 0) +
+        if (j : ℕ) = l + 1 then
+          oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair 1)
+        else 0) ∧
       ∃ H ∈ (torusSurgeryCone R (n + 1)).morphisms (torusSurgeryCone R (n + 1)),
         (torusSurgeryCone R (n + 1)).morphismDifferential (torusSurgeryCone R (n + 1)) H =
           G * F + (torusSurgeryCone R (n + 1)).idMorphism :=
   have ⟨hF, hG, hH⟩ := mem_morphisms_surgeryConeSucc R n
   have ⟨hFc, hGc, hFG, hH'⟩ := surgeryConeSucc_identities R n
-  ⟨_, hF, _, hG, hFc, hGc, hFG, _, hH, hH'⟩
+  ⟨_, hF, _, hG, hFc, hGc, hFG, fun _ _ ↦ rfl, rfl, fun _ ↦ rfl, fun _ ↦ rfl, fun _ _ ↦ rfl,
+    _, hH, hH'⟩
 
 end StrandsAlgebra
 

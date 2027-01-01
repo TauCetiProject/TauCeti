@@ -10,15 +10,22 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
+public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
-import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
+import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
+import TauCeti.AlgebraicGeometry.Limits.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Limits.GrpObj
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.AlgebraicGeometry.Limits.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import Mathlib.FieldTheory.FinTrdeg
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import TauCeti.FieldTheory.IntermediateField.FG
+import TauCeti.FieldTheory.IsAlgClosed.Embedding
 
 /-!
 # Spreading out abelian schemes
@@ -32,7 +39,7 @@ member. Over that member the fibres are geometrically connected over an open nei
 image of `S`, because this locus is open for a proper smooth morphism, and a later member maps into
 this neighbourhood.
 
-This is applied to two limits.
+This is applied to three limits.
 
 * For a point `s` of a locally Noetherian scheme `S`, the local scheme `Spec 𝒪_{S,s}` is the limit
   of affine open neighbourhoods of `s`. An abelian scheme over `Spec 𝒪_{S,s}` therefore extends to
@@ -44,6 +51,16 @@ This is applied to two limits.
   for a Noetherian domain `R` with fraction field `K`, an abelian variety over `K` extends to an
   abelian scheme over `R[1/f]` for some `f ≠ 0`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_abelianScheme_localizationAway`).
+* For a field extension `L / K`, the spectrum of `L` is the limit of the spectra of the
+  intermediate fields finitely generated over `K`. An abelian variety over `L` is therefore the
+  base change of an abelian variety over such an intermediate field
+  (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_fg_baseChange_iso`). A field finitely
+  generated over `k` has finite transcendence degree, so it embeds over `k` into every
+  algebraically closed extension `Ω` of `k` of infinite transcendence degree
+  (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_fg_algHom_baseChange_iso`). With `k = ℚ` and
+  `Ω = ℂ`, every abelian variety in characteristic zero is the base change of an abelian variety
+  over a field that embeds into `ℂ`. Statements in characteristic zero that are invariant under
+  extension of the base field thereby reduce to abelian varieties over subfields of `ℂ`.
 
 If `S` is integral, the first result at the generic point says that every abelian variety over the
 function field of `S` is the generic fibre of an abelian scheme over a nonempty open subscheme `U`
@@ -124,22 +141,12 @@ theorem exists_baseChange_iso_of_isLimit [IsCofiltered I]
     (Over.mapGrpPullbackCompOfEq (c.π.app l) (c.w b)).app Y₁ ≪≫ e₁
   have : IsProper Y₂.X.hom := inferInstanceAs (IsProper (pullback.snd Y₁.X.hom (D.map b)))
   have : Smooth Y₂.X.hom := inferInstanceAs (Smooth (pullback.snd Y₁.X.hom (D.map b)))
-  -- The locus of geometrically connected fibres is open and contains the image of the limit.
+  -- The fibres are geometrically connected at a later member.
   have : GeometricallyConnected (pullback.snd Y₂.X.hom (c.π.app l)) :=
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
     transfer @GeometricallyConnected e₂ A.geometricallyConnected
-  let V : (D.obj l).Opens :=
-    ⟨_, Y₂.X.hom.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField⟩
-  have hV : c.π.app l ⁻¹ᵁ V = ⊤ := top_le_iff.mp fun s _ ↦ (Scheme.Hom.mem_preimage _).mpr <|
-    (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
-      (IsPullback.of_hasPullback Y₂.X.hom (c.π.app l))).mp this s
-  -- A later member maps into this locus.
-  obtain ⟨m, d, hd⟩ := exists_map_eq_top D c hc V hV
+  obtain ⟨m, d, hY₃⟩ := hc.exists_geometricallyConnected_pullback_snd Y₂.X.hom
   let Y₃ : Grp (Over (D.obj m)) := (Over.pullback (D.map d)).mapGrp.obj Y₂
-  have hY₃ : GeometricallyConnected (pullback.snd Y₂.X.hom (D.map d)) :=
-    (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
-      (IsPullback.of_hasPullback Y₂.X.hom (D.map d))).mpr fun t ↦
-        (Scheme.Hom.mem_preimage _).mp (hd.ge (Set.mem_univ t))
   refine ⟨m, ⟨Y₃.X, Y₃.grp, inferInstanceAs (IsProper (pullback.snd Y₂.X.hom (D.map d))),
     inferInstanceAs (Smooth (pullback.snd Y₂.X.hom (D.map d))), hY₃⟩, ⟨InducedCategory.isoMk ?_⟩⟩
   exact (Over.mapGrpPullbackCompOfEq (c.π.app m) (c.w d)).app Y₂ ≪≫ e₂
@@ -249,6 +256,65 @@ theorem exists_abelianScheme_localizationAway {K : Type u} [Field K] (R : Type u
   obtain ⟨f, h⟩ := AbelianScheme.exists_localizationAway_baseChange_iso (nonZeroDivisors R)
     (AbelianScheme.ofAbelianVariety A)
   exact ⟨f, nonZeroDivisors.coe_ne_zero f, h⟩
+
+section FieldExtension
+
+variable {L : Type u} [Field L]
+
+/-- **Abelian varieties descend along directed unions of fields.** Let `E i` be a directed family
+of intermediate fields of `L / K` whose union is `L`. Every abelian variety over `L` is isomorphic
+to the base change of an abelian variety over some `E i`. -/
+theorem exists_baseChange_iso_of_iSup_eq_top {K : Type*} [Field K] [Algebra K L] {I : Type u}
+    [Preorder I] [IsDirected I (· ≤ ·)] [Nonempty I] (E : I →o IntermediateField K L)
+    (hE : ⨆ i, E i = ⊤) (A : AbelianVariety L) :
+    ∃ (i : I) (B : AbelianVariety (E i)), Nonempty (B.baseChange L ≅ A) := by
+  have (i : Iᵒᵖ) : IsLocallyNoetherian ((intermediateFieldSpecDiagram E).obj i) :=
+    inferInstanceAs (IsLocallyNoetherian (Spec (.of (E i.unop))))
+  obtain ⟨i, B, ⟨e⟩⟩ := AbelianScheme.exists_baseChange_iso_of_isLimit
+    (isLimitIntermediateFieldSpecCone E hE) (AbelianScheme.ofAbelianVariety A)
+  -- The member of the diagram at `i` is `Spec (E i)` (`intermediateFieldSpecDiagram_obj`).
+  let B' : AbelianScheme (Spec (.of (E i.unop))) := B
+  refine ⟨i.unop, B'.toAbelianVariety, ⟨?_⟩⟩
+  rw [← AbelianScheme.toAbelianVariety_baseChange]
+  -- The projection of the cone to its member at `i` is `Spec L ⟶ Spec (E i)`
+  -- (`intermediateFieldSpecCone_π_app`), and `toAbelianVariety` of `ofAbelianVariety A` is `A`.
+  exact AbelianScheme.toAbelianVarietyFunctor.mapIso e
+
+/-- **Abelian varieties are defined over finitely generated fields.** Every abelian variety over a
+field extension `L` of `K` is isomorphic to the base change of an abelian variety over an
+intermediate field of `L / K` finitely generated over `K`. -/
+theorem exists_fg_baseChange_iso (K : Type*) [Field K] [Algebra K L] (A : AbelianVariety L) :
+    ∃ (E : IntermediateField K L) (_ : E.FG) (B : AbelianVariety E),
+      Nonempty (B.baseChange L ≅ A) := by
+  -- The finitely generated intermediate fields form a directed family (`isDirectedOrder_fg`)
+  -- exhausting `L`, since each `x : L` lies in `K⟮x⟯`.
+  let E : {E : IntermediateField K L // E.FG} →o IntermediateField K L := OrderHom.Subtype.val _
+  have hE : ⨆ E', E E' = ⊤ := eq_top_iff.mpr fun x _ ↦
+    le_iSup E ⟨_, IntermediateField.fg_adjoin_of_finite (Set.finite_singleton x)⟩
+      (IntermediateField.mem_adjoin_simple_self K x)
+  obtain ⟨⟨E', hE'⟩, B, e⟩ := exists_baseChange_iso_of_iSup_eq_top E hE A
+  exact ⟨E', hE', B, e⟩
+
+open Cardinal in
+/-- **Abelian varieties descend to subfields of a large algebraically closed field.** Let `L` be a
+field extension of `k` and `Ω` an algebraically closed field extension of `k` of infinite
+transcendence degree. Every abelian variety over `L` is isomorphic to the base change of an
+abelian variety over an intermediate field `E` of `L / k`, finitely generated over `k`, that embeds
+into `Ω` over `k`. For `k = ℚ` and `Ω = ℂ` this defines every abelian variety in characteristic
+zero over a subfield of `L` that embeds into `ℂ`. -/
+theorem exists_fg_algHom_baseChange_iso (k : Type*) [Field k] [Algebra k L]
+    (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra k Ω] (hΩ : ℵ₀ ≤ Algebra.trdeg k Ω)
+    (A : AbelianVariety L) :
+    ∃ (E : IntermediateField k L) (_ : E.FG) (_ : Nonempty (E →ₐ[k] Ω)) (B : AbelianVariety E),
+      Nonempty (B.baseChange L ≅ A) := by
+  obtain ⟨E, hE, B, e⟩ := exists_fg_baseChange_iso k A
+  -- A finitely generated field extension has finite transcendence degree.
+  have := IntermediateField.essFiniteType_iff.mpr hE
+  obtain ⟨φ, -⟩ :=
+    TauCeti.IsAlgClosed.exists_algHom_injective_of_trdeg_lt_aleph0 (trdeg_lt_aleph0 k E) hΩ
+  exact ⟨E, hE, ⟨φ⟩, B, e⟩
+
+end FieldExtension
 
 end AbelianVariety
 

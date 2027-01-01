@@ -55,8 +55,9 @@ invariant, which is what makes it a Markov chain Monte Carlo sampler for `π`.
   invariant under the Glauber dynamics.
 * `MeasureTheory.Measure.glauber_apply_of_subsingleton`: with a single site, every row of the
   Glauber dynamics of a probability measure `π` is `π`.
-* `MeasureTheory.Measure.glauber_apply_eq_dirac_iff`: a configuration is fixed exactly when
-  every other configuration agreeing with it off a single site is `π`-null.
+* `MeasureTheory.Measure.glauber_apply_eq_dirac_iff`: for a finite measure and at least one site, a
+  configuration is fixed exactly when every other configuration agreeing with it off a single site
+  is `π`-null.
 
 ## References
 

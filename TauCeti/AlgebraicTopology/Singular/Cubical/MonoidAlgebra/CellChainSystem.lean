@@ -68,6 +68,7 @@ cocycle equation.
 
 * `TauCeti.cellChainSum`: the cell sum `Σ_y κ_* (s x y × σ y)`.
 * `TauCeti.CellChainSystem`: chains of the cells satisfying `∂ σ x = Σ_y κ_* (s x y × σ y)`.
+* `TauCeti.CellChainSystem.map`: the push-forward of a cell chain system along maps of the cells.
 * `TauCeti.CellChainSystem.evaluatedChain`: the push-forwards of the chains of a cell chain system
   to a space with a left action, as elements of its chain module.
 
@@ -75,12 +76,18 @@ cocycle equation.
 
 * `TauCeti.cellChainSum_eq_sum_subtype`, `TauCeti.cellChainSum_congr`: only the cells of index
   between `0` and `ind x` contribute to the cell sum of `x`.
+* `TauCeti.cubicalChainDifferential_cubicalChainSumPairing_cell`: the boundary of a term of the cell
+  sum.
 * `TauCeti.cubicalChainDifferential_cellChainSum`: the cell sum is a cycle.
 * `TauCeti.cubicalChainSumMap_cellChainSum`: push-forward of the cell sum along evaluation maps.
 * `TauCeti.CellChainSystem.cubicalChainDifferential_cubicalChainSumMap`: the boundary of the
   push-forward of a cell chain is the cell sum of the push-forwards, with the twisting cocycle.
 * `TauCeti.CellChainSystem.linearCombination_evaluatedChain`: the evaluated chains solve the
   cocycle equation of the twisting cocycle.
+* `TauCeti.CellChainSystem.cubicalChainModuleLinearMap_evaluatedChain`,
+  `TauCeti.CellChainSystem.evaluatedChain_map`,
+  `TauCeti.CellChainSystem.evaluatedChain_mem_cubicalChainModuleSupportedIn`: the push-forwards and
+  the support of the evaluated chains.
 * `TauCeti.CellChainSystem.coefficientPairing_coefficientDifferential`: pairing with them is a
   chain map from the twisted complex.
 
@@ -197,32 +204,32 @@ end Graded
 
 section Cycle
 
-/-- The boundary of a term of the cell sum of a twisting chain system: by the twisting equation and
-the equation of the cells at `y`, it is a difference of two sums of triple products. The equation
-at `y` is only needed when `ind y < ind x`, since otherwise the chain of `(x, y)` vanishes. -/
-private theorem cubicalChainDifferential_cubicalChainSumPairing_cell
-    (S : TwistingChainSystem ind ι R) {σ : ∀ x, normalizedCubicalChainAlgebra (U x) R} {x : P}
+/-- **The boundary of a term of the cell sum** of a twisting chain system. Let the composition maps
+be associative at `x`, and let `σ` be chains of the cells with boundaries `∂ σ y = τ y` at every `y`
+of smaller index than `x`. Then by the twisting equation the boundary of `κ_* (s x y × σ y)` is the
+sum over `z` of `(-1) ^ (ind x - ind z) • κ_* (s x z × κ_* (s z y × σ y))`, minus
+`(-1) ^ (ind x - ind y) • κ_* (s x y × τ y)`. The hypothesis at `y` is only needed when
+`ind y < ind x`, since otherwise the chain of `(x, y)` vanishes. -/
+theorem cubicalChainDifferential_cubicalChainSumPairing_cell (S : TwistingChainSystem ind ι R)
+    {σ τ : ∀ x, normalizedCubicalChainAlgebra (U x) R} {x : P}
     (hκ : ∀ y z (a : M x y) (b : M y z) (c : U z),
       κ x z (ι x y z (a, b), c) = κ x y (a, κ y z (b, c)))
-    (h : ∀ y, ind y < ind x →
-      cubicalChainDifferential (U y) R (σ y) = cellChainSum κ R S.chain σ y) (y : P) :
+    (h : ∀ y, ind y < ind x → cubicalChainDifferential (U y) R (σ y) = τ y) (y : P) :
     cubicalChainDifferential (U x) R (cubicalChainSumPairing R (κ x y) (S.chain x y) (σ y)) =
       ∑ z, (ind x - ind z).negOnePow • cubicalChainSumPairing R (κ x z) (S.chain x z)
           (cubicalChainSumPairing R (κ z y) (S.chain z y) (σ y)) -
-        ∑ z, (ind x - ind y).negOnePow • cubicalChainSumPairing R (κ x y) (S.chain x y)
-          (cubicalChainSumPairing R (κ y z) (S.chain y z) (σ z)) := by
-  -- The boundary of the right factor is its cell sum, whenever the left factor is nonzero.
+        (ind x - ind y).negOnePow • cubicalChainSumPairing R (κ x y) (S.chain x y) (τ y) := by
+  -- The boundary of the right factor is `τ y`, whenever the left factor is nonzero.
   have hσ : cubicalChainSumPairing R (κ x y) (S.chain x y)
       (cubicalChainDifferential (U y) R (σ y)) =
-        cubicalChainSumPairing R (κ x y) (S.chain x y) (cellChainSum κ R S.chain σ y) := by
+        cubicalChainSumPairing R (κ x y) (S.chain x y) (τ y) := by
     rcases lt_or_ge (ind y) (ind x) with hyx | hxy
     · rw [h y hyx]
     · rw [S.chain_eq_zero_of_le hxy, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
   have hsign : (ind y - ind x + 1).negOnePow = -(ind x - ind y).negOnePow := by
     rw [Int.negOnePow_succ, ← Int.negOnePow_neg, neg_sub]
   rw [cubicalChainDifferential_cubicalChainSumPairing _ (S.mem_graded x y), hσ, S.twisting,
-    twistingChainSum_def, map_sum, LinearMap.sum_apply, cellChainSum_def, map_sum, hsign,
-    Units.neg_smul, Finset.smul_sum, ← sub_eq_add_neg]
+    twistingChainSum_def, map_sum, LinearMap.sum_apply, hsign, Units.neg_smul, ← sub_eq_add_neg]
   congr 1
   refine Finset.sum_congr rfl fun z _ ↦ ?_
   rw [map_zsmul_unit, LinearMap.smul_apply, cubicalChainSumPairing_assoc (hκ z y)]
@@ -242,10 +249,47 @@ theorem cubicalChainDifferential_cellChainSum (S : TwistingChainSystem ind ι R)
   rw [cellChainSum_def, map_sum,
     Finset.sum_congr rfl fun y _ ↦ cubicalChainDifferential_cubicalChainSumPairing_cell S hκ h y,
     Finset.sum_sub_distrib, sub_eq_zero]
+  simp only [cellChainSum_def, map_sum, Finset.smul_sum]
   -- Both sides are the same double sum, with the two summation variables exchanged.
   exact Finset.sum_comm
 
 end Cycle
+
+/-! ### Push-forward of a cell chain system -/
+
+namespace CellChainSystem
+
+variable {V : P → Type*} [∀ x, TopologicalSpace (V x)] {l : ∀ x y, C(M x y × V y, V x)}
+  {S : TwistingChainSystem ind ι R}
+
+/-- **The push-forward of a cell chain system** along maps `j x : U x → V x` of the cells
+compatible with the composition maps, `j x (κ x y (u, v)) = l x y (u, j y v)`. -/
+def map (C : CellChainSystem κ S) (j : ∀ x, C(U x, V x))
+    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) :
+    CellChainSystem l S where
+  chain x := cubicalChainSumMap R (j x) (C.chain x)
+  mem_graded x := cubicalChainSumMap_mem _ (C.mem_graded x)
+  differential_chain x := by
+    rw [TauCeti.cubicalChainDifferential_cubicalChainSumMap, C.differential_chain,
+      cellChainSum_def, cellChainSum_def, map_sum]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    simpa using cubicalChainSumMap_cubicalChainSumPairing_of_comp (h := .id (M x y)) (h' := j y)
+      (g := j x) (f := κ x y) (f' := l x y) (hj x y) (S.chain x y) (C.chain y)
+
+/-- The chains of the push-forward are the push-forwards of the chains. -/
+@[simp]
+theorem map_chain (C : CellChainSystem κ S) (j : ∀ x, C(U x, V x))
+    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) (x : P) :
+    (C.map j hj).chain x = cubicalChainSumMap R (j x) (C.chain x) :=
+  (rfl)
+
+/-- Pushing a cell chain system forward preserves the augmentations of its chains. -/
+theorem augment_map_chain (C : CellChainSystem κ S) (j : ∀ x, C(U x, V x))
+    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) (x : P) :
+    augment (V x) R ((C.map j hj).chain x 0) = augment (U x) R (C.chain x 0) := by
+  rw [map_chain, cubicalChainSumMap_apply, ← LinearMap.comp_apply, augment_map]
+
+end CellChainSystem
 
 /-! ### Evaluation -/
 
@@ -318,6 +362,44 @@ theorem evaluatedChain_mem {K : Type*} (C : CellChainSystem κ S) (x : P) :
   mem_cubicalChainModuleGrading.2 (by
     rw [cubicalChainModuleEquiv_evaluatedChain]
     exact cubicalChainSumMap_mem _ (C.mem_graded x))
+
+/-- Pushing the evaluated chains forward along a map `φ : Y → Y'` gives the chains evaluated
+along `φ ∘ e`. -/
+@[simp]
+theorem cubicalChainModuleLinearMap_evaluatedChain {Y Y' : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Y'] {e : ∀ x, C(U x, Y)} {K K' : Type*} (C : CellChainSystem κ S)
+    (φ : C(Y, Y')) (x : P) :
+    cubicalChainModuleLinearMap (G' := K') R φ (C.evaluatedChain e K x) =
+      C.evaluatedChain (fun x ↦ φ.comp (e x)) K' x :=
+  (cubicalChainModuleEquiv Y' K' R).injective (by
+    rw [cubicalChainModuleEquiv_linearMap, cubicalChainModuleEquiv_evaluatedChain,
+      cubicalChainModuleEquiv_evaluatedChain, cubicalChainSumMap_comp, LinearMap.comp_apply])
+
+/-- **The push-forward of a cell chain system evaluates through the composite maps.** -/
+@[simp]
+theorem evaluatedChain_map {V : P → Type*} [∀ x, TopologicalSpace (V x)]
+    {l : ∀ x y, C(M x y × V y, V x)} {e : ∀ x, C(V x, Y)} {K : Type*} (C : CellChainSystem κ S)
+    (j : ∀ x, C(U x, V x))
+    (hj : ∀ x y (u : M x y) (v : U y), j x (κ x y (u, v)) = l x y (u, j y v)) (x : P) :
+    (C.map j hj).evaluatedChain e K x = C.evaluatedChain (fun x ↦ (e x).comp (j x)) K x :=
+  (cubicalChainModuleEquiv Y K R).injective (by
+    rw [cubicalChainModuleEquiv_evaluatedChain, cubicalChainModuleEquiv_evaluatedChain, map_chain,
+      cubicalChainSumMap_comp, LinearMap.comp_apply])
+
+/-- If the evaluation map of the cell `U x` takes its values in `T`, the evaluated chain of `x` is
+supported in `T`. -/
+theorem evaluatedChain_mem_cubicalChainModuleSupportedIn {Y : Type*} [TopologicalSpace Y]
+    {e : ∀ x, C(U x, Y)} {K : Type*} (C : CellChainSystem κ S) {x : P} {T : Set Y}
+    (hT : ∀ v, e x v ∈ T) :
+    C.evaluatedChain e K x ∈ cubicalChainModuleSupportedIn K R T := by
+  let e' : C(U x, T) := ⟨fun v ↦ ⟨e x v, hT v⟩, (e x).continuous.subtype_mk hT⟩
+  refine mem_cubicalChainModuleSupportedIn_iff.2
+    ⟨(cubicalChainModuleEquiv T K R).symm (cubicalChainSumMap R e' (C.chain x)),
+      (cubicalChainModuleEquiv Y K R).injective ?_⟩
+  rw [cubicalChainModuleEquiv_linearMap, LinearEquiv.apply_symm_apply,
+    cubicalChainModuleEquiv_evaluatedChain, ← LinearMap.comp_apply, ← cubicalChainSumMap_comp]
+  -- `e x` is by definition `e'` followed by the inclusion of `T`
+  rfl
 
 /-- **The evaluated cell chains solve the cocycle equation.** Let `q x y : M x y → G` be
 multiplicative along `ι`, with twisting cocycle `m x y = q_* (s x y)`, and let the evaluation of

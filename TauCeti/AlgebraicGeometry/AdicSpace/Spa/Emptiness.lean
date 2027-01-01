@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Huber.Pair
 public import Mathlib.Topology.Algebra.UniformRing
 
 import TauCeti.RingTheory.Huber.OpenIdeal
-import TauCeti.Topology.UniformSpace.Completion
+import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # Emptiness of the adic spectrum
@@ -59,7 +59,7 @@ public section
 
 namespace TauCeti.ValuationSpectrum
 
-open Filter Topology TauCeti.Huber
+open Topology TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
@@ -87,10 +87,8 @@ theorem one_mem_closure_zero_of_spa_eq_empty (Aplus : Subring A)
   have hone_nil : IsTopologicallyNilpotent (1 : A) := by
     have hmem := hle ((Ideal.eq_top_iff_one _).mp htop)
     simpa [nilIdeal, toPowerBounded] using hmem
-  rw [← specializes_iff_mem_closure, specializes_comm, specializes_iff_pure]
-  have htend : Tendsto (fun _ : ℕ ↦ (1 : A)) atTop (nhds 0) := by
-    simpa [IsTopologicallyNilpotent] using hone_nil
-  simpa only [Tendsto, Filter.map_const] using htend
+  rw [← specializes_iff_mem_closure, specializes_comm]
+  exact isTopologicallyNilpotent_one_iff_specializes.mp hone_nil
 
 /-- **Wedhorn Proposition 7.49(1), closure form.** The adic spectrum of a Huber pair is empty
 exactly when `1` belongs to the closure of zero. -/
@@ -99,6 +97,18 @@ theorem spa_eq_empty_iff_one_mem_closure_zero (Aplus : Subring A)
     spa Aplus = ∅ ↔ (1 : A) ∈ closure ({0} : Set A) :=
   ⟨one_mem_closure_zero_of_spa_eq_empty Aplus hplus,
     spa_eq_empty_of_one_mem_closure_zero Aplus⟩
+
+/-- The adic spectrum of a Huber ring with nontrivial topology is nonempty for any
+subring of power-bounded elements. -/
+theorem spa_nonempty_of_le_powerBoundedSubring [NontrivialTopology A] {Aplus : Subring A}
+    (hplus : Aplus ≤ powerBoundedSubring A) : (spa Aplus).Nonempty := by
+  apply Set.Nonempty.mono (spa_antitone hplus)
+  refine Set.ne_empty_iff_nonempty.mp fun he ↦ not_isTopologicallyNilpotent_one A ?_
+  rw [← Huber.Pair.powerBounded_plus] at he
+  have h := one_mem_closure_zero_of_spa_eq_empty _
+    (Huber.Pair.powerBounded A).isRingOfIntegralElements he
+  rw [← specializes_iff_mem_closure, specializes_comm] at h
+  exact isTopologicallyNilpotent_one_iff_specializes.mpr h
 
 /-- **Wedhorn Proposition 7.49(1), separated-quotient form.** The adic spectrum of a Huber pair
 is empty exactly when the quotient by the closure of zero is the zero ring. -/

@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.GroupAction.FixedPoints
+public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Dynamics.PeriodicPts.MinimalPeriodCard
 
 /-!
-# Fixed points of an action map raised to a prime exponent
+# Fixed points of an action map
+
+An element of a subgroup has the same fixed points for the action of the subgroup as for the action
+of the whole group (`Subgroup.fixedBy_eq_fixedBy_coe`). The fixed points of an element in an
+invariant subset are its fixed points lying in that subset (`SubMulAction.image_val_fixedBy`).
 
 For a prime `p`, passing from `g` to `g ^ p` adds whole orbits of length `p` to the
 fixed points. This constrains the fixed-point count of an element when the counts for
@@ -19,6 +25,34 @@ its powers are known.
 -/
 
 public section
+
+/-- The fixed points of an element of a subgroup, for the action of the subgroup, are its fixed
+points for the action of the whole group. -/
+theorem Subgroup.fixedBy_eq_fixedBy_coe {G : Type*} [Group G] (X : Type*) [MulAction G X]
+    {Γ : Subgroup G} (γ : Γ) : MulAction.fixedBy X γ = MulAction.fixedBy X (γ : G) := by
+  ext x
+  simp only [MulAction.mem_fixedBy, Subgroup.smul_def]
+
+namespace SubMulAction
+
+variable {M X : Type*} [Monoid M] [MulAction M X]
+
+/-- The points of an invariant subset `S` fixed by `g` are the points fixed by `g` that lie in
+`S`. -/
+theorem image_val_fixedBy (S : SubMulAction M X) (g : M) :
+    Subtype.val '' MulAction.fixedBy S g = MulAction.fixedBy X g ∩ S := by
+  ext x
+  simp [Subtype.ext_iff, and_comm]
+
+/-- If an invariant subset `S` contains all points fixed by `g`, then `g` has as many fixed points
+in `S` as in the whole space. -/
+theorem natCard_fixedBy_of_subset {S : SubMulAction M X} {g : M}
+    (h : MulAction.fixedBy X g ⊆ S) :
+    Nat.card (MulAction.fixedBy S g) = Nat.card (MulAction.fixedBy X g) := by
+  rw [← Nat.card_image_of_injective Subtype.val_injective, image_val_fixedBy,
+    Set.inter_eq_left.mpr h]
+
+end SubMulAction
 
 namespace MulAction
 

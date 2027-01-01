@@ -145,7 +145,7 @@ theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology_doubleLoopSpac
   have hΩ (q : ℕ) : IsIso ((H q).map (TopCat.isTerminalPUnit.from
       (TopCat.of (Ω (Ω X x) (Path.refl x))))) := by
     rcases q with _ | i
-    · exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ _)
+    · exact isIso_singularHomologyMap_zero_of_pathConnectedSpace _ _
     · exact (ModuleCat.isZero_iff_subsingleton.2 (hX i)).isIso (hpt i) _
   refine isTorsion'_homotopyGroup_of_subsingleton_singularHomology_loopSpace S x k (fun i ↦ ?_) n
   -- So does the path component `Ω₀X` of the constant loop, whose loop space is `Ω²X`.

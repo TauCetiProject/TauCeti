@@ -8,7 +8,8 @@ module
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
 import TauCeti.Data.Nat.Bit.Field
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
+import TauCeti.Data.Nat.Bit.Word
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift.Numbered
 
 /-!
 # A lower bound for the order of the permutation model of the third Janko group
@@ -91,6 +92,25 @@ private theorem word_mem (w : ℕ) : word w ∈ J3 :=
   Subgroup.list_prod_mem _ fun g hg ↦ by
     obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
     exact letter_mem t
+
+/-- The image of the number `n` of a point under the letter `t`, in the form the kernel evaluates:
+a case distinction on `t`. -/
+private noncomputable def letterImage (t n : ℕ) : ℕ :=
+  Nat.rec (aImage (bImage n)) (fun _ _ ↦ aImage (bImage (bImage n))) t
+
+private theorem letter_apply_val (t : ℕ) (x : Fin 6156) : (letter t x : ℕ) = letterImage t x := by
+  unfold letter letterImage
+  cases t with
+  | zero => simp only [Equiv.Perm.mul_apply, a_apply_val, b_apply_val, Nat.rec_zero]
+  | succ t => simp only [Equiv.Perm.mul_apply, a_apply_val, b_inv_apply_val]
+
+/-- The image of the number of a point under `word w` is evaluated by `Nat.binaryWordImage`, if `w`
+has at most `f` letters. -/
+private theorem word_apply_val {f w : ℕ} (hw : w < 2 ^ (f + 1)) (x : Fin 6156) :
+    (word w x : ℕ) = Nat.binaryWordImage letterImage f w x := by
+  rw [word, ← Equiv.Perm.smul_def]
+  refine Nat.apply_prod_map_digits_smul (φ := Fin.val) (fun t _ y ↦ ?_) hw x
+  rw [Equiv.Perm.smul_def, letter_apply_val]
 
 /-! ### The points and the words of the three levels -/
 
@@ -436,6 +456,18 @@ private noncomputable def levelWords : ℕ → List ℕ
      0x121e21e]
   | _ => []
 
+/-- The words of the three levels have at most twenty-eight letters. -/
+private theorem lt_of_mem_levelWords {i w : ℕ} (hw : w ∈ levelWords i) :
+    w < 2 ^ (28 + 1) := by
+  have hfield {M j : ℕ} : Nat.bitField 17 M j < 2 ^ (28 + 1) :=
+    (Nat.bitField_lt 17 M j).trans (by decide)
+  rcases i with _ | _ | _ | i
+  · rcases List.mem_append.1 hw with hw | hw <;> obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw <;>
+      exact hfield
+  · exact (by decide : ∀ w ∈ levelWords 1, w < 2 ^ (28 + 1)) w hw
+  · exact (by decide : ∀ w ∈ levelWords 2, w < 2 ^ (28 + 1)) w hw
+  · exact absurd hw List.not_mem_nil
+
 /-- The elements of the model given by the words of level `i`. -/
 private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 6156)) :=
   (levelWords i).map word
@@ -448,10 +480,14 @@ private theorem mem_of_mem_transversal {i : ℕ} {r : Equiv.Perm (Fin 6156)}
 /-! ### The check of the levels -/
 
 /-- The finite check: the elements of level `i` fix the earlier points of the sequence, and the
-points to which they send `basePoint i` are strictly increasing. -/
+points to which they send `basePoint i` are strictly increasing. The words are evaluated on the
+numbers of the points and not as permutations, which takes the kernel much less time and
+memory. -/
 private theorem sortedTransversalCheck_eq_true :
-    TauCeti.sortedTransversalCheck basePoint transversal 3 = true := by
-  decide +kernel
+    TauCeti.sortedTransversalCheck basePoint transversal 3 = true :=
+  (Fin.valOrderEmb 6156).sortedTransversalCheck_eq_true_of_numberedTransversalCheck
+    (ev := Nat.binaryWordImage letterImage 28)
+    (fun _ _ _ hw ↦ word_apply_val (lt_of_mem_levelWords hw)) (by decide +kernel)
 
 private theorem length_transversal :
     ∀ i < 3, (transversal i).length = [6156, 85, 96].getD i 0 := by

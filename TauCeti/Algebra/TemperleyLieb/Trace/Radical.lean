@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.TemperleyLieb.QuantumDimension
 public import TauCeti.RingTheory.TraceFunctional.Radical
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice

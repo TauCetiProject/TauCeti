@@ -9,6 +9,7 @@ public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Separation.Basic
 public import Mathlib.SetTheory.Cardinal.Continuum
+import Mathlib.Topology.Sets.VietorisTopology
 
 /-!
 # Topological bases, second countability and cardinality
@@ -17,7 +18,7 @@ A second-countable `T₀` space has at most continuum many points, since a point
 the basic open sets containing it. An open-cover criterion also establishes second countability
 of a preconnected space from second-countable pieces with countably many neighbours.
 Open neighbourhood bases at all points, such as the balls of a metric, together form a basis of the
-topology.
+topology. In a second-countable space, the neighbourhoods of a compact set have a countable basis.
 
 ## Main results
 
@@ -40,6 +41,8 @@ topology.
   open sets has cardinality at most that of any dense-range index type.
 * `countable_setOf_eventually_nhdsNE_of_asymm`: a countable basis bounds the number of
   points where an asymmetric relation holds against all sufficiently close distinct points.
+* `IsCompact.isCountablyGenerated_nhdsSet`: the filter of neighbourhoods of a compact subset of a
+  second-countable space is countably generated.
 
 ## References
 
@@ -96,6 +99,25 @@ universe u v
 instance Subtype.instSecondCountableTopology {α : Type*} [TopologicalSpace α]
     [SecondCountableTopology α] (p : α → Prop) : SecondCountableTopology (Subtype p) :=
   Topology.IsInducing.subtypeVal.secondCountableTopology
+
+/-- In a second-countable space, the filter of neighbourhoods of a compact set is countably
+generated. No separation axiom is needed. -/
+theorem IsCompact.isCountablyGenerated_nhdsSet {X : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] {K : Set X} (hK : IsCompact K) :
+    (𝓝ˢ K).IsCountablyGenerated := by
+  -- The compact sets with the Vietoris topology form a second-countable space. The unions of the
+  -- members of a countable basis at `K` in that space are a basis of the neighbourhoods of `K`.
+  obtain ⟨V, hV⟩ := (𝓝 (⟨K, hK⟩ : Compacts X)).exists_antitone_basis
+  refine Filter.HasBasis.isCountablyGenerated (p := fun _ ↦ True)
+    (s := fun n : ℕ ↦ ⋃ L ∈ V n, (L : Set X)) ⟨fun t ↦ ⟨fun ht ↦ ?_, ?_⟩⟩
+  · obtain ⟨O, hO, hKO, hOt⟩ := mem_nhdsSet_iff_exists.1 ht
+    obtain ⟨n, hn⟩ := hV.mem_iff.1 ((Compacts.isOpen_subsets_of_isOpen hO).mem_nhds hKO)
+    exact ⟨n, trivial, iUnion₂_subset fun L hL ↦ (hn hL).trans hOt⟩
+  · rintro ⟨n, -, hn⟩
+    obtain ⟨W, hWV, hW, hKW⟩ := mem_nhds_iff.1 (hV.mem n)
+    exact mem_nhdsSet_iff_exists.2 ⟨_, Compacts.isOpen_biUnion_coe_of_isOpen hW,
+      subset_biUnion_of_mem (u := fun L : Compacts X ↦ (L : Set X)) hKW,
+      (biUnion_subset_biUnion_left hWV).trans hn⟩
 
 /-- A pairwise disjoint family of nonempty open sets has lifted index cardinality at most that of
 any dense-range map into the ambient space. -/

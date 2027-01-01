@@ -15,7 +15,13 @@ import Mathlib.Tactic.Positivity
 # Spheres and balls in pseudo-metric spaces
 
 A sphere of positive radius `r < R` lies in the open ball of radius `R` about the same centre
-(`Metric.sphere_abs_subset_ball`); the radius is written `|r|`, as in circle integrals.
+(`Metric.sphere_abs_subset_ball`); the radius is written `|r|`, as in circle integrals. The sphere
+of radius `|r|` is disjoint from the open ball of radius `r` (`Metric.sphere_abs_disjoint_ball`)
+and, for `r ≥ 0`, lies in the closed ball (`Metric.sphere_abs_subset_closedBall`).
+
+A closed ball is a neighbourhood of every concentric closed ball of smaller radius
+(`TauCeti.closedBall_mem_nhdsSet_closedBall`). Functions vanishing off a closed ball can therefore
+be approximated by functions supported in any larger concentric closed ball.
 
 For `R > 0` and a ratio `c > 1`, the annuli `R c ^ k ≤ dist y x < R c ^ (k + 1)`, `k ∈ ℤ`, cover
 the points at positive distance from `x` (`Metric.iUnion_ball_diff_ball_mul_zpow`). With `c = 2`
@@ -58,6 +64,26 @@ theorem Metric.sphere_abs_subset_ball {X : Type*} [PseudoMetricSpace X] {x : X} 
     (hr : r ∈ Set.Ioo 0 R) : sphere x |r| ⊆ ball x R := by
   rw [abs_of_pos hr.1]
   exact sphere_subset_ball hr.2
+
+/-- The sphere of radius `|r|` is disjoint from the open ball of radius `r` about the same centre,
+for every real `r`. -/
+theorem Metric.sphere_abs_disjoint_ball {X : Type*} [PseudoMetricSpace X] {x : X} {r : ℝ} :
+    Disjoint (sphere x |r|) (ball x r) :=
+  sphere_disjoint_ball.mono_right (ball_subset_ball (le_abs_self r))
+
+/-- For `r ≥ 0`, the sphere of radius `|r|` lies in the closed ball of radius `r` about the same
+centre. -/
+theorem Metric.sphere_abs_subset_closedBall {X : Type*} [PseudoMetricSpace X] {x : X} {r : ℝ}
+    (hr : 0 ≤ r) : sphere x |r| ⊆ closedBall x r := by
+  rw [abs_of_nonneg hr]
+  exact sphere_subset_closedBall
+
+open Topology in
+/-- A closed ball is a neighbourhood of every concentric closed ball of smaller radius. -/
+theorem TauCeti.closedBall_mem_nhdsSet_closedBall {X : Type*} [PseudoMetricSpace X] (c : X)
+    {r r' : ℝ} (h : r < r') : closedBall c r' ∈ 𝓝ˢ (closedBall c r) :=
+  Filter.mem_of_superset (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball h))
+    ball_subset_closedBall
 
 /-- For `R > 0` and `c > 1`, the annuli `R c ^ k ≤ dist y x < R c ^ (k + 1)`, `k ∈ ℤ`, cover
 exactly the points at positive distance from `x`, the complement of `closedBall x 0`. In a metric

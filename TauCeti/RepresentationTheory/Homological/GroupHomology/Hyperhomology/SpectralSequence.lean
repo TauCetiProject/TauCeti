@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Bicomplex.SecondPage
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Functoriality
 
 /-!
 # The first two pages of the spectral sequence of group hyperhomology
@@ -23,6 +23,8 @@ and converges to `H_(p+q)(G; C)`. This file identifies its first differential an
   differential of `C` (`HomologicalComplex.groupHyperhomologySpectralSequence_page_two_d`). The sign
   comes from the total complex of the flipped bicomplex, through which the filtration by the degree
   of `C` is defined: on its summand `(q, p)` the differential of `C` enters with the sign `(-1)^q`.
+  `HomologicalComplex.groupHyperhomologySpectralSequence_page_two_d_of_iso` is the same statement
+  when the terms of `C` are identified with other representations.
 * The second page is `E²_(p,q) = H_p(H_q(G, C_•))`, the homology of the complex obtained from `C` by
   applying `H_q(G, -)` in each degree
   (`HomologicalComplex.groupHyperhomologySpectralSequenceSecondPageXIso`). Its row `q = 0` is the
@@ -50,27 +52,6 @@ variable {k G : Type u} [CommRing k] [Group G]
 
 namespace HomologicalComplex
 
-/-- The identification of the homology of the column `p` of the bicomplex computing group
-hyperhomology with the group homology of `C_p` is natural for the differentials of `C`. -/
-@[reassoc]
-private lemma homologyMap_groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ)
-    (p p' q : ℕ) :
-    homologyMap (C.groupHyperhomologyBicomplex.d p p') q ≫
-        (homologyMapIso (C.groupHyperhomologyBicomplexXIso p') q ≪≫
-          (homologyMapIso (groupHomology.inhomogeneousChainsIso (C.X p')) q).symm).hom =
-      (homologyMapIso (C.groupHyperhomologyBicomplexXIso p) q ≪≫
-          (homologyMapIso (groupHomology.inhomogeneousChainsIso (C.X p)) q).symm).hom ≫
-        groupHomology.map (MonoidHom.id G) (C.d p p') q := by
-  have h : (groupHomology.inhomogeneousChainsIso (C.X p)).inv ≫
-      groupHomology.chainsMap (MonoidHom.id G) (C.d p p') =
-        (Rep.barComplex k G).coinvariantsTensorFunctor.map (C.d p p') ≫
-          (groupHomology.inhomogeneousChainsIso (C.X p')).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-    exact TauCeti.groupHomology.inhomogeneousChainsIso_hom_naturality (C.d p p')
-  rw [groupHomology.map]
-  simp only [Iso.trans_hom, Iso.symm_hom, homologyMapIso_hom, homologyMapIso_inv,
-    groupHyperhomologyBicomplex_d, ← homologyMap_comp, Category.assoc, Iso.inv_hom_id_assoc, h]
-
 /-- **The first differential of the spectral sequence of group hyperhomology.** Under the
 identifications `HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso` of the first
 page with the groups `H_q(G, C_p)`, the differential from `(-q - 2(p + 1), p + 1)` to `(-q - 2p, p)`
@@ -88,14 +69,37 @@ theorem groupHyperhomologySpectralSequence_page_two_d (C : ChainComplex (Rep.{u}
     Category.assoc, reassoc_of% h, Preadditive.zsmul_comp, Preadditive.comp_zsmul,
     homologyMap_groupHyperhomologyBicomplex_d, Iso.inv_hom_id_assoc]
 
+/-- The first differential of the spectral sequence of group hyperhomology, for a complex whose
+terms in degrees `p + 1` and `p` are identified with representations `M` and `N`. If the
+differential of `C` becomes `δ : M ⟶ N`, then the first differential becomes `(-1)^q` times the map
+`H_q(G, M) ⟶ H_q(G, N)` induced by `δ`. -/
+theorem groupHyperhomologySpectralSequence_page_two_d_of_iso (C : ChainComplex (Rep.{u} k G) ℕ)
+    {p : ℕ} {M N : Rep.{u} k G} (e : C.X (p + 1) ≅ M) (e' : C.X p ≅ N) (δ : M ⟶ N)
+    (hδ : C.d (p + 1) p = e.hom ≫ δ ≫ e'.inv) (q : ℕ) :
+    (C.groupHyperhomologySpectralSequenceFirstPageXIso (p + 1) q ≪≫
+        (groupHomology.functor k G q).mapIso e).inv ≫
+      (C.groupHyperhomologySpectralSequence.page 2).d
+        (-(q : ℤ) - 2 * ((p + 1 : ℕ) : ℤ), (p + 1 : ℕ)) (-(q : ℤ) - 2 * p, p) ≫
+      (C.groupHyperhomologySpectralSequenceFirstPageXIso p q ≪≫
+        (groupHomology.functor k G q).mapIso e').hom =
+    ((-1 : ℤ) ^ q) • groupHomology.map (MonoidHom.id G) δ q := by
+  have hd := C.groupHyperhomologySpectralSequence_page_two_d p q
+  have hC : (groupHomology.functor k G q).map e.inv ≫
+      groupHomology.map (MonoidHom.id G) (C.d (p + 1) p) q ≫
+        (groupHomology.functor k G q).map e'.hom = groupHomology.map (MonoidHom.id G) δ q := by
+    rw [← groupHomology.functor_map, ← groupHomology.functor_map, ← Functor.map_comp,
+      ← Functor.map_comp, hδ]
+    simp
+  simp only [Iso.trans_inv, Iso.trans_hom, Functor.mapIso_inv, Functor.mapIso_hom, Category.assoc]
+  rw [reassoc_of% hd, Preadditive.zsmul_comp, Preadditive.comp_zsmul, hC]
+
 /-- The complex of the homologies in degree `q` of the columns of the bicomplex computing group
 hyperhomology is the complex `p ↦ H_q(G, C_p)`. -/
 private def groupHyperhomologyBicomplexHomologyIso (C : ChainComplex (Rep.{u} k G) ℕ) (q : ℕ) :
     ((homologyFunctor (ModuleCat.{u} k) (ComplexShape.down ℕ) q).mapHomologicalComplex _).obj
         C.groupHyperhomologyBicomplex ≅
       ((groupHomology.functor k G q).mapHomologicalComplex _).obj C :=
-  Hom.isoOfComponents (fun p ↦ homologyMapIso (C.groupHyperhomologyBicomplexXIso p) q ≪≫
-    (homologyMapIso (groupHomology.inhomogeneousChainsIso (C.X p)) q).symm)
+  Hom.isoOfComponents (fun p ↦ C.groupHyperhomologyBicomplexColumnHomologyIso p q)
     fun p p' _ ↦ (homologyMap_groupHyperhomologyBicomplex_d C p p' q).symm
 
 /-- **The second page of the spectral sequence of group hyperhomology**: `E²_(p,q)` is the homology

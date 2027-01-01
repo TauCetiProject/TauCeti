@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.FrameIndex
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.AsymptoticLoop
-import TauCeti.Analysis.ODE.DysonSeries.Path
-import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Fredholm
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.PropagatorIndex
 
 /-!
 # The index of a pair of pants in a symplectic manifold in terms of capped ends
@@ -47,7 +46,8 @@ enters with the opposite sign.
 
 The hypothesis on the jet coefficient field `C` is about its values on the ends in the frame.
 The linearized Floer operator along a solution on a closed symplectic manifold, read in a unitary
-frame, satisfies it (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization`).
+frame, satisfies it
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization.Fredholm`).
 The loops `S_q` are asked to be `C³`, as in the index formula in terms of propagators.
 
 ## Main results
@@ -89,83 +89,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {M : Type} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   {σ : SmoothTwoForm I M}
-
-/-! ### Trivialized families at the inputs and at the output -/
-
-section Loop
-
-variable {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
-  {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)} {S : ℝ → F →L[ℝ] F}
-
-omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- If a periodic frame carries the propagator of `S` to a family `Φ` along the loop and `Φ(1)`
-fixes no nonzero vector, the return map of `S` does not have the eigenvalue `1`. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_of_input (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
-    (hS : ∀ (t : 𝕀) v, ρ t (dysonSeriesLeft S t v) = Φ t (ρ 0 v)) (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
-    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  intro h
-  obtain ⟨v, hv⟩ := h.exists_hasEigenvector
-  have hv₁ : dysonSeriesLeft S ((1 : 𝕀) : ℝ) v = v := by simpa using hv.apply_eq_smul
-  refine hv.2 ((ρ 0).map_eq_zero_iff.1 (hΦ₁ _ ?_))
-  have h₁ := hS 1 v
-  rw [hv₁] at h₁
-  exact h₁.symm.trans (hρp v).symm
-
-omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- If a periodic frame, read backwards along the loop, carries the propagator of `S` to the
-reversal of a family `Φ` which starts at the identity and whose end `Φ(1)` fixes no nonzero vector,
-the return map of `S` does not have the eigenvalue `1`. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_of_output (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
-    (hS : ∀ (t : 𝕀) v w, ρ 1 v = Φ 1 w →
-      ρ (unitInterval.symm t) (dysonSeriesLeft S t v) = Φ (unitInterval.symm t) w)
-    (hΦ₀ : ∀ v, Φ 0 v = v) (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
-    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  intro h
-  obtain ⟨v, hv⟩ := h.exists_hasEigenvector
-  have hv₁ : dysonSeriesLeft S ((1 : 𝕀) : ℝ) v = v := by simpa using hv.apply_eq_smul
-  let w := (Φ 1).symm (ρ 1 v)
-  have hw : ρ 1 v = Φ 1 w := ((Φ 1).apply_symm_apply _).symm
-  have h₁ := hS 1 v w hw
-  rw [hv₁, unitInterval.symm_one, hΦ₀] at h₁
-  refine hv.2 ((ρ 0).map_eq_zero_iff.1 (h₁.trans (hΦ₁ w ?_)))
-  exact (hw.symm.trans (hρp v).symm).trans h₁
-
-variable (hρ : IsSymplecticFrame σ (imInnerSymplecticForm F) γ ρ)
-  (hΦ : Continuous fun p : 𝕀 × TangentSpace I (γ 0) ↦ (⟨γ p.1, Φ p.1 p.2⟩ : TangentBundle I M))
-  (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
-
-/-- At an input, the propagator of `S` has the index of `Φ` in the frame. -/
-private theorem conleyZehnderIndex_propagatorPath_of_input (hSc : Continuous S)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0)
-    (hS : ∀ (t : 𝕀) v, ρ t (dysonSeriesLeft S t v) = Φ t (ρ 0 v)) :
-    (imInnerSymplecticForm F).conleyZehnderIndex (propagatorPath hSc)
-        (imInnerSymplecticForm_propagatorPath_apply hSc hSω) =
-      frameConleyZehnderIndex (imInnerSymplecticForm F) hρ hΦ hΦσ := by
-  rw [frameConleyZehnderIndex_def]
-  refine (imInnerSymplecticForm F).conleyZehnderIndex_congr _ _ _ fun t ↦ ?_
-  ext v
-  rw [framePath_apply, ← hS t v, ContinuousLinearEquiv.symm_apply_apply, propagatorPath_apply]
-
-/-- At the output, where the positive end chart runs backwards along the loop, the propagator of `S`
-has minus the index of `Φ` in the frame. -/
-private theorem conleyZehnderIndex_propagatorPath_of_output (hSc : Continuous S)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0)
-    (hS : ∀ (t : 𝕀) v w, ρ 1 v = Φ 1 w →
-      ρ (unitInterval.symm t) (dysonSeriesLeft S t v) = Φ (unitInterval.symm t) w)
-    (hΦ₀ : ∀ v, Φ 0 v = v) :
-    (imInnerSymplecticForm F).conleyZehnderIndex (propagatorPath hSc)
-        (imInnerSymplecticForm_propagatorPath_apply hSc hSω) =
-      -frameConleyZehnderIndex (imInnerSymplecticForm F) hρ hΦ hΦσ := by
-  rw [frameConleyZehnderIndex_def]
-  refine (imInnerSymplecticForm F).conleyZehnderIndex_eq_neg_of_apply_apply_eq _ _ _ _ ?_
-    fun t v ↦ ?_
-  · ext v
-    simp [hΦ₀]
-  · rw [framePath_apply, propagatorPath_apply]
-    refine ((ρ (unitInterval.symm t)).symm_apply_eq.2 ?_).symm
-    exact (hS t _ (ρ 0 v) ((ρ 1).apply_symm_apply _)).symm
-
-end Loop
 
 /-! ### The index formula -/
 
@@ -236,13 +159,7 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
         SphericalCapClass.grading hσ (hc _) (hcap .one) (hΦ .one) (hΦσ .one) κ₁ -
         SphericalCapClass.grading hσ (hc _) (hcap .inf) (hΦ .inf) (hΦσ .inf) κ -
         Module.finrank ℂ F := by
-  have hnd (q : Puncture) : ¬ Module.End.HasEigenvalue
-      ((dysonSeriesLeft (S q) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-    rcases eq_or_ne q .inf with rfl | hq
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _)
-        hSo (hΦ₀ _) (hΦ₁ _)
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_eq_apply_one _)
-        (hSi q hq) (hΦ₁ _)
+  have hnd := hχ.not_hasEigenvalue_dysonSeriesLeft hΦ₀ hΦ₁ hSi hSo
   obtain ⟨hF, hind⟩ := isFredholm_jetOperator_comp_subtypeL_and_index_eq_sum_conleyZehnderIndex_sub
     hC hprin hSs hSp hSω hnd hend (fun q ↦ propagatorPath (hSs q).continuous)
     (fun q ↦ imInnerSymplecticForm_propagatorPath_apply (hSs q).continuous (hSω q))
@@ -251,12 +168,12 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
   rw [Int.cast_sub, Int.cast_natCast,
     hχ.two_mul_chern_add_grading_add_sub_eq hσ hc hcap hΦ hΦσ hΦ₀ hΦ₁ κ₀ κ₁ κ, hind,
     Puncture.sum_univ,
-    conleyZehnderIndex_propagatorPath_of_input (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
-      (hSi .zero (by decide)),
-    conleyZehnderIndex_propagatorPath_of_input (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
-      (hSi .one (by decide)),
-    conleyZehnderIndex_propagatorPath_of_output (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
-      hSo (hΦ₀ _)]
+    conleyZehnderIndex_propagatorPath_eq_frameConleyZehnderIndex (hχ.isSymplecticFrame _) (hΦ _)
+      (hΦσ _) _ (hSω _) (hSi .zero (by decide)),
+    conleyZehnderIndex_propagatorPath_eq_frameConleyZehnderIndex (hχ.isSymplecticFrame _) (hΦ _)
+      (hΦσ _) _ (hSω _) (hSi .one (by decide)),
+    conleyZehnderIndex_propagatorPath_eq_neg_frameConleyZehnderIndex (hχ.isSymplecticFrame _)
+      (hΦ _) (hΦσ _) _ (hSω _) hSo (hΦ₀ _)]
   ring
 
 end TauCeti.Floer

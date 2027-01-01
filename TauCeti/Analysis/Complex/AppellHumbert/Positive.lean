@@ -138,8 +138,9 @@ theorem HasPositiveRiemannForm.nsmul {B : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.H
 
 /-- The pull-back of a form with positive Riemann form along an injective continuous complex linear
 map has positive Riemann form. -/
-theorem HasPositiveRiemannForm.pullbackForm {B : V →L[ℝ] V →L[ℂ] ℂ}
-    (hB : B.HasPositiveRiemannForm) {g : V →L[ℂ] V} (hg : Function.Injective g) :
+theorem HasPositiveRiemannForm.pullbackForm {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    {B : W →L[ℝ] W →L[ℂ] ℂ} (hB : B.HasPositiveRiemannForm) {g : V →L[ℂ] W}
+    (hg : Function.Injective g) :
     (B.pullbackForm g).HasPositiveRiemannForm := fun u hu ↦ by
   rw [riemannForm_pullbackForm, map_smul]
   exact hB (g u) fun h0 ↦ hu (hg (h0.trans (map_zero g).symm))
@@ -254,6 +255,12 @@ theorem IsPositive.exists_pos_mul_sq_le [FiniteDimensional ℂ V] (hD : D.IsPosi
     ∃ c > 0, ∀ u : V, c * ‖u‖ ^ 2 ≤ D.riemannForm (I • u) u := by
   simpa only [riemannForm_eq_form_riemannForm] using
     (isPositive_iff_hasPositiveRiemannForm.mp hD).exists_pos_mul_sq_le
+
+/-- The zero datum, which is that of the trivial line bundle, is not positive on a nonzero space. -/
+@[simp]
+theorem not_isPositive_zero [Nontrivial V] : ¬ (0 : AppellHumbertData L).IsPositive := fun h ↦ by
+  obtain ⟨u, hu⟩ := exists_ne (0 : V)
+  simpa using h.pos hu
 
 /-- The sum of two positive Appell–Humbert data is positive. -/
 theorem IsPositive.add {D D' : AppellHumbertData L} (hD : D.IsPositive) (hD' : D'.IsPositive) :

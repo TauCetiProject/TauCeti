@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
 public import TauCeti.Data.ENNReal.Weights
+public import TauCeti.MeasureTheory.MeasurableSpace.Subtype
 public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Invariance
 
@@ -46,14 +47,23 @@ measure `x ↦ c x`, which is not normalized and may be infinite.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
+* `TauCeti.ElectricalNetwork.map_walk_equiv`: a bijection of the vertices that preserves the
+  conductances carries the walk of one network to that of the other.
+* `TauCeti.ElectricalNetwork.integral_walk`: the mean of a potential after one step from a vertex of
+  positive weight, and `TauCeti.ElectricalNetwork.sub_integral_walk_eq_iff`: there the eigenvalue
+  equations of the walk and of the network agree.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
 * `TauCeti.ElectricalNetwork.ofReal_weight_mul_walk_apply_singleton`: at a vertex `x` with finitely
   many nonzero conductances, `c x * P(x, y) = c x y`.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isReversible_walk`: on countably many vertices,
   the walk of a locally finite network is reversible with respect to the measure `x ↦ c x`.
+* `TauCeti.ElectricalNetwork.integral_stationaryMeasure`: the integral of `f` under
+  `stationaryMeasure` is the weighted average `(∑ x, c x * f x) / c_G`.
 * `TauCeti.ElectricalNetwork.isClosedSet_walk_setOf_reachable`: the walk never leaves a connected
   component in one step.
+* `TauCeti.ElectricalNetwork.walk_induce`: on a set of vertices that no edge leaves, the walk of the
+  induced network is the restriction of the walk.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
   `ℝ≥0∞`-sums of conductances at every vertex the walk is irreducible.
 * `TauCeti.ElectricalNetwork.walk_ofIsReversible` and
@@ -154,6 +164,26 @@ theorem walkPMF_of_weight_eq_zero {x : V} (hx : N.weight x = 0)
   N.walkPMF_of_tsum_eq_zero <| by
     rw [tsum_ofReal_cond_eq_ofReal_weight hfin, hx, ENNReal.ofReal_zero]
 
+/-- **Isomorphic networks have the same walk.** If a bijection `e` of the vertices preserves the
+conductances at `x`, the walk moves from `e x` to `e y` with the probability with which it moves
+from `x` to `y`. -/
+theorem walkPMF_equiv_apply {W : Type*} {N' : ElectricalNetwork W}
+    (e : V ≃ W) {x : V} (h : ∀ y, N'.cond (e x) (e y) = N.cond x y) (y : V) :
+    N'.walkPMF (e x) (e y) = N.walkPMF x y := by
+  classical
+  have hsum : ∑' z, ENNReal.ofReal (N'.cond (e x) z) = ∑' z, ENNReal.ofReal (N.cond x z) := by
+    simp only [← e.tsum_eq fun z => ENNReal.ofReal (N'.cond (e x) z), h]
+  by_cases h0 : ∑' z, ENNReal.ofReal (N.cond x z) = 0
+  · rw [N.walkPMF_of_tsum_eq_zero h0, N'.walkPMF_of_tsum_eq_zero (hsum.trans h0),
+      PMF.pure_apply, PMF.pure_apply]
+    exact if_congr e.apply_eq_iff_eq rfl rfl
+  by_cases htop : ∑' z, ENNReal.ofReal (N.cond x z) = ∞
+  · rw [N.walkPMF_of_tsum_eq_top htop, N'.walkPMF_of_tsum_eq_top (hsum.trans htop),
+      PMF.pure_apply, PMF.pure_apply]
+    exact if_congr e.apply_eq_iff_eq rfl rfl
+  rw [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop,
+    N'.walkPMF_apply_of_tsum_ne_zero_of_ne_top (hsum.trans_ne h0) (hsum.trans_ne htop), hsum, h]
+
 variable [MeasurableSpace V] [DiscreteMeasurableSpace V]
 
 /-- The random walk of a network on a discrete measurable vertex type, the Markov kernel whose row
@@ -172,6 +202,18 @@ instance : IsMarkovKernel N.walk :=
 @[simp]
 theorem walk_apply_singleton_eq_walkPMF (x y : V) : N.walk x {y} = N.walkPMF x y :=
   Kernel.ofPMF_apply_singleton N.walkPMF x y
+
+/-- **Isomorphic networks have the same walk**, for the kernels: a bijection `e` of the vertices
+that preserves the conductances at `x` carries the step of the walk from `x` to that from `e x`. -/
+theorem map_walk_equiv {W : Type*} [MeasurableSpace W] [DiscreteMeasurableSpace W]
+    {N' : ElectricalNetwork W} (e : V ≃ W) {x : V}
+    (h : ∀ y, N'.cond (e x) (e y) = N.cond x y) : (N.walk x).map e = N'.walk (e x) := by
+  rw [walk_apply, walk_apply, PMF.toMeasure_map e _ .of_discrete]
+  congr 1
+  ext w
+  obtain ⟨y, rfl⟩ := e.surjective w
+  rw [N.walkPMF_equiv_apply e h, PMF.map_apply,
+    tsum_eq_single y fun z hz => ite_eq_right (e.injective.ne hz.symm), ite_eq_left rfl]
 
 /-- The walk steps from a vertex `x` of positive weight to `y` with probability `c x y / c x`. -/
 theorem walk_apply_singleton {x : V} (hx : 0 < N.weight x) (y : V) :
@@ -254,6 +296,37 @@ theorem isClosedSet_walk_setOf_reachable (x : V) :
   rw [PMF.mem_support_iff, not_not, ← walk_apply_singleton_eq_walkPMF]
   exact N.walk_apply_singleton_eq_zero_of_cond_eq_zero hne hc
 
+/-- If no edge of positive conductance leaves the set of vertices `S`, the walk of the induced
+network `N.induce S` is the restriction of the walk of `N` to `S`. -/
+theorem walk_induce {S : Set V} (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) :
+    (N.induce S).walk = N.walk.subtype (.of_discrete : MeasurableSet S) := by
+  -- Pushed forward along the inclusion, the transition laws agree.
+  have hmap (x : S) : ((N.induce S).walkPMF x).map Subtype.val = N.walkPMF x := by
+    have hsum : ∑' y, ENNReal.ofReal ((N.induce S).cond x y) =
+        ∑' y, ENNReal.ofReal (N.cond x y) := by
+      simp only [induce_cond]
+      exact tsum_subtype_eq_of_support_subset (f := fun y => ENNReal.ofReal (N.cond x y))
+        fun y hy => hS x x.property y (ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 hy))
+    by_cases h0 : ∑' y, ENNReal.ofReal (N.cond x y) = 0
+    · rw [walkPMF_of_tsum_eq_zero _ (hsum.trans h0), walkPMF_of_tsum_eq_zero _ h0, PMF.pure_map]
+    by_cases htop : ∑' y, ENNReal.ofReal (N.cond x y) = ∞
+    · rw [walkPMF_of_tsum_eq_top _ (hsum.trans htop), walkPMF_of_tsum_eq_top _ htop, PMF.pure_map]
+    ext y
+    rw [PMF.map_apply, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
+    by_cases hy : y ∈ S
+    · rw [tsum_eq_single ⟨y, hy⟩ fun z hz => ite_eq_right fun h => hz (Subtype.ext h.symm),
+        ite_eq_left rfl,
+        walkPMF_apply_of_tsum_ne_zero_of_ne_top _ (hsum.trans_ne h0) (hsum.trans_ne htop), hsum,
+        induce_cond]
+    · have hc : N.cond x y = 0 :=
+        (not_lt.1 fun h => hy (hS x x.property y h)).antisymm (N.nonneg x y)
+      rw [hc, ENNReal.ofReal_zero, zero_mul]
+      exact tsum_eq_zero_iff.2 fun z => ite_eq_right fun h : y = z => hy (h ▸ z.property)
+  refine Kernel.ext fun x => ?_
+  rw [Kernel.subtype_apply, walk_apply, walk_apply, ← hmap x,
+    ← PMF.toMeasure_map _ _ measurable_subtypeVal,
+    (MeasurableEmbedding.subtypeVal .of_discrete).comap_map]
+
 /-- **Irreducibility of the walk**: on a preconnected network, in particular on a connected one,
 whose conductances have finite `ℝ≥0∞`-sum at every vertex (automatic on a finite vertex type),
 the walk is irreducible with respect to the counting measure, that is, every vertex reaches every
@@ -271,6 +344,44 @@ theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     (hlf : N.IsLocallyFiniteNetwork) (hN : N.graph.Preconnected) :
     Kernel.IsIrreducible Measure.count N.walk :=
   N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
+
+/-- The walk stays at a vertex of weight zero with finitely many nonzero conductances (automatic on
+a finite vertex type), so a potential keeps its value there. -/
+theorem integral_walk_of_weight_eq_zero (f : V → ℝ) {x : V} (hx : N.weight x = 0)
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
+    ∫ y, f y ∂N.walk x = f x := by
+  rw [N.walk_apply_of_weight_eq_zero hx hfin, integral_dirac]
+
+/-- The mean of a potential after one step of the walk from a vertex of positive weight. A positive
+weight forces `N.cond x` to have finite support, so no finiteness hypothesis is needed. -/
+theorem integral_walk (f : V → ℝ) {x : V} (hx : 0 < N.weight x) :
+    ∫ y, f y ∂N.walk x = (∑ᶠ y, N.cond x y * f y) / N.weight x := by
+  have hfin : (Function.support (N.cond x)).Finite :=
+    hasFiniteSupport_of_finsum_ne_zero (f := N.cond x) (N.weight_def x ▸ hx.ne')
+  -- The walk steps into the finite set of the `y` with `c x y ≠ 0`.
+  have hae : ∀ᵐ y ∂N.walk x, y ∈ (hfin.toFinset : Set V) := by
+    rw [ae_iff, walk_apply, PMF.toMeasure_apply_eq_zero_iff _ .of_discrete, Set.disjoint_right]
+    intro y hy
+    have hc : N.cond x y = 0 := by simpa using hy
+    simp [N.walkPMF_apply hx, hc]
+  rw [← Measure.restrict_eq_self_of_ae_mem hae, setIntegral_finset _ IntegrableOn.finset,
+    finsum_eq_sum_of_support_subset (s := hfin.toFinset) _
+      (by simp), Finset.sum_div]
+  simp_rw [smul_eq_mul, measureReal_def, N.toReal_walk_apply_singleton hx, div_mul_eq_mul_div]
+
+/-- **The eigenvalue equations of the walk and of the network.** At a vertex `x` of positive weight,
+a potential `f` satisfies `f x - (P f) x = l * f x`, for the transition operator `P` of the walk,
+exactly when `∑ y, c x y * (f x - f y) = l * c x * f x`. -/
+theorem sub_integral_walk_eq_iff {f : V → ℝ} {x : V} (hx : 0 < N.weight x) (l : ℝ) :
+    f x - ∫ y, f y ∂N.walk x = l * f x ↔
+      ∑ᶠ y, N.cond x y * (f x - f y) = l * N.weight x * f x := by
+  have hfin : (Function.support (N.cond x)).Finite :=
+    hasFiniteSupport_of_finsum_ne_zero (f := N.cond x) (N.weight_def x ▸ hx.ne')
+  have hc := hx.ne'
+  simp only [N.integral_walk f hx, mul_sub]
+  rw [finsum_sub_distrib (hfin.subset (Function.support_mul_subset_left _ _))
+    (hfin.subset (Function.support_mul_subset_left _ _)), ← finsum_mul, ← N.weight_def]
+  field_simp
 
 /-- **Detailed balance** for the weights: at a vertex `x` with finitely many nonzero conductances
 (automatic on a finite vertex type), the flow `c x * P(x, y)` from `x` to `y` is the conductance
@@ -301,10 +412,9 @@ walk. At a vertex of weight zero the walk stays put, so this also holds there. -
 theorem harmonicAt_iff_integral_walk {f : V → ℝ} {x : V} :
     N.HarmonicAt f x ↔ ∫ y, f y ∂N.walk x = f x := by
   rcases (N.weight_nonneg x).eq_or_lt with hx | hx
-  · simp [N.walk_apply_of_weight_eq_zero hx.symm, hx.symm]
-  rw [N.harmonicAt_iff, integral_fintype (Integrable.of_finite (f := f))]
-  simp_rw [smul_eq_mul, measureReal_def, N.toReal_walk_apply_singleton hx, div_mul_eq_mul_div]
-  rw [← Finset.sum_div, div_eq_iff hx.ne', mul_comm (f x)]
+  · simp [N.integral_walk_of_weight_eq_zero f hx.symm, hx.symm]
+  rw [N.harmonicAt_iff, N.integral_walk f hx, finsum_eq_sum_of_fintype,
+    div_eq_iff hx.ne', mul_comm (f x)]
 
 /-- The stationary measure of the walk, `π {x} = c x / c_G`. It is a probability measure when the
 total weight is positive (`TauCeti.ElectricalNetwork.isProbabilityMeasure_stationaryMeasure`),
@@ -326,6 +436,25 @@ theorem isProbabilityMeasure_stationaryMeasure (h : 0 < N.totalWeight) :
   rw [← Finset.coe_univ, ← sum_measure_singleton]
   simp_rw [stationaryMeasure_singleton]
   exact ENNReal.sum_ofReal_div_eq_one (fun x _ => N.weight_nonneg x) N.totalWeight_def.symm h
+
+/-- The stationary measure of a finite network is finite, also when the total weight vanishes. -/
+instance isFiniteMeasure_stationaryMeasure : IsFiniteMeasure N.stationaryMeasure := by
+  refine ⟨?_⟩
+  rw [← Finset.coe_univ, ← sum_measure_singleton]
+  simp [ENNReal.sum_lt_top]
+
+/-- The real mass of the vertex `x` under the stationary measure is `c x / c_G`. -/
+@[simp]
+theorem measureReal_stationaryMeasure_singleton (x : V) :
+    N.stationaryMeasure.real {x} = N.weight x / N.totalWeight := by
+  rw [measureReal_def, stationaryMeasure_singleton,
+    ENNReal.toReal_ofReal (div_nonneg (N.weight_nonneg x) N.totalWeight_nonneg)]
+
+/-- The integral of `f` under the stationary measure is its weighted average
+`(∑ x, c x * f x) / c_G`. -/
+theorem integral_stationaryMeasure (f : V → ℝ) :
+    ∫ x, f x ∂N.stationaryMeasure = (∑ x, N.weight x * f x) / N.totalWeight := by
+  simp [integral_fintype Integrable.of_finite, Finset.sum_div, div_mul_eq_mul_div]
 
 /-- **Detailed balance**: under the stationary measure the flow `π {x} * P(x, y)` from `x` to `y`
 is `c x y / c_G`. -/

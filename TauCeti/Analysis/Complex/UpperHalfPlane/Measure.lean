@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.QuasiInvariant
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
 # The invariant measure on `ℍ` and the Lebesgue measure on `ℂ`
@@ -28,6 +29,8 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
   `UpperHalfPlane.comap_absolutelyContinuous_volume`: mutual absolute continuity.
 * the `IsOpenPosMeasure` instance for `volume : Measure ℍ`.
 * `UpperHalfPlane.volume_preimage_coe_null`: preimages of Lebesgue-null sets are null.
+* `UpperHalfPlane.ae_coe_iff`: a property of complex numbers holds almost everywhere on `ℍ` exactly
+  when it holds Lebesgue-almost everywhere on the open upper half-plane of `ℂ`.
 * `UpperHalfPlane.integral_eq_setIntegral_inv_im_sq_smul`: the invariant integral of `φ` is the
   Lebesgue integral of `(Im w)⁻² φ(w)` over the upper half-plane of `ℂ`.
 * `UpperHalfPlane.lintegral_eq_setLIntegral_inv_im_sq_mul`: the same for lower Lebesgue integrals
@@ -37,10 +40,15 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
   integral is at most `M²` times the invariant one.
 * `UpperHalfPlane.aestronglyMeasurable_comp_ofComplex`: almost everywhere strong measurability
   passes from the invariant measure to the Lebesgue measure.
+* `UpperHalfPlane.locallyIntegrable_iff_locallyIntegrableOn_comp_ofComplex`: local integrability on
+  `ℍ` for the invariant measure is local integrability on the upper half-plane of `ℂ` for the
+  Lebesgue measure.
 * the `NullSingletonClass` instance for `volume : Measure ℍ`: points, hence countable sets, are
   null.
 * `UpperHalfPlane.volume_setOf_re_mem_and_lt_im`: for `A > 0`, the region
   `{re z ∈ S, A < im z}` has invariant measure `volume S * ENNReal.ofReal A⁻¹`.
+* `UpperHalfPlane.setLIntegral_setOf_re_mem_and_lt_im`: over the region `{re z ∈ S, A < im z}`,
+  `A ≥ 0`, the invariant lintegral is the iterated integral `∫_A^∞ y⁻² ∫_S φ(x + iy) dx dy`.
 * `UpperHalfPlane.comap_coe_volume_eq_withDensity`: the pulled-back Lebesgue measure is the
   invariant measure weighted by `(Im τ)²`.
 * `UpperHalfPlane.isQuasiInvariantWith_comap_coe_volume`: the pulled-back Lebesgue measure is
@@ -108,6 +116,14 @@ theorem volume_preimage_coe_null {S : Set ℂ} (hS : volume S = 0) :
   refine volume_absolutelyContinuous_comap ?_
   rw [isOpenEmbedding_coe.measurableEmbedding.comap_apply]
   exact measure_mono_null (image_preimage_subset _ _) hS
+
+/-- A property of complex numbers holds almost everywhere on `ℍ` for the invariant measure exactly
+when it holds almost everywhere on the open upper half-plane of `ℂ` for the Lebesgue measure. -/
+theorem ae_coe_iff {p : ℂ → Prop} :
+    (∀ᵐ z : ℍ, p z) ↔ ∀ᵐ w ∂volume.restrict upperHalfPlaneSet, p w := by
+  rw [← range_coe, ← measurableEmbedding_coe.map_comap, measurableEmbedding_coe.ae_map_iff]
+  exact ⟨fun h ↦ comap_absolutelyContinuous_volume.ae_le h,
+    fun h ↦ volume_absolutelyContinuous_comap.ae_le h⟩
 
 /-- Points of `ℍ` have zero invariant measure. -/
 instance : NullSingletonClass (volume : Measure ℍ) where
@@ -199,6 +215,77 @@ theorem aestronglyMeasurable_comp_ofComplex {E : Type*} [TopologicalSpace E] {f 
     simp
   rw [hcomp]
   exact hf.mono_ac comap_absolutelyContinuous_volume
+
+/-- **Local integrability on `ℍ`**: a function on `ℍ` is locally integrable for the invariant
+measure `dx dy / y²` exactly when, read through `ofComplex`, it is locally integrable on the upper
+half-plane of `ℂ` for the Lebesgue measure. -/
+theorem locallyIntegrable_iff_locallyIntegrableOn_comp_ofComplex {E : Type*}
+    [NormedAddCommGroup E] {f : ℍ → E} :
+    LocallyIntegrable f ↔ LocallyIntegrableOn (f ∘ ofComplex) upperHalfPlaneSet := by
+  have hcomp : (f ∘ ofComplex) ∘ UpperHalfPlane.coe = f := funext fun z ↦ by simp
+  -- The density `(Im τ)⁻²` is continuous and positive, so it does not affect local integrability.
+  have hdensity : LocallyIntegrable f ↔
+      LocallyIntegrable f (Measure.comap UpperHalfPlane.coe volume) := by
+    have hvol : (volume : Measure ℍ) = (Measure.comap UpperHalfPlane.coe volume).withDensity
+        fun τ ↦ ENNReal.ofReal (τ.im ^ 2)⁻¹ := by
+      rw [volume_def]
+      congr 1 with τ
+      simp [← ENNReal.ofReal_coe_nnreal]
+    rw [← locallyIntegrableOn_univ, ← locallyIntegrableOn_univ,
+      ← TauCeti.memLpLoc_one_iff_locallyIntegrableOn isOpen_univ.isLocallyClosed,
+      ← TauCeti.memLpLoc_one_iff_locallyIntegrableOn isOpen_univ.isLocallyClosed, hvol,
+      TauCeti.memLpLoc_withDensity_iff
+        (by fun_prop (disch := exact fun τ _ ↦ (pow_pos τ.im_pos 2).ne'))
+        fun τ _ ↦ inv_pos.2 (pow_pos τ.im_pos 2)]
+  -- The embedding identifies neighbourhoods in `ℍ` with neighbourhoods within its range.
+  rw [hdensity, ← range_coe, LocallyIntegrableOn, forall_mem_range]
+  simp only [LocallyIntegrable, ← isOpenEmbedding_coe.isEmbedding.map_nhds_eq,
+    measurableEmbedding_coe.integrableAtFilter_iff_comap, hcomp]
+
+/-- **The invariant lintegral over a vertical strip as an iterated integral.** For a measurable set
+`S` of real parts and a height `A ≥ 0`, the integral of an almost everywhere measurable
+`φ : ℍ → ℝ≥0∞` over the region `{re z ∈ S, A < im z}` against the invariant measure is
+`∫_A^∞ y⁻² ∫_S φ(x + iy) dx dy`. -/
+theorem setLIntegral_setOf_re_mem_and_lt_im {S : Set ℝ} (hS : MeasurableSet S) {A : ℝ}
+    (hA : 0 ≤ A) {φ : ℍ → ℝ≥0∞} (hφ : AEMeasurable φ) :
+    ∫⁻ z in {z : ℍ | z.re ∈ S ∧ A < z.im}, φ z =
+      ∫⁻ y in Ioi A, ENNReal.ofReal (y ^ 2)⁻¹ *
+        ∫⁻ x in S, φ (ofComplex (x + y * Complex.I)) := by
+  set T : Set ℂ := Complex.measurableEquivRealProd ⁻¹' (S ×ˢ Ioi A)
+  have hSA : MeasurableSet (S ×ˢ Ioi A) := hS.prod measurableSet_Ioi
+  have hT : MeasurableSet T := Complex.measurableEquivRealProd.measurable hSA
+  have hTsub : T ⊆ upperHalfPlaneSet := fun w hw ↦ by
+    simp only [T, mem_preimage, Complex.measurableEquivRealProd_apply, mem_prod, mem_Ioi] at hw
+    exact hA.trans_lt hw.2
+  have hpre : UpperHalfPlane.coe ⁻¹' T = {z : ℍ | z.re ∈ S ∧ A < z.im} := by
+    ext z
+    simp [T, Complex.measurableEquivRealProd_apply]
+  set Φ : ℂ → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (w.im ^ 2)⁻¹ * φ (ofComplex w)
+  have hΦ : AEMeasurable Φ (volume.restrict T) :=
+    (by fun_prop : Measurable fun w : ℂ ↦ ENNReal.ofReal (w.im ^ 2)⁻¹).aemeasurable.mul
+      ((aestronglyMeasurable_comp_ofComplex hφ.aestronglyMeasurable).aemeasurable.mono_measure
+        (Measure.restrict_mono hTsub le_rfl))
+  have hΦ' : AEMeasurable (fun p ↦ Φ (Complex.measurableEquivRealProd.symm p))
+      (volume.restrict (S ×ˢ Ioi A)) := by
+    rw [← (Complex.volume_preserving_equiv_real_prod.restrict_preimage hSA).aemeasurable_comp_iff
+      Complex.measurableEquivRealProd.measurableEmbedding]
+    simpa only [Function.comp_def, MeasurableEquiv.symm_apply_apply] using hΦ
+  calc ∫⁻ z in {z : ℍ | z.re ∈ S ∧ A < z.im}, φ z
+      = ∫⁻ w in T, Φ w := by
+        rw [← hpre]
+        exact setLIntegral_preimage_coe hT hTsub φ
+    _ = ∫⁻ p in S ×ˢ Ioi A, Φ (Complex.measurableEquivRealProd.symm p) := by
+        simpa only [MeasurableEquiv.symm_apply_apply] using
+          Complex.volume_preserving_equiv_real_prod.setLIntegral_comp_preimage_emb
+            Complex.measurableEquivRealProd.measurableEmbedding
+            (fun p ↦ Φ (Complex.measurableEquivRealProd.symm p)) (S ×ˢ Ioi A)
+    _ = _ := by
+        rw [Measure.volume_eq_prod] at hΦ' ⊢
+        rw [setLIntegral_prod_symm (fun p ↦ Φ _) hΦ']
+        refine lintegral_congr fun y ↦ ?_
+        rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        refine lintegral_congr fun x ↦ ?_
+        simp [Φ, Complex.measurableEquivRealProd_symm_apply, Complex.mk_eq_add_mul_I]
 
 /-- The pullback of the Lebesgue measure along `ℍ ↪ ℂ` is the invariant measure weighted by
 `(Im τ)²`. -/

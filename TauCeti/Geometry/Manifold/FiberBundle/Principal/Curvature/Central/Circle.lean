@@ -33,6 +33,10 @@ it directly.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_circleCurvature_iff`: `F` is the unique form with
   this pullback.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isClosed_circleCurvature`: `F` is closed.
+* `TauCeti.PrincipalBundle.IsConnectionForm.deRhamCohomology_mk_circleCurvature_eq`: the de Rham
+  class of `F` does not depend on the connection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_add_mpullback_proj_mapCoeff`:
+  translating the connection by the imaginary one-form `i θ` adds `dθ`, `F_{A + iθ} = F_A + dθ`.
 
 ## References
 
@@ -58,7 +62,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {P : B → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle Circle P] [∀ b, MulAction Circleᵐᵒᵖ (P b)] [PrincipalBundle Circle P]
   [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)]
-  {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
+  {A A' : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
 
 /-- The **curvature two-form of a circle connection**: the real two-form `F` on the base with
 `F_A = i F`, where `F_A` is the curvature of the connection form `A` on a principal circle bundle.
@@ -101,5 +105,47 @@ theorem eq_circleCurvature_iff (hA : IsConnectionForm A) {φ : SmoothForm IB B �
 /-- **The curvature two-form of a circle connection is closed.** -/
 theorem isClosed_circleCurvature (hA : IsConnectionForm A) : hA.circleCurvature.IsClosed :=
   hA.isClosed_curvaturePairing
+
+/-- **The curvature class of a circle connection does not depend on the connection**: the curvature
+two-forms of any two connection forms are cohomologous. -/
+theorem deRhamCohomology_mk_circleCurvature_eq (hA : IsConnectionForm A)
+    (hA' : IsConnectionForm A') :
+    deRhamCohomology.mk IB 2 ⟨hA.circleCurvature, hA.isClosed_circleCurvature.mem_closedForms⟩ =
+      deRhamCohomology.mk IB 2
+        ⟨hA'.circleCurvature, hA'.isClosed_circleCurvature.mem_closedForms⟩ :=
+  deRhamCohomology_mk_curvaturePairing_eq hA hA'
+
+/-- **The curvature of a translated circle connection.** Translating the connection form `A` by the
+pullback of the imaginary one-form `i θ`, for a real one-form `θ` on the base, adds `dθ` to its
+curvature two-form: `F_{A + iθ} = F_A + dθ`. -/
+theorem circleCurvature_add_mpullback_proj_mapCoeff (hA : IsConnectionForm A)
+    (θ : SmoothForm IB B ℝ 1)
+    (hA' : IsConnectionForm
+      (A + SmoothForm.mpullback (proj Circle P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) :
+    hA'.circleCurvature = hA.circleCurvature + mextDerivₗ IB 1 θ := by
+  have ha := isAdTensorialForm_mpullback_proj (G := Circle) (P := P) (IG := 𝓡 1)
+    (SmoothForm.mapCoeff realToCircleLieAlgebra θ)
+  -- The descended form of `π^* (i θ)` is `θ`, as the weight takes the value one at the generator.
+  have hL : ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)).comp
+      realToCircleLieAlgebra = ContinuousLinearMap.id ℝ ℝ :=
+    ContinuousLinearMap.ext_ring <| by
+      rw [ContinuousLinearMap.comp_apply, realToCircleLieAlgebra_apply]
+      exact (ContinuousMonoidHom.groupLieAlgebraWeight_id_apply _).trans
+        imCircleLieAlgebra_mfderiv_circleExp
+  rw [circleCurvature_def, circleCurvature_def, curvaturePairing_add hA ha,
+    descendedPairing_mpullback_proj_mapCoeff hL ha]
+
+/-- **The curvatures of two circle connections that differ by `i θ`** differ by `dθ`: if
+`A' = A + π^* (i θ)` then `F_{A'} = F_A + dθ`. -/
+theorem circleCurvature_eq_add_mextDerivₗ (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    {θ : SmoothForm IB B ℝ 1}
+    (h : A' = A + SmoothForm.mpullback (proj Circle P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
+      (SmoothForm.mapCoeff realToCircleLieAlgebra θ)) :
+    hA'.circleCurvature = hA.circleCurvature + mextDerivₗ IB 1 θ := by
+  subst h
+  exact hA.circleCurvature_add_mpullback_proj_mapCoeff θ hA'
 
 end TauCeti.PrincipalBundle.IsConnectionForm

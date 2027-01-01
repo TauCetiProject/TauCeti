@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.Squarefree
+import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
 # The coset ideals are vanishing ideals
@@ -56,12 +58,21 @@ component `U × {1}`.
 The hypotheses cannot be dropped: for `N ≥ 2` the ideal `(Y^N)` is not radical, and in
 characteristic `p` neither is `(Y^p - a^p) = ((Y - a)^p)`.
 
+As the ring map of this change of coordinates is onto, the quotient by the coset ideal is
+`K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`, over any field. It has the dimension of `U × μ_N`
+(`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`): `e + 1` for `N = 0`, where
+`Y^0 - a^0 = 0`, and `e` for `N ≥ 1`, where `Y^N - a^N` is nonzero and lowers the dimension, while
+setting `Y = a` maps the quotient onto `K[x₁, …, xₑ]`
+(`MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C`).
+
 ## Main results
 
 * `Submodule.zeroLocus_waldschmidtCosetIdeal`: the zero locus of a coset ideal.
 * `Submodule.isPrime_waldschmidtCosetIdeal`: for `N ≤ 1` the coset ideal is prime.
 * `Submodule.isRadical_waldschmidtCosetIdeal`: for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the
   coset ideal is radical.
+* `Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`: the quotient by the coset ideal of
+  `U × μ_N` has dimension `dim U + 1` if `N = 0` and `dim U` otherwise.
 * `Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`: over an algebraically closed field,
   for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the coset ideal is the vanishing ideal of its zero
   locus.
@@ -130,11 +141,60 @@ theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠
   have hN' : IsUnit (N : R) := by simpa using (isUnit_iff_ne_zero.2 hN).map (C : K →+* R)
   have hsep := Polynomial.separable_X_pow_sub_C_unit hc.unit hN'
   rw [IsUnit.unit_spec] at hsep
-  have he : optionEquivLeft K _ (X none ^ N - C (a ^ N)) =
-      Polynomial.X ^ N - Polynomial.C (C (a ^ N) : R) := by
-    simp [optionEquivLeft_X_none, optionEquivLeft_C]
-  rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))), he]
+  rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))),
+    optionEquivLeft_X_none_pow_sub_C]
   exact hsep.squarefree
+
+/-- **The dimension of a coset.** The quotient by the coset ideal of `U × μ_N` has the dimension
+of `U × μ_N`: `dim U + 1` if `N = 0`, and `dim U` otherwise. -/
+theorem ringKrullDim_quotient_waldschmidtCosetIdeal (U : Submodule K (Fin (n + 1) → K))
+    (N : ℕ) (u : Fin (n + 1) → K) (a : K) :
+    ringKrullDim (MvPolynomial (Option (Fin (n + 1))) K ⧸ U.waldschmidtCosetIdeal N u a) =
+      ((Module.finrank K U + if N = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) := by
+  obtain ⟨Ψ, hΨ, hJ⟩ := TauCeti.exists_waldschmidtCosetIdeal_eq_comap U N u a
+  set S := MvPolynomial (Option (Fin (Module.finrank K U))) K
+  -- The ring map `Ψ` of the change of coordinates is onto, so the quotient is
+  -- `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`.
+  have hsurj : Function.Surjective Ψ := fun f ↦ by
+    obtain ⟨D, hD⟩ := f.exists_mem_multiWeightFiltration (TauCeti.waldschmidtWeight _)
+    rw [← hΨ D] at hD
+    obtain ⟨g, -, hg⟩ := hD
+    exact ⟨g, hg⟩
+  set I : Ideal S := Ideal.span {X none ^ N - C (a ^ N)}
+  have hsurj' : Function.Surjective
+      ((Ideal.Quotient.mk I).comp (Ψ : MvPolynomial (Option (Fin (n + 1))) K →+* S)) :=
+    Ideal.Quotient.mk_surjective.comp hsurj
+  have hker : RingHom.ker
+      ((Ideal.Quotient.mk I).comp (Ψ : MvPolynomial (Option (Fin (n + 1))) K →+* S)) =
+      U.waldschmidtCosetIdeal N u a := by
+    rw [hJ, ← RingHom.comap_ker, Ideal.mk_ker]
+  rw [← hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj'),
+    MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C, Nat.card_fin]
+
+/-- **The coset ideals are saturated with respect to `Y`.** For `a ≠ 0`, a polynomial `f` such
+that `Y f` lies in the coset ideal of `U × μ_N` at `(u, a)` lies in it itself: the coordinate `Y`
+vanishes at no point of the coset. -/
+theorem mem_waldschmidtCosetIdeal_of_X_none_mul_mem (ha : a ≠ 0)
+    {f : MvPolynomial (Option (Fin (n + 1))) K}
+    (hf : X none * f ∈ U.waldschmidtCosetIdeal N u a) : f ∈ U.waldschmidtCosetIdeal N u a := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · -- For `N = 0` the coset ideal is prime and does not contain `Y`, which is `a` at `(u, a)`.
+    refine ((isPrime_waldschmidtCosetIdeal zero_le_one).mem_or_mem hf).resolve_left fun hY ↦ ha ?_
+    have := (waldschmidtCosetIdeal_le_ker_eval_iff (U := U) (N := 0) (u := u) (a := a)
+      (fun i ↦ i.elim a u)).mpr ⟨by simp, by simp⟩ hY
+    simpa using this
+  · -- For `N ≥ 1`, `a^N f = Y^(N-1) (Y f) - (Y^N - a^N) f`.
+    have hXN : X none ^ (N - 1) * (X none * f) = X none ^ N * f := by
+      rw [← mul_assoc, pow_sub_one_mul hN]
+    have key : f = C (a ^ N)⁻¹ *
+        (X none ^ (N - 1) * (X none * f) - (X none ^ N - C (a ^ N)) * f) := by
+      have hC : C (a ^ N)⁻¹ * C (a ^ N) = (1 : MvPolynomial (Option (Fin (n + 1))) K) := by
+        rw [← C_mul, inv_mul_cancel₀ (pow_ne_zero N ha), C_1]
+      rw [hXN]
+      linear_combination (-f) * hC
+    rw [key]
+    exact Ideal.mul_mem_left _ _ (Ideal.sub_mem _ (Ideal.mul_mem_left _ _ hf)
+      (Ideal.mul_mem_right _ _ X_none_pow_sub_C_mem_waldschmidtCosetIdeal))
 
 variable [IsAlgClosed K]
 

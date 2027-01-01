@@ -21,7 +21,9 @@ from the action of `G_K` on the `N lⁿ`-th roots of unity.
 
 * `TauCeti.GaloisRep.cyclotomicPowDirichlet`: the character `cycᵉ ψ`.
 * `TauCeti.GaloisRep.cyclotomicPowDirichlet_smul`: if `g` raises the `N lⁿ`-th roots of unity to the
-  power `a`, then `cycᵉ ψ` at `g` acts on `lⁿ`-torsion as `aᵉ ψ(a)`.
+  power `a`, then `cycᵉ ψ` at `g` acts on `lⁿ`-torsion as `aᵉ ψ(a)`; in particular `cycᵉ ψ` and
+  its inverse act trivially there when `g` fixes these roots of unity
+  (`TauCeti.GaloisRep.cyclotomicPowDirichlet_smul_eq_self`).
 
 ## Provenance
 
@@ -80,5 +82,25 @@ theorem cyclotomicPowDirichlet_smul [NeZero (N : K)] {n : ℕ} [NeZero ((N * l ^
   rw [sub_eq_iff_eq_add] at hb
   rw [hb, add_mul, add_smul, show (l : O) ^ n * b * ψ a = b * ψ a * (l : O) ^ n by ring, mul_smul,
     hx', smul_zero, zero_add]
+
+/-- At an element `g` fixing the `N lⁿ`-th roots of unity, `cycᵉ ψ` acts trivially on an
+`O`-module element killed by `lⁿ`. -/
+theorem cyclotomicPowDirichlet_smul_eq_self [NeZero (N : K)] {n : ℕ}
+    [NeZero ((N * l ^ n : ℕ) : K)] {g : Field.absoluteGaloisGroup K}
+    (hg : localModularCyclotomicCharacter K (N * l ^ n) g = 1) {V : Type*} [AddCommGroup V]
+    [Module O V] {x : V} (hx : l ^ n • x = 0) :
+    (cyclotomicPowDirichlet K l e ψ g : O) • x = x := by
+  rw [cyclotomicPowDirichlet_smul (a := 1) (by rw [hg, Units.val_one, Nat.cast_one]) hx]
+  simp
+
+/-- At an element `g` fixing the `N lⁿ`-th roots of unity, `(cycᵉ ψ)⁻¹` acts trivially on an
+`O`-module element killed by `lⁿ`. -/
+theorem inv_cyclotomicPowDirichlet_smul_eq_self [NeZero (N : K)] {n : ℕ}
+    [NeZero ((N * l ^ n : ℕ) : K)] {g : Field.absoluteGaloisGroup K}
+    (hg : localModularCyclotomicCharacter K (N * l ^ n) g = 1) {V : Type*} [AddCommGroup V]
+    [Module O V] {x : V} (hx : l ^ n • x = 0) :
+    ((cyclotomicPowDirichlet K l e ψ)⁻¹ g : O) • x = x := by
+  conv_lhs => rw [← cyclotomicPowDirichlet_smul_eq_self (e := e) (ψ := ψ) hg hx]
+  rw [inv_apply, smul_smul, Units.inv_mul, one_smul]
 
 end TauCeti.GaloisRep

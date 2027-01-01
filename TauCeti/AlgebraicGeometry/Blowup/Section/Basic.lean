@@ -28,6 +28,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -101,13 +102,6 @@ private lemma smoothOfRelativeDimension_affineBlowupι_comp {d : ℕ}
       ((coordinateBlowupChartHom (R := Γ(S, W)) Set.univ i Γ(X, V)).commutes r).symm
   rw [hchartMap]
   have := etale_coordinateBlowupChartMap (R := Γ(S, W)) Set.univ i Γ(X, V)
-  have : SmoothOfRelativeDimension d (Spec.map (CommRingCat.ofHom
-      (algebraMap Γ(S, W) (MvPolynomial (Fin d) Γ(S, W))))) := by
-    rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension d)]
-    apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
-    apply (RingHom.isStandardSmoothOfRelativeDimension_algebraMap _).mpr
-    simpa only [Nat.card_fin] using
-      Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial Γ(S, W) (Fin d)
   have := IsAffineOpen.isOpenImmersion_fromSpec W.property
   refine (congrArg (fun n ↦ SmoothOfRelativeDimension n _) (Nat.zero_add d)).mp ?_
   exact smoothOfRelativeDimension_comp 0 d _ _
@@ -371,11 +365,8 @@ theorem isIso_blowupBaseChangeHom_ker_of_comp_eq_id {T : Scheme.{u}}
     obtain ⟨_, ⟨W', hW', rfl⟩, hpW', hW'W⟩ :=
       T.isBasis_affineOpens.exists_subset_of_mem_open hpW (g ⁻¹ᵁ W.val).isOpen
     let U' : (pullback f g).Opens := pullback.fst f g ⁻¹ᵁ V.val ⊓ pullback.snd f g ⁻¹ᵁ W'
-    have : IsAffine W.val := W.property
-    have : IsAffine W' := hW'
-    have : IsAffine V.val := V.property
-    have hU' : IsAffineOpen U' := .of_isIso
-      (Scheme.Hom.isPullback_resLE (IsPullback.of_hasPullback f g) hW'W e rfl).isoPullback.hom
+    have hU' : IsAffineOpen U' := (IsPullback.of_hasPullback f g).isAffineOpen_preimage_inf_preimage
+      W.property V.property hW' e hW'W
     refine ⟨V.val, V.property, U', hU', inf_le_left,
       ⟨by simpa [Scheme.Hom.mem_preimage, hy] using hsyV, hpW'⟩, ?_⟩
     rw [hmap]

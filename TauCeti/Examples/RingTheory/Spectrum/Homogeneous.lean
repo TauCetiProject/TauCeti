@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import TauCeti.RingTheory.Spectrum.Homogeneous.DegreeZero
+import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Algebra.MonoidAlgebra.Units
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
@@ -19,7 +20,8 @@ algebras of `ℕ` and `ℤ`, with `t` homogeneous, illustrate the homogeneous sp
 * Over a field, `k[t, t⁻¹]` with `t` of degree `1` has the zero ideal as its only point, although
   its prime spectrum is infinite. If `2 ≠ 0` in `k`, it is commutative but not graded-commutative:
   the Koszul sign rule would give `t ^ 2 = -t ^ 2`.
-* Over a field, `k[t]` with `t` of degree `2` has exactly two points, the zero ideal and `(t)`.
+* Over a semifield, the homogeneous spectrum of `k[t]` with `t` of degree `2` is the Sierpiński
+  space, with generic point `(0)` and closed point `(t)`.
 * Over any commutative ring `A`, the homogeneous spectrum of the `2`-periodic ring `A[β, β⁻¹]`, with
   `β` of degree `2`, is the prime spectrum of `A`. For `A = ℤ` this is the coefficient ring of
   complex `K`-theory.
@@ -70,18 +72,13 @@ end Laurent
 
 section Polynomial
 
-variable (k : Type*) [Field k]
+variable (k : Type*) [Semiring k]
 
 /-- The grading of `k[t]` with `t` of degree `2`. -/
 private noncomputable abbrev evenGrading : ℤ → Submodule k k[ℕ] :=
   gradeBy k ((AddMonoidHom.mulLeft (2 : ℤ)).comp (Nat.castAddMonoidHom ℤ))
 
-variable {k}
-
-/-- A homogeneous element of `k[t]` is a monomial. -/
-private theorem exists_eq_single {i : ℤ} {x : k[ℕ]} (hx : x ∈ evenGrading k i) :
-    ∃ n c, x = single n c :=
-  exists_eq_single_of_mem_gradeBy (fun m n h ↦ by simpa using h) hx
+variable {k : Type*} [Semifield k]
 
 private theorem single_zero_notMem {p : HomogeneousSpectrum (evenGrading k)} {c : k} (hc : c ≠ 0) :
     (single 0 c : k[ℕ]) ∉ p.asHomogeneousIdeal :=
@@ -91,7 +88,8 @@ private theorem toIdeal_eq_bot {p : HomogeneousSpectrum (evenGrading k)}
     (h : (single 1 1 : k[ℕ]) ∉ p.asHomogeneousIdeal) : p.asHomogeneousIdeal.toIdeal = ⊥ := by
   rw [HomogeneousIdeal.toIdeal_eq_bot]
   refine HomogeneousIdeal.ext' fun i x hx ↦ ⟨fun hxp ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨n, c, rfl⟩ := exists_eq_single hx
+  · obtain ⟨n, c, rfl⟩ :=
+      exists_eq_single_of_mem_gradeBy (fun m n h ↦ by simpa using h) hx
     obtain rfl | hc := eq_or_ne c 0
     · simp
     have ht : IsHomogeneousElem (evenGrading k) (single 1 1) := ⟨_, single_mem_gradeBy _ _ _⟩
@@ -109,7 +107,8 @@ private theorem toIdeal_eq_span {p : HomogeneousSpectrum (evenGrading k)}
   refine le_antisymm (p.asHomogeneousIdeal.isHomogeneous.le_iff_forall_homogeneous.2 ?_)
     ((Ideal.span_singleton_le_iff_mem _).2 h)
   rintro x ⟨i, hxi⟩ hx
-  obtain ⟨n, c, rfl⟩ := exists_eq_single hxi
+  obtain ⟨n, c, rfl⟩ :=
+      exists_eq_single_of_mem_gradeBy (fun m n h ↦ by simpa using h) hxi
   obtain rfl | hn := eq_or_ne n 0
   · obtain rfl | hc := eq_or_ne c 0
     · simp
@@ -150,6 +149,41 @@ theorem exists_forall_eq_or_eq_polynomial :
       (toIdeal_eq_span hr).trans (toIdeal_eq_span hqt).symm
   · exact .inl <| HomogeneousSpectrum.ext <| HomogeneousIdeal.toIdeal_injective <|
       (toIdeal_eq_bot hr).trans (toIdeal_eq_bot hpt).symm
+
+/-- For a semifield `k` and `t` of degree two, the basic open `D(t)` identifies the homogeneous
+spectrum of `k[t]` with Sierpiński space. The generic point `(0)` maps to `True` and the closed
+point `(t)` to `False`. -/
+theorem isHomeomorph_mem_basicOpen_polynomial (k : Type*) [Semifield k] :
+    IsHomeomorph fun r : HomogeneousSpectrum
+        (gradeBy k ((AddMonoidHom.mulLeft (2 : ℤ)).comp (Nat.castAddMonoidHom ℤ))) ↦
+      r ∈ basicOpen _ (single 1 1 : k[ℕ]) := by
+  classical
+  obtain ⟨p, q, hp, hq, _, hall⟩ := exists_forall_eq_or_eq_polynomial (k := k)
+  have hpt : p ∈ basicOpen _ (single 1 1 : k[ℕ]) := by
+    rw [mem_basicOpen, ← HomogeneousIdeal.mem_iff, hp, Ideal.mem_bot]
+    simp
+  have hqt : q ∉ basicOpen _ (single 1 1 : k[ℕ]) := by
+    rw [mem_basicOpen, not_not, ← HomogeneousIdeal.mem_iff, hq]
+    exact Ideal.mem_span_singleton_self _
+  have hpq : p ⤳ q := by
+    rw [specializes_iff_le, ← asHomogeneousIdeal_le_asHomogeneousIdeal,
+      ← toIdeal_le_toIdeal_iff, hp]
+    exact bot_le
+  refine isHomeomorph_iff_exists_inverse.2 ⟨continuous_Prop.2
+    (basicOpen (evenGrading k) (single 1 1)).isOpen,
+    ({True} : Set Prop).piecewise (fun _ ↦ p) (fun _ ↦ q), ?_, ?_,
+    isOpen_singleton_true.continuous_piecewise_of_specializes
+      continuous_const continuous_const (fun _ ↦ hpq)⟩
+  · intro r
+    rcases hall r with rfl | rfl
+    · exact Set.piecewise_eq_of_mem _ _ _ (Set.mem_singleton_iff.2 (eq_true hpt))
+    · exact Set.piecewise_eq_of_notMem _ _ _ fun h ↦ hqt (of_eq_true (Set.mem_singleton_iff.1 h))
+  · intro b
+    by_cases hb : b
+    · rw [Set.piecewise_eq_of_mem _ _ _ (Set.mem_singleton_iff.2 (eq_true hb))]
+      exact propext ⟨fun _ ↦ hb, fun _ ↦ hpt⟩
+    · rw [Set.piecewise_eq_of_notMem _ _ _ (fun h ↦ hb (of_eq_true (Set.mem_singleton_iff.1 h)))]
+      exact propext ⟨fun h ↦ (hqt h).elim, fun h ↦ (hb h).elim⟩
 
 end Polynomial
 

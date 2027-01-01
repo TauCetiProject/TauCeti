@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.LanguageMap
 public import TauCeti.SetTheory.Cardinal.AlephOne
 public import TauCeti.SetTheory.Descriptive.Tree.Descending
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The coded well-orders
@@ -45,6 +46,8 @@ model existence.
   isomorphism-invariant property of `codeRel lt c` is isomorphism invariant.
 * `TauCeti.RelationalConfiguration.isomorphismInvariant_wellOrderClass`: the class is isomorphism
   invariant.
+* `TauCeti.RelationalConfiguration.isoSetoid_iff_eq_of_codeRel_eq`: among configurations assigning
+  the same well-order to the distinguished symbol, isomorphism is equality.
 * `TauCeti.RelationalConfiguration.type_eq_of_isoSetoid`: isomorphic coded well-orders have the
   same order type.
 * `TauCeti.RelationalConfiguration.not_countable_image_mk_of_forall_exists_type_eq`: a set of coded
@@ -114,15 +117,20 @@ theorem relMap_toStructure_iff_codeRel [L.IsRelational] (lt : L.Relations 2)
     @Structure.RelMap L V c.toStructure 2 lt ![x, y] ↔ codeRel lt c x y :=
   toStructure_relMap c lt ![x, y]
 
+/-- The relation of a restricted configuration is the relation of the configuration, pulled back
+along the vertex map. -/
+@[simp]
+theorem codeRel_restrict (lt : L.Relations 2) {W : Type*} (f : W → V)
+    (c : RelationalConfiguration L V) (x y : W) :
+    codeRel lt (c.restrict f) x y ↔ codeRel lt c (f x) (f y) := by
+  rw [codeRel_iff, codeRel_iff, eval_restrict, Atom.map_atom, Matrix.comp_vec2]
+
 /-- Relabelling a configuration by `σ` transports the relation of `lt` along `σ`. -/
 @[simp]
 theorem codeRel_perm_smul (lt : L.Relations 2) (σ : Equiv.Perm V)
     (c : RelationalConfiguration L V) (x y : V) :
     codeRel lt (σ • c) x y ↔ codeRel lt c (σ.symm x) (σ.symm y) := by
-  have h : (σ.symm ∘ ![x, y] : Fin 2 → V) = ![σ.symm x, σ.symm y] := by
-    ext i
-    fin_cases i <;> rfl
-  rw [codeRel_iff, codeRel_iff, eval_perm_smul, Atom.map_atom, h]
+  rw [perm_smul_def, codeRel_restrict, Equiv.Perm.coe_inv]
 
 /-- Each instance `codeRel lt c x y` of the relation of a binary symbol is a measurable condition
 on the configuration `c`. -/
@@ -163,6 +171,23 @@ theorem isomorphismInvariant_setOf_codeRel [L.IsRelational] (lt : L.Relations 2)
 theorem isomorphismInvariant_wellOrderClass [L.IsRelational] (lt : L.Relations 2) :
     IsomorphismInvariant (wellOrderClass (V := V) lt) :=
   isomorphismInvariant_setOf_codeRel lt fun e _ => e.symm.toRelEmbedding.isWellOrder
+
+/-- Expansions of the same strict well-order are isomorphic exactly when they agree on every
+atom. Equality of the underlying relations, as opposed to their order types, is essential. -/
+theorem isoSetoid_iff_eq_of_codeRel_eq [L.IsRelational] {lt : L.Relations 2}
+    {c d : RelationalConfiguration L V} (hc : c ∈ wellOrderClass lt)
+    (h : codeRel lt c = codeRel lt d) : isoSetoid L V c d ↔ c = d := by
+  refine ⟨fun hcd => ?_, fun hcd => hcd ▸ (isoSetoid L V).refl c⟩
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
+  have := mem_wellOrderClass.1 hc
+  let e : codeRel lt c ≃r codeRel lt c := ⟨σ, by
+    intro x y
+    conv => lhs; rw [h]
+    simp⟩
+  have hσ : σ = 1 := by
+    ext x
+    exact (InitialSeg.refl _).eq_relIso e x
+  rw [hσ, one_smul]
 
 /-- Isomorphic coded well-orders have the same order type. -/
 theorem type_eq_of_isoSetoid [L.IsRelational] {lt : L.Relations 2}
@@ -267,11 +292,11 @@ theorem exists_mem_wellOrderClass_type_eq [Countable V] [Infinite V] (lt : L.Rel
   obtain ⟨e⟩ := nonempty_toType_equiv_iff_omega0_le_and_lt_omega_one (V := V).2 ⟨hωβ, hβ⟩
   -- Code the order of `β.ToType` transported to `V` along `e`.
   let r : V → V → Prop := fun x y => e.symm x < e.symm y
-  let S := relStructure lt r (Classical.arbitrary V)
+  let S := relStructure lt r
   let c := @ofStructure L V S
   let f : codeRel lt c ≃r ((· < ·) : β.ToType → β.ToType → Prop) :=
     ⟨e.symm, fun {x y} =>
-      ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r _ x y)).symm⟩
+      ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r x y)).symm⟩
   have : IsWellOrder V (codeRel lt c) := f.toRelEmbedding.isWellOrder
   exact ⟨c, mem_wellOrderClass.2 this, f.ordinalType_congr.trans (Ordinal.type_toType β)⟩
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import Mathlib.Algebra.Group.Irreducible.Lemmas
 import Mathlib.RingTheory.Noetherian.UniqueFactorizationDomain
+import TauCeti.RingTheory.Ideal.CompatibleRoots
 
 /-!
 # Noetherian absolutely integrally closed domains
@@ -24,6 +25,8 @@ chain of principal ideals.
 
 ## Main statements
 
+* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_compatible_roots_strictMono_span_singleton`
+  constructs such a chain from any nonzero nonunit using compatible roots of any order `p ≥ 2`.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.isNoetherianRing_iff_isField`: an absolutely integrally
   closed domain is Noetherian if and only if it is a field.
 * `TauCeti.isNoetherianRing_integralClosure_iff_isField`: the integral closure of `R` in an
@@ -36,6 +39,19 @@ public section
 namespace TauCeti
 
 variable {A : Type*} [CommRing A]
+
+/-- In an absolutely integrally closed domain every nonzero nonunit starts a sequence of
+compatible `p`-power roots whose principal ideals form a strictly increasing chain. -/
+theorem IsAbsolutelyIntegrallyClosed.exists_compatible_roots_strictMono_span_singleton
+    [IsDomain A] [IsAbsolutelyIntegrallyClosed A] {p : ℕ} (hp : 2 ≤ p) {x : A}
+    (hx : x ≠ 0) (hu : ¬ IsUnit x) :
+    ∃ r : ℕ → A, r 0 = x ∧ (∀ n, r (n + 1) ^ p = r n) ∧
+      StrictMono fun n ↦ Ideal.span ({r n} : Set A) := by
+  obtain ⟨r, hr⟩ := Perfection.coeffMonoidHom_surjective
+    (fun a : A ↦ exists_pow_nat_eq a (by omega : 0 < p)) 0 x
+  have h := Perfection.coeffMonoidHom_pow_p' r
+  exact ⟨fun n ↦ Perfection.coeffMonoidHom A p n r, hr, h,
+    strictMono_span_singleton_of_compatible_roots hp h (hr.trans_ne hx) (hr ▸ hu)⟩
 
 /-- An absolutely integrally closed domain is Noetherian if and only if it is a field. -/
 theorem IsAbsolutelyIntegrallyClosed.isNoetherianRing_iff_isField [IsDomain A]

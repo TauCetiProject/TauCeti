@@ -144,14 +144,6 @@ end TauCeti
 
 namespace SimpleGraph
 
-/-- The ballot count for walks recorded as vertex sequences. The length bound allows a walk to
-reach the upper boundary, but is too short to cross it and return to `v`. -/
-theorem card_endpointWalk_pathGraph_eq_halfCount {N n : ℕ} (v : Fin (N + 1))
-    (hn : n + v ≤ 2 * N + 1) :
-    Fintype.card ((pathGraph (N + 1)).EndpointWalk 0 n v) = TauCeti.halfCount n v := by
-  rw [card_endpointWalk_eq_adjMatrix_pow_apply,
-    TauCeti.pathGraph_adjMatrix_pow_apply_zero_eq_halfCount hn]
-
 /-- On the path graph, if a walk from `0` with `m + 1` steps ends at `v + 1`, then some walk from
 `0` with `m` steps ends at `v`. -/
 theorem IsWalkFrom.exists_isWalkFrom_pathGraph_of_val_eq_add_one {k : ℕ} :

@@ -62,6 +62,8 @@ symplectic manifold at a critical point; the manifold statement is not proved he
 
 * `SymplecticForm.hasDerivAt_const_hamiltonianVectorField`: the constant curve at a critical point
   of `F` is an integral curve of `X_F`.
+* `SymplecticForm.hasDerivAt_const_hamiltonianVectorField_const_mul_iff`: for `ε ≠ 0`, the constant
+  curve at `p` is an integral curve of `X_{εF}` exactly when `p` is a critical point of `F`.
 * `SymplecticForm.fderiv_timeDependentHamiltonianFlow_const_mul`: at a critical point `p`, the
   derivative of the evolution of `εF` from `s` to `t` is `exp ((t - s) ε dX_F(p))`.
 * `SymplecticForm.isNondegenerateCriticalPoint_of_isNondegenerateFixedPt`: a nondegenerate constant
@@ -106,6 +108,16 @@ private theorem hasDerivAt_const_hamiltonianVectorField_const_mul (hp : fderiv �
   rw [ω.hamiltonianVectorField_const_mul, (ω.hamiltonianVectorField_eq_zero_iff F p).2 hp,
     smul_zero]
   exact hasDerivAt_const r p
+
+/-- For `ε ≠ 0`, the constant curve at `p` is an integral curve of the Hamiltonian vector field of
+`εF` exactly when `p` is a critical point of `F`. -/
+theorem hasDerivAt_const_hamiltonianVectorField_const_mul_iff {ε : ℝ} (hε : ε ≠ 0) (t : ℝ) :
+    HasDerivAt (fun _ : ℝ ↦ p) (ω.hamiltonianVectorField (fun y ↦ ε * F y) p) t ↔
+      fderiv ℝ F p = 0 := by
+  refine ⟨fun h ↦ ?_, fun hp ↦ ω.hasDerivAt_const_hamiltonianVectorField_const_mul hp ε t⟩
+  have h0 := h.unique (hasDerivAt_const _ _)
+  rwa [hamiltonianVectorField_const_mul, smul_eq_zero_iff_right hε,
+    ω.hamiltonianVectorField_eq_zero_iff] at h0
 
 /-- **The linearized evolution at a critical point.** If `p` is a critical point of a `C²`
 function `F`, the derivative at `p` of the Hamiltonian evolution of `εF` from time `s` to time `t`

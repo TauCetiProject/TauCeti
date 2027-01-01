@@ -45,6 +45,8 @@ the centre, the images of disjoint closed subschemes stay disjoint, and contract
 * `AlgebraicGeometry.Scheme.IdealSheafData.preimage_centre_comp_of_disjoint_centre`: contracting
   the image of such a closed subscheme afterwards contracts exactly that subscheme together with
   what was contracted before.
+* `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_of_mem_isoLocus`: the ideal of a
+  closed point of `Y` lying in the iso locus pulls back to the ideal of the point over it.
 
 ## References
 
@@ -129,13 +131,13 @@ theorem disjoint_support_map (I J : X.IdealSheafData) (f : X ⟶ Y) [Universally
 
 /-- **Successive contractions.** Let `f : X ⟶ Y` be universally closed and surjective onto a reduced
 scheme, and let `I` cut out a closed subscheme disjoint from the preimage of the centre of `f`. If
-`g : Y ⟶ Z` is separated and universally closed and contracts exactly the image of `I`, in the
-sense that the preimage of its centre is the support of `I.map f`, then the composite `f ≫ g`
-contracts exactly `I` together with what `f` contracts. -/
+`g : Y ⟶ Z` contracts exactly the image of `I`, in the sense that the preimage of its centre is the
+support of `I.map f`, then the composite `f ≫ g` contracts exactly `I` together with what `f`
+contracts. -/
 theorem preimage_centre_comp_of_disjoint_centre (I : X.IdealSheafData) (f : X ⟶ Y)
     [UniversallyClosed f] [Surjective f] [IsReduced Y]
     (hd : Disjoint (I.support : Set X) (f ⁻¹' f.centre)) {Z : Scheme.{u}} (g : Y ⟶ Z)
-    [IsSeparated g] [UniversallyClosed g] (hg : g ⁻¹' g.centre = (I.map f).support) :
+    (hg : g ⁻¹' g.centre = (I.map f).support) :
     (f ≫ g) ⁻¹' (f ≫ g).centre = (I.support : Set X) ∪ f ⁻¹' f.centre := by
   -- `g` is an isomorphism over the image of the centre of `f`, so it does not identify a point of
   -- that centre with any other point.
@@ -166,5 +168,18 @@ theorem support_compl_ker_fromSpecResidueField_eq_isoLocus {X Y : Scheme.{u}}
   have hq : IsClosed ({q} : Set Y) := c.isClosed_singleton_of_centre_eq_singleton hc
   rw [← SetLike.coe_set_eq, Closeds.coe_compl, ← c.compl_centre, hc,
     Scheme.support_ker_fromSpecResidueField_of_isClosed hq]
+
+/-- **The ideal of a point in the iso locus pulls back to the ideal of the point over it.** If the
+image of a point `x` of `X` under `f : X ⟶ Y` is a closed point lying in the iso locus of `f`, the
+ideal of the reduced point `f x` pulls back to the ideal of the reduced point `x`. -/
+theorem comap_ker_fromSpecResidueField_of_mem_isoLocus {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X}
+    (hfx : IsClosed ({f x} : Set Y)) (h : f x ∈ f.isoLocus) :
+    (Y.fromSpecResidueField (f x)).ker.comap f = (X.fromSpecResidueField x).ker := by
+  have himg : f '' ((X.fromSpecResidueField x).ker.support : Set X) = {f x} := by
+    rw [Scheme.support_ker_fromSpecResidueField_of_isClosed
+      (f.isClosed_singleton_of_mem_isoLocus hfx h), Set.image_singleton]
+  rw [← f.map_ker_fromSpecResidueField x]
+  exact (X.fromSpecResidueField x).ker.comap_map_of_image_subset_isoLocus f (himg ▸ hfx)
+    (himg ▸ Set.singleton_subset_iff.mpr h)
 
 end AlgebraicGeometry.Scheme.Hom

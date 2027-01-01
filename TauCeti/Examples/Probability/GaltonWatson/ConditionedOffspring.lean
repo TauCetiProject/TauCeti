@@ -11,10 +11,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Nat.Choose.Central
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
-import TauCeti.Probability.Distributions.Sums
+import TauCeti.Probability.Distributions.Geometric.ConvolutionPower
 import TauCeti.Probability.GaltonWatson.OffspringSum.LowerBound
-import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -46,6 +46,8 @@ open scoped ENNReal Topology
 
 namespace TauCeti.Examples.ConditionedOffspring
 
+open GaltonWatsonLocalLimit
+  (offspringMean_geometricMeasure_half offspringSpan_geometricMeasure_half)
 open Probability (geometricMeasure_half_singleton)
 
 /-- The masses of the negative binomial and binomial laws of parameter `½`, in `ℝ≥0∞`. -/
@@ -58,24 +60,13 @@ private theorem ofReal_natCast_mul_half_pow_mul (c a b : ℕ) :
 
 /-! ### Geometric offspring -/
 
-@[simp]
-theorem offspringMean_geometricMeasure_half : (geometricMeasure half).offspringMean = 1 := by
-  rw [offspringMean_def, Probability.lintegral_cast_geometricMeasure]
-  norm_num
-
-@[simp]
-theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringSpan = 1 :=
-  Nat.dvd_one.1 (offspringSpan_dvd (by simp [geometricMeasure_half_singleton]))
-
 /-- The sum of `n + 1` geometric offspring numbers of parameter `½` is `k` with probability
 `(n + k).choose n / 2 ^ (n + k + 1)`. -/
 theorem convolutionPower_geometricMeasure_half (n k : ℕ) :
     (geometricMeasure half).convolutionPower (n + 1) {k} =
       (n + k).choose n * 2⁻¹ ^ (n + k + 1) := by
-  have hlaw := (map_sum_pi_eq_convolutionPower (ι := Fin (n + 1))
-    (geometricMeasure half)).symm.trans (Probability.map_sum_pi_geometricMeasure half_ne_zero)
-  rw [Fintype.card_fin] at hlaw
-  rw [← ofReal_measureReal, hlaw, Probability.negativeBinomialMeasure_real_singleton_natCast
+  rw [← ofReal_measureReal, Probability.geometricMeasure_convolutionPower half_ne_zero,
+    Probability.negativeBinomialMeasure_real_singleton_natCast
     (by norm_num) half.property.2, ofReal_natCast_mul_half_pow_mul,
     Nat.add_right_comm n 1 k, Nat.add_sub_cancel, Nat.choose_symm_add]
 

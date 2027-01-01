@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Basic
+public import TauCeti.Analysis.BoxIntegral.IntervalIntegral
 
 /-!
-# Gluing Henstock and McShane integrals along a finite box partition
+# Gluing Henstock and McShane integrals
 
 A gauge can prevent tags from crossing the faces of a fixed finite partition. Refinement then
 preserves the Henstock condition, allowing genuinely conditional integrals on the pieces to glue.
 `TauCeti.BoxIntegral.exists_gauge_norm_sum_le_of_tsum_le` combines local gauges with summable
-error bounds.
+error bounds. In one dimension, `TauCeti.BoxIntegral.hasIntegral_of_countable_cover` uses this
+estimate to obtain an integral from local bounds on Riemann sums for countably many sets of tags.
 -/
 
 public section
@@ -82,6 +84,35 @@ theorem exists_gauge_norm_sum_le_of_tsum_le
 
 variable {ι E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {I J K : Box ι}
+
+/-- **Integrals from countably many local estimates.** Let countably many boxes `K n` with sets
+`S n` of allowed tags be such that every point `x` of the closed box of `I` lies in some `S n` and
+has a neighborhood relative to that closed box contained in the closed box of `K n`. If for every
+`n` the Riemann sums of `f` over fine Henstock prepartitions of `K n` with tags in `S n` are close
+to the corresponding sums of increments of `G`, then the integral of `f` over `I` is the increment
+of `G` over `I`. -/
+theorem hasIntegral_of_countable_cover {f G : ℝ → E} {κ : Type*} [Countable κ] {I : Box (Fin 1)}
+    {K : κ → Box (Fin 1)} {S : κ → Set (Fin 1 → ℝ)}
+    (hcover : ∀ x ∈ Box.Icc I, ∃ n, x ∈ S n ∧ ∃ δ > 0,
+      Box.Icc I ∩ closedBall x δ ⊆ Box.Icc (K n))
+    (hlocal : ∀ n, ∀ ε > (0 : ℝ), ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ),
+      ∀ π : TaggedPrepartition (K n), π.IsHenstock → π.IsSubordinate r →
+        (∀ J ∈ π, π.tag J ∈ S n) →
+        ‖∑ J ∈ π.boxes, ((J.upper 0 - J.lower 0) • f (π.tag J 0) -
+          (G (J.upper 0) - G (J.lower 0)))‖ ≤ ε) :
+    HasIntegral I IntegrationParams.Henstock (fun x ↦ f (x 0)) BoxAdditiveMap.volume
+      (G (I.upper 0) - G (I.lower 0)) := by
+  refine hasIntegral_iff.2 fun ε hε ↦ ?_
+  have := Encodable.ofCountable κ
+  obtain ⟨e, he, c, hc, hcε⟩ := posSumOfEncodable hε κ
+  obtain ⟨r, hr⟩ := exists_gauge_norm_sum_le_of_tsum_le
+    (g := fun J t ↦ (J.upper 0 - J.lower 0) • f (t 0) - (G (J.upper 0) - G (J.lower 0)))
+    hc.summable (hc.tsum_eq.trans_le hcε) hcover fun n ↦ hlocal n (e n) (he n)
+  refine ⟨fun _ ↦ r, fun _ ↦ IntegrationParams.rCond_of_bRiemann_eq_false _ rfl, fun _ π hπ hp ↦ ?_⟩
+  have htel : ∑ J ∈ π.boxes, (G (J.upper 0) - G (J.lower 0)) = G (I.upper 0) - G (I.lower 0) := by
+    simpa only [neg_sub_neg] using hp.sum_sub_lower_upper_fin_one (fun x ↦ -G x)
+  simpa only [dist_eq_norm, π.integralSum_volume_fin_one, Finset.sum_sub_distrib, htel] using
+    hr π (hπ.isHenstock rfl) hπ.isSubordinate
 
 /-- The closed box representing the intersection of two boxes is the intersection of their closed
 boxes. -/

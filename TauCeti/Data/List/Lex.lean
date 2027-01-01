@@ -18,7 +18,8 @@ public import Mathlib.Order.Max
 If every partial sum of a list of positive natural numbers is at most the corresponding partial
 sum of a different list, then the first list is lexicographically smaller than the second. For
 lists of the same length, the lexicographic order for any relation is preserved by appending
-arbitrary lists (`List.Lex.append_of_length_eq`), and replacing a prefix by a lexicographically
+arbitrary lists (`List.Lex.append_of_length_eq`), truncating two lists at the same length preserves
+their comparison (`List.take_le_take_of_le`), and replacing a prefix by a lexicographically
 smaller list of the same length makes long prefixes smaller in the shortlex order
 (`List.Lex.shortlex_take_append`). Inserting two lists of the same length after prefixes of the same
 length, the smaller one in the smaller list, keeps the lexicographic order
@@ -33,11 +34,13 @@ all their entries keeps their comparison (`List.rightpad_lt_rightpad_iff`).
 For a linear order `α`, the lexicographic order on `List α` has least element `[]`
 (`List.instOrderBot`), and it is dense as soon as `α` has no least element
 (`List.instDenselyOrdered`); in particular `(List ℚ, <)` is a dense linear order with least
-element `[]`. The parent `l.dropLast` of a nonempty list `l` is definable from the order and the
-lengths: it is the unique list `p` of length `l.length - 1` with `p < l` such that every `z` with
-`p < z < l` has length at least `l.length` (`List.eq_dropLast_iff`). Hence an order isomorphism
-`List α ≃o List β` preserving lengths preserves the parent (`OrderIso.map_dropLast`); an order
-isomorphism `e : α ≃o β` induces one entrywise (`OrderIso.listCongr`).
+element `[]`. The lists strictly between `u` and `u ++ [k]` are the extensions of the lists
+`u ++ [m]` with `m < k` (`List.lt_and_lt_append_singleton_iff`). The parent `l.dropLast` of a
+nonempty list `l` is definable from the order and the lengths: it is the unique list `p` of length
+`l.length - 1` with `p < l` such that every `z` with `p < z < l` has length at least `l.length`
+(`List.eq_dropLast_iff`). Hence an order isomorphism `List α ≃o List β` preserving lengths
+preserves the parent (`OrderIso.map_dropLast`); an order isomorphism `e : α ≃o β` induces one
+entrywise (`OrderIso.listCongr`).
 
 Over a linear order with a top element `⊤`, no word of length at most `m` exceeds `⊤ᵐ`
 (`List.not_replicate_top_lt`, `List.le_replicate_top`), and a word above `⊤ᵐ` is longer and begins
@@ -200,6 +203,26 @@ theorem take_append_lt_of_lt_of_length_le {u v : List α} (h : u < v) {i : ℕ}
         · subst b
           exact Lex.cons (ih huv (by simpa using hvi) (by simpa using hvu))
 
+/-- Truncating two lists at the same length preserves their lexicographic comparison. -/
+theorem take_le_take_of_le {u v : List α} (h : u ≤ v) (i : ℕ) : u.take i ≤ v.take i := by
+  induction i generalizing u v with
+  | zero => simp
+  | succ i ih =>
+    cases u with
+    | nil =>
+      cases v with
+      | nil => exact le_rfl
+      | cons b v => exact le_of_lt (nil_lt_cons _ _)
+    | cons a u =>
+      cases v with
+      | nil => exact absurd h (not_le.mpr (nil_lt_cons a u))
+      | cons b v =>
+        rcases h.lt_or_eq with h | h
+        · rcases cons_lt_cons_iff.mp h with hab | ⟨rfl, huv⟩
+          · exact le_of_lt (Lex.rel hab)
+          · exact cons_le_cons a (ih huv.le)
+        · rw [h]
+
 /-- A prefix is at most the containing list in Mathlib's lexicographic linear order. -/
 theorem IsPrefix.le' {l₁ l₂ : List α} (h : l₁ <+: l₂) : l₁ ≤ l₂ := by
   -- Core and Mathlib list orders have different definitions of ≤; use their lt-or-eq lemmas.
@@ -250,6 +273,24 @@ theorem length_le_of_dropLast_lt_of_lt {l z : List α} (h₁ : l.dropLast < z) (
   · have := append_lt_of_lt_of_not_prefix (l₃ := [l.getLast hl]) h₁ hp
     rw [dropLast_append_getLast hl] at this
     exact absurd (this.trans h₂) (lt_irrefl l)
+
+/-- The lists strictly between `u` and `u ++ [k]` in the lexicographic order are the extensions
+of the lists `u ++ [m]` with `m < k`. -/
+theorem lt_and_lt_append_singleton_iff {u x : List α} {k : α} :
+    u < x ∧ x < u ++ [k] ↔ ∃ m < k, u ++ [m] <+: x := by
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    have hp : u <+: x := by
+      by_contra hp
+      exact lt_asymm h₂ (append_lt_of_lt_of_not_prefix h₁ hp)
+    obtain ⟨_ | ⟨m, z⟩, rfl⟩ := hp
+    · simp at h₁
+    · rw [append_left_lt_iff, cons_lt_cons_iff] at h₂
+      exact ⟨m, by simpa using h₂, z, by simp⟩
+  · rintro ⟨m, hm, z, rfl⟩
+    rw [append_assoc, singleton_append]
+    exact ⟨lt_append_of_ne_nil u (cons_ne_nil m z),
+      (append_left_lt_iff u).2 (cons_lt_cons_of_lt hm)⟩
 
 /-- The parent `l.dropLast` of a nonempty list `l` is definable from the lexicographic order
 and the lengths: it is the unique list `p` of length `l.length - 1` with `p < l` such that every

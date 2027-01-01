@@ -15,14 +15,17 @@ Multiplying an element of `GL n R` by the scalar matrix `Matrix.GeneralLinearGro
 a unit `u` scales its underlying matrix by `u`: on the left over any semiring, and on the right
 over a commutative semiring. Consequently it rescales the congruate `g M gᵀ` of a matrix `M` by `u²`
 (`Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose`), and it does not change the
-conjugate `g⁻¹ M g` (`Matrix.GeneralLinearGroup.mul_scalar_inv_mul_mul_mul_scalar`). The scalar
-matrix of a unit squaring to one is an involution. As a linear automorphism of `n → R`, the
-scalar matrix of `u` is scalar multiplication by `u`
-(`Matrix.GeneralLinearGroup.generalLinearEquiv_toLin_scalar`).
+conjugate `g⁻¹ M g` (`Matrix.GeneralLinearGroup.mul_scalar_inv_mul_mul_mul_scalar`). On vectors,
+`g` carries the action of the scalar multiple `u h` to `u` times the action of `g h g⁻¹`
+(`Matrix.GeneralLinearGroup.mulVec_scalar_mul_mulVec`). The scalar matrix of a unit squaring to one
+is an involution. As a linear automorphism of `n → R`, the scalar matrix of `u` is scalar
+multiplication by `u` (`Matrix.GeneralLinearGroup.generalLinearEquiv_toLin_scalar`).
 
 The determinant of the scalar matrix of `u ^ z` is `u ^ (n z)`, so a valuation with values in `ℤᵐ⁰`
 takes the value `exp (n z a)` at it if it takes the value `exp a` at `u`
 (`Matrix.GeneralLinearGroup.map_det_scalar_zpow`).
+
+Every entry of a scalar matrix belongs to any zero-containing subset that contains the scalar.
 -/
 
 public section
@@ -38,6 +41,13 @@ theorem scalar_val_eq_algebraMap [CommSemiring R] (n : Type*) [Fintype n] [Decid
     (c : Rˣ) : (scalar n c).val = algebraMap R (Matrix n n R) (c : R) := by
   rw [coe_scalar, Matrix.scalar_apply, Algebra.algebraMap_eq_smul_one, Matrix.smul_one_eq_diagonal]
 
+/-- A zero-containing subset that contains the scalar also contains every matrix entry. -/
+theorem coe_scalar_apply_mem {S : Type*} [Semiring R]
+    [SetLike S R] [ZeroMemClass S R] {s : S} {a : Rˣ} (ha : (a : R) ∈ s) (i j : n) :
+    (scalar n a : Matrix n n R) i j ∈ s := by
+  rw [coe_scalar, Matrix.scalar_apply]
+  exact Set.mem_matrix.1 ((Matrix.diagonal_mem_matrix_iff (zero_mem s)).2 fun _ ↦ ha) i j
+
 /-- Left multiplication by the scalar matrix of `u` is scalar multiplication by `u`. -/
 theorem coe_scalar_mul [Semiring R] (u : Rˣ) (g : GL n R) :
     ((scalar n u * g : GL n R) : Matrix n n R) = (u : R) • (g : Matrix n n R) := by
@@ -47,6 +57,14 @@ theorem coe_scalar_mul [Semiring R] (u : Rˣ) (g : GL n R) :
 theorem coe_mul_scalar [CommSemiring R] (g : GL n R) (u : Rˣ) :
     ((g * scalar n u : GL n R) : Matrix n n R) = (u : R) • (g : Matrix n n R) := by
   rw [Units.val_mul, coe_scalar, scalar_apply, smul_eq_mul_diagonal]
+
+/-- Multiplication by `g` carries the action of the scalar multiple `u h` to `u` times the action of
+the conjugate `g h g⁻¹`. -/
+theorem mulVec_scalar_mul_mulVec [CommSemiring R] (g h : GL n R) (u : Rˣ) (v : n → R) :
+    (g : Matrix n n R) *ᵥ (((scalar n u * h : GL n R) : Matrix n n R) *ᵥ v) =
+      (u : R) • (((g * h * g⁻¹ : GL n R) : Matrix n n R) *ᵥ ((g : Matrix n n R) *ᵥ v)) := by
+  rw [coe_scalar_mul, smul_mulVec, mulVec_smul, mulVec_mulVec, mulVec_mulVec, ← Units.val_mul,
+    ← Units.val_mul, inv_mul_cancel_right]
 
 /-- The scalar matrix of a unit squaring to one is its own inverse. -/
 theorem scalar_mul_scalar_eq_one_of_sq_eq_one [Semiring R] {u : Rˣ} (hu : u ^ 2 = 1) :

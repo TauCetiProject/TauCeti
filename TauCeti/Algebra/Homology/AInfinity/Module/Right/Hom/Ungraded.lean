@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # Morphisms of ungraded `A∞` right modules
@@ -133,6 +134,8 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   `TauCeti.UngradedAInfinityRightModuleHom.comp_add`: composition is additive in each argument.
 * `TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap`: the composite of strict
   morphisms is strict.
+* `TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap_eq_id`: strict morphisms
+  along mutually inverse linear maps compose to the identity.
 * `TauCeti.UngradedAInfinityRightModuleHom.comp_map_eq_zero`: the components of a composite of
   morphisms with bounded components are bounded.
 * `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.compRight_map_apply` and
@@ -758,6 +761,27 @@ theorem compMap_zero_right (n : ℕ) :
     compMap ψ (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
       n = 0 := by ext; simp [compMap_apply]
 
+/-- If the maps of `ψ` with algebra inputs vanish, only the map of full arity of `φ` contributes to
+the composite terms of `ψ` after `φ`, followed by `ψ₁`. -/
+theorem compMap_apply_of_map_add_one_eq_zero_left (hψ : ∀ k, ψ (k + 1) = 0) (n : ℕ)
+    (a : Fin n → A) (m : M) : compMap ψ φ n a m = ψ 0 Fin.elim0 (φ n a m) := by
+  rw [compMap_apply, sum_eq_single (Fin.last n) (fun k _ hk => ?_) (by simp)]
+  · exact congr($(multilinearFamily_congr ψ (Nat.sub_self n) fun l =>
+      Fin.elim0 (Fin.cast (Nat.sub_self n) l)) (φ n a m))
+  · have h : ∀ j ≠ 0, ψ j = 0 := fun j hj => Nat.succ_pred_eq_of_ne_zero hj ▸ hψ _
+    rw [h (n - k) (by have := Fin.val_lt_last hk; omega), _root_.zero_apply, LinearMap.zero_apply]
+
+/-- If the maps of `φ` with algebra inputs vanish, only the map of full arity of `ψ` contributes to
+the composite terms of `ψ` after `φ`, evaluated on the image under `φ₁`. -/
+theorem compMap_apply_of_map_add_one_eq_zero_right (hφ : ∀ k, φ (k + 1) = 0) (n : ℕ)
+    (a : Fin n → A) (m : M) : compMap ψ φ n a m = ψ n a (φ 0 Fin.elim0 m) := by
+  rw [compMap_apply, sum_eq_single 0 (fun k _ hk => ?_) (by simp)]
+  · exact congr($(multilinearFamily_congr ψ (Nat.sub_zero n) fun l =>
+      congrArg a (Fin.ext (Nat.zero_add l))) $(congr($(multilinearFamily_congr φ
+        (Fin.val_zero (n + 1)) fun l => Fin.elim0 (Fin.cast (Fin.val_zero (n + 1)) l)) m)))
+  · have h : ∀ j ≠ 0, φ j = 0 := fun j hj => Nat.succ_pred_eq_of_ne_zero hj ▸ hφ _
+    rw [h k (Fin.val_ne_zero_iff.mpr hk), _root_.zero_apply, LinearMap.zero_apply, map_zero]
+
 /-- The composite terms are additive in the family applied last. -/
 theorem compMap_add_left
     (ψ' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] M'')) (n : ℕ) :
@@ -967,26 +991,35 @@ private theorem segOp_comp [CharP R 2] (b : ℕ → A) (i n : ℕ) (m : M) :
       ∑ k ∈ range (n + 1), segOp g.map b (i + k) (n - k) (segOp f.map b i k m) :=
   segOp_compMap g.map f.map b i n m
 
+/-- The components of a composite with a strict morphism applied first are the components evaluated
+at the images under the linear map. -/
+@[simp]
+theorem comp_ofLinearMap_map_apply [CharP R 2] (L : M →ₗ[R] M')
+    (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m)) (n : ℕ) (a : Fin n → A) (m : M) :
+    (g.comp (ofLinearMap Mm Mm' L hL)).map n a m = g.map n a (L m) := by
+  rw [comp_map, compMap_apply_of_map_add_one_eq_zero_right _ _ (ofLinearMap_map_add_one L hL),
+    ofLinearMap_map_zero]
+
 /-- The composite with the identity on the source is the morphism itself. -/
 @[simp]
 theorem comp_id [CharP R 2] : f.comp (id Mm) = f := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp f (id Mm) b 0 n m).trans ?_
-  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
-  simp [segOp]
+  exact comp_ofLinearMap_map_apply f LinearMap.id (fun _ _ _ => rfl) n a m
+
+/-- The components of a composite with a strict morphism applied last are the images of the
+components under the linear map. -/
+@[simp]
+theorem ofLinearMap_comp_map_apply [CharP R 2] (L : M' →ₗ[R] M'')
+    (hL : ∀ n a m, L (Mm'.act n a m) = Mm''.act n a (L m)) (n : ℕ) (a : Fin n → A) (m : M) :
+    ((ofLinearMap Mm' Mm'' L hL).comp f).map n a m = L (f.map n a m) := by
+  rw [comp_map, compMap_apply_of_map_add_one_eq_zero_left _ _ (ofLinearMap_map_add_one L hL),
+    ofLinearMap_map_zero]
 
 /-- The composite with the identity on the target is the morphism itself. -/
 @[simp]
 theorem id_comp [CharP R 2] : (id Mm'').comp g = g := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp (id Mm'') g b 0 n m).trans ?_
-  rw [sum_range_succ, sum_eq_zero fun k hk => ?_, zero_add, Nat.sub_self]
-  · simp [segOp]
-  · obtain ⟨j, hj⟩ : ∃ j, n - k = j + 1 := ⟨n - k - 1, by have := mem_range.mp hk; omega⟩
-    rw [hj]
-    simp [segOp]
+  exact ofLinearMap_comp_map_apply g LinearMap.id (fun _ _ _ => rfl) n a m
 
 /-- The composite of strict morphisms is the strict morphism of the composite linear map. -/
 @[simp]
@@ -996,10 +1029,17 @@ theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' �
     (ofLinearMap Mm' Mm'' L' hL').comp (ofLinearMap Mm Mm' L hL) =
       ofLinearMap Mm Mm'' (L' ∘ₗ L) fun n a m => by simp only [LinearMap.comp_apply, hL, hL'] := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp _ _ b 0 n m).trans ?_
-  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
-  cases n <;> simp [segOp]
+  rw [ofLinearMap_comp_map_apply]
+  cases n <;> simp
+
+/-- Strict morphisms along mutually inverse linear maps compose to the identity. -/
+theorem ofLinearMap_comp_ofLinearMap_eq_id [CharP R 2] {L : M →ₗ[R] M'} {L' : M' →ₗ[R] M}
+    (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m))
+    (hL' : ∀ n a m, L' (Mm'.act n a m) = Mm.act n a (L' m)) (h : ∀ m, L' (L m) = m) :
+    (ofLinearMap Mm' Mm L' hL').comp (ofLinearMap Mm Mm' L hL) = id Mm := by
+  rw [ofLinearMap_comp_ofLinearMap, id_eq_ofLinearMap]
+  congr
+  exact LinearMap.ext h
 
 /-- Composition of morphisms is associative. -/
 @[simp]
@@ -1335,6 +1375,17 @@ theorem toUngradedAInfinityRightModuleHom_map_add_one [CharP R 2]
     (g : M →ₗ[Aᵐᵒᵖ] M') (hg : ∀ m, g (dM m) = dM' (g m)) (n : ℕ) :
     (toUngradedAInfinityRightModuleHom hM hM' g hg).map (n + 1) = 0 :=
   (rfl)
+
+/-- The components of a morphism followed by a chain map `g` of differential modules are the images
+of its components under `g`. -/
+@[simp]
+theorem toUngradedAInfinityRightModuleHom_comp_map_apply [CharP R 2] {L : Type*} [AddCommGroup L]
+    [Module R L] {Lm : UngradedAInfinityRightModule d L} (hM : IsUngradedDGRightModule d dM)
+    (hM' : IsUngradedDGRightModule d dM') (g : M →ₗ[Aᵐᵒᵖ] M') (hg : ∀ m, g (dM m) = dM' (g m))
+    (f : UngradedAInfinityRightModuleHom Lm hM.toUngradedAInfinityRightModule) (n : ℕ)
+    (a : Fin n → A) (x : L) :
+    ((toUngradedAInfinityRightModuleHom hM hM' g hg).comp f).map n a x = g (f.map n a x) :=
+  UngradedAInfinityRightModuleHom.ofLinearMap_comp_map_apply f (g.restrictScalars R) _ n a x
 
 /-- A chain map of differential modules, viewed as a morphism of `A∞` modules, is strictly unital
 for every family of elements of the algebra. -/

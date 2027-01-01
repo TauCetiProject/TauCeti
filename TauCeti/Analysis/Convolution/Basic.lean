@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -100,6 +101,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.convolution_lsmul_comp_neg_apply_zero`: convolving with the reflection
   `t ↦ f (-t)` and evaluating at `0` gives the pairing `∫ L (f t) (g t)`, and `∫ f • g` for
   scalar `f`.
+* `MeasureTheory.integral_integral_Ioi_comp_add`: the product of two integrals over `(0, ∞)` as an
+  iterated integral in the difference of the two variables.
 * `MeasureTheory.norm_convolution_le_integral_norm_mul_of_ae_norm_le`,
   `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le`,
   `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
@@ -138,6 +141,11 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.tendsto_max_convolution_lsmul_of_upperSemicontinuousAt`: the minimum (maximum) of
   the mollification and the function converges to the value at a point of lower (upper)
   semicontinuity.
+* `MeasureTheory.convolution_indicator` and `MeasureTheory.convolutionExistsAt_indicator_iff`
+  express convolution of two zero extensions and its existence at `x` by integration and
+  integrability on the null-measurable set of `y ∈ s` with `x - y ∈ t`.
+* `MeasureTheory.convolution_restrict_indicator` gives the same integral for a restricted
+  measure and a single zero extension, even when the restricting set is arbitrary.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
 * `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
@@ -199,6 +207,55 @@ open MeasureTheory
 open scoped Convolution ENNReal
 
 namespace MeasureTheory
+
+section Indicator
+
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [Sub G]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {L : E →L[𝕜] E' →L[𝕜] F}
+  {s t : Set G} {f : G → E} {g : G → E'}
+
+private theorem convolution_indicator_integrand (x y : G) :
+    L (s.indicator f y) (t.indicator g (x - y)) =
+      (s ∩ (fun z ↦ x - z) ⁻¹' t).indicator (fun z ↦ L (f z) (g (x - z))) y := by
+  rw [← Set.indicator_comp_right (fun z ↦ x - z),
+    Set.inter_indicator_map₂ (op := fun a b ↦ L a b) (by simp) (by simp)]
+  rfl
+
+variable [MeasurableSpace G] {μ : Measure G} {x : G}
+
+/-- Convolution of two zero extensions exists at `x` exactly when the bilinear integrand
+is integrable on the null-measurable domain where both inputs lie in their respective sets. -/
+theorem convolutionExistsAt_indicator_iff
+    (hm : NullMeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t) μ) :
+    ConvolutionExistsAt (s.indicator f) (t.indicator g) x L μ ↔
+      IntegrableOn (fun y ↦ L (f y) (g (x - y))) (s ∩ (fun y ↦ x - y) ⁻¹' t) μ := by
+  rw [ConvolutionExistsAt, ← integrable_indicator_iff₀ hm]
+  simp_rw [convolution_indicator_integrand]
+
+/-- For any measure, convolution of two zero extensions integrates the bilinear integrand
+over the null-measurable set of `y ∈ s` with `x - y ∈ t`. -/
+theorem convolution_indicator [NormedSpace ℝ F]
+    (hm : NullMeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t) μ) :
+    (s.indicator f ⋆[L, μ] t.indicator g) x =
+      ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
+  rw [convolution_def, ← integral_indicator₀ hm]
+  exact integral_congr_ae (.of_forall (convolution_indicator_integrand x))
+
+/-- Restricting the convolution measure to an arbitrary set `s` and extending the second
+factor by zero outside `t` restricts integration to the points of `s` with `x - y ∈ t`.
+Only the reflected translate of `t` needs to be null-measurable on `s`. -/
+theorem convolution_restrict_indicator [NormedSpace ℝ F]
+    (ht : NullMeasurableSet ((fun y ↦ x - y) ⁻¹' t) (μ.restrict s)) :
+    (f ⋆[L, μ.restrict s] t.indicator g) x =
+      ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
+  rw [convolution_def, Set.inter_comm, ← Measure.restrict_restrict₀ ht, ← integral_indicator₀ ht]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [← Set.indicator_comp_right (fun z ↦ x - z), map_indicator]
+  rfl
+
+end Indicator
 
 variable {G E E' F : Type*} {f : G → E} {g : G → E'} {M : ℝ}
 
@@ -1025,28 +1082,34 @@ theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
 
 end MeanZero
 
-variable {𝕜 G E E' F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [SeminormedAddCommGroup G]
-  [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] {μ : Measure G}
-  [μ.IsAddLeftInvariant] [SFinite μ]
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [SeminormedAddGroup G]
+  [MeasurableSpace G] {μ : Measure G}
 
 /-- **Convolution with a kernel of integral zero.** If `f` is integrable with `∫ f = 0` and
-supported in `ball 0 R`, and `g` stays within `w` of `g x₀` on `ball x₀ R`, then
+supported in `ball 0 R`, and `g` stays within `w` of some `z₀` on `ball x₀ R`, then
 `‖(f ⋆ g) x₀‖ ≤ ‖L‖ (∫ ‖f‖) w`. Only the oscillation of `g` near `x₀` enters, not its size:
 applied to the derivatives of a mollifier, this bounds the derivatives of a mollification by the
 local oscillation of the mollified function. -/
 theorem norm_convolution_le_of_integral_eq_zero (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E}
-    {g : G → E'} {x₀ : G} {R w : ℝ} (hw : 0 ≤ w) (hif : Integrable f μ)
+    {g : G → E'} {x₀ : G} {z₀ : E'} {R w : ℝ} (hif : Integrable f μ)
     (hf0 : ∫ t, f t ∂μ = 0) (hf : Function.support f ⊆ Metric.ball 0 R)
-    (hmg : AEStronglyMeasurable g μ) (hg : ∀ x ∈ Metric.ball x₀ R, dist (g x) (g x₀) ≤ w) :
+    (hg : ∀ x ∈ Metric.ball x₀ R, dist (g x) z₀ ≤ w) :
     ‖(f ⋆[L, μ] g) x₀‖ ≤ (‖L‖ * ∫ t, ‖f t‖ ∂μ) * w := by
-  have h0 : ∫ t, L (f t) (g x₀) ∂μ = 0 := by
-    by_cases hF : CompleteSpace F
-    · simpa only [ContinuousLinearMap.flip_apply, hf0, map_zero] using
-        (L.flip (g x₀)).integral_comp_comm hif
-    · exact integral_of_not_completeSpace hF
-  simpa only [h0, dist_zero_right] using dist_convolution_le' L hw hif hf hmg hg
+  rw [convolution_def]
+  rw [← (((L.flip z₀ : E →+ F)).toRealLinearMap
+    (L.flip z₀).continuous).integral_sub_comp_of_integral_eq_zero hif hf0
+    (fun t ↦ L (f t) (g (x₀ - t)))]
+  simp only [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass,
+    ContinuousLinearMap.flip_apply, ← map_sub]
+  rw [← integral_const_mul, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le ((hif.norm.const_mul _).mul_const _) (.of_forall fun t ↦ ?_)
+  by_cases ht : f t = 0
+  · simp [ht]
+  have hmem : x₀ - t ∈ Metric.ball x₀ R := by
+    simpa [dist_comm _ x₀, dist_eq_norm_neg_add, sub_eq_add_neg] using hf ht
+  exact L.le_of_opNorm₂_le_of_le le_rfl le_rfl ((dist_eq_norm _ _).symm.trans_le (hg _ hmem))
 
 end ZeroIntegral
 
@@ -1134,6 +1197,36 @@ theorem convolution_lsmul_comp_neg_apply_zero (f : G → 𝕜) (g : G → F) :
   convolution_comp_neg_apply_zero _ f g
 
 end Reflection
+
+section HalfLine
+
+open Set
+
+variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E'] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- The product of two integrals over `(0, ∞)`, in the difference `u = s - r` of the two variables:
+`∫ u, ∫_{r > 0, u + r > 0} L (f r) (g (u + r)) dr du = L (∫_{r > 0} f r dr) (∫_{s > 0} g s ds)`.
+(Compare `MeasureTheory.integral_posConvolution`, which uses the sum `r + s`.) -/
+theorem integral_integral_Ioi_comp_add (L : E →L[ℝ] E' →L[ℝ] F) {f : ℝ → E} {g : ℝ → E'}
+    (hf : IntegrableOn f (Ioi 0)) (hg : IntegrableOn g (Ioi 0)) :
+    ∫ u, ∫ r in Ioi (max 0 (-u)), L (f r) (g (u + r)) =
+      L (∫ r in Ioi 0, f r) (∫ s in Ioi 0, g s) := by
+  have h := integral_convolution (μ := volume) (ν := volume) L
+    ((integrable_indicator_iff measurableSet_Ioi).2 hf).comp_neg
+    ((integrable_indicator_iff measurableSet_Ioi).2 hg)
+  rw [integral_neg_eq_self fun r ↦ (Ioi (0 : ℝ)).indicator f r,
+    integral_indicator measurableSet_Ioi, integral_indicator measurableSet_Ioi] at h
+  rw [← h]
+  refine (integral_congr_ae (.of_forall fun u ↦ ?_)).symm
+  simp only [convolution_def]
+  rw [← integral_neg_eq_self, ← integral_indicator measurableSet_Ioi]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  by_cases hr : 0 < r <;> by_cases hu : 0 < u + r <;>
+    simp [hr, hu, neg_lt_iff_pos_add']
+
+end HalfLine
 
 section Prod
 

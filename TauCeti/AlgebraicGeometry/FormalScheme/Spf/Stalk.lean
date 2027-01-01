@@ -59,11 +59,18 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
 * `TauCeti.FormalScheme.Spf.flat_localizationToStalk`: the map `A_𝔭 → O_{Spf A, p}` is flat.
 * `TauCeti.FormalScheme.Spf.faithfullyFlat_localizationToStalk`: for noetherian `A`, the map
   `A_𝔭 → O_{Spf A, p}` is faithfully flat.
+* `TauCeti.FormalScheme.Spf.subsingleton_iff_forall_subsingleton_stalk_tensorProduct`,
+  `TauCeti.FormalScheme.Spf.flat_iff_forall_flat_stalk_tensorProduct`: for noetherian `A`, an
+  `A`-module `M` is zero, respectively flat, if and only if all the modules `O_{Spf A, p} ⊗_A M`
+  are.
 * `TauCeti.FormalScheme.Spf.map_maximalIdeal_localizationToStalk`: the maximal ideal of `A_𝔭`
   generates the maximal ideal of the stalk.
 * `TauCeti.FormalScheme.Spf.germ_topSectionsIso_inv`: the germ at `p` of the global section given
   by `a ∈ A` is the image of `a`; for noetherian `A` it is a nonzerodivisor exactly when the image
   of `a` in `A_𝔭` is (`germ_topSectionsIso_inv_mem_nonZeroDivisors_iff`).
+* `TauCeti.FormalScheme.Spf.exists_stalkMap_germ_eq_germ_topSectionsIso_inv`: along a morphism
+  `Spf A ⟶ X` with image in `U`, a section over `U` pulls back to the global section given by some
+  `a ∈ A`.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk`: the stalk `O_{Spf A, p}` and `A_𝔭` have the same
   Krull dimension.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk_eq_height`: the stalk `O_{Spf A, p}` has Krull
@@ -86,7 +93,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits IsLocalRing
+open CategoryTheory Limits IsLocalRing TensorProduct TopologicalSpace Opposite AlgebraicGeometry
 
 namespace TauCeti.FormalScheme.Spf
 
@@ -324,6 +331,20 @@ theorem germ_topSectionsIso_inv (a : A) :
   ((localizationToStalk_algebraMap p ⊥ a).trans
     (germ_basicOpenSectionsIso_inv_algebraMap ⊥ a)).symm
 
+/-- Let `f : Spf A ⟶ X` be a morphism with image in an open subset `U`. A section `t` of the
+structure sheaf of `X` over `U` pulls back to the global section of `Spf A` given by some `a ∈ A`:
+the map of local rings at every point `q` sends the germ of `t` to that of `a`. -/
+theorem exists_stalkMap_germ_eq_germ_topSectionsIso_inv {X : LocallyRingedSpace.{u}}
+    (f : Spf A ⟶ X) {U : Opens X} (hU : ∀ q, f.base q ∈ U) (t : X.presheaf.obj (op U)) :
+    ∃ a : A, ∀ q, f.stalkMap q (X.presheaf.germ U (f.base q) (hU q) t) =
+      (Spf A).presheaf.germ ⊤ q trivial ((topSectionsIso A).inv a) := by
+  have hle : ⊤ ≤ (Opens.map f.base).obj U := fun q _ ↦ hU q
+  refine ⟨(topSectionsIso A).hom ((Spf A).presheaf.map (homOfLE hle).op (f.c.app (op U) t)),
+    fun q ↦ ?_⟩
+  rw [Iso.hom_inv_id_apply]
+  exact (LocallyRingedSpace.stalkMap_germ_apply f U q (hU q) t).trans
+    (TopCat.Presheaf.germ_res_apply (Spf A).presheaf (homOfLE hle) q trivial _).symm
+
 /-- The stalks of the formal spectrum of a noetherian adic ring are noetherian (EGA I, Ch. 0,
 7.6.17; Ch. I, 10.1.6). -/
 instance isNoetherianRing_stalk [IsNoetherianRing A] :
@@ -385,14 +406,71 @@ theorem faithfullyFlat_localizationToStalk [IsNoetherianRing A] :
     ((Spf A).presheaf.stalk p)) := isLocalHom_localizationToStalk p
   Module.FaithfullyFlat.of_flat_of_isLocalHom
 
+private theorem faithfullyFlat_localizationToStalkAlgebra [IsNoetherianRing A] :
+    Module.FaithfullyFlat (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
+      ((Spf A).presheaf.stalk p) :=
+  RingHom.faithfullyFlat_algebraMap_iff.mp (faithfullyFlat_localizationToStalk p)
+
+private theorem isScalarTower_localizationToStalkAlgebra :
+    IsScalarTower A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
+      ((Spf A).presheaf.stalk p) :=
+  .of_algebraMap_eq (algebraMap_stalk p)
+
+attribute [local instance] faithfullyFlat_localizationToStalkAlgebra
+  isScalarTower_localizationToStalkAlgebra
+
+/-- The base change `𝒪_{Spf A, p} ⊗_A M` is zero if and only if `A_𝔭 ⊗_A M` is. -/
+private theorem subsingleton_stalk_tensorProduct_iff [IsNoetherianRing A]
+    {M : Type*} [AddCommGroup M] [Module A M] :
+    Subsingleton ((Spf A).presheaf.stalk p ⊗[A] M) ↔
+      Subsingleton (Localization.AtPrime (p : PrimeSpectrum A).asIdeal ⊗[A] M) :=
+  (AlgebraTensorModule.cancelBaseChange A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
+    ((Spf A).presheaf.stalk p) ((Spf A).presheaf.stalk p) M).subsingleton_congr.symm.trans
+      (Module.FaithfullyFlat.subsingleton_tensorProduct_iff_right _ _)
+
+/-- If the base change `𝒪_{Spf A, p} ⊗_A M` is flat over `𝒪_{Spf A, p}`, then `A_𝔭 ⊗_A M` is flat
+over `A`. -/
+private theorem flat_localization_tensorProduct [IsNoetherianRing A]
+    {M : Type*} [AddCommGroup M] [Module A M]
+    (h : Module.Flat ((Spf A).presheaf.stalk p) ((Spf A).presheaf.stalk p ⊗[A] M)) :
+    Module.Flat A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal ⊗[A] M) := by
+  let P := (p : PrimeSpectrum A).asIdeal
+  let S := (Spf A).presheaf.stalk p
+  have : Module.Flat S (S ⊗[Localization.AtPrime P] (Localization.AtPrime P ⊗[A] M)) :=
+    .of_linearEquiv (AlgebraTensorModule.cancelBaseChange A (Localization.AtPrime P) S S M)
+  have := Module.Flat.of_flat_tensorProduct (Localization.AtPrime P)
+    (Localization.AtPrime P ⊗[A] M) S
+  exact (Module.flat_iff_of_isLocalization (Localization.AtPrime P) P.primeCompl _).mp this
+
+/-- A module `M` over a noetherian adic ring `A` is zero if and only if `𝒪_{Spf A, p} ⊗_A M` is zero
+for every point `p` of `Spf A`. Only the open primes of `A` are needed, because they include the
+maximal ideals. -/
+theorem subsingleton_iff_forall_subsingleton_stalk_tensorProduct [IsNoetherianRing A]
+    {M : Type*} [AddCommGroup M] [Module A M] :
+    Subsingleton M ↔ ∀ p : carrier A, Subsingleton ((Spf A).presheaf.stalk p ⊗[A] M) :=
+  ⟨fun _ _ ↦ inferInstance, fun h ↦
+    Module.subsingleton_of_localization_maximal (R := A) (fun m _ ↦ Localization.AtPrime m ⊗[A] M)
+      (fun m _ ↦ TensorProduct.mk A (Localization.AtPrime m) M 1) fun m _ ↦
+        (subsingleton_stalk_tensorProduct_iff (pointOfIsMaximal m)).mp (h _)⟩
+
+/-- A module `M` over a noetherian adic ring `A` is flat if and only if `𝒪_{Spf A, p} ⊗_A M` is flat
+over `𝒪_{Spf A, p}` for every point `p` of `Spf A`. Only the open primes of `A` are needed, because
+they include the maximal ideals. -/
+theorem flat_iff_forall_flat_stalk_tensorProduct [IsNoetherianRing A]
+    {M : Type*} [AddCommGroup M] [Module A M] :
+    Module.Flat A M ↔ ∀ p : carrier A, Module.Flat ((Spf A).presheaf.stalk p)
+      ((Spf A).presheaf.stalk p ⊗[A] M) :=
+  ⟨fun _ _ ↦ inferInstance, fun h ↦
+    Module.flat_of_isLocalized_maximal A M (fun m _ ↦ Localization.AtPrime m ⊗[A] M)
+      (fun m _ ↦ TensorProduct.mk A (Localization.AtPrime m) M 1) fun m _ ↦
+        flat_localization_tensorProduct (pointOfIsMaximal m) (h _)⟩
+
 /-- For a noetherian adic ring `A`, the germ at `p` of the global section of `Spf A` given by an
 element `a` of `A` is a nonzerodivisor exactly when the image of `a` in `A_𝔭` is. -/
 theorem germ_topSectionsIso_inv_mem_nonZeroDivisors_iff [IsNoetherianRing A] {a : A} :
     (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) ∈
         nonZeroDivisors ↑((Spf A).presheaf.stalk p) ↔
       algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) a ∈ nonZeroDivisors _ := by
-  have : Module.FaithfullyFlat (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
-      ((Spf A).presheaf.stalk p) := faithfullyFlat_localizationToStalk p
   rw [germ_topSectionsIso_inv, ← isSMulRegular_iff_mem_nonZeroDivisors,
     ← isSMulRegular_iff_mem_nonZeroDivisors]
   exact (IsBaseChange.linearMap _ _).isSMulRegular_algebraMap_iff_of_faithfullyFlat _

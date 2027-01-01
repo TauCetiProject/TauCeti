@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TwistedReduction
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Bruhat
 import TauCeti.Analysis.Convex.Polyhedron.Displacement
 import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.AffineSpace.Displacement
 import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.UniqueScale
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Stabilizer
 import TauCeti.LinearAlgebra.RootSystem.Weyl.CorootForm
 
 /-!
@@ -33,8 +34,21 @@ displacement among all points of `N` (`RootPairing.corootForm_apply_sub_self_le`
 and `δⁿ = 1`, then `h p - p = x / n` is the Newton point of `g`
 (`RootPairing.nsmul_apply_sub_eq_of_twistedNorm_eq_constVAdd`).
 
-When `f` is `σ`-straight, all steps preserve the length and `g` is `σ`-straight
-(`RootPairing.Base.exists_isStraight_linear_apply_sub_eq`).
+One can also arrange that no wall of the alcove through `p` separates `h p` from the alcove
+(`RootPairing.Base.exists_twistedReduces_affineSimpleRoot_apply_nonneg`). The second half of the
+theorem, in `TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.StraightFiniteParabolic`, starts
+from such a pair of `g` and `p`.
+
+Every reduction of a `σ`-straight element is `σ`-straight
+(`RootPairing.Base.isStraight_of_twistedReduces`). So when `f` is `σ`-straight, all steps preserve
+the length and `g` is `σ`-straight (`RootPairing.Base.exists_isStraight_linear_apply_sub_eq`).
+
+The reduction is compatible with the Bruhat order. Let `v ≤ w`, and let `s` be an affine simple
+reflection for which `s w σ(s)⁻¹` is not longer than `w`. Then `v` reduces to an element below
+`s w σ(s)⁻¹` if this has the length of `w`
+(`RootPairing.Base.ExtendedAffineBruhatLE.exists_twistedReduces_of_length_eq`), and to an element
+below `s w` if it is shorter
+(`RootPairing.Base.ExtendedAffineBruhatLE.exists_twistedReduces_of_length_lt`).
 
 ## Implementation notes
 
@@ -164,6 +178,76 @@ theorem extendedAffineLength_twistedConj_le (hδ : δ ∈ b.basedAut)
       (by rwa [hg'])).trans_eq ?_
     rw [b.extendedAffineLength_conjExtendedAffineWeylGroup (inv_mem hδ), extendedAffineLength_inv]
 
+/-! ### Bruhat order and twisted conjugation by an affine simple reflection -/
+
+section Bruhat
+
+variable {b} {v w : P.extendedAffineWeylGroup}
+
+omit [Archimedean R] in
+/-- The twisted conjugate `s v σ(s)⁻¹` by `s = sₖ` is `s v t` for an affine simple reflection
+`t`. -/
+private lemma exists_twistedConj_eq_simple_mul_mul_simple (hδ : δ ∈ b.basedAut)
+    (k : Option b.support) :
+    ∃ l, ∀ v, b.extendedAffineSimple k * v *
+      ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹ =
+        b.extendedAffineSimple k * v * b.extendedAffineSimple l :=
+  ⟨k.map (b.basedAutSupportPerm ⟨δ, hδ⟩), fun v ↦ by
+    rw [MulEquiv.coe_toMonoidHom, b.conjExtendedAffineWeylGroup_extendedAffineSimple hδ,
+      inv_extendedAffineSimple]⟩
+
+/-- **Bruhat order and cyclic shifts.** Let `σ` be the conjugation by a based automorphism `δ`, and
+let `s` be an affine simple reflection with `ℓ(s w σ(s)⁻¹) = ℓ(w)`. If `v ≤ w`, then `v` reduces to
+some `v' ≤ s w σ(s)⁻¹`. -/
+theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_eq (hδ : δ ∈ b.basedAut)
+    (h : b.ExtendedAffineBruhatLE v w) {k : Option b.support}
+    (hw : b.extendedAffineLength (b.extendedAffineSimple k * w *
+      ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹) =
+        b.extendedAffineLength w) :
+    ∃ v', (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
+        b.extendedAffineSimple v v' ∧
+      b.ExtendedAffineBruhatLE v' (b.extendedAffineSimple k * w *
+        ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹) := by
+  obtain ⟨l, hl⟩ := exists_twistedConj_eq_simple_mul_mul_simple hδ k
+  rw [hl] at hw ⊢
+  rcases h.extendedAffineBruhatLE_or_mul_mul_of_length_eq hw with h | ⟨hv, h⟩
+  · exact ⟨v, .refl v, h⟩
+  · rw [← hl v] at hv h
+    exact ⟨_, (MonoidHom.TwistedReduces.refl v).conj k hv, h⟩
+
+/-- Let `σ` be the conjugation by a based automorphism `δ`, and let `s` be an affine simple
+reflection with `ℓ(s w σ(s)⁻¹) < ℓ(w)`. If `v ≤ w`, then `v` reduces to some `v' ≤ s w`. -/
+theorem ExtendedAffineBruhatLE.exists_twistedReduces_of_length_lt (hδ : δ ∈ b.basedAut)
+    (h : b.ExtendedAffineBruhatLE v w) {k : Option b.support}
+    (hw : b.extendedAffineLength (b.extendedAffineSimple k * w *
+      ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹) <
+        b.extendedAffineLength w) :
+    ∃ v', (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
+        b.extendedAffineSimple v v' ∧
+      b.ExtendedAffineBruhatLE v' (b.extendedAffineSimple k * w) := by
+  obtain ⟨l, hl⟩ := exists_twistedConj_eq_simple_mul_mul_simple hδ k
+  rw [hl] at hw
+  rcases h.extendedAffineBruhatLE_or_mul_mul_of_length_lt hw with h | ⟨hv, h⟩
+  · exact ⟨v, .refl v, h⟩
+  · rw [← hl v] at hv h
+    exact ⟨_, (MonoidHom.TwistedReduces.refl v).conj k hv, h⟩
+
+/-- If `s w σ(s)⁻¹` is shorter than `w`, for an affine simple reflection `s` and the conjugation `σ`
+by a based automorphism, then `s w` is shorter than `w`. -/
+theorem extendedAffineLength_extendedAffineSimple_mul_lt_of_twistedConj_lt
+    (hδ : δ ∈ b.basedAut) {k : Option b.support}
+    (hw : b.extendedAffineLength (b.extendedAffineSimple k * w *
+      ((P.conjExtendedAffineWeylGroup δ).toMonoidHom (b.extendedAffineSimple k))⁻¹) <
+        b.extendedAffineLength w) :
+    b.extendedAffineLength (b.extendedAffineSimple k * w) < b.extendedAffineLength w := by
+  obtain ⟨l, hl⟩ := exists_twistedConj_eq_simple_mul_mul_simple hδ k
+  rw [hl] at hw
+  have := b.extendedAffineLength_extendedAffineSimple_mul w k
+  have := b.extendedAffineLength_mul_extendedAffineSimple (b.extendedAffineSimple k * w) l
+  omega
+
+end Bruhat
+
 /-! ### Reduction to minimal displacement -/
 
 /-- **Reduction to minimal displacement.** Let `δ` be a based automorphism and `σ` the conjugation
@@ -222,6 +306,69 @@ theorem exists_twistedReduces_linear_apply_sub_eq (hδ : δ ∈ b.basedAut)
       exact corootForm_linear_mul_coweightAffineHom g δ x x) hconj
   exact ⟨g, hg, p, hC ▸ hp, hgp⟩
 
+/-- **Reduction to a point of minimal displacement whose image is not beyond a wall.** In
+`exists_twistedReduces_linear_apply_sub_eq` the element `g` and the point `p` can be chosen such
+that moreover every affine simple root vanishing at `p` is nonnegative at `h p`, for `h = g ∘ δ`.
+Thus `h p` lies in the cone with apex `p` generated by the closed fundamental alcove. -/
+theorem exists_twistedReduces_affineSimpleRoot_apply_nonneg (hδ : δ ∈ b.basedAut)
+    (f : P.extendedAffineWeylGroup) :
+    ∃ g, (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
+        b.extendedAffineSimple f g ∧
+      ∃ p ∈ closedFundamentalAlcove P b, (g.val * P.coweightAffineHom δ).linear
+          ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p ∧
+        ∀ k, b.affineSimpleRoot k p = 0 →
+          0 ≤ b.affineSimpleRoot k ((g.val * P.coweightAffineHom δ) p) := by
+  have := Fintype.ofFinite ι
+  obtain ⟨g₀, hg₀, p, hp, hv₀⟩ := b.exists_twistedReduces_linear_apply_sub_eq hδ f
+  obtain ⟨z, hz⟩ := fundamentalAlcove_nonempty b
+  set D := P.coweightAffineHom δ
+  -- Among the reductions of `f` for which `p` has the required displacement, take `g` with `h p`
+  -- closest to a point `z` of the fundamental alcove.
+  let S : Set P.extendedAffineWeylGroup :=
+    {g | (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
+        b.extendedAffineSimple f g ∧ (g.val * D).linear ((g.val * D) p - p) = (g.val * D) p - p}
+  obtain ⟨g, ⟨hg, hv⟩, hmin⟩ := exists_min_image S
+    (fun g ↦ P.CorootForm ((g.val * D) p - z) ((g.val * D) p - z))
+    ((b.finite_setOf_extendedAffineLength_le _).subset fun _ hg ↦ hg.1.length_le) ⟨g₀, hg₀, hv₀⟩
+  refine ⟨g, hg, p, hp, hv, fun k hk ↦ not_lt.mp fun hneg ↦ ?_⟩
+  -- Otherwise conjugation by the reflection `s` in the wall `aₖ = 0`, which contains `p`, replaces
+  -- `h p` by `s (h p)`, and this is closer to `z`.
+  set s := b.affineSimpleReflection k
+  have hval : (b.extendedAffineSimple k * g * ((P.conjExtendedAffineWeylGroup δ).toMonoidHom
+      (b.extendedAffineSimple k))⁻¹).val * D = s * (g.val * D) * s⁻¹ := by simp [D, s, mul_assoc]
+  have hsp : s p = p := by simp [s, affineSimpleReflection_apply, hk]
+  have happ : (s * (g.val * D) * s⁻¹) p = s ((g.val * D) p) := by
+    have hsp' : s⁻¹ p = p := by rw [AffineEquiv.inv_def, AffineEquiv.symm_apply_eq, hsp]
+    simp only [AffineEquiv.coe_mul, Function.comp_apply, hsp']
+  have hle := hmin _ ⟨hg.conj k (b.extendedAffineLength_twistedConj_le hδ g hp (.inl hneg)), by
+    have hs : s ((g.val * D) p) - p = s.linear ((g.val * D) p - p) := by
+      simpa only [hsp, happ, vsub_eq_sub] using s.conj_apply_vsub_self (g.val * D) p
+    have hlin (v : N) : (s * (g.val * D) * s⁻¹).linear (s.linear v) =
+        s.linear ((g.val * D).linear v) := by simp [AffineEquiv.linear_mul, AffineEquiv.inv_def]
+    rw [hval, happ, hs, hlin, hv]⟩
+  simp only [hval, happ, s] at hle
+  have hdist := P.two_mul_corootForm_affineCoreflection_sub (b.affineSimpleRootIndex k)
+    (-b.affineSimpleRoot k 0) ((g.val * D) p) z
+  rw [← affineSimpleReflection_eq_affineCoreflection, sub_neg_eq_add, sub_neg_eq_add,
+    ← affineSimpleRoot_eq_root'_add, ← affineSimpleRoot_eq_root'_add] at hdist
+  -- The coroots and the coroot form are by definition the roots and the root form of `P.flip`.
+  have hpos : 0 < P.CorootForm (P.coroot (b.affineSimpleRootIndex k))
+      (P.coroot (b.affineSimpleRootIndex k)) := P.flip.rootForm_posDef _ (P.flip.ne_zero _)
+  have := mul_neg_of_pos_of_neg hpos (mul_neg_of_neg_of_pos hneg
+    ((mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos b).mp hz k))
+  linarith
+
+variable {b} in
+/-- **A reduction of a straight element of the extended affine Weyl group is straight**, for the
+conjugation by a based automorphism `δ`. -/
+theorem isStraight_of_twistedReduces (hδ : δ ∈ b.basedAut) {f g : P.extendedAffineWeylGroup}
+    (hf : (P.conjExtendedAffineWeylGroup δ).toMonoidHom.IsStraight b.extendedAffineLength f)
+    (hfg : (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
+      b.extendedAffineSimple f g) :
+    (P.conjExtendedAffineWeylGroup δ).toMonoidHom.IsStraight b.extendedAffineLength g :=
+  hf.of_twistedReduces b.extendedAffineLength_mul_le
+    (fun f ↦ (b.extendedAffineLength_conjExtendedAffineWeylGroup hδ f).le) hfg
+
 /-- **A `σ`-straight element reduces, by `σ`-conjugations with affine simple reflections that
 preserve the length, to a `σ`-straight element `g` such that the linear part of `h = g ∘ δ` fixes
 the displacement `h p - p` of a point `p` of the closed fundamental alcove.** Here `δ` is a based
@@ -234,11 +381,9 @@ theorem exists_isStraight_linear_apply_sub_eq (hδ : δ ∈ b.basedAut) {f : P.e
       ∃ p ∈ closedFundamentalAlcove P b, (g.val * P.coweightAffineHom δ).linear
         ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p := by
   obtain ⟨g, hfg, hg⟩ := b.exists_twistedReduces_linear_apply_sub_eq hδ f
-  have hσ f : b.extendedAffineLength ((P.conjExtendedAffineWeylGroup δ).toMonoidHom f) ≤
-      b.extendedAffineLength f := by
-    rw [MulEquiv.coe_toMonoidHom, b.extendedAffineLength_conjExtendedAffineWeylGroup hδ]
-  exact ⟨g, hfg, hf.length_eq_of_twistedReduces b.extendedAffineLength_mul_le hσ hfg,
-    hf.of_twistedReduces b.extendedAffineLength_mul_le hσ hfg, hg⟩
+  exact ⟨g, hfg, hf.length_eq_of_twistedReduces b.extendedAffineLength_mul_le
+    (fun f ↦ (b.extendedAffineLength_conjExtendedAffineWeylGroup hδ f).le) hfg,
+    isStraight_of_twistedReduces hδ hf hfg, hg⟩
 
 end Base
 

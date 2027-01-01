@@ -33,6 +33,12 @@ theorem IsHermitian.star_trace_mul {R p : Type*} [NonUnitalNonAssocCommSemiring 
     star (z * B).trace = (zᴴ * B).trace := by
   rw [← trace_conjTranspose, conjTranspose_mul, hB.eq, trace_mul_comm]
 
+/-- The trace of the product of two Hermitian matrices is real. -/
+theorem IsHermitian.im_trace_mul_eq_zero {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    {A B : Matrix ι ι 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    RCLike.im (A * B).trace = 0 := by
+  rw [RCLike.im_eq_zero_iff_isSelfAdjoint, IsSelfAdjoint, hB.star_trace_mul, hA.eq]
+
 /-- The conjugate of the trace of a product of Hermitian matrices is the trace of their product in
 the reverse order. -/
 theorem star_trace_list_ofFn_prod_of_isHermitian {κ R : Type*} [Fintype κ] [DecidableEq κ]

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import Mathlib.RingTheory.FiniteStability
+import Mathlib.RingTheory.Finiteness.Descent
 
 /-!
 # Base change of finite-type commutative Hopf algebras
@@ -24,6 +25,8 @@ base-changed object is identified with the original points evaluated on `K`-alge
 
 ## Main declarations
 
+* `CategoryTheory.Iso.finiteType_of_baseChange`: descent of the finite type property along a
+  faithfully flat base change.
 * `FiniteTypeCommHopfAlgCat.baseChange`: the bundled finite-type Hopf `K`-algebra
   `K ⊗[k] H`.
 * `FiniteTypeCommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
@@ -36,6 +39,8 @@ base-changed object is identified with the original points evaluated on `K`-alge
 * `FiniteTypeCommHopfAlgCat.baseChangeTowerIso`: base change along a tower `k → E → K` agrees
   with base change along the composite; `baseChangeTowerIso_hom_apply` and
   `baseChangeTowerIso_inv_apply` give its action on pure tensors.
+* `FiniteTypeCommHopfAlgCat.prop_of_prop_baseChange_of_bijective_algebraMap`: a property descends
+  along an extension `k → E` that is bijective.
 * `FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso`: lift an isomorphism between specified
   underlying base-changed objects to the finite-type full subcategory.
 * `FiniteTypeCommHopfAlgCat.baseChangePointsMulEquiv`: the inherited point equivalence
@@ -55,6 +60,18 @@ open CategoryTheory TensorProduct WithConv
 namespace TauCeti
 
 universe u v w x
+
+/-- Being of finite type descends along a faithfully flat base change: if the scalar extension of
+`H'` to `K` is isomorphic to that of an algebra `H` of finite type, then `H'` is of finite type. -/
+theorem _root_.CategoryTheory.Iso.finiteType_of_baseChange {k : Type u} {K : Type w} [CommRing k]
+    [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K] {H H' : _root_.CommHopfAlgCat.{v} k}
+    [Algebra.FiniteType k H]
+    (e : CommHopfAlgCat.baseChange (K := K) H' ≅ CommHopfAlgCat.baseChange (K := K) H) :
+    Algebra.FiniteType k H' := by
+  have : Algebra.FiniteType K (K ⊗[k] H') :=
+    .equiv (inferInstanceAs (Algebra.FiniteType K (K ⊗[k] H)))
+      (_root_.CommHopfAlgCat.ofIso e.symm).toAlgEquiv
+  exact .of_finiteType_tensorProduct_of_faithfullyFlat K
 
 namespace FiniteTypeCommHopfAlgCat
 
@@ -264,6 +281,23 @@ lemma baseChangeTowerIso_inv_apply (H : FiniteTypeCommHopfAlgCat.{u, v} k) (s : 
   exact CommHopfAlgCat.baseChangeTowerIso_inv_apply k K H.obj s h
 
 end Tower
+
+/-- **Descent of a property along a trivial extension of the base.** Let `E` be a `k`-algebra with
+`k → E` bijective, for instance an algebraic closure of an algebraically closed field. If `P` holds
+for the base change to `k` of every object with `P'`, and `P'` holds for the base change of `H` to
+`E`, then `P` holds for `H`. -/
+theorem prop_of_prop_baseChange_of_bijective_algebraMap {k E : Type u} [CommRing k] [CommRing E]
+    [Algebra k E] (hE : Function.Bijective (algebraMap k E))
+    {P : ObjectProperty (FiniteTypeCommHopfAlgCat.{u, u} k)} [P.IsClosedUnderIsomorphisms]
+    {P' : ObjectProperty (FiniteTypeCommHopfAlgCat.{u, u} E)}
+    (hP : ∀ [Algebra E k] (G : FiniteTypeCommHopfAlgCat.{u, u} E), P' G →
+      P (baseChange (K := k) G))
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : P' (baseChange (K := E) H)) : P H := by
+  let e : k ≃ₐ[k] E := AlgEquiv.ofBijective (Algebra.ofId k E) hE
+  let : Algebra E k := e.symm.toRingHom.toAlgebra
+  have : IsScalarTower k E k := IsScalarTower.of_algebraMap_eq fun x ↦ (e.symm.commutes x).symm
+  exact P.prop_of_iso (baseChangeTowerIso (E := E) k k H ≪≫
+    ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.baseChangeSelfIso H.obj)) (hP _ hH)
 
 variable (A : CommAlgCat.{x} K)
 

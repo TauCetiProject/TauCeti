@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.IntegralOrder.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -68,6 +68,8 @@ its finite part, so `U(Λ)` is exactly the stabiliser of the lattices: `I(α) = 
 
 * `TauCeti.OrderIdeles.baseChange_lattice`: the completion of `I(α)` at `v` is `α_v Λ_v`.
 * `TauCeti.OrderIdeles.lattice_eq_lattice_iff`: `I(α) = I(β)` if and only if `α⁻¹ β ∈ U_f(Λ)`.
+* `TauCeti.OrderIdeles.exists_lattice_eq_of_baseChange_eq_smul`: a submodule with completions
+  `β_v Λ_v`, equal to `Λ_v` at almost every `v`, is `I(α)` for some finite idele `α`.
 * `TauCeti.OrderIdeles.lattice_principal_mul`: `I(bα) = b I(α)` for a unit `b` of `B`.
 * `TauCeti.OrderIdeles.lattice_one`: `I(1) = Λ` when `A` is not a field.
 * `TauCeti.OrderIdeles.lattice_one_of_span`: `I(1) = Λ` whenever `Λ` spans `B` over `F`.
@@ -174,14 +176,20 @@ theorem lattice_one (hA : ¬IsField A) : lattice F Λ 1 = Subalgebra.toSubmodule
 
 variable [Algebra F B] [IsScalarTower A F B]
 
+/-- If `A` is a field, every idele lattice equals every `A`-submodule spanning `B` over `F`: both
+are all of `B`, the latter because `F = A`. -/
+theorem lattice_eq_of_isField (hA : IsField A) {M : Submodule A B} (hM : span F (M : Set B) = ⊤)
+    (γ : FiniteIdeles F Λ) : lattice F Λ γ = M := by
+  have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).mpr hA
+  have ht := restrictScalars_span A F hs (M : Set B)
+  rw [span_eq, hM, restrictScalars_top] at ht
+  rw [lattice_eq_top_of_isField hA, ht]
+
 /-- The identity idele recovers any subalgebra spanning `B` over `F`, even if `A` is a field. -/
 theorem lattice_one_of_span (hΛ : span F (Λ : Set B) = ⊤) :
     lattice F Λ 1 = Λ.toSubmodule := by
   by_cases hA : IsField A
-  · have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).mpr hA
-    have ht := restrictScalars_span A F hs (Λ.toSubmodule : Set B)
-    rw [span_eq, Subalgebra.coe_toSubmodule, hΛ, restrictScalars_top] at ht
-    rw [lattice_eq_top_of_isField hA, ht]
+  · exact lattice_eq_of_isField hA hΛ 1
   exact lattice_one hA
 
 variable (F Λ) in
@@ -256,6 +264,31 @@ theorem lattice_eq_lattice_iff (hΛ : span F (Λ : Set B) = ⊤) {α β : Finite
   refine ⟨fun h v ↦ ?_, fun h ↦ ?_⟩
   · rw [← baseChange_lattice hΛ, ← baseChange_lattice hΛ, h]
   · simp only [lattice, h]
+
+omit [Algebra F B] [IsScalarTower A F B] in
+/-- **Gluing local generators.** Suppose `A` is not a field. If the completion of a submodule `M`
+of `B` is `β_v Λ_v` for a unit `β_v` of `B_v` at every `v`, and is `Λ_v` at almost every `v`, then
+`M` is the lattice `I(α)` of some finite idele `α`. -/
+theorem exists_lattice_eq_of_baseChange_eq_smul (hA : ¬IsField A) {M : Submodule A B}
+    (hM : ∀ v : HeightOneSpectrum A, ∃ β : (v.adicCompletionIntegers F ⊗[A] B)ˣ,
+      M.baseChange (v.adicCompletionIntegers F) =
+        β • Subalgebra.toSubmodule (Λ.baseChange (v.adicCompletionIntegers F)))
+    (h : ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite,
+      M.baseChange (v.adicCompletionIntegers F) =
+        Subalgebra.toSubmodule (Λ.baseChange (v.adicCompletionIntegers F))) :
+    ∃ α, lattice F Λ α = M := by
+  choose β hβ using hM
+  -- Where `M_v = Λ_v`, the generator `β_v` is a unit of `Λ_v`.
+  have hβu : ∀ᶠ v in Filter.cofinite,
+      β v ∈ (Λ.baseChange (v.adicCompletionIntegers F)).toSubmonoid.units := by
+    filter_upwards [h] with v hv
+    rw [hβ] at hv
+    simpa using (Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff
+      (s := 1) (t := β v)).mp ((one_smul _ _).trans hv.symm)
+  -- The glued lattice of `β` glues the completions of `M`, so it is `M`.
+  refine ⟨.mk β hβu, ?_⟩
+  simpa only [lattice, RestrictedProduct.mk_apply, hβ] using
+    glueCompletions_baseChange (K := F) hA M
 
 /-- **Principal change.** Left multiplication by a unit `b` of `B` carries `I(α)` onto
 `I(bα)`. -/

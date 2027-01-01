@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Map
+public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Support
 
@@ -50,6 +51,8 @@ still pulls back to a compactly supported closed form.
   diffeomorphism.
 * `TauCeti.SmoothForm.funSMulₗ_mem_compactlySupportedForms`: the product of a compactly
   supported form with a smooth function is compactly supported.
+* `TauCeti.SmoothForm.exists_mem_compactlySupportedForms_coe_eq_interior`: the interior product
+  `ι_T F` of a compactly supported form with a smooth vector field is compactly supported.
 * `TauCeti.SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms`: the restriction to an
   open subset `U` of a form with compact support inside `U` is compactly supported.
 * `TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`: the pullback of a closed form
@@ -106,6 +109,19 @@ theorem SmoothForm.funSMulₗ_mem_compactlySupportedForms {k : ℕ} (g : C^∞�
     (((mem_compactlySupportedForms I).1 hα).of_isClosed_subset (isClosed_tsupport _) ?_)
   rw [SmoothForm.coe_funSMulₗ]
   exact tsupport_smul_subset_right _ _
+
+variable {I} in
+/-- **The interior product of a compactly supported form with a smooth vector field.** For a smooth
+vector field `T` and a compactly supported `(k + 1)`-form `F`, the `k`-form `ι_T F` is smooth and
+compactly supported. -/
+theorem SmoothForm.exists_mem_compactlySupportedForms_coe_eq_interior {k : ℕ}
+    {T : (x : M) → TangentSpace I x}
+    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
+    {F : SmoothForm I M ℝ (k + 1)} (hF : F ∈ compactlySupportedForms I M (k + 1)) :
+    ∃ a ∈ compactlySupportedForms I M k, a.val = RoughForm.interior T F.val :=
+  ⟨⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩,
+    (mem_compactlySupportedForms I).mpr
+      (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)), rfl⟩
 
 variable {I} in
 /-- A function vanishing wherever a compactly supported form vanishes has compact support. -/

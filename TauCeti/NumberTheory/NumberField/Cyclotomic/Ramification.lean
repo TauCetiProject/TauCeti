@@ -52,6 +52,8 @@ has ramification index `p - 1`, so `ζ_p - 1` is a uniformizer at every prime ab
   `discr M` divides `discr K` or divides `m` — the extension ramifies only below or at the level.
 * `IsCyclotomicExtension.Rat.intValuation_sub_one_eq_exp_neg_one`: in `ℚ(ζ_{p k})` with `p ∤ k`,
   a primitive `p`-th root of unity `ζ` has `v(ζ - 1) = 1` at every prime above `p`.
+* `IsCyclotomicExtension.Rat.valuation_natCast_eq_exp_neg_one`: in `ℚ(ζ_m)` with `p ∤ m`, `p` is a
+  uniformizer at every prime above `p`.
 * `IsPrimitiveRoot.exists_coe_eq_sub_inv_and_prime_norm`: in `ℚ(ζ_{p ^ (k + 1)})` with `p` odd,
   `ζ - ζ⁻¹` is an integer whose norm to `ℤ` is prime.
 
@@ -189,6 +191,17 @@ theorem intValuation_sub_one_eq_exp_neg_one {L : Type*} [Field L] [NumberField L
     w.intValuation_le_one] at h
   refine (pow_left_inj₀ zero_le zero_le (Nat.sub_ne_zero_of_lt hp.one_lt)).1 (h.trans ?_)
   rw [← WithZero.exp_nsmul, smul_neg, nsmul_one]
+
+/-- **A prime `p ∤ m` is a uniformizer above `p`** in the `m`-th cyclotomic field `L`: at every
+prime `w` of `L` above `p`, `p` has valuation `exp (-1)`, because `p` is unramified in `L`. -/
+theorem valuation_natCast_eq_exp_neg_one {L : Type*} [Field L] [NumberField L] {m p : ℕ}
+    [Fact p.Prime] [IsCyclotomicExtension {m} ℚ L] (hm : ¬ p ∣ m) (w : HeightOneSpectrum (𝓞 L))
+    [w.asIdeal.LiesOver (span {(p : ℤ)})] : w.valuation L (p : L) = WithZero.exp (-1) := by
+  have : NeZero m := ⟨fun h ↦ hm (h ▸ dvd_zero p)⟩
+  rw [← map_natCast (algebraMap (𝓞 L) L), HeightOneSpectrum.valuation_of_algebraMap,
+    w.intValuation_natCast_eq_exp_neg_ramificationIdx
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero),
+    ramificationIdx_eq_of_not_dvd p L w.asIdeal hm, Nat.cast_one]
 
 end IsCyclotomicExtension.Rat
 

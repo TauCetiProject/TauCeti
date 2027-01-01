@@ -199,8 +199,7 @@ theorem mul_completedDegreeElement_mem_completedExtendedOrderLeftIdeal {n : ℕ}
     (hw : w ∈ Î' n) : w * d̂ ∈ Î' n := by
   rw [mem_completedExtendedOrderLeftIdeal] at hw ⊢
   rw [extendedLimπ_mul, completedDegreeElement_def, limπ_toExtendedCompletedEnveloping,
-    ModuleTower.limSmul_quotientsπ
-      (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) (m := n)
+    ModuleTower.limSmul_quotientsπ _ (m := n)
       (fun _ hc' ↦ mul_ι_degreeElement_mem_extendedOrderLeftIdeal hc') (b := 0)
       (by rw [map_zero, hw]), zero_mul, map_zero]
 

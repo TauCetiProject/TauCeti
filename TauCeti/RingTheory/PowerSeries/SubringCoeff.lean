@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
 import TauCeti.Algebra.Ring.TruncatedBinomial
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -45,8 +46,11 @@ of `u` lies in `R` (`PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`).
 
 * `PowerSeries.mem_map_range`: the range of `PowerSeries.map f` consists of the power series whose
   coefficients all lie in the range of `f`.
+* `PowerSeries.coeff_map_mul_mem`: if the coefficients of `f` lie in a submodule over `R`, so do
+  those of the product of `f` with a power series over `R`.
 * `PowerSeries.coeff_mem_of_coeff_mul_mem`: if `F * D` and `D = Xᵐ u`, `u(0) = 1`, have
   coefficients in `R`, then so does `F`.
+* `PowerSeries.forall_coeff_X_mul_mem_iff`: `X * φ` has coefficients in `R` if and only if `φ` does.
 * `PowerSeries.forall_coeff_expand_mem_iff`: `expand p φ` has coefficients in `R` if and only if
   `φ` does.
 * `PowerSeries.coeff_pow_mem_of_forall_lt`, `PowerSeries.coeff_pow_mem_of_two_le`: below degree
@@ -67,6 +71,16 @@ public section
 
 namespace PowerSeries
 
+/-- Multiplication by a power series over `R` preserves power series over an `R`-algebra whose
+coefficients all lie in an `R`-submodule. This is `MvPowerSeries.coeff_map_mul_mem` in one
+variable. -/
+theorem coeff_map_mul_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (g : R⟦X⟧)
+    {f : A⟦X⟧} {S : Submodule R A} (hf : ∀ n, coeff n f ∈ S) (n : ℕ) :
+    coeff n (map (algebraMap R A) g * f) ∈ S := by
+  rw [coeff_def (Finsupp.single_eq_same (a := ()))]
+  -- `PowerSeries.map` is `MvPowerSeries.map` for the index type `Unit` by definition
+  exact MvPowerSeries.coeff_map_mul_mem g (fun α ↦ coeff_def (R := A) rfl ▸ hf (α ())) _
+
 section Ring
 
 variable {S : Type*} [Ring S] {R : Subring S}
@@ -78,6 +92,16 @@ theorem mem_map_range {T : Type*} [Ring T] (f : T →+* S) {p : S⟦X⟧} :
   refine ⟨fun ⟨q, hq⟩ n ↦ ⟨coeff n q, by rw [← hq, coeff_map]⟩, fun h ↦ ?_⟩
   choose g hg using h
   exact ⟨mk g, by ext n; simp [hg]⟩
+
+/-- Multiplication by `X` preserves and reflects coefficients in a subring: it only shifts the
+coefficients. -/
+@[simp]
+theorem forall_coeff_X_mul_mem_iff {φ : S⟦X⟧} :
+    (∀ n, coeff n (X * φ) ∈ R) ↔ ∀ n, coeff n φ ∈ R := by
+  refine ⟨fun h n ↦ by simpa [coeff_succ_X_mul] using h (n + 1), fun h n ↦ ?_⟩
+  cases n with
+  | zero => simp
+  | succ n => rw [coeff_succ_X_mul]; exact h n
 
 /-- **Division by `Xᵐ u` with `u(0) = 1` preserves coefficients in a subring.** If `D` has
 coefficients in `R`, vanishes below degree `m` and has coefficient `1` in degree `m`, and `F * D`

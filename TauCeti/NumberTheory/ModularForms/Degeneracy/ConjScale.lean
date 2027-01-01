@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -29,7 +30,15 @@ the integral entry rearrangements on `SL(2, ℤ)` and `Γ₀(N)` that realize co
 * `TauCeti.conjScaleGamma0 hδ`: for `δ ∣ N`, the homomorphism `Γ₀(N) →* SL(2, ℤ)` sending
   `(a, b; c, e)` to `(a, δ b; c / δ, e)` (conjugation by `diag(δ, 1)` when `δ ≠ 0`, and the
   diagonal part when `δ = 0`), together with its explicit entry formula
-  `TauCeti.conjScaleGamma0_entries_of_c_eq_mul` when `c = N * t`.
+  `TauCeti.conjScaleGamma0_entries_of_c_eq_mul` when `c = N * t`. For `δ ≠ 0` it is characterised
+  as a conjugation by `TauCeti.conjScaleGamma0_eq_iff_mul_diagonal_eq` over `ℤ` and by
+  `TauCeti.conjScaleGamma0_eq_iff_map_eq_conj` over `ℚ`.
+* `TauCeti.degeneracyConjHom`: for `p` prime to `N` and `Γ₁(N) ≤ Γ ≤ Γ₀(N)`, the homomorphism
+  `Γ ∩ Γ₀(p) →* Γ`, `(a, b; c, d) ↦ (a, p b; c / p, d)`. For `p ≠ 0` this is conjugation by
+  `diag(p, 1)`, it is injective (`TauCeti.degeneracyConjHom_injective`), and its image consists of
+  the matrices with upper right entry divisible by `p` (`TauCeti.mem_range_degeneracyConjHom_iff`).
+* `TauCeti.coprime_of_forall_map_eq_conj`: conjugation by `diag(p, 1)` on rational matrices does not
+  map `Γ ∩ Γ₀(p)` to `Γ`, for `Γ(N) ≤ Γ ≤ Γ₀(N)` and `N ≠ 0`, unless `p` is prime to `N`.
 -/
 
 public noncomputable section
@@ -296,5 +305,162 @@ lemma conjScaleGamma0_entries_of_c_eq_mul {N δ : ℕ} (hδ : δ ∣ N) {γ : SL
     have hc : γ 1 0 = δ * ((N / δ : ℕ) * t) := by rw [ht, ← mul_assoc, hmul]
     refine ⟨by simp, by simp [mul_comm],
       by simp [hc, Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr hδ0)], by simp⟩
+
+/-- For `δ ≠ 0`, `conjScaleGamma0` undoes `conjInvScale`. -/
+@[simp]
+lemma conjScaleGamma0_conjInvScale {N δ : ℕ} [NeZero δ] (hδ : δ ∣ N) (γ : SL(2, ℤ)) (b : ℤ)
+    (hb : γ 0 1 = δ * b) (h : conjInvScale δ γ b hb ∈ Gamma0 N) :
+    conjScaleGamma0 hδ ⟨conjInvScale δ γ b hb, h⟩ = γ := by
+  have hc : conjInvScale δ γ b hb 1 0 / δ = γ 1 0 := by
+    rw [conjInvScale_apply_one_zero,
+      Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.2 (NeZero.ne δ))]
+  simp only [conjScaleGamma0_apply, hc, conjScale_conjInvScale]
+
+/-- For `δ ≠ 0` and `A = diag(δ, 1)`, the image of `g ∈ Γ₀(N)` under `conjScaleGamma0` is the
+matrix `γ` with `γ A = A g`. -/
+theorem conjScaleGamma0_eq_iff_mul_diagonal_eq {N δ : ℕ} [NeZero δ] (hδ : δ ∣ N) {g : Gamma0 N}
+    {γ : SL(2, ℤ)} :
+    conjScaleGamma0 hδ g = γ ↔
+      (γ : Matrix _ _ ℤ) * diagonal ![(δ : ℤ), 1] =
+        diagonal ![(δ : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
+  have hδ₀ : (δ : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (NeZero.ne δ)
+  have key : (conjScaleGamma0 hδ g : Matrix _ _ ℤ) * diagonal ![(δ : ℤ), 1] =
+      diagonal ![(δ : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
+    have hc := Int.mul_ediv_cancel'
+      ((Int.natCast_dvd_natCast.2 hδ).trans (mem_Gamma0_iff_dvd.1 g.property))
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [mul_comm _ (δ : ℤ), hc]
+  refine ⟨fun h ↦ h ▸ key, fun h ↦ Subtype.ext ?_⟩
+  refine (isRegular_of_isLeftRegular_det ?_).right (key.trans h.symm)
+  simpa using (IsRegular.of_ne_zero hδ₀).left
+
+/-- For `δ ≠ 0`, `conjScaleGamma0` is conjugation by `A = diag(δ, 1)` on rational matrices: the
+image of `g ∈ Γ₀(N)` is the matrix `γ` with `γ = A g A⁻¹` over `ℚ`. -/
+theorem conjScaleGamma0_eq_iff_map_eq_conj {N δ : ℕ} [NeZero δ] (hδ : δ ∣ N) {g : Gamma0 N}
+    {γ : SL(2, ℤ)} :
+    conjScaleGamma0 hδ g = γ ↔
+      (γ : Matrix _ _ ℤ).map (Int.castRingHom ℚ) =
+        diagonal ![(δ : ℚ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) *
+          diagonal ![(δ : ℚ)⁻¹, 1] := by
+  have hδ₀ : (δ : ℚ) ≠ 0 := NeZero.ne _
+  rw [conjScaleGamma0_eq_iff_mul_diagonal_eq,
+    ← (Matrix.map_injective (Int.castRingHom ℚ).injective_int).eq_iff]
+  simp only [← Matrix.ext_iff, Fin.forall_fin_two]
+  simp [field]
+
+/-- For `δ ≠ 0`, the homomorphism `conjScaleGamma0` is injective. -/
+theorem conjScaleGamma0_injective {N δ : ℕ} [NeZero δ] (hδ : δ ∣ N) :
+    Function.Injective (conjScaleGamma0 hδ) := fun g g' h ↦ by
+  replace h := congrArg (mapGL ℝ) h
+  rw [conjScaleGamma0_apply, conjScaleGamma0_apply, ← mapGL_conjScale, ← mapGL_conjScale,
+    mul_left_inj, mul_right_inj] at h
+  exact Subtype.ext (mapGL_injective h)
+
+/-! ### The second degeneracy map between `Γ₁(N)` and `Γ₀(N)` -/
+
+section Degeneracy
+
+variable {N p : ℕ} {Γ : Subgroup SL(2, ℤ)}
+
+/-- For `p` prime to `N` and `g = (a, b; c, d) ∈ Γ₀(N) ∩ Γ₀(p)`, the matrices `g` and
+`(a, p b; c / p, d)` lie in the same coset of `Γ₁(N)`. For `p ≠ 0` the second matrix is `A g A⁻¹`,
+where `A = diag(p, 1)`. -/
+theorem conjScaleGamma0_mul_inv_mem_Gamma1 (hpN : p.Coprime N) {g : SL(2, ℤ)} (hg : g ∈ Gamma0 N)
+    (hgp : g ∈ Gamma0 p) : conjScaleGamma0 dvd_rfl ⟨g, hgp⟩ * g⁻¹ ∈ Gamma1 N := by
+  have hc : (N : ℤ) ∣ g 1 0 / p := by
+    refine (Nat.isCoprime_iff_coprime.2 hpN.symm).dvd_of_dvd_mul_left ?_
+    rw [Int.mul_ediv_cancel' (mem_Gamma0_iff_dvd.1 hgp)]
+    exact mem_Gamma0_iff_dvd.1 hg
+  rw [mul_inv_mem_Gamma1_iff_dvd_sub]
+  simpa using dvd_sub hc (mem_Gamma0_iff_dvd.1 hg)
+
+/-- For `p` prime to `N` and `Γ₁(N) ≤ Γ ≤ Γ₀(N)`, the homomorphism `Γ ∩ Γ₀(p) → Γ`,
+`(a, b; c, d) ↦ (a, p b; c / p, d)`. For `p ≠ 0` it is the conjugation `g ↦ A g A⁻¹` by
+`A = diag(p, 1)` (`TauCeti.degeneracyConjHom_eq_iff_map_eq_conj`), and it gives, together with the
+inclusion, the two degeneracy maps from level `Γ ∩ Γ₀(p)` to level `Γ`. For `p = 0`, so `N = 1`, it
+is the projection of an upper triangular matrix to its diagonal part. -/
+def degeneracyConjHom (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ) (h₀ : Γ ≤ Gamma0 N) :
+    ↥(Γ ⊓ Gamma0 p) →* Γ :=
+  ((conjScaleGamma0 dvd_rfl).comp (Subgroup.inclusion inf_le_right)).codRestrict Γ fun g ↦
+    (Subgroup.mul_mem_cancel_right Γ (inv_mem g.property.1)).1
+      (h₁ (conjScaleGamma0_mul_inv_mem_Gamma1 hpN (h₀ g.property.1) g.property.2))
+
+@[simp]
+theorem coe_degeneracyConjHom (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ) (h₀ : Γ ≤ Gamma0 N)
+    (g : ↥(Γ ⊓ Gamma0 p)) :
+    (degeneracyConjHom hpN h₁ h₀ g : SL(2, ℤ)) = conjScaleGamma0 dvd_rfl ⟨g, g.property.2⟩ :=
+  (rfl)
+
+/-- The homomorphism `TauCeti.degeneracyConjHom` keeps the diagonal entries, so it preserves the
+trace. -/
+theorem trace_degeneracyConjHom (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ) (h₀ : Γ ≤ Gamma0 N)
+    (g : ↥(Γ ⊓ Gamma0 p)) :
+    (degeneracyConjHom hpN h₁ h₀ g : SL(2, ℤ)).val.trace = (g : SL(2, ℤ)).val.trace := by
+  simp [trace_fin_two]
+
+/-- The homomorphism `TauCeti.degeneracyConjHom` is conjugation by `A = diag(p, 1)` on rational
+matrices, for `p ≠ 0`: the image of `g` is the matrix `γ` with `γ = A g A⁻¹` over `ℚ`. -/
+theorem degeneracyConjHom_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
+    (h₀ : Γ ≤ Gamma0 N) {g : ↥(Γ ⊓ Gamma0 p)} {γ : Γ} :
+    degeneracyConjHom hpN h₁ h₀ g = γ ↔
+      ((γ : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) =
+        diagonal ![(p : ℚ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) *
+          diagonal ![(p : ℚ)⁻¹, 1] := by
+  rw [Subtype.ext_iff, coe_degeneracyConjHom, conjScaleGamma0_eq_iff_map_eq_conj]
+
+/-- For `p ≠ 0`, the homomorphism `TauCeti.degeneracyConjHom` is injective. -/
+theorem degeneracyConjHom_injective [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
+    (h₀ : Γ ≤ Gamma0 N) : Function.Injective (degeneracyConjHom hpN h₁ h₀) :=
+  (MonoidHom.injective_codRestrict _ _ _).2
+    ((conjScaleGamma0_injective dvd_rfl).comp (Subgroup.inclusion_injective _))
+
+/-- For `p ≠ 0`, the image of `TauCeti.degeneracyConjHom` consists of the matrices of `Γ` whose
+upper right entry is divisible by `p`. The preimage of `(a, p b; c, d)` is `(a, b; p c, d)`. -/
+theorem mem_range_degeneracyConjHom_iff [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
+    (h₀ : Γ ≤ Gamma0 N) {γ : Γ} :
+    γ ∈ (degeneracyConjHom hpN h₁ h₀).range ↔ (p : ℤ) ∣ (γ : SL(2, ℤ)) 0 1 := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    simp
+  rintro ⟨b, hb⟩
+  have hp : conjInvScale p γ b hb ∈ Gamma0 p := mem_Gamma0_iff_dvd.2 (by simp)
+  have hN : conjInvScale p γ b hb ∈ Gamma0 N :=
+    mem_Gamma0_iff_dvd.2 (by simpa using (mem_Gamma0_iff_dvd.1 (h₀ γ.property)).mul_left _)
+  -- the preimage lies in the same coset of `Γ₁(N)` as `γ`, hence in `Γ`
+  have h := h₁ (conjScaleGamma0_mul_inv_mem_Gamma1 hpN hN hp)
+  rw [conjScaleGamma0_conjInvScale, Subgroup.mul_mem_cancel_left Γ γ.property, inv_mem_iff] at h
+  exact ⟨⟨_, h, hp⟩, Subtype.ext (by simp)⟩
+
+/-- Let `Γ(N) ≤ Γ ≤ Γ₀(N)`, where `N ≠ 0`. If conjugation of rational matrices by `diag(p, 1)`
+maps `Γ ∩ Γ₀(p)` to `Γ`, then `p` is prime to `N`. -/
+theorem coprime_of_forall_map_eq_conj (hN : N ≠ 0) {Γ : Subgroup SL(2, ℤ)}
+    (hΓ : Gamma N ≤ Γ) (hΓ₀ : Γ ≤ Gamma0 N) (c : ↥(Γ ⊓ Gamma0 p) → Γ)
+    (hc : ∀ g, ((c g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) =
+      diagonal ![(p : ℚ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) *
+        diagonal ![(p : ℚ)⁻¹, 1]) :
+    p.Coprime N := by
+  -- `p ≠ 0`, because the matrix `diag(0, 1) * diag(0, 1)` is not invertible
+  have : NeZero p := ⟨by
+    rintro rfl
+    have h₀₀ : (c 1 : SL(2, ℤ)) 0 0 = 0 := by simpa using congr_fun₂ (hc 1) 0 0
+    have h₁₀ : (c 1 : SL(2, ℤ)) 1 0 = 0 := by simpa using congr_fun₂ (hc 1) 1 0
+    simpa [h₀₀, h₁₀] using (c 1 : SL(2, ℤ)).fin_two_mul_sub_mul_eq_one⟩
+  -- for `m = lcm(N, p)`, the image `(1, 0; m / p, 1)` of `(1, 0; m, 1)` lies in `Γ₀(N)`, so that
+  -- `N p ∣ m`
+  let u : SL(2, ℤ) := ⟨!![1, 0; N.lcm p, 1], by simp⟩
+  have hu : u ∈ Γ ⊓ Gamma0 p :=
+    ⟨hΓ (Gamma_mem.2 (by simp [u, (ZMod.natCast_eq_zero_iff _ _).2 (Nat.dvd_lcm_left N p)])),
+      mem_Gamma0_iff_dvd.2 (by simpa [u] using mod_cast Nat.dvd_lcm_right N p)⟩
+  have h : ((c ⟨u, hu⟩ : SL(2, ℤ)) 1 0 : ℚ) = N.lcm p * (p : ℚ)⁻¹ := by
+    simpa [u] using congr_fun₂ (hc ⟨u, hu⟩) 1 0
+  replace h : (c ⟨u, hu⟩ : SL(2, ℤ)) 1 0 * p = N.lcm p := by
+    exact_mod_cast (eq_mul_inv_iff_mul_eq₀ (NeZero.ne _)).1 h
+  have hdvd : N.gcd p * N.lcm p ∣ 1 * N.lcm p := by
+    rw [Nat.gcd_mul_lcm, one_mul, ← Int.natCast_dvd_natCast, Nat.cast_mul, ← h]
+    exact mul_dvd_mul_right (mem_Gamma0_iff_dvd.1 (hΓ₀ (c ⟨u, hu⟩).property)) _
+  exact Nat.coprime_comm.1 (Nat.dvd_one.1 (Nat.dvd_of_mul_dvd_mul_right
+    (Nat.lcm_pos (Nat.pos_of_ne_zero hN) (NeZero.pos p)) hdvd))
+
+end Degeneracy
 
 end TauCeti

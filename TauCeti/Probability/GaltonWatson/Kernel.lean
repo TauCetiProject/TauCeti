@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.NumberTheory.FrobeniusNumber
 
@@ -59,6 +60,9 @@ the moments and the extinction of the process.
   zero mass to positive offspring.
 * `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
   is linear in the law.
+* `MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one`,
+  `MeasureTheory.Measure.integral_natCast_eq_one_of_offspringMean_eq_one`: for a critical law the
+  number of offspring is integrable, with real mean `1`.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
 * `MeasureTheory.Measure.eq_dirac_one_of_offspringMean_le_one`: a probability offspring law of
@@ -73,6 +77,9 @@ the moments and the extinction of the process.
 * `MeasureTheory.Measure.gwKernel_pow_apply`: after `n` generations, `j` individuals have the
   descendants of `j` independent individuals.
 * `MeasureTheory.Measure.gwKernel_pow_apply_zero`: the state `0` is absorbing.
+* `MeasureTheory.Measure.ae_mul_le_gwKernel`, `MeasureTheory.Measure.ae_pow_mul_le_gwKernel_pow`: if
+  every individual has at least `b` children, then `j` individuals have at least `b * j` children,
+  and at least `b ^ n * j` descendants after `n` generations.
 * `MeasureTheory.Measure.markovChainLaw_conv_gwKernel`,
   `MeasureTheory.Measure.markovChainLaw_dirac_add_gwKernel`: the branching property of the path
   law, the chain started from `j + k` individuals being the sum of independent chains started from
@@ -122,6 +129,11 @@ theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
 /-- The mean of an offspring law is the sum of its masses weighted by the number of offspring. -/
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by
   rw [offspringMean_def, lintegral_countable']
+
+/-- The zero measure has mean `0`. -/
+@[simp]
+theorem offspringMean_zero : (0 : Measure ℕ).offspringMean = 0 := by
+  rw [offspringMean_def, lintegral_zero_measure]
 
 /-- The point mass at `n` has mean `n`. -/
 @[simp]
@@ -187,11 +199,21 @@ theorem integral_natCast_eq_toReal_lintegral (ν : Measure ℕ) :
     (measurable_of_countable _).aestronglyMeasurable]
   simp
 
+/-- An offspring law of mean `1` has real mean `1`. -/
+theorem integral_natCast_eq_one_of_offspringMean_eq_one (h : ν.offspringMean = 1) :
+    ∫ k, (k : ℝ) ∂ν = 1 := by
+  rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, h, ENNReal.toReal_one]
+
 /-- The mean of an offspring law is finite exactly when the number of offspring is integrable. -/
 theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k : ℕ => (k : ℝ)) ν := by
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
+
+/-- For an offspring law of mean `1` the number of offspring is integrable. -/
+theorem integrable_natCast_of_offspringMean_eq_one (h : ν.offspringMean = 1) :
+    Integrable (fun k : ℕ ↦ (k : ℝ)) ν :=
+  offspringMean_lt_top_iff.1 (h ▸ ENNReal.one_lt_top)
 
 /-- The span of an offspring law `ν` on `ℕ`: the largest `d` dividing every `k` with `ν {k} ≠ 0`.
 When `ν` charges no `k ≠ 0` (for instance `ν = δ₀`, or `ν = 0`), every `d` qualifies and the
@@ -315,23 +337,17 @@ theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbab
     pgf id ν s < 1 := by
   have hint : Integrable (fun k : ℕ ↦ s ^ k) ν :=
     integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id hs.le
-  have hmass : 0 < ν {k | k ≠ 0} :=
-    pos_iff_ne_zero.2 (mt offspringMean_eq_zero_iff.2 hm)
+  have hmass : ν {k | k ≠ 0} ≠ 0 := mt offspringMean_eq_zero_iff.2 hm
   have hsNorm : ‖s‖ < 1 := by simpa only [Real.norm_eq_abs] using hs
   have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 := mem_closedBall_zero_iff.mpr hsNorm.le
-  have hn : 0 ≤ (fun k : ℕ ↦ 1 - s ^ k) := fun k ↦
-    sub_nonneg.mpr <|
-      (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
-        (one_pow k))
-  have hint' : Integrable (fun k : ℕ ↦ 1 - s ^ k) ν := (integrable_const 1).sub hint
-  have hsubset : {k : ℕ | k ≠ 0} ⊆ Function.support (fun k : ℕ ↦ 1 - s ^ k) := by
-    intro k hk
-    exact (sub_pos.mpr ((Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk))).ne'
-  have h := (integral_pos_iff_support_of_nonneg hn hint').mpr
-    (hmass.trans_le (measure_mono hsubset))
-  rw [integral_sub (integrable_const 1) hint, ← pgf_def, integral_const, probReal_univ,
-    smul_eq_mul, one_mul] at h
-  exact sub_pos.mp h
+  have hle (k : ℕ) : s ^ k ≤ 1 :=
+    (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
+      (one_pow k))
+  have hlt : ∃ᵐ k ∂ν, s ^ k < 1 := (frequently_ae_iff.2 hmass).mono fun k hk ↦
+    (Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk)
+  have h := integral_strict_mono_of_ae_le_of_frequently_ae_lt hint (integrable_const 1)
+    (.of_forall hle) hlt
+  rwa [← pgf_def, integral_const, probReal_univ, one_smul] at h
 
 /-- For an offspring law of nonzero mean, the iterates `f^[n] 0` of its generating function lie in
 `[0, 1)`. -/
@@ -404,6 +420,40 @@ theorem gwKernel_pow_apply (n j : ℕ) :
   induction j with
   | zero => simp
   | succ j ih => rw [gwKernel_pow_apply_add, ih, convolutionPower_succ]
+
+/-- One more generation: summing as many independent offspring numbers of law `ν` as there are
+descendants of `j` individuals in generation `n` gives their descendants in generation `n + 1`. -/
+theorem gwKernel_pow_apply_bind_convolutionPower (n j : ℕ) :
+    ((ν.gwKernel ^ n) j).bind ν.convolutionPower = (ν.gwKernel ^ (n + 1)) j := by
+  rw [Nat.add_comm, Kernel.pow_add, pow_one, Kernel.comp_apply]
+  exact bind_congr_right (.of_forall fun k ↦ (gwKernel_apply ν k).symm)
+
+/-- If every individual has at least `b` children, then `j` individuals have at least `b * j`
+children. -/
+theorem ae_mul_le_gwKernel {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (j : ℕ) :
+    ∀ᵐ t ∂ν.gwKernel j, b * j ≤ t := by
+  rw [gwKernel_apply]
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [convolutionPower_succ]
+    refine ae_mem_conv_of_ae_mem (S := Set.Ici (b * j)) (T := Set.Ici b)
+      (C := Set.Ici (b * (j + 1))) .of_discrete ?_ ih h
+    exact Set.add_subset_iff.2 fun x hx y hy ↦ (mul_add_one b j).trans_le (add_le_add hx hy)
+
+/-- If every individual has at least `b` children, then `j` individuals have at least `b ^ n * j`
+descendants after `n` generations. -/
+theorem ae_pow_mul_le_gwKernel_pow {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (n j : ℕ) :
+    ∀ᵐ t ∂(ν.gwKernel ^ n) j, b ^ n * j ≤ t := by
+  induction n with
+  | zero => simp [Kernel.one_def, Kernel.id_apply, ae_dirac_eq]
+  | succ n ih =>
+    rw [Nat.add_comm n 1, Kernel.pow_add, pow_one]
+    refine Kernel.ae_comp_of_ae_ae .of_discrete ?_
+    filter_upwards [ih] with c hc
+    filter_upwards [ae_mul_le_gwKernel h c] with t ht
+    rw [Nat.add_comm, pow_succ', mul_assoc]
+    exact (Nat.mul_le_mul_left b hc).trans ht
 
 /-- At a point `w` of `𝕜 = ℝ` or `ℂ`, the generating function of the offspring of `n` individuals
 is the `n`th power of the offspring generating function `f w = ∫ k, w ^ k ∂ν`. -/

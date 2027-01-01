@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+public import TauCeti.Topology.Algebra.MulAction.Discrete
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 
 /-!
@@ -24,17 +25,15 @@ representations are studied in the representation theory of `p`-adic groups: the
 smooth when it is fixed by a compact open subgroup, so the basis of compact open subgroups is what
 makes smoothness and invariants under compact open subgroups interchangeable.
 
-The argument is the translation stabilizer of a compact open set `C`. Compactness of `C` and
-continuity of multiplication give an identity neighbourhood `V` with `V * C ⊆ C`, so `C` is
-stabilised by `V ∩ V⁻¹` and its stabilizer `{g | g • C = C}` is an open subgroup. When `1 ∈ C`
-the stabilizer lies inside `C`, hence is compact, being closed. In a zero-dimensional, weakly
-locally compact group, such as a Hausdorff, totally disconnected, weakly locally compact group,
+The argument is the translation stabilizer `{g | g • C = C}` of a compact open set `C`, which is an
+open subgroup (`IsCompact.isOpen_stabilizer`). When `1 ∈ C` the stabilizer lies inside `C`, hence
+is compact, being closed. In a zero-dimensional, weakly locally compact group, such as a
+Hausdorff, totally disconnected, weakly locally compact group,
 the compact clopen sets form a basis at the identity, so every identity neighbourhood contains a
 compact open subgroup.
 
 ## Main results
 
-* `IsCompact.isOpen_stabilizer`: the left translation stabilizer of a compact open set is open.
 * `IsCompact.exists_openSubgroup_subset`: a compact open set containing the identity contains a
   compact open subgroup.
 * `TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace`: a
@@ -53,11 +52,15 @@ compact open subgroup.
   exactly when it contains a compact open subgroup.
 * `OpenSubgroup.directedOn_isCompact`: the compact open subgroups are directed under reverse
   inclusion.
+* `OpenSubgroup.isCompact_comap_subtype`: the trace of a compact open subgroup on a closed subgroup
+  is compact.
 * `OpenSubgroup.nhds_one_hasBasis_isCompact_and_le`,
   `OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one`: the compact open subgroups inside a
   compact open subgroup `U₀` form a basis at the identity, and can be chosen normal in `U₀`.
 * `TauCeti.IsTopologicalGroup.locallyCompact_totallyDisconnected_tfae`: van Dantzig's theorem,
   the equivalence of the three descriptions of a locally profinite group.
+* `Subgroup.mem_connectedComponentOfOne_iff_forall_openSubgroup`: the identity component of a weakly
+  locally compact group is the intersection of its open subgroups.
 
 All results have additive versions.
 
@@ -68,6 +71,7 @@ All results have additive versions.
 * L. Kramer, *Locally Compact Groups and Lie Groups*, Chapter 1, version of 19 May 2020,
   Lemma 1.41, Proposition 1.43 and Theorem 1.44, pp. 17–19. Lemma 1.41 is the translation
   stabilizer argument, with right translations where this file uses left translations.
+* E. Hewitt and K. A. Ross, *Abstract Harmonic Analysis I*, §7, for the identity component.
 -/
 
 public section
@@ -77,22 +81,9 @@ open scoped Pointwise Topology
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-section Stabilizer
+section ExistsOpenSubgroup
 
 variable [IsTopologicalGroup G] {C : Set G}
-
-/-- In a topological group, the left translation stabilizer `{g | g • C = C}` of a compact open
-set `C` is open. -/
-@[to_additive IsCompact.isOpen_addStabilizer /-- In a topological additive group, the translation
-stabilizer `{g | g +ᵥ C = C}` of a compact open set `C` is open. -/]
-theorem IsCompact.isOpen_stabilizer (hC : IsCompact C) (hCo : IsOpen C) :
-    IsOpen (MulAction.stabilizer G C : Set G) := by
-  obtain ⟨V, hV, hVC⟩ := compact_open_separated_mul_left hC hCo subset_rfl
-  have hsub (g : G) (hg : g ∈ V) : g • C ⊆ C := (smul_set_subset_mul hg).trans hVC
-  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
-  filter_upwards [hV, inv_mem_nhds_one G hV] with g hg hg'
-  refine MulAction.mem_stabilizer_iff.2 ((hsub g hg).antisymm fun c hc ↦ ?_)
-  exact ⟨g⁻¹ • c, hsub g⁻¹ hg' (smul_mem_smul_set hc), smul_inv_smul g c⟩
 
 /-- **Compact open subgroups inside compact open sets.** In a topological group, a compact open
 set containing the identity contains a compact open subgroup: its left translation stabilizer. -/
@@ -105,7 +96,7 @@ theorem IsCompact.exists_openSubgroup_subset (hC : IsCompact C) (hCo : IsOpen C)
     simpa [MulAction.mem_stabilizer_iff.1 hh] using smul_mem_smul_set (a := h) h1
   exact ⟨H, hC.of_isClosed_subset H.isClosed hHC, hHC⟩
 
-end Stabilizer
+end ExistsOpenSubgroup
 
 /-- The compact open subgroups of a topological group are directed under reverse inclusion: the
 intersection of two of them is again one. -/
@@ -187,6 +178,14 @@ theorem Subgroup.isOpen_iff_exists_isCompact_openSubgroup_le [NonarchimedeanGrou
     (hH.mem_nhds H.one_mem), fun ⟨_, _, hUH⟩ ↦ H.isOpen_of_openSubgroup hUH⟩
 
 namespace OpenSubgroup
+
+/-- The trace of a compact open subgroup on a closed subgroup is compact. -/
+@[to_additive /-- The trace of a compact open additive subgroup on a closed additive subgroup is
+compact. -/]
+theorem isCompact_comap_subtype {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    {H : Subgroup G} (hH : IsClosed (H : Set G)) :
+    IsCompact (U.comap H.subtype continuous_subtypeVal : Set H) :=
+  hH.isClosedEmbedding_subtypeVal.isCompact_preimage hU
 
 /-- In a nonarchimedean group (in particular, in any locally profinite group), the compact open
 subgroups contained in a given compact open subgroup `U₀` form a basis of `𝓝 (1 : G)`. -/
@@ -296,3 +295,16 @@ theorem IsTopologicalGroup.locallyCompact_totallyDisconnected_tfae [IsTopologica
   tfae_finish
 
 end TauCeti
+
+/-- **The identity component of a weakly locally compact group is the intersection of its open
+subgroups.** -/
+@[to_additive /-- **The identity component of a weakly locally compact additive group is the
+intersection of its open additive subgroups.** -/]
+theorem Subgroup.mem_connectedComponentOfOne_iff_forall_openSubgroup [IsTopologicalGroup G]
+    [WeaklyLocallyCompactSpace G] {g : G} :
+    g ∈ Subgroup.connectedComponentOfOne G ↔ ∀ U : OpenSubgroup G, g ∈ U := by
+  refine ⟨fun hg U ↦ Subgroup.connectedComponentOfOne_le_of_isOpen U.isOpen hg, fun h ↦ ?_⟩
+  -- The quotient by the identity component is locally profinite.
+  rw [← QuotientGroup.eq_one_iff]
+  exact NonarchimedeanGroup.eq_one_of_forall_mem_isCompact_openSubgroup fun V _ ↦
+    h (V.comap (QuotientGroup.mk' _) QuotientGroup.continuous_mk)

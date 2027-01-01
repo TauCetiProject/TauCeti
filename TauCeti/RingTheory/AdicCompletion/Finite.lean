@@ -12,10 +12,14 @@ public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.AdicCompletion.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Dimension.Localization
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Ideal.Quotient.Radical
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
@@ -46,9 +50,14 @@ their restrictions to the module.
   The principal-ideal case for finite domain extensions is used in the proof of Habiro’s
   Theorem 5.2.
 * `IsPrecomplete.of_surjective`: adic precompleteness passes along a surjective linear map.
+* `IsAdicComplete.of_retract`: a linear retract of an adically complete module is complete.
 * `IsPrecomplete.of_finite`: a finite module over an adically precomplete ring is precomplete.
+* `IsPrecomplete.tensorProduct_of_finite`: more generally, `V ⊗[R] M` is precomplete for a
+  precomplete module `V` and a finite module `M`.
 * `Module.Finite.of_finite_quotient_smul_top`: Nakayama's lemma for complete rings, an adically
   separated module over an adically precomplete ring is finite once its reduction is.
+* `LinearMap.le_range_of_le_range_sup_smul`: a submodule `N` with `N ≤ range f + J N` lies in the
+  range of `f`, given precompleteness of the source and separatedness of the target.
 * `Submodule.le_of_le_sup_smul_of_fg`: Nakayama's lemma for a submodule `N'` with
   `N' ≤ N ⊔ I • N'` of a separated module over a precomplete ring, where `N` rather than `N'` is
   finitely generated.
@@ -57,10 +66,15 @@ their restrictions to the module.
   finite module over a Noetherian algebra `S` in whose Jacobson radical `I S` lies, for instance a
   Noetherian local algebra over a local ring `R` along a local map, is finite over the
   precomplete ring `R` once its reduction modulo `I` is. The algebra `S` need not be complete.
+* `Module.Finite.of_radical_map_maximalIdeal_eq`: a Noetherian local algebra over a precomplete
+  local ring is finite if its residue field is and the extended maximal ideal is primary to its
+  maximal ideal.
 * `IsAdicComplete.of_finite`: a finite module over an adically complete Noetherian ring is
   complete.
 * `IsAdicComplete.of_finite_projective`: a finite projective module over an adically complete
   ring is complete, without a Noetherian hypothesis.
+* `IsAdicComplete.tensorProduct_left_of_finite_projective`: the tensor product of a finite
+  projective module with an adically complete module is complete, over any ring.
 * `IsAdicComplete.tensorProduct_of_finite_projective` and
   `IsAdicComplete.tensorProduct_right_of_finite_projective`: base-changing an `I`-adically complete
   `A`-algebra `S` by a finite projective `A`-algebra `T` yields an adically complete ring (both for
@@ -69,11 +83,18 @@ their restrictions to the module.
   is precomplete at its own maximal ideal, without a Noetherian hypothesis.
 * `IsAdicComplete.of_finite_of_isLocalRing`: a finite local algebra over a complete Noetherian
   local ring is complete at its own maximal ideal.
+* `TauCeti.IsAdicComplete.of_finite_of_isLocalRing_of_fg`: over a complete local ring it suffices
+  that the maximal ideal is finitely generated, since the ring is then Noetherian.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite_projective`: completion of a finite
+  projective module agrees with scalar extension to the completed ring.
 * `AdicCompletion.linearMap_ext_of_finite`: a linear map over the completion out of the completion
   of a finite module is determined on the image of the module, since
   `AdicCompletion.ofTensorProduct` is surjective.
 * `AdicCompletion.finite`: the `I`-adic completion of a finite `R`-module is a finite module over
   `AdicCompletion I R`.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherianRing`: `R̂ ⊗[R] M → M̂` is
+  bijective for a finite module `M` over a Noetherian ring `R`, with `R` and `M` in arbitrary
+  universes.
 
 ## References
 
@@ -108,6 +129,12 @@ theorem IsPrecomplete.of_surjective [IsPrecomplete I M] (f : M →ₗ[R] N)
   obtain ⟨x, rfl⟩ := AdicCompletion.of_surjective I M z
   exact ⟨f x, (map_of I f x).symm⟩
 
+/-- A linear retract of an `I`-adically complete module is `I`-adically complete. -/
+theorem IsAdicComplete.of_retract [IsAdicComplete I M] (i : N →ₗ[R] M) (s : M →ₗ[R] N)
+    (h : s ∘ₗ i = LinearMap.id) : IsAdicComplete I N where
+  toIsHausdorff := .of_injective I i (LinearMap.injective_of_comp_eq_id i s h)
+  toIsPrecomplete := .of_surjective I s (LinearMap.surjective_of_comp_eq_id i s h)
+
 variable (M)
 
 /-- Every free module over an `I`-adically separated ring is `I`-adically separated. -/
@@ -129,6 +156,20 @@ theorem IsPrecomplete.of_finite [IsPrecomplete I R] [Module.Finite R M] : IsPrec
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
   exact IsPrecomplete.of_surjective I f hf
 
+variable {M} in
+open scoped TensorProduct in
+/-- The tensor product of an `I`-adically precomplete module with a finite module is
+`I`-adically precomplete. Neither flatness nor a Noetherian hypothesis is needed; `V = R` is
+`IsPrecomplete.of_finite`. -/
+theorem IsPrecomplete.tensorProduct_of_finite {V : Type*} [AddCommGroup V] [Module R V]
+    [IsPrecomplete I V] [Module.Finite R M] : IsPrecomplete I (V ⊗[R] M) := by
+  -- `V ⊗ M` is a quotient of `V ⊗ Rⁿ`, a finite power of `V`.
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
+  have : IsPrecomplete I (V ⊗[R] (Fin n → R)) := .of_surjective I
+    (TensorProduct.piScalarRight R R V (Fin n)).symm.toLinearMap
+    (TensorProduct.piScalarRight R R V _).symm.surjective
+  exact .of_surjective I (f.lTensor V) (LinearMap.lTensor_surjective V hf)
+
 /-- **Nakayama's lemma for adically complete rings**: an `I`-adically separated module over an
 `I`-adically precomplete ring is finite as soon as its reduction modulo `I` is. Lifting finitely
 many generators of `M ⧸ I • M` gives a map from a finite free module which is surjective modulo
@@ -141,6 +182,31 @@ theorem Module.Finite.of_finite_quotient_smul_top [IsPrecomplete I R] [IsHausdor
   have : IsPrecomplete I (Fin n → R) := .of_finite I _
   exact .of_surjective g (surjective_of_mkQ_comp_surjective (I := I) (hg ▸ hf))
 
+/-- **Successive approximation for submodules.** Let `f : A → B` be linear with `A` `J`-adically
+precomplete and `B` `J`-adically separated. A submodule `N` of `B` contained in `range f + J N` is
+contained in the range of `f`. -/
+theorem LinearMap.le_range_of_le_range_sup_smul {R A B : Type*} [CommRing R] [AddCommGroup A]
+    [Module R A] [AddCommGroup B] [Module R B] (f : A →ₗ[R] B) (J : Ideal R) [IsPrecomplete J A]
+    [IsHausdorff J B] {N : Submodule R B} (h : N ≤ LinearMap.range f ⊔ J • N) :
+    N ≤ LinearMap.range f := by
+  let P := LinearMap.range f ⊔ N
+  let f' : A →ₗ[R] P :=
+    f.codRestrict P fun x ↦ Submodule.mem_sup_left (LinearMap.mem_range_self f x)
+  have hmap : (J • ⊤ ⊔ LinearMap.range f').map P.subtype = J • P ⊔ LinearMap.range f := by
+    simp only [f', Submodule.map_sup, Submodule.map_smul'', Submodule.map_subtype_top,
+      ← LinearMap.range_comp, LinearMap.subtype_comp_codRestrict]
+  have hP : P ≤ J • P ⊔ LinearMap.range f :=
+    sup_le le_sup_right <| h.trans <| sup_le le_sup_right <|
+      le_sup_of_le_left <| Submodule.smul_mono le_rfl le_sup_right
+  have hf' : Function.Surjective f' := by
+    refine surjective_of_mkQ_comp_surjective (I := J) ?_
+    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.map_mkQ_eq_top, eq_top_iff,
+      ← Submodule.map_le_map_iff_of_injective P.injective_subtype, hmap, Submodule.map_subtype_top]
+    exact hP
+  intro y hy
+  obtain ⟨a, ha⟩ := hf' ⟨y, Submodule.mem_sup_right hy⟩
+  exact ⟨a, (LinearMap.codRestrict_apply P f a).symm.trans (congrArg Subtype.val ha)⟩
+
 /-- **Nakayama's lemma for submodules over a precomplete ring.** Let `M` be an `I`-adically
 separated module over an `I`-adically precomplete ring, and let `N` be a finitely generated
 submodule. If `N' ≤ N ⊔ I • N'`, then `N' ≤ N`. The submodule `N'` need not be finitely generated,
@@ -150,15 +216,7 @@ theorem Submodule.le_of_le_sup_smul_of_fg {R M : Type*} [CommRing R] [AddCommGro
     (h : N' ≤ N ⊔ I • N') : N' ≤ N := by
   have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
   have : IsPrecomplete I N := .of_finite I N
-  have hs : Function.Surjective (inclusion (le_sup_left : N ≤ N ⊔ N')) := by
-    refine surjective_of_mkQ_comp_surjective (I := I) fun y ↦ ?_
-    obtain ⟨y, rfl⟩ := mkQ_surjective _ y
-    have hle : N ⊔ N' ≤ N ⊔ I • N' := sup_le le_sup_left h
-    obtain ⟨n, hn, n', hn', hy⟩ := mem_sup.1 (hle y.property)
-    refine ⟨⟨n, hn⟩, (Submodule.Quotient.eq _).2 <| (mem_smul_top_iff ..).2 ?_⟩
-    rw [AddSubgroupClass.coe_sub, coe_inclusion, ← hy, sub_add_cancel_left]
-    exact neg_mem (smul_mono_right (α := Submodule R M) I le_sup_right hn')
-  simpa [range_inclusion] using LinearMap.range_eq_top.mpr hs
+  simpa using N.subtype.le_range_of_le_range_sup_smul I (by simpa using h)
 
 /-- **Finiteness from a residual fibre.** Let `S` be a Noetherian `R`-algebra such that `I S` lies
 in the Jacobson radical of `S`. A finite `S`-module `M` is finite over the `I`-adically precomplete
@@ -184,6 +242,27 @@ theorem Module.Finite.of_finite_quotient_maximalIdeal_smul_top [IsLocalRing R]
     (Ideal.map_le_iff_le_comap.mpr fun _ ↦ map_nonunit _ _).trans
       (IsLocalRing.ringJacobson_eq_maximalIdeal S).ge
 
+/-- **Finiteness over a complete local ring from a primary extended maximal ideal.** Let `S` be a
+Noetherian local algebra over a local ring `R` which is precomplete for its maximal ideal `𝔪`. If
+the residue field of `S` is finite over `R` and the radical of `𝔪 S` is the maximal ideal of `S`,
+then `S` is finite over `R`. -/
+theorem Module.Finite.of_radical_map_maximalIdeal_eq (R S : Type*) [CommRing R] [IsLocalRing R]
+    [IsPrecomplete (IsLocalRing.maximalIdeal R) R] [CommRing S] [IsLocalRing S]
+    [IsNoetherianRing S] [Algebra R S] [Module.Finite R (IsLocalRing.ResidueField S)]
+    (h : ((IsLocalRing.maximalIdeal R).map (algebraMap R S)).radical =
+      IsLocalRing.maximalIdeal S) : Module.Finite R S := by
+  let J := (IsLocalRing.maximalIdeal R).map (algebraMap R S)
+  have : IsLocalHom (algebraMap R S) :=
+    ((IsLocalRing.local_hom_tfae _).out 3 1).mp (Ideal.le_radical.trans h.le)
+  have : Module.Finite R (S ⧸ J.radical) := by
+    rw [h]
+    exact inferInstanceAs (Module.Finite R (IsLocalRing.ResidueField S))
+  have hJ : Module.Finite R (S ⧸ J) :=
+    J.moduleFinite_quotient_of_radical (IsNoetherian.noetherian _)
+  have : Module.Finite R (S ⧸ (IsLocalRing.maximalIdeal R • ⊤ : Submodule R S)) := by
+    rwa [Ideal.smul_top_eq_map]
+  exact .of_finite_quotient_maximalIdeal_smul_top (S := S) S
+
 /-- A finite module over an `I`-adically complete Noetherian ring is `I`-adically complete. -/
 theorem IsAdicComplete.of_finite [IsNoetherianRing R] [IsAdicComplete I R] [Module.Finite R M] :
     IsAdicComplete I M where
@@ -197,6 +276,20 @@ theorem IsAdicComplete.of_finite_projective [IsAdicComplete I R] [Module.Finite 
   obtain ⟨n, _, g, _, hg, _⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   exact { toIsHausdorff := IsHausdorff.of_injective I g hg
           toIsPrecomplete := IsPrecomplete.of_finite I M }
+
+open scoped TensorProduct in
+/-- The tensor product of a finite projective module `P` with an `I`-adically complete module `M`
+is `I`-adically complete. No completeness of `R` is needed: `P ⊗[R] M` is a direct summand of a
+finite power of `M`. -/
+theorem IsAdicComplete.tensorProduct_left_of_finite_projective (P : Type*) [AddCommGroup P]
+    [Module R P] [Module.Finite R P] [Module.Projective R P] [IsAdicComplete I M] :
+    IsAdicComplete I (P ⊗[R] M) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R P
+  have : IsAdicComplete I ((Fin n → R) ⊗[R] M) := IsAdicComplete.of_linearEquiv
+    ((TensorProduct.comm R _ M).trans (TensorProduct.piScalarRight R R M (Fin n))).symm
+  have hfg' : f.rTensor M ∘ₗ g.rTensor M = .id := by
+    rw [← LinearMap.rTensor_comp, hfg, LinearMap.rTensor_id]
+  exact .of_retract I (g.rTensor M) (f.rTensor M) hfg'
 
 open scoped TensorProduct in
 /-- If `S` is an `I`-adically complete `A`-algebra and `T` is a finite projective `A`-algebra, then
@@ -250,6 +343,34 @@ theorem IsAdicComplete.of_finite_of_isLocalRing (R S : Type*) [CommRing R] [IsLo
     toIsHausdorff := inferInstance
     toIsPrecomplete := IsPrecomplete.of_finite_of_isLocalRing R S }
 
+/-- A finite local algebra over a complete local ring with finitely generated maximal ideal is
+complete for its own maximal ideal. The base ring is automatically Noetherian. -/
+theorem TauCeti.IsAdicComplete.of_finite_of_isLocalRing_of_fg (R S : Type*) [CommRing R]
+    [IsLocalRing R] [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    (h : (IsLocalRing.maximalIdeal R).FG) [CommRing S] [IsLocalRing S] [Algebra R S]
+    [Module.Finite R S] :
+    IsAdicComplete (IsLocalRing.maximalIdeal S) S := by
+  let := Ideal.Quotient.field (IsLocalRing.maximalIdeal R)
+  have := Ideal.isNoetherianRing_of_isAdicComplete (IsLocalRing.maximalIdeal R) h
+  exact .of_finite_of_isLocalRing R S
+
+/-- For a finite projective module, completion agrees with extension of scalars to the
+completed ring over any commutative ring. -/
+theorem AdicCompletion.ofTensorProduct_bijective_of_finite_projective
+    {R : Type*} [CommRing R] (I : Ideal R)
+    (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
+    Function.Bijective (ofTensorProduct I M) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  refine ⟨?_, ofTensorProduct_surjective_of_finite I M⟩
+  have hs := LinearMap.injective_of_comp_eq_id (g.baseChange (AdicCompletion I R))
+    (f.baseChange _) (by rw [← LinearMap.baseChange_comp, hfg, LinearMap.baseChange_id])
+  intro a b hab
+  apply hs
+  apply (ofTensorProduct_bijective_of_pi_of_fintype I (Fin n)).injective
+  have he := ofTensorProduct_naturality I g
+  exact (LinearMap.congr_fun he a).symm.trans
+    ((congrArg (map I g) hab).trans (LinearMap.congr_fun he b))
+
 variable {M} in
 /-- Linear maps over the completion out of the completion of a finite module are determined by
 their values on the image of the module. -/
@@ -267,3 +388,19 @@ of `R`. No Noetherian hypothesis on `R` is needed. -/
 instance AdicCompletion.finite [Module.Finite R M] :
     Module.Finite (AdicCompletion I R) (AdicCompletion I M) :=
   Module.Finite.of_surjective (ofTensorProduct I M) (ofTensorProduct_surjective_of_finite I M)
+
+/-- For a finite module `M` over a Noetherian ring `R`, the canonical map
+`AdicCompletion I R ⊗[R] M → AdicCompletion I M` is bijective. This is Mathlib's
+`AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherian` without the assumption that `R`
+and `M` are in the same universe. -/
+theorem AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherianRing
+    [IsNoetherianRing R] [Module.Finite R M] :
+    Function.Bijective (ofTensorProduct I M) := by
+  -- `M` is isomorphic to a quotient of some `Rⁿ`, which is in the universe of `R`.
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
+  let e := f.quotKerEquivOfSurjective hf
+  have h := ofTensorProduct_naturality I e.toLinearMap
+  have hl : Function.Bijective (map I e.toLinearMap ∘ₗ ofTensorProduct I _) :=
+    (congr I e).bijective.comp (ofTensorProduct_bijective_of_finite_of_isNoetherian I _)
+  rw [h, LinearMap.coe_comp] at hl
+  exact (Function.Bijective.of_comp_iff _ (e.baseChange R (AdicCompletion I R) _ _).bijective).mp hl

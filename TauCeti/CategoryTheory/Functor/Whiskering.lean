@@ -22,6 +22,13 @@ A bifunctor `F` which inverts the components of `η : 𝟭 ⟶ G` in its first v
 `θ : 𝟭 ⟶ H` in its second variable is isomorphic to `(X, Y) ↦ F (G X) (H Y)`
 (`CategoryTheory.Functor.whiskeringLeft₂IsoOfIsIso`), for instance when `G` and `H` are
 localizations.
+
+A natural transformation from a bifunctor to a flipped bifunctor, such as a braiding, is natural in
+both variables at once (`CategoryTheory.NatTrans.naturality₂_of_flip`).
+
+Natural transformations `T₁ ⟶ T₁'` and `T₂ ⟶ T₂'` which are compatible with comparisons of the
+composites `T₁ ⋙ T₂` and `T₁' ⋙ T₂'` with single functors can be pasted with transformations
+`T₁' ⋙ Q ⟶ P` and `T₂' ⋙ R ⟶ Q` (`CategoryTheory.NatTrans.map_app_comp_map_app_comp_app`).
 -/
 
 public section
@@ -93,3 +100,38 @@ theorem whiskeringLeft₂IsoOfIsIso_hom_app_app (X : C) (Y : D) :
 end Bifunctor
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+/-- Naturality in both variables of a natural transformation `τ : F ⟶ H.flip`, such as a
+braiding. -/
+@[reassoc]
+theorem naturality₂_of_flip {C D E : Type*} [Category* C] [Category* D] [Category* E]
+    {F : C ⥤ D ⥤ E} {H : D ⥤ C ⥤ E} (τ : F ⟶ H.flip) {X X' : C} {Y Y' : D}
+    (f : X ⟶ X') (g : Y ⟶ Y') :
+    (F.map f).app Y ≫ (F.obj X').map g ≫ (τ.app X').app Y' =
+      (τ.app X).app Y ≫ (H.map g).app X ≫ (H.obj Y').map f := by
+  have h₁ := (τ.app X').naturality g
+  have h₂ := congr($(τ.naturality f).app Y)
+  dsimp at h₁ h₂
+  rw [h₁, reassoc_of% h₂, NatTrans.naturality]
+
+/-- Pasting with a comparison of composites. Let `i : T₁ ⟶ T₁'`, `j : T₂ ⟶ T₂'` and `k : T₃ ⟶ T₃'`
+be compatible at `M` with transformations `c : T₁ ⋙ T₂ ⟶ T₃` and `c' : T₁' ⋙ T₂' ⟶ T₃'`, and let
+`ρ : T₁' ⋙ Q ⟶ P`, `σ : T₂' ⋙ R ⟶ Q` and `τ : T₃' ⋙ R ⟶ P` be compatible at `M` with `c'`. Then the
+composites of `ρ`, `σ` and `τ` with `i`, `j` and `k` are compatible at `M` with `c`. -/
+theorem map_app_comp_map_app_comp_app {C D E X : Type*} [Category* C] [Category* D] [Category* E]
+    [Category* X] {T₁ T₁' : C ⥤ D} {T₂ T₂' : D ⥤ E} {T₃ T₃' : C ⥤ E} {P : C ⥤ X} {Q : D ⥤ X}
+    {R : E ⥤ X} (i : T₁ ⟶ T₁') (j : T₂ ⟶ T₂') (k : T₃ ⟶ T₃') (c : T₁ ⋙ T₂ ⟶ T₃)
+    (c' : T₁' ⋙ T₂' ⟶ T₃') (ρ : T₁' ⋙ Q ⟶ P) (σ : T₂' ⋙ R ⟶ Q) (τ : T₃' ⋙ R ⟶ P) (M : C)
+    (hc : c.app M ≫ k.app M = T₂.map (i.app M) ≫ j.app (T₁'.obj M) ≫ c'.app M)
+    (hτ : R.map (c'.app M) ≫ τ.app M = σ.app (T₁'.obj M) ≫ ρ.app M) :
+    R.map (c.app M) ≫ R.map (k.app M) ≫ τ.app M =
+      (R.map (j.app (T₁.obj M)) ≫ σ.app (T₁.obj M)) ≫ Q.map (i.app M) ≫ ρ.app M := by
+  have h := σ.naturality_assoc (i.app M) (ρ.app M)
+  dsimp only [Functor.comp_obj, Functor.comp_map] at h hτ
+  rw [Category.assoc, ← h, ← Functor.map_comp_assoc, hc, ← Functor.map_comp_assoc,
+    ← j.naturality, Functor.map_comp, Functor.map_comp, Functor.map_comp]
+  simp only [Category.assoc, hτ]
+
+end CategoryTheory.NatTrans

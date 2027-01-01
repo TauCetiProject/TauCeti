@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.Topology.Algebra.Group.Profinite.QuotientTower
+import Mathlib.NumberTheory.Padics.ProperSpace
 
 /-!
 # The congruence towers of `ℤ_pˣ` and `ℤ_p`
@@ -23,6 +24,11 @@ towers of finite quotients (`TauCeti.FiniteQuotientTower`).
   transition maps the reductions `ZMod.castHom`.
 
 Both towers include `p = 2` and the trivial level `n = 0`.
+
+Every locally constant function on `ℤ_p` factors through one of the truncations
+(`IsLocallyConstant.exists_comp_toZModPow_eq`); in particular every clopen subset of `ℤ_p` is a
+union of residue classes modulo some `p ^ n` (`IsClopen.exists_toZModPow_preimage_eq`), hence
+modulo `p ^ m` for all large `m` (`TopologicalSpace.Clopens.exists_forall_mem_of_toZModPow_eq`).
 
 ## References
 
@@ -126,3 +132,47 @@ theorem mem_ker_padicTower {n : ℕ} {x : Multiplicative ℤ_[p]} :
 end FiniteQuotientTower
 
 end TauCeti
+
+namespace IsLocallyConstant
+
+variable {p : ℕ} [Fact p.Prime] {A : Type*}
+
+/-- **Descent of locally constant functions on `ℤ_p`.** Every locally constant function on `ℤ_p`,
+with values in any type, factors through truncation modulo `p ^ n` for some `n`. -/
+theorem exists_comp_toZModPow_eq {f : ℤ_[p] → A} (hf : IsLocallyConstant f) :
+    ∃ n, ∃ g : ZMod (p ^ n) → A, g ∘ PadicInt.toZModPow n = f := by
+  obtain ⟨n, g, hg⟩ := (TauCeti.FiniteQuotientTower.padicTower p).exists_comp_q_eq
+    (hf.comp_continuous continuous_toAdd)
+  refine ⟨n, g ∘ Multiplicative.ofAdd, funext fun x ↦ ?_⟩
+  simpa only [Function.comp_apply, TauCeti.FiniteQuotientTower.padicTower_q_ofAdd,
+    toAdd_ofAdd] using congrFun hg (Multiplicative.ofAdd x)
+
+end IsLocallyConstant
+
+namespace IsClopen
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **Clopen subsets of `ℤ_p` are unions of residue classes**: every clopen subset of `ℤ_p` is the
+preimage of a set of residues modulo some `p ^ n`. -/
+theorem exists_toZModPow_preimage_eq {s : Set ℤ_[p]} (hs : IsClopen s) :
+    ∃ n, ∃ t : Set (ZMod (p ^ n)), PadicInt.toZModPow n ⁻¹' t = s := by
+  classical
+  obtain ⟨n, g, hg⟩ :=
+    (LocallyConstant.ofIsClopen hs).isLocallyConstant.exists_comp_toZModPow_eq
+  refine ⟨n, g ⁻¹' {0}, ?_⟩
+  rw [← Set.preimage_comp, hg]
+  exact LocallyConstant.ofIsClopen_fiber_zero hs
+
+end IsClopen
+
+/-- **Descent of clopen subsets of `ℤ_p`.** Every clopen subset of `ℤ_p` is a union of residue
+classes modulo `p ^ m`, for all large `m`: whether `a` lies in it depends only on `a` modulo
+`p ^ m`. -/
+theorem TopologicalSpace.Clopens.exists_forall_mem_of_toZModPow_eq {p : ℕ} [Fact p.Prime]
+    (U : TopologicalSpace.Clopens ℤ_[p]) :
+    ∃ n, ∀ m, n ≤ m → ∀ a b, PadicInt.toZModPow m a = PadicInt.toZModPow m b → a ∈ U → b ∈ U := by
+  obtain ⟨n, t, ht⟩ := U.isClopen.exists_toZModPow_preimage_eq
+  refine ⟨n, fun m hnm a b hab ha ↦ ?_⟩
+  rw [← SetLike.mem_coe, ← ht, Set.mem_preimage] at ha ⊢
+  rwa [← PadicInt.cast_toZModPow n m hnm, ← hab, PadicInt.cast_toZModPow n m hnm]

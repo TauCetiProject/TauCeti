@@ -12,6 +12,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -64,7 +66,10 @@ ambient covariant derivative.
   `CovariantDerivative.alongCurveWithin_comp`: parameter-set and field locality and
   reparametrization, with
   `CovariantDerivative.alongCurve_congr` and `CovariantDerivative.alongCurve_comp` their
-  unrestricted cases, and `CovariantDerivative.alongCurveWithin_congr_covariantDerivative` and
+  unrestricted cases, `CovariantDerivative.alongCurve_comp_const_sub` and
+  `CovariantDerivative.alongCurve_comp_add_const` the reflections and translations of the
+  parameter, for which no regularity is needed, and
+  `CovariantDerivative.alongCurveWithin_congr_covariantDerivative` and
   `CovariantDerivative.alongCurve_congr_covariantDerivative` for congruence in the connection.
 
 ## References
@@ -350,8 +355,7 @@ both sides are `0`. -/
 theorem alongCurveWithin_const (x : M) (W : 𝕜 → E) {s : Set 𝕜} {t : 𝕜} :
     alongCurveWithin cov (fun _ : 𝕜 ↦ x) W s t = derivWithin W s t := by
   have hcoord : sectionCoord 𝕜 (F := E) (V := TangentSpace I) (fun _ : 𝕜 ↦ x) W x = W :=
-    funext fun r ↦ (sectionCoord_apply (F := E) (V := TangentSpace I) _ W x r).trans
-      (continuousLinearMapAt_trivializationAt_self (I := I) x (W r))
+    sectionCoord_const_self (I := I) x W
   -- Unfold the candidate by `change`: `W` is `E`-valued, so rewriting with the defining lemmas
   -- would have to see through the identification `TangentSpace I x = E`.
   change (trivializationAt E (TangentSpace I) x).symmL 𝕜 x
@@ -440,8 +444,8 @@ theorem alongCurveWithin_eq_alongCurve {s : Set 𝕜} {t : 𝕜}
     (hV : DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) γ V (γ t)) t) :
     alongCurveWithin cov γ V s t = alongCurve cov γ V t := by
   rw [alongCurveWithin_subset cov γ V (Set.subset_univ s) hs hV.differentiableWithinAt
-    ((mdifferentiableAt_extChartAt (I := I) (mem_chart_source H (γ t))).comp t
-      hγ).differentiableAt.differentiableWithinAt, alongCurveWithin_univ]
+    (hγ.differentiableAt_extChartAt_comp (mem_extChartAt_source _)).differentiableWithinAt,
+    alongCurveWithin_univ]
 
 variable {γ} in
 /-- Covariant derivatives of sections along locally equal curves agree after identifying
@@ -546,6 +550,22 @@ theorem alongCurve_comp_const_sub (d t : 𝕜) :
   rw [alongCurve_apply, alongCurve_apply, alongCurveInChartWithin_apply,
     alongCurveInChartWithin_apply, hcoord]
   simp only [derivWithin_univ, hchart, deriv_comp_const_sub, map_neg, ← neg_add]
+
+/-- Translating the parameter translates the covariant derivative of a transported field, without
+regularity assumptions on the curve or field. -/
+theorem alongCurve_comp_add_const (c t : 𝕜) :
+    alongCurve cov (fun r ↦ γ (r + c)) (fun r ↦ V (r + c)) t = alongCurve cov γ V (t + c) := by
+  have hcoord : sectionCoord 𝕜 (F := E) (fun r ↦ γ (r + c)) (fun r ↦ V (r + c)) (γ (t + c)) =
+      fun r ↦ sectionCoord 𝕜 (F := E) γ V (γ (t + c)) (r + c) := by
+    simpa only [Function.comp_def] using sectionCoord_comp (F := E) γ V
+      (fun r ↦ r + c) (γ (t + c))
+  have hchart : deriv (extChartAt I (γ (t + c)) ∘ fun r ↦ γ (r + c)) t =
+      deriv (extChartAt I (γ (t + c)) ∘ γ) (t + c) := by
+    simpa only [Function.comp_def] using
+      deriv_comp_add_const (extChartAt I (γ (t + c)) ∘ γ) c t
+  rw [alongCurve_apply, alongCurve_apply, alongCurveInChartWithin_apply,
+    alongCurveInChartWithin_apply, hcoord]
+  simp only [derivWithin_univ, hchart, deriv_comp_add_const]
 
 /-! ### Finite sums -/
 

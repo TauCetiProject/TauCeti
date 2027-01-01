@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.UnitInterval
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -34,9 +36,9 @@ The smoothness of `log_x` in `y` alone, for a fixed `x`, is
 
 At `(x, log_x y)` the map `F(x, v) = (x, exp_x v)` is a local diffeomorphism
 (`TauCeti.Manifold.isLocalDiffeomorphAt_prodMk_proj_riemannianExp`). Its smooth local inverse
-takes values of norm less than `r` near `(x, y)`. For nearby pairs in `normalDomainPairs I M r`,
-injectivity of the exponential map on each tangent ball identifies this inverse with
-`(x, y) ↦ (x, log_x y)`.
+takes values of norm less than `r` near `(x, y)`. So the nearby pairs whose first point has a normal
+tangent ball of radius `r` belong to `normalDomainPairs I M r`, and there injectivity of the
+exponential map on each tangent ball identifies this inverse with `(x, y) ↦ (x, log_x y)`.
 
 When the distance is the Riemannian one, the normal neighbourhood `exp_x '' B(0, r)` is the
 metric ball of radius `r` about `x` (`TauCeti.Manifold.IsNormalDomain.image_riemannianExp_ball`),
@@ -53,10 +55,17 @@ and staying in the normal neighbourhood, is this segment up to an affine change 
 (`TauCeti.Manifold.IsNormalDomain.eqOn_riemannianExp_smul_of_pathELength_eq_of_piecewise`). Such
 smoothly varying segments interpolate broken geodesics through finitely many nearby points.
 
+## Main definitions
+
+* `TauCeti.Manifold.normalDomainPairs`: the pairs `(x, y)` with `B(0, r)` a normal domain at `x`
+  and `y ∈ exp_x '' B(0, r)`.
+* `TauCeti.Manifold.normalPairPath`: the radial geodesic on the unit interval joining such a pair.
+
 ## Main results
 
 * `TauCeti.Manifold.exists_contMDiffAt_eventuallyEq_riemannianLog`: near each normal pair the
-  logarithm agrees on nearby normal pairs with a smooth local inverse.
+  logarithm agrees with a smooth local inverse wherever the tangent ball at the first point is
+  normal.
 * `TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs`,
   `TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog`: the logarithm is jointly smooth
   on all normal pairs of radius `r` and on their restriction to any set of normal centres.
@@ -68,6 +77,10 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 * `TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog_of_forall_isNormalDomain`: when
   every tangent ball of radius `r` is a normal domain, the segments are smooth on the pairs at
   distance less than `r`.
+* `TauCeti.Manifold.continuous_normalPairPath`: the segment, as a path on the unit interval,
+  depends continuously on the normal pair in the compact-open topology.
+* `TauCeti.Manifold.IsNormalDomain.mem_normalDomainPairs_iff_dist_lt`: when the tangent ball of
+  radius `r` at `x` is a normal domain, `(x, y)` is a normal pair exactly when `dist x y < r`.
 * `TauCeti.Manifold.contMDiffOn_norm_riemannianLog_sq`,
   `TauCeti.Manifold.contMDiffOn_toReal_edist_sq`,
   `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`, `TauCeti.Manifold.contMDiffAt_dist_sq`: the
@@ -124,13 +137,14 @@ omit [I.Boundaryless] [T2Space M] in
     y ∈ normalDomainPairs I M r ↔ IsNormalDomain I M y.1 (Metric.ball 0 r) ∧
       y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r := Iff.rfl
 
-/-- Near a normal pair `(q, p)` the logarithm agrees with a smooth local map on all nearby
-normal pairs of the same radius. -/
+/-- Near a normal pair `(q, p)` the logarithm agrees with a smooth local map at all nearby pairs
+whose first point has a normal tangent ball of the same radius. The second point of such a pair is
+automatically in the exponential image of that ball. -/
 theorem exists_contMDiffAt_eventuallyEq_riemannianLog {q p : M}
     (hq : IsNormalDomain I M q (Metric.ball 0 r))
     (hp : p ∈ riemannianExp I M q '' Metric.ball 0 r) :
     ∃ L : M × M → TangentBundle I M, ContMDiffAt (I.prod I) I.tangent ∞ L (q, p) ∧
-      L =ᶠ[𝓝[normalDomainPairs I M r] (q, p)]
+      L =ᶠ[𝓝[{y | IsNormalDomain I M y.1 (Metric.ball 0 r)}] (q, p)]
         fun y ↦ ⟨y.1, riemannianLog I M y.1 (Metric.ball 0 r) y.2⟩ := by
   let F (z : TangentBundle I M) := (z.proj, riemannianExp I M z.proj z.snd)
   let z : TangentBundle I M := ⟨q, riemannianLog I M q (Metric.ball 0 r) p⟩
@@ -152,13 +166,17 @@ theorem exists_contMDiffAt_eventuallyEq_riemannianLog {q p : M}
   have hright : ∀ᶠ y in 𝓝 (q, p), F (L y) = y := hF ▸ he.localInverse_eventuallyEq_right
   refine ⟨L, hL, ?_⟩
   filter_upwards [self_mem_nhdsWithin, hnorm.filter_mono nhdsWithin_le_nhds,
-    hright.filter_mono nhdsWithin_le_nhds] with y hy hynorm hyF
+    hright.filter_mono nhdsWithin_le_nhds]
+    with y (hy : IsNormalDomain I M y.1 (Metric.ball 0 r)) hynorm hyF
   have hproj : (L y).proj = y.1 := congrArg Prod.fst hyF
+  have hyimg : y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r := by
+    rw [← hyF]
+    exact ⟨(L y).snd, mem_ball_zero_iff.2 hynorm, rfl⟩
   have hFy : F ⟨y.1, riemannianLog I M y.1 (Metric.ball 0 r) y.2⟩ = y :=
-    Prod.ext rfl (riemannianExp_riemannianLog hy.2)
+    Prod.ext rfl (riemannianExp_riemannianLog hyimg)
   exact (injOn_prodMk_proj_riemannianExp
       (W := {x | IsNormalDomain I M x (Metric.ball 0 r)}) (fun _ hx ↦ hx.injOn))
-    ⟨hproj ▸ hy.1, hynorm⟩ ⟨hy.1, mem_ball_zero_iff.1 (riemannianLog_mem hy.2)⟩
+    ⟨hproj ▸ hy, hynorm⟩ ⟨hy, mem_ball_zero_iff.1 (riemannianLog_mem hyimg)⟩
     (hyF.trans hFy.symm)
 
 /-- The logarithm is jointly smooth within the set of all normal pairs of radius `r`. -/
@@ -168,7 +186,10 @@ theorem contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs :
       (normalDomainPairs I M r) := by
   intro y hy
   obtain ⟨L, hL, hLlog⟩ := exists_contMDiffAt_eventuallyEq_riemannianLog hy.1 hy.2
-  exact hL.contMDiffWithinAt.congr_of_eventuallyEq_of_mem hLlog.symm hy
+  have hsub : normalDomainPairs I M r ⊆ {y | IsNormalDomain I M y.1 (Metric.ball 0 r)} :=
+    fun _ hz ↦ hz.1
+  exact hL.contMDiffWithinAt.congr_of_eventuallyEq_of_mem
+    (hLlog.filter_mono (nhdsWithin_mono _ hsub)).symm hy
 
 /-- **The Riemannian logarithm is smooth in both points.** For a set `W` of points at which
 the tangent ball of radius `r` is a normal domain, the map `(x, y) ↦ (x, log_x y)` to the tangent
@@ -223,7 +244,41 @@ theorem contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs :
         contMDiff_fst.contMDiffOn Set.mapsTo_fst_prod)
   refine contMDiffOn_riemannianExp_tangentBundle.comp hG ?_
   rintro ⟨⟨x, y⟩, t⟩ ⟨⟨hx, hy⟩, ht⟩
-  exact hx.subset_expDomain (hx.smul_mem (riemannianLog_mem hy) ht.1 ht.2)
+  exact hx.smul_riemannianLog_mem_expDomain hy ht
+
+/-- The radial geodesic on the unit interval from `x` to `y ∈ exp_x '' B(0, r)` when the tangent
+ball of radius `r` at `x` is a normal domain. -/
+noncomputable def normalPairPath (p : normalDomainPairs I M r) : C(unitInterval, M) where
+  toFun s := riemannianExp I M p.val.1
+    ((s : ℝ) • riemannianLog I M p.val.1 (Metric.ball 0 r) p.val.2)
+  continuous_toFun :=
+    contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs.continuousOn.comp_continuous
+      (f := fun s : unitInterval ↦ (p.val, (s : ℝ))) (by fun_prop)
+      fun s ↦ ⟨p.property, s.property⟩
+
+theorem normalPairPath_apply (p : normalDomainPairs I M r) (s : unitInterval) :
+    normalPairPath p s = riemannianExp I M p.val.1
+      ((s : ℝ) • riemannianLog I M p.val.1 (Metric.ball 0 r) p.val.2) :=
+  (rfl)
+
+/-- The radial path starts at the first point of the pair. -/
+@[simp] theorem normalPairPath_zero (p : normalDomainPairs I M r) :
+    normalPairPath p 0 = p.val.1 := by
+  simp [normalPairPath_apply]
+
+/-- The radial path ends at the second point of the pair. -/
+@[simp] theorem normalPairPath_one (p : normalDomainPairs I M r) :
+    normalPairPath p 1 = p.val.2 := by
+  rw [normalPairPath_apply, Icc.coe_one, one_smul]
+  exact riemannianExp_riemannianLog (mem_normalDomainPairs.mp p.property).2
+
+/-- Radial geodesics on normal pairs depend continuously on both endpoints. -/
+theorem continuous_normalPairPath :
+    Continuous (normalPairPath (I := I) (M := M) (r := r)) :=
+  ContinuousMap.continuous_of_continuous_uncurry _ <|
+    contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs.continuousOn.comp_continuous
+      (f := fun z : normalDomainPairs I M r × unitInterval ↦ (z.1.val, (z.2 : ℝ))) (by fun_prop)
+      fun z ↦ ⟨z.1.property, z.2.property⟩
 
 /-- **Short geodesic segments are smooth in both endpoints.** For a set `W` of points at
 which the tangent ball of radius `r` is a normal domain, the radial geodesic segment
@@ -362,8 +417,8 @@ theorem _root_.IsCompact.exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog
   have hy : (x, y) ∈ {x : M × M | x.1 ∈ U ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} := by
     rw [setOf_mem_riemannianExp_image_ball_eq hW]
     exact ⟨hKU hx, hxy⟩
-  exact contMDiffAt_riemannianExp_smul_riemannianLog hUo hW hy.1 hy.2 ((hW x hy.1).subset_expDomain
-    ((hW x hy.1).smul_mem (riemannianLog_mem hy.2) ht.1 ht.2))
+  exact contMDiffAt_riemannianExp_smul_riemannianLog hUo hW hy.1 hy.2
+    ((hW x hy.1).smul_riemannianLog_mem_expDomain hy.2 ht)
 
 /-- **Short geodesic segments between nearby points.** On a compact Riemannian manifold there is
 a radius `r > 0` such that the tangent ball of radius `r` at every point is a normal domain, and
@@ -389,6 +444,14 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {W : Set M} {r : ℝ}
+
+/-- When the tangent ball of radius `r` at the first point of a pair is a normal domain, the pair
+is a normal pair exactly when its points are at distance less than `r`. -/
+theorem IsNormalDomain.mem_normalDomainPairs_iff_dist_lt {p : M × M}
+    (h : IsNormalDomain I M p.1 (Metric.ball 0 r)) :
+    p ∈ normalDomainPairs I M r ↔ dist p.1 p.2 < r := by
+  rw [mem_normalDomainPairs, and_iff_right h, h.image_riemannianExp_ball_eq_ball subset_rfl,
+    Metric.mem_ball']
 
 /-- **The squared Riemannian distance is jointly smooth in both endpoints**, in metric form: at
 every pair `(x, y)` with `x` in an open uniformly normal set `W` of radius `r` and `dist x y < r`,

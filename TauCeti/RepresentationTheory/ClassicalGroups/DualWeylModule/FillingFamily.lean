@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Linear
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.RowDegree
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
-import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 
@@ -230,8 +230,8 @@ theorem card_filter_fillingWeight_eq [Fintype ι] (h : IsBideterminantBasis hμ 
   have hcoeff := congrArg (·.coeff (Finsupp.equivFunOnFinite.symm w))
     (h.sum_prod_pow_fillingWeight_eq_of_commRing (isBideterminantBasis_ssytFilling N hμ)
       (R := MvPolynomial (Fin N) ℤ) X)
-  simp only [coeff_sum, coeff_prod_univ_X_pow, Finsupp.coe_equivFunOnFinite_symm,
-    ← funext_iff, fillingWeight_ssytFilling, Finset.sum_boole, Nat.cast_inj] at hcoeff
+  simp only [Finset.coeff_sum_prod_X_pow_eq_card_filter, Finsupp.coe_equivFunOnFinite_symm,
+    fillingWeight_ssytFilling, Nat.cast_inj] at hcoeff
   exact hcoeff
 
 /-- **The character of a bideterminant basis family is the Schur polynomial.** For every

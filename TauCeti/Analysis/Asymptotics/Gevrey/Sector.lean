@@ -47,7 +47,13 @@ and `exp(−A u) ≤ (N!)^s (s/A)^(sN) u^(−sN)` (`TauCeti.exp_neg_mul_le_facto
 * `TauCeti.isGevreyAsymp_zero_iff`: Gevrey asymptotic to `0` of order `s` is holomorphic and
   exponentially flat of order `1/s`.
 * `TauCeti.IsGevreyAsymp.optimal_truncation`: optimal truncation.
-* `TauCeti.IsGevreyAsymp.sub`: the difference of two Gevrey asymptotic functions.
+* `TauCeti.IsGevreyAsymp.add`, `TauCeti.IsGevreyAsymp.sub`, `TauCeti.IsGevreyAsymp.neg`,
+  `TauCeti.IsGevreyAsymp.const_smul`, `TauCeti.isGevreyAsymp_zero`: the Gevrey asymptotic
+  functions of a given order on a sector form a vector space over `ℂ`, and the map to the series
+  is linear; `TauCeti.isGevreyAsymp_of_le`: an empty sector imposes no condition.
+* `TauCeti.IsGevreyAsymp.mono_order`, `TauCeti.IsGevreyAsymp.mono_logSector`: a larger order, and
+  a smaller sector of positive radius (`TauCeti.logSector_subset_logSector`);
+  `TauCeti.IsGevreyAsymp.congr`: only the values on the sector matter.
 * `TauCeti.isOpen_logSector`, `TauCeti.convex_logSector`,
   `DifferentiableOn.eqOn_zero_logSector`: the half-strip `logSector` in the coordinate `ζ` is open
   and convex. A holomorphic function on it that vanishes near `x = 0` on one ray vanishes throughout
@@ -88,6 +94,38 @@ theorem mem_logSector {α β ρ : ℝ} {ζ : ℂ} :
 /-- A sector with `β ≤ α` is empty. -/
 theorem logSector_eq_empty {α β ρ : ℝ} (h : β ≤ α) : logSector α β ρ = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ hζ ↦ (hζ.2.1.trans hζ.2.2).not_ge h
+
+open scoped Real in
+/-- For `k ≤ 0`, an opening `β - α ≤ π / k` forces `β ≤ α`: the sector is empty. -/
+theorem le_of_sub_le_pi_div_of_nonpos {k α β : ℝ} (hopen : β - α ≤ π / k) (hk : k ≤ 0) :
+    β ≤ α := by
+  have : π / k ≤ 0 := div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hk
+  linarith
+
+open scoped Real in
+/-- On a proper subsector `α' ≤ y ≤ β'` of a sector `α < y < β` of opening at most `π / k`, the
+angle `k (θ - y)` to the bisector `θ` stays in `(-π / 2, π / 2)` and its cosine is bounded below
+by a positive constant. -/
+theorem exists_pos_le_cos_mul_sub_sector_bisector
+    {k α β α' β' : ℝ} (hopen : β - α ≤ π / k) (hα : α < α')
+    (hβ : β' < β) :
+    ∃ c > 0, ∀ y ∈ Icc α' β',
+      |k * ((α + β) / 2 - y)| < π / 2 ∧ c ≤ Real.cos (k * ((α + β) / 2 - y)) := by
+  rcases le_or_gt k 0 with hk | hk
+  · -- For `k ≤ 0` the opening is `β - α ≤ π / k ≤ 0`, so `Icc α' β'` is empty.
+    exact ⟨1, one_pos, fun y hy ↦ absurd ((hα.trans_le (hy.1.trans hy.2)).trans hβ)
+      (le_of_sub_le_pi_div_of_nonpos hopen hk).not_gt⟩
+  have h (y : ℝ) (hy : y ∈ Icc α' β') : |k * ((α + β) / 2 - y)| < π / 2 := by
+    rw [abs_mul, abs_of_pos hk]
+    calc k * |(α + β) / 2 - y| < k * ((β - α) / 2) := by
+          apply mul_lt_mul_of_pos_left _ hk
+          exact abs_lt.2 ⟨by linarith [hy.2], by linarith [hy.1]⟩
+      _ = (β - α) * k / 2 := by ring
+      _ ≤ π / 2 := by gcongr; exact (le_div_iff₀ hk).1 hopen
+  obtain ⟨c, hc, hcos⟩ := isCompact_Icc.exists_forall_le'
+    (f := fun y ↦ Real.cos (k * ((α + β) / 2 - y))) (by fun_prop) (a := 0)
+    fun y hy ↦ Real.cos_pos_of_mem_Ioo (abs_lt.1 (h y hy))
+  exact ⟨c, hc, fun y hy ↦ ⟨h y hy, hcos y hy⟩⟩
 
 /-- A sector is open. -/
 theorem isOpen_logSector {α β ρ : ℝ} : IsOpen (logSector α β ρ) :=
@@ -206,6 +244,83 @@ theorem IsGevreyAsymp.sub {s : ℝ} {a b : ℕ → E} {f g : ℂ → E} {α β �
         · exact le_max_right _ _
     _ = _ := by ring
 
+/-- On an empty sector, `β ≤ α`, every function is Gevrey asymptotic of every order to every
+series. -/
+theorem isGevreyAsymp_of_le {s α β ρ : ℝ} {a : ℕ → E} {f : ℂ → E} (h : β ≤ α) :
+    IsGevreyAsymp s a f α β ρ := by
+  refine ⟨logSector_eq_empty h ▸ differentiableOn_empty, fun _ _ _ hα hβ _ _ ↦
+    ⟨0, 0, fun _ _ _ him ↦ ?_⟩⟩
+  exact absurd ((hα.trans_le (him.1.trans him.2)).trans hβ) h.not_gt
+
+/-- The zero function is Gevrey asymptotic of every order to the zero series. -/
+@[simp]
+theorem isGevreyAsymp_zero {s α β ρ : ℝ} : IsGevreyAsymp s (0 : ℕ → E) (0 : ℂ → E) α β ρ :=
+  ⟨differentiableOn_const 0, fun _ _ _ _ _ _ _ ↦ ⟨0, 0, fun N ζ _ _ ↦ by simp⟩⟩
+
+/-- A constant multiple of a Gevrey asymptotic function is Gevrey asymptotic of the same order to
+the same multiple of the series. -/
+theorem IsGevreyAsymp.const_smul {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) (c : ℂ) : IsGevreyAsymp s (c • a) (c • f) α β ρ := by
+  refine ⟨hf.differentiableOn.const_smul c, fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  obtain ⟨C, A, hCA⟩ := hf.exists_bound hα hβ hρ' hρ
+  refine ⟨‖c‖ * C, A, fun N ζ hre him ↦ ?_⟩
+  have hrw : (c • f) ζ - ∑ n ∈ Finset.range N, cexp (n * ζ) • (c • a) n =
+      c • (f ζ - ∑ n ∈ Finset.range N, cexp (n * ζ) • a n) := by
+    simp only [Pi.smul_apply, smul_sub, Finset.smul_sum, smul_comm c]
+  rw [hrw, norm_smul, mul_assoc, mul_assoc, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (by simpa only [mul_assoc] using hCA N ζ hre him)
+    (norm_nonneg c)
+
+/-- The negative of a Gevrey asymptotic function is Gevrey asymptotic of the same order to the
+negative of the series. -/
+theorem IsGevreyAsymp.neg {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) : IsGevreyAsymp s (-a) (-f) α β ρ := by
+  simpa only [neg_one_smul] using hf.const_smul (-1)
+
+/-- The sum of two functions Gevrey asymptotic of the same order on the same sector is Gevrey
+asymptotic of that order to the sum of the series. -/
+theorem IsGevreyAsymp.add {s : ℝ} {a b : ℕ → E} {f g : ℂ → E} {α β ρ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) (hg : IsGevreyAsymp s b g α β ρ) :
+    IsGevreyAsymp s (a + b) (f + g) α β ρ := by
+  simpa only [sub_neg_eq_add] using hf.sub hg.neg
+
+/-- A Gevrey asymptotic function of order `s` is Gevrey asymptotic of every larger order `t`. -/
+theorem IsGevreyAsymp.mono_order {s t : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) (hst : s ≤ t) : IsGevreyAsymp t a f α β ρ := by
+  refine ⟨hf.differentiableOn, fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  obtain ⟨C, A, hC, hA, hCA⟩ := hf.exists_bound_nonneg hα hβ hρ' hρ
+  refine ⟨C, A, fun N ζ hre him ↦ (hCA N ζ hre him).trans ?_⟩
+  rw [Real.exp_natCast_mul]
+  gcongr
+  exact Nat.one_le_cast.2 N.factorial_pos
+
+/-- A smaller sector of positive radius lies in a larger one. -/
+theorem logSector_subset_logSector {α β ρ α₁ β₁ ρ₁ : ℝ} (hα : α ≤ α₁) (hβ : β₁ ≤ β)
+    (hρ₁ : 0 < ρ₁) (hρ : ρ₁ ≤ ρ) : logSector α₁ β₁ ρ₁ ⊆ logSector α β ρ := fun ζ hζ ↦ by
+  rw [mem_logSector] at hζ ⊢
+  exact ⟨hζ.1.trans_le (Real.log_le_log hρ₁ hρ), hα.trans_lt hζ.2.1, hζ.2.2.trans_le hβ⟩
+
+/-- A function Gevrey asymptotic on a sector is Gevrey asymptotic, of the same order and to the
+same series, on every smaller sector of positive radius. -/
+theorem IsGevreyAsymp.mono_logSector {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ α₁ β₁ ρ₁ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) (hα : α ≤ α₁) (hβ : β₁ ≤ β) (hρ₁ : 0 < ρ₁) (hρ : ρ₁ ≤ ρ) :
+    IsGevreyAsymp s a f α₁ β₁ ρ₁ :=
+  ⟨hf.differentiableOn.mono (logSector_subset_logSector hα hβ hρ₁ hρ),
+    fun _ _ _ hα' hβ' hρ' hρ'' ↦
+      hf.exists_bound (hα.trans_lt hα') (hβ'.trans_le hβ) hρ' (hρ''.trans_le hρ)⟩
+
+/-- A function that agrees on the sector with a Gevrey asymptotic function is Gevrey asymptotic of
+the same order to the same series. -/
+theorem IsGevreyAsymp.congr {s : ℝ} {a : ℕ → E} {f g : ℂ → E} {α β ρ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) (h : EqOn f g (logSector α β ρ)) :
+    IsGevreyAsymp s a g α β ρ := by
+  refine ⟨hf.differentiableOn.congr h.symm, fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  obtain ⟨C, A, hCA⟩ := hf.exists_bound hα hβ hρ' hρ
+  refine ⟨C, A, fun N ζ hre him ↦ ?_⟩
+  rw [← h (mem_logSector.2 ⟨hre.trans_lt (Real.log_lt_log hρ' hρ), hα.trans_le him.1,
+    him.2.trans_lt hβ⟩)]
+  exact hCA N ζ hre him
+
 /-- Optimal truncation for `s ≤ 0`: then `⌊|x|^(−1/s)⌋` is bounded on a proper subsector, and so
 is the remainder. -/
 private theorem IsGevreyAsymp.optimal_truncation_of_nonpos {s α β ρ : ℝ} (hs : s ≤ 0)
@@ -303,5 +418,35 @@ theorem isGevreyAsymp_zero_iff {s α β ρ : ℝ} (hs : 0 < s) {f : ℂ → E} :
     simp only [smul_zero, Finset.sum_const_zero, sub_zero]
     exact hK.trans ((mul_le_mul_of_nonneg_left (exp_neg_mul_le_factorial_rpow_mul hs hA N ζ.re)
       hK0).trans_eq (by ring))
+
+open scoped Real
+
+variable {s α β ρ : ℝ} {a : ℕ → E} {f : ℂ → E}
+
+/-- **Rotation of the sector.** If `f` is Gevrey asymptotic to `∑ aₙ xⁿ`, `x = exp ζ`, then
+`f(e^{ic} x)` is Gevrey asymptotic of the same order to `∑ e^{inc} aₙ xⁿ` on the rotated sector. -/
+theorem IsGevreyAsymp.comp_add_ofReal_mul_I (h : IsGevreyAsymp s a f α β ρ) (c : ℝ) :
+    IsGevreyAsymp s (fun n ↦ cexp (n * (c * I)) • a n) (fun ζ ↦ f (ζ + c * I)) (α - c) (β - c)
+      ρ := by
+  have him (ζ : ℂ) : (ζ + c * I).im = ζ.im + c := by simp
+  have hre (ζ : ℂ) : (ζ + c * I).re = ζ.re := by simp
+  refine isGevreyAsymp_iff.2 ⟨h.differentiableOn.comp (by fun_prop) fun ζ hζ ↦ ?_,
+    fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  · obtain ⟨h1, h2, h3⟩ := mem_logSector.1 hζ
+    exact mem_logSector.2 ⟨by rwa [hre], by rw [him]; linarith, by rw [him]; linarith⟩
+  · obtain ⟨C, A, hCA⟩ := h.exists_bound (α' := α' + c) (β' := β' + c) (by linarith)
+      (by linarith) hρ' hρ
+    refine ⟨C, A, fun N ζ h1 h2 ↦ ?_⟩
+    have hb := hCA N (ζ + c * I) (by rwa [hre])
+      ⟨by rw [him]; linarith [h2.1], by rw [him]; linarith [h2.2]⟩
+    simpa only [mul_add, exp_add, mul_smul, hre] using hb
+
+/-- A turn about `x = 0`, `x = exp ζ`, moves the sector of a Gevrey asymptotic function but does not
+change the series. -/
+theorem IsGevreyAsymp.comp_sub_two_pi_mul_I (h : IsGevreyAsymp s a f α β ρ) :
+    IsGevreyAsymp s a (fun ζ ↦ f (ζ - 2 * π * I)) (α + 2 * π) (β + 2 * π) ρ := by
+  have hexp (n : ℕ) : cexp (-(n * (2 * π * I))) = 1 := by
+    rw [exp_neg, exp_nat_mul_two_pi_mul_I, inv_one]
+  simpa [hexp, sub_eq_add_neg] using h.comp_add_ofReal_mul_I (-(2 * π))
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Product
 import TauCeti.Topology.VectorBundle.Complex.Operations
 
 /-!
@@ -45,6 +46,8 @@ that of the sphere, which is `2`.
   `c₁(σ × τ)[a × m] = c₁(σ)[a]`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom_prod_map_const_prodMk`:
   `c₁(σ × τ)[m × b] = c₁(τ)[b]`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom_prod_apply`:
+  `c₁(σ × τ)[(a, b)] = c₁(σ)[a] + c₁(τ)[b]` for the class with coordinates `a` and `b`.
 
 ## References
 
@@ -177,6 +180,33 @@ theorem firstChernHom_prod_map_const_prodMk (hσ : σ.IsNondegenerate) (hτ : τ
       (mpullback_prodComm_prod τ σ), HomotopyGroup.map_comp_apply]
   -- `Diffeomorph.prodComm` is `Prod.swap`, so both sides are the class of `z ↦ (m, z)`.
   rfl
+
+/-- **The first Chern number of a product is the sum of those of the factors.** For nondegenerate
+two-forms `σ` on `P` and `τ` on `M`, the first Chern number of the product form `σ × τ` on the
+class of `π₂(P × M, (x, m))` with coordinates `a ∈ π₂(P, x)` and `b ∈ π₂(M, m)` is
+`c₁(σ)[a] + c₁(τ)[b]`. -/
+@[simp]
+theorem firstChernHom_prod_apply (hσ : σ.IsNondegenerate) (hτ : τ.IsNondegenerate)
+    (x : P) (m : M) (a : π_ 2 P x) (b : π_ 2 M m) :
+    (hσ.prod hτ).firstChernHom (x, m) (.ofMul (HomotopyGroup.prod a b)) =
+      hσ.firstChernHom x (.ofMul a) + hτ.firstChernHom m (.ofMul b) := by
+  -- The class is the product of the classes of the slices `a × m` and `x × b`.
+  have h : HomotopyGroup.prod a b = HomotopyGroup.prod a 1 * HomotopyGroup.prod 1 b := by
+    rw [← HomotopyGroup.prod_mul, mul_one, one_mul]
+  -- By definition, the slice inclusions `y ↦ (y, m)` and `z ↦ (x, z)` are the maps
+  -- `id.prodMk const` and `const.prodMk id` of `HomotopyGroup.map_prodMk_const` and
+  -- `HomotopyGroup.map_prodMk`.
+  have h₁ : HomotopyGroup.map (y := (x, m)) ⟨(·, m), continuous_id.prodMk continuous_const⟩ rfl a =
+      HomotopyGroup.prod a 1 := by
+    rw [HomotopyGroup.one_def]
+    exact HomotopyGroup.map_prodMk_const a
+  have h₂ : HomotopyGroup.map (y := (x, m)) ⟨(x, ·), continuous_const.prodMk continuous_id⟩ rfl b =
+      HomotopyGroup.prod 1 b :=
+    (HomotopyGroup.map_prodMk (.const M x) (.id M) rfl rfl b).trans <|
+      congrArg₂ _ (HomotopyGroup.map_continuousMap_const_apply_eq_one x rfl b)
+        (HomotopyGroup.map_id_apply b)
+  rw [h, ofMul_mul, map_add, ← h₁, ← h₂, hσ.firstChernHom_prod_map_prodMk_const hτ,
+    hσ.firstChernHom_prod_map_const_prodMk hτ]
 
 end SmoothTwoForm.IsNondegenerate
 

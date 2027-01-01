@@ -5,12 +5,14 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BaseChange
 
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+import TauCeti.AlgebraicGeometry.Geometrically.Integral
 
 /-!
 # Projective spectra of scalar-extended symmetric algebras
@@ -26,9 +28,14 @@ No finite generation or freeness is needed for the comparison of projective spec
 One side is `Proj` of the scalar-extended graded ring. Composing with `Proj.baseChangeIso`
 gives `Proj.symmetricAlgebraBaseChangeIso`, identifying the scheme fiber product over
 `Spec R` for arbitrary coefficient extensions, with lemmas for both projections.
+Its projection to `Proj(Sym M)` is natural in linear equivalences of coordinate modules
+(`Proj.symmetricAlgebraMapIso_baseChange_projection`).
 Stated with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`, this says that
 `Proj(Sym(S ⊗[R] M))` is the base change of `Proj(Sym M)` along `Spec S ⟶ Spec R`
 (`Proj.isPullback_symmetricAlgebra_baseChange`).
+Hence `Proj(Sym M)` is geometrically integral over `Spec R` for a free module `M` that is
+nonzero whenever `R` is (`TauCeti.SymmetricAlgebra.geometricallyIntegral_proj`), in particular
+for a nonzero free module (`TauCeti.SymmetricAlgebra.instGeometricallyIntegralOver`).
 For finite free coordinate modules presented as `ι → R`, the result also admits a
 reindexed coordinate presentation via `Proj.symmetricAlgebraPiBaseChangeMap`
 (`Proj.isPullback_symmetricAlgebraPiBaseChangeMap`).
@@ -123,6 +130,29 @@ theorem symmetricAlgebraBaseChangeIso_hom_fst :
         baseChangeProjection (homogeneousSubmodule R M) S := by
   simp [symmetricAlgebraBaseChangeIso]
 
+/-- Projective pullback along a scalar-extended linear equivalence commutes with projection
+to the original projective space. -/
+@[reassoc]
+theorem symmetricAlgebraMapIso_baseChange_projection
+    {N : Type u} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) :
+    (symmetricAlgebraMapIso S (e.baseChange R S)).hom ≫
+        (symmetricAlgebraBaseChangeIso R S M).hom ≫ pullback.fst _ _ =
+      (symmetricAlgebraBaseChangeIso R S N).hom ≫ pullback.fst _ _ ≫
+        (symmetricAlgebraMapIso R e).hom := by
+  -- The reduction to graded maps follows `Proj.symmetricAlgebraParameterMap_baseChangeProjection`
+  -- in `SymmetricAlgebra/ParameterMap.lean`; the graded identity is the naturality theorem
+  -- `LinearMap.scalarTensorBialgEquiv_comp_map`.
+  rw [symmetricAlgebraBaseChangeIso_hom_fst,
+    symmetricAlgebraBaseChangeIso_hom_fst_assoc]
+  simp only [← Category.assoc, symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection]
+  rw [symmetricAlgebraMapIso_hom, symmetricAlgebraMapIso_hom, ← map_comp, ← map_comp]
+  apply map_congr
+  apply GradedRingHom.ext
+  intro x
+  simpa [TauCeti.GradedAlgebra.baseChangeMap_apply] using
+    (AlgHom.congr_fun (e.toLinearMap.scalarTensorBialgEquiv_comp_map (S := S))
+      (1 ⊗ₜ[R] x)).symm
+
 /-- The parameter projection of the comparison is the coefficient structure morphism. -/
 @[reassoc (attr := simp)]
 theorem symmetricAlgebraBaseChangeIso_hom_snd :
@@ -167,6 +197,28 @@ theorem isPullback_symmetricAlgebra_baseChange :
     (by simp) (by simp)
   rw [Category.assoc, ← symmetricAlgebraBaseChangeIso_hom_fst_assoc,
     ← symmetricAlgebraBaseChangeIso_hom_snd_assoc, pullback.condition]
+
+/-- The projective spectrum of the symmetric algebra of a free module that is nonzero over every
+nonzero coefficient ring is geometrically integral over the coefficient ring: its base change to
+a field `K` is the projective spectrum of the symmetric algebra of the nonzero vector space
+`K ⊗[R] M`. The hypothesis covers the zero coefficient ring, where `M` is zero. -/
+theorem _root_.TauCeti.SymmetricAlgebra.geometricallyIntegral_proj [Module.Free R M]
+    (h : Nontrivial R → Nontrivial M) :
+    GeometricallyIntegral (Proj (homogeneousSubmodule R M) ↘ Spec (.of R)) where
+  geometrically_isIntegral := by
+    rw [geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms, over_eq_projToSpec]
+    intro K _ _
+    have : Nontrivial M := h (algebraMap R K).domain_nontrivial
+    have : Nontrivial (K ⊗[R] M) :=
+      ((Module.Free.chooseBasis R M).baseChange K).repr.toEquiv.nontrivial
+    exact IsIntegral.of_isIso (isPullback_symmetricAlgebra_baseChange R K M).isoPullback.hom
+
+/-- The projective spectrum of the symmetric algebra of a nonzero free module is geometrically
+integral over the coefficient ring
+(`TauCeti.SymmetricAlgebra.geometricallyIntegral_proj`). -/
+instance _root_.TauCeti.SymmetricAlgebra.instGeometricallyIntegralOver [Module.Free R M]
+    [Nontrivial M] : GeometricallyIntegral (Proj (homogeneousSubmodule R M) ↘ Spec (.of R)) :=
+  TauCeti.SymmetricAlgebra.geometricallyIntegral_proj R M fun _ ↦ inferInstance
 
 /-- The morphism of projective spaces induced by coefficient change and reindexing. -/
 noncomputable def symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))

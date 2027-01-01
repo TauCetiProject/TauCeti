@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Pullback.FirstProjection
 public import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Over
 
 /-!
 # Pointwise degree of relative Picard classes
@@ -23,11 +25,15 @@ For a section represented by a line bundle, its pointwise degree is the Euler de
 the representative restricted to the residue fibre, provided that fibre is quasi-compact
 and quasi-separated. The degree can equivalently be computed at any field-valued point
 above the residue point. This gives both the scheme and affine ideal residue-field comparisons.
+
+For a coproduct representation whose summands classify sections of the corresponding degrees,
+the pointwise degree is the index of the image summand. Membership in a degree subfunctor
+is equivalent to factorization through that summand.
 -/
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite TopologicalSpace
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -184,25 +190,11 @@ theorem eulerDegree_fiber_eq_relativePicardFppfSheafDegree {T : Over S}
       relativePicardFppfSheafDegree f (T := op T)
         ((relativePicardToFppfSheaf f).app (op T)
           (relativePicardAddPresheafMk f (op T) (LineBundleClass.mk L))) t := by
-  -- The field-extension comparison is stated for the pullback along the residue point.
+  -- The comparison needs these instances on the pullback along the residue point.
   rw [Scheme.Hom.fiber] at hCompact hSep
-  let : (pullback (pullback.fst T.hom f) (T.left.fromSpecResidueField t)).Over
-    (Spec (T.left.residueField t)) := ⟨pullback.snd _ _⟩
-  -- Unfolding `fiber` and its projections in the goal leaves the dependent `Over` instance
-  -- on the opaque fibre object, preventing the subsequent rewrite by `pullback_mk`.
-  -- Use `change` to present the pullback object, first projection and its second-projection
-  -- structure map together, so that the residue-field Euler degree has matching instances.
-  change ((InvertibleSheaf.pullback
-    (pullback.fst (pullback.fst T.hom f) (T.left.fromSpecResidueField t))).obj L).eulerDegree
-    (T.left.residueField t) = _
-  let ξ := T.left.fromSpecResidueField t
-  have hξ : ξ default = t := T.left.fromSpecResidueField_apply t default
-  rw [← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk]
-  have h := relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace
-    f (T := op T) ξ t hξ (LineBundleClass.mk L)
-  have he := relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := T) ξ
-    (LineBundleClass.mk L)
-  exact he.symm.trans h.symm
+  exact (relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber f L t).symm.trans
+    (relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace f (T := op T)
+      _ t (T.left.fromSpecResidueField_apply t default) (LineBundleClass.mk L)).symm
 
 omit [QuasiCompact f] [QuasiSeparated f] in
 open scoped PullbackFirstProjection in
@@ -300,6 +292,109 @@ theorem mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq {d : ℤ}
   rw [mem_relativePicardDegreeFppfSubfunctor_obj_iff]
   exact ⟨fun h t ↦ h _ _, fun h K _ _ ξ ↦
     (relativePicardFppfSheafDegree_apply_geometricPoint f ξ σ).symm.trans (h _)⟩
+
+/-- Restriction along a surjective map of test schemes preserves and detects constant degree. -/
+theorem relativePicardFppfSheaf_map_mem_relativePicardDegreeFppfSubfunctor_iff
+    {U V : Over S} (i : U ⟶ V) [Surjective i.left] (d : ℤ)
+    (a : (relativePicardFppfSheaf f).obj.obj (op V)) :
+    (relativePicardFppfSheaf f).obj.map i.op a ∈
+        (relativePicardDegreeFppfSubfunctor f d).obj (op U) ↔
+      a ∈ (relativePicardDegreeFppfSubfunctor f d).obj (op V) := by
+  simp only [mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq,
+    relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op]
+  refine ⟨fun h t ↦ ?_, fun h u ↦ h (i.left u)⟩
+  obtain ⟨u, rfl⟩ := i.left.surjective t
+  exact h u
+
+/-- If a section restricts to degree `n` on each summand `n`, the degree of its pullback
+at a test point is the index of the summand containing the image of that point. -/
+theorem relativePicardFppfSheafDegree_map_sigmaOver (Y : ℤ → Over S)
+    (σ : (relativePicardFppfSheaf f).obj.obj (op (Scheme.sigmaOver Y)))
+    (hσ : ∀ n, (relativePicardFppfSheaf f).obj.map (Scheme.sigmaOverι Y n).op σ ∈
+      (relativePicardDegreeFppfSubfunctor f n).obj (op (Y n)))
+    {U : Over S} (g : U ⟶ Scheme.sigmaOver Y) (x : U.left) :
+    relativePicardFppfSheafDegree f ((relativePicardFppfSheaf f).obj.map g.op σ) x =
+      sigmaIndex (fun n ↦ (Y n).left) (g.left x) := by
+  rw [relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op]
+  obtain ⟨n, y, hy⟩ := sigmaι_jointly_surjective (fun n ↦ (Y n).left) (g.left x)
+  have hdeg := (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mp (hσ n) y
+  rw [relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op] at hdeg
+  rw [← hy, sigmaIndex_ι]
+  exact hdeg
+
+section CoproductRepresentation
+
+variable (Y : ℤ → Over S)
+    (e : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy
+      (Scheme.sigmaOver Y))
+    (he : ∀ n, e.homEquiv (Scheme.sigmaOverι Y n) ∈
+      (relativePicardDegreeFppfSubfunctor f n).obj (op (Y n)))
+
+include he in
+/-- For a representation by a coproduct with the prescribed degrees on its summands, the
+degree at a point is the index of the summand containing its image. -/
+theorem relativePicardFppfSheafDegree_homEquiv_sigmaOver
+    {T : Over S} (g : T ⟶ Scheme.sigmaOver Y) (x : T.left) :
+    dsimp% only [Functor.comp_obj] (relativePicardFppfSheafDegree f (e.homEquiv g) x) =
+      sigmaIndex (fun n ↦ (Y n).left) (g.left x) := by
+  rw [e.homEquiv_eq]
+  apply relativePicardFppfSheafDegree_map_sigmaOver f Y (e.homEquiv (𝟙 _)) _ g x
+  intro n
+  exact (e.homEquiv_eq (Scheme.sigmaOverι Y n)) ▸ he n
+
+include he in
+/-- A classifying map gives a section of degree `n` exactly when it factors through
+the `n`th coprojection. -/
+theorem homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff_of_sigmaOver
+    {T : Over S} (g : T ⟶ Scheme.sigmaOver Y) (n : ℤ) :
+    e.homEquiv g ∈ (relativePicardDegreeFppfSubfunctor f n).obj (op T) ↔
+      ∃ b : T ⟶ Y n, b ≫ Scheme.sigmaOverι Y n = g := by
+  constructor
+  · intro hg
+    apply exists_comp_sigmaOverι_of_range_subset Y g n
+    rintro _ ⟨x, rfl⟩
+    have h := (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mp hg x
+    rw [relativePicardFppfSheafDegree_homEquiv_sigmaOver f Y e he] at h
+    exact (mem_range_sigmaOverι_left_iff Y n _).mpr h
+  · rintro ⟨b, rfl⟩
+    rw [Functor.RepresentableBy.homEquiv_comp]
+    exact (relativePicardDegreeFppfSubfunctor f n).map b.op (he n)
+
+end CoproductRepresentation
+
+/-- If pointwise degree is locally constant and the map hits sections of constant degree,
+then it is locally surjective for the fppf topology. -/
+theorem isLocallySurjective_of_isLocallyConstant_relativePicardFppfSheafDegree {Y : Over S}
+    (φ : uliftYoneda.{u + 1}.obj Y ⟶ (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)
+    (hc : ∀ (T : Over S) (σ : (relativePicardFppfSheaf f).obj.obj (op T)),
+      IsLocallyConstant (relativePicardFppfSheafDegree f σ))
+    (hφ : ∀ (n : ℤ) (T : Over S)
+      (σ : (relativePicardFppfSheaf f).obj.obj (op T)),
+      σ ∈ (relativePicardDegreeFppfSubfunctor f n).obj (op T) →
+        ∃ b : T ⟶ Y, φ.app (op T) ⟨b⟩ = σ) :
+    Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) φ := by
+  constructor
+  intro T σ
+  let d : LocallyConstant T.left ℤ := ⟨_, hc T σ⟩
+  let V (n : ℤ) : T.left.Opens := (d.fiberClopens n).toOpens
+  let c := T.left.openCoverOfIsOpenCover V (IsOpenCover.mk d.iSup_toOpens_fiberClopens)
+  let W (n : ℤ) : Over S := Over.mk ((V n).ι ≫ T.hom)
+  let j (n : ℤ) : W n ⟶ T := Over.homMk (V n).ι
+  have hcover : Sieve.ofArrows W j ∈ (Scheme.fppfTopology.over S) T := by
+    apply (Scheme.fppfTopology.ofArrows_mem_over_iff W j).mpr
+    exact Scheme.zariskiTopology_le_fppfTopology _ c.mem_grothendieckTopology
+  refine (Scheme.fppfTopology.over S).superset_covering ?_ hcover
+  rw [Sieve.generate_le_iff]
+  rintro _ _ ⟨n⟩
+  rw [Presheaf.imageSieve_apply]
+  have hn : (relativePicardFppfSheaf f).obj.map (j n).op σ ∈
+      (relativePicardDegreeFppfSubfunctor f n).obj (op (W n)) := by
+    apply (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mpr
+    intro y
+    rw [relativePicardFppfSheafDegree_map]
+    exact LocallyConstant.mem_fiberClopens.mp y.property
+  obtain ⟨b, hb⟩ := hφ n (W n) _ hn
+  exact ⟨⟨b⟩, hb⟩
 
 end
 

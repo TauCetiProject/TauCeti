@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -65,9 +66,11 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`), also jointly in the height and the angle
   (`TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart`,
   `TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart_inf`), and `u ∘ Φ_c` is continuous on `S`
-  when `u` is (`TauCeti.Floer.continuousOn_comp_exchangeMap`). Eventual membership of the end
-  circles in a set, and their `C¹` convergence through a map as for an end at a nondegenerate
-  orbit read in a chart, pass from `u` to `u ∘ Φ_c` in the same way
+  when `u` is (`TauCeti.Floer.continuousOn_comp_exchangeMap`). Along the output end the exchange
+  `w ↦ 1 - w` of the inputs turns `Φ_(1 - c)` into the half turn followed by `Φ_c`, up to a
+  straight-line homotopy in `S` (`TauCeti.Floer.segment_const_sub_exchangeMap_subset`). Eventual
+  membership of the end circles in a set, and their `C¹` convergence through a map as for an end at
+  a nondegenerate orbit read in a chart, pass from `u` to `u ∘ Φ_c` in the same way
   (`TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_mem`,
   `TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_inf_mem`,
   `TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_le`,
@@ -77,7 +80,10 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   for `|w| ≥ 3/2`. Then the pullback of `K₁` along `Φ_c` is `K₀`
   (`TauCeti.Floer.perturbationPullback_exchangeMap_of_eq`). A perturbation vanishing off a set of
   the disc `|w| < 3` is its own pullback along `Φ_c`
-  (`TauCeti.Floer.perturbationPullback_exchangeMap_of_support`).
+  (`TauCeti.Floer.perturbationPullback_exchangeMap_of_support`). The pullback along `Φ_c` of any
+  `C¹` datum which is `H_q(t) dt` far out on the input ends and on the output end recentred at `c`
+  is a `C¹` datum which is `H_q(t) dt` far out on the three ends in their usual position
+  (`TauCeti.Floer.exists_perturbationPullback_exchangeMap_eq`).
 * For such data which are `C¹` over `S`, and a map `u` into a manifold with a two-form, the energy
   density, the symplectic area density and the curvature are two-forms on the domain
   (`TauCeti.Geometry.Symplectic.Floer.Pullback`). So the energy, area and integrated curvature of
@@ -717,6 +723,38 @@ theorem exchangeMap_endChart_inf (c : ℝ) {s : ℝ} (hs : s ≤ -1) (t : ℝ) :
   rw [endChart_mk, h]
   ext <;> simp [add_comm]
 
+/-- **The input exchange and the maps `Φ_c`.** For `0 ≤ c ≤ 1` and a point `w` of the region
+`‖w‖ ≥ 2` of the output end, the segment from `1 - Φ_(1 - c)(w)` to `Φ_c(-w)` lies in the pair of
+pants: both are `-w` moved to the right by at most `1`. -/
+theorem segment_const_sub_exchangeMap_subset (hc : c ∈ Icc 0 1)
+    (hy : 2 ≤ ‖Complex.equivRealProdCLM.symm y‖) :
+    segment ℝ ((1, 0) - exchangeMap (1 - c) y) (exchangeMap c (-y)) ⊆
+      thricePuncturedSphereReal := by
+  rintro _ ⟨a, b, ha, hb, hab, rfl⟩
+  have h₁ := exchangeShift_nonneg (sub_nonneg.2 hc.2) y
+  have h₂ := exchangeShift_le (sub_nonneg.2 hc.2) y
+  have h₃ := exchangeShift_nonneg hc.1 (-y)
+  have h₄ := exchangeShift_le hc.1 (-y)
+  set ν := a * (1 - exchangeShift (1 - c) y) + b * exchangeShift c (-y)
+  have hν₀ : 0 ≤ ν := add_nonneg (mul_nonneg ha (by linarith [hc.1])) (mul_nonneg hb h₃)
+  have hν₁ : ν ≤ 1 := by nlinarith [hc.1, hc.2]
+  have hw : Complex.equivRealProdCLM.symm (a • ((1, 0) - exchangeMap (1 - c) y) +
+      b • exchangeMap c (-y)) = ν - Complex.equivRealProdCLM.symm y := by
+    have habC : (a : ℂ) + b = 1 := by exact_mod_cast hab
+    simp only [map_add, map_smul, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+      equivRealProdCLM_symm_exchangeMap, map_neg, Complex.real_smul, ν]
+    push_cast
+    linear_combination (-Complex.equivRealProdCLM.symm y) * habC
+  rw [mem_thricePuncturedSphereReal_iff, hw]
+  -- A point `w = ν` or `w = ν - 1` with `ν ∈ [0, 1]` has norm at most `1`.
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← sub_eq_zero.1 h, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hν₀] at hy
+    linarith
+  · rw [show Complex.equivRealProdCLM.symm y = ((ν - 1 : ℝ) : ℂ) by
+      push_cast; linear_combination -h, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonpos (by linarith)] at hy
+    linarith
+
 /-- If `u` is continuous on `S`, then so is `u ∘ Φ_c`. -/
 theorem continuousOn_comp_exchangeMap {M : Type*} [TopologicalSpace M] (hc : |c| ≤ 1)
     {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal) :
@@ -826,10 +864,10 @@ section Manifold
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
 
-/-- If `u` is `C¹` on `S`, then so is `u ∘ Φ_c`. -/
-theorem contMDiffOn_comp_exchangeMap (hc : |c| ≤ 1)
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ exchangeMap c) thricePuncturedSphereReal :=
+/-- If `u` is `C^n` on `S`, then so is `u ∘ Φ_c`. -/
+theorem contMDiffOn_comp_exchangeMap (hc : |c| ≤ 1) {n : ℕ∞}
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ exchangeMap c) thricePuncturedSphereReal :=
   hu.comp (contDiff_exchangeMap c).contMDiff.contMDiffOn
     fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw
 
@@ -844,6 +882,87 @@ theorem mdifferentiableAt_exchangeMap (hc : |c| ≤ 1)
     (isOpen_thricePuncturedSphereReal.mem_nhds hS)
 
 end Manifold
+
+/-! ### Pulling back a cylindrical perturbation with recentred output end -/
+
+section Cylindrical
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
+
+/-- **Recentring a cylindrical perturbation.** Let `K` be a perturbation which is `C¹` over `S` and
+`H_q(t) dt` beyond the height `T₀` of the input ends and of the output end recentred at `c`,
+`|c| ≤ 1`. Its pullback along `Φ_c` is a perturbation `K₀` which is `C¹` over `S` and `H_q(t) dt`
+beyond the height `max T₀ 2` of all three ends in their usual position. -/
+theorem exists_perturbationPullback_exchangeMap_eq (hc : |c| ≤ 1)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+        (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q ≠ inf, ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hKH' : ∀ w x, T₀ ≤ -(inf.endCoord w).re →
+      K (w + c) x = H inf (inf.endCoord w).im x • inf.endAngularForm w) :
+    ∃ K₀ : ℂ → M → ℂ →L[ℝ] ℝ,
+      (∀ v y x, perturbationPullback (exchangeMap c)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v y x =
+          K₀ (Complex.equivRealProdCLM.symm y) x (Complex.equivRealProdCLM.symm v)) ∧
+      (∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+        ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+          (uncurry fun z x ↦ K₀ (Complex.equivRealProdCLM.symm z) x v) (z, x)) ∧
+      ∀ q w x, max T₀ 2 ≤ q.endSign * (q.endCoord w).re →
+        K₀ w x = H q (q.endCoord w).im x • q.endAngularForm w := by
+  have hL (L : ℂ →L[ℝ] ℝ) (v : ℝ × ℝ) :
+      L (Complex.equivRealProdCLM.symm v) = v.1 * L 1 + v.2 * L Complex.I := by
+    simpa using L.apply_eq_re_smul_one_add_im_smul_I (Complex.equivRealProdCLM.symm v)
+  refine ⟨fun w x ↦
+    (K (Complex.equivRealProdCLM.symm (exchangeMap c (Complex.equivRealProdCLM w))) x).comp
+      ((Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).comp
+        ((fderiv ℝ (exchangeMap c) (Complex.equivRealProdCLM w)).comp
+          (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ))),
+    fun v y x ↦ by simp [perturbationPullback_apply, ← hL],
+    fun z hz x v ↦ ?_, fun q w x hw ↦ ?_⟩
+  · -- The pullback is bilinear in `K ∘ Φ_c` and `dΦ_c`, which are both `C¹`.
+    have hΦ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 1
+        (fun p : (ℝ × ℝ) × M ↦ (exchangeMap c p.1, p.2)) :=
+      ((contDiff_exchangeMap (n := 1) c).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
+    have hd : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ × ℝ) 1
+        (fun p : (ℝ × ℝ) × M ↦ fderiv ℝ (exchangeMap c) p.1 (Complex.equivRealProdCLM v)) :=
+      (((contDiff_exchangeMap (n := 2) c).fderiv_right (m := 1) (by norm_num)).clm_apply
+        contDiff_const).contMDiff.comp contMDiff_fst
+    have hcomp (v : ℂ) := (hK (exchangeMap c z)
+      ((exchangeMap_mem_thricePuncturedSphereReal_iff hc z).2 hz) x v).comp (z, x)
+        hΦ.contMDiffAt
+    have h := ((contDiff_fst.contMDiff.comp hd).contMDiffAt.smul (hcomp 1)).add
+      ((contDiff_snd.contMDiff.comp hd).contMDiffAt.smul (hcomp Complex.I))
+    refine h.congr_of_eventuallyEq (.of_forall fun p ↦ ?_)
+    simp [uncurry, hL]
+  · have hw₂ : 2 ≤ q.endSign * (q.endCoord w).re := (le_max_right _ _).trans hw
+    have hpos : (positiveEndCoord q (Complex.equivRealProdCLM w)).1 =
+        q.endSign * (q.endCoord w).re := by
+      rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply]
+    rcases eq_or_ne q inf with rfl | hq
+    · -- Near the point `Φ_c` is the translation by `c`.
+      have hΦ := exchangeMap_eventuallyEq_add_of_one_lt (c := c) (y := Complex.equivRealProdCLM w)
+        (by linarith)
+      rw [endSign_inf, neg_one_mul] at hw
+      beta_reduce
+      rw [← hKH' w x ((le_max_left _ _).trans hw), hΦ.fderiv_eq, hΦ.eq_of_nhds, fderiv_add_const,
+        TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero,
+        ContinuousLinearEquiv.symm_apply_apply]
+      ext v
+      simp
+    · -- Near the point `Φ_c` is the identity.
+      have hΦ := exchangeMap_eventuallyEq_id_of_pos hq (c := c) (z := Complex.equivRealProdCLM w)
+        (by linarith)
+      beta_reduce
+      rw [← hKH q hq w x ((le_max_left _ _).trans hw), hΦ.fderiv_eq, hΦ.eq_of_nhds,
+        id_eq, ContinuousLinearEquiv.symm_apply_apply]
+      ext v
+      simp
+
+end Cylindrical
 
 end Floer
 

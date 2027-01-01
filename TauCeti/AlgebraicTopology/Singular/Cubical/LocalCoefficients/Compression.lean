@@ -38,10 +38,10 @@ constant case have to move it.
   The cube is simply connected, so such a path class is determined by its end points. Hence the
   prism identity `∂ P + P ∂ = ι ρ - id` holds exactly as for constant coefficients.
 
-For `n = ⊤` these operators are a chain map and a chain homotopy. For finite `n` the swept-cube
-operator is still defined in every degree, but the retraction is defined only in degrees below
-`n`, and the prism identity holds only in degrees `m` with `m < n`. This is enough to compare the
-homology of `A` and `X` there: a cycle `y` of `X` of degree `m < n` is the image of the cycle
+For `n = ⊤` the retraction is a chain map and `-P` is a chain homotopy. For finite `n` the
+swept-cube operator is still defined in every degree, but the retraction is defined only in degrees
+below `n`, and the prism identity holds only in degrees `m` with `m < n`. This is enough to compare
+the homology of `A` and `X` there: a cycle `y` of `X` of degree `m < n` is the image of the cycle
 `ρ y` up to the boundary of `-P y`, and a cycle `x` of `A` of degree `m` with `m + 1 < n` whose
 image bounds `b` in `X` bounds `ρ b` in `A`.
 
@@ -322,16 +322,16 @@ private theorem twistedRetract_ofCube {m : ℕ} (hm : (m : ℕ∞) < n) (c : Sin
         (D.retract hm c : SingularCube (TopCat.of A) m) (D.retractCoeff L hm c a) :=
   TwistedCubicalChain.desc_ofCube _ c a
 
-/-- The negative swept-cube operator, on unnormalized chains with local coefficients. -/
+/-- The swept-cube operator, on unnormalized chains with local coefficients. -/
 private def twistedPrism (m : ℕ) : L.TwistedCubicalChain m →ₗ[R] L.TwistedCubicalChain (m + 1) :=
-  -TwistedCubicalChain.desc L fun c ↦
+  TwistedCubicalChain.desc L fun c ↦
     TwistedCubicalChain.ofCube L (D.sweep c) ∘ₗ (L.map (eqToHom (D.mk_sweep_zero c))).hom
 
 private theorem twistedPrism_ofCube {m : ℕ} (c : SingularCube X m)
     (a : L.obj (FundamentalGroupoid.mk (c 0))) :
     D.twistedPrism L m (TwistedCubicalChain.ofCube L c a) =
-      -TwistedCubicalChain.ofCube L (D.sweep c) (L.map (eqToHom (D.mk_sweep_zero c)) a) := by
-  rw [twistedPrism, LinearMap.neg_apply, TwistedCubicalChain.desc_ofCube]
+      TwistedCubicalChain.ofCube L (D.sweep c) (L.map (eqToHom (D.mk_sweep_zero c)) a) := by
+  rw [twistedPrism, TwistedCubicalChain.desc_ofCube]
   rfl
 
 private theorem twistedRetract_map_subtypeVal {m : ℕ} (hm : (m : ℕ∞) < n) :
@@ -412,10 +412,10 @@ private theorem ofSubcube_sweep_face_succ {m : ℕ} (c : SingularCube X (m + 1))
     {t : I} (ht : t = 0 ∨ t = 1) (a : L.obj (FundamentalGroupoid.mk (c 0))) :
     TwistedCubicalChain.ofSubcube L (D.sweep c) (face i.succ t (ContinuousMap.id _))
         (L.map (eqToHom (D.mk_sweep_zero c)) a) =
-      -D.twistedPrism L m
+      D.twistedPrism L m
         (TwistedCubicalChain.ofSubcube L c (face i t (ContinuousMap.id _)) a) := by
   rw [TwistedCubicalChain.ofSubcube_apply, ← ModuleCat.comp_apply, ← L.map_comp,
-    TwistedCubicalChain.ofSubcube_apply, twistedPrism_ofCube, neg_neg, ← ModuleCat.comp_apply,
+    TwistedCubicalChain.ofSubcube_apply, twistedPrism_ofCube, ← ModuleCat.comp_apply,
     ← L.map_comp]
   have h : (D.sweep c).comp (face i.succ t (ContinuousMap.id _)) =
       D.sweep (c.comp (face i t (ContinuousMap.id _))) := by
@@ -433,14 +433,14 @@ private theorem boundary_twistedPrism_add_twistedPrism_boundary {m : ℕ}
         D.twistedRetract L hm - LinearMap.id :=
   TwistedCubicalChain.hom_ext fun c ↦ LinearMap.ext fun a ↦ by
     simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.sub_apply,
-      LinearMap.id_apply, twistedPrism_ofCube, map_neg, TwistedCubicalChain.boundary_ofCube,
+      LinearMap.id_apply, twistedPrism_ofCube, TwistedCubicalChain.boundary_ofCube,
       map_sum, map_zsmul, map_sub]
     rw [Fin.sum_univ_succ]
     simp only [ofSubcube_sweep_face_zero_zero, D.ofSubcube_sweep_face_zero_one L hm,
       D.ofSubcube_sweep_face_succ L c _ (Or.inl rfl),
       D.ofSubcube_sweep_face_succ L c _ (Or.inr rfl),
-      Fin.val_zero, pow_zero, one_smul, Fin.val_succ, pow_succ, mul_neg_one, neg_smul, smul_neg,
-      smul_sub, neg_neg]
+      Fin.val_zero, pow_zero, one_smul, Fin.val_succ, pow_succ, mul_neg_one, neg_smul,
+      Finset.sum_neg_distrib]
     abel
 
 /-- The prism identity `∂ P = ι ρ - id` on unnormalized chains, in degree zero. -/
@@ -450,9 +450,9 @@ private theorem boundary_twistedPrism_zero (hm : ((0 : ℕ) : ℕ∞) < n) :
         D.twistedRetract L hm - LinearMap.id :=
   TwistedCubicalChain.hom_ext fun c ↦ LinearMap.ext fun a ↦ by
     simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, twistedPrism_ofCube,
-      map_neg, TwistedCubicalChain.boundary_ofCube, Fin.sum_univ_succ, Fin.sum_univ_zero,
+      TwistedCubicalChain.boundary_ofCube, Fin.sum_univ_succ, Fin.sum_univ_zero,
       add_zero, Fin.val_zero, pow_zero, one_smul, ofSubcube_sweep_face_zero_zero,
-      D.ofSubcube_sweep_face_zero_one L hm, neg_sub]
+      D.ofSubcube_sweep_face_zero_one L hm]
 
 /-! ### The operators on normalized chains -/
 
@@ -480,23 +480,23 @@ theorem twistedRetractChain_ofCube {m : ℕ} (hm : (m : ℕ∞) < n) (c : Singul
     twistedRetract_ofCube]
   exact (NormalizedTwistedCubicalChain.ofCube_apply _ _).symm
 
-/-- The negative swept-cube operator on normalized cubical chains with coefficients in `L`. -/
+/-- The swept-cube operator on normalized cubical chains with coefficients in `L`. -/
 def twistedPrismChain (m : ℕ) :
     L.NormalizedTwistedCubicalChain m →ₗ[R] L.NormalizedTwistedCubicalChain (m + 1) :=
   Submodule.mapQ _ _ (D.twistedPrism L m) (TwistedCubicalChain.degenerate_le fun c hc a ↦ by
     rw [Submodule.mem_comap, twistedPrism_ofCube]
-    exact neg_mem (TwistedCubicalChain.ofCube_mem_degenerate (D.isDegenerate_sweep hc) _))
+    exact TwistedCubicalChain.ofCube_mem_degenerate (D.isDegenerate_sweep hc) _)
 
-/-- The swept-cube operator sends a cube with a coefficient to the negative of its swept cube,
+/-- The swept-cube operator sends a cube with a coefficient to its swept cube,
 which starts at the origin of the cube and carries the same coefficient. -/
 @[simp]
 theorem twistedPrismChain_ofCube {m : ℕ} (c : SingularCube X m)
     (a : L.obj (FundamentalGroupoid.mk (c 0))) :
     D.twistedPrismChain L m (NormalizedTwistedCubicalChain.ofCube L c a) =
-      -NormalizedTwistedCubicalChain.ofCube L (D.sweep c)
+      NormalizedTwistedCubicalChain.ofCube L (D.sweep c)
         (L.map (eqToHom (congrArg FundamentalGroupoid.mk (D.sweep_apply_zero c).symm)) a) := by
   rw [NormalizedTwistedCubicalChain.ofCube_apply, twistedPrismChain, Submodule.mapQ_apply,
-    twistedPrism_ofCube, NormalizedTwistedCubicalChain.ofCube_apply, Submodule.Quotient.mk_neg]
+    twistedPrism_ofCube, NormalizedTwistedCubicalChain.ofCube_apply]
 
 /-- **The retraction is a left inverse of the inclusion** on normalized cubical chains with local
 coefficients, since the deformation fixes the cubes of `A`. -/
@@ -597,14 +597,15 @@ theorem normalizedTwistedCubicalChainComplexMap_comp_twistedRetractChainMap :
     LinearMap.id_apply]
   exact D.twistedRetractChain_map_subtypeVal L (ENat.natCast_lt_top m) g
 
-/-- The negative swept-cube operator, as a morphism between the terms of the normalized cubical
+/-- The swept-cube operator, as a morphism between the terms of the normalized cubical
 chain complex. -/
 private def twistedPrismHom (m : ℕ) :
     L.normalizedTwistedCubicalChainComplex.X m ⟶ L.normalizedTwistedCubicalChainComplex.X (m + 1) :=
   ModuleCat.ofHom (D.twistedPrismChain L m)
 
 /-- **The chain homotopy from the identity to the composite of the retraction and the inclusion of
-`A`**, given in degree `m` by the swept-cube operator `-D.twistedPrismChain L m`. -/
+`A`**, given in degree `m` by the negative `-D.twistedPrismChain L m` of the swept-cube
+operator. -/
 def twistedRetractHomotopy :
     Homotopy (𝟙 _) (D.twistedRetractChainMap L ≫
       normalizedTwistedCubicalChainComplexMap (X := TopCat.of A) (ContinuousMap.subtypeVal A) L) :=
@@ -639,7 +640,7 @@ def twistedRetractHomotopy :
           (add_comm _ _))))
     |>.symm
 
-/-- The chain homotopy is the swept-cube operator. -/
+/-- The chain homotopy is the negative of the swept-cube operator. -/
 @[simp]
 theorem twistedRetractHomotopy_hom_succ (m : ℕ) (g : L.NormalizedTwistedCubicalChain m) :
     (D.twistedRetractHomotopy L).hom m (m + 1) g = -D.twistedPrismChain L m g := by

@@ -5,13 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Monotone
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # Derivatives and convexity on intervals
@@ -20,8 +25,9 @@ For real convex functions on a set `I`, inequalities between slopes on adjacent 
 inequalities between their right derivatives at interior points. If the slopes interlace in
 both directions, the difference of the functions is constant on the interior of `I`. These
 results support uniqueness up to an additive constant when derivatives agree only on a dense set.
-A function concave on a right neighborhood has a finite right derivative at its endpoint
-when a right-differentiable majorant touches it there.
+At an interior contact with a differentiable minorant, a concave function has the same
+derivative as the minorant. A function concave on a right neighborhood has a finite right
+derivative at its endpoint when a right-differentiable majorant touches it there.
 
 A real function whose third derivative is positive on `(a, b)` and whose second derivative is
 continuous on `[a, b]` and nonnegative at `a` is strictly convex on `[a, b]`, since its second
@@ -39,6 +45,10 @@ positive derivative at the second.
   interlace.
 * `ConvexOn.add_rightDeriv_mul_sub_le`: the tangent line with the right derivative as slope lies
   below a convex function.
+* `ConvexOn.continuousWithinAt_rightDeriv`: the right derivative of a function convex on a set
+  is right-continuous at the interior points of the set.
+* `ConcaveOn.le_add_rightDeriv_mul_sub`: the tangent line with the right derivative as slope lies
+  above a concave function.
 * `ConvexOn.exists_mul_sub_le_max_zero`: a supporting line with nonnegative slope and
   nonpositive intercept to the positive part of a convex function `Φ` on `[0, ∞)` with
   `Φ 0 ≤ 0`.
@@ -48,22 +58,30 @@ positive derivative at the second.
   where `l ≤ a < b`, then `f` is largest on `[l, b]` at `a`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
+* `Convex.convexOn_norm_sq_of_hasDerivWithinAt2_nonneg`: convexity of `‖f‖²` for a curve `f` in a
+  real inner product space with `‖f'‖² + ⟪f, f''⟫ ≥ 0`.
+* `ConcaveOn.hasDerivAt_of_isLocalMin_sub`: a differentiable lower support determines both
+  one-sided derivatives at an interior point.
 * `ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE`: a touching right-differentiable
   majorant ensures a finite right derivative where the concavity domain contains a right
   neighborhood.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
+* `TauCeti.exists_convexOn_contDiff_deriv_mem_Icc`: a nonnegative convex `C¹` function with
+  derivative in `[0, 1]`, vanishing at `0` with its derivative and positive on `(0, ∞)`.
 
 ## References
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, §24
   (one-sided derivatives of convex functions).
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.5 (the contact argument in `ConcaveOn.hasDerivAt_of_isLocalMin_sub`).
 -/
 
 public section
 
 open Filter Set
-open scoped Topology
+open scoped InnerProductSpace Topology
 
 namespace ConvexOn
 
@@ -128,6 +146,30 @@ theorem add_rightDeriv_mul_sub_le (hφ : ConvexOn ℝ I φ) {x y : ℝ} (hx : x 
       (sub_pos.2 hyx).le
     linarith
 
+/-- The right derivative of a function convex on `I` is right-continuous at the interior points
+of `I`. -/
+theorem continuousWithinAt_rightDeriv (hφ : ConvexOn ℝ I φ) {x : ℝ} (hx : x ∈ interior I) :
+    ContinuousWithinAt (fun y ↦ derivWithin φ (Ioi y) y) (Ici x) x := by
+  have hI : ∀ᶠ z in 𝓝[>] x, z ∈ interior I :=
+    mem_nhdsWithin_of_mem_nhds (isOpen_interior.mem_nhds hx)
+  refine continuousWithinAt_Ioi_iff_Ici.1 (tendsto_order.2 ⟨fun l hl ↦ ?_, fun u hu ↦ ?_⟩)
+  · filter_upwards [hI, self_mem_nhdsWithin] with z hz (hxz : x < z)
+    exact hl.trans_le (hφ.monotoneOn_rightDeriv hx hz hxz.le)
+  -- Some slope `slope φ x y` with `x < y` is less than `u`, and so is `slope φ z y` for `z` close
+  -- to `x`. It bounds the right derivative at `z`.
+  have hd := hφ.hasDerivWithinAt_rightDeriv_of_mem_interior hx
+  rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi] at hd
+  obtain ⟨y, hyu, hyI, hxy⟩ :=
+    ((hd.eventually_lt_const hu).and (hI.and self_mem_nhdsWithin)).exists
+  have hcont : ContinuousAt (fun z ↦ slope φ z y) x := by
+    simp only [slope_def_field]
+    exact (continuousAt_const.sub (hφ.continuousOn_interior.continuousAt
+      (isOpen_interior.mem_nhds hx))).div (continuousAt_const.sub continuousAt_id)
+      (sub_ne_zero.2 (ne_of_gt hxy))
+  filter_upwards [hI, (hcont.eventually_lt_const hyu).filter_mono nhdsWithin_le_nhds,
+    Ioo_mem_nhdsGT hxy] with z hz hzu hzy
+  exact (hφ.rightDeriv_le_slope_of_mem_interior hz (interior_subset hyI) hzy.2).trans_lt hzu
+
 /-- **A supporting line to the positive part.** If `Φ` is convex on `[0, ∞)` with `Φ 0 ≤ 0`, then
 at every `c > 0` the positive part `max (Φ ·) 0` has a supporting line `s ↦ k * s - d` with slope
 `k ≥ 0` and intercept `-d ≤ 0`: it lies below `max (Φ ·) 0` on `[0, ∞)` and touches it at `c`. -/
@@ -149,19 +191,44 @@ end ConvexOn
 
 namespace ConcaveOn
 
+/-- At an interior point where `w - f` has a local minimum, a concave function `w` inherits
+the derivative of `f`. In particular this applies wherever a differentiable minorant touches
+`w`, without any differentiability assumption on `w`. -/
+theorem hasDerivAt_of_isLocalMin_sub {w f : ℝ → ℝ} {s : Set ℝ} {a D : ℝ}
+    (hw : ConcaveOn ℝ s w) (ha : a ∈ interior s) (hmin : IsLocalMin (w - f) a)
+    (hf : HasDerivAt f D a) : HasDerivAt w D a := by
+  have hl := (hw.neg.hasDerivWithinAt_leftDeriv_of_mem_interior ha).neg
+  have hr := (hw.neg.hasDerivWithinAt_rightDeriv_of_mem_interior ha).neg
+  simp only [neg_neg] at hl hr
+  -- Contact orders the one-sided derivatives in the opposite direction to concavity.
+  have hleft := (hmin.isLocalMinOn _).hasDerivWithinAt_Iic_nonpos
+    (hl.Iic_of_Iio.sub hf.hasDerivWithinAt)
+  have hright := (hmin.isLocalMinOn _).hasDerivWithinAt_Ici_nonneg
+    (hr.Ici_of_Ioi.sub hf.hasDerivWithinAt)
+  have hord := hw.neg.leftDeriv_le_rightDeriv_of_mem_interior ha
+  have hl' : HasDerivWithinAt w D (Iic a) a := hl.Iic_of_Iio.congr_deriv (by linarith)
+  have hr' : HasDerivWithinAt w D (Ici a) a := hr.Ici_of_Ioi.congr_deriv (by linarith)
+  simpa only [Iic_union_Ici, hasDerivWithinAt_univ] using hl'.union hr'
+
+/-- **The tangent line of a concave function.** At an interior point `x` of `I`, the line through
+`(x, ψ x)` whose slope is the right derivative of `ψ` at `x` lies above `ψ` on all of `I`. -/
+theorem le_add_rightDeriv_mul_sub {ψ : ℝ → ℝ} {I : Set ℝ} (hψ : ConcaveOn ℝ I ψ) {x y : ℝ}
+    (hx : x ∈ interior I) (hy : y ∈ I) : ψ y ≤ ψ x + derivWithin ψ (Ioi x) x * (y - x) := by
+  have h := hψ.neg.add_rightDeriv_mul_sub_le hx hy
+  rw [derivWithin.neg] at h
+  simp only [Pi.neg_apply] at h
+  linarith
+
 /-- **A supporting line to a nonnegative concave function.** If `ψ` is concave and nonnegative on
 `(0, ∞)`, then at every `x > 0` it has a supporting line `r ↦ k * r + d` with slope `k ≥ 0` and
 intercept `d ≥ 0`: it lies above `ψ` on `(0, ∞)` and touches it at `x`. -/
 theorem exists_le_mul_add {ψ : ℝ → ℝ} (hψ : ConcaveOn ℝ (Ioi 0) ψ)
     (hψ₀ : ∀ r, 0 < r → 0 ≤ ψ r) {x : ℝ} (hx : 0 < x) :
     ∃ k d : ℝ, 0 ≤ k ∧ 0 ≤ d ∧ (∀ r, 0 < r → ψ r ≤ k * r + d) ∧ ψ x = k * x + d := by
-  -- The tangent line of the convex function `-ψ` at `x`, with the right derivative as slope.
-  set k := -derivWithin (-ψ) (Ioi x) x with hk_def
+  -- The tangent line of `ψ` at `x`, with the right derivative as slope.
+  set k := derivWithin ψ (Ioi x) x
   have htan (r : ℝ) (hr : 0 < r) : ψ r ≤ k * r + (ψ x - k * x) := by
-    have h := hψ.neg.add_rightDeriv_mul_sub_le (x := x) (by rwa [interior_Ioi]) (mem_Ioi.2 hr)
-    rw [← neg_neg (derivWithin (-ψ) (Ioi x) x), ← hk_def] at h
-    simp only [Pi.neg_apply] at h
-    linarith
+    linarith [hψ.le_add_rightDeriv_mul_sub (x := x) (by rwa [interior_Ioi]) (mem_Ioi.2 hr)]
   -- The slope is nonnegative since `ψ` is nondecreasing, and the intercept since `ψ ≥ 0`.
   have hk : 0 ≤ k := by
     have hmono := hψ.monotoneOn_Ioi_of_nonneg hψ₀ (mem_Ioi.2 hx)
@@ -247,6 +314,23 @@ theorem StrictConvexOn.exists_setOf_eq_zero_eq_pair {φ : ℝ → ℝ} {l u x : 
   · have h := hφ.slope_lt_of_hasDerivAt hpI hqI hpq (hd q hqI).hasDerivAt
     rwa [slope_def_field, hp0, hq0, sub_self, zero_div] at h
 
+/-- **Convexity of the squared norm of a curve.** Let `f` be a curve in a real inner product space,
+continuous on a convex set `D` of parameters and twice differentiable in its interior. If
+`‖f'‖² + ⟪f, f''⟫ ≥ 0` there, for instance if `f'' = q • f` with `q ≥ 0`, then `‖f‖²` is convex
+on `D`. -/
+theorem Convex.convexOn_norm_sq_of_hasDerivWithinAt2_nonneg {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {D : Set ℝ} (hD : Convex ℝ D) {f f' f'' : ℝ → F}
+    (hf : ContinuousOn f D)
+    (hf' : ∀ x ∈ interior D, HasDerivWithinAt f (f' x) (interior D) x)
+    (hf'' : ∀ x ∈ interior D, HasDerivWithinAt f' (f'' x) (interior D) x)
+    (h : ∀ x ∈ interior D, 0 ≤ ‖f' x‖ ^ 2 + ⟪f x, f'' x⟫_ℝ) :
+    ConvexOn ℝ D fun x ↦ ‖f x‖ ^ 2 := by
+  refine convexOn_of_hasDerivWithinAt2_nonneg hD (hf.norm.pow 2)
+    (fun x hx ↦ (hf' x hx).norm_sq)
+    (fun x hx ↦ ((hf' x hx).inner ℝ (hf'' x hx)).const_mul 2) fun x hx ↦ ?_
+  rw [real_inner_self_eq_norm_sq]
+  linarith [h x hx]
+
 namespace TauCeti
 
 /-- A function whose second derivative is continuous on `[a, b]` and nonnegative at `a`, and whose
@@ -262,6 +346,31 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
   refine strictConvexOn_of_deriv2_pos (convex_Icc _ _) hc fun y hy => ?_
   rw [interior_Icc] at hy
   exact h2.trans_lt (hmono (left_mem_Icc.2 (hy.1.trans hy.2).le) (Ioo_subset_Icc_self hy) hy.1)
+
+/-- There is a nonnegative convex function of class `C¹` which is positive on `(0, ∞)`, vanishes at
+`0` together with its derivative, and has its derivative in `[0, 1]`. -/
+theorem exists_convexOn_contDiff_deriv_mem_Icc :
+    ∃ f : ℝ → ℝ, ConvexOn ℝ univ f ∧ ContDiff ℝ 1 f ∧ (∀ x, deriv f x ∈ Icc 0 1) ∧
+      f 0 = 0 ∧ deriv f 0 = 0 ∧ (∀ x, 0 ≤ f x) ∧ ∀ x, 0 < x → 0 < f x := by
+  obtain ⟨f, hf, hf_deriv, hf_zero, hf_pow⟩ :=
+    exists_contDiff_deriv_eq_rpow 2 one_lt_two (K := 1 / 2) (by norm_num)
+  have hderiv : deriv f = fun x ↦ 2 * min (max x 0) (1 / 2) := funext fun x ↦ by
+    rw [(hf_deriv x).deriv, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one]
+  have hpos (x : ℝ) (hx : 0 < x) : 0 < f x :=
+    (Real.rpow_pos_of_pos (lt_min (lt_max_of_lt_left hx) (by norm_num)) 2).trans_le (hf_pow x)
+  refine ⟨f, Monotone.convexOn_univ_of_deriv (fun x ↦ (hf_deriv x).differentiableAt) ?_, hf,
+    fun x ↦ ?_, hf_zero 0 le_rfl, by simp [hderiv], fun x ↦ ?_, hpos⟩
+  · rw [hderiv]
+    intro x y hxy
+    dsimp only
+    gcongr
+  · rw [hderiv]
+    constructor
+    · positivity
+    · linarith [min_le_right (max x 0) (1 / 2)]
+  · rcases le_or_gt x 0 with hx | hx
+    · exact (hf_zero x hx).ge
+    · exact (hpos x hx).le
 
 end TauCeti
 

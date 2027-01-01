@@ -71,7 +71,8 @@ groupoid law in the group of strict coordinates. In the tensor model, the compos
 
 * D. C. Ravenel, *Complex Cobordism and Stable Homotopy Groups of Spheres*, Appendix A1.1
   (Hopf algebroids) and A2.1 (the Hopf algebroid `(L, LB)`).
-* J. Lurie, *Chromatic Homotopy Theory* (Harvard lecture notes, 2010), Lecture 3.
+* J. Lurie, *Chromatic Homotopy Theory* (Harvard lecture notes, 2010), Lecture 11 (the action of
+  `Spec ℤ[b₁, b₂, …]` on `Spec L` by changes of coordinate).
 -/
 
 public section

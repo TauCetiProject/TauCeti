@@ -72,34 +72,16 @@ end MeasureTheory.Measure
 
 namespace TauCeti.Probability
 
-/-- The optimized Poisson-type Chernoff bound `(m / t)^t e^(t - m)` at mean `m = t l` and threshold
-`t` is at most `e^(-t I_l)`, where `I_l = l - 1 - log l`; it is equal to it for `l > 0` or `t = 0`.
--/
-private lemma rpow_mul_exp_le_exp_neg {l : ℝ} (hl : 0 ≤ l) (t : ℕ) :
-    ((t * l) / t : ℝ) ^ (t : ℝ) * exp (t - t * l) ≤ exp (-(t * (l - 1 - log l))) := by
-  rcases t.eq_zero_or_pos with rfl | ht
-  · simp
-  have ht' : (0 : ℝ) < t := Nat.cast_pos.2 ht
-  rw [mul_div_cancel_left₀ _ ht'.ne']
-  rcases hl.eq_or_lt with rfl | hl
-  · rw [zero_rpow ht'.ne', zero_mul]
-    exact (exp_pos _).le
-  rw [rpow_def_of_pos hl, ← exp_add]
-  exact le_of_eq (congrArg exp (by ring))
-
 /-- **Exponential tail of a sum of binomial samples.** If `n p ≤ l ≤ 1`, then `t` independent
 samples of `Bin(n, p)` add up to at least `t` with probability at most `e^(-t I_l)`, where
 `I_l = l - 1 - log l`. -/
 theorem binomial_convolutionPower_real_Ici_le_exp_neg {n : ℕ} {p : unitInterval} {l : ℝ}
     (hl1 : l ≤ 1) (hnp : n * (p : ℝ) ≤ l) (t : ℕ) :
     ((binomial n p).convolutionPower t).real (Set.Ici t) ≤ exp (-(t * (l - 1 - log l))) := by
-  have hl := (mul_nonneg n.cast_nonneg p.property.1).trans hnp
-  have hset : Set.Ici t = {j : ℕ | (t : ℝ) ≤ (j : ℝ)} := by ext; simp
-  rw [binomial_convolutionPower, hset]
-  refine (binomial_real_ge_le_rpow_mul_exp (m := t * l) ?_ ?_).trans (rpow_mul_exp_le_exp_neg hl t)
-  · rw [Nat.cast_mul, mul_assoc]
-    gcongr
-  · simpa using mul_le_mul_of_nonneg_left hl1 t.cast_nonneg
+  rw [binomial_convolutionPower]
+  refine binomial_real_Ici_le_exp_neg hl1 ?_
+  rw [Nat.cast_mul, mul_assoc]
+  gcongr
 
 /-- **Exponential tail of a sum of Poisson samples.** If `r ≤ l ≤ 1`, then `t` independent samples
 of `Po(r)` add up to at least `t` with probability at most `e^(-t I_l)`, where
@@ -115,7 +97,7 @@ theorem poissonMeasure_convolutionPower_real_Ici_le_exp_neg {r : NNReal} {l : �
   refine (measureReal_ge_le_rpow_mul_exp_of_mgf_le (X := id) (m := t * l)
     (mul_nonneg t.cast_nonneg hl) (by simpa using mul_le_mul_of_nonneg_left hl1 t.cast_nonneg)
     (fun s _ ↦ integrable_exp_mul_id_map_cast_poissonMeasure _ s) fun s hs ↦ ?_).trans
-    (rpow_mul_exp_le_exp_neg hl t)
+    (mul_div_rpow_mul_exp_le_exp_neg hl t.cast_nonneg)
   rw [Function.id_def, mgf_id_map_cast_poissonMeasure, exp_le_exp, NNReal.coe_mul,
     NNReal.coe_natCast]
   gcongr

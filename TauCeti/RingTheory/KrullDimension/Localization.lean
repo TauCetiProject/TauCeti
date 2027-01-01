@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Ideal.Height
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Order.KrullDimension
+import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 
 /-!
 # Krull dimension of a localization
@@ -15,16 +17,23 @@ import TauCeti.Order.KrullDimension
 The primes of a localization at `M` correspond to the primes of the base ring disjoint from
 `M`, with the same heights (`IsLocalization.height_under`). Thus the dimension of the localization
 is bounded by `d` exactly when the heights of these primes are
-(`TauCeti.ringKrullDim_localization_le_iff_height_le`).
+(`TauCeti.ringKrullDim_localization_le_iff_height_le`). In particular a localization of a ring of
+dimension at most `n` has dimension at most `n` (`TauCeti.krullDimLE_of_isLocalization`).
 
-Localizing a quotient `A ⧸ I` gives the quotient `S ⧸ I S` of the localization, whose primes are
-among those of `A ⧸ I` (`TauCeti.strictMono_comap_quotientMap_algebraMap`), so its dimension is
-at most that of `A ⧸ I` (`TauCeti.ringKrullDim_quotient_map_algebraMap_le`). If moreover every
-maximal ideal of `A` containing `I` meets `M`, no prime of `S ⧸ I S` pulls back to a maximal ideal,
-so every chain of primes of `S ⧸ I S` pulls back to one that a maximal ideal lengthens, and the
-dimension drops by at least one (`TauCeti.ringKrullDim_quotient_map_algebraMap_add_one_le`). For a
-finitely generated `ℤ`-algebra and `M` the nonzero integers, this says that the generic fibre has
-smaller dimension.
+Localizing a quotient `A ⧸ I` at a prime `q ⊇ I` yields `S ⧸ I S` for any localization `S` of `A`
+at `q`, so `dim (S ⧸ I S) = ht (q ⧸ I)`
+(`TauCeti.ringKrullDim_quotient_map_eq_height_map_quotientMk`). More generally, localizing a
+quotient `A ⧸ I` at any submonoid `M` gives `S ⧸ I S`, whose primes are among those of `A ⧸ I`
+(`TauCeti.strictMono_comap_quotientMap_algebraMap`), so its dimension is at most that of `A ⧸ I`
+(`TauCeti.ringKrullDim_quotient_map_algebraMap_le`). If moreover every maximal ideal of `A`
+containing `I` meets `M`, no prime of `S ⧸ I S` pulls back to a maximal ideal, so every chain of
+primes of `S ⧸ I S` pulls back to one that a maximal ideal lengthens, and the dimension drops by at
+least one (`TauCeti.ringKrullDim_quotient_map_algebraMap_add_one_le`). For a finitely generated
+`ℤ`-algebra and `M` the nonzero integers, this says that the generic fibre has smaller dimension.
+
+Only the components of `V(I)` that survive in the localization matter for the dimension of
+`S ⧸ I S`: it is at most `n` as soon as `dim (S ⧸ q S) ≤ n` for the minimal primes `q` of `I`
+disjoint from `M` (`Submonoid.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes`).
 -/
 
 public section
@@ -44,6 +53,27 @@ theorem ringKrullDim_localization_le_iff_height_le {A S : Type*} [CommRing A] [C
   · rw [← IsLocalization.height_under M p]
     exact h (p.under A) inferInstance
       ((IsLocalization.isPrime_iff_isPrime_disjoint M S p).mp hp).2
+
+/-- The localizations of a ring of Krull dimension at most `n` have Krull dimension at most `n`. -/
+theorem krullDimLE_of_isLocalization {A : Type*} (S : Type*) [CommRing A] [CommRing S] [Algebra A S]
+    (M : Submonoid A) [IsLocalization M S] (n : ℕ) [Ring.KrullDimLE n A] : Ring.KrullDimLE n S :=
+  Ring.krullDimLE_iff.mpr <| (ringKrullDim_localization_le_iff_height_le M n).mpr fun _ hp _ ↦
+    (Ideal.height_le_ringKrullDim_of_ne_top hp.ne_top).trans (Ring.krullDimLE_iff.mp inferInstance)
+
+instance krullDimLE_localization {A : Type*} [CommRing A] (M : Submonoid A) (n : ℕ)
+    [Ring.KrullDimLE n A] : Ring.KrullDimLE n (Localization M) :=
+  krullDimLE_of_isLocalization _ M n
+
+/-- For a localization `S` of `A` at a prime `q` and an ideal `I ≤ q`, the Krull dimension of
+`S ⧸ I S` is the height of the image of `q` in `A ⧸ I`. -/
+theorem ringKrullDim_quotient_map_eq_height_map_quotientMk {A : Type*} (S : Type*)
+    [CommRing A] [CommRing S] [Algebra A S] {I q : Ideal A} [q.IsPrime]
+    [IsLocalization.AtPrime S q] (hIq : I ≤ q) :
+    ringKrullDim (S ⧸ I.map (algebraMap A S)) = (q.map (Ideal.Quotient.mk I)).height := by
+  have : (q.map (Ideal.Quotient.mk I)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hIq
+  have : (q.map (Ideal.Quotient.mk I)).LiesOver q := ⟨(Ideal.comap_map_mk hIq).symm⟩
+  have := IsLocalization.AtPrime.quotient S I q (q.map (Ideal.Quotient.mk I))
+  exact IsLocalization.AtPrime.ringKrullDim_eq_height (q.map (Ideal.Quotient.mk I)) _
 
 /-- **Pulling back primes along a localized quotient.** For a localization `S` of `A` and an ideal
 `I` of `A`, pulling back primes along `A ⧸ I → S ⧸ I S` is strictly monotone: it is monotone, and
@@ -93,5 +123,26 @@ theorem ringKrullDim_quotient_map_algebraMap_add_one_le {A S : Type*} [CommRing 
       simpa [P, g, Ideal.quotientMap_mk] using hmP
     exact Ideal.eq_top_of_isUnit_mem _ hmQ
       ((IsLocalization.map_units S (⟨m, hm⟩ : M)).map (Ideal.Quotient.mk _))
+
+/-- **The dimension of a localized quotient is bounded by its components.** Let `S` be a
+localization of `A` at `M` and `I` an ideal of `A`. If `dim (S ⧸ q S) ≤ n` for every minimal prime
+`q` of `I` disjoint from `M`, then `dim (S ⧸ I S) ≤ n`. By
+`TauCeti.ringKrullDim_quotient_map_algebraMap_le`, it is enough that `dim (A ⧸ q) ≤ n`. -/
+theorem _root_.Submonoid.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes
+    {A S : Type*} [CommRing A] [CommRing S] [Algebra A S] (M : Submonoid A) [IsLocalization M S]
+    {I : Ideal A} {n : WithBot ℕ∞}
+    (hI : ∀ q ∈ I.minimalPrimes, Disjoint (M : Set A) q →
+      ringKrullDim (S ⧸ q.map (algebraMap A S)) ≤ n) :
+    ringKrullDim (S ⧸ I.map (algebraMap A S)) ≤ n := by
+  -- bound the length of each chain of primes of `S ⧸ I S`
+  refine iSup_le fun l ↦ ?_
+  obtain ⟨𝔮, hI𝔮, h𝔮⟩ := PrimeSpectrum.exists_le_and_le_ringKrullDim_quotient
+    (I := I.map (algebraMap A S)) (Order.LTSeries.length_le_krullDim l)
+  -- `𝔮` contains a minimal prime `q` of `I S`, which lies over a minimal prime of `I`
+  obtain ⟨q, hq, hq𝔮⟩ := Ideal.exists_minimalPrimes_le hI𝔮
+  have h := hI _ ((IsLocalization.minimalPrimes_map M S I).subset hq)
+    ((IsLocalization.isPrime_iff_isPrime_disjoint M S q).mp hq.isPrime).2
+  rw [IsLocalization.map_under M S] at h
+  exact (h𝔮.trans (ringKrullDim_quotient_le_of_le_radical (hq𝔮.trans Ideal.le_radical))).trans h
 
 end TauCeti

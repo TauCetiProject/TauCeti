@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Basic.Complex.Basic
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -17,12 +18,15 @@ The imaginary part of a complex affine expression with real coefficients factors
 as a real coefficient times the imaginary part of its argument. This reduces imaginary-part
 estimates at division points to real inequalities.
 
+On a vertical strip `u ≤ Re s ≤ v`, the real part of `c + d s`, for a complex shift `c` and a real
+slope `d`, stays within `|d| max |u| |v|` of `Re c` (`Complex.re_add_ofReal_mul_mem_Icc`).
+
 For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal_sq_ne_zero`), as
 needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
 
 Multiplying a complex number by a natural number scales its imaginary part by that natural
-number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`). Dividing
-by a positive natural number also preserves positivity (`Complex.im_div_natCast_pos`).
+number (`Complex.im_natCast_mul`). Multiplying or dividing by a positive natural number preserves
+positivity of the imaginary part (`Complex.im_natCast_mul_pos`, `Complex.im_div_natCast_pos`).
 
 The points `n + 1 + iy` lie in the open right half-plane
 (`Complex.re_natCast_add_one_add_mul_I_pos`).
@@ -32,6 +36,9 @@ the imaginary part of `I ^ n * w` is given by `Complex.im_I_pow_two_mul_mul` (ev
 `Complex.im_I_pow_two_mul_add_one_mul` (odd `n`). For odd `n`, the Gauss-sum phase factor
 `(1 + I) / 2 * (1 + (-I) ^ n)` simplifies to `1` or `I` according to `n % 4`
 (`Complex.one_add_I_div_two_mul_one_add_neg_I_pow_of_odd`).
+
+Multiplication by `-I` rotates `a * I` to `a` (`Complex.neg_I_mul_mul_I`) and `y ± a * I` to
+`±a - I * y` (`Complex.neg_I_mul_add_mul_I`, `Complex.neg_I_mul_sub_mul_I`).
 
 For any `z : ℂ`, the set `{t : ℝ | 1 - (t : ℂ) * z = 0}` has at most one element
 (`Complex.subsingleton_one_sub_ofReal_mul_eq_zero`).
@@ -53,6 +60,17 @@ lemma im_ofReal_mul_add_ofReal_div_sub_ofReal_mul (a b d c : ℝ) (z : ℂ) :
     (((a : ℂ) * z + b) / d - c * z).im = (a / d - c) * z.im := by
   simp only [sub_im, div_ofReal_im, add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
   ring
+
+/-- The real part of `c + d s` lies within `|d| max |u| |v|` of `Re c` when `u ≤ Re s ≤ v`, for a
+complex shift `c` and a real slope `d`. -/
+theorem re_add_ofReal_mul_mem_Icc (c : ℂ) (d : ℝ) {u v : ℝ} {s : ℂ} (hu : u ≤ s.re)
+    (hv : s.re ≤ v) :
+    (c + d * s).re ∈ Set.Icc (c.re - |d| * max |u| |v|) (c.re + |d| * max |u| |v|) := by
+  have h : |d * s.re| ≤ |d| * max |u| |v| := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (abs_le_max_abs_abs hu hv) (abs_nonneg d)
+  rw [add_re, re_ofReal_mul]
+  exact ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
 
 /-- The imaginary part of `(k : ℂ) * z` is `k * z.im` for `k : ℕ`. -/
 theorem im_natCast_mul (k : ℕ) (z : ℂ) : ((k : ℂ) * z).im = k * z.im := by
@@ -110,6 +128,20 @@ theorem one_add_I_div_two_mul_one_add_neg_I_pow_of_odd {n : ℕ} (hn : Odd n) :
   · simp [Complex.ext_iff, I_pow_three]
     ring
 
+/-- `-I * (a * I) = a`. -/
+theorem neg_I_mul_mul_I (a : ℂ) : -I * (a * I) = a := by
+  rw [neg_mul, mul_left_comm, I_mul_I, mul_neg_one, neg_neg]
+
+/-- `-I * (y + a * I) = a - I * y`. -/
+theorem neg_I_mul_add_mul_I (a y : ℂ) : -I * (y + a * I) = a - I * y := by
+  rw [mul_add, neg_I_mul_mul_I]
+  ring
+
+/-- `-I * (y - a * I) = -a - I * y`. -/
+theorem neg_I_mul_sub_mul_I (a y : ℂ) : -I * (y - a * I) = -a - I * y := by
+  rw [mul_sub, neg_I_mul_mul_I]
+  ring
+
 /-- For every `z : ℂ`, `{t : ℝ | 1 - (t : ℂ) * z = 0}` contains at most one real number. -/
 theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : ℂ) :
     {t : ℝ | 1 - (t : ℂ) * z = 0}.Subsingleton := by
@@ -137,6 +169,13 @@ theorem im_comp_smul {α : Type*} (c : ℂ) (u : α → ℂ) :
 end Complex
 
 namespace TauCeti
+
+/-- A complex number times its conjugate cannot be negative one. -/
+theorem not_exists_complex_mul_conj_eq_neg_one : ¬ ∃ z : ℂ, z * star z = -1 := by
+  rintro ⟨z, hz⟩
+  rw [Complex.star_def, Complex.mul_conj, ← Complex.ofReal_one, ← Complex.ofReal_neg,
+    Complex.ofReal_inj] at hz
+  exact (not_lt_of_ge (Complex.normSq_nonneg z)) (hz.trans_lt neg_one_lt_zero)
 
 /-- A real number cast to `ℂ` is self-adjoint. This supplies the `Fact (IsSelfAdjoint _)`
 hypothesis of star structures with a parameter, such as the analytic adjoint on Temperley–Lieb

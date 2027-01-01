@@ -10,7 +10,10 @@ public import TauCeti.Algebra.Module.EvenFunction
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import TauCeti.Algebra.Module.Equiv.AutCongr
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Determinant.Idempotent
+import TauCeti.LinearAlgebra.PerfectPairing.Finite
 import TauCeti.LinearAlgebra.Trace.Negation
 import TauCeti.RepresentationTheory.Heisenberg.Weil.Parity
 import TauCeti.RepresentationTheory.Heisenberg.Weil.Projective
@@ -35,6 +38,13 @@ for `Sp₂(𝔽₃)`. Twice the dimension of `S⁺` exceeds `|X|` by one, so res
 lift `μ` by `det μ(g) / (det μ(g)|S⁺) ^ 2` makes it multiplicative, and no other scalar multiple
 satisfies the identity (`LinearMap.eq_det_div_of_det_smul_eq_sq`): the normalized `W(g)` is this
 rescaling of any lift `μ(g)` (`LinearMap.IsNormalizedWeil.apply_eq_smul`).
+
+The normalization is intrinsic to the symplectic space, not to its polarization. If a linear
+isometry `e` carries the symplectic space of `B` to that of a second pairing `B'`, and `T`
+intertwines the two Schrödinger models along `e`, then conjugation by `T` and `e` carries the
+normalized Weil representation of `B` to that of `B'` (`LinearMap.IsNormalizedWeil.congr`), so
+`T W(g) = W'(e g e⁻¹) T` exactly (`LinearMap.IsNormalizedWeil.apply_congr`). The reason is that `T`
+carries parity, and hence the even functions, of one model to those of the other.
 
 The determinant on `S⁺` is written `det (e * W(g) + 1 - e)` for the even projector
 `e = TauCeti.evenPart`; this equals `det (W(g)|S⁺)` because Egorov covariance makes `W(g)` commute
@@ -67,8 +77,11 @@ variable {k X Y K : Type*} [CommRing k] [AddCommGroup X] [Module k X] [AddCommGr
 /-- A homomorphism `W` from the symplectic group of `ω((x, y), (x', y')) = B x y' - B x' y` to the
 automorphisms of the Schrödinger model `X → K` is a **normalized Weil representation** for `ψ` if
 it has Egorov covariance, `W(g) π(t, v) W(g)⁻¹ = π(t, g v)`, and satisfies the parity-determinant
-identity `det W(g) = det (e * W(g) + 1 - e) ^ 2` for the even projector `e`. The right-hand side
-is the square of the determinant of `W(g)` on the even functions. -/
+identity `det W(g) = det (e * W(g) + 1 - e) ^ 2` for the even projector `e`. When `B` is a perfect
+pairing over a finite field of characteristic different from two, `K` is algebraically closed of
+characteristic zero and `ψ ≠ 1`, then `W(g)` commutes with `e`
+(`LinearMap.IsNormalizedWeil.commute_evenPart`), and the right-hand side is the square of the
+determinant of `W(g)` on the even functions. -/
 structure IsNormalizedWeil (B : X →ₗ[k] Y →ₗ[k] k) (ψ : AddChar k K)
     (W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))) :
     Prop where
@@ -77,7 +90,8 @@ structure IsNormalizedWeil (B : X →ₗ[k] Y →ₗ[k] k) (ψ : AddChar k K)
   apply_schroedinger (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (p) (f : X → K) :
     W g (B.schroedinger ψ K p f) =
       B.schroedinger ψ K ⟨p.left, ofAdd ((g : (X × Y) ≃ₗ[k] (X × Y)) p.right.toAdd)⟩ (W g f)
-  /-- The parity-determinant identity `det W(g) = (det W(g)|S⁺) ^ 2`. -/
+  /-- The parity-determinant identity `det W(g) = det (e * W(g) + 1 - e) ^ 2`, which is
+  `det W(g) = (det W(g)|S⁺) ^ 2` when `W(g)` commutes with the even projector `e`. -/
   det_eq_sq (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip)) :
     (W g : Module.End K (X → K)).det =
       (evenPart K X K * (W g : Module.End K (X → K)) + 1 - evenPart K X K).det ^ 2
@@ -101,8 +115,8 @@ theorem exists_isNormalizedWeil (hψ : ψ ≠ 1) : ∃ W, B.IsNormalizedWeil ψ 
   refine ⟨W, fun g p f ↦ ?_, hdet⟩
   rw [hWA, hWA, hcov, map_smul]
 
-/-- A normalized Weil representation commutes with parity: each `W(g)` commutes with the even
-projector, so `det (e * W(g) + 1 - e)` in `LinearMap.IsNormalizedWeil.det_eq_sq` is the
+/-- For `ψ ≠ 1`, a normalized Weil representation commutes with parity: each `W(g)` commutes with
+the even projector, so `det (e * W(g) + 1 - e)` in `LinearMap.IsNormalizedWeil.det_eq_sq` is the
 determinant of `W(g)` on the even functions. -/
 theorem IsNormalizedWeil.commute_evenPart (hψ : ψ ≠ 1)
     {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
@@ -110,8 +124,8 @@ theorem IsNormalizedWeil.commute_evenPart (hψ : ψ ≠ 1)
     Commute (W g : Module.End K (X → K)) (evenPart K X K) :=
   commute_evenPart_of_schroedinger_intertwines B ψ hψ g (W g) (hW.apply_schroedinger g)
 
-/-- **The normalized Weil representation through any lift.** If `μ` is an automorphism of the
-Schrödinger model with the Egorov covariance of `g`, then the normalized `W(g)` is
+/-- **The normalized Weil representation through any lift.** Let `ψ ≠ 1`. If `μ` is an automorphism
+of the Schrödinger model with the Egorov covariance of `g`, then the normalized `W(g)` is
 `κ • μ` with `κ = det μ / (det μ|S⁺) ^ 2`. In particular `κ • μ` does not depend on the choice of
 `μ`. -/
 theorem IsNormalizedWeil.apply_eq_smul (hψ : ψ ≠ 1)
@@ -170,5 +184,82 @@ theorem existsUnique_isNormalizedWeil (hψ : ψ ≠ 1) : ∃! W, B.IsNormalizedW
   exact ⟨W, hW, fun W' hW' ↦ hW'.unique B ψ hψ hW⟩
 
 end Finite
+
+section Transport
+
+variable {k X Y X' Y' K : Type*} [Field k] [AddCommGroup X] [Module k X] [AddCommGroup Y]
+  [Module k Y] [AddCommGroup X'] [Module k X'] [AddCommGroup Y'] [Module k Y']
+  [Finite k] [Finite X] [Field K] [CharZero K] [IsAlgClosed K] [Invertible (2 : k)]
+  [Invertible (2 : K)] (B : X →ₗ[k] Y →ₗ[k] k) [B.IsPerfPair] (ψ : AddChar k K)
+  {B' : X' →ₗ[k] Y' →ₗ[k] k}
+  (e : (X × Y) ≃ₗ[k] (X' × Y'))
+  (he : ∀ v w, (B'.polarizedForm - B'.polarizedForm.flip) (e v) (e w) =
+    (B.polarizedForm - B.polarizedForm.flip) v w)
+  (T : (X → K) ≃ₗ[K] (X' → K))
+
+/-- **Transport of the normalized Weil representation.** Let `e` be a linear isometry from the
+symplectic space of `B` to that of a second pairing `B'`, and let `T` intertwine the Schrödinger
+model of `B` with that of `B'` along `e`. Conjugating a normalized Weil representation `W` of `B`
+by `T`, and its argument by `e`, gives a normalized Weil representation of `B'`: both Egorov
+covariance and the parity-determinant identity are preserved. -/
+theorem IsNormalizedWeil.congr (hψ : ψ ≠ 1)
+    {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
+    (hW : B.IsNormalizedWeil ψ W)
+    (hT : ∀ p f, T (B.schroedinger ψ K p f) =
+      B'.schroedinger ψ K ⟨p.left, ofAdd (e p.right.toAdd)⟩ (T f)) :
+    B'.IsNormalizedWeil ψ (((LinearEquiv.autCongr T).toMonoidHom.comp W).comp
+      (LinearMap.isometryGroupCongr e he).symm.toMonoidHom) where
+  apply_schroedinger g p f := by
+    -- `T⁻¹` carries the Schrödinger operator of `p` to that of `e⁻¹ p`.
+    have hTs : T.symm (B'.schroedinger ψ K p f) =
+        B.schroedinger ψ K ⟨p.left, ofAdd (e.symm p.right.toAdd)⟩ (T.symm f) := by
+      apply T.injective
+      rw [LinearEquiv.apply_symm_apply, hT, LinearEquiv.apply_symm_apply]
+      simp
+    have hg : e (((LinearMap.isometryGroupCongr e he).symm g : (X × Y) ≃ₗ[k] (X × Y))
+        (e.symm p.right.toAdd)) = (g : (X' × Y') ≃ₗ[k] (X' × Y')) p.right.toAdd := by
+      simp
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, LinearEquiv.autCongr_apply_apply]
+    rw [hTs, hW.apply_schroedinger, hT]
+    simp only [toAdd_ofAdd, hg]
+  det_eq_sq g := by
+    set w : Module.End K (X → K) := (W ((LinearMap.isometryGroupCongr e he).symm g) :)
+    have hconj : ((LinearEquiv.autCongr T (W ((LinearMap.isometryGroupCongr e he).symm g)) :
+        (X' → K) ≃ₗ[K] (X' → K)) : Module.End K (X' → K)) = T.conjRingEquiv w :=
+      LinearMap.ext fun _ ↦ by simp [w]
+    have hE : T.conjRingEquiv (evenPart K X K) = evenPart K X' K :=
+      (T.conjRingEquiv_apply_eq_conj _).trans
+        (conj_evenPart_of_schroedinger_intertwines B ψ hψ e T hT)
+    -- Conjugation by `T` carries the even-part expression for `w` to the one for `T w T⁻¹`.
+    have key : T.conjRingEquiv (evenPart K X K * w + 1 - evenPart K X K) =
+        evenPart K X' K * T.conjRingEquiv w + 1 - evenPart K X' K := by
+      simp [hE]
+    -- Conjugation by `T` preserves determinants.
+    have hdet (a : Module.End K (X → K)) : (T.conjRingEquiv a).det = a.det := by
+      rw [T.conjRingEquiv_apply_eq_conj, LinearEquiv.conj_apply, LinearMap.comp_assoc,
+        LinearMap.det_conj]
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hconj]
+    rw [← key, hdet, hdet]
+    exact hW.det_eq_sq _
+
+/-- **Normalized Weil representations of two polarized models are conjugate.** If `e` is a
+linear isometry between the symplectic spaces of `B` and `B'` and `T` intertwines their
+Schrödinger models along `e`, then `T` intertwines the normalized Weil representations along
+conjugation by `e`, `T W(g) = W'(e g e⁻¹) T`, exactly and with no scalar factor. -/
+theorem IsNormalizedWeil.apply_congr (hψ : ψ ≠ 1) [B'.IsPerfPair]
+    {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
+    (hW : B.IsNormalizedWeil ψ W)
+    {W' : isometryGroup (B'.polarizedForm - B'.polarizedForm.flip) →* ((X' → K) ≃ₗ[K] (X' → K))}
+    (hW' : B'.IsNormalizedWeil ψ W')
+    (hT : ∀ p f, T (B.schroedinger ψ K p f) =
+      B'.schroedinger ψ K ⟨p.left, ofAdd (e p.right.toAdd)⟩ (T f))
+    (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (f : X → K) :
+    T (W g f) = W' (LinearMap.isometryGroupCongr e he g) (T f) := by
+  have := IsPerfPair.finite_right B
+  have : Finite X' := (Finite.of_equiv _ e.toEquiv).of_surjective Prod.fst Prod.fst_surjective
+  rw [← (hW.congr B ψ e he T hψ hT).unique B' ψ hψ hW']
+  simp
+
+end Transport
 
 end LinearMap

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.Deriv.Integrable
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -28,7 +29,8 @@ with `u = (y - x) / 2` and `sinh u / u ≥ 1` (`Real.one_le_sinh_div_self`).
 At base point `0`, `TauCeti.dslope_exp_zero_of_ne` identifies `dslope exp 0 u` with
 `(exp u - 1) / u` away from `0`, so `(exp u - 1) / u` agrees almost everywhere with a continuous
 function (`TauCeti.continuous_dslope_exp_zero`) and is interval integrable on every closed interval
-(`Real.intervalIntegrable_exp_sub_one_div`), with Taylor series
+(`Real.intervalIntegrable_exp_sub_one_div`, and `Real.intervalIntegrable_one_sub_exp_neg_div` for
+`(1 - exp (-t)) / t`), with Taylor series
 `∑' n, u ^ n / (n + 1)!` (`Real.hasSum_dslope_exp_zero`, `Real.dslope_exp_zero_eq_tsum`). Termwise
 integration and quantitative estimates for the resulting exponential-integral series live in
 `TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries`.
@@ -156,9 +158,21 @@ theorem dslope_exp_zero_eq_tsum (u : ℝ) :
 (including across `0`). -/
 theorem intervalIntegrable_exp_sub_one_div (a b : ℝ) :
     IntervalIntegrable (fun u : ℝ ↦ (exp u - 1) / u) volume a b := by
-  refine (TauCeti.continuous_dslope_exp_zero.intervalIntegrable a b).congr_ae ?_
-  filter_upwards [ae_restrict_of_ae (volume.ae_ne (0 : ℝ))] with u hu
-  exact TauCeti.dslope_exp_zero_of_ne hu
+  simpa [div_eq_inv_mul] using
+    continuous_exp.locallyIntegrable.intervalIntegrable_inv_smul_sub (differentiableAt_exp (x := 0))
+      a b
+
+/-- The function `t ↦ (1 - exp (-t)) / t` is interval integrable on every closed interval `[a, b]`
+(including across `0`); it is `(exp u - 1) / u` at `u = -t`. -/
+theorem intervalIntegrable_one_sub_exp_neg_div (a b : ℝ) :
+    IntervalIntegrable (fun t : ℝ ↦ (1 - exp (-t)) / t) volume a b := by
+  have heq : (fun t : ℝ ↦ (1 - exp (-t)) / t) = fun t : ℝ ↦ (exp (-t) - 1) / (-t) := by
+    ext t
+    rw [← neg_sub 1 (exp (-t)), neg_div_neg_eq]
+  rw [heq]
+  simpa only [neg_neg] using
+    (IntervalIntegrable.iff_comp_neg (a := -a) (b := -b)).mp
+      (intervalIntegrable_exp_sub_one_div (-a) (-b))
 
 end Real
 

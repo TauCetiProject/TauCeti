@@ -44,10 +44,14 @@ Clifford algebra is faithful.
   generator by an isometry `f` up to sign moves past every `a` by `map f ∘ involute`.
 * `CliffordAlgebra.equivOfIsometry_toAlgHom`: the algebra homomorphism underlying
   `equivOfIsometry e` is `map e.toIsometry`.
+* `CliffordAlgebra.involute_equivOfIsometry_mul_ι_eq_ι_mul_iff`: the condition
+  `involute x * ι v = ι v * x` is transported by isometry equivalences.
 * `CliffordAlgebra.equivOfIsometry_injective`: when the generator map is injective, for instance
   when `2` is invertible, different isometry equivalences induce different algebra equivalences.
 * `CliffordAlgebra.map_evenOdd_equivOfIsometry` proves that an isometry equivalence preserves the
   `ℤ/2`-grading.
+* `CliffordAlgebra.even.algEquiv_ext`: an algebra equivalence out of the even subalgebra is
+  determined by its values on products of two vectors.
 * `CliffordAlgebra.evenEquivOfIsometry` restricts an isometry-induced equivalence to the even
   subalgebras, with coercion and generator-level transport equations.
 * `CliffordAlgebra.map_inl_injective` and `CliffordAlgebra.map_inr_injective` prove injectivity for
@@ -298,6 +302,18 @@ theorem equivOfIsometry_ι (e : Q₁.IsometryEquiv Q₂) (v : M₁) :
     equivOfIsometry e (ι Q₁ v) = ι Q₂ (e v) := by
   rw [equivOfIsometry_apply, map_apply_ι, IsometryEquiv.toIsometry_apply]
 
+/-- **The twisted commutation of a Clifford element with a vector is transported by isometries**:
+the image of `x` under the equivalence induced by `e` satisfies `α(y) ι(v) = ι(v) y` exactly when
+`x` satisfies `α(x) ι(e⁻¹ v) = ι(e⁻¹ v) x`, where `α` is the grade involution. -/
+theorem involute_equivOfIsometry_mul_ι_eq_ι_mul_iff (e : Q₁.IsometryEquiv Q₂)
+    {x : CliffordAlgebra Q₁} {v : M₂} :
+    involute (equivOfIsometry e x) * ι Q₂ v = ι Q₂ v * equivOfIsometry e x ↔
+      involute x * ι Q₁ (e.symm v) = ι Q₁ (e.symm v) * x := by
+  have hι : ι Q₂ v = equivOfIsometry e (ι Q₁ (e.symm v)) := by simp
+  have hα : involute (equivOfIsometry e x) = equivOfIsometry e (involute x) := by
+    rw [equivOfIsometry_apply, equivOfIsometry_apply, map_involute]
+  rw [hι, hα, ← map_mul, ← map_mul, (equivOfIsometry e).injective.eq_iff]
+
 /-- Mapping a unit along the equivalence induced by an isometry equivalence `e`, and back along
 the one induced by `e.symm`, gives it back. -/
 @[simp]
@@ -308,6 +324,14 @@ theorem units_map_equivOfIsometry_symm_units_map (e : Q₁.IsometryEquiv Q₂)
   Units.ext <| by
     rw [Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
       ← equivOfIsometry_symm, AlgEquiv.symm_apply_apply]
+
+/-- Two algebra equivalences out of the even Clifford algebra which agree on products of two vectors
+are equal. -/
+theorem even.algEquiv_ext {A : Type*} [Ring A] [Algebra R A] {e e' : even Q₁ ≃ₐ[R] A}
+    (h : ∀ v w, e ((even.ι Q₁).bilin v w) = e' ((even.ι Q₁).bilin v w)) : e = e' := by
+  have h' : (e : even Q₁ →ₐ[R] A) = e' :=
+    even.algHom_ext Q₁ (EvenHom.ext (LinearMap.ext₂ fun v w ↦ h v w))
+  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun h' x
 
 /-- The Clifford-algebra equivalence induced by a quadratic isometry equivalence, restricted to
 the even subalgebras. -/

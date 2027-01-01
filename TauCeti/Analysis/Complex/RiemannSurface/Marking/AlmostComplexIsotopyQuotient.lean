@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Marking
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Isotopy
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Isotopy.Basic
 
 /-!
 # From the marked-surface quotient to the almost complex isotopy quotient

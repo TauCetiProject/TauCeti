@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
 import Mathlib.RingTheory.Flat.Domain
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Tensor
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
 # Highest weight vectors for a cocharacter of a diagonalizable group
@@ -50,6 +51,10 @@ The theorems that use the density of the big cell are in
 
 * `BialgHom.isHighestWeightVector_id_iff`: for `G = D(X)`, the highest weight vectors are the
   nonzero weight vectors.
+* `BialgHom.IsHighestWeightVector.corestrict`: a highest weight vector for `G` is a highest weight
+  vector for the restriction to `G'` along a homomorphism `G' → G`, if this homomorphism is
+  compatible with a homomorphism `D(X') → D(X)` and maps the dynamic unipotent subgroup of `G'` into
+  that of `G`.
 * `BialgHom.isHighestWeightVector_of_forall_cocharacterWeightSpace_eq_bot`: a nonzero vector of
   weight `x` for `D(X)` is a highest weight vector if all weights of `ψ` are at most `⟨x, ψ⟩`.
 * `BialgHom.exists_isHighestWeight`: if `H` is a flat module, a nonzero representation has a highest
@@ -59,6 +64,9 @@ The theorems that use the density of the big cell are in
 * `BialgHom.IsHighestWeightVector.tmul`: over a ring without zero divisors, the tensor product of
   highest weight vectors of weights `x` and `y` of torsion-free representations is a highest weight
   vector of weight `x * y`.
+* `BialgHom.IsHighestWeightVector.mem_range_of_basis_cyclic`: over a field, the weight of a highest
+  weight vector is among the weights of each basis of weight vectors of the subrepresentation that
+  the vector generates.
 * `BialgHom.IsHighestWeight.exists_isSimpleOrder_subquotient`: over a field, a highest weight of a
   representation is a highest weight of a simple subquotient.
 * `BialgHom.IsHighestWeight.exists_isSimpleOrder_subquotient_tensor`: over a field, the highest
@@ -140,6 +148,42 @@ theorem map (hv : π.IsHighestWeightVector ψ x v) (φ : Comodule.Hom R H V W) (
   mem_weightSpace := map_mem_weightSpace _ φ hv.mem_weightSpace
   lTensor_coact_eq_tmul_one := φ.lTensor_coact_apply_eq_tmul hv.lTensor_coact_eq_tmul_one
 
+/-- **Highest weight vectors along a homomorphism.** Let `φ` present a homomorphism `G' → G` that
+restricts to the homomorphism `D(X') → D(X)` given by `f : X → X'`, and that maps the dynamic
+unipotent subgroup of the cocharacter `ψ'` of `D(X')` into that of the cocharacter `ψ` of `D(X)`. If
+`v` is a highest weight vector of weight `x` for `ψ` of a representation of `G`, then it is a
+highest weight vector of weight `f x` for `ψ'` of the restriction to `G'`. For `ψ = ψ' ∘ f` the
+condition on the unipotent subgroups holds by `BialgHom.map_mem_unipotentDefiningHopfIdeal`. -/
+theorem corestrict {H' X' : Type*} [CommRing H'] [HopfAlgebra R H'] [CommGroup X']
+    {π' : H' →ₐc[R] MonoidAlgebra R X'} {φ : H →ₐc[R] H'} {f : X →* X'}
+    (h : π'.comp φ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) {ψ' : X' →* Multiplicative ℤ}
+    (hU : ∀ a ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal,
+      φ a ∈ (π'.cocharacter ψ').unipotentDefiningHopfIdeal)
+    (hv : π.IsHighestWeightVector ψ x v) :
+    letI : Comodule R H' V := Comodule.Corestrict φ.toCoalgHom
+    π'.IsHighestWeightVector ψ' (f x) v := by
+  let _ : Comodule R H' V := Comodule.Corestrict φ.toCoalgHom
+  refine ⟨hv.ne_zero, ?_, ?_⟩
+  · rw [weightSpace_corestrict, ← comp_toCoalgHom, h, comp_toCoalgHom]
+    exact weightSpace_le_weightSpace_mapDomainBialgHom_comp V _ f x hv.mem_weightSpace
+  · -- Functions on the dynamic unipotent subgroup of `G` pull back to that of `G'`.
+    have hle : (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal ≤
+        (π'.cocharacter ψ').unipotentDefiningHopfIdeal.toIdeal.comap (φ : H →ₐ[R] H') := hU
+    let g := Ideal.quotientMapₐ _ (φ : H →ₐ[R] H') hle
+    have hgφ : g.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ R
+        (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap =
+        (Ideal.Quotient.mkₐ R
+          (π'.cocharacter ψ').unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+            φ.toCoalgHom.toLinearMap := by
+      refine LinearMap.ext fun a ↦ ?_
+      have ha := DFunLike.congr_fun (Ideal.quotient_map_comp_mkₐ _ _ hle) a
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply,
+        CoalgHom.coe_toLinearMap, coe_toCoalgHom, coe_toAlgHom] using ha
+    have hg := congrArg (g.toLinearMap.lTensor V) hv.lTensor_coact_eq_tmul_one
+    rw [LinearMap.lTensor_tmul, ← LinearMap.lTensor_comp_apply] at hg
+    rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, ← LinearMap.lTensor_comp_apply,
+      ← hgφ, hg, AlgHom.toLinearMap_apply, map_one]
+
 end IsHighestWeightVector
 
 /-- **A weight vector of the largest weight of a cocharacter is a highest weight vector.** If all
@@ -170,12 +214,8 @@ private theorem corestrict_coact_eq_tmul_one_iff :
       (Ideal.Quotient.mkₐ R
           (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor V
         (Comodule.coact v) = v ⊗ₜ[R] 1 := by
-  have hq : (Bialgebra.Quotient.mkBialgHom (R := R)
-      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom.toLinearMap =
-      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap :=
-    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of R H)
-      (π.cocharacter ψ).unipotentDefiningHopfIdeal
-  rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, hq]
+  rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, CoalgHom.toLinearMap_eq_ofClass,
+    Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
 
 /-- An injective morphism of representations preserves and reflects highest weight vectors. The
 coordinate ring of `U(l)` is assumed to be flat, as it is over a field. -/
@@ -297,6 +337,18 @@ section Field
 variable {k H V : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V]
   [Comodule k H V] {π : H →ₐc[k] MonoidAlgebra k X}
 
+/-- The weight of a highest weight vector `v` occurs in every basis of weight vectors of the
+subrepresentation generated by `v`. -/
+theorem IsHighestWeightVector.mem_range_of_basis_cyclic {v : V}
+    (hv : π.IsHighestWeightVector ψ x v) {ι : Type*}
+    (b : Module.Basis ι k (Subcomodule.cyclic k H v)) {wt : ι → X}
+    (hb : ∀ i, b i ∈ weightSpace (Subcomodule.cyclic k H v) π.toCoalgHom (wt i)) :
+    x ∈ Set.range wt :=
+  (b.diagonalizableGroupWeightSpace_ne_bot_iff _ hb _).mp <|
+    (Submodule.ne_bot_iff _).mpr ⟨⟨v, Subcomodule.self_mem_cyclic v⟩, by
+      rw [weightSpace_subcomodule]
+      exact hv.mem_weightSpace, fun h ↦ hv.ne_zero (congrArg Subtype.val h)⟩
+
 /-- **Every highest weight is a highest weight of a simple representation.** Let `x` be a highest
 weight of a representation `V` of `G` over a field. Then a simple quotient `N / K` of a
 subrepresentation `N` of `V` has `x` as a highest weight. No hypothesis is made on `G`. -/
@@ -305,13 +357,9 @@ theorem IsHighestWeight.exists_isSimpleOrder_subquotient (hx : π.IsHighestWeigh
       IsSimpleOrder (Subcomodule k H (N ⧸ K.toSubmodule)) ∧
         π.IsHighestWeight ψ (N ⧸ K.toSubmodule) x := by
   obtain ⟨v, hv⟩ := hx
-  -- A finite-dimensional subrepresentation `F` contains `v`, hence the subrepresentation `N`
-  -- generated by `v`, so the ascending chain condition gives a maximal proper subrepresentation.
-  obtain ⟨F, hF, hvF⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) v
+  -- The subrepresentation `N` generated by `v` is finite-dimensional, so the ascending chain
+  -- condition gives a maximal proper subrepresentation.
   let N := Subcomodule.cyclic k H v
-  have : Module.Finite k N :=
-    Submodule.finiteDimensional_of_le (Subcomodule.toSubmodule_le_toSubmodule.mpr
-      (Subcomodule.cyclic_le_iff.mpr hvF))
   have : WellFoundedGT (Subcomodule k H N) :=
     (strictMono_of_le_iff_le (f := Subcomodule.toSubmodule) fun _ _ ↦
       Subcomodule.toSubmodule_le_toSubmodule.symm).wellFoundedGT

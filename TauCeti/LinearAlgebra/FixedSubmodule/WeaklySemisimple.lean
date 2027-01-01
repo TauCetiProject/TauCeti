@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.Submodule.Transversality
 
 /-!
 # Weak semisimplicity at the eigenvalue one
@@ -100,16 +101,16 @@ the range of `f - 1`. -/
 theorem injective_invariantCoinvariantMap_iff (f : End R M) :
     Function.Injective f.invariantCoinvariantMap ↔
       Disjoint f.fixedSubmodule (range (f - 1)) := by
-  rw [← LinearMap.ker_eq_bot, invariantCoinvariantMap_def, LinearMap.ker_comp, ker_mkQ,
-    disjoint_iff_comap_eq_bot]
+  rw [invariantCoinvariantMap_def]
+  exact (injective_mkQ_comp_subtype_iff _ _).trans disjoint_comm
 
 /-- The invariants-to-coinvariants map is surjective exactly when fixed vectors and the range
 of `f - 1` together span the module. -/
 theorem surjective_invariantCoinvariantMap_iff (f : End R M) :
     Function.Surjective f.invariantCoinvariantMap ↔
       Codisjoint f.fixedSubmodule (range (f - 1)) := by
-  rw [← LinearMap.range_eq_top, invariantCoinvariantMap_def, LinearMap.range_comp, range_subtype,
-    map_mkQ_eq_top, codisjoint_iff, sup_comm]
+  rw [invariantCoinvariantMap_def]
+  exact (surjective_mkQ_comp_subtype_iff _ _).trans codisjoint_comm
 
 /-- An endomorphism is *weakly semisimple* (at the eigenvalue one) when the canonical map from
 its invariants `ker (f - 1)` to its coinvariants `M ⧸ range (f - 1)` is bijective. -/
@@ -137,8 +138,8 @@ theorem IsWeaklySemisimple.surjective {f : End R M} (hf : f.IsWeaklySemisimple) 
 /-- Weak semisimplicity is the decomposition `M = ker (f - 1) ⊕ range (f - 1)`. -/
 theorem isWeaklySemisimple_iff_isCompl (f : End R M) :
     f.IsWeaklySemisimple ↔ IsCompl f.fixedSubmodule (range (f - 1)) := by
-  rw [isWeaklySemisimple_iff_bijective, Function.Bijective, injective_invariantCoinvariantMap_iff,
-    surjective_invariantCoinvariantMap_iff, isCompl_iff]
+  rw [isWeaklySemisimple_iff_bijective, invariantCoinvariantMap_def]
+  exact (bijective_mkQ_comp_subtype_iff _ _).trans isCompl_comm
 
 /-- The linear equivalence between the invariants and the coinvariants of a weakly semisimple
 endomorphism. -/

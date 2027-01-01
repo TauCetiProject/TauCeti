@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.PowerSeries
 public import TauCeti.Algebra.Lie.Current.BaseChange.Basic
 
 /-!
@@ -28,7 +29,8 @@ identifies this Lie algebra with the formal currents `S((t)) ⊗[S] (S ⊗[R] �
   (`TauCeti.CurrentAlgebra.vectorFieldDerivation_one_baseChangeLoopAdjoint`);
 * the loops preserving a form `Φ` on `𝔤` thus form a Maurer–Cartan action for its extension to
   `S ⊗[R] 𝔤` (`TauCeti.CurrentAlgebra.baseChangeLoopMaurerCartanAction`), so that they act on the
-  residue central extension over `S` and on its enveloping algebras.
+  residue central extension over `S` and on its enveloping algebras. They form a group functor in
+  `S` (`TauCeti.CurrentAlgebra.loopStabilizerFunctor`).
 
 Both the adjoint action and the logarithmic derivative are natural in `S`, and for a loop over `R`
 they are the coefficient extensions of `TauCeti.CurrentAlgebra.loopAdjoint` and
@@ -47,7 +49,7 @@ public section
 
 noncomputable section
 
-open scoped LaurentSeries TensorProduct
+open scoped CategoryTheory LaurentSeries TensorProduct
 open TauCeti.LieAlgebra.ExtendScalars (cancelBaseChange)
 open WithConv
 
@@ -231,20 +233,31 @@ theorem cancelBaseChange_baseChangeLoopLogDeriv_mapValue {T : Type*} [CommRing T
     (relativeLaurentSeriesDerivation_mapAlgHom _) g).symm
 
 /-- **Naturality of the central correction in the coefficients**:
-`Res Φ(dlog φ(g), Ad φ(g) φ(z)) = φ(Res Φ(dlog g, Ad g z))` for the extensions of a current `z`. -/
+`Res Φ(dlog φ(g), φ(z)) = φ(Res Φ(dlog g, z))` for the currents given by `z ∈ S ⊗[R] 𝔤((t))`. -/
 theorem residueProductPairing_baseChangeLoopLogDeriv_mapValue {T : Type*} [CommRing T]
     [Algebra R T] (φ : S →ₐ[R] T) (Φ : LinearMap.BilinForm R 𝔤) (g : WithConv (H →ₐ[R] S⸨X⸩))
     (z : S ⊗[R] currentAlgebra R 𝔤) :
     residueProductPairing T (T ⊗[R] 𝔤) (Φ.baseChange T)
         (baseChangeLoopLogDeriv R H T (AlgHom.mapValue (HahnSeries.mapAlgHom φ) g))
-        (baseChangeLoopAdjoint R H T (AlgHom.mapValue (HahnSeries.mapAlgHom φ) g)
-          (baseChangeHom R T 𝔤 (φ.toLinearMap.rTensor _ z))) =
+        (baseChangeHom R T 𝔤 (φ.toLinearMap.rTensor _ z)) =
       φ (residueProductPairing S (S ⊗[R] 𝔤) (Φ.baseChange S) (baseChangeLoopLogDeriv R H S g)
-        (baseChangeLoopAdjoint R H S g (baseChangeHom R S 𝔤 z))) := by
+        (baseChangeHom R S 𝔤 z)) := by
   rw [residueProductPairing_baseChange, residueProductPairing_baseChange,
-    cancelBaseChange_baseChangeLoopLogDeriv_mapValue, cancelBaseChange_baseChangeLoopAdjoint,
-    cancelBaseChange_baseChangeHom_rTensor, ← Derivation.rTensor_adjointLieAut,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom,
-    cancelBaseChange_baseChangeLoopAdjoint]
+    cancelBaseChange_baseChangeLoopLogDeriv_mapValue, cancelBaseChange_baseChangeHom_rTensor,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom]
+
+/-! ### The group functor of the loops preserving a form -/
+
+/-- The group functor `S ↦ G(S((t)))_Φ` of the loops preserving `Φ`, on commutative
+`R`-algebras `S`. -/
+abbrev loopStabilizerFunctor (Φ : LinearMap.BilinForm R 𝔤) : CommAlgCat R ⥤ GrpCat :=
+  CommAlgCat.laurentSeries R ⋙ Derivation.adjointFormStabilizerFunctor Φ
+
+/-- The group functor of the loops preserving `Φ` acts on arrows by change of coefficients. -/
+theorem loopStabilizerFunctor_map (Φ : LinearMap.BilinForm R 𝔤) {S T : CommAlgCat R} (f : S ⟶ T) :
+    (loopStabilizerFunctor Φ).map f =
+      GrpCat.ofHom (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom f.hom)) := by
+  rw [CategoryTheory.Functor.comp_map, Derivation.adjointFormStabilizerFunctor_map,
+    CommAlgCat.laurentSeries_map_hom]
 
 end TauCeti.CurrentAlgebra

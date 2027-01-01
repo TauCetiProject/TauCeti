@@ -174,17 +174,6 @@ theorem forall_apply_eq_val_or_nonempty {m : ℕ} {v : V} (w : G.EndpointWalk v�
     · exact Or.inr (hp.map (·.snoc w.adj_init_last))
 end Height
 end EndpointWalk
-
-/-- The `(v₀, v)` entry of the `n`th adjacency-matrix power counts `n`-step endpoint walks. -/
-theorem card_endpointWalk_eq_adjMatrix_pow_apply (G : SimpleGraph V)
-    [Fintype V] [DecidableEq V] [DecidableRel G.Adj] (v₀ : V) (n : ℕ) (v : V) :
-    Fintype.card (G.EndpointWalk v₀ n v) = (G.adjMatrix ℕ ^ n) v₀ v := by
-  let e : G.EndpointWalk v₀ n v ≃
-      {s : Fin (n + 1) → V // G.IsWalkFrom v₀ s ∧ s (Fin.last n) = v} :=
-    ⟨fun w ↦ ⟨w, w.isWalkFrom, w.apply_last⟩, fun s ↦ ⟨s, s.property.1, s.property.2⟩,
-      fun w ↦ EndpointWalk.ext fun _ ↦ rfl, fun _ ↦ rfl⟩
-  rw [Fintype.card_congr e, card_isWalkFrom_eq_adjMatrix_pow_apply]
-
 section LocallyFinite
 /-- The finite set of vertices reachable from `v₀` by an `m`-step walk in a locally finite graph. -/
 def walkEndpoints (G : SimpleGraph V) [DecidableEq V] [LocallyFinite G] (v₀ : V) : ℕ → Finset V

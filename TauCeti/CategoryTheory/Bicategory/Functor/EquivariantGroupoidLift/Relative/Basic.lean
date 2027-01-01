@@ -47,12 +47,17 @@ The rest of the structure is derived.
   `RelativeEquivariantLift.transportBaseChangeIso_id` and
   `RelativeEquivariantLift.transportBaseChangeIso_comp`. They are also compatible with identities
   and composition in `A`, by `RelativeEquivariantLift.transportBaseChangeIso_id_base` and
-  `RelativeEquivariantLift.transportBaseChangeIso_comp_base`.
+  `RelativeEquivariantLift.transportBaseChangeIso_comp_base`. For an arrow of `Γ R` which `u` sends
+  to an identity, base change does not see the transport functor:
+  `RelativeEquivariantLift.transportBaseChangeIsoOfMapEqId`.
 
 The base change functors `B_u(p)` are not assumed to be equivalences.
 
 ## Main declarations
 
+* `TauCeti.prescribedActionBaseChangeIso`: the equivariance of the prescribed base change functors,
+  with its unit and product diagrams `TauCeti.prescribedActionBaseChangeIso_one` and
+  `TauCeti.prescribedActionBaseChangeIso_mul`;
 * `TauCeti.RelativeEquivariantLift`: relative equivariant lifts of `P`;
 * `TauCeti.RelativeEquivariantLift.lift`: the equivariant lift over one coefficient object;
 * `TauCeti.RelativeEquivariantLift.total`: the total pseudofunctor with fibres those of `P`;
@@ -95,6 +100,108 @@ abbrev prescribedBaseChange (P : LocallyDiscrete (PrescribedParameters Γ H) ⥤
     EquivariantGroupoidLift.fiber (prescribedAction P R) p ⥤
       EquivariantGroupoidLift.fiber (prescribedAction P S) q :=
   (P.map (prescribedTransport u h).toLoc).toFunctor
+
+section ActionBaseChange
+
+variable (P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂}) {R S : A} (u : R ⟶ S)
+  {p : Γ.obj R} {q : Γ.obj S} (h : (Γ.map u).toFunctor.obj p = q) (g : H.obj R)
+
+/-- **Equivariance of the prescribed base change**: for `u : R ⟶ S` with `u p = q` and `g : H R`,
+the action of `g` followed by base change is isomorphic to base change followed by the action of
+`u g`. This is the naturality isomorphism at `g` of the strong transformation
+`P.mapNatTrans (monoidInclusionBaseChange u p q h)`, by
+`TauCeti.prescribedActionBaseChangeIso_def`. Its unit and product diagrams are
+`TauCeti.prescribedActionBaseChangeIso_one` and `TauCeti.prescribedActionBaseChangeIso_mul`. -/
+def prescribedActionBaseChangeIso :
+    ((prescribedAction P R p).map (X := ⟨SingleObj.star _⟩) (Y := ⟨SingleObj.star _⟩)
+        ⟨g⟩).toFunctor ⋙ prescribedBaseChange P u h ≅
+      prescribedBaseChange P u h ⋙ ((prescribedAction P S q).map (X := ⟨SingleObj.star _⟩)
+        (Y := ⟨SingleObj.star _⟩) ⟨(H.map u).hom g⟩).toFunctor :=
+  Cat.Hom.toNatIso ((P.mapNatTrans (monoidInclusionBaseChange u p q h)).naturality
+    (a := ⟨SingleObj.star _⟩) (b := ⟨SingleObj.star _⟩) ⟨g⟩)
+
+/-- The equivariance isomorphism is the composite of two composition isomorphisms of `P`, for the
+two paths of the square `TauCeti.monoidInclusion_map_comp_prescribedTransport`. -/
+@[simp]
+theorem prescribedActionBaseChangeIso_hom_app
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h g).hom.app M =
+      (P.mapComp ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _)
+          g).toLoc (prescribedTransport u h).toLoc).inv.toNatTrans.app M ≫
+        (P.mapComp' (prescribedTransport u h).toLoc ((monoidInclusion S q).map
+          (X := SingleObj.star _) (Y := SingleObj.star _) ((H.map u).hom g)).toLoc _
+          (congrArg Quiver.Hom.toLoc
+            (monoidInclusion_map_comp_prescribedTransport u h g).symm)).hom.toNatTrans.app M :=
+  -- By `Pseudofunctor.mapNatTrans_naturality` and the definition of `Pseudofunctor.isoMapOfCommSq`.
+  (rfl)
+
+@[simp]
+theorem prescribedActionBaseChangeIso_inv_app
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h g).inv.app M =
+      (P.mapComp' (prescribedTransport u h).toLoc ((monoidInclusion S q).map
+          (X := SingleObj.star _) (Y := SingleObj.star _) ((H.map u).hom g)).toLoc _
+          (congrArg Quiver.Hom.toLoc
+            (monoidInclusion_map_comp_prescribedTransport u h g).symm)).inv.toNatTrans.app M ≫
+        (P.mapComp ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _)
+          g).toLoc (prescribedTransport u h).toLoc).hom.toNatTrans.app M :=
+  -- As above.
+  (rfl)
+
+/-- The equivariance isomorphism at `g` is the naturality isomorphism at `g` of the strong
+transformation induced by the transport arrows over `u`. -/
+theorem prescribedActionBaseChangeIso_def :
+    prescribedActionBaseChangeIso P u h g =
+      Cat.Hom.toNatIso ((P.mapNatTrans (monoidInclusionBaseChange u p q h)).naturality
+        (a := ⟨SingleObj.star _⟩) (b := ⟨SingleObj.star _⟩) ⟨g⟩) :=
+  (rfl)
+
+/-- **Unit diagram** of the equivariance of base change: at `1 : H R`, the equivariance isomorphism
+is the comparison of the unit isomorphisms of the actions of `H R` and of `H S`. -/
+@[reassoc]
+theorem prescribedActionBaseChangeIso_one
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h 1).hom.app M ≫
+        ((prescribedAction P S q).mapId' (b := ⟨SingleObj.star _⟩) ⟨(H.map u).hom 1⟩
+          (Discrete.ext (by
+            rw [LocallyDiscrete.id_as, SingleObj.id_as_one, map_one]))).hom.toNatTrans.app
+              ((prescribedBaseChange P u h).obj M) =
+      (prescribedBaseChange P u h).map
+        ((EquivariantGroupoidLift.actId (prescribedAction P R) p).hom.app M) := by
+  rw [prescribedActionBaseChangeIso_def, Pseudofunctor.mapNatTrans_naturality,
+    EquivariantGroupoidLift.actId_hom_app, Pseudofunctor.comp_mapId'_eq_mapId',
+    Pseudofunctor.comp_mapId'_eq_mapId']
+  -- The goal is this unit equation of the naturality square, with the values of `P` written through
+  -- `prescribedAction` and `monoidInclusionBaseChange`, so the lemma is applied as a term.
+  exact P.isoMapOfCommSq_hom_whiskerLeft_mapId'_app
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h 1)).toLoc _ _ M
+
+/-- **Product diagram** of the equivariance of base change: at a product `g' * g`, the equivariance
+isomorphism is the pasting of those at `g` and at `g'`, along the composition isomorphisms of the
+actions of `H R` and of `H S`. -/
+@[reassoc]
+theorem prescribedActionBaseChangeIso_mul (g' : H.obj R)
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h (g' * g)).hom.app M ≫
+        (EquivariantGroupoidLift.actComp (prescribedAction P S) q ((H.map u).hom g)
+          ((H.map u).hom g') ((H.map u).hom (g' * g))
+          (by rw [SingleObj.comp_as_mul, map_mul])).hom.app ((prescribedBaseChange P u h).obj M) =
+      (prescribedBaseChange P u h).map ((EquivariantGroupoidLift.actComp (prescribedAction P R) p
+          g g' (g' * g) (SingleObj.comp_as_mul _ _ _)).hom.app M) ≫
+        (prescribedActionBaseChangeIso P u h g').hom.app
+            ((EquivariantGroupoidLift.act (prescribedAction P R) p g).obj M) ≫
+          (EquivariantGroupoidLift.act (prescribedAction P S) q ((H.map u).hom g')).map
+            ((prescribedActionBaseChangeIso P u h g).hom.app M) := by
+  simp only [prescribedActionBaseChangeIso_def, Pseudofunctor.mapNatTrans_naturality]
+  rw [EquivariantGroupoidLift.actComp_hom_app, EquivariantGroupoidLift.actComp_hom_app,
+    Pseudofunctor.comp_mapComp'_eq_mapComp', Pseudofunctor.comp_mapComp'_eq_mapComp']
+  -- As above, for the pasting equation of the naturality squares at `g` and at `g'`.
+  exact P.isoMapOfCommSq_hom_whiskerLeft_mapComp'_app
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h g)).toLoc
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h g')).toLoc
+    (CommSq.mk (monoidInclusion_map_comp_prescribedTransport u h (g' * g))).toLoc _ _ M
+
+end ActionBaseChange
 
 /-- A **relative equivariant lift** of a family `P` of categories with actions of the monoids `H R`
 and base change along the arrows of `A`: a pseudofunctor on the total index category
@@ -486,6 +593,73 @@ theorem transportBaseChangeIso_comp (h : (Γ.map u).toFunctor.obj p = q)
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
   -- pasting equation of their squares, written with the 2-cells of `Cat`.
   exact TwoSquare.whiskerVertical_app_comp_app_eq_map_app_comp _ _ _ _ _ _ _ _ _ hpaste
+
+/-- **Transport along an arrow with trivial image does not change the base change**: for
+`u : R ⟶ S` and an arrow `g : p ⟶ p'` of `Γ R` whose image under `u` is the identity of `q`, up to
+equalities `h` and `h'` of the endpoints, transport along `g` followed by the prescribed base change
+along `u` is isomorphic to base change. -/
+noncomputable def transportBaseChangeIsoOfMapEqId (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h) :
+    (L.lift R).transport g ⋙ prescribedBaseChange P u h' ≅ prescribedBaseChange P u h :=
+  L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm) ≪≫
+    Functor.isoWhiskerLeft _ ((L.lift S).transportId q) ≪≫ Functor.rightUnitor _
+
+@[simp]
+theorem transportBaseChangeIsoOfMapEqId_hom_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h' g hg).hom.app M =
+      (L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm)).hom.app M ≫
+        ((L.lift S).transportId q).hom.app ((prescribedBaseChange P u h).obj M) := by
+  simp [transportBaseChangeIsoOfMapEqId]
+
+@[simp]
+theorem transportBaseChangeIsoOfMapEqId_inv_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h' g hg).inv.app M =
+      ((L.lift S).transportId q).inv.app ((prescribedBaseChange P u h).obj M) ≫
+        (L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm)).inv.app
+          M := by
+  simp [transportBaseChangeIsoOfMapEqId]
+
+/-- At the identity of `p`, the isomorphism `transportBaseChangeIsoOfMapEqId` is the base change of
+the unit isomorphism of transport. -/
+theorem transportBaseChangeIsoOfMapEqId_id (h : (Γ.map u).toFunctor.obj p = q)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h (𝟙 p) (by simp)).hom.app M =
+      (prescribedBaseChange P u h).map (((L.lift R).transportId p).hom.app M) := by
+  rw [transportBaseChangeIsoOfMapEqId_hom_app, transportBaseChangeIso_id]
+
+/-- The isomorphisms `transportBaseChangeIsoOfMapEqId` are compatible with composition in `Γ R`,
+along the composition isomorphisms of transport. -/
+theorem transportBaseChangeIsoOfMapEqId_comp (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (h'' : (Γ.map u).toFunctor.obj p'' = q)
+    (f : p ⟶ p') (g : p' ⟶ p'') (fg : p ⟶ p'') (hfg : f ≫ g = fg)
+    (hf : (Γ.map u).toFunctor.map f ≫ eqToHom h' = eqToHom h)
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h'' = eqToHom h')
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h'' fg
+        (by rw [← hfg, Functor.map_comp, Category.assoc, hg, hf])).hom.app M =
+      (prescribedBaseChange P u h'').map (((L.lift R).transportComp f g fg hfg).inv.app M) ≫
+        (L.transportBaseChangeIsoOfMapEqId u h' h'' g hg).hom.app (((L.lift R).transport f).obj M) ≫
+          (L.transportBaseChangeIsoOfMapEqId u h h' f hf).hom.app M := by
+  have hf' := hf.trans (Category.comp_id _).symm
+  have hg' := hg.trans (Category.comp_id _).symm
+  let T := (L.lift S).transportId q
+  have hcomp := L.transportBaseChangeIso_comp_assoc u h h' h'' f g fg hfg (𝟙 q) (𝟙 q) (𝟙 q)
+    (Category.comp_id _) hf' hg' M (T.hom.app _ ≫ T.hom.app _)
+  have hT : ((L.lift S).transportComp (𝟙 q) (𝟙 q) (𝟙 q) (Category.comp_id _)).inv.app
+      ((prescribedBaseChange P u h).obj M) ≫ T.hom.app _ = 𝟙 _ := by
+    rw [← (L.lift S).transportComp_right_unitality, Iso.inv_hom_id_app]
+  have hnat := T.hom.naturality_assoc ((L.transportBaseChangeIso u h h' f (𝟙 q) hf').hom.app M)
+    (T.hom.app _)
+  rw [reassoc_of% hT] at hcomp
+  simp only [transportBaseChangeIsoOfMapEqId_hom_app, Category.assoc]
+  exact hcomp.trans (congrArg _ (congrArg _ hnat))
 
 /-- The isomorphism of transport with base change is compatible with identities of `A`: over `𝟙 R`,
 it is the comparison of the unit isomorphisms of the prescribed base change at the two

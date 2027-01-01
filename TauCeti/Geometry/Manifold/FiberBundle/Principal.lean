@@ -27,8 +27,10 @@ on its `G`-valued transition functions `b ↦ e.coordChange e' b 1`: when multip
 `C^n`, the bundle is a `C^n` fibre bundle exactly when these functions are `C^n` on the overlaps
 of the base sets (`TauCeti.PrincipalBundle.contMDiffFiberBundle_iff`).
 
-Two points of the total space over the same base point differ by the right action
-(`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`).
+Fibrewise transitivity suffices for two points of the total space over the same base point to differ
+by the right action (`TauCeti.ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq`). For a principal
+bundle the action on each fibre is free (`TauCeti.PrincipalBundle.isCancelSMul`), so the action
+on the total space is free (`TauCeti.ManifoldTotalSpace.instIsCancelSMul`).
 
 For the charts through the fibre, the right action and the division map are smooth. The action
 is `C^n` when multiplication of `G` is (`ContMDiff.totalSpaceMk_smul`), and the division map
@@ -69,7 +71,9 @@ its right translate by its fibre coordinate
 (`TauCeti.PrincipalBundle.op_fiberCoord_smul_preferredSection`), and is `C^n` over the whole base
 set of that trivialization when `P` is a `C^n` bundle
 (`TauCeti.PrincipalBundle.contMDiffOn_preferredSection`), where it is a section of the projection
-also on tangent vectors (`TauCeti.PrincipalBundle.mfderiv_proj_mfderiv_preferredSection`);
+also on tangent vectors (`TauCeti.PrincipalBundle.mfderiv_proj_mfderiv_preferredSection`) and the
+derivative of the fibre coordinate vanishes on its tangent vectors
+(`TauCeti.PrincipalBundle.mfderiv_fiberCoord_mfderiv_preferredSection`);
 near `b₀` every local section `s` is the preferred section acted on by the fibre coordinate of `s`
 (`TauCeti.PrincipalBundle.eventuallyEq_op_smul_preferredSection`).
 
@@ -204,25 +208,6 @@ theorem ContMDiff.totalSpaceMk_smul [ContMDiffMul IG n G]
 
 namespace TauCeti.PrincipalBundle
 
-/-- Points of the charted total space of a principal bundle over the same base point differ by the
-right action of an element of the structure group. -/
-theorem exists_op_smul_eq_of_proj_eq {x y : ManifoldTotalSpace G P}
-    (h : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y) :
-    ∃ g : G, op g • x = y := by
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  obtain ⟨⟨b', q⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
-  simp only [ManifoldTotalSpace.proj_homeomorph] at h
-  subst h
-  exact ⟨division G p q, by rw [ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
-
-/-- **The right action on the charted total space of a principal bundle is free.** -/
-@[simp]
-theorem op_smul_eq_op_smul_iff {x : ManifoldTotalSpace G P} {g h : G} :
-    op g • x = op h • x ↔ g = h := by
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.smul_homeomorph,
-    (ManifoldTotalSpace.homeomorph G P).injective.eq_iff, TotalSpace.mk_inj, smul_eq_smul_iff]
-
 /-- **The right action on the charted total space is jointly continuous** whenever multiplication
 of `G` is: it is the right action on the total space
 (`TauCeti.PrincipalBundle.continuousSMul_totalSpace`), read through the identity homeomorphism
@@ -298,7 +283,7 @@ theorem op_inv_fiberCoord_mul_fiberCoord_smul {b₀ : B} {x y : ManifoldTotalSpa
     (hxy : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y)
     (hx : ManifoldTotalSpace.proj G P x ∈ (trivializationAt G P b₀).baseSet) :
     op ((fiberCoord G P b₀ x)⁻¹ * fiberCoord G P b₀ y) • x = y := by
-  obtain ⟨m, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨m, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   rw [fiberCoord_op_smul hx, inv_mul_cancel_left]
 
 /-- A map `f` from the total space to the group which turns the right action by `g` into right
@@ -466,6 +451,30 @@ theorem mfderiv_proj_mfderiv_preferredSection [ContMDiffFiberBundle 1 G P IB IG]
   rw [hev.mfderiv_eq, mfderiv_id] at h
   exact h.symm
 
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The fibre coordinate in the preferred trivialization at `x` is constant along the preferred
+section at `x`, so its derivative vanishes on the vectors tangent to that section: `dg (ds u) = 0`.
+-/
+theorem mfderiv_fiberCoord_mfderiv_preferredSection [ContMDiffFiberBundle 1 G P IB IG] {x y : B}
+    (hy : y ∈ (trivializationAt G P x).baseSet) (u : TangentSpace IB y) :
+    mfderiv (IB.prod IG) IG (ManifoldTotalSpace.fiberCoord G P x) (preferredSection G P x y)
+        (mfderiv IB (IB.prod IG) (preferredSection G P x) y u) = 0 := by
+  have hev : ManifoldTotalSpace.fiberCoord G P x ∘ preferredSection G P x =ᶠ[𝓝 y] fun _ ↦ 1 := by
+    filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds hy] with z hz
+    exact fiberCoord_preferredSection hz
+  have hs : MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) y :=
+    ((contMDiffOn_preferredSection (n := 1) x).contMDiffAt
+      ((trivializationAt G P x).open_baseSet.mem_nhds hy)).mdifferentiableAt one_ne_zero
+  have hy' : ManifoldTotalSpace.proj G P (preferredSection G P x y) ∈
+      (trivializationAt G P x).baseSet := by
+    rwa [proj_preferredSection hy]
+  have hg : MDifferentiableAt (IB.prod IG) IG (ManifoldTotalSpace.fiberCoord G P x)
+      (preferredSection G P x y) :=
+    (ManifoldTotalSpace.contMDiffAt_fiberCoord (n := 1) hy').mdifferentiableAt one_ne_zero
+  have h := mfderiv_comp_apply y hg hs u
+  rw [hev.mfderiv_eq, mfderiv_const] at h
+  exact h.symm
+
 /-- Near `x`, a local section `s` of `P` is the preferred section at `x` acted on by the coordinate
 of `s` in the preferred trivialization at `x`. -/
 theorem eventuallyEq_op_smul_preferredSection (s : ∀ y, P y) (x : B) :
@@ -539,16 +548,12 @@ theorem MDifferentiableAt.division [LieGroup IG 1 G] [ContMDiffFiberBundle 1 G P
     MDifferentiableAt IM IG (fun x ↦ division G (p x) (q x)) x₀ := by
   let e := trivializationAt G P (f x₀)
   have hx₀ : f x₀ ∈ e.baseSet := mem_baseSet_trivializationAt G P (f x₀)
-  -- The fibre coordinates in `e` of both families are differentiable at `x₀`.
-  have hcoord {r : ∀ x, P (f x)} (hr : MDifferentiableAt IM (IB.prod IG)
-      (fun x ↦ ManifoldTotalSpace.homeomorph G P ⟨f x, r x⟩) x₀) :
-      MDifferentiableAt IM IG (fun x ↦ (e ⟨f x, r x⟩).2) x₀ := by
-    simpa [Function.comp_def] using ((ManifoldTotalSpace.contMDiffAt_fiberCoord (n := 1)
-      (IB := IB) (IF := IG) (by simpa using hx₀)).mdifferentiableAt one_ne_zero).comp x₀ hr
-  -- Over the base set of `e`, the division map is read in the fibre coordinates of `e`.
+  -- Over the base set of `e`, the division map is read in the fibre coordinates of `e`, which
+  -- are differentiable at `x₀` for both families.
   refine (((contMDiff_mul IG 1).mdifferentiableAt one_ne_zero).comp x₀
-    ((((contMDiff_inv IG 1).mdifferentiableAt one_ne_zero).comp x₀ (hcoord hp)).prodMk
-      (hcoord hq))).congr_of_eventuallyEq ?_
+    ((((contMDiff_inv IG 1).mdifferentiableAt one_ne_zero).comp x₀
+      (ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hp)).prodMk
+      (ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hq))).congr_of_eventuallyEq ?_
   filter_upwards [hp.continuousAt.eventually
     (ManifoldTotalSpace.eventually_mem_baseSet_trivializationAt (by simpa using hx₀))] with x hx
   rw [Homeomorph.symm_apply_apply] at hx

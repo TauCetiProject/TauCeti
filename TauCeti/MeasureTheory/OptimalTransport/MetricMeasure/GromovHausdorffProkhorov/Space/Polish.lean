@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
-import TauCeti.MeasureTheory.Measure.InterBall
+import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Compactness
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separable
@@ -67,14 +67,13 @@ theorem isGδ_setOf_isOpenPosMeasure :
       ⋂ n, interior (V n) from h ▸ .iInter_of_isOpen fun n ↦ isOpen_interior
   refine Subset.antisymm (fun p hp ↦ mem_iInter.2 fun n ↦ mem_interior_iff_mem_nhds.2 ?_)
     fun p hp ↦ ⟨fun U hU ⟨x, hx⟩ hU0 ↦ ?_⟩
-  · -- In `p` the mass of the ball of half this radius is lower semicontinuous in the center, so by
-    -- compactness it has a positive minimum, at `x₀`. So all classes near `p` belong to `V n`.
+  · -- A uniform positive lower bound on the mass of half-radius balls in `p` ensures
+    -- that every class sufficiently close to `p` belongs to `V n`.
     have : (p.measure : Measure p.Rep).IsOpenPosMeasure := hp
     have hn : (n : ℝ≥0∞)⁻¹ / 2 ≠ 0 := by simp [ENNReal.div_eq_zero_iff]
-    obtain ⟨x₀, -, hx₀⟩ := ((Measure.lowerSemicontinuous_measure_eball (p.measure : Measure p.Rep)
-      ((n : ℝ≥0∞)⁻¹ / 2)).lowerSemicontinuousOn univ).exists_isMinOn univ_nonempty isCompact_univ
-    obtain ⟨δ, hδ, hδ'⟩ := exists_between
-      (lt_min (measure_eball_pos (p.measure : Measure p.Rep) x₀ hn) (ENNReal.half_pos hn))
+    obtain ⟨m, hm, hmx⟩ :=
+      isCompact_univ.exists_pos_forall_le_measure_eball (p.measure : Measure p.Rep) hn
+    obtain ⟨δ, hδ, hδ'⟩ := exists_between (lt_min hm (ENNReal.half_pos hn))
     obtain ⟨hδm, hδn⟩ := lt_min_iff.1 hδ'
     filter_upwards [eball_mem_nhds p hδ] with q hq y
     rw [mem_eball, edist_comm, edist_def] at hq
@@ -85,7 +84,7 @@ theorem isGδ_setOf_isOpenPosMeasure :
           rw [ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top, ENNReal.add_halves]
     refine (pos_iff_ne_zero.2 fun h0 ↦ ?_).trans_le (measure_mono (eball_subset_eball hr))
     rw [h0, zero_add] at hx
-    exact ((isMinOn_iff.1 hx₀ x (mem_univ x)).trans hx).not_gt hδm
+    exact ((hmx x (mem_univ x)).trans hx).not_gt hδm
   · obtain ⟨ε, hε, hεU⟩ := EMetric.isOpen_iff.1 hU x hx
     obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hε.ne'
     exact (interior_subset (mem_iInter.1 hp n) x).ne'

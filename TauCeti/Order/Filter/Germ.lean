@@ -19,6 +19,13 @@ For germs of algebra-valued functions this file uses Mathlib's pointwise algebra
 retain the same scalars as their representatives. Along a nontrivial filter the
 canonical map into germs is a local homomorphism, and constant germs of regular elements remain
 regular.
+
+The file also gives the basic categorical laws for `Filter.Germ.compTendsto'`
+(`Filter.Germ.Tendsto.compTendsto'`, `Filter.Germ.compTendsto'_id`,
+`Filter.Germ.compTendsto'_assoc`, `Filter.Germ.eq_of_compTendsto'_eq_id`) and the equality
+criterion for Mathlib's reduced product `Filter.Product`
+(`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`), and the analogous equivalence
+relation on families defined on a set of the filter (`Filter.partialSectionSetoid`).
 -/
 
 public section
@@ -72,6 +79,56 @@ theorem compTendsto'AlgHom_apply {β : Type*} {l' : Filter β} (g : Germ l β)
     (hg : g.Tendsto l') (f : Germ l' A) :
     compTendsto'AlgHom (R := R) g hg f = f.compTendsto' g hg := (rfl)
 
+section CompTendsto
+
+variable {α β γ δ : Type*} {l₁ : Filter α} {l₂ : Filter β} {l₃ : Filter γ}
+
+/-- The composite of two tending germs tends to the target filter. -/
+theorem Tendsto.compTendsto' {g : Germ l₂ γ} {f : Germ l₁ β} (hg : g.Tendsto l₃)
+    (hf : f.Tendsto l₂) : (g.compTendsto' f hf).Tendsto l₃ := by
+  revert hg hf
+  refine inductionOn g fun _ hg ↦ inductionOn f fun _ hf ↦ ?_
+  exact coe_tendsto.2 ((coe_tendsto.1 hg).comp (coe_tendsto.1 hf))
+
+/-- Right identity law for `Filter.Germ.compTendsto'`. -/
+@[simp]
+theorem compTendsto'_id (g : Germ l₁ β) :
+    g.compTendsto' ((id : α → α) : Germ l₁ α) Filter.tendsto_id.germ_tendsto = g :=
+  inductionOn g fun _ ↦ rfl
+
+/-- Associativity of `Filter.Germ.compTendsto'`. -/
+theorem compTendsto'_assoc (h : Germ l₃ δ) {g : Germ l₂ γ} {f : Germ l₁ β}
+    (hf : f.Tendsto l₂) (hg : g.Tendsto l₃) :
+    (h.compTendsto' g hg).compTendsto' f hf =
+      h.compTendsto' (g.compTendsto' f hf) (hg.compTendsto' hf) := by
+  revert hf hg
+  refine inductionOn h fun _ ↦ inductionOn g fun _ ↦ inductionOn f fun _ _ _ ↦ rfl
+
+/-- Changing the inner germ in `Filter.Germ.compTendsto'` along an equality preserves the
+composite. -/
+theorem compTendsto'_congr_right (g : Germ l₂ γ) {f₁ f₂ : Germ l₁ β} (h : f₁ = f₂)
+    (hf₁ : f₁.Tendsto l₂) :
+    g.compTendsto' f₁ hf₁ = g.compTendsto' f₂ (h ▸ hf₁) := by
+  cases h
+  rfl
+
+/-- Uniqueness of inverses for `Filter.Germ.compTendsto'`: if `g₁ ∘ f = id` and `f ∘ g₂ = id`,
+then `g₁ = g₂`. -/
+theorem eq_of_compTendsto'_eq_id {f : Germ l₁ β} {g₁ g₂ : Germ l₂ α}
+    (hf : f.Tendsto l₂) (hg₂ : g₂.Tendsto l₁)
+    (h₁ : g₁.compTendsto' f hf = ((id : α → α) : Germ l₁ α))
+    (h₂ : f.compTendsto' g₂ hg₂ = ((id : β → β) : Germ l₂ β)) : g₁ = g₂ :=
+  calc g₁ = g₁.compTendsto' ((id : β → β) : Germ l₂ β) Filter.tendsto_id.germ_tendsto :=
+          (compTendsto'_id g₁).symm
+    _ = g₁.compTendsto' (f.compTendsto' g₂ hg₂) (hf.compTendsto' hg₂) :=
+          compTendsto'_congr_right g₁ h₂.symm _
+    _ = (g₁.compTendsto' f hf).compTendsto' g₂ hg₂ :=
+          (compTendsto'_assoc g₁ hg₂ hf).symm
+    _ = ((id : α → α) : Germ l₁ α).compTendsto' g₂ hg₂ := by rw [h₁]
+    _ = g₂ := by simp only [coe_compTendsto', map_id, id_eq]
+
+end CompTendsto
+
 end Filter.Germ
 
 /-- The canonical algebra map `U →+* l.Germ U` is a local homomorphism whenever `l` is
@@ -104,3 +161,43 @@ theorem IsRegular.germ_const {α U : Type*} [Mul U] {l : Filter α} {u : U} (hu 
   · dsimp only at hab
     rw [hu_eq, ← Filter.Germ.coe_mul, ← Filter.Germ.coe_mul] at hab
     exact Filter.Germ.coe_eq.mpr ((Filter.Germ.coe_eq.mp hab).mono fun _ h ↦ hu.right h)
+
+namespace Filter
+
+variable {α : Type*} {ε : α → Type*} {l : Filter α}
+
+/-- Two families are related by the setoid of the reduced product exactly when they agree on a
+set of the filter. -/
+@[simp]
+theorem productSetoid_apply (l : Filter α) (f g : ∀ a, ε a) :
+    l.productSetoid ε f g ↔ ∀ᶠ a in l, f a = g a :=
+  Iff.rfl
+
+/-- Two families have the same class in the reduced product exactly when they agree on a set of
+the filter. This is no `simp` lemma: `simp` reaches the right side by `Quotient.eq'` and
+`productSetoid_apply`. -/
+theorem Product.coe_eq_coe {f g : ∀ a, ε a} :
+    (f : l.Product ε) = (g : l.Product ε) ↔ ∀ᶠ a in l, f a = g a :=
+  (Quotient.eq (r := l.productSetoid ε)).trans (productSetoid_apply l f g)
+
+/-- Agreement on a set of `l`, as an equivalence relation on the partial sections of `ε`, that is,
+on the families defined on a set belonging to `l`. -/
+def partialSectionSetoid (l : Filter α) (ε : α → Type*) :
+    Setoid (Σ J : {J : Set α // J ∈ l}, ∀ a : J.val, ε a.val) where
+  r s t := ∀ᶠ a in l, ∀ (hs : a ∈ s.1.val) (ht : a ∈ t.1.val), s.2 ⟨a, hs⟩ = t.2 ⟨a, ht⟩
+  iseqv :=
+    { refl := fun _ => Eventually.of_forall fun _ _ _ => rfl
+      symm := fun h => h.mono fun _ ha ht hs => (ha hs ht).symm
+      trans := fun {_ t _} h h' => by
+        filter_upwards [h, h', t.1.property] with a ha ha' ht hs hr
+        exact (ha hs ht).trans (ha' ht hr) }
+
+/-- Two partial sections are related exactly when they agree on a set of the filter. -/
+@[simp]
+theorem partialSectionSetoid_apply (l : Filter α)
+    (s t : Σ J : {J : Set α // J ∈ l}, ∀ a : J.val, ε a.val) :
+    l.partialSectionSetoid ε s t ↔
+      ∀ᶠ a in l, ∀ (hs : a ∈ s.1.val) (ht : a ∈ t.1.val), s.2 ⟨a, hs⟩ = t.2 ⟨a, ht⟩ :=
+  Iff.rfl
+
+end Filter

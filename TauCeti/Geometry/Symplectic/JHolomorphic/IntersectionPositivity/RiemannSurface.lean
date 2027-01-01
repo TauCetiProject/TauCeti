@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Intersection
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
 /-!
 # Positivity of intersections of pseudoholomorphic curves on Riemann surfaces
@@ -25,7 +28,10 @@ with `u₀` at `z₀` is the local index at `z₀` of `ν ∘ u`, for the canoni
 orientations of `S` and of `ℂ` (`TauCeti.complexHomologicalOrientation`). It is positive unless
 `ν ∘ u` vanishes near `z₀`
 (`TauCeti.localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic`), and `z₀` is then
-an isolated zero of `ν ∘ u` (`TauCeti.eventually_nhdsNE_ne_zero_of_isPseudoholomorphic`).
+an isolated zero of `ν ∘ u` (`TauCeti.eventually_nhdsNE_ne_zero_of_isPseudoholomorphic`). It is `1`
+exactly when `u` is immersed at `z₀` and transverse to `u₀`, so at an isolated intersection a
+tangency or a critical point of `u` counts at least twice
+(`TauCeti.localIndex_complexHomologicalOrientation_eq_one_iff_of_isPseudoholomorphic`).
 
 This is the global form of the positivity of intersections of pseudoholomorphic discs in a
 normed space (`TauCeti.localIndex_pos_of_cauchyRiemann`), as
@@ -62,11 +68,16 @@ the tube that is not discussed here.
   intersection number of a pseudoholomorphic curve with an immersed one, measured by a normal
   coordinate oriented by `J`, is positive unless the curve lies in the zero set of the coordinate
   near the point.
-* `TauCeti.eventually_nhdsNE_ne_zero_of_isPseudoholomorphic`: under the same hypotheses, the
-  intersection point is an isolated zero of the normal coordinate along the curve.
+* `TauCeti.localIndex_complexHomologicalOrientation_eq_one_iff_of_isPseudoholomorphic`: it is `1` if
+  and only if the curves are transverse at the point.
+* `TauCeti.eventually_nhdsNE_ne_zero_of_isPseudoholomorphic`: if the curve does not lie in the zero
+  set of the coordinate near the point, the intersection point is an isolated zero of the normal
+  coordinate along the curve.
 * `TauCeti.localEval_tubeCohomologyIso_inv_thomClass_pos_of_isPseudoholomorphic`: the local
   intersection number of a pseudoholomorphic curve with the pseudoholomorphic core of a tube is
   positive when the frame coordinate is such a normal coordinate.
+* `TauCeti.localEval_tubeCohomologyIso_inv_thomClass_eq_one_iff_of_isPseudoholomorphic`: it is
+  `1` if and only if the curve is transverse to the core at the point.
 
 ## References
 
@@ -98,9 +109,10 @@ omit [T2Space S] in
 /-- The core of `TauCeti.localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic`, read
 in the charts `φ` of `S` at `z₀` and `ψ` of `N` at `u₀ a₀`: a continuous `G : ℂ → ℂ` agreeing near
 `φ z₀` with the coordinate expression `ν ∘ ψ⁻¹ ∘ ψ ∘ u ∘ φ⁻¹` of `ν ∘ u`, and not vanishing
-identically there, has positive local index at `φ z₀`. -/
-private theorem localIndex_pos_of_eventually_eq_comp_extChartAt_symm
-    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
+identically there, has positive local index at `φ z₀`. The index is `1` exactly when `u₀` and `u`
+are transverse. -/
+private theorem localIndex_pos_and_eq_one_iff_of_eventually_eq_comp_extChartAt_symm
+    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₀)
     (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀) {a₀ : S₀}
     (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) {u : S → N} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {z₀ : S} (huz₀ : u z₀ = u₀ a₀)
@@ -109,13 +121,21 @@ private theorem localIndex_pos_of_eventually_eq_comp_extChartAt_symm
     (hn : 0 < (conj (mvfderiv I ν (u₀ a₀) n) * mvfderiv I ν (u₀ a₀) (J (u₀ a₀) n)).im)
     {G : C(ℂ, ℂ)}
     (hG : ∀ᶠ ζ in 𝓝 (extChartAt 𝓘(ℝ, ℂ) z₀ z₀), G ζ = ((ν ∘ (extChartAt I (u₀ a₀)).symm) ∘
-      (extChartAt I (u₀ a₀) ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) z₀).symm)) ζ)
-    (hne : ∃ᶠ ζ in 𝓝 (extChartAt 𝓘(ℝ, ℂ) z₀ z₀), G ζ ≠ 0) :
-    0 < (complexHomologicalOrientation ℂ).localIndex (complexHomologicalOrientation ℂ) G
-      (extChartAt 𝓘(ℝ, ℂ) z₀ z₀) := by
+      (extChartAt I (u₀ a₀) ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) z₀).symm)) ζ) :
+    ((∃ᶠ ζ in 𝓝 (extChartAt 𝓘(ℝ, ℂ) z₀ z₀), G ζ ≠ 0) →
+      0 < (complexHomologicalOrientation ℂ).localIndex (complexHomologicalOrientation ℂ) G
+        (extChartAt 𝓘(ℝ, ℂ) z₀ z₀)) ∧
+      ((complexHomologicalOrientation ℂ).localIndex (complexHomologicalOrientation ℂ) G
+          (extChartAt 𝓘(ℝ, ℂ) z₀ z₀) = 1 ↔
+        IsCompl ((mfderiv 𝓘(ℝ, ℂ) I u₀ a₀).range : Submodule ℝ E)
+          ((mfderiv 𝓘(ℝ, ℂ) I u z₀).range : Submodule ℝ E)) := by
+  -- By elliptic regularity, the `C¹` curve `u₀` is of class `C²`.
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ S₀ := IsManifold.restrictScalars ℝ ‹IsManifold 𝓘(ℂ) ∞ S₀›
+  have hu₀2 := hJu₀.contMDiff_two hu₀
   -- Read both curves in the preferred charts at `a₀`, at `z₀` and at their common image point.
   obtain ⟨B₀, B, hB₀o, ha₀B, -, hB₀s, hmaps₀, hcd₀, hCR₀, hdw₀, hBo, hz₀B, -, hcd, hCR⟩ :=
-    exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq hu₀ hJu₀ hu hJu hdu₀ huz₀
+    exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq hu₀2 hJu₀ hu hJu hdu₀ huz₀
   set ψ := extChartAt I (u₀ a₀)
   set φ₀ := extChartAt 𝓘(ℝ, ℂ) a₀
   -- The normal coordinate read in the chart of `N` is strictly differentiable at the chart point,
@@ -132,33 +152,36 @@ private theorem localIndex_pos_of_eventually_eq_comp_extChartAt_symm
     rw [extChartAt_to_inv] at ht
     filter_upwards [ht.eventually hν₀, hB₀o.mem_nhds ha₀B] with a ha haB
     rwa [comp_apply, comp_apply, comp_apply, ψ.left_inv (hB₀s a haB)]
-  refine localIndex_pos_of_cauchyRiemann hE (complexHomologicalOrientation ℂ) hB₀o
-    (isOpen_extChartAt_target (u₀ a₀)) ha₀B le_rfl hcd₀
-    ((J.contDiffOn_inChart (u₀ a₀)).of_le (by simp)) hmaps₀
-    (fun z hz v ↦ J.inChart_inChart (u₀ a₀) (hmaps₀ hz) v) hCR₀ hdw₀ hBo hz₀B hcd hCR ?_ hνs hν₀'
-    hLn hG hne
-  simp only [comp_apply, φ₀, extChartAt_to_inv, huz₀]
+  have huz₀' : (ψ ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) z₀).symm) (extChartAt 𝓘(ℝ, ℂ) z₀ z₀) =
+      (ψ ∘ u₀ ∘ φ₀.symm) (φ₀ a₀) := by
+    simp only [comp_apply, φ₀, extChartAt_to_inv, huz₀]
+  have hJψ := (J.contDiffOn_inChart (u₀ a₀)).of_le (m := 2) (by simp)
+  have hsq := fun z (hz : z ∈ B₀) v ↦ J.inChart_inChart (u₀ a₀) (hmaps₀ hz) v
+  refine ⟨localIndex_pos_of_cauchyRiemann hE (complexHomologicalOrientation ℂ) hB₀o
+    (isOpen_extChartAt_target (u₀ a₀)) ha₀B le_rfl hcd₀ hJψ hmaps₀ hsq hCR₀ hdw₀ hBo hz₀B hcd hCR
+    huz₀' hνs hν₀' hLn hG, ?_⟩
+  rw [(hu₀.mdifferentiable one_ne_zero a₀).mfderiv_eq_fderiv_extChartAt_conj rfl,
+    (hu.mdifferentiable one_ne_zero z₀).mfderiv_eq_fderiv_extChartAt_conj huz₀]
+  exact localIndex_eq_one_iff_of_cauchyRiemann hE (complexHomologicalOrientation ℂ) hB₀o
+    (isOpen_extChartAt_target (u₀ a₀)) ha₀B le_rfl hcd₀ hJψ hmaps₀ hsq hCR₀ hdw₀ hBo hz₀B hcd hCR
+    huz₀' hνs hν₀' hLn hG
 
-/-- **Positivity of intersections of pseudoholomorphic curves.** Let `N` be a manifold of
-dimension four with a smooth almost complex structure `J`, let `u₀ : S₀ → N` be a
-pseudoholomorphic map of class `C²` from a Riemann surface, immersed at `a₀`, and let `u : S → N`
-be a pseudoholomorphic map of class `C¹` from a Hausdorff Riemann surface with `u z₀ = u₀ a₀`.
-Let `ν : N → ℂ` be of class `C¹` at `u₀ a₀` and vanish along `u₀` near `a₀`, with derivative
-`L = dν` orienting the normal directions like `J`: `Im (conj (L n) L (J n)) > 0` for some `n`.
-If `f : S → ℂ` is continuous and agrees with `ν ∘ u` near `z₀`, and does not vanish identically
-near `z₀`, then its local index at `z₀`, for the canonical homological orientations of `S` and
-of `ℂ`, is positive. This is the local intersection number of `u` with `u₀` at `z₀`, measured by
-the normal coordinate `ν`. -/
-theorem localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic
-    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
+/-- The two theorems below on the local intersection number, whose hypotheses are stated and
+explained there. -/
+private theorem localIndex_pos_and_eq_one_iff_of_isPseudoholomorphic
+    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₀)
     (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀) {a₀ : S₀}
     (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) {u : S → N} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {z₀ : S} (huz₀ : u z₀ = u₀ a₀)
     {ν : N → ℂ} (hν : ContMDiffAt I 𝓘(ℝ, ℂ) 1 ν (u₀ a₀)) (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0)
     {n : TangentSpace I (u₀ a₀)}
     (hn : 0 < (conj (mvfderiv I ν (u₀ a₀) n) * mvfderiv I ν (u₀ a₀) (J (u₀ a₀) n)).im)
-    {f : C(S, ℂ)} (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
-    0 < (complexHomologicalOrientation S).localIndex (complexHomologicalOrientation ℂ) f z₀ := by
+    {f : C(S, ℂ)} (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) :
+    ((∃ᶠ z in 𝓝 z₀, f z ≠ 0) →
+      0 < (complexHomologicalOrientation S).localIndex (complexHomologicalOrientation ℂ) f z₀) ∧
+      ((complexHomologicalOrientation S).localIndex (complexHomologicalOrientation ℂ) f z₀ = 1 ↔
+        IsCompl ((mfderiv 𝓘(ℝ, ℂ) I u₀ a₀).range : Submodule ℝ E)
+          ((mfderiv 𝓘(ℝ, ℂ) I u z₀).range : Submodule ℝ E)) := by
   set ψ := extChartAt I (u₀ a₀)
   set φ := extChartAt 𝓘(ℝ, ℂ) z₀
   -- The local index of `f` on `S` is the local index on `ℂ` of a continuous map `G` agreeing with
@@ -174,8 +197,9 @@ theorem localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic
     RiemannSurface.exists_eventuallyEq_and_localIndex_complexHomologicalOrientation_eq f hcoord
   rw [hφc.symm] at hG
   rw [hGi, ← hφc]
-  refine localIndex_pos_of_eventually_eq_comp_extChartAt_symm hE hu₀ hJu₀ hdu₀ hu hJu huz₀ hν hν₀
-    hn hG ?_
+  obtain ⟨hpos, hone⟩ := localIndex_pos_and_eq_one_iff_of_eventually_eq_comp_extChartAt_symm hE hu₀
+    hJu₀ hdu₀ hu hJu huz₀ hν hν₀ hn hG
+  refine ⟨fun hne ↦ hpos ?_, hone⟩
   -- `f` does not vanish identically near `z₀`, and `G ∘ φ` agrees with it there.
   have hGf : ∀ᶠ y in 𝓝 z₀, G (φ y) = f y := by
     filter_upwards [(continuousAt_extChartAt z₀).eventually hG, hcoord] with y hy hy'
@@ -183,12 +207,55 @@ theorem localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic
   exact (continuousAt_extChartAt z₀).tendsto.frequently
     (hne.and_eventually hGf |>.mono fun y ⟨hy, hy'⟩ ↦ hy' ▸ hy)
 
+/-- **Positivity of intersections of pseudoholomorphic curves.** Let `N` be a manifold of
+dimension four with a smooth almost complex structure `J`, let `u₀ : S₀ → N` be a
+pseudoholomorphic map of class `C¹` from a Riemann surface, immersed at `a₀`, and let `u : S → N`
+be a pseudoholomorphic map of class `C¹` from a Hausdorff Riemann surface with `u z₀ = u₀ a₀`.
+Let `ν : N → ℂ` be of class `C¹` at `u₀ a₀` and vanish along `u₀` near `a₀`, with derivative
+`L = dν` orienting the normal directions like `J`: `Im (conj (L n) L (J n)) > 0` for some `n`.
+If `f : S → ℂ` is continuous and agrees with `ν ∘ u` near `z₀`, and does not vanish identically
+near `z₀`, then its local index at `z₀`, for the canonical homological orientations of `S` and
+of `ℂ`, is positive. This is the local intersection number of `u` with `u₀` at `z₀`, measured by
+the normal coordinate `ν`. -/
+theorem localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic
+    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₀)
+    (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀) {a₀ : S₀}
+    (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) {u : S → N} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {z₀ : S} (huz₀ : u z₀ = u₀ a₀)
+    {ν : N → ℂ} (hν : ContMDiffAt I 𝓘(ℝ, ℂ) 1 ν (u₀ a₀)) (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0)
+    {n : TangentSpace I (u₀ a₀)}
+    (hn : 0 < (conj (mvfderiv I ν (u₀ a₀) n) * mvfderiv I ν (u₀ a₀) (J (u₀ a₀) n)).im)
+    {f : C(S, ℂ)} (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
+    0 < (complexHomologicalOrientation S).localIndex (complexHomologicalOrientation ℂ) f z₀ :=
+  (localIndex_pos_and_eq_one_iff_of_isPseudoholomorphic hE hu₀ hJu₀ hdu₀ hu hJu huz₀ hν hν₀ hn
+    hf).1 hne
+
+/-- **The local intersection number is `1` exactly at a transverse intersection.** In the setting of
+`TauCeti.localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic`, except that the
+normal coordinate `f` of `u` may vanish identically near `z₀`, the local index of `f` at `z₀` is `1`
+if and only if the tangent plane of `u₀` at `a₀` and the range of `du (z₀)` are complementary. So
+the local intersection number of `u` with `u₀` at an isolated intersection is at least `2` if the
+curves are tangent there, or if `z₀` is a critical point of `u`. -/
+theorem localIndex_complexHomologicalOrientation_eq_one_iff_of_isPseudoholomorphic
+    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₀)
+    (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀) {a₀ : S₀}
+    (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) {u : S → N} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {z₀ : S} (huz₀ : u z₀ = u₀ a₀)
+    {ν : N → ℂ} (hν : ContMDiffAt I 𝓘(ℝ, ℂ) 1 ν (u₀ a₀)) (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0)
+    {n : TangentSpace I (u₀ a₀)}
+    (hn : 0 < (conj (mvfderiv I ν (u₀ a₀) n) * mvfderiv I ν (u₀ a₀) (J (u₀ a₀) n)).im)
+    {f : C(S, ℂ)} (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) :
+    (complexHomologicalOrientation S).localIndex (complexHomologicalOrientation ℂ) f z₀ = 1 ↔
+      IsCompl ((mfderiv 𝓘(ℝ, ℂ) I u₀ a₀).range : Submodule ℝ E)
+        ((mfderiv 𝓘(ℝ, ℂ) I u z₀).range : Submodule ℝ E) :=
+  (localIndex_pos_and_eq_one_iff_of_isPseudoholomorphic hE hu₀ hJu₀ hdu₀ hu hJu huz₀ hν hν₀ hn hf).2
+
 /-- **Intersections of pseudoholomorphic curves are isolated.** Under the hypotheses of
 `TauCeti.localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic`, the intersection
 point `z₀` is an isolated zero of the normal coordinate `f` of `u`: a pseudoholomorphic curve which
 does not lie in the zero set of the normal coordinate near `z₀` meets it near `z₀` only at `z₀`. -/
 theorem eventually_nhdsNE_ne_zero_of_isPseudoholomorphic
-    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
+    (hE : finrank ℝ E = 4) {u₀ : S₀ → N} (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₀)
     (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀) {a₀ : S₀}
     (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) {u : S → N} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {z₀ : S} (huz₀ : u z₀ = u₀ a₀)
@@ -214,6 +281,38 @@ section Tube
 variable {N : Type} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
   {J : SmoothAlmostComplexStructure I N}
 
+omit [ChartedSpace H N] in
+/-- The local evaluation of the Thom class at an isolated intersection point is the local index of
+the frame coordinate `c`, for the canonical orientations, and `c` does not vanish identically near
+that point. -/
+private theorem localEval_tubeCohomologyIso_inv_thomClass_eq_localIndex_and_frequently_ne
+    {B : Type} [TopologicalSpace B] {F : B → Type}
+    [TopologicalSpace (TotalSpace ℂ F)] [∀ b, AddCommMonoid (F b)] [∀ b, Module ℝ (F b)]
+    [∀ b, TopologicalSpace (F b)] [FiberBundle ℂ F] [VectorBundle ℝ ℂ F]
+    (oF : VectorBundleOrientation ℂ F (Fin 2)) {f : C(B, N)} {Φ : C(TotalSpace ℂ F, N)}
+    (hΦ : IsOpenEmbedding Φ) (hΦf : ∀ b, Φ (zeroSection ℂ F b) = f b) (hf : IsClosed (range f))
+    (g : C(S, N)) {z : S} (hgz : g z ∈ range f)
+    (U : TopologicalSpace.Opens S) (hz : z ∈ U) (hUz : ∀ x ∈ U, g x ∈ range f → x = z)
+    (h : C(U, TotalSpace ℂ F)) (hh : ∀ x, Φ (h x) = g x) (φ : ∀ x, ℂ ≃L[ℝ] F (h x).proj)
+    (hφ : Continuous fun q : U × ℂ ↦ TotalSpace.mk' ℂ (h q.1).proj (φ q.1 q.2))
+    (hoφ : ∀ x, Complex.orientation.map (Fin 2) (φ x).toLinearEquiv = oF (h x).proj)
+    (c : C(U, ℂ)) (hc : ∀ x, φ x (c x) = (h x).snd) :
+    ((complexHomologicalOrientation S).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ F hΦ
+        hΦf hf 2).inv (oF.thomClass Complex.finrank_real_complex)) g z).down =
+        (complexHomologicalOrientation U).localIndex (complexHomologicalOrientation ℂ) c ⟨z, hz⟩ ∧
+      ∃ᶠ x in 𝓝 (⟨z, hz⟩ : U), c x ≠ 0 := by
+  refine ⟨by rw [HomologicalOrientation.localEval_tubeCohomologyIso_inv_thomClass_eq_localIndex oF
+    (complexHomologicalOrientation S) hΦ hΦf hf Complex.finrank_real_complex
+    (complexHomologicalOrientation ℂ) complexHomologicalOrientation_complex_zero g hgz U hz hUz h
+    hh φ hφ hoφ c hc, comap_subtypeVal_complexHomologicalOrientation], ?_⟩
+  -- The frame coordinate vanishes only at `z`, and `z` is not isolated in `U`.
+  have hcS : ∀ x ∉ ({⟨z, hz⟩} : Set U), c x ≠ 0 := fun x hx h0 ↦
+    snd_ne_zero_of_tube_apply_eq hΦf g hz hUz hh x hx (by rw [← hc x, h0, map_zero])
+  have := ChartedSpace.perfectSpace (H := ℂ) (X := U)
+  exact (eventually_nhdsWithin_of_forall (s := {⟨z, hz⟩}ᶜ)
+    fun x hx ↦ hcS x hx).frequently.filter_mono nhdsWithin_le_nhds
+
 /-- **Local intersection numbers with the pseudoholomorphic core of a tube are positive.** Let
 `Φ` be a tube around `f : B → N` on an oriented plane bundle `F` with model fibre `ℂ`, in a
 manifold `N` of dimension four with a smooth almost complex structure `J`, and let `g : S → N` be
@@ -221,7 +320,7 @@ a pseudoholomorphic map of class `C¹` from a Hausdorff Riemann surface meeting 
 `z`. Let `U` be an open neighbourhood of `z` that `g` maps into `f(B)` only at `z`, `h : U → F` a
 lift of `g` through `Φ`, and `c : U → ℂ` the coordinate of `h` in a continuous frame carrying the
 complex orientation to the orientation of `F`. Suppose that near `g z` the core is traced by a
-pseudoholomorphic map `u₀`, of class `C²` and immersed at `a₀`, and that near `z` the frame
+pseudoholomorphic map `u₀`, of class `C¹` and immersed at `a₀`, and that near `z` the frame
 coordinate is `ν ∘ g` for a function `ν : N → ℂ` of class `C¹` at `g z`, vanishing along `u₀` near
 `a₀`, whose derivative orients the normal directions like `J`. Then the local evaluation along `g`
 at `z` of the Thom class of `F`, the local intersection number of `g` with `f` at `z` for the
@@ -239,7 +338,7 @@ theorem localEval_tubeCohomologyIso_inv_thomClass_pos_of_isPseudoholomorphic
     (hφ : Continuous fun q : U × ℂ ↦ TotalSpace.mk' ℂ (h q.1).proj (φ q.1 q.2))
     (hoφ : ∀ x, Complex.orientation.map (Fin 2) (φ x).toLinearEquiv = oF (h x).proj)
     (c : C(U, ℂ)) (hc : ∀ x, φ x (c x) = (h x).snd) {u₀ : S₀ → N}
-    (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀) (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀)
+    (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₀) (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀)
     {a₀ : S₀} (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) (hga₀ : g z = u₀ a₀) {ν : N → ℂ}
     (hν : ContMDiffAt I 𝓘(ℝ, ℂ) 1 ν (u₀ a₀)) (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0)
     {n : TangentSpace I (u₀ a₀)}
@@ -248,21 +347,51 @@ theorem localEval_tubeCohomologyIso_inv_thomClass_pos_of_isPseudoholomorphic
     0 < ((complexHomologicalOrientation S).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
       ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ F hΦ
         hΦf hf 2).inv (oF.thomClass Complex.finrank_real_complex)) g z).down := by
-  rw [HomologicalOrientation.localEval_tubeCohomologyIso_inv_thomClass_eq_localIndex oF
-    (complexHomologicalOrientation S) hΦ hΦf hf Complex.finrank_real_complex
-    (complexHomologicalOrientation ℂ) complexHomologicalOrientation_complex_zero g hgz U hz hUz h
-    hh φ hφ hoφ c hc, comap_subtypeVal_complexHomologicalOrientation]
-  -- The frame coordinate vanishes only at `z`, and `z` is not isolated in `U`.
-  have hcS : ∀ x ∉ ({⟨z, hz⟩} : Set U), c x ≠ 0 := fun x hx h0 ↦
-    snd_ne_zero_of_tube_apply_eq hΦf g hz hUz hh x hx (by rw [← hc x, h0, map_zero])
-  have := ChartedSpace.perfectSpace (H := ℂ) (X := U)
-  have hne : ∃ᶠ x in 𝓝 (⟨z, hz⟩ : U), c x ≠ 0 :=
-    (eventually_nhdsWithin_of_forall (s := {⟨z, hz⟩}ᶜ) fun x hx ↦ hcS x hx).frequently.filter_mono
-      nhdsWithin_le_nhds
+  obtain ⟨h_eq, hne⟩ := localEval_tubeCohomologyIso_inv_thomClass_eq_localIndex_and_frequently_ne oF
+    hΦ hΦf hf g hgz U hz hUz h hh φ hφ hoφ c hc
+  rw [h_eq]
   exact localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic hE hu₀ hJu₀ hdu₀
     (hg.comp contMDiff_subtypeVal)
     (hJg.comp (isPseudoholomorphic_ofComplexManifold_subtype_val U)) (z₀ := ⟨z, hz⟩) hga₀ hν hν₀
     hn hcν hne
+
+/-- **The local intersection number with the pseudoholomorphic core of a tube is `1` exactly at a
+transverse intersection.** In the setting of
+`TauCeti.localEval_tubeCohomologyIso_inv_thomClass_pos_of_isPseudoholomorphic`, the local
+intersection number of `g` with `f` at `z` is `1` if and only if the tangent plane of the core,
+traced by `u₀`, and the range of `dg (z)` are complementary. So it is at least `2` if `g` is tangent
+to the core at `z`, or if `z` is a critical point of `g`. -/
+theorem localEval_tubeCohomologyIso_inv_thomClass_eq_one_iff_of_isPseudoholomorphic
+    (hE : finrank ℝ E = 4) {B : Type} [TopologicalSpace B] {F : B → Type}
+    [TopologicalSpace (TotalSpace ℂ F)] [∀ b, AddCommMonoid (F b)] [∀ b, Module ℝ (F b)]
+    [∀ b, TopologicalSpace (F b)] [FiberBundle ℂ F] [VectorBundle ℝ ℂ F]
+    (oF : VectorBundleOrientation ℂ F (Fin 2)) {f : C(B, N)} {Φ : C(TotalSpace ℂ F, N)}
+    (hΦ : IsOpenEmbedding Φ) (hΦf : ∀ b, Φ (zeroSection ℂ F b) = f b) (hf : IsClosed (range f))
+    (g : C(S, N)) (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
+    (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) {z : S} (hgz : g z ∈ range f)
+    (U : TopologicalSpace.Opens S) (hz : z ∈ U) (hUz : ∀ x ∈ U, g x ∈ range f → x = z)
+    (h : C(U, TotalSpace ℂ F)) (hh : ∀ x, Φ (h x) = g x) (φ : ∀ x, ℂ ≃L[ℝ] F (h x).proj)
+    (hφ : Continuous fun q : U × ℂ ↦ TotalSpace.mk' ℂ (h q.1).proj (φ q.1 q.2))
+    (hoφ : ∀ x, Complex.orientation.map (Fin 2) (φ x).toLinearEquiv = oF (h x).proj)
+    (c : C(U, ℂ)) (hc : ∀ x, φ x (c x) = (h x).snd) {u₀ : S₀ → N}
+    (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₀) (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S₀) J u₀)
+    {a₀ : S₀} (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) (hga₀ : g z = u₀ a₀) {ν : N → ℂ}
+    (hν : ContMDiffAt I 𝓘(ℝ, ℂ) 1 ν (u₀ a₀)) (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0)
+    {n : TangentSpace I (u₀ a₀)}
+    (hn : 0 < (conj (mvfderiv I ν (u₀ a₀) n) * mvfderiv I ν (u₀ a₀) (J (u₀ a₀) n)).im)
+    (hcν : ∀ᶠ x in 𝓝 (⟨z, hz⟩ : U), c x = ν (g x)) :
+    ((complexHomologicalOrientation S).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ F hΦ
+        hΦf hf 2).inv (oF.thomClass Complex.finrank_real_complex)) g z).down = 1 ↔
+      IsCompl ((mfderiv 𝓘(ℝ, ℂ) I u₀ a₀).range : Submodule ℝ E)
+        ((mfderiv 𝓘(ℝ, ℂ) I g z).range : Submodule ℝ E) := by
+  rw [(localEval_tubeCohomologyIso_inv_thomClass_eq_localIndex_and_frequently_ne oF
+    hΦ hΦf hf g hgz U hz hUz h hh φ hφ hoφ c hc).1]
+  have key := localIndex_complexHomologicalOrientation_eq_one_iff_of_isPseudoholomorphic hE hu₀ hJu₀
+    hdu₀ (hg.comp contMDiff_subtypeVal)
+    (hJg.comp (isPseudoholomorphic_ofComplexManifold_subtype_val U)) (z₀ := ⟨z, hz⟩) hga₀ hν hν₀
+    hn hcν
+  rwa [Manifold.range_mfderiv_comp_subtype_val] at key
 
 end Tube
 

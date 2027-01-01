@@ -25,6 +25,8 @@ integrals `∫ K(x - y) h(y) dy` for `x` away from the support of `h`
 (`TauCeti.tendsto_integral_smul_of_tendsto_eLpNorm_sub`). The same Hölder bound holds for an
 operator-valued kernel `A` with `‖A y‖ ≤ M` on `W`, in lower Lebesgue integral form:
 `∫⁻ ‖A y (h y)‖ ≤ M μ(W) ^ (1 - 1/p) ‖h‖_p` (`TauCeti.lintegral_enorm_apply_le_mul_eLpNorm`).
+For any measure `μ`, `TauCeti.eNorm_integral_apply_le_eLpNorm` gives the normalized bound
+`‖∫ A x (f x) ∂μ‖ₑ ≤ C μ(univ)^(-1/p) ‖f‖_p` when `‖A x‖ ≤ C / μ.real univ` a.e. and `1 ≤ p`.
 -/
 
 public section
@@ -138,5 +140,25 @@ theorem lintegral_enorm_apply_le_mul_eLpNorm {𝕜 E G : Type*} [NontriviallyNor
           mul_comm (eLpNorm h p _), ← mul_assoc]
         gcongr
         exact Measure.restrict_le_self
+
+/-- If an operator-valued density satisfies `‖A x‖ ≤ C / μ.real univ` a.e. and `1 ≤ p ≤ ∞`,
+then Hölder's inequality gives `‖∫ A x (f x) ∂μ‖ₑ ≤ C μ(univ)^(-1/p) ‖f‖_p` for every `f`,
+with `1/∞ = 0`. No measurability assumption on `f` is needed. For zero or infinite total mass,
+the bound on `A` forces it to vanish a.e. -/
+theorem eNorm_integral_apply_le_eLpNorm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {A : α → E →L[𝕜] F} {C : ℝ}
+    (hA : ∀ᵐ x ∂μ, ‖A x‖ ≤ C / μ.real univ) (f : α → E) :
+    ‖∫ x, A x (f x) ∂μ‖ₑ ≤ ENNReal.ofReal C * μ univ ^ (-(p.toReal)⁻¹) * eLpNorm f p μ := by
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_enorm_apply_le_mul_eLpNorm
+    (W := univ) (hA.mono fun _ hx _ ↦ hx) hp (by simp)).trans ?_)
+  by_cases h : μ.real univ = 0
+  · simp [h]
+  have h₀ : μ univ ≠ 0 := fun he ↦ h (by simp [Measure.real, he])
+  have htop : μ univ ≠ ∞ := fun he ↦ h (by simp [Measure.real, he])
+  have hpow : μ univ ^ (1 - 1 / p.toReal) = μ univ * μ univ ^ (-(p.toReal)⁻¹) := by
+    rw [one_div, sub_eq_add_neg (1 : ℝ), ENNReal.rpow_add _ _ h₀ htop, ENNReal.rpow_one]
+  rw [Measure.real, ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos h₀ htop),
+    ENNReal.ofReal_toReal htop, hpow, ← mul_assoc, ENNReal.div_mul_cancel h₀ htop]
 
 end TauCeti

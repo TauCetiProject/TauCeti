@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Polynomial.FieldDivision
+public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Pure
 
@@ -14,7 +15,10 @@ import TauCeti.Data.Multiset.Filter
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Eigenspace.RootsFactor
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -64,13 +68,27 @@ equal weights both nonzero maps and nonsplit extensions occur.
 * `TauCeti.weightPart_eq_top_iff`, `TauCeti.weightPart_eq_bot_iff`: the weight-`n` part is
   everything exactly when `F` is pure of weight `n`, and zero exactly when no characteristic
   root has weight `n`.
+* `TauCeti.weightFactor_eq_rootsFactor`: if `P` splits, its weight-`n` factor is the product of the
+  linear factors at its roots of weight `n`.
+* `TauCeti.weightPart_eq_iSup_maxGenEigenspace`: if the characteristic polynomial of `F` splits, the
+  weight-`n` part is the sum of the generalized eigenspaces at the Weil numbers of weight `n`.
 * `TauCeti.le_weightPart_of_isPure`: the weight-`n` part contains every `F`-stable subspace on
   which `F` is pure of weight `n`.
+* `TauCeti.mem_weightPart_neg_two_of_apply_eq_inv_smul`: a vector on which `F` acts by `q⁻¹` has
+  weight `-2`.
+* `TauCeti.isPure_iff_forall_isPure_restrict`: purity is tested on a spanning family of stable
+  subspaces.
+* `TauCeti.biSup_weightPart_eq_top_iff`: the parts of weights in a set `s` span exactly when all
+  characteristic roots have weights in `s`.
 * `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
   internal direct sum of the weight parts of `F`.
 * `LinearMap.map_weightPart_le`: equivariant maps preserve weight parts.
 * `LinearMap.map_weightPart_of_surjective`: a surjective equivariant map carries the weight-`n` part
   onto the weight-`n` part.
+* `LinearMap.map_weightPart`: for every equivariant map `u`, the image of the weight-`n` part is the
+  intersection of the range of `u` with the weight-`n` part.
+* `TauCeti.weightPart_restrict`, `TauCeti.inf_biSup_weightPart`: the weight parts of the restriction
+  to a stable subspace, and the intersection of such a subspace with a sum of weight parts.
 * `TauCeti.eq_zero_of_comp_eq_of_isPure`, `TauCeti.eq_zero_of_comp_eq_of_isIotaPure`: there are
   no nonzero equivariant maps between pure spaces of different weights.
 * `TauCeti.existsUnique_isCompl_of_isPure`: an invariant subspace pure of weight `n` with
@@ -173,6 +191,17 @@ theorem weightFactor_eq_self (hP : P.Monic)
   rw [weightFactor, Multiset.filter_eq_self.2 fun p hp α hα ↦
       h α (Multiset.mem_of_le (aroots_le_of_mem_normalizedFactors hp) hα),
     prod_normalizedFactors_eq hP.ne_zero, hP.normalize_eq_self]
+
+/-- If `P` splits, its weight-`n` factor is the product of the linear factors `X - α` over its roots
+`α` that are Weil `q`-numbers of weight `n`, with multiplicity. -/
+theorem weightFactor_eq_rootsFactor [DecidablePred (IsWeilNumber q n : K → Prop)]
+    (hP : P.Splits) : weightFactor q n P = rootsFactor (IsWeilNumber q n) P := by
+  rcases eq_or_ne P 0 with rfl | hP0
+  · simp [rootsFactor_def]
+  · have h := aroots_weightFactor (q := q) (n := n) (P := P) K
+    simp only [aroots_def, Algebra.algebraMap_self, map_id] at h
+    rw [(hP.of_dvd hP0 weightFactor_dvd).eq_prod_roots_of_monic weightFactor_monic, h,
+      rootsFactor_def]
 
 /-- If no root of `P` in an algebraic closure is a Weil `q`-number of weight `n`, the weight-`n`
 factor of `P` is `1`. -/
@@ -317,24 +346,47 @@ theorem weightPart_eq_bot_of_isPure (hF : IsPure q m F) (h : n ≠ m) : weightPa
 theorem iSupIndep_weightPart : iSupIndep fun n ↦ weightPart q n F :=
   Module.End.iSupIndep_ker_aeval F fun _ _ h ↦ isCoprime_weightFactor h _ _
 
+/-- The parts of `F` of weights in a set `s` span the whole space exactly when every characteristic
+root of `F` in an algebraic closure is a Weil `q`-number of some weight in `s`. -/
+theorem biSup_weightPart_eq_top_iff {s : Set ℤ} :
+    ⨆ n ∈ s, weightPart q n F = ⊤ ↔
+      ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ∃ n ∈ s, IsWeilNumber q n α := by
+  classical
+  have hker (S : Finset ℤ) : ⨆ n ∈ S, weightPart q n F =
+      LinearMap.ker (aeval F (∏ n ∈ S, weightFactor q n F.charpoly)) :=
+    Module.End.iSup_ker_aeval_eq_ker_aeval_prod F
+      (Pairwise.set_pairwise (fun _ _ h ↦ isCoprime_weightFactor h _ _) _)
+  constructor
+  · intro h α hα
+    -- Only finitely many parts are nonzero, and the product of their weight factors kills `F`.
+    have hfin := WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_weightPart (q := q) (F := F))
+    have htop : ⨆ n ∈ hfin.toFinset.filter (· ∈ s), weightPart q n F = ⊤ := by
+      refine eq_top_iff.2 (h.ge.trans (iSup₂_le fun n hn ↦ ?_))
+      by_cases h0 : weightPart q n F = ⊥
+      · exact h0.trans_le bot_le
+      · exact le_iSup₂_of_le n (Finset.mem_filter.2 ⟨hfin.mem_toFinset.2 h0, hn⟩) le_rfl
+    rw [hker, LinearMap.ker_eq_top] at htop
+    have hroot := LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero F htop hα
+    rw [map_prod, Finset.prod_eq_zero_iff] at hroot
+    obtain ⟨n, hn, h0⟩ := hroot
+    exact ⟨n, (Finset.mem_filter.1 hn).2, isWeilNumber_of_mem_aroots_weightFactor
+      (mem_aroots.2 ⟨weightFactor_monic.ne_zero, h0⟩)⟩
+  · intro h
+    -- Collect the finitely many weights that occur.
+    choose! w hws hw using h
+    set S := ((F.charpoly.aroots (AlgebraicClosure K)).map w).toFinset
+    have hS : ∀ n ∈ S, n ∈ s := by simpa [S] using hws
+    refine eq_top_iff.2 (le_trans ?_ (biSup_mono hS))
+    rw [hker, prod_weightFactor F.charpoly_monic fun α hα ↦
+      ⟨w α, Multiset.mem_toFinset.2 (Multiset.mem_map_of_mem w hα), hw α hα⟩,
+      LinearMap.aeval_self_charpoly, LinearMap.ker_zero]
+
 /-- If every characteristic root of `F` in an algebraic closure is a Weil `q`-number, the weight
 parts of `F` span the whole space. -/
 theorem iSup_weightPart_eq_top
     (h : ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ∃ n, IsWeilNumber q n α) :
     ⨆ n, weightPart q n F = ⊤ := by
-  classical
-  -- Collect the finitely many weights that occur.
-  choose! w hw using h
-  set S := ((F.charpoly.aroots (AlgebraicClosure K)).map w).toFinset
-  have hS : ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ∃ n ∈ S, IsWeilNumber q n α :=
-    fun α hα ↦ ⟨w α, Multiset.mem_toFinset.2 (Multiset.mem_map_of_mem w hα), hw α hα⟩
-  refine eq_top_iff.2 ?_
-  calc ⊤ = LinearMap.ker (aeval F (∏ n ∈ S, weightFactor q n F.charpoly)) := by
-        rw [prod_weightFactor F.charpoly_monic hS, LinearMap.aeval_self_charpoly,
-          LinearMap.ker_zero]
-    _ = ⨆ n ∈ S, weightPart q n F := (Module.End.iSup_ker_aeval_eq_ker_aeval_prod F
-        (Pairwise.set_pairwise (fun _ _ h ↦ isCoprime_weightFactor h _ _) _)).symm
-    _ ≤ ⨆ n, weightPart q n F := iSup₂_le_iSup _ _
+  simpa using biSup_weightPart_eq_top_iff (s := Set.univ).2 (by simpa using h)
 
 /-- **Decomposition by weights.** If every characteristic root of `F` in an algebraic closure is
 a Weil `q`-number, `V` is the internal direct sum of the weight parts of `F`. Each part is
@@ -394,6 +446,23 @@ theorem isPure_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*} [∀ i, AddC
   rw [LinearMap.range_eq_map, ← weightPart_eq_top_iff.2 (hF i)]
   exact (u i).map_weightPart_le (hu i)
 
+/-- If the characteristic polynomial of `F` splits, the weight-`n` part of `F` is the sum of the
+maximal generalized eigenspaces of `F` at the Weil `q`-numbers of weight `n`. -/
+theorem weightPart_eq_iSup_maxGenEigenspace (hF : F.charpoly.Splits) :
+    weightPart q n F = ⨆ (α : K) (_ : IsWeilNumber q n α), F.maxGenEigenspace α := by
+  classical
+  rw [weightPart, weightFactor_eq_rootsFactor hF,
+    Module.End.ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace]
+
+/-- An endomorphism is pure of weight `n` exactly when its restrictions to the members of a spanning
+family of stable subspaces are. The family may be infinite, and its sum need not be direct. -/
+theorem isPure_iff_forall_isPure_restrict {ι : Type*} {U : ι → Submodule K V}
+    (hU : ∀ i, U i ≤ (U i).comap F) (htop : ⨆ i, U i = ⊤) :
+    IsPure q n F ↔ ∀ i, IsPure q n (F.restrict (hU i)) :=
+  ⟨fun h i ↦ h.of_injective (U i).injective_subtype (LinearMap.ext fun _ ↦ rfl),
+    fun h ↦ isPure_of_iSup_range_eq_top h (fun i ↦ (U i).subtype)
+      (fun _ ↦ LinearMap.ext fun _ ↦ rfl) (by simpa using htop)⟩
+
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/
 theorem eq_zero_of_comp_eq_of_isPure (hF : IsPure q n F) (hG : IsPure q m G) (hnm : n ≠ m)
@@ -427,6 +496,65 @@ theorem le_weightPart_of_isPure {U : Submodule K V} (hU : U ≤ U.comap F)
   have := U.subtype.map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F)
     (by ext; simp)
   rwa [weightPart_eq_top_iff.2 h, Submodule.map_top, Submodule.range_subtype] at this
+
+/-- The weight-`n` part of the restriction of `F` to a stable subspace `U` is the intersection of
+`U` with the weight-`n` part of `F`. -/
+theorem weightPart_restrict {U : Submodule K V} (hU : U ≤ U.comap F) :
+    weightPart q n (F.restrict hU) = (weightPart q n F).comap U.subtype := by
+  have hle := U.subtype.map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F)
+    (by ext; simp)
+  -- `F` preserves the intersection, which embeds into the weight-`n` part of `F`.
+  have hstab : (weightPart q n F).comap U.subtype ≤
+      ((weightPart q n F).comap U.subtype).comap (F.restrict hU) := by
+    intro x hx
+    rw [Submodule.mem_comap, Submodule.mem_comap, Submodule.subtype_apply,
+      LinearMap.coe_restrict_apply]
+    exact weightPart_le_comap (Submodule.mem_comap.1 hx)
+  let i : (weightPart q n F).comap U.subtype →ₗ[K] weightPart q n F :=
+    U.subtype.restrict fun _ hx ↦ hx
+  have hi : Function.Injective i := fun x y h ↦ Subtype.ext <| Subtype.ext <| by
+    simpa only [i, LinearMap.coe_restrict_apply, Submodule.subtype_apply] using
+      congrArg Subtype.val h
+  exact le_antisymm (Submodule.map_le_iff_le_comap.1 hle) <| le_weightPart_of_isPure hstab <|
+    isPure_restrict_weightPart.of_injective hi (by ext; simp [i])
+
+/-- **Strictness of the weight decomposition.** The image of the weight-`n` part of `F` under a
+linear map `u` intertwining `F` and `G` is the intersection of the range of `u` with the weight-`n`
+part of `G`. -/
+theorem _root_.LinearMap.map_weightPart {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K W] (u : V →ₗ[K] W) {F : End K V} {G : End K W} (hu : G ∘ₗ u = u ∘ₗ F) :
+    (weightPart q n F).map u = LinearMap.range u ⊓ weightPart q n G := by
+  rw [← Submodule.map_comap_subtype,
+    ← weightPart_restrict (LinearMap.range_le_comap_range_of_comp_eq hu),
+    ← u.rangeRestrict.map_weightPart_of_surjective (F := F)
+      (by ext x; simpa using LinearMap.congr_fun hu x) u.surjective_rangeRestrict,
+    ← Submodule.map_comp, LinearMap.subtype_comp_codRestrict]
+
+/-- The intersection of an `F`-stable subspace `U` with the sum of the parts of `F` of weights in a
+set `s` is the sum of its intersections with these parts. -/
+theorem inf_biSup_weightPart {U : Submodule K V} (hU : U ≤ U.comap F) (s : Set ℤ) :
+    U ⊓ ⨆ n ∈ s, weightPart q n F = ⨆ n ∈ s, U ⊓ weightPart q n F := by
+  -- `U` is the kernel of the quotient map, which preserves weight parts.
+  have h := U.mkQ.ker_inf_iSup_eq_iSup_inf_of_map_le (A := fun n : s ↦ weightPart q n F)
+    ((iSupIndep_weightPart (q := q) (F := U.mapQ U F hU)).comp Subtype.val_injective)
+    fun n ↦ U.mkQ.map_weightPart_le (U.mapQ_mkQ U F)
+  simpa only [Submodule.ker_mkQ, iSup_subtype] using h
+
+/-- An eigenvector of `F` whose eigenvalue is a Weil `q`-number of weight `n` lies in the weight-`n`
+part of `F`. -/
+theorem mem_weightPart_of_apply_eq_smul {α : K} (hα : IsWeilNumber q n α) {x : V}
+    (hx : F x = α • x) : x ∈ weightPart q n F := by
+  have h := (LinearMap.toSpanSingleton K V x).map_weightPart_le (q := q) (n := n)
+    (F := α • (1 : End K K)) (G := F) (by ext; simp [hx])
+  rw [weightPart_eq_top_iff.2 (isPure_smul_one hα)] at h
+  exact h ⟨1, Submodule.mem_top, by simp⟩
+
+/-- Let `1 < q` be a natural number. A vector on which `F` acts by `q⁻¹` lies in the weight-`-2`
+part of `F`. -/
+theorem mem_weightPart_neg_two_of_apply_eq_inv_smul {q : ℕ} (hq : 1 < q) {x : V}
+    (hx : F x = (q : K)⁻¹ • x) : x ∈ weightPart q (-2) F := by
+  refine mem_weightPart_of_apply_eq_smul ?_ hx
+  simpa using isWeilNumber_ratCast_zpow (K := K) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
 
 /-- Let `U` be an `F`-stable subspace on which `F` is pure of weight `n`, such that `F` is pure of
 a different weight `m` on `V ⧸ U`. Then `U` has a unique `F`-stable complement, the weight-`m`
