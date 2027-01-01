@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.TateTwist.Basic
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RingTheory.RootsOfUnity.Torsion
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # The invariants of the finite Tate twists
@@ -72,18 +73,14 @@ theorem apply_val_smul (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) (g : Absolute
     (map_zpow (DistribMulAction.toModuleAut (ZMod n) (KummerCoeff K n)) g j).symm
   rw [smul_def, apply_val_congr_apply, hg, DistribMulAction.toLinearEquiv_apply]
 
-/-- If `μₙ` is free of rank one over `ℤ/n`, then `n` is invertible in `K`, and in particular
-`n ≠ 0`. -/
-private theorem neZero_of_equiv (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) : NeZero n :=
-  ⟨fun hn ↦ (isEmpty_zmodLinearEquiv_kummerCoeff (by rw [hn, Nat.cast_zero])).false e⟩
-
 /-- **`ℤ/n(j)` is the `n`-torsion of `ℚ/ℤ(j)`**: a trivialization `e` of `μₙ` identifies `ℤ/n(j)`
 with the group of roots of unity killed by `n`. The element with coordinate `r` with respect to `e`
 goes to the root of unity `e r`. -/
 def equivTorsionBy (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) (j : ℤ) :
     FiniteTateTwist K n j ≃+
       Submodule.torsionBy ℤ (Additive (CommGroup.torsion (SeparableClosure K)ˣ)) n :=
-  have := neZero_of_equiv e
+  have : NeZero (n : K) := ⟨nonempty_zmodLinearEquiv_kummerCoeff_iff.1 ⟨e⟩⟩
+  have : NeZero n := .of_neZero_natCast K
   ((trivialization e j).symm ≪≫ₗ e).toAddEquiv.trans (rootsOfUnityEquivTorsionBy _ n)
 
 /-- The root of unity attached to `x ∈ ℤ/n(j)` is `e r`, where `r` is the coordinate of `x` with
@@ -112,14 +109,19 @@ theorem mem_H0_iff (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) {x : FiniteTateTw
 `TauCeti.FiniteTateTwist.equivTorsionBy`, and depends on a trivialization `e` of `μₙ`. -/
 def invariantsEquivTorsionBy (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) (j : ℤ) :
     H0 (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) ≃+
-      Submodule.torsionBy ℤ (WInvariant K (SeparableClosure K) j) n where
-  toFun x := ⟨⟨equivTorsionBy e j x, (mem_H0_iff e).1 x.property⟩,
-    Subtype.ext (equivTorsionBy e j x).property⟩
-  invFun y := ⟨(equivTorsionBy e j).symm ⟨y, congrArg Subtype.val y.property⟩,
-    (mem_H0_iff e).2 (by rw [AddEquiv.apply_symm_apply]; exact y.val.property)⟩
-  left_inv x := Subtype.ext ((equivTorsionBy e j).symm_apply_apply x)
-  right_inv y := by ext; simp
-  map_add' x y := by ext; simp
+      Submodule.torsionBy ℤ (WInvariant K (SeparableClosure K) j) n :=
+  have hmem (y : WInvariant K (SeparableClosure K) j) :
+      y ∈ Submodule.torsionBy ℤ (WInvariant K (SeparableClosure K) j) n ↔
+        (y : Additive (CommGroup.torsion (SeparableClosure K)ˣ)) ∈ Submodule.torsionBy ℤ _ n := by
+    rw [← LinearMap.comap_torsionBy_of_injective (Submodule.subtype_injective _),
+      Submodule.mem_comap, Submodule.subtype_apply]
+  { toFun x := ⟨⟨equivTorsionBy e j x, (mem_H0_iff e).1 x.property⟩,
+      (hmem _).2 (equivTorsionBy e j x).property⟩
+    invFun y := ⟨(equivTorsionBy e j).symm ⟨y, (hmem _).1 y.property⟩,
+      (mem_H0_iff e).2 (by rw [AddEquiv.apply_symm_apply]; exact y.val.property)⟩
+    left_inv x := Subtype.ext ((equivTorsionBy e j).symm_apply_apply x)
+    right_inv y := by ext; simp
+    map_add' x y := by ext; simp }
 
 /-- The isomorphism `H⁰(K, ℤ/n(j)) ≃ W_j(K)[n]` is the restriction of `ℤ/n(j) ≃ ℚ/ℤ(j)[n]`. -/
 @[simp]
@@ -131,6 +133,7 @@ theorem coe_invariantsEquivTorsionBy (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n)
 
 /-- The inverse of `H⁰(K, ℤ/n(j)) ≃ W_j(K)[n]` is the restriction of the inverse of
 `ℤ/n(j) ≃ ℚ/ℤ(j)[n]`. -/
+@[simp]
 theorem equivTorsionBy_coe_invariantsEquivTorsionBy_symm
     (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n)
     (y : Submodule.torsionBy ℤ (WInvariant K (SeparableClosure K) j) n) :

@@ -132,11 +132,10 @@ theorem natCard_H2_finiteTateTwist (j : ℤ) :
 omit [NeZero (n : K)] in
 /-- **`H²(K, ℤ/n(j))` is cyclic**, for every `n` and `j`. -/
 instance : IsAddCyclic (H2 (AbsoluteGaloisGroup K) (FiniteTateTwist K n j)) := by
-  by_cases hn : (n : K) = 0
-  · -- the coefficients are zero
-    have := isEmpty_zmodLinearEquiv_kummerCoeff hn
-    infer_instance
-  · have : NeZero (n : K) := ⟨hn⟩
+  cases isEmpty_or_nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) with
+  | inl _ => infer_instance -- the coefficients are zero
+  | inr h =>
+    have : NeZero (n : K) := ⟨nonempty_zmodLinearEquiv_kummerCoeff_iff.1 h⟩
     let e := h2FiniteTateTwistEquiv (K := K) (n := n) (sub_add_cancel 1 j)
     exact isAddCyclic_of_surjective e.symm e.symm.surjective
 

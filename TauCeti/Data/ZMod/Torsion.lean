@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Int
 
 /-!
 # Torsion in residue rings
@@ -150,14 +151,7 @@ namespace ZMod
 /-- In `ZMod d` with `d ≠ 0`, exactly `gcd m d` elements are killed by `m`. -/
 theorem card_torsionBy (m d : ℕ) [NeZero d] :
     Nat.card (AddSubgroup.torsionBy (ZMod d) (m : ℤ)) = m.gcd d := by
-  rw [TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd m d (fun x ↦ by simp [nsmul_eq_mul])]
-  have hg : m.gcd d ≠ 0 := Nat.gcd_ne_zero_right (NeZero.ne d)
-  obtain ⟨k, hk⟩ := Nat.gcd_dvd_right m d
-  generalize m.gcd d = g at hg hk ⊢
-  subst hk
-  have : NeZero g := ⟨hg⟩
-  have : NeZero k := ⟨right_ne_zero_of_mul (NeZero.ne (g * k))⟩
-  rw [← Nat.card_congr (TauCeti.zmodTorsionByEquiv g k).toEquiv, Nat.card_zmod]
+  simpa using IsAddCyclic.natCard_torsionBy (ZMod d) m
 
 /-- In a product of `r` copies of `ZMod n` for `n ≠ 0`, exactly `(gcd m n) ^ r`
 elements are killed by `m`. -/

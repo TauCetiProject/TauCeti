@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.RootsOfUnity.Twist
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.Algebra.Module.Torsion.Subgroup
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.GroupTheory.Torsion.Decomposition
@@ -302,19 +303,12 @@ theorem gcd_pow_natCard_primary [Finite (WInvariant F K i)] (ℓ m : ℕ) :
   have : IsAddCyclic (primary F K i ℓ) :=
     isAddCyclic_of_injective (primary F K i ℓ).subtype.toAddMonoidHom Subtype.val_injective
   rw [← natCard_torsionBy, ← IsAddCyclic.natCard_torsionBy]
-  have hmem (x : WInvariant F K i) :
-      x ∈ Submodule.torsionBy ℤ (WInvariant F K i) (ℓ ^ m : ℕ) ↔ ℓ ^ m • x = 0 := by
-    rw [Submodule.mem_torsionBy_iff, natCast_zsmul]
-  refine Nat.card_congr
-    { toFun x := ⟨x.val, (hmem _).2 ?_⟩
-      invFun y := ⟨⟨y, mem_primary_iff.2 ⟨m, (hmem _).1 y.property⟩⟩, ?_⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  · have hx := (Submodule.mem_torsionBy_iff _ _).1 x.property
-    rw [natCast_zsmul] at hx
-    exact congrArg Subtype.val hx
-  · rw [Submodule.mem_torsionBy_iff, natCast_zsmul]
-    exact Subtype.ext ((hmem _).1 y.property)
+  -- By definition `A[n]` is the additive group of the submodule `Submodule.torsionBy ℤ A n`. The
+  -- primary part contains the `ℓ ^ m`-torsion.
+  let _ := AddSubgroup.torsionBy.zmodModule (A := WInvariant F K i) (n := ℓ ^ m)
+  let _ := AddSubgroup.torsionBy.zmodModule (A := (primary F K i ℓ).toAddSubgroup) (n := ℓ ^ m)
+  exact Nat.card_congr ((primary F K i ℓ).toAddSubgroup.torsionByEquivOfLE (ℓ ^ m) fun x hx ↦
+    mem_primary_iff.2 ⟨m, AddSubgroup.torsionBy.nsmul_iff.1 hx⟩).toEquiv.symm
 
 /-- In characteristic `ℓ` there are no nontrivial roots of unity of `ℓ`-power order, so the
 `ℓ`-primary part of `W_i(F)` is trivial. -/
