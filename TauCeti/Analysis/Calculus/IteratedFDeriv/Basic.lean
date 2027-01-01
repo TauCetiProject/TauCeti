@@ -314,9 +314,13 @@ theorem dist_iteratedFDeriv_add_const (n : ℕ) (f g : E → F) (c : F) (x : E) 
   · rw [iteratedFDeriv_succ_add_const, iteratedFDeriv_succ_add_const]
 
 /-- Multiplying a function by a scalar multiplies every iterated derivative by that scalar.
-Unlike Mathlib's `iteratedFDeriv_const_smul_apply'`, no differentiability is needed. -/
-theorem iteratedFDeriv_fun_const_smul_apply (f : E → F) (a : 𝕜) (x : E) (i : ℕ) :
+Unlike Mathlib's `iteratedFDeriv_const_smul_apply'`, no differentiability is needed, and the
+scalar may lie in any division ring `R` acting on `F` compatibly with `𝕜`, for instance `ℂ` acting
+on a complex space differentiated over `ℝ`. -/
+theorem iteratedFDeriv_fun_const_smul_apply {R : Type*} [DivisionRing R] [Module R F]
+    [ContinuousConstSMul R F] [SMulCommClass 𝕜 R F] (f : E → F) (a : R) (x : E) (i : ℕ) :
     iteratedFDeriv 𝕜 i (fun y ↦ a • f y) x = a • iteratedFDeriv 𝕜 i f x := by
+  have := SMulCommClass.symm 𝕜 R F
   rcases eq_or_ne a 0 with rfl | ha
   · simp
   · have h := (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : F ≃L[𝕜] F)
