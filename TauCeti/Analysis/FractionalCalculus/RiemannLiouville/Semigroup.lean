@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Basic
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
@@ -93,7 +92,7 @@ theorem ae_integrableOn_sub_cpow_smul (hα : 0 < α.re) (hf : IntegrableOn f (Io
   filter_upwards [ae_restrict_of_ae h, ae_restrict_mem measurableSet_Ioo] with x hx hxab
   have hs := Ioo_inter_preimage_sub_Ioo (a := a) hxab.2.le
   rw [convolutionExistsAt_indicator_iff (hs ▸ nullMeasurableSet_Ioo), hs] at hx
-  exact hx
+  simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] using hx
 
 /-- For `0 < Re α` the left-sided integral maps functions integrable on `(a, b)` to functions
 integrable on `(a, b)`. -/
@@ -108,7 +107,7 @@ theorem integrableOn_riemannLiouvilleIntegral (hα : 0 < α.re) (hf : Integrable
   rw [Pi.smul_apply, convolution_indicator (hs ▸ nullMeasurableSet_Ioo), hs,
     riemannLiouvilleIntegral_def, intervalIntegral.integral_of_le hx.1.le,
     integral_Ioc_eq_integral_Ioo]
-  rfl
+  simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
 
 /-! ### The semigroup law -/
 
@@ -128,14 +127,8 @@ theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrabl
       Complex.add_re, Complex.one_re]
   have hc' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (α + β - 1) • (Iio b).indicator f (x + t))
       (Ioi 0) := by
-    have h : IntegrableOn (fun u ↦ ((u - x : ℝ) : ℂ) ^ (α + β - 1) • (Iio b).indicator f u)
-        (Ioi x) := by
-      rwa [← indicator_smul, integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet,
-        Iio_inter_Ioi]
-    simpa only [add_sub_cancel_right, add_comm x] using
-      (integrableOn_Ioi_comp_add_right_iff
-        (f := fun u ↦ ((u - x : ℝ) : ℂ) ^ (α + β - 1) • (Iio b).indicator f u)
-        (a := 0) (c := x)).2 (by rwa [zero_add])
+    rwa [integrableOn_weylIntegrand_iff, ← indicator_smul,
+      integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet, Iio_inter_Ioi]
   rw [riemannLiouvilleIntegralRight_eq_weylIntegral_indicator α _ hxb, ← weylIntegral_indicator_Iio,
     weylIntegral_weylIntegral hα hβ hc',
     riemannLiouvilleIntegralRight_eq_weylIntegral_indicator _ f hxb]
