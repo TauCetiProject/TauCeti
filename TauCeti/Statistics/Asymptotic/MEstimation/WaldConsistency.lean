@@ -28,6 +28,12 @@ semicontinuous for `P₀`-almost every `x`. Each `θ ≠ θ₀` admits `r₀ > 0
 (`TauCeti.tendstoInProbability_mle_of_isCompact`). No measurability of `θhat n` or `R n` is
 needed: convergence in probability is measured by the outer measure.
 
+Positivity is assumed for every `p θ`, not only for `p θ₀`, and restricts the theorem. Wald's
+theorem is also stated for log-likelihoods with values `-∞`, as in Geyer's notes, where a density
+may vanish on a set of positive `P₀`-measure. Such families are not covered here: for the uniform
+distributions on `[0, θ]` the hypothesis fails at every `θ < θ₀`. Since `Real.log 0 = 0`, it cannot
+simply be omitted from the statement in this form.
+
 The supremum over a ball is the real supremum, whose junk value `0` on families unbounded above
 never enters: upper semicontinuity on the compact `Θ` bounds `θ ↦ log p θ x` above for almost
 every `x`. Its positive part is computed in `ℝ≥0∞` so that its integrability is a genuine
@@ -46,7 +52,8 @@ have total mass tending to `0` and the conclusion holds trivially.
 
 ## Main results
 
-* `TauCeti.tendstoInProbability_mle_of_isCompact`: Wald's consistency theorem.
+* `TauCeti.tendstoInProbability_mle_of_isCompact`: Wald's consistency theorem, for densities that
+  are positive almost everywhere under the true law.
 
 ## References
 
@@ -54,6 +61,8 @@ have total mass tending to `0` and the conclusion holds trivially.
   Theorem 5.14, p. 48.
 * A. Wald, Note on the consistency of the maximum likelihood estimate, *Ann. Math. Statist.* 20
   (1949), 595–601.
+* C. J. Geyer, *The Wald Consistency Theorem*, Stat 8112 lecture notes, University of Minnesota,
+  2012, §§1–2, 5–6 and 9–10, for densities that may vanish.
 
 The local bracketing argument adapts `CKSD.exists_ball_measurable_dominating_integral_lt` and the
 covering argument of `CKSD.tendstoInMeasure_mle_of_compact` from B. Braams, `lean-CKSD`,
@@ -175,8 +184,9 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
   simp only [Real.dist_eq, add_zero]
   exact le_trans (by linarith) (le_abs_self _)
 
-/-- **Wald's consistency theorem for maximum likelihood.** Let `Θ` be a compact pseudometric space
-and `p θ` densities of mass at most `1`, `ν`-a.e. measurable and `P₀`-a.e. positive, with
+/-- **Wald's consistency theorem for maximum likelihood, for densities positive under the true
+law.** Let `Θ` be a compact pseudometric space and `p θ` densities of mass at most `1`, `ν`-a.e.
+measurable and, for every `θ`, `P₀`-a.e. positive, with
 `ν.withDensity (p θ) ≠ ν.withDensity (p θ₀)` for every `θ ≠ θ₀` and `θ ↦ log p θ x` upper
 semicontinuous for `P₀`-almost every `x`. Each `θ ≠ θ₀` admits `r₀ > 0` such that for each ball
 about `θ` of radius `r ∈ (0, r₀]` the supremum of `log (p θ' x) - log (p θ₀ x)` over the ball
@@ -185,7 +195,11 @@ is a.e. measurable and its positive part, computed in `ℝ≥0∞`, has finite i
 If the estimators `θhat n` of samples of size `n` almost surely satisfy
 `∑ᵢ log p θ₀ (xᵢ) ≤ ∑ᵢ log p (θhat n x) (xᵢ) + R n x` with `R n / n → 0` in probability, then
 `θhat n → θ₀` in probability under the laws `Measure.pi fun _ : Fin n ↦ P₀`. No measurability of
-`θhat n` or `R n` is assumed. -/
+`θhat n` or `R n` is assumed.
+
+The positivity hypothesis `hp` excludes models in which some `p θ` vanishes on a set of positive
+`P₀`-measure, where the log-likelihood is `-∞`; forms of Wald's theorem that allow the value `-∞`
+cover them. -/
 theorem tendstoInProbability_mle_of_isCompact [PseudoMetricSpace Θ] [CompactSpace Θ]
     (p : Θ → X → ℝ) (θ₀ : Θ)
     (hp : ∀ θ, AEMeasurable (p θ) ν ∧
