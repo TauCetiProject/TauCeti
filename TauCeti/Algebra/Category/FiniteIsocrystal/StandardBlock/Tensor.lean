@@ -58,8 +58,8 @@ to the power `p ^ f` for some `f > 0`
 
 * `TauCeti.FiniteIsocrystal.standardBlockNegIsoDual_hom_hom_apply`: the isomorphism
   `D(-s, r) ≅ D(s, r)^∨` sends `x` to the linear form `y ↦ x ⬝ᵥ y`.
-* `TauCeti.FiniteIsocrystal.dualFrobenius_standardBlock_one_dualBasis`: the Frobenius of the
-  dual of `D(s, 1)` is multiplication by `π ^ (-s)` on the coordinate function.
+* `TauCeti.FiniteIsocrystal.dualFrobenius_standardBlock_dualBasis`: the Frobenius of the dual of
+  `D(s, r)` on the coordinate functions.
 * `TauCeti.FiniteIsocrystal.standardBlockTensorIso_hom_hom_single`: the `k`-th basis vector of
   the `j`-th summand goes to
   `π ^ (s * (k / r)) e_(k mod r) ⊗ π ^ (s' * ((k + j) / r')) e_((k + j) mod r')`.
@@ -106,17 +106,19 @@ theorem standardBlockNegIsoDual_hom_hom_apply (x y : Fin r → L) :
   rw [standardBlockNegIsoDual, isoMk_hom_hom, LinearEquiv.coe_toLinearMap,
     dotProductEquiv_apply_apply]
 
-/-- The Frobenius of the dual of `D(s, 1)` multiplies the coordinate function by `π ^ (-s)`. -/
-theorem dualFrobenius_standardBlock_one_dualBasis :
-    (standardBlock σ hπ s 1).dualFrobenius ((Pi.basisFun L (Fin 1)).dualBasis default) =
-      π ^ (-s) • (Pi.basisFun L (Fin 1)).dualBasis default := by
-  refine (((standardBlock σ hπ s 1).eq_dualFrobenius_iff _ _).mpr fun x ↦ ?_).symm
-  have hcoord (y : Fin 1 → L) : (Pi.basisFun L (Fin 1)).dualBasis default y = y 0 := by simp
+/-- The Frobenius of the dual of `D(s, r)` moves the `i`-th coordinate function to its cyclic
+successor, times `π ^ (-s)` at the wraparound `i = r - 1`. -/
+theorem dualFrobenius_standardBlock_dualBasis (i : Fin r) :
+    (standardBlock σ hπ s r).dualFrobenius ((Pi.basisFun L (Fin r)).dualBasis i) =
+      (if (i : ℕ) + 1 = r then π ^ (-s) else 1) •
+        (Pi.basisFun L (Fin r)).dualBasis (finRotate r i) := by
+  refine (((standardBlock σ hπ s r).eq_dualFrobenius_iff _ _).mpr fun x ↦ ?_).symm
+  have hcoord (j : Fin r) (y : Fin r → L) : (Pi.basisFun L (Fin r)).dualBasis j y = y j := by simp
   rw [LinearMap.smul_apply, smul_eq_mul, hcoord, hcoord, standardBlock_frobenius,
-    standardBlockFrobenius_apply_zero (n := 0), zpow_neg,
-    inv_mul_cancel_left₀ (zpow_ne_zero s hπ)]
-  -- `Fin.last 0` is `0`, and the ring equivalence underlying `σ` is `σ` on elements, by definition
-  rfl
+    standardBlockFrobenius_apply_finRotate, ← mul_assoc, AlgEquiv.coe_toRingEquiv]
+  split_ifs
+  · rw [zpow_neg, inv_mul_cancel₀ (zpow_ne_zero s hπ), one_mul]
+  · rw [one_mul, one_mul]
 
 end Dual
 

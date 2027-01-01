@@ -189,8 +189,8 @@ theorem bijective_equivariantHomSheafRestrict {σ : L ≃+* L} {F : M →ₛₗ[
     ⟨fun p ↦ (hs _).trans (congrArg s (map_add F _ _)), fun p ↦ hsg _⟩
     ⟨fun p ↦ (map_add _ _ _).trans congr($(hs _) + $(hs _)), fun p ↦ by
       rw [map_add, hsg, hsg, map_add]⟩
-  have hsmul := (existsUnique_pushforwardSheafEnd_eq_apply_and_restrict_eq_of_isWanderingOpen w he hV
-      hVU hU (σ.toEquiv.prodCongr F') fun p ↦ g (p.1 • p.2)).unique
+  have hsmul := (existsUnique_pushforwardSheafEnd_eq_apply_and_restrict_eq_of_isWanderingOpen w he
+      hV hVU hU (σ.toEquiv.prodCongr F') fun p ↦ g (p.1 • p.2)).unique
     (y₁ := fun p ↦ s (p.1 • p.2))
     (y₂ := fun p ↦ (pushforwardSheaf q).obj.coefficientHom isTerminalTop c (op U) p.1 * s p.2)
     ⟨fun p ↦ (hs _).trans (congrArg s (map_smulₛₗ F _ _)), fun p ↦ hsg _⟩

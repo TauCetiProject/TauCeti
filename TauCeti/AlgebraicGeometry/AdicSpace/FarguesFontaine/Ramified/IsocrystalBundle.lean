@@ -171,7 +171,10 @@ def ramifiedStandardBundleOneIso
         rwa [Units.val_mk0]
       simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using
         sheafMap_hom_app_ramifiedSpaXUniformizer_zpow P hI hπ hR h hu n)
-    (by rw [FiniteIsocrystal.dualFrobenius_standardBlock_one_dualBasis, neg_neg])
+    (by
+      rw [FiniteIsocrystal.dualFrobenius_standardBlock_dualBasis, neg_neg,
+        Subsingleton.elim (finRotate 1 default) default]
+      simp)
 
 section
 

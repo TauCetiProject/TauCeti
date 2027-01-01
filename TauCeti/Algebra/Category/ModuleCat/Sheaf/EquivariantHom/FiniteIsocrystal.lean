@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.EquivariantHom.CyclicQuotient
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExactImageSieve
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.LinearAlgebra.Basis.Semilinear.Dual
 
@@ -322,10 +323,9 @@ sequences to short exact sequences**, if `φ` is a homeomorphism on points, `q` 
 `φ` on points, and every point lies in a wandering open. The coefficients can be arbitrary. -/
 theorem shortExact_map_quotientIsocrystalSheaf {S : ShortComplex (FiniteIsocrystal.{u} σ)}
     (hS : S.ShortExact) : (S.map (quotientIsocrystalSheaf σ w c)).ShortExact := by
-  obtain ⟨hex, hmono⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono _).mp
-    (inferInstance : PreservesFiniteLimits (quotientIsocrystalSheaf σ w c)) S hS
   have := hS.epi_g
-  exact { exact := hex, mono_f := hmono, epi_g := epi_map_quotientIsocrystalSheaf hq hφ S.g }
+  have := epi_map_quotientIsocrystalSheaf (w := w) (c := c) hq hφ S.g
+  exact hS.map_of_epi (quotientIsocrystalSheaf σ w c)
 
 /-- **The functor from isocrystals to sheaves of modules on the quotient is right exact**, under the
 hypotheses of `shortExact_map_quotientIsocrystalSheaf`. With
