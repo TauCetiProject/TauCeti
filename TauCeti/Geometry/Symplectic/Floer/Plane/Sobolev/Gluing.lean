@@ -144,10 +144,9 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
           (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
             (endLiftBandChart.endGluedStabilizer ι₁ ι₂ R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
     endLiftBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B
 
@@ -202,10 +201,9 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing
         ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M').comp
           (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
     endLiftBandChart.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 
@@ -259,7 +257,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p
         ((jetOperator p (ConformalSobolev.areaMeasure univ cylindricalWeight) M').comp
           (ConformalSobolev.W1p V univ cylindricalWeight p).subtypeL).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   have ha := endLiftBandChart.isLpScale_areaScale isWeight_cylindricalWeight
     (zero_lt_one.trans_le Fact.out).ne' hpt
   simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
@@ -267,7 +264,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p
     (fun x ↦ by rw [coe_farEndTransferW1p, ConformalBandChart.areaTransfer_apply,
       ConformalBandChart.areaLpEquiv_def])
     (memLp_areaTransferCoeff_endCutoff hp le_rfl)
-    (fun ζ ↦ (norm_areaTransferCoeff_endCutoff_le hp le_rfl ζ).trans (hτ 1 ζ))
     (fun _ hζ ↦ areaTransferCoeff_endCutoff_of_add_one_le hζ) hM hN
     (by simpa only [endLiftBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 

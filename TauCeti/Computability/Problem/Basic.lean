@@ -60,7 +60,8 @@ sets coded as the columns of a set `R`, has a cohesive solution (`Problem.coh_is
 
 * `TauCeti.ReverseMathematics.modelsProblem_univ_iff`: the full `ω`-model `P(ℕ)` satisfies a
   problem exactly when the problem is total.
-* `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.admitsLowSolutions`,
+* `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.isTotal`,
+  `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.admitsLowSolutions`,
   `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.admitsConeAvoidance`.
 * `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsConeAvoidance`,
   `TauCeti.ReverseMathematics.Problem.CodesJump.not_admitsLowSolutions`,
@@ -218,6 +219,10 @@ theorem AdmitsLowSolutions.exists_low (hP : P.AdmitsLowSolutions) {X : Set ℕ}
   obtain ⟨Y, hY, hlow⟩ := hP ∅ X hX ((Set.turingReducible_empty_iff X).2 hXc)
   exact ⟨Y, hY, Set.low_iff_jump_turingReducible.2
     ((Set.turingReducible_jump_jump Set.turingReducible_join_left).trans hlow)⟩
+
+/-- Every problem admitting computable solutions is total. -/
+theorem AdmitsComputableSolutions.isTotal (hP : P.AdmitsComputableSolutions) : P.IsTotal :=
+  fun X hX => let ⟨Y, hY, _⟩ := hP X hX; ⟨Y, hY⟩
 
 /-- Computable solutions are low over every set computing the instance. -/
 theorem AdmitsComputableSolutions.admitsLowSolutions (hP : P.AdmitsComputableSolutions) :

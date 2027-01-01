@@ -12,9 +12,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Compactness.SigmaCompact
-import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Algebra.Module.DualContinuity
+import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # Module topology in coordinates and presentations
@@ -60,7 +60,9 @@ A submodule with a linear retraction carries the module topology as its subspace
 Restriction of scalars along a finite algebra carrying the module topology preserves the
 module topology (`IsModuleTopology.restrictScalars`). No finiteness of the module is needed.
 In a finite module with the module topology, the multiples `I • M` of an open ideal `I` of the
-scalars form an open submodule (`IsModuleTopology.isOpen_smul_top`).
+scalars form an open submodule (`IsModuleTopology.isOpen_smul_top`). In any module with the module
+topology, a submodule over an open subring of the scalars that spans the module is open
+(`IsModuleTopology.isOpen_of_span_eq_top`).
 Over finite index types, matrices with entries in a module with the module topology carry the
 module topology (`IsModuleTopology.instMatrix`).
 
@@ -267,6 +269,55 @@ theorem isOpen_smul_top {R M : Type*} [Ring R] [TopologicalSpace R] [IsTopologic
   rw [show Pi.single i (v i) = v i • Pi.single i (1 : R) by
     rw [← Pi.single_smul, smul_eq_mul, mul_one], map_smul]
   exact Submodule.smul_mem_smul (hv i (Set.mem_univ i)) Submodule.mem_top
+
+open Filter Topology in
+/-- **A spanning submodule over an open subring is open.** Let `S` be an open subring of a ring `R`
+with separately continuous multiplication and continuous addition, and let `M` be an `R`-module
+carrying the module topology. An `S`-submodule of `M` that spans `M` over `R` is open. Neither the
+submodule nor `M` need be finitely generated. For the valuation ring of a field with a valuative
+topology this is `Submodule.isOpen_of_span_eq_top`. -/
+theorem isOpen_of_span_eq_top {R M : Type*} [Ring R] [TopologicalSpace R]
+    [IsSemitopologicalRing R] [AddCommGroup M] [Module R M]
+    [TopologicalSpace M] [IsModuleTopology R M] {S : Subring R} [Module S M] [IsScalarTower S R M]
+    (hS : IsOpen (S : Set R)) {L : Submodule S M} (hL : Submodule.span R (L : Set M) = ⊤) :
+    IsOpen (L : Set M) := by
+  have hM := eq_moduleTopology R M
+  -- Let `τ` be the coarsest topology on `M` for which every `m ↦ r • m`, `r : R`, is continuous
+  -- into the discrete group `M ⧸ L`.
+  let _ : TopologicalSpace (M ⧸ L.toAddSubgroup) := ⊥
+  have : DiscreteTopology (M ⧸ L.toAddSubgroup) := ⟨rfl⟩
+  let f : M →+ (R → M ⧸ L.toAddSubgroup) :=
+    AddMonoidHom.pi fun r ↦ (QuotientAddGroup.mk' L.toAddSubgroup).comp
+      (DistribSMul.toAddMonoidHom M r)
+  let τ : TopologicalSpace M := .induced f inferInstance
+  have : @IsTopologicalAddGroup M τ _ := isTopologicalAddGroup_induced f
+  have hτ : @nhds M τ 0 = ⨅ r : R, 𝓟 {m | r • m ∈ L} := by
+    simp [τ, f, nhds_induced, nhds_pi, Filter.pi, comap_iInf, nhds_discrete,
+      ← principal_singleton, Set.preimage]
+  have hmem {a : R} (ha : a ∈ S) {m : M} (hm : m ∈ L) : a • m ∈ L := by
+    have h := L.smul_mem ⟨a, ha⟩ hm
+    rwa [← smul_one_smul R, Subring.smul_def, smul_eq_mul, mul_one] at h
+  have hmul (r : R) : Tendsto (r * ·) (𝓝 0) (𝓝 0) := by
+    simpa using (continuous_const_mul r).tendsto 0
+  have hid (r : R) : ∀ᶠ m in @nhds M τ 0, r • m ∈ L :=
+    hτ ▸ mem_iInf_of_mem r (mem_principal_self _)
+  -- Scalar multiplication is continuous for `τ`, so the module topology is finer than `τ`.
+  have hsmul : @ContinuousSMul R M _ _ τ := by
+    refine ⟨continuous_of_continuousAt_zero₂ (AddMonoidHom.smul : R →+ M →+ M) ?_
+      (fun a ↦ ?_) fun m ↦ ?_⟩
+    all_goals
+      simp only [ContinuousAt, nhds_prod_eq, map_zero, zero_apply]
+      refine (tendsto_iInf.2 fun r ↦ tendsto_principal.2 ?_).mono_right hτ.ge
+    · filter_upwards [((hmul r).eventually (hS.mem_nhds S.zero_mem)).prod_mk (hid 1)] with x hx
+      simpa [mul_smul] using hmem hx.1 hx.2
+    · simpa [mul_smul] using hid (r * a)
+    · have hm : m ∈ Submodule.span R (L : Set M) := hL ▸ Submodule.mem_top
+      simpa [mul_smul] using
+        (hmul r).eventually (Submodule.eventually_smul_mem_of_mem_span hS hm)
+  have hle : moduleTopology R M ≤ τ := moduleTopology_le R M
+  have hLτ : IsOpen[τ] (L : Set M) :=
+    L.toAddSubgroup.isOpen_of_mem_nhds (g := 0) (by simpa [Filter.Eventually] using hid 1)
+  exact hLτ.mono (hM.trans_le hle)
 
 /-- **A retract carries the module topology.** If a submodule `P` of a module with the module
 topology admits a linear retraction `p : M → P`, then its subspace topology is the module

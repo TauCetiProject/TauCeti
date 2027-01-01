@@ -11,13 +11,16 @@ import TauCeti.Topology.ContinuousMap.Glue.Halves
 /-!
 # Stopping a continuous path
 
-`TauCeti.stopAt a` holds a path constant after time `a`. For fixed `a`, this operation is
-continuous in the compact-open topology by `TauCeti.continuous_stopAt`, and it is jointly
-continuous in the time and the path by `TauCeti.continuous_uncurry_stopAt`. In particular the path
-stopped at `a` tends to the whole path as `a` tends to `1`; for paths in a pseudometric space,
-`TauCeti.dist_stopAt_le_of_dist_symm_le` bounds their distance by the variation, near time `0`, of a
-path that varies at least as much as the reversed path. Stopping commutes with scalar
-multiplication by `TauCeti.stopAt_smul`.
+`TauCeti.stopAt a` holds a path constant after time `a`, for paths on any linearly ordered space of
+times. For fixed `a`, this operation is continuous in the compact-open topology by
+`TauCeti.continuous_stopAt`. For a locally compact space of times, such as `[0, 1]` or `[0, ∞)`, it
+is jointly continuous in the time and the path by `TauCeti.continuous_uncurry_stopAt`. Stopping
+commutes with scalar multiplication by `TauCeti.stopAt_smul`.
+
+The other results are about paths on `[0, 1]`. The path stopped at `a` tends to the whole path as
+`a` tends to `1`; for paths in a pseudometric space, `TauCeti.dist_stopAt_le_of_dist_symm_le` bounds
+their distance by the variation, near time `0`, of a path that varies at least as much as the
+reversed path.
 
 For `a ≥ 1/2`, a path is determined by the path stopped at `a` and by the reversed path stopped at
 `a`, which read it on `[0, a]` and on `[1 - a, 1]`. For paths in a Hausdorff space, this is a closed
@@ -34,63 +37,73 @@ open Filter Set Topology unitInterval
 
 namespace TauCeti
 
-/-- The path `f` **stopped at time `a`**: `t ↦ f (min t a)`. -/
-noncomputable def stopAt {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α)) : C(I, α) :=
+section TimeAxis
+
+variable {T α : Type*} [LinearOrder T] [TopologicalSpace T] [OrderClosedTopology T]
+  [TopologicalSpace α]
+
+/-- The path `f` **stopped at time `a`**: `t ↦ f (min t a)`. The time axis is any linearly ordered
+space, such as `[0, 1]` or `[0, ∞)`. -/
+noncomputable def stopAt (a : T) (f : C(T, α)) : C(T, α) :=
   f.comp ⟨fun t ↦ min t a, continuous_id.min continuous_const⟩
 
+/-- Stopping at time `a` is reparametrizing by `t ↦ min t a`. -/
+theorem stopAt_eq_comp (a : T) (f : C(T, α)) :
+    stopAt a f = f.comp ⟨fun t ↦ min t a, continuous_id.min continuous_const⟩ :=
+  (rfl)
+
 @[simp]
-theorem stopAt_apply {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α)) (t : I) :
-    stopAt a f t = f (min t a) := (rfl)
+theorem stopAt_apply (a : T) (f : C(T, α)) (t : T) : stopAt a f t = f (min t a) := (rfl)
 
 /-- Stopping a path at a fixed time commutes with scalar multiplication. -/
 @[simp]
-theorem stopAt_smul {R α : Type*} [TopologicalSpace α] [SMul R α] [ContinuousConstSMul R α]
-    (a : I) (c : R) (f : C(I, α)) : stopAt a (c • f) = c • stopAt a f := by
+theorem stopAt_smul {R : Type*} [SMul R α] [ContinuousConstSMul R α] (a : T) (c : R)
+    (f : C(T, α)) : stopAt a (c • f) = c • stopAt a f := by
   ext t
   simp
 
 /-- Stopping a constant path does not change it. -/
 @[simp]
-theorem stopAt_const {α : Type*} [TopologicalSpace α] (a : I) (x : α) :
-    stopAt a (.const I x) = .const I x := by
+theorem stopAt_const (a : T) (x : α) : stopAt a (.const T x) = .const T x := by
   ext t
   simp
 
-/-- A path stopped at time `0` is constant. -/
+/-- Stopping a path at time `b` and then at time `a` is stopping it at the earlier of the two
+times. -/
 @[simp]
-theorem stopAt_zero {α : Type*} [TopologicalSpace α] (f : C(I, α)) :
-    stopAt 0 f = .const I (f 0) := by
+theorem stopAt_stopAt (a b : T) (f : C(T, α)) :
+    stopAt a (stopAt b f) = stopAt (min a b) f := by
+  ext t
+  simp [min_assoc]
+
+/-- A path stopped at the first time `0` is constant. -/
+@[simp]
+theorem stopAt_zero [Zero T] [IsBotZeroClass T] (f : C(T, α)) :
+    stopAt 0 f = .const T (f 0) := by
   ext t
   simp
+
+/-- Stopping at a fixed time is continuous for the compact-open topology. -/
+@[fun_prop]
+theorem continuous_stopAt (a : T) : Continuous (stopAt (α := α) a) :=
+  ContinuousMap.continuous_precomp _
+
+/-- The stopped path is jointly continuous in the time and the path, for the compact-open
+topology. -/
+@[fun_prop]
+theorem continuous_uncurry_stopAt [LocallyCompactPair T α] :
+    Continuous fun p : T × C(T, α) ↦ stopAt p.1 p.2 := by
+  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+  simp only [Function.uncurry_def, stopAt_apply]
+  fun_prop
+
+end TimeAxis
 
 /-- A path stopped at time `1` is the whole path. -/
 @[simp]
 theorem stopAt_one {α : Type*} [TopologicalSpace α] (f : C(I, α)) : stopAt 1 f = f := by
   ext t
   simp [le_one']
-
-/-- Stopping a path at time `b` and then at time `a` is stopping it at the earlier of the two
-times. -/
-@[simp]
-theorem stopAt_stopAt {α : Type*} [TopologicalSpace α] (a b : I) (f : C(I, α)) :
-    stopAt a (stopAt b f) = stopAt (min a b) f := by
-  ext t
-  simp [min_assoc]
-
-/-- Stopping at a fixed time is continuous for the compact-open topology. -/
-@[fun_prop]
-theorem continuous_stopAt {α : Type*} [TopologicalSpace α] (a : I) :
-    Continuous (stopAt (α := α) a) :=
-  ContinuousMap.continuous_precomp _
-
-/-- The stopped path is jointly continuous in the time and the path, for the compact-open
-topology. -/
-@[fun_prop]
-theorem continuous_uncurry_stopAt {α : Type*} [TopologicalSpace α] :
-    Continuous fun p : I × C(I, α) ↦ stopAt p.1 p.2 := by
-  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-  simp only [Function.uncurry_def, stopAt_apply]
-  fun_prop
 
 /-- The path stopped at `a` tends to the whole path as `a` tends to `1`. -/
 theorem tendsto_stopAt_nhds_one {α : Type*} [TopologicalSpace α] (f : C(I, α)) :

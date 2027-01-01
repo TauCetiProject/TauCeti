@@ -33,6 +33,8 @@ classical description `ℤ + f 𝒪` of its orders, with `𝔣 = (f)`.
   quadratic algebra has its conjugate in the subalgebra.
 * `Submodule.eq_repr_smul_one_add`: an element of `𝒪` is `c₀ + c₁ θ` in coordinates for a basis
   `1, θ` of `𝒪`.
+* `Submodule.repr_one_mem_colon`: the second coordinate of an element of `M ∩ 𝒪` lies in
+  `(M : 𝒪)` when `M` contains `1`.
 * `Submodule.eq_one_sup_colon_smul`: an `R`-submodule between `R · 1` and `𝒪` is
   `R · 1 + (M : 𝒪) 𝒪`.
 * `Submodule.colon_eq_of_eq_one_sup_smul`: the ideal in such a description is the conductor.
@@ -72,6 +74,21 @@ theorem eq_repr_smul_one_add (b : Module.Basis (Fin 2) R 𝒪) (hb : (b 0 : A) =
   rw [Fin.sum_univ_two] at h
   simpa [hb] using h.symm
 
+/-- In a basis `1, θ` of `𝒪`, the second coordinate of any element of `𝒪` lying in a submodule
+`M` containing `1` belongs to the colon ideal `(M : 𝒪)`. -/
+theorem repr_one_mem_colon (M : Submodule R A) {𝒪 : Submodule R A}
+    (b : Module.Basis (Fin 2) R 𝒪) (hb : (b 0 : A) = 1) (h1 : 1 ≤ M)
+    {m : A} (hm : m ∈ M) (hn : m ∈ 𝒪) :
+    b.repr ⟨m, hn⟩ 1 ∈ M.colon (𝒪 : Set A) := by
+  set c₀ := b.repr ⟨m, hn⟩ 0
+  set c₁ := b.repr ⟨m, hn⟩ 1
+  have hθ : c₁ • (b 1 : A) ∈ M := by
+    have := M.sub_mem hm (M.smul_mem c₀ (one_le.mp h1))
+    rwa [eq_repr_smul_one_add b hb hn, add_sub_cancel_left] at this
+  refine mem_colon.2 fun n hn' => ?_
+  rw [eq_repr_smul_one_add b hb hn', smul_add, smul_comm c₁ (b.repr ⟨n, hn'⟩ 1)]
+  exact M.add_mem (M.smul_mem _ (M.smul_mem _ (one_le.mp h1))) (M.smul_mem _ hθ)
+
 /-- **Every intermediate module of a rank-two order is `R + 𝔣 𝒪`.** Let `𝒪` be an `R`-submodule
 of `A` with a basis whose first vector is `1`. An `R`-submodule `M` with `R · 1 ≤ M ≤ 𝒪` is
 `R · 1 + 𝔣 𝒪` for its conductor `𝔣 = (M : 𝒪) = {r ∈ R | r 𝒪 ⊆ M}`. -/
@@ -79,19 +96,9 @@ theorem eq_one_sup_colon_smul (b : Module.Basis (Fin 2) R 𝒪) (hb : (b 0 : A) 
     (h1 : 1 ≤ M) (hM : M ≤ 𝒪) : M = 1 ⊔ M.colon (𝒪 : Set A) • 𝒪 := by
   have hone (r : R) : r • (1 : A) ∈ (1 : Submodule R A) := smul_mem _ r (one_le.1 le_rfl)
   refine le_antisymm (fun m hm => ?_) (sup_le h1 (smul_le.2 fun r hr n hn => mem_colon.1 hr n hn))
-  -- write `m = c₀ + c₁ θ`; then `c₁ θ = m - c₀ ∈ M`, so `c₁` lies in the conductor
-  have hm' := eq_repr_smul_one_add b hb (hM hm)
-  set c₀ := b.repr ⟨m, hM hm⟩ 0
-  set c₁ := b.repr ⟨m, hM hm⟩ 1
-  have hθ : c₁ • (b 1 : A) ∈ M := by
-    have := M.sub_mem hm (h1 (hone c₀))
-    rwa [hm', add_sub_cancel_left] at this
-  have hcolon : c₁ ∈ M.colon (𝒪 : Set A) := by
-    refine mem_colon.2 fun n hn => ?_
-    rw [eq_repr_smul_one_add b hb hn, smul_add, smul_comm c₁ (b.repr ⟨n, hn⟩ 1)]
-    exact M.add_mem (M.smul_mem _ (h1 (hone _))) (M.smul_mem _ hθ)
-  rw [hm']
-  exact add_mem (mem_sup_left (hone c₀)) (mem_sup_right (smul_mem_smul hcolon (b 1).property))
+  have hcolon := M.repr_one_mem_colon b hb h1 hm (hM hm)
+  rw [eq_repr_smul_one_add b hb (hM hm)]
+  exact add_mem (mem_sup_left (hone _)) (mem_sup_right (smul_mem_smul hcolon (b 1).property))
 
 /-- **The conductor is determined by the order.** Let `𝒪` be an `R`-submodule of `A` with a basis
 whose first vector is `1`. If `M = R · 1 + 𝔣 𝒪` for an ideal `𝔣` of `R`, then `𝔣` is the conductor

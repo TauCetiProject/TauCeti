@@ -7,17 +7,23 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Spectrum.Maximal.Basic
+public import Mathlib.RingTheory.Spectrum.Maximal.Localization
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.RingTheory.Ideal.Nonunits
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
-# Units of a commutative ring with finitely many maximal ideals
+# Units and the maximal ideals of a commutative ring
 
 An element of a commutative ring is a unit exactly when it lies in no maximal ideal. If there are
 only finitely many maximal ideals, that is, if the ring is semilocal, then the Chinese remainder
 theorem glues choices made modulo each of them. So units with prescribed properties can be found by
 working in one residue field at a time.
+
+An integral domain is the intersection of its localizations at the maximal ideals inside its
+fraction field, so a unit of the fraction field comes from the domain exactly when it comes from
+each of these localizations.
 
 ## Main results
 
@@ -26,6 +32,8 @@ working in one residue field at a time.
   maximal ideal separately.
 * `TauCeti.exists_isUnit_and_isUnit_add_iff`: an element of a semilocal commutative ring is a
   difference of two units if and only if it vanishes in every residue field with two elements.
+* `TauCeti.exists_units_map_eq_iff_forall_maximalSpectrum`: a unit of the fraction field of a
+  domain comes from the domain if and only if it comes from its localization at each maximal ideal.
 -/
 
 public section
@@ -75,5 +83,29 @@ theorem exists_isUnit_and_isUnit_add_iff [Finite (MaximalSpectrum A)] {c : A} :
     obtain ⟨y, hy⟩ := exists_ne (0 : A ⧸ m)
     have hd₀ : d ≠ 0 := fun h₀ ↦ hy (by simpa [h₀] using hd y hy)
     exact hd₀ (h ⟨-d, neg_ne_zero.mpr hd₀, fun x hx ↦ eq_neg_of_add_eq_zero_right (hd x hx)⟩)
+
+/-- **Units of a domain are detected at its maximal ideals.** A unit of the fraction field `K` of an
+integral domain `A` comes from a unit of `A` exactly when, for every maximal ideal, it comes from a
+unit of the localization of `A` there, realized inside `K`. -/
+theorem exists_units_map_eq_iff_forall_maximalSpectrum [IsDomain A] {K : Type*} [Field K]
+    [Algebra A K] [IsFractionRing A K] {u : Kˣ} :
+    (∃ a : Aˣ, Units.map (algebraMap A K : A →* K) a = u) ↔
+      ∀ v : MaximalSpectrum A,
+        let B := Localization.subalgebra.ofField K _ v.asIdeal.primeCompl_le_nonZeroDivisors
+        ∃ w : Bˣ, Units.map (algebraMap B K : B →* K) w = u := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨a, rfl⟩ v B
+    refine ⟨Units.map (algebraMap A B : A →* B) a, Units.ext ?_⟩
+    simp only [Units.coe_map, MonoidHom.coe_ofClass, ← IsScalarTower.algebraMap_apply]
+  · choose w hw using h
+    have hA {x : K} (hx : ∀ v : MaximalSpectrum A, x ∈ Localization.subalgebra.ofField K _
+        v.asIdeal.primeCompl_le_nonZeroDivisors) : x ∈ Set.range (algebraMap A K) := by
+      rwa [← Algebra.mem_bot, ← MaximalSpectrum.iInf_localization_eq_bot A K, Algebra.mem_iInf]
+    refine exists_units_map_eq_of_mem_range (IsFractionRing.injective A K)
+      (hA fun v ↦ ?_) (hA fun v ↦ ?_)
+    · rw [← hw v, Units.coe_map, MonoidHom.coe_ofClass, Subalgebra.algebraMap_def]
+      exact (w v).val.property
+    · rw [← hw v, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass, Subalgebra.algebraMap_def]
+      exact (w v)⁻¹.val.property
 
 end TauCeti

@@ -26,10 +26,18 @@ dimension (`TauCeti.IFS.IsAttractor.dimH_le`); its `s`-dimensional Hausdorff mea
 The last bound is the case of the cover of `K` by itself in a bound by every cover: if countably
 many sets `t n`, of any diameters, cover a subset `A` of `K`, then `μH[s] A ≤ ∑ (diam (t n)) ^ s`
 (`TauCeti.IFS.IsAttractor.hausdorffMeasure_le_tsum`). So on subsets of an attractor the Hausdorff
-measure in the dimension `s` does not require covers by small sets. A second consequence of
+measure in the dimension `s` does not require covers by small sets. In particular the part of `K` in
+any set `t` has measure at most `(diam t) ^ s`
+(`TauCeti.IFS.IsAttractor.hausdorffMeasure_inter_le`). A second consequence of
 `∑ i, F.ratio i ^ s = 1` is that the images of `K` under two words neither of which is a prefix of
 the other overlap in a set of `s`-dimensional Hausdorff measure zero
-(`TauCeti.IFS.IsAttractor.hausdorffMeasure_wordMap_image_inter_eq_zero`).
+(`TauCeti.IFS.IsAttractor.hausdorffMeasure_wordMap_image_inter_eq_zero`), in particular its images
+under two distinct maps of the system
+(`TauCeti.IFS.IsAttractor.hausdorffMeasure_image_inter_eq_zero`).
+
+If `∑ i, F.ratio i ^ s < 1`, then the sum is `1` for an exponent smaller than `s`, so the
+`s`-dimensional Hausdorff measure of `K` is zero. So `1 ≤ ∑ i, F.ratio i ^ s` if that measure is not
+zero (`TauCeti.IFS.IsAttractor.one_le_sum_ratio_rpow`).
 
 For the box-counting dimension, the images of `K` under the stopping words at scale `ρ`
 (`TauCeti.IFS.stoppingWords`) cover `K` by sets of diameter at most `ρ · diam K`
@@ -183,6 +191,17 @@ theorem hausdorffMeasure_lt_top (hK : F.IsAttractor K) (hs : ∑ i, F.ratio i ^ 
   (hK.hausdorffMeasure_le hs).trans_lt (ENNReal.rpow_lt_top_of_nonneg
     (NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs) hK.isCompact.isBounded.ediam_ne_top)
 
+/-- If the `s`-dimensional Hausdorff measure of an attractor of a system with finitely many maps is
+not zero, then the `s`-th powers of the ratios add up to at least `1`. -/
+theorem one_le_sum_ratio_rpow (hK : F.IsAttractor K) (h₀ : μH[s] K ≠ 0) :
+    1 ≤ ∑ i, F.ratio i ^ s := by
+  have := hK.nonempty_index
+  by_contra! h
+  obtain ⟨t, ht, -⟩ := NNReal.existsUnique_sum_rpow_eq_one F.ratio_pos F.ratio_lt_one
+  have hts : t < s := (NNReal.strictAnti_sum_rpow F.ratio_pos F.ratio_lt_one).lt_iff_gt.1
+    (h.trans_eq ht.symm)
+  exact (Measure.hausdorffMeasure_zero_or_top hts K).elim h₀ (hK.hausdorffMeasure_lt_top ht).ne
+
 /-- **The Hausdorff measure of a subset of an attractor is bounded by every cover.** Let `K` be an
 attractor of a system with finitely many maps and `∑ i, F.ratio i ^ s = 1`. If countably many sets
 `t n` cover a subset `A` of `K`, then `μH[s] A ≤ ∑ (diam (t n)) ^ s`, the sum over the nonempty
@@ -216,6 +235,17 @@ theorem hausdorffMeasure_le_tsum (hK : F.IsAttractor K) (hs : ∑ i, F.ratio i ^
       simp [ediam_closure]
     _ ≤ (∑' n, ⨆ _ : (t n).Nonempty, ediam (t n) ^ s) + (μH[s] (K \ O) + η) := by gcongr
     _ = _ := by ring
+
+/-- **Mass bound for the Hausdorff measure on an attractor.** If `K` is an attractor of a system
+with finitely many maps and `∑ i, F.ratio i ^ s = 1`, then the part of `K` in any set `t` has
+`s`-dimensional Hausdorff measure at most `(diam t) ^ s`. -/
+theorem hausdorffMeasure_inter_le (hK : F.IsAttractor K) (hs : ∑ i, F.ratio i ^ s = 1) (t : Set X) :
+    μH[s] (t ∩ K) ≤ ediam t ^ s := by
+  -- The single set `t` covers `t ∩ K`.
+  refine (hK.hausdorffMeasure_le_tsum hs inter_subset_right (t := fun _ : Unit ↦ t)
+    (subset_iUnion_of_subset () inter_subset_left)).trans ?_
+  rw [tsum_fintype, Fintype.sum_unique]
+  exact iSup_le fun _ ↦ le_rfl
 
 /-- The images of an attractor under two distinct words of the same length overlap in a null
 set. -/
@@ -281,6 +311,15 @@ theorem hausdorffMeasure_wordMap_image_inter_eq_zero (hK : F.IsAttractor K)
   exact measure_mono_null (inter_subset_inter (hsub v) (hsub w))
     (hK.hausdorffMeasure_wordMap_image_inter_eq_zero_of_length_eq hs (m := m) (by simp [m])
       (by simp [m]) hne)
+
+/-- Let `K` be an attractor of a system with finitely many maps and `∑ i, F.ratio i ^ s = 1`. The
+images of `K` under two distinct maps of the system meet in a set of `s`-dimensional Hausdorff
+measure zero. -/
+theorem hausdorffMeasure_image_inter_eq_zero (hK : F.IsAttractor K)
+    (hs : ∑ i, F.ratio i ^ s = 1) {i j : ι} (hij : i ≠ j) :
+    μH[s] (F i '' K ∩ F j '' K) = 0 := by
+  simpa using hK.hausdorffMeasure_wordMap_image_inter_eq_zero hs (v := [i]) (w := [j])
+    (by simpa using hij) (by simpa using hij.symm)
 
 end HausdorffMeasure
 

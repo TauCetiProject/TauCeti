@@ -33,33 +33,6 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {v : ℝ≥0} {x : ℕ}
 
-private theorem liftDiagram_lowColumns_le (D : AdmissibleData P v x) {j aτ κ : ℕ}
-    (hj : j ≤ 2 ^ D.e) :
-    let r := 3 ^ D.e'
-    let k := r + 1 - 2 ^ D.e
-    (ThetaLift.liftDiagram k (5 * r + 1) j aτ κ (r ^ 8)).rowLen 1 ≤ κ + x ^ 60 := by
-  intro r k
-  have hx : 3 ≤ x := (by decide : 3 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
-  have hx₂ : 3 ≤ x ^ 2 := hx.trans (Nat.le_self_pow (by decide) x)
-  have hr : r ≤ x ^ 7 := calc
-    _ ≤ 3 * x ^ 5 := D.rank_mem.2
-    _ ≤ x ^ 7 := (Nat.mul_le_mul_right (x ^ 5) hx₂).trans_eq (pow_add x 2 5).symm
-  have hc : 2 * j + 3 ≤ x ^ 3 := calc
-    _ ≤ 3 * x := by have := hj.trans D.chainLength_le_cutoff; omega
-    _ ≤ x ^ 3 := (Nat.mul_le_mul_right x hx₂).trans_eq (pow_succ x 2).symm
-  have hslack : (2 * j + 3) * r ^ 8 ≤ x ^ 60 := calc
-    _ ≤ x ^ 3 * (x ^ 7) ^ 8 := Nat.mul_le_mul hc (Nat.pow_le_pow_left hr 8)
-    _ = x ^ 59 := by rw [← pow_mul, ← pow_add]
-    _ ≤ _ := pow_le_pow_right₀ D.x_pos (by decide)
-  by_cases hi : 1 < k + j * (5 * r + 1)
-  · have h := ThetaLift.rowLen_liftDiagram_le (aτ := aτ) (κ := κ) (g := r ^ 8)
-      (⟨1, hi⟩ : Fin (k + j * (5 * r + 1)))
-    simp only [Nat.one_ne_zero, ite_false, zero_add] at h
-    refine h.trans (Nat.add_le_add ?_ hslack)
-    split <;> simp
-  · rw [ThetaLift.rowLen_liftDiagram_eq_zero (Nat.le_of_not_gt hi)]
-    exact Nat.zero_le _
-
 open Classical in
 /-- The total transfer charge per lift at a marked prime fits the unamplified loss per lift,
 plus one low cutoff weight `a / x₁` for each marked inducing place of base class `1`.
@@ -110,7 +83,7 @@ theorem card_mul_transferExponent_add_sum_lowColumns_le
     rw [show (2 : ℝ) * f * a = f * a * 2 by ring]
     gcongr
   · intro σ _
-    refine (Nat.cast_le.mpr (D.liftDiagram_lowColumns_le hj)).trans ?_
+    refine (Nat.cast_le.mpr (D.rowLen_liftDiagram_one_le hj)).trans ?_
     push_cast
     gcongr
     split

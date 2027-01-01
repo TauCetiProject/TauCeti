@@ -26,8 +26,12 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
 
 * `RootPairing.Base.mem_rootSpan_iff_exists_sum_smul_root`: the elements of the span of the roots
   are the linear combinations of the simple roots.
+* `RootPairing.Base.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan`: a simple coroot takes
+  an integer value on a weight that its reflection moves by an element of the root lattice.
 * `RootPairing.Base.rootSpan_addMonoidHom_ext`: an additive map out of the root lattice is
   determined by its values on the simple roots.
+* `RootPairing.Base.apply_ofAdd_root_eq_one`: a homomorphism on the weight space, written
+  multiplicatively, that is trivial on the simple roots is trivial on all roots.
 * `RootPairing.Base.isCrystallographic`: a root pairing which has a base is crystallographic.
 * `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: the roots of `Q` lie in the `ℤ`-span
   of `{Q.root i : i ∈ b.support}`.
@@ -47,6 +51,18 @@ theorem Base.mem_rootSpan_iff_exists_sum_smul_root {ι R S M N : Type*} [CommRin
     Submodule.span_span_of_tower, Submodule.mem_span_image_finset_iff_exists_fun']
   simp only [eq_comm]
 
+/-- **A simple coroot is integral on a weight moved by its reflection inside the root lattice**: if
+`x - sᵢ x = ⟨x, αᵢ^∨⟩ αᵢ` is an integer combination of roots, then `⟨x, αᵢ^∨⟩` is an integer, its
+coefficient on `αᵢ`. -/
+theorem Base.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan {ι R M N : Type*}
+    [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} (b : P.Base) {i : ι} (hi : i ∈ b.support) {x : M}
+    (hx : x - P.reflection i x ∈ P.rootSpan ℤ) : ∃ z : ℤ, P.coroot' i x = z := by
+  rw [reflection_apply, sub_sub_cancel, rootSpan, ← b.span_int_root_support,
+    Set.image_eq_range] at hx
+  simpa only [eq_intCast] using
+    b.linearIndepOn_root.linearIndependent.exists_algebraMap_eq_of_smul_mem_span (i := ⟨i, hi⟩) hx
+
 /-- An additive map out of the root lattice is determined by its values on the simple roots. -/
 theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
@@ -56,22 +72,30 @@ theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCom
     rw [← Submodule.span_int_eq_addSubgroupClosure, b.spanIntRootSupport,
       Submodule.top_toAddSubgroup]) (Set.forall_mem_image.2 h)
 
+/-- A homomorphism on the weight space, written multiplicatively, that is trivial on the simple
+roots is trivial on every root. For a root datum, the homomorphisms to the units of an algebra are
+the points of the torus. -/
+theorem Base.apply_ofAdd_root_eq_one {ι R M N G : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
+    [Monoid G] {t : Multiplicative M →* G}
+    (ht : ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1) (i : ι) : t (.ofAdd (P.root i)) = 1 := by
+  have h : t.toAdditiveRight.comp (P.rootSpan ℤ).subtype.toAddMonoidHom = 0 :=
+    b.rootSpan_addMonoidHom_ext fun i hi ↦ by simp [ht i hi]
+  simpa using DFunLike.congr_fun h (P.rootSpanMem ℤ i)
+
 /-- **A root pairing which has a base is crystallographic**: its pairings `⟨αⱼ, αᵢ^∨⟩` are integers,
 over every commutative ring of scalars. So `[P.IsCrystallographic]` need not be assumed when a base
 is given. -/
 theorem Base.isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
     P.IsCrystallographic := by
-  -- `⟨αⱼ, αᵢ^∨⟩ αᵢ = αⱼ - sᵢ αⱼ` is an integer combination of the simple roots, which are linearly
-  -- independent, so its coefficient is an integer if `αᵢ` is simple.
-  have hsimple : ∀ i ∈ b.support, ∀ j, ∃ z : ℤ, P.pairing j i = z := fun i hi j ↦ by
-    have hmem := sub_mem (b.root_mem_span_int j) (b.root_mem_span_int (P.reflectionPerm i j))
-    rw [root_reflectionPerm, reflection_apply_root, sub_sub_cancel, Set.image_eq_range] at hmem
-    exact LinearIndependent.exists_algebraMap_eq_of_smul_mem_span b.linearIndepOn_root
-      (i := ⟨i, hi⟩) hmem
   refine ⟨fun j i ↦ ?_⟩
+  -- `αⱼ - sₖ αⱼ` is a difference of two roots, so the simple coroots are integral on `αⱼ`.
   obtain ⟨z, hz⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (x := P.root j)
-    (fun k hk ↦ by simpa only [root_coroot'_eq_pairing] using hsimple k hk j) i
+    (fun k hk ↦ b.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan hk <| by
+      rw [← root_reflectionPerm]
+      exact sub_mem (Submodule.subset_span (Set.mem_range_self j))
+        (Submodule.subset_span (Set.mem_range_self _))) i
   exact ⟨z, by rw [algebraMap_int_eq, Int.coe_castRingHom, ← hz, root_coroot'_eq_pairing]⟩
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the

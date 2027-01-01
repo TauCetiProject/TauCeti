@@ -151,7 +151,6 @@ theorem eulerDegree_eq_add_of_shortExact {S : ShortComplex X.Modules} (hS : S.Sh
     [S.X₁.IsFinitePresentation] [S.X₂.IsFinitePresentation] :
     S.X₂.eulerDegree k = S.X₁.eulerDegree k + S.X₃.eulerDegree k := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   have : Module.Finite X.functionField (S.X₂.presheaf.stalk (genericPoint X)) :=
     S.X₂.finite_stalk (genericPoint X)
   have hχ := eulerCharBelow_eq_add k hS 2

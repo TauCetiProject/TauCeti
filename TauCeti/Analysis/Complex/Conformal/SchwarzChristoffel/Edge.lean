@@ -21,7 +21,7 @@ direction `exp (i π ∑_{a i > x} e i)`.  Only prevertices with nonzero exponen
 since a factor with zero exponent is the constant `1`.
 
 The obstacle is that the principal power is cut along the negative reals, so the integrand itself
-is discontinuous across the part of the real axis to the left of a prevertex.  It is only the
+can be discontinuous across the part of the real axis to the left of a prevertex.  It is only the
 branch that is wrong: replacing the factor `(z - a i) ^ (e i)` by `(a i - z) ^ (e i)` for every
 prevertex lying to the right of a reference point `c` produces
 `schwarzChristoffelContinuedIntegrand`, which differs from the integrand on the upper half-plane
@@ -30,8 +30,9 @@ be the left endpoint of a prevertex-free interval, is holomorphic on the whole v
 interval cuts out.  On the interval itself it is real and positive, since every factor is then a
 positive real raised to a real power.
 
-Integrating the continued integrand over the disc whose diameter is the interval — a disc which
-lies in the strip, so Morera's theorem for a disc supplies a primitive there — gives a holomorphic
+Integrating the continued integrand, multiplied by that unimodular constant, over the disc whose
+diameter is the interval — a disc which lies in the strip, so Morera's theorem for a disc supplies
+a primitive there — gives a holomorphic
 function agreeing with the Schwarz--Christoffel primitive up to an additive constant on the upper
 half of the disc.  Its restriction to the interval is therefore the continuous boundary extension,
 and the fundamental theorem of calculus writes an increment of it as a real multiple of the
@@ -221,8 +222,9 @@ exponent strictly between them -- the Schwarz--Christoffel edge angle at `p` min
 at `q` is exactly `π` times the total exponent carried by `q`; equivalently, moving from left to
 right changes the edge angle by `-π` times that total.  For the classical choice
 `e i = α i / π - 1`, every index `i` with `a i = q` contributes the exterior angle `π - α i` to
-that left-to-right change, which is therefore the sum of those contributions and equals a single
-exterior angle exactly when one index sits at `q`. -/
+that left-to-right change, which is therefore the sum of those contributions.  It is a single
+exterior angle when one index sits at `q`; with several indices at `q` the contributions add, and
+those of opposite sign can cancel. -/
 theorem schwarzChristoffelEdgeAngle_sub_eq_pi_mul_exponent_sum_of_adjacent (a e : ι → ℝ)
     {p q : ℝ} (hpq : p < q) (ha : ∀ i, e i ≠ 0 → a i ∉ Ioo p q) :
     schwarzChristoffelEdgeAngle a e p - schwarzChristoffelEdgeAngle a e q =
@@ -240,8 +242,10 @@ theorem schwarzChristoffelEdgeAngle_sub_eq_pi_mul_exponent_sum_of_adjacent (a e 
     by_contra hei
     exact ha i hei ⟨hi.1, hi.2.lt_of_ne hiq⟩
 
-/-- On the upper half-plane the Schwarz--Christoffel integrand is its continuation across any real
-reference point, times the unimodular constant with argument the edge angle there. -/
+/-- On the upper half-plane the Schwarz--Christoffel integrand is
+`schwarzChristoffelContinuedIntegrand` at any real reference point `c`, times the unimodular
+constant with argument the edge angle at `c`.  The point `c` may be a prevertex; the identity is
+only about the upper half-plane and says nothing about holomorphy at `c`. -/
 theorem schwarzChristoffelIntegrand_eq_exp_mul_continued (a e : ι → ℝ) (c : ℝ) {z : ℂ}
     (hz : z ∈ upperHalfPlaneSet) :
     schwarzChristoffelIntegrand a e z =
@@ -283,9 +287,10 @@ theorem differentiableAt_schwarzChristoffelContinuedIntegrand (a e : ι → ℝ)
       exact ((differentiableAt_const _).sub differentiableAt_id).cpow_const
         (by simpa [h] using hz i he)
 
-/-- The Schwarz--Christoffel integrand continued across the left endpoint of an interval free of
-prevertices with nonzero exponent is holomorphic on the whole vertical strip over that
-interval. -/
+/-- For an open interval free of prevertices with nonzero exponent, the continued
+Schwarz--Christoffel integrand with reference point the left endpoint is holomorphic on the whole
+open vertical strip over that interval.  The endpoint itself may be a prevertex, and then nothing
+is claimed there. -/
 theorem differentiableOn_schwarzChristoffelContinuedIntegrand (a e : ι → ℝ) {p q : ℝ}
     (ha : ∀ i, e i ≠ 0 → a i ∉ Ioo p q) :
     DifferentiableOn ℂ (schwarzChristoffelContinuedIntegrand a e p) {z : ℂ | z.re ∈ Ioo p q} := by

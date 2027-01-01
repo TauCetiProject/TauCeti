@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic
+import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Transitive
@@ -678,10 +679,9 @@ private theorem image_base :
     aImage 30368 = 30368 ∧ wordImage conjOne 30368 = 30368 ∧ wordImage conjTwo 30368 = 30368 := by
   decide +kernel
 
-/- The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`. As in
-`TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic`, the statement about all
-the points is therefore checked for the point `207 * q + r` with `q : Fin 153` and `r : Fin 207`,
-and transported along `finProdFinEquiv`. -/
+/- The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`. The
+statement about all the points is therefore checked for the point `207 * q + r` with `q : Fin 153`
+and `r : Fin 207`, and transported along `finProdFinEquiv`. -/
 /-- The finite check: every point other than `30368` and the representative of its set is mapped
 by one of the three involutions to a point of the same set with a smaller key. -/
 private theorem keyLT_image : ∀ x : Fin 31671, x = 30368 ∨ x = orbitLabelRep (orbitLabel x) ∨

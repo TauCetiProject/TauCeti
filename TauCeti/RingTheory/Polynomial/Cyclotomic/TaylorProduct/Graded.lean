@@ -70,7 +70,7 @@ variable {R : Type*} [CommRing R]
 theorem single_monomial_mem_weightIdeal {N : ℕ} {m : ℕ+} {k : ℕ} (hk : N ≤ (m : ℕ) * (k + 1))
     (c : AdjoinRoot (cyclotomic (m : ℕ) R)) :
     Pi.single m (PowerSeries.monomial k c) ∈ weightIdeal R N := by
-  refine mem_weightIdeal_iff_coeff_eq_zero.2 fun m' j hj ↦ ?_
+  refine PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m' j hj ↦ ?_
   rcases eq_or_ne m' m with rfl | hm
   · rw [Pi.single_eq_same, PowerSeries.coeff_monomial, ite_eq_right]
     rintro rfl
@@ -98,12 +98,13 @@ theorem exists_mem_weightIdeal_weightCoeff_eq {N : ℕ}
     ∃ x ∈ weightIdeal R N, weightCoeff N x = v := by
   classical
   refine ⟨fun m ↦ if h : (m : ℕ) ∣ N then PowerSeries.monomial (N / m - 1) (v ⟨m, h⟩) else 0,
-    mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ ?_, funext fun m ↦ by simp [m.property]⟩
+    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ ?_,
+    funext fun m ↦ by simp [m.property]⟩
   split_ifs with hm
   · -- The order-`m` component is a monomial of weight `m (N / m) = N`.
     have hN : N ≤ (m : ℕ) * (N / m - 1 + 1) :=
       (Nat.mul_div_cancel' hm).symm.le.trans (Nat.mul_le_mul_left _ (by omega))
-    simpa using mem_weightIdeal_iff_coeff_eq_zero.1
+    simpa using PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1
       (single_monomial_mem_weightIdeal hN (v ⟨m, hm⟩)) m k hk
   · exact map_zero _
 
@@ -122,7 +123,7 @@ variable {N : ℕ} [NeZero N]
 vanish. -/
 theorem mem_weightIdeal_add_one_iff {x : TaylorProduct R} (hx : x ∈ weightIdeal R N) :
     x ∈ weightIdeal R (N + 1) ↔ weightCoeff N x = 0 := by
-  rw [mem_weightIdeal_iff_coeff_eq_zero] at hx ⊢
+  rw [PowerSeries.mem_weightIdeal_iff_coeff_eq_zero] at hx ⊢
   refine ⟨fun h ↦ funext fun m ↦ h _ _ ?_, fun h m k hk ↦ ?_⟩
   · exact ((Nat.mul_add_one_eq_iff (NeZero.ne N)).2 ⟨m.property, rfl⟩).trans_lt N.lt_succ_self
   · rcases (Nat.lt_succ_iff.1 hk).lt_or_eq with hlt | heq
@@ -168,7 +169,8 @@ theorem finrank_graded [Nontrivial R] (N : ℕ) :
         N := by
   rcases eq_or_ne N 0 with rfl | hN
   · -- `P_{R,1}` is the whole product, so the graded piece at `0` is zero.
-    rw [zero_add, weightIdeal_one, Submodule.comap_top]
+    unfold weightIdeal
+    rw [zero_add, PowerSeries.weightIdeal_one, Submodule.comap_top]
     exact Module.finrank_zero_of_subsingleton
   have : NeZero N := ⟨hN⟩
   rw [(gradedEquiv R N).finrank_eq, Module.finrank_pi_fintype]

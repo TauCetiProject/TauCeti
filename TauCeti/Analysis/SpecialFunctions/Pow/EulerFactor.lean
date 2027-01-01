@@ -123,30 +123,44 @@ theorem one_add_natCast_cpow_neg_ne_zero (n : ℕ) {s : ℂ} (hs : s.re ≠ 0) :
       (q := ((n + 1 + 1 : ℕ) : ℝ)) (a := -1) (by norm_cast; lia) (by simp) ?_)
     rwa [neg_one_mul, sub_neg_eq_add, Complex.ofReal_natCast]
 
+/-- On any closed half-plane inside the right half-plane, the logarithmic derivative
+of a weighted Euler factor is controlled by the smallest allowed base `b`. -/
+theorem norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le_div {b q σ : ℝ} (hb : 1 < b)
+    (hq : b ≤ q) {a s : ℂ} (ha : ‖a‖ ≤ 1) (hσ : 0 < σ) (hs : σ ≤ s.re) :
+    ‖logDeriv (fun z : ℂ ↦ 1 - a * (q : ℂ) ^ (-z)) s‖ ≤ Real.log q / (b ^ σ - 1) := by
+  have hq1 := hb.trans_le hq
+  have hq0 := zero_lt_one.trans hq1
+  have hlog := Real.log_nonneg hq1.le
+  have hpow := Real.one_lt_rpow hb hσ
+  let w := a * (q : ℂ) ^ (-s)
+  have hw : ‖w‖ * b ^ σ ≤ 1 := by
+    have hbase : b ^ σ ≤ q ^ s.re :=
+      (Real.rpow_le_rpow (by linarith) hq hσ.le).trans
+        (Real.rpow_le_rpow_of_exponent_le hq1.le hs)
+    dsimp only [w]
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hq0, neg_re, Real.rpow_neg hq0.le,
+      ← div_eq_mul_inv, div_mul_eq_mul_div]
+    apply (div_le_one (by positivity)).mpr
+    exact (mul_le_of_le_one_left (by positivity) ha).trans hbase
+  have hden : ‖w‖ * (b ^ σ - 1) ≤ ‖1 - w‖ := by
+    rw [mul_sub, mul_one]
+    have ht := norm_sub_norm_le (1 : ℂ) w
+    rw [norm_one] at ht
+    exact (sub_le_sub hw le_rfl).trans ht
+  rw [logDeriv_one_sub_mul_cpow_neg, norm_div, norm_mul, ← ofReal_log hq0.le,
+    Complex.norm_of_nonneg hlog]
+  refine div_le_of_le_mul₀ (norm_nonneg _) (div_nonneg hlog (by linarith)) ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith : 0 < b ^ σ - 1), mul_comm _ (Real.log q),
+    mul_assoc]
+  exact mul_le_mul_of_nonneg_left hden hlog
+
 /-- For base at least two and real part at least one, the factor logarithmic derivative has norm
 at most the logarithm of its base. -/
 theorem norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le {q : ℝ} (hq : 2 ≤ q)
     {a s : ℂ} (ha : ‖a‖ ≤ 1) (hs : 1 ≤ s.re) :
     ‖logDeriv (fun z : ℂ ↦ 1 - a * (q : ℂ) ^ (-z)) s‖ ≤ Real.log q := by
-  have hq0 : 0 < q := by linarith
-  have hlog : ‖log (q : ℂ)‖ = Real.log q := by
-    rw [← ofReal_log hq0.le, norm_real, Real.norm_eq_abs,
-      abs_of_nonneg (Real.log_nonneg (by linarith))]
-  have hpow : ‖(q : ℂ) ^ (-s)‖ ≤ 1 / 2 := by
-    rw [norm_cpow_eq_rpow_re_of_pos hq0, neg_re]
-    exact Real.rpow_neg_le_half hq hs
-  have hterm : ‖a * (q : ℂ) ^ (-s)‖ ≤ 1 / 2 := by
-    rw [norm_mul]
-    exact (mul_le_mul_of_nonneg_right ha (norm_nonneg _)).trans (by simpa using hpow)
-  have hden : (1 / 2 : ℝ) ≤ ‖1 - a * (q : ℂ) ^ (-s)‖ := by
-    have ht := norm_sub_norm_le (1 : ℂ) (a * (q : ℂ) ^ (-s))
-    rw [norm_one] at ht
-    linarith
-  rw [logDeriv_one_sub_mul_cpow_neg, norm_div, norm_mul, hlog]
-  apply (div_le_iff₀ (by linarith : 0 < ‖1 - a * (q : ℂ) ^ (-s)‖)).mpr
-  have hlog0 : 0 ≤ Real.log q := Real.log_nonneg (by linarith)
-  nlinarith [mul_le_mul_of_nonneg_right hterm hlog0,
-    mul_le_mul_of_nonneg_left hden hlog0]
+  simpa [show (2 : ℝ) - 1 = 1 by norm_num] using
+    norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le_div one_lt_two hq ha zero_lt_one hs
 
 /-- For a real `q ≥ 2`, `‖w‖ ≤ 1` and `0 ≤ y ≤ q ^ n`, the tail
 `y (w / q) ^ n / (1 - w / q)` of `y` times the geometric series of `w / q` is at most `2`
