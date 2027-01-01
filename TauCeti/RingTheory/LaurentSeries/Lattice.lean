@@ -81,7 +81,7 @@ topology.
   into `U_{a - i}(V)`, and `TauCeti.LaurentSeries.derivative_mem_lattice` is the case `i = 1`.
 * `TauCeti.LaurentSeries.sub_sum_single_mem_lattice`: a series in `U_a(V)` agrees with its
   truncation at the exponents `[a, b)` modulo `U_b(V)`;
-  `HahnModule.sub_sum_single_mem_lattice` is the version on `HahnModule ℤ R V`.
+  `TauCeti.HahnModule.sub_sum_single_mem_lattice` is the version on `HahnModule ℤ R V`.
 * `TauCeti.LaurentSeries.truncLT_eq_zero_of_mem_lattice`,
   `TauCeti.LaurentSeries.sub_truncLT_mem_lattice`: the part of a series with exponents below `a`.
 * `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`,
@@ -773,6 +773,12 @@ theorem single_smul_mem_lattice_iff {R V : Type*} [Semiring R] [AddCommMonoid V]
     rw [hc]
     exact h (n - k) (by omega)
 
+end HahnModule
+
+namespace TauCeti.HahnModule
+
+open _root_.HahnModule
+
 /-- A series in `U_c(V)` agrees with its finite truncation at the exponents `[c, a)` modulo
 `U_a(V)`. This is `TauCeti.LaurentSeries.sub_sum_single_mem_lattice` on `HahnModule ℤ R V`. -/
 theorem sub_sum_single_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
@@ -782,12 +788,6 @@ theorem sub_sum_single_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [
   simpa only [← of_symm_mem_lattice_iff, ← ofLinearEquiv_symm_apply, ← ofLinearEquiv_apply,
     map_sub, map_sum, LinearEquiv.symm_apply_apply] using
     TauCeti.LaurentSeries.sub_sum_single_mem_lattice ((of_symm_mem_lattice_iff R V).2 hf) a
-
-end HahnModule
-
-namespace TauCeti.HahnModule
-
-open _root_.HahnModule
 
 section Topology
 

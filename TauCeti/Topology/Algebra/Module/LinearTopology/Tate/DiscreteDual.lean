@@ -86,8 +86,10 @@ noncomputable instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A 
     Module A (DiscreteDual R Q) :=
   inferInstanceAs (Module A (Module.Dual R Q))
 
-instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R]
-    [IsScalarTower A R R] : IsScalarTower A R (DiscreteDual R Q) :=
+instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R] :
+    IsScalarTower A R (DiscreteDual R Q) :=
+  have := SMulCommClass.symm R A R
+  have := IsScalarTower.of_commMonoid A R
   inferInstanceAs (IsScalarTower A R (Module.Dual R Q))
 
 instance : FunLike (DiscreteDual R Q) Q R :=
