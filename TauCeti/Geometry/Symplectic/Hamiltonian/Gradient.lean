@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 
 /-!
 # Hamiltonian vector fields and gradients for compatible metrics
@@ -31,6 +32,10 @@ This is the identity behind the comparison of Floer theory for a small autonomou
 Morse theory: the Floer equation `∂_s u + J (∂_t u - X_H(u)) = 0` for maps independent of `t`
 becomes the gradient equation `∂_s u = ∇H(u)` for the metric `g_J`.
 
+For a smooth almost complex structure `J` on `M`, with no compatibility assumed, the field `J X_f`
+of a `C^(n+1)` function `f` is `C^n`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_apply_hamiltonianVectorField`).
+
 ## References
 
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford (2017),
@@ -48,8 +53,20 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  {σ : SmoothTwoForm I M} {x : M} {J : AlmostComplexStructure (TangentSpace I x)}
+  [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
+
+/-- **Regularity of `J X_f`.** For a nondegenerate two-form and a smooth almost complex structure
+`J` on a finite-dimensional manifold, the vector field `J X_f` of a `C^(n+1)` function `f` is `C^n`,
+for `n ≤ ∞`. No relation between `J` and the two-form is needed. -/
+theorem contMDiff_apply_hamiltonianVectorField (h : σ.IsNondegenerate)
+    (J : SmoothAlmostComplexStructure I M) {n : ℕ∞ω} (hn : n ≤ ∞) {f : M → ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) (n + 1) f) :
+    ContMDiff I I.tangent n (T% fun x ↦ J x (σ.hamiltonianVectorField f x)) :=
+  have : ENat.LEInfty n := ⟨hn⟩
+  J.contMDiff_apply (b := id) (h.contMDiff_hamiltonianVectorField hn hf)
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {x : M} {J : AlmostComplexStructure (TangentSpace I x)}
 
 /-- **`J X_f` is the gradient of `f`.** If the metric at `x` is `g(u, v) = σ(u, J v)`, then
 `J X_f(x)` is the gradient of `f` at `x`. -/

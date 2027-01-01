@@ -42,6 +42,8 @@ through the antipode to obtain the right Noetherian statement.
 
 ## Main results
 
+* `TauCeti.UniversalEnvelopingAlgebra.fg_pbwFiltration`: the steps of the PBW filtration are
+  finitely generated if `L` is finite as a module.
 * `TauCeti.UniversalEnvelopingAlgebra.instIsNoetherianRingPBWAssociatedGraded`: the PBW associated
   graded is Noetherian, being a quotient of the symmetric algebra.
 * `TauCeti.UniversalEnvelopingAlgebra.isNoetherianRing_of_isNoetherianRing_pbwAssociatedGraded`:
@@ -73,6 +75,11 @@ variable (R : Type u) (L : Type v) [CommRing R] [LieRing L] [LieAlgebra R L]
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra R L
+
+/-- If `L` is finite as a module, then so is every step of the PBW filtration of `U(L)`. -/
+theorem fg_pbwFiltration [Module.Finite R L] (k : ℕ) : (pbwFiltration R L k).FG := by
+  rw [pbwFiltration_def]
+  exact TauCeti.Algebra.fg_wordFiltration (Submodule.fg_range _) k
 
 /-- **The PBW associated graded of a module-finite Lie algebra over a Noetherian ring is
 Noetherian**: it is a quotient of the symmetric algebra `Sym(L)` by

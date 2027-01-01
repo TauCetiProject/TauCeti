@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Group
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Completeness of the weak Whitney topology on a manifold
@@ -45,6 +48,9 @@ within-set derivatives. Analytic regularity is excluded.
   `C^r` map.
 * `ContMDiffMap.completeSpace_manifoldWeakWhitney`: the weak Whitney space of vector-valued `C^r`
   maps is complete.
+* `LinearMap.continuous_of_forall_continuous_contMDiffMap_apply`: a linear map from a Fréchet
+  space to this space is continuous as soon as all point evaluations of its values are. This is the
+  closed graph theorem.
 
 ## References
 
@@ -175,5 +181,22 @@ theorem completeSpace_manifoldWeakWhitney [CompleteSpace F] {n : ℕ∞ω} [IsMa
     ContinuousMap.ext fun z ↦ (hh x m hm z).trans (hq x m hm z)
   rw [hlim]
   exact hg x m hm
+
+/-- **Automatic continuity.** Let `L` be a linear map from a Fréchet space `V`, or more generally a
+complete metrizable topological vector space, to the `C^n` functions on a `σ`-compact manifold with
+values in a Banach space, for finite or smooth regularity `n`. If `v ↦ L v x` is continuous for
+every point `x`, then `L` is continuous for the weak Whitney topology. -/
+theorem _root_.LinearMap.continuous_of_forall_continuous_contMDiffMap_apply
+    [SigmaCompactSpace M] [CompleteSpace F] {n : ℕ∞ω} [IsManifold I n M] [ENat.LEInfty n]
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V] [UniformSpace V] [IsUniformAddGroup V]
+    [CompleteSpace V] [(𝓝 (0 : V)).IsCountablyGenerated] [T0Space V] [ContinuousSMul 𝕜 V]
+    (L : V →ₗ[𝕜] C^n⟮I, M; 𝓘(𝕜, F), F⟯)
+    (hL : ∀ x, Continuous fun v ↦ L v x) : Continuous L := by
+  let _ : UniformSpace C^n⟮I, M; 𝓘(𝕜, F), F⟯ := IsTopologicalAddGroup.rightUniformSpace _
+  have : IsUniformAddGroup C^n⟮I, M; 𝓘(𝕜, F), F⟯ := isUniformAddGroup_of_addCommGroup
+  have : CompleteSpace C^n⟮I, M; 𝓘(𝕜, F), F⟯ := completeSpace_manifoldWeakWhitney
+  have := metrizableSpace_manifoldWeakWhitney_of_sigmaCompact (I := I) (M := M) (F := F) (n := n)
+  exact L.continuous_of_injective_comp_eq (continuous_pi hL)
+    (continuous_pi continuous_eval_const_manifoldWeakWhitney) DFunLike.coe_injective fun _ ↦ rfl
 
 end ContMDiffMap
