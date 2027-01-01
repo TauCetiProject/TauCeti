@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.QuadraticForm.Dual
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
-# The hyperbolic plane
+# Hyperbolic planes and hyperbolic frames
 
 The hyperbolic plane over a commutative ring in which two is invertible is the diagonal quadratic
 form `⟨1, -1⟩`. It is nondegenerate, represents every scalar, and is isometric to the `xy`-form
@@ -29,6 +29,18 @@ iterating it splits off hyperbolic planes until the remaining part is anisotropi
 statement that such a form is universal is
 `QuadraticMap.represents_of_nondegenerate_of_not_anisotropic`, which needs no finiteness
 hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Representation.lean`.
+
+Several hyperbolic planes at once are handled by hyperbolic frames. A hyperbolic frame of rank `a`
+of an injective isometry `j : W → X` is a family of isotropic vectors `u₁, …, u_a`, `v₁, …, v_a`
+of `X`, with `uᵢ` and `vₖ` paired by the Kronecker delta under the associated bilinear form,
+orthogonal to the image of `j` and spanning `X` together with it. It presents `X` as the
+orthogonal sum `H^a ⊥ W`: the span of the frame is a complement of the image of `W`
+(`TauCeti.OrthogonalHyperbolicFrame.isCompl_span_range`), so that `dim X = dim W + 2a`
+(`TauCeti.OrthogonalHyperbolicFrame.finrank_eq`), and every `W` has such a frame in the model
+`(Dual (Fin a → R) × (Fin a → R)) × W` (`TauCeti.OrthogonalHyperbolicFrame.standard`). Hyperbolic
+frames are the ambient-space input for Bessel data: the ambient Bessel datum of a framed
+orthogonal relevant pair, `TauCeti.OrthogonalRelevantFrame.ambientFrame` in
+`TauCeti/LinearAlgebra/QuadraticForm/BesselDatum/Ambient.lean`, is built from one.
 
 ## Main definitions
 
