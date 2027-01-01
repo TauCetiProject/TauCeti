@@ -241,4 +241,16 @@ theorem two_mul_finrank_quotient_cuspFormSubmodule_le_card_cuspOrbit :
   rw [(Submodule.quotientEquivOfIsCompl _ V hV).finrank_eq]
   exact two_mul_finrank_le_card_cuspOrbit_of_disjoint H hV.symm.disjoint
 
+variable (H) in
+/-- The quotient of the weight-one modular forms by the cusp forms has dimension at most half
+the number of regular cusps of `H`. -/
+theorem two_mul_finrank_quotient_cuspFormSubmodule_le_card_isRegular_cuspOrbit :
+    2 * Module.finrank ℂ
+        (ModularForm (H.map (mapGL ℝ)) 1 ⧸ cuspFormSubmodule (H.map (mapGL ℝ)) 1) ≤
+      Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
+        C.IsRegular (H.map (map (Int.castRingHom ℝ)))} := by
+  obtain ⟨V, hV⟩ := (cuspFormSubmodule (H.map (mapGL ℝ)) 1).exists_isCompl
+  rw [(Submodule.quotientEquivOfIsCompl _ V hV).finrank_eq]
+  exact two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint hV.symm.disjoint
+
 end TauCeti.ModularForm
