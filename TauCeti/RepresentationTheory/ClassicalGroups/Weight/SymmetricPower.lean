@@ -128,13 +128,8 @@ theorem symPowerRep_permutationGL_apply_basis (σ : Equiv.Perm (Fin n)) (s : Sym
       Pi.basisFun k (Fin n) (σ i) := by
     ext j
     simp [Pi.single_apply, Equiv.symm_apply_eq]
-  obtain ⟨f, rfl⟩ := Sym.ofFn_surjective s
-  have hmap : (Sym.ofFn f).map σ = Sym.ofFn (σ ∘ f) := Sym.coe_injective <| by
-    simp [Sym.coe_ofFn]
-  rw [hmap, Module.Basis.symmetricPower_apply, Module.Basis.symmetricPower_apply,
-    SymmetricPower.tprodOfSym_ofFn, SymmetricPower.tprodOfSym_ofFn,
-    Representation.symmetricPower_apply_tprod]
-  simp only [hstd, Function.comp_apply]
+  rw [Representation.symmetricPower_apply]
+  exact (Pi.basisFun k (Fin n)).map_symmetricPower_apply_eq_symmetricPower_map _ _ σ hstd s
 
 section CommRing
 

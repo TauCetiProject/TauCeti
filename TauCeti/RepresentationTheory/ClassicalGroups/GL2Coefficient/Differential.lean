@@ -40,19 +40,29 @@ namespace TauCeti
 
 variable {a b : ℤ}
 
-/-- The off-diagonal matrix units act on `V_(a,b)` through the factor `Sym^{a-b}(Std)`. -/
+/-- The off-diagonal matrix units act on `V_(a,b)` through the factor `Sym^{a-b}(Std)`, so their
+action on the monomial basis can be read off from that of `X p ∂q` on binary monomials. -/
 private theorem differential_single_gl2CoefficientBasis
     (h : IsRationalRep (gl2CoefficientRep ℂ a b)) {p q : Fin 2} (hpq : p ≠ q)
-    (i : Fin ((a - b).toNat + 1)) :
+    {i j : Fin ((a - b).toNat + 1)} {c : ℂ}
+    (hc : polynomialOperator ℂ p q (polynomialMonomial ℂ (a - b).toNat ((a - b).toNat - i)) =
+      c • polynomialMonomial ℂ (a - b).toNat ((a - b).toNat - j)) :
     h.differential (Matrix.single p q 1) (gl2CoefficientBasis ℂ a b i) =
-      (isPolynomialRep_symPowerRep 2 (a - b).toNat).isRationalRep.differential
-        (Matrix.single p q 1)
-        ((Pi.basisFun ℂ (Fin 2)).symmetricPower _ ((symFinTwoEquiv _).symm i)) ⊗ₜ 1 := by
+      c • gl2CoefficientBasis ℂ a b j := by
   have hdet : (isRationalRep_detPowerRep (n := 2) b).differential (Matrix.single p q 1) 1 = 0 :=
     IsRationalRep.differential_single_apply_eq_zero _ hpq fun c ↦ by simp
-  rw [gl2CoefficientBasis_apply, IsRationalRep.differential_tprod_tmul
-    (isPolynomialRep_symPowerRep 2 _).isRationalRep (isRationalRep_detPowerRep b), hdet,
-    TensorProduct.tmul_zero, add_zero]
+  have hsym : (isPolynomialRep_symPowerRep 2 (a - b).toNat).isRationalRep.differential
+      (Matrix.single p q 1)
+      ((Pi.basisFun ℂ (Fin 2)).symmetricPower _ ((symFinTwoEquiv _).symm i)) =
+        c • (Pi.basisFun ℂ (Fin 2)).symmetricPower _ ((symFinTwoEquiv _).symm j) := by
+    apply EquivLike.injective (symPowerRepEquivPolynomialRep ℂ 2 (a - b).toNat)
+    ext : 1
+    simpa only [map_smul, Submodule.coe_smul,
+      coe_symPowerRepEquivPolynomialRep_differential_single,
+      coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun_symFinTwoEquiv_symm] using hc
+  rw [gl2CoefficientBasis_apply, gl2CoefficientBasis_apply, IsRationalRep.differential_tprod_tmul
+    (isPolynomialRep_symPowerRep 2 _).isRationalRep (isRationalRep_detPowerRep b), hdet, hsym,
+    TensorProduct.tmul_zero, add_zero, TensorProduct.smul_tmul']
 
 /-- **The raising operator on the monomial basis**: `E₁₂` sends `x^i y^{d-i} ⊗ 1` to
 `(d - i) x^{i+1} y^{d-i-1} ⊗ 1`, where `d = a - b`. At `i = d` the coefficient vanishes. -/
@@ -60,15 +70,8 @@ theorem differential_single_zero_one_gl2CoefficientBasis
     (h : IsRationalRep (gl2CoefficientRep ℂ a b)) (i : Fin ((a - b).toNat + 1)) :
     h.differential (Matrix.single 0 1 1) (gl2CoefficientBasis ℂ a b i) =
       (((a - b).toNat - i : ℕ) : ℂ) • gl2CoefficientBasis ℂ a b (i + 1) := by
-  rw [differential_single_gl2CoefficientBasis h (by decide), gl2CoefficientBasis_apply,
-    TensorProduct.smul_tmul']
-  congr 1
-  apply EquivLike.injective (symPowerRepEquivPolynomialRep ℂ 2 (a - b).toNat)
-  ext : 1
-  rw [map_smul, Submodule.coe_smul, coe_symPowerRepEquivPolynomialRep_differential_single,
-    coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm,
-    coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm,
-    polynomialOperator_zero_one_polynomialMonomial (Nat.sub_le _ _)]
+  refine differential_single_gl2CoefficientBasis h (by decide) ?_
+  rw [polynomialOperator_zero_one_polynomialMonomial (Nat.sub_le _ _)]
   rcases i.is_le.eq_or_lt with hi | hi
   · simp [hi]
   · rw [Fin.val_add_one_of_lt (Fin.lt_def.2 hi), Nat.sub_sub]
@@ -79,15 +82,8 @@ theorem differential_single_one_zero_gl2CoefficientBasis
     (h : IsRationalRep (gl2CoefficientRep ℂ a b)) (i : Fin ((a - b).toNat + 1)) :
     h.differential (Matrix.single 1 0 1) (gl2CoefficientBasis ℂ a b i) =
       ((i : ℕ) : ℂ) • gl2CoefficientBasis ℂ a b (i - 1) := by
-  rw [differential_single_gl2CoefficientBasis h (by decide), gl2CoefficientBasis_apply,
-    TensorProduct.smul_tmul']
-  congr 1
-  apply EquivLike.injective (symPowerRepEquivPolynomialRep ℂ 2 (a - b).toNat)
-  ext : 1
-  rw [map_smul, Submodule.coe_smul, coe_symPowerRepEquivPolynomialRep_differential_single,
-    coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm,
-    coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm,
-    polynomialOperator_one_zero_polynomialMonomial, Nat.sub_sub_self i.is_le]
+  refine differential_single_gl2CoefficientBasis h (by decide) ?_
+  rw [polynomialOperator_one_zero_polynomialMonomial, Nat.sub_sub_self i.is_le]
   rcases eq_or_ne i 0 with rfl | hi
   · simp
   · have hi' : (i : ℕ) ≠ 0 := Fin.val_ne_zero_iff.2 hi

@@ -34,8 +34,9 @@ homomorphism `f : R → S` maps the matrix of `g` on `Symᵈ(Rⁿ)` to the matri
 
 * `TauCeti.coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun`: the basis vector at `s`
   multiplies out to the monomial with exponent vector `Multiset.toFinsupp s`.
-* `TauCeti.coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm`: in two variables, the
-  basis vector with `i` entries `0` multiplies out to the binary monomial `x ^ i * y ^ (d - i)`.
+* `TauCeti.coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun_symFinTwoEquiv_symm`: in two
+  variables, the basis vector with `i` entries `0` multiplies out to the binary monomial
+  `x ^ i * y ^ (d - i)`.
 * `TauCeti.coeff_symPowerRepEquivPolynomialRep`: the coordinate of a symmetric tensor at `s` is
   the coefficient of that monomial.
 * `TauCeti.toMatrix_symPowerRep_apply`: the matrix coefficients of `g` are the coefficients of the
@@ -70,7 +71,8 @@ theorem coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun (s : Sym (Fin 
 
 /-- In two variables, the product of standard basis vectors with `i` entries `0` and `d - i` entries
 `1` is the binary monomial `x ^ i * y ^ (d - i)`. -/
-theorem coe_symPowerRepEquivPolynomialRep_basisFun_symFinTwoEquiv_symm (i : Fin (d + 1)) :
+theorem coe_symPowerRepEquivPolynomialRep_symmetricPower_basisFun_symFinTwoEquiv_symm
+    (i : Fin (d + 1)) :
     (symPowerRepEquivPolynomialRep R 2 d
         ((Pi.basisFun R (Fin 2)).symmetricPower d ((symFinTwoEquiv d).symm i)) :
         MvPolynomial (Fin 2) R) =

@@ -100,9 +100,14 @@ theorem gl2CoefficientRep_permutationGL_swap_apply_basis (i : Fin ((a - b).toNat
   have hdet : GeneralLinearGroup.det (permutationGL (Equiv.swap (0 : Fin 2) 1)) = (-1 : kˣ) :=
     Units.ext (by simp)
   have hswap : ⇑(Equiv.swap (0 : Fin 2) 1) = Fin.rev := by decide
-  rw [gl2CoefficientBasis_apply, gl2CoefficientBasis_apply, Representation.tprod_apply,
-    TensorProduct.map_tmul, symPowerRep_permutationGL_apply_basis, detPowerRep_apply, hdet, hswap,
-    map_rev_symFinTwoEquiv_symm, ← smul_eq_mul, TensorProduct.tmul_smul]
+  have hsym := symPowerRep_permutationGL_apply_basis (k := k) (Equiv.swap 0 1)
+    ((symFinTwoEquiv (a - b).toNat).symm i)
+  rw [hswap, map_rev_symFinTwoEquiv_symm] at hsym
+  have hone : detPowerRep k 2 b (permutationGL (Equiv.swap 0 1)) 1 =
+      (((-1 : kˣ) ^ b : kˣ) : k) • 1 := by
+    rw [detPowerRep_apply, hdet, smul_eq_mul]
+  simp only [gl2CoefficientBasis_apply, Representation.tprod_apply, TensorProduct.map_tmul, hsym,
+    hone, TensorProduct.tmul_smul]
 
 /-- **The weight space of weight `(b + i, a - i)` is the line through `x^i y^{a-b-i} ⊗ 1`**,
 when the weight characters of `k` separate weights (for instance over an infinite field,

@@ -129,9 +129,13 @@ theorem differential_compactCartanX_gl2CoefficientCompactBasis
   have hX : (gl2Cayley : Matrix (Fin 2) (Fin 2) ℂ) * single 0 1 1 *
       ((gl2Cayley⁻¹ : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) = compactCartanX := by
     rw [coe_units_inv, coe_gl2Cayley, compactCayley_conj_single_zero_one]
-  rw [gl2CoefficientCompactBasis_apply, gl2CoefficientCompactBasis_apply, map_smul, ← hX,
-    ← h.apply_differential_apply, differential_single_zero_one_gl2CoefficientBasis, map_smul,
-    smul_smul, smul_smul]
+  -- The Cayley matrix conjugates `E₁₂` to `X_c`.
+  have hconj (v : GL2CoefficientSpace ℂ a b) :
+      h.differential compactCartanX (gl2CoefficientRep ℂ a b gl2Cayley v) =
+        gl2CoefficientRep ℂ a b gl2Cayley (h.differential (single 0 1 1) v) := by
+    rw [← hX, ← h.apply_differential_apply]
+  simp only [gl2CoefficientCompactBasis_apply, map_smul, hconj,
+    differential_single_zero_one_gl2CoefficientBasis, smul_smul]
   congr 1
   rw [Nat.cast_sub i.is_le]
   rcases i.is_le.eq_or_lt with hi | hi
@@ -155,11 +159,16 @@ theorem gl2CoefficientRep_orthogonalDiagonalReflection_gl2CoefficientCompactBasi
     congr 1
     simp only [Int.even_iff, eq_iff_iff]
     omega
-  rw [gl2CoefficientCompactBasis_apply, gl2CoefficientCompactBasis_apply, map_smul,
-    ← mul_apply_eq_comp, ← map_mul,
-    toUnits_orthogonalComplexMatrix_orthogonalDiagonalReflection_mul_gl2Cayley, map_mul,
-    mul_apply_eq_comp, gl2CoefficientRep_permutationGL_swap_apply_basis, map_smul, smul_smul,
-    smul_smul, ← hsign]
+  -- The Cayley matrix conjugates the reflection to the permutation matrix.
+  have hconj (v : GL2CoefficientSpace ℂ a b) : gl2CoefficientRep ℂ a b
+      (Unitary.toUnits (orthogonalComplexMatrix (orthogonalDiagonalReflection ℝ 1)))
+        (gl2CoefficientRep ℂ a b gl2Cayley v) =
+      gl2CoefficientRep ℂ a b gl2Cayley
+        (gl2CoefficientRep ℂ a b (permutationGL (Equiv.swap 0 1)) v) := by
+    simp only [← mul_apply_eq_comp, ← map_mul,
+      toUnits_orthogonalComplexMatrix_orthogonalDiagonalReflection_mul_gl2Cayley]
+  simp only [gl2CoefficientCompactBasis_apply, map_smul, hconj,
+    gl2CoefficientRep_permutationGL_swap_apply_basis, smul_smul, ← hsign]
   simp
 
 /-! ### The isomorphism -/
