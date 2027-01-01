@@ -13,7 +13,7 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.ClosedImmersion
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.CategoryTheory.Sites.EpiMono
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Section
 
 /-!
 # The loop Grassmannian of `SLₙ` is ind-projective

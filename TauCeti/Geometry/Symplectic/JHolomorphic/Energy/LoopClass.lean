@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Disc
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
 import TauCeti.Geometry.Manifold.DeRham.NormedSpace
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.ForcedDisc
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.CircleMap
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 /-!
@@ -30,8 +30,9 @@ homology `H₁(N; ℝ)` is nonzero, since periods vanish on loops vanishing ther
 
 When `i` is a smooth embedding the lift exists: the boundary loop lies on `i(N)`, so it is `i`
 composed with a curve in `N`, which is `C¹` because smoothness of a map into `N` can be tested after
-composing with a smooth embedding (`Manifold.IsSmoothEmbedding.contMDiff_iff_comp`). A compact
-manifold injectively immersed in `V`, such as a compact Lagrangian submanifold of `ℂⁿ`, is
+composing with a smooth embedding
+(`Manifold.IsSmoothEmbedding.exists_contMDiff_lift_circleMap`). A compact manifold injectively
+immersed in `V`, such as a compact Lagrangian submanifold of `ℂⁿ`, is
 smoothly embedded (`Manifold.IsImmersion.isSmoothEmbedding_of_isProperMap`). So a smoothly embedded
 isotropic submanifold bounding a nonconstant holomorphic disc carries a loop with nonzero real
 homology class (`TauCeti.SymplecticForm.exists_loopClass_ne_zero_of_mem_range`), and its form
@@ -90,13 +91,13 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   [T2Space N] [IsManifold I' ∞ N] {i : N → V} {c : ℝ → N}
 
 /-- **The boundary loop of a nonconstant holomorphic disc has positive period.** Let `u` be a
-nonconstant holomorphic disc, `C²` on the open disc `‖z - z₀‖ < b` and `C¹` up to its boundary
-circle, whose target structure is tamed by `σ` along its image. If its boundary loop lifts along a
-smooth isotropic map `i : N → V` to a `C¹` curve `c`, `u(z₀ + b e^{iθ}) = i(c(θ))` for
-`θ ∈ [-π, π]`, which traces a loop `γ`, then the period of the closed form `i^* λ` along `γ` is
-positive: it is the symplectic area of `u`. -/
+nonconstant holomorphic disc, `C¹` on `‖z - z₀‖ < b` up to its boundary circle, whose target
+structure is tamed by `σ` along its image. If its boundary loop lifts along a smooth isotropic map
+`i : N → V` to a `C¹` curve `c`, `u(z₀ + b e^{iθ}) = i(c(θ))` for `θ ∈ [-π, π]`, which traces a loop
+`γ`, then the period of the closed form `i^* λ` along `γ` is positive: it is the symplectic area of
+`u`. -/
 theorem pathClassIntegral_mpullback_radialPrimitive_pos
-    (hu : ∀ z ∈ ball z₀ b, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b))
+    (hu : ContDiffOn ℝ 1 u (closedBall z₀ b))
     (hhol : ∀ z ∈ ball z₀ b,
       IsJHolomorphicAt (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ) J u z)
     (htame : ∀ z ∈ ball z₀ b, σ.Tames (J (u z)))
@@ -109,7 +110,7 @@ theorem pathClassIntegral_mpullback_radialPrimitive_pos
     σ.isSmoothForm_mpullback_radialPrimitive_and_mextDeriv_eq_zero hi hiso
   rw [pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add hsmooth hclosed hc
     (a := -π) (b := π) fun t ↦ by rw [hγ t]; ring_nf]
-  exact pathIntegral_mpullback_radialPrimitive_pos hu hu₁ hhol htame
+  exact pathIntegral_mpullback_radialPrimitive_pos hu hhol htame
     (fun θ _ ↦ (hi (c θ)).mdifferentiableAt (by simp))
     (fun θ _ ↦ (hc θ).mdifferentiableAt one_ne_zero) hbd hne
 
@@ -117,8 +118,7 @@ theorem pathClassIntegral_mpullback_radialPrimitive_pos
 `TauCeti.SymplecticForm.pathClassIntegral_mpullback_radialPrimitive_pos`, the de Rham class of the
 closed form `i^* λ` in `H¹_dR(N)` is nonzero, since its period along the lifted boundary loop is
 positive while exact forms have no periods. -/
-theorem mk_mpullback_radialPrimitive_ne_zero (hu : ∀ z ∈ ball z₀ b, ContDiffAt ℝ 2 u z)
-    (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b))
+theorem mk_mpullback_radialPrimitive_ne_zero (hu : ContDiffOn ℝ 1 u (closedBall z₀ b))
     (hhol : ∀ z ∈ ball z₀ b,
       IsJHolomorphicAt (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ) J u z)
     (htame : ∀ z ∈ ball z₀ b, σ.Tames (J (u z)))
@@ -129,7 +129,7 @@ theorem mk_mpullback_radialPrimitive_ne_zero (hu : ∀ z ∈ ball z₀ b, ContDi
     deRhamCohomology.mk I' 1 ⟨SmoothForm.mpullback i hi σ.radialPrimitive,
       (σ.isClosed_mpullback_radialPrimitive hi hiso).mem_closedForms⟩ ≠ 0 := by
   have hpos :=
-    pathClassIntegral_mpullback_radialPrimitive_pos hu hu₁ hhol htame hne hi hiso hc hbd hγ
+    pathClassIntegral_mpullback_radialPrimitive_pos hu hhol htame hne hi hiso hc hbd hγ
   rw [Ne, deRhamCohomology.mk_eq_zero_iff]
   intro hexact
   have h := congr($(homologyPeriodHom_eq_zero_of_mem_exactForms hexact)
@@ -147,40 +147,21 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
   [T2Space N] [IsManifold I' ∞ N] {i : N → V}
 
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ E'] [T2Space N] [IsManifold I' ∞ N] in
-/-- The boundary loop of a disc, nonconstant on its closed disc and `C¹` up to its boundary
-circle, whose boundary lies on a smoothly embedded submanifold `i : N → V`, lifts along `i` to a
-`C¹` curve `c` in `N`, which traces the loop `t ↦ c (2π t - π)` over one turn. -/
-private theorem exists_contMDiff_lift_circleMap (hne : ¬∃ x, EqOn u (fun _ ↦ x) (closedBall z₀ b))
-    (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b)) (hi : IsSmoothEmbedding I' 𝓘(ℝ, V) ∞ i)
-    (hbd : ∀ θ, u (circleMap z₀ b θ) ∈ range i) :
-    ∃ c : ℝ → N, ContMDiff 𝓘(ℝ, ℝ) I' 1 c ∧ (∀ θ, u (circleMap z₀ b θ) = i (c θ)) ∧
-      ∃ γ : Path (c (-π)) (c (-π)), ∀ t : unitInterval, γ t = c (2 * π * t - π) := by
-  -- A closed disc of nonpositive radius is at most a point, on which `u` is constant.
-  have hb : 0 < b := lt_of_not_ge fun hb ↦
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- A disc which is nonconstant on its closed disc has positive radius: a closed disc of nonpositive
+radius is at most a point. -/
+private theorem pos_of_not_exists_eqOn_const (hne : ¬∃ x, EqOn u (fun _ ↦ x) (closedBall z₀ b)) :
+    0 < b :=
+  lt_of_not_ge fun hb ↦
     hne (Function.IsConstOn.of_subsingleton (subsingleton_closedBall z₀ hb) u).exists_eqOn_const
-  choose c hc using hbd
-  have hlift (θ : ℝ) : u (circleMap z₀ b θ) = i (c θ) := (hc θ).symm
-  -- A curve into a smoothly embedded submanifold is `C¹` when its image in `V` is.
-  have hcd : ContMDiff 𝓘(ℝ, ℝ) I' 1 c := by
-    refine ((hi.of_le (by simp)).contMDiff_iff_comp).2 ?_
-    rw [show i ∘ c = fun θ ↦ u (circleMap z₀ b θ) from funext hc]
-    exact contMDiff_iff_contDiff.mpr
-      (hu₁.comp_contDiff (contDiff_circleMap z₀ b) (circleMap_mem_closedBall z₀ hb.le))
-  -- The boundary circle closes up after one turn, and `i` is injective, so `c` does too.
-  have hloop : c (2 * π * 1 - π) = c (-π) := hi.isEmbedding.injective <| by
-    rw [← hlift, ← hlift, show 2 * π * 1 - π = -π + 2 * π by ring, periodic_circleMap]
-  exact ⟨c, hcd, hlift, Path.ofLine (f := fun t ↦ c (2 * π * t - π))
-    (hcd.continuous.comp (by fun_prop)).continuousOn (by simp) hloop, fun t ↦ by simp [Path.ofLine]⟩
 
 /-- **An isotropic submanifold bounding a nonconstant holomorphic disc carries a loop that is
 nonzero in real homology.** Let `i : N → V` be a smoothly embedded isotropic submanifold, such as a
-compact Lagrangian submanifold of `ℂⁿ`, and let `u` be a nonconstant holomorphic disc, `C²` on the
-open disc `‖z - z₀‖ < b` and `C¹` up to its boundary circle, with target structure tamed by `σ`
-along its image and boundary loop on `i(N)`. Then the boundary loop lifts to a loop `γ` in `N` on
-which `i^* λ` has positive period, and whose class in `H₁(N; ℝ)` is nonzero. -/
-theorem exists_loopClass_ne_zero_of_mem_range (hu : ∀ z ∈ ball z₀ b, ContDiffAt ℝ 2 u z)
-    (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b))
+compact Lagrangian submanifold of `ℂⁿ`, and let `u` be a nonconstant holomorphic disc, `C¹` on
+`‖z - z₀‖ < b` up to its boundary circle, with target structure tamed by `σ` along its image and
+boundary loop on `i(N)`. Then the boundary loop lifts to a loop `γ` in `N` on which `i^* λ` has
+positive period, and whose class in `H₁(N; ℝ)` is nonzero. -/
+theorem exists_loopClass_ne_zero_of_mem_range (hu : ContDiffOn ℝ 1 u (closedBall z₀ b))
     (hhol : ∀ z ∈ ball z₀ b,
       IsJHolomorphicAt (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ) J u z)
     (htame : ∀ z ∈ ball z₀ b, σ.Tames (J (u z)))
@@ -191,18 +172,19 @@ theorem exists_loopClass_ne_zero_of_mem_range (hu : ∀ z ∈ ball z₀ b, ContD
     ∃ (x : N) (γ : Path x x), (∀ t : unitInterval, i (γ t) = u (circleMap z₀ b (2 * π * t - π))) ∧
       0 < pathClassIntegral (mpullback I' 𝓘(ℝ, V) i σ.radialPrimitive.val) (.mk γ) ∧
       loopClass ℝ (X := .of N) γ ≠ 0 := by
-  obtain ⟨c, hc, hlift, γ, hγ⟩ := exists_contMDiff_lift_circleMap hne hu₁ hi hbd
+  obtain ⟨c, hc, hlift, γ, hγ⟩ := hi.exists_contMDiff_lift_circleMap
+    (pos_of_not_exists_eqOn_const hne).le hu hbd
   exact ⟨c (-π), γ, fun t ↦ by rw [hγ, hlift],
-    pathClassIntegral_mpullback_radialPrimitive_pos hu hu₁ hhol htame hne hi.contMDiff hiso hc
+    pathClassIntegral_mpullback_radialPrimitive_pos hu hhol htame hne hi.contMDiff hiso hc
       (fun θ _ ↦ hlift θ) hγ,
-    fun h0 ↦ hne (exists_eqOn_const_of_loopClass_eq_zero hu hu₁ hhol htame hi.contMDiff hiso hc
+    fun h0 ↦ hne (exists_eqOn_const_of_loopClass_eq_zero hu hhol htame hi.contMDiff hiso hc
       (fun θ _ ↦ hlift θ) hγ h0)⟩
 
 /-- **An isotropic submanifold bounding a nonconstant holomorphic disc is not exact.** Under the
 hypotheses of `TauCeti.SymplecticForm.exists_loopClass_ne_zero_of_mem_range`, the de Rham class
 of the closed form `i^* λ` in `H¹_dR(N)` is nonzero. -/
 theorem mk_mpullback_radialPrimitive_ne_zero_of_mem_range
-    (hu : ∀ z ∈ ball z₀ b, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b))
+    (hu : ContDiffOn ℝ 1 u (closedBall z₀ b))
     (hhol : ∀ z ∈ ball z₀ b,
       IsJHolomorphicAt (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ) J u z)
     (htame : ∀ z ∈ ball z₀ b, σ.Tames (J (u z)))
@@ -212,20 +194,20 @@ theorem mk_mpullback_radialPrimitive_ne_zero_of_mem_range
     (hbd : ∀ θ, u (circleMap z₀ b θ) ∈ range i) :
     deRhamCohomology.mk I' 1 ⟨SmoothForm.mpullback i hi.contMDiff σ.radialPrimitive,
       (σ.isClosed_mpullback_radialPrimitive hi.contMDiff hiso).mem_closedForms⟩ ≠ 0 := by
-  obtain ⟨c, hc, hlift, γ, hγ⟩ := exists_contMDiff_lift_circleMap hne hu₁ hi hbd
-  exact mk_mpullback_radialPrimitive_ne_zero hu hu₁ hhol htame hne hi.contMDiff hiso hc
+  obtain ⟨c, hc, hlift, γ, hγ⟩ := hi.exists_contMDiff_lift_circleMap
+    (pos_of_not_exists_eqOn_const hne).le hu hbd
+  exact mk_mpullback_radialPrimitive_ne_zero hu hhol htame hne hi.contMDiff hiso hc
     (fun θ _ ↦ hlift θ) hγ
 
 /-- **Holomorphic discs with boundary on an exact submanifold are constant.** Let `i : N → V` be a
 smoothly embedded submanifold which is exact for some primitive of `σ`: there is a smooth one-form
 `α` on `V` with `dα = σ` for which the closed form `i^* α` is exact, such as `α = λ` for an exact
-Lagrangian submanifold. Then every holomorphic disc, `C²` on the open disc `‖z - z₀‖ < b` and `C¹`
-up to its boundary circle, with target structure tamed by `σ` along its image and boundary loop on
-`i(N)`, is constant on the closed disc. The choice of primitive does not matter, since two
-primitives of `σ` differ by an exact form on `V`. -/
+Lagrangian submanifold. Then every holomorphic disc, `C¹` on `‖z - z₀‖ < b` up to its boundary
+circle, with target structure tamed by `σ` along its image and boundary loop on `i(N)`, is constant
+on the closed disc. The choice of primitive does not matter, since two primitives of `σ` differ by
+an exact form on `V`. -/
 theorem exists_eqOn_const_of_mpullback_mem_exactForms {α : SmoothForm 𝓘(ℝ, V) V ℝ 1}
-    (hα : mextDerivₗ 𝓘(ℝ, V) 1 α = σ.constSmooth) (hu : ∀ z ∈ ball z₀ b, ContDiffAt ℝ 2 u z)
-    (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b))
+    (hα : mextDerivₗ 𝓘(ℝ, V) 1 α = σ.constSmooth) (hu : ContDiffOn ℝ 1 u (closedBall z₀ b))
     (hhol : ∀ z ∈ ball z₀ b,
       IsJHolomorphicAt (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ) J u z)
     (htame : ∀ z ∈ ball z₀ b, σ.Tames (J (u z)))
@@ -239,7 +221,7 @@ theorem exists_eqOn_const_of_mpullback_mem_exactForms {α : SmoothForm 𝓘(ℝ,
     rw [SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero hi.contMDiff, ← hα,
       ← SmoothForm.mextDerivₗ_mpullback]
     exact (mem_closedForms_iff_mextDerivₗ_eq_zero I' _).mp (exactForms_le_closedForms I' 1 hexact)
-  refine mk_mpullback_radialPrimitive_ne_zero_of_mem_range hu hu₁ hhol htame hne hi hiso hbd
+  refine mk_mpullback_radialPrimitive_ne_zero_of_mem_range hu hhol htame hne hi hiso hbd
     ((deRhamCohomology.mk_eq_zero_iff _ _ _).mpr ?_)
   exact (mpullback_mem_exactForms_iff_of_mextDerivₗ_eq
     (hα.trans σ.mextDerivₗ_radialPrimitive.symm) hi.contMDiff).mp hexact
