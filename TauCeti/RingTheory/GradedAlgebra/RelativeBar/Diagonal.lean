@@ -28,6 +28,10 @@ public noncomputable section
 /-- Total internal weight of a list of excesses over one. -/
 def List.relativeBarWeight (l : List ℕ) := l.length + l.sum
 
+/-- The weight counts one for each factor in addition to its excess. -/
+theorem List.relativeBarWeight_def (l : List ℕ) : l.relativeBarWeight = l.length + l.sum :=
+  (rfl)
+
 /-- All the factors of a diagonal word contribute weight one. -/
 @[simp] theorem Nat.relativeBarWeight_replicate_zero (p : ℕ) :
     (List.replicate p 0).relativeBarWeight = p := by
