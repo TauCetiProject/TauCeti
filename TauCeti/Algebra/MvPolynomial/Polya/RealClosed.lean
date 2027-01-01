@@ -61,7 +61,7 @@ variable {σ R : Type*} [Fintype σ] [Field R] [LinearOrder R] [IsStrictOrderedR
 simplex of `R`, and let `φ` be a ring homomorphism from `R` to an ordered field `K`. Then the image
 of `f` is positive on the standard simplex of `K`. -/
 theorem MvPolynomial.eval_map_pos_of_forall_pos {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] (φ : R →+* K)
+    [IsStrictOrderedRing K] (f : MvPolynomial σ R) (φ : R →+* K)
     (hpos : ∀ x : σ → R, (∀ i, 0 ≤ x i) → ∑ i, x i = 1 → 0 < eval x f)
     {y : σ → K} (hy0 : ∀ i, 0 ≤ y i) (hy1 : ∑ i, y i = 1) : 0 < eval y (f.map φ) := by
   by_contra! hy
@@ -85,7 +85,7 @@ theorem MvPolynomial.IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos_of_isRealC
   let φ : R →+*o ℝ := ConditionallyCompleteLinearOrderedField.inducedOrderRingHom R ℝ
   have hφ : StrictMono φ := (φ : R →+* ℝ).strictMono_of_isRealClosed
   filter_upwards [(hf.map (φ : R →+* ℝ)).eventually_coeff_sum_X_pow_mul_pos fun y hy0 hy1 ↦
-    MvPolynomial.eval_map_pos_of_forall_pos _ hpos hy0 hy1] with N hN β hβ
+    f.eval_map_pos_of_forall_pos _ hpos hy0 hy1] with N hN β hβ
   have h : (∑ i, X i) ^ N * f.map (φ : R →+* ℝ) =
       ((∑ i, X i) ^ N * f).map (φ : R →+* ℝ) := by simp
   have := hN β hβ
