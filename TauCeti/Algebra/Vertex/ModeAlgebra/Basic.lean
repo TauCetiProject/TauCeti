@@ -38,6 +38,10 @@ of a completion of the universal enveloping algebra of the Lie algebra of modes 
 normally ordered products. Here all relations are imposed at once, and the algebra is
 characterized by its universal property.
 
+The construction and its API follow `Derivation.ModeAlgebra`, the commutative case. There the
+topology is given by ideals with discrete quotient rings. Here it is an infimum of ring topologies
+instead, because the quotients by open left ideals are not rings.
+
 ## Main definitions
 
 * `TauCeti.FormalVertexAxioms.ModeAlgebra`: the completed mode algebra.
@@ -51,8 +55,8 @@ characterized by its universal property.
 
 * `TauCeti.FormalVertexAxioms.ModeAlgebra.continuousAlgHom_ext`: continuous homomorphisms to a
   Hausdorff algebra are determined by their values at the modes.
-* `TauCeti.FormalVertexAxioms.ModeAlgebra.dense_adjoin_modes_of_adjoin_eq_top`: the noncommutative
-  polynomials in the modes of generators of the vertex algebra are dense.
+* `TauCeti.FormalVertexAxioms.ModeAlgebra.dense_adjoin_range_mode_of_adjoin_eq_top`: the
+  noncommutative polynomials in the modes of generators of the vertex algebra are dense.
 
 ## References
 
@@ -100,6 +104,7 @@ private def eval [Ring S] [Algebra R S] (f : ℤ → V → S) : 𝒫 →ₐ[R] S
 
 private theorem eval_gen [Ring S] [Algebra R S] (f : ℤ → V → S) (n : ℤ) (a : V) :
     eval f (gen (A := A) n a) = f n a :=
+  -- `gen n a` is by definition the generator `(a, n)`, and `eval f` a lift from the free algebra.
   FreeAlgebra.lift_ι_apply _ _
 
 /-- The linear ring topologies on the noncommutative polynomials for which the symbols `a[n]`
@@ -301,7 +306,8 @@ theorem dense_adjoin_range_mode :
 
 /-- If the states `s` generate the vertex algebra `A`, then the noncommutative polynomials in their
 modes are dense in the completed mode algebra. -/
-theorem dense_adjoin_modes_of_adjoin_eq_top {s : Set V} (hs : VertexSubalgebra.adjoin A s = ⊤) :
+theorem dense_adjoin_range_mode_of_adjoin_eq_top {s : Set V}
+    (hs : VertexSubalgebra.adjoin A s = ⊤) :
     Dense (Algebra.adjoin R (Set.range fun p : s × ℤ ↦ (modes A).mode p.2 p.1) :
       Set A.ModeAlgebra) := by
   refine dense_closure.1 (dense_adjoin_range_mode.mono ?_)
@@ -410,10 +416,10 @@ theorem map_comp {U : Type*} [AddCommGroup U] [Module R U] {C : FormalVertexAxio
 /-- Equivalent formal vertex algebras have isomorphic completed mode algebras. -/
 def mapEquiv (e : A.Equiv B) : A.ModeAlgebra ≃A[R] B.ModeAlgebra :=
   { AlgEquiv.ofAlgHom (map e.toHom).toAlgHom (map e.symm.toHom).toAlgHom
-      (congrArg ContinuousAlgHom.toAlgHom <| show (map e.toHom).comp (map e.symm.toHom) = .id R _ by
-        rw [← map_comp, e.toHom_comp_symm, map_id])
-      (congrArg ContinuousAlgHom.toAlgHom <| show (map e.symm.toHom).comp (map e.toHom) = .id R _ by
-        rw [← map_comp, e.symm_comp_toHom, map_id]) with
+      (by rw [← ContinuousAlgHom.coe_comp, ← map_comp, e.toHom_comp_symm, map_id,
+        ContinuousAlgHom.coe_id])
+      (by rw [← ContinuousAlgHom.coe_comp, ← map_comp, e.symm_comp_toHom, map_id,
+        ContinuousAlgHom.coe_id]) with
     continuous_toFun := (map e.toHom).continuous
     continuous_invFun := (map e.symm.toHom).continuous }
 

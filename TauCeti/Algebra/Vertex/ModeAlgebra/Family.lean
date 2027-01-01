@@ -29,6 +29,9 @@ commutators of modes, and for `m = 0` it expresses the modes of `a₍ₙ₎ b` t
 and `b`. In particular `(a₍₋₁₎ b)[r]` is a mode of the normally ordered product of the fields of `a`
 and `b`.
 
+The definition and its API follow `Derivation.ModeFamily`, the commutative case, where the
+Borcherds identity is replaced by the rules for the derivation and for normally ordered products.
+
 ## Main definitions
 
 * `TauCeti.FormalVertexAxioms.ModeFamily A S`: the mode families of `A` with values in `S`.
@@ -144,10 +147,7 @@ theorem mode_mul_mode_sub_mode_mul_mode (Y : A.ModeFamily S) (a b : V) (m r : �
 theorem mode_translation (Y : A.ModeFamily S) (a : V) (n : ℤ) :
     Y.mode n (A.translation a) = -(n • Y.mode (n - 1) a) := by
   have hc (i : ℕ) : (-1 : ℤ) ^ i * Ring.choose (-2 : ℤ) i = i + 1 := by
-    have h := Ring.choose_neg_natCast_sub_one (R := ℤ) 1 i
-    norm_num at h
-    rw [h, ← mul_assoc, ← mul_pow, add_comm 1 i, Nat.choose_succ_self_right]
-    simp
+    simpa [add_comm 1 i] using Ring.neg_one_pow_mul_choose_neg_natCast_sub_one (R := ℤ) 1 i
   rw [A.translation_apply]
   have h := Y.hasSum_mode_ncoeff a A.vacuum (-2) n
   simp only [hc, mode_vacuum, mul_ite, ite_mul, mul_one, one_mul, mul_zero, zero_mul] at h
@@ -256,7 +256,7 @@ theorem map_map {U : Type*} [Ring U] [Algebra R U] [TopologicalSpace U] (χ : T 
 def comp (Y : B.ModeFamily S) (f : A.Hom B) : A.ModeFamily S where
   mode n := Y.mode n ∘ₗ f.toLinearMap
   mode_vacuum n := by simp
-  tendsto_mode_atTop a := Y.tendsto_mode_atTop (f a)
+  tendsto_mode_atTop a := by simpa using Y.tendsto_mode_atTop (f a)
   hasSum_borcherds a b m n r := by simpa using Y.hasSum_borcherds (f a) (f b) m n r
 
 @[simp]

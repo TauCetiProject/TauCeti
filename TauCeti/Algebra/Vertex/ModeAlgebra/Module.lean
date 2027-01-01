@@ -27,14 +27,15 @@ open (`Module.End.continuous_finiteTopology_iff`).
   endomorphisms.
 * `TauCeti.FormalVertexAxioms.ModeAlgebra.weakModuleEquiv`: weak modules are smooth modules over the
   completed mode algebra.
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.ofModeAlgebra`: the morphism of weak modules given by a
+  linear map which commutes with the actions of the completed mode algebra.
 
 ## Main results
 
 * `TauCeti.FormalVertexAxioms.ModeAlgebra.isOpen_weakModuleEquiv_apply_eq_zero`: the action of
   the completed mode algebra on a weak module is smooth.
-* `TauCeti.FormalVertexAxioms.ModeAlgebra.forall_map_weakModuleEquiv_apply_iff`: a linear map
-  commutes with the modes of all states if and only if it commutes with the action of the completed
-  mode algebra.
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.map_weakModuleEquiv_apply`: morphisms of weak modules
+  commute with the actions of the completed mode algebra.
 * `TauCeti.FormalVertexAxioms.ModeAlgebra.weakModuleEquiv_pullback`: compatibility with morphisms of
   vertex algebras.
 
@@ -98,6 +99,10 @@ private def modeFamilyOfWeakModule (E : A.WeakModule M) : A.ModeFamily (Module.E
   hasSum_borcherds a b m n r :=
     (hasSum_iff_jacobi E.field a b m n r).2 fun x ↦ E.jacobi a b x m n r
 
+private theorem modeFamilyOfWeakModule_mode (E : A.WeakModule M) (n : ℤ) (a : V) :
+    (modeFamilyOfWeakModule E).mode n a = (E.field a)[[n]] :=
+  rfl
+
 /-- The fields whose modes are the members of a mode family of endomorphisms. -/
 private def fieldOfModeFamily (Y : A.ModeFamily (Module.End R M)) : V →ₗ[R] VertexOperator R M where
   toFun a := .of_coeff (fun k ↦ Y.mode (-k - 1) a) fun x ↦ by
@@ -124,20 +129,21 @@ def weakModuleEquivModeFamily : A.WeakModule M ≃ A.ModeFamily (Module.End R M)
         refine (hasSum_iff_jacobi (fieldOfModeFamily Y) a b m n r).1 ?_ x
         simpa only [ncoeff_fieldOfModeFamily] using Y.hasSum_borcherds a b m n r }
   left_inv E := WeakModule.ext_ncoeff fun a n x ↦ by
-    -- By construction the `n`-th mode of `a` in `modeFamilyOfWeakModule E` is `(E.field a)[[n]]`.
-    exact LinearMap.congr_fun (ncoeff_fieldOfModeFamily (modeFamilyOfWeakModule E) a n) x
+    rw [ncoeff_fieldOfModeFamily, modeFamilyOfWeakModule_mode]
   right_inv Y := by
     ext n a : 3
-    exact ncoeff_fieldOfModeFamily Y a n
+    rw [modeFamilyOfWeakModule_mode, ncoeff_fieldOfModeFamily]
 
 @[simp]
 theorem weakModuleEquivModeFamily_mode (E : A.WeakModule M) (n : ℤ) (a : V) :
     (weakModuleEquivModeFamily E).mode n a = (E.field a)[[n]] :=
-  (rfl)
+  -- By construction `weakModuleEquivModeFamily E` is `modeFamilyOfWeakModule E`.
+  modeFamilyOfWeakModule_mode E n a
 
 @[simp]
 theorem ncoeff_field_weakModuleEquivModeFamily_symm (Y : A.ModeFamily (Module.End R M)) (a : V)
     (n : ℤ) : ((weakModuleEquivModeFamily.symm Y).field a)[[n]] = Y.mode n a :=
+  -- By construction the field of the weak module on the left is `fieldOfModeFamily Y`.
   ncoeff_fieldOfModeFamily Y a n
 
 /-- Restriction of weak modules along a morphism of vertex algebras is restriction of mode
@@ -186,31 +192,58 @@ theorem weakModuleEquiv_pullback (E : B.WeakModule M) (f : A.Hom B) :
   ext n a : 2
   simp
 
-/-- A linear map between weak modules commutes with the modes of all states if and only if it
-commutes with the actions of the completed mode algebra. -/
-theorem forall_map_weakModuleEquiv_apply_iff {E : A.WeakModule M} {F : A.WeakModule N}
-    {f : M →ₗ[R] N} :
-    (∀ s x, f (weakModuleEquiv E s x) = weakModuleEquiv F s (f x)) ↔
-      ∀ a (n : ℤ) x, f (((E.field a)[[n]]) x) = ((F.field a)[[n]]) (f x) := by
-  refine ⟨fun h a n x ↦ by simpa using h ((modes A).mode n a) x, fun h s ↦ ?_⟩
+end ModeAlgebra
+
+namespace WeakModule.Hom
+
+variable {E : A.WeakModule M} {F : A.WeakModule N}
+
+/-- A morphism of weak modules commutes with the actions of the completed mode algebra. -/
+@[simp]
+theorem map_weakModuleEquiv_apply (f : Hom E F) (s : A.ModeAlgebra) (x : M) :
+    f (ModeAlgebra.weakModuleEquiv E s x) = ModeAlgebra.weakModuleEquiv F s (f x) := by
   let _ : TopologicalSpace M := ⊥
   have : DiscreteTopology M := ⟨rfl⟩
   let _ : TopologicalSpace N := ⊥
   have : DiscreteTopology N := ⟨rfl⟩
-  refine dense_adjoin_range_mode.induction (fun s hs ↦ ?_) ?_ s
-  · induction hs using Algebra.adjoin_induction with
+  induction s using ModeAlgebra.dense_adjoin_range_mode.induction generalizing x with
+  | mem s hs =>
+    induction hs using Algebra.adjoin_induction generalizing x with
     | mem s hs =>
       obtain ⟨p, rfl⟩ := hs
-      simpa using h p.1 p.2
+      simp
     | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
     | add s t _ _ hs ht => simp [hs, ht]
     | mul s t _ _ hs ht => simp [hs, ht]
-  · simp only [Set.ofPred_forall]
+  | isClosed =>
+    simp only [Set.ofPred_forall]
     exact isClosed_iInter fun x ↦ isClosed_eq
       (continuous_of_discreteTopology.comp <|
-        (Module.End.continuous_finiteTopology_apply x).comp (weakModuleEquiv E).continuous)
-      ((Module.End.continuous_finiteTopology_apply (f x)).comp (weakModuleEquiv F).continuous)
+        (Module.End.continuous_finiteTopology_apply x).comp
+          (ModeAlgebra.weakModuleEquiv E).continuous)
+      ((Module.End.continuous_finiteTopology_apply (f x)).comp
+        (ModeAlgebra.weakModuleEquiv F).continuous)
 
-end ModeAlgebra
+/-- A linear map between weak modules which commutes with the actions of the completed mode algebra,
+as a morphism of weak modules. -/
+def ofModeAlgebra (f : M →ₗ[R] N)
+    (h : ∀ s x, f (ModeAlgebra.weakModuleEquiv E s x) = ModeAlgebra.weakModuleEquiv F s (f x)) :
+    Hom E F where
+  toLinearMap := f
+  map_ncoeff_field_apply' a n x := by simpa using h ((ModeAlgebra.modes A).mode n a) x
+
+@[simp]
+theorem toLinearMap_ofModeAlgebra (f : M →ₗ[R] N)
+    (h : ∀ s x, f (ModeAlgebra.weakModuleEquiv E s x) = ModeAlgebra.weakModuleEquiv F s (f x)) :
+    (ofModeAlgebra f h).toLinearMap = f :=
+  (rfl)
+
+@[simp]
+theorem coe_ofModeAlgebra (f : M →ₗ[R] N)
+    (h : ∀ s x, f (ModeAlgebra.weakModuleEquiv E s x) = ModeAlgebra.weakModuleEquiv F s (f x)) :
+    ⇑(ofModeAlgebra f h) = f :=
+  (rfl)
+
+end WeakModule.Hom
 
 end TauCeti.FormalVertexAxioms
