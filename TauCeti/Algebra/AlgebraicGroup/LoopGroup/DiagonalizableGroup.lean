@@ -28,10 +28,10 @@ Some condition on `R` is necessary: over a nonreduced ring existence fails. For 
 (`TauCeti.MultiplicativeGroup.not_exists_eq_single_mul_ofPowerSeries`).
 
 Over an arbitrary commutative `k`-algebra `R`, possibly with nilpotent elements and a disconnected
-spectrum, two things change. The exponents become a homomorphism `l` from `M` to the locally constant
-functions `Spec R → ℤ`. It gives a loop `tˡ`, which over the clopen subsets of `Spec R` on which
-`l m` is constant sends `m` to a power of `t`. Also, there are strictly negative loops, such as
-`1 + ε t⁻¹`. Every loop is uniquely the product of a loop `tˡ`, a strictly negative loop and a
+spectrum, two things change. The exponents become a homomorphism `l` from `M` to the locally
+constant functions `Spec R → ℤ`. It gives a loop `tˡ`, which over the clopen subsets of `Spec R` on
+which `l m` is constant sends `m` to a power of `t`. Also, there are strictly negative loops, such
+as `1 + ε t⁻¹`. Every loop is uniquely the product of a loop `tˡ`, a strictly negative loop and a
 positive loop. A loop is a character `M →* R⸨t⸩ˣ`, and this follows from the direct product
 decomposition `TauCeti.LaurentSeries.unitsMulEquiv` of `R⸨t⸩ˣ`: the components of a character are
 characters. If `R` is reduced, the only strictly negative loop is the identity. These statements
