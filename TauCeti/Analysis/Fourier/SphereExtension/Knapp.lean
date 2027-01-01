@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
 import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation.Measure
 import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
@@ -98,31 +99,38 @@ private theorem knapp_image_bounds {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
       (by rwa [max_eq_left (by rwa [abs_of_pos hδ]), one_mul])
 
 private theorem knapp_angle {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
-    (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hz : z ∈ ball ((1 / 2 : ℝ) • e) (1 / 8)) :
+    (hδ : 0 < δ) (hz : z ∈ ball ((1 / 2 : ℝ) • e) (1 / 8)) :
     ‖‖(ℝ ∙ e)ᗮ.normalDilation δ z‖⁻¹ • (ℝ ∙ e)ᗮ.normalDilation δ z - e‖ < δ := by
   obtain ⟨hu, hv⟩ := knapp_center_ball he hz
-  obtain ⟨hlow, -⟩ := knapp_image_bounds he hδ hδ1 hz
   set y := (ℝ ∙ e)ᗮ.normalDilation δ z
   set u := ⟪e, z⟫_ℝ
-  have hypos : 0 < ‖y‖ := by linarith
+  have hy0 : y ≠ 0 := by
+    intro hy0
+    have hz0 := (ℝ ∙ e)ᗮ.normalDilation_inv_normalDilation hδ.ne' z
+    change (ℝ ∙ e)ᗮ.normalDilation δ⁻¹ y = z at hz0
+    rw [hy0, map_zero] at hz0
+    change (3 / 8 : ℝ) < ⟪e, z⟫_ℝ at hu
+    rw [← hz0, inner_zero_right] at hu
+    norm_num at hu
   have hy : y - u • e = δ • (z - u • e) := by
     simp only [y, u, Submodule.normalDilation_orthogonal_span_singleton_apply he,
       add_sub_cancel_left]
   have hdiff : ‖y - u • e‖ = δ * ‖z - u • e‖ := by rw [hy, norm_smul, Real.norm_of_nonneg hδ.le]
-  have hue : ‖u • e‖ = u := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg (by linarith)]
-  have hrev : |‖y‖ - u| ≤ ‖y - u • e‖ := by
-    simpa only [hue] using abs_norm_sub_norm_le y (u • e)
-  have htri : ‖y - ‖y‖ • e‖ ≤ 2 * (δ * ‖z - u • e‖) := by
-    calc ‖y - ‖y‖ • e‖ = ‖(y - u • e) + (u - ‖y‖) • e‖ := by congr 1; module
-      _ ≤ ‖y - u • e‖ + ‖(u - ‖y‖) • e‖ := norm_add_le _ _
-      _ = ‖y - u • e‖ + |‖y‖ - u| := by rw [norm_smul, he, mul_one, Real.norm_eq_abs, abs_sub_comm]
-      _ ≤ 2 * (δ * ‖z - u • e‖) := by linarith
-  have heq : ‖y‖⁻¹ • y - e = ‖y‖⁻¹ • (y - ‖y‖ • e) := by
-    rw [smul_sub, smul_smul, inv_mul_cancel₀ hypos.ne', one_smul]
-  rw [heq, norm_smul, norm_inv, norm_norm, inv_mul_lt_iff₀ hypos]
-  have h1 : δ * ‖z - u • e‖ < δ * (1 / 8) := mul_lt_mul_of_pos_left hv hδ
-  have h2 : δ * (3 / 8) < δ * ‖y‖ := mul_lt_mul_of_pos_left (by linarith) hδ
-  linarith
+  have hu0 : 0 < u := by linarith
+  have hue : ‖u • e‖ = u := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hu0.le]
+  let e₀ : sphere (0 : E) 1 := ⟨e, mem_sphere_zero_iff_norm.2 he⟩
+  have hdir := norm_mul_dist_sphereDirection_le e₀ y (u • (e₀ : E))
+  rw [sphereDirection_smul_of_pos e₀ hu0 e₀, Subtype.dist_eq, dist_eq_norm,
+    coe_sphereDirection_of_ne_zero e₀ hy0, NormedSpace.normalize] at hdir
+  dsimp only [e₀] at hdir
+  rw [hue, hdiff] at hdir
+  have huv : 2 * ‖z - u • e‖ < u := by linarith only [hu, hv]
+  have hlt : 2 * (δ * ‖z - u • e‖) < u * δ := by
+    calc
+      2 * (δ * ‖z - u • e‖) = (2 * ‖z - u • e‖) * δ := by ring
+      _ < u * δ := mul_lt_mul_of_pos_right huv hδ
+  exact lt_of_not_ge fun h =>
+    (hdir.trans_lt hlt).not_ge (mul_le_mul_of_nonneg_left h hu0.le)
 
 private theorem knapp_image_subset_cone {e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
@@ -137,7 +145,7 @@ private theorem knapp_image_subset_cone {e : E} (he : ‖e‖ = 1) {δ : ℝ}
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
       inv_mul_cancel₀ hypos.ne']
   refine ⟨‖y‖, ⟨hypos, by linarith⟩, ‖y‖⁻¹ • y, ⟨⟨‖y‖⁻¹ • y, hω⟩,
-    mem_knappCap.2 (knapp_angle he hδ hδ1 hz), rfl⟩, ?_⟩
+    mem_knappCap.2 (knapp_angle he hδ hz), rfl⟩, ?_⟩
   exact smul_inv_smul₀ hypos.ne' y
 
 section Measures
