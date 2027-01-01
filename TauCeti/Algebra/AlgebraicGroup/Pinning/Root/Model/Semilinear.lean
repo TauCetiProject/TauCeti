@@ -65,16 +65,10 @@ private theorem eval_transportCoordinates
           MonoidAlgebra.single 1 x := by
       rw [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self_apply]
     simp only [← scalar, AlgHom.commutes, hf, RingEquiv.apply_symm_apply]
-  · have h := M.pointsMulEquiv_torusPointsMulEquiv t
-      (M.characterEquiv (e (M.characterEquiv.symm v.toAdd)))
-    rw [LinearEquiv.symm_apply_apply] at h
-    simpa only [DiagonalizableGroup.pointsMulEquiv_apply,
-      DiagonalizableGroup.charOfPoint_apply_coe, AddMonoidHom.toMultiplicative_apply_apply,
-      LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ofAdd_toAdd] using
-      (congrArg (fun u : Rˣ ↦ f u) h).trans
-        ((ht _).symm.trans
-          (congrArg Units.val (M.pointsMulEquiv_torusPointsMulEquiv t' v.toAdd).symm))
+  · obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective v
+    simp only [AddMonoidHom.toMultiplicative_apply_apply, LinearMap.toAddMonoidHom_coe,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toAdd_ofAdd,
+      torusPointsMulEquiv_apply_single, LinearEquiv.symm_apply_apply, ht]
 
 end
 

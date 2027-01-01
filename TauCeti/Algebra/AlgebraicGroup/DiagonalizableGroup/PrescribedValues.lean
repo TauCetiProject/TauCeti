@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import Mathlib.GroupTheory.Divisible
-public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.GroupTheory.Divisible.Extension
 
@@ -48,15 +49,16 @@ theorem exists_charOfPoint_eq_of_linearIndependent {R A M ι : Type*} [CommSemir
   exact ⟨toConv (point ψ), fun i ↦ by rw [ofConv_toConv, charOfPoint_point, hψ]⟩
 
 /-- **The points of a split torus separate characters.** Let `K` be a domain with infinitely many
-units, for instance an infinite field, and let `M` be a free abelian group. A character `α` in `M`
+units, for instance an infinite field, and let `M` be projective over `ℤ`. A character `α` in `M`
 which is trivial on all homomorphisms `M → Kˣ`, the `K`-points of `D(M)`, is trivial. -/
 theorem eq_one_of_forall_monoidHom_units_apply_eq_one {K M : Type*} [CommRing K] [IsDomain K]
-    [Infinite Kˣ] [CommGroup M] [Module.Free ℤ (Additive M)] {α : M}
+    [Infinite Kˣ] [CommGroup M] [Module.Projective ℤ (Additive M)] {α : M}
     (h : ∀ χ : M →* Kˣ, χ α = 1) : α = 1 := by
-  let b := Module.Free.chooseBasis ℤ (Additive M)
-  refine Additive.ofMul.injective (b.ext_elem fun i ↦ ?_)
+  apply Additive.ofMul.injective
+  apply Module.eval_apply_injective ℤ
+  refine LinearMap.ext fun f ↦ ?_
   refine Units.val_zpow_injective_of_infinite K (funext fun u ↦ ?_)
-  have := h ((zpowersHom Kˣ u).comp (b.coord i).toAddMonoidHom.toMultiplicativeRight)
+  have := h ((zpowersHom Kˣ u).comp f.toAddMonoidHom.toMultiplicativeRight)
   simpa using this
 
 end TauCeti.DiagonalizableGroup

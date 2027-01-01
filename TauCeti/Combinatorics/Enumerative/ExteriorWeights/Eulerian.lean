@@ -61,6 +61,17 @@ theorem multiplicity_nat (h : hasEulerianExteriorWeights w k n d s) {q : ℕ} (h
     wedgeMultiplicity w k (s + q) = d * eulerianNumber n q := by
   simpa [hq] using hasEulerianExteriorWeights_iff.mp h (q : ℤ)
 
+/-- Above the left endpoint, the multiplicity at `s + q` is `d` times the Eulerian number
+`A(n, q)`, including the zero multiplicities beyond the row. -/
+theorem multiplicity_nat_of_pos (h : hasEulerianExteriorWeights w k n d s) {q : ℕ} (hq : 0 < q) :
+    wedgeMultiplicity w k (s + q) = d * eulerianNumber n q := by
+  rcases lt_or_ge q n with hqn | hqn
+  · exact h.multiplicity_nat hqn
+  · rw [eulerianNumber_eq_zero_of_sub_one_lt (q := q) (by omega), Nat.mul_zero, h.multiplicity,
+      ite_eq_right_iff]
+    intro hrow
+    omega
+
 /-- The left endpoint of a nonempty Eulerian row has multiplicity `d`. -/
 theorem multiplicity_left (h : hasEulerianExteriorWeights w k n d s) (hn : 0 < n) :
     wedgeMultiplicity w k s = d := by

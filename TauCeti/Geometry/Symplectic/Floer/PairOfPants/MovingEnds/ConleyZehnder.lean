@@ -166,7 +166,8 @@ private theorem orbitConleyZehnderIndex_model_output
     (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
         (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = -(Module.finrank ℂ F : ℝ) := by
   rw [orbitConleyZehnderIndex_congr _ hH continuous_const (contDiff_uncurry_mul_norm_sq ℂ (π / 2))
-    continuous_const neg_model_output rfl, orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0)
+    continuous_const (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t)) neg_model_output)
+    rfl, orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0)
     ⟨by push_cast; linarith [pi_pos], by push_cast; linarith [pi_pos]⟩]
   push_cast
   ring
@@ -358,8 +359,9 @@ private theorem exists_isFredholm_and_index_piecewise_movingEnds (ha : ∀ i, a 
       rw [movingEndChart_none] at hζi
       rw [hw'w _ hζi, hwy ζ (hT'.trans hζ)]
     · rw [hind', hind, Finset.sum_insert hi,
-        orbitConleyZehnderIndex_congr _ _ _ (contDiff_uncurry_model (F := F)) continuous_const hGi
-          rfl, orbitConleyZehnderIndex_model_input]
+        orbitConleyZehnderIndex_congr _ _ _ (contDiff_uncurry_model (F := F)) continuous_const
+          (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t)) hGi) rfl,
+        orbitConleyZehnderIndex_model_input]
       ring
 
 /-! ### The index formula -/

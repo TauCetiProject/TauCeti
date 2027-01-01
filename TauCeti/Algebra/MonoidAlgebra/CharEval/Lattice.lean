@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Module.Projective
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PrescribedValues
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
-import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
 # Point separation for a split torus
@@ -30,10 +29,10 @@ theorem MonoidAlgebra.eq_of_forall_algHom_apply_eq_of_projective
     {a b : MonoidAlgebra R (Multiplicative X)}
     (h : ∀ φ : MonoidAlgebra R (Multiplicative X) →ₐ[R] A, φ a = φ b) : a = b := by
   refine MonoidAlgebra.eq_of_forall_algHom_apply_eq (A := A) (fun x y hxy ↦ ?_) h
-  apply Multiplicative.toAdd.injective
-  apply Module.eval_apply_injective ℤ
-  refine LinearMap.ext fun f ↦ Units.val_zpow_injective_of_infinite A (funext fun u ↦ ?_)
-  simpa only [Module.Dual.eval_apply, MonoidHom.comp_apply, Units.coeHom_apply,
-    zpowersHom_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
-    LinearMap.toAddMonoidHom_coe, toAdd_ofAdd] using
-    hxy ((Units.coeHom A).comp ((zpowersHom Aˣ u).comp f.toAddMonoidHom.toMultiplicative))
+  have : Module.Projective ℤ (Additive (Multiplicative X)) :=
+    inferInstanceAs (Module.Projective ℤ X)
+  refine div_eq_one.mp
+    (TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one (K := A)
+      fun χ ↦ ?_)
+  rw [map_div, div_eq_one]
+  exact Units.ext (hxy ((Units.coeHom A).comp χ))

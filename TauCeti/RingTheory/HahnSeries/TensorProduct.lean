@@ -66,6 +66,19 @@ namespace HahnModule
 variable {Γ R V : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
   [IsOrderedCancelAddMonoid Γ]
 
+/-- A finite basis expands a module-valued Hahn series into scalar coordinate series times
+constant basis vectors. -/
+theorem sum_map_coord_smul_single {R V ι : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    [Fintype ι] (b : Module.Basis ι R V) (x : HahnModule Γ R V) :
+    ∑ i, ((of R).symm x).map (b.coord i) • of R (single 0 (b i)) = x := by
+  apply HahnModule.ext
+  funext g
+  -- Use the bundled linear equivalence so `map_sum` distributes the inverse of `of`.
+  rw [← ofLinearEquiv_symm_apply]
+  simp only [map_sum, ofLinearEquiv_symm_apply, coeff_sum, coeff_smul_single_zero, map_coeff,
+    Module.Basis.coord_apply]
+  exact b.sum_repr _
+
 variable [CommSemiring R] [AddCommMonoid V] [Module R V]
 
 variable (R Γ V) in
@@ -103,19 +116,6 @@ theorem coeff_tensorProductToHahnModule_map {W : Type*} [AddCommMonoid W] [Modul
   induction z using TensorProduct.inductionOn with
   | tmul f v => simp
   | add z w hz hw => simp [hz, hw]
-
-/-- A finite basis expands a module-valued Hahn series into scalar coordinate series times
-constant basis vectors. -/
-theorem sum_map_coord_smul_single {ι : Type*} [Fintype ι] (b : Module.Basis ι R V)
-    (x : HahnModule Γ R V) :
-    ∑ i, ((of R).symm x).map (b.coord i) • of R (single 0 (b i)) = x := by
-  apply HahnModule.ext
-  funext g
-  -- Use the bundled linear equivalence so `map_sum` distributes the inverse of `of`.
-  rw [← ofLinearEquiv_symm_apply]
-  simp only [map_sum, ofLinearEquiv_symm_apply, coeff_sum, coeff_smul_single_zero, map_coeff,
-    Module.Basis.coord_apply]
-  exact b.sum_repr _
 
 /-- The scalar-extension map is bijective whenever the coefficient module has a finite basis. -/
 theorem tensorProductToHahnModule_bijective_of_basis {ι : Type*} [Finite ι]
