@@ -18,7 +18,7 @@ import Mathlib.Data.Pi.Interval
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.End.FunLeft
+import TauCeti.LinearAlgebra.Pi.FunLeft.Aeval
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.NumberTheory.LocalField.Haar.UpperUnitriangularQuotient

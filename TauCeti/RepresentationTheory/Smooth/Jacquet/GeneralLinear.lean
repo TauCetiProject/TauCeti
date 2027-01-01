@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
@@ -113,7 +113,7 @@ theorem IsAdmissible.toCoinvariants_unitriangularSubgroup [IsAdmissible ρ]
 omit [IsArtinianRing A] in
 /-- **The Jacquet module `V_N` of a finitely generated smooth representation `V` of `GL_m(F)` is
 finitely generated** as a representation of the block diagonal Levi subgroup `M`, for every standard
-parabolic subgroup `P = M N`, because `GL_m(F) = P GL_m(𝒪[F])`. -/
+parabolic subgroup `P = M N`, because `GL_m(F) ⧸ P` is compact. -/
 theorem finite_asModule_toCoinvariants_unitriangularSubgroup [IsSmooth ρ]
     [Module.Finite A[GL I F] ρ.asModule] (b : I → β) :
     Module.Finite A[leviSubgroup b F]
@@ -122,11 +122,7 @@ theorem finite_asModule_toCoinvariants_unitriangularSubgroup [IsSmooth ρ]
           (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup))) := by
   have : Module.Finite A[blockTriangularGroup F b]
       (asModule (ρ.comp (blockTriangularGroup F b).subtype)) :=
-    ρ.finite_asModule_comp_subtype_of_isCompact (isCompact_integralGL_integer F I) <|
-      Set.eq_univ_of_forall fun g ↦ by
-        obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g⁻¹
-        exact ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by
-          simp only [← _root_.mul_inv_rev, ← h, inv_inv]⟩
+    ρ.finite_asModule_comp_subtype_of_compactSpace_quotient (blockTriangularGroup F b)
   refine finite_asModule_toCoinvariants_comp _ ?_
   rw [← ker_leviProjection, sup_comm, MonoidHom.range_eq_map,
     ← Subgroup.comap_eq_ker_sup_map_of_rightInverse ⊤ leviProjection_inclusion, Subgroup.comap_top]

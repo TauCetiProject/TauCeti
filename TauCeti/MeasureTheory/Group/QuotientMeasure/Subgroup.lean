@@ -12,7 +12,8 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.LinearAlgebra.End.FunLeft
+import TauCeti.LinearAlgebra.Pi.FunLeft.Aeval
+import TauCeti.LinearAlgebra.Pi.Iterate
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic

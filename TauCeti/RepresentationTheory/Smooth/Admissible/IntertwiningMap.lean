@@ -130,11 +130,13 @@ theorem IsAdmissible.exists_monic_aeval_eq_zero [IsAdmissible ρ] [Module.Finite
   -- `P(f)` is an intertwining map that vanishes on `V^U`, hence on the generators.
   let φ : IntertwiningMap ρ ρ := ⟨Polynomial.aeval f.toLinearMap P, fun g ↦
     Module.End.aeval_comp_of_comp_eq (f.isIntertwining' g) P⟩
-  suffices φ = 0 from congrArg IntertwiningMap.toLinearMap this
-  refine (IntertwiningMap.equivLinearMapAsModule ρ ρ).injective (LinearMap.ext_on_range hs ?_)
-  intro i
-  apply ρ.asModuleEquiv.injective
-  simp only [asModuleEquiv_apply]
+  suffices φ = 0 by
+    simpa only [φ, IntertwiningMap.toLinearMap_mk, IntertwiningMap.zero_toLinearMap] using
+      congrArg IntertwiningMap.toLinearMap this
+  refine (IntertwiningMap.equivLinearMapAsModule ρ ρ).injective (LinearMap.ext_on_range hs
+    fun i ↦ ?_)
+  rw [map_zero, LinearMap.zero_apply, ← LinearMap.mem_ker,
+    IntertwiningMap.mem_ker_equivLinearMapAsModule_iff, IntertwiningMap.coe_mk]
   exact h _ (hsU i)
 
 /-- **Central elements satisfy a monic equation.** Let `G` have a compact open subgroup. On an

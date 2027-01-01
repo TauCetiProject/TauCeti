@@ -17,6 +17,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Pi.Iterate
 
 /-!
 # Polynomials in a translation operator on functions
@@ -34,9 +35,6 @@ case, multiplication by `X ⊗ X` on `k[X] ⊗ k[X]` modulo `P ⊗ 1` and `1 ⊗
 
 ## Main results
 
-* `Polynomial.aeval_funLeft_mul_X_apply`: the values of `(p X)(T) f` are those of `p(T) f` at `T x`.
-* `Polynomial.aeval_funLeft_comp_apply`: the action of `P(T)` on the coefficients `ℓ ∘ u` of an
-  equivariant map `u : α → V`.
 * `Polynomial.eventually_aeval_funLeft_eq_zero`: `P(T)` preserves the functions that are eventually
   zero.
 * `Polynomial.aeval_funLeft_mul_left_apply_mul_of_mem_normalizer`: for the left translation `T` by
@@ -55,24 +53,6 @@ namespace Polynomial
 section Semiring
 
 variable {k M α : Type*} [CommSemiring k] [AddCommMonoid M] [Module k M]
-
-/-- Multiplying a polynomial `p` by `X` evaluates the function `p(T) f` at `T x`. -/
-theorem aeval_funLeft_mul_X_apply (T : α → α) (p : k[X]) (f : α → M) (x : α) :
-    aeval (LinearMap.funLeft k M T) (p * X) f x = aeval (LinearMap.funLeft k M T) p f (T x) := by
-  rw [mul_comm, map_mul, aeval_X, mul_apply_eq_comp, LinearMap.funLeft_apply]
-
-/-- Let `u : α → V` be equivariant for a self-map `T` of `α` and an endomorphism `A` of `V`. Then
-`P(T)` maps the function `ℓ ∘ u`, for a linear map `ℓ`, to `x ↦ ℓ (P(A) (u x))`. -/
-theorem aeval_funLeft_comp_apply {V : Type*} [AddCommMonoid V] [Module k V]
-    {A : Module.End k V} {T : α → α} {u : α → V} (h : ∀ x, u (T x) = A (u x)) (ℓ : V →ₗ[k] M)
-    (p : k[X]) (x : α) :
-    aeval (LinearMap.funLeft k M T) p (fun x ↦ ℓ (u x)) x = ℓ (aeval A p (u x)) := by
-  induction p using Polynomial.induction_on generalizing x with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | monomial n a ih =>
-    rw [pow_succ, ← mul_assoc, aeval_funLeft_mul_X_apply, ih, h, map_mul _ _ X,
-      aeval_X, mul_apply_eq_comp]
 
 /-- If the filter `l` is stable under `T`, then polynomials in `f ↦ f ∘ T` preserve the functions
 that vanish eventually along `l`. -/
@@ -131,8 +111,8 @@ theorem exists_monic_forall_aeval_mul_mem {P P' : k[X]} (hP : P.Monic) (hP' : P'
     rw [← aeval_def, aeval_algHom_apply, hb]
     exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (by simp))⟩
   obtain ⟨Q, hQ, hQJ⟩ := IsIntegral.mul (A := (k[X] ⊗[k] k[X]) ⧸ J) hPa hPb
-  rw [← aeval_def, ← map_mul, aeval_algHom_apply] at hQJ
-  replace hQJ : aeval (a * b) Q ∈ J := Ideal.Quotient.eq_zero_iff_mem.1 hQJ
+  rw [← aeval_def, ← map_mul, aeval_algHom_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq_zero_iff_mem] at hQJ
   refine ⟨Q, hQ, fun {R} _ _ σ {I} hI {x y} hx hy ↦ ?_⟩
   -- The linear map `Θ`, `p ⊗ q ↦ p(σ) x * q(σ) y`, carries multiplication by `a * b` to `σ` and `J`
   -- into `I`, and it maps `Q(a * b) ∈ J` to `Q(σ) (x * y)`.
@@ -140,9 +120,13 @@ theorem exists_monic_forall_aeval_mul_mem {P P' : k[X]} (hP : P.Monic) (hP' : P'
   let Θ : k[X] ⊗[k] k[X] →ₗ[k] R := TensorProduct.lift ((LinearMap.mul k R).compl₁₂ (ev x) (ev y))
   have hΘ (p q : k[X]) : Θ (p ⊗ₜ q) = aeval σ.toLinearMap p x * aeval σ.toLinearMap q y := by
     simp [Θ, ev]
-  have hmul : Θ ∘ₗ Algebra.lmul k _ (a * b) = σ.toLinearMap ∘ₗ Θ := by
-    refine TensorProduct.ext' fun p q ↦ ?_
-    simp [a, b, hΘ]
+  have hmul : Θ ∘ₗ Algebra.lmul k _ (a * b) = σ.toLinearMap ∘ₗ Θ :=
+    TensorProduct.ext' fun p q ↦ by simp [a, b, hΘ]
+  have hstable (p : k[X]) {z : R} (hz : z ∈ I) : aeval σ.toLinearMap p z ∈ I := by
+    rw [← Submodule.restrictScalars_mem k] at hz ⊢
+    refine aeval_apply_smul_mem_of_le_comap hz p _ fun w hw ↦ ?_
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, Submodule.restrictScalars_mem]
+    exact Ideal.mem_comap.1 (hI ((Submodule.restrictScalars_mem k I w).1 hw))
   have hJ : ∀ t ∈ J, Θ t ∈ I := by
     have hgen (u : k[X] ⊗[k] k[X]) (hu : ∀ p q, Θ (p ⊗ₜ q * u) ∈ I) (c) : Θ (c * u) ∈ I := by
       induction c with
@@ -150,14 +134,11 @@ theorem exists_monic_forall_aeval_mul_mem {P P' : k[X]} (hP : P.Monic) (hP' : P'
       | tmul p q => exact hu p q
     intro t ht
     obtain ⟨c, d, rfl⟩ := Ideal.mem_span_pair.1 ht
-    rw [map_add]
-    refine I.add_mem (hgen _ (fun p q ↦ ?_) c) (hgen _ (fun p q ↦ ?_) d) <;>
+    refine map_add Θ _ _ ▸ I.add_mem (hgen _ (fun p q ↦ ?_) c) (hgen _ (fun p q ↦ ?_) d) <;>
       rw [Algebra.TensorProduct.tmul_mul_tmul, hΘ, map_mul, map_mul, mul_apply_eq_comp,
         mul_apply_eq_comp]
-    · exact I.mul_mem_right _
-        (aeval_apply_smul_mem_of_le_comap (q := I.restrictScalars k) hx p _ hI)
-    · exact I.mul_mem_left _
-        (aeval_apply_smul_mem_of_le_comap (q := I.restrictScalars k) hy q _ hI)
+    · exact I.mul_mem_right _ (hstable p hx)
+    · exact I.mul_mem_left _ (hstable q hy)
   have := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq hmul.symm Q) 1
   rw [LinearMap.comp_apply, LinearMap.comp_apply, aeval_algHom_apply] at this
   simp only [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', mul_one] at this

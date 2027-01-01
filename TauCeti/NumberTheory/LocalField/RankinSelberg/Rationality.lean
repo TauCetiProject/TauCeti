@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.LocalField.Haar.TorusFinite
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.Convergence
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.End.FunLeft
+import TauCeti.LinearAlgebra.Pi.FunLeft.Aeval
+import TauCeti.LinearAlgebra.Pi.Iterate
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.CoordinateBox
@@ -333,9 +334,11 @@ theorem exists_forall_integral_whittakerMap_blockEmbedding_eq [IsSmooth ρ] {j :
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x (hx : x ∉ {x | _}) ↦ by
     by_contra hne
     exact hx (hγ ℓ g x hne), whittakerMap_apply_apply]
-  refine .trans (setIntegral_congr_fun hD.measurableSet fun x _ ↦ ?_)
-    (hw (((ℓ : Module.Dual ℂ V) ∘ₗ
-      ρ (stabilizeGL F ((Nat.le_add_right _ j).trans h.le) g)).restrictScalars ℝ))
+  have hL := hw (((ℓ : Module.Dual ℂ V) ∘ₗ
+    ρ (stabilizeGL F ((Nat.le_add_right _ j).trans h.le) g)).restrictScalars ℝ)
+  simp only [LinearMap.restrictScalars_apply, LinearMap.comp_apply] at hL
+  rw [← hL]
+  refine setIntegral_congr_fun hD.measurableSet fun x _ ↦ ?_
   have : blockEmbedding h.le g x =
       stabilizeGL F ((Nat.le_add_right _ j).trans h.le) g * blockEmbedding h.le 1 x := by
     rw [stabilizeGL_mul_blockEmbedding, mul_one]
