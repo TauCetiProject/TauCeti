@@ -41,7 +41,7 @@ theorem tailFn_map_natCast_sibuyaMeasure (hα : α ∈ Ioc 0 1) (x : ℝ) :
     tailFn ((sibuyaMeasure α).map (Nat.cast : ℕ → ℝ≥0)) x =
       _root_.Ring.multichoose (1 - α) ⌊x⌋₊ := by
   rcases le_or_gt 0 x with hx | hx
-  · rw [tailFn_map_natCast _ hx, sibuyaMeasure_real_Ioi hα]
+  · rw [Measure.tailFn_map_natCast _ hx, sibuyaMeasure_real_Ioi hα]
   · have := isProbabilityMeasure_sibuyaMeasure hα
     rw [tailFn_of_neg _ hx, map_measureReal_apply (measurable_of_countable _) .univ, preimage_univ,
       probReal_univ, Nat.floor_of_nonpos hx.le, _root_.Ring.multichoose_zero_right]
