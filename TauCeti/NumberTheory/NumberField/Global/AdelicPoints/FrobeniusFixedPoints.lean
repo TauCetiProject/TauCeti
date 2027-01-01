@@ -7,11 +7,10 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
+public import TauCeti.RingTheory.DedekindDomain.SInteger.Breve
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Form
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Breve
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
-import TauCeti.RingTheory.TensorProduct.Generators
 
 /-!
 # Local and integral points of a form at almost all places
@@ -39,8 +38,6 @@ coordinate algebras matter.
 
 ## Main definitions
 
-* `IsDedekindDomain.HeightOneSpectrum.breveIntegersSubalgebra`: the ring `𝒪[Breve K_v]`, for
-  `v ∉ S`, as a subalgebra of `Breve K_v` over the `S`-integers.
 * `TauCeti.IntegralModel.SIntegerModel.brevePoints`: the points of a model with values in
   `𝒪[Breve K_v]`, as a subgroup of `G(Breve K_v)`.
 
@@ -67,41 +64,6 @@ public section
 
 open Filter IsDedekindDomain NumberField TauCeti TauCeti.MaxUnramifiedCompletion ValuativeRel
 open scoped TensorProduct
-
-/-! ### The integers of the completed unramified extension over the `S`-integers -/
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R] [Field K]
-  [Algebra R K] [IsFractionRing R K]
-
-/-- An element of `K_v` lies in `𝒪_v` exactly when its image in `Breve K_v` is integral. -/
-theorem algebraMap_mem_integer_breve_iff {v : HeightOneSpectrum R} {x : v.adicCompletion K} :
-    algebraMap (v.adicCompletion K) (Breve (v.adicCompletion K)) x ∈
-      𝒪[Breve (v.adicCompletion K)] ↔ x ∈ v.adicCompletionIntegers K := by
-  rw [MaxUnramifiedCompletion.algebraMap_mem_integer_breve_iff, Valuation.mem_integer_iff,
-    v.mem_adicCompletionIntegers_iff_valuation_le_one]
-
-variable {S : Set (HeightOneSpectrum R)}
-
-variable (K) in
-/-- For `v ∉ S`, the ring of integers `𝒪[Breve K_v]` of the completed maximal unramified extension
-of `K_v`, as a subalgebra over the `S`-integers. -/
-noncomputable def breveIntegersSubalgebra (v : HeightOneSpectrum R) (hv : v ∉ S) :
-    Subalgebra (S.integer K) (Breve (v.adicCompletion K)) where
-  toSubsemiring := 𝒪[Breve (v.adicCompletion K)].toSubsemiring
-  algebraMap_mem' x := by
-    rw [IsScalarTower.algebraMap_apply (S.integer K) (v.adicCompletion K)]
-    exact algebraMap_mem_integer_breve_iff.2 <|
-      (v.mem_adicCompletionIntegersSubalgebra K hv).1 (Subalgebra.algebraMap_mem _ x)
-
-@[simp]
-theorem mem_breveIntegersSubalgebra (v : HeightOneSpectrum R) (hv : v ∉ S)
-    {x : Breve (v.adicCompletion K)} :
-    x ∈ v.breveIntegersSubalgebra K hv ↔ x ∈ 𝒪[Breve (v.adicCompletion K)] :=
-  Iff.rfl
-
-end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti.IntegralModel.SIntegerModel
 
@@ -164,22 +126,6 @@ theorem mapValue_mem_brevePoints_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
 
 variable {L : Type*} [CommSemiring L] [Algebra K L] (e : L ⊗[K] H ≃ₐc[L] L ⊗[K] H')
 
-private theorem exists_finset_forall_formPointsMulEquiv_mem_brevePoints :
-    ∃ t : Finset L, ∀ (v : HeightOneSpectrum R) (hv : v ∉ S) (hv' : v ∉ S')
-      [Algebra L (Breve (v.adicCompletion K))] [IsScalarTower K L (Breve (v.adicCompletion K))],
-      (∀ l ∈ t, algebraMap L (Breve (v.adicCompletion K)) l ∈ 𝒪[Breve (v.adicCompletion K)]) →
-      ∀ x ∈ M.brevePoints v hv, e.formPointsMulEquiv _ x ∈ N.brevePoints v hv' := by
-  classical
-  obtain ⟨s, hs⟩ := (inferInstance : Algebra.FiniteType (S'.integer K) N.coord).out
-  have hM := Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top M.genericFiberEquiv
-    M.genericFiberEquiv.surjective (y := id) (by rw [Set.range_id, Algebra.adjoin_univ])
-  obtain ⟨t, ht⟩ := e.exists_finset_forall_formPointsMulEquiv_apply_mem hM
-    (s.image fun a ↦ N.genericFiberEquiv (1 ⊗ₜ a))
-  refine ⟨t, fun v hv hv' _ _ h x hx ↦ (N.mem_brevePoints_iff_of_adjoin_eq_top hv' hs).2 ?_⟩
-  intro a ha
-  exact ht _ 𝒪[Breve (v.adicCompletion K)].toSubsemiring h x
-    (Set.forall_mem_range.2 ((M.mem_brevePoints_iff hv).1 hx)) _ (Finset.mem_image_of_mem _ ha)
-
 /-- Let `M` and `N` be models of `G` and `G'` away from `S` and `S'`, and let `e` be an isomorphism
 of `G` with `G'` over `L`. There is a finite subset of `L` such that, for every `v` outside `S` and
 `S'` and every embedding of `L` over `K` into `Breve K_v` which maps this subset to `𝒪[Breve K_v]`,
@@ -191,16 +137,12 @@ theorem exists_finset_forall_map_brevePoints :
       (∀ l ∈ t, algebraMap L (Breve (v.adicCompletion K)) l ∈ 𝒪[Breve (v.adicCompletion K)]) →
       (M.brevePoints v hv).map (e.formPointsMulEquiv (Breve (v.adicCompletion K))).toMonoidHom =
         N.brevePoints v hv' := by
-  classical
-  obtain ⟨t, ht⟩ := exists_finset_forall_formPointsMulEquiv_mem_brevePoints M N e
-  obtain ⟨t', ht'⟩ := exists_finset_forall_formPointsMulEquiv_mem_brevePoints N M e.symm
-  refine ⟨t ∪ t', fun v hv hv' _ _ h ↦ le_antisymm ?_ fun y hy ↦ ?_⟩
-  · rw [Subgroup.map_le_iff_le_comap]
-    exact fun x hx ↦ ht v hv hv' (fun l hl ↦ h l (Finset.mem_union_left _ hl)) x hx
-  · refine ⟨e.symm.formPointsMulEquiv _ y,
-      ht' v hv' hv (fun l hl ↦ h l (Finset.mem_union_right _ hl)) y hy, ?_⟩
-    rw [← e.formPointsMulEquiv_symm]
-    exact (e.formPointsMulEquiv _).apply_symm_apply y
+  obtain ⟨t, ht⟩ := exists_finset_forall_map_mrange_pointsMap.{u} M.genericFiberEquiv
+    N.genericFiberEquiv e
+  refine ⟨t, fun v hv hv' _ _ h ↦ SetLike.coe_injective ?_⟩
+  have := congrArg SetLike.coe <| ht (Breve (v.adicCompletion K)) (v.breveIntegersSubalgebra K hv)
+    (v.breveIntegersSubalgebra K hv') (fun _ ↦ by simp) (by simpa using h)
+  simpa [brevePoints] using this
 
 end BrevePoints
 

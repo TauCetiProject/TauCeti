@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedMapValue
 public import TauCeti.Algebra.Bialgebra.Equiv
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 public import TauCeti.GroupTheory.FixedSubgroup
@@ -27,7 +28,8 @@ the difference is an automorphism `γ` of `H'` defined over `k`, in the sense th
 defined over `k`. Let `φ` be an endomorphism of `B` over `k` which acts on `L` by `σ`. Then the
 endomorphism `x ↦ φ ∘ x` of `G(B)` becomes the endomorphism `x ↦ φ ∘ x ∘ γ⁻¹` of `G'(B)`. If `A` is
 the ring of elements of `B` fixed by `φ`, it follows that `G(A)` is the group of fixed points of
-the latter, `G(A) = {x ∈ G'(B) | φ ∘ x = x ∘ γ}`, also as topological groups.
+the latter, `G(A) = {x ∈ G'(B) | φ ∘ x = x ∘ γ}`, also as topological groups. The endomorphism
+`x ↦ φ ∘ x ∘ γ⁻¹` is `BialgEquiv.twistedMapValue`.
 
 The main case is that of a quasi-split reductive group `G` over a local field `A` which splits over
 an unramified extension. Then `B` is the completion of the maximal unramified extension of `A`, `φ`
@@ -42,7 +44,6 @@ integral values has integral values too, as soon as these elements of `L` are in
 
 ## Main definitions
 
-* `BialgEquiv.twistedMapValue`: the endomorphism `x ↦ φ ∘ x ∘ γ⁻¹` of `G'(B)`.
 * `BialgEquiv.formPointsMulEquiv`, `BialgEquiv.formPointsContinuousMulEquiv`: the isomorphism
   `G(B) ≃ G'(B)`.
 * `BialgEquiv.formPointsHom`: its restriction to `G(A)`, for a homomorphism `A → B`.
@@ -71,63 +72,6 @@ open TauCeti
 open scoped TensorProduct
 
 namespace BialgEquiv
-
-/-! ### Twisting by an automorphism of the coordinate algebra -/
-
-section Twist
-
-variable {k H B : Type*} [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring B]
-  [Algebra k B]
-
-/-- The endomorphism `x ↦ φ ∘ x ∘ γ⁻¹` of the points of `Spec H` with values in `B`, for an
-endomorphism `φ` of `B` and an automorphism `γ` of the bialgebra `H`. -/
-def twistedMapValue (γ : H ≃ₐc[k] H) (φ : B →ₐ[k] B) :
-    WithConv (H →ₐ[k] B) →* WithConv (H →ₐ[k] B) :=
-  (BialgHom.mapDomain γ.symm.toBialgHom).comp (AlgHom.mapValue φ)
-
-/-- The twisted endomorphism is composition with `φ` followed by precomposition with `γ⁻¹`. -/
-theorem twistedMapValue_def (γ : H ≃ₐc[k] H) (φ : B →ₐ[k] B) :
-    γ.twistedMapValue φ = (BialgHom.mapDomain γ.symm.toBialgHom).comp (AlgHom.mapValue φ) :=
-  (rfl)
-
-@[simp]
-theorem twistedMapValue_apply (γ : H ≃ₐc[k] H) (φ : B →ₐ[k] B) (x : WithConv (H →ₐ[k] B))
-    (h : H) : (γ.twistedMapValue φ x).ofConv h = φ (x.ofConv (γ.symm h)) := by
-  simp [twistedMapValue]
-
-/-- Without a twist, `twistedMapValue` is composition with `φ`. -/
-@[simp]
-theorem twistedMapValue_refl (φ : B →ₐ[k] B) :
-    (BialgEquiv.refl k H).twistedMapValue φ = AlgHom.mapValue φ := by
-  ext x h
-  simp
-
-/-- The composite of two twisted endomorphisms. -/
-theorem twistedMapValue_comp (γ δ : H ≃ₐc[k] H) (φ ψ : B →ₐ[k] B) :
-    (γ.twistedMapValue φ).comp (δ.twistedMapValue ψ) =
-      (δ.trans γ).twistedMapValue (φ.comp ψ) := by
-  ext x h
-  obtain ⟨h, rfl⟩ := EquivLike.surjective (δ.trans γ) h
-  rw [twistedMapValue_apply (δ.trans γ), symm_apply_apply]
-  simp only [MonoidHom.comp_apply, twistedMapValue_apply, trans_apply, symm_apply_apply,
-    AlgHom.comp_apply]
-
-/-- A point `x` is fixed by the twisted endomorphism exactly when `x ∘ γ = φ ∘ x`. -/
-@[simp]
-theorem twistedMapValue_eq_self_iff {γ : H ≃ₐc[k] H} {φ : B →ₐ[k] B} {x : WithConv (H →ₐ[k] B)} :
-    γ.twistedMapValue φ x = x ↔ ∀ h, x.ofConv (γ h) = φ (x.ofConv h) := by
-  rw [WithConv.ext_iff, AlgHom.ext_iff, (EquivLike.surjective γ).forall]
-  simp [eq_comm]
-
-/-- Twisted endomorphisms are natural in the values. -/
-theorem mapValue_comp_twistedMapValue {C : Type*} [CommSemiring C] [Algebra k C]
-    (γ : H ≃ₐc[k] H) {φ : B →ₐ[k] B} {ψ : C →ₐ[k] C} {f : B →ₐ[k] C} (hf : f.comp φ = ψ.comp f) :
-    (AlgHom.mapValue f).comp (γ.twistedMapValue φ) =
-      (γ.twistedMapValue ψ).comp (AlgHom.mapValue f) := by
-  ext x h
-  simpa using DFunLike.congr_fun hf _
-
-end Twist
 
 variable {k L H H' : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [Semiring H]
   [Semiring H']
