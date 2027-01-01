@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
@@ -18,8 +19,8 @@ of the iterate is `h_μ(T^[k]) = k * h_μ(T)`, and for an invertible measure-pre
 
 For the iterate, the length-`m` itinerary under `T^[k]` of the length-`k` itinerary
 `join_k a` of a label `a` under `T` is a relabeling of the length-`m * k` itinerary of `a`
-(`TauCeti.iteratedPartitionLabel_iterate_iteratedPartitionLabel`), so
-`h_μ(T^[k], join_k a) = k * h_μ(T, a)`; and for `k > 0` the label `a` is a coarsening of
+(`TauCeti.iteratedPartitionLabel_iterate_iteratedPartitionLabel`), so for a measurable countable
+label `a` one has `h_μ(T^[k], join_k a) = k * h_μ(T, a)`; and for `k > 0` the label `a` is a coarsening of
 `join_k a`. For `k = 0` the itinerary `join_k a` is constant. For the inverse and `n > 0`, the
 length-`n` itinerary under `T.symm`, composed with `T^[n - 1]`, is the length-`n` itinerary
 under `T` read backwards, so every label, measurable or not, has the same entropy rate under `T`
@@ -31,12 +32,15 @@ and `T.symm`.
   `H(join^{T^[k]}_m (join^T_k a)) = H(join^T_{m * k} a)`, for every measure.
 * `TauCeti.partitionEntropyRate_iterate_iteratedPartitionLabel`:
   `h_μ(T^[k], join_k a) = k * h_μ(T, a)` for measure-preserving `T` under a probability (or zero)
-  measure.
+  measure and a measurable countable label `a`.
 * `TauCeti.partitionEntropyRate_iteratedPartitionLabel`: `h_μ(T, join_N a) = h_μ(T, a)` for
-  `0 < N`, for measure-preserving `T` under a probability (or zero) measure.
-* `TauCeti.partitionEntropyRate_iterate_le`: `h_μ(T^[k], a) ≤ k * h_μ(T, a)` for `k ≠ 0`.
+  `0 < N`, for measure-preserving `T` under a probability (or zero) measure and a measurable
+  countable label `a`.
+* `TauCeti.partitionEntropyRate_iterate_le`: `h_μ(T^[k], a) ≤ k * h_μ(T, a)` for `k ≠ 0`,
+  for measure-preserving `T` under a probability (or zero) measure and a measurable countable
+  label `a`.
 * `TauCeti.measureEntropy_iterate`: `h_μ(T^[k]) = k * h_μ(T)`.
-* `TauCeti.partitionEntropyRate_symm`, `TauCeti.measureEntropy_symm`: for a measure-preserving
+* `MeasurableEquiv.partitionEntropyRate_symm`, `MeasurableEquiv.measureEntropy_symm`: for a measure-preserving
   measurable equivalence `e`, `h_μ(e.symm, a) = h_μ(e, a)` and `h_μ(e.symm) = h_μ(e)`;
   `Homeomorph.measureEntropy_symm` is the case of a homeomorphism.
 
@@ -205,13 +209,8 @@ theorem iteratedPartitionLabel_symm_comp_iterate (e : X ≃ X) (a : X → ι) (n
 omit [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι] in
 /-- **Inverse.** For a measure-preserving measurable equivalence `e`, every label, measurable or
 not, has the same entropy rate under `e.symm` as under `e`. -/
-theorem partitionEntropyRate_symm (e : X ≃ᵐ X) (he : MeasurePreserving e μ μ) (a : X → ι) :
+theorem _root_.MeasurableEquiv.partitionEntropyRate_symm (e : X ≃ᵐ X) (he : MeasurePreserving e μ μ) (a : X → ι) :
     partitionEntropyRate μ e.symm a = partitionEntropyRate μ e a := by
-  -- The iterates of `e` preserve the measure of every set, measurable or not.
-  have hpre (n : ℕ) (s : Set X) : μ (e^[n] ⁻¹' s) = μ s := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [Function.iterate_succ, Set.preimage_comp, he.measure_preimage_equiv, ih]
   simp only [partitionEntropyRate_def]
   refine iInf_congr fun n ↦ ?_
   congr 1
@@ -219,19 +218,20 @@ theorem partitionEntropyRate_symm (e : X ≃ᵐ X) (he : MeasurePreserving e μ 
   rw [e.coe_toEquiv_symm, e.coe_toEquiv] at h
   rw [← countablePartitionEntropy_comp_of_injective (iteratedPartitionLabel e a (n + 1))
     Fin.rev_surjective.injective_comp_right, ← h]
-  simp only [countablePartitionEntropy_def, Set.preimage_comp, measureReal_def, hpre]
+  simp only [countablePartitionEntropy_def, Set.preimage_comp, measureReal_def,
+    he.measure_preimage_iterate_emb e.measurableEmbedding]
 
 /-- **Entropy of the inverse.** A measure-preserving measurable equivalence has the same
 Kolmogorov–Sinai entropy as its inverse: `h_μ(e.symm) = h_μ(e)`. -/
-theorem measureEntropy_symm (e : X ≃ᵐ X) (he : MeasurePreserving e μ μ) :
+theorem _root_.MeasurableEquiv.measureEntropy_symm (e : X ≃ᵐ X) (he : MeasurePreserving e μ μ) :
     measureEntropy μ e.symm = measureEntropy μ e := by
   simp only [measureEntropy_def]
-  exact iSup_congr fun a ↦ by rw [partitionEntropyRate_symm e he a]
+  exact iSup_congr fun a ↦ by rw [e.partitionEntropyRate_symm he a]
 
 /-- A measure-preserving homeomorphism has the same Kolmogorov–Sinai entropy as its inverse. -/
 theorem _root_.Homeomorph.measureEntropy_symm [TopologicalSpace X] [BorelSpace X] (h : X ≃ₜ X)
     (hμ : MeasurePreserving h μ μ) : measureEntropy μ h.symm = measureEntropy μ h := by
   simpa only [Homeomorph.toMeasurableEquiv_coe, Homeomorph.toMeasurableEquiv_symm_coe] using
-    TauCeti.measureEntropy_symm h.toMeasurableEquiv hμ
+    h.toMeasurableEquiv.measureEntropy_symm hμ
 
 end TauCeti
