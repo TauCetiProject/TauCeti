@@ -48,6 +48,8 @@ such as a subalgebra of a Hecke algebra, is in
 * `MaximalSpectrum.isInternal_primaryComponent`: `M` is then their internal direct sum.
 * `Ideal.primaryComponent_eq_iSup_maximalSpectrum`: the `I`-primary component is then the sum of
   the `Γ_𝔐(M)` for `I ≤ 𝔐`.
+* `MaximalSpectrum.map_eq_zero_of_mem_iSup_primaryComponent_ne`: the components at the maximal
+  ideals other than `𝔐` die in the localization at `𝔐`.
 * `MaximalSpectrum.bijective_comp_subtype_primaryComponent`: the localization map at `𝔐`
   restricts to a bijection from `Γ_𝔐(M)`, so `MaximalSpectrum.primaryComponentEquivLocalizedModule`
   identifies `Γ_𝔐(M)` with the localized module, and `M_𝔐 ≠ 0` exactly when `Γ_𝔐(M) ≠ 0`
@@ -127,6 +129,18 @@ theorem finite_setOf_primaryComponent_ne_bot [IsNoetherian R M] :
     {𝔐 : MaximalSpectrum R | 𝔐.asIdeal.primaryComponent M ≠ ⊥}.Finite :=
   WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_primaryComponent R M)
 
+/-- **The primary components at the maximal ideals other than `𝔐` die in the localization at `𝔐`**:
+any localization map at `𝔐` vanishes on their sum. -/
+theorem map_eq_zero_of_mem_iSup_primaryComponent_ne (𝔐 : MaximalSpectrum R) {M' : Type*}
+    [AddCommMonoid M'] [Module R M'] (f : M →ₗ[R] M') [IsLocalizedModule 𝔐.asIdeal.primeCompl f]
+    {z : M} (hz : z ∈ ⨆ (𝔑 : MaximalSpectrum R) (_ : 𝔑 ≠ 𝔐), 𝔑.asIdeal.primaryComponent M) :
+    f z = 0 := by
+  rw [iSup_subtype'] at hz
+  obtain ⟨c, hc, hcz⟩ := Ideal.exists_notMem_smul_eq_zero_of_mem_iSup_primaryComponent
+    (P := 𝔐.asIdeal) (fun 𝔑 hle ↦ 𝔑.property (MaximalSpectrum.ext
+      (𝔑.val.isMaximal.eq_of_le 𝔐.isMaximal.ne_top hle))) hz
+  exact (IsLocalizedModule.eq_zero_iff 𝔐.asIdeal.primeCompl f).mpr ⟨⟨c, hc⟩, hcz⟩
+
 /-- **The localization at a maximal ideal `𝔐` of a module that is the sum of its primary
 components at the maximal ideals is its component `Γ_𝔐(M)`**: any localization map at `𝔐`
 restricts to a bijection from `Γ_𝔐(M)`. -/
@@ -147,13 +161,7 @@ theorem bijective_comp_subtype_primaryComponent
     rw [← iSup_split_single (fun 𝔐' : MaximalSpectrum R ↦ 𝔐'.asIdeal.primaryComponent M) 𝔐, h]
     exact mem_top
   obtain ⟨y, hy, z, hz, rfl⟩ := mem_sup.mp hx
-  rw [iSup_subtype'] at hz
-  obtain ⟨c, hc, hcz⟩ := Ideal.exists_notMem_smul_eq_zero_of_mem_iSup_primaryComponent
-    (P := 𝔐.asIdeal) (fun 𝔐' hle ↦ 𝔐'.property (MaximalSpectrum.ext
-      (𝔐'.val.isMaximal.eq_of_le 𝔐.isMaximal.ne_top hle))) hz
-  have hfz : f z = 0 := by
-    have hu := IsLocalizedModule.map_units f (⟨c, hc⟩ : 𝔐.asIdeal.primeCompl)
-    exact (Module.End.isUnit_iff _).mp hu |>.injective (by simp [← map_smul, hcz])
+  have hfz : f z = 0 := map_eq_zero_of_mem_iSup_primaryComponent_ne 𝔐 f hz
   obtain ⟨y', hy'⟩ := (Module.End.isUnit_iff _).mp (hunit s) |>.surjective ⟨y, hy⟩
   refine ⟨y', (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units f s) |>.injective ?_⟩
   have hs' : (s : R) • m = f y := by
