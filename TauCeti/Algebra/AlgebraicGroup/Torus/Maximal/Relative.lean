@@ -125,7 +125,7 @@ theorem _root_.BialgEquiv.isMaximalTorusIn_comapOfSurjective_iff
 `T` if and only if `I` defines a torus maximal among those whose rational points are carried
 into `T` by conjugation by `g`. -/
 @[simp]
-theorem isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k)) :
+theorem _root_.WithConv.isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusIn H T (I.conjugate g) ↔ IsMaximalTorusIn H (MulAut.conj g ⁻¹' T) I := by
   rw [conjugate_eq_comapOfSurjective, BialgEquiv.isMaximalTorusIn_comapOfSurjective_iff]
   refine iff_of_eq (congrArg (fun U ↦ IsMaximalTorusIn H U I) ?_)
@@ -140,8 +140,9 @@ For example, `S` and `T` can be the same subgroup containing `g`. -/
 theorem IsMaximalTorusIn.conjugate (h : IsMaximalTorusIn H S I) (g : WithConv (H →ₐ[k] k))
     (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
     IsMaximalTorusIn H T (I.conjugate g) := by
-  have he : MulAut.conj g ⁻¹' T = S := Set.ext fun x ↦ Set.mem_preimage.trans (hST x)
-  rwa [isMaximalTorusIn_conjugate_iff, he]
+  have he : MulAut.conj g ⁻¹' T = S := Set.ext fun x ↦ by
+    simpa only [Set.mem_preimage, MulAut.conj_apply] using hST x
+  rwa [g.isMaximalTorusIn_conjugate_iff, he]
 
 section Centralizer
 
@@ -168,23 +169,22 @@ variable [Group L] {ι : WithConv (H →ₐ[k] k) →* L} {s : Set L}
 
 /-- The conjugate of `I` by `g` is maximal for the centralizer of the conjugate of `s` by `ι g`
 if and only if `I` is maximal for the centralizer of `s`. -/
-theorem isMaximalTorusIn_conjugate_centralizer_iff (g : WithConv (H →ₐ[k] k)) :
+theorem _root_.WithConv.isMaximalTorusIn_conjugate_centralizer_iff (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusIn H (ι ⁻¹' (MulAut.conj (ι g) '' s).centralizer) (I.conjugate g) ↔
       IsMaximalTorusIn H (ι ⁻¹' s.centralizer) I := by
-  rw [isMaximalTorusIn_conjugate_iff]
+  rw [g.isMaximalTorusIn_conjugate_iff]
   refine iff_of_eq (congrArg (fun U ↦ IsMaximalTorusIn H U I) ?_)
   ext x
-  rw [Set.mem_preimage, MulAut.conj_apply, Set.mem_preimage, Set.mem_preimage,
-    Set.centralizer_image, map_mul, map_mul, map_inv,
-    ← MulAut.conj_apply]
-  exact (MulAut.conj (ι g)).injective.mem_set_image
+  simp only [Set.mem_preimage, Set.centralizer_image]
+  simpa only [MulAut.conj_apply, map_mul, map_inv] using
+    (MulAut.conj (ι g)).injective.mem_set_image (s := s.centralizer) (a := ι x)
 
 /-- If `I` is a maximal torus among those whose points map into the centralizer of `s`,
 its conjugate by `g` is maximal for the centralizer of the conjugate of `s` by `ι g`. -/
 theorem IsMaximalTorusIn.conjugate_centralizer
     (h : IsMaximalTorusIn H (ι ⁻¹' s.centralizer) I) (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusIn H (ι ⁻¹' (MulAut.conj (ι g) '' s).centralizer) (I.conjugate g) :=
-  (isMaximalTorusIn_conjugate_centralizer_iff g).mpr h
+  g.isMaximalTorusIn_conjugate_centralizer_iff.mpr h
 
 end Centralizer
 

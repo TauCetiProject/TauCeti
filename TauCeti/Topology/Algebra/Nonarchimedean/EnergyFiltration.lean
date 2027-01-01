@@ -10,6 +10,10 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.LocallyConstant.Preconnected
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Order.Filter.AtTopBot.Field
+import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Algebra.DirectSum.Component
 
 /-!
@@ -62,6 +66,9 @@ cutoff but infinitely many may occur in all.
   tend to infinity is summable.
 * `TauCeti.IsEnergyFiltration.tsum_mem`: an infinite sum of elements of energy at least `c` has
   energy at least `c`.
+* `TauCeti.IsEnergyFiltration.summable_of_mem_add_nat_mul` and
+  `TauCeti.IsEnergyFiltration.sub_sum_mem_of_hasSum` give convergence and truncation bounds
+  for series with linearly increasing energy.
 * `TauCeti.IsEnergyFiltration.iInf_eq_bot`: in a `T₁` group the filtration meets only in `0`.
 * `TauCeti.eq_or_eq_neg_of_forall_exists_mem_nhds`: agreement up to sign below every cutoff near
   every parameter gives agreement up to sign on a preconnected parameter space.
@@ -216,6 +223,15 @@ energy at least `c`, since `F c` is closed. -/
 theorem tsum_mem {ι : Type*} {f : ι → M} {c : ℝ} (hf : ∀ i, f i ∈ F c) : ∑' i, f i ∈ F c :=
   _root_.tsum_mem (hF.isClosed c) hf
 
+/-- If the energy of term `n` is at least `c + n * ε` with `ε ≥ 0`, the error after
+summing the first `T` terms has energy at least `c + T * ε`. -/
+theorem sub_sum_mem_of_hasSum {f : ℕ → M} {x : M} {c ε : ℝ} (hε : 0 ≤ ε)
+    (hf : ∀ n : ℕ, f n ∈ F (c + n * ε)) (hs : HasSum f x) (T : ℕ) :
+    x - ∑ n ∈ Finset.range T, f n ∈ F (c + T * ε) := by
+  refine ((hasSum_nat_add_iff' T).2 hs).mem (hF.isClosed _) fun n ↦ hF.antitone ?_ (hf (n + T))
+  exact add_le_add_right (mul_le_mul_of_nonneg_right
+    (Nat.cast_le.mpr (Nat.le_add_left T n)) hε) _
+
 section CutoffInvariance
 
 variable {X : Type*} [TopologicalSpace X]
@@ -296,6 +312,14 @@ theorem summable_of_mem (hF : IsEnergyFiltration F) {ι : Type*} {f : ι → M} 
     (hf : ∀ i, f i ∈ F (e i)) (he : Tendsto e cofinite atTop) : Summable f :=
   have := hF.nonarchimedeanAddGroup
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (hF.tendsto_nhds_zero_of_mem hf he)
+
+/-- On a complete group, a positive linear lower bound on energy growth gives summability. -/
+theorem summable_of_mem_add_nat_mul (hF : IsEnergyFiltration F) {f : ℕ → M} {c ε : ℝ}
+    (hε : 0 < ε) (hf : ∀ n : ℕ, f n ∈ F (c + n * ε)) : Summable f := by
+  refine hF.summable_of_mem hf ?_
+  rw [Nat.cofinite_eq_atTop]
+  exact tendsto_atTop_add_const_left _ c
+    (Tendsto.atTop_mul_const hε tendsto_natCast_atTop_atTop)
 
 end IsEnergyFiltration
 
