@@ -62,15 +62,16 @@ variable {X U S : Scheme.{u}} {j : U ⟶ X} {π : X ⟶ S} {I J : X.IdealSheafDa
 
 /-- **Bounds by differences of divisors are closed conditions on the base.** Let the poles of
 `φ : j^* M ⟶ j^* N` be bounded by `I`, where `M` is quasi-coherent, `N` is finite locally free, and
-let `J` be the ideal sheaf of a relative effective Cartier divisor on `X` over `S` which is finite
-and of finite presentation over `S`. Then there is an ideal sheaf `K` on `S` such that, for every
+let `J` be an ideal sheaf such that `V(J)` is finite, flat and of finite presentation over `S`, for
+instance the ideal sheaf of a relative effective Cartier divisor with these finiteness conditions.
+Then there is an ideal sheaf `K` on `S` such that, for every
 base change `X'` of `X` along a morphism `t : S' ⟶ S` and every quasi-compact and
 scheme-theoretically dominant `j' : U' ⟶ X'` over `j`, the poles of the pullback of `φ` to `U'` are
 bounded by the inverse image of `I` divided by that of `J` if and only if `t` factors through
 `V(K)`. -/
 theorem HasPolesBoundedBy.exists_forall_hasPolesBoundedByDiv_pullback_iff [M.IsQuasicoherent]
     (hφ : φ.HasPolesBoundedBy I) (hN : isFiniteLocallyFree X N)
-    (hJ : J.IsRelativeEffectiveCartier π) [IsFinite (J.subschemeι ≫ π)]
+    [Flat (J.subschemeι ≫ π)] [IsFinite (J.subschemeι ≫ π)]
     [LocallyOfFinitePresentation (J.subschemeι ≫ π)] :
     ∃ K : S.IdealSheafData, ∀ {S' X' U' : Scheme.{u}} {t : S' ⟶ S} {g : X' ⟶ X} {π' : X' ⟶ S'}
       {j' : U' ⟶ X'} {g' : U' ⟶ U} (_ : IsPullback g π' π t) (sq : CommSq g' j' j g)
@@ -79,7 +80,6 @@ theorem HasPolesBoundedBy.exists_forall_hasPolesBoundedByDiv_pullback_iff [M.IsQ
         (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N).HasPolesBoundedByDiv
           (I.comap g) (J.comap g) ↔ K ≤ t.ker := by
   obtain ⟨a, ha⟩ := hasPolesBoundedBy_iff.mp hφ
-  have := hJ.flat
   refine ⟨IdealSheafData.incidenceLocus π (a.minorsIdeal hN 1) J, fun {S' X' U' t g π' j' g'}
     H sq _ _ ↦ ?_⟩
   have hN' := isFiniteLocallyFree_pullback g hN
@@ -92,7 +92,6 @@ theorem HasPolesBoundedBy.exists_forall_hasPolesBoundedByDiv_pullback_iff [M.IsQ
   -- of `V(J)`.
   have hK := minorsIdeal_one_le_ker_iff ((pullback g).map a) hN' (J.comap g).subschemeι
   rw [IdealSheafData.ker_subschemeι, minorsIdeal_pullback a hN, ← hq, Functor.map_comp] at hK
-  have := (hJ.comap_of_isPullback H).isEffectiveCartier
   rw [hasPolesBoundedByDiv_iff_pullback_map_eq_zero ha',
     IdealSheafData.incidenceLocus_le_ker_iff_of_isPullback _ _ H, hK,
     ← cancel_epi ((pullback (J.comap g).subschemeι).map q), comp_zero]
@@ -114,7 +113,8 @@ theorem exists_forall_hasPolesBoundedBy_pullback_iff [M.IsQuasicoherent]
       ((pullbackCompIsoOfCommSq sq).inv.app M ≫
         (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N).HasPolesBoundedBy
           (I.comap g) ↔ K ≤ t.ker := by
-  obtain ⟨K, hK⟩ := hφ.exists_forall_hasPolesBoundedByDiv_pullback_iff hN hJ
+  have := hJ.flat
+  obtain ⟨K, hK⟩ := hφ.exists_forall_hasPolesBoundedByDiv_pullback_iff (J := J) (π := π) hN
   refine ⟨K, fun {S' X' U' t g π' j' g'} H sq _ _ _ ↦ ?_⟩
   have hN' := isFiniteLocallyFree_pullback g hN
   have := hN'.1
@@ -150,7 +150,9 @@ theorem exists_forall_hasPolesBoundedByDiv_pullbackOpenHom_iff {L : X.IdealSheaf
       [QuasiCompact W.ι] [IsSchemeTheoreticallyDominant W.ι],
       (toModuleHom (Scheme.Hom.pullbackOpenHom g hW φ)).HasPolesBoundedByDiv
         (I.comap g) (J.comap g) ↔ K ≤ t.ker := by
-  obtain ⟨K, hK⟩ := hφ.exists_forall_hasPolesBoundedByDiv_pullback_iff F.property hJL
+  have := hJL.flat
+  obtain ⟨K, hK⟩ := hφ.exists_forall_hasPolesBoundedByDiv_pullback_iff (J := J * L) (π := π)
+    F.property
   refine ⟨K, fun {_ _ _ g _} H W hW _ _ ↦ ?_⟩
   have hL : (L.comap g).IsEffectiveCartier := by
     have h := (hJL.comap_of_isPullback H).isEffectiveCartier

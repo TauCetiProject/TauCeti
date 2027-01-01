@@ -13,8 +13,6 @@ import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
--- Proof-only: identify exterior powers of bundles with those of the underlying modules.
-import all TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 
 /-!
 # The Fitting ideal of the determinant of a bundle map
@@ -155,11 +153,17 @@ exterior power is. -/
 theorem _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isIso_exteriorPower_map_top_iff
     (f : E ⟶ F) (hE : ∀ x, E.rank x = n) (hF : ∀ x, F.rank x = n) :
     IsIso ((FiniteLocallyFreeSheaf.exteriorPower X n).map f) ↔ IsIso f := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
   let Λ : X.Modules ⥤ X.Modules := extPower(X, n)
-  -- The functor `⋀ⁿ` of bundles is the full-subcategory lift of `Λ`.
-  have : IsIso (Λ.map f.hom) := inferInstanceAs
-    (IsIso ((isFiniteLocallyFree X).ι.map ((FiniteLocallyFreeSheaf.exteriorPower X n).map f)))
+  -- On underlying modules `⋀ⁿ f` is `Λ.map f.hom`, up to transports in `X.Modules`.
+  let u (G : FiniteLocallyFreeSheaf X) :
+      ((FiniteLocallyFreeSheaf.exteriorPower X n).obj G).obj ≅ Λ.obj G.obj :=
+    eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj n G)
+  have hu : (u E).hom ≫ Λ.map f.hom ≫ (u F).inv =
+      ((FiniteLocallyFreeSheaf.exteriorPower X n).map f).hom :=
+    (FiniteLocallyFreeSheaf.exteriorPower_map_hom n f).symm
+  have : IsIso (Λ.map f.hom) := by
+    rwa [← ObjectProperty.isIso_hom_iff, ← hu, isIso_comp_left_iff, isIso_comp_right_iff] at h
   have h : fit₀(cokernel (Λ.map f.hom)) = ⊤ :=
     (fittingIdeal_zero_eq_top_iff _ _).mpr (isZero_cokernel_of_epi _)
   rw [fittingIdeal_zero_cokernel_exteriorPower_top f.hom hE hF, fittingIdeal_zero_eq_top_iff] at h

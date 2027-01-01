@@ -333,21 +333,6 @@ theorem hasPolesBoundedByDiv_iff_pullback_map_eq_zero [Mono (J.tensorSheafι N)]
   exact exists_congr fun v ↦
     ((pullbackPushforwardAdjunction j).map_injective_of_mono_unit_app).eq_iff
 
-/-- Functions in the ideal sheaf `K` of an effective Cartier divisor can be cancelled: if `j` is
-flat and `N ⊗ K ⟶ N` is a monomorphism, two morphisms `j^* M ⟶ j^* N` agree if their products with
-functions in `K` do. -/
-private theorem pullback_map_tensorSheafι_cancel [Flat j] {K : X.IdealSheafData}
-    (hK : K.IsEffectiveCartier) [Mono (K.tensorSheafι N)]
-    {φ ψ : (pullback j).obj M ⟶ (pullback j).obj N}
-    (h : (pullback j).map (K.tensorSheafι M) ≫ φ = (pullback j).map (K.tensorSheafι M) ≫ ψ) :
-    φ = ψ := by
-  obtain ⟨i, hi⟩ := hasZeroIdeal_iff.mp ((K.hasZeroIdeal_tensorSheafι M).pullback_map j)
-  have := (hK.comap j).isEquivalence_tensorRight
-  have := K.mono_tensorSheafι_pullback_of_flat j N
-  rw [← hi, Category.assoc, Category.assoc, cancel_epi, ← IdealSheafData.tensorSheafι_naturality,
-    ← IdealSheafData.tensorSheafι_naturality, cancel_mono] at h
-  exact (tensorRight (K.comap j).sheaf).map_injective h
-
 /-- **Cancelling a common divisor.** If `j` is flat, `K` is the ideal sheaf of an effective Cartier
 divisor and `N ⊗ K ⟶ N` is a monomorphism, then a bound by `I * K` divided by `J * K` is the same as
 a bound by `I` divided by `J`. -/
@@ -371,7 +356,7 @@ theorem hasPolesBoundedByDiv_mul_right_iff [Flat j] {K : X.IdealSheafData}
       Category.assoc, Category.assoc, Iso.hom_inv_id_assoc, he',
       IdealSheafData.tensorSheafι_naturality_assoc, Functor.map_comp, Functor.map_comp,
       Functor.map_comp, Category.assoc]
-    exact ⟨pullback_map_tensorSheafι_cancel hK, fun h ↦ congrArg _ h⟩
+    exact ⟨hK.eq_of_pullback_map_tensorSheafι_comp_eq, fun h ↦ congrArg _ h⟩
   constructor
   · rintro ⟨g, hg⟩
     obtain ⟨h, hh⟩ := (tensorRight K.sheaf).map_surjective (e.hom ≫ g ≫ e'.inv)
