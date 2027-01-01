@@ -11,15 +11,19 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
-# Absolute moments of a linear functional over the unit sphere
+# Spherical integrals of functions of inner products and absolute moments
 
 Let `μ` be an additive Haar measure on a finite-dimensional real inner product space `E`, let `σ` be
-the surface measure that it induces on the unit sphere `S`, and let `p` be a real number. The
-integral `∫_S |⟪w, v⟫|^p dσ(v)` depends only on `‖w‖`, because `σ` is invariant under linear
-isometries. So it is `‖w‖^p A`, where `A` is its value at any unit vector. It is positive for
+the surface measure that it induces on the unit sphere `S`. For any `f : ℝ → ℝ≥0∞`, the lower
+integral of `f ⟪w, v⟫` over `v ∈ S` depends only on `‖w‖`. A reflection carries any vector to
+another of the same length and preserves `σ`, so this holds even for nonmeasurable `f`.
+
+In particular, for real `p` the absolute moment `∫_S |⟪w, v⟫|^p dσ(v)` depends only on `‖w‖`.
+By homogeneity it is `‖w‖^p A`, where `A` is its value at any unit vector.
+It is positive for
 `w ≠ 0`, and finite for `p ≥ 0`. In dimension `n`, `A = σ(S) / n` for `p = 2`, and `A < σ(S)` for
 `p > 0` and `n ≥ 2`. Averaging over directions in this way recovers the length of a
 vector from its components, and bounds for a function on `E` from bounds along lines.
@@ -31,6 +35,8 @@ and `p > 0`, then `‖L v‖ = 1` for every unit vector `v`, so the integral is 
 
 ## Main results
 
+* `TauCeti.lintegral_toSphere_inner_congr` shows that the integral of `f ⟪w, v⟫` depends only
+  on `‖w‖` for arbitrary `f : ℝ → ℝ≥0∞`, without a measurability assumption.
 * `TauCeti.lintegral_toSphere_eNorm_inner_rpow_congr`: the integral depends only on `‖w‖`.
 * `TauCeti.lintegral_toSphere_eNorm_inner_rpow`: it is `‖w‖^p` times its value at a unit vector;
   `TauCeti.lintegral_toSphere_eNorm_apply_rpow` is the form for a continuous linear functional.
@@ -61,21 +67,30 @@ private theorem continuous_eNorm_inner_rpow (p : ℝ) (w : E) :
     Continuous fun v : sphere (0 : E) 1 ↦ ‖⟪w, (v : E)⟫‖ₑ ^ p := by
   fun_prop
 
-/-- The integral of `|⟪w, v⟫|^p` over the unit sphere depends only on the norm of `w`. -/
-theorem lintegral_toSphere_eNorm_inner_rpow_congr (p : ℝ) {w w' : E} (h : ‖w‖ = ‖w'‖) :
-    ∫⁻ v : sphere (0 : E) 1, ‖⟪w, (v : E)⟫‖ₑ ^ p ∂μ.toSphere =
-      ∫⁻ v : sphere (0 : E) 1, ‖⟪w', (v : E)⟫‖ₑ ^ p ∂μ.toSphere := by
-  -- The reflection `R` with `R w = w'` preserves the surface measure.
-  set R : E ≃ₗᵢ[ℝ] E := (ℝ ∙ (w - w'))ᗮ.reflection
+omit [FiniteDimensional ℝ E] in
+/-- The spherical integral of any nonnegative function of the inner product depends only
+on the length of the fixed vector. No measurability assumption on the function is needed. -/
+theorem lintegral_toSphere_inner_congr (f : ℝ → ℝ≥0∞) {w w' : E} (h : ‖w‖ = ‖w'‖) :
+    ∫⁻ v : sphere (0 : E) 1, f ⟪w, (v : E)⟫ ∂μ.toSphere =
+      ∫⁻ v : sphere (0 : E) 1, f ⟪w', (v : E)⟫ ∂μ.toSphere := by
+  -- The reflection R taking w to w' preserves the surface measure.
+  -- Using lintegral_comp_emb avoids requiring measurability of the integrand.
+  let R : E ≃ₗᵢ[ℝ] E := (ℝ ∙ (w - w'))ᗮ.reflection
   have hR : R w = w' := Submodule.reflection_sub h
-  have hσ := R.map_toSphere μ
-  rw [R.map_addHaar μ] at hσ
-  conv_rhs => rw [← hσ]
-  rw [lintegral_map (continuous_eNorm_inner_rpow p w').measurable
-    (R.continuous.measurable.subtype_map _)]
+  refine Eq.trans ?_ ((R.measurePreserving_toSphere μ).lintegral_comp_emb
+    (R.toHomeomorph.measurableEmbedding.subtype_map isClosed_sphere.measurableSet _)
+    (fun v ↦ f ⟪w', (v : E)⟫))
   refine lintegral_congr fun v ↦ ?_
   rw [← hR, Subtype.map_coe, R.inner_map_map]
 
+omit [FiniteDimensional ℝ E] in
+/-- The integral of `|⟪w, v⟫|^p` over the unit sphere depends only on the norm of `w`. -/
+theorem lintegral_toSphere_eNorm_inner_rpow_congr (p : ℝ) {w w' : E} (h : ‖w‖ = ‖w'‖) :
+    ∫⁻ v : sphere (0 : E) 1, ‖⟪w, (v : E)⟫‖ₑ ^ p ∂μ.toSphere =
+      ∫⁻ v : sphere (0 : E) 1, ‖⟪w', (v : E)⟫‖ₑ ^ p ∂μ.toSphere :=
+  lintegral_toSphere_inner_congr (fun x ↦ ‖x‖ₑ ^ p) h
+
+omit [FiniteDimensional ℝ E] in
 /-- The integral of `|⟪w, v⟫|^p` over the unit sphere is `‖w‖^p` times its value at any unit
 vector `e`. -/
 theorem lintegral_toSphere_eNorm_inner_rpow (p : ℝ) (he : ‖e‖ = 1) (w : E) :
