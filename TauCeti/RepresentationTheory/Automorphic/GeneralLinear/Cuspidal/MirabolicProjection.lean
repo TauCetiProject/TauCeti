@@ -63,9 +63,10 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {m : ℕ}
 
-/-- **The projection to the mirabolic subgroup**: for a function `φ` on `GLₘ₊ₖ₊₁(𝔸)`, the function
-on `GLₘ₊₁(𝔸)` obtained from `h ↦ φ(diag(h, I))` by taking the coefficients for `ψ` along the last
-`k` columns, one after the other. For `k = 0` it is `φ`. -/
+/-- **The projection to the mirabolic subgroup** of a function `φ` on `GLₘ₊ₖ₊₁(𝔸)`. One step takes
+the last column coefficient `c_φ` of `φ` for `ψ` and then restricts it to the function
+`h ↦ c_φ(diag(h, 1))` on the general linear group of size one less. The projection is the function
+on `GLₘ₊₁(𝔸)` obtained after `k` such steps. For `k = 0` it is `φ`. -/
 def mirabolicProjection (ψ : AddChar 𝔸[K] Circle) :
     (k : ℕ) → (GL (Fin (m + k + 1)) 𝔸[K] → ℂ) → GL (Fin (m + 1)) 𝔸[K] → ℂ
   | 0, φ => φ

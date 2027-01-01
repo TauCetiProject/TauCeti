@@ -131,7 +131,7 @@ private theorem tsum_whittakerCoefficient_mul_row (hψ : Continuous ψ) (h1 : ψ
   rw [summable_mul_right_iff h0] at hξ
   rw [(hasSum_whittakerCoefficient hψ h1 hK hc hφm hcusp Quotient.out_eq _ hξ).tsum_eq, hφ]
 
-variable (μ : Measure (GL (Fin (n + 1)) 𝔸[K])) [μ.IsHaarMeasure]
+variable (μ : Measure (GL (Fin (n + 1)) 𝔸[K])) [μ.IsMulLeftInvariant] [SFinite μ]
   (ν : Measure (upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])) [ν.IsHaarMeasure]
 
 /-- **Unfolding the global Rankin–Selberg integral of `GLₙ × GLₙ`.** Let `ψ` be a nontrivial

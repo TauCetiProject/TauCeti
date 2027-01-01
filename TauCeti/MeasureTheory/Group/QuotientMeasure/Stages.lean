@@ -636,8 +636,8 @@ namespace Subgroup
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   {Γ H : Subgroup G} [DiscreteTopology Γ] [IsClosed (H : Set G)] {Λ : Subgroup H}
-  {μ : Measure G} [μ.IsHaarMeasure] {ν : Measure H} [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
-  {D : Set H}
+  {μ : Measure G} [μ.IsMulLeftInvariant] [SFinite μ]
+  {ν : Measure H} [ν.IsHaarMeasure] [ν.IsMulRightInvariant] {D : Set H}
 
 /-- The hypotheses of `MeasureTheory.Measure.integral_tsum_quotientMeasure_count_eq` hold for a
 discrete subgroup `Γ`, a closed unimodular subgroup `H` and a subgroup `Λ` of `H` contained in
@@ -683,9 +683,9 @@ theorem ae_summable_norm_quotientMeasure_count (hΛ : Λ.map H.subtype ≤ Γ)
   exact Measure.ae_summable_norm_quotientMeasure_count hΛ (map_subtype_le Λ) hr hD' hμ hf hf' hfin
 
 /-- **Unfolding along a discrete and a closed subgroup.** Let `Γ` be a discrete and `H` a closed
-unimodular subgroup of `G`, with Haar measures `μ` on `G` and `ν` on `H`. Let `Λ` be a subgroup of
-`H` contained in `Γ`, with a fundamental domain `D` in `H` and a system `r` of representatives of
-`Λ \ Γ`. Then
+unimodular subgroup of `G`, with an s-finite left invariant measure `μ` on `G` and a Haar measure
+`ν` on `H`. Let `Λ` be a subgroup of `H` contained in `Γ`, with a fundamental domain `D` in `H` and
+a system `r` of representatives of `Λ \ Γ`. Then
 `∫_{Γ \ G} ∑ i, f (r i * g) = ∫_{H \ G} ∫_D f (b g) dν(b)`
 for every strongly measurable left `Λ`-invariant `f` for which the right side converges
 absolutely. -/

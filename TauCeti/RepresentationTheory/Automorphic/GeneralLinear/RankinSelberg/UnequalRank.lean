@@ -87,7 +87,7 @@ private theorem hasSum_mirabolicProjection (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (isLeftMirabolicInvariant_mirabolicProjection hK hφ)
     (hasVanishingConstantTerms_mirabolicProjection hψ hK hc hN hcusp) Quotient.out_eq _ hsum
 
-variable (μ : Measure (GL (Fin (m + 1)) 𝔸[K])) [μ.IsHaarMeasure]
+variable (μ : Measure (GL (Fin (m + 1)) 𝔸[K])) [μ.IsMulLeftInvariant] [SFinite μ]
   (ν : Measure (upperUnitriangularGroup (Fin (m + 1)) 𝔸[K])) [ν.IsHaarMeasure]
 
 /-- **Unfolding the global Rankin–Selberg integral of `GLₙ × GLₘ`, `m < n`.** Let `ψ` be a

@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.WhittakerCo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
+import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
 
 /-!
 # Unfolding a sum over `N(K) \ GLₙ(K)` of values of a Whittaker function
@@ -28,9 +29,9 @@ side integrates first over `N(K) \ N(𝔸)`, where `W(u g) = ψ_N(u) W(g)`.
 
 This is the step that turns a global Rankin–Selberg integral, in which a cusp form is replaced by
 its Fourier expansion, into an integral of Whittaker functions. The quotient measures are those of
-`MeasureTheory.Measure.quotientMeasure`, for an arbitrary Haar measure on `GLₙ(𝔸)`, counting measure
-on `GLₙ(K)` and a Haar measure `ν` on `N(𝔸)`; the volume is that of the fundamental domain
-`TauCeti.GlobalNumberFields.upperUnitriangularFundamentalDomain` for `ν`.
+`MeasureTheory.Measure.quotientMeasure`, for an s-finite left invariant measure on `GLₙ(𝔸)`, such as
+a Haar measure, counting measure on `GLₙ(K)` and a Haar measure `ν` on `N(𝔸)`; the volume is that of
+the fundamental domain `TauCeti.GlobalNumberFields.upperUnitriangularFundamentalDomain` for `ν`.
 
 The absolute convergence of the right side is a hypothesis, as the finiteness of
 `∫_{N(𝔸) \ GLₙ(𝔸)} |W(g)| ∫_{N(K) \ N(𝔸)} |φ(u g)| du dg`. When `φ` is bounded, as cusp forms with
@@ -84,7 +85,7 @@ private theorem existsUnique_mul_inv_out_mem
       hinj.eq_iff]
   exact ⟨_, (key _).2 rfl, fun q ↦ (key q).1⟩
 
-variable (μ : Measure (GL (Fin (n + 1)) 𝔸[K])) [μ.IsHaarMeasure]
+variable (μ : Measure (GL (Fin (n + 1)) 𝔸[K])) [μ.IsMulLeftInvariant] [SFinite μ]
   (ν : Measure (upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])) [ν.IsHaarMeasure]
   {ψ : AddChar 𝔸[K] Circle} {W φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
 
@@ -96,17 +97,17 @@ private theorem apply_coe_mul (hW : IsWhittakerFunction (Circle.coeHom.compAddCh
     UpperUnitriangularGroup.adjacentChar_apply, MonoidHom.coe_compAddChar, Function.comp_apply]
   exact congrArg (· * _) (Circle.coeHom_apply _)
 
-/-- The product of a Whittaker function for `ψ` and a left `GLₙ(K)`-invariant function is left
+/-- The product of a Whittaker function for `ψ` and a left `N(K)`-invariant function is left
 `N(K)`-invariant. -/
 private theorem apply_mul_of_mem (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hW : IsWhittakerFunction (Circle.coeHom.compAddChar ψ) W)
-    (hφ : ∀ (γ : GL (Fin (n + 1)) K) g,
-      φ (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
     (a : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])
     (ha : a ∈ principalUpperUnitriangularSubgroup K (Fin (n + 1))) (g : GL (Fin (n + 1)) 𝔸[K]) :
     (W * φ) (a * g) = (W * φ) g := by
   obtain ⟨γ, rfl⟩ := (mem_principalUpperUnitriangularSubgroup K).1 ha
-  rw [Pi.mul_apply, Pi.mul_apply, apply_coe_mul hW, UpperUnitriangularGroup.coe_map, hφ,
+  rw [Pi.mul_apply, Pi.mul_apply, apply_coe_mul hW, hφ,
     UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
     Circle.coe_one, one_mul]
 
@@ -121,13 +122,13 @@ private theorem setLIntegral_eNorm_mul (hW : IsWhittakerFunction (Circle.coeHom.
 /-- The integral of `W φ` over `N(K) \ N(𝔸) g`, in terms of the Whittaker coefficient of `φ`. -/
 private theorem setIntegral_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hW : IsWhittakerFunction (Circle.coeHom.compAddChar ψ) W)
-    (hφ : ∀ (γ : GL (Fin (n + 1)) K) g,
-      φ (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) (g : GL (Fin (n + 1)) 𝔸[K]) :
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (g : GL (Fin (n + 1)) 𝔸[K]) :
     ∫ u in upperUnitriangularFundamentalDomain K (Fin (n + 1)), (W * φ) (u * g) ∂ν =
       ν.real (upperUnitriangularFundamentalDomain K (Fin (n + 1))) *
         (W g * whittakerCoefficient ψ⁻¹ φ g) := by
-  rw [whittakerCoefficient_eq_setAverage (by simpa [AddChar.map_neg_eq_inv] using hK) (fun γ g ↦ by
-    rw [UpperUnitriangularGroup.coe_map, hφ]) ν
+  rw [whittakerCoefficient_eq_setAverage (by simpa [AddChar.map_neg_eq_inv] using hK) hφ ν
     (isFundamentalDomain_upperUnitriangularFundamentalDomain K ν), mul_left_comm,
     ← Complex.real_smul, measure_smul_setAverage _
       (measure_upperUnitriangularFundamentalDomain_ne_top K ν), ← integral_const_mul]
@@ -155,10 +156,11 @@ theorem ae_summable_norm_map_out_mul_of_isWhittakerFunction
         (algebraMap K 𝔸[K])).range).quotientMeasure μ, φ q.out ≠ 0 →
       Summable fun p : UpperUnitriangularQuotient (Fin (n + 1)) K ↦
         ‖W (GeneralLinearGroup.map (algebraMap K 𝔸[K]) p.out * q.out)‖ := by
+  have hφN := (IsLeftMirabolicInvariant.of_forall hφ).upperUnitriangularGroupMap_mul
   refine (Subgroup.ae_summable_norm_quotientMeasure_count (μ := μ) (ν := ν)
     (map_subtype_principalUpperUnitriangularSubgroup_le_range K _) existsUnique_mul_inv_out_mem
     (isFundamentalDomain_upperUnitriangularFundamentalDomain K ν) (hWm.mul hφm).stronglyMeasurable
-    (apply_mul_of_mem hK hW hφ) (by simpa only [setLIntegral_eNorm_mul hW] using hfin)).mono
+    (apply_mul_of_mem hK hW hφN) (by simpa only [setLIntegral_eNorm_mul hW] using hfin)).mono
       fun q hq hq0 ↦ ?_
   simpa [hφ, summable_mul_right_iff (norm_ne_zero_iff.2 hq0)] using hq
 
@@ -180,11 +182,12 @@ theorem integral_tsum_map_out_mul_of_isWhittakerFunction (hK : ∀ ξ : K, ψ (a
           (algebraMap K 𝔸[K])).range).quotientMeasure μ =
       ν.real (upperUnitriangularFundamentalDomain K (Fin (n + 1))) *
         ∫ q, W q.out * whittakerCoefficient ψ⁻¹ φ q.out ∂ν.quotientMeasure μ := by
+  have hφN := (IsLeftMirabolicInvariant.of_forall hφ).upperUnitriangularGroupMap_mul
   have h := Subgroup.integral_tsum_quotientMeasure_count_eq (μ := μ) (ν := ν)
     (map_subtype_principalUpperUnitriangularSubgroup_le_range K _) existsUnique_mul_inv_out_mem
     (isFundamentalDomain_upperUnitriangularFundamentalDomain K ν) (hWm.mul hφm).stronglyMeasurable
-    (apply_mul_of_mem hK hW hφ) (by simpa only [setLIntegral_eNorm_mul hW] using hfin)
-  simp only [setIntegral_mul ν hK hW hφ, integral_const_mul] at h
+    (apply_mul_of_mem hK hW hφN) (by simpa only [setLIntegral_eNorm_mul hW] using hfin)
+  simp only [setIntegral_mul ν hK hW hφN, integral_const_mul] at h
   simpa [hφ, tsum_mul_right] using h
 
 /-- **Unfolding with a power of the determinant.** Let `ψ` be trivial on `K`, let `W` be a
