@@ -20,9 +20,11 @@ pullbacks `Dₙ ×_X E'` form a sequence of spaces along the maps
 `(d, (e, γ)) ↦ (jₙ d, (e, γ ⋆ τₙ d))`,
 
 where `τₙ d` are the paths of `jₙ`. These maps do not change the point `e`, so the projections
-`(d, (e, γ)) ↦ e` form a cocone over the sequence with apex `E`. If the spaces `Dₙ` approximate `X`,
-as the spaces of closed broken geodesics approximate a free loop space, the homology of `E` is the
-colimit of the homologies of the homotopy pullbacks under these projections.
+`(d, (e, γ)) ↦ e` form a cocone over the sequence with apex `E`. If the spaces `Dₙ` approximate a
+union `S` of path components of `X` and `p` takes values in `S`, the homology of `E` is the colimit
+of the homologies of the homotopy pullbacks under these projections. The main example is the free
+loop space, with the regions of closed broken geodesics of positive energy cut-off over `S`
+(`TauCeti.Manifold.nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion`).
 
 ## Main definitions
 

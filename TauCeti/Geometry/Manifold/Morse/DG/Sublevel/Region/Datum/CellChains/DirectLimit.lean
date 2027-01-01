@@ -256,20 +256,17 @@ theorem directLimitHomologyCocone_ι_app (n : ℕ) :
 variable (Γ h j q 𝓕) in
 /-- **The direct limit at a DG local system** `𝓕` is the colimit of the DG Morse homologies of the
 regions with coefficients in `𝓕`. -/
-def isColimitDirectLimitHomologyCocone : IsColimit (directLimitHomologyCocone Γ h j q 𝓕) where
-  desc s := directLimitHomologyDescApp (fun n ↦ s.ι.app n) fun n ↦ by
-    rw [← directHomologySequence_map_succ]
-    exact s.w (homOfLE n.le_succ)
-  fac s n := toDirectLimitHomology_app_descApp _ _ n
-  uniq s g hg := directLimitHomology_obj_hom_ext fun n ↦
-    (hg n).trans (toDirectLimitHomology_app_descApp _ _ n).symm
+def isColimitDirectLimitHomologyCocone : IsColimit (directLimitHomologyCocone Γ h j q 𝓕) :=
+  -- The cocone is the image under evaluation at `𝓕` of the colimit cocone, by definition of
+  -- `directLimitHomology` and `toDirectLimitHomology`.
+  isColimitOfPreserves ((evaluation _ _).obj 𝓕)
+    (colimit.isColimit (directHomologySequence.{uM} Γ h j q))
 
 /-- **Every class of the direct limit comes from a region of the sequence.** -/
 theorem exists_toDirectLimitHomology_app_eq (x : (directLimitHomology Γ h j q).obj 𝓕) :
     ∃ n y, (toDirectLimitHomology Γ h j q n).app 𝓕 y = x :=
-  (isColimitOfPreserves ((evaluation _ _).obj 𝓕)
-    (colimit.isColimit (directHomologySequence.{uM} Γ h j q))).exists_ι_apply_eq_of_cocone_objs
-      IsFilteredOrEmpty.cocone_objs x
+  (isColimitDirectLimitHomologyCocone Γ h j q 𝓕).exists_ι_apply_eq_of_cocone_objs
+    IsFilteredOrEmpty.cocone_objs x
 
 /-- **A class of a region vanishes in the direct limit** exactly when it vanishes at a later region,
 under the map of the sequence. -/
@@ -277,8 +274,7 @@ theorem toDirectLimitHomology_app_eq_zero_iff {n : ℕ}
     (y : ((D n).complexFunctor.obj 𝓕).homology q) :
     (toDirectLimitHomology Γ h j q n).app 𝓕 y = 0 ↔ ∃ m, ∃ hnm : n ≤ m,
       ((directHomologySequence Γ h j q).map (homOfLE hnm)).app 𝓕 y = 0 :=
-  (isColimitOfPreserves ((evaluation _ _).obj 𝓕) (colimit.isColimit
-    (directHomologySequence.{uM} Γ h j q))).ι_apply_eq_zero_iff_of_isDirectedOrder y
+  (isColimitDirectLimitHomologyCocone Γ h j q 𝓕).ι_apply_eq_zero_iff_of_isDirectedOrder y
 
 /-- **Invariance under quasi-isomorphisms**: a quasi-isomorphism of DG local systems on `Y` induces
 an isomorphism of the direct limits. -/

@@ -250,9 +250,9 @@ theorem nonempty_isColimit_mapCocone_replacementPullbackCocone_freeLoopRegion (h
       HomologicalComplex.homologyFunctor _ _ m).mapCocone (MooreOverMap.replacementPullbackCocone
         (fun n ↦ .ofHomotopy _ (repeatFirstVertexHomotopy hr hc n S)) p))) := by
   have := quasiIso_normalizedCubicalChainComplex_map_proj R p
-  have hq : IsIso ((cubicalHomology R m).map (TopCat.ofHom (MooreReplacement.proj p))) :=
-    inferInstanceAs (IsIso (HomologicalComplex.homologyMap
-      ((normalizedCubicalChainComplex R).map (TopCat.ofHom (MooreReplacement.proj p))) m))
+  have hq : IsIso ((cubicalHomology R m).map (TopCat.ofHom (MooreReplacement.proj p))) := by
+    rw [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+    infer_instance
   refine ((isColimitMapCoconeCubicalHomologyPullbackCyclicDiscreteEnergyCocone hr m hc hpos
     (serreFibrations_cyclicDiscreteEnergyCoconeEndpoint hr hc p)
       R).isIso_iff_nonempty_isColimit_of_nat
