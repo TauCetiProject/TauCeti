@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.NormInvariants
 public import TauCeti.RingTheory.MilnorK.Transfer.Galois
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.GroupTheory.Coset.Fiber
 
@@ -148,8 +147,8 @@ of a class of the tame kernel of `F / k`, for every multiple `e` of all ramifica
 theorem mul_finrank_nsmul_mem_range_restriction {y : tameKernel k' F'}
     (hy : y ∈ (galoisRepresentation k k' F F').invariants) :
     (e * finrank F F') • y ∈ (restriction k k' F F').range := by
-  obtain ⟨l, h⟩ := exists_adjoin_list_eq_top F F'
-  refine ⟨transfer k e h hF' he y, ?_⟩
+  obtain ⟨S, hS⟩ := IntermediateField.fg_top F F'
+  refine ⟨transfer k e (l := S.toList) (by simpa using hS) hF' he y, ?_⟩
   rw [← LinearMap.comp_apply, restriction_comp_transfer, LinearMap.smul_apply,
     Representation.norm_apply_of_mem_invariants _ hy, IsGalois.card_aut_eq_finrank, mul_smul]
 
@@ -160,9 +159,10 @@ inverse is the transfer divided by `[F' : F]`
 (`TauCeti.tameKernel.mul_finrank_nsmul_galoisDescent_symm_apply`). -/
 noncomputable def galoisDescent (R : Type*) [CommRing R] (hR : IsUnit (finrank F F' : R)) :
     R ⊗[ℤ] tameKernel k F ≃ₗ[R] ((galoisRepresentation k k' F F').baseChange R).invariants :=
+  have hS := (IntermediateField.fg_top F F').choose_spec
   Representation.baseChangeInvariantsEquivOfTransfer _ R
-    (tr := transfer k (finrank F F') (exists_adjoin_list_eq_top F F').choose_spec hF'
-      (Place.ramificationIdx_dvd_finrank (k := k)))
+    (tr := transfer k (finrank F F') (l := (IntermediateField.fg_top F F').choose.toList)
+      (by simpa using hS) hF' (Place.ramificationIdx_dvd_finrank (k := k)))
     (by rw [IsGalois.card_aut_eq_finrank, Nat.cast_mul]; exact hR.mul hR)
     (by rw [transfer_comp_restriction, IsGalois.card_aut_eq_finrank])
     (restriction_comp_transfer _ hF' _)
@@ -207,7 +207,8 @@ theorem transfer_apply_mem_constantsSupTorsion [Normal k k'] [FiniteDimensional 
   have := isSeparable_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   have : IsGalois k k' := ⟨⟩
   have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
-  obtain ⟨l₀, h₀⟩ := exists_adjoin_list_eq_top k k'
+  obtain ⟨S, hS⟩ := IntermediateField.fg_top k k'
+  have h₀ : adjoin k {b | b ∈ S.toList} = ⊤ := by simpa using hS
   let f := restrictRestrictAlgEquivMapHom k k' F F'
   refine mem_constantsSupTorsion_of_coe_eq (e • MilnorK.towerTransfer h 2) (fun y ↦
     ⟨e • Nat.card f.ker • MilnorK.towerTransfer h₀ 2 y, ?_⟩) hx (coe_transfer_apply h hF' he x)
@@ -280,9 +281,10 @@ noncomputable def quotientGaloisDescent (R : Type*) [CommRing R]
     (hR : IsUnit (finrank F F' : R)) :
     R ⊗[ℤ] (tameKernel k F ⧸ constantsSupTorsion k F) ≃ₗ[R]
       ((quotientGaloisRepresentation k k' F F').baseChange R).invariants :=
+  have hS := (IntermediateField.fg_top F F').choose_spec
   Representation.baseChangeInvariantsEquivOfTransfer _ R
-    (tr := quotientTransfer (finrank F F') (exists_adjoin_list_eq_top F F').choose_spec hF'
-      (Place.ramificationIdx_dvd_finrank (k := k)) hex)
+    (tr := quotientTransfer (finrank F F') (l := (IntermediateField.fg_top F F').choose.toList)
+      (by simpa using hS) hF' (Place.ramificationIdx_dvd_finrank (k := k)) hex)
     (by rw [IsGalois.card_aut_eq_finrank, Nat.cast_mul]; exact hR.mul hR)
     (by rw [quotientTransfer_comp_quotientRestriction, IsGalois.card_aut_eq_finrank])
     (quotientRestriction_comp_quotientTransfer _ hF' _ hex)
