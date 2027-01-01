@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.Prokhorov
-import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
+import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Approx
 
 /-!
 # Filter operations for convergence in distribution

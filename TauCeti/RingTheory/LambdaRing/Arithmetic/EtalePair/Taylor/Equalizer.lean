@@ -42,6 +42,7 @@ all cyclotomic polynomials has a glued family of Taylor expansions
   `TauCeti.EtaleLambdaPair.taylorEqualizerFunctor`: functoriality in the pair.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.ofCycloCompletion`: Taylor expansion
   `A[q]^ℕ → taylorEqualizer P`.
+* `TauCeti.EtaleLambdaPair.taylorEqualizer.q`: the element `q`, the image of the variable of `A[q]`.
 
 ## Main results
 
@@ -50,6 +51,9 @@ all cyclotomic polynomials has a glued family of Taylor expansions
   terms of the two Taylor maps and in terms of the re-expansion around `ζ_n`.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.map_ofCycloCompletion`: naturality of the Taylor
   expansion.
+* `TauCeti.EtaleLambdaPair.taylorEqualizer.taylor_q`,
+  `TauCeti.EtaleLambdaPair.taylorEqualizer.map_q`: the components of `q` are `ζ_n + (q - ζ_n)`, and
+  `q` is natural in the pair.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.isUnit_iff`,
   `TauCeti.EtaleLambdaPair.taylorEqualizer.algebraMap_dvd_iff`: units, and divisibility by suitable
   elements of `A`, are detected by the components.
@@ -235,6 +239,34 @@ theorem map_ofCycloCompletion {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q)
   exact taylorFactorMap_taylorAt φ n.pos x
 
 end OfCycloCompletion
+
+section Q
+
+variable (P)
+
+/-- The element `q` of the Taylor equalizer, the image of the variable of `A[q]`. Its component of
+order `n` is `ζ_n + (q - ζ_n)`. -/
+def q : P.taylorEqualizer :=
+  ofCycloCompletion P (CycloCompletion.fromPoly P.base _ X)
+
+/-- The element `q` is the image of the variable of `A[q]`. -/
+@[simp]
+theorem ofCycloCompletion_fromPoly_X :
+    ofCycloCompletion P (CycloCompletion.fromPoly P.base _ X) = q P := (rfl)
+
+@[simp]
+theorem taylor_q (n : ℕ+) : taylor n (q P) =
+    PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (n : ℕ) (P.Twist n))) := by
+  rw [q, taylor_ofCycloCompletion, CycloCompletion.taylorAt_fromPoly]
+  simp
+
+variable {P} in
+@[simp]
+theorem map_q {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q) : map φ (q P) = q Q := by
+  ext1 n
+  simp [taylorFactorMap_apply]
+
+end Q
 
 end taylorEqualizer
 

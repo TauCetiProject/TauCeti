@@ -109,9 +109,7 @@ theorem IsRoundedCholesky.exists_solve_norm_le (h : IsRoundedCholesky rnd u A R)
   rcases n.eq_zero_or_pos with rfl | hn0
   · simp [Subsingleton.elim ΔA 0]
   have hu := hx.unitRoundoff_nonneg ⟨0, hn0⟩
-  have hγ₁ : roundingGamma u (n + 1) < 1 := by
-    rw [roundingGamma_def, div_lt_one (by linarith)]
-    linarith
+  have hγ₁ : roundingGamma u (n + 1) < 1 := roundingGamma_lt_one hn
   set γ := roundingGamma u (n + 1)
   have hγ₀ : 0 ≤ γ := roundingGamma_nonneg hu (by linarith)
   have hc : 0 ≤ 3 * γ + γ ^ 2 := by positivity

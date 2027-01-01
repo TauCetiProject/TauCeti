@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Equivariance
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 
 /-!
 # The L-group does not depend on the pinning
@@ -171,8 +171,8 @@ theorem changeOfPinning_innerAut_left (z : LGroup L.coordinate K) :
     (changeOfPinning K hx L L₂ ha z).left =
       AlgHom.mapValue (Algebra.ofId R K) x * z.left *
         (AlgHom.mapValue (Algebra.ofId R K) x)⁻¹ := by
-  rw [← CommHopfAlgCat.pointsAction_innerAut, CommHopfAlgCat.pointsAction_apply,
-    changeOfPinning_left, Aut.inv_asIso, Iso.symm_hom]
+  rw [changeOfPinning_left, CommHopfAlgCat.innerAut_asIso,
+    CommHopfAlgCat.mapDomain_innerConjugationIso_inv, map_inv, inv_inv]
 
 end Conjugate
 

@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CartanCasimir
 import TauCeti.Geometry.Lie.InvariantVectorField.Elliptic
 import TauCeti.Geometry.Lie.RealReductive.Polar
+import TauCeti.Geometry.Lie.TestFunction.Convolution.Deriv
 import TauCeti.Geometry.Lie.TestFunction.MeanValue
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -33,8 +34,9 @@ automorphic forms; neither invariance under a discrete subgroup nor any growth c
 This file proves Harish-Chandra's theorem that there is a compactly supported smooth function `α` on
 `G`, with `α(k x k⁻¹) = α(x)` for `k ∈ K`, such that `f = f * α`
 (`TauCeti.adelicSmoothFunctions.exists_lieTestFunction_forall_integral_mul_inv_mul_eq`). The same
-`α` serves for all `t ∈ D`. Derivatives of `f` are thereby convolutions of `f` with derivatives of
-`α`, so that they inherit growth estimates from `f`.
+`α` serves for all `t ∈ D`. Every derivative of `f` is thereby again a convolution of `f` with a
+test function (`exists_lieTestFunction_forall_representation_eq_integral_of_isCenterFinite`), so
+that it inherits growth estimates from `f`.
 
 ## Outline of the proof
 
@@ -215,5 +217,84 @@ theorem exists_lieTestFunction_forall_integral_mul_inv_mul_eq
   · simpa [mul_assoc] using hα k hk x⁻¹
   · rw [← integral_mul_left_eq_self _ x, ← h x t]
     simp [mul_comm]
+
+/-! ### Derivatives -/
+
+omit [FiniteDimensional ℝ E] [ContinuousConstSMul (ConjAct D) D] in
+/-- If `g x = ∫ α(y) f(x y) dμ(y)` for a test function `α`, the integral being over the archimedean
+component, then every derivative `R(u) g` is of the same form, with a test function depending only
+on `u` and `α`. -/
+theorem exists_lieTestFunction_forall_representation_eq_integral [CompleteSpace E]
+    [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G] (μ : Measure G)
+    [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant]
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (α : LieTestFunction I G) :
+    ∃ β : LieTestFunction I G, ∀ f g : adelicSmoothFunctions I G D,
+      (∀ x t, g.val (x, t) = ∫ y, α y * f.val (x * y, t) ∂μ) → ∀ x t,
+        (representation ℂ _ (adelicSmoothFunctions I G D) u g).val (x, t) =
+          ∫ y, β y * f.val (x * y, t) ∂μ := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  have hint (β : LieTestFunction I G) (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
+      Integrable (fun y ↦ β y * f.val (x * y, t)) μ :=
+    (β.continuous.mul ((contMDiff_slice f t).continuous.comp (continuous_const_mul x)))
+      |>.integrable_of_hasCompactSupport β.hasCompactSupport.mul_right
+  -- Linear combinations of convolutions are convolutions.
+  have hadd (β γ : LieTestFunction I G) (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
+      ∫ y, (β + γ) y * f.val (x * y, t) ∂μ =
+        ∫ y, β y * f.val (x * y, t) ∂μ + ∫ y, γ y * f.val (x * y, t) ∂μ := by
+    simp only [add_apply, add_mul, integral_add (hint β f x t) (hint γ f x t)]
+  have hsmul (c : ℂ) (β : LieTestFunction I G) (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
+      ∫ y, (c • β) y * f.val (x * y, t) ∂μ = c * ∫ y, β y * f.val (x * y, t) ∂μ := by
+    simp only [smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+  induction u using UniversalEnvelopingAlgebra.induction_ι generalizing α with
+  | algebraMap c =>
+    exact ⟨c • α, fun f g h x t ↦ by
+      rw [hsmul, ← h, AlgHom.commutes]
+      simp⟩
+  | add u v hu hv =>
+    obtain ⟨β, hβ⟩ := hu α
+    obtain ⟨γ, hγ⟩ := hv α
+    exact ⟨β + γ, fun f g h x t ↦ by
+      rw [hadd, ← hβ f g h, ← hγ f g h]
+      simp⟩
+  | mul u v hu hv =>
+    obtain ⟨β, hβ⟩ := hv α
+    obtain ⟨γ, hγ⟩ := hu β
+    exact ⟨γ, fun f g h x t ↦ by simpa using hγ f _ (hβ f g h) x t⟩
+  | ι X =>
+    simp only [representation_ι, LieModule.toEnd_apply_apply, lie_eq_derivedAction]
+    induction X using TensorProduct.inductionOn with
+    | add X Y hX hY =>
+      obtain ⟨β, hβ⟩ := hX
+      obtain ⟨γ, hγ⟩ := hY
+      exact ⟨β + γ, fun f g h x t ↦ by
+        rw [hadd, ← hβ f g h, ← hγ f g h]
+        simp⟩
+    | tmul c X =>
+      refine ⟨c • -LieTestFunction.leftDeriv X α, fun f g h x t ↦ ?_⟩
+      rw [hsmul, TensorProduct.tmul_eq_smul_one_tmul, map_smul, LinearMap.smul_apply,
+        Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul]
+      refine congrArg (c * ·) ((hasDerivAt_apply_mul_mulInvariantExp_smul_zero X g x t).unique ?_)
+      simpa only [h, slice_apply] using
+        LieTestFunction.hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero μ X α
+          (contMDiff_slice f t).continuous.locallyIntegrable x
+
+/-- **Every derivative of a function finite under `K` and the centre is a convolution of the
+function itself**, with a test function on the archimedean component. -/
+theorem exists_lieTestFunction_forall_representation_eq_integral_of_isCenterFinite
+    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
+    {f : adelicSmoothFunctions I G D}
+    (hfK : Representation.IsGFinite ((rightTranslate I G D).comp
+      ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f)
+    (hfZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    ∃ β : LieTestFunction I G, ∀ x t,
+      (representation ℂ _ (adelicSmoothFunctions I G D) u f).val (x, t) =
+        ∫ y, β y * f.val (x * y, t) ∂μ := by
+  have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  obtain ⟨α, -, hα⟩ := exists_lieTestFunction_forall_integral_mul_eq C μ hfK hfZ
+  obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral (D := D) μ u α
+  exact ⟨β, hβ f f fun x t ↦ (hα x t).symm⟩
 
 end TauCeti.adelicSmoothFunctions

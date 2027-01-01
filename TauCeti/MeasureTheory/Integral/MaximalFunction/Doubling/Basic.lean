@@ -27,11 +27,22 @@ where the first inequality holds for every measure
 for every `t` and every `f`. No finiteness, positivity or separability of `μ` is assumed, and `f`
 need not be measurable.
 
+The maximal function also localizes: at two points `y, z` of a ball `B = B(c, r)`,
+
+`M_u f z ≤ M_u (1_{3B} ‖f‖) z + D³ M_u f y`,
+
+since a ball containing `z` that leaves `3B` has radius larger than `r`, so it lies in a ball about
+`c` that also contains `y`, of at most `D³` times its measure. So the part of `f` far from `B`
+contributes to `M_u f` on `B` at most `D³` times the value of `M_u f` at any single point of `B`,
+which is how it is handled in the Coifman–Rochberg theorem.
+
 ## Main results
 
 * `TauCeti.uncenteredMaximalFunction_le_mul_maximalFunction`: the comparison `M_u f ≤ D² M_c f`.
 * `TauCeti.uncenteredMaximalFunction_eq_zero_of_isDoubling_zero`: `M_u f = 0` if `D = 0`.
 * `TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`: the weak type `(1, 1)` bound.
+* `TauCeti.IsDoubling.uncenteredMaximalFunction_le_indicator_add_mul`: the localization of `M_u f`
+  to a ball.
 
 ## Proof of the weak type bound
 
@@ -115,5 +126,56 @@ theorem mul_meas_lt_uncenteredMaximalFunction_le [OpensMeasurableSpace X] (hD : 
     _ ≤ (D : ℝ≥0∞) ^ 2 * ∫⁻ z in ball y r, ‖f z‖ₑ ∂μ := by
         gcongr
         exact mul_measure_le_setLIntegral_of_le_setLAverage ht.le
+
+/-- **Localization of the maximal function** for a doubling measure with constant `D`. Let `y` and
+`z` lie in the ball `B = B(c, r)`. Then `M_u f z` is at most the maximal function at `z` of the part
+`1_{3B} ‖f‖` of `f` near `B`, plus `D³ M_u f y`:
+
+`M_u f z ≤ M_u (1_{3B} ‖f‖) z + D³ M_u f y`. -/
+theorem IsDoubling.uncenteredMaximalFunction_le_indicator_add_mul [OpensMeasurableSpace X]
+    (hD : IsDoubling μ D) (f : X → F) {c y z : X} {r : ℝ} (hy : y ∈ ball c r)
+    (hz : z ∈ ball c r) :
+    uncenteredMaximalFunction μ f z ≤
+      uncenteredMaximalFunction μ ((ball c (3 * r)).indicator fun x ↦ ‖f x‖ₑ) z +
+        D ^ 3 * uncenteredMaximalFunction μ f y := by
+  refine uncenteredMaximalFunction_le fun c' r' hz' ↦ ?_
+  by_cases hsub : ball c' r' ⊆ ball c (3 * r)
+  · -- On a ball inside `3B` the function `f` agrees with its part near `B`.
+    have heq : ⨍⁻ x in ball c' r', ‖f x‖ₑ ∂μ =
+        ⨍⁻ x in ball c' r', ‖(ball c (3 * r)).indicator (fun x ↦ ‖f x‖ₑ) x‖ₑ ∂μ := by
+      rw [setLAverage_eq, setLAverage_eq]
+      congr 1
+      refine setLIntegral_congr_fun measurableSet_ball fun x hx ↦ ?_
+      rw [indicator_of_mem (hsub hx), eNorm_eq_self]
+    rw [heq]
+    exact (setLAverage_le_uncenteredMaximalFunction μ _ hz').trans le_self_add
+  -- A ball leaving `3B` has radius larger than `r` and lies in `B(c, 3r')`.
+  obtain ⟨u, hu, hu3⟩ := not_subset.1 hsub
+  rw [mem_ball] at hy hz hz' hu
+  rw [mem_ball, not_lt] at hu3
+  have hr : r < r' := by linarith [dist_triangle u z c, dist_triangle u c' z, dist_comm z c']
+  have h₁ : ball c' r' ⊆ ball c (3 * r') := fun x hx ↦ by
+    rw [mem_ball] at hx ⊢
+    linarith [dist_triangle4 x c' z c, dist_comm z c']
+  have h₂ : ball c (3 * r') ⊆ ball c' (2 ^ 3 * r') := fun x hx ↦ by
+    rw [mem_ball] at hx ⊢
+    linarith [dist_triangle4 x c z c', dist_comm c z, dist_nonneg (x := z) (y := c')]
+  have hμ : μ (ball c (3 * r')) ≤ D ^ 3 * μ (ball c' r') :=
+    (measure_mono h₂).trans (hD.measure_ball_two_pow_mul_le c' r' 3)
+  rcases eq_or_ne (μ (ball c (3 * r'))) ∞ with htop | htop
+  · -- Then the ball containing `z` has infinite measure, and its average vanishes.
+    have h' : μ (ball c' r') = ∞ := by
+      by_contra hne
+      exact (htop ▸ hμ).not_gt (ENNReal.mul_lt_top (by simp) (lt_top_iff_ne_top.2 hne))
+    rw [setLAverage_eq, h', ENNReal.div_top]
+    exact zero_le
+  calc ⨍⁻ x in ball c' r', ‖f x‖ₑ ∂μ
+      ≤ μ (ball c (3 * r')) / μ (ball c' r') * ⨍⁻ x in ball c (3 * r'), ‖f x‖ₑ ∂μ :=
+        setLAverage_le_div_mul_setLAverage_of_subset h₁ htop
+    _ ≤ D ^ 3 * uncenteredMaximalFunction μ f y :=
+        mul_le_mul' (ENNReal.div_le_of_le_mul hμ)
+          (setLAverage_le_uncenteredMaximalFunction μ f
+            (mem_ball.2 (by linarith [dist_nonneg (x := y) (y := c)])))
+    _ ≤ _ := le_add_self
 
 end TauCeti
