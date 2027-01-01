@@ -140,7 +140,8 @@ theorem secondCountableTopology_germ_holonomyPseudogroup (hι : F.IsTransversal 
       ⟨fun g ↦ isEmptyElim g.source⟩
     infer_instance
   obtain ⟨z⟩ := h
-  obtain ⟨hG, α, hα, φ, hc, -⟩ := hι.exists_isGoodFoliationCover_one hm z
+  obtain ⟨hG, α, hα, φ, hc, -⟩ :=
+    hι.exists_isGoodFoliationCover hm z (r := 1) le_rfl (by simpa using F.one_le)
   exact hc.secondCountableTopology_germ_holonomyPseudogroup (by simp) hι hm
 
 /-- **Countable local generation of the holonomy pseudogroup.** For a transversal of class
@@ -171,7 +172,8 @@ theorem exists_countable_holonomyGerm_iff (hι : F.IsTransversal J 1 ι) :
   · rintro ⟨γ, hγ, h₀, h₁, rfl⟩
     obtain ⟨U, Γ, h, hs, rfl, heq⟩ := exists_isSliding_holonomyGerm_eq F.one_le hγ
       (Eventually.of_forall fun _ ↦ hι.continuous.continuousAt) h₀ hι h₁ hw
-    obtain ⟨hG, α, -, φ, hφ, -⟩ := hι.exists_isGoodFoliationCover_one one_ne_zero z
+    obtain ⟨hG, α, -, φ, hφ, -⟩ :=
+      hι.exists_isGoodFoliationCover one_ne_zero z (r := 1) le_rfl (by simpa using F.one_le)
     have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
     obtain ⟨e, he, hze, hhe⟩ := hφ.exists_mem_holonomyPseudogroup_of_isSliding
       (by simp) hι hs hz hw
@@ -193,7 +195,8 @@ theorem countable_setOf_holonomyGerm {N₀ : Type*} [TopologicalSpace N₀] {ι�
   rcases isEmpty_or_nonempty N with h | h
   · exact countable_empty.mono fun _ ⟨w, _⟩ ↦ isEmptyElim w
   let w := Classical.choice h
-  obtain ⟨hG, α, hα, φ, hc, -⟩ := hι.exists_isGoodFoliationCover_one one_ne_zero w
+  obtain ⟨hG, α, hα, φ, hc, -⟩ :=
+    hι.exists_isGoodFoliationCover one_ne_zero w (r := 1) le_rfl (by simpa using F.one_le)
   obtain ⟨S, hS, hrep⟩ :=
     hc.exists_countable_eventuallyEq_of_isSliding (by simp) hι one_ne_zero ι₀
   refine (hS.image fun f ↦ (f : Germ (𝓝 z₀) N)).mono ?_

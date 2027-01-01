@@ -19,8 +19,9 @@ overlap is disconnected. This lets one follow a chain of plaques along a leafwis
 * `TauCeti.Foliation.IsGoodFoliationCover` states the conditions on a family of charts.
 * `TauCeti.Foliation.exists_isGoodFoliationCover` gives a countable good cover with relatively
   compact chart domains on a Hausdorff, σ-compact, finite-dimensional manifold without boundary.
-* `TauCeti.Foliation.IsTransversal.exists_isGoodFoliationCover_one` chooses C¹ charts for
-  such a cover using the model of a nonempty transversal of class at least C¹.
+* `TauCeti.Foliation.IsTransversal.exists_isGoodFoliationCover` uses the model of a nonempty
+  transversal of class at least C¹ as the transverse model. The charts may have any finite
+  or smooth regularity from one up to that of the foliation.
 * A countable good cover makes every transversal with finite-dimensional model second countable
   by `TauCeti.Foliation.IsTransversal.secondCountableTopology_of_iUnion_source`.
 * `TauCeti.Foliation.IsGoodFoliationCover.transition` is the partial diffeomorphism between
@@ -135,14 +136,16 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M} in
 /-- A nonempty transversal of class at least C¹ in a Hausdorff σ-compact finite-dimensional
 manifold without boundary has finite-dimensional model `G`. The foliation admits a countable
-good cover by C¹ charts with transverse model `G` and relatively compact domains. -/
-theorem IsTransversal.exists_isGoodFoliationCover_one [T2Space M] [SigmaCompactSpace M]
-    [FiniteDimensional ℝ E] [I.Boundaryless] (hι : F.IsTransversal J m ι) (hm : m ≠ 0) (z : N) :
+good cover with transverse model `G` and relatively compact domains. The charts can have any
+finite or smooth regularity from one up to that of the foliation. -/
+theorem IsTransversal.exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
+    [FiniteDimensional ℝ E] [I.Boundaryless] (hι : F.IsTransversal J m ι) (hm : m ≠ 0) (z : N)
+    {r : ℕ∞} (hr : 1 ≤ r) (hrn : (r : ℕ∞ω) ≤ n) :
     ∃ (_ : FiniteDimensional ℝ G) (α : Type u) (_ : Countable α)
-      (φ : α → PartialDiffeomorph I 𝓘(ℝ, (Fin k → ℝ) × G) M ((Fin k → ℝ) × G) 1),
+      (φ : α → PartialDiffeomorph I 𝓘(ℝ, (Fin k → ℝ) × G) M ((Fin k → ℝ) × G) r),
       F.IsGoodFoliationCover φ ∧ ∀ i, IsCompact (closure (φ i).source) := by
   have hG := hι.finiteDimensional hm z
-  exact ⟨hG, exists_isGoodFoliationCover F (m := 1) le_rfl (by simpa using F.one_le)
+  exact ⟨hG, F.exists_isGoodFoliationCover hr hrn
     (finrank_fin_fun ℝ) (hι.finrank_fin_fun_add_eq hm z)⟩
 
 namespace IsGoodFoliationCover
