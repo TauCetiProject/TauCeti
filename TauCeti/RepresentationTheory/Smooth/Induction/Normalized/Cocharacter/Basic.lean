@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.CompactQuotient
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.Topology.Algebra.GroupWithZero
-import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
 # Normalized parabolic induction for dynamic parabolic subgroups
@@ -96,16 +95,15 @@ theorem normalizedParabolicIndCocharacter_obj_apply_mul (W : SmoothRep.{max u w}
   exact twistedParabolicInd_obj_apply_mul.{a, u, u, w} _ _ W f p g
 
 /-- **Normalized parabolic induction for a cocharacter preserves admissibility**, over every
-commutative ring of coefficients, if `G(K) ⧸ P(λ)(K)` is compact. This is the case if `G` is
-smooth and `P(λ)` is a parabolic subgroup, by `TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_parabolic`. -/
+commutative ring of coefficients, if `G(K) ⧸ P(λ)(K)` is compact. This is the case if `G` is smooth
+and `P(λ)` is a parabolic subgroup, by
+`TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_parabolic`. -/
 theorem isAdmissible_normalizedParabolicIndCocharacter_obj
     [CompactSpace (WithConv (H →ₐ[K] K) ⧸ parabolic K l)] (W : SmoothRep.{max u w} A (levi K l))
     [IsAdmissible W.obj.ρ] :
     IsAdmissible ((normalizedParabolicIndCocharacter.{a, u, w} l A r).obj W).obj.ρ :=
   isAdmissible_normalizedParabolicInd_obj.{a, u, u, w} W
-    (quotientPointsSubgroup_parabolicDefiningHopfIdeal l (A := K) ▸
-      isClosed_quotientPointsSubgroup K (.of K H) _)
-    (isOpenQuotientMap_continuousLimitToLevi l).isOpenMap _ _ _ r
+    l.isClosed_parabolic (isOpenQuotientMap_continuousLimitToLevi l).isOpenMap _ _ _ r
 
 section Twist
 
@@ -148,8 +146,8 @@ end SmoothUnipotent
 
 variable {A l} in
 /-- **Normalized parabolic induction for a parabolic subgroup `P(λ)` of a smooth affine group is
-exact**, over every commutative ring of coefficients. Whenever `G(K) ⧸ P(λ)(K)` is compact and
-`U(λ)` is smooth, exactness is available as an instance. -/
+exact**, over every commutative ring of coefficients. Whenever `G` is of finite type,
+`G(K) ⧸ P(λ)(K)` is compact and `U(λ)` is smooth, exactness is available as an instance. -/
 theorem preservesHomology_normalizedParabolicIndCocharacter [Algebra.Smooth K H] (r : Aˣ)
     (hl : HopfIdeal.IsParabolic K (.of K H) (parabolicDefiningHopfIdeal l)) :
     (normalizedParabolicIndCocharacter.{a, u, w} l A r).PreservesHomology :=

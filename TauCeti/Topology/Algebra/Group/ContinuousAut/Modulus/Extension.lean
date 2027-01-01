@@ -149,9 +149,9 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : Continuous φ) (hφo : IsOpenM
 
 /-- **Powers of `q` among conjugation moduli.** Let `φ : P → M` be a continuous open homomorphism
 with kernel `N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. If conjugation by an
-element `p` of `P` has as modulus a power of `q` on `N` and on `N'`, then conjugation by `φ p` has as
-modulus a power of `q` on `S`. For parabolic subgroups `Q ≤ P` with unipotent radicals `N'` and `N`,
-this gives the modulus character of the image of `Q` in the Levi quotient of `P`. -/
+element `p` of `P` has as modulus a power of `q` on `N` and on `N'`, then conjugation by `φ p` has
+as modulus a power of `q` on `S`. For parabolic subgroups `Q ≤ P` with unipotent radicals `N'` and
+`N`, this gives the modulus character of the image of `Q` in the Levi quotient of `P`. -/
 theorem exists_conjModulus_eq_zpow {φ : P →* M} (hφ : Continuous φ) (hφo : IsOpenMap φ)
     (hNP : N ≤ P) (hN'P : N' ≤ P) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
     (hN' : ∀ p : P, (p : G) ∈ N' ↔ φ p ∈ S) {p : P} {n : normalizer (N : Set G)}

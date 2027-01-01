@@ -10,7 +10,6 @@ public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Rat.Cast.Lemmas
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The modulus character with values in a ring of coefficients, and its square root

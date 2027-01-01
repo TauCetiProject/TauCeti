@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.Cocharact
 import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.CoefficientChange
 import TauCeti.Topology.Algebra.Group.Profinite.Section
-import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
 # Change of coefficients for normalized parabolic induction along a cocharacter
@@ -52,12 +51,6 @@ variable {A : Type a} [CommRing A] (B : Type b) [CommRing B] [Algebra A B] {K H 
   [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [CommRing H]
   [HopfAlgebra K H] [Algebra.FiniteType K H] (l : H →ₐc[K] LaurentPolynomial K)
 
-omit [Algebra.FiniteType K H] in
-/-- The group `P(λ)(K)` is closed in `G(K)`. -/
-private theorem isClosed_parabolic : IsClosed (parabolic K l : Set (WithConv (H →ₐ[K] K))) :=
-  quotientPointsSubgroup_parabolicDefiningHopfIdeal l (A := K) ▸
-    isClosed_quotientPointsSubgroup K (.of K H) _
-
 variable [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
   [CompactSpace (WithConv (H →ₐ[K] K) ⧸ parabolic K l)] (r : Aˣ)
 
@@ -70,7 +63,7 @@ noncomputable def normalizedParabolicIndCocharacterExtendScalarsIso :
     normalizedParabolicIndCocharacter.{a, u, max b w} l A r ⋙ extendScalars.{max u w} B ≅
       extendScalars.{max u w} B ⋙ normalizedParabolicIndCocharacter.{b, u, max b w} l B
         (Units.map (algebraMap A B : A →* B) r) :=
-  have hP := isClosed_parabolic l
+  have hP := l.isClosed_parabolic (A := K)
   normalizedParabolicIndExtendScalarsIso.{a, b, u, u, w} B
     (((parabolic K l).exists_continuous_section_of_weaklyLocallyCompactSpace hP).imp
       fun _ h ↦ ⟨h.1, h.2.1⟩)
@@ -88,7 +81,7 @@ theorem normalizedParabolicIndCocharacterExtendScalarsIso_hom_app_hom_hom_apply_
     (g : WithConv (H →ₐ[K] K)) :
     (((normalizedParabolicIndCocharacterExtendScalarsIso.{a, b, u, w} B l r).hom.app W).hom.hom
       (c ⊗ₜ[A] f)).val.val g = c ⊗ₜ[A] f.val.val g := by
-  have := isClosed_parabolic l
+  have := l.isClosed_parabolic (A := K)
   unfold normalizedParabolicIndCocharacterExtendScalarsIso
   exact normalizedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{a, b, u, u, w} B
     _ (continuousLimitToLevi K l) _ _ _ r W c f g
@@ -101,7 +94,7 @@ theorem normalizedParabolicIndCocharacterExtendScalarsIso_inv_app_hom_hom_apply_
     (hF : ∀ g, F.val.val g = c ⊗ₜ[A] f.val.val g) :
     ((normalizedParabolicIndCocharacterExtendScalarsIso.{a, b, u, w} B l r).inv.app W).hom.hom F =
       c ⊗ₜ[A] f := by
-  have := isClosed_parabolic l
+  have := l.isClosed_parabolic (A := K)
   unfold normalizedParabolicIndCocharacterExtendScalarsIso
   exact normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq.{a, b, u, u, w} B _
     (continuousLimitToLevi K l) _ _ _ r W c f F hF

@@ -15,18 +15,19 @@ import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 # The point topology on dynamic subgroups
 
 Let `λ` be a cocharacter of an affine group `G = Spec H` over a commutative semiring `R`, and let
-`A` be a commutative `R`-algebra with a topology. A point of `G(A)` lies in the dynamic unipotent
-subgroup `U(λ)` if its values at the coefficients of universal conjugation of negative degree are
-zero, and those at the constant coefficients are given by the counit. Evaluation of points is
-continuous, so `U(λ)(A)` is closed in `G(A)` if `A` is T1. Over rings, `U(λ)` is a closed subgroup
+`A` be a commutative `R`-algebra with a topology. A point of `G(A)` lies in the dynamic parabolic
+subgroup `P(λ)` if its values at the coefficients of universal conjugation of negative degree are
+zero, and in the dynamic unipotent subgroup `U(λ)` if moreover those at the constant coefficients
+are given by the counit. Evaluation of points is continuous, so `P(λ)(A)` and `U(λ)(A)` are closed
+in `G(A)` if `A` is T1. Over rings, `U(λ)` is a closed subgroup
 scheme, and `U(λ)(A)` is locally compact if the space of `A`-points of this scheme is.
 
 The limit homomorphism `P(λ)(A) → Z(λ)(A)` evaluates points at the constant coefficients of
 universal conjugation, so it is continuous, and the inclusion of `Z(λ)(A)` is a continuous section.
 If `A` is a topological semiring, this homomorphism is an open quotient map, and it is also a limit
-for the topology of `A`: if `t` is a unit that tends to `0` in `A`, then `λ(t) g λ(t)⁻¹` tends to the
-limit of `g`. If moreover `0` is a limit of units of `A`, a smooth character of `G(A)` has the same
-value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`.
+for the topology of `A`: if `t` is a unit that tends to `0` in `A`, then `λ(t) g λ(t)⁻¹` tends to
+the limit of `g`. If moreover `0` is a limit of units of `A`, a smooth character of `G(A)` has the
+same value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`.
 
 ## Main definitions
 
@@ -35,7 +36,8 @@ value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`
 
 ## Main results
 
-* `BialgHom.isClosed_unipotent`: `U(λ)(A)` is closed in `G(A)`.
+* `BialgHom.isClosed_parabolic`, `BialgHom.isClosed_unipotent`: `P(λ)(A)` and `U(λ)(A)` are closed
+  in `G(A)` if `A` is T1.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
 * `TauCeti.Cocharacter.isOpenQuotientMap_continuousLimitToLevi`: the limit homomorphism is an open
@@ -52,6 +54,21 @@ open Filter Topology TauCeti TauCeti.Cocharacter TauCeti.PointTopology
 
 namespace BialgHom
 
+/-- The points of the dynamic parabolic subgroup with values in a T1 algebra are closed in the
+points of the ambient group. -/
+theorem isClosed_parabolic {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+    [CommSemiring A] [Algebra R A] [TopologicalSpace A] [T1Space A]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    IsClosed (parabolic A l : Set (WithConv (H →ₐ[R] A))) := by
+  have h_eq : (parabolic A l : Set (WithConv (H →ₐ[R] A))) =
+      ⋂ h : H, ⋂ n < 0, {g | g.ofConv ((conjugationAlgHom l h).coeff n) = 0} := by
+    ext g
+    simp only [SetLike.mem_coe, mem_parabolic_iff_forall_coeff_conjugate_eq_zero, coeff_conjugate,
+      Set.mem_iInter, Set.mem_ofPred_eq]
+  rw [h_eq]
+  exact isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
+    isClosed_singleton.preimage (continuous_eval_ofConv _)
+
 /-- The points of the dynamic unipotent subgroup with values in a T1 algebra are closed in the
 points of the ambient group. -/
 theorem isClosed_unipotent {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
@@ -59,18 +76,15 @@ theorem isClosed_unipotent {R H A : Type*} [CommSemiring R] [CommSemiring H] [Ho
     (l : H →ₐc[R] LaurentPolynomial R) :
     IsClosed (unipotent A l : Set (WithConv (H →ₐ[R] A))) := by
   have h_eq : (unipotent A l : Set (WithConv (H →ₐ[R] A))) =
-      {g | (∀ h : H, ∀ n < 0, g.ofConv ((conjugationAlgHom l h).coeff n) = 0) ∧
-        ∀ h : H, g.ofConv ((conjugationAlgHom l h).coeff 0) =
+      (parabolic A l : Set (WithConv (H →ₐ[R] A))) ∩ ⋂ h : H,
+        {g | g.ofConv ((conjugationAlgHom l h).coeff 0) =
           algebraMap R A (Coalgebra.counit h)} := by
     ext g
     simp only [SetLike.mem_coe, mem_unipotent_iff, limit_eq_one_iff_coeff_conjugate,
-      mem_parabolic_iff_forall_coeff_conjugate_eq_zero, coeff_conjugate, exists_prop,
-      Set.mem_ofPred_eq]
-  have h_fiber (a : H) (b : A) : IsClosed {g : WithConv (H →ₐ[R] A) | g.ofConv a = b} :=
-    isClosed_singleton.preimage (continuous_eval_ofConv a)
-  simp only [h_eq, Set.ofPred_and, Set.ofPred_forall]
-  exact (isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-    h_fiber _ _).inter (isClosed_iInter fun _ ↦ h_fiber _ _)
+      coeff_conjugate, exists_prop, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
+  rw [h_eq]
+  exact l.isClosed_parabolic.inter <| isClosed_iInter fun _ ↦
+    isClosed_singleton.preimage (continuous_eval_ofConv _)
 
 /-- The points of a dynamic unipotent subgroup are a locally compact subgroup of the ambient points
 if the points of its coordinate ring are a locally compact space. This holds, for example, over a
@@ -132,7 +146,8 @@ theorem isOpenQuotientMap_continuousLimitToLevi [IsTopologicalSemiring A] :
 
 variable {l} in
 /-- **The limit homomorphism is a limit in the topology of `G(A)`**: if the unit `t` of the
-topological semiring `A` tends to `0`, then `λ(t) g λ(t)⁻¹` tends to the limit of the point `g` of `P(λ)(A)`. -/
+topological semiring `A` tends to `0`, then `λ(t) g λ(t)⁻¹` tends to the limit of the point `g` of
+`P(λ)(A)`. -/
 theorem tendsto_pointsHom_mul_mul_inv_nhds_limit [IsTopologicalSemiring A] (g : parabolic A l) :
     Tendsto (fun t : Aˣ ↦ pointsHom A l t * g * (pointsHom A l t)⁻¹)
       (comap ((↑) : Aˣ → A) (𝓝 0)) (𝓝 (limit A l g)) := by
@@ -149,19 +164,8 @@ end Cocharacter
 
 namespace IsSmoothCharacter
 
-variable {l} [IsTopologicalSemiring A] {B : Type*} [CommMonoid B]
+variable {l} [IsTopologicalSemiring A] {B : Type*} [Monoid B]
   {χ : WithConv (H →ₐ[R] A) →* Bˣ}
-
-/-- A smooth character of `G(A)` takes the same value at a point of `P(λ)(A)` and at its limit in
-`Z(λ)(A)`, if `A` is a topological semiring and `0` is a limit of units of `A`. For a group with zero
-that is not discrete at `0`, the latter is `Units.zero_mem_closure_range_val`. -/
-theorem apply_limit (hχ : IsSmoothCharacter χ) (h₀ : (0 : A) ∈ closure (Set.range ((↑) : Aˣ → A)))
-    (g : parabolic A l) : χ (limit A l g) = χ g := by
-  have := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 h₀)
-  have h := (tendsto_pointsHom_mul_mul_inv_nhds_limit g).eventually
-    ((isSmoothCharacter_iff_isLocallyConstant.1 hχ).eventually_eq (limit A l g))
-  obtain ⟨t, ht⟩ := h.exists
-  rw [← ht, map_mul, map_mul, map_inv, mul_inv_cancel_comm]
 
 /-- **Smooth characters are trivial on dynamic unipotent subgroups**: a smooth character of `G(A)`
 is trivial on `U(λ)(A)` if `A` is a topological semiring and `0` is a limit of units of `A`, for
@@ -170,7 +174,20 @@ theorem apply_eq_one_of_mem_unipotent (hχ : IsSmoothCharacter χ)
     (h₀ : (0 : A) ∈ closure (Set.range ((↑) : Aˣ → A))) {g : WithConv (H →ₐ[R] A)}
     (hg : g ∈ unipotent A l) : χ g = 1 := by
   obtain ⟨hgP, hg₁⟩ := mem_unipotent_iff.1 hg
-  rw [← hχ.apply_limit h₀ ⟨g, hgP⟩, hg₁, map_one]
+  have := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 h₀)
+  -- Some conjugate `λ(t) g λ(t)⁻¹` has the same value as the limit `1` of these conjugates.
+  obtain ⟨t, ht⟩ := ((tendsto_pointsHom_mul_mul_inv_nhds_limit ⟨g, hgP⟩).eventually
+    ((isSmoothCharacter_iff_isLocallyConstant.1 hχ).eventually_eq _)).exists
+  rwa [hg₁, map_one, map_mul, map_mul, map_inv, conj_eq_one_iff] at ht
+
+/-- A smooth character of `G(A)` takes the same value at a point of `P(λ)(A)` and at its limit in
+`Z(λ)(A)`, if `A` is a topological semiring and `0` is a limit of units of `A`. In a group with zero
+whose topology does not isolate `0`, the latter is `Units.zero_mem_closure_range_val`. -/
+theorem apply_limit (hχ : IsSmoothCharacter χ) (h₀ : (0 : A) ∈ closure (Set.range ((↑) : Aˣ → A)))
+    (g : parabolic A l) : χ (limit A l g) = χ g := by
+  have h := hχ.apply_eq_one_of_mem_unipotent h₀ (mul_limit_inv_mem_unipotent g.property)
+  rw [map_mul, map_inv, mul_inv_eq_one] at h
+  exact h.symm
 
 end IsSmoothCharacter
 

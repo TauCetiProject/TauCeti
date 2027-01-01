@@ -12,12 +12,13 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.Cocharact
 # Transitivity of normalized parabolic induction for dynamic parabolic subgroups
 
 Let `G` be an affine group over a nonarchimedean local field `K` with residue field of order `q`,
-and let `λ` and `μ` be cocharacters of `G` with `P(μ)(K) ≤ P(λ)(K)` and `U(λ)(K) ≤ U(μ)(K)`. For a
-reductive group `G` this is the case of two nested parabolic subgroups, since the unipotent radical
-of the larger one is contained in that of the smaller one, and then `P(μ) ∩ Z(λ)` is a parabolic
-subgroup of the Levi subgroup `Z(λ)` of `P(λ)`, with unipotent radical `U(μ) ∩ Z(λ)`. In general
-`P(μ) ∩ Z(λ)` is a subgroup of `Z(λ)` that normalizes `U(μ) ∩ Z(λ)`, and the limit for `μ` maps its
-points onto `Z(μ)(K)` (`TauCeti.Cocharacter.leviLimitToLevi_surjective`).
+and let `λ` and `μ` be cocharacters of `G` with `P(μ)(K) ≤ P(λ)(K)` and `U(λ)(K) ≤ U(μ)(K)`.
+Suppose that `U(λ)` and `U(μ)` are smooth, which holds if `G` is smooth. For a reductive group `G`
+this is the case of two nested parabolic subgroups, since the unipotent radical of the larger one is
+contained in that of the smaller one, and then `P(μ) ∩ Z(λ)` is a parabolic subgroup of the Levi
+subgroup `Z(λ)` of `P(λ)`, with unipotent radical `U(μ) ∩ Z(λ)`. In general `P(μ) ∩ Z(λ)` is a
+subgroup of `Z(λ)` that normalizes `U(μ) ∩ Z(λ)`, and the limit for `μ` maps its points onto
+`Z(μ)(K)` (`TauCeti.Cocharacter.leviLimitToLevi_surjective`).
 Normalized parabolic induction from `Z(μ)(K)` to `Z(λ)(K)` through this subgroup, followed by
 normalized parabolic induction to `G(K)`, is normalized parabolic induction from `Z(μ)(K)` to
 `G(K)`.
@@ -58,10 +59,10 @@ variable (A : Type a) [CommRing A] {K H : Type u} [Field K] [ValuativeRel K] [To
   (hP : parabolic K m ≤ parabolic K l) (hU : unipotent K l ≤ unipotent K m) (r : Aˣ)
 
 /-- **Normalized parabolic induction between the Levi subgroups of nested dynamic subgroups**
-`P(μ) ≤ P(λ)` with `U(λ) ≤ U(μ)`: the functor from representations of `Z(μ)(K)` to representations
-of `Z(λ)(K)` given by the subgroup `P(μ) ∩ Z(λ)` of `Z(λ)`, the modulus of its conjugation action on
-`U(μ) ∩ Z(λ)`, and the limit for `μ`. For a reductive group `P(μ) ∩ Z(λ)` is a parabolic subgroup of
-`Z(λ)` with unipotent radical `U(μ) ∩ Z(λ)`. -/
+`P(μ) ≤ P(λ)` with `U(λ) ≤ U(μ)`, for smooth `U(λ)` and `U(μ)`: the functor from representations of
+`Z(μ)(K)` to representations of `Z(λ)(K)` given by the subgroup `P(μ) ∩ Z(λ)` of `Z(λ)`, the modulus
+of its conjugation action on `U(μ) ∩ Z(λ)`, and the limit for `μ`. For a reductive group
+`P(μ) ∩ Z(λ)` is a parabolic subgroup of `Z(λ)` with unipotent radical `U(μ) ∩ Z(λ)`. -/
 noncomputable abbrev normalizedParabolicIndCocharacterLevi :
     SmoothRep.{max u w} A (levi K m) ⥤ SmoothRep.{max u w} A (levi K l) :=
   normalizedParabolicInd.{a, u, u, w} A (leviLimitToLevi K l m)
@@ -70,10 +71,10 @@ noncomputable abbrev normalizedParabolicIndCocharacterLevi :
     (exists_conjModulus_unipotent_subgroupOf_levi_eq_zpow hP hU) r
 
 /-- **Transitivity of normalized parabolic induction for dynamic parabolic subgroups.** Let `λ` and
-`μ` be cocharacters with `P(μ) ≤ P(λ)` and `U(λ) ≤ U(μ)`. Normalized parabolic induction from
-`Z(μ)(K)` to `Z(λ)(K)`, followed by normalized parabolic induction to `G(K)`, is normalized
-parabolic induction from `Z(μ)(K)` to `G(K)`. The three functors use the same square root `r` of
-`q`. -/
+`μ` be cocharacters with `P(μ) ≤ P(λ)` and `U(λ) ≤ U(μ)`, for smooth `U(λ)` and `U(μ)`. Normalized
+parabolic induction from `Z(μ)(K)` to `Z(λ)(K)`, followed by normalized parabolic induction to
+`G(K)`, is normalized parabolic induction from `Z(μ)(K)` to `G(K)`. The three functors use the same
+square root `r` of `q`. -/
 noncomputable def normalizedParabolicIndCocharacterCompIso :
     normalizedParabolicIndCocharacterLevi.{a, u, w} A hP hU r ⋙
         normalizedParabolicIndCocharacter.{a, u, w} l A r ≅

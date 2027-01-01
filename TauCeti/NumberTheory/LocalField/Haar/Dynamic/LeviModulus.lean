@@ -13,11 +13,13 @@ import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
 # The modulus of parabolic subgroups of a dynamic Levi subgroup
 
 Let `G` be an affine group over a nonarchimedean local field `K` with residue field of order `q`,
-and let `λ` and `μ` be cocharacters of `G` with `P(μ)(K) ≤ P(λ)(K)` and `U(λ)(K) ≤ U(μ)(K)`. For a
-reductive group `G` this is the case of two nested parabolic subgroups and their unipotent radicals,
-and then `P(μ) ∩ Z(λ)` is a parabolic subgroup of the Levi subgroup `Z(λ)` of `P(λ)`, with unipotent
-radical `U(μ) ∩ Z(λ)`. In general `P(μ) ∩ Z(λ)` normalizes `U(μ) ∩ Z(λ)`. This file shows that conjugation by a rational point of `P(μ) ∩ Z(λ)` scales
-the Haar measures of `(U(μ) ∩ Z(λ))(K)` by a power of `q`. So the square root of the modulus
+and let `λ` and `μ` be cocharacters of `G` with `P(μ)(K) ≤ P(λ)(K)` and `U(λ)(K) ≤ U(μ)(K)`.
+Suppose that `U(λ)` and `U(μ)` are smooth, which holds if `G` is smooth. For a reductive group `G`
+this is the case of two nested parabolic subgroups and their unipotent radicals, and then
+`P(μ) ∩ Z(λ)` is a parabolic subgroup of the Levi subgroup `Z(λ)` of `P(λ)`, with unipotent radical
+`U(μ) ∩ Z(λ)`. In general `P(μ) ∩ Z(λ)` normalizes `U(μ) ∩ Z(λ)`. This file shows that conjugation
+by a rational point of `P(μ) ∩ Z(λ)` scales the Haar measures of `(U(μ) ∩ Z(λ))(K)` by a power of
+`q`. So the square root of the modulus
 character of `P(μ) ∩ Z(λ)` is defined over every ring with a chosen square root of `q`, as for
 `P(λ)` and `P(μ)`.
 
@@ -43,9 +45,10 @@ variable {K H : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
   [Algebra.Smooth K (H ⧸ m.unipotentDefiningHopfIdeal.toIdeal)]
 
-/-- **The modulus of conjugation by `P(μ) ∩ Z(λ)` on `U(μ) ∩ Z(λ)`** takes values in the powers of the
-order `q` of the residue field of `K`, if `P(μ) ≤ P(λ)` and `U(λ) ≤ U(μ)`. For a reductive group this
-is the modulus of a parabolic subgroup of the Levi subgroup `Z(λ)`. -/
+/-- **The modulus of conjugation by `P(μ) ∩ Z(λ)` on `U(μ) ∩ Z(λ)`** takes values in the powers of
+the order `q` of the residue field of `K`, if `P(μ) ≤ P(λ)`, `U(λ) ≤ U(μ)`, and `U(λ)` and `U(μ)`
+are smooth. For a reductive group this is the modulus of a parabolic subgroup of the Levi subgroup
+`Z(λ)`. -/
 theorem exists_conjModulus_unipotent_subgroupOf_levi_eq_zpow (hP : parabolic K m ≤ parabolic K l)
     (hU : unipotent K l ≤ unipotent K m) (p : (parabolic K m).subgroupOf (levi K l)) :
     ∃ k : ℤ, ((unipotent K m).subgroupOf (levi K l)).conjModulus
