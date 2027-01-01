@@ -89,7 +89,11 @@ theorem preservesLimitsOfShape_discrete_extendScalars_algebraMap (R : Type u) (S
   have h : (extendScalarsAlgebraMapIso P ≪≫ e).hom ≫ ofHom (LinearMap.proj i) = F.map (p i) := by
     rw [Iso.trans_hom, Category.assoc, he, ← extendScalarsAlgebraMapIso_hom_naturality_assoc,
       Iso.hom_inv_id, Category.comp_id]
-  simpa [productCone, Fan.proj] using h
+  -- Mathlib has no lemma for the projections of `productCone`: they are the linear projections by
+  -- definition
+  have hπ : (productCone fun i ↦ F.obj (M i)).proj i = ofHom (LinearMap.proj i) := rfl
+  rw [hπ, fan_mk_proj]
+  exact h
 
 end Products
 

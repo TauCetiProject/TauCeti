@@ -119,7 +119,8 @@ theorem homologyBaseChange_comp_baseChange_fromNegativeCyclic (n : ℕ) {i : ℤ
     negativeCyclicHomologyBaseChange_def]
   let e := (mixedComplexHomologyIso S (S ⊗[R] A) n h).toLinearEquiv
   -- the complex underlying `F.mapMixedComplex.obj M` is the image of that of `M` by definition
-  -- (`Functor.mapMixedComplex_obj_complex`), so `h₂`, `h₄`, `h₁` and `h₃` compose on elements
+  -- (`Functor.mapMixedComplex_obj_complex`), and `e` and `e.symm` are the two maps of
+  -- `mixedComplexHomologyIso` by definition, so `h₂`, `h₄`, `h₁` and `h₃` compose on elements
   exact LinearMap.ext fun x ↦ e.symm.injective <|
     (LinearMap.congr_fun h₂ _).symm.trans <|
     (congrArg (fun z ↦ (HomologicalComplex.homologyMap
@@ -131,9 +132,16 @@ theorem homologyBaseChange_comp_baseChange_fromNegativeCyclic (n : ℕ) {i : ℤ
 /-- **Base change for negative cyclic homology**: if `S` is finitely generated and projective as an
 `R`-module, the map `S ⊗[R] HC⁻_n(A/R) → HC⁻_n(S ⊗[R] A / S)` is bijective. -/
 theorem negativeCyclicHomologyBaseChange_bijective [Module.Finite R S] [Module.Projective R S]
-    (n : ℤ) : Function.Bijective (negativeCyclicHomologyBaseChange R S A n) :=
-  (ConcreteCategory.bijective_of_isIso (HomologicalComplex.homologyMap
-      ((MixedComplex.negativeCyclicFunctor _).map (mixedComplexBaseChangeIso R S A).hom) n)).comp
+    (n : ℤ) : Function.Bijective (negativeCyclicHomologyBaseChange R S A n) := by
+  have : IsIso (MixedComplex.negativeCyclicMap (mixedComplexBaseChangeIso R S A).hom) :=
+    ⟨MixedComplex.negativeCyclicMap (mixedComplexBaseChangeIso R S A).inv,
+      by rw [← MixedComplex.negativeCyclicMap_comp, Iso.hom_inv_id,
+        MixedComplex.negativeCyclicMap_id],
+      by rw [← MixedComplex.negativeCyclicMap_comp, Iso.inv_hom_id,
+        MixedComplex.negativeCyclicMap_id]⟩
+  rw [negativeCyclicHomologyBaseChange_def, LinearMap.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso (HomologicalComplex.homologyMap
+      (MixedComplex.negativeCyclicMap (mixedComplexBaseChangeIso R S A).hom) n)).comp
     ((mixedComplex R A).negativeCyclicHomologyBaseChange_bijective S n)
 
 /-- **Base change for negative cyclic homology**, as a linear equivalence
@@ -213,9 +221,16 @@ theorem periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclicToPeriodi
 /-- **Base change for periodic cyclic homology**: if `S` is finitely generated and projective as an
 `R`-module, the map `S ⊗[R] HP_n(A/R) → HP_n(S ⊗[R] A / S)` is bijective. -/
 theorem periodicCyclicHomologyBaseChange_bijective [Module.Finite R S] [Module.Projective R S]
-    (n : ℤ) : Function.Bijective (periodicCyclicHomologyBaseChange R S A n) :=
-  (ConcreteCategory.bijective_of_isIso (HomologicalComplex.homologyMap
-      ((MixedComplex.periodicCyclicFunctor _).map (mixedComplexBaseChangeIso R S A).hom) n)).comp
+    (n : ℤ) : Function.Bijective (periodicCyclicHomologyBaseChange R S A n) := by
+  have : IsIso (MixedComplex.periodicCyclicMap (mixedComplexBaseChangeIso R S A).hom) :=
+    ⟨MixedComplex.periodicCyclicMap (mixedComplexBaseChangeIso R S A).inv,
+      by rw [← MixedComplex.periodicCyclicMap_comp, Iso.hom_inv_id,
+        MixedComplex.periodicCyclicMap_id],
+      by rw [← MixedComplex.periodicCyclicMap_comp, Iso.inv_hom_id,
+        MixedComplex.periodicCyclicMap_id]⟩
+  rw [periodicCyclicHomologyBaseChange_def, LinearMap.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso (HomologicalComplex.homologyMap
+      (MixedComplex.periodicCyclicMap (mixedComplexBaseChangeIso R S A).hom) n)).comp
     ((mixedComplex R A).periodicCyclicHomologyBaseChange_bijective S n)
 
 /-- **Base change for periodic cyclic homology**, as a linear equivalence

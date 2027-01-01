@@ -63,8 +63,9 @@ private lemma exists_natDegree_toPolynomial_map_le {P : ModuleCat.{u} k}
     (f : ℕ → (P ⟶ ModuleCat.of k k)) (x : (ext k).obj P) :
     ∃ N, ∀ i, (toPolynomial k ((ext k).map (f i) x)).natDegree ≤ N := by
   have h (i) : toPolynomial k ((ext k).map (f i) x) = AlgebraTensorModule.rid k k[X] k[X]
-      ((f i).hom.baseChange k[X] ((ModuleCat.extendScalarsAlgebraMapIso P).hom x)) :=
-    congrArg _ (ModuleCat.baseChange_extendScalarsAlgebraMapIso_hom_apply (f i) x).symm
+      ((f i).hom.baseChange k[X] ((ModuleCat.extendScalarsAlgebraMapIso P).hom x)) := by
+    rw [toPolynomial, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
+      ModuleCat.baseChange_extendScalarsAlgebraMapIso_hom_apply]
   simp only [h]
   induction (ModuleCat.extendScalarsAlgebraMapIso (S := k[X]) P).hom x using
     TensorProduct.inductionOn with

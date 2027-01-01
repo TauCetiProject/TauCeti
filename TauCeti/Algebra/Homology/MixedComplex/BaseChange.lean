@@ -92,8 +92,9 @@ theorem negativeCyclicHomologyBaseChange_naturality (f : M ⟶ N) (n : ℤ) :
         (HomologicalComplex.homologyMap (negativeCyclicMap f) n).hom.baseChange S =
       (HomologicalComplex.homologyMap (negativeCyclicMap
         ((ModuleCat.extendScalars (algebraMap R S)).mapMixedComplex.map f)) n).hom ∘ₗ
-          M.negativeCyclicHomologyBaseChange S n :=
-  M.negativeCyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
+          M.negativeCyclicHomologyBaseChange S n := by
+  rw [negativeCyclicHomologyBaseChange_def, negativeCyclicHomologyBaseChange_def]
+  exact M.negativeCyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
     ((ModuleCat.extendScalars (algebraMap R S)).mapNegativeCyclic_naturality f)
 
 /-- The base change maps on negative cyclic homology and on the `b`-homology are compatible with
@@ -114,6 +115,7 @@ theorem negativeCyclicHomologyBaseChange_bijective [Module.Finite R S] [Module.P
     (n : ℤ) : Function.Bijective (M.negativeCyclicHomologyBaseChange S n) := by
   have : Module.FinitePresentation R S := Module.finitePresentation_of_projective R S
   have := ModuleCat.preservesLimitsOfShape_discrete_extendScalars_algebraMap.{0, u, v, w} R S ℕ
+  rw [negativeCyclicHomologyBaseChange_def, LinearMap.coe_comp]
   exact (ConcreteCategory.bijective_of_isIso (HomologicalComplex.homologyMap
       ((ModuleCat.extendScalars (algebraMap R S)).mapNegativeCyclic M) n)).comp
     (M.negativeCyclic.homologyBaseChange_bijective_of_flat rfl rfl S)
@@ -154,8 +156,9 @@ theorem periodicCyclicHomologyBaseChange_naturality (f : M ⟶ N) (n : ℤ) :
         (HomologicalComplex.homologyMap (periodicCyclicMap f) n).hom.baseChange S =
       (HomologicalComplex.homologyMap (periodicCyclicMap
         ((ModuleCat.extendScalars (algebraMap R S)).mapMixedComplex.map f)) n).hom ∘ₗ
-          M.periodicCyclicHomologyBaseChange S n :=
-  M.periodicCyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
+          M.periodicCyclicHomologyBaseChange S n := by
+  rw [periodicCyclicHomologyBaseChange_def, periodicCyclicHomologyBaseChange_def]
+  exact M.periodicCyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
     ((ModuleCat.extendScalars (algebraMap R S)).mapPeriodicCyclic_naturality f)
 
 /-- The base change maps on negative and periodic cyclic homology are compatible with the canonical
@@ -165,8 +168,9 @@ theorem periodicCyclicHomologyBaseChange_comp_baseChange_negativeCyclicToPeriodi
         (HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n).hom.baseChange S =
       (HomologicalComplex.homologyMap ((ModuleCat.extendScalars
         (algebraMap R S)).mapMixedComplex.obj M).negativeCyclicToPeriodicCyclic n).hom ∘ₗ
-          M.negativeCyclicHomologyBaseChange S n :=
-  M.negativeCyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
+          M.negativeCyclicHomologyBaseChange S n := by
+  rw [periodicCyclicHomologyBaseChange_def, negativeCyclicHomologyBaseChange_def]
+  exact M.negativeCyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
     ((ModuleCat.extendScalars
       (algebraMap R S)).map_negativeCyclicToPeriodicCyclic_mapPeriodicCyclic M)
 
@@ -177,6 +181,7 @@ theorem periodicCyclicHomologyBaseChange_bijective [Module.Finite R S] [Module.P
   have : Module.FinitePresentation R S := Module.finitePresentation_of_projective R S
   have := ModuleCat.preservesLimitsOfShape_discrete_extendScalars_algebraMap.{0, u, v, max v w}
     R S ℕ
+  rw [periodicCyclicHomologyBaseChange_def, LinearMap.coe_comp]
   exact (ConcreteCategory.bijective_of_isIso (HomologicalComplex.homologyMap
       ((ModuleCat.extendScalars (algebraMap R S)).mapPeriodicCyclic M) n)).comp
     (M.periodicCyclic.homologyBaseChange_bijective_of_flat rfl rfl S)

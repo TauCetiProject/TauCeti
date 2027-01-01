@@ -110,9 +110,17 @@ instance isIso_mapPeriodicCyclicStage [PreservesLimitsOfShape (Discrete ℕ) F] 
     IsIso (F.mapPeriodicCyclicStage M r) := by
   have (n : ℤ) : IsIso ((F.mapPeriodicCyclicStage M r).f n) := by
     rw [mapPeriodicCyclicStage_f]
-    exact inferInstanceAs (IsIso ((HomologicalComplex.eval _ _ (n - 2 * r)).map
-      (F.mapNegativeCyclic M)))
+    -- the term of the stage `r` in degree `n` is that of `CC⁻` in degree `n - 2 r`, by definition
+    exact inferInstanceAs (IsIso ((F.mapNegativeCyclic M).f (n - 2 * r)))
   exact HomologicalComplex.Hom.isIso_of_components _
+
+/-- The inverse of the comparison map for the stage `r` is the identity on each coefficient. -/
+@[reassoc (attr := simp)]
+lemma inv_mapPeriodicCyclicStage_f_map_π [PreservesLimitsOfShape (Discrete ℕ) F] (r : ℕ) (n : ℤ)
+    (i : ℕ) :
+    CategoryTheory.inv ((F.mapPeriodicCyclicStage M r).f n) ≫ F.map (M.periodicCyclicStageπ r n i) =
+      (F.mapMixedComplex.obj M).periodicCyclicStageπ r n i := by
+  rw [IsIso.inv_comp_eq, mapPeriodicCyclicStage_f_π]
 
 /-- The comparison maps for the stages, as a natural transformation of sequences. -/
 private noncomputable def mapPeriodicCyclicDiagram :
