@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.BruhatTits.BaseAlcove
-public import Mathlib.Data.Set.Card
+import TauCeti.Data.Set.Card.SymmDiff
 
 /-!
 # Separating walls in a Bruhat–Tits apartment
@@ -190,18 +190,18 @@ theorem finite_separatingWalls [Finite ι] (hφ : φ.IsDiscrete) :
     (A.separatingWalls B).Finite :=
   (AffineRoot.finite_setOf_exists_lineMap_mem_wall hφ A.point B.point).image _
 
-/-- An affine equivalence carrying the wall arrangement onto itself transports all
+/-- An affine equivalence carrying one wall arrangement onto the other transports all
 separating walls. The chosen points need only map into the target alcoves. -/
-theorem image_separatingWalls (f : Apartment φ ≃ᵃ[ℝ] Apartment φ)
+theorem image_separatingWalls {ψ : Valuation D} (f : Apartment φ ≃ᵃ[ℝ] Apartment ψ)
     (hf : Set.image f '' range (AffineRoot.wall (φ := φ)) =
-      range (AffineRoot.wall (φ := φ)))
-    {A' B' : BaseAlcove φ} (ha : f A.point ∈ A'.point.facet.carrier)
+      range (AffineRoot.wall (φ := ψ)))
+    {A' B' : BaseAlcove ψ} (ha : f A.point ∈ A'.point.facet.carrier)
     (hb : f B.point ∈ B'.point.facet.carrier) :
     Set.image f '' A.separatingWalls B = A'.separatingWalls B' := by
   have ea := Facet.mem_carrier.mp ha
   have eb := Facet.mem_carrier.mp hb
-  let X : BaseAlcove φ := ⟨f A.point, ea.symm ▸ A'.isAlcove⟩
-  let Y : BaseAlcove φ := ⟨f B.point, eb.symm ▸ B'.isAlcove⟩
+  let X : BaseAlcove ψ := ⟨f A.point, ea.symm ▸ A'.isAlcove⟩
+  let Y : BaseAlcove ψ := ⟨f B.point, eb.symm ▸ B'.isAlcove⟩
   rw [← X.separatingWalls_congr Y ea eb]
   ext H
   constructor
@@ -223,10 +223,7 @@ theorem ncard_separatingWalls_add_two_mul_ncard_inter
     (hab : (A.separatingWalls B).Finite) (hbc : (B.separatingWalls C).Finite) :
     (A.separatingWalls C).ncard + 2 * (A.separatingWalls B ∩ B.separatingWalls C).ncard =
       (A.separatingWalls B).ncard + (B.separatingWalls C).ncard := by
-  rw [A.separatingWalls_eq_symmDiff B C, symmDiff_eq_sup_sdiff_inf,
-    two_mul, ← add_assoc, ncard_sdiff_add_ncard_of_subset
-      (inter_subset_left.trans subset_union_left) (hab.union hbc),
-    ncard_union_add_ncard_inter _ _ hab hbc]
+  rw [A.separatingWalls_eq_symmDiff B C, ncard_symmDiff_add_two_mul_ncard_inter _ _ hab hbc]
 
 /-- Length adds exactly when the two legs have no common crossing. -/
 theorem ncard_separatingWalls_eq_add_iff
@@ -234,9 +231,7 @@ theorem ncard_separatingWalls_eq_add_iff
     (A.separatingWalls C).ncard =
       (A.separatingWalls B).ncard + (B.separatingWalls C).ncard ↔
       Disjoint (A.separatingWalls B) (B.separatingWalls C) := by
-  rw [← A.ncard_separatingWalls_add_two_mul_ncard_inter B C hab hbc,
-    disjoint_iff_inter_eq_empty, ← ncard_eq_zero (hab.inter_of_left _)]
-  omega
+  rw [A.separatingWalls_eq_symmDiff B C, ncard_symmDiff_eq_add_iff _ _ hab hbc]
 
 /-- Crossing one wall decreases the count by one if it was already crossed,
 and increases it by one otherwise. -/
@@ -246,15 +241,7 @@ theorem ncard_separatingWalls_of_singleton {H : Set (Apartment φ)}
       H ∈ A.separatingWalls B) ∧
     ((A.separatingWalls C).ncard = (A.separatingWalls B).ncard + 1 ↔
       H ∉ A.separatingWalls B) := by
-  have h := A.ncard_separatingWalls_add_two_mul_ncard_inter B C hab
-    (hbc.symm ▸ finite_singleton H)
-  rw [hbc, ncard_singleton] at h
-  by_cases hm : H ∈ A.separatingWalls B
-  · simp only [hm, not_true_eq_false, iff_true, iff_false]
-    rw [inter_singleton_of_mem hm, ncard_singleton] at h
-    omega
-  · simp only [hm, not_false_eq_true, iff_true, iff_false]
-    rw [inter_singleton_eq_empty.mpr hm, ncard_empty] at h
-    omega
+  rw [A.separatingWalls_eq_symmDiff B C, hbc]
+  exact ncard_symmDiff_singleton _ H hab
 
 end TauCeti.BruhatTits.BaseAlcove
