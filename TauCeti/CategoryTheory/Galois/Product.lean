@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Galois.Equivalence
 public import TauCeti.CategoryTheory.Galois.FiberFunctorIso
 public import TauCeti.CategoryTheory.Galois.Topology
-import TauCeti.CategoryTheory.Galois.Connected
+import Mathlib.Topology.Algebra.Group.Neighborhood
+import TauCeti.CategoryTheory.Galois.Homomorphism
 import TauCeti.CategoryTheory.Galois.Transport
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 
 /-!
 # Fundamental groups that are products
@@ -23,7 +24,8 @@ Precomposition with `P₁` and with `P₂` gives a continuous homomorphism of pr
 
 This file gives criteria for it to be surjective, injective and an isomorphism, in terms of the
 products `P₁.obj A ⨯ P₂.obj B`. For one functor these are the criteria of
-`TauCeti.CategoryTheory.Galois.Homomorphism`.
+`TauCeti.CategoryTheory.Galois.Homomorphism`. The same is done for a finite family of functors
+`P i : D i ⥤ C`, in terms of the products `∏ᶜ fun i ↦ (P i).obj (A i)`.
 
 The homomorphism is surjective exactly when `P₁.obj A ⨯ P₂.obj B` is connected for all connected `A`
 and `B`: its fibre is the product of the fibres of `A` and `B`, and transitivity of `Aut F` on it
@@ -35,6 +37,10 @@ A typical example is the category of finite étale covers of a product `X × Y`,
 functors from the covers of `X` and of `Y`, in situations where the fundamental group of the product
 is the product of the fundamental groups.
 
+An isomorphism of `Aut F` with a product of groups makes `C` equivalent to the finite sets with a
+continuous action of this product, by
+`CategoryTheory.PreGaloisCategory.functorToContActionEquivOfContinuousMulEquiv`.
+
 ## Main definitions
 
 * `CategoryTheory.PreGaloisCategory.mapAutProd P₁ P₂ F`: the continuous homomorphism from `Aut F` to
@@ -42,8 +48,10 @@ is the product of the fundamental groups.
 * `CategoryTheory.PreGaloisCategory.autProdEquiv`: under these criteria, the isomorphism of
   topological groups `Aut F ≃ₜ* Aut F₁ × Aut F₂` for fibre functors `F₁ ≅ P₁ ⋙ F` and
   `F₂ ≅ P₂ ⋙ F`.
-* `CategoryTheory.PreGaloisCategory.equivContActionProd`: the resulting equivalence of `C` with the
-  finite sets with a continuous action of `Aut F₁ × Aut F₂`.
+* `CategoryTheory.PreGaloisCategory.mapAutPi P F` and
+  `CategoryTheory.PreGaloisCategory.autPiEquiv`: the same for a finite family of functors `P i`.
+* `CategoryTheory.PreGaloisCategory.fiberPiEquiv`: the fibre of a product which `F` preserves is the
+  product of the fibres.
 
 ## Main results
 
@@ -52,6 +60,9 @@ is the product of the fundamental groups.
 * `CategoryTheory.PreGaloisCategory.mapAutProd_injective_of_forall_exists`: `mapAutProd P₁ P₂ F` is
   injective if every connected object of `C` is a quotient of a subobject of some
   `P₁.obj Y₁ ⨯ P₂.obj Y₂`.
+* `CategoryTheory.PreGaloisCategory.mapAutPi_surjective_iff` and
+  `CategoryTheory.PreGaloisCategory.mapAutPi_injective_of_forall_exists`: the same for a finite
+  family of functors.
 
 ## References
 
@@ -65,10 +76,13 @@ universe u₁ u₂ u₃ u₄ u₅ u₆ w
 namespace CategoryTheory.PreGaloisCategory
 
 open Limits
-open scoped FintypeCatDiscrete
 
-variable {C : Type u₁} [Category.{u₂} C] {D₁ : Type u₃} [Category.{u₄} D₁]
-  {D₂ : Type u₅} [Category.{u₆} D₂] (P₁ : D₁ ⥤ C) (P₂ : D₂ ⥤ C) (F : C ⥤ FintypeCat.{w})
+variable {C : Type u₁} [Category.{u₂} C]
+
+section Pair
+
+variable {D₁ : Type u₃} [Category.{u₄} D₁] {D₂ : Type u₅} [Category.{u₆} D₂] (P₁ : D₁ ⥤ C)
+  (P₂ : D₂ ⥤ C) (F : C ⥤ FintypeCat.{w})
 
 /-- The continuous homomorphism `Aut F →ₜ* Aut (P₁ ⋙ F) × Aut (P₂ ⋙ F)` given by precomposition with
 the functors `P₁` and `P₂`. -/
@@ -121,23 +135,13 @@ theorem mapAutProd_injective_of_forall_exists
     (h : ∀ (A : C) [IsConnected A], ∃ (Y₁ : D₁) (Y₂ : D₂) (Z : C) (i : Z ⟶ P₁.obj Y₁ ⨯ P₂.obj Y₂)
       (p : Z ⟶ A), Mono i ∧ Epi p) :
     Function.Injective (mapAutProd P₁ P₂ F) := by
-  have := FiberFunctor.galoisCategory F
-  refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ ?_
-  refine IsFundamentalGroup.non_trivial F σ fun X x ↦ ?_
-  obtain ⟨A, j, a, rfl, _, _⟩ := fiber_in_connected_component F X x
-  obtain ⟨Y₁, Y₂, Z, i, p, _, _⟩ := h A
-  obtain ⟨z, rfl⟩ := surjective_on_fiber_of_epi F p a
+  refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ FiberFunctor.eq_one_of_forall_exists F
+    fun A _ ↦ ?_
+  obtain ⟨Y₁, Y₂, Z, i, p, hi, hp⟩ := h A
+  refine ⟨_, Z, i, p, hi, hp, fun x ↦ fiber_prod_ext F ?_ ?_⟩
   -- As an element of the kernel, `σ` fixes the fibres of `P₁.obj Y₁` and `P₂.obj Y₂`.
-  have h₁ (y : (P₁ ⋙ F).obj Y₁) : σ • (show F.obj (P₁.obj Y₁) from y) = y := by
-    rw [← mapAutProd_apply_fst_smul P₁ P₂, hσ, Prod.fst_one, one_smul]
-  have h₂ (y : (P₂ ⋙ F).obj Y₂) : σ • (show F.obj (P₂.obj Y₂) from y) = y := by
-    rw [← mapAutProd_apply_snd_smul P₁ P₂, hσ, Prod.snd_one, one_smul]
-  have hz : σ • z = z := by
-    apply ConcreteCategory.injective_of_mono_of_preservesPullback (F.map i)
-    rw [← mulAction_naturality]
-    exact fiber_prod_ext F ((mulAction_naturality F σ _ _).symm.trans (h₁ _))
-      ((mulAction_naturality F σ _ _).symm.trans (h₂ _))
-  rw [mulAction_naturality, mulAction_naturality, hz]
+  · rw [← mulAction_naturality, ← mapAutProd_apply_fst_smul P₁ P₂, hσ, Prod.fst_one, one_smul]
+  · rw [← mulAction_naturality, ← mapAutProd_apply_snd_smul P₁ P₂, hσ, Prod.snd_one, one_smul]
 
 variable [PreGaloisCategory D₁] [PreGaloisCategory D₂]
 
@@ -150,33 +154,24 @@ private theorem mapAutProd_surjective_of_isConnected [FiberFunctor (P₁ ⋙ F)]
   have := FiberFunctor.galoisCategory (P₁ ⋙ F)
   have := FiberFunctor.galoisCategory (P₂ ⋙ F)
   -- The image is compact, hence closed, so it suffices to approximate a pair `τ`.
-  rw [← Set.range_eq_univ]
-  have hcl : IsClosed (Set.range (mapAutProd P₁ P₂ F)) :=
-    (isCompact_range (mapAutProd P₁ P₂ F).continuous_toFun).isClosed
-  refine Set.eq_univ_of_forall fun τ ↦ by_contra fun hτ ↦ ?_
-  have hV : (τ * ·) ⁻¹' (Set.range (mapAutProd P₁ P₂ F))ᶜ ∈ nhds 1 :=
-    (hcl.isOpen_compl.preimage (continuous_const_mul τ)).mem_nhds (by simpa using hτ)
-  obtain ⟨⟨⟨Y₁, y₁, _⟩, ⟨Y₂, y₂, _⟩⟩, -, hY⟩ := ((nhds_one_has_basis_stabilizers
+  refine fun τ ↦ (isCompact_range (mapAutProd P₁ P₂ F).continuous_toFun).isClosed.closure_subset
+    (mem_closure_iff_nhds_one.mpr fun V hV ↦ ?_)
+  obtain ⟨⟨⟨A, a, _⟩, ⟨B, b, _⟩⟩, -, hAB⟩ := ((nhds_one_has_basis_stabilizers
     (P₁ ⋙ F)).prod_nhds (nhds_one_has_basis_stabilizers (P₂ ⋙ F))).mem_iff.mp hV
-  -- Some `σ` acts on `y₁` and `y₂` as `τ` does, by transitivity on `A ⨯ B` for the connected
-  -- components `A` of `y₁` and `B` of `y₂`.
-  obtain ⟨A, i, a, rfl, _, _⟩ := fiber_in_connected_component (P₁ ⋙ F) Y₁ y₁
-  obtain ⟨B, j, b, rfl, _, _⟩ := fiber_in_connected_component (P₂ ⋙ F) Y₂ y₂
+  -- Some `σ` takes `τ⁻¹ • a` to `a` and `τ⁻¹ • b` to `b`, by transitivity on `A ⨯ B`.
   have := h A B
   let e := fiberBinaryProductEquiv F (P₁.obj A) (P₂.obj B)
   obtain ⟨σ, hσ⟩ := (FiberFunctor.isPretransitive_of_isConnected F
-    (P₁.obj A ⨯ P₂.obj B)).exists_smul_eq (e.symm (a, b)) (e.symm (τ.1 • a, τ.2 • b))
-  have h₁ : (mapAutProd P₁ P₂ F σ).1 • a = τ.1 • a := by
-    rw [mapAutProd_apply_fst_smul, ← fiberBinaryProductEquiv_symm_fst_apply F (τ.1 • a) (τ.2 • b),
-      ← hσ, ← mulAction_naturality, fiberBinaryProductEquiv_symm_fst_apply]
-  have h₂ : (mapAutProd P₁ P₂ F σ).2 • b = τ.2 • b := by
-    rw [mapAutProd_apply_snd_smul, ← fiberBinaryProductEquiv_symm_snd_apply F (τ.1 • a) (τ.2 • b),
-      ← hσ, ← mulAction_naturality, fiberBinaryProductEquiv_symm_snd_apply]
-  refine hY (a := τ⁻¹ * mapAutProd P₁ P₂ F σ) ⟨?_, ?_⟩ (by simp)
-  · rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, mulAction_naturality, Prod.fst_mul,
-      mul_smul, h₁, Prod.fst_inv, inv_smul_smul]
-  · rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, mulAction_naturality, Prod.snd_mul,
-      mul_smul, h₂, Prod.snd_inv, inv_smul_smul]
+    (P₁.obj A ⨯ P₂.obj B)).exists_smul_eq (e.symm (τ.1⁻¹ • a, τ.2⁻¹ • b)) (e.symm (a, b))
+  have h₁ : (mapAutProd P₁ P₂ F σ).1 • τ.1⁻¹ • a = a := by
+    rw [mapAutProd_apply_fst_smul, ← fiberBinaryProductEquiv_symm_fst_apply F (τ.1⁻¹ • a)
+      (τ.2⁻¹ • b), mulAction_naturality, hσ, fiberBinaryProductEquiv_symm_fst_apply]
+  have h₂ : (mapAutProd P₁ P₂ F σ).2 • τ.2⁻¹ • b = b := by
+    rw [mapAutProd_apply_snd_smul, ← fiberBinaryProductEquiv_symm_snd_apply F (τ.1⁻¹ • a)
+      (τ.2⁻¹ • b), mulAction_naturality, hσ, fiberBinaryProductEquiv_symm_snd_apply]
+  refine ⟨_, ⟨σ, rfl⟩, hAB ⟨?_, ?_⟩⟩
+  · rwa [SetLike.mem_coe, MulAction.mem_stabilizer_iff, Prod.fst_div, div_eq_mul_inv, mul_smul]
+  · rwa [SetLike.mem_coe, MulAction.mem_stabilizer_iff, Prod.snd_div, div_eq_mul_inv, mul_smul]
 
 /-- **Surjectivity criterion.** If `P₁ ⋙ F` and `P₂ ⋙ F` are fibre functors, the homomorphism
 `mapAutProd P₁ P₂ F` is surjective if and only if `P₁.obj A ⨯ P₂.obj B` is connected for all
@@ -262,107 +257,176 @@ theorem autProdEquiv_apply_snd_smul (σ : Aut F) {Y : D₂} (y : F.obj (P₂.obj
   -- the restriction of `σ` along `P₂` acts on this fibre as `σ` by definition
   exact e₂.conjAut_smul_hom_app (((Functor.whiskeringLeft _ _ _).obj P₂).mapAut F σ) y
 
-/-- **A Galois category as finite sets with an action of a product.** In the situation of
-`autProdEquiv`, the category `C` is equivalent to the finite sets with a continuous action of
-`Aut F₁ × Aut F₂`, through the fibre functor `F`. -/
--- Exposed, since the two sides of `compEquivContActionProdFstIso_hom_app_hom_hom` have the same
--- type only by unfolding `equivContActionProd`.
-@[expose]
-noncomputable def equivContActionProd : C ≌ ContAction FintypeCat.{w} (Aut F₁ × Aut F₂) :=
-  have := FiberFunctor.galoisCategory F
-  (functorToContAction F).asEquivalence.trans
-    (ContAction.resEquiv _ (autProdEquiv hs hi e₁ e₂).symm)
-
-/-- The set underlying the image of an object under `equivContActionProd` is its fibre. -/
-theorem equivContActionProd_functor_comp_forget :
-    (equivContActionProd hs hi e₁ e₂).functor ⋙ ObjectProperty.ι _ ⋙ Action.forget _ _ = F :=
-  (rfl)
-
-/-- The set underlying the image of `X` under `equivContActionProd` is the fibre of `X`. -/
-@[simp]
-theorem equivContActionProd_functor_obj_obj_V (X : C) :
-    ((equivContActionProd hs hi e₁ e₂).functor.obj X).obj.V = F.obj X :=
-  (rfl)
-
-/-- Under `equivContActionProd`, an element `τ` of `Aut F₁ × Aut F₂` acts on the fibre of `X` as the
-automorphism of `F` corresponding to it under `autProdEquiv`. -/
-@[simp]
-theorem equivContActionProd_functor_obj_obj_ρ_apply (X : C) (τ : Aut F₁ × Aut F₂) (x : F.obj X) :
-    (((equivContActionProd hs hi e₁ e₂).functor.obj X).obj.ρ τ).asHom x =
-      (autProdEquiv hs hi e₁ e₂).symm τ • x :=
-  (rfl)
-
-/-- On a morphism of `C`, the functor of `equivContActionProd` is the induced map of fibres. -/
-@[simp]
-theorem equivContActionProd_functor_map_hom_hom {X Y : C} (α : X ⟶ Y) :
-    ((equivContActionProd hs hi e₁ e₂).functor.map α).hom.hom = F.map α :=
-  (rfl)
-
-/-- If a functor `G` to finite sets is isomorphic to `P ⋙ F`, and `Aut F` acts on its fibres through
-a homomorphism `π` from `Aut F₁ × Aut F₂` to `Aut G`, then `equivContActionProd` sends `P.obj Y` to
-the fibre of `Y` under `G`, with `Aut F₁ × Aut F₂` acting through `π`. -/
-private noncomputable def compEquivContActionProdIso {D : Type*} [Category* D] {P : D ⥤ C}
-    {G : D ⥤ FintypeCat.{w}} (e : P ⋙ F ≅ G) (π : Aut F₁ × Aut F₂ →ₜ* Aut G)
-    (hπ : ∀ (σ : Aut F) {Y : D} (y : F.obj (P.obj Y)),
-      π (autProdEquiv hs hi e₁ e₂ σ) • e.hom.app Y y = e.hom.app Y (σ • y)) :
-    P ⋙ (equivContActionProd hs hi e₁ e₂).functor ≅
-      functorToContAction G ⋙ ContAction.res _ π :=
-  NatIso.ofComponents
-    (fun Y ↦ ObjectProperty.isoMk _ (Action.mkIso (e.app Y) fun τ ↦ by
-      have h (y : F.obj (P.obj Y)) : e.hom.app Y
-          ((((equivContActionProd hs hi e₁ e₂).functor.obj (P.obj Y)).obj.ρ τ).asHom y) =
-            π τ • e.hom.app Y y := by
-        rw [equivContActionProd_functor_obj_obj_ρ_apply, ← hπ, ContinuousMulEquiv.apply_symm_apply]
-      ext y
-      -- On the right `τ` acts through `functorToContAction G`, that is by `π τ • ·`; see
-      -- `Action.FintypeCat.ofMulAction_apply`.
-      exact h y))
-    fun α ↦ by
-      ext : 2
-      -- The maps underlying the two images of `α` are `F.map (P.map α)` and `G.map α` by
-      -- definition, see `equivContActionProd_functor_map_hom_hom`.
-      exact e.hom.naturality α
-
-/-- Under `equivContActionProd`, the image of `P₁.obj Y` is the fibre of `Y` under `F₁`, with
-`Aut F₁ × Aut F₂` acting through its first factor, naturally in `Y`. -/
-noncomputable def compEquivContActionProdFstIso :
-    P₁ ⋙ (equivContActionProd hs hi e₁ e₂).functor ≅
-      functorToContAction F₁ ⋙ ContAction.res _ (.fst _ _) :=
-  compEquivContActionProdIso hs hi e₁ e₂ e₁ (.fst _ _) (autProdEquiv_apply_fst_smul hs hi e₁ e₂)
-
-/-- Under `equivContActionProd`, the image of `P₂.obj Y` is the fibre of `Y` under `F₂`, with
-`Aut F₁ × Aut F₂` acting through its second factor, naturally in `Y`. -/
-noncomputable def compEquivContActionProdSndIso :
-    P₂ ⋙ (equivContActionProd hs hi e₁ e₂).functor ≅
-      functorToContAction F₂ ⋙ ContAction.res _ (.snd _ _) :=
-  compEquivContActionProdIso hs hi e₁ e₂ e₂ (.snd _ _) (autProdEquiv_apply_snd_smul hs hi e₁ e₂)
-
-/-- The components of `compEquivContActionProdFstIso` are those of `e₁`. -/
-@[simp]
-theorem compEquivContActionProdFstIso_hom_app_hom_hom (Y : D₁) :
-    ((compEquivContActionProdFstIso hs hi e₁ e₂).hom.app Y).hom.hom = e₁.hom.app Y :=
-  (rfl)
-
-/-- The components of `compEquivContActionProdSndIso` are those of `e₂`. -/
-@[simp]
-theorem compEquivContActionProdSndIso_hom_app_hom_hom (Y : D₂) :
-    ((compEquivContActionProdSndIso hs hi e₁ e₂).hom.app Y).hom.hom = e₂.hom.app Y :=
-  (rfl)
-
-/-- The components of the inverse of `compEquivContActionProdFstIso` are those of the inverse of
-`e₁`. -/
-@[simp]
-theorem compEquivContActionProdFstIso_inv_app_hom_hom (Y : D₁) :
-    ((compEquivContActionProdFstIso hs hi e₁ e₂).inv.app Y).hom.hom = e₁.inv.app Y :=
-  (rfl)
-
-/-- The components of the inverse of `compEquivContActionProdSndIso` are those of the inverse of
-`e₂`. -/
-@[simp]
-theorem compEquivContActionProdSndIso_inv_app_hom_hom (Y : D₂) :
-    ((compEquivContActionProdSndIso hs hi e₁ e₂).inv.app Y).hom.hom = e₂.inv.app Y :=
-  (rfl)
-
 end Equiv
+
+end Pair
+
+section Pi
+
+variable {ι : Type*} {D : ι → Type u₃} [∀ i, Category.{u₄} (D i)] (P : ∀ i, D i ⥤ C)
+
+section
+
+variable (F : C ⥤ FintypeCat.{w})
+
+/-- The continuous homomorphism `Aut F →ₜ* ∀ i, Aut (P i ⋙ F)` given by precomposition with the
+functors `P i`. -/
+def mapAutPi : Aut F →ₜ* ∀ i, Aut (P i ⋙ F) where
+  __ := MonoidHom.pi fun i ↦ ((Functor.whiskeringLeft _ _ _).obj (P i)).mapAut F
+  continuous_toFun := continuous_pi fun i ↦ continuous_mapAut_whiskeringLeft (P i) F
+
+/-- The components of `mapAutPi` are precomposition with the functors `P i`. -/
+@[simp]
+theorem mapAutPi_apply (σ : Aut F) (i : ι) :
+    mapAutPi P F σ i = ((Functor.whiskeringLeft _ _ _).obj (P i)).mapAut F σ :=
+  (rfl)
+
+/-- The component at `i` of `mapAutPi P F σ` acts on the fibre of `(P i).obj Y` as `σ`. -/
+theorem mapAutPi_apply_smul (σ : Aut F) {i : ι} {Y : D i} (y : (P i ⋙ F).obj Y) :
+    mapAutPi P F σ i • y = σ • (show F.obj ((P i).obj Y) from y) :=
+  -- both sides are the component of `σ` at `(P i).obj Y` by definition
+  (rfl)
+
+end
+
+section Fiber
+
+variable (F : C ⥤ FintypeCat.{w}) (A : ι → C) [HasProduct A]
+  [PreservesLimit (Discrete.functor A) F]
+
+/-- If `F` preserves the product of a family `A`, the points of the fibre of `∏ᶜ A` are the families
+of points of the fibres: these are the morphisms from a one-point set. -/
+private theorem bijective_map_π :
+    Function.Bijective fun (x : F.obj (∏ᶜ A)) i ↦ F.map (Pi.π A i) x := by
+  have h := isLimitFanMkObjOfIsLimit F A (Pi.π A) (productIsProduct A)
+  let pt {X : FintypeCat.{w}} (x : X) : FintypeCat.of PUnit ⟶ X := FintypeCat.homMk fun _ ↦ x
+  refine ⟨fun x y hxy ↦ ?_, fun x ↦ ⟨Fan.IsLimit.lift h (fun i ↦ pt (x i)) PUnit.unit, ?_⟩⟩
+  · exact congr($(Fan.IsLimit.hom_ext h (pt x) (pt y) fun i ↦ by
+      ext; exact congrFun hxy i) PUnit.unit)
+  · funext i
+    exact congr($(Fan.IsLimit.fac h (fun i ↦ pt (x i)) i) PUnit.unit)
+
+/-- If `F` preserves the product of a family `A`, the fibre of `∏ᶜ A` is the product of the fibres.
+For two objects this is Mathlib's `fiberBinaryProductEquiv`. -/
+noncomputable def fiberPiEquiv : F.obj (∏ᶜ A) ≃ ∀ i, F.obj (A i) :=
+  .ofBijective _ (bijective_map_π F A)
+
+/-- The components of `fiberPiEquiv` are the maps of fibres induced by the projections. -/
+@[simp]
+theorem fiberPiEquiv_apply (x : F.obj (∏ᶜ A)) (i : ι) :
+    fiberPiEquiv F A x i = F.map (Pi.π A i) x :=
+  (rfl)
+
+/-- The projections of a point of the fibre of `∏ᶜ A` given by a family of points. -/
+@[simp]
+theorem map_π_fiberPiEquiv_symm_apply (x : ∀ i, F.obj (A i)) (i : ι) :
+    F.map (Pi.π A i) ((fiberPiEquiv F A).symm x) = x i := by
+  rw [← fiberPiEquiv_apply, Equiv.apply_symm_apply]
+
+end Fiber
+
+variable [Finite ι] (F : C ⥤ FintypeCat.{w}) [PreGaloisCategory C] [FiberFunctor F]
+
+/-- **Injectivity criterion for a finite family.** The homomorphism `mapAutPi P F` is injective if
+every connected object `A` of `C` is a quotient of a subobject of some `∏ᶜ fun i ↦ (P i).obj (Y i)`.
+-/
+theorem mapAutPi_injective_of_forall_exists
+    (h : ∀ (A : C) [IsConnected A], ∃ (Y : ∀ i, D i) (Z : C) (j : Z ⟶ ∏ᶜ fun i ↦ (P i).obj (Y i))
+      (p : Z ⟶ A), Mono j ∧ Epi p) :
+    Function.Injective (mapAutPi P F) := by
+  refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ FiberFunctor.eq_one_of_forall_exists F
+    fun A _ ↦ ?_
+  obtain ⟨Y, Z, j, p, hj, hp⟩ := h A
+  refine ⟨_, Z, j, p, hj, hp, fun x ↦ (fiberPiEquiv F _).injective (funext fun i ↦ ?_)⟩
+  -- As an element of the kernel, `σ` fixes the fibre of `(P i).obj (Y i)`.
+  rw [fiberPiEquiv_apply, fiberPiEquiv_apply, ← mulAction_naturality, ← mapAutPi_apply_smul P, hσ,
+    Pi.one_apply, one_smul]
+
+variable [∀ i, PreGaloisCategory (D i)] [∀ i, FiberFunctor (P i ⋙ F)]
+
+/-- One direction of `mapAutPi_surjective_iff`: transitivity of `Aut F` on the fibres of products
+of connected objects lets elements of `Aut F` approximate every family of automorphisms. -/
+private theorem mapAutPi_surjective_of_isConnected (h : ∀ A : ∀ i, D i, (∀ i, IsConnected (A i)) →
+    IsConnected (∏ᶜ fun i ↦ (P i).obj (A i))) : Function.Surjective (mapAutPi P F) := by
+  have := FiberFunctor.galoisCategory F
+  have (i : ι) := FiberFunctor.galoisCategory (P i ⋙ F)
+  -- The image is compact, hence closed, so it suffices to approximate a family `τ`.
+  refine fun τ ↦ (isCompact_range (mapAutPi P F).continuous_toFun).isClosed.closure_subset
+    (mem_closure_iff_nhds_one.mpr fun V hV ↦ ?_)
+  rw [nhds_pi] at hV
+  obtain ⟨⟨I, A⟩, -, hA⟩ := (Filter.hasBasis_pi fun i ↦
+    nhds_one_has_basis_stabilizers (P i ⋙ F)).mem_iff.mp hV
+  -- Some `σ` takes `(τ i)⁻¹ • a i` to `a i` for the points `a i` of the fibres of the `A i`, by
+  -- transitivity on the product.
+  have := h (fun i ↦ (A i).obj) fun i ↦ inferInstance
+  let e := fiberPiEquiv F fun i ↦ (P i).obj (A i).obj
+  obtain ⟨σ, hσ⟩ := (FiberFunctor.isPretransitive_of_isConnected F
+    (∏ᶜ fun i ↦ (P i).obj (A i).obj)).exists_smul_eq (e.symm fun i ↦ (τ i)⁻¹ • (A i).pt)
+      (e.symm fun i ↦ (A i).pt)
+  refine ⟨_, ⟨σ, rfl⟩, hA fun i _ ↦ ?_⟩
+  have hi := congr(F.map (Pi.π _ i) $hσ)
+  rw [← mulAction_naturality, map_π_fiberPiEquiv_symm_apply, map_π_fiberPiEquiv_symm_apply,
+    ← mapAutPi_apply_smul P] at hi
+  rwa [SetLike.mem_coe, MulAction.mem_stabilizer_iff, Pi.div_apply, div_eq_mul_inv, mul_smul]
+
+/-- **Surjectivity criterion for a finite family.** If the `P i ⋙ F` are fibre functors, the
+homomorphism `mapAutPi P F` is surjective if and only if `∏ᶜ fun i ↦ (P i).obj (A i)` is connected
+for all connected objects `A i` of the `D i`. -/
+theorem mapAutPi_surjective_iff : Function.Surjective (mapAutPi P F) ↔
+    ∀ A : ∀ i, D i, (∀ i, IsConnected (A i)) → IsConnected (∏ᶜ fun i ↦ (P i).obj (A i)) := by
+  refine ⟨fun h A _ ↦ ?_, mapAutPi_surjective_of_isConnected P F⟩
+  have := FiberFunctor.galoisCategory F
+  have (i : ι) := FiberFunctor.galoisCategory (P i ⋙ F)
+  let e := fiberPiEquiv F fun i ↦ (P i).obj (A i)
+  -- `Aut F` acts transitively on the product of the fibres of the `A i`
+  have (i : ι) : Nonempty (F.obj ((P i).obj (A i))) := nonempty_fiber_of_isConnected (P i ⋙ F) (A i)
+  have : Nonempty (F.obj (∏ᶜ fun i ↦ (P i).obj (A i))) := e.nonempty
+  have : MulAction.IsPretransitive (Aut F) (F.obj (∏ᶜ fun i ↦ (P i).obj (A i))) := ⟨fun x y ↦ by
+    choose τ hτ using fun i ↦ (FiberFunctor.isPretransitive_of_isConnected (P i ⋙ F)
+      (A i)).exists_smul_eq (e x i) (e y i)
+    obtain ⟨σ, rfl⟩ := h τ
+    refine ⟨σ, e.injective (funext fun i ↦ ?_)⟩
+    rw [← hτ, mapAutPi_apply_smul, fiberPiEquiv_apply, fiberPiEquiv_apply, mulAction_naturality]⟩
+  exact FiberFunctor.isConnected_of_isPretransitive F _
+
+variable {P F} (hs : ∀ A : ∀ i, D i, (∀ i, IsConnected (A i)) →
+    IsConnected (∏ᶜ fun i ↦ (P i).obj (A i)))
+  (hi : ∀ (A : C) [IsConnected A], ∃ (Y : ∀ i, D i) (Z : C)
+    (j : Z ⟶ ∏ᶜ fun i ↦ (P i).obj (Y i)) (p : Z ⟶ A), Mono j ∧ Epi p)
+
+include hs hi in
+/-- If the `P i ⋙ F` are fibre functors, the hypotheses of the injectivity and of the surjectivity
+criterion together make `mapAutPi P F` bijective. -/
+-- A separate statement for the same reason as `mapAutProd_bijective`.
+private theorem mapAutPi_bijective : Function.Bijective (mapAutPi P F) :=
+  ⟨mapAutPi_injective_of_forall_exists P F hi, (mapAutPi_surjective_iff P F).mpr hs⟩
+
+omit [∀ i, FiberFunctor (P i ⋙ F)]
+variable {F' : ∀ i, D i ⥤ FintypeCat.{w}} [∀ i, FiberFunctor (F' i)] (e : ∀ i, P i ⋙ F ≅ F' i)
+
+/-- **A fundamental group that is a finite product.** Suppose that `∏ᶜ fun i ↦ (P i).obj (A i)` is
+connected for connected `A i`, and that every connected object of `C` is a quotient of a subobject
+of such a product. For fibre functors `F' i ≅ P i ⋙ F`, the homomorphism `mapAutPi P F` gives an
+isomorphism of topological groups from `Aut F` to the product of the `Aut (F' i)`. -/
+noncomputable def autPiEquiv : Aut F ≃ₜ* ∀ i, Aut (F' i) :=
+  have (i : ι) : FiberFunctor (P i ⋙ F) := .of_iso (e i).symm
+  (ContinuousMulEquiv.ofBijectiveOfCompact (mapAutPi P F) (mapAutPi P F).continuous_toFun
+    (mapAutPi_bijective hs hi)).trans (.piCongrRight fun i ↦ (e i).continuousConjAut)
+
+/-- `autPiEquiv` is `mapAutPi` followed by conjugation along the isomorphisms of fibre functors. -/
+theorem autPiEquiv_apply (σ : Aut F) (i : ι) : autPiEquiv hs hi e σ i =
+    (e i).conjAut (((Functor.whiskeringLeft _ _ _).obj (P i)).mapAut F σ) := by
+  rw [autPiEquiv, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.piCongrRight_apply,
+    ContinuousMulEquiv.coe_ofBijectiveOfCompact, Iso.continuousConjAut_apply, mapAutPi_apply]
+
+/-- The isomorphism `e i` from the fibre of `(P i).obj Y` under `F` to the fibre of `Y` under `F' i`
+takes the action of `σ` to that of the component at `i` of `autPiEquiv hs hi e σ`. -/
+theorem autPiEquiv_apply_smul (σ : Aut F) {i : ι} {Y : D i} (y : F.obj ((P i).obj Y)) :
+    autPiEquiv hs hi e σ i • (e i).hom.app Y y = (e i).hom.app Y (σ • y) := by
+  rw [autPiEquiv_apply]
+  -- the restriction of `σ` along `P i` acts on this fibre as `σ` by definition
+  exact (e i).conjAut_smul_hom_app (((Functor.whiskeringLeft _ _ _).obj (P i)).mapAut F σ) y
+
+end Pi
 
 end CategoryTheory.PreGaloisCategory
