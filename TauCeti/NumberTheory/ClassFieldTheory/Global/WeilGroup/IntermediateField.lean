@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.Coset.Transport
@@ -36,6 +36,9 @@ image of the norm `N_{E/K} c`.
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilInclusion K E L`: the inclusion `W_{L/E} → W_{L/K}`.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilSubgroup K E L`: its image, an open subgroup of finite
+  index, and `TauCeti.ClassFieldTheory.relativeGlobalWeilSubgroupEquiv K L`: the topological
+  isomorphism of `W_{L/E}` with this image.
 
 ## Main results
 
@@ -56,6 +59,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   in a tower the inclusions are compatible up to such a conjugation.
 * `exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj`: it commutes with the
   transition maps up to conjugation by `C_L`.
+* `relativeGlobalWeilTransition_relativeGlobalWeilInclusion`: the transition map
+  `W_{M/K} → W_{L/K}` restricts on `W_{M/L}` to the reciprocity map to `C_L`.
 * `transfer_relativeGlobalWeilInclusion`: the transfers are related by the norm `N_{E/K}`.
 
 ## References
@@ -371,6 +376,23 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
     DFunLike.congr_fun hφ w
   rw [← hw, hc, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
 
+/-- **The transition map `W_{M/K} → W_{L/K}` on `W_{M/L}` is the reciprocity map.** For
+`K ⊆ L ⊆ M`, the composite `W_{M/L} → W_{M/K} → W_{L/K}` is the map `W_{M/L} → C_L` followed by the
+inclusion of `C_L`. -/
+@[simp]
+theorem relativeGlobalWeilTransition_relativeGlobalWeilInclusion (M : Type) [Field M]
+    [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
+    [IsGalois L M] (e : RelativeGlobalWeilGroup L M) :
+    relativeGlobalWeilTransition K L M (relativeGlobalWeilInclusion K L M e) =
+      (relativeGlobalWeilExtension K L).inl (relativeGlobalWeilToIdeleClass L M e) := by
+  have hq : (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range =
+      (AlgEquiv.restrictNormalHom L).ker :=
+    AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom ..
+  exact ((isTransferHom_relativeGlobalWeilTransition K L M).apply_eq_inl_iff_of_comp_inl_eq
+    (ideleClassExtension_injective L M) (AlgEquiv.restrictScalarsHom_injective K) hq
+    (relativeGlobalWeilInclusion_comp_inl K L M) (rightHom_comp_relativeGlobalWeilInclusion K L M)
+    e _).2 (ideleClassExtension_relativeGlobalWeilToIdeleClass e)
+
 /-- **The transfers of `W_{L/E}` and `W_{L/K}` are related by the norm `N_{E/K}`.** If the transfer
 of `w ∈ W_{L/E}` to `C_L` is the idele class `c` of `E`, then the transfer of its image in `W_{L/K}`
 is the norm `N_{E/K} c`, an idele class of `K`. -/
@@ -388,7 +410,8 @@ theorem transfer_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L)
       simp only [QuotientGroup.out_eq']
       exact Function.bijective_id)
   refine (InducesAction.transfer_apply_eq_prod_smul (M := IdeleClassGroup (𝓞 L) L)
-    (inducesAction_relativeGlobalWeilExtension K L) (relativeGlobalWeilInclusion_comp_inl K E L)
+    (inducesAction_relativeGlobalWeilExtension K L) (l := .id _)
+    (relativeGlobalWeilInclusion_comp_inl K E L)
     (rightHom_comp_relativeGlobalWeilInclusion K E L) hbij w).trans ?_
   rw [hc]
   induction c using QuotientGroup.induction_on with | H a => ?_
@@ -398,6 +421,64 @@ theorem transfer_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L)
       (AlgEquiv.algebraMap_norm_eq_prod_of_bijective hbij),
     QuotientGroup.mk_prod]
   exact Fintype.prod_congr _ _ fun i ↦ by
-    rw [ideleClass_smul_mk, idele_smul_eq_unitsMap_adeleEquiv]
+    rw [MonoidHom.id_apply, ideleClass_smul_mk, idele_smul_eq_unitsMap_adeleEquiv]
+
+section Image
+
+/-! ### The image of `W_{L/E}` -/
+
+variable (K E L)
+
+/-- The image of `W_{L/E}` in `W_{L/K}`, for `K ⊆ E ⊆ L`. -/
+abbrev relativeGlobalWeilSubgroup : Subgroup (RelativeGlobalWeilGroup K L) :=
+  (relativeGlobalWeilInclusion K E L :
+    RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).range
+
+/-- The image of `W_{L/E}` is open in `W_{L/K}`. -/
+theorem isOpen_relativeGlobalWeilSubgroup :
+    IsOpen (relativeGlobalWeilSubgroup K E L : Set (RelativeGlobalWeilGroup K L)) :=
+  (isOpenEmbedding_relativeGlobalWeilInclusion K E L).isOpen_range
+
+/-- The image of `W_{L/E}` has finite index in `W_{L/K}`, namely `[E : K]`
+(`TauCeti.ClassFieldTheory.index_range_relativeGlobalWeilInclusion`). -/
+instance finiteIndex_relativeGlobalWeilSubgroup :
+    (relativeGlobalWeilSubgroup K E L).FiniteIndex := by
+  have := Module.Finite.of_restrictScalars_finite ℚ K E
+  exact ⟨index_range_relativeGlobalWeilInclusion K E L ▸ Module.finrank_pos.ne'⟩
+
+variable {E}
+
+/-- The inclusion of `W_{L/E}` in `W_{L/K}` as a topological isomorphism onto its image. -/
+def relativeGlobalWeilSubgroupEquiv :
+    RelativeGlobalWeilGroup E L ≃ₜ* relativeGlobalWeilSubgroup K E L :=
+  (relativeGlobalWeilInclusion K E L).equivRangeOfIsEmbedding
+    (isOpenEmbedding_relativeGlobalWeilInclusion K E L).isEmbedding
+
+/-- The isomorphism of `W_{L/E}` with its image is the inclusion in `W_{L/K}`. -/
+@[simp]
+theorem coe_relativeGlobalWeilSubgroupEquiv (w : RelativeGlobalWeilGroup E L) :
+    (relativeGlobalWeilSubgroupEquiv K L w : RelativeGlobalWeilGroup K L) =
+      relativeGlobalWeilInclusion K E L w :=
+  congrArg Subtype.val ((relativeGlobalWeilInclusion K E L).equivRangeOfIsEmbedding_apply _ w)
+
+variable {K L}
+
+/-- The inverse of `TauCeti.ClassFieldTheory.relativeGlobalWeilSubgroupEquiv` is a section of the
+inclusion on its image. -/
+@[simp]
+theorem relativeGlobalWeilInclusion_relativeGlobalWeilSubgroupEquiv_symm
+    (x : relativeGlobalWeilSubgroup K E L) :
+    relativeGlobalWeilInclusion K E L ((relativeGlobalWeilSubgroupEquiv K L).symm x) = x := by
+  rw [← coe_relativeGlobalWeilSubgroupEquiv, ContinuousMulEquiv.apply_symm_apply]
+
+/-- The inverse of `TauCeti.ClassFieldTheory.relativeGlobalWeilSubgroupEquiv` takes the image of `w`
+to `w`. -/
+@[simp]
+theorem relativeGlobalWeilSubgroupEquiv_symm_mk (w : RelativeGlobalWeilGroup E L)
+    (hw : relativeGlobalWeilInclusion K E L w ∈ relativeGlobalWeilSubgroup K E L) :
+    (relativeGlobalWeilSubgroupEquiv K L).symm ⟨relativeGlobalWeilInclusion K E L w, hw⟩ = w :=
+  relativeGlobalWeilInclusion_injective K E L (by simp)
+
+end Image
 
 end TauCeti.ClassFieldTheory

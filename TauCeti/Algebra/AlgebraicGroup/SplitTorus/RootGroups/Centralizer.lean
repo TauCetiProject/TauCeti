@@ -36,6 +36,9 @@ It follows that the centralizer of such a cocharacter in `G(k)` is `T(k)`. If `k
 a regular cocharacter exists and is determined by its values at the points of `𝔾ₘ`, so `T(k)` is its
 own centralizer in `G(k)`.
 
+If `G` is itself a connected group of finite type over a field, then it is smooth, and `T` is the
+centralizer in `G` of its regular cocharacters. There is no condition on the characteristic.
+
 ## Main results
 
 * `leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal`, in the namespace
@@ -45,6 +48,8 @@ own centralizer in `G(k)`.
   same for the points over `k`.
 * `TauCeti.SplitMaximalTorus.RootGroups.mem_range_mapDomain_of_forall_commute`: if `k` is infinite,
   then the torus is its own centralizer on the points over `k`.
+* `TauCeti.SplitMaximalTorus.RootGroups.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: the
+  same for a connected group over a field.
 
 ## References
 
@@ -56,9 +61,11 @@ public section
 open TauCeti.HopfIdeal
 open scoped TensorProduct
 
-universe u
+universe u v w
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
+
+section BaseChange
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ} {T : SplitMaximalTorus R H r}
@@ -148,5 +155,30 @@ theorem mem_range_mapDomain_of_forall_commute [Infinite k] {g : WithConv (H →�
     rw [BialgHom.pointsHom_cocharacter]
     exact (hg _).symm
   simpa only [hc, Set.ofPred_true] using Set.infinite_univ (α := kˣ)
+
+end BaseChange
+
+section Field
+
+variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
+  {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
+  {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+
+include D
+
+/-- **The centralizer of a regular cocharacter is the torus.** Let `G` be connected of finite type
+over a field, with a system of root groups for the split maximal torus `T`. If the cocharacter `ψ`
+of `T` pairs to a nonzero integer with every root, then its centralizer in `G` is `T`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
+    (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0) :
+    Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
+  have := D.algebraSmooth
+  refine T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem
+    (fun _ ↦ D.mem_adjointWeightSpace_one_iff.mp) fun χ hχ ↦ ?_
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hχ
+  exact hψ i
+
+end Field
 
 end TauCeti.SplitMaximalTorus.RootGroups
