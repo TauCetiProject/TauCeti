@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
