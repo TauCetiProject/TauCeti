@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.Primorial
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 import TauCeti.NumberTheory.Primorial
-import TauCeti.NumberTheory.SelbergSieve.DensitySum
+import TauCeti.NumberTheory.ArithmeticFunction.Rankin
 
 /-!
 # The Daboussi–Rivat tail bound for smooth squarefree numbers
@@ -26,8 +26,6 @@ Greaves's bound for Selberg's density sum.
 
 ## Main results
 
-* `ArithmeticFunction.IsMultiplicative.sum_divisors_gt_le_div_rpow`: Rankin's bound for the
-  divisors of any squarefree natural number.
 * `ArithmeticFunction.IsMultiplicative.sum_divisors_primorial_gt_le_of_mul_sum_le`:
   for `1 ≤ t` and `t S ≤ log y`, the tail over `n > y` is at most
   `(∏_{p ≤ z} (1 + f p)) exp (-(log y / log z) K t)`.
@@ -52,22 +50,6 @@ public section
 open Finset
 
 namespace ArithmeticFunction.IsMultiplicative
-
-/-- Rankin's trick: for a real multiplicative `f` with `0 ≤ f p` at the prime factors of a
-squarefree `N`, `a ≥ 0` and `y > 0`,
-`∑_{n ∣ N, n > y} f n ≤ (∏_{p ∣ N} (1 + f p p^a)) / y^a`. -/
-theorem sum_divisors_gt_le_div_rpow {f : ArithmeticFunction ℝ}
-    (hf : f.IsMultiplicative) {N : ℕ} (hN : Squarefree N)
-    (hf0 : ∀ p ∈ N.primeFactors, 0 ≤ f p) {a y : ℝ}
-    (ha : 0 ≤ a) (hy : 0 < y) :
-    ∑ n ∈ N.divisors with y < ((n : ℕ) : ℝ), f n ≤
-      (∏ p ∈ N.primeFactors, (1 + f p * (p : ℝ) ^ a)) / y ^ a := by
-  have h := TauCeti.sum_divisors_prod_filter_lt_prod_primeFactors_le_div_rpow
-    (P := N.primeFactors) (w := f) (fun _ hp ↦ Nat.prime_of_mem_primeFactors hp) hf0 ha hy
-  rw [Nat.prod_primeFactors_of_squarefree hN] at h
-  refine le_of_eq_of_le (sum_congr rfl fun n hn ↦ ?_) h
-  exact (hf.prod_primeFactors
-    (hN.squarefree_of_dvd (Nat.dvd_of_mem_divisors (mem_filter.1 hn).1))).symm
 
 /-- For a real multiplicative `f`, if the divisors `n > y` of `primorial z` carry at most
 `(∏_{p ≤ z} (1 + f p)) E`, then the divisors `n ≤ y` carry at least
@@ -166,24 +148,9 @@ theorem prod_mul_one_sub_exp_le_sum_divisors_primorial_le {f : ArithmeticFunctio
           (Real.log (Real.log y / ∑ p ∈ Nat.primesLE z, f p * Real.log p / (1 + f p))
             - 1 + (Real.log y / ∑ p ∈ Nat.primesLE z,
               f p * Real.log p / (1 + f p))⁻¹))) ≤
-      ∑ n ∈ (primorial z).divisors with ((n : ℕ) : ℝ) ≤ y, f n := by
-  set S := ∑ p ∈ Nat.primesLE z, f p * Real.log p / (1 + f p)
-  have hS0 : 0 ≤ S :=
-    sum_nonneg fun p hp ↦ div_nonneg (mul_nonneg (hf0 p hp) (Real.log_natCast_nonneg p))
-      (by linarith [hf0 p hp])
-  have hP : 0 ≤ ∏ p ∈ Nat.primesLE z, (1 + f p) :=
-    prod_nonneg fun p hp ↦ by linarith [hf0 p hp]
-  rcases hS0.eq_or_lt with hS | hS
-  · have h := hf.prod_mul_one_sub_exp_le_sum_divisors_primorial_le_of_mul_sum_le
-      (t := 1) hf0 le_rfl hy (by simpa using hSy)
-    refine (mul_le_mul_of_nonneg_left (sub_le_sub_left (Real.exp_le_exp.2 ?_) 1) hP).trans h
-    rw [← hS]
-    simp only [Real.log_one, inv_one, div_zero, Real.log_zero, inv_zero]
-    have : 0 ≤ Real.log y / Real.log z :=
-      div_nonneg (by linarith) (Real.log_natCast_nonneg z)
-    linarith
-  · exact hf.prod_mul_one_sub_exp_le_sum_divisors_primorial_le_of_mul_sum_le hf0
-      ((one_le_div hS).2 hSy) hy (by rw [div_mul_cancel₀ _ hS.ne'])
+      ∑ n ∈ (primorial z).divisors with ((n : ℕ) : ℝ) ≤ y, f n :=
+  hf.prod_mul_one_sub_le_sum_divisors_primorial_le
+    (hf.sum_divisors_primorial_gt_le hf0 hy hSy)
 
 /-- For a real multiplicative `f` with `0 ≤ f p` at the primes `p ≤ z` and `7 S ≤ log y`, where
 `S = ∑_{p ≤ z} f p log p / (1 + f p)`, the sum of `f` over the squarefree `(z + 1)`-smooth
