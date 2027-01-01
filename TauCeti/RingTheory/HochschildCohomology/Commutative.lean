@@ -83,19 +83,9 @@ variable {k R M} in
 /-- The Hochschild coboundary of a commutative algebra commutes with the action of the algebra on
 values. -/
 theorem hochschildBimoduleCoboundary_smul (n : ℕ) (r : R) (ψ : (Fin n → R) →ₘₗ[k] M) :
-    hochschildBimoduleCoboundary k R M n (r • ψ) = r • hochschildBimoduleCoboundary k R M n ψ := by
-  -- Acting by `r` on values is the map of cochains induced by the identity of `R` and by `r • ·`
-  -- on `M`. The latter commutes with the left action of `R` on `M`, used by the zeroth coface,
-  -- because `R` is commutative, and with the right action, used by the last coface, because the
-  -- two actions commute.
-  have h (m : ℕ) (χ : (Fin m → R) →ₘₗ[k] M) :
-      MultilinearMap.mapLinearMap (fun _ ↦ (NonUnitalAlgHom.id k R).toLinearMap)
-        (DistribSMul.toLinearMap k M r) χ = r • χ :=
-    MultilinearMap.ext fun _ ↦ by simp
-  simpa only [LinearMap.comp_apply, h] using LinearMap.congr_fun
-    (NonUnitalAlgHom.hochschildBimoduleCoboundary_comp_mapLinearMap (NonUnitalAlgHom.id k R)
-      (DistribSMul.toLinearMap k M r) (fun a x ↦ smul_comm r a x) (fun a x ↦ smul_comm r (op a) x)
-      n) ψ
+    hochschildBimoduleCoboundary k R M n (r • ψ) = r • hochschildBimoduleCoboundary k R M n ψ :=
+  hochschildBimoduleCoboundary_smul_of_mem_center
+    (Subalgebra.mem_center_iff.2 fun b ↦ mul_comm b r) ψ
 
 /-- The Hochschild coboundary `δ : Cⁿ(R, M) → Cⁿ⁺¹(R, M)` of a commutative `k`-algebra `R`, as an
 `R`-linear map for the action of `R` on values. -/

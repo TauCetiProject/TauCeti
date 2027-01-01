@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.Algebra.DirectSum.Algebra
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Basic
-public import TauCeti.Algebra.DirectSum.Ring
+public import TauCeti.Algebra.DirectSum.Algebra
 
 /-!
 # Graded rings from homogeneous multiplications of modules
@@ -241,21 +241,20 @@ def gAlgebraOfHomogeneous :
     @DirectSum.GAlgebra ι R (fun i ↦ M i) _ _ _ _
       (gRingOfHomogeneous M one mul one_mul mul_one mul_assoc).toGSemiring :=
   letI := gRingOfHomogeneous M one mul one_mul mul_one mul_assoc
-  { toFun := one.hom.toAddMonoidHom
-    map_one := rfl
-    map_mul r s := by
-      refine Eq.trans ?_ (gradedMonoid_mk_mul_one_hom_tmul one_mul r (one.hom s)).symm
-      rw [LinearMap.toAddMonoidHom_coe, ← smul_eq_mul, map_smul]
-    commutes r x := (gradedMonoid_mk_mul_one_hom_tmul one_mul r x.2).trans
-      (gradedMonoid_mk_mul_tmul_one_hom mul_one r x.2).symm
-    smul_def r x := (gradedMonoid_mk_mul_one_hom_tmul one_mul r x.2).symm }
+  TauCeti.DirectSum.gAlgebraOfModule (A := fun i ↦ M i)
+    (fun r i j a b ↦ by
+      rw [gRingOfHomogeneous_gMul, gRingOfHomogeneous_gMul, ← TensorProduct.smul_tmul', map_smul])
+    (fun r i j a b ↦ by
+      rw [gRingOfHomogeneous_gMul, gRingOfHomogeneous_gMul, TensorProduct.tmul_smul, map_smul])
 
 /-- The structure map of `gAlgebraOfHomogeneous` is the given unit. -/
 @[simp]
 lemma gAlgebraOfHomogeneous_toFun (r : R) :
     letI := gRingOfHomogeneous M one mul one_mul mul_one mul_assoc
-    (gAlgebraOfHomogeneous M one mul one_mul mul_one mul_assoc).toFun r = one.hom r :=
-  rfl
+    (gAlgebraOfHomogeneous M one mul one_mul mul_one mul_assoc).toFun r = one.hom r := by
+  let := gRingOfHomogeneous M one mul one_mul mul_one mul_assoc
+  rw [gAlgebraOfHomogeneous, TauCeti.DirectSum.gAlgebraOfModule_toFun, gRingOfHomogeneous_gOne,
+    ← map_smul, smul_eq_mul, _root_.mul_one]
 
 end AddMonoid
 

@@ -201,9 +201,10 @@ theorem gradedHochschildBimoduleCohomologyZeroAlgHom_apply (z : Subalgebra.cente
 
 /-- The centre of `A` is a subalgebra of the Hochschild cohomology algebra of `A`. -/
 theorem gradedHochschildBimoduleCohomologyZeroAlgHom_injective :
-    Function.Injective (gradedHochschildBimoduleCohomologyZeroAlgHom R A) :=
-  (DirectSum.of_injective (β := fun n ↦ hochschildBimoduleCohomology R A A n) 0).comp
-    (centerEquiv R A).injective
+    Function.Injective (gradedHochschildBimoduleCohomologyZeroAlgHom R A) := fun z w h ↦
+  (centerEquiv R A).injective <|
+    DirectSum.of_injective (β := fun n ↦ hochschildBimoduleCohomology R A A n) 0 <| by
+      simpa only [gradedHochschildBimoduleCohomologyZeroAlgHom_apply] using h
 
 /-- The image of the centre of `A` in the Hochschild cohomology algebra is the part of degree
 zero. -/
@@ -297,44 +298,39 @@ theorem gradedHochschildBimoduleCohomologyCongr_of (e : A ≃ₐ[R] B) {n : ℕ}
           (fun a x ↦ by simp) n x) :=
   TauCeti.DirectSum.congrAlgEquiv_of _ e.hochschildBimoduleCohomologyCongr_gMul n x
 
-/-- Isomorphisms of Hochschild cohomology algebras are determined by homogeneous elements. -/
-private theorem gradedHochschildBimoduleCohomology_ext
-    {f g : gradedHochschildBimoduleCohomology R A ≃ₐ[R] gradedHochschildBimoduleCohomology R B}
-    (h : ∀ n (x : hochschildBimoduleCohomology R A A n),
-      f (DirectSum.of (fun n ↦ hochschildBimoduleCohomology R A A n) n x) =
-        g (DirectSum.of (fun n ↦ hochschildBimoduleCohomology R A A n) n x)) :
-    f = g :=
-  AlgEquiv.ext fun x ↦
-    DFunLike.congr_fun (DirectSum.algHom_ext R _ h : f.toAlgHom = g.toAlgHom) x
+/-- The degree-`n` component of the isomorphism of Hochschild cohomology algebras is the transport
+of `HHⁿ(A, A)` along `e`. -/
+@[simp]
+theorem gradedHochschildBimoduleCohomologyCongr_apply (e : A ≃ₐ[R] B)
+    (x : gradedHochschildBimoduleCohomology R A) (n : ℕ) :
+    e.gradedHochschildBimoduleCohomologyCongr x n =
+      e.hochschildBimoduleCohomologyCongr e.toLinearEquiv (fun a x ↦ by simp) (fun a x ↦ by simp) n
+        (x n) :=
+  TauCeti.DirectSum.congrAlgEquiv_apply _ e.hochschildBimoduleCohomologyCongr_gMul x n
 
 /-- The identity of `A` induces the identity of its Hochschild cohomology algebra. -/
 @[simp]
 theorem gradedHochschildBimoduleCohomologyCongr_refl :
-    (AlgEquiv.refl : A ≃ₐ[R] A).gradedHochschildBimoduleCohomologyCongr = AlgEquiv.refl :=
-  gradedHochschildBimoduleCohomology_ext fun n x ↦ by
-    simp only [gradedHochschildBimoduleCohomologyCongr_of, AlgEquiv.toLinearEquiv_refl,
-      hochschildBimoduleCohomologyCongr_refl, LinearEquiv.refl_apply, AlgEquiv.coe_refl, id_eq]
+    (AlgEquiv.refl : A ≃ₐ[R] A).gradedHochschildBimoduleCohomologyCongr = AlgEquiv.refl := by
+  simp only [gradedHochschildBimoduleCohomologyCongr, AlgEquiv.toLinearEquiv_refl,
+    hochschildBimoduleCohomologyCongr_refl, TauCeti.DirectSum.congrAlgEquiv_refl]
 
 /-- The isomorphisms of Hochschild cohomology algebras compose. -/
 theorem gradedHochschildBimoduleCohomologyCongr_trans (e : A ≃ₐ[R] B) (e' : B ≃ₐ[R] C) :
     (e.trans e').gradedHochschildBimoduleCohomologyCongr =
       e.gradedHochschildBimoduleCohomologyCongr.trans
-        e'.gradedHochschildBimoduleCohomologyCongr :=
-  gradedHochschildBimoduleCohomology_ext fun n x ↦ by
-    simp only [AlgEquiv.trans_apply, gradedHochschildBimoduleCohomologyCongr_of,
-      AlgEquiv.toLinearEquiv_trans]
-    rw [hochschildBimoduleCohomologyCongr_trans, LinearEquiv.trans_apply]
+        e'.gradedHochschildBimoduleCohomologyCongr := by
+  simp only [gradedHochschildBimoduleCohomologyCongr, AlgEquiv.toLinearEquiv_trans,
+    ← TauCeti.DirectSum.congrAlgEquiv_trans, ← hochschildBimoduleCohomologyCongr_trans]
 
 /-- The inverse of the isomorphism of Hochschild cohomology algebras induced by `e` is induced by
 the inverse of `e`. -/
 @[simp]
 theorem gradedHochschildBimoduleCohomologyCongr_symm (e : A ≃ₐ[R] B) :
     e.gradedHochschildBimoduleCohomologyCongr.symm =
-      e.symm.gradedHochschildBimoduleCohomologyCongr :=
-  AlgEquiv.ext fun x ↦ (AlgEquiv.symm_apply_eq _).2 <| by
-    rw [← AlgEquiv.trans_apply, ← gradedHochschildBimoduleCohomologyCongr_trans,
-      AlgEquiv.symm_trans_self, gradedHochschildBimoduleCohomologyCongr_refl, AlgEquiv.coe_refl,
-      id_eq]
+      e.symm.gradedHochschildBimoduleCohomologyCongr := by
+  simp only [gradedHochschildBimoduleCohomologyCongr, TauCeti.DirectSum.congrAlgEquiv_symm,
+    hochschildBimoduleCohomologyCongr_symm, AlgEquiv.toLinearEquiv_symm]
 
 /-- On the part of degree zero, the isomorphism of Hochschild cohomology algebras induced by `e` is
 the isomorphism of centres induced by `e`. -/

@@ -59,13 +59,8 @@ theorem smul_mem_hochschildBimoduleCocycles_of_mem_center {R A M : Type*} [CommS
     (hz : z ∈ Subalgebra.center R A) {n : ℕ} {ψ : (Fin n → A) →ₘₗ[R] M}
     (hψ : ψ ∈ hochschildBimoduleCocycles R A M n) :
     z • ψ ∈ hochschildBimoduleCocycles R A M n := by
-  have h := (NonUnitalAlgHom.id R A).mapLinearMap_mem_hochschildBimoduleCocycles
-    (DistribSMul.toLinearMap R M z)
-    (fun a x ↦ by simp [smul_smul, Subalgebra.mem_center_iff.1 hz a])
-    (fun a x ↦ by simp [smul_comm z]) hψ
-  convert h using 1
-  ext a
-  simp
+  rw [mem_hochschildBimoduleCocycles_iff] at hψ ⊢
+  rw [hochschildBimoduleCoboundary_smul_of_mem_center hz, hψ, smul_zero]
 
 end Cochain
 
@@ -126,8 +121,7 @@ theorem hochschildBimoduleCohomologyCongr_centerEquiv (e : A ≃ₐ[R] B)
       hochschildBimoduleCohomology.centerEquiv R B (Subalgebra.centerCongr e z) := by
   rw [hochschildBimoduleCohomology.centerEquiv_apply,
     hochschildBimoduleCohomology.centerEquiv_apply, hochschildBimoduleCohomologyCongr_mk]
-  have hz : (Subalgebra.centerCongr e z : B) = e z :=
-    Subalgebra.centerCongr_symm_apply_coe e.symm z
-  exact congrArg _ (Subtype.ext (MultilinearMap.ext fun a ↦ by simp [hz]))
+  exact congrArg _ (Subtype.ext (MultilinearMap.ext fun a ↦ by
+    simp [Subalgebra.centerCongr_apply_coe e z]))
 
 end AlgEquiv

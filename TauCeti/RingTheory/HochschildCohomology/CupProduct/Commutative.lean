@@ -239,6 +239,15 @@ def gradedHochschildCommBimoduleCohomologyRingEquiv :
     gradedHochschildCommBimoduleCohomology k A ≃+* gradedHochschildBimoduleCohomology k A :=
   DirectSum.congrRingEquiv (fun n ↦ hochschildCommBimoduleCohomologyAddEquiv k A A n) addEquiv_gMul
 
+/-- The degree-`n` component of the identification of the Hochschild cohomology algebras over `A`
+and over `k` is `TauCeti.hochschildCommBimoduleCohomologyAddEquiv`. -/
+@[simp]
+theorem gradedHochschildCommBimoduleCohomologyRingEquiv_apply
+    (x : gradedHochschildCommBimoduleCohomology k A) (n : ℕ) :
+    gradedHochschildCommBimoduleCohomologyRingEquiv k A x n =
+      hochschildCommBimoduleCohomologyAddEquiv k A A n (x n) :=
+  DirectSum.congrRingEquiv_apply _ addEquiv_gMul x n
+
 /-- In degree `n`, the identification of the Hochschild cohomology algebras over `A` and over `k` is
 `TauCeti.hochschildCommBimoduleCohomologyAddEquiv`. -/
 @[simp]

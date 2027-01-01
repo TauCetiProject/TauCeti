@@ -76,6 +76,8 @@ Isomorphisms of algebras and bimodules transport Hochschild cohomology covariant
   with the cofaces and codegeneracies.
 * `NonUnitalAlgHom.hochschildBimoduleCoboundary_comp_mapLinearMap`: the maps commute with
   the Hochschild coboundary and hence preserve cocycles and coboundaries.
+* `TauCeti.hochschildBimoduleCoboundary_smul_of_mem_center`: the Hochschild coboundary commutes
+  with the action of central elements of the algebra on values.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk`: the cohomology map sends the class
   of a cocycle to the class of its image.
 * `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id`,
@@ -213,6 +215,25 @@ theorem hochschildBimoduleCoboundary_comp_mapLinearMap (φ : A →ₙₐ[R] B)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← LinearMap.comp_apply (hochschildBimoduleCoface R A M i),
     hochschildBimoduleCoface_comp_mapLinearMap φ f hl hr, LinearMap.comp_apply]
+
+/-- **The Hochschild coboundary commutes with the action of central elements** on the values of
+cochains. -/
+theorem _root_.TauCeti.hochschildBimoduleCoboundary_smul_of_mem_center [SMulCommClass A Aᵐᵒᵖ M]
+    {z : A} (hz : z ∈ Subalgebra.center R A) {n : ℕ} (ψ : (Fin n → A) →ₘₗ[R] M) :
+    hochschildBimoduleCoboundary R A M n (z • ψ) = z • hochschildBimoduleCoboundary R A M n ψ := by
+  -- Acting by `z` on values is the map of cochains induced by the identity of `A` and by `z • ·`
+  -- on `M`. The latter commutes with the left action of `A` on `M`, used by the zeroth coface,
+  -- because `z` is central, and with the right action, used by the last coface, because the two
+  -- actions commute.
+  have h (m : ℕ) (χ : (Fin m → A) →ₘₗ[R] M) :
+      MultilinearMap.mapLinearMap (fun _ ↦ (NonUnitalAlgHom.id R A).toLinearMap)
+        (DistribSMul.toLinearMap R M z) χ = z • χ :=
+    MultilinearMap.ext fun _ ↦ by simp
+  simpa only [LinearMap.comp_apply, h] using LinearMap.congr_fun
+    (hochschildBimoduleCoboundary_comp_mapLinearMap (NonUnitalAlgHom.id R A)
+      (DistribSMul.toLinearMap R M z)
+      (fun a x ↦ by simp [smul_smul, Subalgebra.mem_center_iff.1 hz a])
+      (fun a x ↦ by simp [smul_comm z]) n) ψ
 
 /-- The maps of cochains send cocycles to cocycles. -/
 theorem mapLinearMap_mem_hochschildBimoduleCocycles (φ : A →ₙₐ[R] B)

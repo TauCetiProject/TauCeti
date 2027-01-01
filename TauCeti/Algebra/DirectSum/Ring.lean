@@ -253,7 +253,9 @@ variable (e : ∀ i, A i ≃+ B i)
     e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b))
 
 /-- The function underlying `TauCeti.DirectSum.congrRingEquiv` is `DirectSum.map`. -/
-private theorem coe_congrRingEquiv :
+-- Not `@[simp]`: `TauCeti.DirectSum.congrRingEquiv_apply` and its companions are stated for
+-- `TauCeti.DirectSum.congrRingEquiv` itself.
+theorem coe_congrRingEquiv :
     ⇑(congrRingEquiv e he) = _root_.DirectSum.map fun i ↦ (e i).toAddMonoidHom :=
   _root_.DirectSum.coe_congrAddEquiv e
 
@@ -276,6 +278,35 @@ theorem congrRingEquiv_symm_of (i : ι) (b : B i) :
     (congrRingEquiv e he).symm (_root_.DirectSum.of B i b) =
       _root_.DirectSum.of A i ((e i).symm b) := by
   rw [RingEquiv.symm_apply_eq, congrRingEquiv_of, AddEquiv.apply_symm_apply]
+
+/-- The identities in each degree form the identity of the direct sum. -/
+@[simp]
+theorem congrRingEquiv_refl :
+    congrRingEquiv (fun i ↦ AddEquiv.refl (A i)) (fun _ _ ↦ by simp only [AddEquiv.refl_apply]) =
+      RingEquiv.refl (⨁ i, A i) :=
+  RingEquiv.ext fun x ↦ _root_.DirectSum.ext fun i ↦ by
+    rw [congrRingEquiv_apply, AddEquiv.refl_apply, RingEquiv.refl_apply]
+
+/-- The isomorphism of direct sums given by composites is the composite of the isomorphisms. -/
+theorem congrRingEquiv_trans {C : ι → Type*} [∀ i, AddCommMonoid (C i)]
+    [_root_.DirectSum.GNonUnitalNonAssocSemiring C] (e' : ∀ i, B i ≃+ C i)
+    (he' : ∀ {i j : ι} (a : B i) (b : B j),
+      e' (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e' i a) (e' j b)) :
+    congrRingEquiv (fun i ↦ (e i).trans (e' i))
+        (fun a b ↦ by simp only [AddEquiv.trans_apply, he, he']) =
+      (congrRingEquiv e he).trans (congrRingEquiv e' he') :=
+  RingEquiv.ext fun x ↦ _root_.DirectSum.ext fun i ↦ by
+    rw [RingEquiv.trans_apply, congrRingEquiv_apply, congrRingEquiv_apply, congrRingEquiv_apply,
+      AddEquiv.trans_apply]
+
+/-- The inverse of `TauCeti.DirectSum.congrRingEquiv` is given by the inverses in each degree. -/
+-- Not `@[simp]`: on homogeneous elements, `TauCeti.DirectSum.congrRingEquiv_symm_of` evaluates the
+-- inverse directly.
+theorem congrRingEquiv_symm :
+    (congrRingEquiv e he).symm = congrRingEquiv (fun i ↦ (e i).symm)
+      (fun a b ↦ by simp only [AddEquiv.symm_apply_eq, he, AddEquiv.apply_symm_apply]) :=
+  RingEquiv.ext fun x ↦ (RingEquiv.symm_apply_eq _).2 <| _root_.DirectSum.ext fun i ↦ by
+    rw [congrRingEquiv_apply, congrRingEquiv_apply, AddEquiv.apply_symm_apply]
 
 end CongrRingEquiv
 
