@@ -80,6 +80,17 @@ end Characters
 
 variable [CommRing R] {U : Submodule R (Λ →+ R)} (P : TropicalPairing d e ρ ρ' U)
 
+/-- A pairing preserves the logarithmic bracket of characters of positive degrees. -/
+theorem characterMap_bracketCharacter {n j : Γ} (hn : n ∈ d.monoid) (hj : j ∈ d.monoid)
+    {m a : Λ →+ R} (hm : m ∈ U) (ha : a ∈ U) :
+    P.characterMap ⟨bracketCharacter ρ n j m a, by
+        rw [bracketCharacter_def]; exact U.sub_mem (U.smul_mem _ ha) (U.smul_mem _ hm)⟩ =
+      bracketCharacter ρ' (P.degreeMap n) (P.degreeMap j)
+        (P.characterMap ⟨m, hm⟩) (P.characterMap ⟨a, ha⟩) := by
+  simp only [bracketCharacter_def, P.eval_eq _ hn, P.eval_eq _ hj]
+  rw [← map_smul P.characterMap, ← map_smul P.characterMap, ← map_sub]
+  exact congrArg P.characterMap (Subtype.ext (by simp))
+
 private def mapLinear [DecidableEq Γ] :
     characterSubalgebra d ρ U →ₗ[R] tropicalVertexLieAlgebra R e ρ' :=
   let f (n : Γ) := (single e ρ' (P.degreeMap n)).comp
@@ -112,9 +123,8 @@ private theorem mapLinear_lie_restrictedSingle [DecidableEq Γ] (n j : Γ)
   rw [lie_restrictedSingle_restrictedSingle, mapLinear_restrictedSingle,
     mapLinear_restrictedSingle, mapLinear_restrictedSingle, lie_single_single]
   refine single_congr e ρ' (P.degreeMap.map_add n j) ?_
-  simp only [coe_mapCharacter, bracketCharacter_def, P.eval_eq _ hn, P.eval_eq _ hj]
-  rw [← map_smul P.characterMap, ← map_smul P.characterMap, ← map_sub]
-  exact congrArg P.characterMap (Subtype.ext (by simp))
+  simp only [coe_mapCharacter]
+  exact P.characterMap_bracketCharacter hn hj _ _
 
 /-- The graded Lie homomorphism of a tropical pairing. Distinct homogeneous degrees can map to
 the same degree, in which case their images are added. -/
