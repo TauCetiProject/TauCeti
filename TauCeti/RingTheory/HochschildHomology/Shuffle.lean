@@ -49,6 +49,8 @@ Connes' operator.
 * `TauCeti.ιTensorObj_hochschildShuffle_f`: the shuffle map in bidegree `(p, q)`.
 * `TauCeti.hochschildShuffle_f_zero_left_tmul`: the shuffle product with a chain of degree zero on
   the left.
+* `TauCeti.hochschildShuffle_f_one_right_tmul`: the shuffle product with a chain of degree one on
+  the right, a signed sum of insertions.
 * `TauCeti.hochschildShuffle_f_zero_tmul`, `TauCeti.hochschildShuffle_f_one_one_tmul`: its values in
   bidegrees `(0, 0)` and `(1, 1)`.
 
@@ -335,6 +337,54 @@ theorem hochschildShuffle_f_zero_tmul (a₀ : A) (a : Fin 0 → A) (b₀ : B) (b
   rw [hochschildChainsMap_tmul_tprod, TensorProduct.mk_apply,
     Subsingleton.elim (_ ∘ b) fun i ↦ a i ⊗ₜ[k] b i]
 
+/-- **The shuffle product with a chain of degree one on the right**: the shuffle map sends
+`(a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₚ) ⊗ (b₀ ⊗ b₁)` to the signed sum, over the positions `r` from `0` to `p`, of the
+chains with coefficient `a₀ ⊗ b₀` in which `1 ⊗ b₁` is inserted at position `r` among the
+`aᵢ ⊗ 1`. The sign is that of moving `b₁` past the `p - r` entries on its right. -/
+theorem hochschildShuffle_f_one_right_tmul {p : ℕ} (a₀ : A) (a : Fin p → A) (b₀ : B)
+    (b : Fin 1 → B) :
+    ((hochschildShuffle k A B).f (p + 1)).hom
+        ((ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) p 1 (p + 1)
+          rfl).hom ((a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b))) =
+      ∑ r : Fin (p + 1), (-1 : ℤ) ^ (p + (r : ℕ)) • (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k]
+        tprod k (r.insertNth (α := fun _ ↦ A ⊗[k] B) (1 ⊗ₜ[k] b 0) fun i ↦ a i ⊗ₜ[k] 1) := by
+  have h : ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) p 1 (p + 1)
+      rfl ≫ (hochschildShuffle k A B).f (p + 1) =
+        (∑ r : Fin (p + 1), (-1 : ℤ) ^ (p + (r : ℕ)) • ((hochschildSimplicial k A A).σ r ⊗ₘ
+          (hochschildSimplicial k B B).map (SimplexCategory.toMk₁ r.succ.castSucc).op)) ≫
+            (hochschildSimplicialTensorIso k A B).hom.app (op ⦋p + 1⦌) := by
+    rw [hochschildShuffle_def, HomologicalComplex.comp_f, alternatingFaceMapComplex_map_f]
+    -- `TauCeti.hochschildChainComplex` is an alternating face map complex by definition
+    exact SimplicialObject.ιTensorObj_shuffle_f_one_right_assoc _ _ _ _
+  have hr (r : Fin (p + 1)) :
+      ((hochschildSimplicialTensorIso k A B).hom.app (op ⦋p + 1⦌)).hom
+        (((hochschildSimplicial k A A).σ r ⊗ₘ
+          (hochschildSimplicial k B B).map (SimplexCategory.toMk₁ r.succ.castSucc).op).hom
+            ((a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b))) =
+        (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k]
+          tprod k (r.insertNth (α := fun _ ↦ A ⊗[k] B) (1 ⊗ₜ[k] b 0) fun i ↦ a i ⊗ₜ[k] 1) := by
+    rw [hochschildSimplicial_σ]
+    -- not rewrites, since the terms of the Hochschild simplicial modules are the modules
+    -- `TauCeti.hochschildChains` only by definition
+    refine (congrArg _ ((ModuleCat.MonoidalCategory.tensorHom_tmul _ _ _ _).trans (congrArg₂
+      (fun (x : hochschildChains k A A (p + 1)) (y : hochschildChains k B B (p + 1)) ↦ x ⊗ₜ[k] y)
+      (hochschildChainDegeneracy_tmul_tprod r a₀ a)
+      (hochschildSimplicial_map_toMk₁_op_tmul_tprod r b₀ b)))).trans ?_
+    refine (hochschildSimplicialTensorIso_hom_app_tmul _ _ _ _).trans ?_
+    refine congrArg (fun c : Fin (p + 1) → A ⊗[k] B ↦ (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k c)
+      (Fin.insertNth_eq_iff.2 ⟨by simp, ?_⟩).symm
+    ext i
+    simp [Fin.removeNth_apply]
+  -- a signed sum of maps of modules followed by another map, evaluated termwise
+  have hsum {X Y Z : ModuleCat.{u} k} (c : Fin (p + 1) → ℤ) (f : Fin (p + 1) → (X ⟶ Y))
+      (g : Y ⟶ Z) (x : X) : ((∑ i, c i • f i) ≫ g).hom x = ∑ i, c i • g.hom ((f i).hom x) := by
+    simp [Preadditive.sum_comp]
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, h]
+  -- not a rewrite, since `h` identifies the terms of the complexes with those of the simplicial
+  -- modules
+  exact (hsum _ _ _ _).trans
+    (Finset.sum_congr rfl fun r _ ↦ congrArg ((-1 : ℤ) ^ (p + (r : ℕ)) • ·) (hr r))
+
 /-- In bidegree `(1, 1)` the shuffle map sends `(a₀ ⊗ a₁) ⊗ (b₀ ⊗ b₁)` to
 `(a₀ ⊗ b₀) ⊗ (a₁ ⊗ 1) ⊗ (1 ⊗ b₁) - (a₀ ⊗ b₀) ⊗ (1 ⊗ b₁) ⊗ (a₁ ⊗ 1)`. -/
 theorem hochschildShuffle_f_one_one_tmul (a₀ a₁ : A) (b₀ b₁ : B) :
@@ -343,43 +393,16 @@ theorem hochschildShuffle_f_one_one_tmul (a₀ a₁ : A) (b₀ b₁ : B) :
           ((a₀ ⊗ₜ[k] tprod k ![a₁]) ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k ![b₁]))) =
       (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k ![a₁ ⊗ₜ[k] (1 : B), (1 : A) ⊗ₜ[k] b₁] -
         (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k ![(1 : A) ⊗ₜ[k] b₁, a₁ ⊗ₜ[k] (1 : B)] := by
-  have h : ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 1 1 2 rfl ≫
-      (hochschildShuffle k A B).f 2 =
-        ((hochschildSimplicial k A A).σ 1 ⊗ₘ (hochschildSimplicial k B B).σ 0 -
-          (hochschildSimplicial k A A).σ 0 ⊗ₘ (hochschildSimplicial k B B).σ 1) ≫
-            (hochschildSimplicialTensorIso k A B).hom.app (op ⦋2⦌) := by
-    rw [hochschildShuffle_def, HomologicalComplex.comp_f, alternatingFaceMapComplex_map_f]
-    -- `TauCeti.hochschildChainComplex` is an alternating face map complex by definition
-    exact SimplicialObject.ιTensorObj_shuffle_f_one_one_assoc _ _ _
-  have hσ (i j : Fin 2) :
-      ((hochschildSimplicialTensorIso k A B).hom.app (op ⦋2⦌)).hom
-        (((hochschildSimplicial k A A).σ i ⊗ₘ (hochschildSimplicial k B B).σ j).hom
-          ((a₀ ⊗ₜ[k] tprod k ![a₁]) ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k ![b₁]))) =
-        (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k fun l ↦
-          i.insertNth (α := fun _ ↦ A) 1 ![a₁] l ⊗ₜ[k] j.insertNth (α := fun _ ↦ B) 1 ![b₁] l := by
-    rw [hochschildSimplicial_σ, hochschildSimplicial_σ]
-    -- not rewrites, since the terms of the Hochschild simplicial modules are the modules
-    -- `TauCeti.hochschildChains` only by definition
-    refine (congrArg _ ((ModuleCat.MonoidalCategory.tensorHom_tmul _ _ _ _).trans (congrArg₂
-      (fun (x : hochschildChains k A A 2) (y : hochschildChains k B B 2) ↦ x ⊗ₜ[k] y)
-      (hochschildChainDegeneracy_tmul_tprod i a₀ ![a₁])
-      (hochschildChainDegeneracy_tmul_tprod j b₀ ![b₁])))).trans ?_
-    exact hochschildSimplicialTensorIso_hom_app_tmul _ _ _ _
-  have h₀ {R : Type u} [Ring R] (r : R) :
-      (0 : Fin 2).insertNth (α := fun _ ↦ R) 1 ![r] = ![1, r] := Fin.insertNth_zero' 1 ![r]
-  have h₁ {R : Type u} [Ring R] (r : R) :
-      (1 : Fin 2).insertNth (α := fun _ ↦ R) 1 ![r] = ![r, 1] := by
-    ext l
-    fin_cases l
-    · simpa using Fin.insertNth_apply_succAbove (α := fun _ ↦ R) (1 : Fin 2) 1 ![r] 0
-    · simp
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, h]
-  -- not a rewrite, since `h` identifies the terms of the complexes with those of the simplicial
-  -- modules; a difference of morphisms is evaluated pointwise by definition
-  refine (map_sub ((hochschildSimplicialTensorIso k A B).hom.app (op ⦋2⦌)).hom _ _).trans ?_
-  refine congrArg₂ (· - ·) ((hσ 1 0).trans ?_) ((hσ 0 1).trans ?_) <;>
-    · congr 2
-      ext l
-      fin_cases l <;> simp [h₀, h₁]
+  have h₀ : (Fin.cons (1 ⊗ₜ[k] b₁) fun _ ↦ a₁ ⊗ₜ[k] 1 : Fin 2 → A ⊗[k] B) =
+      ![1 ⊗ₜ[k] b₁, a₁ ⊗ₜ[k] 1] := by ext i; fin_cases i <;> rfl
+  have h₁ : (1 : Fin 2).insertNth (α := fun _ ↦ A ⊗[k] B) (1 ⊗ₜ[k] b₁) (fun _ ↦ a₁ ⊗ₜ[k] 1) =
+      ![a₁ ⊗ₜ[k] 1, 1 ⊗ₜ[k] b₁] := by ext i; fin_cases i <;> rfl
+  have h : ∑ r : Fin 2, (-1 : ℤ) ^ (1 + (r : ℕ)) • (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k
+      (r.insertNth (α := fun _ ↦ A ⊗[k] B) (1 ⊗ₜ[k] ![b₁] 0) fun i ↦ ![a₁] i ⊗ₜ[k] 1) =
+        (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k ![a₁ ⊗ₜ[k] (1 : B), (1 : A) ⊗ₜ[k] b₁] -
+          (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k ![(1 : A) ⊗ₜ[k] b₁, a₁ ⊗ₜ[k] (1 : B)] := by
+    rw [Fin.sum_univ_two, sub_eq_neg_add]
+    simp [h₀, h₁]
+  exact (hochschildShuffle_f_one_right_tmul a₀ ![a₁] b₀ ![b₁]).trans h
 
 end TauCeti

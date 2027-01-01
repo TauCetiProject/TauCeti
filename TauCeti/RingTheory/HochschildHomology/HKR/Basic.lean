@@ -40,6 +40,7 @@ cochains (`TauCeti.hochschildEvaluationPairing`) and which, when `R` is flat ove
 
 * `TauCeti.hochschildCommHomologyToForms`: the projection `πₙ`.
 * `TauCeti.formsToHochschildCommHomology`: the antisymmetrization map `εₙ`.
+* `TauCeti.formsToHochschildHomology`: the map `εₙ`, with values in Hochschild homology over `k`.
 * `TauCeti.hochschildCommHomologyOneEquiv`: the isomorphism `HH₁(R, R) ≃ₗ[R] Ω[R⁄k]`.
 
 ## Main results
@@ -49,7 +50,11 @@ cochains (`TauCeti.hochschildEvaluationPairing`) and which, when `R` is flat ove
 * `TauCeti.hochschildCommHomologyToForms_formsToHochschildCommHomology`: `πₙ ∘ εₙ = n!`, and
   `TauCeti.formsToHochschildCommHomology_injective`: `εₙ` is injective when `n!` is a unit.
 * `TauCeti.formsToHochschildCommHomology_bijective_of_le_one`: `εₙ` is bijective for `n ≤ 1`.
+* `TauCeti.formsToHochschildHomology_injective_iff`,
+  `TauCeti.formsToHochschildHomology_surjective_iff`: `εₙ` over `k` is injective, or surjective,
+  exactly when `εₙ` is.
 * `TauCeti.hochschildHomologyMap_formsToHochschildCommHomology`,
+  `AlgHom.hochschildHomologyMap_formsToHochschildHomology`,
   `TauCeti.hochschildCommHomologyToForms_eq_pullback`: both maps are natural in `R`.
 
 ## References
@@ -236,6 +241,76 @@ theorem formsToHochschildCommHomology_injective {n : ℕ} (h : IsUnit (n.factori
     ← Nat.cast_smul_eq_nsmul R] at hωη
   exact h.smul_left_cancel.mp hωη
 
+/-! ### The antisymmetrization map over the ground ring -/
+
+variable (k R) in
+/-- The antisymmetrization map `εₙ : Ωⁿ → HHₙ(R, R)`, with values in Hochschild homology over `k`:
+the `k`-linear map underlying `TauCeti.formsToHochschildCommHomology`. It sends
+`r₀ dr₁ ∧ ⋯ ∧ drₙ` to the class of `∑_σ sgn(σ) r₀ ⊗ r_σ(1) ⊗ ⋯ ⊗ r_σ(n)`
+(`TauCeti.formsToHochschildHomology_smul_ιMulti`). -/
+noncomputable def formsToHochschildHomology (n : ℕ) :
+    ⋀[R]^n (Ω[R⁄k]) →ₗ[k] hochschildHomology k R R n :=
+  ((ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := R) (⋀[R]^n (Ω[R⁄k]))).inv ≫
+    (ModuleCat.restrictScalars (algebraMap k R)).map
+      (ModuleCat.ofHom (formsToHochschildCommHomology k R n)) ≫
+        (hochschildCommHomologyRestrictScalarsIso k R R n).hom).hom
+
+/-- The map `TauCeti.formsToHochschildHomology` is `TauCeti.formsToHochschildCommHomology`, read in
+Hochschild homology over `k`. -/
+theorem formsToHochschildHomology_apply {n : ℕ} (ω : ⋀[R]^n (Ω[R⁄k])) :
+    formsToHochschildHomology k R n ω =
+      (hochschildCommHomologyRestrictScalarsIso k R R n).hom
+        (formsToHochschildCommHomology k R n ω) :=
+  -- the restriction of scalars of a linear map is the same function
+  congrArg (fun η : ⋀[R]^n (Ω[R⁄k]) ↦ (hochschildCommHomologyRestrictScalarsIso k R R n).hom
+    (formsToHochschildCommHomology k R n η))
+      (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := k) (S := R) _ ω)
+
+/-- As a function, `TauCeti.formsToHochschildHomology` is `TauCeti.formsToHochschildCommHomology`
+followed by a bijection. -/
+private theorem coe_formsToHochschildHomology {n : ℕ} :
+    ⇑(formsToHochschildHomology k R n) =
+      (hochschildCommHomologyRestrictScalarsIso k R R n).hom ∘
+        formsToHochschildCommHomology k R n :=
+  funext formsToHochschildHomology_apply
+
+/-- The antisymmetrization map over `k` is injective exactly when that of `R`-modules is. -/
+theorem formsToHochschildHomology_injective_iff {n : ℕ} :
+    Injective (formsToHochschildHomology k R n) ↔
+      Injective (formsToHochschildCommHomology k R n) := by
+  rw [coe_formsToHochschildHomology]
+  exact Injective.of_comp_iff (ConcreteCategory.bijective_of_isIso _).1 _
+
+/-- The antisymmetrization map over `k` is surjective exactly when that of `R`-modules is. -/
+theorem formsToHochschildHomology_surjective_iff {n : ℕ} :
+    Surjective (formsToHochschildHomology k R n) ↔
+      Surjective (formsToHochschildCommHomology k R n) := by
+  rw [coe_formsToHochschildHomology]
+  exact Surjective.of_comp_iff' (ConcreteCategory.bijective_of_isIso _) _
+
+/-- The antisymmetrization map over `k` sends `dr₁ ∧ ⋯ ∧ drₙ` to the class of
+`∑_σ sgn(σ) 1 ⊗ r_σ(1) ⊗ ⋯ ⊗ r_σ(n)`. -/
+@[simp]
+theorem formsToHochschildHomology_ιMulti {n : ℕ} (a : Fin n → R) :
+    formsToHochschildHomology k R n
+        (exteriorPower.ιMulti R n fun i ↦ KaehlerDifferential.D k R (a i)) =
+      (hochschildCommHomologyRestrictScalarsIso k R R n).hom
+        ((hochschildCommChainComplex k R R).homologyπ n
+          (hochschildCommAntisymmetrizedCycle k 1 a)) := by
+  rw [formsToHochschildHomology_apply, formsToHochschildCommHomology_ιMulti]
+
+/-- The antisymmetrization map over `k` sends `r₀ dr₁ ∧ ⋯ ∧ drₙ` to the class of
+`∑_σ sgn(σ) r₀ ⊗ r_σ(1) ⊗ ⋯ ⊗ r_σ(n)`. It is only `k`-linear, so `map_smul` does not pull out
+`r₀ : R`. -/
+@[simp]
+theorem formsToHochschildHomology_smul_ιMulti {n : ℕ} (r₀ : R) (a : Fin n → R) :
+    formsToHochschildHomology k R n
+        (r₀ • exteriorPower.ιMulti R n fun i ↦ KaehlerDifferential.D k R (a i)) =
+      (hochschildCommHomologyRestrictScalarsIso k R R n).hom
+        ((hochschildCommChainComplex k R R).homologyπ n
+          (hochschildCommAntisymmetrizedCycle k r₀ a)) := by
+  rw [formsToHochschildHomology_apply, formsToHochschildCommHomology_smul_ιMulti]
+
 /-! ### Degrees zero and one -/
 
 /-- In degrees zero and one the antisymmetrization map is a left inverse of the projection onto
@@ -391,6 +466,16 @@ theorem hochschildHomologyMap_formsToHochschildCommHomology {n : ℕ} (ω : ⋀[
     refine hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ φ _ _ _ _ _ ?_
     rw [iCycles_hochschildCommAntisymmetrizedCycle, iCycles_hochschildCommAntisymmetrizedCycle]
     exact (hochschildChainsMap_antisymmetrizedHochschildChain φ φ.toLinearMap r₀ a).symm
+
+/-- **Naturality of the antisymmetrization map over `k`**: the map induced by `φ` on Hochschild
+homology sends `εₙ ω` to `εₙ (φ^* ω)`. -/
+@[simp]
+theorem _root_.AlgHom.hochschildHomologyMap_formsToHochschildHomology {n : ℕ}
+    (ω : ⋀[R]^n (Ω[R⁄k])) :
+    φ.hochschildHomologyMap n (formsToHochschildHomology k R n ω) =
+      formsToHochschildHomology k S n (DeRham.pullback φ n ω) := by
+  rw [formsToHochschildHomology_apply, formsToHochschildHomology_apply]
+  exact hochschildHomologyMap_formsToHochschildCommHomology φ ω
 
 /-- **Naturality of the projection onto forms**: if the map induced by `φ` on Hochschild homology
 sends `x` to `y`, then `πₙ y = φ^* (πₙ x)`. The map induced by `φ` is defined on Hochschild homology
