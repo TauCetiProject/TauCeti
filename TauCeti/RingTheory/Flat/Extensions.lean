@@ -25,6 +25,8 @@ are flat, then so is `M`: a submodule of a flat module with flat quotient is fla
 * `Module.Flat.of_exact_of_lTensor_quotient_injective`: for an exact pair `M → N → P → 0` with
   `N` flat, the cokernel `P` is flat when `M → N` stays injective after tensoring with every
   `R ⧸ I`.
+* `LinearMap.lTensor_quotient_subtype_ker_injective`: if `ker f ∩ I M ⊆ I (ker f)`, the inclusion
+  of `ker f` into the source `M` of `f` stays injective modulo `I`.
 * `Module.Flat.of_surjective_of_ker_inf_smul_top_le`: the target of a surjection `f` from a flat
   module is flat when `ker f ∩ I M ⊆ I (ker f)` for every finitely generated ideal `I`.
 * `Function.Exact.flat_left_of_injective_of_surjective`: the first term of a short exact
@@ -84,17 +86,11 @@ theorem Module.Flat.of_exact_of_lTensor_quotient_injective [Module.Flat R N]
     ((LinearMap.lTensor_inj_iff_rTensor_inj _ _).mp (hf hI))
     (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
 
-/-- **Flatness of a quotient by the intersection criterion.** Let `f : M → N` be surjective with
-`M` flat over `R`. If `ker f ∩ I M ⊆ I (ker f)` for every finitely generated ideal `I`, then `N`
-is flat over `R`. This is the converse of `LinearMap.ker_inf_smul_top_eq_smul_of_flat`: the
-quotient `(ker f ∩ I M) ⧸ I (ker f)` is `Tor₁(R ⧸ I, N)`. -/
-theorem Module.Flat.of_surjective_of_ker_inf_smul_top_le [Module.Flat R M] (f : M →ₗ[R] N)
-    (hf : Function.Surjective f)
-    (h : ∀ ⦃I : Ideal R⦄, I.FG → LinearMap.ker f ⊓ I • ⊤ ≤ I • LinearMap.ker f) :
-    Module.Flat R N := by
-  apply Module.Flat.of_exact_of_lTensor_quotient_injective (LinearMap.ker f).subtype f
-    (LinearMap.exact_subtype_ker_map f) hf
-  intro I hI
+/-- Let `f : M → N` be a linear map with `ker f ∩ I M ⊆ I (ker f)`. Then the inclusion of `ker f`
+stays injective modulo `I`. -/
+theorem LinearMap.lTensor_quotient_subtype_ker_injective (f : M →ₗ[R] N) {I : Ideal R}
+    (h : LinearMap.ker f ⊓ I • ⊤ ≤ I • LinearMap.ker f) :
+    Function.Injective ((LinearMap.ker f).subtype.lTensor (R ⧸ I)) := by
   let K := LinearMap.ker f
   let q := (I • (⊤ : Submodule R K)).mapQ (I • (⊤ : Submodule R M)) K.subtype
     (Submodule.smul_top_le_comap_smul_top I K.subtype)
@@ -103,7 +99,7 @@ theorem Module.Flat.of_surjective_of_ker_inf_smul_top_le [Module.Flat R M] (f : 
     apply le_antisymm _ bot_le
     rw [Submodule.map_le_iff_le_comap, Submodule.comap_bot, Submodule.ker_mkQ]
     intro z hz
-    exact (Submodule.mem_smul_top_iff I K z).mpr (h hI ⟨z.property, hz⟩)
+    exact (Submodule.mem_smul_top_iff I K z).mpr (h ⟨z.property, hz⟩)
   have he : (quotTensorEquivQuotSMul M I).toLinearMap ∘ₗ K.subtype.lTensor (R ⧸ I) =
       q ∘ₗ (quotTensorEquivQuotSMul K I).toLinearMap := by
     refine TensorProduct.ext' fun r z ↦ ?_
@@ -114,6 +110,18 @@ theorem Module.Flat.of_surjective_of_ker_inf_smul_top_le [Module.Flat R M] (f : 
   apply hq
   exact (LinearMap.congr_fun he x).symm.trans
     ((congrArg (quotTensorEquivQuotSMul M I) hxy).trans (LinearMap.congr_fun he y))
+
+/-- **Flatness of a quotient by the intersection criterion.** Let `f : M → N` be surjective with
+`M` flat over `R`. If `ker f ∩ I M ⊆ I (ker f)` for every finitely generated ideal `I`, then `N`
+is flat over `R`. This is the converse of `LinearMap.ker_inf_smul_top_eq_smul_of_flat`: the
+quotient `(ker f ∩ I M) ⧸ I (ker f)` is `Tor₁(R ⧸ I, N)`. -/
+theorem Module.Flat.of_surjective_of_ker_inf_smul_top_le [Module.Flat R M] (f : M →ₗ[R] N)
+    (hf : Function.Surjective f)
+    (h : ∀ ⦃I : Ideal R⦄, I.FG → LinearMap.ker f ⊓ I • ⊤ ≤ I • LinearMap.ker f) :
+    Module.Flat R N :=
+  .of_exact_of_lTensor_quotient_injective (LinearMap.ker f).subtype f
+    (LinearMap.exact_subtype_ker_map f) hf fun _ hI ↦
+      f.lTensor_quotient_subtype_ker_injective (h hI)
 
 /-- The first term of a short exact sequence whose middle and last terms are flat is flat. -/
 theorem Function.Exact.flat_left_of_injective_of_surjective
