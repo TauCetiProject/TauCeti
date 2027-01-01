@@ -50,6 +50,10 @@ This refines the decomposition of `E ×_G A` into the pieces `G_a\E`
   has finitely many orbits, `E ×_G A` has finitely many components.
 * `TauCeti.BalancedProduct.componentClass_eq_componentClass_iff`: two points lie in the same
   component exactly when they have the same class in `π₀(E) ×_G A`.
+* `TauCeti.BalancedProduct.connectedComponentsEquivOrbitRelQuotient`: if `E` is connected and the
+  orbit space of `A` is totally disconnected, for instance if `A` is discrete, the connected
+  components of `E ×_G A` are the orbits of `G` on `A`. The component of `[e, a]` is the image of
+  `G_a\E` (`TauCeti.BalancedProduct.range_orbitRelQuotientStabilizerMap_eq_connectedComponent`).
 -/
 
 public section
@@ -286,6 +290,70 @@ theorem connectedComponentsEquiv_symm_mk (e : E) (a : A) :
   rw [Equiv.symm_apply_eq, connectedComponentsEquiv_coe, componentClass_mk]
 
 end TotallyDisconnected
+
+/-! ### Connected `E` -/
+
+section Connected
+
+omit [ContinuousConstSMul G E]
+
+variable [TotallyDisconnectedSpace (orbitRel.Quotient G A)]
+
+/-- **The connected components of `E ×_G A` for preconnected `E`.** If the orbit space of `A` is
+totally disconnected, for instance if the labels are discrete, the connected component of `[e, a]`
+is the image of `G_a\E`, where `G_a` is the stabilizer of `a`. No continuity of the actions is
+needed. -/
+theorem range_orbitRelQuotientStabilizerMap_eq_connectedComponent [PreconnectedSpace E] (e : E)
+    (a : A) :
+    range (TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a) =
+      connectedComponent (mk G e a) := by
+  have hrange : range (TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a) =
+      range fun e' : E ↦ mk G e' a := by
+    rw [← Quotient.mk_surjective.range_comp]
+    exact congrArg range (funext (TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk a))
+  refine Subset.antisymm ?_ fun z hz ↦ ?_
+  · rw [hrange]
+    exact (isPreconnected_range (continuous_mk.comp (.prodMk_left a))).subset_connectedComponent
+      ⟨e, rfl⟩
+  · rw [range_orbitRelQuotientStabilizerMap, mem_preimage, mem_singleton_iff, ← orbitProj_mk e a]
+    exact continuous_orbitProj.image_eq_of_connectedComponent_eq z _
+      (connectedComponent_eq hz).symm
+
+/-- For preconnected `E` and a totally disconnected orbit space of `A`, two points of `E ×_G A` lie
+in the same connected component exactly when their labels lie in the same orbit. -/
+theorem orbitProj_eq_orbitProj_iff [PreconnectedSpace E] {z w : BalancedProduct G E A} :
+    orbitProj z = orbitProj w ↔ (z : ConnectedComponents (BalancedProduct G E A)) = w := by
+  induction w using ind with | h e a
+  rw [ConnectedComponents.coe_eq_coe', ← range_orbitRelQuotientStabilizerMap_eq_connectedComponent,
+    range_orbitRelQuotientStabilizerMap, mem_preimage, mem_singleton_iff, orbitProj_mk]
+
+/-- **The set of connected components of `E ×_G A` for connected `E`.** If the orbit space of `A` is
+totally disconnected, for instance if the labels are discrete, it is the set of orbits of `G`
+on `A`. -/
+def connectedComponentsEquivOrbitRelQuotient [ConnectedSpace E] :
+    ConnectedComponents (BalancedProduct G E A) ≃ orbitRel.Quotient G A :=
+  Setoid.surjectiveKerEqEquiv (connectedComponentSetoid _)
+    ⟨orbitProj, orbitProj_surjective, Setoid.ext fun z w ↦ by
+      rw [Setoid.ker_def, orbitProj_eq_orbitProj_iff, ConnectedComponents.coe_eq_coe]
+      -- By definition `connectedComponentSetoid` relates points with the same component.
+      exact Iff.rfl⟩
+
+/-- The component of `z` corresponds to the orbit of its label. -/
+@[simp]
+theorem connectedComponentsEquivOrbitRelQuotient_coe [ConnectedSpace E]
+    (z : BalancedProduct G E A) :
+    connectedComponentsEquivOrbitRelQuotient (z : ConnectedComponents (BalancedProduct G E A)) =
+      orbitProj z :=
+  -- The component of `z` is by definition its class for `connectedComponentSetoid`.
+  Setoid.surjectiveKerEqEquiv_apply_mk _ _ z
+
+/-- The orbit of `a` corresponds to the component of `[e, a]`, for every point `e` of `E`. -/
+theorem connectedComponentsEquivOrbitRelQuotient_symm_mk [ConnectedSpace E] (e : E) (a : A) :
+    connectedComponentsEquivOrbitRelQuotient.symm (Quotient.mk (orbitRel G A) a) =
+      (mk G e a : ConnectedComponents (BalancedProduct G E A)) := by
+  rw [Equiv.symm_apply_eq, connectedComponentsEquivOrbitRelQuotient_coe, orbitProj_mk]
+
+end Connected
 
 /-! ### The decomposition -/
 
