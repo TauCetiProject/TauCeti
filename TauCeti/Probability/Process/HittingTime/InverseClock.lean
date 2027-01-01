@@ -40,6 +40,7 @@ inverses of an adapted right-continuous clock are stopping times of a right-cont
 
 * `Function.monotone_hittingAfter_Ioi`, `Function.isRightContinuous_hittingAfter_Ioi`: the inverse
   is nondecreasing and right-continuous.
+* `Function.measurable_untopA_hittingAfter_Ioi`: the inverse is measurable.
 * `IsRightContinuous.le_apply_of_hittingAfter_Ioi_eq`, `Monotone.le_apply_of_hittingAfter_Ioi_le`:
   `s ≤ A (T s)` for right-continuous `A` and `T s ≠ ⊤`, and `s ≤ A t` for every `t ≥ T s` if `A` is
   a right-continuous clock.
@@ -96,6 +97,15 @@ theorem Function.isRightContinuous_hittingAfter_Ioi [TopologicalSpace ι] [Order
   · obtain ⟨t, ht₀, htτ, hst⟩ := hittingAfter_lt_iff_exists.1 hτ
     filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hst)] with r hr
     exact (hittingAfter_le_of_mem ht₀ hr).trans_lt htτ
+
+/-- For every function `A` the inverse `s ↦ inf {t ≥ t₀ | s < A t}` is measurable. Where it is
+infinite it is given an arbitrary value. -/
+theorem Function.measurable_untopA_hittingAfter_Ioi [Nonempty ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] (A : ι → α) (t₀ : ι) :
+    Measurable fun s ↦ (hittingAfter A (Ioi s) t₀).untopA :=
+  (monotone_hittingAfter_Ioi A t₀).measurable.untopA
 
 section FirstPassage
 
