@@ -9,10 +9,13 @@ public import TauCeti.Algebra.AlgebraicGroup.RelativePosition.Bounded
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
 import TauCeti.Algebra.AlgebraicGroup.RelativePosition.Composition
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.Integral
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
 # Relative positions on the affine root curves
@@ -56,9 +59,12 @@ every `a ∈ O` and every `j` up to the string length `k_{α_i}` of `y`.
   the double coset of the point for the other values of `j`.
 * `TauCeti.SplitMaximalTorus.RootGroups.hasRelativePositionLE_pointsHom_cocharacter_mul_rootPoints`:
   the bound by `μ`.
-* `TauCeti.SplitMaximalTorus.RootGroups.eq_of_hasRelativePosition_of_mem_dominantChamber`: over a
-  field, for a connected group, the double cosets of `λ_μ(ϖ)` for different dominant `μ` are
-  disjoint.
+* `TauCeti.SplitMaximalTorus.RootGroups.eq_of_hasRelativePosition_of_mem_dominantChamber`: for a
+  smooth group with connected generic fibre, the double cosets of `λ_μ(ϖ)` for different dominant
+  `μ` are disjoint.
+* `TauCeti.SplitMaximalTorus.RootGroups.hasRelativePosition_iff_exists_weylGroup_smul_eq`: in the
+  same situation, if `P` is reduced, the relative positions of a point that has one form a single
+  orbit of the Weyl group.
 
 ## References
 
@@ -68,6 +74,7 @@ every `a ∈ O` and every `j` up to the string length `k_{α_i}` of `y`.
 
 public section
 
+open scoped TensorProduct
 open DoubleCoset RootPairing TauCeti.Cocharacter WithConv
 
 universe u v w
@@ -257,30 +264,49 @@ end RelativePosition
 
 section Uniqueness
 
-variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [ConnectedSpace (PrimeSpectrum H)] {T : SplitMaximalTorus k H r}
+variable {H : CommHopfAlgCat.{u} R} [Algebra.Smooth R H] {T : SplitMaximalTorus R H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
-variable {O K : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Algebra k O]
-  [Field K] [Algebra k K] [Algebra O K] [IsScalarTower k O K] [IsFractionRing O K]
+variable {O K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Algebra R O]
+  [Field K] [Algebra R K] [Algebra O K] [IsScalarTower R O K] [IsFractionRing O K]
+  [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
 
-/-- **Uniqueness of the dominant relative position** for a connected group over a field with root
-groups. This is `BialgHom.eq_of_hasRelativePosition_of_mem_dominantChamber`, whose hypotheses on the
-smoothness of the group, on its adjoint weights and on its Weyl group follow from the root
-groups. -/
+/-- **Uniqueness of the dominant relative position** for a smooth group over a commutative ring `R`
+with root groups and connected generic fibre `G_K`, for instance a split reductive group over the
+ring of integers `R = O` of a `p`-adic field. This is
+`BialgHom.eq_of_hasRelativePosition_of_mem_dominantChamber` for `G_O`, whose hypotheses on the
+adjoint weights and on the Weyl group follow from the root groups. -/
 theorem eq_of_hasRelativePosition_of_mem_dominantChamber (D : T.RootGroups P) {b : P.Base} {μ ν : Y}
     (hμ : μ ∈ dominantChamber P.flip b.flip) (hν : ν ∈ dominantChamber P.flip b.flip)
-    {g : WithConv (H →ₐ[k] K)} (hgμ : HasRelativePosition O (T.cocharacter P μ) g)
+    {g : WithConv (H →ₐ[R] K)} (hgμ : HasRelativePosition O (T.cocharacter P μ) g)
     (hgν : HasRelativePosition O (T.cocharacter P ν) g) : μ = ν := by
-  have := D.algebraSmooth
-  have hroots := D.nontrivialAdjointWeights_eq_range_root
-  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
-  rw [cocharacter_def, ← coweightCocharacter_eq_toLinearMap] at hgμ hgν
+  -- Pass to `G_O`, since `O` has a connected spectrum.
+  let D' := D.baseChange O
+  have : ConnectedSpace (PrimeSpectrum (K ⊗[O] (O ⊗[R] H))) :=
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr ‹_›
+  have := D'.finite_index
+  rw [← hasRelativePosition_baseChangeCocharacter_iff O, ← cocharacter_baseChange, cocharacter_def,
+    ← coweightCocharacter_eq_toLinearMap] at hgμ hgν
   refine BialgHom.eq_of_hasRelativePosition_of_mem_dominantChamber (X := ULift.{u} (Fin r) →₀ ℤ)
-    (hπ := T.surjective) (fun χ hχ ↦ ?_)
+    (hπ := (T.baseChange O).surjective) (fun χ hχ ↦ ?_)
     -- `rfl`: an automorphism of `P` acts on the characters through its action on the weights.
-    (fun i _ ↦ ⟨_, D.reflection_mem_weylGroup i, fun _ ↦ rfl⟩) hμ hν hgμ hgν
-  obtain ⟨i, hi⟩ := D.nontrivialAdjointWeights_subset_range_root hχ
+    (fun i _ ↦ ⟨_, D'.reflection_mem_weylGroup i, fun _ ↦ rfl⟩) hμ hν hgμ hgν
+  obtain ⟨i, hi⟩ := D'.nontrivialAdjointWeights_subset_range_root hχ
   exact ⟨i, congrArg Multiplicative.toAdd hi⟩
+
+/-- **The relative positions of a point that has one form a single orbit of the Weyl group**, for a
+smooth group over a commutative ring with root groups, a reduced root datum and connected generic
+fibre: if `g` has relative position `μ`, then its relative positions are the coweights in the orbit
+of `μ`. So the double cosets of `λ_μ(ϖ)` and `λ_ν(ϖ)` are equal if `μ` and `ν` lie in one orbit, and
+disjoint otherwise. -/
+theorem hasRelativePosition_iff_exists_weylGroup_smul_eq [P.IsReduced] (D : T.RootGroups P)
+    {μ ν : Y} {g : WithConv (H →ₐ[R] K)} (hgμ : HasRelativePosition O (T.cocharacter P μ) g) :
+    HasRelativePosition O (T.cocharacter P ν) g ↔ ∃ w : P.flip.weylGroup, w • μ = ν := by
+  have := (D.baseChange O).finite_index
+  have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
+  obtain ⟨b⟩ := P.nonempty_base_int
+  exact iff_exists_weylGroup_smul_eq_of_forall_mem_dominantChamber (b := b.flip)
+    (fun w y ↦ (D.hasRelativePosition_cocharacter_weylGroup_smul_iff w y).mpr)
+    (fun _ hx _ hy ↦ D.eq_of_hasRelativePosition_of_mem_dominantChamber hx hy) hgμ
 
 end Uniqueness
 

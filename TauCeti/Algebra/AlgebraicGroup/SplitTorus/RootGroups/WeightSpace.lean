@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.LinearAlgebra.RootSystem.Basic
@@ -51,6 +52,8 @@ central subgroup of `G` is contained in `T`.
   same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
+* `TauCeti.SplitMaximalTorus.RootGroups.finite_index`: over a nonzero ring `P` has finitely many
+  roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is
   reduced, then `n α_i` with `n ≥ 2` is not a weight.
 * `TauCeti.SplitMaximalTorus.RootGroups.definingIdeal_le_of_isCentral`: closed central subgroups of
@@ -221,6 +224,13 @@ theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
   have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
   exact Submodule.nontrivial_iff_ne_bot.mp this h
+
+include D in
+/-- **The root datum of a system of root groups over a nonzero ring is finite**, since its roots are
+weights of `T` on `Lie G`. Over the zero ring `P` can have infinitely many roots. -/
+theorem finite_index [Nontrivial R] : Finite ι :=
+  BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
+    D.nontrivialAdjointWeights_eq_range_root.ge
 
 include D in
 /-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups
