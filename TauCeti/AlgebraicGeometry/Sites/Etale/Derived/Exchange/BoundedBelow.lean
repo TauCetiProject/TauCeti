@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Exchange.GeometricPoint
 import TauCeti.Algebra.Homology.DerivedCategory.IsoLocus
-import TauCeti.CategoryTheory.Adjunction.Mates.Shift
 import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
 
 /-!
@@ -40,13 +39,6 @@ variable {S : Scheme.{u}}
   [HasDerivedCategory.{w₄} (Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ))]
   (g : S ⟶ Y) (p : Z ⟶ S) (i : Z ⟶ X) (w : p ≫ g = i ≫ f)
 
-/-- The derived exchange transformation respects cohomological shifts. -/
-instance commShift_smallEtaleTotalDirectImageBaseChangeMap :
-    NatTrans.CommShift (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g p i w) ℤ := by
-  rw [smallEtaleTotalDirectImageBaseChangeMap_def, smallEtaleDerivedPullbackSquareIso_hom,
-    TwoSquare.mapDerivedCategory_def]
-  infer_instance
-
 /-- Derived exchange on a bounded-below complex follows from derived exchange
 on each of its cohomology sheaves in degree zero. -/
 theorem isIso_smallEtaleTotalDirectImageBaseChangeMap_app_of_homology
@@ -69,8 +61,9 @@ theorem isIso_smallEtaleTotalDirectImageBaseChangeMap_app_of_homology
 
 end Square
 
-/-- The comparison of a stalk with derived sections on the geometric fibre
-reduces to the same comparison for the individual cohomology sheaves. -/
+/-- For a bounded-below complex, the comparison of a stalk with derived sections on `Z`
+reduces to the same comparison for each cohomology sheaf. When the square is cartesian,
+`Z` is the geometric fibre of `f` at `s`. -/
 theorem isIso_derivedGeometricFiberMap_app_of_homology
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     [HasDerivedCategory.{w₄} (Sheaf (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ))]

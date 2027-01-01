@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Shift.Adjunction
 
 /-!
@@ -18,12 +17,13 @@ exchange map between triangulated functors to be tested on generators.
 
 public section
 
-namespace CategoryTheory
+namespace CategoryTheory.Adjunction
 
 variable {C D E F : Type*} [Category* C] [Category* D] [Category* E] [Category* F]
   {G : C ⥤ E} {H : D ⥤ F} {L₁ : C ⥤ D} {R₁ : D ⥤ C} {L₂ : E ⥤ F} {R₂ : F ⥤ E}
 
-/-- The mate of a square commuting with shifts commutes with shifts. -/
+/-- If both adjunctions commute with shifts, the mate of a shift-compatible square
+commutes with shifts. -/
 instance commShift_mateEquiv (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
     (α : G ⋙ L₂ ⟶ L₁ ⋙ H) (A : Type*) [AddMonoid A]
     [HasShift C A] [HasShift D A] [HasShift E A] [HasShift F A]
@@ -34,4 +34,4 @@ instance commShift_mateEquiv (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
   dsimp only [mateEquiv, Equiv.coe_fn_mk]
   infer_instance
 
-end CategoryTheory
+end CategoryTheory.Adjunction
