@@ -32,7 +32,7 @@ gives the pinnings of all fibres, in every characteristic.
 
 * `TauCeti.SplitMaximalTorus.RootGroups.isPositiveRoot_borelOfBase_iff` and
   `TauCeti.SplitMaximalTorus.RootGroups.isSimpleRoot_borelOfBase_iff`: the positive and the simple
-  roots relative to the Borel subgroup of a base.
+  roots relative to the closed subgroup of a base, over a nonzero ring.
 * `TauCeti.SplitMaximalTorus.RootGroups.pinningOfBase_rootVector`: the root vectors of the pinning.
 * `TauCeti.SplitMaximalTorus.RootGroups.baseChange_pinningOfBase`: the pinning commutes with base
   change.
@@ -62,13 +62,14 @@ variable [Nontrivial R] [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 include D
 
-/-- **The positive roots relative to the Borel subgroup of a base** are the positive roots of the
-base. -/
+/-- **The positive roots relative to the closed subgroup `T.borelOfBase b`** are the positive roots
+of the base `b`, over a nonzero ring. -/
 theorem isPositiveRoot_borelOfBase_iff (i : ι) :
     T.IsPositiveRoot (T.borelOfBase b) (P.root i) ↔ b.IsPos i :=
   (D.isPositiveRoot_root_iff _ i).trans (D.rootVector_mem_lieSubalgebra_borelOfBase_iff b i)
 
-/-- **The simple roots relative to the Borel subgroup of a base** are the members of the base. -/
+/-- **The simple roots relative to the closed subgroup `T.borelOfBase b`** are the members of the
+base `b`, over a nonzero ring. -/
 theorem isSimpleRoot_borelOfBase_iff (i : ι) :
     T.IsSimpleRoot (T.borelOfBase b) (P.root i) ↔ i ∈ b.support :=
   D.isSimpleRoot_root_iff (D.rootVector_mem_lieSubalgebra_borelOfBase_iff b) i

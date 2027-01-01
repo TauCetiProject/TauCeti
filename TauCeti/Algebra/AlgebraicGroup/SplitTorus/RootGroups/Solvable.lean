@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.SingularCocharacter
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
+import TauCeti.Algebra.Group.OneParameterGauss
 import TauCeti.Algebra.Ring.Card
 
 /-!
@@ -79,15 +80,10 @@ theorem range_rootPoints_le_commutator (i : ι) {K : Subgroup (WithConv (H →�
     (hi' : (D.rootPoints (A := A) (P.reflectionPerm i i)).range ≤ K)
     {c : Aˣ} (hc : IsUnit ((c : A) ^ 2 - 1)) :
     (D.rootPoints (A := A) i).range ≤ ⁅K, K⁆ := by
-  rintro _ ⟨a, rfl⟩
-  obtain ⟨u, hu⟩ := hc
-  have h := D.commutatorElement_corootPoints_rootPoints i i c (↑u⁻¹ * a.toAdd)
-  have hu' : ((c ^ P.pairing i i : Aˣ) : A) - 1 = u := by
-    rw [P.pairing_same, hu]
-    norm_cast
-  rw [hu', Units.mul_inv_cancel_left, ofAdd_toAdd] at h
-  exact h ▸ Subgroup.commutator_mem_commutator
-    (D.corootPoints_mem_of_range_rootPoints_le i hi hi' c) (hi ⟨_, rfl⟩)
+  refine range_le_commutator_of_commutatorElement_eq hi
+    (D.corootPoints_mem_of_range_rootPoints_le i hi hi' c) hc fun a ↦ ?_
+  rw [D.commutatorElement_corootPoints_rootPoints, P.pairing_same]
+  norm_cast
 
 /-- **Two opposite root groups generate a perfect group** of `A`-points if `A` has a unit `c` for
 which `c ^ 2 - 1` is a unit, for instance if `A` is a field with at least four elements. -/
@@ -142,7 +138,7 @@ theorem not_geometricallySolvable_of_le_identityComponent_leviDefiningHopfIdeal_
   let E := AlgebraicClosure k
   have hmem (j : ι) (hj : DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ = 0) :
       (D.rootPoints (A := E) j).range ≤ CommHopfAlgCat.quotientPointsSubgroup H B (.of k E) :=
-    (D.range_rootPoints_le_identityComponent_levi_cocharacter hj (.of k E)).trans
+    (D.range_rootPoints_le_identityComponent_leviDefiningHopfIdeal_cocharacter hj (.of k E)).trans
       (CommHopfAlgCat.quotientPointsSubgroup_antitone H (.of k E) hB)
   obtain ⟨c, hc0, hc2⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard (R := E) (by simp)
   refine D.not_isSolvable_of_range_rootPoints_le i (hmem i hi) (hmem _ ?_)
@@ -164,7 +160,7 @@ theorem rootVector_opposite_notMem_lieSubalgebra [P.IsReduced] {B : HopfIdeal k 
   intro hi'
   have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
     D.nontrivialAdjointWeights_eq_range_root.ge
-  obtain ⟨ψ, hψ⟩ := P.exists_forall_pairing_root_eq_zero_iff i
+  obtain ⟨ψ, hψ⟩ := P.exists_forall_pairing_ofAdd_root_eq_zero_iff i
   refine D.not_geometricallySolvable_of_le_identityComponent_leviDefiningHopfIdeal_cocharacter
     ((D.le_identityComponent_leviDefiningHopfIdeal_cocharacter_iff hB).mpr fun j hj ↦ ?_)
     ((hψ i).mpr (.inl rfl)) hsolv

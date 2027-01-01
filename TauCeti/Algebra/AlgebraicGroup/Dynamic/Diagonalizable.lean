@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
@@ -502,5 +503,17 @@ theorem leviDefiningHopfIdeal_cocharacter_le_definingIdeal (T : SplitMaximalToru
     Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) ≤ T.definingIdeal :=
   fun _ hx ↦ (T.mem_definingIdeal _).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
     BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker _ ψ (HopfIdeal.mem_toIdeal.mpr hx)
+
+/-- **The dynamic parabolic subgroup of a cocharacter of a split maximal torus commutes with base
+change**: the base change of `P(ψ)` is the subgroup `P(ψ)` for the base-changed torus. -/
+theorem baseChangeHopfIdeal_parabolicDefiningHopfIdeal_cocharacter (T : SplitMaximalTorus R H r)
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (S : Type u) [CommRing S]
+    [Algebra R S] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S)
+        (Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) =
+      Cocharacter.parabolicDefiningHopfIdeal
+        ((T.baseChange S).coordinateMap.hom.cocharacter ψ) := by
+  rw [hom_baseChange_coordinateMap, BialgHom.cocharacter_monoidAlgebraBaseChange]
+  exact Cocharacter.baseChangeHopfIdeal_parabolicDefiningHopfIdeal _
 
 end TauCeti.SplitMaximalTorus

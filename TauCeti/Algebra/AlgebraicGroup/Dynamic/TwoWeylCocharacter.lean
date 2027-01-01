@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 
 /-!
@@ -316,8 +315,6 @@ theorem borelOfBase_le_definingIdeal : T.borelOfBase b ≤ T.definingIdeal :=
 theorem baseChangeHopfIdeal_borelOfBase (S : Type u) [CommRing S] [Algebra R S] :
     CommHopfAlgCat.baseChangeHopfIdeal (K := S) (T.borelOfBase b) =
       (T.baseChange S).borelOfBase b := by
-  rw [borelOfBase_def, borelOfBase_def, hom_baseChange_coordinateMap,
-    BialgHom.cocharacter_monoidAlgebraBaseChange]
-  exact baseChangeHopfIdeal_parabolicDefiningHopfIdeal _
+  rw [borelOfBase_def, borelOfBase_def, baseChangeHopfIdeal_parabolicDefiningHopfIdeal_cocharacter]
 
 end TauCeti.SplitMaximalTorus

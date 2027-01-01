@@ -112,13 +112,12 @@ theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : 
   HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero h _
 
 /-- The dual-number point `x_i(ε)` lies in a closed subgroup `B` exactly when the root vector `X_i`
-over `A` lies in `Lie B`. -/
-theorem rootPoints_inr_one_mem_quotientPointsSubgroup_iff {A : Type*} [CommRing A] [Algebra R A]
-    (B : HopfIdeal R H) (i : ι) :
-    D.rootPoints i (.ofAdd (.inr 1 : DualNumber A)) ∈
-        CommHopfAlgCat.quotientPointsSubgroup H B (.of R (DualNumber A)) ↔
-      Derivation.mapValue (Algebra.ofId R A) (D.rootVector i) ∈ B.lieSubalgebra (B := A) := by
-  rw [D.rootPoints_inr, one_smul, ← mapValue_rootVector]
+lies in `Lie B`. -/
+theorem rootPoints_inr_one_mem_quotientPointsSubgroup_iff (B : HopfIdeal R H) (i : ι) :
+    D.rootPoints i (.ofAdd (.inr 1 : DualNumber R)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup H B (.of R (DualNumber R)) ↔
+      D.rootVector i ∈ B.lieSubalgebra := by
+  rw [D.rootPoints_inr, ← map_smul, one_smul, ← rootVector_def]
   exact B.dualNumberPoint_mem_quotientPointsSubgroup_iff
 
 /-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/

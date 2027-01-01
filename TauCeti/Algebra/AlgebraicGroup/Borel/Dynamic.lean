@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
@@ -19,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
 # Borel subgroups and dynamic subgroups of cocharacters
@@ -57,7 +55,7 @@ out by `I`.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal`: `P(λ)` is smooth, connected and
+* `BialgHom.isBorelCandidate_parabolicDefiningHopfIdeal`: `P(λ)` is smooth, connected and
   solvable if `Z(λ)` is solvable, over any field.
 * `TauCeti.HopfIdeal.IsBorelCandidate.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIdeal`:
   a smooth connected solvable subgroup of `P(λ)` lies in a Borel subgroup of `G` that contains
@@ -91,7 +89,7 @@ namespace HopfIdeal
 /-- **The dynamic parabolic subgroup `P(λ)` is smooth, connected and solvable if `Z(λ)` is
 solvable.** Here `G` is a smooth connected affine group over a field and `λ` is any cocharacter.
 Indeed `P(λ)` is an extension of `Z(λ)` by the unipotent group `U(λ)`. -/
-theorem isBorelCandidate_parabolicDefiningHopfIdeal {k : Type u} [Field k]
+theorem _root_.BialgHom.isBorelCandidate_parabolicDefiningHopfIdeal {k : Type u} [Field k]
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
     (l : H →ₐc[k] LaurentPolynomial k)
     (hl : geometricallySolvablePointsCommHopfAlgProperty k
@@ -187,7 +185,7 @@ private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :
       (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
   have := hH.smooth
   have := hH.geometricallyConnected.connectedSpace
-  refine HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal
+  refine BialgHom.isBorelCandidate_parabolicDefiningHopfIdeal
     (H := FiniteTypeCommHopfAlgCat.of k H) _ ?_
   -- The dynamic Levi subgroup `Z(ψ)` is the torus `T`.
   rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ]
@@ -233,8 +231,7 @@ theorem isBorel_parabolicDefiningHopfIdeal_cocharacter :
     HopfIdeal.IsBorel k H (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
   have : Algebra.Smooth k H := hH.smooth
   refine (HopfIdeal.isBorel_iff_isBorelOverAlgClosed_baseChange k H _).mpr ?_
-  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
-    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap]
+  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal_cocharacter]
   exact isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter hH.baseChange
     (T.baseChange (AlgebraicClosure k)) (by rwa [nontrivialAdjointWeights_baseChange])
 

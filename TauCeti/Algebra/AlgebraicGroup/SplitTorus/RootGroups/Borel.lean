@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Solvable
@@ -109,11 +108,8 @@ theorem rootVector_mem_lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_iff 
     D.rootVector i ∈
         (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).lieSubalgebra (B := R) ↔
       0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ := by
-  have h := D.rootPoints_inr_one_mem_quotientPointsSubgroup_iff (A := R)
-    (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) i
-  rw [Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply] at h
-  rw [← h, quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-    rootPoints_mem_parabolic_cocharacter_iff]
+  rw [← rootPoints_inr_one_mem_quotientPointsSubgroup_iff,
+    quotientPointsSubgroup_parabolicDefiningHopfIdeal, rootPoints_mem_parabolic_cocharacter_iff]
   exact or_iff_left (by simp [TrivSqZeroExt.ext_iff])
 
 end Tangent
@@ -145,7 +141,7 @@ theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter_iff :
       (fun x ↦ D.mem_adjointWeightSpace_one_iff.mp) fun α hα ↦ by
         obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hα
         exact hψ i
-  refine HopfIdeal.isBorelCandidate_parabolicDefiningHopfIdeal
+  refine BialgHom.isBorelCandidate_parabolicDefiningHopfIdeal
     (H := FiniteTypeCommHopfAlgCat.of k H) _ ?_
   rw [hT]
   have := (T.splitTorus_quotient.torus k _).isCocomm
@@ -200,8 +196,7 @@ theorem isBorelOver_parabolicDefiningHopfIdeal_cocharacter
   refine .mk inferInstance fun k _ _ _ ↦ ?_
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := k) H)) :=
     hG.connectedSpace_baseChange k
-  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
-    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap]
+  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal_cocharacter]
   exact ((D.baseChange k).isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter_iff ψ).mpr hψ
 
 /-- **The dynamic parabolic subgroup of a cocharacter of the torus is a Borel subgroup exactly when
@@ -220,8 +215,7 @@ theorem isBorelOver_parabolicDefiningHopfIdeal_cocharacter_iff [Nontrivial R]
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := k) H)) :=
     hG.connectedSpace_baseChange k
   refine ((D.baseChange k).isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter_iff ψ).mp ?_
-  rw [hom_baseChange_coordinateMap, BialgHom.cocharacter_monoidAlgebraBaseChange,
-    ← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
+  rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal_cocharacter]
   exact h.geometricFiber k
 
 end Over

@@ -25,8 +25,8 @@ property.
 
 ## Main results
 
-* `RootPairing.exists_forall_pairing_root_eq_zero_iff`: a cocharacter that pairs to zero with the
-  roots `± α` only.
+* `RootPairing.exists_forall_pairing_ofAdd_root_eq_zero_iff`: a cocharacter that pairs to zero
+  with the roots `± α` only.
 
 ## References
 
@@ -41,7 +41,7 @@ open TauCeti
 /-- **A cocharacter that is singular for one pair of opposite roots.** For every root of a finite
 reduced root datum with character lattice `M`, some cocharacter of `D(M)` pairs to zero with this
 root and its negative and with no other root. -/
-theorem RootPairing.exists_forall_pairing_root_eq_zero_iff {ι M N : Type*} [Finite ι]
+theorem RootPairing.exists_forall_pairing_ofAdd_root_eq_zero_iff {ι M N : Type*} [Finite ι]
     [AddCommGroup M] [AddCommGroup N] (P : RootDatum ι M N) [P.IsReduced] (i : ι) :
     ∃ ψ : Multiplicative M →* Multiplicative ℤ, ∀ j,
       DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ = 0 ↔

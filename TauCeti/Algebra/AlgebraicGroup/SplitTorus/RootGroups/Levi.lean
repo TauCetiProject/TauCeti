@@ -99,8 +99,8 @@ theorem range_sup_iSup_range_le_levi_cocharacter
   · rintro _ ⟨a, rfl⟩
     exact (D.rootPoints_mem_levi_cocharacter_iff ψ i a.toAdd).mpr (.inl hi)
 
-/-- **The root vectors in the Lie algebra of the centralizer of a cocharacter**: `X_i` is tangent to
-`Z(ψ)` exactly when `⟨α_i, ψ⟩ = 0`. -/
+/-- **The root vectors in the Lie algebra of the centralizer of a cocharacter**: over a nonzero
+ring, `X_i` is tangent to `Z(ψ)` exactly when `⟨α_i, ψ⟩ = 0`. -/
 -- Rewrite first: plain `simp` unfolds the membership before this lemma can apply.
 @[simp↓]
 theorem rootVector_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff [Nontrivial R]
@@ -108,10 +108,8 @@ theorem rootVector_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff [Nont
     D.rootVector i ∈
         (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).lieSubalgebra (B := R) ↔
       DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0 := by
-  have h := D.rootPoints_inr_one_mem_quotientPointsSubgroup_iff (A := R)
-    (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) i
-  rw [Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply] at h
-  rw [← h, quotientPointsSubgroup_leviDefiningHopfIdeal, rootPoints_mem_levi_cocharacter_iff]
+  rw [← rootPoints_inr_one_mem_quotientPointsSubgroup_iff,
+    quotientPointsSubgroup_leviDefiningHopfIdeal, rootPoints_mem_levi_cocharacter_iff]
   exact or_iff_left (by simp [TrivSqZeroExt.ext_iff])
 
 end CommRing
@@ -197,7 +195,7 @@ variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k
 
 /-- The root groups killed by `ψ` lie in the identity component of the centralizer of the
 cocharacter of `ψ`, because `𝔾ₐ` is connected. -/
-theorem range_rootPoints_le_identityComponent_levi_cocharacter {i : ι}
+theorem range_rootPoints_le_identityComponent_leviDefiningHopfIdeal_cocharacter {i : ι}
     (hi : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0) (A : CommAlgCat.{x} k) :
     (D.rootPoints (A := A) i).range ≤ CommHopfAlgCat.quotientPointsSubgroup H
       (identityComponent (H := FiniteTypeCommHopfAlgCat.of k H)
