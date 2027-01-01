@@ -54,7 +54,8 @@ The covariant and the dynamic flow are both instances of one equation on a norme
   equation `D_sF_{vw} = Δ_A F_{vw} - 2 ∑ ℓ, [F_{vℓ}, F_{wℓ}]` for all pairs of directions, that is
   for `F_{ij}`, `F_{si}` and, for the dynamic flow, `F_{0j}`.
 * `TauCeti.IsCovariantYangMillsHeatFlow.comp_smul_prodMap`: invariance under
-  `A_j ↦ λA_j(λ²s, λx)`, `A_s ↦ λ²A_s(λ²s, λx)`.
+  `A_j ↦ λA_j(λ²s, λx)`, `A_s ↦ λ²A_s(λ²s, λx)`, and
+  `TauCeti.IsLinearizedYangMillsHeatFlow.comp_smul_prodMap`, the same for the linearised flow.
 * `TauCeti.isCovariantYangMillsHeatFlow_comp_snd`,
   `TauCeti.isCovariantYangMillsHeatFlow_comp_snd_of_connectionCurvature_eq_zero`: a connection on
   `E` with `D^ℓ F_{ℓj} = 0`, in particular a flat one, is a stationary flow with `A_s = 0`.
@@ -354,6 +355,11 @@ theorem isLinearizedYangMillsHeatFlow_iff (b : OrthonormalBasis ι ℝ E)
 
 end Definitions
 
+/-- The interior of the set of heat times `{s | c² s ∈ J}`. -/
+private theorem interior_sq_mul_preimage {c : ℝ} (hc : c ≠ 0) (J : Set ℝ) :
+    interior ((c ^ 2 * ·) ⁻¹' J) = (c ^ 2 * ·) ⁻¹' interior J :=
+  ((Homeomorph.mulLeft₀ (c ^ 2) (pow_ne_zero 2 hc)).preimage_interior J).symm
+
 /-! ### The covariant flow -/
 
 namespace IsCovariantYangMillsHeatFlow
@@ -408,8 +414,7 @@ and `c² A_s(c² s, c x)`, on `{s | c² s ∈ J}`. -/
 theorem comp_smul_prodMap (h : IsCovariantYangMillsHeatFlow J A) {c : ℝ} (hc : c ≠ 0) :
     IsCovariantYangMillsHeatFlow ((c ^ 2 * ·) ⁻¹' J) fun z ↦ A (c ^ 2 * z.1, c • z.2) ∘L
       (c ^ 2 • ContinuousLinearMap.id ℝ ℝ).prodMap (c • ContinuousLinearMap.id ℝ E) := by
-  have hint : interior ((c ^ 2 * ·) ⁻¹' J) = (c ^ 2 * ·) ⁻¹' interior J :=
-    ((Homeomorph.mulLeft₀ (c ^ 2) (pow_ne_zero 2 hc)).preimage_interior J).symm
+  have hint := interior_sq_mul_preimage hc J
   rw [isCovariantYangMillsHeatFlow_iff (stdOrthonormalBasis ℝ E)] at h ⊢
   have h' := h.comp_affine (U' := ((c ^ 2 * ·) ⁻¹' J) ×ˢ univ) (σ' := (1, 0))
     (e' := fun i ↦ (0, stdOrthonormalBasis ℝ E i))
@@ -510,6 +515,37 @@ theorem sub (hA : ContDiffOn ℝ 1 A (interior J ×ˢ univ)) (h : IsLinearizedYa
     (h' : IsLinearizedYangMillsHeatFlow J A B') :
     IsLinearizedYangMillsHeatFlow J A fun z ↦ B z - B' z := by
   simpa only [sub_eq_add_neg] using h.add hA h'.neg
+
+/-- **Parabolic scaling of the linearised flow**: if `B` solves the linearised Yang–Mills heat flow
+around `A` on `J × E`, then for `c ≠ 0` the pullback of `B` under `(s, x) ↦ (c² s, c x)` solves it
+around the pullback of `A`, on `{s | c² s ∈ J}`. -/
+theorem comp_smul_prodMap (h : IsLinearizedYangMillsHeatFlow J A B)
+    (hA : ContDiffOn ℝ 1 A (interior J ×ˢ univ)) {c : ℝ} (hc : c ≠ 0) :
+    IsLinearizedYangMillsHeatFlow ((c ^ 2 * ·) ⁻¹' J)
+      (fun z ↦ A (c ^ 2 * z.1, c • z.2) ∘L
+        (c ^ 2 • ContinuousLinearMap.id ℝ ℝ).prodMap (c • ContinuousLinearMap.id ℝ E))
+      fun z ↦ B (c ^ 2 * z.1, c • z.2) ∘L
+        (c ^ 2 • ContinuousLinearMap.id ℝ ℝ).prodMap (c • ContinuousLinearMap.id ℝ E) := by
+  set L := (c ^ 2 • ContinuousLinearMap.id ℝ ℝ).prodMap (c • ContinuousLinearMap.id ℝ E)
+  have hL (z : ℝ × E) : (c ^ 2 * z.1, c • z.2) = L z + 0 := by simp [L, Prod.map]
+  have hLσ : L (1, 0) = c ^ 2 • (1, 0) := by simp [L]
+  have hLv (v : E) : L (0, v) = c • (0, v) := by simp [L]
+  simp only [hL]
+  refine ⟨(h.1.comp (L.contDiff.add contDiff_const).contDiffOn fun z hz ↦ ?_).clm_comp
+    contDiffOn_const, fun s hs x v ↦ ?_⟩
+  · have hz' : (c ^ 2 * z.1, c • z.2) ∈ J ×ˢ (univ : Set E) := ⟨hz.1, mem_univ _⟩
+    rwa [hL] at hz'
+  rw [interior_sq_mul_preimage hc] at hs
+  have hz : interior J ×ˢ univ ∈ 𝓝 (L (s, x) + 0) := by
+    rw [← hL]
+    exact (isOpen_interior.prod isOpen_univ).mem_nhds ⟨hs, mem_univ _⟩
+  have hB : ContDiffAt ℝ 2 B (L (s, x) + 0) := (h.1.contDiffAt
+    (mem_of_superset hz (prod_mono_left interior_subset))).of_le (by norm_cast)
+  rw [curvatureVariation_comp_affine L 0 (hB.differentiableAt two_ne_zero),
+    curvatureDivergenceVariation_comp_affine L 0 _ (hA.contDiffAt hz) hB, ← hL]
+  simp only [hLσ, hLv, curvatureVariation_smul_left, curvatureVariation_smul_right,
+    curvatureDivergenceVariation_smul_right, curvatureDivergenceVariation_smul_family,
+    h.2 (c ^ 2 * s) hs, smul_comm c (c ^ 2)]
 
 /-- **Covariance of the linearised Yang–Mills heat flow** under gauge transformations `O(s, x)`: if
 `B` solves the linearised flow around `A`, then `Ad(O) B` solves it around `O·A`. As in

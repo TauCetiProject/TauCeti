@@ -50,6 +50,11 @@ are pointwise and follow from the Ricci and Bianchi identities.
 * `TauCeti.sum_connectionCovariantDerivative_curvatureDivergence_eq_zero`: `D^k D^ℓ F_{ℓk} = 0`.
 * `TauCeti.curvatureDivergence_eq_zero_of_connectionCurvature_eventuallyEq_zero`: `D^ℓ F_ℓ` vanishes
   for flat connections.
+* `ContDiffAt.connectionLaplacian`, `ContDiffAt.curvatureDivergence`,
+  `ContDiffAt.curvatureVariation`, `ContDiffAt.curvatureDivergenceVariation`: regularity.
+* `TauCeti.connectionLaplacian_smul_family`, `TauCeti.curvatureDivergence_smul_family`,
+  `TauCeti.curvatureDivergenceVariation_smul_family`: rescaling the family `e` by `c` multiplies
+  the operators by `c ^ 2`.
 * `TauCeti.curvatureVariation_swap`, `TauCeti.curvatureVariation_add_right`,
   `TauCeti.curvatureVariation_smul_right`, `TauCeti.curvatureDivergenceVariation_add_right`,
   `TauCeti.curvatureDivergenceVariation_smul_right`: the variations are antisymmetric, respectively
@@ -64,7 +69,6 @@ are pointwise and follow from the Ricci and Bianchi identities.
 * `TauCeti.curvatureVariation_connectionCurvature`,
   `TauCeti.curvatureDivergenceVariation_connectionCurvature`: the variations in the direction
   `B = F_{u ·}` are `D_u F_{vw}` and `D_u (D^ℓ F_ℓ)_v`.
-
 * `TauCeti.connectionLaplacian_comp_orthonormalBasis`,
   `TauCeti.curvatureDivergence_comp_orthonormalBasis`,
   `TauCeti.curvatureDivergenceVariation_comp_orthonormalBasis`: the operators do not depend on the
@@ -147,18 +151,55 @@ section Regularity
 
 omit [Fintype ι]
 
+/-- The components of the first variation of the curvature are `C^m` for a `C^m` connection and a
+`C^n` variation when `m + 1 ≤ n`. -/
+theorem _root_.ContDiffAt.curvatureVariation {m n : ℕ∞ω} (hA : ContDiffAt ℝ m A x)
+    (hB : ContDiffAt ℝ n B x) (hmn : m + 1 ≤ n) (v w : W) :
+    ContDiffAt ℝ m (fun y ↦ curvatureVariation A B y v w) x := by
+  simp only [curvatureVariation_def]
+  exact (hA.connectionCovariantDerivative_apply (hB.clm_apply contDiffAt_const) hmn v).sub
+    (hA.connectionCovariantDerivative_apply (hB.clm_apply contDiffAt_const) hmn w)
+
 /-- The components of the first variation of the curvature are differentiable where the connection
 is `C¹` and the variation is `C²`. -/
 theorem differentiableAt_curvatureVariation (hA : ContDiffAt ℝ 1 A x) (hB : ContDiffAt ℝ 2 B x)
-    (v w : W) : DifferentiableAt ℝ (fun y ↦ curvatureVariation A B y v w) x := by
-  have h (u a : W) : DifferentiableAt ℝ
-      (fun y ↦ connectionCovariantDerivative ℝ A (fun z ↦ B z u) y a) x :=
-    (hA.connectionCovariantDerivative_apply (hB.clm_apply contDiffAt_const) (by norm_num)
-      a).differentiableAt one_ne_zero
-  simp only [curvatureVariation_def]
-  exact (h _ _).fun_sub (h _ _)
+    (v w : W) : DifferentiableAt ℝ (fun y ↦ curvatureVariation A B y v w) x :=
+  (hA.curvatureVariation hB (by norm_num) v w).differentiableAt one_ne_zero
 
 end Regularity
+
+/-- The covariant divergence of the curvature of a `C^n` connection is `C^m` when `m + 2 ≤ n`. -/
+theorem _root_.ContDiffAt.curvatureDivergence {m n : ℕ∞ω} (hA : ContDiffAt ℝ n A x)
+    (hmn : m + 2 ≤ n) (v : W) : ContDiffAt ℝ m (fun y ↦ curvatureDivergence e A y v) x := by
+  have h : m + 1 + 1 ≤ n := by rwa [add_assoc, one_add_one_eq_two]
+  simp only [curvatureDivergence_def]
+  exact ContDiffAt.sum fun ℓ _ ↦ (hA.of_le
+    (le_self_add.trans hmn)).connectionCovariantDerivative_apply
+      (hA.connectionCurvature_apply h (e ℓ) v) le_rfl (e ℓ)
+
+/-- The covariant Laplacian of a `C^n` function for a `C^(m + 1)` connection is `C^m` when
+`m + 2 ≤ n`. -/
+theorem _root_.ContDiffAt.connectionLaplacian {m n : ℕ∞ω} (hA : ContDiffAt ℝ (m + 1) A x)
+    (hC : ContDiffAt ℝ n C x) (hmn : m + 2 ≤ n) :
+    ContDiffAt ℝ m (connectionLaplacian e A C) x := by
+  have h : m + 1 + 1 ≤ n := by rwa [add_assoc, one_add_one_eq_two]
+  rw [funext (connectionLaplacian_def e A C)]
+  exact ContDiffAt.sum fun ℓ _ ↦ (hA.of_le le_self_add).connectionCovariantDerivative_apply
+    (hA.connectionCovariantDerivative_apply hC h (e ℓ)) le_rfl (e ℓ)
+
+/-- The first variation of `D^ℓ F_ℓ` is `C^m` for a `C^(m + 1)` connection and a `C^n` variation
+when `m + 2 ≤ n`. -/
+theorem _root_.ContDiffAt.curvatureDivergenceVariation {m n : ℕ∞ω}
+    (hA : ContDiffAt ℝ (m + 1) A x) (hB : ContDiffAt ℝ n B x) (hmn : m + 2 ≤ n) (v : W) :
+    ContDiffAt ℝ m (fun y ↦ curvatureDivergenceVariation e A B y v) x := by
+  have h : m + 1 + 1 ≤ n := by rwa [add_assoc, one_add_one_eq_two]
+  simp only [curvatureDivergenceVariation_def, Ring.lie_def]
+  refine ContDiffAt.sum fun ℓ _ ↦ ((hA.of_le le_self_add).connectionCovariantDerivative_apply
+    (hA.curvatureVariation hB h (e ℓ) v) le_rfl (e ℓ)).add ?_
+  have hB' : ContDiffAt ℝ m (fun y ↦ B y (e ℓ)) x :=
+    (hB.of_le (le_self_add.trans hmn)).clm_apply contDiffAt_const
+  have hF := hA.connectionCurvature_apply le_rfl (e ℓ) v
+  exact (hB'.mul hF).sub (hF.mul hB')
 
 /-- The covariant divergence of the curvature at `x` depends only on the germ of the connection
 at `x`. -/
@@ -288,6 +329,12 @@ theorem connectionLaplacian_const_smul (c : ℝ) :
     connectionLaplacian e A (fun y ↦ c • C y) x = c • connectionLaplacian e A C x := by
   simp only [connectionLaplacian_def, connectionCovariantDerivative_const_smul, smul_apply,
     Finset.smul_sum]
+
+/-- Rescaling the family of vectors by `c` multiplies the covariant Laplacian by `c ^ 2`. -/
+theorem connectionLaplacian_smul_family (c : ℝ) :
+    connectionLaplacian (fun ℓ ↦ c • e ℓ) A C x = c ^ 2 • connectionLaplacian e A C x := by
+  simp only [connectionLaplacian_def, map_smul, connectionCovariantDerivative_const_smul,
+    smul_apply, smul_smul, pow_two, Finset.smul_sum]
 
 theorem connectionLaplacian_add (hA : ContDiffAt ℝ 1 A x) (hC : ContDiffAt ℝ 2 C x)
     (hC' : ContDiffAt ℝ 2 C' x) : connectionLaplacian e A (fun y ↦ C y + C' y) x =
@@ -559,6 +606,15 @@ theorem curvatureDivergenceVariation_smul_right (c : ℝ) (v : W) :
   simp only [curvatureDivergenceVariation_def, curvatureVariation_smul_right,
     connectionCovariantDerivative_const_smul, map_smul, smul_apply, lie_smul, ← smul_add,
     Finset.smul_sum]
+
+/-- Rescaling the family of vectors by `c` multiplies the first variation of `D^ℓ F_ℓ` by
+`c ^ 2`. -/
+theorem curvatureDivergenceVariation_smul_family (c : ℝ) (v : W) :
+    curvatureDivergenceVariation (fun ℓ ↦ c • e ℓ) A B x v =
+      c ^ 2 • curvatureDivergenceVariation e A B x v := by
+  simp only [curvatureDivergenceVariation_def, curvatureVariation_smul_left,
+    connectionCovariantDerivative_const_smul, map_smul, smul_apply, smul_lie, lie_smul, smul_smul,
+    ← smul_add, pow_two, Finset.smul_sum]
 
 /-- The first variation of `D^ℓ F_ℓ` at `x` depends only on the germs at `x` of the connection and
 of its variation. -/
