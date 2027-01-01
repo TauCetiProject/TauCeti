@@ -146,23 +146,33 @@ theorem twistedEulerChar_tensor (M : X.Modules) (L : InvertibleSheaf X) (c : Lin
   exact lengthEulerChar_congr k
     (α_ _ _ _ ≪≫ whiskerLeftIso M (InvertibleSheaf.tensorProductObjIso L K).symm)
 
+/-- For a finite type `I`, the twist of `𝒪_X^I ⊗ M` by a class `c` has `|I|` times the Euler
+characteristic of the twist of `M`, with no finiteness hypothesis on the cohomology. -/
+theorem twistedEulerChar_free_tensor (I : Type u) [Fintype I] (M : X.Modules)
+    (c : LineBundleClass X) :
+    twistedEulerChar k ((FiniteLocallyFreeSheaf.free X I).obj ⊗ M) c =
+      Fintype.card I * twistedEulerChar k M c := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  have : HasFiniteBiproducts X.Modules := Abelian.hasFiniteBiproducts
+  have : HasBiproduct (C := X.Modules) fun _ : I ↦ M ⊗ L.obj := HasBiproduct.of_hasCoproduct _
+  -- `(𝒪_X^I ⊗ M) ⊗ L ≅ (M ⊗ L) ⊗ 𝒪_X^I ≅ ⨁_I (M ⊗ L)`; `X.ringCatSheaf` and
+  -- `TauCeti.SheafOfModules.ringCatSheaf X.sheaf` are definitionally equal.
+  let e : ((FiniteLocallyFreeSheaf.free X I).obj ⊗ M) ⊗ L.obj ≅
+      biproduct (C := X.Modules) fun _ : I ↦ M ⊗ L.obj :=
+    α_ _ _ _ ≪≫ β_ _ _ ≪≫ ((M ⊗ L.obj).biproductConstIsoTensorFree (R := X.sheaf) I).symm
+  rw [twistedEulerChar_mk k M]
+  exact (twistedEulerChar_mk k _ L).trans
+    ((lengthEulerChar_congr k e).trans (lengthEulerChar_biproduct_const k (M ⊗ L.obj) I))
+
 /-- **Twists of a free sheaf.** For a finite type `I`, the twist of the free sheaf `𝒪_X^I` by a
 class `c` has `|I|` times the Euler characteristic of the twist of `𝒪_X`, with no finiteness
 hypothesis. -/
 theorem twistedEulerChar_free (I : Type u) [Fintype I] (c : LineBundleClass X) :
     twistedEulerChar k (FiniteLocallyFreeSheaf.free X I).obj c =
       Fintype.card I * twistedEulerChar k (InvertibleSheaf.trivial X).obj c := by
-  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
-  have : HasFiniteBiproducts X.Modules := Abelian.hasFiniteBiproducts
-  have : HasBiproduct (C := X.Modules) fun _ : I ↦ L.obj := HasBiproduct.of_hasCoproduct _
-  -- `𝒪_X^I ⊗ L ≅ L ⊗ 𝒪_X^I ≅ ⨁_I L`; `X.ringCatSheaf` and
-  -- `TauCeti.SheafOfModules.ringCatSheaf X.sheaf` are definitionally equal.
-  let e : (FiniteLocallyFreeSheaf.free X I).obj ⊗ L.obj ≅
-      biproduct (C := X.Modules) fun _ : I ↦ L.obj :=
-    β_ _ _ ≪≫ (L.obj.biproductConstIsoTensorFree (R := X.sheaf) I).symm
-  rw [twistedEulerChar_trivial_mk]
-  exact (twistedEulerChar_mk k _ L).trans
-    ((lengthEulerChar_congr k e).trans (lengthEulerChar_biproduct_const k L.obj I))
+  rw [← twistedEulerChar_free_tensor]
+  exact twistedEulerChar_congr
+    ((ρ_ _).symm ≪≫ whiskerLeftIso _ (InvertibleSheaf.trivialObjIsoUnit X).symm) c
 
 /-- A zero module has twists of Euler characteristic zero. -/
 theorem twistedEulerChar_of_isZero {M : X.Modules} (hM : IsZero M) (c : LineBundleClass X) :
@@ -293,22 +303,13 @@ private theorem twistFunction_sub_mem [IsNoetherian X] {ι : Type*} [Fintype ι]
       polynomialFunctionLT ι n := by
   obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective (a i)
   obtain ⟨U, hξU, ⟨e⟩⟩ := exists_restrict_iso_tensor M L ξ
-  obtain ⟨H, _, f, g, -, hfg, hH⟩ := exists_roof_of_restrict_iso U.ι e
-  obtain ⟨hf, hg⟩ := hfg ξ (by simpa using hξU)
   have hML : {x : X | Nontrivial ((M ⊗ L.obj).presheaf.stalk x)} ⊆ T :=
     (setOf_nontrivial_stalk_tensor M L).le.trans hM
-  have hHT : {x : X | Nontrivial (H.presheaf.stalk x)} ⊆ T := fun y hy ↦
-    (hH y hy).elim (fun h ↦ hM h) fun h ↦ hML h
+  obtain ⟨H, _, f, g, ⟨hKf, hCf⟩, hKg, hCg⟩ := exists_roof_kernel_cokernel_of_restrict_iso
+    (fun E ↦ twistFunction k E a ∈ polynomialFunctionLT ι n) hsmall hM hML U.ι
+    (by rwa [Scheme.Opens.opensRange_ι]) e
   rw [twistFunction_sub_eq k a hL f g]
-  refine Submodule.sub_mem _ (Submodule.sub_mem _ ?_ ?_) (Submodule.sub_mem _ ?_ ?_)
-  · exact hsmall _ ((cokernel.π g).setOf_nontrivial_stalk_subset_of_epi.trans hML)
-      (g.subsingleton_stalk_cokernel_of_surjective_stalkₗ hg.2)
-  · exact hsmall _ ((kernel.ι g).setOf_nontrivial_stalk_subset_of_mono.trans hHT)
-      (g.subsingleton_stalk_kernel_of_injective_stalkₗ hg.1)
-  · exact hsmall _ ((cokernel.π f).setOf_nontrivial_stalk_subset_of_epi.trans hM)
-      (f.subsingleton_stalk_cokernel_of_surjective_stalkₗ hf.2)
-  · exact hsmall _ ((kernel.ι f).setOf_nontrivial_stalk_subset_of_mono.trans hHT)
-      (f.subsingleton_stalk_kernel_of_injective_stalkₗ hf.1)
+  exact Submodule.sub_mem _ (Submodule.sub_mem _ hCg hKg) (Submodule.sub_mem _ hCf hKf)
 
 /-- Snapper's theorem, for modules supported in a closed subset of dimension less than `n`. -/
 private theorem twistFunction_mem {ι : Type*} [Fintype ι] (a : ι → LineBundleClass X)
@@ -339,13 +340,11 @@ private theorem twistFunction_mem {ι : Type*} [Fintype ι] (a : ι → LineBund
         (hE : {x : X | Nontrivial (E.presheaf.stalk x)} ⊆ T)
         (hξE : Subsingleton (E.presheaf.stalk ξ)) :
         twistFunction k E a ∈ polynomialFunctionLT ι n := by
-      let T' : Closeds X := ⟨_, E.isClosed_setOf_nontrivial_stalk fun U ↦
-        E.finite_sections_of_isAffineOpen U U.property⟩
-      have hξT' : ξ ∉ T' := not_nontrivial_iff_subsingleton.mpr hξE
-      have hlt : T' < T := lt_of_le_of_ne hE fun h ↦ hξT' (h ▸ hξ)
+      obtain ⟨T', hlt, hET'⟩ := E.exists_closeds_lt_of_subsingleton_stalk
+        (fun U ↦ E.finite_sections_of_isAffineOpen U U.property) hξ hE hξE
       have hdim := IsIrreducible.topologicalKrullDim_add_one_le ⟨⟨ξ, hξ⟩, hirr⟩ T'.isClosed
         (SetLike.coe_ssubset_coe.mpr hlt)
-      exact ih T' hlt E le_rfl n
+      exact ih T' hlt E hET' n
         (lt_of_add_lt_add_right (hdim.trans_lt (hn.trans_eq (Nat.cast_succ n))))
     exact mem_polynomialFunctionLT_succ_of_forall_sub_mem
       (twistFunction_sub_mem k a M (T : Set X) ξ hM hsmall)

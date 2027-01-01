@@ -12,12 +12,13 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.GaloisAction
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.KernelPoints
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
@@ -51,6 +52,10 @@ It follows that `Hom(A, B) = 0` exactly when `Hom(B, A) = 0`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.forall_eq_one_comm`), and that in this case a
 homomorphism to `A × B` that is surjective onto both factors is surjective
 (`TauCeti.AlgebraicGeometry.AbelianVariety.surjective_toSchemeHom_of_forall_eq_one`).
+
+If a homomorphism `f : A ⟶ B` with `dim B ≤ dim A` is not an isogeny, then `f ∘ e = f` for an
+isogeny `e` of `A` of degree different from one
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isIsogeny_deg_ne_one_comp_eq_self`).
 
 ## The proof
 
@@ -386,5 +391,77 @@ theorem surjective_toSchemeHom_of_forall_eq_one {S T : AbelianVariety K} (hST : 
   have := hiso.surjective
   rw [Hom.toSchemeHom_comp] at this
   exact Surjective.of_comp (Hom.toSchemeHom ((prod.fst S T ≫ s) * (prod.snd S T ≫ t))) _
+
+/-! ### Isogenies fixing a homomorphism -/
+
+/-- If `f : A ⟶ B` is not an isogeny and `dim B ≤ dim A`, there is an endomorphism `v ≠ 0` of `A`
+with `f ∘ v = 0` and `v² = n v`, where `n` can be taken with `|1 + n| ≥ 2`. -/
+private theorem exists_comp_eq_one_and_comp_self_eq (f : A ⟶ B) (hdim : B.dim ≤ A.dim)
+    (hf : ¬ IsIsogeny f) :
+    ∃ (v : A ⟶ A) (n : ℤ), 2 ≤ (1 + n).natAbs ∧ v ≠ 1 ∧ v ≫ f = 1 ∧ v ≫ v = v ≫ mulBy A n := by
+  let p := toImage f
+  have hp : p ≫ imageι f = f := toImage_imageι f
+  -- `s` is a section of `p : A ⟶ f(A)` up to multiplication by `n`, and `v = 3 n - 3 s ∘ p`.
+  obtain ⟨s, n, hn, hs⟩ := exists_comp_eq_mulBy_of_surjective p
+  have hs' : (mulBy _ 3 ≫ s) ≫ p = mulBy _ (3 * n) := by
+    rw [Category.assoc, hs, mulBy_mul, mulBy_comp]
+  have hv : (mulBy A (3 * n) / (p ≫ mulBy _ 3 ≫ s)) ≫ p = 1 := by
+    rw [Hom.div_comp, Category.assoc, hs', mulBy_comp, div_self']
+  refine ⟨mulBy A (3 * n) / (p ≫ mulBy _ 3 ≫ s), 3 * n, by lia, fun h ↦ hf ?_, ?_, ?_⟩
+  · -- If `v = 0`, then `p` is an isogeny, and so is the inclusion of `f(A)` in `B`.
+    have h₁ : IsIsogeny (p ≫ mulBy _ 3 ≫ s) :=
+      div_eq_one.mp h ▸ isIsogeny_mulBy A (mul_ne_zero three_ne_zero hn)
+    have h₂ : IsIsogeny p := ((isIsogeny_comp_iff _ _ (dim_le_of_surjective p)).mp h₁).1
+    exact hp ▸ h₂.comp (isIsogeny_of_isFinite _ (hdim.trans_eq h₂.dim_eq))
+  · simpa only [Category.assoc, hp, Hom.one_comp] using congrArg (· ≫ imageι f) hv
+  · rw [Hom.comp_div, reassoc_of% hv, Hom.one_comp, div_one]
+
+/-- If `v ≠ 0` is an endomorphism of an abelian variety with `v² = n v` and `|1 + n| ≥ 2`, then
+`1 + v` is an isogeny of degree different from one. -/
+private theorem isIsogeny_id_mul_and_deg_ne_one {v : A ⟶ A} {n : ℤ} (hn : 2 ≤ (1 + n).natAbs)
+    (hv₁ : v ≠ 1) (hv : v ≫ v = v ≫ mulBy A n) :
+    IsIsogeny (𝟙 A * v) ∧ deg (𝟙 A * v) ≠ 1 := by
+  have hadd {X : AbelianVariety K} (u : A ⟶ X) : u ≫ mulBy X (1 + n) = u * u ≫ mulBy X n := by
+    rw [mulBy_add, mulBy_one, Hom.comp_mul, Category.comp_id]
+  refine ⟨?_, fun h ↦ hv₁ ?_⟩
+  · -- `(1 + v) (1 + n - v) = 1 + n`.
+    have h : (𝟙 A * v) ≫ (mulBy A (1 + n) / v) = mulBy A (1 + n) := by
+      simp only [Hom.mul_comp, Category.id_comp, Hom.comp_div, hv, hadd v, mul_div_cancel_right]
+    exact ((isIsogeny_comp_iff _ _ le_rfl).mp (h ▸ isIsogeny_mulBy A (by lia))).1
+  -- On the image `C` of `v` the endomorphism `1 + v` is multiplication by `1 + n`.
+  let j := imageι v
+  have hj : j ≫ (𝟙 A * v) = mulBy (image v) (1 + n) ≫ j := by
+    have : Epi (Hom.toSchemeHom (toImage v)) := Flat.epi_of_flat_of_surjective _
+    have hcomp : toImage v ≫ j ≫ (𝟙 A * v) = toImage v ≫ mulBy (image v) (1 + n) ≫ j := by
+      simp only [j, mulBy_comp, reassoc_of% toImage_imageι v, toImage_imageι, Hom.comp_mul,
+        Category.comp_id, hv, hadd]
+    refine Hom.ext ((cancel_epi (Hom.toSchemeHom (toImage v))).mp ?_)
+    simpa only [Hom.toSchemeHom_comp] using congrArg Hom.toSchemeHom hcomp
+  -- If `1 + v` is an isomorphism, so is this multiplication, and then `C = 0`.
+  have : IsIso (𝟙 A * v) := (deg_eq_one_iff _).mp h
+  have hj' : IsClosedImmersion
+      (Hom.toSchemeHom (mulBy (image v) (1 + n)) ≫ Hom.toSchemeHom j) := by
+    rw [← Hom.toSchemeHom_comp, ← hj, Hom.toSchemeHom_comp]
+    infer_instance
+  have : IsClosedImmersion (Hom.toSchemeHom (mulBy (image v) (1 + n))) :=
+    .of_comp _ (Hom.toSchemeHom j)
+  have : IsIso (mulBy (image v) (1 + n)) := by
+    by_contra hne
+    exact (dim_lt_of_isClosedImmersion_of_not_isIso _ hne).false
+  have hdeg := (deg_eq_one_iff _).mpr this
+  obtain ⟨d, hd⟩ := (image v).toOver.hom.exists_topologicalKrullDim_eq_natCast
+  rw [deg_mulBy_of_dim_eq _ hd, Nat.pow_eq_one] at hdeg
+  have hd₀ : (image v).dim = 0 := by
+    obtain rfl : d = 0 := by lia
+    exact_mod_cast hd
+  rw [← toImage_imageι v, ((isZero_iff_dim_eq_zero _).mpr hd₀).eq_of_src (imageι v) 1, Hom.comp_one]
+
+/-- If a homomorphism `f : A ⟶ B` with `dim B ≤ dim A` is not an isogeny, then `f ∘ e = f` for an
+isogeny `e` of `A` whose degree is not one. -/
+theorem exists_isIsogeny_deg_ne_one_comp_eq_self (f : A ⟶ B) (hdim : B.dim ≤ A.dim)
+    (hf : ¬ IsIsogeny f) : ∃ e : A ⟶ A, IsIsogeny e ∧ deg e ≠ 1 ∧ e ≫ f = f := by
+  obtain ⟨v, n, hn, hv₁, hvf, hv⟩ := exists_comp_eq_one_and_comp_self_eq f hdim hf
+  obtain ⟨he, hdeg⟩ := isIsogeny_id_mul_and_deg_ne_one hn hv₁ hv
+  exact ⟨_, he, hdeg, by rw [Hom.mul_comp, hvf, Category.id_comp, _root_.mul_one]⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
