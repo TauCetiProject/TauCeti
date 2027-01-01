@@ -82,9 +82,9 @@ theorem IsInvariantSesqForm.isWhittakerGeneric_smoothDual_iff {k R V : Type*} [C
     IsWhittakerGeneric (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ψ' ↔
       ρ.IsWhittakerGeneric ψ := by
   rw [isWhittakerGeneric_iff_ne_bot, isWhittakerGeneric_iff_ne_bot, whittakerFunctionals_def,
-    whittakerFunctionals_def]
+    whittakerFunctionals_def, ← adjacentChar_inv, ← adjacentChar_inv]
   refine (hB.charEigenspace_dual_smoothDual_eq_bot_iff hbij _ fun u ↦ ?_).not
-  simpa [adjacentChar_apply, AddChar.map_neg_eq_inv] using hψ (-_)
+  rw [adjacentChar_apply, adjacentChar_apply, AddChar.inv_apply, AddChar.inv_apply, hψ]
 
 section Field
 

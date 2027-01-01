@@ -112,16 +112,17 @@ theorem charEigenspace_dual_smoothDual_eq_bot_iff [IsSmooth ρ] (hB : IsInvarian
   let e := LinearEquiv.ofBijective hB.toSmoothDual hbij
   let E : Dual R V ≃ₗ⋆[R] Dual R ρ.dual.smoothVectors.toSubmodule :=
     e.arrowCongr (starLinearEquiv R)
-  have hE (ℓ : Dual R V) (v : V) : E ℓ (hB.toSmoothDual v) = star (ℓ v) := by
-    simp [E, e, LinearEquiv.ofBijective_symm_apply_apply]
+  have hE (ℓ : Dual R V) (v : V) : E ℓ (e v) = star (ℓ v) := by simp [E]
+  have hρ (h : H) (v : V) : (ρ.smoothDual.comp φ) h (e v) = e ((ρ.comp φ) h v) := by
+    simp only [e, LinearEquiv.ofBijective_apply, MonoidHom.comp_apply, hB.toSmoothDual_equivariant]
+  have hχ' (h : H) : (((χ' h)⁻¹ : Rˣ) : R) = star (((χ h)⁻¹ : Rˣ) : R) := by
+    rw [← Units.coe_star, star_inv, Units.ext ((Units.coe_star _).trans (hχ h))]
   rw [Submodule.eq_bot_iff, Submodule.eq_bot_iff, E.surjective.forall]
   refine forall_congr' fun ℓ ↦ imp_congr ?_ E.map_eq_zero_iff
   rw [mem_charEigenspace_dual_iff (V := ρ.dual.smoothVectors.toSubmodule),
     mem_charEigenspace_dual_iff]
   refine forall_congr' fun h ↦ e.surjective.forall.trans (forall_congr' fun v ↦ ?_)
-  have hχ' : star (χ h) = χ' h := Units.ext (by rw [Units.coe_star, hχ])
-  rw [LinearEquiv.ofBijective_apply, MonoidHom.comp_apply, ← hB.toSmoothDual_equivariant, hE, hE,
-    ← hχ', ← star_inv, Units.coe_star, ← star_mul', star_inj, MonoidHom.comp_apply]
+  rw [hρ, hE, hE, hχ', ← star_mul', star_inj]
 
 end CommRing
 
