@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Schensted.Descent
+public import TauCeti.Data.List.MaxUnionLength
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic
+import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Complement
 
 /-!
@@ -51,6 +53,9 @@ statements below place them in `Λ_R ⊗ Λ_R` and are equalities in `QSym_R ⊗
 * `TauCeti.map_toQuasisymmetricFunction_id_map_lof_stableCauchy`: `(ι ⊗ id)(C_n) = ∑_α F_α ⊗ r_α`.
 * `TauCeti.map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner_ribbonSchur`:
   `(ι ⊗ ι)(C_n) = ∑_(α, β) ⟨r_α, r_β⟩ F_α ⊗ F_β`.
+* `Nat.sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_maxUnionLength`: the Cauchy
+  expansion restricted to permutations with given longest increasing and decreasing
+  subsequence lengths.
 
 ## References
 
@@ -59,6 +64,7 @@ statements below place them in `Λ_R ⊗ Λ_R` and are equalities in `QSym_R ⊗
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.23: Theorem 7.23.2 (the sums over
   permutations), Corollary 7.23.5 (the expansion with ribbon Schur functions) and Corollary 7.23.7
   (the expansion with their inner products).
+  Proposition 7.23.20 supplies the tableau descent-set refinement.
 * C. Defant, *Enumerative Combinatorics* (AxiomMath/EnumerativeCombinatorics, Apache-2.0), at commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, where the same identities are proved for formal power
   series in two alphabets. All names are in the namespace `EnumerativeCombinatorics`. In
@@ -68,6 +74,9 @@ statements below place them in `Λ_R ⊗ Λ_R` and are equalities in `QSym_R ⊗
   `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/BorderStripSchur.lean`:
   `sum_schurFun_mul_schurFun_eq_sum_fundamentalQSym_mul_skewSchurFun_borderStrip` and
   `sum_schurFun_mul_schurFun_eq_sum_hallInner_borderStrip`, the last one over `ℚ`.
+  In `EnumerativeCombinatorics/YoungTableau/Schensted.lean`, the restricted-shape sum in
+  `sum_card_descentSet_fundamentalQSym_eq_sum_schurFun` gives the corresponding expansion
+  before passage to the stable quasisymmetric tensor product.
 -/
 
 public section
@@ -102,6 +111,36 @@ theorem _root_.Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self (
           (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n T))]
   simp only [μ.toQuasisymmetricFunction_of_stableSchur, tmul_sum, sum_tmul]
   exact sum_comm
+
+/-- **The Cauchy expansion refined by longest subsequences**: for lengths `p` and `q`, the image
+under `ι ⊗ ι` of `∑ s_λ ⊗ s_λ` over the partitions `λ` of `n` with first row `p` and first column
+`q` is the sum of `F_(comp σ⁻¹) ⊗ F_(comp σ)` over permutations `σ` of `Fin n` whose longest
+increasing and decreasing subsequences have those lengths. Here `comp σ` is the composition of
+`n` with descent set `Des(σ)`. The coefficients lie in a commutative semiring `R`. Since the letters
+of a permutation are distinct, the weakly increasing filter measures the strictly increasing
+length. -/
+theorem _root_.Nat.sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_maxUnionLength
+    (n p q : ℕ) :
+    ∑ μ : n.Partition with
+        (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+          (YoungDiagram.ofPartition μ).colLen 0 = q,
+      toQuasisymmetricFunction R (DirectSum.of _ n (stableSchur R μ)) ⊗ₜ[R]
+        toQuasisymmetricFunction R (DirectSum.of _ n (stableSchur R μ)) =
+      ∑ σ : Equiv.Perm (Fin n) with
+          (List.ofFn (σ : Equiv.Perm (Fin n))).maxUnionLength (· ≤ ·) 1 = p ∧
+            (List.ofFn ⇑σ).maxUnionLength (· > ·) 1 = q,
+        DirectSum.of _ n (stableFundamentalQuasisymmetric R
+            (Composition.ofDescentSet n (descentSet ⇑σ⁻¹))) ⊗ₜ[R]
+          DirectSum.of _ n (stableFundamentalQuasisymmetric R
+            (Composition.ofDescentSet n (descentSet σ))) := by
+  classical
+  simp only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
+    sum_range_one, ← Equiv.Perm.ofPartition_rsk_apply]
+  simp_rw [Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self]
+  rw [Finset.sum_fiberwise_eq_sum_filter]
+  congr 1
+  ext σ
+  simp only [mem_filter, mem_univ, true_and]
 
 end CommSemiring
 
