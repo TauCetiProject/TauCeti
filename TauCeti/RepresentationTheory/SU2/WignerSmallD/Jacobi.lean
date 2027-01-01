@@ -212,4 +212,27 @@ theorem wignerSmallD_eq_ferrers_neg {l n : ℕ} (hn : n ≤ l) (β : ℝ) :
     wignerSmallD_eq_ferrers, neg_one_pow_add_eq_sub (Nat.sub_le l n), Nat.sub_sub_self hn]
   ring
 
+/-- Reflecting the first index about the central index changes the sign of the central column of
+Wigner's small `d`-function by `(-1) ^ (i + l)`. -/
+theorem wignerSmallD_two_mul_sub (l i : ℕ) (hi : i ≤ 2 * l) (β : ℝ) :
+    wignerSmallD (2 * l) (2 * l - i) l β =
+      (-1) ^ (i + l) * wignerSmallD (2 * l) i l β := by
+  rcases le_or_gt l i with h | h
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h
+    have hn : n ≤ l := by omega
+    have hs : (-1 : ℝ) ^ (l + n + l) = (-1) ^ n := by
+      rw [show l + n + l = n + 2 * l by omega, neg_one_pow_add_two_mul]
+    rw [show 2 * l - (l + n) = l - n by omega, wignerSmallD_eq_ferrers_neg hn,
+      wignerSmallD_eq_ferrers, hs]
+    ring
+  · obtain ⟨n, hn, rfl⟩ : ∃ n, n ≤ l ∧ i = l - n := ⟨l - i, by omega, by omega⟩
+    have hs : (-1 : ℝ) ^ (l - n + l) = (-1) ^ n := by
+      rw [show l - n + l = n + 2 * (l - n) by omega, neg_one_pow_add_two_mul]
+    rw [show 2 * l - (l - n) = l + n by omega, wignerSmallD_eq_ferrers_neg hn,
+      wignerSmallD_eq_ferrers, hs]
+    have hc : ((-1 : ℝ) ^ n) * (-1) ^ n = 1 := neg_one_pow_mul_neg_one_pow _
+    linear_combination
+      -(Real.sqrt ((l - n).factorial / (l + n).factorial) * Real.sin β ^ n *
+        ((derivative^[n]) (jacobi (0 : ℝ) 0 l)).eval (Real.cos β)) * hc
+
 end TauCeti.SU2
