@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -179,9 +180,11 @@ theorem exists_monic_forall_eventually_aeval_funLeft_mul_eq_zero {P P' : k[X]} (
   have hI (f : α → k) : f ∈ RingHom.ker (Germ.coeRingHom (R := k) l) ↔ ∀ᶠ x in l, f x = 0 := by
     rw [RingHom.mem_ker, Germ.coe_coeRingHom, ← Germ.coe_zero, Germ.coe_eq, EventuallyEq]
     simp only [Pi.zero_apply]
-  let σ : (α → k) →ₐ[k] (α → k) :=
-    .ofLinearMap (LinearMap.funLeft k k T) (by ext; simp) fun _ _ ↦ by ext; simp
-  have hσ : σ.toLinearMap = LinearMap.funLeft k k T := AlgHom.toLinearMap_ofLinearMap _ _ _
+  let σ : (α → k) →ₐ[k] (α → k) := TauCeti.AlgHom.funLeft k (fun _ ↦ k) T
+  have hσ : σ.toLinearMap = LinearMap.funLeft k k T := by
+    refine LinearMap.ext fun f ↦ ?_
+    ext x
+    rw [AlgHom.toLinearMap_apply, TauCeti.AlgHom.funLeft_apply, LinearMap.funLeft_apply]
   rw [← hσ] at hf hf' ⊢
   refine (hI _).1 (h σ (fun f hf ↦ ?_) ((hI _).2 hf) ((hI _).2 hf'))
   rw [Ideal.mem_comap, hI, RingHom.coe_coe, ← AlgHom.toLinearMap_apply, hσ]

@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.NumberTheory.LocalField.Haar.UpperUnitriangularQuotient
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Instances.Matrix
 
@@ -49,14 +50,14 @@ measure of the cells is needed.
 
 ## Main definitions
 
-* `TauCeti.UpperUnitriangularQuotient.gap e k`: the difference `eₖ - eₖ₊₁`.
-* `TauCeti.UpperUnitriangularQuotient.gapFilter π k l`: the filter on `GLₘ₊₁(F)` which expresses
-  that `eₖ - eₖ₊₁` is large, or small.
+* `TauCeti.UpperUnitriangularQuotient.iwasawaGap e k`: the difference `eₖ - eₖ₊₁`.
+* `TauCeti.UpperUnitriangularQuotient.iwasawaGapFilter π k l`: the filter on `GLₘ₊₁(F)` which
+  expresses that `eₖ - eₖ₊₁` is large, or small.
 
 ## Main results
 
-* `TauCeti.UpperUnitriangularQuotient.exists_forall_integral_aeval_funLeft_minusculeDiag`: the
-  effect of a polynomial in `S_k` on the integral.
+* `TauCeti.UpperUnitriangularQuotient.exists_forall_integral_aeval_funLeft_minusculeDiag_mul_eq`:
+  the effect of a polynomial in `S_k` on the integral.
 * `TauCeti.UpperUnitriangularQuotient.exists_forall_integral_mul_absDet_cpow_mul_eval_eq`:
   rationality, with a uniform denominator.
 
@@ -82,34 +83,36 @@ variable {m : ℕ}
 /-- The difference `eₖ - eₖ₊₁` of consecutive exponents, where `eₘ₊₁ = 0`, so that the last
 difference is `eₘ`. In `TauCeti.exponentGap`, which has the opposite sign, the last entry of `e`
 does not occur on its own. -/
-def gap (e : Fin (m + 1) → ℤ) (k : Fin (m + 1)) : ℤ :=
+def iwasawaGap (e : Fin (m + 1) → ℤ) (k : Fin (m + 1)) : ℤ :=
   e k - if h : (k : ℕ) + 1 < m + 1 then e ⟨k + 1, h⟩ else 0
 
-theorem gap_def (e : Fin (m + 1) → ℤ) (k : Fin (m + 1)) :
-    gap e k = e k - if h : (k : ℕ) + 1 < m + 1 then e ⟨k + 1, h⟩ else 0 := (rfl)
+theorem iwasawaGap_def (e : Fin (m + 1) → ℤ) (k : Fin (m + 1)) :
+    iwasawaGap e k = e k - if h : (k : ℕ) + 1 < m + 1 then e ⟨k + 1, h⟩ else 0 := (rfl)
 
 @[simp]
-theorem gap_last (e : Fin (m + 1) → ℤ) : gap e (Fin.last m) = e (Fin.last m) := by simp [gap]
+theorem iwasawaGap_last (e : Fin (m + 1) → ℤ) : iwasawaGap e (Fin.last m) = e (Fin.last m) := by
+  simp [iwasawaGap]
 
 @[simp]
-theorem gap_castSucc (e : Fin (m + 1) → ℤ) (i : Fin m) :
-    gap e i.castSucc = e i.castSucc - e i.succ := by
-  simp [gap, Fin.succ]
+theorem iwasawaGap_castSucc (e : Fin (m + 1) → ℤ) (i : Fin m) :
+    iwasawaGap e i.castSucc = e i.castSucc - e i.succ := by
+  simp [iwasawaGap, Fin.succ]
 
 /-- Adding `1` to the exponents up to `j` adds `1` to the difference at `j` only. -/
-theorem gap_add_ite (e : Fin (m + 1) → ℤ) (j k : Fin (m + 1)) :
-    gap (fun i ↦ e i + if (i : ℕ) < j + 1 then 1 else 0) k = gap e k + if k = j then 1 else 0 := by
-  simp only [gap, Fin.ext_iff]
+theorem iwasawaGap_add_ite (e : Fin (m + 1) → ℤ) (j k : Fin (m + 1)) :
+    iwasawaGap (fun i ↦ e i + if (i : ℕ) < j + 1 then 1 else 0) k =
+      iwasawaGap e k + if k = j then 1 else 0 := by
+  simp only [iwasawaGap, Fin.ext_iff]
   split_ifs <;> lia
 
 /-- The exponents are determined by their consecutive differences. -/
-theorem gap_injective : Function.Injective (gap (m := m)) := by
+theorem iwasawaGap_injective : Function.Injective (iwasawaGap (m := m)) := by
   refine fun e e' h ↦ funext fun i ↦ ?_
   induction i using Fin.reverseInduction with
-  | last => simpa only [gap_last] using congrFun h (Fin.last m)
+  | last => simpa only [iwasawaGap_last] using congrFun h (Fin.last m)
   | cast i ih =>
     have := congrFun h i.castSucc
-    rw [gap_castSucc, gap_castSucc, ih] at this
+    rw [iwasawaGap_castSucc, iwasawaGap_castSucc, ih] at this
     exact sub_left_injective this
 
 variable {F : Type*} [Field F] [ValuativeRel F]
@@ -117,54 +120,55 @@ variable {F : Type*} [Field F] [ValuativeRel F]
 /-- The filter on `GLₘ₊₁(F)` along which the matrix is of the form `diag(π ^ e) κ`, for
 `κ ∈ GLₘ₊₁(𝒪[F])`, with `eₖ - eₖ₊₁` tending along the filter `l` of `ℤ`. For `l = atTop` a property
 holds eventually if it holds for all such matrices with `eₖ - eₖ₊₁` large. -/
-def gapFilter (π : Fˣ) (k : Fin (m + 1)) (l : Filter ℤ) : Filter (GL (Fin (m + 1)) F) :=
+def iwasawaGapFilter (π : Fˣ) (k : Fin (m + 1)) (l : Filter ℤ) : Filter (GL (Fin (m + 1)) F) :=
   Filter.map (fun p : (Fin (m + 1) → ℤ) × integralGL 𝒪[F] F (Fin (m + 1)) ↦
-    GeneralLinearGroup.diagonal (fun i ↦ π ^ p.1 i) * p.2) (comap (fun p ↦ gap p.1 k) l)
+    GeneralLinearGroup.diagonal (fun i ↦ π ^ p.1 i) * p.2) (comap (fun p ↦ iwasawaGap p.1 k) l)
 
-theorem eventually_gapFilter_iff {π : Fˣ} {k : Fin (m + 1)} {l : Filter ℤ}
+theorem eventually_iwasawaGapFilter_iff {π : Fˣ} {k : Fin (m + 1)} {l : Filter ℤ}
     {p : GL (Fin (m + 1)) F → Prop} :
-    (∀ᶠ g in gapFilter π k l, p g) ↔ ∀ᶠ x in l, ∀ e, gap e k = x →
+    (∀ᶠ g in iwasawaGapFilter π k l, p g) ↔ ∀ᶠ x in l, ∀ e, iwasawaGap e k = x →
       ∀ κ ∈ integralGL 𝒪[F] F (Fin (m + 1)),
         p (GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) * κ) := by
-  simp only [gapFilter, eventually_map, eventually_comap, Prod.forall, Subtype.forall]
+  simp only [iwasawaGapFilter, eventually_map, eventually_comap, Prod.forall, Subtype.forall]
   exact eventually_congr <| .of_forall fun x ↦
     ⟨fun h e he κ hκ ↦ h e κ hκ he, fun h e κ hκ he ↦ h e he κ hκ⟩
 
-/-- A property holds eventually along `gapFilter π k atTop` if it holds when `eₖ - eₖ₊₁` is large.
--/
-theorem eventually_gapFilter_atTop_iff {π : Fˣ} {k : Fin (m + 1)}
+/-- A property holds eventually along `iwasawaGapFilter π k atTop` if it holds when `eₖ - eₖ₊₁` is
+large. -/
+theorem eventually_iwasawaGapFilter_atTop_iff {π : Fˣ} {k : Fin (m + 1)}
     {p : GL (Fin (m + 1)) F → Prop} :
-    (∀ᶠ g in gapFilter π k atTop, p g) ↔ ∃ c : ℤ, ∀ e, c ≤ gap e k →
+    (∀ᶠ g in iwasawaGapFilter π k atTop, p g) ↔ ∃ c : ℤ, ∀ e, c ≤ iwasawaGap e k →
       ∀ κ ∈ integralGL 𝒪[F] F (Fin (m + 1)),
         p (GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) * κ) := by
-  rw [eventually_gapFilter_iff, eventually_atTop]
+  rw [eventually_iwasawaGapFilter_iff, eventually_atTop]
   exact exists_congr fun c ↦ ⟨fun h e he ↦ h _ he e rfl, fun h x hx e he ↦ h e (he ▸ hx)⟩
 
-/-- A property holds eventually along `gapFilter π k atBot` if it holds when `eₖ - eₖ₊₁` is small.
--/
-theorem eventually_gapFilter_atBot_iff {π : Fˣ} {k : Fin (m + 1)}
+/-- A property holds eventually along `iwasawaGapFilter π k atBot` if it holds when `eₖ - eₖ₊₁` is
+small. -/
+theorem eventually_iwasawaGapFilter_atBot_iff {π : Fˣ} {k : Fin (m + 1)}
     {p : GL (Fin (m + 1)) F → Prop} :
-    (∀ᶠ g in gapFilter π k atBot, p g) ↔ ∃ c : ℤ, ∀ e, gap e k ≤ c →
+    (∀ᶠ g in iwasawaGapFilter π k atBot, p g) ↔ ∃ c : ℤ, ∀ e, iwasawaGap e k ≤ c →
       ∀ κ ∈ integralGL 𝒪[F] F (Fin (m + 1)),
         p (GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) * κ) := by
-  rw [eventually_gapFilter_iff, eventually_atBot]
+  rw [eventually_iwasawaGapFilter_iff, eventually_atBot]
   exact exists_congr fun c ↦ ⟨fun h e he ↦ h _ he e rfl, fun h x hx e he ↦ h e (he ▸ hx)⟩
 
 /-- Left multiplication by `diag(π, …, π, 1, …, 1)` adds `1` to one of the differences `eₖ - eₖ₊₁`
-and does not change the others, so it preserves the filters `gapFilter π k atTop` and
-`gapFilter π k atBot`. -/
-theorem tendsto_minusculeDiag_mul_gapFilter (π : Fˣ) (j k : Fin (m + 1)) {l : Filter ℤ}
+and does not change the others, so it preserves the filters `iwasawaGapFilter π k atTop` and
+`iwasawaGapFilter π k atBot`. -/
+theorem tendsto_minusculeDiag_mul_iwasawaGapFilter (π : Fˣ) (j k : Fin (m + 1)) {l : Filter ℤ}
     (hl : Tendsto (· + 1) l l) :
-    Tendsto (minusculeDiag π (m + 1) (j + 1) * ·) (gapFilter π k l) (gapFilter π k l) := by
+    Tendsto (minusculeDiag π (m + 1) (j + 1) * ·) (iwasawaGapFilter π k l)
+      (iwasawaGapFilter π k l) := by
   refine tendsto_iff_eventually.2 fun p hp ↦ ?_
-  rw [eventually_gapFilter_iff] at hp ⊢
+  rw [eventually_iwasawaGapFilter_iff] at hp ⊢
   have hl' : Tendsto (· + if k = j then (1 : ℤ) else 0) l l := by
     split_ifs
     · exact hl
     · simpa using! tendsto_id
   filter_upwards [hl'.eventually hp] with x hx e he κ hκ
   rw [← mul_assoc, minusculeDiag_mul_diagonal_zpow]
-  exact hx _ (by rw [gap_add_ite, he]) κ hκ
+  exact hx _ (by rw [iwasawaGap_add_ite, he]) κ hκ
 
 /-! ### Translations under the integral -/
 
@@ -173,8 +177,9 @@ variable [TopologicalSpace F] [IsNonarchimedeanLocalField F]
 /-- **The left translation by `diag(π, …, π, 1, …, 1)` under the integral.** It acts on the
 integrals `∫ f |det| ^ s` over `N \ GLₘ₊₁(F)` as the scalar `c q ^ ((k + 1) s)`, for a constant
 `c ≠ 0`. So a polynomial `Q` in this translation acts as `Q(c q ^ ((k + 1) s))`. -/
-theorem exists_forall_integral_aeval_funLeft_minusculeDiag [MeasurableSpace (GL (Fin (m + 1)) F)]
-    [BorelSpace (GL (Fin (m + 1)) F)] {π : Fˣ} (hπ : IsUniformizer F π)
+theorem exists_forall_integral_aeval_funLeft_minusculeDiag_mul_eq
+    [MeasurableSpace (GL (Fin (m + 1)) F)] [BorelSpace (GL (Fin (m + 1)) F)]
+    {π : Fˣ} (hπ : IsUniformizer F π)
     (ν : Measure (UpperUnitriangularQuotient (Fin (m + 1)) F)) [IsFiniteMeasureOnCompacts ν]
     [SMulInvariantMeasure (GL (Fin (m + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (m + 1)) F) ν]
     (k : Fin (m + 1)) :
@@ -219,14 +224,14 @@ private theorem exists_forall_exists_integral_eq_prod_mul [MeasurableSpace (GL (
     ∃ c : Fin (m + 1) → ℂ, (∀ k, c k ≠ 0) ∧
       ∀ (Q : Fin (m + 1) → ℂ[X]) {f : GL (Fin (m + 1)) F → ℂ},
       (∀ (u : upperUnitriangularGroup (Fin (m + 1)) F) g, f (u * g) = f g) →
-      (∀ k, ∀ᶠ g in gapFilter π k atBot, f g = 0) →
-      (∀ k : Fin (m + 1), ∀ᶠ g in gapFilter π k atTop,
+      (∀ k, ∀ᶠ g in iwasawaGapFilter π k atBot, f g = 0) →
+      (∀ k : Fin (m + 1), ∀ᶠ g in iwasawaGapFilter π k atTop,
         aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * ·)) (Q k) f g = 0) →
       ∀ t : Finset (Fin (m + 1)), ∃ h : GL (Fin (m + 1)) F → ℂ,
         (∀ (u : upperUnitriangularGroup (Fin (m + 1)) F) g, h (u * g) = h g) ∧
-        (∀ k, ∀ᶠ g in gapFilter π k atBot, h g = 0) ∧
-        (∀ k ∈ t, ∀ᶠ g in gapFilter π k atTop, h g = 0) ∧
-        (∀ k : Fin (m + 1), ∀ᶠ g in gapFilter π k atTop,
+        (∀ k, ∀ᶠ g in iwasawaGapFilter π k atBot, h g = 0) ∧
+        (∀ k ∈ t, ∀ᶠ g in iwasawaGapFilter π k atTop, h g = 0) ∧
+        (∀ k : Fin (m + 1), ∀ᶠ g in iwasawaGapFilter π k atTop,
           aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * ·)) (Q k) h g = 0) ∧
         ∀ s : ℂ, Integrable (fun q : UpperUnitriangularQuotient (Fin (m + 1)) F ↦
             f q.out * ((absDet q.out : ℝ) : ℂ) ^ s) ν →
@@ -237,7 +242,7 @@ private theorem exists_forall_exists_integral_eq_prod_mul [MeasurableSpace (GL (
             (∏ k ∈ t, (Q k).eval (c k * (((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ((k : ℕ) + 1))⁻¹)) *
               ∫ q : UpperUnitriangularQuotient (Fin (m + 1)) F,
                 f q.out * ((absDet q.out : ℝ) : ℂ) ^ s ∂ν := by
-  choose c hc htr using exists_forall_integral_aeval_funLeft_minusculeDiag hπ ν
+  choose c hc htr using exists_forall_integral_aeval_funLeft_minusculeDiag_mul_eq hπ ν
   refine ⟨c, hc, fun Q f hf hbot htop t ↦ ?_⟩
   -- The operators commute and preserve the support conditions, so apply one after the other.
   induction t using Finset.cons_induction with
@@ -245,8 +250,8 @@ private theorem exists_forall_exists_integral_eq_prod_mul [MeasurableSpace (GL (
   | cons j t hj ih =>
     obtain ⟨h, h₁, h₂, h₃, h₄, h₅⟩ := ih
     have hT (l : Filter ℤ) (hl : Tendsto (· + 1) l l) (k) (p : ℂ[X]) {w : GL (Fin (m + 1)) F → ℂ}
-        (hw : ∀ᶠ g in gapFilter π k l, w g = 0) :=
-      eventually_aeval_funLeft_eq_zero (tendsto_minusculeDiag_mul_gapFilter π j k hl) p hw
+        (hw : ∀ᶠ g in iwasawaGapFilter π k l, w g = 0) :=
+      eventually_aeval_funLeft_eq_zero (tendsto_minusculeDiag_mul_iwasawaGapFilter π j k hl) p hw
     have htop1 : Tendsto (· + (1 : ℤ)) atTop atTop := tendsto_atTop_add_const_right _ _ tendsto_id
     have hbot1 : Tendsto (· + (1 : ℤ)) atBot atBot := tendsto_atBot_add_const_right _ _ tendsto_id
     refine ⟨aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (j + 1) * ·)) (Q j) h,
@@ -277,16 +282,16 @@ on finitely many cells of the Iwasawa decomposition. -/
 private theorem exists_finset_forall_notMem_iwasawaCell_eq_zero {π : Fˣ} (hπ : IsUniformizer F π)
     {h : GL (Fin (m + 1)) F → ℂ}
     (hh : ∀ (u : upperUnitriangularGroup (Fin (m + 1)) F) g, h (u * g) = h g)
-    (hbot : ∀ k, ∀ᶠ g in gapFilter π k atBot, h g = 0)
-    (htop : ∀ k, ∀ᶠ g in gapFilter π k atTop, h g = 0) :
+    (hbot : ∀ k, ∀ᶠ g in iwasawaGapFilter π k atBot, h g = 0)
+    (htop : ∀ k, ∀ᶠ g in iwasawaGapFilter π k atTop, h g = 0) :
     ∃ E : Finset (Fin (m + 1) → ℤ), ∀ q : UpperUnitriangularQuotient (Fin (m + 1)) F,
       q ∉ ⋃ e ∈ E, iwasawaCell π e → h q.out = 0 := by
-  simp only [eventually_gapFilter_atBot_iff] at hbot
-  simp only [eventually_gapFilter_atTop_iff] at htop
+  simp only [eventually_iwasawaGapFilter_atBot_iff] at hbot
+  simp only [eventually_iwasawaGapFilter_atTop_iff] at htop
   choose c hc using hbot
   choose d hd using htop
-  have hfin : {e : Fin (m + 1) → ℤ | gap e ∈ Set.Icc c d}.Finite :=
-    (Set.finite_Icc c d).preimage gap_injective.injOn
+  have hfin : {e : Fin (m + 1) → ℤ | iwasawaGap e ∈ Set.Icc c d}.Finite :=
+    (Set.finite_Icc c d).preimage iwasawaGap_injective.injOn
   refine ⟨hfin.toFinset, fun q hq ↦ ?_⟩
   obtain ⟨e, he⟩ := Set.mem_iUnion.1 ((Set.ext_iff.1 (iUnion_iwasawaCell hπ) q).2 trivial)
   obtain ⟨κ, hκ, rfl⟩ := mem_iwasawaCell.1 he
@@ -309,8 +314,8 @@ private theorem exists_forall_integral_mul_absDet_cpow_mul_eq [MeasurableSpace (
     (ν : Measure (UpperUnitriangularQuotient (Fin (m + 1)) F))
     {h : GL (Fin (m + 1)) F → ℂ}
     (hh : ∀ (u : upperUnitriangularGroup (Fin (m + 1)) F) g, h (u * g) = h g)
-    (hbot : ∀ k, ∀ᶠ g in gapFilter π k atBot, h g = 0)
-    (htop : ∀ k, ∀ᶠ g in gapFilter π k atTop, h g = 0) :
+    (hbot : ∀ k, ∀ᶠ g in iwasawaGapFilter π k atBot, h g = 0)
+    (htop : ∀ k, ∀ᶠ g in iwasawaGapFilter π k atTop, h g = 0) :
     ∃ (R : ℂ[X]) (M : ℕ), ∀ s : ℂ,
       Integrable (fun q : UpperUnitriangularQuotient (Fin (m + 1)) F ↦
         h q.out * ((absDet q.out : ℝ) : ℂ) ^ s) ν →
@@ -361,8 +366,8 @@ theorem exists_forall_integral_mul_absDet_cpow_mul_eval_eq [MeasurableSpace (GL 
     {Q : Fin (m + 1) → ℂ[X]} (hQ : ∀ k, (Q k).Monic) :
     ∃ P : ℂ[X], P.eval 0 = 1 ∧ ∀ f : GL (Fin (m + 1)) F → ℂ,
       (∀ (u : upperUnitriangularGroup (Fin (m + 1)) F) g, f (u * g) = f g) →
-      (∀ k, ∀ᶠ g in gapFilter π k atBot, f g = 0) →
-      (∀ k : Fin (m + 1), ∀ᶠ g in gapFilter π k atTop,
+      (∀ k, ∀ᶠ g in iwasawaGapFilter π k atBot, f g = 0) →
+      (∀ k : Fin (m + 1), ∀ᶠ g in iwasawaGapFilter π k atTop,
         aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * ·)) (Q k) f g = 0) →
       ∃ (R : ℂ[X]) (N : ℕ), ∀ s : ℂ,
         Integrable (fun q : UpperUnitriangularQuotient (Fin (m + 1)) F ↦

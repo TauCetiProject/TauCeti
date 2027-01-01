@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
@@ -126,11 +127,9 @@ theorem finite_asModule_toCoinvariants_unitriangularSubgroup [IsSmooth ρ]
         obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g⁻¹
         exact ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by
           simp only [← _root_.mul_inv_rev, ← h, inv_inv]⟩
-  refine finite_asModule_toCoinvariants_comp _ (eq_top_iff.2 fun p _ ↦ ?_)
-  rw [← ker_leviProjection]
-  refine Subgroup.mem_sup_of_normal_right.2 ⟨_, ⟨leviProjection b F p, rfl⟩, _, ?_,
-    mul_inv_cancel_left _ p⟩
-  rw [MonoidHom.mem_ker, map_mul, map_inv, leviProjection_inclusion, inv_mul_cancel]
+  refine finite_asModule_toCoinvariants_comp _ ?_
+  rw [← ker_leviProjection, sup_comm, MonoidHom.range_eq_map,
+    ← Subgroup.comap_eq_ker_sup_map_of_rightInverse ⊤ leviProjection_inclusion, Subgroup.comap_top]
 
 /-- **Central elements of the Levi subgroup are algebraic modulo `V(N)`.** Let `V` be a finitely
 generated admissible representation of `GL_m(F)` over an artinian ring `A` in which the pro-orders

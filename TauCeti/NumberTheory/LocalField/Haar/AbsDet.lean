@@ -24,8 +24,6 @@ powers are continuous.
 
 ## Main results
 
-* `TauCeti.natCard_residueField_cpow_ne_zero`: the complex powers of the order of the residue field
-  are not zero.
 * `Matrix.GeneralLinearGroup.absDet_eq_one_of_mem_integralGL`: `|det k| = 1` for `k ∈ GL_ι(𝒪[F])`.
 * `Matrix.GeneralLinearGroup.continuous_absDet_cpow`: `g ↦ |det g| ^ s` is continuous.
 * `Matrix.GeneralLinearGroup.absDet_diagonal_zpow_mul_cpow`: the values of `|det g| ^ s` on
@@ -38,11 +36,6 @@ public section
 
 open HeckeRing.GLn MeasureTheory TauCeti ValuativeRel
 open scoped NNReal
-
-/-- A complex power `q ^ s` of the order `q` of the residue field is not zero. -/
-theorem TauCeti.natCard_residueField_cpow_ne_zero (F : Type*) [Field F] [ValuativeRel F]
-    [TopologicalSpace F] [IsNonarchimedeanLocalField F] (s : ℂ) : (Nat.card 𝓀[F] : ℂ) ^ s ≠ 0 :=
-  Complex.cpow_ne_zero_iff.2 (.inl (Nat.cast_ne_zero.2 Nat.card_pos.ne'))
 
 namespace Matrix.GeneralLinearGroup
 
