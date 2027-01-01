@@ -141,7 +141,8 @@ theorem coeFn_dyadicBlockLp_ae_eq_tsum (j : ℕ) (c : (d → ℤ) → ℂ) :
     dyadicBlockLp hψ p j c =ᵐ[volume] fun x ↦
       ∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n x := by
   have hs := apply_eq_zero_of_notMem hψ j
-  rw [funext (tsum_ofReal_mul_mul_mFourier_eq_sum hs c)]
+  rw [funext (tsum_mul_mFourier_eq_sum (b := fun n ↦ (ψ j (latticePoint n) : ℂ) * c n)
+    fun n hn ↦ by simp [hs n hn])]
   exact coeFn_dyadicBlockLp hψ hs c
 
 /-- The Fourier coefficients of the block `ψⱼ(D) c` are `ψⱼ(n) c(n)`. -/

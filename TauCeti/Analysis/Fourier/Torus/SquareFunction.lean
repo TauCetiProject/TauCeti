@@ -549,11 +549,13 @@ private theorem exists_eLpNorm_sum_block_sq_rpow_le (hψ : IsDyadicFamily ψ) (h
   have hlim (j : ℕ) (z : UnitAddTorus d) :
       Tendsto (fun k ↦ ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g k) n * mFourier n z)
         atTop (𝓝 (∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff f n * mFourier n z)) := by
-    have hs : ∀ n ∉ (hfin j).toFinset, ψ j (latticePoint n) = 0 := by simp
+    have hs (c : (d → ℤ) → ℂ) : ∀ n ∉ (hfin j).toFinset, (ψ j (latticePoint n) : ℂ) * c n = 0 :=
+      fun n hn ↦ by simp_all
     have hcoeff (n : d → ℤ) :
         Tendsto (fun k ↦ mFourierCoeff (g k) n) atTop (𝓝 (mFourierCoeff f n)) := by
       simpa [Function.comp_def] using ((mFourierCoeffCLM p n).continuous.tendsto f).comp hgf
-    simp only [tsum_ofReal_mul_mul_mFourier_eq_sum hs]
+    rw [funext fun k ↦ tsum_mul_mFourier_eq_sum (hs (mFourierCoeff (g k))) z,
+      tsum_mul_mFourier_eq_sum (hs (mFourierCoeff f)) z]
     exact tendsto_finsetSum _ fun n _ ↦ ((hcoeff n).const_mul _).mul_const _
   refine (eLpNorm_le_liminf_eLpNorm_of_ae_tendsto (fun k ↦ ?_) (.of_forall fun z ↦
     ((ENNReal.continuous_rpow_const (y := 2⁻¹)).tendsto _).comp (tendsto_finsetSum _ fun j _ ↦
