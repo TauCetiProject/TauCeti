@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.DilatedSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
-import TauCeti.Analysis.Distribution.TemperedDistribution.LowPass
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum
 import TauCeti.Analysis.Normed.Group.Pointwise
@@ -38,14 +39,13 @@ cutoff function equal to `1` on the unit ball and supported in the ball of radiu
 frequencies of the product only involve the frequencies of `χ (2^{-m} D) f` close to the sphere of
 radius `2^m R`, where the smooth symbol `χ (2^{-m} ·)` vanishes to infinite order. The splitting of
 `χ (2^{-m} D) f` near this sphere is
-`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_add_and_norm_le`, and the decay of the
+`TemperedDistribution.exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le`, and the decay of the
 blocks follows from it by
 `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add`.
 
-For the dyadic partition of a cutoff function, and in particular for the Littlewood–Paley blocks
-`Δⱼ` of a bump function `φ` with `φ.rOut ≤ 2^N φ.rIn`, this bounds the blocks of the terms of the
-paraproducts `∑ⱼ S_{j-N} u · Δⱼ v` and `∑ⱼ Δⱼ u · S_{j-N} v`; see
-`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition`.
+The corresponding statement for the terms `S_{j-N} u · Δⱼ v` of the paraproducts of an arbitrary
+smooth dyadic partition, whose low-frequency cut-offs `S_m` need not be the dilates of one symbol,
+is `TauCeti.IsDyadicPartition.exists_littlewoodPaleyBlock_lowPass_smul_eq_and_norm_le`.
 
 ## References
 
@@ -108,8 +108,9 @@ private theorem exists_littlewoodPaleyBlock_apply_eq_and_norm_le {G H : Type*}
           ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - (m + N + 1 : ℕ)|)) * (‖f‖ * ‖g‖) := by
   obtain ⟨C₀, hC₀, h₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add (F := F) φ
     (show 0 < a / 4 by linarith) (|R| + b) M
-  obtain ⟨C₁, -, h₁⟩ :=
-    exists_fourierMultiplierCLM_inv_smul_eq_add_and_norm_le (F := G) χ hχ M
+  obtain ⟨C', s, -, h₁⟩ :=
+    exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le (E := E) (F := G) M
+  set C₁ := C' * s.sup (schwartzSeminormFamily ℝ E ℂ) χ
   set A := ∫ x, ‖𝓕⁻ (χ : E → ℂ) x‖
   refine ⟨C₀ * max A C₁, by positivity,
     fun {p₁ p₂ r} _ _ _ B hadd hle hspec m {f S g} hS hg k ↦ ?_⟩
@@ -138,7 +139,8 @@ private theorem exists_littlewoodPaleyBlock_apply_eq_and_norm_le {G H : Type*}
       ∃ y z : Lp F r (volume : Measure E), B S g = y + z ∧
         ‖y‖ ≤ t ^ M * (max A C₁ * (‖f‖ * ‖g‖)) ∧
         IsVanishingOn (𝓕 (z : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ (m + N + 1) * (a / 4 * t))) := by
-    obtain ⟨y, z, hyz, hy, hz⟩ := h₁ hm f t ht ht'
+    obtain ⟨y, z, hyz, hy, hz⟩ := h₁ χ hχ hm f t ht ht'
+    rw [SchwartzMap.coe_dilate] at hyz
     have hSyz : S = y + z := Lp.toTemperedDistribution_injective (hS.symm.trans hyz)
     refine ⟨B y g, B z g, by rw [hSyz, hadd], (hle _ _).trans ?_, ?_⟩
     · calc ‖y‖ * ‖g‖ ≤ max A C₁ * t ^ M * ‖f‖ * ‖g‖ := by

@@ -10,6 +10,8 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
+import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Lp.Shift
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -44,7 +46,8 @@ itself is bounded uniformly in `m` when `u` is an `Lᵖ` function (in particular
   `TauCeti.BesovSpace.tendsto_lowPass`, `TauCeti.BesovSpace.tendsto_lowPass_of_toDistr_eq`,
   `TauCeti.BesovSpace.norm_lowPass_le_of_neg`, and
   `TauCeti.BesovSpace.exists_lp_lowPass_sub_le_of_neg`: the size and convergence of the
-  low-frequency cut-offs.
+  low-frequency cut-offs, with `TauCeti.BesovSpace.exists_lp_lowPass_add_le_of_neg` for the
+  cut-offs shifted to higher frequency.
 * `TauCeti.BesovSpace.exists_lipschitzWith_lowPass_ofLpCLM`: the low-frequency cut-offs of a
   bounded `K`-Lipschitz function are Lipschitz, with a constant `A K` independent of the cut-off.
 
@@ -293,5 +296,33 @@ theorem exists_lp_lowPass_sub_le_of_neg [Fact (1 ≤ q)] (hs : s < 0) (N : ℕ)
   refine ⟨a, fun j ↦ ?_, by rwa [u.norm_weightedBlockNorms] at han⟩
   rw [lowPass_eq_sum]
   exact ha (fun k ↦ (u.weightedBlockNorms_apply k).ge) N j
+
+/-- **Weighted `ℓ^q` bound for the low-frequency cut-offs at negative regularity, shifted to higher
+frequency.** For `s < 0` and `L : ℕ` there is `C ≥ 0`, depending only on `s` and `L`, such that, for
+`u ∈ B^s_{p,q}`, the sequence `2^{s j} ‖S_{j + L} u‖_p` is bounded by an `ℓ^q` sequence of norm at
+most `C ‖u‖`. -/
+theorem exists_lp_lowPass_add_le_of_neg (hs : s < 0) (L : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {φ : ContDiffBump (0 : E)} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+      (u : BesovSpace F φ s p q), ∃ a : lp (fun _ : ℕ ↦ ℝ) q,
+        (∀ j : ℕ, 2 ^ (s * j) * ‖u.lowPass (j + L)‖ ≤ a j) ∧ ‖a‖ ≤ C * ‖u‖ := by
+  have hden : 0 ≤ ((2 : ℝ) ^ (-s) - 1)⁻¹ :=
+    inv_nonneg.2 (sub_nonneg.2 (Real.one_lt_rpow one_lt_two (neg_pos.2 hs)).le)
+  refine ⟨2 ^ (-s * L) * (2 ^ (-s) - 1)⁻¹, by positivity, fun {φ p q} _ _ u ↦ ?_⟩
+  obtain ⟨a₀, ha₀, han⟩ := exists_lp_lowPass_sub_le_of_neg hs 0 u
+  simp only [Nat.sub_zero] at ha₀
+  -- The bound for `S_{j + L} u` is the bound for `S_j u` read `L` places later.
+  refine ⟨(2 : ℝ) ^ (-s * L) • (lp.leftShift ℝ ℝ q ^ L) a₀, fun j ↦ ?_, ?_⟩
+  · rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.leftShift_pow_apply]
+    calc 2 ^ (s * j) * ‖u.lowPass (j + L)‖
+        = 2 ^ (-s * L) * (2 ^ (s * (j + L : ℕ)) * ‖u.lowPass (j + L)‖) := by
+          rw [← mul_assoc, ← Real.rpow_add two_pos]
+          push_cast
+          ring_nf
+      _ ≤ 2 ^ (-s * L) * a₀ (j + L) := by
+          gcongr
+          exact ha₀ _
+  · rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_assoc]
+    gcongr
+    exact (lp.norm_le_of_forall_eq_nat_add L (lp.leftShift_pow_apply ℝ ℝ q L a₀)).trans han
 
 end TauCeti.BesovSpace

@@ -120,6 +120,16 @@ theorem memLp_top_ofReal [MeasurableSpace E] [OpensMeasurableSpace E] (hψ : IsD
     (.of_forall fun ξ ↦ ?_)).ofReal
   simpa using hB j ξ
 
+/-- The closed supports of the pieces `ψᵢ`, `i ≤ n`, of a dyadic family lie in the closed ball of
+radius `2^n b`, for some `b ≥ 0` independent of `i` and `n`. -/
+theorem exists_nonneg_and_tsupport_subset_closedBall (hψ : IsDyadicFamily ψ) :
+    ∃ b : ℝ, 0 ≤ b ∧ ∀ i n : ℕ, i ≤ n → tsupport (ψ i) ⊆ closedBall 0 (2 ^ n * b) := by
+  obtain ⟨_, b, _, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  refine ⟨max b 0, le_max_right _ _, fun i n hin ↦
+    closure_minimal (fun ξ hξ ↦ mem_closedBall_zero_iff.2 ?_) isClosed_closedBall⟩
+  calc ‖ξ‖ ≤ 2 ^ i * max b 0 := (hab i ξ hξ).1.trans (by gcongr; exact le_max_left _ _)
+    _ ≤ 2 ^ n * max b 0 := by gcongr; exact one_le_two
+
 /-- On the closed support of the pieces of a dyadic family, `1 + ‖ξ‖ ^ 2` is comparable to
 `(2^j) ^ 2`, uniformly in `j`. -/
 theorem exists_le_one_add_norm_sq_and_one_add_norm_sq_le_of_mem_tsupport

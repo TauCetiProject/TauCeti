@@ -69,7 +69,11 @@ over `ℂ`.
 * `TemperedDistribution.fourierMultiplierCLM_eq_zero_of_isVanishingOn`: a multiplier whose symbol
   is supported in the set where `𝓕 u` vanishes annihilates `u`.
 * `TemperedDistribution.isVanishingOn_fourier_fourierMultiplierCLM`: the Fourier transform of a
-  multiplier vanishes wherever its symbol does.
+  multiplier vanishes wherever its symbol does, and so does that of a finite sum of multipliers
+  wherever all of their symbols do
+  (`TemperedDistribution.isVanishingOn_fourier_sum_fourierMultiplierCLM`), in particular outside
+  a set containing the supports of real symbols
+  (`TemperedDistribution.isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset`).
 * `TemperedDistribution.isVanishingOn_fourier_lineDerivOp`,
   `TemperedDistribution.isVanishingOn_fourier_iteratedLineDerivOp`,
   `TemperedDistribution.isVanishingOn_fourier_laplacian`: derivatives and the Laplacian preserve
@@ -295,6 +299,24 @@ theorem isVanishingOn_fourier_fourierMultiplierCLM {g : E → ℂ} {s : Set E}
     · simp [hg]
   rw [fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq, smulLeftCLM_apply_apply,
     h, map_zero]
+
+/-- **The spectrum of a finite sum of Fourier multipliers.** If the symbols `gᵢ`, `i ∈ t`, vanish on
+`s`, then the Fourier transform of `∑_{i ∈ t} gᵢ(D) u` vanishes on `s`. -/
+theorem isVanishingOn_fourier_sum_fourierMultiplierCLM {ι : Type*} {g : ι → E → ℂ}
+    {t : Finset ι} {s : Set E} (h : ∀ i ∈ t, ∀ ξ ∈ s, g i ξ = 0) (u : 𝓢'(E, F)) :
+    IsVanishingOn (𝓕 (∑ i ∈ t, fourierMultiplierCLM F (g i) u) : 𝓢'(E, F)) s := fun f hf ↦ by
+  rw [FourierTransform.fourier_sum, _root_.sum_apply]
+  exact Finset.sum_eq_zero fun i hi ↦ isVanishingOn_fourier_fourierMultiplierCLM (h i hi) u f hf
+
+/-- **The spectrum of a finite sum of Fourier multipliers with real symbols.** If the supports of
+the symbols `ψᵢ`, `i ∈ t`, lie in `K`, then the Fourier transform of `∑_{i ∈ t} ψᵢ(D) u` vanishes
+outside `K`. -/
+theorem isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset {ι : Type*}
+    {ψ : ι → E → ℝ} {t : Finset ι} {K : Set E} (h : ∀ i ∈ t, Function.support (ψ i) ⊆ K)
+    (u : 𝓢'(E, F)) :
+    IsVanishingOn (𝓕 (∑ i ∈ t, fourierMultiplierCLM F (fun ξ ↦ (ψ i ξ : ℂ)) u) : 𝓢'(E, F)) Kᶜ :=
+  isVanishingOn_fourier_sum_fourierMultiplierCLM (fun i hi ξ (hξ : ξ ∉ K) ↦
+    Complex.ofReal_eq_zero.2 (Function.notMem_support.1 fun h' ↦ hξ (h i hi h'))) u
 
 /-- **A multiplier equal to one near the spectrum is the identity.** If the Fourier transform of a
 tempered distribution `u` vanishes on `s`, and the symbol `g` of temperate growth equals one
