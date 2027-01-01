@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromAbove
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
 # Laplace functionals of random measures

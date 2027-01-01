@@ -22,7 +22,8 @@ extended-real functions. The reverse Fatou lemma has a form for integrals over s
 of a function of finite integral over measurable sets `s n` have limit superior at most its integral
 over `limsup s n`, the set of points lying in infinitely many `s n`. Another form of the reverse
 Fatou lemma bounds the integrals of products `w j * d j ^ m`, for a convergent weight `w j` and
-factors `d j` which are eventually below every number above `ρ`.
+factors `d j` which are eventually below every number above `ρ`. Reverse Fatou applied to measurable
+minorants gives continuity from above of the lower integral, with no measurability assumed.
 
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
@@ -59,6 +60,8 @@ measurability. Postcomposition with a Lipschitz map preserves `L¹` convergence 
   preserves `L¹` convergence.
 * `TauCeti.limsup_lintegral_le'`: the reverse Fatou lemma for almost everywhere measurable
   functions and a countably generated filter.
+* `MeasureTheory.lintegral_iInf_of_antitone`: the integral commutes with the infimum of a decreasing
+  sequence with finite initial integral, for functions that need not be measurable.
 * `TauCeti.limsup_lintegral_toENNReal_le`, `TauCeti.lintegral_toENNReal_liminf_le`: the reverse
   Fatou lemma and Fatou's lemma for the positive parts of extended-real functions.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie
@@ -291,6 +294,23 @@ theorem limsup_lintegral_le' {ι : Type*} {u : Filter ι} [u.IsCountablyGenerate
       limsup_lintegral_nat_le' g (fun n ↦ hf (v (n + N))) (fun n ↦ hN _ (N.le_add_left n)) h_fin
     _ ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ :=
       lintegral_mono fun x ↦ (hvu.comp hshift).limsup_comp_le_limsup (u := fun i ↦ f i x)
+
+/-- The lower integral commutes with the infimum of a decreasing sequence with finite
+initial integral, without measurability assumptions. -/
+theorem _root_.MeasureTheory.lintegral_iInf_of_antitone {F : ℕ → α → ℝ≥0∞} (hF : Antitone F)
+    (hfin : ∫⁻ x, F 0 x ∂μ ≠ ∞) :
+    ∫⁻ x, ⨅ n, F n x ∂μ = ⨅ n, ∫⁻ x, F n x ∂μ := by
+  refine le_antisymm (le_iInf_lintegral F) ?_
+  choose g hg hle heq using fun n ↦ exists_measurable_le_lintegral_eq μ (F n)
+  have hanti : Antitone (fun n ↦ ∫⁻ x, F n x ∂μ) := fun _ _ h ↦ lintegral_mono (hF h)
+  rw [← (tendsto_atTop_iInf hanti).limsup_eq]
+  simp_rw [heq]
+  refine (limsup_lintegral_le (F 0) hg
+    (fun n ↦ ae_of_all _ ((hle n).trans (hF (Nat.zero_le n)))) hfin).trans ?_
+  refine lintegral_mono fun x ↦ ?_
+  have hx : Antitone (fun n ↦ F n x) := fun _ _ h ↦ hF h x
+  rw [← (tendsto_atTop_iInf hx).limsup_eq]
+  exact limsup_le_limsup (Eventually.of_forall fun n ↦ hle n x)
 
 /-- **The reverse Fatou lemma for positive parts.** If the almost everywhere measurable functions
 `f i : α → EReal` are, eventually along a countably generated filter, bounded above by one function

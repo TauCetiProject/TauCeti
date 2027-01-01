@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
-import TauCeti.MeasureTheory.Integral.Bochner.ExpNeg
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.ParametricIntegral.Exponential
 
 /-!
-# Compound Poisson Laplace transform
+# Compound Poisson Laplace transform from a size-bias identity
 
 A size-bias identity determines the Laplace transform on a finite interval via an ODE
 with initial value one. The jump measure may have infinite mass but must have finite first moment.

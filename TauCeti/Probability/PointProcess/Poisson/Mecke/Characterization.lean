@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.ExpNegBounds
-import TauCeti.Probability.Moments.CompoundPoisson
+import TauCeti.Probability.Distributions.CompoundPoisson.SizeBias
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
 import TauCeti.Probability.PointProcess.Poisson.Mecke.Basic
