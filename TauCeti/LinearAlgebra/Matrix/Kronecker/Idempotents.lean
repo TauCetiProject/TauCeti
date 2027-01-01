@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.LocalRing.Defs
 
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -49,11 +50,9 @@ variable {R ι κ m n : Type*} [CommSemiring R] [Fintype ι] [Fintype κ] [Finty
 theorem IsIdempotentElem.kronecker {A : Type*} [NonUnitalCommSemiring A] {e : Matrix m m A}
     {f : Matrix n n A} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
     IsIdempotentElem (e ⊗ₖ f) := by
-  rw [IsIdempotentElem]
-  ext ⟨i, j⟩ ⟨k, l⟩
   -- `Matrix.mul_kronecker_mul` is stated for unital semirings only.
-  simp_rw [Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type, mul_mul_mul_comm,
-    ← Finset.sum_mul_sum, ← Matrix.mul_apply, he.eq, hf.eq]
+  rw [IsIdempotentElem, ← mul_kronecker_mul_of_commute e e f f fun _ _ _ _ ↦ .all _ _, he.eq,
+    hf.eq]
 
 /-- The Kronecker products `e i ⊗ₖ f j` of two complete orthogonal families of idempotent matrices
 form a complete orthogonal family of idempotent matrices indexed by `ι × κ`. -/

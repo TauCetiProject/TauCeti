@@ -26,9 +26,9 @@ up to Murray–von Neumann equivalence are finitely generated projective modules
 (`TauCeti.ProjectionKZero.kZeroEquiv`), and these are modules of sections of vector bundles by
 Swan's theorem (`TauCeti.TopologicalKZero.kZeroEquiv`).
 
-It is natural in `X`, sends the order unit `[1]` to the unit of the ring `K⁰(X)`, sends the external
-product of operator `K₀` to the external product of bundles, and turns evaluation at a point into
-the rank of a bundle at that point.
+It is natural in `X`, sends the order unit `[1]` to the unit of the ring `K⁰(X)`, and turns
+evaluation at a point into the rank of a bundle at that point. For compact Hausdorff spaces it sends
+the external product of operator `K₀` to the external product of bundles.
 
 ## Main definitions
 
@@ -39,10 +39,10 @@ the rank of a bundle at that point.
 * `TauCeti.ProjectionKZero.topologicalKZeroEquiv_of_mk_of_split`: the class of a projection `p` goes
   to the class of the direct summand of a trivial bundle with projection `p`.
 * `TauCeti.ProjectionKZero.topologicalKZeroEquiv_map`: naturality in `X`.
-* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_externalProduct`: compatibility with external
-  products, under `C(X, ℂ) ⊗min C(Y, ℂ) ≃ C(X × Y, ℂ)`.
-* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_mul`: the product of `K⁰(X)` in terms of the
-  external product.
+* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_externalProduct`: for compact Hausdorff spaces,
+  compatibility with external products, under `C(X, ℂ) ⊗min C(Y, ℂ) ≃ C(X × Y, ℂ)`.
+* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_mul`: for a compact Hausdorff space, the product
+  of `K⁰(X)` in terms of the external product.
 * `TauCeti.ProjectionKZero.rankHom_topologicalKZeroEquiv`: compatibility with ranks.
 
 ## References
@@ -65,9 +65,9 @@ namespace TauCeti.ProjectionKZero
 open _root_.Algebra (GrothendieckAddGroup)
 open FiniteRankAtlas TopologicalKZero
 
-universe u
+universe u v
 
-variable {X Y : Type u} [TopologicalSpace X] [CompactSpace X] [NormalSpace X]
+variable {X : Type u} {Y : Type v} [TopologicalSpace X] [CompactSpace X] [NormalSpace X]
   [TopologicalSpace Y] [CompactSpace Y] [NormalSpace Y]
 
 variable (X) in
@@ -115,13 +115,30 @@ theorem topologicalKZeroEquiv_of_mk_of_split {n : ℕ} {p : Matrix (Fin n) (Fin 
 /-- **Naturality in `X`.** For a continuous map `f : X → Y`, the homomorphism of operator `K₀`
 groups induced by `C(Y, ℂ) → C(X, ℂ)`, `g ↦ g ∘ f`, corresponds to pullback of bundles
 along `f`. -/
+@[simp]
 theorem topologicalKZeroEquiv_map (f : C(X, Y)) (a : ProjectionKZero C(Y, ℂ)) :
     topologicalKZeroEquiv X (map (.ofClass (ContinuousMap.compStarAlgHom' ℂ ℂ f)) a) =
       pullback ℂ f (topologicalKZeroEquiv Y a) := by
-  apply (TopologicalKZero.kZeroEquiv ℂ X).injective
-  rw [kZeroEquiv_topologicalKZeroEquiv, kZeroEquiv_pullback, kZeroEquiv_topologicalKZeroEquiv,
-    ← map_kZeroEquiv, KZero.map_eq_splitK0Map]
-  rfl
+  have h {n : ℕ} {p : Matrix (Fin n) (Fin n) C(Y, ℂ)} (hp : IsStarProjection p) :
+      topologicalKZeroEquiv X (map (.ofClass (ContinuousMap.compStarAlgHom' ℂ ℂ f))
+        (GrothendieckAddGroup.of (.mk p hp))) =
+      pullback ℂ f (topologicalKZeroEquiv Y (GrothendieckAddGroup.of (.mk p hp))) := by
+    obtain ⟨B, i, r, hir, hri, -⟩ :=
+      exists_split_kZeroEquiv_symm_toKZero_mk hp.isIdempotentElem
+    have hir' : pullbackMap f i ≫ pullbackMap f r = 𝟙 (B.pullback f) := by
+      rw [← pullbackMap_comp, hir, pullbackMap_id]
+    have hri' : pullbackMap f r ≫ pullbackMap f i = pullbackMap f (trivialMatrixHom p) := by
+      rw [← pullbackMap_comp, hri]
+    have hp' : p.map (NonUnitalStarRingHom.ofClass (ContinuousMap.compStarAlgHom' ℂ ℂ f)) =
+        p.map (·.comp f) := by
+      ext
+      simp
+    rw [map_of_mk, topologicalKZeroEquiv_of_mk_of_split hp hir hri, pullback_of]
+    -- The pullback of a trivial bundle is a trivial bundle by unfolding, see `trivialMatrixHom`.
+    exact topologicalKZeroEquiv_of_mk_of_split _ hir' <| hri'.trans <|
+      (pullbackMap_trivialMatrixHom f p).trans (congrArg trivialMatrixHom hp').symm
+  obtain ⟨_, _, p, hp, q, hq, rfl⟩ := exists_eq_sub a
+  simp only [map_sub, h]
 
 /-- The order unit `[1]` of `K₀(C(X, ℂ))` goes to the unit of the ring `K⁰(X)`, the class of the
 trivial line bundle. -/
@@ -139,19 +156,21 @@ theorem rankHom_topologicalKZeroEquiv_of_mk {p : Matrix ι ι C(X, ℂ)} (hp : I
 
 /-- **Ranks.** The rank at `x` of the class in `K⁰(X)` corresponding to `a` is the image of `a`
 under evaluation at `x`, `K₀(C(X, ℂ)) → K₀(ℂ) ≃ ℤ`. -/
+@[simp]
 theorem rankHom_topologicalKZeroEquiv (a : ProjectionKZero C(X, ℂ)) (x : X) :
     rankHom ℂ X (topologicalKZeroEquiv X a) x =
       rankAddEquiv ℂ (map (.ofClass (ContinuousMap.evalStarAlgHom ℂ ℂ x)) a) := by
+  have hx : ⇑(ContinuousMap.evalStarAlgHom ℂ ℂ x) = fun f : C(X, ℂ) ↦ f x :=
+    funext (ContinuousMap.evalStarAlgHom_apply ℂ ℂ x)
   obtain ⟨k, l, p, hp, q, hq, rfl⟩ := exists_eq_sub a
   simp only [map_sub, map_of_mk, rankAddEquiv_of_mk, sub_apply,
-    rankHom_topologicalKZeroEquiv_of_mk]
-  rfl
+    rankHom_topologicalKZeroEquiv_of_mk, NonUnitalStarRingHom.coe_ofClass, hx]
 
 /-- **External products.** Under `C(X, ℂ) ⊗min C(Y, ℂ) ≃ C(X × Y, ℂ)`, the external product of
 operator `K₀` groups corresponds to the external product of bundles, the product in `K⁰(X × Y)` of
 the pullbacks along the two projections. -/
-theorem topologicalKZeroEquiv_externalProduct {X Y : Type u} [TopologicalSpace X] [CompactSpace X]
-    [T2Space X] [TopologicalSpace Y] [CompactSpace Y] [T2Space Y]
+theorem topologicalKZeroEquiv_externalProduct {X : Type u} {Y : Type v} [TopologicalSpace X]
+    [CompactSpace X] [T2Space X] [TopologicalSpace Y] [CompactSpace Y] [T2Space Y]
     (a : ProjectionKZero C(X, ℂ)) (b : ProjectionKZero C(Y, ℂ)) :
     topologicalKZeroEquiv (X × Y) (map (.ofClass (MinTensorProduct.continuousMapProdEquiv X Y))
         (externalProduct C(X, ℂ) C(Y, ℂ) a b)) =
@@ -164,9 +183,9 @@ theorem topologicalKZeroEquiv_externalProduct {X Y : Type u} [TopologicalSpace X
           (GrothendieckAddGroup.of (.mk q hq)))) =
       pullback ℂ .fst (topologicalKZeroEquiv X (GrothendieckAddGroup.of (.mk p hp))) *
         pullback ℂ .snd (topologicalKZeroEquiv Y (GrothendieckAddGroup.of (.mk q hq))) := by
-    rw [← topologicalKZeroEquiv_map, ← topologicalKZeroEquiv_map, externalProduct_of_mk, map_of_mk,
-      map_of_mk, map_of_mk, topologicalKZeroEquiv_of_mk, topologicalKZeroEquiv_of_mk,
-      topologicalKZeroEquiv_of_mk, kZeroEquiv_symm_toKZero_mk_mul]
+    rw [← topologicalKZeroEquiv_map, ← topologicalKZeroEquiv_map]
+    simp only [externalProduct_of_mk, map_of_mk, topologicalKZeroEquiv_of_mk]
+    rw [kZeroEquiv_symm_toKZero_mk_mul]
     congr 3
     ext ⟨i, i'⟩ ⟨j, j'⟩ z
     simp
@@ -183,10 +202,15 @@ theorem topologicalKZeroEquiv_mul {X : Type u} [TopologicalSpace X] [CompactSpac
           ((ContinuousMap.id X).prodMk (.id X))))
         (map (.ofClass (MinTensorProduct.continuousMapProdEquiv X X))
           (externalProduct C(X, ℂ) C(X, ℂ) a b))) := by
-  rw [topologicalKZeroEquiv_map, topologicalKZeroEquiv_externalProduct, pullback_mul,
-    pullback_pullback, pullback_pullback]
   -- Both projections restrict to the identity on the diagonal.
-  exact (congrArg₂ (· * ·) (DFunLike.congr_fun (pullback_id ℂ X) _)
-    (DFunLike.congr_fun (pullback_id ℂ X) _)).symm
+  have h₁ : ContinuousMap.fst.comp ((ContinuousMap.id X).prodMk (.id X)) = .id X := by
+    ext
+    simp
+  have h₂ : ContinuousMap.snd.comp ((ContinuousMap.id X).prodMk (.id X)) = .id X := by
+    ext
+    simp
+  rw [topologicalKZeroEquiv_map, topologicalKZeroEquiv_externalProduct, pullback_mul,
+    pullback_pullback, pullback_pullback, h₁, h₂, pullback_id, AddMonoidHom.id_apply,
+    AddMonoidHom.id_apply]
 
 end TauCeti.ProjectionKZero

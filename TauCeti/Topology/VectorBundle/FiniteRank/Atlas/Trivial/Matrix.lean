@@ -14,6 +14,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Tensor
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Projection.LeftInverse
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -188,10 +189,11 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
       M *ᵥ trivialConstSectionEquiv m s := by
   ext i x
   rw [trivialConstSectionEquiv_apply_apply, Section.map_apply, fiberMap_trivialMatrixHom]
-  simp only [Matrix.mulVec, dotProduct, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_mul,
-    Pi.mul_apply, trivialConstSectionEquiv_apply_apply]
+  have h := (FunLike.evalRingHom C(X, 𝕜) x).map_mulVec M (trivialConstSectionEquiv m s) i
+  simp only [FunLike.evalRingHom_apply, Function.comp_def,
+    trivialConstSectionEquiv_apply_apply] at h
   -- By unification of the fibres, see `trivialMatrixHom`.
-  rfl
+  exact h.symm
 
 section Split
 
@@ -204,16 +206,14 @@ variable {B D : FiniteRankAtlas 𝕜 X} {i : B ⟶ trivial 𝕜 X (.const X n)}
 `r ≫ i` given by the matrix `e`, then the sections of `B` are the column range of `e`. -/
 noncomputable def Section.equivRangeMulVecLin (hir : i ≫ r = 𝟙 B)
     (hri : r ≫ i = trivialMatrixHom e) : B.Section ≃ₗ[C(X, 𝕜)] LinearMap.range e.mulVecLin :=
-  have hinv : Function.LeftInverse (Section.map r) (Section.map i) := fun s ↦ by
-    rw [← LinearMap.comp_apply, ← Section.map_comp, hir, Section.map_id, LinearMap.id_apply]
-  (LinearEquiv.ofInjective ((trivialConstSectionEquiv n).toLinearMap ∘ₗ Section.map i)
-    ((trivialConstSectionEquiv n).injective.comp hinv.injective)).trans <| .ofEq _ _ <| by
-      have h : e.mulVecLin ∘ₗ (trivialConstSectionEquiv n).toLinearMap =
-          ((trivialConstSectionEquiv n).toLinearMap ∘ₗ Section.map i) ∘ₗ Section.map r := by
-        rw [LinearMap.comp_assoc, ← Section.map_comp, hri]
-        exact LinearMap.ext fun s ↦ (trivialConstSectionEquiv_map_trivialMatrixHom e s).symm
-      rw [← LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hinv.surjective), ← h,
-        LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
+  let φ := (trivialConstSectionEquiv n).toLinearMap ∘ₗ Section.map i
+  let ψ := Section.map r ∘ₗ (trivialConstSectionEquiv n).symm.toLinearMap
+  have h : ψ ∘ₗ φ = .id := LinearMap.ext fun s ↦ by
+    simp [φ, ψ, ← LinearMap.comp_apply, ← Section.map_comp, hir]
+  have he : φ ∘ₗ ψ = e.mulVecLin := LinearMap.ext fun v ↦ by
+    simp [φ, ψ, ← LinearMap.comp_apply (Section.map i), ← Section.map_comp, hri]
+  (LinearEquiv.ofLeftInverse (f := φ) (g := ψ) (LinearMap.congr_fun h)).trans <|
+    .ofEq _ _ (by rw [← he, LinearMap.range_comp_of_comp_eq_id h])
 
 /-- The column attached to a section of `B` is the section it defines of the trivial bundle. -/
 @[simp] theorem Section.coe_equivRangeMulVecLin_apply (hir : i ≫ r = 𝟙 B)
@@ -237,16 +237,10 @@ section it defines of the trivial bundle. -/
 matrix `e`, then the rank of `B` at `x` is the rank of the matrix of values of `e` at `x`. -/
 theorem rank_eq_rank_map_of_split (hir : i ≫ r = 𝟙 B) (hri : r ≫ i = trivialMatrixHom e)
     (x : X) : B.rank x = Matrix.rank (e.map (· x)) := by
-  have hx : Function.LeftInverse (r.fiberMap x) (i.fiberMap x) := fun v ↦ by
-    rw [← LinearMap.comp_apply, ← fiberMap_comp, hir, fiberMap_id, LinearMap.id_apply]
-  have hrank : Module.finrank 𝕜 (LinearMap.range (i.fiberMap x ∘ₗ r.fiberMap x)) = B.rank x := by
-    rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hx.surjective),
-      LinearMap.finrank_range_of_inj hx.injective, Module.finrank_fin_fun]
-  have he : (e.map (· x)).mulVecLin = i.fiberMap x ∘ₗ r.fiberMap x := by
-    rw [← fiberMap_comp, hri, fiberMap_trivialMatrixHom]
-  rw [← Matrix.finrank_range_mulVecLin, he]
+  rw [← (Retract.mk i r hir).finiteRankAtlas_finrank_range_fiberMap_r_comp_i x, hri,
+    fiberMap_trivialMatrixHom]
   -- By unification of the fibres, see `trivialMatrixHom`.
-  exact hrank.symm
+  exact Matrix.finrank_range_mulVecLin _
 
 /-- If `B` and `D` are direct summands of trivial bundles, with projections given by the matrices
 `e` and `f`, then `B ⊗ D` is a direct summand of a trivial bundle, with projection given by the
