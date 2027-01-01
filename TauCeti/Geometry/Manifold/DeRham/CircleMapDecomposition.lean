@@ -217,16 +217,17 @@ private theorem circleMapHom_apply_apply (p : Circle ×
     Finset.prod_apply, ContMDiffMap.coe_zpow, Pi.pow_apply, ContMDiffMap.const_apply,
     ContMDiffMap.circleExp_apply]
 
+/-- The periods of a product `∏ⱼ uⱼ^(nⱼ)` of maps whose periods form a basis of `Hom(H₁(M; ℤ), ℤ)`,
+such as the integral period basis, are the homomorphism with coordinates `nⱼ`. -/
+theorem circlePeriodHom_prod_zpow {κ : Type*} [Fintype κ]
+    {B : Basis κ ℤ (((singularChains ℤ).obj (.of M)).homology 1 →+ ℤ)}
+    {u : κ → C^∞⟮I, M; 𝓡 1, Circle⟯} (hu : ∀ j, circlePeriodHom I M (u j) = .ofAdd (B j))
+    (n : κ → ℤ) :
+    circlePeriodHom I M (∏ j, u j ^ n j) = .ofAdd (B.equivFun.symm n) := by
+  simp only [map_prod, map_zpow, hu, Basis.equivFun_symm_apply, ofAdd_sum, ofAdd_zsmul]
+
 variable [SigmaCompactSpace M] [PathConnectedSpace M]
   [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
-
-/-- The periods of a product `∏ⱼ uⱼ^(nⱼ)` of maps whose periods are the integral period basis
-are the homomorphism with coordinates `nⱼ`. -/
-theorem circlePeriodHom_prod_zpow
-    (hu : ∀ j, circlePeriodHom I M (u j) = .ofAdd (integralPeriodBasis I M j))
-    (n : Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ) :
-    circlePeriodHom I M (∏ j, u j ^ n j) = .ofAdd ((integralPeriodBasis I M).equivFun.symm n) := by
-  simp only [map_prod, map_zpow, hu, Basis.equivFun_symm_apply, ofAdd_sum, ofAdd_zsmul]
 
 private theorem circleMapHom_injective (hu₀ : ∀ j, u j x₀ = 1)
     (hu : ∀ j, circlePeriodHom I M (u j) = .ofAdd (integralPeriodBasis I M j)) :

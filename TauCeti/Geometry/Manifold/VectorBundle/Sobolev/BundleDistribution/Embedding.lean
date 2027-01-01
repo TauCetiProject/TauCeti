@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 
@@ -34,12 +35,16 @@ depend jointly continuously on the section and the point
 ## Main definitions
 
 * `TauCeti.SquareChartPartition.continuousSection`: the continuous representative.
+* `TauCeti.SquareChartPartition.evalL`: evaluation at a point, as a continuous linear map.
+* `TauCeti.SquareChartPartition.projKerEvalL`: for functions, the continuous projection
+  `w ↦ w - w x₀` onto the functions which vanish at `x₀`.
 
 ## Main results
 
 * `TauCeti.SquareChartPartition.continuous_totalSpace_continuousSection`: joint continuity.
   In particular the value at each point is continuous on `H^s(V)`
-  (`TauCeti.SquareChartPartition.continuous_continuousSection_apply`).
+  (`TauCeti.SquareChartPartition.continuous_continuousSection_apply`). For functions, see
+  `TauCeti.SquareChartPartition.continuous_continuousSection_trivial`.
 * `TauCeti.SquareChartPartition.continuousSection_ofContMDiffSection`: on smooth sections the
   embedding is the identity.
 * `TauCeti.SquareChartPartition.ofSection_continuousSection`,
@@ -118,6 +123,18 @@ theorem continuous_continuousSection_apply (hs : finrank ℝ E < 2 * s) (x : M) 
   (FiberBundle.totalSpaceMk_isInducing F V x).continuous_iff.2
     ((B.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_left x))
 
+/-- **Evaluation at a point** of the elements of `H^s(V)`, `dim M < 2 s`, as a continuous linear
+map to the fibre. -/
+def evalL (hs : finrank ℝ E < 2 * s) (x : M) : B.sobolevSpace s →L[ℝ] V x where
+  toLinearMap := LinearMap.proj x ∘ₗ B.continuousSection hs
+  cont := B.continuous_continuousSection_apply hs x
+
+/-- Evaluation at `x` is the value at `x` of the continuous representative. -/
+@[simp]
+theorem evalL_apply (hs : finrank ℝ E < 2 * s) (x : M) (w : B.sobolevSpace s) :
+    B.evalL hs x w = B.continuousSection hs w x :=
+  (rfl)
+
 /-- The continuous representative of `w` has the distributional section represented by `w`. -/
 @[simp]
 theorem ofSection_continuousSection (hs : finrank ℝ E < 2 * s) (w : B.sobolevSpace s) :
@@ -177,4 +194,55 @@ theorem continuousSection_sobolevSpaceCongr {ι : Type*} [Fintype ι]
   C.continuousSection_eq_of_ofSection_eq hs
     ((B.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_right w)) <| by
       rw [ofSection_continuousSection, toDistribution_sobolevSpaceCongr_apply]
+
+/-- For functions, that is, sections of a trivial bundle, `(w, x) ↦ w x` is continuous from
+`H^s × M` to the fibre. -/
+theorem continuous_continuousSection_trivial
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) :
+    Continuous fun p : C.sobolevSpace s × M ↦ (C.continuousSection hs p.1 p.2 : F) :=
+  (Trivial.homeomorphProd M F).continuous.snd.comp (C.continuous_totalSpace_continuousSection hs)
+
+/-- **Normalization at a base point**: for functions, that is, sections of a trivial bundle, the
+continuous linear projection `w ↦ w - w x₀` of `H^s`, `dim M < 2 s`, onto the closed subspace of the
+functions which vanish at `x₀`. -/
+def projKerEvalL
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) : C.sobolevSpace s →L[ℝ] (C.evalL hs x₀).ker :=
+  (C.evalL hs x₀).projKerOfRightInverse
+    (C.ofContMDiffSection s ∘ₗ ContMDiffSection.trivialConst 𝓘(ℝ, E) M ∞).toContinuousLinearMap
+    fun t ↦ by simp
+
+/-- The normalization of `w` at the base point `x₀` is `w` minus the constant section with value
+`w x₀`, in `H^s`. -/
+theorem coe_projKerEvalL_apply
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) (w : C.sobolevSpace s) :
+    (C.projKerEvalL hs x₀ w : C.sobolevSpace s) =
+      w - C.ofContMDiffSection s
+        (ContMDiffSection.trivialConst 𝓘(ℝ, E) M ∞ (C.continuousSection hs w x₀)) :=
+  ContinuousLinearMap.coe_projKerOfRightInverse_apply _ _ _ w
+
+/-- The normalization at `x₀` is the identity on the functions which vanish at `x₀`. -/
+@[simp]
+theorem projKerEvalL_apply_idem
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) (w : (C.evalL hs x₀).ker) :
+    C.projKerEvalL hs x₀ w = w :=
+  ContinuousLinearMap.projKerOfRightInverse_apply_idem _ _ _ w
+
+/-- The values of the normalization of `w` at the base point `x₀` are `w x - w x₀`. -/
+@[simp]
+theorem continuousSection_projKerEvalL_apply
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) (w : C.sobolevSpace s) (x : M) :
+    (C.continuousSection hs (C.projKerEvalL hs x₀ w : C.sobolevSpace s) x : F) =
+      C.continuousSection hs w x - C.continuousSection hs w x₀ := by
+  simp [projKerEvalL]
+
 end TauCeti.SquareChartPartition

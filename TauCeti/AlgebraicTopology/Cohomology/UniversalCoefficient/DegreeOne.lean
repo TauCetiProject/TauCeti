@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
+import TauCeti.Algebra.Module.Equiv.IntLinear
 
 /-!
 # First cohomology from an identification of the first homology
@@ -16,17 +17,26 @@ Let `R` be a free module over a commutative ring `k` and `X` a topological space
 `L`, this file reads it as an isomorphism `H¹(X; R, M) ≃ Hom(L, M)`. For `k = R = ℤ`, it computes
 the first cohomology of a torus `E / L` as `Hom(L, M)`.
 
+For `k = ℤ` the isomorphism is also given with the group `L →+ M` of additive homomorphisms in
+place of `L →ₗ[ℤ] M`; for `e` the identity of `H₁(X; R)` it is `H¹(X; R, M) ≃+ (H₁(X; R) →+ M)`.
+
 ## Main definitions
 
 * `TopCat.singularCohomologyOneLinearEquivOfHomologyLinearEquiv`: the isomorphism
   `H¹(X; R, M) ≃ₗ[k] (L →ₗ[k] M)` attached to `e : H₁(X; R) ≃ₗ[k] L`.
+* `TopCat.singularCohomologyOneAddEquivOfHomologyLinearEquiv`: for `k = ℤ`, the isomorphism
+  `H¹(X; R, M) ≃+ (L →+ M)` attached to `e`.
 
 ## Main results
 
 * `TopCat.singularCohomologyOneLinearEquivOfHomologyLinearEquiv_apply`: the linear map of a class
   is its Kronecker pairing.
+* `TopCat.singularCohomologyOneAddEquivOfHomologyLinearEquiv_apply`: the same for the additive
+  homomorphism of a class.
 * `TopCat.singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_symm`: the
   Kronecker pairing of the class of a linear map.
+* `TopCat.singularKronecker_singularCohomologyOneAddEquivOfHomologyLinearEquiv_symm`: the
+  Kronecker pairing of the class of an additive homomorphism.
 
 ## References
 
@@ -43,6 +53,8 @@ open CategoryTheory AlgebraicTopology
 universe w
 
 namespace TopCat
+
+section Linear
 
 variable {k : Type*} [CommRing k] (X : TopCat.{w}) {R : ModuleCat.{w} k} [Module.Free k R]
   (M : ModuleCat.{w} k) {L : Type*} [AddCommGroup L] [Module k L]
@@ -76,5 +88,51 @@ theorem singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_
     ((X.singularCohomologyOneLinearEquivOfHomologyLinearEquiv M e).symm χ) (e c)
   rw [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at h
   exact h.symm
+
+end Linear
+
+section Int
+
+-- For `k = ℤ`, instance search would otherwise find the `ℤ`-linear structure
+-- `Linear.preadditiveIntLinear` of a preadditive category instead of that of `ModuleCat ℤ`.
+attribute [local instance 1100] ModuleCat.instLinear
+
+variable (X : TopCat.{w}) {R : ModuleCat.{w} ℤ} [Module.Free ℤ R] (M : ModuleCat.{w} ℤ)
+  {L : Type*} [AddCommGroup L] [Module ℤ L]
+  (e : ((singularHomologyFunctor (ModuleCat.{w} ℤ) 1).obj R).obj X ≃ₗ[ℤ] L)
+
+/-- **The first cohomology over `ℤ` as a group of additive homomorphisms**: for a free abelian group
+`R`, an isomorphism `e : H₁(X; R) ≃ₗ[ℤ] L` gives `H¹(X; R, M) ≃+ (L →+ M)` for every
+abelian group `M`, sending a class to its Kronecker pairing with `H₁(X; R) = L`. This is
+`TopCat.singularCohomologyOneLinearEquivOfHomologyLinearEquiv` for additive homomorphisms. -/
+def singularCohomologyOneAddEquivOfHomologyLinearEquiv :
+    X.singularCohomology R ℤ M 1 ≃+ (L →+ M) :=
+  -- `LinearEquiv.toAddEquiv` would synthesize `AddCommGroup.toIntModule` on `L →ₗ[ℤ] M`, not the
+  -- `LinearMap.module` of its type; the structure instance takes the fields directly.
+  AddEquiv.trans { X.singularCohomologyOneLinearEquivOfHomologyLinearEquiv M e with }
+    TauCeti.intLinearMapAddEquivAddMonoidHom
+
+/-- The homomorphism of a class `α` takes `l` to the Kronecker pairing of `α` with the homology
+class corresponding to `l`. -/
+@[simp]
+theorem singularCohomologyOneAddEquivOfHomologyLinearEquiv_apply
+    (α : X.singularCohomology R ℤ M 1) (l : L) :
+    X.singularCohomologyOneAddEquivOfHomologyLinearEquiv M e α l =
+      X.singularKronecker ℤ 1 α (e.symm l) :=
+  (TauCeti.intLinearMapAddEquivAddMonoidHom_apply_apply _ l).trans
+    (X.singularCohomologyOneLinearEquivOfHomologyLinearEquiv_apply M e α l)
+
+/-- The Kronecker pairing of the class of a homomorphism `χ : L → M` with a homology class `c` is
+`χ` evaluated at the element of `L` corresponding to `c`. -/
+@[simp]
+theorem singularKronecker_singularCohomologyOneAddEquivOfHomologyLinearEquiv_symm
+    (χ : L →+ M) (c : ((singularHomologyFunctor (ModuleCat.{w} ℤ) 1).obj R).obj X) :
+    X.singularKronecker ℤ 1
+      ((X.singularCohomologyOneAddEquivOfHomologyLinearEquiv M e).symm χ) c = χ (e c) :=
+  (X.singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_symm M e
+    (TauCeti.intLinearMapAddEquivAddMonoidHom.symm χ) c).trans
+      (TauCeti.intLinearMapAddEquivAddMonoidHom_symm_apply_apply χ _)
+
+end Int
 
 end TopCat
