@@ -21,8 +21,8 @@ nonpositive value and conditioned, by Doob's transform, with the function
 which is harmonic for the killed walk. This file defines `h` (`TauCeti.Peeling.harmonicFunction`)
 and gives its elementary properties and its relation to Budzinski's constants
 `C_p = 2√3 · 3^p · p · C(2p, p)` (`TauCeti.markovConstant`), the weights in the Markov property of
-these triangulations. The step law of the walk is not defined here, and the harmonicity of
-`h` is not proved.
+these triangulations. Its harmonicity for the step law is proved in
+`TauCeti.Combinatorics.Enumerative.Peeling.StepLaw`.
 
 ## Main statements
 

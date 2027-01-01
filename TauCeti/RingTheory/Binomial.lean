@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Algebra.Operations
 import Mathlib.Data.Nat.Multiplicity
 import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 -- Proof-only: modules over `ℚ` are torsion-free.
 import Mathlib.Algebra.Module.Torsion.Field
@@ -105,6 +106,10 @@ span. This gives independence of integral toral constructions from a choice of l
   semiring of characteristic zero.
 * `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
   numbers.
+* `Nat.sum_range_centralBinom_mul_centralBinom`: the central binomial coefficients convolve
+  to `4 ^ n`.
+* `Nat.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow`: in a division semiring
+  where `2 ≠ 0`, the normalized central binomial coefficients convolve to `1`.
 
 ## References
 
@@ -1092,6 +1097,49 @@ theorem add_multichoose_eq (a b k : ℕ) :
   rw [← Nat.cast_add] at h
   simp only [TauCeti.Ring.multichoose_natCast] at h
   exact_mod_cast h
+
+/-- The sum of `C(2i, i) * C(2(n - i), n - i)` over `0 ≤ i ≤ n` is `4 ^ n`. -/
+theorem sum_range_centralBinom_mul_centralBinom (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), i.centralBinom * (n - i).centralBinom = 4 ^ n := by
+  have h := TauCeti.Ring.add_multichoose_eq (r := (2⁻¹ : ℚ)) (s := 2⁻¹) n
+    (Commute.refl _)
+  rw [show (2⁻¹ : ℚ) + 2⁻¹ = 1 by norm_num, _root_.Ring.multichoose_one,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+  simp only [TauCeti.Ring.multichoose_inv_two] at h
+  have hcast : ∑ i ∈ Finset.range (n + 1),
+      (i.centralBinom : ℚ) * (n - i).centralBinom = (4 : ℚ) ^ n := by
+    calc
+      _ = (∑ i ∈ Finset.range (n + 1),
+          (i.centralBinom : ℚ) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i))) * 4 ^ n := by
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun i hi => ?_
+        rw [_root_.div_mul_div_comm, ← pow_add,
+          Nat.add_sub_of_le (Finset.mem_range_succ_iff.mp hi), div_mul_cancel₀ _ (by positivity)]
+      _ = _ := by rw [← h, one_mul]
+  exact_mod_cast hcast
+
+/-- In a division semiring where `2 ≠ 0`, the normalized central binomial coefficients
+`C(2n, n) / 4 ^ n` convolve to `1`. -/
+theorem sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow
+    {K : Type*} [DivisionSemiring K] [NeZero (2 : K)] (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1),
+      (i.centralBinom : K) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) = 1 := by
+  have h4 : (4 : K) ≠ 0 := mt TauCeti.four_eq_zero_iff_two_eq_zero.1 two_ne_zero
+  have hsum : ∑ i ∈ Finset.range (n + 1),
+      (i.centralBinom : K) * (n - i).centralBinom = (4 : K) ^ n := by
+    simpa only [Nat.cast_sum, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using
+      congrArg (Nat.cast : ℕ → K) (sum_range_centralBinom_mul_centralBinom n)
+  calc
+    _ = ∑ i ∈ Finset.range (n + 1),
+        (i.centralBinom : K) * (n - i).centralBinom / 4 ^ n := by
+      refine Finset.sum_congr rfl fun i hi => ?_
+      have hc : Commute ((4 : K) ^ i)⁻¹ ((n - i).centralBinom : K) := by
+        simpa only [Nat.cast_pow, Nat.cast_ofNat] using
+          (Nat.cast_commute (α := K) (4 ^ i) (n - i).centralBinom).inv_left₀
+      rw [((Commute.refl (4 : K)).pow_pow i (n - i)).div_mul_div_comm hc,
+        ← pow_add, Nat.add_sub_of_le (Finset.mem_range_succ_iff.mp hi)]
+    _ = 1 := by
+      simp only [div_eq_mul_inv, ← Finset.sum_mul, hsum, mul_inv_cancel₀ (pow_ne_zero _ h4)]
 
 end Nat
 
