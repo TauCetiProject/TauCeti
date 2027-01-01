@@ -26,9 +26,6 @@ submodules `p(α) V ⊗ 𝔤_α` over the characters `α`.
   acts on `V ⊗ 𝔤_α` as multiplication by `p(α)`, and
   `TauCeti.Bialgebra.adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor`: the same for the
   image of a point under a map of coefficients.
-* `Derivation.adDerivation_mapDomain_eq_smul_of_mem_adjointWeightSpace`: a rational point `t` of
-  `D(M)` acts on the derivations of weight `α` with values in the base ring as multiplication by
-  `α(t)`.
 * `TauCeti.Bialgebra.adTangentValuedIn_mapDomain_eq_iSup`: the weight decomposition of the
   conjugate of the tangent vectors with values in `V` by a point of `D(M)`.
 
@@ -74,18 +71,6 @@ theorem adDerivation_mapDomain_eq_smul_of_mem_tangentTensor (π : H →ₐc[k] M
         adDerivation_tmul_of_mem_adjointWeightSpace π p b hξ, LinearMap.restrictScalars_apply,
         LinearMap.lsmul_apply, ← _root_.map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
   simpa using h hd
-
-/-- **A rational point `t` of `D(M)` acts on the derivations of weight `α` by `α(t)`**, for the
-adjoint action on derivations with values in the base ring. -/
-theorem _root_.Derivation.adDerivation_mapDomain_eq_smul_of_mem_adjointWeightSpace
-    (π : H →ₐc[k] MonoidAlgebra k M) (t : WithConv (MonoidAlgebra k M →ₐ[k] k)) {α : M}
-    {d : Derivation k H (CounitAlgebra k H k)}
-    (hd : cotangentLinearEquiv.symm d ∈ adjointWeightSpace π α) :
-    adDerivation k ((CounitAlgebra.pointsMulEquiv k H k).symm (BialgHom.mapDomain π t)) d =
-      t.ofConv (MonoidAlgebra.single α (1 : k)) • d := by
-  refine adDerivation_mapDomain_eq_smul_of_mem_tangentTensor π t (V := ⊤) ?_
-  simpa only [tangentScalarExtensionEquiv_one_tmul_self, LinearEquiv.apply_symm_apply] using
-    tangentScalarExtensionEquiv_tmul_mem_tangentTensor (b := (1 : k)) (Submodule.mem_top) hd
 
 /-- **The image under `f : R →ₐ[k] B` of a point `p` of `D(M)` over `R` acts on `V ⊗ 𝔤_α` as
 multiplication by `f (p(α))`.** For the inclusion of `R` in `R⸨t⸩` this is the action of a constant

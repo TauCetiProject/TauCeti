@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!

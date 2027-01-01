@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CharacteristicZero
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.CharacteristicZero
 

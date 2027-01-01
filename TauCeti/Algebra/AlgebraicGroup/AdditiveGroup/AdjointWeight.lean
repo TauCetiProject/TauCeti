@@ -45,9 +45,9 @@ Hence `x = x'` if no `αⁿ` with `n ≥ 2` is a weight of `D(X)` on `Lie G`, fo
 root of a split reductive group over a base with connected spectrum.
 
 If the additive group of `R` has no torsion, then `n! (γₙ ∘ x) = (γ₁ ∘ x) ^ n` in the convolution
-algebra of the coordinate ring of `G` shows that `x` is determined by its tangent vector, the image
-of the unit tangent vector of `𝔾ₐ`, and that properties of `x` can be read off from it. In
-particular `x` has weight `α` as soon as its tangent vector does.
+algebra of the coordinate ring of `G`. So `x` is determined by its tangent vector, the image of the
+unit tangent vector of `𝔾ₐ` (`BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one`), and it
+has weight `α` as soon as its tangent vector does.
 
 ## Main results
 
@@ -63,11 +63,9 @@ particular `x` has weight `α` as soon as its tangent vector does.
   `Lie G`.
 * `BialgHom.HasConjugationWeight.eq_of_coeff_one`: **two homomorphisms `𝔾ₐ → G` of weight `α` with
   the same differential are equal if no `αⁿ` with `n ≥ 2` is a weight on `Lie G`**.
-* `BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one`: a homomorphism `𝔾ₐ → G` is
-  determined by its tangent vector, over a base ring without additive torsion.
-* `BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`: over such a ring, a diagonalizable
-  group acts on `x : 𝔾ₐ → G` through the character `α` exactly when the tangent vector of `x` has
-  weight `α`.
+* `BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`: over a base ring without additive
+  torsion, a diagonalizable group acts on `x : 𝔾ₐ → G` through the character `α` exactly when the
+  tangent vector of `x` has weight `α`.
 
 ## References
 
@@ -217,17 +215,6 @@ theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommR
     rw [hmem, LinearMap.zero_comp] at hDa
     exact sub_eq_zero.mp (hDa.symm.trans (LinearMap.zero_apply _))
 
-/-- **A homomorphism from `𝔾ₐ` is determined by its tangent vector**, the image of the unit tangent
-vector of `𝔾ₐ`, if the additive group of the base ring has no torsion. -/
-theorem eq_iff_derivationComp_gaTangentLinearEquiv_symm_one {R H : Type*} [CommSemiring R]
-    [HasUniqueDiv R] [CommSemiring H] [Bialgebra R H] {x y : H →ₐc[R] SymmetricAlgebra R R} :
-    x = y ↔ derivationComp (B := R) x (gaTangentLinearEquiv.symm 1) =
-      derivationComp (B := R) y (gaTangentLinearEquiv.symm 1) := by
-  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ eq_iff_forall_coeff_one_eq.mpr fun a ↦ ?_⟩
-  simpa only [algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
-    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom] using
-    congrArg (fun d ↦ Bialgebra.CounitAlgebra.algEquivSelf R H R (d a)) h
-
 /-- **The weight of a homomorphism from `𝔾ₐ` is the weight of its tangent vector**, if the additive
 group of the base ring has no torsion. Let `D(X) → G` be a homomorphism from a diagonalizable
 group. Then `t x(a) t⁻¹ = x(α(t) a)` for the points `t` of `D(X)` and `a` of `𝔾ₐ` exactly when the
@@ -257,8 +244,9 @@ theorem hasConjugationWeight_iff_mem_adjointWeightSpace {R H X : Type*} [CommRin
     induction n generalizing φ with
     | zero => simp [← MonoidAlgebra.one_def]
     | succ n ih =>
-      rw [pow_succ', ← mul_assoc, h, mul_assoc, ih, ← mul_assoc, LinearMap.comp_assoc,
-        ← LinearMap.mulLeft_mul, MonoidAlgebra.single_mul_single, one_mul, ← pow_succ', ← pow_succ']
+      rw [pow_succ', ← mul_assoc, h, mul_assoc, ih]
+      simp only [pow_succ', mul_assoc, LinearMap.comp_assoc, ← LinearMap.mulLeft_mul,
+        MonoidAlgebra.single_mul_single, one_mul]
   refine hasConjugationWeight_iff_forall_convPrecomp_coeff.mpr fun φ n ↦
     smul_right_injective _ n.factorial_ne_zero ?_
   simpa only [← factorial_smul_convPrecomp_coeff, mul_smul_comm, smul_mul_assoc] using hpow n φ

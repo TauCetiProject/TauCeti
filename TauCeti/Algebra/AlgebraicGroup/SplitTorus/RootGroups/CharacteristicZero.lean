@@ -75,9 +75,10 @@ theorem existsUnique_hasConjugationWeight (T : SplitMaximalTorus k H r)
   let χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* kˣ :=
     (zpowersHom kˣ (Units.mk0 2 two_ne_zero)).comp
       (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i).toMultiplicative
-  have hχ : ¬IsOfFinOrder (χ (.ofAdd α)) := fun h ↦
-    (isOfFinOrder_zpow_iff.mp h).elim
-      (fun h2 ↦ not_isOfFinOrder_ofNat (R := k) (n := 2) (Units.isOfFinOrder_val.mpr h2)) hi
+  have hχα : χ (.ofAdd α) = Units.mk0 (2 : k) two_ne_zero ^ α i := by simp [χ]
+  have hχ : ¬IsOfFinOrder (χ (.ofAdd α)) := by
+    rw [hχα, isOfFinOrder_zpow_iff, ← Units.isOfFinOrder_val, Units.val_mk0]
+    exact not_or.mpr ⟨not_isOfFinOrder_ofNat, hi⟩
   obtain ⟨x, hx, hx'⟩ := BialgHom.existsUnique_hasConjugationWeight χ hχ hX
   exact ⟨CommHopfAlgCat.ofHom x, hx, fun y hy ↦ CommHopfAlgCat.hom_ext (hx' _ hy)⟩
 
