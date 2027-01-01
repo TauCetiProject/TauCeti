@@ -10,11 +10,9 @@ public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Model
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.MvPolynomial.CompleteHomogeneous
 import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.AddChar.Conductor
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Unitary
@@ -214,31 +212,27 @@ theorem HasSatakeParameter.norm_mem_Ioo_of_isWhittakerGeneric
       contrapose!
       exact LinearMap.IsPosDef.apply_self_ne_zero) hβ
   obtain ⟨z, hz, hzt⟩ := ht.exists_diagonal
-  have hroot {β : ℂ} (hβ : t.val.charpoly.IsRoot β) : ∃ i, β = z i := by
-    rw [hzt, Polynomial.IsRoot, Polynomial.eval_prod, Finset.prod_eq_zero_iff] at hβ
-    obtain ⟨i, -, hi⟩ := hβ
-    exact ⟨i, by simpa [sub_eq_zero] using hi⟩
+  have hroot {β : ℂ} : t.val.charpoly.IsRoot β ↔ ∃ i, (z i : ℂ) = β := by
+    simp only [hzt, Polynomial.isRoot_prod, Polynomial.root_X_sub_C, Finset.mem_univ, true_and]
   have hα0 : 0 < ‖α‖ := by
-    obtain ⟨i, rfl⟩ := hroot hα
+    obtain ⟨i, rfl⟩ := hroot.1 hα
     exact norm_pos_iff.2 (z i).ne_zero
   -- by symmetry, the upper bound suffices
   suffices h : ∀ i, ‖(z i : ℂ)‖ < √(Nat.card 𝓀[F]) by
-    obtain ⟨i, hi⟩ := hroot hα
-    obtain ⟨k, hk⟩ := hroot (hsymm hα)
+    obtain ⟨i, hi⟩ := hroot.1 hα
+    obtain ⟨k, hk⟩ := hroot.1 (hsymm hα)
     have hk' := h k
-    rw [← hk, norm_inv, RCLike.norm_conj] at hk'
+    rw [hk, norm_inv, RCLike.norm_conj] at hk'
     exact ⟨inv_lt_of_inv_lt₀ hα0 hk', hi ▸ h i⟩
   cases n with
   | zero =>
     intro i
-    obtain ⟨k, hk⟩ := hroot (hsymm (β := z i) (by
-      rw [hzt, Polynomial.IsRoot, Polynomial.eval_prod, Finset.prod_eq_zero (Finset.mem_univ i)]
-      simp))
+    obtain ⟨k, hk⟩ := hroot.1 (hsymm (hroot.2 ⟨i, rfl⟩))
     obtain rfl : i = k := Subsingleton.elim (α := Fin 1) i k
     have h1 : ‖(z i : ℂ)‖ * ‖(z i : ℂ)‖ = 1 := by
       have h := congrArg (‖·‖) hk
       rw [norm_inv, RCLike.norm_conj] at h
-      nth_rw 1 [← h]
+      nth_rw 1 [h]
       exact inv_mul_cancel₀ (norm_ne_zero_iff.2 (z i).ne_zero)
     nlinarith [norm_nonneg (z i : ℂ)]
   | succ n => exact norm_lt_sqrt_of_isWhittakerGeneric hz hB hψ1 hρ

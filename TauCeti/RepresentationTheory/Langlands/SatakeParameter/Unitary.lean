@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Basic
+import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.RepresentationTheory.HeckeOperator.Adjoint
@@ -18,16 +19,18 @@ import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 Let `ρ` be a complex representation of `GL_n(K)`, `K` the fraction field of a discrete valuation
 ring `R` with finite residue field, with an invariant sesquilinear form `B` such that `B (v, v) ≠ 0`
 for `v ≠ 0`; for instance, a unitary representation with its inner product. If `ρ` has the Satake
-parameter `t`, then the set of eigenvalues of `t` is stable under `α ↦ (conj α)⁻¹`.
+parameter `t`, then the multiset of eigenvalues of `t` is stable under `α ↦ (conj α)⁻¹`.
 
 The reason is that the Hecke operators `[K₀ η_j K₀]` and `[K₀ η_j⁻¹ K₀]` are adjoint for `B` on the
 vectors fixed by `K₀ = GL_n(R)`, while `[K₀ η_j⁻¹ K₀] = ρ(η_n)⁻¹ [K₀ η_{n - j} K₀]`. On eigenvalues
 this is the identity `conj (e_j) = conj (e_n) e_{n - j}` between the elementary symmetric functions
-of the eigenvalues of `t`.
+of the eigenvalues of `t`, which says that the characteristic polynomial of `t` is a multiple of its
+conjugate reflection.
 
 ## Main results
 
-* `Representation.HasSatakeParameter.isRoot_charpoly_inv_conj`: the symmetry of the eigenvalues.
+* `Representation.HasSatakeParameter.roots_charpoly_map_inv_conj`: the symmetry of the multiset of
+  eigenvalues, and `Representation.HasSatakeParameter.isRoot_charpoly_inv_conj` for a single one.
 
 ## References
 
@@ -40,38 +43,6 @@ public section
 open ComplexConjugate HeckeRing.GLn IsLocalRing Matrix TauCeti
 
 namespace Representation
-
-/-- If `conj (e_j(z)) = conj (e_n(z)) e_{n - j}(z)` for every `j`, the set of zeros of
-`∏ᵢ (X - zᵢ)` is stable under `α ↦ (conj α)⁻¹`. -/
-private theorem prod_inv_conj_sub_eq_zero {n : ℕ} {z : Fin n → ℂ}
-    (h : ∀ j ≤ n, conj ((Finset.univ.val.map z).esymm j) =
-      conj ((Finset.univ.val.map z).esymm n) * (Finset.univ.val.map z).esymm (n - j))
-    {α : ℂ} (hα0 : α ≠ 0) (hα : ∏ i, (α - z i) = 0) : ∏ i, ((conj α)⁻¹ - z i) = 0 := by
-  have hP (x : ℂ) : ∏ i, (x - z i) = ∑ j ∈ Finset.range (n + 1),
-      (-1) ^ j * ((Finset.univ.val.map z).esymm j * x ^ (n - j)) := by
-    have hx := congrArg (Polynomial.eval x) (Finset.univ.val.map z).prod_X_sub_X_eq_sum_esymm
-    rw [Multiset.map_map, Finset.prod_map_val, Multiset.card_map, Finset.card_val,
-      Finset.card_univ, Fintype.card_fin] at hx
-    simpa only [Polynomial.eval_prod, Polynomial.eval_finsetSum, Function.comp_apply,
-      Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_neg,
-      Polynomial.eval_one, Polynomial.eval_X, Polynomial.eval_C] using hx
-  have hw : conj α ≠ 0 := (map_ne_zero _).2 hα0
-  have key : ∏ i, ((conj α)⁻¹ - z i) =
-      (-(conj α)⁻¹) ^ n * (Finset.univ.val.map z).esymm n * conj (∏ i, (α - z i)) := by
-    rw [hP, hP, map_sum, Finset.mul_sum, ← Finset.sum_flip]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hj : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    have he := congrArg conj (h (n - j) (n.sub_le j))
-    rw [map_mul, Complex.conj_conj, Complex.conj_conj, Nat.sub_sub_self hj] at he
-    have hsign : (-1 : ℂ) ^ (n - j) = (-1) ^ n * (-1) ^ j := by
-      rw [← pow_add, ← Nat.sub_add_cancel hj, Nat.add_sub_cancel, add_assoc, pow_add _ (n - j),
-        Even.neg_one_pow ⟨j, rfl⟩, mul_one]
-    have hpow : (conj α)⁻¹ ^ j = (conj α)⁻¹ ^ n * conj α ^ (n - j) := by
-      rw [← pow_sub_mul_pow _ hj, mul_right_comm, ← mul_pow, inv_mul_cancel₀ hw, one_pow, one_mul]
-    rw [Nat.sub_sub_self hj, hsign, hpow, he, neg_pow (conj α)⁻¹]
-    simp only [map_mul, map_pow, map_neg, map_one]
-    ring
-  rw [key, hα, map_zero, mul_zero]
 
 variable {R K V : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Finite (ResidueField R)] [Field K] [Algebra R K] [IsFractionRing R K]
@@ -106,18 +77,40 @@ private theorem conj_esymm_eq (hB : ρ.IsInvariantSesqForm B) (hB0 : ∀ v, B v 
   refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero (j * (n - j)) hq) fun h ↦ hv0 (hB0 v h)) ?_
   linear_combination hadj
 
-/-- **The eigenvalues of the Satake parameter of a unitary representation** are stable under
-`α ↦ (conj α)⁻¹`. The form `B` may be any invariant sesquilinear form with `B (v, v) ≠ 0` for
+/-- **The multiset of eigenvalues of the Satake parameter of a unitary representation** is stable
+under `α ↦ (conj α)⁻¹`. The form `B` may be any invariant sesquilinear form with `B (v, v) ≠ 0` for
 `v ≠ 0`. -/
+theorem HasSatakeParameter.roots_charpoly_map_inv_conj (h : ρ.HasSatakeParameter R t)
+    (hB : ρ.IsInvariantSesqForm B) (hB0 : ∀ v, B v v = 0 → v = 0) :
+    t.val.charpoly.roots.map (fun α ↦ (conj α)⁻¹) = t.val.charpoly.roots := by
+  obtain ⟨z, hz, ht⟩ := h.exists_diagonal
+  set s : Multiset ℂ := Finset.univ.val.map fun i ↦ (z i : ℂ)
+  have hs : s.card = n := by simp [s]
+  have hP : t.val.charpoly = (s.map fun a ↦ Polynomial.X - Polynomial.C a).prod := by
+    rw [ht, Multiset.map_map]
+    rfl
+  have hdeg : t.val.charpoly.natDegree = n := by simp
+  refine Polynomial.roots_map_inv_conj_of_reflect_map_conj_eq_C_mul (N := n)
+    (c := (-1) ^ n * conj (s.esymm n)) hdeg.le ?_
+  ext k
+  rw [Polynomial.coeff_reflect, Polynomial.coeff_map, Polynomial.coeff_C_mul]
+  rcases lt_or_ge n k with hk | hk
+  · rw [Polynomial.revAt_eq_self_of_lt hk,
+      Polynomial.coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt hk), map_zero, mul_zero]
+  have hsign : (-1 : ℂ) ^ n * (-1) ^ (n - k) = (-1) ^ k := by
+    rw [← pow_add, show n + (n - k) = k + 2 * (n - k) by omega, pow_add, pow_mul]
+    simp
+  rw [Polynomial.revAt_le hk, hP, Multiset.prod_X_sub_C_coeff _ (by omega),
+    Multiset.prod_X_sub_C_coeff _ (by omega), hs, Nat.sub_sub_self hk, map_mul,
+    conj_esymm_eq hB hB0 hz hk, mul_mul_mul_comm, hsign, map_pow, map_neg, map_one]
+
+/-- The eigenvalues of the Satake parameter of a unitary representation come in pairs `α`,
+`(conj α)⁻¹`. -/
 theorem HasSatakeParameter.isRoot_charpoly_inv_conj (h : ρ.HasSatakeParameter R t)
     (hB : ρ.IsInvariantSesqForm B) (hB0 : ∀ v, B v v = 0 → v = 0) {α : ℂ}
     (hα : t.val.charpoly.IsRoot α) : t.val.charpoly.IsRoot (conj α)⁻¹ := by
-  obtain ⟨z, hz, ht⟩ := h.exists_diagonal
-  simp only [ht, Polynomial.IsRoot, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
-    Polynomial.eval_C] at hα ⊢
-  obtain ⟨i, -, hi⟩ := Finset.prod_eq_zero_iff.1 hα
-  refine prod_inv_conj_sub_eq_zero (fun j hj ↦ conj_esymm_eq hB hB0 hz hj) ?_ hα
-  rw [sub_eq_zero.1 hi]
-  exact (z i).ne_zero
+  have h0 := t.val.charpoly_monic.ne_zero
+  rw [← Polynomial.mem_roots h0, ← h.roots_charpoly_map_inv_conj hB hB0]
+  exact Multiset.mem_map_of_mem _ ((Polynomial.mem_roots h0).2 hα)
 
 end Representation

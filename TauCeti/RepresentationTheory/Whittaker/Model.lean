@@ -85,7 +85,8 @@ character `ψ`.
 * `Representation.IsWhittakerGeneric.eventually_apply_eq_one`,
   `Representation.IsWhittakerGeneric.isLocallyConstant_addChar`: for `n ≥ 1`, a smooth
   representation can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`,
-  and hence locally constant.
+  and hence locally constant, and `Representation.IsWhittakerGeneric.continuous_addChar`: with
+  values in the unit circle, `ψ` is continuous.
 
 ## References
 
@@ -651,6 +652,16 @@ then `ψ` is locally constant. -/
 theorem IsWhittakerGeneric.isLocallyConstant_addChar [IsTopologicalAddGroup R] [NoZeroDivisors k]
     [NeZero n] (h : ρ.IsWhittakerGeneric ψ) : IsLocallyConstant ψ :=
   AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero h.eventually_apply_eq_one
+
+/-- If a smooth complex representation of `GLₙ₊₁(R)`, `n ≥ 1`, has a nonzero Whittaker functional
+for the character `ψ` with values in the unit circle, then `ψ` is continuous. -/
+theorem IsWhittakerGeneric.continuous_addChar [IsTopologicalAddGroup R] {V : Type*}
+    [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} [IsSmooth ρ]
+    {ψ : AddChar R Circle} [NeZero n] (h : ρ.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ)) :
+    Continuous ψ := by
+  refine (IsLocallyConstant.desc ψ Circle.toUnits ?_ fun x y hxy ↦ Circle.ext ?_).continuous
+  · simpa only [MonoidHom.coe_compAddChar] using h.isLocallyConstant_addChar
+  · simpa using congrArg Units.val hxy
 
 variable [IsTopologicalRing R]
 

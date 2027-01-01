@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Coset.Defs
+public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.GroupTheory.Index
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Algebra.Group.Equiv.Opposite
+import TauCeti.GroupTheory.Index.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -54,7 +57,9 @@ part of the pinned type-`A` graph automorphism.
   image.
 * `Subgroup.inverseTranspose_mem_of_star_mem`: when `star` is trivial on the coefficients, a
   subgroup stable under `star` is stable under inverse transpose.
-* `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
+* `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices, and
+  `TauCeti.relIndex_conjAct_inv_diagonal_map_inverseTranspose`: for a diagonal matrix `d`, it
+  carries the index `[H : H ∩ d H d⁻¹]` to the one for `d⁻¹` and the image of `H`.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections, and
   `TauCeti.unop_transposeMulEquiv_transvectionUnit`: the transpose of `e_{i,j}(c)` is `e_{j,i}(c)`.
@@ -272,6 +277,22 @@ theorem inverseTranspose_diagGL [CommSemiring A] (d : n → Aˣ) :
   apply Units.ext
   simp [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← map_inv,
       GeneralLinearGroup.coe_diagonal_apply]
+
+open scoped Pointwise in
+/-- Inverse transpose carries `[H : H ∩ d H d⁻¹]`, for an invertible diagonal matrix `d`, to
+`[H' : H' ∩ d⁻¹ H' d]` for the image `H'` of the subgroup `H`. -/
+theorem relIndex_conjAct_inv_diagonal_map_inverseTranspose [CommSemiring A] (d : n → Aˣ)
+    (H : Subgroup (GL n A)) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal d)⁻¹ •
+        H.map (GeneralLinearGroup.inverseTranspose : GL n A ≃* GL n A).toMonoidHom).relIndex
+          (H.map (GeneralLinearGroup.inverseTranspose : GL n A ≃* GL n A).toMonoidHom) =
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • H).relIndex H := by
+  have hd : (GeneralLinearGroup.inverseTranspose : GL n A ≃* GL n A).toMonoidHom
+      (GeneralLinearGroup.diagonal d) = (GeneralLinearGroup.diagonal d)⁻¹ :=
+    (inverseTranspose_diagGL d).trans (map_inv GeneralLinearGroup.diagonal d)
+  rw [← hd]
+  exact Subgroup.relIndex_conjAct_smul_map_of_injective
+    GeneralLinearGroup.inverseTranspose.injective _ H
 
 /-- Inverse transpose fixes every permutation matrix. -/
 @[simp]

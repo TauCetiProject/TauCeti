@@ -13,16 +13,15 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import Mathlib.NumberTheory.LocalField.Basic
 import TauCeti.Analysis.RCLike.SesquilinearForm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.AddChar.StableIntegral
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
-import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Averaging.Integral
 import TauCeti.RepresentationTheory.Smooth.Character
-import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Instances.Matrix
@@ -530,11 +529,7 @@ private theorem IsStableForm.apply_leftCornerGL_powGL {μ : Measure (Fin 1 → F
   set w := σ (leftCornerGL (powGL ϖ m) 0) v
   have hfix (g : GL (Fin 1) F) (hg : g ∈ integralGL 𝒪[F] F (Fin 1)) :
       σ (leftCornerGL g 0) w = w := by
-    have hcomm : g * powGL ϖ m = powGL ϖ m * g := by
-      ext i j
-      obtain rfl := Subsingleton.elim i 0
-      obtain rfl := Subsingleton.elim j 0
-      simp [Matrix.mul_apply, mul_comm]
+    have hcomm := (GeneralLinearGroup.commute_of_subsingleton g (powGL ϖ m)).eq
     have hmul : leftCornerGL g 0 * leftCornerGL (powGL ϖ m) 0 =
         leftCornerGL (powGL ϖ m) 0 * leftCornerGL g 0 := by
       simp [hcomm]

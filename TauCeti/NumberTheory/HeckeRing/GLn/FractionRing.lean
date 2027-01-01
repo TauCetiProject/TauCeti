@@ -18,7 +18,6 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.GroupTheory.Index.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -175,14 +174,10 @@ theorem relIndex_conjAct_inv_integralGL_eq (d : ι → Kˣ) :
         (integralGL R K ι) =
       (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • integralGL R K ι).relIndex
         (integralGL R K ι) := by
-  have h := Subgroup.relIndex_conjAct_smul_map_of_injective
-    (f := (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom)
-    GeneralLinearGroup.inverseTranspose.injective (GeneralLinearGroup.diagonal d) (integralGL R K ι)
-  have hσ : (integralGL R K ι).map
-      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι :=
-    SetLike.coe_injective image_inverseTranspose_integralGL
-  rwa [hσ, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, TauCeti.inverseTranspose_diagGL,
-    ← Pi.inv_def, map_inv] at h
+  have h := TauCeti.relIndex_conjAct_inv_diagonal_map_inverseTranspose d (integralGL R K ι)
+  rwa [show (integralGL R K ι).map
+      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι from
+    SetLike.coe_injective image_inverseTranspose_integralGL] at h
 
 /-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
 theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :

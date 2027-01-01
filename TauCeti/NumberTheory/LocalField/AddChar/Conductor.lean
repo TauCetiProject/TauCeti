@@ -81,11 +81,26 @@ variable (ψ : AddChar K M) in
 `ψ` is trivial on the fractional ideal `P ^ (-ν(ψ))` and nontrivial on `P ^ (-ν(ψ) - 1)`, where
 `P ^ m = {x | valuation K x ≤ uniformizer K ^ m}`. This characterization
 (`AddChar.conductorExponent_eq_iff`) holds when `ψ` is nontrivial and trivial on a neighbourhood
-of `0`; otherwise the value is meaningless. -/
+of `0`; otherwise the value is `0` (`AddChar.conductorExponent_one`,
+`AddChar.conductorExponent_eq_zero_of_notMem_nhds_zero`). -/
 def conductorExponent : ℤ :=
   -sInf {m : ℤ | ∀ x : K, valuation K x ≤ uniformizer K ^ m → ψ x = 1}
 
 variable {ψ : AddChar K M}
+
+/-- By convention, the trivial character has conductor exponent `0`. -/
+@[simp]
+theorem conductorExponent_one : (1 : AddChar K M).conductorExponent = 0 := by
+  simp [conductorExponent]
+
+/-- By convention, a character that is not trivial on any neighbourhood of `0` has conductor
+exponent `0`. -/
+theorem conductorExponent_eq_zero_of_notMem_nhds_zero (h : {x | ψ x = 1} ∉ 𝓝 (0 : K)) :
+    ψ.conductorExponent = 0 := by
+  have he : {m : ℤ | ∀ x : K, valuation K x ≤ uniformizer K ^ m → ψ x = 1} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun m hm ↦ h (Filter.mem_of_superset
+      ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem (i := m) trivial) hm)
+  rw [conductorExponent, he, Int.csInf_empty, neg_zero]
 
 /-- A nontrivial additive character of `K` which is trivial on a neighbourhood of `0` is trivial
 on the fractional ideal `P ^ m` exactly when `-ν(ψ) ≤ m`. -/
@@ -182,14 +197,9 @@ theorem exists_conductorExponent_mulShift_eq_zero (ψ : AddChar K M) :
   · exact ⟨1, by rwa [Units.val_one, mulShift_one]⟩
   have h1 : ψ ≠ 1 := by
     rintro rfl
-    exact hψ (by simp [conductorExponent])
-  have h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K) := by
-    by_contra h
-    refine hψ ?_
-    have he : {m : ℤ | ∀ x : K, valuation K x ≤ uniformizer K ^ m → ψ x = 1} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun m hm ↦ h (Filter.mem_of_superset
-        ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem (i := m) trivial) hm)
-    rw [conductorExponent, he, Int.csInf_empty, neg_zero]
+    exact hψ conductorExponent_one
+  have h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K) :=
+    not_imp_comm.1 conductorExponent_eq_zero_of_notMem_nhds_zero hψ
   obtain ⟨b, hb⟩ := normalizedValuation_surjective (K := K) (.ofAdd (-ψ.conductorExponent))
   exact ⟨b, by rw [conductorExponent_mulShift h0 h1, hb, toAdd_ofAdd, add_neg_cancel]⟩
 

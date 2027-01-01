@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Charpoly.Semisimple
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Conjugacy of semisimple matrices
@@ -60,10 +61,8 @@ theorem GeneralLinearGroup.exists_isConj_diagonal_of_isSemisimple {K n : Type*} 
     [Fintype n] [DecidableEq n] {A : GeneralLinearGroup n K}
     (hA : Module.End.IsSemisimple A.val.toLin') (hs : A.val.charpoly.Splits) :
     ∃ d : n → Kˣ, IsConj A (GeneralLinearGroup.diagonal d) := by
-  have h0 : IsUnit (A.val.charpoly.coeff 0) := by
-    refine isUnit_of_mul_isUnit_right (x := (-1) ^ Fintype.card n) ?_
-    rw [← det_eq_sign_charpoly_coeff]
-    exact A.val.isUnit_iff_isUnit_det.1 A.isUnit
+  have h0 : IsUnit (A.val.charpoly.coeff 0) :=
+    isUnit_iff_ne_zero.2 (mt Polynomial.X_dvd_iff.2 (not_X_dvd_charpoly_of_isUnit A.isUnit))
   obtain ⟨a, ha⟩ := hs.exists_eq_prod_X_sub_C_units A.val.charpoly_monic h0
   let e : n ≃ Fin A.val.charpoly.natDegree :=
     Fintype.equivFinOfCardEq A.val.charpoly_natDegree_eq_dim.symm

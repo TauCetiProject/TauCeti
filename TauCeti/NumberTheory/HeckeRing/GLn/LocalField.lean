@@ -20,7 +20,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
-import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
