@@ -28,6 +28,8 @@ This gives a criterion for a continuous map to factor through the generalization
 * `PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace`: locally compact
   zero-dimensional spaces are prespectral.
 
+* `TauCeti.prespectralSpace_prod`: the product of two prespectral spaces is prespectral.
+
 * `TauCeti.setOfPred_specializes_eq_sInter` identifies the generalizations of a point with
   the intersection of its compact open neighbourhoods.
 * `Continuous.existsUnique_lift_setOfPred_specializes_iff` characterizes continuous maps
@@ -61,6 +63,15 @@ theorem PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace [Locally
 namespace TauCeti
 
 variable {Y : Type*} [TopologicalSpace Y]
+
+/-- The product of two prespectral spaces is prespectral. -/
+instance prespectralSpace_prod [PrespectralSpace X] [PrespectralSpace Y] :
+    PrespectralSpace (X × Y) := by
+  have hB := (PrespectralSpace.isTopologicalBasis (X := X)).prod
+    (PrespectralSpace.isTopologicalBasis (X := Y))
+  refine .of_isTopologicalBasis hB ?_
+  rintro _ ⟨U, ⟨-, hUc⟩, V, ⟨-, hVc⟩, rfl⟩
+  exact hUc.prod hVc
 
 /-- The generalizations of a point of a prespectral space are exactly the points in
 every compact open neighbourhood of that point. -/

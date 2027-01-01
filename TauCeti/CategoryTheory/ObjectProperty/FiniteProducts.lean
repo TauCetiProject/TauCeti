@@ -28,9 +28,11 @@ For a property closed under isomorphisms, closure under binary products only has
 one limit binary fan for each pair of objects satisfying the property
 (`CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_exists_isLimit`), and in a category
 with binary biproducts on the chosen biproducts `X ⊞ Y`
-(`CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod`). Conversely, a
-property closed under binary products holds on an existing biproduct `X ⊞ Y` whenever it holds on
-`X` and on `Y`, with the conclusion in that syntactic form
+(`CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod`). The dual criterion
+for binary coproducts is
+`CategoryTheory.ObjectProperty.isClosedUnderBinaryCoproducts_of_prop_biprod`.
+Conversely, a property closed under binary products holds on an existing biproduct `X ⊞ Y`
+whenever it holds on `X` and on `Y`, with the conclusion in that syntactic form
 (`CategoryTheory.ObjectProperty.prop_biprod_of_isClosedUnderBinaryProducts`).
 -/
 
@@ -107,6 +109,17 @@ theorem isClosedUnderBinaryProducts_of_prop_biprod {C : Type*} [Category* C]
     P.IsClosedUnderBinaryProducts :=
   P.isClosedUnderBinaryProducts_of_exists_isLimit fun X Y hX hY ↦
     ⟨_, ⟨BinaryBiproduct.isLimit X Y⟩, h X Y hX hY⟩
+
+/-- A property closed under isomorphisms and binary biproducts is closed under binary
+coproducts. The chosen biproduct is a colimit of the pair. -/
+theorem isClosedUnderBinaryCoproducts_of_prop_biprod {C : Type*} [Category* C]
+    [HasZeroMorphisms C] [HasBinaryBiproducts C] (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms] (h : ∀ X Y : C, P X → P Y → P (X ⊞ Y)) :
+    P.IsClosedUnderBinaryCoproducts where
+  colimitsOfShape_le := by
+    rintro X ⟨p⟩
+    exact P.prop_of_iso ((BinaryBiproduct.isColimit _ _).coconePointsIsoOfNatIso p.isColimit
+      (diagramIsoPair p.diag).symm) (h _ _ (p.prop_diag_obj ⟨.left⟩) (p.prop_diag_obj ⟨.right⟩))
 
 /-- **A property closed under binary products holds on an existing biproduct `X ⊞ Y` whenever it
 holds on `X` and on `Y`.** A binary biproduct is a binary product, so this is

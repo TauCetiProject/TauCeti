@@ -10,6 +10,8 @@ public import TauCeti.Analysis.OperatorIdeal.Family.KyFan.Dominance
 public import TauCeti.Analysis.OperatorIdeal.Family.Modulus
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Analysis.SpecialFunctions.Log.NatCastAdd
+import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Power
 
 /-!
 # The logarithmic operator ideal `L^(1,∞)`
@@ -34,7 +36,9 @@ Since the gauge is a supremum of continuous functions of `T`, it is lower semico
 normed carriers of the family are complete; it is monotone for Ky Fan domination and hence
 invariant under adjoints. Members of the ideal are compact, since `(N + 1) a_N(T) ≤ K_(N+1)(T)`
 forces `a_N(T) = O(log N / N)`. Trace-class operators, and in particular finite-rank operators,
-lie in the ideal.
+lie in the ideal. So do the operators with `a_N(T) = O(1 / N)`, since the harmonic numbers grow
+like `log N`; consequently `|T|^p` lies in the ideal as soon as `a_N(T) = O(N^(-1/p))`, which is how
+the dimension bound of a spectral triple places `|D|^(-p)` in it.
 
 ## Main declarations
 
@@ -50,6 +54,10 @@ lie in the ideal.
   `L^(1,∞)` are compact.
 * `TauCeti.OperatorIdealFamily.finiteSubmodule_traceClass_le_logarithmic`: trace-class operators
   lie in `L^(1,∞)`.
+* `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_logarithmic_of_singularValue_le`: operators
+  with `aⱼ(T) ≤ C / (j + 1)` lie in `L^(1,∞)`.
+* `TauCeti.OperatorIdealFamily.modulus_pow_mem_finiteSubmodule_logarithmic_of_singularValue_le`:
+  if `aⱼ(T) ≤ C (j + 1)^(-1/p)` for a positive integer `p`, then `|T|^p` lies in `L^(1,∞)`.
 * `TauCeti.SymmetricOperatorIdealFamily.logarithmic`: the adjoint-invariant diagonal family.
 
 ## References
@@ -387,6 +395,49 @@ theorem mem_finiteSubmodule_logarithmic_of_rank_le {T : E →L[𝕜] F} {n : ℕ
     T ∈ ((logarithmic.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule :=
   finiteSubmodule_traceClass_le_logarithmic E F <| (mem_finiteSubmodule_traceClass_iff T).2 <|
     (T.nuclearENorm_ne_top_iff_summable).1 (T.nuclearENorm_ne_top_of_rank_le hT)
+
+/-- **The weak trace class lies in `L^(1,∞)`.** An operator whose approximation numbers satisfy
+`aⱼ(T) ≤ C / (j + 1)` lies in the logarithmic ideal: its Ky Fan sums are at most `C` times the
+harmonic numbers, which grow like `log N`. -/
+theorem mem_finiteSubmodule_logarithmic_of_singularValue_le {T : E →L[𝕜] F} {C : ℝ}
+    (hT : ∀ j : ℕ, (T.singularValue j : ℝ) ≤ C / (j + 1)) :
+    T ∈ ((logarithmic.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule := by
+  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  refine (mem_finiteSubmodule_logarithmic_iff T).2 ⟨C * (1 + (Real.log 2)⁻¹), fun N ↦ ?_⟩
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp
+  have hC : 0 ≤ C := by simpa using (NNReal.coe_nonneg _).trans (hT 0)
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  -- `K_N(T) ≤ C H_N`, and `H_N ≤ 1 + log N ≤ (1 + (log 2)⁻¹) log (1 + N)` for `N ≥ 1`.
+  have hK : (T.kyFanGauge N : ℝ) ≤ C * harmonic N := by
+    rw [ContinuousLinearMap.kyFanGauge_def, NNReal.coe_sum, harmonic, Rat.cast_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun j _ ↦ (hT j).trans_eq ?_
+    push_cast
+    ring
+  have hH : (harmonic N : ℝ) ≤ (1 + (Real.log 2)⁻¹) * Real.log (1 + N) := by
+    have hle : Real.log 2 ≤ Real.log (1 + N) := Real.log_le_log two_pos (by linarith)
+    calc (harmonic N : ℝ) ≤ 1 + Real.log N := harmonic_le_one_add_log N
+      _ ≤ (Real.log 2)⁻¹ * Real.log (1 + N) + Real.log (1 + N) := by
+          gcongr
+          · rwa [le_inv_mul_iff₀ hlog2, mul_one]
+          · linarith
+      _ = (1 + (Real.log 2)⁻¹) * Real.log (1 + N) := by ring
+  calc (T.kyFanGauge N : ℝ) ≤ C * harmonic N := hK
+    _ ≤ C * ((1 + (Real.log 2)⁻¹) * Real.log (1 + N)) := by gcongr
+    _ = C * (1 + (Real.log 2)⁻¹) * Real.log (1 + N) := by ring
+
+/-- **Powers of operators with polynomially decaying approximation numbers.** If
+`aⱼ(T) ≤ C (j + 1)^(-1/p)` for a positive integer `p`, then `|T|^p` lies in `L^(1,∞)`: its
+approximation numbers are `aⱼ(T)^p ≤ C^p / (j + 1)`. -/
+theorem modulus_pow_mem_finiteSubmodule_logarithmic_of_singularValue_le {T : E →L[𝕜] F} {p : ℕ}
+    (hp : p ≠ 0) {C : ℝ} (hT : ∀ j : ℕ, (T.singularValue j : ℝ) ≤ C / ((j : ℝ) + 1) ^ (1 / p : ℝ)) :
+    T.modulus ^ p ∈ ((logarithmic 𝕜).operatorGauge E E).finiteSubmodule := by
+  refine mem_finiteSubmodule_logarithmic_of_singularValue_le (C := C ^ p) fun j ↦ ?_
+  rw [T.singularValue_modulus_pow hp, NNReal.coe_pow]
+  calc (T.singularValue j : ℝ) ^ p ≤ (C / ((j : ℝ) + 1) ^ (1 / p : ℝ)) ^ p :=
+        pow_le_pow_left₀ (NNReal.coe_nonneg _) (hT j) p
+    _ = C ^ p / ((j : ℝ) + 1) := by
+        rw [div_pow, one_div, Real.rpow_inv_natCast_pow (by positivity) hp]
 
 /-- The logarithmic gauge is lower semicontinuous in the operator-norm topology. -/
 theorem lowerSemicontinuous_gauge_logarithmic :

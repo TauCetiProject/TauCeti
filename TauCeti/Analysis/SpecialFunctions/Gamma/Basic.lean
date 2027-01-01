@@ -9,17 +9,20 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Basic.Complex.Basic
+import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -70,6 +73,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_add_nat_div_Gamma_eq` — `Γ(x + n) / Γ x` is the rising factorial `x (x + 1) ⋯`.
 * `Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(x + k) = (x)ₖ Γ(x)` off the poles.
 * `Real.prod_range_add_mul_Gamma` — `s (s + 1) ⋯ (s + n - 1) Γ s = Γ(s + n)` for positive `s`.
+* `Real.Gamma_two_sub` — `Γ(2 - s) = s (s - 1) Γ(-s)` for `s ≠ 0, 1`.
 * `Real.Gamma_le_one_of_mem_Icc` — `Γ s ≤ 1` for `s ∈ [1, 2]`.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
@@ -85,6 +89,8 @@ These bounds control the growth of hypergeometric coefficients.
 * `Nat.Gamma_natCast_succ_add_one_add_mul_I` — the Gamma recurrence on positive
   natural vertical lines.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
+* `Complex.inv_Gamma_mul_Gamma_add_natCast_mul_choose` —
+  `Γ(a)⁻¹ Γ(a + k) (c choose k) = (a)ₖ (-c)ₖ / k! (-1)ᵏ` off the poles.
 * `Complex.ne_neg_natCast_of_le_norm` — a positive lower bound on `‖b + n‖` for all natural
   `n` excludes the poles of `Γ`.
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
@@ -256,6 +262,13 @@ theorem prod_range_add_mul_Gamma {s : ℝ} (hs : 0 < s) (n : ℕ) :
     rw [Finset.prod_range_succ, mul_right_comm, ih, Nat.cast_succ, ← add_assoc,
       Gamma_add_one (by positivity), mul_comm]
 
+/-- The functional equation applied twice: `Γ(2 - s) = s (s - 1) Γ(-s)` for `s ≠ 0, 1`. -/
+theorem Gamma_two_sub {s : ℝ} (h0 : s ≠ 0) (h1 : s ≠ 1) :
+    Gamma (2 - s) = s * (s - 1) * Gamma (-s) := by
+  rw [show 2 - s = (-s + 1) + 1 by ring, Gamma_add_one (by grind),
+    Gamma_add_one (neg_ne_zero.2 h0)]
+  ring
+
 /-- The real Gamma function is at most `1` on `[1, 2]`: it is convex there, with
 `Γ 1 = Γ 2 = 1`. -/
 theorem Gamma_le_one_of_mem_Icc {s : ℝ} (hs : s ∈ Set.Icc (1 : ℝ) 2) : Gamma s ≤ 1 := by
@@ -398,6 +411,19 @@ theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ,
     Gamma (c + k) = (ascPochhammer ℂ k).eval c * Gamma c := by
   rw [← Gamma_add_nat_div_Gamma_eq c hc, div_mul_cancel₀ _ (Gamma_ne_zero hc)]
 
+/-- For `a` off the poles of `Γ` and every `c`, the product of the Gamma ratio `Γ(a + k) / Γ(a)`
+and the generalized binomial coefficient `(c choose k)` is `(a)ₖ (-c)ₖ / k! (-1)ᵏ`. -/
+theorem inv_Gamma_mul_Gamma_add_natCast_mul_choose {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (c : ℂ)
+    (k : ℕ) :
+    (Gamma a)⁻¹ * (Gamma (a + k) * Ring.choose c k) =
+      (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (-c) / k ! * (-1) ^ k := by
+  have hk : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  have h1 := TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) k
+  rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul ha,
+    ← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow c k]
+  field_simp [Gamma_ne_zero ha]
+  linear_combination -((ascPochhammer ℂ k).eval a * Ring.choose c k) * h1
+
 /-- A positive uniform lower bound on `‖b + n‖` excludes the nonpositive integers. -/
 theorem ne_neg_natCast_of_le_norm {b : ℂ} {δ : ℝ} (hδ : 0 < δ)
     (h : ∀ n : ℕ, δ ≤ ‖b + n‖) (m : ℕ) : b ≠ -m := by
@@ -437,6 +463,10 @@ theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ))
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
   Gamma_ne_zero fun n hn ↦ hz (by simp [hn])
+
+/-- The Gamma factor at a real order shifted by one is nonzero for `ν > -1`. -/
+theorem Gamma_ofReal_add_one_ne_zero {ν : ℝ} (hν : -1 < ν) : Gamma ((ν : ℂ) + 1) ≠ 0 :=
+  Gamma_ne_zero_of_re_pos (by simpa using neg_lt_iff_pos_add.1 hν)
 
 open Bornology in
 /-- For any fixed shift `b`, `Γ(z + b)` is eventually nonzero
@@ -799,6 +829,20 @@ theorem one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (s : ℂ) :
   -- the recurrence `1 / Γ(1 - s) = (1 - s) / Γ(2 - s)`, then the reflection formula
   rw [← inv_Gamma_mul_inv_Gamma_one_sub, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 - s),
     ← h₂]
+  ring
+
+open scoped Real in
+/-- Shifted Gamma reflection with the sine factor cleared at all nonpole arguments. -/
+theorem Gamma_mul_Gamma_mul_sin_pi_mul_div_pi {s : ℂ} (hs : ∀ k : ℕ, s + 1 ≠ -k)
+    (hs' : ∀ k : ℕ, -s + 1 ≠ -k) :
+    Gamma (s + 1) * Gamma (-s + 1) * (sin (π * s) / π) = s := by
+  have h := one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (-s + 1)
+  rw [show (2 : ℂ) - (-s + 1) = s + 1 by ring, mul_add, mul_one, sin_add_pi, mul_neg, sin_neg,
+    neg_neg] at h
+  have := Gamma_ne_zero hs
+  have := Gamma_ne_zero hs'
+  rw [← h]
+  field_simp
   ring
 
 /-- `Γ(1/3) Γ(2/3) = 2π/√3`, by the reflection formula. -/

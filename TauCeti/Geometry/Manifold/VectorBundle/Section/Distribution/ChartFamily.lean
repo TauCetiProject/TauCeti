@@ -253,6 +253,14 @@ theorem coe_scalarDensityChart_opens_symm_apply {z : E}
   rw [baseSetChart_target] at hz
   rw [coe_baseSetChart_symm, coe_baseSetChart_symm, U.coe_extChartAt_symm_apply α hz.1]
 
+/-- A point of the domain of the preferred chart of `M` at `α`, which that chart sends into the
+target of the preferred chart of `U`, lies in `U`. -/
+theorem mem_of_scalarDensityChart_mem_opens_target {x : M}
+    (hx : x ∈ (scalarDensityChart I (α : M)).source)
+    (h : scalarDensityChart I (α : M) x ∈ (scalarDensityChart I α).target) : x ∈ U := by
+  rw [← (scalarDensityChart I (α : M)).left_inv hx, ← coe_scalarDensityChart_opens_symm_apply α h]
+  exact Subtype.property _
+
 /-- The target of the preferred chart of `U` at `α` lies in that of the preferred chart of `M`. -/
 theorem scalarDensityChart_opens_target_subset :
     (scalarDensityChart I α).target ⊆ (scalarDensityChart I (α : M)).target := fun z hz ↦ by

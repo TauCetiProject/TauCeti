@@ -1,0 +1,244 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.DiracProba
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Coboundary
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.TimeChange
+public import TauCeti.Dynamics.Flow.Conjugacy
+public import TauCeti.Dynamics.Flow.ConstantVelocity
+public import TauCeti.Examples.Dynamics.Entropy.Flow.LowerGibbs
+import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Dynamics.Entropy.Pressure.Flow.TimeChange
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
+import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
+import TauCeti.Topology.Circle.AddCircle
+
+/-!
+# Worked examples: time-`t` equilibrium states, rescaling, and flow coboundaries
+
+* **Rescaling vs. unscaled potentials.** Speeding a flow up by `2` gives
+  `P(ϕ(2·), F) = 2 P(ϕ, F / 2)`, whereas `P(ϕ(2·), 2 F) = 2 P(ϕ, F)`. On `UnitAddCircle` with the
+  constant potential `F = 1`, these values are `1` and `2` respectively. For a flow coboundary `G`,
+  both equal `2 h_top(ϕ¹)`.
+* **Periodic-orbit coboundaries.** Along the unit-speed flow on `AddCircle p`, the integral of a
+  flow coboundary over one period vanishes, and so does its integral against the time measure.
+* **Necessity of flow invariance.** On `UnitAddCircle`, every probability measure — in particular
+  every Dirac mass — is an equilibrium state of the time-one potential `F₁` for the time-one map
+  `id`, but a Dirac mass is not flow-invariant and hence not a flow equilibrium state of `F`. Haar
+  probability is a flow equilibrium state and therefore an equilibrium state of `F_t` for every
+  time-`t` map (`t > 0`) and of `c • F` for every positive rescaling `c`.
+* **Differentiation along a flow.** On `UnitAddCircle`, `ψ(s) = sin(2πs)` has derivative
+  `2π cos(2πs)` along the unit-speed flow, leaving pressure and equilibrium states unchanged. For
+  the continuous flow conjugate to real translation by the real cube-root homeomorphism
+  `TauCeti.cubeRoot` (the inverse of `x ↦ x³`), the smooth function `id : ℝ → ℝ` is not
+  differentiable along the orbit of `0` at time `0`.
+-/
+
+public section
+
+open Dynamics Flow MeasureTheory Set TauCeti TauCeti.FlowEntropyExamples
+  TauCeti.FlowLowerGibbsExamples
+open scoped Real
+
+namespace TauCeti.FlowTimeChangeExamples
+
+section Rescaling
+
+variable {X : Type*} [UniformSpace X] [CompactSpace X]
+
+/-- Speeding a flow up by `2` without doubling the potential gives `2 * P(ϕ, F / 2)`. -/
+theorem flowTopologicalPressure_timeChange_two (ϕ : Flow ℝ X) (F : C(X, ℝ)) :
+    flowTopologicalPressure (ϕ.timeChange 2) F =
+      ((2 : ℝ) : EReal) * flowTopologicalPressure ϕ ((2⁻¹ : ℝ) • F) := by
+  simpa only [smul_inv_smul₀ (two_ne_zero : (2 : ℝ) ≠ 0)] using
+    flowTopologicalPressure_timeChange ϕ ((2⁻¹ : ℝ) • F) two_pos
+
+/-- For a flow coboundary `G`, both `2 • G` and `G` have pressure `2 * h_top(ϕ¹)` under the
+doubled flow `ϕ.timeChange 2`, so coboundaries do not distinguish the two scalings. -/
+theorem flowTopologicalPressure_timeChange_two_coboundary (ϕ : Flow ℝ X) {ψ G : C(X, ℝ)}
+    (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (ϕ t x)) (G x) 0) :
+    flowTopologicalPressure (ϕ.timeChange 2) ((2 : ℝ) • G) =
+        ((2 : ℝ) : EReal) * coverEntropy (ϕ 1) univ ∧
+      flowTopologicalPressure (ϕ.timeChange 2) G =
+        ((2 : ℝ) : EReal) * coverEntropy (ϕ 1) univ := by
+  have hG : flowTopologicalPressure ϕ G = coverEntropy (ϕ 1) univ := by
+    simpa only [zero_add, flowTopologicalPressure_zero] using
+      flowTopologicalPressure_add_of_hasDerivAt (ϕ := ϕ) (F := 0) hψ
+  have hhalf : flowTopologicalPressure ϕ ((2⁻¹ : ℝ) • G) = coverEntropy (ϕ 1) univ := by
+    have hψ' : ∀ x, HasDerivAt (fun t ↦ ((2⁻¹ : ℝ) • ψ) (ϕ t x)) (((2⁻¹ : ℝ) • G) x) 0 :=
+      fun x ↦ by simpa only [smul_apply, smul_eq_mul] using (hψ x).const_mul (2⁻¹ : ℝ)
+    simpa only [zero_add, flowTopologicalPressure_zero] using
+      flowTopologicalPressure_add_of_hasDerivAt (ϕ := ϕ) (F := 0) hψ'
+  refine ⟨?_, ?_⟩
+  · rw [flowTopologicalPressure_timeChange ϕ G two_pos, hG]
+  · rw [flowTopologicalPressure_timeChange_two, hhalf]
+
+end Rescaling
+
+/-- On `UnitAddCircle` with the constant potential `F = 1`, `P(ϕ(2·), 2 • F) = 2` while
+`P(ϕ(2·), F) = 1`. -/
+theorem flowTopologicalPressure_timeChange_two_const_one :
+    let ϕ := AddCircle.translationFlow 1
+    let F := ContinuousMap.const UnitAddCircle (1 : ℝ)
+    flowTopologicalPressure (ϕ.timeChange 2) ((2 : ℝ) • F) = ((2 : ℝ) : EReal) ∧
+      flowTopologicalPressure (ϕ.timeChange 2) F = ((1 : ℝ) : EReal) ∧
+      flowTopologicalPressure (ϕ.timeChange 2) ((2 : ℝ) • F) ≠
+        flowTopologicalPressure (ϕ.timeChange 2) F := by
+  intro ϕ F
+  have h2 : flowTopologicalPressure (ϕ.timeChange 2) ((2 : ℝ) • F) = ((2 : ℝ) : EReal) := by
+    rw [flowTopologicalPressure_timeChange ϕ F two_pos, flowTopologicalPressure_translationFlow_one]
+    simp [F, probReal_univ]
+  have h1 : flowTopologicalPressure (ϕ.timeChange 2) F = ((1 : ℝ) : EReal) := by
+    rw [flowTopologicalPressure_timeChange_two, flowTopologicalPressure_translationFlow_one]
+    simp [F, probReal_univ]
+    norm_cast
+    norm_num
+  refine ⟨h2, h1, ?_⟩
+  rw [h2, h1]
+  norm_num
+
+section Circle
+
+variable {p : ℝ} [Fact (0 < p)]
+
+omit [Fact (0 < p)] in
+/-- Along the unit-speed flow on `AddCircle p`, the orbit integral of a flow coboundary over one
+period `p` vanishes. -/
+theorem intervalIntegral_period_translationFlow_eq_zero_of_hasDerivAt
+    {ψ : AddCircle p → ℝ} {G : C(AddCircle p, ℝ)}
+    (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (AddCircle.translationFlow p t x)) (G x) 0)
+    (x : AddCircle p) :
+    ∫ s in (0 : ℝ)..p, G (AddCircle.translationFlow p s x) = 0 :=
+  (AddCircle.translationFlow p).intervalIntegral_eq_zero_of_apply_eq_self_of_hasDerivAt
+    G.continuous hψ
+    ((AddCircle.translationFlow_apply_eq_self_iff p).2 (AddSubgroup.mem_zmultiples p))
+
+/-- Against the time measure of `AddCircle p`, every flow coboundary of the unit-speed flow has
+integral `0`. -/
+theorem integral_timeMeasure_eq_zero_of_hasDerivAt {ψ : AddCircle p → ℝ} {G : C(AddCircle p, ℝ)}
+    (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (AddCircle.translationFlow p t x)) (G x) 0) :
+    ∫ y, G y ∂(timeMeasure p : Measure (AddCircle p)) = 0 := by
+  have hp : 0 < p := Fact.out
+  have hm := (AddCircle.translationFlow p).integral_intervalIntegral_eq_mul_integral G
+    timeMeasure_mem_flowInvariantProbabilities p
+  simp_rw [intervalIntegral_period_translationFlow_eq_zero_of_hasDerivAt hψ, integral_zero] at hm
+  exact (mul_eq_zero.1 hm.symm).resolve_left hp.ne'
+
+end Circle
+
+/-- Every probability measure on `UnitAddCircle` is an equilibrium state of the time-one potential
+`F₁` for the time-one map `id` of the unit-speed flow. -/
+theorem isEquilibriumState_flowTimeOnePotential_translationFlow_one
+    (F : C(UnitAddCircle, ℝ)) (ν : ProbabilityMeasure UnitAddCircle) :
+    IsEquilibriumState (AddCircle.translationFlow 1 1)
+      (flowTimeOnePotential (AddCircle.translationFlow 1) F) ν := by
+  have hid : AddCircle.translationFlow 1 1 = id :=
+    (AddCircle.translationFlow_eq_id_iff 1).2 (AddSubgroup.mem_zmultiples 1)
+  refine IsEquilibriumState.of_mem_invariantProbabilities ?_ ?_
+  · rw [mem_invariantProbabilities, hid]
+    exact MeasurePreserving.id _
+  · have hpot : flowTimeOnePotential (AddCircle.translationFlow 1) F = fun _ ↦ ∫ y, F y :=
+      funext (flowTimeOnePotential_translationFlow_one F)
+    rw [← flowTopologicalPressure_def, flowTopologicalPressure_translationFlow_one,
+      hid, measureEntropy_id, hpot, MeasureTheory.integral_const, probReal_univ, one_smul]
+    simp
+
+/-- The time measure on `UnitAddCircle` is a flow equilibrium state of every continuous potential
+for the unit-speed flow. -/
+theorem isFlowEquilibriumState_timeMeasure_translationFlow_one (F : C(UnitAddCircle, ℝ)) :
+    IsFlowEquilibriumState (AddCircle.translationFlow 1) F (timeMeasure 1) :=
+  isFlowEquilibriumState_iff_timeOne.2
+    ⟨timeMeasure_mem_flowInvariantProbabilities,
+      isEquilibriumState_flowTimeOnePotential_translationFlow_one F (timeMeasure 1)⟩
+
+/-- The time measure on `UnitAddCircle` is an equilibrium state of `F_t` for every time-`t` map
+(`t > 0`) and of `c • F` for every positive rescaling `c`. -/
+example (F : C(UnitAddCircle, ℝ)) {t c : ℝ} (ht : 0 < t) (hc : 0 < c) :
+    IsEquilibriumState (AddCircle.translationFlow 1 t)
+        (fun x ↦ ∫ s in (0 : ℝ)..t, F (AddCircle.translationFlow 1 s x)) (timeMeasure 1) ∧
+      IsFlowEquilibriumState ((AddCircle.translationFlow 1).timeChange c) (c • F)
+        (timeMeasure 1) := by
+  have h := isFlowEquilibriumState_timeMeasure_translationFlow_one F
+  exact ⟨(isFlowEquilibriumState_iff_isEquilibriumState_apply_of_mem
+      h.mem_flowInvariantProbabilities ht).1 h,
+    (isFlowEquilibriumState_timeChange_iff hc).2 h⟩
+
+/-- For every `x : UnitAddCircle` and continuous `F`, the Dirac mass at `x` is an equilibrium state
+of `F₁` for the time-one map `id`, but it is not flow-invariant and therefore not a flow
+equilibrium state of `F`. -/
+theorem isEquilibriumState_dirac_and_not_isFlowEquilibriumState_translationFlow_one
+    (F : C(UnitAddCircle, ℝ)) (x : UnitAddCircle) :
+    let ϕ := AddCircle.translationFlow 1
+    IsEquilibriumState (ϕ 1) (flowTimeOnePotential ϕ F) (diracProba x) ∧
+      diracProba x ∉ flowInvariantProbabilities ϕ ∧
+      ¬ IsFlowEquilibriumState ϕ F (diracProba x) := by
+  intro ϕ
+  have hnotinv : diracProba x ∉ flowInvariantProbabilities ϕ := by
+    intro hinv
+    have hmp := mem_flowInvariantProbabilities.1 hinv (1 / 2 : ℝ)
+    have hne : ϕ (1 / 2 : ℝ) x ≠ x := by
+      rw [AddCircle.translationFlow_apply]
+      intro h
+      exact AddCircle.coe_half_period_ne_zero one_ne_zero (add_eq_left.1 h)
+    have hmap := hmp.map_eq
+    rw [diracProba_toMeasure, Measure.map_dirac, dirac_eq_dirac_iff] at hmap
+    exact hne hmap
+  exact ⟨isEquilibriumState_flowTimeOnePotential_translationFlow_one F (diracProba x),
+    hnotinv, fun h ↦ hnotinv h.mem_flowInvariantProbabilities⟩
+
+/-- On `UnitAddCircle`, the smooth function `ψ x = (AddCircle.toCircle x : ℂ).im` (equal to
+`sin (2πs)` at `x = (s : UnitAddCircle)`) has derivative `2π * (AddCircle.toCircle x : ℂ).re`
+(equal to `2π cos (2πs)`) along the unit-speed flow. -/
+theorem hasDerivAt_im_toCircle_translationFlow_one (x : UnitAddCircle) :
+    HasDerivAt (fun t ↦ (AddCircle.toCircle (AddCircle.translationFlow 1 t x) : ℂ).im)
+      (2 * π * (AddCircle.toCircle x : ℂ).re) 0 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H s =>
+    have hfun : (fun t : ℝ ↦
+        (AddCircle.toCircle (AddCircle.translationFlow 1 t (s : UnitAddCircle)) : ℂ).im) =
+        fun t : ℝ ↦ Real.sin (2 * π * (t + s)) := by
+      ext t
+      rw [AddCircle.translationFlow_apply, ← AddCircle.coe_add, AddCircle.im_toCircle_coe, div_one,
+        add_comm s t]
+    rw [hfun, AddCircle.re_toCircle_coe, div_one]
+    simpa only [sub_neg_eq_add, zero_add] using TauCeti.hasDerivAt_sin_mul_sub (2 * π) (-s) 0
+
+/-- Adding the flow derivative `2π cos (2πs)` of `sin (2πs)` to a potential on `UnitAddCircle`
+leaves its flow equilibrium states unchanged. -/
+theorem isFlowEquilibriumState_add_two_pi_cos_iff (F : C(UnitAddCircle, ℝ))
+    (ν : ProbabilityMeasure UnitAddCircle) :
+    let G : C(UnitAddCircle, ℝ) :=
+      ⟨fun x ↦ 2 * π * (AddCircle.toCircle x : ℂ).re, by fun_prop⟩
+    IsFlowEquilibriumState (AddCircle.translationFlow 1) (F + G) ν ↔
+      IsFlowEquilibriumState (AddCircle.translationFlow 1) F ν := by
+  let ψ : C(UnitAddCircle, ℝ) := ⟨fun x ↦ (AddCircle.toCircle x : ℂ).im, by fun_prop⟩
+  exact isFlowEquilibriumState_add_of_hasDerivAt_iff F (u := ψ)
+    hasDerivAt_im_toCircle_translationFlow_one
+
+/-- For the real cube-root homeomorphism `TauCeti.cubeRoot` of `ℝ` (the inverse of `x ↦ x³`),
+conjugating real translation yields a continuous flow along which the smooth coordinate function
+`id : ℝ → ℝ` is not differentiable along the orbit of `0` at time `0`. -/
+theorem exists_homeomorph_symm_eq_pow_three_and_not_differentiableAt_orbit_conjFlow :
+    let τ := constantVelocityFlow (1 : ℝ)
+    ∃ e : ℝ ≃ₜ ℝ, (∀ x : ℝ, e.symm x = x ^ 3) ∧
+      ¬ DifferentiableAt ℝ (fun t : ℝ ↦ id (e.conjFlow τ t 0)) 0 := by
+  intro τ
+  let e : ℝ ≃ₜ ℝ :=
+    { toEquiv := cubeEquiv.symm
+      continuous_toFun := continuous_cubeRoot.congr fun y ↦ (cubeEquiv_symm_apply y).symm
+      continuous_invFun := (continuous_pow 3).congr fun x ↦ (cubeEquiv_apply x).symm }
+  refine ⟨e, cubeEquiv_apply, ?_⟩
+  have horbit : (fun t : ℝ ↦ id (e.conjFlow τ t 0)) = cubeRoot := by
+    ext t
+    simp [e, τ, Homeomorph.conjFlow_apply]
+  rw [horbit]
+  exact not_differentiableAt_cubeRoot_zero
+
+end TauCeti.FlowTimeChangeExamples

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne

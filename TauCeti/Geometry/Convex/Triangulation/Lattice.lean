@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Regular
+public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision
 public import TauCeti.Geometry.Convex.Polytope.Lattice
 
 /-!
@@ -28,6 +29,10 @@ vertices (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertic
 
 * `Submodule.IsLatticeTriangulation.map`: the image of a lattice triangulation under an injective,
   simplexwise affine map that sends `L` into a lattice `M` is a lattice triangulation for `M`.
+* `Submodule.IsLatticeTriangulation.of_isSubdivision`: a finite subdivision of a lattice
+  triangulation with vertices in `L` is a lattice triangulation. Any heights on a finite set of
+  lattice points containing the original vertices have a generic refinement that gives one
+  (`Geometry.SimplicialComplex.exists_isSubdivision_forall_isLowerFace`).
 * `Submodule.IsLatticePolytope.exists_isRegular_vertices_eq`: for `[L.IsLattice 𝕜]`, every
   lattice polytope has a regular lattice triangulation whose vertices are exactly its lattice
   points.
@@ -71,6 +76,13 @@ theorem IsLatticeTriangulation.map {F : Type*} [Field 𝕜] [LinearOrder 𝕜] [
     rw [SimplicialComplex.vertices_map]
     exact (hfL.mono_left hK.vertices_subset).image_subset
   space_eq := by rw [SimplicialComplex.space_map, hK.space_eq]
+
+/-- A finite subdivision of a lattice triangulation of `P` with vertices in `L` is a lattice
+triangulation of `P`. -/
+theorem IsLatticeTriangulation.of_isSubdivision [Ring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
+    {K K' : SimplicialComplex 𝕜 E} (hK : L.IsLatticeTriangulation K P) (h : K'.IsSubdivision K)
+    (hfin : K'.faces.Finite) (hvert : K'.vertices ⊆ L) : L.IsLatticeTriangulation K' P :=
+  ⟨hfin, hvert, h.space_eq.trans hK.space_eq⟩
 
 /-- **Full regular triangulations.** For a lattice `L` over an Archimedean field, every lattice
 polytope has a regular lattice triangulation whose vertices are exactly its lattice points. -/

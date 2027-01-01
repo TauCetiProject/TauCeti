@@ -10,9 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Continuation cylinders of index one break at most once
@@ -31,10 +31,12 @@ Let `w_n` be Floer cylinders in `B` of energy at most `E` from an orbit `x₋` o
 cylinder `v` in `B`, and that one of three things happens:
 
 * `v` runs from `x₋` to `x₊`, and the convergence is uniform on the whole cylinder;
-* `v` runs from an orbit `y` of `H₋` with `CZ(y) = CZ(x₊)` to `x₊`, and there is a connecting
-  trajectory of `(H₋, J₋)` in `B` from `x₋` to `y`;
-* `v` runs from `x₋` to an orbit `y` of `H₊` with `CZ(x₋) = CZ(y)`, and there is a connecting
-  trajectory of `(H₊, J₊)` in `B` from `y` to `x₊`.
+* `v` runs from an orbit `y` of `H₋` with `CZ(y) = CZ(x₊)` to `x₊`, and translates of the `w_n` by
+  shifts tending to `-∞` converge in `C¹` on compact sets to a connecting trajectory of `(H₋, J₋)`
+  in `B` from `x₋` to `y`;
+* `v` runs from `x₋` to an orbit `y` of `H₊` with `CZ(x₋) = CZ(y)`, and translates of the `w_n` by
+  shifts tending to `∞` converge in `C¹` on compact sets to a connecting trajectory of `(H₊, J₊)`
+  in `B` from `y` to `x₊`.
 
 In the last two cases `v` joins orbits of the same index, so it is one of the finitely many
 cylinders counted by the continuation map, and its linearized operator is bijective
@@ -43,15 +45,10 @@ trajectory is one of those counted by a Floer differential. So the possible limi
 one-dimensional family of continuation cylinders that are not in the family are the terms of
 `∂ ∘ Φ` and `Φ ∘ ∂`, for the continuation map `Φ`.
 
-The theorem gives the existence of the connecting trajectory. That translates of the `w_n` converge
-to it is not stated here.
-
 For the proof, the ends of `v` are joined to `x₋` and `x₊` by chains of connecting trajectories
 (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain`), each member of
 which raises the index by at least one, and `v` does not lower the index. So the two chains
-together have at most one member: a nontrivial chain is a single trajectory
-(`orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen`, in the
-namespace `TauCeti.SymplecticForm`).
+together have at most one member, the trajectory to which translates of the `w_n` converge.
 
 ## References
 
@@ -79,6 +76,129 @@ variable {J : ℝ × ℝ → F → AlmostComplexStructure F}
   {Ks Kt : ℝ × ℝ → F → ℝ} {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R : ℝ}
   {B : Set F} {E : ℝ} {u₀ : ℝ × ℝ → F} {Lm Lp : ℝ≥0} {xm xp : ℝ → F}
 
+section BreakingOff
+
+variable {w : ℕ → ℝ × ℝ → F} {v : ℝ × ℝ → F} {y : ℝ → F}
+  (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+  (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+  (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+  (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t)) (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+  (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+include hω hcyl hKt hJ hKtper hJper hB hJc
+
+/-- **The trajectory broken off at `+∞`.** Let continuation cylinders `w_n` with the end `x₊`
+converge in `C¹` on compact sets to a cylinder `v` with the end `y`. Then `y = x₊`, or the index of
+`x₊` is at least that of `y` plus one. In the second case, if equality holds, then along a
+subsequence translates of the `w_n` by shifts tending to `∞` converge in `C¹` on compact sets to a
+connecting trajectory from `y` to `x₊`. -/
+private theorem eq_or_exists_subseq_isConnectingTrajectory_atTop
+    (hH₂ : ContDiff ℝ 2 (uncurry Hp))
+    (hL : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hL 0 1) (y 0))
+    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hp Jp B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hp w.2) v))
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t)
+    (hw : ∀ n, w n ∈ ω.floerCylinderSet J Ks Kt B E) (hv : v ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hlim : TendstoLocallyUniformly w v atTop)
+    (hdlim : TendstoLocallyUniformly (fun n ↦ fderiv ℝ (w n)) (fderiv ℝ v) atTop)
+    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) xp atTop)
+    (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atTop) :
+    y = xp ∨ ω.orbitConleyZehnderIndex hH₂
+        (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) + 1 ≤
+        ω.orbitConleyZehnderIndex hH₂
+          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) ∧
+      (ω.orbitConleyZehnderIndex hH₂
+          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) =
+          ω.orbitConleyZehnderIndex hH₂
+            (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) + 1 →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ (σ : ℕ → ℝ) (g : ℝ × ℝ → F), Tendsto σ atTop atTop ∧
+        ω.IsConnectingTrajectory Hp Jp B y xp g ∧
+        TendstoLocallyUniformly (fun n z ↦ w (φ n) (z + (σ n, 0))) g atTop ∧
+        TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w (φ n)) (z + (σ n, 0))) (fderiv ℝ g)
+          atTop) := by
+  have hJt (z : ℝ × ℝ) (x : F) (_ : x ∈ B) : ω.Tames (J z x) := (hJc z x).tames
+  obtain ⟨hJ₂, hH₃⟩ := hcyl.contDiff_endData_pos (n := 2) (m := 3) (hJ.of_le (by simp))
+    (hKt.of_le (by simp))
+  have hHper := hcyl.periodic_hamiltonian_pos hKtper
+  have hJeper := hcyl.periodic_almostComplex_pos hJper
+  have hJec (t : ℝ) (x : F) := hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x)
+    t x (mem_univ x)
+  rcases eq_or_ne y xp with rfl | hne
+  · exact .inl rfl
+  obtain ⟨φ, σ, y₁, g, hφ, hσ, hyy₁, hg, hconv, hdconv, h⟩ :=
+    exists_subseq_isConnectingTrajectory_of_tendstoLocallyUniformly_atTop (c := fun _ ↦ ())
+      (c₀ := ()) (fun _ : Unit ↦ hcyl) (fun _ ↦ hKt) (fun _ ↦ hJ) (fun _ ↦ hKtper) (fun _ ↦ hJper)
+      hB (fun _ ↦ hJt) hL hnd hw hv hlim hdlim hwx hvy hne
+  refine .inr ⟨(eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hH₃ hHper hJ₂ hJeper
+    hB.isClosed hJec hL hnd hreg hxp hy (.head hyy₁ h)).resolve_left hne, fun hindex ↦ ?_⟩
+  -- The first trajectory of the chain raises the index, so it is the only one.
+  obtain rfl := (eq_or_eq_of_reflTransGen_of_orbitConleyZehnderIndex_le_add_one hω hH₃ hHper hJ₂
+    hJeper hB.isClosed hJec hL hnd hreg hy hxp (.single hyy₁) h hindex.le).resolve_left hyy₁.ne
+  exact ⟨φ, hφ, σ, g, hσ, hg, hconv, hdconv⟩
+
+/-- **The trajectory broken off at `-∞`.** Let continuation cylinders `w_n` with the end `x₋`
+converge in `C¹` on compact sets to a cylinder `v` with the end `y`. Then `x₋ = y`, or the index of
+`y` is at least that of `x₋` plus one. In the second case, if equality holds, then along a
+subsequence translates of the `w_n` by shifts tending to `-∞` converge in `C¹` on compact sets to a
+connecting trajectory from `x₋` to `y`. -/
+private theorem eq_or_exists_subseq_isConnectingTrajectory_atBot
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hH₂ : ContDiff ℝ 2 (uncurry Hm))
+    (hL : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hL 0 1) (y 0))
+    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hm Jm B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Jm w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hm w.2) v))
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t)
+    (hw : ∀ n, w n ∈ ω.floerCylinderSet J Ks Kt B E) (hv : v ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hlim : TendstoLocallyUniformly w v atTop)
+    (hdlim : TendstoLocallyUniformly (fun n ↦ fderiv ℝ (w n)) (fderiv ℝ v) atTop)
+    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) xm atBot)
+    (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atBot) :
+    xm = y ∨ ω.orbitConleyZehnderIndex hH₂
+        (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) + 1 ≤
+        ω.orbitConleyZehnderIndex hH₂
+          (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) ∧
+      (ω.orbitConleyZehnderIndex hH₂
+          (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) =
+          ω.orbitConleyZehnderIndex hH₂
+            (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) + 1 →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ (σ : ℕ → ℝ) (g : ℝ × ℝ → F), Tendsto σ atTop atBot ∧
+        ω.IsConnectingTrajectory Hm Jm B xm y g ∧
+        TendstoLocallyUniformly (fun n z ↦ w (φ n) (z + (σ n, 0))) g atTop ∧
+        TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w (φ n)) (z + (σ n, 0))) (fderiv ℝ g)
+          atTop) := by
+  have hJt (z : ℝ × ℝ) (x : F) (_ : x ∈ B) : ω.Tames (J z x) := (hJc z x).tames
+  obtain ⟨hJ₂, hH₃⟩ := hcyl.contDiff_endData_neg (n := 2) (m := 3) (hJ.of_le (by simp))
+    (hKt.of_le (by simp))
+  have hHper := hcyl.periodic_hamiltonian_neg hKtper
+  have hJeper := hcyl.periodic_almostComplex_neg hJper
+  have hJec (t : ℝ) (x : F) := hcyl.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc z x)
+    t x (mem_univ x)
+  rcases eq_or_ne y xm with rfl | hne
+  · exact .inl rfl
+  obtain ⟨φ, σ, y₁, g, hφ, hσ, hyy₁, hg, hconv, hdconv, h⟩ :=
+    exists_subseq_isConnectingTrajectory_of_tendstoLocallyUniformly_atBot (c := fun _ ↦ ())
+      (c₀ := ()) (fun _ : Unit ↦ hcyl) (fun _ ↦ hKt) (fun _ ↦ hJ) (fun _ ↦ hKsper)
+      (fun _ ↦ hKtper) (fun _ ↦ hJper) hB (fun _ ↦ hJt) hL hnd hw hv hlim hdlim hwx hvy hne
+  refine .inr ⟨(eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hH₃ hHper hJ₂ hJeper
+    hB.isClosed hJec hL hnd hreg hy hxm (h.tail hyy₁)).resolve_left hne.symm, fun hindex ↦ ?_⟩
+  -- The last trajectory of the chain raises the index, so it is the only one.
+  obtain rfl := (eq_or_eq_of_reflTransGen_of_orbitConleyZehnderIndex_le_add_one hω hH₃ hHper hJ₂
+    hJeper hB.isClosed hJec hL hnd hreg hxm hy h (.single hyy₁) hindex.le).resolve_right hyy₁.ne
+  exact ⟨φ, hφ, σ, g, hσ, hg, hconv, hdconv⟩
+
+end BreakingOff
+
 /-- **Continuation cylinders of index one break at most once.** Let `ω = Im ⟪·, ·⟫`, and let the
 Floer data be smooth, of period one in `t` and cylindrical near the ends, with `J` compatible with
 `ω`. Let the suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let the
@@ -91,10 +211,12 @@ trajectory in `B` for `(H₋, J₋)` (`hregm`) and for `(H₊, J₊)` (`hregp`).
 Let `x₋` and `x₊` be orbits of `H₋` and `H₊` such that the Conley–Zehnder index of `x₊` is that of
 `x₋` plus one, and let `w_n` be Floer cylinders in `B` of energy at most `E` from `x₋` to `x₊`. Then
 a subsequence converges in `C¹` on compact sets to a Floer cylinder `v` in `B` of energy at most
-`E`. Either `v` runs from `x₋` to `x₊` and the convergence is uniform, or `v` runs from `y` to `x₊`
-for an orbit `y` of `H₋` with the index of `x₊` that is joined to `x₋` by a connecting trajectory
-from `x₋` to `y`, or `v` runs from `x₋` to `y` for an orbit `y` of `H₊` with the index of `x₋` that
-is joined to `x₊` by a connecting trajectory from `y` to `x₊`. -/
+`E`, and one of three things happens. Either `v` runs from `x₋` to `x₊` and the convergence is
+uniform. Or `v` runs from `y` to `x₊` for an orbit `y` of `H₋` with the index of `x₊`, and
+translates of the subsequence by shifts `σ_n → -∞` converge in `C¹` on compact sets to a connecting
+trajectory from `x₋` to `y`. Or `v` runs from `x₋` to `y` for an orbit `y` of `H₊` with the index of
+`x₋`, and translates of the subsequence by shifts `σ_n → ∞` converge in `C¹` on compact sets to a
+connecting trajectory from `y` to `x₊`. -/
 theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_add_one
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
@@ -141,7 +263,11 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
               (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) =
             ω.orbitConleyZehnderIndex hHp
               (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) ∧
-          (∃ g, ω.IsConnectingTrajectory Hm Jm B xm y g) ∧
+          (∃ (σ : ℕ → ℝ) (g : ℝ × ℝ → F), Tendsto σ atTop atBot ∧
+            ω.IsConnectingTrajectory Hm Jm B xm y g ∧
+            TendstoLocallyUniformly (fun n z ↦ w (φ n) (z + (σ n, 0))) g atTop ∧
+            TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w (φ n)) (z + (σ n, 0))) (fderiv ℝ g)
+              atTop) ∧
           TendstoUniformly (fun s t ↦ v (s, t)) y atBot ∧
           TendstoUniformly (fun s t ↦ v (s, t)) xp atTop) ∨
         ∃ (y : ℝ → F) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t),
@@ -149,58 +275,43 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
               (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) =
             ω.orbitConleyZehnderIndex hHp
               (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) ∧
-          (∃ g, ω.IsConnectingTrajectory Hp Jp B y xp g) ∧
+          (∃ (σ : ℕ → ℝ) (g : ℝ × ℝ → F), Tendsto σ atTop atTop ∧
+            ω.IsConnectingTrajectory Hp Jp B y xp g ∧
+            TendstoLocallyUniformly (fun n z ↦ w (φ n) (z + (σ n, 0))) g atTop ∧
+            TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w (φ n)) (z + (σ n, 0))) (fderiv ℝ g)
+              atTop) ∧
           TendstoUniformly (fun s t ↦ v (s, t)) xm atBot ∧
           TendstoUniformly (fun s t ↦ v (s, t)) y atTop) := by
   have hJt (z : ℝ × ℝ) (x : F) (_ : x ∈ B) : ω.Tames (J z x) := (hJc z x).tames
   obtain ⟨φ, hφ, v, hv, hlim, hdlim⟩ := exists_subseq_tendstoLocallyUniformly_floerCylinderSet hKs
     hKt hJ hKsper hKtper hB hJt hw
-  obtain ⟨ym, hymper, hym, hymB, hvm⟩ :=
-    exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-      hJper hB hJt hLm hndm hv
-  obtain ⟨yp, hypper, hyp, hypB, hvp⟩ :=
-    exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-      hJper hB hJt hLp hndp hv
-  refine ⟨φ, hφ, v, hv, hlim, hdlim, ?_⟩
-  -- Chains of trajectories join `x₋` to `y₋` and `y₊` to `x₊`, and each raises the index.
-  obtain ⟨hJm₂, hHm₃⟩ := hcyl.contDiff_endData_neg (n := 2) (m := 3) (hJ.of_le (by simp))
-    (hKt.of_le (by simp))
-  obtain ⟨hJp₂, hHp₃⟩ := hcyl.contDiff_endData_pos (n := 2) (m := 3) (hJ.of_le (by simp))
-    (hKt.of_le (by simp))
-  have hHmper := hcyl.periodic_hamiltonian_neg hKtper
-  have hHpper := hcyl.periodic_hamiltonian_pos hKtper
-  have hJmper := hcyl.periodic_almostComplex_neg hJper
-  have hJpper := hcyl.periodic_almostComplex_pos hJper
-  have hJmc (t : ℝ) (x : F) := hcyl.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc z x)
-    t x (mem_univ x)
-  have hJpc (t : ℝ) (x : F) := hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x)
-    t x (mem_univ x)
-  have hcm := reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot hcyl hKt hJ
-    hKsper hKtper hJper hB hJt hLm hndm (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ hwm (φ n)) hvm
-  have hcp := reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop hcyl hKt hJ
-    hKtper hJper hB hJt hLp hndp (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ hwp (φ n)) hvp
-  have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃ hHmper hJm₂ hJmper hB
-    hJmc hLm hndm hregm hym hxm hcm
-  have hp := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHp₃ hHpper hJp₂ hJpper hB
-    hJpc hLp hndp hregp hxp hyp hcp
-  -- The limit does not lower the index, so there is at most one trajectory in the two chains.
+  -- The ends `y₋` and `y₊` of the limit. The lemma on the ends of a limit is for families of data;
+  -- here the family is constant.
+  obtain ⟨-, -, ym, yp, ⟨hymper, hym, hymB, hvm, -, -⟩, ⟨hypper, hyp, hypB, hvp, -, -⟩, hends⟩ :=
+    exists_ends_of_tendstoLocallyUniformly_of_mem_floerCylinderSet (c := fun _ ↦ ()) (c₀ := ())
+      (fun _ : Unit ↦ hcyl) (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (fun _ ↦ hKsper)
+      (fun _ ↦ hKtper) (fun _ ↦ hJper) hB (fun _ ↦ hJt) hLm hLp hndm hndp hxm hxp
+      (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ (hwm (φ n)).tendsto_at 0)
+      fun n ↦ (hwp (φ n)).tendsto_at 0
+  -- A trajectory that breaks off at an end raises the index, and the limit does not lower it, so
+  -- there is at most one such trajectory.
+  have hm := eq_or_exists_subseq_isConnectingTrajectory_atBot hω hcyl hKt hJ hKtper hJper hB hJc
+    hKsper hHm hLm hndm hregm hxm hym (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ hwm (φ n)) hvm
+  have hp := eq_or_exists_subseq_isConnectingTrajectory_atTop hω hcyl hKt hJ hKtper hJper hB hJc hHp
+    hLp hndp hregp hxp hyp (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ hwp (φ n)) hvp
   have hvle := orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl hKs hKt hJ hKsper hKtper
     hHm hHp hB hJc hLm hLp hym hyp (hndm ym hymper hym hymB) (hndp yp hypper hyp hypB) hv hvm hvp
     (hreg v hv)
-  rcases eq_or_ne xm ym with rfl | hmne
-  · rcases eq_or_ne yp xp with rfl | hpne
-    · exact .inl ⟨hvm, hvp, (eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl hKs hKt hJ
-        hKsper hKtper hJper hB hJt (fun n ↦ hw (φ n)) hv hlim hdlim hLm hLp hndm hndp hxm hxp hym
-        hyp (fun n ↦ hwm (φ n)) (fun n ↦ hwp (φ n)) hvm hvp rfl rfl).2.2⟩
-    · obtain ⟨hidx, hg⟩ :=
-        orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen hω
-          hHp₃ hHpper hJp₂ hJpper hB hJpc hLp hndp hregp hxp hyp hcp hpne (by linarith)
-      exact .inr (.inr ⟨yp, hyp, by linarith only [hidx, hindex], hg, hvm, hvp⟩)
-  · have hm' := hm.resolve_left hmne
-    obtain rfl : yp = xp := hp.resolve_right fun hp' ↦ by linarith
-    obtain ⟨hidx, hg⟩ :=
-      orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen hω hHm₃
-        hHmper hJm₂ hJmper hB hJmc hLm hndm hregm hym hxm hcm hmne (by linarith)
-    exact .inr (.inl ⟨ym, hym, by linarith only [hidx, hindex], hg, hvm, hvp⟩)
+  rcases hm with rfl | ⟨hm, hbreak⟩
+  · rcases hp with rfl | ⟨hp, hbreak⟩
+    · exact ⟨φ, hφ, v, hv, hlim, hdlim, .inl ⟨hvm, hvp, (hends rfl rfl).2.2⟩⟩
+    · obtain ⟨ψ, hψ, hg⟩ := hbreak (by linarith)
+      exact ⟨φ ∘ ψ, hφ.comp hψ, v, hv, hlim.comp_tendsto hψ.tendsto_atTop,
+        hdlim.comp_tendsto hψ.tendsto_atTop,
+        .inr (.inr ⟨yp, hyp, by linarith, hg, hvm, hvp⟩)⟩
+  · obtain rfl : yp = xp := hp.resolve_right fun hp ↦ by linarith [hp.1]
+    obtain ⟨ψ, hψ, hg⟩ := hbreak (by linarith)
+    exact ⟨φ ∘ ψ, hφ.comp hψ, v, hv, hlim.comp_tendsto hψ.tendsto_atTop,
+      hdlim.comp_tendsto hψ.tendsto_atTop, .inr (.inl ⟨ym, hym, by linarith, hg, hvm, hvp⟩)⟩
 
 end TauCeti.SymplecticForm

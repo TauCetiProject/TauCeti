@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
 
 /-!
 # Rational points in the slice over a field
@@ -18,6 +19,9 @@ of the field spectrum; a morphism preserves equality of the connected components
 points. When the scheme is a monoid object, the underlying point of a product
 `p * q` of rational points is the image of the underlying point of `q` under left multiplication
 by `p`, and the underlying point of `1` is that of the unit `η`.
+
+A rational value of a morphism over `K` can be computed after an extension of scalars
+(`TauCeti.AlgebraicGeometry.comp_eq_of_comp_left_eq`).
 
 Over an algebraically closed field, closed points of a locally finite-type scheme give rational
 points, and the value at the closed point of the field spectrum determines a rational point.
@@ -94,6 +98,25 @@ theorem CategoryTheory.Over.Hom.point_lift_const_right_apply {A B : Over (Spec (
     (lift (𝟙 A) (toUnit A ≫ b)).left (a.left pt) = (lift a b).left pt := by
   rw [← Over.pointValue_comp, comp_lift]
   simp [Over.pointValue]
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {K L : Type u} [Field K] [CommRing L] [Nontrivial L] [Algebra K L]
+
+/-- Let `L` be a nonzero algebra over a field `K`, and let `f` be the composite of a morphism
+`π : P ⟶ X`, for instance the projection of `P = X_L`, with a morphism `g : X ⟶ G` over `K`. If the
+value of `f` at an `L`-point `x₁` of `P` over a rational point `x₀` of `X` is a rational point `y₀`
+of `G`, then `y₀` is the value of `g` at `x₀`. -/
+theorem comp_eq_of_comp_left_eq {X G : Over (Spec (.of K))} {P : Scheme.{u}} {π : P ⟶ X.left}
+    {f : P ⟶ G.left} {x₀ : 𝟙_ (Over (Spec (.of K))) ⟶ X} {y₀ : 𝟙_ (Over (Spec (.of K))) ⟶ G}
+    {x₁ : Spec (.of L) ⟶ P} (hx₁π : x₁ ≫ π = Spec.algebraMap K L ≫ x₀.left)
+    (hx₁f : x₁ ≫ f = Spec.algebraMap K L ≫ y₀.left) {g : X ⟶ G} (hg : π ≫ g.left = f) :
+    x₀ ≫ g = y₀ := by
+  ext1
+  refine (cancel_epi (Spec.algebraMap K L)).mp ?_
+  rw [← hx₁f, ← hg, reassoc_of% hx₁π, Over.comp_left]
+
+end TauCeti.AlgebraicGeometry
 
 namespace TauCeti.RationalPoint
 

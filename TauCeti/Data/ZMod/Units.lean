@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.OrderOf
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.Units
@@ -44,6 +45,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/Gamma1.lean`, and
   `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff` in
   `TauCeti/NumberTheory/ModularForms/EisensteinSeries/GammaSet.lean`.
+* `ZMod.map_units_neg_one_ne_one_of_injective`: injective unital maps on units distinguish
+  `-1` from `1` outside moduli one and two.
 * `ZMod.comp_unitsMap_eq_comp_unitsMap_of_comp_mul_left` — a lowered unit homomorphism
   stays lowered after restricting to a multiple of its modulus.
 * `ZMod.exists_unitOfCoprime_eq` — every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural
@@ -414,6 +417,14 @@ theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
 
 namespace ZMod
 
+/-- An injective map on units preserving `1` distinguishes the sign `-1` from `1`
+unless the modulus is one or two. -/
+theorem map_units_neg_one_ne_one_of_injective {n : ℕ} {F M : Type*} [One M]
+    [FunLike F (ZMod n)ˣ M] [OneHomClass F (ZMod n)ˣ M] {f : F}
+    (h₁ : n ≠ 1) (h₂ : n ≠ 2) (hf : Function.Injective f) : f (-1) ≠ 1 := by
+  rw [map_ne_one_iff f hf, Ne, ← Units.val_eq_one, Units.coe_neg_one, ZMod.neg_one_eq_one_iff]
+  exact not_or.mpr ⟨h₁, h₂⟩
+
 /-- **Equality of quotients of integer units.** For integers `a`, `b`, `a'` and `b'` prime to
 `n`, the units `a / b` and `a' / b'` of `ZMod n` agree exactly when `n ∣ a b' - a' b`. -/
 theorem unitOfIsCoprime_div_eq_iff {n : ℕ} {a b a' b' : ℤ} (ha : IsCoprime a n)
@@ -488,3 +499,12 @@ theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (u :
 theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
     ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
   rw [ZMod.castHom_apply, ZMod.unitsMap_val]
+
+/-- At levels greater than two, identifying units up to sign halves their number. -/
+theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
+    2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N.totient := by
+  have : NeZero N := ⟨by omega⟩
+  have : Fact (2 < N) := ⟨hN⟩
+  have hne : (-1 : (ZMod N)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
+  rw [← Subgroup.index, ← Subgroup.card_zpowers_neg_one_of_neg_one_ne_one hne,
+    Subgroup.card_mul_index, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]

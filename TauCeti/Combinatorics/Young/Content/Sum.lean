@@ -5,37 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Diagram
+public import TauCeti.Combinatorics.Young.Partitions.JackContentSum
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.NoncommRing
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Upper bounds for the content sum of a Young diagram
 
-The content of the cell in row `i` and column `j` of a Young diagram, both numbered from `0`, is
-`j - i` (`YoungDiagram.cellContent`). For a diagram `μ` with `n` cells and row lengths `μᵢ`, the
-sum `C(μ)` of the contents of the cells satisfies `n + 2 C(μ) = ∑ᵢ μᵢ (μᵢ - 2 i)`. We deduce two
-upper bounds in terms of the length `a` of the first row and the number `n - a` of cells below it:
+The `α`-content of the cell in row `i` and column `j` of a Young diagram, both numbered from `0`, is
+`α j - i`, where `α` is an element of a ring; for `α = 1` it is the content of the cell. For a
+diagram `μ` with `n` cells and row lengths `μᵢ`, the sum `C(μ)` of the `α`-contents of the cells
+(`YoungDiagram.jackContentSum`) satisfies `α n + 2 C(μ) = α ∑ᵢ μᵢ² - 2 ∑ᵢ i μᵢ`. For `α ≥ 0` in an
+ordered ring we deduce two upper bounds in terms of the length `a` of the first row and the number
+`b = n - a` of cells below it:
 
-* `n + 2 C(μ) ≤ a n`, which is the sharper one when the first row is short, and
-* `n + 2 C(μ) ≤ a² + (n - a)² - 2 (n - a)`, which is the sharper one when the first row is long.
+* `α n + 2 C(μ) ≤ α a n`, which is the sharper one for `α = 1` when the first row is short, and
+* `α n + 2 C(μ) ≤ α (a² + b²) - 2 b`, which is the sharper one when the first row is long.
 
-Up to normalization `C(μ)` is the value at a transposition of the irreducible character of the
-symmetric group attached to `μ`, so these are bounds for character ratios.
+For `α = 1`, up to normalization, `C(μ)` is the value at a transposition of the irreducible
+character of the symmetric group attached to `μ`, so these are bounds for character ratios. For
+general `α` it is, up to a constant, an eigenvalue of the Laplace–Beltrami operator on Jack
+polynomials.
 
 ## Main statements
 
-* `YoungDiagram.card_add_two_mul_sum_cellContent_eq_sum_range`: the content sum in terms of the row
-  lengths.
-* `YoungDiagram.card_add_two_mul_sum_cellContent_le_rowLen_zero_mul_card` and
-  `YoungDiagram.card_add_two_mul_sum_cellContent_le_sq_add_sq`: the two upper bounds.
+* `YoungDiagram.mul_card_add_two_mul_jackContentSum_eq`: the `α`-content sum in terms of the squares
+  of the row lengths.
+* `YoungDiagram.mul_card_add_two_mul_jackContentSum_le_mul_rowLen_zero_mul_card` and
+  `YoungDiagram.mul_card_add_two_mul_jackContentSum_le_mul_sq_add_sq_sub`: the two upper bounds.
 
 ## References
 
 * P. Diaconis and M. Shahshahani, *Generating a random permutation with random transpositions*,
-  Z. Wahrsch. Verw. Gebiete 57 (1981), 159–179.
+  Z. Wahrsch. Verw. Gebiete 57 (1981), 159–179, for `α = 1`.
 -/
 
 public section
@@ -44,56 +47,60 @@ open Finset
 
 namespace YoungDiagram
 
-/-- **The content sum in terms of the row lengths.** The number of cells plus twice the sum of
-their contents is `∑ᵢ μᵢ (μᵢ - 2 i)`, where `μᵢ` is the length of row `i` and the rows are numbered
-from `0`. The range of rows is any range containing all of them. -/
-theorem card_add_two_mul_sum_cellContent_eq_sum_range (μ : YoungDiagram) {N : ℕ}
+variable {R : Type*} [Ring R]
+
+/-- **The `α`-content sum in terms of the squares of the row lengths.** For a diagram with `n` cells
+and row lengths `μᵢ`, the rows numbered from `0`, `α n` plus twice the `α`-content sum is
+`α ∑ᵢ μᵢ² - 2 ∑ᵢ i μᵢ`. The range of rows is any range containing all of them. -/
+theorem mul_card_add_two_mul_jackContentSum_eq (μ : YoungDiagram) (α : R) {N : ℕ}
     (hN : μ.colLen 0 ≤ N) :
-    (μ.card : ℤ) + 2 * ∑ c ∈ μ.cells, cellContent c =
-      ∑ i ∈ range N, (μ.rowLen i : ℤ) * (μ.rowLen i - 2 * i) := by
-  have hrow (m i : ℕ) : (m : ℤ) + 2 * ∑ j ∈ range m, ((j : ℤ) - i) = m * (m - 2 * i) := by
-    rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul]
-    linear_combination sum_range_natCast_mul_two (R := ℤ) m
-  rw [μ.card_eq_sum_range_rowLen hN, sum_cells_eq_sum_range μ hN, Nat.cast_sum, mul_sum,
-    ← sum_add_distrib]
-  exact sum_congr rfl fun i _ ↦ by simpa only [cellContent_mk] using hrow (μ.rowLen i) i
+    α * μ.card + 2 * μ.jackContentSum α =
+      α * (∑ i ∈ range N, μ.rowLen i ^ 2 : ℕ) - 2 * (∑ i ∈ range N, i * μ.rowLen i : ℕ) := by
+  have hsq : ∑ i ∈ range N, μ.rowLen i ^ 2 = μ.card + 2 * ∑ c ∈ μ.cells, c.2 := by
+    rw [μ.card_eq_sum_range_rowLen hN, μ.sum_cells_snd_eq_sum_range hN, mul_sum, ← sum_add_distrib]
+    exact sum_congr rfl fun i _ ↦ Nat.sq_eq_add_two_mul_choose_two _
+  rw [hsq, ← μ.sum_cells_fst_eq_sum_range hN, jackContentSum_eq_mul_sub, Nat.cast_add, Nat.cast_mul,
+    Nat.cast_ofNat]
+  noncomm_ring
 
-/-- The number of cells of a Young diagram plus twice the sum of their contents is at most the
-length of the first row times the number of cells. Equality holds for a diagram with at most one
-row. -/
-theorem card_add_two_mul_sum_cellContent_le_rowLen_zero_mul_card (μ : YoungDiagram) :
-    (μ.card : ℤ) + 2 * ∑ c ∈ μ.cells, cellContent c ≤ μ.rowLen 0 * μ.card := by
-  rw [μ.card_add_two_mul_sum_cellContent_eq_sum_range le_rfl, μ.card_eq_sum_range_rowLen le_rfl,
-    Nat.cast_sum, mul_sum]
-  refine sum_le_sum fun i _ ↦ ?_
-  have h : (μ.rowLen i : ℤ) ≤ μ.rowLen 0 := by exact_mod_cast μ.rowLen_anti 0 i i.zero_le
-  rw [mul_comm (μ.rowLen 0 : ℤ)]
-  exact mul_le_mul_of_nonneg_left (by omega) (by positivity)
+variable [PartialOrder R] [IsOrderedRing R] {α : R}
 
-/-- If a Young diagram has `a` cells in its first row and `b` cells below it, then its number of
-cells plus twice the sum of their contents is at most `a² + b² - 2 b`. Equality holds for a diagram
-with at most two rows. -/
-theorem card_add_two_mul_sum_cellContent_le_sq_add_sq (μ : YoungDiagram) :
-    (μ.card : ℤ) + 2 * ∑ c ∈ μ.cells, cellContent c ≤
-      (μ.rowLen 0 : ℤ) ^ 2 + (μ.card - μ.rowLen 0) ^ 2 - 2 * (μ.card - μ.rowLen 0) := by
+/-- For `α ≥ 0`, `α` times the number of cells of a Young diagram plus twice its `α`-content sum is
+at most `α` times the length of the first row times the number of cells. Equality holds for a
+diagram with at most one row. -/
+theorem mul_card_add_two_mul_jackContentSum_le_mul_rowLen_zero_mul_card (μ : YoungDiagram)
+    (hα : 0 ≤ α) :
+    α * μ.card + 2 * μ.jackContentSum α ≤ α * (μ.rowLen 0 * μ.card : ℕ) := by
+  have hsq : ∑ i ∈ range (μ.colLen 0), μ.rowLen i ^ 2 ≤ μ.rowLen 0 * μ.card := by
+    rw [μ.card_eq_sum_range_rowLen le_rfl, mul_sum]
+    refine sum_le_sum fun i _ ↦ ?_
+    rw [sq]
+    exact Nat.mul_le_mul_right _ (μ.rowLen_anti 0 i i.zero_le)
+  rw [μ.mul_card_add_two_mul_jackContentSum_eq α le_rfl]
+  exact (sub_le_self _ (mul_nonneg zero_le_two (Nat.cast_nonneg _))).trans
+    (mul_le_mul_of_nonneg_left (Nat.mono_cast hsq) hα)
+
+/-- If a Young diagram has `a` cells in its first row and `b` cells below it, then for `α ≥ 0`, `α`
+times its number of cells plus twice its `α`-content sum is at most `α (a² + b²) - 2 b`. Equality
+holds for a diagram with at most two rows. -/
+theorem mul_card_add_two_mul_jackContentSum_le_mul_sq_add_sq_sub (μ : YoungDiagram) (hα : 0 ≤ α) :
+    α * μ.card + 2 * μ.jackContentSum α ≤
+      α * (μ.rowLen 0 ^ 2 + (μ.dropRows 1).card ^ 2 : ℕ) - 2 * (μ.dropRows 1).card := by
   set N := μ.colLen 0
   have hN : μ.colLen 0 ≤ N + 1 := Nat.le_succ _
-  have hcard : (μ.card : ℤ) - μ.rowLen 0 = ∑ i ∈ range N, (μ.rowLen (i + 1) : ℤ) := by
-    rw [μ.card_eq_sum_range_rowLen hN, sum_range_succ']
-    push_cast
-    ring
+  have hcard : (μ.dropRows 1).card = ∑ i ∈ range N, μ.rowLen (i + 1) := by
+    simp only [(μ.dropRows 1).card_eq_sum_range_rowLen (colLen_dropRows_le (Nat.le_add_left N 1)),
+      rowLen_dropRows, Nat.add_comm 1]
   -- Each row below the first has index at least `1`, and `∑ bᵢ² ≤ (∑ bᵢ)²`.
-  have hsq := sum_sq_le_sq_sum_of_nonneg (s := range N) (f := fun i ↦ (μ.rowLen (i + 1) : ℤ))
-    fun i _ ↦ by positivity
-  have hrows : ∑ i ∈ range N, (μ.rowLen (i + 1) : ℤ) * (μ.rowLen (i + 1) - 2 * (i + 1 : ℕ)) ≤
-      ∑ i ∈ range N, (μ.rowLen (i + 1) : ℤ) ^ 2 - 2 * ∑ i ∈ range N, (μ.rowLen (i + 1) : ℤ) := by
-    rw [mul_sum, ← sum_sub_distrib]
-    refine sum_le_sum fun i _ ↦ ?_
-    have : (0 : ℤ) ≤ (μ.rowLen (i + 1) : ℤ) * i := by positivity
-    push_cast
-    linarith
-  rw [μ.card_add_two_mul_sum_cellContent_eq_sum_range hN, sum_range_succ', hcard]
-  push_cast at hrows ⊢
-  linarith
+  have hsq : ∑ i ∈ range N, μ.rowLen (i + 1) ^ 2 ≤ (μ.dropRows 1).card ^ 2 := by
+    rw [hcard]
+    exact sum_sq_le_sq_sum_of_nonneg fun i _ ↦ Nat.zero_le _
+  have hrows : (μ.dropRows 1).card ≤ ∑ i ∈ range N, (i + 1) * μ.rowLen (i + 1) := by
+    rw [hcard]
+    exact sum_le_sum fun i _ ↦ Nat.le_mul_of_pos_left _ i.succ_pos
+  rw [μ.mul_card_add_two_mul_jackContentSum_eq α hN, sum_range_succ',
+    sum_range_succ' (fun i ↦ i * _), zero_mul, add_zero, add_comm (∑ i ∈ range N, _)]
+  exact sub_le_sub (mul_le_mul_of_nonneg_left (Nat.mono_cast (Nat.add_le_add_left hsq _)) hα)
+    (mul_le_mul_of_nonneg_left (Nat.mono_cast hrows) zero_le_two)
 
 end YoungDiagram

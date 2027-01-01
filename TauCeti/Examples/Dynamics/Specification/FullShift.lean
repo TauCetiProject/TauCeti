@@ -7,12 +7,16 @@ module
 
 public import TauCeti.Dynamics.Specification.Basic
 public import TauCeti.Dynamics.SymbolicDynamics.Shift
+public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
 public import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Dynamics.LocalProduct.FullShift
+import TauCeti.Dynamics.LocalProduct.Specification
+import TauCeti.Dynamics.SymbolicDynamics.TopologicalMixing
 
 /-!
-# The one-sided full shift has strong specification
+# The one-sided and the two-sided full shift have strong specification
 
 For the metric `dist x y = (1/2)^n` on `ℕ → α`, where `n` is the first coordinate at which `x`
 and `y` differ (Mathlib's `PiNat.metricSpace`), and a nonempty discrete alphabet `α`, the
@@ -23,6 +27,11 @@ At a scale `ε > (1/2)^m` the gap `τ = m` works: a segment `(x_i, n_i)` startin
 `(1/2)^m`-shadowed by every sequence `y` with `y (s_i + j) = x_i j` for `j < n_i + m`, and with
 gaps `m` these windows `[s_i, s_i + n_i + m)` are disjoint, so one sequence `y` copies every
 `x_i` on its window (`TauCeti.Examples.FullShiftSpecification.glue`).
+
+The two-sided full shift over a finite nonempty alphabet, with the metric `dist x y = (1/2)^N`, `N`
+the least `|i|` with `x i ≠ y i`, has strong specification too
+(`TauCeti.Examples.hasStrongSpecification_shift_twoSided`), because it is topologically mixing and
+has hyperbolic local product structure.
 -/
 
 public section
@@ -100,5 +109,14 @@ theorem hasStrongSpecification_shift_piNat {α : Type*} [TopologicalSpace α] [D
   congr 1
   simp only [start]
   omega
+
+attribute [local instance] twoSidedMetricSpace in
+/-- **Check: the two-sided full shift has strong specification**, over a finite nonempty discrete
+alphabet and for the metric `dist x y = (1/2)^N`, `N` the least `|i|` with `x i ≠ y i`. -/
+theorem hasStrongSpecification_shift_twoSided {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
+    [Finite α] [Nonempty α] : HasStrongSpecification (shift (1 : ℤ) : (ℤ → α) → ℤ → α) := by
+  rw [← coe_shiftHomeomorph]
+  exact hasHyperbolicLocalProductStructure_shiftHomeomorph.hasStrongSpecification
+    isTopologicallyMixing_shiftHomeomorph
 
 end TauCeti.Examples

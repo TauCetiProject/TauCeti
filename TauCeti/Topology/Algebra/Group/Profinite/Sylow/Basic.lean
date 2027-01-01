@@ -14,11 +14,13 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 # Sylow subgroups of profinite groups
 
 A Sylow pro-`p` subgroup is a closed pro-`p` subgroup whose image in every quotient by an open
-normal subgroup has index prime to `p`; for a profinite group these quotients are exactly the
-finite continuous ones. This file introduces that predicate and identifies its finite-level
-content in two ways: for a profinite group the prime-to-`p` condition is equivalent to
-prime-to-`p` supernatural index, and for a discrete group the predicate picks out exactly the
-subgroups of finite index underlying Mathlib's `Sylow` subgroups.
+normal subgroup has index not divisible by `p`; for a profinite group these quotients are exactly
+the finite continuous ones. The predicate is stated for every natural number `p`; when `p` is prime,
+not being divisible by `p` is the same as being prime to `p`. This file introduces that predicate
+and identifies its finite-level content in two ways: for a profinite group and a prime `p` the index
+condition is equivalent to prime-to-`p` supernatural index, and for a discrete group and a prime `p`
+the predicate picks out exactly the subgroups of finite index underlying Mathlib's `Sylow`
+subgroups.
 
 The finite comparison supplies the nonempty finite-level systems from which profinite Sylow
 subgroups are constructed. Existence and conjugacy in an arbitrary profinite group still require
@@ -33,16 +35,17 @@ a separate compatible inverse-limit argument.
   isomorphisms of topological groups, in particular by conjugation.
 * `ContinuousMulEquiv.map_sInf_isProPSylow`: continuous isomorphisms preserve the intersection
   of all Sylow pro-`p` subgroups.
-* `isProPSylow_of_not_dvd_index`: a closed pro-`p` subgroup of index prime to `p` is Sylow.
-* `IsProP.isProPSylow_top`: a pro-`p` group is its own Sylow pro-`p` subgroup.
+* `isProPSylow_of_not_dvd_index`: a closed pro-`p` subgroup of index not divisible by `p` is Sylow.
+* `IsProP.isProPSylow_top`: for `p` prime, a pro-`p` group is its own Sylow pro-`p` subgroup.
 * `IsProPSylow.not_dvd_index_of_le`: an open subgroup containing a Sylow pro-`p` subgroup of a
-  compact group has index prime to `p`.
-* `isProPSylow_iff_isClosed_and_isProP_and_not_dvd_profiniteIndex`: its
-  supernatural-index formulation.
+  compact group has index not divisible by `p`.
+* `isProPSylow_iff_isClosed_and_isProP_and_not_dvd_profiniteIndex`: its supernatural-index
+  formulation, for `p` prime.
 * `isProPSylow_iff_isPGroup_and_not_dvd_index`: its specialization to a discrete group.
 * `Sylow.isProPSylow`: a Sylow subgroup of finite index in a discrete group satisfies the
   profinite predicate.
-* `isProPSylow_iff_exists_sylow_eq`: agreement with Mathlib's bundled `Sylow` subgroups.
+* `isProPSylow_iff_exists_sylow_eq`: agreement with Mathlib's bundled `Sylow` subgroups, among
+  subgroups of finite index in a discrete group.
 
 ## References
 
@@ -70,13 +73,13 @@ def IsProPSylow (p : ℕ) {G : Type u} [Group G] [TopologicalSpace G]
 variable {p : ℕ} {G : Type u} [Group G] [TopologicalSpace G] {P : Subgroup G}
 
 /-- A subgroup is Sylow pro-`p` exactly when it is closed, pro-`p`, and its image in every
-quotient by an open normal subgroup has index prime to `p`. -/
+quotient by an open normal subgroup has index not divisible by `p`. -/
 theorem isProPSylow_iff : IsProPSylow p P ↔
     IsClosed (P : Set G) ∧ IsProP p P ∧
       ∀ U : OpenNormalSubgroup G, ¬ p ∣ (P.map (QuotientGroup.mk' U.toSubgroup)).index :=
   Iff.rfl
 
-/-- A closed pro-`p` subgroup of index prime to `p` is a Sylow pro-`p` subgroup. -/
+/-- A closed pro-`p` subgroup of index not divisible by `p` is a Sylow pro-`p` subgroup. -/
 theorem isProPSylow_of_not_dvd_index (hclosed : IsClosed (P : Set G)) (hP : IsProP p P)
     (hindex : ¬ p ∣ P.index) : IsProPSylow p P :=
   isProPSylow_iff.mpr ⟨hclosed, hP, fun U hpU ↦
@@ -93,7 +96,7 @@ theorem isProP (hP : IsProPSylow p P) : IsProP p P :=
   (isProPSylow_iff.mp hP).2.1
 
 /-- The image of a Sylow pro-`p` subgroup in every quotient by an open normal subgroup has
-index prime to `p`. -/
+index not divisible by `p`. -/
 theorem not_dvd_index (hP : IsProPSylow p P) (U : OpenNormalSubgroup G) :
     ¬ p ∣ (P.map (QuotientGroup.mk' U.toSubgroup)).index :=
   (isProPSylow_iff.mp hP).2.2 U
@@ -165,9 +168,9 @@ theorem _root_.ContinuousMulEquiv.map_sInf_isProPSylow {H : Type v} [Group H] [T
   · intro hx P hP
     exact Subgroup.mem_map_equiv.mp (hx _ (IsProPSylow.map_continuousMulEquiv hP e))
 
-/-- A pro-`p` topological group is its own Sylow pro-`p` subgroup: the top subgroup is closed,
-is pro-`p`, and its image in every quotient by an open normal subgroup is everything, hence of
-index `1`. -/
+/-- For a prime `p`, a pro-`p` topological group is its own Sylow pro-`p` subgroup: the top
+subgroup is closed, is pro-`p`, and its image in every quotient by an open normal subgroup is
+everything, hence of index `1`. -/
 theorem IsProP.isProPSylow_top [Fact p.Prime] (hG : IsProP p G) :
     IsProPSylow p (⊤ : Subgroup G) := by
   refine isProPSylow_iff.mpr ⟨?_, hG.top, fun U ↦ ?_⟩
@@ -181,8 +184,8 @@ section ProfiniteIndex
 
 variable [CompactSpace G]
 
-/-- A subgroup of a profinite group is Sylow pro-`p` exactly when it is closed, is pro-`p`,
-and its supernatural index is prime to `p`. -/
+/-- For a prime `q`, a subgroup of a profinite group is Sylow pro-`q` exactly when it is closed, is
+pro-`q`, and its supernatural index is prime to `q`. -/
 theorem isProPSylow_iff_isClosed_and_isProP_and_not_dvd_profiniteIndex [IsTopologicalGroup G]
     (q : Nat.Primes) :
     IsProPSylow q.val P ↔
@@ -190,11 +193,11 @@ theorem isProPSylow_iff_isClosed_and_isProP_and_not_dvd_profiniteIndex [IsTopolo
         ¬ (q : Supernatural) ∣ P.profiniteIndex := by
   rw [isProPSylow_iff, P.not_dvd_profiniteIndex_iff_forall_not_dvd_index q]
 
-/-- An open subgroup containing a Sylow pro-`p` subgroup of a compact group has index prime to
-`p`. This is the finite-index content of the prime-to-`p` condition in
+/-- An open subgroup containing a Sylow pro-`p` subgroup of a compact group has index not divisible
+by `p`. For `p` prime this is the finite-index content of the prime-to-`p` condition in
 `isProPSylow_iff_isClosed_and_isProP_and_not_dvd_profiniteIndex`: every open subgroup `V ≥ P` has
-`[G : V]` prime to `p`. (The converse fails: an open subgroup of index prime to `p` contains some
-Sylow pro-`p` subgroup, but not necessarily the given `P`.) -/
+`[G : V]` prime to `p`. (The converse fails: for `p` prime, an open subgroup of a profinite group of
+index prime to `p` contains some Sylow pro-`p` subgroup, but not necessarily the given `P`.) -/
 theorem IsProPSylow.not_dvd_index_of_le [SeparatelyContinuousMul G] (hP : IsProPSylow p P)
     (V : OpenSubgroup G) (hPV : P ≤ V) : ¬ p ∣ V.toSubgroup.index := by
   -- the normal core of `V` is an open normal subgroup `N ≤ V`, and `[G : V]` is the index of the
@@ -214,8 +217,8 @@ section Discrete
 
 variable [DiscreteTopology G]
 
-/-- On a discrete group, a subgroup is Sylow pro-`p` exactly when it is a `p`-group of index
-prime to `p`. -/
+/-- On a discrete group, a subgroup is Sylow pro-`p` exactly when it is a `p`-group of index not
+divisible by `p`. -/
 @[simp]
 theorem isProPSylow_iff_isPGroup_and_not_dvd_index :
     IsProPSylow p P ↔ IsPGroup p P ∧ ¬ p ∣ P.index := by

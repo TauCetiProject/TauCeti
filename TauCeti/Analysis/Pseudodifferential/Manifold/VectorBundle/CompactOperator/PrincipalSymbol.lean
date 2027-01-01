@@ -59,6 +59,8 @@ symbol of an operator in `𝒫^m_s`.
   with continuous readings which sends `T_P` to `σ_m(P)`.
 * `TauCeti.continuous_apply_sectionClassicalClosurePrincipalSymbol`: the values of the symbol of `T`
   at a covector depend continuously on `T`.
+* `TauCeti.continuousOn_chartFrameReading_sectionClassicalClosurePrincipalSymbol`: the readings of
+  the symbol of `T` are jointly continuous in `T`, the position and the nonzero frequency.
 * `TauCeti.exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSymbol_le`: the
   readings of the symbol of `T` are bounded by the distance from `T` to any compact operator.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator`: the symbol of an
@@ -340,6 +342,21 @@ theorem exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSym
       hφ hχφ m s hq) t₀ t₀' (fun P ↦ ?_) T⟩
   rw [coe_continuousPrincipalSymbolLinearMap, sectionChartSobolevExtensionLinearMap_apply]
   exact hC P P.property K hK z hz
+
+/-- **Joint continuity of the readings.** The reading of the symbol of `T` at a position over the
+base sets and a nonzero frequency depends continuously on the operator `T` in the closure, the
+position and the frequency together. -/
+theorem continuousOn_chartFrameReading_sectionClassicalClosurePrincipalSymbol
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀'] :
+    ContinuousOn (fun p : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ
+        hχ b' hψ hρψ m s hq × CoordinateSpace n × CoordinateSpace n ↦
+      chartFrameReading t₀ t₀' c
+        (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+          p.1).val p.2) (univ ×ˢ chartFrameDomain t₀ t₀' c) :=
+  continuousOn_chartFrameReading_continuousSymbolExtension _ hc t₀ t₀'
 
 include hφ hχφ in
 /-- **A partition detecting the distance to the compact operators.** There are finitely many

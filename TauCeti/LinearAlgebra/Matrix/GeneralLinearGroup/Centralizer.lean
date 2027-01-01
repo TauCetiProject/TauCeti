@@ -29,8 +29,18 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
+public import TauCeti.RingTheory.Norm.Units
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.LinearAlgebra.End.Regular
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
+
 /-!
-# Centralizers of the regular elements of `GL₂`
+# Centralizers of regular elements of `GL(n)`
+
+For a regular invertible matrix over a field, the determinants of the elements in its centralizer
+form the norm group of the algebra defined by its characteristic polynomial.
+
+## Centralizers in dimension two
 
 A `2 × 2` matrix over a field is **regular** as soon as it is not scalar: it is then cyclic
 (nonderogatory), and the matrices commuting with it are exactly the polynomials in it, the
@@ -103,6 +113,9 @@ The class sizes are read off the centralizer orders by orbit-stabilizer
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.map_det_centralizer_eq_normGroup`: the determinant image of the
+  centralizer of a matrix whose minimal polynomial equals its characteristic polynomial.
+
 * `TauCeti.isMulCommutative_centralizer_of_notMem_range_scalar`: the centralizer of a non-central
   element of `GL (Fin 2) R` is abelian, over any commutative ring `R` without zero divisors.
 * `TauCeti.centralizer_diagGL`, `TauCeti.natCard_centralizer_diagGL`,
@@ -119,6 +132,7 @@ The class sizes are read off the centralizer orders by orbit-stabilizer
   `b ≠ 0` — a non-semisimple element — is the scalar-unipotent subgroup, of order `q (q - 1)`, and
   its conjugacy class has `q² - 1` elements.
 * `TauCeti.ncard_carrier_mk_scalar`: the conjugacy class of a scalar matrix is a single point.
+* `TauCeti.zpowers_scalar_le_centralizer`: the powers of a scalar matrix lie in every centralizer.
 
 ## References
 
@@ -127,6 +141,48 @@ The class sizes are read off the centralizer orders by orbit-stabilizer
 -/
 
 public section
+
+namespace Matrix.GeneralLinearGroup
+
+open Polynomial TauCeti
+
+variable {n F : Type*} [Fintype n] [DecidableEq n] [Field F]
+
+/-- **The determinants of the centralizer of a regular matrix are norms.** If the minimal polynomial
+of an invertible matrix `g` over a field `F` is its characteristic polynomial `χ`, then the
+determinants of the invertible matrices that commute with `g` form the norm group of
+`F[X] / (χ)`. -/
+theorem map_det_centralizer_eq_normGroup {g : GL n F}
+    (h : minpoly F (g : Matrix n n F) = (g : Matrix n n F).charpoly) :
+    (Subgroup.centralizer {g}).map det = normGroup F (AdjoinRoot (g : Matrix n n F).charpoly) := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨c, hc, rfl⟩
+    have hreg : minpoly F (toLinAlgEquiv' (g : Matrix n n F)) =
+        (toLinAlgEquiv' (g : Matrix n n F)).charpoly := by
+      have hlin : toLinAlgEquiv' (g : Matrix n n F) = (g : Matrix n n F).mulVecLin :=
+        LinearMap.ext (toLinAlgEquiv'_apply _)
+      rw [minpoly.algEquiv_eq, h, hlin, charpoly_mulVecLin]
+    have hmem := Module.End.mem_adjoin_singleton_of_commute hreg
+      ((mem_centralizer_singleton_iff_commute_val.1 hc).map toLinAlgEquiv')
+    rw [Algebra.adjoin_singleton_eq_range_aeval] at hmem
+    obtain ⟨p, hp⟩ := hmem
+    apply mem_normGroup_of_norm_eq (x := AdjoinRoot.mk _ p)
+    rw [← det_aeval_eq_norm_mk, val_det_apply]
+    exact congrArg Matrix.det
+      (toLinAlgEquiv'.injective ((aeval_algHom_apply toLinAlgEquiv' _ _).symm.trans hp))
+  · rw [normGroup_def]
+    rintro _ ⟨u, rfl⟩
+    obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (u : AdjoinRoot (g : Matrix n n F).charpoly)
+    have hdet : (aeval (g : Matrix n n F) p).det = (Algebra.normUnits F u : F) := by
+      rw [det_aeval_eq_norm_mk, hp, Algebra.coe_normUnits]
+    obtain ⟨c, hc⟩ : IsUnit (aeval (g : Matrix n n F) p) :=
+      (isUnit_iff_isUnit_det _).2 (by rw [hdet]; exact Units.isUnit _)
+    refine ⟨c, mem_centralizer_singleton_iff_commute_val.2 ?_, Units.ext ?_⟩
+    · rw [hc]
+      simpa using (Commute.all X p).map (aeval (g : Matrix n n F))
+    · rw [val_det_apply, hc, hdet]
+
+end Matrix.GeneralLinearGroup
 
 open Matrix
 
@@ -402,6 +458,11 @@ import conjugacy theory for it. -/
 theorem ncard_carrier_mk_scalar (u : kˣ) :
     (ConjClasses.mk (Matrix.GeneralLinearGroup.scalar ι u)).carrier.ncard = 1 :=
   ConjClasses.ncard_carrier_mk_of_mem_center (scalar_mem_center u)
+
+/-- The powers of a scalar matrix lie in the centralizer of every set of invertible matrices. -/
+theorem zpowers_scalar_le_centralizer (u : kˣ) (S : Set (GL ι k)) :
+    Subgroup.zpowers (Matrix.GeneralLinearGroup.scalar ι u) ≤ Subgroup.centralizer S :=
+  (Subgroup.zpowers_le.2 (scalar_mem_center u)).trans (Subgroup.center_le_centralizer S)
 
 end Central
 

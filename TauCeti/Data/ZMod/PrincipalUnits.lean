@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Units
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.GroupTheory.PGroup
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Artinian.Module
 -- Supplies completeness of Artinian local rings, needed by the Henselian instance.
@@ -21,6 +22,7 @@ import TauCeti.Data.ZMod.ExactDivisor
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Data.ZMod.ReductionFiber
+import TauCeti.Data.ZMod.UnitSquare
 import TauCeti.NumberTheory.Multiplicity
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
@@ -54,6 +56,8 @@ reduction differ by a principal unit whose `n`-th power is `1`.
   modulo `N` that is `1` modulo `N / p` is a square.
 * `ZMod.natCard_nthRoots_prime_pow_eq_natCard_nthRoots`: for `n` coprime to `p`, a unit `a` has
   as many `n`-th roots modulo `p ^ k` as modulo `p`.
+* `ZMod.isSquare_intCast_of_forall_prime`: an integer that is a nonzero square modulo every odd
+  prime factor of `N`, and `1` modulo `8` if `N` is even, is a square modulo `N`.
 * `ZMod.isPGroup_units_prime_pow_iff`: for `k ≠ 0`, `(ZMod (p ^ k))ˣ` is a `p`-group exactly when
   `p = 2`.
 * `ZMod.geom_sum_orderOf_mul_eq_zero_iff`: unless `p = 2`, `r ≥ 2` and `u = -1`, the elements of
@@ -366,6 +370,41 @@ theorem geom_sum_orderOf_mul_eq_zero_iff {p r : ℕ} [Fact p.Prime] {u : ZMod (p
   · exact sub_one_dvd_of_geom_sum_mul_eq_zero h4 hy
   obtain ⟨rfl, h4⟩ := not_imp.1 h4
   exact sub_one_dvd_of_geom_sum_mul_eq_zero_of_not_four_dvd (fun h ↦ hu ⟨rfl, h⟩) h4 hy
+
+/-- **Squares modulo `N` from squares modulo its prime factors.** An integer that is a nonzero
+square modulo every odd prime factor of `N ≠ 0`, and is `1` modulo `8` if `N` is even, is a square
+modulo `N`. -/
+theorem isSquare_intCast_of_forall_prime {N : ℕ} (hN : N ≠ 0) {a : ℤ}
+    (h : ∀ p : ℕ, p.Prime → p ≠ 2 → p ∣ N → (a : ZMod p) ≠ 0 ∧ IsSquare (a : ZMod p))
+    (h2 : 2 ∣ N → a % 8 = 1) : IsSquare (a : ZMod N) := by
+  induction N using Nat.recOnPosPrimePosCoprime with
+  | zero => exact absurd rfl hN
+  | one => exact ⟨0, Subsingleton.elim _ _⟩
+  | prime_pow p k hp hk =>
+    have hpk : p ∣ p ^ k := dvd_pow_self p hk.ne'
+    rcases eq_or_ne p 2 with rfl | hp2
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+      obtain ⟨u, hu⟩ := exists_unit_sq_mul_intCast_eq_of_modEq_eight k (θ := a) odd_one
+        (h2 hpk)
+      exact ⟨u, by rw [← hu, Int.cast_one, one_mul, sq]⟩
+    · have : Fact p.Prime := ⟨hp⟩
+      obtain ⟨ha, x, hx⟩ := h p hp hp2 hpk
+      have hcard := natCard_nthRoots_prime_pow_eq_natCard_nthRoots (n := 2)
+        ((Nat.coprime_primes Nat.prime_two hp).2 hp2.symm) hk.ne' ha
+      have : Nonempty {x : ZMod p // x ^ 2 = a} := ⟨x, by rw [hx, sq]⟩
+      have hpos : 0 < Nat.card {y : ZMod (p ^ k) // y ^ 2 = a} := by
+        rw [hcard]
+        exact Nat.card_pos
+      obtain ⟨⟨y, hy⟩⟩ := (Nat.card_pos_iff.mp hpos).1
+      exact ⟨y, by rw [← hy, sq]⟩
+  | coprime m n hm hn hmn ihm ihn =>
+    obtain ⟨x, hx⟩ := ihm (by omega) (fun p hp hp2 hpm ↦ h p hp hp2 (hpm.mul_right n))
+      fun h' ↦ h2 (h'.mul_right n)
+    obtain ⟨y, hy⟩ := ihn (by omega) (fun p hp hp2 hpn ↦ h p hp hp2 (hpn.mul_left m))
+      fun h' ↦ h2 (h'.mul_left m)
+    refine ⟨(chineseRemainder hmn).symm (x, y), (chineseRemainder hmn).injective ?_⟩
+    rw [map_mul, RingEquiv.apply_symm_apply, map_intCast]
+    exact Prod.ext hx hy
 
 /-! Modulo `9`, the units `4` and `7` are `2 ^ 2` and `4 ^ 2`. The hypothesis that `p` is odd is
 needed: `5` is congruent to one modulo `2` but is not a square modulo `8`. -/

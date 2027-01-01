@@ -44,10 +44,11 @@ specializations of the negative-binomial ones.
   exact moment-generating domain and moment-generating function.
 * `integrable_pow_geometricMeasure_iff` and `pgf_geometricMeasure` give the exact
   probability-generating domain and probability-generating function on the native carrier.
+  `lintegral_pow_geometricMeasure` is the generating function in `ℝ≥0∞`, at every point.
 * `charFun_map_cast_geometricMeasure` computes its characteristic function.
 * `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
   the cumulative masses up to and strictly below a count, and the division-free memoryless
-  identity, on the native carrier.
+  identity, on the native carrier. `geometricMeasure_Ici` is the upper tail in `ℝ≥0∞`.
 * `geometricMeasure_half_singleton` gives the masses `2^(-k-1)` of the law with parameter `½`.
 
 ## References
@@ -203,6 +204,16 @@ theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
   rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
     mul_comm]
 
+/-- The generating function of a geometric failure count in `ℝ≥0∞`, at every `r`. It is infinite
+exactly when `r * (1 - p) ≥ 1`, where the difference below is truncated to `0`. -/
+theorem lintegral_pow_geometricMeasure (hp : p ≠ 0) (r : ℝ≥0∞) :
+    ∫⁻ n, r ^ n ∂geometricMeasure p =
+      ENNReal.ofReal p * (1 - r * ENNReal.ofReal (1 - (p : ℝ)))⁻¹ := by
+  rw [lintegral_countable']
+  simp_rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp, mul_left_comm _ (ENNReal.ofReal p),
+    ← mul_pow]
+  rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+
 /-- At a parameter other than `0` and `1`, no number has full mass under the geometric law. At the
 parameters `0` and `1` the law is the Dirac mass at `0`. -/
 theorem geometricMeasure_singleton_ne_one (hp : p ≠ 0) (hp1 : p ≠ 1) (k : ℕ) :
@@ -304,6 +315,13 @@ theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
   rw [hcompl, probReal_compl_eq_one_sub .of_discrete, geometricMeasure_real_Iio hp]
   ring
 
+/-- The upper-tail mass in `ℝ≥0∞` of a nonzero-parameter geometric law on its native carrier. -/
+theorem geometricMeasure_Ici (hp : p ≠ 0) (n : ℕ) :
+    geometricMeasure p {k | n ≤ k} = (1 - ENNReal.ofReal p) ^ n := by
+  rw [← ofReal_measureReal, geometricMeasure_real_Ici hp,
+    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
+    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
+
 /-- For nonzero success probability, the number of trials up to and including the first
 success exceeds `k` exactly when the first `k` trials fail. -/
 theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
@@ -312,10 +330,7 @@ theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
   have hpre : (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) ⁻¹' Ioi (k : ℕ∞) = {n | k ≤ n} := by
     ext
     simp only [mem_preimage, mem_Ioi, Nat.cast_lt, Nat.lt_succ_iff, mem_ofPred_eq]
-  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre,
-    ← ofReal_measureReal, geometricMeasure_real_Ici hp,
-    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
-    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
+  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre, geometricMeasure_Ici hp]
 
 /-- The geometric law is memoryless for every parameter: the mass of the tail beyond `n + m`
 is the product of the masses of the tails beyond `n` and beyond `m`. -/

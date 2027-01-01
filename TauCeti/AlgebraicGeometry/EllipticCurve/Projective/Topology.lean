@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Projectivization
 public import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
-import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.CoordinateRing
+import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Polynomial
 
 /-!
 # The analytic topology on projective Weierstrass points

@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.LatticeSupport
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Lattice.Support
 
 /-!
 # Transported toral orders

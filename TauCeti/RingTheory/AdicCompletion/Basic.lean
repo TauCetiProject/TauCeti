@@ -53,6 +53,8 @@ reduction results in `TauCeti.RingTheory.AdicCompletion.Regular.Reduction` consu
   `R` vanishes exactly when every power of `r` divides `x`.
 * `AdicCompletion.range_of_sup_smul_top_eq_top`: for finitely generated `I`, the image of `M` and
   `I M̂` span `M̂`.
+* `AdicCompletion.exists_eq_of_add_smul`: every element of the `(r)`-adic completion of `M` is
+  `of m + r • w` for some `m` in `M` and `w` in the completion.
 * `AdicCompletion.comap_of_smul_top_le`: for finitely generated `I`, an element of `M` whose image
   lies in `I M̂` lies in `I M`.
 * `AdicCompletion.of_mem_pow_smul_top_iff`: `of I M x ∈ I ^ n • ⊤` if and only if
@@ -271,6 +273,16 @@ theorem range_of_sup_smul_top_eq_top {I : Ideal R} (hI : I.FG) (M : Type*) [AddC
   obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (eval I M 1 y)
   have hy := SModEq.sub_mem.mp (hI.smodEq_of_eval_eq M hm.symm)
   simpa using add_mem_sup (LinearMap.mem_range_self (of I M) m) hy
+
+/-- Every element of the `(r)`-adic completion of `M` is the sum of the image of an element of `M`
+and a multiple of `r`. -/
+theorem exists_eq_of_add_smul {r : R} (x : AdicCompletion (Ideal.span {r}) M) :
+    ∃ m w, x = of (Ideal.span {r}) M m + r • w := by
+  obtain ⟨_, ⟨m, rfl⟩, _, hw, rfl⟩ := mem_sup.1
+    ((range_of_sup_smul_top_eq_top (fg_span_singleton r) M).ge (mem_top (x := x)))
+  rw [ideal_span_singleton_smul] at hw
+  obtain ⟨w, -, rfl⟩ := hw
+  exact ⟨m, w, rfl⟩
 
 /-- For a finitely generated ideal `I`, an element of `M` whose image in the `I`-adic completion
 lies in `I M̂` already lies in `I M`. -/

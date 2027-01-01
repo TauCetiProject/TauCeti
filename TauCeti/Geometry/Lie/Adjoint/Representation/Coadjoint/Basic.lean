@@ -35,11 +35,12 @@ moment maps of Hamiltonian group actions are equivariant.
 
 ## Main results
 
-* `TauCeti.Lie.coadjointRepresentation_eq_one`, `TauCeti.Lie.isTrivial_coadjointRepresentation`:
-  the coadjoint action of a commutative Lie group is trivial.
+* `TauCeti.Lie.isTrivial_adjointRepresentation`, `TauCeti.Lie.coadjointRepresentation_eq_one`,
+  `TauCeti.Lie.isTrivial_coadjointRepresentation`: the adjoint and coadjoint actions of a
+  commutative Lie group are trivial.
 * `TauCeti.Lie.coadjointRepresentation_apply_comp_tangentAd`: the translate `Ad*_g ν` pulls back
   along the adjoint automorphism `Ad_g` to `ν`.
-* `TauCeti.Lie.continuous_adjointRepresentation_apply`: for a smooth real Lie group, the adjoint
+* `TauCeti.Lie.continuous_adjointRepresentation_apply`: for a `C¹` Lie group, the adjoint
   action `(g, X) ↦ Ad_g X` on `𝔤` is jointly continuous.
 * `TauCeti.Lie.contMDiff_coadjointRepresentation_apply`: for a smooth real Lie group with
   finite-dimensional model, each component `g ↦ (Ad*_g ν) ξ` of the coadjoint action is smooth.
@@ -91,6 +92,17 @@ def adjointRepresentation : Representation 𝕜 G (GroupLieAlgebra I G) where
 theorem adjointRepresentation_apply (g : G) (X : GroupLieAlgebra I G) :
     adjointRepresentation 𝕜 I G g X = adjointContinuousLinearMap (I := I) g X :=
   (rfl)
+
+/-- The adjoint representation of a commutative Lie group is trivial. -/
+instance isTrivial_adjointRepresentation [IsMulCommutative G] :
+    (adjointRepresentation 𝕜 I G).IsTrivial where
+  out g := LinearMap.ext fun X ↦ by simp
+
+/-- The adjoint representation of a `C¹` Lie group acts continuously on its tangent Lie algebra. -/
+theorem continuous_adjointRepresentation_apply :
+    Continuous fun p : G × GroupLieAlgebra I G ↦ adjointRepresentation 𝕜 I G p.1 p.2 := by
+  simpa only [adjointRepresentation_apply] using
+    continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)
 
 variable (𝕜 I G) in
 /-- The **coadjoint representation** of a Lie group `G` on the dual `𝔤*` of its tangent Lie
@@ -159,15 +171,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-
-omit [FiniteDimensional ℝ E] in
-/-- **The adjoint action on the tangent Lie algebra is jointly continuous.** For a smooth real Lie
-group, `(g, X) ↦ Ad_g X` is continuous on `G × 𝔤`. -/
-theorem continuous_adjointRepresentation_apply :
-    Continuous fun p : G × GroupLieAlgebra I G ↦ adjointRepresentation ℝ I G p.1 p.2 := by
-  simp only [adjointRepresentation_apply]
-  exact ((contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous.comp
-    continuous_fst).clm_apply continuous_snd
 
 /-- Each component `g ↦ (Ad*_g ν) ξ = ν (Ad_{g⁻¹} ξ)` of the coadjoint action of a smooth real Lie
 group with finite-dimensional model is smooth. -/

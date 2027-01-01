@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.CountableStopping.Submartingale
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
 

@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.Permutation
 /-!
 # Permutation-invariant bilinear forms on the coordinate-sum-zero subspace
 
-Suppose the number of coordinates is zero or is invertible in the field of scalars.
+Suppose the number of coordinates is zero or is invertible in the commutative ring of scalars.
 Then a bilinear form invariant under coordinate permutations is
 a multiple of the dot product on the coordinate-sum-zero subspace. The proof uses the projected
 coordinate vectors: the matrix of the form has one value on the diagonal and one off the
@@ -32,33 +32,25 @@ open Finset TauCeti
 
 namespace LinearMap.BilinForm
 
-variable {K ι : Type*} [Field K] [Fintype ι]
+variable {K ι : Type*} [CommRing K] [Fintype ι]
 
 /-- **Permutation-invariant bilinear forms on the vectors of coordinate sum zero.** Suppose
-`ι` is empty or its cardinality is nonzero in the field `K`. A bilinear form `B` on `ι → K` with
-`B (u ∘ σ) (v ∘ σ) = B u v` for
+`ι` is empty or its cardinality is a unit in the commutative ring `K`. A bilinear form `B` on
+`ι → K` with `B (u ∘ σ) (v ∘ σ) = B u v` for
 every permutation `σ` of `ι` and all `u`, `v` of coordinate sum `0` is, on these vectors, a
 multiple of `∑ i, u i * v i`. No symmetry of `B` is assumed. -/
 theorem exists_eq_mul_sum_mul_of_forall_comp_perm (B : LinearMap.BilinForm K (ι → K))
-    (hcard : Nonempty ι → (Fintype.card ι : K) ≠ 0)
+    (hcard : Nonempty ι → IsUnit (Fintype.card ι : K))
     (hB : ∀ σ : Equiv.Perm ι, ∀ u ∈ singleParityCheckCode K ι, ∀ v ∈ singleParityCheckCode K ι,
       B (u ∘ σ) (v ∘ σ) = B u v) :
     ∃ a : K, ∀ u ∈ singleParityCheckCode K ι, ∀ v ∈ singleParityCheckCode K ι,
       B u v = a * ∑ i, u i * v i := by
   classical
-  -- The coordinate vectors, projected to coordinate sum `0`, are permuted by the permutations.
-  let f : ι → ι → K := fun i ↦ Pi.single i 1 - fun _ ↦ (Fintype.card ι : K)⁻¹
-  have hf (i : ι) : f i ∈ singleParityCheckCode K ι := by
-    simp [f, mem_singleParityCheckCode, sum_sub_distrib, hcard ⟨i⟩]
-  have hfσ (σ : Equiv.Perm ι) (i : ι) : f (σ i) ∘ σ = f i := by
-    ext j
-    simp [f, Pi.single_apply]
+  obtain ⟨f, hf, hfσ, hu⟩ := exists_smul_eq_sum_smul_singleParityCheckCode
+    K ι 1 (Ring.inverse (Fintype.card ι : K)) (fun h ↦ Ring.mul_inverse_cancel _ (hcard h))
+  simp only [one_smul] at hu
   have hg (σ : Equiv.Perm ι) (i j : ι) : B (f (σ i)) (f (σ j)) = B (f i) (f j) := by
     rw [← hB σ _ (hf _) _ (hf _), hfσ, hfσ]
-  have hu (u : ι → K) (hu : u ∈ singleParityCheckCode K ι) : u = ∑ i, u i • f i := by
-    ext j
-    rw [mem_singleParityCheckCode] at hu
-    simp [f, Pi.single_apply, mul_sub, sum_sub_distrib, ← sum_mul, hu]
   have hexp (u v : ι → K) (hu' : u ∈ singleParityCheckCode K ι)
       (hv' : v ∈ singleParityCheckCode K ι) :
       B u v = ∑ i, ∑ j, u i * v j * B (f i) (f j) := by

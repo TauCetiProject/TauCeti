@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.LTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
+import TauCeti.Algebra.BigOperators.Fin.ProdPath
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
@@ -190,25 +191,24 @@ private theorem lTensor_matrix_act_rTensor_blockMatrix_tmul_apply {n k : ℕ} (a
     e ⟨x t.castSucc + l, by have := (x t.succ).isLt; have := l.isLt; omega⟩).prod with hL
   rw [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrix_act,
     UngradedAInfinityRightModule.matrixAct_apply, UngradedAInfinityRightModule.matrixAct_apply]
-  simp only [blockMatrix_rTensor_tmul_apply, UngradedAInfinityRightModule.lTensor_act_tmul_tmul]
+  simp only [blockMatrix_rTensor_tmul_apply, UngradedAInfinityRightModule.lTensor_act_tmul_tmul,
+    ← Finset.sum_filter, Prod.ext_iff]
   -- A path of generators `(y, u)` is a path in `Y` together with a path in `U`.
-  rw [← (Equiv.arrowProdEquivProdArrow _ _ _).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.mk.injEq, ite_add_zero,
-    sum_add_distrib, TensorProduct.tmul_sum]
+  rw [Fintype.sum_filter_arrow_prod (Pα := fun w : Fin (k + 1) → Y => w (Fin.last k) = y)
+    (Pβ := fun v : Fin (k + 1) → U => v (Fin.last k) = u) fun _ _ => Iff.rfl, Finset.sum_comm]
+  simp only [sum_add_distrib, TensorProduct.tmul_sum]
   congr 1
   · refine sum_congr rfl fun w _ => ?_
-    by_cases hw : w (Fin.last k) = y
-    · -- Summing over the paths in `U` ending at `u` multiplies out the idempotents.
-      simp only [hw, true_and, ite_true]
-      rw [mul_assoc e₀, ← TauCeti.sum_ite_idem_mul_prod_ofFn hιι hsum u L, Finset.mul_sum,
-        TensorProduct.sum_tmul]
-      refine sum_congr rfl fun v _ => ?_
-      split_ifs <;> simp [hL, mul_assoc]
-    · simp [hw]
+    -- Summing over the paths in `U` ending at `u` multiplies out the idempotents.
+    rw [mul_assoc e₀, ← TauCeti.sum_ite_idem_mul_prod_ofFn hιι hsum u L, Finset.mul_sum,
+      TensorProduct.sum_tmul, Finset.sum_filter]
+    refine sum_congr rfl fun v _ => ?_
+    split_ifs <;> simp [hL, mul_assoc]
   · split_ifs with hk
     · subst hk
+      simp only [Finset.sum_filter]
       rw [← (Equiv.funUnique (Fin 1) Y).symm.sum_comp]
-      simp [← (Equiv.funUnique (Fin 1) U).symm.sum_comp, hE.map_mul, hι, ite_and]
+      simp [← (Equiv.funUnique (Fin 1) U).symm.sum_comp, hE.map_mul, hι]
     · simp
 
 /-- The operations of `E ⊗ (M ⊠ P)` and of `(E ⊗ M) ⊠ (P ⊗ [I_E])` on pure tensors: both sum,

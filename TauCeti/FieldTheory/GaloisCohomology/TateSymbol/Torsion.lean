@@ -52,6 +52,8 @@ and `d y'` agree over `L`, hence over `K`, because change of field from `K` to `
 
 * `TauCeti.nsmul_eq_zero_iff_exists_adicTateSymbol_eq`: the classes killed by `ℓ` are the Tate
   symbols of the elements killed by `ℓ`, for every field.
+* `TauCeti.galoisSymbolMod_two_natCast_pow_injective`: the Galois symbol modulo `ℓ ^ r` is injective
+  on `K₂(K)/ℓ ^ r` if it is for `r = 1`.
 * `TauCeti.isGreatest_ker_adicTateSymbol`: the kernel of `h_K`.
 * `TauCeti.nsmul_quotient_range_adicTateSymbol_injective`: the cokernel of `h_K`.
 * `TauCeti.maxDivisible_primaryComponent_symbolGroup_eq_ker`: `Div(K₂(K){ℓ})` is the kernel of `h_K`
@@ -146,12 +148,23 @@ by `ℓ` whenever its Tate symbol is. -/
 theorem exists_nsmul_eq_of_nsmul_eq_adicTateSymbol (x : SymbolGroup K)
     (y : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K)))
     (hxy : ℓ • y = adicTateSymbol ℓ K hℓ x) : ∃ x', ℓ • x' = x := by
-  have h0 := (exists_prime_nsmul_eq_adicTateSymbol_iff hℓ x).1 ⟨y, hxy⟩
-  rw [← galoisSymbolMod_mk hℓ two_ne_zero, map_eq_zero_iff _ hinj,
-    Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_pointwise_iff_exists] at h0
-  obtain ⟨x', -, hx'⟩ := h0
-  refine ⟨MilnorK.degreeTwoEquiv K x', ?_⟩
-  rw [← map_nsmul, ← natCast_zsmul, hx', LinearEquiv.apply_symm_apply]
+  obtain ⟨x', hx'⟩ := (galoisSymbolMod_injective_iff hℓ two_ne_zero).1 hinj _
+    ((exists_prime_nsmul_eq_adicTateSymbol_iff hℓ x).1 ⟨y, hxy⟩)
+  exact ⟨MilnorK.degreeTwoEquiv K x', by rw [← map_nsmul, hx', LinearEquiv.apply_symm_apply]⟩
+
+/-- **Injectivity of the Galois symbol modulo `ℓ` implies injectivity modulo `ℓ ^ r`**, on `K₂`: if
+`K₂(K)/ℓ → H²(G_K, μ_ℓ^{⊗2})` is injective, so is `K₂(K)/ℓ ^ r → H²(G_K, μ_{ℓ^r}^{⊗2})` for every
+`r`. -/
+theorem galoisSymbolMod_two_natCast_pow_injective (r : ℕ) :
+    Function.Injective (galoisSymbolMod (hℓ.natCast_pow r) (h := 2) two_ne_zero) := by
+  refine (galoisSymbolMod_injective_iff _ _).2 fun x hx ↦ ?_
+  obtain ⟨x, rfl⟩ := (MilnorK.degreeTwoEquiv K).symm.surjective x
+  -- the adic Tate symbol of `x` is divisible by `ℓ ^ r`, and it is injective modulo `ℓ ^ r`
+  obtain ⟨y, hy⟩ := (exists_nsmul_eq_adicTateSymbol_iff hℓ r x).2 hx
+  obtain ⟨x', rfl, -⟩ := (adicTateSymbol ℓ K hℓ).exists_pow_nsmul_eq_and_apply_eq
+    (exists_nsmul_eq_of_nsmul_eq_adicTateSymbol hℓ hinj)
+    (fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1) r hy
+  exact ⟨_, (map_nsmul _ _ _).symm⟩
 
 /-- **The kernel of the adic Tate symbol**: if the Galois symbol `K₂(K)/ℓ → H²(G_K, μ_ℓ^{⊗2})` is
 injective, then the kernel of `h_K : K₂(K) → H²(G_K, ℤ_ℓ(2))` is the greatest `ℓ`-divisible subgroup

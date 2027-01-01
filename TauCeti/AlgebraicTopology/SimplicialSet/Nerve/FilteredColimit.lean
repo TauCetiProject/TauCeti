@@ -38,6 +38,8 @@ nerve is fully faithful it then creates the colimit.
   colimits indexed by categories whose objects live in a universe at most that of the categories.
 * `CategoryTheory.Nerve.nerveFunctor₂.preservesFilteredColimitsOfSize`: the same for the
   2-truncated nerve.
+* `CategoryTheory.Cat.nonempty_isColimit_of_arrow`: a cocone over a filtered diagram of small
+  categories is a colimit cocone if it is one on arrows.
 
 ## References
 
@@ -70,6 +72,32 @@ instance preservesFilteredColimitsOfSize [UnivLE.{w, u}] :
   preserves_filtered_colimits _ _ _ := inferInstance
 
 end CategoryTheory.nerveFunctor
+
+/-- **Filtered colimits of categories are detected on arrows.** Let `c` be a cocone over a filtered
+(or empty) diagram `D` of small categories, of any size. If every arrow of `c.pt` is the image of an
+arrow of a stage, and two arrows of a stage with the same image in `c.pt` have the same image in a
+later stage, then `c` is a colimit cocone. -/
+theorem CategoryTheory.Cat.nonempty_isColimit_of_arrow {J : Type w} [Category.{w'} J]
+    [IsFilteredOrEmpty J] {D : J ⥤ Cat.{u, u}} {c : Cocone D}
+    (hsurj : ∀ f : Arrow c.pt, ∃ (j : J) (g : Arrow (D.obj j)),
+      (c.ι.app j).toFunctor.mapArrow.obj g = f)
+    (hinj : ∀ (j : J) (f g : Arrow (D.obj j)),
+      (c.ι.app j).toFunctor.mapArrow.obj f = (c.ι.app j).toFunctor.mapArrow.obj g →
+        ∃ (k : J) (φ : j ⟶ k),
+          (D.map φ).toFunctor.mapArrow.obj f = (D.map φ).toFunctor.mapArrow.obj g) :
+    Nonempty (IsColimit c) := by
+  have (j : J) : ((D ⋙ nerveFunctor).obj j).IsStrictSegal := Nerve.isStrictSegal (D.obj j)
+  have : (nerveFunctor.mapCocone c).pt.IsStrictSegal := Nerve.isStrictSegal c.pt
+  -- The edges of the nerve of a category are its arrows, by `ComposableArrows.arrowEquiv`, under
+  -- which the nerve of a functor acts on edges as the functor on arrows, by definition.
+  refine (SSet.IsStrictSegal.nonempty_isColimit_of_evaluation_one
+    (Types.FilteredColimit.isColimitOf' _ _ (fun x ↦ ?_) fun j x y h ↦ ?_)).map
+      fun h ↦ isColimitOfReflects nerveFunctor h
+  · obtain ⟨j, g, hg⟩ := hsurj (ComposableArrows.arrowEquiv x)
+    exact ⟨j, ComposableArrows.arrowEquiv.symm g, ComposableArrows.arrowEquiv.injective hg.symm⟩
+  · obtain ⟨k, φ, hφ⟩ := hinj j (ComposableArrows.arrowEquiv x) (ComposableArrows.arrowEquiv y)
+      (congrArg ComposableArrows.arrowEquiv h)
+    exact ⟨k, φ, ComposableArrows.arrowEquiv.injective hφ⟩
 
 namespace CategoryTheory.Nerve.nerveFunctor₂
 

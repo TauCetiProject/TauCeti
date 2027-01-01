@@ -418,7 +418,7 @@ private theorem exists_forall_multAt (A : PositiveCohomologyAssignment J Z)
     exact MultAt.unique hy' (hm y' hy'R).self_of_nhds (hB y' hy'R) (hRZ hy'R)
   exact ⟨m y₀, fun y hy ↦ hR.constant hcont hy hy₀ ▸ (hm y hy).self_of_nhds⟩
 
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [I.Boundaryless]
+variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless]
 
 /-- The multiplicity along a nonempty connected sheet is positive, since both assignments are
 positive on a small pseudoholomorphic disc through a point of the sheet. -/
@@ -466,6 +466,7 @@ theorem exists_eq_smul_of_isPreconnected (A : PositiveCohomologyAssignment J Z)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (S ∩ U)) = 0)
     (hconn : IsPreconnected (Z \ S)) (hB : ∀ y ∈ Z \ S, B.CountsOnceAt P y) :
     ∃ m : ℕ+, A = m • B := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   obtain ⟨m, hm⟩ := A.exists_pnat_forall_multAt hE hZc hZ hconn sdiff_subset hB
   have h2 : (finrank ℝ E : ℝ) - 2 = 2 := by rw [hE]; norm_num
   refine ⟨m, ext_of_forall_exists_mem_nhds hZc (by rwa [h2]) (by rwa [h2]) fun y hy ↦ ?_⟩
@@ -487,6 +488,7 @@ theorem exists_eq_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     (hinter : Pairwise fun i j ↦ Zs i ∩ Zs j ⊆ S) (hconn : ∀ i, IsPreconnected (Zs i \ S))
     (hB : ∀ i, ∀ y ∈ Zs i \ S, (B i).CountsOnceAt P y) :
     ∃ m : ι → ℕ+, A = sum (fun i ↦ m i • B i) hZc := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   have hc : IsClosed (⋃ i, Zs i) := isClosed_iUnion_of_finite hZc
   choose m hm using fun i ↦ A.exists_pnat_forall_multAt hE hc hZ (hconn i)
     (sdiff_subset.trans (subset_iUnion Zs i)) fun y hy ↦

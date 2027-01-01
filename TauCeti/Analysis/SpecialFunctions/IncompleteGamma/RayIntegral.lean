@@ -12,6 +12,8 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # The upper incomplete Gamma function as a Laplace integral along a ray
@@ -35,7 +37,9 @@ The integral also bounds the continuation. For `Re a ≤ 1` the kernel is bounde
   the explicit form of `Complex.kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma`,
   which is 8.6.5 on the slit plane in terms of `Complex.kummerLaplace`;
 * `Complex.norm_exp_mul_upperIncompleteGammaLog_le`: for `Re a ≤ 1`,
-  `|e^{(1−a)w + e^w} Γ(a, e^w)| ≤ e^{π |Im a|} cos(θ/2)^{Re a − 1} / cos(Im w + θ)`.
+  `|e^{(1−a)w + e^w} Γ(a, e^w)| ≤ e^{π |Im a|} cos(θ/2)^{Re a − 1} / cos(Im w + θ)`;
+* `Complex.norm_upperIncompleteGammaLog_le`: `|Γ(a, z)| ≤ |z^a e^{−z}| / (Re z − c)` for every `a`,
+  when `Re z > c ≥ max (Re a − 1) 0`.
 
 ## References
 
@@ -176,5 +180,24 @@ theorem norm_exp_mul_upperIncompleteGammaLog_le {a w : ℂ} (ha : a.re ≤ 1) {�
   refine (mul_le_mul_of_nonneg_left hint (Real.exp_pos _).le).trans_eq ?_
   rw [hWre]
   field_simp
+
+/-- **An elementary bound on the sheet `|Im w| < π/2`.** For `z = e^w` with `Re z > c`, where
+`c ≥ max (Re a − 1) 0`, `|Γ(a, z)| ≤ |z^a e^{−z}| / (Re z − c)`. Unlike
+`Complex.norm_exp_mul_upperIncompleteGammaLog_le` it applies to every `a`, and its constant does
+not grow with `Im a`. -/
+theorem norm_upperIncompleteGammaLog_le {a w : ℂ} {c : ℝ} (hc : 0 ≤ c) (hac : a.re - 1 ≤ c)
+    (hw : |w.im| < π / 2) (hcw : c < (cexp w).re) :
+    ‖upperIncompleteGammaLog a w‖ ≤ ‖cexp (a * w - cexp w)‖ * ((cexp w).re - c)⁻¹ := by
+  rw [upperIncompleteGammaLog_eq_exp_mul_rayLaplace a (θ := 0) (by simpa using Real.pi_pos)
+    (by simpa using hw), norm_mul, TauCeti.rayLaplace_zero_angle]
+  gcongr
+  have hb : ∀ᵐ r : ℝ ∂volume.restrict (Ioi 0),
+      ‖(1 + r : ℂ) ^ (a - 1)‖ ≤ 1 * Real.exp (c * r) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
+    rw [← ofReal_one, ← ofReal_add, norm_cpow_eq_rpow_re_of_pos (by linarith), sub_re, ofReal_one,
+      one_re, one_mul]
+    exact (Real.one_add_rpow_le_exp hr.le _).trans (by gcongr; exact max_le hac hc)
+  simpa [neg_mul, one_div] using
+    TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp hb hcw
 
 end Complex

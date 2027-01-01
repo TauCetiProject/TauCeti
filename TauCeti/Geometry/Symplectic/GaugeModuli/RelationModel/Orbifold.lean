@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Etale.Proper.Examples
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Quotient
-public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3
+public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Coarse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic

@@ -116,7 +116,8 @@ theorem locallyFiniteBoundary_zero_surjective
     range_simplexMap_subset_range_of_ne_zero_simplex₁ L _ hσ
   have he (ik : S × ℕ) σ (hσ : (twistedChainComplexCoeff L σ).hom (e ik) ≠ 0) :
       Set.range (simplexMap σ) ⊆ Set.range (q ik.1 ik.2) :=
-    range_simplexMap_subset_range_of_ne_zero_vertex L (q ik.1 ik.2) hσ
+    (range_simplexMap_eq_singleton_of_ne_zero_vertex L hσ).trans_subset
+      (Set.singleton_subset_iff.2 (q ik.1 ik.2).source_mem_range)
   have he0 (i : S) : e (i, 0) = (ιTwistedChainComplex L 0 i.val).hom (c i.val) := by
     simp only [e, m, rayTransport, Category.comp_id]
     rw [ιTwistedChainComplex_zero_apply_eq_toSSetObj₀Equiv_symm L i.val (hz0 i).symm]
@@ -126,14 +127,7 @@ theorem locallyFiniteBoundary_zero_surjective
   simp_rw [hdy, map_sub]
   rw [finsum_sub_add_one_prod (finite_setOf_twistedChainComplexCoeff_ne_zero hq he ρ)]
   simp_rw [he0]
-  by_cases hρ : c ρ = 0
-  · rw [hρ, finsum_eq_zero_of_forall_eq_zero fun i ↦
-      twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L
-        (fun h ↦ i.property (h ▸ hρ)) _]
-  · rw [finsum_eq_single _ (⟨ρ, hρ⟩ : S) fun i hi ↦
-      twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L
-        (fun h ↦ hi (Subtype.ext h)) _]
-    exact twistedChainComplexCoeff_ιTwistedChainComplex_apply L ρ (c ρ)
+  exact finsum_twistedChainComplexCoeff_ιTwistedChainComplex_support L c ρ
 
 /-- **Degree-zero Borel–Moore homology vanishes on spaces without compact components.** On a
 locally compact, σ-compact, locally path-connected Hausdorff space none of whose connected

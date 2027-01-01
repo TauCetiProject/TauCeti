@@ -14,7 +14,9 @@ For a morphism of schemes `f : X ⟶ Y`, a sheaf of modules `M` on `X` and an op
 pullback along `f` followed by the counit `f^* f_* M ⟶ M` gives a map `Hⁿ(U, f_* M) ⟶ Hⁿ(f⁻¹ U, M)`
 (`Scheme.Hom.cohomologyOnPushforwardMap`). For `U = ⊤` it is the Leray edge map
 `Scheme.Hom.lerayEdge`. It is natural in `M`, commutes with restriction, is semilinear over global
-functions, and in degree zero is the identity on sections of `M` over `f⁻¹ U`.
+functions, and in degree zero is the identity on sections of `M` over `f⁻¹ U`. It commutes with the
+connecting maps of the Mayer–Vietoris sequences of two opens and of their inverse images
+(`Scheme.Hom.cohomologyOnPushforwardMap_mayerVietorisδ`).
 
 ## References
 
@@ -63,6 +65,21 @@ lemma cohomologyOnTopIso_hom_cohomologyOnPushforwardMap
   exact (cohomologyOnTopIso_hom_cohomologyOnMap _ _ n _).trans
     (by rw [cohomologyFunctor_map]; exact AddCommGrpCat.ofHom_apply _ _)
 
+/-- Over a terminal open `W` of `Y`, `cohomologyOnPushforwardMap` is the Leray edge map,
+under the identifications of cohomology over a terminal open with global cohomology. -/
+lemma cohomologyPresheafObjIsoH_hom_cohomologyOnPushforwardMap {W : Y.Opens}
+    (hY : Limits.IsTerminal W) (hX : Limits.IsTerminal (f ⁻¹ᵁ W))
+    (x : cohomologyOn ((pushforward f).obj M) n W) :
+    (Sheaf.cohomologyPresheafObjIsoH ((toSheaf X).obj M) n hX).hom
+        (f.cohomologyOnPushforwardMap M n W x) =
+      f.lerayEdge M n
+        ((Sheaf.cohomologyPresheafObjIsoH ((toSheaf Y).obj ((pushforward f).obj M)) n hY).hom
+          x) := by
+  obtain rfl : W = ⊤ := top_le_iff.mp (leOfHom (hY.from ⊤))
+  obtain rfl := Subsingleton.elim hY Limits.isTerminalTop
+  obtain rfl : hX = Limits.isTerminalTop := Subsingleton.elim _ _
+  exact f.cohomologyOnTopIso_hom_cohomologyOnPushforwardMap M n x
+
 /-- The map `Hⁿ(U, f_* M) ⟶ Hⁿ(f⁻¹ U, M)` is natural in the module `M`. -/
 @[reassoc]
 lemma cohomologyOnMap_comp_cohomologyOnPushforwardMap {M N : X.Modules} (φ : M ⟶ N) (n : ℕ)
@@ -81,6 +98,23 @@ lemma cohomologyOnRes_comp_cohomologyOnPushforwardMap {U V : Y.Opens} (h : U ≤
   rw [cohomologyOnPushforwardMap_def, cohomologyOnPushforwardMap_def, Category.assoc,
     cohomologyOnRes_comp_cohomologyOnPullback_assoc]
   exact congrArg (_ ≫ ·) (cohomologyOnRes_comp_cohomologyOnMap _ n (f.preimage_mono h))
+
+/-- The maps `Hⁿ(-, f_* M) ⟶ Hⁿ(f⁻¹ -, M)` commute with the connecting maps of the Mayer–Vietoris
+sequences of two opens `U`, `V` of `Y` and of their inverse images. -/
+theorem cohomologyOnPushforwardMap_mayerVietorisδ (U V : Y.Opens) {n₀ n₁ : ℕ} (h : n₀ + 1 = n₁)
+    (x : cohomologyOn ((pushforward f).obj M) n₀ (U ⊓ V)) :
+    f.cohomologyOnPushforwardMap M n₁ (U ⊔ V)
+        (mayerVietorisδ ((pushforward f).obj M) U V n₀ n₁ h x) =
+      mayerVietorisδ M (f ⁻¹ᵁ U) (f ⁻¹ᵁ V) n₀ n₁ h
+        (f.cohomologyOnPushforwardMap M n₀ (U ⊓ V) x) := by
+  let ε := (pullbackPushforwardAdjunction f).counit.app M
+  refine (f.cohomologyOnPushforwardMap_apply M n₁ (U ⊔ V) _).trans ?_
+  -- `f⁻¹ (U ⊔ V)` is `f⁻¹ U ⊔ f⁻¹ V` by definition.
+  refine (congrArg (cohomologyOnMap ε n₁ (f ⁻¹ᵁ U ⊔ f ⁻¹ᵁ V))
+    (f.cohomologyOnPullback_mayerVietorisδ _ U V n₀ n₁ h x)).trans ?_
+  refine (cohomologyOnMap_mayerVietorisδ (f ⁻¹ᵁ U) (f ⁻¹ᵁ V) ε n₀ n₁ h _).trans ?_
+  exact congrArg (mayerVietorisδ M (f ⁻¹ᵁ U) (f ⁻¹ᵁ V) n₀ n₁ h)
+    (f.cohomologyOnPushforwardMap_apply M n₀ (U ⊓ V) x).symm
 
 /-- In degree zero, under the identifications of `H⁰` with sections, the map
 `H⁰(U, f_* M) ⟶ H⁰(f⁻¹ U, M)` is the identity of `Γ(f⁻¹ U, M)`. -/

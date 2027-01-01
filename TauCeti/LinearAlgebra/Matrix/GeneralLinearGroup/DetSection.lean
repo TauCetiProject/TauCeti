@@ -24,6 +24,10 @@ determinant is `t ^ n` (`Matrix.GeneralLinearGroup.det_scalar`).
 ## Main results
 
 * `Matrix.SpecialLinearGroup.toGLExtension`: the extension `1 → SL_n(R) → GL_n(R) → Rˣ → 1`.
+* `Matrix.SpecialLinearGroup.coe_toGLExtension_conjAct_apply`: `GL_n(R)` acts on `SL_n(R)` through
+  this extension by `A ↦ P A P⁻¹`. The action preserves the trace
+  (`Matrix.SpecialLinearGroup.trace_toGLExtension_conjAct`) and commutes with a change of
+  coefficients (`Matrix.SpecialLinearGroup.map_toGLExtension_conjAct`).
 * `Matrix.GeneralLinearGroup.detSection`: this diagonal matrix as a splitting of the extension.
 * `Matrix.GeneralLinearGroup.toGL_conjAct_detSection`: the induced action is conjugation by
   the diagonal matrix.
@@ -32,6 +36,9 @@ determinant is `t ^ n` (`Matrix.GeneralLinearGroup.det_scalar`).
   determinant and for the components of its inverse.
 * `Matrix.GeneralLinearGroup.conjAct_detSection_one_fin_two`: for `n = 2` the action is
   `Matrix.SpecialLinearGroup.conjDiagonal`.
+* `Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one`: along a ring homomorphism `f : R → S`, a
+  matrix in `GL_n(S)` whose determinant comes from a unit of `R` is the product of a matrix of
+  determinant `1` and one from `GL_n(R)`.
 
 ## References
 
@@ -43,6 +50,18 @@ public section
 namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
+
+/-- **Correcting a determinant along a ring homomorphism.** Let `f : R →+* S` be a ring homomorphism
+and `g` an invertible matrix over `S` whose determinant is the image of a unit of `R`. Then `g` can
+be multiplied by the image of an invertible matrix over `R` so that its determinant becomes `1`. -/
+theorem GeneralLinearGroup.exists_det_mul_map_eq_one {S : Type*} [CommRing S] {f : R →+* S}
+    {g : GL ι S} (hg : g.det ∈ (Units.map (f : R →* S)).range) :
+    ∃ M : GL ι R, (g * M.map f).det = 1 := by
+  cases isEmpty_or_nonempty ι
+  · exact ⟨1, Units.ext Matrix.det_isEmpty⟩
+  obtain ⟨w, hw⟩ := hg
+  obtain ⟨M, hM⟩ := GeneralLinearGroup.det_surjective (n := ι) w⁻¹
+  exact ⟨M, by rw [map_mul, GeneralLinearGroup.map_det, hM, map_inv, hw, mul_inv_cancel]⟩
 
 variable [Nonempty ι]
 
@@ -72,6 +91,38 @@ theorem toGLExtension_rightHom :
     (toGLExtension ι R).rightHom =
       (Matrix.GeneralLinearGroup.det : Matrix.GeneralLinearGroup ι R →* Rˣ) :=
   (rfl)
+
+/-- The matrix of the conjugate of `A ∈ SL_n(R)` by `P ∈ GL_n(R)` is `P A P⁻¹`. -/
+@[simp]
+theorem coe_toGLExtension_conjAct_apply (P : Matrix.GeneralLinearGroup ι R)
+    (A : Matrix.SpecialLinearGroup ι R) :
+    ((toGLExtension ι R).conjAct P A : Matrix ι ι R) =
+      P * A * (P⁻¹ : Matrix.GeneralLinearGroup ι R) := by
+  simpa using congrArg Units.val ((toGLExtension ι R).inl_conjAct_comm (e := P) (n := A))
+
+/-- Conjugation by an invertible matrix preserves the trace. -/
+theorem trace_toGLExtension_conjAct (P : Matrix.GeneralLinearGroup ι R)
+    (A : Matrix.SpecialLinearGroup ι R) :
+    ((toGLExtension ι R).conjAct P A : Matrix ι ι R).trace = (A : Matrix ι ι R).trace := by
+  rw [coe_toGLExtension_conjAct_apply, Matrix.trace_units_conj]
+
+/-- The conjugate of `A` by `P` is `B` exactly when `P A = B P`. -/
+theorem toGLExtension_conjAct_eq_iff {P : Matrix.GeneralLinearGroup ι R}
+    {A B : Matrix.SpecialLinearGroup ι R} :
+    (toGLExtension ι R).conjAct P A = B ↔ (P : Matrix ι ι R) * A = B * P := by
+  rw [← (toGLExtension ι R).inl_injective.eq_iff, GroupExtension.inl_conjAct_comm,
+    mul_inv_eq_iff_eq_mul, Units.ext_iff]
+  simp
+
+/-- Conjugation by an invertible matrix commutes with a change of coefficients. -/
+theorem map_toGLExtension_conjAct {S : Type*} [CommRing S] (f : R →+* S)
+    (P : Matrix.GeneralLinearGroup ι R) (A : Matrix.SpecialLinearGroup ι R) :
+    map f ((toGLExtension ι R).conjAct P A) =
+      (toGLExtension ι S).conjAct (Matrix.GeneralLinearGroup.map f P) (map f A) := by
+  refine (toGLExtension_conjAct_eq_iff.mpr ?_).symm
+  have h := congrArg f.mapMatrix (toGLExtension_conjAct_eq_iff (P := P) (A := A).mp rfl)
+  rw [map_mul, map_mul] at h
+  exact h
 
 end SpecialLinearGroup
 

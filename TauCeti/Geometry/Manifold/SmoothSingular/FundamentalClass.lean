@@ -14,16 +14,19 @@ public import TauCeti.Geometry.Manifold.Degree.Homological
 public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Components
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Torus
+import TauCeti.Geometry.Manifold.Orientation.FundamentalClass
 import TauCeti.Geometry.Manifold.SmoothSingular.Cross.Loop
 import TauCeti.Geometry.Manifold.SmoothSingular.Loop
 import TauCeti.Geometry.Sphere.Connected
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Integration against the fundamental class of a closed oriented manifold
 
-Let `C` be a compact connected boundaryless smooth manifold of dimension `m ≥ 1` with an
-orientation `o`. The period `⟨[η], c⟩` of a closed `m`-form `η` on a class `c ∈ Hₘ(C; ℤ)`
+Let `C` be a compact boundaryless smooth manifold of dimension `m ≥ 1` with an orientation `o`,
+not necessarily connected. The period `⟨[η], c⟩` of a closed `m`-form `η` on a class `c ∈ Hₘ(C; ℤ)`
 (`TauCeti.closedFormHomologyPeriod`) is its integral over a smooth cycle representing `c`. The
 orientation selects an integral fundamental class `[C]_o ∈ Hₘ(C; ℤ)`, that of the homological
 orientation of `o`. This file proves that integration over `C` is the period on this class:
@@ -33,10 +36,14 @@ orientation of `o`. This file proves that integration over `C` is the period on 
 (`TauCeti.closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm`), with no sign in any
 dimension. For a smooth map `u : C → X` and a closed `m`-form `β` on `X` it follows that
 `⟨[β], u_*[C]_o⟩ = ∫_C u^* β`
-(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`).
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`). So smooth maps
+carrying fundamental classes to the same class of `Hₘ(X; ℤ)` have the same integrals of all closed
+`m`-forms
+(`TauCeti.integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq`).
 
-An arbitrary integral fundamental class `μ` of `C` (`TauCeti.IsFundamentalClass`, a notion that
-carries no orientation datum) satisfies `⟨[η], μ⟩ = s ∫_C η` with one sign `s = ±1` for all `η`
+If `C` is connected, an arbitrary integral fundamental class `μ` of `C`
+(`TauCeti.IsFundamentalClass`, a notion that carries no orientation datum) satisfies
+`⟨[η], μ⟩ = s ∫_C η` with one sign `s = ±1` for all `η`
 (`TauCeti.exists_closedFormHomologyPeriod_eq_mul_integralTopForm`). In particular a closed top form
 has zero period on `μ` exactly when its integral vanishes.
 
@@ -47,7 +54,9 @@ a circle has its circuit class as fundamental class
 a product orientation is the cross product of the fundamental classes of the factors
 (`TauCeti.Manifold.Orientation.intFundamentalClass_toHomologicalOrientation_prod`).
 
-**The proof.**
+**The proof.** Both sides of the formula are additive over the connected components of `C`
+(`TauCeti.Manifold.Orientation.intFundamentalClass_toHomologicalOrientation_eq_sum_restrict` and
+`TauCeti.integralTopForm_eq_sum_restrict`), so let `C` be connected.
 
 * Integration identifies the top de Rham cohomology of `C` with `ℝ`: a closed top form of integral
   zero is exact (`TauCeti.mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero`), and exact
@@ -76,6 +85,10 @@ a product orientation is the cross product of the fundamental classes of the fac
   top form on the fundamental class of an orientation is its integral.
 * `TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`: the same for the image
   of the fundamental class under a smooth map `u : C → X` and the pullbacks `u^* β`.
+* `TauCeti.integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq`: smooth maps
+  with the same image of the fundamental class have the same integrals of pulled-back closed forms.
+  `TauCeti.integralTopForm_mpullback_eq_of_singularHomologyMap_reindex_eq` is the version for
+  orientations in a degree which is only propositionally a successor.
 * `TauCeti.exists_closedFormHomologyPeriod_eq_mul_integralTopForm`,
   `TauCeti.exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm`: on an
   arbitrary integral fundamental class, and on its images, periods are integrals up to one sign for
@@ -349,13 +362,8 @@ private theorem closedFormHomologyPeriod_sphereIntFundamentalClass (n : ℕ)
     rw [hperT, hdt, mul_one]
     exact hprod.symm
 
-/-- **Integration against the fundamental class of an orientation.** For every compact connected
-boundaryless manifold `C` of dimension `m = n + 1` with an orientation `o`, and every closed top
-form `η` on `C`, the period of `η` on the integral fundamental class `[C]_o` of the homological
-orientation of `o` is the integral of `η` over `C`:
-
-`⟨[η], [C]_o⟩ = ∫_C η`. -/
-theorem closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm
+/-- The formula `⟨[η], [C]_o⟩ = ∫_C η` for connected `C`, by comparison with the sphere. -/
+private theorem closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm_of_connectedSpace
     [ChartedSpace W C] (hW : finrank ℝ W = n + 1) (o : Manifold.Orientation I C (Fin (n + 1)))
     (η : closedForms I C (n + 1)) :
     closedFormHomologyPeriod η ((o.toHomologicalOrientation hW).intFundamentalClass hW) =
@@ -363,6 +371,40 @@ theorem closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm
   obtain ⟨σ, hσ⟩ := exists_integralTopForm_sphere_eq_one n
   have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hW o σ η
   rwa [closedFormHomologyPeriod_sphereIntFundamentalClass, hσ, mul_one, one_mul] at key
+
+omit [ConnectedSpace C] in
+/-- **Integration against the fundamental class of an orientation.** For every compact
+boundaryless manifold `C` of dimension `m = n + 1` with an orientation `o`, and every closed top
+form `η` on `C`, the period of `η` on the integral fundamental class `[C]_o` of the homological
+orientation of `o` is the integral of `η` over `C`:
+
+`⟨[η], [C]_o⟩ = ∫_C η`.
+
+The manifold `C` need not be connected. -/
+theorem closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm
+    [ChartedSpace W C] (hW : finrank ℝ W = n + 1) (o : Manifold.Orientation I C (Fin (n + 1)))
+    (η : closedForms I C (n + 1)) :
+    closedFormHomologyPeriod η ((o.toHomologicalOrientation hW).intFundamentalClass hW) =
+      integralTopForm o η.val.val := by
+  have := ChartedSpace.locallyConnectedSpace W C
+  let := Fintype.ofFinite (ConnectedComponents C)
+  have hη : IntegrableTopForm η.val.val :=
+    η.val.isSmoothForm.integrableTopForm (isClosed_tsupport _).isCompact
+      (Module.finBasisOfFinrankEq ℝ W hW)
+  -- Both sides are additive over the connected components of `C`.
+  rw [o.intFundamentalClass_toHomologicalOrientation_eq_sum_restrict hW
+      ConnectedComponents.pairwise_disjoint_opens ConnectedComponents.iSup_opens,
+    integralTopForm_eq_sum_restrict o ConnectedComponents.pairwise_disjoint_opens
+      ConnectedComponents.iSup_opens hη]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun K _ ↦ ?_
+  -- The fundamental class of `K` lives in the homology of `singularHomologyFunctor`, which is by
+  -- definition the homology of the singular chains used in `closedFormHomologyPeriod_mpullback`.
+  -- Rewriting does not see through this definition, so the equalities are composed as terms.
+  refine (closedFormHomologyPeriod_mpullback (contMDiff_subtypeVal (U := K.opens)) η _).symm.trans
+    ((closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm_of_connectedSpace hW
+      (o.restrict K.opens) _).trans ?_)
+  rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback]
 
 /-- **Periods on a fundamental class are integrals up to sign.** Let `C` be a compact connected
 boundaryless smooth manifold of dimension `n + 1` with an orientation `o`, and
@@ -440,8 +482,9 @@ theorem closedFormHomologyPeriod_singularHomologyMap_eq_zero_iff (hW : finrank �
     closedFormHomologyPeriod_eq_zero_iff_integralTopForm_eq_zero hW o hμ, closedForms.coe_mpullback,
     SmoothForm.coe_mpullback]
 
+omit [ConnectedSpace C] in
 /-- **Integration against the image of the fundamental class of an orientation.** For a smooth map
-`u : C → X` from a compact connected boundaryless manifold of dimension `m = n + 1` with an
+`u : C → X` from a compact boundaryless manifold of dimension `m = n + 1` with an
 orientation `o`, and every closed `m`-form `β` on `X`, the period of `β` on the image `u_*[C]_o` of
 the integral fundamental class of `o` is
 
@@ -458,6 +501,53 @@ theorem closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass [Charte
   refine (closedFormHomologyPeriod_mpullback hu β _).symm.trans
     ((closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hW o _).trans ?_)
   rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback]
+
+omit [ConnectedSpace C] in
+/-- **Homologous maps have the same periods.** If smooth maps `u : C → X` and `u' : C' → X` from
+compact boundaryless manifolds of dimension `n + 1`, with orientations `o` and `o'`, carry the
+integral fundamental classes to the same class of `Hₙ₊₁(X; ℤ)`, then `∫_C u^* β = ∫_{C'} u'^* β`
+for every smooth closed `(n + 1)`-form `β` on `X`. -/
+theorem integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq
+    [ChartedSpace W C] {V K C' : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] [TopologicalSpace K] {I' : ModelWithCorners ℝ V K} [I'.Boundaryless]
+    [TopologicalSpace C'] [ChartedSpace K C'] [IsManifold I' ∞ C'] [T2Space C'] [CompactSpace C']
+    [ChartedSpace V C'] (hW : finrank ℝ W = n + 1) (hV : finrank ℝ V = n + 1)
+    (o : Manifold.Orientation I C (Fin (n + 1))) (o' : Manifold.Orientation I' C' (Fin (n + 1)))
+    {u : C → X} (hu : ContMDiff I J ∞ u) {u' : C' → X} (hu' : ContMDiff I' J ∞ u')
+    (h : ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨u, hu.continuous⟩
+        ((o.toHomologicalOrientation hW).intFundamentalClass hW) =
+      ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨u', hu'.continuous⟩
+        ((o'.toHomologicalOrientation hV).intFundamentalClass hV))
+    {β : RoughForm J X ℝ (n + 1)} (hβ : IsSmoothForm J ∞ β) (hdβ : mextDeriv β = 0) :
+    integralTopForm o (mpullback I J u β) = integralTopForm o' (mpullback I' J u' β) := by
+  let β' : closedForms J X (n + 1) :=
+    ⟨⟨β, hβ.mem_smoothBundleForms⟩, (mem_closedForms J _).2 hdβ⟩
+  exact (closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass hW o hu β').symm.trans
+    ((congrArg (closedFormHomologyPeriod β') h).trans
+      (closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass hV o' hu' β'))
+
+omit [ConnectedSpace C] in
+/-- **Homologous maps have the same periods**, for orientations indexed by `Fin k` in a degree `k`
+which is only propositionally a successor, such as `k = 2 * finrank ℂ F`. This is
+`TauCeti.integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq` for the
+orientations reindexed along `k = n + 1`. -/
+theorem integralTopForm_mpullback_eq_of_singularHomologyMap_reindex_eq
+    [ChartedSpace W C] {V K C' : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] [TopologicalSpace K] {I' : ModelWithCorners ℝ V K} [I'.Boundaryless]
+    [TopologicalSpace C'] [ChartedSpace K C'] [IsManifold I' ∞ C'] [T2Space C'] [CompactSpace C']
+    [ChartedSpace V C'] {k : ℕ} (hk : k = n + 1) (hW : finrank ℝ W = n + 1)
+    (hV : finrank ℝ V = n + 1) (o : Manifold.Orientation I C (Fin k))
+    (o' : Manifold.Orientation I' C' (Fin k))
+    {u : C → X} (hu : ContMDiff I J ∞ u) {u' : C' → X} (hu' : ContMDiff I' J ∞ u')
+    (h : ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨u, hu.continuous⟩
+        (((o.reindex (finCongr hk)).toHomologicalOrientation hW).intFundamentalClass hW) =
+      ContinuousMap.singularHomologyMap ℤ (n + 1) ⟨u', hu'.continuous⟩
+        (((o'.reindex (finCongr hk)).toHomologicalOrientation hV).intFundamentalClass hV))
+    {β : RoughForm J X ℝ k} (hβ : IsSmoothForm J ∞ β) (hdβ : mextDeriv β = 0) :
+    integralTopForm o (mpullback I J u β) = integralTopForm o' (mpullback I' J u' β) := by
+  subst hk
+  exact integralTopForm_mpullback_eq_of_singularHomologyMap_intFundamentalClass_eq hW hV o o'
+    hu hu' (by simpa using h) hβ hdβ
 
 end Sphere
 

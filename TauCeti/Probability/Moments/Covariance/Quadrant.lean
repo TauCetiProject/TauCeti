@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Covariance
-import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Cdf.Joint
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Moments.Covariance.Hoeffding
 
@@ -52,17 +52,12 @@ theorem MeasureTheory.Integrable.indepFun_of_pqd_of_covariance_eq_zero
     hint).mp (heq.symm.trans hcov)
   simp only [EventuallyEq, Pi.zero_apply, sub_eq_zero] at hae
   refine hX.aemeasurable.indepFun_of_measureReal_le_le_eq_mul hY.aemeasurable fun x y ↦ ?_
-  -- Approach the corner from its open upper quadrant, avoiding the exceptional null set.
   have hpair := (((cdf (P.map X)).right_continuous x).prodMap
     ((cdf (P.map Y)).right_continuous y)).mono
       (Set.prod_mono Ioi_subset_Ici_self Ioi_subset_Ici_self)
   have hlim := hpair.fst.tendsto.mul hpair.snd.tendsto
-  have hne : (𝓝[Ioi x ×ˢ Ioi y] (x, y) ⊓ ae volume).NeBot :=
-    (isOpen_Ioi.prod isOpen_Ioi).neBot_nhdsWithin_inf_ae (by simp [closure_prod_eq])
   simp only [Prod.map_fst, Prod.map_snd,
     P.cdf_map X hX.aemeasurable, P.cdf_map Y hY.aemeasurable,
     ← Iic_def, preimage_ofPred_eq] at hlim
-  refine le_antisymm (ge_of_tendsto (hx := hne) (hlim.mono_left inf_le_left) ?_) (hpqd x y)
-  filter_upwards [mem_inf_of_left self_mem_nhdsWithin, mem_inf_of_right hae] with p hp he
-  rw [← he]
-  exact measureReal_mono fun ω hω ↦ ⟨hω.1.trans hp.1.le, hω.2.trans hp.2.le⟩
+  exact le_antisymm (TauCeti.Probability.measureReal_le_and_le_le_of_tendsto hlim
+    (hae.mono fun p hp _ ↦ hp.le)) (hpqd x y)

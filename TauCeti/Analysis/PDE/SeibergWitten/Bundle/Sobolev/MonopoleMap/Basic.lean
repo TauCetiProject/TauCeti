@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.QuadraticTwoForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.DifferentialOperator
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.ComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
 
 /-!
@@ -53,6 +54,8 @@ chirality is a parameter `ε` with `ε = -1`.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.sobolevDiracL_sobolevComplexStructureL`: the Dirac operator is complex
+  linear.
 * `TauCeti.SpinCStructure.sobolevMonopoleMap_add`: the exact Taylor expansion.
 * `TauCeti.SpinCStructure.contDiff_sobolevMonopoleMap`: the map is smooth.
 * `TauCeti.SpinCStructure.hasStrictFDerivAt_sobolevMonopoleMap`,
@@ -219,6 +222,30 @@ theorem sobolevDiracL_ofContMDiffSection
     sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ (P₂.ofContMDiffSection r ψ) =
       P₄.ofContMDiffSection t (s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA' ψ) :=
   P₂.sobolevDifferentialOperatorCLM_ofContMDiffSection P₄ _ _ ψ
+
+/-- **The Dirac operator on Sobolev spaces is complex linear**: it commutes with multiplication by
+`i`. -/
+@[simp]
+theorem sobolevDiracL_sobolevComplexStructureL (ψ : P₂.sobolevSpace r) :
+    sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ (P₂.sobolevComplexStructureL r ψ) =
+      P₄.sobolevComplexStructureL t (sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ ψ) := by
+  induction ψ using (P₂.denseRange_ofContMDiffSection r).induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih ψ =>
+    simp only [sobolevComplexStructureL_ofContMDiffSection, sobolevDiracL_ofContMDiffSection]
+    congr 1
+    ext x : 1
+    have h : ⇑(ContMDiffSection.clmApply ⟨_, contMDiff_smulIEquiv_bundle⟩ ψ) =
+        fun y ↦ Complex.I • ψ y := funext fun y ↦ by simp
+    simpa [h] using s.halfSpinorDiracOperator_complex_smul hs A' cov hε hcov Complex.I
+      (ψ.contMDiff.mdifferentiable (by simp) x)
+
+/-- The Dirac operator on Sobolev spaces intertwines the complex structures of the two spaces of
+Sobolev spinors. -/
+theorem isComplexLinearMap_sobolevDiracL :
+    IsComplexLinearMap (P₂.sobolevAlmostComplexStructure r) (P₄.sobolevAlmostComplexStructure t)
+      (sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ : P₂.sobolevSpace r →ₗ[ℝ] P₄.sobolevSpace t) :=
+  (isComplexLinearMap_iff_apply _ _ _).2 fun ψ ↦ by simp
 
 end Chiral
 

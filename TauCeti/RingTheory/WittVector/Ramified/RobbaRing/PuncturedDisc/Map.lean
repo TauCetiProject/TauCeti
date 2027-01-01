@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
+
 /-!
 # Maps between the rings of punctured relative period discs
 
@@ -20,7 +22,7 @@ so they pass to the inverse limit. This file constructs in this way
   divides exponents by `q`;
 * the map `B_(0,r](A) → B_(0,r](A')` of a contractive map `A → A'` of coefficient algebras.
 
-These maps are functorial and commute with each other.
+These maps are functorial, commute with each other and preserve the powers of `π`.
 
 ## Main definitions
 
@@ -36,6 +38,9 @@ These maps are functorial and commute with each other.
   image.
 * `TauCeti.RamifiedWittVector.puncturedDiscFrobenius_bijective`: the Frobenius is an isomorphism.
   The coefficient algebra need not be perfect.
+* `TauCeti.RamifiedWittVector.map_puncturedDiscUniformizer_zpow`,
+  `TauCeti.RamifiedWittVector.puncturedDiscRestrict_puncturedDiscUniformizer_zpow`: these maps
+  preserve the integer powers of the uniformizer.
 
 ## References
 
@@ -67,6 +72,45 @@ local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 
 variable {hpow hπ hc r} {s t : ℝ}
 
+/-! ### Powers of the uniformizer -/
+
+section Uniformizer
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {c' r' : ℝ} {hpow' : IsPowMul f'}
+  {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1}
+
+local notation "D'" => PuncturedPeriodDiscRing hpow' hπ' hc' r'
+
+/-- `O`-algebra maps between rings of punctured discs preserve the integer powers of the
+uniformizer. -/
+@[simp]
+theorem map_puncturedDiscUniformizer_zpow {G : Type*} [FunLike G (D r) D']
+    [AlgHomClass G O (D r) D'] (g : G) (n : ℤ) :
+    g ((puncturedDiscUniformizer hpow hπ hc r ^ n : (D r)ˣ) : D r) =
+      ((puncturedDiscUniformizer hpow' hπ' hc' r' ^ n : D'ˣ) : D') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
+
+/-- `O`-algebra maps between rings of punctured discs preserve the inverses of the integer powers of
+the uniformizer. This is the simp-normal form of `map_puncturedDiscUniformizer_zpow` for negated
+exponents. -/
+@[simp]
+theorem map_puncturedDiscUniformizer_zpow_inv {G : Type*} [FunLike G (D r) D']
+    [AlgHomClass G O (D r) D'] (g : G) (n : ℤ) :
+    g (((puncturedDiscUniformizer hpow hπ hc r ^ n)⁻¹ : (D r)ˣ) : D r) =
+      (((puncturedDiscUniformizer hpow' hπ' hc' r' ^ n)⁻¹ : D'ˣ) : D') := by
+  simpa only [zpow_neg] using map_puncturedDiscUniformizer_zpow g (-n)
+
+/-- `O`-algebra maps between rings of punctured discs preserve the inverse of the uniformizer. -/
+@[simp]
+theorem map_puncturedDiscUniformizer_inv {G : Type*} [FunLike G (D r) D']
+    [AlgHomClass G O (D r) D'] (g : G) :
+    g (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) =
+      (((puncturedDiscUniformizer hpow' hπ' hc' r')⁻¹ : D'ˣ) : D') := by
+  simpa only [zpow_one] using map_puncturedDiscUniformizer_zpow_inv g 1
+
+end Uniformizer
+
 /-! ### Restriction to a smaller punctured disc -/
 
 section Restrict
@@ -93,6 +137,32 @@ theorem continuous_puncturedDiscRestrict (h : r' ≤ r) :
     Continuous (puncturedDiscRestrict hpow hπ hc h) :=
   continuous_puncturedPeriodDiscRing_iff.2 fun s hs hsr ↦ by
     simpa using continuous_puncturedDiscToInterval hs hsr h
+
+/-- Restriction to a smaller punctured disc preserves the integer powers of `π`. -/
+@[simp]
+theorem puncturedDiscRestrict_puncturedDiscUniformizer_zpow (h : r' ≤ r) (n : ℤ) :
+    puncturedDiscRestrict hpow hπ hc h
+        ((puncturedDiscUniformizer hpow hπ hc r ^ n : (D r)ˣ) : D r) =
+      ((puncturedDiscUniformizer hpow hπ hc r' ^ n : (D r')ˣ) : D r') :=
+  map_puncturedDiscUniformizer_zpow ((puncturedDiscRestrict hpow hπ hc h).restrictScalars O) n
+
+/-- Restriction to a smaller punctured disc preserves the inverses of the integer powers of `π`.
+This is the simp-normal form of `puncturedDiscRestrict_puncturedDiscUniformizer_zpow` for negated
+exponents. -/
+@[simp]
+theorem puncturedDiscRestrict_puncturedDiscUniformizer_zpow_inv (h : r' ≤ r) (n : ℤ) :
+    puncturedDiscRestrict hpow hπ hc h
+        (((puncturedDiscUniformizer hpow hπ hc r ^ n)⁻¹ : (D r)ˣ) : D r) =
+      (((puncturedDiscUniformizer hpow hπ hc r' ^ n)⁻¹ : (D r')ˣ) : D r') :=
+  map_puncturedDiscUniformizer_zpow_inv ((puncturedDiscRestrict hpow hπ hc h).restrictScalars O) n
+
+/-- Restriction to a smaller punctured disc preserves the inverse of `π`. -/
+@[simp]
+theorem puncturedDiscRestrict_puncturedDiscUniformizer_inv (h : r' ≤ r) :
+    puncturedDiscRestrict hpow hπ hc h
+        (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) =
+      (((puncturedDiscUniformizer hpow hπ hc r')⁻¹ : (D r')ˣ) : D r') :=
+  map_puncturedDiscUniformizer_inv ((puncturedDiscRestrict hpow hπ hc h).restrictScalars O)
 
 /-- Restriction to the same punctured disc is the identity. -/
 @[simp]

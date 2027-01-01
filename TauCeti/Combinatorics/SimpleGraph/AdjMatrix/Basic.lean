@@ -68,6 +68,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   over a semiring with a translation-invariant partial order in which `0 < 1`, an entry of the
   `k`-th power of the adjacency matrix is positive exactly when a walk of length `k` joins the two
   vertices.
+* `SimpleGraph.adjMatrix_pow_apply_le`: if every degree is at most `d`, the entries of `A ^ n` are
+  at most `d ^ n`.
 * `SimpleGraph.diagonal_mul_eq_neg_mul_diagonal_of_forall_not_adj`: a function `ε` with
   `ε v = -ε w` on every edge makes `diagonal ε` anticommute with every matrix that vanishes off
   the edges and whose entries commute with the values of `ε`.
@@ -300,6 +302,25 @@ theorem adjMatrix_pow_apply_pos_iff [Fintype V] [DecidableEq V] [Semiring R] [Pa
   refine ⟨exists_walk_of_adjMatrix_pow_apply_pos, fun ⟨p, hp⟩ ↦ ?_⟩
   rw [adjMatrix_pow_apply_eq_card_walk, Nat.cast_pos', Fintype.card_pos_iff]
   exact ⟨⟨p, hp⟩⟩
+
+variable (G) in
+/-- If every degree is at most `d`, then every entry of the `n`-th power of the adjacency matrix is
+at most `d ^ n`: there are at most `d ^ n` walks of length `n` between two given vertices. -/
+theorem adjMatrix_pow_apply_le [Fintype V] [DecidableEq V] [Semiring R] [PartialOrder R]
+    [IsOrderedRing R] {d : ℕ} (hd : ∀ v, G.degree v ≤ d) (n : ℕ) (v w : V) :
+    (G.adjMatrix R ^ n) v w ≤ (d : R) ^ n := by
+  induction n generalizing v with
+  | zero =>
+    simp only [pow_zero, Matrix.one_apply]
+    split_ifs <;> simp
+  | succ n ih =>
+    rw [pow_succ', adjMatrix_mul_apply, pow_succ']
+    calc ∑ u ∈ G.neighborFinset v, (G.adjMatrix R ^ n) u w
+        ≤ G.degree v • (d : R) ^ n := Finset.sum_le_card_nsmul _ _ _ fun u _ ↦ ih u
+      _ ≤ d * (d : R) ^ n := by
+        rw [nsmul_eq_mul]
+        gcongr
+        exact hd v
 
 omit [DecidableRel G.Adj] in
 /-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then

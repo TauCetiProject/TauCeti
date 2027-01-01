@@ -88,13 +88,8 @@ theorem no_unit_between_real {B : ℝ} (h : UnitCandidateEliminationCertificate 
   · apply hroot _ ⟨hlo, hhi⟩
     exact minpoly.aeval_algHom ℤ
       ((w.embedding_of_isReal hw).comp (algebraMap (𝓞 K) K)).toIntAlgHom (v : 𝓞 K)
-  · have hnot : v ∉ torsion K := by
-      intro hv
-      have hone := (NumberField.Units.mem_torsion (x := v)).mp hv w
-      have hval : w v = w.embedding_of_isReal hw (v : K) := by
-        rw [← norm_embedding_of_isReal hw, Real.norm_eq_abs,
-          abs_of_pos (zero_lt_one.trans hlo)]
-      exact (ne_of_gt hlo) (hval ▸ hone)
+  · have hval := apply_eq_embedding_of_isReal_of_nonneg hw (zero_lt_one.trans hlo).le
+    have hnot : v ∉ torsion K := fun hv ↦ hlo.ne' (hval ▸ (mem_torsion K).mp hv w)
     exact hfield ⟨v, adjoin_eq_top_of_finrank_prime
       (finrank_prime_of_rank_eq_one_of_isReal hr hw) hnot⟩ rfl
 

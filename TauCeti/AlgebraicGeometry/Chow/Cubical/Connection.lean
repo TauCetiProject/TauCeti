@@ -411,8 +411,6 @@ theorem cubicalCyclesRestrict_cubicalCyclesConn (k : Type u) [Field k] [X.Over (
     (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1)) (α : cubicalCycles X j (n + 1)) :
     cubicalCyclesRestrict k f j (n + 2) (cubicalCyclesConn j i α) =
       cubicalCyclesConn j i (cubicalCyclesRestrict k f j (n + 1) α) := by
-  have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin (n + 1))) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   ext y
   have hp := congr($(map_cubeConn i f) y)
   simp only [Scheme.Hom.comp_apply] at hp

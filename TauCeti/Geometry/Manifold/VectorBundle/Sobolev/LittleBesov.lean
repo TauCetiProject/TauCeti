@@ -44,8 +44,9 @@ Besov space `B^s_{p,∞}`, for every real `s` and `1 ≤ p ≤ ∞`.
   with respect to `A` (`TauCeti.SquareChartPartition.mem_littleBesovSpace_iff_memLittleBesov`). It
   is closed (`TauCeti.SquareChartPartition.isClosed_littleBesovSpace`), hence a Banach space with
   the norm inherited from `B^s_{p,∞}`, so its inclusion `(A.littleBesovSpace φ s p).subtypeₗᵢ` is
-  isometric. It is linearly equivalent to the subspace of `b^s_{p,∞}` functionals
-  (`TauCeti.SquareChartPartition.littleBesovSpaceEquiv`).
+  isometric. Its elements are determined by the functionals they represent
+  (`TauCeti.SquareChartPartition.littleBesovToDistribution`), and it is linearly equivalent to the
+  subspace of `b^s_{p,∞}` functionals (`TauCeti.SquareChartPartition.littleBesovSpaceEquiv`).
 
 **Independence of the choices.** Being `b^s_{p,∞}` near a point of `M`
 (`TauCeti.BundleTest.IsLocallyMemLittleBesovAt`) is defined in a chart and a frame, and does not
@@ -463,6 +464,36 @@ theorem littleBesovSpaceEquiv_symm_apply (T : A.memLittleBesovSubmodule φ s p) 
       A.ofMemLittleBesov φ ((A.mem_memLittleBesovSubmodule φ s p).1 T.property) :=
   (A.littleBesovSpaceEquiv φ s p).symm_apply_eq.2 <|
     Subtype.ext (A.besovToDistribution_ofMemLittleBesov φ _).symm
+
+variable (s p) in
+/-- The functionals on bundle tests represented by the elements of the little Besov space of `A`:
+the restriction of `TauCeti.SquareChartPartition.besovToDistribution` to it. -/
+def littleBesovToDistribution : A.littleBesovSpace φ s p →ₗ[ℝ] BundleTest I F V →L_c[ℝ] ℝ :=
+  A.besovToDistribution φ s p ∞ ∘ₗ (A.littleBesovSpace φ s p).subtype
+
+@[simp]
+theorem littleBesovToDistribution_apply (u : A.littleBesovSpace φ s p) :
+    A.littleBesovToDistribution φ s p u = A.besovToDistribution φ s p ∞ u :=
+  (rfl)
+
+/-- The functional represented by an element of the little Besov space of `A` is `b^s_{p,∞}` with
+respect to `A`. -/
+theorem memLittleBesov_littleBesovToDistribution (u : A.littleBesovSpace φ s p) :
+    A.MemLittleBesov φ s p (A.littleBesovToDistribution φ s p u) :=
+  (A.mem_littleBesovSpace_iff_memLittleBesov φ).1 u.property
+
+/-- An element of the little Besov space is determined by the functional it represents. -/
+theorem littleBesovToDistribution_injective :
+    Function.Injective (A.littleBesovToDistribution φ s p) :=
+  (A.besovToDistribution_injective φ).comp Subtype.val_injective
+
+variable (s p) in
+/-- The functionals represented by the elements of the little Besov space of `A` are exactly those
+which are `b^s_{p,∞}` with respect to `A`. -/
+theorem range_littleBesovToDistribution :
+    LinearMap.range (A.littleBesovToDistribution φ s p) = A.memLittleBesovSubmodule φ s p := by
+  rw [littleBesovToDistribution, LinearMap.range_comp, Submodule.range_subtype,
+    map_besovToDistribution_littleBesovSpace]
 
 variable (s p)
 

@@ -34,16 +34,20 @@ every diagonal element, the coefficient is a function on tuples up to simultaneo
 
 The matrix coefficients of a representation `ρ` against a basis `b` of its carrier are the
 functions `g ↦ LinearMap.toMatrix b b (ρ g) i j` on the group.  A property of a representation is
-often expressed by asking that all of them lie in some fixed algebra `A` of functions on the group:
+often expressed by asking that all of them lie in some fixed space `A` of functions on the group:
 that they are polynomial in the entries of `g`, say, or bounded, or continuous.
 
-This file also collects the closure properties of such a condition that hold for *every* subalgebra
-`A`, so that a proof of the condition never has to be repeated for each choice:
+This file also collects the closure properties of such a condition, for finite bases. The first
+three hold for *every* submodule `A` of the functions on the group, so that a proof of the condition
+never has to be repeated for each choice; the last two express entries as products, so they give
+closure properties when `A` is a subalgebra:
 
 * a surjective intertwining map carries the condition from source to target, because a basis vector
   of the target lifts to a vector of the source, and the entries against the target basis are then
   fixed linear combinations of the entries against the source basis, with coefficients read off the
   lift and independent of `g`;
+* an intertwining map with a linear left inverse carries the condition from target to source: over a
+  field, it passes to subrepresentations;
 * changing the basis of a single representation is the special case of the identity map, so the
   condition is basis independent;
 * against the basis of pure tensors of basis vectors, the matrix coefficients of a tensor power of a
@@ -68,10 +72,16 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
   at pure tensors is the product of the coefficients.
 * `Representation.toMatrix_apply_eq_matrixCoefficient`: the entries of the matrix of `ρ g` against
   a basis are the matrix coefficients at the coordinate forms and the basis vectors.
+* `Representation.matrixCoefficient_mem_of_toMatrix_mem`: all matrix coefficients lie in any
+  submodule of functions containing the matrix entries against one finite basis.
 * `Representation.toMatrix_mem_of_toMatrix_mem_of_surjective`: the matrix coefficients of a
-  quotient representation stay inside any subalgebra containing those of the source.
-* `Representation.toMatrix_mem_of_toMatrix_mem`: changing basis keeps the matrix
-  coefficients inside any subalgebra.
+  quotient representation, against finite bases, stay inside any submodule of functions containing
+  those of the source.
+* `Representation.toMatrix_mem_of_toMatrix_mem_of_leftInverse`: the matrix coefficients of a
+  representation embedded with a linear left inverse, against finite bases, stay inside any
+  submodule of functions containing those of the ambient representation.
+* `Representation.toMatrix_mem_of_toMatrix_mem`: changing the finite basis keeps the
+  matrix coefficients inside any submodule of functions.
 * `Representation.toMatrix_tensorPower` and
   `Representation.toMatrix_tensorPower_mem`: the matrix coefficients of a tensor power are
   products of matrix coefficients, hence stay inside any subalgebra containing those of the
@@ -238,50 +248,66 @@ variable {k : Type u} [CommSemiring k] {G : Type z} [Monoid G] {W : Type v} [Add
   [Module k W]
 variable {V : Type y} [AddCommMonoid V] [Module k V]
 
-/-- **The matrix coefficients of a quotient representation stay inside any subalgebra of
+/-- **Every matrix coefficient lies in any linear space of functions containing the matrix entries
+against one finite basis**: the coefficient at a linear form `ξ` and a vector `x` is a linear
+combination of the entries, with coefficients read off `ξ` and `x`. -/
+theorem matrixCoefficient_mem_of_toMatrix_mem (ρ : Representation k G W) (A : Submodule k (G → k))
+    {ι : Type w} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k W)
+    (h : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A) (ξ : Module.Dual k W) (x : W) :
+    ρ.matrixCoefficient ξ x ∈ A := by
+  have key : ρ.matrixCoefficient ξ x
+      = ∑ p : ι, ∑ l : ι, (ξ (b p) * b.repr x l) •
+          fun g => LinearMap.toMatrix b b (ρ g) p l := by
+    funext g
+    conv_lhs => rw [matrixCoefficient_apply, ← b.sum_repr (ρ g x),
+      ← LinearMap.toMatrix_mulVec_repr b b]
+    simp only [map_sum, map_smul, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.sum_apply,
+      Pi.smul_apply, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun l _ => by ring
+  rw [key]
+  exact A.sum_mem fun p _ => A.sum_mem fun l _ => A.smul_mem _ (h p l)
+
+/-- **The matrix coefficients of a quotient representation stay inside any linear space of
 functions.**  If `σ` is the image of `ρ` under a surjective intertwining map, and every matrix
-coefficient of `ρ` against a basis of the source lies in a subalgebra `A` of the functions on the
-group, then so does every matrix coefficient of `σ` against a basis of the target. -/
-theorem toMatrix_mem_of_toMatrix_mem_of_surjective (A : Subalgebra k (G → k))
+coefficient of `ρ` against a finite basis of the source lies in a submodule `A` of the functions on
+the group, then so does every matrix coefficient of `σ` against a finite basis of the target. -/
+theorem toMatrix_mem_of_toMatrix_mem_of_surjective (ρ : Representation k G W)
+    (A : Submodule k (G → k))
     {ι : Type w} [Fintype ι] [DecidableEq ι] {κ : Type x} [Fintype κ] [DecidableEq κ]
-    (b : Module.Basis ι k W) (c : Module.Basis κ k V)
-    {ρ : Representation k G W} {σ : Representation k G V}
+    (b : Module.Basis ι k W) (c : Module.Basis κ k V) {σ : Representation k G V}
     (f : Representation.IntertwiningMap ρ σ) (hf : Function.Surjective f)
     (h : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A) (i j : κ) :
     (fun g => LinearMap.toMatrix c c (σ g) i j) ∈ A := by
   obtain ⟨w, hw⟩ := hf (c j)
-  have key : (fun g => LinearMap.toMatrix c c (σ g) i j)
-      = ∑ p : ι, ∑ l : ι, (b.repr w l * c.repr (f (b p)) i) •
-          fun g => LinearMap.toMatrix b b (ρ g) p l := by
-    funext g
-    have hfg : σ g (c j) = f (ρ g w) := by
-      rw [← hw]
-      exact (Representation.IntertwiningMap.isIntertwining ρ σ f g w).symm
-    have hexp : ∀ p, b.repr (ρ g w) p = ∑ l, b.repr w l * LinearMap.toMatrix b b (ρ g) p l := by
-      intro p
-      simpa [Matrix.mulVec, dotProduct, mul_comm] using
-        (congr_fun (LinearMap.toMatrix_mulVec_repr b b (ρ g) w) p).symm
-    rw [LinearMap.toMatrix_apply, hfg]
-    conv_lhs => rw [← b.sum_repr (ρ g w)]
-    simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-      Pi.smul_apply, smul_eq_mul, hexp]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun l _ => by ring
-  rw [key]
-  exact Subalgebra.sum_mem _ fun p _ =>
-    Subalgebra.sum_mem _ fun l _ => Subalgebra.smul_mem _ (h p l) _
+  convert ρ.matrixCoefficient_mem_of_toMatrix_mem A b h (c.coord i ∘ₗ f.toLinearMap) w with g
+  rw [toMatrix_apply_eq_matrixCoefficient, matrixCoefficient_apply, matrixCoefficient_apply, ← hw,
+    LinearMap.comp_apply, Representation.IntertwiningMap.toLinearMap_apply,
+    Representation.IntertwiningMap.isIntertwining]
 
-/-- **Changing basis keeps the matrix coefficients inside any subalgebra of functions**: if every
-matrix coefficient of `ρ` against one basis lies in a subalgebra `A` of the functions on the group,
-so does every matrix coefficient against any other basis. -/
-theorem toMatrix_mem_of_toMatrix_mem (A : Subalgebra k (G → k))
+/-- **The matrix coefficients of a linearly split subrepresentation stay inside any linear space of
+functions.** If an intertwining map from `σ` to `ρ` has a linear left inverse, not assumed
+equivariant, and every matrix coefficient of `ρ` against a finite basis lies in a submodule `A` of
+the functions on the group, then so does every matrix coefficient of `σ` against a finite basis. -/
+theorem toMatrix_mem_of_toMatrix_mem_of_leftInverse (ρ : Representation k G W)
+    (A : Submodule k (G → k))
+    {ι : Type w} [Fintype ι] [DecidableEq ι] {κ : Type x} [Fintype κ] [DecidableEq κ]
+    (b : Module.Basis ι k W) (c : Module.Basis κ k V) {σ : Representation k G V}
+    (f : Representation.IntertwiningMap σ ρ) {q : W →ₗ[k] V} (hq : Function.LeftInverse q f)
+    (h : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A) (i j : κ) :
+    (fun g => LinearMap.toMatrix c c (σ g) i j) ∈ A := by
+  convert ρ.matrixCoefficient_mem_of_toMatrix_mem A b h (c.coord i ∘ₗ q) (f (c j)) with g
+  rw [toMatrix_apply_eq_matrixCoefficient, matrixCoefficient_apply, matrixCoefficient_apply,
+    LinearMap.comp_apply, ← Representation.IntertwiningMap.isIntertwining, hq]
+
+/-- **Changing basis keeps the matrix coefficients inside any linear space of functions**: if every
+matrix coefficient of `ρ` against one finite basis lies in a submodule `A` of the functions on the
+group, so does every matrix coefficient against any other finite basis. -/
+theorem toMatrix_mem_of_toMatrix_mem (ρ : Representation k G W) (A : Submodule k (G → k))
     {ι : Type w} [Fintype ι] [DecidableEq ι] {κ : Type x} [Fintype κ] [DecidableEq κ]
     (b : Module.Basis ι k W) (c : Module.Basis κ k W)
-    (ρ : Representation k G W)
     (h : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A) (i j : κ) :
     (fun g => LinearMap.toMatrix c c (ρ g) i j) ∈ A :=
-  toMatrix_mem_of_toMatrix_mem_of_surjective A b c (.id ρ) (fun v => ⟨v, rfl⟩) h i j
+  ρ.toMatrix_mem_of_toMatrix_mem_of_surjective A b c (.id ρ) (fun v => ⟨v, rfl⟩) h i j
 
 /-- Against the basis of pure tensors of basis vectors, a matrix coefficient of the `d`-fold tensor
 power of `ρ` is the product of the `d` matrix coefficients of `ρ` listed by the two indices. -/

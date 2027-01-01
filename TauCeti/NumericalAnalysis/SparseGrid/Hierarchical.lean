@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Analysis.SpecialFunctions.Hat
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.Nat.Interval
+import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # The hierarchical basis of sparse grids
@@ -36,9 +38,14 @@ cube that are in no coarser grid. For levels `lⱼ ≥ 1` the increment has dime
   otherwise.
 * `TauCeti.linearIndependent_tensorHat`: for a fixed level, the functions `φ_{l,i}`, over all
   index vectors `i`, are linearly independent.
+* `TauCeti.tensorHat_natCast_div_two_pow_eq_zero`: `φ_{l',i'}(x_{l,i}) = 0` if `l'ⱼ > lⱼ` and
+  `i'ⱼ` is odd for some `j`.
+* `TauCeti.linearIndependent_tensorHat_hierarchical`: the hierarchical hat functions of all levels
+  together are linearly independent.
 * `TauCeti.card_hierarchicalIndices`: `#I_l = ∏ⱼ 2^{lⱼ} / 2`.
 * `TauCeti.finrank_incrementSpace`: `dim W_l = 2^{|l|₁ − d}` if all `lⱼ ≥ 1`.
 * `TauCeti.incrementSpace_eq_bot`: `W_l = 0` if some `lⱼ = 0`.
+* `TauCeti.iSupIndep_incrementSpace` shows that the increments form a direct sum.
 
 ## References
 
@@ -181,5 +188,66 @@ is zero: the levels of the dimension formula `finrank_incrementSpace` are one-ba
 theorem incrementSpace_eq_bot {l : Fin d → ℕ} {j : Fin d} (hj : l j = 0) :
     incrementSpace l = ⊥ := by
   simp [incrementSpace_def, hierarchicalIndices_eq_empty hj]
+
+/-- At the grid point `x_{l,i} = (iⱼ 2^{-lⱼ})ⱼ`, the hat function `φ_{l',i'}` vanishes if some
+level `l'ⱼ` exceeds `lⱼ` with `i'ⱼ` odd. -/
+theorem tensorHat_natCast_div_two_pow_eq_zero {l l' i i' : Fin d → ℕ} {j : Fin d}
+    (hj : l j < l' j) (hi' : Odd (i' j)) :
+    tensorHat l' i' (fun j ↦ (i j : ℝ) / 2 ^ l j) = 0 := by
+  -- `iⱼ 2^{-lⱼ}` is a grid point of level `l'ⱼ` with an even index, different from `i'ⱼ`
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hj
+  have hval : (2 : ℝ) ^ l' j * ((i j : ℝ) / 2 ^ l j) - i' j =
+      ((i j * 2 ^ (k + 1) - i' j : ℤ) : ℝ) := by
+    rw [hk]
+    push_cast
+    field_simp
+    ring
+  rw [tensorHat_def]
+  refine prod_eq_zero (mem_univ j) ?_
+  rw [hval]
+  refine hatFunction_intCast_eq_zero (sub_ne_zero.2 fun h ↦ ?_)
+  have heven : Even ((i' j : ℕ) : ℤ) := by
+    rw [← h, pow_succ, ← mul_assoc]
+    exact even_two.mul_left _
+  exact (Int.not_even_iff_odd.2 (by exact_mod_cast hi')) heven
+
+/-- **Independence across levels**: the hierarchical hat functions `φ_{l,i}`, over all levels
+`l` and all `i ∈ I_l`, are linearly independent. -/
+theorem linearIndependent_tensorHat_hierarchical :
+    LinearIndependent ℝ fun p : Σ l : Fin d → ℕ, hierarchicalIndices l ↦
+      tensorHat p.1 p.2 := by
+  classical
+  refine LinearIndependent.of_dual_eq_zero_of_not_lt _
+    (fun p ↦ LinearMap.proj (fun j ↦ (p.2.val j : ℝ) / 2 ^ p.1 j)) Sigma.fst ?_ ?_
+  · rintro ⟨l, i⟩ ⟨m, k⟩ hne hlt
+    simp only [LinearMap.proj_apply]
+    by_cases h : m = l
+    · subst m
+      have hki : k.val ≠ i.val := fun he ↦ hne (by rw [Subtype.ext he])
+      simp [hki]
+    have hn : ¬ ∀ j, m j ≤ l j := fun hle ↦ hlt (lt_of_le_of_ne hle h)
+    obtain ⟨j, hj⟩ := not_forall.mp hn
+    exact tensorHat_natCast_div_two_pow_eq_zero (lt_of_not_ge hj)
+      (mem_hierarchicalIndices.1 k.prop j).2
+  · intro p
+    simp
+
+/-- Each increment is spanned by finitely many hierarchical hats. -/
+instance (l : Fin d → ℕ) : FiniteDimensional ℝ (incrementSpace l) :=
+  Module.Finite.span_of_finite ℝ ((hierarchicalIndices l).finite_toSet.image (tensorHat l))
+
+/-- The hierarchical increments form a direct sum across all levels. -/
+theorem iSupIndep_incrementSpace : iSupIndep (incrementSpace (d := d)) := by
+  rw [iSupIndep_def]
+  intro l
+  have h := (linearIndependent_tensorHat_hierarchical (d := d)).iSupIndep_span_singleton
+  refine (h.disjoint_biSup_biSup (s := {p | p.1 = l}) (t := {p | p.1 ≠ l})
+    (Set.disjoint_left.2 fun _ he hn ↦ hn he)).mono ?_ ?_
+  · refine incrementSpace_le_iff.2 fun i hi ↦ ?_
+    rw [← Submodule.span_singleton_le_iff_mem]
+    exact le_iSup₂_of_le ⟨l, i, hi⟩ rfl le_rfl
+  · refine iSup₂_le fun m hm ↦ incrementSpace_le_iff.2 fun i hi ↦ ?_
+    rw [← Submodule.span_singleton_le_iff_mem]
+    exact le_iSup₂_of_le ⟨m, i, hi⟩ hm le_rfl
 
 end TauCeti

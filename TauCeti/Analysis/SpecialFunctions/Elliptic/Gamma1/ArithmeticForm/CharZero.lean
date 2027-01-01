@@ -16,7 +16,10 @@ import TauCeti.NumberTheory.ModularForms.SturmBound
 Let `N ≥ 1`. Over `ℂ`, taking analytic avatars is an isomorphism from the arithmetic modular forms
 of weight `k` on `Γ₁(N)` to the modular forms (`TauCeti.arithmeticFormsEquivModularForm`), and from
 the arithmetic cusp forms to the cusp forms (`TauCeti.arithmeticCuspFormsEquivCuspForm`). The
-canonical Tate expansion becomes the `q`-expansion (`TauCeti.canonicalTateExpansion_complex`).
+canonical Tate expansion becomes the `q`-expansion (`TauCeti.canonicalTateExpansion_complex`,
+`TauCeti.canonicalTateExpansion_complex_eq_qExpansion`), also for forms over a field `K` with an
+embedding into `ℂ` (`TauCeti.arithmeticForms.mapRingHom_canonicalTateExpansion_eq_qExpansion`,
+`TauCeti.arithmeticCuspForms.mapRingHom_canonicalTateExpansion_eq_qExpansion`).
 
 The spaces of arithmetic forms commute with extension of the base field
 (`TauCeti.arithmeticForms.baseChangeEquiv`), and every field of characteristic zero contains `ℚ`,
@@ -63,6 +66,15 @@ theorem canonicalTateExpansion_complex (f : weakArithmeticForms ℂ N k) :
     ← mapRingHom_canonicalTateExpansion]
   ext n
   simp
+
+/-- If the avatar of a weak form over `ℂ` is the modular form or cusp form `F`, then the canonical
+Tate expansion is the `q`-expansion of `F`, as a power series. -/
+theorem canonicalTateExpansion_complex_eq_qExpansion {G : Type*} [FunLike G ℍ ℂ]
+    [ModularFormClass G ((Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k]
+    {f : weakArithmeticForms ℂ N k} {F : G} (hF : analyticAvatar k f.val = F) :
+    canonicalTateExpansion ℂ N k f = (qExpansion 1 F : ℂ⸨X⸩) := by
+  rw [canonicalTateExpansion_complex, hF, laurentQExpansion_of_analyticAt
+    (ModularFormClass.analyticAt_cuspFunction_zero F one_pos (one_mem_strictPeriods_Gamma1_map N))]
 
 /-- Weak arithmetic modular forms over `ℂ` with the same canonical Tate expansion have the same
 avatar. -/
@@ -203,6 +215,40 @@ theorem analyticAvatar_arithmeticCuspFormsEquivCuspForm_symm
     analyticAvatar k ((arithmeticCuspFormsEquivCuspForm N k).symm F).val = F := by
   rw [← coe_arithmeticCuspFormsEquivCuspForm_apply, LinearEquiv.apply_symm_apply]
 
+/-! ### The canonical Tate expansion and the `q`-expansion -/
+
+section QExpansion
+
+variable {K : Type} [Field K] [NeZero (N : K)] [Algebra K ℂ]
+
+/-- **The canonical Tate expansion of an arithmetic modular form is a `q`-expansion**: for a field
+`K` with an embedding into `ℂ`, the canonical Tate expansion of an arithmetic modular form over `K`
+maps to the `q`-expansion of the attached modular form. -/
+theorem arithmeticForms.mapRingHom_canonicalTateExpansion_eq_qExpansion
+    (f : arithmeticForms K N k) :
+    HahnSeries.mapRingHom (algebraMap K ℂ) (canonicalTateExpansion K N k
+      (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f)) =
+        (qExpansion 1 (arithmeticFormsEquivModularForm N k (extendScalars ℂ k f)) : ℂ⸨X⸩) := by
+  rw [← laurentQExpansion_of_analyticAt (ModularFormClass.analyticAt_cuspFunction_zero _ one_pos
+    (one_mem_strictPeriods_Gamma1_map N)), ← canonicalTateExpansion_extendScalars,
+    canonicalTateExpansion_complex]
+  simp
+
+/-- **The canonical Tate expansion of an arithmetic cusp form is a `q`-expansion**: for a field `K`
+with an embedding into `ℂ`, the canonical Tate expansion of an arithmetic cusp form over `K` maps to
+the `q`-expansion of the attached cusp form. -/
+theorem arithmeticCuspForms.mapRingHom_canonicalTateExpansion_eq_qExpansion
+    (f : arithmeticCuspForms K N k) :
+    HahnSeries.mapRingHom (algebraMap K ℂ) (canonicalTateExpansion K N k
+      (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms f)) =
+        (qExpansion 1 (arithmeticCuspFormsEquivCuspForm N k (extendScalars ℂ k f)) : ℂ⸨X⸩) := by
+  rw [← laurentQExpansion_of_analyticAt (ModularFormClass.analyticAt_cuspFunction_zero _ one_pos
+    (one_mem_strictPeriods_Gamma1_map N)), ← canonicalTateExpansion_extendScalars,
+    canonicalTateExpansion_complex]
+  simp
+
+end QExpansion
+
 /-! ### Dimensions -/
 
 section Dimension
@@ -263,13 +309,12 @@ private theorem exists_analyticAvatar_iff_qExpansion_coeff_mem {G : Type*} [FunL
       ⟨g.val, hP' g.property⟩).coeff n ∈ Set.range (algebraMap K ℂ)) (F : G) :
     (∃ f : P, analyticAvatar k (extendScalarsRule ℂ f.val) = F) ↔
       ∀ n, (qExpansion 1 F).coeff n ∈ Set.range (algebraMap K ℂ) := by
+  have hF : analyticAvatar k (a.symm F).val = F := by rw [← ha, a.apply_symm_apply]
   have h' := h (a.symm F)
-  simp only [canonicalTateExpansion_complex, ← ha, a.apply_symm_apply, ← RingHom.coe_range,
-    SetLike.mem_coe] at h'
+  simp only [← RingHom.coe_range, SetLike.mem_coe] at h'
   -- the Laurent and the power series expansion have coefficients in `K` together
-  rw [← LaurentSeries.mem_coeffSubring, laurentQExpansion_of_analyticAt
-    (ModularFormClass.analyticAt_cuspFunction_zero F one_pos (one_mem_strictPeriods_Gamma1_map N)),
-    LaurentSeries.coe_mem_coeffSubring] at h'
+  rw [← LaurentSeries.mem_coeffSubring, canonicalTateExpansion_complex_eq_qExpansion
+    (f := ⟨_, hP' (a.symm F).property⟩) hF, LaurentSeries.coe_mem_coeffSubring] at h'
   simp only [← RingHom.coe_range, SetLike.mem_coe]
   rw [← h']
   refine exists_congr fun f ↦ ?_
