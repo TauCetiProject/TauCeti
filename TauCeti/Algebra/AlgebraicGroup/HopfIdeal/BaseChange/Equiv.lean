@@ -84,8 +84,8 @@ theorem mapScalarsHopfIdeal_algEquiv_trans {K₃ : Type y} [CommRing K₃] [Alge
 @[simp]
 theorem mapScalarsHopfIdeal_algEquiv_mul (σ τ : K₁ ≃ₐ[k] K₁) (I : HopfIdeal K₁ (K₁ ⊗[k] H)) :
     mapScalarsHopfIdeal (σ * τ : K₁ ≃ₐ[k] K₁).toAlgHom I =
-      mapScalarsHopfIdeal (σ : K₁ →ₐ[k] K₁) (mapScalarsHopfIdeal (τ : K₁ →ₐ[k] K₁) I) :=
-  mapScalarsHopfIdeal_algEquiv_trans τ σ I
+      mapScalarsHopfIdeal (σ : K₁ →ₐ[k] K₁) (mapScalarsHopfIdeal (τ : K₁ →ₐ[k] K₁) I) := by
+  rw [AlgEquiv.aut_mul, mapScalarsHopfIdeal_algEquiv_trans]
 
 /-- Transport of Hopf ideals along a `k`-algebra equivalence `e : K₁ ≃ₐ[k] K₂` as an order
 isomorphism. -/
