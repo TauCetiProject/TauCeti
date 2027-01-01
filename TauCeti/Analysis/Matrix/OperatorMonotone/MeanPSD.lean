@@ -16,7 +16,6 @@ import TauCeti.Analysis.Matrix.OperatorMonotone.HalfLine
 import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -25,9 +24,11 @@ import TauCeti.Topology.Order.Monotone.Convergence
 
 Let `f` be operator monotone and nonnegative on `(0, ∞)`. The operator mean `TauCeti.opMean f A B`
 is then jointly monotone in positive definite matrices `A` and `B`. Hence, for positive semidefinite
-`B`, the regularized means `opMean f (A + ε • 1) (B + ε • 1)` decrease as `ε > 0` decreases to `0`,
+`A` and `B`, the means `opMean f (A + ε • 1) (B + ε • 1)` decrease as `ε > 0` decreases to `0`,
 and they converge to `TauCeti.opMeanPSD f A B`. The limit is monotone in both arguments, jointly
 superadditive and concave, and satisfies Ando's inequality for positive linear maps.
+For `A` outside the positive semidefinite cone the regularizations eventually vanish, so they
+still converge, with limit zero.
 
 If moreover `f` is continuous on `[0, ∞)`, the limit is `opMean f A B` whenever `A` is positive
 definite. Continuity at `0` is needed: for `f 0 = 0` and `f x = 1` for `x > 0`, the `1 × 1` matrices
@@ -44,7 +45,7 @@ differ also for continuous `f`: for the identity function `opMean f 0 B = 0`, bu
 
 * `TauCeti.IsOperatorMonotoneOn.opMean_le_opMean`: joint monotonicity of `opMean f` on positive
   definite matrices.
-* `Matrix.continuousOn_opMean`: for `f` continuous on `[0, ∞)`, `opMean f A B` is jointly continuous
+* `ContinuousOn.matrix_opMean`: for `f` continuous on `[0, ∞)`, `opMean f A B` is jointly continuous
   in positive definite `A` and positive semidefinite `B`.
 * `TauCeti.IsOperatorMonotoneOn.tendsto_opMean_add_smul_one`: the regularized means converge to
   `opMeanPSD f A B`.
@@ -81,7 +82,7 @@ variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {f : ℝ →
 
 /-- For `f` continuous on `[0, ∞)`, the operator mean `opMean f A B` is jointly continuous in
 positive definite `A` and positive semidefinite `B`. -/
-theorem continuousOn_opMean (hf : ContinuousOn f (Ici 0)) :
+theorem _root_.ContinuousOn.matrix_opMean (hf : ContinuousOn f (Ici 0)) :
     ContinuousOn (fun p : Matrix n n 𝕜 × Matrix n n 𝕜 ↦ TauCeti.opMean f p.1 p.2)
       ({A | A.PosDef} ×ˢ {B | B.PosSemidef}) := by
   -- Replace `f` by the continuous function `x ↦ f (max 0 x)`, which agrees with it on `[0, ∞)`.
@@ -101,9 +102,8 @@ theorem continuousOn_opMean (hf : ContinuousOn f (Ici 0)) :
       (sqrt p.1)⁻¹ * p.2 * (sqrt p.1)⁻¹) ({A | A.PosDef} ×ˢ {B | B.PosSemidef}) :=
     (hi.mul continuousOn_snd).mul hi
   have hXh : MapsTo (fun p : Matrix n n 𝕜 × Matrix n n 𝕜 ↦ (sqrt p.1)⁻¹ * p.2 * (sqrt p.1)⁻¹)
-      ({A | A.PosDef} ×ˢ {B | B.PosSemidef}) {X | X.IsHermitian} := fun p hp ↦ by
-    simpa only [conjTranspose_nonsing_inv, conjTranspose_sqrt, mem_ofPred_eq] using
-      (hp.2.mul_mul_conjTranspose_same (sqrt p.1)⁻¹).isHermitian
+      ({A | A.PosDef} ×ˢ {B | B.PosSemidef}) {X | X.IsHermitian} :=
+    fun p hp ↦ Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt p.1 hp.2.isHermitian
   refine ((hs.mul ((TauCeti.continuousOn_matrix_cfc hg).comp hX hXh)).mul hs).congr fun p hp ↦ ?_
   have hfg : EqOn f (fun x ↦ f (max 0 x)) (Ici 0) := fun x hx ↦ by
     simp only [max_eq_right (mem_Ici.1 hx)]
@@ -121,10 +121,10 @@ theorem PosDef.opMeanPSD_eq_opMean {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB :
     · have h : Continuous fun ε : ℝ ↦ (A + ε • 1, B + ε • 1) := by fun_prop
       simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
     · filter_upwards [self_mem_nhdsWithin] with ε hε
-      exact ⟨(isStrictlyPositive_add_smul_one hA.posSemidef.nonneg hε).posDef,
-        (isStrictlyPositive_add_smul_one hB.nonneg hε).posDef.posSemidef⟩
-  exact TauCeti.opMeanPSD_eq_of_tendsto <|
-    (continuousOn_opMean hf (A, B) ⟨hA, hB⟩).tendsto.comp hlim
+      exact ⟨(TauCeti.isStrictlyPositive_add_smul_one hA.posSemidef.nonneg hε).posDef,
+        (TauCeti.isStrictlyPositive_add_smul_one hB.nonneg hε).posDef.posSemidef⟩
+  exact Filter.Tendsto.opMeanPSD_eq <|
+    (hf.matrix_opMean (A, B) ⟨hA, hB⟩).tendsto.comp hlim
 
 end Matrix
 
@@ -166,11 +166,13 @@ theorem apply_one (hf : IsMeanFunction f) : f 1 = 1 :=
 end IsMeanFunction
 
 /-- The constant function `1` is a representing function; its mean is the left argument. -/
+@[simp]
 theorem isMeanFunction_one : IsMeanFunction fun _ ↦ 1 :=
   isMeanFunction_iff.2 ⟨continuousOn_const, fun _ _ ↦ zero_le_one, isOperatorMonotoneOn_const 1 _,
     rfl⟩
 
 /-- The identity is a representing function; its mean is the right argument. -/
+@[simp]
 theorem isMeanFunction_id : IsMeanFunction fun x ↦ x :=
   isMeanFunction_iff.2 ⟨continuousOn_id, fun _ ht ↦ ht, isOperatorMonotoneOn_id _, rfl⟩
 

@@ -35,7 +35,7 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
   nonnegative element to a strictly positive element (on either side) yields a strictly positive
   element in any real-CFC star-ordered algebra.
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
-* `isStrictlyPositive_add_smul_one`: `a + ε • 1` is strictly positive for `0 ≤ a` and `0 < ε`.
+* `TauCeti.isStrictlyPositive_add_smul_one`: `a + ε • 1` is strictly positive if `0 ≤ a`, `0 < ε`.
 * `CStarAlgebra.norm_mem_quasispectrum_of_nonneg`: the norm of a nonnegative element of a
   C⋆-algebra, unital or not, belongs to its quasispectrum.
 * `CStarAlgebra.star_mul_self_mul_self_le`: `(a⋆a)² ≤ ‖a‖² • a⋆a` in a C⋆-algebra, unital or not.
@@ -107,11 +107,15 @@ theorem IsStrictlyPositive.nonneg_add_of_cfc {a b : A} (ha : 0 ≤ a) (hb : IsSt
     IsStrictlyPositive (a + b) :=
   add_comm b a ▸ hb.add_nonneg_of_cfc ha
 
+omit [IsSemitopologicalRing A] [T2Space A] in
 /-- Adding a positive multiple of `1` to a nonnegative element gives a strictly positive element. -/
-theorem isStrictlyPositive_add_smul_one {a : A} (ha : 0 ≤ a) {ε : ℝ} (hε : 0 < ε) :
-    IsStrictlyPositive (a + ε • 1) :=
-  have : IsOrderedModule ℝ A := TauCeti.isOrderedModule_of_cfc
-  .nonneg_add_of_cfc ha (isStrictlyPositive_one.smul hε)
+theorem TauCeti.isStrictlyPositive_add_smul_one {a : A} (ha : 0 ≤ a) {ε : ℝ} (hε : 0 < ε) :
+    IsStrictlyPositive (a + ε • 1) := by
+  have h : cfc (fun x : ℝ ↦ x + ε) a = a + ε • 1 := by
+    rw [cfc_add .., cfc_id' ℝ a, cfc_const _ _ ha.isSelfAdjoint, Algebra.algebraMap_eq_smul_one]
+  rw [← h]
+  exact (cfc_isStrictlyPositive_iff _ _).2 fun x hx ↦
+    add_pos_of_nonneg_of_pos (spectrum_nonneg_of_nonneg ha hx) hε
 
 /-- The cone `{p : A | IsStrictlyPositive p}` of strictly positive elements is convex over `ℝ`. -/
 theorem TauCeti.convex_setOf_isStrictlyPositive : Convex ℝ {p : A | IsStrictlyPositive p} := by

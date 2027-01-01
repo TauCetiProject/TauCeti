@@ -30,6 +30,7 @@ so scalar shifts are continuous without a `ContinuousSMul R A` assumption:
 
 * `TauCeti.continuous_algebraMap_of_cfc` — `algebraMap R A` is continuous.
 * `TauCeti.continuous_add_smul_one_of_cfc` — `r ↦ a + r • 1` is continuous.
+* `TauCeti.tendsto_add_smul_one` — `a + ε • 1` tends to `a` as `ε` decreases to zero.
 -/
 
 public section
@@ -58,6 +59,13 @@ theorem continuous_add_smul_one_of_cfc {p : A → Prop} [ContinuousFunctionalCal
     [SeparatelyContinuousAdd A] (a : A) : Continuous fun r : R ↦ a + r • (1 : A) := by
   simpa only [← Algebra.algebraMap_eq_smul_one] using
     (continuous_algebraMap_of_cfc (R := R) (p := p)).const_add a
+
+/-- The regularizations `a + ε • 1` tend to `a` as `ε > 0` tends to `0`. -/
+theorem tendsto_add_smul_one [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+    [SeparatelyContinuousAdd A] (a : A) :
+    Tendsto (fun ε : ℝ ↦ a + ε • (1 : A)) (𝓝[>] 0) (𝓝 a) := by
+  simpa using ((continuous_add_smul_one_of_cfc (R := ℝ) (p := IsSelfAdjoint) a).tendsto 0).mono_left
+    nhdsWithin_le_nhds
 
 /-- If the spectrum of `a` is finite and `F x → f` pointwise on it along a filter `l`, then
 `cfc (F x) a → cfc f a`. No continuity of `F x` or `f` is needed. -/

@@ -13,6 +13,7 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
+import TauCeti.Topology.LimUnder
 
 /-!
 # Operator means and the weighted geometric mean
@@ -64,12 +65,13 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
   `(a⁻¹ + b⁻¹)⁻¹`.
 * `TauCeti.opMean_sqrt`: the operator mean of the square root is the geometric mean.
 * `TauCeti.opMeanPSD`: the regularized operator mean of nonnegative elements, the limit of
-  `opMean f (a + ε • 1) (b + ε • 1)` as `ε > 0` tends to `0`; `TauCeti.opMeanPSD_eq_of_tendsto`
+  `opMean f (a + ε • 1) (b + ε • 1)` as `ε > 0` tends to `0`; `Filter.Tendsto.opMeanPSD_eq`
   computes it from a known limit.
 * `TauCeti.opMeanPSD_congr`: for nonnegative `b` only the values of `f` on `(0, ∞)` matter;
   `TauCeti.opMeanPSD_swap`: exchanging nonnegative arguments replaces `f` by its transpose;
   `TauCeti.opMeanPSD_self`, `TauCeti.opMeanPSD_const`, `TauCeti.opMeanPSD_id`: the diagonal,
   constant functions and the identity function, for nonnegative `a`, singular or not.
+  `TauCeti.opMeanPSD_const_add_mul` evaluates every affine function.
 * `TauCeti.tendsto_opMean_add_smul_one_of_not_nonneg`, `TauCeti.opMeanPSD_of_not_nonneg`: if `a` is
   not nonnegative, the regularized means tend to `0`.
 * `TauCeti.wgm`: the weighted geometric mean `a #ₜ b`.
@@ -193,6 +195,42 @@ def opMeanPSD (f : ℝ → ℝ) (a b : A) : A :=
 
 theorem opMeanPSD_def (f : ℝ → ℝ) (a b : A) :
     opMeanPSD f a b = limUnder (𝓝[>] (0 : ℝ)) fun ε ↦ opMean f (a + ε • 1) (b + ε • 1) := (rfl)
+
+/-- The regularized operator mean is the limit of the means of `a + ε • 1` and `b + ε • 1`, whenever
+that limit exists. -/
+theorem _root_.Filter.Tendsto.opMeanPSD_eq [T2Space A] {c : A}
+    (h : Tendsto (fun ε : ℝ ↦ opMean f (a + ε • 1) (b + ε • 1)) (𝓝[>] 0) (𝓝 c)) :
+    opMeanPSD f a b = c := by
+  rw [opMeanPSD_def, h.limUnder_eq]
+
+/-- If `a` is not nonnegative, the means of `a + ε • 1` and `b + ε • 1` tend to the junk value `0`
+as `ε > 0` tends to `0`: they vanish for small `ε`. -/
+theorem tendsto_opMean_add_smul_one_of_not_nonneg (f : ℝ → ℝ) (ha : ¬0 ≤ a) (b : A) :
+    Tendsto (fun ε : ℝ ↦ opMean f (a + ε • 1) (b + ε • 1)) (𝓝[>] 0) (𝓝 0) := by
+  refine tendsto_const_nhds.congr' ?_
+  by_contra hcon
+  -- Otherwise `0 ≤ a + ε • 1` for arbitrarily small `ε > 0`, so `a` is self-adjoint with spectrum
+  -- in `[0, ∞)`.
+  have hfreq : ∃ᶠ ε : ℝ in 𝓝[>] 0, 0 ≤ a + ε • (1 : A) := by
+    refine (not_eventually.1 hcon).mono fun ε hε ↦ ?_
+    by_contra h
+    exact hε (opMean_of_not_nonneg f h _).symm
+  have : StarModule ℝ A := starModule_of_cfc (p := IsSelfAdjoint)
+  obtain ⟨ε, hε⟩ := hfreq.exists
+  have hsa : IsSelfAdjoint a := by
+    simpa using hε.isSelfAdjoint.sub (IsSelfAdjoint.smul (.all ε) (.one A))
+  refine ha ((StarOrderedRing.nonneg_iff_spectrum_nonneg (R := ℝ) a hsa).2 fun x hx ↦ ?_)
+  have hlim : Tendsto (fun ε : ℝ ↦ x + ε) (𝓝[>] 0) (𝓝 x) := by
+    simpa using ((continuous_const_add x).tendsto 0).mono_left nhdsWithin_le_nhds
+  refine isClosed_Ici.mem_of_frequently_of_tendsto (hfreq.mono fun ε hε ↦ ?_) hlim
+  refine spectrum_nonneg_of_nonneg (𝕜 := ℝ) hε ?_
+  rw [← Algebra.algebraMap_eq_smul_one, ← spectrum.add_singleton_eq]
+  exact Set.add_mem_add hx rfl
+
+/-- If `a` is not nonnegative, the regularized operator mean takes the junk value `0`. -/
+theorem opMeanPSD_of_not_nonneg [T2Space A] (f : ℝ → ℝ) (ha : ¬0 ≤ a) (b : A) :
+    opMeanPSD f a b = 0 :=
+  (tendsto_opMean_add_smul_one_of_not_nonneg f ha b).opMeanPSD_eq
 
 /-- The weighted geometric mean `wgm t a b = a #ₜ b = √a * (√a⁻¹ * b * √a⁻¹) ^ t * √a`, the
 operator mean of the power function `x ↦ x ^ t`. The intended range of the definition is `a`
@@ -518,56 +556,13 @@ theorem wgm_half_eq_geometricMean (a : A) (hb : 0 ≤ b := by cfc_tac) :
 
 /-! ### The regularized operator mean -/
 
-/-- The regularized operator mean is the limit of the means of `a + ε • 1` and `b + ε • 1`, whenever
-that limit exists. -/
-theorem opMeanPSD_eq_of_tendsto {c : A}
-    (h : Tendsto (fun ε : ℝ ↦ opMean f (a + ε • 1) (b + ε • 1)) (𝓝[>] 0) (𝓝 c)) :
-    opMeanPSD f a b = c := by
-  rw [opMeanPSD_def, h.limUnder_eq]
-
-omit [PartialOrder A] [StarOrderedRing A] [T2Space A] in
-/-- The regularizations `a + ε • 1` tend to `a` as `ε > 0` tends to `0`. -/
-private theorem tendsto_add_smul_one (a : A) :
-    Tendsto (fun ε : ℝ ↦ a + ε • (1 : A)) (𝓝[>] 0) (𝓝 a) := by
-  simpa using ((continuous_add_smul_one_of_cfc (R := ℝ) (p := IsSelfAdjoint) a).tendsto 0).mono_left
-    nhdsWithin_le_nhds
-
-omit [T2Space A] in
-/-- If `a` is not nonnegative, the means of `a + ε • 1` and `b + ε • 1` tend to the junk value `0`
-as `ε > 0` tends to `0`: they vanish for small `ε`. -/
-theorem tendsto_opMean_add_smul_one_of_not_nonneg (f : ℝ → ℝ) (ha : ¬0 ≤ a) (b : A) :
-    Tendsto (fun ε : ℝ ↦ opMean f (a + ε • 1) (b + ε • 1)) (𝓝[>] 0) (𝓝 0) := by
-  refine tendsto_const_nhds.congr' ?_
-  by_contra hcon
-  -- Otherwise `0 ≤ a + ε • 1` for arbitrarily small `ε > 0`, so `a` is self-adjoint with spectrum
-  -- in `[0, ∞)`.
-  have hfreq : ∃ᶠ ε : ℝ in 𝓝[>] 0, 0 ≤ a + ε • (1 : A) := by
-    refine (not_eventually.1 hcon).mono fun ε hε ↦ ?_
-    by_contra h
-    exact hε (opMean_of_not_nonneg f h _).symm
-  have : StarModule ℝ A := starModule_of_cfc (p := IsSelfAdjoint)
-  obtain ⟨ε, hε⟩ := hfreq.exists
-  have hsa : IsSelfAdjoint a := by
-    simpa using hε.isSelfAdjoint.sub (IsSelfAdjoint.smul (.all ε) (.one A))
-  refine ha ((StarOrderedRing.nonneg_iff_spectrum_nonneg (R := ℝ) a hsa).2 fun x hx ↦ ?_)
-  have hlim : Tendsto (fun ε : ℝ ↦ x + ε) (𝓝[>] 0) (𝓝 x) := by
-    simpa using ((continuous_const_add x).tendsto 0).mono_left nhdsWithin_le_nhds
-  refine isClosed_Ici.mem_of_frequently_of_tendsto (hfreq.mono fun ε hε ↦ ?_) hlim
-  refine spectrum_nonneg_of_nonneg (𝕜 := ℝ) hε ?_
-  rw [← Algebra.algebraMap_eq_smul_one, ← spectrum.add_singleton_eq]
-  exact Set.add_mem_add hx rfl
-
-/-- If `a` is not nonnegative, the regularized operator mean takes the junk value `0`. -/
-theorem opMeanPSD_of_not_nonneg (f : ℝ → ℝ) (ha : ¬0 ≤ a) (b : A) : opMeanPSD f a b = 0 :=
-  opMeanPSD_eq_of_tendsto (tendsto_opMean_add_smul_one_of_not_nonneg f ha b)
-
 /-- For nonnegative `b`, the regularized operator mean depends only on the values of `f` on
 `(0, ∞)`. -/
 theorem opMeanPSD_congr {g : ℝ → ℝ} (hfg : Set.EqOn f g (Set.Ioi 0))
     (hb : 0 ≤ b := by cfc_tac) : opMeanPSD f a b = opMeanPSD g a b := by
   by_cases ha : 0 ≤ a
   · rw [opMeanPSD_def, opMeanPSD_def]
-    refine congrArg lim (map_congr ?_)
+    refine Filter.limUnder_congr ?_
     filter_upwards [self_mem_nhdsWithin] with ε hε
     exact opMean_congr_of_isStrictlyPositive hfg (isStrictlyPositive_add_smul_one ha hε)
       (isStrictlyPositive_add_smul_one hb hε)
@@ -578,7 +573,7 @@ operator mean replaces `f` by its transpose `x ↦ x * f x⁻¹`. -/
 theorem opMeanPSD_swap (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) (hb : 0 ≤ b := by cfc_tac) :
     opMeanPSD f b a = opMeanPSD (fun x ↦ x * f x⁻¹) a b := by
   rw [opMeanPSD_def, opMeanPSD_def]
-  refine congrArg lim (map_congr ?_)
+  refine Filter.limUnder_congr ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact opMean_swap f (isStrictlyPositive_add_smul_one ha hε)
     (isStrictlyPositive_add_smul_one hb hε)
@@ -586,26 +581,29 @@ theorem opMeanPSD_swap (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) (hb : 0 �
 /-- The regularized operator mean of a nonnegative element with itself is `f 1 • a`. -/
 @[simp]
 theorem opMeanPSD_self (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMeanPSD f a a = f 1 • a := by
-  refine opMeanPSD_eq_of_tendsto (((tendsto_add_smul_one a).const_smul (f 1)).congr' ?_)
+  refine Filter.Tendsto.opMeanPSD_eq (((tendsto_add_smul_one a).const_smul (f 1)).congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact (opMean_self f (isStrictlyPositive_add_smul_one ha hε)).symm
+
+/-- The regularized operator mean for an affine function, including singular first arguments. -/
+theorem opMeanPSD_const_add_mul (r s : ℝ) (ha : 0 ≤ a := by cfc_tac)
+    (hb : IsSelfAdjoint b := by cfc_tac) :
+    opMeanPSD (fun x ↦ r + s * x) a b = r • a + s • b := by
+  have : StarModule ℝ A := starModule_of_cfc (p := IsSelfAdjoint)
+  refine Filter.Tendsto.opMeanPSD_eq ((((tendsto_add_smul_one a).const_smul r).add
+    ((tendsto_add_smul_one b).const_smul s)).congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  exact (opMean_const_add_mul r s (isStrictlyPositive_add_smul_one ha hε)
+    (hb.add (.smul (.all ε) (.one A)))).symm
 
 /-- The regularized operator mean for a constant function `r` is `r • a`. -/
 theorem opMeanPSD_const (r : ℝ) (ha : 0 ≤ a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) :
     opMeanPSD (fun _ ↦ r) a b = r • a := by
-  have : StarModule ℝ A := starModule_of_cfc (p := IsSelfAdjoint)
-  refine opMeanPSD_eq_of_tendsto (((tendsto_add_smul_one a).const_smul r).congr' ?_)
-  filter_upwards [self_mem_nhdsWithin] with ε hε
-  exact (opMean_const r (isStrictlyPositive_add_smul_one ha hε).nonneg
-    (hb.add (.smul (.all ε) (.one A)))).symm
+  simpa using opMeanPSD_const_add_mul r 0 ha hb
 
 /-- The regularized operator mean for the identity function is `b`, also when `a` is singular. -/
 theorem opMeanPSD_id (ha : 0 ≤ a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) :
     opMeanPSD (fun x ↦ x) a b = b := by
-  have : StarModule ℝ A := starModule_of_cfc (p := IsSelfAdjoint)
-  refine opMeanPSD_eq_of_tendsto ((tendsto_add_smul_one b).congr' ?_)
-  filter_upwards [self_mem_nhdsWithin] with ε hε
-  exact (opMean_id (isStrictlyPositive_add_smul_one ha hε)
-    (hb.add (.smul (.all ε) (.one A)))).symm
+  simpa using opMeanPSD_const_add_mul 0 1 ha hb
 
 end TauCeti
