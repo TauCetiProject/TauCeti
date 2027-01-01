@@ -68,15 +68,15 @@ theorem exists_map_eq_iff_scalarConj_eq {σ : L ≃ₐ[k] L}
     exact scalarConj_baseChange σ f
   intro hF
   -- The element `F (1 ⊗ a)` is fixed by `σ`, hence of the form `1 ⊗ b`.
-  obtain ⟨f, hf⟩ := AlgHom.exists_forall_one_tmul_eq
-    ((F.toAlgHom.restrictScalars k).comp Algebra.TensorProduct.includeRight) fun a ↦
-      (TauCeti.GaloisDescent.tensorProduct_smul_eq_self_iff_exists_one_tmul_eq hσ _).mp <| by
-        have h := DFunLike.congr_fun hF (1 ⊗ₜ a)
-        rwa [scalarConj_one_tmul] at h
-  have hf' (a : A) : F (1 ⊗ₜ a) = 1 ⊗ₜ f a := (hf a).symm
-  refine ⟨.ofBaseChange (FaithfulSMul.algebraMap_injective k L) f F hf',
-    coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun a ↦ ?_))⟩
-  simp [hf']
+  have hfix (a : A) : ∃ b : B, F (1 ⊗ₜ a) = 1 ⊗ₜ b := by
+    have h := DFunLike.congr_fun hF (1 ⊗ₜ a)
+    rw [scalarConj_one_tmul] at h
+    exact ((TauCeti.GaloisDescent.tensorProduct_smul_eq_self_iff_exists_one_tmul_eq hσ _).mp h).imp
+      fun _ ↦ Eq.symm
+  obtain ⟨f, hf, -⟩ := existsUnique_one_tmul_eq_of_adjoin_eq_top
+    (FaithfulSMul.algebraMap_injective k L) (Algebra.adjoin_univ k A) F fun a _ ↦ hfix a
+  refine ⟨f, coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun a ↦ ?_))⟩
+  simp [hf]
 
 end Automorphism
 

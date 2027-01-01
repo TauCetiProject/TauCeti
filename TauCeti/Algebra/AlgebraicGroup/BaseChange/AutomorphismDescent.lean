@@ -31,10 +31,10 @@ open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u
+universe u v w
 
-variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H G : _root_.CommHopfAlgCat.{u} k}
-  [Module.Flat k G] {σ : L ≃ₐ[k] L}
+variable {k : Type u} {L : Type w} [CommRing k] [CommRing L] [Algebra k L]
+  {H G : _root_.CommHopfAlgCat.{v} k} [Module.Flat k G] {σ : L ≃ₐ[k] L}
 
 variable [FaithfulSMul k L]
 

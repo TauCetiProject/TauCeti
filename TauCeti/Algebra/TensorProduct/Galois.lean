@@ -87,8 +87,6 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   extension are exactly the stable ones, and each arises from a unique subspace.
 * `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
   uniquely exactly when it is equivariant.
-* `AlgHom.exists_forall_one_tmul_eq`: an algebra morphism `A → L ⊗ B` with values in the tensors
-  `1 ⊗ b` comes from an algebra morphism `A → B`, for flat `B`.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
 * `AlgEquiv.galoisDescend`: descent of an equivariant algebra isomorphism.
@@ -170,7 +168,7 @@ end Invariants
 /-- **Fixed tensors of one automorphism.** If the scalars fixed by an automorphism `σ` of `L` come
 from `k`, then for a flat module the tensors fixed by `σ` are the tensors `1 ⊗ a`. The extension
 `L / k` need not be algebraic. -/
-theorem tensorProduct_smul_eq_self_iff_exists_one_tmul_eq {k L A : Type*} [CommRing k] [CommRing L]
+theorem tensorProduct_smul_eq_self_iff_exists_one_tmul_eq {k L A : Type*} [CommRing k] [Ring L]
     [Algebra k L] [AddCommMonoid A] [Module k A] [Module.Flat k A] {σ : L ≃ₐ[k] L}
     (hσ : {x | σ x = x} = Set.range (algebraMap k L)) (x : L ⊗[k] A) :
     σ • x = x ↔ ∃ a : A, 1 ⊗ₜ[k] a = x := by
@@ -519,17 +517,6 @@ end LinearMap
 
 namespace AlgHom
 
-/-- Along an injective extension `L / k`, an algebra morphism `A → L ⊗ B` whose values are of the
-form `1 ⊗ b` comes from an algebra morphism `A → B`, for flat `B`. -/
-theorem exists_forall_one_tmul_eq {k L A B : Type*} [CommSemiring k] [Semiring L] [Algebra k L]
-    [FaithfulSMul k L] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B] [Module.Flat k B]
-    (φ : A →ₐ[k] L ⊗[k] B) (hφ : ∀ a, ∃ b : B, 1 ⊗ₜ[k] b = φ a) :
-    ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k] f a = φ a := by
-  let e := AlgEquiv.ofInjective (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B)
-    (Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective k L))
-  let g := φ.codRestrict (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B).range hφ
-  exact ⟨e.symm.toAlgHom.comp g, fun a ↦ congrArg Subtype.val (e.apply_symm_apply (g a))⟩
-
 variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
 variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
@@ -540,10 +527,10 @@ variable (hF : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
     TensorProduct.map σ.toLinearMap LinearMap.id (F x))
 
 include hF in
-private theorem exists_galoisDescend : ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k] f a = F (1 ⊗ₜ[k] a) := by
+private theorem galoisDescend_mem_range (a : A) :
+    ((F.restrictScalars k).comp Algebra.TensorProduct.includeRight) a ∈
+      (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B).range := by
   let := Module.addCommMonoidToAddCommGroup k (M := B)
-  refine exists_forall_one_tmul_eq
-    ((F.restrictScalars k).comp Algebra.TensorProduct.includeRight) fun a ↦ ?_
   apply (TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq
     (F (1 ⊗ₜ[k] a))).mp
   intro σ
@@ -552,14 +539,26 @@ private theorem exists_galoisDescend : ∃ f : A →ₐ[k] B, ∀ a, 1 ⊗ₜ[k]
 /-- Descent of an algebra morphism commuting with the scalar-factor action of the automorphisms
 of `L`, along a field extension `L / k` whose automorphism group has fixed field `k`.
 Its scalar extension is the original morphism. -/
-noncomputable def galoisDescend : A →ₐ[k] B :=
-  (exists_galoisDescend F hF).choose
+noncomputable def galoisDescend : A →ₐ[k] B := by
+  letI := Module.addCommMonoidToAddCommGroup k (M := B)
+  exact (AlgEquiv.ofInjective Algebra.TensorProduct.includeRight
+    (Algebra.TensorProduct.includeRight_injective (algebraMap k L).injective)).symm.toAlgHom.comp
+      (((F.restrictScalars k).comp Algebra.TensorProduct.includeRight).codRestrict _
+        (galoisDescend_mem_range F hF))
 
 /-- The descended morphism is characterized on the original algebra inside its scalar extension. -/
 @[simp]
 theorem one_tmul_galoisDescend (a : A) :
-    1 ⊗ₜ[k] F.galoisDescend hF a = F (1 ⊗ₜ[k] a) :=
-  (exists_galoisDescend F hF).choose_spec a
+    1 ⊗ₜ[k] F.galoisDescend hF a = F (1 ⊗ₜ[k] a) := by
+  let := Module.addCommMonoidToAddCommGroup k (M := B)
+  let e := AlgEquiv.ofInjective (Algebra.TensorProduct.includeRight : B →ₐ[k] L ⊗[k] B)
+    (Algebra.TensorProduct.includeRight_injective (algebraMap k L).injective)
+  let g := ((F.restrictScalars k).comp Algebra.TensorProduct.includeRight).codRestrict _
+    (galoisDescend_mem_range F hF)
+  have h := congrArg Subtype.val (e.apply_symm_apply (g a))
+  simpa only [e, AlgEquiv.ofInjective_apply, Algebra.TensorProduct.includeRight_apply,
+    g, AlgHom.coe_codRestrict, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    galoisDescend, AlgEquiv.coe_toAlgHom] using h
 
 /-- Extending a descended algebra morphism recovers the given equivariant morphism. -/
 @[simp]

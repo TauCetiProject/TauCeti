@@ -98,9 +98,18 @@ noncomputable def autTwistedCentralizerEquiv : Aut P ≃*
 @[simp]
 theorem coe_autTwistedCentralizerEquiv_apply (e : Aut P) :
     (P.autTwistedCentralizerEquiv e : WithConv (H →ₐ[E] Breve E)) =
-      (equiv E H (Breve E)).symm (Hom.point e.asIso.hom) :=
-  (MonoidHom.TwistedConjGroupoid.coe_fixedSubgroupMulEquivAut_symm_apply _ _).trans
-    (conjugator_toKottwitzGroupoid_map _)
+      (equiv E H (Breve E)).symm (Hom.point e.asIso.hom) := by
+  have h := congrArg MonoidHom.TwistedConjGroupoid.conjugator
+    ((fullyFaithfulToKottwitzGroupoid (H := H)).autMulEquivOfFullyFaithful_apply_asIso_hom P e)
+  rw [conjugator_toKottwitzGroupoid_map] at h
+  rw [autTwistedCentralizerEquiv]
+  -- The image of `P` is the object of `b` only by definition (`toKottwitzGroupoid_obj`), so the
+  -- values of the composite are computed with `trans`; `rw` does not see through this equality.
+  have heq := (AlgHom.twistedCentralizer_eq_fixedSubgroup
+    (MaxUnramifiedCompletion.frobenius E : Breve E →ₐ[E] Breve E)
+    ((equiv E H (Breve E)).symm P.brevePoint)).symm
+  exact (MulEquiv.subgroupCongr_apply heq _).trans <|
+    (MonoidHom.TwistedConjGroupoid.coe_fixedSubgroupMulEquivAut_symm_apply _ _).trans h
 
 /-- The automorphism corresponding to an element `g` of `J_b(E)` has the point `g`. -/
 @[simp]

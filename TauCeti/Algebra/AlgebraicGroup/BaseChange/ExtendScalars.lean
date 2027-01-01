@@ -41,12 +41,12 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u
-
-variable {k K : Type u} (L : Type u) [CommRing k] [CommRing K] [CommRing L] [Algebra k K]
-  [Algebra k L] [Algebra K L] [IsScalarTower k K L] {H G G' : _root_.CommHopfAlgCat.{u} k}
+universe u v w
 
 namespace CommHopfAlgCat
+
+variable {k : Type u} {K : Type v} (L : Type w) [CommRing k] [CommRing K] [CommRing L] [Algebra k K]
+  [Algebra k L] [Algebra K L] [IsScalarTower k K L] {H G G' : _root_.CommHopfAlgCat.{v} k}
 
 /-- The extension to `L` of a morphism `K ⊗[k] H ⟶ K ⊗[k] G` over `K`. In terms of the affine groups
 this extends a homomorphism over `K`, which need not be defined over `k`, to `L`. -/
@@ -61,9 +61,8 @@ theorem extendScalars_hom_one_tmul (f : baseChange (K := K) H ⟶ baseChange (K 
     (extendScalars L f).hom (1 ⊗ₜ a) =
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom k K L) (AlgHom.id k G)
         (f.hom (1 ⊗ₜ a)) := by
-  rw [extendScalars, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.comp_apply, BialgHom.comp_apply, baseChangeTowerIso_inv_apply,
-    baseChangeMap_apply_tmul, baseChangeTowerIso_hom_one_tmul]
+  simp only [extendScalars, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+  rw [baseChangeTowerIso_inv_apply, baseChangeMap_apply_tmul, baseChangeTowerIso_hom_one_tmul]
 
 /-- The extension of the identity is the identity. -/
 @[simp]
@@ -127,14 +126,18 @@ theorem scalarConj_extendScalars {σ : K ≃ₐ[k] K} {τ : L ≃ₐ[k] L}
         map_add]
   rw [← _root_.CommHopfAlgCat.hom_ofHom ((extendScalars L f).hom.scalarConj τ)]
   refine congrArg _ (baseChange_hom_ext fun a ↦ ?_)
-  rw [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul, extendScalars_hom_one_tmul,
-    extendScalars_hom_one_tmul, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul, key]
+  simp only [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul]
+  rw [extendScalars_hom_one_tmul, key, extendScalars_hom_one_tmul]
+  simp only [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul]
 
 end CommHopfAlgCat
 
 namespace GaloisPoints
 
 open TauCeti.CommHopfAlgCat
+
+variable {k K : Type u} (L : Type u) [CommRing k] [CommRing K] [CommRing L] [Algebra k K]
+  [Algebra k L] [Algebra K L] [IsScalarTower k K L] {H G : _root_.CommHopfAlgCat.{u} k}
 
 /-- The maps on points of a homomorphism over `K` and of its extension to `L` agree on `G(K)`. -/
 @[simp]
@@ -154,19 +157,22 @@ theorem extendScalars_conjIso_hom (g : GaloisPoints k H K) :
       (conjIso (mapValue H (IsScalarTower.toAlgHom k K L) g)).hom := by
   -- The inner automorphism over `K` is that of a `K`-rational point of `G_K`.
   let p := ofRational K (baseChange (K := K) H) L (baseChangeEquiv k K H g)
+  have hext : baseChangeMap (K := L) (conjIso g).hom = (conjIso p).hom := by
+    rw [conjIso_def g, conjIso_ofRational]
+  -- The tower comparison carries this point to the image of `g` in `G(L)`.
   have hp : (_root_.CommHopfAlgCat.Hom.mapPointsFunctor (baseChangeTowerIso k L H).inv).app
       (.of L L) (baseChangeEquiv K L _ p) =
         baseChangeEquiv k L H (mapValue H (IsScalarTower.toAlgHom k K L) g) := by
-    apply (baseChangeEquiv k L H).symm.injective
-    ext a
-    rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
-      equiv_symm_baseChangeEquiv_symm_apply, MulEquiv.symm_apply_apply,
-      equiv_symm_mapValue_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-      baseChangeTowerIso_inv_apply]
-    simp [p, AlgHom.pointsBaseChange_apply_tmul]
-  rw [extendScalars, conjIso_def g, ← conjIso_ofRational, conjIso_def, conjIso_def,
-    ← hp, ← _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp_assoc, Iso.inv_hom_id,
-    Category.comp_id]
+    refine WithConv.ext (Algebra.TensorProduct.ext_ring (AlgHom.ext fun a ↦ ?_))
+    have h := _root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply
+      (baseChangeTowerIso k L H).inv (.of L L) (baseChangeEquiv K L _ p) (1 ⊗ₜ a)
+    rw [baseChangeTowerIso_inv_apply] at h
+    exact h.trans (by simp [p, AlgHom.pointsBaseChange_apply_tmul])
+  -- So the comparison intertwines the two inner automorphisms, by naturality.
+  have hnat := _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp
+    (baseChangeTowerIso k L H).inv (baseChangeEquiv K L _ p)
+  rw [hp, ← conjIso_def, ← conjIso_def] at hnat
+  rw [extendScalars, hext, ← reassoc_of% hnat, Iso.inv_hom_id, Category.comp_id]
 
 end GaloisPoints
 

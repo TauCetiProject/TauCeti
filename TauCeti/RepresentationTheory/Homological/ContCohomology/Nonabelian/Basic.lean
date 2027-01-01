@@ -212,22 +212,15 @@ theorem eq_inv_mul_mul_smul_of_topologicalClosure_closure_eq_top [IsTopologicalG
     | one => simp
     | mul g k _ _ hg hk => simp [apply_mul, hg, hk, mul_smul, mul_assoc]
     | inv g _ hg => simp [hg, mul_assoc]
-  -- The relation is a closed condition, because `f` and `f'` are locally constant.
-  have hclosed : IsClosed {g | f' g = a⁻¹ * f g * g • a} := by
-    have hinter : {g | f' g = a⁻¹ * f g * g • a} = ⋂ x : A, ⋂ y : A,
-        ({g | f g = x} ∩ {g | f' g = y})ᶜ ∪ {g | g • a = (a⁻¹ * x)⁻¹ * y} := by
-      ext g
-      simp only [Set.mem_iInter, Set.mem_union, Set.mem_compl_iff, Set.mem_inter_iff,
-        Set.mem_ofPred_eq, eq_inv_mul_iff_mul_eq]
-      exact ⟨fun hg x y ↦ or_iff_not_imp_left.mpr fun hxy ↦ by
-        obtain ⟨rfl, rfl⟩ := not_not.mp hxy
-        exact hg.symm, fun hg ↦ ((hg _ _).resolve_left (not_not.mpr ⟨rfl, rfl⟩)).symm⟩
-    rw [hinter]
-    exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦
-      (((isOpen_discrete {x}).preimage f.continuous).inter
-        ((isOpen_discrete {y}).preimage f'.continuous)).isClosed_compl.union (ha _)
   have hg : g ∈ (Subgroup.closure s).topologicalClosure := hs ▸ Subgroup.mem_top g
-  exact closure_minimal (t := {g | f' g = a⁻¹ * f g * g • a}) hcl hclosed hg
+  -- Where `f` and `f'` take their values at `g`, which is an open set, the relation is closed.
+  have hclosed : IsClosed {u | f u = f g ∧ f' u = f' g → u • a = (a⁻¹ * f g)⁻¹ * f' g} :=
+    isClosed_imp (((isOpen_discrete {f g}).preimage f.continuous).inter
+      ((isOpen_discrete {f' g}).preimage f'.continuous)) (ha _)
+  have hsub : (Subgroup.closure s : Set G) ⊆
+      {u | f u = f g ∧ f' u = f' g → u • a = (a⁻¹ * f g)⁻¹ * f' g} := fun u hu ⟨h₁, h₂⟩ ↦ by
+    rw [eq_inv_mul_iff_mul_eq, ← h₁, ← h₂, hcl u hu]
+  exact (eq_inv_mul_iff_mul_eq.mp (closure_minimal hsub hclosed hg ⟨rfl, rfl⟩)).symm
 
 /-- For `G` compact, finitely many cocycles with discrete coefficients are all trivial on a common
 positive power of a given `g : G`. The group operations of `G` need not be continuous. -/
