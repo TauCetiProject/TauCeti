@@ -180,7 +180,8 @@ def realizationQuotientL (hs : RealizationCondition E s p q) :
 @[simp]
 theorem realizationQuotientL_mk (hs : RealizationCondition E s p q)
     (u : HomogeneousBesovSpace F φ s p q) :
-    realizationQuotientL hs (.mk u) = realization hs u := (rfl)
+    realizationQuotientL hs (.mk u) = realization hs u := by
+  rw [realizationQuotientL, SeparationQuotient.liftCLM_mk, ContinuousLinearMap.coe_mk']
 
 /-- A class is determined by its realisation. -/
 theorem realizationQuotientL_injective (hs : RealizationCondition E s p q) :

@@ -49,6 +49,8 @@ All in the `TauCeti.HomogeneousBesovSpace` namespace.
 * `exists_toDistr_eq_and_fourierMultiplierCLM_mk_eq_mk`,
   `realizationQuotientL_fourierMultiplierCLM_mk_of_toDistr_eq`: its agreement with `T_m` on `L²`
   functions, for classes and for realisations.
+* `realizationQuotientL_fourierMultiplierCLM_mk_eq_of_tendsto`: a limit in `L^r` of partial sums
+  `∑_{a < j ≤ c} T_m Pⱼ u` realises the image of the class of `u`.
 * `fourierMultiplierCLM_comp_fourierMultiplierCLM`, `fourierMultiplierCLM_of_ae_eq_const`: the
   composition law, and constant symbols.
 * `tendsto_fourierMultiplierCLM_apply`: strong convergence, for `q < ∞`.
@@ -234,7 +236,8 @@ the blocks of `u` to those of `v`. -/
 theorem fourierMultiplierCLM_mk_eq_mk_iff {u v : HomogeneousBesovSpace G φ s 2 q} :
     fourierMultiplierCLM G φ s q m (.mk u) = .mk v ↔
       ∀ j, v.block j = Lp.fourierMultiplierCLM G m (u.block j) := by
-  have h : fourierMultiplierCLM G φ s q m (.mk u) = .mk (multiplierRep m u) := rfl
+  have h : fourierMultiplierCLM G φ s q m (.mk u) = .mk (multiplierRep m u) :=
+    (SeparationQuotient.liftCLM_mk _ _ u).trans (LinearMap.mkContinuous_apply _ _ _ u)
   rw [h, SeparationQuotient.mk_eq_mk, inseparable_iff_forall_block_eq]
   simp_rw [block_multiplierRep, eq_comm]
 
@@ -288,10 +291,27 @@ theorem realizationQuotientL_fourierMultiplierCLM_mk_of_toDistr_eq [Nontrivial E
     realizationQuotientL hs (fourierMultiplierCLM G φ s q m (.mk u)) =
       Lp.fourierMultiplierCLM G m f := by
   obtain ⟨v, hv, hmk⟩ := exists_toDistr_eq_and_fourierMultiplierCLM_mk_eq_mk m hu
-  rw [hmk, realizationQuotientL_mk, realization_eq_toDistr hs v (φ' := φ), hv]
-  rw [hv, ← mem_vanishingAtLowFrequenciesLp, vanishingAtLowFrequenciesLp_eq_top φ
-    ENNReal.ofNat_ne_top]
-  exact Submodule.mem_top
+  have hmem : v.toDistr ∈ vanishingAtLowFrequencies G φ := by
+    rw [hv, ← mem_vanishingAtLowFrequenciesLp, vanishingAtLowFrequenciesLp_eq_top φ
+      ENNReal.ofNat_ne_top]
+    exact Submodule.mem_top
+  rw [hmk, realizationQuotientL_mk, realization_eq_toDistr hs v hmem, hv]
+
+/-- **A limit of the dyadic series in `L^r` is the realisation.** If the partial sums
+`∑_{a i < j ≤ c i} T_m Pⱼ u`, with `a i → -∞` and `c i → ∞`, converge in `L^r` to `U`, then `U`
+realises the image of the class of `u` under the multiplier with symbol `m`. -/
+theorem realizationQuotientL_fourierMultiplierCLM_mk_eq_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hs : RealizationCondition E s 2 q) {u : HomogeneousBesovSpace G φ s 2 q}
+    {U : Lp G r (volume : Measure E)} {ι : Type*} {l : Filter ι} [l.NeBot] {a c : ι → ℤ}
+    (ha : Tendsto a l atBot) (hc : Tendsto c l atTop)
+    (hU : Tendsto (fun i ↦ eLpNorm (⇑U -
+      ⇑(∑ j ∈ Finset.Ioc (a i) (c i), Lp.fourierMultiplierCLM G m (u.block j))) r volume) l (𝓝 0)) :
+    realizationQuotientL hs (fourierMultiplierCLM G φ s q m (.mk u)) = U := by
+  obtain ⟨v, hv, hvb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m u
+  rw [hv, realizationQuotientL_mk]
+  refine tendsto_nhds_unique ((tendsto_sum_realization hs v).comp (ha.prodMk hc))
+    ((Lp.tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub hU).congr fun i ↦ ?_)
+  simp only [Function.comp_apply, Lp.toTemperedDistribution_sum, ← hvb, coe_block]
 
 variable (m) in
 /-- The multiplier with symbol `m` is bounded by `‖m‖`. -/
@@ -357,7 +377,8 @@ theorem tendsto_fourierMultiplierCLM_apply (hq : q ≠ ∞) {ι : Type*} {l : Fi
       (𝓝 (∑' _ : ℤ, 0)) := by
     refine tendsto_tsum_of_dominated_convergence hsum (fun j ↦ ?_) (hC.mono fun i hi j ↦ ?_)
     · have h := (tendsto_iff_norm_sub_tendsto_zero.1 (hm (u.block j))).const_mul (2 ^ (s * j))
-      simpa [hvb, hwb, hq₀.ne'] using h.rpow_const (p := q.toReal) (.inr hq₀.le)
+      simpa only [block_sub, hvb, hwb, mul_zero, Real.zero_rpow hq₀.ne'] using
+        h.rpow_const (p := q.toReal) (.inr hq₀.le)
     · rw [Real.norm_of_nonneg (by positivity), norm_weightedBlocks_apply, mul_left_comm, block_sub,
         hvb, hwb]
       gcongr
@@ -369,6 +390,7 @@ theorem tendsto_fourierMultiplierCLM_apply (hq : q ≠ ∞) {ι : Type*} {l : Fi
             gcongr
             exact hi.trans (Real.le_norm_self C)
   simp_rw [norm_eq_tsum_rpow hq]
-  simpa [hq₀.ne'] using hlim.rpow_const (p := 1 / q.toReal) (.inr (by positivity))
+  simpa only [block_sub, one_div, tsum_zero, Real.zero_rpow (inv_ne_zero hq₀.ne')] using
+    hlim.rpow_const (p := 1 / q.toReal) (.inr (by positivity))
 
 end TauCeti.HomogeneousBesovSpace

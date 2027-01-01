@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.L2Multiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Distribution.TemperedDistribution.WeakLimit
 import TauCeti.Analysis.PDE.Strichartz.HomogeneousBesov
 import TauCeti.Analysis.PDE.Strichartz.HomogeneousSobolev
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
@@ -40,13 +39,12 @@ depends continuously on `b`.
 
 The partial sums of the dyadic series over `(-N, N]` converge to the realisation of `T(b) x` in the
 tempered distributions, since the blocks of `T(b) x` are `T(b) Pⱼ u`. Along a subsequence they
-converge to `U(b)` in `L^r` for almost every `b`, and limits in `L^r` are limits of distributions
-(`MeasureTheory.Lp.tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub`).
+converge to `U(b)` in `L^r` for almost every `b`, and limits in `L^r` are limits of distributions,
+so `U(b)` is the realisation
+(`TauCeti.HomogeneousBesovSpace.realizationQuotientL_fourierMultiplierCLM_mk_eq_of_tendsto`).
 
 ## Main declarations
 
-* `TauCeti.HomogeneousBesovSpace.realizationQuotientL_fourierMultiplierCLM_mk_eq_of_tendsto`: a
-  limit in `L^r` of partial sums `∑_{a < j ≤ c} T_m Pⱼ u` realises the image of the class of `u`.
 * In the `ContDiffBump` namespace, for the bump function `φ` defining the blocks:
   `exists_realizationQuotientL_fourierMultiplierCLM_eq_and_eLpNorm_le` for data in
   `\dot B^σ_{2,1}` and, for data in `\dot H^σ`,
@@ -73,28 +71,6 @@ open scoped ENNReal NNReal SchwartzMap
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
-
-namespace TauCeti.HomogeneousBesovSpace
-
-variable {φ : ContDiffBump (0 : V)} {σ : ℝ} {b : ℝ≥0∞} [Fact (1 ≤ b)] {r : ℝ≥0∞} [Fact (1 ≤ r)]
-
-/-- **A limit of the dyadic series in `L^r` is the realisation.** If the partial sums
-`∑_{a i < j ≤ c i} T_m Pⱼ u`, with `a i → -∞` and `c i → ∞`, converge in `L^r` to `U`, then `U`
-realises the image of the class of `u` under the multiplier with symbol `m`. -/
-theorem realizationQuotientL_fourierMultiplierCLM_mk_eq_of_tendsto
-    (hσ : RealizationCondition V σ 2 b) {m : Lp ℂ ∞ (volume : Measure V)}
-    {u : HomogeneousBesovSpace F φ σ 2 b} {U : Lp F r (volume : Measure V)} {ι : Type*}
-    {l : Filter ι} [l.NeBot] {a c : ι → ℤ} (ha : Tendsto a l atBot) (hc : Tendsto c l atTop)
-    (hU : Tendsto (fun i ↦ eLpNorm (⇑U -
-      ⇑(∑ j ∈ Finset.Ioc (a i) (c i), Lp.fourierMultiplierCLM F m (u.block j))) r volume) l (𝓝 0)) :
-    realizationQuotientL hσ (fourierMultiplierCLM F φ σ b m (.mk u)) = U := by
-  obtain ⟨v, hv, hvb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m u
-  rw [hv, realizationQuotientL_mk]
-  refine tendsto_nhds_unique ((tendsto_sum_realization hσ v).comp (ha.prodMk hc))
-    ((Lp.tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub hU).congr fun i ↦ ?_)
-  simp only [Function.comp_apply, Lp.toTemperedDistribution_sum, ← hvb, coe_block]
-
-end TauCeti.HomogeneousBesovSpace
 
 namespace ContDiffBump
 

@@ -78,6 +78,9 @@ function by a function of temperate growth multiplies the function pointwise
   for almost every value of the parameter.
 * `MeasureTheory.Lp.norm_toTemperedDistribution_apply_le`: Hölder's inequality
   `‖∫ φ • u‖ ≤ ‖u‖_p ‖φ‖_q` for the pairing with a Schwartz function, `q` the conjugate exponent.
+* `MeasureTheory.Lp.tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub`: functions `uᵢ ∈ Lᵖ`
+  with `‖U - uᵢ‖_r → 0` for some `U ∈ Lʳ`, where `r` may differ from `p`, converge to `U` in the
+  tempered distributions.
 * `MeasureTheory.Lp.toTemperedDistribution_eq_toTemperedDistribution_iff`,
   `MeasureTheory.Lp.toTemperedDistribution_add_toTemperedDistribution_eq_iff`: functions in `Lᵖ`
   spaces for different exponents have the same tempered distribution, or tempered distributions
@@ -293,6 +296,29 @@ theorem norm_toTemperedDistribution_apply_le {μ : Measure E} [μ.HasTemperateGr
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top
     (φ.memLp q (ENNReal.HolderConjugate.ne_zero q p) μ).eLpNorm_ne_top
     (Lp.memLp _).eLpNorm_ne_top) (TauCeti.enorm_integral_smul_le (p := q) (q := p))
+
+omit [FiniteDimensional ℝ E] in
+open Filter Topology in
+/-- **Limits in `Lʳ` of functions of `Lᵖ` are limits of distributions.** If `uᵢ ∈ Lᵖ` and `U ∈ Lʳ`
+with `‖U - uᵢ‖_r → 0`, then `uᵢ → U` in the tempered distributions, by Hölder's inequality. -/
+theorem tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub {μ : Measure E}
+    [μ.HasTemperateGrowth] {ι : Type*} {l : Filter ι} {p r : ENNReal} [Fact (1 ≤ p)]
+    [Fact (1 ≤ r)] {u : ι → Lp F p μ} {U : Lp F r μ}
+    (h : Tendsto (fun i ↦ eLpNorm (⇑U - ⇑(u i)) r μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ (u i : 𝓢'(E, F))) l (𝓝 (U : 𝓢'(E, F))) := by
+  refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 fun ψ ↦ ?_
+  have := (ENNReal.HolderConjugate.conjExponent (Fact.out : (1 : ENNReal) ≤ r)).symm
+  have hψ := ψ.memLp (ENNReal.conjExponent r) (ENNReal.HolderConjugate.ne_zero _ r) μ
+  have hlim := ENNReal.Tendsto.const_mul h (.inr hψ.eLpNorm_ne_top)
+  rw [mul_zero] at hlim
+  rw [tendsto_iff_edist_tendsto_0]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun i ↦ ?_
+  rw [edist_comm, eDist_eq_eNorm_sub, Lp.toTemperedDistribution_apply,
+    Lp.toTemperedDistribution_apply, ← integral_sub (Lp.integrable_schwartzMap_smul ψ U)
+      (Lp.integrable_schwartzMap_smul ψ (u i))]
+  simp_rw [← smul_sub]
+  exact TauCeti.enorm_integral_smul_le (p := ENNReal.conjExponent r) (q := r)
 
 /-- Two functions of `Lᵖ` and of `L^q`, for possibly different exponents, have the same tempered
 distribution exactly when they agree almost everywhere. -/

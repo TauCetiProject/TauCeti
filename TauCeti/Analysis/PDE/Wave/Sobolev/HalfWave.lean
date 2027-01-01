@@ -41,12 +41,15 @@ in particular `‖W±(t) f‖ = ‖f‖` in `\dot H^γ` (`TauCeti.HomogeneousBes
 (`TauCeti.HomogeneousBesovSpace.realizationQuotientL`). The theorems state that this distribution
 is an `L^r` function `U(t)`, and bound `‖U‖_{L^q_t L^r_x}`. For data that are `L²` functions it is
 the evolution in `L²`
-(`TauCeti.HomogeneousBesovSpace.realizationQuotientL_phasePropagator_mk_of_toDistr_eq`).
+(`TauCeti.HomogeneousBesovSpace.realizationQuotientL_halfWavePropagator_mk_of_toDistr_eq`).
 
 ## Main declarations
 
 * `TauCeti.HomogeneousBesovSpace.halfWavePropagator`: the half-wave propagator on the classes of
   `\dot B^s_{2,b}`.
+* `TauCeti.HomogeneousBesovSpace.halfWavePropagator_mk_eq_mk_iff` and
+  `TauCeti.HomogeneousBesovSpace.realizationQuotientL_halfWavePropagator_mk_of_toDistr_eq`: its
+  description by blocks, and its agreement with `TauCeti.halfWavePropagator` on `L²` functions.
 * In the `ContDiffBump` namespace, for data in `\dot H^γ`:
   `exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq` for `2 ≤ q < ∞`, its
   counterpart `exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le_sq` for `W₋`,
@@ -72,42 +75,6 @@ open scoped ENNReal NNReal SchwartzMap
 
 namespace TauCeti.HomogeneousBesovSpace
 
-section Regularity
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r b : ℝ≥0∞}
-
-/-- The regularity `γ = n / 2 - n / r - 1 / q` of a pair with `q < ∞` is below `n / 2`, so the
-classes of `\dot B^γ_{2,b}` are realised in `𝓢'_h` for every `b`. -/
-theorem realizationCondition_two_sub_sub_inv {q : ℝ≥0} (hq : q ≠ 0) :
-    RealizationCondition E ((Module.finrank ℝ E : ℝ) / 2 -
-      Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) 2 b := by
-  have hq' : 0 < (q : ℝ)⁻¹ := inv_pos.2 (by exact_mod_cast pos_iff_ne_zero.2 hq)
-  have h : 0 ≤ (Module.finrank ℝ E : ℝ) * (r⁻¹).toReal := by positivity
-  refine .inl ?_
-  rw [ENNReal.toReal_ofNat, ← div_eq_mul_inv]
-  linarith
-
-/-- The regularity `γ = n / 2 - n / r` of a pair `(∞, r)` is at most `n / 2`, so the classes of
-`\dot B^γ_{2,1}` are realised in `𝓢'_h`. -/
-theorem realizationCondition_two_sub_one :
-    RealizationCondition E ((Module.finrank ℝ E : ℝ) / 2 -
-      Module.finrank ℝ E * (r⁻¹).toReal) 2 1 :=
-  realizationCondition_two_of_le (sub_le_self _ (by positivity)) le_rfl
-
-/-- In positive dimension the regularity `γ = n / 2 - n / r` of a pair `(∞, r)` with `0 < r < ∞` is
-below `n / 2`, so the classes of `\dot B^γ_{2,b}` are realised in `𝓢'_h` for every `b`. -/
-theorem realizationCondition_two_sub [Nontrivial E] [FiniteDimensional ℝ E] (hr0 : r ≠ 0)
-    (hr : r ≠ ∞) :
-    RealizationCondition E ((Module.finrank ℝ E : ℝ) / 2 -
-      Module.finrank ℝ E * (r⁻¹).toReal) 2 b := by
-  have hn : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
-  have h := mul_pos hn (ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hr) (ENNReal.inv_ne_top.2 hr0))
-  refine .inl ?_
-  rw [ENNReal.toReal_ofNat, ← div_eq_mul_inv]
-  linarith
-
-end Regularity
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -121,6 +88,35 @@ abbrev halfWavePropagator (F : Type*) [NormedAddCommGroup F] [InnerProductSpace 
       SeparationQuotient (HomogeneousBesovSpace F φ s 2 b) :=
   phasePropagator F φ s b sqrtNegLaplacianSymbol t
 
+section halfWavePropagator
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+  {φ : ContDiffBump (0 : E)} {s : ℝ} {b : ℝ≥0∞} [Fact (1 ≤ b)]
+
+theorem halfWavePropagator_def (t : ℝ) :
+    halfWavePropagator F φ s b t = phasePropagator F φ s b sqrtNegLaplacianSymbol t :=
+  (rfl)
+
+/-- `W₊(t)` sends the class of `u` to the class of `v` exactly when the half-wave propagator of `L²`
+sends the blocks of `u` to those of `v`. -/
+theorem halfWavePropagator_mk_eq_mk_iff {t : ℝ} {u v : HomogeneousBesovSpace F φ s 2 b} :
+    halfWavePropagator F φ s b t (.mk u) = .mk v ↔
+      ∀ j, v.block j = TauCeti.halfWavePropagator F t (u.block j) := by
+  rw [halfWavePropagator_def, phasePropagator_mk_eq_mk_iff]
+
+/-- **On `L²` functions the evolution is that of `L²`.** Below the critical regularity, if
+`u ∈ \dot B^s_{2,b}` is the `L²` function `f`, then the class `W₊(t) u` is realised by the `L²`
+function `W₊(t) f`. -/
+theorem realizationQuotientL_halfWavePropagator_mk_of_toDistr_eq [Nontrivial E]
+    (hs : RealizationCondition E s 2 b) (t : ℝ) {u : HomogeneousBesovSpace F φ s 2 b}
+    {f : Lp F 2 (volume : Measure E)} (hu : u.toDistr = f) :
+    realizationQuotientL hs (halfWavePropagator F φ s b t (.mk u)) =
+      TauCeti.halfWavePropagator F t f := by
+  rw [halfWavePropagator_def, TauCeti.halfWavePropagator_def,
+    realizationQuotientL_phasePropagator_mk_of_toDistr_eq _ hs t hu]
+
+end halfWavePropagator
+
 end TauCeti.HomogeneousBesovSpace
 
 namespace ContDiffBump
@@ -129,20 +125,6 @@ open TauCeti TauCeti.HomogeneousBesovSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E)) {r : ℝ≥0∞}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A wave-admissible pair `(2, r)` with `1 ≤ r < ∞` exists only in dimension at least four. -/
-private theorem three_lt_finrank_of_waveAdmissible [Fact (1 ≤ r)]
-    (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤ ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hr_top : r ≠ ∞) : 3 < Module.finrank ℝ E := by
-  have h1 : 1 ≤ r := Fact.out
-  have hpos : 0 < (r⁻¹).toReal := ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hr_top)
-    (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le h1).ne')
-  have hle : (r⁻¹).toReal ≤ 1 := by
-    simpa using ENNReal.toReal_mono ENNReal.one_ne_top (ENNReal.inv_le_one.2 h1)
-  by_contra! h
-  have h3 : (Module.finrank ℝ E : ℝ) ≤ 3 := by exact_mod_cast h
-  nlinarith
 
 /-- Reflecting time turns a bound for a realised evolution `x(t)` into one for `x(-t)`. -/
 private theorem exists_eq_and_eLpNorm_le_neg [Fact (1 ≤ r)] {q B : ℝ≥0∞}
@@ -178,10 +160,10 @@ theorem exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq [Non
         ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) 2 2),
       ∃ U : ℝ → Lp ℂ r (volume : Measure E),
         (∀ᵐ t, realizationQuotientL
-          (realizationCondition_two_sub_sub_inv (two_pos.trans_le hq).ne')
+          (realizationCondition_sub_sub_inv_two (two_pos.trans_le hq).ne')
             (halfWavePropagator ℂ φ _ 2 t f) = U t) ∧
         eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ := by
-  simp only [HomogeneousBesovSpace.halfWavePropagator, HomogeneousBesovSpace.phasePropagator_def]
+  simp only [HomogeneousBesovSpace.phasePropagator_def]
   refine φ.exists_realizationQuotientL_fourierMultiplierCLM_eq_and_eLpNorm_le_of_le_tsum_sq_rpow
     (F := ℂ) (q := q) (r := r) (by exact_mod_cast one_le_two.trans hq) _
     (fun t ↦ (memLp_phaseSymbol sqrtNegLaplacianSymbol t).toLp _) (fun f ↦ ?_) ?_
@@ -191,8 +173,10 @@ theorem exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq [Non
   rcases hq.lt_or_eq with hq | rfl
   · exact φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_sq_rpow hq hqr hr
   · simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, div_self (two_ne_zero (α := ℝ))] at hqr ⊢
-    exact φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_sq_rpow_of_le_endpoint
-      (three_lt_finrank_of_waveAdmissible hqr hr) hqr hr
+    have hn : 3 < Module.finrank ℝ E := by
+      exact_mod_cast three_lt_of_le_endpoint_of_ne_top (Nat.one_le_cast.2 Module.finrank_pos)
+        (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ r)).ne' hr hqr
+    exact φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_sq_rpow_of_le_endpoint hn hqr hr
 
 /-- **The Strichartz estimate for the backward half-wave evolution of data in `\dot H^γ`.** Under
 the hypotheses of
@@ -207,7 +191,7 @@ theorem exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le_sq 
         ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) 2 2),
       ∃ U : ℝ → Lp ℂ r (volume : Measure E),
         (∀ᵐ t, realizationQuotientL
-          (realizationCondition_two_sub_sub_inv (two_pos.trans_le hq).ne')
+          (realizationCondition_sub_sub_inv_two (two_pos.trans_le hq).ne')
             (halfWavePropagator ℂ φ _ 2 (-t) f) = U t) ∧
         eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ := by
   obtain ⟨C, hC⟩ :=
@@ -226,10 +210,10 @@ theorem exists_continuous_realizationQuotientL_halfWavePropagator_eq_and_le_sq [
     ∃ C : ℝ≥0, ∀ f : SeparationQuotient (HomogeneousBesovSpace ℂ φ
         ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal) 2 2),
       ∃ U : ℝ → Lp ℂ r (volume : Measure E), Continuous U ∧
-        (∀ t, realizationQuotientL (realizationCondition_two_sub (two_pos.trans_le hr2).ne' hr)
+        (∀ t, realizationQuotientL (realizationCondition_sub_two (two_pos.trans_le hr2).ne' hr)
           (halfWavePropagator ℂ φ _ 2 t f) = U t) ∧
         ∀ t, ‖U t‖ₑ ≤ C * ‖f‖ₑ := by
-  simp only [HomogeneousBesovSpace.halfWavePropagator, HomogeneousBesovSpace.phasePropagator_def]
+  simp only [HomogeneousBesovSpace.phasePropagator_def]
   refine
     φ.exists_continuous_realizationQuotientL_fourierMultiplierCLM_eq_and_le_of_le_tsum_sq_rpow
       (F := ℂ) (r := r) _ (fun t ↦ (memLp_phaseSymbol sqrtNegLaplacianSymbol t).toLp _) ?_
@@ -264,10 +248,10 @@ theorem exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le [Fact (
         ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) 2 1),
       ∃ U : ℝ → Lp ℂ r (volume : Measure E),
         (∀ᵐ t, realizationQuotientL
-          (realizationCondition_two_sub_sub_inv (two_pos.trans_le hq).ne')
+          (realizationCondition_sub_sub_inv_two (two_pos.trans_le hq).ne')
             (halfWavePropagator ℂ φ _ 1 t f) = U t) ∧
         eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ := by
-  simp only [HomogeneousBesovSpace.halfWavePropagator, HomogeneousBesovSpace.phasePropagator_def]
+  simp only [HomogeneousBesovSpace.phasePropagator_def]
   refine φ.exists_realizationQuotientL_fourierMultiplierCLM_eq_and_eLpNorm_le
     (F := ℂ) (q := q) (r := r) (by exact_mod_cast one_le_two.trans hq) _
     (fun t ↦ (memLp_phaseSymbol sqrtNegLaplacianSymbol t).toLp _) (fun f ↦ ?_) ?_
@@ -294,7 +278,7 @@ theorem exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le [Fa
         ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) 2 1),
       ∃ U : ℝ → Lp ℂ r (volume : Measure E),
         (∀ᵐ t, realizationQuotientL
-          (realizationCondition_two_sub_sub_inv (two_pos.trans_le hq).ne')
+          (realizationCondition_sub_sub_inv_two (two_pos.trans_le hq).ne')
             (halfWavePropagator ℂ φ _ 1 (-t) f) = U t) ∧
         eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ := by
   obtain ⟨C, hC⟩ :=
@@ -313,10 +297,10 @@ theorem exists_continuous_realizationQuotientL_halfWavePropagator_eq_and_le [Fac
     ∃ C : ℝ≥0, ∀ f : SeparationQuotient (HomogeneousBesovSpace ℂ φ
         ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal) 2 1),
       ∃ U : ℝ → Lp ℂ r (volume : Measure E), Continuous U ∧
-        (∀ t, realizationQuotientL realizationCondition_two_sub_one
+        (∀ t, realizationQuotientL realizationCondition_sub_two_one
           (halfWavePropagator ℂ φ _ 1 t f) = U t) ∧
         ∀ t, ‖U t‖ₑ ≤ C * ‖f‖ₑ := by
-  simp only [HomogeneousBesovSpace.halfWavePropagator, HomogeneousBesovSpace.phasePropagator_def]
+  simp only [HomogeneousBesovSpace.phasePropagator_def]
   refine φ.exists_continuous_realizationQuotientL_fourierMultiplierCLM_eq_and_le (F := ℂ) (r := r) _
     (fun t ↦ (memLp_phaseSymbol sqrtNegLaplacianSymbol t).toLp _) ?_ fun j m hm f t₀ ↦ ?_
   · simpa only [← TauCeti.phasePropagator_def] using
