@@ -279,12 +279,6 @@ private theorem vacuumCartanProjection_borelAction (hβ : IsLeviCharacter h β) 
   simpa using vacuumCartanProjection_smul_smul (a := a) D hβ 1 v
 
 omit [CharZero K] in
-private theorem negativeEnvelopingHom_ι_negativeMode (n : ℕ) (x : L) :
-    negativeEnvelopingHom Φ hΦ hΦs a
-      (UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs n x)) = ι[x, -(n : ℤ) - 1] := by
-  rw [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
-
-omit [CharZero K] in
 private theorem borelAction_ι_mul_smul {n : ℕ} {x : L}
     (hx : negativeMode Φ hΦ hΦs n x ∈ borelLoops Φ hΦ hΦs h) (u) (v : V) :
     borelAction Φ hΦ hΦs a h (UniversalEnvelopingAlgebra.ι K ⟨_, hx⟩ * u) • v =
@@ -364,18 +358,6 @@ private theorem vacuumCartanProjection_smul_borelAction (hβ : IsLeviCharacter h
     vacuumCartanProjection_borelAction, map_mul, UniversalEnvelopingAlgebra.lift_ι_apply,
     loopCharacter_apply, currentValue_negativeMode]
 
-omit [CharZero K] in
-/-- Translation on the modes of index `-n - 1`. -/
-private theorem vacuumTranslation_mode_smul (x : L) (n : ℕ) (v : V) :
-    vacuumTranslation Φ hΦ hΦs a (ι[x, -(n : ℤ) - 1] • v) =
-      ι[x, -(n : ℤ) - 1] • vacuumTranslation Φ hΦ hΦs a v +
-        ((n + 1 : ℕ) : K) • ι[x, -((n + 1 : ℕ) : ℤ) - 1] • v := by
-  rw [vacuumTranslation_envelopingι_single_tmul_smul, sub_eq_add_neg, ← neg_smul,
-    show -(n : ℤ) - 1 - 1 = -((n + 1 : ℕ) : ℤ) - 1 by push_cast; ring]
-  congr 2
-  push_cast
-  ring
-
 /-- **The modes of the centralizer of `h` act by their values under the Cartan projection**:
 `p (x₋ₙ₋₁ v) = (δⁿ (β x) / n!) p v` if `[h, x] = 0`. -/
 theorem vacuumCartanProjection_smul_of_lie_eq_zero (hβ : IsLeviCharacter h β) (n : ℕ) {x : L}
@@ -450,7 +432,7 @@ theorem vacuumCartanProjection_vacuumTranslation (hβ : IsLeviCharacter h β) (v
     | mode n x hx u hu =>
       have hx := weightVectors_subset h 0 hx
       have hu' := borelAction_smul_mem (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) (h := h) u
-      rw [borelAction_ι_mul_smul, vacuumTranslation_mode_smul]
+      rw [borelAction_ι_mul_smul, vacuumTranslation_envelopingι_single_neg_sub_one_tmul_smul]
       refine ⟨add_mem (mode_smul_mem_borelVectors n hx hu.1)
         (Submodule.smul_mem _ _ (mode_smul_mem_borelVectors _ hx hu')), ?_⟩
       rw [map_add, LinearMap.map_smul, vacuumCartanProjection_smul_of_mem D hβ n hx hu.1,
@@ -459,7 +441,8 @@ theorem vacuumCartanProjection_vacuumTranslation (hβ : IsLeviCharacter h β) (v
       simp only [smul_eq_mul, Algebra.smul_def]
       ring
   | neg n j x hx v _ =>
-    simp only [vacuumTranslation_mode_smul, map_add, LinearMap.map_smul,
+    simp only [vacuumTranslation_envelopingι_single_neg_sub_one_tmul_smul, map_add,
+      LinearMap.map_smul,
       vacuumCartanProjection_smul_eq_zero_of_neg D hβ hx, smul_zero, add_zero, map_zero]
 
 /-- **The zeroth modes of the centralizer of `h` are killed by the Cartan projection.** -/

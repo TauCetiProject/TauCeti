@@ -338,14 +338,10 @@ variable {A i}
 the elements `screeningKerGen A i j`. -/
 theorem range_lift_screeningKerGen_le (hA : A i i = 2) :
     (lift (deriv k ι) (screeningKerGen A i)).range ≤ (screening A i).kerSubalgebra := by
-  rw [range_lift, Algebra.adjoin_le_iff]
-  rintro _ ⟨⟨j, n⟩, rfl⟩
-  have hstable : Set.MapsTo (deriv k ι) (screening A i).kerSubalgebra
-      (screening A i).kerSubalgebra := fun _ ↦ deriv_mem_kerSubalgebra_screening
-  refine hstable.iterate n ?_
+  refine (range_lift_le_iff _ _ fun _ ↦ deriv_mem_kerSubalgebra_screening).2 fun j ↦ ?_
   have h2 : 2 * (C ⅟2 : DifferentialPolynomial k ι) = 1 := two_mul_map_invOf_two C
   have hX : screening A i (X (i, 0)) = 2 := by rw [screening_X_zero, hA, map_ofNat]
-  rw [SetLike.mem_coe, Derivation.mem_kerSubalgebra]
+  rw [Derivation.mem_kerSubalgebra]
   rcases eq_or_ne j i with rfl | hj
   · have hX1 : screening A j (X (j, 1)) = X (j, 0) * 2 := by
       rw [← deriv_X (j, 0), screening_deriv, hX, chargeDeriv_apply]

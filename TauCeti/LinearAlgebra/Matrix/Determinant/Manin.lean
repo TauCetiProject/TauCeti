@@ -83,7 +83,8 @@ theorem columnDet_permute' (hM : M.IsManin) (e : Perm (Fin n)) :
   cases n with
   | zero => simp [Subsingleton.elim e 1]
   | succ n =>
-    simpa using apply_comp_eq_sign_smul_of_comp_swap (f := fun v ↦ (M.submatrix id v).columnDet)
+    simpa using TauCeti.apply_comp_eq_sign_smul_of_comp_swap
+      (f := fun v ↦ (M.submatrix id v).columnDet)
       (fun v i ↦ by simpa using (hM.submatrix id v).columnDet_submatrix_swap i) e id
 
 /-- The column determinant of a submatrix of a Manin matrix vanishes whenever its column index map
@@ -94,7 +95,8 @@ theorem columnDet_submatrix_eq_zero_of_not_injective {m k : Type*} {M : Matrix m
   cases n with
   | zero => exact absurd (Function.injective_of_subsingleton s) hs
   | succ n =>
-    refine apply_eq_zero_of_not_injective (f := fun v ↦ (M.submatrix a v).columnDet)
+    refine TauCeti.apply_eq_zero_of_not_injective_of_comp_swap
+      (f := fun v ↦ (M.submatrix a v).columnDet)
       (fun v i ↦ by simpa using (hM.submatrix a v).columnDet_submatrix_swap i) (fun v i hv ↦ ?_) hs
     refine (columnDet_eq_zsmul_of_adjacent _ (M.submatrix a v) 0 (i := i.castSucc) (j := i.succ)
       (by simp) (fun _ _ _ _ ↦ rfl) fun r s _ ↦ ?_).trans (zero_smul _ _)

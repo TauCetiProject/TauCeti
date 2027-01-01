@@ -29,8 +29,9 @@ two adjacent arguments agree, then it vanishes whenever two arguments agree.
 
 * `Equiv.Perm.mclosure_swap_adjacent`: the transpositions of `⟨i, _⟩` and `⟨i + 1, _⟩` for
   `i : Fin (n - 1)` generate the permutations of `Fin n` as a monoid.
-* `Equiv.Perm.apply_comp_eq_sign_smul_of_comp_swap`, `Equiv.Perm.apply_eq_zero_of_not_injective`:
-  functions that are alternating in adjacent arguments are alternating.
+* `TauCeti.apply_comp_eq_sign_smul_of_comp_swap`,
+  `TauCeti.apply_eq_zero_of_not_injective_of_comp_swap`: functions that are alternating in
+  adjacent arguments are alternating.
 -/
 
 public section
@@ -49,6 +50,12 @@ theorem mclosure_swap_adjacent (n : ℕ) :
     -- `i.castSucc` and `i.succ`, so this is Mathlib's generation by adjacent transpositions.
     exact mclosure_swap_castSucc_succ m
 
+end Equiv.Perm
+
+namespace TauCeti
+
+open Equiv Equiv.Perm
+
 variable {α N : Type*} [AddCommGroup N] {n : ℕ} {f : (Fin (n + 1) → α) → N}
 
 /-- A function of `n + 1` arguments that changes sign whenever two adjacent arguments are exchanged
@@ -66,7 +73,7 @@ theorem apply_comp_eq_sign_smul_of_comp_swap
 
 /-- A function of `n + 1` arguments that changes sign whenever two adjacent arguments are exchanged,
 and that vanishes when two adjacent arguments agree, vanishes when any two arguments agree. -/
-theorem apply_eq_zero_of_not_injective
+theorem apply_eq_zero_of_not_injective_of_comp_swap
     (hf : ∀ v (i : Fin n), f (v ∘ swap i.castSucc i.succ) = -f v)
     (hf₀ : ∀ v (i : Fin n), v i.castSucc = v i.succ → f v = 0) {v : Fin (n + 1) → α}
     (hv : ¬ Function.Injective v) : f v = 0 := by
@@ -81,4 +88,4 @@ theorem apply_eq_zero_of_not_injective
   have h := hf₀ (v ∘ e) 0 (by simpa [h₀, h₁] using hij)
   rwa [apply_comp_eq_sign_smul_of_comp_swap hf, smul_eq_zero_iff_eq] at h
 
-end Equiv.Perm
+end TauCeti

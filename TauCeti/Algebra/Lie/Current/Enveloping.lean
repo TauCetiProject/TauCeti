@@ -439,6 +439,15 @@ theorem negativeEnvelopingHom_ι_negativeSingle {m : ℤ} (hm : m < 0) (x : L) :
   rw [negativeEnvelopingHom_ι, coe_negativeSingle_apply, ofTwoCocycle.proj_apply,
     Equiv.symm_apply_apply]
 
+variable {Φ hΦ hΦs a} in
+/-- `negativeEnvelopingHom` sends the generator of `negativeMode Φ hΦ hΦs n x` to the mode
+generator `x ⊗ t⁻ⁿ⁻¹`. -/
+theorem negativeEnvelopingHom_ι_negativeMode (n : ℕ) (x : L) :
+    negativeEnvelopingHom Φ hΦ hΦs a
+        (UniversalEnvelopingAlgebra.ι R (negativeMode Φ hΦ hΦs n x)) =
+      envelopingι c a (HahnSeries.single (-(n : ℤ) - 1) (1 : R) ⊗ₜ[R] x) := by
+  rw [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+
 end Negative
 
 section Field

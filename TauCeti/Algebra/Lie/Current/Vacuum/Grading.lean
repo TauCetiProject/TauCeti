@@ -184,7 +184,7 @@ theorem mem_vacuumDegreePiece_one_iff (v : VacuumModule Φ hΦ hΦs a) :
       (_root_.UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs 0 x)) =
         ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
           (HahnSeries.single (-1) (1 : K) ⊗ₜ[K] x) • vacuum Φ hΦ hΦs a := by
-    rw [vacuumPBWEquiv_apply, negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+    rw [vacuumPBWEquiv_apply, negativeEnvelopingHom_ι_negativeMode]
     simp
   constructor
   · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
@@ -220,7 +220,7 @@ private theorem negativeEnvelopingHom_prod_smul_mem_eigenspace
       obtain ⟨x, rfl⟩ := hy
       have h := ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator x (-(n : ℤ) - 1) ih
       rw [ncoeff_currentField, envelopingAction_apply] at h
-      rw [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+      rw [negativeEnvelopingHom_ι_negativeMode]
       convert h using 2
       push_cast
       ring

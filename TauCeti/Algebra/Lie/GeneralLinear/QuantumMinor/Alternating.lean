@@ -243,7 +243,8 @@ theorem quantumMinor_eq_zero_of_not_injective_right (E : Matrix ι ι A)
   cases n with
   | zero => exact absurd (Function.injective_of_subsingleton b) h
   | succ n =>
-    exact apply_eq_zero_of_not_injective (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i)
+    exact apply_eq_zero_of_not_injective_of_comp_swap
+      (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i)
       (fun b i hb ↦ quantumMinor_eq_zero_of_adjacent_eq E hE u a b i hb) h
 
 end Alternation

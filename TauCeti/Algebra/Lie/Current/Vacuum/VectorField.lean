@@ -265,6 +265,22 @@ theorem vacuumTranslation_envelopingι_single_tmul_smul (x : L) (n : ℤ)
   simpa only [ncoeff_currentField, envelopingAction_apply] using
     vacuumTranslation_ncoeff_currentField_apply x n v
 
+/-- Translation of a vector `x₋ₙ₋₁ v`, for a natural number `n`:
+`T(x₋ₙ₋₁ v) = x₋ₙ₋₁ T(v) + (n + 1) x₋ₙ₋₂ v`. -/
+theorem vacuumTranslation_envelopingι_single_neg_sub_one_tmul_smul (x : L) (n : ℕ)
+    (v : VacuumModule Φ hΦ hΦs a) :
+    vacuumTranslation Φ hΦ hΦs a
+        (envelopingι c a (HahnSeries.single (-(n : ℤ) - 1) (1 : R) ⊗ₜ[R] x) • v) =
+      envelopingι c a (HahnSeries.single (-(n : ℤ) - 1) (1 : R) ⊗ₜ[R] x) •
+          vacuumTranslation Φ hΦ hΦs a v +
+        ((n + 1 : ℕ) : R) •
+          envelopingι c a (HahnSeries.single (-((n + 1 : ℕ) : ℤ) - 1) (1 : R) ⊗ₜ[R] x) • v := by
+  rw [vacuumTranslation_envelopingι_single_tmul_smul, sub_eq_add_neg, ← neg_smul,
+    show -(n : ℤ) - 1 - 1 = -((n + 1 : ℕ) : ℤ) - 1 by push_cast; ring]
+  congr 2
+  push_cast
+  ring
+
 /-- **The translation property of the generating states**: `T^k x₋₁|0⟩ = k! x₋ₖ₋₁|0⟩`, over any
 commutative ring `R`. When `R` is a `ℚ`-algebra, dividing by `k!` shows that the vector
 `J^x(z)|0⟩ = ∑ₖ x₋ₖ₋₁|0⟩ zᵏ` is `e^{zT} x₋₁|0⟩`. -/
