@@ -166,6 +166,17 @@ theorem Iso.exists_smul_hom_eq_of_surjective {R : Type*} [CommSemiring R] [Linea
   exact ⟨r, by simpa only [Linear.smul_comp, Category.id_comp, Category.assoc, i.inv_hom_id,
     Category.comp_id] using congrArg (· ≫ i.hom) hr⟩
 
+/-- If all endomorphisms of `Y` are scalar, every morphism from an isomorphic object `X` to `Y`
+is a unique scalar multiple of the chosen isomorphism: `a ↦ a • i.hom` is bijective. -/
+theorem Iso.bijective_smul_hom {R : Type*} [CommSemiring R] [Linear R C] {X Y : C} (i : X ≅ Y)
+    (hY : Function.Bijective (algebraMap R (End Y))) :
+    Function.Bijective fun a : R ↦ a • i.hom := by
+  -- `a ↦ a • 𝟙 Y ↦ i.hom ≫ a • 𝟙 Y` composes three bijections.
+  convert (Linear.homCongr R i.symm (Iso.refl Y)).bijective.comp
+    ((End.linearEquiv (R := R)).bijective.comp hY) using 1
+  ext a
+  simp [Linear.homCongr_apply, End.algebraMap_asHom]
+
 variable {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
 
 /-- The inverse of multiplication by a scalar `r` commutes with every morphism. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 public import TauCeti.CategoryTheory.Dagger.UnitaryDual
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.FrobeniusSchur.Simple
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.SelfDuality
 
 /-!
@@ -23,6 +24,11 @@ the isomorphism by the sign. We use the pivotal structure of a unitary dual func
 following D. Penneys, *Unitary dual functors for unitary multitensor categories*.
 When the category is linear over a field and tensoring is linear in both variables,
 an object with scalar endomorphisms thus admits a sign for every unitary self-duality.
+That sign is the second Frobenius–Schur indicator `ν₂(X)` of the pivotal structure of the
+unitary dual functor, so it does not depend on the chosen unitary self-duality: through
+`Hom(𝟙, X ⊗ X) ≅ Hom(Xᘁ, X)`, a line, the indicator is the trace of pivotal transposition,
+which multiplies the inverse of the self-duality by its sign. The indicator is that of
+S.-H. Ng and P. Schauenburg, *Higher Frobenius–Schur indicators for pivotal categories*.
 We use the convention of the zigzag equation, opposite to the sign parameter in
 S. Neshveyev and L. Tuset, *Compact Quantum Groups and Their Representation Categories*,
 §2.5.
@@ -154,5 +160,37 @@ theorem exists_isSignedSelfDuality_of_surjective {k : Type*} [Field k] [Linear k
   exact ⟨s, (r.isSignedSelfDuality_iff_transpose hr).2 hs⟩
 
 end Sign
+
+section FrobeniusSchur
+
+variable [RigidCategory C] [IsUnitaryDualFunctor C] {X : C}
+
+attribute [local instance] pivotalCategoryOfUnitaryDual
+
+/-- For a unitary dual functor, the sign of a unitary self-duality of an object whose
+endomorphisms are the scalars is the second Frobenius–Schur indicator of that object, for the
+pivotal structure of the unitary dual functor. -/
+theorem IsSignedSelfDuality.frobeniusSchurIndicator_two_eq {k : Type*} [CommRing k] [Linear k C]
+    [MonoidalLinear k C] {r : X ≅ Xᘁ} {s : ℤˣ} (h : r.IsSignedSelfDuality s) (hr : IsUnitary r.hom)
+    (hX : Function.Bijective (algebraMap k (End X))) :
+    frobeniusSchurIndicator k X 2 = s := by
+  refine r.frobeniusSchurIndicator_two_eq_of_pivotalTranspose ?_ hX
+  rw [pivotalIsoApp_pivotalCategoryOfUnitaryDual, Int.cast_smul_eq_zsmul]
+  exact (r.isSignedSelfDuality_iff_transpose hr).mp h
+
+/-- For a unitary dual functor, a unitary self-duality of an object whose endomorphisms are
+the scalars has sign `s` exactly when the second Frobenius–Schur indicator of the object is `s`. -/
+theorem isSignedSelfDuality_iff_frobeniusSchurIndicator_two_eq {k : Type*} [CommRing k] [Linear k C]
+    [MonoidalLinear k C] (r : X ≅ Xᘁ) (hr : IsUnitary r.hom)
+    (hX : Function.Bijective (algebraMap k (End X))) {s : ℤˣ} :
+    r.IsSignedSelfDuality s ↔ frobeniusSchurIndicator k X 2 = s := by
+  refine ⟨fun h ↦ h.frobeniusSchurIndicator_two_eq hr hX, fun h ↦ ?_⟩
+  -- Transposition multiplies `r` by some scalar `c`, which is then the indicator.
+  obtain ⟨c, hc⟩ := r.exists_smul_hom_eq_of_surjective hX.2 ((pivotalIsoApp X).hom ≫ r.homᘁ)
+  rw [r.frobeniusSchurIndicator_two_eq_of_pivotalTranspose hc.symm hX] at h
+  rw [r.isSignedSelfDuality_iff_transpose hr, ← pivotalIsoApp_pivotalCategoryOfUnitaryDual,
+    ← hc, h, Int.cast_smul_eq_zsmul]
+
+end FrobeniusSchur
 
 end CategoryTheory.Iso
