@@ -25,7 +25,8 @@ connected, this gives `T' = T`.
 
 The dimension of the space of fixed vectors does not change under extension of the field, so `T` is
 maximal on every geometric fibre, and it is a `TauCeti.SplitMaximalTorus`. The criterion does not
-assume that `G` is reductive or connected. For a reductive group the converse holds, see
+assume that `G` is reductive or connected. For a reductive group over a field of characteristic zero
+the converse holds, see
 `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector`.
 
 ## Main declarations

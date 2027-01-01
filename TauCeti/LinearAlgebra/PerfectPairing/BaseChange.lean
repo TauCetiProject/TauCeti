@@ -221,6 +221,14 @@ theorem baseChangeRightEquiv_apply [p.IsPerfPair] [Projective R N] [Module.Finit
     p.baseChangeRightEquiv S t x = p.baseChangePairing S (1 ⊗ₜ x) t := by
   simp [baseChangeRightEquiv]
 
+/-- The element of `S ⊗[R] N` that represents a linear map `f : M →ₗ[R] S` pairs with `1 ⊗ x` to
+`f x`. -/
+@[simp]
+theorem baseChangePairing_baseChangeRightEquiv_symm_apply [p.IsPerfPair] [Projective R N]
+    [Module.Finite R N] (f : M →ₗ[R] S) (x : M) :
+    p.baseChangePairing S (1 ⊗ₜ x) ((p.baseChangeRightEquiv S).symm f) = f x := by
+  rw [← baseChangeRightEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- For a bilinear form, the extended pairing is the base change of the form. -/
 theorem BilinForm.baseChange_eq_baseChangePairing (B : LinearMap.BilinForm R M) :
     B.baseChange S = B.baseChangePairing S := by

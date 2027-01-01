@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Lie.Matrix
 public import TauCeti.Algebra.Lie.Chevalley.Basic
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
-import Mathlib.Algebra.Lie.DirectSum
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -256,9 +255,10 @@ theorem exists_injective_matrix :
     (HighestWeightModule.finiteDimensional_iff b c K).mpr (ht j.property)
   have hle (j : t) (x : X) : (cartanWeightSpace c K (V j) x).map (DirectSum.lof K t V j) ≤
       cartanWeightSpace c K (⨁ j, V j) x := by
-    -- The linear map of the morphism `DirectSum.lieModuleOf` is `DirectSum.lof` by definition.
-    exact Submodule.map_le_iff_le_comap.mpr
-      (cartanWeightSpace_le_comap c (DirectSum.lieModuleOf K t A₀ V j) x)
+    rw [Submodule.map_le_iff_le_comap]
+    intro m hm
+    rw [Submodule.mem_comap, DirectSum.lof_eq_of, ← DirectSum.lieModuleOf_apply K t A₀ V]
+    exact cartanWeightSpace_le_comap c (DirectSum.lieModuleOf K t A₀ V j) x hm
   -- `DirectSum.lof` is `DFinsupp.lsingle` by definition.
   have hlof : ⨆ j, LinearMap.range (DirectSum.lof K t V j) = ⊤ := DFinsupp.iSup_range_lsingle
   -- The direct sum of the modules `V(λ)` has a basis of weight vectors.
@@ -272,9 +272,12 @@ theorem exists_injective_matrix :
   let f : A₀ →ₗ⁅K⁆ Matrix (Fin n) (Fin n) K :=
     (LinearMap.toMatrixAlgEquiv B).toLieEquiv.toLieHom.comp (toEnd K A₀ (⨁ j, V j))
   have hf (y : Y) : f (1 ⊗ₜ cartan c y) =
-      Matrix.diagonal fun a ↦ (P.toLinearMap (wt a) y : K) :=
-    (LinearMap.toMatrixAlgEquiv_eq_toMatrix B _).trans <|
-      (B.toMatrix_eq_diagonal_iff B _ _).mpr fun a ↦ (mem_cartanWeightSpace_iff c).mp (hB a) y
+      Matrix.diagonal fun a ↦ (P.toLinearMap (wt a) y : K) := by
+    rw [LieHom.comp_apply, LieEquiv.coe_toLieHom, AlgEquiv.toLieEquiv_apply,
+      LinearMap.toMatrixAlgEquiv_eq_toMatrix, B.toMatrix_eq_diagonal_iff]
+    intro a
+    rw [LieModule.toEnd_apply_apply]
+    exact (mem_cartanWeightSpace_iff c).mp (hB a) y
   have hspan : Submodule.span ℤ (Set.range wt) = ⊤ := by
     refine top_unique (htop.ge.trans (Submodule.span_mono fun x hx ↦ hwt x fun hbot ↦ ?_))
     have h := hle ⟨x, hx⟩ x (Submodule.mem_map_of_mem

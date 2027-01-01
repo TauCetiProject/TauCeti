@@ -36,6 +36,8 @@ finite-dimensional over a field of characteristic zero, it then has a basis of w
 * `RootPairing.ChevalleyLieAlgebra.tmul_root_lie_mem_cartanWeightSpace`: root vectors shift the
   weights.
 * `RootPairing.ChevalleyLieAlgebra.iSupIndep_cartanWeightSpace`: the weight spaces are independent.
+* `RootPairing.ChevalleyLieAlgebra.lie_mem_iSup_cartanWeightSpace`: the sum of the weight spaces is
+  stable under the Chevalley Lie algebra.
 * `RootPairing.ChevalleyLieAlgebra.iSup_cartanWeightSpace_eq_top`: an irreducible module with a
   nonzero weight vector is the sum of its weight spaces.
 * `RootPairing.ChevalleyLieAlgebra.exists_basis_mem_cartanWeightSpace`: a basis of weight vectors.
@@ -102,7 +104,7 @@ theorem iSupIndep_cartanWeightSpace [IsDomain K] [CharZero K] [IsTorsionFree K M
         (LinearMap.ext fun y ↦ Int.cast_injective (α := K) (congrFun h y))
 
 /-- The sum of the Cartan weight spaces is stable under the Chevalley Lie algebra. -/
-private theorem lie_mem_iSup_cartanWeightSpace (z : A₀) {m : M}
+theorem lie_mem_iSup_cartanWeightSpace (z : A₀) {m : M}
     (hm : m ∈ ⨆ x, cartanWeightSpace c K M x) : ⁅z, m⁆ ∈ ⨆ x, cartanWeightSpace c K M x := by
   induction hm using Submodule.iSup_induction' with
   | mem x m hm =>

@@ -123,7 +123,9 @@ private theorem exists_conjugatesBy_reflection {f : A₀ →ₗ⁅k⁆ Matrix (F
     DiagonalizableGroup.conjugatesBy_diagonalCoordinateMap _ fun a a' h ↦ ?_⟩
   · rwa [← GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff, MulEquiv.apply_symm_apply]
   · rw [MulEquiv.apply_symm_apply] at h
-    exact congrArg Multiplicative.ofAdd (reflection_eq_of_weylUnit_apply_ne_zero hf h)
+    rw [MulEquiv.coe_toMonoidHom, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulEquiv_apply, ← Multiplicative.ofAdd_smul,
+      RootPairing.Equiv.reflection_smul, reflection_eq_of_weylUnit_apply_ne_zero hf h]
 
 omit [CharZero k] in
 /-- The Lie algebra of the diagonal torus with weights `x_a` is contained in the image of the
