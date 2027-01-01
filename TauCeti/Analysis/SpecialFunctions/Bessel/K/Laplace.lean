@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
@@ -95,5 +96,78 @@ theorem besselK_eq_integral_one_add_div {ν z : ℂ} (hν : -(1 / 2) < ν.re) (h
       ofReal_exp, ofReal_neg]
     linear_combination (-(((x : ℂ) / 2) ^ (-ν) / 2 * (2 ^ (1 - 2 * ν) * √π *
       (x : ℂ) ^ (ν - 1 / 2)) * cexp (-x) / Gamma (ν + 1 / 2) * L x)) * hcancel
+
+/-- For a positive argument and `Re t > -1`, the exp-weighted modified Bessel function
+of order `t + 1/2` has a Laplace integral with kernel
+`u^t (1 + u)^t exp(-2x(1 + u))` on the positive half-line. -/
+theorem besselK_mul_exp_neg_eq_integral {t : ℂ} {x : ℝ} (ht : -1 < t.re) (hx : 0 < x) :
+    besselK (t + 1 / 2) x * exp (-(x : ℂ)) =
+      (Real.sqrt Real.pi : ℂ) * (2 * (x : ℂ)) ^ (t + 1 / 2) / Gamma (t + 1) *
+        ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ t * (1 + (u : ℂ)) ^ t *
+          exp (-(2 * (x : ℂ) * (1 + (u : ℂ)))) := by
+  let c : ℝ := 2 * x
+  have hc : 0 < c := by dsimp [c]; positivity
+  have hcn : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
+  have hcast : (c : ℂ) = 2 * (x : ℂ) := by simp [c]
+  have ht' : -(1 / 2) < (t + 1 / 2).re := by simp; linarith
+  have hexp : t + 1 / 2 - 1 / 2 = t := by ring
+  have harg : t + 1 / 2 + 1 / 2 = t + 1 := by ring
+  let g (v : ℝ) : ℂ :=
+    (Real.exp (-v) : ℂ) * (v : ℂ) ^ t * (1 + (v : ℂ) / c) ^ t
+  let k (u : ℝ) : ℂ := (u : ℂ) ^ t * (1 + (u : ℂ)) ^ t * exp (-((c : ℂ) * u))
+  -- First change variables in the Laplace integral and pull out the power of the rate.
+  have gScale : (∫ v in Ioi (0 : ℝ), g v) = (c : ℂ) * ((c : ℂ) ^ t *
+      ∫ u in Ioi (0 : ℝ), k u) := by
+    have h := integral_comp_mul_left_Ioi' g 0 hc
+    rw [mul_zero, real_smul] at h
+    have hgk : (∫ u in Ioi (0 : ℝ), g (c * u)) =
+        ∫ u in Ioi (0 : ℝ), (c : ℂ) ^ t * k u := by
+      refine setIntegral_congr_fun (measurableSet_Ioi (a := (0 : ℝ))) fun u _ ↦ ?_
+      have hdiv : ((c * u : ℝ) : ℂ) / c = (u : ℂ) := by
+        push_cast
+        field_simp
+      dsimp [g, k]
+      rw [hdiv, ofReal_exp, ofReal_neg, ofReal_mul, ofReal_mul_cpow hc.le]
+      ring
+    rw [← h, hgk, integral_const_mul]
+  -- Combine the Jacobian with the half-power in the Laplace prefactor.
+  have hhalf : ((Real.pi : ℂ) / (c : ℂ)) ^ (1 / 2 : ℂ) * (c : ℂ) ^ (1 / 2 : ℂ) =
+      (Real.sqrt Real.pi : ℂ) := by
+    rw [← ofReal_div, ← ofReal_mul_cpow (div_nonneg Real.pi_pos.le hc.le), ← ofReal_mul,
+      div_mul_cancel₀ _ hc.ne', Real.sqrt_eq_rpow]
+    simpa using (ofReal_cpow Real.pi_pos.le (1 / 2 : ℝ)).symm
+  have hsplit : (c : ℂ) * (c : ℂ) ^ t =
+      (c : ℂ) ^ (1 / 2 : ℂ) * (c : ℂ) ^ (t + 1 / 2) := by
+    calc
+      _ = (c : ℂ) ^ (1 + t) := by rw [cpow_add _ _ hcn, cpow_one]
+      _ = _ := by rw [← cpow_add _ _ hcn]; congr 1; ring
+  have hfactor : ((Real.pi : ℂ) / (c : ℂ)) ^ (1 / 2 : ℂ) * ((c : ℂ) * (c : ℂ) ^ t) =
+      (Real.sqrt Real.pi : ℂ) * (c : ℂ) ^ (t + 1 / 2) := by
+    rw [hsplit, ← mul_assoc, hhalf]
+  -- The two exterior exponentials shift the rate inside the integral.
+  have hkernel : exp (-(x : ℂ)) * exp (-(x : ℂ)) * (∫ u in Ioi (0 : ℝ), k u) =
+      ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ t * (1 + (u : ℂ)) ^ t *
+        exp (-((c : ℂ) * (1 + (u : ℂ)))) := by
+    rw [← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
+    have h : exp (-(x : ℂ)) * exp (-(x : ℂ)) * exp (-((c : ℂ) * u)) =
+        exp (-((c : ℂ) * (1 + (u : ℂ)))) := by
+      rw [← exp_add, ← exp_add, hcast]
+      congr 1
+      ring
+    rw [← h]
+    dsimp [k]
+    ring
+  rw [besselK_eq_integral_one_add_div ht' (ofReal_mem_slitPlane.mpr hx), hexp, harg, ← hcast]
+  calc
+    _ = ((Real.pi : ℂ) / (c : ℂ)) ^ (1 / 2 : ℂ) * (exp (-(x : ℂ)) / Gamma (t + 1)) *
+        (∫ v in Ioi (0 : ℝ), g v) * exp (-(x : ℂ)) := by
+      dsimp [g]
+      ring
+    _ = (((Real.pi : ℂ) / (c : ℂ)) ^ (1 / 2 : ℂ) * ((c : ℂ) * (c : ℂ) ^ t)) / Gamma (t + 1) *
+        (exp (-(x : ℂ)) * exp (-(x : ℂ)) * (∫ u in Ioi (0 : ℝ), k u)) := by
+      rw [gScale]
+      ring
+    _ = _ := by rw [hfactor, hkernel]
 
 end Complex
