@@ -113,11 +113,10 @@ theorem transfer_fixingSubgroup_artinMap (M : IntermediateField K (AlgebraicClos
         (M.coe_absoluteGaloisGroupEquivFixingSubgroup_apply g).symm
   -- Instance search does not find the finite index of `M.fixingSubgroup` for the group structure
   -- of `Field.absoluteGaloisGroup K`, which agrees with that of `Gal(AlgebraicClosure K/K)` only
-  -- after unfolding `Field.absoluteGaloisGroup`, so it is passed explicitly.
-  have : Subgroup.FiniteIndex (G := Field.absoluteGaloisGroup K) M.fixingSubgroup :=
+  -- after unfolding `Field.absoluteGaloisGroup`, so it is provided as a local instance stated for
+  -- that group structure (the `show` makes the subgroup carry it).
+  have : (show Subgroup (Field.absoluteGaloisGroup K) from M.fixingSubgroup).FiniteIndex :=
     inferInstanceAs M.fixingSubgroup.FiniteIndex
-  have h := @transfer_artinMap _ _ _ _ _ M _ _ _ _ _ _ ι _ this hU M.fixingSubgroup_isOpen x
-  rw [he] at h
-  exact h
+  exact he ▸ transfer_artinMap M ι hU M.fixingSubgroup_isOpen x
 
 end TauCeti.ClassFieldTheory
