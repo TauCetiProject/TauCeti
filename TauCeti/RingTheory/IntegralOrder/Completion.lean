@@ -17,9 +17,11 @@ Let `A` be a Dedekind domain with fraction field `F`, and for a height-one prime
 `𝒪_v` be the ring of integers of the completion `F_v`. The completion of an `A`-order `Λ` in an
 `F`-algebra `E` is `Λ_v = 𝒪_v Λ` in `E_v = 𝒪_v ⊗[A] E`, which is canonically `F_v ⊗[F] E`.
 
-Maximality is a local property: `Λ` is a maximal order if and only if no finitely generated
-`𝒪_v`-subalgebra of `E_v` properly contains `Λ_v`, for every `v`. Read in an `F_v`-algebra
-isomorphic to `E_v`, this says that the completion of `Λ` is a maximal `𝒪_v`-order.
+Maximality is a local property: `Λ` is a maximal order if and only if, for every `v`, no
+`𝒪_v`-subalgebra of `E_v` that is finitely generated as an `𝒪_v`-module properly contains `Λ_v`.
+Read in an `F_v`-algebra isomorphic to `E_v`, this says that the completion of `Λ` is a maximal
+`𝒪_v`-order. Finite generation as an algebra would not be enough: for the maximal order `ℤ` of `ℚ`,
+the finitely generated `ℤ_p`-algebra `ℚ_p = ℤ_p[1/p]` properly contains the completion `ℤ_p`.
 
 If `E` is commutative and admits an `A`-order, the image of the integral closure in the completed
 algebra generates the local integral closure over the completed integers. This identifies the
@@ -27,15 +29,17 @@ reference lattice for testing local maximality, including at split primes.
 
 Both results rest on the approximation theorem
 `TauCeti.exists_sub_tmul_mem_baseChange_and_forall_ne`, which reduces a comparison at one place to a
-global element lying in the given order everywhere else. An `𝒪_v`-subalgebra `Γ ⊇ Λ_v` is the
-completion of the global order of the elements lying in `Γ` at `v` and in `Λ_w` at `w ≠ v`. For the
-integral closure, the local monic relation bounds the powers of the global element needed at the
-remaining place, and adding just these powers to the order bounds all powers globally.
+global element lying in the given order everywhere else. An `𝒪_v`-subalgebra `Γ ⊇ Λ_v` that is
+finitely generated as an `𝒪_v`-module is the completion of the global order of the elements lying in
+`Γ` at `v` and in `Λ_w` at `w ≠ v`. For the integral closure, the local monic relation bounds the
+powers of the global element needed at the remaining place, and adding just these powers to the
+order bounds all powers globally.
 
 ## Main results
 
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_forall_maximal_baseChange`: an order is maximal exactly
-  when all its completions are maximal among the finitely generated `𝒪_v`-subalgebras.
+  when all its completions are maximal among the `𝒪_v`-subalgebras that are finitely generated as
+  `𝒪_v`-modules.
 * `TauCeti.IntegralOrder.IsOrder.map_baseChange`: the completion of an order, read in an
   `F_v`-algebra isomorphic to `E_v`, is an `𝒪_v`-order, and
   `TauCeti.IntegralOrder.maximal_baseChange_iff_isMaximalOrder_map`: the local condition of the
@@ -161,7 +165,8 @@ private theorem mem_glueAt {v : HeightOneSpectrum A}
 
 variable [Algebra F E] [IsScalarTower A F E]
 
-/-- Gluing a finitely generated overring of a completion of an order gives an order. -/
+/-- Gluing an `𝒪_v`-subalgebra that contains the completion of an order and is finitely generated as
+an `𝒪_v`-module gives an order. -/
 private theorem isOrder_glueAt (hΛ : IsOrder F Λ) {v : HeightOneSpectrum A}
     {Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E)}
     (hle : Λ.baseChange (v.adicCompletionIntegers F) ≤ Γ) (hΓ : (Subalgebra.toSubmodule Γ).FG) :
@@ -211,7 +216,7 @@ end Glue
 
 variable [Algebra F E] [IsScalarTower A F E]
 
-/-- The completion of an order is finitely generated. -/
+/-- The completion of an order is finitely generated as an `𝒪_v`-module. -/
 private theorem fg_toSubmodule_baseChange (hΛ : IsOrder F Λ) (v : HeightOneSpectrum A) :
     (Subalgebra.toSubmodule (Λ.baseChange (v.adicCompletionIntegers F))).FG := by
   obtain ⟨s, hs⟩ := (isOrder_iff_isFullLattice.1 hΛ).fg
@@ -219,8 +224,8 @@ private theorem fg_toSubmodule_baseChange (hΛ : IsOrder F Λ) (v : HeightOneSpe
   exact fg_span (s.finite_toSet.image _)
 
 /-- **Maximality is a local property.** An `A`-order `Λ` in `E` is maximal if and only if, at every
-height-one prime `v` of `A`, its completion is maximal among the finitely generated
-`𝒪_v`-subalgebras of `𝒪_v ⊗[A] E`. -/
+height-one prime `v` of `A`, its completion is maximal among the `𝒪_v`-subalgebras of
+`𝒪_v ⊗[A] E` that are finitely generated as `𝒪_v`-modules. -/
 theorem isMaximalOrder_iff_forall_maximal_baseChange (hΛ : IsOrder F Λ) :
     IsMaximalOrder F Λ ↔ ∀ v : HeightOneSpectrum A,
       Maximal (fun Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E) ↦
@@ -275,9 +280,9 @@ theorem IsOrder.map_baseChange (hΛ : IsOrder F Λ)
     rw [algebraMap_smul, ← map_smul, algebraMap_smul]
     exact Subalgebra.mem_map.2 ⟨_, haz, rfl⟩
 
-/-- The completion of an order is maximal among the finitely generated `𝒪_v`-subalgebras of
-`𝒪_v ⊗[A] E` exactly when, read in an `F_v`-algebra `E'` isomorphic to `𝒪_v ⊗[A] E`, it is a maximal
-`𝒪_v`-order. -/
+/-- The completion of an order is maximal among the `𝒪_v`-subalgebras of `𝒪_v ⊗[A] E` that are
+finitely generated as `𝒪_v`-modules exactly when, read in an `F_v`-algebra `E'` isomorphic to
+`𝒪_v ⊗[A] E`, it is a maximal `𝒪_v`-order. -/
 theorem maximal_baseChange_iff_isMaximalOrder_map (hΛ : IsOrder F Λ)
     (e : v.adicCompletionIntegers F ⊗[A] E ≃ₐ[v.adicCompletionIntegers F] E') :
     Maximal (fun Γ : Subalgebra (v.adicCompletionIntegers F) (v.adicCompletionIntegers F ⊗[A] E) ↦
@@ -286,7 +291,7 @@ theorem maximal_baseChange_iff_isMaximalOrder_map (hΛ : IsOrder F Λ)
         (e : v.adicCompletionIntegers F ⊗[A] E →ₐ[v.adicCompletionIntegers F] E')) := by
   refine ⟨fun h ↦ ⟨hΛ.map_baseChange e, fun Γ hΓ hle y hy ↦ ?_⟩,
     fun h ↦ ⟨fg_toSubmodule_baseChange hΛ v, fun Γ hΓ hle x hx ↦ ?_⟩⟩
-  · -- the preimage of `Γ` is finitely generated
+  · -- the preimage of `Γ` is finitely generated as an `𝒪_v`-module
     have hcomap : Γ.comap (e : v.adicCompletionIntegers F ⊗[A] E →ₐ[_] E') ≤
         Λ.baseChange (v.adicCompletionIntegers F) := by
       refine h.2 ?_ (Subalgebra.map_le.1 hle)
