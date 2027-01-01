@@ -26,6 +26,8 @@ rectangles.
   interior.
 * `Complex.mem_rectangle_iff`: membership in a rectangle given by its lower left and upper right
   corners.
+* `Complex.rectangle_subset_rectangle`: a rectangle contains every rectangle whose two opposite
+  corners it contains.
 * `Complex.mem_Ioo_reProdIm_of_mem_rectangle`: a point of the rectangle off its frontier lies in
   the open rectangle.
 * `Complex.notMem_frontier_rectangle_of_mem_Ioo`: conversely, a point of the open rectangle is
@@ -120,6 +122,11 @@ theorem interior_rectangle_nonempty (hre : z.re ≠ w.re) (him : z.im ≠ w.im) 
 theorem mem_rectangle_iff (hre : z.re ≤ w.re) (him : z.im ≤ w.im) {s : ℂ} :
     s ∈ Rectangle z w ↔ (z.re ≤ s.re ∧ s.re ≤ w.re) ∧ (z.im ≤ s.im ∧ s.im ≤ w.im) := by
   rw [Rectangle, mem_reProdIm, uIcc_of_le hre, uIcc_of_le him, mem_Icc, mem_Icc]
+
+/-- A closed rectangle contains the rectangle with opposite corners at any two of its points. -/
+theorem rectangle_subset_rectangle {u v : ℂ} (hu : u ∈ Rectangle z w) (hv : v ∈ Rectangle z w) :
+    Rectangle u v ⊆ Rectangle z w :=
+  fun _ hs ↦ ⟨uIcc_subset_uIcc hu.1 hv.1 hs.1, uIcc_subset_uIcc hu.2 hv.2 hs.2⟩
 
 /-- A point of the closed rectangle that is not on its frontier lies in the open rectangle. -/
 theorem mem_Ioo_reProdIm_of_mem_rectangle (hre : z.re ≤ w.re) (him : z.im ≤ w.im)

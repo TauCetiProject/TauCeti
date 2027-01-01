@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.HasPrimitives
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Analysis.Complex.HasPrimitives.Basic
+import TauCeti.Analysis.Complex.Rectangle
 
 /-!
 # Painlevé removability across a line
@@ -82,26 +84,6 @@ private lemma boundaryIntegral_eq_zero_off_axis
   exact ⟨hsub (Complex.mem_reProdIm.mpr ⟨uIoo_subset_uIcc_self hp.1, uIoo_subset_uIcc_self hp.2⟩),
     fun h0 => haxis (h0 ▸ hp.2)⟩
 
-/-- The integral of `F` along a vertical edge of the rectangle — the edge with fixed real part `a`
-— splits at the real axis: the interval integral over `[[z.im, w.im]]` equals the sum of the
-integrals over `z.im → 0` and `0 → w.im`, whenever `F` is continuous on a domain `Ω` containing the
-rectangle and `0` lies in the imaginary range `[[z.im, w.im]]`. This is the edge-splitting step
-used to recombine the two halves of a straddling rectangle. -/
-private lemma vertical_edge_split_at_zero
-    (hcont : ContinuousOn F Ω) {z w : ℂ} (hsub : Complex.Rectangle z w ⊆ Ω)
-    (h0mem : (0 : ℝ) ∈ [[z.im, w.im]]) {a : ℝ} (ha : a ∈ [[z.re, w.re]]) :
-    (∫ y : ℝ in z.im..w.im, F (↑a + ↑y * I)) =
-      (∫ y : ℝ in z.im..(0 : ℝ), F (↑a + ↑y * I)) +
-        ∫ y : ℝ in (0 : ℝ)..w.im, F (↑a + ↑y * I) := by
-  -- `F` is continuous along the edge, hence interval-integrable on the parts below and above `0`.
-  have contV : ContinuousOn (fun t : ℝ => F (↑a + ↑t * I)) [[z.im, w.im]] :=
-    hcont.comp (by fun_prop) fun t ht => hsub (by
-      rw [Complex.Rectangle, Complex.mem_reProdIm]
-      exact ⟨by simpa using ha, by simpa using ht⟩)
-  refine (integral_add_adjacent_intervals ?_ ?_).symm
-  · exact (contV.mono (uIcc_subset_uIcc left_mem_uIcc h0mem)).intervalIntegrable
-  · exact (contV.mono (uIcc_subset_uIcc h0mem right_mem_uIcc)).intervalIntegrable
-
 /-- A rectangle that *straddles* the real axis — `0` lies strictly inside its imaginary range — has
 a vanishing boundary integral: split it at the axis into a lower and an upper half, each an
 axis-bounded rectangle handled by `boundaryIntegral_eq_zero_off_axis`, and recombine, the shared
@@ -114,21 +96,14 @@ private lemma boundaryIntegral_eq_zero_of_straddling
         I • (∫ y : ℝ in z.im..w.im, F (z.re + y * I))) = 0 := by
   have h0mem : (0 : ℝ) ∈ [[z.im, w.im]] := uIoo_subset_uIcc_self hstr
   -- The lower half `[z, ↑w.re]` and the upper half `[↑z.re, w]`, each bounded by the axis.
-  have R1 := boundaryIntegral_eq_zero_off_axis hcont hdiff (z := z) (w := w.re)
-    (fun p hp => hsub <| by
-      simp only [Complex.Rectangle, Complex.mem_reProdIm, Complex.ofReal_re,
-        Complex.ofReal_im] at hp ⊢
-      exact ⟨hp.1, uIcc_subset_uIcc left_mem_uIcc h0mem hp.2⟩) (by simp)
-  have R2 := boundaryIntegral_eq_zero_off_axis hcont hdiff (z := z.re) (w := w)
-    (fun p hp => hsub <| by
-      simp only [Complex.Rectangle, Complex.mem_reProdIm, Complex.ofReal_re,
-        Complex.ofReal_im] at hp ⊢
-      exact ⟨hp.1, uIcc_subset_uIcc h0mem right_mem_uIcc hp.2⟩) (by simp)
-  simp only [Complex.ofReal_re, Complex.ofReal_im] at R1 R2
-  -- Split each vertical edge at the axis into its part below and its part above.
-  rw [vertical_edge_split_at_zero hcont hsub h0mem right_mem_uIcc,
-    vertical_edge_split_at_zero hcont hsub h0mem left_mem_uIcc, smul_add, smul_add]
-  linear_combination (norm := module) R1 + R2
+  have hlow : Rectangle z ⟨w.re, 0⟩ ⊆ Rectangle z w :=
+    rectangle_subset_rectangle ⟨left_mem_uIcc, left_mem_uIcc⟩ ⟨right_mem_uIcc, h0mem⟩
+  have hup : Rectangle ⟨z.re, 0⟩ w ⊆ Rectangle z w :=
+    rectangle_subset_rectangle ⟨left_mem_uIcc, h0mem⟩ ⟨right_mem_uIcc, right_mem_uIcc⟩
+  have R1 := boundaryIntegral_eq_zero_off_axis hcont hdiff (hlow.trans hsub) (by simp)
+  have R2 := boundaryIntegral_eq_zero_off_axis hcont hdiff (hup.trans hsub) (by simp)
+  rw [← wedgeIntegral_add_wedgeIntegral_eq] at R1 R2 ⊢
+  rw [(hcont.mono hsub).wedgeIntegral_add_wedgeIntegral_eq_add_im h0mem, R1, R2, add_zero]
 
 variable [CompleteSpace E]
 

@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.BoundedVariation.Coarea
@@ -22,6 +21,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -245,14 +245,9 @@ of the perimeter turns upper semicontinuity of the parallel perimeters at `0` in
 private theorem tendsto_perimeter_cthickening {K : Set E} (hK : IsCompact K)
     (hlim : limsup (fun t => perimeter μ ⊤ (cthickening t K)) (𝓝[>] 0) ≤ perimeter μ ⊤ K) :
     Tendsto (fun t => perimeter μ ⊤ (cthickening t K)) (𝓝[>] 0) (𝓝 (perimeter μ ⊤ K)) := by
-  have hshell : Tendsto (fun t => μ (cthickening t K \ K)) (𝓝[>] 0) (𝓝 0) := by
-    have h : Tendsto (fun t => μ (cthickening t K) - μ K) (𝓝[>] 0) (𝓝 (μ K - μ K)) :=
-      ENNReal.Tendsto.sub ((tendsto_measure_cthickening_of_isCompact hK).mono_left
-        nhdsWithin_le_nhds) tendsto_const_nhds (Or.inr hK.measure_lt_top.ne)
-    rw [tsub_self] at h
-    refine h.congr fun t => ?_
-    rw [measure_sdiff (self_subset_cthickening K) hK.isClosed.measurableSet.nullMeasurableSet
-      hK.measure_lt_top.ne]
+  have hshell : Tendsto (fun t => μ (cthickening t K \ K)) (𝓝[>] 0) (𝓝 0) :=
+    (hK.isClosed.tendsto_measure_cthickening_sdiff
+      ⟨1, one_pos, hK.cthickening.measure_lt_top.ne⟩).mono_left nhdsWithin_le_nhds
   refine tendsto_of_le_liminf_of_limsup_le ?_ hlim
   refine perimeter_le_liminf (Eventually.of_forall fun t =>
     isClosed_cthickening.measurableSet.nullMeasurableSet)
