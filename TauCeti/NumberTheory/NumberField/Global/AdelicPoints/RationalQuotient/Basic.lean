@@ -33,13 +33,13 @@ multiplication, and right translation by `g` is the action of `MulOpposite.op g`
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_isFundamentalDomain_range_diagonal`,
+* `MeasureTheory.Measure.exists_isFundamentalDomain_range_adelicPointsDiagonal`,
   `MeasureTheory.Measure.exists_isFundamentalDomain_rationalSubgroupOfNormOne`: Borel fundamental
   domains for `G(K)` on `G(𝔸_K)` and on `G(𝔸_K)^1`.
-* `MeasureTheory.Measure.smulInvariantMeasure_range_diagonal`,
+* `MeasureTheory.Measure.smulInvariantMeasure_range_adelicPointsDiagonal`,
   `MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne`: right Haar measures on
   `G(𝔸_K)` and on `G(𝔸_K)^1` are invariant under left multiplication by `G(K)`.
-* `MeasureTheory.Measure.exists_unique_quotientMeasure_range_diagonal`,
+* `MeasureTheory.Measure.exists_unique_quotientMeasure_range_adelicPointsDiagonal`,
   `MeasureTheory.Measure.exists_unique_quotientMeasure_rationalSubgroupOfNormOne`: existence and
   uniqueness of the invariant measures on `G(K)\G(𝔸_K)` and `G(K)\G(𝔸_K)^1` that satisfy the
   unfolding formula.
@@ -66,7 +66,7 @@ variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
 
 /-- **A fundamental domain for the rational points.** The action of `G(K)` on `G(𝔸_K)` by left
 multiplication has a Borel fundamental domain, for every measure on `G(𝔸_K)`. -/
-theorem _root_.MeasureTheory.Measure.exists_isFundamentalDomain_range_diagonal
+theorem _root_.MeasureTheory.Measure.exists_isFundamentalDomain_range_adelicPointsDiagonal
     [MeasurableSpace (AdelicPoints (𝓞 K) K H)] [OpensMeasurableSpace (AdelicPoints (𝓞 K) K H)]
     (μ : Measure (AdelicPoints (𝓞 K) K H)) :
     ∃ D, MeasurableSet D ∧ IsFundamentalDomain (diagonal (𝓞 K) K H).range D μ :=
@@ -95,13 +95,14 @@ variable [MeasurableSpace (AdelicPoints (𝓞 K) K H)] [BorelSpace (AdelicPoints
 
 /-- A right Haar measure on `G(𝔸_K)` is invariant under left multiplication by `G(K)`, whether or
 not `G(𝔸_K)` is unimodular. -/
-instance _root_.MeasureTheory.Measure.smulInvariantMeasure_range_diagonal :
+instance _root_.MeasureTheory.Measure.smulInvariantMeasure_range_adelicPointsDiagonal :
     SMulInvariantMeasure (diagonal (𝓞 K) K H).range (AdelicPoints (𝓞 K) K H) μ :=
   Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter range_diagonal_le_ker_modularCharacter μ
 
 /-- The quotient measure on `G(K)\G(𝔸_K)` of a right Haar measure on `G(𝔸_K)` is invariant under
 right translation. -/
-instance _root_.MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure_range_diagonal :
+instance
+    _root_.MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure_range_adelicPointsDiagonal :
     SMulInvariantMeasure (AdelicPoints (𝓞 K) K H)ᵐᵒᵖ
       (orbitRel.Quotient (diagonal (𝓞 K) K H).range (AdelicPoints (𝓞 K) K H))
       ((count : Measure (diagonal (𝓞 K) K H).range).quotientMeasure μ) :=
@@ -111,7 +112,7 @@ instance _root_.MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure_range
 field `K` and a right Haar measure `μ` on `G(𝔸_K)`. There is exactly one right invariant measure `ρ`
 on `G(K)\G(𝔸_K)`, finite on compact sets, with `∫ f dμ = ∫_{G(K)\G(𝔸_K)} ∑_{γ ∈ G(K)} f(γ g) dρ` for
 every compactly supported continuous `f`. The proof takes `ρ = Measure.count.quotientMeasure μ`. -/
-theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_range_diagonal :
+theorem _root_.MeasureTheory.Measure.exists_unique_quotientMeasure_range_adelicPointsDiagonal :
     ∃! ρ : Measure (orbitRel.Quotient (diagonal (𝓞 K) K H).range (AdelicPoints (𝓞 K) K H)),
       IsFiniteMeasureOnCompacts ρ ∧
       SMulInvariantMeasure (AdelicPoints (𝓞 K) K H)ᵐᵒᵖ

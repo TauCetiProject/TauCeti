@@ -45,7 +45,7 @@ example [MeasurableSpace (AdelicPoints (𝓞 K) K K)] (μ : Measure (AdelicPoint
 open SymmetricAlgebra in
 /-- **A fundamental domain for the additive group.** The points of `𝔾ₐ(𝔸_K)` with coordinate in the
 fundamental domain `F × ∏_v 𝒪_v` of `K` in `𝔸_K` are a fundamental domain for `𝔾ₐ(K)`. -/
-theorem _root_.MeasureTheory.Measure.isFundamentalDomain_range_diagonal_additiveGroup
+theorem _root_.MeasureTheory.Measure.isFundamentalDomain_range_adelicPointsDiagonal_additiveGroup
     [MeasurableSpace (AdelicPoints (𝓞 K) K (SymmetricAlgebra K K))]
     [OpensMeasurableSpace (AdelicPoints (𝓞 K) K (SymmetricAlgebra K K))]
     (μ : Measure (AdelicPoints (𝓞 K) K (SymmetricAlgebra K K))) :
