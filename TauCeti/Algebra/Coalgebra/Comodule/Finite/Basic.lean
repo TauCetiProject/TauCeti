@@ -25,10 +25,8 @@ this identification as a linear equivalence over a commutative semiring.
 ## Main definitions
 
 * `TauCeti.ComoduleCat.isFG`: the finite-generation object property on `ComoduleCat`.
-* `TauCeti.ComoduleCat.isFG_isClosedUnderIsomorphisms`: finite generation is invariant under
-  comodule isomorphisms.
 * `TauCeti.ComoduleCat.isFG_isStableUnderRetracts`: retracts of finitely generated comodules are
-  finitely generated.
+  finitely generated, so the property is also invariant under isomorphisms.
 * `TauCeti.FGComoduleCat`: finitely generated right comodules as a full subcategory.
 * `TauCeti.FGComoduleCat.incl`: the inclusion into all comodules.
 * `TauCeti.FGComoduleCat.homLinearEquiv`: the linear identification with ambient morphisms.
@@ -87,16 +85,8 @@ theorem isFG_iff (M : ComoduleCat.{u, v, w} R C) :
     isFG (R := R) (C := C) M ↔ Module.Finite R M :=
   Iff.rfl
 
-/-- Finite generation of a comodule is preserved by comodule isomorphisms. -/
-noncomputable instance isFG_isClosedUnderIsomorphisms :
-    (isFG (R := R) (C := C) :
-      ObjectProperty (ComoduleCat.{u, v, w} R C)).IsClosedUnderIsomorphisms where
-  of_iso {M N} e h := by
-    rw [isFG_iff] at h ⊢
-    let _ : Module.Finite R M := h
-    exact Module.Finite.equiv (isoToLinearEquiv (R := R) (C := C) e)
-
-/-- A retract of a finitely generated comodule is finitely generated. -/
+/-- A retract of a finitely generated comodule is finitely generated. In particular, finite
+generation is preserved by isomorphisms of comodules. -/
 instance isFG_isStableUnderRetracts :
     (isFG (R := R) (C := C) :
       ObjectProperty (ComoduleCat.{u, v, w} R C)).IsStableUnderRetracts where

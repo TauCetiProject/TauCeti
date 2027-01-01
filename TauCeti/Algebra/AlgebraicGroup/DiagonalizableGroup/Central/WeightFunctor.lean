@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 public import TauCeti.CategoryTheory.Center.Decomposition
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Projection
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.Idempotents
@@ -25,9 +26,8 @@ form an idempotent in the center of the category of finitely generated comodules
 The images of this idempotent form the functor `V ↦ V_x`. Since `V_x` is a direct summand of the
 comodule `V`, naturally in `V`, the functor preserves exact sequences, and also linearly split ones,
 and the matrix coefficients of `V_x` are matrix coefficients of `V`. The comodule `V` is the direct
-sum of finitely many of the `V_x`. No flatness of `C` is needed. If `C` is flat, the weight spaces
-of all comodules, finitely generated or not, are subcomodules:
-`TauCeti.DiagonalizableGroup.weightSubcomodule`.
+sum of finitely many of the `V_x`. No flatness of `C` is needed. For a comodule which need not be
+finitely generated, the projection is `TauCeti.DiagonalizableGroup.weightProjHom`.
 
 ## Main definitions
 
@@ -73,42 +73,14 @@ variable (π : C →ₗc[R] MonoidAlgebra R X)
     TensorProduct.comm R (MonoidAlgebra R X) C
       (TensorProduct.map π.toLinearMap LinearMap.id (Coalgebra.comul c))) (x : X)
 
-include hπ in
-/-- The two contractions of the comultiplication with the coefficient of `π` at `x` agree. -/
-private theorem lid_rTensor_comp_comul_monoidCoeff :
-    (TensorProduct.lid R C).toLinearMap ∘ₗ
-        (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap).rTensor C ∘ₗ Coalgebra.comul =
-      LinearMap.tensorComponent (M := C) (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap) ∘ₗ
-        Coalgebra.comul := by
-  have h (t : C ⊗[R] C) : LinearMap.tensorComponent (Comodule.monoidCoeff R X x)
-      (TensorProduct.comm R (MonoidAlgebra R X) C (TensorProduct.map π.toLinearMap .id t)) =
-        TensorProduct.lid R C ((Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap).rTensor C t) := by
-    induction t using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul c d => simp
-  refine LinearMap.ext fun c ↦ ((h _).symm.trans (congrArg _ (hπ c).symm)).trans ?_
-  exact LinearMap.tensorComponent_map _ _ _ _
-
 /-- **The projections onto the vectors of weight `x`**, as an element of the center of the category
-of finitely generated comodules. They commute with the coaction because `π` restricts the
-comultiplication symmetrically. -/
+of finitely generated comodules. -/
 noncomputable def centralWeightProj : CatCenter (FGComoduleCat.{u, v, w} R C) :=
   .of
-    { app V := ofHom
-        { toLinearMap :=
-            Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x)))
-          map_coact := by
-            have h : Comodule.convolutionAction (M := V)
-                (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) =
-                  Comodule.coactComponent (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap) :=
-              LinearMap.ext fun v ↦ by
-                simp [Comodule.convolutionAction_apply, Comodule.coactComponent_apply]
-            have hc := (LinearMap.coactComponentEndOfCentral (M := V) _
-              (lid_rTensor_comp_comul_monoidCoeff π hπ x)).map_coact
-            rwa [LinearMap.coactComponentEndOfCentral_toLinearMap, ← h] at hc }
+    { app V := ofHom (weightProjHom V π hπ x)
       naturality _ _ f := ConcreteCategory.hom_ext _ _ fun v ↦
-        (f.hom.map_convolutionAction
-          (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v).symm }
+        (weightProjHom_apply x (f v)).trans <| (f.hom.map_convolutionAction _ v).symm.trans
+          (congrArg f (weightProjHom_apply x v)).symm }
 
 variable {π hπ x} {V W Z : FGComoduleCat.{u, v, w} R C}
 
@@ -116,7 +88,7 @@ variable {π hπ x} {V W Z : FGComoduleCat.{u, v, w} R C}
 @[simp]
 theorem centralWeightProj_app_apply (v : V) : (centralWeightProj π hπ x).app V v =
     Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v :=
-  (rfl)
+  weightProjHom_apply x v
 
 variable (π hπ) in
 /-- The projections onto the vectors of the different weights are orthogonal idempotents. -/

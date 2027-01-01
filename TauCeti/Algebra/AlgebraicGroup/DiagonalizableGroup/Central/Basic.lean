@@ -39,6 +39,8 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
 
 * `BialgHom.map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot`: a central
   diagonalizable subgroup restricts the comultiplication symmetrically.
+* `TauCeti.DiagonalizableGroup.weightProjHom`: the projection onto a weight space of a central
+  diagonalizable subgroup is a morphism of comodules.
 * `TauCeti.DiagonalizableGroup.weightSubcomodule`: the weight spaces of a central diagonalizable
   subgroup are subcomodules, and the representation is their internal direct sum
   (`TauCeti.DiagonalizableGroup.isInternal_weightSubcomodule`).
@@ -96,106 +98,87 @@ end BialgHom
 
 namespace TauCeti.DiagonalizableGroup
 
-variable {R C X : Type*} [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R C]
-variable (V : Type*) [AddCommGroup V] [Module R V] [Comodule R C V]
+variable {R C X : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V]
 
-/-- If `π` restricts the comultiplication symmetrically, the coaction of an `x`-weight vector
-satisfies the `x`-weight equation in its first tensor factor. -/
-private theorem rTensor_comp_coact_of_mem_weightSpace (π : C →ₗc[R] MonoidAlgebra R X)
+/-- If `π` restricts the comultiplication symmetrically, the two contractions of the
+comultiplication with the coefficient of `π` at `x` agree. This is the hypothesis of
+`LinearMap.coactComponentEndOfCentral`. -/
+private theorem lid_rTensor_comp_comul_monoidCoeff (π : C →ₗc[R] MonoidAlgebra R X)
     (hπ : ∀ c : C, TensorProduct.map LinearMap.id π.toLinearMap (Coalgebra.comul c) =
       TensorProduct.comm R (MonoidAlgebra R X) C
         (TensorProduct.map π.toLinearMap LinearMap.id (Coalgebra.comul c)))
-    {x : X} {v : V} (hv : v ∈ weightSpace V π x) :
-    (TensorProduct.map LinearMap.id π.toLinearMap ∘ₗ
-        Comodule.coact (R := R) (C := C) (M := V)).rTensor C
-        (Comodule.coact (R := R) (C := C) (M := V) v) =
-      ((TensorProduct.mk R V (MonoidAlgebra R X)).flip (MonoidAlgebra.single x 1)).rTensor C
-        (Comodule.coact (R := R) (C := C) (M := V) v) := by
-  rw [mem_weightSpace] at hv
-  set ρ := Comodule.coact (R := R) (C := C) (M := V)
-  set P := π.toLinearMap
-  set s : MonoidAlgebra R X := MonoidAlgebra.single x 1
-  have hcomul (c : C) : TensorProduct.map P LinearMap.id (Coalgebra.comul c) =
-      TensorProduct.comm R C (MonoidAlgebra R X)
-        (TensorProduct.map LinearMap.id P (Coalgebra.comul c)) := by
-    rw [hπ c, TensorProduct.comm_comm]
-  -- Coassociativity turns the left-hand side into `ρ v ⊗ s` with its last two factors swapped.
-  have hcoassoc : ρ.rTensor C (ρ v) =
-      (TensorProduct.assoc R V C C).symm (Coalgebra.comul.lTensor V (ρ v)) :=
-    (Comodule.coassoc_symm_apply v).symm
-  have hassoc : (TensorProduct.map LinearMap.id P).lTensor V (Coalgebra.comul.lTensor V (ρ v)) =
-      TensorProduct.assoc R V C (MonoidAlgebra R X) (ρ v ⊗ₜ s) := by
-    rw [← Comodule.coassoc_apply, ← LinearMap.rTensor_tmul (M := MonoidAlgebra R X) ρ, ← hv]
-    generalize ρ v = t
+    (x : X) :
+    (TensorProduct.lid R C).toLinearMap ∘ₗ
+        (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap).rTensor C ∘ₗ Coalgebra.comul =
+      LinearMap.tensorComponent (M := C) (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap) ∘ₗ
+        Coalgebra.comul := by
+  have h (t : C ⊗[R] C) : LinearMap.tensorComponent (Comodule.monoidCoeff R X x)
+      (TensorProduct.comm R (MonoidAlgebra R X) C (TensorProduct.map π.toLinearMap .id t)) =
+        TensorProduct.lid R C ((Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap).rTensor C t) := by
     induction t using TensorProduct.inductionOn with
     | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul w c =>
-      simp only [LinearMap.rTensor_tmul, TensorProduct.map_tmul, LinearMap.id_apply]
-      induction ρ w using TensorProduct.inductionOn with
-      | add y z hy hz => simp only [TensorProduct.add_tmul, map_add, hy, hz]
-      | tmul u d => simp
-  have hswap : TensorProduct.map LinearMap.id (TensorProduct.map P LinearMap.id)
-      (Coalgebra.comul.lTensor V (ρ v)) =
-      (TensorProduct.comm R C (MonoidAlgebra R X)).toLinearMap.lTensor V
-        ((TensorProduct.map LinearMap.id P).lTensor V (Coalgebra.comul.lTensor V (ρ v))) := by
-    generalize ρ v = t
-    induction t using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul w c => simp [hcomul]
-  have hsymm (t : V ⊗[R] (C ⊗[R] C)) :
-      (TensorProduct.map LinearMap.id P).rTensor C ((TensorProduct.assoc R V C C).symm t) =
-        (TensorProduct.assoc R V (MonoidAlgebra R X) C).symm
-          (TensorProduct.map LinearMap.id (TensorProduct.map P LinearMap.id) t) := by
-    rw [LinearMap.rTensor_def]
-    exact TensorProduct.map_map_assoc_symm _ _ _ t
-  rw [LinearMap.rTensor_comp_apply, hcoassoc, hsymm, hswap, hassoc]
-  generalize ρ v = t
-  induction t using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [TensorProduct.add_tmul, map_add, hy, hz]
-  | tmul w c => simp [s]
+    | tmul c d => simp
+  refine LinearMap.ext fun c ↦ ((h _).symm.trans (congrArg _ (hπ c).symm)).trans ?_
+  exact LinearMap.tensorComponent_map _ _ _ _
 
-variable [Module.Flat R C]
+/-- **The projection onto the vectors of weight `x` is an endomorphism of the representation**, if
+the diagonalizable subgroup is central, that is, if `π : C → R[X]` restricts the comultiplication
+symmetrically. -/
+noncomputable def weightProjHom (π : C →ₗc[R] MonoidAlgebra R X)
+    (hπ : ∀ c : C, TensorProduct.map LinearMap.id π.toLinearMap (Coalgebra.comul c) =
+      TensorProduct.comm R (MonoidAlgebra R X) C
+        (TensorProduct.map π.toLinearMap LinearMap.id (Coalgebra.comul c)))
+    (x : X) : Comodule.Hom R C V V :=
+  LinearMap.coactComponentEndOfCentral (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap)
+    (lid_rTensor_comp_comul_monoidCoeff π hπ x)
 
 /-- **The weight spaces of a central diagonalizable subgroup are subrepresentations.** If a
-coalgebra morphism `π : C → R[X]` restricts the comultiplication of a flat coalgebra `C`
-symmetrically, then each weight space of a right `C`-comodule `V` is a subcomodule. For a closed
-diagonalizable subgroup `D(X)` of an affine group `G`, the hypothesis says that `D(X)` is
-central (`BialgHom.map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot`), and the
-conclusion that `G` preserves the decomposition of every representation into `D(X)`-weight
-spaces. -/
+coalgebra morphism `π : C → R[X]` restricts the comultiplication of `C` symmetrically, then each
+weight space of a right `C`-comodule `V` is a subcomodule, as the image of the endomorphism
+`TauCeti.DiagonalizableGroup.weightProjHom`. For a closed diagonalizable subgroup `D(X)` of an
+affine group `G`, the hypothesis says that `D(X)` is central
+(`BialgHom.map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot`), and the conclusion that `G`
+preserves the decomposition of every representation into `D(X)`-weight spaces. -/
 noncomputable def weightSubcomodule (π : C →ₗc[R] MonoidAlgebra R X)
     (hπ : ∀ c : C, TensorProduct.map LinearMap.id π.toLinearMap (Coalgebra.comul c) =
       TensorProduct.comm R (MonoidAlgebra R X) C
         (TensorProduct.map π.toLinearMap LinearMap.id (Coalgebra.comul c)))
     (x : X) : Subcomodule R C V :=
-  Subcomodule.ofSubmodule (weightSpace V π x) fun v hv ↦ by
-    let f : V →ₗ[R] V ⊗[R] MonoidAlgebra R X :=
-      TensorProduct.map LinearMap.id π.toLinearMap ∘ₗ Comodule.coact (R := R) (C := C) (M := V) -
-        (TensorProduct.mk R V (MonoidAlgebra R X)).flip (MonoidAlgebra.single x 1)
-    have hker : weightSpace V π x = LinearMap.ker f := by
-      ext w
-      simp [f, mem_weightSpace, sub_eq_zero]
-    rw [hker]
-    exact (Module.Flat.rTensor_exact C (LinearMap.exact_subtype_ker_map f) _).mp (by
-      rw [LinearMap.rTensor_sub, LinearMap.sub_apply,
-        rTensor_comp_coact_of_mem_weightSpace V π hπ hv, sub_self])
+  (weightProjHom V π hπ x).range
 
 variable {V} {π : C →ₗc[R] MonoidAlgebra R X}
   {hπ : ∀ c : C, TensorProduct.map LinearMap.id π.toLinearMap (Coalgebra.comul c) =
     TensorProduct.comm R (MonoidAlgebra R X) C
       (TensorProduct.map π.toLinearMap LinearMap.id (Coalgebra.comul c))}
 
+/-- The underlying linear map of `weightProjHom` is the action of the coefficient at `x`. -/
+@[simp]
+theorem weightProjHom_toLinearMap (x : X) :
+    (weightProjHom V π hπ x).toLinearMap =
+      Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) := by
+  refine LinearMap.ext fun v ↦ ?_
+  simp [weightProjHom, Comodule.convolutionAction_apply, Comodule.coactComponent_apply]
+
+/-- The projection onto the vectors of weight `x` is the action of the coefficient at `x`. -/
+@[simp]
+theorem weightProjHom_apply (x : X) (v : V) :
+    weightProjHom V π hπ x v =
+      Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v :=
+  LinearMap.congr_fun (weightProjHom_toLinearMap x) v
+
 /-- The underlying submodule of a weight subcomodule is the weight space. -/
 @[simp]
 theorem weightSubcomodule_toSubmodule (x : X) :
-    (weightSubcomodule V π hπ x).toSubmodule = weightSpace V π x :=
-  (rfl)
+    (weightSubcomodule V π hπ x).toSubmodule = weightSpace V π x := by
+  rw [weightSubcomodule, Comodule.Hom.range_toSubmodule, weightProjHom_toLinearMap,
+    range_convolutionAction_convPrecomp_monoidCoeff]
 
 /-- Membership in a weight subcomodule is membership in the corresponding weight space. -/
 @[simp]
 theorem mem_weightSubcomodule {x : X} {v : V} :
-    v ∈ weightSubcomodule V π hπ x ↔ v ∈ weightSpace V π x :=
-  (Iff.rfl)
+    v ∈ weightSubcomodule V π hπ x ↔ v ∈ weightSpace V π x := by
+  rw [← Subcomodule.mem_toSubmodule, weightSubcomodule_toSubmodule]
 
 /-- **A representation is the internal direct sum of the weight subrepresentations of a central
 diagonalizable subgroup.** -/
@@ -221,7 +204,7 @@ theorem exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot
     {V : Type*} [AddCommMonoid V] [Module k V] [Comodule k H V] {x : X}
     (hx : weightSpace V π.toCoalgHom x ≠ ⊥) :
     ∃ n, 0 < n ∧ ∃ g : GroupLike k H, π g = MonoidAlgebra.single (x ^ n) 1 := by
-  -- the weight subcomodule is built from a difference of coactions, so `V` is made a group
+  -- Mathlib states for additive groups that a vector space has a basis
   let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp hx
   obtain ⟨N, hNQ, hN, hvN⟩ := Subcomodule.exists_finite_le_of_mem (R := k) (C := H)
@@ -274,7 +257,7 @@ theorem exists_mapGroupLike_eq_pow {C : Type*} [CommRing C] [HopfAlgebra k C] {f
 `D(X)` is central in `G`, a simple representation of `G` is equal to one of its weight spaces for
 `D(X)`. -/
 theorem exists_weightSpace_eq_top (π : H →ₐc[k] MonoidAlgebra k X)
-    (hπ : centralizerHopfIdeal π = ⊥) (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V]
+    (hπ : centralizerHopfIdeal π = ⊥) (V : Type*) [AddCommMonoid V] [Module k V] [Comodule k H V]
     [IsSimpleOrder (Subcomodule k H V)] : ∃ x, weightSpace V π.toCoalgHom x = ⊤ := by
   have := Comodule.nontrivial_of_isSimpleOrder k H V
   obtain ⟨x, hx⟩ := exists_weightSpace_ne_bot V π.toCoalgHom
