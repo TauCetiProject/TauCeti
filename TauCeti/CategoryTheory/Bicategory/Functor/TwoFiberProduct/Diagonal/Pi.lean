@@ -38,7 +38,7 @@ The relative diagonal of a single morphism is treated in
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app`: its components are equivalences
   when `(p, q)` is an equivalence on fibres.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app_of_section`: they are equivalences
-  for `p = q = 𝟙` when `α` and `β` are sections of a morphism to a discrete-valued pseudofunctor.
+  for `p = q = 𝟙` when `α` and `β` are sections of a morphism to a pseudofunctor with thin fibres.
 -/
 
 public section
@@ -245,21 +245,30 @@ instance isEquivalence_ofPiDiagonal_app
     ((ofPiDiagonal α β p q).app X).toFunctor.IsEquivalence where
 
 /-- **The 2-fibre product of two sections is a base change of the diagonal.** Let `x` and
-`y : S ⟶ H` be sections of a morphism `r : H ⟶ S` to a pseudofunctor with discrete fibres. Then the
-comparison `S ×_{H × H} H ⟶ S ×_{x, H, y} S` from the base change of the diagonal of `H` along
-`(x, y) : S ⟶ H × H` is an equivalence on every fibre. -/
+`y : S ⟶ H` be sections of a morphism `r : H ⟶ S`. If the fibre of `S` over `X` is thin, then the
+component over `X` of the comparison `S ×_{H × H} H ⟶ S ×_{x, H, y} S` from the base change of the
+diagonal of `H` along `(x, y) : S ⟶ H × H` is an equivalence. -/
 theorem isEquivalence_ofPiDiagonal_app_of_section
-    {S : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} [∀ X, IsDiscrete (S.obj X)]
-    {x y : S ⟶ H} {r : H ⟶ S} (e : x ≫ r ≅ 𝟙 S) (e' : y ≫ r ≅ 𝟙 S) (X : LocallyDiscrete Cᵒᵖ) :
+    {S : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} {x y : S ⟶ H} {r : H ⟶ S}
+    (e : x ≫ r ≅ 𝟙 S) (e' : y ≫ r ≅ 𝟙 S) (X : LocallyDiscrete Cᵒᵖ) [Quiver.IsThin (S.obj X)] :
     ((ofPiDiagonal x y (𝟙 S) (𝟙 S)).app X).toFunctor.IsEquivalence := by
-  let P := ((𝟙 S : S ⟶ S).app X).toFunctor.prod' ((𝟙 S : S ⟶ S).app X).toFunctor
-  have : P.Faithful := ⟨fun _ ↦ Subsingleton.elim (α := (_ : S.obj X) ⟶ _) _ _⟩
-  have : P.Full := ⟨fun f ↦ ⟨f.1, Prod.ext rfl (Subsingleton.elim (α := (_ : S.obj X) ⟶ _) _ _)⟩⟩
+  have hS : ((𝟙 S : S ⟶ S).app X).toFunctor = 𝟭 (S.obj X) := by
+    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
+  have : (((𝟙 S : S ⟶ S).app X).toFunctor.prod' ((𝟙 S : S ⟶ S).app X).toFunctor).Faithful := by
+    rw [hS]
+    exact ⟨fun _ ↦ Subsingleton.elim _ _⟩
+  have : (((𝟙 S : S ⟶ S).app X).toFunctor.prod' ((𝟙 S : S ⟶ S).app X).toFunctor).Full := by
+    rw [hS]
+    exact ⟨fun f ↦ ⟨f.1, Prod.ext rfl (Subsingleton.elim _ _)⟩⟩
   have : ((ofPiDiagonal x y (𝟙 S) (𝟙 S)).app X).toFunctor.EssSurj := ⟨fun o ↦ by
-    -- The two components of `o` agree, so `(o.fst, o.snd)` is the image of `o.fst`.
-    have ho : o.fst = o.snd :=
-      congrArg (fun f ↦ (f.app X).toFunctor.obj o) (fst_eq_snd_of_section e e')
-    exact essImage_ofPiDiagonal_app ⟨o.fst, ⟨eqToIso (Prod.ext rfl ho)⟩⟩⟩
+    -- The two components of `o` are isomorphic, so `(o.fst, o.snd)` is isomorphic to the image
+    -- `(o.fst, o.fst)` of `o.fst`. The components of `fst` and `snd` over `X` send `o` to `o.fst`
+    -- and `o.snd`, definitionally.
+    let i : o.fst ≅ o.snd :=
+      (Cat.Hom.toNatIso ((Pseudofunctor.StrongTrans.isoApp (fstIsoSndOfSection e e')) X)).app o
+    refine essImage_ofPiDiagonal_app ?_
+    rw [hS]
+    exact ⟨o.fst, ⟨(Iso.refl o.fst).prod i⟩⟩⟩
   exact { }
 
 end ofPiDiagonal
