@@ -853,6 +853,18 @@ theorem IsLocallyClosed.comap (h : Z.IsLocallyClosed) : (Z.comap f).IsLocallyClo
   exact (isLocallyClosed_range_iff (Y := StackInGroupoids.twoFiberProduct f Z.ι) _ _).2
     (StackInGroupoids.twoFiberProduct.isImmersion_fst f Z.ι h)
 
+/-- A substack is closed as soon as its inverse images in schemes are closed. -/
+theorem isClosed_of_forall_isClosed_comap
+    (H : ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).Hom X), (Z.comap y).IsClosed) :
+    Z.IsClosed := by
+  rw [isClosed_iff, StackInGroupoids.Hom.isClosedImmersion_iff_representableProperty,
+    representableProperty_iff_forall_fst]
+  intro T y
+  have h := H y
+  rw [← range_twoFiberProduct_fst] at h
+  exact (StackInGroupoids.Hom.isClosedImmersion_iff_representableProperty _).1
+    ((isClosed_range_iff (Y := StackInGroupoids.twoFiberProduct y Z.ι) _ _).1 h)
+
 end Comap
 
 end Substack

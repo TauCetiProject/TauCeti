@@ -123,6 +123,8 @@ the chord distance induced by the ambient norm.
   of unit spheres as a linear isometry of the model spaces.
 * `LinearIsometry.isSmoothEmbedding_unitSphereMap`: the restriction of a linear isometry to the
   unit spheres is a smooth embedding, at every differentiability order.
+* `LinearIsometry.mvfderiv_coe_comp_unitSphereMap`: the differential of that restriction, read in
+  the ambient spaces, is the linear isometry itself.
 * `TauCeti.contMDiff_unitSphereEquiv_apply`: a smooth family of linear isometries acts smoothly
   on the unit sphere.
 * `Circle.instContMDiffSMul`, `Circle.instContMDiffConstSMul`: the circle acts smoothly on every
@@ -598,6 +600,20 @@ theorem isImmersion_unitSphereMap : IsImmersion (𝓡 m) (𝓡 n) k ι.unitSpher
 /-- The restriction of a linear isometry to the unit spheres is a `C^k` smooth embedding. -/
 theorem isSmoothEmbedding_unitSphereMap : IsSmoothEmbedding (𝓡 m) (𝓡 n) k ι.unitSphereMap :=
   ⟨ι.isImmersion_unitSphereMap, ι.isEmbedding_unitSphereMap⟩
+
+/-- The differential of the map of unit spheres induced by a linear isometry `ι`, read in the
+ambient spaces through the sphere inclusions, is `ι`. -/
+-- Compute the ambient derivative before exposing its tangent-space identification.
+@[simp↓]
+theorem mvfderiv_coe_comp_unitSphereMap (x : sphere (0 : F) 1) (v : TangentSpace (𝓡 m) x) :
+    mvfderiv (𝓡 m) (((↑) : sphere (0 : E) 1 → E) ∘ ι.unitSphereMap) x v =
+      ι (mvfderiv (𝓡 m) ((↑) : sphere (0 : F) 1 → F) x v) := by
+  have h : ((↑) : sphere (0 : E) 1 → E) ∘ ι.unitSphereMap =
+      ι.toContinuousLinearMap ∘ ((↑) : sphere (0 : F) 1 → F) :=
+    funext fun y ↦ by simp
+  rw [h]
+  exact ι.toContinuousLinearMap.mvfderiv_comp_apply
+    ((contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero x) v
 
 end LinearIsometry
 

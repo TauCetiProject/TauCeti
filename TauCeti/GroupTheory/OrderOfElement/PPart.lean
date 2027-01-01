@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.GroupTheory.PGroup
+public import Mathlib.GroupTheory.Torsion
 
 /-!
 # The `p`-part and the `p`-free part of an element of finite order
@@ -53,6 +52,8 @@ its `p`-free factor.
 * `TauCeti.pFreePart_conj`, `TauCeti.pPart_conj`: conjugation transports both factors.
 * `TauCeti.map_pFreePart`, `TauCeti.map_pPart`: group homomorphisms transport both factors of an
   element of finite order.
+* `TauCeti.exists_map_eq_and_coprime_orderOf`: an element of order prime to `p` in the range of a
+  homomorphism with torsion kernel is the image of an element of order prime to `p`.
 
 ## References
 
@@ -320,6 +321,22 @@ theorem map_pFreePart {H : Type*} [Group H] (f : G →* H) (hx : IsOfFinOrder x)
     f (pFreePart p x) = pFreePart p (f x) := by
   rw [← mul_inv_eq_iff_eq_mul.2 (pFreePart_mul_pPart p x).symm, map_mul, map_inv, map_pPart f hx,
     ← mul_inv_eq_iff_eq_mul.2 (pFreePart_mul_pPart p (f x)).symm]
+
+/-- **Lifting `p`-regular elements.** Let `f` be a group homomorphism with torsion kernel. Then
+every element of the range of `f` whose order is prime to `p` is the image of an element whose order
+is prime to `p`. -/
+theorem exists_map_eq_and_coprime_orderOf {H : Type*} [Group H] (hp : p.Prime) {f : G →* H}
+    (hker : IsMulTorsion f.ker) {y : H} (hyf : y ∈ f.range) (hy : p.Coprime (orderOf y)) :
+    ∃ g, f g = y ∧ p.Coprime (orderOf g) := by
+  obtain ⟨g, rfl⟩ := hyf
+  -- `g` has finite order, since `f g` has and the kernel is torsion.
+  have hy0 : orderOf (f g) ≠ 0 := fun h0 ↦ hp.ne_one ((Nat.coprime_zero_right p).1 (h0 ▸ hy))
+  have hfin : IsOfFinOrder g := .of_pow (f.ker.subtype.isOfFinOrder <| hker
+    ⟨g ^ orderOf (f g), by rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one]⟩) hy0
+  refine ⟨pFreePart p g, ?_, (coprime_orderOf_pFreePart hp hfin).symm⟩
+  rw [map_pFreePart f hfin]
+  exact (eq_pFreePart hp (Commute.one_right _) (mul_one _) ((hp.coprime_iff_not_dvd).1 hy)
+    (k := 0) (by simp)).symm
 
 end Order
 

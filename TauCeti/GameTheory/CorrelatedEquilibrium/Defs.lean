@@ -33,6 +33,8 @@ constant replacements.
 
 * `TauCeti.expectedUtility_pi_single`: at a pure profile, the expected utility is the utility.
 * `TauCeti.IsCorrelatedEq.isCoarseCorrelatedEq`: a correlated equilibrium is coarse correlated.
+* `TauCeti.IsCorrelatedEq.mono`, `TauCeti.IsCoarseCorrelatedEq.mono`: both notions are preserved
+  when the tolerances are raised.
 * `TauCeti.sum_prod_mul_update_eq`: the expected utility of a replacement `φ` of the actions of
   player `i` is the `σ i`-average of the expected utilities of the pure deviations `φ c`.
 * `TauCeti.continuous_expectedUtility`, `TauCeti.expectedUtility_update_eq_dotProduct`: the
@@ -118,6 +120,18 @@ theorem IsCorrelatedEq.isCoarseCorrelatedEq {u : N → (∀ i, A i) → ℝ} {μ
     {ε : N → ℝ} (h : IsCorrelatedEq u μ ε) : IsCoarseCorrelatedEq u μ ε :=
   isCoarseCorrelatedEq_iff.2
     ⟨(isCorrelatedEq_iff.1 h).1, fun i b ↦ (isCorrelatedEq_iff.1 h).2 i fun _ ↦ b⟩
+
+/-- A coarse correlated equilibrium remains one when the tolerances are raised. -/
+theorem IsCoarseCorrelatedEq.mono {u : N → (∀ i, A i) → ℝ} {μ : (∀ i, A i) → ℝ} {ε ε' : N → ℝ}
+    (h : IsCoarseCorrelatedEq u μ ε) (hε : ε ≤ ε') : IsCoarseCorrelatedEq u μ ε' :=
+  isCoarseCorrelatedEq_iff.2 ⟨(isCoarseCorrelatedEq_iff.1 h).1, fun i b ↦
+    ((isCoarseCorrelatedEq_iff.1 h).2 i b).trans (add_le_add_right (hε i) _)⟩
+
+/-- A correlated equilibrium remains one when the tolerances are raised. -/
+theorem IsCorrelatedEq.mono {u : N → (∀ i, A i) → ℝ} {μ : (∀ i, A i) → ℝ} {ε ε' : N → ℝ}
+    (h : IsCorrelatedEq u μ ε) (hε : ε ≤ ε') : IsCorrelatedEq u μ ε' :=
+  isCorrelatedEq_iff.2 ⟨(isCorrelatedEq_iff.1 h).1, fun i φ ↦
+    ((isCorrelatedEq_iff.1 h).2 i φ).trans (add_le_add_right (hε i) _)⟩
 
 section Deviation
 

@@ -21,7 +21,9 @@ Let `T r`, for `r` in a set `S` of a pseudometric space, be maps sending a compl
 `s` into itself, contracting on `s` with a common constant `K < 1`, and depending
 Lipschitz-continuously on `r` with constant `C`, uniformly on `s`. By the Banach fixed-point theorem
 each `T r` has a unique fixed point `y r` in `s`, and `r ↦ y r` is Lipschitz on `S` with constant
-`C / (1 - K)` (`TauCeti.exists_lipschitzOnWith_forall_fixedPt`).
+`C / (1 - K)` (`TauCeti.exists_lipschitzOnWith_forall_fixedPt`). If `S` and `s` are closed balls
+about `r₀` and `x₀`, and `T r₀ x₀ = x₀`, then `T r` maps `s` into itself as soon as the constants
+are small compared with the radii (`TauCeti.exists_lipschitzOnWith_closedBall_forall_fixedPt`).
 
 If instead a family of maps `F a`, for `a` in a set `S` of a topological space, contracts one set
 `s` with one constant `K`, and `a ↦ F a y` is merely continuous on `S` for every `y ∈ s`, then the
@@ -48,7 +50,7 @@ ball of an incomplete space, with `t` its intersection with a compact set. Uniqu
 
 public section
 
-open Filter Set Topology
+open Filter Metric Set Topology
 open scoped NNReal
 
 namespace TauCeti
@@ -124,6 +126,35 @@ theorem exists_lipschitzOnWith_forall_fixedPt {α P : Type*} [MetricSpace α]
           mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) dist_nonneg
   · exact congrArg Subtype.val ((hcontr r hr).fixedPoint_unique' (x := ⟨v, hv⟩)
       (y := ⟨y r, (hy r hr).1⟩) (Subtype.ext hfv) (Subtype.ext (hy r hr).2))
+
+/-- **Fixed points of a Lipschitz family of contractions of a closed ball.** Let `T r₀ x₀ = x₀`, and
+let the maps `T r`, for `r` in the closed ball of radius `δ` about `r₀`, be contracting on the
+closed ball of radius `ρ` about `x₀` with a common constant `K < 1`, and depend on `r` with
+Lipschitz constant `C`. If `C δ + K ρ ≤ ρ`, then each `T r` has a unique fixed point `y r` in the
+ball about `x₀`, and `y` is Lipschitz with constant `C / (1 - K)`. By uniqueness `y r₀ = x₀` if
+`0 ≤ δ`. -/
+theorem exists_lipschitzOnWith_closedBall_forall_fixedPt {α P : Type*} [MetricSpace α]
+    [CompleteSpace α] [PseudoMetricSpace P] {T : P → α → α} {r₀ : P} {x₀ : α} {δ ρ C : ℝ} {K : ℝ≥0}
+    (hρ : 0 ≤ ρ) (hC : 0 ≤ C) (hK : K < 1) (hCK : C * δ + K * ρ ≤ ρ) (h₀ : T r₀ x₀ = x₀)
+    (hT : ∀ r ∈ closedBall r₀ δ, ∀ x ∈ closedBall x₀ ρ, ∀ y ∈ closedBall x₀ ρ,
+      dist (T r x) (T r y) ≤ K * dist x y)
+    (hTr : ∀ r ∈ closedBall r₀ δ, ∀ r' ∈ closedBall r₀ δ, ∀ x ∈ closedBall x₀ ρ,
+      dist (T r x) (T r' x) ≤ C * dist r r') :
+    ∃ y : P → α, LipschitzOnWith (C / (1 - K)).toNNReal y (closedBall r₀ δ) ∧
+      ∀ r ∈ closedBall r₀ δ, y r ∈ closedBall x₀ ρ ∧ T r (y r) = y r ∧
+        ∀ v ∈ closedBall x₀ ρ, T r v = v → v = y r := by
+  have hx₀ : x₀ ∈ closedBall x₀ ρ := mem_closedBall_self hρ
+  refine exists_lipschitzOnWith_forall_fixedPt isClosed_closedBall.isComplete ⟨x₀, hx₀⟩ hK
+    (fun r hr x hx ↦ ?_) hT hTr
+  have hr₀ : r₀ ∈ closedBall r₀ δ := mem_closedBall_self (dist_nonneg.trans hr)
+  have h1 := hTr r hr r₀ hr₀ x hx
+  have h2 := hT r₀ hr₀ x hx x₀ hx₀
+  rw [h₀] at h2
+  rw [mem_closedBall] at hr hx ⊢
+  calc dist (T r x) x₀ ≤ C * dist r r₀ + K * dist x x₀ :=
+        (dist_triangle _ (T r₀ x) _).trans (add_le_add h1 h2)
+    _ ≤ C * δ + K * ρ := by gcongr
+    _ ≤ ρ := hCK
 
 /-- **The fixed points of a uniformly contracting family depend continuously on the parameter.**
 If every map `F a`, for `a ∈ S`, maps `s` to itself as a contraction with one constant `K` and

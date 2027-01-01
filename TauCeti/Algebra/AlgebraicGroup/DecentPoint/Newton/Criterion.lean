@@ -142,8 +142,7 @@ private theorem iterate_mapValue_eq_of_forall_iterate_eq (hσπ : (σ : L →ₐ
   have hp' : AlgHom.baseChangePointsMulEquiv p⁻¹ = pointsHom L l π⁻¹ := by
     rw [map_inv, hp, map_inv]
   have hΦ : Comodule.endOfPoint H (τ.twistedNorm r b).ofConv ((σ ^ r) • x) = (π : L) ^ a • x := by
-    rw [← ha, ← Comodule.iterate_endOfPoint_smul, Comodule.coe_semilinearEndOfPoint]
-    simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
+    rw [← ha, ← Comodule.iterate_endOfPoint_smul, Comodule.coe_semilinearEndOfPoint_eq_smul]
   have hx' : Comodule.endOfPoint H p⁻¹.ofConv ((π : L) ^ a • x) = x := by
     rw [map_smul, Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace hp' hw,
       smul_smul, inv_zpow, ← Units.val_zpow_eq_zpow_val, Units.mul_inv, one_smul]

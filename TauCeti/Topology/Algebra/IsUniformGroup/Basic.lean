@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import Mathlib.Topology.Algebra.OpenSubgroup
 
 import Mathlib.Topology.Algebra.UniformConvergence
 
 /-!
-# Finite products of locally uniformly convergent families
+# Uniform groups: finite products of convergent families, and complete subgroups
 
 In a commutative uniform group, a finite product of families converging locally uniformly on a
 set converges locally uniformly to the product of the limits
@@ -19,11 +20,14 @@ set converges locally uniformly to the product of the limits
 Families converging uniformly on a set, or uniformly, also admit finite products
 (`Finset.tendstoUniformlyOn_prod` and `Finset.tendstoUniformly_prod`) and finite sums
 (`Finset.tendstoUniformlyOn_sum` and `Finset.tendstoUniformly_sum`).
+
+A subgroup of a complete group which is a neighbourhood of the identity is complete
+(`Subgroup.completeSpace_of_mem_nhds_one`, additively `AddSubgroup.completeSpace_of_mem_nhds_zero`).
 -/
 
 public section
 
-open Filter
+open Filter Topology
 
 variable {α ι κ X : Type*} [UniformSpace α] [CommGroup α] [IsUniformGroup α] [TopologicalSpace X]
   {l : Filter ι} {s : Set X}
@@ -69,3 +73,12 @@ theorem Finset.tendstoUniformly_prod {X : Type*} {F : κ → ι → X → α} {f
     TendstoUniformly (fun i x ↦ ∏ k ∈ t, F k i x) (fun x ↦ ∏ k ∈ t, f k x) l :=
   tendstoUniformlyOn_univ.1 <| t.tendstoUniformlyOn_prod fun k hk ↦
     tendstoUniformlyOn_univ.2 (h k hk)
+
+/-- A subgroup of a complete group which is a neighbourhood of the identity is open, hence closed,
+and therefore complete. -/
+@[to_additive /-- An additive subgroup of a complete additive group which is a neighbourhood of zero
+is open, hence closed, and therefore complete. -/]
+theorem Subgroup.completeSpace_of_mem_nhds_one {G : Type*} [Group G] [UniformSpace G]
+    [SeparatelyContinuousMul G] [CompleteSpace G] (H : Subgroup G) (hH : (H : Set G) ∈ 𝓝 1) :
+    CompleteSpace H :=
+  (H.isClosed_of_isOpen (H.isOpen_of_mem_nhds hH)).completeSpace_coe

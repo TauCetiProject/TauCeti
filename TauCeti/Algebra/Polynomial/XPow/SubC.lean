@@ -10,7 +10,6 @@ import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 /-!
 # Roots, splitting, coprimality and divisibility of `X ^ n - C a`
@@ -29,6 +28,8 @@ Over any nontrivial ring, the monic `X ^ n - C a` of degree `n` does not divide 
 
 * `Polynomial.mem_rootSet_X_pow_sub_C`: root-set membership is an `n`-th power equation.
 * `Polynomial.ne_zero_of_mem_rootSet_X_pow_sub_C`: a root of `X ^ n - C a` forces `n ≠ 0`.
+* `Polynomial.X_pow_two_sub_C_eq_mul`: a square root `δ` of `a` factors `X ^ 2 - C a` as
+  `(X - C δ) * (X - C (-δ))`.
 * `Polynomial.splits_map_X_pow_two_sub_C`: a square root splits the quadratic binomial.
 * `Polynomial.map_X_pow_sub_C_eq_X_sub_C_pow`: in exponential characteristic `p`, a `p`-th root
   `δ` of `a` makes `X ^ p - C a` the `p`-th power `(X - C δ) ^ p`.
@@ -71,6 +72,12 @@ end RootSet
 
 section Splits
 
+/-- A square root `δ` of `a` factors `X ^ 2 - C a` as `(X - C δ) * (X - C (-δ))`. The ring need
+not be commutative, since `X` commutes with every constant. -/
+theorem X_pow_two_sub_C_eq_mul {R : Type*} [Ring R] {a δ : R} (hδ : δ ^ 2 = a) :
+    X ^ 2 - C a = (X - C δ) * (X - C (-δ)) := by
+  rw [← hδ, C_pow, C_neg, sub_neg_eq_add, sq, sq, (commute_X (C δ)).mul_self_sub_mul_self_eq']
+
 variable {F : Type u} [CommRing F] {E : Type v} [CommRing E] [Algebra F E] {a : F} {δ : E}
 
 /-- A square root of `a` in `E` splits `X ^ 2 - C a` there: the two linear factors are `X - C δ`
@@ -78,10 +85,7 @@ and `X + C δ`. Unlike `Polynomial.X_pow_sub_C_splits_of_isPrimitiveRoot` this n
 root of unity, so it also covers characteristic `2`, where the two factors coincide. -/
 theorem splits_map_X_pow_two_sub_C (hδ : δ ^ 2 = algebraMap F E a) :
     (((X : F[X]) ^ 2 - C a).map (algebraMap F E)).Splits := by
-  have hmap : ((X : F[X]) ^ 2 - C a).map (algebraMap F E) = (X - C δ) * (X - C (-δ)) := by
-    rw [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, ← hδ, map_pow, map_neg]
-    ring
-  rw [hmap]
+  rw [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, X_pow_two_sub_C_eq_mul hδ]
   exact (Splits.X_sub_C δ).mul (Splits.X_sub_C (-δ))
 
 /-- In exponential characteristic `p`, a `p`-th root `δ` of `a` in `E` makes `X ^ p - C a` a

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Composition of seminorm-bounded maps, seminorm continuity, and absolutely summable series
@@ -17,7 +18,8 @@ the seminorm families. On a compact set, finitely many continuous seminorms weig
 continuous functions are dominated by one continuous seminorm
 (`Seminorm.exists_continuous_sum_mul_le`). A family of semilinear maps depending continuously on a
 parameter, jointly with the vector, satisfies uniform seminorm bounds over compact sets of
-parameters (`Seminorm.exists_continuous_forall_comp_le`).
+parameters (`Seminorm.exists_continuous_forall_comp_le`). The closed balls of a lower semicontinuous
+seminorm are closed (`Seminorm.isClosed_closedBall`).
 
 If every `𝕜`-seminorm on a topological additive group whose composites with a family of maps are
 continuous is itself continuous, then the same holds for every `σ`-semilinear map into a
@@ -70,6 +72,12 @@ theorem IsBounded.comp {p : ι → Seminorm 𝕜 E} {q : ι' → Seminorm 𝕜�
     _ = C • (s.sup q).comp f := smul_comp _ _ _
     _ ≤ C • (D • t.sup p) := IsOrderedSMul.smul_le_smul_left _ _ ht C
     _ = _ := (mul_smul C D (t.sup p)).symm
+
+/-- The closed balls of a lower semicontinuous seminorm are closed. -/
+protected theorem isClosed_closedBall {𝕜 E : Type*} [SeminormedRing 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [ContinuousSub E] {p : Seminorm 𝕜 E}
+    (hp : LowerSemicontinuous p) (x : E) (r : ℝ) : IsClosed (p.closedBall x r) :=
+  (hp.isClosed_preimage r).preimage (continuous_sub_right x)
 
 /-- On a compact set `K`, finitely many continuous seminorms `p i`, weighted by functions `w i`
 continuous on `K`, are dominated by a single continuous seminorm `q`:
