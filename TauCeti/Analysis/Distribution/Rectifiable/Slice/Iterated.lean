@@ -81,6 +81,7 @@ theorem IsCompactlySupportedIntegralCurrent.ae_isCompactlySupportedIntegralCurre
   filter_upwards [hT.isLocallyIntegral.ae_isLocallyIntegral_iteratedSlice h hu] with y hy
   have hsub := dsupport_iteratedSlice_subset_dsupport h T u y
   exact hy.isCompactlySupportedIntegralCurrent
-    (hT.isCompact_dsupport.of_isClosed_subset isClosed_dsupport hsub) (hsub.trans hT.dsupport_subset)
+    (hT.isCompact_dsupport.of_isClosed_subset isClosed_dsupport hsub)
+    (hsub.trans hT.dsupport_subset)
 
 end Distribution
