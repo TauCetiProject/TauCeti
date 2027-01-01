@@ -375,7 +375,9 @@ theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero (ρ : Represe
   set H₀ : V →ₗ⋆[R] V →ₗ[R] R :=
     (MonoidAlgebra.sesqForm.compl₂ e.toLinearMap).comp e.toLinearMap
   have hH₀nonneg : H₀.IsNonneg := ⟨fun x => MonoidAlgebra.sesqForm_self_nonneg (e x)⟩
-  have hH₀symm : H₀.IsSymm := ⟨fun x y => MonoidAlgebra.star_sesqForm (e x) (e y)⟩
+  have hH₀symm : H₀.IsSymm := ⟨fun x y => by
+    simp only [H₀, LinearMap.comp_apply, LinearMap.compl₂_apply, starRingEnd_apply,
+      MonoidAlgebra.star_sesqForm]⟩
   have hH₀def : ∀ x : V, H₀ x x = 0 → x = 0 := fun x hx =>
     e.map_eq_zero_iff.mp (MonoidAlgebra.sesqForm_self_eq_zero.mp hx)
   refine ⟨sumOfConjugatesSesqForm ρ H₀, isInvariantSesqForm_sumOfConjugatesSesqForm ρ H₀,

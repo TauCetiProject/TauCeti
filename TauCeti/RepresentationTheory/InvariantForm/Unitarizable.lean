@@ -90,7 +90,8 @@ theorem IsUnitarizable.comp {H : Type*} [Monoid H] (hρ : ρ.IsUnitarizable) (f 
 /-- Unitarizability can be tested after pullback along a surjective homomorphism. -/
 theorem isUnitarizable_comp_iff_of_surjective {H : Type*} [Monoid H] {f : H →* G}
     (hf : Function.Surjective f) : IsUnitarizable (ρ.comp f) ↔ ρ.IsUnitarizable :=
-  ⟨fun ⟨B, hB, hinv⟩ ↦ ⟨B, hB, isInvariantSesqForm_iff.2 <| hf.forall.2 hinv.apply⟩, (·.comp f)⟩
+  ⟨fun ⟨B, hB, hinv⟩ ↦ ⟨B, hB, isInvariantSesqForm_iff.2 <| hf.forall.2 fun g x y ↦ by
+    simpa using hinv.apply g x y⟩, (·.comp f)⟩
 
 /-- An eigenvalue of an operator of a unitarizable representation has absolute value `1`. -/
 theorem IsUnitarizable.norm_eq_one (hρ : ρ.IsUnitarizable) {g : G} {c : 𝕜} {v : V} (hv : v ≠ 0)

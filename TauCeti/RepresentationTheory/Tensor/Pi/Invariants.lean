@@ -132,7 +132,11 @@ theorem Equiv.invariants_comp_subtype_pi_ne_bot_iff {W : Type*} [AddCommGroup W]
       ∀ i, invariants ((σ i).comp (H i).subtype) ≠ ⊥ := by
   have h : (τ.comp (Subgroup.pi Set.univ H).subtype).comp (Subgroup.piEquiv H).symm.toMonoidHom =
       τ.comp (MonoidHom.piMap fun i ↦ (H i).subtype) :=
-    MonoidHom.ext fun x ↦ congrArg τ (Subgroup.coe_piEquiv_symm_apply H x)
+    MonoidHom.ext fun x ↦ by
+      simp only [MonoidHom.comp_apply]
+      congr 1
+      ext i
+      simp
   rw [← e.invariants_comp_piMap_ne_bot_iff, ← h,
     invariants_comp_of_surjective _ (Subgroup.piEquiv H).symm.toMonoidHom
       (Subgroup.piEquiv H).symm.surjective]

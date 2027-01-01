@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
-import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # The inner product space of a positive definite sesquilinear form
@@ -38,8 +41,8 @@ sesquilinear form on a space without a chosen norm.
 * `LinearMap.PairingSpace.inner_def`: the inner product is `P`.
 * `LinearMap.PairingSpace.inner_starProjection`: the pairing of the projections to the line of `Θ`
   is the line pairing.
-* `LinearMap.IsPosDef.exists_basis_apply_eq_ite`: a finite-dimensional subspace has a basis which is
-  orthonormal for the form.
+* `Matrix.PosDef.isPosDef_toLinearMap₂'Aux`: the sesquilinear form of a positive definite matrix is
+  positive definite.
 * `LinearMap.IsPosDef.isCompl_orthogonalBilin`: a finite-dimensional subspace is complemented by its
   orthogonal complement.
 * `LinearMap.IsPosDef.mem_sup_orthogonalBilin`: a criterion for a vector to be the sum of a vector
@@ -92,6 +95,20 @@ instance isPosDef_innerₛₗ {E : Type*} [NormedAddCommGroup E] [InnerProductSp
     (innerₛₗ 𝕜 (E := E)).IsPosDef :=
   ⟨⟨fun x y ↦ inner_conj_symm y x⟩, fun v hv ↦ by
     simpa using pow_pos (norm_pos_iff.2 hv) 2⟩
+
+open scoped ComplexOrder Matrix in
+/-- The sesquilinear form `(x, y) ↦ star x ⬝ᵥ M *ᵥ y` of a positive definite matrix `M` is positive
+definite. -/
+theorem _root_.Matrix.PosDef.isPosDef_toLinearMap₂'Aux {n : Type*} [Fintype n] {M : Matrix n n 𝕜}
+    (hM : M.PosDef) :
+    (Matrix.toLinearMap₂'Aux (starRingEnd 𝕜) (RingHom.id 𝕜) M).IsPosDef where
+  isSymm := ⟨fun x y ↦ by
+    rw [Matrix.toLinearMap₂'Aux_star_apply, Matrix.toLinearMap₂'Aux_star_apply, starRingEnd_apply,
+      Matrix.star_dotProduct, star_star, Matrix.star_mulVec, hM.isHermitian.eq,
+      Matrix.dotProduct_mulVec]⟩
+  re_apply_self_pos v hv := by
+    rw [Matrix.toLinearMap₂'Aux_star_apply]
+    exact hM.re_dotProduct_pos hv
 
 variable (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜)
 
@@ -184,17 +201,6 @@ theorem isCompl_orthogonalBilin (X : Submodule 𝕜 V) [FiniteDimensional 𝕜 X
     exact (Submodule.mem_orthogonal _ _).1 hz _ (Submodule.mem_map_of_mem hn)
   · rw [← e.symm_apply_apply v, h, map_add]
     simp
-
-/-- A finite-dimensional subspace has a basis which is orthonormal for a positive definite form. -/
-theorem exists_basis_apply_eq_ite (X : Submodule 𝕜 V) [FiniteDimensional 𝕜 X] :
-    ∃ b : Module.Basis (Fin (Module.finrank 𝕜 X)) 𝕜 X,
-      ∀ i j, P (b i) (b j) = if i = j then 1 else 0 := by
-  let e := (PairingSpace.equiv P).submoduleMap X
-  let o := (stdOrthonormalBasis 𝕜 (X.map (PairingSpace.equiv P).toLinearMap)).reindex
-    (finCongr e.finrank_eq.symm)
-  have h (i) : PairingSpace.equiv P (o.toBasis.map e.symm i) = o i := by simp [e]
-  refine ⟨o.toBasis.map e.symm, fun i j ↦ ?_⟩
-  rw [← o.inner_eq_ite, Submodule.coe_inner, ← PairingSpace.inner_def, h, h]
 
 variable {P}
 

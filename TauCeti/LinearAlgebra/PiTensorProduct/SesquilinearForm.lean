@@ -110,7 +110,11 @@ instance isPosDef_sesqForm {𝕜 : Type*} [RCLike 𝕜] {V : ι → Type*} [∀ 
   -- Put `x` in a tensor product of finite-dimensional subspaces, and choose orthonormal bases.
   obtain ⟨S, hS, y, rfl⟩ := exists_fg_mem_range_map_subtype x
   have (i : ι) : FiniteDimensional 𝕜 (S i) := .of_fg (hS i)
-  choose b hb using fun i ↦ LinearMap.IsPosDef.exists_basis_apply_eq_ite (B i) (S i)
+  choose b hb using fun i ↦ (LinearMap.IsPosDef.isSymm (P := B i)).domRestrict (S i)
+    |>.exists_basis_orthonormal fun v hv ↦ by
+      rw [LinearMap.domRestrict₁₂_apply]
+      exact LinearMap.IsPosDef.re_apply_self_pos (v : V i) (by simpa using hv)
+  simp only [LinearMap.domRestrict₁₂_apply] at hb
   let c := Basis.piTensorProduct b
   have hc (p q) : sesqForm B (map (fun i ↦ (S i).subtype) (c p))
       (map (fun i ↦ (S i).subtype) (c q)) = if p = q then 1 else 0 := by

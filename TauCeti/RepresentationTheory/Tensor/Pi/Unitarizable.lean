@@ -45,7 +45,7 @@ theorem IsInvariantSesqForm.piExternalTensor {R : Type*} [CommSemiring R] [StarR
     rw [piExternalTensor_apply, PiTensorProduct.sesqForm_map_map]
     congr! with i
     ext x y
-    exact (hB i).apply (g i) x y
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, (hB i).apply]
 
 variable {𝕜 : Type*} [RCLike 𝕜] [∀ i, AddCommGroup (V i)] [∀ i, Module 𝕜 (V i)]
   {ρ : ∀ i, Representation 𝕜 (G i) (V i)}

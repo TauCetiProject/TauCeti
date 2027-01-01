@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.PiTensorProduct.SesquilinearForm
 public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
@@ -25,8 +26,8 @@ action of `g : GL n 𝕜` is the action of the conjugate transpose `star g`.
 ## Main results
 
 * `TauCeti.tensorPowerForm_tprod_tprod`: its value on pure tensors.
-* `TauCeti.isSymm_tensorPowerForm`, `TauCeti.tensorPowerForm_apply_self_pos`: it is Hermitian and
-  positive definite.
+* `TauCeti.isPosDef_tensorPowerForm`, `TauCeti.isSymm_tensorPowerForm`,
+  `TauCeti.tensorPowerForm_apply_self_pos`: it is Hermitian and positive definite.
 * `TauCeti.tensorPowerForm_tensorPowerRep_apply`: contravariance.
 -/
 
@@ -49,13 +50,11 @@ noncomputable def tensorPowerForm :
 
 variable {n d}
 
-/-- The standard Hermitian form on `𝕜ⁿ` is positive definite. -/
-private theorem isPosDef_toLinearMap₂'Aux_one : (Matrix.toLinearMap₂'Aux (starRingEnd 𝕜)
-    (RingHom.id 𝕜) (1 : Matrix (Fin n) (Fin n) 𝕜)).IsPosDef where
-  isSymm := ⟨fun x y ↦ by simp [toLinearMap₂'Aux_star_apply, dotProduct, mul_comm]⟩
-  re_apply_self_pos v hv := by
-    rw [toLinearMap₂'Aux_star_apply, one_mulVec]
-    exact (RCLike.pos_iff.1 (dotProduct_star_self_pos_iff.2 hv)).1
+/-- The standard form of a tensor power is positive definite. -/
+instance isPosDef_tensorPowerForm : (tensorPowerForm (𝕜 := 𝕜) n d).IsPosDef := by
+  have := (PosDef.one (n := Fin n) (R := 𝕜)).isPosDef_toLinearMap₂'Aux
+  rw [tensorPowerForm]
+  infer_instance
 
 /-- On pure tensors, the standard Hermitian form of a tensor power is the product of the standard
 Hermitian forms of the factors. -/
@@ -78,14 +77,12 @@ theorem tensorPowerForm_apply (x y : ⨂[𝕜]^d (Fin n → 𝕜)) :
 
 /-- The standard form of a tensor power is Hermitian. -/
 theorem isSymm_tensorPowerForm : (tensorPowerForm (𝕜 := 𝕜) n d).IsSymm :=
-  PiTensorProduct.isSymm_sesqForm fun _ ↦ isPosDef_toLinearMap₂'Aux_one.isSymm
+  LinearMap.IsPosDef.isSymm
 
-/-- The standard form of a tensor power is positive definite. -/
+/-- The standard form of a tensor power is positive on nonzero vectors, for the order of `𝕜`. -/
 theorem tensorPowerForm_apply_self_pos {x : ⨂[𝕜]^d (Fin n → 𝕜)} (hx : x ≠ 0) :
-    0 < tensorPowerForm n d x x := by
-  have := isPosDef_toLinearMap₂'Aux_one (𝕜 := 𝕜) (n := n)
-  have h : (tensorPowerForm (𝕜 := 𝕜) n d).IsPosDef := by rw [tensorPowerForm]; infer_instance
-  exact RCLike.pos_iff.2 ⟨h.re_apply_self_pos x hx,
+    0 < tensorPowerForm n d x x :=
+  RCLike.pos_iff.2 ⟨LinearMap.IsPosDef.re_apply_self_pos x hx,
     RCLike.conj_eq_iff_im.1 (isSymm_tensorPowerForm.eq x x)⟩
 
 /-- **Contravariance of the standard form.** The adjoint of the action of `g` on a tensor power is
