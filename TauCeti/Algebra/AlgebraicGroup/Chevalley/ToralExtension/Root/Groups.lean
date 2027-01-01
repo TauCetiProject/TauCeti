@@ -131,19 +131,6 @@ theorem mulEquiv_mapDomain_rootSubgroupCoordinateMap (γ : Fin t.numRoots) (A : 
     MonoidHom.comp_apply, mulEquiv_mapDomain_inclusionCoordinateMap,
     D.mulEquiv_mapDomain_rootSubgroupCoordinateMap]
 
-/-- **The torus of a toral extension acts on a root subgroup through the root.** -/
-theorem hasConjugationWeight_rootSubgroupCoordinateMap [Fintype κ] (γ : Fin t.numRoots) :
-    (E.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight E.torusCoordinateMap.hom
-      (SplitTorus.weightCharacter (E.root γ)) := by
-  refine BialgHom.hasConjugationWeight_iff_forall.2 fun A _ _ s a ↦ ?_
-  -- The criterion takes commutative semirings `A` over `ℤ`, and `pointsPresentation` rings.
-  let : CommRing A := (algebraMap ℤ A).commSemiringToCommRing
-  apply ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective
-  have h := E.torusPoints_mul_pointsInclusion_rootSubgroupPoints A (SplitTorus.pointsMulEquiv s) γ a
-  rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe] at h
-  simpa only [map_mul, E.mulEquiv_mapDomain_torusCoordinateMap A,
-    E.mulEquiv_mapDomain_rootSubgroupCoordinateMap _ A, MulEquiv.apply_symm_apply] using h
-
 /-- The Lie algebra of a toral extension is spanned by the images of the Lie algebra of the torus
 and of those of the root subgroups. -/
 theorem range_dualCotangentMap_sup_iSup_range_eq_top :
@@ -170,6 +157,20 @@ theorem range_dualCotangentMap_sup_iSup_range_eq_top :
   exact sup_le (sup_le_sup_right hT _) le_sup_left
 
 end RootSubgroup
+
+/-- **The torus of a toral extension acts on a root subgroup through the root.** -/
+theorem hasConjugationWeight_rootSubgroupCoordinateMap [Fintype κ]
+    (E : D.ToralExtension κ) (γ : Fin t.numRoots) :
+    (E.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight E.torusCoordinateMap.hom
+      (SplitTorus.weightCharacter (E.root γ)) := by
+  refine BialgHom.hasConjugationWeight_iff_forall.2 fun A _ _ s a ↦ ?_
+  -- The criterion takes commutative semirings `A` over `ℤ`, and `pointsPresentation` rings.
+  let : CommRing A := (algebraMap ℤ A).commSemiringToCommRing
+  apply ((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective
+  have h := E.torusPoints_mul_pointsInclusion_rootSubgroupPoints A (SplitTorus.pointsMulEquiv s) γ a
+  rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe] at h
+  simpa only [map_mul, E.mulEquiv_mapDomain_torusCoordinateMap A,
+    E.mulEquiv_mapDomain_rootSubgroupCoordinateMap _ A, MulEquiv.apply_symm_apply] using h
 
 /-! ### The system of root groups -/
 
