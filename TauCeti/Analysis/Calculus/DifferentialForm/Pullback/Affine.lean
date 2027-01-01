@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Lp
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -27,17 +26,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] {k : ℕ}
-
-/-- A dilation followed by translation multiplies every coefficient of the composed
-field by the signed `k`th power of the dilation factor. -/
-@[simp]
-theorem pullbackForm_smul_add [NormedSpace ℝ E] (c : ℝ) (b : E) (u : E → Covector E k) :
-    pullbackForm (fun x ↦ c • x + b) u = c ^ k • fun x ↦ u (c • x + b) := by
-  ext x v
-  have hd : fderiv ℝ (fun x ↦ c • x + b) x = c • ContinuousLinearMap.id ℝ E :=
-    (((hasFDerivAt_id x).const_smul c).add_const b).fderiv
-  simpa [hd, Function.comp_def] using
-    (u (c • x + b)).ofCovector.map_smul_univ (fun _ ↦ c) v
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [μ.IsAddHaarMeasure]

@@ -42,7 +42,9 @@ on equivalence classes and gives the estimate needed for this second limit.
 The bi-Lipschitz result extends the p = 2 setting of R. Picard, *An elementary proof
 for a compact imbedding result in generalized electromagnetic theory*, Math. Z. 187
 (1984), Chapter 3, pp. 161–162. The operator construction follows the patterns of
-`W1p.compL` and `OpenPartialHomeomorph.fractionalSobolevEquiv`.
+`W1p.compL` and `OpenPartialHomeomorph.fractionalSobolevEquiv`. The graph norm estimate in
+`TauCeti.WpForm.norm_pullback_le` adapts the product norm argument from
+`TauCeti.FractionalSobolev.norm_compOfMapLeSmul_le`.
 -/
 
 public section
@@ -345,7 +347,8 @@ end WpForm
 /-- A differentiable change of variables with bounded derivative and a differentiable
 left inverse of bounded derivative induces a bounded cochain map on Sobolev forms.
 The bound on the inverse is needed only along the image. In particular this applies
-to C¹ diffeomorphisms between open sets without any convexity assumption. -/
+to C¹ diffeomorphisms between open sets whose forward and inverse derivatives are
+uniformly bounded. Neither open set needs to be convex. -/
 theorem _root_.DifferentiableOn.exists_wpForm_pullback_of_leftInvOn
     {W : Opens E} {φ ψ : E → E} {L : ℝ≥0} (hφ : DifferentiableOn ℝ φ U)
     (hψ : DifferentiableOn ℝ ψ W) (hm : MapsTo φ U W) (hi : LeftInvOn ψ φ U)

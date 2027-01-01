@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Analysis.InnerProductSpace.Covector
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.WedgeNorm
-import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 
 /-!
 # Pointwise pullback of covector fields
@@ -73,6 +72,17 @@ theorem pullbackForm_smul (f : E → F) (c : ℝ) (u : F → Covector F k) :
     pullbackForm f (c • u) = c • pullbackForm f u := by
   ext x
   simp [← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
+
+/-- A dilation followed by translation multiplies every coefficient of the composed
+field by the signed `k`th power of the dilation factor. -/
+@[simp]
+theorem pullbackForm_smul_add (c : ℝ) (b : E) (u : E → Covector E k) :
+    pullbackForm (fun x ↦ c • x + b) u = c ^ k • fun x ↦ u (c • x + b) := by
+  ext x v
+  have hd : fderiv ℝ (fun x ↦ c • x + b) x = c • ContinuousLinearMap.id ℝ E :=
+    (((hasFDerivAt_id x).const_smul c).add_const b).fderiv
+  simpa [hd, Function.comp_def] using
+    (u (c • x + b)).ofCovector.map_smul_univ (fun _ ↦ c) v
 
 end Algebra
 
