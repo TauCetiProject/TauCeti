@@ -41,6 +41,8 @@ when the residual curvature is exact, `F_{Θ + η} - F_Θ = d_Θ b` for some `b`
   gauge transformations, and equivariance under the stabilizer.
 * `TauCeti.PrincipalBundle.hasDerivAt_stabilizerMoment_add_smul`: the moment map equation.
 * `TauCeti.PrincipalBundle.stabilizerMoment_eq_zero_iff`: the zero level.
+* `TauCeti.PrincipalBundle.stabilizerMoment_eq_zero_of_gaugeStabilizer_le`: the moment map vanishes
+  at the fixed points of the stabilizer.
 
 ## References
 
@@ -194,6 +196,30 @@ theorem hasDerivAt_stabilizerMoment_add_smul (η b : adTensorialForms G P IB IG 
   simp only [Submodule.coe_add, Submodule.coe_smul, add_assoc]
 
 /-! ### The zero level -/
+
+/-- **The moment map vanishes at the fixed points of the stabilizer.** If every gauge transformation
+fixing `Θ` fixes `Θ + η`, then `m(η) = 0`. Indeed a parallel section `ξ` is then parallel for
+`Θ + η`, so the derivative at `η` of the quadratic function `⟨m, ξ⟩` is zero. -/
+theorem stabilizerMoment_eq_zero_of_gaugeStabilizer_le {η : adTensorialForms G P IB IG 1}
+    (h : gaugeStabilizer Θ ≤ gaugeStabilizer (Θ + η.val)) :
+    stabilizerMoment hβ hΘ hκ o hκs η = 0 := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  ext ξ
+  have hξ := LinearMap.mem_ker.1 <|
+    IsConnectionForm.ker_adCovariantDeriv_le_of_gaugeStabilizer_le hβ hΘ
+      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) h ξ.property
+  have hd := hasDerivAt_stabilizerMoment_add_smul hβ hΘ hκ o hκs η η ξ
+  rw [hξ, neg_zero, map_zero, LinearMap.zero_apply] at hd
+  -- The function `t ↦ ⟨m(η + t η), ξ⟩ = (1 + t)² ⟨m(η), ξ⟩` has the derivative `2 ⟨m(η), ξ⟩`.
+  have hd' : HasDerivAt (fun t : ℝ ↦ (1 + t) ^ 2 * stabilizerMoment hβ hΘ hκ o hκs η ξ)
+      (2 * stabilizerMoment hβ hΘ hκ o hκs η ξ) 0 := by
+    simpa using (((hasDerivAt_id (0 : ℝ)).const_add 1).pow 2).mul_const
+      (stabilizerMoment hβ hΘ hκ o hκs η ξ)
+  have heq (t : ℝ) : stabilizerMoment hβ hΘ hκ o hκs (η + t • η) ξ =
+      (1 + t) ^ 2 * stabilizerMoment hβ hΘ hκ o hκs η ξ := by
+    rw [show η + t • η = (1 + t) • η by rw [add_smul, one_smul], stabilizerMoment_smul,
+      LinearMap.smul_apply, smul_eq_mul]
+  simpa using (hd'.congr_of_eventuallyEq (.of_forall heq)).unique hd
 
 /-- **The zero level of the moment map of the stabilizer.** Suppose that the curvature of `Θ` is
 central, for instance that `Θ` is flat, and that `κ` is nondegenerate. Then `m(η) = 0` if and only

@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.PolarCompatible
 public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.InvariantForm.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -58,6 +59,12 @@ normalization `TauCeti.SymplecticForm.polarComplexStructure` of `ω` is such a `
 vectors again form a symplectic subspace
 (`TauCeti.SymplecticForm.isSymplectic_invariants_of_inner`). The shear preserves no inner product.
 
+It also suffices that the operators of the representation form a bounded set, with no topology on
+the group: the invertible operators in the closure of this set, with inverse in the closure, form a
+compact group with the same fixed vectors
+(`TauCeti.SymplecticForm.isSymplectic_invariants_of_isBounded_range`). The powers of the shear are
+unbounded.
+
 ## Main definitions
 
 * `TauCeti.SymplecticForm.normalSubrepresentation ω hρ`: the symplectic complement of the
@@ -86,6 +93,10 @@ vectors again form a symplectic subspace
   its subgroups.
 * `TauCeti.SymplecticForm.isSymplectic_invariants_ofDistribMulAction`: the same for a continuous
   linear action of a compact group given as a `DistribMulAction`.
+* `TauCeti.SymplecticForm.isSymplectic_invariants_of_isBounded_range`: the fixed vectors of a
+  symplectic representation of any group by a bounded set of operators form a symplectic subspace.
+* `TauCeti.SymplecticForm.eq_zero_of_forall_mem_invariants_apply_eq_zero`: the same for a
+  finite-dimensional stable subspace of a normed space with a continuous alternating form.
 
 ## References
 
@@ -293,5 +304,77 @@ theorem isSymplectic_invariants_ofDistribMulAction [DistribMulAction G E] [SMulC
   simpa using isSymplectic_invariants hπ fun g u v ↦ by simpa using hω g u v
 
 end Compact
+
+/-! ### Bounded representations -/
+
+section Bounded
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [Group G] {ω : SymplecticForm E}
+
+/-- **The fixed vectors of a bounded group of symplectic maps form a symplectic subspace.** If the
+operators `ρ g` of a representation of a group `G` on a finite-dimensional real normed space form a
+bounded set and preserve a symplectic form `ω`, then `ω` is nondegenerate on the subspace of fixed
+vectors. The group needs no topology. -/
+theorem isSymplectic_invariants_of_isBounded_range {ρ : ContRepresentation ℝ G E}
+    (hρ : Bornology.IsBounded (Set.range ρ)) (hω : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) :
+    ω.IsSymplectic ρ.toRepresentation.invariants := by
+  have : ProperSpace (E →L[ℝ] E) := FiniteDimensional.proper_real _
+  -- The invertible operators in the closure of the image, with inverse in the closure, form a
+  -- compact group `K`.
+  let S : Submonoid (E →L[ℝ] E) := (MonoidHom.mrange ρ.toMonoidHom).topologicalClosure
+  have : CompactSpace S.units := isCompact_iff_compactSpace.1 <| S.units_isCompact <|
+    (MonoidHom.coe_mrange ρ.toMonoidHom ▸ hρ).isCompact_closure
+  let π : ContRepresentation ℝ S.units E :=
+    .ofMonoidHom ((Units.coeHom (E →L[ℝ] E)).comp S.units.subtype)
+  have hπ : Continuous π := Units.continuous_val.comp continuous_subtypeVal
+  -- A closed condition satisfied by the operators `ρ g` is satisfied by the elements of `K`.
+  have hS {C : Set (E →L[ℝ] E)} (hC : IsClosed C) (h : ∀ g, ρ g ∈ C) (k : S.units) : π k ∈ C :=
+    closure_minimal (by rintro _ ⟨g, rfl⟩; exact h g) hC k.property.1
+  have hinv : ρ.toRepresentation.invariants = π.toRepresentation.invariants := by
+    ext v
+    refine ⟨fun hv ↦ hS (C := {T | T v = v}) (isClosed_eq (by fun_prop) continuous_const) hv,
+      fun hv g ↦ ?_⟩
+    exact hv ⟨ρ.toMonoidHom.toHomUnits g, subset_closure ⟨g, rfl⟩, subset_closure ⟨g⁻¹, rfl⟩⟩
+  rw [hinv]
+  refine isSymplectic_invariants hπ fun k u v ↦ hS (C := {T | ω (T u) (T v) = ω u v}) ?_
+    (fun g ↦ hω g u v) k
+  let Ω : E →L[ℝ] E →L[ℝ] ℝ := LinearMap.toContinuousBilinearMap ω.toBilinForm
+  exact isClosed_eq (f := fun T : E →L[ℝ] E ↦ Ω (T u) (T v)) (by fun_prop) continuous_const
+
+/-- **Nondegeneracy on the fixed vectors in a finite-dimensional subspace.** Let `Ω` be a continuous
+alternating form on a normed space `X`, possibly infinite-dimensional, which is nondegenerate on a
+finite-dimensional subspace `ℋ`. Let a group act linearly on `X`, and suppose that it preserves `ℋ`,
+and that on `ℋ` it preserves `Ω` and acts by uniformly bounded operators. Then `Ω` is nondegenerate
+on the fixed vectors in `ℋ`. -/
+theorem eq_zero_of_forall_mem_invariants_apply_eq_zero {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {Ω : X →L[ℝ] X →L[ℝ] ℝ} (hΩ : ∀ a, Ω a a = 0) {ℋ : Submodule ℝ X}
+    [FiniteDimensional ℝ ℋ] (hnd : ∀ v ∈ ℋ, (∀ w ∈ ℋ, Ω v w = 0) → v = 0)
+    {ρ : Representation ℝ G X} (hℋ : ∀ g, ∀ v ∈ ℋ, ρ g v ∈ ℋ)
+    (hρ : ∀ g, ∀ v ∈ ℋ, ∀ w ∈ ℋ, Ω (ρ g v) (ρ g w) = Ω v w) {C : ℝ}
+    (hC : ∀ g, ∀ v ∈ ℋ, ‖ρ g v‖ ≤ C * ‖v‖) {v : X} (hv : v ∈ ℋ) (hvρ : v ∈ ρ.invariants)
+    (h : ∀ w ∈ ℋ, w ∈ ρ.invariants → Ω v w = 0) : v = 0 := by
+  let σ : SymplecticForm ℋ :=
+    { toBilinForm := Ω.toBilinForm.restrict ℋ
+      isAlt a := hΩ a
+      nondegenerate := .ofSeparatingLeft fun a ha ↦
+        Subtype.ext (hnd a a.property fun w hw ↦ ha ⟨w, hw⟩) }
+  let π : Representation ℝ G ℋ := (⟨ℋ, hℋ⟩ : Subrepresentation ρ).toRepresentation
+  have hb : Bornology.IsBounded (Set.range π.toContRepresentation) := by
+    refine isBounded_iff_forall_norm_le.2 ⟨max C 0, ?_⟩
+    rintro _ ⟨g, rfl⟩
+    refine ContinuousLinearMap.opNorm_le_bound _ (le_max_right _ _) fun a ↦ ?_
+    rw [Representation.toContRepresentation_apply]
+    exact (hC g a a.property).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  have hσ : σ.IsSymplectic π.invariants := by
+    rw [← π.toContRepresentation_toRepresentation]
+    refine isSymplectic_invariants_of_isBounded_range hb fun g a b ↦ ?_
+    rw [Representation.toContRepresentation_apply, Representation.toContRepresentation_apply]
+    exact hρ g a a.property b b.property
+  exact congrArg Subtype.val <| Submodule.disjoint_def.1 (isSymplectic_iff_disjoint.1 hσ) ⟨v, hv⟩
+    (fun g ↦ Subtype.ext (hvρ g)) (mem_orthogonal_iff'.2 fun b hb ↦
+      h b b.property fun g ↦ congrArg Subtype.val (hb g))
+
+end Bounded
 
 end TauCeti.SymplecticForm
