@@ -37,6 +37,10 @@ is its adjoint if and only if it is surjective and preserves the `A`-valued inne
   operator with `U.toAdjointableMap.adjoint = U.symm.toAdjointableMap`.
 * `TauCeti.CStarModuleUnitary.toCoeffLinearEquiv`: over a unital coefficient ring, a module unitary
   as an isomorphism of `A`-modules.
+* `LinearIsometryEquiv.conjAdjointableStarAlgEquiv`: conjugation `T ↦ e ∘ T ∘ e⁻¹` by a
+  complex-linear isometric equivalence `e : E ≃ₗᵢ[ℂ] F` with `⟪e x, e y⟫ = σ ⟪x, y⟫` for a
+  `⋆`-isomorphism `σ` of the coefficients, as a `⋆`-algebra isomorphism
+  `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap B F F`.
 * `TauCeti.CStarModuleUnitary.conjStarAlgEquiv`: conjugation `T ↦ U ∘ T ∘ U*` as a unital
   `⋆`-algebra isomorphism `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F`.
 * `TauCeti.CStarModuleUnitary.ofSurjective`: upgrades any plain surjective inner-product-preserving
@@ -182,6 +186,91 @@ theorem mem_unitary_iff {U : AdjointableMap A E E} :
   exact adjoint_comp_self_and_self_comp_adjoint_iff
 
 end Isometries
+
+/-! ### Conjugation by coefficient-twisted isometries -/
+
+/-- If equivalences `e` and `σ` satisfy `⟪e x, e y⟫ = σ ⟪x, y⟫`, then
+`⟪e⁻¹ x, e⁻¹ y⟫ = σ⁻¹ ⟪x, y⟫`. -/
+theorem _root_.Equiv.inner_symm_map_of_inner_eq {A B E F : Type*} [Inner A E] [Inner B F]
+    (e : E ≃ F) (σ : A ≃ B) (h : ∀ x y : E, inner B (e x) (e y) = σ (inner A x y)) (x y : F) :
+    inner A (e.symm x) (e.symm y) = σ.symm (inner B x y) := by
+  rw [← σ.symm_apply_apply (inner A (e.symm x) (e.symm y)), ← h, e.apply_symm_apply,
+    e.apply_symm_apply]
+
+section TwistedConj
+
+variable {A B E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A] [NonUnitalRing B] [StarRing B] [Module ℂ B] [StarModule ℂ B]
+  [PartialOrder B] [Norm B]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul B F] [CStarModule B F]
+  (e : E ≃ₗᵢ[ℂ] F) (σ : A ≃⋆ₐ[ℂ] B) (h : ∀ x y, inner B (e x) (e y) = σ (inner A x y))
+
+private def twistedConj (e : E ≃ₗᵢ[ℂ] F) (σ : A ≃⋆ₐ[ℂ] B)
+    (h : ∀ x y, inner B (e x) (e y) = σ (inner A x y)) (T : AdjointableMap A E E) :
+    AdjointableMap B F F where
+  toContinuousLinearMap := (e : E →L[ℂ] F).comp
+    (T.toContinuousLinearMap.comp (e.symm : F →L[ℂ] E))
+  adjoint' := (e : E →L[ℂ] F).comp
+    (T.adjoint.toContinuousLinearMap.comp (e.symm : F →L[ℂ] E))
+  inner_map_eq' x y := by
+    simp only [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
+      AdjointableMap.toContinuousLinearMap_apply]
+    conv_lhs => rw [← e.apply_symm_apply y]
+    conv_rhs => rw [← e.apply_symm_apply x]
+    rw [h, h, T.adjoint_inner_right]
+
+private theorem twistedConj_apply (T : AdjointableMap A E E) (y : F) :
+    twistedConj e σ h T y = e (T (e.symm y)) :=
+  (rfl)
+
+private theorem adjoint_twistedConj_apply (T : AdjointableMap A E E) (y : F) :
+    (twistedConj e σ h T).adjoint y = e (T.adjoint (e.symm y)) := by
+  simp [twistedConj]
+
+/-- Conjugation `T ↦ e ∘ T ∘ e⁻¹` by a complex-linear isometric equivalence `e : E ≃ₗᵢ[ℂ] F` which
+preserves inner products up to a `⋆`-isomorphism `σ` of the coefficients. -/
+def _root_.LinearIsometryEquiv.conjAdjointableStarAlgEquiv :
+    AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap B F F where
+  toFun := twistedConj e σ h
+  invFun := twistedConj e.symm σ.symm
+    (show ∀ x y, inner A (e.symm x) (e.symm y) = σ.symm (inner B x y) from
+      e.toEquiv.inner_symm_map_of_inner_eq σ.toEquiv h)
+  left_inv T := AdjointableMap.ext fun x => by simp [twistedConj_apply]
+  right_inv T := AdjointableMap.ext fun x => by simp [twistedConj_apply]
+  map_mul' T U := AdjointableMap.ext fun x => by
+    simp [twistedConj_apply, AdjointableMap.mul_def]
+  map_add' T U := AdjointableMap.ext fun x => by simp [twistedConj_apply]
+  map_smul' c T := AdjointableMap.ext fun x => by simp [twistedConj_apply]
+  map_star' T := AdjointableMap.ext fun x => by
+    simp only [twistedConj_apply, AdjointableMap.star_eq_adjoint, adjoint_twistedConj_apply]
+
+@[simp]
+theorem _root_.LinearIsometryEquiv.conjAdjointableStarAlgEquiv_apply_apply
+    (T : AdjointableMap A E E) (y : F) : e.conjAdjointableStarAlgEquiv σ h T y = e (T (e.symm y)) :=
+  (rfl)
+
+@[simp]
+theorem _root_.LinearIsometryEquiv.conjAdjointableStarAlgEquiv_symm_apply_apply
+    (T : AdjointableMap B F F) (x : E) :
+    (e.conjAdjointableStarAlgEquiv σ h).symm T x = e.symm (T (e x)) :=
+  (rfl)
+
+theorem _root_.LinearIsometryEquiv.toContinuousLinearMap_conjAdjointableStarAlgEquiv
+    (T : AdjointableMap A E E) : (e.conjAdjointableStarAlgEquiv σ h T).toContinuousLinearMap =
+      (e : E →L[ℂ] F).comp (T.toContinuousLinearMap.comp (e.symm : F →L[ℂ] E)) :=
+  (rfl)
+
+/-- Conjugation by a coefficient-twisted isometry preserves the operator norm. -/
+@[simp]
+theorem _root_.LinearIsometryEquiv.norm_conjAdjointableStarAlgEquiv (T : AdjointableMap A E E) :
+    ‖e.conjAdjointableStarAlgEquiv σ h T‖ = ‖T‖ := by
+  rw [AdjointableMap.norm_def, AdjointableMap.norm_def,
+    e.toContinuousLinearMap_conjAdjointableStarAlgEquiv σ h]
+  exact (ContinuousLinearMap.opNorm_linearIsometryEquiv_comp e _).trans
+    (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ e.symm)
+
+end TwistedConj
 
 end AdjointableMap
 
@@ -536,18 +625,13 @@ theorem toCoeffLinearEquiv_trans {A E F G : Type*} [Ring A] [StarRing A] [Module
 `⋆`-algebra isomorphism `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F` sending `T` to
 `U ∘ T ∘ U*`. -/
 def conjStarAlgEquiv (U : CStarModuleUnitary A E F) :
-    AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F where
-  toFun T := (U.toAdjointableMap.comp T).comp U.symm.toAdjointableMap
-  invFun S := (U.symm.toAdjointableMap.comp S).comp U.toAdjointableMap
-  left_inv T := AdjointableMap.ext fun x ↦ by simp
-  right_inv S := AdjointableMap.ext fun y ↦ by simp
-  map_mul' T₁ T₂ := AdjointableMap.ext fun y ↦ by simp
-  map_add' T₁ T₂ := AdjointableMap.ext fun y ↦ by simp
-  map_smul' c T := AdjointableMap.ext fun y ↦ by simp
-  map_star' T := AdjointableMap.ext fun y ↦ by simp [AdjointableMap.star_eq_adjoint]
+    AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F :=
+  U.toLinearIsometryEquiv.conjAdjointableStarAlgEquiv (.refl ℂ A) (by simp)
 
 theorem conjStarAlgEquiv_apply (U : CStarModuleUnitary A E F) (T : AdjointableMap A E E) :
-    U.conjStarAlgEquiv T = (U.toAdjointableMap.comp T).comp U.symm.toAdjointableMap := (rfl)
+    U.conjStarAlgEquiv T = (U.toAdjointableMap.comp T).comp U.symm.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦
+    (LinearIsometryEquiv.conjAdjointableStarAlgEquiv_apply_apply ..).trans (by simp)
 
 @[simp]
 theorem conjStarAlgEquiv_apply_apply (U : CStarModuleUnitary A E F)

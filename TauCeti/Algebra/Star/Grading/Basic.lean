@@ -11,6 +11,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Module
+public import TauCeti.Algebra.Star.Opposite
 public import TauCeti.Algebra.Star.Unitary.Basic
 
 /-!
@@ -103,18 +104,11 @@ def trivial : StarGrading A where
 
 /-- The grading `op a ↦ op (γ a)` of `Aᵐᵒᵖ`, the coefficient algebra of right `A`-modules. -/
 def op : StarGrading Aᵐᵒᵖ where
-  toStarAlgEquiv :=
-    { toFun a := MulOpposite.op (γ (MulOpposite.unop a))
-      invFun a := MulOpposite.op (γ (MulOpposite.unop a))
-      left_inv a := by simp
-      right_inv a := by simp
-      map_mul' a b := by simp
-      map_add' a b := by simp
-      map_smul' c a := by simp
-      map_star' a := by rw [MulOpposite.unop_star, map_star, MulOpposite.op_star] }
+  toStarAlgEquiv := γ.toStarAlgEquiv.op
   apply_apply' a := by simp
 
-@[simp] theorem op_apply (a : Aᵐᵒᵖ) : γ.op a = MulOpposite.op (γ (MulOpposite.unop a)) := (rfl)
+@[simp] theorem op_apply (a : Aᵐᵒᵖ) : γ.op a = MulOpposite.op (γ (MulOpposite.unop a)) :=
+  γ.toStarAlgEquiv.op_apply_apply a
 
 @[simp] theorem op_trivial : (trivial A).op = trivial Aᵐᵒᵖ := ext fun _ ↦ by simp
 

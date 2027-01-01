@@ -51,6 +51,9 @@ bimodules.
   closure under adjoints is `star_mem_compactOperator_iff`.
 * `TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`: conjugation by a module
   unitary preserves module-compactness.
+* `LinearIsometryEquiv.conjAdjointableStarAlgEquiv_rankOne` and
+  `LinearIsometryEquiv.conjAdjointableStarAlgEquiv_mem_compactOperator_iff`: conjugation by a
+  coefficient-twisted isometry maps `θ_{x,y}` to `θ_{e x,e y}` and preserves module-compactness.
 * `TauCeti.AdjointableMap.compactOperatorIdeal A E`: `K_A(E)` as a closed two-sided ideal of
   `AdjointableMap A E E`. For complete `E` it is therefore a nonunital C⋆-algebra, by
   `TwoSidedIdeal.nonUnitalCStarAlgebra` in `TauCeti.Analysis.CStarAlgebra.Ideal`.
@@ -618,6 +621,49 @@ theorem tendsto_compactOperator_comp_of_eventually_norm_le
   simpa [Function.comp_def, ← adjoint_comp] using hadj
 
 end StrongToNorm
+
+/-! ### Conjugation by coefficient-twisted isometries -/
+
+section TwistedConj
+
+variable {B E' : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul B E'] [CStarModule B E']
+  (e : E ≃ₗᵢ[ℂ] E') (σ : A ≃⋆ₐ[ℂ] B) (h : ∀ x y, inner B (e x) (e y) = σ (inner A x y))
+
+/-- Conjugating a rank-one operator: `e θ_{x,y} e⁻¹ = θ_{e x, e y}`. -/
+@[simp]
+theorem _root_.LinearIsometryEquiv.conjAdjointableStarAlgEquiv_rankOne (x y : E) :
+    e.conjAdjointableStarAlgEquiv σ h (rankOne A x y) = rankOne B (e x) (e y) :=
+  AdjointableMap.ext fun z ↦ by
+    rw [e.conjAdjointableStarAlgEquiv_apply_apply σ h, rankOne_apply, rankOne_apply,
+      CStarModule.map_smul_of_inner_eq h, ← h, e.apply_symm_apply]
+
+/-- Conjugation by a coefficient-twisted isometry maps module-compact operators to module-compact
+operators. -/
+theorem _root_.LinearIsometryEquiv.conjAdjointableStarAlgEquiv_mem_compactOperator
+    {T : AdjointableMap A E E} (hT : T ∈ compactOperator A E E) :
+    e.conjAdjointableStarAlgEquiv σ h T ∈ compactOperator B E' E' := by
+  let f : AdjointableMap A E E →L[ℂ] AdjointableMap B E' E' :=
+    (e.conjAdjointableStarAlgEquiv σ h).toLinearEquiv.toLinearMap.mkContinuous 1 fun U ↦ by simp
+  exact map_mem_compactOperator f.toLinearMap f.continuous
+    (fun x y ↦ by simp [f, rankOne_mem_compactOperator]) hT
+
+/-- An adjointable operator is module-compact exactly when its conjugate by a coefficient-twisted
+isometry is. -/
+@[simp]
+theorem _root_.LinearIsometryEquiv.conjAdjointableStarAlgEquiv_mem_compactOperator_iff
+    {T : AdjointableMap A E E} :
+    e.conjAdjointableStarAlgEquiv σ h T ∈ compactOperator B E' E' ↔ T ∈ compactOperator A E E := by
+  refine ⟨fun hT ↦ ?_, e.conjAdjointableStarAlgEquiv_mem_compactOperator σ h⟩
+  have hs : ∀ x y, inner A (e.symm x) (e.symm y) = σ.symm (inner B x y) :=
+    e.toEquiv.inner_symm_map_of_inner_eq σ.toEquiv h
+  have key := e.symm.conjAdjointableStarAlgEquiv_mem_compactOperator σ.symm hs hT
+  have back : e.symm.conjAdjointableStarAlgEquiv σ.symm hs
+      (e.conjAdjointableStarAlgEquiv σ h T) = T :=
+    AdjointableMap.ext fun x ↦ by simp
+  rwa [back] at key
+
+end TwistedConj
 
 end AdjointableMap
 
