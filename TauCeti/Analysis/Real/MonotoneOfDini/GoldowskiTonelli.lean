@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Real.DiniDeriv
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Real.MonotoneOfDini.AlmostEverywhere
 import TauCeti.Topology.Baire.Lemmas
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The Goldowski–Tonelli theorem
@@ -47,11 +48,13 @@ So `P` is empty, and `D⁺f ≥ 0` on `U`.
 
 ## Main results
 
+These theorems are in the namespace `Set.OrdConnected`.
+
 * `monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_lowerRightDini_or_upperRightDini_lt_zero`
   gives monotonicity under the dichotomy `D₊f > -∞` or `D⁺f < 0`.
-* `TauCeti.Real.monotoneOn_of_ae_deriv_nonneg`: the **Goldowski–Tonelli theorem**, with a
+* `Set.OrdConnected.monotoneOn_of_ae_deriv_nonneg`: the **Goldowski–Tonelli theorem**, with a
   hypothesis on the right derivative only.
-* `TauCeti.Real.antitoneOn_of_ae_deriv_nonpos`: its form for antitone functions.
+* `Set.OrdConnected.antitoneOn_of_ae_deriv_nonpos`: its form for antitone functions.
 
 ## References
 
@@ -119,20 +122,19 @@ private theorem monotoneNear_of_forall_sub_le {f : ℝ → ℝ} {U : Set ℝ} {a
     filter_upwards [Ioo_mem_nhdsGT hy.2] with z hz
     nlinarith [h y hy hyP z hz, mul_pos he (sub_pos.2 hz.1)]
   -- so there is a point `z` in `(x, b)` with a neighbourhood of monotonicity
-  obtain ⟨z, hz, hzM⟩ : ∃ z ∈ Ioo x b, MonotoneNear f U z := by
-    by_contra! hall
-    have hnull : volume (Ioo x b) = 0 := measure_mono_null (fun y hy ↦ by
-      have hy' : y ∈ Ioo a b := ⟨hx.1.trans hy.1, hy.2⟩
-      exact fun hyU ↦ (hneg y hy' (hall y hy)).not_ge (hyU (hU hy'))) (ae_iff.1 hae)
-    simp [hx.2.not_ge] at hnull
+  obtain ⟨z, hzae, hz⟩ := (Measure.dense_of_ae hae).exists_between hx.2
+  have hzJ : z ∈ Ioo a b := ⟨hx.1.trans hz.1, hz.2⟩
+  have hzM : MonotoneNear f U z := by
+    by_contra hzP
+    exact (hneg z hzJ hzP).not_ge (hzae (hU hzJ))
   -- the last point `u` before `z` without such a neighbourhood
-  set A := {y ∈ Icc x z | ¬MonotoneNear f U y}
-  have hAc : IsClosed A := isClosed_Icc.inter (isOpen_setOf_monotoneNear f U).isClosed_compl
-  have hxA : x ∈ A := ⟨left_mem_Icc.2 hz.1.le, hxP⟩
-  have hbdd : BddAbove A := ⟨z, fun y hy ↦ hy.1.2⟩
-  obtain ⟨⟨hxu, huz⟩, huP⟩ := hAc.csSup_mem ⟨x, hxA⟩ hbdd
-  set u := sSup A
-  have huz : u < z := huz.lt_of_ne fun h ↦ huP (h ▸ hzM)
+  have hcl : closure {y | MonotoneNear f U y}ᶜ = {y | MonotoneNear f U y}ᶜ :=
+    (isOpen_setOf_monotoneNear f U).isClosed_compl.closure_eq
+  obtain ⟨u, ⟨hxu, huz⟩, ⟨huP, -⟩, huN⟩ :=
+    exists_mem_closure_inter_closure_Ioc_subset (P := {y | MonotoneNear f U y}ᶜ)
+      (N := {y | MonotoneNear f U y}) hz.1 (subset_closure hxP) (by rw [hcl]; exact not_not.2 hzM)
+      (fun y _ ↦ (em (MonotoneNear f U y)).symm)
+  rw [hcl] at huP
   have huJ : u ∈ Ioo a b := ⟨hx.1.trans_le hxu, huz.trans hz.2⟩
   -- `f` is monotone on `[u, z)`, which contradicts the descent at `u`
   have hmono : MonotoneOn f (Ico u z) := by
@@ -140,9 +142,7 @@ private theorem monotoneNear_of_forall_sub_le {f : ℝ → ℝ} {U : Set ℝ} {a
     refine monotoneOn_of_ae_upperRightDini_nonneg ordConnected_Ico countable_empty (hf.mono hsub)
       (fun y hy _ ↦ ?_) (hae.mono fun y hy hyJ ↦ hy (hsub (interior_subset hyJ)))
     rw [interior_Ico] at hy
-    refine EReal.bot_lt_zero.trans_le (MonotoneNear.upperRightDini_nonneg (U := U) ?_)
-    by_contra hyP
-    exact (le_csSup hbdd ⟨⟨hxu.trans hy.1.le, hy.2.le⟩, hyP⟩).not_gt hy.1
+    exact EReal.bot_lt_zero.trans_le (huN ⟨hy.1, hy.2.le⟩).upperRightDini_nonneg
   obtain ⟨w, huw, hwz⟩ := exists_between huz
   have h1 := h u huJ huP w ⟨huw, hwz.trans hz.2⟩
   have h2 := hmono (left_mem_Ico.2 huz) ⟨huw.le, hwz⟩ huw.le
@@ -265,6 +265,12 @@ private theorem monotoneNear_of_mem {f : ℝ → ℝ} {U s : Set ℝ} (hU : IsOp
     nlinarith [hc y hy hyM z hz, mul_pos he (sub_pos.2 hz.1)]
   · exact hpM (monotoneNear_of_forall_sub_le hf hae hsub hc0 hc hp)
 
+end TauCeti.Real
+
+namespace Set.OrdConnected
+
+open TauCeti.Real
+
 /-- **Monotonicity from right Dini derivatives.** Let `f` be continuous on an order-connected set
 `D`. Assume that at every interior point of `D` outside a countable set, the lower right Dini
 derivative of `f` is `> -∞` or the upper right Dini derivative is `< 0`. If the upper right Dini
@@ -287,8 +293,9 @@ theorem monotoneOn_of_ae_deriv_nonneg {f : ℝ → ℝ} {D s : Set ℝ} (hD : D.
     (hs : s.Countable) (hf : ContinuousOn f D)
     (hd : ∀ x ∈ interior D, x ∉ s → lowerRightDini f x = upperRightDini f x)
     (hae : ∀ᵐ x, x ∈ interior D → 0 ≤ upperRightDini f x) : MonotoneOn f D := by
-  refine monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_lowerRightDini_or_upperRightDini_lt_zero
-    hD hs hf (fun x hx hxs ↦ ?_) hae
+  refine
+    hD.monotoneOn_of_ae_upperRightDini_nonneg_of_bot_lt_lowerRightDini_or_upperRightDini_lt_zero
+      hs hf (fun x hx hxs ↦ ?_) hae
   rw [hd x hx hxs]
   exact (lt_or_ge (upperRightDini f x) 0).symm.imp_left EReal.bot_lt_zero.trans_le
 
@@ -300,9 +307,9 @@ theorem antitoneOn_of_ae_deriv_nonpos {f : ℝ → ℝ} {D s : Set ℝ} (hD : D.
     (hs : s.Countable) (hf : ContinuousOn f D)
     (hd : ∀ x ∈ interior D, x ∉ s → lowerRightDini f x = upperRightDini f x)
     (hae : ∀ᵐ x, x ∈ interior D → lowerRightDini f x ≤ 0) : AntitoneOn f D := by
-  have h := monotoneOn_of_ae_deriv_nonneg (f := -f) hD hs hf.neg (fun x hx hxs ↦ by
+  have h := hD.monotoneOn_of_ae_deriv_nonneg (f := -f) hs hf.neg (fun x hx hxs ↦ by
     rw [lowerRightDini_neg, upperRightDini_neg, hd x hx hxs]) (hae.mono fun x hx hxD ↦ by
     simpa [upperRightDini_neg] using hx hxD)
   simpa using h.neg
 
-end TauCeti.Real
+end Set.OrdConnected
