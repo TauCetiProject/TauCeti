@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.Basic
+public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DifferentialForm.Complexification
 
 /-!
@@ -37,6 +37,8 @@ sending `c ⊗ [α]` to `c • [α]`, whose inverse sends the class of `ω` to
 * `TauCeti.complexDeRhamCohomology.ofReal`: the real-linear map induced by including real forms.
 * `TauCeti.complexDeRhamCohomology.complexificationEquiv`:
   `ℂ ⊗[ℝ] H^k_dR(M; ℝ) ≃ₗ[ℂ] H^k_dR(M; ℂ)`.
+* `TauCeti.complexDeRhamCohomology.map`: the complex-linear map induced by a smooth map, compatible
+  with the real one (`TauCeti.complexDeRhamCohomology.map_ofReal`).
 
 ## References
 
@@ -410,5 +412,116 @@ theorem complexificationEquiv_symm_mk (k : ℕ) (φ : complexClosedForms I M k) 
   exact (liftBaseChange_ofReal_mk_re_add_I_tmul_mk_im I k φ).symm
 
 end complexDeRhamCohomology
+
+/-! ### Functoriality -/
+
+section Pullback
+
+variable {I}
+variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  [IsManifold I' 2 M']
+
+namespace complexClosedForms
+
+/-- Pullback of closed complex-valued forms along a smooth map, as a complex-linear map. -/
+def mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ) :
+    complexClosedForms I' M' k →ₗ[ℂ] complexClosedForms I M k where
+  toFun φ := ⟨SmoothForm.mpullback f hf φ.val, by
+    rw [mem_complexClosedForms, SmoothForm.mextDerivₗ_mpullback,
+      (mem_complexClosedForms I' φ.val).mp φ.property, map_zero]⟩
+  map_add' φ ψ := Subtype.ext (map_add _ φ.val ψ.val)
+  map_smul' c φ := Subtype.ext (SmoothForm.mpullback_smul f hf c φ.val)
+
+/-- The underlying form of a pullback of a closed complex-valued form is the usual pullback. -/
+@[simp]
+theorem coe_mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ)
+    (φ : complexClosedForms I' M' k) :
+    (mpullback f hf k φ).val = SmoothForm.mpullback f hf φ.val :=
+  (rfl)
+
+/-- Pullback preserves exact complex-valued forms. -/
+theorem mpullback_mem_complexExactForms (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ)
+    (φ : complexClosedForms I' M' k) (hφ : φ.val ∈ complexExactForms I' M' k) :
+    (mpullback f hf k φ).val ∈ complexExactForms I M k := by
+  rw [coe_mpullback]
+  cases k with
+  | zero =>
+    rw [complexExactForms_zero, Submodule.mem_bot] at hφ ⊢
+    rw [hφ, map_zero]
+  | succ k =>
+    rw [complexExactForms_succ, LinearMap.mem_range] at hφ ⊢
+    obtain ⟨ψ, hψ⟩ := hφ
+    refine ⟨SmoothForm.mpullback f hf ψ, ?_⟩
+    rw [complexMextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, ← hψ, complexMextDerivₗ_apply]
+
+end complexClosedForms
+
+/-- Viewing closed real forms as complex-valued forms commutes with pullback. -/
+@[simp]
+theorem complexClosedForms.mpullback_ofReal (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ)
+    (α : closedForms I' M' k) :
+    complexClosedForms.mpullback f hf k (closedForms.ofReal I' α) =
+      closedForms.ofReal I (closedForms.mpullback f hf k α) :=
+  Subtype.ext <| by simp [SmoothForm.mpullback_mapCoeff]
+
+namespace complexDeRhamCohomology
+
+/-- Exact forms on the target pull back to forms of class zero. -/
+private theorem ker_mk_le_ker_mk_comp_mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ) :
+    LinearMap.ker (mk I' (M := M') k) ≤
+      LinearMap.ker (mk I k ∘ₗ complexClosedForms.mpullback f hf k) := by
+  intro φ hφ
+  rw [LinearMap.mem_ker, mk_eq_zero_iff] at hφ
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, mk_eq_zero_iff]
+  exact complexClosedForms.mpullback_mem_complexExactForms f hf k φ hφ
+
+/-- The contravariant complex-linear map on de Rham cohomology with complex coefficients induced by
+a smooth map. -/
+def map (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ) :
+    complexDeRhamCohomology I' M' k →ₗ[ℂ] complexDeRhamCohomology I M k :=
+  LinearMap.liftOfSurjective (R := ℂ) (M := complexClosedForms I' M' k)
+    (M₂ := complexDeRhamCohomology I' M' k) (M₃ := complexDeRhamCohomology I M k)
+    (f := mk I' k) (mk_surjective I' k)
+    ⟨mk I k ∘ₗ complexClosedForms.mpullback f hf k, ker_mk_le_ker_mk_comp_mpullback f hf k⟩
+
+/-- The induced map sends the class of a closed complex-valued form to the class of its pullback. -/
+@[simp]
+theorem map_mk (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ) (φ : complexClosedForms I' M' k) :
+    map f hf k (mk I' k φ) = mk I k (complexClosedForms.mpullback f hf k φ) := by
+  rw [map, LinearMap.equivOfSurjective_apply]
+  rfl
+
+/-- The map on complex de Rham cohomology induced by the identity is the identity. -/
+@[simp]
+theorem map_id (k : ℕ) :
+    map (I := I) (I' := I) (M := M) (M' := M) id contMDiff_id k = LinearMap.id := by
+  refine LinearMap.ext fun c ↦ ?_
+  obtain ⟨φ, rfl⟩ := mk_surjective I (M := M) k c
+  rw [map_mk, LinearMap.id_apply]
+  exact congrArg (mk I k) (Subtype.ext (by simp))
+
+/-- Pulling a class back along `g` and then along `f` is pulling it back along `g ∘ f`. -/
+@[simp]
+theorem map_map {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} {M'' : Type*} [TopologicalSpace M'']
+    [ChartedSpace H'' M''] [IsManifold I'' 2 M''] (f : M → M') (g : M' → M'')
+    (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I' I'' ∞ g) (k : ℕ)
+    (c : complexDeRhamCohomology I'' M'' k) :
+    map f hf k (map g hg k c) = map (g ∘ f) (hg.comp hf) k c := by
+  obtain ⟨φ, rfl⟩ := mk_surjective I'' (M := M'') k c
+  rw [map_mk, map_mk, map_mk]
+  exact congrArg (mk I k) (Subtype.ext (SmoothForm.mpullback_mpullback f g hf hg φ.val))
+
+/-- The map from real to complex de Rham cohomology is natural in smooth maps. -/
+@[simp]
+theorem map_ofReal (f : M → M') (hf : ContMDiff I I' ∞ f) (k : ℕ) (c : deRhamCohomology I' M' k) :
+    map f hf k (ofReal I' k c) = ofReal I k (deRhamCohomology.map f hf k c) := by
+  obtain ⟨α, rfl⟩ := deRhamCohomology.mk_surjective I' k c
+  simp
+
+end complexDeRhamCohomology
+
+end Pullback
 
 end TauCeti

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution.Pullback.Map
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
 public import TauCeti.Topology.Sheaves.Functors
+import TauCeti.Algebra.Homology.Adjunction
+import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # Pullback of sheaf cohomology along a continuous map
@@ -34,6 +37,9 @@ statements.
   with the connecting maps of `S` and `T`.
 * `TopCat.Hom.cohomologyComap_id`, `TopCat.Hom.cohomologyComap_cohomologyComap`: functoriality in
   the continuous map.
+* `TopCat.Hom.constantSheafComap`: the pullback `A_Y ⟶ f_* A_X` of constants.
+* `TopCat.Hom.cohomologyComap_resolutionClass`: on classes of global sections of resolutions of `G`
+  and `F`, `cohomologyComap` is given by any chain map lifting `φ`.
 -/
 
 public noncomputable section
@@ -175,5 +181,119 @@ theorem cohomologyComap_cohomologyComap {Z : TopCat.{u}} (g : Y ⟶ Z)
         (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _).symm
   rw [cohomologyComap_apply f, cohomologyComap_apply (f ≫ g), map_cohomologyComap]
   exact (congrArg _ (cohomologyComap_apply _ _ _ _)).trans (key _)
+
+/-! ### Constant sheaves -/
+
+/-- **Pullback of constants** along a continuous map `f : X ⟶ Y`: the morphism `A_Y ⟶ f_* A_X` of
+constant sheaves sending the constant `a` on `U` to the constant `a` on `f⁻¹ U`
+(`TopCat.Hom.constantSheafComap_hom_app_toSheafify_app`). It is adjoint to the isomorphism
+`f⁻¹ A_Y ≅ A_X`. With `TopCat.Hom.cohomologyComap` it gives the pullback
+`Hⁿ(Y, A) → Hⁿ(X, A)`. -/
+def constantSheafComap (A : AddCommGrpCat.{u}) :
+    (constantSheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u}).obj A ⟶
+      (Sheaf.pushforward AddCommGrpCat.{u} f).obj
+        ((constantSheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj A) :=
+  (Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f).homEquiv _ _
+    ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+      (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) A).hom
+
+/-- On the constant presheaves, `TopCat.Hom.constantSheafComap` is the identity of `A`. -/
+theorem toSheafify_comp_constantSheafComap_hom (A : AddCommGrpCat.{u}) :
+    toSheafify (Opens.grothendieckTopology Y) ((Functor.const _).obj A) ≫
+        (f.constantSheafComap A).hom =
+      Functor.whiskerLeft (Opens.map f).op
+        (toSheafify (Opens.grothendieckTopology X) ((Functor.const _).obj A)) := by
+  rw [constantSheafComap, Functor.sheafPullbackConstantSheafIso_hom]
+  exact (Functor.homEquiv_sheafPullbackConstantSheafHom (Opens.map f) AddCommGrpCat.{u}
+    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) A)
+
+/-- `TopCat.Hom.constantSheafComap` sends the constant `a` on `U` to the constant `a` on `f⁻¹ U`. -/
+theorem constantSheafComap_hom_app_toSheafify_app (A : AddCommGrpCat.{u}) (U : Opens Y) (a : A) :
+    (f.constantSheafComap A).hom.app (op U)
+        ((toSheafify (Opens.grothendieckTopology Y) ((Functor.const _).obj A)).app (op U) a) =
+      (toSheafify (Opens.grothendieckTopology X) ((Functor.const _).obj A)).app
+        (op ((Opens.map f).obj U)) a :=
+  congr($(f.toSheafify_comp_constantSheafComap_hom A).app (op U) a)
+
+/-- Pullback of constants is natural in the group of constants. -/
+@[reassoc]
+theorem constantSheaf_map_comp_constantSheafComap {A B : AddCommGrpCat.{u}} (g : A ⟶ B) :
+    (constantSheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u}).map g ≫
+        f.constantSheafComap B =
+      f.constantSheafComap A ≫ (Sheaf.pushforward AddCommGrpCat.{u} f).map
+        ((constantSheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}).map g) := by
+  refine constantSheaf_hom_ext _ ?_
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    toSheafify_comp_constantSheaf_map_hom_assoc, toSheafify_comp_constantSheafComap_hom,
+    ← Category.assoc, toSheafify_comp_constantSheafComap_hom]
+  exact (congrArg (Functor.whiskerLeft (Opens.map f).op)
+    (toSheafify_comp_constantSheaf_map_hom (J := Opens.grothendieckTopology X) g)).symm
+
+/-! ### Classes of sections of a resolution -/
+
+section ResolutionClass
+
+variable {K : CochainComplex (Y.Sheaf AddCommGrpCat.{u}) ℕ}
+  {L : CochainComplex (X.Sheaf AddCommGrpCat.{u}) ℕ}
+  (ι : G ⟶ K.X 0) [Mono ι] (hι : ι ≫ K.d 0 1 = 0)
+  (hι' : (ShortComplex.mk ι (K.d 0 1) hι).Exact) (hK : ∀ j, K.ExactAt (j + 1))
+  (ι' : F ⟶ L.X 0) [Mono ι'] (hι₁ : ι' ≫ L.d 0 1 = 0)
+  (hι₁' : (ShortComplex.mk ι' (L.d 0 1) hι₁).Exact) (hL : ∀ j, L.ExactAt (j + 1))
+  {φ : G ⟶ (Sheaf.pushforward AddCommGrpCat.{u} f).obj F}
+  (Ψ : K ⟶ ((Sheaf.pushforward AddCommGrpCat.{u} f).mapHomologicalComplex _).obj L)
+  (hΨ : ι ≫ Ψ.f 0 = φ ≫ (Sheaf.pushforward AddCommGrpCat.{u} f).map ι')
+
+omit [Mono ι] [Mono ι'] in
+/-- A chain map `Ψ : K ⟶ f_* L` sends a section of `Kⁿ` over `U` killed by the differential to a
+section of `Lⁿ` over `f⁻¹ U` killed by the differential. -/
+lemma d_hom_app_eq_zero_of_pushforward {n : ℕ} {U : Opens Y} (s : (K.X n).obj.obj (op U))
+    (hs : (K.d n (n + 1)).hom.app (op U) s = 0) :
+    (L.d n (n + 1)).hom.app (op ((Opens.map f).obj U)) ((Ψ.f n).hom.app (op U) s) = 0 := by
+  have h := congr($(Ψ.comm n (n + 1)).hom.app (op U) s)
+  rw [CategoryTheory.Sheaf.comp_hom_app_apply,
+    CategoryTheory.Sheaf.comp_hom_app_apply, hs, map_zero] at h
+  exact h
+
+include hΨ in
+/-- **Pullback of cohomology on classes of global sections.** Let `0 ⟶ G ⟶ K⁰ ⟶ K¹ ⟶ ⋯` and
+`0 ⟶ F ⟶ L⁰ ⟶ L¹ ⟶ ⋯` be resolutions on `Y` and on `X`, and let the chain map `Ψ : K ⟶ f_* L`
+lift `φ : G ⟶ f_* F`. Then the pullback `Hⁿ(Y, G) → Hⁿ(X, F)` along `φ` sends the class of a global
+section `s` of `Kⁿ` killed by the differential to the class of its image under `Ψ`. -/
+theorem cohomologyComap_resolutionClass {n : ℕ} (s : (K.X n).obj.obj (op ⊤))
+    (hs : (K.d n (n + 1)).hom.app (op ⊤) s = 0) :
+    f.cohomologyComap φ n ((CategoryTheory.Sheaf.cohomologyPresheafObjIsoH G n isTerminalTop).hom
+        (CategoryTheory.Sheaf.H'.resolutionClass ι hι hι' hK ⊤ s hs)) =
+      (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH F n isTerminalTop).hom
+        (CategoryTheory.Sheaf.H'.resolutionClass ι' hι₁ hι₁' hL ⊤
+          ((Ψ.f n).hom.app (op ⊤) s) (d_hom_app_eq_zero_of_pushforward f Ψ s hs)) := by
+  let adj := Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f
+  let φ' := (adj.homEquiv G F).symm φ
+  let ψ := ((adj.mapHomologicalComplex (ComplexShape.up ℕ)).homEquiv K L).symm Ψ
+  have hf (i : ℕ) : ψ.f i = (adj.homEquiv _ _).symm (Ψ.f i) := by
+    simp only [ψ, Adjunction.homEquiv_counit, HomologicalComplex.comp_f,
+      Adjunction.mapHomologicalComplex_counit_app_f]
+    -- `Functor.mapHomologicalComplex` applies the inverse image functor degreewise, by definition.
+    rfl
+  have hψ : (Sheaf.pullback AddCommGrpCat.{u} f).map ι ≫ ψ.f 0 = φ' ≫ ι' := by
+    rw [hf]
+    exact adj.homEquiv_naturality_right_square _ _ _ _ hΨ
+  have ht : (ψ.f n).hom.app (op ⊤)
+      (((Sheaf.pullback AddCommGrpCat.{u} f).obj (K.X n)).obj.map (𝟙 (⊤ : Opens X)).op
+        ((adj.unit.app (K.X n)).hom.app (op ⊤) s)) = (Ψ.f n).hom.app (op ⊤) s := by
+    have h := adj.homEquiv_unit (X := K.X n) (Y := L.X n) (f := ψ.f n)
+    rw [hf, Equiv.apply_symm_apply] at h
+    rw [op_id, CategoryTheory.Functor.map_id, hf]
+    exact (congrArg (fun g ↦ g.hom.app (op ⊤) s) h).symm
+  rw [cohomologyComap_apply]
+  refine (CategoryTheory.Sheaf.H.map_homEquiv_symm_pullback adj _ φ _).symm.trans ?_
+  refine (congrArg (CategoryTheory.Sheaf.H.map φ' n)
+    (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback (Opens.map f)
+      isTerminalTop isTerminalTop G n _).symm).trans ?_
+  refine (ConcreteCategory.congr_hom ((CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoFunctorH
+    (Opens.grothendieckTopology X) n isTerminalTop).hom.naturality φ') _).symm.trans ?_
+  exact congrArg _ ((Opens.map f).cohomologyPresheafFunctor_map_app_pullback_resolutionClass
+    ψ (𝟙 _) s hs ht ι hι hι' hK ι' hι₁ hι₁' hL hψ)
+
+end ResolutionClass
 
 end TopCat.Hom
