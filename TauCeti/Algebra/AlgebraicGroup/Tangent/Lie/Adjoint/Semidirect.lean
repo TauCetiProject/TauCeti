@@ -47,8 +47,8 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 * `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_congr`: the action of `(g, θ)` depends on `θ` only
   through its action on `G`.
-* `TauCeti.CommHopfAlgCat.isLieAction_semidirectAdjointDerivation`: the action is by automorphisms of
-  Lie algebras.
+* `TauCeti.CommHopfAlgCat.isLieAction_semidirectAdjointDerivation`: the action is by automorphisms
+  of Lie algebras.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv`:
   compatibility with base change.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
