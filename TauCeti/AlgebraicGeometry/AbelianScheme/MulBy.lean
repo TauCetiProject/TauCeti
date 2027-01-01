@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 
 /-!
@@ -29,11 +32,13 @@ corresponding abelian variety. On an abelian scheme of relative dimension zero, 
 identity for every `n`, including `0`.
 
 The main results say that `[n]` is finite, flat and surjective when `n ≠ 0`, or when every fibre
-of `A` has dimension zero. The proof reduces to the fibres: finiteness and surjectivity are
+of `A` has dimension zero, and that its rank over a point of the base where the fibre has dimension
+`g` is then `|n| ^ (2g)`. The proof reduces to the fibres: finiteness and surjectivity are
 detected on them, flatness by the fibrewise criterion of flatness, and on a fibre over a field
 `κ(s)` multiplication by a nonzero integer is an isogeny of abelian varieties
-(`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`), in every residue characteristic. No
-Noetherian, reducedness or connectedness hypothesis on `S` is needed.
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`) of degree `|n| ^ (2g)`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`), in every residue characteristic.
+No Noetherian, reducedness or connectedness hypothesis on `S` is needed.
 
 ## Main declarations
 
@@ -42,13 +47,17 @@ Noetherian, reducedness or connectedness hypothesis on `S` is needed.
   law is commutative.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pullback_map_mulBy`: base change of `[n]`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.toOverHom_mulBy_toAbelianVariety`: the comparison with
-  `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy` over a field.
+  `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy` over a field, and
+  `TauCeti.AlgebraicGeometry.AbelianScheme.toAbelianVarietyHom_mulBy`: the same for the homomorphism
+  of abelian varieties of `[n]`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.mulBy_eq_id_of_relativeDimension_eq_zero`: `[n]` is the
   identity in relative dimension zero.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left`: `[n]` is finite, flat and
   surjective for `n ≠ 0`, and for every `n` in relative dimension zero.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_mulBy_left`: the rank of `[n]` is `|n| ^ (2g)`,
+  for `g` the relative dimension, if `n ≠ 0` or `g = 0` everywhere.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.epi_mulBy`: a flat surjective `[n]` is an epimorphism.
 
 ## References
@@ -160,6 +169,16 @@ lemma toOverHom_mulBy_toAbelianVariety {K : Type u} [Field K] (A : AbelianScheme
   (Category.id_comp _).symm.trans
     (AbelianVariety.comp_toOverHom_mulBy (A := A.toAbelianVariety) (𝟙 A.toOver) n)
 
+/-- Over `Spec K`, the homomorphism of abelian varieties of the endomorphism `[n]` of `A` is
+multiplication by `n` on `A.toAbelianVariety`. -/
+@[simp]
+lemma toAbelianVarietyHom_mulBy {K : Type u} [Field K] (A : AbelianScheme (Spec (.of K))) (n : ℤ) :
+    haveI : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
+    toAbelianVarietyHom ((homEquivIsMonHom A A).symm ⟨A.mulBy n, inferInstance⟩) =
+      AbelianVariety.mulBy A.toAbelianVariety n :=
+  AbelianVariety.Hom.toOverHom_injective <| (toOverHom_toAbelianVarietyHom _).trans <|
+    (toOverHom_homEquivIsMonHom_symm_apply _).trans (A.toOverHom_mulBy_toAbelianVariety n).symm
+
 /-- **Multiplication by `n` in relative dimension zero.** On an abelian scheme of relative dimension
 zero at every point of the base, `[n]` is the identity for every integer `n`, including `0`. -/
 lemma mulBy_eq_id_of_relativeDimension_eq_zero (h : ∀ s, A.relativeDimension s = 0) (n : ℤ) :
@@ -218,6 +237,30 @@ theorem flat_mulBy_left (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
   (A.mulBy n).flat_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
     exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn.imp_right (· s))).2.1
+
+/-- **The rank of multiplication by `n`.** For `n ≠ 0`, the finite flat morphism `[n]` has rank
+`|n| ^ (2g)` at every point of `A` over a point `s` of the base where the fibre of `A` has dimension
+`g`, in every residue characteristic. More generally this holds, with `0⁰ = 1`, if `n ≠ 0` or every
+fibre of `A` has dimension zero. -/
+@[simp]
+theorem finrank_mulBy_left (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) (x : A.toScheme) :
+    (A.mulBy n).left.finrank x = n.natAbs ^ (2 * A.relativeDimension (A.toOver.hom x)) := by
+  have := isFinite_mulBy_left hn
+  have := flat_mulBy_left hn
+  rcases eq_or_ne n 0 with h | h
+  · have h₀ := hn.resolve_left (not_not.mpr h)
+    rw [mulBy_eq_id_of_relativeDimension_eq_zero A h₀]
+    simp [h₀, Scheme.Hom.finrank_eq_one_of_isIso]
+  -- On the fibre over `s` this is the degree of `[n]` on an abelian variety over `κ(s)`.
+  refine ((A.mulBy n).finrank_left_eq_iff_forall_pullback_fromSpecResidueField
+    fun x ↦ n.natAbs ^ (2 * A.relativeDimension (A.toOver.hom x))).mpr (fun s y ↦ ?_) x
+  let B := (A.baseChange (S.fromSpecResidueField s)).toAbelianVariety (K := S.residueField s)
+  -- The underlying scheme of `B` is by definition the fibre of `A` over `s`: both are the pullback
+  -- of `A` along `S.fromSpecResidueField s`.
+  have hB : B.dim = A.relativeDimension s := A.topologicalKrullDim_fiber s
+  rw [pullback_map_mulBy, ← toOverHom_mulBy_toAbelianVariety, A.toOver.hom.apply_fiberι,
+    ← B.deg_mulBy_of_dim_eq hB n]
+  exact (AbelianVariety.deg_eq_finrank (AbelianVariety.isIsogeny_mulBy B h) y).symm
 
 /-- **Flat surjective multiplication by `n` is an epimorphism**, being faithfully flat. -/
 instance epi_mulBy [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left] : Epi (A.mulBy n) :=

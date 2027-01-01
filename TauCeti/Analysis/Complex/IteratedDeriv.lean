@@ -267,6 +267,21 @@ theorem hasSum_iteratedDeriv_of_summable_norm {ι : Type*} {F : ι → ℂ → E
     DifferentiableOn.fun_sum fun i _ => hF i) hU k).tendsto_at hz).congr fun s => ?_
   exact iteratedDeriv_fun_sum fun i _ => ((hF i).analyticOnNhd hU z hz).contDiffAt
 
+open scoped ComplexOrder in
+omit [CompleteSpace E] in
+/-- If a function vanishes on the ray `[1, ∞)`, then so do all its derivatives, with the convention
+that the derivative is `0` where it does not exist. -/
+theorem iteratedDeriv_eq_zero_of_one_sub_notMem_slitPlane {f : ℂ → E}
+    (hf : ∀ w, 1 - w ∉ slitPlane → f w = 0) (n : ℕ) :
+    ∀ w, 1 - w ∉ slitPlane → iteratedDeriv n f w = 0 := by
+  have hs : Preperfect {w : ℂ | 1 - w ∉ slitPlane} := by
+    rw [show {w : ℂ | 1 - w ∉ slitPlane} = Set.Ici 1 by
+      ext w
+      simp [mem_slitPlane_iff_not_le_zero]]
+    exact (convex_Ici (1 : ℂ)).isPreconnected.preperfect_of_nontrivial
+      ⟨1, Set.self_mem_Ici, 2, Set.mem_Ici.mpr one_le_two, one_lt_two.ne⟩
+  exact fun _ hw => hs.iteratedDeriv_eqOn_zero (f := f) (fun w => hf w) n hw
+
 end Complex
 
 namespace TauCeti
@@ -289,6 +304,13 @@ theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
         derivWithin_zero_of_not_differentiableWithinAt hf', Complex.ofReal_zero]
   · rw [derivWithin_zero_of_not_uniqueDiffWithinAt hs,
       derivWithin_zero_of_not_uniqueDiffWithinAt hs, Complex.ofReal_zero]
+
+/-- The derivative of a real function viewed as complex-valued is the real derivative
+viewed in `ℂ`. -/
+@[simp]
+theorem deriv_ofReal_comp (f : ℝ → ℝ) (x : ℝ) :
+    deriv (fun t ↦ (f t : ℂ)) x = deriv f x := by
+  simpa only [derivWithin_univ] using derivWithin_ofReal_comp f Set.univ x
 
 /-- For a real function `f`, the iterated derivatives within `s` of `t ↦ (f t : ℂ)` are the
 coercions of those of `f`. -/

@@ -21,6 +21,9 @@ on `U`:
 * for a closed smooth form `η`, it is closed at every point where `φ` is `C²`
   (`TauCeti.SmoothForm.IsClosed.extDeriv_mpullback_eq_zero`).
 
+When `M` is itself a normed space and `η` is constant, the pullback is `η` evaluated on the
+derivative of the map (`TauCeti.SmoothForm.mpullback_const_apply`).
+
 They follow from the pointwise statements `ContMDiffAt.mpullback_form` and
 `TauCeti.mpullback_mextDeriv_at` (naturality of the exterior derivative).
 
@@ -100,6 +103,21 @@ theorem IsClosed.extDeriv_mpullback_eq_zero {η : SmoothForm I M F k} (hη : η.
   -- The zero rough form at `y` takes values in alternating maps on `TangentSpace 𝓘(ℝ, E') y`,
   -- which is `E'` by definition, so it is the flat zero form at `y`.
   rfl
+
+/-- The pullback of a constant form on a normed space `E` along a map `G : E' → E` is the constant
+form evaluated on the derivative of `G`. -/
+theorem mpullback_const_apply (G : E' → E) (η : E [⋀^Fin k]→L[ℝ] F) (x : E') (w : Fin k → E') :
+    TauCeti.mpullback (F := F) (k := k) 𝓘(ℝ, E') 𝓘(ℝ, E) G (SmoothForm.const η).val x w =
+      η fun j ↦ fderiv ℝ G x (w j) := by
+  have hd (j : Fin k) : NormedSpace.fromTangentSpace (G x)
+      (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E) G x (w j)) = fderiv ℝ G x (w j) := by
+    rw [NormedSpace.fromTangentSpace_apply, mfderiv_eq_fderiv]
+    -- `mfderiv_eq_fderiv` identifies the tangent spaces of `E'` and `E` with `E'` and `E`.
+    rfl
+  refine (TauCeti.mpullback_apply (I := 𝓘(ℝ, E')) (I' := 𝓘(ℝ, E)) (F := F) G
+    (SmoothForm.const η).val x w).trans ?_
+  rw [SmoothForm.const_apply]
+  simp only [hd]
 
 end SmoothForm
 

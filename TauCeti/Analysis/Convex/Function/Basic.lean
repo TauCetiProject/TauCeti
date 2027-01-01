@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 public import Mathlib.LinearAlgebra.AffineSpace.Slope
+public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Convex.Jensen
@@ -55,9 +56,14 @@ convex function is at most the multilinear interpolation of its values at the ve
 If a convex function `f` maps its domain into a set on which `g` is convex and monotone, then
 `g ∘ f` is convex (`ConvexOn.comp_of_mapsTo`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
-positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
-(`TauCeti.convexOn_max_sub_zero`).
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+It is strictly convex if each interior chord inequality is strict for some summand
+(`Convex.strictConvexOn_sum`). In particular, summing a strictly convex function over the
+coordinates gives a strictly convex function on the product domain (`StrictConvexOn.sum_pi`).
+A pointwise supremum of convex functions is convex where the
+family is bounded above at each point
+(`TauCeti.convexOn_ciSup`), and the positive part `x ↦ max (x - t) 0` of `x - t` is convex on a
+linearly ordered ring (`TauCeti.convexOn_max_sub_zero`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -339,6 +345,50 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
+
+/-- A finite sum of convex functions on a convex set is strictly convex if, for every
+positive mixture of distinct points, at least one summand satisfies Jensen’s inequality strictly. -/
+theorem _root_.Convex.strictConvexOn_sum {𝕜 E β ι : Type*}
+    [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β] [DistribSMul 𝕜 β]
+    {F : ι → E → β} {s : Set E} {t : Finset ι} (hs : Convex 𝕜 s)
+    (hF : ∀ i ∈ t, ConvexOn 𝕜 s (F i))
+    (hlt : ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → x ≠ y → ∀ ⦃a b : 𝕜⦄, 0 < a → 0 < b → a + b = 1 →
+      ∃ i ∈ t, F i (a • x + b • y) < a • F i x + b • F i y) :
+    StrictConvexOn 𝕜 s fun x ↦ ∑ i ∈ t, F i x := by
+  refine ⟨hs, fun x hx y hy hne a b ha hb hab ↦ ?_⟩
+  rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_lt_sum (fun i hi ↦ (hF i hi).2 hx hy ha.le hb.le hab)
+    (hlt hx hy hne ha hb hab)
+
+/-- Summing a strictly convex function over the coordinates of a finite product gives a
+strictly convex function on the product domain. -/
+theorem _root_.StrictConvexOn.sum_pi {𝕜 E β ι : Type*} [Fintype ι]
+    [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+    [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β] [Module 𝕜 β]
+    {s : Set E} {φ : E → β} (hφ : StrictConvexOn 𝕜 s φ) :
+    StrictConvexOn 𝕜 (univ.pi fun _ : ι ↦ s) fun z ↦ ∑ i, φ (z i) := by
+  have hs : Convex 𝕜 (univ.pi fun _ : ι ↦ s) := convex_pi fun _ _ ↦ hφ.1
+  refine hs.strictConvexOn_sum (fun j _ ↦ ⟨hs, ?_⟩) ?_
+  · exact fun _ hu _ hv _ _ ha hb hab ↦
+      hφ.convexOn.2 (mem_univ_pi.mp hu j) (mem_univ_pi.mp hv j) ha hb hab
+  · intro u hu v hv hne a b ha hb hab
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+    exact ⟨i, Finset.mem_univ _, hφ.2 (mem_univ_pi.mp hu i) (mem_univ_pi.mp hv i) hi ha hb hab⟩
+
+/-- **A pointwise supremum of convex functions is convex.** If the functions `f i` of a nonempty
+family are convex on `s` and the family is bounded above at each point of `s`, then
+`x ↦ ⨆ i, f i x` is convex on `s`. -/
+theorem convexOn_ciSup {𝕜 E β : Type*} {ι : Sort*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [SMul 𝕜 E] [AddCommMonoid β] [ConditionallyCompleteLattice β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] [Nonempty ι] {f : ι → E → β} {s : Set E}
+    (hf : ∀ i, ConvexOn 𝕜 s (f i)) (hbdd : ∀ x ∈ s, BddAbove (range fun i ↦ f i x)) :
+    ConvexOn 𝕜 s fun x ↦ ⨆ i, f i x := by
+  refine ⟨(hf (Classical.arbitrary ι)).1, fun x hx y hy a b ha hb hab ↦ ciSup_le fun i ↦ ?_⟩
+  refine ((hf i).2 hx hy ha hb hab).trans ?_
+  gcongr
+  · exact le_ciSup (hbdd x hx) i
+  · exact le_ciSup (hbdd y hy) i
 
 /-- The positive part `x ↦ max (x - t) 0` of `x - t` is convex. -/
 theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]

@@ -340,7 +340,7 @@ theorem thue_gap_principle_evertse {α : ℂ} (hd : 2 ≤ (minpoly ℚ α).natDe
     rw [minpoly.eq_zero hα, natDegree_zero] at hd
     omega
   have hb : 0 < Algebra.natDenominator α :=
-    Nat.pos_of_ne_zero (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hα.isAlgebraic)
+    Nat.pos_of_ne_zero (Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr hα.isAlgebraic)
   have hbα : IsIntegral ℤ ((Algebra.natDenominator α : ℂ) * α) := by
     simpa only [nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul α
   have hd₂ : (2 : ℝ) ≤ (minpoly ℚ α).natDegree := by exact_mod_cast hd

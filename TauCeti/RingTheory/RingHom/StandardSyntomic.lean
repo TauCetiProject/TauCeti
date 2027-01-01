@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RingHom.StandardSmooth
 public import Mathlib.RingTheory.RingHom.Locally
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.RingHom.FinitePresentation
+import TauCeti.RingTheory.RingHom.Locally
 
 /-!
 # Standard syntomic ring homomorphisms
@@ -234,11 +235,9 @@ theorem exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally 
     (I : Ideal S) (hI : I ≠ ⊤) :
     ∃ g : S, Disjoint (I : Set S) (Submonoid.powers g) ∧
       Algebra.IsStandardSyntomicOfRelativeDimension n R (Localization.Away g) := by
-  obtain ⟨s, hs, hst⟩ := h
-  obtain ⟨g, hgs, hdisj⟩ := Ideal.exists_disjoint_powers_of_span_eq_top s hs I hI
+  obtain ⟨g, hdisj, hg⟩ := h.exists_disjoint_powers I hI
   refine ⟨g, hdisj, ?_⟩
-  rw [← isStandardSyntomicOfRelativeDimension_algebraMap, IsScalarTower.algebraMap_eq R S]
-  exact hst g hgs
+  rwa [← isStandardSyntomicOfRelativeDimension_algebraMap, IsScalarTower.algebraMap_eq R S]
 
 end Locally
 

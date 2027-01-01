@@ -71,6 +71,7 @@ additive 2-cocycle of degree `n` is a multiple of `C_n`
   2-cocycle vanishes for `n ≠ 0`.
 * `TauCeti.lazardGcd_eq_minFac_of_isPrimePow`, `TauCeti.lazardGcd_eq_one_of_not_isPrimePow`:
   `d_n` is `p` for `n = pᵏ`, and `1` for `n ≥ 2` not a prime power.
+* `Nat.gcd_choose_half_eq_lazardGcd`: the first half of the interior row already has gcd `d_n`.
 * `TauCeti.prime_dvd_lazardGcd_iff`: for `n ≠ 0` and a prime `p`, `p ∣ d_n` exactly when `n` is a
   power of `p`. In particular `d_n` is odd unless `n` is a power of two.
 * `TauCeti.isUnit_lazardGcd`: if `p = 0` in `A` and `n ≠ 0` is not a power of `p`, then `d_n` is
@@ -250,6 +251,19 @@ theorem dvd_lazardGcd_iff {n d : ℕ} :
   refine ⟨fun h i hi hin => h i (mem_Icc.2 ⟨hi, by omega⟩), fun h i hi => ?_⟩
   rw [mem_Icc] at hi
   exact h i (by omega) (by omega)
+
+/-- The first half of the interior of a binomial row has the same gcd as the whole
+interior, including when both are empty. -/
+theorem _root_.Nat.gcd_choose_half_eq_lazardGcd (n : ℕ) :
+    (Icc 1 (n / 2)).gcd n.choose = lazardGcd n := by
+  apply Nat.dvd_antisymm
+  · refine dvd_lazardGcd_iff.mpr fun i hi hin => ?_
+    by_cases h : i ≤ n / 2
+    · exact gcd_dvd (mem_Icc.mpr ⟨hi, h⟩)
+    · rw [← Nat.choose_symm hin.le]
+      exact gcd_dvd (mem_Icc.mpr ⟨by omega, by omega⟩)
+  · unfold lazardGcd
+    exact Finset.gcd_mono (Finset.Icc_subset_Icc_right (by omega))
 
 /-- If `n ≠ 0` is not a power of the prime `p`, some binomial coefficient `n.choose i` with
 `0 < i < n` is not divisible by `p`. This is the converse of `Nat.Prime.dvd_choose_pow`. -/

@@ -13,6 +13,9 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
 import Mathlib.RingTheory.Support
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -44,6 +47,10 @@ faithful module has full support, and by Nakayama's lemma its fibres are nonzero
 maximal ideal `m` the localization `M_m` of a finite flat module is free over the local ring `R_m`,
 and nonzero when the fibre at `m` is, so `R_m` acts faithfully on it; an element of `R` killing `M`
 therefore vanishes in every `R_m`, hence is zero.
+
+For an algebra `B` over `R` with an augmentation `ε : B → R` whose kernel is a finitely generated
+ideal, the kernel vanishes as soon as its generators vanish in the fibres of `B` over the primes of
+`R` (`AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero`), although `B` need not be finite over `R`.
 
 ## References
 
@@ -166,30 +173,16 @@ theorem bijective_iff_forall_bijective_lTensor_residueField [Module.Finite R M] 
   have hsurj : Function.Surjective f :=
     (surjective_iff_forall_surjective_lTensor_residueField f).mpr fun p ↦ (h p).2
   refine ⟨?_, hsurj⟩
-  -- `f` has a section `s` since `N` is projective, so `x ↦ x - s (f x)` retracts `M` onto the
-  -- kernel `K` of `f`. Hence `κ(p) ⊗ K → κ(p) ⊗ M` is injective, and its composite with the
-  -- injective map `κ(p) ⊗ f` vanishes, so the finite module `K` has zero fibres.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hsurj
+  -- `N` is flat and finitely presented, so the kernel of `f` is finite, and its fibres vanish
+  -- because the fibres of `f` are injective.
   have : Module.FinitePresentation R N := Module.finitePresentation_of_projective R N
   have : Module.Finite R (ker f) :=
     Module.Finite.iff_fg.mpr (Module.FinitePresentation.fg_ker f hsurj)
-  let r : M →ₗ[R] ker f := codRestrict (ker f) (LinearMap.id - s ∘ₗ f) fun x ↦ by
-    simp [← comp_apply f s, hs]
-  have hr : r ∘ₗ (ker f).subtype = LinearMap.id := by
-    ext ⟨x, hx⟩
-    simp [r, mem_ker.mp hx]
   rw [← ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
   refine (Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := R)).mpr
-    fun p ↦ ?_
-  have hinj : Function.Injective ((ker f).subtype.lTensor p.asIdeal.ResidueField) := by
-    refine Function.LeftInverse.injective (g := r.lTensor p.asIdeal.ResidueField) fun z ↦ ?_
-    rw [← comp_apply, ← lTensor_comp, hr, lTensor_id, id_apply]
-  have hzero : f.lTensor p.asIdeal.ResidueField ∘ₗ (ker f).subtype.lTensor p.asIdeal.ResidueField
-      = 0 := by
-    rw [← lTensor_comp, comp_ker_subtype, lTensor_zero]
-  refine ⟨fun x y ↦ hinj ((h p).1 ?_)⟩
-  rw [← comp_apply (f.lTensor _), ← comp_apply (f.lTensor _), hzero, LinearMap.zero_apply,
-    LinearMap.zero_apply]
+    fun p ↦ subsingleton_tensorProduct_ker hsurj ?_
+  rw [baseChange_eq_lTensor]
+  exact (h p).1
 
 /-- A surjection from a finite module onto a projective module is bijective as soon as, at every
 prime, the fibre of the source has dimension at most the fibre of the target. -/
@@ -210,3 +203,37 @@ theorem bijective_of_surjective_of_forall_finrank_residueField_le [Module.Finite
   exact ⟨(injective_iff_surjective_of_finrank_eq_finrank heq).mpr hsurj, hsurj⟩
 
 end LinearMap
+
+/-- **Fibrewise vanishing of an augmentation ideal.** Let `ε : B → R` be an augmentation of a
+commutative `R`-algebra whose kernel is a finitely generated ideal of `B`, and let `S` be a set of
+generators of this ideal, finite or not. If the elements of `S` vanish in the fibres `κ(p) ⊗[R] B`
+at all primes `p` of `R`, then `ker ε = 0`. The algebra `B` need not be finite over `R`. -/
+theorem AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] (ε : B →ₐ[R] R) (hfg : (RingHom.ker (ε : B →+* R)).FG) {S : Set B}
+    (hker : RingHom.ker (ε : B →+* R) = Ideal.span S)
+    (h : ∀ p : PrimeSpectrum R, ∀ s ∈ S, (1 : p.asIdeal.ResidueField) ⊗ₜ[R] s = 0) :
+    RingHom.ker (ε : B →+* R) = ⊥ := by
+  have : Module.Finite B (RingHom.ker (ε : B →+* R)) := Module.Finite.iff_fg.mpr hfg
+  rw [← Submodule.subsingleton_iff_eq_bot,
+    Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := B)]
+  intro q
+  let K := q.asIdeal.ResidueField
+  let p : PrimeSpectrum R := ⟨q.asIdeal.comap (algebraMap R B), inferInstance⟩
+  -- The classes `1 ⊗ s` vanish in `κ(q) ⊗[R] B`, since `R → κ(q)` factors through `κ(p)`.
+  have hK (s : B) (hs : s ∈ S) : (1 : K) ⊗ₜ[R] s = 0 := by
+    let f : p.asIdeal.ResidueField →ₐ[R] K :=
+      Ideal.ResidueField.mapₐ p.asIdeal q.asIdeal (Algebra.ofId R B) rfl
+    simpa using congrArg (f.toLinearMap.rTensor B) (h p s hs)
+  -- Project them to the direct summand `ker ε`.
+  have hq (s : RingHom.ker (ε : B →+* R)) (hs : (s : B) ∈ S) : (1 : K) ⊗ₜ[B] s = 0 := by
+    simpa [ε.augmentationProjection_of_mem_ker s.property] using congrArg
+      (TensorProduct.mapOfCompatibleSMul B R R K _ ∘ₗ ε.augmentationProjection.lTensor K)
+      (hK s hs)
+  have hspan : Submodule.span B (Subtype.val ⁻¹' S : Set (RingHom.ker (ε : B →+* R))) = ⊤ := by
+    rw [hker]
+    exact Submodule.span_span_coe_preimage
+  have hzero : TensorProduct.mk B K (RingHom.ker (ε : B →+* R)) 1 = 0 :=
+    LinearMap.ext_on hspan fun s hs ↦ hq s hs
+  have hid : (LinearMap.id : K ⊗[B] RingHom.ker (ε : B →+* R) →ₗ[K] _) = 0 :=
+    LinearMap.ext_one_tmul fun m ↦ LinearMap.congr_fun hzero m
+  exact subsingleton_of_forall_eq 0 fun z ↦ LinearMap.congr_fun hid z

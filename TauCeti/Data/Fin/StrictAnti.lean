@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Strictly antitone sequences indexed by `Fin n`
 
 A sequence `f : Fin n → α` is strictly antitone when it strictly decreases along the indices.  This
 file records facts about such sequences, used for beta-numbers of Young diagrams, the Pieri rule for
-Schur polynomials, and the ordered eigenvalue chambers of random matrices.
+Schur polynomials, the ordered eigenvalue chambers of random matrices, and the action levels of
+broken Floer trajectories.
 
 Over `ℕ` a strictly antitone sequence drops by at least one at each step, so it drops by at least
 the index gap: `StrictAnti.add_sub_le_nat`.  This is what makes a strictly decreasing sequence of
@@ -28,13 +30,21 @@ Reversing the indices with `Fin.revPerm` exchanges the two orders: the strictly 
 are exactly the tuples that become strictly increasing after precomposition with `Fin.revPerm`
 (`TauCeti.setOf_strictMono_comp_revPerm`).
 
+The entry at `i` of a strictly antitone sequence has exactly `i` larger entries
+(`StrictAnti.card_filter_lt_apply`) and `n - 1 - i` smaller ones
+(`StrictAnti.card_filter_apply_lt`).
+
 ## Main results
 
 * `StrictAnti.add_sub_le_nat`: a strictly antitone sequence of naturals drops by at least the index
   gap.
+* `StrictAnti.eq_zero_of_apply_one_notMem_Ioo`: a strictly antitone chain with no value strictly
+  between its ends has a single step.
 * `Function.Injective.strictAnti_sortDesc`: `Tuple.sortDesc` sorts an injective sequence into
   strictly decreasing order.
 * `StrictAnti.perm_eq`: the sorting permutation is unique.
+* `StrictAnti.card_filter_lt_apply`, `StrictAnti.card_filter_apply_lt`: the numbers of entries
+  larger and smaller than a given one.
 * `TauCeti.setOf_strictMono_comp_revPerm`: the strictly decreasing tuples form the strictly
   increasing chamber of `Fin.revPerm`.
 -/
@@ -55,6 +65,15 @@ theorem StrictAnti.add_sub_le_nat {η : Fin n → ℕ} (hη : StrictAnti η) {i 
   | base => simp
   | succ k hik ih => grind [hη (show (⟨k, by omega⟩ : Fin n) < ⟨k + 1, hj⟩ by simp)]
 
+/-- **A strictly decreasing chain with no value strictly between its ends has one step.** If
+`f : Fin (n + 2) → α` is strictly antitone and `f 1` does not lie strictly between the last value
+and the first, then `n = 0`: otherwise `1` is an index strictly between `0` and the last. -/
+theorem StrictAnti.eq_zero_of_apply_one_notMem_Ioo [Preorder α] {f : Fin (n + 2) → α}
+    (hf : StrictAnti f) (h : f 1 ∉ Set.Ioo (f (Fin.last (n + 1))) (f 0)) : n = 0 := by
+  by_contra hn
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact h ⟨hf (by simp [Fin.lt_def]), hf (by simp)⟩
+
 /-- **Sorting into decreasing order.**  Precomposing an injective sequence indexed by `Fin n` with
 its decreasing sort `Tuple.sortDesc` makes it strictly antitone. -/
 theorem Function.Injective.strictAnti_sortDesc [LinearOrder α] {f : Fin n → α}
@@ -67,6 +86,19 @@ theorem StrictAnti.perm_eq [PartialOrder α] {f : Fin n → α} {τ₁ τ₂ : P
     (h₁ : StrictAnti (f ∘ τ₁)) (h₂ : StrictAnti (f ∘ τ₂)) : τ₁ = τ₂ :=
   Equiv.ext <| congrFun <| ((τ₁.injective_comp f).mp h₁.injective).comp_left
     (Tuple.unique_antitone h₁.antitone h₂.antitone)
+
+open Finset in
+/-- The entry at `i` of a strictly antitone sequence has exactly `i` larger entries. -/
+theorem StrictAnti.card_filter_lt_apply [Preorder α] [DecidableLT α] {f : Fin n → α}
+    (hf : StrictAnti f) (i : Fin n) : #{j | f i < f j} = (i : ℕ) := by
+  simp only [hf.lt_iff_gt, filter_gt_eq_Iio, Fin.card_Iio]
+
+open Finset in
+/-- The entry at `i` of a strictly antitone sequence of length `n` has exactly `n - 1 - i` smaller
+entries. -/
+theorem StrictAnti.card_filter_apply_lt [Preorder α] [DecidableLT α] {f : Fin n → α}
+    (hf : StrictAnti f) (i : Fin n) : #{j | f j < f i} = n - 1 - (i : ℕ) := by
+  simp only [hf.lt_iff_gt, filter_lt_eq_Ioi, Fin.card_Ioi]
 
 namespace TauCeti
 

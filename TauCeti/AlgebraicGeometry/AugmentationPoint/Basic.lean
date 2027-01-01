@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.Algebra.Algebra.Hom.Ker
 
 /-!
 # The spectrum point and section defined by an augmentation
@@ -31,6 +32,7 @@ file records that point and its underlying prime ideal.
 * `AlgHom.specSplitEpi`: the structure morphism `Spec A ⟶ Spec R`, split by the section induced
   by an augmentation `A →ₐ[R] R`.
 * `AlgHom.kernelPoint`: the point cut out by the kernel of an augmentation.
+* `AlgHom.kernelPoint_injective`: an augmentation is determined by its kernel point.
 * `AlgHom.comap_kernelPoint`: contraction of a kernel point is the kernel point of the
   composite algebra homomorphism.
 * `AlgHom.comap_kernelPoint_of_apply_eq`: contraction of a kernel point along a ring homomorphism
@@ -80,6 +82,16 @@ theorem kernelPoint_asIdeal :
   rw [kernelPoint, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
     RingHom.ker_eq_comap_bot]
 
+/-- An augmentation is determined by its kernel point. -/
+theorem kernelPoint_injective : Function.Injective (kernelPoint (k := k) (H := H)) := fun f g h ↦
+  ker_injective_of_surjective Function.surjective_id <| by
+    simpa only [kernelPoint_asIdeal] using congrArg PrimeSpectrum.asIdeal h
+
+/-- Two augmentations have the same kernel point if and only if they are equal. -/
+@[simp]
+theorem kernelPoint_inj {f g : H →ₐ[k] k} : kernelPoint f = kernelPoint g ↔ f = g :=
+  kernelPoint_injective.eq_iff
+
 /-- A kernel point belongs to a basic open exactly when its defining homomorphism is
 nonzero on the defining element. -/
 @[simp]
@@ -106,5 +118,27 @@ theorem comap_kernelPoint_of_apply_eq {k' : Type*} [CommRing k'] [IsDomain k'] {
   refine PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal φ (kernelPoint g)).trans ?_)
   rw [kernelPoint_asIdeal, kernelPoint_asIdeal, RingHom.comap_ker, hφ,
     RingHom.ker_comp_of_injective _ hι]
+
+/-- The image of the unique point of `Spec k` is the kernel point of the augmentation. -/
+theorem specMap_apply_eq_kernelPoint {k B : Type u} [Field k] [CommRing B] [Algebra k B]
+    (f : B →ₐ[k] k) (a : Spec (CommRingCat.of k)) :
+    Spec.map (CommRingCat.ofHom (f : B →+* k)) a = f.kernelPoint := by
+  rw [Spec.map_apply]
+  -- A point of Spec k is definitionally a prime ideal of k.
+  rw [Subsingleton.elim a (⊥ : PrimeSpectrum k)]
+  apply PrimeSpectrum.ext
+  rw [kernelPoint_asIdeal, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
+    RingHom.ker_eq_comap_bot]
+  -- The underlying ring homomorphism of CommRingCat.ofHom is its argument by definition.
+  rfl
+
+/-- Two homomorphisms from a `k`-algebra `B` to the field `k` are equal exactly when the points of
+`Spec B` under them are equal. -/
+@[simp]
+theorem specMap_apply_inj {k B : Type u} [Field k] [CommRing B] [Algebra k B] {f g : B →ₐ[k] k}
+    (a : Spec (CommRingCat.of k)) :
+    Spec.map (CommRingCat.ofHom (f : B →+* k)) a = Spec.map (CommRingCat.ofHom (g : B →+* k)) a ↔
+      f = g := by
+  rw [specMap_apply_eq_kernelPoint, specMap_apply_eq_kernelPoint, kernelPoint_inj]
 
 end AlgHom

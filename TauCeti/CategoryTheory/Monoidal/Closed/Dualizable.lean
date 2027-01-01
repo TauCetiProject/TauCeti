@@ -8,8 +8,10 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 public import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Closed.Unit
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
+import TauCeti.CategoryTheory.Monoidal.Opposite.Rigid
 import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
 
 /-!
@@ -17,9 +19,13 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
 
 In a monoidal category there is a natural morphism `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` for a closed object
 `A`. For `X = 𝟙_ C` it is the dual-tensor comparison `TauCeti.dualTensorIhom`, up to the left
-unitor, so its invertibility makes `[A, 𝟙_ C]` a left dual of `A`.
+unitor, so its invertibility at `Y = A` makes `[A, 𝟙_ C]` a left dual of `A`.
 
-It is an isomorphism when `A` has a left dual.
+It is an isomorphism when `A` or `Y` has a left dual. In a closed symmetric monoidal category that
+is compactly generated with compact unit, Clausen and Scholze (Lecture VIII) call an object `Y`
+nuclear when the induced map `Hom(𝟙_ C, [A, 𝟙_ C] ⊗ Y) → Hom(A, Y)` is bijective for every compact
+object `A`. An isomorphism `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` implies this, by applying `Hom(𝟙_ C, -)`, so
+the condition holds when `Y` has a left dual.
 
 In a preadditive monoidal category, a finite decomposition `∑ i, u i ≫ v i` of an endomorphism of
 `A` through the unit gives a morphism in the opposite direction whose composites with the
@@ -28,8 +34,33 @@ comparison are induced by that endomorphism.
 ## Main definitions
 
 * `CategoryTheory.MonoidalClosed.ihomTensorStrength`: the tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]`.
+* `CategoryTheory.MonoidalClosed.dualTensorIhomFlip`: the dual-tensor comparison
+  `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` as a natural transformation in `A`, for fixed `Y`.
 * `CategoryTheory.MonoidalClosed.ihomTensorToTensorIhom`: the morphism
   `[A, X ⊗ Y] ⟶ [A, X] ⊗ Y` given by maps `u i : A ⟶ 𝟙_ C` and `v i : 𝟙_ C ⟶ A`.
+
+## Main results
+
+* `CategoryTheory.MonoidalClosed.isIso_ihomTensorStrength_of_exactPairing`: the strength is an
+  isomorphism when `A` has a left dual.
+* `CategoryTheory.MonoidalClosed.isIso_ihomTensorStrength_of_exactPairing_right`: it is an
+  isomorphism when `Y` has a left dual.
+* `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_exactPairing`: when `Y` has a left
+  dual, the dual-tensor comparison `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` is an isomorphism.
+
+* `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_isInvertible`: the same
+  comparison is an isomorphism for closed `A` and invertible `D` at `Y = D`.
+* `CategoryTheory.MonoidalClosed.dualTensorIhom_app_tensor`: for closed `A`, the comparison at
+  `X ⊗ Y` factors through the comparison at `X` tensored with `Y`.
+* `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_tensor`: for closed `A`, invertibility
+  at `X` extends to `X ⊗ Y` if the tensor strength at `X, Y` is invertible.
+* `CategoryTheory.MonoidalClosed.pre_app_whiskerRight_comp_dualTensorIhom_app`: the dual-tensor
+  comparison is natural in the closed object `A`.
+
+## References
+
+* D. Clausen and P. Scholze, *Condensed Mathematics and Complex Geometry*, Lecture VIII, for
+  nuclear objects.
 -/
 
 public section
@@ -121,6 +152,22 @@ instance isIso_ihomTensorStrength_of_hasLeftDual [HasLeftDual A] (X Y : C) :
     IsIso (ihomTensorStrength A X Y) :=
   isIso_ihomTensorStrength_of_exactPairing A (ᘁA) X Y
 
+/-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is an isomorphism when `Y` has a left dual
+`D`. -/
+theorem isIso_ihomTensorStrength_of_exactPairing_right (D X Y : C) [ExactPairing D Y] :
+    IsIso (ihomTensorStrength A X Y) := by
+  have := MonoidalLeftAction.internalHomTensorStrength_isIso_of_exactPairing
+    (actionRightAdjunction A) (mop Y) (mop D) X
+  -- `ihomTensorStrength` is by definition the `unmop` of the general strength, and `mop Y` acts by
+  -- `_ ⊗ Y`, so the two morphisms have the same source and target; `unmop` preserves isomorphisms.
+  exact inferInstanceAs (IsIso (MonoidalLeftAction.internalHomTensorStrength
+    (actionRightAdjunction A) (mop Y) X).unmop)
+
+/-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is an isomorphism when `Y` has a left dual. -/
+instance isIso_ihomTensorStrength_of_hasLeftDual_right (X Y : C) [HasLeftDual Y] :
+    IsIso (ihomTensorStrength A X Y) :=
+  isIso_ihomTensorStrength_of_exactPairing_right A (ᘁY) X Y
+
 /-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is natural in the closed object. -/
 @[reassoc]
 theorem pre_app_whiskerRight_comp_ihomTensorStrength {B : C} [Closed B] (f : B ⟶ A) (X Y : C) :
@@ -160,7 +207,70 @@ theorem dualTensorIhom_app_eq_ihomTensorStrength_comp (Z : C) :
   rw [TauCeti.dualTensorIhom_app, uncurry_curry, uncurry_natural_right,
     uncurry_ihomTensorStrength, Category.assoc]
 
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` is an isomorphism when `Y` has a left dual
+`D`. -/
+theorem isIso_dualTensorIhom_app_of_exactPairing (D Y : C) [ExactPairing D Y] :
+    IsIso ((TauCeti.dualTensorIhom A).app Y) := by
+  have := isIso_ihomTensorStrength_of_exactPairing_right A D (𝟙_ C) Y
+  rw [dualTensorIhom_app_eq_ihomTensorStrength_comp]
+  infer_instance
+
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` is an isomorphism when `Y` has a left
+dual. -/
+instance isIso_dualTensorIhom_app_of_hasLeftDual (Y : C) [HasLeftDual Y] :
+    IsIso ((TauCeti.dualTensorIhom A).app Y) :=
+  isIso_dualTensorIhom_app_of_exactPairing A (ᘁY) Y
+
+/-- For an invertible target the dual-tensor comparison is invertible without a chosen dual. -/
+instance isIso_dualTensorIhom_app_of_isInvertible (D : C) [IsInvertible D] :
+    IsIso ((TauCeti.dualTensorIhom A).app D) := by
+  let : HasLeftDual D := Classical.choice (IsInvertible.nonempty_hasLeftDual D)
+  exact isIso_dualTensorIhom_app_of_hasLeftDual A D
+
+/-- For a closed object `A`, the comparison at `X ⊗ Y` factors through the comparison at `X`
+tensored with `Y` and the tensor strength. -/
+-- This expands a comparison into a longer composite, so it is not a simp lemma.
+@[reassoc]
+theorem dualTensorIhom_app_tensor (X Y : C) :
+    (TauCeti.dualTensorIhom A).app (X ⊗ Y) =
+      (α_ ((ihom A).obj (𝟙_ C)) X Y).inv ≫ (TauCeti.dualTensorIhom A).app X ▷ Y ≫
+        ihomTensorStrength A X Y := by
+  rw [dualTensorIhom_app_eq_ihomTensorStrength_comp, leftUnitor_tensor_hom, Functor.map_comp,
+    ← Category.assoc, ihomTensorStrength_associator]
+  simp only [dualTensorIhom_app_eq_ihomTensorStrength_comp, comp_whiskerRight, Category.assoc,
+    ihomTensorStrength_naturality_left]
+
+/-- For a closed object `A`, if the comparison at `X` and the tensor strength at `X, Y` are
+isomorphisms, the comparison at `X ⊗ Y` is an isomorphism. The strength condition holds in
+particular when `Y` has a left dual. -/
+instance isIso_dualTensorIhom_app_tensor (X Y : C)
+    [IsIso ((TauCeti.dualTensorIhom A).app X)] [IsIso (ihomTensorStrength A X Y)] :
+    IsIso ((TauCeti.dualTensorIhom A).app (X ⊗ Y)) := by
+  rw [dualTensorIhom_app_tensor]
+  infer_instance
+
+variable {A} in
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` is natural in the closed object. -/
+@[reassoc]
+theorem pre_app_whiskerRight_comp_dualTensorIhom_app {B : C} [Closed B] (f : B ⟶ A) (Y : C) :
+    (pre f).app (𝟙_ C) ▷ Y ≫ (TauCeti.dualTensorIhom B).app Y =
+      (TauCeti.dualTensorIhom A).app Y ≫ (pre f).app Y := by
+  simp [dualTensorIhom_app_eq_ihomTensorStrength_comp,
+    pre_app_whiskerRight_comp_ihomTensorStrength_assoc]
+
 end TensorStrength
+
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` as a natural transformation of functors of
+`A`, for a fixed object `Y`. For fixed `A` it is the transformation `TauCeti.dualTensorIhom A`. -/
+noncomputable def dualTensorIhomFlip [MonoidalClosed C] (Y : C) :
+    (internalHom (C := C)).flip.obj (𝟙_ C) ⋙ tensorRight Y ⟶ (internalHom (C := C)).flip.obj Y where
+  app A := (TauCeti.dualTensorIhom A.unop).app Y
+  -- The functors `[-, 𝟙]` and `[-, Y]` send `f` to `(pre f.unop).app _`, by definition.
+  naturality _ _ f := by exact pre_app_whiskerRight_comp_dualTensorIhom_app f.unop Y
+
+@[simp]
+theorem dualTensorIhomFlip_app [MonoidalClosed C] (Y : C) (A : Cᵒᵖ) :
+    (dualTensorIhomFlip Y).app A = (TauCeti.dualTensorIhom A.unop).app Y := (rfl)
 
 /-- Out of the unit, the tensor strength composes the two identifications `[𝟙, Z] ≅ Z`. -/
 theorem ihomTensorStrength_unit [Closed (𝟙_ C)] (X Y : C) :

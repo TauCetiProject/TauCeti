@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 
 /-!
 # The adele ring of `ℚ`
@@ -16,17 +17,64 @@ finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `
 
 ## Main definitions
 
+* `NumberField.InfiniteAdeleRing.ratContinuousAlgEquiv`: the isomorphism `ℚ_∞ ≃ ℝ` of topological
+  `ℚ`-algebras.
 * `NumberField.AdeleRing.ratRealComponent`: the real component `𝔸 → ℝ` for `ℚ`.
 * `NumberField.AdeleRing.ratEquiv`: the ring isomorphism `𝔸 ≃ ℝ × 𝔸_f` for `ℚ`.
 
 ## Main results
 
+* `NumberField.InfiniteAdeleRing.coe_ratContinuousAlgEquiv_symm`: the inverse of `ℚ_∞ ≃ ℝ` is the
+  inclusion `TauCeti.infiniteAdeleOfReal ℚ` of the real infinite adeles.
 * `NumberField.AdeleRing.ratEquiv_algebraMap`: the isomorphism is diagonal on `ℚ`.
+* `NumberField.AdeleRing.continuous_ratEquiv`, `NumberField.AdeleRing.continuous_ratEquiv_symm`: the
+  isomorphism is a homeomorphism.
 -/
 
 public noncomputable section
 
 open IsDedekindDomain
+
+namespace NumberField.InfiniteAdeleRing
+
+/-- The infinite adele ring of `ℚ` is `ℝ`, as a topological `ℚ`-algebra: the only infinite place of
+`ℚ` is real. -/
+def ratContinuousAlgEquiv : InfiniteAdeleRing ℚ ≃A[ℚ] ℝ :=
+  -- `realContinuousAlgEquiv` uses the algebra structure of a completion over its ground field,
+  -- which is found here for a general field. Over `ℚ`, instance search would instead find the
+  -- structure of a division ring of characteristic zero, which does not unify with it.
+  let inst (K : Type) [Field K] (w : InfinitePlace K) : Algebra K w.Completion := inferInstance
+  let : Algebra ℚ Rat.infinitePlace.Completion := inst ℚ _
+  let r := InfinitePlace.Completion.realContinuousAlgEquiv Rat.isReal_infinitePlace
+    (Subsingleton.elim _ _)
+  let e : InfiniteAdeleRing ℚ ≃+* ℝ :=
+    (RingEquiv.piUnique _).trans r.symm.toAlgEquiv.toRingEquiv
+  { __ := AlgEquiv.ofCommutes (R := ℚ) e e.toRingHom.map_rat_algebraMap
+    continuous_toFun := r.symm.continuous.comp (continuous_apply _)
+    continuous_invFun := (Homeomorph.piUnique _).symm.continuous.comp r.continuous }
+
+/-- The isomorphism `ℚ_∞ ≃ ℝ` is the real completion embedding at the unique infinite place. -/
+@[simp]
+theorem ratContinuousAlgEquiv_apply (x : InfiniteAdeleRing ℚ) :
+    ratContinuousAlgEquiv x =
+      InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
+        (x Rat.infinitePlace) :=
+  -- By definition the left side is the inverse of `realContinuousAlgEquiv` at the value of `x` at
+  -- the default place, and this place is `Rat.infinitePlace` by definition. After unfolding, `rw`
+  -- with `ContinuousAlgEquiv.coe_mk` fails: the term is not type-correct at the transparency `rw`
+  -- uses.
+  InfinitePlace.Completion.realContinuousAlgEquiv_symm_apply _ _ _
+
+/-- The inverse of `ℚ_∞ ≃ ℝ` is the inclusion `ℝ → ℚ_∞` of the real infinite adeles. -/
+@[simp]
+theorem coe_ratContinuousAlgEquiv_symm :
+    ⇑ratContinuousAlgEquiv.symm = TauCeti.infiniteAdeleOfReal ℚ := by
+  ext1 r
+  rw [ContinuousAlgEquiv.symm_apply_eq, ratContinuousAlgEquiv_apply,
+    TauCeti.infiniteAdeleOfReal_apply,
+    InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal]
+
+end NumberField.InfiniteAdeleRing
 
 namespace NumberField.AdeleRing
 
@@ -34,40 +82,45 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFracti
 
 /-- The real component of a rational adele, using the unique infinite place of `ℚ`. -/
 def ratRealComponent : AdeleRing R ℚ →+* ℝ :=
-  (InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
-    ((Pi.evalRingHom (fun w : InfinitePlace ℚ ↦ w.Completion) Rat.infinitePlace).comp
-      (RingHom.fst _ _))
+  (InfiniteAdeleRing.ratContinuousAlgEquiv : InfiniteAdeleRing ℚ →+* ℝ).comp (RingHom.fst _ _)
 
 /-- The real component is the real completion embedding at the unique infinite place. -/
 theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
     ratRealComponent a =
       InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
-        (a.1 Rat.infinitePlace) :=
-  (rfl)
+        (a.1 Rat.infinitePlace) := by
+  rw [ratRealComponent, RingHom.comp_apply, RingHom.coe_fst, RingHom.coe_coe,
+    InfiniteAdeleRing.ratContinuousAlgEquiv_apply]
 
 /-- The adele ring of `ℚ` is `ℝ × 𝔸_f`, by the real component and the finite part: the only infinite
 place of `ℚ` is real. -/
 def ratEquiv : AdeleRing R ℚ ≃+* ℝ × FiniteAdeleRing R ℚ :=
   RingEquiv.prodCongr
-    ((RingEquiv.piUnique _).trans
-      (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace))
-    (RingEquiv.refl _)
+    InfiniteAdeleRing.ratContinuousAlgEquiv.toAlgEquiv.toRingEquiv (RingEquiv.refl _)
+
+/-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is the product of `ℚ_∞ ≃ ℝ` and the identity of `𝔸_f`. -/
+theorem coe_ratEquiv :
+    ⇑(ratEquiv (R := R)) = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv id := by
+  rw [ratEquiv, RingEquiv.coe_prodCongr, AlgEquiv.coe_toRingEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv, RingEquiv.coe_refl]
+
+/-- The inverse of `𝔸 ≃ ℝ × 𝔸_f` is the product of `ℝ ≃ ℚ_∞` and the identity of `𝔸_f`. -/
+theorem coe_ratEquiv_symm :
+    ⇑(ratEquiv (R := R)).symm = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv.symm id := by
+  ext1 p
+  rw [RingEquiv.symm_apply_eq, coe_ratEquiv, Prod.map_map, ContinuousAlgEquiv.self_comp_symm,
+    Function.comp_id, Prod.map_id, id]
 
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]
 theorem ratEquiv_fst (x : AdeleRing R ℚ) : (ratEquiv x).1 = ratRealComponent x := by
-  have h (v : InfinitePlace ℚ) (hv : v.IsReal) :
-      InfinitePlace.Completion.extensionEmbeddingOfIsReal hv (x.1 v) = ratRealComponent x := by
-    obtain rfl : v = Rat.infinitePlace := Subsingleton.elim _ _
-    exact (ratRealComponent_apply x).symm
-  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, RingEquiv.trans_apply,
-    InfinitePlace.Completion.ringEquivRealOfIsReal_apply, RingEquiv.piUnique_apply]
-  exact h default _
+  rw [coe_ratEquiv, Prod.map_fst, InfiniteAdeleRing.ratContinuousAlgEquiv_apply,
+    ratRealComponent_apply]
 
 /-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
 @[simp]
 theorem ratEquiv_snd (x : AdeleRing R ℚ) : (ratEquiv x).2 = x.2 := by
-  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_snd, RingEquiv.refl_apply]
+  rw [coe_ratEquiv, Prod.map_snd, id]
 
 /-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is diagonal on `ℚ`. -/
 @[simp]
@@ -76,5 +129,34 @@ theorem ratEquiv_algebraMap (q : ℚ) :
       ((q : ℝ), algebraMap ℚ (FiniteAdeleRing R ℚ) q) :=
   Prod.ext (by rw [ratEquiv_fst, RingHom.map_rat_algebraMap, eq_ratCast])
     (by rw [ratEquiv_snd, algebraMap_snd_def])
+
+/-- The infinite part of the adele with coordinates `(r, a)` is the real infinite adele of `r`. -/
+@[simp]
+theorem ratEquiv_symm_fst (p : ℝ × FiniteAdeleRing R ℚ) :
+    (ratEquiv.symm p).1 = TauCeti.infiniteAdeleOfReal ℚ p.1 := by
+  rw [coe_ratEquiv_symm, Prod.map_fst, InfiniteAdeleRing.coe_ratContinuousAlgEquiv_symm]
+
+/-- The finite part of the adele with coordinates `(r, a)` is `a`. -/
+@[simp]
+theorem ratEquiv_symm_snd (p : ℝ × FiniteAdeleRing R ℚ) : (ratEquiv.symm p).2 = p.2 := by
+  rw [coe_ratEquiv_symm, Prod.map_snd, id]
+
+/-- The real component of a rational adele is continuous. -/
+@[fun_prop]
+theorem continuous_ratRealComponent : Continuous (ratRealComponent (R := R)) :=
+  (InfiniteAdeleRing.ratContinuousAlgEquiv.continuous.comp continuous_fst).congr fun a ↦ by
+    rw [Function.comp_apply, InfiniteAdeleRing.ratContinuousAlgEquiv_apply, ratRealComponent_apply]
+
+/-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is continuous. -/
+@[fun_prop]
+theorem continuous_ratEquiv : Continuous (ratEquiv (R := R)) := by
+  rw [coe_ratEquiv]
+  exact InfiniteAdeleRing.ratContinuousAlgEquiv.continuous.prodMap continuous_id
+
+/-- The inverse of the isomorphism `𝔸 ≃ ℝ × 𝔸_f` is continuous. -/
+@[fun_prop]
+theorem continuous_ratEquiv_symm : Continuous (ratEquiv (R := R)).symm := by
+  rw [coe_ratEquiv_symm]
+  exact InfiniteAdeleRing.ratContinuousAlgEquiv.symm.continuous.prodMap continuous_id
 
 end NumberField.AdeleRing

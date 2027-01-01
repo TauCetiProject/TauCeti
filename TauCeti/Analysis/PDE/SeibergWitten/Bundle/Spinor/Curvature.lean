@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Isomorphism
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Clifford
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Lichnerowicz.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature
@@ -233,7 +233,7 @@ theorem twistingCurvature_spinorCovariantDerivative_spinorCliffordMul (hA' : IsC
     (c := s.spinorCliffordMul o hQ b ρ hρ)
     s.spinorCliffordMul_spinorCliffordMul (fun w e ↦ ?_) w ψ
   have hcomp := s.isCliffordCompatible_spinorCovariantDerivative (o := o) (hQ := hQ) (b := b)
-    (ρ := ρ) (hρ := hρ) hs A' LC hLC hA'
+    (ρ := ρ) (hρ := hρ) hs A' LC hLC
   rw [spinorCovariantDerivative_def] at hcomp
   have h := hcomp.curvatureTensor_prod_leibniz
     (c₁ := s.cliffordMulL o hQ b ρ hρ (neg_neg (1 : ℂ)).symm) (c₂ := s.cliffordMulL o hQ b ρ hρ rfl)

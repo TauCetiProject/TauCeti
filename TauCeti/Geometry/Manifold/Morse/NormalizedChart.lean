@@ -43,7 +43,11 @@ above the critical value; in dimension two this is the index-one saddle model
 * `TauCeti.MorseChart.normalizedChart`: a Morse chart as a partial diffeomorphism into Euclidean
   space, with `TauCeti.MorseChart.eq_quadratic_normalizedChart` its sum-of-squares equation and
   `TauCeti.MorseChart.abs_sub_le_norm_normalizedChart_sq` the resulting bound
-  `|f y - f x| ≤ ‖ψ y‖²`.
+  `|f y - f x| ≤ ‖ψ y‖²`, an equality `f y = f x - ‖ψ y‖²` on the negative plane
+  (`TauCeti.MorseChart.apply_eq_sub_norm_normalizedChart_sq`).
+* `TauCeti.MorseChart.forall_coord_eq_zero_iff_normalizedChart` and
+  `TauCeti.MorseChart.norm_coord_le_sqrt_two_mul_norm_normalizedChart`: the unstable slice and the
+  size of the coordinates of a Morse chart, read in its normalized chart.
 * `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_normalized_morseChart`: the normalized
   Morse lemma on a manifold with an arbitrary boundaryless model.
 * `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_normalized_morseChart_subset`: a
@@ -196,6 +200,17 @@ theorem eq_quadratic_normalizedChart {y : M} (hy : y ∈ φ.toChart.source) :
       φ.normalizedChart y i ^ 2 := by
   rw [normalizedChart_apply, sum_ite_mul_normalizedCoord_sq, φ.eq_quadratic y hy]
 
+/-- **The normalized Morse lemma at a prescribed level and index**, in the form of the normal-form
+hypothesis on a chart into Euclidean space: if `f x = c` and the Morse index at `x` is `m`, then
+`f y = c - Σ_{i < m} (ψ y)ᵢ² + Σ_{i ≥ m} (ψ y)ᵢ²` on the source of the normalized chart `ψ`. -/
+theorem eq_quadratic_normalizedChart_of_eq {c : ℝ} (hx : f x = c) {m : ℕ}
+    (hm : manifoldMorseIndex 𝓘(ℝ, E) f x = m) :
+    ∀ y ∈ φ.normalizedChart.toOpenPartialHomeomorph.source, f y = c + ∑ i,
+      (if i.val < m then -1 else 1) * φ.normalizedChart.toOpenPartialHomeomorph y i ^ 2 := by
+  intro y hy
+  rw [← hx, ← hm]
+  exact φ.eq_quadratic_normalizedChart (φ.normalizedChart_source ▸ hy)
+
 /-- On the source of a Morse chart, `f` differs from its critical value by at most the squared
 norm of the normalized coordinates: `|f y - f x| ≤ ‖ψ y‖²`, with equality on the coordinate axes
 of `ψ`. -/
@@ -204,6 +219,58 @@ theorem abs_sub_le_norm_normalizedChart_sq {y : M} (hy : y ∈ φ.toChart.source
   rw [φ.eq_quadratic_normalizedChart hy, add_sub_cancel_left, EuclideanSpace.real_norm_sq_eq]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   split_ifs <;> rw [abs_mul, abs_pow, sq_abs] <;> simp
+
+/-- The normalized coordinates from the Morse index on vanish exactly when the coordinates of
+positive weight do. -/
+theorem forall_normalizedCoord_eq_zero_iff {v : E} :
+    (∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedCoord v j = 0) ↔
+      ∀ i, ¬φ.weight i < 0 → φ.coord v i = 0 := by
+  have hw (j) : ¬φ.weight (Tuple.sort φ.weight j) < 0 ↔
+      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val := by
+    rw [φ.weight_sort_apply]
+    split_ifs with h
+    · exact iff_of_false (by norm_num) (by omega)
+    · exact iff_of_true (by norm_num) (by omega)
+  rw [← (Tuple.sort φ.weight).forall_congr_right (q := fun i ↦ ¬φ.weight i < 0 → φ.coord v i = 0)]
+  simp only [hw, normalizedCoord_apply, mul_eq_zero, inv_eq_zero,
+    Real.sqrt_ne_zero'.2 (zero_lt_two' ℝ), false_or]
+
+/-- Where the normalized coordinates from the Morse index on vanish, `f = f x - ‖ψ y‖²`. -/
+theorem apply_eq_sub_norm_normalizedChart_sq {y : M} (hy : y ∈ φ.toChart.source)
+    (h : ∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedChart y j = 0) :
+    f y = f x - ‖φ.normalizedChart y‖ ^ 2 := by
+  rw [φ.eq_quadratic_normalizedChart hy, EuclideanSpace.real_norm_sq_eq, sub_eq_add_neg,
+    ← Finset.sum_neg_distrib]
+  refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
+  split_ifs with hj
+  · ring
+  · rw [h j (not_lt.1 hj)]
+    ring
+
+/-- Points with proportional coordinates in the chart have proportional normalized coordinates. -/
+theorem normalizedChart_eq_smul {y z : M} {r : ℝ} (h : φ.toChart y = r • φ.toChart z) :
+    φ.normalizedChart y = r • φ.normalizedChart z := by
+  rw [φ.normalizedChart_apply, h, map_smul, φ.normalizedChart_apply]
+
+/-- The coordinates of positive weight of a Morse chart are the normalized coordinates from the
+Morse index onwards. -/
+theorem forall_coord_eq_zero_iff_normalizedChart (y : M) :
+    (∀ i, 0 < φ.weight i → φ.coord (φ.toChart y) i = 0) ↔
+      ∀ j : Fin (Module.finrank ℝ E), manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val →
+        φ.normalizedChart y j = 0 := by
+  simp only [φ.normalizedChart_apply, φ.forall_normalizedCoord_eq_zero_iff, not_lt,
+    (φ.weight_ne_zero _).symm.le_iff_lt]
+
+/-- The norm of the coordinates of a Morse chart is at most `√2` times that of the normalized
+coordinates. -/
+theorem norm_coord_le_sqrt_two_mul_norm_normalizedChart (y : M) :
+    ‖φ.coord (φ.toChart y)‖ ≤ √2 * ‖φ.normalizedChart y‖ := by
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+  have h := φ.normalizedCoord_apply (φ.toChart y) ((Tuple.sort φ.weight).symm i)
+  rw [Equiv.apply_symm_apply, eq_inv_mul_iff_mul_eq₀ (by positivity)] at h
+  rw [← h, norm_mul, Real.norm_of_nonneg (Real.sqrt_nonneg _), φ.normalizedChart_apply]
+  gcongr
+  exact PiLp.norm_apply_le _ _
 
 end MorseChart
 

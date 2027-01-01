@@ -54,8 +54,11 @@ of the graded ring of sections over the ring of regular functions, and generatio
   `pullbackGradedSections_of`, `pullbackGradedSections_apply`,
   `pullbackGradedSections_algebraMap` and compatibility with restriction
   `restrictGradedSections_comp_pullbackGradedSections` and
-  `pullbackGradedSections_comp_restrictGradedSections`; its graded form is
-  `pullbackGradedSectionsGradedHom`.
+  `pullbackGradedSections_comp_restrictGradedSections`, and naturality in the graded algebra
+  `gradedSectionsMap_pullback_map_pullbackGradedSections`; its graded form is
+  `pullbackGradedSectionsGradedHom`, compatible with the comparison of iterated pullbacks around
+  a commutative square
+  `gradedSectionsGradedHom_pullbackCompIsoOfCommSq_comp_pullbackGradedSectionsGradedHom`.
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.isPushout_pullbackGradedSections`: for
   affine `U` and `V`, the square above is a pushout of commutative rings.
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.isBaseChange_pullbackGradedSections`:
@@ -316,6 +319,36 @@ theorem pullbackGradedSections_restrictGradedSections {U' : X.Opens} (j : U' ⟶
       pullbackGradedSections f A (hVU'.trans (f.preimage_mono (leOfHom j))) x :=
   DFunLike.congr_fun (pullbackGradedSections_comp_restrictGradedSections f A j hVU') x
 
+/-- Pulling back a degree-`n` section to `V` is natural in the graded algebra: for a morphism
+`φ : B ⟶ C` of graded quasicoherent algebras on `X`, applying `f^* φ` to the pullback of a section
+of `Bₙ` is pulling back its image under `φ`. -/
+theorem pullback_map_app_pullbackSectionsLE {B C : GradedQuasicoherentAlgebra X} (φ : B ⟶ C)
+    (n : ℕ) (x : Γ(B.obj.X n, U)) :
+    (((pullback f).map φ).hom.hom.hom n).app V
+        ((eqToHom (pullback_obj_obj_X f B n).symm).app V
+          (f.pullbackSectionsLE (B.obj.X n) U V hVU x)) =
+      (eqToHom (pullback_obj_obj_X f C n).symm).app V
+        (f.pullbackSectionsLE (C.obj.X n) U V hVU ((φ.hom.hom.hom n).app U x)) := by
+  rw [pullback_map_hom_hom_hom]
+  -- The components of `f^* B` agree with the pullbacks of those of `B` only up to the unfolding
+  -- in `pullback_obj_obj_X`, so `rw [Scheme.Modules.Hom.comp_app]` rejects the motive and `simp`
+  -- makes no progress; the transports are cancelled by a lemma that substitutes the equalities.
+  exact (Scheme.Modules.eqToHom_comp_comp_eqToHom_app _ _ _ V _).trans
+    (congrArg _ (Scheme.Hom.pullbackSectionsLE_naturality _ _ _ _ _ _ _))
+
+/-- **Pullback of graded sections is natural in the graded algebra.** For a morphism `φ : B ⟶ C`
+of graded quasicoherent algebras on `X`, pulling back graded sections of `B` to `V` and applying
+`f^* φ` is applying `φ` and pulling back the graded sections of `C`. -/
+@[simp]
+theorem gradedSectionsMap_pullback_map_pullbackGradedSections {B C : GradedQuasicoherentAlgebra X}
+    (φ : B ⟶ C) (x : ⨁ n, Γ(B.obj.X n, U)) :
+    CommMon.gradedSectionsMap ((pullback f).map φ).hom V (pullbackGradedSections f B hVU x) =
+      pullbackGradedSections f C hVU (CommMon.gradedSectionsMap φ.hom U x) := by
+  ext n
+  rw [CommMon.gradedSectionsMap_apply, pullbackGradedSections_apply, pullbackGradedSections_apply,
+    CommMon.gradedSectionsMap_apply]
+  exact pullback_map_app_pullbackSectionsLE f hVU φ n (x n)
+
 /-- Pullback of sections, as a graded ring homomorphism between the graded rings of sections.
 Its underlying ring homomorphism is `pullbackGradedSections`
 (`pullbackGradedSectionsGradedHom_toRingHom`). -/
@@ -338,6 +371,20 @@ theorem pullbackGradedSectionsGradedHom_toRingHom :
 theorem pullbackGradedSectionsGradedHom_apply (x : ⨁ n, Γ(A.obj.X n, U)) :
     pullbackGradedSectionsGradedHom f A hVU x = pullbackGradedSections f A hVU x :=
   (rfl)
+
+/-- The graded pullback of sections is natural in the graded algebra: for a morphism `φ : B ⟶ C`
+of graded quasicoherent algebras on `X`, pulling back graded sections of `B` to `V` and applying
+`f^* φ` is applying `φ` and pulling back the graded sections of `C`. -/
+@[simp]
+theorem gradedSectionsGradedHom_pullback_map_comp_pullbackGradedSectionsGradedHom
+    {B C : GradedQuasicoherentAlgebra X} (φ : B ⟶ C) :
+    (CommMon.gradedSectionsGradedHom ((pullback f).map φ).hom V).comp
+        (pullbackGradedSectionsGradedHom f B hVU) =
+      (pullbackGradedSectionsGradedHom f C hVU).comp (CommMon.gradedSectionsGradedHom φ.hom U) :=
+  GradedRingHom.ext fun x ↦ by
+    simpa only [GradedRingHom.comp_apply, CommMon.gradedSectionsGradedHom_apply,
+      pullbackGradedSectionsGradedHom_apply] using
+      gradedSectionsMap_pullback_map_pullbackGradedSections f hVU φ x
 
 /-- The graded pullback of sections commutes with restriction of the target to smaller opens. -/
 @[simp]
@@ -499,6 +546,46 @@ theorem adjoin_gradedSectionsGrading_zero_union_one_eq_top_pullback (hU : IsAffi
     (CommRingCat.isPushout_iff_isPushout.mp (isPushout_pullbackGradedSections f A hVU hU hV)).symm
   exact Algebra.IsPushout.adjoin_zero_union_one_eq_top (pullbackGradedSectionsGradedHom f A hVU)
     (pullbackGradedSectionsGradedHom_apply f A hVU) h
+
+end GradedQuasicoherentAlgebra
+
+/-! ### Commutative squares -/
+
+namespace GradedQuasicoherentAlgebra
+
+variable {X Y Z W : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+
+/-- **Graded pullback of sections around a commutative square.** For a commutative square
+`t ≫ r = l ≫ b` and a graded quasicoherent algebra `A` on `Z`, pulling back graded sections of `A`
+along `r` and then `t` and applying the comparison `t^* r^* A ≅ l^* b^* A`
+(`pullbackCompIsoOfCommSq`) is pulling them back along `b` and then `l`, for any opens
+`U`, `V`, `V'`, `O` of the four corners with `V ≤ r⁻¹ U`, `V' ≤ b⁻¹ U` and `O` contained in both
+`t⁻¹ V` and `l⁻¹ V'`. -/
+theorem gradedSectionsGradedHom_pullbackCompIsoOfCommSq_comp_pullbackGradedSectionsGradedHom
+    (sq : CommSq t l r b) (A : GradedQuasicoherentAlgebra Z) {U : Z.Opens} {V : Y.Opens}
+    {V' : W.Opens} {O : X.Opens} (hV : V ≤ r ⁻¹ᵁ U) (hV' : V' ≤ b ⁻¹ᵁ U) (hO : O ≤ t ⁻¹ᵁ V)
+    (hO' : O ≤ l ⁻¹ᵁ V') :
+    (CommMon.gradedSectionsGradedHom
+        (((pullbackCompIsoOfCommSq sq).hom.app A :
+          (pullback t).obj ((pullback r).obj A) ⟶ (pullback l).obj ((pullback b).obj A)).hom)
+        O).comp
+        ((pullbackGradedSectionsGradedHom t ((pullback r).obj A) hO).comp
+          (pullbackGradedSectionsGradedHom r A hV)) =
+      (pullbackGradedSectionsGradedHom l ((pullback b).obj A) hO').comp
+        (pullbackGradedSectionsGradedHom b A hV') := by
+  refine GradedRingHom.ext fun x ↦ ?_
+  simp only [GradedRingHom.comp_apply, CommMon.gradedSectionsGradedHom_apply,
+    pullbackGradedSectionsGradedHom_apply]
+  ext n
+  rw [CommMon.gradedSectionsMap_apply, pullbackGradedSections_apply, pullbackGradedSections_apply,
+    pullbackGradedSections_apply, pullbackGradedSections_apply]
+  rw [Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X t _ n)
+      (pullback_obj_obj_X r A n),
+    Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X l _ n)
+      (pullback_obj_obj_X b A n), pullbackCompIsoOfCommSq_hom_app_hom_hom_hom]
+  exact (Scheme.Modules.eqToHom_comp_comp_eqToHom_app _ _ _ _ _).trans (congrArg _
+    (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq _ _ _ hV _ hV' _ hO hO'
+      _))
 
 end GradedQuasicoherentAlgebra
 

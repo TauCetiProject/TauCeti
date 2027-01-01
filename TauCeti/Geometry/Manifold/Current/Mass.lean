@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Current.TestForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Comass
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -51,12 +53,24 @@ theorem norm_formEquiv_eq_zero {s : TestForm I M k} {x : M} (hx : s x = 0) :
   (congrArg norm (formEquiv_apply_eq_zero_iff.2 hx)).trans
     (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ))
 
+/-- The comass of a test form has compact support. -/
+theorem hasCompactSupport_norm_formEquiv (s : TestForm I M k) :
+    HasCompactSupport fun x ↦ ‖formEquiv s x‖ :=
+  .intro' s.isCompact_tsupport isClosed_closure fun _ hx ↦
+    norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx)
+
+/-- The comass of a test form is a continuous function when the Riemannian metric is
+continuous. -/
+theorem continuous_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (s : TestForm I M k) : Continuous fun x ↦ ‖formEquiv s x‖ :=
+  (s.isSmoothForm_formEquiv.continuous_comass (isContinuousTangentNorm_norm I M)).congr
+    (RoughForm.comass_normSeminorm _)
+
 /-- The comass of a test form is uniformly bounded when the Riemannian metric is continuous. -/
 theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (s : TestForm I M k) : ∃ C : ℝ≥0, ∀ x, ‖formEquiv s x‖ ≤ C := by
-  have hα : IsSmoothForm I 0 (fun x ↦ formEquiv s x) :=
-    (isSmoothForm_def 0 _).2 ((formEquiv s).contMDiff.of_le bot_le)
-  obtain ⟨C, hC⟩ := hα.exists_bound_norm_of_isCompact (formEquiv s).isCompact_tsupport
+  obtain ⟨C, hC⟩ := (s.isSmoothForm_formEquiv.of_le bot_le).exists_bound_norm_of_isCompact
+    (formEquiv s).isCompact_tsupport
   refine ⟨C, fun x ↦ ?_⟩
   by_cases hx : formEquiv s x = 0
   · rw [norm_formEquiv_eq_zero (formEquiv_apply_eq_zero_iff.1 hx)]
@@ -261,7 +275,7 @@ private theorem eNorm_apply_add_le_localMass_union_of_disjoint (h : Disjoint U V
   have hsupport : closure {x | (s' + t') x ≠ 0} ⊆ U ∪ V :=
     (BundleTest.tsupport_add_subset s' t').trans (union_subset_union hs' ht')
   have hnorm (x : M) : ‖TestForm.formEquiv (s' + t') x‖ ≤ 1 := by
-    rw [TestForm.formEquiv.map_add, BundleTest.add_apply]
+    rw [TestForm.formEquiv_add_apply]
     by_cases hx : x ∈ U
     · have hz : t' x = 0 := by
         by_contra hn

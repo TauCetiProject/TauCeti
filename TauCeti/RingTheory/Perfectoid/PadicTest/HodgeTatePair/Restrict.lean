@@ -26,7 +26,9 @@ value of the Hodge–Tate map on a class of degree `q` is the restriction of a c
 
 ## Main definitions
 
-* `TauCeti.PadicTest.HodgeTatePair.pairAlgToGeneric`: the natural projection `B_{S,M} → T`.
+* `TauCeti.PadicTest.HodgeTatePair.pairAlgToGeneric`: the natural projection `B_{S,M} → T`, onto
+  (`pairAlgToGeneric_app_surjective`) with nilpotent kernel
+  (`isNilpotent_ker_pairAlgToGeneric_app`).
 * `TauCeti.PadicTest.HodgeTatePair.restrictComparison`,
   `TauCeti.PadicTest.HodgeTatePair.restrictToPairs`: restriction to pairs, in one degree and into
   total cohomology.
@@ -34,6 +36,8 @@ value of the Hodge–Tate map on a class of degree `q` is the restriction of a c
 
 ## Main results
 
+* `TauCeti.PadicTest.HodgeTatePair.restrictToPairs_eq_totalExtComparison`: restriction to pairs is
+  the comparison map of total cohomology along the forgetful functor from pairs to tests.
 * `TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.restrictToPairs_injective`,
   `TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.exists_hodgeTateMap_eq`: injectivity of
   restriction, and the Hodge–Tate map factors through it.
@@ -99,6 +103,26 @@ theorem pairAlgToGeneric_app_apply (P : HodgeTatePair p R) (x : P.pairRing) :
       ((pairAlgToGeneric hker hτ ρ).app P) x = P.pairRingToGeneric x :=
   (rfl)
 
+/-- The projection `B_{S,M} → T` is onto. -/
+theorem pairAlgToGeneric_app_surjective (P : HodgeTatePair p R) :
+    Function.Surjective ((pairAlgToGeneric hker hτ ρ).app P).hom := fun y ↦ by
+  obtain ⟨x, hx⟩ := P.pairRingToGeneric_surjective y
+  exact ⟨x, (pairAlgToGeneric_app_apply hker hτ ρ P x).trans hx⟩
+
+/-- The kernel of the projection `B_{S,M} → T` is a nilpotent ideal: its square is zero. -/
+theorem isNilpotent_ker_pairAlgToGeneric_app (P : HodgeTatePair p R) :
+    IsNilpotent (RingHom.ker ((pairAlgToGeneric hker hτ ρ).app P).hom.toRingHom) := by
+  refine ⟨2, ?_⟩
+  rw [pow_two, Ideal.zero_eq_bot, eq_bot_iff, Ideal.mul_le]
+  intro x hx y hy
+  have hx' : P.pairRingToGeneric x = 0 :=
+    (pairAlgToGeneric_app_apply hker hτ ρ P x).symm.trans hx
+  have hy' : P.pairRingToGeneric y = 0 :=
+    (pairAlgToGeneric_app_apply hker hτ ρ P y).symm.trans hy
+  have h := Ideal.mul_mem_mul (RingHom.mem_ker.2 hx') (RingHom.mem_ker.2 hy')
+  rw [← pow_two, P.ker_pairRingToGeneric_sq_eq_bot] at h
+  exact h
+
 variable [HasExt.{t} (PadicTest p R ⥤ AddCommGrpCat.{u})]
   [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
 
@@ -136,6 +160,20 @@ theorem restrictToPairs_apply (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : 
     restrictToPairs.{t, w} hker hτ ρ N n x =
       DirectSum.of _ n (restrictComparison hker hτ ρ N n x) :=
   (rfl)
+
+/-- `restrictToPairs` is the comparison map of total cohomology along the forgetful functor
+`(S, M) ↦ S` and the projections `B_{S,M} → T`. -/
+theorem restrictToPairs_eq_totalExtComparison (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : ℕ)
+    (x : Ext.{t} (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) ⋙ N)
+      (PadicTest.genericAddCommGrp p R) n) :
+    restrictToPairs.{t, w} hker hτ ρ N n x =
+      Functor.totalExtComparison (F := PadicTest.genericAddCommGrp p R)
+        (F' := genericAddCommGrp p R)
+        (N := genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) ⋙ N)
+        (forgetTest p R) (𝟙 _) (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ) N)
+        (DirectSum.of _ n x) := by
+  rw [restrictToPairs_apply, restrictComparison_def]
+  exact (Functor.totalExtComparison_of _ _ _ x).symm
 
 /-- Restriction to pairs is bijective on the cohomology of `N` in every degree. -/
 def PairRestrictBijective (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) : Prop :=

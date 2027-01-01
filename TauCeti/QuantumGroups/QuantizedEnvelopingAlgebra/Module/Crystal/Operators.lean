@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
+public import TauCeti.LinearAlgebra.Graded.LinearMap
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.Lift
 
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -33,6 +34,8 @@ two pairs differ by powers of `qᵢ`:
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_eq_stringLift` and its three analogues: the
+  operators as instances of `TauCeti.QuantizedEnvelopingAlgebra.stringLift`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_quantumDividedPower_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraE_eq_zero_of_e_smul_eq_zero` and their analogues for
   Lusztig's operators: `kashiwaraF (fᵢ^(n) u) = fᵢ^(n+1) u` and `kashiwaraE u = 0` for every `u`
@@ -46,8 +49,12 @@ two pairs differ by powers of `qᵢ`:
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraE_kashiwaraF_quantumDividedPower_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_quantumDividedPower_smul_eq_zero` and their
   analogues for Lusztig's operators: raising after lowering on a string, and the lowest vector.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isOperatorString_lusztig`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isOperatorString_kashiwara`: for a weight
+  vector `u` with `eᵢ u = 0`, the vectors `Fᵢ^(n) u`, respectively `fᵢ^(n) u`, are a string.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_mem_weightSpace` and its three analogues: the
-  operators shift weights by `αᵢ`.
+  operators shift weights by `αᵢ`. `TauCeti.QuantizedEnvelopingAlgebra.isHomogeneous_kashiwaraF` and
+  its three analogues state this as homogeneity of the linear maps.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_kashiwaraF` and its three analogues: the operators
   commute with `U`-linear maps.
 
@@ -108,6 +115,25 @@ noncomputable def kashiwaraE : M →ₗ[K] M :=
   stringLift (fun lam n => if n = 0 then 0 else
     (qᵢ ^ (-(D.pairing lam (D.coroot i) - 2 * n) - 2)) •
       Algebra.lsmul K K M (F^(n - 1))) hM hgen
+
+/-- `lusztigF` as a linear map with prescribed values on strings. -/
+theorem lusztigF_eq_stringLift : lusztigF D q M i hM hgen =
+    stringLift (fun _ n => Algebra.lsmul K K M (F^(n + 1))) hM hgen := (rfl)
+
+/-- `lusztigE` as a linear map with prescribed values on strings. -/
+theorem lusztigE_eq_stringLift : lusztigE D q M i hM hgen =
+    stringLift (fun _ n => if n = 0 then 0 else Algebra.lsmul K K M (F^(n - 1))) hM hgen := (rfl)
+
+/-- `kashiwaraF` as a linear map with prescribed values on strings. -/
+theorem kashiwaraF_eq_stringLift : kashiwaraF D q M i hM hgen =
+    stringLift (fun lam n => (qᵢ ^ (D.pairing lam (D.coroot i) - 2 * n)) •
+      Algebra.lsmul K K M (F^(n + 1))) hM hgen := (rfl)
+
+/-- `kashiwaraE` as a linear map with prescribed values on strings. -/
+theorem kashiwaraE_eq_stringLift : kashiwaraE D q M i hM hgen =
+    stringLift (fun lam n => if n = 0 then 0 else
+      (qᵢ ^ (-(D.pairing lam (D.coroot i) - 2 * n) - 2)) •
+        Algebra.lsmul K K M (F^(n - 1))) hM hgen := (rfl)
 
 end Defs
 
@@ -237,6 +263,37 @@ theorem kashiwaraE_kashiwaraF_quantumDividedPower_smul {n : ℕ}
 
 end Strings
 
+section OperatorString
+
+variable {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0) {n : ℕ}
+  (hn : D.pairing lam (D.coroot i) = n)
+include hu he hn
+
+/-- For `u ∈ M_λ` with `Eᵢ u = 0` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢ^(k) u` are a string of length
+`n` for Lusztig's operators. -/
+theorem IsIntegrableAlong.isOperatorString_lusztig :
+    IsOperatorString (lusztigF D q M i hM hgen) (lusztigE D q M i hM hgen) (fun k => F^(k) • u)
+      n where
+  left_apply k _ := lusztigF_quantumDividedPower_smul hM hgen he k
+  right_apply_succ k hk := lusztigE_quantumDividedPower_succ_smul hM hgen hu he (by omega)
+  right_apply_zero := by simpa using lusztigE_eq_zero_of_e_smul_eq_zero hM hgen he
+  eq_zero k hk := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
+    (hM.exists_pow_f_smul_eq_zero rfl u) (by omega) _
+
+/-- For `u ∈ M_λ` with `Eᵢ u = 0` and `⟨λ, hᵢ⟩ = n`, the vectors `fᵢ^(k) u`, where `fᵢ = Fᵢ Kᵢ`, are
+a string of length `n` for Kashiwara's operators. -/
+theorem IsIntegrableAlong.isOperatorString_kashiwara :
+    IsOperatorString (kashiwaraF D q M i hM hgen) (kashiwaraE D q M i hM hgen)
+      (fun k => f^(k) • u) n where
+  left_apply k _ := kashiwaraF_quantumDividedPower_smul hM hgen he k
+  right_apply_succ k hk := kashiwaraE_quantumDividedPower_succ_smul hM hgen hu he (by omega)
+  right_apply_zero := by simpa using kashiwaraE_eq_zero_of_e_smul_eq_zero hM hgen he
+  eq_zero k hk := by
+    rw [quantumDividedPower_normalizedF_smul i hu,
+      (hM.isOperatorString_lusztig hgen hu he hn).eq_zero k hk, smul_zero]
+
+end OperatorString
+
 /-! ### The operators on string decompositions -/
 
 section Decomposition
@@ -347,6 +404,34 @@ theorem kashiwaraE_mem_weightSpace :
   exact Submodule.smul_mem _ _ (lusztigE_mem_weightSpace hM hgen hu)
 
 end Weight
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `lusztigF` is a homogeneous linear map of
+degree `-αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_lusztigF : (lusztigF D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (-D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => by
+    rw [← sub_eq_add_neg]
+    exact lusztigF_mem_weightSpace hM hgen hu
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `lusztigE` is a homogeneous linear map of
+degree `αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_lusztigE : (lusztigE D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => lusztigE_mem_weightSpace hM hgen hu
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `kashiwaraF` is a homogeneous linear map of
+degree `-αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_kashiwaraF : (kashiwaraF D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (-D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => by
+    rw [← sub_eq_add_neg]
+    exact kashiwaraF_mem_weightSpace hM hgen hu
+
+/-- On a module integrable along `i`, for generic `qᵢ`, `kashiwaraE` is a homogeneous linear map of
+degree `αᵢ` for the family of weight spaces. -/
+theorem isHomogeneous_kashiwaraE : (kashiwaraE D q M i hM hgen).IsHomogeneous
+    (weightSpace D q M) (weightSpace D q M) (D.root i) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hu => kashiwaraE_mem_weightSpace hM hgen hu
 
 /-! ### Uniqueness -/
 

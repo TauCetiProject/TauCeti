@@ -66,6 +66,9 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
 * `TauCeti.cyclicDilog_mul_prod_sub_pow_pow`, `TauCeti.cyclicDilog_mul_cyclicDilog_inv`: the
   inversion law, with denominators cleared and over a field.
 * `TauCeti.exists_cyclicDilog_pow_eq_mul_pow`: changing the root of unity `ζ` to `ζ ^ a`.
+* `TauCeti.exists_cyclicDilog_mul_eq_mul_pow`: in a domain, if `ζ ^ m` is a primitive `k`-th root of
+  unity with `0 < k`, then modulo `m`-th powers the cyclic dilogarithm of order `m * k` at `(ζ, x)`
+  is the one of order `m` at `(ζ ^ k, x ^ k)`.
 * `TauCeti.cyclicDilog_one_ne_zero`: `D_ζ(1) ≠ 0` for a primitive `n`-th root of unity `ζ`;
   `TauCeti.cyclicDilog_one_eq_zero`: `D_ζ(1) = 0` at the other `n`-th roots of unity, for `0 < n`.
 * `TauCeti.cyclicDilog_one_sq`: the signed value of `D_ζ(1) ^ 2`, at every order `n`.
@@ -78,7 +81,7 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
 
 * F. Calegari, S. Garoufalidis and D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
   conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023); arXiv:1712.04887v3, equation (8), and §2.2,
-  Lemma 2.4 with equations (21) and (23).
+  Lemma 2.4 with equations (21) and (23); the distribution law is in the proof of Lemma 2.7.
 -/
 
 public section
@@ -396,6 +399,25 @@ theorem exists_cyclicDilog_pow_eq_mul_pow (hζ : ζ ^ n = 1) {a b : ℕ} (hab : 
       conv_lhs => rw [← Nat.mod_add_div (k * a % n * b) n, hmod hab (mem_range.mp hk)]
     conv_rhs => rw [← pow_eq_pow_mod _ hζ, ← pow_mul, hexp, pow_add, pow_mul]
     ring
+
+/-- **Distribution of the cyclic dilogarithm.** If `ζ ^ m` is a primitive `k`-th root of unity in a
+domain, with `0 < k`, then modulo `m`-th powers the cyclic dilogarithm of order `m * k` at `(ζ, x)`
+is the one of order `m` at `(ζ ^ k, x ^ k)`. For `0 < m` this applies to every primitive
+`(m * k)`-th root of unity `ζ`. -/
+theorem exists_cyclicDilog_mul_eq_mul_pow [IsDomain R] {m k : ℕ} (hk : 0 < k)
+    (hζ : IsPrimitiveRoot (ζ ^ m) k) (x : R) :
+    ∃ v : R, cyclicDilog (m * k) ζ x = cyclicDilog m (ζ ^ k) (x ^ k) * v ^ m := by
+  -- The factor at `m * j + i` has exponent `i` up to a multiple of `m`, and for fixed `i` the
+  -- factors multiply to `1 - (ζ ^ k) ^ i * x ^ k`.
+  have hfac (i : ℕ) : 1 - (ζ ^ k) ^ i * x ^ k = ∏ j ∈ range k, (1 - ζ ^ (m * j + i) * x) := by
+    rw [pow_right_comm, ← mul_pow, ← hζ.prod_one_sub_pow_mul hk]
+    exact prod_congr rfl fun j _ ↦ by rw [pow_add, pow_mul, mul_assoc]
+  refine ⟨∏ j ∈ range k, ∏ i ∈ range m, (1 - ζ ^ (m * j + i) * x) ^ j, ?_⟩
+  simp only [cyclicDilog_eq_prod, prod_range_mul_eq_prod_prod, hfac, ← prod_pow]
+  rw [prod_comm (s := range m), ← prod_mul_distrib]
+  refine prod_congr rfl fun j _ ↦ ?_
+  rw [← prod_mul_distrib]
+  exact prod_congr rfl fun i _ ↦ by rw [← pow_mul, ← pow_add, mul_comm j m, add_comm]
 
 /-- `D_ζ(1)` does not vanish at a primitive `n`-th root of unity `ζ` in a domain. -/
 theorem cyclicDilog_one_ne_zero [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :

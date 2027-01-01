@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.LocalGZero.Derivative
-import TauCeti.Data.List.OfFn
+public import TauCeti.SetTheory.Descriptive.LocalGZero.Fusion
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
@@ -30,12 +30,11 @@ Miller's derivative refines a smooth relation and removes independent Borel sets
 terminal approximations stabilize. At that stage
 `TauCeti.LocalGZero.Data.exists_stage_hasCountableBorelColoring_or_exists_extends` gives a
 coloring or a chain of global approximations. In the second case, choose compatible local
-approximations and take their limit to obtain the continuous map.
+approximations and apply the fusion theorem
+`TauCeti.LocalGZero.Data.exists_continuous_forall_mem_range_edge` to obtain the continuous map.
 
 ## Main results
 
-* `TauCeti.LocalGZero.Data.exists_continuous_forall_mem_range_edge`: the limit of a coherent
-  sequence of local approximations.
 * `TauCeti.LocalGZero.Data.exists_isSmooth_hasCountableBorelColoring_or_exists_continuous`: the
   dichotomy for arbitrary parametrizing data.
 * `TauCeti.local_g0_dichotomy`: the local G₀ dichotomy for an even/odd choice.
@@ -49,103 +48,13 @@ approximations and take their limit to obtain the continuous map.
 
 public section
 
-open Filter MeasureTheory PiNat Set Topology
+open MeasureTheory PiNat Set
 
 namespace TauCeti
 
 namespace LocalGZero.Data
 
-variable {X : Type*} {S : Data X} {n : ℕ}
-
-/-! ### The limit of a coherent sequence of local approximations -/
-
-section Fusion
-
-/-- For each `n` let `l n` consist of streams at the words of length `n` and at the edge positions
-of level `n`, such that the initial segments of `l (n + 1)` extend those of `l n`. Then the streams
-at the words of the first letters of a point `x` converge, to a limit depending continuously on
-`x`. -/
-private theorem exists_continuous_tendsto_point
-    {l : ∀ n, (List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ)}
-    (hext : ∀ n, (GlobalApproximation.truncate (l (n + 1)).1 (l (n + 1)).2).Extends
-      (GlobalApproximation.truncate (l n).1 (l n).2)) :
-    ∃ π : (ℕ → Bool) → ℕ → ℕ, Continuous π ∧ ∀ x : ℕ → Bool,
-      Tendsto (fun n => (l n).1 (List.Vector.ofFn fun i => x i)) atTop (𝓝 (π x)) := by
-  have hext' {m n : ℕ} (hmn : m ≤ n) : (GlobalApproximation.truncate (l n).1 (l n).2).Extends
-      (GlobalApproximation.truncate (l m).1 (l m).2) := by
-    induction n, hmn using Nat.le_induction with
-    | base => rfl
-    | succ n _ ih => exact (hext n).trans ih
-  -- the stream at the word of the first `n` letters of `x`
-  let a (x : ℕ → Bool) (n : ℕ) : ℕ → ℕ := (l n).1 (List.Vector.ofFn fun i => x i)
-  -- its `j`-th term no longer changes from level `j + 1` on
-  have ha (x : ℕ → Bool) {j n : ℕ} (hjn : j < n) : a x n j = a x (j + 1) j := by
-    have hpre := (hext' (Nat.succ_le_of_lt hjn)).point_prefix
-      (s := List.Vector.ofFn fun i => x i) (s' := List.Vector.ofFn fun i => x i) (by
-        simpa only [List.Vector.toList_ofFn] using List.ofFn_prefix_ofFn x hjn)
-    simp only [GlobalApproximation.toList_point_truncate] at hpre
-    have := hpre.getElem (i := j) (by rw [List.length_ofFn]; exact j.lt_succ_self)
-    rw [List.getElem_ofFn, List.getElem_ofFn] at this
-    exact this.symm
-  -- so the `j`-th term of the limit depends only on the first `j + 1` letters of `x`
-  refine ⟨fun x j => a x (j + 1) j, continuous_pi fun j =>
-    (continuous_of_discreteTopology (f := fun u : Fin (j + 1) → Bool =>
-      (l (j + 1)).1 (List.Vector.ofFn u) j)).comp (by fun_prop : Continuous
-        fun (x : ℕ → Bool) (i : Fin (j + 1)) => x i), fun x => ?_⟩
-  exact tendsto_pi_nhds.2 fun j => tendsto_const_nhds.congr' <|
-    (eventually_gt_atTop j).mono fun n hn => (ha x hn).symm
-
-/-- **The limit of a coherent sequence of local approximations** (Miller, pp. 5–6). Let `X` be a
-Hausdorff space and let the parametrizations `S.point` and `S.edge k` be continuous. Let `l n` be a
-local `n`-approximation for each `n`, such that the initial segments of `l (n + 1)` extend those of
-`l n`. Then some continuous map of Cantor space sends the ends of every edge built along the words
-of index `k` to a pair parametrized by `S.edge k`. -/
-theorem exists_continuous_forall_mem_range_edge [TopologicalSpace X] [T2Space X]
-    (hpoint : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
-    {l : ∀ n, (List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ)}
-    (hl : ∀ n, S.IsLocalApproximation (l n).1 (l n).2)
-    (hext : ∀ n, (GlobalApproximation.truncate (l (n + 1)).1 (l (n + 1)).2).Extends
-      (GlobalApproximation.truncate (l n).1 (l n).2)) :
-    ∃ φ : (ℕ → Bool) → X, Continuous φ ∧ ∀ k x,
-      (φ (prependWord ((S.word k).1.toList ++ [false]) x),
-        φ (prependWord ((S.word k).2.toList ++ [true]) x)) ∈ range (S.edge k) := by
-  obtain ⟨π, hπ, hlim⟩ := exists_continuous_tendsto_point hext
-  refine ⟨S.point ∘ π, hpoint.comp hπ, fun k x => ?_⟩
-  -- the edge positions of index `k` along the tail `x`, and the streams there
-  let e (m : ℕ) : EdgeIndex (k + m + 1) := ⟨k, List.ofFn fun i : Fin m => x i, by simp⟩
-  have hlevel : Tendsto (fun m => k + m + 1) atTop atTop :=
-    tendsto_atTop_mono (fun m => (by omega : m ≤ k + m + 1)) tendsto_id
-  obtain ⟨ρ, hρ⟩ := exists_tendsto_of_mem_wordCylinder (γ := fun m => (l (k + m + 1)).2 (e m))
-    (c := fun m => List.ofFn fun j : Fin (k + m + 1) => (l (k + m + 1)).2 (e m) j)
-    (fun m => by
-      have hpre := (hext (k + m + 1)).edge_prefix (e := e m) (e' := e (m + 1)) rfl
-        (List.ofFn_prefix_ofFn x m.le_succ)
-      simp only [GlobalApproximation.toList_edge_truncate] at hpre
-      exact hpre)
-    (by simpa using hlevel)
-    fun m => mem_wordCylinder_ofFn_iff.2 rfl
-  -- the words of these edges consist of the first letters of the two points
-  have hword (w : List.Vector Bool k) (b : Bool) (m : ℕ) :
-      (List.Vector.ofFn fun i : Fin (k + m + 1) => prependWord (w.toList ++ [b]) x i).toList =
-        w.toList ++ b :: List.ofFn fun i : Fin m => x i := by
-    rw [List.Vector.toList_ofFn, ofFn_prependWord _ x (m := m) (by simp; omega)]
-    simp
-  have hfst (m : ℕ) : S.edgeWordFst (e m) = List.Vector.ofFn fun i =>
-      prependWord ((S.word k).1.toList ++ [false]) x i :=
-    List.Vector.toList_injective <| by rw [hword]; simp [e]
-  have hsnd (m : ℕ) : S.edgeWordSnd (e m) = List.Vector.ofFn fun i =>
-      prependWord ((S.word k).2.toList ++ [true]) x i :=
-    List.Vector.toList_injective <| by rw [hword]; simp [e]
-  -- pass to the limit in the defining equation of a local approximation
-  refine ⟨ρ, tendsto_nhds_unique (((hedge k).tendsto ρ).comp hρ) ?_⟩
-  refine ((((hpoint.tendsto _).comp (hlim _)).comp hlevel).prodMk_nhds
-    (((hpoint.tendsto _).comp (hlim _)).comp hlevel)).congr fun m => ?_
-  have := (S.isLocalApproximation_iff.1 (hl _)) (e m)
-  rw [hfst, hsnd] at this
-  exact this.symm
-
-end Fusion
-
+variable {X : Type*} {S : Data X}
 variable [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
   {E : Setoid X} {G : SetRel X X}
 

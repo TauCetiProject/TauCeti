@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.TwoSlotInner
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 
@@ -28,6 +30,8 @@ two input spaces are finite-dimensional.
   in `Lᵖ`.
 * `MeasureTheory.MemLp.sqrt_half_bilinearHilbertSchmidtEnergy`: the same for the normalized size
   `x ↦ (½ ∑_{i,j} ‖T x eᵢ e'ⱼ‖²)^{1/2}`.
+* `MeasureTheory.MemLp.integrable_bilinearHilbertSchmidtInner`: the two-slot Hilbert–Schmidt inner
+  product of two fields of bilinear maps in conjugate `Lᵖ` spaces is integrable.
 -/
 
 public section
@@ -78,5 +82,24 @@ theorem MemLp.sqrt_half_bilinearHilbertSchmidtEnergy {V₂ : Type*} [NormedAddCo
     (hT : MemLp T p μ) : MemLp (fun x ↦ √(2⁻¹ * (T x).bilinearHilbertSchmidtEnergy)) p μ := by
   simpa only [Real.sqrt_mul (inv_nonneg.2 zero_le_two)] using
     hT.sqrt_bilinearHilbertSchmidtEnergy.const_mul √2⁻¹
+
+/-- The two-slot Hilbert–Schmidt inner product of two fields of bilinear maps in conjugate `Lᵖ`
+spaces, for instance of two square integrable ones, is integrable. -/
+theorem MemLp.integrable_bilinearHilbertSchmidtInner {V V₂ W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [NormedAddCommGroup V₂]
+    [InnerProductSpace ℝ V₂] [FiniteDimensional ℝ V₂] [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
+    {T T' : α → V →L[ℝ] V₂ →L[ℝ] W} (hT : MemLp T p μ) (hT' : MemLp T' q μ) :
+    Integrable (fun x ↦ (T x).bilinearHilbertSchmidtInner (T' x)) μ := by
+  have hn : MemLp (fun x ↦ ‖T x‖) p μ :=
+    MemLp.norm (E := V →L[ℝ] V₂ →L[ℝ] W) hT
+  have hn' : MemLp (fun x ↦ ‖T' x‖) q μ :=
+    MemLp.norm (E := V →L[ℝ] V₂ →L[ℝ] W) hT'
+  have hmul : Integrable (fun x ↦ ‖T x‖ * ‖T' x‖) μ := by
+    simpa only [Pi.mul_def] using hn.integrable_mul hn'
+  refine (hmul.const_mul (Module.finrank ℝ V * Module.finrank ℝ V₂ : ℝ)).mono' ?_
+    (ae_of_all _ fun x ↦ ContinuousLinearMap.abs_bilinearHilbertSchmidtInner_le (T x) (T' x))
+  exact ContinuousLinearMap.continuous_bilinearHilbertSchmidtInner.comp_aestronglyMeasurable
+    (hT.aestronglyMeasurable.prodMk hT'.aestronglyMeasurable)
 
 end MeasureTheory

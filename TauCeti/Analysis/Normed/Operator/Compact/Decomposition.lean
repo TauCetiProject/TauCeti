@@ -36,7 +36,8 @@ eigenspace is finite dimensional (`IsCompactOperator.finiteDimensional_maxGenEig
 
 ## References
 
-* J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* J. B. Conway, *A Course in Functional Analysis*, 2nd edition, Springer, 1990, Chapter VII,
+  Section 7 (Corollary 7.8 and Theorem 7.9).
 * R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014, proof of Theorem 4.15, pp. 53–55.
 -/
 

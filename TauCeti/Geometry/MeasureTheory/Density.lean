@@ -14,6 +14,7 @@ import Mathlib.Topology.Order.LiminfLimsup
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -49,12 +50,18 @@ This file proves:
   if `Θ^{*k}(μ, x) ≥ c` on `A`, then `c μHE[k] A ≤ μ U` for every open `U ⊇ A`
   (`MeasureTheory.Measure.mul_euclideanHausdorffMeasure_le_measure_of_isOpen_of_le_upperDensity`);
   if `Θ^{*k}(μ, x) < c` on `A`, then `μ A ≤ 2 ^ k c μHE[k] A`
-  (`MeasureTheory.Measure.measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt`); and an
-  outer regular measure has upper density `0` at `μHE[k]`-almost every point of a `μ`-null set
+  (`MeasureTheory.Measure.measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt`), so a
+  measure carried by `s` whose upper density is finite almost everywhere is absolutely continuous
+  with respect to `μHE[k]⌞s`
+  (`MeasureTheory.Measure.absolutelyContinuous_euclideanHausdorffMeasure_restrict`); and an outer
+  regular measure has upper density `0` at `μHE[k]`-almost every point of a `μ`-null set
   (`MeasureTheory.Measure.ae_upperDensity_eq_zero_of_measure_eq_zero`). Applied to
   `μ = θ μHE[k]⌞Γ` and the complement of `Γ`, the last statement says that such a measure, when it
   is outer regular (for instance, when it is locally finite on a Euclidean space), has upper
-  density zero at `μHE[k]`-almost every point off its carrier.
+  density zero at `μHE[k]`-almost every point off its carrier;
+* for a `k`-dimensional affine subspace `s`, the measure `μHE[k]⌞s` has density ratio `1` about
+  every point of `s` at every positive radius
+  (`AffineSubspace.densityRatio_euclideanHausdorffMeasure_restrict`).
 
 ## References
 
@@ -121,6 +128,19 @@ theorem lowerDensity_def (μ : Measure X) (k : ℕ) (x : X) :
 theorem densityRatio_of_nonpos (μ : Measure X) (k : ℕ) (x : X) {ρ : ℝ} (hρ : ρ ≤ 0) :
     μ.densityRatio k x ρ = 0 := by
   rw [densityRatio_def, ENNReal.ofReal_of_nonpos hρ, eball_zero, measure_empty, ENNReal.zero_div]
+
+/-- A nonnegative real multiple of the density ratio at a radius `ρ > 0`, in terms of the real mass
+ratio `ρ⁻ᵏ μ (B_ρ(x))`, when the ball `B_ρ(x)` has finite mass. -/
+theorem ofReal_mul_densityRatio_eq {c ρ : ℝ} (hc : 0 ≤ c) (hρ : 0 < ρ)
+    (hμ : μ (eball x (ENNReal.ofReal ρ)) ≠ ∞) :
+    ENNReal.ofReal c * μ.densityRatio k x ρ =
+      ENNReal.ofReal (c * ((ρ ^ k)⁻¹ * μ.real (eball x (ENNReal.ofReal ρ)))) /
+        unitBallVolume k := by
+  rw [ENNReal.ofReal_mul hc, ENNReal.ofReal_mul (by positivity), ofReal_measureReal hμ,
+    ENNReal.ofReal_inv_of_pos (pow_pos hρ k), ENNReal.ofReal_pow hρ.le, densityRatio_def]
+  simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (unitBallVolume_ne_zero k))
+    (Or.inl (unitBallVolume_ne_top k))]
+  ring
 
 @[simp]
 theorem densityRatio_zero (k : ℕ) (x : X) (ρ : ℝ) : (0 : Measure X).densityRatio k x ρ = 0 := by
@@ -198,6 +218,11 @@ theorem lowerDensity_smul_measure {c : ℝ≥0∞} (hc : c ≠ ∞) (μ : Measur
 theorem upperDensity_mono (h : μ ≤ ν) (k : ℕ) (x : X) :
     μ.upperDensity k x ≤ ν.upperDensity k x :=
   limsup_le_limsup (Eventually.of_forall (densityRatio_mono h k x))
+
+/-- If every density ratio about `x` is at most `c`, so is the upper density at `x`. -/
+theorem upperDensity_le_of_forall_densityRatio_le {c : ℝ≥0∞}
+    (h : ∀ ρ, μ.densityRatio k x ρ ≤ c) : μ.upperDensity k x ≤ c :=
+  limsup_le_of_le (by isBoundedDefault) (Eventually.of_forall h)
 
 @[gcongr]
 theorem lowerDensity_mono (h : μ ≤ ν) (k : ℕ) (x : X) :
@@ -284,8 +309,8 @@ private lemma measure_closedEBall_div_le (μ : Measure X) (k : ℕ) (x : X) {c �
     μ (closedEBall x (ENNReal.ofReal ρ)) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) ≤
       ENNReal.ofReal c ^ k * μ.densityRatio k x (c * ρ) := by
   have hc0 : 0 < c := zero_lt_one.trans hc
-  have hsub : closedEBall x (ENNReal.ofReal ρ) ⊆ eball x (ENNReal.ofReal (c * ρ)) := fun y hy ↦
-    (mem_closedEBall.1 hy).trans_lt <| (ENNReal.ofReal_lt_ofReal_iff (mul_pos hc0 hρ)).2 <|
+  have hsub : closedEBall x (ENNReal.ofReal ρ) ⊆ eball x (ENNReal.ofReal (c * ρ)) :=
+    closedEBall_subset_eball <| (ENNReal.ofReal_lt_ofReal_iff (mul_pos hc0 hρ)).2 <|
       lt_mul_of_one_lt_left hρ hc
   simpa only [mul_div_cancel_right₀ c hρ.ne', ENNReal.ofReal_pow hc0.le] using
     measure_div_le_ofReal_div_pow_mul_densityRatio μ k hsub hρ
@@ -573,6 +598,21 @@ theorem measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt (μ : Measur
   rw [measure_mono_null hcover (measure_iUnion_null hB)]
   exact zero_le
 
+/-- A measure `μ` is absolutely continuous with respect to `μHE[k]⌞s` if it is carried by `s` and
+its upper density is finite at `μ`-almost every point. -/
+theorem absolutelyContinuous_euclideanHausdorffMeasure_restrict {μ : Measure X} {k : ℕ} {s : Set X}
+    (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ᵐ x ∂μ, μ.upperDensity k x ≠ ∞) : μ ≪ μHE[k].restrict s := by
+  refine AbsolutelyContinuous.mk fun A hA hA0 ↦ ?_
+  rw [Measure.restrict_apply hA] at hA0
+  have hcover : A ≤ᵐ[μ] ⋃ n : ℕ, {x ∈ A ∩ s | μ.upperDensity k x < n} := by
+    filter_upwards [hs, h] with x hxs hx hxA
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hx
+    exact mem_iUnion.2 ⟨n, ⟨hxA, hxs⟩, hn⟩
+  refine measure_mono_null_ae hcover (measure_iUnion_null fun n ↦ nonpos_iff_eq_zero.1 ?_)
+  refine (measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt μ k
+    (A := {x ∈ A ∩ s | μ.upperDensity k x < n}) fun x hx ↦ hx.2).trans ?_
+  rw [measure_mono_null (sep_subset _ _) hA0, mul_zero]
+
 /-- **Zero upper density on a null set.** If `μ` is outer regular, then at `μHE[k]`-almost every
 point of a `μ`-null set `A`, the upper density of `μ` is `0`. When `μ = θ μHE[k]⌞Γ` is outer
 regular (for instance, locally finite on a Euclidean space), taking `A` to be the complement of `Γ`
@@ -598,3 +638,29 @@ theorem ae_upperDensity_eq_zero_of_measure_eq_zero (μ : Measure X) [μ.OuterReg
 end Hausdorff
 
 end MeasureTheory.Measure
+
+/-! ### Affine subspaces -/
+
+namespace AffineSubspace
+
+open MeasureTheory MeasureTheory.Measure TauCeti Module
+
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+
+/-- The measure `μHE[k]⌞s` of an affine subspace `s` of dimension `k` gives every ball of radius `R`
+about a point of `s` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every
+positive radius. -/
+theorem densityRatio_euclideanHausdorffMeasure_restrict {s : AffineSubspace ℝ P}
+    [FiniteDimensional ℝ s.direction] {x : P} (hx : x ∈ s) {R : ℝ} (hR : 0 < R) :
+    (μHE[finrank ℝ s.direction].restrict (s : Set P)).densityRatio (finrank ℝ s.direction) x R =
+      1 := by
+  borelize V
+  have : Nonempty s := ⟨⟨x, hx⟩⟩
+  have hpre := (s.isometry_coe_vadd ⟨x, hx⟩).preimage_ball 0 R
+  rw [zero_vadd] at hpre
+  refine densityRatio_eq_of_measure_ball_eq hR ?_
+  rw [Measure.restrict_apply measurableSet_ball, ← s.volume_preimage_coe_vadd ⟨x, hx⟩, hpre,
+    volume_ball_eq_unitBallVolume_mul _ hR, one_mul]
+
+end AffineSubspace

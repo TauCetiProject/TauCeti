@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.MixedComplex.Cofiber
 public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Basic
-import TauCeti.CategoryTheory.Endomorphism.Power
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # The cyclic complex of a mixed cone with contractible rows

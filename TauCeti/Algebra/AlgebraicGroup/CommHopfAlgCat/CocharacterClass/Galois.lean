@@ -79,6 +79,16 @@ theorem scalarConjCocharacter_mul (σ τ : K ≃ₐ[k] K) (μ : baseChange (K :=
   CommHopfAlgCat.hom_ext <| by
     simp only [scalarConjCocharacter_hom, BialgHom.scalarConjCocharacter_mul]
 
+/-- Transport of cocharacters commutes with homomorphisms over the base ring: the transport of
+`f ∘ μ` is `f ∘ σ(μ)`. -/
+theorem scalarConjCocharacter_baseChangeMap_comp (σ : K ≃ₐ[k] K) (f : G ⟶ H)
+    (μ : baseChange (K := K) H ⟶ L) :
+    scalarConjCocharacter σ (baseChangeMap f ≫ μ) = baseChangeMap f ≫ scalarConjCocharacter σ μ :=
+  CommHopfAlgCat.hom_ext <| by
+    rw [scalarConjCocharacter_hom, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp,
+      scalarConjCocharacter_hom, BialgHom.scalarConjCocharacter_comp, hom_baseChangeMap,
+      BialgHom.scalarConj_baseChange]
+
 /-- The transport of the cocharacter `Ad(g) ∘ μ` is `Ad(σ g) ∘ σ(μ)`. -/
 theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
     (g : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
@@ -177,12 +187,7 @@ theorem map_baseChangeMap_smul (σ : K ≃ₐ[k] K) (f : G ⟶ H)
     (X : CocharacterClass (baseChange (K := K) H)) :
     map (baseChangeMap (K := K) f) (σ • X) = σ • map (baseChangeMap (K := K) f) X := by
   refine CocharacterClass.induction_on X fun μ ↦ ?_
-  simp only [smul_ofHom, map_ofHom]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  simp only [scalarConjCocharacter_hom, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_comp,
-    BialgHom.scalarConjCocharacter_comp]
-  rw [BialgHom.scalarConj_baseChange]
+  simp only [smul_ofHom, map_ofHom, scalarConjCocharacter_baseChangeMap_comp]
 
 end Scalar
 

@@ -30,7 +30,8 @@ is `0` (`TauCeti.ribetClassesKerRes`).
 The proof applies `TauCeti.exists_tiedRows_addVal_det_le_length_ribetCocycles`, whose bound is
 the length of the Ribet cocycles vanishing at `γ` and at the `τ k`. As `γ` acts by `y` with
 `y - 1` a unit, the class map is an isomorphism from these cocycles onto the classes above
-(`TauCeti.ribetCocyclesEquivKerRes`), so the two lengths agree.
+(`TauCeti.ribetCocyclesEquivKerRes`), so the two lengths agree
+(`TauCeti.length_ribetCocycles_eq_length_ribetClassesKerRes`).
 
 ## Main results
 
@@ -94,26 +95,20 @@ theorem exists_tiedRows_addVal_det_le_length_ribetClassesKerRes [IsDomain O]
           (insert γ (Set.range τ))) := by
   obtain ⟨B, hB, hdet⟩ := exists_tiedRows_addVal_det_le_length_ribetCocycles (K := K) hz f hf hX
     hγ hc₁
-  let ρ := (DistribMulAction.toModuleEnd O (r → K ⧸ LinearMap.range (Algebra.linearMap O K))).comp
-    (f.toMonoidHom.comp (MonoidAlgebra.of _ G))
-  have hργ : ∀ v, ρ γ v = y • v := fun v ↦ by
-    simp only [ρ, MonoidHom.coe_comp, Function.comp_apply, MonoidAlgebra.of_apply,
-      DistribMulAction.toModuleEnd_apply, DistribSMul.toLinearMap_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom, MonoidHom.coe_ofClass]
-    rw [hγ, smul_assoc, one_smul]
-  let w := MonoidHom.pi fun x ↦ (u x).toMonoidHom.comp (MonoidAlgebra.of _ G)
-  -- The cocycles of the block step are the Ribet cocycles of `ρ` relative to `g ↦ w g - 1`.
-  have hZ : ribetCocycles O (r → K ⧸ LinearMap.range (Algebra.linearMap O K))
-      (fun h x ↦ u x (single h (1 : MvPolynomial J O)) - 1 : G → Y → A)
-      (fun g ↦ f (single g 1)) (insert γ (Set.range τ)) =
-        ribetCocycles O _ (fun g ↦ w g - 1) (fun g ↦ ρ g) (insert γ (Set.range τ)) := by
-    refine ribetCocycles_congr ?_ fun g v ↦ ?_
-    · funext g x
-      simp [w, MonoidAlgebra.of_apply]
-    · simp [ρ, DistribMulAction.toModuleEnd_apply, MonoidAlgebra.of_apply]
-  rw [hZ] at hdet
-  exact ⟨B, hB, hdet.trans_eq (ribetCocyclesEquivKerRes hργ (.of_mul_eq_one_right c₁ hc₁)
-    (Set.mem_insert γ _)).length_eq⟩
+  -- The step's cocycles are the Ribet cocycles of `ρ = f ∘ of` relative to the family
+  -- `u x ∘ of`, and these have the length of the classes.
+  have hu : (fun g x ↦ (u x).toMonoidHom.comp (MonoidAlgebra.of _ G) g - 1 : G → Y → A) =
+      fun h x ↦ u x (single h (1 : MvPolynomial J O)) - 1 := by
+    funext g x
+    simp [MonoidAlgebra.of_apply]
+  have hlen := length_ribetCocycles_eq_length_ribetClassesKerRes
+    (fun x ↦ (u x).toMonoidHom.comp (MonoidAlgebra.of _ G)) (f.toMonoidHom.comp
+      (MonoidAlgebra.of _ G)) (V := r → K ⧸ LinearMap.range (Algebra.linearMap O K))
+    (by simpa [MonoidAlgebra.of_apply] using hγ) (.of_mul_eq_one_right c₁ hc₁)
+    (Set.mem_insert γ (Set.range τ))
+  rw [hu, ribetCocycles_congr rfl (ρ' := fun g ↦ f (single g 1)) fun g v ↦ by
+    simp [MonoidAlgebra.of_apply]] at hlen
+  exact ⟨B, hB, hdet.trans_eq hlen⟩
 
 end ClassBlockRows
 

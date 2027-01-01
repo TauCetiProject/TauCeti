@@ -9,6 +9,8 @@ public import Mathlib.Order.RelIso.Set
 public import TauCeti.Order.Hom.Set
 public import TauCeti.Order.Partition.Balanced
 
+import TauCeti.Order.Pi
+
 /-!
 # `r`-partitions
 
@@ -133,6 +135,14 @@ theorem slicePartition_mono {π σ : RPartition r α} (h : π ≤ σ) (j : Fin r
   simpa only [slicePartition, Finpartition.le_def, Finpartition.copy_parts] using
     Finpartition.prodSlice_mono (Subtype.coe_le_coe.2 h) j
 
+/-- For two coarsenings of the same `r`-partition, refinement can be tested on any one slice. -/
+theorem slicePartition_le_slicePartition_iff {ρ π σ : RPartition r α} (hπ : ρ ≤ π) (hσ : ρ ≤ σ)
+    (j : Fin r) : π.slicePartition j ≤ σ.slicePartition j ↔ π ≤ σ := by
+  have h := ρ.property.mono (le_inf (Subtype.coe_le_coe.2 hπ) (Subtype.coe_le_coe.2 hσ))
+  rw [← Subtype.coe_le_coe]
+  simpa only [slicePartition, Finpartition.le_def, Finpartition.copy_parts] using
+    h.prodSlice_le_prodSlice_iff j
+
 /-- The slice partitions of the greatest `r`-partition are the coarsest partitions of `α`. -/
 @[simp]
 theorem slicePartition_top (j : Fin r) : (⊤ : RPartition r α).slicePartition j = ⊤ := by
@@ -148,9 +158,7 @@ theorem nonempty_orderIso_Iic (π : RPartition r α) (j : Fin r) :
     Finpartition.nonempty_orderIso_isBalanced_of_card_prodSlice_eq
       (β := Fin #(B.val.prodSlice j)) fun i => by
         rw [Fintype.card_fin, Finpartition.isBalanced_def.1 π.property B B.property i j]
-  exact ⟨π.property.iicOrderIso.trans
-    { Equiv.piCongrRight fun B => (e B).toEquiv with
-      map_rel_iff' := forall_congr' fun B => (e B).le_iff_le }⟩
+  exact ⟨π.property.iicOrderIso.trans (.piCongrRight e)⟩
 
 /-- The `1`-partitions of `α` are the partitions of `α`: taking the only slice partition is an
 isomorphism for the refinement order. -/

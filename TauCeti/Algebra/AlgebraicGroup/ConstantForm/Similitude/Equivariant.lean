@@ -267,6 +267,11 @@ theorem coordinateMap_def : coordinateMap R n C S =
     CommHopfAlgCat.mkQuotient (ambientHopfAlgebra R n) (definingHopfIdeal R n C S) :=
   (rfl)
 
+/-- The quotient coordinate morphism is surjective. -/
+theorem coordinateMap_surjective : Function.Surjective (coordinateMap R n C S).hom := by
+  rw [coordinateMap_def]
+  exact CommHopfAlgCat.mkQuotient_surjective _ _
+
 /-- The similitude relations vanish in the coordinate Hopf algebra: `Xᵀ C X = r C` holds there. -/
 @[simp]
 theorem coordinateMap_formRelation (i j : Fin n) :

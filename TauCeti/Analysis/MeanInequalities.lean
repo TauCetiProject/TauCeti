@@ -73,6 +73,8 @@ inequality of arithmetic and geometric means.
 ## Main statements
 
 * `Real.prod_rpow_add_prod_rpow_le_prod_add_rpow`: the weighted geometric mean is superadditive.
+* `Real.rpow_mul_rpow_add_le`: its case of two weights, Hölder's inequality for two terms
+  `a₁ ^ α b₁ ^ β + a₂ ^ α b₂ ^ β ≤ (a₁ + a₂) ^ α (b₁ + b₂) ^ β`, `α + β = 1`.
 * `Real.prod_rpow_inv_card_add_le`: the same at equal weights `1 / n`, and
   `Real.multiset_prod_map_rpow_inv_card_add_le` for families indexed by a multiset.
 * `Real.concaveOn_prod_rpow`: the geometric mean is concave on the nonnegative orthant.
@@ -90,6 +92,8 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow`: its consequence for interpolation,
+  `x ≤ z^(1 - τ) y^τ` and `y ≤ K g + x` give `x ≤ ε g + C ε^(-τ / (1 - τ)) z` for `0 < ε ≤ 1`.
 * `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
   exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
 * `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound
@@ -97,6 +101,8 @@ inequality of arithmetic and geometric means.
   inequalities.
 * `NNReal.sq_le_mul_of_forall_two_mul_le`: the case `2 r ≤ q a + q⁻¹ b` in `ℝ≥0`, which gives
   `r ^ 2 ≤ a b`.
+* `ENNReal.sq_le_four_mul_mul_of_forall_le`: the same in `ℝ≥0∞`, where `Y ≤ ε A + ε⁻¹ B` for
+  every real `ε > 0`, with `A` and `B` finite, gives `Y ^ 2 ≤ 4 A B`.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -177,6 +183,16 @@ theorem prod_rpow_add_prod_rpow_le_prod_add_rpow {ι : Type*} (s : Finset ι) {w
     _ ≤ ∑ i ∈ s, w i := Finset.sum_le_sum fun i hi =>
         mul_le_of_le_one_right (hw i hi) (div_self_le_one _)
     _ = 1 := hw'
+
+/-- **Hölder's inequality for two terms.** For nonnegative `a₁, a₂, b₁, b₂` and nonnegative
+exponents with `α + β = 1`, `a₁ ^ α * b₁ ^ β + a₂ ^ α * b₂ ^ β ≤ (a₁ + a₂) ^ α * (b₁ + b₂) ^ β`.
+This is `Real.prod_rpow_add_prod_rpow_le_prod_add_rpow` for two weights. -/
+theorem rpow_mul_rpow_add_le {a₁ a₂ b₁ b₂ α β : ℝ} (ha₁ : 0 ≤ a₁) (ha₂ : 0 ≤ a₂)
+    (hb₁ : 0 ≤ b₁) (hb₂ : 0 ≤ b₂) (hα : 0 ≤ α) (hβ : 0 ≤ β) (hαβ : α + β = 1) :
+    a₁ ^ α * b₁ ^ β + a₂ ^ α * b₂ ^ β ≤ (a₁ + a₂) ^ α * (b₁ + b₂) ^ β := by
+  simpa using prod_rpow_add_prod_rpow_le_prod_add_rpow Finset.univ (w := ![α, β])
+    (a := ![a₁, b₁]) (b := ![a₂, b₂]) (by simp [Fin.forall_fin_two, hα, hβ]) (by simpa using hαβ)
+    (by simp [Fin.forall_fin_two, ha₁, hb₁]) (by simp [Fin.forall_fin_two, ha₂, hb₂])
 
 /-- The geometric mean `(∏ i, μ i) ^ (1 / n)`, `n = card ι ≥ 1`, is positively homogeneous:
 `(∏ i, t * μ i) ^ (1 / n) = t * (∏ i, μ i) ^ (1 / n)` for `t ≥ 0` and `μ ≥ 0`. -/
@@ -360,6 +376,45 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
 
+/-- **Young's inequality for interpolation with a small parameter.** Let `0 ≤ τ < 1` and
+`0 < ε ≤ 1`. If `x ≤ z ^ (1 - τ) * y ^ τ` and `y ≤ K g + x`, then `x` is at most `ε g` plus a
+multiple of `z` that grows like the power `ε ^ (-(τ / (1 - τ)))`. This turns a multiplicative
+interpolation inequality, whose stronger norm `y` is controlled by `g` and `x`, into an additive
+one. -/
+theorem le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow {x y z g K τ ε : ℝ} (hy : 0 ≤ y) (hz : 0 ≤ z)
+    (hg : 0 ≤ g) (hK : 0 ≤ K) (hτ0 : 0 ≤ τ) (hτ1 : τ < 1) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hxyz : x ≤ z ^ (1 - τ) * y ^ τ) (hyg : y ≤ K * g + x) :
+    x ≤ ε * g + 4 * (2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ))) * z := by
+  rcases le_total x 0 with hx | hx
+  · exact hx.trans (by positivity)
+  have hτ : 0 < 1 - τ := sub_pos.2 hτ1
+  -- Young's inequality with the factor `(K + 1) / ε` absorbs `x / 2`, as `1 ≤ (K + 1) / ε`.
+  have h := mul_rpow_mul_rpow_le_half_add (K := (K + 1) / ε) (by positivity) hz hy hτ
+    (sub_le_self 1 hτ0)
+  rw [sub_sub_cancel] at h
+  have hP : (2 * ((K + 1) / ε)) ^ (1 - τ)⁻¹ =
+      2 * ((K + 1) / ε) * ((2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ)))) := by
+    have e : (1 - τ)⁻¹ = 1 + τ / (1 - τ) := by field_simp; ring
+    have e' : 2 * ((K + 1) / ε) = (2 * K + 2) / ε := by ring
+    rw [e, rpow_add (by positivity), rpow_one, e', div_rpow (by positivity) hε.le,
+      rpow_neg hε.le, ← div_eq_mul_inv]
+  rw [hP] at h
+  set P := (2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ)))
+  have hx' : ε * x ≤ x := mul_le_of_le_one_left hx hε1
+  have h1 := (mul_le_mul_of_nonneg_left hxyz (by positivity : 0 ≤ (K + 1) / ε)).trans h
+  have h2 : (K + 1) * x ≤ ε * (y / 2) + 2 * (K + 1) * P * z := by
+    calc (K + 1) * x = ε * ((K + 1) / ε * x) := by field_simp
+      _ ≤ ε * (y / 2 + 2 * ((K + 1) / ε) * P * z) := by gcongr
+      _ = _ := by field_simp
+  have h3 : (K + 1) * x ≤ (K + 1) * (ε * g + 4 * P * z) := by
+    have : ε * y ≤ ε * (K * g + x) := by gcongr
+    have : 0 ≤ K * x := by positivity
+    have : 0 ≤ ε * g := by positivity
+    have : 0 ≤ K * (ε * g) := by positivity
+    linarith
+  calc x ≤ ε * g + 4 * P * z := le_of_mul_le_mul_left h3 (by positivity)
+    _ = _ := by ring
+
 /-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
 exponent `q = p / (p - 1)`, in the form `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. -/
 theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (hx : 0 ≤ x) :
@@ -466,6 +521,25 @@ namespace ENNReal
 
 open scoped ENNReal
 
+/-- **Optimizing a scale in `ℝ≥0∞`.** If `Y ≤ ε A + ε⁻¹ B` for every `ε > 0`, with `A` and `B`
+finite, then `Y ^ 2 ≤ 4 A B`. This is `Real.sq_le_four_mul_mul_of_forall_le` read in `ℝ≥0∞`. The
+finiteness assumptions exclude the case `∞ * 0`, in which `h` holds for every `Y`. -/
+theorem sq_le_four_mul_mul_of_forall_le {Y A B : ℝ≥0∞} (hA : A ≠ ∞) (hB : B ≠ ∞)
+    (h : ∀ ε : ℝ, 0 < ε → Y ≤ ENNReal.ofReal ε * A + ENNReal.ofReal ε⁻¹ * B) :
+    Y ^ 2 ≤ 4 * A * B := by
+  have hY : Y ≠ ∞ := ne_top_of_le_ne_top (by finiteness) (h 1 one_pos)
+  lift Y to NNReal using hY
+  lift A to NNReal using hA
+  lift B to NNReal using hB
+  have hreal : (Y : ℝ) ^ 2 ≤ 4 * A * B := by
+    refine (Real.sq_le_four_mul_mul_of_forall_le (a := B) (b := A) Y.coe_nonneg
+      fun ε hε ↦ ?_).trans_eq (by ring)
+    have h' := toReal_mono (by finiteness) (h ε hε)
+    simp (disch := finiteness) only [toReal_add, toReal_mul, coe_toReal, toReal_ofReal hε.le,
+      toReal_ofReal (inv_nonneg.2 hε.le)] at h'
+    exact h'.trans_eq (by ring)
+  exact_mod_cast hreal
+
 /-- The weighted AM-GM inequality in `ℝ≥0∞` for the real weights `1 - θ` and `θ`:
 `a ^ (1 - θ) * b ^ θ ≤ ofReal (1 - θ) * a + ofReal θ * b` for `0 ≤ θ ≤ 1`. -/
 theorem geom_mean_le_arith_mean2_weighted_ofReal {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1)
@@ -527,7 +601,26 @@ end ENNReal
 
 namespace TauCeti
 
+/-- A uniform lower bound on a finite family gives a lower bound on its power sum
+raised to any nonnegative power. -/
+theorem mul_card_rpow_le_sum_rpow {ι : Type*} {s : Finset ι} {u : ι → ℝ} {m p q : ℝ}
+    (hm : 0 ≤ m) (hp : 0 ≤ p) (hq : 0 ≤ q) (hu : ∀ i ∈ s, m ≤ u i) :
+    m ^ (p * q) * (s.card : ℝ) ^ q ≤ (∑ i ∈ s, u i ^ p) ^ q := by
+  rw [Real.rpow_mul hm, ← Real.mul_rpow (by positivity) (by positivity)]
+  gcongr
+  rw [mul_comm, ← nsmul_eq_mul]
+  exact Finset.card_nsmul_le_sum _ _ _ fun i hi ↦ Real.rpow_le_rpow hm (hu i hi) hp
+
 open scoped ENNReal
+
+/-- Bound a finite sum of powers of norms by the full sum when the latter is finite. -/
+theorem sum_norm_rpow_le_of_ne_top {ι F : Type*} [SeminormedAddGroup F] {τ : ℝ}
+    {a : ι → F} (hτ : 0 ≤ τ) (hf : ∑' i, ‖a i‖ₑ ^ τ ≠ ⊤) (A : Finset ι) :
+    ∑ i ∈ A, ‖a i‖ ^ τ ≤ (∑' i, ‖a i‖ₑ ^ τ).toReal := by
+  rw [← ENNReal.ofReal_le_iff_le_toReal hf,
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ, ofReal_norm]
+  exact _root_.sum_le_tsum A
 
 open ENNReal
 
