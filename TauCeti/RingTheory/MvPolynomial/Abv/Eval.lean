@@ -43,6 +43,8 @@ These are the local estimates behind height bounds for values of polynomials.
 
 * `MvPolynomial.one_le_sum_abs_coeff`: a nonzero integer polynomial has length `ℓ(P) ≥ 1`.
 * `AbsoluteValue.apply_prod_pow_le`: `v(∏ i, x_i ^ s_i) ≤ ∏ i, max(v(x_i), 1) ^ L i` for `s ≤ L`.
+* `AbsoluteValue.apply_prod_zpow_le`: for a Laurent monomial in a semifield with `|s_i| ≤ L i`,
+  `v(∏ i, x_i ^ s_i) ≤ ∏ i, (max(v(x_i), 1) max(v(x_i⁻¹), 1)) ^ L i`.
 * `AbsoluteValue.apply_coeff_mul_prod_pow_le`: the same bound `v(c_s) ∏ i, max(v(x_i), 1) ^ L i`
   for a single term `c_s ∏ i, x_i ^ s_i` of `P(x)`.
 * `AbsoluteValue.apply_eval_le`, `IsNonarchimedean.apply_eval_le`: the bounds for a polynomial
@@ -117,6 +119,28 @@ theorem apply_prod_pow_le (v : AbsoluteValue R ℝ) {s L : ι → ℕ} (hs : ∀
   rw [v.map_pow]
   exact (pow_le_pow_left₀ (v.nonneg _) (le_max_left _ _) _).trans
     (pow_le_pow_right₀ (le_max_right _ _) (hs i))
+
+/-- A Laurent monomial `∏ i, x_i ^ s_i` in a semifield, with integer exponents `|s_i| ≤ L i`, has
+absolute value at most `∏ i, (max(v(x_i), 1) max(v(x_i⁻¹), 1)) ^ L i`. -/
+theorem apply_prod_zpow_le {K : Type*} [Semifield K] (v : AbsoluteValue K ℝ) {s : ι → ℤ}
+    {L : ι → ℕ} (hs : ∀ i, (s i).natAbs ≤ L i) (x : ι → K) :
+    v (∏ i, x i ^ s i) ≤ ∏ i, (max (v (x i)) 1 * max (v (x i)⁻¹) 1) ^ L i := by
+  rw [map_prod]
+  refine prod_le_prod₀ (fun i _ ↦ v.nonneg _) fun i _ ↦ ?_
+  -- A power `y ^ k` with `k ≤ L i` of `y = x i` or `y = (x i)⁻¹` is at most `max (v y) 1 ^ L i`.
+  have hpow (y : K) {k : ℕ} (hk : k ≤ L i) : v (y ^ k) ≤ max (v y) 1 ^ L i := by
+    rw [v.map_pow]
+    exact (pow_le_pow_left₀ (v.nonneg y) (le_max_left _ _) k).trans
+      (pow_le_pow_right₀ (le_max_right _ _) hk)
+  have h1 : 1 ≤ max (v (x i)) 1 := le_max_right _ _
+  have h2 : 1 ≤ max (v (x i)⁻¹) 1 := le_max_right _ _
+  obtain ⟨k, hk | hk⟩ := Int.eq_nat_or_neg (s i)
+  · rw [hk, zpow_natCast]
+    exact (hpow _ (by simpa [hk] using hs i)).trans
+      (pow_le_pow_left₀ (by positivity) (le_mul_of_one_le_right (by positivity) h2) _)
+  · rw [hk, zpow_neg, zpow_natCast, ← inv_pow]
+    exact (hpow _ (by simpa [hk] using hs i)).trans
+      (pow_le_pow_left₀ (by positivity) (le_mul_of_one_le_left (by positivity) h1) _)
 
 omit [Fintype ι] in
 /-- If `B ≥ 1` bounds the absolute values of all coordinates, then `B ^ d` bounds any monomial
