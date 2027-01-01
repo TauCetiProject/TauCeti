@@ -9,6 +9,7 @@ public import TauCeti.Algebra.CentralSimple.Degree
 public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.Algebra.CentralSimple.Splitting
 import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Semisimple.BaseChange
 import TauCeti.RingTheory.Semisimple.SeparatingVector
 import TauCeti.RingTheory.TensorProduct.ConjugacyDescent
@@ -72,7 +73,7 @@ private theorem splitHom_one_tmul (f : E →ₐ[K] A) (x : E) :
 private theorem splitHom_injective {f : E →ₐ[K] A} (hf : Function.Injective f) :
     Function.Injective (splitHom e f) :=
   (e.trans Matrix.toLinAlgEquiv').injective.comp
-    (Module.Flat.lTensor_preserves_injective_linearMap (M := L) f.toLinearMap hf)
+    (Algebra.TensorProduct.map_injective_of_flat_flat (.id L L) f Function.injective_id hf)
 
 variable [Algebra.IsSeparable K L] [IsReduced E] [FiniteDimensional K A]
 
@@ -129,7 +130,12 @@ private theorem mem_range_of_splitting (hE : finrank K E = n) {f : E →ₐ[K] A
       _ = ef (r * s) := by rw [mul_comm s r]
       _ = splitHom e f r (ef s) := hef r s
   rw [splitHom_apply] at hΦ
-  exact (LinearMap.one_tmul_mem_range_baseChange_iff f.toLinearMap a).1 ⟨r, (Φ.injective hΦ).symm⟩
+  have hbc : f.toLinearMap.baseChange L =
+      (Algebra.TensorProduct.map (.id L L) f).toLinearMap := by
+    ext
+    simp
+  refine (LinearMap.one_tmul_mem_range_baseChange_iff f.toLinearMap a).1 ⟨r, ?_⟩
+  rw [hbc, AlgHom.toLinearMap_apply, Φ.injective hΦ]
 
 end Split
 

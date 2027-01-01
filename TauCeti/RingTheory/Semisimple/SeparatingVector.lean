@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import Mathlib.RingTheory.FiniteLength
 import TauCeti.Algebra.Algebra.Tower
 
 /-!

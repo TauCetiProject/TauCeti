@@ -7,8 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
-import Mathlib.Algebra.Algebra.Bilinear
-import Mathlib.RingTheory.Artinian.Ring
+import Mathlib.RingTheory.Artinian.Module
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
 
 /-!
@@ -77,13 +76,11 @@ theorem exists_units_forall_mul_eq_mul_of_baseChange [FiniteDimensional K A] (L 
       simp only [map_mul, FreeMonoid.lift_eval_of, hmul]
       rw [← mul_assoc, hu, mul_assoc, ih, mul_assoc]
   -- Left multiplication by `u` is an equivalence of the representations after base change.
-  let e : (L ⊗[K] A) ≃ₗ[L] (L ⊗[K] A) := LinearEquiv.ofBijective (LinearMap.mulLeft L u.val)
-    ⟨u.isUnit.mul_right_injective, fun y ↦ ⟨↑u⁻¹ * y, by simp⟩⟩
-  have he (z : L ⊗[K] A) : e z = u.val * z := LinearEquiv.ofBijective_apply ..
   obtain ⟨φ⟩ := Representation.nonempty_equiv_of_nonempty_equiv_baseChange (L := L)
-    (mulLeftRightRep (K := K) a) (mulLeftRightRep b) ⟨.mk e fun p ↦ LinearMap.ext fun z ↦ by
+    (mulLeftRightRep (K := K) a) (mulLeftRightRep b)
+    ⟨.mk (u.mulLeftLinearEquiv L (L ⊗[K] A)) fun p ↦ LinearMap.ext fun z ↦ by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        baseChange_mulLeftRightRep_apply, he, ← mul_assoc, hu']⟩
+        baseChange_mulLeftRightRep_apply, Units.mulLeftLinearEquiv_apply, ← mul_assoc, hu']⟩
   -- The equivalence `φ` over `K` is left multiplication by `φ 1`, which is a unit.
   have hφ (i : ι) (v x : A) : φ (a i * v * x) = b i * φ v * x := by
     simpa [mulLeftRightRep_apply] using Representation.IntertwiningMap.isIntertwining _ _

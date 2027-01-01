@@ -26,9 +26,9 @@ algebra of degree `n` embeds into it, and there are infinitely many of them
 (`TauCeti.infinite_galoisSet_iff`).
 
 Almost every element of `A` is conjugate into exactly one member of a set of representatives, by
-`TauCeti.Algebra.IsMaximalEtaleTransversal.ae_existsUnique`. The two facts are inputs of the Weyl
-integration formula for `Aˣ`, which writes an integral over `Aˣ` as a finite sum over the conjugacy
-classes of maximal tori.
+`TauCeti.Algebra.IsMaximalEtaleTransversal.ae_existsUnique_smul_mem`. The two facts are inputs of
+the Weyl integration formula for `Aˣ`, which writes an integral over `Aˣ` as a finite sum over the
+conjugacy classes of maximal tori.
 
 ## References
 

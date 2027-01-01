@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.CentralSimple.MaximalEtale.Embedding
 import TauCeti.Algebra.CentralSimple.ReducedCharpoly.Separable
 import TauCeti.FieldTheory.Separable.Adjoin
@@ -127,17 +126,13 @@ theorem IsMaximalEtale.nonempty_algEquiv_iff (hE : E.IsMaximalEtale) :
     have := Algebra.FormallyUnramified.isReduced_of_field K E
     obtain ⟨u, hu⟩ := exists_unit_conj_of_finrank_eq_deg hE.finrank_eq (f := E.val)
       (g := F.val.comp e.toAlgHom) Subtype.val_injective (Subtype.val_injective.comp e.injective)
-    have hu (x : E) : ConjAct.toConjAct u • (x : A) = e x := by
-      rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
-      exact (hu x).symm
-    refine ⟨ConjAct.toConjAct u, le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_⟩
-    · have hx := hu ⟨_, mem_map_toAlgHom_iff.1 hx⟩
-      rw [smul_inv_smul] at hx
-      rw [hx]
-      exact (e _).property
-    · have hx' : ConjAct.toConjAct u • (e.symm ⟨x, hx⟩ : A) = x := by simp [hu]
-      rw [← hx', mem_map_toAlgHom_iff, inv_smul_smul]
-      exact (e.symm _).property
+    have h : (MulSemiringAction.toAlgHom K A (ConjAct.toConjAct u)).comp E.val =
+        F.val.comp e.toAlgHom := AlgHom.ext fun x ↦ by
+      rw [hu, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply, ConjAct.units_smul_def,
+        ConjAct.ofConjAct_toConjAct]
+    refine ⟨ConjAct.toConjAct u, ?_⟩
+    rw [← range_comp_val, h, AlgHom.range_comp, (AlgHom.range_eq_top _).2 e.surjective,
+      Algebra.map_top, range_val]
   · rintro ⟨u, rfl⟩
     exact ⟨E.equivMapOfInjective _ (MulAction.injective u)⟩
 
