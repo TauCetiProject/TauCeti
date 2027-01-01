@@ -52,7 +52,7 @@ public section
 noncomputable section
 
 open MeasureTheory Matrix Real
-open scoped ENNReal Nat
+open scoped Nat
 
 namespace TauCeti.Probability
 

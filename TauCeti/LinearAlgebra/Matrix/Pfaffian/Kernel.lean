@@ -237,7 +237,7 @@ theorem _root_.Matrix.correctedPairKernel_J_apply {l : Type*} [Fintype l] [Decid
         !![0, 0; 0, s x y] σ τ := by
   rw [correctedPairKernel_def, Matrix.sub_apply, mul_mul_apply, ← toBilin'_apply',
     toBilin'_J_apply]
-  rfl
+  simp only [transpose_apply]
 
 variable {C : Matrix ι ι R}
 

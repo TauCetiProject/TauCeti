@@ -66,7 +66,7 @@ public section
 noncomputable section
 
 open MeasureTheory Matrix Real
-open scoped ENNReal Nat
+open scoped Nat
 
 namespace TauCeti.Probability
 
@@ -181,31 +181,20 @@ theorem kernelPfaffian_goeKernel (m : ℕ) (x : Fin (2 * m) → ℝ) :
 /-- **Consistent densities from a Pfaffian projection kernel.** If the Pfaffian of a Pfaffian
 projection kernel `K` of rank `n` at `n` points is `n!` times the density of the Hermite beta
 ensemble of `n` particles and its Pfaffians at more points vanish, the ensemble has the consistent
-densities `pf [K(yᵢ, yⱼ)]`. No measurability of `K` is assumed: the density is integrable, and
-Gaudin's lemma passes this on to the Pfaffians at fewer points. -/
+densities `pf [K(yᵢ, yⱼ)]`. This is the case of the Hermite density in
+`TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_withDensity`. -/
 theorem _root_.TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_hermiteBetaEnsemble {n : ℕ}
     {β : ℝ} {K : ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ} (hK : IsPfaffianProjectionKernel K volume n)
     (h0 : ∀ k > n, ∀ x : Fin k → ℝ, kernelPfaffian K x = 0)
     (hpdf : ∀ x : Fin n → ℝ, kernelPfaffian K x = n ! * hermiteBetaPDFReal β n x) :
     IsConsistentDensity (hermiteBetaEnsemble β n) volume
       fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y) := by
-  have hcard : Fintype.card (Fin n) = n := Fintype.card_fin _
-  have hi : Integrable (fun x : Fin n → ℝ ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ volume) := by
-    simpa only [hpdf, ← volume_pi] using (integrable_hermiteBetaPDFReal β n).const_mul (n ! : ℝ)
-  have h := (hcard.symm ▸ hK :
-    IsPfaffianProjectionKernel K volume (Fintype.card (Fin n))).isConsistentDensity
-    (fun k hk ↦ (hK.integrable_kernelPfaffian hi (hcard ▸ hk)).aestronglyMeasurable.aemeasurable)
-    (fun x ↦ hpdf x ▸ mul_nonneg (Nat.cast_nonneg _) (hermiteBetaPDFReal_nonneg β _ x))
-    fun k hk x ↦ h0 k (hcard ▸ hk) x
-  convert h using 1
-  have hf : (n ! : ℝ≥0∞) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  rw [hcard, hermiteBetaEnsemble_def, ← volume_pi,
-    ← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 hf)]
-  congr 1
-  funext x
-  rw [Pi.smul_apply, smul_eq_mul, hpdf, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-    ENNReal.ofReal_natCast, ENNReal.inv_mul_cancel_left hf (ENNReal.natCast_ne_top _),
-    hermiteBetaPDF_def]
+  rw [hermiteBetaEnsemble_def, volume_pi]
+  simp only [funext (hermiteBetaPDF_def β n)]
+  exact IsPfaffianProjectionKernel.isConsistentDensity_withDensity
+    (by rwa [Fintype.card_fin]) (by rwa [Fintype.card_fin])
+    (integrable_hermiteBetaPDFReal β n).aestronglyMeasurable.aemeasurable
+    (hermiteBetaPDFReal_nonneg β n) (by rwa [Fintype.card_fin])
 
 /-- The Pfaffians of the GOE kernel are nonnegative. -/
 theorem kernelPfaffian_goeKernel_nonneg (m : ℕ) (y : Fin k → ℝ) :

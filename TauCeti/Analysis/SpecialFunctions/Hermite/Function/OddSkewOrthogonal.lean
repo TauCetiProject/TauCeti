@@ -166,10 +166,29 @@ private def extendedSign : ℝ ⊕ Unit → ℝ ⊕ Unit → ℝ :=
   Sum.elim (fun x ↦ Sum.elim (fun y ↦ (SignType.sign (x - y) : ℝ) / 2) fun _ ↦ -1 / 2)
     fun _ ↦ Sum.elim (fun _ ↦ 1 / 2) fun _ ↦ 0
 
+@[simp]
+private theorem extendedSign_inl_inl (x y : ℝ) :
+    extendedSign (.inl x) (.inl y) = (SignType.sign (x - y) : ℝ) / 2 :=
+  rfl
+
+@[simp]
+private theorem extendedSign_inl_inr (x : ℝ) (u : Unit) :
+    extendedSign (.inl x) (.inr u) = -1 / 2 :=
+  rfl
+
+@[simp]
+private theorem extendedSign_inr_inl (u : Unit) (y : ℝ) :
+    extendedSign (.inr u) (.inl y) = 1 / 2 :=
+  rfl
+
+@[simp]
+private theorem extendedSign_inr_inr (u v : Unit) : extendedSign (.inr u) (.inr v) = 0 :=
+  rfl
+
 private theorem extendedSign_swap (x y : ℝ ⊕ Unit) : extendedSign y x = -extendedSign x y := by
   rcases x with x | x <;> rcases y with y | y
-  · exact sign_sub_div_two_swap x y
-  all_goals norm_num [extendedSign]
+  · simpa only [extendedSign_inl_inl] using sign_sub_div_two_swap x y
+  all_goals norm_num
 
 /-- The values of the `2m + 2` functions on the extended line. -/
 private def extendedFunction (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m)) :
@@ -177,11 +196,33 @@ private def extendedFunction (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option 
   Sum.elim (fun x ↦ oddSkewHermiteMatrix c m x i 0) fun _ ↦
     if i = .inl none then -2 / ∫ y, dilatedHermiteFunction c (2 * m) y else 0
 
+@[simp]
+private theorem extendedFunction_inl (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m))
+    (x : ℝ) : extendedFunction c m i (.inl x) = oddSkewHermiteMatrix c m x i 0 :=
+  rfl
+
+@[simp]
+private theorem extendedFunction_inr (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m))
+    (u : Unit) : extendedFunction c m i (.inr u) =
+      if i = .inl none then -2 / ∫ y, dilatedHermiteFunction c (2 * m) y else 0 :=
+  rfl
+
 /-- The values of the mean primitives of the `2m + 2` functions on the extended line. -/
 private def extendedPrimitive (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m)) :
     ℝ ⊕ Unit → ℝ :=
   Sum.elim (fun x ↦ oddSkewHermiteMatrix c m x i 1) fun _ ↦
     if i = .inr none then (∫ y, dilatedHermiteFunction c (2 * m) y) / 2 else 0
+
+@[simp]
+private theorem extendedPrimitive_inl (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m))
+    (x : ℝ) : extendedPrimitive c m i (.inl x) = oddSkewHermiteMatrix c m x i 1 :=
+  rfl
+
+@[simp]
+private theorem extendedPrimitive_inr (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m))
+    (u : Unit) : extendedPrimitive c m i (.inr u) =
+      if i = .inr none then (∫ y, dilatedHermiteFunction c (2 * m) y) / 2 else 0 :=
+  rfl
 
 /-- The matrix kernel of the `2m + 2` functions on the extended line. -/
 private def extendedKernel (c : ℝ) (m : ℕ) : ℝ ⊕ Unit → ℝ ⊕ Unit → Matrix (Fin 2) (Fin 2) ℝ :=
@@ -193,11 +234,10 @@ private theorem extendedKernel_inl_inl (c : ℝ) (m : ℕ) :
   have hG (x : ℝ) : (of fun i ↦ ![extendedFunction c m i (.inl x),
       extendedPrimitive c m i (.inl x)]) = oddSkewHermiteMatrix c m x := by
     ext i σ
-    fin_cases σ <;> rfl
+    fin_cases σ <;> simp
   funext x y
   rw [extendedKernel, oddSkewHermiteKernel_def, correctedPairKernel_def, correctedPairKernel_def,
-    hG, hG]
-  rfl
+    hG, hG, extendedSign_inl_inl]
 
 /-- The two rows of the extended kernel at `∞`. -/
 private theorem extendedKernel_inr_apply (c : ℝ) (m : ℕ) (y : ℝ ⊕ Unit) (σ τ : Fin 2) :
@@ -209,21 +249,21 @@ private theorem extendedKernel_inr_apply (c : ℝ) (m : ℕ) (y : ℝ ⊕ Unit) 
       !![0, 0; 0, extendedSign (.inr ()) y] σ τ := by
   rw [extendedKernel, correctedPairKernel_J_apply, Fintype.sum_option]
   congr 1
-  fin_cases σ <;> simp [extendedFunction, extendedPrimitive, neg_div]
+  fin_cases σ <;> simp [neg_div]
 
 private theorem extendedKernel_inr_inr (hc : 0 < c) (m : ℕ) :
     extendedKernel c m (.inr ()) (.inr ()) 0 1 = 1 := by
   have := (integral_dilatedHermiteFunction_two_mul_pos hc m).ne'
   rw [extendedKernel_inr_apply]
-  simp [extendedPrimitive, this]
+  simp [this]
 
 private theorem extendedKernel_inr_inl (hc : 0 < c) (m : ℕ) (x : ℝ) (τ : Fin 2) :
     extendedKernel c m (.inr ()) (.inl x) 1 τ = 0 := by
   have := (integral_dilatedHermiteFunction_two_mul_pos hc m).ne'
   rw [extendedKernel_inr_apply]
   fin_cases τ
-  · simp [extendedFunction]
-  · simp [extendedPrimitive, extendedSign]
+  · simp
+  · simp
     field_simp
     norm_num
 
@@ -238,13 +278,26 @@ private theorem exists_abs_oddSkewHermiteMatrix_le (c : ℝ) (m : ℕ)
     (i : Option (Fin m) ⊕ Option (Fin m)) :
     ∃ C, ∀ x, |oddSkewHermiteMatrix c m x i 1| ≤ C := by
   have hε (k : ℕ) := abs_meanPrimitive_le (integrable_dilatedHermiteFunction c k)
-  rcases i with (_ | k) | (_ | k)
-  · exact ⟨|(∫ y, dilatedHermiteFunction c (2 * m) y)⁻¹|, fun x ↦ le_rfl⟩
+  rcases i with (_ | k) | (_ | k) <;>
+    simp only [oddSkewHermiteMatrix_inl_none, oddSkewHermiteMatrix_inl_some,
+      oddSkewHermiteMatrix_inr_none, oddSkewHermiteMatrix_inr_some, cons_val_one, cons_val_fin_one]
+  · exact ⟨_, fun _ ↦ le_rfl⟩
   · have h := abs_meanPrimitive_le (integrable_deriv_dilatedHermiteFunction c (2 * k + 1))
     rw [meanPrimitive_deriv_dilatedHermiteFunction] at h
     exact ⟨_, h⟩
   · exact ⟨_, hε _⟩
   · exact ⟨_, hε _⟩
+
+private theorem integrable_extendedSign_mul (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m))
+    (x : ℝ ⊕ Unit) :
+    Integrable (fun z ↦ extendedSign x z * extendedFunction c m i z)
+      (volume.map Sum.inl + Measure.dirac (.inr ())) := by
+  refine MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 ?_
+  have h := integrable_oddSkewHermiteMatrix c m i
+  rcases x with x | x
+  · simpa only [extendedSign_inl_inl, extendedFunction_inl] using
+      integrable_sign_sub_div_two_mul h x
+  · simpa only [extendedSign_inr_inl, extendedFunction_inl] using h.const_mul (1 / 2)
 
 /-- The functions `F` are the mean primitives of the functions `f` on the extended line. -/
 private theorem integral_extendedSign_mul (c : ℝ) (m : ℕ) (i : Option (Fin m) ⊕ Option (Fin m))
@@ -252,31 +305,31 @@ private theorem integral_extendedSign_mul (c : ℝ) (m : ℕ) (i : Option (Fin m
     ∫ z, extendedSign x z * extendedFunction c m i z
       ∂(volume.map Sum.inl + Measure.dirac (.inr ())) = extendedPrimitive c m i x := by
   have hodd (k : ℕ) := integral_dilatedHermiteFunction_eq_zero_of_odd c (odd_two_mul_add_one k)
+  rw [(integrable_extendedSign_mul c m i x).integral_map_add_dirac measurable_inl.aemeasurable]
   rcases x with x | x
-  · rw [(MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2
-      (integrable_sign_sub_div_two_mul (integrable_oddSkewHermiteMatrix c m i)
-        x)).integral_map_add_dirac measurable_inl.aemeasurable]
-    have h : ∫ z, extendedSign (.inl x) (.inl z) * extendedFunction c m i (.inl z) =
-        meanPrimitive (fun z ↦ oddSkewHermiteMatrix c m z i 0) x := (meanPrimitive_def _ x).symm
+  · have h : ∫ z, extendedSign (.inl x) (.inl z) * extendedFunction c m i (.inl z) =
+        meanPrimitive (fun z ↦ oddSkewHermiteMatrix c m z i 0) x := by
+      simp only [extendedSign_inl_inl, extendedFunction_inl, meanPrimitive_def]
     rw [h]
     rcases i with (_ | k) | (_ | k)
-    · simp [extendedSign, extendedFunction, extendedPrimitive, meanPrimitive_def]
+    · simp [meanPrimitive_def]
       ring
-    all_goals simp [extendedFunction, extendedPrimitive, -deriv_dilatedHermiteFunction]
-  · rw [(MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 ((integrable_oddSkewHermiteMatrix
-      c m i).const_mul (1 / 2))).integral_map_add_dirac measurable_inl.aemeasurable]
-    simp only [extendedSign, extendedFunction, extendedPrimitive, Sum.elim_inl, Sum.elim_inr,
-      integral_const_mul, zero_mul, add_zero]
+    all_goals simp [-deriv_dilatedHermiteFunction]
+  · simp only [extendedSign_inr_inl, extendedSign_inr_inr, extendedFunction_inl,
+      extendedPrimitive_inr, integral_const_mul, zero_mul, add_zero]
     rcases i with (_ | k) | (_ | k) <;>
       simp [hodd, integral_deriv_dilatedHermiteFunction, div_eq_inv_mul,
         -deriv_dilatedHermiteFunction]
 
 private theorem integrable_extendedFunction_mul (c : ℝ) (m : ℕ)
     (i j : Option (Fin m) ⊕ Option (Fin m)) :
-    Integrable fun x ↦ extendedFunction c m i (.inl x) * extendedPrimitive c m j (.inl x) := by
+    Integrable (fun z ↦ extendedFunction c m i z * extendedPrimitive c m j z)
+      (volume.map Sum.inl + Measure.dirac (.inr ())) := by
   obtain ⟨C, hC⟩ := exists_abs_oddSkewHermiteMatrix_le c m j
-  exact (integrable_oddSkewHermiteMatrix c m i).mul_bdd (c := C)
-    (continuous_oddSkewHermiteMatrix c m j 1).aestronglyMeasurable (.of_forall hC)
+  refine MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 ?_
+  simpa only [extendedFunction_inl, extendedPrimitive_inl] using
+    (integrable_oddSkewHermiteMatrix c m i).mul_bdd
+      (continuous_oddSkewHermiteMatrix c m j 1).aestronglyMeasurable (.of_forall hC)
 
 /-- **Skew-orthogonality on the extended line.** -/
 private theorem integral_extendedFunction_mul (hc : 0 < c) (m : ℕ)
@@ -306,9 +359,9 @@ private theorem integral_extendedFunction_mul (hc : 0 < c) (m : ℕ)
   have hne' (k : ℕ) : 2 * k + 1 ≠ 2 * m := by omega
   have h1 : -2 / (∫ y, dilatedHermiteFunction c (2 * m) y) *
       ((∫ y, dilatedHermiteFunction c (2 * m) y) / 2) = -1 := by field_simp
-  rw [(MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 (integrable_extendedFunction_mul c m
-    i j)).integral_map_add_dirac measurable_inl.aemeasurable]
-  simp only [extendedFunction, extendedPrimitive, Sum.elim_inl, Sum.elim_inr]
+  rw [(integrable_extendedFunction_mul c m i j).integral_map_add_dirac measurable_inl.aemeasurable]
+  simp only [extendedFunction_inl, extendedFunction_inr, extendedPrimitive_inl,
+    extendedPrimitive_inr]
   rcases i with (_ | k) | (_ | k) <;> rcases j with (_ | l) | (_ | l) <;>
     simp [Matrix.J, Matrix.one_apply, integral_mul_const, hodd, horth, hskew, h0, h0', hd, he, he',
       hne, hne', hI, h1, integral_deriv_dilatedHermiteFunction, Fin.val_inj,
@@ -319,18 +372,10 @@ private theorem isPfaffianProjectionKernel_extendedKernel (hc : 0 < c) (m : ℕ)
       (volume.map Sum.inl + Measure.dirac (.inr ())) (2 * m + 1 + 1) := by
   rw [extendedKernel, ← card_option_sum_option]
   refine isPfaffianProjectionKernel_correctedPairKernel extendedSign_swap (Matrix.J_transpose _ _)
-    (fun i x ↦ ?_) (integral_extendedSign_mul c m)
-    (fun i j ↦ MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2
-      (integrable_extendedFunction_mul c m i j)) ?_
-  · refine MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 ?_
-    rcases x with x | _
-    · exact integrable_sign_sub_div_two_mul (integrable_oddSkewHermiteMatrix c m i) x
-    · exact (integrable_oddSkewHermiteMatrix c m i).const_mul (1 / 2)
-  · have h : (of fun i j ↦ ∫ z, extendedFunction c m i z * extendedPrimitive c m j z
-        ∂(volume.map Sum.inl + Measure.dirac (.inr ()))) = Matrix.J (Option (Fin m)) ℝ := by
-      ext i j
-      exact integral_extendedFunction_mul hc m i j
-    rw [h, Matrix.J_squared]
+    (integrable_extendedSign_mul c m) (integral_extendedSign_mul c m)
+    (integrable_extendedFunction_mul c m) ?_
+  simp only [integral_extendedFunction_mul hc]
+  exact Matrix.J_squared _ _
 
 /-- The Pfaffian of the kernel is that of the extended kernel at the points completed by `∞`. -/
 private theorem kernelPfaffian_oddSkewHermiteKernel (hc : 0 < c) {k : ℕ} (x : Fin k → ℝ) :
@@ -338,8 +383,7 @@ private theorem kernelPfaffian_oddSkewHermiteKernel (hc : 0 < c) {k : ℕ} (x : 
       (Fin.cons (.inr ()) fun i ↦ .inl (x i) : Fin (k + 1) → ℝ ⊕ Unit) := by
   rw [kernelPfaffian_cons_of_apply_one_eq_zero fun i ↦ extendedKernel_inr_inl hc m (x i),
     extendedKernel_inr_inr hc, one_mul, ← extendedKernel_inl_inl,
-    kernelPfaffian_comp (extendedKernel c m) Sum.inl]
-  rfl
+    kernelPfaffian_comp (extendedKernel c m) Sum.inl, Function.comp_def]
 
 /-! ### The Pfaffians of the kernel -/
 
@@ -395,16 +439,16 @@ private theorem exists_extendedFunction_eq_sum (c : ℝ) (m : ℕ)
         Sum.elim (dilatedHermiteFunction c j) 0 : Fin (2 * m + 1 + 1) → ℝ ⊕ Unit → ℝ) j y := by
   rcases i with (_ | k) | (_ | k)
   · refine ⟨Pi.single 0 (-2 / ∫ y, dilatedHermiteFunction c (2 * m) y), fun y ↦ ?_⟩
-    rcases y with y | y <;> simp [extendedFunction, Pi.single_apply]
+    rcases y with y | y <;> simp [Pi.single_apply]
   · refine ⟨Pi.single (Fin.succ ⟨2 * k, by omega⟩) (c * √((2 * k + 1 : ℕ) / 2)) -
       Pi.single (Fin.succ ⟨2 * k + 2, by omega⟩) (c * √(((2 * k + 1 : ℕ) + 1) / 2)), fun y ↦ ?_⟩
     rcases y with y | y <;>
-      simp [extendedFunction, Pi.single_apply, sub_mul, Finset.sum_sub_distrib,
+      simp [Pi.single_apply, sub_mul, Finset.sum_sub_distrib,
         deriv_dilatedHermiteFunction, add_assoc, one_add_one_eq_two, -Fin.succ_mk]
   · refine ⟨Pi.single (Fin.succ ⟨2 * m, by omega⟩) 1, fun y ↦ ?_⟩
-    rcases y with y | y <;> simp [extendedFunction, Pi.single_apply, -Fin.succ_mk]
+    rcases y with y | y <;> simp [Pi.single_apply, -Fin.succ_mk]
   · refine ⟨Pi.single (Fin.succ ⟨2 * k + 1, by omega⟩) 1, fun y ↦ ?_⟩
-    rcases y with y | y <;> simp [extendedFunction, Pi.single_apply, -Fin.succ_mk]
+    rcases y with y | y <;> simp [Pi.single_apply, -Fin.succ_mk]
 
 /-- The Pfaffian of the scalar kernel at an odd number of real points and `∞`. -/
 private theorem pfaffian_extendedSign (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
@@ -423,10 +467,10 @@ private theorem pfaffian_extendedSign (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
         (Fin.cons (M + 1) x : Fin (2 * m + 1 + 1) → ℝ) j) : ℝ) / 2 := by
     ext i j
     refine Fin.cases ?_ (fun i ↦ ?_) i <;> refine Fin.cases ?_ (fun j ↦ ?_) j
-    · simp [extendedSign]
-    · simp [extendedSign, sign_pos (sub_pos.2 (hz j))]
-    · simp [extendedSign, sign_neg (sub_neg.2 (hz i))]
-    · simp [extendedSign]
+    · simp
+    · simp [sign_pos (sub_pos.2 (hz j))]
+    · simp [sign_neg (sub_neg.2 (hz i))]
+    · simp
   rw [h, pfaffian_of_sign_sub_swap_div_two, pfaffian_of_sign_sub_cons (odd_two_mul_add_one m) hz,
     Fintype.card_fin, show (2 * m + 1 + 1) / 2 = m + 1 by omega]
   ring
@@ -548,8 +592,9 @@ theorem oddSkewHermiteKernel_apply_one_one (c : ℝ) (m : ℕ) (x y : ℝ) :
 /-- **The lower left entry of the kernel** is the negative of the upper right one with the variables
 exchanged. -/
 theorem oddSkewHermiteKernel_apply_one_zero (c : ℝ) (m : ℕ) (x y : ℝ) :
-    oddSkewHermiteKernel c m x y 1 0 = -oddSkewHermiteKernel c m y x 0 1 :=
-  congrFun₂ (oddSkewHermiteKernel_transpose c m y x) 0 1
+    oddSkewHermiteKernel c m x y 1 0 = -oddSkewHermiteKernel c m y x 0 1 := by
+  simpa only [transpose_apply, Matrix.neg_apply] using
+    congrFun₂ (oddSkewHermiteKernel_transpose c m y x) 0 1
 
 /-- **The lower right entry of the kernel is a primitive of the upper right one**, apart from its
 jump on the diagonal: `K(x, y)₁₁ = ∫_y^x K(t, y)₀₁ dt - sign(x - y) / 2`. -/
@@ -559,7 +604,7 @@ theorem oddSkewHermiteKernel_apply_one_one_eq_integral (c : ℝ) (m : ℕ) (x y 
   have hG : oddSkewHermiteMatrix c m = fun x ↦ of fun i ↦
       ![oddSkewHermiteMatrix c m x i 0, oddSkewHermiteMatrix c m x i 1] := by
     ext x i σ
-    fin_cases σ <;> rfl
+    fin_cases σ <;> simp
   simp only [oddSkewHermiteKernel_def]
   rw [hG]
   refine correctedPairKernel_apply_one_one_eq_integral (Matrix.J_transpose _ _) _

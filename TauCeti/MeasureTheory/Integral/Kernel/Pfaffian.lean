@@ -49,6 +49,9 @@ right entry of `S(x, y)`, the other three being zero.
   number of points when those at more than `n` points vanish.
 * `TauCeti.IsPfaffianProjectionKernel.lintegral_ofReal_kernelPfaffian_snoc`: Gaudin's lemma for
   nonnegative Pfaffians, with values in `ℝ≥0∞`.
+* `TauCeti.IsPfaffianProjectionKernel.aestronglyMeasurable_kernelPfaffian`,
+  `TauCeti.IsPfaffianProjectionKernel.integrable_kernelPfaffian`: measurability and integrability
+  of the Pfaffian at `n` points pass to fewer points.
 * `TauCeti.IsPfaffianProjectionKernel.integral_kernelPfaffian`: the total masses of the Pfaffians.
 * `TauCeti.IsPfaffianProjectionKernel.kernelPfaffian_eq_factorial_mul`: the total mass fixes the
   constant of a Pfaffian known up to a constant factor.
@@ -205,6 +208,22 @@ theorem lintegral_ofReal_kernelPfaffian_snoc {K : E → E → Matrix (Fin 2) (Fi
       ← Nat.cast_sub hk.le, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
   · simp [Nat.sub_eq_zero_of_le hk, h0 (k + 1) (by omega)]
 
+/-- If the Pfaffian of a Pfaffian projection kernel of rank `n` is almost everywhere strongly
+measurable at `n` points, it is so at `k ≤ n` points. -/
+theorem aestronglyMeasurable_kernelPfaffian [SigmaFinite μ]
+    (hK : IsPfaffianProjectionKernel K μ n)
+    (hm : AEStronglyMeasurable (fun x : Fin n → E ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ μ))
+    (hk : k ≤ n) :
+    AEStronglyMeasurable (fun x : Fin k → E ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ μ) := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact hm
+  | of_succ k hk ih =>
+    have h := (ih.comp_measurePreserving
+      (measurePreserving_finSnoc fun _ : Fin (k + 1) ↦ μ)).integral_prod_right'
+    simp only [Function.comp_apply, hK.integral_kernelPfaffian_snoc, ← smul_eq_mul] at h
+    exact (aestronglyMeasurable_fun_const_smul_iff₀
+      (sub_ne_zero.2 (Nat.cast_injective.ne hk.ne'))).1 h
+
 /-- If the Pfaffian of a Pfaffian projection kernel of rank `n` is integrable at `n` points, it is
 integrable at `k ≤ n` points. -/
 theorem integrable_kernelPfaffian [SigmaFinite μ] (hK : IsPfaffianProjectionKernel K μ n)
@@ -353,7 +372,7 @@ theorem _root_.Matrix.correctedPairKernel_apply_one_one_eq_integral {ν : Measur
   set G : ℝ → Matrix ι (Fin 2) 𝕜 := fun x ↦ of fun i ↦ ![f i x, F i x]
   have h11 (z : ℝ) : ((G z)ᵀ * C * G y) 1 1 = ∑ i, F i z * (C * G y) i 1 := by
     rw [Matrix.mul_assoc, Matrix.mul_apply]
-    rfl
+    simp [G]
   -- the sum vanishes at `z = y`, by skewness
   have h0 : ((G y)ᵀ * C * G y) 1 1 = 0 := by
     rw [mul_mul_apply]
@@ -362,7 +381,7 @@ theorem _root_.Matrix.correctedPairKernel_apply_one_one_eq_integral {ν : Measur
   rw [intervalIntegral.integral_finsetSum fun i _ ↦ (hf i).mul_const _]
   simp only [intervalIntegral.integral_mul_const, hF, sub_mul, Finset.sum_sub_distrib]
   rw [← h11 y, h0, sub_zero, ← h11 x, correctedPairKernel_def, Matrix.sub_apply]
-  rfl
+  simp [G]
 
 variable [DecidableEq ι] {C : Matrix ι ι 𝕜} {s : E → E → 𝕜} {f F : ι → E → 𝕜}
 
