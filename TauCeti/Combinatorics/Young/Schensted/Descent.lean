@@ -99,7 +99,7 @@ theorem descents_snd_snd_rsk_apply (σ : Equiv.Perm (Fin n)) :
     simp only [rowWord_rsk_apply]
     rw [getElem_robinsonSchensted_snd_lt_getElem_succ_iff _ (by simpa using h)]
     simp only [List.getElem_ofFn]
-  · simp [h, hcard]
+  · simp [h]
 
 /-- **The insertion tableau of a permutation has the descents of the inverse permutation.** -/
 @[simp]

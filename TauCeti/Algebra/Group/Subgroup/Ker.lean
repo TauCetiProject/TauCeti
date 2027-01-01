@@ -37,6 +37,9 @@ The kernel of an equivariant group homomorphism has twisted conjugation endomorp
 * `MonoidHom.range_comp_of_surjective`: precomposition with a surjection preserves the range.
 * `MonoidHom.range_le_comap_range_of_comp_eq`: in a commutative square, the range of one side is
   carried into the range of the opposite side.
+* `MonoidHom.range_eq_comap_range_of_comp_eq`: if moreover the map between the targets is injective
+  and the map between the sources is surjective, the range of one side is the preimage of the range
+  of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
 * `MonoidHom.existsUnique_map_eq_and_zpow_eq_of_bijective_ker_zpow`: for a commutative source group,
@@ -141,6 +144,18 @@ theorem range_le_comap_range_of_comp_eq {H G' H' : Type*} [Group H] [Group G'] [
     d.range ≤ d'.range.comap f₁ := by
   rintro _ ⟨a, rfl⟩
   exact ⟨f₀ a, (DFunLike.congr_fun h a).symm⟩
+
+/-- In a commutative square `f₁ ∘ d = d' ∘ f₀` of group homomorphisms with `f₁` injective and `f₀`
+surjective, the range of `d` is the preimage under `f₁` of the range of `d'`. -/
+@[to_additive /-- In a commutative square `f₁ ∘ d = d' ∘ f₀` of additive group homomorphisms with
+`f₁` injective and `f₀` surjective, the range of `d` is the preimage under `f₁` of the range of
+`d'`. -/]
+theorem range_eq_comap_range_of_comp_eq {H G' H' : Type*} [Group H] [Group G'] [Group H']
+    {d : G →* H} {d' : G' →* H'} {f₀ : G →* G'} {f₁ : H →* H'} (h : f₁.comp d = d'.comp f₀)
+    (h₁ : Function.Injective f₁) (h₀ : Function.Surjective f₀) :
+    d.range = d'.range.comap f₁ := by
+  rw [← range_comp_of_surjective d' f₀ h₀, ← h, range_comp,
+    Subgroup.comap_map_eq_self_of_injective h₁]
 
 /-- In a commutative square `f₁ ∘ d = d' ∘ f₀` of monoid homomorphisms out of the groups `G` and
 `G'`, `f₀` carries the kernel of `d` into the kernel of `d'`; this is what makes the square restrict

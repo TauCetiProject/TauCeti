@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Extension.Cotangent.BaseChange
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.RingTheory.Extension.BaseChange
-import TauCeti.RingTheory.Extension.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.BaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -133,7 +132,7 @@ theorem Hom.isBaseChange_cotangentMap_of_flat (f : P.Hom Q)
   -- `Ideal.mapCotangent` for the kernels, so the square commutes by definition.
   exact (IsBaseChange.iff_of_equiv_comm (P.cotangentEquivCotangentKer.restrictScalars R)
     (Q.cotangentEquivCotangentKer.restrictScalars R') (LinearMap.ext fun x ↦ rfl)).mpr
-    (f.toAlgHom.isBaseChange_mapCotangent f.ker_le_comap_ker hψ hbc)
+    (f.toAlgHom.isBaseChange_mapCotangent hψ hbc)
 
 end Hom
 

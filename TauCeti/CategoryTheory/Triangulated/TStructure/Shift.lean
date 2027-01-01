@@ -28,6 +28,8 @@ the convention of Mathlib's `CategoryTheory.ObjectProperty.shift`: the heart of 
 * `CategoryTheory.Triangulated.TStructure.shift_isLE_iff` and
   `CategoryTheory.Triangulated.TStructure.shift_isGE_iff`: the bounds for `t.shift a`.
 * `CategoryTheory.Triangulated.TStructure.heart_shift`: the heart of `t.shift a`.
+* `CategoryTheory.Triangulated.TStructure.bounded_shift`: `t.shift a` and `t` have the same bounded
+  objects.
 * `CategoryTheory.Triangulated.TStructure.shift_zero` and
   `CategoryTheory.Triangulated.TStructure.shift_shift`: shifts by `0` and by a sum.
 -/
@@ -79,6 +81,17 @@ lemma heart_shift (a : ℤ) : (t.shift a).heart = t.heart.shift a := by
   ext X
   simp [ObjectProperty.prop_shift_iff, mem_heart_iff, t.isLE_shift_iff X a a 0,
     t.isGE_shift_iff X a a 0]
+
+/-- An object is bounded for `t.shift a` if and only if it is bounded for `t`. -/
+@[simp]
+lemma bounded_shift (a : ℤ) : (t.shift a).bounded = t.bounded := by
+  ext X
+  refine ⟨fun ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ ↦ ⟨⟨a + m, ?_⟩, ⟨a + n, ?_⟩⟩,
+    fun ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ ↦ ⟨⟨m - a, ?_⟩, ⟨n - a, ?_⟩⟩⟩
+  · simpa using hm
+  · simpa using hn
+  · simpa using hm
+  · simpa using hn
 
 /-- The shift of a t-structure by `0` is the t-structure itself. -/
 @[simp]

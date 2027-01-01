@@ -5,21 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TypeAHeckeAlgebra.CanonicalTrace.Tower
+public import TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.TraceRadical
 public import TauCeti.GroupTheory.Perm.Finitary
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
-# The regular trace of the infinite Hecke algebra at `q = ±1`
+# The zero-parameter Ocneanu trace
 
-When `q = q⁻¹` the generators of the infinite type-A Hecke algebra are involutions satisfying the
-braid relations, and `T i ↦ (i i+1)` maps the algebra to the group algebra of the group `S_∞` of
-finitely supported permutations of `ℕ`. The coefficient of the identity pulls back to the Ocneanu
-trace with parameter `0`, the **regular trace**. Everything here holds over an arbitrary commutative
-ring.
+The canonical symmetrizing traces form a Markov family with parameter zero. Thus the
+Ocneanu trace at zero has trivial finite radicals, even on nonsemisimple fibres.
+When `q = q⁻¹`, its restriction to each symmetric group algebra is the coefficient of the
+identity. These restrictions describe the regular character of the union of the finite
+symmetric groups, with the generators sent to adjacent transpositions for either sign of `q`.
+
+That union is the group `S_∞` of finitely supported permutations of `ℕ`. For `q = q⁻¹` the map
+`T i ↦ (i i+1)` sends the whole infinite algebra to the group algebra of `S_∞`, and the coefficient
+of the identity pulls back to the Ocneanu trace with parameter `0`, the **regular trace**.
+Everything here holds over an arbitrary commutative ring.
 
 ## Main declarations
 
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_zero_toInfinite`: the zero-parameter trace
+  restricts to the canonical trace on every finite stage.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.finiteRadical_ocneanuTrace_zero`: its finite radicals vanish.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv`: for
+  `q = q⁻¹` its restriction to a finite stage is the coefficient of the identity.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.toFinitaryGroupAlgebra`: the map `T i ↦ (i i+1)`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.coeff_toFinitaryGroupAlgebra_eq_zero`: the image of the stage
   of the first `n` strands is supported on the permutations fixing every `i ≥ n`.
@@ -33,17 +46,50 @@ ring.
 
 public section
 
-noncomputable section
+namespace TauCeti
+
+variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
+
+namespace InfiniteTypeAHeckeAlgebra
+
+open TypeAHeckeAlgebra
+
+/-- At Markov parameter zero the Ocneanu trace restricts to the canonical trace on every
+finite Hecke algebra. -/
+@[simp↓]
+theorem ocneanuTrace_zero_toInfinite (x : TypeAHeckeAlgebra R q n) :
+    ocneanuTrace R q 0 (toInfinite R q n x) = canonicalTrace (permCoxeterSystem n) x := by
+  symm
+  exact eq_ocneanuTrace_toInfinite (fun m ↦ canonicalTrace (permCoxeterSystem m))
+    (by simp) (fun _ ↦ canonicalTrace_strandIncl) (fun _ ↦ canonicalTrace_mul_comm _)
+    (fun _ _ ↦ by simp) n x
+
+/-- The zero-parameter trace has no finite trace radical, with no restriction on `q`. -/
+@[simp]
+theorem finiteRadical_ocneanuTrace_zero (q : Rˣ) (n : ℕ) :
+    finiteRadical (isMarkovTrace_ocneanuTrace (q := q) 0).map_mul_comm n = ⊥ := by
+  ext x
+  simp only [mem_finiteRadical, ocneanuTrace_zero_toInfinite,
+    forall_canonicalTrace_mul_eq_zero_iff, Ideal.mem_bot]
+
+/-- On a group-algebra fibre the zero-parameter trace is the regular character,
+normalized to take value one on the identity. -/
+theorem ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv (hq : q = q⁻¹)
+    (x : TypeAHeckeAlgebra R q n) :
+    ocneanuTrace R q 0 (toInfinite R q n x) =
+      (groupAlgebraEquiv (permCoxeterSystem n) hq x).coeff 1 := by
+  rw [ocneanuTrace_zero_toInfinite, canonicalTrace_apply,
+    CoxeterSystem.basisTw_repr_eq_coeff_groupAlgebraEquiv _ hq]
+
+section FinitaryGroupAlgebra
 
 open MulAction Equiv.Perm
 
-namespace TauCeti.InfiniteTypeAHeckeAlgebra
-
-variable {R : Type*} [CommRing R] {q : Rˣ} (hq : q = q⁻¹)
+variable (hq : q = q⁻¹)
 
 /-- For `q = q⁻¹`, the algebra map from the infinite type-A Hecke algebra to the group algebra of
 the finitary symmetric group of `ℕ` that sends `T i` to the transposition `(i i+1)`. -/
-def toFinitaryGroupAlgebra :
+noncomputable def toFinitaryGroupAlgebra :
     InfiniteTypeAHeckeAlgebra R q →ₐ[R] MonoidAlgebra R (finitary ℕ) :=
   lift (fun i ↦ MonoidAlgebra.single (finitarySwap i (i + 1)) 1)
     (fun i ↦ by
@@ -63,14 +109,15 @@ theorem toFinitaryGroupAlgebra_T (i : ℕ) :
 
 /-- The image of the stage of the first `n` strands is supported on the permutations fixing every
 `i ≥ n`. -/
-theorem coeff_toFinitaryGroupAlgebra_eq_zero {n : ℕ} {x : InfiniteTypeAHeckeAlgebra R q}
+theorem coeff_toFinitaryGroupAlgebra_eq_zero {x : InfiniteTypeAHeckeAlgebra R q}
     (hx : x ∈ stage R q n) {g : finitary ℕ} (hg : g ∉ fixingSubgroup (finitary ℕ) (Set.Ici n)) :
     (toFinitaryGroupAlgebra hq x).coeff g = 0 := by
   let K := fixingSubgroup (finitary ℕ) (Set.Ici n)
   have hle : stage R q n ≤
       (MonoidAlgebra.mapDomainAlgHom R R K.subtype).range.comap (toFinitaryGroupAlgebra hq) :=
-    stage_le_iff.2 fun i hi ↦ ⟨.single ⟨finitarySwap i (i + 1), finitarySwap_mem_fixingSubgroup
-      (by simp; omega) (by simpa using hi)⟩ 1, by simp⟩
+    stage_le_iff.2 fun i hi ↦ (Subalgebra.mem_comap _ _ _).2 <| (AlgHom.mem_range _).2
+      ⟨.single ⟨finitarySwap i (i + 1), finitarySwap_mem_fixingSubgroup
+        (by simp; omega) (by simpa using hi)⟩ 1, by simp⟩
   obtain ⟨y, hy⟩ := (AlgHom.mem_range _).1 ((Subalgebra.mem_comap _ _ _).1 (hle hx))
   rw [← hy, MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.coeff_mapDomain]
   exact Finsupp.mapDomain_of_notMem_range _ _ (by simpa [K] using hg)
@@ -99,4 +146,8 @@ theorem coeff_one_toFinitaryGroupAlgebra (x : InfiniteTypeAHeckeAlgebra R q) :
   simpa using
     DFunLike.congr_fun (isMarkovTrace_coeff_one_toFinitaryGroupAlgebra hq).eq_ocneanuTrace x
 
-end TauCeti.InfiniteTypeAHeckeAlgebra
+end FinitaryGroupAlgebra
+
+end InfiniteTypeAHeckeAlgebra
+
+end TauCeti
