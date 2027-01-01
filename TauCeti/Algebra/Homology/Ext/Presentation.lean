@@ -30,7 +30,8 @@ In higher degrees, composition with the extension class of such a sequence is a 
 `Ext^{n+1}(P₁, Y) ⟶ Ext^{n+2}(M, Y)` (`TauCeti.precomp_extClass_bijective`). Its two halves
 transfer vanishing between `Ext^{n+1}(P₁, Y)` and `Ext^{n+2}(M, Y)`
 (`CategoryTheory.ShortComplex.ShortExact.ext_X₃_eq_zero_of_ext_X₁_eq_zero` and
-`CategoryTheory.ShortComplex.ShortExact.ext_X₁_eq_zero_of_ext_X₃_eq_zero`), and
+`CategoryTheory.ShortComplex.ShortExact.ext_X₁_eq_zero_of_ext_X₃_eq_zero`; for a middle term that
+is not projective, see `CategoryTheory.ShortComplex.ShortExact.ext_X₁_eq_zero`), and
 iterating them along a chain of short exact sequences gives
 `TauCeti.ext_X₃_eq_zero_of_forall_exists_f_comp_eq`. When `P₁` is projective too, all of
 `Ext^*(M, Y)` vanishes exactly when restriction `Hom(P₀, Y) → Hom(P₁, Y)` is bijective
@@ -74,16 +75,7 @@ theorem ker_homBoundary :
   ext f
   simp only [LinearMap.mem_ker, homBoundary_apply, LinearMap.mem_range,
     Linear.leftComp_apply]
-  constructor
-  · intro hf
-    obtain ⟨g, hg⟩ := Ext.contravariant_sequence_exact₁ hS Y (Ext.mk₀ f) rfl hf
-    refine ⟨Ext.linearEquiv₀ (R := R) g, ?_⟩
-    apply (Ext.mk₀_bijective _ _).1
-    rw [← Ext.mk₀_comp_mk₀, Ext.mk₀_linearEquiv₀_apply]
-    exact hg
-  · rintro ⟨g, rfl⟩
-    rw [← Ext.mk₀_comp_mk₀]
-    exact hS.extClass_comp_assoc (Ext.mk₀ g)
+  exact hS.extClass_comp_mk₀_eq_zero_iff f
 
 /-- If the middle term is projective, every extension class is a Hom boundary. -/
 theorem homBoundary_surjective [Projective S.X₂] :
@@ -217,10 +209,8 @@ theorem homBoundaryEnd_apply (f : S.X₁ ⟶ Y) :
 theorem exact_comp_homBoundaryEnd :
     Function.Exact (fun g : S.X₂ ⟶ Y ↦ S.f ≫ g) (homBoundaryEnd hS Y) := by
   intro f
-  have h : homBoundary ℤ hS Y f = 0 ↔ f ∈ (Linear.leftComp ℤ Y S.f).range :=
-    SetLike.ext_iff.mp (ker_homBoundary ℤ hS Y) f
-  rw [homBoundary_apply, LinearMap.mem_range] at h
-  simpa only [homBoundaryEnd_apply, Set.mem_range, Linear.leftComp_apply] using h
+  rw [homBoundaryEnd_apply]
+  exact hS.extClass_comp_mk₀_eq_zero_iff f
 
 /-- If the middle term is projective, every degree-one class is a boundary. -/
 theorem homBoundaryEnd_surjective [Projective S.X₂] :
@@ -260,7 +250,7 @@ theorem ext_X₃_eq_zero_of_ext_X₁_eq_zero (hS : S.ShortExact) [Projective S.X
 then `Ext^{n+1}(S.X₁, Y) = 0` as soon as `Ext^{n+2}(S.X₃, Y) = 0`. -/
 theorem ext_X₁_eq_zero_of_ext_X₃_eq_zero (hS : S.ShortExact) [Projective S.X₂] {Y : C} {n : ℕ}
     (h : ∀ e : Ext.{w} S.X₃ Y (n + 2), e = 0) (x : Ext.{w} S.X₁ Y (n + 1)) : x = 0 :=
-  (TauCeti.precomp_extClass_bijective hS Y n).1 (by rw [h (Ext.precomp _ _ _ x), map_zero])
+  hS.ext_X₁_eq_zero Ext.eq_zero_of_projective h x
 
 /-- **`Ext` out of an object with a projective resolution of length one.** Let `S` be short
 exact with `S.X₁` and `S.X₂` projective. Then every `Extⁿ(S.X₃, Y)` vanishes exactly when

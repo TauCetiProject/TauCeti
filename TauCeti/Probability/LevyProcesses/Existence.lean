@@ -17,6 +17,7 @@ import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.PartialSums
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Representation
+import TauCeti.Probability.LevyProcesses.PathLaw
 
 /-!
 # Existence in law of Lévy processes
@@ -41,6 +42,7 @@ times. Lévy's continuity theorem gives continuity in probability.
 * `TauCeti.exists_isLevyProcessInLaw`: for every triplet `T` there is a probability measure on
   `ℝ≥0 → ℝ` under which the coordinate process is a Lévy process in law whose law at time `1`
   has triplet `T`.
+* `TauCeti.existsUnique_isLevyProcessInLaw`: this measure is unique.
 * `TauCeti.IsInfinitelyDivisible.exists_isLevyProcessInLaw_map_one_eq`: the same for an infinitely
   divisible law in place of a triplet: every such law on `ℝ` is the law at time `1` of a Lévy
   process in law.
@@ -200,6 +202,17 @@ public theorem exists_isLevyProcessInLaw (T : LevyTriplet) :
     rw [add_tsub_cancel_left] at h
     exact ⟨((measurable_pi_apply (s + t)).sub (measurable_pi_apply s)).aemeasurable,
       (measurable_pi_apply t).aemeasurable, h.measure_eq (heval t)⟩
+
+/-- **One path law for each triplet.** For every Lévy–Khintchine triplet `T` there is exactly one
+measure on the path space `ℝ≥0 → ℝ`, with the product σ-algebra, under which the coordinate process
+is a Lévy process in law whose law at time `1` has triplet `T`. It is a probability measure, by
+`TauCeti.IsLevyProcessInLaw.isProbabilityMeasure`. -/
+public theorem existsUnique_isLevyProcessInLaw (T : LevyTriplet) :
+    ∃! Q : Measure (ℝ≥0 → ℝ), IsLevyProcessInLaw (fun t ω ↦ ω t) Q ∧
+      HasLevyTriplet (Q.map fun ω ↦ ω 1) T := by
+  obtain ⟨Q, -, hQ, hQT⟩ := exists_isLevyProcessInLaw T
+  refine ⟨Q, ⟨hQ, hQT⟩, fun Q' ⟨hQ', hQT'⟩ ↦ ?_⟩
+  simpa only [Measure.map_id'] using hQ.eq_map_path_iff.2 ⟨hQ', hQT'.measure_eq hQT⟩
 
 /-- **Every infinitely divisible law is the law at time `1` of a Lévy process in law.** For an
 infinitely divisible law `ν` on `ℝ` there is a probability measure `Q` on the path space

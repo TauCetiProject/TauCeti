@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation.ModuleCat
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
@@ -27,8 +29,19 @@ The normalization is that of group homology: for a representation `A` placed in 
 in degree `0` is the canonical isomorphism `H_0(G, A) ≅ A_G`
 (`Rep.groupHyperhomologyToCoinvariants_single_zero`).
 
+The image of this map in degrees `n + 1` is described by zigzags of inhomogeneous chains
+(`HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff`).
+
 ## Main definitions
 
+* `HomologicalComplex.zeroChainsToCoinvariants`: for a complex `C` whose terms are identified with
+  representations `M n`, the map from the `0`-chains of `G` with coefficients in `M n` to the term
+  `(C_G)_n` of the coinvariants. It is surjective, and its kernel is the image of the bar
+  differential (`HomologicalComplex.exact_d_zeroChainsToCoinvariants`).
+* `HomologicalComplex.groupHyperhomologyRowAugmentation`: the augmentation of the row `0` of the
+  bicomplex by `C_G`. It is exact in every column
+  (`HomologicalComplex.exact_d_groupHyperhomologyRowAugmentation`,
+  `HomologicalComplex.groupHyperhomologyRowAugmentation_f_surjective`).
 * `MonoidHom.coinvariantsMap`: the map `C_G ⟶ D_H` induced by `f : G →* H` and
   `C ⟶ res f D`.
 * `HomologicalComplex.groupHyperhomologyToCoinvariants`: the map `H_n(G; C) ⟶ H_n(C_G)`.
@@ -99,6 +112,157 @@ lemma groupHyperhomologyToCoinvariants_def (n : ℕ) :
       homologyMap (C.groupHyperhomologyBicomplex.totalRowAugmentation
         C.groupHyperhomologyRowAugmentation C.flip_d_comp_groupHyperhomologyRowAugmentation) n :=
   (rfl)
+
+section Zigzag
+
+open groupHomology
+
+variable {M : ℕ → Rep.{u} k G} (e : ∀ p, C.X p ≅ M p)
+  (δ : ∀ p, M (p + 1) ⟶ M p) (hδ : ∀ p, C.d (p + 1) p = (e (p + 1)).hom ≫ δ p ≫ (e p).inv)
+
+/-- The map from the inhomogeneous `0`-chains of `G` with coefficients in the representation `M n`,
+which is identified with the term `C.X n`, to the coinvariants of that term. -/
+def zeroChainsToCoinvariants (n : ℕ) :
+    (inhomogeneousChains (M n)).X 0 ⟶
+      (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).X n :=
+  (chainsIso₀ (M n)).hom ≫ (Rep.coinvariantsMk k G).app (M n) ≫
+    (Rep.coinvariantsFunctor k G).map (e n).inv
+
+/-- The map `HomologicalComplex.zeroChainsToCoinvariants` through Mathlib's identification of the
+`0`-chains with the coefficients. -/
+lemma zeroChainsToCoinvariants_def (n : ℕ) :
+    C.zeroChainsToCoinvariants e n = (chainsIso₀ (M n)).hom ≫ (Rep.coinvariantsMk k G).app (M n) ≫
+      (Rep.coinvariantsFunctor k G).map (e n).inv :=
+  (rfl)
+
+/-- The kernel of the map from `0`-chains to coinvariants is the image of the bar differential. -/
+lemma exact_d_zeroChainsToCoinvariants (n : ℕ) :
+    Function.Exact ((inhomogeneousChains (M n)).d 1 0).hom
+      (C.zeroChainsToCoinvariants e n).hom := by
+  have hinj : Function.Injective ((Rep.coinvariantsFunctor k G).map (e n).inv).hom :=
+    (ModuleCat.mono_iff_injective _).1 inferInstance
+  intro y
+  rw [zeroChainsToCoinvariants, ← Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply,
+    map_eq_zero_iff _ hinj]
+  exact TauCeti.groupHomology.exact_d_chainsIso₀_hom_comp_coinvariantsMk _ y
+
+/-- Every element of the coinvariants comes from a `0`-chain. -/
+lemma zeroChainsToCoinvariants_surjective (n : ℕ) :
+    Function.Surjective (C.zeroChainsToCoinvariants e n).hom := by
+  rw [zeroChainsToCoinvariants, ← Category.assoc, ModuleCat.hom_comp, LinearMap.coe_comp]
+  exact ((ModuleCat.epi_iff_surjective _).1 inferInstance).comp
+    (TauCeti.groupHomology.chainsIso₀_hom_comp_coinvariantsMk_surjective _)
+
+include hδ in
+/-- The map from `0`-chains to coinvariants commutes with the differentials. -/
+lemma chainsMap_f_comp_zeroChainsToCoinvariants (n : ℕ) :
+    (chainsMap (MonoidHom.id G) (δ n)).f 0 ≫ C.zeroChainsToCoinvariants e n =
+      C.zeroChainsToCoinvariants e (n + 1) ≫
+        (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).d (n + 1) n := by
+  rw [zeroChainsToCoinvariants, zeroChainsToCoinvariants, chainsMap_f_0_comp_chainsIso₀_assoc,
+    Functor.mapHomologicalComplex_obj_d, hδ, Category.assoc, Category.assoc, ← Functor.map_comp,
+    Iso.inv_hom_id_assoc, Functor.map_comp]
+  exact congrArg (_ ≫ ·) ((Rep.coinvariantsMk k G).naturality_assoc (δ n) _)
+
+/-- The columns of the bicomplex computing group hyperhomology, as inhomogeneous chains. -/
+private def columnIso (p : ℕ) :
+    C.groupHyperhomologyBicomplex.X p ≅ inhomogeneousChains (M p) :=
+  C.groupHyperhomologyBicomplexXIso p ≪≫
+    (Rep.barComplex k G).coinvariantsTensorFunctor.mapIso (e p) ≪≫
+      (inhomogeneousChainsIso (M p)).symm
+
+include hδ in
+/-- The horizontal differential of the bicomplex is induced by `δ` on inhomogeneous chains. -/
+private lemma d_comp_columnIso_hom (p : ℕ) :
+    C.groupHyperhomologyBicomplex.d (p + 1) p ≫ (C.columnIso e p).hom =
+      (C.columnIso e (p + 1)).hom ≫ chainsMap (MonoidHom.id G) (δ p) := by
+  have h : C.d (p + 1) p ≫ (e p).hom = (e (p + 1)).hom ≫ δ p := by simp [hδ]
+  have hc (p : ℕ) : (C.columnIso e p).hom = (C.groupHyperhomologyBicomplexXIso p).hom ≫
+      (Rep.barComplex k G).coinvariantsTensorFunctor.map (e p).hom ≫
+        (inhomogeneousChainsIso (M p)).inv := by simp [columnIso]
+  -- Move `δ` through `inhomogeneousChainsIso`, then compare the two maps of coefficients by `h`.
+  rw [hc, hc, Category.assoc, Category.assoc,
+    ← MonoidHom.barCoinvariantsMap_inhomogeneousChainsIso_inv,
+    MonoidHom.barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map, ← Functor.map_comp_assoc, ← h,
+    Functor.map_comp_assoc, groupHyperhomologyBicomplex_d]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- The augmentation of the row `0` is the projection to the coinvariants on inhomogeneous
+`0`-chains. -/
+private lemma columnIso_inv_f_comp_groupHyperhomologyRowAugmentation (p : ℕ) :
+    (C.columnIso e p).inv.f 0 ≫ C.groupHyperhomologyRowAugmentation.f p =
+      C.zeroChainsToCoinvariants e p := by
+  simp only [zeroChainsToCoinvariants, columnIso, Iso.trans_inv, Functor.mapIso_inv, Iso.symm_inv,
+    comp_f, Category.assoc, groupHyperhomologyRowAugmentation_f, inv_hom_id_f_assoc]
+  rw [Rep.coinvariantsTensorFunctor_map_f_zero_comp_barCoinvariantsAugmentation,
+    ← Rep.inhomogeneousChainsIso_hom_f_zero_comp_barCoinvariantsAugmentation_assoc]
+
+/-- The augmentation of the row `0` by the complex of coinvariants is exact in every column: an
+element of bidegree `(p, 0)` goes to zero in the coinvariants of `C_p` if and only if it is a
+vertical boundary. -/
+lemma exact_d_groupHyperhomologyRowAugmentation (p : ℕ) :
+    Function.Exact ((C.groupHyperhomologyBicomplex.X p).d 1 0).hom
+      (C.groupHyperhomologyRowAugmentation.f p).hom := by
+  let i := C.columnIso (fun p ↦ Iso.refl (C.X p)) p
+  have h : i.hom.f 0 ≫ C.zeroChainsToCoinvariants (fun p ↦ Iso.refl (C.X p)) p =
+      C.groupHyperhomologyRowAugmentation.f p := by
+    rw [← columnIso_inv_f_comp_groupHyperhomologyRowAugmentation, hom_inv_id_f_assoc]
+  refine (Function.Exact.iff_of_ladder_linearEquiv
+    (e₁ := ((eval _ _ 1).mapIso i).toLinearEquiv) (e₂ := ((eval _ _ 0).mapIso i).toLinearEquiv)
+    (e₃ := LinearEquiv.refl k _) (g₂₃ := (C.zeroChainsToCoinvariants _ p).hom)
+    (congrArg ModuleCat.Hom.hom (i.hom.comm 1 0))
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom h x)).1
+      (C.exact_d_zeroChainsToCoinvariants _ p)
+
+/-- The augmentation of the row `0` by the complex of coinvariants is onto. -/
+lemma groupHyperhomologyRowAugmentation_f_surjective (p : ℕ) :
+    Function.Surjective (C.groupHyperhomologyRowAugmentation.f p).hom := by
+  have h := C.zeroChainsToCoinvariants_surjective (fun p ↦ Iso.refl (C.X p)) p
+  rw [← columnIso_inv_f_comp_groupHyperhomologyRowAugmentation, ModuleCat.hom_comp,
+    LinearMap.coe_comp] at h
+  exact h.of_comp
+
+include hδ in
+/-- **The image of the map to coinvariants, through zigzags.** Let the terms of `C` be identified
+with representations `M p` by isomorphisms `e p`, under which the differential of `C` becomes `δ`. A
+class of `H_(n+1)(C_G)` comes from the group hyperhomology `H_(n+1)(G; C)` if and only if it is the
+class of `c (n + 1) 0` for a family of inhomogeneous chains `c p q ∈ C_q(G, M p)` such that `δ`
+sends `c (p + 1) q` to the bar differential of `c p (q + 1)` whenever `p + q = n`. -/
+theorem mem_range_groupHyperhomologyToCoinvariants_iff (n : ℕ)
+    (x : (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).homology (n + 1)) :
+    x ∈ LinearMap.range (C.groupHyperhomologyToCoinvariants (n + 1)).hom ↔
+      ∃ (c : ∀ p q, (inhomogeneousChains (M p)).X q)
+        (z : LinearMap.ker
+          ((((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).d (n + 1) n).hom),
+        (∀ p q, p + q = n → ((chainsMap (MonoidHom.id G) (δ p)).f q).hom (c (p + 1) q) =
+          ((inhomogeneousChains (M p)).d (q + 1) q).hom (c p (q + 1))) ∧
+        (C.zeroChainsToCoinvariants e (n + 1)).hom (c (n + 1) 0) =
+          (z : (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).X (n + 1)) ∧
+        moduleCatKerHomologyClass _ (by simp) z = x := by
+  rw [groupHyperhomologyToCoinvariants_def,
+    HomologicalComplex₂.mem_range_homologyMap_totalRowAugmentation_iff]
+  constructor
+  · rintro ⟨c, z, hc, hz, hx⟩
+    refine ⟨fun p q ↦ ((C.columnIso e p).hom.f q).hom (c p q), z, fun p q h ↦ ?_, ?_, hx⟩
+    · have h₁ := congrArg (fun f ↦ (f.f q).hom (c (p + 1) q)) (C.d_comp_columnIso_hom e δ hδ p)
+      have h₂ := congrArg (fun f ↦ f.hom (c p (q + 1))) ((C.columnIso e p).hom.comm (q + 1) q)
+      simp only [comp_f, ModuleCat.hom_comp, LinearMap.comp_apply] at h₁ h₂
+      rw [← h₁, hc p q h, h₂]
+    · rw [← hz, ← columnIso_inv_f_comp_groupHyperhomologyRowAugmentation, ← LinearMap.comp_apply,
+        ← ModuleCat.hom_comp, hom_inv_id_f_assoc]
+  · rintro ⟨c, z, hc, hz, hx⟩
+    refine ⟨fun p q ↦ ((C.columnIso e p).inv.f q).hom (c p q), z, fun p q h' ↦ ?_, ?_, hx⟩
+    · have h := (C.columnIso e (p + 1)).inv ≫= C.d_comp_columnIso_hom e δ hδ p =≫
+        (C.columnIso e p).inv
+      simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, Iso.inv_hom_id_assoc] at h
+      have h₁ := congrArg (fun f ↦ (f.f q).hom (c (p + 1) q)) h
+      have h₂ := congrArg (fun f ↦ f.hom (c p (q + 1))) ((C.columnIso e p).inv.comm (q + 1) q)
+      simp only [comp_f, ModuleCat.hom_comp, LinearMap.comp_apply] at h₁ h₂
+      rw [h₁, hc p q h', h₂]
+    · rw [← hz, ← columnIso_inv_f_comp_groupHyperhomologyRowAugmentation,
+        ModuleCat.hom_comp, LinearMap.comp_apply]
+
+end Zigzag
 
 end HomologicalComplex
 

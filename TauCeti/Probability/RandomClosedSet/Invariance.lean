@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import Mathlib.Dynamics.Ergodic.Conservative
 import TauCeti.Analysis.Convex.Recession.Basic
 import TauCeti.Probability.RandomClosedSet.Operations
+import TauCeti.Topology.Algebra.Closeds
 
 /-!
 # Stationary and isotropic random closed sets
@@ -48,6 +49,10 @@ Every finite-dimensional space is both.
 * `TauCeti.RandomClosedSet.isStationary_iff_capacity`,
   `TauCeti.RandomClosedSet.isIsotropic_iff_capacity`: stationarity and isotropy in terms of the
   capacity functional.
+* `TauCeti.RandomClosedSet.IsStationary.ae_notMem`: in a locally compact, second-countable
+  topological group with measurable open sets, a stationary random closed set that is almost surely
+  null for a nonzero s-finite measure, under an s-finite base measure, misses every fixed point
+  almost surely.
 * `TauCeti.RandomClosedSet.IsStationary.ae_eq_empty_or_asymptoticCone_eq_univ`: a stationary random
   closed set is almost surely empty or has every vector as an asymptotic direction.
 * `TauCeti.RandomClosedSet.IsStationary.ae_eq_empty_or_eq_univ_of_convex`: a stationary random
@@ -144,11 +149,39 @@ theorem isStationary_iff_capacity [IsFiniteMeasure P] (hZ : AEMeasurable Z P) :
     IsStationary P Z ↔
       ∀ (x : E) (C : Set E), IsCompact C → capacity P Z ((· + x) '' C) = capacity P Z C := by
   refine forall_congr' fun x ↦ ?_
-  have hx : (fun ω ↦ (Z ω).preimage (continuous_sub_right x)) =
-      fun ω ↦ (Z ω).preimage (Homeomorph.addRight x).symm.continuous := by
-    ext ω y
-    simp [sub_eq_add_neg, Homeomorph.addRight_symm]
-  rw [hx, map_preimage_symm_eq_map_iff_capacity hZ, Homeomorph.coe_addRight]
+  simp_rw [Closeds.preimage_sub_right_eq_preimage_addRight_symm]
+  rw [map_preimage_symm_eq_map_iff_capacity hZ, Homeomorph.coe_addRight]
+
+/-- **An almost surely null stationary random closed set misses every fixed point almost surely.**
+Let `Z` be a stationary random closed set in a locally compact, second-countable topological group
+with measurable open sets, under an s-finite measure `P`, and let `μ` be a nonzero s-finite measure
+on the group, for instance a Haar measure. If `Z` is almost surely `μ`-null, then each point `x`
+lies outside `Z` almost surely. -/
+theorem IsStationary.ae_notMem [LocallyCompactSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [SFinite P] (hs : IsStationary P Z)
+    (hZ : AEMeasurable Z P) (μ : Measure E) [SFinite μ] [NeZero μ]
+    (hμ : ∀ᵐ ω ∂P, μ (Z ω : Set E) = 0) (x : E) : ∀ᵐ ω ∂P, x ∉ Z ω := by
+  have hmem := measurableSet_fell_setOfPred_mem (X := E)
+  have hsec (y : E) : MeasurableSet {F : Closeds E | y ∈ F} := measurable_prodMk_left hmem
+  -- By stationarity, the probability that `Z` contains `y` is the same for every `y`.
+  have hinv (y : E) : P.map Z {F | y ∈ F} = P.map Z {F | (0 : E) ∈ F} := by
+    rw [← ((isStationary_iff_measurePreserving hZ).1 hs (-y)).measure_preimage
+      (hsec 0).nullMeasurableSet]
+    congr 1
+    ext F
+    simp [← SetLike.mem_coe, Closeds.coe_preimage]
+  -- Integrated over `y`, it gives the mean `μ`-measure of `Z`, which vanishes.
+  have hint : ∫⁻ y, P.map Z {F | y ∈ F} ∂μ = 0 := by
+    calc ∫⁻ y, P.map Z {F | y ∈ F} ∂μ
+        = μ.prod (P.map Z) {p : E × Closeds E | p.1 ∈ (p.2 : Set E)} :=
+          (Measure.prod_apply hmem).symm
+      _ = ∫⁻ F, μ (F : Set E) ∂P.map Z := Measure.prod_apply_symm hmem
+      _ = ∫⁻ ω, μ (Z ω : Set E) ∂P :=
+          lintegral_map' (measurable_measure_prodMk_right hmem).aemeasurable hZ
+      _ = 0 := lintegral_eq_zero_of_ae_eq_zero hμ
+  simp_rw [hinv, lintegral_const] at hint
+  have h0 := (mul_eq_zero.1 hint).resolve_right (Measure.measure_univ_ne_zero.2 (NeZero.ne μ))
+  exact ae_of_ae_map hZ (measure_eq_zero_iff_ae_notMem.1 ((hinv x).trans h0))
 
 end Group
 

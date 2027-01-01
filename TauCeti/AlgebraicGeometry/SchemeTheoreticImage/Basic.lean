@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
@@ -38,6 +39,9 @@ factorization is surjective on points.
   the scheme-theoretic images of `f` and `g` when `f ≫ i` and `g` have the same kernel.
 * `AlgebraicGeometry.Scheme.Hom.imageCompIso`: a closed immersion `i` carries the
   scheme-theoretic image of `f` isomorphically onto the scheme-theoretic image of `f ≫ i`.
+* `AlgebraicGeometry.Scheme.Hom.isProper_toImage` and
+  `AlgebraicGeometry.Scheme.Hom.isFinite_toImage`: the factorization of a proper or finite morphism
+  through its scheme-theoretic image is again proper or finite.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
   scheme-theoretically dominant morphism from an integral scheme is integral.
 * `AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced`: a scheme-theoretically
@@ -46,6 +50,11 @@ factorization is surjective on points.
   the image is the image of the generic point.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_imageι_comp`: if `f ≫ p` is dominant, so is the
   restriction of `p` to the scheme-theoretic image of `f`.
+* `AlgebraicGeometry.Scheme.Hom.stalkMap_toImage_surjective`: at a point where the map of local
+  rings of a morphism is surjective, so is that of the morphism from the source to the
+  scheme-theoretic image.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage_of_surjective`: if moreover the source is
+  integral, the latter is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
   instance a preimmersion, from an integral scheme induces isomorphisms of local rings onto its
   scheme-theoretic image.
@@ -211,6 +220,16 @@ instance isIntegral_image [IsIntegral X] : IsIntegral f.image := by
   rw [TopologicalSpace.Closeds.coe_closure, ← Set.image_univ]
   exact ((IrreducibleSpace.isIrreducible_univ X).image f f.continuous.continuousOn).closure
 
+/-- The factorization of a proper morphism through its scheme-theoretic image is proper. -/
+instance isProper_toImage [IsProper f] : IsProper f.toImage :=
+  have : IsProper (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  .of_comp f.toImage f.imageι
+
+/-- The factorization of a finite morphism through its scheme-theoretic image is finite. -/
+instance isFinite_toImage [IsFinite f] : IsFinite f.toImage :=
+  have : IsFinite (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  .of_comp f.toImage f.imageι
+
 /-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
 theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]
     [IsSchemeTheoreticallyDominant f] : IsIntegral Y :=
@@ -256,15 +275,29 @@ theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isR
   rw [← f.toImage_imageι]
   infer_instance
 
+/-- If the map of local rings of a morphism `f` at a point `x` is surjective, then so is the map of
+local rings at `x` of the morphism from the source to the scheme-theoretic image of `f`. -/
+theorem stalkMap_toImage_surjective {x : X} (h : Function.Surjective (f.stalkMap x)) :
+    Function.Surjective (f.toImage.stalkMap x) := by
+  have h₁ : Function.Surjective ((f.toImage ≫ f.imageι).stalkMap x) := by rwa [toImage_imageι]
+  have h₂ : Function.Surjective (f.imageι.stalkMap (f.toImage x) ≫ f.toImage.stalkMap x) := by
+    rwa [← Scheme.Hom.stalkMap_comp]
+  rw [ConcreteCategory.coe_comp] at h₂
+  exact h₂.of_comp
+
+/-- If the map of local rings of a morphism `f` from an integral scheme at a point `x` is
+surjective, then the morphism from the source to the scheme-theoretic image of `f` induces an
+isomorphism of local rings at `x`. -/
+theorem isIso_stalkMap_toImage_of_surjective [IsIntegral X] {x : X}
+    (h : Function.Surjective (f.stalkMap x)) : IsIso (f.toImage.stalkMap x) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr
+    ⟨f.toImage.stalkMap_injective_of_isDominant x, f.stalkMap_toImage_surjective h⟩
+
 /-- A morphism surjective on stalks (for instance a preimmersion) from an integral scheme induces
 isomorphisms of local rings onto its scheme-theoretic image. -/
 instance isIso_stalkMap_toImage [SurjectiveOnStalks f] [IsIntegral X] (x : X) :
-    IsIso (f.toImage.stalkMap x) := by
-  have : SurjectiveOnStalks (f.toImage ≫ f.imageι) := by
-    rw [toImage_imageι]
-    infer_instance
-  have : SurjectiveOnStalks f.toImage := .of_comp _ f.imageι
-  exact f.toImage.isIso_stalkMap_of_isDominant x
+    IsIso (f.toImage.stalkMap x) :=
+  f.isIso_stalkMap_toImage_of_surjective (f.stalkMap_surjective x)
 
 variable [QuasiCompact f]
 

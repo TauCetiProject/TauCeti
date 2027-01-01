@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative
 public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Stalks.Support
 import Mathlib.Algebra.Category.Grp.FilteredColimits
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Sheaf cohomology with closed supports
@@ -88,14 +89,21 @@ over `W'` supported in `S` glues with zero on `W ∖ S` to a unique section over
   `S ∩ W ⊆ W'`;
 * `CategoryTheory.Sheaf.supportedHRestrictEquiv`: the restriction isomorphism when the
   adjacent cohomology groups supported in `Z` vanish.
+* `CategoryTheory.Sheaf.supportedHPresheafMap`: enlargement of support on abelian presheaves,
+  compatible with Yoneda postcomposition and forgetting support.
 * `CategoryTheory.Sheaf.supportedHMap` and `CategoryTheory.Sheaf.supportedHδ`: for `Z ≤ S`, the map
   `H_Zⁿ(W, F) ⟶ H_Sⁿ(W, F)` and the connecting map `H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F)` of the long
   exact sequence of supports, whose exactness is
   `CategoryTheory.Sheaf.exact_supportedHMap_supportedHRestrict`,
   `CategoryTheory.Sheaf.exact_supportedHRestrict_supportedHδ` and
   `CategoryTheory.Sheaf.exact_supportedHδ_supportedHMap`.
+* `CategoryTheory.Sheaf.subsingleton_supportedH_of_finite_filtration`: vanishing on the layers
+  and at the endpoint implies vanishing for each stage of a finite closed filtration.
 
 ## References
+
+* S. Bloch and A. Ogus, *Gersten’s conjecture and the homology of schemes*, Lemma (2.1.2).
+* [Finite filtration vanishing](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Support/FiniteFiltrationVanishing.lean).
 
 * A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, §1.
 * R. Hartshorne, *Algebraic Geometry*, Exercises III.2.3–2.4.
@@ -341,6 +349,8 @@ lemma supportedHExcisionEquiv_apply (S : Closeds X) {W' W : Opens X} (h : W' ≤
 
 section supportSequence
 
+open Abelian
+
 variable {Z S : Closeds X}
 
 /-- For closed subsets `Z ≤ S`, the map `H_Zⁿ(W, F) ⟶ H_Sⁿ(W, F)` enlarging the support, induced
@@ -349,6 +359,31 @@ noncomputable def supportedHMap (hZS : Z ≤ S) (W : Opens X) (n : ℕ) :
     F.supportedH Z W n →+ F.supportedH S W n :=
   RelativeExt.map (freeYonedaSheafFunctor _) F (Z.complInclusion W) (S.complInclusion W)
     (homOfLE (inf_le_inf_left W ((Closeds.complOrderIso X).monotone hZS))) (𝟙 W) rfl n
+
+/-- Enlargement of support commutes with the Yoneda product in the coefficients. -/
+lemma supportedHMap_comp
+    {G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
+    (hZS : Z ≤ S) (W : Opens X) {m n k : ℕ} (x : F.supportedH Z W m)
+    (α : Ext F G n) (hk : m + n = k) :
+    G.supportedHMap hZS W k (x.comp α hk) = (F.supportedHMap hZS W m x).comp α hk :=
+  RelativeExt.map_comp (freeYonedaSheafFunctor _) F _ _ _ _ _ x α hk
+
+/-- The map enlarging support is induced by the inclusion of the corresponding pairs. -/
+lemma supportedHMap_apply (hZS : Z ≤ S) (W : Opens X) {n : ℕ} (x : F.supportedH Z W n) :
+    F.supportedHMap hZS W n x =
+      RelativeExt.map (freeYonedaSheafFunctor _) F (Z.complInclusion W) (S.complInclusion W)
+        (homOfLE (inf_le_inf_left W ((Closeds.complOrderIso X).monotone hZS))) (𝟙 W) rfl n x :=
+  (rfl)
+
+/-- Enlarging support and then forgetting it gives the original ordinary cohomology class. -/
+@[simp]
+lemma toH'_supportedHMap (hZS : Z ≤ S) (W : Opens X) {n : ℕ} (x : F.supportedH Z W n) :
+    relativeH'.toH' F (S.complInclusion W) n (F.supportedHMap hZS W n x) =
+      relativeH'.toH' F (Z.complInclusion W) n x := by
+  simpa only [supportedHMap_apply, CategoryTheory.Functor.map_id, op_id,
+    AddCommGrpCat.id_apply] using
+    (relativeH'.toH'_map F (Z.complInclusion W) (S.complInclusion W)
+      (homOfLE (inf_le_inf_left W ((Closeds.complOrderIso X).monotone hZS))) (𝟙 W) rfl x)
 
 @[simp]
 lemma supportedHMap_self (Z : Closeds X) (W : Opens X) {n : ℕ} (x : F.supportedH Z W n) :
@@ -372,6 +407,44 @@ lemma supportedHRestrict_supportedHMap (hZS : Z ≤ S) {W' W : Opens X} (h : W' 
   -- both sides are induced by morphisms of pairs from `(W', W' ∖ S)` to `(W, W ∖ Z)`, which
   -- agree because `Opens X` is a thin category
   rfl
+
+/-- For closed subsets `Z ≤ S`, enlargement of support defines a morphism of presheaves
+`H_Zⁿ(-, G) ⟶ H_Sⁿ(-, G)` of abelian groups. -/
+noncomputable def supportedHPresheafMap
+    (G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
+    {Z S : Closeds X} (hZS : Z ≤ S) (n : ℕ) :
+    G.supportedHPresheaf Z n ⟶ G.supportedHPresheaf S n where
+  app W := AddCommGrpCat.ofHom (G.supportedHMap hZS W.unop n)
+  naturality W W' h := by
+    ext x
+    exact (G.supportedHRestrict_supportedHMap hZS (leOfHom h.unop) x).symm
+
+/-- The component of the presheaf map is enlargement on cohomology. -/
+@[simp]
+lemma supportedHPresheafMap_app_apply
+    (G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
+    {Z S : Closeds X} (hZS : Z ≤ S) (n : ℕ) (W : (Opens X)ᵒᵖ)
+    (x : G.supportedH Z W.unop n) :
+    (G.supportedHPresheafMap hZS n).app W x = G.supportedHMap hZS W.unop n x :=
+  (rfl)
+
+/-- Enlarging support to itself is the identity on the presheaf. -/
+@[simp]
+lemma supportedHPresheafMap_refl
+    (G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}) (Z : Closeds X) (n : ℕ) :
+    G.supportedHPresheafMap (le_refl Z) n = 𝟙 _ := by
+  ext W x
+  exact G.supportedHMap_self Z W.unop x
+
+/-- Successive enlargements of support compose. -/
+@[reassoc (attr := simp)]
+lemma supportedHPresheafMap_comp
+    (G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
+    {Z S T : Closeds X} (hZS : Z ≤ S) (hST : S ≤ T) (n : ℕ) :
+    G.supportedHPresheafMap hZS n ≫ G.supportedHPresheafMap hST n =
+      G.supportedHPresheafMap (hZS.trans hST) n := by
+  ext W x
+  exact G.supportedHMap_supportedHMap hZS hST W.unop x
 
 /-- Under `supportedHZeroEquiv`, enlarging the support in degree zero is the inclusion of
 `Γ_Z(W, F)` in `Γ_S(W, F)`. -/
@@ -500,6 +573,30 @@ lemma supportedHRestrictEquiv_apply (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
     F.supportedHRestrictEquiv hZS W n x = F.supportedHRestrict S inf_le_left n x :=
   (rfl)
 
+/-- Vanishing for the smaller support and on its complement implies vanishing for the larger
+support. -/
+theorem subsingleton_supportedH_of_le (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)]
+    [Subsingleton (F.supportedH S (W ⊓ Z.compl) n)] :
+    Subsingleton (F.supportedH S W n) :=
+  TauCeti.subsingleton_of_exact (F.exact_supportedHMap_supportedHRestrict hZS W n)
+
+/-- Let S 0 ≥ ⋯ ≥ S N be a finite decreasing filtration by closed subsets. If the supported
+cohomology in degree n vanishes at the endpoint and on every successive open layer, it vanishes
+with each support S k on W for k ≤ N. Compare Bloch–Ogus, Lemma (2.1.2). -/
+theorem subsingleton_supportedH_of_finite_filtration
+    (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k)
+    (W : Opens X) (n : ℕ) (hN : Subsingleton (F.supportedH (S N) W n))
+    (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n))
+    (k : ℕ) (hk : k ≤ N) : Subsingleton (F.supportedH (S k) W n) := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact hN
+  | of_succ k hk ih =>
+      have : Subsingleton (F.supportedH (S (k + 1)) W n) := ih
+      have : Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) := hlayer k hk
+      exact F.subsingleton_supportedH_of_le (hS k hk) W n
+
+
 end supportSequence
 
 end Sheaf
@@ -578,6 +675,16 @@ lemma supportedHPresheafPostcomp_app_apply {F G : Sheaf (Opens.grothendieckTopol
     (x : F.supportedH S W.unop m) :
     (supportedHPresheafPostcomp S α hk).app W x = x.comp α hk :=
   (rfl)
+
+/-- Enlargement of support commutes with the Yoneda product in the coefficients. -/
+@[reassoc]
+lemma supportedHPresheafMap_supportedHPresheafPostcomp
+    {F G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
+    {Z : Closeds X} (hZS : Z ≤ S) {m n k : ℕ} (α : Ext F G n) (hk : m + n = k) :
+    F.supportedHPresheafMap hZS m ≫ supportedHPresheafPostcomp S α hk =
+      supportedHPresheafPostcomp Z α hk ≫ G.supportedHPresheafMap hZS k := by
+  ext W x
+  exact (F.supportedHMap_comp hZS W.unop x α hk).symm
 
 /-- The Yoneda product with the identity class `Ext.mk₀ (𝟙 F)` is the identity of
 `H_Sⁿ(-, F)`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Topology.MetricSpace.PiNat
+public import TauCeti.MeasureTheory.MeasurableSpace.List
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Constructions.PiNat
@@ -121,6 +122,11 @@ theorem take_rayAddress (r : ℕ → ℕ) (h : m ≤ n) : (rayAddress r n).take 
 theorem rayAddress_eq_rayAddress_iff : rayAddress r n = rayAddress s n ↔ ∀ i < n, r i = s i := by
   simp only [rayAddress, List.ofFn_inj, funext_iff, Nat.add_right_cancel_iff, Fin.forall_iff]
 
+/-- The address of generation `n` along a ray depends measurably on the ray. -/
+@[fun_prop]
+theorem measurable_rayAddress (n : ℕ) : Measurable fun r : ℕ → ℕ ↦ rayAddress r n :=
+  measurable_list_ofFn.comp (by fun_prop)
+
 /-! ### Cylinders of rays -/
 
 /-- The rays through the address `u`. This is empty exactly when `u` contains the letter zero. -/
@@ -210,13 +216,8 @@ theorem prefix_of_mem_rayCylinder (hu : r ∈ rayCylinder u) (hv : r ∈ rayCyli
   rw [List.prefix_iff_eq_take, ← hv, take_rayAddress r h]
   exact hu.symm
 
-theorem measurableSet_rayCylinder (u : List ℕ) : MeasurableSet (rayCylinder u) := by
-  have : rayCylinder u = ⋂ (i : ℕ) (hi : i < u.length), (fun r : ℕ → ℕ ↦ r i + 1) ⁻¹' {u[i]} := by
-    ext r
-    simp [mem_rayCylinder_iff_getElem]
-  rw [this]
-  exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun _ ↦
-    ((measurable_pi_apply i).add_const 1) (measurableSet_singleton _)
+theorem measurableSet_rayCylinder (u : List ℕ) : MeasurableSet (rayCylinder u) :=
+  measurable_rayAddress u.length (measurableSet_singleton u)
 
 /-- The ray cylinders are closed under nonempty intersection: two cylinders that meet are nested,
 so their intersection is the cylinder of the longer address. -/

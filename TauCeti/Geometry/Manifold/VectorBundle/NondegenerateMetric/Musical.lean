@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Topology.Algebra.Module.BilinearForm.Trace
 
 /-!
 # Strong nondegenerate metrics and the regularity of their musical isomorphisms
@@ -51,6 +53,9 @@ For a Riemannian metric, the corresponding statement for the Riesz dual is
   space, the inverse of `g x` is the sharp map.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffWithinAt_sharp` and its variants: with a
   finite-dimensional model space, the sharp of a `C^n` covector field is a `C^n` vector field.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffWithinAt_traceOf` and its variants: with a
+  finite-dimensional model space, the trace of a `C^n` field of bilinear forms is a `C^n` function,
+  for `n ≤ k`.
 
 ## References
 
@@ -292,6 +297,56 @@ theorem contMDiff_sharp (hn : n ≤ k)
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y (Φ y))) :
     ContMDiff I (I.prod 𝓘(ℝ, E)) n (fun y ↦ TotalSpace.mk' E y (g.sharp y (Φ y))) :=
   fun x ↦ g.contMDiffAt_sharp hn (hΦ x)
+
+variable {b : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ}
+
+/-- The trace with respect to a `C^k` nondegenerate metric of a `C^n` field of bilinear forms is
+`C^n` for `n ≤ k`.
+
+We give here a version of this statement within a set at a point. -/
+theorem contMDiffWithinAt_traceOf (hn : n ≤ k)
+    (hb : ContMDiffWithinAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (b y)) s x) :
+    ContMDiffWithinAt I 𝓘(ℝ) n
+      (fun y ↦ (g y).toBilinForm.traceOf (g.nondegenerate y) (b y).toBilinForm) s x := by
+  simp only [← ContinuousLinearMap.traceCLM_inverse_comp_eq_traceOf, traceCLM_apply]
+  exact ((g.isStrong.contMDiff_inverse.of_le hn).contMDiffAt.contMDiffWithinAt
+    |>.clm_bundle_comp hb).trace_clm_bundle
+
+/-- The trace with respect to a `C^k` nondegenerate metric of a `C^n` field of bilinear forms is
+`C^n` for `n ≤ k`.
+
+We give here a version of this statement at a point. -/
+theorem contMDiffAt_traceOf (hn : n ≤ k)
+    (hb : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (b y)) x) :
+    ContMDiffAt I 𝓘(ℝ) n
+      (fun y ↦ (g y).toBilinForm.traceOf (g.nondegenerate y) (b y).toBilinForm) x :=
+  g.contMDiffWithinAt_traceOf hn hb
+
+/-- The trace with respect to a `C^k` nondegenerate metric of a `C^n` field of bilinear forms is
+`C^n` for `n ≤ k`.
+
+We give here a version of this statement on a set. -/
+theorem contMDiffOn_traceOf (hn : n ≤ k)
+    (hb : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (b y)) s) :
+    ContMDiffOn I 𝓘(ℝ) n
+      (fun y ↦ (g y).toBilinForm.traceOf (g.nondegenerate y) (b y).toBilinForm) s :=
+  fun x hx ↦ g.contMDiffWithinAt_traceOf hn (hb x hx)
+
+/-- The trace with respect to a `C^k` nondegenerate metric of a `C^n` field of bilinear forms is
+`C^n` for `n ≤ k`. -/
+theorem contMDiff_traceOf (hn : n ≤ k)
+    (hb : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (b y))) :
+    ContMDiff I 𝓘(ℝ) n
+      (fun y ↦ (g y).toBilinForm.traceOf (g.nondegenerate y) (b y).toBilinForm) :=
+  fun x ↦ g.contMDiffAt_traceOf hn (hb x)
 
 end FiniteDimensional
 

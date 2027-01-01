@@ -29,7 +29,9 @@ puncture the extension has the derivative of `u` (`TauCeti.fderiv_update_of_ne`)
 at a point `a` of the real axis for a map on the punctured closed upper half-disc, differentiable
 within the closed upper half-plane: this is the case where `s` is that half-plane, so the
 half-circles about `a` replace the circles, and the radius is the one along the real axis
-(`TauCeti.exists_continuousOn_update_inter_of_integrableOn_radial_deriv_of_tendsto`).
+(`TauCeti.exists_continuousOn_update_inter_of_integrableOn_radial_deriv_of_tendsto`). The limit lies
+in every closed set into which `u` maps the real axis near `a`
+(`TauCeti.mem_of_tendsto_nhdsWithin_setOf_im_nonneg_diff_singleton`).
 
 The finite radial length itself follows from a power bound `‖du(z)‖ ≤ C ‖z - a‖ ^ (β - 1)` with
 `β > 0` on the derivative within a set containing the radius
@@ -198,6 +200,23 @@ theorem integrableOn_deriv_radial_of_norm_fderivWithin_le_rpow
     ‖fderivWithin ℝ u s (a + t • v) v‖ ≤ ‖fderivWithin ℝ u s (a + t • v)‖ := by
       simpa only [hv, mul_one] using (fderivWithin ℝ u s (a + t • v)).le_opNorm v
     _ ≤ C * t ^ (β - 1) := by simpa only [hnorm t ht.1] using hC _ (hmem t ht)
+
+/-- **The limit at a boundary puncture satisfies the boundary condition.** Let `a` be a point of the
+real axis and let `u` tend to `q` as `z → a` within the closed upper half-plane. If `u` maps the
+real points of a punctured ball about `a` into a closed set `S`, then `q ∈ S`. -/
+theorem mem_of_tendsto_nhdsWithin_setOf_im_nonneg_diff_singleton {X : Type*} [TopologicalSpace X]
+    {u : ℂ → X} {a : ℂ} {R : ℝ} {S : Set X} {q : X} (ha : a.im = 0) (hR : 0 < R)
+    (hu : Tendsto u (𝓝[{z | 0 ≤ z.im} \ {a}] a) (𝓝 q)) (hS : IsClosed S)
+    (huS : ∀ z ∈ ball a R \ {a}, z.im = 0 → u z ∈ S) : q ∈ S := by
+  -- Approach `a` along the real radius `t ↦ a + t`.
+  have hray : Tendsto (fun t : ℝ ↦ a + (t : ℂ)) (𝓝[>] 0) (𝓝[{z | 0 ≤ z.im} \ {a}] a) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun t : ℝ ↦ a + (t : ℂ)).tendsto'
+      0 a (by simp)).mono_left nhdsWithin_le_nhds, ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    exact ⟨by simp [ha], by simpa using ht.out.ne'⟩
+  refine hS.mem_of_tendsto (hu.comp hray) ?_
+  filter_upwards [Ioo_mem_nhdsGT hR] with t ht
+  exact huS _ ⟨by simpa [abs_of_pos ht.1] using ht.2, by simpa using ht.1.ne'⟩ (by simp [ha])
 
 open Classical in
 /-- **Continuous extension across a boundary puncture.** Let `a` be a point of the real axis and

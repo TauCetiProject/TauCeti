@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.SingleHomology
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.Single.Projective
 
 /-!
 # Homology of morphisms into objects placed in one degree
@@ -17,6 +19,15 @@ complexes to an object `M` placed in degree `n`. The morphism `Hⁿ(K) ⟶ Hⁿ(
 induces on homology in the derived category is computed on cycles by `f` itself
 (`DerivedCategory.homologyπ_comp_homologyFunctor_map_single`). For instance, a morphism to a module
 in degree zero induces on `H⁰` the map sending the class of a cocycle `z` to `f z`.
+
+The identification of the cohomology of `M[-n]` in degree `n` with `M` used here,
+`DerivedCategory.singleFunctorCompHomologyFunctorIso`, is that of the single complex under
+`DerivedCategory.homologyFunctorFactors`
+(`DerivedCategory.singleFunctorCompHomologyFunctorIso_hom_app`).
+
+In the other direction, every morphism of the derived category from an object placed in degree `n`
+to a complex which vanishes in degrees `< n` is given by a chain map
+(`DerivedCategory.exists_singleFunctorIsoCompQ_hom_app_comp_Q_map_eq`).
 -/
 
 public section
@@ -26,6 +37,15 @@ open CategoryTheory
 namespace DerivedCategory
 
 variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
+
+/-- Mathlib's identification of the cohomology in degree `n` of `M` placed in degree `n` in the
+derived category with `M` is the identification `homologyFunctorFactors` of that cohomology with
+the cohomology of the single complex, followed by the identification of the latter with `M`. -/
+lemma singleFunctorCompHomologyFunctorIso_hom_app (n : ℤ) (M : C) :
+    (singleFunctorCompHomologyFunctorIso C n).hom.app M =
+      (homologyFunctorFactors C n).hom.app ((HomologicalComplex.single C (.up ℤ) n).obj M) ≫
+        (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) n M).hom := by
+  simp [singleFunctorCompHomologyFunctorIso]
 
 /-- On cycles, the morphism on homology in degree `n` induced, in the derived category, by a
 morphism of complexes `f : K ⟶ M[-n]` to an object `M` placed in degree `n` is `f` in degree `n`.
@@ -38,10 +58,6 @@ lemma homologyπ_comp_homologyFunctor_map_single {K : CochainComplex C ℤ} {M :
       (homologyFunctor C n).map (Q.map f ≫ (singleFunctorIsoCompQ C n).inv.app M) ≫
       (singleFunctorCompHomologyFunctorIso C n).hom.app M =
       K.iCycles n ≫ f.f n ≫ (HomologicalComplex.singleObjXSelf (.up ℤ) n M).hom := by
-  have h₁ : (singleFunctorCompHomologyFunctorIso C n).hom.app M =
-      (homologyFunctorFactors C n).hom.app ((HomologicalComplex.single C (.up ℤ) n).obj M) ≫
-        (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) n M).hom := by
-    simp [singleFunctorCompHomologyFunctorIso]
   have h₂ : Q.map f ≫ (singleFunctorIsoCompQ C n).inv.app M = Q.map f := by
     rw [singleFunctorIsoCompQ_inv_app]
     exact Category.comp_id _
@@ -50,9 +66,32 @@ lemma homologyπ_comp_homologyFunctor_map_single {K : CochainComplex C ℤ} {M :
     HomologicalComplex.homologyFunctor_obj] at h₃
   have h₄ := HomologicalComplex.homologyπ_singleObjHomologySelfIso_hom (.up ℤ) n M
   rw [HomologicalComplex.singleObjCyclesSelfIso_hom] at h₄
-  rw [h₁, h₂, ← reassoc_of% h₃, Iso.inv_hom_id_app_assoc,
-    HomologicalComplex.homologyπ_naturality_assoc]
+  rw [singleFunctorCompHomologyFunctorIso_hom_app, h₂, ← reassoc_of% h₃,
+    Iso.inv_hom_id_app_assoc, HomologicalComplex.homologyπ_naturality_assoc]
   exact (congrArg (HomologicalComplex.cyclesMap f n ≫ ·) h₄).trans
     (HomologicalComplex.cyclesMap_i_assoc ..)
+
+/-- **Morphisms from an object placed in the lowest degree are chain maps.** If a cochain complex
+`K` vanishes in degrees `< n`, every morphism of the derived category from an object `A` placed in
+degree `n` to `K` is given by a chain map: it is determined by the morphism `A ⟶ Hⁿ(K)` it induces,
+and `Hⁿ(K)` is the kernel of `Kⁿ ⟶ Kⁿ⁺¹`. -/
+theorem exists_singleFunctorIsoCompQ_hom_app_comp_Q_map_eq (K : CochainComplex C ℤ) {n : ℤ}
+    [K.IsStrictlyGE n] {A : C} (f : (singleFunctor C n).obj A ⟶ Q.obj K) :
+    ∃ c : (HomologicalComplex.single C (.up ℤ) n).obj A ⟶ K,
+      (singleFunctorIsoCompQ C n).hom.app A ≫ Q.map c = f := by
+  have : IsIso (K.homologyπ n) := K.isIso_homologyπ (n - 1) n (by simp)
+    ((K.isZero_of_isStrictlyGE n (n - 1)).eq_of_src _ _)
+  let e := (singleFunctorIsoCompQ C n).hom.app A
+  let η := homologyFunctorFactors C n
+  obtain ⟨c, hc⟩ := CochainComplex.exists_homologyMap_eq_comp_homologyπ (L := K) (n := n)
+    ((HomologicalComplex.singleObjHomologySelfIso _ n A).inv ≫ η.inv.app _ ≫
+      (homologyFunctor C n).map (inv e ≫ f) ≫ η.hom.app K ≫ inv (K.homologyπ n))
+  refine ⟨c, hom_ext_of_isLE_of_isGE (q := n) ?_⟩
+  suffices (homologyFunctor C n).map (Q.map c) = (homologyFunctor C n).map (inv e ≫ f) by
+    rw [Functor.map_comp, this, ← Functor.map_comp, IsIso.hom_inv_id_assoc]
+  rw [← cancel_mono (η.hom.app K)]
+  refine (homologyFunctorFactors_hom_naturality c n).trans ?_
+  rw [hc]
+  simp [η]
 
 end DerivedCategory

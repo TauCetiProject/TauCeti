@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 import TauCeti.Geometry.Lie.Evolution.Continuity
+import TauCeti.Topology.UniformSpace.HeineCantor
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 /-!
@@ -33,10 +34,11 @@ Outside the initial fibre the lift is constant, and away from loops the holonomy
 For matching fibres fix a `C²` lift `σ` through `p₀`, say the lift for one of the connections. The
 horizontal lift for `A x` is `σ t · E_x t`, where `E_x` is the right evolution of the curve
 `t ↦ -A x (σ' t)` in the Lie algebra
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). This
-curve depends continuously on `x`, uniformly on compact intervals, and hence so does its right
-evolution (`TauCeti.tendsto_rightEvolution`). The path is assumed `C³` so that `σ` can be chosen
-`C²`, which makes these curves `C¹`.
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). As
+`x` tends to `x₀`, these coefficient curves converge uniformly on each compact interval to the curve
+for `x₀`. For each fixed time `t`, this gives continuity of `x ↦ E_x t` at `x₀`
+(`Filter.Eventually.tendsto_rightEvolution`). The path is assumed `C³` so that `σ` can be chosen
+`C²`, which makes the coefficient curves `C¹`.
 
 ## Main results
 
@@ -115,17 +117,14 @@ private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsCon
     ((hAc (V u)).comp_of_eq (f := fun q : X × ℝ ↦ (q.1, V q.2)) (y := (x₀, V u))
       (continuous_fst.prodMk (hV.comp continuous_snd)).continuousAt rfl).neg
   refine ⟨σ, fun x t ↦ rightEvolution IG G (a x) s t, hσγ, fun t ↦
-    tendsto_rightEvolution (.of_forall ha) (ha x₀) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_),
+    Filter.Eventually.tendsto_rightEvolution (.of_forall fun x _ _ ↦ (ha x).contDiffAt)
+      (fun _ _ ↦ (ha x₀).contDiffAt)
+      (isCompact_uIcc.tendstoUniformlyOn_of_continuousAt (Φ := a) fun u _ ↦ hac u),
     fun x t ↦ ?_⟩
-  · -- By compactness, the coefficients converge uniformly between the times `s` and `t`.
-    refine isCompact_uIcc.eventually_forall_of_forall_eventually fun u _ ↦ ?_
-    have h₀ : ContinuousAt (fun q : X × ℝ ↦ a x₀ q.2) (x₀, u) :=
-      ((ha x₀).continuous.comp continuous_snd).continuousAt
-    exact (h₀.dist (hac u)).eventually_lt continuousAt_const (by simpa using hε)
-  · have h := (hA x).horizontalLift_op_smul_eq_op_rightEvolution_smul
-      (hσ.mdifferentiable (by norm_num)) hσγ (ha x) (fun _ ↦ rfl) s 1
-    rw [op_one, one_smul, show σ s = p₀ from horizontalLift_self _ _ _ _] at h
-    simpa using congrFun h t
+  have h := (hA x).horizontalLift_op_smul_eq_op_rightEvolution_smul
+    (hσ.mdifferentiable (by norm_num)) hσγ (ha x) (fun _ ↦ rfl) s 1
+  rw [op_one, one_smul, show σ s = p₀ from horizontalLift_self _ _ _ _] at h
+  simpa using congrFun h t
 
 /-- **Continuous dependence of transport.**
 Suppose the group model is complete and let `A x` be connection forms

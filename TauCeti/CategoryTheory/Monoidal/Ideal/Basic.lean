@@ -19,9 +19,11 @@ inclusion, and the intersection of a set of tensor ideals is a tensor ideal, so 
 complete lattice.
 
 The kernel `F.kerIdeal` of an additive lax monoidal functor `F` with epimorphic tensorators, out
-of a monoidal preadditive category, is a tensor ideal: the tensorator of `F` carries `F.map (W ◁ f)`
-to `F.obj W ◁ F.map f`, and whiskering by `W` sends zero to zero in the source. A strong monoidal
-functor has invertible, hence epimorphic, tensorators.
+of a monoidal preadditive category, is a tensor ideal. Indeed, the tensorator `μ` of `F` is natural,
+`(F.obj W ◁ F.map f) ≫ μ = μ ≫ F.map (W ◁ f)`, so `μ ≫ F.map (W ◁ f)` depends only on `F.map f`.
+If `F.map f = 0`, it is equal to `μ ≫ F.map (W ◁ 0)`, which is zero because whiskering by `W` sends
+zero to zero in the source; as `μ` is an epimorphism, `F.map (W ◁ f) = 0`. Whiskering on the right
+is similar. A strong monoidal functor has invertible, hence epimorphic, tensorators.
 
 ## Main definitions
 
@@ -35,6 +37,8 @@ functor has invertible, hence epimorphic, tensorators.
 
 * `TauCeti.MonoidalIdeal.eq_top_iff_id_tensorUnit_mem`: a tensor ideal is everything exactly when
   it contains the identity of the tensor unit.
+* `TauCeti.MonoidalIdeal.eq_zero_of_mem_hom_unit`: if every nonzero endomorphism of the tensor unit
+  is invertible, then a tensor ideal other than `⊤` contains none of them.
 -/
 
 public section
@@ -169,6 +173,17 @@ theorem eq_top_iff_id_tensorUnit_mem : I = ⊤ ↔ 𝟙 (𝟙_ C) ∈ I.hom (�
   have hf : f = (λ_ X).inv ≫ (𝟙 (𝟙_ C) ▷ X) ≫ (λ_ X).hom ≫ f := by simp
   rw [hf]
   exact I.comp_mem_left _ (I.comp_mem_right _ (I.whiskerRight_mem X h))
+
+variable {I} in
+/-- If every nonzero endomorphism of the tensor unit is invertible, then a tensor ideal other than
+`⊤` contains no nonzero endomorphism of the tensor unit. -/
+theorem eq_zero_of_mem_hom_unit (hC : ∀ a : 𝟙_ C ⟶ 𝟙_ C, a ≠ 0 → IsIso a) (hI : I ≠ ⊤)
+    {a : 𝟙_ C ⟶ 𝟙_ C} (ha : a ∈ I.hom (𝟙_ C) (𝟙_ C)) : a = 0 := by
+  by_contra h0
+  have := hC a h0
+  refine hI (eq_top_iff_id_tensorUnit_mem.2 ?_)
+  rw [← IsIso.hom_inv_id a]
+  exact I.comp_mem_right _ ha
 
 end MonoidalIdeal
 

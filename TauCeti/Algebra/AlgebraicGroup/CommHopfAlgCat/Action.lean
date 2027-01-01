@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 
 /-!
 # Monoid actions on commutative Hopf algebras from categorical endomorphisms
@@ -31,10 +32,14 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `TauCeti.CommHopfAlgCat.pointsAction_comp`: restriction of the action along a homomorphism.
 * `TauCeti.CommHopfAlgCat.pointsAction_congr`: elements that act in the same way on `H` act in the
   same way on points.
+* `TauCeti.CommHopfAlgCat.pointsAction_quotientLift_mk`: the action on points of a quotient group.
 * `TauCeti.CommHopfAlgCat.mapDomain_pointsAction`: naturality in the affine group.
 * `TauCeti.CommHopfAlgCat.map_eq_one_of_epi`: an element that acts trivially on an affine group acts
   trivially on its stable closed subgroups.
 * `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
+* `TauCeti.CommHopfAlgCat.pointsFunctorAction` and
+  `TauCeti.CommHopfAlgCat.map_pointsFunctorAction`: the action on the functor of points, and its
+  naturality.
 * `TauCeti.CommHopfAlgCat.finite_range_pointsAction`: the action on points factors through finitely
   many automorphisms if `ρ` does.
 -/
@@ -158,6 +163,15 @@ theorem pointsAction_congr {Θ' : Type*} [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' 
   ext x a
   simp [h]
 
+/-- If a normal subgroup `N` acts trivially on `H`, then the class of `γ` in the quotient by `N`
+acts on points as `γ` does. -/
+@[simp]
+theorem pointsAction_quotientLift_mk {Γ : Type w} [Group Γ] {ρ : Γ →* Aut H} (N : Subgroup Γ)
+    [N.Normal] (hN : N ≤ ρ.ker) (A : Type w') [CommRing A] [Algebra R A] (γ : Γ) :
+    pointsAction (QuotientGroup.lift N ρ hN) A γ = pointsAction ρ A γ := by
+  ext x h
+  simp
+
 /-- **Naturality in the group.** If a homomorphism of affine groups, given by `φ` on coordinate
 rings, intertwines the actions of `θ` and `θ'`, then so does its map on points. -/
 theorem mapDomain_pointsAction {H' : _root_.CommHopfAlgCat.{v} R} {Θ' : Type*} [Monoid Θ']
@@ -186,6 +200,28 @@ theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [A
     AlgHom.mapValue f (pointsAction ρ A θ x) = pointsAction ρ B θ (AlgHom.mapValue f x) := by
   ext h
   simp
+
+/-- The action of `Θ` on the functor of points. It is `pointsAction` for each algebra of values, as
+an action on the objects of the functor. For the function `fun A ↦ pointsAction ρ A` the two types
+agree only after unfolding the functor, so rewriting and instance search fail. The definition is
+exposed, so that the automorphisms agree by definition with those of `pointsAction`. -/
+@[expose] noncomputable def pointsFunctorAction (ρ : Θ →* Aut H) (A : CommAlgCat.{w'} R) :
+    Θ →* MulAut ((HopfAlgebra.pointsFunctor (R := R) (H := H)).obj A) :=
+  pointsAction ρ A
+
+/-- The automorphisms of the action on the functor of points are those of `pointsAction`. -/
+theorem pointsFunctorAction_apply (ρ : Θ →* Aut H) (A : CommAlgCat.{w'} R) (θ : Θ)
+    (x : WithConv (H →ₐ[R] A)) : pointsFunctorAction ρ A θ x = pointsAction ρ A θ x :=
+  (rfl)
+
+/-- The action on the functor of points is natural in the algebra of values. -/
+theorem map_pointsFunctorAction (ρ : Θ →* Aut H) ⦃A B : CommAlgCat.{w'} R⦄ (f : A ⟶ B) (θ : Θ)
+    (x : (HopfAlgebra.pointsFunctor (R := R) (H := H)).obj A) :
+    (HopfAlgebra.pointsFunctor (R := R) (H := H)).map f (pointsFunctorAction ρ A θ x) =
+      pointsFunctorAction ρ B θ ((HopfAlgebra.pointsFunctor (R := R) (H := H)).map f x) :=
+  (HopfAlgebra.pointsFunctor_map_eq_mapValue f _).trans <|
+    (mapValue_pointsAction ρ f.hom θ x).trans <|
+      congrArg (pointsFunctorAction ρ B θ) (HopfAlgebra.pointsFunctor_map_eq_mapValue f x).symm
 
 /-- If `Θ` acts on the coordinate ring through finitely many automorphisms, then it acts on the
 group of points through finitely many automorphisms. -/

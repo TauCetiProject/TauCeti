@@ -23,7 +23,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 -- Non-public: the order of `GL₂` over a finite field, and the number of units of a finite field,
 -- are used only inside the counting proofs, so downstream importers do not pay for them.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Charpoly
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 
 /-!
@@ -83,6 +83,8 @@ map onto the units under the determinant.
 * `TauCeti.GL2Borel.mem_ker_diag_iff`: the kernel of `TauCeti.GL2Borel.diag` is the unipotent
   radical, the image of `TauCeti.GL2Borel.unipotentHom`.
 * `TauCeti.GL2Borel.eq_torusHom_mul_unipotentHom`: the decomposition `B = T U`.
+* `TauCeti.diagGL_mul_upperRightHom_eq_scalar_mul`: `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar
+  `t₀` times `diag(1, t₁ / t₀) !![1, x; 0, 1]`.
 * `TauCeti.GL2Borel.det_diag`: the determinant of an element of `B` is the product of its two
   diagonal entries.
 * `TauCeti.GL2Borel.exists_det_sub_algebraMap_eq_zero`: a matrix with an upper-triangular conjugate
@@ -195,15 +197,9 @@ theorem mem_iff {g : GL (Fin 2) R} :
 characteristic polynomial lies in the upper-triangular subgroup. -/
 theorem conj_notMem_of_irreducible_charpoly {g : GL (Fin 2) R} (hg : Irreducible g.val.charpoly)
     (y : GL (Fin 2) R) : y * g * y⁻¹ ∉ GL2Borel R := by
-  intro hy
-  let A := (y * g * y⁻¹).val
-  have hA : Irreducible A.charpoly := by simpa [A, Matrix.coe_units_inv] using hg
-  obtain ⟨j, i, hj, hi, hne⟩ := Matrix.exists_ne_zero_of_irreducible_charpoly
-    (p := fun j : Fin 2 ↦ j = 1) hA ⟨1, rfl⟩ ⟨0, by decide⟩
-  have hi0 : i = 0 := by fin_cases i <;> simp_all
-  subst j
-  subst i
-  exact hne (mem_iff.mp hy)
+  rw [GL2Borel, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
+  exact conj_notMem_blockTriangularGroup_of_irreducible_charpoly (i := 0) (j := 1)
+    Fin.zero_lt_one hg y
 
 /-- The lower-left entry of an element of the Borel subgroup vanishes. -/
 @[simp]
@@ -292,6 +288,13 @@ theorem coe_torusHom (p : Rˣ × Rˣ) :
   simp only [torusHom, MonoidHom.comp_apply]
   rw [UpperTriangularGroup.coe_diagonalHom, coe_mk]
   fin_cases i <;> fin_cases j <;> simp
+
+/-- The split torus consists of diagonal matrices. -/
+theorem coe_torusHom_eq_diagonal (p : Rˣ × Rˣ) :
+    ((torusHom p : GL2Borel R) : GL (Fin 2) R) =
+      Matrix.GeneralLinearGroup.diagonal ![p.1, p.2] := by
+  rw [torusHom, MonoidHom.comp_apply, MonoidHom.mk'_apply]
+  exact UpperTriangularGroup.coe_diagonalHom _
 
 @[simp]
 theorem diag_torusHom (p : Rˣ × Rˣ) : diag (torusHom p) = p := by
@@ -551,6 +554,17 @@ theorem GL2Borel.map_det : (GL2Borel R).map Matrix.GeneralLinearGroup.det = ⊤ 
   top_le_iff.mp (GL2Gamma1.map_det.symm.le.trans (Subgroup.map_mono GL2Gamma1.le_GL2Borel))
 
 end CommRing
+
+/-- The matrix `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar `t₀` times
+`diag(1, t₁ / t₀) !![1, x; 0, 1]`. -/
+theorem diagGL_mul_upperRightHom_eq_scalar_mul {R : Type*} [CommRing R] (t : Fin 2 → Rˣ)
+    (x : R) :
+    GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x =
+      GeneralLinearGroup.scalar (Fin 2) (t 0) *
+        (GeneralLinearGroup.diagonal ![1, t 1 / t 0] * GeneralLinearGroup.upperRightHom x) := by
+  have h : (t 0 : R) * ((t 1 / t 0 : Rˣ) : R) = t 1 := by rw [← Units.val_mul, mul_div_cancel]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, h]
 
 section FiniteField
 

@@ -8,11 +8,12 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.FilteredColimit
 import TauCeti.Algebra.Homology.Ext.Biproduct
 import TauCeti.CategoryTheory.Sites.FilteredColimit
+public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FreeResolution
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalVanishing
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 import TauCeti.CategoryTheory.Sites.Whiskering
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 /-!
@@ -22,6 +23,9 @@ Let `B` be a class of objects of a site, and let `Cov` be a collection of finite
 objects of `B`, whose nonempty finite fibre products exist and lie in `B`. Suppose that every
 covering of an object of `B` is refined by a covering in `Cov`. Then for `U` in `B` and every `n`,
 the functor `Hⁿ(U, -)` on abelian sheaves commutes with small filtered colimits.
+
+Sections of abelian sheaves and sheaves of modules over an object of `B` also commute with
+filtered colimits. Thus the free module sheaf on such an object is finitely presentable.
 
 The class `B` need not contain a terminal object. When it does, the cohomology of the site commutes
 with small filtered colimits as well.
@@ -40,6 +44,11 @@ of the free abelian sheaves on the fibre products of the members of that coverin
 
 In the namespace `TauCeti.CategoryTheory`:
 
+* `IsFiniteCechBasis.preservesColimitsOfShape_sheafSections`: sections of abelian sheaves
+  over an object of `B` preserve filtered colimits.
+* `IsFiniteCechBasis.preservesColimitsOfShape_sheafSections_moduleCat`: the same for modules.
+* `IsFiniteCechBasis.isFinitelyPresentable_freeModuleYonedaSheafFunctor_obj`: the free module
+  sheaf on an object of `B` is finitely presentable.
 * `IsFiniteCechBasis.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation`:
   `Hⁿ(U, -)` preserves small filtered colimits for `U` in `B`.
 * `IsFiniteCechBasis.isIso_colimit_post_cohomologyPresheafFunctor_comp_evaluation`:
@@ -94,7 +103,7 @@ variable {J : GrothendieckTopology C} {B : ObjectProperty C}
 
 section Sections
 
-variable [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
   {K : I ⥤ Sheaf J AddCommGrpCat.{v}} {c : Cocone K}
 
 /-- Over an object of `B`, a section of a member of a filtered diagram which vanishes in the
@@ -338,6 +347,80 @@ theorem preservesColimitsOfShape_functorH (h : IsFiniteCechBasis J B Cov) {T : C
   preservesColimitsOfShape_of_natIso (Sheaf.cohomologyPresheafEvaluationIsoFunctorH J n hT)
 
 end Cohomology
+
+variable [HasWeakSheafify J AddCommGrpCat.{v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+
+/-- On a finite Čech basis, sections of abelian sheaves over a basis object `U`
+preserve essentially small filtered colimits. -/
+theorem preservesColimitsOfShape_sheafSections (h : IsFiniteCechBasis J B Cov) {U : C}
+    (hU : B U) (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
+    PreservesColimitsOfShape I ((sheafSections J AddCommGrpCat.{v}).obj (op U)) := by
+  let e := equivSmallModel.{v} I
+  have : IsFiltered (SmallModel.{v} I) := .of_equivalence e
+  have : ReflectsColimitsOfShape (SmallModel.{v} I) (forget AddCommGrpCat.{v}) :=
+    reflectsColimitsOfShape_of_reflectsIsomorphisms
+  let S := (sheafSections J AddCommGrpCat.{v}).obj (op U)
+  have : PreservesColimitsOfShape (SmallModel.{v} I) (S ⋙ forget AddCommGrpCat.{v}) := by
+    refine ⟨?_⟩
+    intro K
+    refine ⟨fun {c} hc ↦ ⟨Types.FilteredColimit.isColimitOf' _ _ ?_ ?_⟩⟩
+    · intro x
+      obtain ⟨i, t, ht⟩ := h.exists_ι_app_eq hc hU x
+      exact ⟨i, t, ht.symm⟩
+    · intro i x y hxy
+      -- Work in the group of sections before applying the forgetful functor.
+      let a : (K.obj i).obj.obj (op U) := x
+      let b : (K.obj i).obj.obj (op U) := y
+      change (c.ι.app i).hom.app (op U) a = (c.ι.app i).hom.app (op U) b at hxy
+      obtain ⟨j, φ, hφ⟩ := h.exists_map_app_eq_zero hc hU i (a - b)
+        (by rw [map_sub, hxy, sub_self])
+      rw [map_sub] at hφ
+      have he := sub_eq_zero.mp hφ
+      exact ⟨j, φ, he⟩
+  have : PreservesColimitsOfShape (SmallModel.{v} I) S :=
+    preservesColimitsOfShape_of_reflects_of_preserves S (forget AddCommGrpCat.{v})
+  exact preservesColimitsOfShape_of_equiv e.symm S
+
+variable (Λ : Type v) [Ring Λ] [HasWeakSheafify J (ModuleCat.{v} Λ)]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})]
+  [J.PreservesSheafification (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})]
+
+/-- On a finite Čech basis, sections of sheaves of modules over a basis object `U`
+preserve essentially small filtered colimits. -/
+theorem preservesColimitsOfShape_sheafSections_moduleCat (h : IsFiniteCechBasis J B Cov)
+    {U : C} (hU : B U) (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
+    PreservesColimitsOfShape I ((sheafSections J (ModuleCat.{v} Λ)).obj (op U)) := by
+  let K := SmallModel.{v} I
+  have : IsFiltered K := .of_equivalence (equivSmallModel I)
+  have := h.preservesColimitsOfShape_sheafSections hU K
+  have := Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
+    (J := J) (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v}) K
+  -- the abelian group of sections of the underlying abelian sheaf is that of the module of sections
+  have : PreservesColimitsOfShape K
+      ((sheafSections J (ModuleCat.{v} Λ)).obj (op U) ⋙
+        forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v}) :=
+    inferInstanceAs (PreservesColimitsOfShape K
+      (sheafCompose J (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v}) ⋙
+        (sheafSections J AddCommGrpCat.{v}).obj (op U)))
+  have : PreservesColimitsOfShape K
+      ((sheafSections J (ModuleCat.{v} Λ)).obj (op U)) :=
+    preservesColimitsOfShape_of_reflects_of_preserves _
+      (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})
+  exact preservesColimitsOfShape_of_equiv (equivSmallModel I).symm _
+
+/-- The free module sheaf on an object of a finite Čech basis is finitely presentable. -/
+theorem isFinitelyPresentable_freeModuleYonedaSheafFunctor_obj (h : IsFiniteCechBasis J B Cov)
+    {U : C} (hU : B U) :
+    IsFinitelyPresentable.{v} ((freeModuleYonedaSheafFunctor J Λ).obj U) := by
+  rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
+  refine ⟨fun I _ _ ↦ ?_⟩
+  have := h.preservesColimitsOfShape_sheafSections_moduleCat Λ hU I
+  -- Morphisms of sheaves live in the maximum of the object and morphism universes.
+  let e : (((sheafSections J (ModuleCat.{v} Λ)).obj (op U) ⋙ forget (ModuleCat.{v} Λ)) ⋙
+      uliftFunctor.{u}).CorepresentableBy ((freeModuleYonedaSheafFunctor J Λ).obj U) :=
+    Functor.corepresentableByUliftFunctorEquiv.symm (freeModuleYonedaSheafCorepresentableBy J Λ U)
+  exact preservesColimitsOfShape_of_natIso e.toIso.symm
 
 end IsFiniteCechBasis
 

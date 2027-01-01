@@ -56,6 +56,8 @@ multiplied by its volume of `U₀`.
 * `TauCeti.HaarMeasureWithValues.hasUnitProOrder_of_isUnit`: a compact open subgroup whose volume
   is a unit has invertible pro-order. In particular no `𝔽_p`-valued Haar measure gives volume `1`
   to a compact open subgroup having a finite continuous quotient of order divisible by `p`.
+* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_comm`: two Haar measures are
+  proportional, `ν K * μ U₀ = ν U₀ * μ K`, with no condition on the pro-order of `U₀`.
 * `TauCeti.HaarMeasureWithValues.apply_eq_normalized_mul`,
   `TauCeti.HaarMeasureWithValues.ext_of_apply_toCompactOpens_eq`: uniqueness; a Haar measure is
   determined by its value on `U₀`.
@@ -292,6 +294,21 @@ end Cosets
 
 /-! ### Uniqueness and the unit criterion -/
 
+/-- **Haar measures are proportional.** The volumes of a compact open set `K` and of a compact open
+subgroup `U₀` for two Haar measures satisfy `ν(K) μ(U₀) = ν(U₀) μ(K)`. No condition on the pro-order
+of `U₀` is needed. -/
+theorem apply_mul_apply_toCompactOpens_comm [IsTopologicalGroup G] [Semiring A]
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (μ ν : HaarMeasureWithValues A G)
+    (K : CompactOpens G) :
+    ν K * μ (U₀.toCompactOpens hU₀) = ν (U₀.toCompactOpens hU₀) * μ K := by
+  -- Both `K` and `U₀` are finite unions of left cosets of a small subgroup `W`.
+  obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U₀
+  have hWc := hU₀.of_isClosed_subset W.isClosed hW
+  rw [μ.apply_eq_ncard_smul K W hWc hKW, ν.apply_eq_ncard_smul K W hWc hKW,
+    μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW,
+    ν.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW, smul_mul_smul_comm, smul_mul_smul_comm,
+    Nat.mul_comm]
+
 section Semiring
 
 variable [IsTopologicalGroup G] [Semiring A] (μ : HaarMeasureWithValues A G)
@@ -448,10 +465,7 @@ theorem normalized_apply_self : normalized A U₀ hU₀ h (U₀.toCompactOpens h
 measure multiplied on the right by its volume of `U₀`. -/
 theorem apply_eq_normalized_mul (μ : HaarMeasureWithValues A G) (K : CompactOpens G) :
     μ K = normalized A U₀ hU₀ h K * μ (U₀.toCompactOpens hU₀) := by
-  obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U₀
-  rw [μ.apply_eq_ncard_smul K W (hU₀.of_isClosed_subset W.isClosed hW) hKW,
-    μ.apply_toCompactOpens_eq_inverse_mul hU₀ h hW, normalized_apply hU₀ h K hW hKW, nsmul_eq_mul,
-    mul_assoc]
+  rw [apply_mul_apply_toCompactOpens_comm hU₀ μ, normalized_apply_self, one_mul]
 
 include h in
 /-- Two `A`-valued Haar measures that agree on a compact open subgroup `U₀` of invertible pro-order

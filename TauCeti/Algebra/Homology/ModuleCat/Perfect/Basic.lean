@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Exact
 import TauCeti.Algebra.Homology.ModuleCat.Extend
+import TauCeti.Algebra.Homology.ModuleCat.Single
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -137,19 +138,11 @@ variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
 /-- A finite projective module placed in any integer degree is perfect. -/
 theorem isPerfect_single (M : ModuleCat.{v} A) [Module.Finite A M] [Module.Projective A M]
-    (n : ℤ) : IsPerfect A ((singleFunctor (ModuleCat A) n).obj M) := by
-  let P := (HomologicalComplex.single (ModuleCat A) (.up ℤ) n).obj M
-  have hterm (i : ℤ) : Module.Finite A (P.X i) ∧ Module.Projective A (P.X i) := by
-    by_cases hi : i = n
-    · subst i
-      let e := (HomologicalComplex.singleObjXSelf (.up ℤ) n M).toLinearEquiv
-      exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
-    · have := ModuleCat.subsingleton_of_isZero
-        (HomologicalComplex.isZero_single_obj_X (.up ℤ) n M i hi)
-      exact ⟨inferInstance, inferInstance⟩
-  exact ⟨P, (CochainComplex.bounded_iff _ _).2 ⟨n, n, inferInstance, inferInstance⟩,
-    fun i ↦ (hterm i).1,
-    fun i ↦ (hterm i).2, ⟨(singleFunctorIsoCompQ (ModuleCat A) n).symm.app M⟩⟩
+    (n : ℤ) : IsPerfect A ((singleFunctor (ModuleCat A) n).obj M) :=
+  ⟨(HomologicalComplex.single (ModuleCat A) (.up ℤ) n).obj M,
+    (CochainComplex.bounded_iff _ _).2 ⟨n, n, inferInstance, inferInstance⟩,
+    fun _ ↦ inferInstance, fun _ ↦ inferInstance,
+    ⟨(singleFunctorIsoCompQ (ModuleCat A) n).symm.app M⟩⟩
 
 end ModuleCat
 

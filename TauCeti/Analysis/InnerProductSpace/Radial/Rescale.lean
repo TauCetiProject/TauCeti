@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -64,6 +65,8 @@ planes positive for the pulled-back symplectic form.
   then the rescaling is `α`-Hölder with constant `2 ^ (1 - α) * K`.
 * `TauCeti.lipschitzWith_radialRescale`: if `r ↦ r * b r` is `K`-Lipschitz on `[0, ∞)`, then so
   is the rescaling.
+* `TauCeti.exists_norm_fderiv_radialRescale_le`: the derivative is bounded for a `C¹` profile with
+  compact support.
 * `TauCeti.det_fderiv_radialRescale`: the Jacobian `b r ^ (n - 1) * (b r + r * b' r)`.
 * `TauCeti.det_fderiv_radialRescale_nonneg`: the Jacobian is nonnegative for a nondecreasing
   profile vanishing near `0`.
@@ -292,6 +295,15 @@ theorem lipschitzWith_radialRescale {K : NNReal}
     (hb : LipschitzOnWith K (fun r => r * b r) (Ici 0)) :
     LipschitzWith K (radialRescale (E := E) b) :=
   holderWith_one.1 (by simpa using holderWith_radialRescale (holderOnWith_one.2 hb))
+
+/-- The radial rescaling has bounded derivative when its profile is `C¹` with compact support. The
+space may be infinite-dimensional, in which case the support of the rescaling need not be
+compact. -/
+theorem exists_norm_fderiv_radialRescale_le (hb : ContDiff ℝ 1 b) (hbc : HasCompactSupport b) :
+    ∃ C, ∀ x : E, ‖fderiv ℝ (radialRescale b) x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport (hbc.mul_left (f := id))
+    (contDiff_id.mul hb) one_ne_zero
+  exact ⟨C, fun _ ↦ norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_radialRescale hC.lipschitzOnWith)⟩
 
 /-- The Jacobian determinant of `x ↦ b ‖x‖ • x` away from the origin is
 `b r ^ (n - 1) * (b r + r * b')`, for `r = ‖x‖`, `n = dim E` and `b'` the derivative of `b` at `r`.

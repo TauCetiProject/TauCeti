@@ -9,7 +9,10 @@ public import TauCeti.RepresentationTheory.Compact.Averaging
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
+public import TauCeti.RepresentationTheory.Compact.Integrated
 public import TauCeti.RepresentationTheory.Compact.RegularRepresentation
+public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
+import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 
 /-!
@@ -51,6 +54,14 @@ presupposing that any exist.
 * `TauCeti.convolutionCLM_apply_eq_integral_inv_mul`: the translated formula
   `(k * f) x = ∫ z, k z * f (z⁻¹ * x)` for every `L²` function `f`.
 * `TauCeti.convolutionCLM_toLp_apply`: the same formula for a continuous representative.
+* `TauCeti.convolutionCLM_toLp_comm_of_forall_conj`: a class function commutes with every
+  continuous function under convolution.
+* `TauCeti.integral_convolutionCLM_toLp_smul`: integrating a vector-valued function against a
+  convolution is a double integral.
+* `ContRepresentation.integratedOperator_convolutionCLM_toLp`: integrating a representation turns
+  convolution into composition, `π(k * f) = π(k) ∘ π(f)`.
+* `ContRepresentation.convolutionCLM_toLp_matrixCoeff`: convolving a matrix coefficient of a
+  unitary representation applies `π(k)` to its second vector.
 * `TauCeti.norm_convolutionCLM_apply_le`: `‖k * f‖_∞ ≤ ‖k‖_∞ * ‖f‖₂`, so convolution against a
   continuous kernel is bounded from `L²(G)` into the uniform norm of `C(G)`.
 * `TauCeti.convolutionOperator_apply_eq_integral_leftRegularLp`: convolution is the strong
@@ -243,6 +254,26 @@ theorem convolutionCLM_toLp_apply (k f : C(G, 𝕜)) (x : G) :
     (Measure.measurePreserving_inv (haarProb G))).quasiMeasurePreserving.ae_eq_comp
       (ContinuousMap.coeFn_toLp (E := 𝕜) (p := 2) (haarProb G) (𝕜 := 𝕜) f)] with z hz
   exact congrArg (k z * ·) hz
+
+/-- **A class function is central for convolution**: `k * f = f * k` for every continuous `f` when
+`k` is constant on conjugacy classes. -/
+theorem convolutionCLM_toLp_comm_of_forall_conj {k : C(G, 𝕜)}
+    (hk : ∀ g h : G, k (h * g * h⁻¹) = k g) (f : C(G, 𝕜)) :
+    convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) =
+      convolutionCLM f (ContinuousMap.toLp 2 (haarProb G) 𝕜 k) := by
+  ext x
+  simpa only [convolutionCLM_toLp_apply, mconvolution_def] using
+    congrFun (mconvolution_comm_of_forall_conj (μ := haarProb G) hk f) x
+
+/-- **Integrating against a convolution**: for a continuous function `F` with values in a normed
+space, `∫ x, (k * f) x • F x = ∫ z, k z • ∫ y, f y • F (z * y)`. -/
+theorem integral_convolutionCLM_toLp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedSpace ℝ E] (k f : C(G, 𝕜)) {F : G → E} (hF : Continuous F) :
+    ∫ x, convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) x • F x ∂(haarProb G) =
+      ∫ z, k z • ∫ y, f y • F (z * y) ∂(haarProb G) ∂(haarProb G) := by
+  simpa only [convolutionCLM_toLp_apply, mconvolution_def] using
+    integral_mconvolution_smul_of_hasCompactSupport (μ := haarProb G) (ν := haarProb G)
+      k.continuous (.of_compactSpace _) f.continuous (.of_compactSpace _) hF
 
 /-- The error of an approximation of `f` by `k * f`, when the kernel `k` has unit mass: the average
 against `k` of the increments of `f`. -/
@@ -770,3 +801,48 @@ theorem orthogonalComplement_iSup_eigenspaces_convolutionOperator_eq_bot (k : C(
 end CompactGroup
 
 end TauCeti
+
+/-! ### Convolution and integrated representations -/
+
+namespace ContRepresentation
+
+open TauCeti
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [CompactSpace G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **Integration turns convolution into composition**: `π(k * f) = π(k) ∘ π(f)`. -/
+theorem integratedOperator_convolutionCLM_toLp [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
+    (π : ContRepresentation 𝕜 G V) (hπ : Continuous π) (k f : C(G, 𝕜)) :
+    integratedOperator π hπ (convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f)) =
+      (integratedOperator π hπ k).comp (integratedOperator π hπ f) := by
+  ext v
+  rw [ContinuousLinearMap.comp_apply, integratedOperator_apply, integratedOperator_apply,
+    integratedOperator_apply]
+  by_cases hV : CompleteSpace V
+  swap
+  · simp [integral_of_not_completeSpace hV]
+  have hint : Integrable (fun y ↦ f y • π y v) (haarProb G) :=
+    integrable_continuousMap G ⟨fun y ↦ f y • π y v, by fun_prop⟩
+  rw [integral_convolutionCLM_toLp_smul k f (F := fun x ↦ π x v) (by fun_prop)]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  beta_reduce
+  rw [← (π z).integral_comp_comm hint]
+  simp [map_mul]
+
+/-- **Convolving a matrix coefficient** `c g = ⟪π g v, w⟫` of a unitary representation applies the
+integrated operator to the second vector: `(k * c) g = ⟪π g v, π(k) w⟫`. -/
+theorem convolutionCLM_toLp_matrixCoeff [InnerProductSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
+    [CompleteSpace V] {π : ContRepresentation 𝕜 G V} (hπ : Continuous π) (hu : IsUnitary π)
+    (k : C(G, 𝕜)) (v w : V) :
+    convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 (matrixCoeff π hπ v w)) =
+      matrixCoeff π hπ v (integratedOperator π hπ k w) := by
+  have hint : Integrable (fun g : G ↦ k g • π g w) (haarProb G) :=
+    integrable_continuousMap G ⟨fun g ↦ k g • π g w, by fun_prop⟩
+  ext x
+  rw [convolutionCLM_toLp_apply, matrixCoeff_apply, integratedOperator_apply, ← integral_inner hint]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  beta_reduce
+  rw [matrixCoeff_apply_mul_left hπ hu, matrixCoeff_apply, inv_inv, inner_smul_right]
+
+end ContRepresentation

@@ -31,7 +31,9 @@ For the flattening rank across a cut `S`, over a commutative domain, this law re
 
 * If `S` contains some site and misses another, the members have disjoint nonzero rows and disjoint
   nonzero columns in the flattening at `S`, so the flattening rank of the sum is the sum of the
-  flattening ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`).
+  flattening ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`). A direct sum
+  `s + t` is the sum of a block family with two members, so its flattening rank is the sum of those
+  of `s` and `t` (`TauCeti.CoordTensor.flatRank_add`).
 * With at least one site, if every site lies on one side of `S`, all these ranks are at most `1`,
   and the flattening rank of the sum is the largest flattening rank of a member
   (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`).
@@ -70,17 +72,31 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
 * `TauCeti.CoordTensor.coeff_diagonal_eq_ite`: the coordinates of a diagonal tensor.
+* `TauCeti.CoordTensor.diagonal_mul_diagonal`, `TauCeti.CoordTensor.exists_npowRec_diagonal_eq`:
+  Kronecker products and Kronecker powers of diagonal tensors are diagonal.
+* `TauCeti.CoordTensor.diagonal_one_eq_unaryCast`: the diagonal tensor with all diagonal entries
+  `1` and one index of dimension `q` at every site is the unit tensor `Nat.unaryCast q`.
 * `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
   restriction of the sum of the tagged family.
 * `TauCeti.CoordTensor.kroneckerPi_mulVec_coeff_diagonal`: a restriction of a diagonal tensor.
-* `TauCeti.CoordTensor.isIntegralRestriction_pad_diagonal`: a diagonal tensor on `S`, padded to
-  `S' ⊇ S`, is an integral restriction of the diagonal tensor on `S'`.
+* `TauCeti.CoordTensor.coeff_pad_diagonal_eq_kroneckerPi_mulVec`,
+  `TauCeti.CoordTensor.isIntegralRestriction_pad_diagonal`: a diagonal tensor on `S`, padded to
+  `S' ⊇ S`, is read off the diagonal tensor on `S'` by matrices with entries `0` and `1`, and so
+  is an integral restriction of it.
+* `TauCeti.CoordTensor.exists_injective_coeff_pad_diagonal_eq_comp`: for nonempty `S`, the
+  coordinates of that padded tensor are distinct coordinates of the diagonal tensor on `S'`.
 * `TauCeti.CoordTensor.isIntegralRestriction_diagonal_union`: a diagonal tensor on `S₁ ∪ S₂`, for
   `S₁` and `S₂` that meet, is an integral restriction of the product of diagonal tensors on `S₁`
   and on `S₂`.
 * `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`: the entry size of the sum.
+* `TauCeti.CoordTensor.IsBlockFamily.pairwise_disjoint_support_row_flattening`,
+  `TauCeti.CoordTensor.IsBlockFamily.pairwise_disjoint_support_col_flattening`: across a cut that
+  contains a site, respectively misses one, the flattenings of the members have disjoint rows,
+  respectively disjoint columns.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
+* `TauCeti.CoordTensor.flatRank_add`: across a cut that contains a site and misses another, the
+  flattening rank is additive under the direct sum.
 * `TauCeti.CoordTensor.flatRank_diagonal_le`: a diagonal tensor with diagonal of length `q` has
   flattening rank at most `q` across every cut.
 
@@ -267,7 +283,75 @@ theorem coeff_diagonal_eq_ite [Fintype ι] {q : ℕ} (c : Fin q → K) (s₀ : �
   · exact coeff_diagonal_of_forall_eq c hx
   · exact coeff_diagonal_eq_zero c fun j hj => hx fun s => (hj s).trans (hj s₀).symm
 
+/-- **A padded diagonal tensor is a subfamily of a diagonal tensor.** For `S ⊆ S'` with `S`
+nonempty, the coordinates of the diagonal tensor with diagonal `c` on `S`, padded to `S'`, are
+coordinates of the diagonal tensor with diagonal `c` on `S'`, at distinct index tuples: the padded
+tensor has one index at the sites of `S' \ S`, and there one repeats the index of a site of `S`. -/
+theorem exists_injective_coeff_pad_diagonal_eq_comp {X : Type*} [DecidableEq X] {S S' : Finset X}
+    (h : S ⊆ S') (hS : S.Nonempty) {q : ℕ} (c : Fin q → K) :
+    ∃ e : (∀ s, Fin ((pad h (diagonal (fun _ => q) c)).dim s)) →
+        ∀ s, Fin ((diagonal (fun _ : S' => q) c).dim s),
+      Function.Injective e ∧
+        (pad h (diagonal (fun _ => q) c)).coeff = (diagonal (fun _ => q) c).coeff ∘ e := by
+  have : Nonempty S := hS.to_subtype
+  -- A map `σ` choosing a site of `S` for each site of `S'`, and hitting every site of `S`.
+  obtain ⟨σ, hσ⟩ : ∃ σ : S' → S, Function.Surjective σ :=
+    ⟨_, Function.invFun_surjective
+      (Subtype.impEmbedding (· ∈ S) (· ∈ S') fun _ hs => h hs).injective⟩
+  refine ⟨fun x s => Fin.cast (by simp only [dim_diagonal]) (padEquiv h _ x (σ s)),
+    fun x y hxy => (padEquiv h _).injective (funext fun s => ?_), funext fun x => ?_⟩
+  · obtain ⟨t, rfl⟩ := hσ s
+    exact Fin.cast_injective _ (congrFun hxy t)
+  · simp only [Function.comp_apply, coeff_pad, coeff_diagonal, Fin.val_cast, hσ.forall]
+
 end AddCommMonoid
+
+section Mul
+
+variable [Fintype ι]
+
+/-- **The Kronecker product of two diagonal tensors is diagonal.** With one index of dimension `m`,
+respectively `n`, at every site, it is the diagonal tensor with one index of dimension `m * n` at
+every site whose diagonal is the Kronecker product `j ↦ c (j / n) * c' (j % n)` of the diagonals,
+in the order of `finProdFinEquiv`. -/
+@[simp]
+theorem diagonal_mul_diagonal [NonUnitalNonAssocSemiring K] {m n : ℕ} (c : Fin m → K)
+    (c' : Fin n → K) :
+    diagonal (fun _ : ι => m) c * diagonal (fun _ => n) c' =
+      diagonal (fun _ => m * n) fun j => c j.divNat * c' j.modNat := by
+  refine CoordTensor.ext (funext fun s => by simp) fun x => ?_
+  rw [coeff_mul, coeff_diagonal, coeff_diagonal, coeff_diagonal, Finset.sum_mul_sum,
+    ← finProdFinEquiv.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => ?_
+  rw [ite_zero_mul_ite_zero, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
+  refine if_congr ?_ rfl rfl
+  -- An index tuple is constant at `(i, i')` exactly when its quotients and remainders by `n` are
+  -- constant at `i` and at `i'`.
+  rw [← forall_and]
+  refine forall_congr' fun s => ?_
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h => (h ▸ i').elim0
+  simp only [Fin.coe_divNat, Fin.coe_modNat, dim_diagonal, Fin.val_cast, finProdFinEquiv_apply_val]
+  rw [Nat.div_mod_unique hn]
+  exact ⟨fun h => h.1.symm, fun h => ⟨h.symm, i'.isLt⟩⟩
+
+/-- **The Kronecker powers of a diagonal tensor are diagonal.** For every `k`, there is one
+diagonal `c'`, of some length `n`, such that on every finite type of sites the `k`-th Kronecker
+power of the diagonal tensor with diagonal `c` is the diagonal tensor with diagonal `c'`. -/
+theorem exists_npowRec_diagonal_eq [NonAssocSemiring K] {q : ℕ} (c : Fin q → K) (k : ℕ) :
+    ∃ (n : ℕ) (c' : Fin n → K), ∀ (ι : Type*) [Fintype ι],
+      npowRec k (diagonal (fun _ : ι => q) c) = diagonal (fun _ => n) c' := by
+  induction k with
+  | zero =>
+    refine ⟨1, 1, fun ι _ => ?_⟩
+    rw [npowRec.eq_1]
+    refine CoordTensor.ext (funext fun s => by simp) fun x => ?_
+    simp [Fin.val_eq_zero]
+  | succ k ih =>
+    obtain ⟨n, c', hc'⟩ := ih
+    exact ⟨n * q, fun j => c' j.divNat * c j.modNat, fun ι _ => by
+      rw [npowRec.eq_2, hc', diagonal_mul_diagonal]⟩
+
+end Mul
 
 section Tag
 
@@ -306,6 +390,14 @@ theorem isIntegralRestriction_sum_tag [CommSemiring K] [Fintype ι] [DecidableEq
 
 end Tag
 
+/-- **Labels are unit tensors.** The diagonal tensor with one index of dimension `q` at every site
+and all diagonal entries `1`, the label `Δ(q)`, is the natural number `Nat.unaryCast q`, the unit
+tensor `⟨q⟩`. -/
+theorem diagonal_one_eq_unaryCast [CommSemiring K] [Fintype ι] (q : ℕ) :
+    diagonal (fun _ : ι => q) (1 : Fin q → K) = Nat.unaryCast q := by
+  refine CoordTensor.ext (funext fun p => (dim_unaryCast q p).symm) fun x => ?_
+  simp [coeff_diagonal, coeff_unaryCast, Fintype.prod_boole]
+
 section Restriction
 
 open scoped Matrix
@@ -327,26 +419,39 @@ theorem kroneckerPi_mulVec_coeff_diagonal [CommSemiring K] [Fintype ι] [Decidab
 
 variable {X : Type*} [DecidableEq X] [CommSemiring K]
 
-/-- **Padding a diagonal tensor is an integral restriction.** For `S ⊆ S'`, the diagonal tensor
-with diagonal `c` on `S`, padded to `S'`, is an integral restriction, for every absolute value, of
-the diagonal tensor with diagonal `c` on `S'`: the matrices contract the indices at the sites of
-`S' \ S` with all-ones covectors, and have entries `0` and `1`. -/
-theorem isIntegralRestriction_pad_diagonal (v : AbsoluteValue K ℝ) {S S' : Finset X} (h : S ⊆ S')
-    {q : ℕ} (c : Fin q → K) :
-    IsIntegralRestriction v (pad h (diagonal (fun _ => q) c)) (diagonal (fun _ => q) c) := by
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
-  refine isIntegralRestriction_iff.2
-    ⟨fun s => Matrix.of fun i j => if (s : X) ∈ S → (i : ℕ) = j then 1 else 0,
-      fun s i j => ?_, ?_⟩
-  · simp only [Matrix.of_apply]
-    split_ifs <;> simp
+/-- **Padding a diagonal tensor contracts the new legs with all-ones covectors.** For `S ⊆ S'`,
+the diagonal tensor with diagonal `c` on `S`, padded to `S'`, is read off the diagonal tensor with
+diagonal `c` on `S'` by the matrices that are the identity at the sites of `S` and the all-ones
+covector at the sites of `S' \ S`, all with entries `0` and `1`. -/
+theorem coeff_pad_diagonal_eq_kroneckerPi_mulVec {S S' : Finset X} (h : S ⊆ S') {q : ℕ}
+    (c : Fin q → K) :
+    (pad h (diagonal (fun _ => q) c)).coeff =
+      Matrix.kroneckerPi (fun s : S' =>
+          (Matrix.of fun i j => if (s : X) ∈ S → (i : ℕ) = (j : ℕ) then (1 : K) else 0 :
+            Matrix (Fin ((pad h (diagonal (fun _ => q) c)).dim s))
+              (Fin ((diagonal (fun _ : S' => q) c).dim s)) K)) *ᵥ
+        (diagonal (fun _ => q) c).coeff := by
   rw [kroneckerPi_mulVec_coeff_diagonal]
   funext x
   simp only [coeff_pad, padEquiv_apply, Fin.val_cast, coeff_diagonal, Matrix.of_apply,
     Finset.prod_boole, mul_ite, mul_one, mul_zero, Finset.mem_univ, true_implies]
   refine Finset.sum_congr rfl fun j _ => if_congr ⟨fun hx s hs => hx ⟨s, hs⟩, fun hx s =>
     hx ⟨s, h s.property⟩ s.property⟩ rfl rfl
+
+/-- **Padding a diagonal tensor is an integral restriction.** For `S ⊆ S'`, the diagonal tensor
+with diagonal `c` on `S`, padded to `S'`, is an integral restriction, for every absolute value, of
+the diagonal tensor with diagonal `c` on `S'`: the matrices of
+`TauCeti.CoordTensor.coeff_pad_diagonal_eq_kroneckerPi_mulVec` contract the indices at the sites
+of `S' \ S` with all-ones covectors, and have entries `0` and `1`. -/
+theorem isIntegralRestriction_pad_diagonal (v : AbsoluteValue K ℝ) {S S' : Finset X} (h : S ⊆ S')
+    {q : ℕ} (c : Fin q → K) :
+    IsIntegralRestriction v (pad h (diagonal (fun _ => q) c)) (diagonal (fun _ => q) c) := by
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
+  refine isIntegralRestriction_iff.2 ⟨_, fun s i j => ?_, coeff_pad_diagonal_eq_kroneckerPi_mulVec
+    h c⟩
+  simp only [Matrix.of_apply]
+  split_ifs <;> simp
 
 /-- **A diagonal tensor on a union is read from a product.** If the finite sets `S₁` and `S₂` of
 sites meet, the diagonal tensor with diagonal `c * c'` on `S₁ ∪ S₂` is read off the Kronecker
@@ -415,8 +520,37 @@ end EntrySize
 
 section FlatRank
 
-variable [Fintype κ] {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι}
-  [DecidablePred (· ∈ S)]
+variable {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι} [DecidablePred (· ∈ S)]
+
+/-- **Disjoint rows.** If the cut `S` contains a site `a`, the flattenings at `S` of the members of
+a block family have pairwise disjoint sets of nonzero rows: two members sharing a row agree at
+`a`. -/
+theorem IsBlockFamily.pairwise_disjoint_support_row_flattening [Zero K] (h : IsBlockFamily f)
+    {a : ι} (ha : a ∈ S) :
+    Pairwise (Disjoint on fun i => Function.support (Matrix.row
+      (m := ∀ p : {p // p ∈ S}, Fin (d p)) (n := ∀ p : {p // p ∉ S}, Fin (d p))
+      ((⟨d, f i⟩ : CoordTensor K ι).flattening S))) :=
+  fun i j hij => Set.disjoint_left.2 fun x hx hx' => by
+    obtain ⟨y, hy⟩ := Function.ne_iff.1 hx
+    obtain ⟨y', hy'⟩ := Function.ne_iff.1 hx'
+    rw [Matrix.row_apply, flattening_apply, Pi.zero_apply] at hy hy'
+    exact h.apply_ne hij hy hy' a (by simp [ha])
+
+/-- **Disjoint columns.** If the cut `S` misses a site `b`, the flattenings at `S` of the members of
+a block family have pairwise disjoint sets of nonzero columns: two members sharing a column agree at
+`b`. -/
+theorem IsBlockFamily.pairwise_disjoint_support_col_flattening [Zero K] (h : IsBlockFamily f)
+    {b : ι} (hb : b ∉ S) :
+    Pairwise (Disjoint on fun i => Function.support (Matrix.col
+      (m := ∀ p : {p // p ∈ S}, Fin (d p)) (n := ∀ p : {p // p ∉ S}, Fin (d p))
+      ((⟨d, f i⟩ : CoordTensor K ι).flattening S))) :=
+  fun i j hij => Set.disjoint_left.2 fun y hy hy' => by
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hy
+    obtain ⟨x', hx'⟩ := Function.ne_iff.1 hy'
+    rw [Matrix.col_apply, flattening_apply, Pi.zero_apply] at hx hx'
+    exact h.apply_ne hij hx hx' b (by simp [hb])
+
+variable [Fintype κ]
 
 /-- **Flattening ranks add on block families.** Over a commutative domain, if the cut `S`
 contains a site and misses another, the flattening rank at `S` of the sum of a block family is the
@@ -425,35 +559,44 @@ theorem IsBlockFamily.flatRank_sum [CommRing K] [IsDomain K] (h : IsBlockFamily 
     (ha : a ∈ S) (hb : b ∉ S) :
     (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =
       ∑ i, (⟨d, f i⟩ : CoordTensor K ι).flatRank S := by
-  -- The flattenings of the members, all with the rows and columns of the format `d`.
-  let M : κ → Matrix (∀ p : {p // p ∈ S}, Fin (d p)) (∀ p : {p // p ∉ S}, Fin (d p)) K :=
-    fun i => (⟨d, f i⟩ : CoordTensor K ι).flattening S
-  have hM (i : κ) (x y) : M i x y =
-      f i ((Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (d p))).symm (x, y)) :=
-    flattening_apply ..
-  have hsum : (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flattening S = ∑ i, M i := by
-    ext x y
-    rw [flattening_apply, Matrix.sum_apply]
-    dsimp only
-    rw [Finset.sum_apply]
-    exact Finset.sum_congr rfl fun i _ => (hM i x y).symm
   simp only [flatRank_def]
-  rw [hsum]
+  rw [flattening_mk_sum]
   -- The flattenings have finitely many rows, as `S` is finite, so their ranks in `ℕ∞` are finite.
-  -- Two members sharing a row agree at the site `a ∈ S`, and two members sharing a column agree
-  -- at the site `b ∉ S`.
-  refine Matrix.rank_sum_of_pairwise_disjoint (fun i => Matrix.eRank_ne_top_of_finite_height _)
-    (fun i j hij => ?_) (fun i j hij => ?_)
-  · refine Set.disjoint_left.2 fun x hx hx' => ?_
-    obtain ⟨y, hy⟩ := Function.ne_iff.1 hx
-    obtain ⟨y', hy'⟩ := Function.ne_iff.1 hx'
-    rw [Matrix.row_apply, hM, Pi.zero_apply] at hy hy'
-    exact h.apply_ne hij hy hy' a (by simp [ha])
-  · refine Set.disjoint_left.2 fun y hy hy' => ?_
-    obtain ⟨x, hx⟩ := Function.ne_iff.1 hy
-    obtain ⟨x', hx'⟩ := Function.ne_iff.1 hy'
-    rw [Matrix.col_apply, hM, Pi.zero_apply] at hx hx'
-    exact h.apply_ne hij hx hx' b (by simp [hb])
+  exact Matrix.rank_sum_of_pairwise_disjoint (fun i => Matrix.eRank_ne_top_of_finite_height _)
+    (IsBlockFamily.pairwise_disjoint_support_row_flattening h ha)
+    (IsBlockFamily.pairwise_disjoint_support_col_flattening h hb)
+
+/-- **Flattening ranks are additive.** Over a commutative domain, if the cut `S` contains a site and
+misses another, the flattening rank at `S` of a direct sum is the sum of the flattening ranks. Both
+hypotheses on `S` are needed: when every site lies in `S`, or none does, flattening ranks are at
+most `1` (`flatRank_le_one_of_forall_mem`, `flatRank_le_one_of_forall_notMem`). -/
+theorem flatRank_add [CommRing K] [IsDomain K] [Fintype ι] {a b : ι} (ha : a ∈ S) (hb : b ∉ S)
+    (s t : CoordTensor K ι) : (s + t).flatRank S = s.flatRank S + t.flatRank S := by
+  classical
+  -- The two blocks of `s + t` are the direct sums with one summand replaced by zero coordinates.
+  -- They are equivalent to `s` and to `t`.
+  let s₀ : CoordTensor K ι := ⟨s.dim, 0⟩
+  let t₀ : CoordTensor K ι := ⟨t.dim, 0⟩
+  let f : Bool → (∀ p, Fin ((s + t).dim p)) → K := fun i =>
+    bif i then (s + t₀).coeff else (s₀ + t).coeff
+  have hs {x} (h : f true x ≠ 0) (p : ι) : (x p : ℕ) < s.dim p := by
+    by_contra hp
+    exact h (by simp [f, t₀, coeff_add, show ¬∀ p, (x p : ℕ) < s.dim p from fun h => hp (h p)])
+  have ht {x} (h : f false x ≠ 0) (p : ι) : s.dim p ≤ x p := by
+    by_contra hp
+    exact h (by simp [f, s₀, coeff_add, show ¬∀ p, s.dim p ≤ x p from fun h => hp (h p)])
+  have hf : IsBlockFamily f := isBlockFamily_iff.2 fun i j hij x y hx hy p hxy => by
+    cases i <;> cases j <;> try exact hij rfl
+    · exact (ht hx p).not_gt (hxy ▸ hs hy p)
+    · exact (ht hy p).not_gt (hxy ▸ hs hx p)
+  have hsum : s + t = ⟨(s + t).dim, ∑ i, f i⟩ :=
+    CoordTensor.ext rfl fun x => by simp [f, s₀, t₀, coeff_add]
+  rw [hsum, hf.flatRank_sum ha hb, Fintype.sum_bool,
+    ← flatRank_eq_of_antisymmRel S (antisymmRel_restrictLE_add_of_coeff_eq_zero s (t := t₀) rfl),
+    ← flatRank_eq_of_antisymmRel S ((antisymmRel_restrictLE_add_comm s₀ t).trans
+      (antisymmRel_restrictLE_add_of_coeff_eq_zero t rfl))]
+  -- By definition, `f true` and `f false` are the coordinates of `s + t₀` and of `s₀ + t`.
+  rfl
 
 /-- **Flattening ranks on one side of a cut.** Over a domain with the strong rank condition,
 such as a commutative domain or a field, and with at least one site, if every site lies in `S` or

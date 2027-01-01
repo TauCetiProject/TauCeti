@@ -281,9 +281,9 @@ private theorem exists_sum_le_of_coeff_ne_zero {x : A⸨X⸩} {s : Finset (Fin n
     (h : ∀ m : ℤ, (∀ t : Finset (Fin n), #t = #s → m ≤ ∑ l ∈ t, μ l) →
       x * HahnSeries.single (∑ l ∈ s, lam l) 1 ∈ lattice A A m) (hx : x.coeff (-l) ≠ 0) :
     ∃ t : Finset (Fin n), #t = #s ∧ ∑ i ∈ t, μ i ≤ ∑ i ∈ s, lam i - l := by
-  obtain ⟨t, ht, hle⟩ := exists_min_image (powersetCard #s univ) (fun t ↦ ∑ i ∈ t, μ i) ⟨s, by simp⟩
-  refine ⟨t, by simpa using ht, le_of_not_gt fun hlt ↦ hx ?_⟩
-  have := LaurentSeries.mem_lattice_iff.mp (h _ fun t' ht' ↦ hle t' (by simpa using ht')) _ hlt
+  obtain ⟨t, ht, hle⟩ := exists_card_eq_forall_sum_le μ s
+  refine ⟨t, ht, le_of_not_gt fun hlt ↦ hx ?_⟩
+  have := LaurentSeries.mem_lattice_iff.mp (h _ hle) _ hlt
   rw [sub_eq_neg_add, HahnSeries.coeff_mul_single_add, mul_one] at this
   exact this
 
@@ -381,11 +381,8 @@ theorem single_sub_single_mem_span_curveTangentMatrices_diagonal {x : R⸨X⸩}
     rw [hg', transvectionUnit_inv]
   have hX : IsUnit (algebraMap R⟦X⟧ R⸨X⸩ PowerSeries.X) := IsLocalization.Away.algebraMap_isUnit _
   have hfix : g' • diagonal lam hX = diagonal lam hX := by
-    refine toSubmodule_injective ?_
-    rw [toSubmodule_GL_smul, toSubmodule_diagonal]
-    refine (mem_diagonalLatticeStabilizer_iff_map_eq
-      (FaithfulSMul.algebraMap_injective R⟦X⟧ R⸨X⸩) _).mp <| mem_diagonalLatticeStabilizer.mpr <|
-        mem_diagonalLatticeSubalgebra_iff_forall_lt.mpr fun a b hab ↦ ?_
+    refine map_smul_diagonal_eq_iff.mpr <| mem_diagonalLatticeStabilizer.mpr <|
+      mem_diagonalLatticeSubalgebra_iff_forall_lt.mpr fun a b hab ↦ ?_
     -- The only entry off the diagonal is at `(j, i)`, where `λⱼ ≤ λᵢ`.
     have hne : a ≠ b := fun h ↦ hab.ne (h ▸ rfl)
     have hji : ¬(j = a ∧ i = b) := fun h ↦ hab.not_ge (h.1 ▸ h.2 ▸ hle)

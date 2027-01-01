@@ -59,12 +59,15 @@ form used by its explicit Dixon-prime certificate.
   `quaternionHom` is injective when `orderOf r = 2 * n`, and its image is `Subgroup.closure {r, s}`.
 * `TauCeti.index_quaternionRotations`, `TauCeti.natCard_quaternionRotations`: the rotation subgroup
   has index `2` and cardinality `2 * n`.
+* `TauCeti.neZero_of_finite_quaternionGroup`: if `QuaternionGroup n` is finite, then `n ≠ 0`.
 * `TauCeti.conj_eq_inv_of_notMem_quaternionRotations`: an element outside the rotation subgroup
   conjugates every rotation to its inverse.
 * `TauCeti.quaternionGroup_a_zpow`, `TauCeti.quaternionGroup_a_pow`: the `k`-th power of `a i` is
   `a (k * i)`.
 * `TauCeti.sq_eq_one_quaternionGroup_iff`, `TauCeti.orderOf_eq_two_quaternionGroup_iff`: for
   nonzero `n`, `QuaternionGroup.a n` is the unique element of order two.
+* `MulEquiv.subsingleton_orderOf_eq_two_of_quaternionGroup`: a group isomorphic to
+  `QuaternionGroup n`, `n ≠ 0`, has at most one element of order two.
 * `TauCeti.center_quaternionGroup_eq_zpowers`,
   `TauCeti.center_quaternionGroup_le_quaternionRotations`,
   `TauCeti.isMulCommutative_quaternionGroup_iff`: for `n ≠ 1` the centre is
@@ -331,6 +334,13 @@ theorem natCard_quaternionGroup (n : ℕ) : Nat.card (QuaternionGroup n) = 4 * n
     rfl
   · rw [Nat.card_eq_fintype_card, QuaternionGroup.card]
 
+/-- If `QuaternionGroup n` is finite, then `n` is nonzero: `QuaternionGroup 0` is infinite. This is
+the converse of Mathlib's `Fintype` instance for nonzero `n`. -/
+theorem neZero_of_finite_quaternionGroup (n : ℕ) [Finite (QuaternionGroup n)] : NeZero n :=
+  ⟨by
+    rintro rfl
+    exact Nat.card_pos.ne' (natCard_quaternionGroup 0)⟩
+
 /-- The quaternion rotation subgroup has cardinality `2 * n` for every `n : ℕ` (including `n = 0`,
 where both sides are zero). -/
 @[simp]
@@ -397,6 +407,14 @@ theorem orderOf_eq_two_quaternionGroup_iff [NeZero n] {g : QuaternionGroup n} :
   rcases sq_eq_one_quaternionGroup_iff.mp (h ▸ pow_orderOf_eq_one g) with rfl | rfl
   · simp at h
   · rfl
+
+/-- **A generalized quaternion group has a unique involution.** A group isomorphic to
+`QuaternionGroup n`, `n ≠ 0`, has at most one involution, the image of `QuaternionGroup.a n`. -/
+theorem _root_.MulEquiv.subsingleton_orderOf_eq_two_of_quaternionGroup {H : Type*} [Group H]
+    [NeZero n] (e : H ≃* QuaternionGroup n) : {h : H | orderOf h = 2}.Subsingleton := by
+  intro a ha b hb
+  rw [Set.mem_ofPred_eq, ← e.orderOf_eq, orderOf_eq_two_quaternionGroup_iff] at ha hb
+  exact e.injective (ha.trans hb.symm)
 
 /-- The element `QuaternionGroup.a n` is central in `QuaternionGroup n` for every `n : ℕ`. -/
 theorem quaternionGroup_a_self_mem_center (n : ℕ) :

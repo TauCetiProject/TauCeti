@@ -56,10 +56,15 @@ complex Lie algebra.
 
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
 * `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
-  coefficient algebras is compatible with the extensions of submodules.
-* `LieAlgebra.ExtendScalars.map_map`: these extensions compose.
+  coefficient algebras is compatible with the extensions of submodules, and
+  `LieAlgebra.ExtendScalars.map_sub_one_tmul_mem_baseChange` is the version for their translates by
+  a constant tensor.
+* `LieAlgebra.ExtendScalars.map_id` and `LieAlgebra.ExtendScalars.map_map`: these extensions are
+  functorial.
 * `LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map`: a change of coefficients preserves
   `ad`-nilpotent elements, and so do scalar multiples.
+* `LieHom.extendScalars_map_algHomId_eq_baseChange`: with fixed coefficients,
+  `LieAlgebra.ExtendScalars.map` acts by `LinearMap.baseChange`.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
   is its version `LieEquiv.baseChange_refl`, `LieEquiv.baseChange_trans` for isomorphisms.
 * `LieHom.baseChange_surjective`: extension of scalars preserves surjectivity.
@@ -119,6 +124,23 @@ theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRi
   exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
     (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
 
+/-- A map `g : A →ₐ[R] B` of coefficient algebras carries the translate `1 ⊗ y + p.baseChange A`
+into `1 ⊗ y + p.baseChange B`. -/
+theorem LieAlgebra.ExtendScalars.map_sub_one_tmul_mem_baseChange {R A B L : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L]
+    (g : A →ₐ[R] B) {p : Submodule R L} {x : A ⊗[R] L} {y : L}
+    (hx : x - 1 ⊗ₜ y ∈ p.baseChange A) :
+    LieAlgebra.ExtendScalars.map g LieHom.id x - 1 ⊗ₜ y ∈ p.baseChange B := by
+  have h := LieAlgebra.ExtendScalars.map_mem_baseChange g (f := LieHom.id) (fun _ h ↦ h) hx
+  rwa [map_sub, LieAlgebra.ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply] at h
+
+/-- The extension of the identity along the identity of the coefficients is the identity. -/
+@[simp]
+theorem LieAlgebra.ExtendScalars.map_id {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [LieRing L] [LieAlgebra R L] (x : A ⊗[R] L) :
+    LieAlgebra.ExtendScalars.map (AlgHom.id R A) LieHom.id x = x := by
+  simp [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor]
+
 /-- The extensions of homomorphisms along maps of coefficient algebras compose. -/
 @[simp]
 theorem LieAlgebra.ExtendScalars.map_map {R A B C L L' L'' : Type*} [CommRing R] [CommRing A]
@@ -159,7 +181,7 @@ variable (A : Type v) [CommRing A] [Algebra R A] (f : L →ₗ⁅R⁆ L')
 /-- Mathlib's `LieAlgebra.ExtendScalars.map (AlgHom.id R A) f` and `LinearMap.baseChange A f` have
 the same underlying function.  Recording the identification explicitly is what lets
 `LieHom.baseChange` inherit Mathlib's proof that the former respects brackets. -/
-private theorem extendScalars_map_apply (x : A ⊗[R] L) :
+theorem extendScalars_map_algHomId_eq_baseChange (x : A ⊗[R] L) :
     LieAlgebra.ExtendScalars.map (AlgHom.id R A) f x =
       LinearMap.baseChange A (f : L →ₗ[R] L') x := by
   induction x with
@@ -175,7 +197,8 @@ Its underlying map is `LinearMap.baseChange`, so it agrees with
 def baseChange : A ⊗[R] L →ₗ⁅A⁆ A ⊗[R] L' where
   __ := LinearMap.baseChange A (f : L →ₗ[R] L')
   map_lie' {x y} := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, ← extendScalars_map_apply]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
+      ← extendScalars_map_algHomId_eq_baseChange]
     exact (LieAlgebra.ExtendScalars.map (AlgHom.id R A) f).map_lie x y
 
 @[simp]
@@ -187,6 +210,16 @@ theorem coe_baseChange :
 @[simp]
 theorem baseChange_tmul (a : A) (x : L) : baseChange A f (a ⊗ₜ[R] x) = a ⊗ₜ[R] f x :=
   LinearMap.baseChange_tmul (f : L →ₗ[R] L') a x
+
+variable {A} in
+/-- The extension of scalars of a homomorphism commutes with every `R`-linear map of the
+coefficients, for instance with a derivation. -/
+theorem baseChange_rTensor {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₗ[R] B)
+    (x : A ⊗[R] L) :
+    baseChange B f (φ.rTensor L x) = φ.rTensor L' (baseChange A f x) := by
+  induction x with
+  | tmul a x => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Extension of scalars is functorial: it takes the identity to the identity. -/
 @[simp]

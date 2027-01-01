@@ -165,24 +165,17 @@ section Monoidal
 
 variable {S : Type u} [CommRing S] (σ : S →+* S)
 
--- The forgetful functor sends the unit and tensor products to their underlying module objects.
-private theorem isMonoidal_inverseImage_forget (P : ObjectProperty (ModuleCat S)) [P.IsMonoidal] :
-    (P.inverseImage (forget σ)).IsMonoidal where
-  prop_unit := P.prop_unit
-  prop_tensor M N hM hN := ObjectProperty.prop_tensor (P₁ := P) (P₂ := P) (Q := P)
-    (X₁ := M.carrier) (X₂ := N.carrier) hM hN
-
 instance isMonoidal_isFG : (isFG σ).IsMonoidal := by
   rw [isFG_eq_inverseImage]
-  exact isMonoidal_inverseImage_forget σ _
+  infer_instance
 
 instance isMonoidal_isFiniteProjective : (isFiniteProjective σ).IsMonoidal := by
   rw [isFiniteProjective_eq_inverseImage]
-  exact isMonoidal_inverseImage_forget σ _
+  infer_instance
 
 instance isMonoidal_isFiniteFree : (isFiniteFree σ).IsMonoidal := by
   rw [isFiniteFree_eq_inverseImage]
-  exact isMonoidal_inverseImage_forget σ _
+  infer_instance
 
 end Monoidal
 
@@ -277,6 +270,25 @@ theorem frobeniusDual_evaluation_hom (M : P.FullSubcategory) :
 theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
     (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
   ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M M.frobeniusDual
+
+/-- The right mate in the full subcategory forgets to the ambient Frobenius module mate. -/
+theorem frobeniusDual_rightAdjointMate_hom {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom = (f.hom)ᘁ := by
+  rw [TauCeti.rightAdjointMate_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate]
+  exact ObjectProperty.rightMate_hom (X' := M.frobeniusDual) (Y' := N.frobeniusDual) f
+
+/-- The categorical right mate acts on linear forms by precomposition. -/
+@[simp] theorem rightAdjointMate_hom_hom_f {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom.hom.f = ModuleCat.ofHom f.hom.hom.f.hom.dualMap := by
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f]
+
+/-- The right mate of `f` sends a linear form `φ` on `N` to its precomposition with `f`. -/
+-- Simplify the application before the bundled map, since the right dual carries its
+-- module structure through the full subcategory.
+@[simp↓] theorem rightAdjointMate_hom_hom_f_apply {M N : P.FullSubcategory} (f : M ⟶ N)
+    (φ : Module.Dual S N.obj.carrier) :
+    (fᘁ).hom.hom.f.hom φ = f.hom.hom.f.hom.dualMap φ := by
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f_apply]
 
 end CategoryTheory.ObjectProperty.FullSubcategory
 

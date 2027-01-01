@@ -98,6 +98,9 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `TauCeti.isClosed_criticalPoints` and
   `TauCeti.IsManifoldNondegenerateCriticalPoint.eventually_notMem_criticalPoints`: the critical
   set of a `C¹` function is closed, and nondegenerate critical points are isolated in it.
+* `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_isCompact_criticalPoints_inter_subset`: on a
+  locally compact manifold, a nondegenerate critical point has a compact neighbourhood containing no
+  other critical point.
 * `TauCeti.eventually_isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints`: near a
   regular point or a nondegenerate critical point of a function which is `C¹` there, every
   critical point is nondegenerate.
@@ -257,6 +260,14 @@ theorem criticalPoints_neg : criticalPoints I (-f) = criticalPoints I f := by
   ext x
   rw [mem_criticalPoints, mem_criticalPoints, mvfderiv_neg, neg_eq_zero]
 
+/-- The functions `c - f` and `f` have the same critical points. -/
+@[simp]
+theorem criticalPoints_const_sub (c : ℝ) (f : M → ℝ) :
+    criticalPoints I (fun x ↦ c - f x) = criticalPoints I f := by
+  ext x
+  simp only [mem_criticalPoints, sub_eq_add_neg, TauCeti.mvfderiv_const_add,
+    mvfderiv_fun_neg, neg_eq_zero]
+
 /-! ### Composition with a local diffeomorphism -/
 
 section LocalDiffeomorph
@@ -360,6 +371,15 @@ theorem IsManifoldNondegenerateCriticalPoint.eventually_notMem_criticalPoints
   filter_upwards [htend.eventually h'.eventually_fderiv_ne_zero, htend.eventually hdiff,
     hsource] with y hy0 hyd hy
   rwa [mem_criticalPoints_iff_of_mem_extChartAt_source hy hyd]
+
+/-- On a locally compact manifold, a nondegenerate critical point has a compact neighbourhood
+containing no other critical point. -/
+theorem IsManifoldNondegenerateCriticalPoint.exists_isCompact_criticalPoints_inter_subset
+    [LocallyCompactSpace M] (h : IsManifoldNondegenerateCriticalPoint I f x) :
+    ∃ N ∈ 𝓝 x, IsCompact N ∧ criticalPoints I f ∩ N ⊆ {x} := by
+  obtain ⟨N, hN, hNs, hNc⟩ :=
+    local_compact_nhds (eventually_nhdsWithin_iff.1 h.eventually_notMem_criticalPoints)
+  exact ⟨N, hN, hNc, fun y hy ↦ by_contra fun hne ↦ hNs hy.2 hne hy.1⟩
 
 end Chart
 
@@ -622,9 +642,11 @@ theorem _root_.IsMaxOn.eq_of_le_of_two_criticalPoints {x₀ x₁ y : M} (hx₁ :
   rintro rfl
   exact hy.not_gt hlt
 
+omit [I.Boundaryless] in
 /-- A function on a nonempty compact boundaryless manifold has a critical point: a point where it
 attains its minimum if it is continuous, and otherwise a point where it is not differentiable. -/
-theorem criticalPoints_nonempty [CompactSpace M] [Nonempty M] : (criticalPoints I f).Nonempty := by
+theorem criticalPoints_nonempty [BoundarylessManifold I M] [CompactSpace M] [Nonempty M] :
+    (criticalPoints I f).Nonempty := by
   by_cases hf : Continuous f
   · obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
     exact ⟨x, hx.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩

@@ -18,7 +18,9 @@ A nonnegative finitely supported function into an ordered additive monoid has to
 exactly when it vanishes (`Finsupp.sum_eq_zero_iff_of_nonneg`). If the monoid is moreover
 cancellative, its total sum equals its value at a single index exactly when all off-index values
 vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). Reindexing along a bijection of indices preserves
-and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`). A sum of single-coordinate
+and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`), and pushing a nonnegative
+function forward along any map does not decrease its value at the image of a point
+(`Finsupp.apply_le_mapDomain_apply`). A sum of single-coordinate
 functions at distinct indices is bounded by a nonnegative finitely supported function exactly when
 each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`). When `0` is the
 least value, a function below a single-coordinate function is itself supported at that coordinate
@@ -31,7 +33,8 @@ and every index in the support of `g` is at least `i`. This decomposition suppor
 ordered monomials by removing one occurrence of their least variable.
 
 It also contains the residual step of the staircase argument: two nonnegative finitely supported
-functions of equal mass lose their smaller matched weight, leaving smaller supports; the
+functions of equal mass lose their smaller matched weight, after which neither support has grown and
+the sum of the two support sizes has dropped (`Finsupp.exists_residual_marginals`); the
 support characterization `Finsupp.single_one_add_single_one_le_iff` of division by a squarefree
 quadratic monomial `single u 1 + single v 1` (`u ≠ v`); and subadditive/scaling `Finsupp.sum`
 estimates (`Finsupp.sum_add_index_le`, `Finsupp.sum_finset_sum_index_le`,
@@ -99,8 +102,8 @@ theorem mapRange_le_mapRange_iff {ι α β : Type*} [Zero α] [Zero β] [LinearO
     g₁.mapRange f hf₀ ≤ g₂.mapRange f hf₀ ↔ g₁ ≤ g₂ := by
   simp [Finsupp.le_def, hf.le_iff_le]
 
-/-- Mapping values along a strictly monotone zero-preserving map reflects and preserves the
-pointwise `<` order on finitely supported functions. -/
+/-- Mapping values along a strictly monotone zero-preserving map reflects and preserves the strict
+order `<` on finitely supported functions: pointwise `≤`, with strict inequality at some index. -/
 theorem mapRange_lt_mapRange_iff {ι α β : Type*} [Zero α] [Zero β] [LinearOrder α] [Preorder β]
     {f : α → β} (hf : StrictMono f) (hf₀ : f 0 = 0) {g₁ g₂ : ι →₀ α} :
     g₁.mapRange f hf₀ < g₂.mapRange f hf₀ ↔ g₁ < g₂ := by
@@ -113,6 +116,18 @@ theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ 
     0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
   simp only [le_def, FunLike.coe_zero, Pi.zero_apply, equivMapDomain_apply]
   exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
+
+/-- Pushing a nonnegative finitely supported function forward along `f` does not decrease its
+value at any point: the value of `mapDomain f x` at `f a` is the sum of the values of `x` on the
+fibre of `f` through `a`, one of which is `x a`. -/
+theorem apply_le_mapDomain_apply {α β M : Type*} [AddCommMonoid M] [Preorder M]
+    [IsOrderedAddMonoid M] {x : α →₀ M} (hx : 0 ≤ x) (f : α → β) (a : α) :
+    x a ≤ mapDomain f x (f a) := by
+  classical
+  by_cases ha : x a = 0
+  · exact ha ▸ mapDomain_nonneg hx (f a)
+  rw [mapDomain_apply_eq_sum]
+  exact Finset.single_le_sum (fun i _ ↦ hx i) (Finset.mem_filter.2 ⟨mem_support_iff.2 ha, rfl⟩)
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
@@ -201,8 +216,10 @@ open Finset
 variable {α β R : Type*} [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
   [ExistsAddOfLE R]
 
-/-- Removing the smaller of the weights at `a` and `b` from both marginals leaves nonnegative
-residuals with smaller supports, and equal masses. -/
+/-- Let `f` and `g` be nonnegative of equal mass, with `a` in the support of `f` and `b` in the
+support of `g`. Some weight `c ≥ 0` (in the proof, the smaller of `f a` and `g b`) can be removed
+from `f` at `a` and from `g` at `b`, leaving nonnegative residuals of equal mass. Their supports are
+contained in those of `f` and `g`, and the sum of the two support sizes strictly decreases. -/
 theorem exists_residual_marginals (f : α →₀ R) (g : β →₀ R) (hf : 0 ≤ f) (hg : 0 ≤ g)
     (hmass : f.sum (fun _ r => r) = g.sum (fun _ r => r)) {a : α} {b : β}
     (ha : a ∈ f.support) (hb : b ∈ g.support) :

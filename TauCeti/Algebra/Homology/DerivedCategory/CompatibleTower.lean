@@ -7,9 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.CategoryTheory.Generator.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Triangulated.HomotopyLimit
 import TauCeti.Algebra.Homology.DerivedCategory.Separating
-import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.CategoryTheory.Functor.InverseSystem
 
@@ -28,6 +28,8 @@ Let `L₀ ← L₁ ← ⋯` be a tower in `D(C)` such that the transition `Lₙ�
 ## Main results
 
 * `DerivedCategory.isIso_homologyFunctor_map_of_distTriang_towerDifference`: the statement above.
+* `DerivedCategory.isIso_descTruncGE_of_distTriang_towerDifference`: in the main case above,
+  the projection from the homotopy limit `L` induces `τ^{≥ -n} L ≅ Lₙ`.
 * `DerivedCategory.exists_distTriang_towerDifference_of_isSeparating`: an object `X` with compatible
   morphisms `X ⟶ Lₙ` that are isomorphisms on `Hⁱ` for `i ≥ -n` is a homotopy limit of the `Lₙ`.
   For the truncations `Lₙ = τ^{≥ -n} X` this is the left completeness of `D(C)`.
@@ -95,6 +97,23 @@ theorem isIso_homologyFunctor_map_of_distTriang_towerDifference
   exact ((homologyFunctor C 0).homologySequenceComposableArrows₅_exact _ hK i
     (i + 1) rfl).isIso_map' 0 (by decide)
     ((hzero i le_rfl).eq_of_src _ _) ((hzero (i + 1) (by lia)).eq_of_tgt _ _)
+
+/-- Let `C` have a separating family of objects of projective dimension `< d`. Suppose each
+stage `Fₙ` of a tower in `D(C)` lies in degrees at least `-n` and each transition induces
+`τ^{≥ -n} Fₙ₊₁ ≅ Fₙ`. If `L ⟶ ∏ₙ Fₙ ⟶ ∏ₙ Fₙ ⟶ L⟦1⟧` is a distinguished triangle with
+second map the product–difference map, then the projection induces `τ^{≥ -n} L ≅ Fₙ`. -/
+theorem isIso_descTruncGE_of_distTriang_towerDifference
+    [∀ n : ℕ, TStructure.t.IsGE (F.obj (op n)) (-(n : ℤ))]
+    (hF : ∀ n : ℕ, IsIso (TStructure.t.descTruncGE
+      (F.map (homOfLE (Nat.le_add_right n 1)).op) (-(n : ℤ))))
+    {L : DerivedCategory C} {ι : L ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n)}
+    {δ : (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ L⟦(1 : ℤ)⟧}
+    (hL : Triangle.mk ι F.towerDifference δ ∈ distTriang (DerivedCategory C))
+    (n : ℕ) : IsIso (TStructure.t.descTruncGE (ι ≫ Pi.π _ n) (-(n : ℤ))) :=
+  (isIso_descTruncGE_iff _ _).mpr
+    (isIso_homologyFunctor_map_of_distTriang_towerDifference hP d hd F
+      (fun r ↦ (isIso_descTruncGE_iff _ _).mp (hF r)) hL n)
+
 /-- **Left completeness under a bound on the projective dimension.** Let `C` have a separating
 family `P` of objects of projective dimension `< d`. Let `F` be a tower in `D(C)`, and let `c`
 be a cone over `F` whose projections to `Fₙ` are isomorphisms on `Hⁱ` for `i ≥ -n`. Then the vertex

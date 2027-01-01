@@ -13,7 +13,7 @@ import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Probability.BrownianMotion.Integral.Stopping
 import TauCeti.Probability.Finance.SimpleStrategy.Associativity
 import TauCeti.Probability.Finance.SimpleStrategy.Stopping
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Instances.ENNReal
 

@@ -30,7 +30,11 @@ At `n = 1` they are Airy's `Ai` and `Bi`.
 * `TauCeti.differentiable_generalizedAiryA`, `TauCeti.differentiable_generalizedAiryB`: `A_n`
   and `B_n` are entire.
 * `TauCeti.generalizedAiryA_ode`, `TauCeti.generalizedAiryB_ode`: `w′′ = zⁿ w` (DLMF 9.13.1).
-* `TauCeti.generalizedAiry_ode_comp_mul_left`: rotation symmetry for any solution.
+* `TauCeti.generalizedAiry_combination_ode`: every combination of the two series solves
+  `w′′ = zⁿ w`.
+* `TauCeti.generalizedAiry_ode_comp_mul_left_scaled`,
+  `TauCeti.generalizedAiry_ode_const_mul_comp_mul_left_scaled`,
+  `TauCeti.generalizedAiry_ode_comp_mul_left`: scaling and rotation symmetry for any solution.
 * `TauCeti.generalizedAiryA_zero`, `TauCeti.generalizedAiryB_zero`,
   `TauCeti.deriv_generalizedAiryA_zero`, `TauCeti.deriv_generalizedAiryB_zero`,
   `TauCeti.generalizedAiryA_zero_eq_cpow_mul_generalizedAiryB_zero`,
@@ -263,14 +267,47 @@ theorem generalizedAiryB_ode (n : ℕ) (z : ℂ) :
   rw [Function.iterate_succ_apply', Function.iterate_one]
   exact (hasDerivAt_deriv_generalizedAiryB n z).deriv
 
+/-- Every combination `a 𝐅(1 − p; p² z^{n+2}) + b z 𝐅(1 + p; p² z^{n+2})` of the two series in
+`A_n` and `B_n`, with `p = 1/(n + 2)`, solves the generalized Airy equation `w′′ = zⁿ w`
+(DLMF 9.13.1). -/
+theorem generalizedAiry_combination_ode (n : ℕ) (a b z : ℂ) :
+    deriv^[2] (fun z : ℂ =>
+        a * regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)}
+            ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)) +
+          b * (z * regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
+            ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)))) z =
+      z ^ n * (a * regularizedHGFun 0 {1 - (generalizedAiryOrder n : ℂ)}
+            ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)) +
+          b * (z * regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
+            ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)))) := by
+  rw [Function.iterate_succ_apply', Function.iterate_one]
+  exact ((deriv_eq_and_hasDerivAt_deriv_of_eq_combination rfl).2.2 z).deriv
+
+/-- **Scaling** of the generalized Airy equation: if `w′′ = κ zⁿ w`, then `z ↦ w(kz)` solves
+`w′′ = κ k^{n+2} zⁿ w`. -/
+theorem generalizedAiry_ode_comp_mul_left_scaled {n : ℕ} {κ : ℂ} {w : ℂ → ℂ}
+    (k z : ℂ) (hode : deriv^[2] w (k * z) = κ * (k * z) ^ n * w (k * z)) :
+    deriv^[2] (fun z => w (k * z)) z = κ * k ^ (n + 2) * z ^ n * w (k * z) := by
+  simp only [← iteratedDeriv_eq_iterate, iteratedDeriv_comp_mul_left, smul_eq_mul]
+  rw [iteratedDeriv_eq_iterate, hode, mul_pow]
+  ring
+
+/-- **Scaling** of the generalized Airy equation with a constant factor: if `w′′ = κ zⁿ w`, then
+`z ↦ C w(kz)` solves `w′′ = κ k^{n+2} zⁿ w`. -/
+theorem generalizedAiry_ode_const_mul_comp_mul_left_scaled {n : ℕ} {κ : ℂ} {w : ℂ → ℂ}
+    (C k z : ℂ) (hode : deriv^[2] w (k * z) = κ * (k * z) ^ n * w (k * z)) :
+    deriv^[2] (fun z => C * w (k * z)) z = κ * k ^ (n + 2) * z ^ n * (C * w (k * z)) := by
+  rw [← iteratedDeriv_eq_iterate, iteratedDeriv_const_mul_field, iteratedDeriv_eq_iterate,
+    generalizedAiry_ode_comp_mul_left_scaled k z hode]
+  ring
+
 /-- **Rotation symmetry** of the generalized Airy equation: if `w′′ = zⁿ w` and
 `ε^{n+2} = 1`, then `z ↦ w(εz)` solves the same equation. -/
 theorem generalizedAiry_ode_comp_mul_left {n : ℕ} {w : ℂ → ℂ}
     (hode : ∀ z, deriv^[2] w z = z ^ n * w z) {ε : ℂ} (hε : ε ^ (n + 2) = 1) (z : ℂ) :
     deriv^[2] (fun z => w (ε * z)) z = z ^ n * w (ε * z) := by
-  simp only [← iteratedDeriv_eq_iterate, iteratedDeriv_comp_mul_left, smul_eq_mul]
-  rw [iteratedDeriv_eq_iterate, hode, mul_pow]
-  linear_combination z ^ n * w (ε * z) * hε
+  have h1 : ∀ z, deriv^[2] w z = 1 * z ^ n * w z := fun z => by rw [one_mul, hode]
+  rw [generalizedAiry_ode_comp_mul_left_scaled ε z (h1 _), hε, one_mul, one_mul]
 
 /-- DLMF 9.13.5: `A_n(0) = p^{1−p}/Γ(1 − p)`. -/
 @[simp]

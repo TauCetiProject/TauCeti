@@ -224,6 +224,13 @@ theorem degreeMap_degreeMap {S : Type v} {T : Type w} [CommRing S] [CommRing T]
     degreeMap g n (degreeMap f n x) = degreeMap (g.comp f) n x := by
   rw [degreeMap_comp, LinearMap.comp_apply]
 
+/-- If `g` is a left inverse of the ring homomorphism `f`, then `MilnorK.degreeMap g` is a left
+inverse of `MilnorK.degreeMap f`. -/
+theorem degreeMap_degreeMap_of_comp_eq_id {S : Type v} [CommRing S] {g : S →+* R} {f : R →+* S}
+    (h : g.comp f = RingHom.id R) {n : ℕ} (x : degree R n) :
+    degreeMap g n (degreeMap f n x) = x := by
+  rw [degreeMap_degreeMap, h, degreeMap_id, LinearMap.id_apply]
+
 /-- In degree one, `MilnorK.degreeMap f` sends the symbol `{u}` to `{f u}`. -/
 @[simp]
 theorem degreeMap_degreeOneEquiv {S : Type w} [CommRing S] (f : R →+* S) (u : Rˣ) :

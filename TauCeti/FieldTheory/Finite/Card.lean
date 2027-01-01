@@ -27,6 +27,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   and `n` are coprime.
 * `TauCeti.FiniteField.natCast_natCard_ne_zero`: the order of a finite field is nonzero in every
   nonzero ring whose characteristic is prime to that of the field.
+* `TauCeti.FiniteField.natCast_natCard_eq_zero`: the order of a finite field `K` is zero in
+  every `K`-algebra. More generally so is `Nat.card K` for every commutative ring `K`.
 * `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
   indicated power of its characteristic.
 * `TauCeti.FiniteField.isUnit_natCast_natCard_iff`: the order of a finite field is invertible in a
@@ -47,6 +49,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
 * `TauCeti.FiniteField.pow_natCard_module`: scalars of a finite vector space `V` satisfy
   `c ^ Nat.card V = c`.
+* `TauCeti.FiniteField.finrank_eq_of_natCard_eq_pow`: a vector space with `q ^ n` elements over a
+  field with `q` elements has dimension `n`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
@@ -100,6 +104,16 @@ theorem natCast_natCard_ne_zero {K : Type*} [Field K] [Finite K] {p : ℕ}
   intro h
   obtain rfl : p = 1 := (hp.pow_right _).eq_one_of_dvd h
   exact one_ne_zero (α := R) (Nat.cast_one.symm.trans (CharP.cast_eq_zero R 1))
+
+/-- The order of a finite field `K` is zero in every `K`-algebra. This holds for every commutative
+ring `K`, where `Nat.card K = 0` if `K` is infinite. -/
+@[simp]
+theorem natCast_natCard_eq_zero (K R : Type*) [CommRing K] [Semiring R] [Algebra K R] :
+    (Nat.card K : R) = 0 := by
+  rcases finite_or_infinite K with _ | _
+  · have := Fintype.ofFinite K
+    rw [← map_natCast (algebraMap K R), Nat.card_eq_fintype_card, Nat.cast_card_eq_zero, map_zero]
+  · rw [Nat.card_eq_zero_of_infinite, Nat.cast_zero]
 
 /-- A commutative domain with `p ^ f` elements, `p` prime, has characteristic `p`. This is the
 `Nat.card` form of Mathlib's `charP_of_card_eq_prime_pow`; the cardinality equation already makes
@@ -203,6 +217,14 @@ theorem pow_natCard_module {K : Type*} [Field K] (V : Type*) [AddCommGroup V] [M
   have : Finite K := .of_injective _ (smul_left_injective K hv)
   have := Fintype.ofFinite K
   rw [Module.natCard_eq_pow_finrank (K := K), Nat.card_eq_fintype_card, FiniteField.pow_card_pow]
+
+/-- **A vector space with `q ^ n` elements over a field with `q` elements has dimension `n`.** In
+particular an extension with `q ^ n` elements has degree `n`. -/
+theorem finrank_eq_of_natCard_eq_pow {K V : Type*} [Field K] [Finite K] [AddCommGroup V]
+    [Module K V] {n : ℕ} (hV : Nat.card V = Nat.card K ^ n) : Module.finrank K V = n := by
+  have : Finite V := finite_of_natCard_eq_pow Nat.card_pos.ne' hV
+  exact Nat.pow_right_injective Finite.one_lt_card
+    ((Module.natCard_eq_pow_finrank (K := K) (V := V)).symm.trans hV)
 
 /-! ### The order of a finite field extension -/
 
