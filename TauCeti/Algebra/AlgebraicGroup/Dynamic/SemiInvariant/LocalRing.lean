@@ -82,18 +82,17 @@ algebraically closed extensions of the residue field of `R`, that is, over the a
 fields `k` with a local homomorphism `R → k`, then it is separating. -/
 theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_isLocalRing
     [IsLocalRing R] [Algebra.Smooth R H] {f : H} (hf : IsParabolicSemiInvariant l f)
-    (hsep : ∀ {k : Type u} [Field k] [Algebra R k] [IsAlgClosed k] [IsLocalHom (algebraMap R k)]
-      {u : WithConv (H →ₐ[R] k)}, u ∈ unipotent k l.oppositeCocharacter →
-        (∀ x : WithConv (H →ₐ[R] k), (x * u).ofConv f = x.ofConv f) → u = 1) :
+    (hsep : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k] [IsLocalHom (algebraMap R k)],
+      IsSeparatingOver k l f) :
     IsSeparatingParabolicSemiInvariant l f := by
-  refine ⟨hf, fun {L} _ _ _ u hu h ↦ ?_⟩
+  refine ⟨hf, fun L _ _ _ ↦ ⟨fun {u} hu h ↦ ?_⟩⟩
   obtain ⟨V, hV⟩ := ValuationSubring.exists_dominates L R
   by_contra hu1
   by_cases hVtop : V = ⊤
   · have : IsLocalHom (algebraMap R L) := ((local_hom_tfae _).out 1 5).mpr <| by
       rw [maximalIdeal_eq_bot, ← RingHom.ker_eq_comap_bot,
         ValuationSubring.top_dominates_iff.mp (hVtop ▸ hV)]
-    exact hu1 (hsep hu h)
+    exact hu1 ((hsep L).eq_one_of_forall_apply_mul_eq hu h)
   let _ : Algebra R V :=
     ((algebraMap R L).codRestrict V hV.isCenteredAt.algebraMap_mem).toAlgebra
   have : IsScalarTower R V L := .of_algebraMap_eq fun r ↦ by
@@ -109,7 +108,7 @@ theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_isLocalRi
     rw [pointsHom_oppositeCocharacter, map_inv, inv_inv]
     exact levi_le_parabolic (pointsHom_mem_levi a)
   -- The conjugates of `u` fix `f`, so the integrality criterion applies.
-  obtain ⟨v, hv⟩ := hf.exists_mapValue_eq (V := V) hsep
+  obtain ⟨v, hv⟩ := hf.exists_mapValue_eq (V := V) (hsep _)
     (conj_mem_unipotent (levi_le_parabolic (pointsHom_mem_levi a)) hu) fun x ↦ ⟨x.ofConv f, by
       rw [← mul_assoc, ← mul_assoc, hf.apply_mul_of_mem_parabolic _ hP, h,
         ← hf.apply_mul_of_mem_parabolic _ hP, mul_inv_cancel_right]

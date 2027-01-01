@@ -33,9 +33,11 @@ import TauCeti.LinearAlgebra.TensorProduct.Submodule.Span
 Let `λ` be a cocharacter of an affine group `G` over a commutative ring `R`, with dynamic parabolic
 `P(λ)` and opposite unipotent subgroup `U(-λ)`. A function `f` on `G` is a *parabolic
 semi-invariant* for `λ` (`TauCeti.Cocharacter.IsParabolicSemiInvariant`) if `f(1) = 1`, and if
-`f(g p) = f(g) f(p)` for `p` in `P(λ)` and `f(λ(s) g) = f(λ(s)) f(g)`. It is *separating*
-(`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant`) if moreover over an algebraically closed
-field the only element of `U(-λ)` that fixes `f` under right translation is `1`.
+`f(g p) = f(g) f(p)` for `p` in `P(λ)` and `f(λ(s) g) = f(λ(s)) f(g)`. A function `f` is
+*separating* over an `R`-algebra `k` (`TauCeti.Cocharacter.IsSeparatingOver`) if the only element of
+`U(-λ)(k)` that fixes `f` under right translation by points over `k` is `1`. A parabolic
+semi-invariant is *separating* (`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant`) if it is
+so over every algebraically closed field.
 
 The model is the upper left entry of a matrix in `SL₂`, for the group `P(λ)` of upper triangular
 matrices. In the existence theorem `f` is the matrix coefficient `g ↦ φ(g v)` of a vector `v`
@@ -52,16 +54,18 @@ weight for `λ`) spans a line in the closure of the orbit of the line of `v`, so
 
 ## Main definitions and results
 
-* `TauCeti.Cocharacter.IsParabolicSemiInvariant` and
-  `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant`: parabolic semi-invariant functions, and
-  those that are separating.
+* `TauCeti.Cocharacter.IsParabolicSemiInvariant`: parabolic semi-invariant functions.
+* `TauCeti.Cocharacter.IsSeparatingOver`: functions that are separating over an `R`-algebra.
+* `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant`: parabolic semi-invariant functions that
+  are separating over every algebraically closed field.
 * `TauCeti.Cocharacter.IsParabolicSemiInvariant.isUnit_apply` and
   `TauCeti.Cocharacter.IsParabolicSemiInvariant.apply_eq_one_of_mem_unipotent`: they are
   invertible on `P(λ)` and equal to `1` on `U(-λ)`.
 * `TauCeti.Cocharacter.IsParabolicSemiInvariant.exists_mem_cocharacterWeightSpace`: they are weight
   vectors for `λ`.
-* `TauCeti.Cocharacter.IsParabolicSemiInvariant.baseChange` and
-  `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.baseChange`: stability under base change.
+* `TauCeti.Cocharacter.IsParabolicSemiInvariant.baseChange`,
+  `TauCeti.Cocharacter.isSeparatingOver_baseChange_iff` and
+  `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.baseChange`: behaviour under base change.
 * `TauCeti.Comodule.basePointsRepresentation_eq_of_matrixCoefficient_eq`: the separation property
   for a matrix coefficient on a projective orbit with parabolic stabilizer.
 * `TauCeti.Cocharacter.isParabolicSemiInvariant_matrixCoefficient`: the matrix coefficient of a
@@ -163,15 +167,23 @@ structure IsParabolicSemiInvariant (l : H →ₐc[R] LaurentPolynomial R) (f : H
     (g : WithConv (H →ₐ[R] A)),
       (pointsHom A l s * g).ofConv f = (pointsHom A l s).ofConv f * g.ofConv f
 
+/-- A function `f` on an affine group `G` over `R` is **separating over** the `R`-algebra `k`, for
+the cocharacter `λ`, if only the trivial element of `U(-λ)(k)` fixes the values of `f` on `G(k)`
+under right translation. -/
+@[mk_iff]
+structure IsSeparatingOver (k : Type*) [CommRing k] [Algebra R k]
+    (l : H →ₐc[R] LaurentPolynomial R) (f : H) : Prop where
+  /-- An element of `U(-λ)(k)` that fixes `f` under right translation is trivial. -/
+  eq_one_of_forall_apply_mul_eq : ∀ {u : WithConv (H →ₐ[R] k)},
+    u ∈ unipotent k l.oppositeCocharacter →
+      (∀ x : WithConv (H →ₐ[R] k), (x * u).ofConv f = x.ofConv f) → u = 1
+
 /-- A parabolic semi-invariant `f` for the cocharacter `λ` of an affine group over `R` is
-**separating** if only the trivial element of `U(-λ)` fixes it under right translation, over
-algebraically closed fields. -/
+**separating** if it is separating over every algebraically closed field over `R`. -/
 structure IsSeparatingParabolicSemiInvariant (l : H →ₐc[R] LaurentPolynomial R) (f : H) : Prop
     extends IsParabolicSemiInvariant l f where
-  /-- Over an algebraically closed field, an element of `U(-λ)` that fixes `f` is trivial. -/
-  eq_one_of_forall_apply_mul_eq : ∀ {k : Type u} [Field k] [Algebra R k] [IsAlgClosed k]
-    {u : WithConv (H →ₐ[R] k)}, u ∈ unipotent k l.oppositeCocharacter →
-      (∀ x : WithConv (H →ₐ[R] k), (x * u).ofConv f = x.ofConv f) → u = 1
+  /-- Over an algebraically closed field, only the trivial element of `U(-λ)` fixes `f`. -/
+  isSeparatingOver : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k], IsSeparatingOver k l f
 
 namespace IsParabolicSemiInvariant
 
@@ -266,36 +278,44 @@ theorem baseChange (hf : IsParabolicSemiInvariant l f) (S : Type u) [CommRing S]
 
 end IsParabolicSemiInvariant
 
+/-- For an algebra `k` over `S`, a function on an affine group over `R` is separating over `k` if and
+only if its base change to `S` is. -/
+@[simp]
+theorem isSeparatingOver_baseChange_iff {l : H →ₐc[R] LaurentPolynomial R} {f : H} {S : Type u}
+    [CommRing S] [Algebra R S] {k : Type*} [CommRing k] [Algebra R k] [Algebra S k]
+    [IsScalarTower R S k] :
+    IsSeparatingOver k (l.baseChangeCocharacter S) (1 ⊗ₜ[R] f : S ⊗[R] H) ↔
+      IsSeparatingOver k l f := by
+  simp [isSeparatingOver_iff, (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).surjective.forall,
+    ← map_mul]
+
 /-- The base change of a separating parabolic semi-invariant function is a separating parabolic
 semi-invariant. -/
 theorem IsSeparatingParabolicSemiInvariant.baseChange {l : H →ₐc[R] LaurentPolynomial R} {f : H}
     (hf : IsSeparatingParabolicSemiInvariant l f) (S : Type u) [CommRing S] [Algebra R S] :
     IsSeparatingParabolicSemiInvariant (l.baseChangeCocharacter S) (1 ⊗ₜ[R] f : S ⊗[R] H) := by
-  refine ⟨hf.toIsParabolicSemiInvariant.baseChange S, fun {k} _ _ _ u hu h ↦ ?_⟩
+  refine ⟨hf.toIsParabolicSemiInvariant.baseChange S, fun k _ _ _ ↦ ?_⟩
   let _ : Algebra R k := ((algebraMap S k).comp (algebraMap R S)).toAlgebra
   have : IsScalarTower R S k := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
-  obtain ⟨u, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).surjective u
-  rw [hf.eq_one_of_forall_apply_mul_eq (u := u) (by simpa using hu) fun x ↦ ?_, map_one]
-  simpa [← map_mul] using h (AlgHom.baseChangePointsMulEquiv x)
+  exact isSeparatingOver_baseChange_iff.mpr (hf.isSeparatingOver k)
 
-/-- The separation property in `IsSeparatingParabolicSemiInvariant` for the matrix coefficient
-`g ↦ φ(g v)` of a weight vector `v` whose line has stabilizer `P(λ)`, over an algebraically closed
-field over which `P(λ)` contains a Borel subgroup. -/
-private theorem eq_one_of_forall_mul_apply_matrixCoefficient_eq [Algebra.Smooth R H]
+/-- The matrix coefficient `g ↦ φ(g v)` of a weight vector `v` whose line has stabilizer `P(λ)` is
+separating over the algebraically closed fields over which `P(λ)` contains a Borel subgroup. -/
+private theorem isSeparatingOver_matrixCoefficient [Algebra.FiniteType R H]
     (l : H →ₐc[R] LaurentPolynomial R) {V : Type u} [AddCommGroup V] [Module R V]
     [Comodule R H V] [Module.Finite R V] {v : V}
     (hstab : ∀ (A : Type u) [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)),
       p ∈ parabolic A l ↔ ((R ∙ v).baseChange A).map (Comodule.endOfPoint V p.ofConv) =
         (R ∙ v).baseChange A)
     {n : ℤ} (hv : v ∈ l.cocharacterWeightSpace V n) {φ : Module.Dual R V} (hφ : φ v = 1)
-    {k : Type u} [Field k] [Algebra R k] [IsAlgClosed k] {B : HopfIdeal k (k ⊗[R] H)}
+    {k : Type u} [Field k] [Algebra R k] [IsAlgClosed k] [IsReduced (k ⊗[R] H)]
+    {B : HopfIdeal k (k ⊗[R] H)}
     (hB : HopfIdeal.IsBorelOverAlgClosed k (.of k (k ⊗[R] H)) B)
-    (hle : parabolicDefiningHopfIdeal (l.baseChangeCocharacter k) ≤ B)
-    {u : WithConv (H →ₐ[R] k)} (hu : u ∈ unipotent k l.oppositeCocharacter)
-    (h : ∀ x : WithConv (H →ₐ[R] k), (x * u).ofConv (Comodule.matrixCoefficient φ v) =
-      x.ofConv (Comodule.matrixCoefficient φ v)) : u = 1 := by
+    (hle : parabolicDefiningHopfIdeal (l.baseChangeCocharacter k) ≤ B) :
+    IsSeparatingOver k l (Comodule.matrixCoefficient φ v) := by
+  refine ⟨fun {u} hu h ↦ ?_⟩
   let G : FiniteTypeCommHopfAlgCat.{u, u} k := .of k (k ⊗[R] H)
-  have : IsReduced G := isReduced_of_smooth k (k ⊗[R] H)
+  have : IsReduced G := ‹IsReduced (k ⊗[R] H)›
   let _ : Comodule k G (k ⊗[R] V) := Comodule.baseChange (R := R) (H := H) (M := V) k
   let μ := (l.baseChangeCocharacter k).oppositeCocharacter
   have hvμ : (1 ⊗ₜ v : k ⊗[R] V) ∈ μ.cocharacterWeightSpace (k ⊗[R] V) (-n) := by
@@ -371,16 +391,13 @@ theorem isParabolicSemiInvariant_matrixCoefficient {l : H →ₐc[R] LaurentPoly
     simp [ℓ, l.cocharacterWeightProj_of_mem hv, hφ]
 
 /-- **Existence of parabolic semi-invariants.** Let `G` be a smooth affine group over a principal
-ideal domain and `λ` a cocharacter. There is a parabolic semi-invariant function `f` for `λ` that is
-separating over every algebraically closed field `k` over which `P(λ)` is a parabolic subgroup: the
-only element of `U(-λ)(k)` that fixes `f` under right translation is `1`. -/
+ideal domain and `λ` a cocharacter. There is a parabolic semi-invariant function for `λ` that is
+separating over every algebraically closed field over which `P(λ)` is a parabolic subgroup. -/
 theorem exists_isParabolicSemiInvariant [IsDomain R] [IsPrincipalIdealRing R]
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
-    ∃ f : H, IsParabolicSemiInvariant l f ∧ ∀ {k : Type u} [Field k] [Algebra R k] [IsAlgClosed k],
+    ∃ f : H, IsParabolicSemiInvariant l f ∧ ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k],
       HopfIdeal.IsParabolicOverAlgClosed k (.of k (k ⊗[R] H))
-        (parabolicDefiningHopfIdeal (l.baseChangeCocharacter k)) →
-      ∀ {u : WithConv (H →ₐ[R] k)}, u ∈ unipotent k l.oppositeCocharacter →
-        (∀ x : WithConv (H →ₐ[R] k), (x * u).ofConv f = x.ofConv f) → u = 1 := by
+        (parabolicDefiningHopfIdeal (l.baseChangeCocharacter k)) → IsSeparatingOver k l f := by
   have := Algebra.FiniteType.isNoetherianRing R H
   have : Module.Flat R H := inferInstance
   have : Algebra.Smooth R (CommHopfAlgCat.quotient (.of R H) (parabolicDefiningHopfIdeal l)) :=
@@ -401,10 +418,11 @@ theorem exists_isParabolicSemiInvariant [IsDomain R] [IsPrincipalIdealRing R]
   obtain ⟨n, hvn⟩ :=
     l.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq (φ := φ) (by simp [hφ]) hcl
   refine ⟨_, isParabolicSemiInvariant_matrixCoefficient (fun A _ _ p hp ↦ ((hP A p).mp hp).le)
-    hvn hφ, fun {k} _ _ _ hk u hu h ↦ ?_⟩
+    hvn hφ, fun k _ _ _ hk ↦ ?_⟩
+  have := isReduced_of_smooth k (k ⊗[R] H)
   obtain ⟨B, hB, hle⟩ := hk.exists_le_isBorelOverAlgClosed
-  exact eq_one_of_forall_mul_apply_matrixCoefficient_eq l hP hvn
-    (by simp [l.cocharacterWeightProj_of_mem hvn, hφ]) hB hle hu h
+  exact isSeparatingOver_matrixCoefficient l hP hvn
+    (by simp [l.cocharacterWeightProj_of_mem hvn, hφ]) hB hle
 
 /-- **Existence of separating parabolic semi-invariants.** Let `G` be a smooth affine group over a
 principal ideal domain and `λ` a cocharacter such that `P(λ)` is a parabolic subgroup. There is a
@@ -414,7 +432,7 @@ theorem exists_isSeparatingParabolicSemiInvariant [IsDomain R] [IsPrincipalIdeal
     (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l)) :
     ∃ f : H, IsSeparatingParabolicSemiInvariant l f := by
   obtain ⟨f, hf, hsep⟩ := exists_isParabolicSemiInvariant l
-  refine ⟨f, hf, fun {k} _ _ _ _ ↦ hsep ?_⟩
+  refine ⟨f, hf, fun k _ _ _ ↦ hsep k ?_⟩
   rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
   exact hl.geometricFiber k
 

@@ -76,7 +76,7 @@ theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
     group
   have key1 : p₂.ofConv f = algebraMap k L d * p₁.ofConv f := by
     simpa only [one_mul, hf.apply_eq_one_of_mem_unipotent hw, hf.apply_one] using key 1
-  have h1 := hf.eq_one_of_forall_apply_mul_eq hw fun z ↦ by
+  have h1 := (hf.isSeparatingOver L).eq_one_of_forall_apply_mul_eq hw fun z ↦ by
     refine (hf.isUnit_apply hp₂).mul_right_cancel ?_
     rw [key, key1]
     ring
