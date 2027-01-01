@@ -72,6 +72,15 @@ theorem inverseTranspose_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (ι
     (inverseTranspose E W n).comap ι = inverseTranspose E W' n :=
   ofEquivariant_comap ..
 
+/-- For `n = 1` the inverse transpose is the inversion of `GL₁`. -/
+theorem inverseTranspose_one : inverseTranspose E W 1 = determinantZPow E W 1 (-1) := by
+  refine LHom.ext (_root_.CommHopfAlgCat.hom_ext ?_) (by simp)
+  rw [determinantZPow_hom, inverseTranspose_hom, _root_.CommHopfAlgCat.hom_ofHom,
+    _root_.zpow_neg_one,
+    ← GeneralLinear.mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike,
+    ← GeneralLinear.comp_coordinateBialgHomOfGroupLike,
+    GeneralLinear.coordinateBialgHomOfGroupLike_determinantGroupLike, BialgHom.comp_id]
+
 variable [IsTopologicalRing E]
 
 /-- The matrix part of the L-homomorphism `(t, w) ↦ (ᵗt⁻¹, w)` is `(t, w) ↦ ᵗt⁻¹`. -/
@@ -103,10 +112,6 @@ theorem determinantZPow_comp_inverseTranspose (k : ℤ) :
     _root_.CommHopfAlgCat.hom_ofHom, GeneralLinear.comp_coordinateBialgHomOfGroupLike, map_zpow,
     GeneralLinear.mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike,
     _root_.inv_zpow']
-
-/-- For `n = 1` the inverse transpose is the inversion of `GL₁`. -/
-theorem inverseTranspose_one : inverseTranspose E W 1 = determinantZPow E W 1 (-1) := by
-  rw [← determinantZPow_comp_inverseTranspose, determinantZPow_one_one, id_comp]
 
 end Definition
 

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Dual
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
@@ -151,8 +152,9 @@ theorem hasSatakeParameter_smoothDual_comp_iff {G : Type*} [Group G] [Topologica
   hasSatakeParameter_iff_inverseTranspose_of_dualCharacter
     (W := ρ.dual.smoothVectors.toSubmodule) fun _ ↦
       hasSphericalCharacter_smoothDual_comp_iff hι (hasUnitProOrder_of_algebra ℚ) hU
-        (hasUnitProOrder_of_algebra ℚ) _
-        (ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset R)
+        (hasUnitProOrder_of_algebra ℚ) <|
+          Subgroup.relIndex_conjAct_inv_of_inv_mem_doubleCoset GeneralLinearGroup.inverseTranspose
+            (ValuationRing.exists_inverseTranspose_inv_mem_doubleCoset R)
 
 end Representation
 
