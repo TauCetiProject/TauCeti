@@ -44,26 +44,6 @@ universe v uk uA
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A)
 
-section
-
-variable {𝒜}
-
-/-- Identify shifts first by `q` and then by `p` with the single shift by `p + q`. -/
-noncomputable def totalShift (M : GradedModuleCat.{v} 𝒜) (p q : ℕ) :
-    (M.shiftObj q).shiftObj p ≅ M.shiftObj (p + q : ℕ) :=
-  ((shiftFunctorAddIso 𝒜 q p).app M) ≪≫
-    eqToIso (congrArg M.shiftObj (by omega : (q : ℤ) + p = ↑(p + q)))
-
-/-- Combining the two shifts preserves the underlying vectors. -/
-@[simp↓] theorem totalShift_apply (M : GradedModuleCat.{v} 𝒜) (p q : ℕ) (x : M) :
-    (totalShift M p q).hom.hom x = x := by
-  simp only [totalShift, Iso.trans_hom, Iso.app_hom, GradedModuleCat.hom_comp,
-    LinearMap.comp_apply, eqToIso.hom, hom_shiftFunctorAddIso_hom_app, LinearMap.id_apply]
-  exact LinearMap.congr_fun
-    (hom_eqToHom_shiftObj 𝒜 M (by omega : (q : ℤ) + p = ↑(p + q))) x
-
-end
-
 /-- Shifting degrees by `n` is left adjoint to shifting degrees by `-n`. -/
 def shiftFunctorAdjunction (n : ℤ) :
     shiftFunctor (𝒜 := 𝒜) n ⊣ shiftFunctor (-n) :=

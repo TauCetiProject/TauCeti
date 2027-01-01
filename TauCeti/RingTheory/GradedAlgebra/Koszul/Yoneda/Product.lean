@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Shift
+public import TauCeti.Algebra.Category.GradedModuleCat.Shift.Nat
 public import TauCeti.Algebra.Homology.Ext.ProjectivePresentation.Map
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Lift
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Tower

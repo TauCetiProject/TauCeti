@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Ext.Opposite
+public import TauCeti.Algebra.Category.GradedModuleCat.Shift.Nat
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Left.Ext
 
 /-!
