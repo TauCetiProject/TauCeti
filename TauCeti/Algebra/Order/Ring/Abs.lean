@@ -34,8 +34,10 @@ base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_ab
 
 Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc Md`
 (`TauCeti.abs_add_mul_le`). Every element `c` has a sign `ε` with `ε² = 1` and `ε c = |c|`
-(`TauCeti.exists_sq_eq_one_mul_eq_abs`). In a commutative ring, a symmetric `2 × 2` matrix with
-diagonal entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
+(`TauCeti.exists_sq_eq_one_mul_eq_abs`), and an element `x` with `|x| = c` is `ε c` for an integer
+sign `ε = ±1` (`TauCeti.exists_eq_intCast_mul_of_abs_eq`). In a commutative
+ring, a symmetric `2 × 2` matrix with diagonal entries bounded by `m` and off-diagonal entry bounded
+by `M` satisfies
 `(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
 since it is its diagonal part plus `b` times the swap of the two coordinates. For any two elements
 `a, b` of a commutative strictly ordered ring,
@@ -72,6 +74,13 @@ theorem exists_sq_eq_one_mul_eq_abs {R : Type*} [Ring R] [LinearOrder R] (c : R)
   rcases abs_choice c with h | h
   · exact ⟨1, by simp, by simpa using h.symm⟩
   · exact ⟨-1, by simp, by simpa using h.symm⟩
+
+/-- An element `x` with `|x| = c` is `ε * c` for an integer sign `ε = ±1`. -/
+theorem exists_eq_intCast_mul_of_abs_eq {R : Type*} [Ring R] [LinearOrder R] {x c : R}
+    (h : |x| = c) : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ x = ε * c := by
+  rcases eq_or_eq_neg_of_abs_eq h with h | h
+  · exact ⟨1, .inl rfl, by rw [h, Int.cast_one, one_mul]⟩
+  · exact ⟨-1, .inr rfl, by rw [h, Int.cast_neg, Int.cast_one, neg_one_mul]⟩
 
 variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 

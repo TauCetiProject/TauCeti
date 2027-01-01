@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Congruence.Hom
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 
@@ -21,7 +22,9 @@ Stacks, Definition 33.45.3 (0BEP), see also Hartshorne, *Algebraic Geometry*, V.
 
 Two line-bundle classes are numerically equivalent when they have the same intersection number
 with every class for this surface pairing, and `Num` is the quotient of the line-bundle classes by
-numerical equivalence, with the descended pairing (Hartshorne, *Algebraic Geometry*, §V.1). On a
+numerical equivalence, with the descended pairing (Hartshorne, *Algebraic Geometry*, §V.1).
+Numerical equivalence is compatible with the product of classes, so `Num` is a commutative group
+and a quotient of the Picard group. On a
 smooth proper surface of pure dimension two, where the classes of curves generate the Picard group,
 this is numerical equivalence of divisors in the sense of Fulton, *Intersection Theory*, §19.1.
 
@@ -34,9 +37,10 @@ this is numerical equivalence of divisors in the sense of Fulton, *Intersection 
 * `Chow.classIntersectionNumber k S a b`: the descended pairing on `LineBundleClass S`, given by
   `LineBundleClass.eulerCharBelow` in `Chow.classIntersectionNumber_eq`.
 * `Chow.NumericallyEquivalent k S a b`: `a · c = b · c` for every class `c`, an equivalence
-  relation.
-* `Chow.Num k S`: line-bundle classes modulo numerical equivalence, with the descents
-  `Chow.Num.lift` and `Chow.Num.lift₂` of functions invariant under numerical equivalence and
+  relation, compatible with products (`Chow.NumericallyEquivalent.mul`) and inverses.
+* `Chow.Num k S`: the commutative group of line-bundle classes modulo numerical equivalence, with
+  the quotient homomorphism `Chow.Num.mkHom`, the descents `Chow.Num.lift`, `Chow.Num.lift₂` and
+  `Chow.Num.liftHom` of functions and homomorphisms invariant under numerical equivalence, and
   `Chow.Num.intersectionNumber`, the descended pairing, which separates points
   (`Chow.Num.ext_intersectionNumber`).
 
@@ -46,10 +50,13 @@ The definitions impose no hypothesis on `S`; outside the case of a scheme proper
 dimension at most two, `χ` has the junk values of `Scheme.Modules.eulerCharBelow`. The pairing is
 the surface (degree two) pairing: on a proper scheme of dimension at most one, `χ(L)` is affine in
 the degree of `L`, so the pairing vanishes identically and `Num` is a single point. So
-`NumericallyEquivalent` and `Num` are only meaningful on surfaces. The
-bilinearity of the pairing, and with it the group structure on `Num`, rest on the numerical
-polynomial of Stacks, Lemma 33.45.1 (0BEM), and are not part of this file; so `Num` is the
-quotient type of the setoid of numerical equivalence.
+`NumericallyEquivalent` and `Num` are only meaningful on surfaces.
+
+The group structure on `Num` does not need the bilinearity of the pairing, hence no hypothesis on
+`S` either: `a` and `b` are numerically equivalent exactly when `χ(a⁻¹ c) − χ(b⁻¹ c)` does not
+depend on the class `c`, and this condition is stable under products. The bilinearity rests on the
+numerical polynomial of Stacks, Lemma 33.45.1 (0BEM), and is proved for proper schemes of dimension
+at most two in `TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear`.
 -/
 
 public section
@@ -270,42 +277,126 @@ lemma NumericallyEquivalent.classIntersectionNumber {a a' b b' : LineBundleClass
     Chow.classIntersectionNumber k S a b = Chow.classIntersectionNumber k S a' b' :=
   (ha b).trans (hb.classIntersectionNumber_left a')
 
+/-- Two classes `a` and `b` are numerically equivalent exactly when the difference
+`χ(a⁻¹ c) − χ(b⁻¹ c)` does not depend on the class `c`. -/
+lemma numericallyEquivalent_iff_eulerCharBelow_sub {a b : LineBundleClass S} :
+    NumericallyEquivalent k S a b ↔ ∀ c : LineBundleClass S,
+      LineBundleClass.eulerCharBelow k (a⁻¹ * c) 3 - LineBundleClass.eulerCharBelow k (b⁻¹ * c) 3 =
+        LineBundleClass.eulerCharBelow k a⁻¹ 3 - LineBundleClass.eulerCharBelow k b⁻¹ 3 := by
+  rw [numericallyEquivalent_iff, (Equiv.inv (LineBundleClass S)).forall_congr_left]
+  refine forall_congr' fun c ↦ ?_
+  simp only [classIntersectionNumber_eq, Equiv.inv_symm, Equiv.inv_apply, inv_inv]
+  constructor <;> intro h <;> linarith
+
+/-- Numerical equivalence is preserved by multiplication by a class on the right. -/
+lemma NumericallyEquivalent.mul_right {a b : LineBundleClass S}
+    (h : NumericallyEquivalent k S a b) (c : LineBundleClass S) :
+    NumericallyEquivalent k S (a * c) (b * c) := by
+  rw [numericallyEquivalent_iff_eulerCharBelow_sub] at h ⊢
+  intro d
+  simp only [mul_inv, mul_assoc]
+  rw [h, h]
+
+/-- Numerical equivalence is preserved by multiplication by a class on the left. -/
+lemma NumericallyEquivalent.mul_left {a b : LineBundleClass S}
+    (h : NumericallyEquivalent k S a b) (c : LineBundleClass S) :
+    NumericallyEquivalent k S (c * a) (c * b) := by
+  simpa only [mul_comm c] using h.mul_right c
+
+/-- Products of numerically equivalent classes are numerically equivalent. -/
+lemma NumericallyEquivalent.mul {a a' b b' : LineBundleClass S}
+    (ha : NumericallyEquivalent k S a a') (hb : NumericallyEquivalent k S b b') :
+    NumericallyEquivalent k S (a * b) (a' * b') :=
+  (ha.mul_right b).trans (hb.mul_left a')
+
+/-- Inverses of numerically equivalent classes are numerically equivalent. -/
+lemma NumericallyEquivalent.inv {a b : LineBundleClass S} (h : NumericallyEquivalent k S a b) :
+    NumericallyEquivalent k S a⁻¹ b⁻¹ := by
+  simpa using (h.symm.mul_right (a⁻¹ * b⁻¹))
+
 variable (k S)
 
-/-- The setoid of numerical equivalence on line-bundle classes. -/
-private def numericalSetoid : Setoid (LineBundleClass S) where
+/-- Numerical equivalence as a congruence relation on the Picard group. -/
+private def numericalCon : Con (LineBundleClass S) where
   r := NumericallyEquivalent k S
   iseqv := numericallyEquivalent_equivalence
+  mul' := NumericallyEquivalent.mul
 
-/-- Line-bundle classes modulo numerical equivalence for the surface pairing
+/-- The group of line-bundle classes modulo numerical equivalence for the surface pairing
 `Chow.classIntersectionNumber` (Hartshorne, *Algebraic Geometry*, §V.1); on a smooth proper
 surface of pure dimension two this is the group of Fulton, *Intersection Theory*, §19.1. -/
 def Num : Type _ :=
-  Quotient (numericalSetoid k S)
+  (numericalCon k S).Quotient
 
 namespace Num
 
+/-- Numerical classes form a commutative group, a quotient of the Picard group. -/
+@[no_expose]
+instance instCommGroup : CommGroup (Num k S) :=
+  inferInstanceAs (CommGroup (numericalCon k S).Quotient)
+
 variable {S}
+
+/-- The quotient homomorphism from the Picard group to the group of numerical classes. -/
+def mkHom : LineBundleClass S →* Num k S :=
+  (numericalCon k S).mk'
 
 /-- The numerical class of a line-bundle class. -/
 def mk (a : LineBundleClass S) : Num k S :=
-  Quotient.mk (numericalSetoid k S) a
+  mkHom k a
 
 variable {k}
 
+@[simp]
+lemma mkHom_apply (a : LineBundleClass S) : mkHom k a = mk k a :=
+  (rfl)
+
+@[simp]
+lemma mk_one : mk k (1 : LineBundleClass S) = 1 :=
+  map_one (mkHom k)
+
+@[simp]
+lemma mk_mul (a b : LineBundleClass S) : mk k (a * b) = mk k a * mk k b :=
+  map_mul (mkHom k) a b
+
+@[simp]
+lemma mk_inv (a : LineBundleClass S) : mk k a⁻¹ = (mk k a)⁻¹ :=
+  map_inv (mkHom k) a
+
+@[simp]
+lemma mk_div (a b : LineBundleClass S) : mk k (a / b) = mk k a / mk k b :=
+  map_div (mkHom k) a b
+
+@[simp]
+lemma mk_pow (a : LineBundleClass S) (n : ℕ) : mk k (a ^ n) = mk k a ^ n :=
+  map_pow (mkHom k) a n
+
+@[simp]
+lemma mk_zpow (a : LineBundleClass S) (n : ℤ) : mk k (a ^ n) = mk k a ^ n :=
+  map_zpow (mkHom k) a n
+
+lemma mkHom_surjective : Function.Surjective (mkHom k : LineBundleClass S →* Num k S) :=
+  Con.mk'_surjective
+
 lemma mk_surjective : Function.Surjective (mk k : LineBundleClass S → Num k S) :=
-  Quotient.mk_surjective
+  mkHom_surjective
 
 @[simp]
 lemma mk_eq_mk_iff {a b : LineBundleClass S} :
     mk k a = mk k b ↔ NumericallyEquivalent k S a b :=
-  Quotient.eq (r := numericalSetoid k S)
+  (numericalCon k S).eq
+
+/-- The numerical class of `a` is trivial exactly when `a` is numerically equivalent to the unit
+class. -/
+@[simp]
+lemma mk_eq_one_iff {a : LineBundleClass S} : mk k a = 1 ↔ NumericallyEquivalent k S a 1 := by
+  rw [← mk_one, mk_eq_mk_iff]
 
 /-- Descend a function on line-bundle classes that is invariant under numerical equivalence to
 numerical classes. -/
 def lift {α : Sort*} (f : LineBundleClass S → α)
     (hf : ∀ a b, NumericallyEquivalent k S a b → f a = f b) : Num k S → α :=
-  Quotient.lift (s := numericalSetoid k S) f hf
+  Quotient.lift (s := (numericalCon k S).toSetoid) f hf
 
 @[simp]
 lemma lift_mk {α : Sort*} {f : LineBundleClass S → α}
@@ -326,7 +417,7 @@ equivalence in each argument to numerical classes. -/
 def lift₂ {α : Sort*} (f : LineBundleClass S → LineBundleClass S → α)
     (hf : ∀ a₁ b₁ a₂ b₂, NumericallyEquivalent k S a₁ a₂ → NumericallyEquivalent k S b₁ b₂ →
       f a₁ b₁ = f a₂ b₂) : Num k S → Num k S → α :=
-  Quotient.lift₂ (s₁ := numericalSetoid k S) (s₂ := numericalSetoid k S) f hf
+  Quotient.lift₂ (s₁ := (numericalCon k S).toSetoid) (s₂ := (numericalCon k S).toSetoid) f hf
 
 @[simp]
 lemma lift₂_mk_mk {α : Sort*} {f : LineBundleClass S → LineBundleClass S → α}
@@ -334,6 +425,27 @@ lemma lift₂_mk_mk {α : Sort*} {f : LineBundleClass S → LineBundleClass S �
       f a₁ b₁ = f a₂ b₂} (a b : LineBundleClass S) :
     lift₂ f hf (mk k a) (mk k b) = f a b :=
   (rfl)
+
+/-- Descend a homomorphism on the Picard group that is trivial on the numerically trivial classes
+to the group of numerical classes. -/
+def liftHom {M : Type*} [MulOneClass M] (f : LineBundleClass S →* M)
+    (hf : ∀ a, NumericallyEquivalent k S a 1 → f a = 1) : Num k S →* M :=
+  Con.lift (numericalCon k S) f fun {a b} h ↦ by
+    have h' : NumericallyEquivalent k S (a * b⁻¹) 1 := by
+      simpa using NumericallyEquivalent.mul_right h b⁻¹
+    rw [Con.ker_rel, ← inv_mul_cancel_right a b, map_mul, hf _ h', one_mul]
+
+@[simp]
+lemma liftHom_mk {M : Type*} [MulOneClass M] {f : LineBundleClass S →* M}
+    {hf : ∀ a, NumericallyEquivalent k S a 1 → f a = 1} (a : LineBundleClass S) :
+    liftHom f hf (mk k a) = f a :=
+  Con.lift_mk' _ a
+
+/-- Homomorphisms on the group of numerical classes are equal if they agree on representatives. -/
+@[ext]
+lemma monoidHom_ext {M : Type*} [MulOneClass M] {f g : Num k S →* M}
+    (h : f.comp (mkHom k) = g.comp (mkHom k)) : f = g :=
+  Con.hom_ext h
 
 variable (k S)
 
@@ -355,18 +467,16 @@ lemma intersectionNumber_comm (x y : Num k S) :
   obtain ⟨b, rfl⟩ := mk_surjective y
   simp only [intersectionNumber_mk_mk, classIntersectionNumber_comm]
 
-/-- The numerical class of the unit has intersection number zero with every numerical class. -/
+/-- The trivial numerical class has intersection number zero with every numerical class. -/
 @[simp]
-lemma intersectionNumber_mk_one_left (y : Num k S) :
-    intersectionNumber k S (mk k 1) y = 0 := by
+lemma intersectionNumber_one_left (y : Num k S) : intersectionNumber k S 1 y = 0 := by
   obtain ⟨b, rfl⟩ := mk_surjective y
-  rw [intersectionNumber_mk_mk, classIntersectionNumber_one_left]
+  rw [← mk_one, intersectionNumber_mk_mk, classIntersectionNumber_one_left]
 
-/-- The numerical class of the unit has intersection number zero with every numerical class. -/
+/-- The trivial numerical class has intersection number zero with every numerical class. -/
 @[simp]
-lemma intersectionNumber_mk_one_right (x : Num k S) :
-    intersectionNumber k S x (mk k 1) = 0 := by
-  rw [intersectionNumber_comm, intersectionNumber_mk_one_left]
+lemma intersectionNumber_one_right (x : Num k S) : intersectionNumber k S x 1 = 0 := by
+  rw [intersectionNumber_comm, intersectionNumber_one_left]
 
 /-- The descended intersection pairing separates numerical classes. -/
 lemma ext_intersectionNumber {x y : Num k S}

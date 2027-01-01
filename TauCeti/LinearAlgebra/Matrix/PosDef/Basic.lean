@@ -391,7 +391,7 @@ theorem posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
   refine (posDef_iff_submatrix_of_forall_finset (fun s ↦ Finset.sigmaPreimageEmbedding s)
     (fun s ↦ s.sigmaPreimageEmbedding.injective)
     (fun s ↦ ⟨s, s.range_sigmaPreimageEmbedding.ge⟩)).2 fun s ↦ ?_
-  rw [submatrix_blockDiagonal'_finset]
+  rw [submatrix_blockDiagonal'_sigmaPreimageEmbedding]
   exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
 
 /-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/

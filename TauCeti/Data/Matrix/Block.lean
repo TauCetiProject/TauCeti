@@ -85,6 +85,8 @@ them.
   `Fin 1 ⊕ Fin 1`, is the block matrix of its four entries.
 * `Matrix.submatrix_blockDiagonal'_sigmaMap`: restricting a block-diagonal matrix along a common
   injective map of block labels restricts each block separately.
+* `Matrix.submatrix_blockDiagonal'_sigmaPreimageEmbedding`: restricting to a finite set of
+  indices grouped by block restricts each block to its own indices.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
   block-diagonal matrix.
@@ -104,6 +106,10 @@ them.
   `fromBlocks A 0 0 D *ᵥ v = 0` are the concatenated solutions for `A` and `D`.
 * `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
   of the pairings through its blocks.
+* `Matrix.star_dotProduct_blockDiagonal'_mulVec`: the quadratic form of a block-diagonal
+  matrix is the sum of the quadratic forms of its blocks.
+* `Matrix.blockDiagonal_mulVec_apply`: a block-diagonal matrix with uniform block sizes acts
+  on vectors one block at a time.
 * `Matrix.blockDiagonal'_mulVec_apply`, `Matrix.blockDiagonal'_mulVec_eq_zero_iff`: a
   block-diagonal matrix acts on each block separately.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
@@ -383,7 +389,7 @@ public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → T
   · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
 
 /-- Restricting to a finite set of indices grouped by block restricts each block separately. -/
-public theorem submatrix_blockDiagonal'_finset {o α : Type*} {m : o → Type*}
+public theorem submatrix_blockDiagonal'_sigmaPreimageEmbedding {o α : Type*} {m : o → Type*}
     [DecidableEq o] [Zero α] (M : ∀ k, Matrix (m k) (m k) α) (s : Finset (Σ k, m k)) :
     (blockDiagonal' M).submatrix s.sigmaPreimageEmbedding s.sigmaPreimageEmbedding =
       blockDiagonal' fun k : s.image Sigma.fst ↦ (M k.val).submatrix

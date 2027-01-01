@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.PolynomialLaw.Determinant.CharpolyRev
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Mul
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
@@ -45,6 +46,8 @@ by `θ⁻¹`. At `g ∈ G` the characteristic polynomial of `D∨` is the normal
 * `TauCeti.Determinant.C_eval_zero_mul_charpoly_dual_of`,
   `TauCeti.Determinant.charpoly_dual_of_eq_C_mul_reflect`: the characteristic polynomial of `D∨`
   at `g` is the normalized reciprocal of that of `D`.
+* `TauCeti.Determinant.charpolyRev_dual_of`: the reverse characteristic polynomial `D∨(1 - X g)` is
+  the normalized reflection of `D(1 - X g)`, with constant term `1`.
 * `TauCeti.Determinant.algHomDet_eq_dual`, `TauCeti.Determinant.algHomDet_dual`: the
   determinant of the transpose-inverse representation is the dual of `det ∘ ρ`.
 
@@ -285,6 +288,15 @@ theorem charpoly_dual_of_eq_C_mul_reflect (g : G) :
         (D.charpoly (MonoidAlgebra.of A G g)).reflect d := by
   simpa [charpoly_dual_of] using
     D.charpoly_inv (Units.map (MonoidAlgebra.of A G) (toUnits g))
+
+/-- **Reverse characteristic polynomial of the dual.** At `g ∈ G`, `D∨(1 - X g)` is the
+normalized reflection `(-1)ᵈ D(g)⁻¹ Xᵈ D(1 - X⁻¹ g)` of `D(1 - X g)`: the polynomial with constant
+term `1` whose roots are the inverses of those of `D(1 - X g)`. -/
+theorem charpolyRev_dual_of (g : G) :
+    D.dual.charpolyRev (MonoidAlgebra.of A G g) =
+      (D.charpolyRev (MonoidAlgebra.of A G g)).normalizedReflect d := by
+  rw [(D.dual.charpolyRev_eq_iff_charpoly_eq D).2 (D.charpoly_dual_of g)]
+  simpa using D.charpolyRev_inv (Units.map (MonoidAlgebra.of A G) (toUnits g))
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 

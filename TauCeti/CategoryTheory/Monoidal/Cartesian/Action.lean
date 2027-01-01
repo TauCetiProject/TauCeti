@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 
 /-!
 # Orbit morphisms and translations for internal actions
@@ -582,6 +583,34 @@ theorem of_isIso_leftSMul {C : Type*} [Category* C] {P Q : MorphismProperty C}
   rw [← P.cancel_left_of_respectsIso (lift (fst G Z • (snd G Z ≫ x)) (snd G Z)).left,
     ← Over.comp_left, lift_snd]
   exact P.of_isPullback (hpb G) hG
+
+/-- Let a group object `G` act on `X` in a slice category `Over S` with a cartesian monoidal
+structure. Let `P` be a property of morphisms that is stable under base change and descends along
+morphisms with `Q`, where `Q` is stable under base change too. If the global points `x` and `y` of
+`X` are translates of each other by a point of `G` over some `Z` whose structure morphism `Z ⟶ S`
+has `Q`, and the orbit morphism of `y` has `P`, then the orbit morphism of `x` has `P`. -/
+theorem orbitMap_left_of_smul_eq {C : Type*} [Category* C] {P Q : MorphismProperty C}
+    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChange] [P.DescendsAlong Q] {S : C}
+    [CartesianMonoidalCategory (Over S)] {G X Z : Over S} [GrpObj G] [ModObj G X]
+    {x y : 𝟙_ (Over S) ⟶ X} (g : Z ⟶ G) (hg : g • (toUnit Z ≫ y) = toUnit Z ≫ x)
+    (hZ : Q Z.hom) (hy : P (TauCeti.orbitMap G y).left) : P (TauCeti.orbitMap G x).left := by
+  have : P.RespectsIso := IsStableUnderBaseChange.respectsIso
+  have hpb (f : G ⟶ X) : IsPullback (fst G Z).left (f ▷ Z).left f.left (fst X Z).left :=
+    (TauCeti.isPullback_fst_whiskerRight f Z).map (Over.forget S)
+  -- Over `Z`, the two orbit morphisms differ by right multiplication by `g`.
+  have hab : (TauCeti.rightTranslationProd g).hom ≫ (TauCeti.orbitMap G y ▷ Z) =
+      TauCeti.orbitMap G x ▷ Z := by
+    ext1
+    · have h : (snd G Z ≫ g) • (toUnit (G ⊗ Z) ≫ y) = toUnit (G ⊗ Z) ≫ x := by
+        rw [toUnit_unique (toUnit (G ⊗ Z)) (snd G Z ≫ toUnit Z), Category.assoc, ← comp_smul, hg,
+          Category.assoc]
+      simp only [Category.assoc, whiskerRight_fst, TauCeti.comp_orbitMap, comp_smul,
+        TauCeti.rightTranslationProd_hom, lift_fst, SemigroupAction.mul_smul, comp_toUnit_assoc, h]
+    · simp
+  refine of_isPullback_of_descendsAlong (hpb _).flip (Q.of_isPullback
+    (Over.isPullback_of_binaryFan_isLimit _ (tensorProductIsBinaryProduct X Z)).flip hZ) ?_
+  rw [← hab, Over.comp_left, P.cancel_left_of_respectsIso]
+  exact P.of_isPullback (hpb _) hy
 
 end CategoryTheory.MorphismProperty
 

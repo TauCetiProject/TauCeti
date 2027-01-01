@@ -344,7 +344,7 @@ theorem relativeEntropy_blockDiagonal {o : Type*} [Fintype o] [DecidableEq o]
     push Not at h
     obtain ⟨k, hk⟩ := h
     symm
-    exact EReal.sum_eq_top (fun i _ ↦ relativeEntropy_ne_bot _ _) (Finset.mem_univ k)
+    exact EReal.sum_eq_top_of_eq_top (fun i _ ↦ relativeEntropy_ne_bot _ _) (Finset.mem_univ k)
       (relativeEntropy_of_not_ker_le hk)
 
 /-- The relative entropy is **positively homogeneous**: `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for

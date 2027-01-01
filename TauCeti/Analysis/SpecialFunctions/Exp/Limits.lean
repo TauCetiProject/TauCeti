@@ -23,7 +23,8 @@ enough `L`, uniformly in `u` bounded below. With `u = log q` and `v = log x` thi
 relative error in Linnik's range, small once `x ≥ q ^ L`. Likewise `(sᵐ e^{-κ s}) • g s` tends to
 zero as `s → ∞` for a vector-valued `g` of exponential type less than `κ`. For the complex
 exponential, a function `z t = O(t²)` has `1 - Re (exp (z t)) = -Re (z t) + o(t²)`, so the two
-have the same limit after division by `t²`.
+have the same limit after division by `t²`. As `u ↦ e^{-u}` is decreasing, it exchanges one-sided
+neighbourhoods.
 
 The substitution `x = e^{-1/y}` converts limits as `x ↑ 1` to limits as `y → ∞`.
 Under this substitution, `1 / (1 - x)` is asymptotic to `y`.
@@ -31,6 +32,8 @@ Under this substitution, `1 / (1 - x)` is asymptotic to `y`.
 ## Main declarations
 
 * `Real.tendsto_mul_exp_mul_nhds_zero`: `c e^{a u} → c` as `u → 0`.
+* `Real.tendsto_exp_neg_nhdsLT`, `Real.tendsto_exp_neg_nhdsGT`: `u ↦ e^{-u}` maps `𝓝[<] a` into
+  `𝓝[>] e^{-a}` and `𝓝[>] a` into `𝓝[<] e^{-a}`.
 * `Real.tendsto_exp_mul_abs_sub_nhds`: `e^{a |t - s|} → 1` as `t → s`.
 * `Real.le_of_forall_pos_le_exp_mul`: a bound `a ≤ e^{δ c} N` for all `δ > 0` gives `a ≤ N`.
 * `Real.tendsto_exp_mul_sub_one_div`: `(e^{a t} - 1) / t → a` as `t → 0`, `t ≠ 0`.
@@ -64,6 +67,20 @@ theorem tendsto_mul_exp_mul_nhds_zero (c a : ℝ) :
     Tendsto (fun u => c * exp (a * u)) (𝓝 0) (𝓝 c) := by
   have h : Continuous fun u => c * exp (a * u) := by fun_prop
   simpa using h.tendsto 0
+
+/-- The decreasing map `u ↦ e^{-u}` sends left neighbourhoods of `a` to right neighbourhoods of
+`e^{-a}`. -/
+theorem tendsto_exp_neg_nhdsLT (a : ℝ) :
+    Tendsto (fun u ↦ exp (-u)) (𝓝[<] a) (𝓝[>] (exp (-a))) :=
+  (by fun_prop : Continuous fun u ↦ exp (-u)).continuousWithinAt.tendsto_nhdsWithin
+    fun _ hu ↦ exp_lt_exp.2 (neg_lt_neg hu)
+
+/-- The decreasing map `u ↦ e^{-u}` sends right neighbourhoods of `a` to left neighbourhoods of
+`e^{-a}`. -/
+theorem tendsto_exp_neg_nhdsGT (a : ℝ) :
+    Tendsto (fun u ↦ exp (-u)) (𝓝[>] a) (𝓝[<] (exp (-a))) :=
+  (by fun_prop : Continuous fun u ↦ exp (-u)).continuousWithinAt.tendsto_nhdsWithin
+    fun _ hu ↦ exp_lt_exp.2 (neg_lt_neg hu)
 
 /-- The exponential comparison factor `exp (a * |t - s|)` tends to one as `t` tends to `s`. -/
 theorem tendsto_exp_mul_abs_sub_nhds (a s : ℝ) :

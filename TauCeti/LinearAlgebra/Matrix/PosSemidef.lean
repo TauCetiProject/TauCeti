@@ -116,6 +116,8 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
+* `Matrix.posSemidef_blockDiagonal'_iff`, `Matrix.posSemidef_blockDiagonal_iff`: a block-diagonal
+  matrix with varying or uniform block sizes is positive semidefinite exactly when each block is.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
 * `Matrix.PosSemidef.blockDiagonalPart`, `Matrix.PosDef.blockDiagonalPart`: positivity of the
   block diagonal part for a labelling of the indices.
@@ -622,7 +624,7 @@ theorem posSemidef_blockDiagonal'_iff {o : Type*} {m : o → Type*} [DecidableEq
     exact h.submatrix (Sigma.mk k)
   refine (posSemidef_iff_submatrix_of_forall_finset (fun s ↦ Finset.sigmaPreimageEmbedding s)
     (fun s ↦ ⟨s, s.range_sigmaPreimageEmbedding.ge⟩)).2 fun s ↦ ?_
-  rw [submatrix_blockDiagonal'_finset]
+  rw [submatrix_blockDiagonal'_sigmaPreimageEmbedding]
   have := IsOrderedAddMonoid.of_addLeftMono (α := R)
   refine .of_dotProduct_mulVec_nonneg
     (isHermitian_blockDiagonal'_iff.2 fun k ↦ ((hM k.val).submatrix _).1) fun x ↦ ?_

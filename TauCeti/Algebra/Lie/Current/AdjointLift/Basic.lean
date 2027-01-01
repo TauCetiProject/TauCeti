@@ -213,6 +213,16 @@ theorem tangentScalarExtensionEquiv_loopLogDeriv (g : WithConv (H →ₐ[R] R⸨
     e (loopLogDeriv R H g) = (relativeLaurentSeriesDerivation R R).pointRightLogDeriv g :=
   Derivation.tangentScalarExtensionEquiv_scalarExtensionLogDeriv _ g
 
+/-- **Gauge transformations of currents.** For the connection form `A` of the connection
+`d + A dt` on the trivial `G`-torsor, the current `Ad g A - dlog g` is the gauge transform
+`Derivation.pointGauge` of `A` by the loop `g`, for the derivation `d/dt`. -/
+theorem tangentScalarExtensionEquiv_loopAdjoint_sub_loopLogDeriv
+    (g : WithConv (H →ₐ[R] R⸨X⸩)) (A : C) :
+    e (loopAdjoint R H g A - loopLogDeriv R H g) =
+      (relativeLaurentSeriesDerivation R R).pointGauge g (e A) := by
+  rw [map_sub, tangentScalarExtensionEquiv_loopAdjoint, tangentScalarExtensionEquiv_loopLogDeriv,
+    Derivation.pointGauge_def]
+
 /-- The identity loop has zero logarithmic derivative. -/
 @[simp]
 theorem loopLogDeriv_one : loopLogDeriv R H 1 = 0 := by

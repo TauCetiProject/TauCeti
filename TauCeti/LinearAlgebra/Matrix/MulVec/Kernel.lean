@@ -18,6 +18,8 @@ matrices, as used for the support condition of a relative entropy.
 
 ## Main results
 
+* `Matrix.mem_ker_mulVecLin_blockDiagonal_iff`, `Matrix.ker_mulVecLin_blockDiagonal_le_iff`:
+  kernel membership and kernel inclusion for block-diagonal matrices can be checked blockwise.
 * `Matrix.ker_mulVecLin_diagonal_le_iff`: the kernel of `diagonal d` is contained in that of `A`
   exactly when every column `i` of `A` with `d i = 0` vanishes.
 * `Matrix.ker_mulVecLin_diagonal_kronecker_le_iff`: the inclusion for a diagonal Kronecker

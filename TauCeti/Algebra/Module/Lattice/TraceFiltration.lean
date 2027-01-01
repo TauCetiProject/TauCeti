@@ -135,22 +135,18 @@ private theorem repr_mem_maximalIdeal [L.IsFullLattice K] {ι : Type*} {ϖ : R}
     b.repr v j ∈ maximalIdeal R := by
   let B := b.extendOfIsFullLattice K
   -- The `K`-basis `π ^ aₖ • bₖ` of `V` spans `L₂` over `R`.
-  let B' := B.unitsSMul fun k ↦ π ^ a k
-  have hB' : span R (Set.range B') = M := by
-    have hrange : Set.range B' = Set.range (M.subtype ∘ c) :=
-      congrArg Set.range <| funext fun k ↦ by
-        simp [B', B, Basis.unitsSMul_apply, Units.smul_def, h, hπ]
-    rw [hrange, Set.range_comp, ← map_span, c.span_eq, map_top, range_subtype]
+  have hB' : B.zpowLattice R π a = M := b.zpowLattice_extendOfIsFullLattice c fun k ↦ by
+    rw [h, Units.smul_def, Units.val_zpow_eq_zpow_val, hπ]
   -- `v` lies in the larger translate `π ^ (1 - aⱼ) L₂`, whose `j`-th coordinates lie in `𝔪`.
   have hw : (π ^ (1 - a j))⁻¹ • (v : V) ∈ M :=
     mem_pointwise_smul_iff_inv_smul_mem.1 (zpow_smul_le_zpow_smul hπ (by omega) M hv)
-  rw [← hB', Basis.mem_span_iff_repr_mem] at hw
+  rw [← hB', Basis.mem_zpowLattice] at hw
   obtain ⟨s, hs⟩ := hw j
   -- In `K`, the coordinate is `ϖ` times the integral coordinate `s`.
   have hϖ0 : algebraMap R K ϖ ≠ 0 := hπ ▸ π.ne_zero
   have heq : algebraMap R K (b.repr v j) = algebraMap R K (ϖ * s) := by
     rw [map_mul, hs]
-    simp [B', B, Basis.repr_unitsSMul, Units.smul_def, hπ, zpow_sub₀ hϖ0]
+    simp [B, Units.smul_def, hπ, zpow_sub₀ hϖ0]
     field_simp
   rw [IsFractionRing.injective R K heq]
   exact Ideal.mul_mem_right _ _ ((mem_maximalIdeal _).2 hϖ.not_isUnit)
