@@ -52,12 +52,6 @@ private abbrev leg (S : Set X) := FundamentalGroupoid.map (ContinuousMap.subtype
 
 private abbrev pt {S : Set X} {y : X} (hy : y ∈ S) := mk (⟨y, hy⟩ : S)
 
-private lemma map_of {S : Set X} (hx : x ∈ S) (p : pt hx ⟶ pt hx) :
-    FundamentalGroup.map (ContinuousMap.subtypeVal S) ⟨x, hx⟩ (.of p) =
-      End.of (X := mk x) ((leg S).map p) :=
-  End.ext ((FundamentalGroup.map_apply_asHom _ _ _).trans
-    (FundamentalGroupoid.map_map _ p).symm)
-
 private abbrev Letters (hxA : x ∈ A) (hxB : x ∈ B) :=
   {c : ZerothHomotopy ↥(A ∩ B) // c ≠ .mk ⟨x, mem_inter hxA hxB⟩}
 
@@ -160,12 +154,14 @@ theorem vanKampenComponentHom_comp_vanKampenLift :
   apply Monoid.Coprod.hom_ext
   · ext g
     obtain ⟨p⟩ := g
-    simp only [MonoidHom.comp_apply, one_apply, vanKampenLift_apply_inl, map_of]
+    simp only [MonoidHom.comp_apply, one_apply, vanKampenLift_apply_inl,
+      ContinuousMap.fundamentalGroupMap_of]
     refine (vanKampenComponentHom_apply hxA hxB hCover _).trans ?_
     exact (read_left hxA hxB hCover p).trans (mul_inv_cancel (weight hxA hxB (pt hxA)))
   · ext g
     obtain ⟨p⟩ := g
-    simp only [MonoidHom.comp_apply, one_apply, vanKampenLift_apply_inr, map_of]
+    simp only [MonoidHom.comp_apply, one_apply, vanKampenLift_apply_inr,
+      ContinuousMap.fundamentalGroupMap_of]
     refine (vanKampenComponentHom_apply hxA hxB hCover _).trans ?_
     exact read_right hxA hxB hCover p
 
@@ -265,7 +261,9 @@ private lemma normalized {K : Type*} [Monoid K] (φ : FundamentalGroup X x →* 
     (∀ y : B, ∀ p : pt hxB ⟶ mk y, F.map ((leg B).map p) = (1 : K)) ∧
     (∀ y : A, y.val ∉ B → ∀ p : pt hxA ⟶ mk y, F.map ((leg A).map p) = (1 : K)) := by
   have hright (p : pt hxB ⟶ pt hxB) : φ (.of ((leg B).map p)) = 1 := by
-    simpa only [vanKampenLift_apply_inr, map_of] using hφ (Monoid.Coprod.inr (.of p))
+    have hg := hφ (Monoid.Coprod.inr (.of p))
+    rw [vanKampenLift_apply_inr, ContinuousMap.fundamentalGroupMap_of] at hg
+    exact hg
   have hbase : φ (.of (τ (mk x))) = 1 := by
     obtain ⟨p, hp⟩ := hτB ⟨x, hxB⟩
     exact (congrArg (fun f ↦ φ (.of f)) hp).trans (hright p)
@@ -292,7 +290,8 @@ private lemma normalized {K : Type*} [Monoid K] (φ : FundamentalGroup X x →* 
   · obtain ⟨q, hq⟩ := hτA y hy
     rw [hpiece p q hq]
     have hg := hφ (Monoid.Coprod.inl (.of (p ≫ inv q)))
-    simpa only [vanKampenLift_apply_inl, map_of] using hg
+    rw [vanKampenLift_apply_inl, ContinuousMap.fundamentalGroupMap_of] at hg
+    exact hg
 
 variable {K : Type*} [Group K]
 
@@ -365,7 +364,7 @@ theorem existsUnique_comp_vanKampenComponentHom {K : Type*} [Monoid K]
   obtain ⟨he, hr, hl⟩ := normalized hxA hxB φ.toHomUnits hu τ hτB hτA
   have hloop (g : pt hxA ⟶ pt hxA) : F.map ((leg A).map g) = (1 : Kˣ) := by
     have hg := hu (Monoid.Coprod.inl (.of g))
-    rw [vanKampenLift_apply_inl, map_of] at hg
+    rw [vanKampenLift_apply_inl, ContinuousMap.fundamentalGroupMap_of] at hg
     exact (he _).trans hg
   obtain ⟨f, hf⟩ := exists_labels hxA hxB hA F hloop hr hl
     (fun y ↦ (FundamentalGroupoid.nonempty_hom _ _).some)
