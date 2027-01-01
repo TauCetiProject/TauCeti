@@ -80,6 +80,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
   dominating it.
+* `ValuationSubring.exists_mem_mul_eq_one_iff`: an element of `A` has a multiple in `A` equal to
+  `1` exactly when it lies outside the maximal ideal.
 * `ValuationSubring.coe_mem_iff_of_le`: a nonzero element lies in a coarsening `S` of `A` exactly
   when it lies in `A` or is a unit of `S`.
 * `ValuationSubring.mem_sup_iff`: the elements of `A ⊔ B` are the products `a * b` with `a ∈ A` and
@@ -446,6 +448,14 @@ theorem mul_mem_nonunits_left (A : ValuationSubring K) {y s : K} (hs : s ∈ A)
     (hy : y ∈ A.nonunits) : s * y ∈ A.nonunits := by
   rw [mul_comm]
   exact A.mul_mem_nonunits_right hy hs
+
+/-- For an element `u` of a valuation subring `A`, some multiple of `u` by an element of `A` equals
+`1` exactly when `u` is a unit of `A`, that is, when `u` is not in the maximal ideal. -/
+theorem exists_mem_mul_eq_one_iff (A : ValuationSubring K) (u : A) :
+    (∃ a ∈ A, a * (u : K) = 1) ↔ u ∉ maximalIdeal A := by
+  rw [notMem_maximalIdeal, isUnit_iff_exists_inv']
+  exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, Subtype.ext h⟩,
+    fun ⟨b, hb⟩ ↦ ⟨b, b.property, congrArg Subtype.val hb⟩⟩
 
 section Comap
 
