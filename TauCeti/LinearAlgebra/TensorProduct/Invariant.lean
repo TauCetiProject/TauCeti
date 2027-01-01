@@ -29,8 +29,9 @@ If a submodule of `A ⊗[R] D` is stable under left multiplication by `D`, then 
 quotient (`Submodule.quotientLmul`). For a base change `D' = R' ⊗[R] D` of algebras and an
 `R'`-algebra `A`, the stable submodules of `A ⊗[R'] D'` are those of `A ⊗[R] D`
 (`IsBaseChange.forall_map_cancelBaseChange_mem_invtSubmodule_iff`). The isomorphism of the
-quotients is equivariant (`IsBaseChange.quotientEquiv_quotientLmul`), and it gives an action of `D'`
-on the quotient of `A ⊗[R] D` which extends that of `D` (`IsBaseChange.quotientLmul`).
+quotients is equivariant (`IsBaseChange.quotient_equiv_cancelBaseChange_quotientLmul`), and it gives
+an action of `D'` on the quotient of `A ⊗[R] D` which extends that of `D`
+(`IsBaseChange.quotientLmul`).
 -/
 
 public section
@@ -153,7 +154,8 @@ variable {A : Type*} [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R 
 submodules `N` of `A ⊗[R'] D'` and `N'` of `A ⊗[R] D` correspond to each other under
 `IsBaseChange.cancelBaseChange`. The induced isomorphism of the quotients is equivariant for left
 multiplication by `D`. -/
-theorem quotientEquiv_quotientLmul {N : Submodule A (A ⊗[R'] D')} {N' : Submodule A (A ⊗[R] D)}
+theorem quotient_equiv_cancelBaseChange_quotientLmul {N : Submodule A (A ⊗[R'] D')}
+    {N' : Submodule A (A ⊗[R] D)}
     (h : N.map (hf.cancelBaseChange A A).toLinearMap = N')
     (hN : ∀ d, N ∈ Module.End.invtSubmodule ((mulLeft R' d).baseChange A))
     (hN' : ∀ d, N' ∈ Module.End.invtSubmodule ((mulLeft R d).baseChange A)) (d : D)
@@ -208,8 +210,8 @@ theorem quotientLmul_map (hN' : ∀ d, N' ∈ Module.End.invtSubmodule ((mulLeft
     (d : D) : hf.quotientLmul h hN (f d) = N'.quotientLmul hN' d := by
   refine LinearMap.ext fun l ↦ ?_
   obtain ⟨l, rfl⟩ := (Submodule.Quotient.equiv N N' (hf.cancelBaseChange A A) h).surjective l
-  rw [← hf.quotientEquiv_quotientLmul h hN hN', quotientLmul_apply, LinearEquiv.conj_apply_apply,
-    LinearEquiv.symm_apply_apply]
+  rw [← hf.quotient_equiv_cancelBaseChange_quotientLmul h hN hN', quotientLmul_apply,
+    LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
 
 /-- An element `y` acts as zero on the quotient by `N'` if and only if left multiplication by `y`
 maps into `N`. -/
