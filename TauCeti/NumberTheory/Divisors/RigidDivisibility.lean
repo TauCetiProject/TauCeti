@@ -25,6 +25,13 @@ of such a factorization can be restored recursively, one index at a time.
 * `TauCeti.exists_prod_divisors_eq_coprime_of_rigid`: a rigidly divisible sequence is the
   product over divisors of a pairwise coprime sequence.
 * `TauCeti.exists_prod_divisors_eq_of_prod_divisors_eq_natAbs`: restoring the signs.
+
+## References
+
+* M. Stoll, *Galois groups over ℚ of some iterated polynomials*, Arch. Math. (Basel) 59 (1992),
+  239–244, Lemma 1.1 and its proof.
+* R. Jones, *Galois representations from pre-image trees: an arboreal survey*, arXiv:1402.6018v1,
+  §2.2, p. 11, for rigid divisibility sequences and their primitive parts.
 -/
 
 public section
