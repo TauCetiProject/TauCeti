@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Isomonodromy
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Action
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.OperFamily
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Fiber
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.SpecialLinear
@@ -55,6 +56,12 @@ for them transport along an infinitesimal arrow adds the class of the self-exten
 derivation over the arrow to the class of a first-order deformation. This type does not include the
 inner and central automorphisms of the self-extensions, or the second-order data.
 
+A lift over all Artinian coefficients has a value over each algebra `R`
+(`TauCeti.CurrentAlgebra.ArtinianLift.operValue`), which is a coherent equivariant lift of the
+categories `C_R(q)` over the groupoid `Γ_R`. The type `TauCeti.CurrentAlgebra.IsomonodromyOperLift`
+of lifts over the groupoid of opers with fixed coefficients is defined for every finite-dimensional
+commutative `K`-algebra.
+
 ## Main results
 
 * `TauCeti.CurrentAlgebra.map_comp_artinianOperCharacter`: the characters `χ_q` are compatible with
@@ -81,7 +88,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Derivation
+open CategoryTheory MonoidalCategory Derivation
 open TauCeti.Deformation TauCeti.ProjectiveGeneralLinear TauCeti.SpecialLinear
 open scoped LaurentSeries PowerSeries TensorProduct ModuleCat.Algebra
 
@@ -91,7 +98,7 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
-universe u
+universe w v u
 
 /-! ### Opers over Artinian coefficients -/
 
@@ -132,21 +139,38 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
   (h : (2 * a) • Φ =
     killingForm K (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2))))
 
+/-- The central character `χ_p : Z → S` of an oper `p` over `S`, as a function on the objects of the
+isomonodromy groupoid of opers over `S`. -/
+abbrev isomonodromyOperCharacter {S : Type v} [CommRing S] [Algebra K S]
+    (p : IsomonodromyGroupoid (relativeLaurentSeriesDerivation K S) (operTangent K)) :
+    Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S :=
+  specialLinearTwoOperCharacter h ((IsomonodromyGroupoid.objEquiv _ _).symm p)
+
+-- `no_index` is needed for the same reason as in
+-- `TauCeti.ProjectiveGeneralLinear.gauge_cotangentOperArrow`. Without it `simp` does not apply the
+-- lemma.
+/-- The central character of the oper with coordinate `x` is `χ_x`. -/
+@[simp]
+theorem isomonodromyOperCharacter_objEquiv {S : Type v} [CommRing S] [Algebra K S] (x : S⸨X⸩) :
+    isomonodromyOperCharacter hΦ hΦs h
+        (IsomonodromyGroupoid.objEquiv (H := no_index _) _ (no_index _) x) =
+      specialLinearTwoOperCharacter h x := by
+  rw [isomonodromyOperCharacter, Equiv.symm_apply_apply]
+
 /-- **The central characters of families of opers over Artinian coefficients**: the character
 `χ_q : Z → R` of the critical center, for the coordinate `q ∈ R⸨X⸩` of the family `p`. -/
 -- Exposed so that the prescribed fibers over a given `R` are, by definition, the categories
 -- `relativeOperModules` of the coordinates.
 @[expose] def artinianOperCharacter (R : ArtinLocalAlg K K) (p : (artinianOperGroupoid K).obj R) :
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] (ArtinLocalAlg.forget K K).obj R :=
-  specialLinearTwoOperCharacter h ((IsomonodromyGroupoid.objEquiv
-    (relativeLaurentSeriesDerivation K ((ArtinLocalAlg.forget K K).obj R)) (operTangent K)).symm p)
+  isomonodromyOperCharacter hΦ hΦs h p
 
 /-- The character of the family with coordinate `q` is `χ_q`. -/
 @[simp]
 theorem artinianOperCharacter_artinianOper {R : ArtinLocalAlg K K}
     (q : ((ArtinLocalAlg.forget K K).obj R)⸨X⸩) :
     artinianOperCharacter hΦ hΦs h R (artinianOper q) = specialLinearTwoOperCharacter h q := by
-  rw [artinianOperCharacter, Equiv.symm_apply_apply]
+  rw [artinianOperCharacter, isomonodromyOperCharacter_objEquiv]
 
 /-- The central characters of families of opers are compatible with maps of coefficients. -/
 theorem map_comp_artinianOperCharacter {R S : ArtinLocalAlg K K} (f : R ⟶ S)
@@ -207,6 +231,53 @@ example (L : ArtinianOperLift hΦ hΦs h) :
         baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
           hΦ hΦs a g 1 z.property) :=
   L.toPointLift
+
+/-! ### Lifts over a fixed algebra of coefficients -/
+
+section FixedCoefficients
+
+variable {S : Type v} [CommRing S] [Algebra K S] [Module.Finite K S]
+
+attribute [local instance] specialLinearLoopAction
+
+variable (S) in
+/-- **Lifts of the critical categories over all gauge transformations** between `PGL₂`-opers over
+`S`: coherent systems of equivalences `C(p) ≌ C(q)` for the arrows `p ⟶ q` of the isomonodromy
+groupoid, equivariant for the twists by loops of `SL₂` with coefficients in `S`. -/
+abbrev IsomonodromyOperLift : Type _ :=
+  EquivariantGroupoidLift
+    (IsomonodromyGroupoid (relativeLaurentSeriesDerivation K S) (operTangent K))
+    fun p ↦ MonoidalLeftAction.pseudofunctor (Derivation.adjointFormStabilizer S⸨X⸩ Φ)
+      (relativeDiscreteCentralCharacterModules.{w}
+        (isomonodromyOperCharacter hΦ hΦs h p)).FullSubcategory
+
+end FixedCoefficients
+
+variable {hΦ hΦs h} in
+/-- **The value over `R` of a relative lift**, as a lift of the critical categories `C_R(p)` over
+the gauge transformations between opers over `R`, for the twists by loops of `SL₂` with coefficients
+in `R`. -/
+def ArtinianLift.operValue (L : ArtinianOperLift hΦ hΦs h) (R : ArtinLocalAlg K K) :
+    IsomonodromyOperLift.{u} hΦ hΦs h ((ArtinLocalAlg.forget K K).obj R) :=
+  -- The characters `artinianOperCharacter` are by definition those of `isomonodromyOperCharacter`,
+  -- and the twisting actions of the relative lift are those by loops of `SL₂`.
+  L.val.twistLift R
+
+variable {hΦ hΦs h} in
+/-- The value over `R` of a relative lift is its value
+`TauCeti.RelativeEquivariantLift.twistLift` for the twisting action. -/
+-- The types of the two sides agree by definition, as in `ArtinianLift.operValue`.
+theorem ArtinianLift.operValue_eq (L : ArtinianOperLift hΦ hΦs h) (R : ArtinLocalAlg K K) :
+    L.operValue R = L.val.twistLift R :=
+  (rfl)
+
+variable {hΦ hΦs h} in
+/-- The value over `R` of a relative lift is linear over `R`. -/
+instance ArtinianLift.isLinear_operValue (L : ArtinianOperLift hΦ hΦs h) (R : ArtinLocalAlg K K) :
+    (L.operValue R).IsLinear ((ArtinLocalAlg.forget K K).obj R) := by
+  rw [ArtinianLift.operValue_eq]
+  exact (L.val.isLinear_twistLift_iff R ((ArtinLocalAlg.forget K K).obj R)).2
+    (L.isLinear.isLinear_lift R)
 
 /-- **The conjecture over all Artinian coefficients**: the critical categories of `PGL₂`-opers over
 local Artinian algebras depend only on the underlying connections, coherently, equivariantly for
