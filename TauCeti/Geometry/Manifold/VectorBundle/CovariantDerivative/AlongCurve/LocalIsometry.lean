@@ -79,23 +79,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- Covariant differentiation along a curve of an ambient vector field commutes with a local
 isometry of nondegenerate metrics: the field on the source is the pullback of a vector field `Y`
-on the target, differentiable at `f (γ t)`. Where `s` does not have unique derivatives at `t`,
-both sides take the junk value `0`. -/
+on the target, differentiable at `f (γ t)`. -/
 theorem mfderiv_alongCurveWithin_mpullback (hf : g.IsLocalIsometry g' f)
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov')
-    {Y : Π y : N, TangentSpace J y}
+    {Y : Π y : N, TangentSpace J y} (hs : UniqueDiffWithinAt ℝ s t)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) (hY : MDiffAt (T% Y) (f (γ t))) :
     mfderiv I J f (γ t) (alongCurveWithin cov γ (fun r ↦ mpullback I J f Y (γ r)) s t) =
       alongCurveWithin cov' (f ∘ γ) (fun r ↦ Y ((f ∘ γ) r)) s t := by
-  by_cases hs : UniqueDiffWithinAt ℝ s t
-  · have hfγ : MDiffAt f (γ t) := hf.contMDiff.mdifferentiableAt (by simp)
-    rw [alongCurveWithin_pullback cov γ (mpullback I J f Y) hs
-        (hasMFDerivWithinAt_curveVelocityWithin hγ) (hf.mdifferentiableAt_mpullback hY),
-      alongCurveWithin_pullback cov' (f ∘ γ) Y hs
-        (hasMFDerivWithinAt_curveVelocityWithin (hfγ.comp_mdifferentiableWithinAt t hγ)) hY,
-      curveVelocityWithin_map hfγ hγ]
-    exact hf.mfderiv_apply_mpullback_of_isLeviCivitaConnection h h' hY _
-  · simp [alongCurveWithin_of_not_uniqueDiffWithinAt _ _ _ hs]
+  have hfγ : MDiffAt f (γ t) := hf.contMDiff.mdifferentiableAt (by simp)
+  rw [alongCurveWithin_pullback cov γ (mpullback I J f Y) hs
+      (hasMFDerivWithinAt_curveVelocityWithin hγ) (hf.mdifferentiableAt_mpullback hY),
+    alongCurveWithin_pullback cov' (f ∘ γ) Y hs
+      (hasMFDerivWithinAt_curveVelocityWithin (hfγ.comp_mdifferentiableWithinAt t hγ)) hY,
+    curveVelocityWithin_map hfγ hγ]
+  exact hf.mfderiv_apply_mpullback_of_isLeviCivitaConnection h h' hY _
 
 /-- The unrestricted form of `IsLocalIsometry.mfderiv_alongCurveWithin_mpullback`. -/
 theorem mfderiv_alongCurve_mpullback (hf : g.IsLocalIsometry g' f)
@@ -105,7 +102,8 @@ theorem mfderiv_alongCurve_mpullback (hf : g.IsLocalIsometry g' f)
     mfderiv I J f (γ t) (alongCurve cov γ (fun r ↦ mpullback I J f Y (γ r)) t) =
       alongCurve cov' (f ∘ γ) (fun r ↦ Y ((f ∘ γ) r)) t := by
   rw [← alongCurveWithin_univ, ← alongCurveWithin_univ]
-  exact hf.mfderiv_alongCurveWithin_mpullback h h' hγ.mdifferentiableWithinAt hY
+  exact hf.mfderiv_alongCurveWithin_mpullback h h' uniqueDiffWithinAt_univ
+    hγ.mdifferentiableWithinAt hY
 
 /-! ### Arbitrary tangent fields along a curve -/
 
@@ -113,11 +111,10 @@ theorem mfderiv_alongCurve_mpullback (hf : g.IsLocalIsometry g' f)
 local isometry from the nondegenerate metric `g` to `g'`, with Levi-Civita connections `∇` and
 `∇'`. For a tangent field `V` along a differentiable curve `γ` whose coordinate reading is
 differentiable within `s` at `t`, the differential of `f` carries `D V / dt` to the derivative
-along `f ∘ γ` of the transported field `df V`. Where `s` does not have unique derivatives at `t`,
-both sides take the junk value `0`. -/
+along `f ∘ γ` of the transported field `df V`. -/
 theorem mfderiv_alongCurveWithin (hf : g.IsLocalIsometry g' f)
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov')
-    {V : ∀ r, TangentSpace I (γ r)}
+    {V : ∀ r, TangentSpace I (γ r)} (hs : UniqueDiffWithinAt ℝ s t)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t)
     (hV : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ V (γ t)) s t) :
     mfderiv I J f (γ t) (alongCurveWithin cov γ V s t) =
@@ -133,8 +130,7 @@ theorem mfderiv_alongCurveWithin (hf : g.IsLocalIsometry g' f)
   ext Y hY
   dsimp only
   set X : Π x : M, TangentSpace I x := mpullback I J f Y
-  have hXcoord : DifferentiableWithinAt ℝ
-      (sectionCoord ℝ (F := E) γ (fun r ↦ X (γ r)) (γ t)) s t :=
+  have hXcoord : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ (fun r ↦ X (γ r)) (γ t)) s t :=
     differentiableWithinAt_sectionCoord γ (fun r ↦ X (γ r))
       ((hf.mdifferentiableAt_mpullback hY).comp_mdifferentiableWithinAt t hγ)
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
@@ -144,8 +140,7 @@ theorem mfderiv_alongCurveWithin (hf : g.IsLocalIsometry g' f)
       (hY.comp_mdifferentiableWithinAt t hfγ)
       (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f (γ t)))
   have hsource := h.isMetricCompatible.derivWithin_apply_alongCurveWithin (by simp) hγ hV hXcoord
-  have htarget :=
-    h'.isMetricCompatible.derivWithin_apply_alongCurveWithin (by simp) hfγ hfV hYcoord
+  have htarget := h'.isMetricCompatible.derivWithin_apply_alongCurveWithin (by simp) hfγ hfV hYcoord
   -- Pairing with a pulled-back field is pairing with the field after applying `df`.
   have hpair (r : ℝ) (v : TangentSpace I (γ r)) :
       g (γ r) v (X (γ r)) = g' (f (γ r)) (mfderiv I J f (γ r) v) (Y (f (γ r))) := by
@@ -156,7 +151,7 @@ theorem mfderiv_alongCurveWithin (hf : g.IsLocalIsometry g' f)
   have hsecond : g (γ t) (V t) (alongCurveWithin cov γ (fun r ↦ X (γ r)) s t) =
       g' (f (γ t)) (mfderiv I J f (γ t) (V t))
         (alongCurveWithin cov' (f ∘ γ) (fun r ↦ Y ((f ∘ γ) r)) s t) := by
-    rw [← hf.mfderiv_alongCurveWithin_mpullback h h' hγ hY, hf.apply_mfderiv]
+    rw [← hf.mfderiv_alongCurveWithin_mpullback h h' hs hγ hY, hf.apply_mfderiv]
   rw [← hpair]
   simp only [Function.comp_apply] at htarget hsecond ⊢
   linarith
@@ -170,7 +165,8 @@ theorem mfderiv_alongCurve (hf : g.IsLocalIsometry g' f)
     mfderiv I J f (γ t) (alongCurve cov γ V t) =
       alongCurve cov' (f ∘ γ) (fun r ↦ mfderiv I J f (γ r) (V r)) t := by
   rw [← alongCurveWithin_univ, ← alongCurveWithin_univ]
-  exact hf.mfderiv_alongCurveWithin h h' hγ.mdifferentiableWithinAt hV.differentiableWithinAt
+  exact hf.mfderiv_alongCurveWithin h h' uniqueDiffWithinAt_univ hγ.mdifferentiableWithinAt
+    hV.differentiableWithinAt
 
 /-! ### Covariant acceleration and geodesics -/
 
@@ -190,7 +186,7 @@ theorem mfderiv_accelerationWithin (hf : g.IsLocalIsometry g' f)
     differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ ht
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
   rw [accelerationWithin_def, accelerationWithin_def,
-    hf.mfderiv_alongCurveWithin h h' ((hγ.mdifferentiableOn (by norm_num)) t ht) hcoord,
+    hf.mfderiv_alongCurveWithin h h' (hs t ht) ((hγ.mdifferentiableOn (by norm_num)) t ht) hcoord,
     alongCurveWithin_congr cov' (f ∘ γ) (curveVelocityWithin J (f ∘ γ) s)
       (eventually_mem_nhdsWithin.mono hvelocity) (hvelocity t ht)]
 

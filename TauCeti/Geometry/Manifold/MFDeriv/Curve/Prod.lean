@@ -44,16 +44,9 @@ theorem tangentSpaceProdEquiv_curveVelocityWithin {q : 𝕜 → M × N} {s : Set
     (hq : MDifferentiableWithinAt 𝓘(𝕜) (I.prod J) q s t) :
     tangentSpaceProdEquiv (q t) (curveVelocityWithin (I.prod J) q s t) =
       (curveVelocityWithin I (Prod.fst ∘ q) s t, curveVelocityWithin J (Prod.snd ∘ q) s t) := by
-  by_cases hs : UniqueDiffWithinAt 𝕜 s t
-  · rw [tangentSpaceProdEquiv_apply (I := I) (J := J)]
-    exact curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      ((hasMFDerivWithinAt_curveVelocityWithin hq.fst).prodMk_curve
-        (I := I) (I' := J) (f := Prod.fst ∘ q) (g := Prod.snd ∘ q)
-        (v := (curveVelocityWithin I (Prod.fst ∘ q) s t,
-          curveVelocityWithin J (Prod.snd ∘ q) s t))
-        (hasMFDerivWithinAt_curveVelocityWithin hq.snd)) hs
-  · simp only [curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt hs, map_zero]
-    exact Prod.mk_zero_zero.symm
+  rw [tangentSpaceProdEquiv_apply, curveVelocityWithin_map mdifferentiableAt_fst hq,
+    curveVelocityWithin_map mdifferentiableAt_snd hq, mfderiv_fst, mfderiv_snd]
+  rfl
 
 /-- At a differentiable parameter, the velocity of a product curve splits into the velocities
 of its coordinate curves. -/

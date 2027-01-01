@@ -24,6 +24,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Slice
 
 /-!
 # Differentiating along a curve in a manifold
@@ -906,14 +907,11 @@ theorem mfderiv_apply_mk_zero_eq_zero_of_apply_eq {F' : Type*} [NormedAddCommGro
     [NormedSpace 𝕜 F'] {w : F' × F → M} {u v : F'} {t : F} {p : M}
     (h : ∀ᶠ q in 𝓝 u, w (q, t) = p) :
     mfderiv 𝓘(𝕜, F' × F) I w (u, t) (v, 0) = 0 := by
-  by_cases hw : MDifferentiableAt 𝓘(𝕜, F' × F) I w (u, t)
-  · -- Read `F' × F` as a product manifold, to compare with the constant map along the slice.
-    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at hw ⊢
-    refine (hw.mfderiv_apply_inl_eq_of_eventuallyEq (g := fun _ ↦ p) h v).trans ?_
-    rw [mfderiv_const]
-    exact zero_apply _
-  · rw [mfderiv_zero_of_not_mdifferentiableAt hw]
-    exact zero_apply _
+  have hι : mfderiv 𝓘(𝕜, F') 𝓘(𝕜, F' × F) (fun q ↦ (q, t)) u v = (v, 0) := by
+    rw [mfderiv_eq_fderiv, (hasFDerivAt_prodMk_left u t).fderiv]
+    rfl
+  exact hι ▸ mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const (J := 𝓘(𝕜, F'))
+    (ι := fun q ↦ (q, t)) h v
 
 /-- A map `w : ℝ × F → M`, differentiable along the line at height `t`, whose differential
 in the direction of the first coordinate vanishes along that line, is constant along that line. -/
@@ -1321,21 +1319,21 @@ theorem hasMFDerivWithinAt_extChartAt_symm_comp {γ : 𝕜 → E} {d : E} {J : S
     (ContinuousLinearMap.comp_toSpanSingleton
       (mfderivWithin 𝓘(𝕜, E) I (extChartAt I x).symm (Set.range I) (γ t)) d)
 
-/-- A straight segment `s ↦ c + s • d` in the chart, at a time `t` at which it is in the interior
-of the chart target, is differentiable in the manifold with derivative the image of `d` under the
-derivative of the inverse chart. This is the unrestricted case of
+/-- A straight segment `s ↦ c + s • d` in the chart which stays in the chart target near the time
+`t` is differentiable at `t` in the manifold, with derivative the image of `d` under the derivative
+of the inverse chart. This is the unrestricted case of
 `TauCeti.Manifold.hasMFDerivWithinAt_extChartAt_symm_comp` for the segment. -/
 theorem hasMFDerivAt_extChartAt_symm_add_smul {c d : E} {t : 𝕜}
-    (ht : (extChartAt I x).target ∈ 𝓝 (c + t • d)) :
+    (ht : ∀ᶠ s in 𝓝 t, c + s • d ∈ (extChartAt I x).target) :
     HasMFDerivAt 𝓘(𝕜, 𝕜) I (fun s : 𝕜 ↦ (extChartAt I x).symm (c + s • d)) t
       ((1 : 𝕜 →L[𝕜] 𝕜).smulRight
         (mfderivWithin 𝓘(𝕜, E) I (extChartAt I x).symm (Set.range I) (c + t • d) d)) := by
   have hseg : HasDerivAt (fun s : 𝕜 ↦ c + s • d) d t := by
     simpa using ((hasDerivAt_id t).smul_const d).const_add c
   refine hasMFDerivWithinAt_univ.1 ?_
-  exact hasMFDerivWithinAt_extChartAt_symm_comp (mem_of_mem_nhds ht)
+  exact hasMFDerivWithinAt_extChartAt_symm_comp ht.self_of_nhds
     (eventually_nhdsWithin_of_eventually_nhds
-      ((hseg.continuousAt.eventually_mem ht).mono fun _ hs ↦ extChartAt_target_subset_range x hs))
+      (ht.mono fun _ hs ↦ extChartAt_target_subset_range x hs))
     hseg.hasDerivWithinAt
 
 /-- The velocity within `J` of a curve composed with the inverse extended chart is the coordinate

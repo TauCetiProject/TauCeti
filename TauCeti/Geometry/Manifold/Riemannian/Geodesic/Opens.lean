@@ -37,14 +37,14 @@ variable [FiniteDimensional ℝ E]
 
 omit [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (fun p : U ↦ TangentSpace 𝓘(ℝ, E) p)] in
-/-- Squared native speed equals the coordinate metric evaluated on the coordinate velocity. -/
+/-- Squared native speed equals the coordinate metric evaluated on the coordinate velocity. Only
+the metric at the point `γ t` enters. -/
 theorem inner_curveVelocityWithin_self_eq_metric
-    {G : E → E →L[ℝ] E →L[ℝ] ℝ}
-    (hmetric : ∀ (p : U) (w z : TangentSpace IP p), inner ℝ w z =
-      G p.val
-        (NormedSpace.fromTangentSpace p.val (tangentSpaceOpenEquiv (I := IP) p w))
-        (NormedSpace.fromTangentSpace p.val (tangentSpaceOpenEquiv (I := IP) p z)))
-    {γ : ℝ → U} {s : Set ℝ} {t : ℝ} :
+    {G : E → E →L[ℝ] E →L[ℝ] ℝ} {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
+    (hmetric : ∀ w z : TangentSpace IP (γ t), inner ℝ w z =
+      G (γ t).val
+        (NormedSpace.fromTangentSpace (γ t).val (tangentSpaceOpenEquiv (I := IP) (γ t) w))
+        (NormedSpace.fromTangentSpace (γ t).val (tangentSpaceOpenEquiv (I := IP) (γ t) z))) :
     inner ℝ (curveVelocityWithin IP γ s t) (curveVelocityWithin IP γ s t) =
       G (γ t).val (derivWithin (fun r ↦ (γ r).val) s t)
         (derivWithin (fun r ↦ (γ r).val) s t) := by
