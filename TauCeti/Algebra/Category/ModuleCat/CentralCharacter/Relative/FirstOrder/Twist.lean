@@ -230,6 +230,7 @@ theorem inverseLeftLinear_firstOrderTransport_μₗ_hom_twistElem (c : Discrete 
 /-- The lax lineators of the inverse equivalence, with the equivariant structure
 `CategoryTheory.Equivalence.inverseLeftLinear`, are those of restriction of scalars along
 `1 - e D`. -/
+@[simp]
 theorem inverseLeftLinear_firstOrderTransport_μₗ_hom (c : Discrete H)
     (M : (relativeDiscreteCentralCharacterModules.{w} χ').FullSubcategory) :
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
