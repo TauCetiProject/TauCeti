@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Orbits
@@ -12,12 +13,23 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Orbits
 /-!
 # Local detection for permutation modules with coefficients in field units
 
-A class in `H²(G, Hom(ℤ[X], Lˣ))` is determined by local data over the fixed
-fields of the point stabilizers. It suffices to test a family meeting every orbit.
-The set of orbits may be infinite.
+Let `L/K` be a finite extension of number fields with automorphism group `G`, and let `G` act on a
+set `X`. A class in `H²(G, Hom(ℤ[X], Lˣ))` is zero if and only if, for a family of points that meets
+every orbit, each of its components is zero at all places. The component at a point `x` is the
+restriction to the stabilizer of `x` followed by evaluation at `x`. It is a class with values in
+`Lˣ`, and it is read in the Brauer group of the fixed field of the stabilizer. The set of orbits may
+be infinite.
 
-The component at a point is restriction to its stabilizer followed by evaluation
-at that point. The local test uses all places of the stabilizer's fixed field.
+The criterion reduces, orbit by orbit, to the Hasse principle for the Brauer groups of the fixed
+fields of the stabilizers. The extension `L/K` need not be Galois, because `L` is Galois over the
+fixed field of each subgroup of `G`.
+
+## Main results
+
+* `TauCeti.ClassFieldTheory.groupCohomology_two_res_units_eq_zero_iff_brLocalization`: the
+  criterion for a finite group that acts on `Lˣ` through an injective homomorphism to `G`.
+* `TauCeti.ClassFieldTheory.groupCohomology_two_ihom_ofMulAction_units_eq_zero_iff_brLocalization`:
+  the criterion for the coefficients `Hom(ℤ[X], Lˣ)`.
 -/
 
 public section
@@ -26,11 +38,12 @@ open IntermediateField MulAction Rep
 
 namespace TauCeti.ClassFieldTheory
 
-variable {K L : Type} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+variable {K L : Type} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 
-/-- For a finite group of field automorphisms, test a degree-two class by inflating
-to the Brauer group of the fixed field and localizing there. -/
-theorem res_units_eq_zero_iff_brLocalization {H : Type} [Group H] [Finite H]
+/-- Let a finite group `H` act on `Lˣ` through an injective homomorphism `f : H →* Gal(L/K)`, and
+let the fixed field `E` of the image of `f` be a number field. A class in `H²(H, Lˣ)` is zero if and
+only if its image in the Brauer group of `E` has zero localization at every place of `E`. -/
+theorem groupCohomology_two_res_units_eq_zero_iff_brLocalization {H : Type} [Group H] [Finite H]
     {f : H →* Gal(L/K)} (hf : Function.Injective f) [NumberField (fixedField f.range)]
     (σ : L →ₐ[fixedField f.range] SeparableClosure (fixedField f.range))
     (z : groupCohomology (Rep.res f (Rep.ofMulDistribMulAction Gal(L/K) Lˣ)) 2) :
@@ -44,12 +57,16 @@ theorem res_units_eq_zero_iff_brLocalization {H : Type} [Group H] [Finite H]
 variable [NumberField K] {X : Type} [MulAction Gal(L/K) X]
 
 /-- The fixed field of a subgroup is a number field because it is finite over `K`. -/
-local instance fixedFieldNumberField (H : Subgroup Gal(L/K)) : NumberField (fixedField H) :=
+local instance numberField_fixedField (H : Subgroup Gal(L/K)) : NumberField (fixedField H) :=
   .of_module_finite K _
 
-/-- Detect a class on a permutation module by the localizations of its components
-at any family of points meeting every orbit. -/
-theorem ihom_units_eq_zero_iff_brLocalization {ι : Type*} {x : ι → X}
+/-- Let `x i` be a family of points of `X` that meets every orbit. A class in
+`H²(Gal(L/K), Hom(ℤ[X], Lˣ))` is zero if and only if, for every `i`, its component at `x i` has zero
+localization at every place of the fixed field of the stabilizer of `x i`. The component is the
+restriction to the stabilizer followed by evaluation at `x i`, read in the Brauer group of that
+fixed field. -/
+theorem groupCohomology_two_ihom_ofMulAction_units_eq_zero_iff_brLocalization {ι : Type*}
+    {x : ι → X}
     (hx : Function.Surjective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient Gal(L/K) X))
     (σ : ∀ i, L →ₐ[fixedField (stabilizer Gal(L/K) (x i)).subtype.range]
       SeparableClosure (fixedField (stabilizer Gal(L/K) (x i)).subtype.range))
@@ -61,7 +78,7 @@ theorem ihom_units_eq_zero_iff_brLocalization {ι : Type*} {x : ι → X}
           (_root_.groupCohomology.map (stabilizer Gal(L/K) (x i)).subtype
             (stabilizerEvalHom (x i) (Rep.ofMulDistribMulAction Gal(L/K) Lˣ)) 2 z))) = 0 := by
   rw [Rep.groupCohomologyIhom_eq_zero_iff_of_surjective _ 2 hx]
-  exact forall_congr' fun i ↦ res_units_eq_zero_iff_brLocalization
+  exact forall_congr' fun i ↦ groupCohomology_two_res_units_eq_zero_iff_brLocalization
     (stabilizer Gal(L/K) (x i)).subtype_injective (σ i) _
 
 end TauCeti.ClassFieldTheory
