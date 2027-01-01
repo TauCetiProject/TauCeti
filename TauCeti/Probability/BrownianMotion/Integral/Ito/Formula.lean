@@ -63,7 +63,8 @@ theorem ito_formula (hW : IsFilteredPreBrownianReal ℱ W P)
     (.of_forall fun _ _ ↦ integrable_zero _ _ _) (by
       filter_upwards [hW.eval_zero_ae_eq_zero] with ω h0 t
       simp [h0]) ((hf.of_le one_le_two).comp contDiff_snd) (fun _ ↦ hf)
-    ((hf.continuous_iteratedDeriv 2 le_rfl).comp continuous_snd) (by simpa only [mul_one] using hI)
+    ((hf.continuous_iteratedDeriv 2 le_rfl).comp continuous_snd) (fun _ ↦ .rfl)
+    (by simpa only [mul_one] using hI)
   filter_upwards [h, hW.eval_zero_ae_eq_zero] with ω hω h0 t
   have ht := hω t
   simp only [h0, Pi.zero_apply, deriv_const, zero_mul, add_zero, zero_add, one_pow, mul_one,

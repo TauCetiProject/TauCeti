@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Probability.SDE.StrongSolution.Basic
 import TauCeti.MeasureTheory.Measure.Prod

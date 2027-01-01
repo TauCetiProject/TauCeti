@@ -41,7 +41,7 @@ Then `I ^ 2 - ∫ H ^ 2` and `J` are local martingales, and `I ^ 2 - 2 J - ∫ H
 martingale whose paths are almost surely continuous and of finite variation, hence
 indistinguishable from zero. Polarization gives the product formula for two integrals.
 
-The squared increments may be weighted with the values of a continuous predictable process `K` at
+The squared increments may be weighted with the values of a continuous adapted process `K` at
 the left ends of the cells, and the limit is then `∫₀ᵗ K s * H s ^ 2 ds`. By the formula for
 `I ^ 2`, the squared increment of `I` over a cell is the increment of `2 J + ∫ H ^ 2` minus `2 I`
 times the increment of `I`. The left-point sums of `K` against `J` and of `K I` against `I` have the
@@ -274,12 +274,12 @@ private theorem tendstoInMeasure_sum_mul_integral_sq_sub [IsFiniteMeasure P] {K 
   simpa only [integral_timeMeasure, smul_eq_mul, mul_comm, Real.toNNReal_coe] using h
 
 /-- **Weighted quadratic sums of an Itô integral.** Let `I` be an Itô integral of `H` against a
-pre-Brownian motion relative to the filtration, and let `K` be a predictable process with almost
+pre-Brownian motion relative to the filtration, and let `K` be an adapted process with almost
 surely continuous paths. Along deterministic grids of `[0, t]` with vanishing mesh, the sums of the
 squared increments of `I`, weighted with the values of `K` at the left ends of the cells, converge
 in probability to `∫₀ᵗ K s * H s ^ 2 ds`. The grids need not be nested. -/
 theorem tendstoInMeasure_sum_mul_sub_sq {K : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) (hK : IsStronglyPredictable ℱ K)
+    (hI : IsItoIntegral ℱ P W H I) (hK : StronglyAdapted ℱ K)
     (hKc : ∀ᵐ ω ∂P, Continuous (K · ω)) {t : ℝ≥0} {ι : Type*}
     {l : Filter ι} {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
     (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
@@ -290,27 +290,35 @@ theorem tendstoInMeasure_sum_mul_sub_sq {K : ℝ≥0 → Ω → ℝ} (hW : IsFil
       K (grid k j) ω * (I (grid k (j + 1)) ω - I (grid k j) ω) ^ 2) l
       fun ω ↦ ∫ s, K s ω * H s ω ^ 2 ∂timeMeasure t := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  -- Both sides only depend on `K` up to indistinguishability, so `K` may be taken predictable.
+  wlog hKp : IsStronglyPredictable ℱ K generalizing K
+  · obtain ⟨K', hK'p, hK'c, hK'K⟩ := hK.exists_isStronglyPredictable_indist_of_ae_continuous hKc
+    refine ((this hK'p.stronglyAdapted hK'c hK'p).congr_left fun k ↦ ?_).congr_right ?_
+    · filter_upwards [hK'K] with ω h
+      simp only [h]
+    · filter_upwards [hK'K] with ω h
+      simp only [h]
   obtain ⟨V, hVp, hV, hVI⟩ := hI.exists_isStronglyPredictable_indist hW.adapted
   have hKV : ∀ᵐ ω ∂P, Continuous fun t ↦ K t ω * V t ω := by
     filter_upwards [hKc, hV.ae_continuous] with ω h1 h2 using h1.mul h2
   obtain ⟨J, hJ, -⟩ :=
     (hV.locallyBrownianIntegrable.mul_of_ae_continuous hVp hV.ae_continuous).exists_isItoIntegral hW
   obtain ⟨L, hL, -⟩ :=
-    (hV.locallyBrownianIntegrable.mul_of_ae_continuous (hK.mul hVp) hKV).exists_isItoIntegral hW
+    (hV.locallyBrownianIntegrable.mul_of_ae_continuous (hKp.mul hVp) hKV).exists_isItoIntegral hW
   simp only [mul_comm (H _ _)] at hJ hL
   -- `(ΔV)² = 2 ΔJ + Δ(∫ H²) - 2 V ΔV`, and the left-point sums of `K` against `J` and of `K V`
   -- against `V` have the same limit.
-  have h1 := hJ.tendstoInMeasure_sum_mul_sub_of_mul hW hK (J := L) (by
+  have h1 := hJ.tendstoInMeasure_sum_mul_sub_of_mul hW hKp (J := L) (by
     simpa only [mul_assoc] using hL) hgrid hzero hlast hmesh hδ
     (hKc.mono fun _ h _ _ ↦ h.continuousWithinAt)
     (hKc.mono fun _ h ↦ isCompact_Icc.bddAbove_image h.norm.continuousOn)
-  have h2 := hV.tendstoInMeasure_sum_mul_sub_of_mul hW (hK.mul hVp) hL hgrid hzero hlast hmesh hδ
+  have h2 := hV.tendstoInMeasure_sum_mul_sub_of_mul hW (hKp.mul hVp) hL hgrid hzero hlast hmesh hδ
     (hKV.mono fun _ h _ _ ↦ h.continuousWithinAt)
     (hKV.mono fun _ h ↦ isCompact_Icc.bddAbove_image h.norm.continuousOn)
   have h3 : TendstoInMeasure P (fun k ω ↦ ∑ j ∈ range (N k), K (grid k j) ω *
       (∫ s, H s ω ^ 2 ∂timeMeasure (grid k (j + 1)) - ∫ s, H s ω ^ 2 ∂timeMeasure (grid k j))) l
       fun ω ↦ ∫ s, K s ω * H s ω ^ 2 ∂timeMeasure t :=
-    (hI.tendstoInMeasure_sum_mul_integral_sq_sub hK hKc hgrid hzero hlast hmesh
+    (hI.tendstoInMeasure_sum_mul_integral_sq_sub hKp hKc hgrid hzero hlast hmesh
       tendsto_comap).mono hδ.le_comap
   refine ((h3.add ((h1.sub h2).const_smul (2 : ℝ))).congr_left fun k ↦ ?_).congr_right ?_
   · filter_upwards [hV.ae_sq_eq hW hJ, hVI] with ω h h'
@@ -333,7 +341,8 @@ theorem tendstoInMeasure_sum_range_sub_sq (hW : IsFilteredPreBrownianReal ℱ W 
     TendstoInMeasure P (fun k ω ↦ ∑ j ∈ range (N k),
       (I (grid k (j + 1)) ω - I (grid k j) ω) ^ 2) l fun ω ↦ ∫ s, H s ω ^ 2 ∂timeMeasure t := by
   simpa only [one_mul] using hI.tendstoInMeasure_sum_mul_sub_sq hW (K := fun _ _ ↦ 1)
-    stronglyMeasurable_const (.of_forall fun _ ↦ continuous_const) hgrid hzero hlast hmesh hδ
+    (fun _ ↦ stronglyMeasurable_const) (.of_forall fun _ ↦ continuous_const) hgrid hzero hlast
+    hmesh hδ
 
 /-- **The quadratic variation of an Itô integral.** Let `I` be an Itô integral of `H` against a
 pre-Brownian motion relative to the filtration. Along deterministic grids of `[0, t]` with vanishing

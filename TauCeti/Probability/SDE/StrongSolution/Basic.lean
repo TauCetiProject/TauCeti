@@ -59,6 +59,8 @@ motion, two such versions have indistinguishable integrals, by
   these are all the strong solutions for `σ = 0`.
 * `TauCeti.Probability.isStrongSolution_zero`: for `b = σ = 0` the constant process `ξ` is a strong
   solution, for every `ℱ 0`-measurable `ξ`.
+* `TauCeti.Probability.isStrongSolution_zero_one`: for `b = 0` and `σ = 1`, the process `ξ + W` is a
+  strong solution, for every `ℱ 0`-measurable `ξ`.
 
 ## References
 
@@ -241,5 +243,20 @@ theorem isStrongSolution_zero (hξ : StronglyMeasurable[ℱ 0] ξ) :
       fun _ ↦ continuous_const)
     (.of_forall fun _ ↦ continuous_const) (.of_forall fun _ _ ↦ integrable_zero _ _ _)
     (.of_forall fun _ _ ↦ by simp)
+
+/-- For zero drift and unit diffusion coefficient, `ξ + W` is a strong solution with initial value
+`ξ`, for every `ℱ 0`-measurable `ξ` and every progressive driving process `W` with almost surely
+continuous paths and `W 0 = 0` almost surely. In particular Brownian motion started at `x` is a
+strong solution of `dX = dW`. -/
+theorem isStrongSolution_zero_one (hW : IsStronglyProgressive ℱ W)
+    (hc : ∀ᵐ ω ∂P, Continuous (W · ω)) (hW₀ : W 0 =ᵐ[P] 0) (hξ : StronglyMeasurable[ℱ 0] ξ) :
+    IsStrongSolution ℱ P W 0 1 ξ fun t ω ↦ ξ ω + W t ω where
+  measurable_drift := measurable_const
+  measurable_diffusion := measurable_const
+  isStronglyProgressive t :=
+    ((hξ.mono (ℱ.mono zero_le)).comp_measurable measurable_snd).add (hW t)
+  ae_continuous := hc.mono fun _ h ↦ h.const_add _
+  ae_integrable_drift := .of_forall fun _ _ ↦ integrable_zero _ _ _
+  exists_isItoIntegral := ⟨_, W, .one hc hW₀, fun _ ↦ .rfl, .of_forall fun _ _ ↦ by simp⟩
 
 end TauCeti.Probability
