@@ -53,7 +53,10 @@ trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `
   (`TauCeti.SymplecticForm.floerDegree_eq_add_one_of_floerMatrix_ne_zero`) and strictly raises the
   symplectic action (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`). So the
   chains supported on the orbits of action larger than a given number are preserved by the
-  differential (`TauCeti.SymplecticForm.vecMul_floerMatrix_apply_eq_zero`).
+  differential (`TauCeti.SymplecticForm.vecMul_floerMatrix_apply_eq_zero`). For regular data, every
+  trajectory between different orbits raises the degree
+  (`TauCeti.SymplecticForm.floerDegree_add_one_le`), and so does every nontrivial chain of
+  trajectories (`TauCeti.SymplecticForm.eq_or_floerDegree_add_one_le_of_reflTransGen`).
 * **Square.** For regular data, the entry at `(x, z)` of the square of the matrix, for `z` of degree
   two more than `x`, is the number modulo two of once-broken trajectories from `x` to `z`: pairs of
   trajectories modulo translation, from `x` to `y` and from `y` to `z`, for an orbit `y` different
@@ -302,6 +305,24 @@ theorem floerDegree_add_one_le
   have h := hu.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hJc hL
     (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y)
     (hreg _ _ _ hu hns)
+  rw [← intCast_floerDegree hH₂ hL x (hndw x), ← intCast_floerDegree hH₂ hL y (hndw y)] at h
+  exact_mod_cast h
+
+/-- **The degree increases along chains of regular trajectories.** Suppose that all one-periodic
+orbits in the closed set `K` are nondegenerate and that the linearized operator of every
+nonstationary connecting trajectory in `K` is surjective. If the orbits `x` and `y` are joined by a
+finite chain of connecting trajectories in `K`, along each of which the action increases strictly,
+then `x = y` or the degree of `y` is at least that of `x` plus one. -/
+theorem eq_or_floerDegree_add_one_le_of_reflTransGen (hK : IsClosed K)
+    (hH : ContDiff ℝ 3 (uncurry H))
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (h : Relation.ReflTransGen (ω.IsActionIncreasingConnection H J K) x y) :
+    x = y ∨ floerDegree hH₂ x + 1 ≤ floerDegree hH₂ y := by
+  have hndw (w : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic w)
+    (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
+  refine (eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hH hHper hJ hJper hK hJc hL
+    hnd hreg (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.hasDerivAt x) h).imp Subtype.ext
+    fun h ↦ ?_
   rw [← intCast_floerDegree hH₂ hL x (hndw x), ← intCast_floerDegree hH₂ hL y (hndw y)] at h
   exact_mod_cast h
 

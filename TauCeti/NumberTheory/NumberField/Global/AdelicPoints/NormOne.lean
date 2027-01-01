@@ -189,12 +189,8 @@ theorem normOne_laurentPolynomial :
       (ideleNorm (K := K)).ker.comap
         (MultiplicativeGroup.pointsMulEquiv (A := AdeleRing (𝓞 K) K)).toMonoidHom := by
   ext x
-  rw [mem_normOne_iff, Subgroup.mem_comap, MonoidHom.mem_ker]
-  -- The value of the coordinate character `T` is the idele attached to `x`.
-  refine ⟨fun h ↦ by simpa using h (MultiplicativeGroup.groupLikeT K), fun h χ ↦ ?_⟩
-  -- Every other rational character is a power `T ^ n`, with value the `n`-th power.
-  obtain ⟨n, rfl⟩ := MultiplicativeGroup.exists_eq_groupLikeT_zpow χ
-  rw [GroupLike.characterValue_zpow, MultiplicativeGroup.characterValue_groupLikeT, map_zpow]
-  exact (congrArg (· ^ n) h).trans (one_zpow n)
+  simp only [mem_normOne_iff, Subgroup.mem_comap, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, ← MonoidHom.mem_ker]
+  exact MultiplicativeGroup.forall_characterValue_mem_iff
 
 end TauCeti.AdelicPoints

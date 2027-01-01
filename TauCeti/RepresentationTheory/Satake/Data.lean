@@ -73,6 +73,12 @@ theorem exists_borelCosetSystem (g : WithConv (H →ₐ[k] k)) :
 def borelLevel : Subgroup (WithConv (CommHopfAlgCat.quotient H.obj D.pair.borel →ₐ[k] k)) :=
   D.model.integralPoints.comap (quotientPointsHom H.obj D.pair.borel (CommAlgCat.of k k)).hom
 
+/-- The Borel level is the inverse image of the integral level under the Borel inclusion. -/
+theorem borelLevel_def :
+    D.borelLevel = D.model.integralPoints.comap
+      (quotientPointsHom H.obj D.pair.borel (CommAlgCat.of k k)).hom :=
+  (rfl)
+
 /-- Membership in the intrinsic Borel level is tested by inclusion in the ambient group. -/
 theorem mem_borelLevel {b : WithConv (H.obj.quotient D.pair.borel →ₐ[k] k)} :
     b ∈ D.borelLevel ↔
@@ -80,6 +86,8 @@ theorem mem_borelLevel {b : WithConv (H.obj.quotient D.pair.borel →ₐ[k] k)} 
   Iff.rfl
 
 /-- The change of coordinates on Borel points preserves membership in the level. -/
+-- Simplify membership before simplification changes the implicit point data.
+@[simp↓]
 theorem point_mem_borelLevel_iff (b : D.pair.subgroup k) :
     D.pair.point k b ∈ D.borelLevel ↔ b.val ∈ D.model.integralPoints := by
   rw [mem_borelLevel, BorelPair.quotientPointsHom_point]
