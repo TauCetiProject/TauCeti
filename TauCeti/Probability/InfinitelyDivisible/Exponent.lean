@@ -37,6 +37,8 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 ## Main results
 
 * `TauCeti.norm_levyIntegrand_le`: `‖levyIntegrand t x‖ ≤ (t² / 2 + 2) min 1 x²`.
+* `TauCeti.norm_cexp_sub_one_sub_max_neg_min_le`: a bound with constant `t² / 2 + |t| + 2`
+  for the continuous truncation `max (-1) (min x 1)`.
 * `TauCeti.integrable_levyIntegrand`: the integrand is integrable against every measure
   integrating `min 1 x²`, and `TauCeti.LevyTriplet.integrable_levyIntegrand` against the Lévy
   measure of a triplet.
@@ -182,6 +184,24 @@ theorem norm_levyIntegrand_le (t x : ℝ) :
     calc _ ≤ ‖cexp (t * x * I)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ = 2 := by rw [← ofReal_mul, norm_exp_ofReal_mul_I, norm_one]; norm_num
       _ ≤ t ^ 2 / 2 + 2 := by linarith
+
+/-- The Lévy–Khintchine integrand for the continuous truncation `max (-1) (min x 1)` is bounded
+by a multiple of `min 1 (x ^ 2)`. -/
+theorem norm_cexp_sub_one_sub_max_neg_min_le (t x : ℝ) :
+    ‖Complex.exp (t * x * I) - 1 - t * (max (-1) (min x 1) : ℝ) * I‖ ≤
+      (t ^ 2 / 2 + |t| + 2) * min 1 (x ^ 2) := by
+  have heq : Complex.exp (t * x * I) - 1 - t * (max (-1) (min x 1) : ℝ) * I =
+      levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I := by
+    rw [levyIntegrand_def]
+    push_cast
+    ring
+  rw [heq]
+  refine (norm_sub_le _ _).trans ?_
+  have h2 : ‖(t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * I‖ ≤
+      |t| * min 1 (x ^ 2) := by
+    simp only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (Real.abs_max_neg_min_sub_truncate_one_le x) (abs_nonneg t)
+  linarith [norm_levyIntegrand_le t x]
 
 /-- A measure `ν` with `∫⁻ min 1 x² dν < ∞` integrates `min 1 x²`. -/
 theorem integrable_min_one_sq {ν : Measure ℝ}

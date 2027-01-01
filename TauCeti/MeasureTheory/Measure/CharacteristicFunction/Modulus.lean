@@ -10,8 +10,15 @@ public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.IntegralCharFun
+import TauCeti.MeasureTheory.Function.L1Space.Truncation
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
@@ -66,6 +73,19 @@ A translation does not change the modulus of the characteristic function
 `MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`), since it only
 multiplies it by a phase (`AEMeasurable.charFun_map_sub_const`), and on `ℝ` the modulus is an even
 function (`MeasureTheory.Measure.norm_charFun_abs`).
+
+The characteristic function of `μ` near `0` controls the bounded second moment of the symmetrized
+law. Write `ρ` for the pushforward of `μ.prod μ` by subtraction. For finite `μ`, the bounded
+second moment `TauCeti.boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ`
+equals `∫ w, min 1 (w ^ 2) ∂ρ`
+(`TauCeti.boundedDiffMoment_eq_integral_map_sub_prod`). For a probability measure `μ` on `ℝ` and
+`0 < r ≤ 1`,
+`boundedDiffMoment μ ≤ 14 r⁻² ∫ u in 0..1, (1 - ‖charFun μ (r * u)‖ ^ 2) ∂u`
+(`TauCeti.boundedDiffMoment_le_integral_one_sub_norm_charFun_sq`).
+
+The sinc identity (`TauCeti.integral_one_sub_sinc_map_sub_prod`) supplies the averaged deficit, and
+`TauCeti.sum_boundedDiffMoment_le_of_prod_charFun` extends the estimate to a finite family
+whose product of characteristic functions is bounded away from zero on a short interval.
 
 ## References
 
@@ -336,6 +356,149 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
           (Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦
             (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
               (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
+
+/-! ### Bounded second moment of the symmetrized law -/
+
+/-- The iterated integral of the squared difference truncated at `1` against `μ` twice.
+For a probability law, this is the bounded second moment of the difference of two independent
+samples. -/
+noncomputable def boundedDiffMoment (μ : Measure ℝ) : ℝ :=
+  ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ
+
+/-- Unfolding `boundedDiffMoment`. -/
+theorem boundedDiffMoment_def (μ : Measure ℝ) :
+    boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ := (rfl)
+
+/-- `boundedDiffMoment μ` is nonnegative. -/
+theorem boundedDiffMoment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ := by
+  rw [boundedDiffMoment_def]
+  exact integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
+
+/-- For a probability measure `μ` on `ℝ`, the integral of `1 - Real.sinc (r * w)` against the
+symmetrized law equals the average of `1 - ‖charFun μ (r * u)‖ ^ 2` over `u ∈ [0, 1]`.
+The identity uses `integral_charFun_Icc`. -/
+theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    {r : ℝ} :
+    ∫ w, (1 - Real.sinc (r * w)) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) =
+      ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
+  wlog hnonneg : 0 ≤ r generalizing r
+  · have hneg : 0 ≤ -r := neg_nonneg.mpr (le_of_not_ge hnonneg)
+    simpa only [neg_mul, Real.sinc_neg, charFun_neg, Complex.norm_conj] using this (r := -r) hneg
+  rcases eq_or_lt_of_le hnonneg with hzero | hr
+  · subst r
+    simp
+  let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
+  have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
+    ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
+  have hsinc : Integrable (fun w : ℝ ↦ Real.sinc (r * w)) ρ :=
+    (Real.integrable_sinc (μ := ρ.map (fun w : ℝ ↦ r * w))).comp_measurable (by fun_prop)
+  let f : ℝ → ℝ := fun t ↦ ‖charFun μ t‖ ^ 2
+  have hf : Continuous f := (continuous_charFun_of_opensMeasurableSpace (μ := μ)).norm.pow 2
+  have heven : Function.Even f := fun t ↦ by simp [f, charFun_neg]
+  have hchar (t : ℝ) : charFun ρ t = (↑(f t) : ℂ) := by
+    -- Unfold the local abbreviation for the squared modulus.
+    change charFun ρ t = (↑(‖charFun μ t‖ ^ 2) : ℂ)
+    rw [Complex.ofReal_pow]
+    exact μ.charFun_map_sub_prod_self t
+  have hwhole : (∫ t in -r..r, f t) = 2 * r * ∫ w, Real.sinc (r * w) ∂ρ := by
+    have h := integral_charFun_Icc (μ := ρ) hr
+    simp_rw [hchar] at h
+    rw [intervalIntegral.integral_ofReal] at h
+    exact_mod_cast h
+  have hhalf : (∫ t in (0 : ℝ)..r, f t) = r * ∫ w, Real.sinc (r * w) ∂ρ := by
+    rw [intervalIntegral.integral_eq_two_smul_of_even (.of_forall heven) r,
+      two_smul] at hwhole
+    linarith
+  have hscale : r * (∫ u in (0 : ℝ)..1, f (r * u)) = ∫ t in (0 : ℝ)..r, f t := by
+    rw [← smul_eq_mul, intervalIntegral.smul_integral_comp_mul_left, mul_zero, mul_one]
+  have heq : (∫ w, Real.sinc (r * w) ∂ρ) = ∫ u in (0 : ℝ)..1, f (r * u) :=
+    mul_left_cancel₀ hr.ne' (hhalf.symm.trans hscale.symm)
+  -- Fold the symmetrized measure and the squared modulus into their local abbreviations.
+  change (∫ w, (1 - Real.sinc (r * w)) ∂ρ) = ∫ u in (0 : ℝ)..1, (1 - f (r * u))
+  have hf01 : IntervalIntegrable (fun u : ℝ ↦ f (r * u)) volume 0 1 :=
+    (hf.comp (continuous_const.mul continuous_id)).intervalIntegrable _ _
+  rw [integral_sub (integrable_const _) hsinc,
+    intervalIntegral.integral_sub intervalIntegrable_const hf01,
+    integral_const, probReal_univ, intervalIntegral.integral_const, heq]
+  simp
+
+/-- For a finite measure `μ`, `boundedDiffMoment μ` is the integral of `min 1 (w ^ 2)` against
+the symmetrized measure. -/
+theorem boundedDiffMoment_eq_integral_map_sub_prod {μ : Measure ℝ} [IsFiniteMeasure μ] :
+    boundedDiffMoment μ =
+      ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) := by
+  rw [boundedDiffMoment, integral_map (by fun_prop) (by fun_prop),
+    integral_prod_symm _ integrable_prod_min_one_sq_sub]
+
+/-- For a probability measure `μ` on `ℝ` and `0 < r ≤ 1`, the bounded second moment of the
+symmetrized law of `μ` (the difference of two independent samples) is controlled by the
+characteristic function of `μ` on `[0, r]`. -/
+theorem boundedDiffMoment_le_integral_one_sub_norm_charFun_sq {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] {r : ℝ}
+    (hr : 0 < r) (hr1 : r ≤ 1) :
+    boundedDiffMoment μ ≤
+      (14 * r⁻¹ ^ 2) * ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
+  let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
+  have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
+    ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
+  have hswap : ∫ w, (1 - Real.sinc (r * w)) ∂ρ =
+      ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) :=
+    integral_one_sub_sinc_map_sub_prod (μ := μ) (r := r)
+  have hscale (w : ℝ) : min 1 (w ^ 2) ≤ r⁻¹ ^ 2 * min 1 ((r * w) ^ 2) := by
+    have hr2 : 0 < r ^ 2 := by positivity
+    rcases le_total 1 ((r * w) ^ 2) with h | h
+    · rw [min_eq_left h, mul_one, inv_pow, ← one_div, le_div_iff₀ hr2]
+      have : r ^ 2 ≤ 1 := by nlinarith
+      nlinarith [min_le_left (1 : ℝ) (w ^ 2), le_min zero_le_one (sq_nonneg w)]
+    · rw [min_eq_right h, mul_pow, inv_pow]
+      field_simp
+      exact min_le_right _ _
+  have hi1 : Integrable (fun w : ℝ ↦ min 1 (w ^ 2)) ρ := by
+    simpa using integrable_min_one_sq_sub (μ := ρ) 0
+  have hsinc : Integrable (fun w : ℝ ↦ Real.sinc (r * w)) ρ :=
+    (Real.integrable_sinc (μ := ρ.map (fun w : ℝ ↦ r * w))).comp_measurable (by fun_prop)
+  have hi2 : Integrable (fun w : ℝ ↦ 1 - Real.sinc (r * w)) ρ := (integrable_const 1).sub hsinc
+  have hpt (w : ℝ) : min 1 (w ^ 2) ≤ (14 * r⁻¹ ^ 2) * (1 - Real.sinc (r * w)) := by
+    refine (hscale w).trans ?_
+    have := mul_le_mul_of_nonneg_left (Real.min_one_sq_le_mul_one_sub_sinc (r * w))
+      (sq_nonneg r⁻¹)
+    linarith
+  rw [boundedDiffMoment_eq_integral_map_sub_prod, ← hswap, ← integral_const_mul]
+  exact integral_mono hi1 (hi2.const_mul _) hpt
+
+/-- For a finite family of probability measures and `0 < r ≤ 1`, a lower bound of one half on
+the norm of the product of the characteristic functions on `[0, r]` bounds the sum of the
+bounded second moments of the symmetrized laws. -/
+theorem sum_boundedDiffMoment_le_of_prod_charFun {ι : Type*} [Fintype ι]
+    (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] {r : ℝ}
+    (hr : 0 < r) (hr1 : r ≤ 1)
+    (h : ∀ u ∈ Set.Icc (0 : ℝ) r, 1 / 2 ≤ ‖∏ i, charFun (ρ i) u‖) :
+    ∑ i, boundedDiffMoment (ρ i) ≤ 28 * r⁻¹ ^ 2 := by
+  have hpt (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
+      ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) ≤ 2 :=
+    Finset.univ.sum_one_sub_norm_sq_le_two (z := fun j ↦ charFun (ρ j) (r * u))
+      (h _ ⟨mul_nonneg hr.le hu.1, mul_le_of_le_one_right hr.le hu.2⟩)
+  have hci (j : ι) :
+      Continuous fun u : ℝ ↦ 1 - ‖charFun (ρ j) (r * u)‖ ^ 2 := by
+    have := continuous_charFun_of_opensMeasurableSpace (μ := ρ j)
+    fun_prop
+  calc ∑ j, boundedDiffMoment (ρ j)
+      ≤ ∑ j, (14 * r⁻¹ ^ 2) *
+          ∫ u in (0 : ℝ)..1, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) :=
+        Finset.sum_le_sum fun j _ ↦ boundedDiffMoment_le_integral_one_sub_norm_charFun_sq hr hr1
+    _ = (14 * r⁻¹ ^ 2) *
+          ∫ u in (0 : ℝ)..1, ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) := by
+        rw [← Finset.mul_sum, intervalIntegral.integral_finsetSum
+          fun j _ ↦ (hci j).intervalIntegrable _ _]
+    _ ≤ (14 * r⁻¹ ^ 2) * ∫ _ in (0 : ℝ)..1, (2 : ℝ) := by
+        gcongr
+        exact intervalIntegral.integral_mono_on zero_le_one
+          ((continuous_finsetSum _ fun j _ ↦ hci j).intervalIntegrable _ _)
+          intervalIntegrable_const hpt
+    _ = 28 * r⁻¹ ^ 2 := by
+        rw [intervalIntegral.integral_const]
+        norm_num
+        ring
 
 section Doubling
 

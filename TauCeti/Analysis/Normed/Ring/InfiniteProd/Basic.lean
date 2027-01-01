@@ -47,6 +47,8 @@ and Siegel functions on the upper half-plane, the exact zero-set characterizatio
   under `NormOneClass`.
 * `Finset.norm_prod_le_exp_sum_mul`: factor bounds `‖x i‖ ≤ exp (K i t)` give
   `‖∏ i ∈ s, x i‖ ≤ exp ((∑ i ∈ s, K i) t)` under `NormOneClass`.
+* `Finset.sum_one_sub_norm_sq_le_two`: a lower bound of one half on the norm of a product
+  bounds the sum of the deficits `1 - ‖z i‖ ^ 2` by two.
 * `TauCeti.norm_pow_sub_one_le`: the power case `‖xⁿ - 1‖ ≤ (1 + ‖x - 1‖)ⁿ - 1`, in any
   seminormed ring.
 * `TauCeti.norm_one_add_pow_sub_one_le_mul_exp`: `‖(1 + z)ⁿ - 1‖ ≤ n ‖z‖ exp (n ‖z‖)`, in any
@@ -132,6 +134,38 @@ theorem norm_prod_le_exp_sum_mul [NormOneClass R] (s : Finset ι) {x : ι → R}
   rw [sum_mul, Real.exp_sum]
   exact (le_prod_of_submultiplicative_of_nonneg (norm : R → ℝ) norm_nonneg norm_one.le
     norm_mul_le s x).trans (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) h)
+
+/-- If a finite product has norm at least one half, the sum of the deficits
+`1 - ‖z i‖ ^ 2` is at most two. -/
+theorem sum_one_sub_norm_sq_le_two (s : Finset ι) {z : ι → R} (h : 1 / 2 ≤ ‖∏ i ∈ s, z i‖) :
+    ∑ i ∈ s, (1 - ‖z i‖ ^ 2) ≤ 2 := by
+  rcases s.eq_empty_or_nonempty with he | hs
+  · simp [he]
+  have hfactor (i : ι) : ‖z i‖ ^ 2 ≤
+      Real.exp (-(1 - ‖z i‖ ^ 2)) := by
+    linarith [Real.add_one_le_exp (-(1 - ‖z i‖ ^ 2))]
+  have hprod : ‖∏ i ∈ s, z i‖ ^ 2 ≤
+      Real.exp (-(∑ i ∈ s, (1 - ‖z i‖ ^ 2))) := by
+    calc
+      _ ≤ (∏ i ∈ s, ‖z i‖) ^ 2 := by gcongr; exact s.norm_prod_le' hs z
+      _ ≤ _ := by
+        rw [← Finset.prod_pow, ← Finset.sum_neg_distrib, Real.exp_sum]
+        exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) fun i _ ↦ hfactor i
+  set S := ∑ i ∈ s, (1 - ‖z i‖ ^ 2)
+  -- If `S > 2`, then `exp (-S) < 1 / 4`; use `exp (S / 2) ≥ 1 + S / 2`.
+  by_contra hlt
+  have hlt' : 2 < S := not_le.1 hlt
+  have he : 4 < Real.exp S := by
+    have h2 : Real.exp S = Real.exp (S / 2) * Real.exp (S / 2) := by
+      rw [← Real.exp_add]; ring_nf
+    rw [h2]
+    have hlarge : 2 < Real.exp (S / 2) := by linarith only [hlt', Real.add_one_le_exp (S / 2)]
+    nlinarith [sq_nonneg (Real.exp (S / 2) - 2)]
+  have hlow : (1 / 4 : ℝ) ≤ ‖∏ i ∈ s, z i‖ ^ 2 := by nlinarith
+  have : Real.exp (-S) < 1 / 4 := by
+    rw [Real.exp_neg, inv_eq_one_div]
+    exact one_div_lt_one_div_of_lt (by norm_num) he
+  linarith
 
 end SeminormedCommRing
 
