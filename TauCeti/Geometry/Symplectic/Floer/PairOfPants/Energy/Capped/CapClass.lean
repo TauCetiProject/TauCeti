@@ -123,12 +123,8 @@ theorem area_threePoleSphereClass (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ 
   -- The input loops of `u` at height `0` have smooth based caps, contracting to the poles.
   have h₀ := exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff hu (q := .zero) (by decide)
   have h₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff hu (q := .one) (by decide)
-  -- Along each end the loops of `u` converge in `C¹`, through a chart, to the constant loop at the
-  -- pole.
-  obtain ⟨Φ₀, hΦ₀, hsrc₀, hconv₀⟩ := exists_partialDiffeomorph_eventually_forall_mem_and_norm_le
-    (I := I) (q := .zero) (hu.contMDiffAt.of_le (by exact_mod_cast le_top))
-  obtain ⟨Φ₁, hΦ₁, hsrc₁, hconv₁⟩ := exists_partialDiffeomorph_eventually_forall_mem_and_norm_le
-    (I := I) (q := .one) (hu.contMDiffAt.of_le (by exact_mod_cast le_top))
+  -- Along the output end the loops of `u` converge in `C¹`, through a chart, to the constant loop
+  -- at `y`; along the input ends they converge to the constant loops at the poles.
   obtain ⟨Φ, hΦ, hsrc, hconv⟩ := exists_partialDiffeomorph_eventually_forall_mem_and_norm_le_inf
     (I := I) hy
   have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal :=
@@ -137,12 +133,10 @@ theorem area_threePoleSphereClass (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ 
     hA.integrableOn (tendsto_comp_endChart_of_continuousAt hu.continuous.continuousAt)
     (tendsto_comp_endChart_of_continuousAt hu.continuous.continuousAt)
     (tendsto_comp_endChart_inf_of_tendsto_cocompact hy')
-    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf hu₁ (by decide))
-      (ξ := fun _ ↦ Φ₀ (u (Complex.equivRealProdCLM zero.endCenter))) contDiff_const
-      (fun _ ↦ rfl) (fun _ ↦ Φ₀.map_source hΦ₀) hsrc₀ hconv₀)
-    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf hu₁ (by decide))
-      (ξ := fun _ ↦ Φ₁ (u (Complex.equivRealProdCLM one.endCenter))) contDiff_const
-      (fun _ ↦ rfl) (fun _ ↦ Φ₁.map_source hΦ₁) hsrc₁ hconv₁)
+    (hasLoopLimit_comp_endChart_of_contMDiffAt hu₁ (q := .zero) (by decide)
+      (hu.contMDiffAt.of_le (by exact_mod_cast le_top)))
+    (hasLoopLimit_comp_endChart_of_contMDiffAt hu₁ (q := .one) (by decide)
+      (hu.contMDiffAt.of_le (by exact_mod_cast le_top)))
     (.of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_comp_neg hu₁)
       (ξ := fun _ ↦ Φ y) contDiff_const (fun _ ↦ rfl) (fun _ ↦ Φ.map_source hΦ) hsrc hconv)
     hω₀ hω₁ hωy ⟨_, isSmoothBasedCap_refl _⟩ ⟨_, isSmoothBasedCap_refl _⟩
