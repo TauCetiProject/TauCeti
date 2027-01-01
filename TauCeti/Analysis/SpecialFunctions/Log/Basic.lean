@@ -243,22 +243,3 @@ theorem Real.abs_log_sub_log_le_log {x y c : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy
     rw [← Real.log_mul hc.ne' hx.ne']
     exact Real.log_le_log hy hyx
   exact abs_le.2 ⟨by linarith, by linarith⟩
-
-namespace Real
-
-/-- `K t = log t - 1 + t⁻¹` is monotone on `[1, ∞)`. -/
-theorem monotoneOn_log_sub_one_add_inv :
-    MonotoneOn (fun t : ℝ ↦ log t - 1 + t⁻¹) (Set.Ici 1) := by
-  intro s hs t ht hst
-  simp only [Set.mem_Ici] at hs ht
-  have hs0 : 0 < s := by linarith
-  have ht0 : 0 < t := by linarith
-  have h := one_sub_inv_le_log_of_pos (div_pos ht0 hs0)
-  rw [log_div ht0.ne' hs0.ne', inv_div] at h
-  have e : 1 - s / t - (s⁻¹ - t⁻¹) = (s - 1) * (t - s) / (s * t) := by field_simp
-  have hnn : 0 ≤ (s - 1) * (t - s) / (s * t) :=
-    div_nonneg (mul_nonneg (by linarith) (by linarith)) (mul_pos hs0 ht0).le
-  dsimp only
-  linarith
-
-end Real

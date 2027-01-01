@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Primorial
+public import Mathlib.NumberTheory.SmoothNumbers
+import Mathlib.Data.Nat.Squarefree
 
 /-!
 # Coprimality to and divisibility by a primorial
@@ -18,6 +20,7 @@ the integers coprime to `m#` are the integers that survive sifting by the primes
 
 * `Nat.coprime_primorial_iff`: `n` is coprime to `m#` exactly when no prime `p ≤ m` divides `n`.
 * `Nat.primorial_dvd_iff`: `m#` divides `n` exactly when every prime `p ≤ m` divides `n`.
+* `Nat.mem_divisors_primorial`: the divisors of `z#` are the squarefree `(z + 1)`-smooth numbers.
 -/
 
 public section
@@ -39,6 +42,25 @@ theorem primorial_dvd_iff {n m : ℕ} : primorial m ∣ n ↔ ∀ p : ℕ, p.Pri
   refine Finset.prod_primes_dvd n (fun p hp ↦ (Finset.mem_filter.1 hp).2.prime) fun p hp ↦ ?_
   obtain ⟨hpr, hp⟩ := Finset.mem_filter.1 hp
   exact h p hp (Nat.le_of_lt_succ (Finset.mem_range.1 hpr))
+
+/-- The divisors of `primorial z` are the squarefree `(z + 1)`-smooth numbers. -/
+theorem mem_divisors_primorial {z n : ℕ} :
+    n ∈ (primorial z).divisors ↔ Squarefree n ∧ n ∈ smoothNumbers (z + 1) := by
+  have hP : primorial z ≠ 0 := (primorial_pos z).ne'
+  constructor
+  · intro h
+    have hd := dvd_of_mem_divisors h
+    refine ⟨Squarefree.squarefree_of_dvd hd (squarefree_primorial z), ?_⟩
+    rw [mem_smoothNumbers_iff_primeFactors_subset]
+    refine ⟨(pos_of_mem_divisors h).ne', ?_⟩
+    have hsub := primeFactors_mono hd hP
+    rwa [primeFactors_primorial] at hsub
+  · rintro ⟨hsq, hsm⟩
+    have hsub : n.primeFactors ⊆ primesLE z :=
+      (mem_smoothNumbers_iff_primeFactors_subset.1 hsm).2
+    refine mem_divisors.2 ⟨?_, hP⟩
+    have h := Finset.prod_dvd_prod_of_subset _ _ (fun p ↦ p) hsub
+    rwa [Nat.prod_primeFactors_of_squarefree hsq, ← primorial_eq_prod_primesLE] at h
 
 /-- `35 = 5 * 7` is coprime to `4# = 6` and not to `5# = 30`. -/
 example : Nat.Coprime 35 (primorial 4) ∧ ¬Nat.Coprime 35 (primorial 5) := by decide

@@ -21,6 +21,12 @@ multiplicative function supported on the squarefree integers and nonnegative at 
 bounded by the finite Euler product `∏_{p ≤ N} (1 + f(p))`
 (`ArithmeticFunction.IsMultiplicative.sum_Ioc_le_prod_primesLE_one_add`).
 
+For every multiplicative `f`,
+`∑_{n ∣ primorial z} f n = ∏_{p ≤ z} (1 + f p)`
+(`ArithmeticFunction.IsMultiplicative.sum_divisors_primorial`), and a multiplicative function that
+is nonnegative at the prime factors of a squarefree `n` is nonnegative at `n`
+(`ArithmeticFunction.IsMultiplicative.nonneg_of_squarefree`).
+
 Adapted from Arend Mellendijk's PNT+ SelbergBounds.lean at revision
  e1ed50ef52b80922d0cf26293cdc74b84039b5d6, in
  https://github.com/TauCetiProject/PrimeNumberTheoremAnd.
@@ -59,6 +65,24 @@ theorem IsMultiplicative.sum_divisors_pow_eq_prod_primeFactors
       intro p hp
       rw [coe_mul_zeta_apply, Nat.sum_divisors_prime_pow (prime_of_mem_primeFactors hp)]
 
+/-- A multiplicative function that is nonnegative at the prime factors of a squarefree `n` is
+nonnegative at `n`. -/
+theorem IsMultiplicative.nonneg_of_squarefree {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R]
+    {f : ArithmeticFunction R} (hf : f.IsMultiplicative) {n : ℕ} (hn : Squarefree n)
+    (hf0 : ∀ p ∈ n.primeFactors, 0 ≤ f p) : 0 ≤ f n :=
+  hf.prod_primeFactors hn ▸ Finset.prod_nonneg hf0
+
+/-- For a multiplicative function `f`, the sum over the squarefree `(z + 1)`-smooth numbers is
+`∑_{n ∣ primorial z} f n = ∏_{p ≤ z} (1 + f p)`. -/
+theorem IsMultiplicative.sum_divisors_primorial {R : Type*} [CommSemiring R]
+    {f : ArithmeticFunction R}
+    (hf : f.IsMultiplicative) (z : ℕ) :
+    ∑ n ∈ (primorial z).divisors, f n = ∏ p ∈ Nat.primesLE z, (1 + f p) := by
+  rw [← hf.prodPrimeFactors_one_add_of_squarefree (squarefree_primorial z),
+    primeFactors_primorial]
+
+
 /-- A multiplicative function supported on the squarefree integers and nonnegative at the primes
 has partial sums bounded by its finite Euler product: `∑_{0 < n ≤ N} f(n) ≤ ∏_{p ≤ N} (1 + f(p))`,
 since every squarefree `n ≤ N` divides the primorial of `N`. -/
@@ -66,15 +90,11 @@ theorem IsMultiplicative.sum_Ioc_le_prod_primesLE_one_add {R : Type*} [CommSemir
     [PartialOrder R] [IsOrderedRing R] {f : ArithmeticFunction R} (hf : f.IsMultiplicative)
     (hf₀ : ∀ p : ℕ, p.Prime → 0 ≤ f p) (hsq : ∀ n, ¬Squarefree n → f n = 0) (N : ℕ) :
     ∑ n ∈ Ioc 0 N, f n ≤ ∏ p ∈ N.primesLE, (1 + f p) := by
-  rw [← primeFactors_primorial, hf.prodPrimeFactors_one_add_of_squarefree (squarefree_primorial N),
+  rw [← hf.sum_divisors_primorial N,
     ← sum_filter_of_ne (p := Squarefree) fun n _ hn ↦ by_contra fun h ↦ hn (hsq n h)]
-  -- at a squarefree `n`, `f n = ∏_{p ∣ n} f p ≥ 0`
-  have hnonneg (n : ℕ) (hn : Squarefree n) : 0 ≤ f n := by
-    rw [← prod_primeFactors_of_squarefree hn,
-      hf.map_prod_of_prime _ fun p hp ↦ prime_of_mem_primeFactors hp]
-    exact prod_nonneg fun p hp ↦ hf₀ p (prime_of_mem_primeFactors hp)
   refine sum_le_sum_of_subset_of_nonneg (fun n hn ↦ ?_) fun n hn _ ↦
-    hnonneg n ((squarefree_primorial N).squarefree_of_dvd (Nat.dvd_of_mem_divisors hn))
+    hf.nonneg_of_squarefree ((squarefree_primorial N).squarefree_of_dvd
+      (Nat.dvd_of_mem_divisors hn)) fun p hp ↦ hf₀ p (prime_of_mem_primeFactors hp)
   obtain ⟨hn, hsqf⟩ := mem_filter.1 hn
   exact Nat.mem_divisors.2 ⟨hsqf.dvd_primorial.trans
     (primorial_dvd_primorial (mem_Ioc.1 hn).2), primorial_ne_zero N⟩
@@ -152,24 +172,3 @@ theorem prod_sum_Icc_pow_le {R : Type*} [Field R] [LinearOrder R]
       rw [Finset.prod_mul_distrib, ← map_prod F, Nat.prod_primeFactors_of_squarefree hd]
 
 end MonoidHom
-
-namespace ArithmeticFunction.IsMultiplicative
-
-/-- Sum of a multiplicative function over the squarefree `(z + 1)`-smooth numbers, as an Euler
-product. -/
-theorem sum_divisors_primorial {R : Type*} [CommSemiring R] {f : ArithmeticFunction R}
-    (hf : f.IsMultiplicative) (z : ℕ) :
-    ∑ n ∈ (primorial z).divisors, f n = ∏ p ∈ Nat.primesLE z, (1 + f p) := by
-  rw [← hf.prodPrimeFactors_one_add_of_squarefree (squarefree_primorial z),
-    primeFactors_primorial]
-
-/-- A multiplicative function that is nonnegative at the prime factors of a squarefree `n` is
-nonnegative at `n`. -/
-theorem nonneg_of_squarefree {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
-    {f : ArithmeticFunction R} (hf : f.IsMultiplicative) {n : ℕ} (hn : Squarefree n)
-    (hf0 : ∀ p ∈ n.primeFactors, 0 ≤ f p) : 0 ≤ f n := by
-  rw [← Nat.prod_primeFactors_of_squarefree hn,
-    hf.map_prod_of_prime _ fun p hp ↦ Nat.prime_of_mem_primeFactors hp]
-  exact Finset.prod_nonneg hf0
-
-end ArithmeticFunction.IsMultiplicative

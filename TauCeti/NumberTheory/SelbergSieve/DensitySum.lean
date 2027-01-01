@@ -30,17 +30,24 @@ and `s ≥ 2B`, then
 For instance, with `κ(p) = 1` at the primes below `z` the sum `G(y)` is Selberg's diagonal sum
 `∑_{d ≤ y, d ∣ ∏_{p < z} p} μ(d)² / φ(d)`, and the bound compares it with `∏_{p < z} (1 - 1 / p)⁻¹`.
 
-The proof is Rankin's method. The divisors `d > y` contribute at most
-`y ^ (-σ) ∏_{p ∈ P} (1 + g(p) p ^ σ)` for every `σ ≥ 0`
-(`TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`). Each factor is
-`(1 - κ(p) / p)⁻¹ (1 + (κ(p) / p) (p ^ σ - 1))`, and since `(p ^ σ - 1) / log p` increases with
-`p` (the chord bound `Real.exp_mul_le_add_mul`), the product of the second factors is at
-most `exp (B (z ^ σ - 1))`. The choice `z ^ σ = s / (2B)` gives the bound.
+The proof is Rankin's method for arbitrary nonnegative weights `w` on a finite set `P` of primes.
+The divisors `d > y` contribute at most `y ^ (-σ) ∏_{p ∈ P} (1 + w(p) p ^ σ)` for every `σ ≥ 0`
+(`TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`). By the convexity bound
+`Real.one_add_mul_exp_mul_le`, the tilted product is at most
+`(∏_{p ∈ P} (1 + w(p))) exp ((∑_{p ∈ P} w(p) log p / (1 + w(p))) / log z * (exp (σ log z) - 1))`.
+Choosing `z ^ σ = t` for `1 ≤ t` gives the tail bound with
+`exp (-(log y / log z) (log t - 1 + t⁻¹))`. Greaves's bound is the case
+`w(p) = κ(p) / (p - κ(p))`, `y = z ^ (s / 2)` and `t = s / (2B)`.
 
 ## Main results
 
 * `TauCeti.sum_divisors_prod_div_sub_eq_prod_inv`: the untruncated density sum is the Euler
   product.
+* `TauCeti.sum_divisors_prod_filter_lt_prod_primeFactors_le_div_rpow`: Rankin's bound for
+  nonnegative weights on a finite set of primes.
+* `TauCeti.prod_one_add_mul_rpow_le`: the bound for the tilted Euler product of such weights.
+* `TauCeti.sum_divisors_prod_filter_lt_prod_primeFactors_le_mul_exp`: the exponential tail bound
+  for every admissible parameter `t ≥ 1`.
 * `TauCeti.one_sub_exp_mul_prod_inv_le_sum_divisors_prod`: Greaves's bound for a finite set of
   primes at most `z`.
 * `TauCeti.one_sub_exp_mul_prod_primesBelow_inv_le_sum_divisors_prod`: the case of all the primes
@@ -79,18 +86,6 @@ private theorem one_add_div_sub_eq_inv_one_sub_div {p κ : ℝ} (hκp : κ < p) 
   field_simp
   ring
 
-/-- The local factor of the tilted product:
-`1 + (κ / (p - κ)) X ≤ (1 - κ / p)⁻¹ exp ((κ / p) (X - 1))`. -/
-private theorem one_add_div_sub_mul_le_inv_one_sub_div_mul_exp {p κ X : ℝ} (hκ : 0 ≤ κ)
-    (hκp : κ < p) : 1 + κ / (p - κ) * X ≤ (1 - κ / p)⁻¹ * exp (κ / p * (X - 1)) := by
-  have hp : 0 < p := hκ.trans_lt hκp
-  have heq : 1 + κ / (p - κ) * X = (1 - κ / p)⁻¹ * (1 + κ / p * (X - 1)) := by
-    field_simp
-    ring
-  rw [heq]
-  refine mul_le_mul_of_nonneg_left ?_ (inv_one_sub_div_nonneg hκp.le hp)
-  linarith [add_one_le_exp (κ / p * (X - 1))]
-
 /-- Without truncation, the density sum of a finite set `P` of primes is its Euler product:
 `∑_{d ∣ ∏ P} ∏_{p ∣ d} κ(p) / (p - κ(p)) = ∏_{p ∈ P} (1 - κ(p) / p)⁻¹` when `κ(p) < p` on `P`. -/
 theorem sum_divisors_prod_div_sub_eq_prod_inv (hP : ∀ p ∈ P, p.Prime)
@@ -102,52 +97,139 @@ theorem sum_divisors_prod_div_sub_eq_prod_inv (hP : ∀ p ∈ P, p.Prime)
   exact prod_congr rfl fun p hp ↦ one_add_div_sub_eq_inv_one_sub_div (hκp p hp)
     (by exact_mod_cast (hP p hp).pos)
 
-/-- The tilted Euler product of Rankin's method: for `σ ≥ 0`,
-`∏_{p ∈ P} (1 + g(p) p ^ σ) ≤ exp (B (z ^ σ - 1)) ∏_{p ∈ P} (1 - κ(p) / p)⁻¹` when the primes of `P`
-are at most `z` and `∑_{p ∈ P} κ(p) log p / p ≤ B log z`. -/
-private theorem prod_one_add_div_sub_mul_exp_le (hP : ∀ p ∈ P, p.Prime) (hκ0 : ∀ p ∈ P, 0 ≤ κ p)
-    (hκp : ∀ p ∈ P, κ p < p) {z B σ : ℝ} (hz : 1 < z) (hPz : ∀ p ∈ P, (p : ℝ) ≤ z)
-    (hsum : ∑ p ∈ P, κ p * log p / p ≤ B * log z) (hσ : 0 ≤ σ) :
-    ∏ p ∈ P, (1 + κ p / (p - κ p) * exp (σ * log p)) ≤
-      exp (B * (exp (σ * log z) - 1)) * ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
-  have hlogz : 0 < log z := log_pos hz
-  have hlogp : ∀ p ∈ P, 0 ≤ log (p : ℝ) := fun p hp ↦
-    log_nonneg (by exact_mod_cast (hP p hp).one_le)
-  -- Each factor is at most `(1 - κ(p) / p)⁻¹ exp ((κ(p) / p) (p ^ σ - 1))`.
-  have hfactor : ∏ p ∈ P, (1 + κ p / (p - κ p) * exp (σ * log p)) ≤
-      ∏ p ∈ P, ((1 - κ p / p)⁻¹ * exp (κ p / p * (exp (σ * log p) - 1))) := by
-    refine prod_le_prod₀ (fun p hp ↦ ?_) fun p hp ↦
-      one_add_div_sub_mul_le_inv_one_sub_div_mul_exp (hκ0 p hp) (hκp p hp)
-    have := div_sub_nonneg (hκ0 p hp) (hκp p hp)
-    positivity
-  -- The exponents sum to at most `B (z ^ σ - 1)`, by the chord bound for `exp`.
-  have hexp : ∑ p ∈ P, κ p / p * (exp (σ * log p) - 1) ≤ B * (exp (σ * log z) - 1) := by
-    have hc : 0 ≤ (exp (σ * log z) - 1) / log z :=
-      div_nonneg (sub_nonneg.2 (one_le_exp (mul_nonneg hσ hlogz.le))) hlogz.le
-    calc ∑ p ∈ P, κ p / p * (exp (σ * log p) - 1)
-        ≤ ∑ p ∈ P, κ p * log p / p * ((exp (σ * log z) - 1) / log z) := by
-          refine sum_le_sum fun p hp ↦ ?_
-          have hp0 : (0 : ℝ) < p := by exact_mod_cast (hP p hp).pos
-          have hchord := exp_mul_le_add_mul hlogz ⟨hlogp p hp, log_le_log hp0 (hPz p hp)⟩ σ
-          simp only [mul_zero, exp_zero, mul_one, zero_mul, sub_zero,
-            div_self hlogz.ne'] at hchord
-          calc κ p / p * (exp (σ * log p) - 1)
-              ≤ κ p / p * ((exp (σ * log z) - 1) / log z * log p) :=
-                mul_le_mul_of_nonneg_left (by linarith) (div_nonneg (hκ0 p hp) hp0.le)
-            _ = κ p * log p / p * ((exp (σ * log z) - 1) / log z) := by ring
-      _ = (∑ p ∈ P, κ p * log p / p) * ((exp (σ * log z) - 1) / log z) := by rw [sum_mul]
-      _ ≤ B * log z * ((exp (σ * log z) - 1) / log z) := mul_le_mul_of_nonneg_right hsum hc
-      _ = B * (exp (σ * log z) - 1) := by field_simp
-  calc ∏ p ∈ P, (1 + κ p / (p - κ p) * exp (σ * log p))
-      ≤ ∏ p ∈ P, ((1 - κ p / p)⁻¹ * exp (κ p / p * (exp (σ * log p) - 1))) := hfactor
-    _ = exp (∑ p ∈ P, κ p / p * (exp (σ * log p) - 1)) * ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
-        rw [prod_mul_distrib, exp_sum, mul_comm]
-    _ ≤ exp (B * (exp (σ * log z) - 1)) * ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
-        exact mul_le_mul_of_nonneg_right (exp_le_exp.2 hexp) (prod_nonneg fun p hp ↦
-          inv_one_sub_div_nonneg (hκp p hp).le (by exact_mod_cast (hP p hp).pos))
+/-- **Rankin's trick** for nonnegative weights `w` on a finite set `P` of primes: for `a ≥ 0`
+and `y > 0`, the divisors `n > y` of `∏_{p ∈ P} p` carry a total weight
+`∑ ∏_{p ∣ n} w p` of at most `(∏_{p ∈ P} (1 + w p p^a)) / y^a`. -/
+theorem sum_divisors_prod_filter_lt_prod_primeFactors_le_div_rpow {w : ℕ → ℝ}
+    (hP : ∀ p ∈ P, p.Prime) (hw : ∀ p ∈ P, 0 ≤ w p) {a y : ℝ} (ha : 0 ≤ a) (hy : 0 < y) :
+    ∑ n ∈ (∏ p ∈ P, p).divisors with y < ((n : ℕ) : ℝ), ∏ p ∈ n.primeFactors, w p ≤
+      (∏ p ∈ P, (1 + w p * (p : ℝ) ^ a)) / y ^ a := by
+  have hconv : ∑ n ∈ (∏ p ∈ P, p).divisors with y < ((n : ℕ) : ℝ),
+      ∏ p ∈ n.primeFactors, w p =
+        ∑ T ∈ P.powerset with y < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, w p := by
+    rw [sum_filter, sum_filter]
+    exact Nat.sum_divisors_prod_eq_sum_powerset_primeFactors hP fun d T ↦
+      if y < (d : ℝ) then ∏ p ∈ T, w p else 0
+  rw [hconv]
+  refine (sum_powerset_filter_lt_prod_le_exp_mul_prod P hw hy.le ha).trans_eq ?_
+  have hprod : ∏ p ∈ P, (1 + w p * exp (a * log p)) =
+      ∏ p ∈ P, (1 + w p * (p : ℝ) ^ a) := by
+    refine prod_congr rfl fun p hp ↦ ?_
+    rw [rpow_def_of_pos (by exact_mod_cast (hP p hp).pos), mul_comm (log _) a]
+  rw [hprod, exp_neg, rpow_def_of_pos hy, mul_comm (log y) a, div_eq_inv_mul]
 
-/-- The upper tail of the density sum: the divisors `d > z ^ (s / 2)` of `∏ P` carry at most
-`exp (-((s / 2) log (s / (2B)) - s / 2 + B))` times the full Euler product. -/
+/-- The tilted Euler product over a finite set `P` of natural numbers at most `z`:
+for weights `w p ≥ 0`
+and every real `a`,
+`∏_{p ∈ P} (1 + w p p^a) ≤ (∏_{p ∈ P} (1 + w p))
+exp ((S / log z) (exp (a log z) - 1))`,
+where `S = ∑_{p ∈ P} w p log p / (1 + w p)`. -/
+theorem prod_one_add_mul_rpow_le {w : ℕ → ℝ}
+    (hw : ∀ p ∈ P, 0 ≤ w p) {z : ℝ} (hPz : ∀ p ∈ P, (p : ℝ) ≤ z) (a : ℝ) :
+    ∏ p ∈ P, (1 + w p * (p : ℝ) ^ a) ≤
+      (∏ p ∈ P, (1 + w p)) *
+        exp ((∑ p ∈ P, w p * log p / (1 + w p)) / log z * (exp (a * log z) - 1)) := by
+  have key : ∀ p ∈ P, 1 + w p * (p : ℝ) ^ a ≤ (1 + w p) *
+      exp (w p / (1 + w p) * (log p / log z) * (exp (a * log z) - 1)) := by
+    intro p hp
+    by_cases hp1 : 2 ≤ p
+    · have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp1
+      have hlp : 0 < log p := log_pos (by linarith)
+      have hlz : log p ≤ log z := log_le_log (by linarith) (hPz p hp)
+      have hL : 0 < log z := hlp.trans_le hlz
+      have hrp : (p : ℝ) ^ a = exp (log p / log z * (a * log z)) := by
+        rw [rpow_def_of_pos (by linarith)]
+        congr 1
+        field_simp
+      rw [hrp]
+      exact one_add_mul_exp_mul_le (hw p hp) (div_nonneg hlp.le hL.le)
+        ((div_le_one hL).2 hlz) _
+    · have hcases : p = 0 ∨ p = 1 := by omega
+      rcases hcases with rfl | rfl
+      · simp only [Nat.cast_zero, log_zero, zero_div, mul_zero, zero_mul, exp_zero, mul_one]
+        have hpow : (0 : ℝ) ^ a ≤ 1 := by
+          rcases eq_or_ne a 0 with rfl | ha
+          · simp
+          · simp [zero_rpow ha]
+        nlinarith [mul_le_mul_of_nonneg_left hpow (hw 0 hp)]
+      · simp
+  have hsum : ∑ p ∈ P, w p / (1 + w p) * (log p / log z) * (exp (a * log z) - 1) =
+      (∑ p ∈ P, w p * log p / (1 + w p)) / log z * (exp (a * log z) - 1) := by
+    simp only [div_eq_mul_inv, Finset.sum_mul]
+    exact sum_congr rfl fun p _ ↦ by ring
+  calc ∏ p ∈ P, (1 + w p * (p : ℝ) ^ a)
+      ≤ ∏ p ∈ P, ((1 + w p) * exp (w p / (1 + w p) * (log p / log z) *
+          (exp (a * log z) - 1))) := by
+        gcongr with p hp
+        · exact fun q hq ↦ add_nonneg zero_le_one
+            (mul_nonneg (hw q hq) (rpow_nonneg (Nat.cast_nonneg q) a))
+        · exact key p hp
+    _ = _ := by rw [prod_mul_distrib, ← exp_sum, hsum]
+
+/-- The upper tail of a weighted sum over the divisors of a product of primes. Let `P` be a finite
+set of primes at most `z`, and let `w p ≥ 0` for `p ∈ P`. If `1 ≤ t`, `0 < y` and
+`t ∑_{p ∈ P} w p log p / (1 + w p) ≤ log y`, then
+`∑_{n ∣ ∏ P, n > y} ∏_{p ∣ n} w p ≤ (∏_{p ∈ P} (1 + w p)) exp (-(log y / log z) K t)`,
+where `K t = log t - 1 + t⁻¹`. -/
+theorem sum_divisors_prod_filter_lt_prod_primeFactors_le_mul_exp {w : ℕ → ℝ}
+    (hP : ∀ p ∈ P, p.Prime) (hw : ∀ p ∈ P, 0 ≤ w p) {z y t : ℝ}
+    (hPz : ∀ p ∈ P, (p : ℝ) ≤ z) (ht : 1 ≤ t) (hy : 0 < y)
+    (hty : t * ∑ p ∈ P, w p * log p / (1 + w p) ≤ log y) :
+    ∑ n ∈ (∏ p ∈ P, p).divisors with y < ((n : ℕ) : ℝ), ∏ p ∈ n.primeFactors, w p ≤
+      (∏ p ∈ P, (1 + w p)) * exp (-(log y / log z) * (log t - 1 + t⁻¹)) := by
+  by_cases hz : 1 < z
+  · have hL : 0 < log z := log_pos hz
+    have ht0 : 0 < t := zero_lt_one.trans_le ht
+    set S := ∑ p ∈ P, w p * log p / (1 + w p)
+    -- Rankin's exponent `a = log t / log z`, so that `z ^ a = t`.
+    set a := log t / log z with hadef
+    have ha : 0 ≤ a := div_nonneg (log_nonneg ht) hL.le
+    have hea : exp (a * log z) = t := by
+      rw [hadef, div_mul_cancel₀ _ hL.ne', exp_log ht0]
+    have h1 := sum_divisors_prod_filter_lt_prod_primeFactors_le_div_rpow hP hw ha hy
+    have h2 := prod_one_add_mul_rpow_le hw hPz a
+    rw [hea] at h2
+    have hcoef : 0 ≤ 1 - t⁻¹ := sub_nonneg.2 (inv_le_one_of_one_le₀ ht)
+    have hSt : S * (t - 1) ≤ log y * (1 - t⁻¹) := by
+      calc S * (t - 1) = (t * S) * (1 - t⁻¹) := by field_simp
+        _ ≤ log y * (1 - t⁻¹) := mul_le_mul_of_nonneg_right hty hcoef
+    have key : S / log z * (t - 1) - a * log y ≤
+        -(log y / log z) * (log t - 1 + t⁻¹) := by
+      have hdiv := div_le_div_of_nonneg_right hSt hL.le
+      have e1 : S / log z * (t - 1) = S * (t - 1) / log z := by ring
+      have e2 : log y * (1 - t⁻¹) / log z - a * log y =
+          -(log y / log z) * (log t - 1 + t⁻¹) := by
+        rw [hadef]
+        ring
+      rw [e1, ← e2]
+      linarith
+    calc _ ≤ _ := h1
+      _ ≤ _ := div_le_div_of_nonneg_right h2 (rpow_nonneg hy.le _)
+      _ = (∏ p ∈ P, (1 + w p)) * exp (S / log z * (t - 1) - a * log y) := by
+        rw [rpow_def_of_pos hy, mul_div_assoc, ← exp_sub, mul_comm (log y) a]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (exp_le_exp.2 key)
+        (prod_nonneg fun p hp ↦ by linarith [hw p hp])
+  · -- If `z ≤ 1`, then `P` is empty and `y ≥ 1`.
+    have hempty : P = ∅ := Finset.eq_empty_iff_forall_notMem.2 fun p hp ↦ by
+      have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (hP p hp).two_le
+      linarith [hPz p hp]
+    subst hempty
+    simp only [sum_empty, mul_zero] at hty
+    have hy1 : 1 ≤ y := by
+      by_contra h
+      linarith [log_neg hy (not_le.1 h)]
+    have htail : ∑ n ∈ (∏ p ∈ (∅ : Finset ℕ), p).divisors with y < ((n : ℕ) : ℝ),
+        ∏ p ∈ n.primeFactors, w p = 0 := by
+      refine sum_eq_zero fun n hn ↦ ?_
+      simp only [prod_empty, Nat.divisors_one, mem_filter, mem_singleton] at hn
+      obtain ⟨rfl, hn⟩ := hn
+      simp only [Nat.cast_one] at hn
+      linarith
+    rw [htail, prod_empty, one_mul]
+    exact (exp_pos _).le
+
+/-- The upper tail of the density sum for `B > 0`, an instance of the weighted tail bound
+at `t = s / (2B)`. -/
 private theorem sum_divisors_filter_lt_prod_div_sub_le (hP : ∀ p ∈ P, p.Prime)
     (hκ0 : ∀ p ∈ P, 0 ≤ κ p) (hκp : ∀ p ∈ P, κ p < p) {z B s : ℝ} (hz : 1 < z)
     (hPz : ∀ p ∈ P, (p : ℝ) ≤ z) (hB : 0 < B) (hsum : ∑ p ∈ P, κ p * log p / p ≤ B * log z)
@@ -157,37 +239,43 @@ private theorem sum_divisors_filter_lt_prod_div_sub_le (hP : ∀ p ∈ P, p.Prim
       exp (-(s / 2 * log (s / (2 * B)) - s / 2 + B)) * ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
   have hlogz : 0 < log z := log_pos hz
   have ht : 1 ≤ s / (2 * B) := (one_le_div (by positivity)).2 hs
-  have ht0 : 0 < s / (2 * B) := one_pos.trans_le ht
-  -- Rankin's exponent `σ = log (s / (2B)) / log z`, so that `z ^ σ = s / (2B)`.
-  set σ := log (s / (2 * B)) / log z with hσdef
-  have hσ : 0 ≤ σ := div_nonneg (log_nonneg ht) hlogz.le
-  have hσz : exp (σ * log z) = s / (2 * B) := by
-    rw [hσdef, div_mul_cancel₀ _ hlogz.ne', exp_log ht0]
-  have hσy : σ * log (z ^ (s / 2)) = s / 2 * log (s / (2 * B)) := by
-    rw [log_rpow (zero_lt_one.trans hz), hσdef]
+  have hz0 : 0 < z := zero_lt_one.trans hz
+  have hweight : ∑ p ∈ P, κ p / (p - κ p) * log p / (1 + κ p / (p - κ p)) =
+      ∑ p ∈ P, κ p * log p / p := by
+    refine sum_congr rfl fun p hp ↦ ?_
+    have hp0 : (0 : ℝ) < p := by exact_mod_cast (hP p hp).pos
+    have hpk : (p : ℝ) - κ p ≠ 0 := sub_ne_zero.2 (hκp p hp).ne'
+    have e : 1 + κ p / (p - κ p) = p / (p - κ p) := by
+      field_simp
+      ring
+    rw [e]
     field_simp
-  have hpowerset : ∑ d ∈ (∏ p ∈ P, p).divisors with z ^ (s / 2) < ((d : ℕ) : ℝ),
-      ∏ p ∈ d.primeFactors, κ p / (p - κ p) =
-        ∑ T ∈ P.powerset with z ^ (s / 2) < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, κ p / (p - κ p) := by
-    rw [sum_filter, sum_filter]
-    exact Nat.sum_divisors_prod_eq_sum_powerset_primeFactors hP fun d T ↦
-      if z ^ (s / 2) < (d : ℝ) then ∏ p ∈ T, κ p / (p - κ p) else 0
-  rw [hpowerset]
-  calc ∑ T ∈ P.powerset with z ^ (s / 2) < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, κ p / (p - κ p)
-      ≤ exp (-(σ * log (z ^ (s / 2)))) *
-          ∏ p ∈ P, (1 + κ p / (p - κ p) * exp (σ * log p)) :=
-        sum_powerset_filter_lt_prod_le_exp_mul_prod P
-          (fun p hp ↦ div_sub_nonneg (hκ0 p hp) (hκp p hp))
-          (rpow_nonneg (zero_lt_one.trans hz).le _) hσ
-    _ ≤ exp (-(σ * log (z ^ (s / 2)))) *
-          (exp (B * (exp (σ * log z) - 1)) * ∏ p ∈ P, (1 - κ p / p)⁻¹) :=
-        mul_le_mul_of_nonneg_left
-          (prod_one_add_div_sub_mul_exp_le hP hκ0 hκp hz hPz hsum hσ) (exp_pos _).le
-    _ = exp (-(s / 2 * log (s / (2 * B)) - s / 2 + B)) * ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
-        rw [← mul_assoc, ← exp_add, hσy, hσz]
-        congr 2
+  have hcond : s / (2 * B) *
+      ∑ p ∈ P, κ p / (p - κ p) * log p / (1 + κ p / (p - κ p)) ≤
+        log (z ^ (s / 2)) := by
+    rw [hweight, log_rpow hz0]
+    calc s / (2 * B) * ∑ p ∈ P, κ p * log p / p
+        ≤ s / (2 * B) * (B * log z) :=
+          mul_le_mul_of_nonneg_left hsum (zero_le_one.trans ht)
+      _ = s / 2 * log z := by
         field_simp
-        ring
+  have htail := sum_divisors_prod_filter_lt_prod_primeFactors_le_mul_exp
+    (w := fun p ↦ κ p / (p - κ p)) hP
+    (fun p hp ↦ div_sub_nonneg (hκ0 p hp) (hκp p hp)) hPz ht
+    (rpow_pos_of_pos hz0 _) hcond
+  have hprod : ∏ p ∈ P, (1 + κ p / (p - κ p)) = ∏ p ∈ P, (1 - κ p / p)⁻¹ :=
+    prod_congr rfl fun p hp ↦
+      one_add_div_sub_eq_inv_one_sub_div (hκp p hp) (by exact_mod_cast (hP p hp).pos)
+  have hexp : -(log (z ^ (s / 2)) / log z) *
+      (log (s / (2 * B)) - 1 + (s / (2 * B))⁻¹) =
+        -(s / 2 * log (s / (2 * B)) - s / 2 + B) := by
+    rw [log_rpow hz0, mul_div_cancel_right₀ _ hlogz.ne', inv_div]
+    have hs0 : 0 < s := by linarith
+    have e : s / 2 * (2 * B / s) = B := by
+      field_simp
+    linear_combination -e
+  rw [hprod, hexp, mul_comm] at htail
+  exact htail
 
 /-- **Greaves's lower bound for Selberg's density sum.** Let `P` be a finite set of primes at
 most `z > 1` and `κ` a function with `0 ≤ κ(p) < p` on `P`, and suppose that

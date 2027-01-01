@@ -14,6 +14,7 @@ import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
@@ -475,9 +476,8 @@ theorem IsMultiplicative.moebius_sq_mul_nonneg [CommRing R] [PartialOrder R]
     [IsOrderedRing R] {f : ArithmeticFunction R} (hf : f.IsMultiplicative)
     (hf0 : ∀ p : ℕ, p.Prime → 0 ≤ f p) (n : ℕ) : 0 ≤ (μ n : R) ^ 2 * f n := by
   by_cases hn : Squarefree n
-  · rw [← Int.cast_pow, moebius_sq_eq_one_of_squarefree hn, Int.cast_one, one_mul,
-      ← hf.prod_primeFactors hn]
-    exact prod_nonneg fun p hp ↦ hf0 p (prime_of_mem_primeFactors hp)
+  · rw [← Int.cast_pow, moebius_sq_eq_one_of_squarefree hn, Int.cast_one, one_mul]
+    exact hf.nonneg_of_squarefree hn fun p hp ↦ hf0 p (prime_of_mem_primeFactors hp)
   · simp [moebius_eq_zero_of_not_squarefree hn]
 
 /-- The Möbius function summed over the divisors `d` of `r ≠ 0` that divide `k` is `1` if `k` is

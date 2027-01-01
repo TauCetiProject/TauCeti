@@ -36,6 +36,8 @@ By convexity, the real exponential lies below its chord over an interval.
   lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
 * `Real.exists_chord_mul_exp_add_mul_exp`: for `a < b < c` and `c₁ ≤ c₂` a positive combination of
   `exp (a t)` and `exp (c t)` lies below `exp (b t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`.
+* `Real.one_add_mul_exp_mul_le`: for `0 ≤ c`, `θ ∈ [0, 1]` and real `b`,
+  `1 + c exp (θ b) ≤ (1 + c) exp (c / (1 + c) * θ * (exp b - 1))`.
 
 `Real.exists_chord_exp_mul` is adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Inference/InvariantTesting.lean`, and
@@ -350,15 +352,16 @@ end Real
 
 namespace Real
 
-/-- Convexity of `exp` and `1 + x ≤ exp x` give, for `0 ≤ c` and `θ ∈ [0, 1]`,
-`1 + c exp (θ b) ≤ (1 + c) exp (c / (1 + c) * θ * (exp b - 1))`. -/
+/-- For `0 ≤ c`, `θ ∈ [0, 1]` and real `b`,
+`1 + c exp (θ b) ≤ (1 + c) exp (c / (1 + c) * θ * (exp b - 1))`:
+an exponential bound for one Euler factor in Rankin's trick. -/
 theorem one_add_mul_exp_mul_le {c θ : ℝ} (hc : 0 ≤ c) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1)
     (b : ℝ) :
     1 + c * exp (θ * b) ≤ (1 + c) * exp (c / (1 + c) * θ * (exp b - 1)) := by
+  -- Convexity of `exp` gives `hconv`; together with `1 + x ≤ exp x` it yields the bound.
   have hconv : exp (θ * b) ≤ 1 - θ + θ * exp b := by
-    have h := convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ b) (sub_nonneg.2 hθ1) hθ0
-      (by ring)
-    simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one] at h
+    have h := exp_mul_le_one_sub_mul ⟨hθ0, hθ1⟩ b
+    rw [mul_comm] at h
     linarith
   have hc1 : 0 < 1 + c := by linarith
   have hu : 0 ≤ c / (1 + c) := div_nonneg hc hc1.le
