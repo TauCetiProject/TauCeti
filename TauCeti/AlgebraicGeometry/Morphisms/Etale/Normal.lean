@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
-public import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.Etale.Normal
 
 /-!
@@ -15,6 +15,12 @@ public import TauCeti.RingTheory.Etale.Normal
 An étale morphism `f : X ⟶ Y` preserves and reflects normality of the local ring at a
 chosen point: `𝒪_{Y, f x}` is an integrally closed domain if and only if `𝒪_{X, x}` is.
 Neither scheme needs to be locally Noetherian or globally normal.
+
+The reflection needs only flatness of `f`
+(`AlgebraicGeometry.Scheme.Hom.isDomain_and_isIntegrallyClosed_stalk_of_flat`). Hence normality
+of schemes descends along flat surjective morphisms
+(`TauCeti.AlgebraicGeometry.IsNormalScheme.of_flat_of_surjective`); it ascends along étale
+morphisms by `TauCeti.AlgebraicGeometry.IsNormalScheme.of_smooth`.
 
 This pointwise form is needed when replacing a morphism by an open subscheme of an étale
 base change in local purity arguments. In particular it applies to the composite of the
@@ -42,6 +48,18 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}}
+
+/-- **Normality of local rings descends along flat morphisms.** If `f` is flat and the local ring
+of `X` at `x` is an integrally closed domain, then so is the local ring of `Y` at `f x`: the
+homomorphism of local rings is faithfully flat. -/
+theorem isDomain_and_isIntegrallyClosed_stalk_of_flat (f : X ⟶ Y) [Flat f] (x : X)
+    [IsDomain (X.presheaf.stalk x)] [IsIntegrallyClosed (X.presheaf.stalk x)] :
+    IsDomain (Y.presheaf.stalk (f x)) ∧ IsIntegrallyClosed (Y.presheaf.stalk (f x)) := by
+  let := (f.stalkMap x).hom.toAlgebra
+  have : Module.FaithfullyFlat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) :=
+    f.faithfullyFlat_stalkMap x (Flat.stalkMap f x)
+  exact ⟨IsDomain.of_faithfulSMul _ (X.presheaf.stalk x),
+    TauCeti.IsIntegrallyClosed.of_faithfullyFlat _ (X.presheaf.stalk x)⟩
 
 /-- An étale morphism preserves and reflects normality at a point, with normality expressed
 as being an integrally closed domain. No Noetherian hypothesis is needed. -/
@@ -75,10 +93,22 @@ theorem isDomain_and_isIntegrallyClosed_stalk_iff_of_etale (f : X ⟶ Y) [Etale 
     exact (hV.isDomain_and_isIntegrallyClosed_stalk_iff ⟨x, hxV⟩).mpr
       ⟨inferInstance, inferInstance⟩
   · rintro ⟨_, _⟩
-    let := (f.stalkMap x).hom.toAlgebra
-    have : Module.FaithfullyFlat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) :=
-      f.faithfullyFlat_stalkMap x (Flat.stalkMap f x)
-    exact ⟨IsDomain.of_faithfulSMul _ (X.presheaf.stalk x),
-      TauCeti.IsIntegrallyClosed.of_faithfullyFlat _ (X.presheaf.stalk x)⟩
+    exact f.isDomain_and_isIntegrallyClosed_stalk_of_flat x
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry.IsNormalScheme
+
+open _root_.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}}
+
+/-- **Normality descends along flat surjective morphisms.** If `f : X ⟶ Y` is flat and
+surjective and `X` is normal, then `Y` is normal. -/
+theorem of_flat_of_surjective (f : X ⟶ Y) [Flat f] [Surjective f] [IsNormalScheme X] :
+    IsNormalScheme Y :=
+  isNormalScheme_iff_forall_stalk.mpr fun y ↦ by
+    obtain ⟨x, rfl⟩ := f.surjective y
+    exact f.isDomain_and_isIntegrallyClosed_stalk_of_flat x
+
+end TauCeti.AlgebraicGeometry.IsNormalScheme

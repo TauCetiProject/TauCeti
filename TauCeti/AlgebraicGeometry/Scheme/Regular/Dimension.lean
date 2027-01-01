@@ -7,10 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import Mathlib.Topology.KrullDimension
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.RingTheory.RegularLocalRing.Basic
+import TauCeti.RingTheory.RegularLocalRing.Normal
+import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
 /-!
 # Schemes regular of a given dimension, and étale morphisms
@@ -44,6 +48,8 @@ and when `f` is surjective every nonempty open of `Y` is the image of its nonemp
 * `TauCeti.AlgebraicGeometry.IsRegularOfDim.of_etale_of_surjective`: the target of an étale
   surjective morphism from a scheme regular of dimension `d` is regular of dimension `d`.
 * `AlgebraicGeometry.Scheme.Hom.isRegularOfDim_iff_of_etale_of_surjective`: the two combined.
+* `TauCeti.AlgebraicGeometry.IsRegularOfDim.isNormalScheme`: a scheme regular of dimension `d` is
+  normal.
 
 ## References
 
@@ -118,6 +124,13 @@ theorem IsRegularOfDim.of_etale_of_surjective (h : IsRegularOfDim X d) (f : X �
       ← f.iSup_ringKrullDim_stalk_eq_of_etale (f ⁻¹ᵁ V) V (Set.image_preimage_eq _ f.surjective)
         fun x ↦ have := h.isRegularLocalRing_stalk x; inferInstance]
     exact h.iSup_ringKrullDim_stalk_eq _ hV'
+
+/-- **A scheme regular of dimension `d` is normal**: regular local rings are integrally closed
+domains. No Noetherian hypothesis on the scheme is needed. -/
+theorem IsRegularOfDim.isNormalScheme (h : IsRegularOfDim X d) : IsNormalScheme X :=
+  isNormalScheme_iff_forall_stalk.mpr fun x ↦
+    have := h.isRegularLocalRing_stalk x
+    ⟨inferInstance, inferInstance⟩
 
 end TauCeti.AlgebraicGeometry
 
