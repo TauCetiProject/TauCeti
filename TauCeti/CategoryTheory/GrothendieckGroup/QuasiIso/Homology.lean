@@ -48,6 +48,7 @@ cokernel. No condition on extensions is needed.
   outside which the homology vanishes.
 * `TauCeti.QuasiIsoK0.homologyClass_ofLE`, `TauCeti.QuasiIsoK0.map_ιOfLE_homologyClass`:
   compatibility with enlarging the class `P` of complexes and the class `S` of homology objects.
+* `TauCeti.QuasiIsoK0.homologyClass_map`: naturality for exact functors.
 * `TauCeti.QuasiIsoK0.homologyClass_of_quasiIso_single`: a resolution of `X` has homology class
   `[X]`.
 
@@ -62,7 +63,7 @@ public section
 
 open CategoryTheory Limits HomologicalComplex
 
-universe w w' w'' v u
+universe w w' w'' w₁ v u
 
 namespace TauCeti.QuasiIsoK0
 
@@ -165,6 +166,35 @@ theorem map_ιOfLE_homologyClass {S' : ObjectProperty A} [S'.ContainsZero] [S'.I
   simp only [map_zsmul, AbelianK0.map_of]
   -- `ιOfLE` keeps the underlying object
   rfl
+
+/-- **The homology class map is natural for exact functors.** Let `F : A ⥤ B` be a functor that
+preserves homology, and suppose that the termwise extension of `F` respects the relations between
+the complexes in `P` and those in the class `Q` of complexes in `B`. If `F` restricts to an exact
+functor `G` from the class `S` of homology objects in `A` to the class `S'` in `B`, then the
+homology class of `F K` is the image under `G` of the homology class of `K`. -/
+theorem homologyClass_map {B : Type*} [Category* B] [Abelian B] (F : A ⥤ B)
+    [F.PreservesZeroMorphisms] [F.PreservesHomology] {Q : ObjectProperty (CochainComplex B ℤ)}
+    [EssentiallySmall.{w''} Q.FullSubcategory] {S' : ObjectProperty B} [S'.ContainsZero]
+    [S'.IsClosedUnderKernels] [S'.IsClosedUnderCokernels] [S'.IsClosedUnderFiniteProducts]
+    [EssentiallySmall.{w₁} S'.FullSubcategory] (hQ : ∀ K, Q K → ∀ n, S' (K.homology n))
+    (hfin' : ∀ K, Q K → ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (K.homology n))
+    (hF : PreservesRelations P Q (F.mapHomologicalComplex (.up ℤ)))
+    (G : S.FullSubcategory ⥤ S'.FullSubcategory) [G.Additive] [PreservesFiniteLimits G]
+    [PreservesFiniteColimits G] (e : G ⋙ S'.ι ≅ S.ι ⋙ F) (x : QuasiIsoK0 P) :
+    homologyClass hQ hfin' (map hF x) =
+      (AbelianK0.map G (homologyClass hP hfin x) : AbelianK0.{w₁} S'.FullSubcategory) := by
+  refine DFunLike.congr_fun (hom_ext (f := (homologyClass hQ hfin').comp (map hF))
+    (g := (AbelianK0.map G).comp (homologyClass hP hfin)) fun K ↦ ?_) x
+  obtain ⟨s, hs⟩ := hfin _ K.property
+  let u (n : ℤ) : ((F.mapHomologicalComplex (.up ℤ)).obj K.obj).homology n ≅
+      F.obj (K.obj.homology n) :=
+    (F.mapHomologicalComplexCompHomologyFunctorIso (.up ℤ) n).app K.obj
+  rw [AddMonoidHom.comp_apply, map_of, AddMonoidHom.comp_apply, homologyClass_of hP hfin _ hs,
+    homologyClass_of hQ hfin' _ fun n hn ↦ (F.map_isZero (hs n hn)).of_iso (u n), map_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [map_zsmul, AbelianK0.map_of]
+  exact congrArg _ (AbelianK0.of_congr
+    (S'.isoMk (u n ≪≫ (e.app ⟨K.obj.homology n, hP _ K.property n⟩).symm)))
 
 end HomologyClass
 
