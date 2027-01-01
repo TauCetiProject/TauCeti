@@ -107,36 +107,6 @@ theorem isStronglyReductive_iff {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
         parabolicDefiningHopfIdeal l = ⊥ :=
   Iff.rfl
 
-/-- Let `J` define a closed subgroup `L` of `G` with `Γ ≤ L(k)`. The condition that `P(l) = L` for
-each cocharacter `l` of `L` with `Γ ≤ P(l)` is a condition on the cocharacters of `G` with values in
-`L`. -/
-private theorem forall_cocharacter_quotient_iff {J : HopfIdeal k H}
-    {Γ : Subgroup (WithConv (H →ₐ[k] k))}
-    (hΓJ : Γ ≤ (mapDomain (A := k) (Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal)).range) :
-    (∀ l : H ⧸ J.toIdeal →ₐc[k] LaurentPolynomial k,
-      Γ.comap (mapDomain (A := k) (Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal)) ≤
-        parabolic k l → parabolicDefiningHopfIdeal l = ⊥) ↔
-    ∀ l : H →ₐc[k] LaurentPolynomial k, J.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom →
-      Γ ≤ parabolic k l → parabolicDefiningHopfIdeal l ≤ J := by
-  let q := Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal
-  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective _
-  have hP (l : H ⧸ J.toIdeal →ₐc[k] LaurentPolynomial k) :
-      parabolicDefiningHopfIdeal l = ⊥ ↔ parabolicDefiningHopfIdeal (l.comp q) ≤ J := by
-    rw [parabolicDefiningHopfIdeal_eq_map_of_surjective q hq,
-      HopfIdeal.map_eq_bot_iff_le_ker _ _ hq, HopfIdeal.kerOfSurjective_mkBialgHom]
-  have hΓ (l : H ⧸ J.toIdeal →ₐc[k] LaurentPolynomial k) :
-      Γ.comap (mapDomain (A := k) q) ≤ parabolic k l ↔ Γ ≤ parabolic k (l.comp q) := by
-    refine ⟨fun h g hg ↦ ?_, fun h x hx ↦ (mem_parabolic_iff_of_surjective q hq l x).mpr (h hx)⟩
-    obtain ⟨x, rfl⟩ := hΓJ hg
-    exact mapDomain_mem_parabolic q l (h hg)
-  refine ⟨fun h l hl hg ↦ ?_, fun h l hl ↦ (hP l).mpr (h _ ?_ ((hΓ l).mp hl))⟩
-  · let l' := Bialgebra.Quotient.liftBialgHom J.toIdeal l hl
-    have hl' : l'.comp q = l := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
-    rw [← hl', ← hP]
-    exact h l' ((hΓ l').mpr (by rwa [hl']))
-  · intro x hx
-    simp [q, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
-
 /-- **Strong reductivity through the cocharacters of `G`.** A subgroup `Γ` is strongly reductive
 exactly when, for each torus `S` of `G` that is maximal among the tori centralized by `Γ` and each
 cocharacter `l` of `G` with values in `Z_G(S)` and `Γ ≤ P(l)`, the subgroup `P(l)` contains
@@ -150,7 +120,7 @@ theorem isStronglyReductive_iff_forall_cocharacter {Γ : Subgroup (WithConv (H �
         parabolicDefiningHopfIdeal l ≤
           centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal) :=
   forall₂_congr fun _ hI ↦
-    forall_cocharacter_quotient_iff <|
+    forall_parabolicDefiningHopfIdeal_eq_bot_iff <|
       hI.le_centralizerPoints.trans_eq (HopfIdeal.centralizerPoints_eq_range_mapDomain _)
 
 /-- Each subgroup of a commutative affine group is strongly reductive. -/

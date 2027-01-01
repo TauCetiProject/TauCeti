@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
@@ -142,12 +141,11 @@ theorem IsGCompletelyReducible.of_map_levi {m : H →ₐc[k] LaurentPolynomial k
     exact (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).mpr hg
 
 /-- **Complete reducibility descends to the centralizer of a split torus.** Let `Γ` be completely
-reducible in `G`, and let `T → G` be a homomorphism from a split torus whose centralizer contains
-`Γ`. Then `Γ` is completely reducible in the centralizer of `T`. -/
+reducible in `G`, and let `T → G` be a homomorphism from a split torus, possibly of infinite rank,
+whose centralizer contains `Γ`. Then `Γ` is completely reducible in the centralizer of `T`. -/
 theorem IsGCompletelyReducible.comap_centralizer {C : Type*} [CommRing C] [Bialgebra k C]
-    {r : ℕ}
-    (e : C ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))))
-    {π : H →ₐc[k] C} {Γ : Subgroup (WithConv (H →ₐ[k] k))} (h : IsGCompletelyReducible Γ)
+    {σ : Type u} (e : C ≃ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))) {π : H →ₐc[k] C}
+    {Γ : Subgroup (WithConv (H →ₐ[k] k))} (h : IsGCompletelyReducible Γ)
     (hΓ : Γ ≤ (mapDomain (A := k)
       (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal π).toIdeal)).range) :
     IsGCompletelyReducible (H := H ⧸ (centralizerHopfIdeal π).toIdeal) (Γ.comap (mapDomain

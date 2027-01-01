@@ -31,7 +31,7 @@ assumption is required.
 
 public section
 
-open TauCeti TauCeti.Cocharacter
+open WithConv TauCeti TauCeti.Cocharacter
 
 namespace BialgHom
 
@@ -112,6 +112,37 @@ theorem leviDefiningHopfIdeal_liftBialgHom
     leviDefiningHopfIdeal_eq_map_of_surjective _
       (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
       (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
+
+/-- **Containment in no proper dynamic parabolic of a closed subgroup.** Let `J` define a closed
+subgroup `Z` of `G`, and let `Γ` be a subgroup of `G(A)` that lies in `Z(A)`. Then `P_Z(λ) = Z` for
+each cocharacter `λ` of `Z` with `Γ ≤ P_Z(λ)`, if and only if `P_G(λ)` contains `Z` for each
+cocharacter `λ` of `G` with values in `Z` and `Γ ≤ P_G(λ)`. -/
+theorem forall_parabolicDefiningHopfIdeal_eq_bot_iff {A : Type*} [CommRing A] [Algebra R A]
+    {J : HopfIdeal R H} {Γ : Subgroup (WithConv (H →ₐ[R] A))}
+    (hΓJ : Γ ≤ (mapDomain (A := A) (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal)).range) :
+    (∀ l : H ⧸ J.toIdeal →ₐc[R] LaurentPolynomial R,
+      Γ.comap (mapDomain (A := A) (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal)) ≤
+        parabolic A l → parabolicDefiningHopfIdeal l = ⊥) ↔
+    ∀ l : H →ₐc[R] LaurentPolynomial R, J.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom →
+      Γ ≤ parabolic A l → parabolicDefiningHopfIdeal l ≤ J := by
+  let q := Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal
+  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective _
+  have hP (l : H ⧸ J.toIdeal →ₐc[R] LaurentPolynomial R) :
+      parabolicDefiningHopfIdeal l = ⊥ ↔ parabolicDefiningHopfIdeal (l.comp q) ≤ J := by
+    rw [parabolicDefiningHopfIdeal_eq_map_of_surjective q hq,
+      HopfIdeal.map_eq_bot_iff_le_ker _ _ hq, HopfIdeal.kerOfSurjective_mkBialgHom]
+  have hΓ (l : H ⧸ J.toIdeal →ₐc[R] LaurentPolynomial R) :
+      Γ.comap (mapDomain (A := A) q) ≤ parabolic A l ↔ Γ ≤ parabolic A (l.comp q) := by
+    refine ⟨fun h g hg ↦ ?_, fun h x hx ↦ (mem_parabolic_iff_of_surjective q hq l x).mpr (h hx)⟩
+    obtain ⟨x, rfl⟩ := hΓJ hg
+    exact mapDomain_mem_parabolic q l (h hg)
+  refine ⟨fun h l hl hg ↦ ?_, fun h l hl ↦ (hP l).mpr (h _ ?_ ((hΓ l).mp hl))⟩
+  · let l' := Bialgebra.Quotient.liftBialgHom J.toIdeal l hl
+    have hl' : l'.comp q = l := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
+    rw [← hl', ← hP]
+    exact h l' ((hΓ l').mpr (by rwa [hl']))
+  · intro x hx
+    simp [q, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
 
 /-- Pulling back the defining ideal of the dynamic parabolic of a closed subgroup `Z` along
 `H → O(Z)` gives the ideal of `Z ∩ P_G(λ)`: the image of that parabolic under `Z ↪ G` is the
