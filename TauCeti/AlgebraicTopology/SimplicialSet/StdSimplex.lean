@@ -445,25 +445,50 @@ instance isConnected (n : ℕ) : (Δ[n] : SSet.{u}).IsConnected where
       (edge.{u} n 0 k (Fin.zero_le k)) (ext _ _ fun i ↦ by fin_cases i; rfl)
       (ext _ _ fun i ↦ by fin_cases i; rfl))).symm
 
-/-- The contraction of the standard simplex `Δ[n]` onto its initial vertex: the homotopy from the
-constant map at `0` to the identity which is `0` over the vertex `0` of `Δ[1]` and the identity
-over the vertex `1`. -/
-noncomputable def contraction (n : ℕ) :
-    Homotopy (SSet.const (obj₀Equiv.symm 0)) (𝟙 Δ[n]) where
+/-- The homotopy between the maps `Δ[n] ⟶ Δ[m]` induced by two monotone maps `f ≤ g` of vertices:
+over the vertex `0` of `Δ[1]` it is `f`, and over the vertex `1` it is `g`. -/
+noncomputable def homotopyOfLE {n m : ℕ} (f g : ⦋n⦌ ⟶ ⦋m⦌) (hfg : f.toOrderHom ≤ g.toOrderHom) :
+    Homotopy (stdSimplex.{u}.map f) (stdSimplex.map g) where
   h :=
-    { app m := ↾fun p ↦ objMk
-        ⟨fun k ↦ if asOrderHom p.2 k = 0 then 0 else asOrderHom p.1 k,
+    { app d := ↾fun p ↦ objMk
+        ⟨fun k ↦ if asOrderHom p.2 k = 0 then f.toOrderHom (asOrderHom p.1 k)
+            else g.toOrderHom (asOrderHom p.1 k),
           fun k l hkl ↦ by
             dsimp only
             split_ifs with hk hl hl
-            · exact le_rfl
-            · exact Fin.zero_le _
+            · exact f.toOrderHom.monotone ((asOrderHom p.1).monotone hkl)
+            · exact (hfg _).trans (g.toOrderHom.monotone ((asOrderHom p.1).monotone hkl))
             · exact absurd (Fin.le_zero_iff.1 (hl ▸ (asOrderHom p.2).monotone hkl)) hk
-            · exact (asOrderHom p.1).monotone hkl⟩
+            · exact g.toOrderHom.monotone ((asOrderHom p.1).monotone hkl)⟩
       -- The formula is computed vertexwise, so it commutes with reindexing by definition.
-      naturality m m' φ := by
+      naturality d d' φ := by
         ext p
         rfl }
+  -- Over the vertex `0` of `Δ[1]` every vertex goes through `f`, and over `1` through `g`.
+  h₀ := by
+    ext ⟨⟨d⟩⟩ p
+    rfl
+  h₁ := by
+    ext ⟨⟨d⟩⟩ p
+    rfl
+  rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩
+
+/-- The homotopy `SSet.stdSimplex.homotopyOfLE f g` applies `f` to the vertices whose interval
+coordinate is `0` and `g` to the others. -/
+@[simp]
+lemma homotopyOfLE_h_app_apply {n m d : ℕ} (f g : ⦋n⦌ ⟶ ⦋m⦌) (hfg : f.toOrderHom ≤ g.toOrderHom)
+    (p : (Δ[n] : SSet.{u}) _⦋d⦌ × (Δ[1] : SSet.{u}) _⦋d⦌) (k : Fin (d + 1)) :
+    dsimp% (homotopyOfLE f g hfg).h.app _ p k =
+      if p.2 k = 0 then f.toOrderHom (p.1 k) else g.toOrderHom (p.1 k) :=
+  (rfl)
+
+/-- The contraction of the standard simplex `Δ[n]` onto its initial vertex: the homotopy from the
+constant map at `0` to the identity which is `0` over the vertex `0` of `Δ[1]` and the identity
+over the vertex `1`. It is `SSet.stdSimplex.homotopyOfLE` for the constant map at `0` and the
+identity. -/
+noncomputable def contraction (n : ℕ) :
+    Homotopy (SSet.const (obj₀Equiv.symm 0)) (𝟙 Δ[n]) where
+  h := (homotopyOfLE (SimplexCategory.const _ _ 0) (𝟙 ⦋n⦌) fun _ ↦ Fin.zero_le _).h
   -- Over the vertex `0` of `Δ[1]` every vertex is sent to `0`, and over `1` it is unchanged.
   h₀ := by
     ext ⟨⟨m⟩⟩ p
@@ -510,43 +535,6 @@ lemma lift_const_one_contraction_h {Z : SSet.{u}} (f : Z ⟶ Δ[1]) :
   split_ifs with h
   · exact h.symm
   · exact (Fin.eq_one_of_ne_zero _ h).symm
-
-/-- The homotopy between the maps `Δ[n] ⟶ Δ[m]` induced by two monotone maps `f ≤ g` of vertices:
-over the vertex `0` of `Δ[1]` it is `f`, and over the vertex `1` it is `g`. -/
-noncomputable def homotopyOfLE {n m : ℕ} (f g : ⦋n⦌ ⟶ ⦋m⦌) (hfg : f.toOrderHom ≤ g.toOrderHom) :
-    Homotopy (stdSimplex.{u}.map f) (stdSimplex.map g) where
-  h :=
-    { app d := ↾fun p ↦ objMk
-        ⟨fun k ↦ if asOrderHom p.2 k = 0 then f.toOrderHom (asOrderHom p.1 k)
-            else g.toOrderHom (asOrderHom p.1 k),
-          fun k l hkl ↦ by
-            dsimp only
-            split_ifs with hk hl hl
-            · exact f.toOrderHom.monotone ((asOrderHom p.1).monotone hkl)
-            · exact (hfg _).trans (g.toOrderHom.monotone ((asOrderHom p.1).monotone hkl))
-            · exact absurd (Fin.le_zero_iff.1 (hl ▸ (asOrderHom p.2).monotone hkl)) hk
-            · exact g.toOrderHom.monotone ((asOrderHom p.1).monotone hkl)⟩
-      -- The formula is computed vertexwise, so it commutes with reindexing by definition.
-      naturality d d' φ := by
-        ext p
-        rfl }
-  -- Over the vertex `0` of `Δ[1]` every vertex goes through `f`, and over `1` through `g`.
-  h₀ := by
-    ext ⟨⟨d⟩⟩ p
-    rfl
-  h₁ := by
-    ext ⟨⟨d⟩⟩ p
-    rfl
-  rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩
-
-/-- The homotopy `SSet.stdSimplex.homotopyOfLE f g` applies `f` to the vertices whose interval
-coordinate is `0` and `g` to the others. -/
-@[simp]
-lemma homotopyOfLE_h_app_apply {n m d : ℕ} (f g : ⦋n⦌ ⟶ ⦋m⦌) (hfg : f.toOrderHom ≤ g.toOrderHom)
-    (p : (Δ[n] : SSet.{u}) _⦋d⦌ × (Δ[1] : SSet.{u}) _⦋d⦌) (k : Fin (d + 1)) :
-    dsimp% (homotopyOfLE f g hfg).h.app _ p k =
-      if p.2 k = 0 then f.toOrderHom (p.1 k) else g.toOrderHom (p.1 k) :=
-  (rfl)
 
 /-- The `m`-simplex of `Δ[1]` taking `0` times the value `0` is constant at `1`. -/
 @[simp]

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
+import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
 import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
@@ -110,27 +111,27 @@ relative to the face since `min k j ≤ k`. -/
 theorem leftAnodyneExtensions_stdSimplex_map_castLE {j n : ℕ} (h : j ≤ n) :
     leftAnodyneExtensions (stdSimplex.{u}.map
       (SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom)) := by
-  let ρ : ⦋n⦌ ⟶ ⦋j⦌ := SimplexCategory.mkHom
-    ⟨fun k ↦ ⟨min k.val j, Nat.lt_succ_of_le (min_le_right _ _)⟩,
-      fun a b hab ↦ Fin.mk_le_mk.2 (min_le_min_right _ (Fin.le_iff_val_le_val.1 hab))⟩
-  let ε : ⦋j⦌ ⟶ ⦋n⦌ := SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom
-  have hερ : ε ≫ ρ = 𝟙 _ := by
-    ext k : 3
-    exact Fin.ext (min_eq_left (Nat.le_of_lt_succ k.isLt))
+  -- The face is the subinterval `0, …, j`, and `k ↦ min k j` is its subinterval retraction.
+  let ε : ⦋j⦌ ⟶ ⦋n⦌ := SimplexCategory.subinterval 0 j (by omega)
+  let ρ : ⦋n⦌ ⟶ ⦋j⦌ := SimplexCategory.subintervalRetraction n 0 j
+  have hερ : ε ≫ ρ = 𝟙 _ := SimplexCategory.subinterval_comp_subintervalRetraction 0 j (by omega)
+  change leftAnodyneExtensions (stdSimplex.map ε)
   refine leftAnodyneExtensions_of_homotopy (r := stdSimplex.map ρ)
     (by rw [← Functor.map_comp, hερ, CategoryTheory.Functor.map_id])
     (.mk' (stdSimplex.homotopyOfLE (ρ ≫ ε) (𝟙 _)
-        fun k ↦ Fin.le_iff_val_le_val.2 (min_le_left (k : ℕ) j)).h
+        fun k ↦ Fin.le_iff_val_le_val.2 (by simp [ε, ρ])).h
       (by rw [(stdSimplex.homotopyOfLE _ _ _).h₀, CategoryTheory.Functor.map_comp])
       (by rw [(stdSimplex.homotopyOfLE _ _ _).h₁, CategoryTheory.Functor.map_id])) ?_
-  -- On the face the homotopy is constant, since `min k j = k` there.
+  -- On the face the homotopy is constant, since `ρ ≫ ε` fixes the vertices of the face.
   refine stdSimplex.hom_ext fun ⟨x, t⟩ ↦ stdSimplex.ext _ _ fun i ↦ ?_
+  have hx : (ε ≫ ρ ≫ ε).toOrderHom (x i) = ε.toOrderHom (x i) := by
+    rw [reassoc_of% hερ]
   rw [Homotopy.mk'_h, NatTrans.comp_app_apply, Monoidal.whiskerRight_app,
-    SSet.whiskerRight_app_apply, stdSimplex.homotopyOfLE_h_app_apply, NatTrans.comp_app_apply]
+    SSet.whiskerRight_app_apply, stdSimplex.homotopyOfLE_h_app_apply, NatTrans.comp_app_apply,
+    stdSimplex.hom_app_apply, stdSimplex.yonedaEquiv_map_apply]
   split_ifs
-  · exact Fin.ext (min_eq_left (Nat.le_of_lt_succ (x i).isLt))
-  · -- Both sides are the vertex `ε (x i)`, where `x i` is the vertex of the face.
-    rfl
+  · exact hx
+  · rfl
 
 /-- The inclusion of any vertex of `Δ[n]` is anodyne. It is the inclusion of the last vertex of the
 initial face ending at that vertex, which is right anodyne, followed by the inclusion of that face,
@@ -141,11 +142,10 @@ theorem anodyneExtensions_stdSimplex_vertex {n : ℕ} (v : Δ[0] ⟶ (Δ[n] : SS
   have h : j.val ≤ n := Nat.le_of_lt_succ j.isLt
   have hv : v = const (stdSimplex.obj₀Equiv.symm (Fin.last j.val)) ≫ stdSimplex.map
       (SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom) := by
-    rw [const_comp, eq_const_yonedaEquiv v]
-    congr 1
-    apply stdSimplex.obj₀Equiv.injective
+    rw [const_comp, eq_const_yonedaEquiv v, stdSimplex.hom_app_obj₀Equiv_symm,
+      stdSimplex.yonedaEquiv_map_apply, ← stdSimplex.obj₀Equiv.symm_apply_apply (yonedaEquiv v)]
     -- The inclusion of the face sends its last vertex `j` to the vertex `j` of `Δ[n]`.
-    exact Fin.ext rfl
+    exact congrArg (const ∘ stdSimplex.obj₀Equiv.symm) (Fin.ext (by simp [j]))
   rw [hv]
   exact anodyneExtensions.comp_mem _ _
     (rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_const_last _))

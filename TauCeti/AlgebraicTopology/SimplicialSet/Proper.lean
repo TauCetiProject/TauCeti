@@ -9,9 +9,7 @@ public import TauCeti.AlgebraicTopology.ModelCategory.Proper
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.HomotopyCartesian
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.BaseChange
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
-import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.MappingSpace
-import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 
 /-!
 # Properness of the Kan–Quillen classes of simplicial sets
