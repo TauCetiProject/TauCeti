@@ -207,8 +207,8 @@ theorem aeval_logIdeleNorm_mem_automorphicForms (P : ℂ[X]) :
       rw [aeval_logIdeleNorm_apply, Function.comp_apply, exponentialPolynomial_single]; simp).2
       (mem_range_exponentialPolynomial_log_ideleClassNorm_iff.1 ⟨.single 1 P, rfl⟩).2
   refine mem_automorphicForms.2 ⟨adelicSmoothFunctions.mem_leftInvariant_iff.2 fun γ hγ x ↦ ?_,
-    hfin.comp _, adelicSmoothFunctions.isCenterFinite_of_isGFinite_rightTranslate (hfin.comp _),
-    hgr⟩
+    hfin.comp _,
+    adelicSmoothFunctions.isCenterFinite_of_isGFinite_rightTranslate_comp_inl (hfin.comp _), hgr⟩
   have h : toIdeleClass (𝓞 K) K (γ * x) = toIdeleClass (𝓞 K) K x := by
     rw [map_mul, toIdeleClass_eq_one_iff.2 hγ, ← map_one (toIdeleClass (𝓞 K) K), ← map_mul,
       one_mul]

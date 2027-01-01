@@ -115,10 +115,11 @@ theorem HasGeneralizedCentralCharacter.exists_eq_eval
     simpa using (hf.apply_mul_eq_of_isCompact hc (Subgroup.mem_top _) hK (hpow hz) x).symm
   obtain ⟨g, rfl⟩ := (Function.factorsThrough_iff f).1 hfac
   obtain ⟨P, hP⟩ := exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero
-    (hq.continuous_iff.2 hc) fun s ↦ by
-      obtain ⟨z, rfl⟩ := hq.surjective s
+    (hq.continuous_iff.2 hc) fun m ↦ by
+      obtain ⟨z, hz⟩ := hq.surjective (m : ℝ)⁻¹
       obtain ⟨n, hn⟩ := hasGeneralizedCentralCharacter_iff.1 hf ⟨z, trivial⟩
-      rw [one_apply, Units.val_one, one_smul, Representation.rightRegular_sub_one_pow_comp hℓ] at hn
+      rw [one_apply, Units.val_one, one_smul,
+        Representation.rightRegular_sub_one_pow_comp fun x ↦ (hℓ x z).trans (by rw [hz])] at hn
       exact ⟨n, hq.surjective.injective_comp_right hn⟩
   exact ⟨P, fun x ↦ hP (ℓ x)⟩
 

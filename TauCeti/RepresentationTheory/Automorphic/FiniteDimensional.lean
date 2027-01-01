@@ -42,8 +42,8 @@ with `z` independent of `Φ`.
   `D`, a left `Γ`-invariant function in such a space is finite under `G × D`.
 * `TauCeti.adelicSmoothFunctions.isGFinite_rightTranslate_iff`: finiteness under `G × D` is that of
   the underlying function on `G × D` under right translation.
-* `TauCeti.adelicSmoothFunctions.isCenterFinite_of_isGFinite_rightTranslate`: a function that is
-  finite under `G` is finite under the centre of the enveloping algebra.
+* `TauCeti.adelicSmoothFunctions.isCenterFinite_of_isGFinite_rightTranslate_comp_inl`: a function
+  that is finite under `G` is finite under the centre of the enveloping algebra.
 
 ## References
 
@@ -207,7 +207,7 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
 
 /-- A function of finite level whose right translates by `G` span a finite-dimensional space is
 finite under the centre of the enveloping algebra. -/
-theorem isCenterFinite_of_isGFinite_rightTranslate [CompleteSpace E]
+theorem isCenterFinite_of_isGFinite_rightTranslate_comp_inl [CompleteSpace E]
     {f : adelicSmoothFunctions I G D}
     (hf : Representation.IsGFinite ((rightTranslate I G D).comp (MonoidHom.inl G D)) f) :
     UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f := by

@@ -15,8 +15,8 @@ public import TauCeti.RepresentationTheory.GFinite
 A monoid `G` acts on the functions on `G` by right translation, `(R(y) f)(g) = f (g * y)`
 (`Representation.rightRegular`). This file relates the action to functions on other monoids.
 
-Pullback along an additive map `ℓ` from `G` to an additive monoid carries the forward differences to
-the operators `R(z) - 1`. Conversely, pullback along a map `φ` from an additive monoid to `G` with
+Pullback along a map `ℓ` from `G` to an additive monoid with `ℓ (x * z) = ℓ x + h` carries the
+forward difference with step `h` to the operator `R(z) - 1`. Conversely, pullback along a map `φ` from an additive monoid to `G` with
 `φ (m + h) = φ m * z` carries `R(z) - 1` to the forward difference with step `h`. Pullback along a
 surjective homomorphism preserves and reflects the property that the translates of a function span a
 finite-dimensional space.
@@ -52,12 +52,12 @@ theorem fwdDiff_iter_comp_eq_rightRegular_sub_one_pow {φ : M → G} {h : M} {z 
   rw [FunLike.coe_pow_eq_iterate]
   exact (H.iterate_right n f).symm
 
-/-- If `ℓ` is additive, then pullback along `ℓ` carries the forward difference with step `ℓ z` to
-`R(z) - 1`. -/
-theorem rightRegular_sub_one_pow_comp {ℓ : G → M} (hℓ : ∀ x y, ℓ (x * y) = ℓ x + ℓ y) (z : G)
-    (g : M → A) (n : ℕ) :
-    ((rightRegular k G A z - 1) ^ n) (g ∘ ℓ) = Δ_[ℓ z]^[n] g ∘ ℓ := by
-  have H : Function.Semiconj (fun g : M → A ↦ g ∘ ℓ) (fwdDiff (ℓ z))
+/-- If `ℓ (x * z) = ℓ x + h` for all `x`, then pullback along `ℓ` carries the forward difference
+with step `h` to `R(z) - 1`. -/
+theorem rightRegular_sub_one_pow_comp {ℓ : G → M} {z : G} {h : M}
+    (hℓ : ∀ x, ℓ (x * z) = ℓ x + h) (g : M → A) (n : ℕ) :
+    ((rightRegular k G A z - 1) ^ n) (g ∘ ℓ) = Δ_[h]^[n] g ∘ ℓ := by
+  have H : Function.Semiconj (fun g : M → A ↦ g ∘ ℓ) (fwdDiff h)
       (rightRegular k G A z - 1 : Module.End k (G → A)) := fun g ↦ by
     ext x
     simp [fwdDiff, hℓ]
