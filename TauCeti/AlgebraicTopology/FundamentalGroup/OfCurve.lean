@@ -37,7 +37,7 @@ component of the parameter space (`TauCeti.FundamentalGroup.ofCurve_eq_of_contin
 loop class does not change when a loop inside the curve is exchanged for another one of the same
 class (`TauCeti.FundamentalGroup.ofCurve_eq_of_eqOn`). In particular, running along a path, around a
 null-homotopic loop at its end and back along the path gives a null-homotopic loop
-(`TauCeti.FundamentalGroup.ofCurve_curveConcat_curveConcat_comp_one_sub`).
+(`TauCeti.FundamentalGroup.ofCurve_curveConcat_curveConcat_comp_one_sub_eq_one`).
 
 For a covering of `X`, the monodromy of the loop class of `γ` takes the value at time `s` of a lift
 of `γ` to its value at time `t` (`IsCoveringMap.coe_monodromyPerm_ofCurve`).
@@ -240,7 +240,7 @@ theorem ofCurve_eq_one_of_forall_mem_uIcc (hγ : Continuous γ) {s t : ℝ}
 from time `1` on, and let `δ` be a null-homotopic loop at `y` over `[0, 1]`, resting at `y` outside
 `[0, 1]`. Then the loop at `x` which runs along `σ`, along `δ` and back along `σ` is
 null-homotopic. -/
-theorem ofCurve_curveConcat_curveConcat_comp_one_sub {σ δ : ℝ → X} {y : X}
+theorem ofCurve_curveConcat_curveConcat_comp_one_sub_eq_one {σ δ : ℝ → X} {y : X}
     (hσ : Continuous σ) (hδ : Continuous δ) (hσ₀ : σ 0 = x) (hσ₁ : ∀ t, 1 ≤ t → σ t = y)
     (hδ₀ : ∀ t ≤ 0, δ t = y) (hδ₁ : ∀ t, 1 ≤ t → δ t = y)
     (h : ofCurve hδ (hδ₀ 0 le_rfl) (hδ₁ 1 le_rfl) = 1) :

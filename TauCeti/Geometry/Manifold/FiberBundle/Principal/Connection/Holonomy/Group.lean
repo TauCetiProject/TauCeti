@@ -388,8 +388,8 @@ private theorem restrictedHolonomySet_horizontalLift_subset_of_rest (hA : IsConn
   rw [← hA.holonomy_curveConcat_curveConcat_comp_one_sub hσ hδ h₀ h₁ hδ₀ hδ₁]
   exact mem_restrictedHolonomySet.2 ⟨_, 0, 1, (hσ.curveConcat hδ h₁ hδ₀).curveConcat_reverse hσ
     (fun _ ↦ curveConcat_eq_of_one_le hδ₁) h₁, _, _,
-    FundamentalGroup.ofCurve_curveConcat_curveConcat_comp_one_sub hσ.continuous hδ.continuous
-      h₀ h₁ hδ₀ hδ₁ hcl, rfl⟩
+    FundamentalGroup.ofCurve_curveConcat_curveConcat_comp_one_sub_eq_one hσ.continuous
+      hδ.continuous h₀ h₁ hδ₀ hδ₁ hcl, rfl⟩
 
 /-- **The holonomy group does not change along horizontal lifts.** When the group model is
 complete, the holonomy group at the parallel transport of `x₀` along a `C²` path is the holonomy
