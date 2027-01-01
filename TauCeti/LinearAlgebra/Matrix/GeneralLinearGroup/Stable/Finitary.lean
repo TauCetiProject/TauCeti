@@ -23,17 +23,17 @@ stabilizations `u ↦ u ⊕ 1`, so it defines a homomorphism
 
   `TauCeti.StableGeneralLinearGroup.toFreeModuleAut A : GL_∞(A) →* Aut_{A}(A^(ℕ))`.
 
-An automorphism `g` of `A^(ℕ)` is **finitary** when there is a finite set `s ⊆ ℕ` such that `g`
-fixes every basis vector `eₖ` with `k ∉ s` and maps the basis vectors `eₖ` with `k ∈ s` into the
-coordinate submodule spanned by `{eᵢ | i ∈ s}`. Over any semiring `A` the finitary
-automorphisms form a subgroup `TauCeti.finitaryAutomorphisms A`; closure under inverses holds
-because `g` restricts to a bijection of that coordinate submodule. The main result identifies
-`GL_∞(A)` with this subgroup: the action is injective, and its image consists exactly of the
-finitary automorphisms, a finitary automorphism being the image of the invertible matrix formed by
-the coordinates of the `g eⱼ` with `i, j` below a bound for `s`.
+An automorphism `g` of `A^(ℕ)` is **finitary** when it moves only finitely many standard basis
+vectors. They form a subgroup `TauCeti.finitaryAutomorphisms A` over any semiring `A`.
+Adjoining the supports of the moved columns `g eₖ` to the moved indices gives a finite set `s`
+whose coordinate submodule `g` preserves, with `g` fixing every `eₖ` outside `s`. For example,
+the shear over `ℤ` sending `e₁` to `e₁ + e₀` and fixing the other basis vectors moves only `e₁`
+but needs both coordinates. In contrast, adding `e₀` to every `eₖ` with `k > 0` while fixing `e₀`
+is a rank-one perturbation of the identity but is not finitary.
 
-This is the classical description of `GL(A)` as the automorphisms of the free module `A^∞` that
-are the identity outside a finitely generated free summand.
+Over a ring, the action identifies `GL_∞(A)` with this subgroup: it is injective, and a finitary
+automorphism `g` is the image of the invertible matrix with entries `(g eⱼ) i` for `i, j < n`,
+where `n` strictly bounds `s`.
 
 ## Main definitions
 
@@ -44,6 +44,9 @@ are the identity outside a finitely generated free summand.
 
 ## Main results
 
+* `TauCeti.mem_finitaryAutomorphisms_iff_finite`: only finitely many basis vectors are moved.
+* `TauCeti.mem_finitaryAutomorphisms_iff`: equivalently, the automorphism preserves a finite
+  coordinate block and fixes the remaining basis vectors.
 * `TauCeti.StableGeneralLinearGroup.toFreeModuleAut_of_apply_apply`,
   `TauCeti.StableGeneralLinearGroup.toFreeModuleAut_of_apply_single`: the coordinates of the
   action of an invertible matrix, and its value on a basis vector (the corresponding column).
@@ -107,11 +110,6 @@ private theorem IsFinitaryOn.map_eq_self {f : (ℕ →₀ A) →ₗ[Aᵐᵒᵖ] 
   map_eq_self_of_forall_single_eq Aᵐᵒᵖ f
     (fun k hk a ↦ by rw [map_single_eq_op_smul, hf.1 k hk, op_smul_single_one]) hx
 
-private theorem IsFinitaryOn.comp {f g : (ℕ →₀ A) →ₗ[Aᵐᵒᵖ] (ℕ →₀ A)} {s : Set ℕ}
-    (hf : IsFinitaryOn f s) (hg : IsFinitaryOn g s) : IsFinitaryOn (f ∘ₗ g) s :=
-  ⟨fun k hk ↦ by rw [LinearMap.comp_apply, hg.1 k hk, hf.1 k hk],
-    fun k hk ↦ hf.map_mem_supported (hg.2 k hk)⟩
-
 /-- The inverse of a finitary automorphism is finitary for the same set: an automorphism fixing
 the vectors supported outside `s` and preserving the coordinate submodule of `s` restricts to a
 bijection of that submodule. -/
@@ -142,28 +140,46 @@ end FreeModule
 
 /-! ## Finitary automorphisms -/
 
-/-- The **finitary automorphisms** of the free right `A`-module `ℕ →₀ A`: the right-linear
-automorphisms `g` for which there is a finite set `s ⊆ ℕ` such that `g` fixes each basis vector
-`eₖ = single k 1` with `k ∉ s` and sends each `eₖ` with `k ∈ s` into the coordinate submodule of
-`s`. They form a subgroup. -/
+/-- The **finitary automorphisms** of the free right `A`-semimodule `ℕ →₀ A`: the right-linear
+automorphisms fixing all but finitely many standard basis vectors `eₖ = single k 1`. -/
 def finitaryAutomorphisms : Subgroup ((ℕ →₀ A) ≃ₗ[Aᵐᵒᵖ] (ℕ →₀ A)) where
-  carrier := {g | ∃ s : Finset ℕ, IsFinitaryOn (g : (ℕ →₀ A) →ₗ[Aᵐᵒᵖ] (ℕ →₀ A)) s}
-  one_mem' := ⟨∅, by simp [IsFinitaryOn]⟩
-  mul_mem' := by
-    rintro g h ⟨s, hs⟩ ⟨t, ht⟩
-    refine ⟨s ∪ t, ?_⟩
-    rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp]
-    exact (hs.mono (by simp)).comp (ht.mono (by simp))
-  inv_mem' := by
-    rintro g ⟨s, hs⟩
-    exact ⟨s, hs.symm⟩
+  carrier := {g | {k | g (single k 1) ≠ single k 1}.Finite}
+  one_mem' := by simp
+  mul_mem' {g h} hg hh := by
+    refine (hg.union hh).subset fun k hk ↦ ?_
+    by_cases hfix : h (single k 1) = single k 1
+    · exact Or.inl fun hgk ↦ hk ((congrArg g hfix).trans hgk)
+    · exact Or.inr hfix
+  inv_mem' {g} hg := hg.subset fun _ hk h ↦ hk (g.symm_apply_eq.2 h.symm)
 
 variable {A} in
-/-- Membership in the finitary automorphisms, with a finite set of exceptional basis vectors. -/
+/-- An automorphism is finitary exactly when it moves only finitely many standard basis vectors. -/
+@[simp]
+theorem mem_finitaryAutomorphisms_iff_finite {g : (ℕ →₀ A) ≃ₗ[Aᵐᵒᵖ] (ℕ →₀ A)} :
+    g ∈ finitaryAutomorphisms A ↔ {k | g (single k 1) ≠ single k 1}.Finite :=
+  Iff.rfl
+
+variable {A} in
+/-- A finitary automorphism preserves some finite coordinate block and fixes the remaining
+basis vectors, and conversely. The block may be larger than the set of moved indices. -/
 theorem mem_finitaryAutomorphisms_iff {g : (ℕ →₀ A) ≃ₗ[Aᵐᵒᵖ] (ℕ →₀ A)} :
     g ∈ finitaryAutomorphisms A ↔ ∃ s : Finset ℕ, (∀ k ∉ s, g (single k 1) = single k 1) ∧
-      ∀ k ∈ s, g (single k 1) ∈ supported A Aᵐᵒᵖ (s : Set ℕ) :=
-  Iff.rfl
+      ∀ k ∈ s, g (single k 1) ∈ supported A Aᵐᵒᵖ (s : Set ℕ) := by
+  rw [mem_finitaryAutomorphisms_iff_finite]
+  constructor
+  · intro hg
+    let s := hg.toFinset
+    have hfix {k : ℕ} (hk : k ∉ s) : g (single k 1) = single k 1 := by
+      simpa [s] using hk
+    refine ⟨s ∪ s.biUnion (fun k ↦ (g (single k 1)).support),
+      fun _ hk ↦ hfix fun h ↦ hk (Finset.mem_union_left _ h), fun k hk ↦ ?_⟩
+    by_cases hks : k ∈ s
+    · exact (mem_supported _ _).2 fun _ hi ↦
+        Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨k, hks, hi⟩)
+    rw [hfix hks]
+    exact single_mem_supported _ _ hk
+  · rintro ⟨s, hfix, -⟩
+    exact s.finite_toSet.subset fun k hk ↦ not_imp_comm.1 (hfix k) hk
 
 /-! ## Coordinates on the first `n` basis vectors -/
 
@@ -369,12 +385,10 @@ theorem range_toFreeModuleAut : (toFreeModuleAut A).range = finitaryAutomorphism
   constructor
   · rintro ⟨x, rfl⟩
     obtain ⟨n, u, rfl⟩ := exists_of x
-    refine mem_finitaryAutomorphisms_iff.2 ⟨Finset.range n, fun k hk ↦ ?_, fun k hk ↦ ?_⟩
-    · rw [Finset.mem_range] at hk
-      rw [toFreeModuleAut_of_apply_single, dite_eq_right hk]
-    · rw [Finset.mem_range] at hk
-      rw [toFreeModuleAut_of_apply_single, dite_eq_left hk]
-      exact Submodule.sum_mem _ fun i _ ↦ single_mem_supported _ _ (by simp)
+    refine mem_finitaryAutomorphisms_iff_finite.2
+      ((Finset.range n).finite_toSet.subset fun k hk ↦ Finset.mem_range.2 ?_)
+    by_contra h
+    exact hk (by rw [toFreeModuleAut_of_apply_single, dite_eq_right h])
   · rw [mem_finitaryAutomorphisms_iff]
     rintro ⟨s, hs₁, hs₂⟩
     have hs : IsFinitaryOn (g : (ℕ →₀ A) →ₗ[Aᵐᵒᵖ] (ℕ →₀ A)) s := ⟨hs₁, hs₂⟩
