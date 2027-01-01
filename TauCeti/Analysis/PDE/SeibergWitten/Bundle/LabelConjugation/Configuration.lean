@@ -61,9 +61,11 @@ open scoped ContDiff Manifold RealInnerProductSpace
 
 namespace TauCeti.OrthonormalFrameBundle
 
+section General
+
 variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
-  {X : Type} [TopologicalSpace X] [ChartedSpace HB X] [IsManifold IB ∞ X] [T2Space X]
+  {X : Type*} [TopologicalSpace X] [ChartedSpace HB X] [IsManifold IB ∞ X] [T2Space X]
   [SigmaCompactSpace X]
   [RiemannianBundle (fun x : X ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : X ↦ TangentSpace IB x)]
@@ -90,20 +92,20 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
   [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
   [ContMDiffFiberBundle ∞ Circle L IB (𝓡 1)]
 
-/-- The canonical `Spinᶜ` structure of `(X, j)`, abbreviated in this file. -/
+/-- The canonical `Spinᶜ` structure of `(X, j)`, abbreviated in this section. -/
 local notation "𝔰" => (canonicalSpinCStructure (F := EB) (E := fun x : X ↦ TangentSpace IB x)
   (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
   (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ :
     SpinCStructure EB (fun x : X ↦ TangentSpace IB x) 4)
 
-/-- The circle bundle `K ⊗ E⁻¹` of the conjugate label, abbreviated in this file. -/
+/-- The circle bundle `K ⊗ E⁻¹` of the conjugate label, abbreviated in this section. -/
 local notation "𝔨" => Tensor Circle
   (canonicalBundle (F := EB) (E := fun x : X ↦ TangentSpace IB x)
     (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
     (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂)
   (Inverse Circle L)
 
-/-- Taubes's isomorphism `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)`, abbreviated in this file. -/
+/-- Taubes's isomorphism `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)`, abbreviated in this section. -/
 local notation "𝔱" => chargeConjTwistEquivTwistCanonicalBundle
   (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
   (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ L
@@ -171,24 +173,6 @@ theorem spinor_monopoleConfigurationChargeConjTwistEquiv_symm
         (((𝔱).associatedSectionEquiv (o.HalfSpinModel hQ b ρ' hρ' 1) h𝔱).symm c.spinor) :=
   (((𝔰).twist L).spinor_monopoleConfigurationChargeConjEquiv_symm hρ hρ' θ hθ _).trans <|
     congrArg _ <| (𝔱).spinor_monopoleConfigurationEquiv_symm h𝔱 c
-
-/-- **The spinor of the conjugate configuration is `Θ ψ`**, where `Θ` is the conjugate-linear
-isometry `W⁺(s_ω ⊗ E) ≃ W⁺(s_ω ⊗ (K ⊗ E⁻¹))`
-(`TauCeti.OrthonormalFrameBundle.halfSpinorBundleChargeConjTwistEquiv`), for a conjugate-linear map
-of one Clifford module to itself. -/
-theorem spinor_monopoleConfigurationChargeConjTwistEquiv_apply
-    (θ : W ≃ₗᵢ⋆[ℂ] W) (hθ : ∀ v w, θ (ρ (ι Q v) w) = ρ (ι Q v) (θ w))
-    (c : ((𝔰).twist L).MonopoleConfiguration o hQ b ρ hρ IB) (x : X) :
-    (monopoleConfigurationChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ θ hθ L c).spinor x =
-      halfSpinorBundleChargeConjTwistEquiv
-        (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-        (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b hρ θ hθ L (map_one _) x
-        (c.spinor x) := by
-  rw [spinor_monopoleConfigurationChargeConjTwistEquiv,
-    PrincipalBundle.Equiv.associatedSectionEquiv_apply,
-    SpinCStructure.halfSpinorSectionChargeConjEquiv_apply,
-    halfSpinorBundleChargeConjTwistEquiv_apply,
-    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_apply_eq ℝ ℂ]
 
 /-- **Charge conjugation between the labels inverts gauge transformations**: the gauge
 transformation `u` of the label `E` goes to the gauge transformation `ū` of the label `K ⊗ E⁻¹`. -/
@@ -299,5 +283,63 @@ theorem monopoleModuliChargeConjTwistEquiv_symm_mk
   MulAction.orbitRelQuotientCongr_symm_mk _ _ _ c
 
 end Solutions
+
+end General
+
+/-! ### The spinor of the conjugate configuration -/
+
+section Theta
+
+variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+  {X : Type} [TopologicalSpace X] [ChartedSpace HB X] [IsManifold IB ∞ X] [T2Space X]
+  [SigmaCompactSpace X]
+  [RiemannianBundle (fun x : X ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : X ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : X ↦ TangentSpace IB x)]
+  {j : SmoothAlmostComplexStructure IB X}
+  (hj : ∀ x (v w : TangentSpace IB x), ⟪j x v, j x w⟫ = ⟪v, w⟫)
+  {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
+  (hF : finrank ℝ EB = 4) (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+  (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
+  (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
+  {Q : QuadraticForm ℝ V} (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+  (b : OrthonormalBasis (Fin 4) ℝ V)
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+  (θ : W ≃ₗᵢ⋆[ℂ] W) (hθ : ∀ v w, θ (ρ (ι Q v) w) = ρ (ι Q v) (θ w))
+  (L : X → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
+  [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
+  [ContMDiffFiberBundle ∞ Circle L IB (𝓡 1)]
+
+/-- The canonical `Spinᶜ` structure of `(X, j)`, abbreviated in this section. -/
+local notation "𝔰" => (canonicalSpinCStructure (F := EB) (E := fun x : X ↦ TangentSpace IB x)
+  (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
+  (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ :
+    SpinCStructure EB (fun x : X ↦ TangentSpace IB x) 4)
+
+/-- **The spinor of the conjugate configuration is `Θ ψ`**, where `Θ` is the conjugate-linear
+isometry `W⁺(s_ω ⊗ E) ≃ W⁺(s_ω ⊗ (K ⊗ E⁻¹))`
+(`TauCeti.OrthonormalFrameBundle.halfSpinorBundleChargeConjTwistEquiv`), for a conjugate-linear map
+of one Clifford module to itself. The map `Θ` is defined over a base in `Type`, so this
+lemma is stated there. -/
+theorem spinor_monopoleConfigurationChargeConjTwistEquiv_apply
+    (c : ((𝔰).twist L).MonopoleConfiguration o hQ b ρ hρ IB) (x : X) :
+    (monopoleConfigurationChargeConjTwistEquiv hj hJ₀ hF e h₀ h₂ o hQ b hρ hρ θ hθ L c).spinor x =
+      halfSpinorBundleChargeConjTwistEquiv
+        (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
+        (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b hρ θ hθ L (map_one _) x
+        (c.spinor x) := by
+  rw [spinor_monopoleConfigurationChargeConjTwistEquiv,
+    PrincipalBundle.Equiv.associatedSectionEquiv_apply,
+    SpinCStructure.halfSpinorSectionChargeConjEquiv_apply,
+    halfSpinorBundleChargeConjTwistEquiv_apply,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_apply_eq ℝ ℂ]
+
+end Theta
 
 end TauCeti.OrthonormalFrameBundle

@@ -24,7 +24,7 @@ proves the corresponding duality of the signed counts of solutions
 For connected `X` the exponent is `(1 - b₁ + b₂⁺) / 2`. The count of the charge conjugate of
 `s_ω ⊗ E` has this sign (`TauCeti.SpinCStructure.canonicalMonopoleCount_chargeConj`), and Taubes's
 isomorphism `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)` is smooth, so it preserves the count
-(`TauCeti.OrthonormalFrameLift.Equiv.canonicalMonopoleCount_eq`).
+(`TauCeti.OrthonormalFrameLift.Equiv.canonicalMonopoleCount_chargeConj` combines the two).
 
 When the Kähler form `ω` is closed, two consequences hold for the perturbation
 `-(F_{A₀} - (r / 4) ω)` opposite to Taubes's, for large `r`:
@@ -49,8 +49,8 @@ give the duality of the Seiberg–Witten invariants.
   `exists_forall_ge_canonicalMonopoleCount_twist_canonicalBundle_eq_negOnePow`: the label `K` counts
   `±1`.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-  `exists_forall_ge_isEmpty_monopoleModuli_twist_tensor_canonicalBundle_inverse`: the labels
-  `K ⊗ E⁻¹` without solutions.
+  `exists_forall_ge_isEmpty_monopoleModuli_twist_tensor_canonicalBundle_inverse_of_areaHom_nonpos`:
+  the labels `K ⊗ E⁻¹` without solutions.
 
 ## References
 
@@ -174,7 +174,8 @@ connection `A₀`. There is `r₀ > 0` such that for all `r ≥ r₀`, every ori
 with `j` and every Hermitian line `E = L ×_{U(1)} ℂ` with `c₁(E) ≠ 0` and `∫_{PD(c₁(E))} ω ≤ 0`, the
 Seiberg–Witten equations of `s_ω ⊗ (K ⊗ E⁻¹)` with perturbation `-(F_{A₀} - (r / 4) ω)` have no
 solution. -/
-theorem exists_forall_ge_isEmpty_monopoleModuli_twist_tensor_canonicalBundle_inverse
+theorem
+    exists_forall_ge_isEmpty_monopoleModuli_twist_tensor_canonicalBundle_inverse_of_areaHom_nonpos
     (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A') (hu₁ : ‖u‖ = 1)
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
@@ -305,13 +306,10 @@ theorem canonicalMonopoleCount_twist_tensor_canonicalBundle_inverse
     SpinCStructure.canonicalMonopoleCount o hQ b ρ' hρ' h𝔰ᴸ[Tensor Circle 𝔎 (Inverse Circle L)]
         (fun x ↦ (SpinCStructure.fiberOrientation_twist 𝔰 _ x).trans (hoX x)) hjo (-η) =
       ε[oX] * SpinCStructure.canonicalMonopoleCount o hQ b ρ hρ h𝔰ᴸ[L]
-        (fun x ↦ (SpinCStructure.fiberOrientation_twist 𝔰 _ x).trans (hoX x)) hjo η := by
-  rw [← SpinCStructure.canonicalMonopoleCount_chargeConj hρ hρ' θ hθ h𝔰ᴸ[L]
-    (fun x ↦ (SpinCStructure.fiberOrientation_twist 𝔰 _ x).trans (hoX x)) hjo η]
-  exact ((chargeConjTwistEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂
-    L).canonicalMonopoleCount_eq o hQ b ρ' hρ'
-      (contMDiff_fiberwiseMap_chargeConjTwistEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂ L)
-      _ _ _ _ hjo (-η)).symm
+        (fun x ↦ (SpinCStructure.fiberOrientation_twist 𝔰 _ x).trans (hoX x)) hjo η :=
+  (chargeConjTwistEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂
+    L).canonicalMonopoleCount_chargeConj h𝔰ᴸ[L] _ _ _ hjo θ hθ
+      (contMDiff_fiberwiseMap_chargeConjTwistEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂ L) η
 
 /-- **Charge conjugation duality on a connected four-manifold**: the sign is
 `(-1) ^ ((1 - b₁ + b₂⁺) / 2)`, the case `b₀ = 1` of
@@ -352,12 +350,10 @@ theorem canonicalMonopoleCount_twist_canonicalBundle
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x) :
     SpinCStructure.canonicalMonopoleCount o hQ b ρ' hρ' h𝔰ᴸ[𝔎]
         (fun x ↦ (SpinCStructure.fiberOrientation_twist 𝔰 _ x).trans (hoX x)) hjo (-η) =
-      ε[oX] * SpinCStructure.canonicalMonopoleCount o hQ b ρ hρ h𝔰 hoX hjo η := by
-  rw [← SpinCStructure.canonicalMonopoleCount_chargeConj hρ hρ' θ hθ h𝔰 hoX hjo η]
-  exact ((chargeConjEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂).canonicalMonopoleCount_eq
-    o hQ b ρ' hρ'
-      (contMDiff_fiberwiseMap_chargeConjEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂)
-      _ _ _ _ hjo (-η)).symm
+      ε[oX] * SpinCStructure.canonicalMonopoleCount o hQ b ρ hρ h𝔰 hoX hjo η :=
+  (chargeConjEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂).canonicalMonopoleCount_chargeConj h𝔰 _
+    hoX _ hjo θ hθ
+      (contMDiff_fiberwiseMap_chargeConjEquivTwistCanonicalBundle _ _ hJ₀ hF[n] e h₀ h₂) η
 
 end Duality
 
