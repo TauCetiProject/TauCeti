@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The iso locus of a morphism with a projective line as a fibre
@@ -40,10 +41,9 @@ theorem notMem_isoLocus_of_isPullback_projectiveLine {X Y : Scheme.{u}} {f : X �
   intro hx
   let p : PrimeSpectrum K := x
   let κ := p.asIdeal.ResidueField
-  let o : Spec (.of κ) := (⊥ : PrimeSpectrum κ)
+  let o : Spec (.of κ) := IsLocalRing.closedPoint κ
   have hp : Spec.map (CommRingCat.ofHom (algebraMap K κ)) o = x :=
-    (Spec.map_apply _ _).trans
-      (Set.mem_singleton_iff.mp ((PrimeSpectrum.residueField_comap p).subset ⟨_, rfl⟩))
+    Spec.map_algebraMap_residueField_closedPoint p
   rw [← hp, ← Scheme.Hom.comp_apply] at hx
   -- Otherwise `ℙ¹_κ ⟶ Spec κ` is injective, for the residue field `κ` of `x`.
   have hsub := Scheme.Hom.subsingleton_preimage_singleton_of_mem_isoLocus _

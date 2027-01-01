@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.RingTheory.Node.Threefold.Blowup
 import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.Blowup.IsoLocus
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.IsoLocus
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.KrullDimension.Regular
@@ -188,15 +189,11 @@ theorem smoothOfRelativeDimension_blowup_planeIdealSheaf (hj : j = 2 ∨ j = 3) 
   refine (IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := @SmoothOfRelativeDimension 3)
     (fun y ↦ (planeBlowupChartι (hst y) (hst' y) (h y)).opensRange)
     (top_le_iff.mp fun y _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨y, hy y⟩)).mpr fun y ↦ ?_
-  let c := planeBlowupChartι (hst y) (hst' y) (h y)
-  rw [← MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension 3)
-    c.isoOpensRange.hom, Scheme.Hom.isoOpensRange_hom_ι_assoc,
-    planeBlowupChartι_blowupToBase_assoc, ← Spec.map_comp,
-    HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 3)]
-  refine RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _ ?_
-  have : Algebra.IsStandardSmoothOfRelativeDimension 3 k (MvPolynomial (Fin 3) k) := inferInstance
-  convert (RingHom.isStandardSmoothOfRelativeDimension_algebraMap 3).mpr this
-  exact RingHom.ext (planeChartHom (hst y) (hst' y)).commutes
+  refine SmoothOfRelativeDimension.opensRange_ι_comp_of_isStandardSmoothOfRelativeDimension
+    (planeBlowupChartι (hst y) (hst' y) (h y)) ?_
+  rw [planeBlowupChartι_blowupToBase_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 2
+  exact (planeChartHom (hst y) (hst' y)).comp_algebraMap
 
 /-! ### The fibre over the vertex -/
 
@@ -305,10 +302,10 @@ private theorem mem_isoLocus_of_coord_notMem (hj : j = 2 ∨ j = 3)
     exact (isRegular_iff_mem_nonZeroDivisors.mpr (Module.Flat.algebraMap_mem_nonZeroDivisors
       (coord_mem_nonZeroDivisors k s))).left.isSMulRegular
   refine (mem_isoLocus_blowupToBase_iff _).mpr ⟨g.opensRange, ?_, ?_⟩
-  · obtain ⟨y, hy⟩ : x ∈ Set.range (PrimeSpectrum.comap φ) := by
-      rw [PrimeSpectrum.localization_away_comap_range T (coord k l)]
-      exact (PrimeSpectrum.mem_basicOpen _ _).mpr hl
-    exact Scheme.Hom.mem_opensRange.mpr ⟨y, (Spec.map_apply (CommRingCat.ofHom φ) y).trans hy⟩
+  · have hrange : g.opensRange = PrimeSpectrum.basicOpen (coord k l) :=
+      Scheme.Hom.opensRange_localizationAway (R := .of (ThreefoldNodeRing k)) _
+    rw [hrange]
+    exact (PrimeSpectrum.mem_basicOpen _ _).mpr hl
   · rw [← g.isoOpensRange_inv_comp, comap_comp]
     exact hg.comap _
 

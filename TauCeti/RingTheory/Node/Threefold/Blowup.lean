@@ -200,6 +200,13 @@ theorem affineBlowupEquivMvPolynomial_symm_X_one :
       affineBlowupChartRatio S (coord k i) (coord k j) := by
   simp [affineBlowupEquivMvPolynomial_symm_apply, ofMvPolynomial]
 
+/-- The chart isomorphism sends the fraction `t/s` to the variable `X₁`. -/
+@[simp]
+theorem affineBlowupEquivMvPolynomial_affineBlowupChartRatio :
+    affineBlowupEquivMvPolynomial S hij hij' (affineBlowupChartRatio S (coord k i) (coord k j)) =
+      X 1 := by
+  rw [← affineBlowupEquivMvPolynomial_symm_X_one S hij hij', AlgEquiv.apply_symm_apply]
+
 /-- The variable `X₂` of the chart is the coordinate opposite to `t`. -/
 @[simp]
 theorem affineBlowupEquivMvPolynomial_symm_X_two :
