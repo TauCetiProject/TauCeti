@@ -91,7 +91,8 @@ private def homologyIso :
 theorem homologyCocone_ι_app (n : ℕ) :
     ((trivialFunctor k V b).mapCocone (GrpCat.directLimitCocone.{u, 0}
       (fun n : ℕ ↦ GL (Fin n) R) fun _ _ h ↦ stabilizeGL R h)).ι.app n =
-      _root_.groupHomology.map (of R n) (A := Rep.trivial k _ V) (B := Rep.trivial k _ V) (𝟙 _) b := by
+      _root_.groupHomology.map (of R n) (A := Rep.trivial k _ V) (B := Rep.trivial k _ V)
+        (𝟙 _) b := by
   rw [of_def]
   -- `mapCocone`, `trivialFunctor` and `directLimitCocone` evaluate by definition
   rfl
@@ -130,8 +131,8 @@ theorem HasStableRangeLE.groupHomology_stableGeneralLinearGroup (hR : HasStableR
   let c : Cocone F := (trivialFunctor k k b).mapCocone (GrpCat.directLimitCocone _ _)
   have hc : IsColimit c := StableGeneralLinearGroup.isColimitHomologyCocone R k k b
   -- the legs of `c` are the maps induced by the canonical maps, with the identity of `k` on the
-  -- coefficients, and by definition of `trivialFunctor` the maps of `F` are likewise those induced by
-  -- the stabilizations
+  -- coefficients, and by definition of `trivialFunctor` the maps of `F` are likewise those induced
+  -- by the stabilizations
   have hmap : map (StableGeneralLinearGroup.of R n) φ b = c.ι.app n :=
     (map_congr rfl (LinearMap.ext hφ) b).trans
       (StableGeneralLinearGroup.homologyCocone_ι_app R k k b n).symm
