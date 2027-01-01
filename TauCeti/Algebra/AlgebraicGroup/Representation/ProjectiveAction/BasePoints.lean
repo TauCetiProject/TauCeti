@@ -124,9 +124,12 @@ theorem _root_.AlgHom.projectiveModObj_smul_left_eq_symmetricAlgebraAut {Z : Ove
   have hg' : g.left = x.left ≫ Proj.toSpecCoeff (homogeneousSubmodule R M) ≫
       Spec.map (CommRingCat.ofHom (φ : H →+* R)) := by
     rw [hg, ← Over.w x]
+    -- `(Over.mk f).hom` is `f` by unfolding `Over.mk`.
     exact Category.assoc _ _ _
   rw [projectiveModObj_smul_left]
   simp only [hg']
+  -- The pullback structure maps agree by unfolding `Over.mk` and `asOver`: they are
+  -- `Proj.toSpecCoeff` and the spectrum of the algebra map, respectively.
   exact lift_basePoint_projectiveTranslationMap R H M (toConv φ) x.left
 
 end CommRing
