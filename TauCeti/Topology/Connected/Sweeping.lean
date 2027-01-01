@@ -23,8 +23,8 @@ global uniqueness theorem, for functions and for distributions alike.
 The set `{x | u = 0 near x}` is open, and in the set-theoretic form `O` stands for it
 (`TauCeti.sep_subset_of_sweeping`). Suppose that
 * `O` is open and contains `U` and `{x ∈ Ω | ψ x 0 < 0}`;
-* the sets `S_t \ U`, `t ∈ [0, 1]`, all lie in one compact subset `K` of `Ω`;
-* for each `t ∈ [0, 1]`, if `{x ∈ Ω | ψ x t < 0} ⊆ O`, then every point of `S_t \ U` lies in `O`.
+* the sets `S_t \ U`, `t ∈ [0, 1)`, all lie in one compact subset `K` of `Ω`;
+* for each `t ∈ [0, 1)`, if `{x ∈ Ω | ψ x t < 0} ⊆ O`, then every point of `S_t \ U` lies in `O`.
 
 Then `{x ∈ Ω | ψ x 1 < 0} ⊆ O`. The last hypothesis is implied by local uniqueness across
 `S_t` off `U`: if `u = 0` on `{ψ(·, t) < 0}` near `x ∈ S_t \ U`, then `u = 0` near `x`.
@@ -61,8 +61,8 @@ variable {X : Type*} [TopologicalSpace X] {Ω U K : Set X} {ψ : X → ℝ → �
 the same holds for every `s` slightly larger than `t`. -/
 private theorem eventually_sep_subset_of_sweeping {O : Set X}
     (hψ : ContinuousOn (uncurry ψ) (Ω ×ˢ Icc 0 1)) (hO : IsOpen O) (hK : IsCompact K)
-    (hKΩ : K ⊆ Ω) (hSK : ∀ t ∈ Icc (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hUO : U ⊆ O)
-    (hloc : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
+    (hKΩ : K ⊆ Ω) (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hUO : U ⊆ O)
+    (hloc : ∀ t ∈ Ico (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
       {y ∈ Ω | ψ y t < 0} ⊆ O → x ∈ O)
     {t : ℝ} (ht01 : t ∈ Ico 0 1) (htΛ : {x ∈ Ω | ψ x t < 0} ⊆ O) :
     ∀ᶠ s in 𝓝[>] t, {x ∈ Ω | ψ x s < 0} ⊆ O := by
@@ -73,7 +73,7 @@ private theorem eventually_sep_subset_of_sweeping {O : Set X}
     · exact absurd (htΛ ⟨hxΩ, h⟩) hx.2
     · by_cases hxU : x ∈ U
       · exact absurd (hUO hxU) hx.2
-      · exact absurd (hloc t (Ico_subset_Icc_self ht01) x ⟨⟨hxΩ, h⟩, hxU⟩ htΛ) hx.2
+      · exact absurd (hloc t ht01 x ⟨⟨hxΩ, h⟩, hxU⟩ htΛ) hx.2
     · exact h
   -- Hence so is `ψ(·, s)` for every `s ∈ [0, 1]` near `t`.
   have hnear : ∀ᶠ s in 𝓝 t, ∀ x ∈ K \ O, s ∈ Icc 0 1 → 0 < ψ x s := by
@@ -92,12 +92,14 @@ private theorem eventually_sep_subset_of_sweeping {O : Set X}
   obtain ⟨ε, hε, hεt⟩ := Metric.eventually_nhds_iff.1 hnear
   filter_upwards [Ioo_mem_nhdsGT (lt_min (lt_add_of_pos_right t hε) ht01.2)] with s hs x hx
   by_contra hxO
-  have hts : Icc t s ⊆ Icc 0 1 := Icc_subset_Icc ht01.1 (hs.2.le.trans (min_le_right _ _))
+  have hts' : Icc t s ⊆ Ico 0 1 :=
+    (Icc_subset_Icc_left ht01.1).trans (Icc_subset_Ico_right (hs.2.trans_le (min_le_right _ _)))
+  have hts : Icc t s ⊆ Icc 0 1 := hts'.trans Ico_subset_Icc_self
   have hxt : 0 ≤ ψ x t := not_lt.1 fun h ↦ hxO (htΛ ⟨hx.1, h⟩)
   obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' hs.1.le
     ((hψ.comp (Continuous.prodMk_right x).continuousOn fun _ hr ↦ ⟨hx.1, hr⟩).mono hts)
     ⟨hx.2.le, hxt⟩
-  have hxK : x ∈ K := hSK r (hts hr) ⟨⟨hx.1, hr0⟩, fun h ↦ hxO (hUO h)⟩
+  have hxK : x ∈ K := hSK r (hts' hr) ⟨⟨hx.1, hr0⟩, fun h ↦ hxO (hUO h)⟩
   have hdist : dist r t < ε := by
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hr.1)]
     linarith [hr.2, hs.2.trans_le (min_le_left _ _)]
@@ -105,15 +107,15 @@ private theorem eventually_sep_subset_of_sweeping {O : Set X}
 
 /-- **The sweeping lemma.** Let `ψ` be continuous on `Ω × [0, 1]`, with level sets
 `S_t = {x ∈ Ω | ψ x t = 0}`, and let `O` be open (the set near whose points some `u` vanishes).
-Suppose that `O` contains `U` and `{x ∈ Ω | ψ x 0 < 0}`, that every `S_t \ U` lies in a fixed
-compact set `K ⊆ Ω`, and that for each `t ∈ [0, 1]`, once `{x ∈ Ω | ψ x t < 0} ⊆ O`, every point
-of `S_t \ U` lies in `O` (as local uniqueness across `S_t` off `U` gives). Then
+Suppose that `O` contains `U` and `{x ∈ Ω | ψ x 0 < 0}`, that every `S_t \ U`, `t ∈ [0, 1)`, lies
+in a fixed compact set `K ⊆ Ω`, and that for each `t ∈ [0, 1)`, once `{x ∈ Ω | ψ x t < 0} ⊆ O`,
+every point of `S_t \ U` lies in `O` (as local uniqueness across `S_t` off `U` gives). Then
 `{x ∈ Ω | ψ x 1 < 0} ⊆ O`. -/
 theorem sep_subset_of_sweeping {O : Set X} (hψ : ContinuousOn (uncurry ψ) (Ω ×ˢ Icc 0 1))
     (hO : IsOpen O) (hK : IsCompact K) (hKΩ : K ⊆ Ω)
-    (hSK : ∀ t ∈ Icc (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hUO : U ⊆ O)
+    (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hUO : U ⊆ O)
     (h₀ : {x ∈ Ω | ψ x 0 < 0} ⊆ O)
-    (hloc : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
+    (hloc : ∀ t ∈ Ico (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
       {y ∈ Ω | ψ y t < 0} ⊆ O → x ∈ O) :
     {x ∈ Ω | ψ x 1 < 0} ⊆ O := by
   -- `Λ` is the set of times up to which vanishing has been propagated.
@@ -138,15 +140,15 @@ theorem sep_subset_of_sweeping {O : Set X} (hψ : ContinuousOn (uncurry ψ) (Ω 
 
 /-- **The sweeping lemma for functions.** Let `ψ` be continuous on `Ω × [0, 1]`, with level sets
 `S_t = {x ∈ Ω | ψ x t = 0}`, and let `U` be open. Suppose that `u` vanishes on `U ∩ Ω` and on
-`{x ∈ Ω | ψ x 0 < 0}`, that every `S_t \ U` lies in a fixed compact set `K ⊆ Ω`, and that for each
-`t ∈ [0, 1]`, once `u = 0` on `{x ∈ Ω | ψ x t < 0}`, `u` vanishes on `Ω` near every point of
-`S_t \ U` (as local uniqueness across `S_t` off `U` gives). Then `u = 0` on
+`{x ∈ Ω | ψ x 0 < 0}`, that every `S_t \ U`, `t ∈ [0, 1)`, lies in a fixed compact set `K ⊆ Ω`,
+and that for each `t ∈ [0, 1)`, once `u = 0` on `{x ∈ Ω | ψ x t < 0}`, `u` vanishes on `Ω` near
+every point of `S_t \ U` (as local uniqueness across `S_t` off `U` gives). Then `u = 0` on
 `{x ∈ Ω | ψ x 1 < 0}`. -/
 theorem eqOn_zero_of_sweeping {M : Type*} [Zero M] {u : X → M}
     (hψ : ContinuousOn (uncurry ψ) (Ω ×ˢ Icc 0 1)) (hK : IsCompact K) (hKΩ : K ⊆ Ω)
-    (hSK : ∀ t ∈ Icc (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hU : IsOpen U)
+    (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hU : IsOpen U)
     (huU : EqOn u 0 (U ∩ Ω)) (hu₀ : EqOn u 0 {x ∈ Ω | ψ x 0 < 0})
-    (hloc : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
+    (hloc : ∀ t ∈ Ico (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
       EqOn u 0 {y ∈ Ω | ψ y t < 0} → ∀ᶠ y in 𝓝 x, y ∈ Ω → u y = 0) :
     EqOn u 0 {x ∈ Ω | ψ x 1 < 0} := by
   -- Apply `sep_subset_of_sweeping` to the set of points near which `u` vanishes on `Ω`.
