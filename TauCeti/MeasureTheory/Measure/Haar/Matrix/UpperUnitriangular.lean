@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 
@@ -180,10 +181,12 @@ theorem lintegral_finTwoMeasure_diagonal_conj (t : Fin 2 → Rˣ) (f : GL (Fin 2
       distribHaarChar R (t 1 / t 0) * ∫⁻ n, f n ∂finTwoMeasure μ := by
   have h (x : R) : GeneralLinearGroup.diagonal t * upperRightHom x *
       (GeneralLinearGroup.diagonal t)⁻¹ = upperRightHom ((t 0 / t 1) • x) := by
-    rw [mul_inv_eq_iff_eq_mul]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [upperRightHom, Units.smul_def, div_eq_mul_inv, mul_right_comm]
+    have ht : ![t 0, t 1] = t := by
+      ext i
+      fin_cases i <;> rfl
+    have h := congrArg Subtype.val (GL2Borel.unipotentHom_eq_conj (t 0, t 1) x)
+    simpa only [Subgroup.coe_mul, Subgroup.coe_inv, GL2Borel.coe_torusHom_eq_diagonal,
+      GL2Borel.coe_unipotentHom, ht, Units.smul_def, smul_eq_mul] using h.symm
   rw [lintegral_finTwoMeasure_coe μ f, lintegral_finTwoMeasure_coe μ fun g ↦
     f (GeneralLinearGroup.diagonal t * g * (GeneralLinearGroup.diagonal t)⁻¹)]
   simp only [h]

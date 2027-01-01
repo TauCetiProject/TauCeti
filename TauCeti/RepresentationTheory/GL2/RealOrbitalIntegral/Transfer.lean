@@ -12,12 +12,15 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
 import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Functions on `GL₂(ℝ)` with prescribed elliptic orbital integrals
 
-Let `θ` be a function on `ℂ`, smooth away from `0`. This file constructs a function `φ` on real
+Let `θ` be a function on `ℂ`, smooth away from `0`; for all but the smoothness of the result one
+continuous derivative is enough. This file constructs a function `φ` on real
 `2 × 2` matrices, smooth on `GL₂(ℝ)` and compactly supported modulo the centre, such that
 
 * the orbital integral of `φ` at an elliptic element with eigenvalues `w` and `conj w` is
@@ -25,12 +28,12 @@ Let `θ` be a function on `ℂ`, smooth away from `0`. This file constructs a fu
   measures;
 * the orbital integrals of `φ` at hyperbolic elements vanish, and so does its averaged constant
   term, which computes the unipotent orbital integrals;
-* `φ(r) = θ(r)` at scalar matrices `r`.
+* `φ(r) = θ(r)` at scalar matrices `r ≠ 0`.
 
 Write `T`, `X` and `n` for the trace, the skew coordinate `g₁₀ - g₀₁` and the determinant of `g`,
 so that `T² + X²` is the sum of the squares of the entries plus `2 n`. Let `α` be a smooth function
 with support near `1` and `α(1) = 1`, and put `F(T, X, n) = α((T² + X²) / 4n) θ((T + i X) / 2)` for
-`n > 0` and `F = 0` for `n < 0`. The function is
+`n > 0` and `F = 0` for `n ≤ 0`. The function is
 
 `φ(g) = ∂/∂X (X F(T, X, n))`.
 
@@ -76,7 +79,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {θ : ℂ → E}
 
 /-! ### The function of trace, skew coordinate and determinant -/
 
-/-- A smooth function on `ℝ` with value `1` near `1` and support `[1/2, 3/2]`. -/
+/-- A smooth function on `ℝ` with value `1` near `1` and closed support `[1/2, 3/2]`. -/
 noncomputable def transferCutoff : ContDiffBump (1 : ℝ) where
   rIn := 1 / 4
   rOut := 1 / 2
@@ -101,24 +104,35 @@ noncomputable def transferProfile (θ : ℂ → E) (T X n : ℝ) : E :=
 theorem transferProfile_def (θ : ℂ → E) (T X n : ℝ) : transferProfile θ T X n =
     if 0 < n then transferCutoff ((T ^ 2 + X ^ 2) / (4 * n)) • θ ⟨T / 2, X / 2⟩ else 0 := (rfl)
 
-private theorem bounds_of_transferProfile_ne_zero {T X n : ℝ} (h : transferProfile θ T X n ≠ 0) :
-    0 < n ∧ 2 * n < T ^ 2 + X ^ 2 ∧ T ^ 2 + X ^ 2 < 6 * n ∧ θ ⟨T / 2, X / 2⟩ ≠ 0 := by
-  have hn : 0 < n := by
-    by_contra hn
-    exact h (ite_eq_right hn)
-  rw [transferProfile, ite_eq_left hn, smul_ne_zero_iff] at h
-  obtain ⟨hb₁, hb₂⟩ := mem_Ioo_of_transferCutoff_ne_zero h.1
-  have h1 : (T ^ 2 + X ^ 2) / (4 * n) * (4 * n) = T ^ 2 + X ^ 2 := by field_simp
-  refine ⟨hn, ?_, ?_, h.2⟩ <;> nlinarith
+theorem pos_of_transferProfile_ne_zero {T X n : ℝ} (h : transferProfile θ T X n ≠ 0) : 0 < n := by
+  by_contra hn
+  exact h (ite_eq_right hn)
 
-private theorem transferProfile_of_sq_add_sq_eq {T X n : ℝ} (hn : 0 < n)
+theorem ne_zero_of_transferProfile_ne_zero {T X n : ℝ} (h : transferProfile θ T X n ≠ 0) :
+    θ ⟨T / 2, X / 2⟩ ≠ 0 := by
+  rw [transferProfile, ite_eq_left (pos_of_transferProfile_ne_zero h)] at h
+  exact right_ne_zero_of_smul h
+
+theorem sq_add_sq_mem_Ioo_of_transferProfile_ne_zero {T X n : ℝ}
+    (h : transferProfile θ T X n ≠ 0) : T ^ 2 + X ^ 2 ∈ Ioo (2 * n) (6 * n) := by
+  have hn := pos_of_transferProfile_ne_zero h
+  rw [transferProfile, ite_eq_left hn] at h
+  obtain ⟨h1, h2⟩ := mem_Ioo_of_transferCutoff_ne_zero (left_ne_zero_of_smul h)
+  rw [lt_div_iff₀ (by positivity)] at h1
+  rw [div_lt_iff₀ (by positivity)] at h2
+  constructor <;> linarith
+
+/-- On `T² + X² = 4n`, where the cutoff is `1`, the profile is the value of `θ`. -/
+theorem transferProfile_of_sq_add_sq_eq {T X n : ℝ} (hn : 0 < n)
     (h : T ^ 2 + X ^ 2 = 4 * n) :
     transferProfile θ T X n = θ ⟨T / 2, X / 2⟩ := by
   rw [transferProfile, ite_eq_left hn, h, div_self (by positivity), transferCutoff_one, one_smul]
 
-private theorem contDiffAt_transferProfile (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) {p : ℝ × ℝ × ℝ}
+/-- Where `n ≠ 0`, the profile is as often continuously differentiable in `(T, X, n)` as `θ` is away
+from `0`. -/
+theorem contDiffAt_transferProfile {n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0}ᶜ) {p : ℝ × ℝ × ℝ}
     (hp : p.2.2 ≠ 0) :
-    ContDiffAt ℝ ∞ (fun p : ℝ × ℝ × ℝ ↦ transferProfile θ p.1 p.2.1 p.2.2) p := by
+    ContDiffAt ℝ n (fun p : ℝ × ℝ × ℝ ↦ transferProfile θ p.1 p.2.1 p.2.2) p := by
   rcases lt_or_gt_of_ne hp with hn | hn
   · refine (contDiffAt_const (c := (0 : E))).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_lt (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.2.2)
@@ -129,17 +143,17 @@ private theorem contDiffAt_transferProfile (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) 
     filter_upwards [(isOpen_lt (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.1 ^ 2 + p.2.1 ^ 2)
       (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ 2 * p.2.2)).mem_nhds h0] with q hq
     by_contra hne
-    exact (bounds_of_transferProfile_ne_zero hne).2.1.not_gt hq
+    exact (sq_add_sq_mem_Ioo_of_transferProfile_ne_zero hne).1.not_gt hq
   have hw : (⟨p.1 / 2, p.2.1 / 2⟩ : ℂ) ≠ 0 := by
     intro h
     obtain ⟨h1, h2⟩ : p.1 = 0 ∧ p.2.1 = 0 := by simpa [Complex.ext_iff] using h
     exact h0 (by simpa [h1, h2] using hn)
-  have hmk : ContDiff ℝ ∞ fun p : ℝ × ℝ × ℝ ↦ (⟨p.1 / 2, p.2.1 / 2⟩ : ℂ) :=
+  have hmk : ContDiff ℝ n fun p : ℝ × ℝ × ℝ ↦ (⟨p.1 / 2, p.2.1 / 2⟩ : ℂ) :=
     Complex.equivRealProdCLM.symm.contDiff.comp
-      (by fun_prop : ContDiff ℝ ∞ fun p : ℝ × ℝ × ℝ ↦ (p.1 / 2, p.2.1 / 2))
-  have h1 : ContDiffAt ℝ ∞ (fun p : ℝ × ℝ × ℝ ↦ θ ⟨p.1 / 2, p.2.1 / 2⟩) p :=
+      (by fun_prop : ContDiff ℝ n fun p : ℝ × ℝ × ℝ ↦ (p.1 / 2, p.2.1 / 2))
+  have h1 : ContDiffAt ℝ n (fun p : ℝ × ℝ × ℝ ↦ θ ⟨p.1 / 2, p.2.1 / 2⟩) p :=
     ContDiffAt.comp p (hθ.contDiffAt (isOpen_compl_singleton.mem_nhds hw)) hmk.contDiffAt
-  have h2 : ContDiffAt ℝ ∞ (fun p : ℝ × ℝ × ℝ ↦
+  have h2 : ContDiffAt ℝ n (fun p : ℝ × ℝ × ℝ ↦
       transferCutoff ((p.1 ^ 2 + p.2.1 ^ 2) / (4 * p.2.2))) p :=
     transferCutoff.contDiff.contDiffAt.comp p
       (ContDiffAt.div (by fun_prop) (by fun_prop) (by positivity))
@@ -148,77 +162,74 @@ private theorem contDiffAt_transferProfile (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) 
     (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.2.2)).mem_nhds hn] with q hq
   exact ite_eq_left hq
 
-private theorem contDiff_smul_transferProfile (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) (T : ℝ) {n : ℝ}
-    (hn : n ≠ 0) : ContDiff ℝ ∞ fun X : ℝ ↦ X • transferProfile θ T X n :=
+private theorem contDiff_smul_transferProfile (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (T : ℝ) {n : ℝ}
+    (hn : n ≠ 0) : ContDiff ℝ 1 fun X : ℝ ↦ X • transferProfile θ T X n :=
   contDiff_iff_contDiffAt.2 fun X ↦ contDiffAt_id.smul
     (ContDiffAt.comp (f := fun X : ℝ ↦ (T, X, n)) X
-      (contDiffAt_transferProfile hθ (p := (T, X, n)) hn) (by fun_prop))
+      (contDiffAt_transferProfile (n := 1) (mod_cast hθ) (p := (T, X, n)) hn) (by fun_prop))
 
 private theorem hasCompactSupport_smul_transferProfile (T n : ℝ) :
     HasCompactSupport fun X : ℝ ↦ X • transferProfile θ T X n := by
   refine .intro (isCompact_Icc (a := -√(6 * n)) (b := √(6 * n))) fun X hX ↦ ?_
   by_contra h
-  obtain ⟨-, -, h2, -⟩ := bounds_of_transferProfile_ne_zero (right_ne_zero_of_smul h)
+  have h2 := (sq_add_sq_mem_Ioo_of_transferProfile_ne_zero (right_ne_zero_of_smul h)).2
   exact hX (abs_le.1 (Real.abs_le_sqrt (by nlinarith [sq_nonneg T])))
 
-private theorem contDiffAt_deriv_transferProfile (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) {p : ℝ × ℝ × ℝ}
-    (hp : p.2.2 ≠ 0) :
-    ContDiffAt ℝ ∞ (fun p : ℝ × ℝ × ℝ ↦
+private theorem contDiffAt_deriv_transferProfile {m n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0}ᶜ)
+    (hmn : m + 1 ≤ n) {p : ℝ × ℝ × ℝ} (hp : p.2.2 ≠ 0) :
+    ContDiffAt ℝ m (fun p : ℝ × ℝ × ℝ ↦
       deriv (fun X : ℝ ↦ X • transferProfile θ p.1 X p.2.2) p.2.1) p := by
   let Q (p : ℝ × ℝ × ℝ) : E := p.2.1 • transferProfile θ p.1 p.2.1 p.2.2
-  have hQ {p : ℝ × ℝ × ℝ} (hp : p.2.2 ≠ 0) : ContDiffAt ℝ ∞ Q p :=
+  have hQ {p : ℝ × ℝ × ℝ} (hp : p.2.2 ≠ 0) : ContDiffAt ℝ n Q p :=
     ContDiffAt.smul (by fun_prop) (contDiffAt_transferProfile hθ hp)
-  have h1 : ContDiffAt ℝ ∞ (fun p ↦ fderiv ℝ Q p (0, 1, 0)) p :=
-    ((hQ hp).fderiv_right (m := ∞) (by simp)).clm_apply contDiffAt_const
+  have hn : (n : WithTop ℕ∞) ≠ 0 := by
+    have : n ≠ 0 := (zero_lt_one.trans_le (le_add_self.trans hmn)).ne'
+    exact_mod_cast this
+  have h1 : ContDiffAt ℝ m (fun p ↦ fderiv ℝ Q p (0, 1, 0)) p :=
+    ((hQ hp).fderiv_right (m := m) (mod_cast hmn)).clm_apply contDiffAt_const
   refine h1.congr_of_eventuallyEq ?_
   filter_upwards [(isOpen_ne_fun (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.2.2)
     continuous_const).mem_nhds hp] with q hq
   have h2 : HasDerivAt (fun X : ℝ ↦ (q.1, X, q.2.2)) ((0 : ℝ), (1 : ℝ), (0 : ℝ)) q.2.1 :=
     (hasDerivAt_const _ _).prodMk ((hasDerivAt_id _).prodMk (hasDerivAt_const _ _))
-  exact (((hQ hq).differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt q.2.1 h2).deriv
+  exact (((hQ hq).differentiableAt hn).hasFDerivAt.comp_hasDerivAt q.2.1 h2).deriv
 
 /-- The derivative of `X F` has integral zero. -/
-private theorem integral_deriv_transferProfile (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) (T : ℝ) {n : ℝ}
+private theorem integral_deriv_transferProfile (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (T : ℝ) {n : ℝ}
     (hn : n ≠ 0) : ∫ X, deriv (fun X : ℝ ↦ X • transferProfile θ T X n) X = 0 := by
-  by_cases hE : CompleteSpace E
-  swap
-  · exact integral_of_not_completeSpace hE
-  have h := contDiff_smul_transferProfile hθ T hn
-  have hc := hasCompactSupport_smul_transferProfile (θ := θ) T n
-  exact integral_eq_zero_of_hasDerivAt_of_integrable
-    (fun X ↦ (h.differentiable (by simp) X).hasDerivAt)
-    ((h.continuous_deriv (by simp)).integrable_of_hasCompactSupport hc.deriv)
-    (h.continuous.integrable_of_hasCompactSupport hc)
+  simpa using integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := volume)
+    (contDiff_smul_transferProfile hθ T hn) (hasCompactSupport_smul_transferProfile T n) (1 : ℝ)
 
 /-- The integral of the derivative of `X F` over `|X| > y` is a difference of boundary values. -/
-private theorem setIntegral_deriv_transferProfile [CompleteSpace E] (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ)
+private theorem setIntegral_deriv_transferProfile [CompleteSpace E] (hθ : ContDiffOn ℝ 1 θ {0}ᶜ)
     (T : ℝ) {n y : ℝ} (hn : n ≠ 0) (hy : 0 ≤ y) :
     ∫ X in {X | y < |X|}, deriv (fun X : ℝ ↦ X • transferProfile θ T X n) X =
       -(y • (transferProfile θ T y n + transferProfile θ T (-y) n)) := by
   have h := contDiff_smul_transferProfile hθ T hn
   have hc := hasCompactSupport_smul_transferProfile (θ := θ) T n
-  have hi := (h.continuous_deriv (by simp)).integrable_of_hasCompactSupport (μ := volume) hc.deriv
+  have hi := (h.continuous_deriv le_rfl).integrable_of_hasCompactSupport (μ := volume) hc.deriv
   have hs : {X : ℝ | y < |X|} = Ioi y ∪ Iio (-y) := by
     ext X; simp [lt_abs, lt_neg]
   have hd : Disjoint (Ioi y) (Iio (-y)) :=
     Set.disjoint_left.2 fun X (h1 : y < X) (h2 : X < -y) ↦ by linarith
   rw [hs, setIntegral_union hd measurableSet_Iio hi.integrableOn hi.integrableOn,
     ← integral_Iic_eq_integral_Iio,
-    hc.integral_Ioi_deriv_eq (h.of_le (by simp)) y,
-    hc.integral_Iic_deriv_eq (h.of_le (by simp)) (-y)]
+    hc.integral_Ioi_deriv_eq h y,
+    hc.integral_Iic_deriv_eq h (-y)]
   simp [smul_add, add_comm]
 
 /-! ### The transfer -/
 
 /-- The function `g ↦ ∂/∂X (X α((T² + X²) / 4n) θ((T + i X) / 2))` on real `2 × 2` matrices of
 positive determinant `n`, where `T` is the trace, `X` the skew coordinate `g₁₀ - g₀₁` and `α` the
-cutoff `TauCeti.GL2.transferCutoff`; it is zero if `n ≤ 0`. Its orbital integrals at elliptic
-elements are multiples of the values of `θ`, and those at hyperbolic elements vanish. -/
+cutoff `TauCeti.GL2.transferCutoff`; it is zero if `n ≤ 0`. If `θ` is continuously differentiable
+away from `0`, its orbital integrals at hyperbolic elements vanish, and if `θ` is also invariant
+under complex conjugation, those at elliptic elements are multiples of the values of `θ`. -/
 noncomputable def ellipticTransfer (θ : ℂ → E) (M : Matrix (Fin 2) (Fin 2) ℝ) : E :=
-  deriv (fun X ↦ X • transferProfile θ M.trace X M.det) (skewCoord M)
+  deriv (fun X ↦ X • transferProfile θ M.trace X M.det) (M.skewCoord)
 
 theorem ellipticTransfer_def (θ : ℂ → E) (M : Matrix (Fin 2) (Fin 2) ℝ) : ellipticTransfer θ M =
-    deriv (fun X ↦ X • transferProfile θ M.trace X M.det) (skewCoord M) := (rfl)
+    deriv (fun X ↦ X • transferProfile θ M.trace X M.det) (M.skewCoord) := (rfl)
 
 /-- The transfer is invariant under conjugation by rotations. -/
 @[simp]
@@ -229,34 +240,38 @@ theorem ellipticTransfer_rotation_conj (θ : ℂ → E) (k : rotationSubgroup)
     trace_units_conj', det_units_conj']
 
 open scoped Matrix.Norms.Operator in
-/-- The transfer of a function smooth away from `0` is smooth on invertible matrices. -/
-theorem contDiffOn_ellipticTransfer (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) :
-    ContDiffOn ℝ ∞ (ellipticTransfer θ) {M | M.det ≠ 0} := by
-  have he (i j : Fin 2) : ContDiff ℝ ∞ fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ M i j :=
+/-- If `θ` is `n` times continuously differentiable away from `0`, its transfer is `n - 1` times
+continuously differentiable on invertible matrices. In particular the transfer of a function smooth
+away from `0` is smooth there. -/
+theorem contDiffOn_ellipticTransfer {m n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0}ᶜ) (hmn : m + 1 ≤ n) :
+    ContDiffOn ℝ m (ellipticTransfer θ) {M | M.det ≠ 0} := by
+  have he (i j : Fin 2) : ContDiff ℝ m fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ M i j :=
     (Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.contDiff
-  have hP : ContDiff ℝ ∞ fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ (M.trace, skewCoord M, M.det) := by
+  have hP : ContDiff ℝ m fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ (M.trace, M.skewCoord, M.det) := by
     simp only [trace_fin_two, skewCoord_def, det_fin_two]
     exact ((he 0 0).add (he 1 1)).prodMk (((he 1 0).sub (he 0 1)).prodMk
       (((he 0 0).mul (he 1 1)).sub ((he 0 1).mul (he 1 0))))
   intro M hM
-  exact ((contDiffAt_deriv_transferProfile hθ (p := (M.trace, skewCoord M, M.det)) hM).comp M
+  exact ((contDiffAt_deriv_transferProfile hθ hmn (p := (M.trace, M.skewCoord, M.det)) hM).comp M
     hP.contDiffAt).contDiffWithinAt
 
-/-- The transfer of a function smooth away from `0` is continuous on `GL₂(ℝ)`. -/
-theorem continuous_ellipticTransfer (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) :
+/-- The transfer of a function continuously differentiable away from `0` is continuous on
+`GL₂(ℝ)`. -/
+theorem continuous_ellipticTransfer (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) :
     Continuous fun g : G ↦ ellipticTransfer θ g := by
   open scoped Matrix.Norms.Operator in
-  exact (contDiffOn_ellipticTransfer hθ).continuousOn.comp_continuous Units.continuous_val
-    fun g ↦ GeneralLinearGroup.det_ne_zero g
+  exact (contDiffOn_ellipticTransfer (m := 0) (n := 1) (mod_cast hθ)
+    (by simp)).continuousOn.comp_continuous Units.continuous_val
+      fun g ↦ GeneralLinearGroup.det_ne_zero g
 
 /-- The value of the transfer at a scalar matrix `r` is `θ(r)`. -/
-theorem ellipticTransfer_scalar (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) {r : ℝ} (hr : r ≠ 0) :
+theorem ellipticTransfer_scalar (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) {r : ℝ} (hr : r ≠ 0) :
     ellipticTransfer θ (scalar (Fin 2) r) = θ r := by
   have hd : (scalar (Fin 2) r).det ≠ 0 := by simp [hr]
   have hP : DifferentiableAt ℝ (fun X ↦ transferProfile θ (scalar (Fin 2) r).trace X
       (scalar (Fin 2) r).det) 0 :=
     (ContDiffAt.comp (f := fun X : ℝ ↦ ((scalar (Fin 2) r).trace, X, (scalar (Fin 2) r).det)) 0
-      (contDiffAt_transferProfile hθ
+      (contDiffAt_transferProfile (n := 1) (mod_cast hθ)
         (p := ((scalar (Fin 2) r).trace, 0, (scalar (Fin 2) r).det)) hd)
       (by fun_prop)).differentiableAt (by simp)
   rw [ellipticTransfer, (by simp : skewCoord (scalar (Fin 2) r) = 0),
@@ -289,7 +304,7 @@ theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
   rw [ellipticTransfer, ellipticTransfer, skewCoord_smul, trace_smul, smul_eq_mul, det_smul,
     Fintype.card_fin]
   have h3 := deriv_comp_mul_left r
-    (fun X : ℝ ↦ X • transferProfile θ (r * M.trace) X (r ^ 2 * M.det)) (skewCoord M)
+    (fun X : ℝ ↦ X • transferProfile θ (r * M.trace) X (r ^ 2 * M.det)) (M.skewCoord)
   have h4 : (fun X : ℝ ↦ (r * X) • transferProfile θ (r * M.trace) (r * X) (r ^ 2 * M.det)) =
       fun X ↦ r • c • X • transferProfile θ M.trace X M.det := by
     ext X
@@ -301,10 +316,10 @@ theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
 
 private theorem frequently_transferProfile_ne_zero {M : Matrix (Fin 2) (Fin 2) ℝ}
     (h : ellipticTransfer θ M ≠ 0) :
-    ∃ᶠ X in 𝓝 (skewCoord M), transferProfile θ M.trace X M.det ≠ 0 := by
+    ∃ᶠ X in 𝓝 (M.skewCoord), transferProfile θ M.trace X M.det ≠ 0 := by
   intro h0
   refine h ?_
-  have h1 : (fun X ↦ X • transferProfile θ M.trace X M.det) =ᶠ[𝓝 (skewCoord M)] fun _ ↦ 0 := by
+  have h1 : (fun X ↦ X • transferProfile θ M.trace X M.det) =ᶠ[𝓝 (M.skewCoord)] fun _ ↦ 0 := by
     filter_upwards [h0] with X hX
     rw [not_not.1 hX, smul_zero]
   rw [ellipticTransfer, h1.deriv_eq, deriv_const]
@@ -313,16 +328,16 @@ private theorem frequently_transferProfile_ne_zero {M : Matrix (Fin 2) (Fin 2) �
 theorem det_pos_of_ellipticTransfer_ne_zero {M : Matrix (Fin 2) (Fin 2) ℝ}
     (h : ellipticTransfer θ M ≠ 0) : 0 < M.det :=
   have ⟨_, hX⟩ := (frequently_transferProfile_ne_zero h).exists
-  (bounds_of_transferProfile_ne_zero hX).1
+  pos_of_transferProfile_ne_zero hX
 
 /-- Where the transfer is not zero, the trace and the skew coordinate, and hence the entries of the
 matrix, are bounded in terms of the determinant. -/
 theorem trace_sq_add_skewCoord_sq_le_of_ellipticTransfer_ne_zero {M : Matrix (Fin 2) (Fin 2) ℝ}
-    (h : ellipticTransfer θ M ≠ 0) : M.trace ^ 2 + skewCoord M ^ 2 ≤ 6 * M.det := by
+    (h : ellipticTransfer θ M ≠ 0) : M.trace ^ 2 + M.skewCoord ^ 2 ≤ 6 * M.det := by
   have hcl : IsClosed {X : ℝ | M.trace ^ 2 + X ^ 2 ≤ 6 * M.det} :=
     isClosed_le (by fun_prop) (by fun_prop)
   exact hcl.mem_of_frequently_of_tendsto ((frequently_transferProfile_ne_zero h).mono
-    fun X hX ↦ (bounds_of_transferProfile_ne_zero hX).2.2.1.le) tendsto_id
+    fun X hX ↦ (sq_add_sq_mem_Ioo_of_transferProfile_ne_zero hX).2.le) tendsto_id
 
 /-- Where the transfer is not zero, `θ` is not zero at some `w` with `|w|²` comparable to the
 determinant. -/
@@ -330,34 +345,29 @@ theorem exists_ne_zero_of_ellipticTransfer_ne_zero {M : Matrix (Fin 2) (Fin 2) �
     (h : ellipticTransfer θ M ≠ 0) :
     ∃ w : ℂ, θ w ≠ 0 ∧ M.det ≤ 2 * ‖w‖ ^ 2 ∧ 2 * ‖w‖ ^ 2 ≤ 3 * M.det := by
   obtain ⟨X, hX⟩ := (frequently_transferProfile_ne_zero h).exists
-  obtain ⟨-, h1, h2, h3⟩ := bounds_of_transferProfile_ne_zero hX
+  obtain ⟨h1, h2⟩ := sq_add_sq_mem_Ioo_of_transferProfile_ne_zero hX
   have hw : 4 * ‖(⟨M.trace / 2, X / 2⟩ : ℂ)‖ ^ 2 = M.trace ^ 2 + X ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_mk]; ring
-  exact ⟨_, h3, by linarith, by linarith⟩
+  exact ⟨_, ne_zero_of_transferProfile_ne_zero hX, by linarith, by linarith⟩
 
 private theorem isCompact_setOf_det_mem_Icc {a b : ℝ} (ha : 0 < a) :
     IsCompact {g : G | g.val.det ∈ Icc a b ∧
-      g.val.trace ^ 2 + skewCoord g ^ 2 ≤ 6 * g.val.det} := by
-  let K : Set (Matrix (Fin 2) (Fin 2) ℝ) :=
-    {M | M.det ∈ Icc a b ∧ M.trace ^ 2 + skewCoord M ^ 2 ≤ 6 * M.det}
-  have hKc : IsClosed K := (isClosed_Icc.preimage (continuous_id.matrix_det)).inter
-    (isClosed_le ((continuous_id.matrix_trace.pow 2).add (continuous_skewCoord.pow 2))
-      (continuous_const.mul continuous_id.matrix_det))
-  have hb (M : Matrix (Fin 2) (Fin 2) ℝ) (hM : M ∈ K) (i j : Fin 2) :
-      M i j ∈ Icc (-√(4 * b)) √(4 * b) := by
-    have h1 := hM.1.2
-    have h2 := hM.2
-    rw [trace_fin_two, skewCoord_def, det_fin_two] at h2
-    rw [det_fin_two] at h1
-    refine abs_le.1 (Real.abs_le_sqrt ?_)
-    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
-      nlinarith [sq_nonneg (M 0 0), sq_nonneg (M 0 1), sq_nonneg (M 1 0), sq_nonneg (M 1 1)]
-  have hK : IsCompact K := by
-    refine (isCompact_univ_pi fun _ : Fin 2 ↦ isCompact_univ_pi fun _ : Fin 2 ↦
-      isCompact_Icc (a := -√(4 * b)) (b := √(4 * b))).of_isClosed_subset hKc fun M hM i _ j _ ↦
-      hb M hM i j
-  exact IsOpenUnits.isOpenEmbedding_unitsVal.isInducing.isCompact_preimage' hK fun M hM ↦
-    ⟨GeneralLinearGroup.mkOfDetNeZero M (ha.trans_le hM.1.1).ne', rfl⟩
+      g.val.trace ^ 2 + g.val.skewCoord ^ 2 ≤ 6 * g.val.det} := by
+  have hcl : IsClosed {M : Matrix (Fin 2) (Fin 2) ℝ | M.det ∈ Icc a b ∧
+      M.trace ^ 2 + M.skewCoord ^ 2 ≤ 6 * M.det} :=
+    (isClosed_Icc.preimage (continuous_id.matrix_det)).inter
+      (isClosed_le ((continuous_id.matrix_trace.pow 2).add (continuous_skewCoord.pow 2))
+        (continuous_const.mul continuous_id.matrix_det))
+  refine (GeneralLinearGroup.isCompact_setOf_abs_apply_le_and_le_abs_det
+    √(4 * b) ha).of_isClosed_subset
+    (hcl.preimage Units.continuous_val) fun g hg ↦ ⟨fun i j ↦ Real.abs_le_sqrt ?_,
+      hg.1.1.trans (le_abs_self _)⟩
+  obtain ⟨⟨-, h1⟩, h2⟩ := hg
+  rw [trace_fin_two, skewCoord_def, det_fin_two] at h2
+  rw [det_fin_two] at h1
+  fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
+    nlinarith [sq_nonneg (g.val 0 0), sq_nonneg (g.val 0 1), sq_nonneg (g.val 1 0),
+      sq_nonneg (g.val 1 1)]
 
 /-- If the support of `θ` in `ℂˣ` is contained in an annulus, the transfer has compact support in
 `GL₂(ℝ)`. -/
@@ -406,7 +416,7 @@ theorem exists_isCompact_support_ellipticTransfer_subset (θ : ℂ → E) :
 
 /-- **The averaged constant term of the transfer vanishes.** At the identity this is the vanishing
 of the unipotent orbital integral. -/
-theorem averagedConstantTerm_ellipticTransfer (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ)
+theorem averagedConstantTerm_ellipticTransfer (hθ : ContDiffOn ℝ 1 θ {0}ᶜ)
     (κ : Measure rotationSubgroup) (t : Fin 2 → ℝˣ) :
     (finTwoMeasure (volume : Measure ℝ)).averagedConstantTerm κ (fun g : G ↦ ellipticTransfer θ g)
       (GeneralLinearGroup.diagonal t) = 0 := by
@@ -431,14 +441,14 @@ theorem averagedConstantTerm_ellipticTransfer (hθ : ContDiffOn ℝ ∞ θ {0}�
   rw [Measure.integral_comp_mul_left F, integral_deriv_transferProfile hθ _ h0, smul_zero]
 
 /-- Orbital integrals of the transfer as integrals over the skew coordinate. -/
-private theorem integral_orbit_eq (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) (μ : Measure G)
+private theorem integral_orbit_eq (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (μ : Measure G)
     {H : Subgroup G} (ν : Measure H) {g : G} (hH : H ≤ Subgroup.centralizer {g}) :
     ∫ h : G, ellipticTransfer θ h ∂μ.orbitalMeasure ν hH =
       ∫ X, deriv (fun X ↦ X • transferProfile θ g.val.trace X g.val.det) X
         ∂(μ.orbitalMeasure ν hH).map (fun h : G ↦ skewCoord h) := by
   have hc := (contDiff_smul_transferProfile hθ g.val.trace
-    (GeneralLinearGroup.det_ne_zero g)).continuous_deriv (by simp)
-  rw [integral_map measurable_skewCoord.aemeasurable hc.aestronglyMeasurable,
+    (GeneralLinearGroup.det_ne_zero g)).continuous_deriv le_rfl
+  rw [integral_map measurable_skewCoord_coe.aemeasurable hc.aestronglyMeasurable,
     integral_orbitalMeasure _ _ _ (continuous_ellipticTransfer hθ).aestronglyMeasurable,
     integral_orbitalMeasure _ _ _ (by
       exact (hc.comp (continuous_skewCoord.comp Units.continuous_val)).aestronglyMeasurable)]
@@ -447,7 +457,7 @@ private theorem integral_orbit_eq (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) (μ : Mea
 
 /-- **The hyperbolic orbital integrals of the transfer vanish.** -/
 theorem integral_orbitalMeasure_ellipticTransfer_eq_zero_of_isHyperbolic
-    (hθ : ContDiffOn ℝ ∞ θ {0}ᶜ) (μ : Measure G) [μ.IsHaarMeasure] {g : G} (hg : g.IsHyperbolic)
+    (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (μ : Measure G) [μ.IsHaarMeasure] {g : G} (hg : g.IsHyperbolic)
     (ν : Measure (Subgroup.centralizer {g})) [ν.IsHaarMeasure] :
     ∫ h : G, ellipticTransfer θ h ∂μ.orbitalMeasure ν le_rfl = 0 := by
   obtain ⟨C, -, -, hC⟩ := exists_map_skewCoord_orbitalMeasure_centralizer μ hg ν
@@ -455,12 +465,12 @@ theorem integral_orbitalMeasure_ellipticTransfer_eq_zero_of_isHyperbolic
     integral_deriv_transferProfile hθ _ (GeneralLinearGroup.det_ne_zero g), smul_zero]
 
 /-- **The elliptic orbital integrals of the transfer.** For Haar measures on `GL₂(ℝ)` and on its
-centre there is a constant `C > 0` such that, for every function `θ` on `ℂ` that is smooth away from
-`0` and invariant under complex conjugation, the orbital integral of the transfer of `θ` at an
-elliptic element with eigenvalues `w` and `conj w` is `- C θ(w)`. -/
+centre there is a constant `C > 0` such that, for every function `θ` on `ℂ` that is continuously
+differentiable away from `0` and invariant under complex conjugation, the orbital integral of the
+transfer of `θ` at an elliptic element with eigenvalues `w` and `conj w` is `- C θ(w)`. -/
 theorem exists_integral_orbitalMeasure_ellipticTransfer [CompleteSpace E]
     (μ : Measure G) [μ.IsHaarMeasure] (ν : Measure (Subgroup.center G)) [ν.IsHaarMeasure] :
-    ∃ C : ℝ, 0 < C ∧ ∀ θ : ℂ → E, ContDiffOn ℝ ∞ θ {0}ᶜ → (∀ w, θ (starRingEnd ℂ w) = θ w) →
+    ∃ C : ℝ, 0 < C ∧ ∀ θ : ℂ → E, ContDiffOn ℝ 1 θ {0}ᶜ → (∀ w, θ (starRingEnd ℂ w) = θ w) →
       ∀ g : G, g.IsElliptic →
       ∫ h : G, ellipticTransfer θ h ∂μ.orbitalMeasure ν (Subgroup.center_le_centralizer {g}) =
         -(C • θ ⟨g.val.trace / 2, √(-g.val.discr) / 2⟩) := by

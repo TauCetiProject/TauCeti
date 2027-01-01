@@ -39,7 +39,9 @@ open scoped ENNReal
 namespace TauCeti.GL2
 
 /-- **The Iwasawa integration formula for `GL₂(ℝ)`** in the coordinates `i(m) n k`, for a
-parametrisation `i : M → GL₂(ℝ)` of the diagonal torus, up to a constant `d ∈ [0, ∞]`. -/
+parametrisation `i : M → GL₂(ℝ)` of the diagonal torus, up to a constant `d ∈ [0, ∞]`. The constant
+is infinite for instance if `i` is the projection from the product of the torus with a noncompact
+group. -/
 theorem exists_lintegral_iwasawa_real (μ : Measure (GL (Fin 2) ℝ)) [μ.IsHaarMeasure]
     {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M] [LocallyCompactSpace M]
     [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] (ν : Measure M)

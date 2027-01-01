@@ -69,6 +69,7 @@ theorem discr_map [CommRing R] [CommRing S] (M : Matrix ι ι R) (φ : R →+* S
   rw [discr, discr, charpoly_map, M.charpoly_monic.discr_map]
 
 /-- A scalar matrix of size at least two has discriminant zero. -/
+@[simp]
 theorem discr_scalar [CommRing R] [Nontrivial ι] (a : R) : (scalar ι a).discr = 0 := by
   -- Specialize the scalar matrix `X` over the integral domain `ℤ[X]`.
   have h : (diagonal fun _ : ι ↦ (Polynomial.X : Polynomial ℤ)).discr = 0 := by

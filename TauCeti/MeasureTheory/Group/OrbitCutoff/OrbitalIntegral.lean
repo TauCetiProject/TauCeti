@@ -33,8 +33,9 @@ subgroup of a second countable locally compact Hausdorff group, such a cutoff ex
 `TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete`.
 
 With bi-invariant ambient Haar and unimodular centralizer Haar, the resulting orbital
-measure is invariant under conjugation. For the quotient by the centre it does not change if the
-representative `γ` is conjugated (`MeasureTheory.Measure.orbitalMeasure_center_conj`).
+measure is invariant under conjugation. It does not change if only the representative `γ` is
+conjugated, by an element that commutes with `H`
+(`MeasureTheory.Measure.orbitalMeasure_conj_of_le_centralizer`), for instance if `H` is central.
 Scaling the centralizer Haar measure by a
 positive finite scalar scales the orbital measure by its inverse. For a discrete subgroup `Γ` of
 `H`, the orbital measure of `Γ ∖ G` is `vol(Γ ∖ H)` times that of `H ∖ G`. Integrating against this
@@ -211,19 +212,17 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
     (conj_smul_eq_of_le_centralizer (Subgroup.map_conj_le_centralizer hH y))
   simpa [orbitalMeasure_eq_map, e, Function.comp_def, mul_assoc] using hdist.map_eq.symm
 
-/-- Conjugating the representative does not change the orbital measure for the quotient by the
-centre, as conjugation fixes the centre. -/
-theorem orbitalMeasure_center_conj [μ.IsMulLeftInvariant] (ν : Measure (Subgroup.center G))
-    [SFinite ν] [ν.IsInvInvariant] [HasOrbitCutoff ν G] (γ y : G) :
-    μ.orbitalMeasure ν (Subgroup.center_le_centralizer {y * γ * y⁻¹}) =
-      μ.orbitalMeasure ν (Subgroup.center_le_centralizer {γ}) := by
+/-- Conjugating the representative by an element that commutes with the subgroup does not change the
+orbital measure. In particular this holds for every conjugation if the subgroup is central. -/
+theorem orbitalMeasure_conj_of_le_centralizer [μ.IsMulLeftInvariant] {y : G}
+    (hy : H ≤ Subgroup.centralizer {y}) (hH' : H ≤ Subgroup.centralizer {y * γ * y⁻¹}) :
+    μ.orbitalMeasure ν hH' = μ.orbitalMeasure ν hH := by
   have h := identDistrib_cutoffMeasure_comp (ν := ν) (μ := μ) (.id ν)
     (measurePreserving_mul_left μ y)
     (fun z x ↦ by
-      simp only [Subgroup.smul_def, smul_eq_mul, id, ← mul_assoc,
-        Subgroup.mem_center_iff.1 z.property])
-    (F := fun x : G ↦ x⁻¹ * (y * γ * y⁻¹) * x) (by fun_prop)
-    (conj_smul_eq_of_le_centralizer (Subgroup.center_le_centralizer {y * γ * y⁻¹}))
+      have hz : y * z = z * y := Subgroup.mem_centralizer_iff.1 (hy z.property) y rfl
+      simp only [Subgroup.smul_def, smul_eq_mul, id, ← mul_assoc, hz])
+    (F := fun x : G ↦ x⁻¹ * (y * γ * y⁻¹) * x) (by fun_prop) (conj_smul_eq_of_le_centralizer hH')
   simpa [orbitalMeasure_eq_map, Function.comp_def, mul_assoc] using h.map_eq.symm
 
 end MeasurableGroup
