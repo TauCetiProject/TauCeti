@@ -78,16 +78,19 @@ theorem coe_rootsOfUnityResidue (n : ℕ) (ζ : rootsOfUnity n R) :
   rw [rootsOfUnityResidue, restrictRootsOfUnity_coe_apply]
 
 /-- Among the `m`-th roots of unity in a local ring of residue characteristic `p`, precisely
-the roots of order dividing the `p`-part of `m` are principal units. -/
+the roots of order dividing the `p`-part of `m` are principal units. In residue characteristic
+zero, the only such root is `1`. -/
 theorem rootsOfUnity_inf_principalUnitGroup (R : Type*) [CommRing R] [IsLocalRing R]
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] {m : ℕ} (hm : m ≠ 0) :
+    (p : ℕ) [CharP (ResidueField R) p] {m : ℕ} (hm : m ≠ 0) :
     rootsOfUnity m R ⊓ (maximalIdeal R).principalUnitGroup = rootsOfUnity (ordProj[p] m) R := by
   apply le_antisymm
   · -- The prime-to-p part of m acts injectively on principal units.
     rintro u ⟨hu, hmem⟩
     have hunit : IsUnit (ordCompl[p] m : R) := by
       rw [isUnit_natCast_iff_not_dvd, ringChar.eq (ResidueField R) p]
-      exact Nat.not_dvd_ordCompl Fact.out hm
+      rcases CharP.char_is_prime_or_zero (ResidueField R) p with hp | rfl
+      · exact Nat.not_dvd_ordCompl hp hm
+      · exact fun hd ↦ (Nat.ordCompl_pos 0 hm).ne' (zero_dvd_iff.mp hd)
     let v : (maximalIdeal R).principalUnitGroup := ⟨u, hmem⟩
     have hv : v ^ ordProj[p] m = 1 := by
       apply Ideal.pow_injective_principalUnitGroup (ringJacobson_eq_maximalIdeal R).ge hunit
@@ -99,10 +102,14 @@ theorem rootsOfUnity_inf_principalUnitGroup (R : Type*) [CommRing R] [IsLocalRin
     rw [mem_rootsOfUnity]
     simpa only [Subgroup.coe_pow, Subgroup.coe_one, v] using congrArg Subtype.val hv
   · refine le_inf (rootsOfUnity_le_of_dvd (Nat.ordProj_dvd m p)) ?_
-    intro u hu
-    rw [Ideal.mem_principalUnitGroup, ← residue_eq_zero_iff, map_sub, sub_eq_zero]
-    exact residue_eq_of_pow_eq p (k := m.factorization p)
-      (((mem_rootsOfUnity' _ u).1 hu).trans (one_pow _).symm)
+    by_cases hp : p.Prime
+    · have : Fact p.Prime := ⟨hp⟩
+      intro u hu
+      rw [Ideal.mem_principalUnitGroup, ← residue_eq_zero_iff, map_sub, sub_eq_zero]
+      exact residue_eq_of_pow_eq p (k := m.factorization p)
+        (((mem_rootsOfUnity' _ u).1 hu).trans (one_pow _).symm)
+    · rw [Nat.ordProj_of_not_prime m p hp, rootsOfUnity_one]
+      exact bot_le
 
 /-- **Distinct roots of unity of invertible order have distinct reductions.** -/
 theorem rootsOfUnityResidue_injective {n : ℕ} (hn : IsUnit (n : R)) :

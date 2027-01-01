@@ -44,7 +44,6 @@ theorem IsPrimitiveRoot.exists_iwahori_characters
       (∀ v, ∏ i, χ v i = 1) ∧ (∀ v ∈ S, Function.Injective (χ v)) ∧
         ∀ v ∉ S, χ v = 1 := by
   have hp := CharP.char_prime_of_ne_zero (ResidueField B) (Nat.zero_lt_of_lt hn).ne'
-  have : Fact p.Prime := ⟨hp⟩
   have hex (v : ι) : ∃ χ : Fin n → (k v)ˣ →* (maximalIdeal B).principalUnitGroup,
       (∏ i, χ i = 1) ∧ (v ∈ S → Function.Injective χ) ∧ (v ∉ S → χ = 1) := by
     by_cases hv : v ∈ S
