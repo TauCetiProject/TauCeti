@@ -355,22 +355,13 @@ theorem monoidAlgebraHeckeAlgHom_injective [(K.comap φ).Normal]
   (h.heckeAlgHom_injective R hN hNM hΔ hΔ').comp (AlgEquiv.injective _)
 
 /-- **The image of `heckeRingHom` is commutative when `K_M` is normal in `M` with commutative
-quotient**, for commutative coefficients. -/
+quotient**, for commutative coefficients. This applies when `M` is commutative, for instance when
+`M` is a torus. -/
 theorem commute_heckeRingHom [(K.comap φ).Normal] [IsMulCommutative (M ⧸ K.comap φ)]
     (h : K.HasIwahoriFactorization N N' φ) (x y : 𝕋 Δ (K.comap φ) R) :
     Commute (h.heckeRingHom R hN hNM hΔ hΔ' x) (h.heckeRingHom R hN hNM hΔ hΔ' y) := by
   rw [commute_iff_eq, ← map_mul, ← map_mul,
     HeckeCosetModule.mul_comm_of_isMulCommutative_quotient]
-
-/-- **The image of `heckeRingHom` is commutative when `M` is commutative**, for instance when `M` is
-a torus, for commutative coefficients. -/
-theorem commute_heckeRingHom_of_commGroup {T : Type*} [CommGroup T] {φ : T →* G} {Δ : Submonoid T}
-    (h : K.HasIwahoriFactorization N N' φ) (hN : φ.range ≤ normalizer (N : Set G))
-    (hNM : ∀ n ∈ N, ∀ m, n * φ m ∈ K → m ∈ K.comap φ) (hΔ : Δ ≤ K.positiveSubmonoid N N' φ)
-    (hΔ' : Δ.map φ ≤ Δ') [IsHeckeTriple Δ (K.comap φ) (K.comap φ)] (x y : 𝕋 Δ (K.comap φ) R) :
-    Commute (h.heckeRingHom R hN hNM hΔ hΔ' x) (h.heckeRingHom R hN hNM hΔ hΔ' y) :=
-  have : IsMulCommutative (T ⧸ K.comap φ) := ⟨⟨mul_comm⟩⟩
-  h.commute_heckeRingHom R hN hNM hΔ hΔ' x y
 
 end CommSemiring
 

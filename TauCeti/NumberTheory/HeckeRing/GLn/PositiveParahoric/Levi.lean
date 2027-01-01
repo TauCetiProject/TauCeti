@@ -277,19 +277,18 @@ private noncomputable def leviHeckeLinearEquiv :
           (leviSubgroup b L)) R ≃ₗ[R]
       HeckeRing (positiveParahoricMonoid b K ϖ)
         ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))) R :=
-  Finsupp.mapDomain.linearEquiv R R
-    (Equiv.ofBijective _ (mapComap_leviSubgroup_bijective hK hπ hϖ))
+  LinearEquiv.ofBijective (HeckeCosetModule.mapComap R _ _ _)
+    ⟨HeckeCosetModule.mapComap_injective R (mapComap_leviSubgroup_bijective hK hπ hϖ).1,
+      HeckeCosetModule.mapComap_surjective R (mapComap_leviSubgroup_bijective hK hπ hϖ).2⟩
 
 private theorem leviHeckeLinearEquiv_single_mk
     (g : (positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype) (c : R) :
     leviHeckeLinearEquiv b K hK hπ hϖ R (single R (HeckeCoset.mk _ _ g) c) =
       single R (HeckeCoset.mk _ _ ⟨((g : leviSubgroup b L) : GL I L), g.property⟩) c := by
-  -- `HeckeCosetModule` is a type synonym of `Finsupp`, so `Finsupp.mapDomain.coe_linearEquiv` does
-  -- not rewrite here. By definition, the equivalence acts as `Finsupp.mapDomain` along the
-  -- underlying function `HeckeCoset.mapComap` of `Equiv.ofBijective`.
-  exact (congrFun (Finsupp.mapDomain.coe_linearEquiv R R (Equiv.ofBijective _
-    (mapComap_leviSubgroup_bijective hK hπ hϖ))) _).trans
-      ((mapDomain_single R _ _ c).trans (congrArg (single R · c) (HeckeCoset.mapComap_mk _ g)))
+  rw [leviHeckeLinearEquiv]
+  -- `subgroupOf` is `comap` along the inclusion by definition
+  exact (LinearEquiv.ofBijective_apply _ _).trans ((HeckeCosetModule.mapComap_single R _ _ c).trans
+    (congrArg (single R · c) (HeckeCoset.mapComap_mk _ g)))
 
 private theorem leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem {a : β → ℤ}
     (ha : Antitone a) :

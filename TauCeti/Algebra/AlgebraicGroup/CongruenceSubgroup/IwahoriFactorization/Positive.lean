@@ -22,7 +22,9 @@ in the Jacobson radical of `A`. Consider the images in `G(B)` of the congruence 
 
 * They have Iwahori factorizations with respect to `U(λ)`, `Z(λ)` and `U(-λ)`
   (`BialgHom.hasIwahoriFactorization_map_congruenceSubgroup`,
-  `BialgHom.hasIwahoriFactorization_map_parabolicCongruenceSubgroup`).
+  `BialgHom.hasIwahoriFactorization_map_parabolicCongruenceSubgroup`). The same holds for the image
+  of every subgroup of `G(A)` whose elements factor through `U(-λ)`, `Z(λ)` and `U(λ)` within it
+  (`TauCeti.Cocharacter.hasIwahoriFactorization_map`).
 * Let `t ∈ Bˣ` be the image of an element of `A`. Then `λ(t)` is positive for them
   (`BialgHom.pointsHom_mem_positiveSubmonoid_map_congruenceSubgroup`,
   `BialgHom.pointsHom_mem_positiveSubmonoid_map_parabolicCongruenceSubgroup`). This holds without
@@ -47,10 +49,21 @@ public section
 
 open Subgroup WithConv TauCeti TauCeti.Cocharacter TauCeti.HopfAlgebra
 
-namespace BialgHom
-
 variable {R H A B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing A] [Algebra R A]
   [CommRing B] [Algebra R B]
+
+/-- **The Iwahori factorization of the image of a subgroup.** Let every element of a subgroup `K` of
+`G(A)` be a product of elements of `K ∩ U(-λ)`, `K ∩ Z(λ)` and `K ∩ U(λ)`. Then the image of `K` in
+`G(B)` under a homomorphism `A → B` has an Iwahori factorization. -/
+theorem TauCeti.Cocharacter.hasIwahoriFactorization_map {l : H →ₐc[R] LaurentPolynomial R}
+    (φ : A →ₐ[R] B) {K : Subgroup (WithConv (H →ₐ[R] A))}
+    (hK : ∀ x ∈ K, ∃ v ∈ K ⊓ unipotent A l.oppositeCocharacter, ∃ z ∈ K ⊓ levi A l,
+      ∃ u ∈ K ⊓ unipotent A l, v * z * u = x) :
+    (K.map (AlgHom.mapValue φ)).HasIwahoriFactorization (unipotent B l)
+      (unipotent B l.oppositeCocharacter) (levi B l).subtype :=
+  hasIwahoriFactorization_iff.2 fun _ ↦ exists_eq_mul_mul_of_mem_map φ hK
+
+namespace BialgHom
 
 /-- **The Iwahori factorization of the image of a congruence subgroup.** Let `G` be smooth, `I` an
 ideal in the Jacobson radical of `A` and `A → B` a homomorphism. The image in `G(B)` of the
@@ -59,8 +72,7 @@ theorem hasIwahoriFactorization_map_congruenceSubgroup [Algebra.Smooth R H]
     (l : H →ₐc[R] LaurentPolynomial R) (φ : A →ₐ[R] B) {I : Ideal A} (hI : I ≤ Ideal.jacobson ⊥) :
     ((congruenceSubgroup R H I).map (AlgHom.mapValue φ)).HasIwahoriFactorization (unipotent B l)
       (unipotent B l.oppositeCocharacter) (levi B l).subtype :=
-  hasIwahoriFactorization_iff.2 fun _ ↦ exists_eq_mul_mul_of_mem_map φ fun _ ↦
-    exists_mul_mul_eq_of_mem_congruenceSubgroup l hI
+  hasIwahoriFactorization_map φ fun _ ↦ exists_mul_mul_eq_of_mem_congruenceSubgroup l hI
 
 /-- **The Iwahori factorization of the image of the preimage of a parabolic.** Let `G` be smooth,
 `I` an ideal in the Jacobson radical of `A` and `A → B` a homomorphism. The image in `G(B)` of the
@@ -69,8 +81,7 @@ theorem hasIwahoriFactorization_map_parabolicCongruenceSubgroup [Algebra.Smooth 
     (l : H →ₐc[R] LaurentPolynomial R) (φ : A →ₐ[R] B) {I : Ideal A} (hI : I ≤ Ideal.jacobson ⊥) :
     ((parabolicCongruenceSubgroup l I).map (AlgHom.mapValue φ)).HasIwahoriFactorization
       (unipotent B l) (unipotent B l.oppositeCocharacter) (levi B l).subtype :=
-  hasIwahoriFactorization_iff.2 fun _ ↦ exists_eq_mul_mul_of_mem_map φ fun _ ↦
-    exists_mul_mul_eq_of_mem_parabolicCongruenceSubgroup hI
+  hasIwahoriFactorization_map φ fun _ ↦ exists_mul_mul_eq_of_mem_parabolicCongruenceSubgroup hI
 
 section Positive
 
