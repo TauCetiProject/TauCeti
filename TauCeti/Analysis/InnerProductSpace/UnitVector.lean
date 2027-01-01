@@ -46,6 +46,9 @@ equality, by Pythagoras, when `e` is a unit vector.
   or `ℂ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
+* `TauCeti.abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le`,
+  `TauCeti.norm_sub_real_inner_smul_le_of_norm_sub_le`: bounds on the components of a unit vector
+  close to another unit vector.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
 -/
 
@@ -195,5 +198,29 @@ theorem norm_sub_inner_smul_le {F : Type*} [NormedAddCommGroup F] [InnerProductS
     (d : F) {e : F} (he : ‖e‖ ≤ 1) : ‖d - ⟪d, e⟫_ℝ • e‖ ≤ ‖d‖ :=
   (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
     (by nlinarith [inner_sq_add_norm_sub_sq_le d he, sq_nonneg ⟪d, e⟫_ℝ])
+
+/-- For real unit vectors `e` and `w` with `‖w - e‖ ≤ δ`, the component `⟪e, w⟫` differs from `1`
+by at most `δ² / 2`. -/
+theorem abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le {F : Type*}
+    [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] {e w : F} (he : ‖e‖ = 1) (hw : ‖w‖ = 1)
+    {δ : ℝ} (h : ‖w - e‖ ≤ δ) : |⟪e, w⟫_ℝ - 1| ≤ δ ^ 2 / 2 := by
+  have hphase : 1 - ⟪e, w⟫_ℝ = ‖w - e‖ ^ 2 / 2 := by
+    rw [norm_sub_sq_real, hw, he, real_inner_comm w e]
+    ring
+  have hsq : ‖w - e‖ ^ 2 ≤ δ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+  rw [abs_sub_comm, hphase, abs_of_nonneg (by positivity)]
+  linarith
+
+/-- For a real unit vector `e` and `‖w - e‖ ≤ δ`, the component of `w` orthogonal to `e` has norm
+at most `δ`. -/
+theorem norm_sub_real_inner_smul_le_of_norm_sub_le {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {e w : F} (he : ‖e‖ = 1) {δ : ℝ} (h : ‖w - e‖ ≤ δ) :
+    ‖w - ⟪e, w⟫_ℝ • e‖ ≤ δ := by
+  have hee : ⟪e, e⟫_ℝ = 1 := by simp [he]
+  have heq : (w - e) - ⟪w - e, e⟫_ℝ • e = w - ⟪e, w⟫_ℝ • e := by
+    rw [real_inner_comm e (w - e), inner_sub_right, hee]
+    module
+  rw [← heq]
+  exact (norm_sub_inner_smul_le (w - e) he.le).trans h
 
 end TauCeti

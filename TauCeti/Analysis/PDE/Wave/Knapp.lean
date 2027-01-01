@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.HalfWave
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
+import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation.Measure
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Integral.Bochner.ComplexExponential
 
 /-!
 # The Knapp example: the wave admissibility line is necessary
@@ -223,19 +223,15 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 private theorem volume_knappCap {e : E} (he : ‖e‖ = 1) (ξ₀ : E) (η : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     volume (knappCap e ξ₀ η δ) =
       ENNReal.ofReal (δ ^ (Module.finrank ℝ E - 1)) * volume (ball ξ₀ η) := by
-  have hdet := Submodule.det_normalDilation_orthogonal_span_singleton (ne_zero_of_norm_ne_zero
-    (he.symm ▸ one_ne_zero)) δ⁻¹
-  rw [knappCap, Measure.addHaar_preimage_continuousLinearMap _ (by rw [hdet]; positivity), hdet,
-    inv_pow, inv_inv, abs_of_pos (by positivity)]
+  rw [knappCap, Submodule.volume_preimage_normalDilation_orthogonal_span_singleton
+    (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) (inv_pos.2 hδ), inv_pow, inv_inv]
 
 /-- The slab has volume `δ ^ (-(n - 1)) |B(0, c)|` at every time. -/
 private theorem volume_knappSlab {e : E} (he : ‖e‖ = 1) (c : ℝ) {δ : ℝ} (hδ : 0 < δ) (t : ℝ) :
     volume (knappSlab e c δ t) =
       ENNReal.ofReal (δ ^ (Module.finrank ℝ E - 1))⁻¹ * volume (ball (0 : E) c) := by
-  have hdet := Submodule.det_normalDilation_orthogonal_span_singleton (ne_zero_of_norm_ne_zero
-    (he.symm ▸ one_ne_zero)) δ
-  rw [knappSlab, Measure.addHaar_preimage_continuousLinearMap _ (by rw [hdet]; positivity), hdet,
-    Measure.addHaar_ball_center, abs_of_pos (by positivity)]
+  rw [knappSlab, Submodule.volume_preimage_normalDilation_orthogonal_span_singleton
+    (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ, Measure.addHaar_ball_center]
 
 /-! ### The wave packet -/
 
@@ -266,37 +262,16 @@ private theorem volume_knappCap_div_two_le {e x : E} (he : ‖e‖ = 1) {ρ η �
       ring
     · simp [indicator_of_notMem hξ]
   rw [Real.fourierInv_eq', hint, integral_indicator hS]
-  set u : ℂ := cexp (((-(2 * π * φ₀) : ℝ) : ℂ) * I)
-  have hG : IntegrableOn (fun ξ ↦ cexp (((2 * π * φ ξ : ℝ) : ℂ) * I)) S :=
-    IntegrableOn.of_bound hfin.lt_top (by fun_prop) 1
-      (ae_of_all _ fun ξ ↦ (Complex.norm_exp_ofReal_mul_I _).le)
-  have hcos : IntegrableOn (fun ξ ↦ Real.cos (2 * π * (φ ξ - φ₀))) S :=
-    IntegrableOn.of_bound hfin.lt_top (by fun_prop) 1
-      (ae_of_all _ fun ξ ↦ by simpa using Real.abs_cos_le_one _)
-  have hre : ∀ ξ, (u * cexp (((2 * π * φ ξ : ℝ) : ℂ) * I)).re = Real.cos (2 * π * (φ ξ - φ₀)) := by
-    intro ξ
-    rw [← Complex.exp_add, ← add_mul, ← Complex.ofReal_add, Complex.exp_ofReal_mul_I_re]
-    ring_nf
-  -- On the cap the phase is within `1 / 8` of `φ₀`, so the cosine is at least `1 / 2`.
-  have hcos_ge : ∀ ξ ∈ S, (1 / 2 : ℝ) ≤ Real.cos (2 * π * (φ ξ - φ₀)) := by
-    intro ξ hξ
-    obtain ⟨hs, hp, -⟩ := mem_knappCap he hδ hξ
-    obtain ⟨ha, hq⟩ := mem_knappSlab he hx
-    have hD : |φ ξ - φ₀| ≤ 1 / 8 := abs_phase_sub_le he hη hηρ hδ hs hp ha hq ht
-    rw [one_div 2]
-    refine two_inv_le_cos_of_abs_le ((abs_mul _ _).trans_le ?_)
-    nlinarith [Real.pi_pos, abs_of_pos Real.two_pi_pos]
-  calc (volume S).toReal / 2 = volume.real S • (1 / 2 : ℝ) := by
-        rw [measureReal_def, smul_eq_mul]
-        ring
-    _ ≤ ∫ ξ in S, Real.cos (2 * π * (φ ξ - φ₀)) :=
-        setIntegral_ge_of_const_le hS hfin hcos_ge hcos
-    _ = (u * ∫ ξ in S, cexp (((2 * π * φ ξ : ℝ) : ℂ) * I)).re := by
-        rw [← integral_const_mul, ← RCLike.re_to_complex, ← integral_re (hG.const_mul u)]
-        simp_rw [RCLike.re_to_complex, hre]
-    _ ≤ ‖u * ∫ ξ in S, cexp (((2 * π * φ ξ : ℝ) : ℂ) * I)‖ := Complex.re_le_norm _
-    _ = ‖∫ ξ in S, cexp (((2 * π * φ ξ : ℝ) : ℂ) * I)‖ := by
-        rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
+  -- On the cap the phase is within `1 / 8` of `φ₀`, so the rescaled phase is within `π / 3`.
+  rw [← measureReal_def]
+  refine measureReal_div_two_le_norm_setIntegral_exp_mul_I hS hfin (φ := fun ξ ↦ 2 * π * φ ξ)
+    (φ₀ := 2 * π * φ₀) (by dsimp [φ]; fun_prop) ?_
+  intro ξ hξ
+  obtain ⟨hs, hp, -⟩ := mem_knappCap he hδ hξ
+  obtain ⟨ha, hq⟩ := mem_knappSlab he hx
+  have hD : |φ ξ - φ₀| ≤ 1 / 8 := abs_phase_sub_le he hη hηρ hδ hs hp ha hq ht
+  rw [← mul_sub, abs_mul]
+  nlinarith [Real.pi_pos, abs_of_pos Real.two_pi_pos]
 
 /-- **The datum with Fourier transform `1_S`.** For a measurable set `S` of finite volume there is
 `f ∈ L²` with `𝓕 f = 1_S`, `‖f‖ = vol(S)^(1/2)` and `W₊(t) f = 𝓕⁻ (exp(2πi t ‖·‖) 1_S)` almost

@@ -5,18 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Analysis.Fourier.Extension
 
-import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
+import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation.Measure
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
@@ -24,22 +20,17 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 /-!
 # The Knapp example for Fourier extension from the sphere
 
-The Fourier extension `sphereFourierExtension g` of a function `g` on the unit sphere of a
-finite-dimensional real inner product space `E` is the integral of `g` against
-`exp (2 π i ⟪x, ω⟫)` with respect to the surface measure.
+The Fourier extension from the unit sphere of a finite-dimensional real inner product space `E` is
+`fourierExtension μ`, where `μ` is the surface measure of the sphere pushed forward to `E`.
 
 In dimension `d ≥ 2`, an estimate from `L²` of the sphere to `L^q(E)` for every square-integrable
 function can hold only if `q ≥ 2 (d + 1) / (d - 1)`. The proof is the Knapp example: the indicator
 of a spherical cap of radius `δ` has a Fourier extension bounded from below on an elongated tube.
 
-## Main definitions
-
-* `TauCeti.sphereFourierExtension`: the Fourier extension operator of the unit sphere.
-
 ## Main results
 
-* `TauCeti.sphereFourierExtension_def`: the integral formula for the Fourier extension.
-* `TauCeti.sphere_extension_exponent_necessary`: the necessary range of exponents.
+* `TauCeti.ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierExtension_le`: the necessary
+  range of exponents.
 
 ## References
 
@@ -59,50 +50,28 @@ open scoped InnerProductSpace ENNReal NNReal Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-section
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- The Fourier extension `∫ ω, exp (2 π i ⟪x, ω⟫) * g ω dσ(ω)` of a function on the unit sphere,
-where `σ` is the surface measure induced by Lebesgue measure. -/
-def sphereFourierExtension (g : sphere (0 : E) 1 → ℂ) (x : E) : ℂ :=
-  ∫ ω : sphere (0 : E) 1,
-    Complex.exp ((2 * Real.pi * ⟪x, (ω : E)⟫_ℝ : ℝ) * Complex.I) * g ω
-      ∂(volume : Measure E).toSphere
-
-/-- The integral formula defining the Fourier extension from the sphere. -/
-theorem sphereFourierExtension_def (g : sphere (0 : E) 1 → ℂ) (x : E) :
-    sphereFourierExtension g x =
-      ∫ ω : sphere (0 : E) 1,
-        Complex.exp ((2 * Real.pi * ⟪x, (ω : E)⟫_ℝ : ℝ) * Complex.I) * g ω
-          ∂(volume : Measure E).toSphere := (rfl)
-
-end
-
 /-! ### The spherical cap -/
 
 private def knappCap (e : E) (δ : ℝ) : Set (sphere (0 : E) 1) :=
   {ω | ‖(ω : E) - e‖ < δ}
 
+omit [InnerProductSpace ℝ E] in
+private theorem mem_knappCap {e : E} {δ : ℝ} {ω : sphere (0 : E) 1} :
+    ω ∈ knappCap e δ ↔ ‖(ω : E) - e‖ < δ := by
+  rw [knappCap, Set.mem_ofPred_eq]
+
 private theorem knapp_center_ball {e z : E} (he : ‖e‖ = 1)
     (hz : z ∈ ball ((1 / 2 : ℝ) • e) (1 / 8)) :
     3 / 8 < ⟪e, z⟫_ℝ ∧ ‖z - ⟪e, z⟫_ℝ • e‖ < 1 / 8 := by
-  have hdist : ‖z - (1 / 2 : ℝ) • e‖ < 1 / 8 := mem_ball_iff_norm.1 hz
-  have hee : ⟪e, e⟫_ℝ = 1 := by simp [he]
-  have hinner : ⟪e, z - (1 / 2 : ℝ) • e⟫_ℝ = ⟪e, z⟫_ℝ - 1 / 2 := by
-    rw [inner_sub_right, real_inner_smul_right, hee, mul_one]
-  constructor
-  · have h := norm_inner_le_of_norm_le_one (𝕜 := ℝ) he.le (z - (1 / 2 : ℝ) • e)
-    rw [Real.norm_eq_abs, hinner] at h
-    linarith [(abs_lt.1 (h.trans_lt hdist)).1]
-  · have h := norm_sub_inner_smul_le (z - (1 / 2 : ℝ) • e) he.le
-    have hc : ⟪z - (1 / 2 : ℝ) • e, e⟫_ℝ = ⟪e, z - (1 / 2 : ℝ) • e⟫_ℝ :=
-      real_inner_comm _ _
-    rw [hc, hinner] at h
-    have heq : z - ⟪e, z⟫_ℝ • e =
-        (z - (1 / 2 : ℝ) • e) - (⟪e, z⟫_ℝ - 1 / 2) • e := by
-      module
-    rw [heq]
-    exact h.trans_lt hdist
+  have hz' : (ℝ ∙ e)ᗮ.normalDilation 1 z ∈ ball (-((-1 / 2 : ℝ) • e)) (1 / 8) := by
+    have hc : -((-1 / 2 : ℝ) • e) = (1 / 2 : ℝ) • e := by
+      rw [← neg_smul]
+      norm_num
+    rw [Submodule.normalDilation_one, ContinuousLinearMap.id_apply, hc]
+    exact hz
+  obtain ⟨h₁, h₂⟩ :=
+    Submodule.abs_inner_add_lt_of_normalDilation_orthogonal_span_singleton_apply_mem_ball he hz'
+  exact ⟨by linarith [(abs_lt.1 h₁).1], by simpa using h₂⟩
 
 private theorem knapp_image_bounds {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hz : z ∈ ball ((1 / 2 : ℝ) • e) (1 / 8)) :
@@ -117,13 +86,10 @@ private theorem knapp_image_bounds {e z : E} (he : ‖e‖ = 1) {δ : ℝ}
   constructor
   · have h := real_inner_le_norm e y
     rwa [he, one_mul, hiy] at h
-  · have hsq : ‖y‖ ^ 2 = ⟪e, z⟫_ℝ ^ 2 + δ ^ 2 * ‖z - ⟪e, z⟫_ℝ • e‖ ^ 2 := by
-      simpa [y] using
-        Submodule.norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq he δ 0 z
+  · have hsq : ‖y‖ ^ 2 = ⟪e, z⟫_ℝ ^ 2 + δ ^ 2 * ‖z - ⟪e, z⟫_ℝ • e‖ ^ 2 :=
+      Submodule.norm_normalDilation_orthogonal_span_singleton_apply_sq he δ z
     have hzsq : ⟪e, z⟫_ℝ ^ 2 + ‖z - ⟪e, z⟫_ℝ • e‖ ^ 2 = ‖z‖ ^ 2 := by
-      have h := norm_sub_inner_smul_sq (𝕜 := ℝ) he z
-      rw [Real.norm_eq_abs, sq_abs] at h
-      linarith
+      simpa only [real_inner_comm z e] using inner_sq_add_norm_sub_sq_eq_norm_sq z he
     have hdist : ‖z - (1 / 2 : ℝ) • e‖ < 1 / 8 := mem_ball_iff_norm.1 hz
     have hz5 : ‖z‖ < 5 / 8 := by
       have h := norm_add_le (z - (1 / 2 : ℝ) • e) ((1 / 2 : ℝ) • e)
@@ -175,7 +141,7 @@ private theorem knapp_image_subset_cone {e : E} (he : ‖e‖ = 1) {δ : ℝ}
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
       inv_mul_cancel₀ hypos.ne']
   refine ⟨‖y‖, ⟨hypos, by linarith⟩, ‖y‖⁻¹ • y, ⟨⟨‖y‖⁻¹ • y, hω⟩,
-    knapp_angle he hδ hδ1 hz, rfl⟩, ?_⟩
+    mem_knappCap.2 (knapp_angle he hδ hδ1 hz), rfl⟩, ?_⟩
   exact smul_inv_smul₀ hypos.ne' y
 
 section Measures
@@ -184,17 +150,6 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 private theorem measurableSet_knappCap (e : E) (δ : ℝ) : MeasurableSet (knappCap e δ) :=
   (isOpen_lt (continuous_subtypeVal.sub continuous_const).norm continuous_const).measurableSet
-
-private theorem volume_image_normalDilation {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < δ)
-    (s : Set E) :
-    volume ((ℝ ∙ e)ᗮ.normalDilation δ '' s) =
-      ENNReal.ofReal (δ ^ (Module.finrank ℝ E - 1)) * volume s := by
-  have hdet := Submodule.det_normalDilation_orthogonal_span_singleton
-    (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) δ
-  have h := Measure.addHaar_image_linearMap (volume : Measure E)
-    ((ℝ ∙ e)ᗮ.normalDilation δ : E →ₗ[ℝ] E) s
-  rw [hdet, abs_of_pos (by positivity)] at h
-  exact h
 
 private theorem le_toSphere_knappCap {e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
@@ -207,7 +162,9 @@ private theorem le_toSphere_knappCap {e : E} (he : ‖e‖ = 1) {δ : ℝ}
   have hvol : volume ((ℝ ∙ e)ᗮ.normalDilation δ '' ball ((1 / 2 : ℝ) • e) (1 / 8)) =
       ENNReal.ofReal ((1 / 8 : ℝ) ^ Module.finrank ℝ E * δ ^ (Module.finrank ℝ E - 1) *
         (volume (ball (0 : E) 1)).toReal) := by
-    rw [volume_image_normalDilation he hδ, Measure.addHaar_ball_of_pos _ _ (by norm_num),
+    rw [Submodule.volume_image_normalDilation_orthogonal_span_singleton
+      (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ _,
+    Measure.addHaar_ball_of_pos _ _ (by norm_num),
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
       ENNReal.ofReal_toReal measure_ball_lt_top.ne]
     ring
@@ -240,7 +197,8 @@ private theorem volume_knappTube {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 
       ENNReal.ofReal (((1 / 16 : ℝ) / δ ^ 2) ^ Module.finrank ℝ E *
         δ ^ (Module.finrank ℝ E - 1) * (volume (ball (0 : E) 1)).toReal) := by
   rw [knappTube, Measure.addHaar_smul_of_nonneg _ (by positivity),
-    volume_image_normalDilation he hδ, ENNReal.ofReal_mul (by positivity),
+    Submodule.volume_image_normalDilation_orthogonal_span_singleton
+      (ne_zero_of_norm_ne_zero (he.symm ▸ one_ne_zero)) hδ _, ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal measure_ball_lt_top.ne, mul_assoc]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -258,35 +216,13 @@ private theorem knapp_phase_decompose {e : E} (he : ‖e‖ = 1) (c δ : ℝ) (z
   ring
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem knapp_cap_components {e w : E} (he : ‖e‖ = 1) (hw : ‖w‖ = 1) {δ : ℝ}
-    (hωδ : ‖w - e‖ < δ) :
-    |⟪e, w⟫_ℝ - 1| ≤ δ ^ 2 / 2 ∧ ‖w - ⟪e, w⟫_ℝ • e‖ ≤ δ := by
-  have hω1 : ‖w‖ = 1 := hw
-  have hee : ⟪e, e⟫_ℝ = 1 := by simp [he]
-  have hp : |⟪e, w⟫_ℝ - 1| ≤ δ ^ 2 / 2 := by
-    have hphase : 1 - ⟪e, w⟫_ℝ = ‖w - e‖ ^ 2 / 2 := by
-      rw [norm_sub_sq_real, hω1, he, real_inner_comm w e]
-      ring
-    have hsq : ‖w - e‖ ^ 2 ≤ δ ^ 2 := by nlinarith [norm_nonneg (w - e)]
-    rw [abs_sub_comm, hphase, abs_of_nonneg (by positivity)]
-    linarith
-  have hperp : ‖w - ⟪e, w⟫_ℝ • e‖ ≤ δ := by
-    have heq : (w - e) - ⟪w - e, e⟫_ℝ • e = w - ⟪e, w⟫_ℝ • e := by
-      have hc' : ⟪w - e, e⟫_ℝ = ⟪e, w - e⟫_ℝ := real_inner_comm _ _
-      rw [hc', inner_sub_right, hee]
-      module
-    rw [← heq]
-    exact (norm_sub_inner_smul_le (w - e) he.le).trans hωδ.le
-  exact ⟨hp, hperp⟩
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem knapp_phase {e z : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < δ)
     (hz : z ∈ ball (0 : E) 1) {ω : sphere (0 : E) 1} (hω : ω ∈ knappCap e δ) :
     |2 * Real.pi *
       ⟪((1 / 16 : ℝ) / δ ^ 2) • (ℝ ∙ e)ᗮ.normalDilation δ z, (ω : E) - e⟫_ℝ| < 1 := by
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
   have hω1 : ‖(ω : E)‖ = 1 := by simp
-  have hωδ : ‖(ω : E) - e‖ < δ := hω
+  have hωδ : ‖(ω : E) - e‖ < δ := mem_knappCap.1 hω
   set w : E := (ω : E)
   set u := ⟪e, z⟫_ℝ
   set v := z - u • e
@@ -301,7 +237,8 @@ private theorem knapp_phase {e z : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < �
     have hc' : ⟪z, e⟫_ℝ = ⟪e, z⟫_ℝ := real_inner_comm _ _
     rw [hc'] at h
     exact h.trans hz1.le
-  obtain ⟨hp, hperp⟩ := knapp_cap_components he (w := w) hω1 hωδ
+  have hp := abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le he hω1 hωδ.le
+  have hperp := norm_sub_real_inner_smul_le_of_norm_sub_le he hωδ.le
   have hdecomp := knapp_phase_decompose he c δ z w
   have h1 : |(c * u) * (⟪e, w⟫_ℝ - 1)| ≤ c * (δ ^ 2 / 2) := by
     rw [abs_mul, abs_mul, abs_of_pos hc]
@@ -325,103 +262,67 @@ private theorem knapp_phase {e z : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < �
       ≤ 2 * Real.pi * (3 / 32) := mul_le_mul_of_nonneg_left hbound (by positivity)
     _ < 1 := by linarith [Real.pi_lt_four]
 
-private theorem measure_div_two_le_norm_sphereFourierExtension
-    {S : Set (sphere (0 : E) 1)} (hS : MeasurableSet S) {e x : E}
-    (hphase : ∀ ω ∈ S, |2 * Real.pi * ⟪x, (ω : E) - e⟫_ℝ| ≤ 1) :
-    ((volume : Measure E).toSphere S).toReal / 2 ≤
-      ‖sphereFourierExtension (S.indicator fun _ ↦ (1 : ℂ)) x‖ := by
-  set σ := (volume : Measure E).toSphere
-  have hfin : σ S ≠ ∞ := measure_ne_top _ _
-  have hint : (fun ω : sphere (0 : E) 1 ↦
-      Complex.exp ((2 * Real.pi * ⟪x, (ω : E)⟫_ℝ : ℝ) * Complex.I) *
-        S.indicator (fun _ ↦ (1 : ℂ)) ω) =
-      S.indicator fun ω : sphere (0 : E) 1 ↦
-        Complex.exp ((2 * Real.pi * ⟪x, (ω : E)⟫_ℝ : ℝ) * Complex.I) := by
-    ext ω
-    by_cases hω : ω ∈ S <;> simp [hω]
-  rw [sphereFourierExtension_def, hint, integral_indicator hS]
-  set u : ℂ := Complex.exp (((-(2 * Real.pi * ⟪x, e⟫_ℝ) : ℝ) : ℂ) * Complex.I)
-  set F := fun ω : sphere (0 : E) 1 ↦
-    Complex.exp ((2 * Real.pi * ⟪x, (ω : E)⟫_ℝ : ℝ) * Complex.I)
-  have hG : IntegrableOn F S σ :=
-    IntegrableOn.of_bound hfin.lt_top (by dsimp [F]; fun_prop) 1
-      (ae_of_all _ fun ω ↦ (Complex.norm_exp_ofReal_mul_I _).le)
-  have hcos : IntegrableOn
-      (fun ω : sphere (0 : E) 1 ↦ Real.cos (2 * Real.pi * ⟪x, (ω : E) - e⟫_ℝ)) S σ :=
-    IntegrableOn.of_bound hfin.lt_top (by fun_prop) 1
-      (ae_of_all _ fun ω ↦ by simpa using Real.abs_cos_le_one _)
-  have hre : ∀ ω : sphere (0 : E) 1,
-      (u * F ω).re = Real.cos (2 * Real.pi * ⟪x, (ω : E) - e⟫_ℝ) := by
-    intro ω
-    dsimp only [u, F]
-    rw [← Complex.exp_add, ← add_mul, ← Complex.ofReal_add, Complex.exp_ofReal_mul_I_re,
-      inner_sub_right]
-    ring_nf
-  have hcos_ge : ∀ ω ∈ S, (1 / 2 : ℝ) ≤ Real.cos (2 * Real.pi * ⟪x, (ω : E) - e⟫_ℝ) := by
-    intro ω hω
-    have h := sq_le_sq' (abs_le.1 (hphase ω hω)).1 (abs_le.1 (hphase ω hω)).2
-    linarith [Real.one_sub_sq_div_two_le_cos (x := 2 * Real.pi * ⟪x, (ω : E) - e⟫_ℝ)]
-  calc (σ S).toReal / 2 = σ.real S • (1 / 2 : ℝ) := by
-        rw [measureReal_def, smul_eq_mul]
-        ring
-    _ ≤ ∫ ω in S, Real.cos (2 * Real.pi * ⟪x, (ω : E) - e⟫_ℝ) ∂σ :=
-        setIntegral_ge_of_const_le hS hfin hcos_ge hcos
-    _ = (u * ∫ ω in S, F ω ∂σ).re := by
-        rw [← integral_const_mul, ← RCLike.re_to_complex, ← integral_re (hG.const_mul u)]
-        simp_rw [RCLike.re_to_complex, hre]
-    _ ≤ ‖u * ∫ ω in S, F ω ∂σ‖ := Complex.re_le_norm _
-    _ = ‖∫ ω in S, F ω ∂σ‖ := by rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-
 /-! ### The Lp estimates -/
 
-private theorem knapp_eLpNorm_le {q : ℝ} (hq : 0 < q) {C : ℝ≥0}
-    (h : ∀ g : sphere (0 : E) 1 → ℂ,
-      MemLp g 2 (volume : Measure E).toSphere →
-      eLpNorm (sphereFourierExtension g) (ENNReal.ofReal q) volume ≤
-        C * eLpNorm g 2 (volume : Measure E).toSphere)
+private theorem knapp_eLpNorm_le {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (h : ∀ g : E → ℂ,
+      MemLp g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) →
+      eLpNorm (fourierExtension
+        ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) g) q volume ≤
+        C * eLpNorm g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)))
     {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hδ : 0 < δ) :
     ((volume : Measure E).toSphere (knappCap e δ)).toReal / 2 *
         ((((1 / 16 : ℝ) / δ ^ 2) ^ Module.finrank ℝ E *
-          δ ^ (Module.finrank ℝ E - 1) * (volume (ball (0 : E) 1)).toReal) ^ (1 / q)) ≤
-      C * ((volume : Measure E).toSphere (knappCap e δ)).toReal ^ (1 / 2 : ℝ) := by
-  set S := knappCap e δ
-  set σ := (volume : Measure E).toSphere
+          δ ^ (Module.finrank ℝ E - 1) * (volume (ball (0 : E) 1)).toReal) ^ (1 / q.toReal)) ≤
+      C.toReal * ((volume : Measure E).toSphere (knappCap e δ)).toReal ^ (1 / 2 : ℝ) := by
+  have hemb : MeasurableEmbedding ((↑) : sphere (0 : E) 1 → E) :=
+    isClosed_sphere.isClosedEmbedding_subtypeVal.measurableEmbedding
+  set S : Set E := (↑) '' knappCap e δ
+  set σ := (volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)
   set Q := knappTube e δ
-  set m := (σ S).toReal
+  set m := ((volume : Measure E).toSphere (knappCap e δ)).toReal
   set T := ((1 / 16 : ℝ) / δ ^ 2) ^ Module.finrank ℝ E *
     δ ^ (Module.finrank ℝ E - 1) * (volume (ball (0 : E) 1)).toReal
-  have hS : MeasurableSet S := measurableSet_knappCap e δ
+  have hS : MeasurableSet S := hemb.measurableSet_image.2 (measurableSet_knappCap e δ)
+  have hσS : σ S = (volume : Measure E).toSphere (knappCap e δ) := by
+    rw [hemb.map_apply, hemb.injective.preimage_image]
+  have hfin : σ S ≠ ∞ := by rw [hσS]; exact measure_ne_top _ _
+  have hreal : σ.real S = m := by rw [measureReal_def, hσS]
   have hT : 0 < T := by
     have : 0 < (volume (ball (0 : E) 1)).toReal :=
       ENNReal.toReal_pos (measure_ball_pos _ _ zero_lt_one).ne' measure_ball_lt_top.ne
     dsimp [T]
     positivity
   have hQ : volume Q = ENNReal.ofReal T := volume_knappTube he hδ
-  have hq0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.2 hq).ne'
   have hmem : MemLp (S.indicator fun _ ↦ (1 : ℂ)) 2 σ :=
-    memLp_indicator_const 2 hS.nullMeasurableSet _ (Or.inr (measure_ne_top _ _))
+    memLp_indicator_const 2 hS.nullMeasurableSet _ (Or.inr hfin)
   have hnorm : eLpNorm (S.indicator fun _ ↦ (1 : ℂ)) 2 σ =
       ENNReal.ofReal (m ^ (1 / 2 : ℝ)) := by
     rw [eLpNorm_indicator_const hS.nullMeasurableSet (by norm_num) (by norm_num), eNorm_one,
-      one_mul, ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num),
+      one_mul, hσS, ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num),
       ENNReal.ofReal_toReal (measure_ne_top _ _)]
     norm_num
-  have hlower : ENNReal.ofReal (m / 2) * volume Q ^ (1 / (ENNReal.ofReal q).toReal) ≤
-      eLpNorm (sphereFourierExtension (S.indicator fun _ ↦ (1 : ℂ)))
-        (ENNReal.ofReal q) volume := by
-    refine mul_rpow_le_eLpNorm_of_ae_le hq0 (isOpen_knappTube e hδ).measurableSet
+  have hlower : ENNReal.ofReal (m / 2) * volume Q ^ (1 / q.toReal) ≤
+      eLpNorm (fourierExtension σ (S.indicator fun _ ↦ (1 : ℂ))) q volume := by
+    refine mul_rpow_le_eLpNorm_of_ae_le hq (isOpen_knappTube e hδ).measurableSet
       (by rw [hQ]; exact (ENNReal.ofReal_pos.2 hT).ne') (ae_of_all _ fun x hx ↦ ?_)
     rw [← ofReal_norm]
+    rw [knappTube, Set.mem_smul_set] at hx
     obtain ⟨_, ⟨z, hz, rfl⟩, rfl⟩ := hx
-    exact ENNReal.ofReal_le_ofReal (measure_div_two_le_norm_sphereFourierExtension hS
-      fun ω hω ↦ (knapp_phase he hδ hz hω).le)
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [← hreal]
+    refine measureReal_div_two_le_norm_fourierExtension_indicator σ hS hfin
+      (φ₀ := 2 * Real.pi * ⟪((1 / 16 : ℝ) / δ ^ 2) • (ℝ ∙ e)ᗮ.normalDilation δ z, e⟫_ℝ) ?_
+    rintro _ ⟨ω, hω, rfl⟩
+    rw [← mul_sub, ← inner_sub_right]
+    have := knapp_phase he hδ hz hω
+    linarith [Real.pi_gt_three]
   have hall := hlower.trans (h _ hmem)
-  rw [hnorm, hQ, ENNReal.toReal_ofReal hq.le,
-    ENNReal.ofReal_rpow_of_nonneg hT.le (by positivity),
+  rw [hnorm, hQ, ENNReal.ofReal_rpow_of_nonneg hT.le (by positivity),
     ← ENNReal.ofReal_mul (by positivity)] at hall
-  have hrhs : (C : ℝ≥0∞) * ENNReal.ofReal (m ^ (1 / 2 : ℝ)) =
-      ENNReal.ofReal (C * m ^ (1 / 2 : ℝ)) := by
-    rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  have hrhs : C * ENNReal.ofReal (m ^ (1 / 2 : ℝ)) =
+      ENNReal.ofReal (C.toReal * m ^ (1 / 2 : ℝ)) := by
+    rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hC]
   rw [hrhs] at hall
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hall
 
@@ -496,26 +397,36 @@ private theorem knapp_combine {d : ℕ} (hd : 1 ≤ d) {δ q V m C : ℝ}
     _ ≤ C := hcancel
 
 /-- **The Knapp example for the sphere.** In dimension `d ≥ 2`, if the Fourier extension from the
-unit sphere maps `L²` of the sphere boundedly into `L^q(E)`, for some `q > 0`, then
-`q ≥ 2 (d + 1) / (d - 1)`. -/
-theorem sphere_extension_exponent_necessary (hd : 2 ≤ Module.finrank ℝ E)
-    {q : ℝ} (hq : 0 < q) {C : ℝ≥0}
-    (h : ∀ g : sphere (0 : E) 1 → ℂ,
-      MemLp g 2 (volume : Measure E).toSphere →
-      eLpNorm (sphereFourierExtension g) (ENNReal.ofReal q) volume ≤
-        C * eLpNorm g 2 (volume : Measure E).toSphere) :
-    2 * ((Module.finrank ℝ E : ℝ) + 1) / ((Module.finrank ℝ E : ℝ) - 1) ≤ q := by
+unit sphere maps `L²` of the sphere boundedly into `L^q(E)`, for some `q ≠ 0` in `ℝ≥0∞`, then
+`q ≥ 2 (d + 1) / (d - 1)`. Here the sphere is equipped with its surface measure pushed forward
+to `E`. -/
+theorem ofReal_two_mul_finrank_add_one_div_le_of_eLpNorm_fourierExtension_le
+    (hd : 2 ≤ Module.finrank ℝ E) {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (h : ∀ g : E → ℂ,
+      MemLp g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) →
+      eLpNorm (fourierExtension
+        ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)) g) q volume ≤
+        C * eLpNorm g 2 ((volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E))) :
+    ENNReal.ofReal
+      (2 * ((Module.finrank ℝ E : ℝ) + 1) / ((Module.finrank ℝ E : ℝ) - 1)) ≤ q := by
+  rcases eq_or_ne q ∞ with rfl | hqt
+  · exact le_top
+  rw [ENNReal.ofReal_le_iff_le_toReal hqt]
+  have hp : 0 < q.toReal := ENNReal.toReal_pos hq hqt
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (M := E) (by omega)
   obtain ⟨e, he⟩ := exists_norm_eq (E := E) (c := 1) zero_le_one
   have hV : 0 < (volume (ball (0 : E) 1)).toReal :=
     ENNReal.toReal_pos (measure_ball_pos _ _ zero_lt_one).ne' measure_ball_lt_top.ne
-  have hγ : 0 ≤ ((Module.finrank ℝ E : ℝ) - 1) / 2 - ((Module.finrank ℝ E : ℝ) + 1) / q :=
+  have hγ : 0 ≤ ((Module.finrank ℝ E : ℝ) - 1) / 2 -
+      ((Module.finrank ℝ E : ℝ) + 1) / q.toReal :=
     Real.nonneg_of_forall_rpow_le fun δ hδ hδ1 ↦
-      knapp_combine (by omega) hδ hV (le_toSphere_knappCap he hδ hδ1)
-        (knapp_eLpNorm_le hq h he hδ)
+      knapp_combine (C := C.toReal) (by omega) hδ hV (le_toSphere_knappCap he hδ hδ1)
+        (knapp_eLpNorm_le hq hC h he hδ)
+  set p := q.toReal
   have hd' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
-  have h1 : ((Module.finrank ℝ E : ℝ) + 1) / q ≤ ((Module.finrank ℝ E : ℝ) - 1) / 2 := by linarith
-  rw [div_le_div_iff₀ hq (by norm_num)] at h1
+  have h1 : ((Module.finrank ℝ E : ℝ) + 1) / p ≤ ((Module.finrank ℝ E : ℝ) - 1) / 2 := by
+    linarith
+  rw [div_le_div_iff₀ hp (by norm_num)] at h1
   rw [div_le_iff₀ (by linarith)]
   linarith
 
