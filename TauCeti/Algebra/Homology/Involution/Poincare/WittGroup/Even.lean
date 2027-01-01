@@ -27,8 +27,9 @@ metabolic form is even.
 **Dimension `-2`.** Ranicki defines his symmetric L-group in dimension `-2` with coefficients in `J`
 as the short even L-group in dimension `0` for the sign twist `-J`. For the identity involution of
 an invertible module over a Prüfer domain, for instance of a field or of `ℤ`, this is the Witt group
-of alternating forms, and it vanishes. Over a field of characteristic two, for instance `𝔽₂`, the sign makes no difference,
-and the short even L-group in dimension `0` for the identity involution vanishes as well.
+of alternating forms, and it vanishes. Over a field of characteristic two, for instance `𝔽₂`, the
+sign makes no difference, and the short even L-group in dimension `0` for the identity involution
+vanishes as well.
 
 ## Main definitions
 
