@@ -388,6 +388,7 @@ theorem isQuotientMap_toIdeleClass : Topology.IsQuotientMap (toIdeleClass R K) :
       (infinitePlacesFiniteContinuousMulEquiv R K K[T;T⁻¹]).symm.toHomeomorph.isQuotientMap
 
 /-- The idele class of an adelic point of `𝔾ₘ` is trivial exactly when the point is rational. -/
+@[simp]
 theorem toIdeleClass_eq_one_iff
     {p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints R K K[T;T⁻¹]} :
     toIdeleClass R K p = 1 ↔ p ∈ rationalSubgroupOfInfinitePlacesFinite R K K[T;T⁻¹] := by

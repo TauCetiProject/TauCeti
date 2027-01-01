@@ -71,6 +71,17 @@ section Group
 variable {A : Type*} [Group A] [TopologicalSpace A] [SeparatelyContinuousMul A] {f : A → ℂ}
   {ℓ : A → ℝ}
 
+/-- The functions in the span of the right translates of a continuous function are continuous. -/
+private theorem continuous_of_mem_span_rightRegular (hc : Continuous f) {g : A → ℂ}
+    (hg : g ∈ Submodule.span ℂ (Set.range fun y ↦ Representation.rightRegular ℂ A ℂ y f)) :
+    Continuous g := by
+  have hle : Submodule.span ℂ (Set.range fun y ↦ Representation.rightRegular ℂ A ℂ y f) ≤
+      LinearMap.range (FunLike.coeLinearMap ℂ C(A, ℂ)) :=
+    Submodule.span_le.2 <| Set.range_subset_iff.2 fun y ↦
+      ⟨⟨fun x ↦ f (x * y), hc.comp (continuous_mul_const y)⟩, by ext; simp⟩
+  obtain ⟨w, rfl⟩ := hle hg
+  exact w.continuous
+
 /-- A continuous function with trivial generalized central character for a subgroup `Z` is invariant
 under right translation by every element of `Z` whose powers stay in a compact set. -/
 theorem HasGeneralizedCentralCharacter.apply_mul_eq_of_isCompact
@@ -236,6 +247,43 @@ section CommGroup
 
 variable {A : Type*} [CommGroup A] [TopologicalSpace A] {ℓ : A → ℝ}
 
+/-- If a nonzero continuous function on a commutative group has a generalized central character `χ`
+for the whole group, and its translates span a finite-dimensional space, then `χ` is continuous. -/
+private theorem HasGeneralizedCentralCharacter.exists_continuousMonoidHom_eq
+    [SeparatelyContinuousMul A] {f : A → ℂ} {χ : (⊤ : Subgroup A) →* ℂˣ}
+    (hf : HasGeneralizedCentralCharacter ⊤ χ f) (hc : Continuous f)
+    (hfin : (Representation.rightRegular ℂ A ℂ).IsGFinite f) (h0 : f ≠ 0) :
+    ∃ η : A →ₜ* ℂˣ, χ = (η : A →* ℂˣ).comp (⊤ : Subgroup A).subtype := by
+  let ρ := Representation.rightRegular ℂ A ℂ
+  let W := ρ.cyclicSubrepresentation f
+  have : FiniteDimensional ℂ W.toSubmodule := hfin.finiteDimensional_cyclicSubrepresentation
+  have : Nontrivial W.toSubmodule :=
+    ⟨⟨f, ρ.mem_cyclicSubrepresentation_self f⟩, 0, fun h ↦ h0 (congrArg Subtype.val h)⟩
+  -- The translates of `f` have a joint eigenvector `v`, whose character `η` must be `χ`.
+  obtain ⟨η, ⟨v, hvW⟩, hv0, hv⟩ :=
+    exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed W.toRepresentation
+      fun x y _ ↦ (Commute.all x y).map _
+  have hv0 : v ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
+  have hv (y x : A) : v (x * y) = η y * v x := by
+    simpa [ρ] using congrFun (congrArg Subtype.val (hv y)) x
+  have hvS : v ∈ Submodule.span ℂ (Set.range fun y ↦ ρ y f) := by
+    rwa [ρ.toSubmodule_cyclicSubrepresentation] at hvW
+  have hvχ : HasGeneralizedCentralCharacter ⊤ χ v := by
+    refine mem_generalizedCentralCharacterSubmodule.1 <|
+      Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦ ?_) hvS
+    rw [SetLike.mem_coe, mem_generalizedCentralCharacterSubmodule]
+    convert hf.rightTranslate (fun z _ ↦ Subgroup.mem_center_iff.2 fun g ↦ mul_comm g z) y using 1
+    ext x
+    simp [ρ]
+  have hχ : χ = η.comp (⊤ : Subgroup A).subtype := hvχ.character_unique_of_nonzero
+    (hasCentralCharacter_iff.2 fun z g ↦ hv z g).hasGeneralizedCentralCharacter hv0
+  have hvc : Continuous v := continuous_of_mem_span_rightRegular hc hvS
+  have hv1 : v 1 ≠ 0 := fun h ↦ hv0 (funext fun y ↦ by simpa [h] using hv y 1)
+  have hη : Continuous η := Units.isEmbedding_val₀.continuous_iff.2 <|
+    (hvc.div_const (v 1)).congr fun y ↦ by
+      rw [div_eq_iff hv1, Function.comp_apply, ← hv, one_mul]
+  exact ⟨⟨η, hη⟩, hχ⟩
+
 /-- Let `f` be a continuous function with a generalized central character for the whole commutative
 group `A`, whose translates span a finite-dimensional space. Then `f` is the product of a continuous
 character and a polynomial in `ℓ`. -/
@@ -247,50 +295,18 @@ private theorem HasGeneralizedCentralCharacter.mem_range_exponentialPolynomial
     f ∈ LinearMap.range (exponentialPolynomial ℓ) := by
   by_cases h0 : f = 0
   · exact h0 ▸ zero_mem _
-  let ρ := Representation.rightRegular ℂ A ℂ
-  let W := ρ.cyclicSubrepresentation f
-  have hle (p : Submodule ℂ (A → ℂ)) (hp : ∀ y, ρ y f ∈ p) : W.toSubmodule ≤ p := by
-    rw [ρ.toSubmodule_cyclicSubrepresentation]
-    exact Submodule.span_le.2 (Set.range_subset_iff.2 hp)
-  have : FiniteDimensional ℂ W.toSubmodule := hfin.finiteDimensional_cyclicSubrepresentation
-  have : Nontrivial W.toSubmodule :=
-    ⟨⟨f, ρ.mem_cyclicSubrepresentation_self f⟩, 0, fun h ↦ h0 (congrArg Subtype.val h)⟩
-  -- The translates of `f` have a joint eigenvector `v`, whose character `η` must be `χ`.
-  obtain ⟨η, ⟨v, hvW⟩, hv0, hv⟩ :=
-    exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed W.toRepresentation
-      fun x y _ ↦ (Commute.all x y).map _
-  have hv0 : v ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
-  have hv (y x : A) : v (x * y) = η y * v x := by
-    simpa [ρ] using congrFun (congrArg Subtype.val (hv y)) x
-  have hvχ : HasGeneralizedCentralCharacter ⊤ χ v :=
-    mem_generalizedCentralCharacterSubmodule.1 <| hle _ (fun y ↦ by
-      have h := hf.rightTranslate (fun z _ ↦ Subgroup.mem_center_iff.2 fun g ↦ mul_comm g z) y
-      rw [mem_generalizedCentralCharacterSubmodule]
-      convert h using 1
-      ext x
-      simp [ρ]) hvW
-  have hχ : χ = η.comp (⊤ : Subgroup A).subtype := hvχ.character_unique_of_nonzero
-    (hasCentralCharacter_iff.2 fun z g ↦ hv z g).hasGeneralizedCentralCharacter hv0
-  have hvc : Continuous v := by
-    obtain ⟨w, rfl⟩ := hle (LinearMap.range (FunLike.coeLinearMap ℂ C(A, ℂ))) (fun y ↦
-      ⟨⟨fun x ↦ f (x * y), hc.comp (continuous_mul_const y)⟩, by ext; simp [ρ]⟩) hvW
-    exact w.continuous
-  have hv1 : v 1 ≠ 0 := fun h ↦ hv0 (funext fun y ↦ by simpa [h] using hv y 1)
-  have hη : Continuous η := Units.isEmbedding_val₀.continuous_iff.2 <|
-    (hvc.div_const (v 1)).congr fun y ↦ by
-      rw [div_eq_iff hv1, Function.comp_apply, ← hv, one_mul]
+  obtain ⟨η, rfl⟩ := hf.exists_continuousMonoidHom_eq hc hfin h0
   -- Divide by `η`.
-  let η' : A →ₜ* ℂˣ := ⟨η, hη⟩
-  have hη' (a : A) : η' a = η a := rfl
-  have hg := hf.mul (hasCentralCharacter_val ⊤ η⁻¹).hasGeneralizedCentralCharacter
-  rw [show χ * η⁻¹.comp (⊤ : Subgroup A).subtype = 1 by rw [hχ]; ext; simp] at hg
+  have hg := hf.mul (hasCentralCharacter_val ⊤ (η : A →* ℂˣ)⁻¹).hasGeneralizedCentralCharacter
+  rw [show (η : A →* ℂˣ).comp (⊤ : Subgroup A).subtype *
+    (η : A →* ℂˣ)⁻¹.comp (⊤ : Subgroup A).subtype = 1 by ext; simp] at hg
   obtain ⟨P, hP⟩ := hg.exists_eq_eval
-    (hc.mul (Units.continuous_val.comp hη.inv)) hℓ hq hK
-  refine ⟨.single η' P, funext fun a ↦ ?_⟩
+    (hc.mul (Units.continuous_val.comp η.continuous.inv)) hℓ hq hK
+  refine ⟨.single η P, funext fun a ↦ ?_⟩
   have ha := hP a
   rw [Pi.mul_apply, inv_apply, Units.val_inv_eq_inv_val, ← div_eq_mul_inv,
-    div_eq_iff (η a).ne_zero, mul_comm] at ha
-  simp only [ha, exponentialPolynomial_single, hη']
+    div_eq_iff (Units.ne_zero _), mul_comm] at ha
+  simp only [ha, exponentialPolynomial_single, MonoidHom.coe_ofClass]
 
 /-- **Translation-finite functions are exponential polynomials.** Let `A` be a commutative
 topological group and `ℓ` an additive character of `A` with values in `ℝ` that is a quotient map
@@ -307,15 +323,12 @@ theorem mem_range_exponentialPolynomial_iff [SeparatelyContinuousMul A]
   obtain ⟨F, hF, hs⟩ := exists_finsupp_hasGeneralizedCentralCharacter
     (hfin.comp (⊤ : Subgroup A).subtype)
   refine hs ▸ sum_mem fun χ _ ↦ ?_
-  have hle : Submodule.span ℂ (Set.range fun z : (⊤ : Subgroup A) ↦
-      Representation.rightRegular ℂ A ℂ z f) ≤ LinearMap.range (FunLike.coeLinearMap ℂ C(A, ℂ)) ⊓
-        (Representation.rightRegular ℂ A ℂ).gFiniteSubmodule := by
-    refine Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦ ⟨?_, ?_⟩)
-    · exact ⟨⟨_, hc.comp (continuous_mul_const (y : A))⟩, by ext; simp⟩
-    · exact (Representation.mem_gFiniteSubmodule _).2 (hfin.apply _)
-  obtain ⟨⟨g, hg⟩, h⟩ := hle (hF χ).2
-  exact (hF χ).1.mem_range_exponentialPolynomial hℓ hq hK (hg ▸ g.continuous)
-    ((Representation.mem_gFiniteSubmodule _).1 h)
+  have hmem := Submodule.span_mono (Set.range_comp_subset_range (⊤ : Subgroup A).subtype
+    fun y ↦ Representation.rightRegular ℂ A ℂ y f) (hF χ).2
+  exact (hF χ).1.mem_range_exponentialPolynomial hℓ hq hK
+    (continuous_of_mem_span_rightRegular hc hmem) <| (Representation.mem_gFiniteSubmodule _).1 <|
+      Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦
+        (Representation.mem_gFiniteSubmodule _).2 (hfin.apply y)) hmem
 
 end CommGroup
 
