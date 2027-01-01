@@ -14,7 +14,8 @@ public import Mathlib.CategoryTheory.NatIso
 If the values of a group-valued functor `G` are identified with a family of groups, objectwise
 homomorphisms from another functor to this family give a natural transformation to `G` when the two
 functors have the same action on corresponding elements. Objectwise multiplicative equivalences
-give a natural isomorphism.
+give a natural isomorphism. The values of a natural transformation do not change when the groups are
+regarded as monoids.
 -/
 
 public section
@@ -24,6 +25,15 @@ open CategoryTheory
 universe v
 
 namespace TauCeti.GrpCat
+
+/-- Forgetting inverses, a natural transformation of group-valued functors has the same values. -/
+theorem whiskerRight_forget₂_app_apply {C : Type*} [Category* C] {F G : C ⥤ GrpCat.{v}}
+    (α : F ⟶ G) (X : C) (x : F.obj X) :
+    (Functor.whiskerRight α (forget₂ GrpCat MonCat)).app X x = α.app X x := by
+  rw [Functor.whiskerRight_app]
+  -- Here `x` is also a point of the underlying monoid of `F.obj X`, which has the same points by
+  -- definition.
+  exact GrpCat.forget₂_map (α.app X) x
 
 /-- A family of homomorphisms from the groups `F X` to groups `P X` that are identified with the
 groups `G X` gives a natural transformation `F ⟶ G`, if each arrow preserves the matching of
