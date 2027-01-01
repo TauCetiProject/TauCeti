@@ -12,7 +12,6 @@ public import TauCeti.Logic.Equiv.Sigma
 import Mathlib.Data.Fintype.Option
 import Mathlib.Basic.Finite.Sum
 import Mathlib.SetTheory.Cardinal.NatCard
-import Mathlib.Logic.Equiv.Option
 
 /-!
 # Attaching and deleting a common root of a tree
@@ -27,8 +26,6 @@ deleting one of its vertices.
   joined to a chosen vertex of each member.
 * `SimpleGraph.attachRootCongr`: rooted isomorphisms of the members give an isomorphism of the
   graphs with a common root attached.
-* `SimpleGraph.deleteVertexEquiv`: the vertices of a graph are a deleted vertex together with
-  the vertices of the components left after deleting it.
 
 ## Main results
 
@@ -338,36 +335,6 @@ theorem exists_equiv_components_of_attachRoot_iso (hH : H.IsTree)
   -- The chosen root of each member is joined to the common root.
   rw [fiberIso_apply, ← hφ]
   exact φ.map_rel_iff.2 ((attachRoot_adj_none_some G r _).2 rfl)
-
-/-- The vertices of a graph consist of a vertex x together with the vertices of the connected
-components left after deleting x. -/
-noncomputable def deleteVertexEquiv (H : SimpleGraph U) (x : U) :
-    Option (Σ c : (H.induce ({x}ᶜ : Set U)).ConnectedComponent, c) ≃ U :=
-  letI := Classical.decEq U
-  (Equiv.optionCongr (H.induce ({x}ᶜ : Set U)).verticesEquivSigmaConnectedComponent.symm).trans
-    (Equiv.optionSubtypeNe x)
-
-/-- The vertex equivalence sends none to the deleted vertex. -/
-@[simp]
-theorem deleteVertexEquiv_none (H : SimpleGraph U) (x : U) :
-    deleteVertexEquiv H x none = x := by
-  classical
-  unfold deleteVertexEquiv
-  exact Equiv.optionSubtypeNe_none x
-
-/-- The vertex equivalence sends a vertex of a remaining component to itself. -/
-@[simp]
-theorem deleteVertexEquiv_some (H : SimpleGraph U) (x : U)
-    (c : (H.induce ({x}ᶜ : Set U)).ConnectedComponent) (v : c) :
-    deleteVertexEquiv H x (some ⟨c, v⟩) = v.val.val := by
-  classical
-  unfold deleteVertexEquiv
-  refine (Equiv.optionSubtypeNe_some x
-    ((H.induce ({x}ᶜ : Set U)).verticesEquivSigmaConnectedComponent.symm ⟨c, v⟩)).trans ?_
-  simp only [verticesEquivSigmaConnectedComponent_symm_apply]
-  exact congrArg Subtype.val
-    (Equiv.sigmaFiberEquiv_apply (H.induce ({x}ᶜ : Set U)).connectedComponentMk
-      ⟨c, ⟨v.val, (ConnectedComponent.mem_supp_iff c v.val).1 v.property⟩⟩)
 
 /-- Every tree is isomorphic, preserving the root, to the graph obtained by attaching a common
 root to the components left after deleting any one of its vertices. -/

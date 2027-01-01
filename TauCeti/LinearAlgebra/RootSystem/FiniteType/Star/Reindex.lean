@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.Classification
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.Components
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.UniqueBranch
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.TypeA
-import TauCeti.Combinatorics.SimpleGraph.Acyclic.CommonRoot
+import TauCeti.Logic.Equiv.Sigma
 
 /-!
 # Reindexing a simply-laced branch diagram onto a star
