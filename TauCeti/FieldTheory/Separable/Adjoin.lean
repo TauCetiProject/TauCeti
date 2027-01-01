@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Etale.Basic
 import TauCeti.FieldTheory.Separable.AlgHom
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Etale.AdjoinRoot
@@ -20,6 +21,15 @@ adjoining separable elements to subfields of a division algebra without requirin
 algebra to be commutative. The ambient algebra may have zero divisors: two commuting separable
 elements `x` and `y` generate a quotient of the étale algebra `K[x] ⊗ K[y]`, so their sum and
 product are separable.
+
+## Main results
+
+* `IsSeparable.etale_adjoin_singleton`: a separable element of a commutative algebra generates an
+  étale subalgebra.
+* `Set.Pairwise.isSeparable_adjoin_iff`: a pairwise commuting set generates a separable subalgebra
+  if and only if its elements are separable.
+* `IsSeparable.add_of_commute`, `IsSeparable.mul_of_commute`: the sum and the product of two
+  commuting separable elements are separable.
 -/
 
 public section
@@ -29,20 +39,20 @@ open Algebra
 open scoped TensorProduct
 
 /-- In a commutative algebra over a field, a separable element generates an étale subalgebra. -/
-private theorem etale_adjoin_singleton {K C : Type*} [Field K] [CommRing C] [Algebra K C] {x : C}
-    (hx : IsSeparable K x) : Etale K (adjoin K {x}) :=
+theorem IsSeparable.etale_adjoin_singleton {K C : Type*} [Field K] [CommRing C] [Algebra K C]
+    {x : C} (hx : IsSeparable K x) : Etale K (adjoin K {x}) :=
   -- It is `K[X] / (p)` for the minimal polynomial `p`, which is separable.
   have := (minpoly.monic hx.isIntegral).etale_adjoinRoot_iff.2 hx
   .of_equiv (AdjoinRoot.algEquivAdjoinSingleton (minpoly.aeval K x) fun _ ↦ minpoly.dvd K x)
 
-/-- In a commutative algebra over a field, possibly with zero divisors, sums and products of
-separable elements are separable. -/
+/-- The commutative case of `IsSeparable.add_of_commute` and `IsSeparable.mul_of_commute`, which are
+deduced from it through `Set.Pairwise.isSeparable_adjoin_iff`. -/
 private theorem isSeparable_add_and_mul {K C : Type*} [Field K] [CommRing C] [Algebra K C] {x y : C}
     (hx : IsSeparable K x) (hy : IsSeparable K y) :
     IsSeparable K (x + y) ∧ IsSeparable K (x * y) := by
   -- Both are in the image of the étale algebra `K[x] ⊗ K[y]`.
-  have := etale_adjoin_singleton hx
-  have := etale_adjoin_singleton hy
+  have := hx.etale_adjoin_singleton
+  have := hy.etale_adjoin_singleton
   have : Etale K (adjoin K {x} ⊗[K] adjoin K {y}) := .comp K (adjoin K {x}) _
   have := FormallyUnramified.isSeparable' K (adjoin K {x} ⊗[K] adjoin K {y})
   let φ := TensorProduct.productMap (adjoin K {x}).val (adjoin K {y}).val
@@ -75,3 +85,25 @@ theorem Set.Pairwise.isSeparable_adjoin_iff {K A : Type*} [Field K] [Ring A] [Al
   have hS : ((↑) : adjoin K s → A) ⁻¹' s ⊆ S := fun x hx ↦
     (isSeparable_map_iff (adjoin K s).val Subtype.val_injective).mp (hsep x hx)
   exact ⟨fun x ↦ adjoin_le hS (adjoin_adjoin_coe_preimage.ge mem_top)⟩
+
+namespace IsSeparable
+
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A] {x y : A}
+
+/-- The sum of two commuting separable elements of an algebra over a field is separable. The algebra
+may have zero divisors. -/
+theorem add_of_commute (hx : IsSeparable K x) (hy : IsSeparable K y) (h : Commute x y) :
+    IsSeparable K (x + y) :=
+  have := (Set.pairwise_pair.2 fun _ ↦ ⟨h, h.symm⟩).isSeparable_adjoin_iff.2 (by simp [hx, hy])
+  Subalgebra.isSeparable_iff.1 this _ <|
+    add_mem (subset_adjoin (.inl rfl)) (subset_adjoin (.inr rfl))
+
+/-- The product of two commuting separable elements of an algebra over a field is separable. The
+algebra may have zero divisors. -/
+theorem mul_of_commute (hx : IsSeparable K x) (hy : IsSeparable K y) (h : Commute x y) :
+    IsSeparable K (x * y) :=
+  have := (Set.pairwise_pair.2 fun _ ↦ ⟨h, h.symm⟩).isSeparable_adjoin_iff.2 (by simp [hx, hy])
+  Subalgebra.isSeparable_iff.1 this _ <|
+    mul_mem (subset_adjoin (.inl rfl)) (subset_adjoin (.inr rfl))
+
+end IsSeparable
