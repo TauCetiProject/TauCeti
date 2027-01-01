@@ -80,6 +80,8 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   under the twist by a character with `conj (χ g) * χ g = 1`.
 * `Representation.IsInvariantSesqForm.apply_left`: the adjoint of `ρ g` for an invariant
   sesquilinear form is `ρ g⁻¹`.
+* `Representation.IsInvariantSesqForm.dual_apply`: the dual representation acts on the covectors
+  `H x` of an invariant sesquilinear form through `ρ`.
 * `Representation.IsInvariantSesqForm.apply_asAlgebraHom_left`: a group-algebra element `a` with
   `a(g⁻¹) = conj (a(g))` is self-adjoint for an invariant sesquilinear form.
 * `Representation.IsInvariantSesqForm.surjective_of_apply_self_ne_zero`: **a definite invariant
@@ -308,6 +310,14 @@ variable {R G V : Type*} [CommSemiring R] [StarRing R] [Group G] [AddCommMonoid 
 theorem IsInvariantSesqForm.apply_left (hH : IsInvariantSesqForm ρ H) (g : G) (x y : V) :
     H (ρ g x) y = H x (ρ g⁻¹ y) := by
   rw [← hH.apply g x (ρ g⁻¹ y), self_inv_apply]
+
+/-- For an invariant sesquilinear form `H`, the dual representation acts on the covector `H x`
+through `ρ`: `ρ.dual g (H x) = H (ρ g x)`. -/
+theorem IsInvariantSesqForm.dual_apply (hH : IsInvariantSesqForm ρ H) (g : G) (x : V) :
+    ρ.dual g (H x) = H (ρ g x) :=
+  LinearMap.ext fun y ↦ by
+    rw [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
+      ← hH.apply_left]
 
 /-- **A nonzero invariant sesquilinear form on an irreducible representation is nondegenerate**: its
 left and right radicals are subrepresentations. The bilinear case is
