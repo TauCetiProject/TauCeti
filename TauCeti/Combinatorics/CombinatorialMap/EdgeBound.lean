@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 import TauCeti.Combinatorics.CombinatorialMap.Connectivity
-import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Component
+import TauCeti.Combinatorics.CombinatorialMap.ContractEdge
 import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
@@ -197,19 +197,14 @@ private theorem IsPlanar.ncard_add_le {n : ℕ} : ∀ {D : Type*} {M : Combinato
   -- An edge outside `A` with two different ends, one of which is not an end of an edge in `A`, can
   -- be contracted.
   by_cases hcon : ∃ r ∉ A, M.vertexOf r ≠ M.vertexOf (M.α r) ∧ M.vertexOf r ∉ M.vertexOf '' A
-  · -- Contracting an edge is deleting it in the dual.
-    obtain ⟨r, hr, hv, hrA⟩ := hcon
-    have hsub' : A ⊆ {r, M.dual.α r}ᶜ := by simpa using hA.subset_compl_pair hr
-    have := (hAne.mono hsub').to_subtype
-    have hf : M.dual.faceOf r ≠ M.dual.faceOf (M.dual.α r) := by simpa using hv
-    refine hA.ncard_add_le_of_subset (N := (M.dual.deleteEdge r).dual) hsub' (by simp)
-      (fun d d' hd hd' ↦ ?_)
-      (ih _ (hlt _ _) rfl <|
-        (isPlanar_dual_iff _).2 (((isPlanar_dual_iff M).2 hM).deleteEdge hf)) h3
+  · obtain ⟨r, hr, hv, hrA⟩ := hcon
+    have hsub := hA.subset_compl_pair hr
+    have := (hAne.mono hsub).to_subtype
+    refine hA.ncard_add_le_of_subset (N := M.contractEdge r) hsub (by simp)
+      (fun d d' hd hd' ↦ ?_) (ih _ (hlt _ _) rfl (hM.contractEdge hv)) h3
     have h₁ : M.vertexOf d ≠ M.vertexOf r := fun h ↦ hrA ⟨d, hd, h⟩
     have h₂ : M.vertexOf d' ≠ M.vertexOf r := fun h ↦ hrA ⟨d', hd', h⟩
-    rw [vertexOf_dual_eq_iff, faceOf_deleteEdge_eq_iff hf]
-    simp only [faceOf_dual_eq_iff, dual_α]
+    rw [vertexOf_contractEdge_eq_iff hv]
     grind
   -- If there are no such edges, then the edges outside `A` are bridges.
   push Not at hdel hcon

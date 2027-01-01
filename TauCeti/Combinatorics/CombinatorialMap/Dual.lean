@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
+public import TauCeti.Combinatorics.CombinatorialMap.Component
 public import TauCeti.Combinatorics.PermutationTriple.BranchPoints
 public import TauCeti.Combinatorics.PermutationTriple.Mirror
 import TauCeti.GroupTheory.Perm.Basic
@@ -33,6 +33,8 @@ genus and planarity. A rooted map and its dual have the same root, since they ha
 * `TauCeti.CombinatorialMap.vertexCount_dual`, `TauCeti.CombinatorialMap.faceCount_dual`,
   `TauCeti.CombinatorialMap.vertexDegree_dual`, `TauCeti.CombinatorialMap.faceDegree_dual`:
   duality exchanges the numbers and the degrees of the vertices and the faces.
+* `TauCeti.CombinatorialMap.componentOf_dual_eq_iff`: a map and its dual have the same connected
+  components.
 * `TauCeti.CombinatorialMap.isConnected_dual_iff`,
   `TauCeti.CombinatorialMap.card_connectedComponent_dual`,
   `TauCeti.CombinatorialMap.eulerChar_dual`, `TauCeti.CombinatorialMap.genus_dual`,
@@ -199,6 +201,13 @@ theorem cartographicGroup_dual : M.dual.cartographicGroup = M.cartographicGroup 
 @[simp]
 theorem isConnected_dual_iff : M.dual.IsConnected ↔ M.IsConnected := by
   rw [isConnected_iff, isConnected_iff, cartographicGroup_dual]
+
+/-- Two darts lie in the same component of the dual iff they lie in the same component of the
+map. -/
+@[simp]
+theorem componentOf_dual_eq_iff {d d' : D} :
+    M.dual.componentOf d = M.dual.componentOf d' ↔ M.componentOf d = M.componentOf d' := by
+  rw [componentOf_eq_componentOf_iff, componentOf_eq_componentOf_iff, cartographicGroup_dual]
 
 /-- Duality preserves the number of connected components. -/
 @[simp]
