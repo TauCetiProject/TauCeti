@@ -40,6 +40,10 @@ functions also show that it is smooth.
 ## Main definitions
 
 * `TauCeti.MultivectorField.multiderivation`: the multiderivation `(fᵢ) ↦ P(df₁, …, dfₖ)`.
+* `AlternatingMap.DependsOnMVFDeriv`: the alternating maps of `C^∞(M)` whose value at each point
+  only depends on the differentials of their arguments there.
+* `AlternatingMap.toMultivectorFieldOfDependsOnMVFDeriv`: the multivector field of such an
+  alternating map; this needs no boundaryless hypothesis.
 * `AlternatingMap.toMultivectorField`: the multivector field of an alternating multiderivation.
 * `TauCeti.MultivectorField.multiderivationEquiv`: the `C^∞(M)`-linear equivalence between
   `k`-vector fields and alternating multiderivations of degree `k`.
@@ -52,12 +56,17 @@ functions also show that it is smooth.
   multiderivation `D` takes the differentials of `f₁, …, fₖ` at `x` to `D(f₁, …, fₖ)(x)`.
 * `TauCeti.MultivectorField.multiderivation_injective`: a multivector field is determined by its
   multiderivation.
+* `TauCeti.MultivectorField.curryLeft_multiderivation`: fixing the first argument `f` of the
+  multiderivation of `P` gives the multiderivation of the interior product of `P` with `df`.
+* `AlternatingMap.dependsOnMVFDeriv_of_curryLeft`: the values of an alternating map in at least two
+  arguments only depend on the differentials of the arguments when this holds for all the maps
+  obtained by fixing its first argument.
 
 ## Implementation notes
 
 The proofs adapt existing Tau Ceti proofs for sections and vector fields.
 
-* The tensoriality `TauCeti.MultivectorField.apply_eq_of_mvfderiv_eq` follows
+* The proof of `TauCeti.MultivectorField.apply_eq_of_mvfderiv_eq` follows
   `ContMDiffSection.alternatingMap_apply_eq_of_forall_apply_eq`: both change the arguments one at a
   time (`Function.apply_eq_apply_of_forall_update_eq_update`). That proof uses `C^∞(M)`-linearity
   in each argument; here each step is a derivation, which differentiates along the vector field of
@@ -127,14 +136,141 @@ theorem multiderivation_smul (u : C^∞⟮I, M; ℝ⟯) (P : MultivectorField I 
   ext f x
   simp
 
-/-! ### Tensoriality of multiderivations -/
+@[simp]
+theorem multiderivation_const_smul (c : ℝ) (P : MultivectorField I M k) :
+    (c • P).multiderivation = c • P.multiderivation := by
+  ext f x
+  simp
 
-section Tensoriality
+@[simp]
+theorem multiderivation_neg (P : MultivectorField I M k) :
+    (-P).multiderivation = -P.multiderivation := by
+  ext f x
+  simp
+
+@[simp]
+theorem multiderivation_sub (P Q : MultivectorField I M k) :
+    (P - Q).multiderivation = P.multiderivation - Q.multiderivation := by
+  ext f x
+  simp
+
+/-- Transporting a multivector field to an equal degree precomposes its multiderivation with the
+cast of indices. -/
+theorem multiderivation_cast {l : ℕ} (h : k = l) (P : MultivectorField I M k)
+    (f : Fin l → C^∞⟮I, M; ℝ⟯) :
+    (LinearEquiv.cast (R := ℝ) (M := MultivectorField I M) h P).multiderivation f =
+      P.multiderivation (f ∘ Fin.cast h) := by
+  subst h
+  simp
+
+/-- On the differentials of smooth functions, a multivector field evaluates as its
+multiderivation. -/
+theorem evalAlternating_mvfderivDerivation (P : MultivectorField I M k)
+    (f : Fin k → C^∞⟮I, M; ℝ⟯) :
+    P.evalAlternating (fun i ↦ mvfderivDerivation I M (f i)) = P.multiderivation f := by
+  ext x
+  simp [ContMDiffSection.evalAlternating_apply]
+
+/-- The multiderivation of a degree-zero multivector field is its function. -/
+theorem multiderivation_eq_degreeZeroEquiv (P : MultivectorField I M 0) (f : Fin 0 → C^∞⟮I, M; ℝ⟯) :
+    P.multiderivation f = degreeZeroEquiv I M P := by
+  ext x
+  simp [Subsingleton.elim (fun i ↦ mvfderiv I (f i) x) ![]]
+
+/-- The multiderivation of a degree-one multivector field `P` differentiates along its vector
+field. -/
+theorem multiderivation_one_apply [FiniteDimensional ℝ E] (P : MultivectorField I M 1)
+    (g : C^∞⟮I, M; ℝ⟯) (x : M) :
+    P.multiderivation ![g] x = mvfderiv I g x (degreeOneEquiv I M P x) := by
+  rw [apply_degreeOneEquiv_apply, multiderivation_apply]
+  congr 1
+  funext i
+  rw [Matrix.cons_val_fin_one, Matrix.cons_val_fin_one]
+
+/-- Fixing the first argument `f` of the multiderivation of `P` gives the multiderivation of the
+interior product of `P` with `df`. -/
+theorem curryLeft_multiderivation (P : MultivectorField I M (k + 1)) (f : C^∞⟮I, M; ℝ⟯) :
+    P.multiderivation.curryLeft f = multiderivation (P.interior (mvfderivDerivation I M f)) := by
+  simp only [multiderivation, AlternatingMap.curryLeft_compLinearMap,
+    AlternatingMap.curryLeft_restrictScalars, ContMDiffSection.evalAlternating_interior,
+    Derivation.coeFn_coe]
+
+/-! ### Alternating maps depending on the differentials of their arguments -/
+
+/-- The value of the alternating map `D` of `C^∞(M)` at each point only depends on the differentials
+of its arguments there. -/
+def _root_.AlternatingMap.DependsOnMVFDeriv (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯) : Prop :=
+  ∀ ⦃f f' : Fin k → C^∞⟮I, M; ℝ⟯⦄ ⦃x : M⦄,
+    (∀ i, mvfderiv I (f i) x = mvfderiv I (f' i) x) → D f x = D f' x
+
+omit [IsManifold I ∞ M] in
+theorem _root_.AlternatingMap.dependsOnMVFDeriv_iff {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯} :
+    D.DependsOnMVFDeriv ↔ ∀ ⦃f f' : Fin k → C^∞⟮I, M; ℝ⟯⦄ ⦃x : M⦄,
+      (∀ i, mvfderiv I (f i) x = mvfderiv I (f' i) x) → D f x = D f' x :=
+  Iff.rfl
+
+omit [IsManifold I ∞ M] in
+theorem _root_.AlternatingMap.DependsOnMVFDeriv.zero :
+    (0 : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯).DependsOnMVFDeriv := fun _ _ _ _ ↦ rfl
+
+/-- The values of the multiderivation of a multivector field only depend on the differentials of its
+arguments. -/
+theorem dependsOnMVFDeriv_multiderivation (P : MultivectorField I M k) :
+    P.multiderivation.DependsOnMVFDeriv := fun f f' x h ↦ by
+  simp only [multiderivation_apply]
+  exact congrArg (P x) (funext h)
+
+omit [IsManifold I ∞ M] in
+theorem _root_.AlternatingMap.DependsOnMVFDeriv.add
+    {D D' : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : D.DependsOnMVFDeriv) (hD' : D'.DependsOnMVFDeriv) :
+    (D + D').DependsOnMVFDeriv := fun _ _ _ h ↦ by
+  simp only [_root_.add_apply, ContMDiffMap.coe_add, Pi.add_apply, hD h, hD' h]
+
+omit [IsManifold I ∞ M] in
+theorem _root_.AlternatingMap.DependsOnMVFDeriv.smul {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : D.DependsOnMVFDeriv) (c : ℝ) : (c • D).DependsOnMVFDeriv := fun _ _ _ h ↦ by
+  simp only [_root_.smul_apply, ContMDiffMap.coe_smul, Pi.smul_apply, hD h]
+
+omit [IsManifold I ∞ M] in
+theorem _root_.AlternatingMap.DependsOnMVFDeriv.neg {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : D.DependsOnMVFDeriv) : (-D).DependsOnMVFDeriv := fun _ _ _ h ↦ by
+  simp only [_root_.neg_apply, ContMDiffMap.coe_neg, Pi.neg_apply, hD h]
+
+omit [IsManifold I ∞ M] in
+/-- The values of an alternating map in at least two arguments only depend on the differentials of
+its arguments when this holds after fixing its first argument: the first argument is moved to the
+second slot by alternation. -/
+theorem _root_.AlternatingMap.dependsOnMVFDeriv_of_curryLeft {m : ℕ}
+    {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin (m + 2)]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : ∀ a, (D.curryLeft a).DependsOnMVFDeriv) : D.DependsOnMVFDeriv := by
+  -- Tuples with the same first entry.
+  have key {f f' : Fin (m + 2) → C^∞⟮I, M; ℝ⟯} {x : M} (h0 : f 0 = f' 0)
+      (h : ∀ i, mvfderiv I (f i) x = mvfderiv I (f' i) x) : D f x = D f' x := by
+    rw [← Matrix.cons_head_tail f, ← Matrix.cons_head_tail f',
+      ← AlternatingMap.curryLeft_apply_apply,
+      ← AlternatingMap.curryLeft_apply_apply, Matrix.vecHead, Matrix.vecHead, h0]
+    exact hD _ fun i ↦ h i.succ
+  intro f f' x h
+  let g := Matrix.vecCons (f 0) (Matrix.vecTail f')
+  have hg : ∀ i, mvfderiv I (g i) x = mvfderiv I (f' i) x :=
+    Fin.cases (h 0) (fun _ ↦ rfl)
+  have hs (v : Fin (m + 2) → C^∞⟮I, M; ℝ⟯) : D v = -D (v ∘ Equiv.swap 0 1) := by
+    rw [D.map_swap v Fin.zero_ne_one', neg_neg]
+  rw [key (f := f) (f' := g) (Matrix.cons_val_zero _ _).symm fun i ↦ (h i).trans (hg i).symm,
+    hs g, hs f']
+  simp only [ContMDiffMap.coe_neg, Pi.neg_apply, neg_inj]
+  exact key (by simp [g, Matrix.vecTail]) fun i ↦ hg (Equiv.swap 0 1 i)
+
+/-! ### Multiderivations depend on the differentials of their arguments -/
+
+section ApplyEqOfMVFDerivEq
 
 variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
 
-/-- **Multiderivations are tensorial.** The value at `x` of an alternating multiderivation of
-`C^∞(M)` only depends on the differentials of its arguments at `x`. -/
+/-- **Multiderivations depend on the differentials of their arguments.** The value at `x` of an
+alternating multiderivation of `C^∞(M)` only depends on the differentials of its arguments at
+`x`. -/
 theorem apply_eq_of_mvfderiv_eq {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
     (hD : D ∈ Der[k]) {f f' : Fin k → C^∞⟮I, M; ℝ⟯} {x : M}
     (h : ∀ i, mvfderiv I (f i) x = mvfderiv I (f' i) x) : D f x = D f' x := by
@@ -144,7 +280,7 @@ theorem apply_eq_of_mvfderiv_eq {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ]
   rw [← AlternatingMap.derivationAt_apply D hD, ← AlternatingMap.derivationAt_apply D hD,
     ← Derivation.mvfderiv_vectorField, ← Derivation.mvfderiv_vectorField, h j]
 
-end Tensoriality
+end ApplyEqOfMVFDerivEq
 
 /-! ### The multivector field of a multiderivation -/
 
@@ -194,18 +330,25 @@ private theorem fibreMap_apply (x : M) (α : Fin k → TangentSpace I x →L[ℝ
     LinearMap.compAlternatingMap_apply, AlgHom.toLinearMap_apply, ContMDiffMap.evalAlgHom_apply,
     ContinuousLinearMap.coe_coe, SmoothBumpFunction.bumpCovectorCLM_apply, Function.comp_def]
 
-private theorem fibreMap_apply_mvfderiv (hD : D ∈ Der[k]) (f : Fin k → C^∞⟮I, M; ℝ⟯) (x : M) :
+omit [BoundarylessManifold I M] in
+private theorem fibreMap_apply_mvfderiv
+    (hD : D.DependsOnMVFDeriv) (f : Fin k → C^∞⟮I, M; ℝ⟯) (x : M) :
     fibreMap D x (fun i ↦ mvfderiv I (f i) x) = D f x := by
   rw [fibreMap_apply]
-  refine apply_eq_of_mvfderiv_eq hD fun i ↦ ?_
+  refine hD fun i ↦ ?_
   rw [SmoothBumpFunction.mvfderiv_bumpCovector,
     CotangentBundle.continuousLinearMapAt_trivializationAt_self]
 
-/-- The multivector field of an alternating multiderivation `D` of `C^∞(M)`: at each point `x` it
-takes the differentials of `f₁, …, fₖ` to `D(f₁, …, fₖ)(x)`
-(`AlternatingMap.toMultivectorField_apply_mvfderiv`). -/
-def _root_.AlternatingMap.toMultivectorField (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯)
-    (hD : D ∈ Der[k]) : MultivectorField I M k where
+omit [BoundarylessManifold I M] in
+/-- The multivector field of an alternating map `D` of `C^∞(M)` whose values only depend on the
+differentials of its arguments (`AlternatingMap.DependsOnMVFDeriv`): at each point `x` it takes the
+differentials of `f₁, …, fₖ` to `D(f₁, …, fₖ)(x)`
+(`AlternatingMap.toMultivectorFieldOfDependsOnMVFDeriv_apply_mvfderiv`). On a boundaryless manifold
+every multiderivation has this property, and `AlternatingMap.toMultivectorField` applies. -/
+def _root_.AlternatingMap.toMultivectorFieldOfDependsOnMVFDeriv
+    (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯)
+    (hD : D.DependsOnMVFDeriv) :
+    MultivectorField I M k where
   toFun := fibreMap D
   contMDiff_toFun x₀ := by
     rw [contMDiffAt_continuousAlternatingMap_bundle]
@@ -222,13 +365,39 @@ def _root_.AlternatingMap.toMultivectorField (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin 
     simp [ContinuousAlternatingMap.inCoordinates, Function.comp_def, hw,
       fibreMap_apply_mvfderiv hD]
 
+omit [BoundarylessManifold I M] in
+/-- The multivector field of an alternating map `D` whose values only depend on the differentials of
+its arguments takes the differentials of `f₁, …, fₖ` at `x` to `D(f₁, …, fₖ)(x)`. -/
+@[simp]
+theorem _root_.AlternatingMap.toMultivectorFieldOfDependsOnMVFDeriv_apply_mvfderiv
+    (hD : D.DependsOnMVFDeriv) (f : Fin k → C^∞⟮I, M; ℝ⟯) (x : M) :
+    D.toMultivectorFieldOfDependsOnMVFDeriv hD x (fun i ↦ mvfderiv I (f i) x) = D f x :=
+  fibreMap_apply_mvfderiv hD f x
+
+omit [BoundarylessManifold I M] in
+/-- The multiderivation of the multivector field of an alternating map `D` whose values only depend
+on the differentials of its arguments is `D`. -/
+@[simp]
+theorem multiderivation_toMultivectorFieldOfDependsOnMVFDeriv
+    (hD : D.DependsOnMVFDeriv) :
+    (D.toMultivectorFieldOfDependsOnMVFDeriv hD).multiderivation = D := by
+  ext f x
+  simp
+
+/-- The multivector field of an alternating multiderivation `D` of `C^∞(M)`: at each point `x` it
+takes the differentials of `f₁, …, fₖ` to `D(f₁, …, fₖ)(x)`
+(`AlternatingMap.toMultivectorField_apply_mvfderiv`). -/
+def _root_.AlternatingMap.toMultivectorField (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯)
+    (hD : D ∈ Der[k]) : MultivectorField I M k :=
+  D.toMultivectorFieldOfDependsOnMVFDeriv fun _ _ _ h ↦ apply_eq_of_mvfderiv_eq hD h
+
 /-- The multivector field of a multiderivation `D` takes the differentials of `f₁, …, fₖ` at `x`
 to `D(f₁, …, fₖ)(x)`. -/
 @[simp]
 theorem _root_.AlternatingMap.toMultivectorField_apply_mvfderiv (hD : D ∈ Der[k])
     (f : Fin k → C^∞⟮I, M; ℝ⟯) (x : M) :
     D.toMultivectorField hD x (fun i ↦ mvfderiv I (f i) x) = D f x :=
-  fibreMap_apply_mvfderiv hD f x
+  fibreMap_apply_mvfderiv (fun _ _ _ h ↦ apply_eq_of_mvfderiv_eq hD h) f x
 
 @[simp]
 theorem multiderivation_toMultivectorField (hD : D ∈ Der[k]) :
@@ -245,6 +414,28 @@ theorem multiderivation_injective :
   eq_of_evalAlternating_mvfderivDerivation_eq fun f ↦ by
     ext x
     simpa using congr($h f x)
+
+omit [BoundarylessManifold I M] in
+/-- A multivector field is recovered from its multiderivation, also on a manifold with boundary. -/
+@[simp]
+theorem _root_.AlternatingMap.toMultivectorFieldOfDependsOnMVFDeriv_multiderivation
+    (P : MultivectorField I M k) :
+    P.multiderivation.toMultivectorFieldOfDependsOnMVFDeriv
+      (dependsOnMVFDeriv_multiderivation P) = P :=
+  multiderivation_injective (by simp)
+
+omit [BoundarylessManifold I M] in
+/-- A degree-one multivector field whose multiderivation differentiates along a vector field `V`
+corresponds to `V`. -/
+theorem degreeOneEquiv_eq_of_multiderivation (R : MultivectorField I M 1)
+    (V : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+    (h : ∀ g x, R.multiderivation ![g] x = mvfderiv I g x (V x)) : degreeOneEquiv I M R = V := by
+  have hR : R = (degreeOneEquiv I M).symm V := multiderivation_injective <| by
+    ext f x
+    rw [show f = ![f 0] from funext fun i ↦ by rw [Matrix.cons_val_fin_one, Subsingleton.elim i 0],
+      h, multiderivation_one_apply,
+      LinearEquiv.apply_symm_apply]
+  rw [hR, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem _root_.AlternatingMap.toMultivectorField_multiderivation (P : MultivectorField I M k) :
