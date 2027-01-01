@@ -9,6 +9,8 @@ module
 -- `IsMulCommutative` and `Module.finrank`, all occur in the statements below.
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+-- `Algebra.IsIntegral` occurs in the statement about units.
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 -- Non-public: used only inside the proofs. `Algebra.isMulCommutative_adjoin` comes with the lattice
 -- import above; `Subalgebra.eq_of_le_of_finrank_le` turns an inclusion of subalgebras of equal
 -- dimension into an equality, and `Submodule.finrank_le` bounds the dimension of a subalgebra by
@@ -17,6 +19,12 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- `Subalgebra.isMulCommutative_bot` supplies the commutative subalgebra `⊥` that starts the search
 -- for one of maximal dimension.
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+-- `Algebra.span_setOf_isUnit_eq_top`: an integral algebra over an infinite field is spanned by its
+-- units.
+import TauCeti.Algebra.Algebra.Spectrum
+-- `AlgHom.exists_units_apply_eq_of_isUnit`: units lift along homomorphisms from an integral
+-- algebra.
+import TauCeti.RingTheory.IntegralClosure.UnitLifting
 
 /-!
 # Commutative subalgebras of maximal dimension
@@ -26,10 +34,15 @@ bounded by `finrank K A`, so among the commutative subalgebras there is one of l
 and such a subalgebra is its own centralizer: an element commuting with all of it generates,
 together with it, a commutative subalgebra, which maximal dimension forces to be it again.
 
-Neither statement needs anything of `A` beyond finite-dimensionality. They become interesting in a
-division algebra, where a commutative subalgebra of maximal dimension is a maximal subfield
+Neither of these two statements needs anything of `A` beyond finite-dimensionality. They become
+interesting in a division algebra, where a commutative subalgebra of maximal dimension is a maximal
+subfield
 (`TauCeti.Algebra.exists_subalgebra_isField_isSeparable_finrank_eq_deg` in
 `TauCeti/Algebra/CentralSimple/MaximalSubfield/Separable.lean`).
+
+If `K` is infinite, then the units of an integral subalgebra which is its own centralizer are a
+maximal commutative subgroup of the units, because they span the subalgebra. This fails over finite
+fields: the units of `𝔽₂ × 𝔽₂`, embedded as the diagonal matrices in `M₂(𝔽₂)`, are trivial.
 
 ## Main results
 
@@ -44,6 +57,8 @@ division algebra, where a commutative subalgebra of maximal dimension is a maxim
 * `Subalgebra.centralizer_eq_self_of_forall_finrank_le`: a commutative subalgebra of maximal
   dimension among the commutative subalgebras containing it, in particular one of maximal
   dimension, is its own centralizer.
+* `Subgroup.eq_range_unitsMap_of_centralizer_le`: over an infinite field, the units of an integral
+  subalgebra which is its own centralizer are a maximal commutative subgroup of the units.
 
 ## Implementation notes
 
@@ -138,5 +153,33 @@ theorem centralizer_eq_self_of_forall_finrank_le (L : Subalgebra K A) [IsMulComm
     fun _ hy ↦ (mem_centralizer_iff K).2 fun _ hz ↦ setLike_mul_comm hz hy
 
 end Subalgebra
+
+/-- **The units of a self-centralizing commutative subalgebra are a maximal commutative group of
+units.** Let `B` be an integral algebra over an infinite field, and let the range of the
+homomorphism `f : B → A` be its own centralizer. A commutative subgroup of the units of `A` which
+contains the image of the units of `B` is equal to it. -/
+theorem Subgroup.eq_range_unitsMap_of_centralizer_le {K A B : Type*} [Field K] [Infinite K]
+    [Ring A] [Algebra K A] [Ring B] [Algebra K B] [Algebra.IsIntegral K B] {f : B →ₐ[K] A}
+    (hc : Subalgebra.centralizer K (Set.range f) ≤ f.range)
+    (P : Subgroup Aˣ) [IsMulCommutative P] (hP : (Units.map (f : B →* A)).range ≤ P) :
+    P = (Units.map (f : B →* A)).range := by
+  refine le_antisymm (fun p hp ↦ ?_) hP
+  -- An element of `P` commutes with the units of `B`, which span `B`.
+  have hmem {q : Aˣ} (hq : q ∈ P) : ∃ b, f b = q := by
+    refine hc ?_
+    rintro _ ⟨b, rfl⟩
+    suffices h : Commute (f b) q from h.eq
+    have hb : b ∈ Submodule.span K {b : B | IsUnit b} :=
+      Algebra.span_setOf_isUnit_eq_top K B ▸ Submodule.mem_top
+    induction hb using Submodule.span_induction with
+    | mem b hb =>
+      simpa [commute_iff_eq] using congrArg Units.val (setLike_mul_comm (hP ⟨hb.unit, rfl⟩) hq)
+    | zero => simp
+    | add b b' _ _ h h' => rw [map_add]; exact h.add_left h'
+    | smul c b _ h => rw [map_smul]; exact h.smul_left c
+  obtain ⟨b, hb⟩ := hmem hp
+  obtain ⟨u, hu⟩ :=
+    f.exists_units_apply_eq_of_isUnit (Algebra.IsIntegral.isIntegral b) (hb ▸ p.isUnit)
+  exact ⟨u, Units.ext (hu.trans hb)⟩
 
 end

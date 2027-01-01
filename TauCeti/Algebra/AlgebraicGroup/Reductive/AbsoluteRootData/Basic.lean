@@ -456,6 +456,12 @@ theorem coe_basedGaloisAction_apply (σ : Field.absoluteGaloisGroup k) :
     (D.basedGaloisAction σ : D.rootDatum.Aut) = D.galoisAction σ :=
   (rfl)
 
+/-- The Galois action with values in the based automorphisms is trivial exactly when the Galois
+action on the root datum is. -/
+@[simp]
+theorem basedGaloisAction_eq_one_iff : D.basedGaloisAction = 1 ↔ D.galoisAction = 1 := by
+  simp [MonoidHom.ext_iff, Subtype.ext_iff]
+
 /-- The based action of `σ` is the based part of its action on the root datum of the torus. The
 instance argument is `TauCeti.AbsoluteRootData.finite_index`. -/
 theorem galoisAction_apply [Finite ι] (σ : Field.absoluteGaloisGroup k) :
