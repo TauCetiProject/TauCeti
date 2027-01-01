@@ -36,3 +36,15 @@ theorem pi {ι : Type*} {C : ι → Type*} [∀ i, Category* (C i)] {X : ∀ i, 
   unique_from Y := ⟨⟨⟨fun i ↦ (hX i).from_ (Y i)⟩, fun _ ↦ funext fun i ↦ (hX i).eq_of_tgt _ _⟩⟩
 
 end CategoryTheory.Limits.IsZero
+
+namespace CategoryTheory.Pi
+
+open Limits ZeroObject
+
+variable {ι : Type*} {C : ι → Type*} [∀ i, Category* (C i)]
+
+/-- Products of categories with zero objects have a zero object, even for an empty product. -/
+instance hasZeroObject [∀ i, HasZeroObject (C i)] : HasZeroObject (∀ i, C i) :=
+  (IsZero.pi (C := C) (X := fun _ ↦ 0) fun i ↦ isZero_zero (C i)).hasZeroObject
+
+end CategoryTheory.Pi
