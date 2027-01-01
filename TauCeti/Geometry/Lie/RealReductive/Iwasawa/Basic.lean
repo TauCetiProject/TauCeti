@@ -224,33 +224,17 @@ theorem lieRing_isNilpotent_𝔫 : LieRing.IsNilpotent D.𝔫 :=
   LieSubalgebra.lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero
     D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
 
-/-- A regular `H₀ ∈ 𝔞` acts surjectively on `𝔫`: every element of `𝔫` is a bracket `⁅H₀, Y⁆` with
-`Y ∈ 𝔫`. -/
-theorem exists_forall_mem_𝔫_exists_lie_eq :
-    ∃ H₀ ∈ D.𝔞, ∀ Y ∈ D.𝔫, ∃ Y' ∈ D.𝔫, ⁅H₀, Y'⁆ = Y := by
-  have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  obtain ⟨H₀, hH₀, -⟩ := D.exists_regular
-  have hker := D.cartan.isReductiveCartanInvolution_differential.ker_ad_eq_restrictedRootSpace_zero
-    D.isMaximalAbelianInP.le_cartanP (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) hH₀
-  let T := (LieAlgebra.ad ℝ _ (H₀ : LeftInvariantDerivation I G)).restrict
-    (p := D.𝔫.toSubmodule) (q := D.𝔫.toSubmodule) fun Y hY ↦ D.lie_mem_of_mem _ H₀.property Y hY
-  have hT : Function.Injective T := by
-    refine (injective_iff_map_eq_zero T).2 fun Y hY ↦ Subtype.ext ?_
-    have hY' : (Y : LeftInvariantDerivation I G) ∈ D.𝔞.restrictedRootSpace 0 :=
-      hker ▸ LinearMap.mem_ker.2 (congrArg Subtype.val hY)
-    exact Submodule.disjoint_def.1 D.disjoint_restrictedRootSpace_zero_𝔫 _ hY' Y.property
-  refine ⟨H₀, H₀.property, fun Y hY ↦ ?_⟩
-  obtain ⟨Y', h⟩ := LinearMap.injective_iff_surjective.1 hT ⟨Y, hY⟩
-  exact ⟨Y', Y'.property, congrArg Subtype.val h⟩
-
 /-- **`𝔞` is orthogonal to `𝔫`** for every invariant bilinear form on `𝔤`. -/
 theorem apply_eq_zero_of_mem_𝔞_of_mem_𝔫 {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
     (hB : B.lieInvariant (LeftInvariantDerivation I G)) {X Y : LeftInvariantDerivation I G}
     (hX : X ∈ D.𝔞) (hY : Y ∈ D.𝔫) : B X Y = 0 := by
-  obtain ⟨H₀, hH₀, h⟩ := D.exists_forall_mem_𝔫_exists_lie_eq
-  obtain ⟨Y', -, rfl⟩ := h Y hY
-  rw [← neg_eq_zero, ← hB, D.lie_eq_zero hH₀ hX, map_zero, LinearMap.zero_apply]
+  have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  -- `Y` is a bracket with a regular element of `𝔞`, which commutes with `X`.
+  obtain ⟨H₀, hH₀, -⟩ := D.exists_regular
+  obtain ⟨Y', -, rfl⟩ := LieSubalgebra.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero
+    D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫 hH₀ hY
+  rw [← neg_eq_zero, ← hB, D.lie_eq_zero H₀.property hX, map_zero, LinearMap.zero_apply]
 
 /-! ### Positive restricted roots -/
 

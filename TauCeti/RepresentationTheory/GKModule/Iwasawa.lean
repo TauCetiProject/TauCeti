@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
-public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Basic
-public import TauCeti.Geometry.Lie.Tangent.LieEquiv
+public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Complexification
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 import TauCeti.Algebra.Lie.LowerCentralSeries
@@ -26,16 +24,12 @@ finite-dimensional quotient. By the theorem of Casselman and Osborne, `V` is fin
 the complexified Lie algebra of `𝔫`. This applies to every Harish-Chandra module on which `K`
 commutes with `Z(𝔤)`.
 
-Consequently the quotients `V ⧸ 𝔫ᵏ V` are finite-dimensional; the first of them is the space of
+Consequently the quotients `V ⧸ 𝔫ᵏ V` are finite-dimensional; the one for `k = 1` is the space of
 `𝔫`-coinvariants, the Jacquet quotient of `V` along the minimal parabolic subgroup.
 
 The generators of `V` lie in a finite-dimensional `K`-stable subspace `W`, which compatibility makes
 stable under `𝔨`, so the theorem reduces to
 `TauCeti.UniversalEnvelopingAlgebra.exists_finset_lieSpan_eq_top_of_forall_ι_mem_radical`.
-
-## Main definitions
-
-* `TauCeti.Lie.IwasawaData.𝔫ℂ`: the complexification of `𝔫`, in `ℂ ⊗ Lie G`.
 
 ## Main results
 
@@ -68,12 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 local notation "𝔤ℂ" => ℂ ⊗[ℝ] GroupLieAlgebra I G
 local notation "Z" => Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra ℂ 𝔤ℂ)
-
-/-- The complexification of the Lie algebra `𝔫` of Iwasawa data, as a Lie subalgebra of
-`ℂ ⊗ Lie G`, where `Lie G` is the tangent space at the identity. -/
-noncomputable abbrev TauCeti.Lie.IwasawaData.𝔫ℂ (D : IwasawaData I G) : LieSubalgebra ℂ 𝔤ℂ :=
-  (D.𝔫.map (leftInvariantDerivationLieEquivGroupLieAlgebra
-    BoundarylessManifold.isInteriorPoint).toLieHom).baseChange ℂ
 
 namespace TauCeti.GKModule
 
@@ -109,8 +97,7 @@ theorem IsCompatible.exists_finset_lieSpan_𝔫ℂ_eq_top
     (V := W.toSubmodule) (Module.Finite.iff_fg.1 hW) ?_
     (top_le_iff.1 (hs ▸ LieSubmodule.lieSpan_mono hsW))
   · rintro _ ⟨Y, hY | hY, rfl⟩
-    · exact .inl (LieSubalgebra.tmul_mem_baseChange 1
-        ((LieSubalgebra.mem_map _ _ _).2 ⟨Y, hY, rfl⟩))
+    · exact .inl (D.tmul_mem_𝔫ℂ 1 hY)
     · exact .inr ⟨Y, hY, rfl⟩
   · -- `W` is stable under the Lie algebra of `K`, whose action is the derivative of that of `K`.
     rintro _ ⟨Y, hY, rfl⟩ v hv
@@ -128,15 +115,6 @@ theorem IsCompatible.exists_finset_lieSpan_𝔫ℂ_eq_top
     rw [LieAlgebra.includeRight_apply ℝ _ ℂ (e Y)] at h1
     exact (congrArg (fun ξ ↦ f ⁅ξ, v⁆) h1).symm.trans h.symm
 
--- Stated apart from the next theorem, whose finiteness hypothesis on the centre slows down the
--- search for the instance `Module.Finite ℂ D.𝔫ℂ`.
-private theorem finiteDimensional_quotient_of_exists_finset_lieSpan_eq_top
-    (h : ∃ s : Finset V, LieSubmodule.lieSpan ℂ D.𝔫ℂ (s : Set V) = ⊤) (k : ℕ) :
-    FiniteDimensional ℂ (V ⧸ LieModule.lowerCentralSeries ℂ D.𝔫ℂ V k) := by
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : Module.Finite ℂ D.𝔫ℂ := inferInstanceAs (Module.Finite ℂ D.𝔫ℂ.toSubmodule)
-  exact LieModule.finite_quotient_lowerCentralSeries h k
-
 /-- **Finiteness of the `𝔫`-adic quotients.** Let `V` be a compatible `(𝔤, K)`-module of a real
 reductive group, finitely generated over `𝔤`, whose annihilator in the centre `Z(𝔤)` has finite
 codimension. Then `V ⧸ 𝔫ᵏ V` is finite-dimensional for every `k`. For `k = 1` it is the space of
@@ -147,8 +125,7 @@ theorem IsCompatible.finiteDimensional_quotient_lowerCentralSeries_𝔫ℂ
     (hfg : ∃ s : Finset V, LieSubmodule.lieSpan ℂ 𝔤ℂ (s : Set V) = ⊤)
     [FiniteDimensional ℂ (Z ⧸ RingHom.ker (centralAction ℂ 𝔤ℂ V : Z →+* Module.End ℂ V))] (k : ℕ) :
     FiniteDimensional ℂ (V ⧸ LieModule.lowerCentralSeries ℂ D.𝔫ℂ V k) :=
-  finiteDimensional_quotient_of_exists_finset_lieSpan_eq_top
-    (hM.exists_finset_lieSpan_𝔫ℂ_eq_top hfg) k
+  LieModule.finite_quotient_lowerCentralSeries (hM.exists_finset_lieSpan_𝔫ℂ_eq_top hfg) k
 
 /-- **Harish-Chandra modules are finitely generated over `𝔫`**, for compatible modules on which `K`
 commutes with the centre of `U(𝔤)`. The hypothesis `hZ` holds when `Ad(K)` fixes the centre
@@ -172,7 +149,6 @@ theorem IsHarishChandraModule.finiteDimensional_quotient_lowerCentralSeries_𝔫
     (hZ : ∀ (g : D.K) (z : Z) (v : V),
       M.ρ g (centralAction ℂ 𝔤ℂ V z v) = centralAction ℂ 𝔤ℂ V z (M.ρ g v)) (k : ℕ) :
     FiniteDimensional ℂ (V ⧸ LieModule.lowerCentralSeries ℂ D.𝔫ℂ V k) :=
-  finiteDimensional_quotient_of_exists_finset_lieSpan_eq_top
-    (hM.exists_finset_lieSpan_𝔫ℂ_eq_top hMc hZ) k
+  LieModule.finite_quotient_lowerCentralSeries (hM.exists_finset_lieSpan_𝔫ℂ_eq_top hMc hZ) k
 
 end TauCeti.GKModule

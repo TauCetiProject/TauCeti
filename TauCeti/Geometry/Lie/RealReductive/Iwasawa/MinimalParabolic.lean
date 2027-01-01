@@ -356,17 +356,11 @@ private theorem eq_zero_of_lie_eq_zero {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.�
 private theorem exists_lie_eq {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.restrictedRoots, μ H₀ ≠ 0)
     {Z : LeftInvariantDerivation I G} (hZ : Z ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus) :
     ∃ Y ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus,
-      ⁅(H₀ : LeftInvariantDerivation I G), Y⁆ = Z := by
-  let S := (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule
-  let f : S →ₗ[ℝ] S := (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) H₀).restrict
-    fun Y hY ↦ D.lie_mem_lieSubalgebraOfSubgroup_Nplus H₀.property hY
-  have hf (Y : S) : (f Y : LeftInvariantDerivation I G) = ⁅(H₀ : LeftInvariantDerivation I G),
-      (Y : LeftInvariantDerivation I G)⁆ :=
-    (LinearMap.coe_restrict_apply _ Y).trans (by rw [LieAlgebra.ad_apply])
-  have hinj : Function.Injective f := (injective_iff_map_eq_zero f).2 fun Y hY ↦ Subtype.ext <|
-    D.eq_zero_of_lie_eq_zero hH₀ Y.property (by rw [← hf, hY, Submodule.coe_zero])
-  obtain ⟨Y, hY⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨Z, hZ⟩
-  exact ⟨Y, Y.property, (hf Y).symm.trans (congrArg Subtype.val hY)⟩
+      ⁅(H₀ : LeftInvariantDerivation I G), Y⁆ = Z :=
+  LieSubalgebra.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero
+    D.iSup_restrictedRootSpace_eq_top
+    (fun _ hX _ hY ↦ D.lie_mem_lieSubalgebraOfSubgroup_Nplus hX hY)
+    D.disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus hH₀ hZ
 
 /-- **The orbit map is open at a regular element**: for `Z ∈ 𝔫₊` near `0`, some `Y ∈ 𝔫₊` satisfies
 `Ad (exp Y) H₀ = H₀ + Z`. -/

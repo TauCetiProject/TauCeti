@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.RealReductive.TraceForm
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
+import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.Algebra.Lie.TracePowerPolynomial
 import TauCeti.Geometry.Lie.RealReductive.Quotient
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -122,7 +123,7 @@ theorem ι_mem_radical_symmetricAlgebraHilbertIdeal_sup (z : k ⊗[ℝ] 𝔤') :
   have hM : (LieModule.traceForm ℝ 𝔤' (Fin N → ℝ)).Nondegenerate :=
     hB ▸ (LinearMap.BilinForm.nondegenerate_congr_iff _).2
       D.cartan.reductiveCartanDatum.nondegenerate_form
-  have := finiteDimensional_of_nondegenerate_traceForm hM
+  have := finite_of_nondegenerate_traceForm hM
   have hB' (X Y : 𝔤) : LieModule.traceForm ℝ 𝔤' (Fin N → ℝ) (e X) (e Y) =
       D.cartan.reductiveCartanDatum.form X Y := by
     rw [hB, LinearMap.BilinForm.congr_apply]

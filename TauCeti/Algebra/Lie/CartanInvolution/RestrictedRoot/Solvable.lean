@@ -20,7 +20,9 @@ Let `𝔞` be an abelian subspace of a finite-dimensional Lie algebra `L` over a
 characteristic zero whose restricted root spaces span `L`, and let `𝔫` be a Lie subalgebra of `L`
 normalized by `𝔞` which meets the centralizer `𝔤_0` of `𝔞` trivially. Then
 
-* some `H ∈ 𝔞` acts injectively on `𝔫`, and `𝔫` is a nilpotent Lie algebra
+* every `H ∈ 𝔞` on which no restricted root vanishes acts surjectively on `𝔫`
+  (`LieSubalgebra.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero`);
+* `𝔫` is a nilpotent Lie algebra
   (`LieSubalgebra.lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero`);
 * `𝔞 + 𝔫` is a solvable Lie subalgebra
   (`LieSubalgebra.isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero`);
@@ -52,20 +54,31 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional
   (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
   (h : ∀ x ∈ 𝔞, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫) (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫.toSubmodule)
 
+omit [FiniteDimensional K L] in
 include hspan h h0 in
-/-- Over an infinite field, if the restricted root spaces of `𝔞` span `L` and `𝔫` is normalized by
-`𝔞` and meets the centralizer of `𝔞` trivially, some `ad H` with `H ∈ 𝔞` restricts to an injective
-endomorphism `f` of `𝔫`. -/
-private theorem exists_mem_injective_restrict_ad [Infinite K] :
-    ∃ H ∈ 𝔞, ∃ f : 𝔫 →ₗ[K] 𝔫, Function.Injective f ∧ ∀ x : 𝔫, (f x : L) = ⁅H, (x : L)⁆ := by
-  -- any element on which no restricted root vanishes will do
-  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+/-- If the restricted root spaces of `𝔞` span `L`, `𝔫` is normalized by `𝔞` and meets the
+centralizer of `𝔞` trivially, and no restricted root vanishes on `H ∈ 𝔞`, then `ad H` restricts to
+an injective endomorphism `f` of `𝔫`. -/
+private theorem exists_injective_restrict_ad {H : 𝔞} (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) :
+    ∃ f : 𝔫 →ₗ[K] 𝔫, Function.Injective f ∧ ∀ x : 𝔫, (f x : L) = ⁅(H : L), (x : L)⁆ := by
   have hH𝔫 := h H H.property
-  refine ⟨H, H.property, (ad K L (H : L)).restrict (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule) hH𝔫,
+  refine ⟨(ad K L (H : L)).restrict (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule) hH𝔫,
     (LinearMap.injective_restrict_iff hH𝔫).2 ?_, fun x ↦
       (LinearMap.coe_restrict_apply hH𝔫 x).trans (ad_apply K L (H : L) (x : L))⟩
   rw [Submodule.ker_ad_eq_restrictedRootSpace_zero hspan hH]
   exact h0.symm
+
+omit [FiniteDimensional K L] in
+include hspan h h0 in
+/-- **A regular element acts surjectively on a subalgebra without zero weight.** Suppose that the
+restricted root spaces of `𝔞` span `L`, and that the finite-dimensional Lie subalgebra `𝔫` is
+normalized by `𝔞` and meets the centralizer of `𝔞` trivially. If no restricted root vanishes on
+`H ∈ 𝔞`, then every element of `𝔫` is a bracket `⁅H, y⁆` with `y ∈ 𝔫`. -/
+theorem exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero [FiniteDimensional K 𝔫] {H : 𝔞}
+    (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) {x : L} (hx : x ∈ 𝔫) : ∃ y ∈ 𝔫, ⁅(H : L), y⁆ = x := by
+  obtain ⟨f, hfinj, hf⟩ := exists_injective_restrict_ad hspan h h0 hH
+  obtain ⟨y, hyx⟩ := LinearMap.surjective_of_injective hfinj ⟨x, hx⟩
+  exact ⟨y, y.property, (hf y).symm.trans (congrArg Subtype.val hyx)⟩
 
 variable [CharZero K]
 
@@ -74,12 +87,14 @@ include hspan h h0 in
 spaces of `𝔞` span `L`, a Lie subalgebra `𝔫` normalized by `𝔞` and meeting the centralizer of `𝔞`
 trivially is nilpotent. -/
 theorem lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero : LieRing.IsNilpotent 𝔫 := by
-  obtain ⟨H, -, f, hfinj, hf⟩ := exists_mem_injective_restrict_ad hspan h h0
+  -- any element on which no restricted root vanishes will do
+  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+  obtain ⟨f, hfinj, hf⟩ := exists_injective_restrict_ad hspan h h0 hH
   let D : LieDerivation K 𝔫 𝔫 :=
     { toLinearMap := f
       leibniz' x y := Subtype.ext <| by
         rw [AddSubgroupClass.coe_sub, hf, coe_bracket, coe_bracket, coe_bracket, hf, hf,
-          leibniz_lie, ← lie_skew ⁅H, (x : L)⁆ (y : L)]
+          leibniz_lie, ← lie_skew ⁅(H : L), (x : L)⁆ (y : L)]
         abel }
   -- `D` is `f` by definition
   have hD : Function.Injective D := hfinj
@@ -104,14 +119,12 @@ theorem isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
     [LieRingModule L V] [LieModule K L V] [FiniteDimensional K V] {x : L} (hx : x ∈ 𝔫) :
     _root_.IsNilpotent (LieModule.toEnd K L V x) := by
   -- `𝔫` is contained in the derived algebra of the solvable algebra `𝔞 + 𝔫`
-  obtain ⟨H, hH, f, hfinj, hf⟩ := exists_mem_injective_restrict_ad hspan h h0
-  -- `ad H` is injective on `𝔫`, hence surjective
-  obtain ⟨⟨y, hy⟩, hyx⟩ := LinearMap.surjective_of_injective hfinj ⟨x, hx⟩
-  have hyx : ⁅H, y⁆ = x := (hf ⟨y, hy⟩).symm.trans (congrArg Subtype.val hyx)
+  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+  obtain ⟨y, hy, hyx⟩ := exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero hspan h h0 hH hx
   set 𝔰 := supOfLieMem 𝔞 𝔫 hab h
   have : IsSolvable 𝔰 :=
     isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero hspan h h0 hab
-  let H' : 𝔰 := ⟨H, le_supOfLieMem_left hab h hH⟩
+  let H' : 𝔰 := ⟨H, le_supOfLieMem_left hab h H.property⟩
   let y' : 𝔰 := ⟨y, le_supOfLieMem_right hab h hy⟩
   have hmem : ⁅H', y'⁆ ∈ ⁅(⊤ : LieIdeal K 𝔰), (⊤ : LieIdeal K 𝔰)⁆ :=
     LieSubmodule.lie_mem_lie (LieSubmodule.mem_top _) (LieSubmodule.mem_top _)
