@@ -37,10 +37,12 @@ plane.
 * `Flow.Transversal ψ j`: a transversal for the flow `ψ` and the map `j`.
 * `Flow.Transversal.height`, `Flow.Transversal.coord`: the two box coordinates of a point of
   the box.
-* `Flow.Transversal.arc`: the arc of a transversal, the points of height `0`.
+* `Flow.Transversal.arc`: the arc of a transversal, the points of the box of height `0`.
 * `Flow.Transversal.restrict`: the restriction of a transversal to a smaller interval and a
   smaller range of heights.
 * `Flow.Transversal.reverse`: a transversal for the reversed flow, with the height reversed.
+* `Flow.Transversal.ofHeight`: a transversal built from a function that restricts to the height
+  on the box and is strictly increasing along orbits near the arc.
 * `Flow.HasTransversal ψ j y`: the point `j y` lies on the arc of some transversal.
 
 ## Main results
@@ -56,7 +58,7 @@ plane.
   of the interval they form a closed set, finite in every compact set of times.
 * `Flow.Transversal.frequently_atTop_mem_arc`: a point of an ω-limit set on the arc is
   approached by the orbit at times when the orbit is on the arc.
-* `Flow.hasTransversal_constantVelocityFlow`: every point of `ℝ × ℝ` has a transversal for the
+* `TauCeti.hasTransversal_constantVelocityFlow`: every point of `ℝ × ℝ` has a transversal for the
   horizontal translation flow.
 
 ## References
@@ -211,6 +213,49 @@ theorem exists_apply_ne_of_mem_arc {y₀ : Y} (hy₀ : j y₀ ∈ S.arc) : ∃ t
   have hlt := h.self_of_nhds.2 (show (0 : ℝ) ∈ Ioo (-ε) ε by constructor <;> linarith)
     (show ε / 2 ∈ Ioo (-ε) ε by constructor <;> linarith) (by linarith)
   simp [heq, map_zero_apply] at hlt
+
+/-- A transversal built from a function `h` on `X` that restricts to the height on the box: it
+suffices that near every point mapped onto the arc, for a short time the orbits are carried into
+the box with `h` strictly increasing. -/
+def ofHeight (I : Set ℝ) (hIo : IsOpen I) (hIc : I.OrdConnected) (hIn : I.Nonempty)
+    (box : Ioo (-1 : ℝ) 1 × I → X) (hbox : IsOpenEmbedding box) (h : X → ℝ)
+    (hh : ∀ q, h (box q) = q.1)
+    (htr : ∀ y₀ : Y, j y₀ ∈ box '' {q | (q.1 : ℝ) = 0} → ∃ ε > 0, ∀ᶠ y in 𝓝 y₀,
+      (∀ t ∈ Ioo (-ε) ε, j (ψ t y) ∈ range box) ∧
+        StrictMonoOn (fun t ↦ h (j (ψ t y))) (Ioo (-ε) ε)) :
+    ψ.Transversal j where
+  interval := I
+  isOpen_interval := hIo
+  ordConnected_interval := hIc
+  nonempty_interval := hIn
+  box := box
+  isOpenEmbedding_box := hbox
+  transverse y₀ hy₀ := by
+    obtain ⟨ε, hε, hev⟩ := htr y₀ hy₀
+    refine ⟨ε, hε, _, hev, fun y hy ↦ ⟨hy.1, fun t₁ ht₁ t₂ ht₂ hlt q₁ q₂ h₁ h₂ ↦ ?_⟩⟩
+    rw [← hh q₁, ← hh q₂, h₁, h₂]
+    exact hy.2 ht₁ ht₂ hlt
+
+section ofHeight
+
+variable {I : Set ℝ} {hIo : IsOpen I} {hIc : I.OrdConnected} {hIn : I.Nonempty}
+  {box : Ioo (-1 : ℝ) 1 × I → X} {hbox : IsOpenEmbedding box} {h : X → ℝ}
+  {hh : ∀ q, h (box q) = q.1}
+  {htr : ∀ y₀ : Y, j y₀ ∈ box '' {q | (q.1 : ℝ) = 0} → ∃ ε > 0, ∀ᶠ y in 𝓝 y₀,
+      (∀ t ∈ Ioo (-ε) ε, j (ψ t y) ∈ range box) ∧
+        StrictMonoOn (fun t ↦ h (j (ψ t y))) (Ioo (-ε) ε)}
+
+@[simp]
+theorem interval_ofHeight : (ofHeight I hIo hIc hIn box hbox h hh htr).interval = I :=
+  (rfl)
+
+@[simp]
+theorem box_ofHeight (q : Ioo (-1 : ℝ) 1 × (ofHeight I hIo hIc hIn box hbox h hh htr).interval) :
+    (ofHeight I hIo hIc hIn box hbox h hh htr).box q =
+      box (q.1, ⟨q.2, by simpa using q.2.property⟩) :=
+  (rfl)
+
+end ofHeight
 
 /-- The points whose orbit is at time `t` in the box, with height in an open set `W`, form an open
 set. -/
@@ -394,6 +439,11 @@ private def restrictBox (hIS : I ⊆ S.interval) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1
     (q : Ioo (-1 : ℝ) 1 × I) : X :=
   S.box (⟨ρ * q.1, mul_mem_Ioo hρ hρ1 q.1.property⟩, ⟨q.2, hIS q.2.property⟩)
 
+/-- A point of the restricted box lies in the box: by definition it is a box point. -/
+private theorem restrictBox_mem_range_box (hIS : I ⊆ S.interval) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1)
+    (q : Ioo (-1 : ℝ) 1 × I) : S.restrictBox hIS hρ hρ1 q ∈ range S.box :=
+  mem_range_self _
+
 private theorem isOpenEmbedding_restrictBox (hIo : IsOpen I) (hIS : I ⊆ S.interval) (hρ : 0 < ρ)
     (hρ1 : ρ ≤ 1) : IsOpenEmbedding (S.restrictBox hIS hρ hρ1) := by
   have hmul : IsOpenEmbedding fun r : Ioo (-1 : ℝ) 1 ↦
@@ -417,14 +467,15 @@ private theorem range_restrictBox (hIS : I ⊆ S.interval) (hρ : 0 < ρ) (hρ1 
   ext x
   constructor
   · rintro ⟨q, rfl⟩
-    refine ⟨⟨⟨_, rfl⟩, ?_⟩, by simp [coord_restrictBox]⟩
+    refine ⟨⟨S.restrictBox_mem_range_box hIS hρ hρ1 q, ?_⟩, by simp [coord_restrictBox]⟩
     rw [mem_preimage, height_restrictBox]
     constructor <;> nlinarith [q.1.property.1, q.1.property.2]
   · rintro ⟨⟨hx, hh⟩, hc⟩
     have hdiv : S.height x / ρ ∈ Ioo (-1 : ℝ) 1 := by
       rw [mem_Ioo, lt_div_iff₀ hρ, div_lt_iff₀ hρ]
       exact ⟨by linarith [hh.1], by linarith [hh.2]⟩
-    refine ⟨(⟨_, hdiv⟩, ⟨_, hc⟩), S.eq_of_height_eq_of_coord_eq ⟨_, rfl⟩ hx ?_ ?_⟩
+    refine ⟨(⟨_, hdiv⟩, ⟨_, hc⟩),
+      S.eq_of_height_eq_of_coord_eq (S.restrictBox_mem_range_box hIS hρ hρ1 _) hx ?_ ?_⟩
     · rw [height_restrictBox]
       field_simp
     · rw [coord_restrictBox]
@@ -439,7 +490,8 @@ private theorem transverse_restrictBox (hj : Continuous j) (hIo : IsOpen I)
           (q₁.1 : ℝ) < q₂.1 := by
   obtain ⟨q₀, hq₀, hy₀⟩ := hy₀
   have harc : j y₀ ∈ S.arc :=
-    S.mem_arc_iff.2 ⟨⟨_, hy₀⟩, by rw [← hy₀, height_restrictBox, hq₀.out, mul_zero]⟩
+    S.mem_arc_iff.2 ⟨hy₀ ▸ S.restrictBox_mem_range_box hIS hρ hρ1 q₀,
+      by rw [← hy₀, height_restrictBox, hq₀.out, mul_zero]⟩
   have hin : j y₀ ∈ range (S.restrictBox hIS hρ hρ1) := ⟨_, hy₀⟩
   rw [S.range_restrictBox] at hin
   obtain ⟨ε, hε, hev⟩ := S.exists_eventually_strictMonoOn_height harc
@@ -488,8 +540,16 @@ variable (hj : Continuous j) (hIo : IsOpen I) (hIc : I.OrdConnected) (hIn : I.No
 theorem interval_restrict : (S.restrict hj hIo hIc hIn hIS hρ hρ1).interval = I :=
   (rfl)
 
+@[simp]
+theorem box_restrict (q : Ioo (-1 : ℝ) 1 × (S.restrict hj hIo hIc hIn hIS hρ hρ1).interval) :
+    (S.restrict hj hIo hIc hIn hIS hρ hρ1).box q =
+      S.box (⟨ρ * q.1, by constructor <;> nlinarith [q.1.property.1, q.1.property.2]⟩,
+        ⟨q.2, hIS (by simpa using q.2.property)⟩) :=
+  (rfl)
+
 /-- The box of a restricted transversal is the part of the box with heights in `(-ρ, ρ)` and
 coordinates in `I`. -/
+@[simp]
 theorem range_box_restrict : range (S.restrict hj hIo hIc hIn hIS hρ hρ1).box =
     range S.box ∩ S.height ⁻¹' Ioo (-ρ) ρ ∩ S.coord ⁻¹' I :=
   S.range_restrictBox hIS hρ hρ1
@@ -554,15 +614,18 @@ private theorem transverse_reverseBox (y₀ : Y)
         S.reverseBox q₁ = j (ψ.reverse t₁ y) → S.reverseBox q₂ = j (ψ.reverse t₂ y) →
           (q₁.1 : ℝ) < q₂.1 := by
   obtain ⟨q₀, hq₀, hy₀⟩ := hy₀
-  obtain ⟨ε, hε, V, hV, h⟩ := S.transverse y₀ ⟨_, by simp [hq₀.out], hy₀⟩
+  rw [reverseBox] at hy₀
+  obtain ⟨ε, hε, V, hV, h⟩ :=
+    S.transverse y₀ ⟨(⟨-q₀.1, neg_mem_Ioo q₀.1.property⟩, q₀.2), by simp [hq₀.out], hy₀⟩
   have hneg : ∀ t ∈ Ioo (-ε) ε, -t ∈ Ioo (-ε) ε := fun t ht ↦
     ⟨by linarith [ht.2], by linarith [ht.1]⟩
   refine ⟨ε, hε, V, hV, fun y hy ↦ ⟨fun t ht ↦ ?_, fun t₁ ht₁ t₂ ht₂ hlt q₁ q₂ h₁ h₂ ↦ ?_⟩⟩
   · obtain ⟨q, hq⟩ := (h y hy).1 (-t) (hneg t ht)
     obtain ⟨q', hq', -⟩ := S.reverseBox_eq_box q
     exact ⟨q', by rw [hq', hq, reverse_apply]⟩
-  · have := (h y hy).2 (-t₂) (hneg t₂ ht₂) (-t₁) (hneg t₁ ht₁) (by linarith) _ _ h₂ h₁
-    simp only at this
+  · rw [reverseBox, reverse_apply] at h₁ h₂
+    have : -(q₂.1 : ℝ) < -q₁.1 :=
+      (h y hy).2 (-t₂) (hneg t₂ ht₂) (-t₁) (hneg t₁ ht₁) (by linarith) _ _ h₂ h₁
     linarith
 
 /-- **Reversal.** A transversal for `ψ` is a transversal for the reversed flow `ψ.reverse`, with
@@ -576,29 +639,31 @@ def reverse : ψ.reverse.Transversal j where
   isOpenEmbedding_box := S.isOpenEmbedding_reverseBox
   transverse := S.transverse_reverseBox
 
-private theorem reverse_box_apply (q : Ioo (-1 : ℝ) 1 × S.reverse.interval) :
-    S.reverse.box q = S.box (⟨-q.1, neg_mem_Ioo q.1.property⟩, q.2) :=
-  rfl
-
 @[simp]
 theorem interval_reverse : S.reverse.interval = S.interval :=
   (rfl)
 
 @[simp]
+theorem box_reverse (q : Ioo (-1 : ℝ) 1 × S.reverse.interval) :
+    S.reverse.box q =
+      S.box (⟨-q.1, by constructor <;> linarith [q.1.property.1, q.1.property.2]⟩,
+        ⟨q.2, by simpa using q.2.property⟩) :=
+  (rfl)
+
+@[simp]
 theorem range_box_reverse : range S.reverse.box = range S.box := by
-  refine Subset.antisymm (range_subset_iff.2 fun q ↦ ⟨_, rfl⟩) (range_subset_iff.2 fun q ↦ ?_)
-  obtain ⟨q', hq', -⟩ := S.reverseBox_eq_box q
-  exact ⟨q', hq'⟩
+  refine Subset.antisymm (range_subset_iff.2 fun q ↦ by rw [box_reverse]; exact mem_range_self _)
+    (range_subset_iff.2 fun q ↦ ⟨(⟨-q.1, neg_mem_Ioo q.1.property⟩, q.2), by simp⟩)
 
 theorem height_reverse {x : X} (hx : x ∈ range S.box) : S.reverse.height x = -S.height x := by
   rw [← range_box_reverse] at hx
   obtain ⟨q, rfl⟩ := hx
-  rw [height_box, reverse_box_apply, height_box, neg_neg]
+  rw [height_box, box_reverse, height_box, neg_neg]
 
 theorem coord_reverse {x : X} (hx : x ∈ range S.box) : S.reverse.coord x = S.coord x := by
   rw [← range_box_reverse] at hx
   obtain ⟨q, rfl⟩ := hx
-  rw [coord_box, reverse_box_apply, coord_box]
+  rw [coord_box, box_reverse, coord_box]
 
 @[simp]
 theorem arc_reverse : S.reverse.arc = S.arc := by
@@ -615,6 +680,15 @@ def HasTransversal (ψ : Flow ℝ Y) (j : Y → X) (y : Y) : Prop :=
 
 variable {ψ : Flow ℝ Y} {j : Y → X} {y : Y}
 
+/-- A point has a transversal exactly when it is mapped onto the arc of some transversal. -/
+theorem hasTransversal_iff : ψ.HasTransversal j y ↔ ∃ S : ψ.Transversal j, j y ∈ S.arc :=
+  .rfl
+
+/-- A point mapped onto the arc of a transversal has a transversal. -/
+theorem Transversal.hasTransversal (S : ψ.Transversal j) (h : j y ∈ S.arc) :
+    ψ.HasTransversal j y :=
+  ⟨S, h⟩
+
 /-- A point with a transversal is not a fixed point. -/
 theorem HasTransversal.exists_apply_ne (h : ψ.HasTransversal j y) : ∃ t, ψ t y ≠ y :=
   let ⟨S, hS⟩ := h
@@ -625,33 +699,35 @@ theorem HasTransversal.reverse (h : ψ.HasTransversal j y) : ψ.reverse.HasTrans
   let ⟨S, hS⟩ := h
   ⟨S.reverse, S.arc_reverse ▸ hS⟩
 
+end Flow
+
+namespace TauCeti
+
+open Flow
+
 /-- Every point of `ℝ × ℝ` has a transversal for the horizontal translation flow
 `(t, (a, b)) ↦ (a + t, b)`: the vertical line through the point, with box map
-`(r, s) ↦ (p.1 + r, s)` on `(-1, 1) × ℝ`. -/
+`(r, s) ↦ (p.1 + r, s)` on `(-1, 1) × ℝ` and height `x ↦ x.1 - p.1`. -/
 theorem hasTransversal_constantVelocityFlow (p : ℝ × ℝ) :
-    (TauCeti.constantVelocityFlow ((1, 0) : ℝ × ℝ)).HasTransversal id p := by
+    (constantVelocityFlow ((1, 0) : ℝ × ℝ)).HasTransversal id p := by
   let β : Ioo (-1 : ℝ) 1 × (univ : Set ℝ) → ℝ × ℝ := fun q ↦ (p.1 + q.1, q.2)
   have hβ : IsOpenEmbedding β :=
     ((Homeomorph.addLeft p.1).prodCongr (Homeomorph.refl ℝ)).isOpenEmbedding.comp
       (isOpen_Ioo.isOpenEmbedding_subtypeVal.prodMap isOpen_univ.isOpenEmbedding_subtypeVal)
-  refine ⟨⟨univ, isOpen_univ, ordConnected_univ, univ_nonempty, β, hβ, ?_⟩,
-    ⟨(⟨0, by norm_num, by norm_num⟩, ⟨p.2, trivial⟩), rfl, by simp [β]⟩⟩
-  rintro y₀ ⟨q₀, hq₀, hy₀⟩
+  refine (Transversal.ofHeight univ isOpen_univ ordConnected_univ univ_nonempty β hβ
+    (fun x ↦ x.1 - p.1) (fun q ↦ by simp [β]) fun y₀ ⟨q₀, hq₀, hy₀⟩ ↦ ?_).hasTransversal
+    ⟨(⟨0, by norm_num, by norm_num⟩, ⟨p.2, trivial⟩), rfl, by simp [β]⟩
   have hy₀₁ : y₀.1 = p.1 := by
     have := congrArg Prod.fst hy₀
     simp only [β, id] at this
     rw [← this, hq₀.out, add_zero]
-  refine ⟨1 / 2, by norm_num, Prod.fst ⁻¹' Ioo (p.1 - 1 / 2) (p.1 + 1 / 2),
-    continuous_fst.continuousAt.preimage_mem_nhds (Ioo_mem_nhds (by linarith) (by linarith)),
-    fun y hy ↦ ⟨fun t ht ↦ ?_, fun t₁ _ t₂ _ hlt q₁ q₂ h₁ h₂ ↦ ?_⟩⟩
+  refine ⟨1 / 2, by norm_num, eventually_of_mem (continuous_fst.continuousAt.preimage_mem_nhds
+    (Ioo_mem_nhds (a := p.1 - 1 / 2) (b := p.1 + 1 / 2) (by linarith) (by linarith)))
+    fun y hy ↦ ⟨fun t ht ↦ ?_, fun t₁ _ t₂ _ hlt ↦ ?_⟩⟩
   · refine ⟨(⟨y.1 + t - p.1, ?_, ?_⟩, ⟨y.2, trivial⟩), ?_⟩
     · linarith [hy.1, ht.1]
     · linarith [hy.2, ht.2]
     · ext <;> simp [β]
-  · have e₁ := congrArg Prod.fst h₁
-    have e₂ := congrArg Prod.fst h₂
-    simp only [β, id, TauCeti.constantVelocityFlow_apply, Prod.fst_add, Prod.smul_fst,
-      smul_eq_mul, mul_one] at e₁ e₂
-    linarith
+  · simpa [constantVelocityFlow_apply] using hlt
 
-end Flow
+end TauCeti
