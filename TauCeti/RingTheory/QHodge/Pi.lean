@@ -73,16 +73,15 @@ theorem naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K']
     (hc' : ∀ i, (PowerSeries.map (φ i)).comp c' = (c i).comp (Pi.evalRingHom Q i)) :
     naiveFiltration (.pi F) c' = .pi fun i ↦ naiveFiltration (F i) (c i) := by
   ext n x
-  rw [AlgFiltration.pi_ideal, Ideal.mem_pi]
+  rw [AlgFiltration.mem_pi_ideal]
   refine ⟨fun hx i ↦ naiveFiltration_ideal_le_comap (fQ := Pi.evalRingHom Q i)
     (fD := Pi.evalRingHom D i) (RingHom.ext (hφD i)) (hc' i) (fun n d hd ↦ ?_) n hx, fun hx ↦ ?_⟩
-  · rw [AlgFiltration.pi_ideal, Ideal.mem_pi] at hd
-    exact hd i
+  · exact AlgFiltration.mem_pi_ideal.1 hd i
   · rw [mem_naiveFiltration_ideal]
     intro k
-    rw [AlgFiltration.pi_ideal, IsLocalization.mem_map_algebraMap_iff M]
+    rw [IsLocalization.mem_map_algebraMap_iff M]
     obtain ⟨⟨d, s⟩, hds⟩ := IsLocalization.surj M (coeff k (c' x))
-    refine ⟨⟨⟨d, (Ideal.mem_pi _ _).2 fun i ↦ ?_⟩, s⟩, hds⟩
+    refine ⟨⟨⟨d, AlgFiltration.mem_pi_ideal.2 fun i ↦ ?_⟩, s⟩, hds⟩
     have hdi := congr(φ i $hds)
     have hci := congr(coeff k ($(hc' i) x))
     simp only [RingHom.comp_apply, coeff_map, Pi.evalRingHom_apply] at hci
@@ -109,7 +108,7 @@ theorem map_naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K'
   have key (i : ι) (y : D i) : y ∈ (F i).ideal n ↔
       ∃ x ∈ (naiveFiltration (F i) (c i)).ideal n, π i x = y := by
     rw [← Ideal.mem_map_iff_of_surjective _ (hsurj i), ← AlgFiltration.map_ideal, hπ]
-  simp only [AlgFiltration.pi_ideal, Ideal.mem_pi, key, Classical.skolem, funext_iff,
+  simp only [AlgFiltration.mem_pi_ideal, key, Classical.skolem, funext_iff,
     RingHom.pi_apply, RingHom.comp_apply, Pi.evalRingHom_apply]
   exact exists_congr fun x ↦ forall_and.symm
 

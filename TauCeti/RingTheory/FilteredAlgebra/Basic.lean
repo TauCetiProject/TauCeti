@@ -233,6 +233,10 @@ def pi (F : ∀ i, AlgFiltration (A i)) : AlgFiltration (∀ i, A i) where
 theorem pi_ideal (F : ∀ i, AlgFiltration (A i)) (k : ℕ) :
     (pi F).ideal k = Ideal.pi fun i ↦ (F i).ideal k := (rfl)
 
+theorem mem_pi_ideal {F : ∀ i, AlgFiltration (A i)} {k : ℕ} {x : ∀ i, A i} :
+    x ∈ (pi F).ideal k ↔ ∀ i, x i ∈ (F i).ideal k := by
+  rw [pi_ideal, Ideal.mem_pi]
+
 end Pi
 
 end AlgFiltration

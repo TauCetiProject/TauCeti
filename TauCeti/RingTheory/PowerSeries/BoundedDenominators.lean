@@ -18,8 +18,8 @@ carries the coefficients of `X ^ k` in all the series `c x` into the image of `D
 depend on `k`, whereas `HahnSeries.HasBoundedDenominators` asks for one denominator for all
 coefficients of one series.
 
-For a family of homomorphisms `c i : Q i → (K i)⟦X⟧`, where `K i` is an algebra over `D i`, one can
-ask for denominators in `∏ D i`, that is uniformly in `i`. Under this condition the `c i` glue to a
+For a family of maps `c i : Q i → (K i)⟦X⟧`, where `K i` is an algebra over `D i`, one can ask for
+denominators in `∏ D i`, that is uniformly in `i`. Under this condition homomorphisms `c i` glue to a
 homomorphism from `∏ Q i` to the power series over a ring `K'` between `∏ D i` and `∏ K i` in which
 the denominators are invertible. In general such a `K'` is smaller than `∏ K i`, for example for
 `D p = ℤ_p`, `K p = ℚ_p` and `K' = (∏ ℤ_p) ⊗ ℚ`.
@@ -28,7 +28,7 @@ the denominators are invertible. In general such a `K'` is smaller than `∏ K i
 
 * `TauCeti.HasCoeffwiseBoundedDenominators`: coefficientwise bounded denominators.
 * `TauCeti.HasCoeffwiseUniformDenominators`: in each degree, one common denominator for the
-  coefficients of a family of homomorphisms.
+  coefficients of a family of maps.
 
 ## Main results
 
@@ -78,24 +78,24 @@ theorem hasCoeffwiseBoundedDenominators_map (r : D) :
 
 section Uniform
 
-variable {ι : Type*} {Q D K : ι → Type*} [∀ i, CommRing (Q i)] [∀ i, CommRing (D i)]
-  [∀ i, CommRing (K i)] [∀ i, Algebra (D i) (K i)] {K' : Type*} [CommRing K']
-  [Algebra (∀ i, D i) K'] {c : ∀ i, Q i →+* (K i)⟦X⟧} {φ : ∀ i, K' →+* K i}
+variable {ι : Type*} {Q D K : ι → Type*} [∀ i, CommRing (D i)] [∀ i, CommRing (K i)]
+  [∀ i, Algebra (D i) (K i)] {K' : Type*} [CommRing K'] [Algebra (∀ i, D i) K']
 
-/-- A family of ring homomorphisms `c i : Q i → (K i)⟦X⟧` has *coefficientwise uniform
-denominators* in a `∏ D i`-algebra `K'` if for every `k` there is an `s ∈ ∏ D i` which is invertible
-in `K'`, such that the products of `s i` with the coefficients of `X ^ k` in all series `c i x` come
-from `D i`. The denominator `s` is uniform in `i` and `x` but may depend on `k`. For one map and for
-powers of one element this is `TauCeti.HasCoeffwiseBoundedDenominators`. -/
+/-- A family of maps `c i : Q i → (K i)⟦X⟧` has *coefficientwise uniform denominators* in a
+`∏ D i`-algebra `K'` if for every `k` there is an `s ∈ ∏ D i` which is invertible in `K'`, such that
+the products of `s i` with the coefficients of `X ^ k` in all series `c i x` come from `D i`. The
+denominator `s` is uniform in `i` and `x` but may depend on `k`. For one map and for powers of one
+element this is `TauCeti.HasCoeffwiseBoundedDenominators`. -/
 def HasCoeffwiseUniformDenominators (D : ι → Type*) [∀ i, CommRing (D i)]
     [∀ i, Algebra (D i) (K i)] (K' : Type*) [CommRing K'] [Algebra (∀ i, D i) K']
-    (c : ∀ i, Q i →+* (K i)⟦X⟧) : Prop :=
+    (c : ∀ i, Q i → (K i)⟦X⟧) : Prop :=
   ∀ k, ∃ s : ∀ i, D i, IsUnit (algebraMap (∀ i, D i) K' s) ∧
     ∀ i x, algebraMap (D i) (K i) (s i) * coeff k (c i x) ∈ (algebraMap (D i) (K i)).range
 
-theorem hasCoeffwiseUniformDenominators_iff : HasCoeffwiseUniformDenominators D K' c ↔
-    ∀ k, ∃ s : ∀ i, D i, IsUnit (algebraMap (∀ i, D i) K' s) ∧
-      ∀ i x, algebraMap (D i) (K i) (s i) * coeff k (c i x) ∈ (algebraMap (D i) (K i)).range :=
+theorem hasCoeffwiseUniformDenominators_iff {c : ∀ i, Q i → (K i)⟦X⟧} :
+    HasCoeffwiseUniformDenominators D K' c ↔
+      ∀ k, ∃ s : ∀ i, D i, IsUnit (algebraMap (∀ i, D i) K' s) ∧
+        ∀ i x, algebraMap (D i) (K i) (s i) * coeff k (c i x) ∈ (algebraMap (D i) (K i)).range :=
   (Iff.rfl)
 
 /-- The trivial deformations `D i⟦X⟧` have no denominators. -/
@@ -106,8 +106,9 @@ theorem hasCoeffwiseUniformDenominators_map : HasCoeffwiseUniformDenominators D 
 /-- **Gluing homomorphisms to power series over a product.** Suppose that `K'` embeds into
 `∏ K i`, compatibly with `∏ D i`. If the `c i` have coefficientwise uniform denominators in `K'`,
 then there is a unique homomorphism `∏ Q i → K'⟦X⟧` which induces all of them. -/
-theorem HasCoeffwiseUniformDenominators.existsUnique_map_comp_eq
-    (hc : HasCoeffwiseUniformDenominators D K' c) (hφ : Function.Injective (RingHom.pi φ))
+theorem HasCoeffwiseUniformDenominators.existsUnique_map_comp_eq [∀ i, Semiring (Q i)]
+    {c : ∀ i, Q i →+* (K i)⟦X⟧} {φ : ∀ i, K' →+* K i}
+    (hc : HasCoeffwiseUniformDenominators D K' fun i ↦ c i) (hφ : Function.Injective (RingHom.pi φ))
     (hφD : ∀ i d, φ i (algebraMap (∀ i, D i) K' d) = algebraMap (D i) (K i) (d i)) :
     ∃! c' : (∀ i, Q i) →+* K'⟦X⟧,
       ∀ i, (PowerSeries.map (φ i)).comp c' = (c i).comp (Pi.evalRingHom Q i) := by
@@ -122,11 +123,11 @@ theorem HasCoeffwiseUniformDenominators.existsUnique_map_comp_eq
     simp only [coeff_map, coeff_mk, map_mul, ← mul_assoc, this]
     simp [hφD, hd]
   have hinj := PowerSeries.injective_pi_map hφ
-  -- Regard the given ring homomorphisms as `ℤ`-algebra homomorphisms. `RingHom.toIntAlgHom` does
-  -- not apply, as its `ℤ`-algebra structure on `K'⟦X⟧` is not the one of a power series ring.
-  let f (i : ι) : K'⟦X⟧ →ₐ[ℤ] (K i)⟦X⟧ :=
+  -- Regard the given ring homomorphisms as `ℕ`-algebra homomorphisms. `RingHom.toNatAlgHom` does
+  -- not apply, as its `ℕ`-algebra structure on `K'⟦X⟧` is not the one of a power series ring.
+  let f (i : ι) : K'⟦X⟧ →ₐ[ℕ] (K i)⟦X⟧ :=
     .mk' (PowerSeries.map (φ i)) (by simp [Algebra.smul_def])
-  let g (i : ι) : (∀ i, Q i) →ₐ[ℤ] (K i)⟦X⟧ :=
+  let g (i : ι) : (∀ i, Q i) →ₐ[ℕ] (K i)⟦X⟧ :=
     .mk' ((c i).comp (Pi.evalRingHom Q i)) (by simp [Algebra.smul_def])
   obtain ⟨e, he⟩ := AlgHom.exists_forall_comp_eq_of_injective_pi (π := f) (φ := g)
     (fun x y hxy ↦ hinj (funext fun i ↦ by simpa [f] using congr_fun hxy i))

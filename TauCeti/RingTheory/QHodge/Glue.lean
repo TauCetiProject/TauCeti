@@ -227,6 +227,10 @@ theorem algebraMap_glueProj_right (x : Glue K c') :
     algebraMap D K (H'.glueProj E x) = constantCoeff (x : Q' × K⟦X⟧).2 := by
   simp [glueProj]
 
+@[simp]
+theorem glueProj_glueSelf : H'.glueProj E (H'.glueSelf K) = 0 :=
+  E.injective (Prod.ext (by simp [H'.proj_self_eq_zero]) (by simp))
+
 include H' E
 
 /-- Elements of `Fⁿ` lift to the `n`-th step of the filtration of the glued ring. -/
@@ -294,10 +298,7 @@ theorem isRationalComparison_glue [IsPrecomplete (Ideal.span {h'}) Q'] :
       exact Ideal.mem_span_singleton.2
         ⟨⟨(y, u), RingHom.mem_pullback.2 hyu⟩,
           Subtype.ext (Prod.ext (by simpa using hy) (by simpa using hu))⟩
-    · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
-      refine E.injective (Prod.ext ?_ ?_)
-      · simp [H'.proj_self_eq_zero]
-      · simp
+    · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, H'.glueProj_glueSelf]
   map_self := by simp
   constantCoeff_apply x := by simp
 
