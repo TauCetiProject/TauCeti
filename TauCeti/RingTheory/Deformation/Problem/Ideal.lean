@@ -70,7 +70,7 @@ theorem conditionIdeal_le_maximalIdeal :
   apply augmentation_eq_zero_iff.mp
   rw [← augmentation_hom_apply f a, hz, map_zero]
 
-/-- The condition quotient has the original residue field. -/
+/-- The condition ideal is proper, so it defines a complete coefficient quotient. -/
 theorem conditionIdeal_ne_top : D.conditionIdeal ρ ≠ ⊤ :=
   ne_top_of_le_ne_top (maximalIdeal.isMaximal R.obj.left).ne_top
     (D.conditionIdeal_le_maximalIdeal ρ)
@@ -112,24 +112,19 @@ theorem map_mem_iff_conditionIdeal_le_ker (f : R ⟶ A) :
     (D.map_toQuotient_conditionIdeal_mem ρ)
   rwa [← ContinuousLift.map_comp, toQuotient_comp_quotientLift] at h
 
-/-- The condition ideal of an unrestricted lift is zero. -/
-@[simp]
-theorem conditionIdeal_top : (⊤ : DeformationProblem Λ ρbar).conditionIdeal ρ = ⊥ := by
-  have h : ρ.map (𝟙 R) ∈ (⊤ : DeformationProblem Λ ρbar).continuousLiftSubfunctor.obj R :=
-    (mem_continuousLiftSubfunctor_obj_iff _).mpr fun _ ↦ mem_top_obj _
-  refine le_antisymm (fun a ha ↦ ?_) bot_le
-  rw [Submodule.mem_bot]
-  exact (mem_conditionIdeal_iff _ ρ).mp ha R (𝟙 R) h
-
-/-- A proper ideal is determined by the deformation condition tested on all coefficient maps. -/
-theorem conditionIdeal_eq_iff {I : Ideal R.obj.left} (hI : I ≠ ⊤) :
+/-- The condition ideal is characterized by the deformation condition tested on all
+coefficient maps. -/
+theorem conditionIdeal_eq_iff {I : Ideal R.obj.left} :
     D.conditionIdeal ρ = I ↔ ∀ (B : CompleteLocalAlg Λ k) (f : R ⟶ B),
       ρ.map f ∈ D.continuousLiftSubfunctor.obj B ↔
         I ≤ RingHom.ker (f.hom.left.hom : R.obj.left →+* B.obj.left) := by
-  refine ⟨fun h _ f ↦ h ▸ D.map_mem_iff_conditionIdeal_le_ker ρ f, fun h ↦ le_antisymm ?_ ?_⟩
-  · have hm := (h _ (toQuotient hI)).mpr (ker_toQuotient hI).ge
-    simpa only [ker_toQuotient] using (D.map_mem_iff_conditionIdeal_le_ker ρ _).mp hm
-  · simpa only [ker_toQuotient] using (h _ _).mp (D.map_toQuotient_conditionIdeal_mem ρ)
+  refine ⟨fun h _ f ↦ h ▸ D.map_mem_iff_conditionIdeal_le_ker ρ f, fun h ↦ ?_⟩
+  have hle : I ≤ D.conditionIdeal ρ := by
+    simpa only [ker_toQuotient] using (h _ _).mp (D.map_toQuotient_conditionIdeal_mem ρ)
+  have hI : I ≠ ⊤ := ne_top_of_le_ne_top (D.conditionIdeal_ne_top ρ) hle
+  have hm := (h _ (toQuotient hI)).mpr (ker_toQuotient hI).ge
+  refine le_antisymm ?_ hle
+  simpa only [ker_toQuotient] using (D.map_mem_iff_conditionIdeal_le_ker ρ _).mp hm
 
 /-- Base change sends the condition ideal to its extension in the new coefficient ring.
 In particular, imposing a deformation problem on a fixed-determinant quotient uses
@@ -137,30 +132,35 @@ the image of its ideal under the determinant quotient map. -/
 theorem conditionIdeal_map (f : R ⟶ A) :
     D.conditionIdeal (ρ.map f) = (D.conditionIdeal ρ).map
       (f.hom.left.hom : R.obj.left →+* A.obj.left) := by
-  let f₀ : R.obj.left →+* A.obj.left := f.hom.left.hom
-  have hI : (D.conditionIdeal ρ).map f₀ ≠ ⊤ :=
-    ne_top_of_le_ne_top (map_maximalIdeal_lt_top f₀).ne
-      (Ideal.map_mono (D.conditionIdeal_le_maximalIdeal ρ))
-  refine (D.conditionIdeal_eq_iff (ρ.map f) hI).mpr fun B g ↦ ?_
+  refine (D.conditionIdeal_eq_iff (ρ.map f)).mpr fun B g ↦ ?_
   rw [← ContinuousLift.map_comp, D.map_mem_iff_conditionIdeal_le_ker,
-    Ideal.map_le_iff_le_comap, RingHom.comap_ker]
-  rfl
+    Ideal.map_le_iff_le_comap, RingHom.comap_ker, ObjectProperty.FullSubcategory.comp_hom,
+    Over.comp_left, CommAlgCat.hom_comp, AlgHom.comp_toRingHom]
+
+/-- Imposing a family of deformation problems simultaneously sums their condition ideals. -/
+theorem conditionIdeal_iInf {ι : Sort*} (F : ι → DeformationProblem Λ ρbar) :
+    (⨅ i, F i).conditionIdeal ρ = ⨆ i, (F i).conditionIdeal ρ := by
+  refine ((⨅ i, F i).conditionIdeal_eq_iff ρ).mpr fun B f ↦ ?_
+  simp only [mem_continuousLiftSubfunctor_obj_iff, mem_iInf_obj, iSup_le_iff,
+    ← map_mem_iff_conditionIdeal_le_ker, forall_comm (α := ℕ) (β := ι)]
+
+/-- The condition ideal of an unrestricted lift is zero. -/
+@[simp]
+theorem conditionIdeal_top : (⊤ : DeformationProblem Λ ρbar).conditionIdeal ρ = ⊥ := by
+  simpa only [iInf_of_empty, iSup_of_empty] using
+    conditionIdeal_iInf ρ (PEmpty.elim : PEmpty.{1} → DeformationProblem Λ ρbar)
 
 /-- Imposing two deformation problems simultaneously adds their condition ideals. -/
 theorem conditionIdeal_inf (E : DeformationProblem Λ ρbar) :
     (D ⊓ E).conditionIdeal ρ = D.conditionIdeal ρ ⊔ E.conditionIdeal ρ := by
-  have hI : D.conditionIdeal ρ ⊔ E.conditionIdeal ρ ≠ ⊤ :=
-    ne_top_of_le_ne_top (maximalIdeal.isMaximal R.obj.left).ne_top
-      (sup_le (D.conditionIdeal_le_maximalIdeal ρ) (E.conditionIdeal_le_maximalIdeal ρ))
-  refine ((D ⊓ E).conditionIdeal_eq_iff ρ hI).mpr fun B f ↦ ?_
-  rw [mem_inf_continuousLiftSubfunctor_obj_iff, D.map_mem_iff_conditionIdeal_le_ker,
-    E.map_mem_iff_conditionIdeal_le_ker, sup_le_iff]
+  simpa only [iInf_bool_eq, iSup_bool_eq, Bool.cond_true, Bool.cond_false] using
+    conditionIdeal_iInf ρ (fun b : Bool ↦ cond b D E)
 
 /-- The ideal depends only on the strict class of the lift. -/
 theorem conditionIdeal_eq_of_mk_eq {ρ' : ContinuousLift ρbar R}
     (h : ContinuousStrictClass.mk ρ = ContinuousStrictClass.mk ρ') :
     D.conditionIdeal ρ = D.conditionIdeal ρ' := by
-  refine (D.conditionIdeal_eq_iff ρ (D.conditionIdeal_ne_top ρ')).mpr fun B f ↦ ?_
+  refine (D.conditionIdeal_eq_iff ρ).mpr fun B f ↦ ?_
   have hf := congrArg (ContinuousStrictClass.map f) h
   rw [ContinuousStrictClass.map_mk, ContinuousStrictClass.map_mk] at hf
   rw [← D.mk_mem_continuousStrictClassSubfunctor_obj_iff, hf,
@@ -177,17 +177,31 @@ noncomputable def continuousLiftCorepresentableByQuotient
     D.continuousLiftSubfunctor.toFunctor.CorepresentableBy
       (R.quotient _ (D.conditionIdeal_ne_top (e.homEquiv (𝟙 R)).val)) :=
   e.completeLocalQuotientOfLE (continuousLiftSubfunctor_le_iff.mpr hDE) _ fun {_} f ↦ by
-    rw [e.homEquiv_eq, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+    rw [e.homEquiv_eq, Subfunctor.toFunctor_map, TypeCat.ofHom_apply, Subtype.coe_mk]
+    -- The ambient functor's object is the type of continuous lifts.
+    erw [continuousLiftFunctor_map_apply]
     exact D.map_mem_iff_conditionIdeal_le_ker _ f
 
 /-- The lift over a map from the condition quotient is the base change of the
 universal lift through the composite with the quotient map. -/
+@[simp↓]
 theorem continuousLiftCorepresentableByQuotient_homEquiv_val
     (e : E.continuousLiftSubfunctor.toFunctor.CorepresentableBy R)
     (f : R.quotient _ (D.conditionIdeal_ne_top (e.homEquiv (𝟙 R)).val) ⟶ A) :
     ((D.continuousLiftCorepresentableByQuotient hDE e).homEquiv f).val =
       (e.homEquiv (toQuotient _ ≫ f)).val :=
   e.completeLocalQuotientOfLE_homEquiv_val _ _ _ f
+
+/-- The classifying map of a lift satisfying the subproblem restricts to its ambient
+classifying map along the condition quotient morphism. -/
+@[reassoc]
+theorem toQuotient_comp_continuousLiftCorepresentableByQuotient_homEquiv_symm
+    (e : E.continuousLiftSubfunctor.toFunctor.CorepresentableBy R)
+    (x : D.continuousLiftSubfunctor.toFunctor.obj A) :
+    toQuotient (D.conditionIdeal_ne_top (e.homEquiv (𝟙 R)).val) ≫
+        (D.continuousLiftCorepresentableByQuotient hDE e).homEquiv.symm x =
+      e.homEquiv.symm ⟨x.val, continuousLiftSubfunctor_le_iff.mpr hDE A x.property⟩ :=
+  e.toQuotient_comp_completeLocalQuotientOfLE_homEquiv_symm _ _ _ x
 
 /-- A subproblem of a corepresented strict-class functor is corepresented by the quotient
 that imposes the subproblem on a representative of the universal class. -/
@@ -196,12 +210,7 @@ noncomputable def continuousStrictClassCorepresentableByQuotient
     (hρ : ContinuousStrictClass.mk ρ = (e.homEquiv (𝟙 R)).val) :
     D.continuousStrictClassSubfunctor.toFunctor.CorepresentableBy
       (R.quotient _ (D.conditionIdeal_ne_top ρ)) :=
-  e.completeLocalQuotientOfLE
-    (fun _ c hc ↦ by
-      obtain ⟨x, rfl⟩ := ContinuousStrictClass.mk_surjective c
-      exact (E.mk_mem_continuousStrictClassSubfunctor_obj_iff).mpr
-        (continuousLiftSubfunctor_le_iff.mpr hDE _
-          ((D.mk_mem_continuousStrictClassSubfunctor_obj_iff).mp hc)))
+  e.completeLocalQuotientOfLE (D.continuousStrictClassSubfunctor_mono hDE)
     _ fun {_} f ↦ by
       rw [← E.mk_map_eq_homEquiv e ρ hρ]
       exact (D.mk_mem_continuousStrictClassSubfunctor_obj_iff).trans
@@ -209,6 +218,7 @@ noncomputable def continuousStrictClassCorepresentableByQuotient
 
 /-- The strict class over a map from the condition quotient is the class of the
 base change of the universal representative through the composite with the quotient map. -/
+@[simp↓]
 theorem continuousStrictClassCorepresentableByQuotient_homEquiv_val
     (e : E.continuousStrictClassSubfunctor.toFunctor.CorepresentableBy R)
     (hρ : ContinuousStrictClass.mk ρ = (e.homEquiv (𝟙 R)).val)
@@ -217,6 +227,18 @@ theorem continuousStrictClassCorepresentableByQuotient_homEquiv_val
       ContinuousStrictClass.mk (ρ.map (toQuotient (D.conditionIdeal_ne_top ρ) ≫ f)) := by
   rw [E.mk_map_eq_homEquiv e ρ hρ]
   exact e.completeLocalQuotientOfLE_homEquiv_val _ _ _ f
+
+/-- The classifying map of a strict class satisfying the subproblem restricts to its
+ambient classifying map along the condition quotient morphism. -/
+@[reassoc]
+theorem toQuotient_comp_continuousStrictClassCorepresentableByQuotient_homEquiv_symm
+    (e : E.continuousStrictClassSubfunctor.toFunctor.CorepresentableBy R)
+    (hρ : ContinuousStrictClass.mk ρ = (e.homEquiv (𝟙 R)).val)
+    (x : D.continuousStrictClassSubfunctor.toFunctor.obj A) :
+    toQuotient (D.conditionIdeal_ne_top ρ) ≫
+        (D.continuousStrictClassCorepresentableByQuotient ρ hDE e hρ).homEquiv.symm x =
+      e.homEquiv.symm ⟨x.val, D.continuousStrictClassSubfunctor_mono hDE A x.property⟩ :=
+  e.toQuotient_comp_completeLocalQuotientOfLE_homEquiv_symm _ _ _ x
 
 end Corepresentable
 

@@ -17,6 +17,9 @@ A proper ideal of a complete Noetherian local coefficient algebra gives a quotie
 same residue field and a complete maximal-ideal-adic topology. The quotient morphism represents
 maps of coefficient algebras that kill the ideal.
 
+The coefficient quotient and its lift follow `ArtinLocalAlg.quotient` and
+`ArtinLocalAlg.quotientLift` in `TauCeti.RingTheory.Deformation.ArtinLocalAlg`.
+
 The passage to a corepresenting quotient follows the construction for ordinary algebras in
 `CategoryTheory.Functor.CorepresentableBy.quotientOfLE`.
 -/
@@ -53,7 +56,7 @@ theorem augmentation_quotient (hI : I ≠ ⊤) :
     (A.quotient I hI).augmentation =
       Ideal.Quotient.liftₐ I A.augmentation fun _ ha ↦
         augmentation_eq_zero_iff.mpr (le_maximalIdeal hI ha) := by
-  rw [augmentation_def]
+  simp only [quotient, augmentation_mk']
   rfl
 
 /-- The quotient morphism in the complete coefficient category. -/
@@ -82,19 +85,22 @@ theorem ker_toQuotient (hI : I ≠ ⊤) :
 
 instance (hI : I ≠ ⊤) : Epi (toQuotient hI) where
   left_cancellation g g' h := by
-    ext x
-    obtain ⟨a, rfl⟩ := toQuotient_surjective hI x
-    simpa only [comp_hom_left_hom_apply] using congrArg (fun φ ↦ φ.hom.left.hom a) h
+    apply hom_ext
+    apply (AlgHom.cancel_right (toQuotient_surjective hI)).mp
+    simpa only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, CommAlgCat.hom_comp]
+      using congrArg (fun φ ↦ φ.hom.left.hom) h
 
 /-- A morphism whose kernel contains the ideal factors through the quotient. -/
 def quotientLift (hI : I ≠ ⊤) (f : A ⟶ B)
     (hf : I ≤ RingHom.ker (f.hom.left.hom : A.obj.left →+* B.obj.left)) :
     A.quotient I hI ⟶ B :=
-  homMk' (Ideal.Quotient.liftₐ I f.hom.left.hom fun _ ha ↦ RingHom.mem_ker.mp (hf ha)) <| by
-    ext x
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  homMk' (Ideal.Quotient.liftₐ I f.hom.left.hom fun a ha ↦ by
+    simpa only [RingHom.mem_ker, RingHom.coe_coe] using hf ha) <| by
+    apply Ideal.Quotient.algHom_ext Λ
     rw [augmentation_quotient]
-    exact augmentation_hom_apply f a
+    -- The carrier of the bundled quotient is the ideal quotient.
+    erw [AlgHom.comp_assoc, Ideal.Quotient.liftₐ_comp,
+      augmentation_comp, Ideal.Quotient.liftₐ_comp]
 
 @[simp]
 theorem quotientLift_hom_left_hom_apply (hI : I ≠ ⊤) (f : A ⟶ B)
@@ -103,7 +109,7 @@ theorem quotientLift_hom_left_hom_apply (hI : I ≠ ⊤) (f : A ⟶ B)
   unfold quotientLift
   -- The carrier of the bundled quotient is the ideal quotient.
   erw [homMk'_hom_left_hom]
-  rfl
+  erw [Ideal.Quotient.liftₐ_apply, Ideal.Quotient.lift_mk]
 
 @[reassoc (attr := simp)]
 theorem toQuotient_comp_quotientLift (hI : I ≠ ⊤) (f : A ⟶ B)
@@ -117,11 +123,10 @@ theorem toQuotient_comp_quotientLift (hI : I ≠ ⊤) (f : A ⟶ B)
 def quotientHomEquiv (hI : I ≠ ⊤) :
     (A.quotient I hI ⟶ B) ≃ {f : A ⟶ B //
       I ≤ RingHom.ker (f.hom.left.hom : A.obj.left →+* B.obj.left)} where
-  toFun g := ⟨toQuotient hI ≫ g, fun _ ha ↦ by
-    rw [RingHom.mem_ker, RingHom.coe_coe, comp_hom_left_hom_apply]
-    have hz := RingHom.mem_ker.mp ((ker_toQuotient hI).symm.le ha)
-    rw [RingHom.coe_coe] at hz
-    rw [hz, map_zero]⟩
+  toFun g := ⟨toQuotient hI ≫ g, by
+    rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, CommAlgCat.hom_comp,
+      AlgHom.comp_toRingHom, ← RingHom.comap_ker]
+    exact (ker_toQuotient hI).ge.trans (Ideal.ker_le_comap _)⟩
   invFun f := quotientLift hI f.val f.property
   left_inv g := (cancel_epi (toQuotient hI)).mp (toQuotient_comp_quotientLift _ _ _)
   right_inv f := Subtype.ext (toQuotient_comp_quotientLift _ _ _)
@@ -129,6 +134,12 @@ def quotientHomEquiv (hI : I ≠ ⊤) :
 @[simp]
 theorem quotientHomEquiv_apply_val (hI : I ≠ ⊤) (g : A.quotient I hI ⟶ B) :
     (quotientHomEquiv hI g).val = toQuotient hI ≫ g := (rfl)
+
+/-- The inverse hom equivalence sends a map killing the ideal to its quotient lift. -/
+@[simp]
+theorem quotientHomEquiv_symm_apply (hI : I ≠ ⊤)
+    (f : {f : A ⟶ B // I ≤ RingHom.ker (f.hom.left.hom : A.obj.left →+* B.obj.left)}) :
+    (quotientHomEquiv hI).symm f = quotientLift hI f.val f.property := (rfl)
 
 end TauCeti.Deformation.CompleteLocalAlg
 
@@ -148,27 +159,19 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
 /-- A subfunctor cut out by a proper ideal in a complete local representing algebra
 is corepresented by its quotient. -/
 noncomputable def completeLocalQuotientOfLE : S.toFunctor.CorepresentableBy (R.quotient I hI) where
-  homEquiv := (quotientHomEquiv hI).trans <| Equiv.ofBijective
-    (fun f ↦ ⟨(e.homEquiv f.val).val, (hS f.val).mpr f.property⟩) <| by
-      constructor
-      · intro f g h
-        have hval := congrArg (fun x : S.toFunctor.obj _ ↦ x.val) h
-        exact Subtype.ext (e.homEquiv.injective (Subtype.ext hval))
-      · intro x
-        let y : T.toFunctor.obj _ := ⟨x.val, hST _ x.property⟩
-        refine ⟨⟨e.homEquiv.symm y, (hS _).mp ?_⟩, Subtype.ext ?_⟩
-        · rw [Equiv.apply_symm_apply]
-          exact x.property
-        · dsimp only
-          rw [Equiv.apply_symm_apply]
+  homEquiv {A} := (quotientHomEquiv hI).trans <|
+    (e.homEquiv.subtypeEquiv (q := fun y : T.toFunctor.obj A ↦ y.val ∈ S.obj A)
+      fun f ↦ (hS f).symm).trans (Equiv.subtypeSubtypeEquivSubtype fun {_} hx ↦ hST A hx)
   homEquiv_comp f g := by
     apply Subtype.ext
-    dsimp only [Equiv.trans_apply, Equiv.ofBijective, Equiv.coe_fn_mk]
+    -- Both subtype equivalences preserve the underlying ambient point.
+    change (e.homEquiv (quotientHomEquiv hI (g ≫ f)).val).val = _
     rw [quotientHomEquiv_apply_val, ← Category.assoc]
     exact congrArg (fun y : T.toFunctor.obj _ ↦ y.val) (e.homEquiv_comp f (toQuotient hI ≫ g))
 
 /-- A map out of the quotient classifies the element classified by its composite
 with the quotient morphism. -/
+@[simp↓]
 theorem completeLocalQuotientOfLE_homEquiv_val {A : CompleteLocalAlg Λ k}
     (g : R.quotient I hI ⟶ A) :
     ((e.completeLocalQuotientOfLE hST hI hS).homEquiv g).val =
