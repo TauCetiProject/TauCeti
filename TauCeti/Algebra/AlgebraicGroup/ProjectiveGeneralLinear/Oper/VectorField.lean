@@ -32,8 +32,6 @@ numbers `S[ε]`, the opers with coordinates `q` and `q + ε P_q(a)` are gauge eq
 
 * `TauCeti.ProjectiveGeneralLinear.eval_completedOperPoisson_coord`: the value of `{f, q_j}` at
   `q` is the coefficient of `X ^ j` in `P_q(∇f(q))`.
-* `TauCeti.ProjectiveGeneralLinear.evalFirstOrder_operLieDeriv_gradient`: the first-order flow
-  `g(q + ε P_q(∇f(q))) = g(q) + ε {f, g}(q)`.
 * `TauCeti.ProjectiveGeneralLinear.eval_completedOperPoisson`: the bracket at `q` is
   `{f, g}(q) = Res(∇g(q) P_q(∇f(q)) dX)`.
 * `TauCeti.ProjectiveGeneralLinear.hamiltonianOperator_completedOperPoisson`,
@@ -71,36 +69,6 @@ private theorem eval_completedOperPoisson_coord_coord (i j : ℤ) :
   rw [completedOperPoisson_coord_coord, eval_toOperCompletion, h]
   simp
 
-/-- **The Hamiltonian vector field of a function on opers**: at the oper with coordinate `q`, the
-value of `{f, q_j}` is the coefficient of `X ^ j` in `P_q(∇f(q))`. -/
-theorem eval_completedOperPoisson_coord (f : LaurentCoordinateAlgebra Unit R) (j : ℤ) :
-    eval (fun _ ↦ q) (exists_isPoleBound _) (completedOperPoisson R f (coord () j)) =
-      (operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) f ()) q).coeff j := by
-  -- by skewness this is minus the derivative of `f` along the Hamiltonian vector field of `q_j`
-  have h := evalFirstOrder_eq_of_derivation (exists_isPoleBound _)
-    (exists_isPoleBound fun _ ↦ operLieDeriv (HahnSeries.single (-1 - j) 1) q)
-    (completedOperPoisson R (coord () j))
-    ((continuous_completedOperPoisson R).comp (.prodMk_right _))
-    (fun _ i ↦ eval_completedOperPoisson_coord_coord j i) f
-  have h' := congrArg snd h
-  rw [snd_evalFirstOrder_eq_sum_residueProductPairing, Fintype.sum_unique,
-    residueProductPairing_operLieDeriv_eq_neg_swap] at h'
-  rw [← PoissonBracket.apply_skew, map_neg]
-  simpa [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul, neg_eq_iff_eq_neg]
-    using h'.symm
-
-/-- **The first-order flow of a function on opers**:
-`g(q + ε P_q(∇f(q))) = g(q) + ε {f, g}(q)` for all functions `f` and `g`. -/
-theorem evalFirstOrder_operLieDeriv_gradient (f g : LaurentCoordinateAlgebra Unit R) :
-    evalFirstOrder (fun _ ↦ q)
-        (fun _ ↦ operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) f ()) q)
-        (exists_isPoleBound _) (exists_isPoleBound _) g =
-      inl (eval (fun _ ↦ q) (exists_isPoleBound _) g) +
-        inr (eval (fun _ ↦ q) (exists_isPoleBound _) (completedOperPoisson R f g)) :=
-  evalFirstOrder_eq_of_derivation _ _ (completedOperPoisson R f)
-    ((continuous_completedOperPoisson R).comp (.prodMk_right _))
-    (fun _ ↦ eval_completedOperPoisson_coord f) g
-
 /-- **The Hamiltonian operator on the space of opers** at the oper with coordinate `q` is
 `v ↦ P_q(v)`. -/
 @[simp]
@@ -118,6 +86,14 @@ theorem hamiltonianOperator_completedOperPoisson
   rw [PoissonBracket.coeff_hamiltonianOperator, Fintype.sum_unique, hH,
     residueProductPairing_operLieDeriv_eq_neg_swap]
   simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
+
+/-- **The Hamiltonian vector field of a function on opers**: at the oper with coordinate `q`, the
+value of `{f, q_j}` is the coefficient of `X ^ j` in `P_q(∇f(q))`. -/
+theorem eval_completedOperPoisson_coord (f : LaurentCoordinateAlgebra Unit R) (j : ℤ) :
+    eval (fun _ ↦ q) (exists_isPoleBound _) (completedOperPoisson R f (coord () j)) =
+      (operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) f ()) q).coeff j := by
+  rw [← PoissonBracket.coeff_hamiltonianOperator_gradient _ (continuous_completedOperPoisson R),
+    hamiltonianOperator_completedOperPoisson]
 
 /-- The Hamiltonian operator of the bracket `r {·, ·}` on the space of opers is `v ↦ P_q(r v)`. -/
 @[simp]

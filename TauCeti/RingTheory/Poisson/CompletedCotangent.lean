@@ -418,9 +418,8 @@ theorem hamiltonianOperator_map {S : Type*} [CommRing S] [Algebra k S] (φ : R �
       (ρ.hamiltonianOperator hρ q v i).map φ := by
   ext j
   have hmul (x y : R⸨X⸩) : (x.map φ * y.map φ).coeff (-1) = φ ((x * y).coeff (-1)) := by
-    have h := HahnSeries.map_mul (φ : R →ₙ+* S) (x := x) (y := y)
-    rw [← HahnSeries.map_coeff]
-    exact congrArg (HahnSeries.coeff · (-1)) h.symm
+    rw [← HahnSeries.mapAlgHom_apply, ← HahnSeries.mapAlgHom_apply, ← map_mul,
+      HahnSeries.coeff_mapAlgHom]
   simp only [coeff_hamiltonianOperator, HahnSeries.map_coeff, map_neg, map_sum,
     LaurentSeries.residueProductPairing_apply, derivationValue_map q (exists_isPoleBound q), hmul]
 

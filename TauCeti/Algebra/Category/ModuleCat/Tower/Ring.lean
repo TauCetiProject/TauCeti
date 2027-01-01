@@ -98,8 +98,8 @@ the currents of high order are not two-sided.
 * `TauCeti.ModuleTower.hasBasis_nhds_zero_limLeftIdeal`,
   `TauCeti.ModuleTower.isLinearTopology_lim`: the kernels of the projections form a basis of
   neighbourhoods of zero, so the topology is linear.
-* `TauCeti.ModuleTower.eq_of_forall_sub_mem_limLeftIdeal`: the completion is separated for the kernels
-  of the projections.
+* `TauCeti.ModuleTower.eq_of_forall_sub_mem_limLeftIdeal`: the completion is separated for the
+  kernels of the projections.
 * `TauCeti.ModuleTower.limQuotientsMap_limMul`: the map of completions induced by a continuous
   ring homomorphism is multiplicative.
 * `TauCeti.ModuleTower.eq_limQuotientsMapAlgHom`: the induced algebra morphism is the unique
