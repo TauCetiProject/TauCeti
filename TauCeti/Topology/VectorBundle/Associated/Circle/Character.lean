@@ -6,13 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Basic
-public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Orientation
 public import TauCeti.Topology.VectorBundle.Associated.Circle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Associated.Extension
-public import TauCeti.Topology.VectorBundle.Associated.Metric
-public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 import TauCeti.Topology.VectorBundle.Associated.Pullback
-import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
 # The first Chern classes of the lines of characters

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
+import TauCeti.Analysis.Complex.Inner
+import TauCeti.Topology.VectorBundle.Orientation.Complex.OrthonormalFrame
 
 /-!
 # The complex orientation of the line of a character
@@ -46,21 +48,19 @@ theorem exists_orthonormalBasis_orientation_eq_complex_characterLineBundle
           (VectorBundleOrientation.complex ℂ (CharacterLineBundle P χ)) x ∧
         b 1 = Complex.I • b 0 := by
   let _ := χ.distribMulActionComplex
-  have := VectorBundle.finiteDimensional ℂ ℂ (CharacterLineBundle P χ) x
+  refine VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex
+    (fun x v w ↦ ?_) h x
   obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
   -- A principal frame `p` identifies the fibre with `ℂ`, complex linearly and isometrically.
-  let f : ℂ ≃ₗ[ℂ] CharacterLineBundle P χ x := (mkContinuousLinearEquiv ℂ G p).toLinearEquiv
   let e : ℂ ≃ₗᵢ[ℝ] CharacterLineBundle P χ x := mkLinearIsometryEquiv ℝ G p
-  refine ⟨Complex.orthonormalBasisOneI.map e, ?_, ?_⟩
-  · have hb : (Complex.orthonormalBasisOneI.map e).toBasis =
-        Complex.basisOneI.map (f.restrictScalars ℝ) := by
-      ext i
-      simp [e, f]
-    rw [hb, Basis.orientation_map, ← Complex.orientation]
-    exact VectorBundleOrientation.map_orientation_eq_reindex_complex h f
-  · have h1 : f Complex.I = Complex.I • f 1 := by
-      rw [← map_smul, smul_eq_mul, mul_one]
-    simpa [e, f] using h1
+  have he (a : ℂ) : e (Complex.I • a) = Complex.I • e a := by
+    simpa only [e, mkLinearIsometryEquiv_apply, mkContinuousLinearEquiv_apply] using
+      map_smul (mkContinuousLinearEquiv ℂ G p) Complex.I a
+  obtain ⟨a, rfl⟩ := e.surjective v
+  obtain ⟨b, rfl⟩ := e.surjective w
+  rw [← he, ← he, e.inner_map_map, e.inner_map_map, smul_eq_mul, smul_eq_mul,
+    Complex.real_inner_I_mul_left, ← mul_assoc, Complex.I_mul_I, neg_one_mul, inner_neg_right,
+    neg_neg]
 
 end AssociatedBundle
 

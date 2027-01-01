@@ -261,6 +261,17 @@ theorem map_qPochhammerInvSeries (φ : A →+* B) {q : A} (hq : ∀ n, IsUnit (1
   rw [coeff_map, coeff_qPochhammerInvSeries, coeff_qPochhammerInvSeries, ← map_qPochhammer]
   exact ((isUnit_qPochhammer_self_iff q n).mpr fun k _ ↦ hq k).map_ringInverse φ
 
+/-- The coefficients of `U_{φ u}(φ u b X)` for a coefficient ring homomorphism `φ`, where
+`U_u(X) = ∑ₖ Xᵏ / (u; u)ₖ`: the coefficient of `Xᵏ` is `bᵏ φ(uᵏ / (u; u)ₖ)`, when all
+`1 - u ^ (n + 1)` are units. -/
+theorem coeff_rescale_map_mul_qPochhammerInvSeries (φ : A →+* B) {u : A}
+    (hu : ∀ n, IsUnit (1 - u ^ (n + 1))) (b : B) (k : ℕ) :
+    coeff k (rescale (φ u * b) (qPochhammerInvSeries (φ u))) =
+      b ^ k * φ (u ^ k * Ring.inverse (qPochhammer u u k)) := by
+  rw [coeff_rescale, ← map_qPochhammerInvSeries φ hu, coeff_map, coeff_qPochhammerInvSeries,
+    mul_pow, map_mul, map_pow]
+  ring
+
 /-- `qBinomialSeries` commutes with coefficient ring homomorphisms when all `1 - q ^ (n + 1)` are
 units. -/
 theorem map_qBinomialSeries (φ : A →+* B) {a q : A} (hq : ∀ n, IsUnit (1 - q ^ (n + 1))) :

@@ -29,9 +29,9 @@ differential of `χ` at the identity and `ι_* η ∈ ℂ` is the image of an el
 algebra of the circle under the derivative of the inclusion `ι : Circle → ℂ`, read as a real number
 by `TauCeti.imCircleLieAlgebra`. So the infinitesimal action is `L(ξ) J₀` for the complex structure
 `J₀ = i` and the *real weight* `L(ξ) = Im (ι_* (dχ ξ))` of `χ`
-(`ContinuousMonoidHom.groupLieAlgebraWeight`, defined in
-`TauCeti.Geometry.Lie.FundamentalVectorField.Circle`), which is therefore invariant under the
-adjoint action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are
+(`ContinuousMonoidHom.groupLieAlgebraWeight`), which is invariant under the adjoint action
+(`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`, with the weight in
+`TauCeti.Geometry.Lie.FundamentalVectorField.Circle`). These are
 the hypotheses under which a connection on a principal `G`-bundle `P` induces a Hermitian
 connection on the line bundle `P ×_G ℂ_χ`, whose curvature is the image of the curvature of the
 connection under `L`. The formula holds on every complex normed space on which `G` acts through `χ`
@@ -51,8 +51,6 @@ connection under `L`. The formula holds on every complex normed space on which `
   circle is `ξ ↦ Im (ι_* ξ)`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator`: the weight of the identity
   character of the circle is one at the generator of `Circle.exp`.
-* `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight
-  `ξ ↦ Im (ι_* (dχ ξ))` of a character is invariant under the adjoint action.
 
 ## References
 
@@ -169,36 +167,12 @@ smooth action of the circle on `ℂ` (`Circle.instContMDiffSMul`) pulled back al
 which is smooth (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`). -/
 instance contMDiffSMul_distribMulActionComplex [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
     letI := χ.distribMulActionComplex; ContMDiffSMul IG 𝓘(ℝ, ℂ) ∞ G ℂ :=
-  letI := χ.distribMulActionComplex
-  ⟨by
-    simp only [distribMulActionComplex_smul_eq_circle_smul]
-    exact ((TauCeti.Lie.contMDiff_of_continuous_monoidHom (I' := 𝓡 1) χ (map_continuous χ)).comp
-      contMDiff_fst).smul contMDiff_snd⟩
+  MulAction.contMDiffSMul_compHom (I := 𝓡 1) (f := (χ : G →* Circle))
+    (TauCeti.Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ))
 
 instance contMDiffSMul_one_distribMulActionComplex [FiniteDimensional ℝ EG] [LieGroup IG ∞ G] :
     letI := χ.distribMulActionComplex; ContMDiffSMul IG 𝓘(ℝ, ℂ) 1 G ℂ :=
   letI := χ.distribMulActionComplex
   ContMDiffSMul.of_le (M := ℂ) (show (1 : ℕ∞ω) ≤ ∞ by norm_cast)
-
-open TauCeti
-
-/-- **The real weight of a character is invariant under the adjoint action**: for a continuous
-character `χ : G → U(1)` of a finite-dimensional Lie group, `ξ ↦ Im (ι_* (dχ ξ))` is unchanged by
-`Ad_g`. This weight is `ContinuousMonoidHom.lieWeight χ` read on `T₁G`
-(`ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`), so this is the counterpart on
-`T₁G` of `ContinuousMonoidHom.lieWeight_Ad`; it is proved here from the infinitesimal action on the
-line of `χ`. -/
-@[simp]
-theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ EG]
-    [LieGroup IG ∞ G] (g : G) (ξ : EG) :
-    χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
-      χ.groupLieAlgebraWeight IG ξ :=
-  -- The line of `χ` is acted on infinitesimally by multiples of `i`, which commutes with `G`.
-  letI := χ.distribMulActionComplex
-  apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul (I := IG)
-    (V := ℂ) (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
-    (fun g w ↦ (smul_comm g Complex.I w).symm) (fun w ↦ by simp [← mul_assoc])
-    (fun ξ w ↦ χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul
-      χ.distribMulActionComplex_smul_eq_circle_smul ξ w) g ξ
 
 end ContinuousMonoidHom

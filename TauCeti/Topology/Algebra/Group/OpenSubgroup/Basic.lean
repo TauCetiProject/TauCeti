@@ -10,6 +10,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.MapComap
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -204,12 +205,8 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
     (Continuous fun x ↦ (g x : G ⧸ (U.comap f hf).toSubgroup)) ↔
       (Continuous fun x ↦ (f (g x) : H ⧸ U.toSubgroup)) := by
   constructor
-  · intro h
-    have hφ : Continuous (TauCeti.QuotientGroup.mapComap f U.toSubgroup) :=
-      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr <| by
-        rw [TauCeti.QuotientGroup.mapComap_comp_mk]
-        exact QuotientGroup.continuous_mk.comp hf
-    exact (hφ.comp h).congr fun x ↦ TauCeti.QuotientGroup.mapComap_mk f U.toSubgroup (g x)
+  · exact fun h ↦ ((TauCeti.QuotientGroup.continuous_mapComap hf U.toSubgroup).comp h).congr
+      fun x ↦ TauCeti.QuotientGroup.mapComap_mk f U.toSubgroup (g x)
   · intro h
     apply IsLocallyConstant.continuous
     rw [IsLocallyConstant.iff_isOpen_fiber_apply]

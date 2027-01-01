@@ -6,20 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
-# The point topology on dynamic subgroups
+# The point topology, cocharacters and dynamic subgroups
 
 Let `λ` be a cocharacter of an affine group `G = Spec H` over a commutative semiring `R`, and let
-`A` be a commutative `R`-algebra with a topology. A point of `G(A)` lies in the dynamic unipotent
-subgroup `U(λ)` if its values at the coefficients of universal conjugation of negative degree are
-zero, and those at the constant coefficients are given by the counit. Evaluation of points is
-continuous, so `U(λ)(A)` is closed in `G(A)` if `A` is T1. Over rings, `U(λ)` is a closed subgroup
-scheme, and `U(λ)(A)` is locally compact if the space of `A`-points of this scheme is.
+`A` be a commutative `R`-algebra with a topology. If `A` is a topological semiring, the homomorphism
+`Aˣ → G(A)` given by `λ` is continuous.
+
+A point of `G(A)` lies in the dynamic unipotent subgroup `U(λ)` if its values at the coefficients of
+universal conjugation of negative degree are zero, and those at the constant coefficients are given
+by the counit. Evaluation of points is continuous, so `U(λ)(A)` is closed in `G(A)` if `A` is T1.
+Over rings, `U(λ)` is a closed subgroup scheme, and `U(λ)(A)` is locally compact if the space of
+`A`-points of this scheme is.
 
 ## Main results
 
+* `BialgHom.continuous_pointsHom`: a cocharacter is continuous on points.
 * `BialgHom.isClosed_unipotent`: `U(λ)(A)` is closed in `G(A)`.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
@@ -30,6 +35,17 @@ public section
 open TauCeti TauCeti.Cocharacter TauCeti.PointTopology
 
 namespace BialgHom
+
+/-- A cocharacter is continuous on points, for the units topology on `Aˣ` and the point topology. -/
+@[fun_prop]
+theorem continuous_pointsHom {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [CommSemiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A]
+    (l : H →ₐc[R] LaurentPolynomial R) : Continuous (pointsHom A l) :=
+  ((continuous_mapDomain l).comp
+    (map_continuous (MultiplicativeGroup.pointsContinuousMulEquiv R A).symm)).congr fun u ↦ by
+      rw [pointsHom_apply, Function.comp_apply,
+        MultiplicativeGroup.pointsContinuousMulEquiv_symm_apply,
+        MultiplicativeGroup.pointsMulEquiv_symm_apply]
 
 /-- The points of the dynamic unipotent subgroup with values in a T1 algebra are closed in the
 points of the ambient group. -/

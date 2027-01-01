@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.RepresentationTheory.GKModule.CommutingAction.Equivalence
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
@@ -52,6 +53,8 @@ automorphic.
   smooth of finite level exactly when it is continuous.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
+* `TauCeti.adelicSmoothFunctions.representation_mulCharacter`: the action of the enveloping algebra
+  on `χ f`.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
   `χ` at `X` is the derivative of `s ↦ χ(exp(sX), 1)` at `0`.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_mulCharacter_iff`,
@@ -322,6 +325,18 @@ theorem mulCharacterLieModuleHom_apply (χ : smoothCharacters I G D)
 
 open _root_.TauCeti.UniversalEnvelopingAlgebra
 
+/-- The enveloping algebra acts on `χ f` through the shift `X ↦ X + dχ(X)`:
+`R(u) (χ f) = χ R(u') f`, where `u'` is the image of `u` under the shift. -/
+theorem representation_mulCharacter (χ : smoothCharacters I G D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u (mulCharacter χ f) =
+      mulCharacter χ (representation ℂ _ (adelicSmoothFunctions I G D)
+        (LieCharacter.envelopingShift (differential χ) u) f) := by
+  simpa only [mulCharacterLieModuleHom_apply, ofTwist_representation,
+    LieCharacterTwist.ofTwist_toTwist] using
+    (map_representation ℂ _ _ _ (mulCharacterLieModuleHom χ) u (.toTwist _ f)).symm
+
 /-- **Multiplication by a smooth character preserves and reflects finiteness under the centre of the
 enveloping algebra.** -/
 @[simp]
@@ -340,15 +355,23 @@ end Differential
 
 /-! ### The conditions on an automorphic form -/
 
+/-- Multiplication by a smooth character `θ` multiplies the character of a left-equivariant
+function by the restriction of `θ`. -/
+theorem mulCharacter_mem_leftEquivariant_iff {θ : smoothCharacters I G D} {Δ : Subgroup (G × D)}
+    {χ χ' : Δ →* ℂˣ} (hχ : ∀ δ : Δ, χ' δ = θ.val δ * χ δ) {f : adelicSmoothFunctions I G D} :
+    mulCharacter θ f ∈ leftEquivariant I χ' ↔ f ∈ leftEquivariant I χ := by
+  simp only [mem_leftEquivariant_iff, mulCharacter_apply]
+  refine forall₂_congr fun δ x ↦ ?_
+  rw [map_mul, hχ, Units.val_mul, Units.val_mul, mul_mul_mul_comm]
+  exact mul_right_inj' (mul_ne_zero (θ.val δ).ne_zero (θ.val x).ne_zero)
+
 /-- Multiplication by a character trivial on `Γ` preserves and reflects left invariance under
 `Γ`. -/
 theorem mulCharacter_mem_leftInvariant_iff {χ : smoothCharacters I G D} {Γ : Subgroup (G × D)}
     (hχ : Γ ≤ χ.val.ker) {f : adelicSmoothFunctions I G D} :
     mulCharacter χ f ∈ leftInvariant I Γ ↔ f ∈ leftInvariant I Γ := by
-  simp only [mem_leftInvariant_iff, mulCharacter_apply]
-  refine forall₂_congr fun γ hγ ↦ forall_congr' fun x ↦ ?_
-  rw [map_mul, MonoidHom.mem_ker.mp (hχ hγ), one_mul]
-  exact mul_right_inj' (χ.val x).ne_zero
+  rw [← leftEquivariant_one]
+  exact mulCharacter_mem_leftEquivariant_iff fun γ ↦ by simp [MonoidHom.mem_ker.mp (hχ γ.property)]
 
 /-- A smooth character is left invariant under `Γ` exactly when it is trivial on `Γ`. -/
 @[simp]
@@ -567,8 +590,8 @@ theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range
     simp [hq₀, hK, rightTranslate_mulCharacter]⟩
   have hq (v) : r (q v) = mulCharacter χ (r v.ofTwist) := by
     simpa only [q, GKModule.Hom.coe_mk] using hq₀ v
-  refine GKModule.CommutingAction.isIrreducibleAdmissibleSubquotientOf_twist_iff_of_bijective
-    (isSmoothCharacter_finitePart χ) q ⟨fun t v ↦ hr ?_⟩ ⟨fun v w h ↦ ?_, fun w ↦ ?_⟩
+  refine (GKModule.CommutingAction.isEquivalent_iff.2 ⟨q, ⟨fun t v ↦ hr ?_⟩, fun v w h ↦ ?_,
+    fun w ↦ ?_⟩).isIrreducibleAdmissibleSubquotientOf_twist_iff (isSmoothCharacter_finitePart χ)
   · simp [hq, hD, ← rightTranslate_one_mk, rightTranslate_mulCharacter]
   · apply LieCharacterTwist.ofTwist_injective
     apply hr

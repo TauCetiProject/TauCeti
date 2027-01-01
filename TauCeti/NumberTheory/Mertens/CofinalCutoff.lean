@@ -7,19 +7,20 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.PrimeCounting
-import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.NatCastAdd
 import TauCeti.NumberTheory.Mertens.Basic
 import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # Ordered prime sums and products along slowly growing cutoffs
 
-Let `B : ℕ → ℕ` be a monotone sequence of cutoffs tending to infinity with
+Let `B : ℕ → ℕ` be a sequence of cutoffs tending to infinity with
 `log B (k + 1) / log B k → 1`, for instance `B k = 2 ^ k` or `B k = k ^ 2`. Mertens' interval
 estimate `∑_{y < p ≤ x} 1 / p = log (log x / log y) + O(1 / log y)`
 (`TauCeti.exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le`) bounds the reciprocal prime sum over
 a block `(B k, B (k + 1)]` by `|log (log B (k + 1) / log B k)| + O(1 / log B k)`, so these block
-sums tend to zero (`TauCeti.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div`).
+sums tend to zero (`Filter.Tendsto.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div`).
 
 Consequently a cutoff `n` and the largest `B k ≤ n` differ only by primes whose reciprocals sum
 to almost nothing. For `‖f p‖ ≤ C / p` the ordered sums `∑ p ≤ n, f p` converge exactly when the
@@ -40,12 +41,12 @@ condition.
 
 * `TauCeti.exists_abs_sum_sdiff_primesLE_sq_inv_sub_log_two_le`: the reciprocal prime sum over a
   squaring block `(n, n ^ 2]` is `log 2 + O(1 / log n)`.
-* `TauCeti.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div`: the reciprocal prime sums over the
-  blocks `(B k, B (k + 1)]` tend to zero.
-* `TauCeti.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div`: ordered sums of `f` with
+* `Filter.Tendsto.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div`: the reciprocal prime sums over
+  blocks `(A i, B i]` with `log (B i) / log (A i) → 1` along a filter tend to zero.
+* `Filter.Tendsto.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div`: ordered sums of `f` with
   `‖f p‖ ≤ C / p` converge along `B` exactly when they converge.
-* `TauCeti.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div`: the same for ordered products of
-  `g` with `‖g p - 1‖ ≤ C / p`.
+* `Filter.Tendsto.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div`: the same for ordered products
+  of `g` with `‖g p - 1‖ ≤ C / p`.
 
 ## References
 
@@ -60,35 +61,31 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {B : ℕ → ℕ}
-
-/-- **Reciprocal prime sums over slowly growing blocks.** If the cutoffs `B k` tend to infinity
-and `log B (k + 1) / log B k → 1`, then the sums of `1 / p` over the primes `B k < p ≤ B (k + 1)`
-tend to zero. -/
-theorem tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div (hB : Tendsto B atTop atTop)
-    (hlog : Tendsto (fun k ↦ Real.log (B (k + 1)) / Real.log (B k)) atTop (𝓝 1)) :
-    Tendsto (fun k ↦ ∑ p ∈ Nat.primesLE (B (k + 1)) \ Nat.primesLE (B k), (p : ℝ)⁻¹) atTop
-      (𝓝 0) := by
+/-- **Reciprocal prime sums over slowly growing blocks.** If `log (B i) / log (A i) → 1` along `l`,
+then the sums of `1 / p` over the primes `A i < p ≤ B i` tend to zero. The endpoints `A i` need not
+tend to infinity: they do so along the nonempty blocks. -/
+theorem _root_.Filter.Tendsto.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div
+    {ι : Type*} {l : Filter ι} {A B : ι → ℕ}
+    (hlog : Tendsto (fun i ↦ Real.log (B i) / Real.log (A i)) l (𝓝 1)) :
+    Tendsto (fun i ↦ ∑ p ∈ Nat.primesLE (B i) \ Nat.primesLE (A i), (p : ℝ)⁻¹) l (𝓝 0) := by
   obtain ⟨C, hC⟩ := exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le
-  have hlogB : Tendsto (fun k ↦ Real.log (B k)) atTop atTop :=
-    Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hB)
-  have hupper : Tendsto (fun k ↦ |Real.log (Real.log (B (k + 1)) / Real.log (B k))| +
-      C / Real.log (B k)) atTop (𝓝 0) := by
-    simpa using (((Real.continuousAt_log one_ne_zero).tendsto.comp hlog).abs).add
-      (tendsto_const_nhds.div_atTop hlogB)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper
-    (.of_forall fun k ↦ sum_nonneg fun p _ ↦ by positivity) ?_
-  filter_upwards [hB.eventually_ge_atTop 2] with k hk
-  have hk2 : (2 : ℝ) ≤ B k := by exact_mod_cast hk
-  rcases le_or_gt (B (k + 1)) (B k) with hle | hlt
-  · -- The block is empty, and the interval estimate on `(B k, B k]` shows `0 ≤ C / log B k`.
-    have hC0 := hC (B k) (B k) hk2 le_rfl
-    simp only [Nat.floor_natCast, sdiff_self, bot_eq_empty, sum_empty] at hC0
-    rw [sdiff_eq_empty_iff_subset.mpr (Nat.primesLE_mono hle), sum_empty]
-    exact add_nonneg (abs_nonneg _) ((abs_nonneg _).trans hC0)
-  have h := (abs_le.mp (hC (B k) (B (k + 1)) hk2 (by exact_mod_cast hlt.le))).2
-  simp only [Nat.floor_natCast] at h
-  linarith [le_abs_self (Real.log (Real.log (B (k + 1)) / Real.log (B k)))]
+  have hA := hlog.tendsto_atTop_inf_principal_lt_of_tendsto_log_div
+  have hlogA := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hA)
+  have hupper : Tendsto (fun i ↦ |Real.log (Real.log (B i) / Real.log (A i))| +
+      C / Real.log (A i)) (l ⊓ 𝓟 {i | A i < B i}) (𝓝 0) := by
+    simpa using (((Real.continuousAt_log one_ne_zero).tendsto.comp
+      (hlog.mono_left inf_le_left)).abs).add (tendsto_const_nhds.div_atTop hlogA)
+  have hsum : Tendsto (fun i ↦ ∑ p ∈ Nat.primesLE (B i) \ Nat.primesLE (A i), (p : ℝ)⁻¹)
+      (l ⊓ 𝓟 {i | A i < B i}) (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper
+      (.of_forall fun i ↦ sum_nonneg fun p _ ↦ by positivity) ?_
+    filter_upwards [hA.eventually_ge_atTop 2, mem_inf_of_right (mem_principal_self _)] with i hi hlt
+    have h := (abs_le.mp (hC (A i) (B i) (by exact_mod_cast hi) (by exact_mod_cast hlt.le))).2
+    simp only [Nat.floor_natCast] at h
+    linarith [le_abs_self (Real.log (Real.log (B i) / Real.log (A i)))]
+  -- The other blocks are empty.
+  refine (tendsto_inf_principal_nhds_iff_of_forall_eq fun i hi ↦ ?_).mp hsum
+  rw [sdiff_eq_empty_iff_subset.mpr (Nat.primesLE_mono (not_lt.mp hi)), sum_empty]
 
 /-- **Reciprocal prime sums over squaring blocks.** There is an absolute constant `C` such that
 for every natural number `n ≥ 2`, `|∑_{n < p ≤ n ^ 2} p⁻¹ - log 2| ≤ C / log n`. So along cutoffs
@@ -105,57 +102,66 @@ theorem exists_abs_sum_sdiff_primesLE_sq_inv_sub_log_two_le :
   simp only [Nat.floor_natCast] at h
   simpa [Real.log_pow, mul_div_cancel_right₀ _ hlog] using h
 
-section Comparison
+variable {B : ℕ → ℕ}
 
-variable (hBm : Monotone B) (hB : Tendsto B atTop atTop)
-  (hlog : Tendsto (fun k ↦ Real.log (B (k + 1)) / Real.log (B k)) atTop (𝓝 1))
-include hBm hB hlog
-
-omit hBm in
-/-- For `n ≥ B 0` in the block `B (κ n) ≤ n < B (κ n + 1)`, the reciprocal prime sum over
-`(B (κ n), n]` tends to zero as `n → ∞`, provided `κ n` tends to infinity. -/
-private theorem tendsto_sum_sdiff_primesLE_block_inv {κ : ℕ → ℕ} (hκ : Tendsto κ atTop atTop)
-    (hblock : ∀ n, B 0 ≤ n → B (κ n) ≤ n ∧ n < B (κ n + 1)) :
-    Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n \ Nat.primesLE (B (κ n)), (p : ℝ)⁻¹) atTop (𝓝 0) := by
-  refine squeeze_zero' (.of_forall fun n ↦ sum_nonneg fun p _ ↦ by positivity) ?_
-    ((tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div hB hlog).comp hκ)
+/-- If the cutoffs `B k` are unbounded and `log B (k + 1) / log B k → 1`, then there are indices
+`κ n` tending to infinity with `B (κ n) ≤ n` for large `n`, for which the reciprocal prime sum over
+`(B (κ n), n]` tends to zero. -/
+private theorem exists_tendsto_sum_sdiff_primesLE_inv (hB : ¬BddAbove (Set.range B))
+    (hlog : Tendsto (fun k ↦ Real.log (B (k + 1)) / Real.log (B k)) atTop (𝓝 1)) :
+    ∃ κ : ℕ → ℕ, Tendsto κ atTop atTop ∧ (∀ᶠ n in atTop, B (κ n) ≤ n) ∧
+      Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n \ Nat.primesLE (B (κ n)), (p : ℝ)⁻¹) atTop (𝓝 0) := by
+  obtain ⟨κ, hκ, hblock⟩ := exists_tendsto_atTop_le_lt_succ hB
+  refine ⟨κ, hκ, (eventually_ge_atTop (B 0)).mono fun n hn ↦ (hblock n hn).1,
+    squeeze_zero' (.of_forall fun n ↦ sum_nonneg fun p _ ↦ by positivity) ?_
+      (hlog.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div.comp hκ)⟩
   filter_upwards [eventually_ge_atTop (B 0)] with n hn
   exact sum_le_sum_of_subset_of_nonneg
     (sdiff_subset_sdiff (Nat.primesLE_mono (hblock n hn).2.le) le_rfl)
     fun _ _ _ ↦ by positivity
 
+section Comparison
+
+variable (hB : Tendsto B atTop atTop)
+  (hlog : Tendsto (fun k ↦ Real.log (B (k + 1)) / Real.log (B k)) atTop (𝓝 1))
+include hB hlog
+
 /-- **Ordered prime sums along slowly growing cutoffs.** Let `‖f p‖ ≤ C / p` at every prime `p`,
-and let the cutoffs `B k` be monotone, tend to infinity and satisfy
-`log B (k + 1) / log B k → 1`. Then the sums of `f` over the primes `p ≤ B k` converge exactly
-when the ordered sums over the primes `p ≤ n` do. -/
-theorem tendsto_sum_primesLE_comp_iff_of_tendsto_log_div {E : Type*} [SeminormedAddCommGroup E]
-    {f : ℕ → E} {C : ℝ} (hf : ∀ p, p.Prime → ‖f p‖ ≤ C / p) {L : E} :
+and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`. Then the
+sums of `f` over the primes `p ≤ B k` converge exactly when the ordered sums over the primes
+`p ≤ n` do. -/
+theorem _root_.Filter.Tendsto.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div
+    {E : Type*} [SeminormedAddCommGroup E] {f : ℕ → E} {C : ℝ}
+    (hf : ∀ p, p.Prime → ‖f p‖ ≤ C / p) {L : E} :
     Tendsto (fun k ↦ ∑ p ∈ Nat.primesLE (B k), f p) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n, f p) atTop (𝓝 L) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp hB⟩
-  obtain ⟨κ, hκ, hblock⟩ := exists_tendsto_atTop_le_lt_succ hBm hB
-  have hS := (tendsto_sum_sdiff_primesLE_block_inv hB hlog hκ hblock).const_mul C
+  obtain ⟨κ, hκ, hle, hS⟩ :=
+    exists_tendsto_sum_sdiff_primesLE_inv (not_bddAbove_of_tendsto_atTop hB) hlog
+  replace hS := hS.const_mul C
   rw [mul_zero] at hS
   have hdiff : Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n, f p - ∑ p ∈ Nat.primesLE (B (κ n)), f p)
       atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ hS
-    filter_upwards [eventually_ge_atTop (B 0)] with n hn
-    rw [← sum_sdiff_eq_sub (Nat.primesLE_mono (hblock n hn).1), mul_sum]
+    filter_upwards [hle] with n hn
+    rw [← sum_sdiff_eq_sub (Nat.primesLE_mono hn), mul_sum]
     exact (norm_sum_le _ _).trans (sum_le_sum fun p hp ↦
       (hf p (Nat.prime_of_mem_primesLE (mem_sdiff.mp hp).1)).trans_eq (div_eq_mul_inv _ _))
   simpa using (h.comp hκ).add hdiff
 
 /-- **Ordered prime products along slowly growing cutoffs.** Let `‖g p - 1‖ ≤ C / p` at every
-prime `p`, and let the cutoffs `B k` be monotone, tend to infinity and satisfy
-`log B (k + 1) / log B k → 1`. Then the products of `g` over the primes `p ≤ B k` converge exactly
-when the ordered products over the primes `p ≤ n` do. -/
-theorem tendsto_prod_primesLE_comp_iff_of_tendsto_log_div {R : Type*} [NormedCommRing R]
-    [NormOneClass R] {g : ℕ → R} {C : ℝ} (hg : ∀ p, p.Prime → ‖g p - 1‖ ≤ C / p) {L : R} :
+prime `p`, and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`.
+Then the products of `g` over the primes `p ≤ B k` converge exactly when the ordered products over
+the primes `p ≤ n` do. -/
+theorem _root_.Filter.Tendsto.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div
+    {R : Type*} [SeminormedCommRing R] {g : ℕ → R} {C : ℝ}
+    (hg : ∀ p, p.Prime → ‖g p - 1‖ ≤ C / p) {L : R} :
     Tendsto (fun k ↦ ∏ p ∈ Nat.primesLE (B k), g p) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∏ p ∈ Nat.primesLE n, g p) atTop (𝓝 L) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp hB⟩
-  obtain ⟨κ, hκ, hblock⟩ := exists_tendsto_atTop_le_lt_succ hBm hB
-  have hS := (tendsto_sum_sdiff_primesLE_block_inv hB hlog hκ hblock).const_mul C
+  obtain ⟨κ, hκ, hle, hS⟩ :=
+    exists_tendsto_sum_sdiff_primesLE_inv (not_bddAbove_of_tendsto_atTop hB) hlog
+  replace hS := hS.const_mul C
   rw [mul_zero] at hS
   replace hS := (Real.continuous_exp.tendsto 0).comp hS
   rw [Real.exp_zero] at hS
@@ -165,17 +171,19 @@ theorem tendsto_prod_primesLE_comp_iff_of_tendsto_log_div {R : Type*} [NormedCom
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) (.of_forall fun n ↦ ?_)
       (by simpa using hS.sub_const 1)
-    have hprod := (Nat.primesLE n \ Nat.primesLE (B (κ n))).norm_prod_one_add_sub_one_le
-      fun p ↦ g p - 1
+    have hprod := Finset.norm_prod_one_add_sub_one_le_prod_one_add_norm_sub_one
+      (Nat.primesLE n \ Nat.primesLE (B (κ n))) fun p ↦ g p - 1
     simp only [add_sub_cancel] at hprod
-    refine hprod.trans (sub_le_sub_right (Real.exp_le_exp.mpr ?_) 1)
+    refine hprod.trans <| (sub_le_sub_right
+      (Real.prod_one_add_le_exp_sum _ fun _ ↦ norm_nonneg _) 1).trans ?_
+    refine sub_le_sub_right (Real.exp_le_exp.mpr ?_) 1
     rw [mul_sum]
     exact sum_le_sum fun p hp ↦
       (hg p (Nat.prime_of_mem_primesLE (mem_sdiff.mp hp).1)).trans_eq (div_eq_mul_inv _ _)
   have heq : (fun n ↦ (∏ p ∈ Nat.primesLE n \ Nat.primesLE (B (κ n)), g p) *
       ∏ p ∈ Nat.primesLE (B (κ n)), g p) =ᶠ[atTop] fun n ↦ ∏ p ∈ Nat.primesLE n, g p := by
-    filter_upwards [eventually_ge_atTop (B 0)] with n hn
-    exact prod_sdiff (Nat.primesLE_mono (hblock n hn).1)
+    filter_upwards [hle] with n hn
+    exact prod_sdiff (Nat.primesLE_mono hn)
   simpa using (hratio.mul (h.comp hκ)).congr' heq
 
 end Comparison
