@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
@@ -18,6 +19,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
@@ -78,6 +80,11 @@ For the ring of integers of a valuation the file also has:
   `HeckeRing.GLn.mem_center_sup_map_iwahori_integer_iff_of_mem_integralGL`: membership of an element
   of `GL_m(𝒪)` in the Iwahori subgroup `I` and in `Z I`. For `GL₂` the first is
   `HeckeRing.GLn.mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL`.
+* `HeckeRing.GLn.map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer`:
+  the diagonal entries of an upper triangular matrix in `integralGL v.integer F n` have valuation
+  `1`.
+* `HeckeRing.GLn.gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff`: the matrix
+  `!![0, 1; 1, x]` lies in `integralGL v.integer F (Fin 2)` exactly when `x` is integral.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
 
@@ -405,6 +412,32 @@ theorem mem_center_sup_map_iwahori_integer_iff_of_mem_integralGL {m F Γ₀ : Ty
   refine mul_mem ((mem_map_iwahori_integer_iff_of_mem_integralGL hz').2 fun a b hab ↦ ?_) hi
   obtain ⟨c, hc⟩ := GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.1 hz
   simp [← hc, hab.ne']
+
+/-- The diagonal entries of an upper triangular matrix in `GL_m(𝒪)`, for the ring of integers `𝒪`
+of a valuation, have valuation `1`. -/
+theorem map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer
+    {m F : Type*} [Fintype m] [LinearOrder m] [Field F] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F}
+    (hg : g ∈ upperTriangularGroup m F) (hg' : g ∈ integralGL v.integer F m) (i : m) :
+    v (g i i) = 1 := by
+  obtain ⟨h, h'⟩ := mem_integralGL_integer_iff.1 hg'
+  rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at hg
+  have h0 := apply_self_ne_zero_of_mem_blockTriangularGroup F hg Function.injective_id i
+  have hi := (Valuation.mem_integer_iff ..).1 (h' i i)
+  rw [val_inv_apply_self_of_mem_blockTriangularGroup Function.injective_id hg, map_inv₀,
+    inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 h0))] at hi
+  exact ((Valuation.mem_integer_iff ..).1 (h i i)).antisymm hi
+
+/-- For the Weyl element `w` of `GL₂` and `n(x) = !![1, x; 0, 1]`, the matrix
+`w n(x) = !![0, 1; 1, x]` lies in `GL₂(𝒪)`, for the ring of integers `𝒪` of a valuation, exactly
+when `x ∈ 𝒪`. -/
+theorem gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff {F : Type*} [Field F]
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {x : F} :
+    GL2WeylElement F * GeneralLinearGroup.upperRightHom x ∈ integralGL v.integer F (Fin 2) ↔
+      x ∈ v.integer := by
+  rw [gl2WeylElement_eq_permutationGL_swap,
+    Subgroup.mul_mem_cancel_left _ (permutationGL_mem_integralGL _),
+    upperRightHom_mem_integralGL_integer_iff, Valuation.mem_integer_iff]
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and

@@ -74,6 +74,8 @@ map onto the units under the determinant.
 * `TauCeti.GL2Borel.toGroupExtension`: the Borel subgroup as an extension of `Rˣ × Rˣ` by the
   additive group of `R`, and `TauCeti.GL2Borel.splitting`, its splitting by the torus.
 * `TauCeti.GL2Borel.equivProd`: the bijection `B ≃ (Rˣ × Rˣ) × R`.
+* `TauCeti.GL2Borel.linearChar`: the character `b ↦ α b₁₁ · β b₂₂` of the Borel subgroup obtained
+  by inflating a pair of characters through the split torus.
 * `TauCeti.GL2Gamma1 R`: the subgroup of `GL (Fin 2) R` of matrices `!![1, b; 0, d]`.
 
 ## Main results
@@ -89,6 +91,11 @@ map onto the units under the determinant.
   diagonal entries.
 * `TauCeti.GL2Borel.exists_det_sub_algebraMap_eq_zero`: a matrix with an upper-triangular conjugate
   has an eigenvalue in the base ring.
+* `TauCeti.GL2Borel.linearChar_unipotentHom`: the character is trivial on the unipotent radical, so
+  it is genuinely inflated from the split torus (`TauCeti.GL2Borel.linearChar_torusHom`).
+* `TauCeti.GL2Borel.linearChar_inj`: the pair `(α, β)` is recovered from the character it
+  inflates to.
+* `TauCeti.GL2Borel.linearChar_self`: for `α = β` the character is the determinant twisted by `α`.
 * `TauCeti.GL2Borel.card_eq`: `|B| = q (q - 1)²` over a finite field with `q` elements.
 * `TauCeti.GL2Borel.index_eq`: `[GL₂(𝔽_q) : B] = q + 1`.
 * `TauCeti.GL2Gamma1.relIndex_GL2Borel`: `[B : Γ₁] = #Rˣ`.
@@ -495,6 +502,56 @@ variable {R}
 /-- The Borel subgroup contains `-1`. -/
 theorem neg_one_mem : (-1 : GL (Fin 2) R) ∈ GL2Borel R :=
   mem_iff.mpr (by simp)
+
+section LinearChar
+
+variable {k : Type*} [CommMonoid k]
+
+/-! ### The linear characters of the Borel subgroup -/
+
+/-- **The linear character of the Borel subgroup attached to a pair of characters.** The two
+diagonal entries of an upper-triangular matrix are units, and `TauCeti.GL2Borel.diag` reads them
+off; the character `α ⊗ β` sends `b` to `α b₁₁ · β b₂₂`. It is inflated from the split torus,
+being trivial on the unipotent radical. -/
+def linearChar (α β : Rˣ →* kˣ) : GL2Borel R →* kˣ :=
+  (α.comp (MonoidHom.fst Rˣ Rˣ) * β.comp (MonoidHom.snd Rˣ Rˣ)).comp diag
+
+@[simp]
+theorem linearChar_apply (α β : Rˣ →* kˣ) (g : GL2Borel R) :
+    linearChar α β g = α (diag g).1 * β (diag g).2 :=
+  (rfl)
+
+/-- On the split torus the character is literally `α ⊗ β`. -/
+theorem linearChar_torusHom (α β : Rˣ →* kˣ) (p : Rˣ × Rˣ) :
+    linearChar α β (torusHom p) = α p.1 * β p.2 := by
+  simp
+
+/-- **The character is trivial on the unipotent radical**, which is what makes it an inflation from
+the split torus rather than a general character of the Borel subgroup. -/
+theorem linearChar_unipotentHom (α β : Rˣ →* kˣ) (b : R) :
+    linearChar α β (unipotentHom b) = 1 := by
+  simp [diag_unipotentHom]
+
+/-- **The pair of characters is recovered from the character it inflates to.** Restricting along
+the two coordinate embeddings of the split torus returns `α` and `β`, so distinct pairs inflate to
+distinct characters of `B`. -/
+theorem linearChar_inj {α β α' β' : Rˣ →* kˣ} :
+    linearChar (R := R) α β = linearChar α' β' ↔ α = α' ∧ β = β' := by
+  refine ⟨fun h => ⟨MonoidHom.ext fun a => ?_, MonoidHom.ext fun d => ?_⟩, ?_⟩
+  · have := congrArg (fun χ => χ (torusHom (a, 1))) h
+    simpa [linearChar_torusHom] using this
+  · have := congrArg (fun χ => χ (torusHom (1, d))) h
+    simpa [linearChar_torusHom] using this
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- **The equal-character case is a determinant twist.** When the two characters agree, the Borel
+character is the restriction to `B` of the character `α ∘ det` of `GL₂`. -/
+theorem linearChar_self (α : Rˣ →* kˣ) (g : GL2Borel R) :
+    linearChar α α g = α (Matrix.GeneralLinearGroup.det (g : GL (Fin 2) R)) := by
+  rw [det_diag, map_mul, linearChar_apply]
+
+end LinearChar
 
 end GL2Borel
 
