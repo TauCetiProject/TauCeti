@@ -51,6 +51,9 @@ nonzero `v ∈ ker f` has all its rational multiples in `f⁻¹ L`, while a fini
 `N t v` in `L` for every rational `t`, which a nonzero coordinate of `v` in a basis of `L` rules
 out.
 
+For two subgroups, the relative index is unchanged by taking preimages under a surjective linear
+map (`ZLattice.relIndex_comap_of_surjective`).
+
 ## Main results
 
 * `ZLattice.finite_quotient_comap_of_injective`: `f⁻¹ L / L` is finite for any injective `f` with
@@ -67,6 +70,8 @@ out.
   `ℚ`-vector space and a `ℚ`-linear `f` with `f L ⊆ L`.
 * `ZLattice.comapProdEquiv`: product equivalence `L × (f⁻¹ L / L) ≃ L`, `(m, z) ↦ f (z.out + m)`,
   for an injective `f` in finite dimension with `f L ⊆ L`.
+* `ZLattice.relIndex_comap_of_surjective`: `[f⁻¹ L₂ : f⁻¹ L₁] = [L₂ : L₁]` for a surjective linear
+  map `f`.
 
 ## Provenance
 
@@ -82,6 +87,16 @@ public section
 open Module
 
 namespace ZLattice
+
+/-- **The relative index of preimages.** Pulling two subgroups `L₁` and `L₂` of `E` back along a
+surjective linear map preserves their relative index. -/
+theorem relIndex_comap_of_surjective {K : Type*} [NormedField K] {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace K E] [NormedAddCommGroup F] [NormedSpace K F]
+    {f : F →ₗ[K] E} (hf : Function.Surjective f) (L₁ L₂ : Submodule ℤ E) :
+    (ZLattice.comap K L₁ f).toAddSubgroup.relIndex (ZLattice.comap K L₂ f).toAddSubgroup =
+      L₁.toAddSubgroup.relIndex L₂.toAddSubgroup := by
+  simp only [ZLattice.comap_toAddSubgroup, AddSubgroup.relIndex_comap]
+  rw [AddSubgroup.map_comap_eq_self_of_surjective hf]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (L : Submodule ℤ E) {f : E →ₗ[ℝ] E}
 
