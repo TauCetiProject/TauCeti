@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
-import TauCeti.Data.Int.ToNat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
 import TauCeti.NumberTheory.HeckeRing.GLn.InfiniteResidueField
@@ -213,11 +212,18 @@ theorem zpow_mul_finsum_apply_diagonal_comp_perm
           f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
   set D := ∑ p : m × m with p.1 < p.2, (a (σ p.1) - a p.1) with hD
   rw [Finset.sum_sub_distrib] at hD
-  have key := (Units.eq_zpow_mul_iff_pow_toNat_mul_eq u D).mpr <| by
-    rw [hu]
-    exact pow_mul_finsum_apply_diagonal_comp_perm f hϖ h a σ (Int.toNat_sub_toNat_neg D)
-  rw [key, ← mul_assoc, ← Units.val_mul, ← _root_.zpow_add, hD, neg_add_eq_sub,
-    sub_sub_cancel_left]
+  have hD' := Int.toNat_sub_toNat_neg D
+  -- both twists are multiples of the powers of `q` in the statement with natural exponents
+  set c : Aˣ := u ^ (-∑ p : m × m with p.1 < p.2, a (σ p.1) - (-D).toNat)
+  have hσ : u ^ (-∑ p : m × m with p.1 < p.2, a (σ p.1)) = c * u ^ (-D).toNat := by
+    rw [← zpow_natCast, ← _root_.zpow_add, sub_add_cancel]
+  have h1 : u ^ (-∑ p : m × m with p.1 < p.2, a p.1) = c * u ^ D.toNat := by
+    rw [← zpow_natCast, ← _root_.zpow_add]
+    congr 1
+    linarith
+  rw [hσ, h1]
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val, hu, mul_assoc]
+  rw [pow_mul_finsum_apply_diagonal_comp_perm f hϖ h a σ hD']
 
 /-- **Weyl invariance of the normalized Satake transform of `GL_m`.** Write `S_f(a)` for the sum of
 `f (ϖ ^ a * n)` over `n ∈ N ⧸ N(R)`. If `s` is a unit of the coefficients with `s ^ 2 = q`, then

@@ -30,6 +30,8 @@ dominant cocharacter `l`, a dominant character `μ` and a Weyl-group element `w`
 
 ## Main results
 
+* `TauCeti.DynkinType.ChevalleyDatum.eq_zero_of_forall_dotProduct_coordinateRoot_eq_zero`: a
+  cocharacter that vanishes on the simple roots is zero.
 * `TauCeti.DynkinType.ChevalleyDatum.dotProduct_nonneg_of_mem_dominantCocharacters`: a dominant
   cocharacter is nonnegative on the cone spanned by the positive roots.
 * `dotProduct_list_prod_simpleReflectionCharacterMap_le_of_mem_dominantCocharacters`, in the
@@ -76,6 +78,17 @@ theorem mem_dominantCocharacters_iff {l : Fin t.rank → ℤ} :
   refine ⟨fun hl i ↦ hl _ (simpleIndex_mem_support i), fun hl γ hγ ↦ ?_⟩
   obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hγ
   exact hl i
+
+/-- A cocharacter is zero if its pairing with every simple root is zero. -/
+theorem eq_zero_of_forall_dotProduct_coordinateRoot_eq_zero {l : Fin t.rank → ℤ}
+    (hl : ∀ i, l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i) = 0) : l = 0 := by
+  by_contra hne
+  obtain ⟨v, hv, h⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr (Matrix.exists_mulVec_eq_zero_iff.mp
+    ⟨l, hne, show (Matrix.of fun i ↦ D.coordinateRoot (t.simpleIndex ht i)).mulVec l = 0 from
+      funext fun i ↦ by simpa [Matrix.mulVec, dotProduct_comm] using hl i⟩)
+  refine hv (funext (Fintype.linearIndependent_iff.mp D.linearIndependent_coordinateRoot_simpleIndex
+    v (funext fun j ↦ ?_)))
+  simpa [Matrix.vecMul, dotProduct] using congrFun h j
 
 /-- A dominant cocharacter is nonnegative on every character in the cone of the positive roots. -/
 theorem dotProduct_nonneg_of_mem_dominantCocharacters {l χ : Fin t.rank → ℤ}
