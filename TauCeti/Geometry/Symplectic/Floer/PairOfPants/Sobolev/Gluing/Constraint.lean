@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Constraint
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Gluing a cylinder operator with a one-dimensional kernel into an end, with one constraint
@@ -36,10 +38,10 @@ whose values vanish far out on the end: if `(ξ, σ) ↦ D ξ + ι σ` is invert
 (`TauCeti.Floer.exists_forall_ge_exists_inverse_coprod_jetOperator_prod_endConstraint`). For a
 family of Floer data, `ι` is the derivative of the Floer operator in the parameters.
 
-These are the gluing theorems with one constraint of any conformal band chart
-(`TauCeti.ConformalBandChart.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint` and
-`TauCeti.ConformalBandChart.exists_forall_ge_exists_inverse_coprod_jetOperator_prod_endConstraint`),
-for the band chart of the end `q` and the far-end transfer `TauCeti.Floer.farEndTransferW1p`.
+The stabilized statement is the gluing theorem with one constraint of any conformal band chart
+(`TauCeti.ConformalBandChart.exists_forall_ge_exists_inverse_coprod_jetOperator_prod_endConstraint`),
+for the band chart of the end `q` and the far-end transfer `TauCeti.Floer.farEndTransferW1p`. The
+statement for invertible `D` is its case of the zero space `P`.
 
 ## References
 
@@ -234,18 +236,19 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
             (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
               (endConstraint q p z₀ l R)) = ContinuousLinearMap.id ℝ _ ∧
         ‖S‖ ≤ C := by
-  simpa only [endConstraint_def, positiveEndBandChart_chart, positiveEndBandChart_bandCoord,
-    endBandCoord_apply] using
-    (positiveEndBandChart q).exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint
-      hasBoundedGeometry_cylindricalWeight hp hpt (contDiff_positiveEndBandChart_chart q)
-      (fun K hK hKc ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q hK hKc)
-      (coe_farEndTransferW1p q hp.le hpt)
-      (fun y ζ hζ ↦ by
-        rw [positiveEndBandChart_chart, continuousValue_farEndTransferW1p_positiveEndChart q hp hpt
-          y (one_add_one_eq_two.symm.trans_le hζ)])
-      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-      (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl)
-      (fun _ hζ ↦ areaTransferCoeff_endCutoff_of_add_one_le hζ)
-      (by rwa [positiveEndBandChart_chart]) hNG hQ₁ hinj hQ₂ hker hy hl B
+  -- The zero stabilizer on the zero space.
+  have hM := memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite hQ₁
+  obtain ⟨δ, hδ, R₀, C, h⟩ :=
+    exists_forall_ge_exists_inverse_coprod_jetOperator_prod_endConstraint q hp hpt hMG hNG hM
+      (ι := (0 : Unit →L[ℝ] _)) (T := 0)
+      (fun _ ↦ (Lp.coeFn_zero W p _).mono fun _ hz _ ↦ hz) (Q₁ := Q₁.prod 0)
+      (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ₁])
+      (ContinuousLinearMap.ker_coprod_zero_eq_bot hinj) hQ₂ hker hy hl B
+  refine ⟨δ, hδ, R₀, C, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
+  obtain ⟨I, hI₁, hI₂, hIC⟩ := h R hR M' hM' hMB hcore hend
+  exact ⟨(ContinuousLinearMap.fst ℝ _ _).comp I,
+    ContinuousLinearMap.prod_comp_fst_comp_eq_id_of_coprod_zero hI₁,
+    ContinuousLinearMap.fst_comp_comp_prod_eq_id_of_coprod_zero hI₂,
+    I.opNorm_fst_comp_le.trans hIC⟩
 
 end TauCeti.Floer

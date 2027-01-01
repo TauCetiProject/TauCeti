@@ -220,7 +220,10 @@ private theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator [Complet
     ContinuousLinearMap.ext fun η ↦ ?_, ContinuousLinearMap.opNorm_le_bound _
       (Q.opNorm_nonneg.trans hQC) fun η ↦ ?_⟩
   · simpa using DFunLike.congr_fun hQ η
-  · exact (max_le_max le_rfl ((norm_fst_le _))).trans (Q.le_of_opNorm_le hQC η)
+  · have hη := Q.le_of_opNorm_le hQC η
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', norm_prod_le_iff]
+    exact ⟨(norm_fst_le (Q η)).trans hη, (norm_fst_le (Q η).2).trans ((norm_snd_le (Q η)).trans hη)⟩
 
 /-- The operator of the cylinder piece, whose kernel is a line on which the value `l (y z₀)` does
 not vanish, is bounded below together with this value. -/

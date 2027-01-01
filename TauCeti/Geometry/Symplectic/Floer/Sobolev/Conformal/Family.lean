@@ -569,6 +569,37 @@ private theorem exists_contDiffAt_familyDifference {K : Set (ℝ × ℝ)} [Compa
         floerConformalZerothOrder_def, floerZerothOrder_def, floerZerothOrder_def, e₁, e₂, e₃]
       simp
 
+/-- At the base parameter the Floer operator in jet form represents the defect `ρ^(-1/2) F_a(w)` of
+the reference map plus the conformal Floer section of the base data. -/
+private theorem coeFn_toLp_add_floerConformalSection
+    (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
+    (hpt : p ≠ ∞) (hw : ContinuousOn w U) {B : ℝ}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
+      (areaMeasure U ρ)) (x : ConformalSobolev.W1p V U ρ p) :
+    (hwF.toLp _ + ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w x :
+      Lp V p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
+        ω.floerConformalFamilyField hρ J Ks Kt w (x, a) := by
+  have hUo := hρ.isWeight.isOpen
+  obtain ⟨M, hM⟩ := h.exists_norm_le
+  obtain ⟨K, hK⟩ := h.exists_lipschitzWith_structure
+  obtain ⟨L, hL⟩ := h.exists_lipschitzWith_zerothOrder
+  have hS := floerConformalSection_apply_ae (fst_ae_eq_continuousValue (V := V) hρ hp hpt)
+    (ae_areaMeasure_mem hUo.measurableSet) (h.contDiffOn_apply h.base_mem).1.continuousOn
+    (ω.continuousOn_floerConformalZerothOrder (J := J a) (Ks := Ks a) (Kt := Kt a)
+      hρ.isWeight.continuousOn hρ.isWeight.pos
+      ((h.contDiffOn_floerZerothOrder hUo).comp_prodMap_prodMk_right
+        fun _ hz ↦ ⟨h.base_mem, hz⟩).continuousOn) hρ.isWeight.aemeasurable
+    ((hw.aestronglyMeasurable hUo.measurableSet).mono_ac areaMeasure_absolutelyContinuous) hwB hM hK
+    hL x
+  filter_upwards [Lp.coeFn_add (hwF.toLp _) (ω.floerConformalSection ρ (continuousValue p hρ) (J a)
+    (Ks a) (Kt a) w x), hwF.coeFn_toLp, hS] with z h₁ h₂ h₃
+  rw [h₁, Pi.add_apply, h₂, h₃]
+  simp only [floerConformalFamilyField_def, floerOperator_eq_add_floerZerothOrder,
+    floerConformalZerothOrder_def, smul_add, map_smul]
+  abel
+
 /-- **The section of a family is a perturbation of that of the base data over a compact set.** Up to
 a function of `(ξ, q)` that is as smooth as the data, the section of the family at `(ξ, q)` is the
 conformal Floer section of the data at the base parameter at `ξ`. It is represented by the Floer
@@ -587,30 +618,17 @@ private theorem exists_floerConformalFamilySection_eq
         ω.floerConformalFamilySection hρ J Ks Kt w r =ᵐ[areaMeasure U ρ]
           ω.floerConformalFamilyField hρ J Ks Kt w r := by
   have : CompactSpace Z := isCompact_iff_compactSpace.1 h.isCompact
-  have hUo := hρ.isWeight.isOpen
   obtain ⟨T, hT, hTr⟩ := h.exists_contDiffAt_familyDifference (p := p) hρ hw hwB
-  obtain ⟨M, hM⟩ := h.exists_norm_le
-  obtain ⟨K, hK⟩ := h.exists_lipschitzWith_structure
-  obtain ⟨L, hL⟩ := h.exists_lipschitzWith_zerothOrder
-  have hJc := (h.contDiffOn_apply h.base_mem).1.continuousOn
-  have hGc := ω.continuousOn_floerConformalZerothOrder (J := J a) (Ks := Ks a) (Kt := Kt a)
-    hρ.isWeight.continuousOn hρ.isWeight.pos
-    ((h.contDiffOn_floerZerothOrder hUo).comp_prodMap_prodMk_right
-      fun _ hz ↦ ⟨h.base_mem, hz⟩).continuousOn
   refine ⟨fun r ↦ hwF.toLp _ + T r, fun r hr ↦ contDiffAt_const.add (hT r hr), fun r hr ↦ ?_⟩
-  have hS := floerConformalSection_apply_ae (fst_ae_eq_continuousValue (V := V) hρ hp hpt)
-    (ae_areaMeasure_mem hUo.measurableSet) hJc hGc hρ.isWeight.aemeasurable
-    ((hw.aestronglyMeasurable hUo.measurableSet).mono_ac areaMeasure_absolutelyContinuous) hwB hM hK
-    hL r.1
   have hae : (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w r.1 +
       (hwF.toLp _ + T r) : Lp V p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
         ω.floerConformalFamilyField hρ J Ks Kt w r := by
-    filter_upwards [Lp.coeFn_add (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a)
-        (Kt a) w r.1) (hwF.toLp _ + T r), Lp.coeFn_add (hwF.toLp _) (T r), hwF.coeFn_toLp, hTr r hr,
-      hS] with z h₁ h₂ h₃ h₄ h₅
-    rw [h₁, Pi.add_apply, h₂, Pi.add_apply, h₃, h₄, h₅]
-    simp only [floerConformalFamilyField_def, floerOperator_eq_add_floerZerothOrder,
-      floerConformalZerothOrder_def, smul_add, map_smul, sub_apply]
+    rw [← add_assoc, add_comm (ω.floerConformalSection _ _ _ _ _ _ _)]
+    filter_upwards [Lp.coeFn_add (hwF.toLp _ + ω.floerConformalSection ρ (continuousValue p hρ)
+        (J a) (Ks a) (Kt a) w r.1) (T r),
+      h.coeFn_toLp_add_floerConformalSection hρ hp hpt hw hwB hwF r.1, hTr r hr] with z h₁ h₂ h₃
+    rw [h₁, Pi.add_apply, h₂, h₃]
+    simp only [floerConformalFamilyField_def, sub_apply]
     abel
   have he := floerConformalFamilySection_eq_of_ae_eq hρ hae
   exact ⟨he, he ▸ hae⟩
@@ -643,26 +661,9 @@ theorem floerConformalFamilySection_base
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
       (areaMeasure U ρ)) (x : ConformalSobolev.W1p V U ρ p) :
     ω.floerConformalFamilySection hρ J Ks Kt w (x, a) =
-      hwF.toLp _ + ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w x := by
-  have hUo := hρ.isWeight.isOpen
-  obtain ⟨M, hM⟩ := h.exists_norm_le
-  obtain ⟨K, hK⟩ := h.exists_lipschitzWith_structure
-  obtain ⟨L, hL⟩ := h.exists_lipschitzWith_zerothOrder
-  have hS := floerConformalSection_apply_ae (fst_ae_eq_continuousValue (V := V) hρ hp hpt)
-    (ae_areaMeasure_mem hUo.measurableSet) (h.contDiffOn_apply h.base_mem).1.continuousOn
-    (ω.continuousOn_floerConformalZerothOrder (J := J a) (Ks := Ks a) (Kt := Kt a)
-      hρ.isWeight.continuousOn hρ.isWeight.pos
-      ((h.contDiffOn_floerZerothOrder hUo).comp_prodMap_prodMk_right
-        fun _ hz ↦ ⟨h.base_mem, hz⟩).continuousOn) hρ.isWeight.aemeasurable
-    ((hw.aestronglyMeasurable hUo.measurableSet).mono_ac areaMeasure_absolutelyContinuous) hwB hM hK
-    hL x
-  refine floerConformalFamilySection_eq_of_ae_eq hρ ?_
-  filter_upwards [Lp.coeFn_add (hwF.toLp _) (ω.floerConformalSection ρ (continuousValue p hρ) (J a)
-    (Ks a) (Kt a) w x), hwF.coeFn_toLp, hS] with z h₁ h₂ h₃
-  rw [h₁, Pi.add_apply, h₂, h₃]
-  simp only [floerConformalFamilyField_def, floerOperator_eq_add_floerZerothOrder,
-    floerConformalZerothOrder_def, smul_add, map_smul]
-  abel
+      hwF.toLp _ + ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w x :=
+  floerConformalFamilySection_eq_of_ae_eq hρ
+    (h.coeFn_toLp_add_floerConformalSection hρ hp hpt hw hwB hwF x)
 
 /-- **The dependence of the section of a family on the parameter only sees the reference map over
 the compact set** over which the data vary. For two reference maps as in
