@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
-import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.JY
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -54,7 +55,7 @@ theorem exists_norm_sqrt_mul_besselJ_sub_cos_le {ν : ℂ} (hν : -3 / 2 ≤ ν.
     have h := hX x hxX
     rw [two_div_pi_mul_ofReal_cpow_one_half hx.le, ← div_div, Real.sqrt_div' _ hx.le,
       Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)] at h
-    have hs : (√x : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hx).ne'
+    have hs : (√x : ℂ) ≠ 0 := ofReal_sqrt_ne_zero hx
     have he : (√x : ℂ) * besselJ ν x - √(2 / π) * cos (x - ν * π / 2 - π / 4) =
         √x * (besselJ ν x - (√(2 / π) / √x : ℝ) * cos (x - ν * π / 2 - π / 4)) := by
       push_cast
@@ -70,11 +71,9 @@ theorem exists_norm_sqrt_mul_besselJ_sub_cos_le {ν : ℂ} (hν : -3 / 2 ≤ ν.
           norm_num
   · refine le_max_of_le_right ?_
     have hcos : ‖cos (x - ν * π / 2 - π / 4)‖ ≤ Real.cosh (ν * π / 2).im := by
-      have him : ((x : ℂ) - ν * π / 2 - π / 4).im = -(ν * π / 2).im := by
-        rw [sub_im, sub_im, ofReal_im, show (π / 4 : ℂ) = ((π / 4 : ℝ) : ℂ) by push_cast; rfl,
-          ofReal_im]
-        ring
-      simpa only [him, Real.cosh_neg] using norm_cos_le_cosh_im (x - ν * π / 2 - π / 4)
+      rw [sub_sub]
+      simpa [← ofReal_ofNat, ← ofReal_div] using
+        norm_cos_ofReal_sub_le_cosh_im x (ν * π / 2 + π / 4)
     have hp : 0 ≤ ν.re + 3 / 2 := by linarith
     calc ‖(√x : ℂ) * besselJ ν x - √(2 / π) * cos (x - ν * π / 2 - π / 4)‖ * x
         ≤ (√x * (M * x ^ ν.re) + √(2 / π) * Real.cosh (ν * π / 2).im) * x := by

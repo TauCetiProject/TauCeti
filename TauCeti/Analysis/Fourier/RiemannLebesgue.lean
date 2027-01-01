@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 public import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
-# Riemann--Lebesgue for Fourier coefficients, sine modulation and along a vertical line
+# Riemann--Lebesgue for Fourier coefficients, sine and cosine modulation and along a vertical line
 
 The Fourier coefficients of any function on the circle `AddCircle T` tend to `0` as the frequency
 `n → ±∞`, that is, along the cofinite filter on `ℤ`. This is Mathlib's Riemann--Lebesgue lemma on
@@ -42,6 +43,9 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
 * `MeasureTheory.Integrable.tendsto_integral_cos_mul_add_smul_atTop`: cosine-modulated integrals
   tend to zero as the real frequency tends to positive infinity, also with a frequency-dependent
   complex phase of bounded imaginary part.
+* `MeasureTheory.IntegrableOn.mul_cos_mul_add_sub_div` and
+  `MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_mul_cos_mul_add_sub_div`: absolute
+  convergence and decay for the shifted cosine kernel on the positive half-line.
 * `IntervalIntegrable.tendsto_integral_sin_mul_smul_atTop`: sine-modulated integrals over an
   oriented interval tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
@@ -311,3 +315,46 @@ theorem MeasureTheory.Integrable.tendsto_integral_cos_mul_add_smul_atTop
   congr 1
   push_cast
   ring_nf
+
+namespace MeasureTheory.IntegrableOn
+
+private theorem inv_add_mul_Ioi {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
+    (hr₀ : 0 < r₀) : IntegrableOn (fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹ * g r) (Ioi 0) := by
+  refine Integrable.bdd_mul (c := r₀⁻¹) hg
+    (by fun_prop : Measurable fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹).aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_)
+  rw [← ofReal_add, norm_inv, norm_real, Real.norm_of_nonneg (by positivity)]
+  gcongr
+  linarith
+
+/-- The shifted cosine kernel preserves integrability on the positive half-line. -/
+theorem mul_cos_mul_add_sub_div {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
+    (hr₀ : 0 < r₀) (c : ℂ) (K : ℝ) :
+    IntegrableOn (fun r : ℝ ↦ g r * (cos (K * (r + r₀) - c) / (r + r₀))) (Ioi 0) := by
+  have hcos (r : ℝ) : ‖cos (K * (r + r₀) - c)‖ ≤ Real.cosh c.im := by
+    simpa only [ofReal_mul, ofReal_add] using norm_cos_ofReal_sub_le_cosh_im (K * (r + r₀)) c
+  refine (Integrable.bdd_mul (hg.inv_add_mul_Ioi hr₀)
+    (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall hcos)).congr (.of_forall fun r ↦ ?_)
+  dsimp only
+  ring
+
+/-- The integral against the shifted cosine kernel tends to zero as the frequency grows. -/
+theorem tendsto_setIntegral_Ioi_mul_cos_mul_add_sub_div {g : ℝ → ℂ}
+    (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ} (hr₀ : 0 < r₀) (c : ℂ) :
+    Tendsto (fun K : ℝ ↦ ∫ r in Ioi (0 : ℝ), g r * (cos (K * (r + r₀) - c) / (r + r₀))) atTop
+      (𝓝 0) := by
+  have hint := hg.inv_add_mul_Ioi hr₀
+  have hphase : IsBoundedUnder (· ≤ ·) atTop fun K : ℝ ↦ |((K : ℂ) * r₀ - c).im| :=
+    isBoundedUnder_of ⟨|c.im|, fun K ↦ by simp [← ofReal_mul]⟩
+  refine ((hint.integrable_indicator measurableSet_Ioi
+    ).tendsto_integral_cos_mul_add_smul_atTop hphase).congr fun K ↦ ?_
+  rw [← integral_indicator measurableSet_Ioi]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  dsimp only
+  rw [show (K : ℂ) * r + (K * r₀ - c) = K * (r + r₀) - c by ring]
+  by_cases hr : r ∈ Ioi (0 : ℝ)
+  · rw [indicator_of_mem hr, indicator_of_mem hr, smul_eq_mul]
+    ring
+  · rw [indicator_of_notMem hr, indicator_of_notMem hr, smul_zero]
+
+end MeasureTheory.IntegrableOn

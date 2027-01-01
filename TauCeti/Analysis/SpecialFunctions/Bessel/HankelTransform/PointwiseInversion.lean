@@ -11,6 +11,7 @@ import Mathlib.Analysis.BoundedVariation
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Fourier.JordanTest
 import TauCeti.Analysis.Fourier.RiemannLebesgue
+import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Finite
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.LeadingForm
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Parseval
@@ -65,8 +66,8 @@ namespace TauCeti
 /-! ### Two pairs of functions with the same leading behaviour -/
 
 /-- The combination `x v(x) u(y) − y u(x) v(y)` of a pair of functions `(u, v)`. For
-`u = x^{1/2} J_ν` and `v = x^{1/2} J_{ν+1}` it is Lommel's form of `(x² − y²)` times the truncated
-inversion kernel. -/
+`u = x^{1/2} J_ν` and `v = x^{1/2} J_{ν+1}`, Lommel's integral identifies it with
+`(x² − y²) (x y)^{1/2} ∫₀¹ t J_ν(x t) J_ν(y t) dt` for `x, y > 0`. -/
 private def lommelForm (u v : ℝ → ℂ) (x y : ℝ) : ℂ :=
   x * v x * u y - y * u x * v y
 
@@ -120,6 +121,7 @@ private theorem hasDerivAt_lommelForm_sub {u v p q : ℝ → ℂ} {a : ℂ} {t :
     ((hu.const_mul (y : ℂ)).mul_const (v y))).sub
     (((hid.mul hq).mul_const (p y)).sub
     ((hp.const_mul (y : ℂ)).mul_const (q y)))
+  simp only [lommelForm_def]
   refine h.congr_deriv ?_
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
   field_simp
@@ -153,13 +155,9 @@ private theorem hasDerivAt_leadingCos (ν : ℂ) (x : ℝ) :
     by simpa using h.csin.comp_ofReal.const_mul (√(2 / π) : ℂ)⟩
 
 private theorem exists_norm_leadingCos_le (ν : ℂ) : ∃ B, ∀ x, ‖leadingCos ν x‖ ≤ B := by
-  refine ⟨√(2 / π) * Real.cosh (ν * π / 2).im, fun x ↦ ?_⟩
-  have him : ((x : ℂ) - ν * π / 2 - π / 4).im = -(ν * π / 2).im := by
-    simp [← ofReal_ofNat, ← ofReal_div]
-  have h := norm_cos_le_cosh_im (x - ν * π / 2 - π / 4)
-  rw [him, Real.cosh_neg] at h
-  rw [leadingCos_def, norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  gcongr
+  refine ⟨√(2 / π) * Real.cosh (ν * π / 2 + π / 4).im, fun x ↦ ?_⟩
+  rw [leadingCos_def, norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), sub_sub]
+  exact mul_le_mul_of_nonneg_left (norm_cos_ofReal_sub_le_cosh_im _ _) (Real.sqrt_nonneg _)
 
 private theorem hasDerivAt_sqrtBessel (ν : ℂ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (sqrtBessel ν) ((ν + 1 / 2) / x * sqrtBessel ν x - sqrtBessel (ν + 1) x) x ∧
@@ -174,12 +172,13 @@ private theorem hasDerivAt_sqrtBessel (ν : ℂ) {x : ℝ} (hx : x ≠ 0) :
 are bounded on `(0, ∞)` by one constant `A`, and each differs from its leading form by at most
 `D / x`. -/
 private theorem exists_norm_sqrtBessel_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
-    ∃ A D : ℝ, (∀ t, 0 < t → ‖sqrtBessel ν t‖ ≤ A) ∧ (∀ t, 0 < t → ‖sqrtBessel (ν + 1) t‖ ≤ A) ∧
+    ∃ A D : ℝ, 0 ≤ A ∧ 0 ≤ D ∧
+      (∀ t, 0 < t → ‖sqrtBessel ν t‖ ≤ A) ∧ (∀ t, 0 < t → ‖sqrtBessel (ν + 1) t‖ ≤ A) ∧
       (∀ t, 0 < t → ‖leadingCos ν t‖ ≤ A) ∧ (∀ t, 0 < t → ‖leadingCos (ν + 1) t‖ ≤ A) ∧
       (∀ t, 0 < t → ‖sqrtBessel ν t - leadingCos ν t‖ ≤ D / t) ∧
       ∀ t, 0 < t → ‖sqrtBessel (ν + 1) t - leadingCos (ν + 1) t‖ ≤ D / t := by
   have hν₁ : -1 / 2 ≤ (ν + 1).re := by rw [add_re, one_re]; linarith
-  obtain ⟨A₀, hA₀⟩ := exists_sqrt_mul_norm_besselJ_le hν
+  obtain ⟨A₀, hA, hA₀⟩ := exists_nonneg_sqrt_mul_norm_besselJ_le hν
   obtain ⟨A₁, hA₁⟩ := exists_sqrt_mul_norm_besselJ_le hν₁
   obtain ⟨B₀, hB₀⟩ := exists_norm_leadingCos_le ν
   obtain ⟨B₁, hB₁⟩ := exists_norm_leadingCos_le (ν + 1)
@@ -189,7 +188,9 @@ private theorem exists_norm_sqrtBessel_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
   have hs (μ : ℂ) (x : ℝ) : ‖sqrtBessel μ x‖ = √x * ‖besselJ μ x‖ := by
     rw [sqrtBessel_def, norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg x)]
   simp only [← hs] at hA₀ hA₁
-  refine ⟨max (max A₀ A₁) (max B₀ B₁), max D₀ D₁, fun t ht ↦ (hA₀ t ht).trans (by simp),
+  have hD : 0 ≤ D₀ := by simpa using (norm_nonneg _).trans (hD₀ 1 one_pos)
+  refine ⟨max (max A₀ A₁) (max B₀ B₁), max D₀ D₁, by positivity, by positivity,
+    fun t ht ↦ (hA₀ t ht).trans (by simp),
     fun t ht ↦ (hA₁ t ht).trans (by simp), fun t _ ↦ (hB₀ t).trans (by simp),
     fun t _ ↦ (hB₁ t).trans (by simp), fun t ht ↦ (hD₀ t ht).trans ?_,
     fun t ht ↦ (hD₁ t ht).trans ?_⟩ <;> gcongr
@@ -202,9 +203,7 @@ private theorem exists_norm_lommelForm_sub_le_of_mem_Icc {ν : ℂ} (hν : -1 / 
     ∃ M, 0 ≤ M ∧ ∀ x y : ℝ, x ∈ Icc (y / 2) (3 / 2 * y) →
       ‖lommelForm (sqrtBessel ν) (sqrtBessel (ν + 1)) x y -
         lommelForm (leadingCos ν) (leadingCos (ν + 1)) x y‖ ≤ M * |x - y| := by
-  obtain ⟨A, D, hu, hv, hp, hq, hup, hvq⟩ := exists_norm_sqrtBessel_le hν
-  have hA : 0 ≤ A := (norm_nonneg _).trans (hu 1 one_pos)
-  have hD : 0 ≤ D := by simpa using (norm_nonneg _).trans (hup 1 one_pos)
+  obtain ⟨A, D, hA, hD, hu, hv, hp, hq, hup, hvq⟩ := exists_norm_sqrtBessel_le hν
   set u := sqrtBessel ν
   set v := sqrtBessel (ν + 1)
   set p := leadingCos ν
@@ -255,15 +254,13 @@ private theorem exists_norm_lommelForm_sub_le_of_mem_Icc {ν : ℂ} (hν : -1 / 
 /-- The Lommel forms of the kernel and of its leading form differ by at most a constant times
 `|x² − y²| / y` and at most a constant times `(x + y)² / (x y)`. -/
 private theorem exists_norm_lommelForm_sqrtBessel_sub_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
-    ∃ M, ∀ x y : ℝ, 0 < x → 0 < y →
+    ∃ M, 0 ≤ M ∧ ∀ x y : ℝ, 0 < x → 0 < y →
       ‖lommelForm (sqrtBessel ν) (sqrtBessel (ν + 1)) x y -
         lommelForm (leadingCos ν) (leadingCos (ν + 1)) x y‖ ≤
       M * min (|x - y| * (x + y) / y) ((x + y) ^ 2 / (x * y)) := by
-  obtain ⟨A, D, hu, hv, hp, hq, hup, hvq⟩ := exists_norm_sqrtBessel_le hν
+  obtain ⟨A, D, hA, hD, hu, hv, hp, hq, hup, hvq⟩ := exists_norm_sqrtBessel_le hν
   obtain ⟨M, hM, hnear⟩ := exists_norm_lommelForm_sub_le_of_mem_Icc hν
-  have hA : 0 ≤ A := (norm_nonneg _).trans (hu 1 one_pos)
-  have hD : 0 ≤ D := by simpa using (norm_nonneg _).trans (hup 1 one_pos)
-  refine ⟨M + 4 * A ^ 2 + A * D, fun x y hx hy ↦ ?_⟩
+  refine ⟨M + 4 * A ^ 2 + A * D, by positivity, fun x y hx hy ↦ ?_⟩
   rw [mul_min_of_nonneg _ _ (by positivity)]
   refine le_min ?_ ((norm_lommelForm_sub_le hv hp hup hvq hx hy).trans ?_)
   swap
@@ -297,7 +294,7 @@ private theorem lommelForm_leadingCos (ν : ℂ) (x y : ℝ) :
     lommelForm (leadingCos ν) (leadingCos (ν + 1)) x y =
       (π : ℂ)⁻¹ * ((x + y) * sin (x - y) - (x - y) * cos (x + y - ν * π)) := by
   have hc : (√(2 / π) : ℂ) * √(2 / π) = 2 * (π : ℂ)⁻¹ := by
-    rw [← ofReal_mul, Real.mul_self_sqrt (by positivity)]
+    rw [mul_self_ofReal_sqrt (by positivity)]
     push_cast
     ring
   have hs : sin ((x : ℂ) - y) =
@@ -317,21 +314,14 @@ private theorem lommelForm_leadingCos (ν : ℂ) (x y : ℝ) :
 
 /-! ### The truncated inversion kernel -/
 
-/-- The truncated inversion kernel `∫₀ᴷ k J_ν(rk) J_ν(r₀k) dk`, for `K ≥ 0`. -/
-private def truncatedKernel (ν : ℂ) (r₀ K r : ℝ) : ℂ :=
-  ∫ k in Ioc 0 K, (k : ℂ) * besselJ ν (r * k) * besselJ ν (r₀ * k)
-
-private theorem truncatedKernel_def (ν : ℂ) (r₀ K r : ℝ) : truncatedKernel ν r₀ K r =
-    ∫ k in Ioc 0 K, (k : ℂ) * besselJ ν (r * k) * besselJ ν (r₀ * k) := rfl
-
 /-- The difference between `(r r₀)^{1/2}` times the truncated inversion kernel and its leading form
 `(sin(K(r − r₀))/(r − r₀) − cos(K(r + r₀) − νπ)/(r + r₀)) / π`. -/
 private def kernelError (ν : ℂ) (r₀ K r : ℝ) : ℂ :=
-  √r * √r₀ * truncatedKernel ν r₀ K r -
+  √r * √r₀ * finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) r -
     (π : ℂ)⁻¹ * (sin (K * (r - r₀)) / (r - r₀) - cos (K * (r + r₀) - ν * π) / (r + r₀))
 
 private theorem kernelError_def (ν : ℂ) (r₀ K r : ℝ) : kernelError ν r₀ K r =
-    √r * √r₀ * truncatedKernel ν r₀ K r -
+    √r * √r₀ * finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) r -
       (π : ℂ)⁻¹ * (sin (K * (r - r₀)) / (r - r₀) - cos (K * (r + r₀) - ν * π) / (r + r₀)) := rfl
 
 /-- Lommel's integral: the error of the leading form is the difference of two Lommel forms, over
@@ -343,15 +333,19 @@ private theorem kernelError_eq {ν : ℂ} (hν : -1 < ν.re) {r₀ K r : ℝ} (h
         lommelForm (leadingCos ν) (leadingCos (ν + 1)) (K * r) (K * r₀)) /
         (K * ((r - r₀) * (r + r₀)) : ℝ) := by
   have h := sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ (.inl hν) (r : ℂ) r₀ K
-  rw [intervalIntegral.integral_of_le hK.le, ← truncatedKernel_def] at h
-  have hKs : (√K : ℂ) * √K = K := by rw [← ofReal_mul, Real.mul_self_sqrt hK.le]
+  have heq : finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) r =
+      ∫ k in (0 : ℝ)..K, (k : ℂ) * besselJ ν (r * k) * besselJ ν (r₀ * k) := by
+    rw [finiteHankelTransform_def]
+    exact intervalIntegral.integral_congr fun k _ ↦ by ring
+  rw [← heq] at h
   have hform : lommelForm (sqrtBessel ν) (sqrtBessel (ν + 1)) (K * r) (K * r₀) =
-      K * ((r : ℂ) ^ 2 - (r₀ : ℂ) ^ 2) * (√r * √r₀ * truncatedKernel ν r₀ K r) := by
+      K * ((r : ℂ) ^ 2 - (r₀ : ℂ) ^ 2) *
+        (√r * √r₀ * finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) r) := by
     simp only [lommelForm_def, sqrtBessel_def, Real.sqrt_mul hK.le, ofReal_mul,
       mul_comm (K : ℂ)] at h ⊢
     linear_combination -(K : ℂ) * √r * √r₀ * h + K * √r * √r₀ *
       (r * besselJ (ν + 1) (r * K) * besselJ ν (r₀ * K) -
-        r₀ * besselJ ν (r * K) * besselJ (ν + 1) (r₀ * K)) * hKs
+        r₀ * besselJ ν (r * K) * besselJ (ν + 1) (r₀ * K)) * mul_self_ofReal_sqrt hK.le
   have hKc : (K : ℂ) ≠ 0 := ofReal_ne_zero.2 hK.ne'
   have hd' : (r : ℂ) - r₀ ≠ 0 := by exact_mod_cast hd
   have hs' : (r : ℂ) + r₀ ≠ 0 := by exact_mod_cast hs
@@ -367,19 +361,13 @@ private theorem exists_norm_kernelError_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {
     ∃ M, ∀ K r : ℝ, 0 < K → 0 < r → r ≠ r₀ →
       ‖kernelError ν r₀ K r‖ ≤ M ∧
         ‖kernelError ν r₀ K r‖ ≤ M * ((r + r₀) / (r * |r - r₀|)) / K := by
-  obtain ⟨M, hM⟩ := exists_norm_lommelForm_sqrtBessel_sub_le hν
+  obtain ⟨M, hM₀, hM⟩ := exists_norm_lommelForm_sqrtBessel_sub_le hν
   refine ⟨M / r₀, fun K r hK hr hrr ↦ ?_⟩
   have hd := sub_ne_zero.2 hrr
   have hnorm : ‖((K * ((r - r₀) * (r + r₀)) : ℝ) : ℂ)‖ = K * (|r - r₀| * (r + r₀)) := by
     rw [norm_real, norm_mul, norm_mul, Real.norm_eq_abs (r - r₀), Real.norm_of_nonneg hK.le,
       Real.norm_of_nonneg (by positivity)]
   have h := hM (K * r) (K * r₀) (mul_pos hK hr) (mul_pos hK hr₀)
-  have hM₀ : 0 ≤ M := by
-    have hmin : 0 < min (|K * r - K * r₀| * (K * r + K * r₀) / (K * r₀))
-        ((K * r + K * r₀) ^ 2 / (K * r * (K * r₀))) := by
-      rw [← mul_sub, abs_mul]
-      exact lt_min (by positivity) (by positivity)
-    exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans h) hmin
   rw [mul_min_of_nonneg _ _ hM₀, le_min_iff] at h
   rw [kernelError_eq (by linarith) hK hd (by positivity), norm_div, hnorm,
     div_le_iff₀ (by positivity), div_le_iff₀ (by positivity)]
@@ -389,74 +377,6 @@ private theorem exists_norm_kernelError_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {
   · field_simp
 
 /-! ### The three contributions to the limit -/
-
-/-- The contribution of the Dirichlet kernel `sin(K(r − r₀)) / (r − r₀)` to the inversion limit. -/
-private theorem tendsto_integral_mul_sin_div {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
-    (hr₀ : 0 < r₀) (hbv : ∃ δ > 0, BoundedVariationOn g (Icc (r₀ - δ) (r₀ + δ))) {gm gp : ℂ}
-    (hm : Tendsto g (𝓝[<] r₀) (𝓝 gm)) (hp : Tendsto g (𝓝[>] r₀) (𝓝 gp)) :
-    Tendsto (fun K : ℝ ↦ ∫ r in Ioi (0 : ℝ), g r * (sin (K * (r - r₀)) / (r - r₀))) atTop
-      (𝓝 (π * ((gm + gp) / 2))) := by
-  obtain ⟨δ, hδ, hbv⟩ := hbv
-  -- A window around `r₀` inside `(0, ∞)`.
-  obtain ⟨η, hη, hηδ, hηr⟩ : ∃ η > 0, η ≤ δ ∧ η < r₀ :=
-    ⟨min δ (r₀ / 2), by positivity, min_le_left _ _, (min_le_right _ _).trans_lt (by linarith)⟩
-  have heq : EqOn ((Ioi 0).indicator g) g (Ioi 0) := eqOn_indicator
-  have hev : (Ioi 0).indicator g =ᶠ[𝓝 r₀] g := heq.eventuallyEq_of_mem (Ioi_mem_nhds hr₀)
-  have hbv' : BoundedVariationOn ((Ioi 0).indicator g) (Icc (r₀ - η) (r₀ + η)) := by
-    rw [BoundedVariationOn, eVariationOn.eq_of_eqOn (heq.mono fun r hr ↦ by
-      rw [mem_Ioi]; linarith [hr.1])]
-    exact hbv.mono (Icc_subset_Icc (by linarith) (by linarith))
-  have h := (hg.integrable_indicator measurableSet_Ioi
-    ).tendsto_integral_sin_mul_sub_div_smul_of_boundedVariationOn hη hbv'
-  rw [leftLim_eq_of_tendsto (hm.congr' (hev.symm.filter_mono nhdsWithin_le_nhds)),
-    rightLim_eq_of_tendsto (hp.congr' (hev.symm.filter_mono nhdsWithin_le_nhds)), real_smul] at h
-  have hlim : ((π / 2 : ℝ) : ℂ) * (gm + gp) = π * ((gm + gp) / 2) := by
-    push_cast
-    ring
-  rw [hlim] at h
-  refine h.congr fun K ↦ ?_
-  rw [← integral_indicator measurableSet_Ioi]
-  refine integral_congr_ae (.of_forall fun r ↦ ?_)
-  simp only [indicator_apply, real_smul]
-  split_ifs
-  · push_cast
-    rw [mul_comm]
-  · rw [mul_zero]
-
-/-- The contribution of the second leading term `cos(K(r + r₀) − c) / (r + r₀)` tends to `0`, and
-its integrals converge absolutely. -/
-private theorem tendsto_integral_mul_cos_div {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
-    (hr₀ : 0 < r₀) (c : ℂ) :
-    (∀ K : ℝ, IntegrableOn (fun r : ℝ ↦ g r * (cos (K * (r + r₀) - c) / (r + r₀))) (Ioi 0)) ∧
-      Tendsto (fun K : ℝ ↦ ∫ r in Ioi (0 : ℝ), g r * (cos (K * (r + r₀) - c) / (r + r₀))) atTop
-        (𝓝 0) := by
-  have hint : IntegrableOn (fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹ * g r) (Ioi 0) := by
-    refine Integrable.bdd_mul (c := r₀⁻¹) hg
-      (by fun_prop : Measurable fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹).aestronglyMeasurable
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_)
-    rw [← ofReal_add, norm_inv, norm_real, Real.norm_of_nonneg (by positivity)]
-    gcongr
-    linarith
-  refine ⟨fun K ↦ ?_, ?_⟩
-  · have hcos (r : ℝ) : ‖cos (K * (r + r₀) - c)‖ ≤ Real.cosh c.im := by
-      have him : ((K : ℂ) * (r + r₀) - c).im = -c.im := by simp [← ofReal_add, ← ofReal_mul]
-      simpa only [him, Real.cosh_neg] using norm_cos_le_cosh_im (K * (r + r₀) - c)
-    refine (Integrable.bdd_mul hint (Measurable.aestronglyMeasurable (by fun_prop))
-      (.of_forall hcos)).congr (.of_forall fun r ↦ ?_)
-    dsimp only
-    ring
-  have hphase : IsBoundedUnder (· ≤ ·) atTop fun K : ℝ ↦ |((K : ℂ) * r₀ - c).im| :=
-    isBoundedUnder_of ⟨|c.im|, fun K ↦ by simp [← ofReal_mul]⟩
-  refine ((hint.integrable_indicator measurableSet_Ioi
-    ).tendsto_integral_cos_mul_add_smul_atTop hphase).congr fun K ↦ ?_
-  rw [← integral_indicator measurableSet_Ioi]
-  refine integral_congr_ae (.of_forall fun r ↦ ?_)
-  dsimp only
-  rw [show (K : ℂ) * r + (K * r₀ - c) = K * (r + r₀) - c by ring]
-  by_cases hr : r ∈ Ioi (0 : ℝ)
-  · rw [indicator_of_mem hr, indicator_of_mem hr, smul_eq_mul]
-    ring
-  · rw [indicator_of_notMem hr, indicator_of_notMem hr, smul_zero]
 
 /-- The function `k ↦ J_ν(k r₀)` cut off at `K`, whose Hankel transform is the truncated kernel. -/
 private def cutBessel (ν : ℂ) (r₀ K : ℝ) : ℝ → ℂ :=
@@ -482,26 +402,26 @@ private theorem integrableOn_sqrt_mul_cutBessel {ν : ℂ} (hν : -3 / 2 < ν.re
     (.of_forall fun k ↦ ?_)
   simp only [cutBessel_def, indicator_mul_right]
 
-private theorem hankelTransform_cutBessel (ν : ℂ) (r₀ K : ℝ) :
-    hankelTransform ν (cutBessel ν r₀ K) = truncatedKernel ν r₀ K := by
+private theorem hankelTransform_cutBessel (ν : ℂ) (r₀ : ℝ) {K : ℝ} (hK : 0 ≤ K) :
+    hankelTransform ν (cutBessel ν r₀ K) =
+      finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) := by
   funext r
-  rw [hankelTransform_def, truncatedKernel_def,
+  rw [hankelTransform_def, finiteHankelTransform_def, intervalIntegral.integral_of_le hK,
     ← inter_eq_right.2 (Ioc_subset_Ioi_self : Ioc 0 K ⊆ Ioi 0),
     ← setIntegral_indicator measurableSet_Ioc]
   refine integral_congr_ae (.of_forall fun k ↦ ?_)
   simp only [cutBessel_def, indicator_apply]
   split_ifs
   · rw [mul_comm (r₀ : ℂ) k]
-    ring
   · simp
 
 /-- The truncated inversion integral is the integral of `f` against the truncated kernel, by the
 Parseval relation. -/
 private theorem integral_hankelTransform_mul_besselJ_eq {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {f : ℝ → ℂ}
-    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0)) (r₀ K : ℝ) :
+    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0)) (r₀ : ℝ) {K : ℝ} (hK : 0 ≤ K) :
     ∫ k in Ioc 0 K, hankelTransform ν f k * besselJ ν (k * r₀) * k =
-      ∫ r in Ioi (0 : ℝ), f r * truncatedKernel ν r₀ K r * r := by
-  rw [← hankelTransform_cutBessel ν r₀ K,
+      ∫ r in Ioi (0 : ℝ), f r * finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) r * r := by
+  rw [← hankelTransform_cutBessel ν r₀ hK,
     integral_mul_hankelTransform_eq_integral_hankelTransform_mul hν hf
       (integrableOn_sqrt_mul_cutBessel (by linarith) r₀ K),
     ← inter_eq_right.2 (Ioc_subset_Ioi_self : Ioc 0 K ⊆ Ioi 0),
@@ -520,10 +440,10 @@ private theorem tendsto_integral_mul_kernelError {ν : ℂ} (hν : -1 / 2 ≤ ν
   have hne : ∀ᵐ r ∂volume.restrict (Ioi (0 : ℝ)), 0 < r ∧ r ≠ r₀ :=
     (ae_restrict_mem measurableSet_Ioi).and
       (ae_restrict_of_ae (compl_mem_ae_iff.mpr (measure_singleton r₀)))
-  have hmeas (K : ℝ) :
+  have hmeas {K : ℝ} (hK : 0 ≤ K) :
       AEStronglyMeasurable (kernelError ν r₀ K) (volume.restrict (Ioi 0)) := by
-    have hT : ContinuousOn (truncatedKernel ν r₀ K) (Ioi 0) :=
-      hankelTransform_cutBessel ν r₀ K ▸
+    have hT : ContinuousOn (finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k))) (Ioi 0) :=
+      hankelTransform_cutBessel ν r₀ hK ▸
         continuousOn_hankelTransform hν (integrableOn_sqrt_mul_cutBessel (by linarith) r₀ K)
     rw [funext (kernelError_def ν r₀ K)]
     exact ((Measurable.aestronglyMeasurable (by fun_prop)).mul
@@ -533,11 +453,11 @@ private theorem tendsto_integral_mul_kernelError {ν : ℂ} (hν : -1 / 2 ≤ ν
       ∀ᵐ r ∂volume.restrict (Ioi (0 : ℝ)), ‖kernelError ν r₀ K r‖ ≤ M := by
     filter_upwards [hne] with r hr
     exact (hM K r hK hr.1 hr.2).1
-  refine ⟨(eventually_gt_atTop 0).mono fun K hK ↦ hg.mul_bdd (hmeas K) (hbound hK), ?_⟩
+  refine ⟨(eventually_gt_atTop 0).mono fun K hK ↦ hg.mul_bdd (hmeas hK.le) (hbound hK), ?_⟩
   rw [← integral_zero ℝ ℂ (μ := volume.restrict (Ioi 0))]
   refine tendsto_integral_filter_of_dominated_convergence (fun r ↦ ‖g r‖ * M) ?_ ?_
     (hg.norm.mul_const M) ?_
-  · exact .of_forall fun K ↦ hg.aestronglyMeasurable.mul (hmeas K)
+  · exact (eventually_ge_atTop 0).mono fun K hK ↦ hg.aestronglyMeasurable.mul (hmeas hK)
   · filter_upwards [eventually_gt_atTop 0] with K hK
     filter_upwards [hbound hK] with r hr
     exact norm_mul_le_of_le le_rfl hr
@@ -568,19 +488,18 @@ private theorem integral_hankelTransform_mul_besselJ_eq_add {ν : ℂ} (hν : -1
         refine div_le_of_le_mul₀ (abs_nonneg _) (abs_nonneg _) ?_
         rw [← abs_mul]
         exact Real.abs_sin_le_abs)
-  have hcos := (tendsto_integral_mul_cos_div hf hr₀ (ν * π)).1 K
+  have hcos := hf.mul_cos_mul_add_sub_div hr₀ (ν * π) K
   have hsub : IntegrableOn (fun r : ℝ ↦ √r * f r * (sin (K * (r - r₀)) / (r - r₀)) -
       √r * f r * (cos (K * (r + r₀) - ν * π) / (r + r₀))) (Ioi 0) := hsin.sub hcos
-  rw [intervalIntegral.integral_of_le hK, integral_hankelTransform_mul_besselJ_eq hν hf,
+  rw [intervalIntegral.integral_of_le hK, integral_hankelTransform_mul_besselJ_eq hν hf r₀ hK,
     ← integral_sub hsin hcos, ← integral_const_mul, ← integral_add herr (hsub.const_mul _),
     ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-  have hrs : (√r : ℂ) * √r = r := by rw [← ofReal_mul, Real.mul_self_sqrt hr.le]
   have hs₀ : (√r₀ : ℂ)⁻¹ * √r₀ = 1 :=
-    inv_mul_cancel₀ (ofReal_ne_zero.2 (Real.sqrt_pos.2 hr₀).ne')
+    inv_mul_cancel₀ (ofReal_sqrt_ne_zero hr₀)
   rw [kernelError_def]
-  linear_combination -(f r * truncatedKernel ν r₀ K r) * hrs -
-    f r * truncatedKernel ν r₀ K r * √r * √r * hs₀
+  set T := finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) r
+  linear_combination -(f r * T) * mul_self_ofReal_sqrt hr.le - f r * T * √r * √r * hs₀
 
 /-! ### The inversion theorem -/
 
@@ -603,18 +522,22 @@ theorem tendsto_integral_hankelTransform_mul_besselJ {ν : ℂ} (hν : -1 / 2 �
         exact Real.sqrt_le_sqrt hx.2
     simpa only [real_smul] using BoundedVariationOn.fun_smul hs hbv
   have hsqrt : ContinuousAt (fun r : ℝ ↦ (√r : ℂ)) r₀ := by fun_prop
-  have hsin := tendsto_integral_mul_sin_div hf hr₀ ⟨δ, hδ, hgbv⟩
+  have hsin := hf.tendsto_setIntegral_Ioi_sin_mul_sub_div_smul hr₀ ⟨δ, hδ, hgbv⟩
     ((hsqrt.tendsto.mono_left nhdsWithin_le_nhds).mul hm)
     ((hsqrt.tendsto.mono_left nhdsWithin_le_nhds).mul hp)
-  have hcos := (tendsto_integral_mul_cos_div hf hr₀ (ν * π)).2
+  simp only [real_smul, ofReal_div, ofReal_ofNat, ofReal_sin, ofReal_mul, ofReal_sub] at hsin
+  have hcos := hf.tendsto_setIntegral_Ioi_mul_cos_mul_add_sub_div hr₀ (ν * π)
   have herr := (tendsto_integral_mul_kernelError hν hf hr₀).2
-  have hs₀ : (√r₀ : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hr₀).ne'
-  have hlim : (√r₀ : ℂ)⁻¹ * (0 + (π : ℂ)⁻¹ * (π * ((√r₀ * fm + √r₀ * fp) / 2) - 0)) =
+  have hs₀ : (√r₀ : ℂ) ≠ 0 := ofReal_sqrt_ne_zero hr₀
+  have hlim : (√r₀ : ℂ)⁻¹ * (0 + (π : ℂ)⁻¹ * (π / 2 * (√r₀ * fm + √r₀ * fp) - 0)) =
       (fm + fp) / 2 := by
     field_simp
     ring
+  have hsin' := hsin.congr (f₂ := fun K : ℝ ↦ ∫ r in Ioi (0 : ℝ),
+      √r * f r * (sin (K * (r - r₀)) / (r - r₀))) fun K ↦
+    integral_congr_ae (.of_forall fun r ↦ mul_comm _ _)
   rw [← hlim]
-  refine ((herr.add ((hsin.sub hcos).const_mul _)).const_mul _).congr'
+  refine ((herr.add ((hsin'.sub hcos).const_mul _)).const_mul _).congr'
     ((integral_hankelTransform_mul_besselJ_eq_add hν hf hr₀).mono fun K hK ↦ hK.symm)
 
 end TauCeti

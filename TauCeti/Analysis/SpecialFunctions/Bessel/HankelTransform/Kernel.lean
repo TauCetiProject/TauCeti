@@ -16,10 +16,11 @@ import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 # Derivatives of the kernel of the Hankel transform
 
 The kernel of the Hankel transform of order `ν` is `r ↦ r J_ν(k r)`, with real `r`. This
-file computes the two derivatives in `r` behind the operational rules of the transform: that of
+file computes the derivatives in `r` behind the operational rules of the transform: that of
 the kernel, and that of the Wronskian-type boundary term
 `W(r) = r (f'(r) J_ν(k r) − k f(r) J_ν'(k r))` for a function `f`. They do not
-need the transform itself.
+need the transform itself. The derivative of the symmetric kernel `r^{1/2} J_ν(k r)` is used
+to compare the truncated inversion kernel with its leading form.
 
 ## Main results
 

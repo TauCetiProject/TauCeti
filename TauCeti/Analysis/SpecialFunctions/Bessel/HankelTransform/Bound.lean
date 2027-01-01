@@ -24,7 +24,6 @@ the pointwise inversion theorem and of the Parseval relation for the Hankel tran
 
 ## Main results
 
-* `TauCeti.exists_norm_besselJ_le_mul_rpow`: `|J_ν(x)| ≤ M x^{Re ν}` on `(0, X]`, for every `ν`.
 * `TauCeti.exists_sqrt_mul_norm_besselJ_le`: the kernel bound `sup_{x > 0} x^{1/2} |J_ν(x)| < ∞`,
   and `TauCeti.exists_nonneg_sqrt_mul_norm_besselJ_le`, the same with a nonnegative constant.
 * `TauCeti.aestronglyMeasurable_of_integrableOn_sqrt_mul`, `TauCeti.integrableOn_sqrt_mul_norm`:
@@ -54,22 +53,6 @@ open Asymptotics Complex Filter MeasureTheory Set Topology
 namespace TauCeti
 
 /-! ### The kernel bound -/
-
-/-- For every complex order `ν`, `|J_ν(x)|` is at most a constant times `x^{Re ν}` on every interval
-`(0, X]`. -/
-theorem exists_norm_besselJ_le_mul_rpow (ν : ℂ) (X : ℝ) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ x : ℝ, 0 < x → x ≤ X → ‖besselJ ν (x : ℂ)‖ ≤ M * x ^ ν.re := by
-  -- `J_ν(x) = x^ν E_ν(x²)` with the entire function `E_ν`, bounded by `M` on compact sets.
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
-    (differentiable_besselJEntire ν).continuous.continuousOn
-  refine ⟨M, (norm_nonneg _).trans (hM 0 (Metric.mem_closedBall_self (sq_nonneg X))),
-    fun x hx hxX ↦ ?_⟩
-  have hE : ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M := by
-    refine hM _ (mem_closedBall_zero_iff.2 ?_)
-    rw [norm_pow, norm_real, Real.norm_of_nonneg hx.le]
-    exact pow_le_pow_left₀ hx.le hxX 2
-  rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul, norm_cpow_eq_rpow_re_of_pos hx, mul_comm]
-  gcongr
 
 /-- **The kernel bound** of the Hankel transform: for complex `ν` with `Re ν ≥ −1/2`, the function
 `x ↦ x^{1/2} |J_ν(x)|` is bounded on `(0, ∞)` (Sneddon (5-2-8), p. 301, for real `ν`). -/

@@ -42,6 +42,8 @@ multiple of the variation of `g` there, uniformly in `T`, since the sine integra
   integral.
 * `MeasureTheory.Integrable.tendsto_integral_sinc_kernel_smul_of_boundedVariationOn`: Jordan's
   theorem for the integral of an integrable function against the sinc kernel.
+* `MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_sin_mul_sub_div_smul`: the Dirichlet
+  kernel limit on the positive half-line at an interior point.
 * `MeasureTheory.Integrable.tendsto_integral_sin_mul_sub_div_smul_of_boundedVariationOn`: the same
   for the kernel `sin (T (t - x)) / (t - x)`.
 * `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_boundedVariationOn`:
@@ -244,6 +246,34 @@ theorem MeasureTheory.Integrable.tendsto_integral_sin_mul_sub_div_smul_of_bounde
     neg_div_neg_eq]
   congr 1
   field_simp
+
+/-- Jordan's theorem on the positive half-line at an interior point with prescribed
+one-sided limits. -/
+theorem MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_sin_mul_sub_div_smul
+    [NormedSpace ℝ E] [CompleteSpace E] {g : ℝ → E} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
+    (hr₀ : 0 < r₀) (hbv : ∃ δ > 0, BoundedVariationOn g (Icc (r₀ - δ) (r₀ + δ))) {gm gp : E}
+    (hm : Tendsto g (𝓝[<] r₀) (𝓝 gm)) (hp : Tendsto g (𝓝[>] r₀) (𝓝 gp)) :
+    Tendsto (fun K : ℝ ↦ ∫ r in Ioi (0 : ℝ), (sin (K * (r - r₀)) / (r - r₀)) • g r) atTop
+      (𝓝 ((π / 2) • (gm + gp))) := by
+  obtain ⟨δ, hδ, hbv⟩ := hbv
+  -- A window around `r₀` inside `(0, ∞)`.
+  obtain ⟨η, hη, hηδ, hηr⟩ : ∃ η > 0, η ≤ δ ∧ η < r₀ :=
+    ⟨min δ (r₀ / 2), by positivity, min_le_left _ _, (min_le_right _ _).trans_lt (by linarith)⟩
+  have heq : EqOn ((Ioi 0).indicator g) g (Ioi 0) := eqOn_indicator
+  have hev : (Ioi 0).indicator g =ᶠ[𝓝 r₀] g := heq.eventuallyEq_of_mem (Ioi_mem_nhds hr₀)
+  have hbv' : BoundedVariationOn ((Ioi 0).indicator g) (Icc (r₀ - η) (r₀ + η)) := by
+    rw [BoundedVariationOn, eVariationOn.eq_of_eqOn (heq.mono fun r hr ↦ by
+      rw [mem_Ioi]; linarith [hr.1])]
+    exact hbv.mono (Icc_subset_Icc (by linarith) (by linarith))
+  have h := (hg.integrable_indicator measurableSet_Ioi
+    ).tendsto_integral_sin_mul_sub_div_smul_of_boundedVariationOn hη hbv'
+  rw [leftLim_eq_of_tendsto (hm.congr' (hev.symm.filter_mono nhdsWithin_le_nhds)),
+    rightLim_eq_of_tendsto (hp.congr' (hev.symm.filter_mono nhdsWithin_le_nhds))] at h
+  refine h.congr fun K ↦ ?_
+  rw [← integral_indicator measurableSet_Ioi]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  simp only [indicator_apply]
+  split_ifs <;> simp
 
 /-- **Fourier inversion at a point of bounded variation (Jordan's test).** If `f : ℝ → E` is
 integrable and of bounded variation on `[x - δ, x + δ]` for some `δ > 0`, then the symmetric
