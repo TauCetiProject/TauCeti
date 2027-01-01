@@ -58,6 +58,8 @@ function `Complex.upperIncompleteGammaLog` on the logarithmic plane, at `w = log
   `generalizedSinIntegralTail_one_left`, `generalizedCosIntegralTail_one_left`,
   `generalizedSinIntegralTail_zero_left`, `generalizedCosIntegralTail_zero_left`: for `z ≠ 0`,
   `si(1, z) = cos z`, `ci(1, z) = −sin z`, `si(0, z) = −si(z)` and `ci(0, z) = −Ci(z)`.
+* `neg_cosIntegral_sub_mul_sinIntegralTail`: DLMF 8.21.1 at order `0`, for both signs `s = ±1`:
+  `−Ci(z) − s i si(z) = Γ(0, z e^{−sπi/2})` for `z ≠ 0`.
 
 At a pole of `Si(·, z)` or `Ci(·, z)` the term of the series with the vanishing denominator takes
 the junk value `0`. At `z = 0` the tails take junk values: there `log z` is Mathlib's `log 0 = 0`.
@@ -468,5 +470,25 @@ theorem generalizedCosIntegralTail_zero_left {z : ℂ} (hz : z ≠ 0) :
   simp only [generalizedCosIntegralTail_def, cosIntegral_def, cosIntegralCin_eq_expIntegralEin,
     mul_div_right_comm (π : ℂ) I 2, hm, hp, mul_zero, zero_div, neg_zero, Complex.exp_zero, one_mul]
   ring
+
+/-- For `s = ±1`, `−Ci(z) − s i si(z) = Γ(0, z e^{−sπi/2})` on the logarithmic plane (DLMF 8.21.1
+at order `0`). -/
+theorem neg_cosIntegral_sub_mul_sinIntegralTail {s : ℝ} (hs : s = 1 ∨ s = -1) {z : ℂ}
+    (hz : z ≠ 0) :
+    -cosIntegral z - s * I * sinIntegralTail z =
+      upperIncompleteGammaLog 0 (log z - (s * π / 2 : ℝ) * I) := by
+  rcases hs with rfl | rfl
+  · have h := generalizedCosIntegralTail_add_I_mul_generalizedSinIntegralTail 0 z
+    simp only [generalizedCosIntegralTail_zero_left hz, generalizedSinIntegralTail_zero_left hz,
+      mul_zero, zero_div, Complex.exp_zero, one_mul] at h
+    rw [show log z - ((1 * π / 2 : ℝ) : ℂ) * I = log z - π * I / 2 by push_cast; ring, ← h]
+    push_cast
+    ring
+  · have h := generalizedCosIntegralTail_sub_I_mul_generalizedSinIntegralTail 0 z
+    simp only [generalizedCosIntegralTail_zero_left hz, generalizedSinIntegralTail_zero_left hz,
+      mul_zero, zero_div, neg_zero, Complex.exp_zero, one_mul] at h
+    rw [show log z - ((-1 * π / 2 : ℝ) : ℂ) * I = log z + π * I / 2 by push_cast; ring, ← h]
+    push_cast
+    ring
 
 end TauCeti

@@ -39,7 +39,8 @@ carries the frame order as its `LinearOrder` instance, in the style of `OrderDua
   `OneTruss.ofAlternating_dim` say that the two constructions are inverse.
 * `OneTruss.sing` and `OneTruss.reg` are the sets of singular and regular elements. In a finite
   1-truss, any two distinct elements have a singular element between them
-  (`OneTruss.exists_sing_between`).
+  (`OneTruss.exists_sing_between`) and a regular element between them
+  (`OneTruss.exists_reg_between`).
 * `OneTruss.coord n d` is the coordinate 1-truss `𝕋(n, d)` on `Fin n`, whose element `i` has
   dimension `d + i` mod `2`.
 * `OneTruss.isoCoord`: every finite nonempty 1-truss `T` is isomorphic (preserving face order,
@@ -347,6 +348,28 @@ lemma toFrame_ge_toFrame_of_le (t : OneTruss T) {a b c : T} (h : a ≤ b) (hc : 
   · exact t.toFrame_ge_toFrame_of_lt_or_lt (Or.inl h)
       (t.ne_of_mem_sing_of_mem_reg hc (t.mem_reg_of_lt h)) hac
 
+/-- If a regular element `c` of the 1-truss `t` lies to the right of `b` in the frame order, or
+equals `b`, and `a ≤ b` in the face order, then `c` lies to the right of `a` or equals `a`. This
+expresses that the elements to the left of a regular element are downward closed for the face
+order. -/
+lemma toFrame_le_toFrame_of_le_of_mem_reg (t : OneTruss T) {a b c : T} (h : a ≤ b)
+    (hc : c ∈ t.reg) (hbc : t.toFrame b ≤ t.toFrame c) : t.toFrame a ≤ t.toFrame c := by
+  rcases h.eq_or_lt with rfl | h
+  · exact hbc
+  · exact t.toFrame_ge_toFrame_of_lt_or_lt (Or.inr h)
+      (t.ne_of_mem_sing_of_mem_reg (t.mem_sing_of_lt h) hc).symm hbc
+
+/-- If a regular element `c` of the 1-truss `t` lies to the left of `b` in the frame order, or
+equals `b`, and `a ≤ b` in the face order, then `c` lies to the left of `a` or equals `a`. This
+expresses that the elements to the right of a regular element are downward closed for the face
+order. -/
+lemma toFrame_ge_toFrame_of_le_of_mem_reg (t : OneTruss T) {a b c : T} (h : a ≤ b)
+    (hc : c ∈ t.reg) (hcb : t.toFrame c ≤ t.toFrame b) : t.toFrame c ≤ t.toFrame a := by
+  rcases h.eq_or_lt with rfl | h
+  · exact hcb
+  · exact t.toFrame_le_toFrame_of_lt_or_lt (Or.inr h)
+      (t.ne_of_mem_sing_of_mem_reg (t.mem_sing_of_lt h) hc).symm hcb
+
 section Finite
 
 variable [Finite T]
@@ -387,6 +410,18 @@ lemma exists_sing_between (t : OneTruss T) {a b : T} (h : t.toFrame a < t.toFram
   obtain ⟨c, hac, hcb⟩ := exists_covBy_le_of_lt h
   obtain ⟨c, rfl⟩ := t.toFrame.surjective c
   exact ⟨⟨c, t.mem_sing_of_mem_reg_of_covBy (notMem_sing_iff.1 ha) (Or.inl hac)⟩, hac.le, hcb⟩
+
+/-- In a finite 1-truss `t`, if `a` precedes `b` in the frame order, then there is a regular element
+between `a` and `b`, possibly `a` or `b` itself, because singular and regular elements alternate
+along the frame order. -/
+lemma exists_reg_between (t : OneTruss T) {a b : T} (h : t.toFrame a < t.toFrame b) :
+    ∃ c : t.reg, t.toFrame a ≤ t.toFrame c ∧ t.toFrame c ≤ t.toFrame b := by
+  by_cases ha : a ∈ t.reg
+  · exact ⟨⟨a, ha⟩, le_rfl, h.le⟩
+  obtain ⟨c, hac, hcb⟩ := exists_covBy_le_of_lt h
+  obtain ⟨c, rfl⟩ := t.toFrame.surjective c
+  exact ⟨⟨c, t.mem_reg_of_mem_sing_of_covBy (notMem_reg_iff.1 ha) (Or.inl hac)⟩,
+    hac.le, hcb⟩
 
 end Finite
 

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 
 /-!
@@ -39,11 +41,20 @@ block contributes a factor of the determinant character, and
 
 * `TauCeti.diagramSchurPoly_eq_prod_X_pow_mul_of_rowLen_eq_add`: **prepending `c` full columns
   multiplies the Schur polynomial by `(∏ᵢ xᵢ)^c`**.
+* `TauCeti.symmetricEsymm_pow_mul_symmetricDiagramSchurPoly_of_rowLen_eq_add`: the same identity in
+  the ring of symmetric polynomials, where `∏ᵢ xᵢ` is the elementary symmetric polynomial `e_N`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I, Section
   3, Example 1, where the same shift of the bialternant numerator is read off.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2 (1999), Appendix 2 to Chapter 7, p. 445. The
+  form with `e_N`, `TauCeti.symmetricEsymm_pow_mul_symmetricDiagramSchurPoly_of_rowLen_eq_add`,
+  follows the statement of `schurPoly_eq_esymm_pow_mul` in
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/GLRepresentation/SpecialLinear/XiSchurBasis.lean`, by Colin Defant
+  (Apache-2.0).
 -/
 
 public section
@@ -90,5 +101,15 @@ theorem diagramSchurPoly_eq_prod_X_pow_mul_of_rowLen_eq_add (R : Type*) [CommSem
     _ = (∏ i, (X i : MvPolynomial (Fin N) R)) ^ c * diagramSchurPoly N R μ := by
         rw [hnat]
         simp only [map_mul, map_pow, map_prod, MvPolynomial.map_X, map_diagramSchurPoly]
+
+/-- **Prepending `c` columns of full height `N` multiplies a Schur polynomial by `e_N ^ c`**, in the
+ring of symmetric polynomials in `N` variables. For `c = 1` this is `e_N · s_μ = s_{μ + (1ᴺ)}`. -/
+theorem symmetricEsymm_pow_mul_symmetricDiagramSchurPoly_of_rowLen_eq_add (R : Type*)
+    [CommSemiring R] (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ j < N, ν.rowLen j = μ.rowLen j + c) :
+    symmetricEsymm (Fin N) R N ^ c * symmetricDiagramSchurPoly N R μ =
+      symmetricDiagramSchurPoly N R ν := by
+  have he : esymm (Fin N) R N = ∏ i, X i := by simpa using esymm_card (Fin N) R
+  exact Subtype.ext (by simp [he, diagramSchurPoly_eq_prod_X_pow_mul_of_rowLen_eq_add R hμ hν h])
 
 end TauCeti

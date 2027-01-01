@@ -10,12 +10,14 @@ public import Mathlib.Analysis.Complex.UnitDisc.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Radial.Contraction
 import TauCeti.Geometry.Manifold.ExtChartAt.HausdorffMeasure
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LocalFoliation
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.MeasureTheory.Function.Coarea.UnitDisc
@@ -56,10 +58,19 @@ four-manifold, where `N` is a plane, Eilenberg's inequality shows that almost ev
 in finitely many points if it meets `Z` in a compact set
 (`TauCeti.IsDiscFoliation.ae_finite_preimage_leaves`).
 
+**In a chart.** Read in the chart at a point `y`, a foliation is `C¹` on the parameters that map
+into the chart (`TauCeti.IsDiscFoliation.chartSource`), and the derivative of its leaves
+(`TauCeti.IsDiscFoliation.leafDeriv`) is continuous there, satisfies the Cauchy–Riemann equation for
+`J` in that chart and does not vanish. Near the centre the leaves stay close to `e 0`, with
+derivative close to that of the central leaf
+(`TauCeti.IsDiscFoliation.exists_pos_forall_dist_leafDeriv_lt`).
+
 ## Main definitions
 
 * `TauCeti.IsDiscFoliation J e`: `e` is a chart on `N × 𝔻` with `J`-holomorphic leaves.
 * `TauCeti.IsDiscFoliation.leaves`: the continuous family of the leaves.
+* `TauCeti.IsDiscFoliation.chartSource`, `TauCeti.IsDiscFoliation.leafDeriv`: the parameters that
+  map into the chart at a point, and the derivative of the leaves read in that chart.
 
 ## Main results
 
@@ -143,6 +154,114 @@ theorem isCompact_preimage_leaves (h : IsDiscFoliation J e) (hZ : IsClosed Z) {�
     (hZ.preimage (h.leaves.curry w).continuous) fun z hz ↦
       hT z z.norm_lt_one (by simpa using hz)
 
+section Chart
+
+variable {y : Y}
+
+/-- The part of the parameter domain of a foliation that maps into the chart at `y`. -/
+def chartSource (I : ModelWithCorners ℝ E H) (e : OpenPartialHomeomorph (N × ℂ) Y) (y : Y) :
+    Set (N × ℂ) :=
+  e.source ∩ e ⁻¹' (extChartAt I y).source
+
+omit [NormedSpace ℝ N] [IsManifold I ∞ Y] in
+/-- A parameter lies in `chartSource I e y` when it lies in the source of `e` and `e` maps it into
+the source of the chart at `y`. -/
+@[simp]
+theorem mem_chartSource_iff {p : N × ℂ} :
+    p ∈ chartSource I e y ↔ p ∈ e.source ∧ e p ∈ (extChartAt I y).source :=
+  Iff.rfl
+
+omit [NormedSpace ℝ N] [IsManifold I ∞ Y] in
+/-- The part of the parameter domain that maps into the chart at `y` is open. -/
+theorem isOpen_chartSource : IsOpen (chartSource I e y) :=
+  e.isOpen_inter_preimage (isOpen_extChartAt_source y)
+
+/-- A foliation, read in the chart at `y`, is `C¹` on the parameters that map into the chart. -/
+theorem contDiffOn_chart (h : IsDiscFoliation J e) :
+    ContDiffOn ℝ 1 (extChartAt I y ∘ e) (chartSource I e y) := by
+  have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
+  refine contMDiffOn_iff_contDiffOn.1 (ContMDiffOn.comp (t := (chartAt H y).source)
+    contMDiffOn_extChartAt (h.contMDiffOn.mono inter_subset_left) fun p hp ↦ ?_)
+  simpa using hp.2
+
+/-- The derivative of the leaves, read in the chart at `y`: the derivative of `extChartAt I y ∘ e`
+at `p` in the direction of the disc factor `ℂ`. -/
+def leafDeriv (I : ModelWithCorners ℝ E H) (e : OpenPartialHomeomorph (N × ℂ) Y) (y : Y)
+    (p : N × ℂ) : ℂ →L[ℝ] E :=
+  fderiv ℝ (extChartAt I y ∘ e) p ∘L ContinuousLinearMap.inr ℝ N ℂ
+
+omit [IsManifold I ∞ Y] in
+/-- The derivative of the leaves in the direction `v` is the derivative of the foliation, read in
+the chart at `y`, in the direction `(0, v)`. -/
+theorem leafDeriv_apply (p : N × ℂ) (v : ℂ) :
+    leafDeriv I e y p v = fderiv ℝ (extChartAt I y ∘ e) p (0, v) := by
+  simp [leafDeriv]
+
+/-- The derivative of the leaves, read in the chart at `y`, is continuous on the parameters that map
+into the chart. -/
+theorem continuousOn_leafDeriv (h : IsDiscFoliation J e) :
+    ContinuousOn (leafDeriv I e y) (chartSource I e y) :=
+  (h.contDiffOn_chart.continuousOn_fderiv_of_isOpen isOpen_chartSource le_rfl).clm_comp
+    continuousOn_const
+
+/-- In the chart at `y`, the leaf `z ↦ e (w, z)` has derivative `leafDeriv I e y (w, z)` at `z`. -/
+theorem hasFDerivAt_leaf (h : IsDiscFoliation J e) {w : N} {z : ℂ}
+    (hp : (w, z) ∈ chartSource I e y) :
+    HasFDerivAt (fun z ↦ extChartAt I y (e (w, z))) (leafDeriv I e y (w, z)) z :=
+  (((h.contDiffOn_chart).differentiableOn one_ne_zero).differentiableAt
+    (isOpen_chartSource.mem_nhds hp)).hasFDerivAt.comp z (hasFDerivAt_prodMk_right w z)
+
+/-- In the chart at `y`, the derivative of a leaf satisfies the Cauchy–Riemann equation
+`∂ₛ + J ∂ₜ = 0` for the structure `J` read in that chart. -/
+theorem leafDeriv_cauchyRiemann (h : IsDiscFoliation J e) {p : N × ℂ}
+    (hp : p ∈ chartSource I e y) : leafDeriv I e y p 1 +
+      J.inChart y (extChartAt I y (e p)) (leafDeriv I e y p Complex.I) = 0 := by
+  have hhol := h.isPseudoholomorphicAt p.1 (h.mem_source_iff.1 hp.1)
+  rw [← SmoothAlmostComplexStructure.ofComplexManifold_self_eq_constSmooth] at hhol
+  have := IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem (c := (0 : ℂ)) y
+    (z := p.2) (by simp) (by simpa using hhol) (by simpa using hp.2)
+  have heq : extChartAt I y ∘ (fun z ↦ e (p.1, z)) ∘ (extChartAt 𝓘(ℝ, ℂ) (0 : ℂ)).symm =
+      fun z ↦ extChartAt I y (e (p.1, z)) := by
+    ext z
+    simp
+  rw [heq, (h.hasFDerivAt_leaf (w := p.1) (z := p.2) hp).fderiv] at this
+  exact this
+
+/-- The leaves of a foliation are immersed: in the chart at `y` their derivative does not vanish,
+as the chart `e` has a differentiable inverse. -/
+theorem leafDeriv_ne_zero (h : IsDiscFoliation J e) {p : N × ℂ} (hp : p ∈ chartSource I e y) :
+    leafDeriv I e y p ≠ 0 := by
+  have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
+  have he : e.MDifferentiable 𝓘(ℝ, N × ℂ) I :=
+    ⟨h.contMDiffOn.mdifferentiableOn one_ne_zero, h.contMDiffOn_symm.mdifferentiableOn one_ne_zero⟩
+  intro h0
+  have h1 : mfderiv 𝓘(ℝ, N × ℂ) I e p (0, 1) = 0 :=
+    ((e.continuousAt hp.1).fderiv_extChartAt_comp_apply_eq_zero_iff hp.2 _).1
+      (by rw [← leafDeriv_apply, h0, zero_apply])
+  exact zero_ne_one (α := ℂ) (congrArg Prod.snd (he.mfderiv_injective hp.1
+    (h1.trans (map_zero _).symm))).symm
+
+/-- The centre `0` of the parameter domain maps into the chart at `e 0`. -/
+theorem zero_mem_chartSource (h : IsDiscFoliation J e) :
+    (0 : N × ℂ) ∈ chartSource I e (e 0) :=
+  ⟨h.mem_source_iff.2 (by simp), mem_extChartAt_source (e 0)⟩
+
+/-- Near the origin the leaves are close to `e 0` in the chart there, with derivative close to that
+of the central leaf at `0`. -/
+theorem exists_pos_forall_dist_leafDeriv_lt (h : IsDiscFoliation J e) {r ε : ℝ} (hr : 0 < r)
+    (hε : 0 < ε) :
+    ∃ δ > 0, ∀ p ∈ ball (0 : N × ℂ) δ, p ∈ chartSource I e (e 0) ∧
+      dist (extChartAt I (e 0) (e p)) (extChartAt I (e 0) (e 0)) < r ∧
+      dist (leafDeriv I e (e 0) p) (leafDeriv I e (e 0) 0) < ε := by
+  have h0 := isOpen_chartSource.mem_nhds (h.zero_mem_chartSource)
+  have hcont : ContinuousAt (leafDeriv I e (e 0)) 0 := h.continuousOn_leafDeriv.continuousAt h0
+  have hG : ContinuousAt (extChartAt I (e 0) ∘ e) 0 :=
+    h.contDiffOn_chart.continuousOn.continuousAt h0
+  exact Metric.eventually_nhds_iff_ball.1 ((eventually_mem_set.2 h0).and
+    ((Metric.tendsto_nhds.1 hG r hr).and (Metric.tendsto_nhds.1 hcont ε hε)))
+
+end Chart
+
 end IsDiscFoliation
 
 section Hausdorff
@@ -185,8 +304,8 @@ variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [FiniteDim
 real normed space, and let `e₀` be a `C¹` chart of `(Y, J)` with `C¹` inverse, defined near
 `{0} × closedBall 0 R` in `N × ℂ`, whose slices `z ↦ e₀ (w, z)` are `J`-holomorphic. Let `Z` be a
 closed set that the slice over `0` does not meet for `ρ R ≤ ‖z‖ ≤ R`. Then there is a foliation by
-`J`-holomorphic discs in the target of `e₀`, whose leaf over `0` is `z ↦ e₀ (0, R z)`, all of whose
-leaves meet `Z` only at parameters `‖z‖ ≤ ρ`. -/
+`J`-holomorphic discs in the target of `e₀`, whose leaf over `w` is `z ↦ e₀ (θ w, R z)` for a map
+`θ : N → N` with `θ 0 = 0`, all of whose leaves meet `Z` only at parameters `‖z‖ ≤ ρ`. -/
 theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
     {e₀ : OpenPartialHomeomorph (N × ℂ) Y}
     (hC : ContMDiffOn 𝓘(ℝ, N × ℂ) I 1 e₀ e₀.source)
@@ -196,7 +315,9 @@ theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
     (hZ : IsClosed Z) {R ρ : ℝ} (hR : 0 < R) (hsrc : ∀ z : ℂ, ‖z‖ ≤ R → (0, z) ∈ e₀.source)
     (hann : ∀ z : ℂ, ρ * R ≤ ‖z‖ → ‖z‖ ≤ R → e₀ (0, z) ∉ Z) :
     ∃ e : OpenPartialHomeomorph (N × ℂ) Y, IsDiscFoliation J e ∧ e.target ⊆ e₀.target ∧
-      (∀ z, e (0, z) = e₀ (0, R • z)) ∧ ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ := by
+      (∃ θ : N → N, θ 0 = 0 ∧ ∀ w z, e (w, z) = e₀ (θ w, R • z) ∧
+        (‖z‖ < 1 → (θ w, R • z) ∈ e₀.source)) ∧
+      ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ := by
   -- By compactness of the closed disc, the hypotheses on the slice over `0` persist nearby.
   have htube : ∀ᶠ w in 𝓝 (0 : N), ∀ z ∈ closedBall (0 : ℂ) R,
       (w, z) ∈ e₀.source ∧ (ρ * R ≤ ‖z‖ → e₀ (w, z) ∉ Z) := by
@@ -226,7 +347,9 @@ theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
   have hsource : (φ.trans e₀).source = univ ×ˢ ball 0 1 := by
     rw [OpenPartialHomeomorph.trans_source, hφs, inter_eq_left]
     exact fun p hp ↦ (hφ (mem_ball_zero_iff.1 hp.2)).1
-  refine ⟨φ.trans e₀, ⟨hsource, ?_, ?_, fun w ↦ ?_⟩, fun x hx ↦ hx.1, fun z ↦ ?_,
+  refine ⟨φ.trans e₀, ⟨hsource, ?_, ?_, fun w ↦ ?_⟩, fun x hx ↦ hx.1,
+    ⟨Θ, hΘ0, fun w z ↦ ⟨by simp [hφ_apply], fun hz ↦ by
+      simpa [hφ_apply] using (hφ (p := (w, z)) hz).1⟩⟩,
     fun w z hz hzZ ↦ ?_⟩
   · have hC₁ : ContDiffOn ℝ 1 φ φ.source := (hΘ.of_le (by simp)).prodMap
       (OpenPartialHomeomorph.contDiff_unitBallBall hR).contDiffOn
@@ -240,7 +363,6 @@ theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
       (hhol (Θ w, z) (hball (hΘδ w) z
         (ball_subset_closedBall hz)).1).isPseudoholomorphicWithinAt
     simpa [hφ_apply] using hu.comp_add_mul hR subset_rfl
-  · simp [hφ_apply, hΘ0]
   · by_contra! hlt
     refine (hφ (p := (w, z)) hz).2 ?_ hzZ
     rw [hφ_apply, hnorm, mul_comm]
@@ -336,10 +458,13 @@ theorem exists_isDiscFoliation_and_norm_le (hE : 4 ≤ finrank ℝ E)
       mem_ball_zero_iff.2 ((mem_closedBall_zero_iff.1 hz.1).lt_of_ne fun h ↦
         hRn ⟨z, ⟨hsrc z h.le, hz.2⟩, h⟩)
   have hρ : r / R < 1 := (div_lt_one hR).2 hrR
-  obtain ⟨e, he, het, he0', hT⟩ := hC.exists_isDiscFoliation_of_forall_notMem hC' hhol hZc hR hsrc
+  obtain ⟨e, he, het, ⟨θ, hθ0, hθ⟩, hT⟩ :=
+    hC.exists_isDiscFoliation_of_forall_notMem hC' hhol hZc hR hsrc
     (ρ := r / R) fun z hz hzR hzZ ↦ by
       rw [div_mul_cancel₀ _ hR.ne'] at hz
       exact hz.not_gt (mem_ball_zero_iff.1 (hr ⟨mem_closedBall_zero_iff.2 hzR, hzZ⟩))
+  have he0' (z : ℂ) : e (0, z) = e₀ (0, R • z) := by
+    rw [(hθ 0 z).1, hθ0]
   refine ⟨e, he, ?_, het.trans htgt, ?_, _, hρ, hT⟩
   · rw [← Prod.mk_zero_zero, he0' 0, smul_zero, Prod.mk_zero_zero, he0]
   · refine (hcount.preimage (smul_right_injective ℂ hR.ne')).mono fun z hz ↦ ?_
