@@ -630,6 +630,14 @@ theorem peterssonInnerFd_self_eq_zero (f : CuspForm Γ k) :
     peterssonInnerFd f f = 0 ↔ f = 0 :=
   ⟨peterssonInnerFd_definite f, fun h ↦ by rw [h]; exact peterssonInnerFd_zero_left 0⟩
 
+/-- The self-pairing of a nonzero form is positive: its real part is nonnegative, and it is
+real and nonzero. -/
+theorem peterssonInnerFd_self_re_pos {f : CuspForm Γ k} (hf : f ≠ 0) :
+    0 < (peterssonInnerFd f f).re := by
+  refine (peterssonInnerFd_self_re_nonneg f).lt_of_ne fun h ↦ hf ?_
+  rw [← peterssonInnerFd_self_eq_zero]
+  exact Complex.ext h.symm (peterssonInnerFd_self_im f)
+
 /-- The `𝒟`-domain Petersson pairing bundled as an `InnerProductSpace.Core` on
 `S_k(Γ)` for an arithmetic level: the Hermitian interface behind Mathlib's standard
 inner-product, norm, and orthogonality APIs. Evaluation is `peterssonInnerCore_inner`.

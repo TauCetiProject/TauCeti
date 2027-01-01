@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.ModularForms.Petersson.RankinSelberg
 public import TauCeti.NumberTheory.EulerProduct.RankinSelberg
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 import TauCeti.NumberTheory.LSeries.EulerProduct
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # The Rankin–Selberg residue and Euler product at level one
@@ -52,6 +54,12 @@ $$\sum_{n \ge 1} \frac{\lambda(n)^2}{n^s} = \frac{\zeta(s) A_1(s)}{\zeta(2s)}.$$
 The local series converge by the convergence of the Rankin–Selberg series, without a bound on
 the Satake parameters.
 
+Dividing by `ζ(s) / ζ(2 s)` and letting `s → 1⁺` along the reals, the residue of the Rankin–Selberg
+integral, the residue one of `ζ` and `ζ(2) = π² / 6` give the limit of the adjoint Euler product:
+$$|a(1)|^2 \frac{\Gamma(k)}{(4\pi)^k} A_1(s) \to \frac{\pi}{2}
+  \operatorname{Re}\langle f, f \rangle_{\mathcal D} \qquad (s \to 1^+),$$
+and this limit of `A₁(s)` is a positive real number. The constant is `(3 / π) ζ(2) = π / 2`.
+
 ## Main results
 
 * `CuspForm.peterssonInnerCosets_Gamma1_one`: the Petersson product of two `Γ₁(1)` cusp forms is
@@ -72,6 +80,13 @@ the Satake parameters.
 * `CuspForm.hasProd_inv_symPowerEulerFactor_two_unitaryHeckeCoeff` and
   `CuspForm.LSeries_unitaryHeckeCoeff_sq_eq_riemannZeta_mul_tprod_div`: convergence of the adjoint
   Euler product and `∑ λ(n)² n^(-s) = ζ(s) A₁(s) / ζ(2 s)`.
+* `CuspForm.tendsto_sub_one_mul_tsum_norm_sq_unitaryHeckeCoeff_div_rpow`: the residue of
+  `∑ |λ(n)|² / n^s` at `s = 1`.
+* `CuspForm.tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff` and
+  `CuspForm.tendsto_mul_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff`: the limit of `A₁(s)`
+  as `s → 1⁺`, and the Rankin–Selberg formula `|a(1)|² Γ(k) (4π)^(-k) A₁(s) → (π / 2) Re⟨f, f⟩_𝒟`.
+* `CuspForm.exists_pos_tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff`: the limit of
+  `A₁(s)` is positive.
 
 ## References
 
@@ -169,6 +184,59 @@ theorem LSeriesSummable_unitaryHeckeCoeff_sq (f : CuspForm 𝒮ℒ k) {s : ℂ} 
   · simp
   · simp only [LSeries.norm_term_eq, hn, ↓reduceIte, norm_pow]
 
+/-- The weight of a nonzero level-one cusp form is positive. -/
+private theorem weight_pos_of_ne_zero {f : CuspForm 𝒮ℒ k} (hf : f ≠ 0) : (0 : ℝ) < k := by
+  exact_mod_cast (show (0 : ℤ) < 12 by norm_num).trans_le (twelve_le_weight_of_ne_zero hf)
+
+/-- **The residue of the Rankin–Selberg series at `s = 1`.** Let `f` be a level-one cusp form with
+first coefficient `a(1)` and unitary coefficients `λ = f.unitaryHeckeCoeff`. Then, as real
+`s → 1⁺`,
+$$(s - 1) \sum_{n \ge 1} \frac{|\lambda(n)|^2}{n^s}
+  \to \frac{3}{\pi} \cdot \frac{(4\pi)^k}{\Gamma(k)\, |a(1)|^2}\,
+    \operatorname{Re}\langle f, f \rangle_{\mathcal D}.$$
+This combines the Mellin evaluation
+`CuspForm.setIntegral_norm_sq_mul_im_eq_tsum_unitaryHeckeCoeff` with the residue formula
+`CuspForm.tendsto_sub_one_mul_setIntegral_norm_sq_mul_im_levelOne`. If `a(1) = 0`, both sides are
+zero. -/
+theorem tendsto_sub_one_mul_tsum_norm_sq_unitaryHeckeCoeff_div_rpow (f : CuspForm 𝒮ℒ k) :
+    Tendsto (fun s : ℝ ↦ (s - 1) * ∑' n : ℕ, ‖f.unitaryHeckeCoeff n‖ ^ 2 / (n : ℝ) ^ s)
+      (𝓝[>] 1)
+      (𝓝 (3 / π * (peterssonInnerFd f f).re /
+        (Real.Gamma k / (4 * π) ^ (k : ℝ) * ‖(qExpansion 1 f).coeff 1‖ ^ 2))) := by
+  by_cases h1 : (qExpansion 1 f).coeff 1 = 0
+  · -- Both sides vanish: `λ = 0`, and the limit divides by `|a(1)|² = 0`.
+    simp [h1]
+  have hk : (0 : ℝ) < k := weight_pos_of_ne_zero (f := f) <| by
+    rintro rfl; simp [qExpansion_zero] at h1
+  -- The factor `Γ(k + s - 1) (4π)^(-(k + s - 1)) |a(1)|²` of the Mellin evaluation.
+  set G : ℝ → ℝ := fun s ↦
+    Real.Gamma (k + s - 1) / (4 * π) ^ ((k : ℝ) + s - 1) * ‖(qExpansion 1 f).coeff 1‖ ^ 2
+  have hG : ContinuousAt G 1 := by
+    have hΓ : ContinuousAt Real.Gamma ((k : ℝ) + 1 - 1) :=
+      (Real.differentiableAt_Gamma fun m hm ↦ by
+        linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]).continuousAt
+    have hΓ' : ContinuousAt (fun s : ℝ ↦ Real.Gamma ((k : ℝ) + s - 1)) 1 :=
+      hΓ.comp (f := fun s : ℝ ↦ (k : ℝ) + s - 1) (by fun_prop)
+    exact (hΓ'.div (continuousAt_const.rpow (by fun_prop) (Or.inl (by positivity)))
+      (by positivity)).mul continuousAt_const
+  have hG1 : G 1 = Real.Gamma k / (4 * π) ^ (k : ℝ) * ‖(qExpansion 1 f).coeff 1‖ ^ 2 := by
+    simp [G]
+  have hG1₀ : G 1 ≠ 0 := by
+    rw [hG1]
+    have := Real.Gamma_pos_of_pos hk
+    positivity
+  rw [← hG1]
+  refine ((tendsto_sub_one_mul_setIntegral_norm_sq_mul_im_levelOne f).div
+    (hG.tendsto.mono_left nhdsWithin_le_nhds) hG1₀).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
+  have hGs : G s ≠ 0 := by
+    have := Real.Gamma_pos_of_pos (show 0 < (k : ℝ) + s - 1 by linarith)
+    positivity
+  rw [Pi.div_apply, setIntegral_norm_sq_mul_im_eq_tsum_unitaryHeckeCoeff f h1 (by linarith),
+    div_eq_iff hGs]
+  simp only [G]
+  ring
+
 variable (f : CuspForm 𝒮ℒ k) (h : ∀ p : Nat.Primes, ∃ a : ℂ, heckeTCuspLevelOne k p.val f = a • f)
 
 include h in
@@ -244,5 +312,117 @@ theorem LSeries_unitaryHeckeCoeff_sq_eq_riemannZeta_mul_tprod_div (hf : f ≠ 0)
         riemannZeta (2 * s) :=
   (f.isHeckeEigensequence_unitaryHeckeCoeff h hf).LSeries_sq_eq_riemannZeta_mul_tprod_div hαβ hs
     (f.LSeriesSummable_unitaryHeckeCoeff_sq hs)
+
+/-! ### The limit of the adjoint Euler product at `s = 1` -/
+
+include h in
+/-- **The Rankin–Selberg `L`-series at a real point.** Since the unitary coefficients are real
+(`CuspForm.conj_unitaryHeckeCoeff`), at real `s` the `L`-series `∑ λ(n)² n^(-s)` is the real
+series `∑ |λ(n)|² / n^s`. -/
+theorem LSeries_unitaryHeckeCoeff_sq_ofReal_eq_tsum (s : ℝ) :
+    LSeries (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s =
+      ((∑' n : ℕ, ‖f.unitaryHeckeCoeff n‖ ^ 2 / (n : ℝ) ^ s : ℝ) : ℂ) := by
+  rw [LSeries, Complex.ofReal_tsum]
+  congr 1 with n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hre : ((f.unitaryHeckeCoeff n).re : ℂ) = f.unitaryHeckeCoeff n :=
+    Complex.conj_eq_iff_re.mp (f.conj_unitaryHeckeCoeff h n)
+  rw [LSeries.term_of_ne_zero hn, ← hre, Complex.norm_real, Real.norm_eq_abs, sq_abs,
+    Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_cpow (Nat.cast_nonneg n),
+    Complex.ofReal_natCast]
+
+include h in
+/-- **The limit of the adjoint Euler product at `s = 1`.** Let `f ≠ 0` be a level-one eigenform
+of every `Tₚ` with unitary coefficients `λ = f.unitaryHeckeCoeff`, and for every prime `p` let
+`α p`, `β p` be unitary Satake parameters: `α p + β p = λ(p)` and `α p * β p = 1`. Then, as real
+`s → 1⁺`, the Euler product
+`A₁(s) = ∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹` of the finite adjoint function
+tends to
+$$\frac{\pi}{2} \cdot \frac{(4\pi)^k}{\Gamma(k)\, |a(1)|^2}\,
+  \operatorname{Re}\langle f, f \rangle_{\mathcal D}.$$
+By `∑ λ(n)² n^(-s) = ζ(s) A₁(s) / ζ(2 s)`, this is the residue of the Rankin–Selberg series
+(`CuspForm.tendsto_sub_one_mul_tsum_norm_sq_unitaryHeckeCoeff_div_rpow`) times `ζ(2) = π² / 6`,
+since `ζ` has residue one at `s = 1`. -/
+theorem tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (hf : f ≠ 0)
+    (α β : ℕ → ℂ)
+    (hαβ : ∀ p : ℕ, p.Prime → α p + β p = f.unitaryHeckeCoeff p ∧ α p * β p = 1) :
+    Tendsto (fun s : ℝ ↦
+        ∏' p : Nat.Primes, (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-(s : ℂ))))⁻¹)
+      (𝓝[>] 1)
+      (𝓝 ((π / 2 * (peterssonInnerFd f f).re /
+        (Real.Gamma k / (4 * π) ^ (k : ℝ) * ‖(qExpansion 1 f).coeff 1‖ ^ 2) : ℝ) : ℂ)) := by
+  -- `(s - 1) ∑ λ(n)² n^(-s)` tends to the residue of the Rankin–Selberg series.
+  have hRS := (Complex.continuous_ofReal.tendsto _).comp
+    f.tendsto_sub_one_mul_tsum_norm_sq_unitaryHeckeCoeff_div_rpow
+  -- `ζ(2 s) → ζ(2) = π² / 6`.
+  have hζ₂ : Tendsto (fun s : ℝ ↦ riemannZeta (2 * s)) (𝓝[>] 1) (𝓝 (π ^ 2 / 6 : ℂ)) := by
+    rw [← riemannZeta_two]
+    have hc : ContinuousAt (fun s : ℝ ↦ riemannZeta (2 * s)) 1 := by
+      refine ContinuousAt.comp (g := riemannZeta) ?_ (by fun_prop)
+      simpa using (differentiableAt_riemannZeta (by norm_num : (2 : ℂ) ≠ 1)).continuousAt
+    simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
+  -- `A₁(s) = ζ(2 s) ((s - 1) ∑ λ(n)² n^(-s)) / ((s - 1) ζ(s))`.
+  have key := (hζ₂.mul hRS).div tendsto_sub_one_mul_riemannZeta_nhdsGT one_ne_zero
+  rw [show ((π / 2 * (peterssonInnerFd f f).re /
+        (Real.Gamma k / (4 * π) ^ (k : ℝ) * ‖(qExpansion 1 f).coeff 1‖ ^ 2) : ℝ) : ℂ) =
+      π ^ 2 / 6 * ((3 / π * (peterssonInnerFd f f).re /
+        (Real.Gamma k / (4 * π) ^ (k : ℝ) * ‖(qExpansion 1 f).coeff 1‖ ^ 2) : ℝ) : ℂ) / 1 by
+    push_cast
+    field_simp
+    ring]
+  refine key.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
+  have hs' : 1 < (s : ℂ).re := by simpa using hs
+  have hζ := riemannZeta_ne_zero_of_one_lt_re hs'
+  have hζ₂ := riemannZeta_ne_zero_of_one_lt_re (s := 2 * s) (by simp; linarith)
+  have hs₁ : (s : ℂ) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hs.ne')
+  simp only [Pi.div_apply, Function.comp_apply, Complex.ofReal_mul, Complex.ofReal_sub,
+    Complex.ofReal_one, ← f.LSeries_unitaryHeckeCoeff_sq_ofReal_eq_tsum h,
+    f.LSeries_unitaryHeckeCoeff_sq_eq_riemannZeta_mul_tprod_div h hf α β hαβ hs']
+  field_simp
+
+include h in
+/-- **The Rankin–Selberg formula for the adjoint Euler product.** Let `f` be a level-one eigenform
+of every `Tₚ` with first coefficient `a(1)` and unitary coefficients `λ = f.unitaryHeckeCoeff`, and
+for every prime `p` let `α p + β p = λ(p)` and `α p * β p = 1`. Then, as real `s → 1⁺`,
+$$|a(1)|^2 \frac{\Gamma(k)}{(4\pi)^k} A_1(s) \to \frac{\pi}{2}
+  \operatorname{Re}\langle f, f \rangle_{\mathcal D},$$
+where `A₁(s) = ∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹`. The constant `π / 2` is
+`(3 / π) ζ(2)`, the residue of the Rankin–Selberg integral times `ζ(2)`. For `f = 0` both sides
+are zero. -/
+theorem tendsto_mul_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (α β : ℕ → ℂ)
+    (hαβ : ∀ p : ℕ, p.Prime → α p + β p = f.unitaryHeckeCoeff p ∧ α p * β p = 1) :
+    Tendsto (fun s : ℝ ↦
+        ((‖(qExpansion 1 f).coeff 1‖ ^ 2 * Real.Gamma k / (4 * π) ^ (k : ℝ) : ℝ) : ℂ) *
+          ∏' p : Nat.Primes, (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-(s : ℂ))))⁻¹)
+      (𝓝[>] 1) (𝓝 ((π / 2 * (peterssonInnerFd f f).re : ℝ) : ℂ)) := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · -- Both sides vanish.
+    simp [qExpansion_zero]
+  have h1 := f.qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne h hf
+  have hk := Real.Gamma_pos_of_pos (weight_pos_of_ne_zero hf)
+  convert (f.tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff h hf α β hαβ).const_mul
+    ((‖(qExpansion 1 f).coeff 1‖ ^ 2 * Real.Gamma k / (4 * π) ^ (k : ℝ) : ℝ) : ℂ) using 2
+  rw [← Complex.ofReal_mul]
+  congr 1
+  field_simp
+
+include h in
+/-- **Positivity of the adjoint Euler product at `s = 1`.** Under the hypotheses of
+`CuspForm.tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff`, as real `s → 1⁺` the Euler
+product `A₁(s) = ∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹` tends to a positive real
+number. -/
+theorem exists_pos_tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (hf : f ≠ 0)
+    (α β : ℕ → ℂ)
+    (hαβ : ∀ p : ℕ, p.Prime → α p + β p = f.unitaryHeckeCoeff p ∧ α p * β p = 1) :
+    ∃ L : ℝ, 0 < L ∧ Tendsto (fun s : ℝ ↦
+        ∏' p : Nat.Primes, (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-(s : ℂ))))⁻¹)
+      (𝓝[>] 1) (𝓝 (L : ℂ)) := by
+  refine ⟨_, ?_, f.tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff h hf α β hαβ⟩
+  have h1 := f.qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne h hf
+  have hk := Real.Gamma_pos_of_pos (weight_pos_of_ne_zero hf)
+  have := peterssonInnerFd_self_re_pos hf
+  positivity
 
 end CuspForm
