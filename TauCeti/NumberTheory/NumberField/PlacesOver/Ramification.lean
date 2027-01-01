@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # Ramification vocabulary for finite places
@@ -19,6 +20,8 @@ the residue degree. The local degrees above any fixed place sum to the degree of
 Over a finite set `S` of places of the base, `NumberField.FinitePlace.placesAbove F S` collects
 the places above it, and a product over them of local-degree powers of values of the base places
 is the `[F : K]`-th power of the product over `S` (`NumberField.FinitePlace.prod_placesAbove`).
+Over `ℚ`, the ramification index and residue degree of a local degree may be taken over `ℤ`
+(`NumberField.FinitePlace.localDegree_rat_mk`).
 
 Unlike at infinite places, lying over in this sense does not mean equality of the restricted
 absolute values: `w (algebraMap K F x) = v x ^ w.localDegree K`. The two meanings agree exactly
@@ -89,6 +92,13 @@ theorem localDegree_def (w : FinitePlace F) :
 theorem localDegree_pos (w : FinitePlace F) : 0 < w.localDegree K :=
   mul_pos (w.maximalIdeal.asIdeal.ramificationIdx_pos (𝓞 K))
     (w.maximalIdeal.asIdeal.inertiaDeg_pos (𝓞 K))
+
+/-- The local degree over `ℚ` of the finite place of a prime `𝔭` is `e(𝔭 | p) · f(𝔭 | p)`, with
+the ramification index and the residue degree taken over `ℤ`. -/
+theorem localDegree_rat_mk (v : HeightOneSpectrum (𝓞 F)) :
+    (mk v).localDegree ℚ = v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ := by
+  rw [localDegree_def, maximalIdeal_mk, Ideal.ramificationIdx_ringOfIntegers_rat_eq_int,
+    Ideal.inertiaDeg_ringOfIntegers_rat_eq_int]
 
 /-- Restricting a finite place to the base raises the base place to the local degree. -/
 theorem apply_algebraMap (w : FinitePlace F) (v : FinitePlace K) [w.LiesOver v] (x : K) :

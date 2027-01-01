@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import Mathlib.NumberTheory.Padics.PadicNorm
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Places.LocalDegree
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
 import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 public import TauCeti.NumberTheory.NumberField.ResidueDegree
@@ -38,8 +39,8 @@ fields: for number fields `k ⊆ K` and a prime `𝔓` of `𝓞 K` above the pri
 `|·|_𝔭`. In particular `|·|_𝔭` restricts on `ℚ` to the `p`-adic norm.
 
 These are the local quantities from which a norm on tuples, integral up to a simple pole along
-the vector of orders of a point, is built: the step is the size of the smallest nontrivial jump
-of `|·|_𝔭`.
+the vector of orders of a point, is built: the step is the spacing of the values of `log |·|_𝔭`,
+so consecutive nonzero values of `|·|_𝔭` differ by the factor `exp step_𝔭`.
 
 ## Main definitions
 
@@ -53,14 +54,16 @@ of `|·|_𝔭`.
   `TauCeti.GlobalNumberFields.placeAbs_inl_eq_rpow`: the formula at a prime.
 * `TauCeti.GlobalNumberFields.placeAbs_inl_eq_adicAbv`: at a prime, `|·|_𝔭` is Mathlib's
   `𝔭`-adic absolute value with base `exp step_𝔭`.
-* `TauCeti.GlobalNumberFields.placeAbs_inl_le_exp_mul_iff`: the value group.
+* `TauCeti.GlobalNumberFields.exists_ne_zero_placeAbs_inl_eq_iff`: the value group, and
+  `TauCeti.GlobalNumberFields.placeAbs_inl_le_exp_mul_iff`: bounds on `|·|_𝔭` by powers of
+  `exp step_𝔭` in terms of the order.
 * `TauCeti.GlobalNumberFields.forall_placeAbs_inl_le_one_iff`: integrality.
-* `TauCeti.GlobalNumberFields.placeAbs_inl_pow` and
+* `TauCeti.GlobalNumberFields.placeAbs_inl_pow_ramificationIdx_mul_inertiaDeg` and
   `TauCeti.GlobalNumberFields.placeAbs_inr_pow_mult`: comparison with the normalisation of the
   product formula.
 * `TauCeti.GlobalNumberFields.placeOrd_inl_algebraMap`,
   `TauCeti.GlobalNumberFields.placeStep_inl_eq_ramificationIdx_mul` and
-  `TauCeti.GlobalNumberFields.placeAbs_inl_algebraMap`: restriction to a subfield.
+  `TauCeti.GlobalNumberFields.placeAbs_algebraMap`: restriction to a subfield.
 * `TauCeti.GlobalNumberFields.placeAbs_inl_ratCast`: on `ℚ`, `|·|_𝔭` is the `p`-adic norm.
 
 The definitions follow `NumberField.Place`, `NumberField.Place.abs`,
@@ -133,6 +136,35 @@ theorem placeOrd_zero (w : Place K) : placeOrd w 0 = 0 := by
 @[simp]
 theorem placeAbs_inr_apply (w : InfinitePlace K) (x : K) : placeAbs (.inr w) x = w x := (rfl)
 
+/-! ### The order -/
+
+@[simp]
+theorem placeOrd_one (w : Place K) : placeOrd w 1 = 0 := by
+  cases w <;> simp [placeOrd_inl]
+
+/-- The order is additive on nonzero elements. -/
+theorem placeOrd_mul (w : Place K) {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    placeOrd w (x * y) = placeOrd w x + placeOrd w y := by
+  cases w with
+  | inl v =>
+    simp only [placeOrd_inl]
+    exact Valuation.ord_mul _ ((v.valuation K).ne_zero_iff.mpr hx)
+      ((v.valuation K).ne_zero_iff.mpr hy)
+  | inr w => simp
+
+@[simp]
+theorem placeOrd_inv (w : Place K) (x : K) : placeOrd w x⁻¹ = -placeOrd w x := by
+  cases w <;> simp [placeOrd_inl]
+
+@[simp]
+theorem placeOrd_pow (w : Place K) (x : K) (n : ℕ) : placeOrd w (x ^ n) = n * placeOrd w x := by
+  cases w <;> simp [placeOrd_inl]
+
+/-- At a prime, every integer is the order of some element. -/
+theorem placeOrd_inl_surjective (v : HeightOneSpectrum (𝓞 K)) :
+    Function.Surjective (placeOrd (.inl v)) :=
+  Valuation.ord_surjective _ (v.valuation_surjective K)
+
 /-! ### The step -/
 
 /-- The step at a prime is positive. -/
@@ -142,9 +174,10 @@ theorem placeStep_inl_pos (v : HeightOneSpectrum (𝓞 K)) : 0 < placeStep (.inl
   exact div_pos (Real.log_pos (by exact_mod_cast hp))
     (by exact_mod_cast v.asIdeal.ramificationIdx_pos ℤ)
 
+omit [NumberField K] in
 theorem placeStep_nonneg (w : Place K) : 0 ≤ placeStep w := by
   cases w with
-  | inl v => exact (placeStep_inl_pos v).le
+  | inl v => exact div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg _)
   | inr w => exact le_rfl
 
 /-! ### The absolute value at a prime -/
@@ -154,19 +187,12 @@ theorem isNonarchimedean_placeAbs_inl (v : HeightOneSpectrum (𝓞 K)) :
     IsNonarchimedean (placeAbs (.inl v)) := by
   simpa [placeAbs_inl] using FinitePlace.isNonarchimedean_toPlace (FinitePlace.mk v)
 
-/-- The local degree over `ℚ` of the finite place of a prime is `e(𝔭 | p) · f(𝔭 | p)`. -/
-private theorem localDegree_mk (v : HeightOneSpectrum (𝓞 K)) :
-    (FinitePlace.mk v).localDegree ℚ =
-      v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ := by
-  rw [FinitePlace.localDegree_def, FinitePlace.maximalIdeal_mk,
-    Ideal.ramificationIdx_ringOfIntegers_rat_eq_int, Ideal.inertiaDeg_ringOfIntegers_rat_eq_int]
-
 /-- Raising `|·|_𝔭` to the local degree `e(𝔭 | p) · f(𝔭 | p)` gives the normalised absolute
 value `‖·‖_𝔭` of the product formula, Mathlib's finite place of `𝔭`. -/
-theorem placeAbs_inl_pow (v : HeightOneSpectrum (𝓞 K)) (x : K) :
+theorem placeAbs_inl_pow_ramificationIdx_mul_inertiaDeg (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     placeAbs (.inl v) x ^ (v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ) =
       normalizedAbsValue (.inl v) x := by
-  rw [placeAbs_inl, ← localDegree_mk, FinitePlace.relativeAbsValue_pow_localDegree,
+  rw [placeAbs_inl, ← FinitePlace.localDegree_rat_mk, FinitePlace.relativeAbsValue_pow_localDegree,
     normalizedAbsValue_inl, FinitePlace.mk_apply, FinitePlace.norm_embedding]
 
 /-- The formula at a prime as a power of the rational prime `p` below `𝔭`:
@@ -180,8 +206,8 @@ theorem placeAbs_inl_eq_rpow (v : HeightOneSpectrum (𝓞 K)) {x : K} (hx : x �
   have hf : (v.asIdeal.inertiaDeg ℤ : ℝ) ≠ 0 := by
     exact_mod_cast (v.asIdeal.inertiaDeg_pos ℤ).ne'
   rw [placeAbs_inl, FinitePlace.relativeAbsValue_apply, FinitePlace.apply_eq_absNorm_zpow _ hx,
-    FinitePlace.maximalIdeal_mk, absNorm_eq_rationalPrimeBelow_pow, localDegree_mk, placeOrd_inl,
-    Valuation.ord_def]
+    FinitePlace.maximalIdeal_mk, absNorm_eq_rationalPrimeBelow_pow, FinitePlace.localDegree_rat_mk,
+    placeOrd_inl, Valuation.ord_def]
   push_cast
   rw [← Real.rpow_natCast, ← Real.rpow_intCast, ← Real.rpow_mul hp.le, ← Real.rpow_mul hp.le]
   congr 1
@@ -208,8 +234,25 @@ theorem placeAbs_inl_eq_adicAbv (v : HeightOneSpectrum (𝓞 K)) {b : ℝ≥0} (
   push_cast
   ring_nf
 
-/-- **The value group at a prime**: for `x ≠ 0` and an integer `n`,
-`|x|_𝔭 ≤ exp (n · step_𝔭)` exactly when `ord_𝔭 x ≥ -n`. -/
+/-- **The value group at a prime**: the nonzero values of `|·|_𝔭` are exactly the numbers
+`exp (n · step_𝔭)` for integers `n`. -/
+theorem exists_ne_zero_placeAbs_inl_eq_iff (v : HeightOneSpectrum (𝓞 K)) (r : ℝ) :
+    (∃ x ≠ 0, placeAbs (.inl v) x = r) ↔ ∃ n : ℤ, r = Real.exp (n * placeStep (.inl v)) := by
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨-placeOrd (.inl v) x, by rw [placeAbs_inl_eq_exp v hx, Int.cast_neg]⟩
+  · rintro ⟨n, rfl⟩
+    obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer K
+    have hπ0 : π ≠ 0 := (v.valuation K).ne_zero_iff.mp (by simp [hπ])
+    have hπ1 : placeOrd (.inl v) π = 1 := by
+      rw [placeOrd_inl, Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simp [hπ]), hπ]
+    refine ⟨π ^ (-n), zpow_ne_zero _ hπ0, ?_⟩
+    rw [placeAbs_inl_eq_exp v (zpow_ne_zero _ hπ0), placeOrd_inl, Valuation.ord_zpow,
+      ← placeOrd_inl, hπ1]
+    push_cast
+    ring_nf
+
+/-- For `x ≠ 0` and an integer `n`, `|x|_𝔭 ≤ exp (n · step_𝔭)` exactly when `ord_𝔭 x ≥ -n`. -/
 theorem placeAbs_inl_le_exp_mul_iff (v : HeightOneSpectrum (𝓞 K)) {x : K} (hx : x ≠ 0) (n : ℤ) :
     placeAbs (.inl v) x ≤ Real.exp (n * placeStep (.inl v)) ↔ -n ≤ placeOrd (.inl v) x := by
   rw [placeAbs_inl_eq_exp v hx, Real.exp_le_exp, mul_le_mul_iff_left₀ (placeStep_inl_pos v),
@@ -238,7 +281,7 @@ theorem placeAbs_inl_le_exp_neg_of_lt_one (v : HeightOneSpectrum (𝓞 K)) {x : 
 /-- At a prime, `|x|_𝔭 ≤ 1` exactly when the `𝔭`-adic valuation of `x` is at most `1`. -/
 theorem placeAbs_inl_le_one_iff (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     placeAbs (.inl v) x ≤ 1 ↔ v.valuation K x ≤ 1 := by
-  rw [← normalizedAbsValue_inl_le_one_iff, ← placeAbs_inl_pow,
+  rw [← normalizedAbsValue_inl_le_one_iff, ← placeAbs_inl_pow_ramificationIdx_mul_inertiaDeg,
     pow_le_one_iff_of_nonneg (apply_nonneg _ _)
       (Nat.mul_pos (v.asIdeal.ramificationIdx_pos ℤ) (v.asIdeal.inertiaDeg_pos ℤ)).ne']
 
@@ -250,21 +293,30 @@ theorem forall_placeAbs_inl_le_one_iff (x : K) :
   simp_rw [placeAbs_inl_le_one_iff, ← normalizedAbsValue_inl_le_one_iff]
   exact forall_normalizedAbsValue_inl_le_one_iff x
 
+/-- An algebraic integer has absolute value at most `1` at every prime. -/
+theorem placeAbs_inl_algebraMap_le_one (v : HeightOneSpectrum (𝓞 K)) (x : 𝓞 K) :
+    placeAbs (.inl v) (algebraMap (𝓞 K) K x) ≤ 1 := by
+  rw [placeAbs_inl_le_one_iff, ← normalizedAbsValue_inl_le_one_iff]
+  exact normalizedAbsValue_inl_algebraMap_le_one v x
+
+/-- An algebraic integer `x` has `|x|_𝔭 = 1` exactly when `x ∉ 𝔭`. -/
+theorem placeAbs_inl_algebraMap_eq_one_iff (v : HeightOneSpectrum (𝓞 K)) (x : 𝓞 K) :
+    placeAbs (.inl v) (algebraMap (𝓞 K) K x) = 1 ↔ x ∉ v.asIdeal := by
+  rw [← pow_eq_one_iff_of_nonneg (apply_nonneg _ _)
+      (Nat.mul_pos (v.asIdeal.ramificationIdx_pos ℤ) (v.asIdeal.inertiaDeg_pos ℤ)).ne',
+    placeAbs_inl_pow_ramificationIdx_mul_inertiaDeg, normalizedAbsValue_inl_algebraMap_eq_one_iff]
+
 /-- An integer has absolute value at most `1` at every prime. -/
 theorem placeAbs_inl_intCast_le_one (v : HeightOneSpectrum (𝓞 K)) (n : ℤ) :
     placeAbs (.inl v) n ≤ 1 := by
-  rw [placeAbs_inl_le_one_iff, ← normalizedAbsValue_inl_le_one_iff,
-    ← map_intCast (algebraMap (𝓞 K) K)]
-  exact normalizedAbsValue_inl_algebraMap_le_one v n
+  simpa using placeAbs_inl_algebraMap_le_one v n
 
 /-- An integer `n` has `|n|_𝔭 = 1` exactly when the rational prime `p` below `𝔭` does not divide
 `n`. -/
 theorem placeAbs_inl_intCast_eq_one_iff (v : HeightOneSpectrum (𝓞 K)) (n : ℤ) :
     placeAbs (.inl v) n = 1 ↔ ¬ (rationalPrimeBelow v : ℤ) ∣ n := by
-  rw [← pow_eq_one_iff_of_nonneg (apply_nonneg _ _)
-      (Nat.mul_pos (v.asIdeal.ramificationIdx_pos ℤ) (v.asIdeal.inertiaDeg_pos ℤ)).ne',
-    placeAbs_inl_pow, ← map_intCast (algebraMap (𝓞 K) K),
-    normalizedAbsValue_inl_algebraMap_eq_one_iff, HeightOneSpectrum.intCast_mem_asIdeal_iff]
+  rw [← HeightOneSpectrum.intCast_mem_asIdeal_iff, ← placeAbs_inl_algebraMap_eq_one_iff,
+    map_intCast (algebraMap (𝓞 K) K)]
 
 /-! ### Infinite places -/
 
@@ -321,6 +373,14 @@ theorem placeAbs_inr_algebraMap {k : Type*} [Field k] [NumberField k] [Algebra k
     (w : InfinitePlace K) (x : k) :
     placeAbs (.inr w) (algebraMap k K x) = placeAbs (.inr (w.comap (algebraMap k K))) x := by
   simp
+
+/-- For a place `w` of `K` and a subfield `k`, `|·|_w` restricts on `k` to `|·|` at the place of
+`k` below `w`. -/
+theorem placeAbs_algebraMap {k : Type*} [Field k] [NumberField k] [Algebra k K] (w : Place K)
+    (x : k) : placeAbs w (algebraMap k K x) = placeAbs (Place.under k w) x := by
+  cases w with
+  | inl p => rw [Place.under_inl, placeAbs_inl_algebraMap p (p.under (𝓞 k))]
+  | inr w => rw [Place.under_inr, placeAbs_inr_algebraMap]
 
 /-- On `ℚ`, `|·|_𝔭` is the `p`-adic norm, for `p` the rational prime below `𝔭`. -/
 theorem placeAbs_inl_ratCast (v : HeightOneSpectrum (𝓞 K)) (r : ℚ) :
