@@ -8,12 +8,9 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Ball
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.SingleBlock
-import TauCeti.Analysis.Normed.Lp.Holder
-import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -24,8 +21,9 @@ For a bump function `φ` and gap `N : ℕ`, Bony's decomposition
 truncated resonant remainder. Each piece
 `Δⱼ u · ∑_{|k - j| ≤ N} Δₖ v` (`TauCeti.BesovSpace.resonantTerm`) is spectrally supported in the
 ball `‖ξ‖ ≤ 2 ^ j (1 + 2 ^ N) φ.rOut` (`TauCeti.BesovSpace.isVanishingOn_fourier_resonantTerm`).
-Reconstructing Besov norms from dyadic-ball series (`exists_hasSum_toDistr_and_norm_le_of_ball`)
-for `0 < α + β` yields Bahouri–Chemin–Danchin, Theorem 2.85:
+The resonant estimate for an arbitrary smooth dyadic family
+(`TauCeti.BesovSpace.exists_hasSum_dyadicBlock_smul_sum_dyadicBlock_and_norm_le`) specialises to
+Bahouri–Chemin–Danchin, Theorem 2.85:
 
 * `TauCeti.BesovSpace.resonantCLM`: `B^α_{p₁,q₁} × B^β_{p₂,q₂} →L[ℂ] B^{α + β}_{r,q}` for
   `0 < α + β`, `1/r = 1/p₁ + 1/p₂`, `1/q = 1/q₁ + 1/q₂`, with uniform norm bound, truncated-sum
@@ -143,24 +141,6 @@ theorem isVanishingOn_fourier_resonantTerm [Fact (1 ≤ r)] (N j : ℕ)
   rw [resonantTerm_eq_smul_sum]
   exact isVanishingOn_fourier_block_smul_sum_block N j (fun _ hk ↦ (Finset.mem_Icc.1 hk).2) u v
 
-/-- Weighted `Lʳ` bound on `Δⱼ u · ∑_{k ∈ t} Δₖ v` for any window `t ⊆ [j - N, j + N]`: moving the
-dyadic weight `2 ^ (β j)` onto `k` costs at most `2 ^ (|β| (N + 1))`. -/
-private theorem two_rpow_mul_norm_block_smul_sum_le (N j : ℕ) {t : Finset ℕ}
-    (ht : t ⊆ Finset.Icc (j - N) (j + N)) (u : BesovSpace ℂ φ α p₁ q₁)
-    (v : BesovSpace F φ β p₂ q₂) :
-    2 ^ ((α + β) * j) * ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
-      2 ^ (|β| * (N + 1 : ℕ)) * ‖u.weightedBlocks j‖ *
-        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ := by
-  have hnorm : ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
-      ‖u.block j‖ * ∑ k ∈ Finset.Icc (j - N) (j + N), ‖v.block k‖ :=
-    (Lp.norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans <|
-      Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ ↦ norm_nonneg _) (norm_nonneg _)
-  refine (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
-    (TauCeti.two_rpow_mul_mul_sum_Icc_le α β N j (x := fun i ↦ ‖u.block i‖) (norm_nonneg _)
-      fun _ _ ↦ norm_nonneg _).trans_eq ?_
-  simp only [u.norm_weightedBlocks_apply, v.norm_weightedBlocks_apply]
-  ring
-
 end Term
 
 variable {φ : ContDiffBump (0 : E)} {α β : ℝ} {p₁ p₂ r q₁ q₂ q : ℝ≥0∞}
@@ -177,30 +157,9 @@ private theorem exists_resonant (N : ℕ) (α β : ℝ) (hαβ : 0 < α + β) :
         HasSum (fun j ↦ ((resonantTerm r N u v j : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
           y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
-  obtain ⟨C₀, hC₀, hball⟩ :=
-    exists_hasSum_toDistr_and_norm_le_of_ball (F := F) φ hαβ ((1 + 2 ^ N) * φ.rOut)
-  set K : ℝ := 2 ^ (|β| * (N + 1 : ℕ))
-  have : 0 ≤ K := by positivity
-  refine ⟨C₀ * K * (2 * (N + 1 : ℕ)), by positivity,
-    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
-  set a := lp.toNorm u.weightedBlocks
-  set b₀ := lp.toNorm v.weightedBlocks
-  obtain ⟨b, hb_eq, hb⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le b₀ (N + 1)
-  obtain ⟨y, hy, hyn⟩ := hball (resonantTerm r N u v) (K • lp.mulL ℝ ℝ q a b)
-    (fun j ↦ isVanishingOn_fourier_resonantTerm N j u v) fun j ↦ by
-      simpa only [resonantTerm_eq_smul_sum, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-        lp.mulL_apply_apply, hb_eq, a, b₀, lp.coe_toNorm, K, mul_assoc] using
-        two_rpow_mul_norm_block_smul_sum_le (r := r) N j Finset.Subset.rfl u v
-  refine ⟨y, hy, hyn.trans ?_⟩
-  have ha : ‖a‖ = ‖u‖ := lp.norm_toNorm.trans u.norm_weightedBlocks
-  have hb₀ : ‖b₀‖ = ‖v‖ := lp.norm_toNorm.trans v.norm_weightedBlocks
-  calc C₀ * ‖K • lp.mulL ℝ ℝ q a b‖ = C₀ * (K * ‖lp.mulL ℝ ℝ q a b‖) := by
-        rw [norm_smul, Real.norm_of_nonneg ‹0 ≤ K›]
-    _ ≤ C₀ * (K * (‖a‖ * (2 * (N + 1 : ℕ) * ‖b₀‖))) := by
-        gcongr
-        exact (lp.norm_mulL_apply_apply_le ℝ ℝ q a b).trans
-          (mul_le_mul_of_nonneg_left hb (norm_nonneg a))
-    _ = C₀ * K * (2 * (N + 1 : ℕ)) * ‖u‖ * ‖v‖ := by rw [ha, hb₀]; ring
+  simpa only [resonantTerm_eq_smul_sum, dyadicBlock_inhomogeneousLittlewoodPaley] using
+    exists_hasSum_dyadicBlock_smul_sum_dyadicBlock_and_norm_le (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily N φ hαβ
 
 variable (r q) in
 /-- **Bony's resonant remainder** (Bahouri–Chemin–Danchin, Theorem 2.85). For any gap `N : ℕ`,
@@ -255,7 +214,14 @@ private theorem norm_block_smul_sum_le_pow (N j : ℕ) {t : Finset ℕ}
     (Finset.sum_le_card_nsmul _ _ ‖v‖ fun k _ ↦ by
       simpa [v.norm_weightedBlocks_apply] using v.rpow_mul_norm_block_le k).trans <| by
       rw [nsmul_eq_mul]; gcongr; rw [Nat.card_Ico]; norm_cast; omega
-  have hmain := two_rpow_mul_norm_block_smul_sum_le (r := r) N j ht u v
+  have hmain : 2 ^ ((α + β) * j) *
+      ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
+      2 ^ (|β| * (N + 1 : ℕ)) * ‖u.weightedBlocks j‖ *
+        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ := by
+    simpa only [dyadicBlock_inhomogeneousLittlewoodPaley,
+      weightedDyadicBlocks_inhomogeneousLittlewoodPaley] using
+      two_rpow_mul_norm_dyadicBlock_smul_sum_le (r := r)
+        φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily N j ht u v
   calc ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖
       = ((2 : ℝ) ^ (-(α + β))) ^ j * (2 ^ ((α + β) * j) *
           ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖) := by

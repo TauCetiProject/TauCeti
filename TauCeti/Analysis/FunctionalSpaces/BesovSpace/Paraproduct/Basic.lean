@@ -46,8 +46,8 @@ of the paraproducts are spectrally localized in dyadic annuli
 `TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_lowPass`). In the borderline case
 `2^N φ.rIn = φ.rOut`, for instance `N = 1`, `φ.rIn = 1` and `φ.rOut = 2`, the annuli degenerate to
 balls, but the low-frequency blocks of the terms are still small
-(`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Decay`). The terms of the resonant part
-are only localized in balls of radius `O(2^j)`
+(`TauCeti.Analysis.Distribution.TemperedDistribution.Paraproduct.Decay`). The terms of the resonant
+part are only localized in balls of radius `O(2^j)`
 (`TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_sum_block`), which is why the resonant term
 needs positive total regularity. The products are located with the spectrum of a product of two
 band-limited functions (`MeasureTheory.Lp.isVanishingOn_fourier_smul`).
@@ -194,7 +194,8 @@ theorem lowPass_smul_lowPass (N M : ℕ) (u : BesovSpace ℂ φ s p₁ q) (v : B
           ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), v.block k :
             Lp F r (volume : Measure E)) := by
   rw [lowPass_eq_sum, lowPass_eq_sum, Lp.sum_smul,
-    Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _, Finset.sum_range_sum_range_split_gap N]
+    Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _,
+    Finset.sum_range_sum_range_split_gap N (m := M) (n := M) (by omega) (by omega)]
   simp only [lowPass_eq_sum, Lp.sum_smul, Lp.smul_sum]
 
 /-- **Termwise vanishing of `T_u v` under separated frequency support.** If every `k` with

@@ -32,7 +32,7 @@ frequency of `S_{j-N} c` within relative distance `t ≈ 2^{k-j}` of the sphere,
 than `S_{j-N} c` since this part is a Fourier multiplier applied to `S_j c`.
 
 This is the periodic counterpart of
-`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le` on `ℝᵈ`.
+`TauCeti.IsDyadicPartition.exists_littlewoodPaleyBlock_lowPass_smul_eq_and_norm_le` on `ℝᵈ`.
 
 ## References
 

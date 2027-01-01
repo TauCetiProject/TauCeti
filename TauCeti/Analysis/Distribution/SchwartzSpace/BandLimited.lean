@@ -577,15 +577,18 @@ theorem exists_norm_toLp_fourier_smulLeftCLM_lowPassSchwartz_le (φ : ContDiffBu
 
 end FourierTruncation
 
-/-- **Shrinking the support of a symbol up to a kernel of small `L¹` norm.** Let `σ` be a Schwartz
-function supported in the closed ball of radius `R`, and let `M` be a natural number. For
-`0 < t ≤ 1 / 2` there is a decomposition `σ = g + h` in which `h` is supported in the ball of radius
-`R / (1 + t)` and the kernel `𝓕⁻ g` has `L¹` norm at most `C t ^ M`, with `C` independent of `t`. -/
+/-- **Shrinking the support of a symbol up to a kernel of small `L¹` norm.** Let `M` be a natural
+number, let `σ` be a Schwartz function supported in the closed ball of radius `R`, and let
+`0 < t ≤ 1 / 2`. There is a decomposition `σ = g + h` in which `h` is supported in the ball of
+radius `R / (1 + t)` and the kernel `𝓕⁻ g` has `L¹` norm at most `C t ^ M` times the maximum of
+finitely many Schwartz seminorms of `σ`, with `C` and the seminorms independent of `σ`, `R` and
+`t`. -/
 theorem exists_eq_add_integral_norm_fourierInv_le_of_support_subset
-    [NormedAddCommGroup H] [NormedSpace ℂ H] (σ : 𝓢(V, H)) {R : ℝ}
-    (hσ : support σ ⊆ closedBall 0 R) (M : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ g h : 𝓢(V, H), σ = g + h ∧
-      ∫ x, ‖𝓕⁻ (g : V → H) x‖ ≤ C * t ^ M ∧ support h ⊆ closedBall 0 (R / (1 + t)) := by
+    [NormedAddCommGroup H] [NormedSpace ℂ H] (M : ℕ) :
+    ∃ (C : ℝ) (s : Finset (ℕ × ℕ)), 0 ≤ C ∧ ∀ (σ : 𝓢(V, H)) {R : ℝ},
+      support σ ⊆ closedBall 0 R → ∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ g h : 𝓢(V, H), σ = g + h ∧
+        ∫ x, ‖𝓕⁻ (g : V → H) x‖ ≤ C * s.sup (schwartzSeminormFamily ℝ V H) σ * t ^ M ∧
+        support h ⊆ closedBall 0 (R / (1 + t)) := by
   -- The `L¹` norm of the kernel is a continuous seminorm on Schwartz space.
   let T : 𝓢(V, H) →L[ℝ] Lp H 1 (volume : Measure V) :=
     (toLpCLM ℝ H 1 volume).comp (fourierInvCLM ℝ 𝓢(V, H))
@@ -597,17 +600,22 @@ theorem exists_eq_add_integral_norm_fourierInv_le_of_support_subset
     rw [hqT, ContinuousLinearMap.comp_apply, fourierInvCLM_apply, toLpCLM_apply, norm_toLp_one,
       fourierInv_coe]
   obtain ⟨s, K, -, hK⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℝ V H) q hq
-  obtain ⟨C, hC, h⟩ := σ.exists_eq_add_seminorm_le_of_support_subset hσ M
-  refine ⟨K * ∑ i ∈ s, C i.1 i.2, mul_nonneg K.coe_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _),
-    fun t ht ht' ↦ ?_⟩
-  obtain ⟨g, h, hgh, hg, hh⟩ := h t ht ht'
+  obtain ⟨C, s', hC, h⟩ := exists_eq_add_seminorm_le_of_support_subset (E := V) (F := H) M
+  refine ⟨K * ∑ i ∈ s, C i.1 i.2, s.biUnion fun i ↦ s' i.1 i.2,
+    mul_nonneg K.coe_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _), fun σ R hσ t ht ht' ↦ ?_⟩
+  obtain ⟨g, h, hgh, hg, hh⟩ := h σ hσ t ht ht'
   refine ⟨g, h, hgh, ?_, hh⟩
-  rw [← hqv, mul_assoc]
+  rw [← hqv, mul_assoc, mul_assoc]
   refine (hK g).trans ?_
   rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul]
   refine mul_le_mul_of_nonneg_left (Seminorm.finset_sup_apply_le
     (mul_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _) (by positivity)) fun i hi ↦ ?_) K.coe_nonneg
-  exact (hg i.1 i.2).trans (mul_le_mul_of_nonneg_right
-    (Finset.single_le_sum (f := fun i ↦ C i.1 i.2) (fun i _ ↦ hC _ _) hi) (by positivity))
+  rw [← mul_assoc]
+  refine (hg i.1 i.2).trans ?_
+  gcongr
+  · exact Finset.sum_nonneg fun i _ ↦ hC _ _
+  · exact Finset.single_le_sum (f := fun i ↦ C i.1 i.2) (fun i _ ↦ hC _ _) hi
+  · exact Finset.sup_mono (f := schwartzSeminormFamily ℝ V H)
+      (Finset.subset_biUnion_of_mem (fun i : ℕ × ℕ ↦ s' i.1 i.2) hi) σ
 
 end SchwartzMap
