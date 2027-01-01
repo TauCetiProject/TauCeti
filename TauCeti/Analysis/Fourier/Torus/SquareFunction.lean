@@ -5,89 +5,117 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
+public import TauCeti.Analysis.Fourier.Torus.DyadicPartition
 public import TauCeti.Analysis.Fourier.Torus.LittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
-import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
-import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
+import TauCeti.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Projection
+import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
-import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.HolderEquality
 
 /-!
 # The Littlewood–Paley square function theorem on the torus
 
-Let `φ` be a smooth bump function on `ℝᵈ = EuclideanSpace ℝ d` and let `Δⱼ` be the periodic
-Littlewood–Paley blocks on `L²(𝕋ᵈ)`, `𝕋ᵈ = UnitAddTorus d`
-(`TauCeti.UnitAddTorus.littlewoodPaleyBlock`): the Fourier multipliers `(Δⱼ f)^(n) = ψⱼ(n) f̂(n)`
-with the pieces `ψⱼ` of the inhomogeneous Littlewood–Paley partition built from `φ`. For
-`1 < p < ∞` there is a constant `C`, depending on `φ` and `p`, such that for every `f ∈ L²(𝕋ᵈ)`
+Let `ψ₀, ψ₁, …` be a smooth inhomogeneous dyadic partition of `ℝᵈ = EuclideanSpace ℝ d`
+(`TauCeti.IsDyadicPartition`), for instance the partition `χ, χ (2⁻¹ ·) - χ, …` of a smooth
+compactly supported cutoff function `χ` equal to `1` near the origin
+(`TauCeti.IsDyadicTelescope.isDyadicPartition`). On the torus `𝕋ᵈ = UnitAddTorus d` the blocks of a
+formal Fourier series `c : ℤᵈ → ℂ` are the trigonometric polynomials
 
-`‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p ≤ C ‖f‖_p` and `‖f‖_p ≤ C ‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p`
+`ψⱼ(D) c = ∑ₙ ψⱼ(n) c(n) eₙ`,
 
-(`TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le` and
-`TauCeti.UnitAddTorus.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow`).
-Neither side is assumed finite, so `f ∈ Lᵖ(𝕋ᵈ)` exactly when its square function is. This is the
-periodic counterpart of the Littlewood–Paley theorem on `ℝᵈ`
-(`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`), and the `L²` case is
-`TauCeti.UnitAddTorus.exists_tsum_norm_sq_littlewoodPaleyBlock_le`.
+and those of an integrable function `f` are the blocks of its Fourier coefficients. This file proves
+that for `1 < p < ∞` the square function `(∑ⱼ |ψⱼ(D) f|²)^{1/2}` has `Lᵖ` norm comparable to that
+of `f`, and that it detects `Lᵖ(𝕋ᵈ)` among all formal Fourier series: `c` is the Fourier series of a
+function in `Lᵖ(𝕋ᵈ)` exactly when its square function has finite `Lᵖ` norm
+(`TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top`). In that case
+`∑ⱼ ψⱼ(D) c` converges to the function unconditionally in `Lᵖ(𝕋ᵈ)`.
 
-For `p < 2` a function in `Lᵖ(𝕋ᵈ)` need not lie in `L²(𝕋ᵈ)`, and its blocks are those of its
-Fourier coefficients, the trigonometric polynomials
-`Δⱼ f = TauCeti.UnitAddTorus.littlewoodPaleyBlockLp φ p j (mFourierCoeff f)`. Both inequalities hold
-for every `f ∈ Lᵖ(𝕋ᵈ)`, `1 < p < ∞`
-(`TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le` and
-`TauCeti.UnitAddTorus.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow`), so
-the `Lᵖ` norm of the square function of `f` is comparable to that of `f`.
+In the square functions the blocks are written as series over `ℤᵈ`, which are functions defined at
+every point. Only finitely many terms are nonzero, since `ψⱼ` has compact support
+(`TauCeti.IsDyadicFamily.finite_setOf_apply_latticePoint_ne_zero`). As elements of `Lᵖ(𝕋ᵈ)` they are
+the blocks `TauCeti.UnitAddTorus.dyadicBlockLp`
+(`TauCeti.UnitAddTorus.coeFn_dyadicBlockLp_ae_eq_tsum`). Trigonometric series lie in every `Lᵖ(𝕋ᵈ)`
+(`TauCeti.UnitAddTorus.memLp_tsum_mul_mFourier`, in
+`TauCeti.Analysis.Fourier.Torus.TrigonometricSeries`), and multipliers with a finitely supported
+real symbol are symmetric
+(`TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm`, in
+`TauCeti.Analysis.Fourier.Torus.FourierCoeff`).
 
 ## The argument
 
 The direct inequality is transferred from `ℝᵈ` rather than proved again by Calderón–Zygmund theory
-on the torus.
+on the torus. It holds for every dyadic family, whether or not it sums to `1`.
 
 * **Trigonometric polynomials.** Let `f = ∑_{n ∈ s} f̂(n) eₙ` be a trigonometric polynomial. Its
   lift `F x = ∑_{n ∈ s} f̂(n) 𝐞 ⟪x, n⟫` to `ℝᵈ` is bounded but not in `Lᵖ(ℝᵈ)`, so it is cut off
   to the cube `(-2r, 2r]ᵈ`. The Euclidean blocks are convolutions with the Schwartz kernels
   `𝓕⁻ ψⱼ`, which reproduce characters exactly: `𝓕⁻ ψⱼ ⋆ 𝐞 ⟪·, n⟫ = ψⱼ(n) 𝐞 ⟪·, n⟫`. A point of
   the cube `(-r, r]ᵈ` is at distance at least `r` from the outside of `(-2r, 2r]ᵈ`, so there the
-  Euclidean blocks of the cut-off lift are the lifts of the periodic blocks `Δⱼ f`, up to the tails
-  `∫_{‖z‖ ≥ r} |𝓕⁻ ψⱼ|` of the kernels. The cube `(-r, r]ᵈ` covers the torus `(2r)ᵈ` times when
-  `r` is an integer, so the Euclidean inequality gives
-  `‖(∑_{j < J} |Δⱼ f|²)^{1/2}‖_p ≤ 2^{d/p} C ‖f‖_p + error`, and for finitely many blocks the error
-  vanishes as `r → ∞`.
-* **All of `L²(𝕋ᵈ)`.** The low-pass truncation `∑_{k ≤ N} Δₖ f` is a trigonometric polynomial with
-  the same blocks `Δⱼ`, `j < J`, once `N` is large, and it is bounded on `Lᵖ` uniformly in `N`
-  (`TauCeti.UnitAddTorus.eLpNorm_sum_littlewoodPaleyBlock_range_le`). Monotone convergence in `J`
+  Euclidean blocks of the cut-off lift are the lifts of the periodic blocks `ψⱼ(D) f`, up to the
+  tails `∫_{‖z‖ ≥ r} |𝓕⁻ ψⱼ|` of the kernels. The cube `(-r, r]ᵈ` covers the torus `(2r)ᵈ` times
+  when `r` is an integer, so the Euclidean inequality gives
+  `‖(∑_{j < J} |ψⱼ(D) f|²)^{1/2}‖_p ≤ 2^{d/p} C ‖f‖_p + error`, and for finitely many blocks the
+  error vanishes as `r → ∞`.
+* **All of `Lᵖ(𝕋ᵈ)`.** Trigonometric polynomials are dense in `Lᵖ(𝕋ᵈ)`. If `gₖ → f` in `Lᵖ(𝕋ᵈ)`,
+  the Fourier coefficients converge, so each block of `gₖ` converges pointwise to that of `f`, and
+  Fatou's lemma gives the inequality for the first `J` blocks of `f`. Monotone convergence in `J`
   gives the full square function.
-* **The reverse inequality** follows from the direct one at the conjugate exponent by duality, as on
-  `ℝᵈ` (`TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`): the blocks are self-adjoint
-  (`TauCeti.UnitAddTorus.isSelfAdjoint_littlewoodPaleyBlock`) and the pieces whose indices differ
-  by at least `L` have disjoint supports, so `⟪f, g⟫ = ∑ⱼ ∑_{|k - j| < L} ⟪Δⱼ f, Δₖ g⟫`, which
-  Cauchy–Schwarz for the banded double sum and Hölder's inequality bound by a multiple of
-  `‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p ‖g‖_q`.
-* **All of `Lᵖ(𝕋ᵈ)`.** The functions of `Lᵖ(𝕋ᵈ)` that also lie in `L²(𝕋ᵈ)` are dense in `Lᵖ(𝕋ᵈ)`
-  (`MeasureTheory.Lp.dense_setOf_memLp`). For `f ∈ Lᵖ(𝕋ᵈ)` and such a `g`, the truncated
-  square function of `f = g + (f - g)` is at most the square function of `g` plus
-  `∑_{j < J} |Δⱼ (f - g)|`, by Minkowski's inequality in `ℓ²`; each block is bounded on `Lᵖ(𝕋ᵈ)`
-  (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`), so letting
-  `g → f` gives the direct inequality for the truncations, and then for `f`. The reverse
-  inequality follows in the same way from `g = f + (g - f)` and the direct inequality for `g - f`.
+* **The dual inequality.** The multipliers `ψⱼ(D)` are symmetric, so
+  `∑_{j ∈ s} ∫ ⟪ψⱼ(D) gⱼ, h⟫ = ∑_{j ∈ s} ∫ ⟪gⱼ, ψⱼ(D) h⟫`. Cauchy–Schwarz in `j`, Hölder's
+  inequality and the direct inequality for `h` at the conjugate exponent bound
+  `‖∑_{j ∈ s} ψⱼ(D) gⱼ‖_p` by a multiple of `‖(∑_{j ∈ s} |gⱼ|²)^{1/2}‖_p`.
+* **The reverse inequality.** A dyadic partition has enlarged cutoffs `Ψⱼ`, a dyadic family with
+  `Ψⱼ ψⱼ = ψⱼ`. The dual inequality for `Ψ` and `gⱼ = ψⱼ(D) c` bounds the finite sums of blocks of
+  `c` by their square functions. When the square function of `c` has finite `Lᵖ` norm its tails tend
+  to zero, so `∑ⱼ ψⱼ(D) c` converges unconditionally in `Lᵖ(𝕋ᵈ)`. Its sum has the Fourier
+  coefficients `∑ⱼ ψⱼ(n) c(n) = c(n)`.
 
 As in `TauCeti.Analysis.Fourier.Torus.LittlewoodPaley`, `Lᵖ(𝕋ᵈ)` is taken for the product of the
 Haar probability measures on the circle factors.
 
 ## Main declarations
 
-* `TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le`: the square
-  function is bounded on `Lᵖ(𝕋ᵈ)`, `1 < p < ∞`.
-* `TauCeti.UnitAddTorus.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow`: the
-  reverse inequality.
+For a dyadic family `ψ`:
+
+* `TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le`: the square function
+  is bounded on `Lᵖ(𝕋ᵈ)`, `1 < p < ∞`.
+* `TauCeti.IsDyadicFamily.exists_eLpNorm_sum_tsum_mFourier_le`: the dual inequality.
+* `TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow`:
+  the square function of `ψ` is bounded by that of any dyadic partition, so two partitions have
+  equivalent square functions.
+
+For a dyadic partition `ψ`:
+
+* `TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le`: a formal Fourier
+  series with finite square function is the Fourier series of a function in `Lᵖ(𝕋ᵈ)`, the sum of its
+  blocks.
+* `TauCeti.IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow`: the
+  reverse inequality, for every integrable function.
+* `TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top`: the characterization of
+  `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.IsDyadicPartition.hasSum_dyadicBlockLp_mFourierCoeff`: `f = ∑ⱼ ψⱼ(D) f` unconditionally
+  in `Lᵖ(𝕋ᵈ)`.
+
+For the partition built from a smooth bump function `φ`, whose blocks are
+`TauCeti.UnitAddTorus.littlewoodPaleyBlock` on `L²(𝕋ᵈ)` and
+`TauCeti.UnitAddTorus.littlewoodPaleyBlockLp` on formal Fourier series:
+
+* `TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le` and
+  `TauCeti.UnitAddTorus.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow`:
+  both inequalities for `f ∈ L²(𝕋ᵈ)`.
 * `TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le` and
   `TauCeti.UnitAddTorus.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow`:
-  both inequalities for every `f ∈ Lᵖ(𝕋ᵈ)`.
+  both inequalities for `f ∈ Lᵖ(𝕋ᵈ)`.
 
 ## References
 
@@ -417,46 +445,21 @@ private theorem eLpNorm_sum_sq_rpow_le_add (σ : ℕ → 𝓢(EuclideanSpace ℝ
             (by fun_prop : Continuous g).aestronglyMeasurable hp_top,
           rpow_two_mul_cube_factor N _ ENNReal.toReal_nonneg]
         ring
-
-variable (φ : ContDiffBump (0 : EuclideanSpace ℝ d))
-
-/-- **The square function inequality for trigonometric polynomials**, transferred from `ℝᵈ`. If the
-Littlewood–Paley square function on `ℝᵈ` is bounded on `Lᵖ` with constant `C`, then for every
-`f ∈ L²(𝕋ᵈ)` with finitely many nonzero Fourier coefficients and every `J`,
-`‖(∑_{j < J} |Δⱼ f|²)^{1/2}‖_p ≤ 2^{d/p} C ‖f‖_p`: the error of
+/-- **Transference for trigonometric polynomials.** Let `σⱼ` be Schwartz symbols whose `L²`
+multipliers have a square function bounded on `Lᵖ(ℝᵈ)` with constant `C`. Then for every
+trigonometric polynomial `g = ∑_{n ∈ s} c n eₙ` and every `J`,
+`‖(∑_{j < J} |∑_{n ∈ s} σⱼ(n) c n eₙ|²)^{1/2}‖_p ≤ 2^{d/p} C ‖g‖_p`: the error of
 `eLpNorm_sum_sq_rpow_le_add` vanishes as `N → ∞`. -/
-private theorem eLpNorm_sum_littlewoodPaleyBlock_le_of_mFourierCoeff_eq_zero {p : ℝ≥0∞}
+private theorem eLpNorm_sum_sq_rpow_le (σ : ℕ → 𝓢(EuclideanSpace ℝ d, ℂ)) {p : ℝ≥0∞}
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) {C : ℝ≥0∞}
     (hC : ∀ u : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ d)),
-      eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM ℂ
-        ((φ.inhomogeneousLittlewoodPaleySchwartz j).toLp ∞ volume) u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
-        volume ≤ C * eLpNorm u p volume)
-    {f : L²(UnitAddTorus d)} {s : Finset (d → ℤ)} (hs : ∀ n ∉ s, mFourierCoeff f n = 0)
-    (J : ℕ) :
-    eLpNorm (fun z ↦ (∑ j ∈ Finset.range J, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
-        volume ≤ ((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C * eLpNorm f p volume := by
-  set σ := φ.inhomogeneousLittlewoodPaleySchwartz
-  set c : (d → ℤ) → ℂ := fun n ↦ mFourierCoeff f n
-  -- The blocks of `f`, and `f` itself, are trigonometric polynomials.
-  have hpoly : ∀ g : L²(UnitAddTorus d), (∀ n ∉ s, mFourierCoeff g n = 0) →
-      g =ᵐ[volume] fun z ↦ ∑ n ∈ s, mFourierCoeff g n * mFourier n z := fun g hg ↦ by
-    -- `Integrable.ae_eq_sum_mFourier_smul_mFourierCoeff` is stated for Mathlib's volume on the
-    -- torus, which is the product of the Haar probability measures used here.
-    have h := Integrable.ae_eq_sum_mFourier_smul_mFourierCoeff
-      (by rw [volume_eq_pi_haarAddCircle]; exact (Lp.memLp g).integrable one_le_two) hg
-    rw [volume_eq_pi_haarAddCircle] at h
-    filter_upwards [h] with z hz
-    simp [hz, mul_comm]
-  have h : ∀ j, (littlewoodPaleyBlock φ j f : UnitAddTorus d → ℂ) =ᵐ[volume]
-      fun z ↦ ∑ n ∈ s, σ j (latticePoint n) * c n * mFourier n z := fun j ↦ by
-    simpa [σ, c, ContDiffBump.inhomogeneousLittlewoodPaleySchwartz_apply] using
-      hpoly (littlewoodPaleyBlock φ j f) fun n hn ↦ by simp [hs n hn]
-  have hT : (fun z ↦ (∑ j ∈ Finset.range J, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^ (2⁻¹ : ℝ))
-      =ᵐ[volume] fun z ↦ (∑ j ∈ Finset.range J,
-        ‖∑ n ∈ s, σ j (latticePoint n) * c n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) := by
-    filter_upwards [ae_all_iff.2 h] with z hz
-    simp only [hz]
-  rw [eLpNorm_congr_ae hT, eLpNorm_congr_ae (hpoly f hs)]
+      eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM ℂ ((σ j).toLp ∞ volume) u x‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume ≤ C * eLpNorm u p volume)
+    (s : Finset (d → ℤ)) (c : (d → ℤ) → ℂ) (J : ℕ) :
+    eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
+        ‖∑ n ∈ s, σ j (latticePoint n) * c n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
+      ((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C *
+        eLpNorm (fun z ↦ ∑ n ∈ s, c n * mFourier n z) p volume := by
   -- The cut-off errors vanish as the cubes grow.
   have hE := tendsto_finsetSum (Finset.range J) fun j _ ↦ ENNReal.Tendsto.pow (n := 2)
     (ENNReal.Tendsto.const_mul (a := ∑ n ∈ s, ‖c n‖ₑ)
@@ -468,31 +471,339 @@ private theorem eLpNorm_sum_littlewoodPaleyBlock_le_of_mFourierCoeff_eq_zero {p 
     eLpNorm_sum_sq_rpow_le_add σ hp hp_top hC s c J (Nat.succ_pos N)
   simpa [Function.comp_def] using tendsto_const_nhds.add hE
 
-/-! ### The square function inequality on the torus -/
+/-! ### The square function inequality for a dyadic family -/
 
-/-- The low-pass truncation `∑_{k ≤ N} Δₖ` leaves the block `Δⱼ` unchanged once `j + L ≤ N + 1`,
-where pieces of the partition whose indices differ by at least `L` have disjoint supports. -/
-private theorem littlewoodPaleyBlock_sum_range {L : ℕ}
-    (hL : ∀ j k : ℕ, j + L ≤ k → ∀ ξ : EuclideanSpace ℝ d,
-      φ.inhomogeneousLittlewoodPaley j ξ * φ.inhomogeneousLittlewoodPaley k ξ = 0)
-    {j N : ℕ} (hjN : j + L ≤ N + 1) (f : L²(UnitAddTorus d)) :
-    littlewoodPaleyBlock φ j ((∑ k ∈ Finset.range (N + 1), littlewoodPaleyBlock φ k) f) =
-      littlewoodPaleyBlock φ j f := by
-  conv_rhs => rw [← sum_littlewoodPaleyBlock_littlewoodPaleyBlock φ hL j f]
-  refine mFourierBasis.repr.injective (lp.ext (funext fun n ↦ ?_))
-  simp only [_root_.sum_apply, map_sum, mFourierBasis_repr, mFourierCoeff_littlewoodPaleyBlock]
-  rw [← Finset.sum_subset (s₁ := Finset.Ico (j + 1 - L) (j + L))
-    (fun k hk ↦ Finset.mem_range.2 (by rw [Finset.mem_Ico] at hk; omega)) fun k _ hk ↦ ?_]
-  · exact Finset.sum_congr rfl fun k _ ↦ mul_left_comm _ _ _
-  -- The pieces `ψⱼ` and `ψₖ` have disjoint supports outside the window.
-  have h : φ.inhomogeneousLittlewoodPaley j (latticePoint n) *
-      φ.inhomogeneousLittlewoodPaley k (latticePoint n) = 0 := by
-    rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
-    rcases hk with hk | hk
-    · rw [mul_comm]
-      exact hL k j (by omega) _
-    · exact hL j k hk _
-  rw [← mul_assoc, ← Complex.ofReal_mul, h, Complex.ofReal_zero, zero_mul]
+section DyadicFamily
+
+variable {ψ : ℕ → EuclideanSpace ℝ d → ℝ} {p : ℝ≥0∞}
+
+/-- **The square function inequality for trigonometric polynomials**, transferred from `ℝᵈ`. -/
+private theorem exists_eLpNorm_sum_sum_sq_rpow_le (hψ : IsDyadicFamily ψ) (hp : 1 < p)
+    (hp_top : p ≠ ∞) :
+    ∃ K : ℝ≥0, ∀ (s : Finset (d → ℤ)) (c : (d → ℤ) → ℂ) (J : ℕ),
+      eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
+        ‖∑ n ∈ s, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
+      K * eLpNorm (fun z ↦ ∑ n ∈ s, c n * mFourier n z) p volume := by
+  obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  obtain ⟨M, hM⟩ := hψ.exists_sum_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero] at hM
+  -- At each point the sum of the squares is at most the square of the sum of the absolute values.
+  have hsq (t : Finset ℕ) (ξ : EuclideanSpace ℝ d) : ∑ j ∈ t, ψ j ξ ^ 2 ≤ (⌈M ^ 2⌉₊ : ℕ) := by
+    refine le_trans ?_ (Nat.le_ceil _)
+    calc ∑ j ∈ t, ψ j ξ ^ 2 = ∑ j ∈ t, ‖ψ j ξ‖ ^ 2 := by simp
+      _ ≤ (∑ j ∈ t, ‖ψ j ξ‖) ^ 2 := Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _
+      _ ≤ M ^ 2 := pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) (hM t ξ) 2
+  obtain ⟨C, hC⟩ := exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic (F := ℂ)
+    (ψ := ψ) (a := Nat.cast) Nat.cast_injective hψ.contDiff (R := b + 1)
+    (fun j ξ hξ ↦ (hab j ξ hξ).1.trans_lt (by rw [zpow_natCast]; gcongr; exact lt_add_one b))
+    (fun k ↦ by simpa only [zpow_natCast] using hψ.exists_nonneg_and_norm_iteratedFDeriv_le k)
+    ⟨_, hsq⟩ hp hp_top
+  -- The pieces are Schwartz functions.
+  set σ : ℕ → 𝓢(EuclideanSpace ℝ d, ℂ) := fun j ↦
+    (hψ.hasCompactSupport j).ofRealSchwartzMap (hψ.contDiff j)
+  have hσ (j : ℕ) (ξ : EuclideanSpace ℝ d) : σ j ξ = ψ j ξ :=
+    HasCompactSupport.ofRealSchwartzMap_apply _ _ ξ
+  have hC' := hC (fun j ↦ (σ j).toLp ∞ volume) fun j ↦
+    ((σ j).coeFn_toLp ENNReal.top_ne_zero volume).trans (.of_forall (hσ j))
+  have hK : ((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (by simp))
+      ENNReal.coe_ne_top
+  refine ⟨(((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C).toNNReal, fun s c J ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal hK]
+  simpa only [hσ] using eLpNorm_sum_sq_rpow_le σ hp.le hp_top hC' s c J
+
+/-- The truncated square function inequality on `Lᵖ(𝕋ᵈ)`. Trigonometric polynomials are dense, and
+when `gₖ → f` in `Lᵖ(𝕋ᵈ)` every block of `gₖ` converges pointwise to that of `f`, since it only
+involves finitely many Fourier coefficients, so Fatou's lemma applies. -/
+private theorem exists_eLpNorm_sum_block_sq_rpow_le (hψ : IsDyadicFamily ψ) (hp : 1 < p)
+    (hp_top : p ≠ ∞) [Fact (1 ≤ p)] :
+    ∃ K : ℝ≥0, ∀ (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) (J : ℕ),
+      eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
+        ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff f n * mFourier n z‖ₑ ^ 2) ^
+          (2⁻¹ : ℝ)) p volume ≤ K * eLpNorm f p volume := by
+  obtain ⟨K, hK⟩ := exists_eLpNorm_sum_sum_sq_rpow_le hψ hp hp_top
+  have hfin := fun j ↦ hψ.finite_setOf_apply_latticePoint_ne_zero j
+  refine ⟨K, fun f J ↦ ?_⟩
+  have hf : f ∈ closure (Submodule.span ℂ (range (mFourierLp (d := d) p)) : Set _) := by
+    rw [← Submodule.topologicalClosure_coe, span_mFourierLp_closure_eq_top hp_top]
+    trivial
+  obtain ⟨g, hg, hgf⟩ := mem_closure_iff_seq_limit.1 hf
+  -- The inequality for the trigonometric polynomials `g k`.
+  have hgK (k : ℕ) : eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
+      ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g k) n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume ≤ K * ‖g k‖ₑ := by
+    obtain ⟨c, hc⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).1 (hg k)
+    have hgc : g k =ᵐ[volume] fun z ↦ ∑ n ∈ c.support, c n * mFourier n z := by
+      rw [← hc]
+      exact coeFn_sum_smul_mFourierLp p c.support c
+    have hcoeff : mFourierCoeff (g k) = c := by
+      funext n
+      rw [mFourierCoeff_congr_ae hgc, mFourierCoeff_sum_mul_mFourier]
+      simp +contextual [eq_comm]
+    have hblock (j : ℕ) (z : UnitAddTorus d) :
+        ∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z =
+        ∑ n ∈ c.support, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z :=
+      tsum_eq_sum fun n hn ↦ by simp [Finsupp.notMem_support_iff.1 hn]
+    rw [Lp.eNorm_def, eLpNorm_congr_ae hgc, hcoeff]
+    simpa only [hblock] using hK c.support c J
+  have hlim (j : ℕ) (z : UnitAddTorus d) :
+      Tendsto (fun k ↦ ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g k) n * mFourier n z)
+        atTop (𝓝 (∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff f n * mFourier n z)) := by
+    have hs (c : (d → ℤ) → ℂ) : ∀ n ∉ (hfin j).toFinset, (ψ j (latticePoint n) : ℂ) * c n = 0 :=
+      fun n hn ↦ by simp_all
+    have hcoeff (n : d → ℤ) :
+        Tendsto (fun k ↦ mFourierCoeff (g k) n) atTop (𝓝 (mFourierCoeff f n)) := by
+      simpa [Function.comp_def] using ((mFourierCoeffCLM p n).continuous.tendsto f).comp hgf
+    rw [funext fun k ↦ tsum_mul_mFourier_eq_sum (hs (mFourierCoeff (g k))) z,
+      tsum_mul_mFourier_eq_sum (hs (mFourierCoeff f)) z]
+    exact tendsto_finsetSum _ fun n _ ↦ ((hcoeff n).const_mul _).mul_const _
+  refine (eLpNorm_le_liminf_eLpNorm_of_ae_tendsto (fun k ↦ ?_) (.of_forall fun z ↦
+    ((ENNReal.continuous_rpow_const (y := 2⁻¹)).tendsto _).comp (tendsto_finsetSum _ fun j _ ↦
+      ENNReal.Tendsto.pow ((continuous_eNorm.tendsto _).comp (hlim j z))))).trans ?_
+  · exact (Finset.aemeasurable_fun_sum _ fun j _ ↦
+      (continuous_tsum_mul_mFourier _).aestronglyMeasurable.eNorm.pow_const
+        2).pow_const _
+  · refine (liminf_le_liminf (.of_forall hgK)).trans_eq ?_
+    rw [← Lp.eNorm_def]
+    exact (ENNReal.Tendsto.const_mul ((continuous_eNorm.tendsto f).comp hgf)
+      (Or.inr ENNReal.coe_ne_top)).liminf_eq
+
+/-- **The Littlewood–Paley square function inequality on the torus.** Let `ψ₀, ψ₁, …` be a smooth
+dyadic family on `ℝᵈ`, which need not sum to `1`, and let `1 < p < ∞`. There is a constant `C` such
+that for every `f : 𝕋ᵈ → ℂ`, with `ψⱼ(D) f = ∑ₙ ψⱼ(n) f̂(n) eₙ`, a trigonometric polynomial,
+
+`‖(∑ⱼ |ψⱼ(D) f|²)^{1/2}‖_p ≤ C ‖f‖_p`.
+
+The right-hand side is not assumed finite. -/
+theorem _root_.TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le
+    (hψ : IsDyadicFamily ψ) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ f : UnitAddTorus d → ℂ,
+      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff f n *
+        mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤ C * eLpNorm f p volume := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨K, hK⟩ := exists_eLpNorm_sum_block_sq_rpow_le hψ hp hp_top
+  refine ⟨K + 1, fun f ↦ ?_⟩
+  by_cases hf : MemLp f p volume
+  · rw [eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦
+      (continuous_tsum_mul_mFourier _).aestronglyMeasurable]
+    refine iSup_le fun J ↦ ?_
+    have h := hK (hf.toLp f) J
+    rw [mFourierCoeff_congr_ae hf.coeFn_toLp, eLpNorm_congr_ae hf.coeFn_toLp] at h
+    exact h.trans (by gcongr; exact_mod_cast le_self_add)
+  · have h : eLpNorm f p volume = ∞ := by
+      by_contra h
+      exact hf ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 (lt_top_iff_ne_top.2 h))
+    rw [h, ENNReal.mul_top (by simp)]
+    exact le_top
+
+/-- **The dual square function inequality on the torus.** Let `ψ₀, ψ₁, …` be a smooth dyadic family
+on `ℝᵈ` and let `1 < p < ∞`. There is a constant `C` such that for every finite set `s` of indices
+and all `gⱼ ∈ Lᵖ(𝕋ᵈ)`, `j ∈ s`, with `ψⱼ(D) gⱼ = ∑ₙ ψⱼ(n) ĝⱼ(n) eₙ`,
+
+`‖∑_{j ∈ s} ψⱼ(D) gⱼ‖_p ≤ C ‖(∑_{j ∈ s} |gⱼ|²)^{1/2}‖_p`.
+
+It is dual to the square function inequality
+`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le` at the conjugate
+exponent, since the multipliers `ψⱼ(D)` are symmetric. -/
+theorem _root_.TauCeti.IsDyadicFamily.exists_eLpNorm_sum_tsum_mFourier_le
+    (hψ : IsDyadicFamily ψ) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ (s : Finset ℕ) (g : ℕ → UnitAddTorus d → ℂ), (∀ j ∈ s, MemLp (g j) p volume) →
+      eLpNorm (fun z ↦ ∑ j ∈ s, ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g j) n *
+        mFourier n z) p volume ≤
+      C * eLpNorm (fun z ↦ (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
+  -- The conjugate exponent `q = (1 - p⁻¹)⁻¹` also lies in `(1, ∞)`.
+  set q : ℝ≥0∞ := (1 - p⁻¹)⁻¹
+  have : p.HolderConjugate q := ENNReal.HolderConjugate.inv_one_sub_inv' hp.le
+  have hq : 1 < q := (ENNReal.HolderConjugate.lt_top_iff_one_lt p q).1 hp_top.lt_top
+  have hq_top : q ≠ (∞ : ℝ≥0∞) := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
+  obtain ⟨C, hC⟩ := hψ.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le hq hq_top
+  have hfin := fun j ↦ hψ.finite_setOf_apply_latticePoint_ne_zero j
+  have : IsProbabilityMeasure (volume : Measure (UnitAddTorus d)) := isProbabilityMeasure_volume
+  refine ⟨C, fun s g hg ↦ ?_⟩
+  have hS : AEMeasurable (fun z ↦ (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) volume :=
+    (Finset.aemeasurable_fun_sum _ fun j hj ↦
+      (hg j hj).aestronglyMeasurable.eNorm.pow_const 2).pow_const _
+  refine (memLp_finsetSum s fun j _ ↦
+    memLp_tsum_mul_mFourier _ p).eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top
+    (𝕜 := ℂ) (q' := q) hp_top fun h hh ↦ ?_
+  -- Move each multiplier to the test function `h`.
+  have hpair : ∫ z, ⟪∑ j ∈ s, ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g j) n *
+        mFourier n z, h z⟫_ℂ =
+      ∑ j ∈ s, ∫ z, ⟪g j z, ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff h n *
+        mFourier n z⟫_ℂ := by
+    simp only [sum_inner]
+    rw [integral_finsetSum _ fun j _ ↦ ?_]
+    · exact Finset.sum_congr rfl fun j hj ↦
+        integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm (hfin j)
+          ((hg j hj).integrable hp.le) hh
+    · exact (memLp_tsum_mul_mFourier _ ∞).integrable_inner_of_holderConjugate
+        (q' := 1) (memLp_one_iff_integrable.2 hh)
+  rw [hpair]
+  calc _ ≤ ∫⁻ z, (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) *
+          (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff h n * mFourier n z‖ₑ ^ 2) ^
+            (2⁻¹ : ℝ) :=
+        (enorm_sum_integral_inner_le_lintegral_sum_enorm_sq_rpow_mul
+          (fun j hj ↦ (hg j hj).aestronglyMeasurable)
+          fun j _ ↦ (continuous_tsum_mul_mFourier _).aestronglyMeasurable).trans
+            (lintegral_mono fun z ↦ by gcongr; exact _root_.sum_le_tsum s)
+    _ ≤ eLpNorm (fun z ↦ (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume *
+          (C * eLpNorm h q volume) :=
+        (lintegral_mul_le_eLpNorm_mul_eLpNorm hS ((AEMeasurable.tsum fun j ↦
+          (continuous_tsum_mul_mFourier _).aestronglyMeasurable.eNorm.pow_const
+            2).pow_const _)).trans
+            (by gcongr; exact hC h)
+    _ = _ := by ring
+
+end DyadicFamily
+
+/-! ### Littlewood–Paley characterization of `Lᵖ(𝕋ᵈ)` by a dyadic partition -/
+
+section DyadicPartition
+
+variable {ψ ψ' : ℕ → EuclideanSpace ℝ d → ℝ} {p : ℝ≥0∞}
+
+/-- **Functions from their Littlewood–Paley blocks.** Let `ψ₀, ψ₁, …` be a smooth dyadic partition
+of `ℝᵈ` and let `1 < p < ∞`. There is a constant `C` such that every formal Fourier series
+`c : ℤᵈ → ℂ` whose square function, built from the trigonometric polynomials
+`ψⱼ(D) c = ∑ₙ ψⱼ(n) c(n) eₙ`, has finite `Lᵖ` norm is the Fourier series of some `f ∈ Lᵖ(𝕋ᵈ)`. The
+series `f = ∑ⱼ ψⱼ(D) c` converges unconditionally in `Lᵖ(𝕋ᵈ)`, and
+
+`‖f‖_p ≤ C ‖(∑ⱼ |ψⱼ(D) c|²)^{1/2}‖_p`. -/
+theorem _root_.TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le
+    (hψ : IsDyadicPartition ψ) (hp : 1 < p) (hp_top : p ≠ ∞) [Fact (1 ≤ p)] :
+    ∃ C : ℝ≥0, ∀ c : (d → ℤ) → ℂ,
+      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume ≠ ∞ →
+      ∃ f : Lp ℂ p (volume : Measure (UnitAddTorus d)), mFourierCoeff f = c ∧
+        HasSum (fun j ↦ dyadicBlockLp hψ.toIsDyadicFamily p j c) f ∧
+        eLpNorm f p volume ≤ C * eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n *
+          mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
+  -- The enlarged cutoffs `Ψⱼ = 1` on the support of `ψⱼ` reproduce the blocks.
+  obtain ⟨Ψ, hΨ, hΨψ⟩ := hψ.exists_isDyadicFamily_mul_eq
+  obtain ⟨C, hC⟩ := hΨ.exists_eLpNorm_sum_tsum_mFourier_le hp hp_top
+  refine ⟨C, fun c hc ↦ ?_⟩
+  set B : ℕ → Lp ℂ p (volume : Measure (UnitAddTorus d)) := fun j ↦
+    dyadicBlockLp hψ.toIsDyadicFamily p j c
+  have hB (j : ℕ) : B j =ᵐ[volume] fun z ↦ ∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z :=
+    coeFn_dyadicBlockLp_ae_eq_tsum _ j c
+  have hBcoeff (j : ℕ) : mFourierCoeff (B j) = fun n ↦ (ψ j (latticePoint n) : ℂ) * c n :=
+    funext (mFourierCoeff_dyadicBlockLp _ j c)
+  have hsq : (fun z ↦ (∑' j, ‖B j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) =ᵐ[volume]
+      fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) := by
+    filter_upwards [ae_all_iff.2 hB] with z hz
+    simp only [hz]
+  have hBC (t : Finset ℕ) : eLpNorm (∑ j ∈ t, B j : Lp ℂ p volume) p volume ≤
+      C * eLpNorm (fun z ↦ (∑ j ∈ t, ‖B j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
+    refine (eLpNorm_congr_ae ?_).trans_le (hC t (fun j ↦ B j) fun j _ ↦ Lp.memLp _)
+    filter_upwards [Lp.coeFn_finsetSum t B, ae_all_iff.2 hB] with z hz hz'
+    rw [hz, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp only [hz', hBcoeff, ← mul_assoc, ← Complex.ofReal_mul, hΨψ]
+  rw [← eLpNorm_congr_ae hsq] at hc ⊢
+  obtain ⟨f, hf⟩ :=
+    summable_of_forall_eLpNorm_sum_le_mul_eLpNorm_sum_enorm_sq_rpow hp_top hBC hc
+  refine ⟨f, funext fun n ↦ ?_, hf, ?_⟩
+  · have h := hf.mapL (mFourierCoeffCLM p n)
+    simp only [mFourierCoeffCLM_apply, hBcoeff] at h
+    have h' := (Complex.hasSum_ofReal.2 (hψ.hasSum (latticePoint n))).mul_right (c n)
+    simpa using h.unique h'
+  · rw [← Lp.eNorm_def]
+    refine le_of_tendsto' ((continuous_eNorm.tendsto f).comp hf) fun t ↦ ?_
+    rw [Function.comp_apply, Lp.eNorm_def]
+    refine (hBC t).trans ?_
+    gcongr
+    refine eLpNorm_mono_eNorm_ae ((Finset.aemeasurable_fun_sum _ fun j _ ↦
+      (Lp.aestronglyMeasurable (B j)).eNorm.pow_const 2).pow_const _).aestronglyMeasurable
+        (.of_forall fun z ↦ ?_)
+    simp only [eNorm_eq_self]
+    gcongr
+    exact _root_.sum_le_tsum t
+
+/-- **The reverse Littlewood–Paley inequality on the torus.** Let `ψ₀, ψ₁, …` be a smooth dyadic
+partition of `ℝᵈ` and let `1 < p < ∞`. There is a constant `C` such that for every integrable
+`f : 𝕋ᵈ → ℂ`, with `ψⱼ(D) f = ∑ₙ ψⱼ(n) f̂(n) eₙ`,
+
+`‖f‖_p ≤ C ‖(∑ⱼ |ψⱼ(D) f|²)^{1/2}‖_p`.
+
+Neither side is assumed finite, so together with the direct inequality
+`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le` an integrable function
+lies in `Lᵖ(𝕋ᵈ)` exactly when its square function does. -/
+theorem
+    _root_.TauCeti.IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow
+    (hψ : IsDyadicPartition ψ) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ f : UnitAddTorus d → ℂ, Integrable f volume →
+      eLpNorm f p volume ≤ C * eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) *
+        mFourierCoeff f n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C, hC⟩ := hψ.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le (d := d) hp hp_top
+  refine ⟨C + 1, fun f hf ↦ ?_⟩
+  by_cases h : eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) *
+      mFourierCoeff f n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume = ∞
+  · rw [h, ENNReal.mul_top (by simp)]
+    exact le_top
+  · obtain ⟨g, hg, -, hgC⟩ := hC _ h
+    -- `f` and `g` are integrable with the same Fourier coefficients. The uniqueness theorem is
+    -- stated for Mathlib's volume on the torus, the product of the Haar probability measures used
+    -- here.
+    have hae := Integrable.ae_eq_of_forall_mFourierCoeff_eq (f := f) (g := g)
+      (by rwa [volume_eq_pi_haarAddCircle])
+      (by rw [volume_eq_pi_haarAddCircle]; exact (Lp.memLp g).integrable Fact.out)
+      (congrFun hg.symm)
+    rw [volume_eq_pi_haarAddCircle] at hae
+    exact (eLpNorm_congr_ae hae).trans_le (hgC.trans (by gcongr; exact_mod_cast le_self_add))
+
+/-- **Littlewood–Paley characterization of `Lᵖ(𝕋ᵈ)`.** Let `ψ₀, ψ₁, …` be a smooth dyadic partition
+of `ℝᵈ` and let `1 < p < ∞`. A formal Fourier series `c : ℤᵈ → ℂ` is the Fourier series of a
+function in `Lᵖ(𝕋ᵈ)` exactly when its square function `(∑ⱼ |∑ₙ ψⱼ(n) c(n) eₙ|²)^{1/2}` has finite
+`Lᵖ` norm. -/
+theorem _root_.TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top
+    (hψ : IsDyadicPartition ψ) (hp : 1 < p) (hp_top : p ≠ ∞) {c : (d → ℤ) → ℂ} :
+    (∃ f : Lp ℂ p (volume : Measure (UnitAddTorus d)), mFourierCoeff f = c) ↔
+      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume ≠ ∞ := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  constructor
+  · rintro ⟨f, rfl⟩
+    obtain ⟨C, hC⟩ :=
+      hψ.toIsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le (d := d) hp hp_top
+    exact ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f))).ne
+  · intro h
+    obtain ⟨C, hC⟩ := hψ.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le (d := d) hp hp_top
+    obtain ⟨f, hf, -⟩ := hC c h
+    exact ⟨f, hf⟩
+
+/-- **Littlewood–Paley reconstruction in `Lᵖ(𝕋ᵈ)`.** Let `ψ₀, ψ₁, …` be a smooth dyadic partition of
+`ℝᵈ` and let `1 < p < ∞`. For every `f ∈ Lᵖ(𝕋ᵈ)` the series `f = ∑ⱼ ψⱼ(D) f` of the trigonometric
+polynomials `ψⱼ(D) f = ∑ₙ ψⱼ(n) f̂(n) eₙ` converges unconditionally in `Lᵖ(𝕋ᵈ)`. -/
+theorem _root_.TauCeti.IsDyadicPartition.hasSum_dyadicBlockLp_mFourierCoeff
+    (hψ : IsDyadicPartition ψ) (hp : 1 < p) (hp_top : p ≠ ∞) [Fact (1 ≤ p)]
+    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
+    HasSum (fun j ↦ dyadicBlockLp hψ.toIsDyadicFamily p j (mFourierCoeff f)) f := by
+  obtain ⟨C, hC⟩ := hψ.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le (d := d) hp hp_top
+  obtain ⟨g, hg, hsum, -⟩ :=
+    hC _ ((hψ.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top hp hp_top).1 ⟨f, rfl⟩)
+  rwa [eq_of_mFourierCoeff_eq hg] at hsum
+
+end DyadicPartition
+
+/-! ### The blocks of a bump function -/
+
+section Bump
+
+variable (φ : ContDiffBump (0 : EuclideanSpace ℝ d)) {p : ℝ≥0∞}
+
+/-- The square function of the blocks `littlewoodPaleyBlockLp` is that of the partition built from
+`φ`. -/
+private theorem eLpNorm_tsum_littlewoodPaleyBlockLp_eq [Fact (1 ≤ p)] (c : (d → ℤ) → ℂ)
+    (r : ℝ≥0∞) :
+    eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j c z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) r volume =
+      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n *
+        mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) r volume := by
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [ae_all_iff.2 fun j ↦ coeFn_dyadicBlockLp_ae_eq_tsum (p := p)
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily j c] with z hz
+  simp only [← dyadicBlockLp_inhomogeneousLittlewoodPaley, hz]
 
 /-- **The Littlewood–Paley square function inequality on the torus.** Let `φ` be a smooth bump
 function on `ℝᵈ`, let `Δⱼ` be the periodic Littlewood–Paley blocks on `L²(𝕋ᵈ)`, the Fourier
@@ -502,58 +813,17 @@ let `1 < p < ∞`. There is a constant `C` such that for every `f ∈ L²(𝕋�
 `‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p ≤ C ‖f‖_p`.
 
 Neither side is assumed finite. -/
-theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le {p : ℝ≥0∞} (hp : 1 < p)
+theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le (hp : 1 < p)
     (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : L²(UnitAddTorus d),
       eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
         C * eLpNorm f p volume := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le (F := ℂ) φ
-    hp hp_top
-  have hC' := hC (fun j ↦ (φ.inhomogeneousLittlewoodPaleySchwartz j).toLp ∞ volume) fun j ↦
-    ((φ.inhomogeneousLittlewoodPaleySchwartz j).coeFn_toLp ENNReal.top_ne_zero volume).trans
-      (.of_forall fun ξ ↦ φ.inhomogeneousLittlewoodPaleySchwartz_apply j ξ)
-  obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
-  set C₀ : ℝ≥0∞ := ENNReal.ofReal (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖)
-  set K : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C * C₀
-  have hK : K ≠ ∞ := by
-    refine ENNReal.mul_ne_top (ENNReal.mul_ne_top ?_ ENNReal.coe_ne_top) ENNReal.ofReal_ne_top
-    exact ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (by simp)
-  refine ⟨K.toNNReal, fun f ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal hK,
-    eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _]
-  refine iSup_le fun J ↦ ?_
-  -- Replace `f` by its low-pass truncation `g`, a trigonometric polynomial with the same blocks
-  -- `Δⱼ`, `j < J`.
-  set g := (∑ k ∈ Finset.range (J + L + 1), littlewoodPaleyBlock φ k) f
-  have hgs := mFourierCoeff_sum_littlewoodPaleyBlock_range_eq_zero φ (J + L) f
-  have hgf : ∀ j ∈ Finset.range J, littlewoodPaleyBlock φ j g = littlewoodPaleyBlock φ j f :=
-    fun j hj ↦ littlewoodPaleyBlock_sum_range φ hL (by rw [Finset.mem_range] at hj; omega) f
-  calc eLpNorm (fun z ↦ (∑ j ∈ Finset.range J, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^
-        (2⁻¹ : ℝ)) p volume
-      = eLpNorm (fun z ↦ (∑ j ∈ Finset.range J, ‖littlewoodPaleyBlock φ j g z‖ₑ ^ 2) ^
-        (2⁻¹ : ℝ)) p volume := by
-        refine congrArg (eLpNorm · p volume) (funext fun z ↦ ?_)
-        rw [Finset.sum_congr rfl fun j hj ↦ by rw [← hgf j hj]]
-    _ ≤ ((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C * eLpNorm g p volume :=
-        eLpNorm_sum_littlewoodPaleyBlock_le_of_mFourierCoeff_eq_zero φ hp.le hp_top hC' hgs J
-    _ ≤ ((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C * (C₀ * eLpNorm f p volume) := by
-        gcongr
-        exact eLpNorm_sum_littlewoodPaleyBlock_range_le φ (J + L) hp.le f
-    _ = K * eLpNorm f p volume := by ring
-
-/-! ### The reverse inequality -/
-
-/-- The block `Δⱼ f` only sees the blocks `Δₖ g` with `k` within `L` of `j`:
-`⟪Δⱼ f, g⟫ = ∑_{|k - j| < L} ⟪Δⱼ f, Δₖ g⟫`, where `L` separates the supports of the pieces. -/
-private theorem inner_littlewoodPaleyBlock_eq_sum {L : ℕ}
-    (hL : ∀ j k : ℕ, j + L ≤ k → ∀ ξ : EuclideanSpace ℝ d,
-      φ.inhomogeneousLittlewoodPaley j ξ * φ.inhomogeneousLittlewoodPaley k ξ = 0)
-    (j : ℕ) (f g : L²(UnitAddTorus d)) :
-    ⟪littlewoodPaleyBlock φ j f, g⟫_ℂ = ∑ k ∈ Finset.Ico (j + 1 - L) (j + L),
-      ⟪littlewoodPaleyBlock φ j f, littlewoodPaleyBlock φ k g⟫_ℂ := by
-  conv_lhs => rw [← sum_littlewoodPaleyBlock_littlewoodPaleyBlock φ hL j f]
-  rw [sum_inner]
-  exact Finset.sum_congr rfl fun k _ ↦ (isSelfAdjoint_littlewoodPaleyBlock φ k).isSymmetric _ _
+  obtain ⟨C, hC⟩ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
+    |>.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le hp hp_top
+  refine ⟨C, fun f ↦ ?_⟩
+  simp only [← littlewoodPaleyBlockLp_mFourierCoeff]
+  rw [eLpNorm_tsum_littlewoodPaleyBlockLp_eq]
+  exact hC f
 
 /-- **The reverse Littlewood–Paley inequality on the torus.** With the notation of
 `TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le`, for
@@ -563,129 +833,19 @@ private theorem inner_littlewoodPaleyBlock_eq_sum {L : ℕ}
 
 Neither side is assumed finite, so together with the direct inequality, `f ∈ Lᵖ(𝕋ᵈ)` exactly when
 its square function is. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow {p : ℝ≥0∞}
-    (hp : 1 < p) (hp_top : p ≠ ∞) :
+theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow (hp : 1 < p)
+    (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : L²(UnitAddTorus d),
       eLpNorm f p volume ≤
         C * eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-  -- The conjugate exponent `q = (1 - p⁻¹)⁻¹` also lies in `(1, ∞)`.
-  set q : ℝ≥0∞ := (1 - p⁻¹)⁻¹
-  have : p.HolderConjugate q := ENNReal.HolderConjugate.inv_one_sub_inv' hp.le
-  have hq : 1 < q := (ENNReal.HolderConjugate.lt_top_iff_one_lt p q).1 hp_top.lt_top
-  have hq_top : q ≠ (∞ : ℝ≥0∞) := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
-  obtain ⟨C, hC⟩ := exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le φ hq hq_top
-  obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
-  have hWL : ∀ j k, k ∈ Finset.Ico (j + 1 - L) (j + L) → |(k : ℤ) - j| < L := fun j k hk ↦
-    abs_sub_lt_iff.2 (by rw [Finset.mem_Ico] at hk; omega)
-  refine ⟨(2 * L : ℕ) * C, fun f ↦ ?_⟩
-  push_cast
-  exact_mod_cast eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow (littlewoodPaleyBlock φ)
-    (fun j ↦ Finset.Ico (j + 1 - L) (j + L))
-    (fun j ↦ card_le_two_mul_of_abs_sub_lt Nat.cast_injective (hWL j))
-    (card_filter_mem_le_two_mul_of_abs_sub_lt Nat.cast_injective hWL)
-    (inner_littlewoodPaleyBlock_eq_sum φ hL) hC (fun N ↦ Finset.range N)
-    (tendsto_sum_littlewoodPaleyBlock φ f)
+  obtain ⟨C, hC⟩ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+    |>.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow hp hp_top
+  refine ⟨C, fun f ↦ ?_⟩
+  simp only [← littlewoodPaleyBlockLp_mFourierCoeff]
+  rw [eLpNorm_tsum_littlewoodPaleyBlockLp_eq]
+  exact hC f ((Lp.memLp f).integrable one_le_two)
 
-/-! ### Functions in `Lᵖ(𝕋ᵈ)`
-
-For `f ∈ Lᵖ(𝕋ᵈ)` the blocks are those of its Fourier coefficients,
-`TauCeti.UnitAddTorus.littlewoodPaleyBlockLp φ p j (mFourierCoeff f)`. For `p < 2` such an `f` need
-not lie in `L²(𝕋ᵈ)`, and the inequalities are extended to it from `Lᵖ(𝕋ᵈ) ∩ L²(𝕋ᵈ)`, which is
-dense in `Lᵖ(𝕋ᵈ)`. -/
-
-section Lp
-
-variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **Approximation by `L²` functions.** For `p < ∞`, every `f ∈ Lᵖ(𝕋ᵈ)` lies within any positive
-distance `δ` of some `g ∈ Lᵖ(𝕋ᵈ)` that is also a function `g₂ ∈ L²(𝕋ᵈ)`. -/
-private theorem exists_ae_eq_L2_eNorm_sub_le (hp_top : p ≠ ∞)
-    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) {δ : ℝ≥0∞} (hδ : 0 < δ) :
-    ∃ (g : Lp ℂ p (volume : Measure (UnitAddTorus d))) (g₂ : L²(UnitAddTorus d)),
-      g =ᵐ[volume] g₂ ∧ ‖f - g‖ₑ ≤ δ := by
-  obtain ⟨g, hg₂, hfg⟩ := EMetric.mem_closure_iff.1 (Lp.dense_setOf_memLp hp_top 2 f) δ hδ
-  exact ⟨g, hg₂.toLp g, hg₂.coeFn_toLp.symm, ((eDist_eq_eNorm_sub f g).symm.trans_lt hfg).le⟩
-
-/-- **The triangle inequality for the blocks.** At almost every point, every block of the Fourier
-coefficients of `f + g ∈ Lᵖ(𝕋ᵈ)` is at most the sum of those of `f` and of `g`. -/
-private theorem ae_forall_enorm_littlewoodPaleyBlockLp_add_le
-    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
-    ∀ᵐ z ∂volume, ∀ j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f + g)) z‖ₑ ≤
-      ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ +
-        ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff g) z‖ₑ := by
-  filter_upwards [ae_all_iff.2 fun j ↦ Lp.coeFn_add (littlewoodPaleyBlockLp φ p j (mFourierCoeff f))
-    (littlewoodPaleyBlockLp φ p j (mFourierCoeff g))] with z hz j
-  rw [littlewoodPaleyBlockLp_mFourierCoeff_add, hz j]
-  exact eNorm_add_le _ _
-
-/-- **Splitting off an `L²` part, truncated.** Write `f ∈ Lᵖ(𝕋ᵈ)` as `g + (f - g)` with `g` also a
-function `g₂ ∈ L²(𝕋ᵈ)`. Then the truncated square function of `f` is at most the square function of
-`g₂` plus the norms of the blocks of `f - g`: by Minkowski's inequality in `ℓ²` and since an `ℓ²`
-norm is at most the `ℓ¹` norm. -/
-private theorem eLpNorm_sum_littlewoodPaleyBlockLp_le (J : ℕ)
-    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) {g₂ : L²(UnitAddTorus d)}
-    (hg : g =ᵐ[volume] g₂) :
-    eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
-        ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-      eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j g₂ z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume +
-        ∑ j ∈ Finset.range J,
-          eLpNorm (littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g))) p volume := by
-  have hadd := ae_forall_enorm_littlewoodPaleyBlockLp_add_le φ g (f - g)
-  simp only [add_sub_cancel] at hadd
-  have hg₂ := ae_all_iff.2 fun j ↦ littlewoodPaleyBlockLp_mFourierCoeff_ae_eq (φ := φ) j hg
-  have hle : eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
-        ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-      eLpNorm ((fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j g₂ z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) +
-        ∑ j ∈ Finset.range J, fun z ↦
-          ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g)) z‖ₑ) p volume := by
-    refine eLpNorm_mono_eNorm_ae ((Finset.aemeasurable_fun_sum _ fun j _ ↦
-      (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_
-    filter_upwards [hadd, hg₂] with z hz hz₂
-    simp only [Pi.add_apply, Finset.sum_apply, eNorm_eq_self]
-    have key := ENNReal.Lp_add_le (Finset.range J)
-      (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff g) z‖ₑ)
-      (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g)) z‖ₑ) one_le_two
-    simp only [ENNReal.rpow_two, one_div, hz₂] at key
-    refine le_trans ?_ (key.trans (add_le_add ?_ ?_))
-    · gcongr with j
-      rw [← hz₂ j]
-      exact hz j
-    · gcongr
-      exact sum_le_tsum _
-    · -- An `ℓ²` norm is at most the `ℓ¹` norm.
-      refine (ENNReal.rpow_sum_le_sum_rpow _ _ (by norm_num) (by norm_num)).trans_eq ?_
-      exact Finset.sum_congr rfl fun j _ ↦ by
-        exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero _
-  refine hle.trans ((eLpNorm_add_le Fact.out).trans
-    (add_le_add le_rfl ((eLpNorm_sum_le Fact.out).trans_eq ?_)))
-  exact Finset.sum_congr rfl fun j _ ↦ eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)
-
-/-- **Splitting off an `L²` part.** Write `g ∈ Lᵖ(𝕋ᵈ)`, which is also a function `g₂ ∈ L²(𝕋ᵈ)`, as
-`f + (g - f)`. Then the square function of `g₂` is at most that of `f` plus that of `g - f`, by
-Minkowski's inequality in `ℓ²`. -/
-private theorem eLpNorm_tsum_littlewoodPaleyBlock_le
-    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) {g₂ : L²(UnitAddTorus d)}
-    (hg : g =ᵐ[volume] g₂) :
-    eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j g₂ z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-      eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume +
-        eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(g - f)) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume := by
-  have hadd := ae_forall_enorm_littlewoodPaleyBlockLp_add_le φ f (g - f)
-  simp only [add_sub_cancel] at hadd
-  have hg₂ := ae_all_iff.2 fun j ↦ littlewoodPaleyBlockLp_mFourierCoeff_ae_eq (φ := φ) j hg
-  refine (eLpNorm_mono_eNorm_ae ((AEMeasurable.tsum fun j ↦
-    (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_).trans
-      (eLpNorm_add_le Fact.out)
-  filter_upwards [hadd, hg₂] with z hz hz₂
-  simp only [Pi.add_apply, eNorm_eq_self]
-  have key := ENNReal.Lp_add_le_tsum (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ)
-    (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(g - f)) z‖ₑ) one_le_two
-  simp only [ENNReal.rpow_two, one_div] at key
-  refine le_trans ?_ key
-  gcongr with j
-  rw [← hz₂ j]
-  exact hz j
+variable [Fact (1 ≤ p)]
 
 /-- **The Littlewood–Paley square function inequality on `Lᵖ(𝕋ᵈ)`.** Let `φ` be a smooth bump
 function on `ℝᵈ` and `1 < p < ∞`. There is a constant `C` such that for every `f ∈ Lᵖ(𝕋ᵈ)`, with
@@ -701,34 +861,11 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
     ∃ C : ℝ≥0, ∀ f : Lp ℂ p (volume : Measure (UnitAddTorus d)),
       eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
         (2⁻¹ : ℝ)) p volume ≤ C * eLpNorm f p volume := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le φ hp hp_top
-  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
-  -- The bound on single blocks, in `[0, ∞]`.
-  have hB (j : ℕ) (u : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
-      eLpNorm (littlewoodPaleyBlockLp φ p j (mFourierCoeff u)) p volume ≤
-        ENNReal.ofReal C₁ * ‖u‖ₑ := by
-    have h := ENNReal.ofReal_le_ofReal (hC₁ p j u)
-    rwa [ENNReal.ofReal_mul hC₁0, ofReal_norm, ofReal_norm, Lp.eNorm_def] at h
+  obtain ⟨C, hC⟩ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
+    |>.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le hp hp_top
   refine ⟨C, fun f ↦ ?_⟩
-  rw [eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _, ← Lp.eNorm_def]
-  refine iSup_le fun J ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  -- Approximate `f` by `g`, which is also a function `g₂ ∈ L²(𝕋ᵈ)`, closely enough for the error
-  -- `(C + J C₁) ‖f - g‖_p` to be at most `ε`.
-  set K : ℝ≥0∞ := C + J * ENNReal.ofReal C₁
-  have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_L2_eNorm_sub_le hp_top f
-    (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
-  calc _ ≤ C * eLpNorm g₂ p volume + J * (ENNReal.ofReal C₁ * ‖f - g‖ₑ) :=
-        (eLpNorm_sum_littlewoodPaleyBlockLp_le φ J f g hg).trans (add_le_add (hC g₂)
-          ((Finset.sum_le_sum fun j _ ↦ hB j (f - g)).trans_eq (by simp)))
-    _ ≤ C * (‖f‖ₑ + ε / K) + J * ENNReal.ofReal C₁ * (ε / K) := by
-        rw [eLpNorm_congr_ae hg.symm, ← Lp.eNorm_def, mul_assoc]
-        gcongr
-        calc ‖g‖ₑ = ‖f - (f - g)‖ₑ := by rw [sub_sub_cancel]
-          _ ≤ ‖f‖ₑ + ‖f - g‖ₑ := eNorm_sub_le
-          _ ≤ ‖f‖ₑ + ε / K := by gcongr
-    _ = C * ‖f‖ₑ + K * (ε / K) := by ring
-    _ ≤ C * ‖f‖ₑ + ε := by gcongr; exact ENNReal.mul_div_le
+  rw [eLpNorm_tsum_littlewoodPaleyBlockLp_eq]
+  exact hC f
 
 /-- **The reverse Littlewood–Paley inequality on `Lᵖ(𝕋ᵈ)`.** With the notation of
 `TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le`, for
@@ -743,37 +880,54 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow 
     ∃ C : ℝ≥0, ∀ f : Lp ℂ p (volume : Measure (UnitAddTorus d)),
       eLpNorm f p volume ≤ C * eLpNorm (fun z ↦
         (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-  obtain ⟨C, hC⟩ :=
-    exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow φ hp hp_top
-  obtain ⟨C', hC'⟩ := exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le φ hp hp_top
-  refine ⟨C, fun f ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_⟩
-  -- Approximate `f` by `g`, which is also a function `g₂ ∈ L²(𝕋ᵈ)`, closely enough for the error
-  -- `(C C' + 1) ‖f - g‖_p` to be at most `ε`.
-  set K : ℝ≥0∞ := C * C' + 1
-  have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_L2_eNorm_sub_le hp_top f
-    (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
-  -- The square function of `g₂` is at most that of `f` plus that of `g - f`, and the latter is at
-  -- most `C' ‖g - f‖_p ≤ C' ε / K`.
-  have hS₁ := eLpNorm_tsum_littlewoodPaleyBlock_le φ f g hg
-  have hgf : ‖g - f‖ₑ ≤ ε / K := by rwa [← eNorm_neg, neg_sub]
-  have hS₂ : eLpNorm (fun z ↦
-      (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(g - f)) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-        C' * (ε / K) :=
-    (hC' (g - f)).trans (mul_le_mul_right ((Lp.eNorm_def _).symm.trans_le hgf) _)
-  rw [← Lp.eNorm_def]
-  calc ‖f‖ₑ = ‖g + (f - g)‖ₑ := by rw [add_sub_cancel]
-    _ ≤ eLpNorm g₂ p volume + ε / K := by
-        refine (eNorm_add_le _ _).trans (add_le_add (le_of_eq ?_) hfg)
-        rw [Lp.eNorm_def, eLpNorm_congr_ae hg]
-    _ ≤ C * (eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume + C' * (ε / K)) + ε / K := by
-        gcongr
-        exact (hC g₂).trans (mul_le_mul_right (hS₁.trans (add_le_add le_rfl hS₂)) _)
-    _ = C * eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume + K * (ε / K) := by ring
-    _ ≤ _ := by gcongr; exact ENNReal.mul_div_le
+  obtain ⟨C, hC⟩ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+    |>.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow hp hp_top
+  refine ⟨C, fun f ↦ ?_⟩
+  rw [eLpNorm_tsum_littlewoodPaleyBlockLp_eq]
+  exact hC f ((Lp.memLp f).integrable Fact.out)
 
-end Lp
+end Bump
 
 end TauCeti.UnitAddTorus
+
+/-! ### Comparison of the square functions of two partitions -/
+
+namespace TauCeti.IsDyadicFamily
+
+open _root_.UnitAddTorus TauCeti.UnitAddTorus
+open scoped TauCeti.UnitAddTorus.Haar
+
+variable {d : Type*} [Fintype d] {ψ ψ' : ℕ → EuclideanSpace ℝ d → ℝ} {p : ℝ≥0∞}
+
+/-- **The square functions of two partitions are comparable.** Let `1 < p < ∞`, let `ψ₀, ψ₁, …` be a
+smooth dyadic family and `ψ'₀, ψ'₁, …` a smooth dyadic partition of `ℝᵈ`. There is a constant `C`
+such that for every formal Fourier series `c : ℤᵈ → ℂ`, with `ψⱼ(D) c = ∑ₙ ψⱼ(n) c(n) eₙ`,
+
+`‖(∑ⱼ |ψⱼ(D) c|²)^{1/2}‖_p ≤ C ‖(∑ⱼ |ψ'ⱼ(D) c|²)^{1/2}‖_p`.
+
+So the square functions built from two partitions, for instance from two cutoff functions, have
+equivalent `Lᵖ` norms. Neither side is assumed finite. -/
+theorem
+    exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow
+    (hψ : IsDyadicFamily ψ) (hψ' : IsDyadicPartition ψ') (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ c : (d → ℤ) → ℂ,
+      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume ≤
+      C * eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ' j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C₁, hC₁⟩ :=
+    hψ.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le (d := d) hp hp_top
+  obtain ⟨C₂, hC₂⟩ := hψ'.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le (d := d) hp hp_top
+  refine ⟨C₁ * C₂ + 1, fun c ↦ ?_⟩
+  by_cases h : eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ' j (latticePoint n) : ℂ) * c n *
+      mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume = ∞
+  · rw [h, ENNReal.mul_top (by simp)]
+    exact le_top
+  · obtain ⟨f, rfl, -, hf⟩ := hC₂ c h
+    refine (hC₁ f).trans ((mul_le_mul_right hf _).trans ?_)
+    rw [← mul_assoc]
+    gcongr
+    exact_mod_cast le_self_add
+
+end TauCeti.IsDyadicFamily
