@@ -26,9 +26,11 @@ null-measurable set (`Distribution.nullMeasurableSet_isLocallyIntegral`).
 
 ## Main declarations
 
-* `Distribution.IsLocallyIntegral.ae_isLocallyIntegral_iteratedSlice`,
-  `Distribution.IsIntegralCurrent.ae_isIntegralCurrent_iteratedSlice`,
-  `Distribution.IsCompactlySupportedIntegralCurrent.ae_isCompactlySupportedIntegralCurrent_iteratedSlice`:
+In the namespace `Distribution`:
+
+* `IsLocallyIntegral.ae_isLocallyIntegral_iteratedSlice`,
+  `IsIntegralCurrent.ae_isIntegralCurrent_iteratedSlice`,
+  `IsCompactlySupportedIntegralCurrent.ae_isCompactlySupportedIntegralCurrent_iteratedSlice`:
   almost every iterated slice of a current of one of the three classes of integral currents belongs
   to the same class.
 
