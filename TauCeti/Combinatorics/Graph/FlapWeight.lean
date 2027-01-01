@@ -30,8 +30,8 @@ underlying `G`.
 
 * `Graph.flapsWeighAtMost_iff`: the components of `G - X` have weight at most `a` if and only if the
   flaps of `X` in the simple graph underlying `G` do.
-* `Graph.FlapsWeighAtMost.superset`: for nonnegative weights on a finite vertex set, the condition
-  persists when the deleted set grows.
+* `Graph.FlapsWeighAtMost.superset`: for nonnegative weights, finitely many of them nonzero, the
+  condition persists when the deleted set grows.
 * `Graph.flapsWeighAtMost_iff_exists_separation`: for nonnegative weights with total `W` and a set
   `X` of vertices, every component of `G - X` has weight at most `2 * W / 3` if and only if
   `X = A ∩ B` for sets `A` and `B` of vertices that cover all vertices, have no edge between `A \ B`
@@ -83,6 +83,12 @@ theorem flapsWeighAtMost_def : G.FlapsWeighAtMost w X a ↔
     ∀ C : (G.deleteVerts X).toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a :=
   .rfl
 
+/-- Deleting no vertices leaves the components of `G`. -/
+@[simp]
+theorem flapsWeighAtMost_empty : G.FlapsWeighAtMost w ∅ a ↔
+    ∀ C : G.toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a := by
+  rw [flapsWeighAtMost_def, deleteVerts_empty]
+
 /-- The components of `G - X` have weight at most `a` if and only if the flaps of `X` in the simple
 graph underlying `G` do. -/
 theorem flapsWeighAtMost_iff : G.FlapsWeighAtMost w X a ↔
@@ -108,14 +114,17 @@ theorem flapsWeighAtMost_const_mul_iff (hc : 0 < c) :
     G.FlapsWeighAtMost (fun v ↦ c * w v) X (c * a) ↔ G.FlapsWeighAtMost w X a := by
   simp only [flapsWeighAtMost_def, ← mul_finsum_mem, mul_le_mul_iff_right₀ hc]
 
-/-- For nonnegative weights on a finite vertex set, deleting more vertices does not increase the
-greatest weight of a component. -/
-theorem FlapsWeighAtMost.superset [Finite V(G)] (h : G.FlapsWeighAtMost w X a)
-    (hw : ∀ v ∈ V(G), 0 ≤ w v) (hXY : X ⊆ Y) : G.FlapsWeighAtMost w Y a := by
+/-- For nonnegative weights, finitely many of them nonzero, deleting more vertices does not increase
+the greatest weight of a component. -/
+theorem FlapsWeighAtMost.superset (h : G.FlapsWeighAtMost w X a)
+    (hfin : (V(G) ∩ Function.support w).Finite) (hw : ∀ v ∈ V(G), 0 ≤ w v) (hXY : X ⊆ Y) :
+    G.FlapsWeighAtMost w Y a := by
   rw [flapsWeighAtMost_iff] at h ⊢
   intro C hC
   obtain ⟨D, hD, hCD⟩ := hC.exists_superset (preimage_mono hXY)
-  exact (TauCeti.finsum_mem_le_finsum_mem_of_subset hCD (toFinite _)
+  have hD' : (D ∩ Function.support fun v : V(G) ↦ w v).Finite :=
+    (hfin.preimage Subtype.val_injective.injOn).subset fun v hv ↦ ⟨v.property, hv.2⟩
+  exact (TauCeti.finsum_mem_le_finsum_mem_of_subset hCD hD'
     fun v _ ↦ hw v v.property).trans (h D hD)
 
 /-- Deleting all vertices leaves no component. -/

@@ -453,6 +453,18 @@ theorem isConnectedComponentOf_induce_singleton_iff_isIsolated {x : α} (hx : x 
     rw [← connectedComponentOf_eq_induce_singleton_of_isIsolated hx hxi]
     exact (G.connectedComponentOf x hx).property
 
+/-- If every edge at a vertex `x` of a component is a loop, then `x` is the only vertex of the
+component. -/
+theorem IsConnectedComponentOf.vertexSet_eq_singleton {x : α} (hH : H.IsConnectedComponentOf G)
+    (hx : x ∈ V(H)) (h : ∀ e, ¬G.IsNonloopAt e x) : V(H) = {x} := by
+  have hxG : x ∈ V(G) := hH.le.vertexSet_mono hx
+  have hiso : G.toSimpleGraph.IsIsolated ⟨x, hxG⟩ := fun y hxy ↦ by
+    rw [toSimpleGraph_adj] at hxy
+    obtain ⟨hne, e, he⟩ := hxy
+    exact h e ⟨y, fun hy ↦ hne (Subtype.ext hy.symm), he⟩
+  rw [hH.eq_of_mem_of_mem hiso.isConnectedComponentOf_induce_singleton hx (by simp),
+    vertexSet_induce]
+
 /-- A subgraph is a connected component exactly when it is induced on a component of the
 underlying simple graph. -/
 theorem isConnectedComponentOf_iff_exists_eq_connectedComponentSubgraph :

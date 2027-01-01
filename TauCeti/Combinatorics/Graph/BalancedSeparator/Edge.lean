@@ -16,11 +16,12 @@ is a balanced edge separator when every component of `G - F` has weight at most 
 exists only if no vertex has weight more than `W / 2`, since deleting edges keeps every vertex.
 
 In a multigraph with an excluded minor, the theorem of Alon, Seymour and Thomas gives a small
-balanced vertex separator. If every vertex has bounded degree, then the edges at its vertices form a
-small balanced edge separator. Loops do not count towards the degree, and parallel edges are counted
-separately. A bound on the degrees is needed: in a star with `n` vertices of equal weight, the
-centre is a balanced vertex separator if `2 ≤ n`, but every balanced edge separator has at least
-`n / 2` edges.
+balanced vertex separator. If every vertex has bounded degree and no vertex has weight more than
+`W / 2`, then the edges that are not loops and have an end in this separator form a small balanced
+edge separator. Loops do not count towards the degree, and parallel edges are counted separately.
+A bound on the degrees is needed: in a star with `n` vertices of equal positive weight, the centre
+is a balanced vertex separator if `2 ≤ n`, but every balanced edge separator has at least `n / 2`
+edges.
 
 ## Main results
 
@@ -59,13 +60,10 @@ theorem exists_balanced_edge_separator_of_nonloopIncidenceCount_le (hV : V(G).Fi
     ∃ F ⊆ E(G), (F.ncard : ℝ) ≤ Δ * (Nat.card U : ℝ) ^ (3 / 2 : ℝ) * √V(G).ncard ∧
       G.ComponentsWeighAtMost w F (G.totalWeight w / 2) := by
   obtain ⟨X, hXV, hcard, hX⟩ := exists_balanced_vertex_separator hG hw
-  have hXfin := hV.subset hXV
-  obtain ⟨F, hFE, hF, hFw⟩ := hX.exists_componentsWeighAtMost fun x hx ↦ hw' x hx.1
-  have hsum : ∑ᶠ x ∈ X, G.nonloopIncidenceCount x ≤ X.ncard * Δ := by
-    rw [finsum_mem_eq_finite_toFinset_sum _ hXfin, ncard_eq_toFinset_card X hXfin, ← smul_eq_mul]
-    exact Finset.sum_le_card_nsmul _ _ _ fun x hx ↦ hΔ x (hXV (hXfin.mem_toFinset.mp hx))
+  obtain ⟨F, hFE, hF, hFw⟩ := hX.exists_componentsWeighAtMost_of_nonloopIncidenceCount_le
+    (fun x hx ↦ hw' x hx.1) (hV.subset hXV) fun x hx ↦ hΔ x (hXV hx)
   refine ⟨F, hFE, ?_, hFw⟩
-  calc (F.ncard : ℝ) ≤ Δ * X.ncard := by exact_mod_cast (hF.trans hsum).trans_eq (mul_comm _ _)
+  calc (F.ncard : ℝ) ≤ Δ * X.ncard := by exact_mod_cast hF
     _ ≤ Δ * ((Nat.card U : ℝ) ^ (3 / 2 : ℝ) * √V(G).ncard) := by gcongr
     _ = _ := (mul_assoc ..).symm
 

@@ -16,10 +16,13 @@ import TauCeti.Algebra.BigOperators.Finprod
 Give the vertices of a multigraph `G` real weights. This file studies the condition that every
 component of `G - F` has weight at most a given number, for a set `F` of edges, and compares it with
 the condition `Graph.FlapsWeighAtMost` on the components of `G - X`, for a set `X` of vertices.
-Deleting edges keeps every vertex, so a heavy vertex can be separated by vertices but not by edges.
-This is the only obstruction to passing from vertices to edges: if `F` consists of the edges at `X`
-that are not loops, then the components of `G - F` are those of `G - X` together with the single
-vertices of `X`.
+
+Let `F` consist of the edges at `X` that are not loops. Then the components of `G - F` are those of
+`G - X` together with the single vertices of `X`. So, for arbitrary weights, the components of
+`G - F` have weight at most `a` if and only if those of `G - X` do and every vertex in `X` has
+weight at most `a`. If the weights are nonnegative and only finitely many of them are nonzero, then
+a vertex of weight more than `a` rules out every set of edges, not only this one, since deleting
+edges keeps every vertex and a component weighs at least as much as each of its vertices.
 
 ## Main definitions
 
@@ -29,15 +32,19 @@ vertices of `X`.
 
 * `Graph.componentsWeighAtMost_edgeSet`: deleting all edges leaves components of weight at most `a`
   if and only if every vertex has weight at most `a`.
-* `Graph.componentsWeighAtMost_biUnion_incidenceSet_sdiff_loopSet_iff`: the edges at `X` that are
-  not loops leave components of weight at most `a` if and only if `X` does and every vertex in `X`
-  has weight at most `a`.
+* `Graph.componentsWeighAtMost_iff_flapsWeighAtMost`: if `F` contains the edges at `X` that are not
+  loops, and every edge in `F` has an end in `X`, then `F` leaves components of weight at most `a`
+  if and only if `X` does and every vertex in `X` has weight at most `a`.
 * `Graph.FlapsWeighAtMost.exists_componentsWeighAtMost`: a set of vertices of weight at most `a`
-  that leaves components of weight at most `a` can be replaced by a set of edges, at most as many as
-  the sum of the degrees in the vertex set.
-* `Graph.ComponentsWeighAtMost.flapsWeighAtMost`: for nonnegative weights on a finite vertex set, a
-  set of vertices meeting every edge of `F` that is not a loop leaves components of weight at most
-  `a` if `F` does.
+  that leaves components of weight at most `a` can be replaced by a set of edges whose `Set.ncard`
+  is at most the sum of the degrees in the vertex set. If `G` has finitely many edges, this bounds
+  their number. `Graph.FlapsWeighAtMost.exists_componentsWeighAtMost_of_nonloopIncidenceCount_le`
+  is the form for a finite vertex set with bounded degrees.
+* `Graph.ComponentsWeighAtMost.weight_le`: for nonnegative weights, finitely many of them nonzero,
+  no vertex is heavier than the bound on the components that an edge set leaves.
+* `Graph.ComponentsWeighAtMost.flapsWeighAtMost`: for nonnegative weights, finitely many of them
+  nonzero, a set of vertices meeting every edge of `F` that is not a loop leaves components of
+  weight at most `a` if `F` does.
 
 ## References
 
@@ -65,6 +72,7 @@ theorem componentsWeighAtMost_def : G.ComponentsWeighAtMost w F a ↔
   .rfl
 
 /-- Deleting no edges leaves the components of `G`. -/
+@[simp]
 theorem componentsWeighAtMost_empty : G.ComponentsWeighAtMost w ∅ a ↔
     ∀ C : G.toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a := by
   rw [componentsWeighAtMost_def, deleteEdges_empty]
@@ -97,9 +105,10 @@ theorem componentsWeighAtMost_const_mul_iff (hc : 0 < c) :
     G.ComponentsWeighAtMost (fun v ↦ c * w v) F (c * a) ↔ G.ComponentsWeighAtMost w F a := by
   simp only [componentsWeighAtMost_def, ← mul_finsum_mem, mul_le_mul_iff_right₀ hc]
 
-/-- If the vertices of `H` are vertices of `G` and distinct adjacent vertices of `H` are adjacent in
-`G`, then a bound on the weights of the components of `G` is one for `H`. -/
-private theorem forall_connectedComponent_finsum_le_of_adj [Finite V(G)]
+/-- Suppose that the vertices of `H` are vertices of `G` and that distinct adjacent vertices of `H`
+are adjacent in `G`. For nonnegative weights on `G`, finitely many of them nonzero, a bound on the
+weights of the components of `G` is also one for the components of `H`. -/
+theorem forall_connectedComponent_finsum_le_of_adj (hfin : (V(G) ∩ Function.support w).Finite)
     (hw : ∀ v ∈ V(G), 0 ≤ w v) (hV : V(H) ⊆ V(G)) (hadj : ∀ x y, x ≠ y → H.Adj x y → G.Adj x y)
     (h : ∀ C : G.toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a)
     (C : H.toSimpleGraph.ConnectedComponent) : ∑ᶠ v ∈ C.supp, w v ≤ a := by
@@ -107,110 +116,40 @@ private theorem forall_connectedComponent_finsum_le_of_adj [Finite V(G)]
     ⟨inclusion hV, fun {x y} hxy ↦ by
       rw [toSimpleGraph_adj] at hxy ⊢
       exact ⟨(inclusion_injective hV).ne hxy.1, hadj _ _ (fun h ↦ hxy.1 (Subtype.ext h)) hxy.2⟩⟩
-  have hC : inclusion hV '' C.supp ⊆ (C.map f).supp := by
-    rintro _ ⟨v, hv, rfl⟩
-    rw [SimpleGraph.ConnectedComponent.mem_supp_iff] at hv ⊢
-    rw [← hv]
-    exact (SimpleGraph.ConnectedComponent.map_mk f v).symm
+  have hC : ((C.map f).supp ∩ Function.support fun v : V(G) ↦ w v).Finite :=
+    (hfin.preimage Subtype.val_injective.injOn).subset fun v hv ↦ ⟨v.property, hv.2⟩
   calc ∑ᶠ v ∈ C.supp, w v = ∑ᶠ v ∈ inclusion hV '' C.supp, w v :=
         (finsum_mem_image (f := fun v : V(G) ↦ w v) (inclusion_injective hV).injOn).symm
-    _ ≤ ∑ᶠ v ∈ (C.map f).supp, w v :=
-        TauCeti.finsum_mem_le_finsum_mem_of_subset hC (toFinite _) fun v _ ↦ hw v v.property
+    _ ≤ ∑ᶠ v ∈ (C.map f).supp, w v := TauCeti.finsum_mem_le_finsum_mem_of_subset
+        (C.mapsTo_supp_map f).image_subset hC fun v _ ↦ hw v v.property
     _ ≤ a := h _
 
-/-- For nonnegative weights on a finite vertex set, deleting more edges does not increase the
-greatest weight of a component. -/
-theorem ComponentsWeighAtMost.superset [Finite V(G)] (h : G.ComponentsWeighAtMost w F a)
-    (hw : ∀ v ∈ V(G), 0 ≤ w v) (hFF' : F ⊆ F') : G.ComponentsWeighAtMost w F' a := by
-  have : Finite V(G.deleteEdges F) := by rwa [vertexSet_deleteEdges]
+/-- For nonnegative weights, finitely many of them nonzero, deleting more edges does not increase
+the greatest weight of a component. -/
+theorem ComponentsWeighAtMost.superset (h : G.ComponentsWeighAtMost w F a)
+    (hfin : (V(G) ∩ Function.support w).Finite) (hw : ∀ v ∈ V(G), 0 ≤ w v) (hFF' : F ⊆ F') :
+    G.ComponentsWeighAtMost w F' a := by
   have hle := G.deleteEdges_anti_right hFF'
   exact forall_connectedComponent_finsum_le_of_adj (by rwa [vertexSet_deleteEdges])
-    hle.vertexSet_mono (fun _ _ _ hxy ↦ hxy.mono hle) h
-
-/-- A vertex all of whose edges other than loops are deleted is a component. -/
-private theorem IsConnectedComponentOf.vertexSet_eq_singleton {x : V}
-    (hH : H.IsConnectedComponentOf (G.deleteEdges F)) (hx : x ∈ V(H))
-    (hF : ∀ e y, G.IsLink e x y → x ≠ y → e ∈ F) : V(H) = {x} := by
-  have hxG : x ∈ V(G.deleteEdges F) := hH.le.vertexSet_mono hx
-  have hiso : (G.deleteEdges F).toSimpleGraph.IsIsolated ⟨x, hxG⟩ := fun y hxy ↦ by
-    rw [toSimpleGraph_adj] at hxy
-    obtain ⟨hne, e, he⟩ := hxy
-    rw [deleteEdges_isLink] at he
-    exact he.2 (hF e y he.1 fun h ↦ hne (Subtype.ext h))
-  rw [hH.eq_of_mem_of_mem ((isConnectedComponentOf_induce_singleton_iff_isIsolated hxG).mpr hiso) hx
-    (by simp), vertexSet_induce]
-
-/-- Deleting all edges leaves components of weight at most `a` if and only if every vertex has
-weight at most `a`. -/
-@[simp]
-theorem componentsWeighAtMost_edgeSet :
-    G.ComponentsWeighAtMost w E(G) a ↔ ∀ v ∈ V(G), w v ≤ a := by
-  rw [componentsWeighAtMost_iff_forall_isConnectedComponentOf]
-  have key {H : Graph V E} {x : V} (hH : H.IsConnectedComponentOf (G.deleteEdges E(G)))
-      (hx : x ∈ V(H)) : ∑ᶠ v ∈ V(H), w v = w x := by
-    rw [hH.vertexSet_eq_singleton hx fun _ _ h _ ↦ h.edge_mem, finsum_mem_singleton]
-  constructor
-  · intro h x hx
-    have hx' : x ∈ V(G.deleteEdges E(G)) := by rwa [vertexSet_deleteEdges]
-    let C := (G.deleteEdges E(G)).connectedComponentOf x hx'
-    exact (key C.property (mem_vertexSet_connectedComponentOf_self hx')).symm.trans_le
-      (h _ C.property)
-  · intro h H hH
-    obtain ⟨x, hx⟩ := hH.nonempty
-    exact (key hH hx).trans_le (h x (by simpa using hH.le.vertexSet_mono hx))
-
-/-- For nonnegative weights on a finite vertex set, no vertex is heavier than the bound on the
-weights of the components that an edge set leaves. -/
-theorem ComponentsWeighAtMost.weight_le [Finite V(G)] (h : G.ComponentsWeighAtMost w F a)
-    (hw : ∀ v ∈ V(G), 0 ≤ w v) {v : V} (hv : v ∈ V(G)) : w v ≤ a := by
-  rw [componentsWeighAtMost_iff_forall_isConnectedComponentOf] at h
-  have hv' : v ∈ V(G.deleteEdges F) := by rwa [vertexSet_deleteEdges]
-  let C := (G.deleteEdges F).connectedComponentOf v hv'
-  have hCV : V(C.val) ⊆ V(G) := by simpa using C.property.le.vertexSet_mono
-  calc w v = ∑ᶠ u ∈ ({v} : Set V), w u := (finsum_mem_singleton ..).symm
-    _ ≤ ∑ᶠ u ∈ V(C.val), w u := TauCeti.finsum_mem_le_finsum_mem_of_subset
-        (singleton_subset_iff.mpr (mem_vertexSet_connectedComponentOf_self hv'))
-        (((toFinite V(G)).subset hCV).inter_of_left _) fun u hu ↦ hw u (hCV hu.1)
-    _ ≤ a := h _ C.property
+    (by rwa [vertexSet_deleteEdges]) hle.vertexSet_mono (fun _ _ _ hxy ↦ hxy.mono hle) h
 
 /-! ### From vertices to edges -/
 
-/-- Deleting the vertices in `X` leaves a union of components of the graph obtained by deleting the
-edges at `X` that are not loops. -/
-private theorem deleteVerts_isClosedSubgraph_deleteEdges (G : Graph V E) (X : Set V) :
-    G.deleteVerts X ≤c G.deleteEdges (⋃ x ∈ X, G.incidenceSet x \ G.loopSet x) := by
-  refine .mk' ⟨by simp [sdiff_subset], fun e x y h ↦ ?_⟩ fun e x h hx ↦ ?_
-  · rw [deleteVerts_isLink] at h
-    rw [deleteEdges_isLink]
-    refine ⟨h.1, ?_⟩
-    simp only [mem_iUnion, not_exists]
-    intro z hz he
-    obtain rfl | rfl := he.1.eq_or_eq_of_isLink h.1
-    exacts [h.2.1 hz, h.2.2 hz]
-  · rw [vertexSet_deleteVerts] at hx
-    rw [deleteEdges_inc] at h
-    obtain ⟨⟨y, hxy⟩, he⟩ := h
-    refine ((deleteVerts_isLink ..).mpr ⟨hxy, hx.2, fun hy ↦ he ?_⟩).edge_mem
-    refine mem_biUnion hy ⟨hxy.inc_right, fun hloop ↦ hx.2 ?_⟩
-    rw [mem_loopSet] at hloop
-    obtain h | h := hxy.inc_left.eq_or_eq_of_isLink hloop <;> exact h ▸ hy
-
-/-- Delete the edges at `X` that are not loops. The remaining components have weight at most `a` if
-and only if the components of `G - X` do and every vertex of `G` in `X` has weight at most `a`. -/
-theorem componentsWeighAtMost_biUnion_incidenceSet_sdiff_loopSet_iff :
-    G.ComponentsWeighAtMost w (⋃ x ∈ X, G.incidenceSet x \ G.loopSet x) a ↔
-      G.FlapsWeighAtMost w X a ∧ ∀ x ∈ V(G) ∩ X, w x ≤ a := by
+/-- Suppose that every edge in `F` has an end in `X` and that `F` contains every edge at `X` that is
+not a loop. Then the components of `G - F` have weight at most `a` if and only if the components of
+`G - X` do and every vertex of `G` in `X` has weight at most `a`. -/
+theorem componentsWeighAtMost_iff_flapsWeighAtMost
+    (hFX : ∀ e ∈ F, ∀ x y, G.IsLink e x y → x ∈ X ∨ y ∈ X)
+    (hXF : ∀ x ∈ X, ∀ e, G.IsNonloopAt e x → e ∈ F) :
+    G.ComponentsWeighAtMost w F a ↔ G.FlapsWeighAtMost w X a ∧ ∀ x ∈ V(G) ∩ X, w x ≤ a := by
   rw [componentsWeighAtMost_iff_forall_isConnectedComponentOf,
     flapsWeighAtMost_iff_forall_isConnectedComponentOf]
-  have hX := G.deleteVerts_isClosedSubgraph_deleteEdges X
-  set F := ⋃ x ∈ X, G.incidenceSet x \ G.loopSet x
+  have hX := deleteVerts_isClosedSubgraph_deleteEdges hFX hXF
   -- A component containing a vertex of `X` consists of this vertex.
   have key {H : Graph V E} {x : V} (hH : H.IsConnectedComponentOf (G.deleteEdges F))
       (hx : x ∈ V(H)) (hxX : x ∈ X) : ∑ᶠ v ∈ V(H), w v = w x := by
-    rw [hH.vertexSet_eq_singleton hx fun e y h hne ↦ mem_biUnion hxX ⟨h.inc_left, fun hl ↦ ?_⟩,
-      finsum_mem_singleton]
-    rw [mem_loopSet] at hl
-    exact hne (h.inc_right.eq_or_eq_of_isLink hl |>.elim Eq.symm Eq.symm)
+    rw [hH.vertexSet_eq_singleton hx fun e he ↦ ?_, finsum_mem_singleton]
+    exact ((deleteEdges_inc ..).mp he.inc).2 (hXF x hxX e (he.mono deleteEdges_le))
   refine ⟨fun h ↦ ⟨fun H hH ↦ h H (hH.of_isClosedSubgraph hX), fun x ⟨hx, hxX⟩ ↦ ?_⟩,
     fun ⟨h, hxX⟩ H hH ↦ ?_⟩
   · have hx' : x ∈ V(G.deleteEdges F) := by rwa [vertexSet_deleteEdges]
@@ -224,10 +163,39 @@ theorem componentsWeighAtMost_biUnion_incidenceSet_sdiff_loopSet_iff :
     · obtain ⟨x, hx, hx'⟩ := not_disjoint_iff.mp hdis
       exact (key hH hx hx').trans_le (hxX x ⟨by simpa using hH.le.vertexSet_mono hx, hx'⟩)
 
+/-- Delete the edges at `X` that are not loops. The remaining components have weight at most `a` if
+and only if the components of `G - X` do and every vertex of `G` in `X` has weight at most `a`. -/
+theorem componentsWeighAtMost_biUnion_incidenceSet_sdiff_loopSet_iff :
+    G.ComponentsWeighAtMost w (⋃ x ∈ X, G.incidenceSet x \ G.loopSet x) a ↔
+      G.FlapsWeighAtMost w X a ∧ ∀ x ∈ V(G) ∩ X, w x ≤ a := by
+  refine componentsWeighAtMost_iff_flapsWeighAtMost (fun e he x y hxy ↦ ?_)
+    fun x hx e he ↦ mem_biUnion hx (isNonloopAt_iff_inc_not_isLoopAt.mp he)
+  obtain ⟨z, hz, hez⟩ := mem_iUnion₂.mp he
+  obtain rfl | rfl := hez.1.eq_or_eq_of_isLink hxy
+  exacts [.inl hz, .inr hz]
+
+/-- Deleting all edges leaves components of weight at most `a` if and only if every vertex has
+weight at most `a`. -/
+@[simp]
+theorem componentsWeighAtMost_edgeSet :
+    G.ComponentsWeighAtMost w E(G) a ↔ ∀ v ∈ V(G), w v ≤ a := by
+  simp [componentsWeighAtMost_iff_flapsWeighAtMost (G := G) (F := E(G)) (X := V(G))
+    (fun _ _ _ _ h ↦ .inl h.left_mem) fun _ _ _ h ↦ h.edge_mem]
+
+/-- For nonnegative weights, finitely many of them nonzero, no vertex is heavier than the bound on
+the weights of the components that an edge set leaves. -/
+theorem ComponentsWeighAtMost.weight_le (h : G.ComponentsWeighAtMost w F a)
+    (hfin : (V(G) ∩ Function.support w).Finite) (hw : ∀ v ∈ V(G), 0 ≤ w v) {v : V}
+    (hv : v ∈ V(G)) : w v ≤ a := by
+  have h' : G.ComponentsWeighAtMost w (E(G) ∩ F) a := by
+    rwa [componentsWeighAtMost_def, deleteEdges_inter_edgeSet]
+  exact componentsWeighAtMost_edgeSet.mp (h'.superset hfin hw inter_subset_left) v hv
+
 /-- **From vertex separators to edge separators.** Let `X` be a set of vertices of weight at most
 `a` such that every component of `G - X` has weight at most `a`. Then some set of edges leaves
-components of weight at most `a` and has at most as many members as the sum over `X` of the numbers
-of edges at a vertex that are not loops. -/
+components of weight at most `a`, and its `Set.ncard` is at most the sum over `X` of the numbers of
+edges at a vertex that are not loops. If `G` has finitely many edges, this is a bound on the number
+of edges in the set; in general the set may be infinite, and then its `Set.ncard` is `0`. -/
 theorem FlapsWeighAtMost.exists_componentsWeighAtMost (h : G.FlapsWeighAtMost w X a)
     (hwX : ∀ x ∈ V(G) ∩ X, w x ≤ a) :
     ∃ F ⊆ E(G), F.ncard ≤ ∑ᶠ x ∈ X, G.nonloopIncidenceCount x ∧ G.ComponentsWeighAtMost w F a :=
@@ -235,27 +203,42 @@ theorem FlapsWeighAtMost.exists_componentsWeighAtMost (h : G.FlapsWeighAtMost w 
     G.ncard_biUnion_incidenceSet_sdiff_loopSet_le X,
     componentsWeighAtMost_biUnion_incidenceSet_sdiff_loopSet_iff.mpr ⟨h, hwX⟩⟩
 
+/-- **From vertex separators to edge separators, for bounded degrees.** Let `X` be a finite set of
+vertices of weight at most `a`, each with at most `Δ` edges that are not loops, such that every
+component of `G - X` has weight at most `a`. Then some set of edges leaves components of weight at
+most `a`, and its `Set.ncard` is at most `Δ` times the number of vertices in `X`. As in
+`Graph.FlapsWeighAtMost.exists_componentsWeighAtMost`, this is a bound on the number of edges in the
+set if `G` has finitely many edges. -/
+theorem FlapsWeighAtMost.exists_componentsWeighAtMost_of_nonloopIncidenceCount_le
+    (h : G.FlapsWeighAtMost w X a) (hwX : ∀ x ∈ V(G) ∩ X, w x ≤ a) (hX : X.Finite) {Δ : ℕ}
+    (hΔ : ∀ x ∈ X, G.nonloopIncidenceCount x ≤ Δ) :
+    ∃ F ⊆ E(G), F.ncard ≤ Δ * X.ncard ∧ G.ComponentsWeighAtMost w F a := by
+  obtain ⟨F, hFE, hF, hFw⟩ := h.exists_componentsWeighAtMost hwX
+  refine ⟨F, hFE, hF.trans ?_, hFw⟩
+  rw [finsum_mem_eq_finite_toFinset_sum _ hX, ncard_eq_toFinset_card X hX, mul_comm, ← smul_eq_mul]
+  exact Finset.sum_le_card_nsmul _ _ _ fun x hx ↦ hΔ x (hX.mem_toFinset.mp hx)
+
 /-! ### From edges to vertices -/
 
-/-- **From edge separators to vertex separators.** For nonnegative weights on a finite vertex set,
-if every component of `G - F` has weight at most `a` and the set `X` contains an end of every edge
-of `F` that is not a loop, then every component of `G - X` has weight at most `a`. -/
-theorem ComponentsWeighAtMost.flapsWeighAtMost [Finite V(G)] (h : G.ComponentsWeighAtMost w F a)
-    (hw : ∀ v ∈ V(G), 0 ≤ w v) (hX : ∀ e ∈ F, ∀ x y, G.IsLink e x y → x ≠ y → x ∈ X ∨ y ∈ X) :
+/-- **From edge separators to vertex separators.** For nonnegative weights, finitely many of them
+nonzero, if every component of `G - F` has weight at most `a` and the set `X` contains an end of
+every edge of `F` that is not a loop, then every component of `G - X` has weight at most `a`. -/
+theorem ComponentsWeighAtMost.flapsWeighAtMost (h : G.ComponentsWeighAtMost w F a)
+    (hfin : (V(G) ∩ Function.support w).Finite) (hw : ∀ v ∈ V(G), 0 ≤ w v)
+    (hX : ∀ e ∈ F, ∀ x y, G.IsLink e x y → x ≠ y → x ∈ X ∨ y ∈ X) :
     G.FlapsWeighAtMost w X a := by
-  have : Finite V(G.deleteEdges F) := by rwa [vertexSet_deleteEdges]
   refine flapsWeighAtMost_def.mpr <| forall_connectedComponent_finsum_le_of_adj
     (G := G.deleteEdges F) (H := G.deleteVerts X) (by rwa [vertexSet_deleteEdges])
-    (by simp [sdiff_subset]) (fun x y hne ⟨e, he⟩ ↦ ⟨e, ?_⟩) h
+    (by rwa [vertexSet_deleteEdges]) (by simp [sdiff_subset]) (fun x y hne ⟨e, he⟩ ↦ ⟨e, ?_⟩) h
   rw [deleteVerts_isLink] at he
   rw [deleteEdges_isLink]
   exact ⟨he.1, fun heF ↦ (hX e heF x y he.1 hne).elim he.2.1 he.2.2⟩
 
-/-- For nonnegative weights on a finite vertex set, suppose that a finite set `F` of edges leaves
-components of weight at most `a`. Then some set of at most as many vertices contains an end of every
-edge of `F` and leaves components of weight at most `a`. -/
-theorem ComponentsWeighAtMost.exists_flapsWeighAtMost [Finite V(G)]
-    (h : G.ComponentsWeighAtMost w F a) (hw : ∀ v ∈ V(G), 0 ≤ w v) (hF : F.Finite) :
+/-- For nonnegative weights, finitely many of them nonzero, suppose that a finite set `F` of edges
+leaves components of weight at most `a`. Then some set of at most as many vertices contains an end
+of every edge of `F` and leaves components of weight at most `a`. -/
+theorem ComponentsWeighAtMost.exists_flapsWeighAtMost (h : G.ComponentsWeighAtMost w F a)
+    (hfin : (V(G) ∩ Function.support w).Finite) (hw : ∀ v ∈ V(G), 0 ≤ w v) (hF : F.Finite) :
     ∃ X ⊆ V(G), X.ncard ≤ F.ncard ∧ (∀ e ∈ F, ∀ x y, G.IsLink e x y → x ∈ X ∨ y ∈ X) ∧
       G.FlapsWeighAtMost w X a := by
   choose f y hf using fun e : E(G) ↦ G.exists_isLink_of_mem_edgeSet e.property
@@ -266,7 +249,7 @@ theorem ComponentsWeighAtMost.exists_flapsWeighAtMost [Finite V(G)]
     obtain h | h := (hf ⟨e, hxz.edge_mem⟩).inc_left.eq_or_eq_of_isLink hxz
     exacts [.inl (h ▸ hmem), .inr (h ▸ hmem)]
   refine ⟨_, image_subset_iff.mpr fun e _ ↦ (hf e).left_mem, ?_, hX,
-    h.flapsWeighAtMost hw fun e he x z hxz _ ↦ hX e he x z hxz⟩
+    h.flapsWeighAtMost hfin hw fun e he x z hxz _ ↦ hX e he x z hxz⟩
   calc (f '' (Subtype.val ⁻¹' F)).ncard ≤ (Subtype.val ⁻¹' F : Set E(G)).ncard :=
         ncard_image_le (hF.preimage Subtype.val_injective.injOn)
     _ = (Subtype.val '' (Subtype.val ⁻¹' F : Set E(G))).ncard :=
