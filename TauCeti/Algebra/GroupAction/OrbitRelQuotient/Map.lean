@@ -26,7 +26,8 @@ orbit, the induced map is an equivalence.
 * `MulActionHom.orbitRelQuotientMap` and `AddActionHom.orbitRelQuotientMap`: an equivariant map
   induces a map of orbit spaces, functorially. An injection induces an injection when the
   acting-group map is surjective; its image consists of the orbits meeting the image upstairs, so
-  a surjection induces a surjection.
+  a surjection induces a surjection. Its fibres are described by
+  `MulActionHom.orbitRelQuotientMap_eq_mk_iff`.
   Descent is natural along it (`MulActionHom.orbitRelQuotientLift_comp_orbitRelQuotientMap`).
 * `TauCeti.MulAction.orbitRelQuotientMapOfProd` and `TauCeti.AddAction.orbitRelQuotientMapOfProd`:
   a map `X × Y → Z` equivariant in the first variable, where the factor `Y` carries no action,
@@ -151,6 +152,22 @@ theorem orbitRelQuotientMap_injective (φ : X →ₑ[σ] Y) (hφ : Function.Inje
   obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
   obtain ⟨g, rfl⟩ := hσ g
   exact Quotient.sound (MulAction.orbitRel_apply.2 ⟨g, hφ (by rwa [map_smulₛₗ])⟩)
+
+/-- **The fibres of the induced map**: the orbits over the orbit of `y` are the orbits of the points
+over `y` itself, if the map of acting groups is surjective. -/
+@[to_additive /-- **The fibres of the induced map**: the orbits over the orbit of `y` are the orbits
+of the points over `y` itself, if the map of acting groups is surjective. -/]
+theorem orbitRelQuotientMap_eq_mk_iff (φ : X →ₑ[σ] Y) (hσ : Function.Surjective σ)
+    {q : MulAction.orbitRel.Quotient G X} {y : Y} :
+    φ.orbitRelQuotientMap q = Quotient.mk _ y ↔ ∃ x, φ x = y ∧ Quotient.mk _ x = q := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · induction q using Quotient.inductionOn with | h x => ?_
+    rw [orbitRelQuotientMap_mk] at h
+    obtain ⟨g', hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h.symm)
+    obtain ⟨g, rfl⟩ := hσ g'
+    exact ⟨g • x, (map_smulₛₗ φ g x).trans hg, MulAction.orbitRel.Quotient.quotient_smul_eq⟩
+  · rintro ⟨x, rfl, rfl⟩
+    exact orbitRelQuotientMap_mk φ x
 
 /-- The image of the induced map consists of the orbits meeting the image upstairs. -/
 @[to_additive /-- The image of the induced map consists of the orbits meeting the image

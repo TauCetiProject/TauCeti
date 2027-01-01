@@ -144,6 +144,38 @@ theorem tsum_coe_expNeg_mul_pow_div_factorial (r c : ℝ≥0) :
 
 end ENNReal
 
+namespace MeasureTheory.Measure
+
+open Set ENNReal in
+/-- For a finite measure `Λ` and `f ≥ 0`, the Poisson series
+`∑ₙ e^{-Λ(S)} / n! (∫ e^{-f} dΛ)ⁿ` is `e^{-∫ (1 - e^{-f}) dΛ}`. -/
+theorem tsum_expNeg_mul_lintegral_expNeg_pow {S : Type*} [MeasurableSpace S]
+    (Λ : Measure S) [IsFiniteMeasure Λ]
+    {f : S → ℝ≥0∞} (hf : Measurable f) :
+    ∑' n : ℕ, (ENNReal.expNeg (Λ univ) : ℝ≥0∞) / n.factorial *
+        (∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ) ^ n =
+      ENNReal.expNeg (∫⁻ s, 1 - (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ) := by
+  have hle (s : S) : (ENNReal.expNeg (f s) : ℝ≥0∞) ≤ 1 := by
+    exact_mod_cast ENNReal.expNeg_le_one (f s)
+  -- The total mass splits as `∫ (1 - e^{-f}) dΛ + ∫ e^{-f} dΛ`.
+  have hsplit : ∫⁻ s, 1 - (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ +
+      ∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ = Λ univ := by
+    rw [← lintegral_add_right _ (by fun_prop), ← lintegral_one]
+    exact lintegral_congr fun s ↦ tsub_add_cancel_of_le (hle s)
+  have hb : ∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ ≠ ∞ :=
+    ne_top_of_le_ne_top (measure_ne_top Λ univ) (hsplit ▸ le_add_self)
+  rw [← hsplit]
+  lift ∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ to NNReal using hb with b
+  have hone : ∑' n : ℕ, (ENNReal.expNeg b : ℝ≥0∞) * (b : ℝ≥0∞) ^ n / n.factorial = 1 := by
+    simpa using ENNReal.tsum_coe_expNeg_mul_pow_div_factorial b 1
+  rw [ENNReal.expNeg_add, ENNReal.coe_mul]
+  calc _ = ∑' n : ℕ, (ENNReal.expNeg (∫⁻ s, 1 - (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ) : ℝ≥0∞) *
+        ((ENNReal.expNeg b : ℝ≥0∞) * (b : ℝ≥0∞) ^ n / n.factorial) :=
+      tsum_congr fun n ↦ by simp only [div_eq_mul_inv]; ring
+    _ = _ := by rw [ENNReal.tsum_mul_left, hone, mul_one]
+
+end MeasureTheory.Measure
+
 namespace TauCeti.Probability
 
 /-- The factorial moments of a Poisson law as a weighted series: weighted by the Poisson masses,

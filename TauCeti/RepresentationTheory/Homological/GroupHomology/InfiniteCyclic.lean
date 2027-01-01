@@ -8,8 +8,10 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
 import TauCeti.RepresentationTheory.Homological.GroupHomology.FiniteCyclic
 import TauCeti.RepresentationTheory.OfMulAction
 
@@ -38,6 +40,10 @@ projective resolution `0 → k[G] → k[G]` of length one
   not, by `Representation.coinvariantsKer_eq_range_of_forall_mem_zpowers`;
 * `H₁(G, A) ≅ ker (ρ(g) - 𝟙)`, the invariants (`Rep.InfiniteCyclicGroup.groupHomologyIso₁`);
 * `Hₙ(G, A) = 0` for `n ≥ 2` (`Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two`).
+
+The vanishing applies to the restriction of any representation to an infinite cyclic subgroup.
+By `TauCeti.groupHomology.isZero_groupHomology_of_directed` it therefore extends to directed
+unions of infinite cyclic subgroups, for example the additive group of `ℚ`.
 
 The degree-one computation uses the resolution for the generator `g⁻¹`: under the
 identification `(A ⊗ k[G])_G ≅ A`, `⟦a ⊗ single h r⟧ ↦ r • ρ(h⁻¹) a`, the map induced by
@@ -69,6 +75,10 @@ by `-1`, the differential is `-2`, so `H₀ = ℤ / 2` and `H₁ = 0`.
 * `Rep.InfiniteCyclicGroup.injective_applyAsHom_sub`: `ρ(g) - 𝟙` is injective on `k[G]`.
 * `Rep.InfiniteCyclicGroup.shortExact_shortComplex`: the short complex is short exact.
 * `Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two`: `Hₙ(G, A) = 0` for `n ≥ 2`.
+* `TauCeti.isZero_groupHomology_res_zpowers`: vanishing above degree one on an infinite cyclic
+  subgroup with the restricted action.
+* `TauCeti.isZero_groupHomology_of_directed_zpowers`: the same vanishing for a directed union
+  of infinite cyclic subgroups.
 * `TauCeti.groupHomology.subsingleton_groupHomology_trivial_int_of_isCyclic_of_even`: combined
   with the finite cyclic case, `Hᵢ(G, ℤ) = 0` for every cyclic group `G` and positive even `i`.
 
@@ -203,6 +213,38 @@ def groupHomologyIso₁ (hg : ∀ x, x ∈ Subgroup.zpowers g) (hg' : ¬IsOfFinO
     ModuleCat.kernelIsoKer _
 
 end Rep.InfiniteCyclicGroup
+
+namespace TauCeti
+
+variable {k G : Type u} [CommRing k] [Group G] {A : Rep k G}
+
+open scoped IsMulCommutative in
+/-- An infinite cyclic subgroup has vanishing homology in degrees `n ≥ 2` with coefficients
+in the restriction of any representation `A` of the ambient group. -/
+theorem isZero_groupHomology_res_zpowers {g : G} (hg : ¬IsOfFinOrder g) {n : ℕ} (hn : 2 ≤ n) :
+    IsZero (groupHomology (Rep.res (Subgroup.zpowers g).subtype A) n) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two
+    (Rep.res (Subgroup.zpowers g).subtype A)
+    ((Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_mk_self_eq_top g))
+    (fun h ↦ hg ((Subgroup.zpowers g).subtype.isOfFinOrder h)) n
+
+/-- **Homology of a directed union of infinite cyclic subgroups.** If `G` is such a union,
+then `Hₙ(G, A) = 0` for every representation `A` and every `n ≥ 2`. An empty family forces
+`G` to be trivial. -/
+theorem isZero_groupHomology_of_directed_zpowers {ι : Type*} {g : ι → G}
+    (hg : ∀ i, ¬IsOfFinOrder (g i)) (hS : Directed (· ≤ ·) fun i ↦ Subgroup.zpowers (g i))
+    (hG : ⨆ i, Subgroup.zpowers (g i) = ⊤) {n : ℕ} (hn : 2 ≤ n) :
+    IsZero (groupHomology A n) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [iSup_of_empty] at hG
+    have : Subsingleton G := Subgroup.subsingleton_iff.1 (subsingleton_of_bot_eq_top hG)
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    exact isZero_groupHomology_succ_of_subsingleton A (m + 1)
+  · exact groupHomology.isZero_groupHomology_of_directed hS hG fun i ↦
+      isZero_groupHomology_res_zpowers (A := A) (hg i) hn
+
+end TauCeti
 
 /-- **The even-degree integral homology of a cyclic group vanishes**: for a cyclic group `G`, finite
 or infinite, `Hᵢ(G, ℤ) = 0` for every positive even `i`. In degree two this says that the Schur

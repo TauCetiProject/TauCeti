@@ -18,6 +18,7 @@ import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Monotone.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
+import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.Topology.Order.IsLUB
 import TauCeti.Topology.Order.SigmaCompact
 
@@ -70,6 +71,8 @@ products, and measure uniqueness assumes finiteness only of the first measure.
   sets of times of a dense set are.
 * `TauCeti.Cadlag.measure_ext_of_eval`: finite-dimensional laws at a dense set of times determine
   a finite law.
+* `TauCeti.Cadlag.measure_map_coe_injective`: a measure on path space, finite or not, is determined
+  by its image on the space of all functions of time.
 * `TauCeti.Cadlag.isPiSystem_eval`, `TauCeti.Cadlag.generateFrom_eval`: the separating π-system of
   finite-dimensional cylinders and its generation theorem.
 * `TauCeti.Cadlag.measurable_iff_eval`: a map into path space is measurable iff every evaluation is.
@@ -373,6 +376,16 @@ theorem measurableSpace_eq_iSup_comap_eval [PseudoEMetricSpace E] [SecondCountab
     (measurable_of_forall_measurable_eval
       (mΩ := ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) _)
       (f := id) (measurable_eval_iSup_of_dense hS)).comap_le
+
+/-- **The law of the values at all times determines a measure** on half-line càdlàg paths: two
+measures with the same image under `x ↦ (x t)_t` on the space of all functions `ℝ≥0 → E` are equal.
+The measures need not be finite, unlike in `TauCeti.Cadlag.measure_ext_of_eval`. -/
+theorem measure_map_coe_injective [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] :
+    Injective (Measure.map fun (x : Cadlag E) t ↦ x t) := by
+  refine Measure.map_injective_of_comap ((measurableSpace_eq_iSup_comap_eval dense_univ).trans ?_)
+  simpa only [mem_univ, iSup_pos] using
+    (MeasurableSpace.comap_process_pi fun t (x : Cadlag E) ↦ x t).symm
 
 /-- A map into path space is measurable exactly when its evaluations at the times of a dense set
 are. -/

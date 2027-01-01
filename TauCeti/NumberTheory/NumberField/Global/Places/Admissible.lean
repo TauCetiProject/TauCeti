@@ -8,6 +8,9 @@ module
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 public import TauCeti.NumberTheory.NumberField.Global.Places.LocalDegree
+import Mathlib.Algebra.AlgebraicCard
+import TauCeti.FieldTheory.Galois.CountableTower
+import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
 # Admissible sets of places
@@ -15,10 +18,15 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.LocalDegree
 For a fixed extension of number fields, every finite set of places of the base field
 extends to an admissible set. The extension need not be Galois.
 
-To construct a cofinal sequence of pairs of extensions and admissible sets, choose a
-cofinal tower of fields and enumerate the places of the base field. At each level,
-adjoin the next place to the previous set and enlarge the result to an admissible set
-for the new extension.
+For any Galois extension of a number field,
+`TauCeti.GlobalNumberFields.Place.exists_monotone_cofinal_isAdmissible` gives a cofinal
+sequence of finite Galois subextensions paired with admissible finite sets of places.
+Taking running unions preserves admissibility at each level by `IsAdmissible.mono`.
+
+## References
+
+* R. Kottwitz, *B(G) for all local and global fields*, §10.
+* The countability argument follows `FiniteGaloisIntermediateField.exists_orderHom_iSup_eq_top`.
 -/
 
 public section
@@ -84,5 +92,30 @@ theorem exists_isAdmissible_superset (S : Finset (Place K)) :
     let d := Set.rangeFactorization D w
     exact ⟨Set.rangeSplitting D d, h.mem_toFinset.mpr (Or.inr (Or.inr ⟨d, rfl⟩)),
       Set.apply_rangeSplitting D d⟩
+
+variable (K) in
+/-- In a Galois extension of a number field, there are increasing sequences of finite
+Galois subextensions and admissible sets of places. Every finite intermediate field
+and every finite set of base places are contained simultaneously at some level. -/
+theorem exists_monotone_cofinal_isAdmissible (Ω : Type*) [Field Ω] [Algebra K Ω]
+    [IsGalois K Ω] :
+    ∃ (E : ℕ →o FiniteGaloisIntermediateField K Ω) (S : ℕ →o Finset (Place K)),
+      (∀ n, letI := NumberField.of_module_finite K (E n); IsAdmissible (E n) (S n)) ∧
+      ∀ F : IntermediateField K Ω, FiniteDimensional K F → ∀ T : Finset (Place K),
+        ∃ n, F ≤ (E n).toIntermediateField ∧ T ⊆ S n := by
+  classical
+  have : Countable Ω := Set.countable_univ_iff.mp <|
+    (Algebraic.countable K Ω).mono fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x
+  obtain ⟨E, _, hE⟩ :=
+    TauCeti.FiniteGaloisIntermediateField.exists_monotone_cofinal_of_countable K Ω
+  obtain ⟨A, hA⟩ := exists_surjective_nat (Finset (Place K))
+  have (n : ℕ) : NumberField (E n) := NumberField.of_module_finite K (E n)
+  choose B hB h using fun n ↦ exists_isAdmissible_superset (E n) (A n)
+  refine ⟨E, partialSups B, fun n ↦ (h n).mono (le_partialSups B n), ?_⟩
+  intro F hF T
+  obtain ⟨i, hi⟩ := hE F hF
+  obtain ⟨j, rfl⟩ := hA T
+  exact ⟨max i j, hi.trans ((FiniteGaloisIntermediateField.le_iff _ _).mp
+    (E.monotone (le_max_left i j))), (hB j).trans (le_partialSups_of_le B (le_max_right i j))⟩
 
 end TauCeti.GlobalNumberFields.Place

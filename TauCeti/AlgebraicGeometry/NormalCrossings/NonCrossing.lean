@@ -147,9 +147,8 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
 theorem IsTransverse.dense_preimage_branchToDivisor_nonCrossingOpen {C : X.SNCData}
     (hC : C.IsTransverse) :
     Dense (C.branchToDivisor ⁻¹ᵁ C.nonCrossingOpen : Set C.branches) := by
-  refine (sigmaOpenCover fun i : C.ι ↦ (C.comp i).subscheme).dense_of_forall_dense_subset
-    (s := fun _ ↦ genericPoints _) (fun _ ↦ dense_iff_closure_eq.mpr genericPoints.closure) ?_
-  intro i η hη
+  refine (sigmaOpenCover fun i : C.ι ↦ (C.comp i).subscheme).dense_of_forall_dense_preimage fun i ↦
+    (dense_iff_closure_eq.mpr genericPoints.closure).mono fun η hη ↦ ?_
   exact mem_nonCrossingOpen_of_isMax_comp hC i fun y hy ↦
     (TauCeti.mem_genericPoints_iff.mp hη y hy).le
 

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.External.Product
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 public import TauCeti.RepresentationTheory.Tensor.External
+import TauCeti.RepresentationTheory.CharacterTable.External.Basic
 import TauCeti.RepresentationTheory.Induction.Character
 import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 
@@ -128,14 +129,13 @@ end ClassFunction
 
 section Character
 
-universe u
-
-variable {k : Type u} [Field k] {m n : ℕ} {V W : Type u} [AddCommGroup V] [Module k V]
-  [FiniteDimensional k V] [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+variable {k V W : Type*} [CommRing k] {m n : ℕ}
+  [AddCommGroup V] [Module k V] [Module.Free k V]
+  [AddCommGroup W] [Module k W] [Module.Free k W]
 
 /-- **The character of a block-induced representation is the induction product of the
-characters**: inducing the external tensor product `ρ ⊠ σ` along the block embedding
-`Equiv.Perm.finSumPermHom m n` gives the class function `χ_ρ ∘ χ_σ`. -/
+characters**: for representations on free modules of any rank over a commutative ring,
+inducing `ρ ⊠ σ` along `Equiv.Perm.finSumPermHom m n` gives the class function `χ_ρ ∘ χ_σ`. -/
 @[simp]
 theorem ofCharacter_ind_finSumPermHom_externalTensor (ρ : Representation k (Perm (Fin m)) V)
     (σ : Representation k (Perm (Fin n)) W) :
@@ -148,12 +148,7 @@ theorem ofCharacter_ind_finSumPermHom_externalTensor (ρ : Representation k (Per
     MulEquiv.ext fun p => Subtype.ext (by
       rw [MonoidHom.ofInjective_apply, Perm.coe_finSumPermEquivRange, Perm.finSumPermHom_apply])
   rw [ofCharacter_ind_of_injective (Perm.finSumPermHom_injective m n), he,
-    ClassFunction.inductionProduct_def]
-  congr 2
-  refine Subtype.ext (funext fun p => ?_)
-  rw [ClassFunction.ofCharacter_apply, Representation.char_externalTensor,
-    ClassFunction.externalProduct_apply, ClassFunction.ofCharacter_apply,
-    ClassFunction.ofCharacter_apply]
+    ClassFunction.inductionProduct_def, ClassFunction.ofCharacter_externalTensor]
 
 end Character
 

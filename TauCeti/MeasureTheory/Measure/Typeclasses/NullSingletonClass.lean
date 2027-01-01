@@ -22,7 +22,9 @@ measure with null singletons, and that an almost everywhere measurable map with 
 into a space with measurable singletons, in particular an injective one, preserves null
 singletons, and proves that removing
 countably many inputs changes the image of an arbitrary map only on a null set. Dually, a map
-injective on a set meets a countable set at a null set of points of that set.
+injective on a set meets a countable set at a null set of points of that set. For a measure with
+null singletons, almost every point differs from a given element of the type with a top element
+added (`MeasureTheory.Measure.ae_coe_ne`).
 
 On a metric space any bounded set of diameter zero is a subsingleton and therefore has zero
 restricted measure (`MeasureTheory.Measure.restrict_eq_zero_of_diam_eq_zero`).
@@ -94,6 +96,14 @@ theorem NoAtoms.nullSingletonClass [MeasurableSingletonClass α] {μ : Measure �
     NullSingletonClass μ :=
   ⟨fun _ ↦ nonpos_iff_eq_zero.1 <| not_lt.1 fun hx ↦
     NoAtoms.not_isAtom _ (Measure.isAtom_singleton_iff.2 hx)⟩
+
+/-- For a measure with null singletons, almost every point differs from a given element `u` of the
+type with a top element added, which may be `⊤`. -/
+theorem Measure.ae_coe_ne (μ : Measure α) [NullSingletonClass μ] (u : WithTop α) :
+    ∀ᵐ x : α ∂μ, (x : WithTop α) ≠ u := by
+  cases u with
+  | top => exact .of_forall fun _ ↦ WithTop.coe_ne_top
+  | coe a => exact (μ.ae_ne a).mono fun _ hx ↦ WithTop.coe_injective.ne hx
 
 /-- Null singletons pass to every measure absolutely continuous with respect to a measure with null
 singletons. -/

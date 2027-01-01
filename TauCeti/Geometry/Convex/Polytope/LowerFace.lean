@@ -48,7 +48,13 @@ affinely independent.
 * `Set.isLowerFace_inter_convexHull_iff`: when a simplex contains finitely many points of `A`, the
   lower faces of the points of `A` in a face of the simplex are the lower faces of the points of `A`
   in the simplex that lie in the face.
+* `Set.isLowerFace_sum_mul_sq`: if no point of `A` lies strictly between the hyperplanes
+  `f a = l a` and `f a = u a`, and the points of `A` in all the slabs `l a ≤ f a ≤ u a` form a
+  finite set `s`, then `s` is a lower face for the heights `∑ a, w a * f a ^ 2` with positive
+  weights `w a`.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
+* `Set.isLowerFace_image_iff`: the lower faces of the image under an affine map with an affine left
+  inverse are the images of the lower faces.
 * `Set.Finite.exists_isLowerFace_mem_convexHull`: the convex hulls of the lower faces of a finite
   set cover its convex hull, for any heights.
 * `Set.Finite.exists_pos_forall_isLowerFace_subset`: if some lower faces cover the convex hull of
@@ -129,6 +135,21 @@ theorem IsLowerFace.image {F : Type*} [AddCommGroup F] [Module 𝕜 F] [Decidabl
   · rintro _ ⟨x, hx, rfl⟩ hxs
     simpa [hr hx] using hlt x hx fun h => hxs (Finset.mem_image_of_mem f h)
 
+/-- The lower faces of the image of `A` under an affine map with an affine left inverse on `A` are
+the images of the lower faces of `A`, for the heights pulled back to `A`. -/
+theorem isLowerFace_image_iff {F : Type*} [AddCommGroup F] [Module 𝕜 F] [DecidableEq F]
+    (A : Set E) {f : E →ᵃ[𝕜] F} {r : F →ᵃ[𝕜] E} (hr : LeftInvOn r f A) {ω : F → 𝕜} {t : Finset F} :
+    (f '' A).IsLowerFace ω t ↔ ∃ s : Finset E, A.IsLowerFace (ω ∘ f) s ∧ s.image f = t := by
+  constructor
+  · classical
+    intro ht
+    refine ⟨t.image r, hr.image_image ▸ ht.image hr.rightInvOn_image, Finset.coe_injective ?_⟩
+    simpa only [Finset.coe_image] using hr.rightInvOn_image.image_image' ht.subset
+  · rintro ⟨s, hs, rfl⟩
+    refine (EqOn.isLowerFace_iff ?_).1 (hs.image hr)
+    rintro _ ⟨x, hx, rfl⟩
+    simp [hr hx]
+
 /-- Heights `ω` are generic on `A` when they agree with an affine function on no affinely dependent
 finite subset of `A`. -/
 def IsGenericHeight (A : Set E) (ω : E → 𝕜) : Prop :=
@@ -160,6 +181,36 @@ theorem IsGenericHeight.affineIndependent (h : A.IsGenericHeight ω) (hs : A.IsL
   h s hs.subset (hs.2.imp fun _ hg => hg.1)
 
 end Ring
+
+/-- **Slabs cut out lower faces.** Let `f a` be finitely many affine functions such that no point of
+`A` lies strictly between the hyperplanes `f a = l a` and `f a = u a`, where `l a ≤ u a`. If the
+points of `A` in all the slabs `l a ≤ f a ≤ u a` form a finite set `s`, then `s` is a lower face of
+`A` for the heights `∑ a, w a * f a ^ 2` with positive weights `w a`, which do not depend on `l` and
+`u`. -/
+theorem isLowerFace_sum_mul_sq {𝕜 E ι : Type*} [CommRing 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [Fintype ι] {A : Set E} {s : Finset E}
+    {f : ι → E →ᵃ[𝕜] 𝕜} {w l u : ι → 𝕜} (hw : ∀ a, 0 < w a) (hlu : ∀ a, l a ≤ u a) (hsA : ↑s ⊆ A)
+    (hA : ∀ x ∈ A, ∀ a, f a x ≤ l a ∨ u a ≤ f a x)
+    (hs : ∀ x ∈ A, x ∈ s ↔ ∀ a, f a x ∈ Icc (l a) (u a)) :
+    A.IsLowerFace (fun x => ∑ a, w a * f a x ^ 2) s := by
+  -- The parabola `t ^ 2` is at least its secant `(l a + u a) * t - l a * u a` at the values `t` of
+  -- `f a` on `A`, with equality on the slab.
+  have hsec (x : E) (hx : x ∈ A) (a : ι) : 0 ≤ (f a x - l a) * (f a x - u a) :=
+    (sub_mul_sub_nonneg_iff _ (hlu a)).2 (hA x hx a)
+  have hmul (x : E) (hx : x ∈ A) (a : ι) : 0 ≤ w a * ((f a x - l a) * (f a x - u a)) :=
+    mul_nonneg (hw a).le (hsec x hx a)
+  refine isLowerFace_iff_le.2 ⟨hsA,
+    ∑ a, w a • ((l a + u a) • f a - AffineMap.const 𝕜 E (l a * u a)), fun x hx => ?_⟩
+  have hg : ∑ a, w a * f a x ^ 2 - (∑ a, w a • ((l a + u a) • f a -
+      AffineMap.const 𝕜 E (l a * u a))) x = ∑ a, w a * ((f a x - l a) * (f a x - u a)) := by
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply,
+      Pi.smul_apply, AffineMap.const_apply, smul_eq_mul, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun a _ => by ring
+  refine ⟨sub_nonneg.1 (hg ▸ Finset.sum_nonneg fun a _ => hmul x hx a), ?_⟩
+  rw [eq_comm, ← sub_eq_zero, hg, Finset.sum_eq_zero_iff_of_nonneg fun a _ => hmul x hx a, hs x hx]
+  simp only [Finset.mem_univ, true_imp_iff, mul_eq_zero_iff_left (hw _).ne']
+  exact forall_congr' fun a =>
+    (hsec x hx a).ge_iff_eq'.symm.trans (sub_mul_sub_nonpos_iff _ (hlu a))
 
 section Field
 

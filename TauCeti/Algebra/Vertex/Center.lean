@@ -17,9 +17,11 @@ The center consists of states killed by all nonnegative products. Its multiplica
 negative-one product and translation is a derivation. The vertex algebra is a module over its
 center, a central state acting by its negative-one mode, and this action has values in the center
 of the algebra of the endomorphisms commuting with it
-(`TauCeti.FormalVertexAxioms.centerEndHom`). The finite-sum proofs follow the
-commutative vertex algebra arguments in Fedor K. Popov and Leonardo Rastelli's Lean_VOA,
-`VOA/Core/Commutativity.lean`, revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
+(`TauCeti.FormalVertexAxioms.centerEndHom`). As an action by `R`-linear endomorphisms
+(`TauCeti.FormalVertexAxioms.centerToEnd`) it is faithful and commutes with all modes. The
+finite-sum proofs follow the commutative vertex algebra arguments in Fedor K. Popov and Leonardo
+Rastelli's Lean_VOA, `VOA/Core/Commutativity.lean`, revision
+faedf8eb9e3fe275d3ac09e645aac694e496e965.
 The native statements retain the arbitrary commutative scalar ring and use unique divisibility
 only for the state-level Borcherds and skew identities. No CFT positivity is required.
 -/
@@ -110,8 +112,9 @@ instance : Mul A.center where
 instance : One A.center where
   one := ⟨A.vacuum, A.vacuum_mem_center⟩
 
-/-- Center multiplication has the expected underlying state. -/
-@[simp]
+/-- Center multiplication has the expected underlying state. The `simp` normal form of the product
+uses the action of the center instead, see
+`TauCeti.FormalVertexAxioms.coe_center_mul_eq_centerToEnd_apply`. -/
 theorem coe_center_mul (u v : A.center) :
     ((u * v : A.center) : V) = ((A.field u)[[-1]]) v :=
   (rfl)
@@ -128,20 +131,20 @@ instance : CommRing A.center where
   __ := (inferInstance : Mul A.center)
   __ := (inferInstance : One A.center)
   mul_assoc u v w := Subtype.ext (A.ncoeff_neg_one_field_apply_assoc u v w.property)
-  one_mul v := Subtype.ext (by simp)
-  mul_one v := Subtype.ext (by simp)
+  one_mul v := Subtype.ext (by simp [coe_center_mul])
+  mul_one v := Subtype.ext (by simp [coe_center_mul])
   mul_comm u v := Subtype.ext (A.ncoeff_neg_one_field_apply_comm u.property)
-  left_distrib u v w := Subtype.ext (by simp)
-  right_distrib u v w := Subtype.ext (by simp)
-  zero_mul v := Subtype.ext (by simp)
-  mul_zero v := Subtype.ext (by simp)
+  left_distrib u v w := Subtype.ext (by simp [coe_center_mul])
+  right_distrib u v w := Subtype.ext (by simp [coe_center_mul])
+  zero_mul v := Subtype.ext (by simp [coe_center_mul])
+  mul_zero v := Subtype.ext (by simp [coe_center_mul])
   npow := npowRec
 
 /-- The center is an algebra over the original scalar ring. -/
 instance : Algebra R A.center :=
   Algebra.ofModule
-    (fun r u v ↦ Subtype.ext (by simp))
-    (fun r u v ↦ Subtype.ext (by simp))
+    (fun r u v ↦ Subtype.ext (by simp [coe_center_mul]))
+    (fun r u v ↦ Subtype.ext (by simp [coe_center_mul]))
 
 /-- Scalar multiplication of the vacuum is the scalar embedding into the center. -/
 @[simp]
@@ -220,6 +223,41 @@ theorem centerEndHom_mem_torsionOf_vacuum_iff {z : A.center} :
         Ideal.torsionOf (Module.End A.center V) V A.vacuum ↔ z = 0 := by
   have h := A.centerEndHom_sub_mem_torsionOf_vacuum_iff (z := z) (φ := 0)
   rwa [sub_zero, LinearMap.zero_apply, eq_comm, ZeroMemClass.coe_eq_zero] at h
+
+/-- **The center acts on the states**: the homomorphism from the commutative algebra of central
+states to the endomorphisms of `V` which sends `u` to the operator `v ↦ u₍₋₁₎ v`. -/
+def centerToEnd : A.center →ₐ[R] Module.End R V :=
+  Algebra.lsmul R R V
+
+/-- The endomorphism attached to a central state is its action in the module structure over the
+center. -/
+theorem centerToEnd_apply_eq_smul (u : A.center) (v : V) : A.centerToEnd u v = u • v :=
+  (rfl)
+
+/-- A central state `u` acts by `v ↦ u₍₋₁₎ v`. -/
+theorem centerToEnd_apply (u : A.center) : A.centerToEnd u = (A.field u)[[-1]] :=
+  LinearMap.ext fun v ↦ by rw [centerToEnd_apply_eq_smul, center_smul_def]
+
+/-- The action of the center on central states is the multiplication of the center. -/
+@[simp]
+theorem coe_center_mul_eq_centerToEnd_apply (u v : A.center) :
+    ((u * v : A.center) : V) = A.centerToEnd u v := by
+  rw [coe_center_mul, centerToEnd_apply]
+
+/-- A central state is recovered from its action on the vacuum. -/
+@[simp]
+theorem centerToEnd_apply_vacuum (u : A.center) : A.centerToEnd u A.vacuum = u := by
+  rw [centerToEnd_apply, A.ncoeff_neg_one_field_apply_vacuum]
+
+/-- The center acts faithfully. -/
+theorem centerToEnd_injective : Function.Injective A.centerToEnd := fun u v h ↦ Subtype.ext <| by
+  rw [← A.centerToEnd_apply_vacuum u, h, A.centerToEnd_apply_vacuum]
+
+/-- The action of a central state commutes with every mode. -/
+theorem commute_ncoeff_field_centerToEnd (a : V) (n : ℤ) (u : A.center) :
+    Commute ((A.field a)[[n]]) (A.centerToEnd u) := by
+  rw [centerToEnd_apply, commute_iff_lie_eq]
+  exact A.lie_ncoeff_field_eq_zero_of_mem_center u.property a n (-1)
 
 /-- The canonical derivation on the commutative center algebra is translation. -/
 def centerDerivation : Derivation R A.center A.center where

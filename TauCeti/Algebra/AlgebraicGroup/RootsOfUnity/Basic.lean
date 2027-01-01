@@ -31,6 +31,8 @@ coordinate ring `R[X]/(X^n - 1)` is separate quotient-polynomial infrastructure
   `n`-torsion.
 * `TauCeti.RootsOfUnityGroup.single_generator_pow_eq_one`: the standard group-algebra generator
   is an `n`th root of unity.
+* `TauCeti.RootsOfUnityGroup.orderOf_toHomUnits_generator`: over a nontrivial ring, that
+  generator is a unit of order exactly `n`.
 * `TauCeti.RootsOfUnityGroup.characterMulEquivRootsOfUnity`: the multiplicative equivalence from
   characters `Multiplicative (ZMod n) →* Aˣ` to `rootsOfUnity n A`, given by the value on the
   standard generator.
@@ -82,6 +84,13 @@ theorem single_generator_pow_eq_one {R : Type*} [Semiring R] (n : ℕ) :
     MonoidAlgebra.single (generator n) (1 : R) ^ n = 1 := by
   rw [MonoidAlgebra.single_pow, one_pow, generator_pow_eq_one, MonoidAlgebra.one_def]
 
+/-- The generator of the group algebra of `ℤ/n` over a nontrivial ring is a unit of order `n`. -/
+@[simp]
+theorem orderOf_toHomUnits_generator {R : Type*} [Semiring R] [Nontrivial R] (n : ℕ) :
+    orderOf ((MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (generator n)) = n := by
+  rw [← orderOf_units, MonoidHom.coe_toHomUnits, orderOf_injective _ MonoidAlgebra.of_injective,
+    orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
+
 section Characters
 
 variable {A : Type v} [CommMonoid A]
@@ -98,16 +107,21 @@ noncomputable def characterMulEquivRootsOfUnity (n : ℕ) :
       (MulEquiv.subgroupCongr (by rw [hcard]))).trans
     (rootsOfUnityUnitsMulEquiv A n)
 
-/-- A character of `ℤ/n` corresponds to its value on the standard generator. -/
+/-- A character of `ℤ/n` corresponds to its value on the standard generator, as units. -/
 @[simp]
+lemma coe_characterMulEquivRootsOfUnity (n : ℕ) (χ : Multiplicative (ZMod n) →* Aˣ) :
+    (characterMulEquivRootsOfUnity (A := A) n χ : Aˣ) = χ (generator n) := by
+  -- once unfolded, the statement is `rfl` on values: each composed equivalence acts on the
+  -- underlying unit by projection
+  unfold characterMulEquivRootsOfUnity
+  exact Units.ext rfl
+
+/-- A character of `ℤ/n` corresponds to its value on the standard generator. -/
 lemma characterMulEquivRootsOfUnity_apply (n : ℕ)
     (χ : Multiplicative (ZMod n) →* Aˣ) :
     ((characterMulEquivRootsOfUnity (A := A) n χ : Aˣ) : A) =
       (χ (generator n) : A) := by
-  -- once unfolded, the statement is `rfl`: each composed equivalence acts on the underlying unit
-  -- by projection
-  unfold characterMulEquivRootsOfUnity
-  rfl
+  rw [coe_characterMulEquivRootsOfUnity]
 
 /-- The character of `ℤ/n` corresponding to an `n`th root of unity `ζ` takes the standard
 generator to `ζ`. -/
@@ -151,6 +165,15 @@ lemma pointsMulEquiv_apply (n : ℕ)
   rw [pointsMulEquiv, MulEquiv.trans_apply, DiagonalizableGroup.pointsMulEquiv_apply,
     characterMulEquivRootsOfUnity_apply]
   exact DiagonalizableGroup.charOfPoint_apply_coe f.ofConv (generator n)
+
+/-- The point of `μ_n` corresponding to the root of unity given by a character of `ℤ/n` is the point
+of `D(ℤ/n)` corresponding to that character. -/
+@[simp]
+lemma pointsMulEquiv_symm_characterMulEquivRootsOfUnity (n : ℕ)
+    (χ : Multiplicative (ZMod n) →* Aˣ) :
+    (pointsMulEquiv (R := R) (A := A) n).symm (characterMulEquivRootsOfUnity n χ) =
+      (DiagonalizableGroup.pointsMulEquiv (R := R)).symm χ := by
+  rw [pointsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_apply_apply]
 
 /-- The value of a power of a point on the standard generator is the power of its value. -/
 lemma ofConv_pow_apply_single_generator (n : ℕ)

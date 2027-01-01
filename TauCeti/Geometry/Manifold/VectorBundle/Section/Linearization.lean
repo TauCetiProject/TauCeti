@@ -13,6 +13,7 @@ public import Mathlib.Topology.VectorBundle.FiniteDimensional
 
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # Linearization of a section at a zero
@@ -28,6 +29,11 @@ structure `𝓘(𝕜, X)`, for which `mvfderiv_eq_fderiv` recovers the Fréchet 
 coordinate-change formula shows that Fredholmness, the index, and regularity (surjectivity) at
 zeros can be checked in any bundle trivialization, and the chain rule
 `sectionLinearization_comp` passes between a manifold source and its source charts.
+
+For the bundle of a `VectorBundleCore` the preferred trivialization at a point reads the fiber
+there as the model fiber, so at every point, a zero or not, the linearization is the derivative of
+the fiber coordinates in that trivialization
+(`VectorBundleCore.sectionLinearization_eq_mvfderiv_localTriv`).
 
 The linearization of a pulled-back section is the linearization of the original section along
 the pulling-back map (`TauCeti.sectionLinearization_pullback`). In particular, restricting a
@@ -334,6 +340,19 @@ theorem sectionLinearization_trivial (b : M → B) (f : M → F) (x : M) :
   rw [sectionLinearization_def]
   simp only [Bundle.Trivial.fiberBundle_trivializationAt', Bundle.Trivial.trivialization_apply,
     Bundle.Trivial.symmL_trivialization, ContinuousLinearMap.id_comp]
+
+/-- In the bundle of a vector bundle core, the linearization of a section along any map, at any
+point, is the derivative of the fiber coordinates in the core trivialization preferred at the image
+of the point. Neither a zero of the section nor differentiability is needed, because this
+trivialization is the identity on the fiber there. -/
+theorem _root_.VectorBundleCore.sectionLinearization_eq_mvfderiv_localTriv {κ : Type*}
+    (Z : VectorBundleCore 𝕜 B F κ) (b : M → B) (s : ∀ y, Z.Fiber (b y)) (x : M) :
+    sectionLinearization (F := F) IM b s x =
+      mvfderiv IM (fun y ↦ (Z.localTriv (Z.indexAt (b x)) ⟨b y, s y⟩).2) x := by
+  rw [sectionLinearization_def, Z.trivializationAt_symmL (mem_baseSet_trivializationAt _ _ _),
+    Z.coordChange_self_eq_id (Z.mem_baseSet_at (b x)), Z.trivializationAt, ← Z.localTrivAt_def]
+  -- The fiber at `b x` is by definition the model fiber.
+  exact ContinuousLinearMap.id_comp _
 
 variable {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN]
   [TopologicalSpace HN] {IN : ModelWithCorners 𝕜 EN HN}

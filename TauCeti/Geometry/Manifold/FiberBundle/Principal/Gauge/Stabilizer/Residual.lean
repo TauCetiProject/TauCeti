@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel.LieAlgebra
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
-import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 
 /-!
 # The Lie algebra of the residual stabilizer of a connection: `H⁰_A(𝔨_ss, P)`
@@ -137,12 +137,7 @@ theorem mem_adCenterClosedForms_zero_iff_isLocallyConstant {ξ : adTensorialForm
       IsLocallyConstant fun x ↦
         (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
   set φ := (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)
-  -- `φ` is locally constant exactly when `dφ = 0`.
-  have hd : mextDerivₗ (IB.prod IG) 0 φ = 0 ↔ IsLocallyConstant fun x ↦ φ.val x 0 := by
-    rw [← Subtype.coe_inj, mextDerivₗ_apply, ZeroMemClass.coe_zero]
-    conv_lhs => rw [SmoothForm.eq_ofFunction φ, SmoothForm.coe_ofFunction]
-    exact mextDeriv_ofFunction_eq_zero_iff (φ.contMDiff_apply_zero.mdifferentiable (by simp))
-  rw [mem_adCenterClosedForms, hd, and_iff_right_iff_imp]
+  rw [mem_adCenterClosedForms, mextDerivₗ_zero_eq_zero_iff (IB.prod IG) φ, and_iff_right_iff_imp]
   -- A locally constant section takes central values.
   refine fun hc ↦ adCenterProjection_eq_self_iff.2 fun x v ↦ ?_
   rw [Subsingleton.elim v 0]
