@@ -90,6 +90,8 @@ their `L¹` distance.
   of a constant and an indicator with a mean-zero function gives a scaled set integral.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
   `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
+* `MeasureTheory.integral_measureReal_inv_smul_indicator_one`: for null-measurable `s` with
+  `0 < μ s < ∞`, the normalised indicator `(μ.real s)⁻¹ • 1_s` has integral one.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
   then `∫ h φ = ∫_B (φ - c) h` for every constant `c`.
 * `TauCeti.setIntegral_le_setIntegral_add_setIntegral`: if nonnegative `f` and `g` agree off a
@@ -572,6 +574,13 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
   exact hpos.ne' h0
 
 namespace MeasureTheory
+
+/-- The normalised indicator `(μ.real s)⁻¹ • s.indicator 1` of a null-measurable set `s` with
+`0 < μ s < ∞` has integral one. -/
+theorem integral_measureReal_inv_smul_indicator_one {α 𝕜 : Type*} [MeasurableSpace α] [RCLike 𝕜]
+    {μ : Measure α} {s : Set α} (hs : NullMeasurableSet s μ) (hs₀ : μ s ≠ 0) (hs₁ : μ s ≠ ∞) :
+    ∫ x, ((μ.real s)⁻¹ • s.indicator (1 : α → 𝕜)) x ∂μ = 1 := by
+  simp [integral_smul, integral_indicator₀ hs, (measureReal_ne_zero_iff hs₁).2 hs₀]
 
 /-- Pairing a scaled difference of a constant and an indicator with an integrable function
 of integral zero gives the negative of its set integral divided by the same denominator. -/
