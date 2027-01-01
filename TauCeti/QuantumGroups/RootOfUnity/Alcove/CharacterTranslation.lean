@@ -9,10 +9,12 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.CharacterProjection
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.LinkageClass
 public import TauCeti.QuantumGroups.RootOfUnity.TranslationLattice
 import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.KostantPartition.WeylCharacter
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.BaseChange
 import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.LinkageClass
 import TauCeti.QuantumGroups.RootOfUnity.Alcove.Translation
 import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.BaseChange
+import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.WeightBound
 
 /-!
 # Translation of a Weyl character off a wall
@@ -35,11 +37,14 @@ pairing. It is positive semidefinite, and it vanishes at the weights orthogonal 
 it can be degenerate. The root datum need not be irreducible. The formula is an identity in `ℤ[M]`,
 and the weights `x`, `μ` and `s ⬝ x` in it need not be dominant.
 
-An example of such an `f` is the sum of the `e^y` over the Weyl orbit of `x - μ`. The character of
-the Weyl module whose highest weight is conjugate to `x - μ` is another one, since its weights lie
-in the convex hull of this orbit. For this `f` and for dominant `μ`, `χ(μ)` is the character of the
-Weyl module of `μ`, and the formula describes the translation of this module to the linkage class of
-`x`. That example is not proved here, and there are no modules in this file.
+There are two examples of such an `f`. One is the sum of the `e^y` over the Weyl orbit of `x - μ`.
+The other one is the Weyl character `χ(ν)` of the dominant weight `ν` conjugate to `x - μ`. Its
+coefficient at `x - μ` is `1`, so
+
+`pr (χ(μ) χ(ν)) = χ(x) + χ(s ⬝ x)`.
+
+For dominant `μ`, this describes the translation of the Weyl module of `μ` to the linkage class of
+`x`, on characters. There are no modules in this file.
 
 ## Main results
 
@@ -48,6 +53,8 @@ Weyl module of `μ`, and the formula describes the translation of this module to
 * `RootPairing.IsSymmetrizer.weylCharacterProj_weylCharacter_mul`: the formula above.
 * `RootPairing.IsSymmetrizer.weylCharacterProj_weylCharacter_mul_weightOrbitSum`: its case for the
   orbit sum of `x - μ`.
+* `RootPairing.IsSymmetrizer.weylCharacterProj_weylCharacter_mul_weylCharacter`: its case for the
+  Weyl character of the dominant weight conjugate to `x - μ`.
 
 ## References
 
@@ -184,6 +191,29 @@ theorem weylCharacterProj_weylCharacter_mul_weightOrbitSum [Finite ι] :
   have hw := hd.sum_sq_coroot'_smul_div_rootLevel (K := ℚ) (ℓ := ℓ) w (x - μ)
   simp only [algebraMap_int_eq, eq_intCast] at hw
   exact hw.le
+
+/-- **Translation of a Weyl character off a wall, by a Weyl character**: the case of
+`RootPairing.IsSymmetrizer.weylCharacterProj_weylCharacter_mul` in which `f` is the Weyl character
+`χ(ν)` of a dominant weight `ν = w (x - μ)` conjugate to `x - μ`, under the same hypotheses on `x`
+and `μ`. The projection of `χ(μ) χ(ν)` to the weights linked to `x` is `χ(x) + χ(s ⬝ x)`, for the
+reflection `s` in the wall of `μ`. Every weight has a dominant conjugate
+(`RootPairing.exists_mem_dominantChamber_of_finite_weylGroup`). The weights `x` and `μ` need not be
+dominant. -/
+theorem weylCharacterProj_weylCharacter_mul_weylCharacter [Finite ι] {w : P.weylGroup}
+    (hw : w • (x - μ) ∈ dominantChamber P b) :
+    weylCharacterProj P b (linkageClass P b (P.levelLattice d ℓ) x)
+        (weylCharacter P b μ * weylCharacter P b (w • (x - μ))) =
+      weylCharacter P b x + weylCharacter P b
+        (x - (P.coroot' j x + b.flip.height j - n * rootLevel d ℓ j) • P.root j) := by
+  have := Fintype.ofFinite ι
+  have h1 := coeff_weylCharacter_smul_self hw w⁻¹
+  rw [inv_smul_smul] at h1
+  rw [hd.weylCharacterProj_weylCharacter_mul hx hμ hn hj (isWeylInvariant_weylCharacter P b _)
+    fun v hv ↦ ?_, h1, one_smul]
+  have hq := hd.sum_sq_coroot'_smul_div_rootLevel (K := ℚ) (ℓ := ℓ) w (x - μ)
+  simp only [algebraMap_int_eq, eq_intCast] at hq
+  exact (sum_sq_coroot'_div_rootLevel_le_of_coeff_weylCharacter_ne_zero ℚ
+    (hd.rootLevel_reflectionPerm ℓ) (Finsupp.mem_support_iff.mp hv)).trans_eq hq
 
 end Wall
 
