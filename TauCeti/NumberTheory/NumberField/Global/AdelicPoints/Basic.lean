@@ -549,6 +549,20 @@ theorem infinitePlacesFiniteContinuousMulEquiv_diagonal (x : WithConv (H →ₐ[
     simp
   · simp
 
+/-- **Homomorphisms of affine groups in coordinates**: the map on adelic points given by a
+homomorphism `φ` of Hopf algebras acts on the components at the infinite places and on the finite
+component by the maps given by `φ`. -/
+theorem infinitePlacesFiniteContinuousMulEquiv_mapDomain {H' : Type*} [Semiring H']
+    [Bialgebra K H'] (φ : H →ₐc[K] H') (x : AdelicPoints R K H') :
+    infinitePlacesFiniteContinuousMulEquiv R K H (BialgHom.mapDomain φ x) =
+      (fun w ↦ BialgHom.mapDomain φ ((infinitePlacesFiniteContinuousMulEquiv R K H' x).1 w),
+        BialgHom.mapDomain φ (infinitePlacesFiniteContinuousMulEquiv R K H' x).2) := by
+  refine Prod.ext (funext fun w ↦ ?_) ?_
+  · simp only [infinitePlacesFiniteContinuousMulEquiv_apply_fst]
+    exact WithConv.ext (AlgHom.ext fun h ↦ by simp)
+  · simp only [infinitePlacesFiniteContinuousMulEquiv_apply_snd]
+    exact WithConv.ext (AlgHom.ext fun h ↦ by simp)
+
 /-- The projection of the adelic points onto the finite adelic points is an open quotient map. -/
 theorem isOpenQuotientMap_finiteProjection : IsOpenQuotientMap (finiteProjection R K H) := by
   have h : ⇑(finiteProjection R K H) = Prod.snd ∘ (prodContinuousMulEquiv R K H).toHomeomorph :=
