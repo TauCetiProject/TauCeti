@@ -148,6 +148,15 @@ instance isLocalizingTensorIdeal_balmerFaviSupp_subset
 lemma balmerFaviSupp_eq_empty_of_isZero {X : T} (hX : IsZero X) : balmerFaviSupp i X = ∅ :=
   subset_empty_iff.1 (prop_of_isZero (fun X : T ↦ balmerFaviSupp i X ⊆ ∅) hX)
 
+variable (i) in
+/-- If the Balmer spectrum of `K` is empty, then every object of `T` is zero. -/
+theorem isZero_of_isEmpty [IsEmpty (Spc K)] [i.Monoidal] [i.Full] [i.Faithful] [i.CommShift ℤ]
+    [i.IsTriangulated] (X : T) : IsZero X := by
+  let := BraidedCategory.ofFullyFaithful i
+  obtain ⟨_, _⟩ := i.exists_commShift_isTriangulated_tensorLeft
+  have h : IsZero (𝟙_ T) := (i.map_isZero (Spc.isEmpty_iff.1 ‹_›)).of_iso (Functor.Monoidal.εIso i)
+  exact ((tensorLeft X).map_isZero h).of_iso (ρ_ X).symm
+
 open ZeroObject in
 @[simp]
 lemma balmerFaviSupp_zero : balmerFaviSupp i (0 : T) = ∅ :=

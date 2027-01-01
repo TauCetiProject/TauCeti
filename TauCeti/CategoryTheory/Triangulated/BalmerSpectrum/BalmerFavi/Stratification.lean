@@ -119,6 +119,29 @@ def IsStratified : Prop :=
 
 variable {i}
 
+/-- The defining formula of `TauCeti.Spc.HasDetection`. -/
+lemma hasDetection_def : HasDetection i ↔ ∀ X : T, balmerFaviSupp i X = ∅ → IsZero X := Iff.rfl
+
+/-- Under the detection property, an object with empty Balmer–Favi support is zero. -/
+lemma HasDetection.isZero (h : HasDetection i) {X : T} (hX : balmerFaviSupp i X = ∅) : IsZero X :=
+  h X hX
+
+/-- The defining formula of `TauCeti.Spc.SatisfiesLocalToGlobal`. -/
+lemma satisfiesLocalToGlobal_def : SatisfiesLocalToGlobal i ↔
+    ∀ X : T, (singleton X).localizingTensorIdealClosure =
+      ((balmerFaviIdempotents i univ).map (tensorLeft X)).localizingTensorIdealClosure := Iff.rfl
+
+/-- The defining formula of `TauCeti.Spc.IsMinimalAt`. -/
+lemma isMinimalAt_def {P : Spc K} : IsMinimalAt i P ↔
+    ∀ G, IsBalmerFaviIdempotent i {P} G → ∀ L : ObjectProperty T, L.IsLocalizingTensorIdeal →
+      L ≤ (singleton G).localizingTensorIdealClosure →
+        L ≤ IsZero ∨ L = (singleton G).localizingTensorIdealClosure := Iff.rfl
+
+/-- The defining formula of `TauCeti.Spc.IsStratified`. -/
+lemma isStratified_def : IsStratified i ↔
+    InjOn (supportUnion (balmerFaviSupp i)) {L : ObjectProperty T | L.IsLocalizingTensorIdeal} :=
+  Iff.rfl
+
 lemma mem_balmerFaviIdempotents_iff {W : Set (Spc K)} {G : T} :
     balmerFaviIdempotents i W G ↔ ∃ P ∈ W, IsBalmerFaviIdempotent i {P} G := Iff.rfl
 
@@ -128,7 +151,9 @@ instance (W : Set (Spc K)) :
 
 /-- If every object of `T` is zero, then `T` is stratified. -/
 theorem isStratified_of_forall_isZero (h : ∀ X : T, IsZero X) : IsStratified i := by
-  rintro L (_ : L.IsLocalizingTensorIdeal) L' (_ : L'.IsLocalizingTensorIdeal) -
+  intro L hL L' hL' _
+  have := mem_ofPred.1 hL
+  have := mem_ofPred.1 hL'
   ext X
   exact iff_of_true (L.prop_of_isZero (h X)) (L'.prop_of_isZero (h X))
 
@@ -168,15 +193,6 @@ theorem HasDetection.supportUnion_eq_empty_iff (h : HasDetection i) {L : ObjectP
     ⟨fun hL X hX ↦ h X (subset_empty_iff.1 (hL X hX)),
       fun hL X hX ↦ (balmerFaviSupp_eq_empty_of_isZero (hL X hX)).subset⟩
 
-variable (i) in
-/-- If the Balmer spectrum of `K` is empty, then every object of `T` is zero. -/
-theorem isZero_of_isEmpty [IsEmpty (Spc K)] [i.Monoidal] [i.Full] [i.Faithful] [i.CommShift ℤ]
-    [i.IsTriangulated] (X : T) : IsZero X := by
-  let := BraidedCategory.ofFullyFaithful i
-  obtain ⟨_, _⟩ := i.exists_commShift_isTriangulated_tensorLeft
-  have h : IsZero (𝟙_ T) := (i.map_isZero (Spc.isEmpty_iff.1 ‹_›)).of_iso (Functor.Monoidal.εIso i)
-  exact ((tensorLeft X).map_isZero h).of_iso (ρ_ X).symm
-
 /-! ### The support of a localizing tensor ideal -/
 
 section Support
@@ -213,8 +229,7 @@ tensor ideal. -/
 theorem IsStratified.localizingTensorIdealClosure_singleton_eq (h : IsStratified i) {X Y : T}
     (hXY : balmerFaviSupp i X = balmerFaviSupp i Y) :
     (singleton X).localizingTensorIdealClosure = (singleton Y).localizingTensorIdealClosure :=
-  h (show IsLocalizingTensorIdeal _ from inferInstance)
-    (show IsLocalizingTensorIdeal _ from inferInstance) (by simpa using hXY)
+  h (mem_ofPred.2 inferInstance) (mem_ofPred.2 inferInstance) (by simpa using hXY)
 
 variable [i.Monoidal] [RightRigidCategory K] [i.Full] [i.Faithful] [i.CommShift ℤ]
   [i.IsTriangulated] [HasCoproducts.{v} T] [EssentiallySmall.{v} K]
@@ -238,7 +253,7 @@ theorem supportUnion_balmerFaviSupp_balmerFaviIdempotents (W : Set (Spc K)) :
     exact ⟨hQ, hG.isLocallyClosed⟩
   · rintro ⟨hP, hvis⟩
     obtain ⟨G, hG⟩ := (exists_isBalmerFaviIdempotent_iff i hi h₁).2 hvis
-    exact ⟨G, ⟨P, hP, hG⟩, by rw [hG.balmerFaviSupp_eq_singleton hi h₁]; rfl⟩
+    exact ⟨G, ⟨P, hP, hG⟩, hG.balmerFaviSupp_eq_singleton hi h₁ ▸ mem_singleton P⟩
 
 /-- **The Balmer–Favi support is surjective.** If all points of the spectrum are weakly visible,
 then every subset of the spectrum is the support of a localizing tensor ideal. -/
@@ -306,6 +321,13 @@ section Subsingleton
 
 variable [Subsingleton (Spc K)]
 
+/-- If the spectrum has at most one point, then the unit is a Balmer–Favi idempotent of it. -/
+private lemma isBalmerFaviIdempotent_unit_of_subsingleton [i.Monoidal] [RightRigidCategory K]
+    [i.Full] [i.Faithful] [i.CommShift ℤ] [i.IsTriangulated] (P : Spc K) :
+    IsBalmerFaviIdempotent i {P} (𝟙_ T) := by
+  rw [Subsingleton.eq_univ_of_nonempty (singleton_nonempty P)]
+  exact isBalmerFaviIdempotent_univ
+
 /-- If the spectrum has at most one point, then the local-to-global principle holds: the unit is a
 Balmer–Favi idempotent of the point. -/
 theorem satisfiesLocalToGlobal_of_subsingleton [i.Monoidal] [RightRigidCategory K] [i.Full]
@@ -314,10 +336,8 @@ theorem satisfiesLocalToGlobal_of_subsingleton [i.Monoidal] [RightRigidCategory 
   intro X
   rcases isEmpty_or_nonempty (Spc K) with _ | ⟨⟨P⟩⟩
   · exact prop_of_isZero _ (isZero_of_isEmpty i X)
-  have h : IsBalmerFaviIdempotent i {P} (𝟙_ T) := by
-    rw [Subsingleton.eq_univ_of_nonempty (singleton_nonempty P)]
-    exact isBalmerFaviIdempotent_univ
-  exact le_localizingTensorIdealClosure _ X ⟨𝟙_ T, ⟨P, mem_univ P, h⟩, ⟨ρ_ X⟩⟩
+  exact le_localizingTensorIdealClosure _ X
+    ⟨𝟙_ T, ⟨P, mem_univ P, isBalmerFaviIdempotent_unit_of_subsingleton P⟩, ⟨ρ_ X⟩⟩
 
 variable [∀ (X : T) (J : Type v), PreservesColimitsOfShape (Discrete J) (tensorLeft X)]
   [i.Monoidal] [RightRigidCategory K] [i.Full] [i.Faithful] [i.CommShift ℤ]
@@ -327,31 +347,22 @@ variable [∀ (X : T) (J : Type v), PreservesColimitsOfShape (Discrete J) (tenso
 include hi h₁
 
 /-- If the spectrum has at most one point, then `T` is stratified if and only if its only localizing
-tensor ideals are zero and `T`. -/
+tensor ideals are zero and `T`. This is the criterion
+`TauCeti.Spc.isStratified_iff_satisfiesLocalToGlobal_and_isMinimalAt` at the unit, which is a
+Balmer–Favi idempotent of the point. -/
 theorem isStratified_iff_of_subsingleton :
     IsStratified i ↔ ∀ L : ObjectProperty T, L.IsLocalizingTensorIdeal → L ≤ IsZero ∨ L = ⊤ := by
-  classical
   rcases isEmpty_or_nonempty (Spc K) with _ | ⟨⟨P⟩⟩
   · exact iff_of_true (isStratified_of_forall_isZero (isZero_of_isEmpty i))
       fun L _ ↦ .inl fun X _ ↦ isZero_of_isEmpty i X
-  -- A class of objects has the point in its support exactly when it has a nonzero object.
-  have key (L : ObjectProperty T) : P ∈ supportUnion (balmerFaviSupp i) L ↔ ¬ L ≤ IsZero := by
-    simp [mem_balmerFaviSupp_iff_of_subsingleton hi h₁, ObjectProperty.le_def]
-  refine ⟨fun h L hL ↦ ?_, fun h L hL L' hL' he ↦ ?_⟩
-  · refine or_iff_not_imp_left.2 fun hz ↦ h hL (show IsLocalizingTensorIdeal ⊤ from inferInstance)
-      ?_
-    ext Q
-    obtain rfl := Subsingleton.elim P Q
-    exact iff_of_true ((key L).2 hz) ((key ⊤).2 fun h' ↦ hz (le_top.trans h'))
-  · have hform (M : ObjectProperty T) (hM : M.IsLocalizingTensorIdeal) :
-        M = if M ≤ IsZero then IsZero else ⊤ := by
-      split_ifs with hz
-      · exact hz.antisymm fun _ hX ↦ M.prop_of_isZero hX
-      · exact (h M hM).resolve_left hz
-    have hiff : L ≤ IsZero ↔ L' ≤ IsZero := by
-      rw [← not_iff_not, ← key, ← key, he]
-    rw [hform L hL, hform L' hL']
-    exact if_congr hiff rfl rfl
+  have hP := isBalmerFaviIdempotent_unit_of_subsingleton (i := i) P
+  have hall {p : Spc K → Prop} : (∀ Q, p Q) ↔ p P :=
+    ⟨fun h ↦ h P, fun h Q ↦ Subsingleton.elim P Q ▸ h⟩
+  rw [isStratified_iff_satisfiesLocalToGlobal_and_isMinimalAt hi h₁
+      (hall.2 hP.isLocallyClosed), and_iff_right satisfiesLocalToGlobal_of_subsingleton, hall,
+    isMinimalAt_iff hi h₁ hP, ← localizingTensorIdealClosure_singleton_minimal_iff,
+    localizingTensorIdealClosure_singleton_unit]
+  simp only [le_top, forall_const]
 
 end Subsingleton
 
