@@ -13,6 +13,7 @@ import TauCeti.Computability.Pointclass.Analytical.Closure
 import TauCeti.Computability.Pointclass.Analytical.Discrete
 import TauCeti.Computability.Pointclass.Arithmetical.Tree
 import TauCeti.Computability.SingleOracle.HaltingTree.Code
+import TauCeti.SetTheory.Descriptive.Tree.Operations
 
 /-!
 # Kleene normal form for `Σ¹₁` and `Π¹₁`
@@ -65,10 +66,10 @@ theorem IsSigma11.exists_computable_isTreeCode (hp : IsSigma11 p) :
     ∃ t : α → ℕ, Computable t ∧ (∀ a, (t a).IsTreeCode) ∧
       ∀ a, p a ↔ ¬ IsWellFounded (t a).treeOf := by
   obtain ⟨c, hc⟩ := isSigma11_iff.1 hp
-  refine ⟨fun a => Code.haltingTreeCode c (encode a),
-    Code.primrec₂_haltingTreeCode.to_comp.comp (Computable.const c) Computable.encode,
-    fun a => Code.isTreeCode_haltingTreeCode c (encode a), fun a => (hc a).trans ?_⟩
-  simp [isWellFounded_iff_body_eq_empty, ← ne_eq, Set.ne_empty_iff_nonempty, Set.Nonempty]
+  obtain ⟨t, ht, h⟩ := Code.exists_primrec₂_isTreeCode_haltingTree
+  refine ⟨fun a => t c (encode a), (ht.comp (Primrec.const c) Primrec.encode).to_comp,
+    fun a => (h c _).1, fun a => (hc a).trans ?_⟩
+  simp [(h c (encode a)).2]
 
 /-- Every `Π¹₁` predicate says that a computably coded tree is well-founded. The codes can be chosen
 to be tree codes everywhere. -/
@@ -98,8 +99,8 @@ theorem _root_.Computable.isSigma11_not_isWellFounded_treeOf (ht : Computable t)
   have hpath : IsSigma11 fun a => ∃ x : ℕ → ℕ, ∀ k, initialSegment x k ∈ (t a).treeSet :=
     hmem.forall_primcodable.exists_baire_snd
   refine (hcode.and hpath).of_eq fun a => ?_
-  simp only [isWellFounded_iff_body_eq_empty, ← ne_eq, Set.ne_empty_iff_nonempty, Set.Nonempty,
-    mem_body, Nat.mem_treeOf_iff, forall_and, forall_const, exists_and_left]
+  simp only [not_isWellFounded_iff_exists_mem_body, mem_body, Nat.mem_treeOf_iff, forall_and,
+    forall_const, exists_and_left]
 
 /-- Well-foundedness of a computably coded tree is `Π¹₁`. The codes need not be tree codes. -/
 theorem _root_.Computable.isPi11_isWellFounded_treeOf (ht : Computable t) :
@@ -129,7 +130,7 @@ namespace AnalyticalPointset
 variable {P : α × (ℕ → ℕ) → Prop}
 
 /-- A pointset is `Σ¹₁` exactly when it is the projection along Baire space of a `Π⁰₁` pointset,
-the parameter and the witness being joined. -/
+the real argument `y` and the witness `x` being joined as `join y x`. -/
 theorem isSigma11_iff_exists_isPi_one :
     IsSigma11 P ↔ ∃ R : α × (ℕ → ℕ) → Prop, ArithmeticalPointset.IsPi 1 R ∧
       ∀ a y, P (a, y) ↔ ∃ x : ℕ → ℕ, R (a, join y x) := by
@@ -163,25 +164,10 @@ theorem isSigma11_iff_exists_computable_tree :
       ⟨T, hT, fun _ _ _ => Iff.rfl⟩
     exact isSigma11_iff_exists_isPi_one.2 ⟨_, hR, fun a x => by simpa using h a x⟩
 
-/-- The section along `x` of a tree on paired letters: the sequences `l` which, paired letter by
-letter with `x`, lie in `T`. -/
-private def pairSection (T : tree ℕ) (x : ℕ → ℕ) : tree ℕ :=
-  ⟨{l | l.mapIdx (fun i m => Nat.pair (x i) m) ∈ T}, fun l m h => by
-    rw [Set.mem_ofPred_eq, List.mapIdx_concat] at h
-    exact T.property h⟩
-
-private theorem mem_body_pairSection {T : tree ℕ} {x y : ℕ → ℕ} :
-    y ∈ body (pairSection T x) ↔ (fun i => Nat.pair (x i) (y i)) ∈ body T := by
-  have h : ∀ k, (initialSegment y k).mapIdx (fun i m => Nat.pair (x i) m) =
-      initialSegment (fun i => Nat.pair (x i) (y i)) k := fun k =>
-    List.ext_getElem (by simp) fun i _ _ => by simp
-  simp only [mem_body, ← h]
-  rfl
-
-private theorem isSigma_zero_mem_pairSection {T : α → tree ℕ}
+private theorem isSigma_zero_mem_sectionAlong {T : α → tree ℕ}
     (hT : ComputablePred fun r : α × List ℕ => r.2 ∈ T r.1) :
     ArithmeticalPointset.IsSigma 0 fun q : (α × List ℕ) × (ℕ → ℕ) =>
-      q.1.2 ∈ pairSection (T q.1.1) q.2 := by
+      q.1.2 ∈ sectionAlong (comap (Function.uncurry Nat.pair) (T q.1.1)) q.2 := by
   obtain ⟨b, hb, hbeq⟩ := ComputablePred.computable_iff.1 hT
   have hzip : Primrec fun s : List ℕ × List ℕ =>
       (List.range s.2.length).map fun i => Nat.pair (s.1.getD i 0) (s.2.getD i 0) :=
@@ -201,9 +187,14 @@ private theorem isSigma_zero_mem_pairSection {T : α → tree ℕ}
     refine List.ext_getElem (by simp) fun i h _ => ?_
     have hi : i < q.1.2.length := by simpa using h
     simp [hi]
-  exact ArithmeticalHierarchy.Uniform.isSigma_zero_iff.2
+  refine ArithmeticalHierarchy.Uniform.isSigma_zero_iff.2
     ⟨fun q => b (q.1.1, q.1.2.mapIdx fun i m => Nat.pair (q.2 i) m),
-      hb.comp_uniformComputable hmap, fun q => (Iff.of_eq (congrFun hbeq _)).symm⟩
+      hb.comp_uniformComputable hmap, fun q => ?_⟩
+  have hpair : (q.1.2.mapIdx fun i m => (q.2 i, m)).map (Function.uncurry Nat.pair) =
+      q.1.2.mapIdx fun i m => Nat.pair (q.2 i) m :=
+    List.ext_getElem (by simp) fun i _ _ => by simp
+  rw [mem_sectionAlong, mem_comap, hpair]
+  exact (Iff.of_eq (congrFun hbeq _)).symm
 
 /-- **Kleene normal form** for `Π¹₁` pointsets: well-foundedness of a tree which is computable
 uniformly in the parameter and the real. -/
@@ -214,40 +205,30 @@ theorem isPi11_iff_exists_computable_isWellFounded :
   constructor
   · intro h
     obtain ⟨T, hT, h⟩ := isSigma11_iff_exists_computable_tree.1 (isSigma11_not_iff.2 h)
-    refine ⟨fun a x => pairSection (T a) x, isSigma_zero_mem_pairSection hT, fun a x => ?_⟩
+    refine ⟨fun a x => sectionAlong (comap (Function.uncurry Nat.pair) (T a)) x,
+      isSigma_zero_mem_sectionAlong hT, fun a x => ?_⟩
     rw [← not_iff_not, h a x]
-    simp only [isWellFounded_iff_body_eq_empty, ← ne_eq, Set.ne_empty_iff_nonempty, Set.Nonempty,
-      mem_body_pairSection]
+    simp only [not_isWellFounded_iff_exists_mem_body, mem_body_sectionAlong, mem_body_comap,
+      Function.comp_def, Function.uncurry_apply_pair]
   · rintro ⟨T, hT, h⟩
     have hR : ArithmeticalPointset.IsPi 1 fun q : α × (ℕ → ℕ) =>
         ∀ k, initialSegment (fun i => q.2 (2 * i + 1)) k ∈ T q.1 fun i => q.2 (2 * i) := by
-      have hodd : TypeTwo.UniformComputable fun q : (α × ℕ) × (ℕ → ℕ) =>
-          (List.range (2 * q.1.2)).map q.2 :=
-        TypeTwo.UniformComputable.range_map
-          (Primrec.nat_double.to_comp.comp Computable.snd).uniformComputable
-      have hentries : Primrec fun s : List ℕ × ℕ =>
-          (List.range s.2).map fun i => s.1.getD (2 * i + 1) 0 :=
-        Primrec.list_map (Primrec.list_range.comp Primrec.snd)
-          ((Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst)
-            (Primrec.succ.comp (Primrec.nat_double.comp Primrec.snd))).to₂
-      have hf : TypeTwo.UniformComputable fun q : (α × ℕ) × (ℕ → ℕ) =>
-          (q.1.1, initialSegment (fun i => q.2 (2 * i + 1)) q.1.2) := by
-        refine ((Computable.fst.uniformComputable).pair
-          (hentries.to_comp.comp_uniformComputable
-            (hodd.pair Computable.snd.uniformComputable))).of_eq
-          fun q => Prod.ext rfl ?_
-        refine List.ext_getElem (by simp) fun i h _ => ?_
-        have hi : i < q.1.2 := by simpa using h
-        have hlt : 2 * i + 1 < 2 * q.1.2 := by lia
-        simp [hlt]
-      have hF : TypeTwo.UniformComputable fun r : ((α × ℕ) × ℕ) × (ℕ → ℕ) => r.2 (2 * r.1.2) :=
-        TypeTwo.UniformComputable.apply_real
-          (Primrec.nat_double.to_comp.comp Computable.snd).uniformComputable
+      have hpre : TypeTwo.UniformComputable fun q : (α × ℕ) × (ℕ → ℕ) =>
+          (q.1.1, initialSegment q.2 q.1.2) :=
+        (Computable.fst.uniformComputable.pair
+          (TypeTwo.UniformComputable.range_map Computable.snd.uniformComputable)).of_eq
+          fun q => by rw [initialSegment_eq_range_map]
+      have hodd := (TypeTwo.uniformComputable_iff_type2Computable.2 type2Computable_odd).comp_fst
+        (Computable.snd (α := α × ℕ) (β := ℕ)).uniformComputable
+      have heven := (TypeTwo.uniformComputable_iff_type2Computable.2 type2Computable_even).comp_fst
+        (Computable.snd (α := α × ℕ) (β := ℕ)).uniformComputable
+      have hf := hpre.comp (f := Prod.fst) (F := fun q i => q.2 (2 * i + 1))
+        TauCeti.Oracle.Single.UniformComputable.fst hodd
       exact ArithmeticalHierarchy.Uniform.isPi_succ_iff.2
-        ⟨_, hT.preimage (F := fun r i => r.2 (2 * i)) hf hF, fun _ => Iff.rfl⟩
+        ⟨_, hT.preimage (F := fun r i => r.2 (2 * i)) hf heven, fun _ => Iff.rfl⟩
     refine isSigma11_not_iff.1 (isSigma11_iff_exists_isPi_one.2 ⟨_, hR, fun a x => ?_⟩)
-    simp only [h a x, isWellFounded_iff_body_eq_empty, ← ne_eq, Set.ne_empty_iff_nonempty,
-      Set.Nonempty, mem_body, join_two_mul, join_two_mul_add_one]
+    simp only [h a x, not_isWellFounded_iff_exists_mem_body, mem_body, join_two_mul,
+      join_two_mul_add_one]
 
 end AnalyticalPointset
 

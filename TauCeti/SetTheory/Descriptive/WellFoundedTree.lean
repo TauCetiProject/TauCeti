@@ -33,6 +33,8 @@ of the body of a tree on `Bool × ℕ`.
 
 ## Main results
 
+* `Descriptive.Tree.body_eq_univ_iff`: over a nonempty alphabet, only the full tree has every
+  sequence as a branch.
 * `Descriptive.Tree.isWellFounded_iff_body_eq_empty` and
   `Descriptive.Tree.wellFounded_strictExt_iff`: a tree is well-founded iff its body is empty iff
   strict extension is well-founded on its nodes.
@@ -177,6 +179,22 @@ theorem isWellFounded_iff_body_eq_empty : IsWellFounded T ↔ body T = ∅ := by
   rw [isWellFounded_iff_forall_exists_notMem, eq_empty_iff_forall_notMem]
   simp only [mem_body, not_forall]
   rfl
+
+/-- A tree is ill-founded exactly when it has an infinite branch. -/
+theorem not_isWellFounded_iff_exists_mem_body : ¬ IsWellFounded T ↔ ∃ x, x ∈ body T := by
+  simp only [not_isWellFounded_iff, mem_body, initialSegment_def]
+
+/-- Over a nonempty alphabet, the full tree is the only tree of which every sequence is a
+branch. -/
+@[simp]
+theorem body_eq_univ_iff [Nonempty A] : body T = Set.univ ↔ T = ⊤ := by
+  refine ⟨fun h => top_le_iff.1 fun l _ => ?_, fun h => h ▸ body_top⟩
+  obtain ⟨a⟩ := ‹Nonempty A›
+  have hx : (fun i => l.getD i a) ∈ body T := h ▸ Set.mem_univ _
+  have hl : initialSegment (fun i => l.getD i a) l.length = l :=
+    List.ext_getElem (by simp) fun i _ hi => by simp [hi]
+  have h := mem_body.1 hx l.length
+  rwa [hl] at h
 
 /-- The full tree on `A` is well-founded if and only if `A` is empty. -/
 @[simp]

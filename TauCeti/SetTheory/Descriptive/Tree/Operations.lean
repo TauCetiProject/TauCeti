@@ -16,6 +16,9 @@ This file develops basic functorial and algebraic operations on descriptive tree
 * **Pullback along an alphabet map** (`Descriptive.Tree.comap f T`): sequences over `B` whose
   image under `f : B → A` lies in `T`. It preserves well-foundedness, does not increase
   `Descriptive.Tree.rank` on well-founded trees, and preserves rank along surjective alphabet maps.
+* **Section along a sequence** (`Descriptive.Tree.sectionAlong T x`): for a tree `T` on `A × B`
+  and `x : ℕ → A`, the sequences over `B` which, paired letter by letter with `x`, lie in `T`.
+  Its branches are the `y` for which `(x, y)` is a branch of `T`.
 * **Transport along an alphabet equivalence** (`Equiv.toOrderIsoTree e`): the order
   isomorphism `tree A ≃o tree B` induced by `e : A ≃ B`, preserving well-foundedness and ranks. In
   particular, `Nat.pairEquiv.toOrderIsoTree` identifies trees on `ℕ × ℕ` with trees on `ℕ`.
@@ -132,6 +135,52 @@ theorem rank_comap_of_surjective {A B : Type u} {f : B → A} (hf : Surjective f
     rw [rank_of_not_isWellFounded hT', rank_of_not_isWellFounded hT]
 
 end Comap
+
+/-! ### Section along a sequence -/
+
+section SectionAlong
+
+variable {A : Type u} {B : Type v} {S T : tree (A × B)} {x : ℕ → A}
+
+/-- The section of a tree on pairs along a sequence `x : ℕ → A`: the sequences over `B` whose
+letters, paired in order with the values of `x`, form a node of `T`. -/
+def sectionAlong (T : tree (A × B)) (x : ℕ → A) : tree B :=
+  ⟨{l | l.mapIdx (fun i b => (x i, b)) ∈ T}, fun l b h => by
+    rw [Set.mem_ofPred_eq, List.mapIdx_concat] at h
+    exact T.property h⟩
+
+/-- Membership in `sectionAlong T x`. -/
+@[simp]
+theorem mem_sectionAlong {l : List B} :
+    l ∈ sectionAlong T x ↔ l.mapIdx (fun i b => (x i, b)) ∈ T :=
+  Iff.rfl
+
+/-- The branches of `sectionAlong T x` are the `y` for which `(x, y)` is a branch of `T`. -/
+theorem mem_body_sectionAlong {y : ℕ → B} :
+    y ∈ body (sectionAlong T x) ↔ (fun i => (x i, y i)) ∈ body T := by
+  have h : ∀ k, (initialSegment y k).mapIdx (fun i b => (x i, b)) =
+      initialSegment (fun i => (x i, y i)) k := fun k =>
+    List.ext_getElem (by simp) fun i _ _ => by simp
+  simp only [mem_body, mem_sectionAlong, h]
+
+/-- Every section of the empty tree is empty. -/
+@[simp]
+theorem sectionAlong_bot : sectionAlong (⊥ : tree (A × B)) x = ⊥ := by
+  ext l
+  simp
+
+/-- Every section of the full tree is full. -/
+@[simp]
+theorem sectionAlong_top : sectionAlong (⊤ : tree (A × B)) x = ⊤ := by
+  ext l
+  simp
+
+/-- Taking a section is monotone in the tree. -/
+@[gcongr]
+theorem sectionAlong_mono (h : S ≤ T) : sectionAlong S x ≤ sectionAlong T x :=
+  fun _ hl => h hl
+
+end SectionAlong
 
 /-! ### Transport along an alphabet equivalence -/
 

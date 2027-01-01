@@ -88,12 +88,7 @@ theorem isWellFounded_haltingTree_iff {c : Code} {n : ℕ} :
 @[simp]
 theorem haltingTree_eq_top_iff {c : Code} {n : ℕ} :
     haltingTree c n = ⊤ ↔ ∀ x : ℕ → ℕ, ¬ (eval (x : ℕ →. ℕ) c n).Dom := by
-  refine ⟨fun h x => mem_body_haltingTree_iff.1 (by simp [h]),
-    fun h => top_le_iff.1 fun l _ => ?_⟩
-  have hl := Descriptive.Tree.mem_body.1
-    (mem_body_haltingTree_iff.2 (h fun i => l.getD i 0)) l.length
-  have hseg : Descriptive.Tree.initialSegment (fun i => l.getD i 0) l.length = l :=
-    List.ext_getElem (by simp) fun i _ hi => by simp [hi]
-  rwa [hseg] at hl
+  rw [← Descriptive.Tree.body_eq_univ_iff, Set.eq_univ_iff_forall]
+  exact forall_congr' fun _ => mem_body_haltingTree_iff
 
 end TauCeti.Oracle.Single.Code
