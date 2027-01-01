@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Module.End.Continuity
+import TauCeti.Topology.Algebra.Module.ModuleTopology.LinearMap
 
 /-!
 # Continuity constructors and discrete comparison for continuous representations
@@ -244,7 +244,7 @@ topology depend continuously on the group element, for the module topology on th
 algebra. -/
 @[fun_prop]
 protected theorem continuous [Monoid Γ] (ρ : ContinuousRep Γ A M) : Continuous ρ :=
-  (continuous_moduleEnd_iff_forall_apply _).2 ρ.continuous_orbit
+  (IsModuleTopology.continuous_linearMap_iff_forall_apply _).2 ρ.continuous_orbit
 
 /-- **A continuous representation is a continuous homomorphism to the general linear group.** For a
 group with continuous inversion acting on a finite projective module with its module topology,
