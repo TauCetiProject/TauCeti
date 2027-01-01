@@ -31,8 +31,9 @@ through `S`. Indeed the image of `T × S → G` is a split torus containing `S`.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalSplitTorus`: the predicate of being a maximal split torus.
-* `TauCeti.HopfIdeal.isMaximalSplitTorus_conjugate_iff`: it is invariant under conjugation by a
-  rational point.
+* `TauCeti.HopfIdeal.IsMaximalSplitTorus.comapOfIso_iff` and
+  `TauCeti.HopfIdeal.isMaximalSplitTorus_conjugate_iff`: it is invariant under isomorphisms and
+  under conjugation by a rational point.
 * `TauCeti.HopfIdeal.IsMaximalTorus.isMaximalSplitTorus`: a maximal torus that is split is a
   maximal split torus.
 * `TauCeti.HopfIdeal.exists_isMaximalSplitTorus_le`: every split torus is contained in a maximal
@@ -112,6 +113,23 @@ theorem comapOfIso {I : HopfIdeal k K.obj} (hI : IsMaximalSplitTorus k K.obj I) 
         (ConcreteCategory.bijective_of_isIso e.hom).2) :=
   FiniteTypeCommHopfAlgCat.minimal_quotientProperty_comapOfIso
     (splitTorusCommHopfAlgProperty k) I hI e
+
+open FiniteTypeCommHopfAlgCat in
+/-- Being a maximal split torus is invariant under isomorphisms of affine groups. -/
+theorem comapOfIso_iff (e : H ≅ K) (I : HopfIdeal k K.obj) :
+    IsMaximalSplitTorus k H.obj
+        (I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom e.hom)
+          (ConcreteCategory.bijective_of_isIso e.hom).2) ↔
+      IsMaximalSplitTorus k K.obj I := by
+  refine ⟨fun hI ↦ ?_, fun hI ↦ hI.comapOfIso e⟩
+  simpa only [HopfIdeal.comapOfSurjective_comapOfSurjective, ← toBialgHom_comp, Iso.symm_hom,
+    e.inv_hom_id, toBialgHom_id, HopfIdeal.comapOfSurjective_id] using hI.comapOfIso e.symm
+
+/-- The character group of a maximal split torus is torsion-free. -/
+theorem isMulTorsionFree {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+    {hπ : Function.Surjective π} (hS : IsMaximalSplitTorus k H.obj (kerOfSurjective π hπ)) :
+    IsMulTorsionFree X :=
+  (DiagonalizableGroup.splitTorus_quotient_iff_isMulTorsionFree π hπ rfl).mp hS.splitTorus
 
 end IsMaximalSplitTorus
 
@@ -198,8 +216,7 @@ theorem IsMaximalSplitTorus.exists_mapDomainBialgHom_comp_eq {X Y : Type*} [Comm
     {f : H →ₐc[k] MonoidAlgebra k Y}
     (hf : (π.centralizerHopfIdeal).toIdeal ≤ RingHom.ker (f : H →+* MonoidAlgebra k Y)) :
     ∃ q : X →* Y, (MonoidAlgebra.mapDomainBialgHom k q).comp π = f := by
-  have : IsMulTorsionFree X :=
-    (DiagonalizableGroup.splitTorus_quotient_iff_isMulTorsionFree π hπ rfl).mp hS.splitTorus
+  have := hS.isMulTorsionFree
   open AffineGroup.Product in
   obtain ⟨φ, ⟨hφf, hφπ⟩, -⟩ := existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq
     (f := f) (g := π) (by

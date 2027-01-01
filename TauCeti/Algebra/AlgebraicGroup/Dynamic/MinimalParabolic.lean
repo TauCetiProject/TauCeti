@@ -15,6 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Differential
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Levi
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Descent
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
 import TauCeti.Algebra.Lie.Reductive.Parabolic
 
@@ -173,11 +175,8 @@ section SmoothConnected
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
   [ConnectedSpace (PrimeSpectrum H)]
 
-/-- **A cocharacter of a split torus with minimal dynamic parabolic subgroup is regular**: let `π`
-present a homomorphism from the split torus `D(ℤ^σ)` to a smooth connected affine group over a
-field. If `P(ψ)` is minimal for a cocharacter `ψ` of `D(ℤ^σ)`, then `⟨χ, ψ⟩ ≠ 0` for every
-nontrivial adjoint weight `χ`. -/
-theorem IsMinimalDynamicParabolic.pairing_ne_zero {σ : Type u}
+/-- `IsMinimalDynamicParabolic.pairing_ne_zero` for a split torus with a basis of characters. -/
+private theorem IsMinimalDynamicParabolic.pairing_ne_zero_of_basis {σ : Type u}
     {π : H →ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))}
     {ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ}
     (h : IsMinimalDynamicParabolic (parabolicDefiningHopfIdeal (π.cocharacter ψ)))
@@ -209,12 +208,37 @@ theorem IsMinimalDynamicParabolic.pairing_ne_zero {σ : Type u}
   rw [DiagonalizableGroup.pairing_inv_right] at h₁
   exact hρ χ hχ (le_antisymm (by linarith) (key ρ))
 
+/-- **A cocharacter of a split torus with minimal dynamic parabolic subgroup is regular**: let `π`
+present a homomorphism from a diagonalizable group `D(X)` with torsion-free character group to a
+smooth connected affine group over a field. If `P(ψ)` is minimal for a cocharacter `ψ` of `D(X)`,
+then `⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight `χ`. -/
+theorem IsMinimalDynamicParabolic.pairing_ne_zero {X : Type*} [CommGroup X] [IsMulTorsionFree X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ}
+    (h : IsMinimalDynamicParabolic (parabolicDefiningHopfIdeal (π.cocharacter ψ)))
+    {χ : X} (hχ : χ ∈ Derivation.nontrivialAdjointWeights π) :
+    DiagonalizableGroup.pairing χ ψ ≠ 0 := by
+  -- Factor `π` through a split torus with a basis of characters.
+  obtain ⟨n, π', -, q, -, rfl⟩ :=
+    exists_isMaximalSplitTorus_mapDomainBialgHom_comp_eq (H := .of k H) π
+  rw [Derivation.mem_nontrivialAdjointWeights,
+    Derivation.adjointWeightSpace_mapDomainBialgHom_comp] at hχ
+  obtain ⟨χ', rfl, hχ'⟩ : ∃ χ', q χ' = χ ∧ Derivation.adjointWeightSpace π' χ' ≠ ⊥ := by
+    by_contra! h0
+    exact hχ.2 (iSup₂_eq_bot.mpr h0)
+  have hψ := BialgHom.cocharacter_comp_of_comp_eq _ (BialgHom.comp_id _) ψ (f := q) (π' := π')
+  rw [BialgHom.comp_id] at hψ
+  rw [hψ] at h
+  have h' := h.pairing_ne_zero_of_basis (χ := χ')
+    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨fun h1 ↦ hχ.1 (by rw [h1, map_one]), hχ'⟩)
+  rwa [DiagonalizableGroup.pairing_def, MonoidHom.comp_apply,
+    ← DiagonalizableGroup.pairing_def] at h'
+
 /-- **The Levi subgroup of a minimal dynamic parabolic subgroup is the centralizer of every split
 torus that contains its cocharacter**: if `P(ψ)` is minimal for a cocharacter `ψ` of a split torus
 `S`, then `Z(ψ) = Z_G(S)`. -/
 theorem IsMinimalDynamicParabolic.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal
-    {σ : Type u} {π : H →ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))}
-    {ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ}
+    {X : Type u} [CommGroup X] [IsMulTorsionFree X] {π : H →ₐc[k] MonoidAlgebra k X}
+    {ψ : X →* Multiplicative ℤ}
     (h : IsMinimalDynamicParabolic (parabolicDefiningHopfIdeal (π.cocharacter ψ))) :
     leviDefiningHopfIdeal (π.cocharacter ψ) = π.centralizerHopfIdeal :=
   BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal fun _ hχ ↦ h.pairing_ne_zero hχ
@@ -307,7 +331,9 @@ private theorem isMinimalDynamicParabolic_of_isAnisotropicModCenter
   -- Compare `m` with its limit along `l`, a cocharacter of `Z(l)`, which is central there.
   refine LieFiltration.ofEigenspaceAd_layer_zero_eq_of_le
     (z := derivationComp (B := k) (l.limitBialgHom m hm') t) ?_ ?_ ?_ ?_
-  · simp_rw [t, ← m.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter, ← Submodule.map_iSup,
+  · -- `ad (dm(1))` is diagonalizable with integer eigenvalues: its eigenspaces are the images of
+    -- the weight spaces of `m`, which span.
+    simp_rw [t, ← m.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter, ← Submodule.map_iSup,
       m.adjointWeightSpace_eq_cocharacterWeightSpace, m.iSup_cocharacterWeightSpace_eq_top]
     exact Submodule.map_top _ |>.trans (LinearEquiv.range _)
   · rw [← hlayer, ← hlayer]
@@ -341,14 +367,14 @@ reductive group over a field of characteristic zero, presented by `π`. For a co
 the dynamic parabolic subgroup `P(ψ)` is minimal exactly when `ψ` is regular, that is, `⟨χ, ψ⟩ ≠ 0`
 for every nontrivial weight `χ` of `S` on the Lie algebra. -/
 theorem IsMaximalSplitTorus.isMinimalDynamicParabolic_cocharacter_iff
-    (hH : reductiveCommHopfAlgProperty k (.of k H)) {σ : Type u}
-    {π : H →ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))} {hπ : Function.Surjective π}
-    (hS : IsMaximalSplitTorus k (.of k H) (kerOfSurjective π hπ))
-    {ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ} :
+    (hH : reductiveCommHopfAlgProperty k (.of k H)) {X : Type u} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {hπ : Function.Surjective π}
+    (hS : IsMaximalSplitTorus k (.of k H) (kerOfSurjective π hπ)) {ψ : X →* Multiplicative ℤ} :
     IsMinimalDynamicParabolic (parabolicDefiningHopfIdeal (π.cocharacter ψ)) ↔
       ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ ≠ 0 := by
   have : Algebra.Smooth k H := HopfAlgebra.smooth_of_charZero k H
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
+  have := hS.isMulTorsionFree (H := .of k H)
   exact ⟨fun h _ hχ ↦ h.pairing_ne_zero hχ, fun h ↦
     isMinimalDynamicParabolic_of_isAnisotropicModCenter hH (hS.isAnisotropicModCenter_levi h)⟩
 
@@ -356,17 +382,29 @@ theorem IsMaximalSplitTorus.isMinimalDynamicParabolic_cocharacter_iff
 group over a field of characteristic zero: a maximal split torus `S` has a cocharacter `ψ` such that
 `P(ψ)` is minimal, with Levi subgroup the centralizer of `S`. -/
 theorem IsMaximalSplitTorus.exists_isMinimalDynamicParabolic_cocharacter
-    (hH : reductiveCommHopfAlgProperty k (.of k H)) {σ : Type u}
-    {π : H →ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))} {hπ : Function.Surjective π}
+    (hH : reductiveCommHopfAlgProperty k (.of k H)) {X : Type u} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {hπ : Function.Surjective π}
     (hS : IsMaximalSplitTorus k (.of k H) (kerOfSurjective π hπ)) :
-    ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
+    ∃ ψ : X →* Multiplicative ℤ,
       IsMinimalDynamicParabolic (parabolicDefiningHopfIdeal (π.cocharacter ψ)) ∧
         leviDefiningHopfIdeal (π.cocharacter ψ) = π.centralizerHopfIdeal := by
   have : Algebra.Smooth k H := HopfAlgebra.smooth_of_charZero k H
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
-  obtain ⟨ψ, hψ⟩ := π.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
-  have h := (hS.isMinimalDynamicParabolic_cocharacter_iff hH).mpr hψ
-  exact ⟨ψ, h, h.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal⟩
+  have := hS.isMulTorsionFree (H := .of k H)
+  -- Choose a basis of the characters of `S`, that is, an isomorphism `u : ℤⁿ ≃ X`.
+  obtain ⟨n, π', hπ', hker⟩ := (hS.splitTorus (H := .of k H)).exists_kerOfSurjective_eq
+  obtain ⟨u, hu, -⟩ :=
+    BialgHom.existsUnique_mulEquiv_mapDomainBialgHom_comp_eq_of_surjective π π' hπ hπ' fun a b ↦ by
+      rw [← sub_eq_zero, ← map_sub, ← mem_kerOfSurjective π' hπ', hker, mem_kerOfSurjective,
+        map_sub, sub_eq_zero]
+  obtain ⟨ψ, hψ⟩ := π'.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
+  have h := ((hker ▸ hS).isMinimalDynamicParabolic_cocharacter_iff hH (hπ := hπ')).mpr hψ
+  have hψu := BialgHom.cocharacter_comp_of_comp_eq π ((BialgHom.comp_id π).trans hu.symm)
+    (ψ.comp u.symm.toMonoidHom)
+  have huu : (ψ.comp u.symm.toMonoidHom).comp u.toMonoidHom = ψ := MonoidHom.ext fun x ↦ by simp
+  rw [BialgHom.comp_id, huu] at hψu
+  rw [← hψu] at h
+  exact ⟨_, h, h.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal⟩
 
 end Reductive
 

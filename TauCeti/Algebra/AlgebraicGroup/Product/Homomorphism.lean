@@ -123,7 +123,7 @@ variable [Semiring Q] [_root_.Bialgebra R Q]
 
 /-- A homomorphism to the right factor of a product, followed by the projection to the left factor,
 is trivial. -/
-theorem toConv_projectLeft_comp_includeRight_comp (g : Q →ₐc[R] H₂) :
+private theorem toConv_projectLeft_comp_includeRight_comp (g : Q →ₐc[R] H₂) :
     toConv ((projectLeft (R := R) (H₁ := H₁)).comp (includeRight.comp g)).toAlgHom = 1 := by
   rw [← BialgHom.comp_assoc, projectLeft_comp_includeRight,
     BialgHom.unitBialgHom_comp_counitBialgHom_comp, ← ofConv_toConv (BialgHom.comp _ _),
@@ -131,7 +131,7 @@ theorem toConv_projectLeft_comp_includeRight_comp (g : Q →ₐc[R] H₂) :
 
 /-- A homomorphism to the left factor of a product, followed by the projection to the right factor,
 is trivial. -/
-theorem toConv_projectRight_comp_includeLeft_comp (f : Q →ₐc[R] H₁) :
+private theorem toConv_projectRight_comp_includeLeft_comp (f : Q →ₐc[R] H₁) :
     toConv ((projectRight (R := R) (H₂ := H₂)).comp (includeLeft.comp f)).toAlgHom = 1 := by
   rw [← BialgHom.comp_assoc, projectRight_comp_includeLeft,
     BialgHom.unitBialgHom_comp_counitBialgHom_comp, ← ofConv_toConv (BialgHom.comp _ _),
