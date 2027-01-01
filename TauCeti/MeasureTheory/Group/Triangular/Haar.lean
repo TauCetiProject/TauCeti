@@ -110,7 +110,8 @@ instance : haar.IsMulLeftInvariant := by
     (measurePreserving_leftCoordinates g) (fun p ↦ by
       ext <;> simp [add_comm, add_left_comm, add_assoc]) (measurable_const_mul g)).map_eq
 
-private theorem measurePreserving_reflect : MeasurePreserving reflect haar haar := by
+/-- Anti-diagonal reflection preserves Haar measure. -/
+theorem measurePreserving_reflect : MeasurePreserving reflect haar haar := by
   let e := Equiv.prodProdProdComm ℝ ℝ ℝ ℝ
   have he : MeasurePreserving e volume volume := by
     simpa only [Measure.volume_eq_prod] using

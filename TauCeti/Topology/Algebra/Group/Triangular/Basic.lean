@@ -59,6 +59,12 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → TriangularGro
   rw [← coordsHomeomorph.comp_continuous_iff]
   simp only [Function.comp_def, coordsHomeomorph_apply, continuous_prodMk, and_assoc]
 
+/-- Anti-diagonal reflection is continuous in the matrix coordinates. -/
+@[fun_prop]
+theorem continuous_reflect : Continuous reflect := by
+  simp only [continuous_iff, reflect_τ, reflect_d, reflect_a, reflect_b]
+  exact ⟨continuous_τ, continuous_a, continuous_d, continuous_b⟩
+
 instance : T2Space TriangularGroup := coordsHomeomorph.symm.t2Space
 
 instance : LocallyCompactSpace TriangularGroup :=
