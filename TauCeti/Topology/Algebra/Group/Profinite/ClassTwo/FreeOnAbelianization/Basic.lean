@@ -13,13 +13,13 @@ import Mathlib.Topology.Separation.Connected
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.GroupExtension.Of.Alternating
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.LocallyConstant.AlternatingPairing
 import TauCeti.Topology.Algebra.Group.LocallyConstant.SymmetricCocycle
 import TauCeti.Topology.Algebra.Group.LocallyConstant.Transgression
 import TauCeti.Topology.Algebra.Group.OpenKerHom.Character
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
 # Groups free on their abelianization
@@ -178,8 +178,7 @@ theorem injective_of_isFreeOnAbelianization [CompactSpace G₁] [TotallyDisconne
     (hβ.sub (hα.comp_continuous φ.continuous)).comp Multiplicative.ofAdd
   have hψ_apply (x : G₁) : (ψ x).toAdd = β x - α (φ x) := by simp [ψ]
   have hψg : ψ g = 1 :=
-    TopologicalAbelianization.topologicalClosure_commutator_le_ker_of_isClosed ψ
-      (hψ.isClosed_fiber 1) hgN
+    ψ.topologicalClosure_commutator_le_ker_of_isClosed (hψ.isClosed_fiber 1) hgN
   have hg₀ := hψ_apply g
   have h₀ := hψ_apply 1
   rw [hψg, toAdd_one, hg] at hg₀

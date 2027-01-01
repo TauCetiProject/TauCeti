@@ -27,10 +27,15 @@ the denominator of a rational number off its valuation.
   exactly when `p` divides neither its numerator nor its denominator.
 * `padicValRat.finite_setOf_ne_zero`: a rational number has nonzero `p`-adic valuation at only
   finitely many primes `p`.
+* `TauCeti.odd_padicValRat_mul_sq_iff`: multiplying by the square of a nonzero rational number
+  does not change the parity of the `p`-adic valuation.
 * `padicValRat.not_isSquare_of_odd`: a rational number of odd `p`-adic valuation is not a square.
+* `padicValRat.mul_of_not_dvd_left`: multiplying by an integer prime to `p` does not change the
+  `p`-adic valuation.
 * `padicValRat.natCast_eq_zero_of_lt`: a natural number less than `p` has valuation zero.
 * `padicValRat.prime_pow_eq_zero`: a power of a prime `q` has valuation zero at every prime
   `p ≠ q`.
+* `padicValRat.eq_of_natCast_ne_zero`: a prime `q` of nonzero `p`-adic valuation is `p`.
 * `padicValRat.eq_zero_of_add_eq_one_of_pos` and `padicValRat.eq_of_add_eq_one_of_neg`: if
   `x + y = 1`, then `v_p(x) > 0` forces `v_p(y) = 0`, and `v_p(x) < 0` forces `v_p(y) = v_p(x)`.
 * `padicValRat.max_natAbs_eq_of_add_eq_one`: if `x + y = 1`, then `x` and `y` have the common
@@ -94,6 +99,16 @@ theorem not_isSquare_of_odd {p : ℕ} [hp : Fact p.Prime] {q : ℚ} (h : Odd (pa
     ¬IsSquare q := fun hq ↦
   Int.not_even_iff_odd.mpr h ((Rat.isSquare_iff_even_factorization.mp hq).2 p hp.out)
 
+/-- Multiplying a rational number by an integer prime to `p` does not change its valuation at `p`.
+This is the rational version of `padicValInt.mul_of_not_dvd_left`. -/
+theorem mul_of_not_dvd_left {p : ℕ} [Fact p.Prime] {n : ℤ} {q : ℚ} (hn : ¬(p : ℤ) ∣ n) :
+    padicValRat p (n * q) = padicValRat p q := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  · have hn0 : (n : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; exact hn (dvd_zero _))
+    rw [padicValRat.mul hn0 hq, padicValRat.of_int, padicValInt.eq_zero_of_not_dvd hn,
+      Nat.cast_zero, zero_add]
+
 /-- A natural number less than `p` (possibly `0`) has `p`-adic valuation zero. -/
 theorem natCast_eq_zero_of_lt {p m : ℕ} (h : m < p) :
     padicValRat p (m : ℚ) = 0 := by
@@ -105,6 +120,12 @@ theorem prime_pow_eq_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (hpq : p ≠
     padicValRat p (q ^ m) = 0 := by
   have := Fact.mk hq
   rw [← Nat.cast_pow, padicValRat.of_nat, multiplicity_prime_prime_pow m hpq, Nat.cast_zero]
+
+/-- A prime `q` of nonzero `p`-adic valuation is `p` itself. -/
+theorem eq_of_natCast_ne_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime)
+    (h : padicValRat p q ≠ 0) : p = q := by
+  by_contra hpq
+  exact h (by simpa using prime_pow_eq_zero hq hpq 1)
 
 /-- If `x + y = 1` and `x` has positive `p`-adic valuation, then `y` has `p`-adic valuation
 zero. -/
@@ -184,6 +205,16 @@ theorem multiplicity_den_add_of_lt {p : ℕ} [Fact p.Prime] {q r : ℚ}
 end Rat
 
 namespace TauCeti
+
+/-- Multiplying a rational number by the square of a nonzero rational number does not change the
+parity of its `p`-adic valuation at a prime `p`. -/
+@[simp]
+theorem odd_padicValRat_mul_sq_iff {p : ℕ} [Fact p.Prime] {q w : ℚ} (hw : w ≠ 0) :
+    Odd (padicValRat p (q * w ^ 2)) ↔ Odd (padicValRat p q) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  · rw [padicValRat.mul hq (pow_ne_zero 2 hw), padicValRat.pow]
+    simp [Int.odd_add]
 
 /-- An additive valuation on `ℚ` with real values that agrees with `padicValRat p` on the nonzero
 rationals, for some `p ≥ 2`, forces `p` to be prime. -/

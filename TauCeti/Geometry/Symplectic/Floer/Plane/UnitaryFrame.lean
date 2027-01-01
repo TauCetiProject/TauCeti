@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Instances.AddCircle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Matching
@@ -63,8 +64,6 @@ open TauCeti.Complex (realChart realChart_apply realChart_mk)
 open scoped ContDiff Manifold Topology Real
 
 namespace TauCeti.Floer.PSSPlane
-
-local notation "𝕀" => unitInterval
 
 -- The real inner product `Re ⟪·, ·⟫` of the model fibre.
 attribute [local instance] InnerProductSpace.complexToReal
@@ -215,14 +214,14 @@ the angles in `[0, 1]`, then far out on the end the points `(t, u(φ(ε s, t)))`
 open set of `S¹ × M` containing the graph of `y` over `[0, 1]`, for all angles `t`
 (`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`). -/
 private theorem exists_forall_mem_of_tendsto_endLoopMap (p : PSSPlane) {y : ℝ → M}
-    (hux : ∀ t : 𝕀, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (y t)))
+    (hux : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (y t)))
     {W : Set (AddCircle (1 : ℝ) × M)} (hW : IsOpen W)
     (hyW : ∀ t ∈ Icc (0 : ℝ) 1, ((t : AddCircle (1 : ℝ)), y t) ∈ W) (T₀ : ℝ) :
     ∃ T, T₀ ≤ T ∧ ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 →
       ((ζ.2 : AddCircle (1 : ℝ)), u (realChart p.cylindricalEndLift ζ)) ∈ W := by
   obtain ⟨T, hT⟩ := eventually_atTop.1 <|
     eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos (p.periodic_endLoopMap u)
-      (fun t ht ↦ (hux ⟨t, ht⟩).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) hW hyW
+      hux hW hyW
   refine ⟨max T₀ T, le_max_left _ _, fun ζ hζ ↦ ?_⟩
   have hζu : p.endLoopMap u (p.endSign * ζ.1, ζ.2) = u (realChart p.cylindricalEndLift ζ) := by
     rw [endLoopMap_apply, ← mul_assoc, endSign_mul_endSign, one_mul, ← realChart_mk]
@@ -302,8 +301,9 @@ depending only on the angle. Let `F` be a complex inner product space of the rea
 Then there are a height `T ≥ T₀`, a unitary frame `Θ` near the orbit
 (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`) and a frame `χ z : F ≃ T_(u z) M` over the whole
 plane, `Cⁿ` into the tangent bundle, complex linear for `J` and carrying `Im ⟪·, ·⟫` to `σ`, which
-beyond the height `T` is `Θ_t(u z)`, where `t` is the angular coordinate of `z`. The orbit need not
-be nondegenerate and `u` need not solve an equation. -/
+beyond the height `T` is `Θ_t(u z)`, where `t` is the angular coordinate of `z`. The family `Θ` is
+`Cⁿ`, in the time and the point jointly, at the points of the orbit. The orbit need not be
+nondegenerate and `u` need not solve an equation. -/
 theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p : PSSPlane)
     (hσ : σ.IsSymplectic) (hn : 4 ≤ n) (hF : finrank ℝ F = finrank ℝ E) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry H))
@@ -321,7 +321,8 @@ theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p :
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
           (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u)
-    (hux : ∀ t : 𝕀, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x.val t))) :
+    (hux : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x.val t))) :
     ∃ T, T₀ ≤ T ∧ ∃ (χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z))
       (Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y) (Ψ : ℝ → F →L[ℝ] E),
       ContMDiff (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
@@ -330,6 +331,8 @@ theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p :
       (∀ z v, J z (u z) (χ z v) = χ z (Complex.I • v)) ∧
       σ.IsUnitaryOrbitFrame (fun t y ↦ (Jₑ t y).toLinearMap.toContinuousLinearMap) H
         (x.val 0) Θ Ψ ∧
+      (∀ t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+        (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) (t, x.val t)) ∧
       ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 → ∀ v,
         χ (realChart p.cylindricalEndLift ζ) v =
           Θ ζ.2 (u (realChart p.cylindricalEndLift ζ)) v := by
@@ -362,7 +365,9 @@ theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p :
     fun t ↦ Ψ t ∘L (g t : F →L[ℂ] F).restrictScalars ℝ, hχ,
     ⟨hχ.continuous, fun z v w ↦ by rw [hχσ, imInnerSymplecticForm_apply]⟩,
     fun z v ↦ (hχJ z v).symm, hΘ.comp_unitary_loop
-      (fun v ↦ (hg v).of_le (WithTop.coe_le_coe.2 hn)) hg1, fun ζ hζ v ↦ ?_⟩
+      (fun v ↦ (hg v).of_le (WithTop.coe_le_coe.2 hn)) hg1,
+    fun t v ↦ hΘs.contMDiffAt_comp_addCircle_coe_prod hW (hg v) (hflow t ▸ hxW t),
+    fun ζ hζ v ↦ ?_⟩
   rw [hχψ ζ hζ, hψΘ ζ ((lt_add_one T).trans_le hζ)]
   simp
 

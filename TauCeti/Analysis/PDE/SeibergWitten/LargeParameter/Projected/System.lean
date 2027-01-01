@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DifferentiatedWeitzenbock
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Projected
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Hom
@@ -57,6 +58,11 @@ makes it first order in `β`, and `∇ᵢβ = ∇ᴾᵢβ - (∇ᵢP) β` puts i
 onto the complement is symmetric. The two components are orthogonal, so `|χ|² = |φ|² + |β|²`, and
 the term `(r / 2) β` combines with the potential into `(r / 4) (1 + |χ|²) β`.
 
+Pairing the equation of the canonical component with `φ` gives the Weitzenböck inequality for
+`|φ|²`,
+
+`-Δ|φ|² / 2 + |∇ᴾφ|² + (r / 4) (|φ|² + |β|² - 1) |φ|² ≥ -c |φ| (|∇ᴾβ| + |φ| + |β|)`.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.roughLaplacian_projected_sub_smul_eq_canonical`,
@@ -66,6 +72,8 @@ the term `(r / 2) β` combines with the potential into `(r / 4) (1 + |χ|²) β`
   canonical component and the bound on `𝔞`.
 * `TauCeti.SeibergWitten.norm_roughLaplacian_projected_add_smul_le_complement`: the equation of the
   complementary component and the bound on `𝔟`.
+* `TauCeti.SeibergWitten.neg_mul_le_neg_laplaceBeltrami_norm_sq_div_two_add`: the Weitzenböck
+  inequality for `|φ|²`.
 
 ## References
 
@@ -77,7 +85,7 @@ the term `(r / 2) β` combines with the potential into `(r / 4) (1 + |χ|²) β`
 
 public section
 
-open Bundle CovariantDerivative Module
+open Bundle CovariantDerivative Module TauCeti.Manifold
 open scoped ContDiff Manifold RealInnerProductSpace
 
 noncomputable section
@@ -138,6 +146,8 @@ private theorem norm_add_sq_eq {x : M} (hPadj : ∀ u v : V x, ⟪P x u, v⟫ = 
   have horth : ⟪φ x, β x⟫ = 0 := by rw [← hPφ, hPadj, hPβ, inner_zero_right]
   rw [norm_add_sq_real, horth]
   ring
+
+section Components
 
 variable (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
     (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
@@ -276,5 +286,60 @@ theorem norm_roughLaplacian_projected_add_smul_le_complement :
   refine (remainder_le (Nat.cast_nonneg _) hc₁ hc₂ hK (Real.sqrt_nonneg _) (norm_nonneg _)
     (norm_nonneg _) h₄ h₁ h₂ h₅ h₃').trans_eq ?_
   ring
+
+end Components
+
+/-! ### The Weitzenböck inequality for the canonical component -/
+
+/-- **The Weitzenböck inequality for `|P χ|²`.** Let the vector equation
+`∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ) = O(K |χ|)` hold at `x` for a metric connection `∇`
+and a smooth field `P` of orthogonal projections with `|∇P| ≤ c₁` and `|∇*∇P| ≤ c₂` at `x`. Then
+`φ = P χ` and `β = χ - P χ` satisfy
+`-Δ|φ|² / 2 + |∇ᴾφ|² + (r / 4) (|φ|² + |β|² - 1) |φ|² ≥ -c |φ| (|∇ᴾβ| + |φ| + |β|)` at `x`, with
+`c = 2 n c₁ + 2 n c₁² + c₂ + K` and `n = dim M`. -/
+theorem neg_mul_le_neg_laplaceBeltrami_norm_sq_div_two_add
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ F V] (hcov : cov.IsMetricCompatible)
+    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
+    (hPadj : ∀ x u v, ⟪P x u, v⟫ = ⟪u, P x v⟫) (hPP : ∀ x u, P x (P x u) = P x u)
+    {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ)) (hK : 0 ≤ K) (x : M)
+    (hP₁ : ‖cov.hom cov P x‖ ≤ c₁)
+    (hP₂ : ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ c₂)
+    (heq : ‖cov.roughLaplacian (leviCivitaConnection I M) χ x +
+      (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤ K * ‖χ x‖) :
+    -((2 * finrank ℝ E * c₁ + 2 * finrank ℝ E * c₁ ^ 2 + c₂ + K) * ‖P x (χ x)‖ *
+        (√((cov.projected P).innerCovariantDerivative (fun y ↦ χ y - P y (χ y))
+          (fun y ↦ χ y - P y (χ y)) x) + ‖P x (χ x)‖ + ‖χ x - P x (χ x)‖)) ≤
+      -laplaceBeltrami I (fun y ↦ ‖P y (χ y)‖ ^ 2) x / 2 +
+        (cov.projected P).innerCovariantDerivative (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x +
+        r / 4 * (‖P x (χ x)‖ ^ 2 + ‖χ x - P x (χ x)‖ ^ 2 - 1) * ‖P x (χ x)‖ ^ 2 := by
+  have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have := ContMDiffCovariantDerivative.projected cov hP
+  have hcov' := hcov.projected (fun x ↦ hP.mdifferentiable (by simp) x) hPadj hPP
+  set φ : Π y : M, V y := fun y ↦ P y (χ y)
+  set β : Π y : M, V y := fun y ↦ χ y - P y (χ y)
+  have hφ : CMDiff ∞ (T% φ) := hP.clm_bundle_apply hχ
+  have hβ : CMDiff ∞ (T% β) := hχ.sub_section hφ
+  have hsum : φ + β = χ := by
+    funext y
+    exact add_sub_cancel _ _
+  have hsum' (y : M) : φ y + β y = χ y := congrFun hsum y
+  -- The remainder of the vector equation, and that of its canonical component.
+  set R : Π y : M, V y := fun y ↦ -(cov.roughLaplacian (leviCivitaConnection I M) χ y +
+    (r / 4 * (‖χ y‖ ^ 2 - 1)) • χ y + (r / 2) • β y)
+  have hrem := norm_roughLaplacian_projected_sub_smul_le_canonical (ρ := R) (r := r)
+    (leviCivitaConnection I M) hP hPP hφ hβ (fun y ↦ hPP y _) (fun y ↦ by simp [β, hPP]) x
+    (hPadj x) (by rw [hsum, hsum' x]; exact add_neg_cancel _) hP₁ hP₂ hK
+    (by rw [norm_neg, hsum' x]; exact heq)
+  have h := neg_laplaceBeltrami_norm_sq_div_two_add_eq_inner_of_roughLaplacian_eq (β := β) (r := r)
+    (𝔞 := fun y ↦ (cov.projected P).roughLaplacian (leviCivitaConnection I M) φ y -
+      (r / 4 * (1 - ‖φ y‖ ^ 2 - ‖β y‖ ^ 2)) • φ y) hcov' hφ (fun y ↦ by abel) x
+  rw [neg_div, h]
+  refine neg_le_of_abs_le ((abs_real_inner_le_norm _ _).trans ?_)
+  calc _ ≤ _ := mul_le_mul_of_nonneg_right hrem (norm_nonneg _)
+    _ = _ := by ring
 
 end TauCeti.SeibergWitten

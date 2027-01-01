@@ -24,8 +24,12 @@ the unit isomorphism, and restriction is compatible with the unit and multiplica
 with identities and with composites.
 
 This is the notion of an action of a multiplicative monoid, for example of the affine line, on a
-stack. For the action of `𝔸¹` on a cone stack, Behrend and Fantechi list the isomorphisms and leave
-the coherence axioms to the reader; here they are spelled out.
+stack. For an action of `𝔸¹` with a vertex, as on a cone stack, Behrend and Fantechi
+(Definition 1.5) list the isomorphisms for the multiplication and for the scalar `1`, together with
+one from the vertex to multiplication by the scalar `0`, and leave their compatibilities to the
+reader. Here the axioms for the isomorphisms for `1`, for products and for restriction are spelled
+out. The vertex and its isomorphism are not part of the structure, and nothing is required of a
+scalar `0`.
 
 The isomorphisms are indexed by sections `a`, `b`, `c` together with a proof that `c = a * b`, and
 similarly for the other two, so that the axioms can be stated without transporting along equalities
@@ -38,7 +42,8 @@ of sections.
 
 ## References
 
-* K. Behrend and B. Fantechi, *The intrinsic normal cone*, Invent. Math. 128 (1997), §1.
+* K. Behrend and B. Fantechi, *The intrinsic normal cone*, Invent. Math. 128 (1997), §1,
+  Definition 1.5.
 -/
 
 public section

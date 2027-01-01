@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Sec
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMultilinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+public import TauCeti.Topology.Algebra.Module.Multilinear.Curry
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -67,7 +68,7 @@ bundle maps `A_j`. This file proves the facts about `∇ʲ` that such an expansi
 
 The fibres `V x` carry no norm, so Mathlib's `ContinuousLinearMap.uncurryLeft` does not apply to
 `∇A : T_xM →L Mult^j(T_xM, V_x)`. Since `T_xM` is finite-dimensional, the uncurried multilinear
-map is continuous anyway (`MultilinearMap.continuous_of_finiteDimensional`).
+map is continuous anyway (`ContinuousMultilinearMap.curryLeftEquivOfFiniteDimensional`).
 
 ## References
 
@@ -104,9 +105,9 @@ induced on `Mult^j(TM, V)` by `covT` on `TM` and `cov` on `V`. -/
 def totalCovariantDerivative (j : ℕ)
     (A : Π x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace I x) (V x)) (x : M) :
     ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ TangentSpace I x) (V x) :=
-  ⟨LinearMap.uncurryLeft <| ContinuousMultilinearMap.toMultilinearMapLinear ∘ₗ
-      (covT.continuousMultilinearMap (Fin j) cov A x).toLinearMap,
-    MultilinearMap.continuous_of_finiteDimensional _⟩
+  (ContinuousMultilinearMap.curryLeftEquivOfFiniteDimensional ℝ
+    (fun _ : Fin (j + 1) ↦ TangentSpace I x) (V x)).symm
+      (covT.continuousMultilinearMap (Fin j) cov A x)
 
 @[simp]
 theorem totalCovariantDerivative_apply (j : ℕ)
@@ -114,9 +115,8 @@ theorem totalCovariantDerivative_apply (j : ℕ)
     (u : Fin (j + 1) → TangentSpace I x) :
     totalCovariantDerivative covT cov j A x u =
       covT.continuousMultilinearMap (Fin j) cov A x (u 0) (Fin.tail u) := by
-  rw [totalCovariantDerivative]
-  -- A continuous multilinear map built from a multilinear map `f` evaluates as `f`.
-  exact LinearMap.uncurryLeft_apply _ u
+  rw [totalCovariantDerivative,
+    ContinuousMultilinearMap.curryLeftEquivOfFiniteDimensional_symm_apply]
 
 /-- **The `j`-th covariant derivative** `∇ʲσ` of a section `σ` of `V`, a section of the bundle of
 continuous multilinear maps `(T_xM)^j → V_x`: `∇⁰σ = σ` and `∇ʲ⁺¹σ` is the total covariant

@@ -302,7 +302,7 @@ theorem tensorAutMapValue_tensorAutRestrict (f : A →ₐ[R] B)
     (LinearMap.baseChange_surjective B (fiberLinearEquiv U e M).surjective)).mp ?_).symm
   rw [scalarExtensionComponent_tensorAutRestrict_comp_baseChange,
     scalarExtensionComponent_tensorAutMapValue, scalarExtensionComponent_tensorAutMapValue]
-  exact Module.End.baseChange_comp_mapValue f _ _ _
+  exact LinearMap.baseChange_comp_mapValue f _ _ _ _
     (scalarExtensionComponent_tensorAutRestrict_comp_baseChange U e A η M).symm
 
 end Restrict
