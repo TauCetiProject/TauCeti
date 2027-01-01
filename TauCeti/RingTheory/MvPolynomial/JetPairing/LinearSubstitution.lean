@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPolynomial.JetPairing.Rename
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -25,9 +26,11 @@ transpose identity `Matrix.factorial_mul_coeff_aeval_toMvPolynomial`.
 same adjointness for the square change of variables `MvPolynomial.linearSubst` between
 polynomials, using `MvPolynomial.aeval_toMvPolynomial_eq_linearSubst`.
 
-For left multiplication on a generic matrix of variables,
-`MvPolynomial.jetPairing_mvPolynomialMulLeft` uses `Matrix.pderiv_mvPolynomialMulLeft` directly,
-so the column type need not be finite.
+`MvPolynomial.jetPairing_prodMvPolynomialMulLeft` gives the same adjointness for left
+multiplication on a family of generic matrices (`Matrix.prodMvPolynomialMulLeft`), and
+`MvPolynomial.jetPairing_mvPolynomialMulLeft` is its single-place case. The column types need not
+be finite, since the chain rule `MvPolynomial.pderiv_prodMvPolynomialMulLeft` only involves the
+differentiated column.
 
 The identity corresponds to `New.jet_subst_linearSeries` as used in
 `New.norm_jet_columnDetProd_subst` in `grh/src/New/Derivatives/Divisibility/Count.lean` of
@@ -76,28 +79,52 @@ theorem jetPairing_linearSubst {σ R : Type*} [CommRing R] [Fintype σ]
   simpa only [MvPowerSeries.subst_coe_eq_coe_aeval, aeval_toMvPolynomial_eq_linearSubst] using
     jetPairing_subst_toMvPolynomial p A (q : MvPowerSeries σ R)
 
+open scoped Matrix in
+/-- Multi-place left multiplication `Matrix.prodMvPolynomialMulLeft z` is adjoint in the jet
+pairing to `Matrix.prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ)`.
+
+Adapted from grh-lean revision `72fead1` (Apache 2.0); see the attribution in
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.FirstColsCoord`. -/
+theorem jetPairing_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
+    [∀ τ, Fintype (m τ)] [∀ τ, Fintype (m' τ)]
+    {R : Type*} [CommSemiring R] (p : MvPolynomial (Σ τ : Φ, m τ × n τ) R)
+    (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) :
+    jetPairing p (Matrix.prodMvPolynomialMulLeft z q : MvPowerSeries (Σ τ : Φ, m τ × n τ) R) =
+      jetPairing (Matrix.prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ) p)
+        (q : MvPowerSeries (Σ τ : Φ, m' τ × n τ) R) := by
+  induction p using MvPolynomial.induction_on generalizing q with
+  | C r =>
+    have h₀ : constantCoeff (Matrix.prodMvPolynomialMulLeft z q) = constantCoeff q := by
+      rw [Matrix.prodMvPolynomialMulLeft_def, map_aeval, constantCoeff_comp_algebraMap]
+      simp
+    simp only [algHom_C, algebraMap_eq, jetPairing_C, MvPolynomial.constantCoeff_coe, h₀]
+  | add p r hp hr => simp only [map_add, LinearMap.add_apply, hp, hr]
+  | mul_X p i hp =>
+    rw [jetPairing_mul_X, MvPowerSeries.pderiv_coe, pderiv_prodMvPolynomialMulLeft, map_mul,
+      Matrix.prodMvPolynomialMulLeft_X, Finset.mul_sum]
+    rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
+    simp only [map_sum, coeToMvPowerSeries.ringHom_apply, ← smul_eq_C_mul, coe_smul, map_smul, hp,
+      Matrix.transpose_apply, mul_smul_comm, LinearMap.sum_apply,
+      LinearMap.smul_apply, jetPairing_mul_X, MvPowerSeries.pderiv_coe]
+
 /-- Left-multiplying a generic matrix of variables by `g` is adjoint in the jet pairing to
-left-multiplying by `gᵀ`. The columns need not be finite: differentiation in a variable
-involves only its own column in the chain rule for this substitution. -/
+left-multiplying by `gᵀ`. The columns need not be finite. -/
 theorem jetPairing_mvPolynomialMulLeft {m m' n R : Type*} [CommSemiring R]
     [Fintype m] [Fintype m'] (p : MvPolynomial (m × n) R) (g : Matrix m' m R)
     (q : MvPolynomial (m' × n) R) :
     jetPairing p (g.mvPolynomialMulLeft q : MvPowerSeries (m × n) R) =
       jetPairing (g.transpose.mvPolynomialMulLeft p) (q : MvPowerSeries (m' × n) R) := by
-  induction p using MvPolynomial.induction_on generalizing q with
-  | C r =>
-    have h := g.eval_mvPolynomialMulLeft (0 : Matrix m n R) q
-    have h₀ : constantCoeff (g.mvPolynomialMulLeft q) = constantCoeff q := by
-      simpa only [Matrix.mul_zero, Matrix.zero_apply, eval_zero'] using h
-    simp only [algHom_C, algebraMap_eq, jetPairing_C, MvPolynomial.constantCoeff_coe, h₀]
-  | add p r hp hr => simp only [map_add, LinearMap.add_apply, hp, hr]
-  | mul_X p i hp =>
-    rw [jetPairing_mul_X, MvPowerSeries.pderiv_coe, g.pderiv_mvPolynomialMulLeft, map_mul,
-      Matrix.mvPolynomialMulLeft_X, Finset.mul_sum]
-    rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
-    simp only [map_sum, coeToMvPowerSeries.ringHom_apply, coe_smul, map_smul, hp,
-      Matrix.transpose_apply, ← smul_eq_C_mul, mul_smul_comm, LinearMap.sum_apply,
-      LinearMap.smul_apply, jetPairing_mul_X, MvPowerSeries.pderiv_coe]
+  let e : m × n ↪ Σ _ : Unit, m × n := Function.Embedding.sigmaMk (β := fun _ : Unit ↦ m × n) ()
+  let e' : m' × n ↪ Σ _ : Unit, m' × n :=
+    Function.Embedding.sigmaMk (β := fun _ : Unit ↦ m' × n) ()
+  have he : ⇑e = Sigma.mk (β := fun _ : Unit ↦ m × n) () := rfl
+  have he' : ⇑e' = Sigma.mk (β := fun _ : Unit ↦ m' × n) () := rfl
+  have h := jetPairing_prodMvPolynomialMulLeft
+    (m := fun _ : Unit ↦ m) (m' := fun _ : Unit ↦ m') (n := fun _ : Unit ↦ n)
+    (rename (Sigma.mk ()) p) (fun _ ↦ g) (rename (Sigma.mk ()) q)
+  rw [Matrix.prodMvPolynomialMulLeft_rename, Matrix.prodMvPolynomialMulLeft_rename,
+    ← he, ← he'] at h
+  simpa only [← MvPowerSeries.rename_coe, jetPairing_rename_rename] using h
 
 end MvPolynomial
 

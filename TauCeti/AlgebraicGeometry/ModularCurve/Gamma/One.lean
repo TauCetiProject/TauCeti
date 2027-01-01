@@ -62,6 +62,8 @@ placed on `B`. For `N = 1` the representing schemes add no parameter
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneDiamondHom_app_gammaOneDiamondHom_app`:
   applying `⟨b⟩` then `⟨a⟩` to a marking gives `⟨ab⟩`. The inverse of `⟨a⟩` is `⟨a⁻¹⟩`
   (`inv_gammaOneDiamondHom`).
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOne_map_negIso_hom`: `⟨-1⟩` is the pull-back along
+  the negation automorphism of the elliptic curve.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneOneIso`: `[Γ₁(1)]` is the trivial moduli
   problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneBaseChangeEquiv_map`: the correspondence with
@@ -236,6 +238,15 @@ theorem inv_gammaOneDiamondHom_app (a : (ZMod N)ˣ) (Y : (EllObj B)ᵒᵖ) :
     inv ((gammaOneDiamondHom a).app Y) = (gammaOneDiamondHom a⁻¹).app Y := by
   rw [← NatIso.isIso_inv_app, inv_gammaOneDiamondHom]
 
+/-- **The diamond operator `⟨-1⟩` is the action of the negation automorphism**: the pull-back of
+`(E, P)` along the negation of `E` is `(E, -P)`. -/
+theorem gammaOne_map_negIso_hom (X : EllObj B) (α : (gammaOne B N).obj (op X)) :
+    (gammaOne B N).map X.negIso.hom.op α = (gammaOneDiamondHom (-1)).app (op X) α := by
+  refine (gammaOneEquiv X).injective (Subtype.ext ?_)
+  rw [gammaOneEquiv_gammaOneDiamondHom_app_of_intCast_eq (m := -1) (by simp), gammaOneEquiv_map,
+    zpow_neg_one]
+  exact ((EllipticCurveGeom.eq_pointsPullback_iff _ _).mpr (by simp)).symm
+
 end Diamond
 
 /-- An `S`-point of exact order one is the zero section, so an object of `Ell/B` has exactly one
@@ -286,7 +297,7 @@ theorem gammaOneBaseChangeEquiv_map (X : EllObj B) {T' T : Over X.base} (k : T' 
   -- both sides are compared as points of `E` with values in `T'`
   refine (cancel_mono (X.curve.exactOrderSchemeι N)).mp ?_
   ext1
-  simp only [Over.comp_left, Category.assoc, EllipticCurveGeom.exactOrderSchemeι_left,
+  simp only [Over.comp_left, Category.assoc, Scheme.IdealSheafData.subschemeOverι_left,
     gammaOneBaseChangeEquiv_apply_left_comp, gammaOneEquiv_map]
   -- the morphism `E_{T'} ⟶ E_T` lies over `k` and composes with `E_T ⟶ E` to `E_{T'} ⟶ E`
   have hk := congrArg EllObj.Hom.total (X.baseChangeFunctor_map_baseChangeFunctorHom k)
@@ -352,6 +363,12 @@ over its base. -/
 instance isFinite_gammaOneRelRepData_rep_hom (X : EllObj B) :
     IsFinite ((gammaOneRelRepData B N).rep X).hom :=
   (RelRepData.hasProperty_iff _).mp (hasProperty_isFinite_gammaOneRelRepData B N) X
+
+variable (B N) in
+/-- The moduli problem `[Γ₁(N)]` is affine over `Ell/B`, being finite. -/
+theorem hasProperty_isAffineHom_gammaOneRelRepData :
+    (gammaOneRelRepData B N).HasProperty @IsAffineHom :=
+  (RelRepData.hasProperty_iff _).mpr fun _ ↦ inferInstance
 
 /-- **A level-one generator adds no parameter**: the scheme representing `[Γ₁(1)]`-structures on
 base changes of an object `X` of `Ell/B` is the base of `X`. -/

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.MaximalC
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Product
 import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!

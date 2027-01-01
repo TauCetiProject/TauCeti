@@ -47,7 +47,8 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
   bounded above complex with finite locally free terms in degrees `≥ m` is strictly perfect;
 * `isStrictlyPerfect_truncLE`: the canonical truncation in degrees `≤ n` of a strictly perfect
   complex which is exact in degrees `> n` is strictly perfect;
-* `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
+* `isStrictlyPerfect_restrict` and `isStrictlyPerfect_pullback`: closure under restriction along
+  open immersions and under termwise pullback along arbitrary morphisms;
 * `exists_restrict_free_of_isStrictlyPerfect`: near each point, a strictly perfect complex has
   finite free terms (Stacks Tag 0BCJ);
 * `CochainComplex.exists_finite_free_pullback_of_isStrictlyPerfect`: over an affine scheme,
@@ -247,6 +248,13 @@ theorem isStrictlyPerfect_restrict {X U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmer
     isStrictlyPerfect U (((restrictFunctor j).mapHomologicalComplex (.up ℤ)).obj E) :=
   ⟨(restrictFunctor j).bounded_mapHomologicalComplex hE.1,
     fun i ↦ isFiniteLocallyFree_restrict j (hE.2 i)⟩
+
+/-- Termwise pullback along an arbitrary morphism of schemes preserves strict perfectness. -/
+theorem isStrictlyPerfect_pullback {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {E : CochainComplex Y.Modules ℤ} (hE : isStrictlyPerfect Y E) :
+    isStrictlyPerfect X (((pullback f).mapHomologicalComplex (.up ℤ)).obj E) :=
+  ⟨(pullback f).bounded_mapHomologicalComplex hE.1,
+    fun i ↦ isFiniteLocallyFree_pullback f (hE.2 i)⟩
 
 /-- Every point has an open neighbourhood on which a strictly perfect complex has finite free
 terms: the terms are locally free, and only finitely many of them are nonzero (Stacks, Lemma

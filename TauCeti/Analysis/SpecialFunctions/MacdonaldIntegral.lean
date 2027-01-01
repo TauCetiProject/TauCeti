@@ -16,7 +16,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Beta
-import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.Analysis.MellinTransform.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Basic
-import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.Ring.Int.Defs
 
 /-!
 # Basic lemmas on monoids and groups with zero
@@ -32,6 +32,8 @@ when they hold as soon as the product is nonzero.
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
   `a ≠ 0, 1` is nonzero.
+* `TauCeti.pow_min_eq_pow_of_pow_eq_zero`: in a monoid with zero, if `m ^ e = 0`, then
+  `m ^ min n e = m ^ n`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
@@ -75,21 +77,19 @@ theorem zpow_eq_pow_toNat_div {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht
 `t ^ a * t ^ (b - a).toNat = t ^ b`. -/
 theorem zpow_mul_pow_toNat_sub {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0)
     {a b : ℤ} (hab : a ≤ b) : t ^ a * t ^ (b - a).toNat = t ^ b := by
-  rw [← zpow_natCast, ← zpow_add₀ ht, Int.toNat_of_nonneg (Int.sub_nonneg.mpr hab)]
-  congr 1
-  omega
+  rw [← zpow_natCast, ← zpow_add₀ ht, Int.toNat_of_nonneg (Int.sub_nonneg.mpr hab), add_sub_cancel]
 
 /-- In a group with zero, adding `k` steps of length `d` to the exponent of `t ≠ 0` multiplies the
 power by `(t ^ d) ^ k`. -/
 theorem zpow_add_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
     (k : ℕ) : t ^ (m + k * d) = t ^ m * (t ^ d) ^ k := by
-  rw [zpow_add₀ ht, Int.mul_comm, zpow_mul, zpow_natCast]
+  rw [zpow_add₀ ht, mul_comm, zpow_mul, zpow_natCast]
 
 /-- In a group with zero, subtracting `k` steps of length `d` from the exponent of `t ≠ 0`
 multiplies the power by `(t ^ d)⁻¹ ^ k`. -/
 theorem zpow_sub_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
     (k : ℕ) : t ^ (m - k * d) = t ^ m * (t ^ d)⁻¹ ^ k := by
-  rw [Int.sub_eq_add_neg, ← Int.mul_neg, zpow_add_natCast_mul ht, zpow_neg]
+  rw [sub_eq_add_neg, ← mul_neg, zpow_add_natCast_mul ht, zpow_neg]
 
 /-- In a right-cancellative monoid with zero, if `z ≠ 0` and `z ^ m = z`, then
 `z ^ (m - 1) = 1`. -/
@@ -103,8 +103,18 @@ theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRigh
 nonzero. The exponent may be any natural number, as `x ^ 0 = 1`. -/
 theorem ne_zero_of_pow_eq {M : Type*} [MonoidWithZero M] {x a : M} {n : ℕ} (hx : x ^ n = a)
     (h0 : a ≠ 0) (h1 : a ≠ 1) : x ≠ 0 := by
-  rintro rfl
-  rcases n with _ | n <;> simp_all
+  have hn : n ≠ 0 := by
+    rintro rfl
+    exact h1 (hx.symm.trans (pow_zero x))
+  exact ne_zero_pow hn (hx.symm ▸ h0)
+
+/-- In a monoid with zero, if `m ^ e = 0`, truncating an exponent at `e` does not change the
+power of `m`: `m ^ min n e = m ^ n`. -/
+theorem pow_min_eq_pow_of_pow_eq_zero {M : Type*} [MonoidWithZero M] {m : M} {e : ℕ}
+    (hm : m ^ e = 0) (n : ℕ) : m ^ min n e = m ^ n := by
+  rcases le_total n e with h | h
+  · rw [min_eq_left h]
+  · rw [min_eq_right h, hm, pow_eq_zero_of_le h hm]
 
 /-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
 powers are equal. For example, two ring maps to a field agree on an element once they agree on two

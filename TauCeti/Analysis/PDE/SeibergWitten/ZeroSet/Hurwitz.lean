@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
+import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
+import TauCeti.Analysis.Complex.Wirtinger.Similarity.Hurwitz
+import TauCeti.Analysis.PDE.SeibergWitten.RadialGauge
 
 /-!
 # Hurwitz's theorem for the sections of flat abelian Higgs pairs
@@ -38,6 +41,13 @@ that vanishes near a point vanishes identically
 (`TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero`). So the section
 vanishes identically as soon as it vanishes on the ball, and `U` need not be connected.
 
+A quantitative version holds for nearly holomorphic sections on a disc of `ℂ` with bounded
+curvature (`TauCeti.SeibergWitten.exists_forall_norm_le_of_norm_covariantDBar_le`): a section with
+`∂bar_a α` small, no zeros near the centre and a small value at the centre is small on a smaller
+disc. In the radial gauge the connection form is bounded by its curvature, so Hurwitz's theorem
+for nearly holomorphic functions
+(`TauCeti.exists_forall_norm_le_of_norm_conjWirtingerDeriv_sub_mul_le`) applies.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero`: unique
@@ -45,6 +55,9 @@ vanishes identically as soon as it vanishes on the ball, and `U` need not be con
 * `TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`: a section with
   `∂bar_a α = 0` that is a locally uniform limit of continuous functions without zeros on an open
   set either vanishes identically or has no zeros there.
+* `TauCeti.SeibergWitten.exists_forall_norm_le_of_norm_covariantDBar_le`: a nearly holomorphic
+  section with bounded curvature on a disc that is small at the centre and has no zeros near it is
+  small on a smaller disc.
 
 ## References
 
@@ -114,5 +127,61 @@ theorem eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn
   -- so `α` vanishes on the ball, hence everywhere by unique continuation
   exact eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero hb hJ hα hdbar
     (eventuallyEq_of_mem (ball_mem_nhds x₀ hδ) hzero)
+
+/-- **A nearly holomorphic section with bounded curvature.** Given radii `R' < R` and `ρ > 0`,
+bounds `C` and `M`, and `δ > 0`, there is `ε > 0` with the following property. Let `b` be a `C²`
+connection form on the disc `|z| < R` with `‖db‖ ≤ C` and `f` a `C¹` section with `‖f‖ ≤ M` and
+`‖∂bar_a f (1)‖ ≤ ε` for `a = i b`. If `f` has no zeros on `|z| < ρ` and `‖f 0‖ ≤ ε`, then
+`‖f‖ ≤ δ` on `|z| ≤ R'`.
+
+No bound on `b` itself is needed: in the radial gauge `b` is bounded by its curvature. -/
+theorem exists_forall_norm_le_of_norm_covariantDBar_le {R R' ρ : ℝ} (C M : ℝ) {δ : ℝ}
+    (hR' : R' < R) (hρ : 0 < ρ) (hδ : 0 < δ) :
+    ∃ ε > 0, ∀ (b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ) (f : ℂ → ℂ), ContDiffOn ℝ 2 b (ball 0 R) →
+      ContDiffOn ℝ 1 f (ball 0 R) → (∀ z ∈ ball 0 R, ‖extDeriv b z‖ ≤ C) →
+      (∀ z ∈ ball 0 R, ‖f z‖ ≤ M) →
+      (∀ z ∈ ball 0 R, ‖covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b f z 1‖ ≤ ε) →
+      (∀ z ∈ ball 0 ρ, f z ≠ 0) → ‖f 0‖ ≤ ε → ∀ z ∈ closedBall 0 R', ‖f z‖ ≤ δ := by
+  obtain ⟨ε, hε, h⟩ :=
+    exists_forall_norm_le_of_norm_conjWirtingerDeriv_sub_mul_le (C * R) M hR' hρ hδ
+  refine ⟨ε, hε, fun b f hb hf hC hM hfε hne hf₀ z hz ↦ ?_⟩
+  have hR : 0 < R := (dist_nonneg.trans (mem_closedBall.1 hz)).trans_lt hR'
+  have hs : StarConvex ℝ (0 : ℂ) (ball 0 R) := (convex_ball 0 R).starConvex (mem_ball_self hR)
+  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0 (mem_ball_self hR))
+  have hb₁ : ContDiffOn ℝ 1 b (ball 0 R) := hb.of_le (by norm_num)
+  -- Pass to the radial gauge, where the connection form is `c`, with `‖c‖ ≤ C R`.
+  set c := poincareHomotopy 0 (extDeriv b)
+  set u : ℂ → ℂ := fun w ↦ cexp (radialPhase 0 b w * I)
+  have hu (w : ℂ) : ‖u w‖ = 1 := norm_exp_ofReal_mul_I _
+  have hu₁ : ContDiffOn ℝ 1 u (ball 0 R) :=
+    ((ofRealCLM.contDiff.comp_contDiffOn (contDiffOn_radialPhase hs isOpen_ball hb₁)).mul
+      contDiffOn_const).cexp
+  have hc : ContDiffOn ℝ 1 c (ball 0 R) := hs.contDiffOn_poincareHomotopy isOpen_ball
+    (contDiffOn_extDeriv hb isOpen_ball (by norm_num))
+  have hcC (w : ℂ) (hw : w ∈ ball 0 R) : ‖c w‖ ≤ C * R := by
+    refine (norm_poincareHomotopy_le (n := 1) (B := C) fun y hy ↦
+      hC y (hs.segment_subset hw hy)).trans ?_
+    have hw' : ‖w - 0‖ ≤ R := by simpa using (mem_ball_zero_iff.1 hw).le
+    calc C * ‖w - 0‖ / ((1 : ℕ) + 1) ≤ C * ‖w - 0‖ := div_le_self (by positivity) (by simp)
+      _ ≤ C * R := by gcongr
+  have hdbar (w : ℂ) (hw : w ∈ ball 0 R) : conjWirtingerDeriv (fun w ↦ u w * f w) w 1 -
+      -connectionZeroOneForm c w 1 * (u w * f w) =
+        u w * covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b f w 1 := by
+    have hfw : DifferentiableAt ℝ f w :=
+      (hf.differentiableOn one_ne_zero w hw).differentiableAt (isOpen_ball.mem_nhds hw)
+    rw [neg_mul, sub_neg_eq_add, ← covariantDBar_ofComplexModule_apply]
+    simp only [covariantDBar_apply]
+    rw [covariantDeriv_poincareHomotopy_exp_mul hs isOpen_ball hb₁ hfw hw]
+    simp only [smul_apply, smul_eq_mul, u]
+    ring
+  have key := h 0 (fun w ↦ u w * f w) (fun w ↦ -connectionZeroOneForm c w 1) (hu₁.mul hf)
+    (contDiffOn_connectionZeroOneForm_apply hc 1).neg
+    (fun w hw ↦ by
+      rw [norm_neg]
+      simpa using (norm_connectionZeroOneForm_apply_le c w 1).trans (by simpa using hcC w hw))
+    (fun w hw ↦ by simpa [hu] using hM w hw)
+    (fun w hw ↦ by rw [hdbar w hw, norm_mul, hu, one_mul]; exact hfε w hw)
+    (fun w hw ↦ mul_ne_zero (exp_ne_zero _) (hne w hw)) (by simpa [hu] using hf₀) z hz
+  simpa [hu] using key
 
 end TauCeti.SeibergWitten
