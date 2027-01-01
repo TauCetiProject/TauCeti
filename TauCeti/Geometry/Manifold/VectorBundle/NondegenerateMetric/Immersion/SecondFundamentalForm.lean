@@ -501,8 +501,9 @@ theorem scalarSecondFundamentalForm_smul {φ : M → ℝ} (hφ : MDifferentiable
     ContinuousLinearMap.smulRight_apply, map_add, map_smul,
     mem_orthogonalNormalSpace_iff.1 hνx w, smul_zero, add_zero]
 
-/-- The scalar second fundamental form of a normal field is symmetric, for a Levi-Civita connection.
-The induced form may be degenerate. -/
+/-- The scalar second fundamental form of a normal field is symmetric, for a Levi-Civita connection
+of a metric of class at least `C¹`, if `f` is `C²` at `x` and the field along `f` is differentiable
+at `x` and normal near `x`. The induced form may be degenerate. -/
 theorem scalarSecondFundamentalForm_comm [CompleteSpace E] [IsManifold I 2 M]
     (hcov : g.IsLeviCivitaConnection cov) (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)

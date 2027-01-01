@@ -15,9 +15,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 /-!
 # The Gauss, Codazzi and Ricci equations of a nondegenerate immersion
 
-Let `f : M → N` be `C³` at `x`, let `g` be a nondegenerate metric on `N` of any signature and `∇` a
-smooth Levi-Civita connection of `g`, and let `∇^M` be a Levi-Civita connection of a nondegenerate
-metric `gM` on `M` which near `x` is given by the forms induced from `g`. With the second
+Let `f : M → N` be `C³` at `x`, let `g` be a nondegenerate metric on `N` of any signature and of
+class at least `C¹`, let `∇` be a smooth Levi-Civita connection of `g`, and let `∇^M` be a
+Levi-Civita connection, smooth for the Gauss equation, of a nondegenerate metric `gM` on `M` which
+near `x` is given by the forms induced from `g`. With the second
 fundamental form `B`, the normal connection `∇^⊥` and the convention
 `R(X, Y) Z = ∇_X ∇_Y Z - ∇_Y ∇_X Z - ∇_[X, Y] Z`, the curvatures are related by
 
@@ -28,8 +29,9 @@ fundamental form `B`, the normal connection `∇^⊥` and the convention
   `(∇^⊥_X B)(Y, Z) = ∇^⊥_X (B(Y, Z)) - B(∇^M_X Y, Z) - B(Y, ∇^M_X Z)`;
 * the **Ricci equation**
   `(R(df X, df Y) η)^⊥ = ∇^⊥_X ∇^⊥_Y η - ∇^⊥_Y ∇^⊥_X η - ∇^⊥_[X, Y] η - B(X, S_η Y) + B(Y, S_η X)`
-  for a field `η` along `f`, with the shape operator `S`. It uses neither a metric on `M` nor
-  compatibility or torsion hypotheses.
+  for a field `η` along `f` which is `C²` at `x`, with the shape operator `S`. It assumes that the
+  form induced at `x` is strong, but uses neither a metric on `M` nor compatibility or torsion
+  hypotheses, and `f` need only be `C²` at `x`.
 
 All three come from differentiating the decompositions `∇_Y (df Z) = df (∇^M_Y Z) + B(Y, Z)` and
 `∇_Y η = - df (S_η Y) + ∇^⊥_Y η` once more, and from the commutator identity for the covariant
@@ -79,8 +81,10 @@ section Ricci
 
 variable [IsManifold I 2 M]
 
-/-- The normal part of a second covariant derivative along `f`: for a field `η` along `f`,
-`(∇_v ∇_Y η)^⊥ = ∇^⊥_v ∇^⊥_Y η - B (v, S_η Y)`. -/
+/-- The normal part of a second covariant derivative along `f`. Let the form induced at `x` be
+strong, for a metric `g` of class at least `C¹`, and let `∇` be of class `C¹`. For a field `η` along
+`f` which is `C²` at `x` and a vector field `Y` differentiable at `x`,
+`(∇_v ∇_Y η)^⊥ = ∇^⊥_v ∇^⊥_Y η - B (v, S_η Y)` at `x`. -/
 theorem normalPart_alongMap_alongMap [ContMDiffCovariantDerivative cov 1] (hk : k ≠ 0)
     (hx : (g.inducedFormL I f x).IsInvertible) {η : Π y : M, TangentSpace J (f y)}
     (hη : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (η y)) x)
@@ -105,8 +109,10 @@ theorem normalPart_alongMap_alongMap [ContMDiffCovariantDerivative cov 1] (hk : 
   rw [hsplit, cov.alongMap_sub f _ _ hN hdS, sub_apply, map_sub, ← normalConnection_apply,
     secondFundamentalForm_apply hf hx hS]
 
-/-- **The Ricci equation.** For a field `η` along `f`, `C²` at `x`, and vector fields `X`, `Y`
-differentiable at `x`, the normal part of `R(df X, df Y) η` is
+/-- **The Ricci equation.** Let the form induced at `x` be strong, for a metric `g` of class at
+least `C¹`, and let `∇` be a smooth covariant derivative, which need be neither compatible with `g`
+nor torsion free. For a field `η` along `f` which is `C²` at `x`, and vector fields `X`, `Y`
+differentiable at `x`, the normal part of `R(df X, df Y) η` at `x` is
 `∇^⊥_X ∇^⊥_Y η - ∇^⊥_Y ∇^⊥_X η - ∇^⊥_[X, Y] η - B(X, S_η Y) + B(Y, S_η X)`. -/
 theorem normalPart_curvatureTensor [ContMDiffCovariantDerivative cov ∞] (hk : k ≠ 0)
     (hx : (g.inducedFormL I f x).IsInvertible) {η : Π y : M, TangentSpace J (f y)}
@@ -191,9 +197,9 @@ private theorem apply_alongMap_alongMap_mfderiv [ContMDiffCovariantDerivative co
       (.of_forall fun y ↦ secondFundamentalForm_mem _ _), sub_eq_add_neg]
 
 /-- **The Gauss equation** at every signature. Let `f : M → N` be `C³` at `x`, let `gM` and `g` be
-nondegenerate metrics on `M` and `N` such that `gM` is induced from `g` near `x`, and let `∇^M` and
-`∇` be smooth Levi-Civita connections of them. With the second fundamental
-form `B` of `f`, for tangent vectors `u, v, w, z` at `x`,
+nondegenerate metrics on `M` and `N`, with `g` of class at least `C¹`, such that `gM` is induced
+from `g` near `x`, and let `∇^M` and `∇` be smooth Levi-Civita connections of them. With the second
+fundamental form `B` of `f`, for tangent vectors `u, v, w, z` at `x`,
 `gM (R^M(u, v) w, z) =`
 `  g (R(df u, df v) df w, df z) + g (B(u, z), B(v, w)) - g (B(u, w), B(v, z))`. -/
 theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_apply_curvatureTensor_mfderiv_add
@@ -230,10 +236,11 @@ theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_apply_curvatureTensor_mf
     g.apply_comm (f x) (g.secondFundamentalForm I cov f x (Y x) z)]
   ring
 
-/-- **The Codazzi equation** at every signature. Let `f : M → N` be `C³` at `x`, let `∇` be a smooth
-Levi-Civita connection of `g`, and let `∇^M` be a Levi-Civita connection of a metric on `M` induced
-from `g` near `x`. For vector fields `X, Y` differentiable at `x` and `Z` of class `C²` at `x`, the
-normal part of `R(df X, df Y) df Z` is `(∇^⊥_X B)(Y, Z) - (∇^⊥_Y B)(X, Z)`, where
+/-- **The Codazzi equation** at every signature. Let `f : M → N` be `C³` at `x`, let `g` be of class
+at least `C¹`, let `∇` be a smooth Levi-Civita connection of `g`, and let `∇^M` be a Levi-Civita
+connection of a metric on `M` induced from `g` near `x`. For vector fields `X, Y` differentiable at
+`x` and `Z` of class `C²` at `x`, the normal part of `R(df X, df Y) df Z` is
+`(∇^⊥_X B)(Y, Z) - (∇^⊥_Y B)(X, Z)`, where
 `(∇^⊥_X B)(Y, Z) = ∇^⊥_X (B(Y, Z)) - B(∇^M_X Y, Z) - B(Y, ∇^M_X Z)`. -/
 theorem IsLeviCivitaConnection.normalPart_curvatureTensor_mfderiv
     [ContMDiffCovariantDerivative cov ∞]

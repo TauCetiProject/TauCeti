@@ -131,16 +131,12 @@ theorem mdifferentiableAt_clm_apply_of_forall_contMDiffAt {φ : ∀ y, V (h y) �
   have hc := ((mdifferentiableAt_totalSpace_iff _ _).1 hs).2
   refine ((hψ.mdifferentiableAt one_ne_zero).clm_bundle_apply (E₁ := Trivial B G)
     (Trivial.mdifferentiableAt_mk_iff.2
-      ⟨((contMDiffAt_totalSpace_iff.1 (hφ 0 ?_)).1).mdifferentiableAt one_ne_zero, hc⟩)
+      ⟨((contMDiffAt_hom_bundle _).1 hψ).1.mdifferentiableAt one_ne_zero, hc⟩)
     ).congr_of_eventuallyEq ?_
-  · refine contMDiffAt_totalSpace_iff.2 ⟨hh, (contMDiffAt_const (c := 0)).congr_of_eventuallyEq ?_⟩
-    filter_upwards [hmem] with y hy
-    simpa [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy] using
-      map_zero (e.continuousLinearMapAt 𝕜 (h y))
-  · filter_upwards [hmem] with y hy
-    have := e.symmL_continuousLinearMapAt (R := 𝕜) hy (s y)
-    rw [e.continuousLinearMapAt_apply_of_mem 𝕜 hy] at this
-    exact congrArg (fun v ↦ TotalSpace.mk' F (f y) (φ y v)) this.symm
+  filter_upwards [hmem] with y hy
+  have := e.symmL_continuousLinearMapAt (R := 𝕜) hy (s y)
+  rw [e.continuousLinearMapAt_apply_of_mem 𝕜 hy] at this
+  exact congrArg (fun v ↦ TotalSpace.mk' F (f y) (φ y v)) this.symm
 
 end Bundles
 

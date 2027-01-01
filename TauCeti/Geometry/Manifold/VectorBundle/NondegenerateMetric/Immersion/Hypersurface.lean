@@ -185,9 +185,10 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [T2Space N]
   [ContMDiffCovariantDerivative covM ∞]
 
 /-- **The Gauss equation of a hypersurface**, for a normal field of any nonzero square. Let
-`f : M → N` be `C³` at `x`, of codimension one, with a normal field `ν` such that
-`g (ν, ν) = c ≠ 0` at `x`, let `gM` be a metric on `M` induced from `g` near `x`, and let `∇^M` and
-`∇` be smooth Levi-Civita connections of `gM` and `g`. Then
+`f : M → N` be `C³` at `x`, of codimension one, let `g` be of class at least `C¹`, and let `ν` be a
+field along `f` which is differentiable at `x` and normal near `x`, with `g (ν, ν) = c ≠ 0` at `x`.
+Let `gM` be a metric on `M` induced from `g` near `x`, and let `∇^M` and `∇` be smooth Levi-Civita
+connections of `gM` and `g`. Then
 `gM (R^M(u, v) w, z) =`
 `  g (R(df u, df v) df w, df z) + c⁻¹ (k(u, z) k(v, w) - k(u, w) k(v, z))`. -/
 theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_add_inv_mul_scalarSecondFundamentalForm
@@ -216,8 +217,9 @@ theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_add_inv_mul_scalarSecond
   ring
 
 /-- **The Gauss equation of a hypersurface.** Let `f : M → N` be `C³` at `x`, of codimension one,
-with unit normal `ν` of sign `ε`, let `gM` be a metric on `M` induced from `g` near `x`, and let
-`∇^M` and `∇` be smooth Levi-Civita connections of `gM` and `g`. Then
+let `g` be of class at least `C¹`, and let `ν` be a field along `f` which is differentiable at `x`
+and normal near `x`, with `g (ν, ν) = ε` at `x` for a sign `ε`. Let `gM` be a metric on `M` induced
+from `g` near `x`, and let `∇^M` and `∇` be smooth Levi-Civita connections of `gM` and `g`. Then
 `gM (R^M(u, v) w, z) =`
 `  g (R(df u, df v) df w, df z) + ε (k(u, z) k(v, w) - k(u, w) k(v, z))`. -/
 theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_add_scalarSecondFundamentalForm
@@ -294,11 +296,11 @@ private theorem mvfderiv_scalarSecondFundamentalForm_apply [IsManifold I 2 M]
     zero_apply, map_zero, add_zero]
 
 /-- **The Codazzi equation for the scalar second fundamental form.** Let `f : M → N` be `C³` at `x`,
-let `gM` be a metric on `M` induced from `g` near `x`, and let `∇^M` and `∇` be Levi-Civita
-connections of `gM` and `g`, with `∇` smooth. Let `ν` be a normal field along `f` with
-`∇^⊥ ν = 0` at `x`, for instance the unit normal of a hypersurface, by
-`normalConnection_eq_zero_of_codimOne`. Then, for vector fields `X`, `Y` differentiable at `x` and
-`Z` of class `C²` at `x`,
+let `g` be of class at least `C¹`, let `gM` be a metric on `M` induced from `g` near `x`, and let
+`∇^M` and `∇` be Levi-Civita connections of `gM` and `g`, with `∇` smooth. Let `ν` be a field along
+`f` which is `C¹` at `x` and normal near `x`, with `∇^⊥ ν = 0` at `x`, for
+instance a unit normal of a hypersurface, by `normalConnection_eq_zero_of_codimOne`. Then, for
+vector fields `X`, `Y` differentiable at `x` and `Z` of class `C²` at `x`,
 `g (R(df X, df Y) df Z, ν) = -((∇_X k) (Y, Z) - (∇_Y k) (X, Z))`, where
 `(∇_X k) (Y, Z) = X (k (Y, Z)) - k (∇^M_X Y, Z) - k (Y, ∇^M_X Z)`. -/
 theorem IsLeviCivitaConnection.apply_curvatureTensor_mfderiv_normal_eq_neg [FiniteDimensional ℝ E]

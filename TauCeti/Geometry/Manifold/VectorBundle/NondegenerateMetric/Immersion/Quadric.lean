@@ -102,7 +102,7 @@ theorem isInvertible_inducedFormL_of_eventually_apply_self_eq [FiniteDimensional
     (hfc : ∀ᶠ y in 𝓝 x, b (f y) (f y) = c) : (g.inducedFormL I f x).IsInvertible :=
   isInvertible_inducedFormL_of_normal hdim hinj
     (mem_orthogonalNormalSpace_of_eventually_apply_self_eq hb hfc)
-    ((hb _ _).trans_ne (hfc.self_of_nhds.trans_ne hc))
+    (by rwa [hb, NormedSpace.fromTangentSpace_symm_apply, hfc.self_of_nhds])
 
 section Curvature
 
@@ -141,7 +141,8 @@ theorem IsLeviCivitaConnection.curvatureTensor_eq_of_eventually_apply_self_eq
   have hν : MDifferentiableAt I 𝓘(ℝ, F).tangent (fun y ↦ TotalSpace.mk' F (f y)
       ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm (f y))) x := by
     have hP : MDiffAt (T% (fun p : F ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) p).symm p)) (f x) :=
-      mdifferentiableAt_vectorSpace_iff_differentiableAt.2 differentiableAt_id
+      mdifferentiableAt_vectorSpace_iff_differentiableAt.2 <| by
+        simpa only [NormedSpace.fromTangentSpace_symm_apply] using differentiableAt_fun_id
     exact hP.comp x (hf.mdifferentiableAt (by norm_num))
   have hνn : ∀ᶠ y in 𝓝 x, (NormedSpace.fromTangentSpace (𝕜 := ℝ) (f y)).symm (f y) ∈
       g'.orthogonalNormalSpace I f y := (eventually_eventually_nhds.2 hfc).mono fun y hy ↦
@@ -149,7 +150,7 @@ theorem IsLeviCivitaConnection.curvatureTensor_eq_of_eventually_apply_self_eq
   refine sub_eq_zero.1 ((gM.nondegenerate x).1 _ fun z ↦ ?_)
   rw [ContinuousLinearMap.toBilinForm_apply, map_sub, sub_apply,
     hM.apply_curvatureTensor_eq_add_inv_mul_scalarSecondFundamentalForm hdim hcov (by simp) hf hgM'
-      hν hνn hc ((hb' _ _ _).trans hfc.self_of_nhds),
+      hν hνn hc (by rw [hb', NormedSpace.fromTangentSpace_symm_apply, hfc.self_of_nhds]),
     curvatureTensor_eq_zero_of_eq_fderiv hflat, scalarSecondFundamentalForm_self_of_eq_fderiv hflat,
     ← hgM'.self_of_nhds]
   simp only [map_smul, map_sub, smul_apply, sub_apply, smul_eq_mul, LinearMap.zero_apply, map_zero,

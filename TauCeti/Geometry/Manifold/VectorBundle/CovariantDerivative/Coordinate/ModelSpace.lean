@@ -98,23 +98,21 @@ theorem christoffelMap_model_space [CompleteSpace 𝕜] [FiniteDimensional 𝕜 
   simp [e, C]
 
 /-- The Christoffel form of the flat connection on a normed space, in the frame of the tangent
-trivialization at `x` given by any basis, vanishes at `x`. -/
+trivialization at any point `x₀` given by any basis, vanishes everywhere. -/
 theorem _root_.CovariantDerivative.christoffelForm_eq_zero_of_eq_fderiv [CompleteSpace 𝕜]
     [FiniteDimensional 𝕜 F]
     {cov : CovariantDerivative 𝓘(𝕜, F) F (fun x : F ↦ TangentSpace 𝓘(𝕜, F) x)}
     (hcov : ∀ (V : Π x : F, TangentSpace 𝓘(𝕜, F) x) (x : F) (v : TangentSpace 𝓘(𝕜, F) x),
-      DifferentiableAt 𝕜 V x → cov V x v = fderiv 𝕜 V x v) (x : F) :
+      DifferentiableAt 𝕜 V x → cov V x v = fderiv 𝕜 V x v) (x₀ x : F) :
     christoffelForm b (cov.isCovariantDerivativeOn
-      (s := (trivializationAt F (TangentSpace 𝓘(𝕜, F)) x).baseSet)) x = 0 := by
-  refine ContinuousLinearMap.ext fun w ↦ ?_
-  -- The constant vector field with value `w`.
-  let C : Π y : F, TangentSpace 𝓘(𝕜, F) y := fun _ ↦ w
-  have hC : MDiffAt (T% C) x :=
-    mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (differentiableAt_const _)
-  have h := covariantDerivative_eq_add_christoffelForm b (cov.isCovariantDerivativeOn
-    (s := (trivializationAt F (TangentSpace 𝓘(𝕜, F)) x).baseSet))
-    (mem_baseSet_trivializationAt F (TangentSpace 𝓘(𝕜, F)) x) hC
-  rw [frameCovariantDerivative_const_model_space b x x w, zero_add] at h
+      (s := (trivializationAt F (TangentSpace 𝓘(𝕜, F)) x₀).baseSet)) x = 0 := by
+  have hbase (y : F) : y ∈ (trivializationAt F (TangentSpace 𝓘(𝕜, F)) x₀).baseSet := by
+    simp [TangentBundle.trivializationAt_baseSet]
+  refine ContinuousLinearMap.ext fun (w : F) ↦ ?_
+  have h := covariantDerivative_symm_eq_christoffelForm b (cov.isCovariantDerivativeOn
+    (s := (trivializationAt F (TangentSpace 𝓘(𝕜, F)) x₀).baseSet)) (hbase x) w
+  simp only [← Trivialization.symmL_apply (R := 𝕜) _ (hbase _),
+    trivializationAt_model_space_symmL] at h
   exact h.symm.trans (congrFun (CovariantDerivative.apply_const_eq_zero_of_eq_fderiv hcov w) x)
 
 end TauCeti.Manifold

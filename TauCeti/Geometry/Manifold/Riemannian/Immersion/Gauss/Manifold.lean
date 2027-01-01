@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.InducedConnection
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Gauss
@@ -68,7 +66,7 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
-open TauCeti.Manifold
+open TauCeti.Manifold TauCeti.Manifold.ContMDiffNondegenerateMetric
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -95,29 +93,24 @@ private theorem mdifferentiableAt_of_contMDiffOn (hU : IsOpen U) (hxU : x ∈ U)
 
 omit [T2Space M] [CovariantDerivative.ContMDiffCovariantDerivative covM ∞] [T2Space N]
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
-/-- The Riemannian metrics of `M` and `N` as nondegenerate metrics of class `C¹`: the given
-connections are Levi-Civita connections of them, and the metric of `M` is induced by `f` near `x`
-if `df` preserves inner products on a neighbourhood `U` of `x`. -/
-private theorem exists_nondegenerateMetric (h : covM.IsLeviCivitaConnection)
+/-- For the Riemannian metrics of `M` and `N` as nondegenerate metrics of class `C¹`, the given
+connections are Levi-Civita connections, and the metric of `M` is induced by `f` near `x` if `df`
+preserves inner products on a neighbourhood `U` of `x`. -/
+private theorem isLeviCivitaConnection_and_eventually_eq_inducedFormL
+    (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
     (ht : cov.IsTorsionFree) (hU : U ∈ 𝓝 x)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w)) :
-    ∃ (gM : ContMDiffNondegenerateMetric (I := I) (M := M) 1)
-      (gN : ContMDiffNondegenerateMetric (I := J) (M := N) 1),
-      (∀ y (v w : TangentSpace I y), gM y v w = inner ℝ v w) ∧
-      (∀ y (v w : TangentSpace J y), gN y v w = inner ℝ v w) ∧
-      gM.IsLeviCivitaConnection covM ∧ gN.IsLeviCivitaConnection cov ∧
-      ∀ᶠ y in 𝓝 x, gM y = gN.inducedFormL I f y := by
-  obtain ⟨gM, hgM⟩ := ContMDiffNondegenerateMetric.exists_apply_eq_inner I M 1
-  obtain ⟨gN, hgN⟩ := ContMDiffNondegenerateMetric.exists_apply_eq_inner J N 1
-  refine ⟨gM, gN, hgM, hgN,
-    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner hgM).2 h,
-    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner hgN).2
+    (ofRiemannianBundle I M 1).IsLeviCivitaConnection covM ∧
+      (ofRiemannianBundle J N 1).IsLeviCivitaConnection cov ∧
+      ∀ᶠ y in 𝓝 x, ofRiemannianBundle I M 1 y = (ofRiemannianBundle J N 1).inducedFormL I f y := by
+  refine ⟨(isLeviCivitaConnection_iff_of_apply_eq_inner (ofRiemannianBundle_apply I M)).2 h,
+    (isLeviCivitaConnection_iff_of_apply_eq_inner (ofRiemannianBundle_apply J N)).2
       ⟨hcov, (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero cov).1 ht⟩, ?_⟩
   filter_upwards [hU] with y hy
   ext v w
-  rw [hgM, ContMDiffNondegenerateMetric.inducedFormL_apply, hgN, hg y hy]
+  rw [ofRiemannianBundle_apply, inducedFormL_apply, ofRiemannianBundle_apply, hg y hy]
 
 /-- **The Gauss equation.** Let `f : M → N` be a map which is `C³` and whose differential
 preserves inner products on an open set `U ∋ x`, `∇^M` the Levi-Civita connection of `M` and `∇^N`
@@ -138,12 +131,13 @@ theorem inner_curvatureTensor_eq_inner_curvatureTensor_add (h : covM.IsLeviCivit
         inner ℝ (immersionSecondFundamentalFormAt cov f x u w)
           (immersionSecondFundamentalFormAt cov f x v z) := by
   have hx : U ∈ 𝓝 x := hU.mem_nhds hxU
-  obtain ⟨gM, gN, hgM, hgN, hM, hN, hind⟩ := exists_nondegenerateMetric h hcov ht hx hg
-  have hB := ContMDiffNondegenerateMetric.secondFundamentalForm_eq_immersionSecondFundamentalFormAt
-    (cov := cov) (hgN (f x))
-    (ContMDiffNondegenerateMetric.isInvertible_inducedFormL_of_apply_eq hind.self_of_nhds)
-  simpa only [hgM, hgN, hB] using hM.apply_curvatureTensor_eq_apply_curvatureTensor_mfderiv_add hN
-    one_ne_zero (hf.contMDiffAt hx) hind u v w z
+  obtain ⟨hM, hN, hind⟩ := isLeviCivitaConnection_and_eventually_eq_inducedFormL h hcov ht hx hg
+  have hB := secondFundamentalForm_eq_immersionSecondFundamentalFormAt (cov := cov)
+    (ofRiemannianBundle_apply (k := 1) J N (f x))
+    (isInvertible_inducedFormL_of_apply_eq hind.self_of_nhds)
+  simpa only [ofRiemannianBundle_apply, hB] using
+    hM.apply_curvatureTensor_eq_apply_curvatureTensor_mfderiv_add hN one_ne_zero
+      (hf.contMDiffAt hx) hind u v w z
 
 /-- **The Gauss equation for vector fields.** Let `f : M → N` be a map which is `C³` and whose
 differential preserves inner products on an open set `U ∋ x`, `∇^M` the Levi-Civita connection of
@@ -200,17 +194,20 @@ theorem inner_curvatureTensor_eq_inner_codazzi (h : covM.IsLeviCivitaConnection)
             immersionSecondFundamentalForm cov f X (fun y ↦ covM Z y (Y y)) x)) ξ := by
   have hx : U ∈ 𝓝 x := hU.mem_nhds hxU
   have hf3 := hf.contMDiffAt hx
-  obtain ⟨gM, gN, -, hgN, hM, hN, hind⟩ := exists_nondegenerateMetric h hcov ht hx hg
-  have hinv := hind.mono fun y hy ↦
-    ContMDiffNondegenerateMetric.isInvertible_inducedFormL_of_apply_eq hy
+  let gN := ofRiemannianBundle J N 1
+  have hgN : ∀ y (v w : TangentSpace J y), gN y v w = inner ℝ v w := ofRiemannianBundle_apply J N
+  obtain ⟨hM, (hN : gN.IsLeviCivitaConnection cov),
+      (hind : ∀ᶠ y in 𝓝 x, ofRiemannianBundle I M 1 y = gN.inducedFormL I f y)⟩ :=
+    isLeviCivitaConnection_and_eventually_eq_inducedFormL h hcov ht hx hg
+  have hinv := hind.mono fun y hy ↦ isInvertible_inducedFormL_of_apply_eq hy
   have hsm {V : Π y : M, TangentSpace I y} (hV : CMDiff[U] ∞ (T% V)) : CMDiffAt ∞ (T% V) x :=
     (hV x hxU).contMDiffAt hx
   -- The two second fundamental forms agree on vector fields, at `x` and near it.
   have hB {y : M} (hy : y ∈ U) (hyi : (gN.inducedFormL I f y).IsInvertible)
       (V : Π y : M, TangentSpace I y) {W : Π y : M, TangentSpace I y} (hW : CMDiff[U] ∞ (T% W)) :
       gN.secondFundamentalForm I cov f y (V y) (W y) = immersionSecondFundamentalForm cov f V W y :=
-    ContMDiffNondegenerateMetric.secondFundamentalForm_apply_eq_immersionSecondFundamentalForm
-      (hgN (f y)) ((hf.contMDiffAt (hU.mem_nhds hy)).of_le (by norm_num)) hyi V
+    secondFundamentalForm_apply_eq_immersionSecondFundamentalForm (hgN (f y))
+      ((hf.contMDiffAt (hU.mem_nhds hy)).of_le (by norm_num)) hyi V
       (mdifferentiableAt_of_contMDiffOn hU hy hW)
   have hD (V W : Π y : M, TangentSpace I y) :
       gN.normalConnection I cov f (fun y ↦ gN.secondFundamentalForm I cov f y (V y) (Z y)) x (W x) =
@@ -219,12 +216,11 @@ theorem inner_curvatureTensor_eq_inner_codazzi (h : covM.IsLeviCivitaConnection)
     have hev : ∀ᶠ y in 𝓝 x, gN.secondFundamentalForm I cov f y (V y) (Z y) =
         immersionSecondFundamentalForm cov f V Z y := by
       filter_upwards [hx, hinv] with y hy hyi using hB hy hyi V hZ
-    rw [ContMDiffNondegenerateMetric.normalConnection_eq_immersionNormalConnection (hgN (f x))
-      hinv.self_of_nhds, immersionNormalConnection_def, immersionNormalConnection_def,
-      cov.alongMap_congr f _ hev]
+    rw [normalConnection_eq_immersionNormalConnection (hgN (f x)) hinv.self_of_nhds,
+      immersionNormalConnection_def, immersionNormalConnection_def, cov.alongMap_congr f _ hev]
   have hξ' : ξ ∈ gN.orthogonalNormalSpace I f x := by
-    rwa [ContMDiffNondegenerateMetric.orthogonalNormalSpace_eq_orthogonalNormalSpace (hgN (f x))]
-  rw [← hgN, ← ContMDiffNondegenerateMetric.apply_normalPart_of_mem hξ',
+    rwa [orthogonalNormalSpace_eq_orthogonalNormalSpace (hgN (f x))]
+  rw [← hgN, ← apply_normalPart_of_mem hξ',
     hM.normalPart_curvatureTensor_mfderiv hN one_ne_zero hf3 hind
       ((hsm hX).mdifferentiableAt (by simp)) ((hsm hY).mdifferentiableAt (by simp))
       ((hsm hZ).of_le (by simp)), hgN, hD Y X, hD X Y,

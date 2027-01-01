@@ -107,7 +107,8 @@ theorem inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add
           (ξ x) +
         inner ℝ (immersionShapeOperator cov f η Y x) (immersionShapeOperator cov f ξ X x) -
         inner ℝ (immersionShapeOperator cov f η X x) (immersionShapeOperator cov f ξ Y x) := by
-  obtain ⟨g, hg⟩ := ContMDiffNondegenerateMetric.exists_apply_eq_inner J N 1
+  let g := ofRiemannianBundle J N 1
+  have hg : ∀ y (v w : TangentSpace J y), g y v w = inner ℝ v w := ofRiemannianBundle_apply J N
   have : IsManifold I 1 M := .of_le one_le_two
   have : ContMDiffCovariantDerivative cov 1 :=
     (inferInstance : ContMDiffCovariantDerivative cov ∞).one_of_contMDiff

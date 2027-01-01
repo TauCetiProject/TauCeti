@@ -104,7 +104,7 @@ theorem normalPart_eq_starProjection
 variable {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
 
 /-- For a Riemannian metric, the normal connection is `TauCeti.immersionNormalConnection`. -/
-theorem normalConnection_eq_immersionNormalConnection [IsManifold J 2 N]
+theorem normalConnection_eq_immersionNormalConnection
     (hg : ∀ v w : TangentSpace J (f x), g (f x) v w = inner ℝ v w)
     (hx : (g.inducedFormL I f x).IsInvertible) (ν : Π y : M, TangentSpace J (f y))
     (X : Π y : M, TangentSpace I y) :
@@ -113,7 +113,7 @@ theorem normalConnection_eq_immersionNormalConnection [IsManifold J 2 N]
 
 /-- For a Riemannian metric, the image of the shape operator under the differential is
 `TauCeti.immersionShapeOperator`. -/
-theorem mfderiv_shapeOperator_eq_immersionShapeOperator [IsManifold J 2 N]
+theorem mfderiv_shapeOperator_eq_immersionShapeOperator
     (hg : ∀ v w : TangentSpace J (f x), g (f x) v w = inner ℝ v w)
     (hx : (g.inducedFormL I f x).IsInvertible) (ν : Π y : M, TangentSpace J (f y))
     (X : Π y : M, TangentSpace I y) :
@@ -124,7 +124,7 @@ theorem mfderiv_shapeOperator_eq_immersionShapeOperator [IsManifold J 2 N]
 /-- For a Riemannian metric, the second fundamental form on vector fields is
 `TauCeti.immersionSecondFundamentalForm`. -/
 theorem secondFundamentalForm_apply_eq_immersionSecondFundamentalForm [IsManifold I 2 M]
-    [IsManifold J 2 N] (hg : ∀ v w : TangentSpace J (f x), g (f x) v w = inner ℝ v w)
+    (hg : ∀ v w : TangentSpace J (f x), g (f x) v w = inner ℝ v w)
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
     (X : Π y : M, TangentSpace I y) {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) :
     g.secondFundamentalForm I cov f x (X x) (Y x) = immersionSecondFundamentalForm cov f X Y x := by
@@ -134,7 +134,7 @@ theorem secondFundamentalForm_apply_eq_immersionSecondFundamentalForm [IsManifol
 /-- **Agreement with the Riemannian theory.** For a Riemannian metric, the second fundamental form
 is `TauCeti.immersionSecondFundamentalFormAt`. -/
 theorem secondFundamentalForm_eq_immersionSecondFundamentalFormAt [FiniteDimensional ℝ E]
-    [IsManifold I 2 M] [IsManifold J 2 N]
+    [IsManifold I 2 M]
     (hg : ∀ v w : TangentSpace J (f x), g (f x) v w = inner ℝ v w)
     (hx : (g.inducedFormL I f x).IsInvertible) :
     g.secondFundamentalForm I cov f x = immersionSecondFundamentalFormAt cov f x := by

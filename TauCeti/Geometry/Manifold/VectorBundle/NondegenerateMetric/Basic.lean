@@ -62,10 +62,8 @@ construction of the Levi-Civita connection for an indefinite metric.
   for a finite-dimensional model space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.sharp`: the inverse musical equivalence, for a
   finite-dimensional model space.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofRiemannianBundle`: the metric of a smooth
-  Riemannian bundle instance on the tangent bundle, as a smooth nondegenerate metric.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.exists_apply_eq_inner`: the inner products of a
-  `C^k` Riemannian tangent bundle form a nondegenerate metric of class `C^k`.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofRiemannianBundle`: the metric of a `C^k`
+  Riemannian bundle instance on the tangent bundle, as a nondegenerate metric of class `C^k`.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric`: the positive-definite specialization,
   at every regularity, compatible with lowering the regularity.
 * `Bundle.ContMDiffRiemannianMetric.chartMetric_opens_model_space`: on an open subset of a normed
@@ -754,29 +752,19 @@ section RiemannianBundle
 
 variable (I M) [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
-/-- The inner products of a `C^k` Riemannian tangent bundle form a nondegenerate metric of class
-`C^k`. -/
-theorem exists_apply_eq_inner (k : ℕ∞ω)
+/-- The metric of a `C^k` Riemannian bundle structure on the tangent bundle, viewed as a symmetric
+nondegenerate metric of class `C^k`; omitting `k` gives the smooth metric. -/
+def ofRiemannianBundle (k : ℕ∞ω := ∞)
     [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)] :
-    ∃ g : ContMDiffNondegenerateMetric (I := I) (M := M) k,
-      ∀ x (v w : TangentSpace I x), g x v w = inner ℝ v w :=
-  ⟨(Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := k) (F := E)
-      (V := fun x : M ↦ TangentSpace I x)).toNondegenerateMetric, fun _ _ _ ↦
-    (Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_apply ..).trans
-      (Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner ..)⟩
-
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-/-- The metric of a smooth Riemannian bundle structure on the tangent bundle, viewed as a smooth
-symmetric nondegenerate metric. -/
-def ofRiemannianBundle : ContMDiffNondegenerateMetric (I := I) (M := M) :=
+    ContMDiffNondegenerateMetric (I := I) (M := M) k :=
   (Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)).toNondegenerateMetric
+    (IB := I) (n := k) (F := E) (V := fun x : M ↦ TangentSpace I x)).toNondegenerateMetric
 
 /-- The metric of a Riemannian bundle structure pairs tangent vectors by their inner product. -/
 @[simp]
-theorem ofRiemannianBundle_apply (x : M) (v w : TangentSpace I x) :
-    ofRiemannianBundle I M x v w = inner ℝ v w := by
+theorem ofRiemannianBundle_apply {k : ℕ∞ω}
+    [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)] (x : M)
+    (v w : TangentSpace I x) : ofRiemannianBundle I M k x v w = inner ℝ v w := by
   simp only [ofRiemannianBundle,
     Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_apply,
     Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]

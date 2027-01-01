@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersi
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski.LeviCivita
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Quadric
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 
@@ -94,9 +93,7 @@ example [FiniteDimensional ℝ V]
       minkowskiMetric_apply_eq_lorentzForm, mfderiv_eq_fderiv]
     -- The identification of the tangent space of `V` with `V` is the identity.
     rfl
-  · simp only [lorentzForm_apply, Hyperboloid.coe_parametrization, real_inner_self_eq_norm_sq]
-    rw [Real.mul_self_sqrt (by positivity)]
-    ring
+  · exact Hyperboloid.lorentzForm_self_eq_neg_one _
 
 /-- **De Sitter space** `{-t² + ‖x‖² = 1}` in Minkowski space has constant sectional curvature `1`:
 the Gauss equation with `ε = 1`. -/
@@ -116,11 +113,9 @@ example [FiniteDimensional ℝ V] {n : ℕ} [Fact (finrank ℝ V = n + 1)]
   · ext v w
     rw [inducedFormL_apply, LorentzianMetric.val_apply, LorentzianMetric.val_apply,
       minkowskiMetric_mfderiv_deSitterToMinkowski]
-  · have hy : ⟪(y.2 : V), y.2⟫_ℝ = 1 := by
-      rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow]
-    simp only [lorentzForm_apply, deSitterToMinkowski_apply, real_inner_smul_left,
-      real_inner_smul_right, hy]
-    linear_combination Real.cosh_sq y.1
+  · have hy : minkowskiForm V (deSitterToMinkowski V y) (deSitterToMinkowski V y) = 1 :=
+      range_deSitterToMinkowski.subset (Set.mem_range_self y)
+    rwa [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply] at hy
 
 /-! ### The axes of Minkowski space -/
 
@@ -161,7 +156,7 @@ theorem signature_timeAxis (t : ℝ) :
   have h : (-((minkowskiMetric V k).val.inducedForm 𝓘(ℝ, ℝ)
       (ContinuousLinearMap.inl ℝ ℝ V) t).toQuadraticMap).PosDef := fun a ha ↦ by
     rw [neg_apply, LinearMap.BilinMap.toQuadraticMap_apply, inducedForm_timeAxis, neg_neg]
-    exact mul_self_pos.2 ha
+    exact mul_self_pos.2 ((map_ne_zero_iff _ (NormedSpace.fromTangentSpace t).injective).2 ha)
   have h1 := sigNeg_eq_zero_of_posDef h
   have h2 := sigPos_eq_finrank_of_posDef h
   rw [sigNeg_neg] at h1
@@ -178,7 +173,8 @@ theorem signature_spaceAxis (x : V) :
   have h : ((minkowskiMetric V k).val.inducedForm 𝓘(ℝ, V)
       (ContinuousLinearMap.inr ℝ ℝ V) x).toQuadraticMap.PosDef := fun v hv ↦ by
     rw [LinearMap.BilinMap.toQuadraticMap_apply, inducedForm_spaceAxis]
-    exact real_inner_self_pos.2 hv
+    exact real_inner_self_pos.2
+      ((map_ne_zero_iff _ (NormedSpace.fromTangentSpace x).injective).2 hv)
   rw [sigNeg_eq_zero_of_posDef h, sigPos_eq_finrank_of_posDef h, finrank_tangentSpace]
 
 /-- The normal space of the space axis has signature `(0, 1)`, by additivity of signatures: with
@@ -194,7 +190,8 @@ example (x : V) :
       (ContinuousLinearMap.inr ℝ ℝ V) x).IsInvertible := by
     refine isInvertible_inducedFormL_iff.2
       ((isSymm_inducedForm ..).isRefl.nondegenerate_iff_separatingLeft.2 fun v hv ↦ ?_)
-    exact inner_self_eq_zero.1 ((inducedForm_spaceAxis x v v).symm.trans (hv v))
+    exact (map_eq_zero_iff _ (NormedSpace.fromTangentSpace x).injective).1
+      (inner_self_eq_zero.1 ((inducedForm_spaceAxis x v v).symm.trans (hv v)))
   have h := signature_eq_add hx
   rw [signature_spaceAxis, signature_minkowskiMetric] at h
   exact add_left_cancel (h.symm.trans (Prod.ext (add_zero _).symm (zero_add _).symm))

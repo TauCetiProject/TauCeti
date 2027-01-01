@@ -41,6 +41,6 @@ theorem gradient_ofRiemannianBundle [RiemannianBundle (fun x : M ↦ TangentSpac
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] (u : M → ℝ) :
     (ofRiemannianBundle I M).gradient u = mgradient I u :=
   funext fun x ↦ eq_mgradient_iff.mpr fun v ↦ by
-    rw [← ofRiemannianBundle_apply, apply_gradient_left]
+    rw [← ofRiemannianBundle_apply I M (k := ∞), apply_gradient_left]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

@@ -337,6 +337,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 flat Levi-Civita connection of a finite-dimensional inner product space `F`, the covariant
 derivative of a field `V` along a map `f : M → F` is the derivative of `V`, read as an `F`-valued
 map. No differentiability is needed, since both sides vanish where `V` is not differentiable. -/
+@[simp]
 theorem alongMap_leviCivitaConnection_model_space (f : M → F)
     (V : Π y, TangentSpace 𝓘(ℝ, F) (f y)) (x : M) (v : TangentSpace I x) :
     (leviCivitaConnection 𝓘(ℝ, F) F).alongMap I f V x v =
