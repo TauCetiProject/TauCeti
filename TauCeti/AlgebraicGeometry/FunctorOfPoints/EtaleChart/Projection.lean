@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.NoetherNormalization.Cone.Projection
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RingHom.Etale
 
 /-!
