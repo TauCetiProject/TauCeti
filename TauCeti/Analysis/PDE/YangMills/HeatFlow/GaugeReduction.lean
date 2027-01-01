@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DysonSeries
 public import TauCeti.Analysis.PDE.YangMills.HeatFlow.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.ODE.DysonSeries.ContDiff
 import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
 import TauCeti.Topology.Order.Interval.Basic
@@ -20,9 +21,9 @@ times containing `0`, for instance `[0, S)`. The solution `O` of
 ∂_sO = O A_s,   O(0, x) = 1
 ```
 is smooth on `J × E` with invertible values, and the `s`-component of the gauge transform `O·A`
-is `O A_s O⁻¹ - (∂_sO) O⁻¹ = 0`. So every covariant Yang–Mills heat flow is gauge equivalent to one
-in the local caloric gauge `A_s = 0`, by a gauge transformation which is the identity at `s = 0` and
-is unique up to gauge transformations independent of `s`.
+is `O A_s O⁻¹ - (∂_sO) O⁻¹ = 0`. So every covariant or dynamic Yang–Mills heat flow is gauge
+equivalent to one in the local caloric gauge `A_s = 0`, by a gauge transformation which is the
+identity at `s = 0` and is unique up to gauge transformations independent of `s`.
 
 The solution `O` is the Dyson series of `s ↦ A_s(s, x)`. Smoothness up to the boundary follows from
 the smooth dependence of the Dyson series on parameters, after a smooth extension of `A_s` across
@@ -37,11 +38,13 @@ the ends of a compact slab.
 * `TauCeti.contDiffOn_localCaloricTransformation`, `TauCeti.isUnit_localCaloricTransformation`,
   `TauCeti.hasDerivWithinAt_localCaloricTransformation`,
   `TauCeti.localCaloricTransformation_mem_unitary`.
+* `TauCeti.gaugeAction_localCaloricTransformation_apply_eq_zero`: `(O·A)_s = 0`.
 * `TauCeti.eq_mul_localCaloricTransformation`,
   `TauCeti.eq_mul_localCaloricTransformation_of_gaugeAction`: uniqueness of the gauge transformation
   up to gauge transformations independent of `s`.
-* `TauCeti.IsCovariantYangMillsHeatFlow.exists_localCaloric`: the reduction of a covariant
-  Yang–Mills heat flow to the local caloric gauge.
+* `TauCeti.IsYangMillsHeatFlowOn.exists_localCaloric`: the reduction to the local caloric gauge,
+  with the cases `TauCeti.IsCovariantYangMillsHeatFlow.exists_localCaloric` and
+  `TauCeti.IsDynamicYangMillsHeatFlow.exists_localCaloric`.
 
 ## References
 
@@ -76,29 +79,9 @@ theorem localCaloricTransformation_zero (A : ℝ × E → ℝ × E →L[ℝ] �
 
 variable {J : Set ℝ} {A : ℝ × E → ℝ × E →L[ℝ] 𝔸}
 
-/-! ### Compact slabs -/
-
-/-- On a compact interval `K` containing `0`, the path `s ↦ A_s(s, x)` agrees with a path continuous
-on `ℝ` whose values are values of `A_s(·, x)` on `K`. -/
-private theorem exists_continuous_eqOn (hA : ContinuousOn A (J ×ˢ univ)) (x : E) {a b : ℝ}
-    (hab : Icc a b ⊆ J) (h0 : 0 ∈ Icc a b) :
-    ∃ q : ℝ → 𝔸, Continuous q ∧ (∀ s, ∃ r ∈ Icc a b, q s = A (r, x) (1, 0)) ∧
-      EqOn (fun s ↦ A (s, x) (1, 0)) q (Icc a b) := by
-  have hle : a ≤ b := h0.1.trans h0.2
-  have hp : ContinuousOn (fun s ↦ A (s, x) (1, 0)) (Icc a b) :=
-    (hA.comp (by fun_prop) fun s hs ↦ ⟨hab hs, mem_univ x⟩).clm_apply continuousOn_const
-  exact ⟨fun s ↦ A (projIcc a b hle s, x) (1, 0),
-    hp.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
-      fun s ↦ (projIcc a b hle s).property,
-    fun s ↦ ⟨projIcc a b hle s, (projIcc a b hle s).property, rfl⟩,
-    fun s hs ↦ by simp only [projIcc_of_mem hle hs]⟩
-
-/-- On a compact interval containing `0`, the gauge transformation is the Dyson series of any path
-which agrees there with `s ↦ A_s(s, x)`. -/
-private theorem eqOn_dysonSeries {q : ℝ → 𝔸} {x : E} {a b : ℝ} (h0 : 0 ∈ Icc a b)
-    (hq : EqOn (fun s ↦ A (s, x) (1, 0)) q (Icc a b)) :
-    EqOn (fun s ↦ localCaloricTransformation A (s, x)) (dysonSeries q) (Icc a b) :=
-  fun _ hs ↦ dysonSeries_congr (hq.mono (ordConnected_Icc.uIcc_subset h0 hs))
+private theorem continuousOn_slice (hA : ContinuousOn A (J ×ˢ univ)) (x : E) :
+    ContinuousOn (fun s ↦ A (s, x) (1, 0)) J :=
+  (hA.comp (by fun_prop) fun _ hs ↦ ⟨hs, mem_univ x⟩).clm_apply continuousOn_const
 
 /-! ### The gauge transformation -/
 
@@ -107,154 +90,154 @@ section Transformation
 variable [CompleteSpace 𝔸]
 
 /-- The gauge transformation to the local caloric gauge has invertible values. -/
-theorem isUnit_localCaloricTransformation (hJ : J.OrdConnected) (h0 : 0 ∈ J)
-    (hA : ContinuousOn A (J ×ˢ univ)) {s : ℝ} (hs : s ∈ J) (x : E) :
-    IsUnit (localCaloricTransformation A (s, x)) := by
-  obtain ⟨a, b, hab, h0, hs, -⟩ := hJ.exists_Icc_mem_nhdsWithin h0 hs
-  obtain ⟨q, hq, -, hAq⟩ := exists_continuous_eqOn hA x hab h0
-  rw [show localCaloricTransformation A (s, x) = dysonSeries q s from eqOn_dysonSeries h0 hAq hs]
-  exact isUnit_dysonSeries hq s
+theorem isUnit_localCaloricTransformation (hJ : J.OrdConnected) (h0 : 0 ∈ J) {x : E}
+    (hA : ContinuousOn (fun s ↦ A (s, x) (1, 0)) J) {s : ℝ} (hs : s ∈ J) :
+    IsUnit (localCaloricTransformation A (s, x)) :=
+  hA.isUnit_dysonSeries hJ h0 hs
 
 /-- The gauge transformation to the local caloric gauge solves `∂_sO = O A_s` on `J`. -/
-theorem hasDerivWithinAt_localCaloricTransformation (hJ : J.OrdConnected) (h0 : 0 ∈ J)
-    (hA : ContinuousOn A (J ×ˢ univ)) {s : ℝ} (hs : s ∈ J) (x : E) :
+theorem hasDerivWithinAt_localCaloricTransformation (hJ : J.OrdConnected) (h0 : 0 ∈ J) {x : E}
+    (hA : ContinuousOn (fun s ↦ A (s, x) (1, 0)) J) {s : ℝ} (hs : s ∈ J) :
     HasDerivWithinAt (fun r ↦ localCaloricTransformation A (r, x))
-      (localCaloricTransformation A (s, x) * A (s, x) (1, 0)) J s := by
-  obtain ⟨a, b, hab, h0, hs, hn⟩ := hJ.exists_Icc_mem_nhdsWithin h0 hs
-  obtain ⟨q, hq, -, hAq⟩ := exists_continuous_eqOn hA x hab h0
-  have heq := eqOn_dysonSeries h0 hAq
-  have h := (hasDerivAt_dysonSeries hq s).hasDerivWithinAt (s := J)
-  rw [← heq hs, ← hAq hs] at h
-  exact h.congr_of_eventuallyEq (heq.eventuallyEq_of_mem hn) (heq hs)
+      (localCaloricTransformation A (s, x) * A (s, x) (1, 0)) J s :=
+  hA.hasDerivWithinAt_dysonSeries hJ h0 hs
 
 /-- If `A_s` is skew-adjoint, the gauge transformation to the local caloric gauge is unitary. -/
 theorem localCaloricTransformation_mem_unitary [StarRing 𝔸] [ContinuousStar 𝔸]
-    (hJ : J.OrdConnected) (h0 : 0 ∈ J) (hA : ContinuousOn A (J ×ˢ univ)) {s : ℝ} (hs : s ∈ J)
-    {x : E} (hskew : ∀ r ∈ J, star (A (r, x) (1, 0)) = -A (r, x) (1, 0)) :
-    localCaloricTransformation A (s, x) ∈ unitary 𝔸 := by
-  obtain ⟨a, b, hab, h0, hs, -⟩ := hJ.exists_Icc_mem_nhdsWithin h0 hs
-  obtain ⟨q, hq, hval, hAq⟩ := exists_continuous_eqOn hA x hab h0
-  rw [show localCaloricTransformation A (s, x) = dysonSeries q s from eqOn_dysonSeries h0 hAq hs]
-  refine dysonSeries_mem_unitary hq (fun r ↦ ?_) s
-  obtain ⟨r', hr', hr⟩ := hval r
-  rw [hr, hskew r' (hab hr')]
+    (hJ : J.OrdConnected) (h0 : 0 ∈ J) {x : E} (hA : ContinuousOn (fun s ↦ A (s, x) (1, 0)) J)
+    (hskew : ∀ r ∈ J, star (A (r, x) (1, 0)) = -A (r, x) (1, 0)) {s : ℝ} (hs : s ∈ J) :
+    localCaloricTransformation A (s, x) ∈ unitary 𝔸 :=
+  hA.dysonSeries_mem_unitary hJ h0 hskew hs
 
-/-- The gauge transformation to the local caloric gauge is smooth on `J × E`, up to the boundary. -/
-theorem contDiffOn_localCaloricTransformation [CompleteSpace E] (hJ : J.OrdConnected) (h0 : 0 ∈ J)
-    (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ)) :
-    ContDiffOn ℝ ∞ (localCaloricTransformation A) (J ×ˢ univ) := by
+/-- The gauge transformation to the local caloric gauge of a `C^n` connection on `J × E` is `C^n` on
+`J × E`, up to the boundary, for `n` finite or infinite. -/
+theorem contDiffOn_localCaloricTransformation [CompleteSpace E] {n : ℕ∞} (hJ : J.OrdConnected)
+    (h0 : 0 ∈ J) (hA : ContDiffOn ℝ n A (J ×ˢ univ)) :
+    ContDiffOn ℝ n (localCaloricTransformation A) (J ×ˢ univ) := by
   rintro ⟨s, x⟩ ⟨hs, -⟩
   obtain ⟨a, b, hab, h0, hs', hn⟩ := hJ.exists_Icc_mem_nhdsWithin h0 hs
-  obtain ⟨g, hg, hgA⟩ := HalfSpaceExtension.exists_contDiff_eqOn_Icc_prod (n := ⊤)
+  obtain ⟨g, hg, hgA⟩ := HalfSpaceExtension.exists_contDiff_eqOn_Icc_prod
     (f := fun z : ℝ × E ↦ A z (1, 0)) ((hA.mono (prod_mono_left hab)).clm_apply contDiffOn_const)
-  have hO : ContDiff ℝ ∞ fun z : ℝ × E ↦ dysonSeries (fun s ↦ g (s, z.2)) z.1 :=
+  have hO : ContDiff ℝ n fun z : ℝ × E ↦ dysonSeries (fun s ↦ g (s, z.2)) z.1 :=
     (contDiff_parametric_dysonSeries (p := fun (x : E) s ↦ g (s, x))
       (hg.comp (contDiff_snd.prodMk contDiff_fst))).comp (contDiff_snd.prodMk contDiff_fst)
   have heq : EqOn (localCaloricTransformation A)
       (fun z : ℝ × E ↦ dysonSeries (fun s ↦ g (s, z.2)) z.1) (Icc a b ×ˢ univ) := fun z hz ↦
-    eqOn_dysonSeries h0 (fun r hr ↦ (hgA (x := (r, z.2)) ⟨hr, mem_univ z.2⟩).symm) hz.1
+    dysonSeries_congr fun r hr ↦
+      (hgA (x := (r, z.2)) ⟨ordConnected_Icc.uIcc_subset h0 hz.1 hr, mem_univ z.2⟩).symm
   refine hO.contDiffAt.contDiffWithinAt.congr_of_eventuallyEq
     (heq.eventuallyEq_of_mem ?_) (heq ⟨hs', mem_univ x⟩)
   rw [nhdsWithin_prod_eq]
   exact prod_mem_prod hn univ_mem
 
-/-- **Uniqueness up to `s`-independent gauge transformations.** If `O'(·, x)` is continuous on `J`
-and `∂_sO' = O' A_s` at the interior times, then `O'(s, x) = O'(0, x) O(s, x)`. -/
-theorem eq_mul_localCaloricTransformation (hJ : J.OrdConnected) (h0 : 0 ∈ J)
-    (hA : ContinuousOn A (J ×ˢ univ)) {x : E} {O' : ℝ → 𝔸} (hO' : ContinuousOn O' J)
-    (hd : ∀ s ∈ interior J, HasDerivAt O' (O' s * A (s, x) (1, 0)) s) {s : ℝ} (hs : s ∈ J) :
-    O' s = O' 0 * localCaloricTransformation A (s, x) := by
-  obtain ⟨a, b, hab, h0, hs, -⟩ := hJ.exists_Icc_mem_nhdsWithin h0 hs
-  obtain ⟨q, hq, -, hAq⟩ := exists_continuous_eqOn hA x hab h0
-  rw [show localCaloricTransformation A (s, x) = dysonSeries q s from eqOn_dysonSeries h0 hAq hs]
-  -- The inverse `V` of the Dyson series of `q` solves `V' = -q V`, so `O' V` is constant.
-  have hV (r : ℝ) := hasDerivAt_dysonSeriesLeft hq.neg r
-  have hcont : ContinuousOn (fun r ↦ O' r * dysonSeriesLeft (-q) r) (Icc a b) :=
-    (hO'.mono hab).mul (continuous_dysonSeriesLeft hq.neg).continuousOn
-  have hconst : O' s * dysonSeriesLeft (-q) s = O' 0 := by
-    rcases (h0.1.trans h0.2).eq_or_lt with rfl | hlt
-    · obtain rfl : s = 0 := by rw [Icc_self, mem_singleton_iff] at h0 hs; rw [h0, hs]
-      simp
-    have hderiv : ∀ r ∈ Ioo a b, HasDerivAt (fun r ↦ O' r * dysonSeriesLeft (-q) r) 0 r := by
-      intro r hr
-      refine ((hd r (interior_mono hab (by rwa [interior_Icc]))).mul (hV r)).congr_deriv ?_
-      rw [show A (r, x) (1, 0) = q r from hAq (Ioo_subset_Icc_self hr)]
-      simp [mul_assoc]
-    obtain ⟨c, hc⟩ := isOpen_Ioo.exists_is_const_of_deriv_eq_zero isPreconnected_Ioo
-      (fun r hr ↦ (hderiv r hr).differentiableAt.differentiableWithinAt)
-      fun r hr ↦ (hderiv r hr).deriv
-    have hcl : EqOn (fun r ↦ O' r * dysonSeriesLeft (-q) r) (fun _ ↦ c) (Icc a b) :=
-      EqOn.of_subset_closure hc hcont continuousOn_const Ioo_subset_Icc_self
-        (closure_Ioo hlt.ne).ge
-    simpa using (hcl hs).trans (hcl h0).symm
-  have hinv := dysonSeriesLeft_mul_dysonSeries_neg hq.neg s
-  rw [neg_neg] at hinv
-  rw [← hconst, mul_assoc, hinv, mul_one]
+/-- **The gauge transform by `O = localCaloricTransformation A` is in the local caloric gauge**:
+`(O·A)_s = 0` at the interior times. -/
+theorem gaugeAction_localCaloricTransformation_apply_eq_zero [CompleteSpace E]
+    (hJ : J.OrdConnected) (h0 : 0 ∈ J) (hA : ContDiffOn ℝ 1 A (J ×ˢ univ)) {z : ℝ × E}
+    (hz : z ∈ interior J ×ˢ univ) :
+    gaugeAction ℝ (localCaloricTransformation A) A z (1, 0) = 0 := by
+  have hJz : J ∈ 𝓝 z.1 := mem_interior_iff_mem_nhds.1 hz.1
+  have hs : z.1 ∈ J := interior_subset hz.1
+  have hAs : ContinuousOn (fun s ↦ A (s, z.2) (1, 0)) J := continuousOn_slice hA.continuousOn z.2
+  have hO : DifferentiableAt ℝ (localCaloricTransformation A) (z.1, z.2) :=
+    ((contDiffOn_localCaloricTransformation (n := 1) hJ h0 hA).contDiffAt
+      (prod_mem_nhds hJz univ_mem)).differentiableAt one_ne_zero
+  exact (gaugeAction_apply_eq_zero_iff_fderiv_eq (isUnit_localCaloricTransformation hJ h0 hAs hs)
+    A (1, 0)).2 ((hasDerivAt_slice_left hO).unique
+      ((hasDerivWithinAt_localCaloricTransformation hJ h0 hAs hs).hasDerivAt hJz))
 
-/-- **Uniqueness of the reduction.** Every gauge transformation `O'`, smooth on `J × E` with
-invertible values, for which the `s`-component of `O'·A` vanishes at the interior times is the
-product `O'(0, x) O(s, x)` of a gauge transformation independent of `s` and
-`O = localCaloricTransformation A`. -/
-theorem eq_mul_localCaloricTransformation_of_gaugeAction (hJ : J.OrdConnected) (h0 : 0 ∈ J)
-    (hA : ContinuousOn A (J ×ˢ univ)) {O' : ℝ × E → 𝔸} (hO' : ContDiffOn ℝ ∞ O' (J ×ˢ univ))
-    (hu : ∀ z ∈ J ×ˢ univ, IsUnit (O' z))
-    (hz : ∀ z ∈ interior J ×ˢ univ, gaugeAction ℝ O' A z (1, 0) = 0) {s : ℝ} (hs : s ∈ J) (x : E) :
+/-- **Uniqueness up to `s`-independent gauge transformations.** If `O'` is continuous on `J` and
+`∂_sO' = O' A_s(·, x)` at the interior times, then `O'(s) = O'(0) O(s, x)`. -/
+theorem eq_mul_localCaloricTransformation (hJ : J.OrdConnected) (h0 : 0 ∈ J) {x : E}
+    (hA : ContinuousOn (fun s ↦ A (s, x) (1, 0)) J) {O' : ℝ → 𝔸} (hO' : ContinuousOn O' J)
+    (hd : ∀ s ∈ interior J, HasDerivAt O' (O' s * A (s, x) (1, 0)) s) {s : ℝ} (hs : s ∈ J) :
+    O' s = O' 0 * localCaloricTransformation A (s, x) :=
+  hA.eq_mul_dysonSeries hJ h0 hO' hd hs
+
+/-- **Uniqueness of the reduction.** Let `O'` be a gauge transformation whose restriction to
+`J × {x}` is continuous, and which at the interior times is differentiable and invertible and
+satisfies `(O'·A)_s = 0`. Then `O'(s, x) = O'(0, x) O(s, x)` for `O = localCaloricTransformation A`,
+so `O'` is the product of a gauge transformation independent of `s` and `O`. -/
+theorem eq_mul_localCaloricTransformation_of_gaugeAction (hJ : J.OrdConnected) (h0 : 0 ∈ J) {x : E}
+    (hA : ContinuousOn (fun s ↦ A (s, x) (1, 0)) J) {O' : ℝ × E → 𝔸}
+    (hO' : ContinuousOn (fun s ↦ O' (s, x)) J)
+    (hd : ∀ s ∈ interior J, DifferentiableAt ℝ O' (s, x))
+    (hu : ∀ s ∈ interior J, IsUnit (O' (s, x)))
+    (hz : ∀ s ∈ interior J, gaugeAction ℝ O' A (s, x) (1, 0) = 0) {s : ℝ} (hs : s ∈ J) :
     O' (s, x) = O' (0, x) * localCaloricTransformation A (s, x) := by
-  refine eq_mul_localCaloricTransformation (O' := fun r ↦ O' (r, x)) hJ h0 hA
-    (hO'.continuousOn.comp (by fun_prop) fun r hr ↦ ⟨hr, mem_univ x⟩) (fun r hr ↦ ?_) hs
-  have hmem : (r, x) ∈ interior J ×ˢ (univ : Set E) := ⟨hr, mem_univ x⟩
-  have hd : DifferentiableAt ℝ O' (r, x) := (hO'.contDiffAt (prod_mem_nhds
-    (mem_interior_iff_mem_nhds.1 hr) univ_mem)).differentiableAt (by simp)
-  rw [← (gaugeAction_apply_eq_zero_iff_fderiv_eq (hu _ ⟨interior_subset hr, mem_univ x⟩) A (1, 0)).1
-    (hz _ hmem)]
-  exact HasFDerivAt.comp_hasDerivAt (f := fun r ↦ (r, x)) r hd.hasFDerivAt
-    ((hasDerivAt_id' r).prodMk (hasDerivAt_const r x))
+  refine eq_mul_localCaloricTransformation (O' := fun r ↦ O' (r, x)) hJ h0 hA hO' (fun r hr ↦ ?_) hs
+  rw [← (gaugeAction_apply_eq_zero_iff_fderiv_eq (hu r hr) A (1, 0)).1 (hz r hr)]
+  exact hasDerivAt_slice_left (hd r hr)
 
 end Transformation
 
-/-! ### Reduction of the covariant flow -/
+/-! ### Reduction of the flow -/
 
 /-- **Reduction to the local caloric gauge.** Let `J` be an interval of heat times containing `0`
-and with interior points, and let `A` be a covariant Yang–Mills heat flow on `J × E`. With
-`O = localCaloricTransformation A`, the solution of `∂_sO = O A_s`, `O(0, x) = 1`, there is a
-covariant Yang–Mills heat flow `A'` on `J × E`, equal to the gauge transform `O·A` at the interior
-times, with `A'_s = 0` on `J × E`. -/
-theorem IsCovariantYangMillsHeatFlow.exists_localCaloric {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [CompleteSpace 𝔸]
-    {A : ℝ × E → ℝ × E →L[ℝ] 𝔸} (h : IsCovariantYangMillsHeatFlow J A) (hJ : J.OrdConnected)
-    (h0 : 0 ∈ J) (hint : (interior J).Nonempty) :
-    ∃ A' : ℝ × E → ℝ × E →L[ℝ] 𝔸, IsCovariantYangMillsHeatFlow J A' ∧
+and with interior points, and let `A` solve `F_{sv} = D^ℓ F_{ℓv}` on `J × E`, for `D^ℓ F_ℓ` taken
+along any finite family of vectors. With `O = localCaloricTransformation A`, the solution of
+`∂_sO = O A_s`, `O(0, x) = 1`, there is a solution `A'` on `J × E`, equal to the gauge transform
+`O·A` at the interior times, with `A'_s = 0` on `J × E`. -/
+theorem IsYangMillsHeatFlowOn.exists_localCaloric {ι : Type*} [Fintype ι] [CompleteSpace E]
+    [CompleteSpace 𝔸] {e : ι → ℝ × E} (h : IsYangMillsHeatFlowOn (J ×ˢ univ) (1, 0) e A)
+    (hJ : J.OrdConnected) (h0 : 0 ∈ J) (hint : (interior J).Nonempty) :
+    ∃ A' : ℝ × E → ℝ × E →L[ℝ] 𝔸, IsYangMillsHeatFlowOn (J ×ˢ univ) (1, 0) e A' ∧
       EqOn A' (gaugeAction ℝ (localCaloricTransformation A) A) (interior J ×ˢ univ) ∧
       ∀ z ∈ J ×ˢ univ, A' z (1, 0) = 0 := by
-  have := FiniteDimensional.completeSpace ℝ E
   have hA := h.contDiffOn
-  have hO := contDiffOn_localCaloricTransformation hJ h0 hA
+  have hO := contDiffOn_localCaloricTransformation (n := ⊤) hJ h0 hA
   have hu (z : ℝ × E) (hz : z ∈ J ×ˢ univ) : IsUnit (localCaloricTransformation A z) :=
-    isUnit_localCaloricTransformation hJ h0 hA.continuousOn hz.1 z.2
+    isUnit_localCaloricTransformation hJ h0 (continuousOn_slice hA.continuousOn z.2) hz.1
   have hintE : interior (J ×ˢ (univ : Set E)) = interior J ×ˢ univ := by
     rw [interior_prod_eq, interior_univ]
   have hsub : interior J ×ˢ (univ : Set E) ⊆ J ×ˢ univ := prod_mono_left interior_subset
   have hconv : Convex ℝ J := hJ.convex
-  obtain ⟨A', hA', hOA⟩ := exists_contDiffOn_eqOn_gaugeAction
-    ((uniqueDiffOn_convex hconv hint).prod uniqueDiffOn_univ) hA hO (by simp) hu
+  obtain ⟨A', hA', hOA⟩ := exists_contDiffOn_eqOn_gaugeAction (by simp)
+    ((uniqueDiffOn_convex hconv hint).prod uniqueDiffOn_univ) hA hO hu
+  refine ⟨A', h.congr_gaugeAction (hO.mono interior_subset) (fun z hz ↦ hu z (interior_subset hz))
+    hA' hOA, hintE ▸ hOA, ?_⟩
   rw [hintE] at hOA
-  refine ⟨A', h.congr_gaugeAction (hO.mono hsub) (fun z hz ↦ hu z (hsub hz)) hA' hOA, hOA, ?_⟩
-  have hzero : EqOn (fun z ↦ A' z (1, 0)) (fun _ ↦ 0) (interior J ×ˢ univ) := by
-    rintro ⟨s, x⟩ hz
-    have hJs : J ∈ 𝓝 s := mem_interior_iff_mem_nhds.1 hz.1
-    have hOd : DifferentiableAt ℝ (localCaloricTransformation A) (s, x) :=
-      (hO.contDiffAt (prod_mem_nhds hJs univ_mem)).differentiableAt (by simp)
-    have hd := (hasDerivWithinAt_localCaloricTransformation hJ h0 hA.continuousOn
-      (interior_subset hz.1) x).hasDerivAt hJs
-    have hd' : HasDerivAt (fun r ↦ localCaloricTransformation A (r, x))
-        (fderiv ℝ (localCaloricTransformation A) (s, x) (1, 0)) s :=
-      HasFDerivAt.comp_hasDerivAt (f := fun r ↦ (r, x)) s hOd.hasFDerivAt
-        ((hasDerivAt_id' s).prodMk (hasDerivAt_const s x))
+  have hzero : EqOn (fun z ↦ A' z (1, 0)) (fun _ ↦ 0) (interior J ×ˢ univ) := fun z hz ↦ by
     simp only [hOA hz]
-    exact (gaugeAction_apply_eq_zero_iff_fderiv_eq (hu _ (hsub hz)) A (1, 0)).2 (hd'.unique hd)
+    exact gaugeAction_localCaloricTransformation_apply_eq_zero hJ h0 (hA.of_le (by norm_cast)) hz
   refine hzero.of_subset_closure (hA'.continuousOn.clm_apply continuousOn_const)
     continuousOn_const hsub ?_
   rw [closure_prod_eq, closure_univ, hconv.closure_interior_eq_closure_of_nonempty_interior hint]
   exact prod_mono_left subset_closure
+
+section Flows
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [CompleteSpace 𝔸]
+
+/-- **Reduction of the covariant flow to the local caloric gauge.** Let `J` be an interval of heat
+times containing `0` and with interior points. For every covariant Yang–Mills heat flow `A` on
+`J × E` there is one, `A'`, with `A'_s = 0` on `J × E`, which is equal to the gauge transform `O·A`
+at the interior times for `O = localCaloricTransformation A`. -/
+theorem IsCovariantYangMillsHeatFlow.exists_localCaloric {A : ℝ × E → ℝ × E →L[ℝ] 𝔸}
+    (h : IsCovariantYangMillsHeatFlow J A) (hJ : J.OrdConnected) (h0 : 0 ∈ J)
+    (hint : (interior J).Nonempty) :
+    ∃ A' : ℝ × E → ℝ × E →L[ℝ] 𝔸, IsCovariantYangMillsHeatFlow J A' ∧
+      EqOn A' (gaugeAction ℝ (localCaloricTransformation A) A) (interior J ×ˢ univ) ∧
+      ∀ z ∈ J ×ˢ univ, A' z (1, 0) = 0 := by
+  have := FiniteDimensional.completeSpace ℝ E
+  simp only [isCovariantYangMillsHeatFlow_iff (stdOrthonormalBasis ℝ E)] at h ⊢
+  exact h.exists_localCaloric hJ h0 hint
+
+/-- **Reduction of the dynamic flow to the local caloric gauge.** Let `J` be an interval of heat
+times containing `0` and with interior points. For every dynamic Yang–Mills heat flow `A` on
+`J × ℝ × E` there is one, `A'`, with `A'_s = 0` on `J × ℝ × E`, which is equal to the gauge
+transform `O·A` at the interior heat times for `O = localCaloricTransformation A`. -/
+theorem IsDynamicYangMillsHeatFlow.exists_localCaloric {A : ℝ × ℝ × E → ℝ × ℝ × E →L[ℝ] 𝔸}
+    (h : IsDynamicYangMillsHeatFlow J univ A) (hJ : J.OrdConnected) (h0 : 0 ∈ J)
+    (hint : (interior J).Nonempty) :
+    ∃ A' : ℝ × ℝ × E → ℝ × ℝ × E →L[ℝ] 𝔸, IsDynamicYangMillsHeatFlow J univ A' ∧
+      EqOn A' (gaugeAction ℝ (localCaloricTransformation A) A) (interior J ×ˢ univ) ∧
+      ∀ z ∈ J ×ˢ univ, A' z (1, 0) = 0 := by
+  have := FiniteDimensional.completeSpace ℝ E
+  simp only [isDynamicYangMillsHeatFlow_iff (stdOrthonormalBasis ℝ E), univ_prod_univ] at h ⊢
+  exact h.exists_localCaloric hJ h0 hint
+
+end Flows
 
 end TauCeti

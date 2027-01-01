@@ -18,9 +18,11 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Star.RealModule
+import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -90,6 +92,10 @@ one-parameter automorphism groups of C⋆-algebras.
   `B`.
 * `TauCeti.contDiff_dysonSeriesLeft`, `TauCeti.contDiff_dysonSeries`: both series of a `Cⁿ` path
   are `Cⁿ⁺¹`, for `n : ℕ∞`.
+* `ContinuousOn.hasDerivWithinAt_dysonSeries`, `ContinuousOn.isUnit_dysonSeries`,
+  `ContinuousOn.dysonSeries_mem_unitary`, `ContinuousOn.eq_mul_dysonSeries`: the equation, the
+  invertibility, the unitarity and the uniqueness for a path continuous only on an interval
+  containing `0`.
 * `TauCeti.hasDerivAt_dysonSeries_apply`: the series of a path of bounded operators is an
   integrating factor, `(Γ w)' = Γ (w' + M w)`.
 * `TauCeti.dysonSeriesLeft_const`: the left series of a constant path `a` is `t ↦ exp (t • a)`.
@@ -705,6 +711,78 @@ theorem contDiff_dysonSeries {n : ℕ∞} (hp : ContDiff ℝ n p) :
   rw [funext (dysonSeries_eq_unop_dysonSeriesLeft hp.continuous)]
   exact (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).symm.contDiff.comp
     (contDiff_dysonSeriesLeft ((MulOpposite.opContinuousLinearEquiv ℝ (M := B)).contDiff.comp hp))
+
+/-! ### Paths continuous on an interval -/
+
+section ContinuousOn
+
+variable {J : Set ℝ} {t : ℝ}
+
+omit [CompleteSpace B] in
+/-- Near a point `t` of an interval `J` containing `0`, the Dyson series of a path `p` continuous on
+`J` is that of a path `q` continuous on `ℝ`, which agrees with `p` on a compact interval and takes
+only values of `p` on `J`. -/
+private theorem exists_continuous_eqOn_dysonSeries (hJ : J.OrdConnected) (h0 : 0 ∈ J)
+    (hp : ContinuousOn p J) (ht : t ∈ J) :
+    ∃ (a b : ℝ) (q : ℝ → B), Icc a b ⊆ J ∧ 0 ∈ Icc a b ∧ t ∈ Icc a b ∧ Icc a b ∈ 𝓝[J] t ∧
+      Continuous q ∧ (∀ s, ∃ r ∈ J, q s = p r) ∧ EqOn p q (Icc a b) ∧
+      EqOn (dysonSeries p) (dysonSeries q) (Icc a b) := by
+  obtain ⟨a, b, hab, h0, ht, hn⟩ := hJ.exists_Icc_mem_nhdsWithin h0 ht
+  obtain ⟨r, hr, hmem, hfix⟩ := exists_continuous_retraction_Icc (h0.1.trans h0.2)
+  have hpq : EqOn p (fun s ↦ p (r s)) (Icc a b) := fun s hs ↦ by simp only [hfix hs]
+  exact ⟨a, b, fun s ↦ p (r s), hab, h0, ht, hn, (hp.mono hab).comp_continuous hr hmem,
+    fun s ↦ ⟨r s, hab (hmem s), rfl⟩, hpq,
+    fun s hs ↦ dysonSeries_congr (hpq.mono (ordConnected_Icc.uIcc_subset h0 hs))⟩
+
+/-- The Dyson series of a path continuous on an interval `J` containing `0` is invertible on `J`. -/
+theorem _root_.ContinuousOn.isUnit_dysonSeries (hp : ContinuousOn p J) (hJ : J.OrdConnected)
+    (h0 : 0 ∈ J) (ht : t ∈ J) : IsUnit (dysonSeries p t) := by
+  obtain ⟨a, b, q, -, -, ht, -, hq, -, -, h⟩ := exists_continuous_eqOn_dysonSeries hJ h0 hp ht
+  exact h ht ▸ TauCeti.isUnit_dysonSeries hq t
+
+/-- The Dyson series of a path `p` continuous on an interval `J` containing `0` solves `Γ' = Γ p`
+on `J`, including the endpoints. -/
+theorem _root_.ContinuousOn.hasDerivWithinAt_dysonSeries (hp : ContinuousOn p J)
+    (hJ : J.OrdConnected) (h0 : 0 ∈ J) (ht : t ∈ J) :
+    HasDerivWithinAt (dysonSeries p) (dysonSeries p t * p t) J t := by
+  obtain ⟨a, b, q, -, -, ht, hn, hq, -, hpq, h⟩ := exists_continuous_eqOn_dysonSeries hJ h0 hp ht
+  rw [h ht, hpq ht]
+  exact (hasDerivAt_dysonSeries hq t).hasDerivWithinAt.congr_of_eventuallyEq
+    (h.eventuallyEq_of_mem hn) (h ht)
+
+/-- The Dyson series of a path continuous and skew-adjoint on an interval `J` containing `0` is
+unitary on `J`. -/
+theorem _root_.ContinuousOn.dysonSeries_mem_unitary [StarRing B] [ContinuousStar B]
+    (hp : ContinuousOn p J) (hJ : J.OrdConnected) (h0 : 0 ∈ J)
+    (hskew : ∀ s ∈ J, star (p s) = -p s) (ht : t ∈ J) : dysonSeries p t ∈ unitary B := by
+  obtain ⟨a, b, q, -, -, ht, -, hq, hval, -, h⟩ := exists_continuous_eqOn_dysonSeries hJ h0 hp ht
+  rw [h ht]
+  refine TauCeti.dysonSeries_mem_unitary hq (fun s ↦ ?_) t
+  obtain ⟨r, hr, hqr⟩ := hval s
+  rw [hqr, hskew r hr]
+
+/-- **Uniqueness on an interval.** Let `p` be continuous on an interval `J` containing `0`. If `f`
+is continuous on `J` and solves `f' = f p` in the interior of `J`, then `f = f 0 * Γ` on `J` for the
+Dyson series `Γ` of `p`. -/
+theorem _root_.ContinuousOn.eq_mul_dysonSeries (hp : ContinuousOn p J) (hJ : J.OrdConnected)
+    (h0 : 0 ∈ J) {f : ℝ → B} (hf : ContinuousOn f J)
+    (hd : ∀ s ∈ interior J, HasDerivAt f (f s * p s) s) (ht : t ∈ J) :
+    f t = f 0 * dysonSeries p t := by
+  obtain ⟨a, b, q, hab, h0, ht, -, hq, -, hpq, h⟩ :=
+    exists_continuous_eqOn_dysonSeries hJ h0 hp ht
+  -- The inverse `V` of the Dyson series of `q` solves `V' = -q V`, so `f V` is constant.
+  have hc := eqOn_const_Icc_of_hasDerivAt_zero (f := fun s ↦ f s * dysonSeriesLeft (-q) s)
+    ((hf.mono hab).mul (continuous_dysonSeriesLeft hq.neg).continuousOn) fun s hs ↦ by
+      refine ((hd s (interior_mono hab (by rwa [interior_Icc]))).mul
+        (hasDerivAt_dysonSeriesLeft hq.neg s)).congr_deriv ?_
+      rw [hpq (Ioo_subset_Icc_self hs)]
+      simp [mul_assoc]
+  have hconst : f t * dysonSeriesLeft (-q) t = f 0 := by simpa using (hc ht).trans (hc h0).symm
+  have hinv := dysonSeriesLeft_mul_dysonSeries_neg hq.neg t
+  rw [neg_neg] at hinv
+  rw [h ht, ← hconst, mul_assoc, hinv, mul_one]
+
+end ContinuousOn
 
 /-- **Rotating the left equation by a path of complex structures.** Let `J` be a differentiable
 path with `J t * J t = -1` and derivative `D`, and let `p` be continuous. Then the left Dyson

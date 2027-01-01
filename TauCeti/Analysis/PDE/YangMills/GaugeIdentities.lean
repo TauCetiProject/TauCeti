@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -62,6 +63,8 @@ Basic identities for the right Maurer–Cartan form are in
   regularity of `O·A` on an open set `X` when `A` is `C^m` and `O` is `C^r` with `m + 1 ≤ r`,
   provided `O⁻¹` is `C^m` on `X`; in a normed star-algebra over a trivially starred field with
   continuous involution, unitarity of `O` on `X` replaces the inverse-regularity hypothesis.
+* `TauCeti.exists_contDiffOn_eqOn_gaugeAction`: `O·A` is regular up to the boundary of a set with
+  unique derivatives.
 
 ## References
 
@@ -379,5 +382,23 @@ theorem contDiffOn_gaugeAction_of_mem_unitary [StarRing 𝕜] [TrivialStar 𝕜]
   have hOinv : ContDiffOn 𝕜 m (fun y ↦ (O y)⁻¹ʳ) X :=
     hstar.congr fun y hy ↦ Unitary.ringInverse_coe ⟨O y, hOmem y hy⟩
   exact contDiffOn_gaugeAction hmr hX hA hO hOinv
+
+/-- **The gauge transform is regular up to the boundary.** On a set `S` with unique derivatives, let
+the connection `A` be `C^m` and the gauge transformation `O` be `C^r` with `m + 1 ≤ r` and with
+invertible values. Then the gauge transform `O·A` in the interior of `S` is the restriction of a
+connection that is `C^m` on `S`. -/
+theorem exists_contDiffOn_eqOn_gaugeAction [HasSummableGeomSeries 𝔸] {m r : ℕ∞ω}
+    (hmr : m + 1 ≤ r) {S : Set E} (hS : UniqueDiffOn 𝕜 S) {A : E → E →L[𝕜] 𝔸}
+    (hA : ContDiffOn 𝕜 m A S) {O : E → 𝔸} (hO : ContDiffOn 𝕜 r O S) (hu : ∀ x ∈ S, IsUnit (O x)) :
+    ∃ A' : E → E →L[𝕜] 𝔸, ContDiffOn 𝕜 m A' S ∧
+      Set.EqOn A' (gaugeAction 𝕜 O A) (interior S) := by
+  have hOm : ContDiffOn 𝕜 m O S := hO.of_le (le_self_add.trans hmr)
+  have hR := (mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn (hOm.inverse hu)
+  refine ⟨fun x ↦ ((mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L mul 𝕜 𝔸 (O x)) ∘L A x -
+    (mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L fderivWithin 𝕜 O S x,
+    ((hR.clm_comp ((mul 𝕜 𝔸).contDiff.comp_contDiffOn hOm)).clm_comp hA).sub
+      (hR.clm_comp (hO.fderivWithin hS hmr)), fun x hx ↦ ?_⟩
+  ext v
+  simp [fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)]
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
+import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.SecondDerivative
 
@@ -23,12 +24,11 @@ pulled back connection being `(φ^* A)_v = A_{∂ᵥφ}`.
 
 * `TauCeti.connectionCovariantDerivative_lie`: `D_v[B, C] = [D_vB, C] + [B, D_vC]`.
 * `ContDiffAt.connectionCovariantDerivative`, `ContDiffAt.connectionCurvature`: regularity.
-* `TauCeti.exists_contDiffOn_eqOn_gaugeAction`: the gauge transform is regular up to the boundary of
-  a set with unique derivatives.
 * `TauCeti.connectionCurvature_apply_eq_fderiv_sub`: `F_{vw} = ∂ᵥA_w - D_wA_v`.
 * `TauCeti.connectionCurvature_apply_of_eventually_eq_zero`: `F_{uv} = ∂ᵤA_v` if `A_u = 0`.
 * `TauCeti.connectionCovariantDerivative_pullback`, `TauCeti.connectionCurvature_pullback`:
-  naturality under pullback.
+  naturality under pullback, with the affine cases
+  `TauCeti.connectionCovariantDerivative_comp_affine` and `TauCeti.connectionCurvature_comp_affine`.
 
 ## References
 
@@ -82,11 +82,13 @@ theorem connectionCovariantDerivative_sub (hB : DifferentiableAt 𝕜 B x)
   simp only [sub_eq_add_neg, connectionCovariantDerivative_add hB hC.fun_neg,
     connectionCovariantDerivative_neg]
 
-theorem connectionCovariantDerivative_const_smul (c : 𝕜) (hB : DifferentiableAt 𝕜 B x) :
+theorem connectionCovariantDerivative_const_smul (c : 𝕜) :
     connectionCovariantDerivative 𝕜 A (fun y ↦ c • B y) x =
       c • connectionCovariantDerivative 𝕜 A B x := by
   ext v
-  simp [fderiv_fun_const_smul hB, Ring.lie_def, smul_sub]
+  have h : fderiv 𝕜 (fun y ↦ c • B y) x = c • fderiv 𝕜 B x :=
+    congrFun (fderiv_const_smul_field (𝕜 := 𝕜) (f := B) c) x
+  simp [h, Ring.lie_def, smul_sub]
 
 theorem connectionCovariantDerivative_sum {κ : Type*} {s : Finset κ} {B : κ → E → 𝔸}
     (hB : ∀ i ∈ s, DifferentiableAt 𝕜 (B i) x) :
@@ -158,6 +160,13 @@ theorem _root_.ContDiffAt.connectionCovariantDerivative {m n : ℕ∞ω} (hA : C
   exact (hB.fderiv_right hmn).add ((((mul 𝕜 𝔸).flip.contDiff.contDiffAt.comp x hB').sub
     ((mul 𝕜 𝔸).contDiff.contDiffAt.comp x hB')).clm_comp hA)
 
+/-- The components of the covariant derivative of a `C^n` function for a `C^m` connection are `C^m`
+when `m + 1 ≤ n`. -/
+theorem _root_.ContDiffAt.connectionCovariantDerivative_apply {m n : ℕ∞ω}
+    (hA : ContDiffAt 𝕜 m A x) (hB : ContDiffAt 𝕜 n B x) (hmn : m + 1 ≤ n) (v : E) :
+    ContDiffAt 𝕜 m (fun y ↦ connectionCovariantDerivative 𝕜 A B y v) x :=
+  (hA.connectionCovariantDerivative hB hmn).clm_apply contDiffAt_const
+
 /-- The curvature of a `C^n` connection is `C^m` when `m + 1 ≤ n`. -/
 theorem _root_.ContDiffAt.connectionCurvature {m n : ℕ∞ω} (hA : ContDiffAt 𝕜 n A x)
     (hmn : m + 1 ≤ n) : ContDiffAt 𝕜 m (connectionCurvature 𝕜 A) x := by
@@ -166,37 +175,21 @@ theorem _root_.ContDiffAt.connectionCurvature {m n : ℕ∞ω} (hA : ContDiffAt 
   have hL : ContDiff 𝕜 m fun L : E →L[𝕜] E →L[𝕜] 𝔸 ↦ L.flip :=
     LinearIsometryEquiv.contDiff (𝕜 := 𝕜) (E := E →L[𝕜] E →L[𝕜] 𝔸) (F := E →L[𝕜] E →L[𝕜] 𝔸)
       (flipₗᵢ 𝕜 E E 𝔸)
-  have hL' : ContDiff 𝕜 m fun L : E →L[𝕜] 𝔸 →L[𝕜] 𝔸 ↦ L.flip :=
-    LinearIsometryEquiv.contDiff (𝕜 := 𝕜) (E := E →L[𝕜] 𝔸 →L[𝕜] 𝔸) (F := 𝔸 →L[𝕜] E →L[𝕜] 𝔸)
-      (flipₗᵢ 𝕜 E 𝔸 𝔸)
   have hflip {G : E → E →L[𝕜] E →L[𝕜] 𝔸} (hG : ContDiffAt 𝕜 m G x) :
       ContDiffAt 𝕜 m (fun y ↦ (G y).flip) x := hL.contDiffAt.comp x hG
-  have hmulA : ContDiffAt 𝕜 m (fun y ↦ (mul 𝕜 𝔸 ∘L A y).flip) x :=
-    hL'.contDiffAt.comp x (contDiffAt_const.clm_comp hA')
   have hmul : ContDiffAt 𝕜 m (fun y ↦ (mul 𝕜 𝔸).bilinearComp (A y) (A y)) x :=
-    hflip (hmulA.clm_comp hA')
+    (contDiff_precomp_comp.contDiffAt.comp x
+      ((contDiffAt_const (c := mul 𝕜 𝔸)).prodMk hA')).congr_of_eventuallyEq <| .of_forall fun _ ↦ by
+        ext
+        rfl
   rw [connectionCurvature_def]
   exact (hd.sub (hflip hd)).add (hmul.sub (hflip hmul))
 
-/-- **The gauge transform is regular up to the boundary.** On a set `S` with unique derivatives, let
-the connection `A` be `C^m` and the gauge transformation `O` be `C^n` with `m + 1 ≤ n` and with
-invertible values. Then the gauge transform `O·A` in the interior of `S` is the restriction of a
-connection that is `C^m` on `S`. -/
-theorem exists_contDiffOn_eqOn_gaugeAction [HasSummableGeomSeries 𝔸] {m n : ℕ∞ω} {S : Set E}
-    (hS : UniqueDiffOn 𝕜 S) {O : E → 𝔸} (hA : ContDiffOn 𝕜 m A S) (hO : ContDiffOn 𝕜 n O S)
-    (hmn : m + 1 ≤ n) (hu : ∀ x ∈ S, IsUnit (O x)) :
-    ∃ A' : E → E →L[𝕜] 𝔸, ContDiffOn 𝕜 m A' S ∧ EqOn A' (gaugeAction 𝕜 O A) (interior S) := by
-  have hO' : ContDiffOn 𝕜 m O S := hO.of_le (le_self_add.trans hmn)
-  have hinv : ContDiffOn 𝕜 m (fun x ↦ (O x)⁻¹ʳ) S := fun x hx ↦ by
-    obtain ⟨u, hxu⟩ := hu x hx
-    exact ContDiffAt.comp_contDiffWithinAt x (hxu ▸ contDiffAt_ringInverse 𝕜 u) (hO' x hx)
-  refine ⟨fun x ↦ ((mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L mul 𝕜 𝔸 (O x)) ∘L A x -
-    (mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L fderivWithin 𝕜 O S x, ?_, fun x hx ↦ ?_⟩
-  · have hR := (mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hinv
-    exact ((hR.clm_comp ((mul 𝕜 𝔸).contDiff.comp_contDiffOn hO')).clm_comp hA).sub
-      (hR.clm_comp (hO.fderivWithin hS hmn))
-  · ext v
-    simp [fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)]
+/-- The components of the curvature of a `C^n` connection are `C^m` when `m + 1 ≤ n`. -/
+theorem _root_.ContDiffAt.connectionCurvature_apply {m n : ℕ∞ω} (hA : ContDiffAt 𝕜 n A x)
+    (hmn : m + 1 ≤ n) (v w : E) :
+    ContDiffAt 𝕜 m (fun y ↦ connectionCurvature 𝕜 A y v w) x :=
+  ((hA.connectionCurvature hmn).clm_apply contDiffAt_const).clm_apply contDiffAt_const
 
 /-! ### Naturality under pullback -/
 
@@ -222,5 +215,33 @@ theorem connectionCurvature_pullback {n : ℕ∞ω} {φ : E' → E} {z : E'} (h�
   rw [h]
   -- The second derivatives of `φ` cancel by symmetry.
   simp [hφ.isSymmSndFDerivAt hn w v]
+
+section Affine
+
+variable (L : E' →L[𝕜] E) (b : E) {z : E'}
+
+/-- **Naturality of the covariant derivative under affine maps.** For the affine map `φ z = L z + b`
+and the pulled back connection `φ^* A`, the covariant derivative of `B ∘ φ` is that of `B` at `φ z`,
+evaluated on the images of the vectors under `L`. -/
+theorem connectionCovariantDerivative_comp_affine (hB : DifferentiableAt 𝕜 B (L z + b))
+    (v : E') :
+    connectionCovariantDerivative 𝕜 (fun y ↦ A (L y + b) ∘L L) (fun y ↦ B (L y + b)) z v =
+      connectionCovariantDerivative 𝕜 A B (L z + b) (L v) := by
+  have hφ (y : E') : HasFDerivAt (fun y ↦ L y + b) L y := L.hasFDerivAt.add_const b
+  have h := connectionCovariantDerivative_pullback (A := A) (hφ z).differentiableAt hB
+  simp only [(hφ _).fderiv] at h
+  rw [h, comp_apply]
+
+/-- **Naturality of the curvature under affine maps.** The curvature of the pullback `φ^* A` under
+`φ z = L z + b` is `F[A]` at `φ z`, evaluated on the images of the vectors under `L`. -/
+theorem connectionCurvature_comp_affine (hA : DifferentiableAt 𝕜 A (L z + b)) (v w : E') :
+    connectionCurvature 𝕜 (fun y ↦ A (L y + b) ∘L L) z v w =
+      connectionCurvature 𝕜 A (L z + b) (L v) (L w) := by
+  have hφ (y : E') : HasFDerivAt (fun y ↦ L y + b) L y := L.hasFDerivAt.add_const b
+  have h := connectionCurvature_pullback (n := minSmoothness 𝕜 2)
+    (L.contDiff.contDiffAt.add (contDiffAt_const (c := b))) le_rfl hA v w
+  simpa only [(hφ _).fderiv] using h
+
+end Affine
 
 end TauCeti

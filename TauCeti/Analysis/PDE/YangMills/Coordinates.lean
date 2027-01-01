@@ -22,7 +22,7 @@ is obtained from `TauCeti.connectionCovariantDerivative_sub_connectionCovariantD
 The compatibility identity
 `TauCeti.GeometricWaveEquations.sum_covDeriv_sum_covDeriv_ymCurvature_eq_zero`,
 `∑_k D_k(∑_j D_jF_{jk}) = 0` for a potential of regularity at least `C³`, is the case of the
-standard basis in `TauCeti.sum_connectionCovariantDerivative_curvatureDivergence`.
+standard basis in `TauCeti.sum_connectionCovariantDerivative_curvatureDivergence_eq_zero`.
 
 ## References
 
@@ -218,7 +218,7 @@ theorem sum_covDeriv_sum_covDeriv_ymCurvature_eq_zero {n : WithTop ℕ∞}
     rw [covDeriv_eq_connectionCovariantDerivative, connectionCovariantDerivative_congr rfl]
     filter_upwards [hy.eventually (by simp)] with z hz
     exact ymCurvature_eq_connectionCurvature (hz.differentiableAt three_ne_zero) j k
-  rw [← sum_connectionCovariantDerivative_curvatureDivergence
+  rw [← sum_connectionCovariantDerivative_curvatureDivergence_eq_zero
     (e := fun j ↦ EuclideanSpace.single j 1) (contDiffAt_oneForm hA)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [covDeriv_eq_connectionCovariantDerivative, connectionCovariantDerivative_congr rfl]

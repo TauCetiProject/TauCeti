@@ -29,8 +29,14 @@ In the **local caloric gauge** `A_s = 0`:
 In the **de Turck gauge** `A_s = ∂^ℓA_ℓ` the flow is the parabolic system
 `∂_sA_j - D^ℓD_ℓA_j = [A_j, ∂^kA_k] - [A^k, ∂_jA_k]`.
 
+The equations for `∂_σA_v`, `∂_σ∂^ℓA_ℓ` and `∂_σF_{vw}` are proved for every solution of
+`F_{σv} = D^ℓF_{ℓv}` with `A_σ = 0`, and then specialised to the covariant and the dynamic flow.
+
 ## Main results
 
+* `TauCeti.IsYangMillsHeatFlowOn.fderiv_apply_of_localCaloric`,
+  `TauCeti.IsYangMillsHeatFlowOn.fderiv_sum_fderiv_of_localCaloric`,
+  `TauCeti.IsYangMillsHeatFlowOn.fderiv_connectionCurvature_of_localCaloric`.
 * `TauCeti.isCovariantYangMillsHeatFlow_iff_of_localCaloric`,
   `TauCeti.IsCovariantYangMillsHeatFlow.fderiv_sum_fderiv_of_localCaloric`.
 * `TauCeti.isLinearizedYangMillsHeatFlow_iff_of_localCaloric`,
@@ -83,23 +89,44 @@ end Pointwise
 
 /-! ### The local caloric gauge -/
 
+namespace IsYangMillsHeatFlowOn
+
+variable {U : Set W} {σ : W} {e : ι → W} {A : W → W →L[ℝ] 𝔸} {z : W}
+
+/-- **A flow with `A_σ = 0`** solves `∂_σA_v = D^ℓF_{ℓv}` for every vector `v`. -/
+theorem fderiv_apply_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A) (hz : z ∈ interior U)
+    (hσ : ∀ y ∈ interior U, A y σ = 0) (v : W) :
+    fderiv ℝ A z σ v = curvatureDivergence e A z v := by
+  rw [← h.connectionCurvature_eq z hz, connectionCurvature_apply_of_eventually_eq_zero
+    ((h.contDiffAt hz).differentiableAt (by simp))
+    (by filter_upwards [isOpen_interior.mem_nhds hz] with y hy using hσ y hy)]
+
 /-- **The divergence of a flow with `A_σ = 0`**: `∂_σ∂^ℓA_ℓ = -[A^k, D^ℓF_{ℓk}]`. -/
-theorem IsYangMillsHeatFlowOn.fderiv_sum_fderiv {U : Set W} {σ : W} {e : ι → W}
-    {A : W → W →L[ℝ] 𝔸} (h : IsYangMillsHeatFlowOn U σ e A) {z : W} (hz : z ∈ interior U)
-    (hσ : ∀ y ∈ interior U, A y σ = 0) :
+theorem fderiv_sum_fderiv_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A)
+    (hz : z ∈ interior U) (hσ : ∀ y ∈ interior U, A y σ = 0) :
     fderiv ℝ (fun y ↦ ∑ ℓ, fderiv ℝ A y (e ℓ) (e ℓ)) z σ =
       -∑ k, ⁅A z (e k), curvatureDivergence e A z (e k)⁆ := by
   have hA : ContDiffAt ℝ 3 A z := (h.contDiffAt hz).of_le (by norm_cast)
   rw [fderiv_sum_fderiv_apply_apply hA (by norm_num [minSmoothness_of_isRCLikeNormedField]),
     ← sub_eq_zero, sub_neg_eq_add, ← Finset.sum_add_distrib,
-    ← sum_connectionCovariantDerivative_curvatureDivergence (e := e) hA]
+    ← sum_connectionCovariantDerivative_curvatureDivergence_eq_zero (e := e) hA]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hev : (fun y ↦ fderiv ℝ A y σ (e k)) =ᶠ[𝓝 z] fun y ↦ curvatureDivergence e A y (e k) := by
     filter_upwards [isOpen_interior.mem_nhds hz] with y hy
-    rw [← h.connectionCurvature_eq y hy, connectionCurvature_apply_of_eventually_eq_zero
-      ((h.contDiffAt hy).differentiableAt (by simp))
-      (by filter_upwards [isOpen_interior.mem_nhds hy] with x hx using hσ x hx)]
+      using h.fderiv_apply_of_localCaloric hy hσ _
   rw [hev.fderiv_eq, connectionCovariantDerivative_apply]
+
+/-- **The curvature of a flow with `A_σ = 0`** solves
+`∂_σF_{vw} = D^ℓD_ℓF_{vw} - 2 ∑ ℓ, [F_{vℓ}, F_{wℓ}]` for all vectors `v` and `w`. -/
+theorem fderiv_connectionCurvature_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A)
+    (hz : z ∈ interior U) (hσ : A z σ = 0) (v w : W) :
+    fderiv ℝ (fun y ↦ connectionCurvature ℝ A y v w) z σ =
+      connectionLaplacian e A (fun y ↦ connectionCurvature ℝ A y v w) z -
+        2 • ∑ ℓ, ⁅connectionCurvature ℝ A z v (e ℓ), connectionCurvature ℝ A z w (e ℓ)⁆ := by
+  rw [← h.connectionCovariantDerivative_connectionCurvature hz,
+    connectionCovariantDerivative_apply, hσ, zero_lie, add_zero]
+
+end IsYangMillsHeatFlowOn
 
 section Covariant
 
@@ -139,7 +166,7 @@ theorem IsCovariantYangMillsHeatFlow.fderiv_sum_fderiv_of_localCaloric
     (h0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0) {s : ℝ} (hs : s ∈ interior J) (x : E) :
     fderiv ℝ (fun y ↦ ∑ i, fderiv ℝ A y (0, b i) (0, b i)) (s, x) (1, 0) =
       -∑ k, ⁅A (s, x) (0, b k), curvatureDivergence (fun i ↦ (0, b i)) A (s, x) (0, b k)⁆ :=
-  ((isCovariantYangMillsHeatFlow_iff b).1 h).fderiv_sum_fderiv
+  ((isCovariantYangMillsHeatFlow_iff b).1 h).fderiv_sum_fderiv_of_localCaloric
     (by simpa [interior_prod_eq] using hs) (by simpa [interior_prod_eq] using h0)
 
 /-- **The flow in the de Turck gauge.** A connection with `A_s = ∂^ℓA_ℓ` is a covariant Yang–Mills
@@ -209,14 +236,9 @@ theorem fderiv_apply_of_localCaloric (h : IsDynamicYangMillsHeatFlow J I A)
     (h0 : ∀ z ∈ interior J ×ˢ interior I ×ˢ univ, A z (1, 0) = 0) {s t : ℝ}
     (hs : s ∈ interior J) (ht : t ∈ interior I) (x : E) (v : ℝ × ℝ × E) :
     fderiv ℝ A (s, t, x) (1, 0) v =
-      curvatureDivergence (fun i ↦ (0, 0, b i)) A (s, t, x) v := by
-  have h' := (isDynamicYangMillsHeatFlow_iff b).1 h
-  have hz : (s, t, x) ∈ interior (J ×ˢ I ×ˢ univ) := by
-    simpa [interior_prod_eq] using ⟨hs, ht⟩
-  rw [← h'.connectionCurvature_eq _ hz, connectionCurvature_apply_of_eventually_eq_zero
-    ((h'.contDiffAt hz).differentiableAt (by simp))]
-  filter_upwards [isOpen_interior.mem_nhds hz] with y hy
-  exact h0 y (by simpa [interior_prod_eq] using hy)
+      curvatureDivergence (fun i ↦ (0, 0, b i)) A (s, t, x) v :=
+  ((isDynamicYangMillsHeatFlow_iff b).1 h).fderiv_apply_of_localCaloric
+    (by simpa [interior_prod_eq] using ⟨hs, ht⟩) (by simpa [interior_prod_eq] using h0) v
 
 /-- **The equation for `F_{0j}` in the local caloric gauge**: if `A_s = 0`, then
 `∂_sF_{0j} - D^ℓD_ℓF_{0j} = 2 ∑ ℓ, [F_{jℓ}, F_{0ℓ}]`. -/
@@ -229,9 +251,9 @@ theorem fderiv_connectionCurvature_of_localCaloric (h : IsDynamicYangMillsHeatFl
           (fun y ↦ connectionCurvature ℝ A y (0, 1, 0) (0, 0, v)) (s, t, x) =
       2 • ∑ i, ⁅connectionCurvature ℝ A (s, t, x) (0, 0, v) (0, 0, b i),
         connectionCurvature ℝ A (s, t, x) (0, 1, 0) (0, 0, b i)⁆ := by
-  have hF := h.connectionCovariantDerivative_connectionCurvature b hs ht x (0, 1, 0) (0, 0, v)
-  rw [connectionCovariantDerivative_apply, h0 _ ⟨hs, ht, mem_univ x⟩, zero_lie, add_zero] at hF
-  rw [hF, sub_sub_cancel_left, ← smul_neg, ← Finset.sum_neg_distrib]
+  rw [((isDynamicYangMillsHeatFlow_iff b).1 h).fderiv_connectionCurvature_of_localCaloric
+    (by simpa [interior_prod_eq] using ⟨hs, ht⟩) (h0 _ ⟨hs, ht, mem_univ x⟩),
+    sub_sub_cancel_left, ← smul_neg, ← Finset.sum_neg_distrib]
   simp only [lie_skew]
 
 end IsDynamicYangMillsHeatFlow
