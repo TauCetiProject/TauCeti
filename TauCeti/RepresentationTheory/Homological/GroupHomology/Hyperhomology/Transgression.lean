@@ -31,6 +31,10 @@ class of `z` lifts to `H₃(G; C)` if and only if the class of `δ c₂` lies in
 (`mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree`, in the namespace
 `HomologicalComplex`).
 
+If `C` is a resolution of a representation `A`, then the classes of `H₂(G, M 0)` which occur as the
+end of a zigzag are those which vanish in `H₂(G, A)`
+(`HomologicalComplex.exists_mk_mem_groupHyperhomologyTransgressionThree_iff`).
+
 ## Main definitions
 
 * `HomologicalComplex.groupHyperhomologyTransgressionThree`: the pairs of classes joined by a
@@ -42,6 +46,8 @@ class of `z` lifts to `H₃(G; C)` if and only if the class of `δ c₂` lies in
   `H₃(G; C)` if and only if it is related to `0`.
 * `mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree`, in the namespace
   `HomologicalComplex`: the criterion above.
+* `HomologicalComplex.exists_mk_mem_groupHyperhomologyTransgressionThree_iff`: the kernel of
+  `H₂(G, M 0) ⟶ H₂(G, A)`, for a resolution of `A`.
 
 ## References
 
@@ -237,6 +243,52 @@ theorem mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressio
       (by simpa using sub_mem h h')
   · rintro ⟨η, rfl⟩
     simpa using sub_mem h (zero_mk_map_mem_groupHyperhomologyTransgressionThree η)
+
+/-- **The kernel of the augmentation in degree two.** Let
+`M 3 ⟶ M 2 ⟶ M 1 ⟶ M 0 ⟶ A ⟶ 0` be exact, with the differentials `δ` and the augmentation `η`. A
+class of `H₂(G, M 0)` vanishes in `H₂(G, A)` if and only if a zigzag joins a class of `H₃(C_G)` to
+it. -/
+theorem exists_mk_mem_groupHyperhomologyTransgressionThree_iff {A : Rep.{u} k G} {η : M 0 ⟶ A}
+    (hη : Function.Surjective η.hom) (h₀ : Function.Exact (δ 0).hom η.hom)
+    (h₁ : Function.Exact (δ 1).hom (δ 0).hom) (h₂ : Function.Exact (δ 2).hom (δ 1).hom)
+    {θ : groupHomology (M 0) 2} :
+    (∃ x, (x, θ) ∈ C.groupHyperhomologyTransgressionThree e δ) ↔
+      (groupHomology.map (MonoidHom.id G) η 2).hom θ = 0 := by
+  constructor
+  · rintro ⟨x, c₀, c₁, c₂, z, w, -, -, -, hw, -, rfl⟩
+    refine (homologyMap_moduleCatKerHomologyClass _ _ w).trans
+      ((moduleCatKerHomologyClass_eq_zero_iff _ _ (ChainComplex.prev ℕ 2) _).2 ⟨0, ?_⟩)
+    rw [map_zero]
+    exact ((congrArg _ hw).trans ((chainsMap_id_f_exact h₀ 2).apply_apply_eq_zero c₂)).symm
+  · intro hθ
+    obtain ⟨w, rfl⟩ := moduleCatKerHomologyClass_surjective _ (ChainComplex.next_nat_succ 1) θ
+    obtain ⟨v, hv⟩ := (moduleCatKerHomologyClass_eq_zero_iff _ _ (ChainComplex.prev ℕ 2) _).1
+      ((homologyMap_moduleCatKerHomologyClass _ _ w).symm.trans hθ)
+    -- `η w = d v` with `v = η v₀`, so `w - d v₀` comes from a chain `c₂`, and so on down the
+    -- zigzag.
+    obtain ⟨v₀, rfl⟩ := chainsMap_id_f_surjective hη 3 v
+    obtain ⟨c₂, hc₂⟩ := (chainsMap_id_f_exact h₀ 2
+      (w - ((inhomogeneousChains (M 0)).d 3 2).hom v₀)).1 (by
+        rw [map_sub, sub_eq_zero]
+        exact hv.symm.trans
+          (ConcreteCategory.congr_hom ((chainsMap (MonoidHom.id G) η).comm 3 2) v₀))
+    have hw : ((inhomogeneousChains (M 0)).d 2 1).hom
+        (w - ((inhomogeneousChains (M 0)).d 3 2).hom v₀) = 0 :=
+      sub_mem w.property (range_d_le_ker_d _ 2 3 1 ⟨v₀, rfl⟩)
+    obtain ⟨c₁, hc₁⟩ := (chainsMap_id_f_exact h₁ 1 (((inhomogeneousChains (M 1)).d 2 1).hom c₂)).1
+      ((ConcreteCategory.congr_hom ((chainsMap (MonoidHom.id G) (δ 0)).comm 2 1) c₂).symm.trans
+        ((congrArg _ hc₂).trans hw))
+    obtain ⟨c₀, hc₀⟩ := (chainsMap_id_f_exact h₂ 0 (((inhomogeneousChains (M 2)).d 1 0).hom c₁)).1
+      ((ConcreteCategory.congr_hom ((chainsMap (MonoidHom.id G) (δ 1)).comm 1 0) c₁).symm.trans
+        ((congrArg ((inhomogeneousChains (M 1)).d 1 0).hom hc₁).trans
+          (ConcreteCategory.congr_hom ((inhomogeneousChains (M 1)).d_comp_d 2 1 0) c₂)))
+    have hz : (C.zeroChainsToCoinvariants e 3).hom c₀ ∈ LinearMap.ker
+        ((((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).d 3 2).hom :=
+      (ConcreteCategory.congr_hom (C.chainsMap_f_comp_zeroChainsToCoinvariants e δ hδ 2) c₀).symm
+        |>.trans ((congrArg _ hc₀).trans
+          ((C.exact_d_zeroChainsToCoinvariants e 2).apply_apply_eq_zero c₁))
+    exact ⟨_, c₀, c₁, c₂, ⟨_, hz⟩, ⟨_, hw⟩, hc₀.symm, hc₁.symm, rfl, hc₂.symm, rfl,
+      moduleCatKerHomologyClass_sub_d _ _ (ChainComplex.prev ℕ 2) _ _ hw w.property⟩
 
 end Differential
 

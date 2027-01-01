@@ -58,6 +58,7 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
 * `TauCeti.groupHomology.epi_map_1_of_surjective`,
   `TauCeti.groupHomology.mono_map_1_of_bijective`: with trivial coefficients, surjectivity and
   injectivity on `H₁` from the map on abelianizations.
+* `Group.IsAbelianization.h1AddEquiv`: `H₁(G, ℤ) ≃+ A`, for an abelianization `f : G →* A`.
 * `TauCeti.groupHomology.isIso_map_0_of_bijective`: with trivial coefficients, homomorphisms
   induce isomorphisms on `H₀`.
 * `TauCeti.groupHomology.trivialFunctor`: group homology `Hₙ(G, V)` with trivial coefficients, as
@@ -274,6 +275,27 @@ theorem _root_.MulEquiv.subsingleton_groupHomology (e : G ≃* H) {n : ℕ}
     Subsingleton (groupHomology (Rep.trivial R G R) n) :=
   (mapIso (A := Rep.trivial R G R) (B := Rep.trivial R H R) e (LinearEquiv.refl R R)
     (fun _ ↦ by ext; simp) n).toLinearEquiv.toEquiv.subsingleton
+
+/-- **First integral homology is the abelianization**: if `f : G →* A` exhibits `A` as an
+abelianization of `G`, then `H₁(G, ℤ) ≃+ A`, by `[g] ↦ f g`. -/
+noncomputable def _root_.Group.IsAbelianization.h1AddEquiv {G A : Type} [Group G] [Group A]
+    {f : G →* A} (hf : Group.IsAbelianization f) :
+    H1 (Rep.trivial ℤ G ℤ) ≃+ Additive A :=
+  (H1AddEquivOfIsTrivial (Rep.trivial ℤ G ℤ)).trans
+    ((TensorProduct.rid ℤ _).toAddEquiv.trans hf.mulEquiv.toAdditive)
+
+/-- The identification of `H₁(G, ℤ)` with an abelianization `f : G →* A` sends the class of `g`
+with coefficient `m` to `f g ^ m`. -/
+@[simp]
+theorem _root_.Group.IsAbelianization.h1AddEquiv_mkH1OfIsTrivial {G A : Type} [Group G] [Group A]
+    {f : G →* A} (hf : Group.IsAbelianization f) (g : G) (m : ℤ) :
+    hf.h1AddEquiv (mkH1OfIsTrivial (Rep.trivial ℤ G ℤ)
+      (Additive.ofMul (Group.Abelianization.of g)) m) = Additive.ofMul (f g ^ m) := by
+  have h := (H1AddEquivOfIsTrivial (Rep.trivial ℤ G ℤ)).apply_symm_apply
+    (Additive.ofMul (Group.Abelianization.of g) ⊗ₜ[ℤ] m)
+  rw [H1AddEquivOfIsTrivial_symm_tmul, ← mkH1OfIsTrivial_apply] at h
+  rw [Group.IsAbelianization.h1AddEquiv, AddEquiv.trans_apply, h]
+  simp
 
 end IsTrivial
 

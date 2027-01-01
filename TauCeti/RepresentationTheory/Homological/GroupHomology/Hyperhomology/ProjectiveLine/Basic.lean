@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Configuration
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+import TauCeti.RepresentationTheory.Homological.GroupHomology.BlockTriangular
+import TauCeti.RepresentationTheory.Homological.GroupHomology.FactorSwap
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 
 /-!
@@ -63,6 +65,8 @@ word `(0, ∞)` would give `σ_* - 1` in its place.
   of the torus. The second is a monomorphism
   (`TauCeti.mono_homologyDifferential_two_projectiveLine`), so the sequence is exact at
   `H_q(GL₂(F), C_2)` (`TauCeti.exact_homologyDifferential_three_two_projectiveLine`).
+* `TauCeti.exact_homologyDifferential_two_one_projectiveLine`: for `q = 1`, the sequence is exact at
+  `H_1(GL₂(F), C_1)` as well.
 * `TauCeti.projectiveLineSpectralSequence.page_two_d_one_zero`,
   `TauCeti.projectiveLineSpectralSequence.page_two_d_two_one`: the first differentials.
 * `TauCeti.projectiveLineSpectralSequence.mono_page_two_d_two_one`,
@@ -214,6 +218,40 @@ theorem exact_homologyDifferential_three_two_projectiveLine (q : ℕ) :
   rw [zero_of_comp_mono _ (configurationComplex.homologyDifferential_comp_homologyDifferential k _ _
     2 q), ModuleCat.hom_zero, LinearMap.exact_zero_iff_injective]
   exact (ModuleCat.mono_iff_injective _).1 inferInstance
+
+variable (F) in
+/-- The sequence `H₁(GL₂(F), C_2) ⟶ H₁(GL₂(F), C_1) ⟶ H₁(GL₂(F), C_0)` is exact: on the torus, the
+classes of degree one fixed by the exchange of the two factors come from the diagonal. -/
+theorem exact_homologyDifferential_two_one_projectiveLine :
+    Function.Exact
+      (configurationComplex.homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 2 1).hom
+      (configurationComplex.homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 1).hom := by
+  let x := inftyZeroOneEmbedding F
+  let e₂ := groupHomology.ofMulActionStabilizerEquivIso (k := k) x (stabilizerThreeEquiv x) 1
+  let e₁ := groupHomology.ofMulActionStabilizerEquivIso (k := k) (inftyZeroEmbedding F)
+    (stabilizerInftyZeroEquiv F) 1
+  have h₂ : e₂.inv ≫ configurationComplex.homologyDifferential k _ _ 2 1 =
+      (groupHomology.swapShortComplex k Fˣ k 1).f ≫ e₁.inv := by
+    rw [Iso.eq_comp_inv, Category.assoc]
+    exact ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_two_comp_hom_projectiveLine
+      k x 1
+  have h₁ := ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_hom_projectiveLine
+    k (F := F) 1
+  intro y
+  constructor
+  · intro hy
+    obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective e₁.inv).1 inferInstance y
+    have hz := ConcreteCategory.congr_hom h₁ z
+    rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at hz
+    obtain ⟨w, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).1
+      (groupHomology.exact_swapShortComplex_one k k) z <|
+        (ModuleCat.mono_iff_injective (_root_.groupHomology.map (GL2Borel.torusHom (R := F))
+          (Rep.isIntertwiningMap_trivial k _).toRes 1)).1 inferInstance <|
+            hz.symm.trans ((congrArg _ hy).trans ((map_zero _).trans (map_zero _).symm))
+    exact ⟨e₂.inv w, ConcreteCategory.congr_hom h₂ w⟩
+  · rintro ⟨x, rfl⟩
+    exact ConcreteCategory.congr_hom
+      (configurationComplex.homologyDifferential_comp_homologyDifferential k _ _ 1 1) x
 
 end HomologyDifferential
 

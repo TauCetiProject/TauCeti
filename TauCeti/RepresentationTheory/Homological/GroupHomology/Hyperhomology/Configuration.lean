@@ -91,6 +91,8 @@ criterion for complexes of representations, which has the same name in the names
   `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv` with `k` followed by `k → k_G`.
 * `mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree`, in the namespace
   `TauCeti.configurationComplex`: the criterion for lifting a class to hyperhomology.
+* `TauCeti.configurationComplex.exists_mk_mem_transgressionThree_iff`: if `X` has more than three
+  points, the classes at the end of a zigzag are the kernel of `H_2(G, C_0(X)) ⟶ H_2(G, k)`.
 * `ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_comp_hom`, in the namespace
   `TauCeti.configurationComplex`: the maps `homologyDifferential` as alternating sums of maps
   between the homology of stabilizers.
@@ -315,6 +317,26 @@ theorem mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressio
     (C := configurationComplex k G X) (M := fun p ↦ Rep.ofMulAction k G (Fin (p + 1) ↪ X))
     (e := fun p ↦ eqToIso (configurationComplex_X k G X p))
     (δ := fun p ↦ configurationDifferential k G X (p + 1)) (fun p ↦ by simp) hex h
+
+/-- **The kernel of the augmentation in degree two.** If `X` has more than three points, a class of
+`H₂(G, C_0(X))`, where `C_0(X)` is spanned by the words of length `1`, goes to zero in `H₂(G, k)` if
+and only if a zigzag joins a class of `H₃(C_*(X)_G)` to it. -/
+theorem exists_mk_mem_transgressionThree_iff (hX : 3 < ENat.card X)
+    {θ : groupHomology (Rep.ofMulAction k G (Fin 1 ↪ X)) 2} :
+    (∃ x, (x, θ) ∈ transgressionThree k G X) ↔
+      (groupHomology.map (B := Rep.trivial k G k) (MonoidHom.id G)
+        (permutationAugmentation k G (Fin 1 ↪ X)) 2).hom θ = 0 :=
+  have : Nonempty X := (ENat.card_pos_iff_nonempty X).1 (pos_of_gt hX)
+  have : Nonempty (Fin 1 ↪ X) :=
+    ⟨⟨fun _ ↦ Classical.arbitrary X, Function.injective_of_subsingleton _⟩⟩
+  HomologicalComplex.exists_mk_mem_groupHyperhomologyTransgressionThree_iff
+    (C := configurationComplex k G X) (M := fun p ↦ Rep.ofMulAction k G (Fin (p + 1) ↪ X))
+    (e := fun p ↦ eqToIso (configurationComplex_X k G X p))
+    (δ := fun p ↦ configurationDifferential k G X (p + 1)) (fun p ↦ by simp)
+    ((Rep.epi_iff_surjective _).1 (permutationAugmentation_epi k G _))
+    (exact_configurationDifferential_permutationAugmentation k G X)
+    (exact_configurationDifferential k G X (lt_trans (by norm_num) hX))
+    (exact_configurationDifferential k G X (by exact_mod_cast hX))
 
 end Transgression
 
