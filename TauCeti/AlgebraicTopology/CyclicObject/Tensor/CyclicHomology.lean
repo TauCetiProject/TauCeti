@@ -21,6 +21,8 @@ sequence, is a bilinear map `HH_r(X) × HH_q(Y) → HC_{r+q}(X ⊗ Y)`.
 ## Main definitions and results
 
 * `TauCeti.CyclicObject.cyclicHomologyCross`: this bilinear map.
+* `TauCeti.CyclicObject.lift_cyclicHomologyCross`: the corresponding linear map on the tensor
+  product.
 * `TauCeti.CyclicObject.cyclicHomologyCross_naturality`: it is natural in `X` and `Y`.
 * `TauCeti.CyclicObject.isZero_cyclic_homology_tensorObj_of_isZero`: the cyclic homology of `X ⊗ Y`
   vanishes in degree `m` if `X` has flat terms and its Hochschild homology vanishes in the degrees
@@ -64,24 +66,34 @@ lemma cyclicHomologyCross_apply (h : r + q = n)
         (SimplicialObject.homologyCross X.toSimplicial Y.toSimplicial r q n h (o ⊗ₜ y))) :=
   (rfl)
 
-/-- If `z` is the class of `HHₙ(X ⊗ Y)` which the Alexander–Whitney map sends to the cross product
-`o × y` of the Hochschild complexes, then `cyclicHomologyCross` sends `y` to the image of `z` under
-`I`. -/
-lemma cyclicHomologyCross_apply_of_homologyMap_alexanderWhitney_eq (h : r + q = n)
-    {o : ((alternatingFaceMapComplex _).obj X.toSimplicial).homology r}
-    {y : ((alternatingFaceMapComplex _).obj Y.toSimplicial).homology q}
+/-- The linear map `HH_r(X) ⊗ HH_q(Y) → HCₙ(X ⊗ Y)` given by `cyclicHomologyCross` is the homology
+cross product followed by `I`. -/
+lemma lift_cyclicHomologyCross (h : r + q = n) :
+    TensorProduct.lift (cyclicHomologyCross X Y h) =
+      (((X.tensorObj Y).mixedComplexHomologyIso n).inv ≫
+        homologyMap (X.tensorObj Y).mixedComplex.toCyclic n).hom ∘ₗ
+          (SimplicialObject.homologyCross X.toSimplicial Y.toSimplicial r q n h).hom :=
+  TensorProduct.lift_mk_compr₂ _
+
+/-- If `z` is the class of `HHₙ(X ⊗ Y)` which the Alexander–Whitney map sends to the image of `w`
+under the cross product of the Hochschild complexes, then the linear map given by
+`cyclicHomologyCross` sends `w` to the image of `z` under `I`. -/
+lemma lift_cyclicHomologyCross_apply_of_homologyMap_alexanderWhitney_eq (h : r + q = n)
+    {w : ((alternatingFaceMapComplex _).obj X.toSimplicial).homology r ⊗[R]
+      ((alternatingFaceMapComplex _).obj Y.toSimplicial).homology q}
     {z : ((alternatingFaceMapComplex _).obj (X.tensorObj Y).toSimplicial).homology n}
     (hz : homologyMap (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial) n z =
       homologyCross ((alternatingFaceMapComplex _).obj X.toSimplicial)
-        ((alternatingFaceMapComplex _).obj Y.toSimplicial) r q n h (o ⊗ₜ y)) :
-    cyclicHomologyCross X Y h o y = homologyMap (X.tensorObj Y).mixedComplex.toCyclic n
-      (((X.tensorObj Y).mixedComplexHomologyIso n).inv z) := by
-  have hcross : SimplicialObject.homologyCross X.toSimplicial Y.toSimplicial r q n h (o ⊗ₜ y) =
-      z := by
+        ((alternatingFaceMapComplex _).obj Y.toSimplicial) r q n h w) :
+    TensorProduct.lift (cyclicHomologyCross X Y h) w =
+      homologyMap (X.tensorObj Y).mixedComplex.toCyclic n
+        (((X.tensorObj Y).mixedComplexHomologyIso n).inv z) := by
+  have hcross : SimplicialObject.homologyCross X.toSimplicial Y.toSimplicial r q n h w = z := by
     refine (ConcreteCategory.bijective_of_isIso (homologyMap
       (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial) n)).1 (.trans ?_ hz.symm)
     rw [← ModuleCat.comp_apply, SimplicialObject.homologyCross_comp_homologyMap_alexanderWhitney]
-  rw [cyclicHomologyCross_apply, hcross]
+  rw [lift_cyclicHomologyCross, LinearMap.comp_apply, hcross, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
 
 variable {X Y} in
 /-- **Naturality of `cyclicHomologyCross`** in both cyclic modules. -/

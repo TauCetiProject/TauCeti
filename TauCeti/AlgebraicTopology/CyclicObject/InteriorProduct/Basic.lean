@@ -54,7 +54,7 @@ So if the sequence `HHₙ₊₁ ⟶ HHₙ ⟶ HHₙ₋₁` given by `e` is exact
 
 ## Main results
 
-* `TauCeti.CyclicObject.InteriorProduct.appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ`:
+* `TauCeti.CyclicObject.InteriorProduct.appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ_f`:
   on the cyclic coinvariants, `e s N` is the Lie derivative.
 * `TauCeti.CyclicObject.InteriorProduct.homologyB_comp_homologyMap`: on Hochschild homology, `e B`
   is the map induced by `e s N`.
@@ -233,7 +233,7 @@ variable [HasCokernels C]
 
 /-- On the cyclic coinvariants, the chain map `e s N` is the Lie derivative. -/
 @[reassoc]
-theorem appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ :
+theorem appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ_f :
     (D.appExtraDegeneracyCyclicNormHom ≫ X.toPrecyclic.cyclicCoinvariantsπ).f n =
       D.lieDerivative n ≫ X.toPrecyclic.cyclicCoinvariantsπ.f n := by
   have hTj (j : ℕ) : (X.toPrecyclic.cyclicOperator n ^ j).asHom ≫
@@ -265,7 +265,7 @@ private lemma desc_appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ {R 
         X.toPrecyclic.cyclicCoinvariantsπ = c • 𝟙 _ := by
   rw [← cancel_epi X.toPrecyclic.cyclicCoinvariantsπ, cokernel.π_desc_assoc]
   ext n
-  rw [D.appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ, hD, Linear.smul_comp,
+  rw [D.appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ_f, hD, Linear.smul_comp,
     Category.id_comp, Linear.comp_smul, Category.comp_id, smul_f_apply]
 
 end Coinvariants

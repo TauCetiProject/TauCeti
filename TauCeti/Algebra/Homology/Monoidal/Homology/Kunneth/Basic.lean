@@ -19,7 +19,6 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.Algebra.Homology.Semisimple
 public import TauCeti.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
-import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -84,12 +83,12 @@ of `K ⊗ L` follow from the ranks of the degree `n` part of a tensor product of
 
 * `HomologicalComplex.homologyKunneth`: the Künneth map, characterized on summands by
   `HomologicalComplex.ι_homologyKunneth`.
+* `HomologicalComplex.mono_homologyCross`: if the Künneth map is a monomorphism, then so are the
+  cross products.
 * `HomologicalComplex.homologyKunneth_naturality`: naturality in both complexes.
 * `HomologicalComplex.range_homologyKunneth_le_of_forall_homologyCross_mem` and
   `HomologicalComplex.eq_top_of_forall_homologyCross_mem`: for complexes of modules, the image of
   the Künneth map is spanned by the cross products.
-* `HomologicalComplex.injective_homologyCross_tmul`: if the Künneth map is a monomorphism, then the
-  cross product with a basis of `Hₚ(K)` is injective.
 * `HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero`: the Künneth map is an isomorphism
   for complexes with zero differentials.
 * `HomologicalComplex.isIso_homologyKunneth_iff_of_homotopyEquiv`: invariance of this property
@@ -148,6 +147,13 @@ lemma ι_homologyKunneth (p q : I) (h : p + q = n) :
     GradedObject.Monoidal.ιTensorObj (fun p ↦ K.homology p) (fun q ↦ L.homology q) p q n h ≫
       homologyKunneth K L n = homologyCross K L p q n h :=
   GradedObject.Monoidal.ι_tensorObjDesc _ _ _ _
+
+/-- If the Künneth map is a monomorphism, then so is the cross product on each summand. For
+complexes of modules see `ChainComplex.isIso_homologyKunneth_of_flat_homology_left`. -/
+theorem mono_homologyCross [Mono (homologyKunneth K L n)] (p q : I)
+    (h : p + q = n) : Mono (homologyCross K L p q n h) := by
+  rw [← ι_homologyKunneth]
+  infer_instance
 
 end Kunneth
 
@@ -230,18 +236,6 @@ theorem eq_top_of_forall_homologyCross_mem [Epi (homologyKunneth K L n)]
       homologyCross K L p q n h (x ⊗ₜ y) ∈ S) : S = ⊤ :=
   top_le_iff.1 (((ModuleCat.epi_iff_range_eq_top _).1 ‹_›).ge.trans
     (range_homologyKunneth_le_of_forall_homologyCross_mem hS))
-
-/-- If the Künneth map is a monomorphism, for instance by
-`ChainComplex.isIso_homologyKunneth_of_flat_homology_left`, and `o` is a basis of `Hₚ(K)`, then the
-cross product `y ↦ o × y` is injective. -/
-theorem injective_homologyCross_tmul [Mono (homologyKunneth K L n)] {p q : I} (h : p + q = n)
-    {o : K.homology p} (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) :
-    Function.Injective fun y : L.homology q ↦ homologyCross K L p q n h (o ⊗ₜ y) := by
-  have hc : Mono (homologyCross K L p q n h) := by
-    rw [← ι_homologyKunneth]
-    infer_instance
-  exact ((ModuleCat.mono_iff_injective _).1 hc).comp
-    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton ho).injective
 
 end CrossProducts
 
