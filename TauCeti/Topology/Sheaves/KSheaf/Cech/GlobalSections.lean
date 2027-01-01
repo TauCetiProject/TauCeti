@@ -211,8 +211,8 @@ theorem quasiIso_cechTotalComplexAugmentation_restrictInf_of_le (b : ℤ)
     QuasiIso (cechTotalComplexAugmentation W isTerminalTop (F.restrictInf Y)) :=
   (quasiIso_cechTotalComplexAugmentation_iff_of_iso W isTerminalTop
     (F.prodFunctorCompIsoRestrictInf Y)).1
-    (quasiIso_cechTotalComplexAugmentation_prod_of_hom W F isTerminalTop b hb (isSubterminal_of_isThin Y)
-      (homOfLE hY))
+    (quasiIso_cechTotalComplexAugmentation_prod_of_hom W F isTerminalTop b hb
+      (isSubterminal_of_isThin Y) (homOfLE hY))
 
 /-! ### Induction on the members covering a compact set -/
 

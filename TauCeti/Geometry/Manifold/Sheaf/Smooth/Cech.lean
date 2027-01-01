@@ -71,8 +71,8 @@ variable (I 𝕜 V) in
 /-- **The sheaf of smooth functions is acyclic for every open cover.** For an open cover `U` of a
 Hausdorff, `σ`-compact manifold modelled on a finite-dimensional space, the augmented Čech complex
 `0 ⟶ ℰ(M) ⟶ Č⁰(U, ℰ) ⟶ Č¹(U, ℰ) ⟶ ⋯` of the sheaf `ℰ` of smooth `V`-valued functions is exact. -/
-theorem quasiIso_cechAugmentation {ι : Type w} [HasProducts.{w} (ModuleCat.{max u v} 𝕜)] (U : ι → Opens (TopCat.of M))
-    (hU : IsOpenCover U) :
+theorem quasiIso_cechAugmentation {ι : Type w} [HasProducts.{w} (ModuleCat.{max u v} 𝕜)]
+    (U : ι → Opens (TopCat.of M)) (hU : IsOpenCover U) :
     QuasiIso (CategoryTheory.cechAugmentation U isTerminalTop (smoothSheafModule I M 𝕜 V).obj) :=
   TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine (smoothSheafModule I M 𝕜 V) U hU.iSup_eq_top
 

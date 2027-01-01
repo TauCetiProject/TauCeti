@@ -48,8 +48,8 @@ replaces the usual double complex argument by dimension shifting along the resol
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_pi`: a product of acyclic presheaves is
   acyclic, when products of that shape are exact.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_retract_pi`: a presheaf which is a retract
-  of the product of its restrictions to the members of a family of subterminal objects is acyclic for
-  that family; this is the Čech acyclicity of fine sheaves.
+  of the product of its restrictions to the members of a family of subterminal objects is acyclic
+  for that family; this is the Čech acyclicity of fine sheaves.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_iff_of_quasiIso_prod`: two families each
   acyclic on the finite products of members of the other are acyclic together.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_quasiIso_prod_of_hom`: in a thin category,
@@ -114,8 +114,8 @@ variable {B : Type u'} [Category.{v'} B] [Preadditive B] [HasZeroObject B] [Cate
   [HasProducts.{w} B]
 
 /-- **Retracts of products of restrictions are acyclic.** Let the members of `U` be subterminal, as
-all objects of a thin category are (`CategoryTheory.isSubterminal_of_isThin`). If `P` is a retract of
-the product `∏ᵢ P(U i × -)` of its restrictions to the members of `U`, then the augmented Čech
+all objects of a thin category are (`CategoryTheory.isSubterminal_of_isThin`). If `P` is a retract
+of the product `∏ᵢ P(U i × -)` of its restrictions to the members of `U`, then the augmented Čech
 complex of `P` for `U` is exact. Products need not be exact in the coefficient category.
 
 This is the Čech form of the acyclicity of fine sheaves. For an open cover `U` of a space and a

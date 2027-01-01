@@ -107,11 +107,11 @@ private theorem exists_local_finset (ρ : SmoothPartitionOfUnity ι I M) (x : M)
   exact ρ.sum_finsupport' y.val (Set.mem_univ y.val)
     ((ρ.finsupport_subset_fintsupport y.val).trans (hO_sub (hW y.property)))
 
-/-- **Smooth partitions of unity act as sheaf partitions of unity.** Let `F` be a sheaf on `M`, valued
-in a preadditive category, on which the global smooth real functions act additively by endomorphisms
-`m g`, such that `1` acts as the identity and the action over an open `W` only depends on the values
-of the function on `W`. Then a smooth partition of unity `ρ` subordinate to an open family `U`
-induces the sheaf partition of unity `m (ρ i)` on `F`. -/
+/-- **Smooth partitions of unity act as sheaf partitions of unity.** Let `F` be a sheaf on `M`,
+valued in a preadditive category, on which the global smooth real functions act additively by
+endomorphisms `m g`, such that `1` acts as the identity and the action over an open `W` only depends
+on the values of the function on `W`. Then a smooth partition of unity `ρ` subordinate to an open
+family `U` induces the sheaf partition of unity `m (ρ i)` on `F`. -/
 theorem isPartitionOfUnity_of_eqOn (ρ : SmoothPartitionOfUnity ι I M)
     (hρ : ρ.IsSubordinate fun i ↦ (U i : Set M)) {C : Type*} [Category* C] [Preadditive C]
     {F : TopCat.Sheaf C (TopCat.of M)} (m : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ →+ (F ⟶ F)) (hone : m 1 = 𝟙 F)

@@ -113,12 +113,13 @@ private lemma isIso_cechComplexMap_prod (P : Cᵒᵖ ⥤ A) {Y : C} (hY : IsSubt
 variable [HasZeroObject A] [CategoryWithHomology A] {ι : Type w} (U : ι → C) {T : C}
   (hT : IsTerminal T) (P : Cᵒᵖ ⥤ A)
 
-/-- **The Čech complex of a restricted presheaf.** Let `Y` be a subterminal object, such as any object
-of a thin category (`CategoryTheory.isSubterminal_of_isThin`). If some member `U i₀` of the family
-receives a morphism from `Y`, then the augmented Čech complex of the presheaf `P(Y × -)` for `U` is
-exact. For `Y = T` this is `quasiIso_cechAugmentation_of_hom`; for an open cover of `T` and an open
-`Y` contained in a member, it says that the cover restricted to `Y` is acyclic for `P`. -/
-theorem quasiIso_cechAugmentation_prod_of_hom {Y : C} (hY : IsSubterminal Y) {i₀ : ι} (g : Y ⟶ U i₀) :
+/-- **The Čech complex of a restricted presheaf.** Let `Y` be a subterminal object, such as any
+object of a thin category (`CategoryTheory.isSubterminal_of_isThin`). If some member `U i₀` of the
+family receives a morphism from `Y`, then the augmented Čech complex of the presheaf `P(Y × -)` for
+`U` is exact. For `Y = T` this is `quasiIso_cechAugmentation_of_hom`; for an open cover of `T` and
+an open `Y` contained in a member, it says that the cover restricted to `Y` is acyclic for `P`. -/
+theorem quasiIso_cechAugmentation_prod_of_hom {Y : C} (hY : IsSubterminal Y) {i₀ : ι}
+    (g : Y ⟶ U i₀) :
     QuasiIso (cechAugmentation U hT ((prod.functor.obj Y).op ⋙ P)) := by
   -- replacing a family `W` by `Y × W` does not change the augmented Čech complex of `P(Y × -)`
   have key {κ : Type w} (W : κ → C) :
