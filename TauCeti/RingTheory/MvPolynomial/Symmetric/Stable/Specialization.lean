@@ -65,6 +65,8 @@ for every `n`.
   `φ(eᵣ) = cʳ ψ(eᵣ)` for `1 ≤ r ≤ n` satisfies `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`.
 * `TauCeti.SymmetricFunction.liftPsum_pow_mul_of`: the same for specializations prescribed on the
   power sums, `p_(r + 1) ↦ c^(r + 1) a r`.
+* `TauCeti.SymmetricFunction.liftPsum_smul_pow_of`: the same for a scalar alphabet,
+  `F[A c] = F[A] cⁿ`.
 * `TauCeti.SymmetricFunction.extendScalars_map`: the `S`-linear extension of a specialization
   restricts to it along the change of coefficients.
 * `TauCeti.SymmetricFunction.eval_comp_perm`, `TauCeti.SymmetricFunction.eval_snoc_zero`: the
@@ -199,6 +201,16 @@ theorem liftPsum_algebraMap (a : ℕ → R) (x : SymmetricFunction R) :
   have : liftPsum R (fun r => algebraMap R A (a r)) = (Algebra.ofId R A).comp (liftPsum R a) :=
     algHom_ext_of_stablePsum fun r => by simp
   rw [this, AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-- **Scaling a scalar alphabet by a letter `c`**: the specialization with
+`p_(r + 1) ↦ a r c^(r + 1)` for scalars `a r ∈ R` takes the value `F[A] cⁿ` at a symmetric
+function `F` of degree `n`, where `F[A]` is the value of the specialization with
+`p_(r + 1) ↦ a r`. -/
+theorem liftPsum_smul_pow_of (c : A) (a : ℕ → R) {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    liftPsum R (fun r => a r • c ^ (r + 1)) (DirectSum.of _ n f) =
+      liftPsum R a (DirectSum.of _ n f) • c ^ n := by
+  have h := liftPsum_pow_mul_of c (fun r => algebraMap R A (a r)) f
+  simpa only [Algebra.smul_def, liftPsum_algebraMap, mul_comm (algebraMap R A _) (c ^ _)] using h
 
 end Rat
 

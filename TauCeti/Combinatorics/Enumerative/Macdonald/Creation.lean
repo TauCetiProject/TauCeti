@@ -59,9 +59,13 @@ The last two distinguish the order of composition.
   `TauCeti.MacdonaldParkingFunctions.creationCComposition_of_mem_summand`: the degree shifts.
 * `TauCeti.MacdonaldParkingFunctions.creationB_one_left`,
   `TauCeti.MacdonaldParkingFunctions.creationC_one_left`: the operators at `q = 1`.
+* `TauCeti.MacdonaldParkingFunctions.map_creationB`,
+  `TauCeti.MacdonaldParkingFunctions.map_creationC`: compatibility with the change of
+  coefficients.
 * `TauCeti.MacdonaldParkingFunctions.creationCComposition_single`,
-  `TauCeti.MacdonaldParkingFunctions.creationCComposition_zero`: `C_(r) = C_r`, and `C_α` is
-  the identity for the composition of `0`.
+  `TauCeti.MacdonaldParkingFunctions.creationCComposition_zero`,
+  `TauCeti.MacdonaldParkingFunctions.creationCComposition_append`: `C_(r) = C_r`, `C_α` is
+  the identity for the composition of `0`, and `C_(α ++ β) = C_α C_β`.
 * `TauCeti.MacdonaldParkingFunctions.creationCComposition_apply_one_of_blocks_eq_one_two`,
   `TauCeti.MacdonaldParkingFunctions.creationCComposition_apply_one_of_blocks_eq_two_one`: the two
   compositions of `3` with two parts.
@@ -87,44 +91,6 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
 local notation "Λ" => SymmetricFunction R
 
-/-! ### Extracting a coefficient against a generating series -/
-
-/-- The coefficient of `z^r` in the product of `∑ⱼ Gⱼ z⁻ʲ` with `∑ₘ gₘ zᵐ` is `∑ⱼ g_(r + j) Gⱼ`:
-the linear map sending `G uʲ` to `g_(r + j) G`. -/
-private def extractCoeff (g : ℕ → Λ) (r : ℕ) : Λ[X] →ₗ[R] Λ :=
-  lsum fun j => LinearMap.mulLeft R (g (r + j))
-
-omit [Algebra ℚ R] in
-private theorem extractCoeff_apply (g : ℕ → Λ) (r : ℕ) (G : Λ[X]) :
-    extractCoeff g r G = G.sum fun j x => g (r + j) * x :=
-  lsum_apply _ _
-
-private theorem extractCoeff_of (g : ℕ → Λ) (r : ℕ) (a : ℕ → R) {n : ℕ}
-    (f : stableSymmetricSubmodule R n) :
-    extractCoeff g r (addAlphabet a (of _ n f)) =
-      ∑ j ∈ range (n + 1), g (r + j) * (addAlphabet a (of _ n f)).coeff j := by
-  rw [extractCoeff_apply]
-  exact sum_over_range' _ (fun _ => mul_zero _) _
-    (Nat.lt_succ_of_le (natDegree_addAlphabet_le a f))
-
-omit [Algebra ℚ R] in
-private theorem extractCoeff_smul_C_mul_X_pow (g : ℕ → Λ) (r : ℕ) (c : R) (x : Λ) (j : ℕ) :
-    extractCoeff g r (c • (C x * X ^ j)) = c • (g (r + j) * x) := by
-  rw [map_smul, extractCoeff_apply, C_mul_X_pow_eq_monomial,
-    sum_monomial_index (f := fun j x => g (r + j) * x) _ (mul_zero _)]
-
-/-- If the series `g` has `gₘ` of degree `m`, then extracting the coefficient of `zʳ` from
-`F[X + A/z]` times the series raises the degree of `F` by `r`. -/
-private theorem extractCoeff_of_mem_summand {g : ℕ → Λ}
-    (hg : ∀ m, g m ∈ summand R (fun k => stableSymmetricSubmodule R k) m) (r : ℕ) (a : ℕ → R)
-    {n : ℕ} (f : stableSymmetricSubmodule R n) :
-    extractCoeff g r (addAlphabet a (of _ n f)) ∈
-      summand R (fun k => stableSymmetricSubmodule R k) (n + r) := by
-  rw [extractCoeff_of]
-  refine sum_mem fun j hj => ?_
-  have := SetLike.mul_mem_graded (hg (r + j)) (coeff_addAlphabet_mem_summand a f j)
-  rwa [show r + j + (n - j) = n + r by have := mem_range.mp hj; omega] at this
-
 /-! ### The operator `B_r` -/
 
 /-- The signed series `(-1)ᵐ eₘ` of `Exp[-zX]`. -/
@@ -134,15 +100,16 @@ private def seriesB (m : ℕ) : Λ := (-1 : R) ^ m • of _ m (stableEsymm R m)
 `B_r F = [zʳ] F[X - (q - 1)/z] Exp[-zX] = ∑ⱼ (-1)^(r + j) e_(r + j) Fⱼ`, where `Fⱼ` is the
 coefficient of `z⁻ʲ` in `F[X - (q - 1)/z]`. -/
 def creationB (q : R) (r : ℕ) : Λ →ₗ[R] Λ :=
-  extractCoeff seriesB r ∘ₗ (addAlphabet fun k => 1 - q ^ k).toLinearMap
+  Polynomial.coeffMulSeries R (seriesB (R := R)) r ∘ₗ
+    (addAlphabet fun k => 1 - q ^ k).toLinearMap
 
 /-- **The coefficient formula for `B_r`**: `B_r F = ∑ⱼ (-1)^(r + j) e_(r + j) Fⱼ`, summed over the
 finitely many nonzero coefficients `Fⱼ` of `z⁻ʲ` in `F[X - (q - 1)/z]`. -/
 theorem creationB_apply (q : R) (r : ℕ) (x : Λ) :
     creationB q r x = (addAlphabet (fun k => 1 - q ^ k) x).sum fun j y =>
       (-1 : R) ^ (r + j) • (of _ (r + j) (stableEsymm R (r + j)) * y) := by
-  simp only [creationB, LinearMap.comp_apply, AlgHom.toLinearMap_apply, extractCoeff_apply,
-    seriesB, smul_mul_assoc]
+  simp only [creationB, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    Polynomial.coeffMulSeries_apply, seriesB, smul_mul_assoc]
 
 /-- **The finite coefficient formula for `B_r` in degree `n`**: only the coefficients of
 `z⁻ʲ` with `j ≤ n` occur. -/
@@ -150,13 +117,14 @@ theorem creationB_of (q : R) (r : ℕ) {n : ℕ} (f : stableSymmetricSubmodule R
     creationB q r (of _ n f) = ∑ j ∈ range (n + 1), (-1 : R) ^ (r + j) •
       (of _ (r + j) (stableEsymm R (r + j)) *
         (addAlphabet (fun k => 1 - q ^ k) (of _ n f)).coeff j) := by
-  simp only [creationB, LinearMap.comp_apply, AlgHom.toLinearMap_apply, extractCoeff_of,
-    seriesB, smul_mul_assoc]
+  simp only [creationB, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    coeffMulSeries_addAlphabet_of, seriesB, smul_mul_assoc]
 
 /-- **`B_r` raises the degree by `r`.** -/
 theorem creationB_of_mem_summand (q : R) (r : ℕ) {n : ℕ} (f : stableSymmetricSubmodule R n) :
     creationB q r (of _ n f) ∈ summand R (fun k => stableSymmetricSubmodule R k) (n + r) :=
-  extractCoeff_of_mem_summand (fun _ => Submodule.smul_mem _ _ (of_mem_summand _ _)) r _ f
+  coeffMulSeries_addAlphabet_of_mem_summand
+    (fun _ => Submodule.smul_mem _ _ (of_mem_summand _ _)) r _ f
 
 /-- **`B_r` on the elementary symmetric functions**:
 `B_r eₙ = ∑_(i + j = n) (-1)^(r + j) eⱼ[-(q - 1)] e_(r + j) eᵢ`. -/
@@ -166,8 +134,8 @@ theorem creationB_of_stableEsymm (q : R) (r n : ℕ) :
         (-1 : R) ^ (r + p.2)) • (of _ (r + p.2) (stableEsymm R (r + p.2)) *
           of _ p.1 (stableEsymm R p.1)) := by
   simp only [creationB, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    addAlphabet_of_stableEsymm, map_sum, extractCoeff_smul_C_mul_X_pow, seriesB, smul_mul_assoc,
-    mul_smul]
+    addAlphabet_of_stableEsymm, map_sum, map_smul, Polynomial.coeffMulSeries_C_mul_X_pow, seriesB,
+    smul_mul_assoc, mul_smul]
 
 /-- **`B_r` at `1`**: `B_r(1) = (-1)ʳ eᵣ`. -/
 @[simp]
@@ -180,7 +148,20 @@ theorem creationB_apply_one (q : R) (r : ℕ) :
 @[simp]
 theorem creationB_one_left (r : ℕ) (x : Λ) :
     creationB 1 r x = (-1 : R) ^ r • (of _ r (stableEsymm R r) * x) := by
-  simp [creationB, extractCoeff, seriesB]
+  simp [creationB, Polynomial.coeffMulSeries_apply, seriesB]
+
+omit [Algebra ℚ R] in
+private theorem map_seriesB {S : Type*} [CommRing S] (f : R →+* S) (m : ℕ) :
+    map f (seriesB (R := R) m) = seriesB m := by
+  simp [seriesB, SymmetricFunction.map_smul, stableSymmetricMap_stableEsymm]
+
+/-- **`B_r` commutes with the change of coefficients**: along a ring homomorphism `f : R →+* S`,
+the parameter `q` is carried to `f q`. -/
+theorem map_creationB {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (q : R) (r : ℕ)
+    (x : Λ) : map f (creationB q r x) = creationB (f q) r (map f x) := by
+  rw [creationB, creationB, LinearMap.comp_apply, LinearMap.comp_apply,
+    Polynomial.map_coeffMulSeries S]
+  simp [map_addAlphabet, map_seriesB]
 
 /-! ### The operator `C_r` -/
 
@@ -191,8 +172,8 @@ private def seriesC (m : ℕ) : Λ := of _ m (stableHsymm R m)
 `C_r F = -q^(1 - r) [zʳ] F[X + (q⁻¹ - 1)/z] Exp[zX] = -q^(1 - r) ∑ⱼ h_(r + j) Fⱼ`, where `Fⱼ` is
 the coefficient of `z⁻ʲ` in `F[X + (q⁻¹ - 1)/z]`. -/
 def creationC (q : Rˣ) (r : ℕ) : Λ →ₗ[R] Λ :=
-  (-(↑(q ^ (1 - (r : ℤ))) : R)) •
-    (extractCoeff seriesC r ∘ₗ (addAlphabet fun k => (↑q⁻¹ : R) ^ k - 1).toLinearMap)
+  (-(↑(q ^ (1 - (r : ℤ))) : R)) • (Polynomial.coeffMulSeries R (seriesC (R := R)) r ∘ₗ
+    (addAlphabet fun k => (↑q⁻¹ : R) ^ k - 1).toLinearMap)
 
 /-- **The coefficient formula for `C_r`**: `C_r F = -q^(1 - r) ∑ⱼ h_(r + j) Fⱼ`, summed over the
 finitely many nonzero coefficients `Fⱼ` of `z⁻ʲ` in `F[X + (q⁻¹ - 1)/z]`. -/
@@ -201,7 +182,7 @@ theorem creationC_apply (q : Rˣ) (r : ℕ) (x : Λ) :
       (addAlphabet (fun k => (↑q⁻¹ : R) ^ k - 1) x).sum fun j y =>
         of _ (r + j) (stableHsymm R (r + j)) * y := by
   simp only [creationC, LinearMap.smul_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    extractCoeff_apply, seriesC]
+    Polynomial.coeffMulSeries_apply, seriesC]
 
 /-- **The finite coefficient formula for `C_r` in degree `n`**: only the coefficients of
 `z⁻ʲ` with `j ≤ n` occur. -/
@@ -210,12 +191,13 @@ theorem creationC_of (q : Rˣ) (r : ℕ) {n : ℕ} (f : stableSymmetricSubmodule
       of _ (r + j) (stableHsymm R (r + j)) *
         (addAlphabet (fun k => (↑q⁻¹ : R) ^ k - 1) (of _ n f)).coeff j := by
   simp only [creationC, LinearMap.smul_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    extractCoeff_of, seriesC]
+    coeffMulSeries_addAlphabet_of, seriesC]
 
 /-- **`C_r` raises the degree by `r`.** -/
 theorem creationC_of_mem_summand (q : Rˣ) (r : ℕ) {n : ℕ} (f : stableSymmetricSubmodule R n) :
     creationC q r (of _ n f) ∈ summand R (fun k => stableSymmetricSubmodule R k) (n + r) :=
-  Submodule.smul_mem _ _ (extractCoeff_of_mem_summand (fun _ => of_mem_summand _ _) r _ f)
+  Submodule.smul_mem _ _
+    (coeffMulSeries_addAlphabet_of_mem_summand (fun _ => of_mem_summand _ _) r _ f)
 
 /-- **`C_r` on the complete homogeneous symmetric functions**:
 `C_r hₙ = -q^(1 - r) ∑_(i + j = n) hⱼ[q⁻¹ - 1] h_(r + j) hᵢ`. -/
@@ -225,7 +207,7 @@ theorem creationC_of_stableHsymm (q : Rˣ) (r n : ℕ) :
         liftPsum R (fun k => (↑q⁻¹ : R) ^ (k + 1) - 1) (of _ p.2 (stableHsymm R p.2)) •
           (of _ (r + p.2) (stableHsymm R (r + p.2)) * of _ p.1 (stableHsymm R p.1)) := by
   simp only [creationC, LinearMap.smul_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    addAlphabet_of_stableHsymm, map_sum, extractCoeff_smul_C_mul_X_pow, seriesC]
+    addAlphabet_of_stableHsymm, map_sum, map_smul, Polynomial.coeffMulSeries_C_mul_X_pow, seriesC]
 
 /-- **`C_r` at `1`**: `C_r(1) = -q^(1 - r) hᵣ`. -/
 @[simp]
@@ -238,7 +220,20 @@ theorem creationC_apply_one (q : Rˣ) (r : ℕ) :
 @[simp]
 theorem creationC_one_left (r : ℕ) (x : Λ) :
     creationC 1 r x = -(of _ r (stableHsymm R r) * x) := by
-  simp [creationC, extractCoeff, seriesC]
+  simp [creationC, Polynomial.coeffMulSeries_apply, seriesC]
+
+omit [Algebra ℚ R] in
+private theorem map_seriesC {S : Type*} [CommRing S] (f : R →+* S) (m : ℕ) :
+    map f (seriesC (R := R) m) = seriesC m := by
+  simp [seriesC, stableSymmetricMap_stableHsymm]
+
+/-- **`C_r` commutes with the change of coefficients**: along a ring homomorphism `f : R →+* S`,
+the unit `q` is carried to its image `Units.map f q`. -/
+theorem map_creationC {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (q : Rˣ) (r : ℕ)
+    (x : Λ) : map f (creationC q r x) = creationC (Units.map (f : R →* S) q) r (map f x) := by
+  rw [creationC, creationC, LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    LinearMap.comp_apply, SymmetricFunction.map_smul, Polynomial.map_coeffMulSeries S]
+  simp [map_addAlphabet, map_seriesC, ← map_inv, ← map_zpow]
 
 /-! ### Compositions of creation operators -/
 
@@ -263,6 +258,13 @@ theorem creationCComposition_single (q : Rˣ) (r : ℕ) (h : 0 < r) :
 theorem creationCComposition_zero (q : Rˣ) (α : Composition 0) :
     creationCComposition q α = 1 := by
   simp [creationCComposition, α.blocks_eq_nil.mpr rfl]
+
+/-- **`C_α` for a concatenation**: `C_(α ++ β) = C_α C_β`, so `C_α` is determined by
+`TauCeti.MacdonaldParkingFunctions.creationCComposition_single` and
+`TauCeti.MacdonaldParkingFunctions.creationCComposition_zero`. -/
+theorem creationCComposition_append (q : Rˣ) {m n : ℕ} (α : Composition m) (β : Composition n) :
+    creationCComposition q (α.append β) = creationCComposition q α * creationCComposition q β := by
+  simp [creationCComposition]
 
 /-- The product `C_(α₁) ⋯ C_(α_l)` raises the degree by `α₁ + ⋯ + α_l`. -/
 private theorem prod_map_creationC_mem_summand (q : Rˣ) (l : List ℕ) {m : ℕ} {x : Λ}

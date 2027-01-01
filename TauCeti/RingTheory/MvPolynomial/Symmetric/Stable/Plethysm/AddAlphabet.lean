@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import TauCeti.Algebra.Polynomial.Coeff.MulSeries
 public import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
@@ -50,6 +52,12 @@ particular the coefficient of `uʲ` in the image of a symmetric function of degr
   the alphabets.
 * `TauCeti.SymmetricFunction.aevalTower_eval_comp_addAlphabet`: for a finite alphabet `A`, the
   substitution is the evaluation at a concatenated family.
+* `TauCeti.SymmetricFunction.addAlphabet_congr`: the substitution ignores `a 0`.
+* `TauCeti.SymmetricFunction.map_addAlphabet`: compatibility with the change of coefficients.
+* `TauCeti.SymmetricFunction.coeffMulSeries_addAlphabet_of`,
+  `TauCeti.SymmetricFunction.coeffMulSeries_addAlphabet_of_mem_summand`: the coefficient of `zʳ`
+  in `F[X + A/z]` times a series in `z` is a finite sum, and raises the degree by `r` when the
+  series is homogeneous.
 
 ## References
 
@@ -97,6 +105,23 @@ theorem eq_addAlphabet {a : ℕ → R} {φ : SymmetricFunction R →ₐ[R] (Symm
 theorem addAlphabet_zero : addAlphabet (fun _ => (0 : R)) = CAlgHom :=
   (eq_addAlphabet fun hk => by simp).symm
 
+/-- **The substitution depends only on the power sums `pₖ[A]` with `k ≥ 1`**: there is no power
+sum `p₀`, so the value `a 0` is never used. -/
+theorem addAlphabet_congr {a b : ℕ → R} (h : ∀ k, 0 < k → a k = b k) :
+    addAlphabet a = addAlphabet b :=
+  eq_addAlphabet fun hk => by rw [addAlphabet_of_stablePsum, h _ (Nat.pos_of_ne_zero hk)]
+
+/-- **The substitution commutes with the change of coefficients**: along a ring homomorphism
+`f : R →+* S`, the alphabet `A` is carried to the alphabet with power sums `f (a k)`. -/
+theorem map_addAlphabet {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (a : ℕ → R)
+    (x : SymmetricFunction R) :
+    (addAlphabet a x).map (map f) = addAlphabet (fun k => f (a k)) (map f x) := by
+  obtain ⟨p, rfl⟩ := psumAlgHom_surjective R x
+  induction p using MvPolynomial.induction_on with
+  | C c => simp [MvPolynomial.algHom_C]
+  | add p q hp hq => simp only [map_add, Polynomial.map_add, hp, hq]
+  | mul_X p r hp => simp [hp, Algebra.smul_def, stableSymmetricMap_stablePsum]
+
 /-- **The constant coefficient of `F[X + A u]` is `F`.** -/
 @[simp]
 theorem coeff_zero_addAlphabet (a : ℕ → R) (x : SymmetricFunction R) :
@@ -135,15 +160,6 @@ theorem toConv_addAlphabet (a : ℕ → R) :
   rw [ofConv_toConv, addAlphabet_of_stablePsum]
   exact (h.trans (by simp)).symm
 
-/-- The specialization `F ↦ F[A u]` takes the value `F[A] uⁿ` on a symmetric function of
-degree `n`. -/
-private theorem liftPsum_smul_X_pow_of (a : ℕ → R) {n : ℕ} (f : stableSymmetricSubmodule R n) :
-    liftPsum R (fun r => a (r + 1) • (X : (SymmetricFunction R)[X]) ^ (r + 1)) (of _ n f) =
-      liftPsum R (fun r => a (r + 1)) (of _ n f) • X ^ n := by
-  have h := liftPsum_pow_mul_of (X : (SymmetricFunction R)[X])
-    (fun r => algebraMap R _ (a (r + 1))) f
-  simpa only [Algebra.smul_def, liftPsum_algebraMap, mul_comm (algebraMap R _ _) (X ^ _)] using h
-
 /-- **The substitution on the complete homogeneous symmetric functions**:
 `hₙ[X + A u] = ∑_(i + j = n) hᵢ hⱼ[A] uʲ`. -/
 theorem addAlphabet_of_stableHsymm (a : ℕ → R) (n : ℕ) :
@@ -152,7 +168,7 @@ theorem addAlphabet_of_stableHsymm (a : ℕ → R) (n : ℕ) :
         (C (of _ p.1 (stableHsymm R p.1)) * X ^ p.2) := by
   rw [← ofConv_toConv (addAlphabet a), toConv_addAlphabet, convMul_apply_of_stableHsymm]
   refine sum_congr rfl fun p _ => ?_
-  rw [liftPsum_smul_X_pow_of, ofConv_toConv, CAlgHom_apply, mul_smul_comm]
+  rw [liftPsum_smul_pow_of, ofConv_toConv, CAlgHom_apply, mul_smul_comm]
 
 /-- **The substitution on the elementary symmetric functions**:
 `eₙ[X + A u] = ∑_(i + j = n) eᵢ eⱼ[A] uʲ`. -/
@@ -162,7 +178,7 @@ theorem addAlphabet_of_stableEsymm (a : ℕ → R) (n : ℕ) :
         (C (of _ p.1 (stableEsymm R p.1)) * X ^ p.2) := by
   rw [← ofConv_toConv (addAlphabet a), toConv_addAlphabet, convMul_apply_of_stableEsymm]
   refine sum_congr rfl fun p _ => ?_
-  rw [liftPsum_smul_X_pow_of, ofConv_toConv, CAlgHom_apply, mul_smul_comm]
+  rw [liftPsum_smul_pow_of, ofConv_toConv, CAlgHom_apply, mul_smul_comm]
 
 /-! ### Degrees of the coefficients -/
 
@@ -226,6 +242,31 @@ theorem natDegree_addAlphabet_le (a : ℕ → R) {n : ℕ} (f : stableSymmetricS
     (addAlphabet a (of _ n f)).natDegree ≤ n :=
   natDegree_le_iff_coeff_eq_zero.mpr fun _ hj =>
     coeff_addAlphabet_eq_zero a f (by exact_mod_cast hj)
+
+/-! ### Extracting a coefficient against a generating series -/
+
+/-- **The finite coefficient formula**: for `F` of degree `n`, the coefficient of `zʳ` in
+`F[X + A/z] ∑ₘ gₘ zᵐ` is `∑_(j ≤ n) g_(r + j) Fⱼ`, where `Fⱼ` is the coefficient of `z⁻ʲ` in
+`F[X + A/z]`. -/
+theorem coeffMulSeries_addAlphabet_of (g : ℕ → SymmetricFunction R) (r : ℕ) (a : ℕ → R) {n : ℕ}
+    (f : stableSymmetricSubmodule R n) :
+    TauCeti.Polynomial.coeffMulSeries R g r (addAlphabet a (of _ n f)) =
+      ∑ j ∈ range (n + 1), g (r + j) * (addAlphabet a (of _ n f)).coeff j := by
+  rw [TauCeti.Polynomial.coeffMulSeries_apply]
+  exact sum_over_range' _ (fun _ => mul_zero _) _
+    (Nat.lt_succ_of_le (natDegree_addAlphabet_le a f))
+
+/-- **The degree shift**: if the series `g` has `gₘ` of degree `m`, then the coefficient of `zʳ`
+in `F[X + A/z] ∑ₘ gₘ zᵐ` has degree `n + r` for `F` of degree `n`. -/
+theorem coeffMulSeries_addAlphabet_of_mem_summand {g : ℕ → SymmetricFunction R}
+    (hg : ∀ m, g m ∈ summand R (fun k => stableSymmetricSubmodule R k) m) (r : ℕ) (a : ℕ → R)
+    {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    TauCeti.Polynomial.coeffMulSeries R g r (addAlphabet a (of _ n f)) ∈
+      summand R (fun k => stableSymmetricSubmodule R k) (n + r) := by
+  rw [coeffMulSeries_addAlphabet_of]
+  refine sum_mem fun j hj => ?_
+  have := SetLike.mul_mem_graded (hg (r + j)) (coeff_addAlphabet_mem_summand a f j)
+  rwa [show r + j + (n - j) = n + r by have := mem_range.mp hj; omega] at this
 
 end
 
