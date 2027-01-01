@@ -21,6 +21,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -576,6 +577,14 @@ theorem scalar_mem_upperTriangularCongruenceSubgroup (u : Rˣ) :
     GeneralLinearGroup.scalar m u ∈ upperTriangularCongruenceSubgroup m I := by
   rw [← diagGL_const]
   exact diagGL_mem_upperTriangularCongruenceSubgroup _
+
+variable (m I) in
+/-- The upper-triangular congruence subgroup contains the centre of `GL_m(R)`. -/
+theorem center_le_upperTriangularCongruenceSubgroup :
+    Subgroup.center (GL m R) ≤ upperTriangularCongruenceSubgroup m I := by
+  rw [GeneralLinearGroup.center_eq_range_scalar]
+  rintro _ ⟨u, rfl⟩
+  exact scalar_mem_upperTriangularCongruenceSubgroup u
 
 /-- The diagonal of a scalar matrix modulo `I` is constant at the reduced unit. -/
 @[simp]

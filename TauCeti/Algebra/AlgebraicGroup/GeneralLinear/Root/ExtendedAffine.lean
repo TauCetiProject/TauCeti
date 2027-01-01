@@ -683,6 +683,13 @@ theorem iwahoriWeylLift_apply (u : kˣ)
   rw [← iwahoriWeylLift_inl, ← iwahoriWeylLift_inr u, ← map_mul,
     SemidirectProduct.inl_left_mul_inr_right]
 
+/-- The lift of the translation by the constant vector `-m` is the scalar matrix of `u ^ m`. -/
+theorem iwahoriWeylLift_inl_const (u : kˣ) (m : ℤ) :
+    iwahoriWeylLift u (SemidirectProduct.inl fun _ : ι ↦ .ofAdd (-m)) =
+      Matrix.GeneralLinearGroup.scalar ι (u ^ m) := by
+  rw [iwahoriWeylLift_inl, ← diagGL_const]
+  simp
+
 /-- The standard lift of an Iwahori–Weyl element is a monomial matrix. -/
 @[simp]
 theorem _root_.Units.iwahoriWeylLift_mem_monomialGL {n : ℕ} (u : kˣ)
