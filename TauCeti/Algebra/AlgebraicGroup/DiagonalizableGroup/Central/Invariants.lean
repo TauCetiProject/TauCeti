@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
+import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint.Contraction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
@@ -23,11 +24,11 @@ import TauCeti.Algebra.Coalgebra.Hom
 /-!
 # Quotients by central diagonalizable subgroups and their representations
 
-Let `G = Spec C` be an affine group over a commutative ring `R`, and let `D(X) → G` be a
-homomorphism from a diagonalizable group to the center of `G`, with coordinate map `π : C → R[X]`.
-An injective homomorphism of Hopf algebras `i : B → C` presents `Spec B` as the quotient of `G` by
-the image of `D(X)` when the image of `i` consists of the functions on `G` of weight `1`, that is,
-of the functions invariant under `D(X)`. We call this
+Let `G = Spec C` be an affine group, or monoid, over a commutative ring `R`, and let `D(X) → G` be
+a homomorphism from a diagonalizable group, or monoid, to the center of `G`, with coordinate map
+`π : C → R[X]`. An injective homomorphism of bialgebras `i : B → C` presents `Spec B` as the
+quotient of `G` by the image of `D(X)` when the image of `i` consists of the functions on `G` of
+weight `1`, that is, of the functions invariant under `D(X)`. We call this
 `TauCeti.DiagonalizableGroup.IsCentralQuotient`.
 
 Restriction along `G → Spec B`, which is `FGComoduleCat.corestrict i`, then identifies the
@@ -75,14 +76,14 @@ open FGComoduleCat
 
 universe u v w x y
 
-variable {R : Type u} [CommRing R] {B : Type y} [CommRing B] [HopfAlgebra R B]
-  {C : Type v} [CommRing C] [HopfAlgebra R C] {X : Type x} [CommGroup X]
+variable {R : Type u} [CommRing R] {B : Type y} [CommRing B] [Bialgebra R B]
+  {C : Type v} [CommRing C] [Bialgebra R C] {X : Type x} [CommMonoid X]
 
 /-- **Quotients by central diagonalizable subgroups.** Let `π : C → R[X]` and `i : B → C` be the
-coordinate maps of homomorphisms `D(X) → G → Q` of affine groups. Then `Q` is the quotient of `G` by
-the image of `D(X)`, and this image is central, when `D(X) → G` is a central point, `i` is
-injective, and the image of `i` consists of the functions on `G` of weight `1`. The homomorphism
-`D(X) → G` need not be a closed immersion. -/
+coordinate maps of homomorphisms `D(X) → G → Q` of affine groups, or monoids. Then `Q` is the
+quotient of `G` by the image of `D(X)`, and this image is central, when `D(X) → G` is a central
+point, `i` is injective, and the image of `i` consists of the functions on `G` of weight `1`. The
+homomorphism `D(X) → G` need not be a closed immersion. -/
 structure IsCentralQuotient (π : C →ₐc[R] MonoidAlgebra R X) (i : B →ₐc[R] C) : Prop where
   /-- The homomorphism `D(X) → G` is central. -/
   isCentralPoint : HopfAlgebra.IsCentralPoint (toConv π.toAlgHom)
@@ -93,10 +94,11 @@ structure IsCentralQuotient (π : C →ₐc[R] MonoidAlgebra R X) (i : B →ₐc
 
 namespace IsCentralQuotient
 
-/-- **A criterion on points.** Let `D(X) → G → Q` be homomorphisms of affine groups with trivial
-composite such that `D(X) → G` is central, the coordinate map `i` of `G → Q` is injective, and
-descent along `i` is effective, for instance because `i` is faithfully flat. If every point of the
-kernel of `G → Q` comes from `D(X)`, then `Q` is the quotient of `G` by the image of `D(X)`. -/
+/-- **A criterion on points.** Let `D(X) → G → Q` be homomorphisms with trivial composite, where `G`
+and `Q` are affine groups and `D(X)` is a diagonalizable group, or monoid. Suppose that `D(X) → G`
+is central, the coordinate map `i` of `G → Q` is injective, and descent along `i` is effective, for
+instance because `i` is faithfully flat. If every point of the kernel of `G → Q` comes from `D(X)`,
+then `Q` is the quotient of `G` by the image of `D(X)`. -/
 theorem of_isEffective {B C : Type v} [CommRing B] [HopfAlgebra R B] [CommRing C] [HopfAlgebra R C]
     {π : C →ₐc[R] MonoidAlgebra R X} {i : B →ₐc[R] C}
     (hπ : HopfAlgebra.IsCentralPoint (toConv π.toAlgHom)) (hi : Function.Injective i)
@@ -130,9 +132,9 @@ is the hypothesis of `weightFunctor`. -/
 theorem map_comul_eq_comm_map_comul (c : C) :
     TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap (Coalgebra.comul c) =
       TensorProduct.comm R (MonoidAlgebra R X) C
-        (TensorProduct.map π.toCoalgHom.toLinearMap LinearMap.id (Coalgebra.comul c)) :=
-  π.map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot
-    (π.centralizerHopfIdeal_eq_bot_iff_isCentralPoint.mpr h.isCentralPoint) c
+        (TensorProduct.map π.toCoalgHom.toLinearMap LinearMap.id (Coalgebra.comul c)) := by
+  rw [π.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
+  exact h.isCentralPoint.map_comul_eq_comm_map_comul c
 
 /-- The coordinate ring of the quotient is a direct summand, as a module, of that of the group. -/
 theorem exists_leftInverse : ∃ r : C →ₗ[R] B, Function.LeftInverse r i.toCoalgHom := by

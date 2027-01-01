@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint.Contraction
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
 /-!
@@ -83,16 +84,8 @@ theorem map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot
     TensorProduct.map LinearMap.id π.toLinearMap (Coalgebra.comul h) =
       TensorProduct.comm R (MonoidAlgebra R X) H
         (TensorProduct.map π.toLinearMap LinearMap.id (Coalgebra.comul h)) := by
-  have hcomm := (centralizerHopfIdeal_le_ker_iff_commute_of_injective π
-    (toConv (AlgHom.id R H)) (AlgHom.id R (H ⊗[R] MonoidAlgebra R X))
-    Function.injective_id).mp (by simp [hπ])
-  have heq := congrArg (fun f ↦ f.ofConv h) hcomm.eq
-  simp only [AlgHom.convMul_apply] at heq
-  convert heq using 1 <;> generalize Coalgebra.comul (R := R) h = t <;>
-    induction t using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a b =>
-    simp [AlgHom.mapValue_apply, BialgHom.mapDomain_apply, BialgHom.toCoalgHom_apply]
+  rw [π.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
+  exact (π.centralizerHopfIdeal_eq_bot_iff_isCentralPoint.mp hπ).map_comul_eq_comm_map_comul h
 
 end BialgHom
 

@@ -30,18 +30,21 @@ namespace TauCeti.DiagonalizableGroup
 
 universe u v w x
 
-/-- **Weights of words.** If the comodule `Y j` has only the weight `f j` for each `j`, then an
-ordered tensor product of the `Y j` has only the product of the corresponding weights. -/
+/-- **Weights of words.** If the comodule `Y j` has only the weight `f j` for each letter `j` of a
+word, then the ordered tensor product of the `Y j` over the word has only the product of the
+corresponding weights. -/
 theorem weightSpace_listTensor_eq_top {R : Type u} [CommSemiring R]
     {C : Type v} [Semiring C] [Bialgebra R C] {X : Type x} [Monoid X]
     {π : C →ₐc[R] MonoidAlgebra R X} {ι : Type w} {Y : ι → FGComoduleCat.{u, v, u} R C}
-    {f : ι → X} (hY : ∀ j, weightSpace (Y j) π.toCoalgHom (f j) = ⊤) (l : List ι) :
+    {f : ι → X} {l : List ι} (hY : ∀ j ∈ l, weightSpace (Y j) π.toCoalgHom (f j) = ⊤) :
     weightSpace (listTensor Y l : FGComoduleCat.{u, v, u} R C) π.toCoalgHom (l.map f).prod = ⊤ := by
   classical
   -- By definition, the tensor unit in `FGComoduleCat` is `R` with the trivial coaction, and the
   -- tensor product is the tensor product of comodules.
   induction l with
   | nil => exact (weightSpace_trivial (V := R) π 1).trans (ite_eq_left rfl)
-  | cons j l ih => exact weightSpace_tensor_eq_top (hY j) ih
+  | cons j l ih =>
+    exact weightSpace_tensor_eq_top (hY j List.mem_cons_self)
+      (ih fun k hk ↦ hY k (List.mem_cons_of_mem j hk))
 
 end TauCeti.DiagonalizableGroup
