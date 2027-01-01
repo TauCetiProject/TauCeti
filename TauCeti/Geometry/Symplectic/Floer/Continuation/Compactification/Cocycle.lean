@@ -299,8 +299,8 @@ theorem brokenContinuationEvaluation_brokenContinuationSpaceSourceComp
     h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x y
         (h.brokenContinuationSpaceSourceComp x.val z y.val (u, v)) =
       h₀.brokenCylinderEvaluation hθ₀ x z u * h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ z y v :=
-  mooreLoopEvaluationBetween_mul _ _ _ _ _ _ hθ₀ hθ₀ hθ₁
-    (h.brokenContinuationPath_brokenContinuationSpaceSourceComp h₀ h₁ z u v)
+  MooreLoopSpace.ext <| by
+    simp [h.brokenContinuationPath_brokenContinuationSpaceSourceComp h₀ h₁ z u v]
 
 /-- **The evaluation into Moore loops is multiplicative when breaking over `+∞`.** -/
 theorem brokenContinuationEvaluation_brokenContinuationSpaceTargetComp
@@ -311,8 +311,8 @@ theorem brokenContinuationEvaluation_brokenContinuationSpaceTargetComp
     h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x y
         (h.brokenContinuationSpaceTargetComp x.val z y.val (u, v)) =
       h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x z u * h₁.brokenCylinderEvaluation hθ₁ z y v :=
-  mooreLoopEvaluationBetween_mul _ _ _ _ _ _ hθ₀ hθ₁ hθ₁
-    (h.brokenContinuationPath_brokenContinuationSpaceTargetComp h₀ h₁ z u v)
+  MooreLoopSpace.ext <| by
+    simp [h.brokenContinuationPath_brokenContinuationSpaceTargetComp h₀ h₁ z u v]
 
 /-! ### The continuation cocycle -/
 

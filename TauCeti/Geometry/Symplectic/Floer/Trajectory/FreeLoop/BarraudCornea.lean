@@ -298,7 +298,7 @@ variable {Y : Type*} [TopologicalSpace Y] {θ : C(C(AddCircle (1 : ℝ), M), Y)}
 
 /-- **The evaluation of the compactified moduli spaces into Moore loops**: the Moore path of loops
 of a broken trajectory, mapped by `θ`, which sends the loops of all the orbits to `y₀`. -/
-@[expose] noncomputable def brokenCylinderEvaluation
+noncomputable def brokenCylinderEvaluation
     (x y : {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u}) :
     C(floerBrokenCylinderSpace ω α H J Q c x.val y.val, MooreLoopSpace Y y₀) :=
   mooreLoopEvaluation (e := fun x y ↦ h.brokenCylinderPath x.val y.val)

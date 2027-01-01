@@ -133,7 +133,7 @@ variable {R : Type*} [CommRing R] {P : Type*} {ind : P → ℤ} {M : P → P →
 /-- The **evaluation of `M x y` into Moore loops**: the Moore path `e x y u` from `c x` to `c y`,
 mapped along `θ : B → X`, which sends every `c x` to `x₀`. It is
 `TauCeti.mooreLoopEvaluationBetween` for one family of points. -/
-@[expose] def mooreLoopEvaluation (x y : P) : C(M x y, MooreLoopSpace X x₀) :=
+def mooreLoopEvaluation (x y : P) : C(M x y, MooreLoopSpace X x₀) :=
   mooreLoopEvaluationBetween he₀ he₁ hθ hθ x y
 
 /-- The Moore path underlying the evaluation of a point of `M x y`. -/
