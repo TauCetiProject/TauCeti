@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjecti
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Order.Compare
+import TauCeti.Topology.Algebra.Group.Subgroup.Congr
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
@@ -189,36 +190,27 @@ an isomorphism of topological groups from the product of the unit groups. The in
 diagonal entries. -/
 noncomputable def piUnitsEquivLeviSubgroup (hb : Function.Injective b) :
     (m → Rˣ) ≃ₜ* leviSubgroup b R :=
-  have hd (g : leviSubgroup b R) : (g : GL m R).val.IsDiag := fun i j hij ↦
-    (mem_leviSubgroup b).1 g.property i j (hb.ne hij)
-  have hr (g : leviSubgroup b R) :
-      GeneralLinearGroup.diagonal (fun i ↦ (isUnit_apply_of_isDiag (hd g) i).unit) = g := by
-    ext1
-    simp only [GeneralLinearGroup.coe_diagonal_apply, IsUnit.unit_spec]
-    exact (hd g).diagonal_diag
-  { toFun t := ⟨GeneralLinearGroup.diagonal t, diagGL_mem_leviSubgroup b t⟩
-    invFun g i := (isUnit_apply_of_isDiag (hd g) i).unit
-    left_inv t := by ext i; simp
-    right_inv g := Subtype.ext (hr g)
-    map_mul' _ _ := Subtype.ext (map_mul _ _ _)
-    continuous_toFun := continuous_induced_rng.2 continuous_diagGL
-    continuous_invFun := isEmbedding_diagGL.continuous_iff.2 <|
-      continuous_subtypeVal.congr fun g ↦ (hr g).symm }
+  (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨GeneralLinearGroup.diagonal, continuous_diagGL⟩
+    isEmbedding_diagGL).trans
+      (.subgroupCongr (leviSubgroup_eq_range_diagonal_of_injective hb R).symm)
 
 omit [LinearOrder α] in
 /-- The isomorphism sends `t` to the diagonal matrix with entries `t`. -/
 @[simp]
 theorem coe_piUnitsEquivLeviSubgroup_apply (hb : Function.Injective b) (t : m → Rˣ) :
-    (piUnitsEquivLeviSubgroup hb t : GL m R) = GeneralLinearGroup.diagonal t :=
-  (rfl)
+    (piUnitsEquivLeviSubgroup hb t : GL m R) = GeneralLinearGroup.diagonal t := by
+  rw [piUnitsEquivLeviSubgroup, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.coe_subgroupCongr_apply, ContinuousMonoidHom.equivRangeOfIsEmbedding_apply]
+  simp
 
 omit [LinearOrder α] in
 /-- The inverse isomorphism reads off the diagonal entries. -/
 @[simp]
 theorem coe_piUnitsEquivLeviSubgroup_symm_apply (hb : Function.Injective b)
     (g : leviSubgroup b R) (i : m) :
-    ((piUnitsEquivLeviSubgroup hb).symm g i : R) = (g : GL m R).val i i :=
-  (rfl)
+    ((piUnitsEquivLeviSubgroup hb).symm g i : R) = (g : GL m R).val i i := by
+  obtain ⟨t, rfl⟩ := (piUnitsEquivLeviSubgroup hb).surjective g
+  simp
 
 omit [LinearOrder α] in
 /-- The Levi subgroup is closed in `GL m R` if `R` is Hausdorff. -/

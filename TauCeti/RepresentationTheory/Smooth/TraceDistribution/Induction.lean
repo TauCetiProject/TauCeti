@@ -12,14 +12,13 @@ import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
-import TauCeti.MeasureTheory.Group.OpenSubgroup.Product
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
-import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 import TauCeti.Topology.Maps.IsClosedEmbedding
@@ -52,17 +51,14 @@ the averaged constant term `m ↦ ∫_K ∫_N f(k⁻¹ m n k) dn dk` of `f`
 
 Choose a compact open subgroup `K₀` of `K` such that `f` is invariant under `K₀` on both sides. On
 the `K₀`-invariants of the induced representation, integration in the coordinates `g = h k`
-(`MeasureTheory.map_mul_prod_eq_smul_of_isOpen`) writes the operator of `f` as a multiple of
-`∑ S_y ∘ ev_y`, where `y` runs over representatives of `K / K₀`, `ev_y` is evaluation at `y`, and
-`S_y v` is the function `x ↦ ∫_H f(x⁻¹ h y) σ(h) v dν(h)`. The trace is cyclic, so that of
+(`Subgroup.integral_integral_mul_eq_smul_integral_of_isOpen`) writes the operator of `f` as a
+multiple of `∑ S_y ∘ ev_y`, where `y` runs over representatives of `K / K₀`, `ev_y` is evaluation at
+`y`, and `S_y v` is the function `x ↦ ∫_H f(x⁻¹ h y) σ(h) v dν(h)`. The trace is cyclic, so that of
 `S_y ∘ ev_y` is the trace of `ev_y ∘ S_y = ∫_H f(y⁻¹ h y) σ(h) dν(h)` on the space of `σ`, and the
 sum over `y` is an integral over `K`.
 
 ## Main results
 
-* `TauCeti.SmoothRep.hasFiniteProjectiveInvariants_indFunctor_obj`: over a field, the smooth
-  induction of an admissible representation from a closed subgroup with compact quotient has a trace
-  distribution.
 * `TauCeti.SmoothRep.traceDistribution_indFunctor_obj`: the trace distribution of `Ind_H^G σ`.
 * `TauCeti.SmoothRep.traceDistribution_indFunctor_obj_of_homeomorph`: the same for `H = M N` and `σ`
   trivial on `N`.
@@ -86,15 +82,6 @@ open scoped ENNReal Pointwise
 namespace TauCeti.SmoothRep
 
 universe u v w
-
-/-- Over a field, the smooth induction of an admissible representation from a closed subgroup with
-compact quotient has finite projective invariants, so its trace distribution is defined. -/
-theorem hasFiniteProjectiveInvariants_indFunctor_obj {A : Type u} [Field A] {G : Type v} [Group G]
-    [TopologicalSpace G] [SeparatelyContinuousMul G] {H : Subgroup G} [CompactSpace (G ⧸ H)]
-    (X : SmoothRep.{max v w} A H) [IsAdmissible X.obj.ρ] (hH : IsClosed (H : Set G)) :
-    ((indFunctor.{u, v, w} A H).obj X).obj.ρ.HasFiniteProjectiveInvariants :=
-  have := isAdmissible_indFunctor_obj X hH
-  .of_isAdmissible
 
 /-! ### The kernel of the operator of a test function -/
 
@@ -246,25 +233,14 @@ private theorem smul_apply_integratedAction_eq_integral (hH : IsClosed (H : Set 
       simp [F, hφ, -map_mul]
     rw [h]
     exact (compactlySupported.integrable μ _).comp_mul_left x⁻¹
-  have hm := map_mul_prod_eq_smul_of_isOpen hK hHK μ ν κ
-  set c := κ univ / μ K * ν (K.subgroupOf H) with hc
-  have hc₁ : c ≠ ∞ := ENNReal.mul_ne_top
-    (ENNReal.div_ne_top (measure_ne_top _ _) (hK.measure_pos μ ⟨1, K.one_mem⟩).ne')
-    (hH.isClosedEmbedding_subtypeVal.isCompact_preimage hKc).measure_lt_top.ne
-  have hmul : Measurable fun p : H × K ↦ (p.1 * p.2 : G) := by fun_prop
-  have hFm : AEStronglyMeasurable F ((ν.prod κ).map fun p : H × K ↦ (p.1 * p.2 : G)) :=
-    hm ▸ hF.1.smul_measure c
-  have hFi : Integrable (fun p : H × K ↦ F (p.1 * p.2)) (ν.prod κ) :=
-    (integrable_map_measure hFm hmul.aemeasurable).1 (hm ▸ hF.smul_measure hc₁)
-  calc _ = c.toReal • ∫ g, F g ∂μ := by
-        rw [hc, ENNReal.toReal_mul, ENNReal.toReal_div, ← integral_mul_left_eq_self F x]
+  calc _ = (κ.real univ / μ.real K * ν.real (K.subgroupOf H)) • ∫ g, F g ∂μ := by
+        rw [← integral_mul_left_eq_self F x]
         refine congrArg ((κ.real univ / μ.real K * ν.real (K.subgroupOf H)) • ·)
           ((congrArg L (indEval_apply X x _)).symm.trans
             ((map_integratedAction_ofMeasureRCLike μ ρ φ f w).trans ?_))
         simp [F, hφ]
-    _ = ∫ p : H × K, F (p.1 * p.2) ∂(ν.prod κ) := by
-        rw [← integral_smul_measure, ← hm, integral_map hmul.aemeasurable hFm]
-    _ = ∫ k : K, ∫ h : H, F (h * k) ∂ν ∂κ := integral_prod_symm _ hFi
+    _ = ∫ k : K, ∫ h : H, F (h * k) ∂ν ∂κ :=
+        (H.integral_integral_mul_eq_smul_integral_of_isOpen K hK hHK μ ν κ hF).symm
     _ = _ := by
         refine integral_congr_ae (.of_forall fun k ↦ .trans ?_
           (map_integratedAction_ofMeasureRCLike ν X.obj.ρ L _ _).symm)

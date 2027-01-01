@@ -34,6 +34,8 @@ trivial on the compact subgroup `K`.
 * `Subgroup.exists_integral_eq_smul_integral_integral_mul`: there is `c : ℝ` with `0 < c` such that
   `∫ x, f x ∂μG = c • ∫ k : ↥K, ∫ p : ↥P, f ((p : G) * k) ∂μP ∂μK` for every `μG`-integrable
   `f : G → E` into a real normed space `E`.
+* `Subgroup.integral_integral_mul_eq_smul_integral_of_isOpen`: if `K` is moreover open, then
+  `∫ k : ↥K, ∫ p : ↥P, f ((p : G) * k) ∂μP ∂μK = (μK(K) / μG(K) * μP(P ∩ K)) • ∫ x, f x ∂μG`.
 * `Subgroup.integral_mul_right_eq_modularCharacter_smul`: every continuous `φ : G → E` satisfying
   `φ ((p : G) * x) = (modularCharacter p : ℝ) • φ x` satisfies
   `∫ k : ↥K, φ ((k : G) * g) ∂μK = (modularCharacter g : ℝ) • ∫ k : ↥K, φ k ∂μK` for every `g : G`.
@@ -125,6 +127,47 @@ theorem exists_integral_eq_smul_integral_integral_mul {E : Type*} [NormedAddComm
   rw [hmap, integral_smul_nnreal_measure, NNReal.smul_def,
     integral_map hπ.aemeasurable hmap_int.aestronglyMeasurable,
     integral_prod_symm (fun x : ↥P × ↥K ↦ f ((x.1 : G) * x.2)) hprod]
+
+/-- **The integration formula for `G = P K` with its constant**: for a locally compact subgroup `P`
+and a compact open subgroup `K` with `G = P K`, the integral `∫_K ∫_P f(p k) dμP dμK` of a
+`μG`-integrable `f : G → E` is `μK(K) / μG(K) * μP(P ∩ K)` times `∫_G f(x) dμG`. -/
+theorem integral_integral_mul_eq_smul_integral_of_isOpen {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    (hK : IsOpen (K : Set G)) (hPK : (P : Set G) * (K : Set G) = univ) (μG : Measure G)
+    [μG.IsHaarMeasure] (μP : Measure ↥P) [μP.IsHaarMeasure] (μK : Measure ↥K) [μK.IsHaarMeasure]
+    {f : G → E} (hf : Integrable f μG) :
+    ∫ k : ↥K, ∫ p : ↥P, f ((p : G) * k) ∂μP ∂μK =
+      (μK.real univ / μG.real K * μP.real (K.subgroupOf P)) • ∫ x, f x ∂μG := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  rcases subsingleton_or_nontrivial E with _ | _
+  · exact Subsingleton.elim _ _
+  obtain ⟨c, -, hc⟩ := P.exists_integral_eq_smul_integral_integral_mul (E := E) K hPK μG μP μK
+  have hK₁ : μG K ≠ ∞ := (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top.ne
+  have hK₀ : μG.real K ≠ 0 :=
+    (ENNReal.toReal_pos (hK.measure_pos μG ⟨1, K.one_mem⟩).ne' hK₁).ne'
+  -- The constant is found from a constant function on `K`.
+  obtain ⟨e, he⟩ := exists_ne (0 : E)
+  have h := hc ((K : Set G).indicator fun _ ↦ e)
+    ((integrable_indicator_iff hK.measurableSet).2 (integrableOn_const hK₁))
+  have hi (p : ↥P) (k : ↥K) : (K : Set G).indicator (fun _ ↦ e) ((p : G) * k) =
+      (K.subgroupOf P : Set ↥P).indicator (fun _ ↦ e) p := by
+    have : (p : G) * k ∈ (K : Set G) ↔ p ∈ (K.subgroupOf P : Set ↥P) :=
+      K.mul_mem_cancel_right k.property
+    by_cases hp : p ∈ (K.subgroupOf P : Set ↥P)
+    · rw [indicator_of_mem hp, indicator_of_mem (this.2 hp)]
+    · rw [indicator_of_notMem hp, indicator_of_notMem (mt this.1 hp)]
+  have hcK : c * (μK.real univ * μP.real (K.subgroupOf P)) = μG.real K := by
+    refine smul_left_injective ℝ he ?_
+    simp only [hi, integral_indicator_const e hK.measurableSet, integral_const,
+      integral_indicator_const e (show MeasurableSet (K.subgroupOf P : Set ↥P) from
+        hK.measurableSet.preimage measurable_subtypeVal)] at h
+    simp only [h, mul_smul]
+  have hc₁ : μK.real univ / μG.real K * μP.real (K.subgroupOf P) * c = 1 := by
+    rw [← div_self hK₀, ← hcK]
+    ring
+  rw [hc f hf, smul_smul, hc₁, one_smul]
 
 /-! ### Integrals of `δ_P`-equivariant functions on `K` -/
 

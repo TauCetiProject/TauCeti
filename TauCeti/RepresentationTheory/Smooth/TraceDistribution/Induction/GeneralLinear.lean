@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
+import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
@@ -93,11 +94,9 @@ theorem traceDistribution_normalizedParabolicIndGL_obj (hG : HasCofinalUnitProOr
   have hM (a) : leviProdUnitriangularHomeomorph b F (a, 1) =
       Subgroup.inclusion leviSubgroup_le_blockTriangularGroup a := by
     rw [leviProdUnitriangularHomeomorph_apply, map_one, mul_one]
-  have : ((indFunctor.{u, max v v', w} 𝕜 (blockTriangularGroup F b)).obj
-      X).obj.ρ.HasFiniteProjectiveInvariants :=
-    hasFiniteProjectiveInvariants_indFunctor_obj.{u, max v v', w} X isClosed_blockTriangularGroup
-  -- The induction of `X` is that of `W` by `normalizedParabolicIndGL_eq`, which holds by
-  -- definition.
+  have := isAdmissible_indFunctor_obj.{u, max v v', w} X isClosed_blockTriangularGroup
+  -- The induction of `X` is that of `W` by `normalizedParabolicIndGL_eq_comp_indFunctor`, which
+  -- holds by definition.
   refine (traceDistribution_indFunctor_obj_of_homeomorph.{u, max v v', w}
     (K := integralGL 𝒪[F] F m) X hG isClosed_blockTriangularGroup
     (leviSubgroup_le_normalizer_unitriangularSubgroup F b) (leviProdUnitriangularHomeomorph b F)

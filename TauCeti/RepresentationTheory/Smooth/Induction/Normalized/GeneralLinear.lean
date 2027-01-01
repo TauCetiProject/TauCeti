@@ -82,7 +82,7 @@ noncomputable abbrev normalizedParabolicIndGL (b : m → α) (r : Aˣ) :
 matrices is inflated to the standard parabolic subgroup `P` and twisted by the square root of the
 modulus character, for a unit `r` with `r² = q`. This is the representation `δ_P^{1/2} ⊗ σ` of `P`
 from which the normalized parabolic induction of `σ` is smoothly induced
-(`TauCeti.SmoothRep.normalizedParabolicIndGL_eq`). -/
+(`TauCeti.SmoothRep.normalizedParabolicIndGL_eq_comp_indFunctor`). -/
 noncomputable abbrev normalizedInflationGL (b : m → α) (r : Aˣ) :
     SmoothRep.{max v v' w} A (leviSubgroup b F) ⥤
       SmoothRep.{max v v' w} A (blockTriangularGroup F b) :=
@@ -92,7 +92,7 @@ noncomputable abbrev normalizedInflationGL (b : m → α) (r : Aˣ) :
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)
 
 /-- Normalized parabolic induction is normalized inflation followed by smooth induction. -/
-theorem normalizedParabolicIndGL_eq (b : m → α) (r : Aˣ) :
+theorem normalizedParabolicIndGL_eq_comp_indFunctor (b : m → α) (r : Aˣ) :
     normalizedParabolicIndGL.{u, v, v', w} A (F := F) b r =
       normalizedInflationGL.{u, v, v', w} A b r ⋙
         indFunctor.{u, max v v', w} A (blockTriangularGroup F b) :=
