@@ -29,7 +29,10 @@ Euler zigzag number.
 
 * `Function.Injective.strictMono_comp_fence_toFin_iff`: a word with distinct letters is strictly
   monotone on the fence exactly when it is reverse alternating.
-* `TauCeti.Fence.natCard_linExt`: the fence with `n` elements has `E_n` linear extensions.
+* `TauCeti.Fence.monotone_iff_isReverseAlternating`: an injective map from the fence to a linear
+  order is monotone exactly when it is reverse alternating along `x₀, x₁, …, x_{n-1}`.
+* `TauCeti.Fence.natCard_linExt`, `TauCeti.Fence.card_linExt`: the fence with `n` elements has `E_n`
+  linear extensions.
 
 ## References
 
@@ -59,6 +62,14 @@ theorem _root_.Function.Injective.strictMono_comp_fence_toFin_iff {L : Type*} [L
   · simp [hi, Nat.not_odd_iff_even.2 hi, hne.le_iff_lt]
   · simp [hi, Nat.not_even_iff_odd.2 hi]
 
+/-- An injective map from the fence to a linear order is monotone exactly when, read along
+`x₀, x₁, …, x_{n-1}`, it is reverse alternating: `f x₀ < f x₁ > f x₂ < ⋯`. -/
+theorem monotone_iff_isReverseAlternating {L : Type*} [LinearOrder L] {f : Fence n → L}
+    (hf : Function.Injective f) : Monotone f ↔ IsReverseAlternating (f ∘ equivFin.symm) := by
+  have h : (f ∘ equivFin.symm) ∘ toFin = f := by ext; simp
+  rw [← (hf.comp equivFin.symm.injective).strictMono_comp_fence_toFin_iff, h]
+  exact ⟨fun h ↦ h.strictMono_of_injective hf, StrictMono.monotone⟩
+
 /-- **The linear extensions of a fence are the reverse alternating permutations**: a linear
 extension `w` of the fence `x₀ < x₁ > x₂ < ⋯` corresponds to the permutation that sends `i` to the
 place of `xᵢ` in `w`. -/
@@ -81,6 +92,13 @@ theorem val_linExtEquiv_symm_apply (σ : {σ : Perm (Fin n) // IsReverseAlternat
     ((linExtEquiv n).symm σ).val a = ⟨σ.val.symm a⟩ := by
   simp [linExtEquiv, symm_apply_eq]
 
+/-- In the linear extension of a reverse alternating permutation `σ`, the element `xᵢ` of the fence
+has place `σ i`. -/
+@[simp]
+theorem symm_val_linExtEquiv_symm_apply (σ : {σ : Perm (Fin n) // IsReverseAlternating σ})
+    (i : Fin n) : ((linExtEquiv n).symm σ).val.symm ⟨i⟩ = σ.val i := by
+  rw [← val_linExtEquiv_apply, apply_symm_apply]
+
 /-- **The fence with `n` elements has `E_n` linear extensions**, where `E_n` is the Euler zigzag
 number. -/
 -- High priority: the order of the fence is decidable, so `Nat.card_eq_fintype_card` also applies to
@@ -89,6 +107,11 @@ number. -/
 theorem natCard_linExt (n : ℕ) : Nat.card (LinExt (Fence n) n) = zigzag n := by
   rw [Nat.card_congr (linExtEquiv n), Nat.card_eq_fintype_card, Fintype.card_subtype,
     card_filter_isReverseAlternating_eq_zigzag]
+
+/-- The fence with `n` elements has `E_n` linear extensions, stated with `Fintype.card`. -/
+@[simp]
+theorem card_linExt (n : ℕ) : Fintype.card (LinExt (Fence n) n) = zigzag n := by
+  rw [← Nat.card_eq_fintype_card, natCard_linExt]
 
 end Fence
 
