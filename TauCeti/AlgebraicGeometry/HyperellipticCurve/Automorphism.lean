@@ -609,8 +609,7 @@ theorem finite_automorphismGroup (hg : 2 ≤ g) : Finite V.AutomorphismGroup := 
     rw [genus_functionField _ h2]
     exact hg
   have : Finite ((V.map φ).FunctionField ≃ₐ[AlgebraicClosure k] (V.map φ).FunctionField) :=
-    finite_algEquiv_of_finrank_adjoin_eq_two (V.map φ).isFunctionField_functionField
-      ((V.map φ).isIntegrallyClosedIn_functionField h2) hgenus (V.map φ).transcendental_genX
+    finite_algEquiv_of_finrank_adjoin_eq_two hgenus (V.map φ).transcendental_genX
       (V.map φ).finrank_adjoin_genX
   have : Finite (V.map φ).AutomorphismGroup := Finite.of_injective _ (toAlgEquiv_injective _)
   exact Finite.of_injective _ (AutomorphismGroup.map_injective φ.injective)
