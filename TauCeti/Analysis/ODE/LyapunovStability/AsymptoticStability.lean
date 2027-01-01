@@ -179,13 +179,16 @@ theorem isGloballyAsymptoticallyStable_of_lyapunov [FiniteDimensional ℝ E]
       ((completeOrbitSet_monotone f inter_subset_right).trans hZ)
 
 /-- **Lyapunov's global asymptotic stability theorem.** Let `f` be a continuously differentiable
-vector field on a real normed space, and let `V` be differentiable at `x₀`, tend to infinity at
-infinity, and have negative derivative `fderiv ℝ V x (f x)` along `f` at every `x ≠ x₀`. Then `x₀`
-is globally asymptotically stable.
+vector field on a real normed space `E`. Let `V` be differentiable at `x₀`, tend to infinity along
+`cocompact E` (for every `c`, `V > c` outside some compact set), and have negative derivative
+`fderiv ℝ V x (f x)` along `f` at every `x ≠ x₀`. Then `x₀` is globally asymptotically stable.
+
+If `E` is finite-dimensional, the growth hypothesis says that `V x → ∞` as `‖x‖ → ∞`. In general it
+is stronger, and finite-dimensionality follows from it: the continuous function `V` is bounded
+above near `x₀`, so a compact set contains a neighbourhood of `x₀`.
 
 The usual hypotheses that `V` vanishes at `x₀` and is positive elsewhere are not needed: the others
-make `x₀` the only global minimum of `V`. They also make the space finite-dimensional, since the
-sublevel sets of `V` are compact. At the points `x ≠ x₀`, `V` is differentiable because its
+make `x₀` the only global minimum of `V`. At the points `x ≠ x₀`, `V` is differentiable because its
 derivative is not zero.
 
 See Sontag, *Mathematical Control Theory*, Theorem 17 with Remark 5.7.2. -/
