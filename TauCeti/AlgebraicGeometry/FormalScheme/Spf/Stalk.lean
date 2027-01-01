@@ -68,6 +68,9 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
 * `TauCeti.FormalScheme.Spf.germ_topSectionsIso_inv`: the germ at `p` of the global section given
   by `a ∈ A` is the image of `a`; for noetherian `A` it is a nonzerodivisor exactly when the image
   of `a` in `A_𝔭` is (`germ_topSectionsIso_inv_mem_nonZeroDivisors_iff`).
+* `TauCeti.FormalScheme.Spf.exists_stalkMap_germ_eq_germ_topSectionsIso_inv`: along a morphism
+  `Spf A ⟶ X` with image in `U`, a section over `U` pulls back to the global section given by some
+  `a ∈ A`.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk`: the stalk `O_{Spf A, p}` and `A_𝔭` have the same
   Krull dimension.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk_eq_height`: the stalk `O_{Spf A, p}` has Krull
@@ -90,7 +93,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits IsLocalRing TensorProduct
+open CategoryTheory Limits IsLocalRing TensorProduct TopologicalSpace Opposite AlgebraicGeometry
 
 namespace TauCeti.FormalScheme.Spf
 
@@ -327,6 +330,20 @@ theorem germ_topSectionsIso_inv (a : A) :
       localizationToStalk p (algebraMap A _ a) :=
   ((localizationToStalk_algebraMap p ⊥ a).trans
     (germ_basicOpenSectionsIso_inv_algebraMap ⊥ a)).symm
+
+/-- Let `f : Spf A ⟶ X` be a morphism with image in an open subset `U`. A section `t` of the
+structure sheaf of `X` over `U` pulls back to the global section of `Spf A` given by some `a ∈ A`:
+the map of local rings at every point `q` sends the germ of `t` to that of `a`. -/
+theorem exists_stalkMap_germ_eq_germ_topSectionsIso_inv {X : LocallyRingedSpace.{u}}
+    (f : Spf A ⟶ X) {U : Opens X} (hU : ∀ q, f.base q ∈ U) (t : X.presheaf.obj (op U)) :
+    ∃ a : A, ∀ q, f.stalkMap q (X.presheaf.germ U (f.base q) (hU q) t) =
+      (Spf A).presheaf.germ ⊤ q trivial ((topSectionsIso A).inv a) := by
+  have hle : ⊤ ≤ (Opens.map f.base).obj U := fun q _ ↦ hU q
+  refine ⟨(topSectionsIso A).hom ((Spf A).presheaf.map (homOfLE hle).op (f.c.app (op U) t)),
+    fun q ↦ ?_⟩
+  rw [Iso.hom_inv_id_apply]
+  exact (LocallyRingedSpace.stalkMap_germ_apply f U q (hU q) t).trans
+    (TopCat.Presheaf.germ_res_apply (Spf A).presheaf (homOfLE hle) q trivial _).symm
 
 /-- The stalks of the formal spectrum of a noetherian adic ring are noetherian (EGA I, Ch. 0,
 7.6.17; Ch. I, 10.1.6). -/

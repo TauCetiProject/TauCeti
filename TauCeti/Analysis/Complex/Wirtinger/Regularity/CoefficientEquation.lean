@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.CoefficientCompactness
 public import TauCeti.Analysis.Complex.Wirtinger.Regularity.Holder
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Holder
 import TauCeti.RingTheory.Polynomial.Vieta

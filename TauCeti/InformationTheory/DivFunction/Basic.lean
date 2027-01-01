@@ -37,6 +37,8 @@ finite value, which convexity over `ℝ≥0` allows, so that `{f ≠ ∞}` is an
   `TauCeti.DivFunction.one_lt_xmax`: the effective domain is an interval, and `xmin < 1 < xmax`.
   The function is infinite at `xmin` if `xmin ≠ 0` (`TauCeti.DivFunction.apply_xmin`) and at `xmax`
   if `xmax ≠ ∞` (`TauCeti.DivFunction.apply_xmax`).
+* `TauCeti.DivFunction.xmin_eq_zero_iff`, `TauCeti.DivFunction.xmax_eq_top_iff`: the end points are
+  `0` and `∞` exactly when the function is finite on `(0, 1)`, respectively on `(1, ∞)`.
 * `TauCeti.DivFunction.ne_top_iff_mem_Ioo`: at a point of `(0, ∞)`, the function is finite exactly
   when the point is in the open interval `(xmin, xmax)`.
 * `TauCeti.DivFunction.le_of_forall_ne_zero_ne_top`,
@@ -220,6 +222,20 @@ lemma ne_top_iff_mem_Ioo (h0 : x ≠ 0) (hx : x ≠ ∞) : f x ≠ ∞ ↔ x ∈
     exact h (apply_xmin h0)
   · rintro rfl
     exact h (apply_xmax hx)
+
+/-- The lower end point of the effective domain is `0` if and only if the divergence function is
+finite on `(0, 1)`. -/
+lemma xmin_eq_zero_iff : f.xmin = 0 ↔ ∀ x ∈ Ioo 0 1, f x ≠ ∞ := by
+  refine ⟨fun h x hx ↦ ne_top_of_mem_Ioo ⟨h ▸ hx.1, hx.2.trans f.one_lt_xmax⟩, fun h ↦ ?_⟩
+  by_contra h0
+  exact h _ ⟨pos_iff_ne_zero.2 h0, f.xmin_lt_one⟩ (apply_xmin h0)
+
+/-- The upper end point of the effective domain is `∞` if and only if the divergence function is
+finite on `(1, ∞)`. -/
+lemma xmax_eq_top_iff : f.xmax = ∞ ↔ ∀ x ∈ Ioo 1 ∞, f x ≠ ∞ := by
+  refine ⟨fun h x hx ↦ ne_top_of_mem_Ioo ⟨f.xmin_lt_one.trans hx.1, h ▸ hx.2⟩, fun h ↦ ?_⟩
+  by_contra h0
+  exact h _ ⟨f.one_lt_xmax, lt_top_iff_ne_top.2 h0⟩ (apply_xmax h0)
 
 @[simp] lemma xmin_zero : (0 : DivFunction).xmin = 0 := by simp [xmin]
 

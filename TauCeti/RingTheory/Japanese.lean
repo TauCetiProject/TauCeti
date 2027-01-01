@@ -703,18 +703,9 @@ theorem IsN1.of_isIntegrallyClosed_localization_away_of_isN1_localization_atPrim
   let K := FractionRing R
   -- Every element of `K` integral over `R` lies in `R_f`, so a power of `f` carries it into `R`.
   have hfK (x : K) (hx : IsIntegral R x) : ∃ n, x ∈ integralPow f n := by
-    have hf' := mem_nonZeroDivisors_of_ne_zero hf
-    let := Localization.Away.algebraOfIsFractionRing K hf'
-    have := Localization.Away.isScalarTower_of_isFractionRing K hf'
-    have := Localization.Away.isFractionRing K hf'
-    obtain ⟨y, rfl⟩ :=
-      (IsIntegrallyClosed.isIntegral_iff (R := Localization.Away f) (K := K)).mp hx.tower_top
-    obtain ⟨⟨r, s⟩, hy⟩ := IsLocalization.surj (Submonoid.powers f) y
-    obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff _ _).mp s.property
-    refine ⟨n, mem_integralPow.mpr ⟨hx, r, ?_⟩⟩
-    rw [Algebra.smul_def, IsScalarTower.algebraMap_apply R (Localization.Away f) K r,
-      IsScalarTower.algebraMap_apply R (Localization.Away f) K (f ^ n), ← map_mul, mul_comm, hn,
-      hy]
+    obtain ⟨n, r, hr⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral
+      (Localization.Away f) (x := f) hx
+    exact ⟨n, mem_integralPow.mpr ⟨hx, r, by rwa [Algebra.smul_def]⟩⟩
   -- The colon ideals form an ascending chain, which stabilizes at some `N`.
   have hmono := integralPowColon_mono (K := K) f
   obtain ⟨N, hN⟩ := monotone_stabilizes_iff_noetherian.mpr (inferInstance : IsNoetherian R R)

@@ -11,7 +11,7 @@ import Mathlib.Algebra.Module.Rat
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!

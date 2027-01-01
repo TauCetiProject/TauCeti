@@ -92,8 +92,8 @@ theorem getElem?_getD_getElem?_toRows (T : BoundedSSYT n μ) (c : ↥μ.cells) :
 def rowsEquiv (n : ℕ) (μ : YoungDiagram) :
     BoundedSSYT n μ ≃
       {rows : List (List (Fin n)) // rows.IsTableauRows ∧ rows.map length = μ.rowLens} :=
-  (pPartitionEquiv (fun _ _ h h' => (bottomUpLabel_lt_of_row h h').not_gt)
-    fun _ _ _ => bottomUpLabel_lt_of_lt).trans <|
+  (pPartitionEquiv (fun _ _ h h' => (Prod.bottomUpLabel_lt_of_row h h').not_gt)
+    fun _ _ _ => Prod.bottomUpLabel_lt_of_lt).trans <|
   ((fillingRowsEquiv μ (Fin n)).subtypeEquiv fun f => by
     rw [fillingRowsEquiv_apply_coe, isTableauRows_fillingRows_iff]).trans <|
   (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans <| Equiv.subtypeEquivRight fun _ => and_comm

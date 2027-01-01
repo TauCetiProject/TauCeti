@@ -116,25 +116,30 @@ theorem starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id [StarOrderedRin
 open WithCStarModule
 open scoped WithCStarModule
 
-/-- An adjointable isometry `V` (`V* ∘ V = id`), as a module unitary onto its range. -/
-noncomputable def rangeUnitary (hV : V.adjoint.comp V = .id B E) :
-    CStarModuleUnitary B E V.rangeSubmodule :=
-  .ofSurjective V.rangeRestrict V.surjective_rangeRestrict fun x y ↦ by
-    rw [CStarSubmodule.inner_coe, coe_rangeRestrict_apply, coe_rangeRestrict_apply,
-      (adjoint_comp_self_eq_id_iff_inner_map_map V).mp hV]
+/-- An adjointable isometry `V` (`V* ∘ V = id`), as a module unitary onto its range. The target is
+any submodule `M` equal to the range of `V`. -/
+noncomputable def rangeUnitary (hV : V.adjoint.comp V = .id B E) {M : CStarSubmodule B F}
+    (hM : M = V.rangeSubmodule) : CStarModuleUnitary B E M :=
+  .ofSurjective (fun x ↦ ⟨V x, hM ▸ mem_rangeSubmodule.mpr ⟨x, rfl⟩⟩)
+    (fun ⟨y, hy⟩ ↦ by
+      obtain ⟨x, hx⟩ := mem_rangeSubmodule.mp (hM ▸ hy)
+      exact ⟨x, Subtype.ext hx⟩)
+    fun x y ↦ by
+      rw [CStarSubmodule.inner_coe]
+      exact (adjoint_comp_self_eq_id_iff_inner_map_map V).mp hV x y
 
 @[simp]
-theorem coe_rangeUnitary_apply (hV : V.adjoint.comp V = .id B E) (x : E) :
-    (rangeUnitary hV x : F) = V x :=
-  (congrArg Subtype.val (CStarModuleUnitary.ofSurjective_apply _ _ _ x)).trans
-    (V.coe_rangeRestrict_apply x)
+theorem coe_rangeUnitary_apply (hV : V.adjoint.comp V = .id B E) {M : CStarSubmodule B F}
+    (hM : M = V.rangeSubmodule) (x : E) : (rangeUnitary hV hM x : F) = V x :=
+  congrArg Subtype.val (CStarModuleUnitary.ofSurjective_apply _ _ _ x)
 
 /-- The inverse of the unitary from `E` onto the range of `V` is the restriction of `V*`. -/
 @[simp]
-theorem rangeUnitary_symm_apply (hV : V.adjoint.comp V = .id B E) (y : V.rangeSubmodule) :
-    (rangeUnitary hV).symm y = V.adjoint (y : F) := by
+theorem rangeUnitary_symm_apply (hV : V.adjoint.comp V = .id B E) {M : CStarSubmodule B F}
+    (hM : M = V.rangeSubmodule) (y : M) : (rangeUnitary hV hM).symm y = V.adjoint (y : F) := by
   rw [CStarModuleUnitary.symm_apply_eq, Subtype.ext_iff, coe_rangeUnitary_apply]
-  obtain ⟨x, hx⟩ := mem_rangeSubmodule.mp y.property
+  have hy : (y : F) ∈ V.rangeSubmodule := hM ▸ y.property
+  obtain ⟨x, hx⟩ := mem_rangeSubmodule.mp hy
   rw [← hx, ← comp_apply V.adjoint V, hV, id_apply]
 
 section OrthogonalRangeProd

@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Order.Group.End
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Halves
 import Mathlib.Data.Finsupp.Basic
 import Mathlib.LinearAlgebra.Finsupp.Pi
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 import TauCeti.Data.Finsupp.Nat
 
 /-!

@@ -61,9 +61,10 @@ theorem finrank_le_index_mul_finrank_of_iSup_map_eq_top [H.FiniteIndex]
     (W : Subrepresentation (ρ.comp H.subtype)) (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) :
     finrank k V ≤ H.index * finrank k W.toSubmodule := by
   by_cases hV : FiniteDimensional k V
-  · rw [← finrank_indV W.toRepresentation]
-    exact LinearMap.finrank_le_finrank_of_surjective (f := (indLift W).toLinearMap)
-      (indLift_surjective W hW)
+  · have h := W.lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top hW
+    rw [← finrank_eq_rank, ← finrank_eq_rank, ← Nat.cast_card, ← H.index_eq_card] at h
+    simp only [Cardinal.lift_natCast] at h
+    exact_mod_cast h
   · rw [finrank_of_not_finite hV]
     exact Nat.zero_le _
 
