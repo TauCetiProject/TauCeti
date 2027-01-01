@@ -42,15 +42,16 @@ of algebraically trivial classes, which is why the names `picZero` and `NeronSev
 for abelian varieties.
 
 In positive dimension no ample class lies in `Pic⁰(A)`
-(`AbelianVariety.dim_eq_zero_of_isAmple_of_mem_picZero`): for `c ∈ Pic⁰(A)` the class
-`c · [-1]^*c` is trivial, while it is ample when `c` is, and an abelian variety with an ample
-trivial class is quasi-affine and proper, hence finite over `K`. In particular the trivial class
-is not ample (`AbelianVariety.not_isAmple_one`), so the zero homomorphism `φ_{𝒪_A}` is not a
-polarization, and the Néron–Severi class of an ample class has infinite order
-(`AbelianVariety.not_isOfFinOrder_mk_of_isAmple`). The same argument, applied to the restriction
-of an ample class `c` to an abelian variety `B` mapping into the kernel `K(c)` of the Mumford map,
-shows that `B` has dimension zero (`AbelianVariety.dim_eq_zero_of_isAmple_of_mem_pairingKernel`);
-this is the input for the finiteness of `K(L)` for ample `L` (Mumford, §6, Application 1).
+(`AbelianVariety.dim_eq_zero_of_isAmple_of_mem_picZero`): for `c ∈ Pic⁰(A)` the class `c · [-1]^*c`
+is trivial (`AbelianVariety.pullback_inv_left_of_mem_picZero`), while it is ample when `c` is, and
+an abelian variety with an ample trivial class is quasi-affine and proper, hence finite over `K`. In
+particular the trivial class is not ample (`AbelianVariety.not_isAmple_one`), so the zero
+homomorphism `φ_{𝒪_A}` is not a polarization, and the Néron–Severi class of an ample class has
+infinite order (`AbelianVariety.not_isOfFinOrder_mk_of_isAmple`). The same argument, applied to the
+restriction of an ample class `c` to an abelian variety `B` mapping into the kernel `K(c)` of the
+Mumford map, shows that `B` has dimension zero
+(`AbelianVariety.dim_eq_zero_of_isAmple_of_mem_pairingKernel`); this is the input for the finiteness
+of `K(L)` for ample `L` (Mumford, §6, Application 1).
 
 The Néron–Severi group is torsion-free over every field: for `n ≠ 0`, `cⁿ ∈ Pic⁰(A)` implies
 `c ∈ Pic⁰(A)` (`AbelianVariety.zpow_mem_picZero_iff`). By the theorem of the cube, `cⁿ ∈ Pic⁰(A)`
@@ -99,6 +100,11 @@ theorem mem_picZero_iff_forall_pullback_mulLeft [IsAlgClosed K] (A : AbelianVari
     c ∈ A.picZero ↔ ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver,
       LineBundleClass.pullback (MonObj.mulLeft x).left c = c :=
   GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mulLeft
+
+/-- **Classes in `Pic⁰(A)` are antisymmetric**: `[-1]^* c = c⁻¹` for `c ∈ Pic⁰(A)`. -/
+theorem pullback_inv_left_of_mem_picZero {A : AbelianVariety K} {c : LineBundleClass A.toScheme}
+    (hc : c ∈ A.picZero) : LineBundleClass.pullback ι[A.toOver].left c = c⁻¹ :=
+  GroupScheme.pullback_inv_left_of_mem_ker_mumfordClass hc
 
 /-- The **Néron–Severi group** `Pic(A) / Pic⁰(A)` of an abelian variety `A`. -/
 noncomputable abbrev NeronSeveri (A : AbelianVariety K) : Type (u + 1) :=
