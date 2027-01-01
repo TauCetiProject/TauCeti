@@ -24,7 +24,10 @@ complex-linear extension `T_ℂ s = T s - i T (i s)` (`CompactConvergenceCLM.ext
 distribution densities with values in `B`, and `T_ℂ` is the same density read as a complex-linear
 functional. A nonzero multiple of `T`, and the extension `T_ℂ`, have the support of `T`
 (`TauCeti.BundleTest.dsupport_precompSMulCLM`, `TauCeti.BundleTest.dsupport_extendComplexCLM`), so a
-map is proper on the support of one exactly when it is proper on the support of the other.
+map is proper on the support of one exactly when it is proper on the support of the other. The
+extension commutes with precomposition with a complex-linear smooth bundle map `ϕ`,
+`(T ∘ ϕ)_ℂ = T_ℂ ∘ ϕ`
+(`TauCeti.BundleTest.extendComplexCLM_precompCompactConvergenceCLM_mapCLM`).
 
 These are functionals on the tests of `V` itself. Distributional sections of `V` are instead
 functionals on the tests of the bundle of maps from `V` to densities, and their complex-linear
@@ -111,6 +114,27 @@ theorem isProperOnSupport_extendComplexCLM_iff {Y : Type*} [TopologicalSpace Y] 
     {T : BundleTest I F V →L_c[ℝ] ℝ} :
     IsProperOnSupport ⇑(CompactConvergenceCLM.extendComplexCLM T) f ↔ IsProperOnSupport ⇑T f := by
   simp only [isProperOnSupport_iff, dsupport_extendComplexCLM]
+
+/-- **Complex-linear bundle maps and complex-linear extensions**: for a smooth bundle map `ϕ` from
+`V` to `W` with `ϕ (i v) = i ϕ v` and a real functional `T` on the tests of `W`,
+`(T ∘ ϕ)_ℂ = T_ℂ ∘ ϕ`. -/
+theorem extendComplexCLM_precompCompactConvergenceCLM_mapCLM {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+    [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, TopologicalSpace (W x)]
+    [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle ℝ G W] [VectorBundle ℂ G W]
+    [ContMDiffVectorBundle ∞ G W I] {ϕ : ∀ x, V x →ₗ[ℝ] W x}
+    (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+      (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W)))
+    (hϕI : ∀ x v, ϕ x (Complex.I • v) = Complex.I • ϕ x v) (T : BundleTest I G W →L_c[ℝ] ℝ) :
+    CompactConvergenceCLM.extendComplexCLM ((mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ T) =
+      (mapCLM ϕ hϕ).precompCompactConvergenceCLM ℂ (CompactConvergenceCLM.extendComplexCLM T) := by
+  have h (s : BundleTest I F V) : mapCLM ϕ hϕ (Complex.I • s) = Complex.I • mapCLM ϕ hϕ s :=
+    BundleTest.ext fun x ↦ by
+      rw [mapCLM_apply, smul_apply_of_normedAlgebra, smul_apply_of_normedAlgebra, mapCLM_apply,
+        hϕI]
+  ext s
+  simp only [CompactConvergenceCLM.extendComplexCLM_apply,
+    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, h]
 
 end Complex
 

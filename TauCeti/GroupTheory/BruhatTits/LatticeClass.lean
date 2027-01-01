@@ -144,6 +144,14 @@ theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLa
   -- image under the action map `x ↦ g x`, which is `g` read as an `O`-linear map.
   Submodule.ext fun _ => Iff.rfl
 
+/-- Scalar automorphisms act on full lattices by homotheties. -/
+@[simp]
+theorem fullLattices.smulOfUnit_smul (a : Kˣ) (L : fullLattices O K V) :
+    (LinearEquiv.smulOfUnit a : V ≃ₗ[K] V) • L = a • L :=
+  -- `LinearEquiv.smulOfUnit a` is defined as the action of `a` on `V`, so both translates of `L`
+  -- are its image under that action.
+  Subtype.ext (Submodule.ext fun _ => Iff.rfl)
+
 /-- If a linear automorphism sends the full lattice `L` to `L'`, its restriction of scalars
 maps the underlying submodule of `L` onto that of `L'`. -/
 theorem _root_.LinearEquiv.map_restrictScalars_eq_of_smul_eq {L L' : fullLattices O K V}
@@ -260,10 +268,7 @@ projective linear group. -/
 theorem smulOfUnit_smul (a : Kˣ) (x : LatticeClass O K V) :
     (LinearEquiv.smulOfUnit a : V ≃ₗ[K] V) • x = x := by
   induction x using ind with | h L => ?_
-  rw [smul_mk, ← mk_smul a L]
-  -- `LinearEquiv.smulOfUnit a` is defined as the action of `a` on `V`, so both translates of `L`
-  -- are its image under that action.
-  exact congrArg mk (Subtype.ext (Submodule.ext fun _ => Iff.rfl))
+  rw [smul_mk, fullLattices.smulOfUnit_smul, mk_smul]
 
 section Graph
 

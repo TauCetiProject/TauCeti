@@ -14,7 +14,6 @@ import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -35,8 +34,11 @@ profinite `G`-sets on free ones.
   group on a profinite space has a closed set that meets every orbit in exactly one point.
 * `TauCeti.MulAction.exists_continuous_section_orbitRel_quotient`: the continuous section of the
   orbit map of a free action of a profinite group on a profinite space.
-* `MulActionHom.exists_continuous_comp_eq`: a continuous equivariant map from a profinite space with
-  a free action of a profinite group to a discrete space lifts along equivariant surjections.
+* `MulActionHom.exists_continuous_comp_eq`: let a compact group act continuously and freely on a
+  profinite space `S` and continuously on a space `A`. If an equivariant map from `S` has a
+  continuous lift along an equivariant map from `A`, then it has a continuous equivariant lift.
+* `MulActionHom.exists_continuous_comp_eq_id`: under the same hypotheses, an equivariant map
+  `A → S` with a continuous section has a continuous equivariant section.
 
 ## Implementation notes
 
@@ -235,32 +237,70 @@ theorem exists_continuous_section_orbitRel_quotient :
 
 end TauCeti.MulAction
 
+/-- Let a compact group `G` act continuously and freely on a nonempty profinite space `S`. Then the
+translates of a closed set `C` identify `S` with `G × C`. -/
+private theorem exists_homeomorph_prod [CompactSpace G] [ContinuousSMul G S] [CompactSpace S]
+    [T2Space S] [TotallyDisconnectedSpace S] [IsCancelSMul G S] [Nonempty S] :
+    ∃ (C : Set S) (e : G × C ≃ₜ S), ∀ q, e q = q.1 • (q.2 : S) := by
+  obtain ⟨x₀⟩ := ‹Nonempty S›
+  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
+  have : IsTopologicalGroup G := ProperSMul.isTopologicalGroup x₀
+  -- the orbit map of `x₀` embeds `G` into `S`
+  have hx₀ := ProperSMul.isClosedEmbedding_smul_const (G := G) (x := x₀)
+    (IsCancelSMul.stabilizer_eq_bot x₀)
+  have : T2Space G := hx₀.isEmbedding.t2Space
+  have : TotallyDisconnectedSpace G := hx₀.isEmbedding.isTotallyDisconnected_range.mp
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+  obtain ⟨C, hC, hCS⟩ := TauCeti.MulAction.exists_isClosed_forall_existsUnique_smul_mem G S
+  have : CompactSpace C := isCompact_iff_compactSpace.mp hC.isCompact
+  have hf : Function.Bijective fun q : G × C => q.1 • (q.2 : S) := by
+    refine ⟨fun a b hab => ?_, fun x => ?_⟩
+    · have h : a.1 = b.1 := inv_injective ((hCS (a.1 • (a.2 : S))).unique
+        (by simp) (by simp only [hab, inv_smul_smul, Subtype.coe_prop]))
+      refine Prod.ext h (Subtype.ext (smul_left_cancel a.1 ?_))
+      simpa [h] using hab
+    · obtain ⟨g, hg, -⟩ := hCS x
+      exact ⟨(g⁻¹, ⟨g • x, hg⟩), inv_smul_smul g x⟩
+  exact ⟨C, Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ hf)
+    (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)), fun _ => rfl⟩
+
 namespace MulActionHom
 
-variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
-  [ContinuousSMul G S] [CompactSpace S] [T2Space S] [TotallyDisconnectedSpace S]
-  [IsCancelSMul G S] {A B : Type*} [TopologicalSpace A] [MulAction G A] [ContinuousSMul G A]
-  [TopologicalSpace B] [DiscreteTopology B] [MulAction G B]
+variable [CompactSpace G] [ContinuousSMul G S] [CompactSpace S] [T2Space S]
+  [TotallyDisconnectedSpace S] [IsCancelSMul G S] {A : Type*} [TopologicalSpace A] [MulAction G A]
+  [ContinuousSMul G A]
 
-/-- **Lifts from free profinite actions.** Let a profinite group `G` act continuously and freely on
-a profinite space `S`. Let `p : A → B` be an equivariant surjection onto a discrete space, where `G`
-acts continuously on `A`. Then every continuous equivariant map `h : S → B` is `p ∘ l` for a
+/-- **Equivariant lifts from free profinite actions.** Let a compact group `G` act continuously and
+freely on a profinite space `S`, and continuously on a space `A`. Let `p : A → B` and `h : S → B` be
+equivariant maps. If `h` is `p ∘ k` for a continuous map `k : S → A`, then `h` is `p ∘ l` for a
 continuous equivariant map `l : S → A`. -/
-theorem exists_continuous_comp_eq (p : A →[G] B) (hp : Function.Surjective p) (h : S →[G] B)
-    (hh : Continuous h) : ∃ l : S →[G] A, Continuous l ∧ p.comp l = h := by
-  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
-  obtain ⟨σ, hσ⟩ := TauCeti.MulAction.exists_continuous_section_orbitRel_quotient G S
-  let e := σ.smulSectionHomeomorph hσ
-  have he (x : S) : (e.symm x).1 • σ (e.symm x).2 = x :=
-    (σ.smulSectionHomeomorph_apply hσ _).symm.trans (e.apply_symm_apply x)
-  have hs : Continuous (Function.surjInv hp) := continuous_of_discreteTopology
-  refine ⟨⟨fun x => (e.symm x).1 • Function.surjInv hp (h (σ (e.symm x).2)), fun g x => ?_⟩,
-    (continuous_fst.comp e.symm.continuous).smul
-      (hs.comp (hh.comp (σ.continuous.comp (continuous_snd.comp e.symm.continuous)))), ?_⟩
-  · simp [e, mul_smul]
-  · ext x
-    -- `map_smul` evaluates the map built above, since Mathlib has no lemma for `⇑(mk f _)`
-    refine (map_smul p (e.symm x).1 _).trans ?_
-    rw [Function.surjInv_eq hp, ← map_smul, he]
+theorem exists_continuous_comp_eq {B : Type*} [MulAction G B] (p : A →[G] B) (h : S →[G] B)
+    (k : C(S, A)) (hk : ∀ x, p (k x) = h x) : ∃ l : S →[G] A, Continuous l ∧ p.comp l = h := by
+  cases isEmpty_or_nonempty S
+  · exact ⟨⟨isEmptyElim, fun _ x => isEmptyElim x⟩, continuous_of_discreteTopology,
+      MulActionHom.ext isEmptyElim⟩
+  obtain ⟨C, e, he⟩ := exists_homeomorph_prod (G := G) (S := S)
+  have he_symm (x : S) : (e.symm x).1 • ((e.symm x).2 : S) = x := by
+    rw [← he, e.apply_symm_apply]
+  have he_smul (g : G) (x : S) : e.symm (g • x) = (g * (e.symm x).1, (e.symm x).2) := by
+    rw [e.symm_apply_eq, he, mul_smul, he_symm]
+  let l : S →[G] A :=
+    { toFun x := (e.symm x).1 • k (e.symm x).2
+      map_smul' g x := by simp only [he_smul, mul_smul, id_eq] }
+  -- the definition of `l`; Mathlib has no lemma for the value of a `MulActionHom.mk`
+  have hl (x : S) : l x = (e.symm x).1 • k (e.symm x).2 := rfl
+  refine ⟨l, ?_, MulActionHom.ext fun x => ?_⟩
+  · simp only [funext hl]
+    exact (continuous_fst.comp e.symm.continuous).smul
+      (k.continuous.comp (continuous_subtypeVal.comp (continuous_snd.comp e.symm.continuous)))
+  · simp only [comp_apply, hl, map_smul, hk]
+    rw [← map_smul, he_symm]
+
+/-- **Equivariant sections over free profinite actions.** Let a compact group `G` act continuously
+and freely on a profinite space `S`, and continuously on a space `A`. If an equivariant map
+`p : A → S` has a continuous section, then it has a continuous equivariant section. -/
+theorem exists_continuous_comp_eq_id (p : A →[G] S) (k : C(S, A)) (hk : ∀ x, p (k x) = x) :
+    ∃ l : S →[G] A, Continuous l ∧ p.comp l = MulActionHom.id G :=
+  exists_continuous_comp_eq p (MulActionHom.id G) k hk
 
 end MulActionHom

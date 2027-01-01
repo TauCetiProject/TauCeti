@@ -63,7 +63,11 @@ with multiplicity are the min–max values `λₖ(∅)` (`TauCeti.PDE.mixedEigen
 * `TauCeti.PDE.isLeast_rayleigh_meanZero_mixedEigenvalue_one`: `λ₁(∅)` is the least Rayleigh
   quotient of mean zero;
 * `TauCeti.PDE.forall_inner_gradient_eq_mixedEigenvalue_one_mul_iff`: the eigenfunctions of
-  `λ₁(∅)` are `0` and the minimizers of the Rayleigh quotient of mean zero.
+  `λ₁(∅)` are `0` and the minimizers of the Rayleigh quotient of mean zero;
+* `TauCeti.PDE.isLeast_rayleigh_meanZero_mixedEigenvalue_one_of_isLipschitzDomain` and
+  `TauCeti.PDE.forall_inner_gradient_eq_mixedEigenvalue_one_mul_iff_of_isLipschitzDomain`: the
+  last two on a bounded connected Lipschitz domain, where the hypotheses on the value map and on
+  `H¹_∅(Ω)` hold outright.
 
 Connectedness cannot be dropped. On an open set of finite measure that is not preconnected, a
 function constant on each of two disjoint open pieces can have mean zero and zero gradient, so the
@@ -369,6 +373,49 @@ theorem forall_inner_gradient_eq_mixedEigenvalue_one_mul_iff (u : W1p mu Omega 2
         hne) u
 
 end MinMax
+
+section LipschitzDomain
+
+variable [Nonempty ι] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+  (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+  (hconn : IsConnected (Omega : Set (EuclideanSpace ℝ ι)))
+include hΩ hb hconn
+
+/-- **The second Neumann eigenvalue of a bounded connected Lipschitz domain is the least Rayleigh
+quotient of mean zero**, in its min–max form. On a bounded connected Lipschitz domain `Ω ⊆ ℝⁿ`,
+`n ≥ 1`, the min–max value `λ₁(∅)` (`TauCeti.PDE.mixedEigenvalue` with index `1`) is the minimum of
+`‖∇u‖² / ‖u‖²` over the `u ∈ H¹(Ω)` with `u ≠ 0` and `∫_Ω u = 0`. -/
+theorem isLeast_rayleigh_meanZero_mixedEigenvalue_one_of_isLipschitzDomain :
+    IsLeast {r | ∃ u : W1p mu Omega 2, W1p.value u ≠ 0 ∧
+      ∫ x in Omega, W1p.value u x ∂mu = 0 ∧ r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2}
+      (mixedEigenvalue mu Omega ∅ (fun _ ↦ 1) 0 0 1) := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  exact isLeast_rayleigh_meanZero_mixedEigenvalue_one
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb)
+    (w1pVanishingOnSubmodule_empty_of_isLipschitzDomain ENNReal.ofNat_ne_top hΩ hb)
+    hconn.isPreconnected hconn.nonempty
+
+/-- **The eigenfunctions of the second Neumann eigenvalue of a bounded connected Lipschitz domain
+are the Rayleigh minimizers of mean zero.** On a bounded connected Lipschitz domain `Ω ⊆ ℝⁿ`,
+`n ≥ 1`, a function `u ∈ H¹(Ω)` satisfies `∫_Ω ∇u · ∇v = λ₁(∅) ∫_Ω u v` for every `v ∈ H¹(Ω)`
+exactly when `∫_Ω u = 0` and `‖∇u‖² = λ₁(∅) ‖u‖²`. -/
+theorem forall_inner_gradient_eq_mixedEigenvalue_one_mul_iff_of_isLipschitzDomain
+    (u : W1p mu Omega 2) :
+    (∀ v : W1p mu Omega 2, ⟪W1p.gradient u, W1p.gradient v⟫_ℝ =
+        mixedEigenvalue mu Omega ∅ (fun _ ↦ 1) 0 0 1 * ⟪W1p.value u, W1p.value v⟫_ℝ) ↔
+      ∫ x in Omega, W1p.value u x ∂mu = 0 ∧
+        ‖W1p.gradient u‖ ^ 2 =
+          mixedEigenvalue mu Omega ∅ (fun _ ↦ 1) 0 0 1 * ‖W1p.value u‖ ^ 2 := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  exact forall_inner_gradient_eq_mixedEigenvalue_one_mul_iff
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb)
+    (w1pVanishingOnSubmodule_empty_of_isLipschitzDomain ENNReal.ofNat_ne_top hΩ hb)
+    hconn.isPreconnected hconn.nonempty u
+
+end LipschitzDomain
 
 end PDE
 
