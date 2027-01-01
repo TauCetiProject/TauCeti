@@ -209,6 +209,21 @@ theorem infiniteGradedCoordsEquiv_symm_apply
     (V.infiniteGradedCoordsEquiv Y).symm u = infinitePart E s (V.ofGradedCoords Y (u, 1)) :=
   (rfl)
 
+/-- The infinite graded coordinates of `(V.infiniteGradedCoordsEquiv Y).symm u` are `u`. -/
+@[simp]
+theorem infiniteGradedCoords_ofInfinite_infiniteGradedCoordsEquiv_symm
+    (u : unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N))) :
+    V.infiniteGradedCoords Y (ofInfinite E s ((V.infiniteGradedCoordsEquiv Y).symm u)) = u := by
+  rw [← infiniteGradedCoordsEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+
+/-- `(V.infiniteGradedCoordsEquiv Y).symm` recovers `g` from the infinite graded coordinates of
+`(g, 1)`. -/
+@[simp]
+theorem infiniteGradedCoordsEquiv_symm_infiniteGradedCoords_ofInfinite
+    (g : infiniteAdelicUnitaryGroup E s) :
+    (V.infiniteGradedCoordsEquiv Y).symm (V.infiniteGradedCoords Y (ofInfinite E s g)) = g := by
+  rw [← infiniteGradedCoordsEquiv_apply, ContinuousMulEquiv.symm_apply_apply]
+
 /-- The `Φ_v`-component in `U(X)` of the Levi projection `V.besselLevi Y` on `R_∞`. -/
 def besselLeviAt (Φ : CMType E) (v : InfinitePlace E) :
     V.besselInfinite Y →* unitaryGroup X ℂ :=

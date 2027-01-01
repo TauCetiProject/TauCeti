@@ -136,6 +136,22 @@ theorem infiniteSplitCoordsEquiv_symm_apply
   rw [infiniteSplitCoordsEquiv, ContinuousMulEquiv.symm_trans_apply, ContinuousMulEquiv.symm_symm,
     Grading.coe_unitaryGroupContinuousMulEquiv, infiniteGradedCoordsEquiv_symm_apply]
 
+/-- The infinite split-form coordinates of `(V.infiniteSplitCoordsEquiv Y).symm u` are `u`. -/
+@[simp]
+theorem infiniteSplitCoords_ofInfinite_infiniteSplitCoordsEquiv_symm
+    (u : unitaryGroupOf
+      (splitGram ϱ (middleGram (κ := X) (algebraMap E (InfiniteAdeleRing E) N)))) :
+    V.infiniteSplitCoords Y (ofInfinite E s ((V.infiniteSplitCoordsEquiv Y).symm u)) = u := by
+  rw [← infiniteSplitCoordsEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+
+/-- `(V.infiniteSplitCoordsEquiv Y).symm` recovers `g` from the infinite split-form coordinates of
+`(g, 1)`. -/
+@[simp]
+theorem infiniteSplitCoordsEquiv_symm_infiniteSplitCoords_ofInfinite
+    (g : infiniteAdelicUnitaryGroup E s) :
+    (V.infiniteSplitCoordsEquiv Y).symm (V.infiniteSplitCoords Y (ofInfinite E s g)) = g := by
+  rw [← infiniteSplitCoordsEquiv_apply, ContinuousMulEquiv.symm_apply_apply]
+
 /-- The components of the split-form coordinates at the infinite places, read in `ℂ` through `Φ`,
 as an isomorphism of topological groups. -/
 def infiniteSplitCoordsPiEquiv (Φ : CMType E) :
