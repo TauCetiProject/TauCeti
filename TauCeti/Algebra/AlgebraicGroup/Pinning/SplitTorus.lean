@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Bijective
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Torus
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Borel.SplitTorus
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
@@ -92,12 +93,10 @@ variable (k r)
 spectrum. -/
 def pinning :
     Pinning k (DiagonalizableGroup.coordinateRing k (characterGroup (ULift.{u} (Fin r)))).obj r :=
-  .ofSplitTorus (.ofBijective (𝟙 _) (ConcreteCategory.bijective_of_isIso _)) <|
-    SplitMaximalTorus.definingIdeal_ofBijective ..
+  .ofSplitTorus (splitMaximalTorus k r) (definingIdeal_splitMaximalTorus k r)
 
 @[simp]
-theorem pinning_torus :
-    (pinning k r).torus = .ofBijective (𝟙 _) (ConcreteCategory.bijective_of_isIso _) := (rfl)
+theorem pinning_torus : (pinning k r).torus = splitMaximalTorus k r := (rfl)
 
 @[simp]
 theorem pinning_borel : (pinning k r).borel = ⊥ := (rfl)

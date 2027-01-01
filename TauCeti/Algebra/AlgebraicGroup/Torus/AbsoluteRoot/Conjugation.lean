@@ -221,6 +221,6 @@ theorem exists_isCharacterConjugation
       BialgHom.characterRestriction_mkQuotient_eq_zero_iff]
   · ext x
     exact ((mem_kerOfSurjective ..).trans
-      (BialgHom.characterRestriction_mkQuotient_eq_zero_iff ..)).symm
+      (BialgHom.characterRestriction_mkQuotient_eq_zero_iff _)).symm
 
 end TauCeti.HopfIdeal

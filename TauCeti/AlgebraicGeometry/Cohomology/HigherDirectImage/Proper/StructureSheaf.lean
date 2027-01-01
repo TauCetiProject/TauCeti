@@ -9,8 +9,9 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Surjective
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Fiber.Vanishing
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Rank
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
@@ -79,10 +80,8 @@ be a proper flat morphism to a locally Noetherian scheme, not necessarily reduce
 theorem isIso_higherDirectImageBaseChange_one_trivial {S' X' : Scheme.{u}} {g : S' ⟶ S}
     {f' : X' ⟶ S'} {g' : X' ⟶ X} (H : IsPullback g' f' f g) :
     IsIso ((higherDirectImageBaseChange H.w 1).app (InvertibleSheaf.trivial X).obj) :=
-  f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ _
-    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
-    (fun _ x _ ↦ (InvertibleSheaf.trivial X).obj.flat_stalk_over_target f x) 1 (fun _ _ _ ↦ hvan _)
-    (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) H
+  (f.higherDirectImageCommutesWithBaseChange_of_forall_subsingleton_cohomology_succ_fiber _
+    (fun x ↦ (InvertibleSheaf.trivial X).obj.flat_stalk_over_target f x) 1 hvan).isIso H
 
 variable (h : ∀ s : S, fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj f 0 s = 1)
 
