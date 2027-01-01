@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Pentagon
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 
 /-!
 # Gauge equivalent F-symbols have monoidally equivalent models
@@ -84,6 +85,30 @@ theorem channelMatrix_apply {a b c : ι} (x x' : X.basis a) (y y' : Y.basis b)
     channelMatrix G X Y c ⟨a, b, x, y, i⟩ ⟨a, b, x', y', j⟩ =
       if x = x' ∧ y = y' then G a b c i j else 0 := by
   simp [channelMatrix, kroneckerMap_apply, Matrix.one_apply, ← ite_and, and_comm]
+
+/-- The entries of a channel matrix between basis vectors in different grades vanish. -/
+theorem channelMatrix_apply_of_grade_ne {a b c a' b' : ι} (x : X.basis a) (x' : X.basis a')
+    (y : Y.basis b) (y' : Y.basis b') (i : Fin (N.N a b c)) (j : Fin (N.N a' b' c))
+    (h : a ≠ a' ∨ b ≠ b') :
+    channelMatrix G X Y c ⟨a, b, x, y, i⟩ ⟨a', b', x', y', j⟩ = 0 := by
+  rw [channelMatrix_eq_blockDiagonal']
+  obtain rfl | ha := eq_or_ne a a'
+  · rw [blockDiagonal'_apply_eq, blockDiagonal'_apply_ne _ _ _ (h.resolve_left (· rfl))]
+  · rw [blockDiagonal'_apply_ne _ _ _ ha]
+
+/-- Multiplying by a channel matrix on the left acts on the fusion channel of the row. -/
+theorem channelMatrix_mul_apply {m : Type*} {a b c : ι} (M : Matrix ((tensorObj X Y).basis c) m R)
+    (x : X.basis a) (y : Y.basis b) (i : Fin (N.N a b c)) (w : m) :
+    (channelMatrix G X Y c * M) ⟨a, b, x, y, i⟩ w = ∑ j, G a b c i j * M ⟨a, b, x, y, j⟩ w := by
+  rw [channelMatrix_eq_blockDiagonal']
+  exact blockDiagonal'_one_kronecker_one_kronecker_mul_apply (fun a b ↦ G a b c) M a b x y i w
+
+/-- Multiplying by a channel matrix on the right acts on the fusion channel of the column. -/
+theorem mul_channelMatrix_apply {m : Type*} {a b c : ι} (M : Matrix m ((tensorObj X Y).basis c) R)
+    (w : m) (x : X.basis a) (y : Y.basis b) (i : Fin (N.N a b c)) :
+    (M * channelMatrix G X Y c) w ⟨a, b, x, y, i⟩ = ∑ j, M w ⟨a, b, x, y, j⟩ * G a b c j i := by
+  rw [channelMatrix_eq_blockDiagonal']
+  exact mul_blockDiagonal'_one_kronecker_one_kronecker_apply M (fun a b ↦ G a b c) w a b x y i
 
 /-- Channel matrices multiply channel by channel. -/
 @[simp]
@@ -330,6 +355,11 @@ then makes the inverse functor monoidal, compatibly with the unit and the counit
 def gaugeEquivalenceMonoidal :
     (changeEquivalence P.toPreFSymbols (g • P).toPreFSymbols).functor.Monoidal :=
   gaugeMonoidal g P
+
+/-- The monoidal structure on the functor of the equivalence is that of the functor
+`Model P ⥤ Model (g • P)`. -/
+theorem gaugeEquivalenceMonoidal_eq : gaugeEquivalenceMonoidal g P = gaugeMonoidal g P :=
+  (rfl)
 
 /-- The unit comparison of `TauCeti.FSymbols.Model.gaugeMonoidal` is the identity matrix in every
 grade. -/

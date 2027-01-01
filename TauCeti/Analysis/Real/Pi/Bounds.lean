@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Tactic.IntervalCases
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Inequalities involving `π`
 
 `Real.pi_pow_le_factorial_iff` characterizes `π ^ n ≤ n!`: it holds exactly at `n = 0`
 and for `n ≥ 7`. `Real.abs_mul_two_pi_le_mul_pi_iff` compares `|t * (2 * π)|` with a multiple of
-`π`. This module extends `Mathlib.Analysis.Real.Pi.Bounds`.
+`π`. `Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero` says that no element of `(-π, 0)` is an integer
+multiple of `π`, and `Real.div_two_mem_Ioo_neg_pi_zero` that halving maps `(-2π, 0)` into this
+interval. This module extends `Mathlib.Analysis.Real.Pi.Bounds`.
 -/
 
 public section
@@ -56,5 +59,16 @@ theorem pi_pow_le_factorial_iff {n : ℕ} : π ^ n ≤ (n.factorial : ℝ) ↔ n
 /-- The multiple `t * (2 * π)` is at most `r * π` in absolute value exactly when `2 * |t| ≤ r`. -/
 theorem abs_mul_two_pi_le_mul_pi_iff {t r : ℝ} : |t * (2 * π)| ≤ r * π ↔ 2 * |t| ≤ r := by
   rw [abs_mul, abs_of_pos two_pi_pos, ← mul_assoc, mul_le_mul_iff_left₀ pi_pos, mul_comm]
+
+/-- An element of `(-π, 0)` is not an integer multiple of `π`. -/
+theorem ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero {a : ℝ} (ha : a ∈ Set.Ioo (-π) 0) (k : ℤ) :
+    a ≠ k * π :=
+  mul_comm π (k : ℝ) ▸
+    TauCeti.ne_mul_intCast_of_mem_Ioo pi_pos (m := -1) (by simpa using ha) k
+
+/-- Half of an element of `(-2π, 0)` lies in `(-π, 0)`. -/
+theorem div_two_mem_Ioo_neg_pi_zero {c : ℝ} (hc : c ∈ Set.Ioo (-(2 * π)) 0) :
+    c / 2 ∈ Set.Ioo (-π) 0 :=
+  ⟨by linarith [hc.1], by linarith [hc.2]⟩
 
 end Real

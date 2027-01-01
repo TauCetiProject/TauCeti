@@ -61,6 +61,8 @@ quaternion algebra over a field, `reducedTrace` is the reduced trace of the cent
   nontrivial ring is not the zero map, in any characteristic.
 * `QuaternionAlgebra.polar_normForm_eq_reducedTraceForm`: the polar form of the norm form is
   `(x, y) ↦ trd (x * star y)`.
+* `QuaternionAlgebra.normForm_one_add_smul`: the reduced norm of `1 + t x` in terms of the reduced
+  trace and the reduced norm of `x`.
 * `QuaternionAlgebra.toMatrix_reducedTraceForm` and
   `QuaternionAlgebra.toMatrix_reducedTraceForm_eq_diagonal`: the Gram matrix in the basis
   `1, i, j, k`, and its diagonal form `diag(2, 2a, 2b, -2ab)` for `ℍ[R,a,b]`.
@@ -126,6 +128,14 @@ theorem reducedTrace_star (x : ℍ[R,c₁,c₂,c₃]) :
 theorem reducedTrace_mul_comm (x y : ℍ[R,c₁,c₂,c₃]) :
     reducedTrace c₁ c₂ c₃ (x * y) = reducedTrace c₁ c₂ c₃ (y * x) := by
   simp only [reducedTrace_apply, re_mul, imI_mul]
+  ring
+
+/-- The reduced norm of `1 + t x` is `1 + t trd(x) + t² nrd(x)`. -/
+theorem normForm_one_add_smul (t : R) (x : ℍ[R,c₁,c₂,c₃]) :
+    normForm c₁ c₂ c₃ (1 + t • x) =
+      1 + t * reducedTrace c₁ c₂ c₃ x + t ^ 2 * normForm c₁ c₂ c₃ x := by
+  simp only [reducedTrace_apply, normForm_apply_coordinates, re_add, imI_add, imJ_add, imK_add,
+    re_smul, imI_smul, imJ_smul, imK_smul, re_one, imI_one, imJ_one, imK_one, smul_eq_mul]
   ring
 
 /-- The reduced trace of a central quaternion algebra over a nontrivial ring is not zero. If two is
