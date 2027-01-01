@@ -49,6 +49,8 @@ of `u₀` to the reconstruction of its cell averages by `Δx` times the essentia
 
 ## Main results
 
+* `TauCeti.measurable_gridCell_apply`: a function of the time level and of the cell of a point in
+  time and space is measurable.
 * `TauCeti.cellAverage_finiteVolumeReconstruction`: the cell averages of the reconstruction of
   `v` are `v` when the values lie in a complete real normed space.
 * `MeasureTheory.LocallyIntegrable.ae_tendsto_finiteVolumeReconstruction_cellAverage`: the
@@ -97,6 +99,13 @@ theorem finiteVolumeReconstruction_of_mem (v : ℤ → E) {x : ℝ} {j : ℤ}
 theorem measurable_finiteVolumeReconstruction [MeasurableSpace E] (Δx : ℝ) (v : ℤ → E) :
     Measurable (finiteVolumeReconstruction Δx v) :=
   (measurable_of_countable v).comp (measurable_id.div_const Δx).floor
+
+/-- A grid function in time and space, evaluated at the time level `⌊t / τ⌋₊` and the cell `⌊x / h⌋`
+of `(t, x)`, is measurable. -/
+theorem measurable_gridCell_apply [MeasurableSpace E] (c : ℕ → ℤ → E) (τ h : ℝ) :
+    Measurable fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋ :=
+  (measurable_of_countable fun z : ℕ × ℤ ↦ c z.1 z.2).comp
+    ((measurable_fst.div_const _).nat_floor.prodMk (measurable_snd.div_const _).floor)
 
 /-- The reconstruction is locally integrable for every mesh width, including zero and
 negative widths. -/

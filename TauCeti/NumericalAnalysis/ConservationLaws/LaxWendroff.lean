@@ -9,9 +9,9 @@ public import TauCeti.Analysis.PDE.ConservationLaws.EntropyAdmissible
 public import TauCeti.NumericalAnalysis.ConservationLaws.SchemeApprox
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.Lp.Subsequence
-import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.Lp.Translation.LocallyIntegrable
+import TauCeti.MeasureTheory.Group.SummationByParts
 
 /-!
 # The Lax–Wendroff theorem
@@ -19,13 +19,14 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 A conservative scheme for `∂ₜu + ∂ₓf(u) = 0` with mesh ratio `μ = Δt / Δx > 0`, started from the
 cell averages of a locally integrable datum `u₀`, gives an approximate solution
 `TauCeti.schemeApprox p q F μ Δx u₀` for each mesh width `Δx`. The Lax–Wendroff theorem says that
-if the numerical flux `F` is continuous and consistent with `f`, and if the approximations are
-uniformly bounded for `t ≥ 0` and converge in `L¹((0, T) × [-R, R])`, for all `T` and `R`, to a
-measurable function `u` as `Δx → 0⁺`, then `u` is a weak solution with datum `u₀`. In the entropy
-version the computed values lie in a bounded set `I`, and the scheme satisfies on data in `I` a
-discrete entropy inequality for `η`, with a numerical entropy flux consistent with `q`. If `η` is
-continuous on the closure of `I`, and the numerical entropy flux on the stencil values there, then
-the limit `u` is admissible for `(η, q)`.
+if the approximations have absolute value at most `C` for `t ≥ 0`, if the numerical flux `F` is
+continuous and consistent with `f` for states in `[-C, C]`, and if the approximations converge in
+`L¹((0, T) × [-R, R])`, for all `T` and `R`, to a measurable function `u` as `Δx → 0⁺`, then `u` is
+a weak solution with datum `u₀`. In the entropy version the computed values lie in a bounded set
+`I`, and the scheme satisfies on data in `I` a discrete entropy inequality for `η`, with a numerical
+entropy flux. If `η` is continuous on the closure of `I`, and the numerical entropy flux is
+continuous on the stencil values there and consistent with `q` there, then the limit `u` is
+admissible for `(η, q)`.
 
 No bound on the total variation of the approximations is assumed. The mesh widths may be indexed
 by any nontrivial filter.
@@ -63,102 +64,24 @@ namespace TauCeti
 
 section SummationByParts
 
-variable {φ : ℝ × ℝ → ℝ} {A B : ℝ × ℝ → ℝ} {C τ h : ℝ}
+variable {φ : ℝ × ℝ → ℝ} {C h : ℝ}
 
-/-- The test function translated in time, with the time clamped at `0`, against a function that
-does not depend on time in the first time step: the first step splits off. -/
-private theorem setIntegral_mul_clamp (hφ : Continuous φ) (hφs : HasCompactSupport φ)
-    (hA : Measurable A) (hC : ∀ z, |A z| ≤ C) (hτ : 0 ≤ τ)
-    (hA0 : ∀ t ∈ Ico 0 τ, ∀ x, A (t, x) = A (0, x)) :
-    IntegrableOn (fun z ↦ A z * φ (max (z.1 - τ) 0, z.2)) (Ici 0 ×ˢ univ) ∧
-      ∫ z in Ici 0 ×ˢ univ, A z * φ (max (z.1 - τ) 0, z.2) =
-        τ * (∫ x, φ (0, x) * A (0, x)) + ∫ z in Ici τ ×ˢ univ, φ (z - (τ, 0)) * A z := by
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  have hsplit : (Ici 0 ×ˢ univ : Set (ℝ × ℝ)) = Ico 0 τ ×ˢ univ ∪ Ici τ ×ˢ univ := by
-    rw [← union_prod, Ico_union_Ici_eq_Ici hτ]
-  have hdisj : Disjoint (Ico 0 τ ×ˢ univ : Set (ℝ × ℝ)) (Ici τ ×ˢ univ) :=
-    Disjoint.set_prod_left (disjoint_left.2 fun _ ht ht' ↦ (mem_Ico.1 ht).2.not_ge ht') _ _
-  have hms : MeasurableSet (Ico 0 τ ×ˢ univ : Set (ℝ × ℝ)) := measurableSet_Ico.prod .univ
-  have hms' : MeasurableSet (Ici τ ×ˢ univ : Set (ℝ × ℝ)) := measurableSet_Ici.prod .univ
-  have hlayer : EqOn (fun z : ℝ × ℝ ↦ A z * φ (max (z.1 - τ) 0, z.2))
-      (fun z ↦ (1 : ℝ) * (φ (0, z.2) * A (0, z.2))) (Ico 0 τ ×ˢ univ) := by
-    rintro ⟨t, x⟩ ⟨ht, -⟩
-    simp only [hA0 t ht x, max_eq_right (sub_nonpos.2 ht.2.le)]
-    ring
-  have hrest : EqOn (fun z : ℝ × ℝ ↦ A z * φ (max (z.1 - τ) 0, z.2))
-      (fun z ↦ φ (z - (τ, 0)) * A z) (Ici τ ×ˢ univ) := by
-    rintro ⟨t, x⟩ ⟨ht, -⟩
-    simp only [max_eq_left (sub_nonneg.2 (mem_Ici.1 ht)), Prod.mk_sub_mk, sub_zero]
-    ring
-  have hφ0 : Integrable fun x ↦ φ (0, x) * A (0, x) :=
-    ((hφ.comp (by fun_prop)).integrable_of_hasCompactSupport (hφs.comp_prodMk_right 0)).mul_bdd
-      (hA.comp measurable_prodMk_left).aestronglyMeasurable (.of_forall fun x ↦ hC _)
-  have i1 : IntegrableOn (fun z : ℝ × ℝ ↦ A z * φ (max (z.1 - τ) 0, z.2)) (Ico 0 τ ×ˢ univ) := by
-    refine IntegrableOn.congr_fun ?_ hlayer.symm hms
-    rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
-    exact (integrableOn_const (C := (1 : ℝ)) measure_Ico_lt_top.ne).mul_prod hφ0
-  have i2 : IntegrableOn (fun z : ℝ × ℝ ↦ A z * φ (max (z.1 - τ) 0, z.2)) (Ici τ ×ˢ univ) :=
-    (((hφ.integrable_of_hasCompactSupport hφs).comp_sub_right _).mul_bdd hA.aestronglyMeasurable
-      (.of_forall hC)).integrableOn.congr_fun hrest.symm hms'
-  rw [hsplit]
-  refine ⟨i1.union i2, ?_⟩
-  rw [setIntegral_union hdisj hms' i1 i2, setIntegral_congr_fun hms hlayer,
-    setIntegral_congr_fun hms' hrest, Measure.volume_eq_prod,
-    setIntegral_prod_mul (fun _ ↦ (1 : ℝ)) (fun x ↦ φ (0, x) * A (0, x))]
-  simp [hτ]
-
-/-- Summation by parts in time over `t ≥ 0`, for one step `τ`. -/
-private theorem setIntegral_mul_comp_add_time_sub (hφ : Continuous φ) (hφs : HasCompactSupport φ)
-    (hA : Measurable A) (hC : ∀ z, |A z| ≤ C) (hτ : 0 ≤ τ)
-    (hA0 : ∀ t ∈ Ico 0 τ, ∀ x, A (t, x) = A (0, x)) :
-    ∫ z in Ici 0 ×ˢ univ, φ z * (A (z + (τ, 0)) - A z) =
-      -(∫ z in Ici 0 ×ˢ univ, A z * (φ z - φ (max (z.1 - τ) 0, z.2)))
-        - τ * ∫ x, φ (0, x) * A (0, x) := by
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  have hφi : Integrable φ := hφ.integrable_of_hasCompactSupport hφs
-  have i1 : Integrable fun z ↦ A z * φ z := hφi.bdd_mul hA.aestronglyMeasurable (.of_forall hC)
-  have i2 : Integrable fun z ↦ φ z * A (z + (τ, 0)) :=
-    hφi.mul_bdd (hA.comp (measurable_add_const _)).aestronglyMeasurable (.of_forall fun z ↦ hC _)
-  have h1 : ∫ z in Ici 0 ×ˢ univ, φ z * A (z + (τ, 0)) =
-      ∫ z in Ici τ ×ˢ univ, φ (z - (τ, 0)) * A z := by
-    have := (measurePreserving_add_right (volume : Measure (ℝ × ℝ)) (τ, 0)).setIntegral_preimage_emb
-      (measurableEmbedding_addRight _) (fun z ↦ φ (z - (τ, 0)) * A z) (Ici τ ×ˢ univ)
-    have hpre : (· + ((τ, 0) : ℝ × ℝ)) ⁻¹' (Ici τ ×ˢ univ) = Ici 0 ×ˢ univ := by ext; simp
-    simpa only [hpre, add_sub_cancel_right] using this
-  obtain ⟨i3, h2⟩ := setIntegral_mul_clamp hφ hφs hA hC hτ hA0
-  simp only [mul_sub, mul_comm (φ _) (A _)] at i2 h1 h2 ⊢
-  rw [integral_sub i2.integrableOn i1.integrableOn, integral_sub i1.integrableOn i3, h1, h2]
+/-- On `t ≥ 0` the differences of grid functions between neighbouring time levels and cells are
+differences under the translations by `(μ h, 0)` and `(0, h)`. -/
+private theorem eqOn_mul_gridDiff (a b : ℕ → ℤ → ℝ) {μ : ℝ} (hτ : 0 < μ * h) (hh : 0 < h) :
+    EqOn (fun z : ℝ × ℝ ↦ φ z *
+        (a (⌊z.1 / (μ * h)⌋₊ + 1) ⌊z.2 / h⌋ - a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ +
+          μ * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ - b ⌊z.1 / (μ * h)⌋₊ (⌊z.2 / h⌋ - 1))))
+      (fun z ↦ φ z * (a ⌊(z + (μ * h, 0)).1 / (μ * h)⌋₊ ⌊(z + (μ * h, 0)).2 / h⌋ -
+          a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋) +
+        μ * (φ z * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ -
+          b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋))) (Ici 0 ×ˢ univ) := by
+  rintro ⟨t, x⟩ ⟨ht, -⟩
+  have h1 : ⌊(t + μ * h) / (μ * h)⌋₊ = ⌊t / (μ * h)⌋₊ + 1 := by
+    rw [add_div, div_self hτ.ne', Nat.floor_add_one (div_nonneg ht hτ.le)]
+  have h2 : ⌊(x - h) / h⌋ = ⌊x / h⌋ - 1 := by rw [sub_div, div_self hh.ne', Int.floor_sub_one]
+  simp only [Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, h1, h2]
   ring
-
-/-- Summation by parts in space over `t ≥ 0`, for one step `h`. -/
-private theorem setIntegral_mul_sub_comp_sub_space (hφ : Continuous φ) (hφs : HasCompactSupport φ)
-    (hB : Measurable B) (hC : ∀ z, |B z| ≤ C) (h : ℝ) :
-    ∫ z in Ici 0 ×ˢ univ, φ z * (B z - B (z - (0, h))) =
-      -∫ z in Ici 0 ×ˢ univ, B z * (φ (z + (0, h)) - φ z) := by
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  have hφi : Integrable φ := hφ.integrable_of_hasCompactSupport hφs
-  have i1 : Integrable fun z ↦ φ z * B z :=
-    hφi.mul_bdd hB.aestronglyMeasurable (.of_forall hC)
-  have i2 : Integrable fun z ↦ φ z * B (z - (0, h)) :=
-    hφi.mul_bdd (hB.comp (measurable_sub_const _)).aestronglyMeasurable (.of_forall fun z ↦ hC _)
-  have i3 : Integrable fun z ↦ φ (z + (0, h)) * B z :=
-    (hφi.comp_add_right _).mul_bdd hB.aestronglyMeasurable (.of_forall hC)
-  have h1 : ∫ z in Ici 0 ×ˢ univ, φ (z + (0, h)) * B z =
-      ∫ z in Ici 0 ×ˢ univ, φ z * B (z - (0, h)) := by
-    have := (measurePreserving_add_right (volume : Measure (ℝ × ℝ)) (0, h)).setIntegral_preimage_emb
-      (measurableEmbedding_addRight _) (fun z ↦ φ z * B (z - (0, h))) (Ici 0 ×ˢ univ)
-    have hpre : (· + ((0, h) : ℝ × ℝ)) ⁻¹' (Ici 0 ×ˢ univ) = Ici 0 ×ˢ univ := by ext; simp
-    simpa only [hpre, add_sub_cancel_right] using this
-  simp only [mul_sub, mul_comm (B _) (φ _)]
-  rw [integral_sub i1.integrableOn i2.integrableOn,
-    integral_sub i3.integrableOn i1.integrableOn, h1]
-  ring
-
-/-- A grid function in time and space, evaluated in the cell of `(t, x)`, is measurable. -/
-private theorem measurable_gridCell_apply (c : ℕ → ℤ → ℝ) (τ h : ℝ) :
-    Measurable fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋ :=
-  (measurable_of_countable fun z : ℕ × ℤ ↦ c z.1 z.2).comp
-    ((measurable_fst.div_const _).nat_floor.prodMk (measurable_snd.div_const _).floor)
 
 /-- **Summation by parts on a space-time grid.** For bounded grid functions `a n` and `b n`, one
 for each time level `n`, the integral over `t ≥ 0` of a test function `φ` against
@@ -179,24 +102,25 @@ private theorem neg_inv_mul_setIntegral_eq {a b : ℕ → ℤ → ℝ} {μ : ℝ
   have hφi : Integrable φ := hφ.integrable_of_hasCompactSupport hφs
   have hAm := measurable_gridCell_apply a (μ * h) h
   have hBm := measurable_gridCell_apply b (μ * h) h
-  have hT := setIntegral_mul_comp_add_time_sub hφ hφs hAm (fun z ↦ ha _ _) hτ.le
+  have hφ0 : Integrable fun x ↦ φ (0, x) * a ⌊(0 : ℝ) / (μ * h)⌋₊ ⌊x / h⌋ :=
+    ((hφ.comp (by fun_prop)).integrable_of_hasCompactSupport (hφs.comp_prodMk_right 0)).mul_bdd
+      (hAm.comp measurable_prodMk_left).aestronglyMeasurable (.of_forall fun x ↦ ha _ _)
+  have hT := setIntegral_Ici_prod_univ_mul_comp_add_sub (ν := volume) hφi.integrableOn
+    (memLp_top_of_bound hAm.aestronglyMeasurable C (.of_forall fun z ↦ ha _ _)) hφ0 hτ.le
     fun t ht x ↦ by
       simp only [zero_div, Nat.floor_zero]
       rw [Nat.floor_eq_zero.2 ((div_lt_one hτ).2 ht.2)]
-  have hS := setIntegral_mul_sub_comp_sub_space hφ hφs hBm (fun z ↦ hb _ _) h
-  -- On `t ≥ 0` the grid differences are translation differences.
-  have hE : EqOn (fun z : ℝ × ℝ ↦ φ z *
-        (a (⌊z.1 / (μ * h)⌋₊ + 1) ⌊z.2 / h⌋ - a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ +
-          μ * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ - b ⌊z.1 / (μ * h)⌋₊ (⌊z.2 / h⌋ - 1))))
-      (fun z ↦ φ z * (a ⌊(z + (μ * h, 0)).1 / (μ * h)⌋₊ ⌊(z + (μ * h, 0)).2 / h⌋ -
-          a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋) +
-        μ * (φ z * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ -
-          b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋))) (Ici 0 ×ˢ univ) := by
-    rintro ⟨t, x⟩ ⟨ht, -⟩
-    have h1 : ⌊(t + μ * h) / (μ * h)⌋₊ = ⌊t / (μ * h)⌋₊ + 1 := by
-      rw [add_div, div_self hτ.ne', Nat.floor_add_one (div_nonneg ht hτ.le)]
-    have h2 : ⌊(x - h) / h⌋ = ⌊x / h⌋ - 1 := by rw [sub_div, div_self hh.ne', Int.floor_sub_one]
-    simp only [Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, h1, h2]
+  rw [← Measure.volume_eq_prod, smul_eq_mul] at hT
+  have hS : ∫ z in Ici 0 ×ˢ univ, φ z * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ -
+        b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋) =
+      -∫ z in Ici 0 ×ˢ univ, b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ * (φ (z + (0, h)) - φ z) := by
+    have hmul := setIntegral_comp_add_sub_mul_eq (μ := volume) (s := Ici (0 : ℝ) ×ˢ univ)
+      (a := ((0, h) : ℝ × ℝ))
+      (measurableSet_Ici.prod .univ).nullMeasurableSet (by ext; simp) hφi.integrableOn
+      (memLp_top_of_bound hBm.aestronglyMeasurable C (.of_forall fun z ↦ hb _ _))
+    simp only [mul_comm (b _ _)]
+    rw [hmul, ← integral_neg]
+    congr 1 with z
     ring
   have i1 : Integrable fun z : ℝ × ℝ ↦ φ z * (a ⌊(z + (μ * h, 0)).1 / (μ * h)⌋₊
       ⌊(z + (μ * h, 0)).2 / h⌋ - a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋) :=
@@ -206,7 +130,7 @@ private theorem neg_inv_mul_setIntegral_eq {a b : ℕ → ℤ → ℝ} {μ : ℝ
       b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋) :=
     hφi.mul_bdd (hBm.sub (hBm.comp (measurable_sub_const _))).aestronglyMeasurable
       (.of_forall fun z ↦ (norm_sub_le _ _).trans (add_le_add (hb _ _) (hb _ _)))
-  rw [setIntegral_congr_fun (measurableSet_Ici.prod .univ) hE,
+  rw [setIntegral_congr_fun (measurableSet_Ici.prod .univ) (eqOn_mul_gridDiff a b hτ hh),
     integral_add i1.integrableOn (i2.integrableOn.const_mul μ), integral_const_mul, hT, hS]
   simp only [mul_div_assoc', integral_div, zero_div, Nat.floor_zero]
   field_simp
@@ -457,48 +381,6 @@ private theorem locallyIntegrable_indicator_of_tendsto [l.NeBot]
   have h1 : IntegrableOn _ K := ⟨h2.aestronglyMeasurable.sub hvm.restrict, hk⟩
   exact (h2.sub h1).congr (.of_forall fun z ↦ sub_sub_cancel _ _)
 
-/-- Convergence in `L¹_loc` of the plane persists under translations that tend to `0`. -/
-private theorem tendsto_setLIntegral_comp_add_sub {w : ι → ℝ × ℝ → ℝ} {v : ℝ × ℝ → ℝ}
-    {c : ι → ℝ × ℝ} (hv : LocallyIntegrable v)
-    (hlim : ∀ K, IsCompact K → Tendsto (fun i ↦ ∫⁻ z in K, ‖w i z - v z‖ₑ) l (𝓝 0))
-    (hc : Tendsto c l (𝓝 0)) {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
-    Tendsto (fun i ↦ ∫⁻ z in K, ‖w i (z + c i) - v z‖ₑ) l (𝓝 0) := by
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  -- The ball `L` contains `K` and its translates by vectors of norm at most `1`.
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
-  set L : Set (ℝ × ℝ) := Metric.closedBall 0 (R + 1)
-  have hL : IsCompact L := isCompact_closedBall _ _
-  have hvL : MemLp (L.indicator v) 1 volume := memLp_one_iff_integrable.2
-    ((hv.integrableOn_isCompact hL).integrable_indicator hL.measurableSet)
-  have hsum := (hlim L hL).add ((hvL.tendsto_eLpNorm_comp_add_sub ENNReal.one_ne_top).comp hc)
-  rw [add_zero] at hsum
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
-    (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hc.norm.eventually_le_const (by simp : ‖(0 : ℝ × ℝ)‖ < 1)] with i hi
-  have hm : AEStronglyMeasurable (fun z ↦ L.indicator v (z + c i) - L.indicator v z) :=
-    (hvL.aestronglyMeasurable.comp_measurePreserving
-      (measurePreserving_add_right volume (c i))).sub hvL.aestronglyMeasurable
-  calc ∫⁻ z in K, ‖w i (z + c i) - v z‖ₑ
-      ≤ ∫⁻ z in (· + c i) ⁻¹' L ∩ L, ‖w i (z + c i) - v z‖ₑ :=
-        lintegral_mono_set fun z hz ↦ ⟨mem_closedBall_zero_iff.2 ((norm_add_le _ _).trans
-          (add_le_add (mem_closedBall_zero_iff.1 (hR hz)) hi)),
-          Metric.closedBall_subset_closedBall (by linarith) (hR hz)⟩
-    _ ≤ ∫⁻ z in (· + c i) ⁻¹' L ∩ L, ‖w i (z + c i) - v (z + c i)‖ₑ +
-          ‖L.indicator v (z + c i) - L.indicator v z‖ₑ := by
-        refine setLIntegral_mono' ((measurable_add_const _ hL.measurableSet).inter
-          hL.measurableSet) fun z hz ↦ ?_
-        rw [indicator_of_mem (mem_preimage.1 hz.1), indicator_of_mem hz.2]
-        exact eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _
-    _ = (∫⁻ z in (· + c i) ⁻¹' L ∩ L, ‖w i (z + c i) - v (z + c i)‖ₑ) +
-          ∫⁻ z in (· + c i) ⁻¹' L ∩ L, ‖L.indicator v (z + c i) - L.indicator v z‖ₑ :=
-        lintegral_add_right' _ hm.eNorm.restrict
-    _ ≤ (∫⁻ z in L, ‖w i z - v z‖ₑ) +
-          eLpNorm (fun z ↦ L.indicator v (z + c i) - L.indicator v z) 1 volume := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hm, ← (measurePreserving_add_right volume
-          (c i)).setLIntegral_comp_preimage_emb (measurableEmbedding_addRight _)
-            (fun z ↦ ‖w i z - v z‖ₑ) L]
-        exact add_le_add (lintegral_mono_set inter_subset_left) (setLIntegral_le_lintegral _ _)
-
 /-- The vectors of the values of the approximate solution, extended by `0` to `t < 0`, at the
 points of the stencil converge in `L¹_loc` to the constant vectors of the values of the limit. -/
 private theorem tendsto_setLIntegral_stencil_sub (hΔx : Tendsto Δx l (𝓝 0))
@@ -518,7 +400,7 @@ private theorem tendsto_setLIntegral_stencil_sub (hΔx : Tendsto Δx l (𝓝 0))
     rw [← Prod.mk_zero_zero]
     simpa using (tendsto_const_nhds (x := (0 : ℝ))).prodMk_nhds (hΔx.const_mul ((i : ℝ) - p))
   have h := tendsto_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
-    tendsto_setLIntegral_comp_add_sub hv
+    hv.tendsto_setLIntegral_comp_add_sub
       (fun K hK ↦ tendsto_setLIntegral_indicator_sub hu hlim hK) (hc i) hK
   rw [Finset.sum_const_zero] at h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
@@ -585,8 +467,8 @@ private theorem ae_mem_closure_of_tendsto_stencil {ns : ℕ → ι} (hns : Tends
 /-- Where the approximate solutions converge at all the points of the stencil, the numerical fluxes
 converge to the flux with which they are consistent. -/
 private theorem ae_tendsto_numericalFlux {G : (Fin (p + q + 1) → ℝ) → ℝ} {g : ℝ → ℝ}
-    (hG : ContinuousOn G (univ.pi fun _ ↦ closure I)) (hGg : IsConsistentFlux G g) {ns : ℕ → ι}
-    (hns : Tendsto ns atTop l)
+    (hG : ContinuousOn G (univ.pi fun _ ↦ closure I)) (hGg : ∀ a ∈ closure I, G (fun _ ↦ a) = g a)
+    {ns : ℕ → ι} (hns : Tendsto ns atTop l)
     (hI : ∀ᶠ k in l, ∀ n j, (conservativeUpdate p q F μ)^[n] (cellAverage (Δx k) u₀) j ∈ I)
     (hst : ∀ᵐ z ∂volume.restrict (Ici 0 ×ˢ univ), ∀ i : Fin (p + q + 1),
       Tendsto (fun m ↦ schemeApprox p q F μ (Δx (ns m)) u₀ z.1 (z.2 + (i - p) * Δx (ns m))) atTop
@@ -596,7 +478,7 @@ private theorem ae_tendsto_numericalFlux {G : (Fin (p + q + 1) → ℝ) → ℝ}
         ⌊z.2 / Δx (ns m)⌋) atTop (𝓝 (g (u z.1 z.2))) := by
   filter_upwards [hst, ae_mem_closure_of_tendsto_stencil hns hI hst] with z hz hzI
   simp only [numericalFlux_def]
-  rw [← isConsistentFlux_iff.1 hGg]
+  rw [← hGg _ hzI]
   refine (hG _ fun _ _ ↦ hzI).tendsto.comp (tendsto_nhdsWithin_iff.2
     ⟨tendsto_pi_nhds.2 fun i ↦ ?_, (hns.eventually hI).mono fun m hm i _ ↦
       subset_closure (hm _ _)⟩)
@@ -638,7 +520,7 @@ and divided by `-μ Δx`, converges to the weak entropy residual of the limit. -
 private theorem exists_seq_tendsto_weakForm [l.NeBot] [l.IsCountablyGenerated]
     {G : (Fin (p + q + 1) → ℝ) → ℝ} {η g : ℝ → ℝ} (hIb : Bornology.IsBounded I)
     (hη : ContinuousOn η (closure I)) (hG : ContinuousOn G (univ.pi fun _ ↦ closure I))
-    (hGg : IsConsistentFlux G g) (hμ : 0 < μ) (hu₀ : LocallyIntegrable u₀ volume)
+    (hGg : ∀ a ∈ closure I, G (fun _ ↦ a) = g a) (hμ : 0 < μ) (hu₀ : LocallyIntegrable u₀ volume)
     (hΔx : Tendsto Δx l (𝓝[>] 0))
     (hI : ∀ᶠ k in l, ∀ n j, (conservativeUpdate p q F μ)^[n] (cellAverage (Δx k) u₀) j ∈ I)
     (hu : AEStronglyMeasurable (Function.uncurry u) ((volume.restrict (Ioi 0)).prod volume))
@@ -658,9 +540,7 @@ private theorem exists_seq_tendsto_weakForm [l.NeBot] [l.IsCountablyGenerated]
   have hηG : ContinuousOn (fun w : Fin (p + q + 1) → ℝ ↦ η (w ⟨p, by lia⟩))
       (univ.pi fun _ ↦ closure I) :=
     hη.comp (continuous_apply _).continuousOn fun w hw ↦ hw _ (mem_univ _)
-  have hcons : IsConsistentFlux (fun w : Fin (p + q + 1) → ℝ ↦ η (w ⟨p, by lia⟩)) η :=
-    isConsistentFlux_iff.2 fun _ ↦ rfl
-  have hlimη := ae_tendsto_numericalFlux hηG hcons hns hI hst
+  have hlimη := ae_tendsto_numericalFlux hηG (fun _ _ ↦ rfl) hns hI hst
   simp only [numericalFlux_def, sub_add_cancel] at hlimη
   refine ⟨ns, hns, ?_⟩
   simp only [entropyProduction]
@@ -716,9 +596,9 @@ let the mesh widths `Δx k` tend to `0⁺`. Suppose that eventually all values c
 conservative scheme with flux `F` from the cell averages of `u₀` lie in a bounded set `I`, and that
 on data with values in `I` the scheme satisfies the discrete entropy inequality
 `η (v_j^{n+1}) ≤ η (v_j^n) - μ (G_{j+1/2} - G_{j-1/2})`, where `η` is continuous on the closure of
-`I` and the numerical entropy flux `G` is consistent with `qf` and continuous on the stencil values
-in the closure of `I`. If the approximate solutions converge to a measurable `u` in
-`L¹((0, T) × [-R, R])` for all `T` and `R`, then `u` with datum `u₀` satisfies the entropy
+`I`, and the numerical entropy flux `G` is continuous on the stencil values in the closure of `I`
+and consistent with `qf` at the states there. If the approximate solutions converge to a measurable
+`u` in `L¹((0, T) × [-R, R])` for all `T` and `R`, then `u` with datum `u₀` satisfies the entropy
 inequality for `(η, qf)`.
 
 No regularity or consistency of `F` is needed, since `F` enters through the discrete entropy
@@ -726,8 +606,8 @@ inequality only. -/
 theorem isEntropyAdmissible_of_tendsto_schemeApprox {G : (Fin (p + q + 1) → ℝ) → ℝ}
     {η qf : ℝ → ℝ} {I : Set ℝ}
     (hIb : Bornology.IsBounded I) (hη : ContinuousOn η (closure I))
-    (hG : ContinuousOn G (univ.pi fun _ ↦ closure I)) (hGcons : IsConsistentFlux G qf)
-    (hμ : 0 < μ)
+    (hG : ContinuousOn G (univ.pi fun _ ↦ closure I))
+    (hGcons : ∀ a ∈ closure I, G (fun _ ↦ a) = qf a) (hμ : 0 < μ)
     (hent : ∀ v : ℤ → ℝ, (∀ j, v j ∈ I) → ∀ j, η (conservativeUpdate p q F μ v j) ≤
       η (v j) - μ * (numericalFlux p q G v j - numericalFlux p q G v (j - 1)))
     (hu₀ : LocallyIntegrable u₀ volume) (hΔx : Tendsto Δx l (𝓝[>] 0))
@@ -752,15 +632,16 @@ theorem isEntropyAdmissible_of_tendsto_schemeApprox {G : (Fin (p + q + 1) → �
   rw [entropyProduction, Function.iterate_succ_apply']
   linarith
 
-/-- **The Lax–Wendroff theorem.** Let the numerical flux `F` be continuous and consistent with `f`,
-let `μ > 0`, let `u₀` be locally integrable, and let the mesh widths `Δx k` tend to `0⁺`. If the
-approximate solutions of the conservative scheme started from the cell averages of `u₀` are
-eventually bounded by one constant for `t ≥ 0`, and converge to a measurable `u` in
-`L¹((0, T) × [-R, R])` for all `T` and `R`, then `u` is a weak solution of `∂ₜu + ∂ₓf(u) = 0` with
-datum `u₀`. No bound on the total variation is assumed. -/
-theorem isWeakConservationLaw_of_tendsto_schemeApprox {f : ℝ → ℝ} (hF : Continuous F)
-    (hcons : IsConsistentFlux F f) (hμ : 0 < μ) (hu₀ : LocallyIntegrable u₀ volume)
-    (hΔx : Tendsto Δx l (𝓝[>] 0)) {C : ℝ}
+/-- **The Lax–Wendroff theorem.** Let the numerical flux `F` be continuous on the stencil values in
+`[-C, C]` and consistent with `f` at the states there, let `μ > 0`, let `u₀` be locally integrable,
+and let the mesh widths `Δx k` tend to `0⁺`. If the approximate solutions of the conservative scheme
+started from the cell averages of `u₀` are eventually bounded by `C` for `t ≥ 0`, and converge
+to a measurable `u` in `L¹((0, T) × [-R, R])` for all `T` and `R`, then `u` is a weak solution of
+`∂ₜu + ∂ₓf(u) = 0` with datum `u₀`. No bound on the total variation is assumed. -/
+theorem isWeakConservationLaw_of_tendsto_schemeApprox {f : ℝ → ℝ} {C : ℝ}
+    (hF : ContinuousOn F (univ.pi fun _ ↦ Icc (-C) C))
+    (hcons : ∀ a ∈ Icc (-C) C, F (fun _ ↦ a) = f a) (hμ : 0 < μ)
+    (hu₀ : LocallyIntegrable u₀ volume) (hΔx : Tendsto Δx l (𝓝[>] 0))
     (hbd : ∀ᶠ k in l, ∀ t x, 0 ≤ t → |schemeApprox p q F μ (Δx k) u₀ t x| ≤ C)
     (hu : AEStronglyMeasurable (Function.uncurry u) ((volume.restrict (Ioi 0)).prod volume))
     (hlim : ∀ T R : ℝ, Tendsto (fun k ↦ ∫⁻ t in Ioo 0 T, ∫⁻ x in Icc (-R) R,
@@ -779,7 +660,8 @@ theorem isWeakConservationLaw_of_tendsto_schemeApprox {f : ℝ → ℝ} (hF : Co
     rw [isClosed_Icc.closure_eq, restrict_Ici_prod_univ] at h
     exact h.mono fun z hz ↦ abs_le.2 hz
   · obtain ⟨ns, -, h⟩ := exists_seq_tendsto_weakForm (η := fun v ↦ v) (Metric.isBounded_Icc _ _)
-      continuousOn_id hF.continuousOn hcons hμ hu₀ hΔx hI hu hlim hφ hφs
+      continuousOn_id (by rwa [isClosed_Icc.closure_eq]) (by rwa [isClosed_Icc.closure_eq]) hμ
+      hu₀ hΔx hI hu hlim hφ hφs
     refine tendsto_nhds_unique h (tendsto_const_nhds.congr fun m ↦ ?_)
     simp [entropyProduction, Function.iterate_succ_apply', conservativeUpdate_def]
 
