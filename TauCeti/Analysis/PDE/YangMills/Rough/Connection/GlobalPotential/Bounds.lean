@@ -56,7 +56,7 @@ In the namespace `TauCeti.CompactMatrixStructureGroup.RoughConnection`:
   the bound in the critical norm, on solid sets.
 * `exists_forall_isEquivalent_ofPotential_le`:
   the bound in `W^{1,d/2}` on a ball, for covers with a Lebesgue number.
-* `exists_forall_isEquivalent_ofPotential_le_of_half_ball`:
+* `exists_forall_isEquivalent_ofPotential_le_of_subset_iUnion_ball_one_half`:
   the case of a cover by unit balls such that the concentric balls of radius `1/2` cover.
 
 ## References
@@ -363,8 +363,8 @@ is equivalent to the connection of a global potential whose `W^{1,d/2}` norm on 
 `C`. This is
 `TauCeti.CompactMatrixStructureGroup.RoughConnection.exists_forall_isEquivalent_ofPotential_le`, as
 `1/2` is a Lebesgue number of such a cover. -/
-theorem exists_forall_isEquivalent_ofPotential_le_of_half_ball (hd : 3 ≤ finrank ℝ E) (c : E)
-    (R : ℝ) (M : ℝ≥0) :
+theorem exists_forall_isEquivalent_ofPotential_le_of_subset_iUnion_ball_one_half
+    (hd : 3 ≤ finrank ℝ E) (c : E) (R : ℝ) (M : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ (D : RoughConnection.{w} S ⟨ball c R, isOpen_ball⟩ μ) (z : D.bundle.ι → E),
       (∀ i, ball (z i) 1 ∩ ball c R ⊆ D.bundle.cover i) →
       ball c R ⊆ ⋃ i, ball (z i) (1 / 2) →
