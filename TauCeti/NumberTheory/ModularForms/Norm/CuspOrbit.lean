@@ -7,14 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Norm.Projective
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
-public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
-public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Regular
 import TauCeti.NumberTheory.ModularForms.Cusps.Codimension
 import TauCeti.NumberTheory.ModularForms.QExpansion.Irregular
-import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # Geometric cusp orders on the compactified quotient
@@ -39,36 +35,6 @@ open scoped MatrixGroups ModularForm Pointwise
 namespace Subgroup
 
 variable (H : Subgroup SL(2, ℤ))
-
-/-- The translation orbit used by the projective norm formula at `γ ∞`. -/
-noncomputable def projectiveCuspTranslationOrbit (γ : SL(2, ℤ)) :
-    CuspTranslationOrbit (H.adjoinNegOne.map (mapGL ℝ)) :=
-  ⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
-    𝒮ℒ ⧸ (H.adjoinNegOne.map (mapGL ℝ)).subgroupOf 𝒮ℒ)⟧
-
-theorem projectiveCuspTranslationOrbit_def (γ : SL(2, ℤ)) :
-    H.projectiveCuspTranslationOrbit γ =
-      ⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
-        𝒮ℒ ⧸ (H.adjoinNegOne.map (mapGL ℝ)).subgroupOf 𝒮ℒ)⟧ := (rfl)
-
-/-- The period of the projective coset is the signed cusp width. -/
-@[simp]
-theorem cuspTranslationOrbitWidth_projectiveCuspTranslationOrbit (γ : SL(2, ℤ)) :
-    cuspTranslationOrbitWidth (H.projectiveCuspTranslationOrbit γ) = H.signedWidth γ := by
-  rw [projectiveCuspTranslationOrbit_def]
-  apply Nat.dvd_antisymm
-  · rw [cuspTranslationOrbitWidth_mk_dvd_iff, inv_inv]
-    exact H.conj_T_pow_signedWidth_mem γ
-  · rw [signedWidth_dvd_iff]
-    simpa only [inv_inv] using (cuspTranslationOrbitWidth_mk_dvd_iff
-      (Γ := H.adjoinNegOne) γ⁻¹ _).mp dvd_rfl
-
-/-- Every projective translation orbit has an integral scaling matrix. -/
-theorem projectiveCuspTranslationOrbit_surjective :
-    Function.Surjective H.projectiveCuspTranslationOrbit := by
-  intro c
-  induction c using CuspTranslationOrbit.induction_on with
-  | h γ => exact ⟨γ⁻¹, by rw [projectiveCuspTranslationOrbit_def, inv_inv]⟩
 
 variable [H.FiniteIndex]
 
@@ -145,24 +111,6 @@ theorem finsum_signedWidth_eq_projectiveIndex
     finsum_eq_sum_of_fintype, sum_cuspTranslationOrbitWidth, card_quotient_mapGL_eq_index,
     projectiveIndex_def]
 
-/-- Regularity of a geometric cusp agrees with regularity at infinity for
-the translated modular form, including when `-1 ∈ H`. -/
-theorem isRegular_cuspOrbitOfSL2Z_iff_isRegularAtInfty (γ : SL(2, ℤ)) :
-    (H.cuspOrbitOfSL2Z γ).IsRegular (H.map (SpecialLinearGroup.map (Int.castRingHom ℝ))) ↔
-      (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • H.map (mapGL ℝ)).IsRegularAtInfty := by
-  have hσ : sl2zToPSL2R γ⁻¹ • (sl2zToPSL2R γ • (OnePoint.infty : OnePoint ℝ)) =
-      OnePoint.infty := by
-    rw [map_inv, inv_smul_smul]
-  obtain ⟨D, hc, hs⟩ := (H.isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum hσ
-  have hD : D.cuspOrbit = H.cuspOrbitOfSL2Z γ :=
-    Subtype.ext (by rw [D.cuspOrbit_val, cuspOrbitOfSL2Z_val, hc])
-  rw [sl2zToPSL2R_apply] at hs
-  have hmap : (mapGL ℝ).comp (SpecialLinearGroup.map (Int.castRingHom ℝ)) =
-      (mapGL ℝ : SL(2, ℤ) →* GL (Fin 2) ℝ) := by
-    exact MonoidHom.ext fun g ↦ mapGL_map_algebraMap (S := ℝ) g
-  rw [CuspOrbit.isRegular_iff_isRegularAtInfty H.map_mk'_map_specialLinearGroupMap hD hs.symm,
-    map_map, hmap, ← MonoidHom.comp_apply, hmap, map_inv]
-
 end Subgroup
 
 namespace TauCeti.ModularForm
@@ -172,19 +120,26 @@ open _root_.UpperHalfPlane _root_.MulAction
 variable {H : Subgroup SL(2, ℤ)} [H.FiniteIndex] {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
   [ModularFormClass F (H.map (mapGL ℝ)) k]
 
+/-- The geometric order at the projective orbit of `γ ∞` uses the signed width of `H`. -/
+@[simp]
+theorem geometricOrderAtCusp_projectiveCuspTranslationOrbit (f : F) (γ : SL(2, ℤ)) :
+    geometricOrderAtCusp f (H.projectiveCuspTranslationOrbit γ) =
+      orderAtCusp (H.signedWidth γ) (⇑f ∣[k] mapGL ℝ γ) := by
+  rw [← H.cuspTranslationOrbitWidth_projectiveCuspTranslationOrbit γ,
+    Subgroup.projectiveCuspTranslationOrbit_def, geometricOrderAtCusp_mk,
+    cuspTranslationOrbitWidth_mk, MonoidHom.coe_rangeRestrict, map_inv (mapGL ℝ), inv_inv]
+
 /-- Read the geometric order at `γ ∞` on the translate, using its projective width. -/
 theorem geometricOrderAtCusp_of_cuspOrbitOfSL2Z_eq (f : F)
     {C : (H.map sl2zToPSL2R).CuspOrbit} {γ : SL(2, ℤ)} (hγ : H.cuspOrbitOfSL2Z γ = C) :
     geometricOrderAtCusp f (H.cuspTranslationOrbitEquivCuspOrbit.symm C) =
       orderAtCusp (H.signedWidth γ) (⇑f ∣[k] mapGL ℝ γ) := by
   rw [← hγ, Subgroup.cuspTranslationOrbitEquivCuspOrbit_symm_apply,
-    ← H.cuspTranslationOrbitWidth_projectiveCuspTranslationOrbit γ,
-    Subgroup.projectiveCuspTranslationOrbit_def, geometricOrderAtCusp_mk,
-    cuspTranslationOrbitWidth_mk, MonoidHom.coe_rangeRestrict, map_inv (mapGL ℝ), inv_inv]
+    geometricOrderAtCusp_projectiveCuspTranslationOrbit]
 
 open Classical in
-/-- The geometric order on the compactified quotient has fractional part `1/2`
-exactly at an irregular cusp in odd weight. -/
+/-- For a nonzero modular form, the geometric order on the compactified quotient has
+fractional part `1/2` exactly at an irregular cusp in odd weight. -/
 theorem fract_geometricOrderAtCusp (f : F) (hf : (⇑f : ℍ → ℂ) ≠ 0)
     (C : (H.map sl2zToPSL2R).CuspOrbit) :
     Int.fract (geometricOrderAtCusp f (H.cuspTranslationOrbitEquivCuspOrbit.symm C)) =

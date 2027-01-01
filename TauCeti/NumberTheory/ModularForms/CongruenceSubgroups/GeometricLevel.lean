@@ -191,6 +191,45 @@ theorem signedWidth_inf_of_neg_one_mem (h : (-1 : SL(2, ℤ)) ∈ Γ₁) (g : SL
     simp only [Nat.lcm_dvd_iff, signedWidth_dvd_iff, adjoinNegOne_inf_of_neg_one_mem _ h,
       adjoinNegOne_eq_self_iff.mpr h, mem_inf]
 
+section
+
+open TauCeti.ModularForm
+open scoped ModularForm
+
+variable (H : Subgroup SL(2, ℤ))
+
+/-- The translation orbit used by the projective norm formula at `γ ∞`. -/
+noncomputable def projectiveCuspTranslationOrbit (γ : SL(2, ℤ)) :
+    CuspTranslationOrbit (H.adjoinNegOne.map (mapGL ℝ)) :=
+  ⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
+    𝒮ℒ ⧸ (H.adjoinNegOne.map (mapGL ℝ)).subgroupOf 𝒮ℒ)⟧
+
+theorem projectiveCuspTranslationOrbit_def (γ : SL(2, ℤ)) :
+    H.projectiveCuspTranslationOrbit γ =
+      ⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
+        𝒮ℒ ⧸ (H.adjoinNegOne.map (mapGL ℝ)).subgroupOf 𝒮ℒ)⟧ := (rfl)
+
+/-- The period of the projective coset is the signed cusp width. -/
+@[simp]
+theorem cuspTranslationOrbitWidth_projectiveCuspTranslationOrbit (γ : SL(2, ℤ)) :
+    cuspTranslationOrbitWidth (H.projectiveCuspTranslationOrbit γ) = H.signedWidth γ := by
+  rw [projectiveCuspTranslationOrbit_def]
+  apply Nat.dvd_antisymm
+  · rw [cuspTranslationOrbitWidth_mk_dvd_iff, inv_inv]
+    exact H.conj_T_pow_signedWidth_mem γ
+  · rw [signedWidth_dvd_iff]
+    simpa only [inv_inv] using (cuspTranslationOrbitWidth_mk_dvd_iff
+      (Γ := H.adjoinNegOne) γ⁻¹ _).mp dvd_rfl
+
+/-- Every projective translation orbit has an integral scaling matrix. -/
+theorem projectiveCuspTranslationOrbit_surjective :
+    Function.Surjective H.projectiveCuspTranslationOrbit := by
+  intro c
+  induction c using CuspTranslationOrbit.induction_on with
+  | h γ => exact ⟨γ⁻¹, by rw [projectiveCuspTranslationOrbit_def, inv_inv]⟩
+
+end
+
 /-! ### The geometric level -/
 
 /-- The **geometric level** (Wohlfahrt's level) of `Γ ≤ SL(2, ℤ)`: the least `N > 0` such that
