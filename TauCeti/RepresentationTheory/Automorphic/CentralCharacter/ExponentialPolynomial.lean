@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Topology.Instances.Real.ForwardDiff
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RepresentationTheory.RightRegular
 
@@ -104,11 +105,8 @@ theorem HasGeneralizedCentralCharacter.exists_eq_eval
     (hf : HasGeneralizedCentralCharacter ⊤ 1 f) (hc : Continuous f)
     (hℓ : ∀ x y, ℓ (x * y) = ℓ x + ℓ y) (hq : IsQuotientMap ℓ) (hK : IsCompact (ℓ ⁻¹' {0})) :
     ∃ P : ℂ[X], ∀ x, f x = P.eval (ℓ x : ℂ) := by
-  have h1 : ℓ 1 = 0 := by simpa using hℓ 1 1
   have hpow {z : A} (hz : ℓ z = 0) (n : ℕ) : ℓ (z ^ n) = 0 := by
-    induction n with
-    | zero => simpa using h1
-    | succ n ih => rw [pow_succ, hℓ, ih, hz, add_zero]
+    rw [map_pow_eq_nsmul_of_map_mul_eq_add hℓ, hz, nsmul_zero]
   have hfac : f.FactorsThrough ℓ := fun x y h ↦ by
     have hz : ℓ (x⁻¹ * y) = 0 := by
       have := hℓ x (x⁻¹ * y)

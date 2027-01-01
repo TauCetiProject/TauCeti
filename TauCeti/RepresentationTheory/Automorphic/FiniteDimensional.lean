@@ -73,7 +73,7 @@ theorem isGFinite_rightTranslate_iff {f : adelicSmoothFunctions I G D} :
     (rightTranslate I G D).IsGFinite f ↔
       (Representation.rightRegular ℂ (G × D) ℂ).IsGFinite f.val := by
   rw [rightTranslate_eq_subrepresentation]
-  exact Representation.isGFinite_subrepresentation_iff _ _ f
+  exact Representation.isGFinite_subrepresentation_iff _ toSubmodule_le_comap_rightRegular f
 
 end Monoid
 
