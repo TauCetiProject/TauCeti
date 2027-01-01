@@ -30,8 +30,8 @@ elements `R⁺` and a pseudouniformiser `ϖ ∈ R⁺` with `ϖᵖ ∣ p` in `R�
 
 ## References
 
-* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, proof of Lemma 3.20
-  and Lemma 3.21.
+* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, §3.2, Lemma 3.20,
+  its proof and the preceding discussion.
 * P. Scholze, *Étale cohomology of diamonds*, Definition 3.1 and Remark 3.2.
 -/
 
