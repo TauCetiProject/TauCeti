@@ -8,12 +8,11 @@ module
 public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
-import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.RingTheory.Etale.Locus
-import TauCeti.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.Prod
 
 /-!
 # The closed-point factor `A × κ(A)` over a local ring
@@ -91,32 +90,13 @@ theorem isEtaleAt_prod_residueField (q : Ideal (A × ResidueField A)) [q.IsPrime
         (Localization.Away ((1, 0) : A × ResidueField A))).restrictScalars A)
   exact Algebra.isEtaleAt_of_formallyEtale_away_of_notMem q (fst_one_notMem A q hq)
 
-/-- Every localization of `A × κ(A)` at a prime is isomorphic to a localization of `A` or of
-`κ(A)` at a prime, according to whether the prime omits `(1, 0)` or `(0, 1)`. -/
-private theorem exists_ringEquiv_localization (q : Ideal (A × ResidueField A)) [q.IsPrime] :
-    (∃ (P : Ideal A) (_ : P.IsPrime),
-      Nonempty (Localization.AtPrime q ≃+* Localization.AtPrime P)) ∨
-    ∃ (P : Ideal (ResidueField A)) (_ : P.IsPrime),
-      Nonempty (Localization.AtPrime q ≃+* Localization.AtPrime P) := by
-  by_cases h : ((1, 0) : A × ResidueField A) ∈ q
-  · let := (RingHom.snd A (ResidueField A)).toAlgebra
-    obtain ⟨P, _, -, f⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-      (Submonoid.powers ((0, 1) : A × ResidueField A)) (ResidueField A) q
-      ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr fun h' ↦ Ideal.IsPrime.ne_top
-        inferInstance (q.eq_top_of_isUnit_mem (q.add_mem h h') (by simp [← Prod.one_eq_mk])))
-    exact .inr ⟨P, inferInstance, f⟩
-  · let := (RingHom.fst A (ResidueField A)).toAlgebra
-    obtain ⟨P, _, -, f⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-      (Submonoid.powers ((1, 0) : A × ResidueField A)) A q
-      ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr h)
-    exact .inl ⟨P, inferInstance, f⟩
-
 variable [IsDomain A]
 
 /-- If `A` is a local domain, every localization of `A × κ(A)` at a prime is a domain. -/
 theorem isDomain_localization_prod_residueField (q : Ideal (A × ResidueField A)) [q.IsPrime] :
     IsDomain (Localization.AtPrime q) := by
-  obtain ⟨P, _, ⟨f⟩⟩ | ⟨P, _, ⟨f⟩⟩ := exists_ringEquiv_localization A q <;>
+  obtain ⟨P, _, -, f, -⟩ | ⟨P, _, -, f, -⟩ :=
+    q.exists_ringEquiv_localization_atPrime_prod (Localization.AtPrime q) <;>
     exact f.toMulEquiv.isDomain
 
 /-- **`A × κ(A)` is normal when `A` is.** If `A` is an integrally closed local domain, every
@@ -124,7 +104,8 @@ localization of `A × κ(A)` at a prime is integrally closed. -/
 theorem isIntegrallyClosed_localization_prod_residueField [IsIntegrallyClosed A]
     (q : Ideal (A × ResidueField A)) [q.IsPrime] :
     IsIntegrallyClosed (Localization.AtPrime q) := by
-  obtain ⟨P, _, ⟨f⟩⟩ | ⟨P, _, ⟨f⟩⟩ := exists_ringEquiv_localization A q <;>
+  obtain ⟨P, _, -, f, -⟩ | ⟨P, _, -, f, -⟩ :=
+    q.exists_ringEquiv_localization_atPrime_prod (Localization.AtPrime q) <;>
     exact (isIntegrallyClosed_of_isLocalization _ P.primeCompl
       P.primeCompl_le_nonZeroDivisors).of_equiv f.symm
 
