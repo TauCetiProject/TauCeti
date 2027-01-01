@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.Algebra.Bialgebra.RelativeFrobenius
 public import TauCeti.AlgebraicGeometry.Frobenius.Relative
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
-import TauCeti.Algebra.AlgebraicGroup.Frobenius.Trivial
 
 /-!
 # The relative Frobenius of an affine group scheme

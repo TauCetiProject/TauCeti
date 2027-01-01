@@ -32,11 +32,13 @@ The degree of `f` controls the rank of `f` itself. If `f` is moreover surjective
 
 If `G` is commutative and `f` is locally of finite presentation, the kernel is a finite locally
 free commutative group scheme (`TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel`),
-whose rank is the degree. Local finite presentation is automatic when the degree is constant. By
-Deligne's theorem (`TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.pow_eq_one_of_finrank`), if
-`f` has constant degree `n` then its kernel is killed by `n`. For an isogeny of elliptic curves this
-says that its kernel lies in the `n`-torsion, which is what makes the dual isogeny of a degree-`n`
-isogeny constructible as a factorisation of multiplication by `n`.
+whose rank is the degree. When the degree is constant, the kernel is automatically locally of finite
+presentation, and so is `f` itself if it is also surjective
+(`TauCeti.GroupScheme.IsogenyOfDegree.locallyOfFinitePresentation`). By Deligne's theorem
+(`TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.pow_eq_one_of_finrank`), if `G` is commutative
+and `f` has constant degree `n` then its kernel is killed by `n`. For an isogeny of elliptic curves
+this says that its kernel lies in the `n`-torsion, which is what makes the dual isogeny of a
+degree-`n` isogeny constructible as a factorisation of multiplication by `n`.
 
 An isogeny (`TauCeti.GroupScheme.IsIsogeny`: finite, flat and surjective) whose degree is `n` at
 every point of `S` is an **isogeny of degree `n`** (`GroupScheme.IsogenyOfDegree f n`). Over a
@@ -49,7 +51,8 @@ disconnected base this constant-degree case is the one in which a single integer
 
 ## Main results
 
-* `TauCeti.GroupScheme.isLocallyConstant_degree`: the degree is locally constant.
+* `TauCeti.GroupScheme.isLocallyConstant_degree`: the degree of a finite locally free homomorphism
+  is locally constant.
 * `TauCeti.GroupScheme.degree_pos`: the degree is positive.
 * `TauCeti.GroupScheme.degree_pullback_mapGrp_map`: the degree is stable under base change.
 * `TauCeti.GroupScheme.finrank_hom_hom_left`: for surjective `f`, the rank of `f` at a point is the
@@ -58,8 +61,8 @@ disconnected base this constant-degree case is the one in which a single integer
 * `TauCeti.GroupScheme.isIso_iff_degree_eq_one`: a finite, flat and surjective homomorphism is an
   isomorphism exactly when its degree is `1`; in particular an isomorphism has degree `1`
   (`TauCeti.GroupScheme.degree_eq_one_of_isIso`).
-* `TauCeti.GroupScheme.kernel_ι_pow_eq_one`: the kernel of a homomorphism of constant degree `n`
-  out of a commutative group scheme is killed by `n`.
+* `TauCeti.GroupScheme.kernel_ι_pow_eq_one`: if a homomorphism out of a commutative group scheme has
+  finite flat kernel and constant degree `n`, then its kernel is killed by `n`.
 * `TauCeti.GroupScheme.IsogenyOfDegree.comp`, `TauCeti.GroupScheme.isogenyOfDegree_one_iff`, and
   `TauCeti.GroupScheme.IsogenyOfDegree.kernel_ι_pow_eq_one`: degrees of isogenies multiply, the
   isogenies of degree `1` are the isomorphisms, and the kernel of an isogeny of degree `n` is killed
@@ -203,9 +206,9 @@ theorem finrank_ofKernel_structureMap :
 end Commutative
 
 /-- **The kernel of a homomorphism of degree `n` is killed by `n`.** Let `f : G ⟶ H` be a
-homomorphism of group schemes over `S` with finite flat kernel, for instance a finite flat one, with
-`G` commutative and of degree `n` at every point of `S`. Then the kernel inclusion, as a point of
-`G` with values in the kernel, is killed by `n`. -/
+homomorphism of group schemes over `S` with `G` commutative, whose kernel is finite and flat (for
+instance, `f` finite and flat) and whose degree is `n` at every point of `S`. Then the kernel
+inclusion, as a point of `G` with values in the kernel, is killed by `n`. -/
 theorem kernel_ι_pow_eq_one [IsCommMonObj G.X] [IsFinite (kernel f).X.hom] [Flat (kernel f).X.hom]
     {n : ℕ} (hn : ∀ s, degree f s = n) : (kernel.ι f).hom.hom ^ n = 1 :=
   have hn' : ∀ s, (kernel f).X.hom.finrank s = n := fun s ↦ (degree_apply f s).symm.trans (hn s)

@@ -24,7 +24,8 @@ is natural in `G` and commutes with base change.
 If `G` is smooth of relative dimension `g`, then `F` has degree `p ^ g`. When `[p]` is an isogeny of
 degree `p ^ g * d`, it follows that `V` is an isogeny of degree `d`, and that `G` has at most `d`
 points killed by `p` with values in a field, because `F` is injective on such points and maps them
-to the kernel of `V`. For an abelian scheme of relative dimension `g` one has `d = p ^ g`.
+to the kernel of `V`. For an abelian variety of dimension `g` over a field one has `d = p ^ g`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isogenyOfDegree_verschiebung_of_dim_eq`).
 
 ## Main definitions
 

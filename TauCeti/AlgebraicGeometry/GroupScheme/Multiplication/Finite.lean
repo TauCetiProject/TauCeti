@@ -17,7 +17,7 @@ On a proper commutative group scheme, multiplication by an integer invertible on
 base is finite since it is proper and formally unramified.
 
 Finiteness of multiplication by an integer can be tested on either side of a finite surjective
-homomorphism, for instance of an isogeny.
+homomorphism, for instance of an isogeny, if multiplication on the target is locally of finite type.
 -/
 
 public section
@@ -45,8 +45,7 @@ theorem isFinite_zpow_id_left_iff_of_isFinite_of_surjective {S : Scheme.{u}} {G 
     [GrpObj G] [GrpObj H] (f : G ⟶ H) [IsMonHom f] [IsFinite f.left] [Surjective f.left] (n : ℤ)
     [LocallyOfFiniteType (𝟙 H ^ n).left] : IsFinite (𝟙 H ^ n).left ↔ IsFinite (𝟙 G ^ n).left := by
   have h : f ≫ (𝟙 H ^ n) = (𝟙 G ^ n) ≫ f := by
-    rw [GrpObj.comp_zpow, Category.comp_id, ← IsMonHom.monoidHom_apply f, map_zpow,
-      IsMonHom.monoidHom_apply, Category.id_comp]
+    rw [GrpObj.comp_zpow, GrpObj.zpow_comp, Category.comp_id, Category.id_comp]
   exact IsFinite.iff_of_commSq (congrArg Over.Hom.left h)
 
 end TauCeti.GroupScheme
