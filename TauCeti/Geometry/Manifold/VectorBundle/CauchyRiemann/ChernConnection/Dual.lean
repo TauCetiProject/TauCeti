@@ -85,8 +85,6 @@ theorem IsChernConnection.map_riesz (hU : IsChernConnection j DU covU)
       starRingEnd ℂ (j.dbarFunction (fun y ↦ ⟪b y, a y⟫_ℂ) x v) := by
     rw [← delFunction_conj j (fun y ↦ ⟪b y, a y⟫_ℂ)]
     simp only [inner_conj_symm]
-    -- The two functions agree up to unfolding the local definitions of `a` and `b`.
-    rfl
   -- The four formulas: `∇ᵁ` and `∇ⱽ` in terms of the metric, and the product rule for the pairing.
   have h₁ := hU.inner_complex_apply hψ hφ v
   have h₂ := hV.inner_complex_apply ha hb v

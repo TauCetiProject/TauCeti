@@ -239,8 +239,10 @@ theorem MDifferentiableAt.tmul_section_complex
       (fun p : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂) ↦
         TotalSpace.mk' PF (E := TE) p.proj (p.snd.1 ⊗ₜ[ℂ] p.snd.2)) ⟨b x, (v x, w x)⟩ :=
     (Bundle.Prod.contMDiff_fst _).tmul_section_complex (Bundle.Prod.contMDiff_snd _)
-  exact (h.mdifferentiableAt one_ne_zero).comp x
-    (Bundle.mdifferentiableAt_totalSpace_prod_iff.2 ⟨hv, hw⟩)
+  have hp : MDifferentiableAt IM (IB.prod 𝓘(ℝ, F₁ × F₂))
+      (fun m ↦ (⟨b m, (v m, w m)⟩ : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂))) x :=
+    Bundle.mdifferentiableAt_totalSpace_prod_iff.2 ⟨hv, hw⟩
+  exact (h.mdifferentiableAt one_ne_zero).comp x hp
 
 /-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
 are `C^n` on `s` is `C^n` on `s`. -/
