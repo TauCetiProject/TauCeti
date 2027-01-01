@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
-import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Extension
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Modulus
 

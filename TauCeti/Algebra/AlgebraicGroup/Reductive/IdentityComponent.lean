@@ -19,7 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.NormalSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
@@ -37,8 +36,8 @@ geometric unipotent radical is trivial too.
 
 So for every reduced affine group `G` of finite type over a perfect field the quotient `G ⧸ R_u(G)`
 has reductive identity component. Over any field, having a reductive identity component is invariant
-under isomorphisms and under extension of the base field, every reductive group has this property,
-and a group with this property has trivial unipotent radical.
+under isomorphisms and under extension of the base field, and every reductive group has this
+property.
 
 ## Main results
 
@@ -47,9 +46,6 @@ and a group with this property has trivial unipotent radical.
 * `reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation`, in the namespace
   `TauCeti.FiniteTypeCommHopfAlgCat`: the identity component of a reduced finite-type group with
   trivial unipotent radical over a perfect field is reductive.
-* `unipotentRadicalDefiningIdeal_eq_augmentation_of_identityComponent`, in the same namespace: over
-  any field a finite-type group has trivial unipotent radical if its identity component has, for
-  instance if the identity component is reductive.
 * `reductive_identityComponent_coinvariants_unipotentRadical`, in the same namespace: over a perfect
   field the quotient of a reduced finite-type group by its unipotent radical has reductive identity
   component.
@@ -99,27 +95,6 @@ theorem reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmenta
       HopfAlgebra.isNormal_identityComponentHopfIdeal
       ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff H).mpr h)⟩
 
-/-- Over any field, the unipotent radical of a finite-type affine group is trivial if that of its
-identity component is, for instance because the identity component is reductive. -/
-theorem unipotentRadicalDefiningIdeal_eq_augmentation_of_identityComponent
-    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (h : unipotentRadicalDefiningIdeal (identityComponent H) =
-      HopfIdeal.augmentation k (identityComponent H)) :
-    unipotentRadicalDefiningIdeal H = HopfIdeal.augmentation k H := by
-  have hU := isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal H
-  -- The unipotent radical is connected, so it lies in the identity component.
-  have hle : HopfAlgebra.identityComponentHopfIdeal ≤ unipotentRadicalDefiningIdeal H := by
-    have := hU.connectedSpace
-    exact fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj _ x).mp <|
-      HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
-        (CommHopfAlgCat.mkQuotient H.obj _).hom (HopfIdeal.mem_toIdeal.mpr hx)
-  have hmap := (unipotentRadicalDefiningIdeal_eq_augmentation_iff _).mp h _
-    (HopfIdeal.IsUnipotentRadicalCandidate.of_isNormal_map_mkQuotient hle (hU.isNormal.map _)
-      hU.geometricallyConnected hU.smoothUnipotent)
-  rw [← HopfIdeal.comapOfSurjective_augmentation (CommHopfAlgCat.mkQuotient H.obj _).hom
-    (CommHopfAlgCat.mkQuotient_surjective _ _), ← hmap]
-  exact (HopfIdeal.comapOfSurjective_map_mkBialgHom hle).symm
-
 /-- Over a perfect field, the quotient `H ⧸ R_u(H)` of a reduced finite-type affine group by its
 unipotent radical has reductive identity component. The group `H` may be disconnected. -/
 theorem reductive_identityComponent_coinvariants_unipotentRadical
@@ -143,11 +118,9 @@ theorem reductive_identityComponent_iff_of_iso {k : Type u} [Field k]
       reductiveCommHopfAlgProperty k (identityComponent K) := by
   have h : (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := K)).comapOfSurjective
       (toBialgHom e.hom) (ConcreteCategory.bijective_of_isIso e.hom).2 =
-        HopfAlgebra.identityComponentHopfIdeal := by
-    ext x
-    rw [HopfIdeal.mem_comapOfSurjective]
-    exact HopfAlgebra.apply_mem_identityComponentHopfIdeal_iff
-      (.ofBijective (toBialgHom e.hom) (ConcreteCategory.bijective_of_isIso e.hom))
+        HopfAlgebra.identityComponentHopfIdeal :=
+    HopfAlgebra.comapOfSurjective_identityComponentHopfIdeal (H := H.obj) (K := K.obj)
+      ((finiteTypeCommHopfAlgProperty k).ι.mapIso e)
   rw [identityComponent, ← h]
   exact (reductiveCommHopfAlgProperty k).prop_iff_of_iso (quotientIsoOfIso e _)
 

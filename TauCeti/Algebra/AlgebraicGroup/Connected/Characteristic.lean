@@ -46,12 +46,13 @@ theorem apply_mem_identityComponentHopfIdeal_iff {H K : Type v} [CommRing H]
   ⟨fun h ↦ by simpa using apply_mem_identityComponentHopfIdeal e.symm.toBialgHom h,
     apply_mem_identityComponentHopfIdeal e.toBialgHom⟩
 
-variable {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
+variable {H K : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H] [Algebra.FiniteType k K]
 
-/-- Every automorphism of an affine group preserves its identity component. -/
+/-- The inverse image of the identity component under an isomorphism of affine groups is the identity
+component. In particular every automorphism of an affine group preserves its identity component. -/
 @[simp]
-theorem comapOfSurjective_identityComponentHopfIdeal (e : H ≅ H) :
-    (identityComponentHopfIdeal (k := k) (H := H)).comapOfSurjective e.hom.hom
+theorem comapOfSurjective_identityComponentHopfIdeal (e : H ≅ K) :
+    (identityComponentHopfIdeal (k := k) (H := K)).comapOfSurjective e.hom.hom
         (ConcreteCategory.bijective_of_isIso e.hom).2 =
       identityComponentHopfIdeal (k := k) (H := H) := by
   ext x

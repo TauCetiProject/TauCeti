@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
@@ -145,9 +146,8 @@ theorem modularCharacter_eq_conjModulus_of_kernelHopfIdeal_eq
   -- `B` is smooth, as an extension of the smooth group `Q` by the smooth group `N`.
   have hsm : Algebra.Smooth F (CommHopfAlgCat.quotient _ N) := by
     subst hJ
-    exact (smoothCommHopfAlgProperty_iff _).mp <| (smoothCommHopfAlgProperty F).prop_of_iso
-      ((CommHopfAlgCat.mkQuotient G.obj B).quotientIsoOfSurjective
-        (CommHopfAlgCat.mkQuotient_surjective _ _) N) ((smoothCommHopfAlgProperty_iff _).mpr ‹_›)
+    exact ((CommHopfAlgCat.mkQuotient G.obj B).smooth_quotient_comapOfSurjective_iff
+      (CommHopfAlgCat.mkQuotient_surjective _ _) N).mp ‹_›
   have := (FiniteTypeCommHopfAlgCat.smooth_identityComponent_iff Q).mp hQ.smooth
   have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B) :=
     CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal f
