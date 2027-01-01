@@ -33,6 +33,10 @@ private theorem mem_transversals (i : ℕ) (r : Equiv.Perm (Fin 3))
 private theorem generators : Subgroup.zpowers swap ≤ Subgroup.closure {g | g ∈ [swap]} :=
   Subgroup.zpowers_le.mpr (Subgroup.subset_closure (by simp))
 
+private theorem transversal_check :
+    transversalCheck (fun _ ↦ (0 : Fin 3)) transversals 1 = true := by
+  decide +kernel
+
 private theorem generator_check :
     [swap].all (sift (fun _ ↦ (0 : Fin 3)) transversals 0 1 1) = true := by
   decide +kernel
@@ -49,7 +53,7 @@ certified one-level sift accepts it. -/
 private theorem sift_iff (g : Equiv.Perm (Fin 3)) :
     sift (fun _ ↦ (0 : Fin 3)) transversals 0 1 1 g = true ↔ g ∈ Subgroup.zpowers swap :=
   Subgroup.sift_eq_true_iff_mem_of_siftCheck (fun i _ ↦ mem_transversals i)
-    (fun _ _ ↦ List.cons_ne_nil _ _) generators generator_check multiplication_check g
+    generators transversal_check generator_check multiplication_check g
 
 example : swap ∈ Subgroup.zpowers swap :=
   (sift_iff swap).mp (by decide +kernel)

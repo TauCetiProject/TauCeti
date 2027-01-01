@@ -13,12 +13,11 @@ public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 A successful sift already expresses an element as a product of transversal elements. A failed
 sift, however, proves nonmembership only when those transversals cover the basic orbits and the
 terminal stabilizer is trivial. This file proves both directions for the executable
-`TauCeti.sift`, first for complete transversals along a base and then for nonempty lists that pass
-the finite check `TauCeti.siftCheck`.
+`TauCeti.sift`, first for complete transversals along a base and then from the finite checks
+`TauCeti.transversalCheck` and `TauCeti.siftCheck`.
 
-With `TauCeti.transversalCheck` as well, the checks certify that the transversals are complete: the
-certified group order equals the product of the transversal lengths, so every basic-orbit lower
-bound must be an equality.
+The finite checks certify completeness, not just soundness: the certified group order equals the
+product of the transversal lengths, so every basic-orbit lower bound must be an equality.
 Neither finiteness of the ambient group nor faithfulness of its action is required.
 
 ## References
@@ -148,27 +147,28 @@ theorem ncard_orbit_stabilizerChain_eq_length_of_siftCheck {gens : List G}
   have hinj : Set.InjOn (· • b i) {r | r ∈ T i} := List.inj_on_of_nodup_map hnodup
   rw [hinj.ncard_image, List.ncard_ofPred_mem, (hnodup.of_map _).dedup]
 
-/-- **A sift decides membership, from successful sifts.** Let `T 0, …, T (k - 1)` be nonempty lists
-of elements of `H` that generate `H`. If for `i ≤ j < k` every product `s * r` with `s ∈ T j` and
-`r ∈ T i` sifts through `T i, …, T (k - 1)`, then an element sifts through `T 0, …, T (k - 1)`
-exactly when it belongs to `H`. The elements of `T i` need not fix the earlier points or have
-distinct images of `b i`. -/
-theorem sift_eq_true_iff_mem_of_sift (hT : ∀ i < k, ∀ r ∈ T i, r ∈ H) (hne : ∀ i < k, T i ≠ [])
+/-- The structured sifting hypotheses certify exact subgroup membership, without assuming
+completeness of the listed transversals or triviality of the terminal stabilizer in advance. -/
+theorem sift_eq_true_iff_mem_of_sift
+    (hT : ∀ i < k, ∀ r ∈ T i, r ∈ H.stabilizerChain b i)
+    (hne : ∀ i < k, T i ≠ []) (hnodup : ∀ i < k, ((T i).map (· • b i)).Nodup)
     (hH : H ≤ closure {r | ∃ i < k, r ∈ T i})
     (hsift : ∀ i < k, ∀ j < k, i ≤ j → ∀ s ∈ T j, ∀ r ∈ T i,
       TauCeti.sift b T i (k - i) 1 (s * r) = true) (g : G) :
     TauCeti.sift b T 0 k 1 g = true ↔ g ∈ H :=
-  ⟨mem_of_sift hT, fun hg ↦ sift_of_mem_closure_of_sift hne hsift (hH hg)⟩
+  sift_eq_true_iff_mem (stabilizerChain_eq_bot_of_sift hT hne hnodup hH hsift) hT
+    (fun _ hi ↦ (orbit_stabilizerChain_eq_image_of_sift hT hne hnodup hH hsift hi).subset) g
 
-/-- Finite sifting checks on nonempty lists certify both acceptance and rejection of membership
+/-- Finite transversal and sifting checks certify both acceptance and rejection of membership
 in the actual subgroup, not merely in a permutation image of it. -/
 theorem sift_eq_true_iff_mem_of_siftCheck {gens : List G}
-    (hT : ∀ i < k, ∀ r ∈ T i, r ∈ H) (hne : ∀ i < k, T i ≠ [])
-    (hH : H ≤ closure {g | g ∈ gens}) (hgens : gens.all (TauCeti.sift b T 0 k 1) = true)
+    (hT : ∀ i < k, ∀ r ∈ T i, r ∈ H)
+    (hH : H ≤ closure {g | g ∈ gens}) (htrans : TauCeti.transversalCheck b T k = true)
+    (hgens : gens.all (TauCeti.sift b T 0 k 1) = true)
     (hsift : ∀ i < k, TauCeti.siftCheck b T k i = true) (g : G) :
     TauCeti.sift b T 0 k 1 g = true ↔ g ∈ H :=
-  sift_eq_true_iff_mem_of_sift hT hne
-    (hH.trans (closure_le_closure_of_sift (List.all_eq_true.1 hgens)))
-    (fun i hi ↦ TauCeti.siftCheck_eq_true_iff.1 (hsift i hi)) g
+  sift_eq_true_iff_mem (stabilizerChain_eq_bot_of_siftCheck hH htrans hgens hsift)
+    (fun i hi r hr ↦ mem_stabilizerChain_of_transversalCheck (hT i hi r hr) htrans hi hr)
+    (fun _ hi ↦ (orbit_stabilizerChain_eq_image_of_siftCheck hT hH htrans hgens hsift hi).subset) g
 
 end Subgroup

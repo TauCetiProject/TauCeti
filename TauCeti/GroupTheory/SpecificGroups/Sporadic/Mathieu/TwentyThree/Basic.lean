@@ -580,7 +580,8 @@ private theorem siftCheck_eq_true :
 /-- **The points `0, 1, 2, 3, 4, 5` form a base of `M23`**: no element of `M23` other than `1`
 fixes all of them. -/
 theorem stabilizerChain_six_eq_bot : M23.stabilizerChain (Fin.ofNat 23) 6 = ⊥ :=
-  Subgroup.stabilizerChain_eq_bot_of_siftCheck le_closure_tables sift_tables siftCheck_eq_true
+  Subgroup.stabilizerChain_eq_bot_of_siftCheck le_closure_tables
+    transversalCheck_eq_true sift_tables siftCheck_eq_true
 
 /-- The model acts transitively on the `23` points. -/
 instance isPretransitive : MulAction.IsPretransitive M23 (Fin 23) := by
