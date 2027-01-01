@@ -50,17 +50,18 @@ example (F : Type*) [Field F] [NumberField F] (n : ℕ) [NeZero n]
     [MulAction (WithConv (coordinateHopfAlgebra F n →ₐ[F] F)) E] :
     Nat.card (ConnectedComponents
       (BalancedProduct (WithConv (coordinateHopfAlgebra F n →ₐ[F] F)) E
-        (FiniteAdelicPoints (𝓞 F) F (coordinateHopfAlgebra F n) ⧸ integralLevel (𝓞 F) F n))) =
+        (FiniteAdelicPoints (𝓞 F) F (coordinateHopfAlgebra F n) ⧸
+          integralLevelGeneralLinear (𝓞 F) F n))) =
       classNumber F := by
-  rw [Nat.card_congr (connectedComponentsEquivClassSet (isOpen_integralLevel _ _ n)),
+  rw [Nat.card_congr (connectedComponentsEquivClassSet (isOpen_integralLevelGeneralLinear _ _ n)),
     Nat.card_congr (classSetGeneralLinearEquiv (𝓞 F) F n), classNumber, Nat.card_eq_fintype_card]
 
 /-- **`GL₁`** over `ℚ`: the arithmetic group of the level `ℤ̂^×` is `{±1}`. -/
 example (γ : WithConv (coordinateHopfAlgebra ℚ 1 →ₐ[ℚ] ℚ)) :
-    γ ∈ levelArithmetic 1 (integralLevel ℤ ℚ 1) ↔
+    γ ∈ levelArithmetic 1 (integralLevelGeneralLinear ℤ ℚ 1) ↔
       GeneralLinear.pointsMulEquiv (R := ℚ) 1 γ = 1 ∨
         GeneralLinear.pointsMulEquiv (R := ℚ) 1 γ = -1 := by
-  rw [levelArithmetic_one, Subgroup.mem_comap, Subgroup.mem_comap, MonoidHom.coe_ofClass,
+  rw [levelArithmetic_one, Subgroup.mem_comap, mem_integralLevelGeneralLinear_iff,
     finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue]
   generalize GeneralLinear.pointsMulEquiv (R := ℚ) 1 γ = g
   refine (map_algebraMap_mem_range_integralGL_iff (R := ℤ)).trans ⟨?_, ?_⟩

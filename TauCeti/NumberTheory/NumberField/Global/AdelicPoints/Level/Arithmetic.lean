@@ -244,6 +244,7 @@ variable {E : Type*} [MulAction (WithConv (H →ₐ[K] K)) E]
 
 /-- Let `G(K)` act on `E`. The stabilizer of `(e, x U)` for the diagonal action of `G(K)` on
 `E × G(𝔸_{K,f})/U` consists of the elements of `Γ_{x,U}` that fix `e`. -/
+@[simp]
 theorem stabilizer_prodMk_mk (e : E) (x : FiniteAdelicPoints R K H)
     (U : Subgroup (FiniteAdelicPoints R K H)) :
     MulAction.stabilizer (WithConv (H →ₐ[K] K)) (e, (x : FiniteAdelicPoints R K H ⧸ U)) =

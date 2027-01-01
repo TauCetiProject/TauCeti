@@ -27,8 +27,6 @@ Both follow from strong approximation for `SLₙ`, through the statements for in
 ## Main declarations
 
 * `TauCeti.AdelicPoints.finite_classSet_generalLinear`: finiteness of the class set of `GLₙ`.
-* `TauCeti.AdelicPoints.integralLevel`: the level `GLₙ(Ô)`, which is open
-  (`TauCeti.AdelicPoints.isOpen_integralLevel`).
 * `TauCeti.AdelicPoints.classSetGeneralLinearEquiv`: the class set of `GLₙ` at the level `GLₙ(Ô)` is
   the class group of `R`.
 
@@ -72,31 +70,13 @@ theorem finite_classSet_generalLinear [Finite (ClassGroup R)]
 
 variable (R K n)
 
-/-- The level `GLₙ(Ô)`: the finite adelic points of `GLₙ` whose matrix is invertible over the
-everywhere-integral finite adeles. -/
-noncomputable abbrev integralLevel :
-    Subgroup (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :=
-  (integralGL K (Fin n) (R := R)).range.comap
-    (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n :
-      FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n) →* _)
-
-/-- The level `GLₙ(Ô)` is open. -/
-theorem isOpen_integralLevel :
-    IsOpen (integralLevel R K n :
-      Set (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))) := by
-  have h := (isOpenEmbedding_integralGL (R := R) K (Fin n)).isOpen_range.preimage
-    (GeneralLinear.pointsContinuousMulEquiv (k := K) (R := FiniteAdeleRing R K) n).continuous
-  convert h using 1
-  ext x
-  simp
-
 /-- **The class set of `GLₙ` at the level `GLₙ(Ô)` is the ideal class group**, for `n ≥ 1`: the
 class of a finite adelic point is sent to the ideal class of the determinant of its matrix. -/
 noncomputable def classSetGeneralLinearEquiv [NeZero n] :
-    ClassSet (integralLevel R K n) ≃ ClassGroup R :=
+    ClassSet (integralLevelGeneralLinear R K n) ≃ ClassGroup R :=
   (DoubleCoset.quotientCongr _ _ (GeneralLinear.pointsMulEquiv n)
     (map_pointsMulEquiv_range_finiteDiagonal R K n)
-    (Subgroup.map_comap_eq_self_of_surjective (GeneralLinear.pointsMulEquiv n).surjective _)).trans
+    (map_pointsMulEquiv_integralLevelGeneralLinear R K n)).trans
       (doubleCosetEquivClassGroup R K (Fin n))
 
 variable {R K n}
