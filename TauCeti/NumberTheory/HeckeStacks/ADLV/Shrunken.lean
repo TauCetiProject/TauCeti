@@ -78,8 +78,8 @@ vector of `y⁻¹` (`Equiv.Perm.descentVector`). The combinatorial part, with th
 
 ## Main results
 
-* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken`: the reduction from `x t_λ y` to
-  `c t_γ`, for all `b`.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty`: the reduction from
+  `x t_λ y` to `c t_γ`, for all `b`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken_of_isBasic`: nonemptiness for basic
   `b`, over a local ring with a surjective endomorphism.
 * `TauCeti.ADLV.eq_univ_of_affineDeligneLusztigPoints_nonempty_of_isBasic`: nonemptiness for basic
@@ -205,7 +205,7 @@ inversions of `y⁻¹`, and for all `i < j` with `x i < x j` the difference `λ 
 `TauCeti.GeneralLinear.shrunkenComparisonFinitePart x y λ` and let `γ` be the nonincreasing vector
 `TauCeti.GeneralLinear.shrunkenComparisonCocharacter x y λ`. For every `b`, if `X_{c t_γ}(b)` is
 nonempty, then so is `X_w(b)`. -/
-theorem affineDeligneLusztigPoints_nonempty_of_shrunken
+theorem affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty
     (hσ : I ≤ (I).map (GeneralLinearGroup.map σ)) (hπ : π ∈ maximalIdeal O)
     (hu : u = algebraMap O L π) (hσu : σ u = u) (hlam : Antitone lam)
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → lam i ≠ lam j)
@@ -279,7 +279,7 @@ theorem affineDeligneLusztigPoints_nonempty_of_shrunken_of_isBasic
   have hπ : π ∈ maximalIdeal O := (mem_maximalIdeal _).2 fun h ↦
     (WithZero.exp_lt_one_iff.2 (by simp)).ne
       (hvπ.symm.trans (Valuation.Integers.one_of_isUnit' h hvO))
-  refine affineDeligneLusztigPoints_nonempty_of_shrunken
+  refine affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty
     (map_map_algebraMap_iwahori_of_surjective hσ hφ).ge hπ hu (by rw [hu, hσ, hφπ]) hlam hy hx ?_
   exact (affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic hσ hφ hφπ hv
     hvO hvπ hper hu (antitone_shrunkenComparisonCocharacter x y lam)

@@ -26,8 +26,9 @@ The finite factors of `w = x t_λ y` and of `c t_γ` are `y x` and `c`, so the l
 He's difference of the virtual dimensions of `X_w(b)` and `X_{c t_γ}(b)`, in which the terms that
 depend on `b` cancel (`RootPairing.Base.virtualDimension_sub_virtualDimension`). The results below
 are stated with the lengths and not with `RootPairing.Base.virtualDimension`. For more general
-fields and the same `c` and `γ`, `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken` says
-that `X_w(b)` is nonempty if `X_{c t_γ}(b)` is nonempty.
+fields and the same `c` and `γ`,
+`TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty` says that `X_w(b)` is
+nonempty if `X_{c t_γ}(b)` is nonempty.
 
 ## The proof
 
