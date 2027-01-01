@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.SpecialFunctions.CantorFunction
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
+import TauCeti.Analysis.ConstantSpeed
 import TauCeti.Geometry.Euclidean.PlaneProjection.Dimension
 import TauCeti.Topology.MetricSpace.HausdorffDimension
 
