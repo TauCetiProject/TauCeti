@@ -54,6 +54,9 @@ infinitely many roots of unity.
 
 * `MvPowerSeries.logOf_plethysticDiscriminant`, `MvPowerSeries.logOf_plethysticRootUnit`: the
   logarithms of the discriminant and of the root units.
+* `MvPowerSeries.plethysticPotential_monomial`,
+  `MvPowerSeries.plethysticDiscriminantExponent_monomial`: the potential and the exponents of the
+  discriminant for a family with one member.
 * `MvPowerSeries.plethysticPotential_add`, `MvPowerSeries.plethysticDiscriminant_add`,
   `MvPowerSeries.plethysticRootUnit_add`: the invariants of a product of two series, whose
   plethystic coefficients are the sums of those of the factors.
@@ -130,6 +133,26 @@ theorem coeff_plethysticDiscriminantExponent (L : MvPowerSeries σ ℤ[T;T⁻¹]
   -- A power series is the function of its coefficients, and `compLeft` acts on the values.
   (rfl)
 
+omit [Algebra ℚ K] in
+/-- For a monomial `p t ^ k` the exponent series is the monomial `(p(1) - 2 p'(1)) t ^ k`. -/
+@[simp]
+theorem plethysticDiscriminantExponent_monomial (k : σ →₀ ℕ) (p : ℤ[T;T⁻¹]) :
+    plethysticDiscriminantExponent K (monomial k p) =
+      monomial k (LaurentPolynomial.eval₂ (Int.castRingHom K) 1 p -
+        2 * LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (derivative p)) := by
+  classical
+  ext n
+  rw [coeff_plethysticDiscriminantExponent, coeff_monomial, coeff_monomial]
+  split_ifs <;> simp
+
+omit [Algebra ℚ K] [Algebra ℚ K'] in
+/-- The exponents of the discriminant commute with homomorphisms of the coefficient ring. -/
+theorem map_plethysticDiscriminantExponent (φ : K →+* K') (L : MvPowerSeries σ ℤ[T;T⁻¹]) :
+    map φ (plethysticDiscriminantExponent K L) = plethysticDiscriminantExponent K' L := by
+  ext n
+  have hφ := RingHom.ext_int (φ.comp (Int.castRingHom K)) (Int.castRingHom K')
+  simp [LaurentPolynomial.hom_eval₂, hφ, map_ofNat φ 2]
+
 @[simp]
 theorem constantCoeff_plethysticPotential (L : MvPowerSeries σ ℤ[T;T⁻¹]) :
     constantCoeff (plethysticPotential K L) = 0 :=
@@ -149,6 +172,13 @@ theorem logOf_plethysticDiscriminant (L : MvPowerSeries σ ℤ[T;T⁻¹]) :
 @[simp]
 theorem plethysticPotential_zero : plethysticPotential K (0 : MvPowerSeries σ ℤ[T;T⁻¹]) = 0 := by
   rw [plethysticPotential, map_zero, map_zero]
+
+/-- For a monomial `p t ^ k` with `k ≠ 0` the potential is `p(1) Li₂(t ^ k)`. -/
+theorem plethysticPotential_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (p : ℤ[T;T⁻¹]) :
+    plethysticPotential K (monomial k p) =
+      C (LaurentPolynomial.eval₂ (Int.castRingHom K) 1 p) *
+        (TauCeti.rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
+  rw [plethysticPotential_def, map_monomial, polylogSum_monomial 2 hk]
 
 /-- The potential of a product of admissible series is the sum of the potentials. -/
 theorem plethysticPotential_add (L L' : MvPowerSeries σ ℤ[T;T⁻¹]) :
@@ -180,18 +210,14 @@ theorem map_plethysticDiscriminant (φ : K →+* K') (L : MvPowerSeries σ ℤ[T
     map φ (plethysticDiscriminant K L) = plethysticDiscriminant K' L := by
   refine (logOf_inj (by simp) (by simp)).1 ?_
   rw [← map_logOf φ (by simp), logOf_plethysticDiscriminant, map_polylogSum,
-    logOf_plethysticDiscriminant]
-  congr 1
-  ext n
-  have hφ := RingHom.ext_int (φ.comp (Int.castRingHom K)) (Int.castRingHom K')
-  simp [LaurentPolynomial.hom_eval₂, hφ, map_ofNat φ 2]
+    map_plethysticDiscriminantExponent, logOf_plethysticDiscriminant]
 
 /-- **The potential is equivalent to the values `L_n(1)`** for `n ≠ 0`. -/
 theorem plethysticPotential_eq_iff {L L' : MvPowerSeries σ ℤ[T;T⁻¹]} :
     plethysticPotential K L = plethysticPotential K L' ↔ ∀ n ≠ 0,
       LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (coeff n L) =
         LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (coeff n L') := by
-  simp only [plethysticPotential, polylogSum_inj, coeff_map]
+  simp only [plethysticPotential, polylogSum_eq_polylogSum_iff, coeff_map]
 
 /-- **The discriminant is equivalent to the values `L_n(1) - 2 L_n'(1)`** for `n ≠ 0`. -/
 theorem plethysticDiscriminant_eq_iff {L L' : MvPowerSeries σ ℤ[T;T⁻¹]} :
@@ -199,7 +225,7 @@ theorem plethysticDiscriminant_eq_iff {L L' : MvPowerSeries σ ℤ[T;T⁻¹]} :
       coeff n (plethysticDiscriminantExponent K L) =
         coeff n (plethysticDiscriminantExponent K L') := by
   rw [← logOf_inj (by simp) (by simp), logOf_plethysticDiscriminant, logOf_plethysticDiscriminant,
-    polylogSum_inj]
+    polylogSum_eq_polylogSum_iff]
 
 /-! ### The root units -/
 

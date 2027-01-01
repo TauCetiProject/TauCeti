@@ -29,7 +29,7 @@ singular and the constant term of the logarithm of an admissible power series at
 
 * `MvPowerSeries.coeff_polylogSum`, `MvPowerSeries.coeff_expand_polylogSum`: its coefficients, and
   those after the substitution `t i ↦ t i ^ m`.
-* `MvPowerSeries.polylogSum_inj`: the sum determines every `f_n` with `n ≠ 0`.
+* `MvPowerSeries.polylogSum_eq_polylogSum_iff`: the sum determines every `f_n` with `n ≠ 0`.
 * `MvPowerSeries.polylogSum_monomial`, `MvPowerSeries.polylogSum_one_monomial`: the values at a
   monomial `c t ^ k`, which are `c Li_s(t ^ k)`, and `-c log (1 - t ^ k)` for `s = 1`.
 -/
@@ -78,9 +78,9 @@ theorem map_polylogSum (φ : K →+* K') (s : ℤ) (f : MvPowerSeries σ K) :
   map_adamsSum (by simp) _ _
 
 /-- The sum `∑ (n ≠ 0), f_n Li_s(t ^ n)` determines the coefficients `f_n` with `n ≠ 0`. -/
-theorem polylogSum_inj {s : ℤ} {f g : MvPowerSeries σ K} :
+theorem polylogSum_eq_polylogSum_iff {s : ℤ} {f g : MvPowerSeries σ K} :
     polylogSum s f = polylogSum s g ↔ ∀ n ≠ 0, coeff n f = coeff n g :=
-  adamsSum_inj 1 (by simp [polylogWeight])
+  adamsSum_eq_adamsSum_iff 1 (by simp [polylogWeight])
 
 /-- The coefficients of `∑ f_n Li_s(t ^ (m n))`: only the terms with `m ∣ r` of the sum for
 `∑ f_n Li_s(t ^ n)` occur, multiplied by `m ^ s`. -/

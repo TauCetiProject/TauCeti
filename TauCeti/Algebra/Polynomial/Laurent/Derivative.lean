@@ -196,13 +196,14 @@ theorem _root_.Derivation.map_laurentPolynomial_eval₂ {S M : Type*} [CommRing 
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq => simp only [map_add, hp, hq, add_smul]
   | C_mul_T n a =>
-    have h := D.val_smul_logDeriv (u ^ n)
-    rw [ofMul_zpow, map_zsmul, D.logDeriv_apply] at h
-    rw [eval₂_C_mul_T, derivative_C_mul_T, eval₂_C_mul_T, D.leibniz, D.map_algebraMap, smul_zero,
-      add_zero, ← h, zpow_sub_one, Units.val_mul, map_mul, map_intCast (algebraMap R S) n,
-      ← Int.cast_smul_eq_zsmul S]
-    simp only [smul_smul]
-    ring_nf
+    have h : D ((u ^ n : Sˣ) : S) = ((n : S) * ((u ^ (n - 1) : Sˣ) : S)) • D (u : S) := by
+      have h := D.val_smul_logDeriv (u ^ n)
+      rw [ofMul_zpow, map_zsmul, D.logDeriv_apply, ← Int.cast_smul_eq_zsmul S] at h
+      rw [← h, zpow_sub_one, Units.val_mul]
+      module
+    simp only [eval₂_C_mul_T, derivative_C_mul_T, Derivation.leibniz, Derivation.map_algebraMap, h,
+      map_mul (algebraMap R S), map_intCast]
+    module
 
 end CommRing
 

@@ -50,26 +50,16 @@ example {σ K : Type*} [Field K] [Algebra ℚ K] {F : MvPowerSeries σ (RatFunc 
 
 variable {σ K : Type*} [CommRing K] [Algebra ℚ K] {k : σ →₀ ℕ}
 
-omit [Algebra ℚ K] in
-private theorem exponent_monomial (p : ℤ[T;T⁻¹]) :
-    plethysticDiscriminantExponent K (monomial k p) =
-      monomial k (LaurentPolynomial.eval₂ (Int.castRingHom K) 1 p -
-        2 * LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (LaurentPolynomial.derivative p)) := by
-  classical
-  ext n
-  rw [coeff_plethysticDiscriminantExponent, coeff_monomial, coeff_monomial]
-  split_ifs <;> simp
-
 /-- The potential of `(t ^ k; q)_∞` is `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
-  rw [plethysticPotential_def, map_monomial, map_one, polylogSum_monomial 2 hk, map_one, one_mul]
+  rw [plethysticPotential_monomial hk, map_one, map_one, one_mul]
 
 /-- The potential of `(q t ^ k; q)_∞` is also `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (T 1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
-  rw [plethysticPotential_def, map_monomial, LaurentPolynomial.eval₂_T, one_zpow, Units.val_one,
-    polylogSum_monomial 2 hk, map_one, one_mul]
+  rw [plethysticPotential_monomial hk, LaurentPolynomial.eval₂_T, one_zpow, Units.val_one, map_one,
+    one_mul]
 
 omit [Algebra ℚ K] in
 private theorem constantCoeff_one_sub_monomial (hk : k ≠ 0) :
@@ -82,7 +72,7 @@ theorem plethysticDiscriminant_monomial_one_mul (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (1 : ℤ[T;T⁻¹])) * (1 - monomial k 1) = 1 := by
   have h := constantCoeff_one_sub_monomial (K := K) hk
   refine (logOf_inj (by simp [h]) (by simp)).1 ?_
-  rw [logOf_mul (by simp) h, logOf_plethysticDiscriminant, exponent_monomial,
+  rw [logOf_mul (by simp) h, logOf_plethysticDiscriminant, plethysticDiscriminantExponent_monomial,
     LaurentPolynomial.derivative_one, map_one,
     map_zero, mul_zero, sub_zero, polylogSum_one_monomial hk, map_one, one_mul, neg_add_cancel,
     logOf_one]
@@ -92,8 +82,8 @@ theorem plethysticDiscriminant_monomial_T_one (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (T 1 : ℤ[T;T⁻¹])) = 1 - monomial k 1 := by
   have h := constantCoeff_one_sub_monomial (K := K) hk
   refine (logOf_inj (by simp) h).1 ?_
-  rw [logOf_plethysticDiscriminant, exponent_monomial, LaurentPolynomial.derivative_T,
-    polylogSum_one_monomial hk]
+  rw [logOf_plethysticDiscriminant, plethysticDiscriminantExponent_monomial,
+    LaurentPolynomial.derivative_T, polylogSum_one_monomial hk]
   have h2 : (1 : K) - 2 = -1 := by norm_num
   simp [h2]
 

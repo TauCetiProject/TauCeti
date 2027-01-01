@@ -48,8 +48,8 @@ only the ring endomorphisms `ψ_r` are given, and there can be infinitely many v
 ## Main results
 
 * `MvPowerSeries.adamsSum_adamsSum`: composition is Dirichlet convolution of the weights.
-* `MvPowerSeries.adamsSum_inj`: a weighted sum determines `f` up to the constant term, if the
-  weight of `1` is not zero.
+* `MvPowerSeries.adamsSum_eq_adamsSum_iff`: a weighted sum determines `f` up to the constant
+  term, if the weight of `1` is not zero.
 * `MvPowerSeries.plethysticLog_eq_iff`: the characterization by
   `log F = ∑ (r ≥ 1), ψ_r (Log F) / r`.
 * `MvPowerSeries.plethysticLog_mul`, `MvPowerSeries.plethysticLog_one_sub_monomial`: products, and
@@ -200,7 +200,8 @@ theorem adamsSum_one {f : MvPowerSeries σ R} (hf : constantCoeff f = 0) : adams
     simp
 
 /-- **Weighted sums are injective up to the constant term**, if the weight of `1` is not zero. -/
-theorem adamsSum_inj {w : ArithmeticFunction ℚ} (hw : w 1 ≠ 0) {f g : MvPowerSeries σ R} :
+theorem adamsSum_eq_adamsSum_iff {w : ArithmeticFunction ℚ} (hw : w 1 ≠ 0)
+    {f g : MvPowerSeries σ R} :
     adamsSum ψ w f = adamsSum ψ w g ↔ ∀ n ≠ 0, coeff n f = coeff n g := by
   classical
   -- The constant term does not contribute.

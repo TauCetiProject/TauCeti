@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.PowerSeries.Binomial
 public import TauCeti.RingTheory.QCalculus.Plethystic.Invariants
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Data.PNat.Basic
 import TauCeti.RingTheory.LaurentSeries.SimplePole
-import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
@@ -163,58 +163,6 @@ private theorem two_mul_coeff_one_termNum (hu : (u : K⟦X⟧) = PowerSeries.C (
     rw [termNum, h0, h, h]
     simp
 
-/-- Division by `r ((ζ + X) ^ r - 1)` for `ζ ^ r = 1`: the simple pole and the constant term. -/
-private theorem exists_eq_single_add_of_pow_eq_one {ζ : K} {r : ℕ} (hr : 0 < r) (hζ : ζ ^ r = 1)
-    {f : K⸨X⸩} {c : K⟦X⟧} {A E : K}
-    (h : ofPowerSeries ℤ K ((PowerSeries.C ζ + PowerSeries.X) ^ r - 1) * f =
-      ofPowerSeries ℤ K ((r : ℚ)⁻¹ • c))
-    (hA : PowerSeries.constantCoeff c = A)
-    (hE : 2 * (ζ * PowerSeries.coeff 1 c) = r * (A - E)) :
-    ∃ g : K⟦X⟧, f = single (-1) (ζ * (r : ℚ) ^ (-2 : ℤ) • A) + ofPowerSeries ℤ K g ∧
-      PowerSeries.constantCoeff g =
-        (1 / 2 : ℚ) • (r : ℚ) ^ (-2 : ℤ) • A - (1 / 2 : ℚ) • (r : ℚ) ^ (-1 : ℤ) • E := by
-  have hri : (r : K) * algebraMap ℚ K (r : ℚ)⁻¹ = 1 := by
-    rw [← map_natCast (algebraMap ℚ K), ← map_mul, mul_inv_cancel₀ (by exact_mod_cast hr.ne'),
-      map_one]
-  have hsq : (r : ℚ) ^ (-2 : ℤ) • A = (r : ℚ)⁻¹ • (r : ℚ)⁻¹ • A := by
-    rw [smul_smul, zpow_neg, zpow_ofNat, sq, mul_inv]
-  have h22 : (2 : K) * algebraMap ℚ K (1 / 2) = 1 := by
-    rw [← map_ofNat (algebraMap ℚ K) 2, ← map_mul]
-    norm_num
-  obtain ⟨g, rfl⟩ := LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq
-    (isUnit_natCast_of_ne_zero ℚ hr.ne') hζ h (r := ζ * (r : ℚ) ^ (-2 : ℤ) • A) (by
-      rw [map_rat_smul PowerSeries.constantCoeff, hA, hsq]
-      simp only [Algebra.smul_def]
-      linear_combination ζ * algebraMap ℚ K (r : ℚ)⁻¹ * A * hri)
-  refine ⟨g, rfl, ?_⟩
-  have h2 := LaurentSeries.two_mul_natCast_mul_constantCoeff_eq hζ h
-  rw [map_rat_smul PowerSeries.constantCoeff, map_rat_smul (PowerSeries.coeff 1), hA] at h2
-  rw [hsq, zpow_neg_one]
-  simp only [Algebra.smul_def] at h2 ⊢
-  set i := algebraMap ℚ K (r : ℚ)⁻¹
-  set j := algebraMap ℚ K (1 / 2)
-  linear_combination j * i * h2 + j * i ^ 2 * hE -
-    PowerSeries.constantCoeff g * (r * i * h22 + hri) - j * i * E * hri
-
-/-- Division by `r ((ζ + X) ^ r - 1)` for a root `ζ` of `Φ_m` with `m ∤ r`: there is no pole. -/
-private theorem exists_eq_ofPowerSeries_of_not_dvd {ζ : K} {m r : ℕ} (hm : m ≠ 0)
-    (hζ : (Polynomial.cyclotomic m K).IsRoot ζ) (hmr : ¬ m ∣ r) {f : K⸨X⸩} {c : K⟦X⟧}
-    (h : ofPowerSeries ℤ K ((PowerSeries.C ζ + PowerSeries.X) ^ r - 1) * f =
-      ofPowerSeries ℤ K ((r : ℚ)⁻¹ • c)) :
-    ∃ g : K⟦X⟧, f = ofPowerSeries ℤ K g ∧ PowerSeries.constantCoeff g =
-      -((r : ℚ)⁻¹ • (Ring.inverse (1 - ζ ^ r) * PowerSeries.constantCoeff c)) := by
-  obtain ⟨w, hw⟩ := PowerSeries.isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic
-    (isUnit_natCast_of_ne_zero ℚ hm) hζ hmr
-  have hw0 : 1 - ζ ^ r =
-      ((-Units.map ((PowerSeries.constantCoeff : K⟦X⟧ →+* K) : K⟦X⟧ →* K) w : Kˣ) : K) := by
-    simp [hw]
-  have hinv : PowerSeries.constantCoeff (↑w⁻¹ : K⟦X⟧) = -Ring.inverse (1 - ζ ^ r) := by
-    rw [hw0, Ring.inverse_unit, inv_neg, Units.val_neg, neg_neg, ← map_inv, Units.coe_map,
-      MonoidHom.coe_ofClass]
-  refine ⟨↑w⁻¹ * ((r : ℚ)⁻¹ • c), ?_, ?_⟩
-  · rw [map_mul, ← h, ← hw, ← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
-  · rw [map_mul, map_rat_smul PowerSeries.constantCoeff, hinv, neg_mul, mul_smul_comm]
-
 /-- **The terms of the logarithm at a root of unity.** The term for `r` has a simple pole if
 `m ∣ r`, and no pole otherwise. -/
 private theorem exists_map_term_eq {m : ℕ} (hm : m ≠ 0)
@@ -256,11 +204,31 @@ private theorem exists_map_term_eq {m : ℕ} (hm : m ≠ 0)
       rw [Units.val_pow_eq_pow_val, pow_mul, Polynomial.pow_eq_one_of_isRoot_cyclotomic hζ, one_pow,
         Units.val_one]
     simp only [ite_eq_left hmr, ite_eq_right (not_not.2 hmr), sub_zero]
-    exact exists_eq_single_add_of_pow_eq_one hr (by rw [← Units.val_pow_eq_pow_val, hζr,
-      Units.val_one]) h (by rw [hc, hζr]) (two_mul_coeff_one_termNum hu n hr hζr)
+    have hr' : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hr.ne'
+    have h1 := two_mul_coeff_one_termNum (L := L) hu n hr hζr
+    rw [hζr] at hc
+    obtain ⟨g, hg, hg0⟩ := LaurentSeries.exists_eq_single_add_and_constantCoeff_eq hr.ne'
+      (by rw [← Units.val_pow_eq_pow_val, hζr, Units.val_one]) h
+    rw [map_rat_smul PowerSeries.constantCoeff, hc] at hg hg0
+    have h2 : (ζ : K) * PowerSeries.coeff 1 (termNum L u n r) = (r / 2 : ℚ) •
+        (coeff n (adamsExpand 1 r.toPNat'
+          (map (LaurentPolynomial.eval₂ (Int.castRingHom K) 1) L)) -
+        coeff n (adamsExpand 1 r.toPNat' (plethysticDiscriminantExponent K L))) := by
+      rw [div_eq_inv_mul, mul_smul, eq_inv_smul_iff₀ two_ne_zero]
+      simpa [Algebra.smul_def, map_ofNat (algebraMap ℚ K) 2] using h1
+    refine ⟨g, ?_, ?_⟩
+    · rw [hg, mul_smul_comm, mul_smul_comm, smul_smul, zpow_neg, zpow_ofNat, sq, mul_inv]
+    · rw [hg0, map_rat_smul (PowerSeries.coeff 1), mul_smul_comm, h2, zpow_neg, zpow_ofNat,
+        zpow_neg_one]
+      match_scalars <;> field_simp
+      ring
   · simp only [ite_eq_right hmr, ite_eq_left hmr, mul_zero, map_zero, zero_add, smul_zero, sub_zero,
       zero_sub, ← hc]
-    exact exists_eq_ofPowerSeries_of_not_dvd hm hζ hmr h
+    obtain ⟨g, hg, hg0⟩ := LaurentSeries.exists_eq_ofPowerSeries_of_isRoot_cyclotomic
+      (isUnit_natCast_of_ne_zero ℚ hm) hζ hmr h
+    refine ⟨g, hg, ?_⟩
+    rw [hg0, map_rat_smul PowerSeries.constantCoeff, mul_smul_comm, ← neg_sub, ringInverse_neg,
+      neg_mul, smul_neg]
 
 end Terms
 
@@ -322,82 +290,6 @@ theorem exists_map_logOf_eq (hF : constantCoeff F = 1)
     rw [h]
     module
 
-/-- The inverse of `h = log (1 + X / ζ)` is `ζ / X + 1 / 2 + O(X)`. -/
-private theorem exists_inverse_log_eq (ζ : Kˣ) :
-    ∃ e : K⟦X⟧, Ring.inverse (ofPowerSeries ℤ K
-        (PowerSeries.rescale ((ζ⁻¹ : Kˣ) : K) (PowerSeries.log K))) =
-      single (-1) (ζ : K) + ofPowerSeries ℤ K e ∧
-      PowerSeries.constantCoeff e = algebraMap ℚ K (1 / 2) := by
-  set h := PowerSeries.rescale ((ζ⁻¹ : Kˣ) : K) (PowerSeries.log K)
-  set v : K⟦X⟧ := PowerSeries.mk fun n ↦ PowerSeries.coeff (n + 1) h
-  have hv0 : PowerSeries.constantCoeff v = ((ζ⁻¹ : Kˣ) : K) := by
-    simp [v, h, PowerSeries.coeff_rescale, PowerSeries.coeff_log,
-      ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  have hv1 : PowerSeries.coeff 1 v = -(((ζ⁻¹ : Kˣ) : K) ^ 2 * algebraMap ℚ K (1 / 2)) := by
-    rw [PowerSeries.coeff_mk, PowerSeries.coeff_rescale, PowerSeries.coeff_log,
-      ite_eq_right (by decide), ← mul_neg, ← map_neg]
-    norm_num
-  have hX : h = PowerSeries.X * v := by
-    have h0 : PowerSeries.constantCoeff h = 0 := by
-      simp [h, PowerSeries.coeff_rescale, ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    rw [← PowerSeries.sub_const_eq_X_mul_shift, h0, map_zero, sub_zero]
-  have hv : IsUnit v := PowerSeries.isUnit_iff_constantCoeff.2 (by simp [hv0])
-  have hh : IsUnit (ofPowerSeries ℤ K h) := by
-    rw [hX, map_mul, HahnSeries.ofPowerSeries_X, ← LaurentSeries.val_unitX]
-    exact (Units.isUnit _).mul (hv.map _)
-  have hinv : ofPowerSeries ℤ K (PowerSeries.X * v) * Ring.inverse (ofPowerSeries ℤ K h) =
-      ofPowerSeries ℤ K 1 := by
-    rw [← hX, Ring.mul_inverse_cancel _ hh, map_one]
-  obtain ⟨e, he⟩ := LaurentSeries.exists_eq_single_add_of_X_mul_mul_eq hv hinv (r := (ζ : K))
-    (by simp [hv0])
-  refine ⟨e, he, ?_⟩
-  rw [he] at hinv
-  have h1 := (LaurentSeries.constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq hinv).2
-  rw [hv0, hv1, PowerSeries.coeff_one, ite_eq_right one_ne_zero] at h1
-  have h2 : (ζ : K) * ((ζ⁻¹ : Kˣ) : K) = 1 := ζ.mul_inv
-  linear_combination -(ζ : K) * h1 + (algebraMap ℚ K (1 / 2) * (ζ * ((ζ⁻¹ : Kˣ) : K) + 1) -
-    PowerSeries.constantCoeff e) * h2
-
-omit [Algebra ℚ K] in
-/-- The exponential commutes with coefficient homomorphisms. -/
-private theorem map_subst_exp {A B : Type*} [CommRing A] [Algebra ℚ A] [CommRing B] [Algebra ℚ B]
-    (f : A →+* B) {g : MvPowerSeries σ A} (hg : constantCoeff g = 0) :
-    map f ((PowerSeries.exp A).subst g) = (PowerSeries.exp B).subst (map f g) := by
-  rw [PowerSeries.map_subst (.of_constantCoeff_zero hg), PowerSeries.map_exp]
-
-/-- The exponential of a power series over `K⟦X⟧`, split into its value at `X = 0` and a factor in
-`1 + X K⟦X⟧⟦t⟧`. -/
-private theorem exists_subst_exp_eq_mul {G : MvPowerSeries σ K⟦X⟧} (hG : constantCoeff G = 0) :
-    ∃ W : MvPowerSeries σ K⟦X⟧, constantCoeff W = 0 ∧ (PowerSeries.exp K⟦X⟧).subst G =
-      map PowerSeries.C ((PowerSeries.exp K).subst (map PowerSeries.constantCoeff G)) *
-        (1 + C PowerSeries.X * W) := by
-  have hcancel {f W : MvPowerSeries σ K⟦X⟧} (h : f = C PowerSeries.X * W)
-      (hf : constantCoeff f = 0) : constantCoeff W = 0 := by
-    rw [h, map_mul, constantCoeff_C] at hf
-    exact PowerSeries.X_mul_cancel (hf.trans (mul_zero _).symm)
-  have hB : constantCoeff (map (PowerSeries.C (R := K)) (map PowerSeries.constantCoeff G)) = 0 := by
-    simp [hG]
-  obtain ⟨Y, hY⟩ := C_X_dvd_iff.2 (show map PowerSeries.constantCoeff
-    (G - map PowerSeries.C (map PowerSeries.constantCoeff G)) = 0 by ext; simp)
-  have hY0 : constantCoeff (C PowerSeries.X * Y) = 0 := by rw [← hY, map_sub, hG, hB, sub_zero]
-  have hE0 : constantCoeff ((PowerSeries.exp K⟦X⟧).subst (C PowerSeries.X * Y)) = 1 :=
-    (PowerSeries.constantCoeff_subst_of_constantCoeff_zero hY0 _).trans (by simp)
-  obtain ⟨W, hW⟩ := C_X_dvd_iff.2 (show map PowerSeries.constantCoeff
-    ((PowerSeries.exp K⟦X⟧).subst (C PowerSeries.X * Y) - 1) = 0 by
-      rw [map_sub, map_subst_exp _ hY0, map_mul, map_C, PowerSeries.constantCoeff_X, map_zero,
-        zero_mul, map_one, PowerSeries.subst_zero_eq_C_constantCoeff]
-      simp)
-  refine ⟨W, hcancel hW (by rw [map_sub, hE0, map_one, sub_self]), ?_⟩
-  rw [← hW, add_sub_cancel, map_subst_exp _ (by simp [hG]), ← PowerSeries.subst_exp_add
-    (.of_constantCoeff_zero hB) (.of_constantCoeff_zero hY0), ← hY, add_sub_cancel]
-
-/-- The exponential of `r log f` is the binomial power `f ^ r`. -/
-private theorem subst_exp_smul_logOf {f : MvPowerSeries σ K} (hf : constantCoeff f = 1) (r : ℚ) :
-    (PowerSeries.exp K).subst (r • logOf f) = (PowerSeries.binomialSeries K r).subst (f - 1) := by
-  have h : PowerSeries.HasSubst (f - 1) := .of_constantCoeff_zero (by simp [hf])
-  rw [logOf_def, ← PowerSeries.subst_smul h, ← PowerSeries.subst_comp_subst_apply
-    (PowerSeries.HasSubst.log.smul' r) h, PowerSeries.subst_exp_smul_log]
-
 /-- **The expansion of an admissible power series at a root of unity.** At `q = ζ + X`, where `ζ` is
 a root of `Φ_m`, the series `F` is
 `exp (V(t ^ m) / (m ^ 2 h)) δ(t ^ m) ^ (-1 / 2) U_m(t) (1 + X W)` with `h = log (1 + X / ζ)`. The
@@ -419,7 +311,7 @@ theorem exists_map_eq_subst_exp_mul (hF : constantCoeff F = 1)
               (expand m hm (plethysticDiscriminant K L) - 1) * plethysticRootUnit L hm ζ) *
           map (ofPowerSeries ℤ K) (1 + C PowerSeries.X * W) := by
   obtain ⟨G, hG, hG0⟩ := exists_map_logOf_eq hF hq hL hm hζ hφ
-  obtain ⟨e, he, he0⟩ := exists_inverse_log_eq ζ
+  obtain ⟨e, he, he0⟩ := LaurentSeries.exists_inverse_rescale_log_eq ζ
   set V := ((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)
   have hV : constantCoeff V = 0 := by simp [V]
   have hC (g : MvPowerSeries σ K) :
@@ -448,15 +340,16 @@ theorem exists_map_eq_subst_exp_mul (hF : constantCoeff F = 1)
       simp
     rw [map_sub, hG0, map_mul, map_C, he0, hCV, hhalf, logOf_expand m hm (by simp)]
     module
-  obtain ⟨W, hW, hexp⟩ := exists_subst_exp_eq_mul hG'
+  obtain ⟨W, hW, hexp⟩ := exists_subst_exp_eq_map_C_mul hG'
   refine ⟨W, hW, ?_⟩
   rw [← subst_exp_smul_logOf (by simp), ← subst_exp_logOf (constantCoeff_plethysticRootUnit L hm ζ),
     ← PowerSeries.subst_exp_add (.of_constantCoeff_zero (by simp))
       (.of_constantCoeff_zero (by simp)),
-    ← hval, hC (PowerSeries.subst _ _), mul_assoc, ← map_mul, ← hexp, map_subst_exp _ hG',
+    ← hval, hC (PowerSeries.subst _ _), mul_assoc, ← map_mul, ← hexp,
+    map_subst_exp _ (.of_constantCoeff_zero hG'),
     ← PowerSeries.subst_exp_add (.of_constantCoeff_zero (by simp [hV]))
       (.of_constantCoeff_zero (by rw [constantCoeff_map, hG', map_zero])), ← hlog,
-    ← map_subst_exp _ (constantCoeff_logOf hF), subst_exp_logOf hF]
+    ← map_subst_exp _ (.of_constantCoeff_zero (constantCoeff_logOf hF)), subst_exp_logOf hF]
 
 end Expansion
 
