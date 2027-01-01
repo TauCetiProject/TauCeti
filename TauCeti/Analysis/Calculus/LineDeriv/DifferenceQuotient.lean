@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.MeanValue
 public import TauCeti.Analysis.Normed.Module.Basic
 public import TauCeti.Topology.MetricSpace.Holder
@@ -28,7 +27,7 @@ derivative continuity and the mean value inequality.
 ## Main declarations
 
 * `TauCeti.norm_differenceQuotient_le`: a uniform derivative bound controls the quotient.
-* `LipschitzWith.norm_differenceQuotient_le`: a Lipschitz constant controls the quotient.
+* `LipschitzOnWith.norm_differenceQuotient_le`: a Lipschitz constant controls the quotient.
 * `TauCeti.holderOnWith_differenceQuotient`: the derivative Hölder bound passes to the quotient.
 * `TauCeti.iteratedFDeriv_differenceQuotient`: finite derivatives commute with the quotient.
 * `TauCeti.tendstoLocallyUniformlyOn_differenceQuotient`: locally uniform convergence for C¹ maps.
@@ -143,33 +142,23 @@ theorem iteratedFDeriv_differenceQuotient {f : E → F} {e x : E} {t : 𝕜} (m 
   rw [iteratedFDeriv_const_smul_apply' (htrans.sub hf),
     fun_iteratedFDeriv_sub_apply htrans hf, iteratedFDeriv_comp_add_right]
 
-/-- Difference quotients along a line of a Lipschitz map are uniformly bounded. -/
-theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
-    (hu : LipschitzWith C u) (t : 𝕜) (x v : E) :
-    ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ := by
+/-- A Lipschitz bound controls a difference quotient when both endpoints lie in the domain. -/
+theorem _root_.LipschitzOnWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
+    {s : Set E} (hu : LipschitzOnWith C u s) {t : 𝕜} {x v : E}
+    (hx : x ∈ s) (hshift : x + t • v ∈ s) : ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ := by
   rcases eq_or_ne t 0 with rfl | ht
   · rw [differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
     positivity
-  have h := hu.norm_sub_le (x + t • v) x
+  have h := hu.norm_sub_le hshift hx
   rw [add_sub_cancel_left] at h
   rw [differenceQuotient_apply]
   exact norm_inv_smul_le_of_le_mul_norm_smul ht h
 
-/-- A difference of a function under a translation by `t • v` with `‖t‖ ≤ 1` vanishes outside
-the closed `‖v‖`-thickening of its support. -/
-theorem apply_add_smul_sub_apply_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
-    {f : E → M} {t : 𝕜} (ht : ‖t‖ ≤ 1) {x v : E}
-    (hx : x ∉ cthickening ‖v‖ (tsupport f)) : f (x + t • v) - f x = 0 := by
-  have h1 : f x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
-  have h2 : f (x + t • v) = 0 := by
-    apply image_eq_zero_of_notMem_tsupport
-    intro h
-    apply hx
-    refine mem_cthickening_of_dist_le x (x + t • v) ‖v‖ _ h ?_
-    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
-    exact mul_le_of_le_one_left (norm_nonneg v) ht
-  rw [h1, h2, sub_self]
+/-- Difference quotients along a line of a Lipschitz map are uniformly bounded. -/
+theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
+    (hu : LipschitzWith C u) (t : 𝕜) (x v : E) :
+    ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ :=
+  hu.lipschitzOnWith.norm_differenceQuotient_le (t := t) (v := v) (mem_univ x) (mem_univ _)
 
 end General
 
@@ -182,14 +171,13 @@ theorem norm_differenceQuotient_le {U : Set E} (hconv : Convex ℝ U)
     (hDf : ∀ z ∈ U, ‖fderiv ℝ f z‖ ≤ M) {e x : E} {t : ℝ}
     (hx : x ∈ U) (hshift : x + t • e ∈ U) :
     ‖differenceQuotient f e t x‖ ≤ M * ‖e‖ := by
-  by_cases ht : t = 0
-  · have hM : 0 ≤ M := (norm_nonneg _).trans (hDf x hx)
-    simp only [ht, differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
-    exact mul_nonneg hM (norm_nonneg _)
-  · have hbound := hconv.norm_image_sub_le_of_norm_fderiv_le hf hDf hx hshift
-    rw [add_sub_cancel_left] at hbound
-    rw [differenceQuotient_apply]
-    exact norm_inv_smul_le_of_le_mul_norm_smul ht hbound
+  let K := M.toNNReal
+  have hK : (K : ℝ) = M :=
+    Real.coe_toNNReal M ((norm_nonneg _).trans (hDf x hx))
+  have hDfK (z : E) (hz : z ∈ U) : ‖fderiv ℝ f z‖₊ ≤ K := by
+    exact_mod_cast (show ‖fderiv ℝ f z‖ ≤ (K : ℝ) by simpa only [hK] using hDf z hz)
+  have hLip := hconv.lipschitzOnWith_of_nnNorm_fderiv_le hf hDfK
+  simpa only [hK] using hLip.norm_differenceQuotient_le (t := t) hx hshift
 
 /-- Hölder continuity of the derivative passes uniformly to directional difference quotients. -/
 theorem holderOnWith_differenceQuotient {U S : Set E}

@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Integrals of derivatives of Lipschitz functions applied to vector fields
@@ -89,37 +90,38 @@ open Metric
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u η : E → ℝ} {C D : ℝ≥0}
 
 /-- The product of the directional derivatives of two Lipschitz functions, one of them compactly
-supported, is integrable. -/
+supported, is integrable for a measure finite on compact sets. -/
 theorem integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport [MeasurableSpace E]
     [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
-    (hηL : LipschitzWith D η) (hηc : HasCompactSupport η) (huL : LipschitzWith C u) (v : E) :
-    Integrable (fun x ↦ fderiv ℝ η x v * fderiv ℝ u x v) μ := by
-  have hmeas (f : E → ℝ) : Measurable (fun x ↦ fderiv ℝ f x v) :=
-    (continuous_id.clm_apply continuous_const).measurable.comp (measurable_fderiv ℝ f)
-  have hbound {L : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith L f) (x : E) :
-      ‖fderiv ℝ f x v‖ ≤ L * ‖v‖ :=
+    (hηL : LipschitzWith D η) (hηc : HasCompactSupport η) (huL : LipschitzWith C u) (v w : E) :
+    Integrable (fun x ↦ fderiv ℝ η x v * fderiv ℝ u x w) μ := by
+  have hbound {L : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith L f) (x d : E) :
+      ‖fderiv ℝ f x d‖ ≤ L * ‖d‖ :=
     (fderiv ℝ f x).le_of_opNorm_le (norm_fderiv_le_of_lipschitz ℝ hf) _
   apply memLp_one_iff_integrable.mp
   refine (hηc.fderiv_apply (𝕜 := ℝ) v).mul_right.memLp_of_bound
-    ((hmeas η).mul (hmeas u)).aestronglyMeasurable ((D * ‖v‖) * (C * ‖v‖)) ?_
+    ((measurable_fderiv_apply_const (𝕜 := ℝ) (f := η) v).mul
+      (measurable_fderiv_apply_const (𝕜 := ℝ) (f := u) w)).aestronglyMeasurable
+    ((D * ‖v‖) * (C * ‖w‖)) ?_
   refine Eventually.of_forall fun x ↦ ?_
   rw [Pi.mul_apply, norm_mul]
-  exact mul_le_mul (hbound hηL x) (hbound huL x) (norm_nonneg _) (by positivity)
+  exact mul_le_mul (hbound hηL x v) (hbound huL x w) (norm_nonneg _) (by positivity)
 
 /-- Products of difference quotients of two Lipschitz functions, one of them compactly
-supported, converge under the integral to the integral of the product of the directional
-derivatives. -/
+supported, converge under the integral as the step tends to zero through nonzero values
+in finite dimensions with additive Haar measure. The limit is the integral of the product
+of the directional derivatives. -/
 theorem tendsto_integral_differenceQuotient_mul_differenceQuotient [FiniteDimensional ℝ E]
     [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] (hηL : LipschitzWith D η)
-    (hηc : HasCompactSupport η) (huL : LipschitzWith C u) (v : E) :
+    (hηc : HasCompactSupport η) (huL : LipschitzWith C u) (v w : E) :
     Tendsto (fun t : ℝ ↦ ∫ x, TauCeti.differenceQuotient η v t x *
-        TauCeti.differenceQuotient u v t x ∂μ) (𝓝[≠] 0)
-      (𝓝 (∫ x, fderiv ℝ η x v * fderiv ℝ u x v ∂μ)) := by
+        TauCeti.differenceQuotient u w t x ∂μ) (𝓝[≠] 0)
+      (𝓝 (∫ x, fderiv ℝ η x v * fderiv ℝ u x w ∂μ)) := by
   let K := cthickening ‖v‖ (tsupport η)
   have hK : IsCompact K := IsCompact.cthickening hηc
   apply tendsto_integral_filter_of_dominated_convergence
-    (K.indicator fun _ ↦ (D * ‖v‖) * (C * ‖v‖))
+    (K.indicator fun _ ↦ (D * ‖v‖) * (C * ‖w‖))
   · refine Eventually.of_forall fun t ↦ ?_
     have hη := hηL.continuous
     have hu := huL.continuous
@@ -133,16 +135,19 @@ theorem tendsto_integral_differenceQuotient_mul_differenceQuotient [FiniteDimens
     by_cases hx : x ∈ K
     · rw [indicator_of_mem hx, norm_mul]
       exact mul_le_mul (hηL.norm_differenceQuotient_le t x v)
-        (huL.norm_differenceQuotient_le t x v) (norm_nonneg _) (by positivity)
-    · rw [TauCeti.differenceQuotient_apply,
-        TauCeti.apply_add_smul_sub_apply_eq_zero_of_notMem_cthickening ht' hx, smul_zero, zero_mul,
-        norm_zero, indicator_of_notMem hx]
+        (huL.norm_differenceQuotient_le t x w) (norm_nonneg _) (by positivity)
+    · have hdist : dist x (x + t • v) ≤ ‖v‖ := by
+        rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
+        exact mul_le_of_le_one_left (norm_nonneg v) ht'
+      rw [TauCeti.differenceQuotient_apply,
+        TauCeti.sub_apply_eq_zero_of_notMem_cthickening hdist hx,
+        smul_zero, zero_mul, norm_zero, indicator_of_notMem hx]
   · rw [integrable_indicator_iff hK.measurableSet]
     exact ContinuousOn.integrableOn_compact hK continuousOn_const
   · filter_upwards [hηL.ae_differentiableAt (μ := μ), huL.ae_differentiableAt (μ := μ)] with
       x hxη hxu
     simp_rw [TauCeti.differenceQuotient_apply, smul_eq_mul]
     exact ((hxη.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero).mul
-      ((hxu.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero)
+      ((hxu.hasFDerivAt.hasLineDerivAt w).tendsto_slope_zero)
 
 end LipschitzWith
