@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 public import Mathlib.Algebra.Category.Grp.Limits
+import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+import Mathlib.Algebra.Ring.Shrink
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.Algebra.Module.Shrink
 public import Mathlib.CategoryTheory.Limits.Yoneda
@@ -33,6 +36,8 @@ The forgetful functor from abelian groups to sets reflects limits, so the forget
 (`ModuleCat.preservesLimitsOfSize_forget₂_addCommGrpCat`), and a sheaf of `R`-modules on a large
 site has an underlying sheaf of abelian groups. Mathlib's
 `ModuleCat.forget₂AddCommGroup_preservesLimitsOfSize` has the same bound on the index category.
+The same functor is also a left adjoint (`ModuleCat.isLeftAdjoint_forget₂_addCommGrpCat`): its right
+adjoint sends an abelian group `M` to the additive maps from `R` to `M`.
 
 Evaluation at the shrunk unit is also an additive natural isomorphism
 (`TauCeti.moduleCatPreadditiveCoyonedaShrinkRingIso`). When the universes agree, it gives
@@ -99,6 +104,20 @@ instance preservesLimitsOfSize_forget₂_addCommGrpCat :
     rw [HasForget₂.forget_comp]
     infer_instance
   preservesLimits_of_reflects_of_preserves _ (forget AddCommGrpCat.{v})
+
+/-- The forgetful functor from modules over a small ring to abelian groups is a left adjoint. It is
+restriction of scalars along `ℤ →+* R`, whose right adjoint is coextension of scalars. -/
+instance isLeftAdjoint_forget₂_addCommGrpCat :
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).IsLeftAdjoint :=
+  let e : Shrink.{v} R ≃+* R := Shrink.ringEquiv R
+  have : (restrictScalars.{v} e.toRingHom).IsLeftAdjoint :=
+    (restrictScalarsEquivalenceOfRingEquiv.{v} e).toAdjunction.isLeftAdjoint
+  have : (restrictScalars.{v} (Int.castRingHom (Shrink.{v} R))).IsLeftAdjoint :=
+    (restrictCoextendScalarsAdj.{v} (Int.castRingHom (Shrink.{v} R))).isLeftAdjoint
+  -- Restriction of scalars does not change the underlying abelian group.
+  Functor.isLeftAdjoint_of_iso (F := restrictScalars.{v} e.toRingHom ⋙
+    restrictScalars.{v} (Int.castRingHom (Shrink.{v} R)) ⋙
+      forget₂ (ModuleCat.{v} ℤ) AddCommGrpCat.{v}) (Iso.refl _)
 
 end ModuleCat
 

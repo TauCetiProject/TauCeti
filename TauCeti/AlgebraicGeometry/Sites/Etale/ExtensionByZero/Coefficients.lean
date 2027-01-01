@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.SheafCompose
+public import TauCeti.CategoryTheory.Sites.PullbackSheafCompose
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.CategoryTheory.Sites.PreservesTerminal
 
@@ -22,20 +23,27 @@ natural map
 
   `j_! (R F) ⟶ R (j_! F)`.
 
-It is an isomorphism if `j` is an étale monomorphism, for instance an open immersion, `R` preserves
-filtered colimits, and isomorphisms of étale sheaves with values in `B` can be tested on stalks. For
-the last condition we assume that `B` is a concrete category whose forgetful functor reflects
-isomorphisms, preserves filtered colimits and sends étale sheaves to sheaves of sets, as for abelian
-groups or modules; `A` and `B` also have zero morphisms, products and colimits. Indeed, the map is
-an isomorphism after applying `j^*`, and the stalks of both sides vanish off the image of `j`. Here
-`R 0 = 0`, because the value of a sheaf on the empty scheme is zero. In particular, extension by
-zero of a sheaf of `Λ`-modules agrees with extension by zero of the underlying sheaf of abelian
-groups.
+It is the comparison of `R` with the sheaf pullback along `j.smallEtaleMap`, so it is an isomorphism
+if `R` is a left adjoint and `j_!` exists for both coefficient categories. This applies to
+restriction of scalars and to the functor which forgets the action of `Λ`. So extension by zero of a
+sheaf of `Λ`-modules agrees with extension by zero of the underlying sheaf of abelian groups,
+without assuming that `j` is a monomorphism.
+
+For functors `R` which are not left adjoints, the map is an isomorphism if `j` is an étale
+monomorphism, for instance an open immersion, `R` preserves filtered colimits, and isomorphisms of
+étale sheaves with values in `B` can be tested on stalks. For the last condition we assume that `B`
+is a concrete category whose forgetful functor reflects isomorphisms, preserves filtered colimits
+and sends étale sheaves to sheaves of sets, as for abelian groups or modules; `A` and `B` also have
+zero morphisms, products and colimits. Indeed, the map is an isomorphism after applying `j^*`, and
+the stalks of both sides vanish off the image of `j`. Here `R 0 = 0`, because the value of a sheaf
+on the empty scheme is zero.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroCoefficientMap`: the natural map
   `j_! (R F) ⟶ R (j_! F)`.
+* `AlgebraicGeometry.Scheme.Hom.isIso_smallEtaleExtensionByZeroCoefficientMap_of_isLeftAdjoint`: it
+  is an isomorphism for a left adjoint `R` and every étale morphism `j`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_smallEtaleExtensionByZeroCoefficientMap`: it is an isomorphism
   for an étale monomorphism `j`, under the conditions above on `R`, `A` and `B`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroForgetIso`: extension by zero commutes with
@@ -99,6 +107,40 @@ theorem smallEtaleExtensionByZeroCoefficientMap_app_counit (G : Sheaf (smallEtal
   (mateEquiv_counit_symm (j.smallEtaleExtensionByZeroAdjunction A)
     (j.smallEtaleExtensionByZeroAdjunction B) _ G).symm
 
+/-- The natural map `j_! (R F) ⟶ R (j_! F)` is the comparison of `R` with the sheaf pullback along
+`j.smallEtaleMap`. -/
+theorem smallEtaleExtensionByZeroCoefficientMap_eq :
+    j.smallEtaleExtensionByZeroCoefficientMap R =
+      j.smallEtaleMap.sheafComposeCompSheafPullbackHom R (smallEtaleTopology X)
+        (smallEtaleTopology Y) := by
+  ext1
+  ext1 F
+  refine ((j.smallEtaleExtensionByZeroAdjunction B).homEquiv _ _).injective ?_
+  simp only [Adjunction.homEquiv_unit]
+  refine (j.unit_smallEtaleExtensionByZeroCoefficientMap_app R F).trans ?_
+  simp only [smallEtaleExtensionByZeroAdjunction_unit_app, Category.assoc, Functor.map_comp,
+    sheafComposeCompSmallEtalePullbackIso_inv_app]
+  rw [← NatTrans.naturality, Functor.unit_sheafComposeCompSheafPullbackHom_app_assoc,
+    Functor.sheafComposeCompSheafPushforwardContinuousIso_inv_app]
+  congr 1
+  have h : (sheafCompose (smallEtaleTopology X) R).map
+        ((j.smallEtalePullbackIsoMapPushforward A).inv.app
+          ((j.smallEtaleExtensionByZero A).obj F)) ≫
+      (sheafCompose (smallEtaleTopology X) R).map
+        ((j.smallEtalePullbackIsoMapPushforward A).hom.app
+          ((j.smallEtaleExtensionByZero A).obj F)) = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id]
+  -- `R` of the restriction of `j_! F` is by definition the restriction of `R (j_! F)`.
+  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h)
+
+/-- **Extension by zero commutes with a left adjoint change of coefficients.** For an étale morphism
+`j` and a left adjoint functor `R : A ⥤ B` which sends étale sheaves to étale sheaves, for instance
+restriction of scalars, `j_! (R F) ⟶ R (j_! F)` is an isomorphism. -/
+instance isIso_smallEtaleExtensionByZeroCoefficientMap_of_isLeftAdjoint [R.IsLeftAdjoint] :
+    IsIso (j.smallEtaleExtensionByZeroCoefficientMap R) := by
+  rw [smallEtaleExtensionByZeroCoefficientMap_eq]
+  infer_instance
+
 /-- For an étale monomorphism `j`, the map `j_! (R F) ⟶ R (j_! F)` is an isomorphism over `X`. -/
 instance isIso_smallEtalePullback_map_smallEtaleExtensionByZeroCoefficientMap_app [Mono j]
     (F : Sheaf (smallEtaleTopology X) A) :
@@ -107,12 +149,12 @@ instance isIso_smallEtalePullback_map_smallEtaleExtensionByZeroCoefficientMap_ap
   have h := j.unit_smallEtaleExtensionByZeroCoefficientMap_app R F
   exact IsIso.of_isIso_fac_left h
 
-/-- **Extension by zero commutes with change of coefficients.** Let `j` be an étale monomorphism,
-for instance an open immersion, and `R : A ⥤ B` a functor which preserves filtered colimits and
-sends étale sheaves to étale sheaves. Let `A` and `B` have zero morphisms, products and colimits,
-and let `B` be a concrete category whose forgetful functor reflects isomorphisms, preserves filtered
-colimits and sends étale sheaves to sheaves of sets, as for abelian groups or modules. Then
-`j_! (R F) ⟶ R (j_! F)` is an isomorphism. -/
+/-- **Extension by zero along a monomorphism commutes with change of coefficients.** Let `j` be an
+étale monomorphism, for instance an open immersion, and `R : A ⥤ B` a functor which preserves
+filtered colimits and sends étale sheaves to étale sheaves. Let `A` and `B` have zero morphisms,
+products and colimits, and let `B` be a concrete category whose forgetful functor reflects
+isomorphisms, preserves filtered colimits and sends étale sheaves to sheaves of sets, as for abelian
+groups or modules. Then `j_! (R F) ⟶ R (j_! F)` is an isomorphism. -/
 instance isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
     [HasZeroMorphisms A] [HasZeroMorphisms B]
     [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A] [PreservesFilteredColimitsOfSize.{u, u} R]
@@ -146,10 +188,14 @@ instance isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
         F).isTerminal.isTerminalObj R _).isZero.of_iso
           (((pointSmallEtale _).sheafFiberCompIso R).app _)) _
 
-/-- **Agreement with extension by zero of abelian sheaves.** For an étale monomorphism `j`, for
-instance an open immersion, the abelian sheaf underlying the extension by zero of a sheaf of
-`Λ`-modules is the extension by zero of the underlying abelian sheaf. -/
-noncomputable def smallEtaleExtensionByZeroForgetIso [Mono j] (Λ : Type u) [Ring Λ] :
+/-- **Agreement with extension by zero of abelian sheaves.** For an étale morphism `j`, the abelian
+sheaf underlying the extension by zero of a sheaf of `Λ`-modules is the extension by zero of the
+underlying abelian sheaf. -/
+noncomputable def smallEtaleExtensionByZeroForgetIso (Λ : Type u) [Ring Λ]
+    [(j.smallEtaleMap.sheafPushforwardContinuous (ModuleCat.{u} Λ) (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint]
+    [(j.smallEtaleMap.sheafPushforwardContinuous AddCommGrpCat.{u} (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint] :
     sheafCompose (smallEtaleTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) ⋙
         j.smallEtaleExtensionByZero AddCommGrpCat.{u} ≅
       j.smallEtaleExtensionByZero (ModuleCat.{u} Λ) ⋙
@@ -158,14 +204,22 @@ noncomputable def smallEtaleExtensionByZeroForgetIso [Mono j] (Λ : Type u) [Rin
 
 /-- The isomorphism `smallEtaleExtensionByZeroForgetIso` is the natural map. -/
 @[simp]
-theorem smallEtaleExtensionByZeroForgetIso_hom [Mono j] (Λ : Type u) [Ring Λ] :
+theorem smallEtaleExtensionByZeroForgetIso_hom (Λ : Type u) [Ring Λ]
+    [(j.smallEtaleMap.sheafPushforwardContinuous (ModuleCat.{u} Λ) (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint]
+    [(j.smallEtaleMap.sheafPushforwardContinuous AddCommGrpCat.{u} (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint] :
     (j.smallEtaleExtensionByZeroForgetIso Λ).hom =
       j.smallEtaleExtensionByZeroCoefficientMap (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
   (rfl)
 
 /-- The inverse of `smallEtaleExtensionByZeroForgetIso` is the inverse of the natural map. -/
 @[simp]
-theorem smallEtaleExtensionByZeroForgetIso_inv [Mono j] (Λ : Type u) [Ring Λ] :
+theorem smallEtaleExtensionByZeroForgetIso_inv (Λ : Type u) [Ring Λ]
+    [(j.smallEtaleMap.sheafPushforwardContinuous (ModuleCat.{u} Λ) (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint]
+    [(j.smallEtaleMap.sheafPushforwardContinuous AddCommGrpCat.{u} (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint] :
     (j.smallEtaleExtensionByZeroForgetIso Λ).inv =
       inv (j.smallEtaleExtensionByZeroCoefficientMap
         (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})) :=
