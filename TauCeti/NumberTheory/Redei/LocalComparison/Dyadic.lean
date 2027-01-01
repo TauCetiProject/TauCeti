@@ -10,8 +10,6 @@ public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
-import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 
@@ -140,25 +138,6 @@ private theorem exists_eq_one_add_two_mul_mul_sq (hF : IsConicFieldOf (a : ℚ) 
       push_cast; ring, h]
   field_simp
 
-/-- Let `a` be squarefree with `a ≢ 1 mod 4` and let `L = ℚ(α)` with `α² = a`. Then `2` ramifies in
-`L`, so at a place `v` of `L` above `2` the valuation of `2` is `exp (-2)`. -/
-private theorem valuation_two_eq_exp_neg_two (ha : Squarefree a) (ha4 : a % 4 ≠ 1)
-    (hα : α ^ 2 = a) (hgen : Algebra.adjoin ℚ {α} = ⊤) {v : HeightOneSpectrum (𝓞 L)}
-    (hv : (2 : 𝓞 L) ∈ v.asIdeal) :
-    v.valuation L 2 = exp (-2) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have : v.asIdeal.LiesOver (Ideal.span {((2 : ℕ) : ℤ)}) :=
-    (NumberField.liesOver_span_natCast_iff v.isPrime.ne_top).mpr (by simpa using hv)
-  have h2 : ((2 : ℕ) : ℤ) ∣ Multiquadratic.fundamentalDiscriminant a := by
-    rw [Multiquadratic.fundamentalDiscriminant_of_mod_four_ne_one ha4]
-    exact ⟨2 * a, by push_cast; ring⟩
-  have he := Multiquadratic.ramificationIdx_eq_ite_dvd_fundamentalDiscriminant (𝔭 := v.asIdeal)
-    ha (by simpa using hα) hgen Nat.prime_two
-  simp only [h2, ↓reduceIte] at he
-  have h22 : padicValRat 2 2 = 1 := by simpa using padicValRat.self (p := 2) one_lt_two
-  rw [← map_ofNat (algebraMap ℚ L) 2, v.valuation_algebraMap_rat (p := 2) two_ne_zero, he, h22,
-    Nat.cast_ofNat, mul_one]
-
 /-- **The local comparison above `2` for two-minimal fields.** Let `a` be squarefree with
 `a ≢ 1 mod 4`, so that `2` ramifies in `L = ℚ(√a)`, let `b` and `c` be odd and not squares, and let
 `F` and `F'` be conic fields of `(a, b)` and `(a, c)` at `(x, y, z)` and `(x', y', z')` that are
@@ -200,7 +179,7 @@ theorem finprod_hilbertSymbol_eq_one_of_isTwoMinimalAt {c : ℤ} {F' : Type*} [F
   refine finprod_mem_eq_one_of_forall_eq_one
     (s := {v : HeightOneSpectrum (𝓞 L) | (2 : 𝓞 L) ∈ v.asIdeal}) fun v hv ↦ ?_
   rw [map_mul, map_pow, map_mul, map_pow, hilbertSymbol_mul_sq_left, hilbertSymbol_mul_sq_right]
-  have hv2 := valuation_two_eq_exp_neg_two ha ha4 hα hgen hv
+  have hv2 := Multiquadratic.valuation_two_eq_exp_neg_two_of_mod_four_ne_one ha ha4 hα hgen hv
   exact hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_sub_one_le
     (by rw [hv2]; exact exp_lt_one_iff.mpr (by norm_num)) (by rw [hv2, log_exp]; decide)
     (hsub hU v) (hsub hU' v)
