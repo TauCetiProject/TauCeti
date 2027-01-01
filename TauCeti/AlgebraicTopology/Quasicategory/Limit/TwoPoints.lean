@@ -238,22 +238,6 @@ end coslice
 
 end Gluing
 
-/-- A property that holds at `x` and at `y` holds at the image of every vertex of `∂Δ[1]` under
-`SSet.boundary.descOne x y`. -/
-private lemma forall_boundary_descOne_app {P : C _⦋0⦌ → Prop} (hx : P x) (hy : P y)
-    (k : (∂Δ[1] : SSet.{u}) _⦋0⦌) : P ((boundary.descOne x y).app _ k) := by
-  obtain ⟨j, hj⟩ : ∃ j : Fin 2, stdSimplex.obj₀Equiv.symm j = k.val :=
-    ⟨_, Equiv.symm_apply_apply _ _⟩
-  fin_cases j
-  · have hk : k = yonedaEquiv (boundary.ι 1) :=
-      Subtype.ext (hj.symm.trans (by ext i; fin_cases i; rfl))
-    rw [hk, boundary.descOne_app_yonedaEquiv_ι_one]
-    exact hx
-  · have hk : k = yonedaEquiv (boundary.ι 0) :=
-      Subtype.ext (hj.symm.trans (by ext i; fin_cases i; rfl))
-    rw [hk, boundary.descOne_app_yonedaEquiv_ι_zero]
-    exact hy
-
 namespace HomotopyCategory
 
 variable [Quasicategory C]
@@ -267,7 +251,7 @@ lemma isEquivalence_mapHomotopyCategory_slice_π {x y : C _⦋0⦌} (hx : C.IsTe
     (X := ⟨slice (boundary.descOne x y), slice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
     (p := ObjectProperty.homMk (slice.π _))
     (slice.rlp_monomorphisms_π_of_forall_isTerminalVertex
-      (forall_boundary_descOne_app hx hy))).isEquivalence_mapHomotopyCategory
+      (boundary.forall_descOne_app.2 ⟨hx, hy⟩))).isEquivalence_mapHomotopyCategory
 
 /-- The homotopy category of cocones under two initial vertices of a quasicategory is equivalent
 to the homotopy category of the quasicategory. -/
@@ -278,7 +262,7 @@ lemma isEquivalence_mapHomotopyCategory_coslice_π {x y : C _⦋0⦌} (hx : C.Is
     (X := ⟨coslice (boundary.descOne x y), coslice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
     (p := ObjectProperty.homMk (coslice.π _))
     (coslice.rlp_monomorphisms_π_of_forall_isInitialVertex
-      (forall_boundary_descOne_app hx hy))).isEquivalence_mapHomotopyCategory
+      (boundary.forall_descOne_app.2 ⟨hx, hy⟩))).isEquivalence_mapHomotopyCategory
 
 end HomotopyCategory
 
