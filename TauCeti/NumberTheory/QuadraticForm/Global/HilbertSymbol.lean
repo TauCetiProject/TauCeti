@@ -202,12 +202,18 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_sub_one_le
   have hmem {w : Kˣ} (hw : v.valuation K ((w : K) - 1) ≤ v.valuation K 2) :
       v.unitAtFinitePlace w ∈
         unitFiltration (v.adicCompletion K) (dyadicLevel (v.adicCompletion K) h2) := by
-    rw [mem_unitFiltration_adicCompletion_iff, valued_unitAtFinitePlace, unitAtFinitePlace_apply,
-      ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub, algebraMap_adicCompletion,
-      Function.comp_apply, valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply,
-      hlevel, neg_neg, exp_log (by simp)]
-    refine ⟨?_, hw⟩
-    simpa using (v.valuation K).map_one_add_of_lt (hw.trans_lt hv) (x := (w : K) - 1)
+    -- `v(w - 1) < 1`, so `w` is a unit at `v`.
+    have hw1 : v.valuation K w = 1 := by
+      simpa using (v.valuation K).map_one_add_of_lt (hw.trans_lt hv) (x := (w : K) - 1)
+    refine (v.mem_unitFiltration_adicCompletion_iff).2
+      ⟨(valued_unitAtFinitePlace v w).trans hw1, ?_⟩
+    calc Valued.v ((v.unitAtFinitePlace w : v.adicCompletion K) - 1)
+        = v.valuation K ((w : K) - 1) := by
+          rw [unitAtFinitePlace_apply, ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub]
+          exact v.valuedAdicCompletion_eq_valuation' _
+      _ ≤ v.valuation K 2 := hw
+      _ = exp (-(dyadicLevel (v.adicCompletion K) h2 : ℤ)) := by
+          rw [hlevel, neg_neg, exp_log (by simp)]
   refine hilbertSymbol_eq_one_of_mem_unitFiltration h2 ?_ (by omega) (hmem hu) (hmem hu')
   rw [← Int.even_natCast, hlevel, even_neg]
   exact he
