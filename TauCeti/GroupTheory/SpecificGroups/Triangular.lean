@@ -164,7 +164,7 @@ theorem toMatrix_def (g : TriangularGroup) :
   rw [toMatrix]
 
 /-- Reflection corresponds to the antitranspose of the matrix realization. -/
-theorem toMatrix_reflect (g : TriangularGroup) :
+@[simp] theorem toMatrix_reflect (g : TriangularGroup) :
     toMatrix (reflect g) = (toMatrix g).antitranspose := by
   ext i j : 2
   rw [Matrix.antitranspose_apply]
