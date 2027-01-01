@@ -87,6 +87,8 @@ characterizations pass to other representations.
   under conditional probability and removing almost-surely holding events from the restriction;
 * `ProbabilityTheory.HasLaw.aemeasurable_of_ae_eq_comp` — a map almost everywhere equal to an
   a.e. measurable map composed with a random variable of the right law is a.e. measurable;
+* `ProbabilityTheory.HasLaw.aestronglyMeasurable_smul_const` — the multiples `a • x` of a fixed
+  vector by a scalar random variable with a prescribed law are a.e. strongly measurable;
 * `ProbabilityTheory.HasLaw.measure_singleton_le` — the law of `T` gives `{T x}` at least the
   mass the source gives `{x}`, with `ProbabilityTheory.HasLaw.measure_singleton_eq_zero` and
   `TauCeti.Probability.not_hasLaw_of_measure_singleton_ne_zero` its reading for a law that is
@@ -535,6 +537,16 @@ theorem _root_.ProbabilityTheory.HasLaw.aemeasurable_of_ae_eq_comp {Ω : Type*}
     [MeasurableSpace Ω] {m : Measure Ω} {s : Ω → X} {U : Ω → Y} (hs : HasLaw s μ m)
     (hT : AEMeasurable T μ) (h : U =ᵐ[m] T ∘ s) : AEMeasurable U m :=
   ((hasLaw_map hT).comp hs).aemeasurable.congr h.symm
+
+/-- Multiplying a fixed vector by a scalar random variable `a` with a prescribed law gives an almost
+everywhere strongly measurable function `a • x`. The vector space need not be separable. -/
+theorem _root_.ProbabilityTheory.HasLaw.aestronglyMeasurable_smul_const {Ω 𝕜 E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace 𝕜] [TopologicalSpace 𝕜]
+    [TopologicalSpace.PseudoMetrizableSpace 𝕜] [SecondCountableTopology 𝕜]
+    [OpensMeasurableSpace 𝕜] [TopologicalSpace E] [SMul 𝕜 E] [ContinuousSMul 𝕜 E]
+    {P : Measure Ω} {ν : Measure 𝕜} {a : Ω → 𝕜} (ha : HasLaw a ν P) (x : E) :
+    AEStronglyMeasurable (fun ω ↦ a ω • x) P :=
+  ha.aemeasurable.aestronglyMeasurable.smul_const x
 
 /-- An a.e. measurable map transports a Dirac measure exactly onto the Dirac measure at its
 value. The a.e. measurability is exactly what `ProbabilityTheory.HasLaw` already asks for. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Darboux.Basis
-public import TauCeti.LinearAlgebra.Complex.Orientation
+public import TauCeti.LinearAlgebra.Complex.Orientation.Basic
 public import TauCeti.LinearAlgebra.Matrix.Realify
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex

@@ -8,8 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Complexification
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 public import TauCeti.Topology.VectorBundle.Orientation.Whitney
-import TauCeti.LinearAlgebra.Complex.OrientationComplexification
-import TauCeti.Topology.VectorBundle.Orientation.FiberwiseEquiv
+import TauCeti.LinearAlgebra.Complex.Orientation.Complexification
 
 /-!
 # The Euler class of the complexification of a real bundle
@@ -28,7 +27,7 @@ class of the complexification is `2`-torsion
 If `E` is oriented, of rank `n ≥ 1`, then its Euler class determines that of the complexification.
 The real bundle underlying `ℂ ⊗ E` is `E ⊕ E`, so by the Whitney product formula `e(E_ℂ)` is
 `e(E) ⌣ e(E)` up to the sign that compares the canonical orientation of `ℂ ⊗ E` with the direct sum
-orientation of `E ⊕ E` (`TauCeti.map_complexOrientation_complexification`):
+orientation of `E ⊕ E` (`Orientation.map_complexOrientation_complexification`):
 
 `e(ℂ ⊗ E) = (-1) ^ (n choose 2) e(E) ⌣ e(E)`
 
@@ -121,27 +120,28 @@ private theorem map_reindex_complex_complexification
   have := VectorBundle.finiteDimensional ℝ F E b
   have hb : finrank ℝ (E b) = m + 1 := (VectorBundle.finrank_eq ℝ F E b).trans hm
   have key := congrArg (Orientation.reindex ℝ (E b × E b) (finCongr h'))
-    (map_complexOrientation_complexification (o b) hb)
-  rw [← Orientation.map_reindex, ← Orientation.reindex_trans, Orientation.reindex_units_smul] at key
+    ((o b).map_complexOrientation_complexification hb)
+  rw [← Orientation.map_reindex, Orientation.reindex_finCongr_reindex_finCongr,
+    Orientation.reindex_units_smul] at key
   have he : (complexificationEquivProd (E b)).toLinearEquiv =
       complexificationLinearEquivProd (E b) := LinearEquiv.ext fun u ↦ by simp
   rw [VectorBundleOrientation.reindex_apply, VectorBundleOrientation.reindex_apply,
     VectorBundleOrientation.complex_apply, VectorBundleOrientation.prod_apply,
-    ← Orientation.reindex_trans, he]
-  exact (congrArg (fun e ↦ Orientation.map _ _ (Orientation.reindex ℝ (ℂ ⊗[ℝ] E b) e _))
-    (Equiv.ext fun _ ↦ rfl)).trans key
+    Orientation.reindex_finCongr_reindex_finCongr, he]
+  exact key
 
 /-- **The Euler class of the complexification of an oriented bundle.** For a real vector bundle `E`
 of rank `n = m + 1` with orientation `o`, `e(ℂ ⊗ E) = (-1) ^ (n choose 2) e(E) ⌣ e(E)`, where the
 left side is the Euler class for the canonical orientation of a complex vector bundle. -/
 theorem complexEulerClass_complexification_eq_neg_one_pow_smul_singularCup
-    (o : VectorBundleOrientation F E (Fin (m + 1))) (hm : finrank ℝ F = m + 1)
-    (hF : finrank ℂ (Complexification F) = m + 1) :
-    complexEulerClass (Complexification F) (fun b ↦ ℂ ⊗[ℝ] E b) hF =
+    (o : VectorBundleOrientation F E (Fin (m + 1))) (hm : finrank ℝ F = m + 1) :
+    complexEulerClass (Complexification F) (fun b ↦ ℂ ⊗[ℝ] E b)
+        (Complexification.finrank_complex.trans hm) =
       (-1 : ℤ) ^ (m + 1).choose 2 •
         (TopCat.of B).singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
           (ModuleCat.uliftTensorSelfIso ℤ).hom (m + 1) (m + 1) (2 * m + 2) (by omega)
           (o.eulerClass hm) (o.eulerClass hm) := by
+  have hF : finrank ℂ (Complexification F) = m + 1 := Complexification.finrank_complex.trans hm
   have h' : m + 1 + (m + 1) = 2 * m + 1 + 1 := by omega
   have hk : finrank ℝ (F × F) = 2 * m + 1 + 1 := by rw [finrank_prod, hm, h']
   have hφ : Continuous fun v : TotalSpace (Complexification F) fun b ↦ ℂ ⊗[ℝ] E b ↦

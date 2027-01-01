@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Geometry.Manifold.Morse.Cell.Attachment
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
-public import TauCeti.LinearAlgebra.Complex.Orientation
+public import TauCeti.LinearAlgebra.Complex.Orientation.Basic
 public import TauCeti.LinearAlgebra.Complex.Realification.Index
 public import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 import Mathlib.Analysis.InnerProductSpace.Calculus

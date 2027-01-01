@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Instances.Rat
 public import Mathlib.Topology.MetricSpace.Isometry
+import TauCeti.Basic.ENNReal.NNRat
+import TauCeti.Basic.NNReal.NNRat
 
 /-!
 # Metric coercions from `ℚ≥0` into `ℝ≥0` and `ℝ`
@@ -36,15 +38,15 @@ namespace NNRat
 theorem isometry_cast_nnreal : Isometry ((↑) : ℚ≥0 → ℝ≥0) := by
   intro r s
   rw [edist_dist, edist_dist, NNRat.dist_eq, Rat.dist_eq, NNReal.dist_eq]
-  have hcast (q : ℚ≥0) : ((q : ℝ≥0) : ℝ) = ((q : ℚ) : ℝ) :=
-    (map_nnratCast NNReal.toRealHom q).trans (map_nnratCast (Rat.castHom ℝ) q).symm
+  have hcast (q : ℚ≥0) : ((q : ℝ≥0) : ℝ) = ((q : ℚ) : ℝ) := by
+    rw [NNReal.coe_nnratCast, Rat.cast_nnratCast]
   rw [hcast r, hcast s]
 
 /-- The coercion `ℚ≥0 → ℝ` is an isometry. -/
 theorem isometry_cast_real : Isometry ((↑) : ℚ≥0 → ℝ) := by
   have hcomp : ((↑) : ℚ≥0 → ℝ) = ((↑) : ℝ≥0 → ℝ) ∘ ((↑) : ℚ≥0 → ℝ≥0) := by
     ext q
-    exact (map_nnratCast NNReal.toRealHom q).symm
+    exact (NNReal.coe_nnratCast q).symm
   rw [hcomp]
   exact NNReal.isometry_coe.comp isometry_cast_nnreal
 
@@ -85,12 +87,7 @@ theorem edist_cast_real (x y : ℚ≥0) : edist (x : ℝ) (y : ℝ) = edist x y 
 /-- The coercion `ℚ≥0 → ℝ≥0` has dense range. -/
 theorem denseRange_cast_nnreal : DenseRange ((↑) : ℚ≥0 → ℝ≥0) := by
   refine dense_of_exists_between fun a b hab ↦ ?_
-  obtain ⟨q, hq, haq, hqb⟩ := (NNReal.lt_iff_exists_rat_btwn a b).1 hab
-  have hcast : (q.toNNRat : ℝ≥0) = Real.toNNReal q := by
-    ext
-    rw [Real.coe_toNNReal _ (Rat.cast_nonneg.2 hq)]
-    conv_rhs => rw [← Rat.coe_toNNRat q hq]
-    norm_cast
-  exact ⟨_, Set.mem_range_self q.toNNRat, by rwa [hcast], by rwa [hcast]⟩
+  obtain ⟨q, haq, hqb⟩ := ENNReal.lt_iff_exists_nnrat_btwn.1 (ENNReal.coe_lt_coe.2 hab)
+  exact ⟨q, Set.mem_range_self q, by exact_mod_cast haq, by exact_mod_cast hqb⟩
 
 end NNRat

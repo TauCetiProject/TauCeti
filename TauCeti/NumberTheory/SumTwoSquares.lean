@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.SumTwoSquares
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
 # Sums of two squares
@@ -200,13 +201,10 @@ theorem even_padicValRat_sq_add_sq (x y : ℚ) {p : ℕ} (hp : p.Prime) (hp4 : p
     · simpa only [Nat.padicValNat_def] using Nat.eq_sq_add_sq_iff.1 ⟨m, n, rfl⟩ p
         (Nat.mem_primeFactors.mpr ⟨hp, hdiv, hN⟩) hp4
     · simp [multiplicity_eq_zero_of_not_dvd hdiv]
-  -- The square of the common denominator contributes an even valuation.
-  have hv := congrArg (padicValRat p) hclear
-  rw [padicValRat.mul hzero (pow_ne_zero 2 hd), padicValRat.pow] at hv
-  simp only [padicValRat.of_nat] at hv
-  have hevenZ : Even (multiplicity p (m ^ 2 + n ^ 2) : ℤ) := by exact_mod_cast heven
-  obtain ⟨t, ht⟩ := hevenZ
-  exact ⟨t - multiplicity p d, by omega⟩
+  -- The square of the common denominator does not change the parity of the valuation.
+  rw [← Int.not_odd_iff_even, ← TauCeti.odd_padicValRat_mul_sq_iff hd, hclear, padicValRat.of_nat,
+    Int.not_odd_iff_even]
+  exact_mod_cast heven
 
 /-- A nonnegative rational number with even valuation at every prime congruent to `3` modulo `4`
 is a sum of two rational squares. -/

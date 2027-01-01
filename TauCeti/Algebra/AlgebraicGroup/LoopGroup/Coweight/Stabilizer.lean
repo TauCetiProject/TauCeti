@@ -66,7 +66,7 @@ theorem positiveLoopConjInv_loopPoint (g : WithConv (H →ₐ[k] R⟦X⟧)) :
     positiveLoopConjInv (loopPoint k l) R g =
       AlgHom.mapValue ((laurentEval (R := R⸨X⸩) LaurentSeries.unitX⁻¹).restrictScalars k)
         (conjugate R⸨X⸩ l (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)) := by
-  rw [positiveLoopConjInv_apply, mapValue_loopPoint, BialgHom.mapValue_laurentEval_conjugate,
+  rw [positiveLoopConjInv_apply, extendLoop_loopPoint, BialgHom.mapValue_laurentEval_conjugate,
     loopPoint_def, map_inv, inv_inv]
 
 /-- On a function `h` of weight `n` for the conjugation action of `λ`, the value of `t^(-λ) g t^λ`

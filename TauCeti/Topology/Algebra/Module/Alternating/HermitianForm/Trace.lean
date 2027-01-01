@@ -9,7 +9,7 @@ public import TauCeti.Topology.Algebra.Module.Alternating.HermitianForm
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.Complex.Orientation
+import TauCeti.LinearAlgebra.Complex.Orientation.Basic
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
