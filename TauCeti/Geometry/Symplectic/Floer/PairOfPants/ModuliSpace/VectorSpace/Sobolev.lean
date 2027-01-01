@@ -199,8 +199,8 @@ theorem exists_isEmbedding_floerPairOfPantsSpace
         (fun z hz ↦ (ω.floerOperator_eq_zero_iff J _ _ u z).2
           (isComplexLinearMap_of_mem_floerPairsOfPants hu hz)) (hΨj f u hfu)
   · -- A weak solution `w + ξ` is a Floer pair of pants with the same ends.
-    obtain ⟨⟨E', hu⟩, huy⟩ := exists_add_continuousValue_mem_floerPairsOfPants hKH hH hB hJt hJeq hL
-      hnd hKs hKt hJ hp hpt hw hwy hxB hx
+    obtain ⟨⟨E', hu⟩, huy⟩ := exists_add_continuousValue_mem_floerPairsOfPants hKH hKH hH hB hJt
+      hJeq hJeq hL hnd hKs hKt hJ hKs hKt hJ hp hpt hw hwy hxB hx
     let f : ω.floerPairOfPantsSpace K J H B y :=
       ⟨G x, (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq (hGx x)).2 ⟨⟨E', hu⟩, huy⟩⟩
     exact ⟨f, eq_of_eqOn_continuousValue hρ hp hpt fun z hz ↦ by

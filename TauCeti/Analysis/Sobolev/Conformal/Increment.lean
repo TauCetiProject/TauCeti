@@ -23,7 +23,9 @@ themselves. This file compares the topology of a space of such maps with that of
   `ξ` in the topology of locally uniform convergence
   (`TauCeti.ConformalSobolev.exists_continuous_forall_apply_eq_add_continuousValue`).
 * If the closure of `w(U)` is compact and lies in the interior of `B`, then `w + ξ` takes values in
-  `B` for all `ξ` near zero (`TauCeti.ConformalSobolev.eventually_forall_add_continuousValue_mem`).
+  `B` for all `ξ` near zero (`TauCeti.ConformalSobolev.eventually_forall_add_continuousValue_mem`,
+  and `TauCeti.ConformalSobolev.eventually_forall_add_continuousValue_mem_of_forall_apply_eq` for
+  the range of a map agreeing with `w`).
 
 Together these describe a neighbourhood of `w` in a space of solutions with values in `B` as a set
 of weak solutions in `W^{1,p}_0(U, V)`.
@@ -90,5 +92,20 @@ theorem eventually_forall_add_continuousValue_mem (hρ : HasBoundedGeometry U ρ
   refine interior_subset (hδB (Metric.mem_thickening_iff.2
     ⟨w z, subset_closure (mem_image_of_mem w hz), ?_⟩))
   simpa using ((continuousValue p hρ x).norm_coe_le_norm z).trans_lt hx
+
+/-- **Small increments stay in the target set**, for a map `g` on `s` that agrees with `w`, such
+as a point of a space of maps in `C(s, V)`. If the closure of the range of `g` is compact and lies
+in the interior of `B`, then for all `x ∈ W^{1,p}_0(U, V)` near zero the map `w + ξ` takes values in
+`B` on `s`, for the continuous representative `ξ` of `x`. -/
+theorem eventually_forall_add_continuousValue_mem_of_forall_apply_eq
+    (hρ : HasBoundedGeometry U ρ) {s : Set (ℝ × ℝ)} {B : Set V} {g : s → V}
+    (hg : ∀ z, g z = w z) (hc : IsCompact (closure (range g)))
+    (hB : closure (range g) ⊆ interior B) :
+    ∀ᶠ x : W1p V U ρ p in 𝓝 0, ∀ z ∈ s, w z + continuousValue p hρ x z ∈ B := by
+  have hr : w '' s = range g := by
+    rw [image_eq_range]
+    exact congrArg range (funext fun z ↦ (hg z).symm)
+  rw [← hr] at hc hB
+  exact eventually_forall_add_continuousValue_mem hρ hc hB
 
 end TauCeti.ConformalSobolev

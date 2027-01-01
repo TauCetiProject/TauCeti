@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Geometry.Manifold.Boundary.IccPreimage
 import TauCeti.Geometry.Manifold.Boundary.Model
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Family.Chart
 

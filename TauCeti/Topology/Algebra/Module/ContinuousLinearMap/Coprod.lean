@@ -173,8 +173,8 @@ theorem isCompl_ker_coprod_ker_prodMap {f₁ : M₁ →L[R] M} {f₂ : M₂ →L
     rw [hx] at h
     simpa using (congrArg Subtype.val h).symm
   · rintro ⟨x, y⟩
-    obtain ⟨v, hv⟩ := h (LinearMap.mem_range_self _ y)
-    replace hv : f₁ v = f₂ y := hv
+    obtain ⟨v, hv⟩ := LinearMap.mem_range.1 (h (LinearMap.mem_range_self _ y))
+    simp only [ContinuousLinearMap.coe_coe] at hv
     -- Move `x + v` in the kernel of `f₁` so that it is killed by `P`.
     refine ⟨(x - (x + v - P (x + v)), y), (x + v - P (x + v), 0), ?_, ?_, by simp⟩
     · simp [hv]

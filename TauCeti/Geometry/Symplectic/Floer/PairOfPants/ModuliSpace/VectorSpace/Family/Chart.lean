@@ -77,16 +77,6 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   {Je : Puncture → ℝ → V → AlmostComplexStructure V} {B : Set V} {O : Set P} {L : Puncture → ℝ≥0}
   {y : Puncture → ℝ → V}
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- The zero element of `W^{1,q}_0(S, V)` is the class of the orthonormal jet of `w - w`. -/
-private theorem coeFn_zero_ae_eq_orthonormalJet_sub_self [NormedSpace ℝ V] {q : ℝ≥0∞}
-    [Fact (1 ≤ q)] (w : ℝ × ℝ → V) :
-    ((0 : W1p V thricePuncturedSphereReal cylindricalWeight q) :
-      Lp (V × V × V) q (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-        =ᵐ[areaMeasure thricePuncturedSphereReal cylindricalWeight]
-          orthonormalJet cylindricalWeight (w - w) :=
-  (Lp.coeFn_zero ..).trans <| .of_eq <| funext fun z ↦ by simp [orthonormalJet_apply, Prod.ext_iff]
-
 variable (hO : IsOpen O)
   (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
     K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -168,7 +158,7 @@ private theorem exists_hasStrictFDerivAt_and_forall_eq_zero_iff {q : ℝ≥0∞}
   · have h := (hfam.contDiffAt_floerConformalFamilySection hρ hq hqt hw₁.continuousOn hC hwF'
       (m := 1) (by simp) (r := (0, p₀)) hsec.contDiffAt hp₀).hasStrictFDerivAt_fderiv one_ne_zero
     rwa [hfam.fderiv_floerConformalFamilySection hρ hq hqt hwd hC hwF' hsec.contDiffAt hp₀ hw₁
-      (fun z _ ↦ hC z) (coeFn_zero_ae_eq_orthonormalJet_sub_self w),
+      (fun z _ ↦ hC z) ((Lp.coeFn_zero ..).trans (by simp)),
       ω.floerConformalExtendedOperator_congr_data_of_eventuallyEq
         hS.measurableSet fun z hz ↦ .of_forall fun p ↦
           (eventually_nhdsSet_iff_forall.1 hag _ (hwB hz)).mono fun y h ↦ h p z hz] at h
@@ -220,12 +210,8 @@ private theorem exists_isEmbedding_and_hasStrictFDerivAt {q : ℝ≥0∞} [Fact 
       rw [hev _ ⟨z, hz⟩, hfw, sub_self, map_zero, FunLike.coe_zero, Pi.zero_apply]) (hΨp _)
   -- The solutions `w + ξ` with `ξ` uniformly small take values in `B`.
   have hB' : ∀ᶠ x : W1p V thricePuncturedSphereReal cylindricalWeight q in 𝓝 0,
-      ∀ z ∈ thricePuncturedSphereReal, w z + continuousValue q hρ x z ∈ B := by
-    have hr : w '' thricePuncturedSphereReal = range g₀ := by
-      rw [image_eq_range]
-      exact congrArg range (funext fun z ↦ (hfw z).symm)
-    rw [← hr] at hf₀
-    exact eventually_forall_add_continuousValue_mem hρ
+      ∀ z ∈ thricePuncturedSphereReal, w z + continuousValue q hρ x z ∈ B :=
+    eventually_forall_add_continuousValue_mem_of_forall_apply_eq hρ hfw
       (hB.of_isClosed_subset isClosed_closure (hf₀.trans interior_subset)) hf₀
   refine ⟨Ψ, Φ, hΨ, hf0, hΨp, hΦ, hΦΨ, ?_⟩
   filter_upwards [continuous_fst.continuousAt.eventually hB',

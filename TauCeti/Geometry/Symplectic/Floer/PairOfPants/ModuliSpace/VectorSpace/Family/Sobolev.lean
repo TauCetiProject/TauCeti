@@ -12,11 +12,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Conformal.Decay
 import TauCeti.Analysis.Sobolev.Conformal.Increment
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Decay
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -50,7 +48,8 @@ are two differences.
 * **Surjectivity.** The reference map `w` solves the equation at `p₀` only. But it has the right
   behaviour at the ends, where the data do not depend on the parameter, and this is enough for a
   weak solution `w + ξ` at `p` to be a Floer pair of pants of finite energy
-  (`TauCeti.SymplecticForm.exists_forall_add_continuousValue_mem_floerPairsOfPants`).
+  (`TauCeti.SymplecticForm.exists_add_continuousValue_mem_floerPairsOfPants`, for two data with the
+  same ends).
 
 ## References
 
@@ -107,76 +106,6 @@ private theorem contDiffOn_of_mem_floerPairsOfPants_family {p : P} (hp : p ∈ O
     ((hKs.comp_prodMap_prodMk_right fun _ ↦ mk_mem_prod hp).of_le (by simp))
     ((hKt.comp_prodMap_prodMk_right fun _ ↦ mk_mem_prod hp).of_le (by simp))
     (hJ.comp_prodMap_prodMk_right fun _ ↦ mk_mem_prod hp) hu).of_le (WithTop.coe_le_coe.2 le_top)
-
-include hKH hH hB hJt hJeq hL hnd hKs hKt hJ in
-/-- **Weak solutions at another parameter.** Let `w` be a Floer pair of pants for the data at `p₀`
-whose loops converge to `y_r` along every end `r`. If `w + ξ` takes values in `B` and solves the
-Floer equation of the data at `p` weakly, then it is a Floer pair of pants for the data at `p`, and
-its loops converge to `y_r` too. -/
-private theorem exists_add_continuousValue_mem_floerPairsOfPants_family {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (hq : 2 < q) (hqt : q ≠ ∞) {p₀ p : P} (hp₀ : p₀ ∈ O) (hp : p ∈ O) {E : ℝ} {w : ℝ × ℝ → V}
-    (hw : w ∈ ω.floerPairsOfPants (K p₀) (J p₀) H B E fun r ↦
-      ω.hamiltonianAction (positiveEndHamiltonian H r) (y r))
-    (hwy : ∀ r, TendstoUniformly (fun s t ↦ (w ∘ positiveEndChart r) (s, t)) (y r) atTop)
-    {x : W1p V thricePuncturedSphereReal cylindricalWeight q}
-    (hxB : ∀ z ∈ thricePuncturedSphereReal,
-      w z + continuousValue q hasBoundedGeometry_cylindricalWeight x z ∈ B)
-    (hx : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      ω.floerConformalFamilyField hasBoundedGeometry_cylindricalWeight
-        (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) w (x, p) z = 0) :
-    (∃ E', (fun z ↦ w z + continuousValue q hasBoundedGeometry_cylindricalWeight x z) ∈
-        ω.floerPairsOfPants (K p) (J p) H B E' fun r ↦
-          ω.hamiltonianAction (positiveEndHamiltonian H r) (y r)) ∧
-      ∀ r, TendstoUniformly (fun s t ↦
-        ((fun z ↦ w z + continuousValue q hasBoundedGeometry_cylindricalWeight x z) ∘
-          positiveEndChart r) (s, t)) (y r) atTop := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hws := (contDiffOn_of_mem_floerPairsOfPants_family hKs hKt hJ hp₀ hw).of_le one_le_two
-  have hs : MapsTo (Prod.mk p) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
-    fun _ ↦ mk_mem_prod hp
-  have hs₀ : MapsTo (Prod.mk p₀) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
-    fun _ ↦ mk_mem_prod hp₀
-  have hJtB {p : P} (hp : p ∈ O) (z) (hz : z ∈ thricePuncturedSphereReal) (x) (_ : x ∈ B) :=
-    hJt p hp z hz x
-  have hKs₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-    (thricePuncturedSphereReal ×ˢ univ) := hKs.comp_prodMap_prodMk_right hs
-  have hKt₁ : ContDiffOn ℝ (⊤ : ℕ∞)
-    (uncurry fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (thricePuncturedSphereReal ×ˢ univ) := hKt.comp_prodMap_prodMk_right hs
-  have hKs₀ := hKs.comp_prodMap_prodMk_right hs₀
-  have hKt₀ := hKt.comp_prodMap_prodMk_right hs₀
-  have hJ₀ := hJ.comp_prodMap_prodMk_right hs₀
-  -- By elliptic regularity `w + ξ` is a smooth solution at `p`.
-  obtain ⟨hus, hufl⟩ :=
-    contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
-      hasBoundedGeometry_cylindricalWeight hq hqt (ℓ := ⊤) le_top
-      (hJ.comp_prodMap_prodMk_right hs) hKs₁ hKt₁ hws (hx.mono fun z hz ↦ by
-        simpa only [floerConformalFamilyField_def, LinearMap.coe_toContinuousLinearMap'] using hz)
-  have hJet := fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames (hJtB hp₀) (hJeq p₀ hp₀ r)
-  -- The loops `y_r` are orbits.
-  have hy (r : Puncture) (t : ℝ) : HasDerivAt (y r)
-      (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t)) t := by
-    obtain ⟨⟨y', -, hy, -, hwy', -⟩, -⟩ :=
-      exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH p₀ hp₀ r)
-        (hH r) hB (hJet r) (hJeq p₀ hp₀ r) (hL r) (hnd r) hKs₀ hKt₀ hJ₀ hw
-    obtain rfl : y r = y' :=
-      funext fun t ↦ tendsto_nhds_unique ((hwy r).tendsto_at t) (hwy'.tendsto_at t)
-    exact hy t
-  obtain ⟨E', hE'⟩ := exists_forall_add_continuousValue_mem_floerPairsOfPants (hKH p hp) hH hB
-    (hJtB hp) (hJeq p hp) (hKs₁.of_le (hle (n := 3))) (hKt₁.of_le (hle (n := 3)))
-    ((hJ.comp_prodMap_prodMk_right hs).of_le (hle (n := 2))) hy
-  -- The derivative of `w` converges along the ends, where the data at `p₀` and at `p` agree.
-  obtain ⟨κ, hκ, C, hC⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
-      (hKH p₀ hp₀) hH hB hJet (hJeq p₀ hp₀) hL hnd hKs₀ hKt₀ hJ₀ hw hwy
-  exact ⟨⟨E', hE' hq hqt hws hwy (fun r ↦ Metric.tendstoUniformly_iff.2 fun ε hε ↦
-    (hC.and ((Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually_lt_const hε)).mono
-      fun s hs t ↦ (dist_zero_left _).trans_lt <|
-        ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs.1 r t)).trans_lt hs.2) x
-    (hus.of_le (hle (n := 3))) hxB hufl⟩, fun r ↦
-      tendstoUniformly_add_continuousValue_comp_positiveEndChart hq hqt x r (hwy r)⟩
 
 variable [FiniteDimensional ℝ P]
 
@@ -346,8 +275,15 @@ theorem exists_isEmbedding_floerPairOfPantsFamilySpace {q : ℝ≥0∞} [Fact (1
         (fun z hz ↦ (ω.floerOperator_eq_zero_iff _ _ _ u z).2
           (isComplexLinearMap_of_mem_floerPairsOfPants hu hz)) (hΨj f u hfu)
   · -- A weak solution `w + ξ` is a Floer pair of pants with the same ends.
-    obtain ⟨⟨E', hu⟩, huy⟩ := exists_add_continuousValue_mem_floerPairsOfPants_family hKH hH hB hJt
-      hJeq hL hnd hKs hKt hJ hq hqt hp₀ hp hw hwy hxB hx
+    have hs (p) (hp : p ∈ O) : MapsTo (Prod.mk p) thricePuncturedSphereReal
+        (O ×ˢ thricePuncturedSphereReal) := fun _ ↦ mk_mem_prod hp
+    obtain ⟨⟨E', hu⟩, huy⟩ := exists_add_continuousValue_mem_floerPairsOfPants (hKH p₀ hp₀)
+      (hKH p hp) hH hB (fun z hz x _ ↦ hJt p hp z hz x) (hJeq p₀ hp₀) (hJeq p hp) hL hnd
+      (hKs.comp_prodMap_prodMk_right (hs p₀ hp₀)) (hKt.comp_prodMap_prodMk_right (hs p₀ hp₀))
+      (hJ.comp_prodMap_prodMk_right (hs p₀ hp₀))
+      (hKs.comp_prodMap_prodMk_right (hs p hp)) (hKt.comp_prodMap_prodMk_right (hs p hp))
+      (hJ.comp_prodMap_prodMk_right (hs p hp)) hq hqt hw hwy hxB (hx.mono fun z hz ↦ by
+        simpa only [floerConformalFamilyField_def, LinearMap.coe_toContinuousLinearMap'] using hz)
     exact ⟨⟨(p, G x), mem_floerPairOfPantsFamilySpace.2 ⟨hp,
       (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq (hGx x)).2 ⟨⟨E', hu⟩, huy⟩⟩⟩, Prod.ext
         (eq_of_eqOn_continuousValue hρ hq hqt fun z hz ↦ by

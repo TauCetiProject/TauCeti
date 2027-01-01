@@ -249,12 +249,8 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsSpace
     rw [hev f ⟨z, hz⟩, hfw, sub_self, map_zero, FunLike.coe_zero, Pi.zero_apply]
   -- The solutions `w + ξ` with `ξ` uniformly small take values in `B`.
   have hB' : ∀ᶠ x : W1p V thricePuncturedSphereReal cylindricalWeight p in 𝓝 0,
-      ∀ z ∈ thricePuncturedSphereReal, w z + continuousValue p hρ x z ∈ B := by
-    have hr : w '' thricePuncturedSphereReal = range f.val := by
-      rw [image_eq_range]
-      exact congrArg range (funext fun z ↦ (hfw z).symm)
-    rw [← hr] at hf
-    exact eventually_forall_add_continuousValue_mem hρ
+      ∀ z ∈ thricePuncturedSphereReal, w z + continuousValue p hρ x z ∈ B :=
+    eventually_forall_add_continuousValue_mem_of_forall_apply_eq hρ hfw
       (hB.of_isClosed_subset isClosed_closure (hf.trans interior_subset)) hf
   -- So `u ↦ u - w` is an embedding into the set of weak solutions, onto a neighbourhood of zero.
   have hΨZ (g) : Ψ g ∈ Z := (hZ _).2 ((hrange _).1 (mem_range_self g)).2
