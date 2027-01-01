@@ -11,12 +11,14 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.RingTheory.WittVector.Ramified.Quotient
@@ -50,6 +52,10 @@ annuli which do not contain `ρ`, the divisor is empty
 The ring `B_[r,s]` is defined for `r` and `s` in any order, so `ρ ∈ [r, s]` is expressed by the
 unordered interval `Set.uIcc r s`.
 
+The same holds for the infinitesimal neighbourhoods of the divisor: `(W(A⁺) ⧸ (ξⁿ))[1 / π]` is
+isomorphic to `B_[r,s] ⧸ (ξⁿ)`, also as a topological ring, and restriction to a smaller annulus
+which still contains the exponent `ρ` does not change this quotient.
+
 ## Proof outline
 
 The key step concerns the ring `W(A⁺)[1 / π, 1 / [ξ₀]]`, whose image in `B_[r,s]` is dense: if
@@ -65,6 +71,9 @@ multiple of `ξ` in `B_[r,s]`, then approximating the quotient shows that the cl
 `π`-adically separated. This also uses that `W(A⁺) ⧸ (ξ)` has no `π`-torsion. If `A⁺` is not
 reduced, then `W(A⁺)` itself has `π`-torsion, but its coordinates are nilpotent, hence divisible in
 `A⁺` by all powers of `ξ₀`, so that it lies in `(ξ)`.
+
+The statements for `ξⁿ` follow by induction, since multiplication by `ξ` on `B_[r,s]` is injective
+and decreases norms at most by the factor `c`.
 
 ## Main definitions
 
@@ -82,6 +91,12 @@ reduced, then `W(A⁺)` itself has `π`-torsion, but its coordinates are nilpote
   `B_[r,s] ⧸ (ξ)`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective`:
   independence of the annulus.
+
+The versions of these results for the powers of `ξ`, in the namespace
+`TauCeti.RamifiedWittVector.IsDistinguishedAt`, are `toIntervalRing_mem_span_pow_iff`,
+`isLocalizationAway_quotientToIntervalRingQuotient_pow`,
+`hasBasis_nhds_zero_quotientToIntervalRingQuotient_pow` and
+`quotientMap_pow_intervalRingRestrict_bijective`.
 
 ## References
 
@@ -377,6 +392,21 @@ theorem toIntervalRing_mem_span_iff
   · rw [Ideal.mem_span_singleton] at hx ⊢
     exact map_dvd ιB hx
 
+include hA'' in
+/-- **The preimage of `ξⁿ B_[r,s]` under `W(A⁺) → B_[r,s]` is `ξⁿ W(A⁺)`** for a distinguished
+element `ξ` of exponent `ρ ∈ [r, s]`. -/
+theorem toIntervalRing_mem_span_pow_iff
+    (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
+    (hρ : ρ ∈ Set.uIcc r s) (n : ℕ) {x : W A'} :
+    ιB x ∈ span {ιB (ξ ^ n)} ↔ x ∈ span {ξ ^ n} := by
+  rw [Ideal.mem_span_singleton, Ideal.mem_span_singleton]
+  refine ⟨fun hx ↦ ?_, map_dvd ιB⟩
+  refine pow_dvd_of_map_pow_dvd ιB (isRegular_iff_mem_nonZeroDivisors.2 <|
+    h.isDistinguished.toIntervalRing_mem_nonZeroDivisors hpow hπ hc hr hs hA') (fun a ha ↦ ?_)
+      (map_pow ιB ξ n ▸ hx)
+  rw [← Ideal.mem_span_singleton] at ha ⊢
+  exact (h.toIntervalRing_mem_span_iff hA'' hq hρ).1 ha
+
 end IsDistinguishedAt
 
 variable (hpow hπ hc hr hs hA' ξ) in
@@ -402,15 +432,25 @@ namespace IsDistinguishedAt
 
 variable (hpow hπ hc hr hs hA') in
 include hA'' in
+/-- If `ξ` has exponent `ρ ∈ [r, s]`, then `W(A⁺) ⧸ (ξⁿ)` embeds into `B_[r,s] ⧸ (ξⁿ)`. -/
+theorem quotientToIntervalRingQuotient_pow_injective
+    (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
+    (hρ : ρ ∈ Set.uIcc r s) (n : ℕ) :
+    Function.Injective (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n)) :=
+  -- by definition, the function underlying `Ideal.quotientMapₐ` is `Ideal.quotientMap`
+  Ideal.quotientMap_injective' (f := (ιB : W A' →+* B))
+    (H := Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)
+    fun _ hx ↦ (h.toIntervalRing_mem_span_pow_iff hA'' hq hρ n).1 hx
+
+variable (hpow hπ hc hr hs hA') in
+include hA'' in
 /-- If `ξ` has exponent `ρ ∈ [r, s]`, then `W(A⁺) ⧸ (ξ)` embeds into `B_[r,s] ⧸ (ξ)`. -/
 theorem quotientToIntervalRingQuotient_injective
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.uIcc r s) :
-    Function.Injective (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ) :=
-  -- by definition, the function underlying `Ideal.quotientMapₐ` is `Ideal.quotientMap`
-  Ideal.quotientMap_injective' (f := (ιB : W A' →+* B))
-    (H := Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)
-    fun _ hx ↦ (h.toIntervalRing_mem_span_iff hA'' hq hρ).1 hx
+    Function.Injective (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ) := by
+  have := h.quotientToIntervalRingQuotient_pow_injective hpow hπ hc hr hs hA' hA'' hq hρ 1
+  rwa [pow_one] at this
 
 variable (hA') in
 include hA'' in
@@ -431,20 +471,83 @@ theorem exists_quotientToIntervalRingQuotient_eq
     (Ideal.Quotient.mk_eq_mk_iff_sub_mem ..).2 hw
   simp only [map_mul, map_pow, quotientToIntervalRingQuotient_mk, AlgHom.commutes, hw']
 
+variable (hA') in
 include hA'' in
-/-- Every element of `B_[r,s] ⧸ (ξ)` comes from `W(A⁺) ⧸ (ξ)` after multiplication by a power
+/-- **Small functions are integral modulo `ξⁿ`.** If `ξ` has some exponent, then an element of
+`B_[r,s]` of norm at most `c ^ (k + 2 n)` is `πᵏ` times an element of `W(A⁺)` modulo `ξⁿ`. For
+`n = 1` the exponent `k + 1` suffices, by `exists_quotientToIntervalRingQuotient_eq`. -/
+theorem exists_quotientToIntervalRingQuotient_pow_eq
+    (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ) (n : ℕ)
+    {b : B} {k : ℕ} (hb : ‖b‖ ≤ c ^ (k + 2 * n)) :
+    ∃ w, quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n)
+      (Ideal.Quotient.mk _ (algebraMap O (W A') π) ^ k * w) = Ideal.Quotient.mk _ b := by
+  suffices H : ∃ w : W A', ιB (ξ ^ n) ∣ ιB (algebraMap O (W A') π ^ k * w) - b by
+    obtain ⟨w, hw⟩ := H
+    refine ⟨Ideal.Quotient.mk _ w, ?_⟩
+    rw [← map_pow, ← map_mul, quotientToIntervalRingQuotient_mk]
+    exact Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 hw)
+  induction n generalizing b with
+  | zero => exact ⟨0, by simp⟩
+  | succ n ih =>
+    -- write `b = π ^ (k + 2 n + 1) w - ξ b₁`; the bound for `ξ b₁` gives one for `b₁`
+    obtain ⟨w, hw⟩ := h.exists_quotientToIntervalRingQuotient_eq hA' hA'' hq
+      (n := k + 2 * n + 1) hb
+    obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective w
+    rw [← map_pow, ← map_mul, quotientToIntervalRingQuotient_mk, Ideal.Quotient.eq,
+      Ideal.mem_span_singleton] at hw
+    obtain ⟨b₁, hb₁⟩ := hw
+    have hle : c * ‖b₁‖ ≤ c * c ^ (k + 2 * n) := by
+      refine (h.isDistinguished.mul_norm_le_intervalRing hpow hπ hc hr hs hA' b₁).trans ?_
+      rw [← hb₁, ← pow_succ']
+      refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_
+        (hb.trans (pow_le_pow_of_le_one hc.1.le hc.2.le (by omega))))
+      rw [map_mul, map_pow, AlgHom.commutes, norm_algebraMap_self_pow_mul_intervalRing]
+      exact mul_le_of_le_one_right (pow_pos hc.1 _).le
+        (norm_toIntervalRing_le_one hpow hπ hc hr hs hA' w)
+    obtain ⟨w₁, l, hl⟩ := ih (le_of_mul_le_mul_left hle hc.1)
+    refine ⟨algebraMap O (W A') π ^ (2 * n + 1) * w - ξ * w₁, -l, ?_⟩
+    simp only [map_mul, map_sub, map_pow, AlgHom.commutes] at hb₁ hl ⊢
+    linear_combination hb₁ - ιB ξ * hl
+
+include hA'' in
+/-- Every element of `B_[r,s] ⧸ (ξⁿ)` comes from `W(A⁺) ⧸ (ξⁿ)` after multiplication by a power
 of `π`. -/
 private theorem exists_pow_mul_eq_quotientToIntervalRingQuotient
-    (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
-    (b : B ⧸ span {ιB ξ}) :
-    ∃ (n : ℕ) (w : W A' ⧸ span {ξ}),
-      algebraMap O _ π ^ n * b = quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ w := by
+    (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ) (n : ℕ)
+    (b : B ⧸ span {ιB (ξ ^ n)}) :
+    ∃ (k : ℕ) (w : W A' ⧸ span {ξ ^ n}),
+      algebraMap O _ π ^ k * b = quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n) w := by
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  obtain ⟨n, hn⟩ := exists_mul_pow_lt ‖b‖ hc.2 hc.1
-  obtain ⟨w, hw⟩ := h.exists_quotientToIntervalRingQuotient_eq hA' hA'' hq
-    (b := algebraMap O B π ^ n * b) (n := 0)
-    (by rw [norm_algebraMap_self_pow_mul_intervalRing, mul_comm, zero_add, pow_one]; exact hn.le)
-  exact ⟨n, _, by rw [hw, map_mul, map_pow, Ideal.Quotient.mk_algebraMap]⟩
+  obtain ⟨k, hk⟩ := exists_mul_pow_lt ‖b‖ hc.2 (pow_pos hc.1 (0 + 2 * n))
+  obtain ⟨w, hw⟩ := h.exists_quotientToIntervalRingQuotient_pow_eq hA' hA'' hq n
+    (b := algebraMap O B π ^ k * b)
+    (by rw [norm_algebraMap_self_pow_mul_intervalRing, mul_comm]; exact hk.le)
+  exact ⟨k, _, by rw [hw, map_mul, map_pow (Ideal.Quotient.mk _), Ideal.Quotient.mk_algebraMap]⟩
+
+variable (hpow hπ hc hr hs hA') in
+include hA'' in
+/-- **The finite thickenings of the untilt**: `B_[r,s] ⧸ (ξⁿ)` is `(W(A⁺) ⧸ (ξⁿ))[1 / π]`, for a
+distinguished element `ξ` of exponent `ρ ∈ [r, s]`. -/
+theorem isLocalizationAway_quotientToIntervalRingQuotient_pow
+    (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
+    (hρ : ρ ∈ Set.uIcc r s) (n : ℕ) :
+    letI := (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n)).toRingHom.toAlgebra
+    IsLocalization.Away (Ideal.Quotient.mk (span {ξ ^ n}) (algebraMap O (W A') π))
+      (B ⧸ span {ιB (ξ ^ n)}) := by
+  let := (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n)).toRingHom.toAlgebra
+  have hmap := AlgHom.algebraMap_toAlgebra_apply
+    (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n))
+  have hself : algebraMap _ (B ⧸ span {ιB (ξ ^ n)}) (Ideal.Quotient.mk (span {ξ ^ n})
+      (algebraMap O (W A') π)) = algebraMap O _ π := by
+    rw [hmap, Ideal.Quotient.mk_algebraMap, AlgHom.commutes]
+  refine IsLocalization.Away.mk _ ?_ (fun b ↦ ?_) fun x y hxy ↦ ?_
+  · rw [hself]
+    exact isUnit_algebraMap_self_quotient
+  · obtain ⟨k, w, hw⟩ := h.exists_pow_mul_eq_quotientToIntervalRingQuotient hA'' hq n b
+    exact ⟨k, w, by rw [hself, mul_comm, hw, hmap]⟩
+  · rw [hmap, hmap] at hxy
+    exact ⟨0, congrArg _
+      (h.quotientToIntervalRingQuotient_pow_injective hpow hπ hc hr hs hA' hA'' hq hρ n hxy)⟩
 
 variable (hpow hπ hc hr hs hA') in
 include hA'' in
@@ -456,20 +559,41 @@ theorem isLocalizationAway_quotientToIntervalRingQuotient
     letI := (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ).toRingHom.toAlgebra
     IsLocalization.Away (Ideal.Quotient.mk (span {ξ}) (algebraMap O (W A') π))
       (B ⧸ span {ιB ξ}) := by
-  let := (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ).toRingHom.toAlgebra
+  have := h.isLocalizationAway_quotientToIntervalRingQuotient_pow hpow hπ hc hr hs hA' hA'' hq hρ 1
+  rwa [pow_one] at this
+
+variable (hpow hπ hc hr hs hA') in
+include hA'' in
+/-- **The topology of `B_[r,s] ⧸ (ξⁿ)`**: if `ξ` has some exponent, then the images of the ideals
+`(πᵏ)` of `W(A⁺) ⧸ (ξⁿ)` are a basis of neighbourhoods of zero. So the finite thickenings of the
+untilt, computed on any annulus that contains it, carry the topology in which the image of
+`W(A⁺) ⧸ (ξⁿ)` is open with its `π`-adic topology. -/
+theorem hasBasis_nhds_zero_quotientToIntervalRingQuotient_pow
+    (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ) (n : ℕ) :
+    letI := (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n)).toRingHom.toAlgebra
+    (𝓝 (0 : B ⧸ span {ιB (ξ ^ n)})).HasBasis (fun _ : ℕ ↦ True) fun k ↦
+      (awayNhd (Ideal.Quotient.mk (span {ξ ^ n}) (algebraMap O (W A') π))
+        (B ⧸ span {ιB (ξ ^ n)}) k : Set (B ⧸ span {ιB (ξ ^ n)})) := by
+  let := (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n)).toRingHom.toAlgebra
   have hmap := AlgHom.algebraMap_toAlgebra_apply
-    (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ)
-  have hself : algebraMap _ (B ⧸ span {ιB ξ}) (Ideal.Quotient.mk (span {ξ})
-      (algebraMap O (W A') π)) = algebraMap O _ π := by
-    rw [hmap, Ideal.Quotient.mk_algebraMap, AlgHom.commutes]
-  refine IsLocalization.Away.mk _ ?_ (fun b ↦ ?_) fun x y hxy ↦ ?_
-  · rw [hself]
-    exact isUnit_algebraMap_self_quotient
-  · obtain ⟨n, w, hw⟩ := h.exists_pow_mul_eq_quotientToIntervalRingQuotient hA'' hq b
-    exact ⟨n, w, by rw [hself, mul_comm, hw, hmap]⟩
-  · rw [hmap, hmap] at hxy
-    exact ⟨0, congrArg _
-      (h.quotientToIntervalRingQuotient_injective hpow hπ hc hr hs hA' hA'' hq hρ hxy)⟩
+    (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' (ξ ^ n))
+  have hmk : IsOpenQuotientMap (Ideal.Quotient.mk (span {ιB (ξ ^ n)})) :=
+    QuotientRing.isOpenQuotientMap_mk _
+  rw [← map_zero (Ideal.Quotient.mk (span {ιB (ξ ^ n)})), ← hmk.map_nhds_eq]
+  refine ((Metric.nhds_basis_closedBall_pow hc.1 hc.2).map _).to_hasBasis (fun k _ ↦
+    ⟨k, trivial, fun x hx ↦ ?_⟩) fun k _ ↦ ⟨k + 2 * n, trivial, ?_⟩
+  · obtain ⟨w, rfl⟩ := mem_awayNhd.1 hx
+    obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective w
+    refine ⟨ιB (algebraMap O _ π ^ k * w), ?_, by
+      simp only [hmap, map_mul, map_pow, quotientToIntervalRingQuotient_mk]⟩
+    rw [mem_closedBall_zero_iff, map_mul, map_pow, AlgHom.commutes,
+      norm_algebraMap_self_pow_mul_intervalRing]
+    exact mul_le_of_le_one_right (pow_pos hc.1 k).le
+      (norm_toIntervalRing_le_one hpow hπ hc hr hs hA' w)
+  · rintro _ ⟨b, hb, rfl⟩
+    obtain ⟨w, hw⟩ := h.exists_quotientToIntervalRingQuotient_pow_eq hA' hA'' hq n
+      (mem_closedBall_zero_iff.1 hb)
+    exact mem_awayNhd.2 ⟨w, by rw [hmap, hw]⟩
 
 variable (hpow hπ hc hr hs hA') in
 include hA'' in
@@ -483,26 +607,8 @@ theorem hasBasis_nhds_zero_quotientToIntervalRingQuotient
     (𝓝 (0 : B ⧸ span {ιB ξ})).HasBasis (fun _ : ℕ ↦ True) fun n ↦
       (awayNhd (Ideal.Quotient.mk (span {ξ}) (algebraMap O (W A') π))
         (B ⧸ span {ιB ξ}) n : Set (B ⧸ span {ιB ξ})) := by
-  let := (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ).toRingHom.toAlgebra
-  have hmap := AlgHom.algebraMap_toAlgebra_apply
-    (quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ)
-  have hmk : IsOpenQuotientMap (Ideal.Quotient.mk (span {ιB ξ})) :=
-    QuotientRing.isOpenQuotientMap_mk _
-  rw [← map_zero (Ideal.Quotient.mk (span {ιB ξ})), ← hmk.map_nhds_eq]
-  refine ((Metric.nhds_basis_closedBall_pow hc.1 hc.2).map _).to_hasBasis (fun n _ ↦
-    ⟨n, trivial, fun x hx ↦ ?_⟩) fun n _ ↦ ⟨n + 1, trivial, ?_⟩
-  · obtain ⟨w, rfl⟩ := mem_awayNhd.1 hx
-    obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective w
-    refine ⟨ιB (algebraMap O _ π ^ n * w), ?_, by
-      simp only [hmap, map_mul, map_pow, quotientToIntervalRingQuotient_mk]⟩
-    rw [mem_closedBall_zero_iff, map_mul, map_pow, AlgHom.commutes,
-      norm_algebraMap_self_pow_mul_intervalRing]
-    exact mul_le_of_le_one_right (pow_pos hc.1 n).le
-      (norm_toIntervalRing_le_one hpow hπ hc hr hs hA' w)
-  · rintro _ ⟨b, hb, rfl⟩
-    obtain ⟨w, hw⟩ := h.exists_quotientToIntervalRingQuotient_eq hA' hA'' hq
-      (mem_closedBall_zero_iff.1 hb)
-    exact mem_awayNhd.2 ⟨w, by rw [hmap, hw]⟩
+  have := h.hasBasis_nhds_zero_quotientToIntervalRingQuotient_pow hpow hπ hc hr hs hA' hA'' hq 1
+  rwa [pow_one] at this
 
 end IsDistinguishedAt
 
@@ -563,6 +669,22 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
     (fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
     (hpow.pow_surjective_unitClosedBall hq) hρ
     (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _
+
+variable (hpow hπ hc hr hs hA') in
+/-- **The finite thickenings of the divisor of `ξ` do not depend on the annulus**: if `ξ` has
+exponent `ρ ∈ [r', s']`, then restriction induces isomorphisms
+`B_[r,s] ⧸ (ξ)ⁿ ≃ B_[r',s'] ⧸ (ξ)ⁿ`. The hypotheses on `A` and `A⁺` are those of
+`IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective`. -/
+theorem IsDistinguishedAt.quotientMap_pow_intervalRingRestrict_bijective
+    (hq : Function.Surjective fun a : A ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
+    (hρ : ρ ∈ Set.Icc r' s') (n : ℕ) {hn : span {ιB ξ} ^ n ≤ (span {ιB' ξ} ^ n).comap res} :
+    Function.Bijective (Ideal.quotientMap (span {ιB' ξ} ^ n) (res : B →+* B') hn) := by
+  have hξ : (res : B →+* B') (ιB ξ) = ιB' ξ := by
+    rw [RingHom.coe_coe, intervalRingRestrict_toIntervalRing]
+  refine Ideal.quotientMap_pow_bijective_of_isRegular _ rfl (by rw [hξ]) ?_
+    (h.quotientMap_intervalRingRestrict_bijective hpow hπ hc hr hs hA' h₁ h₁₂ h₂ hq hρ) n
+  rw [hξ, isRegular_iff_mem_nonZeroDivisors]
+  exact h.isDistinguished.toIntervalRing_mem_nonZeroDivisors ..
 
 end Restrict
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialObject.HomologyCross
+public import TauCeti.AlgebraicTopology.SimplicialObject.Homology.Cross
 public import TauCeti.RingTheory.HochschildHomology.Shuffle
 
 /-!

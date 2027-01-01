@@ -9,8 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.CStarAlgebra.Trace.ZeroAtInfty
 public import TauCeti.Examples.Analysis.CStarAlgebra.PedersenIdeal.ZeroAtInfty
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
@@ -76,9 +74,10 @@ theorem invSqrt_notMem_domain :
   refine (h.integrableOn.norm.const_mul 2).mono' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 1 < t)
   have hsqrt : √(1 + t ^ 2) ≤ 2 * t := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
-  rw [invSqrt_apply, Complex.norm_real, norm_inv, norm_inv, Real.norm_of_nonneg (by positivity),
-    Real.norm_of_nonneg (by positivity), ← div_eq_mul_inv, inv_eq_one_div,
-    div_le_div_iff₀ (by linarith) (by positivity)]
-  linarith
+  have ht₁ : ‖t⁻¹‖ = t⁻¹ := Real.norm_of_nonneg (by positivity)
+  have ht₂ : ‖invSqrt t‖ = (√(1 + t ^ 2))⁻¹ := by
+    rw [invSqrt_apply, Complex.norm_of_nonneg (by positivity)]
+  rw [ht₁, ht₂, le_mul_inv_iff₀ (by positivity), inv_mul_le_iff₀' (by positivity)]
+  exact hsqrt
 
 end TauCeti.TraceExamples

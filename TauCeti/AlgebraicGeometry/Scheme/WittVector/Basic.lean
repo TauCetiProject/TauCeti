@@ -23,7 +23,7 @@ cohomology of the sheaf `WO_X`.
 
 This file defines both sheaves, also as sheaves of abelian groups, and computes their sections. It
 provides the Witt vector Frobenius
-`F : WO_X → WO_X`, the truncations `WO_X → WₙO_X` and `WₘO_X → WₙO_X` (also as maps of sheaves of
+`F : WO_X → WO_X` and the truncations `WO_X → WₙO_X` and `WₘO_X → WₙO_X` (also as maps of sheaves of
 abelian groups), the identification of the
 tower and cone of `CategoryTheory.Sheaf.isLimitWittVectorCone p X.sheaf` with these sheaves and
 truncations (so that this limit statement, which is not restated here, exhibits `WO_X` as the limit
@@ -40,9 +40,10 @@ induced by a morphism of schemes `f : X ⟶ Y`.
 * `AlgebraicGeometry.Scheme.wittVectorSheafFrobenius`,
   `AlgebraicGeometry.Scheme.wittVectorSheafTruncate`,
   `AlgebraicGeometry.Scheme.truncatedWittVectorSheafTruncate`: Frobenius and the truncations.
-* `AlgebraicGeometry.Scheme.wittVectorAddCommGrpSheafTruncate`,
-  `AlgebraicGeometry.Scheme.truncatedWittVectorAddCommGrpSheafTruncate`: the truncations as maps of
-  sheaves of abelian groups.
+* `AlgebraicGeometry.Scheme.wittVectorAddCommGrpSheafFrobenius`,
+  `AlgebraicGeometry.Scheme.wittVectorAddCommGrpSheafTruncate`,
+  `AlgebraicGeometry.Scheme.truncatedWittVectorAddCommGrpSheafTruncate`: Frobenius and the
+  truncations as maps of sheaves of abelian groups.
 * `AlgebraicGeometry.Scheme.wittVectorCone_sheaf_pt`,
   `AlgebraicGeometry.Scheme.wittVectorCone_sheaf_π_app`,
   `AlgebraicGeometry.Scheme.truncatedWittVectorTower_sheaf_obj`,
@@ -224,6 +225,28 @@ noncomputable def wittVectorAddCommGrpSheafTruncate (n : ℕ) :
 theorem wittVectorAddCommGrpSheafTruncate_hom_app_apply (n : ℕ) (U : X.Opens)
     (x : WittVector p Γ(X, U)) :
     (X.wittVectorAddCommGrpSheafTruncate p n).hom.app (op U) x = WittVector.truncate n x :=
+  (rfl)
+
+/-- The Witt vector Frobenius `F : WO_X → WO_X`, as an endomorphism of sheaves of abelian groups.
+It induces the Frobenius on Witt vector cohomology. -/
+noncomputable def wittVectorAddCommGrpSheafFrobenius :
+    X.wittVectorAddCommGrpSheaf p ⟶ X.wittVectorAddCommGrpSheaf p :=
+  (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
+    (X.wittVectorSheafFrobenius p)
+
+/-- The Frobenius of `WO_X` as a sheaf of abelian groups is the Frobenius of `WO_X` as a sheaf of
+rings, forgetting multiplication. -/
+theorem wittVectorAddCommGrpSheafFrobenius_eq :
+    X.wittVectorAddCommGrpSheafFrobenius p =
+      (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
+        (X.wittVectorSheafFrobenius p) :=
+  (rfl)
+
+/-- On sections over `U`, the Frobenius of `WO_X` is the Witt vector Frobenius of `W(Γ(X, U))`. -/
+@[simp]
+theorem wittVectorAddCommGrpSheafFrobenius_hom_app_apply (U : X.Opens)
+    (x : WittVector p Γ(X, U)) :
+    (X.wittVectorAddCommGrpSheafFrobenius p).hom.app (op U) x = WittVector.frobenius x :=
   (rfl)
 
 /-! ### `WO_X` as the limit of the `WₙO_X`

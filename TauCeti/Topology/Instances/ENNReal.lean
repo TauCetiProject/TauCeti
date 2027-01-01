@@ -74,6 +74,8 @@ finitely many `ℝ≥0∞`-valued families.
   `x`, then `(y - x)⁺ ≤ liminf (v - u)⁺`.
 * `Filter.Tendsto.limsup_eq_of_liminf_ofReal_sub_le`: if moreover `x ≤ y` and
   `liminf (v - u)⁺ ≤ y - x`, then `limsup u = x`.
+* `ContinuousOn.ennreal_ofReal_comp_toReal`: `x ↦ ENNReal.ofReal (φ x.toReal)` is continuous on
+  `(0, ∞)` if `φ` is.
 * `ENNReal.iInf_eventually_le_eq_limsup` and `ENNReal.iInf_frequently_le_eq_liminf`: the infimum
   of `d : ℝ≥0` eventually (respectively frequently) bounding `f : α → ℝ≥0∞` is `limsup f`
   (respectively `liminf f`).
@@ -503,6 +505,15 @@ theorem _root_.Filter.Tendsto.limsup_eq_of_liminf_ofReal_sub_le {ι : Type*} {l 
   have hcob : Filter.IsCoboundedUnder (· ≤ ·) l u := .of_frequently_ge (hfreq _ (sub_one_lt _))
   exact le_antisymm ((Filter.limsup_le_iff hcob hbdd).2 hu)
     ((Filter.le_limsup_iff' hcob hbdd).2 hfreq)
+
+/-- If `φ : ℝ → ℝ` is continuous on `(0, ∞)`, then so is its positive part, as a function on
+`ℝ≥0∞`. -/
+theorem _root_.ContinuousOn.ennreal_ofReal_comp_toReal {φ : ℝ → ℝ}
+    (hφ : ContinuousOn φ (Set.Ioi 0)) :
+    ContinuousOn (fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) (Set.Ioo 0 ∞) :=
+  ENNReal.continuous_ofReal.comp_continuousOn (hφ.comp
+    (ENNReal.continuousOn_toReal.mono fun _ hx ↦ hx.2.ne)
+    fun _ hx ↦ ENNReal.toReal_pos hx.1.ne' hx.2.ne)
 
 /-- The infimum of exponents `d : ℝ≥0` that eventually bound `f : α → ℝ≥0∞` along `l` equals
 `limsup f l`. -/

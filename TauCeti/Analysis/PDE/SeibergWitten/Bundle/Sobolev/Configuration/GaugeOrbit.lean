@@ -44,6 +44,8 @@ Whether the space of gauge orbits is Hausdorff is not discussed here.
 * `TauCeti.SpinCStructure.isOpenQuotientMap_gaugeOrbit`: the orbit map is an open quotient map for
   the `H^r` topology.
 * `TauCeti.SpinCStructure.tendsto_gaugeOrbit`: a criterion for the convergence of gauge orbits.
+* `TauCeti.SpinCStructure.isOpen_image_gaugeOrbit`: the orbits of an open set of configurations
+  form an open set.
 * `TauCeti.SpinCStructure.isClosed_reducibleOrbits`,
   `TauCeti.SpinCStructure.isClosed_spinorValueOrbits`: the first two subsets are closed.
 * `TauCeti.SpinCStructure.disjoint_solutionOrbits_reducibleOrbits`: off the wall there are no
@@ -212,6 +214,14 @@ theorem isClosed_image_gaugeOrbit {S : Set (s.MonopoleConfiguration o hQ b ρ h�
   convert hcl using 1
   ext c
   exact gaugeOrbit_mem_image_iff P₁ P₂ r hS
+
+/-- The orbits of a set of configurations which is open in the `H^r` topology form an open set. The
+set need not be gauge invariant. -/
+theorem isOpen_image_gaugeOrbit {S : Set (s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E))}
+    (hS : IsOpen ((withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹' S)) :
+    IsOpen (gaugeOrbit P₁ P₂ r '' S) := by
+  have h := (isOpenQuotientMap_gaugeOrbit P₁ P₂ r).isOpenMap _ hS
+  rwa [Set.image_comp, Equiv.image_preimage] at h
 
 /-- The reducible orbits form a closed set, so the irreducible ones form an open set. -/
 theorem isClosed_reducibleOrbits : IsClosed (reducibleOrbits P₁ P₂ r) := by

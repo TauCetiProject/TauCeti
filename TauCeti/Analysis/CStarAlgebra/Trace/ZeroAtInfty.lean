@@ -13,7 +13,6 @@ public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.CStarAlgebra.PedersenIdeal.ZeroAtInfty
 import TauCeti.Analysis.CStarAlgebra.Trace.Density
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.PosPart.Isometric
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Support
@@ -28,9 +27,10 @@ C⋆-algebra `C₀(X, ℂ)` (`TauCeti.IsTrace`), in general unbounded, and it is
 This file defines it as `MeasureTheory.Measure.integralTrace` and computes its domains and
 regularity properties in terms of `μ`:
 
-* the finite `p`-th moments are given by `L^p`: `τ_μ(|f|^p)^(1/p)` is the `L^p` norm of `f`, so
-  `{f : τ_μ(|f|^p) < ∞}` is `C₀(X, ℂ) ∩ L^p(μ)`, the square-integrable ideal `𝔫` is
-  `C₀(X, ℂ) ∩ L²(μ)`, and the domain `𝔪` is `C₀(X, ℂ) ∩ L¹(μ)`;
+* the finite `p`-th moments are given by `L^p`: for `p > 0`, `τ_μ(|f|^p)^(1/p)` is the extended
+  `L^p` gauge `eLpNorm f p μ`, a seminorm for `p ≥ 1` and only a quasi-seminorm for `0 < p < 1`; so
+  `{f : τ_μ(|f|^p) < ∞}` is `C₀(X, ℂ) ∩ L^p(μ)`, the square-integrable ideal `𝔫` is `C₀(X, ℂ) ∩
+  L²(μ)`, and the domain `𝔪` is `C₀(X, ℂ) ∩ L¹(μ)`;
 * the linear extension of `τ_μ` to `𝔪` is the integral;
 * `τ_μ` is lower semicontinuous, for every measure `μ`, by Fatou's lemma;
 * `τ_μ` is densely defined if `μ` is finite on compact sets, and only then if `X` is a locally
@@ -122,22 +122,8 @@ theorem isTrace_integralTrace : IsTrace μ.integralTrace where
     simp [eNorm_eq_nnNorm]
   map_star_mul_self f := by rw [mul_comm]
 
-omit [MeasurableSpace X] [OpensMeasurableSpace X] in
-/-- The powers `|f|^p` in `C₀(X, ℂ)` are computed pointwise. -/
-private theorem abs_nnrpow_apply {p : ℝ≥0} (hp : 0 < p) (f : C₀(X, ℂ)) (x : X) :
-    (CFC.abs f ^ p) x = ((‖f x‖ ^ (p : ℝ) : ℝ) : ℂ) := by
-  let φ := evalNonUnitalStarAlgHom ℂ ℂ x
-  have h : φ (CFC.abs f ^ p) = φ (CFC.abs f) ^ p := by
-    rw [CFC.nnrpow_def, CFC.nnrpow_def]
-    exact φ.map_cfcₙ _ _ (hf₀ := by simp [hp.ne']) (hφ := map_continuous _)
-      (ha := CFC.abs_nonneg f) (hφa := map_nonneg φ (CFC.abs_nonneg f))
-  have habs : CFC.abs (f x) = algebraMap ℝ≥0 ℂ ‖f x‖₊ := by
-    simpa [IsScalarTower.algebraMap_apply ℝ≥0 ℝ ℂ] using CFC.abs_algebraMap (A := ℂ) (f x)
-  rw [evalNonUnitalStarAlgHom_apply, evalNonUnitalStarAlgHom_apply, abs_apply, habs,
-    CFC.nnrpow_eq_rpow hp, CFC.rpow_algebraMap] at h
-  simpa [IsScalarTower.algebraMap_apply ℝ≥0 ℝ ℂ] using h
-
-/-- The gauge `τ_μ(|f|^p)^(1/p)` of the trace of a measure is the `L^p` norm. -/
+/-- For `p > 0` the gauge `τ_μ(|f|^p)^(1/p)` of the trace of a measure is the extended `L^p` gauge
+`eLpNorm f p μ`, which satisfies the triangle inequality only for `p ≥ 1`. -/
 theorem traceGauge_integralTrace {p : ℝ≥0} (hp : 0 < p) (f : C₀(X, ℂ)) :
     traceGauge μ.integralTrace p f = eLpNorm f p μ := by
   rw [traceGauge_def, integralTrace_apply, eLpNorm_eq_lintegral_rpow_eNorm_toReal
@@ -148,14 +134,19 @@ theorem traceGauge_integralTrace {p : ℝ≥0} (hp : 0 < p) (f : C₀(X, ℂ)) :
     ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) p.coe_nonneg]
 
 /-- `τ_μ(|f|^p)` is finite iff `f ∈ L^p(μ)`. -/
+@[simp high]
 theorem mem_powIntegrable_integralTrace_iff {p : ℝ≥0} (hp : 0 < p) :
     f ∈ powIntegrable μ.integralTrace p ↔ MemLp f p μ := by
   rw [← traceGauge_lt_top_iff hp, traceGauge_integralTrace hp,
     memLp_iff_eLpNorm_of_ne_zero (by simpa using hp.ne')]
 
+omit [PartialOrder C₀(X, ℂ)] [StarOrderedRing C₀(X, ℂ)] in
 /-- The square-integrable elements of the trace of a measure are the functions in `L²(μ)`. -/
+@[simp high]
 theorem mem_sqIntegrable_integralTrace_iff :
     f ∈ sqIntegrable μ.integralTrace ↔ MemLp f 2 μ := by
+  let := CStarAlgebra.spectralOrder C₀(X, ℂ)
+  have := CStarAlgebra.spectralOrderedRing C₀(X, ℂ)
   rw [← powIntegrable_two, mem_powIntegrable_integralTrace_iff two_pos, ENNReal.coe_ofNat]
 
 /-- A self-adjoint integrable function lies in the domain of the trace of the measure. -/
@@ -173,6 +164,7 @@ private theorem mem_domain_of_isSelfAdjoint (hf : IsSelfAdjoint f) (hi : Integra
     exact CStarAlgebra.norm_negPart_le _
 
 /-- The domain of the trace of a measure consists of the integrable functions. -/
+@[simp]
 theorem mem_domain_integralTrace_iff :
     f ∈ domain μ.integralTrace ↔ Integrable f μ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -220,19 +212,6 @@ theorem isDenselyDefined_integralTrace [IsFiniteMeasureOnCompacts μ] :
     dense_compactlySupportedIdeal.mono fun f hf ↦ mem_domain_integralTrace_iff.2 <|
       (map_continuous f).integrable_of_hasCompactSupport (mem_compactlySupportedIdeal.1 hf)
 
-omit [MeasurableSpace X] [OpensMeasurableSpace X] in
-/-- Urysohn functions with compact support, as positive elements of `C₀(X, ℂ)`. -/
-private theorem exists_nonneg_eqOn [LocallyCompactSpace X] [RegularSpace X] {K t : Set X}
-    (hK : IsCompact K) (ht : IsClosed t) (hd : Disjoint K t) :
-    ∃ u : C₀(X, ℂ), 0 ≤ u ∧ HasCompactSupport u ∧ Set.EqOn u 1 K ∧ Set.EqOn u 0 t := by
-  obtain ⟨φ, hφK, hφt, hφc, hφ01⟩ := exists_continuous_one_zero_of_isCompact hK ht hd
-  let ψ : C₀(X, ℝ) := ⟨⟨φ, φ.continuous⟩, hφc.is_zero_at_infty⟩
-  refine ⟨ψ.smulConst 1, nonneg_iff.2 fun x ↦ ?_, ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · simpa [ψ] using (hφ01 x).1
-  · exact hφc.mono fun x hx ↦ by simpa [ψ] using hx
-  · simp [ψ, hφK hx]
-  · simp [ψ, hφt hx]
-
 /-- On a locally compact regular space, the trace of a measure is densely defined iff the measure is
 finite on compact sets. -/
 theorem isDenselyDefined_integralTrace_iff [LocallyCompactSpace X] [RegularSpace X] :
@@ -243,11 +222,7 @@ theorem isDenselyDefined_integralTrace_iff [LocallyCompactSpace X] [RegularSpace
     simpa using h.dense_domain
   have hu := mem_domain_integralTrace_iff.1 <|
     μ.isTrace_integralTrace.mem_domainIdeal.1 (hle (mem_pedersenIdeal_zeroAtInfty_iff.2 huc))
-  calc μ K = ∫⁻ _ in K, 1 ∂μ := by simp
-    _ ≤ ∫⁻ x in K, ‖u x‖ₑ ∂μ :=
-      setLIntegral_mono (map_continuous u).eNorm.measurable fun _ hx ↦ by simp [huK hx]
-    _ ≤ ∫⁻ x, ‖u x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
-    _ < ∞ := hu.2
+  exact measure_lt_top_mono (fun x hx ↦ by simp [huK hx]) (hu.measure_norm_ge_lt_top one_pos)
 
 omit [StarOrderedRing C₀(X, ℂ)] in
 /-- The trace of a measure that is positive on nonempty open sets is faithful. -/

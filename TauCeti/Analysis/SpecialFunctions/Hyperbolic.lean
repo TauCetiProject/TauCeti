@@ -26,7 +26,8 @@ and proves the two addition formulae `Real.sinh_add` and `Real.cosh_add`, but re
 `Real.tanh`; `Analysis/SpecialFunctions/Artanh.lean` inverts `Real.tanh` on `(-1, 1)` and proves
 that the inverse is strictly monotone, but does not state the monotonicity of `Real.tanh`
 itself, nor its continuity, smoothness, derivative or limits at `±∞`. This file supplies these,
-together with the identity `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the square of `Real.sinh (r / 2)`
+together with the identities `√(1 - tanh x ^ 2) = (cosh x)⁻¹` and `√(1 + sinh x ^ 2) = cosh x`, the
+square of `Real.sinh (r / 2)`
 in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`, the odd companion of Mathlib's
 `Real.cosh_le_exp_half_sq`, with the bound it gives on `(1 - exp (-l)) / l`.
@@ -46,6 +47,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.abs_tanh` — `|tanh x| = tanh |x|`.
 * `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
+* `Real.sqrt_one_add_sinh_sq` — `√(1 + sinh x ^ 2) = cosh x`.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
 * `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
@@ -74,6 +76,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
 * `Real.cosh_dist_le_exp_dist_mul_cosh_dist` — in a pseudometric space,
   `cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z)`.
+* `Real.strictMonoOn_cosh_div_sq` — for `c ≠ 0`, `t ↦ cosh (t / c) ^ 2` is strictly increasing
+  on the nonnegative reals.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
 * `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
   `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
@@ -115,6 +119,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
+* `Real.pow_two_mul_div_factorial_le_cosh` — `x ^ (2 * m) / (2 * m)! ≤ cosh x`: `Real.cosh` is at
+  least each term of its power series.
 * `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
 * `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
 * `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
@@ -377,6 +383,11 @@ theorem exists_abs_iteratedDeriv_succ_tanh_le (n : ℕ) :
         mul_le_mul (one_sub_tanh_sq_le x) (hb x) (abs_nonneg _) (by positivity)
     _ = 4 * C * exp (-(2 * |x|)) := by ring
 
+/-- `√(1 + sinh x ^ 2) = cosh x`. -/
+@[simp]
+theorem sqrt_one_add_sinh_sq (x : ℝ) : √(1 + sinh x ^ 2) = cosh x := by
+  rw [← cosh_sq', sqrt_sq (cosh_pos x).le]
+
 /-- The square of `sinh (r / 2)` in terms of `exp (± r / 2)`:
 `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`. -/
 theorem four_mul_sinh_half_sq (r : ℝ) :
@@ -411,6 +422,12 @@ theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
   rw [sq_abs, sq_abs] at hsq
   rw [cosh_eq_one_add_two_mul_sinh_half_sq]
   nlinarith
+
+open scoped Nat in
+/-- The hyperbolic cosine is at least each term of its power series:
+`x ^ (2 * m) / (2 * m)! ≤ cosh x`. -/
+theorem pow_two_mul_div_factorial_le_cosh (x : ℝ) (m : ℕ) : x ^ (2 * m) / (2 * m)! ≤ cosh x :=
+  le_hasSum x.hasSum_cosh m fun n _ ↦ div_nonneg ((even_two_mul n).pow_nonneg x) (by positivity)
 
 /-- The lower bound `x² / (1 + x²) ≤ tanh² x`. -/
 theorem sq_div_one_add_sq_le_tanh_sq (x : ℝ) : x ^ 2 / (1 + x ^ 2) ≤ tanh x ^ 2 := by
@@ -527,6 +544,15 @@ theorem cosh_dist_le_exp_dist_mul_cosh_dist {X : Type*} [PseudoMetricSpace X] (x
     _ ≤ exp (dist x y) * cosh (dist y z) := by
         simpa only [abs_of_nonneg dist_nonneg] using
           cosh_add_le_exp_abs_mul_cosh (dist y z) (dist x y)
+
+/-- For any nonzero divisor `c`, the squared hyperbolic cosine of `t / c` is strictly increasing
+in `t` on the nonnegative reals. -/
+theorem strictMonoOn_cosh_div_sq {c : ℝ} (hc : c ≠ 0) :
+    StrictMonoOn (fun t : ℝ ↦ cosh (t / c) ^ 2) (Set.Ici 0) := by
+  intro s hs t ht hst
+  refine (sq_lt_sq₀ (cosh_pos _).le (cosh_pos _).le).mpr (cosh_lt_cosh.mpr ?_)
+  simpa only [abs_div, abs_of_nonneg (Set.mem_Ici.mp hs), abs_of_nonneg (Set.mem_Ici.mp ht)]
+    using (div_lt_div_iff_of_pos_right (abs_pos.mpr hc)).mpr hst
 
 /-- The shifted hyperbolic cosine `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`. -/
 theorem bijOn_cosh_sub_one_Ioi :

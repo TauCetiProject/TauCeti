@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Pairing
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 
 /-!
 # The Galois action and the values of the cocharacters of a split group
@@ -25,6 +27,10 @@ give the same points `ν(u) = λ(u)` of `T(L)`, for `u ∈ Lˣ`.
 ## Main results
 
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_scalarConjCocharacter`: equivariance.
+* `TauCeti.MultiplicativeType.forall_cocharacterAut_eq_self_iff_exists`: if moreover `k → L` is
+  injective and its image is the ring of invariants of the automorphisms of `L` over `k`, then the
+  homomorphisms `X → ℤ` fixed by these automorphisms are those attached to the cocharacters over
+  `k`.
 * `TauCeti.MultiplicativeType.ofCocharacter_eq_equiv_pointOfCocharacter`: the values.
 * `TauCeti.MultiplicativeType.smul_equiv_pointOfCocharacter`: the Galois action on the values.
 -/
@@ -56,6 +62,21 @@ theorem cocharacterOfBialgHom_scalarConjCocharacter [CommSemiring k] [CommRing L
   rw [ScalarAut.val_smul, BialgHom.scalarConjCocharacter_smul, h]
   -- `T n` is by definition the monomial `single n 1`
   exact (AddMonoidAlgebra.mapRingEquiv_single ..).trans (congrArg _ (map_one σ))
+
+/-- **Galois descent of cocharacters.** Let `L` be a domain which contains `k` as the ring of
+invariants of its automorphisms over `k`, let `L ⊗[k] H` be torsion-free over `L`, and let `Spec H`
+split over `L`. A homomorphism `c : X → ℤ` is attached to a cocharacter over `k` if and only if it
+is fixed by all the automorphisms. -/
+theorem forall_cocharacterAut_eq_self_iff_exists [CommSemiring k] [CommRing L] [IsDomain L]
+    [Algebra k L] [Algebra.IsInvariant k L (L ≃ₐ[k] L)] [CommSemiring H] [HopfAlgebra k H]
+    [Module.IsTorsionFree L (L ⊗[k] H)] (hk : Function.Injective (algebraMap k L))
+    (hsplit : SplitsOver k L H) (c : CocharacterGroup k L H) :
+    (∀ σ : L ≃ₐ[k] L, cocharacterAut H σ c = c) ↔
+      ∃ ν : H →ₐc[k] k[T;T⁻¹], cocharacterOfBialgHom L (ν.baseChangeCocharacter L) = c := by
+  obtain ⟨ν, rfl⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c
+  simp only [← cocharacterOfBialgHom_scalarConjCocharacter,
+    (cocharacterOfBialgHom_injective hsplit).eq_iff,
+    BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter hk]
 
 /-- **The values of a cocharacter in the two descriptions.** If `Spec H` splits over `L`, the point
 `ν(u)` of the cocharacter `ν` of `T_L` is the point `λ(u)` of the homomorphism `λ : X → ℤ` attached
