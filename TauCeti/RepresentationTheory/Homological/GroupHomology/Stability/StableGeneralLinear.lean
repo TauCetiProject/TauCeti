@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.GrpCat
+public import TauCeti.Algebra.Category.Grp.DirectLimit
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Stability.GeneralLinear
 import TauCeti.RingTheory.StableRange.Commutative
@@ -36,6 +37,8 @@ range of `R`.
 
 ## Main results
 
+* `TauCeti.StableGeneralLinearGroup.homologyCocone_ι_app`: the legs of this colimit cocone are the
+  maps induced by the canonical homomorphisms `GL_n(R) → GL_∞(R)`.
 * `TauCeti.HasStableRangeLE.groupHomology_stableGeneralLinearGroup`: comparison of `GL_n(R)` with
   `GL_∞(R)` for a ring of finite stable range.
 * `TauCeti.groupHomology_stableGeneralLinearGroup_of_ringKrullDim_le`: commutative noetherian rings
@@ -66,7 +69,9 @@ variable (R : Type u) [Ring R] (k : Type u) [CommRing k] (V : Type u) [AddCommGr
   (b : ℕ)
 
 /-- The homology of `GL_n(R)` is that of its image in `GL_∞(R)`, naturally in `n`. -/
-private def homologyIso : finiteRankFunctor R ⋙ trivialFunctor k V b ≅
+private def homologyIso :
+    GrpCat.directLimitDiagram.{u, 0} (fun n : ℕ ↦ GL (Fin n) R) (fun _ _ h ↦ stabilizeGL R h) ⋙
+      trivialFunctor k V b ≅
     (monotone_range_of (A := R)).functor ⋙
       Rep.subgroupHomologyFunctor (Rep.trivial k (StableGeneralLinearGroup R) V) b :=
   NatIso.ofComponents (fun n ↦ mapIso (A := Rep.trivial k (GL (Fin n) R) V)
@@ -81,15 +86,27 @@ private def homologyIso : finiteRankFunctor R ⋙ trivialFunctor k V b ≅
     exact (Rep.resInclusionHom_hom_apply (Rep.trivial k (StableGeneralLinearGroup R) V)
       (monotone_range_of (leOfHom f)) x).symm
 
+/-- The legs of the cocone in `StableGeneralLinearGroup.isColimitHomologyCocone` are the maps
+`H_b(GL_n(R); V) ⟶ H_b(GL_∞(R); V)` induced by the canonical homomorphisms. -/
+theorem homologyCocone_ι_app (n : ℕ) :
+    ((trivialFunctor k V b).mapCocone (GrpCat.directLimitCocone.{u, 0}
+      (fun n : ℕ ↦ GL (Fin n) R) fun _ _ h ↦ stabilizeGL R h)).ι.app n =
+      _root_.groupHomology.map (of R n) (A := Rep.trivial k _ V) (B := Rep.trivial k _ V) (𝟙 _) b := by
+  rw [of_def]
+  -- `mapCocone`, `trivialFunctor` and `directLimitCocone` evaluate by definition
+  rfl
+
 /-- **The homology of the stable general linear group is a colimit.** For trivial coefficients in a
 `k`-module `V`, the canonical maps `H_b(GL_n(R); V) ⟶ H_b(GL_∞(R); V)` identify `H_b(GL_∞(R); V)`
 with the colimit of the `H_b(GL_n(R); V)` along the stabilizations `g ↦ diag(g, 1)`. -/
 def isColimitHomologyCocone :
-    IsColimit ((trivialFunctor k V b).mapCocone (finiteRankCocone R)) :=
+    IsColimit ((trivialFunctor k V b).mapCocone (GrpCat.directLimitCocone.{u, 0}
+      (fun n : ℕ ↦ GL (Fin n) R) fun _ _ h ↦ stabilizeGL R h)) :=
   .ofIsoColimit ((IsColimit.precomposeHomEquiv (homologyIso R k V b) _).symm
     (Rep.isColimitSubgroupHomologyCocone (Rep.trivial k (StableGeneralLinearGroup R) V) b
       monotone_range_of iSup_range_of)) <| Cocone.ext (Iso.refl _) fun n ↦ by
-    refine (Category.comp_id _).trans ((_root_.groupHomology.map_comp ..).symm.trans ?_)
+    refine (Category.comp_id _).trans ((_root_.groupHomology.map_comp ..).symm.trans
+      (.trans ?_ (homologyCocone_ι_app R k V b n).symm))
     -- a matrix goes to its class in `GL_∞(R)`, and the coefficient maps are the identity of `V`
     exact map_congr rfl (LinearMap.ext fun _ ↦ rfl) b
 
@@ -108,13 +125,16 @@ theorem HasStableRangeLE.groupHomology_stableGeneralLinearGroup (hR : HasStableR
       Function.Surjective (map (StableGeneralLinearGroup.of R n) φ b)) ∧
     (2 * b + max 1 (r - 1) ≤ n →
       Function.Bijective (map (StableGeneralLinearGroup.of R n) φ b)) := by
-  let F := StableGeneralLinearGroup.finiteRankFunctor R ⋙ trivialFunctor k k b
-  let c : Cocone F := (trivialFunctor k k b).mapCocone (StableGeneralLinearGroup.finiteRankCocone R)
+  let F := GrpCat.directLimitDiagram.{u, 0} (fun n : ℕ ↦ GL (Fin n) R)
+    (fun _ _ h ↦ stabilizeGL R h) ⋙ trivialFunctor k k b
+  let c : Cocone F := (trivialFunctor k k b).mapCocone (GrpCat.directLimitCocone _ _)
   have hc : IsColimit c := StableGeneralLinearGroup.isColimitHomologyCocone R k k b
-  -- the legs of `c` and the maps of `F` are, by definition of `trivialFunctor`, the maps induced by
-  -- the canonical maps and the stabilizations, with the identity of `k` on the coefficients
+  -- the legs of `c` are the maps induced by the canonical maps, with the identity of `k` on the
+  -- coefficients, and by definition of `trivialFunctor` the maps of `F` are likewise those induced by
+  -- the stabilizations
   have hmap : map (StableGeneralLinearGroup.of R n) φ b = c.ι.app n :=
-    map_congr rfl (LinearMap.ext hφ) b
+    (map_congr rfl (LinearMap.ext hφ) b).trans
+      (StableGeneralLinearGroup.homologyCocone_ι_app R k k b n).symm
   have hstab {m : ℕ} (h : n ≤ m) :
       (2 * b + max 1 (r - 1) ≤ n + 1 → Function.Surjective (F.map (homOfLE h))) ∧
         (2 * b + max 1 (r - 1) ≤ n → Function.Bijective (F.map (homOfLE h))) :=

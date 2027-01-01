@@ -268,6 +268,10 @@ variable (A) in
 def of (n : ℕ) : GL (Fin n) A →* StableGeneralLinearGroup A :=
   DirectLimit.Monoid.of _ (fun _ _ h ↦ stabilizeGL A h) n
 
+variable (A) in
+/-- The canonical homomorphisms are the canonical maps into the direct limit. -/
+theorem of_def (n : ℕ) : of A n = DirectLimit.Monoid.of _ (fun _ _ h ↦ stabilizeGL A h) n := (rfl)
+
 /-- The canonical homomorphism sends `u` to its class in the direct limit. -/
 private theorem of_apply (n : ℕ) (u : GL (Fin n) A) : of A n u = ⟦⟨n, u⟩⟧ :=
   DirectLimit.Monoid.of_apply (G := fun n : ℕ ↦ GL (Fin n) A) (f := fun _ _ h ↦ stabilizeGL A h) n u
