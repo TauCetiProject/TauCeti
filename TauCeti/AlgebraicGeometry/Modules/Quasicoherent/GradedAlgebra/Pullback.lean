@@ -84,7 +84,9 @@ to base change of relative spectra.
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso`: the
   isomorphism `f^* (⨁ₙ Aₙ) ≅ ⨁ₙ f^* Aₙ` of quasicoherent algebras, natural in `A`, whose inverse
   is the pullback of the inclusion of `Aₙ` on the summand `f^* Aₙ`
-  (`ιTotal_pullbackToQuasicoherentAlgebraIso_inv_app`).
+  (`ιTotal_pullbackToQuasicoherentAlgebraIso_inv_app`);
+* `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.ιTotal_comp_pullbackHomEquiv`: the
+  transpose `⨁ₙ Aₙ ⟶ f_* B` of an algebra map `⨁ₙ f^* Aₙ ⟶ B`, on the summand `Aₙ`.
 
 ## References
 
@@ -1084,6 +1086,31 @@ theorem pullback_map_ιTotal_pullbackToQuasicoherentAlgebraIso_hom_app (n : ℕ)
     ((congrArg (· ≫ _) (eqToHom_refl _ _)).trans (Category.id_comp _)))).trans
       ((eqToIso (pullback_obj_obj_X f A n)).eq_inv_comp.mpr
         ((Category.assoc _ _ _).symm.trans (pullbackιTotal_directSumPullbackIso_inv f A n)))
+
+/-- On the summand `Aₙ`, the transpose along `f` of an algebra map out of `⨁ₙ f^* Aₙ` is the
+transpose of its restriction to the summand `f^* Aₙ`. -/
+lemma ιTotal_comp_pullbackHomEquiv {B : CommMon Y.Modules}
+    (φ : (toQuasicoherentAlgebra.obj ((pullback f).obj A)).obj ⟶ B) (n : ℕ) :
+    ιTotal A n ≫ (QuasicoherentAlgebra.pullbackHomEquiv f _ _
+        (((pullbackToQuasicoherentAlgebraIso f).hom.app A).hom ≫ φ)).hom.hom =
+      (Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv _ _
+        (eqToHom (pullback_obj_obj_X f A n).symm ≫
+          ιTotal ((pullback f).obj A) n ≫ φ.hom.hom) := by
+  let e := eqToHom (QuasicoherentAlgebra.pullback_obj_X f (toQuasicoherentAlgebra.obj A)).symm
+  let p := ((pullbackToQuasicoherentAlgebraIso f).hom.app A).hom.hom.hom
+  rw [QuasicoherentAlgebra.pullbackHomEquiv_apply_hom_hom]
+  -- By naturality of the adjunction, the claim is about the restriction of `φ` to `f^* Aₙ`. The
+  -- composites mix the `Y.Modules` and underlying sheaf category instances, which `simp` and `rw`
+  -- do not identify, so the reassociations are applied as terms.
+  refine (Adjunction.homEquiv_naturality_left _ _ _).symm.trans (congrArg _ ?_)
+  calc (Scheme.Modules.pullback f).map (ιTotal A n) ≫ e ≫ p ≫ φ.hom.hom
+    _ = ((Scheme.Modules.pullback f).map (ιTotal A n) ≫ e ≫ p) ≫ φ.hom.hom :=
+      (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans (Category.assoc _ _ _).symm
+    _ = (eqToHom (pullback_obj_obj_X f A n).symm ≫
+          ιTotal ((pullback f).obj A) n) ≫ φ.hom.hom :=
+      congrArg (· ≫ φ.hom.hom)
+        (pullback_map_ιTotal_pullbackToQuasicoherentAlgebraIso_hom_app f A n)
+    _ = _ := Category.assoc _ _ _
 
 end DirectSum
 
