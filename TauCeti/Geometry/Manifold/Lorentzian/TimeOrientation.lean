@@ -72,6 +72,8 @@ smooth representative, whatever the regularity of the metric.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelike.isFutureCausal_iff` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_iff_forall`: the future causal
   vectors are the causal vectors pairing negatively with one, or with every, future timelike vector.
+  `IsFutureTimelike.isFutureCausal_iff_apply_self_nonpos` states the first one with `g(v, v) ≤ 0` in
+  place of causality.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isOpen_setOf_isFutureTimelike`: the
   future-directed timelike vectors form an open subset of the tangent bundle.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
@@ -445,6 +447,12 @@ theorem IsFutureCausal.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureCausal v) :
   rw [map_smul, smul_apply, smul_eq_mul]
   exact mul_neg_of_pos_of_neg hc hv.2
 
+/-- A positive multiple of a vector is future-directed causal exactly when the vector is. -/
+theorem isFutureCausal_smul_iff {c : ℝ} (hc : 0 < c) :
+    τ.IsFutureCausal (c • v) ↔ τ.IsFutureCausal v := by
+  refine ⟨fun hv ↦ ?_, fun hv ↦ hv.smul hc⟩
+  simpa only [inv_smul_smul₀ hc.ne'] using hv.smul (inv_pos.2 hc)
+
 /-- Positive multiples of future-directed timelike vectors are future-directed timelike. -/
 theorem IsFutureTimelike.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureTimelike v) :
     τ.IsFutureTimelike (c • v) :=
@@ -559,6 +567,16 @@ theorem IsFutureTimelike.isFutureCausal_iff {τ : g.TimeOrientation} {x : M}
   rw [isFutureTimelike_mk_iff] at hw
   exact isFutureCausal_mk_iff.mpr
     ⟨hv, (g.isLorentzian x).neg_of_neg_of_neg hv hw.1 (T.isTimelike x) hvw hw.2⟩
+
+/-- A vector is future-directed causal exactly when its square is nonpositive and it pairs
+negatively with a given future-directed timelike vector. -/
+theorem IsFutureTimelike.isFutureCausal_iff_apply_self_nonpos {τ : g.TimeOrientation} {x : M}
+    {v w : TangentSpace I x} (hw : τ.IsFutureTimelike w) :
+    τ.IsFutureCausal v ↔ g x v v ≤ 0 ∧ g x v w < 0 := by
+  rw [hw.isFutureCausal_iff, LinearMap.BilinForm.isCausal_iff]
+  refine ⟨fun ⟨⟨h, _⟩, hvw⟩ ↦ ⟨h, hvw⟩, fun ⟨h, hvw⟩ ↦ ⟨⟨h, ?_⟩, hvw⟩⟩
+  rintro rfl
+  simp at hvw
 
 /-- A vector is future-directed causal exactly when it is causal and pairs negatively with every
 future-directed timelike vector. -/

@@ -143,7 +143,7 @@ instance : Nonempty (minkowskiMetric E k).TimeOrientation :=
   ⟨minkowskiTimeOrientation E k⟩
 
 /-- The pairing of a tangent vector with `∂_t` is minus its time component. -/
-private theorem minkowskiMetric_apply_one_zero (p : ℝ × E) (v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
+theorem minkowskiMetric_apply_one_zero (p : ℝ × E) (v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
     minkowskiMetric E k p v ((1, 0) : ℝ × E) = -v.1 :=
   -- `simp` does not see through `v : TangentSpace 𝓘(ℝ, ℝ × E) p` to the pair `ℝ × E`, so the
   -- computation is done for a pair `u` and then read at `v`.

@@ -51,6 +51,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `nondegenerate_restrict_orthogonalNormalSpace`: the normal space is nondegenerate.
 * `contMDiffAt_tangentialPart_apply`, `contMDiffAt_normalPart_apply`: regularity of the two parts of
   a field along `f`.
+* `exists_contMDiffAt_eventually_mem_orthogonalNormalSpace`: every normal vector extends to a field
+  along `f` that is normal near its point and `C^n` at it.
+* `finrank_orthogonalNormalSpace_add_finrank`: the dimension of the normal space.
 * `signature_eq_add`: additivity of signatures.
 
 ## References
@@ -63,7 +66,7 @@ public section
 
 noncomputable section
 
-open Bundle Filter
+open Bundle Filter Module
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
@@ -215,6 +218,18 @@ theorem apply_normalPart_of_mem {u : TangentSpace J (f x)}
   ContinuousLinearMap.apply_orthogonalComplementProjection_of_orthogonal (g.symm (f x)).isRefl
     (mem_orthogonalNormalSpace_iff.1 hu) w
 
+/-- Where the differential is injective, the dimension of the normal space is `dim N - dim M`. The
+induced form may be degenerate there. -/
+theorem finrank_orthogonalNormalSpace_add_finrank [FiniteDimensional ℝ F]
+    (hinj : Function.Injective (mfderiv I J f x)) :
+    finrank ℝ (g.orthogonalNormalSpace I f x) + finrank ℝ E = finrank ℝ F := by
+  have : FiniteDimensional ℝ (TangentSpace J (f x)) := inferInstanceAs (FiniteDimensional ℝ F)
+  have h := (mfderiv I J f x).range.finrank_le
+  rw [LinearMap.finrank_range_of_inj hinj] at h
+  rw [orthogonalNormalSpace_def, LinearMap.BilinForm.finrank_orthogonal (g.nondegenerate (f x)),
+    LinearMap.finrank_range_of_inj hinj]
+  exact Nat.sub_add_cancel h
+
 /-! ### Regularity -/
 
 section Regularity
@@ -252,6 +267,27 @@ theorem contMDiffAt_normalPart_apply (hf : ContMDiffAt I J m f x) (hnk : n ≤ k
   refine (hW.sub_sectionAlong (hf.mfderiv_apply_sectionAlong (b := id)
     (contMDiffAt_tangentialPart_apply hf hnk hnm hx hW) hnm)).congr_of_eventuallyEq ?_
   exact Eventually.of_forall fun y ↦ by simp only [normalPart_apply, id_eq]
+
+variable (I g f) in
+/-- **Every normal vector extends to a normal field near the point.** At a point `x` where the
+induced form is strong, a normal vector `w` of a `C^m` map is the value at `x` of a field along the
+map that is `C^n` at `x` and normal near `x`, for a metric of class `C^k`, `n ≤ k` and
+`n + 1 ≤ m`. -/
+theorem exists_contMDiffAt_eventually_mem_orthogonalNormalSpace (hf : ContMDiffAt I J m f x)
+    (hnk : n ≤ k) (hnm : n + 1 ≤ m) (hx : (g.inducedFormL I f x).IsInvertible)
+    {w : TangentSpace J (f x)} (hw : w ∈ g.orthogonalNormalSpace I f x) :
+    ∃ ν : (y : M) → TangentSpace J (f y), ν x = w ∧
+      ContMDiffAt I (J.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x ∧
+      ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y := by
+  -- The normal part of the field that is constant in the trivialization at `f x`.
+  have hW : ContMDiffAt I (J.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y)
+      (FiberBundle.extend F w (f y) : TangentSpace J (f y))) x :=
+    (FiberBundle.contMDiffAt_extend (k := n) J F w).comp x (hf.of_le (le_self_add.trans hnm))
+  refine ⟨fun y ↦ g.normalPart I f y (FiberBundle.extend F w (f y)), ?_,
+    contMDiffAt_normalPart_apply hf hnk hnm hx hW, ?_⟩
+  · simpa only [FiberBundle.extend_apply_self] using normalPart_eq_self_of_mem hw
+  · filter_upwards [eventually_isInvertible_inducedFormL (hf.of_le (le_add_self.trans hnm)) hx]
+      with y hy using normalPart_mem hy _
 
 end Regularity
 
