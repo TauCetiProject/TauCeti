@@ -1115,9 +1115,14 @@ theorem separatingLeft_polarBilin_restrict_imaginary [Invertible (2 : R)] :
 /-- The polar form of the restricted norm is nondegenerate when two is invertible. -/
 theorem nondegenerate_polarBilin_restrict_imaginary [Invertible (2 : R)] :
     ((normQuadraticForm R).restrict (imaginary R)).polarBilin.Nondegenerate := by
-  refine ⟨separatingLeft_polarBilin_restrict_imaginary, fun x hx ↦ ?_⟩
-  apply separatingLeft_polarBilin_restrict_imaginary x
-  exact fun y ↦ (QuadraticMap.polar_comm (normQuadraticForm R) x y).trans (hx y)
+  have hB : ((normQuadraticForm R).restrict (imaginary R)).polarBilin =
+      LinearMap.BilinForm.restrict (normQuadraticForm R).polarBilin (imaginary R) :=
+    LinearMap.ext₂ fun x y ↦ by simp [QuadraticMap.polar]
+  have hs := separatingLeft_polarBilin_restrict_imaginary (R := R)
+  rw [← hB] at hs
+  refine ⟨hs, fun x hx ↦ hs x fun y ↦ ?_⟩
+  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm,
+    ← QuadraticMap.polarBilin_apply_apply, hx]
 
 /-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
 pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar
@@ -1146,22 +1151,38 @@ theorem forall_mul_mul_eq_iff_exists_eq_smul_one {c : Octonion R} :
   · fin_cases j <;> simp [w₀, w₁, w₂]
 
 /-- The commutant of left multiplication by imaginary octonions consists of the scalars. -/
-theorem forall_map_mul_imaginary_eq_iff [Invertible (2 : R)]
+theorem forall_map_mul_imaginary_eq_iff
     {T : Octonion R →ₗ[R] Octonion R} :
     (∀ (x : imaginary R) (y : Octonion R), T (x * y) = x * T y) ↔
       ∃ a : R, T = a • LinearMap.id := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have hm := map_mul_of_forall_imaginary (T := T) (S := LinearMap.id) rfl h
-    simp only [LinearMap.id_apply] at hm
-    have ht (x : Octonion R) : T x = x * T 1 := by simpa using hm x 1
-    have hn (x y : Octonion R) : x * T 1 * y = x * (T 1 * y) := by
-      have ha := alternativeLaws.associator_swap_right x y (T 1)
-      have hright : associator x y (T 1) = 0 := by
-        rw [associator_apply, ← ht (x * y), ← ht y, hm, sub_self]
-      apply sub_eq_zero.mp
-      rw [← associator_apply, ha, hright, neg_zero]
-    obtain ⟨a, ha⟩ := forall_mul_mul_eq_iff_exists_eq_smul_one.mp hn
-    exact ⟨a, LinearMap.ext fun x ↦ by simp [ht x, ha, mul_smul_comm]⟩
+  · let e : Octonion R := ⟨1, 0, 0, 0⟩
+    let u (i : Fin 3) : Octonion R := ⟨0, 0, Pi.single i 1, 0⟩
+    let l (i : Fin 3) : Octonion R := ⟨0, 0, 0, Pi.single i 1⟩
+    have hu (i) (y : Octonion R) : T (u i * y) = u i * T y := h ⟨u i, by simp [u]⟩ y
+    have hl (i) (y : Octonion R) : T (l i * y) = l i * T y := h ⟨l i, by simp [l]⟩ y
+    -- Three upper multiplications read off the second diagonal entry on the line R e.
+    have upper (y : Octonion R) : u 0 * (u 1 * (u 2 * y)) = y.b • e := by
+      refine ext_coords ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp [u, e, cross_apply]
+    have he : T e = (T 1).b • e := by
+      simpa only [upper, one_b, one_smul, hu] using hu 0 (u 1 * (u 2 * 1))
+    -- The lower multiplications carry e to the complementary idempotent.
+    have lower : l 0 * (l 2 * (l 1 * e)) = 1 - e := by
+      refine ext_coords ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp [l, e, cross_apply]
+    have h₁ : T 1 = (T 1).b • 1 := by
+      have hf : T (1 - e) = (T 1).b • (1 - e) := by
+        rw [← lower]
+        simp only [hl, he, mul_smul_comm]
+      rwa [map_sub, he, smul_sub, sub_left_inj] at hf
+    -- Since e has trace one, it complements the imaginary submodule in every characteristic.
+    refine ⟨(T 1).b, LinearMap.ext fun y ↦ ?_⟩
+    have hy : y - trace y • e ∈ imaginary R := by
+      rw [mem_imaginary, map_sub, _root_.map_smul]
+      simp [e]
+    have ht : T ((y - trace y • e) * 1) = (y - trace y • e) * T 1 := h ⟨_, hy⟩ 1
+    rw [h₁, mul_smul_comm] at ht
+    simpa only [mul_one, map_sub, _root_.map_smul, he, smul_sub, smul_comm (trace y),
+      sub_left_inj, LinearMap.smul_apply, LinearMap.id_apply] using ht
   · rintro ⟨a, rfl⟩ x y
     simp [mul_smul_comm]
 

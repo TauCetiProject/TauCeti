@@ -25,8 +25,9 @@ case we use the octonions themselves as spinors. First make the given intertwine
 orthogonal by `LinearMap.BilinForm.exists_isometryEquiv_of_intertwine`. Each reflection
 in a nonisotropic imaginary octonion lifts, up to sign, to left multiplication
 on the full octonions.
-Cartan–Dieudonné therefore gives a lift of the intertwiner. The scalar nucleus makes this
-lift unique up to scalars, so it intertwines the two actions projectively.
+Cartan–Dieudonné therefore gives a lift of the intertwiner. The commutant of imaginary
+left multiplications consists of scalars, so the lift is unique up to scalars and
+intertwines the two actions projectively.
 
 The image of the unit under the lift spans a stable line. Without fixed imaginary vectors,
 this line is either the scalar line or an imaginary line. In the second case one more
@@ -82,14 +83,12 @@ private theorem exists_lift [IsAlgClosed K]
 
 /-! ### Uniqueness up to scalars -/
 
-variable {ρ ρ' : Γ →* automorphismGroup K (Octonion K)}
-  {T : Octonion K ≃ₗ[K] Octonion K} {f : imaginary K → imaginary K}
-
-private theorem exists_smul_of_intertwine
-    (hT : ∀ (x : imaginary K) (y : Octonion K), T (x * y) = (f x : Octonion K) * T y)
-    (hf : ∀ γ x, f (imaginaryRep ρ γ x) = imaginaryRep ρ' γ (f x)) (γ : Γ) :
-    ∃ a : K, ∀ y, (ρ' γ).val (T y) = a • T ((ρ γ).val y) := by
-  let := invertibleOfNonzero (two_ne_zero : (2 : K) ≠ 0)
+private theorem exists_smul_of_intertwine {R M : Type*} [CommRing R] [Monoid M]
+    {ρ ρ' : M →* automorphismGroup R (Octonion R)}
+    {T : Octonion R ≃ₗ[R] Octonion R} {f : imaginary R → imaginary R}
+    (hT : ∀ (x : imaginary R) (y : Octonion R), T (x * y) = (f x : Octonion R) * T y)
+    (hf : ∀ γ x, f (imaginaryRep ρ γ x) = imaginaryRep ρ' γ (f x)) (γ : M) :
+    ∃ a : R, ∀ y, (ρ' γ).val (T y) = a • T ((ρ γ).val y) := by
   apply exists_smul_of_lifts (T := (ρ γ).val.trans T) (U := T.trans (ρ' γ).val)
     (f := fun x ↦ f (imaginaryRep ρ γ x))
   · intro x y
@@ -100,6 +99,9 @@ private theorem exists_smul_of_intertwine
       map_mul_of_mem_automorphismGroup (ρ' γ).property, hf, coe_imaginaryRep_apply]
 
 /-! ### Recovering an automorphism from the lift -/
+
+variable {ρ ρ' : Γ →* automorphismGroup K (Octonion K)}
+  {T : Octonion K ≃ₗ[K] Octonion K} {f : imaginary K → imaginary K}
 
 private theorem exists_conj_of_scalar
     (hT : ∀ (x : imaginary K) (y : Octonion K), T (x * y) = (f x : Octonion K) * T y)

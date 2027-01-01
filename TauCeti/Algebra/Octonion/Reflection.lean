@@ -14,8 +14,8 @@ import Mathlib.Tactic.LinearCombination
 
 Left multiplication lifts the negative of a reflection of the imaginary submodule to
 the full octonion algebra. The reflection identity only requires that the reflecting
-vector have invertible norm. Products of reflections lift up to a scalar, and when
-two is invertible, any two lifts of the same map differ by a scalar.
+vector have invertible norm. Products of reflections lift up to a scalar, and any two
+lifts of the same map differ by a scalar.
 -/
 
 public section
@@ -76,7 +76,7 @@ theorem exists_lift_of_prod_reflections
 
 /-- Two linear equivalences intertwining left multiplication by imaginary octonions
 with left multiplication by the same function of those octonions differ by a scalar. -/
-theorem exists_smul_of_lifts [Invertible (2 : R)]
+theorem exists_smul_of_lifts
     {T U : Octonion R ≃ₗ[R] Octonion R}
     {f : imaginary R → imaginary R}
     (hT : ∀ (x : imaginary R) (y : Octonion R), T (x * y) = (f x : Octonion R) * T y)
