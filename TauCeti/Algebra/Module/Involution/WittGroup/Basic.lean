@@ -158,22 +158,25 @@ instance : InvolutiveNeg J.NonsingularSymmetricForm where
   formTranspose_form := formTranspose_prodForm X.formTranspose_form Y.formTranspose_form
 
 /-- The underlying module of an orthogonal sum is the product. -/
-@[simp]
+-- Not a `simp` lemma: rewriting the module inside `Module.finrank R (X.orthogonalSum Y).carrier`
+-- or `(X.orthogonalSum Y).form x y` would prevent `finrank_orthogonalSum` or
+-- `orthogonalSum_form_apply` from applying.
 theorem orthogonalSum_carrier :
     (X.orthogonalSum Y).carrier = .of R (X.carrier × Y.carrier) :=
   rfl
 
 /-- The form of an orthogonal sum is the orthogonal sum of the forms. -/
-@[simp]
 theorem orthogonalSum_form : (X.orthogonalSum Y).form = J.prodForm X.form Y.form :=
   rfl
 
 /-- The values of an orthogonal sum of forms. -/
+@[simp]
 theorem orthogonalSum_form_apply (x y : X.carrier × Y.carrier) :
     (X.orthogonalSum Y).form x y = X.form x.1 y.1 + Y.form x.2 y.2 :=
   prodForm_apply X.form Y.form x y
 
 /-- The rank of an orthogonal sum of forms on free modules is the sum of the ranks. -/
+@[simp]
 theorem finrank_orthogonalSum [StrongRankCondition R] [Module.Free R X.carrier]
     [Module.Free R Y.carrier] : Module.finrank R (X.orthogonalSum Y).carrier =
       Module.finrank R X.carrier + Module.finrank R Y.carrier := by
