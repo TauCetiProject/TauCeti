@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Group.Units.Equiv
-public import Mathlib.Data.Fintype.BigOperators
 public import TauCeti.Algebra.GroupAction.DistribMulActionHom
 
 /-!
@@ -127,9 +125,12 @@ theorem mem_normZeroSumSubgroup {h : S → A →+ C} :
       (∀ w a, ∑ s : G, h (s⁻¹ • w) (s⁻¹ • a) = 0) ∧ ∀ w ∉ D, h w = 0 :=
   (Iff.rfl)
 
+omit [DistribMulAction G A] [AddMonoid A] in
 /-- The values at `1` determine an equivariant map to functions with vanishing marginals. -/
-theorem zeroMarginalSubgroup_apply_inv_smul (H : A →+[G] zeroMarginalSubgroup G C D) (a : A) (s : G)
-    (w : S) : (H (s⁻¹ • a) : G → S → C) 1 (s⁻¹ • w) = (H a : G → S → C) s w := by
+theorem zeroMarginalSubgroup_apply_inv_smul {F X : Type*} [MulAction G X]
+    [FunLike F X (zeroMarginalSubgroup G C D)]
+    [MulActionHomClass F G X (zeroMarginalSubgroup G C D)] (H : F) (x : X) (s : G) (w : S) :
+    (H (s⁻¹ • x) : G → S → C) 1 (s⁻¹ • w) = (H x : G → S → C) s w := by
   simp [map_smul]
 
 variable (G A C D)
@@ -177,7 +178,8 @@ variable {G A C D}
 
 /-- The family of an equivariant homomorphism consists of its values at `1`. -/
 @[simp]
-theorem zeroMarginalHomEquiv_apply_apply (H : A →+[G] zeroMarginalSubgroup G C D) (w : S) (a : A) :
+theorem _root_.DistribMulActionHom.zeroMarginalHomEquiv_apply_apply
+    (H : A →+[G] zeroMarginalSubgroup G C D) (w : S) (a : A) :
     (zeroMarginalHomEquiv G A C D H : S → A →+ C) w a = (H a : G → S → C) 1 w :=
   (rfl)
 
