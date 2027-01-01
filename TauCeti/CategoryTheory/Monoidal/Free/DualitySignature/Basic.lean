@@ -936,31 +936,33 @@ theorem wordIso_leftDual_inv (X : S.FreeRigid) :
       ExactPairing.leftMate (F.mapExactPairing (ᘁX : S.FreeRigid) X)
         (G.mapExactPairing (ᘁX : S.FreeRigid) X) (wordIso F G e X.as).hom := by rfl
 
-section RightRigid
-
-variable [RightRigidCategory D]
-
 /-- The dual comparisons of `F` and `G` carry `wordIso F G e` at a right dual to the right adjoint
 mate of its inverse at the object. -/
 @[reassoc]
-theorem wordIso_rightDual_hom_comp_mapRightDualIso_hom (X : S.FreeRigid) :
+theorem wordIso_rightDual_hom_comp_mapRightDualIso_hom (X : S.FreeRigid)
+    [HasRightDual (F.obj X)] [HasRightDual (G.obj X)] :
     (wordIso F G e Xᘁ.as).hom ≫ (G.mapRightDualIso X).hom =
       (F.mapRightDualIso X).hom ≫ ((wordIso F G e X.as).inv)ᘁ := by
   rw [wordIso_rightDual_hom, TauCeti.rightAdjointMate_eq_rightMate,
     Functor.mapRightDualIso_hom_eq_rightMate, Functor.mapRightDualIso_hom_eq_rightMate,
-    ← ExactPairing.comp_rightMate, ← ExactPairing.comp_rightMate, Category.id_comp,
-    Category.comp_id]
+    ← ExactPairing.rightDualIso_hom, ← ExactPairing.rightDualIso_hom]
+  exact (ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ _).symm
 
 /-- The dual comparisons of `F` and `G` carry the inverse of `wordIso F G e` at a right dual to the
 right adjoint mate of its value at the object. -/
 @[reassoc]
-theorem wordIso_rightDual_inv_comp_mapRightDualIso_hom (X : S.FreeRigid) :
+theorem wordIso_rightDual_inv_comp_mapRightDualIso_hom (X : S.FreeRigid)
+    [HasRightDual (F.obj X)] [HasRightDual (G.obj X)] :
     (wordIso F G e Xᘁ.as).inv ≫ (F.mapRightDualIso X).hom =
       (G.mapRightDualIso X).hom ≫ ((wordIso F G e X.as).hom)ᘁ := by
   rw [wordIso_rightDual_inv, TauCeti.rightAdjointMate_eq_rightMate,
     Functor.mapRightDualIso_hom_eq_rightMate, Functor.mapRightDualIso_hom_eq_rightMate,
-    ← ExactPairing.comp_rightMate, ← ExactPairing.comp_rightMate, Category.id_comp,
-    Category.comp_id]
+    ← ExactPairing.rightDualIso_hom, ← ExactPairing.rightDualIso_hom]
+  exact (ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ _).symm
+
+section RightRigid
+
+variable [RightRigidCategory D]
 
 /-- The bidual comparisons of `F` and `G` carry `wordIso F G e` at a double right dual to the double
 right adjoint mate of its value at the object. -/
