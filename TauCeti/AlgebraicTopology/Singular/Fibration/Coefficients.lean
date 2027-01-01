@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FirstPage
-import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 /-!
 # Naturality of the homological Serre spectral sequence in the coefficients
@@ -43,6 +42,9 @@ are empty.
 `TauCeti.spectralObjectMap_chainFiltrationMap_abutment_comp` to the singular chain map
 induced by `φ` to identify the map on the abutment with `Hₙ(E; M) ⟶ Hₙ(E; N)`.
 
+The first-page naturality proof adapts the cohomological argument of
+`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality`.
+
 ## Main definitions
 
 * `TauCeti.TopCat.serreSpectralSequenceCoefficientMap`: the morphism of Serre spectral sequences
@@ -63,8 +65,9 @@ induced by `φ` to identify the map on the abutment with `Hₙ(E; M) ⟶ Hₙ(E;
   425–505, Chapter II.
 * J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge University Press, 2001,
   Section 5.1.
-* A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 5.1.
+* A. Hatcher,
+  [*Spectral Sequences in Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/SSAT/SSch1.pdf),
+  §1.1 (the homological Serre spectral sequence).
 -/
 
 public section

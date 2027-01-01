@@ -85,7 +85,8 @@ theorem isIso_serreSpectralSequenceMap_hom_of_isPullback (hp' : serreFibrations 
     (sq : IsPullback f p p' g) (hgw : g.hom.IsWeakHomotopyEquivalence)
     (hg : ∀ n : ℕ, MapsTo g (skeletonLT (univ : Set B) n) (skeletonLT (univ : Set B') n))
     (R : Type u) [Ring R] (r : ℤ) (hr : 3 ≤ r) :
-    IsIso ((serreSpectralSequenceMap (univ : Set B) (univ : Set B') R sq.w hg).hom r
+    IsIso ((serreSpectralSequenceMap (univ : Set B) (univ : Set B')
+        (ModuleCat.of R R) sq.w hg).hom r
       (by lia)) := by
   obtain ⟨k, H, K, hk, hH, hK⟩ := hgw.exists_homotopyInverse_mapsTo_skeletonLT hg
   -- Pass to the filtrations written as preimages of the skeleta, indexed by the integers.
@@ -111,13 +112,14 @@ theorem isIso_serreSpectralSequenceMap_hom_of_isWeakHomotopyEquivalence (hp : se
     (hfib : ∀ k (j : cell (univ : Set B) k) (q : ℕ), IsIso (((singularHomologyFunctor
       (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (sq.fiberMap (map k j 0))))
     (r : ℤ) (hr : 3 ≤ r) :
-    IsIso ((serreSpectralSequenceMap (univ : Set B) (univ : Set B') R sq.w hg).hom r
+    IsIso ((serreSpectralSequenceMap (univ : Set B) (univ : Set B')
+        (ModuleCat.of R R) sq.w hg).hom r
       (by lia)) := by
   -- Factor `f` through the pullback of `p'` along `g`.
   let l := sq.pullbackLift
   have hl := sq.pullbackLift_comp_pullbackFst
   have hlf := sq.pullbackLift_comp_pullbackSnd
-  have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set B) R hl) := by
+  have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set B) (ModuleCat.of R R) hl) := by
     refine isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_pullbackFst hp' g) R hl
       fun k j q ↦ ?_
     have e : l.preimageMap hl {map k j 0} =
@@ -129,9 +131,9 @@ theorem isIso_serreSpectralSequenceMap_hom_of_isWeakHomotopyEquivalence (hp : se
     infer_instance
   have h₂ := isIso_serreSpectralSequenceMap_hom_of_isPullback hp'
     (_root_.TopCat.isPullback_pullbackSnd_pullbackFst g p') hgw hg R r hr
-  have e : serreSpectralSequenceMap (univ : Set B) (univ : Set B') R sq.w hg =
-      serreSpectralSequenceMapOver (univ : Set B) R hl ≫
-        serreSpectralSequenceMap (univ : Set B) (univ : Set B') R
+  have e : serreSpectralSequenceMap (univ : Set B) (univ : Set B') (ModuleCat.of R R) sq.w hg =
+      serreSpectralSequenceMapOver (univ : Set B) (ModuleCat.of R R) hl ≫
+        serreSpectralSequenceMap (univ : Set B) (univ : Set B') (ModuleCat.of R R)
           (_root_.TopCat.isPullback_pullbackSnd_pullbackFst g p').w hg := by
     simp only [serreSpectralSequenceMapOver, serreSpectralSequenceMap]
     rw [← filteredSpaceSpectralSequenceMap_comp]

@@ -101,7 +101,7 @@ spectral sequence of the skeletal filtration of `C`, induced by `p`: the morphis
 `TauCeti.TopCat.serreSpectralSequenceMapOver` of the map `p` over `B` into the identity of `B`. -/
 def serreSpectralSequenceProj : serreSpectralSequence C p
     (ModuleCat.of R R) ⟶ serreSpectralSequence C (𝟙 B) (ModuleCat.of R R) :=
-  serreSpectralSequenceMapOver C R (Category.comp_id p)
+  serreSpectralSequenceMapOver C (ModuleCat.of R R) (Category.comp_id p)
 
 /-- The projection of the Serre spectral sequence onto the base is the morphism of spectral
 sequences of filtered spaces induced by `p`. -/
@@ -117,7 +117,7 @@ the base is the projection of the Serre spectral sequence of the source: `p' ∘
 @[reassoc (attr := simp)]
 lemma serreSpectralSequenceMapOver_comp_serreSpectralSequenceProj {E' : _root_.TopCat.{u}}
     {p' : E' ⟶ B} {f : E ⟶ E'} (hf : f ≫ p' = p) :
-    serreSpectralSequenceMapOver C R hf ≫ serreSpectralSequenceProj p' R C =
+    serreSpectralSequenceMapOver C (ModuleCat.of R R) hf ≫ serreSpectralSequenceProj p' R C =
       serreSpectralSequenceProj p R C := by
   subst hf
   rw [serreSpectralSequenceProj_def, serreSpectralSequenceProj_def,
@@ -374,7 +374,7 @@ theorem serreSpectralSequenceSecondPageXIsoSingularHomology_hom_naturality {E' :
     (hp' : serreFibrations p') (hconn : ∀ b, PathConnectedSpace (p.fiber b))
     (hconn' : ∀ b, PathConnectedSpace (p'.fiber b)) (k : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1)
     (ha : pq.1 + pq.2 = -k) :
-    ((serreSpectralSequenceMapOver univ R hf).hom 3).f pq ≫
+    ((serreSpectralSequenceMapOver univ (ModuleCat.of R R) hf).hom 3).f pq ≫
         (serreSpectralSequenceSecondPageXIsoSingularHomology R hp' hconn' k pq hb ha).hom =
       (serreSpectralSequenceSecondPageXIsoSingularHomology R hp hconn k pq hb ha).hom := by
   rw [serreSpectralSequenceSecondPageXIsoSingularHomology_hom,

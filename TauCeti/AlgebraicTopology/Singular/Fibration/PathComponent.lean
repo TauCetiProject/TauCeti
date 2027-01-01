@@ -103,7 +103,7 @@ carries the leg of a cell `j` of `S` to the leg of the same cell of `C`. -/
 private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -m) (j : cell (S : Set B) k) :
     firstPageCellLeg R p (S : Set B) k m pq hb ha j ≫
-        ((serreSpectralSequenceSubcomplexMap R p S).hom 2 le_rfl).f pq =
+        ((serreSpectralSequenceSubcomplexMap (ModuleCat.of R R) p S).hom 2 le_rfl).f pq =
       TopPair.singularHomologyMap (cellDiskPullbackPairSubcomplexIso p S k j).hom
           (ModuleCat.of R R) m ≫ firstPageCellLeg R p C k m pq hb ha j.val := by
   let incl := preimageSkeletonPairSubcomplexMap p S k
@@ -145,7 +145,8 @@ abbrev serreSpectralSequencePathComponentCofan :
       serreSpectralSequence (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B) p
           (ModuleCat.of R R) :=
   Cofan.mk (serreSpectralSequence (univ : Set B) p (ModuleCat.of R R)) fun c ↦
-    serreSpectralSequenceSubcomplexMap R p (CWComplex.pathComponentInSubcomplex univ (β.point c))
+    serreSpectralSequenceSubcomplexMap
+        (ModuleCat.of R R) p (CWComplex.pathComponentInSubcomplex univ (β.point c))
 
 /-- The first pages of the Serre spectral sequences over the path components of a CW base are a
 coproduct decomposition of the first page over the base. -/

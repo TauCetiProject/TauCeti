@@ -12,11 +12,11 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 # The first page of the Serre spectral sequence
 
 Let `p : E ⟶ B` be a Serre fibration and `C ⊆ B` a relative CW complex. The first page of the
-Serre spectral sequence `TauCeti.TopCat.serreSpectralSequence C p R`, the spectral sequence of the
+Serre spectral sequence `TauCeti.TopCat.serreSpectralSequence C p M`, the spectral sequence of the
 filtration of `E` by the preimages of the skeleta of `C`, is the direct sum, over the cells of `C`,
 of the homology of the fibres over their centres. In the classical homological indexing,
 
-`E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); R)`,
+`E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)`,
 
 the sum running over the `k`-cells `j` of `C`, with `χⱼ(0)` the centre of the cell `j`
 (`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma`). On the summand of `j` the inverse is
@@ -30,7 +30,7 @@ The same holds with coefficients in a module `M` over `R`, for the spectral sequ
 the ring `R` are the case `M = R`.
 
 The spectral sequence of a filtered space lives in cohomological indexing: the object at
-`(a, b)` of its first page (numbered `2`) is `Hₙ(E_{b+1}, E_b; R)` with `a + b = -n`
+`(a, b)` of its first page (numbered `2`) is `Hₙ(E_{b+1}, E_b; M)` with `a + b = -n`
 (`TauCeti.filteredSpaceSpectralSequenceFirstPageXIso`). With `E_b = p⁻¹(C^(b))`, the classical
 position `(k, q)` is `(a, b) = (1 - q - 2k, k - 1)`. The relative homology of consecutive preimages
 of the skeleta is computed cell by cell in `TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber`
@@ -43,8 +43,12 @@ on the first page.
   425–505, Chapter II.
 * J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge University Press, 2001,
   Section 5.1.
-* A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 5.1, the proof of Theorem 5.15.
+* A. Hatcher,
+  [*Spectral Sequences in Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/SSAT/SSch1.pdf),
+  §1.1 (the homological Serre spectral sequence).
+* A. Hatcher,
+  [*Algebraic Topology*, supplementary Chapter 5](https://pi.math.cornell.edu/~hatcher/AT/ATch5.pdf),
+  §5.1, proof of Theorem 5.3 (the first page).
 -/
 
 public section

@@ -86,7 +86,7 @@ private def isColimitCofanSecondPagePathComponent (hp : serreFibrations (_root_.
     IsColimit (Cofan.mk
       (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p)
           (ModuleCat.of R R)).page 3).X pq)
-      fun c ↦ ((serreSpectralSequenceSubcomplexMap R (_root_.TopCat.ofHom p)
+      fun c ↦ ((serreSpectralSequenceSubcomplexMap (ModuleCat.of R R) (_root_.TopCat.ofHom p)
         (CWComplex.pathComponentInSubcomplex univ (β.point c))).hom 3 (by lia)).f pq) :=
   isColimitMapCoconeCofanMkEquiv (SpectralSequence.pageFunctor _ _ 2 3 (by lia) ⋙
       HomologicalComplex.eval _ _ pq) _ _
@@ -133,7 +133,7 @@ theorem ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv
           ((CWComplex.mem_pathComponentInSubcomplex_I_iff _).1 j.property).joined).some)
         (CWComplex.pathComponent_subset_pathComponentInSubcomplex _ (subset_univ _)) hp n q pq hb
         ha).inv ≫
-      ((serreSpectralSequenceSubcomplexMap R (_root_.TopCat.ofHom p)
+      ((serreSpectralSequenceSubcomplexMap (ModuleCat.of R R) (_root_.TopCat.ofHom p)
         (CWComplex.pathComponentInSubcomplex univ (β.point c))).hom 3 (by lia)).f pq := by
   simp only [serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology, Iso.trans_inv,
     Sigma.ι_mapIso_inv_assoc]
@@ -153,7 +153,7 @@ theorem serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality {
     [TopologicalSpace E''] {p'' : C(E'', B)} (hp : serreFibrations (_root_.TopCat.ofHom p))
     (hp'' : serreFibrations (_root_.TopCat.ofHom p'')) (h : C(E, E'')) (hh : p''.comp h = p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((serreSpectralSequenceMapOver (univ : Set B) R (p := _root_.TopCat.ofHom p)
+    ((serreSpectralSequenceMapOver (univ : Set B) (ModuleCat.of R R) (p := _root_.TopCat.ofHom p)
         (p' := _root_.TopCat.ofHom p'') (f := _root_.TopCat.ofHom h)
         (_root_.TopCat.hom_ext hh)).hom 3).f pq ≫
         (serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R β hp'' n q pq hb ha).hom =

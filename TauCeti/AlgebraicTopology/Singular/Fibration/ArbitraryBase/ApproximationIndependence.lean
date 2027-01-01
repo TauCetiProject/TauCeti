@@ -209,13 +209,14 @@ theorem isIso_spectralSequenceMap_serreSpectralObjectMapOfHomotopy_hom
       _root_.TopCat.pullbackFst (γ ≫ g) p' = _root_.TopCat.pullbackFst γ p := by
     rw [CommSq.pullbackMapOfCompEq_comp_pullbackFst, Category.comp_id]
   -- The map over `X` is an isomorphism on fibres, hence on spectral sequences.
-  have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set X) R hl) := by
+  have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set X) (ModuleCat.of R R) hl) := by
     refine isIso_serreSpectralSequenceMapOver (mem_serreFibrations_pullbackFst hp _)
       (mem_serreFibrations_pullbackFst hp' _) R hl fun k j q ↦ ?_
     have := hfib k j q
     rw [CommSq.preimageMap_pullbackMapOfCompEq_id, Functor.map_comp, Functor.map_comp]
     infer_instance
-  have h₁₂ : IsIso ((serreSpectralSequenceMapOver (univ : Set X) R hl).hom r hr₂) := inferInstance
+  have h₁₂ : IsIso ((serreSpectralSequenceMapOver (univ : Set X)
+      (ModuleCat.of R R) hl).hom r hr₂) := inferInstance
   have h₁' := isIso_filteredSpaceSpectralSequenceMap_hom_congr
     (hX₁ := monotone_preimageSkeleton _)
     (hX₁' := Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X)))

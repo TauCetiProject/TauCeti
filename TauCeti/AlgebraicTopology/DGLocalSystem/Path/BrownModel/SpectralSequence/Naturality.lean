@@ -142,7 +142,8 @@ theorem brownModelFibrationSerreSpectralSequenceIso_hom_naturality {p : C(E, B)}
     {p'' : C(E'', B)} (hp : TopCat.serreFibrations (TopCat.ofHom p))
     (hp'' : TopCat.serreFibrations (TopCat.ofHom p'')) (h : C(E, E'')) (hh : p''.comp h = p) :
     (brownModelFibrationSerreSpectralSequenceIso (H := H) (R := R) τ hC hp).hom ≫
-        TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p) (p' := TopCat.ofHom p'')
+        TopCat.serreSpectralSequenceMapOver C
+            (ModuleCat.of R R) (p := TopCat.ofHom p) (p' := TopCat.ofHom p'')
           (f := TopCat.ofHom h) (TopCat.hom_ext hh) =
       (brownModel H R τ hC).cocycle.indexSpectralSequenceCoefficientMap _ _
           (fun _ _ hle ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le hle)
@@ -151,7 +152,8 @@ theorem brownModelFibrationSerreSpectralSequenceIso_hom_naturality {p : C(E, B)}
   -- Compose with the isomorphism induced by the inclusion of `p''` into its Moore-path
   -- replacement, and move `h` across the inclusions to the map of replacements.
   have := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp''
-  rw [← cancel_mono (TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p'')
+  rw [← cancel_mono (TopCat.serreSpectralSequenceMapOver C
+      (ModuleCat.of R R) (p := TopCat.ofHom p'')
       (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (incl p''))
       (TopCat.hom_ext (endpoint_comp_incl p''))), Category.assoc, Category.assoc,
     TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl,

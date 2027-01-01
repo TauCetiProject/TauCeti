@@ -103,7 +103,7 @@ def brownModelFibrationSerreSpectralSequenceIso {p : C(E, B)}
   haveI := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp
   brownModelSerreSpectralSequenceIso τ hC p ≪≫
     filteredSpaceCubicalSpectralSequenceIso R _ ≪≫
-    (asIso (TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
+    (asIso (TopCat.serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := TopCat.ofHom p)
       (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (incl p))
       (TopCat.hom_ext (endpoint_comp_incl p)))).symm
 
@@ -116,7 +116,7 @@ chains. -/
 theorem brownModelFibrationSerreSpectralSequenceIso_hom_comp {p : C(E, B)}
     (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     (brownModelFibrationSerreSpectralSequenceIso (H := H) (R := R) τ hC hp).hom ≫
-        TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
+        TopCat.serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := TopCat.ofHom p)
           (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (incl p))
           (TopCat.hom_ext (endpoint_comp_incl p)) =
       (brownModel H R τ hC).serreSpectralSequenceMap p

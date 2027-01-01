@@ -27,20 +27,20 @@ fibration, read in the indexing of `TauCeti.preimageSkeleton`: a Serre fibration
 `i`-connected pair of consecutive skeleta back to an `i`-connected pair.
 
 * **First quadrant.** The object at `(a, b)` on the first page (numbered `2`) is
-  `Hₙ(E_{b+1}, E_b; R)` with `a + b = -n`, so it vanishes when `0 ≤ a + 2b`
+  `Hₙ(E_{b+1}, E_b; M)` with `a + b = -n`, so it vanishes when `0 ≤ a + 2b`
   (`TauCeti.TopCat.isZero_serreSpectralSequence_page_two_X`). In the classical homological indexing
-  `E¹_{d,t} = H_{d+t}(E_d, E_{d-1}; R)` with `d = b + 1`, this is the vanishing for `t < 0`. It
+  `E¹_{d,t} = H_{d+t}(E_d, E_{d-1}; M)` with `d = b + 1`, this is the vanishing for `t < 0`. It
   also vanishes when `b ≤ -2`, where `E_b = E_{b+1} = p⁻¹(X⁻¹)`
   (`TauCeti.TopCat.isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two`).
 * **Finite filtration of the abutment.** Over a CW complex `K` containing the image of `p`, with no
-  finiteness or dimension bound, the induced filtration `F_b Hₙ(E; R)` of the abutment is
+  finiteness or dimension bound, the induced filtration `F_b Hₙ(E; M)` of the abutment is
   everything from `b = n` on
   (`TauCeti.TopCat.isIso_serreSpectralObject_abutmentFiltrationι`, which holds over relative CW
   complexes as well). For an absolute CW complex it vanishes below `0` because `E_{-1}`
   is empty (`TauCeti.TopCat.isZero_serreSpectralObject_abutmentFiltration`), so in each degree it
   is finite, exhaustive and separated.
 * **Strong convergence.** On every late enough page the object at `(a, b)` is the graded piece
-  `F_{b+1} H / F_b H` of the filtration of `H_{-(a+b)}(E; R)`
+  `F_{b+1} H / F_b H` of the filtration of `H_{-(a+b)}(E; M)`
   (`TauCeti.TopCat.serreSpectralSequencePageXIsoGraded`).
 
 For ring coefficients, take `M = ModuleCat.of R R`.
@@ -51,8 +51,9 @@ For ring coefficients, take `M = ModuleCat.of R R`.
   425–505, Chapter II.
 * J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge University Press, 2001,
   Theorem 2.6 and Section 5.1.
-* A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 5.1 (the Serre spectral sequence).
+* A. Hatcher,
+  [*Spectral Sequences in Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/SSAT/SSch1.pdf),
+  §1.1 (the homological Serre spectral sequence).
 -/
 
 public section
@@ -76,7 +77,7 @@ variable {R : Type*} [Ring R]
 /-- **The Serre spectral sequence with coefficients in a module** of `p : E ⟶ B` over a relative CW
 complex `C ⊆ B`: the spectral sequence `TauCeti.filteredSpaceSpectralSequence`, with coefficients in
 the module `M`, of the filtration of `E` by the preimages `p⁻¹(C^(i))` of the skeleta. For the
-module `M = R` it is `TauCeti.TopCat.serreSpectralSequence`. -/
+regular module the specialization is `serreSpectralSequence C p (ModuleCat.of R R)`. -/
 abbrev serreSpectralSequence (C : Set B) {D : Set B} [RelCWComplex C D] (p : E ⟶ B)
     (M : ModuleCat.{u} R) :=
   filteredSpaceSpectralSequence M (monotone_preimageSkeleton (C := C) p)

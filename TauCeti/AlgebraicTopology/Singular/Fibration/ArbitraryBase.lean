@@ -86,7 +86,10 @@ inclusion of a Hurewicz fibration into its Moore-path replacement
 * J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge University Press, 2001,
   Theorem 5.2 and Section 5.1.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 4.1 (CW approximation) and Section 5.1 (the Serre spectral sequence).
+  §4.1 (CW approximation).
+* A. Hatcher,
+  [*Spectral Sequences in Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/SSAT/SSch1.pdf),
+  §1.1 (the homological Serre spectral sequence).
 -/
 
 public section
@@ -358,7 +361,7 @@ sequences over `ΓB` (`TauCeti.TopCat.serreSpectralSequenceMapOver`). No fibrati
 needed to define it. -/
 abbrev arbitraryBaseSerreSpectralSequenceMapOver (hf : f ≫ p' = p) :
     p.arbitraryBaseSerreSpectralSequence R ⟶ p'.arbitraryBaseSerreSpectralSequence R :=
-  serreSpectralSequenceMapOver univ R
+  serreSpectralSequenceMapOver univ (ModuleCat.of R R)
     (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf)
 
 /-- **The morphism of spectral objects of the Serre spectral sequences over an arbitrary base
@@ -370,7 +373,7 @@ induced by the map `ΓB ×_B E ⟶ ΓB ×_B E'` over `ΓB`. Its spectral sequenc
 map `Hₙ(f)` (`TauCeti.TopCat.arbitraryBaseSerreAbutmentIso_hom_naturality`). -/
 abbrev arbitraryBaseSerreSpectralObjectMapOver (hf : f ≫ p' = p) :
     p.arbitraryBaseSerreSpectralObject R ⟶ p'.arbitraryBaseSerreSpectralObject R :=
-  serreSpectralObjectMapOver univ R
+  serreSpectralObjectMapOver univ (ModuleCat.of R R)
     (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf)
 
 /-- The morphism of Serre spectral sequences over an arbitrary base induced by a map over `B` is
