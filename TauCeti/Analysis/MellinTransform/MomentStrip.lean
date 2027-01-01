@@ -40,6 +40,9 @@ Mellin convolution becomes an additive convolution.
   `TauCeti.mellinMoment_const_mul`: symmetry, congruence and scaling.
 * `TauCeti.HasMellinStrip.exists_continuousOn_mellinMoment`: exponential integrability, continuity
   and the Laplace representation for signed kernels.
+* `TauCeti.mellinConvergent_neg_iff_integrableOn`,
+  `TauCeti.HasMellinStrip.exists_integrableOn_rpow_mul`: absolute convergence as integrability of
+  `t^{-q-1} k(t)`, for every order `q` near `p` when `k` is in a strip about `p`.
 * `TauCeti.HasMellinStrip.differentiableAt_mellinMoment`,
   `TauCeti.HasMellinStrip.exists_strictConvexOn_mellinMoment`: differentiability, and strict
   convexity for a nonnegative kernel with positive moment.
@@ -182,6 +185,15 @@ theorem mellinConvergent_neg_iff_integrable_mellinLogKernel (k : ℝ → ℝ) (q
     funext (cexp_neg_smul_ofReal_eq_mellinLogKernel k q)]
   exact (Integrable.iff_ofReal (𝕜 := ℂ)).symm
 
+/-- The Mellin transform of a real kernel `k` at `-q` converges absolutely exactly when
+`t ↦ t^{-q-1} k(t)` is integrable on `(0, ∞)`. -/
+theorem mellinConvergent_neg_iff_integrableOn (k : ℝ → ℝ) (q : ℝ) :
+    MellinConvergent (fun t ↦ (k t : ℂ)) (-(q : ℂ)) ↔
+      IntegrableOn (fun t ↦ t ^ (-q - 1) * k t) (Ioi 0) := by
+  rw [← ofReal_neg, mellinConvergent_ofReal_iff_integrableOn]
+  simp_rw [Complex.real_smul, ← ofReal_mul]
+  exact (Integrable.iff_ofReal (𝕜 := ℂ)).symm
+
 /-- The Mellin moment of `k` at order `q` is the integral of its logarithmic kernel at `q`,
 with no convergence hypothesis. -/
 theorem mellinMoment_eq_integral_mellinLogKernel (k : ℝ → ℝ) (q : ℝ) :
@@ -310,6 +322,18 @@ theorem HasMellinStrip.exists_continuousOn_mellinMoment {k : ℝ → ℝ} {p : �
   · rw [mellinConvergent_neg_iff_integrable_mellinLogKernel,
       funext (mellinLogKernel_add k p r)]
     exact integrable_laplace_of_majorant hk hmaj (abs_le.2 hr)
+
+/-- If `k` is in a Mellin strip about `p`, there is `h > 0` such that `t ↦ t^{-q-1} k(t)` is
+integrable on `(0, ∞)` for every order `q ∈ [p - h, p + h]`. -/
+theorem HasMellinStrip.exists_integrableOn_rpow_mul {k : ℝ → ℝ} {p : ℝ}
+    (hs : HasMellinStrip k p) :
+    ∃ h > (0 : ℝ), ∀ q ∈ Icc (p - h) (p + h),
+      IntegrableOn (fun t ↦ t ^ (-q - 1) * k t) (Ioi 0) := by
+  obtain ⟨h, hh, -, -, hr⟩ := hs.exists_continuousOn_mellinMoment
+  refine ⟨h, hh, fun q hq ↦ ?_⟩
+  have hc := (hr (q - p) ⟨by linarith [hq.1], by linarith [hq.2]⟩).1
+  rw [add_sub_cancel] at hc
+  exact (mellinConvergent_neg_iff_integrableOn k q).1 hc
 
 /-- If `k` is in a Mellin strip about `p`, then the Mellin moment of `k` is differentiable
 at `p`. This holds for kernels of either sign. -/
