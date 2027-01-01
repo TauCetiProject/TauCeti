@@ -295,6 +295,9 @@ theorem map_pointsMulEquiv_range_finiteDiagonal :
 
 /-- The matrix of the finite component of an adelic point of `GLₙ` is the finite component of its
 matrix. -/
+-- `simp↓ high`, here and for the other projections: otherwise `GeneralLinear.pointsMulEquiv_apply`
+-- rewrites the left-hand side first.
+@[simp↓ high]
 theorem pointsMulEquiv_finiteProjection
     (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
     GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x) =
@@ -305,6 +308,7 @@ theorem pointsMulEquiv_finiteProjection
 
 /-- The matrix of the local component at a finite place `v` of a finite adelic point of `GLₙ` is
 the local component at `v` of its matrix. -/
+@[simp↓ high]
 theorem pointsMulEquiv_finiteLocalProjection (v : HeightOneSpectrum R)
     (x : FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
     GeneralLinear.pointsMulEquiv n (finiteLocalProjection R K _ v x) =
@@ -315,6 +319,7 @@ theorem pointsMulEquiv_finiteLocalProjection (v : HeightOneSpectrum R)
 
 /-- The matrix of the local component at a finite place `v` of an adelic point of `GLₙ` is the
 local component at `v` of its matrix. -/
+@[simp↓ high]
 theorem pointsMulEquiv_localProjection (v : HeightOneSpectrum R)
     (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
     GeneralLinear.pointsMulEquiv n (localProjection R K _ v x) =
@@ -325,6 +330,7 @@ theorem pointsMulEquiv_localProjection (v : HeightOneSpectrum R)
 
 /-- The matrix of the local component at an infinite place `w` of an adelic point of `GLₙ` is the
 local component at `w` of its matrix. -/
+@[simp↓ high]
 theorem pointsMulEquiv_infinitePlaceProjection (w : InfinitePlace K)
     (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
     GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w x) =
