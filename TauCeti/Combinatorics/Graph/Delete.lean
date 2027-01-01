@@ -67,6 +67,7 @@ theorem banana_deleteEdges (u w : α) (F D : Set β) :
   Graph.ext (by simp) fun e x y ↦ by simp [and_assoc, and_comm (a := e ∉ D)]
 
 /-- Inducing on `X` and then on a subset `Y` of `X` is the same as inducing on `Y`. -/
+@[simp]
 theorem induce_induce_of_subset (G : Graph α β) {X Y : Set α} (h : Y ⊆ X) :
     (G.induce X).induce Y = G.induce Y :=
   Graph.ext (by simp) fun e x y ↦ by

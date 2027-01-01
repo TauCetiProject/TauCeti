@@ -10,6 +10,7 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Combinatorics.Graph.Connectivity.ConnectedFamily
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Separation
 
 /-!
@@ -66,7 +67,8 @@ theorem totalWeight_eq_finsum_coe (G : Graph V E) (w : V → ℝ) :
   (finsum_set_coe_eq_finsum_mem _).symm
 
 /-- The total weight for a constant weight. In particular, for the weight `1` it is the number of
-vertices. -/
+vertices when `G` has finitely many. On an infinite vertex set the total weight is `0`, by the
+conventions for `Set.ncard` and for infinite sums. -/
 @[simp]
 theorem totalWeight_const (G : Graph V E) (c : ℝ) :
     G.totalWeight (fun _ ↦ c) = V(G).ncard * c := by
@@ -122,25 +124,18 @@ theorem flapsWeighAtMost_iff_forall_connected [Finite V(G)] (hw : ∀ v ∈ V(G)
     G.FlapsWeighAtMost w X a ↔
       ∀ C ⊆ V(G), Disjoint X C → (G.induce C).Connected → ∑ᶠ v ∈ C, w v ≤ a := by
   have hinj : Function.Injective (Subtype.val : V(G) → V) := Subtype.val_injective
-  have hiff {C : Set V} (hC : C ⊆ V(G)) : (G.induce C).Connected ↔
-      (G.toSimpleGraph.induce (Subtype.val ⁻¹' C)).Connected :=
-    connected_iff_toSimpleGraph_connected.trans (G.toSimpleGraphInduceIso C hC).connected_iff
   rw [flapsWeighAtMost_iff]
   constructor
   · intro h C hC hXC hconn
-    obtain ⟨D, hD, hCD⟩ := SimpleGraph.exists_isFlap_superset
-      ((hiff hC).mp hconn) (hXC.preimage Subtype.val)
+    obtain ⟨D, hD, hCD⟩ := exists_isFlap_subset_image_val hC hXC hconn
     refine le_trans ?_ (h D hD)
-    rw [← inter_eq_right.mpr hC, ← Subtype.image_preimage_coe, finsum_mem_image hinj.injOn]
-    exact TauCeti.finsum_mem_le_finsum_mem_of_subset hCD (toFinite _) fun v _ ↦ hw v v.property
-  · intro h C hC
-    have hCV : Subtype.val '' C ⊆ V(G) := Subtype.coe_image_subset _ _
     rw [← finsum_mem_image (f := w) hinj.injOn]
-    refine h _ hCV ?_ ((hiff hCV).mpr ?_)
-    · rw [disjoint_right, forall_mem_image]
-      exact fun v hv hvX ↦ disjoint_left.mp hC.disjoint hvX hv
-    · rw [preimage_image_eq _ hinj]
-      exact hC.connected
+    exact TauCeti.finsum_mem_le_finsum_mem_of_subset hCD (toFinite _)
+      fun v hv ↦ hw v (Subtype.coe_image_subset _ _ hv.1)
+  · intro h C hC
+    obtain ⟨hCV, hXC, hconn⟩ := hC.image_val
+    rw [← finsum_mem_image (f := w) hinj.injOn]
+    exact h _ hCV hXC hconn
 
 /-- Deleting all vertices leaves no component. -/
 @[simp]

@@ -21,14 +21,15 @@ Then `𝓛` has at most `2 * W / a` members, where `W` is the weight of `U`, and
 the members `D` is at most `(2 + √2) * √(#U * W / a)`.
 
 Such families arise when a finite set is split again and again into pieces of at most half the
-weight, until every piece is light. If splitting a piece `S` costs at most `β * √#S + γ`, the
-two counts bound the total cost by `(2 + √2) * β * √(#U * W / a) + 2 * γ * W / a`. This is the form
-in which separator theorems for graphs are iterated.
+weight, until every piece is light. If splitting a piece `S` costs at most `β * √#S + γ`, where
+`β, γ ≥ 0`, the two counts bound the total cost by
+`(2 + √2) * β * √(#U * W / a) + 2 * γ * W / a`. This is the form in which separator theorems for
+graphs are iterated.
 
 ## Main results
 
-* `TauCeti.card_le_of_pairwise_nestedOrDisjoint`: the bound on the number of members.
-* `TauCeti.sum_sqrt_card_le_of_pairwise_nestedOrDisjoint`: the bound on the sum of the square roots
+* `Set.Pairwise.card_le_of_nestedOrDisjoint`: the bound on the number of members.
+* `Set.Pairwise.sum_sqrt_card_le_of_nestedOrDisjoint`: the bound on the sum of the square roots
   of the sizes.
 * `TauCeti.le_of_forall_exists_split`: the bound on the total cost of repeated splitting.
 -/
@@ -107,7 +108,7 @@ private theorem card_filter_level_le (h𝓛 : (𝓛 : Set (Finset α)).Pairwise 
 finite set `U` with nonnegative weights. If every member has weight at least `a > 0`, and a member
 properly contained in another has at most half of its weight, then the number of members is at most
 twice the weight of `U` divided by `a`. -/
-theorem card_le_of_pairwise_nestedOrDisjoint
+theorem _root_.Set.Pairwise.card_le_of_nestedOrDisjoint
     (h𝓛 : (𝓛 : Set (Finset α)).Pairwise NestedOrDisjoint)
     (hU : ∀ D ∈ 𝓛, D ⊆ U) (hμ : ∀ x ∈ U, 0 ≤ μ x) (ha : 0 < a)
     (hμa : ∀ D ∈ 𝓛, a ≤ ∑ x ∈ D, μ x)
@@ -128,7 +129,7 @@ theorem card_le_of_pairwise_nestedOrDisjoint
 finite set `U` with nonnegative weights. If every member has weight at least `a > 0`, and a member
 properly contained in another has at most half of its weight, then the sum of the square roots of
 the sizes of the members is at most `(2 + √2) * √(#U * W / a)`, where `W` is the weight of `U`. -/
-theorem sum_sqrt_card_le_of_pairwise_nestedOrDisjoint
+theorem _root_.Set.Pairwise.sum_sqrt_card_le_of_nestedOrDisjoint
     (h𝓛 : (𝓛 : Set (Finset α)).Pairwise NestedOrDisjoint)
     (hU : ∀ D ∈ 𝓛, D ⊆ U) (hμ : ∀ x ∈ U, 0 ≤ μ x) (ha : 0 < a)
     (hμa : ∀ D ∈ 𝓛, a ≤ ∑ x ∈ D, μ x)
@@ -263,11 +264,11 @@ private theorem exists_laminar_of_forall_exists_split {c f : Finset α → ℝ}
       linarith
 
 /-- **The cost of repeated splitting.** Let `U` be a finite set with nonnegative weights of total
-`W`, and let `c` be a cost on its subsets. Suppose that every subset `S` can be split, into pairwise
-disjoint pieces, in one of two ways. Either the pieces are proper subsets of `S`, and `c S` is at
-most the sum of their costs; this includes the case `c S ≤ 0`, with no pieces. Or `S` has weight at
-least `a > 0`, every piece is a subset of `S` of at most half its weight, and `c S` exceeds the sum
-of the costs of the pieces by at most `β * √#S + γ`. Then
+`W`, let `c` be a cost on its subsets, and let `β, γ ≥ 0`. Suppose that every subset `S` can be
+split, into pairwise disjoint pieces, in one of two ways. Either the pieces are proper subsets of
+`S`, and `c S` is at most the sum of their costs; this includes the case `c S ≤ 0`, with no pieces.
+Or `S` has weight at least `a > 0`, every piece is a subset of `S` of at most half its weight, and
+`c S` exceeds the sum of the costs of the pieces by at most `β * √#S + γ`. Then
 `c U ≤ (2 + √2) * β * √(#U * W / a) + 2 * γ * W / a`. -/
 theorem le_of_forall_exists_split {c : Finset α → ℝ} {β γ : ℝ} (hμ : ∀ x ∈ U, 0 ≤ μ x)
     (ha : 0 < a) (hβ : 0 ≤ β) (hγ : 0 ≤ γ)
@@ -284,8 +285,8 @@ theorem le_of_forall_exists_split {c : Finset α → ℝ} {β γ : ℝ} (hμ : �
   calc c U ≤ _ := hc
     _ ≤ β * ((2 + √2) * √(#U * (∑ x ∈ U, μ x) / a)) + 2 * (∑ x ∈ U, μ x) / a * γ := by
         gcongr
-        · exact sum_sqrt_card_le_of_pairwise_nestedOrDisjoint h𝓛 hU hμ ha hμa hhalf
-        · exact card_le_of_pairwise_nestedOrDisjoint h𝓛 hU hμ ha hμa hhalf
+        · exact h𝓛.sum_sqrt_card_le_of_nestedOrDisjoint hU hμ ha hμa hhalf
+        · exact h𝓛.card_le_of_nestedOrDisjoint hU hμ ha hμa hhalf
     _ = _ := by ring
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.Graph.FlapWeight
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Combinatorics.Graph.Connectivity.ConnectedFamily
 import TauCeti.Combinatorics.SetFamily.Laminar
 
 /-!
@@ -16,14 +17,18 @@ import TauCeti.Combinatorics.SetFamily.Laminar
 
 A balanced vertex separator splits a multigraph into components of at most half the weight. This
 file iterates separators inside the components they leave, until every component has weight at most
-a given number `a`. Suppose that the heavy connected induced subgraphs on `s` vertices have balanced
-separators of at most `β * √s + γ` vertices. The components that are split form a laminar family
-whose weights halve, so the separators have at most
-`(2 + √2) * β * √(n * W / a) + 2 * γ * W / a` vertices in total, where `n` is the number of vertices
-and `W` the total weight.
+a given number `a > 0`. Suppose that the weights are nonnegative and that, for some `β, γ ≥ 0`, the
+connected induced subgraphs of weight more than `a` on `s` vertices have balanced separators of at
+most `β * √s + γ` vertices. The components that are split form a laminar family whose weights halve,
+so the separators have at most `(2 + √2) * β * √(n * W / a) + 2 * γ * W / a` vertices in total,
+where `n` is the number of vertices and `W` the total weight.
 
 The hypotheses concern only the induced subgraphs of one multigraph. They hold for every member of a
 class of multigraphs that is closed under induced subgraphs and whose members have such separators.
+
+The results are about finite vertex sets. Vertices are counted by `Set.ncard`, which is `0` for an
+infinite set. For an infinite vertex set the statements remain true, but only because one can delete
+all vertices, and they do not provide a finite set to delete.
 
 ## Main results
 
@@ -49,43 +54,6 @@ namespace Graph
 
 variable {V E : Type*} {G : Graph V E} {w : V → ℝ} {a β γ : ℝ}
 
-/-- The components left in a finite set `S` of vertices by deleting `Y`, as a family of finite
-sets. -/
-private theorem exists_finset_components {S : Set V} (hS : S.Finite) (G : Graph V E) (Y : Set V) :
-    ∃ 𝒟 : Finset (Finset V), (𝒟 : Set (Finset V)).PairwiseDisjoint id ∧
-      (∀ D ∈ 𝒟, (D : Set V) ⊆ S ∧ Disjoint Y D ∧ (G.induce D).Connected) ∧
-      ∀ C ⊆ S, Disjoint Y C → (G.induce C).Connected → ∃ D ∈ 𝒟, C ⊆ D := by
-  classical
-  have : Finite V(G.induce S) := hS.to_subtype
-  have hinj : Function.Injective (Subtype.val : V(G.induce S) → V) := Subtype.val_injective
-  have hfin (C : Set V(G.induce S)) : (Subtype.val '' C).Finite := toFinite _
-  have hconn {C : Set V} (hC : C ⊆ S) : (G.induce C).Connected ↔
-      ((G.induce S).toSimpleGraph.induce (Subtype.val ⁻¹' C)).Connected := by
-    rw [← G.induce_induce_of_subset hC]
-    exact connected_iff_toSimpleGraph_connected.trans
-      ((G.induce S).toSimpleGraphInduceIso C hC).connected_iff
-  let 𝓕 : Set (Set V(G.induce S)) := {C | (G.induce S).toSimpleGraph.IsFlap (Subtype.val ⁻¹' Y) C}
-  refine ⟨(toFinite 𝓕).toFinset.image fun C ↦ (hfin C).toFinset, ?_, ?_, ?_⟩
-  · simp only [Finset.coe_image, Finite.coe_toFinset]
-    rintro _ ⟨C, hC, rfl⟩ _ ⟨D, hD, rfl⟩ hne
-    simp only [Function.onFun, id, Finite.disjoint_toFinset, disjoint_image_iff hinj]
-    by_contra h
-    exact hne (by rw [hC.eq_of_inter_nonempty hD (not_disjoint_iff_nonempty_inter.mp h)])
-  · simp only [Finset.forall_mem_image, Finite.mem_toFinset, Finite.coe_toFinset]
-    intro C hC
-    have hCS : Subtype.val '' C ⊆ S := Subtype.coe_image_subset _ _
-    refine ⟨hCS, ?_, (hconn hCS).mpr ?_⟩
-    · rw [disjoint_right, forall_mem_image]
-      exact fun v hv hvY ↦ disjoint_left.mp hC.disjoint hvY hv
-    · rw [preimage_image_eq _ hinj]
-      exact hC.connected
-  · intro C hC hYC hCc
-    obtain ⟨D, hD, hCD⟩ := SimpleGraph.exists_isFlap_superset ((hconn hC).mp hCc)
-      (hYC.preimage Subtype.val)
-    refine ⟨_, Finset.mem_image_of_mem _ ((toFinite 𝓕).mem_toFinset.mpr hD), fun v hv ↦ ?_⟩
-    rw [Finite.coe_toFinset]
-    exact ⟨⟨v, hC hv⟩, hCD hv, rfl⟩
-
 /-- `X` divides the set `S` of vertices: it consists of vertices in `S`, and every connected subset
 of `S` avoiding `X` has weight at most `a`. -/
 private def Divides (G : Graph V E) (w : V → ℝ) (a : ℝ) (S X : Set V) : Prop :=
@@ -94,7 +62,9 @@ private def Divides (G : Graph V E) (w : V → ℝ) (a : ℝ) (S X : Set V) : Pr
 private theorem divides_self (S : Set V) : G.Divides w a S S :=
   ⟨subset_rfl, fun _ hC hSC hconn ↦ absurd (hSC.eq_bot_of_ge hC) hconn.nonempty.ne_empty⟩
 
-/-- The least number of vertices that divide `S`. -/
+/-- The least value of `X.ncard` over the sets `X` that divide `S`. For finite `S` it is the least
+number of vertices that divide `S`. For infinite `S` it is `0`, since `S` divides itself and
+`S.ncard = 0`. -/
 private noncomputable def divisionCost (G : Graph V E) (w : V → ℝ) (a : ℝ) (S : Set V) : ℕ :=
   sInf (ncard '' {X | G.Divides w a S X})
 
@@ -147,7 +117,7 @@ private theorem exists_split (S : Finset V) (hw : ∀ v ∈ S, 0 ≤ w v)
           ((hsum S).trans_le hSa)⟩
       simpa using this.divisionCost_le
     · obtain ⟨Y, hYS, hYcard, hY⟩ := h hconn (htotal ▸ hSa)
-      obtain ⟨𝒟, hdisj, h𝒟, hcover⟩ := exists_finset_components S.finite_toSet G Y
+      obtain ⟨𝒟, hdisj, h𝒟, hcover⟩ := G.exists_finset_components S.finite_toSet Y
       have : Finite V(G.induce S) := S.finite_toSet.to_subtype
       rw [htotal, flapsWeighAtMost_iff_forall_connected fun v hv ↦ hw v hv] at hY
       refine ⟨𝒟, hdisj, .inr ⟨hSa.le, fun D hD ↦ ⟨(h𝒟 D hD).1, ?_⟩, ?_⟩⟩
@@ -160,7 +130,7 @@ private theorem exists_split (S : Finset V) (hw : ∀ v ∈ S, 0 ≤ w v)
         have : (G.divisionCost w a S : ℝ) ≤ Y.ncard + ∑ D ∈ 𝒟, (G.divisionCost w a D : ℝ) := by
           exact_mod_cast this
         linarith
-  · obtain ⟨𝒟, hdisj, h𝒟, hcover⟩ := exists_finset_components S.finite_toSet G ∅
+  · obtain ⟨𝒟, hdisj, h𝒟, hcover⟩ := G.exists_finset_components S.finite_toSet ∅
     refine ⟨𝒟, hdisj, .inl ⟨fun D hD ↦ Finset.ssubset_iff_subset_ne.mpr ⟨(h𝒟 D hD).1, ?_⟩, ?_⟩⟩
     · rintro rfl
       exact hconn (h𝒟 _ hD).2.2
@@ -170,9 +140,9 @@ private theorem exists_split (S : Finset V) (hw : ∀ v ∈ S, 0 ≤ w v)
       exact_mod_cast this
 
 /-- **Recursive division of a multigraph by vertex separators.** Let `G` be a multigraph on `n`
-vertices with nonnegative weights of total `W`, and let `a > 0`. Suppose that every connected
-induced subgraph of weight more than `a` has a balanced vertex separator of at most `β * √s + γ`
-vertices, where `s` is its number of vertices. Then at most
+vertices with nonnegative weights of total `W`, and let `a > 0` and `β, γ ≥ 0`. Suppose that every
+connected induced subgraph of weight more than `a` has a balanced vertex separator of at most
+`β * √s + γ` vertices, where `s` is its number of vertices. Then at most
 `(2 + √2) * β * √(n * W / a) + 2 * γ * W / a` vertices can be deleted from `G` so that every
 component of the rest has weight at most `a`. -/
 theorem exists_flapsWeighAtMost_of_forall_connected (hw : ∀ v ∈ V(G), 0 ≤ w v) (ha : 0 < a)
@@ -198,9 +168,9 @@ theorem exists_flapsWeighAtMost_of_forall_connected (hw : ∀ v ∈ V(G), 0 ≤ 
   rwa [← finsum_mem_coe_finset, hV.coe_toFinset, ← ncard_eq_toFinset_card _ hV, ← totalWeight_def,
     ← hcard] at key
 
-/-- **Weighted division.** Let `G` be a multigraph on `n` vertices with nonnegative weights.
-Suppose that every induced subgraph, on `s` vertices say, has a balanced vertex separator of at most
-`β * √s + γ` vertices for these weights. Then for every `ε > 0`, at most
+/-- **Weighted division.** Let `G` be a multigraph on `n` vertices with nonnegative weights, and let
+`β ≥ 0`. Suppose that every induced subgraph, on `s` vertices say, has a balanced vertex separator
+of at most `β * √s + γ` vertices for these weights. Then for every `ε > 0`, at most
 `(2 + √2) * β * √(n / ε) + 2 * γ / ε` vertices can be deleted from `G` so that every component of
 the rest has at most `ε` times the total weight. -/
 theorem exists_flapsWeighAtMost_mul_totalWeight (hw : ∀ v ∈ V(G), 0 ≤ w v) (hβ : 0 ≤ β)
@@ -227,8 +197,9 @@ theorem exists_flapsWeighAtMost_mul_totalWeight (hw : ∀ v ∈ V(G), 0 ≤ w v)
     exact ⟨X, hXV, by rwa [mul_div_mul_right _ _ hW.ne', mul_div_mul_right _ _ hW.ne'] at hcard, hX⟩
 
 /-- **Division into small components.** Let `G` be a multigraph on `n` vertices, and let
-`r > 0`. Suppose that every connected induced subgraph with `s > r` vertices has a set of at most
-`β * √s + γ` vertices whose deletion leaves components of at most `s / 2` vertices. Then at most
+`r > 0` and `β, γ ≥ 0`. Suppose that every connected induced subgraph with `s > r` vertices has a
+set of at most `β * √s + γ` vertices whose deletion leaves components of at most `s / 2` vertices.
+Then at most
 `(2 + √2) * β * n / √r + 2 * γ * n / r` vertices can be deleted from `G` so that every component of
 the rest has at most `r` vertices. -/
 theorem exists_flapsWeighAtMost_one (hβ : 0 ≤ β) (hγ : 0 ≤ γ) {r : ℝ} (hr : 0 < r)
