@@ -71,6 +71,15 @@ lemma ofIso_smul (α : G ≅ G') (P : Torsor G) {U : Cᵒᵖ} (g : G'.obj.obj U)
     g • p = α.inv.hom.app U g • (show P.sheaf.obj.obj U from p) :=
   (rfl)
 
+/-- The difference of two sections of `ofIso α P` is the image under `α` of their difference in
+`P`. -/
+@[simp]
+lemma ofIso_sdiv (α : G ≅ G') (P : Torsor G) {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) :
+    (ofIso α P).sdiv p q = α.hom.hom.app U (P.sdiv p q) := by
+  refine ((ofIso α P).eq_sdiv_of_smul_eq ((ofIso_smul α P _ q).trans ?_)).symm
+  exact (congrArg (fun φ : G ⟶ G ↦ φ.hom.app U (P.sdiv p q) • q) α.hom_inv_id).trans
+    (P.sdiv_smul p q)
+
 /-- The functor from `G`-torsors to `G'`-torsors given by an isomorphism `α : G ≅ G'`: it keeps the
 underlying sheaves and morphisms, and lets `G'` act through `α⁻¹`. The body is exposed so that
 `ofIsoFunctor_map_hom` can state that the underlying morphism of sheaves is unchanged. -/

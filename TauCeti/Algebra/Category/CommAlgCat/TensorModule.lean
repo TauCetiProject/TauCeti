@@ -16,6 +16,8 @@ For a commutative `V`-algebra `S` and a `V`-module `M`, `CommAlgCat.tensorModule
 functor `D ↦ D ⊗[V] M` from commutative `S`-algebras to `S`-modules, where `D` is a `V`-algebra
 through `S`. These are the coefficient functors of almost descent.
 
+* `CommAlgCat.baseAlgebra`, `CommAlgCat.eq_baseAlgebra`: an `S`-algebra is a `V`-algebra through
+  `S`, and this is the only structure compatible with `S`.
 * `CommAlgCat.tensorModule`: the functor `D ↦ D ⊗[V] M`.
 * `CommAlgCat.tensorModule_map_tmul`: its value on a map, on pure tensors.
 * `CommAlgCat.tensorModuleSelfIso`: for `V = S`, it is the functor `D ↦ D ⊗[S] M` on underlying
@@ -47,6 +49,13 @@ noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra V D :=
 /-- The `V`-algebra structure of an `S`-algebra through `S` is compatible with `S`. -/
 local instance baseScalarTower (D : CommAlgCat.{u} S) : IsScalarTower V S D :=
   IsScalarTower.of_algebraMap_eq' rfl
+
+/-- The `V`-algebra structure of an `S`-algebra through `S` is the only one which is compatible with
+`S`. -/
+theorem eq_baseAlgebra (D : CommAlgCat.{u} S) (i : Algebra V D) [IsScalarTower V S D] :
+    i = baseAlgebra V D :=
+  -- the structure map of `baseAlgebra V D` is the composite `V → S → D` by definition
+  Algebra.algebra_ext _ _ (IsScalarTower.algebraMap_apply V S D)
 
 end BaseAlgebra
 
