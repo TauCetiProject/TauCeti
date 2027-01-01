@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
@@ -117,7 +118,8 @@ asymptotic summation, to constructions on symbols chart by chart. These are the 
   pseudodifferential operator between the bundles as a patched quantization modulo order `-∞`.
 * `TauCeti.sectionPatchedSymbolQuantization`: the sum over finitely many charts and frames of the
   local quantizations `tᵢ⁻¹ ((θᵢ · Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))) ∘ eᵢ)` of symbols that need not be
-  classical.
+  classical. In cut-off frames it is a finite sum of scalar quantizations in the charts
+  (`TauCeti.sectionPatchedSymbolQuantization_eq_sum_patchedSymbolQuantization`).
 
 ## References
 
@@ -595,6 +597,36 @@ theorem exists_sectionPatchedSymbolQuantization_eq_sum {ι : Type*} [Fintype ι]
   ⟨fun i ↦ ((hA i).hasCompactSupport_quantizeSchwartzValue _).toSchwartzMap
       (Symbol.contDiff_quantizeSchwartzValue _ _),
     fun _ ↦ funext (HasCompactSupport.toSchwartzMap_toFun _ _), rfl⟩
+
+/-- **The patched quantization in frames.** Let `(bⱼ)` be a basis of `V` and `ρᵢ` real smooth
+functions on `M`, supported in the base sets of the `tᵢ` and equal to `1` on `eᵢ⁻¹(supp φᵢ)` and
+`eᵢ⁻¹(supp θᵢ)`. Then the patched quantization of the `Aᵢ` is the sum over `i`, `k` and `j` of the
+scalar quantizations in the chart `eᵢ` of the entries `bⱼ* ∘ Aᵢ ∘ bₖ`, applied to the cut-off frame
+coefficients `ρᵢ bₖ*(tᵢ u)` and multiplied by the cut-off frame sections `ρᵢ tᵢ⁻¹ bⱼ`. -/
+theorem sectionPatchedSymbolQuantization_eq_sum_patchedSymbolQuantization {ι κ : Type*} [Fintype ι]
+    [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    {m : ℝ} (A : ι → Symbol n V V m) (hA : ∀ i, (A i).HasCompactSpatialSupport)
+    (b : Module.Basis κ ℂ V) {ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+    (hρ1 : ∀ i, ∀ y ∈ tsupport (φ i) ∪ tsupport (θ i), ρ i ((e i).symm y) = 1) :
+    sectionPatchedSymbolQuantization he hE φ θ A hA = ∑ i, ∑ k, ∑ j,
+      (LinearMap.toSpanSingleton _ _
+          ((t i).cutoffFrameSection (ρ i) (hρ i) (b j))).restrictScalars ℂ ∘ₗ
+        patchedSymbolQuantization (ι := Unit) (fun _ ↦ he i) (fun _ ↦ φ i) (fun _ ↦ θ i)
+          (fun _ ↦ (A i).map (Symbol.entryMap (b.coord j).toContinuousLinearMap (b k))) ∘ₗ
+        (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap := by
+  ext1 u
+  obtain ⟨w, hw, hu⟩ := exists_sectionPatchedSymbolQuantization_eq_sum he hE φ θ A hA u
+  simp only [hu, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    LinearMap.toSpanSingleton_apply, patchedSymbolQuantization_apply, Finset.univ_unique,
+    Finset.sum_singleton]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(e i).chartCutoffSection_quantizeSchwartzValue_eq_sum (he i) (t i) (t i) (hE i) (θ i) (φ i) _
+    b b (hρ i) (fun y hy ↦ hρ1 i y (Or.inl hy)) (hρ i) (fun y hy ↦ hρ1 i y (Or.inr hy)) (A i) u
+    (hw i), Finset.sum_comm]
 
 /-! ### Operators on a compact manifold -/
 
