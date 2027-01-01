@@ -711,6 +711,19 @@ theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f �
   exact ((measure_mono hset).trans (meas_ge_le_lintegral_div (hf.pow_const p) hε
     (ENNReal.rpow_ne_top_of_nonneg hp.le hne))).trans_lt (ENNReal.div_lt_top htop hε) |>.ne
 
+/-- **A criterion for σ-finiteness.** If countably many a.e. measurable functions into
+`ℝ≥0∞` have finite integrals and a.e. at least one is nonzero, the measure is σ-finite. -/
+theorem _root_.MeasureTheory.sigmaFinite_of_ae_exists_ne_zero {X ι : Type*} [MeasurableSpace X]
+    {μ : Measure X} [Countable ι] {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hfin : ∀ i, ∫⁻ x, f i x ∂μ ≠ ∞) (h : ∀ᵐ x ∂μ, ∃ i, f i x ≠ 0) : SigmaFinite μ := by
+  have hμ : ∀ᵐ x ∂μ, x ∈ ⋃ i, {x | 0 < f i x} := by
+    simpa only [Set.mem_iUnion, Set.mem_ofPred_eq, pos_iff_ne_zero] using h
+  have hi (i : ι) : SigmaFinite (μ.restrict {x | 0 < f i x}) :=
+    TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf i) zero_lt_one
+      (by simpa using hfin i)
+  rw [← Measure.restrict_eq_self_of_ae_mem hμ]
+  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
+
 /-- A positive power of `f` vanishes off `{f > 0}`, so restricting `μ` to `{f > 0}` changes none
 of its set integrals. With `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top` this
 reduces estimates for `f` in `Lᵖ` to a σ-finite measure. -/
