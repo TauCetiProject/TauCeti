@@ -74,19 +74,19 @@ variable {n : ℕ}
 /-! ### Smooth local sections over the affine charts -/
 
 /-- The homogeneous coordinate vector `(z₀, …, 1, …, z_{n-1})` of an affine point is a smooth
-function of the affine coordinates. -/
-theorem contDiff_affineVector (k : Fin (n + 1)) {r : ℕ∞ω} :
-    ContDiff ℝ r (affineVector (n := n) k) := by
+function of the affine coordinates, over `𝕜 = ℝ` and, being holomorphic, over `𝕜 = ℂ`. -/
+theorem contDiff_affineVector {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
+    (k : Fin (n + 1)) {r : ℕ∞ω} : ContDiff 𝕜 r (affineVector (n := n) k) := by
   refine (contDiff_piLp 2).2 fun i ↦ ?_
   induction i using k.succAboveCases with
   | x => simpa only [affineVector_apply_self] using contDiff_const
-  | p j => simpa only [affineVector_apply_succAbove] using contDiff_apply ℝ (fun _ ↦ ℂ) j
+  | p j => simpa only [affineVector_apply_succAbove] using contDiff_apply 𝕜 (fun _ ↦ ℂ) j
 
 /-- The unit representative `w / ‖w‖` of the point with affine coordinates `z` in the chart
 `X_k ≠ 0` is a smooth map into the unit sphere `S²ⁿ⁺¹`. -/
 theorem contMDiff_affineUnitVector (k : Fin (n + 1)) {r : ℕ∞ω} :
     ContMDiff 𝓘(ℝ, Fin n → ℂ) (𝓡 (2 * n + 1)) r (affineUnitVector (n := n) k) := by
-  have hv := contDiff_affineVector (n := n) k (r := r)
+  have hv := contDiff_affineVector (𝕜 := ℝ) (n := n) k (r := r)
   have h : ContDiff ℝ r fun z ↦ ‖affineVector k z‖⁻¹ • affineVector k z :=
     ((hv.norm ℂ fun z ↦ affineVector_ne_zero k z).inv
       fun z ↦ norm_ne_zero_iff.2 (affineVector_ne_zero k z)).smul hv
