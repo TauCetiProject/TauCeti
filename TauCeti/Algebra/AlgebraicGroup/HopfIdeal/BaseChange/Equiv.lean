@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 
 /-!
 # Transport of base-changed Hopf ideals along scalar equivalences
 
 Given a `k`-algebra equivalence `e : K₁ ≃ₐ[k] K₂`, this file transports Hopf ideals of `K₁ ⊗[k] H`
-to Hopf ideals of `K₂ ⊗[k] H` via `TauCeti.CommHopfAlgCat.mapBaseChangeHopfIdeal`. The intermediate
-`K₁`-algebra structure on `K₂` is introduced locally inside the definition, so specializing to an
-automorphism `σ : L ≃ₐ[k] L` (such as a Galois automorphism) produces no `Algebra L L` instance
-diamond.
+to Hopf ideals of `K₂ ⊗[k] H` via `TauCeti.CommHopfAlgCat.mapBaseChangeHopfIdeal`. This is the case
+of an equivalence of the base change `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal` along an algebra
+homomorphism, and here it is an order isomorphism. No `K₁`-algebra structure on `K₂` is assumed, so
+specializing to an automorphism `σ : L ≃ₐ[k] L` (such as a Galois automorphism) produces no
+`Algebra L L` instance diamond.
 
 ## Main declarations
 
@@ -45,30 +46,28 @@ universe u v w x y
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k}
 
 /-- Transport a Hopf ideal of `K₁ ⊗[k] H` to `K₂ ⊗[k] H` along a `k`-algebra equivalence
-`e : K₁ ≃ₐ[k] K₂`.
-
-The intermediate `K₁`-algebra structure on `K₂` is introduced locally inside the definition, so
-specializing to an automorphism `σ : L ≃ₐ[k] L` produces no `Algebra L L` instance diamond. -/
+`e : K₁ ≃ₐ[k] K₂`. This is the base change `mapScalarsHopfIdeal` along `e`, which uses no
+`K₁`-algebra structure on `K₂`, so specializing to an automorphism `σ : L ≃ₐ[k] L` produces no
+`Algebra L L` instance diamond. -/
 noncomputable def mapBaseChangeHopfIdeal
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
     HopfIdeal K₂ (baseChange (K := K₂) H) :=
-  letI : Algebra K₁ K₂ := e.toRingHom.toAlgebra
-  letI : IsScalarTower k K₁ K₂ :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  (baseChangeHopfIdeal (K := K₂) I).comapOfSurjective
-    (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm.toBialgHom
-    (by
-      simpa only [BialgEquiv.coe_toBialgHom] using
-        EquivLike.surjective
-          (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
+  mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I
+
+/-- Transport along an algebra equivalence is base change along the underlying homomorphism. -/
+theorem mapBaseChangeHopfIdeal_eq_mapScalarsHopfIdeal
+    {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
+    (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
+    mapBaseChangeHopfIdeal e I = mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I :=
+  (rfl)
 
 /-- When `K₂` already carries a compatible `K₁`-algebra structure agreeing with `e : K₁ ≃ₐ[k] K₂`,
 `mapBaseChangeHopfIdeal e I` is the pullback of `baseChangeHopfIdeal I` along the inverse
 bialgebra tower comparison. -/
 theorem mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂]
-    [Algebra k K₁] [Algebra k K₂] [alg : Algebra K₁ K₂] [IsScalarTower k K₁ K₂]
+    [Algebra k K₁] [Algebra k K₂] [Algebra K₁ K₂] [IsScalarTower k K₁ K₂]
     (e : K₁ ≃ₐ[k] K₂) (he : ∀ s : K₁, algebraMap K₁ K₂ s = e s)
     (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
     mapBaseChangeHopfIdeal e I =
@@ -77,11 +76,8 @@ theorem mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv
         (by
           simpa only [BialgEquiv.coe_toBialgHom] using
             EquivLike.surjective
-              (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm) := by
-  have halg : alg = e.toRingHom.toAlgebra := Algebra.algebra_ext _ _ he
-  subst halg
-  ext y
-  rfl
+              (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm) :=
+  mapScalarsHopfIdeal_eq_comapOfSurjective (e : K₁ →ₐ[k] K₂) he I
 
 /-- The underlying ideal of `mapBaseChangeHopfIdeal e I` is the ideal-theoretic image of `I`
 under `e ⊗ id`. -/
@@ -91,47 +87,8 @@ theorem mapBaseChangeHopfIdeal_toIdeal
     (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
     (mapBaseChangeHopfIdeal e I).toIdeal =
       I.toIdeal.map (Algebra.TensorProduct.congr e (AlgEquiv.refl (R := k) (A₁ := H)) :
-        K₁ ⊗[k] H →ₐ[k] K₂ ⊗[k] H) := by
-  let _ : Algebra K₁ K₂ := e.toRingHom.toAlgebra
-  let _ : IsScalarTower k K₁ K₂ :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  let t := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂
-  let f : baseChange (K := K₂) (baseChange (K := K₁) H) ≃+* baseChange (K := K₂) H :=
-    t.toAlgEquiv.toRingEquiv
-  have hsymm :
-      (t.symm.toBialgHom :
-          baseChange (K := K₂) H →+* baseChange (K := K₂) (baseChange (K := K₁) H)) =
-        (f.symm :
-          baseChange (K := K₂) H →+* baseChange (K := K₂) (baseChange (K := K₁) H)) :=
-    RingHom.ext fun _ ↦ rfl
-  have hcomp :
-      (f : baseChange (K := K₂) (baseChange (K := K₁) H) →+* baseChange (K := K₂) H).comp
-          ((Algebra.TensorProduct.includeRight :
-            K₁ ⊗[k] H →ₐ[K₁] K₂ ⊗[K₁] (K₁ ⊗[k] H)) :
-            K₁ ⊗[k] H →+* K₂ ⊗[K₁] (K₁ ⊗[k] H)) =
-        ((Algebra.TensorProduct.congr e (AlgEquiv.refl (R := k) (A₁ := H)) :
-          K₁ ⊗[k] H →ₐ[k] K₂ ⊗[k] H) : K₁ ⊗[k] H →+* K₂ ⊗[k] H) := by
-    refine RingHom.ext fun x ↦ ?_
-    induction x using TensorProduct.inductionOn with
-    | tmul a b => simp [f, t, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-    | add x y hx hy =>
-      simpa only [RingHom.comp_apply, RingHom.coe_coe, map_add] using
-        congrArg₂ (· + ·) hx hy
-  calc
-    (mapBaseChangeHopfIdeal e I).toIdeal
-        = Ideal.map f (baseChangeHopfIdeal (K := K₂) I).toIdeal := by
-          rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-              (fun _ ↦ rfl),
-            HopfIdeal.comapOfSurjective_toIdeal, hsymm, Ideal.comap_symm]
-    _ = I.toIdeal.map (Algebra.TensorProduct.congr e (AlgEquiv.refl (R := k) (A₁ := H)) :
-          K₁ ⊗[k] H →ₐ[k] K₂ ⊗[k] H) := by
-          rw [baseChangeHopfIdeal_toIdeal]
-          simpa only [RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
-            hcomp] using
-            I.toIdeal.map_map
-              (Algebra.TensorProduct.includeRight :
-                K₁ ⊗[k] H →ₐ[K₁] K₂ ⊗[K₁] (K₁ ⊗[k] H)).toRingHom
-              f.toRingHom
+        K₁ ⊗[k] H →ₐ[k] K₂ ⊗[k] H) :=
+  mapScalarsHopfIdeal_toIdeal (e : K₁ →ₐ[k] K₂) I
 
 /-- An element `e ⊗ id` applied to `x ∈ K₁ ⊗[k] H` lies in `mapBaseChangeHopfIdeal e I` exactly
 when `x ∈ I`. -/

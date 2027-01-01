@@ -46,6 +46,8 @@ field, whose algebraic closure is Galois.
   consists of the elements `h` with `1 ⊗ h` in the Galois-stable Hopf ideal.
 * `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff`: along such an extension, the
   base-changed Hopf ideals are exactly the Galois-stable ones, each descending uniquely.
+* `TauCeti.CommHopfAlgCat.exists_mapScalarsHopfIdeal_toAlgHom_eq`: if a single automorphism of `Ω`
+  has fixed field `E`, then a Hopf ideal of `Ω ⊗[k] H` fixed by it descends to `E ⊗[k] H`.
 
 ## References
 
@@ -59,7 +61,7 @@ open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w
+universe u v w x
 
 section Surjective
 
@@ -162,5 +164,56 @@ theorem existsUnique_baseChangeHopfIdeal_eq_iff (I : HopfIdeal L (baseChange (K 
       baseChangeHopfIdeal_injective (hJ.trans hb.symm)⟩
 
 end Galois
+
+section Automorphism
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k}
+variable {E : Type w} {Ω : Type x} [Field E] [Field Ω] [Algebra k E] [Algebra k Ω] [Algebra E Ω]
+  [IsScalarTower k E Ω]
+
+/-- **Descent of Hopf ideals along one automorphism.** Let `H` be a Hopf algebra over `k`, let
+`Ω / E` be an extension of fields over `k`, and let `φ` be an automorphism of `Ω` with fixed field
+`E`, for instance a Frobenius. A Hopf ideal of `Ω ⊗[k] H` which is fixed by base change along `φ`
+is the base change of a Hopf ideal of `E ⊗[k] H`. -/
+theorem exists_mapScalarsHopfIdeal_toAlgHom_eq {φ : Ω ≃ₐ[E] Ω}
+    (hφ : ∀ x, φ x = x → x ∈ Set.range (algebraMap E Ω))
+    {I : HopfIdeal Ω (baseChange (K := Ω) H)}
+    (hI : mapScalarsHopfIdeal ((φ : Ω →ₐ[E] Ω).restrictScalars k) I = I) :
+    ∃ J : HopfIdeal E (baseChange (K := E) H),
+      mapScalarsHopfIdeal (IsScalarTower.toAlgHom k E Ω) J = I := by
+  have : Algebra.IsInvariant E Ω (Ω ≃ₐ[E] Ω) := ⟨fun x hx ↦ hφ x (hx φ)⟩
+  let t := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H Ω
+  have ht : Function.Surjective t.toBialgHom := by
+    simpa only [BialgEquiv.coe_toBialgHom] using EquivLike.surjective t
+  -- `I`, read in `Ω ⊗[E] (E ⊗[k] H)`
+  let I' : HopfIdeal Ω (baseChange (K := Ω) (baseChange (K := E) H)) :=
+    I.comapOfSurjective t.toBialgHom ht
+  let W : Submodule Ω (Ω ⊗[E] (E ⊗[k] H)) := I'.toIdeal.restrictScalars Ω
+  have htφ (x : Ω ⊗[E] (E ⊗[k] H)) : t (φ • x) =
+      Algebra.TensorProduct.map ((φ : Ω →ₐ[E] Ω).restrictScalars k) (AlgHom.id k H) (t x) := by
+    induction x using TensorProduct.inductionOn with
+    | tmul s y =>
+      induction y using TensorProduct.inductionOn with
+      | tmul e h => simp [t]
+      | add y z hy hz =>
+        rw [TensorProduct.tmul_add, TauCeti.ScalarAut.smul_add_tensor, map_add, map_add, map_add,
+          hy, hz]
+    | add x y hx hy => rw [TauCeti.ScalarAut.smul_add_tensor, map_add, map_add, map_add, hx, hy]
+  have hW := W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hφ fun x hx ↦ by
+    have hx' : t x ∈ I := HopfIdeal.mem_comapOfSurjective.mp hx
+    refine HopfIdeal.mem_comapOfSurjective.mpr (?_ : t (φ • x) ∈ I)
+    rw [htφ, ← hI]
+    exact map_mem_mapScalarsHopfIdeal _ hx'
+  classical
+  let b := Module.Free.chooseBasis E Ω
+  have hb := b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I'
+    (W.existsUnique_baseChange_eq_iff_forall_map_mem.mp
+      ⟨_, hW, fun p hp ↦ Submodule.baseChange_injective (hp.trans hW.symm)⟩)
+  refine ⟨b.coefficientHopfIdeal I', HopfIdeal.ext fun y ↦ ?_⟩
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective _ (fun _ ↦ rfl), hb,
+    HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective]
+  exact iff_of_eq (congrArg (· ∈ I) (t.apply_symm_apply y))
+
+end Automorphism
 
 end TauCeti.CommHopfAlgCat
