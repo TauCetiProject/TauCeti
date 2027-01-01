@@ -24,9 +24,13 @@ Let `H` be a subgroup of `GL_m(F)` that contains `GL_m(𝒪)` and is compact mod
 instance `Z GL_m(𝒪)`, and let `σ` be a smooth representation of `H` without coinvariants under
 `H ∩ N`. The matrix coefficients of `σ`, extended by zero to `GL_m(F)`, are strongly cuspidal along
 `N`, because `P` normalizes `N` and the Iwasawa decomposition `GL_m(F) = GL_m(𝒪) P` reduces all
-conjugates of `N` to `N` itself. If `σ` is inflated from a cuspidal representation of `GL_m` of the
-residue field, this applies to all proper standard parabolic subgroups, and the functions are matrix
-coefficients of the depth-zero supercuspidal representation that is compactly induced from `σ`.
+conjugates of `N` to `N` itself.
+
+An example is `H = Z GL_m(𝒪)`, with `Z` acting on `σ` by a character, if the restriction of `σ` to
+`GL_m(𝒪)` is inflated from an irreducible cuspidal representation of `GL_m` of the residue field.
+Then `σ` has no coinvariants under `H ∩ N` for any proper standard parabolic subgroup, and the
+functions are matrix coefficients of the compact induction of `σ`, which is a depth-zero
+supercuspidal representation. These facts about `σ` and its compact induction are not proved here.
 
 For a representation of `GL_m(F)` that is compact modulo the centre, strong cuspidality along `N`
 is `Representation.HasCompactMatrixCoefficientsModCenter.isStronglyCuspidal_matrixCoefficient`, with
