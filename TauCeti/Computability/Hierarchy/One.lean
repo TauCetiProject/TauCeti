@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Trace
+import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Partrec.Code
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Domain
@@ -32,6 +33,13 @@ relative `Σ⁰₁` sets under partial preimages (`RecursiveIn.isSigma_one_mem_p
 and many-one completeness of the relative jump `Z'` and its complement `(Z')ᶜ` for `Σ⁰₁` and
 `Π⁰₁` predicates. No program index is extracted computably from a semantic pointclass-membership
 proof.
+
+A partial function between primitive-codable types with a Σ⁰₁ graph relative to `Z` is
+recursive in `Z` (`TauCeti.ArithmeticalHierarchy.IsSigma.recursiveIn_of_graph`). For total
+functions this gives computability in `Z`
+(`TauCeti.ArithmeticalHierarchy.IsSigma.computableIn_of_graph`).
+Computable injections into the natural numbers with computable range preserve the Turing
+degree of encoded sets (`Set.oracle_image_turingEquivalent_image_encode`).
 
 ## References
 
@@ -219,6 +227,29 @@ theorem _root_.ComputableIn.isSigma_one_mem_image {β : Type*} [Primcodable β] 
   exact (hf'.isSigma_one_mem_image hS).of_eq fun y => by
     simp [PFun.mem_image, PFun.coe_val, eq_comm]
 
+/-- A computable injection with computable range encodes any set with the same Turing
+degree as its standard encoding. -/
+theorem _root_.Set.oracle_image_turingEquivalent_image_encode (S : Set α) {f : α → ℕ}
+    (hf : Computable f) (hinj : Function.Injective f) (hrange : ComputablePred (· ∈ Set.range f)) :
+    TuringEquivalent (f '' S).oracle (encode '' S).oracle := by
+  constructor
+  · have hS : IsSigma (encode '' S) 0 (· ∈ S) :=
+      isSigma_zero_mem_iff_turingReducible_image_encode.mpr .rfl
+    have hc : ComputableIn {(encode '' S).oracle} f := hf.computableIn
+    have hr : IsSigma (encode '' S) 0 (· ∈ Set.range f) :=
+      (isSigma_zero_empty_iff_computablePred.mpr hrange).of_empty
+    -- Enumerate both the image and its complement, accounting for invalid codes.
+    apply isDelta_one_mem_iff_turingReducible.mp
+    refine isDelta_iff.mpr ⟨hc.isSigma_one_mem_image hS.one_of_zero, isSigma_not_iff.mp ?_⟩
+    have hcompl : IsSigma (encode '' S) 0 (· ∈ Sᶜ) :=
+      isSigma_not_iff.mpr (isPi_zero_iff.mpr hS)
+    have hout := (isSigma_not_iff.mpr (isPi_zero_iff.mpr hr)).one_of_zero
+    simp only [← Set.mem_compl_iff (f '' S), hinj.compl_image_eq S]
+    exact (hc.isSigma_one_mem_image hcompl.one_of_zero).or hout
+  · apply isSigma_zero_mem_iff_turingReducible_image_encode.mp
+    have him : IsSigma (f '' S) 0 (· ∈ f '' S) := isSigma_zero_mem_iff_turingReducible.mpr .rfl
+    exact (him.preimage hf.computableIn).of_eq fun _ => hinj.mem_set_image
+
 /-- A set in any primitive-codable type is Σ⁰₁ relative to `Z` if and only if it is the range of a
 partial function `ℕ →. α` recursive in `Z`. Unlike total range presentations, this holds for the
 empty set as well. -/
@@ -264,6 +295,43 @@ theorem _root_.RecursiveIn.isSigma_one_mem_graph {β : Type*} [Primcodable β] {
   exact (hg.isSigma_one_mem_preimage hdiag).of_eq fun p => by
     rw [PFun.mem_preimage]
     simp [g, PFun.graph]
+
+/-- A partial function whose graph is c.e. relative to `Z` is recursive in `Z`. -/
+theorem IsSigma.recursiveIn_of_graph {β : Type*} [Primcodable β] {f : α →. β}
+    (h : IsSigma Z 1 (· ∈ f.graph)) : RecursiveIn {Z.oracle} f := by
+  obtain ⟨b, hb, heq⟩ := isSigma_one_iff.mp h
+  -- Search for an output together with a witness for its graph membership.
+  let probe (x : α) (n : ℕ) := (decode (α := β × ℕ) n).bind fun q =>
+    cond (b ((x, q.1), q.2)) (some q.1) none
+  have hprobe : ComputableIn₂ {Z.oracle} probe := by
+    have htest : ComputableIn {Z.oracle} (fun p : (α × ℕ) × β × ℕ =>
+        b ((p.1.1, p.2.1), p.2.2)) :=
+      hb.comp (((Primrec.fst.comp .fst).pair (Primrec.fst.comp .snd)).pair
+        (Primrec.snd.comp .snd)).computableIn
+    have hkeep : Primrec fun p : Bool × β => cond p.1 (some p.2) none :=
+      Primrec.cond .fst (Primrec.option_some.comp .snd) (.const none)
+    exact (Primrec.decode.comp .snd).computableIn.option_bind
+      (hkeep.computableIn.comp (htest.pair (Primrec.fst.comp .snd).computableIn))
+  refine (RecursiveIn.rfindOpt hprobe).of_eq fun x => ?_
+  have sound {y : β} (hy : y ∈ Nat.rfindOpt (probe x)) : y ∈ f x := by
+    obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hy
+    obtain ⟨⟨z, i⟩, -, hz⟩ := Option.mem_bind_iff.mp hn
+    cases ht : b ((x, z), i) with
+    | false => simp [ht] at hz
+    | true =>
+      have hyz : y = z := by simpa [ht, eq_comm] using hz
+      subst y
+      exact (heq (x, z)).mpr ⟨i, ht⟩
+  refine Part.ext fun y => ⟨sound, fun hy => ?_⟩
+  obtain ⟨k, hk⟩ := (heq (x, y)).mp hy
+  have hdom : (Nat.rfindOpt (probe x)).Dom :=
+    Nat.rfindOpt_dom.mpr ⟨encode (y, k), y, by simp [probe, encodek, hk]⟩
+  exact (Part.get_eq_iff_mem hdom).mp (Part.mem_unique (sound (Part.get_mem hdom)) hy)
+
+/-- A total function whose graph is c.e. relative to `Z` is computable in `Z`. -/
+theorem IsSigma.computableIn_of_graph {β : Type*} [Primcodable β] {f : α → β}
+    (h : IsSigma Z 1 fun p : α × β => p.2 = f p.1) : ComputableIn {Z.oracle} f :=
+  IsSigma.recursiveIn_of_graph (f := (f : α →. β)) (h.of_eq fun _ => Part.mem_some_iff.symm)
 
 /-- The evaluation graph `v ∈ (Denumerable.ofNat Nat.Partrec.Code e).eval n` of universal
 partial-recursive evaluation is `Σ⁰₁` relative to any oracle `Z`. -/

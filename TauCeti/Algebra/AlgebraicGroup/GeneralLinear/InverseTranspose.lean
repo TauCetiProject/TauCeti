@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
@@ -36,6 +37,8 @@ orthogonal group, and its twisted real form is the unitary group.
 * `TauCeti.GeneralLinear.inverseTransposeCoordinateIso_hom_comp_self`: it is an involution.
 * `TauCeti.GeneralLinear.toConv_comp_inverseTransposeCoordinateIso_eq_self_iff`: its fixed
   points are the orthogonal matrices.
+* `TauCeti.GeneralLinear.mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike`: it
+  inverts the determinant character.
 
 ## References
 
@@ -216,5 +219,17 @@ theorem toConv_comp_inverseTransposeCoordinateIso_eq_self_iff (A : Type v)
       pointsMulEquiv n f ∈ GLOrthogonal (Fin n) A := by
   rw [GLOrthogonal.mem_iff_inverseTranspose_eq,
     ← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, (pointsMulEquiv n).injective.eq_iff]
+
+/-- **Inverse transpose inverts the determinant**: the pull-back of the determinant character of
+`GLₙ` along inverse transpose is its inverse. -/
+@[simp]
+theorem mapGroupLike_inverseTransposeCoordinateIso_determinantGroupLike :
+    (inverseTransposeCoordinateIso R n).hom.hom.mapGroupLike (determinantGroupLike R n) =
+      (determinantGroupLike R n)⁻¹ :=
+  GroupLike.val_injective <| by
+    have h := map_genericMatrix_comp_inverseTransposeCoordinateIso (R := R) (n := n) (.id R _)
+    rw [AlgHom.id_comp, AlgHom.coe_id, Matrix.map_id, BialgHom.coe_toAlgHom] at h
+    rw [val_mapGroupLike_determinantGroupLike, h, Matrix.det_transpose, Matrix.det_nonsing_inv,
+      ringInverse_det_genericMatrix, GroupLike.val_inv]
 
 end TauCeti.GeneralLinear
