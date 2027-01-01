@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.Algebra.Lie.Killing.BaseChange
+import TauCeti.LinearAlgebra.Trace.Submodule
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 
 /-!
@@ -18,7 +19,9 @@ import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 Let `G` be an affine group over a commutative ring `R` whose cotangent space at the identity is
 finite and free, and let `D(M) → G` be a homomorphism from a diagonalizable group. The characters
 `α` of `D(M)` decompose the Lie algebra of `G` into weight spaces `𝔤_α`, and the Killing form pairs
-`𝔤_α` with `𝔤_β`. This file shows that the formation of these pairings commutes with base change.
+`𝔤_α` with `𝔤_β`. This pairing is zero unless `α` and `β` are inverse to each other, because
+`ad x ∘ ad y` shifts the weights by `αβ` for `x` in `𝔤_α` and `y` in `𝔤_β`. This file also shows
+that the formation of these pairings commutes with base change.
 
 The pairing of `𝔤_α` with `𝔤_{-α}` is perfect for a semisimple group over a field of characteristic
 zero, but it can degenerate in small positive characteristic. Over a domain `R`, if no nonzero
@@ -28,6 +31,8 @@ positive characteristics.
 
 ## Main results
 
+* `Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace`: weight spaces of characters that are
+  not inverse to each other are orthogonal for the Killing form.
 * `Derivation.killingForm_cotangentDualBaseChangeEquiv_tmul`: the Killing form of `G_S` is the base
   change of the Killing form of `G`.
 * `Derivation.separatingLeft_killingForm_baseChange_iff`: the same for the pairing of two weight
@@ -54,6 +59,22 @@ universe u v
 variable {R S : Type u} {H : Type v} {M : Type*} [CommRing R] [CommRing S] [Algebra R S]
   [CommRing H] [HopfAlgebra R H] [CommGroup M] [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Free R (Bialgebra.CotangentSpace R H)]
+
+omit [Module.Free R (Bialgebra.CotangentSpace R H)] in
+/-- **Weight spaces of characters that are not inverse to each other are orthogonal** for the
+Killing form, over any commutative ring. -/
+theorem killingForm_eq_zero_of_mem_adjointWeightSpace
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R M}
+    {α β : M} (hαβ : α * β ≠ 1) {x y : Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ adjointWeightSpace π α) (hy : y ∈ adjointWeightSpace π β) :
+    killingForm R (Dual R (Bialgebra.CotangentSpace R H)) x y = 0 := by
+  -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
+  let _ : DecidableEq M := Classical.decEq _
+  rw [killingForm_apply_apply]
+  refine LinearMap.trace_eq_zero_of_isInternal_of_mapsTo_ne (isInternal_adjointWeightSpace π)
+    (σ := fun χ ↦ α * (β * χ)) (fun χ h ↦ hαβ ?_) fun χ z hz ↦
+      lie_mem_adjointWeightSpace_mul hx (lie_mem_adjointWeightSpace_mul hy hz)
+  rwa [← mul_assoc, mul_eq_right] at h
 
 /-- **The Killing form commutes with base change.** On the scalar extensions `s ⊗ x` and `t ⊗ y` of
 two tangent vectors, the Killing form of the Lie algebra of `S ⊗[R] H` takes the value

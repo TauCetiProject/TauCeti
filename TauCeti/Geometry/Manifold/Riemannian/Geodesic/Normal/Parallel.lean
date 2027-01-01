@@ -16,6 +16,7 @@ public import TauCeti.Analysis.ODE.DysonSeries
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
@@ -740,8 +741,7 @@ theorem exists_parallel_sub_smul (h : IsNormalDomain I M p U)
         hlin.contMDiff.contMDiffAt).mdifferentiableAt (by simp)
     have hcomp := alongCurve_comp (leviCivitaConnection I M) c W (fun t ↦ t - τ)
       (hφ.differentiable (by simp) t)
-      ((mdifferentiableAt_extChartAt (I := I) (mem_chart_source H (c (t - τ)))).comp _
-        hc).differentiableAt
+      (hc.differentiableAt_extChartAt_comp (mem_extChartAt_source _))
       (differentiableAt_sectionCoord c W (hlift.mdifferentiableAt (by simp))
         (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (c (t - τ))))
     have hW : W = fun s ↦ b.normalFrameExpansion (U := U) (c s)

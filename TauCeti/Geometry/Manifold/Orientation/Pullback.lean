@@ -69,9 +69,10 @@ spaces glued from oriented pieces, such as the connected sum.
 * `IsPreconnected.isOrientationPreservingAt_iff`: on a preconnected set where a `C¹` map has
   invertible derivative, it preserves orientation at one point exactly when it does at any other.
 * `Diffeomorph.isOrientationPreservingAt_iff_of_isPreconnected`: the same for a diffeomorphism.
-* `Diffeomorph.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt`: on a
-  preconnected manifold a diffeomorphism preserves the orientations everywhere or reverses them
-  everywhere.
+* `TauCeti.Manifold.Orientation.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt`
+  and `Diffeomorph.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt`: on a
+  preconnected manifold a `C¹` map with invertible derivatives, such as a diffeomorphism, preserves
+  the orientations everywhere or reverses them everywhere.
 * `TauCeti.Manifold.Orientation.exists_eventually_isOrientationPreservingAt`: a map into the model
   space with invertible derivative at a point, such as a chart, preserves orientations near that
   point for one of the orientations of the model space.
@@ -494,6 +495,19 @@ theorem _root_.IsPreconnected.isOrientationPreservingAt_iff {f : M → M'} {s : 
       (fun h' ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f b
         ⟨h', (h hb).self_of_nhds⟩)
 
+/-- On a preconnected manifold `M`, a `C¹` map with invertible derivative at every point either
+preserves the orientations `o` and `o'` at every point or reverses them at every point. -/
+theorem forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt [PreconnectedSpace M]
+    {f : M → M'} (hf : ContMDiff I I' 1 f) (hdf : ∀ x, (mfderiv I I' f x).IsInvertible)
+    (o : Orientation I M ι) (o' : Orientation I' M' ι) :
+    (∀ x, IsOrientationPreservingAt o o' f x) ∨ ∀ x, IsOrientationReversingAt o o' f x := by
+  refine or_iff_not_imp_left.2 fun h x ↦ ?_
+  obtain ⟨x₀, hx₀⟩ := not_forall.1 h
+  obtain ⟨e, he⟩ := hdf x
+  exact (isOrientationPreservingAt_or_isOrientationReversingAt o o' f x e he).resolve_left fun hx ↦
+    hx₀ ((isPreconnected_univ.isOrientationPreservingAt_iff (fun _ _ ↦ hf.contMDiffAt)
+      (fun y _ ↦ hdf y) o o' (Set.mem_univ x) (Set.mem_univ x₀)).1 hx)
+
 /-- **A map into the model space preserves orientations near a point, for an orientation of the
 model space.** If `g : M → E` is `C¹` at `a` with invertible derivative there, then for some
 orientation `oE` of `E`, `g` preserves the orientations `o` and `oE` at every point near `a`: the
@@ -540,12 +554,10 @@ the orientations `o` and `o'` at every point or reverses them at every point. -/
 theorem forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
     (Φ : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (o : TauCeti.Manifold.Orientation I M ι)
     (o' : TauCeti.Manifold.Orientation J N ι) :
-    (∀ x, IsOrientationPreservingAt o o' Φ x) ∨ ∀ x, IsOrientationReversingAt o o' Φ x := by
-  refine or_iff_not_imp_left.2 fun h x ↦ ?_
-  obtain ⟨x₀, hx₀⟩ := not_forall.1 h
-  exact ((Φ.isLocalDiffeomorph x).not_isOrientationPreservingAt_iff hn o o').1 fun hx ↦
-    hx₀ ((Φ.isOrientationPreservingAt_iff_of_isPreconnected hn isPreconnected_univ o o'
-      (mem_univ x) (mem_univ x₀)).1 hx)
+    (∀ x, IsOrientationPreservingAt o o' Φ x) ∨ ∀ x, IsOrientationReversingAt o o' Φ x :=
+  TauCeti.Manifold.Orientation.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
+    (Φ.contMDiff.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn))
+    (fun _ ↦ Φ.isInvertible_mfderiv hn) o o'
 
 /-- A `C^n` diffeomorphism of a preconnected manifold, `n ≠ 0`, outside `Diff⁺(M)` reverses the
 orientation at every point. -/

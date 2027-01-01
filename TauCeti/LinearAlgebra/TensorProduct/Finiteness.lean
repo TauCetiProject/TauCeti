@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Finiteness.Cardinality
@@ -22,7 +23,8 @@ of some finitely generated submodule. This does not require faithful flatness: t
 not be the whole original module. In particular, a scalar extension is finitely generated exactly
 when some finitely generated submodule of the original module already spans it
 (`Submodule.exists_fg_baseChange_eq_top_iff`). Enlarging the submodule preserves this
-surjectivity.
+surjectivity. A free module with a finitely generated scalar extension to a nontrivial algebra is
+finitely generated (`Module.Finite.of_finite_tensorProduct_of_free`).
 
 A linear map from a finitely generated module to `P ⊗[R] Q` takes values in the image of `P ⊗[R] N`
 for some finitely generated submodule `N` of `Q`. If a semiring `S` acts on `P`, commuting with `R`,
@@ -80,6 +82,14 @@ theorem _root_.Submodule.exists_fg_baseChange_eq_top_iff {R A M : Type*} [CommSe
   · obtain ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _)
       |>.exists_fg_surjective_comp_baseChange_subtype Function.surjective_id
     exact ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
+
+/-- A free module with a finitely generated scalar extension to a nontrivial algebra is finitely
+generated. No flatness or faithfulness of the scalar extension is required. -/
+theorem _root_.Module.Finite.of_finite_tensorProduct_of_free {R M : Type*} (A : Type*)
+    [CommSemiring R] [Semiring A] [Nontrivial A] [Algebra R A] [AddCommMonoid M] [Module R M]
+    [Module.Free R M] [Module.Finite A (A ⊗[R] M)] : Module.Finite R M := by
+  have := Module.Finite.finite_basis ((Module.Free.chooseBasis R M).baseChange A)
+  exact Module.Finite.of_basis (Module.Free.chooseBasis R M)
 
 /-- Let `P` be an `R`-module with a commuting action of a semiring `S`. An `S`-linear map from a
 finite `S`-module to `P ⊗[R] Q` takes values in `P ⊗[R] N` for some finitely generated

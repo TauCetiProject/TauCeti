@@ -18,7 +18,8 @@ A coefficient of a product is a finite convolution over the interval determined 
 order bounds on its factors. This form of the coefficient formula is useful when the bounds
 are specified in advance, rather than extracted from the supports. In particular the coefficient is
 the sum of the full bilateral convolution series, which has finitely many nonzero terms
-(`LaurentSeries.hasSum_coeff_mul`). This compares products of Laurent series with convolution
+(`LaurentSeries.hasSum_coeff_mul`, and `LaurentSeries.hasSum_coeff_neg_one_sub_mul` for the
+indexing by residues). This compares products of Laurent series with convolution
 products of convergent bilateral series. If one factor is a Hasse derivative, the convolution splits
 into the contributions of its polar part and of its regular part
 (`LaurentSeries.coeff_hasseDeriv_mul_eq_sum`).
@@ -82,6 +83,18 @@ theorem hasSum_coeff_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalS
   rcases hi with hi | hi
   · rw [HahnSeries.coeff_eq_zero_of_lt_order hi, zero_mul]
   · rw [HahnSeries.coeff_eq_zero_of_lt_order (sub_lt_comm.1 hi), mul_zero]
+
+/-- The convolution formula `LaurentSeries.hasSum_coeff_mul` indexed by residues. The coefficient of
+index `-1 - m` of a Laurent series `f` is the residue of `Xᵐ f`; writing it as `f[m]`, the formula
+reads `(f * g)[m] = ∑ⱼ f[j] * g[m - 1 - j]`. -/
+theorem hasSum_coeff_neg_one_sub_mul {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalSpace R]
+    (f g : R⸨X⸩) (m : ℤ) :
+    HasSum (fun j ↦ f.coeff (-1 - j) * g.coeff (-1 - (m - 1 - j))) ((f * g).coeff (-1 - m)) := by
+  refine ((Equiv.subLeft (-1 : ℤ)).hasSum_iff.2 (hasSum_coeff_mul f g (-1 - m))).congr_fun
+    fun j ↦ ?_
+  rw [Function.comp_apply, Equiv.subLeft_apply]
+  congr 2
+  ring
 
 /-- **Splitting a convolution at the polar part.** The coefficient of the product of a Hasse
 derivative `D⁽ᵏ⁾ f` with `g`, as a sum over the coefficients of nonnegative index of `f` and a sum

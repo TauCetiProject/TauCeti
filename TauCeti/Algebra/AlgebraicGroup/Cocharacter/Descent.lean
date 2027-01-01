@@ -47,18 +47,13 @@ theorem exists_finset_forall_exists_baseChangeCocharacter_comp_eq {R S H : Type*
       ∃ l₀ : A ⊗[R] H →ₐc[A] LaurentPolynomial A, (l₀.baseChangeCocharacter S).comp
         (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R A H S).symm.toBialgHom =
           l := by
-  classical
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := H)
   let ψ : H →ₐ[R] LaurentPolynomial S := (l : S ⊗[R] H →ₐ[S] _).restrictScalars R |>.comp
     Algebra.TensorProduct.includeRight
-  choose t ht using fun h ↦ AddMonoidAlgebra.exists_finset_mem_range_mapAlgHom (R := R) (ψ h)
-  refine ⟨s.biUnion t, fun A hA ↦ ?_⟩
+  obtain ⟨t, ht⟩ := AddMonoidAlgebra.exists_finset_forall_apply_mem_range_mapAlgHom ψ
+  refine ⟨t, fun A hA ↦ ?_⟩
   let ι : LaurentPolynomial A →ₐ[R] LaurentPolynomial S := AddMonoidAlgebra.mapAlgHom ℤ A.val
   have hι : Function.Injective ι := AddMonoidAlgebra.map_injective _ Subtype.val_injective
-  have hψ (h : H) : ψ h ∈ ι.range := by
-    suffices Algebra.adjoin R (s : Set H) ≤ ι.range.comap ψ from this (hs ▸ Algebra.mem_top)
-    exact Algebra.adjoin_le fun h hh ↦ ht h A fun x hx ↦ hA (Finset.mem_biUnion.mpr ⟨h, hh, hx⟩)
-  obtain ⟨f, hf⟩ := (AlgHom.range_comp_left_of_injective ι hι).ge fun h ↦ (hψ h :)
+  obtain ⟨f, hf⟩ := (AlgHom.range_comp_left_of_injective ι hι).ge fun h ↦ (ht A hA h :)
   refine exists_baseChangeCocharacter_comp_eq Subtype.val_injective l f fun h ↦ ?_
   have hfh : ι (f h) = l (1 ⊗ₜ h) := by simpa [ψ] using DFunLike.congr_fun hf h
   rw [← hfh]

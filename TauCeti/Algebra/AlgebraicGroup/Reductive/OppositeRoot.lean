@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 public import Mathlib.Algebra.Lie.Sl2
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.KillingForm
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.AdjointAction.CentralizerFiltration
 import TauCeti.Algebra.Lie.Reductive.Basic
@@ -74,21 +76,18 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
     ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
       ⁅x, y⁆ ≠ 0 := by
   let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
+  have hα' : ¬IsOfFinAddOrder α := not_isOfFinAddOrder_of_isAddTorsionFree hα
   obtain ⟨⟨y, hy⟩, hxy⟩ : ∃ y : Derivation.adjointWeightSpace T.coordinateMap.hom
       (Multiplicative.ofAdd (-α)), κ x y ≠ 0 := by
     by_contra! h
     exact hx₀ (congrArg Subtype.val (hH.separatingLeft_killingForm (A := ULift.{u} (Fin r) →₀ ℤ)
-      T.coordinateMap.hom hα ⟨x, hx⟩ h))
-  -- Some vector `t` of `Lie G` acts on `x` by a nonzero exponent of `α`.
-  obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp hα
-  let c : (ULift.{u} (Fin r) →₀ ℤ) →+ k :=
-    (Int.castAddHom k).comp (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i)
-  have hc : c α ≠ 0 := by simpa [c] using hi
-  obtain ⟨t, ht⟩ := Derivation.exists_forall_lie_eq_apply_smul (A := ULift.{u} (Fin r) →₀ ℤ)
-    T.coordinateMap.hom c
-  refine ⟨y, hy, fun h ↦ smul_ne_zero hc hxy ?_⟩
+      T.coordinateMap.hom hα' ⟨x, hx⟩ h))
+  -- Some vector `t` of `Lie G` acts on the weight space of `α` as the identity.
+  obtain ⟨c, t, hc, ht⟩ := Derivation.exists_apply_eq_and_forall_lie_eq_apply_smul
+    (A := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom hα' 1
+  refine ⟨y, hy, fun h ↦ hxy ?_⟩
   have h' : κ ⁅t, x⁆ y = κ t ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ t x y
-  rwa [ht α x hx, h, map_zero, map_smul, LinearMap.smul_apply] at h'
+  rwa [ht α x hx, hc, one_smul, h, map_zero] at h'
 
 /-- **The negative of a root of a reductive group is a root**, for a split maximal torus over a
 field of characteristic zero. -/

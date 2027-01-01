@@ -15,8 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.KillingForm
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
-import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Reductive.SpreadingOut
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
@@ -124,7 +124,8 @@ private theorem exists_ne_zero_forall_isBorelOverAlgClosed_parabolicDefiningHopf
   obtain ⟨_, hfib⟩ := (reductiveCommHopfAlgPropertyOver_iff R H).mp hH
   obtain ⟨a, ha, hκ⟩ := exists_ne_zero_forall_separatingLeft_baseChangeCocharacter (H := H) l L
     fun n hn ↦ reductiveCommHopfAlgProperty.separatingLeft_killingForm
-      (H := (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj) (hfib L) _ hn.ne
+      (H := (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj) (hfib L) _
+        (not_isOfFinAddOrder_of_isAddTorsionFree hn.ne)
   refine ⟨a, ha, fun k _ _ _ hk ↦ ?_⟩
   have hred := hfib k
   have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) := hred.smooth

@@ -74,6 +74,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
 * `Real.cosh_dist_le_exp_dist_mul_cosh_dist` — in a pseudometric space,
   `cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z)`.
+* `Real.strictMonoOn_cosh_div_sq` — for `c ≠ 0`, `t ↦ cosh (t / c) ^ 2` is strictly increasing
+  on the nonnegative reals.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
 * `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
   `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
@@ -527,6 +529,15 @@ theorem cosh_dist_le_exp_dist_mul_cosh_dist {X : Type*} [PseudoMetricSpace X] (x
     _ ≤ exp (dist x y) * cosh (dist y z) := by
         simpa only [abs_of_nonneg dist_nonneg] using
           cosh_add_le_exp_abs_mul_cosh (dist y z) (dist x y)
+
+/-- For any nonzero divisor `c`, the squared hyperbolic cosine of `t / c` is strictly increasing
+in `t` on the nonnegative reals. -/
+theorem strictMonoOn_cosh_div_sq {c : ℝ} (hc : c ≠ 0) :
+    StrictMonoOn (fun t : ℝ ↦ cosh (t / c) ^ 2) (Set.Ici 0) := by
+  intro s hs t ht hst
+  refine (sq_lt_sq₀ (cosh_pos _).le (cosh_pos _).le).mpr (cosh_lt_cosh.mpr ?_)
+  simpa only [abs_div, abs_of_nonneg (Set.mem_Ici.mp hs), abs_of_nonneg (Set.mem_Ici.mp ht)]
+    using (div_lt_div_iff_of_pos_right (abs_pos.mpr hc)).mpr hst
 
 /-- The shifted hyperbolic cosine `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`. -/
 theorem bijOn_cosh_sub_one_Ioi :

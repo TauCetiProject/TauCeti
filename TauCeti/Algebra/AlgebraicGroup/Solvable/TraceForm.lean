@@ -110,15 +110,12 @@ theorem HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra {k H : Type u} [Field
     Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal).toCoalgHom
   obtain ⟨x', hx'⟩ := (LieHom.mem_range _ _).mp (J.lieSubalgebra_eq_range (B := k) ▸ hx)
   obtain ⟨y', hy'⟩ := (LieHom.mem_range _ _).mp (I.lieSubalgebra_eq_range (B := k) ▸ hy)
-  let f : H ⧸ J.toIdeal →ₐc[k] H ⧸ I.toIdeal := Bialgebra.Quotient.liftBialgHom J.toIdeal
-    (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)
-    fun _ ha ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (hJI ha)
-  have hf : f.comp (Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal) =
-      Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal :=
-    Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
+  have hle : J.toIdeal ≤ I.toIdeal := HopfIdeal.toIdeal_le_toIdeal.mpr hJI
+  let f := Bialgebra.Quotient.factorBialgHom k hle
   have hy'' : J.quotientLieHom (B := k) (derivationComp f y') =
       Derivation.cotangentLinearEquiv (B := k) y := by
-    rw [← hy', quotientLieHom_apply, quotientLieHom_apply, ← hf, derivationComp_comp,
+    rw [← hy', quotientLieHom_apply, quotientLieHom_apply,
+      ← Bialgebra.Quotient.factorBialgHom_comp_mkBialgHom k hle, derivationComp_comp,
       LinearMap.comp_apply]
   have had {z : Dual k (Bialgebra.CotangentSpace k H)}
       {d : Derivation k (H ⧸ J.toIdeal) (Bialgebra.CounitAlgebra k (H ⧸ J.toIdeal) k)}

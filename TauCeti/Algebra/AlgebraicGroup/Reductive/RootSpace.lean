@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.TraceForm
-public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
@@ -23,9 +21,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
-import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # Root spaces of a reductive group are lines
@@ -49,10 +45,6 @@ of its derived algebra, by the criterion of `LieHom.exists_isCartanSubalgebra_eq
 vectors commuting with `T` that are semisimple in a faithful representation of `G` belong to
 `Lie T`. Both statements then follow from the corresponding facts for semisimple Lie algebras.
 
-For any homomorphism from a split torus to a reductive group in characteristic zero, for instance a
-cocharacter, the weight spaces of weights `α ≠ 0` and `-α` are paired without kernel by the Killing
-form of `Lie G`. This needs no maximal torus and no algebraic closure.
-
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
@@ -73,8 +65,6 @@ form of `Lie G`. This needs no maximal torus and no algebraic closure.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
 * `TauCeti.SplitMaximalTorus.exists_smul_eq_of_mem_adjointWeightSpace`: a root space consists of
   the multiples of any of its nonzero vectors.
-* `TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm`: no nonzero vector of a nonzero
-  weight `α` is orthogonal to the vectors of weight `-α` for the Killing form.
 
 ## References
 
@@ -392,55 +382,3 @@ theorem exists_smul_eq_of_mem_adjointWeightSpace
   exact ⟨c, congrArg Subtype.val hc⟩
 
 end TauCeti.SplitMaximalTorus
-
-/-- **Opposite weight spaces pair without kernel.** In a reductive group over a field of
-characteristic zero, let `x` be a tangent vector of weight `α ≠ 0` for a homomorphism from a
-diagonalizable group with torsion-free character group. If `x` is orthogonal to all vectors of
-weight `-α` for the Killing form, then `x = 0`. This applies to split tori and to cocharacters. -/
-theorem TauCeti.reductiveCommHopfAlgProperty.separatingLeft_killingForm
-    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    {A : Type*} [AddCommGroup A] [IsAddTorsionFree A]
-    (π : H →ₐc[k] MonoidAlgebra k (Multiplicative A)) {α : A} (hα : α ≠ 0) :
-    ((killingForm k (Dual k (Bialgebra.CotangentSpace k H))).domRestrict₁₂
-      (Derivation.adjointWeightSpace π (Multiplicative.ofAdd α))
-      (Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-α)))).SeparatingLeft := by
-  rintro ⟨x, hx⟩ hxy
-  have := hH.hasCentralRadical_dual_cotangentSpace
-  -- For every nonzero character, some tangent vector acts on each weight space by a scalar that is
-  -- additive in the weight and is nonzero on the given character.
-  have ht {χ : A} (hχ : χ ≠ 0) : ∃ (c : A →+ k) (t : Dual k (Bialgebra.CotangentSpace k H)),
-      c χ ≠ 0 ∧ ∀ β, ∀ y ∈ Derivation.adjointWeightSpace π (Multiplicative.ofAdd β),
-        ⁅t, y⁆ = c β • y := by
-    have hχ' (n : ℤ) (hn : n ≠ 0) : n • χ ∉ (⊥ : AddSubgroup A) := fun h ↦
-      hn ((IsAddTorsionFree.zsmul_eq_zero_iff_left hχ).mp (AddSubgroup.mem_bot.mp h))
-    obtain ⟨c, -, hc⟩ := AddSubgroup.exists_addMonoidHom_eq_zero_and_apply_eq ⊥ hχ' (1 : k)
-    obtain ⟨t, ht⟩ := Derivation.exists_forall_lie_eq_apply_smul π c
-    exact ⟨c, t, hc ▸ one_ne_zero, ht⟩
-  -- Weight spaces whose weights do not add up to zero are orthogonal, so `x` is in the radical of
-  -- the Killing form, which is the centre.
-  have hxc : x ∈ LieAlgebra.center k (Dual k (Bialgebra.CotangentSpace k H)) := by
-    rw [← killingCompl_top_eq_center, LieIdeal.mem_killingCompl]
-    intro z _
-    rw [LieModule.traceForm_comm]
-    have hz : z ∈ ⨆ χ, Derivation.adjointWeightSpace π χ := by
-      -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
-      let _ : DecidableEq (Multiplicative A) := Classical.decEq _
-      rw [(Derivation.isInternal_adjointWeightSpace π).submodule_iSup_eq_top]
-      exact Submodule.mem_top
-    refine (iSup_le fun χ y hy ↦ ?_ : _ ≤ LinearMap.ker (killingForm k _ x)) hz
-    obtain ⟨β, rfl⟩ := Multiplicative.ofAdd.surjective χ
-    rw [LinearMap.mem_ker]
-    by_cases hβ : β = -α
-    · exact hxy ⟨y, hβ ▸ hy⟩
-    obtain ⟨c, t, hc, ht⟩ := ht (mt eq_neg_of_add_eq_zero_left hβ)
-    have hinv := LieModule.traceForm_apply_lie_apply k _
-      (Dual k (Bialgebra.CotangentSpace k H)) x t y
-    rw [← lie_skew, ht α x hx, ht β y hy] at hinv
-    simp only [map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul] at hinv
-    refine (mul_eq_zero.mp ?_).resolve_left hc
-    rw [map_add]
-    linear_combination -hinv
-  obtain ⟨c, t, hc, ht⟩ := ht hα
-  refine Subtype.ext ((smul_eq_zero.mp ((ht α x hx).symm.trans ?_)).resolve_left hc)
-  exact (LieModule.mem_maxTrivSubmodule _ _ _ x).mp hxc t
