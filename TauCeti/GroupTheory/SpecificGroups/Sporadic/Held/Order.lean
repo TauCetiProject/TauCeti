@@ -42,6 +42,10 @@ rows, each checked by kernel evaluation, are its input.
 
 So the model has at most `2058 * 425 * 256 * 18 = 4030387200` elements.
 
+The form of this certificate, with rows kept as bit masks and computed by a walk, and the plan of
+the proof are adapted from the order theorem `TauCeti.Sporadic.card_Ru` for the Rudvalis model, in
+`TauCeti/GroupTheory/SpecificGroups/Sporadic/Rudvalis/Order.lean`.
+
 The lower bound in `TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Transversal.lean` uses a base
 of seven points. A base of `k` points gives `2 ^ k` patterns of arcs, and the kernel counts arcs
 for each of them: `16` for the four points used here, `128` for seven.
@@ -65,9 +69,10 @@ bit of every point to the bit of its image and the row of every point to the row
 the kernel checks this for each of the `2058` points.
 
 The rows are not stored. They are computed from the row of the point `0` by the walk
-`TauCeti.bitRowWalk` through the points, which applies one of the two compositions at each step;
-`walkTable` and `rowPosTable` describe the walk. No property of the walk is proved either: the
-invariance check is run on the rows it produces, whatever they are.
+`TauCeti.bitRowWalk` through the points, which applies one of the two compositions at each forward
+step; a step `0` goes back to the previous point of the path, whose row is still at hand, and
+applies none. The tables `walkTable` and `rowPosTable` describe the walk. No property of the walk
+is proved either: the invariance check is run on the rows it produces, whatever they are.
 
 The numbers of arcs from the atoms are counted modulo `8`, which is enough for cells of these
 sizes. The checks form one declaration, because the kernel computes the rows again for each

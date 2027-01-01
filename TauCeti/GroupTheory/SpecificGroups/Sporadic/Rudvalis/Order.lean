@@ -55,9 +55,10 @@ that the network sends the bit of every point to the bit of its image and the ro
 to the row of its image, and the kernel checks this for each of the `4060` points.
 
 The rows are not stored. They are computed from the row of the point `0` by the walk
-`TauCeti.bitRowWalk` through the points, which applies one of the two networks at each step;
-`walkTable` and `posTable` describe the walk. No property of the walk is proved either: the
-invariance check is run on the rows it produces, whatever they are.
+`TauCeti.bitRowWalk` through the points, which applies one of the two networks at each forward
+step; a step `0` goes back to the previous point of the path, whose row is still at hand, and
+applies none. The tables `walkTable` and `posTable` describe the walk. No property of the walk is
+proved either: the invariance check is run on the rows it produces, whatever they are.
 
 The numbers of neighbours are counted modulo `64`, which is enough to tell the cells apart. The
 checks form one declaration, because the kernel computes the rows again for each declaration
