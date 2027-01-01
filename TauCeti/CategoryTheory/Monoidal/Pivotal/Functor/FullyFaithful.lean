@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Transport
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -46,29 +46,7 @@ section RightRigid
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [RightRigidCategory C]
   {D : Type*} [Category* D] [MonoidalCategory D] [RigidCategory D] [PivotalCategory D]
-  (F : C ⥤ D) [F.Monoidal]
-
-/-- The pivotal structure of `D` at the values of `F`, followed by the inverse of the comparison
-`F Xᘁᘁ ≅ (F X)ᘁᘁ`. -/
-private noncomputable def pivotalIsoComp : 𝟭 C ⋙ F ≅ doubleRightDualFunctor C ⋙ F :=
-  F.leftUnitor ≪≫ F.rightUnitor.symm ≪≫ isoWhiskerLeft F PivotalCategory.pivotalIso ≪≫
-    F.mapDoubleRightDualNatIso.symm
-
-private theorem pivotalIsoComp_hom_app (X : C) : F.pivotalIsoComp.hom.app X =
-    (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv := by
-  simp only [pivotalIsoComp, Iso.trans_hom, Iso.symm_hom, isoWhiskerLeft_hom, NatTrans.comp_app,
-    leftUnitor_hom_app, rightUnitor_inv_app, whiskerLeft_app, pivotalIso_hom_app,
-    mapDoubleRightDualNatIso_inv_app]
-  -- The two identities are those of `(𝟭 C ⋙ F).obj X`, and the composites are at
-  -- `(doubleRightDualFunctor D).obj (F.obj X)`. These objects are `F.obj X` and its double right
-  -- dual only after unfolding the functors, so `rw` and `simp` do not close the goal.
-  exact (Category.id_comp _).trans (Category.id_comp _)
-
-private instance isMonoidal_pivotalIsoComp_hom : NatTrans.IsMonoidal F.pivotalIsoComp.hom := by
-  dsimp only [pivotalIsoComp, Iso.trans_hom, Iso.symm_hom, isoWhiskerLeft_hom]
-  infer_instance
-
-variable [F.Full] [F.Faithful]
+  (F : C ⥤ D) [F.Monoidal] [F.Full] [F.Faithful]
 
 /-- The restriction of the pivotal isomorphism of `D` along a fully faithful strong monoidal
 functor `F : C ⥤ D`. Only right duals are needed in `C`. -/
