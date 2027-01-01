@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -15,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Measure.Support
 
 /-!
@@ -35,7 +37,11 @@ finite measure, extending a function continuous and bounded on `s` by zero outsi
 `Lᵖ` (`TauCeti.memLp_indicator_of_continuousOn_of_norm_le`). Multiplication by such a function
 `φ`, with `‖φ‖ ≤ C` on `s`, scales the `Lᵖ(s)` seminorm by at most `C`
 (`ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le`, the restricted form of
-`MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`).
+`MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`). Hence, on a measurable compact set `s`, if
+`a i → 0` and `b i → 0` in `Lᵖ(s)`, then `r • a i + r' ⊗ b i → 0` in `Lᵖ(s)` for `r` and `r'`
+continuous on `s`
+(`MeasureTheory.tendsto_eLpNorm_smul_add_smulRight_zero`). With `r' = Dr` this is the limit of the
+product rule for `r • w i`.
 
 The same bound controls a pointwise composition `x ↦ A x ∘L B x` of operator families with `A`
 continuous on `K`: `A ∘L B` lies in `Lᵖ(s)` whenever `B` does
@@ -151,6 +157,46 @@ theorem ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le {𝕜 F : Type*} [Semin
     eLpNorm (fun x ↦ φ x • f x) p (μ.restrict s) ≤
       ENNReal.ofReal C * eLpNorm f p (μ.restrict s) :=
   eLpNorm_smul_le_of_ae_norm_le (hφ.aestronglyMeasurable hs) ((ae_restrict_mem hs).mono hC) f p
+
+section ProductRule
+
+open Filter Topology
+
+variable {𝕜 V F ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {μ : Measure X} {p : ℝ≥0∞} {s : Set X} {l : Filter ι}
+
+/-- **The product rule in the limit.** If `a i → 0` and `b i → 0` in `Lᵖ(s)` for a measurable
+compact set `s`, and `r`, `r'` are continuous on `s`, then `r • a i + r' ⊗ b i → 0` in `Lᵖ(s)`. -/
+theorem MeasureTheory.tendsto_eLpNorm_smul_add_smulRight_zero
+    (hs : IsCompact s) (hsm : MeasurableSet s) {r : X → 𝕜} {r' : X → V →L[𝕜] 𝕜}
+    (hr : ContinuousOn r s) (hr' : ContinuousOn r' s) {a : ι → X → V →L[𝕜] F} {b : ι → X → F}
+    (ha : Tendsto (fun i ↦ eLpNorm (a i) p (μ.restrict s)) l (𝓝 0))
+    (hb : Tendsto (fun i ↦ eLpNorm (b i) p (μ.restrict s)) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ r x • a i x + (r' x).smulRight (b i x)) p (μ.restrict s))
+      l (𝓝 0) := by
+  obtain ⟨C, hC⟩ := hs.exists_bound_of_continuousOn hr
+  obtain ⟨C', hC'⟩ := hs.exists_bound_of_continuousOn hr'
+  have hra := ENNReal.Tendsto.const_mul ha (.inr (ENNReal.ofReal_ne_top (r := C)))
+  have hrb := ENNReal.Tendsto.const_mul hb (.inr (ENNReal.ofReal_ne_top (r := C')))
+  rw [mul_zero] at hra hrb
+  refine TauCeti.tendsto_eLpNorm_add_of_tendsto (f := fun i x ↦ r x • a i x)
+    (g := fun i x ↦ (r' x).smulRight (b i x))
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hra (fun _ ↦ zero_le) fun i ↦
+      eLpNorm_smul_le_of_ae_norm_le (hr.aestronglyMeasurable_of_isCompact hs hsm)
+        ((ae_restrict_mem hsm).mono hC) (a i) p)
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hrb
+      (.of_forall fun _ ↦ zero_le) ?_)
+  filter_upwards [hb.eventually_ne ENNReal.zero_ne_top] with i hi
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    ((StrongDual.smulRightL 𝕜 V F).aestronglyMeasurable_comp₂
+      (hr'.aestronglyMeasurable_of_isCompact hs hsm)
+      (aestronglyMeasurable_of_eLpNorm_ne_top hi)) ?_ p
+  filter_upwards [ae_restrict_mem hsm] with x hx
+  refine (ContinuousLinearMap.norm_smulRight_apply _ _).trans_le ?_
+  gcongr
+  exact hC' x hx
+
+end ProductRule
 
 omit [OpensMeasurableSpace X] in
 /-- **The essential supremum on a set dominates a value up to its boundary.** If `x` lies in the

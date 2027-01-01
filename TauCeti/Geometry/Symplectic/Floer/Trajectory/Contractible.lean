@@ -27,6 +27,9 @@ contractible loops by definition.
   Floer trajectory are contractible orbits.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.of_right_mem_contractiblePeriodicSolutions`: a
   finite-energy solution whose right end is a contractible orbit is a Floer trajectory.
+* `TauCeti.SmoothTwoForm.isFloerTrajectory_iff_isFiniteEnergyContinuationCylinder`: for data
+  independent of `s`, the continuation cylinders ending at a contractible orbit are the Floer
+  trajectories.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.forall_of_chain`: a chain of finite-energy solutions
   whose last end is a contractible orbit consists of Floer trajectories between contractible orbits.
 -/
@@ -86,6 +89,19 @@ theorem of_right_mem_contractiblePeriodicSolutions (hu : ContMDiff 𝓘(ℝ, ℝ
     (contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX (mem_periodicSolutions.1 hx).1)
     (periodic_of_mem_periodicSolutions hx) htop 0).1
       ((mem_contractiblePeriodicSolutions_iff_exists_isCap hX hx).1 hx₁)⟩⟩
+
+omit [CompactSpace M] hHper hJper hJt in
+/-- **Continuation cylinders of data independent of `s` are Floer trajectories.** Let `H_t` and
+`J_t` be smooth. The continuation cylinders of the constant data from `x₀` to `x₁`, where `x₁` is a
+contractible one-periodic orbit of `H`, are the Floer trajectories from `x₀` to `x₁`. The
+contractibility is needed, since the loops of a Floer trajectory are contractible by definition. -/
+theorem _root_.TauCeti.SmoothTwoForm.isFloerTrajectory_iff_isFiniteEnergyContinuationCylinder
+    (hx₁ : x₁ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    IsFloerTrajectory ω H J x₀ x₁ u ↔
+      IsFiniteEnergyContinuationCylinder ω (fun z ↦ H z.2) (fun z ↦ J z.2) x₀ x₁ u :=
+  ⟨toIsFiniteEnergyContinuationCylinder, fun hu ↦
+    of_right_mem_contractiblePeriodicSolutions hω hH hJ hu.contMDiff_one hu.apply_add_one
+      hu.isComplexLinearMap hu.integrableOn hu.tendsto_atBot hu.tendsto_atTop hx₁⟩
 
 /-- **A chain of finite-energy solutions ending at a contractible orbit consists of Floer
 trajectories.** Contractibility passes back along the chain, so all the loops `γ j` between which

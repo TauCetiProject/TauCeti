@@ -102,8 +102,8 @@ theorem eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul {q t e : R} {r : ℕ} 
   obtain ⟨h₁, h₂⟩ := (exists_eq_sum_smul_msymm_iff hlam'
     (p := ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩)).1 ⟨c, hclam, hc, rfl⟩
   rw [← toMatrix_differenceEnd_apply_self q t r n ⟨lam, hlam'⟩, LinearMap.toMatrix_apply]
-  refine (msymmBasis (Fin N) R n).eq_repr_apply_self_of_apply_eq_smul _ (fun μ hμ ↦ ?_) h₁ h₂
-    (differenceEnd_apply_eq_smul_iff.2 h)
+  refine (msymmBasis (Fin N) R n).eq_repr_apply_self_of_apply_eq_smul _ (fun μ hμ ↦ ?_)
+    (h₁ ▸ isRegular_one.left) (Commute.all _ _) h₂ (differenceEnd_apply_eq_smul_iff.2 h)
   rw [← LinearMap.toMatrix_apply]
   -- `μ < λ` in the order of the subtype is strict dominance of `μ.val` by `λ`.
   exact toMatrix_differenceEnd_apply_eq_zero q t r n hμ.not_ge

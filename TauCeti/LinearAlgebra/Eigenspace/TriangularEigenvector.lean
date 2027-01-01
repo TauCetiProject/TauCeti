@@ -21,7 +21,9 @@ Let `b` be a basis of a module `M` over a commutative ring `R`, indexed by a par
 `f (b t) = a_t • b t + ∑_{s < t} a_{st} • b s`.
 
 An eigenvector of `f` of the form `b t + ∑_{s < t} c_s • b s` has eigenvalue `a_t`, and there is at
-most one if `a_t - a_s` is regular for every `s < t`. There is exactly one if these differences are
+most one if `a_t - a_s` is regular for every `s < t`. Both hold for any given regular leading
+coefficient in place of `1`, and then the eigenvector is also one of every triangular endomorphism
+that commutes with `f`. There is exactly one if these differences are
 units and `T` is well founded. If this holds for every `t`, then these eigenvectors are a basis of
 `M`. The statements at a single `t` only need `f` to be triangular on the `b s` with `s ≤ t`, and
 some of them less. This is how the Macdonald and the Jack symmetric functions arise from the basis
@@ -38,6 +40,12 @@ joint eigenvector of a family of commuting matrices, with the terms above the le
 
 ## Main results
 
+* `Module.Basis.eq_repr_apply_self_of_apply_eq_smul`: for `f` triangular on `b`, an eigenvector
+  `c_t • b t + ∑_{s < t} c_s • b s` of `f` with `c_t` regular has eigenvalue `a_t`.
+* `Module.Basis.eq_of_apply_eq_smul`: it is determined by `c_t` if `a_t - a_s` is regular for every
+  `s < t`.
+* `Module.Basis.apply_eq_repr_smul_of_comm`: under the same condition, it is an eigenvector of every
+  triangular endomorphism that commutes with `f` at it.
 * `Module.Basis.apply_triangularEigenvector`: for `f` triangular on `b`, `triangularEigenvector b f
   t` is an eigenvector of `f` for the diagonal coefficient `a_t`, or `0`.
 * `Module.Basis.eq_triangularEigenvector`: if `a_t - a_s` is regular for every `s < t`, then every
@@ -112,14 +120,16 @@ section Leading
 variable (hf : ∀ r < t, b.repr (f (b r)) t = 0)
 include hf
 
-/-- **The eigenvalue of a unitriangular eigenvector is the diagonal coefficient**: let `f` map each
+/-- **The eigenvalue of a triangular eigenvector is the diagonal coefficient**: let `f` map each
 `b r` with `r < t` to a vector without a term at `b t`, as it does when `f` is triangular on `b`. If
-`x = b t + ∑_{s < t} c_s • b s` is an eigenvector of `f`, then its eigenvalue is the coordinate of
-`f (b t)` at `b t`. -/
-theorem eq_repr_apply_self_of_apply_eq_smul {x : M} {c : R} (hx : b.repr x t = 1)
-    (hle : ∀ s, b.repr x s ≠ 0 → s ≤ t) (h : f x = c • x) : c = b.repr (f (b t)) t := by
+`x = c_t • b t + ∑_{s < t} c_s • b s`, with `c_t` regular, is an eigenvector of `f` for an
+eigenvalue that commutes with `c_t`, then this eigenvalue is the coordinate of `f (b t)` at
+`b t`. -/
+theorem eq_repr_apply_self_of_apply_eq_smul {x : M} {c : R} (hx : IsLeftRegular (b.repr x t))
+    (hcx : Commute c (b.repr x t)) (hle : ∀ s, b.repr x s ≠ 0 → s ≤ t) (h : f x = c • x) :
+    c = b.repr (f (b t)) t := by
   have h' := b.apply_eq_repr_smul_of_forall_lt (b.coord t ∘ₗ f) (by simpa using hf) hle
-  simpa [h, hx] using h'
+  exact hx (by simpa [h, hcx.eq] using h')
 
 /-- **The unitriangular eigenvector at `t` is an eigenvector** of an endomorphism `f` that maps each
 `b r` with `r < t` to a vector without a term at `b t`, for the diagonal coefficient of `f` at `t`.
@@ -129,7 +139,8 @@ theorem apply_triangularEigenvector :
     f (b.triangularEigenvector f t) = b.repr (f (b t)) t • b.triangularEigenvector f t := by
   by_cases h : ∃ x, b.repr x t = 1 ∧ (∀ s, b.repr x s ≠ 0 → s ≤ t) ∧ ∃ c : R, f x = c • x
   · obtain ⟨h1, h2, c, hc⟩ := triangularEigenvector_spec h
-    rwa [← b.eq_repr_apply_self_of_apply_eq_smul f hf h1 h2 hc]
+    rwa [← b.eq_repr_apply_self_of_apply_eq_smul f hf (h1 ▸ isRegular_one.left)
+      (h1 ▸ Commute.one_right c) h2 hc]
   · rw [triangularEigenvector_eq_zero h, map_zero, smul_zero]
 
 end Leading
@@ -154,31 +165,81 @@ section Fixed
 
 variable {t : T}
 
+section Uniqueness
+
+variable (hf : ∀ r < t, ∀ s, ¬ s ≤ r → b.repr (f (b r)) s = 0)
+include hf
+
+/-- An eigenvector of `f` supported on the indices `s < t` vanishes, when `f` is triangular on the
+`b s` with `s < t` and its eigenvalue differs by regular elements from the diagonal coefficients of
+`f` at these indices. -/
+theorem eq_zero_of_apply_eq_smul {c : R}
+    (hreg : ∀ s < t, IsLeftRegular (c - b.repr (f (b s)) s)) {x : M}
+    (hlt : ∀ s, b.repr x s ≠ 0 → s < t) (h : f x = c • x) : x = 0 := by
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  -- `c - f` is injective on the span of the `b s` with `s < t`.
+  refine LinearMap.disjoint_ker.1
+    (b.disjoint_span_image_ker_of_sub_smul_mem_span_image_apply_lt id (g := id)
+      (A := c • 1 - f) (Set.injOn_id _)
+      (fun s hs ↦ (Commute.isRightRegular_iff (Commute.all _)).2 (hreg s hs))
+      fun s hs ↦ b.smul_one_sub_apply_sub_smul_mem_span_image_Iio f c (hf s hs)) x
+    ((b.mem_span_image_iff_repr_eq_zero (s := Set.Iio t)).2 fun s ↦ not_imp_comm.1 (hlt s)) ?_
+  rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, h, sub_self]
+
+/-- **Uniqueness of triangular eigenvectors with a given leading coefficient**: let `f` be
+triangular on the `b s` with `s < t`, and let `c` differ by regular elements from its diagonal
+coefficients at these indices. Then two eigenvectors of `f` for `c` that are supported on the
+indices `s ≤ t` and have the same coordinate at `t` agree. -/
+theorem eq_of_apply_eq_smul {c : R} (hreg : ∀ s < t, IsLeftRegular (c - b.repr (f (b s)) s))
+    {x y : M} (hxy : b.repr x t = b.repr y t) (hx : ∀ s, b.repr x s ≠ 0 → s ≤ t)
+    (hy : ∀ s, b.repr y s ≠ 0 → s ≤ t) (hfx : f x = c • x) (hfy : f y = c • y) : x = y := by
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  refine sub_eq_zero.1 (b.eq_zero_of_apply_eq_smul f hf hreg (fun s hs ↦ ?_)
+    (by rw [map_sub, hfx, hfy, smul_sub]))
+  rw [map_sub, sub_apply] at hs
+  refine lt_of_le_of_ne (by_contra fun h ↦ hs ?_) fun h ↦ hs (by rw [h, hxy, sub_self])
+  rw [not_imp_comm.1 (hx s) h, not_imp_comm.1 (hy s) h, sub_self]
+
 /-- **Uniqueness of the unitriangular eigenvector**: when `f` is triangular on the `b s` with
 `s < t` and its diagonal coefficient at `t` differs from those at the smaller indices by regular
 elements, every eigenvector of `f` of the form `b t + ∑_{s < t} c_s • b s` is
 `b.triangularEigenvector f t`. -/
-theorem eq_triangularEigenvector (hf : ∀ r < t, ∀ s, ¬ s ≤ r → b.repr (f (b r)) s = 0)
+theorem eq_triangularEigenvector
     (hreg : ∀ s < t, IsLeftRegular (b.repr (f (b t)) t - b.repr (f (b s)) s)) {x : M} {c : R}
     (hx : b.repr x t = 1) (hle : ∀ s, b.repr x s ≠ 0 → s ≤ t) (h : f x = c • x) :
     x = b.triangularEigenvector f t := by
-  let := Module.addCommMonoidToAddCommGroup R (M := M)
-  obtain ⟨hy, -⟩ := triangularEigenvector_spec ⟨x, hx, hle, c, h⟩
+  obtain ⟨hy, hyle, -⟩ := triangularEigenvector_spec ⟨x, hx, hle, c, h⟩
   have hf' (r : T) (hr : r < t) := hf r hr t hr.not_ge
-  have hfy := b.apply_triangularEigenvector f hf'
-  rw [b.eq_repr_apply_self_of_apply_eq_smul f hf' hx hle h] at h
-  -- The difference lies in the span of the `b s` with `s < t`, on which `a_t - f` is injective.
-  have hmem := b.sub_repr_smul_mem_span_image_Iio (i := t) (x := x - b.triangularEigenvector f t)
-    fun s hs ↦ by rw [map_sub, sub_apply, not_imp_comm.1 (hle s) hs,
-      b.repr_triangularEigenvector_of_not_le f hs, sub_zero]
-  rw [map_sub b.repr, sub_apply, hx, hy, sub_self, zero_smul, sub_zero] at hmem
-  refine sub_eq_zero.1 (LinearMap.disjoint_ker.1
-    (b.disjoint_span_image_ker_of_sub_smul_mem_span_image_apply_lt id (g := id)
-      (A := b.repr (f (b t)) t • 1 - f) (Set.injOn_id _)
-      (fun s hs ↦ (Commute.isRightRegular_iff (Commute.all _)).2 (hreg s hs))
-      fun s hs ↦ b.smul_one_sub_apply_sub_smul_mem_span_image_Iio f _ (hf s hs)) _ hmem ?_)
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, map_sub f, h, hfy, ← smul_sub,
-    sub_self]
+  rw [b.eq_repr_apply_self_of_apply_eq_smul f hf' (hx ▸ isRegular_one.left) (Commute.all _ _)
+    hle h] at h
+  exact b.eq_of_apply_eq_smul f hf hreg (hx.trans hy.symm) hle hyle h
+    (b.apply_triangularEigenvector f hf')
+
+/-- **A triangular eigenvector is an eigenvector of every triangular endomorphism that commutes with
+`f` at it**: let `f` be triangular on the `b s` with `s < t`, and let `x`, supported on the indices
+`s ≤ t`, be an eigenvector of `f` whose eigenvalue differs by regular elements from the diagonal
+coefficients of `f` at the `s < t`. If `g` is triangular on the `b s` with `s ≤ t` and
+`f (g x) = g (f x)`, then `x` is an eigenvector of `g`, for the diagonal coefficient of `g` at
+`t`. -/
+theorem apply_eq_repr_smul_of_comm {g : Module.End R M}
+    (hg : ∀ r ≤ t, ∀ s, ¬ s ≤ r → b.repr (g (b r)) s = 0) {c : R}
+    (hreg : ∀ s < t, IsLeftRegular (c - b.repr (f (b s)) s)) {x : M}
+    (hle : ∀ s, b.repr x s ≠ 0 → s ≤ t) (h : f x = c • x) (hcomm : f (g x) = g (f x)) :
+    g x = b.repr (g (b t)) t • x := by
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  -- The difference is an eigenvector of `f` for `c`, supported on the indices `s < t`.
+  refine sub_eq_zero.1 (b.eq_zero_of_apply_eq_smul f hf hreg (fun s ↦ not_imp_comm.1 fun hs ↦ ?_)
+    (by rw [map_sub, hcomm, h, map_smul, map_smul, h, smul_sub, smul_comm]))
+  have h' : b.repr (g x) s = b.repr x t * b.repr (g (b t)) s :=
+    b.apply_eq_repr_smul_of_forall_lt (b.coord s ∘ₗ g)
+      (fun r hr ↦ hg r hr.le s fun hsr ↦ hs (hsr.trans_lt hr)) hle
+  rw [map_sub, sub_apply, h', map_smul, smul_apply, smul_eq_mul]
+  obtain rfl | hst := eq_or_ne s t
+  · rw [mul_comm, sub_self]
+  · have hst' : ¬ s ≤ t := fun h ↦ hs (h.lt_of_ne hst)
+    rw [hg t le_rfl s hst', not_imp_comm.1 (hle s) hst', mul_zero, mul_zero, sub_zero]
+
+end Uniqueness
 
 variable (hf : ∀ r ≤ t, ∀ s, ¬ s ≤ r → b.repr (f (b r)) s = 0)
 include hf

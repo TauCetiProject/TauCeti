@@ -40,7 +40,9 @@ Over a `ℚ`-algebra, `□(α)` is self-adjoint for the `α`-scalar product
 `TauCeti.SymmetricFunction.jackHallInner`, so `P_λ` and `P_μ` are orthogonal as soon as their
 `α`-content sums differ by a non-zero-divisor; under the separation above this holds when `λ`
 strictly dominates `μ`. The `α`-content sums of dominance-incomparable partitions can agree, as for
-`(4, 1, 1)` and `(3, 3)`, and then this argument says nothing about `P_λ` and `P_μ`.
+`(4, 1, 1)` and `(3, 3)`, and then this argument says nothing about `P_λ` and `P_μ`. For these,
+over a domain, `TauCeti.Jack.jackHallInner_eq_zero_of_laplaceBeltrami_eq_smul` uses Sekiguchi's
+operators instead.
 
 ## Main definitions
 
