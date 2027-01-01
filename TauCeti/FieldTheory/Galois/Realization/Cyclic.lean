@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import TauCeti.FieldTheory.Galois.Realization
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.NumberTheory.Cyclotomic.Basic
@@ -147,9 +148,7 @@ theorem polynomialRealizationXPowSubC_mulEquiv_symm_ofAdd_intCast_apply
     (hx : x ∈ (X ^ n - C a).rootSet (X ^ n - C a).SplittingField) :
     (polynomialRealizationXPowSubC H hζ).mulEquiv.symm (.ofAdd (m : ZMod n)) x = ζ ^ m • x := by
   have : NeZero n := ⟨ne_zero_of_irreducible_X_pow_sub_C H⟩
-  have hx' := (monic_X_pow_sub_C a (NeZero.ne n)).mem_rootSet.mp hx
-  rw [map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at hx'
-  exact autEquivZmod_symm_apply_intCast H _ hx' hζ m
+  exact autEquivZmod_symm_apply_intCast H _ ((mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp hx) hζ m
 
 /-- The generator of the Kummer realization `TauCeti.polynomialRealizationXPowSubC` multiplies
 each root of `Yⁿ - a` by `ζ`. -/
@@ -243,12 +242,9 @@ theorem orderOf_squaring : orderOf (squaring L h) = 4 := by
 
 /-- Squaring generates the Galois group of the fifth cyclotomic extension. -/
 theorem mem_zpowers_squaring (τ : L ≃ₐ[K] L) : τ ∈ Subgroup.zpowers (squaring L h) := by
-  set e := IsCyclotomicExtension.autEquivPow L h
-  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  have htop : Subgroup.zpowers two = ⊤ := Subgroup.eq_top_of_card_eq _ (by
-    rw [Nat.card_zpowers, orderOf_two, Nat.card_eq_fintype_card, ZMod.card_units])
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (htop ▸ Subgroup.mem_top (e τ))
-  exact Subgroup.mem_zpowers_iff.mpr ⟨k, by rw [squaring, ← map_zpow, hk, e.symm_apply_apply]⟩
+  have := IsCyclotomicExtension.finiteDimensional {5} K L
+  exact AlgEquiv.mem_zpowers_of_finrank_le_orderOf
+    (by rw [orderOf_squaring, IsCyclotomicExtension.finrank L h]; decide) τ
 
 /-- **The fifth cyclotomic extension realizes the cyclic group of order four**, when `Φ₅` is
 irreducible over `K`. The generator `Multiplicative.ofAdd 1` is squaring. -/
