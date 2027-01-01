@@ -110,16 +110,18 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 section Restrict
 
-variable {ι ν K 𝔤 S : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν] [CommRing S]
-  [Algebra K S]
-  (c : Basis ι K 𝔤) (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤) (p : ν → 𝔤)
+variable {ι ν K V S : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype ν] [CommRing S]
+  [Algebra K S] (c : ι → V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
 
 /-- **Restriction of functions on connections to the slice** `d + (f + ∑ j, q j ⊗ p j) dt`, as
-functions of the tuple `q` of Laurent series. -/
+functions of the tuple `q` of Laurent series. A function of the coordinates `κ(A, c i)` of the
+connections `d + A dt` is restricted, where the `c i`, the `p j` and `f` are vectors of any
+module `V`. The family `c` need not be a basis, and no Lie bracket is used. -/
 def restrictSlice : LaurentCoordinateAlgebra ι K →ₐ[K] LaurentCoordinateAlgebra ν K :=
   pullback (fun N ↦ connectionCoordinates c κ (sliceConnection f p (genericTuple ν K N)))
     (fun _ ↦ exists_isPoleBound_connectionCoordinates c κ _) fun N i ↦ by
-      rw [← connectionCoordinates_map, map_sliceConnection]
+      rw [← connectionCoordinates_rTensor,
+        rTensor_sliceConnection (map_one (HahnSeries.mapAlgHom _))]
       simp [HahnSeries.mapAlgHom_apply]
 
 /-- **The restrictions of the coordinates to the slice** are affine linear in the coordinates of the
@@ -159,8 +161,8 @@ theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
   obtain ⟨N, hN⟩ := id hq
   rw [restrictSlice, eval_pullback _ _ _ hq hN]
   refine (AlgHom.congr_fun (evalConnection_eq_eval c κ (funext fun i ↦ ?_) _) g).symm
-  rw [← connectionCoordinates_map, map_sliceConnection]
-  simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
+  rw [← connectionCoordinates_rTensor, rTensor_sliceConnection (map_one (HahnSeries.mapAlgHom _))]
+  simp only [AlgHom.toLinearMap_apply, HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
 
 /-- **First-order deformations in the slice**: the value of the restriction of `g` at the
 first-order deformation `q + ε u` is the value of `g` at the deformation of the connection
@@ -214,45 +216,7 @@ end Restrict
 section Extend
 
 variable {ι ν K 𝔤 : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤]
-  {S T : Type*} [CommRing S] [Algebra K S] [CommRing T] [Algebra K T]
-
-section Projection
-
-variable (W : Submodule K 𝔤) (f : 𝔤)
-
-/-- The projection of the connections onto `d + (f + W((t))) dt`, for a submodule `W` of `𝔤`, along
-a complement of `W`. -/
-private def projSlice (a : S⸨X⸩ ⊗[K] 𝔤) : S⸨X⸩ ⊗[K] 𝔤 :=
-  1 ⊗ₜ f + (W.projection _ W.exists_isCompl.choose_spec).baseChange S⸨X⸩ (a - 1 ⊗ₜ f)
-
-private theorem projSlice_sub_mem (a : S⸨X⸩ ⊗[K] 𝔤) :
-    projSlice W f a - 1 ⊗ₜ f ∈ W.baseChange S⸨X⸩ := by
-  rw [projSlice, add_sub_cancel_left]
-  induction a - 1 ⊗ₜ f using TensorProduct.inductionOn with
-  | add u v hu hv => rw [map_add]; exact add_mem hu hv
-  | tmul s x =>
-    exact Submodule.tmul_mem_baseChange_of_mem _ (W.projection_apply_mem _ x)
-
-variable {W f} in
-private theorem projSlice_eq_self {a : S⸨X⸩ ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ f ∈ W.baseChange S⸨X⸩) :
-    projSlice W f a = a := by
-  have h : W.baseChange S⸨X⸩ ≤ LinearMap.eqLocus
-      ((W.projection _ W.exists_isCompl.choose_spec).baseChange S⸨X⸩) LinearMap.id :=
-    Submodule.baseChange_le_iff_le_comap.2 fun x hx ↦ by
-      simpa using congrArg _ (W.projection_apply_left _ ⟨x, hx⟩)
-  rw [projSlice, LinearMap.mem_eqLocus.1 (h ha), LinearMap.id_apply, add_sub_cancel]
-
-private theorem map_projSlice (F : S →ₐ[K] T) (a : S⸨X⸩ ⊗[K] 𝔤) :
-    ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (projSlice W f a) =
-      projSlice W f (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id a) := by
-  -- A change of coefficients commutes with the extension of a linear map.
-  have h (P : 𝔤 →ₗ[K] 𝔤) (x : S⸨X⸩ ⊗[K] 𝔤) :
-      ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (P.baseChange S⸨X⸩ x) =
-        P.baseChange T⸨X⸩ (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id x) := by
-    simp only [ExtendScalars.map_lieHomId_eq_rTensor, LinearMap.rTensor_baseChange]
-  simp [projSlice, h]
-
-end Projection
+  {S : Type*} [CommRing S] [Algebra K S]
 
 variable {c : Basis ι K 𝔤} {κ : LinearMap.BilinForm K 𝔤} (hκb : Function.Bijective κ)
 
@@ -265,20 +229,40 @@ in `𝔤` and `p` a basis of `ker (ad e)`. The invariant extension of a function
 Drinfeld–Sokolov coordinates is the function on connections whose value at `d + a dt`, where `a - f`
 has nonnegative weight for `ad h`, is the value of `u` at the Drinfeld–Sokolov coordinates of
 `d + a dt` (`TauCeti.CurrentAlgebra.evalConnection_extendSlice`). It is extended to all connections
-by composing with a linear projection of `𝔤` onto the part of nonnegative weight. -/
+by composing with the linear projection of `𝔤` onto the part of nonnegative weight along the part of
+negative weight. -/
 def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra ι K :=
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
-      (projSlice ((LieFiltration.ofEigenspaceAd K h).layer 0) f (genericConnection c hκb N)))
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f
+        (genericConnection c hκb N)))
     (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
-      rw [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
-          (relativeLaurentSeriesDerivation_mapAlgHom _) (projSlice_sub_mem _ _ _)) j,
-        map_projSlice, map_genericConnection hκb _ (A := genericConnection c hκb N)]
+      rw [← HahnSeries.mapAlgHom_apply, ← congrFun
+          (t.normalFormCoordinates_affineProjection_rTensor p _
+            (relativeLaurentSeriesDerivation_mapAlgHom _) _ _) j,
+        rTensor_genericConnection hκb _ (A := genericConnection c hκb N)]
       simp [connectionCoordinates_genericConnection]
 
 variable (c) in
 /-- The invariant extension is continuous. -/
 theorem continuous_extendSlice : Continuous (extendSlice c hκb t p) :=
   continuous_pullback _ _ _
+
+/-- **The values of the invariant extension at an arbitrary connection** `d + a dt` over a
+commutative `K`-algebra `S`: it is the value of `u` at the Drinfeld–Sokolov coordinates of the
+projection of the connection onto those `d + (f + b) dt` with `b` of nonnegative weight, along the
+part of negative weight. -/
+theorem evalConnection_extendSlice_eq_eval_affineProjection (a : S⸨X⸩ ⊗[K] 𝔤)
+    (u : LaurentCoordinateAlgebra ν K) :
+    evalConnection c κ a (extendSlice c hκb t p u) =
+      eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p
+          (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_neg_layer_one f a))
+        (exists_isPoleBound _) u := by
+  obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
+  rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
+  simp only [← HahnSeries.mapAlgHom_apply, ← congrFun
+      (t.normalFormCoordinates_affineProjection_rTensor p _
+        (relativeLaurentSeriesDerivation_mapAlgHom _) _ _) _,
+    rTensor_genericConnection hκb _ (map_stageEval_genericTuple hN)]
 
 /-- **The values of the invariant extension**: at a connection `d + a dt` over a commutative
 `K`-algebra `S`, where `a - f` has nonnegative weight, it is the value of `u` at the
@@ -289,11 +273,8 @@ theorem evalConnection_extendSlice {a : S⸨X⸩ ⊗[K] 𝔤}
     evalConnection c κ a (extendSlice c hκb t p u) =
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p a)
         (exists_isPoleBound _) u := by
-  obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
-  rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
-  simp only [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
-      (relativeLaurentSeriesDerivation_mapAlgHom _) (projSlice_sub_mem _ _ _)) _, map_projSlice,
-    map_genericConnection hκb _ (map_stageEval_genericTuple hN), projSlice_eq_self ha]
+  simp only [evalConnection_extendSlice_eq_eval_affineProjection,
+    Submodule.affineProjection_eq_self ha]
 
 /-- The restriction to the slice of the invariant extension of a function is the function. -/
 @[simp]
