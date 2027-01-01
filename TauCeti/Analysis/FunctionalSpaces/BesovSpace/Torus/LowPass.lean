@@ -178,10 +178,12 @@ theorem exists_lowPassLp_succ_eq_add_and_norm_le (M : ℕ) :
           ∀ n, 2 ^ m * (φ.rOut / (1 + t)) < ‖latticePoint n‖ → mFourierCoeff h n = 0 := by
   have hφ : Function.support (φ.lowPassSchwartz one_ne_zero) ⊆ Metric.closedBall 0 φ.rOut := by
     simpa using φ.support_lowPassSchwartz_subset one_ne_zero
-  obtain ⟨C, hC, hsplit⟩ :=
-    (φ.lowPassSchwartz one_ne_zero).exists_eq_add_integral_norm_fourierInv_le_of_support_subset hφ M
-  refine ⟨C, hC, fun {p} _ m f t ht ht' ↦ ?_⟩
-  obtain ⟨σ, τ, hστ, hσ, hτ⟩ := hsplit t ht ht'
+  obtain ⟨C, s, hC, hsplit⟩ :=
+    SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset
+      (V := EuclideanSpace ℝ d) (H := ℂ) M
+  refine ⟨C * s.sup (schwartzSeminormFamily ℝ (EuclideanSpace ℝ d) ℂ)
+    (φ.lowPassSchwartz one_ne_zero), by positivity, fun {p} _ m f t ht ht' ↦ ?_⟩
+  obtain ⟨σ, τ, hστ, hσ, hτ⟩ := hsplit _ hφ t ht ht'
   have hm : ((2 : ℝ) ^ m)⁻¹ ≠ 0 := by positivity
   -- Rescale the decomposition of the symbol `φ` to the frequency `2^m`.
   obtain ⟨g, hg, hgn⟩ := (σ.dilate hm).exists_mFourierCoeff_eq_mul_and_norm_le f

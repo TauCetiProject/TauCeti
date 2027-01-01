@@ -67,9 +67,10 @@ section Sequence
 /-! ### Resonant series of `Lᵖ` functions with spectra in dyadic balls -/
 
 omit [CompleteSpace F] in
-/-- Weighted `Lʳ` bound on `x · ∑_{k ∈ t} yₖ` for any window `t ⊆ [j - N, j + N]`: moving the
+/-- **The weighted bound on a term of a resonant series.** Weighted `Lʳ` bound on
+`xⱼ · ∑_{k ∈ t} yₖ` for any window `t ⊆ [j - N, j + N]`: moving the
 dyadic weight `2 ^ (β j)` onto `k` costs at most `2 ^ (|β| (N + 1))`. -/
-private theorem two_rpow_mul_norm_smul_sum_le (α β : ℝ) (N j : ℕ) {p₁ p₂ r : ℝ≥0∞} [Fact (1 ≤ p₁)]
+theorem two_rpow_mul_norm_smul_sum_le (α β : ℝ) (N j : ℕ) {p₁ p₂ r : ℝ≥0∞} [Fact (1 ≤ p₁)]
     [Fact (1 ≤ p₂)] [p₁.HolderTriple p₂ r] {t : Finset ℕ} (ht : t ⊆ Finset.Icc (j - N) (j + N))
     (x : ℕ → Lp ℂ p₁ (volume : Measure E)) (y : ℕ → Lp F p₂ (volume : Measure E)) :
     2 ^ ((α + β) * j) * ‖(x j • ∑ k ∈ t, y k : Lp F r (volume : Measure E))‖ ≤

@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
+public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Partition
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Symbol
 import TauCeti.Analysis.Distribution.SchwartzSpace.KernelMoment
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.DilatedSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -67,6 +70,11 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
   `SchwartzMap.fourierMultiplierLp`.
 * `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero`: distant blocks
   of two dyadic families annihilate each other.
+* `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_eq_add_and_norm_le`: up to an `Lᵖ` function
+  of norm `O(t ^ M)`, a block with spectrum in the ball of radius `R` has its spectrum in the
+  smaller ball of radius `R / (1 + t)`, uniformly in the block.
+* `TauCeti.IsDyadicPartition.exists_fourierMultiplierCLM_sum_range_eq`: the partial sums of a
+  dyadic partition do not change the blocks of lower index.
 * `TauCeti.IsDyadicPartition.hasSum_fourierMultiplierCLM`: every tempered distribution is the sum of
   its blocks.
 * `TauCeti.IsDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a dyadic family
@@ -84,7 +92,7 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
 
 public section
 
-open FourierTransform MeasureTheory Module TemperedDistribution
+open Distribution FourierTransform MeasureTheory Metric Module TemperedDistribution
 open scoped ContDiff ENNReal NNReal SchwartzMap
 
 namespace TauCeti
@@ -339,6 +347,42 @@ theorem exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero (hψ : IsDyadic
   rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (hψ.hasTemperateGrowth_ofReal j)
     (hψ'.hasTemperateGrowth_ofReal k), h0, fourierMultiplierCLM_const, zero_smul, zero_apply]
 
+/-- **The blocks of a dyadic family near the edge of their spectrum.** Let `M` be a natural number.
+There is `C ≥ 0`, depending only on `ψ` and `M`, with the following property. Let `1 ≤ p ≤ ∞`,
+`f ∈ Lᵖ` and `0 < t ≤ 1 / 2`, and let `ψⱼ` vanish outside the closed ball of radius `R`. Then the
+block `ψⱼ(D) f` is a sum `g + h` of two `Lᵖ` functions, where `‖g‖_p ≤ C t ^ M ‖f‖_p` and the
+Fourier transform of `h` vanishes outside the smaller closed ball of radius `R / (1 + t)`. -/
+theorem exists_fourierMultiplierCLM_eq_add_and_norm_le [CompleteSpace F] (hψ : IsDyadicFamily ψ)
+    (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) {R : ℝ},
+      (∀ ξ, ψ j ξ ≠ 0 → ‖ξ‖ ≤ R) → ∀ (f : Lp F p (volume : Measure E)) (t : ℝ), 0 < t →
+      t ≤ 1 / 2 → ∃ g h : Lp F p (volume : Measure E),
+        fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) =
+          ((g + h : Lp F p (volume : Measure E)) : 𝓢'(E, F)) ∧
+        ‖g‖ ≤ C * t ^ M * ‖f‖ ∧
+        IsVanishingOn (𝓕 (h : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (R / (1 + t)))ᶜ := by
+  obtain ⟨C, s, hC, hsplit⟩ :=
+    TemperedDistribution.exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le (E := E) (F := F) M
+  obtain ⟨B, hB, hBs⟩ := hψ.exists_sup_seminorm_dilate_le s
+  refine ⟨C * B, by positivity, fun {p} _ j {R} hR f t ht ht' ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := hψ.exists_schwartzMap_coe_eq j
+  have h2 : (2 : ℝ) ^ j ≠ 0 := pow_ne_zero j two_ne_zero
+  have h2p : (0 : ℝ) < 2 ^ j := by positivity
+  -- Split the rescaled piece `ψⱼ (2^j ·)`, whose Schwartz seminorms are bounded in `j`.
+  obtain ⟨g, h, hgh, hg, hh⟩ := hsplit (σ.dilate h2) (R := R / 2 ^ j) (fun ξ hξ ↦ by
+    rw [Function.mem_support, SchwartzMap.dilate_apply, hσ, Complex.ofReal_ne_zero] at hξ
+    have := hR _ hξ
+    rw [norm_smul, Real.norm_of_nonneg h2p.le] at this
+    exact mem_closedBall_zero_iff.2 ((le_div_iff₀' h2p).2 this)) h2p f t ht ht'
+  refine ⟨g, h, ?_, hg.trans ?_, ?_⟩
+  · have hsym : (fun ξ ↦ (ψ j ξ : ℂ)) = ⇑((σ.dilate h2).dilate (inv_ne_zero h2p.ne')) := by
+      ext ξ
+      simp [h2, hσ]
+    rw [hsym, hgh]
+  · gcongr
+    exact hBs j σ hσ
+  · rwa [show (2 : ℝ) ^ j * (R / 2 ^ j / (1 + t)) = R / (1 + t) by field_simp] at hh
+
 end IsDyadicFamily
 
 namespace IsDyadicPartition
@@ -356,6 +400,34 @@ theorem hasSum_fourierMultiplierCLM (hψ : IsDyadicPartition ψ) (u : 𝓢'(E, F
   refine h.congr fun t ↦ ?_
   simp [_root_.sum_apply, fourierMultiplierCLM_apply_apply, ← SchwartzMap.smulLeftCLM_ofReal ℂ
     (hψ.hasTemperateGrowth _)]
+
+/-- **The partial sums of a dyadic partition absorb the blocks of low index.** Let `ψ'` be a dyadic
+partition and `ψ` a dyadic family. There is `L` such that, for `k + L ≤ n`, the block `ψₖ(D) u` is
+unchanged if `u` is replaced by the partial sum `∑_{i < n} ψ'ᵢ(D) u`, and is equal to its own
+partial sum `∑_{i < n} ψ'ᵢ(D) ψₖ(D) u`. -/
+theorem exists_fourierMultiplierCLM_sum_range_eq (hψ' : IsDyadicPartition ψ')
+    (hψ : IsDyadicFamily ψ) :
+    ∃ L : ℕ, ∀ k n : ℕ, k + L ≤ n → ∀ u : 𝓢'(E, F),
+      fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ))
+        (∑ i ∈ Finset.range n, fourierMultiplierCLM F (fun ξ ↦ (ψ' i ξ : ℂ)) u) =
+        fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u ∧
+      ∑ i ∈ Finset.range n, fourierMultiplierCLM F (fun ξ ↦ (ψ' i ξ : ℂ))
+        (fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u) =
+        fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u := by
+  obtain ⟨L, hL⟩ :=
+    hψ.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero (F := F) hψ'.toIsDyadicFamily
+  -- The partial sum absorbs the block `ψₖ(D) u`; the first equality follows by commuting.
+  have habs (k n : ℕ) (hkn : k + L ≤ n) (u : 𝓢'(E, F)) :
+      ∑ i ∈ Finset.range n, fourierMultiplierCLM F (fun ξ ↦ (ψ' i ξ : ℂ))
+        (fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u) =
+        fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u := by
+    refine (hasSum_sum_of_ne_finset_zero fun i hi ↦ hL k i ?_ u).unique
+      (hψ'.hasSum_fourierMultiplierCLM _)
+    rw [Finset.mem_range] at hi
+    omega
+  refine ⟨L, fun k n hkn u ↦ ⟨?_, habs k n hkn u⟩⟩
+  rw [map_sum, ← habs k n hkn u]
+  exact Finset.sum_congr rfl fun i _ ↦ fourierMultiplierCLM_fourierMultiplierCLM_comm _ _ u
 
 /-- **The blocks of a dyadic partition and of a dyadic family interact only at nearby indices:**
 there is `L` with `ψ'ⱼ(D) u = ∑_{j - L ≤ k < j + L} ψ'ⱼ(D) ψₖ(D) u` for every `j` and every tempered
