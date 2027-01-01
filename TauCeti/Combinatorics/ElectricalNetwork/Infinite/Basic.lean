@@ -48,6 +48,9 @@ and finite sets of pairs with endpoints in `S`.
 * `TauCeti.ElectricalNetwork.exists_reachable_wired_of_notMem`: a vertex of `S` that is joined in
   `N` to a vertex outside `S` is joined in the wired network to the merged vertex, or to a vertex of
   a given set `A ⊆ S` outside which the conductances are summable.
+* `TauCeti.ElectricalNetwork.connected_wired_of_forall_exists_reachable`: the wired network of `S`
+  is connected if every vertex of `S` has summable conductances and is joined in `N` to a vertex
+  outside `S`.
 * `TauCeti.ElectricalNetwork.connected_wired`: wiring a proper finite set in a preconnected
   network preserves connectivity when the rows inside the set are summable.
 
@@ -218,19 +221,26 @@ theorem exists_reachable_wired_of_notMem {A : Set S} {x : S} {z : V}
     · exact absurd (hxy.trans ((N.wired S).reachable_of_cond_pos
         ((wired_cond_some_none_pos_iff _).2 ⟨hsum _ hxy hyA, z, hz, hc⟩))) (hx none (by simp))
 
+/-- If every vertex of the finite set `S` has summable conductances and is joined in `N` to a vertex
+outside `S`, then `N.wired S` is connected. The network `N` may have several components. -/
+theorem connected_wired_of_forall_exists_reachable (hsum : ∀ x : S, Summable (N.cond x))
+    (hout : ∀ x : S, ∃ y ∉ S, N.graph.Reachable x y) : (N.wired S).graph.Connected := by
+  refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨none, ?_⟩
+  rintro (_ | x)
+  · exact .rfl
+  obtain ⟨z, hz, hxz⟩ := hout x
+  obtain ⟨b, hb, hxb⟩ :=
+    exists_reachable_wired_of_notMem (A := ∅) (fun y _ _ => hsum y) hxz hz
+  obtain rfl : b = none := by simpa using hb
+  exact hxb.symm
+
 /-- Wiring a proper finite subset of a preconnected network gives a connected network
 provided the conductances at every vertex of the set are summable. -/
 theorem connected_wired (hc : N.graph.Preconnected)
     (hsum : ∀ x : S, Summable (N.cond x)) (hs : ∃ y, y ∉ S) :
-    (N.wired S).graph.Connected := by
-  refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨none, ?_⟩
-  rintro (_ | x)
-  · exact .rfl
-  obtain ⟨z, hz⟩ := hs
-  obtain ⟨b, hb, hxb⟩ :=
-    exists_reachable_wired_of_notMem (A := ∅) (fun y _ _ => hsum y) (hc x z) hz
-  obtain rfl : b = none := by simpa using hb
-  exact hxb.symm
+    (N.wired S).graph.Connected :=
+  connected_wired_of_forall_exists_reachable hsum fun x =>
+    hs.imp fun y hy => ⟨hy, hc x y⟩
 
 end
 
@@ -276,11 +286,19 @@ theorem weight_wired_some (S : Finset V) (x : S)
 `S`, and agree with the potential `g` on `S`. Then at a vertex `x ∈ S` whose conductances in `N` are
 summable, the currents that `f` drives out of `x` in `N` are summable, and their sum is the value at
 `x` of the Laplacian of `N.wired S` applied to `g`. -/
-theorem hasSum_laplacian_wired_mulVec_some [DecidableEq V] {S : Finset V} {f : V → ℝ}
+theorem hasSum_laplacian_wired_mulVec_some {S : Finset V} [DecidableEq S] {f : V → ℝ}
     {g : Option S → ℝ} (hg : ∀ y : S, g (some y) = f y) (hf : ∀ y ∉ S, f y = g none) (x : S)
     (hx : Summable (N.cond x)) :
     HasSum (fun y => N.cond x y * (f x - f y)) (((N.wired S).laplacian *ᵥ g) (some x)) := by
-  have hsum := summable_cond_mul_sub hx hf (f x)
+  -- The potential `f` has the finitely many values of `g`, so it is bounded.
+  have hbound (y : V) : |f y| ≤ ∑ o, |g o| := by
+    obtain ⟨o, ho⟩ : ∃ o, g o = f y := by
+      by_cases hy : y ∈ S
+      · exact ⟨some ⟨y, hy⟩, hg _⟩
+      · exact ⟨none, (hf y hy).symm⟩
+    rw [← ho]
+    exact Finset.single_le_sum (fun o _ => abs_nonneg (g o)) (Finset.mem_univ o)
+  have hsum := summable_cond_mul_sub hx hbound (f x)
   rw [hsum.hasSum_iff, laplacian_mulVec_apply, Fintype.sum_option,
     ← hsum.sum_add_tsum_compl (s := S), ← Finset.sum_coe_sort S, add_comm]
   congr 1

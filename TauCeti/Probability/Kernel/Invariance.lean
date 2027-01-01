@@ -107,6 +107,13 @@ are in `TauCeti.Probability.Kernel.Matrix.Invariance`.
 * `ProbabilityTheory.Kernel.IsReversible.setLIntegral_comp`: under detailed balance, the mass
   moving from `A` into `B` by a step of `κ` and then a step of `η` is the integral of
   `κ x A * η x B`.
+* `ProbabilityTheory.Kernel.IsReversible.pow`: detailed balance passes to every power of the
+  kernel.
+* `ProbabilityTheory.Kernel.IsReversible.mul_apply_singleton`: detailed balance between any two
+  states, on a space that may be uncountable.
+* `ProbabilityTheory.Kernel.IsReversible.mul_tsum_pow_apply_singleton`: detailed balance passes to
+  the Green function `∑' n, (κ ^ n) x {y}`, the expected number of visits to `y` of the chain
+  started at `x`.
 * `ProbabilityTheory.Kernel.IsReversible.integral_mul_integral_comm`: a Markov kernel satisfying
   detailed balance with respect to a finite measure `π` is symmetric on `L²(π)`.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -114,11 +121,6 @@ are in `TauCeti.Probability.Kernel.Matrix.Invariance`.
   set the same mass as the transitions into it.
 * `ProbabilityTheory.Kernel.isReversible_iff_singleton`: detailed balance as equality of the
   two directed fluxes between each pair of states.
-* `ProbabilityTheory.Kernel.IsReversible.pow`: on a countable space, detailed balance passes to
-  every power of the kernel.
-* `ProbabilityTheory.Kernel.IsReversible.mul_tsum_pow_apply_singleton`: on a countable space,
-  detailed balance passes to the Green function `∑' n, (κ ^ n) x {y}`, the expected number of visits
-  to `y` of the chain started at `x`.
 * `ProbabilityTheory.Kernel.invariant_deterministic_equiv_iff`: the deterministic kernel of a
   bijection leaves a measure invariant exactly when the bijection preserves the singleton masses.
 * `ProbabilityTheory.Kernel.isReversible_deterministic_iff`: a deterministic kernel satisfies
@@ -389,6 +391,41 @@ theorem IsReversible.setLIntegral_comp {β : Type*} [MeasurableSpace β] {κ : K
     lintegral_withDensity_eq_lintegral_mul _ hηB (κ.measurable_coe hA)]
   simp_rw [Pi.mul_apply, mul_comm]
 
+/-- Every power of a kernel satisfying detailed balance with respect to a measure satisfies detailed
+balance with respect to the same measure. Neither finiteness of the measure nor the Markov property
+of the kernel is needed. -/
+theorem IsReversible.pow {κ : Kernel α α} {π : Measure α} (h : κ.IsReversible π) (n : ℕ) :
+    (κ ^ n).IsReversible π := by
+  induction n with
+  | zero => rw [pow_zero, one_def]; exact isReversible_id π
+  | succ n ih =>
+    intro A B hA hB
+    -- Both fluxes are the integral of `κ x A * (κ ^ n) x B`, by detailed balance for `κ` and, in
+    -- the other direction, for `κ ^ n`.
+    calc ∫⁻ x in A, (κ ^ (n + 1)) x B ∂π = ∫⁻ x, κ x A * (κ ^ n) x B ∂π := by
+          rw [pow_succ, mul_def, h.setLIntegral_comp _ hA hB]
+      _ = ∫⁻ x in B, (κ ^ (n + 1)) x A ∂π := by
+          rw [pow_succ', mul_def, ih.setLIntegral_comp _ hB hA]
+          simp only [mul_comm]
+
+/-- If a kernel `κ` satisfies detailed balance with respect to a measure `π`, then for every two
+states `x` and `y` the flux `π {x} * κ x {y}` from `x` to `y` equals the flux from `y` to `x`. The
+space may be uncountable. -/
+theorem IsReversible.mul_apply_singleton [MeasurableSingletonClass α] {κ : Kernel α α}
+    {π : Measure α} (h : κ.IsReversible π) (x y : α) : π {x} * κ x {y} = π {y} * κ y {x} := by
+  simpa [lintegral_singleton, mul_comm] using
+    h (measurableSet_singleton x) (measurableSet_singleton y)
+
+/-- **Detailed balance for the Green function.** Let a kernel `κ` be reversible with respect to a
+measure `π`. Then `π {x}` times the expected number of visits to `y` from `x` equals `π {y}` times
+the expected number of visits to `x` from `y`, counting time zero. Both sides may be infinite, and
+the space may be uncountable. -/
+theorem IsReversible.mul_tsum_pow_apply_singleton [MeasurableSingletonClass α] {κ : Kernel α α}
+    {π : Measure α} (h : κ.IsReversible π) (x y : α) :
+    π {x} * ∑' n, (κ ^ n) x {y} = π {y} * ∑' n, (κ ^ n) y {x} := by
+  simp_rw [← ENNReal.tsum_mul_left]
+  exact tsum_congr fun n => (h.pow n).mul_apply_singleton x y
+
 /-- Under a Markov kernel satisfying detailed balance with respect to a measure `π`, the
 law `f · π`, for an integrable `f` that is almost everywhere nonnegative, moves to
 `(x ↦ ∫ y, f y ∂κ x) · π`: the real density is averaged against the kernel. -/
@@ -481,49 +518,10 @@ theorem isReversible_iff_singleton {κ : Kernel α α} {π : Measure α} :
         B.to_countable.measurableSet, ← ENNReal.tsum_mul_right, mul_comm (π {x}),
         Set.indicator_mul_left]
     · simp [Set.indicator_of_notMem hx]
-  refine ⟨fun h x y => ?_, fun h A B _ _ => ?_⟩
-  · simpa [lintegral_singleton, mul_comm] using h (measurableSet_singleton x)
-      (measurableSet_singleton y)
-  · rw [hflux, hflux, tsum_comm]
-    refine tsum_congr fun y => tsum_congr fun x => ?_
-    by_cases hx : x ∈ A <;> by_cases hy : y ∈ B <;> simp [hx, hy, h y x]
-
-/-- On a countable space, every power of a kernel satisfying detailed balance with respect to a
-measure satisfies detailed balance with respect to the same measure. Neither finiteness of the
-measure nor the Markov property of the kernel is needed. -/
-theorem IsReversible.pow {κ : Kernel α α} {π : Measure α} (h : κ.IsReversible π) (n : ℕ) :
-    (κ ^ n).IsReversible π := by
-  rw [isReversible_iff_singleton] at h ⊢
-  induction n with
-  | zero =>
-    intro x y
-    rcases eq_or_ne x y with rfl | hxy
-    · rfl
-    · simp [hxy, hxy.symm]
-  | succ n ih =>
-    intro x y
-    -- Split `n + 1` steps as `n` steps followed by one step from `x`, and as one step followed
-    -- by `n` steps from `y`; detailed balance moves the weight `π` across both factors.
-    rw [pow_succ_apply_eq_lintegral _ _ _ (measurableSet_singleton y), Nat.add_comm n 1,
-      pow_add_apply_eq_lintegral _ _ _ _ (measurableSet_singleton x), pow_one,
-      lintegral_countable', lintegral_countable', ← ENNReal.tsum_mul_left,
-      ← ENNReal.tsum_mul_left]
-    refine tsum_congr fun z => ?_
-    calc π {x} * (κ z {y} * (κ ^ n) x {z}) = κ z {y} * (π {x} * (κ ^ n) x {z}) := by ring
-      _ = κ z {y} * (π {z} * (κ ^ n) z {x}) := by rw [ih x z]
-      _ = (κ ^ n) z {x} * (π {z} * κ z {y}) := by ring
-      _ = (κ ^ n) z {x} * (π {y} * κ y {z}) := by rw [h z y]
-      _ = π {y} * ((κ ^ n) z {x} * κ y {z}) := by ring
-
-/-- **Detailed balance for the Green function.** On a countable space, let a kernel `κ` be
-reversible with respect to a measure `π`. Then `π {x}` times the expected number of visits to `y`
-from `x` equals `π {y}` times the expected number of visits to `x` from `y`, counting time zero.
-Both sides may be infinite. -/
-theorem IsReversible.mul_tsum_pow_apply_singleton {κ : Kernel α α} {π : Measure α}
-    (h : κ.IsReversible π) (x y : α) :
-    π {x} * ∑' n, (κ ^ n) x {y} = π {y} * ∑' n, (κ ^ n) y {x} := by
-  simp_rw [← ENNReal.tsum_mul_left]
-  exact tsum_congr fun n => isReversible_iff_singleton.1 (h.pow n) x y
+  refine ⟨fun h => h.mul_apply_singleton, fun h A B _ _ => ?_⟩
+  rw [hflux, hflux, tsum_comm]
+  refine tsum_congr fun y => tsum_congr fun x => ?_
+  by_cases hx : x ∈ A <;> by_cases hy : y ∈ B <;> simp [hx, hy, h y x]
 
 /-- On a countable space, the deterministic kernel of a bijection `e` leaves `π` invariant exactly
 when `e` preserves the singleton masses, `π {e x} = π {x}` for every state `x`. -/

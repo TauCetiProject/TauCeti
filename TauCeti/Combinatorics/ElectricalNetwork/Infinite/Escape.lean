@@ -97,10 +97,12 @@ theorem lintegral_wired_walk (x : S) (hsum : Summable (N.cond x)) {h : V → ℝ
   simp_rw [setLIntegral_const, ← Finset.sum_coe_sort S, Option.elim_none,
     Option.elim_some, N.wired_walk_some_some x _ hsum]
 
-/-- **Leaving `S` before entering `A`.** Let every vertex of the finite set `S` outside `A ⊆ S` have
-summable conductances. From `x ∈ S`, the walk of the wired network `N.wired S` reaches
-`none` before `A` with the probability that the walk of `N` leaves `S` before it enters `A`. -/
-theorem wired_hitBefore_some {A : Set S} (hsum : ∀ y : S, y ∉ A → Summable (N.cond y)) (x : S) :
+/-- **Leaving `S` before entering `A`.** Let `A ⊆ S`, and let every vertex of `S` outside `A` that
+`x ∈ S` reaches in `N.wired S` have summable conductances. From `x`, the walk of the wired network
+`N.wired S` reaches `none` before `A` with the probability that the walk of `N` leaves `S` before it
+enters `A`. -/
+theorem wired_hitBefore_some {A : Set S} (x : S) (hsum : ∀ y : S,
+      (N.wired S).graph.Reachable (some x) (some y) → y ∉ A → Summable (N.cond y)) :
     (N.wired S).hitBefore {none} (some '' A) (some x) =
       (markovChainLaw (Measure.dirac (x : V)) N.walk).real
         {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω (Subtype.val '' A) 0} := by
@@ -114,7 +116,7 @@ theorem wired_hitBefore_some {A : Set S} (hsum : ∀ y : S, y ∉ A → Summable
       ((ae_dirac_iff .of_discrete).2 (.refl (x : V))) (t := (S : Set V)ᶜ)
       (Set.disjoint_compl_right_iff_subset.2 fun z hz => by
         by_contra hzS
-        exact hx (exists_reachable_wired_of_notMem (fun y _ => hsum y) hz hzS)) 0
+        exact hx (exists_reachable_wired_of_notMem hsum hz hzS)) 0
     rw [hitBefore_def, measureReal_def, measureReal_def,
       measure_eq_zero_iff_ae_notMem.2 (h1.mono fun ω hω => by simp [hω]),
       measure_eq_zero_iff_ae_notMem.2 (h2.mono fun ω hω => by simp [hω])]
@@ -123,7 +125,7 @@ theorem wired_hitBefore_some {A : Set S} (hsum : ∀ y : S, y ∉ A → Summable
   -- `h` is `1` off `S`, so it descends to a potential `f` of the wired network.
   let f (o : Option S) : ℝ := (o.elim 1 fun y : S => h y).toReal
   refine (N.wired S).apply_eq_of_eqOn_of_harmonicAt (g := f) (B := {none} ∪ some '' A) _ hx ?_
-    (fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv) fun v _ hv => ?_
+    (fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv) fun v hxv hv => ?_
   · rintro _ ⟨rfl | ⟨y, hy, rfl⟩, -⟩
     · simp [f]
     · simp [f, h, hy, markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem
@@ -134,7 +136,7 @@ theorem wired_hitBefore_some {A : Set S} (hsum : ∀ y : S, y ∉ A → Summable
     have h1 (z : V) (hz : z ∉ S) : h z = 1 :=
       markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simpa) (by simp [hz])
     rw [harmonicAt_iff_integral_walk, integral_toReal (.of_discrete) (.of_forall ?_),
-      N.lintegral_wired_walk y (hsum y hy) h1]
+      N.lintegral_wired_walk y (hsum y hxv hy) h1]
     · exact congrArg _ (markovChainLaw_dirac_hittingAfter_lt_of_notMem .of_discrete .of_discrete
         (by simp) (by simpa)).symm
     · rintro (_ | z) <;> simp [h]
@@ -154,7 +156,7 @@ theorem wired_escapeProb_singleton {a : V} (ha : a ∈ S) (hsum : ∀ x ∈ S, S
       markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simpa) (by grind)]
   refine congrArg _ (lintegral_congr fun | none => ?_ | some y => ?_)
   · exact markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simp) (by simp)
-  have hy := N.wired_hitBefore_some (A := {⟨a, ha⟩}) (fun z _ => hsum z z.property) y
+  have hy := N.wired_hitBefore_some (A := {⟨a, ha⟩}) y fun z _ _ => hsum z z.property
   rwa [Set.image_singleton, Set.image_singleton, hitBefore_def,
     measureReal_eq_measureReal_iff] at hy
 

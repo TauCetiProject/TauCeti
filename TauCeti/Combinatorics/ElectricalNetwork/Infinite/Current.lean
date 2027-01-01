@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Voltage
-import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Combinatorics.ElectricalNetwork.Flow
 import TauCeti.Topology.Algebra.InfiniteSum.Bergstrom
@@ -444,8 +443,9 @@ theorem isUnitFlowToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
     exact mul_le_mul_of_nonneg_left (abs_sub_le_iff.2
       ⟨(sub_le_self _ (hv0 y)).trans (hvR x), (sub_le_self _ (hv0 x)).trans (hvR y)⟩) (N.nonneg x y)
   have hdom := (hsum x).mul_right (N.resistanceToInfty a).toReal
-  have hs := Summable.of_norm_bounded hdom fun y =>
-    le_of_tendsto' (hlim y).norm fun S => hbound S y
+  have hs := summable_cond_mul_sub (hsum x) (fun y => le_of_tendsto' (hv y).abs fun S =>
+    (abs_of_nonneg (N.wiredVoltage_nonneg S a y)).trans_le
+      (N.wiredVoltage_le_toReal_resistanceToInfty hR S y)) (⨆ S : Finset V, N.wiredVoltage S a x)
   refine hs.hasSum_iff.2 <| tendsto_nhds_unique
     (tendsto_tsum_of_dominated_convergence hdom hlim (.of_forall hbound))
     (tendsto_const_nhds.congr' ?_)
@@ -468,7 +468,7 @@ theorem flowEnergyToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
   rw [N.flowEnergyToInfty_cond_mul_sub fun x => ⨆ S : Finset V, N.wiredVoltage S a x]
   exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hsum hconn hR monotone_id
     fun y => ⟨{y}, Finset.mem_singleton_self y⟩) <| .of_forall fun S =>
-      (potentialEnergy_wiredVoltage (fun x => hsum x) a).trans_le
+      (potentialEnergy_wiredVoltage fun x _ => hsum x).trans_le
         (N.ofReal_wiredResistance_le_resistanceToInfty S a)
 
 /-- **The current to infinity** (Lyons–Peres, Proposition 2.12): on a preconnected network with

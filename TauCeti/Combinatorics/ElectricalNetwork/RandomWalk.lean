@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Subtype
 public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Data.ENNReal.Weights
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.ProbabilityMassFunction.Integrals
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -29,14 +30,15 @@ network.
 On a finite vertex type, the walk is reversible with respect to the measure `π {x} = c x / c_G`,
 where `c_G` is the total weight: the flow `π {x} * P(x, y) = c x y / c_G` from `x` to `y` is
 symmetric in `x` and `y`. Hence `π` is invariant, and it is a probability measure as soon as
-`c_G > 0`. Conversely, on a finite state space, every Markov kernel that is reversible with respect
-to a probability measure charging every point is the walk of the network with conductances
-`c x y = π {x} * κ x {y}`, whose invariant measure is `π`. Every such reversible Markov chain on a
-finite state space is thus the walk of an electrical network, which is what lets voltages and
-effective resistances describe hitting probabilities and hitting times of reversible chains.
+`c_G > 0`.
 
 On a network with finite weights, the walk is reversible with respect to counting measure weighted
-by `c x`. This measure is not normalized and need not be finite.
+by `c x`. This measure is not normalized and need not be finite. Conversely, on a countable state
+space, every Markov kernel that is reversible with respect to a measure `π` giving every point a
+positive finite mass is the walk of the network with conductances `c x y = π {x} * κ x {y}`, whose
+weights are the masses of the points under `π`. Every such reversible Markov chain is thus the walk
+of an electrical network, which is what lets voltages and effective resistances describe hitting
+probabilities and hitting times of reversible chains.
 
 ## Main definitions
 
@@ -73,10 +75,12 @@ by `c x`. This measure is not normalized and need not be finite.
   induced network is the restriction of the walk.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
   `ℝ≥0∞`-sums of conductances at every vertex the walk is irreducible.
-* `TauCeti.ElectricalNetwork.walk_ofIsReversible` and
-  `TauCeti.ElectricalNetwork.stationaryMeasure_ofIsReversible`: on a finite vertex type, a Markov
-  kernel reversible with respect to a probability measure charging every point is the walk of a
-  network, with that measure as its stationary measure.
+* `TauCeti.ElectricalNetwork.walk_ofIsReversible`: on a countable vertex type, a Markov kernel
+  reversible with respect to a measure that gives every point a positive finite mass is the walk of
+  a network, whose weights are these masses (`TauCeti.ElectricalNetwork.weight_ofIsReversible`).
+* `TauCeti.ElectricalNetwork.stationaryMeasure_ofIsReversible`: on a finite vertex type, the
+  network of a Markov kernel reversible with respect to a probability measure has this measure as
+  its stationary measure.
 
 ## References
 
@@ -394,6 +398,46 @@ theorem isReversible_walk_withDensity_weight (hsum : ∀ x, Summable (N.cond x))
     simp only [← walk_apply_singleton_eq_walkPMF,
       N.ofReal_weight_mul_walk_apply_singleton _ _ (hsum _), N.symm x y]
 
+/-! ### The network of a reversible kernel -/
+
+/-- The network of a kernel `κ` reversible with respect to a measure `π`: the conductance between
+`x` and `y` is the flow `π {x} * κ x {y}` as a real number, symmetric by detailed balance. An
+infinite flow gives conductance `0`, the junk value of `ENNReal.toReal`. On a countable vertex type,
+when `κ` is Markov and `π` gives every point a positive finite mass, its walk is `κ`
+(`TauCeti.ElectricalNetwork.walk_ofIsReversible`). -/
+noncomputable def ofIsReversible (κ : Kernel V V) (π : Measure V) (hκ : κ.IsReversible π) :
+    ElectricalNetwork V where
+  cond x y := (π {x} * κ x {y}).toReal
+  symm x y := by rw [hκ.mul_apply_singleton x y]
+  nonneg _ _ := ENNReal.toReal_nonneg
+
+/-- The conductance between `x` and `y` in the network of a reversible kernel is the flow
+`π {x} * κ x {y}` as a real number, which is `0` for an infinite flow. -/
+@[simp]
+theorem ofIsReversible_cond {κ : Kernel V V} {π : Measure V} (hκ : κ.IsReversible π) (x y : V) :
+    (ofIsReversible κ π hκ).cond x y = (π {x} * κ x {y}).toReal := (rfl)
+
+/-- On a countable vertex type, in the network of a Markov kernel reversible with respect to a
+measure `π`, the weight of a vertex is the real part of its mass under `π` (which is `0` for an
+infinite mass). -/
+@[simp]
+theorem weight_ofIsReversible [Countable V] {κ : Kernel V V} [IsMarkovKernel κ] {π : Measure V}
+    (hκ : κ.IsReversible π) (x : V) : (ofIsReversible κ π hκ).weight x = (π {x}).toReal := by
+  simp only [weight_def, ofIsReversible_cond, ENNReal.toReal_mul, tsum_mul_left]
+  rw [← ENNReal.tsum_toReal_eq fun y => measure_ne_top (κ x) {y}, Measure.tsum_apply_singleton,
+    measure_univ, ENNReal.toReal_one, mul_one]
+
+/-- **Reversible kernels are walks of networks**: on a countable vertex type, a Markov kernel
+reversible with respect to a measure `π` that gives every point a positive finite mass is the walk
+of the network with conductances `c x y = π {x} * κ x {y}`. -/
+theorem walk_ofIsReversible [Countable V] {κ : Kernel V V} [IsMarkovKernel κ] {π : Measure V}
+    (hκ : κ.IsReversible π) (h0 : ∀ x, π {x} ≠ 0) (htop : ∀ x, π {x} ≠ ∞) :
+    (ofIsReversible κ π hκ).walk = κ := by
+  refine Kernel.ext fun x => Measure.ext_of_singleton fun y => ?_
+  have hx : 0 < (π {x}).toReal := ENNReal.toReal_pos (h0 x) (htop x)
+  rw [walk_apply_singleton _ (by rwa [weight_ofIsReversible])]
+  simp [ENNReal.toReal_mul, hx.ne', measure_ne_top]
+
 variable [Fintype V]
 
 /-- On a finite network, a potential is harmonic at a vertex exactly when it equals its mean after
@@ -469,46 +513,12 @@ section OfIsReversible
 
 variable {κ : Kernel V V} {π : Measure V}
 
-/-- The network of a kernel `κ` reversible with respect to a measure `π`: the conductance between
-`x` and `y` is the flow `π {x} * κ x {y}` as a real number, symmetric by detailed balance. An
-infinite flow gives conductance `0`, the junk value of `ENNReal.toReal`. On a finite vertex type,
-when `κ` is Markov and `π` is a finite measure charging every point, its walk is `κ`
-(`TauCeti.ElectricalNetwork.walk_ofIsReversible`). -/
-noncomputable def ofIsReversible (κ : Kernel V V) (π : Measure V) (hκ : κ.IsReversible π) :
-    ElectricalNetwork V where
-  cond x y := (π {x} * κ x {y}).toReal
-  symm x y := by rw [Kernel.isReversible_iff_singleton.1 hκ x y]
-  nonneg _ _ := ENNReal.toReal_nonneg
-
-/-- The conductance between `x` and `y` in the network of a reversible kernel is the flow
-`π {x} * κ x {y}` as a real number, which is `0` for an infinite flow. -/
-@[simp]
-theorem ofIsReversible_cond (hκ : κ.IsReversible π) (x y : V) :
-    (ofIsReversible κ π hκ).cond x y = (π {x} * κ x {y}).toReal := (rfl)
-
-/-- In the network of a Markov kernel reversible with respect to a measure `π`, the weight of a
-vertex is the real part of its mass under `π` (which is `0` for an infinite mass). -/
-@[simp]
-theorem weight_ofIsReversible [IsMarkovKernel κ] (hκ : κ.IsReversible π) (x : V) :
-    (ofIsReversible κ π hκ).weight x = (π {x}).toReal := by
-  simp [weight_eq_sum, ENNReal.toReal_mul, ← Finset.mul_sum, ← measureReal_def]
-
 /-- The network of a Markov kernel reversible with respect to a probability measure has total
 weight `1`. -/
 @[simp]
 theorem totalWeight_ofIsReversible [IsMarkovKernel κ] [IsProbabilityMeasure π]
     (hκ : κ.IsReversible π) : (ofIsReversible κ π hκ).totalWeight = 1 := by
   simp [totalWeight_def, ← measureReal_def]
-
-/-- **Reversible kernels are walks of networks**: on a finite vertex type, a Markov kernel
-reversible with respect to a finite measure `π` charging every point is the walk of the network with
-conductances `c x y = π {x} * κ x {y}`. -/
-theorem walk_ofIsReversible [IsMarkovKernel κ] [IsFiniteMeasure π] (hκ : κ.IsReversible π)
-    (hπ : ∀ x, π {x} ≠ 0) : (ofIsReversible κ π hκ).walk = κ := by
-  refine Kernel.ext fun x => Measure.ext_of_singleton fun y => ?_
-  have hx : 0 < (π {x}).toReal := ENNReal.toReal_pos (hπ x) (measure_ne_top π {x})
-  rw [walk_apply_singleton _ (by rwa [weight_ofIsReversible])]
-  simp [ENNReal.toReal_mul, hx.ne', measure_ne_top]
 
 /-- The stationary measure of the network of a Markov kernel reversible with respect to a
 probability measure `π` is `π`. -/

@@ -11,6 +11,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Electrical networks given by conductances
@@ -27,11 +28,11 @@ when `∀ x, Summable (N.cond x)`; every locally finite network does.
 The random walk of the network steps from `x` to `y` with probability `c x y / c x` when `c x > 0`
 and is absorbing (stays at `x` with probability `1`) when `c x = 0` (see
 `TauCeti.Combinatorics.ElectricalNetwork.RandomWalk`). On a network with finite weights it is
-reversible with respect to counting measure weighted by the vertex weights. Conversely, on a finite
-vertex type, a Markov kernel reversible with respect to a finite measure that charges every vertex
-is the walk of the network whose conductances are its flows between vertices. At a vertex whose
-conductances are not summable the walk stays put, and then reversibility with respect to the vertex
-weights can fail.
+reversible with respect to counting measure weighted by the vertex weights. Conversely, on a
+countable vertex type, a Markov kernel reversible with respect to a measure that gives every vertex
+a positive finite mass is the walk of the network whose conductances are its flows between vertices.
+At a vertex whose conductances are not summable the walk stays put, and then reversibility with
+respect to the vertex weights can fail.
 
 The edge-indexed `TauCeti.ResistorNetwork` describes a network by a family of resistors with
 positive resistances, which may be parallel. Here a network is determined by its conductance
@@ -74,8 +75,8 @@ function alone, which is what the random walk and the voltage problem depend on.
   weights.
 * `TauCeti.ElectricalNetwork.tsum_ofReal_cond_eq_ofReal_weight`: at a vertex with summable
   conductances, the sum of the conductances in `ℝ≥0∞` is the weight.
-* `TauCeti.ElectricalNetwork.summable_cond_mul_sub`: a potential that is constant outside a finite
-  set drives a summable current out of every vertex with summable conductances.
+* `TauCeti.ElectricalNetwork.summable_cond_mul_sub`: a bounded potential drives a summable current
+  out of every vertex with summable conductances.
 * `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
   network of `G` is `G`, and the weight of a vertex with finitely many neighbours is its degree.
 * `SimpleGraph.edgeFinset_graph_unitNetwork` and `SimpleGraph.edgeCond_unitNetwork_of_mem_edgeSet`:
@@ -282,15 +283,13 @@ theorem weight_eq_zero_of_not_summable {x : V} (h : ¬Summable (N.cond x)) : N.w
 theorem summable_cond_of_weight_pos {x : V} (hx : 0 < N.weight x) : Summable (N.cond x) :=
   by_contra fun h => hx.ne' (N.weight_eq_zero_of_not_summable h)
 
-/-- If the conductances at `x` are summable and the potential `f` is constant outside a finite set
-`S`, then the products `c x y * (r - f y)` are summable for every real number `r`. For `r = f x`
-they are the currents that `f` drives out of `x`. -/
+/-- If the conductances at `x` are summable and the potential `f` is bounded, then the products
+`c x y * (r - f y)` are summable for every real number `r`. For `r = f x` they are the currents that
+`f` drives out of `x`. -/
 theorem summable_cond_mul_sub {N : ElectricalNetwork V} {x : V} (hsum : Summable (N.cond x))
-    {S : Finset V} {f : V → ℝ} {b : ℝ} (hf : ∀ y ∉ S, f y = b) (r : ℝ) :
-    Summable fun y => N.cond x y * (r - f y) := by
-  have hout (y : ↥((↑S : Set V)ᶜ)) : N.cond x y * (r - b) = N.cond x y * (r - f y) := by
-    rw [hf y y.property]
-  exact S.summable_compl_iff.1 (((hsum.subtype _).mul_right (r - b)).congr hout)
+    {f : V → ℝ} {C : ℝ} (hf : ∀ y, |f y| ≤ C) (r : ℝ) :
+    Summable fun y => N.cond x y * (r - f y) :=
+  hsum.mul_of_abs_le fun y => (abs_sub _ _).trans (add_le_add le_rfl (hf y))
 
 /-- If the conductances at `x` are summable, their `ℝ≥0∞`-sum is `ENNReal.ofReal (N.weight x)`. -/
 theorem tsum_ofReal_cond_eq_ofReal_weight {N : ElectricalNetwork V} {x : V}
