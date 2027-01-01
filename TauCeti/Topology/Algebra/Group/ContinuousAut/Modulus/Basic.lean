@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.GroupTheory.Index.Ratio
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 import Mathlib.Algebra.Order.Field.Rat
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
@@ -54,6 +55,8 @@ coefficients in any ring in which the indices are invertible.
 * `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in
   a compact open subgroup of `N`.
 * `Subgroup.isOpen_ker_conjModulus`: the kernel of `mod_N` is open.
+* `ContinuousMulEquiv.conjModulus_eq_conjModulus`: `mod_N` is invariant under isomorphisms of the
+  ambient topological group.
 
 ## References
 
@@ -246,6 +249,20 @@ theorem conjModulus_apply_eq_one_of_mem (m : normalizer (N : Set G)) {U : Subgro
     N.conjModulus m = 1 :=
   conjModulus_apply_eq_one m hUN ho hc
     (mem_normalizer_iff_map_conj_eq.1 (le_normalizer hm))
+
+/-- **The conjugation modulus is invariant under isomorphisms.** Let `e : G ≃ₜ* G'` carry the
+subgroup `N` onto `N'`. Then `mod_{N'}(e(m)) = mod_N(m)` for `m` in the normalizer of `N`. -/
+theorem _root_.ContinuousMulEquiv.conjModulus_eq_conjModulus {G' : Type*} [Group G']
+    [TopologicalSpace G'] [SeparatelyContinuousMul G'] {N' : Subgroup G'}
+    [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N'] (e : G ≃ₜ* G')
+    (he : N.map ((e : G ≃* G') : G →* G') = N') {m : normalizer (N : Set G)}
+    {m' : normalizer (N' : Set G')} (hm : e m = m') :
+    N'.conjModulus m' = N.conjModulus m := by
+  subst he
+  rw [conjModulus_apply, conjModulus_apply]
+  refine ((e.subgroupMap N).modulus_eq_modulus_of_forall_apply_eq fun x ↦ Subtype.ext ?_).symm
+  simp only [ContinuousMulEquiv.coe_subgroupMap_apply, coe_normalizerConj_apply, coe_inv,
+    map_mul, map_inv, hm]
 
 end SeparatelyContinuousMul
 
