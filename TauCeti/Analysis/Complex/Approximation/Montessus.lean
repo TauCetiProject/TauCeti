@@ -289,7 +289,7 @@ private theorem coe_mul_taylorSeries_eq (hH : AnalyticAt ℂ H 0) (hQ0 : Q.eval 
     (Q : PowerSeries ℂ) * taylorSeries f 0 = taylorSeries H 0 := by
   have hQa : AnalyticAt ℂ (fun z ↦ Q.eval z) 0 := AnalyticOnNhd.eval_polynomial Q 0 (mem_univ _)
   have hQs : taylorSeries (fun z ↦ Q.eval z) 0 = (Q : PowerSeries ℂ) := by
-    simpa using taylorSeries_aeval_zero (𝕜 := ℂ) Q
+    simp
   rw [← hQs, ← taylorSeries_mul hQa ((hH.div hQa hQ0).congr hf.symm)]
   refine taylorSeries_congr ?_
   filter_upwards [hf, hQa.continuousAt.eventually_ne hQ0] with z hz hQz

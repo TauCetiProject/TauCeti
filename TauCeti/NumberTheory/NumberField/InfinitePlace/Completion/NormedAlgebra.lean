@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
 
 /-!
 # Archimedean completions as real normed algebras
@@ -24,6 +25,9 @@ a scoped instance in the namespace `NumberField.InfinitePlace.Completion`.
 
 * `NumberField.InfinitePlace.Completion.instNormedAlgebraReal`: `K_w` is a real normed algebra.
 * `NumberField.InfinitePlace.Completion.instFiniteDimensionalReal`: it is finite-dimensional.
+* `NumberField.InfinitePlace.Completion.finrank_real`: its dimension is `w.mult`.
+* `NumberField.InfinitePlace.Completion.finrank_real_pi`: for a number field `K`, the dimension of
+  `∏_w K_w` is `[K : ℚ]`.
 -/
 
 public section
@@ -55,5 +59,22 @@ theorem extensionEmbedding_real_smul (r : ℝ) (x : w.Completion) :
 scoped instance instFiniteDimensionalReal : FiniteDimensional ℝ w.Completion :=
   .of_injective (LinearMap.mk (extensionEmbedding w).toAddMonoidHom.toAddHom
     (extensionEmbedding_real_smul w)) (extensionEmbedding w).injective
+
+/-- The dimension over `ℝ` of the completion at an infinite place `w` is `w.mult`: it is `1` at a
+real place and `2` at a complex place. -/
+@[simp]
+theorem finrank_real : Module.finrank ℝ w.Completion = w.mult := by
+  rcases w.isReal_or_isComplex with hw | hw
+  · -- The two ring homomorphisms `ℝ → ℝ` to compare agree, since `ℝ` has only one endomorphism.
+    rw [Algebra.finrank_eq_of_equiv_equiv (.refl ℝ) (ringEquivRealOfIsReal hw)
+      (Subsingleton.elim _ _), Module.finrank_self, hw.mult_eq_one]
+  · rw [Algebra.finrank_eq_of_equiv_equiv (.refl ℝ) (ringEquivComplexOfIsComplex hw)
+      (by ext; simp), Complex.finrank_real_complex, hw.mult_eq_two]
+
+/-- The dimension over `ℝ` of the product `∏_w K_w` of the archimedean completions of a number field
+`K` is `[K : ℚ]`. -/
+theorem finrank_real_pi (K : Type*) [Field K] [NumberField K] :
+    Module.finrank ℝ (∀ w : InfinitePlace K, w.Completion) = Module.finrank ℚ K := by
+  simp [Module.finrank_pi_fintype, sum_mult_eq]
 
 end NumberField.InfinitePlace.Completion

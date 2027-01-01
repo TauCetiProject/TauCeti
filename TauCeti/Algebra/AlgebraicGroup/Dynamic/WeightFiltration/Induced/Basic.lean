@@ -113,10 +113,10 @@ theorem weightFiltration_leftWeightSubcomodule_parabolic_eq_top
     (fun h hh ↦ ?_) ?_ hχ
   · exact Ideal.Quotient.eq_zero_iff_mem.mpr
       (l.oppositeCocharacter.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal hh)
-  · have h := l.oppositeCocharacter.injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
-    rw [oppositeCocharacter_oppositeCocharacter] at h
-    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
-      Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  · have h := l.oppositeCocharacter.parabolicBigCellCoordinateMap_injective
+    rw [← AlgHom.coe_toLinearMap, parabolicBigCellCoordinateMap_toLinearMap,
+      oppositeCocharacter_oppositeCocharacter] at h
+    rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
     exact h
 
 end Parabolic

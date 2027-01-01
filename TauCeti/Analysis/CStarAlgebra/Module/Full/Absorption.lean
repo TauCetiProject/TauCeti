@@ -145,7 +145,7 @@ theorem IsFull.exists_isOrthogonallyComplemented_unitary_self (hE : IsFull Aᵐ�
   obtain ⟨V, hV⟩ := hE.exists_adjoint_comp_self_eq_id_hilbertSum hA
   exact ⟨V.rangeSubmodule,
     AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id hV,
-    ⟨AdjointableMap.rangeUnitary hV⟩⟩
+    ⟨AdjointableMap.rangeUnitary hV rfl⟩⟩
 
 /-- For a full right Hilbert module `E` over a σ-unital C⋆-algebra `A`, the standard module `H_A`
 embeds in the Hilbert direct sum of countably many copies of `E` by an adjointable isometry. -/

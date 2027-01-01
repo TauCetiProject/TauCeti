@@ -84,7 +84,7 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_one_le_finrank
 
 end Range
 
-variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
+variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] [AddCommGroup M] [Module k M] [Comodule k H M]
   [Module.Finite k M]
 

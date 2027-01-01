@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.Valuation.PValuation.Kochen
+import TauCeti.NumberTheory.Padics.PValuation
 import TauCeti.NumberTheory.Padics.FermatLittle
 import TauCeti.NumberTheory.Padics.PadicNumbers
+import TauCeti.NumberTheory.Padics.ValuationSubring
+import TauCeti.RingTheory.Valuation.PValuation.FormallyPadic
 
 /-!
 # The Kochen operator on `ℚ_[p]`
@@ -18,11 +21,14 @@ The p-adic Kochen operator of type `(1, 1)`,
 `ℤ_[p]`. This is the integrality criterion `Valuation.forall_kochenOperator_le_one_iff` for the
 `p`-adic valuation: every `t` with `‖t‖ < 1` has `‖t‖ ≤ ‖p‖`, and every `p`-adic integer `x`
 satisfies `x ^ p ≡ x` modulo `p`, by Fermat's little theorem `Padic.norm_pow_sub_self_le`.
+Moreover `γ` maps `ℚ_[p]` onto `ℤ_[p]`: this is Prestel–Roquette's Theorem 6.15 for `p`-adic
+fields, a case of `TauCeti.range_kochenOperator_eq`.
 
 ## Main results
 
 * `Padic.pow_sub_self_sq_ne_one`: `(x ^ p - x) ^ 2 ≠ 1` for every `x : ℚ_[p]`.
 * `Padic.norm_kochenOperator_le_one`: `‖γ(x)‖ ≤ 1` for every `x : ℚ_[p]`.
+* `TauCeti.Padic.range_kochenOperator_eq`: `γ` maps `ℚ_[p]` onto `ℤ_[p]`.
 
 ## References
 
@@ -67,3 +73,24 @@ theorem norm_kochenOperator_le_one (x : ℚ_[p]) : ‖kochenOperator (p : ℚ_[p
   exact (pow_sub_self_sq_ne_one_and_mulValuation_kochenOperator_le_one x).2
 
 end Padic
+
+namespace TauCeti.Padic
+
+open TauCeti
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- **The `p`-adic Kochen operator maps `ℚ_[p]` onto `ℤ_[p]`** (Prestel–Roquette, Theorem 6.15).
+The type-`(1, 1)` operator `γ(x) = p⁻¹ * ((x ^ p - x) - (x ^ p - x)⁻¹)⁻¹` takes every value in
+`ℤ_[p]`, and only values in `ℤ_[p]`. -/
+theorem range_kochenOperator_eq :
+    Set.range (kochenOperator (p : ℚ_[p]) 1 p) = (PadicInt.subring p : Set ℚ_[p]) := by
+  have h := TauCeti.range_kochenOperator_eq (p := p) (K := ℚ_[p]) (f := 1) one_pos
+    (Padic.mulValuation (p := p)).valuationSubring
+    (TauCeti.Padic.isPValuation_mulValuation_valuationSubring p).isPValuationOfType
+  rw [pow_one] at h
+  rw [h]
+  exact congrArg (fun S : Subring ℚ_[p] => (S : Set ℚ_[p]))
+    (Padic.mulValuation_valuationSubring_toSubring_eq_padicInt_subring p)
+
+end TauCeti.Padic

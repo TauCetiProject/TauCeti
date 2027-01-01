@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocyclesTrivialOn
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Cocycles.TrivialOn
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocallyConstantCocycles
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.AffineClopenFiltration
 public import TauCeti.GroupTheory.CrossedCocycle.WildCutoff

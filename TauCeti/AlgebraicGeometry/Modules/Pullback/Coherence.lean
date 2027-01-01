@@ -13,7 +13,8 @@ import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 
 These formulas describe conjugation by the canonical comparisons for identities,
 composites, pasted squares, cubes of open restrictions over a commutative square,
-and squares with a section.
+and squares with a section. Conjugation around a commutative square also respects factorizations of
+pulled back morphisms (`AlgebraicGeometry.Scheme.Modules.pullback_map_pullback_map_eq`).
 -/
 
 public section
@@ -112,6 +113,22 @@ theorem pullbackCompIsoOfCommSq_conjugate_paste {X X' : Scheme.{u}} (h : X' ⟶ 
   have hnat := (pullbackCompIsoOfCommSq ha).hom.naturality ψ
   dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
   rw [reassoc_of% hnat]
+
+/-- Let `φ : j^* M ⟶ j^* N`, and suppose that `φ` after the restriction of `u : A ⟶ M` is the
+restriction of `a : A ⟶ N`. For a commutative square with bottom side `g : X' ⟶ X`, the same holds
+for the pullbacks of `φ`, `u` and `a` to `X'`. -/
+theorem pullback_map_pullback_map_eq {X U X' U' : Scheme.{u}} {j : U ⟶ X} {j' : U' ⟶ X'}
+    {g : X' ⟶ X} {g' : U' ⟶ U} (sq : CommSq g' j' j g) {A M N : X.Modules}
+    {φ : (pullback j).obj M ⟶ (pullback j).obj N} {a : A ⟶ N} {u : A ⟶ M}
+    (h : (pullback j).map a = (pullback j).map u ≫ φ) :
+    (pullback j').map ((pullback g).map a) = (pullback j').map ((pullback g).map u) ≫
+      (pullbackCompIsoOfCommSq sq).inv.app M ≫
+        (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N := by
+  have h₁ := (pullbackCompIsoOfCommSq sq).inv.naturality a
+  have h₂ := (pullbackCompIsoOfCommSq sq).inv.naturality u
+  dsimp only [Functor.comp_map, Functor.comp_obj] at h₁ h₂
+  rw [reassoc_of% h₂, ← Functor.map_comp_assoc, ← h, ← reassoc_of% h₁]
+  simp
 
 open Scheme.Opens (ι)
 open Scheme.Hom (resLE_comp_ι)
@@ -232,6 +249,17 @@ theorem pullbackCompIsoOfCommSq_id_inv_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
   rw [← hl]
   simp only [pullbackCongr, eqToIso.inv, eqToHom_app,
     Iso.inv_hom_id_app_assoc, eqToHom_trans, eqToHom_refl]
+
+/-- The comparison for the flipped square with identity sides is given by the unitors. -/
+theorem pullbackCompIsoOfCommSq_id_hom_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
+    (hcomm : 𝟙 X ≫ σ = σ ≫ 𝟙 Y) (M : Y.Modules) :
+    (pullbackCompIsoOfCommSq ⟨hcomm⟩).hom.app M =
+      (pullbackId X).hom.app ((pullback σ).obj M) ≫
+        (pullback σ).map ((pullbackId Y).inv.app M) := by
+  let C : CommSq σ (𝟙 X) (𝟙 Y) σ := ⟨hcomm.symm⟩
+  have hsq : (⟨hcomm⟩ : CommSq (𝟙 X) σ σ (𝟙 Y)) = C.flip := Subsingleton.elim _ _
+  rw [hsq, ← pullbackCompIsoOfCommSq_inv_app_eq_flip C M]
+  exact pullbackCompIsoOfCommSq_id_inv_app σ hcomm M
 
 /-- Transport around a commutative square followed by a retraction of its lower edge
 equals the direct pullback comparison. -/

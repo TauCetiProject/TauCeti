@@ -19,9 +19,11 @@ without choosing the same open and closed factorization of their immersions. In 
 source of the morphism is its own scheme image exactly when the morphism is an immersion
 (`AlgebraicGeometry.Scheme.Hom.isIso_toLocallyClosedImage_iff`).
 
-In particular, flat base change preserves these factorizations and hence gives the
-field-extension comparisons for orbit schemes. Schematic dominance retains nonreduced
-scheme structures.
+In particular, flat base change preserves these factorizations, so the locally closed scheme image
+commutes with flat base change
+(`AlgebraicGeometry.Scheme.Hom.exists_isPullback_locallyClosedImage`). This gives the
+field-extension comparisons for orbit schemes. Schematic dominance retains nonreduced scheme
+structures.
 
 ## References
 
@@ -97,6 +99,33 @@ theorem isIso_toLocallyClosedImage_iff : IsIso (f.toLocallyClosedImage h) ↔ Is
   ⟨fun _ ↦ f.toLocallyClosedImage_locallyClosedImageι h ▸ inferInstance, fun _ ↦
     .of_isIso_fac_right
       (f.toLocallyClosedImage_isoOfFactorization_hom h (𝟙 X) f (Category.id_comp f))⟩
+
+/-- **Locally closed scheme images commute with flat base change.** Let `f'` be the base change of a
+quasi-compact morphism `f` along a flat morphism `p`, and suppose that both have locally closed
+range. Then a morphism `π` between the scheme images exhibits the inclusion of the image of `f'` as
+the base change of the inclusion of the image of `f`, and the map from the source of `f'` onto its
+image as the base change of the one of `f`. -/
+theorem exists_isPullback_locallyClosedImage {X' Y' : Scheme.{u}} {f' : X' ⟶ Y'} {a : X' ⟶ X}
+    {p : Y' ⟶ Y} [Flat p] (sq : IsPullback f' a p f) (h' : IsLocallyClosed (Set.range f')) :
+    ∃ π : f'.locallyClosedImage h' ⟶ f.locallyClosedImage h,
+      IsPullback (f'.locallyClosedImageι h') π p (f.locallyClosedImageι h) ∧
+        IsPullback (f'.toLocallyClosedImage h') a π (f.toLocallyClosedImage h) := by
+  have : QuasiCompact f' := MorphismProperty.of_isPullback sq.flip inferInstance
+  let ι := f.locallyClosedImageι h
+  -- The base change of the image, with the base change `t` of the map onto it.
+  let t : X' ⟶ pullback p ι := pullback.lift f' (a ≫ f.toLocallyClosedImage h) (by simp [ι, sq.w])
+  have ht : IsPullback t a (pullback.snd p ι) (f.toLocallyClosedImage h) := by
+    refine IsPullback.of_right ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback p ι)
+    simpa [t, ι] using sq
+  have : Surjective t := MorphismProperty.of_isPullback ht.flip inferInstance
+  have : IsSchemeTheoreticallyDominant t := .of_isPullback ht.flip
+  -- Both factorizations of `f'` present its locally closed image.
+  let e := f'.locallyClosedImageIsoOfFactorization h' t (pullback.fst p ι) (pullback.lift_fst _ _ _)
+  exact ⟨e.hom ≫ pullback.snd p ι,
+    (IsPullback.of_hasPullback p ι).of_iso e.symm (.refl _) (.refl _) (.refl _)
+      (by simp [e]) (by simp) (by simp) (by simp [ι]),
+    ht.of_iso (.refl _) e.symm (.refl _) (.refl _)
+      (by simp [e, Iso.comp_inv_eq]) (by simp) (by simp) (by simp)⟩
 
 end Factorization
 

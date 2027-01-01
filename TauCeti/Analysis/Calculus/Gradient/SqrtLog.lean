@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
@@ -48,3 +49,22 @@ theorem gradient_log {f : E → ℝ} {x : E} (hf : ContinuousAt f x) :
   simp only [gradient, fderiv_log_comp_of_continuousAt hf, map_smul]
 
 end TauCeti
+
+open Real TauCeti
+open scoped InnerProductSpace
+
+/-- At a nonzero value of a differentiable function, adding the same linear shift to both
+arguments of the logarithm preserves the directional derivative of `log ∘ f` at `x`. -/
+theorem DifferentiableAt.hasDerivAt_log_sub_log
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x)
+    (hx : f x ≠ 0) (v : E) (δ : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ log (f (x + t • v) + δ * t) - log (f x + δ * t))
+      ⟪∇ (fun z ↦ log (f z)) x, v⟫_ℝ 0 := by
+  have h : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) ⟪∇ f x, v⟫_ℝ 0 := by
+    simpa only [HasLineDerivAt, inner_gradient_left] using hf.hasFDerivAt.hasLineDerivAt v
+  have hd := (hasDerivAt_id' (0 : ℝ)).const_mul δ
+  have h₁ := (h.add hd).log (by simpa using hx)
+  have h₂ := ((hasDerivAt_const (0 : ℝ) (f x)).add hd).log (by simpa using hx)
+  rw [gradient_log hf.continuousAt, real_inner_smul_left]
+  simpa [div_eq_inv_mul, mul_add] using h₁.fun_sub h₂

@@ -447,9 +447,9 @@ theorem loopChainToGroupAlgebraDGAlgHom_apply (a : loopChainAlgebra B b R) :
 /-- **A chain of degree zero whose image in the group ring is a unit is invertible up to
 homotopy.** If `a ∈ C_0(Ω_b B; R)` goes to a unit of `R[π₁(B, b)]`, there is a cycle `μ` of degree
 zero such that `a μ - 1` and `μ a - 1` are boundaries of elements of cohomological degree `-1`, the
-chains of dimension one. The point chain of a single loop is an example; it is not invertible in
-`C_*(Ω_b B; R)` itself when the loop has positive length, since lengths add under the Pontryagin
-product and the unit is the constant loop of length zero. -/
+chains of dimension one. The point chain of a single loop is an example; over a nontrivial ring `R`
+it is not invertible in `C_*(Ω_b B; R)` itself when the loop has positive length, since lengths add
+under the Pontryagin product and the unit is the constant loop of length zero. -/
 theorem exists_cubicalChainDifferential_eq_mul_sub_one_of_isUnit {a : loopChainAlgebra B b R}
     (ha : a ∈ cubicalChainGrading (MooreLoopSpace B b) R 0)
     (hu : IsUnit (loopChainToGroupAlgebra B b R a)) :
