@@ -25,10 +25,8 @@ nonnegative Lipschitz test function `η` with compact support in `Ω` and any di
 integral of `Dη(v) * Du(v)` against an additive Haar measure is nonnegative
 (`ConcaveOn.integral_fderiv_apply_mul_fderiv_apply_nonneg`). This is the weak form of
 nonpositivity of the second derivative. It requires no second differentiability of `u` and no
-condition on `u` outside `Ω`,
-and applies for instance to the distance to the complement of a convex set. The product of
-directional derivatives is integrable
-(`LocallyLipschitzOn.integrable_fderiv_apply_mul_fderiv_apply`).
+condition on `u` outside `Ω`, and applies for instance to the distance to the complement of a
+convex set.
 
 The corresponding finite-difference inequality for an integrable nonnegative test function
 and an essentially bounded right difference is
@@ -43,7 +41,7 @@ open scoped ENNReal NNReal Topology
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {Ω : Set E} {u η : E → ℝ} {D : ℝ≥0}
 
--- A single Lipschitz extension preserves the products needed for both weak-concavity results.
+-- The Lipschitz extension preserves the derivative products on the support of the test.
 private theorem exists_lipschitzWith_eqOn_cthickening_fderiv_apply_mul_eq [ProperSpace E]
     (hu : LocallyLipschitzOn Ω u) (hΩ : IsOpen Ω) (hηc : HasCompactSupport η)
     (hηΩ : tsupport η ⊆ Ω) :
@@ -64,20 +62,6 @@ private theorem exists_lipschitzWith_eqOn_cthickening_fderiv_apply_mul_eq [Prope
   · simp [fderiv_of_notMem_tsupport ℝ hx]
 
 variable [MeasurableSpace E] {μ : Measure E}
-
-/-- The product of directional derivatives of a locally Lipschitz function on an open set
-in a proper real normed space and a Lipschitz test function compactly supported in that set is
-integrable for a measure finite on compact sets with measurable open sets. The directions can
-differ. -/
-theorem LocallyLipschitzOn.integrable_fderiv_apply_mul_fderiv_apply [ProperSpace E]
-    [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ]
-    (hu : LocallyLipschitzOn Ω u) (hΩ : IsOpen Ω) (hηL : LipschitzWith D η)
-    (hηc : HasCompactSupport η) (hηΩ : tsupport η ⊆ Ω) (v w : E) :
-    Integrable (fun x ↦ fderiv ℝ η x v * fderiv ℝ u x w) μ := by
-  obtain ⟨_, _, _, _, _, huₑL, _, hfd⟩ :=
-    exists_lipschitzWith_eqOn_cthickening_fderiv_apply_mul_eq hu hΩ hηc hηΩ
-  exact (hηL.integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport hηc huₑL v w).congr
-    (Eventually.of_forall fun x ↦ (hfd x v w).symm)
 
 variable [BorelSpace E] [μ.IsAddHaarMeasure]
 
@@ -107,7 +91,7 @@ theorem ConcaveOn.integral_fderiv_apply_mul_fderiv_apply_nonneg [FiniteDimension
     exact htδ.le
   have hmem (x : E) (hx : x ∈ tsupport η) (w : E) (hw : ‖w‖ ≤ δ) :
       x + w ∈ cthickening δ (tsupport η) :=
-    mem_cthickening_of_dist_le _ x δ _ hx (by simpa [dist_eq_norm] using hw)
+    closedBall_subset_cthickening hx δ (by simpa [mem_closedBall, dist_eq_norm] using hw)
   -- Midpoint concavity of `u` along `t • v` transfers to `uₑ` near `tsupport η`.
   have hmid (x : E) (hx : x ∈ Function.support η) :
       uₑ (x + t • v) + uₑ (x - t • v) ≤ 2 * uₑ x := by

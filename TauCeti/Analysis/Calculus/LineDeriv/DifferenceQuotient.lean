@@ -167,21 +167,20 @@ end General
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- On a convex set where a function is differentiable and its derivative norm is bounded
-by `M`, the norm of a difference quotient is at most `M * ‖e‖` when both endpoints belong
-to the set. -/
+/-- A derivative bound controls directional difference quotients between points of a convex set. -/
 theorem norm_differenceQuotient_le {U : Set E} (hconv : Convex ℝ U)
     {f : E → F} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z) {M : ℝ}
     (hDf : ∀ z ∈ U, ‖fderiv ℝ f z‖ ≤ M) {e x : E} {t : ℝ}
     (hx : x ∈ U) (hshift : x + t • e ∈ U) :
     ‖differenceQuotient f e t x‖ ≤ M * ‖e‖ := by
-  let K := M.toNNReal
-  have hK : (K : ℝ) = M :=
-    Real.coe_toNNReal M ((norm_nonneg _).trans (hDf x hx))
-  have hDfK (z : E) (hz : z ∈ U) : ‖fderiv ℝ f z‖₊ ≤ K := by
-    exact_mod_cast (show ‖fderiv ℝ f z‖ ≤ (K : ℝ) by simpa only [hK] using hDf z hz)
-  have hLip := hconv.lipschitzOnWith_of_nnNorm_fderiv_le hf hDfK
-  simpa only [hK] using hLip.norm_differenceQuotient_le (t := t) hx hshift
+  by_cases ht : t = 0
+  · have hM : 0 ≤ M := (norm_nonneg _).trans (hDf x hx)
+    simp only [ht, differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
+    exact mul_nonneg hM (norm_nonneg _)
+  · have hbound := hconv.norm_image_sub_le_of_norm_fderiv_le hf hDf hx hshift
+    rw [add_sub_cancel_left] at hbound
+    rw [differenceQuotient_apply]
+    exact norm_inv_smul_le_of_le_mul_norm_smul ht hbound
 
 /-- Hölder continuity of the derivative passes uniformly to directional difference quotients. -/
 theorem holderOnWith_differenceQuotient {U S : Set E}

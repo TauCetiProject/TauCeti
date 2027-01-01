@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Group.Measure
@@ -13,15 +13,14 @@ public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Rademacher
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.Complex.Trigonometric
 import TauCeti.Analysis.Calculus.FDeriv.InfDist
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Lipschitz
 import TauCeti.Analysis.Convex.ConcaveDerivative
 import TauCeti.Analysis.Convex.Distance
 import TauCeti.Analysis.Normed.Operator.Holder
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Cotangent
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -36,9 +35,10 @@ for any additive Haar measure on the Borel sets
 (`Convex.sq_pi_div_two_mul_mul_integral_sq_le_integral_sq_norm_fderiv`). This is a lower bound for
 the Dirichlet Rayleigh quotient on a possibly unbounded domain.
 
-The proof tests the weak concavity of the distance `d` to the complement with
-`c cot(c clamp(d)) φ²`, where `c = π / (2R)` and the lower clamp is positive and inactive on
-the support of `φ`. Summing over orthonormal directions yields the energy inequality.
+The proof tests the weak concavity of the distance `d` to the complement with a clamped
+`curvatureCotangent (c ^ 2)` weight times `φ²`, where `c = π / (2R)`. The positive lower
+clamp is inactive on the support of `φ`. Summing over orthonormal directions yields the
+energy inequality.
 
 ## References
 
@@ -56,20 +56,6 @@ open Metric Set MeasureTheory Filter
 open scoped NNReal Topology
 
 namespace TauCeti
-
-private theorem scaled_angle_mem_Ioc {R t : ℝ} (ht : 0 < t) (htR : t ≤ R) :
-    Real.pi / (2 * R) * t ∈ Ioc 0 (Real.pi / 2) := by
-  have hR : 0 < R := ht.trans_le htR
-  have hc : 0 < Real.pi / (2 * R) := by positivity
-  refine ⟨mul_pos hc ht, ?_⟩
-  calc Real.pi / (2 * R) * t ≤ Real.pi / (2 * R) * R :=
-        mul_le_mul_of_nonneg_left htR hc.le
-    _ = Real.pi / 2 := by field_simp
-
-private theorem sin_scaled_angle_pos {R t : ℝ} (ht : 0 < t) (htR : t ≤ R) :
-    0 < Real.sin (Real.pi / (2 * R) * t) := by
-  have hangle := scaled_angle_mem_Ioc ht htR
-  exact Real.sin_pos_of_pos_of_lt_pi hangle.1 (by linarith [hangle.2, Real.pi_pos])
 
 section Deriv
 
@@ -118,19 +104,16 @@ private theorem min_max_infDist_eventuallyEq {X : Type*} [PseudoMetricSpace X]
 private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → ℝ}
     (hR : ∀ y ∈ Ω, infDist y Ωᶜ ≤ R) {x : E}
     (hpos : x ∈ tsupport φ → α < infDist x Ωᶜ)
-    (hsin : x ∈ tsupport φ → Real.sin (c * infDist x Ωᶜ) ≠ 0)
+    (hsin : x ∈ tsupport φ → curvatureSine (c ^ 2) (infDist x Ωᶜ) ≠ 0)
     (hφ : DifferentiableAt ℝ φ x) (hd : DifferentiableAt ℝ (fun y ↦ infDist y Ωᶜ) x) :
-    ∑ k, fderiv ℝ (fun y ↦ c * Real.cot (c * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) x
+    ∑ k, fderiv ℝ (fun y ↦
+          curvatureCotangent (c ^ 2) (min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) x
           (stdOrthonormalBasis ℝ E k) *
         fderiv ℝ (fun y ↦ infDist y Ωᶜ) x (stdOrthonormalBasis ℝ E k) ≤
       ‖fderiv ℝ φ x‖ ^ 2 - c ^ 2 * φ x ^ 2 := by
   set b := stdOrthonormalBasis ℝ E
-  set d : E → ℝ := fun y ↦ infDist y Ωᶜ with hddef
-  set g : ℝ → ℝ := fun t ↦ c * Real.cot (c * t) with hgdef
-  have hweight : (fun y ↦ c * Real.cot (c * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) =
-      (fun y ↦ g (min (max (d y) α) R) * (φ y * φ y)) := by
-    simp only [hgdef, hddef]
-  rw [hweight]
+  set d : E → ℝ := fun y ↦ infDist y Ωᶜ
+  set g := curvatureCotangent (c ^ 2)
   by_cases hx : x ∈ tsupport φ
   · have hdist : infDist x Ωᶜ ≠ 0 := fun h ↦ hsin hx (by simp [h])
     have hne : Ωᶜ.Nonempty :=
@@ -138,13 +121,8 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
     have hclosure : x ∉ closure Ωᶜ := fun h ↦ hdist (infDist_zero_of_mem_closure h)
     have hxΩ : x ∈ Ω := not_not.mp fun h ↦ hclosure (subset_closure h)
     have hnorm := norm_fderiv_infDist_eq_one hne hclosure hd
-    have hg : HasDerivAt g (-c ^ 2 - g (d x) ^ 2) (d x) := by
-      have hlin : HasDerivAt (fun t : ℝ ↦ c * t) c (d x) := by
-        simpa using (hasDerivAt_id (d x)).const_mul c
-      refine (((Real.hasDerivAt_cot (hsin hx)).comp (d x) hlin).const_mul c).congr_deriv ?_
-      rw [Real.inv_sin_sq_eq_one_add_cot_sq (hsin hx)]
-      simp only [hgdef, hddef]
-      ring
+    have hg : HasDerivAt g (-g (d x) ^ 2 - c ^ 2) (d x) :=
+      hasDerivAt_curvatureCotangent (hsin hx)
     rw [fderiv_clamped_infDist_comp_mul_sq hd hφ hg
       (min_max_infDist_eventuallyEq hR hxΩ (hpos hx))]
     have hA : ‖fderiv ℝ φ x‖ ^ 2 = ∑ k, fderiv ℝ φ x (b k) ^ 2 := b.norm_dual _
@@ -154,7 +132,7 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
       Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     have hid : (∑ k, fderiv ℝ φ x (b k) ^ 2) - c ^ 2 * φ x ^ 2 *
           (∑ k, fderiv ℝ d x (b k) ^ 2) -
-        (∑ k, (((-c ^ 2 - g (d x) ^ 2) * (φ x * φ x)) • fderiv ℝ d x +
+        (∑ k, (((-g (d x) ^ 2 - c ^ 2) * (φ x * φ x)) • fderiv ℝ d x +
           (g (d x) * (2 * φ x)) • fderiv ℝ φ x) (b k) * fderiv ℝ d x (b k)) =
         ∑ k, (fderiv ℝ φ x (b k) - φ x * g (d x) * fderiv ℝ d x (b k)) ^ 2 := by
       rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
@@ -163,7 +141,7 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
       ring
     rw [← hA, ← hB] at hid
     linarith
-  · have hη : x ∉ tsupport (fun y ↦ g (min (max (d y) α) R) * (φ y * φ y)) :=
+  · have hη : x ∉ tsupport (fun y ↦ g (min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) :=
       fun h ↦ hx ((tsupport_mul_subset_right (g := fun y ↦ φ y * φ y)).trans
         tsupport_mul_subset_left h)
     have hφ0 : φ x = 0 := image_eq_zero_of_notMem_tsupport hx
@@ -182,12 +160,13 @@ private theorem integral_sq_le_of_clamped {Ω : Set E} {R α c : ℝ} {φ : E �
     (hΩc : Convex ℝ Ω) (hΩ : IsOpen Ω)
     (hR : ∀ y ∈ Ω, infDist y Ωᶜ ≤ R)
     (hpos : ∀ x ∈ tsupport φ, α < infDist x Ωᶜ)
-    (hsin : ∀ x ∈ tsupport φ, Real.sin (c * infDist x Ωᶜ) ≠ 0)
+    (hsin : ∀ x ∈ tsupport φ, curvatureSine (c ^ 2) (infDist x Ωᶜ) ≠ 0)
     {K : ℝ≥0} (hφ : LipschitzWith K φ)
     (hI0 : Integrable (fun x ↦ φ x ^ 2) μ)
     (hI1 : Integrable (fun x ↦ ‖fderiv ℝ φ x‖ ^ 2) μ)
     {η : E → ℝ}
-    (hηdef : η = fun y ↦ c * Real.cot (c * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y))
+    (hηdef : η = fun y ↦
+      curvatureCotangent (c ^ 2) (min (max (infDist y Ωᶜ) α) R) * (φ y * φ y))
     {C : ℝ≥0} (hηL : LipschitzWith C η) (hηc : HasCompactSupport η)
     (hηΩ : tsupport η ⊆ Ω) (hη0 : ∀ x, 0 ≤ η x) :
     c ^ 2 * ∫ x, φ x ^ 2 ∂μ ≤ ∫ x, ‖fderiv ℝ φ x‖ ^ 2 ∂μ := by
@@ -218,17 +197,21 @@ section Construction
 
 variable {E : Type*} [PseudoMetricSpace E]
 
-/-- The cotangent weight `c cot(c d) φ²`, with `c = π / (2R)` and the distance `d` to `Ωᶜ`
-clamped to `[α, R]`, is a nonnegative Lipschitz function with compact support in `tsupport φ`. -/
-private theorem exists_lipschitzWith_cot_weight {Ω : Set E} {R α : ℝ} {Kφ : ℝ≥0}
-    {φ η : E → ℝ} (hα : 0 < α) (hαR : α ≤ R) (hφ : LipschitzWith Kφ φ)
-    (hφc : HasCompactSupport φ)
-    (hηdef : η = fun y ↦ Real.pi / (2 * R) *
-      Real.cot (Real.pi / (2 * R) * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) :
+/-- For ordered clamp endpoints `α ≤ R` and a compactly supported Lipschitz function `φ`,
+the clamped curvature cotangent weight times `φ²` is nonnegative, Lipschitz, and compactly
+supported in `tsupport φ` if the curvature sine is nonzero and the curvature cotangent is
+nonnegative on `[α, R]`. -/
+private theorem exists_lipschitzWith_cot_weight {Ω : Set E} {R α κ : ℝ} {Kφ : ℝ≥0}
+    {φ η : E → ℝ} (hαR : α ≤ R)
+    (hsin : ∀ t ∈ Icc α R, curvatureSine κ t ≠ 0)
+    (hcot : ∀ t ∈ Icc α R, 0 ≤ curvatureCotangent κ t)
+    (hφ : LipschitzWith Kφ φ) (hφc : HasCompactSupport φ)
+    (hηdef : η = fun y ↦
+      curvatureCotangent κ (min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) :
     (∃ C, LipschitzWith C η) ∧ HasCompactSupport η ∧ tsupport η ⊆ tsupport φ ∧
       ∀ x, 0 ≤ η x := by
   subst hηdef
-  let g : ℝ → ℝ := fun t ↦ Real.pi / (2 * R) * Real.cot (Real.pi / (2 * R) * t)
+  let g := curvatureCotangent κ
   let e : E → ℝ := fun y ↦ min (max (infDist y Ωᶜ) α) R
   -- The ordered clamp endpoints keep all evaluations in the regularity interval.
   have hemem (x : E) : e x ∈ Icc α R := ⟨le_min (le_max_right _ _) hαR, min_le_right _ _⟩
@@ -236,15 +219,8 @@ private theorem exists_lipschitzWith_cot_weight {Ω : Set E} {R α : ℝ} {Kφ :
     (tsupport_mul_subset_right (g := fun y ↦ φ y * φ y)).trans tsupport_mul_subset_left
   refine ⟨?_, hφc.of_isClosed_subset (isClosed_tsupport _) hsupp, hsupp, fun x ↦ ?_⟩
   · have hLip : ∃ K, LipschitzOnWith K g (Icc α R) := by
-      dsimp only [g]
-      simp_rw [Real.cot_eq_cos_div_sin]
-      apply ContDiffOn.exists_lipschitzOnWith (n := 1) _ one_ne_zero (convex_Icc α R) isCompact_Icc
-      apply contDiffOn_const.mul
-      apply ContDiffOn.div
-      · fun_prop
-      · fun_prop
-      · intro t ht
-        exact (sin_scaled_angle_pos (hα.trans_le ht.1) ht.2).ne'
+      have hC := (contDiffOn_curvatureCotangent κ).mono (fun t ht ↦ hsin t ht)
+      exact hC.exists_lipschitzOnWith (by simp) (convex_Icc α R) isCompact_Icc
     obtain ⟨K, hK⟩ := hLip
     obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (fun x ↦ φ x * φ x) :=
       hφ.lipschitzOnWith.exists_lipschitzWith_mul_of_hasCompactSupport hφ hφc (subset_univ _)
@@ -258,15 +234,7 @@ private theorem exists_lipschitzWith_cot_weight {Ω : Set E} {R α : ℝ} {Kφ :
     convert hC using 1
     funext x
     exact mul_comm _ _
-  · have ht := hemem x
-    have hangle := scaled_angle_mem_Ioc (hα.trans_le ht.1) ht.2
-    have hs := sin_scaled_angle_pos (hα.trans_le ht.1) ht.2
-    have hc := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hangle.1, Real.pi_pos], hangle.2⟩
-    have hRpos := hα.trans_le hαR
-    have hc0 : 0 < Real.pi / (2 * R) := by positivity
-    refine mul_nonneg (mul_nonneg hc0.le ?_) (mul_self_nonneg _)
-    rw [Real.cot_eq_cos_div_sin]
-    exact div_nonneg hc hs.le
+  · exact mul_nonneg (hcot _ (hemem x)) (mul_self_nonneg _)
 
 end Construction
 
@@ -310,9 +278,24 @@ theorem Convex.sq_pi_div_two_mul_mul_integral_sq_le_integral_sq_norm_fderiv
   have hαK (x : E) (hx : x ∈ tsupport φ) : α < infDist x Ωᶜ := by
     dsimp [α]
     linarith [min_le_left δ R, hδK x hx]
+  let c := Real.pi / (2 * R)
+  have hc : 0 < c := by dsimp [c]; positivity
+  have hangle : c * R = Real.pi / 2 := by dsimp [c]; field_simp
+  have hsin (t : ℝ) (ht : t ∈ Icc α R) : curvatureSine (c ^ 2) t ≠ 0 := by
+    refine (curvatureSine_pos (hα.trans_le ht.1) fun _ ↦ ?_).ne'
+    rw [Real.sqrt_sq hc.le, lt_div_iff₀ hc]
+    linarith [mul_le_mul_of_nonneg_left ht.2 hc.le, Real.pi_pos]
+  have hcot (t : ℝ) (ht : t ∈ Icc α R) : 0 ≤ curvatureCotangent (c ^ 2) t := by
+    rcases ht.2.lt_or_eq with hlt | rfl
+    · refine (curvatureCotangent_pos (hα.trans_le ht.1) fun _ ↦ ?_).le
+      rw [Real.sqrt_sq hc.le, lt_div_iff₀ (by positivity)]
+      linarith [mul_lt_mul_of_pos_left hlt hc]
+    · rw [curvatureCotangent_of_pos (sq_pos_of_pos hc), Real.sqrt_sq hc.le, hangle,
+        Real.cot_eq_cos_div_sin, Real.cos_pi_div_two, zero_div, mul_zero]
   obtain ⟨⟨C, hηL⟩, hηc, hηsupp, hη0⟩ :=
-    exists_lipschitzWith_cot_weight (Ω := Ω) hα hαR hφ hφc rfl
-  have hsin : ∀ x ∈ tsupport φ, Real.sin (Real.pi / (2 * R) * infDist x Ωᶜ) ≠ 0 :=
-    fun x hx ↦ (sin_scaled_angle_pos (hα.trans (hαK x hx)) (hdR x (hφΩ hx))).ne'
-  exact integral_sq_le_of_clamped hΩc hΩ hdR hαK hsin hφ hI0 hI1 rfl hηL hηc
+    exists_lipschitzWith_cot_weight (Ω := Ω) (κ := c ^ 2) hαR hsin hcot hφ hφc rfl
+  have hsin_support (x : E) (hx : x ∈ tsupport φ) :
+      curvatureSine (c ^ 2) (infDist x Ωᶜ) ≠ 0 :=
+    hsin _ ⟨(hαK x hx).le, hdR x (hφΩ hx)⟩
+  exact integral_sq_le_of_clamped hΩc hΩ hdR hαK hsin_support hφ hI0 hI1 rfl hηL hηc
     (hηsupp.trans hφΩ) hη0
