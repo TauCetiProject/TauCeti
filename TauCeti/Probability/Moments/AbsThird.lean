@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -93,22 +94,12 @@ theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} 
 variable with a finite third moment, `√(∫ X²) ^ 3 ≤ ∫ |X|³`. -/
 theorem sqrt_integral_sq_pow_three_le {X : Ω → ℝ} (hX : MemLp X 3 μ) :
     √(∫ ω, X ω ^ 2 ∂μ) ^ 3 ≤ ∫ ω, |X ω| ^ 3 ∂μ := by
-  set s := √(∫ ω, X ω ^ 2 ∂μ)
-  have hs : s ^ 2 = ∫ ω, X ω ^ 2 ∂μ := Real.sq_sqrt (integral_nonneg fun ω ↦ sq_nonneg _)
-  have h2 : Integrable (fun ω ↦ X ω ^ 2) μ := (hX.mono_exponent (by norm_num)).integrable_sq
-  have h3 : Integrable (fun ω ↦ |X ω| ^ 3) μ := by
-    simpa only [Real.norm_eq_abs] using hX.integrable_norm_pow' (p := 3)
-  -- Integrate the pointwise inequality `3 s x² ≤ 2 |x|³ + s³`.
-  have h : ∫ ω, 3 * s * X ω ^ 2 ∂μ ≤ ∫ ω, (2 * |X ω| ^ 3 + s ^ 3) ∂μ := by
-    refine integral_mono (h2.const_mul _) ((h3.const_mul _).add (integrable_const _)) fun ω ↦ ?_
-    have hx := abs_nonneg (X ω)
-    have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-    beta_reduce
-    rw [← sq_abs (X ω)]
-    nlinarith [mul_nonneg (add_nonneg (mul_nonneg zero_le_two hx) hs0) (sq_nonneg (|X ω| - s))]
-  rw [integral_const_mul, ← hs, integral_add (h3.const_mul _) (integrable_const _),
-    integral_const_mul, integral_const, probReal_univ, one_smul] at h
-  linarith
+  have h := pow_le_pow_left₀ lpNorm_nonneg
+    (lpNorm_le_lpNorm_of_exponent_le (p := 2) (by norm_num) hX) 3
+  have h3 := lpNorm_natCast_pow_eq_integral_norm_pow hX.aestronglyMeasurable (n := 3) (by decide)
+  norm_num only [Nat.cast_ofNat] at h3
+  simpa only [lpNorm_two_eq_sqrt_integral_norm_sq hX.aestronglyMeasurable, h3,
+    Real.norm_eq_abs, sq_abs] using h
 
 /-- Let `X` be a centred real random variable with a finite third moment on a probability space, and
 `X′` an independent copy of `X`, realized as `X` of the second coordinate on the product of the

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Moments.AbsThird
 
@@ -73,9 +74,9 @@ theorem MemLp.norm_charFun_le_exp_cube (hμ : MemLp id 3 μ) (h0 : ∫ x, x ∂�
   set a := t ^ 2 * ∫ x, x ^ 2 ∂μ
   set c := |t| ^ 3 * ∫ x, |x| ^ 3 ∂μ
   rcases le_or_gt a 2 with ha | ha
-  · have h1 : ‖(1 - (a : ℂ) / 2)‖ = 1 - a / 2 := by
-      rw [← ofReal_ofNat, ← ofReal_div, ← ofReal_one, ← ofReal_sub,
-        Complex.norm_of_nonneg (by linarith)]
+  · have h1 : ‖((1 - a / 2 : ℝ) : ℂ)‖ = 1 - a / 2 :=
+      Complex.norm_of_nonneg (by linarith)
+    push_cast at h1
     calc ‖charFun μ t‖ ≤ ‖(1 - (a : ℂ) / 2)‖ + ‖charFun μ t - (1 - (a : ℂ) / 2)‖ :=
           norm_le_norm_add_norm_sub' _ _
       _ ≤ -a / 2 + 3 / 8 * c + 1 := by linarith
@@ -101,19 +102,12 @@ theorem MemLp.norm_charFun_sub_exp_le_cube_mul_exp (hμ : MemLp id 3 μ) (h0 : �
   set a := t ^ 2 * ∫ x, x ^ 2 ∂μ
   set c := |t| ^ 3 * ∫ x, |x| ^ 3 ∂μ
   rcases le_or_gt a 2 with ha | ha
-  · have h1 : ‖(1 - (a : ℂ) / 2) - Real.exp (-a / 2)‖ ≤ a ^ 2 / 8 := by
-      have hexp : Real.exp (-a / 2) ≤ 1 - a / 2 + (a / 2) ^ 2 / 2 := by
-        -- `(1 + y + y² / 2) (1 - y + y² / 2) = 1 + y⁴ / 4 ≥ 1` and `1 + y + y² / 2 ≤ exp y`.
-        have h2 := Real.quadratic_le_exp_of_nonneg (div_nonneg ha0 zero_le_two)
-        rw [neg_div, Real.exp_neg, inv_le_iff_one_le_mul₀ (Real.exp_pos _)]
-        nlinarith [mul_le_mul_of_nonneg_left h2
-          (by nlinarith [sq_nonneg (a / 2 - 1)] : 0 ≤ 1 - a / 2 + (a / 2) ^ 2 / 2),
-          sq_nonneg ((a / 2) ^ 2)]
-      have hlow := Real.one_sub_le_exp_neg (a / 2)
-      rw [← neg_div] at hlow
-      rw [← ofReal_ofNat, ← ofReal_div, ← ofReal_one, ← ofReal_sub, ← ofReal_sub, norm_real,
-        Real.norm_eq_abs, abs_le]
-      constructor <;> nlinarith
+  · have h1 : ‖((1 - a / 2 - Real.exp (-a / 2) : ℝ) : ℂ)‖ ≤ a ^ 2 / 8 := by
+      rw [norm_real, Real.norm_eq_abs, abs_le]
+      constructor
+      · nlinarith [Real.exp_le_one_add_add_sq_div_two_of_nonpos (x := -a / 2) (by linarith)]
+      · nlinarith [Real.add_one_le_exp (-a / 2)]
+    push_cast [-Complex.ofReal_exp] at h1
     have h2 : a ^ 2 ≤ 3 / 2 * c := by
       refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
       nlinarith [mul_nonneg (pow_nonneg ha0 3) (sub_nonneg.2 ha), sq_nonneg c]

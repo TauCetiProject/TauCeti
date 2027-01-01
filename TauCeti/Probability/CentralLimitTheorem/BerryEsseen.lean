@@ -44,8 +44,8 @@ The constant `7` is not optimal. For random signs the bound `C ρ / (σ³ √n)`
   of a sum of independent centred variables.
 * `TauCeti.abs_measureReal_sum_div_sqrt_sub_cdf_gaussianReal_le`: the Berry–Esseen theorem for
   independent variables.
-* `TauCeti.abs_measureReal_sum_div_sqrt_card_sub_cdf_gaussianReal_le`: the Berry–Esseen theorem for
-  identically distributed variables.
+* `MeasureTheory.MemLp.abs_measureReal_sum_div_sqrt_card_sub_cdf_gaussianReal_le`: the
+  Berry–Esseen theorem for identically distributed variables.
 
 ## References
 
@@ -64,6 +64,34 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
+/-- Compare the characteristic and Gaussian products after scaling by common majorants. -/
+private theorem norm_prod_sub_exp_le {ι : Type*} [Fintype ι] {f : ι → ℂ} {a d : ι → ℝ}
+    (hf : ∀ i, ‖f i‖ ≤ Real.exp (-(a i) / 2 + 3 / 8 * d i))
+    (hfg : ∀ i, ‖f i - Real.exp (-(a i) / 2)‖ ≤ d i * Real.exp (-(a i) / 2 + 3 / 8 * d i)) :
+    ‖∏ i, f i - Real.exp (-(∑ i, a i) / 2)‖ ≤
+      (∑ i, d i) * Real.exp (-(∑ i, a i) / 2 + 3 / 8 * ∑ i, d i) := by
+  let M i := Real.exp (-(a i) / 2 + 3 / 8 * d i)
+  let g (i : ι) : ℂ := Real.exp (-(a i) / 2)
+  have hM (i) : 0 < M i := Real.exp_pos _
+  have hn (i) : ‖(M i : ℂ)‖ = M i := Complex.norm_of_nonneg (hM i).le
+  have hg (i) : ‖g i‖ ≤ M i := by
+    have hd : 0 ≤ d i := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hfg i)) (hM i)
+    unfold g
+    rw [Complex.norm_of_nonneg (Real.exp_nonneg _)]
+    exact Real.exp_le_exp.2 (le_add_of_nonneg_right (by positivity))
+  have key : ‖∏ i, f i - ∏ i, g i‖ ≤ (∑ i, d i) * ∏ i, M i := by
+    have h := (norm_prod_sub_prod_le_sum_norm_sub Finset.univ
+      (a := fun i ↦ f i / M i) (b := fun i ↦ g i / M i)
+      (fun i _ ↦ by rw [norm_div, hn, div_le_one (hM i)]; exact hf i)
+      (fun i _ ↦ by rw [norm_div, hn, div_le_one (hM i)]; exact hg i)).trans
+        (Finset.sum_le_sum fun i _ ↦ by
+          rw [← sub_div, norm_div, hn, div_le_iff₀ (hM i)]
+          exact hfg i)
+    simpa only [Finset.prod_div_distrib, ← sub_div, norm_div, norm_prod, hn,
+      div_le_iff₀ (Finset.prod_pos fun i _ ↦ hM i)] using h
+  simpa only [g, M, ← Complex.ofReal_prod, ← Real.exp_sum, Finset.sum_add_distrib,
+    ← Finset.mul_sum, ← Finset.sum_div, Finset.sum_neg_distrib] using key
+
 /-- **Gaussian approximation of the characteristic function of a sum.** Let the `X i` be independent
 centred random variables with finite third moments, `B` the sum of their second moments and `L` the
 sum of their third absolute moments. For every real `t` the characteristic function of `∑ i, X i`
@@ -79,47 +107,25 @@ theorem norm_charFun_sum_sub_exp_le {ι : Type*} [Fintype ι] {X : ι → Ω →
   have hm (i) : AEMeasurable (X i) P := (hX i).aestronglyMeasurable.aemeasurable
   have hprob (i) : IsProbabilityMeasure (P.map (X i)) :=
     (Measure.isProbabilityMeasure_map_iff (hm i)).2 ‹_›
-  have hmem (i) : MemLp id 3 (P.map (X i)) := 
+  have hmem (i) : MemLp id 3 (P.map (X i)) :=
     (memLp_map_measure_iff (by fun_prop) (hm i)).2 (hX i)
   have hmean (i) : ∫ x, x ∂P.map (X i) = 0 := by rw [integral_map (hm i) (by fun_prop), h0 i]
   have h2 (i) : ∫ x, x ^ 2 ∂P.map (X i) = ∫ ω, X i ω ^ 2 ∂P := integral_map (hm i) (by fun_prop)
   have h3 (i) : ∫ x, |x| ^ 3 ∂P.map (X i) = ∫ ω, |X i ω| ^ 3 ∂P :=
     integral_map (hm i) (by fun_prop)
-  let v (i) := ∫ ω, X i ω ^ 2 ∂P
-  let ρ (i) := ∫ ω, |X i ω| ^ 3 ∂P
-  let M (i) := Real.exp (-(t ^ 2 * v i) / 2 + 3 / 8 * (|t| ^ 3 * ρ i))
-  have hM (i) : 0 < M i := Real.exp_pos _
-  have hMn (i) : ‖(M i : ℂ)‖ = M i := Complex.norm_of_nonneg (hM i).le
-  have hρ (i) : 0 ≤ ρ i := by positivity
-  -- Compare the factors after dividing them by `M i`.
-  have hf (i) : ‖charFun (P.map (X i)) t / M i‖ ≤ 1 := by
-    rw [norm_div, hMn, div_le_one (hM i)]
+  rw [hind.charFun_map_fun_sum_eq_prod hm, Finset.prod_apply]
+  simp only [Finset.mul_sum _ _ (t ^ 2), Finset.mul_sum _ _ (|t| ^ 3)]
+  apply norm_prod_sub_exp_le
+  · intro i
     simpa only [h2, h3] using (hmem i).norm_charFun_le_exp_cube (hmean i) t
-  have hg (i) : ‖(Real.exp (-(t ^ 2 * v i) / 2) : ℂ) / M i‖ ≤ 1 := by
-    rw [norm_div, hMn, div_le_one (hM i), Complex.norm_of_nonneg (Real.exp_nonneg _)]
-    exact Real.exp_le_exp.2 (le_add_of_nonneg_right (by have := hρ i; positivity))
-  have hfg (i) : ‖charFun (P.map (X i)) t / M i - (Real.exp (-(t ^ 2 * v i) / 2) : ℂ) / M i‖ ≤
-      |t| ^ 3 * ρ i := by
-    rw [← sub_div, norm_div, hMn, div_le_iff₀ (hM i)]
+  · intro i
     simpa only [h2, h3] using (hmem i).norm_charFun_sub_exp_le_cube_mul_exp (hmean i) t
-  have hprod : ∏ i, M i =
-      Real.exp (-(t ^ 2 * ∑ i, v i) / 2 + 3 / 8 * (|t| ^ 3 * ∑ i, ρ i)) := by
-    rw [← Real.exp_sum]
-    simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_div, Finset.sum_neg_distrib]
-  have hexp : (Real.exp (-(t ^ 2 * ∑ i, v i) / 2) : ℂ) =
-      ∏ i, (Real.exp (-(t ^ 2 * v i) / 2) : ℂ) := by
-    rw [← Complex.ofReal_prod, ← Real.exp_sum]
-    simp only [← Finset.mul_sum, ← Finset.sum_div, Finset.sum_neg_distrib]
-  have key := (norm_prod_sub_prod_le_sum_norm_sub Finset.univ (fun i _ ↦ hf i)
-    fun i _ ↦ hg i).trans (Finset.sum_le_sum fun i _ ↦ hfg i)
-  rw [Finset.prod_div_distrib, Finset.prod_div_distrib, ← sub_div, norm_div,
-    norm_prod, Finset.prod_congr rfl fun i _ ↦ hMn i,
-    div_le_iff₀ (Finset.prod_pos fun i _ ↦ hM i), ← Finset.mul_sum, hprod, ← hexp] at key
-  rwa [hind.charFun_map_fun_sum_eq_prod hm, Finset.prod_apply]
 
 /-- The numerical estimate in the proof of the Berry–Esseen theorem. -/
-private theorem berryEsseen_constant_le {L : ℝ} (hL : 0 < L) :
+private theorem berryEsseen_constant_le {L : ℝ} (hL : 0 ≤ L) :
     π⁻¹ * (L * (4 * √π)) + 24 * (√(2 * π))⁻¹ / (π * (2 / (3 * L))) ≤ 7 * L := by
+  obtain rfl | hL := hL.eq_or_lt
+  · simp
   have hπ := Real.pi_gt_d2
   have hs : 1.77 ≤ √π := Real.le_sqrt_of_sq_le (by linarith)
   have hq : 2.5 ≤ √(2 * π) := Real.le_sqrt_of_sq_le (by linarith)
@@ -137,11 +143,19 @@ private theorem berryEsseen_constant_le {L : ℝ} (hL : 0 < L) :
 /-- The Fourier integral in the smoothing inequality: if `f` is within
 `|t|³ L exp (-t² / 2 + 3 |t|³ L / 8)` of `exp (-t² / 2)`, then `∫ ‖f(t) - exp (-t² / 2)‖ / |t|` over
 `|t| ≤ 2 / (3 L)` is at most `4 √π L`. -/
-private theorem integral_norm_sub_exp_div_le {f g : ℝ → ℂ} {L : ℝ} (hL : 0 < L)
-    (hfg : ∀ t, ‖f t - g t‖ ≤ |t| ^ 3 * L * Real.exp (-t ^ 2 / 2 + 3 / 8 * (|t| ^ 3 * L)))
-    (hint : IntervalIntegrable (fun t ↦ ‖f t - g t‖ / |t|) volume (-(2 / (3 * L)))
-      (2 / (3 * L))) :
+private theorem integral_norm_sub_exp_div_le {f g : ℝ → ℂ} {L : ℝ}
+    (hfg : ∀ t, ‖f t - g t‖ ≤ |t| ^ 3 * L * Real.exp (-t ^ 2 / 2 + 3 / 8 * (|t| ^ 3 * L))) :
     ∫ t in -(2 / (3 * L))..(2 / (3 * L)), ‖f t - g t‖ / |t| ≤ L * (4 * √π) := by
+  have hL : 0 ≤ L := by
+    have h := (norm_nonneg _).trans (hfg 1)
+    simpa using (nonneg_of_mul_nonneg_left h (Real.exp_pos _))
+  obtain rfl | hL := hL.eq_or_lt
+  · simp
+  by_cases hint : IntervalIntegrable (fun t ↦ ‖f t - g t‖ / |t|) volume
+      (-(2 / (3 * L))) (2 / (3 * L))
+  case neg =>
+    rw [intervalIntegral.integral_undef hint]
+    positivity
   have hT : 0 < 2 / (3 * L) := by positivity
   have hG : Integrable fun t : ℝ ↦ t ^ 2 * Real.exp (-(1 / 4) * t ^ 2) := by
     simpa using integrable_rpow_mul_exp_neg_mul_sq (b := 1 / 4) (by norm_num) (s := 2)
@@ -197,12 +211,13 @@ private theorem abs_cdf_map_sum_sub_cdf_gaussianReal_le {ι : Type*} [Fintype ι
     simpa [gaussianPDFReal] using Probability.gaussianPDFReal_le_self 0 1 y
   have hsmooth := Probability.abs_cdf_sub_integral_le_smoothing _ hid (gaussianPDFReal 0 1) hg1
     hgx _ (ae_of_all _ hgm) (2 / (3 * L)) (by positivity) x
-  have hint := integral_norm_sub_exp_div_le hL (fun t ↦ by
-    simpa [fourierStieltjes_gaussianPDFReal 0 one_ne_zero, neg_div] using hchar t)
-    (Probability.intervalIntegrable_norm_charFun_sub_fourierStieltjes_div hid hg1 hgx _ _)
+  have hint := integral_norm_sub_exp_div_le (L := L)
+    (f := charFun (P.map fun ω ↦ ∑ i, X i ω)) (g := fourierStieltjes (gaussianPDFReal 0 1))
+    (fun t ↦ by
+      simpa [fourierStieltjes_gaussianPDFReal 0 one_ne_zero, neg_div] using hchar t)
   rw [cdf_eq_real (gaussianReal 0 1),
     Probability.measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero]
-  refine hsmooth.trans (le_trans ?_ (berryEsseen_constant_le hL))
+  refine hsmooth.trans (le_trans ?_ (berryEsseen_constant_le hL.le))
   gcongr
 
 /-- **The Berry–Esseen theorem for independent variables.** Let the `X i` be finitely many
@@ -247,7 +262,8 @@ independent with the law of a random variable `Z` with a finite third moment and
 `σ² > 0`, and let `n > 0` be the number of indices. The distribution function of
 `(∑ i, (X i - E Z)) / (σ √n)` differs from the standard normal one by at most
 `7 E |Z - E Z|³ / (σ³ √n)` at every point. -/
-theorem abs_measureReal_sum_div_sqrt_card_sub_cdf_gaussianReal_le {ι : Type*} [Fintype ι]
+theorem _root_.MeasureTheory.MemLp.abs_measureReal_sum_div_sqrt_card_sub_cdf_gaussianReal_le
+    {ι : Type*} [Fintype ι]
     [Nonempty ι] {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'} {X : ι → Ω → ℝ}
     {Z : Ω' → ℝ} (hZ : MemLp Z 3 P') (hident : ∀ i, IdentDistrib (X i) Z P P')
     (hind : iIndepFun X P) (hσ : 0 < Var[Z; P']) (x : ℝ) :
