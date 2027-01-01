@@ -44,6 +44,11 @@ vertex atoms in the Watkins–Mader bound for vertex-transitive graphs.
 
 Rounding up to a finite set `D` containing `T`, that is sending `s` to the least point of `D` above
 `min s T`, is a monotone map (`TauCeti.exists_monotone_isLeast`).
+
+Under a total transitive relation `r`, which need not be antisymmetric, a function on a nonempty
+finite set has a value related to all its values on the set
+(`Finset.exists_mem_forall_rel_of_total`). For divisibility in a valuation ring this picks a member
+dividing all others.
 -/
 
 public section
@@ -134,6 +139,20 @@ theorem exists_lexMin {α β γ : Type*} [LinearOrder β] [LinearOrder γ]
   rcases Prod.Lex.toLex_le_toLex.mp (h b hb) with hlt | ⟨heq, hle⟩
   · exact ⟨hlt.le, fun hba ↦ absurd hba hlt.not_ge⟩
   · exact ⟨heq.le, fun _ ↦ hle⟩
+
+/-- Under a total transitive relation `r`, a function on a nonempty finite set has a value related
+to all its values on the set. The relation need not be antisymmetric, as for divisibility. -/
+theorem exists_mem_forall_rel_of_total {ι α : Type*} (r : α → α → Prop) [Std.Total r]
+    [IsTrans α r] {s : Finset ι} (hs : s.Nonempty) (f : ι → α) :
+    ∃ i ∈ s, ∀ j ∈ s, r (f i) (f j) := by
+  induction hs using Nonempty.cons_induction with
+  | singleton a => simpa using refl_of r (f a)
+  | cons a s _ _ ih =>
+    obtain ⟨i, hi, hfi⟩ := ih
+    simp only [exists_mem_cons, forall_mem_cons]
+    rcases total_of r (f a) (f i) with h | h
+    · exact .inl ⟨refl_of r (f a), fun j hj ↦ _root_.trans h (hfi j hj)⟩
+    · exact .inr ⟨i, hi, h, hfi⟩
 
 end Finset
 

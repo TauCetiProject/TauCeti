@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.Data.Finset.Max
 
 /-!
 # A finite family in a semigroup with total divisibility has a member dividing all others
@@ -43,34 +44,20 @@ namespace PreValuationRing
 
 variable {R : Type*} [Semigroup R] [PreValuationRing R] {ι : Type*}
 
-/-- Under a total transitive relation `r`, a finite nonempty family has a member related to every
-member of the family. -/
-private theorem exists_mem_forall_rel {α : Type*} {r : α → α → Prop} (total : ∀ a b, r a b ∨ r b a)
-    (trans : ∀ {a b c}, r a b → r b c → r a c) {s : Finset ι} (hs : s.Nonempty) (f : ι → α) :
-    ∃ i ∈ s, ∀ j ∈ s, r (f i) (f j) := by
-  -- Totality makes `r` reflexive.
-  have hrefl (x : α) : r x x := (total x x).elim id id
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton a => simpa using hrefl (f a)
-  | cons a s _ _ ih =>
-    obtain ⟨i, hi, hfi⟩ := ih
-    simp only [Finset.exists_mem_cons, Finset.forall_mem_cons]
-    rcases total (f a) (f i) with h | h
-    · exact .inl ⟨hrefl (f a), fun j hj ↦ trans h (hfi j hj)⟩
-    · exact .inr ⟨i, hi, h, hfi⟩
-
 /-- In a semigroup with total divisibility, a finite nonempty family has a member dividing every
 member of the family. -/
 theorem exists_mem_forall_dvd {s : Finset ι} (hs : s.Nonempty) (f : ι → R) :
     ∃ i ∈ s, ∀ j ∈ s, f i ∣ f j :=
-  exists_mem_forall_rel ValuationRing.dvd_total dvd_trans hs f
+  haveI : Std.Total (α := R) (· ∣ ·) := ⟨ValuationRing.dvd_total⟩
+  Finset.exists_mem_forall_rel_of_total (· ∣ ·) hs f
 
 /-- In a semigroup with total divisibility, a finite nonempty family has a member divisible by
 every member of the family. This is the dual of `TauCeti.PreValuationRing.exists_mem_forall_dvd`. -/
 theorem exists_mem_forall_dvd' {s : Finset ι} (hs : s.Nonempty) (f : ι → R) :
     ∃ i ∈ s, ∀ j ∈ s, f j ∣ f i :=
-  exists_mem_forall_rel (r := fun a b ↦ b ∣ a) (fun a b ↦ ValuationRing.dvd_total b a)
-    (fun h h' ↦ h'.trans h) hs f
+  haveI : Std.Total fun a b : R ↦ b ∣ a := ⟨fun a b ↦ ValuationRing.dvd_total b a⟩
+  haveI : IsTrans R fun a b ↦ b ∣ a := ⟨fun _ _ _ h h' ↦ h'.trans h⟩
+  Finset.exists_mem_forall_rel_of_total (fun a b : R ↦ b ∣ a) hs f
 
 /-- In a semigroup with total divisibility, a family indexed by a finite nonempty type has a
 member dividing every member of the family. -/
