@@ -121,10 +121,12 @@ theorem baseChange_baseChange (g : N →L[R] P) (f : M →L[R] N) (x : ShriekTen
 theorem baseChange_zero : baseChange S (0 : M →L[R] N) = 0 := by
   ext; simp
 
+@[simp]
 theorem baseChange_add [ContinuousAdd N] (f g : M →L[R] N) :
     baseChange S (f + g) = baseChange S f + baseChange S g := by
   ext; simp [Completion.coe_add]
 
+@[simp]
 theorem baseChange_smul [ContinuousConstSMul R N] (r : R) (f : M →L[R] N) :
     baseChange S (r • f) = r • baseChange S f := by
   ext; simp [Completion.coe_smul]
