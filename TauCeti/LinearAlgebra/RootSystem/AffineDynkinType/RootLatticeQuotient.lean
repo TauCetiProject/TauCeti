@@ -74,6 +74,18 @@ namespace AffineDynkinType
 
 variable (R : Type*) (t : AffineDynkinType)
 
+section Zero
+
+variable [Zero R] {R t}
+
+/-- A vector extended by zero along the Bourbaki relabelling vanishes at the affine node. -/
+@[simp]
+theorem extend_bourbakiNode_apply_affineNode (ht : t.Valid) (v : Fin t.finiteType.rank → R) :
+    Function.extend t.bourbakiNode v 0 t.affineNode = 0 :=
+  Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ bourbakiNode_ne_affineNode ht i hi
+
+end Zero
+
 section Ring
 
 variable [Ring R]
@@ -103,10 +115,12 @@ theorem rootLatticeQuotientMap_marks :
   funext i
   simp
 
-/-- A vector extended by zero along the Bourbaki relabelling vanishes at the affine node. -/
-theorem extend_bourbakiNode_apply_affineNode (ht : t.Valid) (v : Fin t.finiteType.rank → R) :
-    Function.extend t.bourbakiNode v 0 t.affineNode = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ bourbakiNode_ne_affineNode ht i hi
+/-- **The quotient map commutes with change of rings**: applying a ring homomorphism `f`
+coordinatewise before or after the quotient map gives the same vector. -/
+theorem rootLatticeQuotientMap_comp {S : Type*} [Ring S] (f : R →+* S) (x : Fin t.nodes → R) :
+    t.rootLatticeQuotientMap S (f ∘ x) = f ∘ t.rootLatticeQuotientMap R x := by
+  funext i
+  simp
 
 /-- **Extension by zero at the affine node is a section**: extending a vector by zero along the
 Bourbaki relabelling and taking the quotient gives the vector back. -/
@@ -125,7 +139,7 @@ theorem extend_rootLatticeQuotientMap (ht : t.Valid) (x : Fin t.nodes → R) :
   funext k
   by_cases hk : k = t.affineNode
   · subst hk
-    simp [extend_bourbakiNode_apply_affineNode ht]
+    simp [ht]
   · obtain ⟨i, rfl⟩ := exists_bourbakiNode_eq ht hk
     rw [(bourbakiNode_injective ht).extend_apply, rootLatticeQuotientMap_apply]
     simp

@@ -198,13 +198,8 @@ private theorem eq_A_one_of_not_isGraphical (hg : ¬ t.IsGraphical) : t = A 1 :=
 /-- **The marks are a null vector of the real Cartan matrix**: `Cδ = 0`. -/
 theorem realCartanMatrix_mulVec_cast_marks_eq_zero (ht : t.Valid) :
     t.realCartanMatrix *ᵥ (fun i ↦ (t.marks i : ℝ)) = 0 := by
-  funext i
-  simp only [_root_.Matrix.mulVec_apply, dotProduct, _root_.Matrix.row_apply,
-    realCartanMatrix_apply]
-  have h := congrFun (cartanMatrix_mulVec_marks_eq_zero ht) i
-  simp only [_root_.Matrix.mulVec_apply, dotProduct, _root_.Matrix.row_apply] at h
-  norm_cast
-  simpa only [Pi.zero_apply, Int.cast_zero] using congrArg (fun z : ℤ ↦ (z : ℝ)) h
+  rw [realCartanMatrix_eq_map]
+  exact cartanMatrix_map_mulVec_marks_eq_zero ht
 
 /-- **The symmetrized form of a valid affine simply-laced diagram is positive semidefinite.**
 Away from `A₁` this is the semidefiniteness of `2I - A` for a graph carrying a positive additive

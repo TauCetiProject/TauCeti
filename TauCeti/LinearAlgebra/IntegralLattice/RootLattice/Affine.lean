@@ -253,12 +253,9 @@ theorem mem_rootLattice_carrier_and_mem_radical_iff (ht : t.Valid) (x : Fin t.no
 /-- `TauCeti.AffineDynkinType.rootLatticeQuotientMap` sends lattice vectors to lattice vectors. -/
 private lemma rootLatticeQuotientMap_mem {v : Fin t.nodes → ℚ} (hv : ∀ k, ∃ z : ℤ, (z : ℚ) = v k)
     (i : Fin t.finiteType.rank) : ∃ z : ℤ, (z : ℚ) = t.rootLatticeQuotientMap ℚ v i := by
-  obtain ⟨z, hz⟩ := hv (t.bourbakiNode i)
-  obtain ⟨w, hw⟩ := hv t.affineNode
-  refine ⟨z - w * t.marks (t.bourbakiNode i), ?_⟩
-  rw [rootLatticeQuotientMap_apply, ← hz, ← hw]
-  push_cast
-  ring
+  choose z hz using hv
+  have hv : v = Int.castRingHom ℚ ∘ z := funext fun k ↦ (hz k).symm
+  exact ⟨t.rootLatticeQuotientMap ℤ z i, by rw [hv, rootLatticeQuotientMap_comp]; rfl⟩
 
 /-- Extension by zero sends lattice vectors to lattice vectors. -/
 private lemma extend_mem {x : Fin t.finiteType.rank → ℚ} (hx : ∀ i, ∃ z : ℤ, (z : ℚ) = x i)
@@ -331,8 +328,8 @@ private lemma radicalQuotientIsometryAux_mk (ht : t.Valid)
     (L : IntegralLattice (Fin t.nodes → ℚ)) (M : IntegralLattice (Fin t.finiteType.rank → ℚ))
     (hrad hL hM hform) (v : Fin t.nodes → ℚ) :
     radicalQuotientIsometryAux ht L M hrad hL hM hform (Submodule.Quotient.mk v) =
-      fun i ↦ v (t.bourbakiNode i) - v t.affineNode * t.marks (t.bourbakiNode i) :=
-  (quotientEquiv_mk ht L hrad v).trans (funext (rootLatticeQuotientMap_apply v))
+      t.rootLatticeQuotientMap ℚ v :=
+  quotientEquiv_mk ht L hrad v
 
 private lemma radicalQuotientIsometryAux_symm_apply (ht : t.Valid)
     (L : IntegralLattice (Fin t.nodes → ℚ)) (M : IntegralLattice (Fin t.finiteType.rank → ℚ))
@@ -340,8 +337,7 @@ private lemma radicalQuotientIsometryAux_symm_apply (ht : t.Valid)
     (radicalQuotientIsometryAux ht L M hrad hL hM hform).symm x =
       Submodule.Quotient.mk (Function.extend t.bourbakiNode x 0) := by
   apply EquivLike.injective (radicalQuotientIsometryAux ht L M hrad hL hM hform)
-  rw [Isometry.apply_symm_apply, radicalQuotientIsometryAux_mk,
-    ← funext (rootLatticeQuotientMap_apply _), rootLatticeQuotientMap_extend ht]
+  rw [Isometry.apply_symm_apply, radicalQuotientIsometryAux_mk, rootLatticeQuotientMap_extend ht]
 
 /-- The affine root lattice restricts to the finite root lattice on vectors extended by zero at
 the affine node. -/
@@ -352,8 +348,9 @@ private lemma rootLattice_form_extend (ht : t.Valid) (x y : Fin t.finiteType.ran
   simpa [dotProduct, mulVec] using extend_dotProduct_cartanMatrix_map_mulVec_extend ht x y
 
 /-- **The radical quotient of the affine root lattice is the finite root lattice** of the type it
-extends. The class of `v` goes to the vector `i ↦ v (b i) - v (a) δ (b i)` of
-`TauCeti.AffineDynkinType.radicalQuotientIsometry_mk`, where `a` is the affine node, `b` the
+extends. The class of `v` goes to its image `i ↦ v (b i) - v (a) δ (b i)` under
+`TauCeti.AffineDynkinType.rootLatticeQuotientMap`
+(`TauCeti.AffineDynkinType.radicalQuotientIsometry_mk`), where `a` is the affine node, `b` the
 Bourbaki relabelling and `δ` the marks; its inverse extends by zero at the affine node
 (`TauCeti.AffineDynkinType.radicalQuotientIsometry_symm_apply`). -/
 noncomputable def radicalQuotientIsometry (ht : t.Valid) :
@@ -365,8 +362,7 @@ noncomputable def radicalQuotientIsometry (ht : t.Valid) :
 remaining coordinates in the Bourbaki numbering. -/
 @[simp]
 theorem radicalQuotientIsometry_mk (ht : t.Valid) (v : Fin t.nodes → ℚ) :
-    radicalQuotientIsometry ht (Submodule.Quotient.mk v) =
-      fun i ↦ v (t.bourbakiNode i) - v t.affineNode * t.marks (t.bourbakiNode i) :=
+    radicalQuotientIsometry ht (Submodule.Quotient.mk v) = t.rootLatticeQuotientMap ℚ v :=
   radicalQuotientIsometryAux_mk ht _ _ _ _ _ _ v
 
 /-- The inverse radical-quotient isometry extends by zero at the affine node. -/
@@ -382,10 +378,7 @@ theorem radicalQuotientIsometry_mk_single_bourbakiNode (ht : t.Valid)
     (i : Fin t.finiteType.rank) :
     radicalQuotientIsometry ht (Submodule.Quotient.mk (Pi.single (t.bourbakiNode i) 1)) =
       Pi.single i 1 := by
-  rw [radicalQuotientIsometry_mk]
-  funext j
-  simp [Pi.single_apply, (bourbakiNode_injective ht).eq_iff,
-    (bourbakiNode_ne_affineNode ht i).symm]
+  rw [radicalQuotientIsometry_mk, rootLatticeQuotientMap_single_bourbakiNode ht]
 
 /-- The determinant of the radical quotient of the affine root lattice is the determinant of the
 Cartan matrix of the finite type it extends. -/
@@ -446,8 +439,7 @@ noncomputable def negRadicalQuotientIsometry (ht : t.Valid) :
 node and reads off the remaining coordinates in the Bourbaki numbering. -/
 @[simp]
 theorem negRadicalQuotientIsometry_mk (ht : t.Valid) (v : Fin t.nodes → ℚ) :
-    negRadicalQuotientIsometry ht (Submodule.Quotient.mk v) =
-      fun i ↦ v (t.bourbakiNode i) - v t.affineNode * t.marks (t.bourbakiNode i) :=
+    negRadicalQuotientIsometry ht (Submodule.Quotient.mk v) = t.rootLatticeQuotientMap ℚ v :=
   radicalQuotientIsometryAux_mk ht _ _ _ _ _ _ v
 
 /-- The inverse radical-quotient isometry of the negated lattice extends by zero at the affine
