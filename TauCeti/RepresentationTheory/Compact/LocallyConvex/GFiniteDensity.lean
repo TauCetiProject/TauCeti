@@ -47,6 +47,8 @@ the operators `π g` enters.
 
 ## Main statements
 
+* `ContRepresentation.exists_isGFinite_compactIntegral_mem`: every neighbourhood of `v` contains a
+  `G`-finite vector of the form `∫ g, a g • π g⁻¹ v` with `a ∈ C(G, 𝕜)`.
 * `ContRepresentation.dense_gFiniteSubmodule_of_locallyConvexSpace`: the `G`-finite vectors of a
   representation of a compact group with continuous orbits on a complete Hausdorff locally convex
   space are dense.
@@ -165,11 +167,12 @@ private theorem seminorm_smoothing_sub_le (p : Seminorm 𝕜 E) (hp : Continuous
     _ = δ := by rw [integral_mul_const, hu.integral_norm_eq_one, one_mul]
 
 include hπ in
-/-- Every vector is within `1` of a `G`-finite vector in a given continuous seminorm: smooth it
-against a representative function uniformly close to a mollifying kernel. -/
-private theorem exists_isGFinite_seminorm_sub_lt_one (p : Seminorm 𝕜 E) (hp : Continuous p)
-    (v : E) :
-    ∃ w, π.toRepresentation.IsGFinite w ∧ p (w - v) < 1 := by
+/-- Every vector `v` is within `1`, in a given continuous seminorm, of a `G`-finite vector obtained
+by smoothing it: take a representative function uniformly close to a mollifying kernel. -/
+private theorem exists_isGFinite_smoothing_seminorm_sub_lt_one (p : Seminorm 𝕜 E)
+    (hp : Continuous p) (v : E) :
+    ∃ a : C(G, 𝕜), π.toRepresentation.IsGFinite (smoothing π hπ v a) ∧
+      p (smoothing π hπ v a - v) < 1 := by
   -- A bound `M` for the seminorm along the orbit of `v`.
   obtain ⟨g₀, -, hg₀⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
     (hp.comp ((hπ v).comp continuous_inv)).continuousOn
@@ -182,7 +185,7 @@ private theorem exists_isGFinite_seminorm_sub_lt_one (p : Seminorm 𝕜 E) (hp :
   -- A representative function uniformly close to the kernel.
   obtain ⟨a, ha, hau⟩ := Metric.mem_closure_iff.1 (dense_representativeSubmodule 𝕜 G u)
     (1 / 2 / (M + 1)) (by positivity)
-  refine ⟨smoothing π hπ v a, isGFinite_smoothing π hπ v ha, ?_⟩
+  refine ⟨a, isGFinite_smoothing π hπ v ha, ?_⟩
   have hdiff : p (smoothing π hπ v a - smoothing π hπ v u) < 1 / 2 := by
     rw [← map_sub]
     calc p (smoothing π hπ v (a - u))
@@ -200,6 +203,28 @@ private theorem exists_isGFinite_seminorm_sub_lt_one (p : Seminorm 𝕜 E) (hp :
         add_lt_add_of_lt_of_le hdiff (seminorm_smoothing_sub_le π hπ p hp v hu fun _ hg ↦ hg.le)
     _ = 1 := by norm_num
 
+/-- **`G`-finite averages of a vector.** Let `π` be a representation of a compact group with
+continuous orbits on a complete Hausdorff locally convex space. Every neighbourhood of a vector `v`
+contains a `G`-finite vector of the form `∫ g, a g • π g⁻¹ v`, where `a` is a continuous function on
+`G` and the integral is against normalized Haar measure.
+
+This refines `ContRepresentation.dense_gFiniteSubmodule_of_locallyConvexSpace`: properties of `v`
+that pass to averages over its orbit hold for some `G`-finite vectors near `v`. -/
+theorem exists_isGFinite_compactIntegral_mem (v : E) {s : Set E} (hs : s ∈ 𝓝 v) :
+    ∃ a : C(G, 𝕜),
+      π.toRepresentation.IsGFinite ((⟨fun g ↦ a g • π g⁻¹ v,
+        a.continuous.smul ((hπ v).comp continuous_inv)⟩ : C(G, E)).compactIntegral (haarProb G)) ∧
+      (⟨fun g ↦ a g • π g⁻¹ v,
+        a.continuous.smul ((hπ v).comp continuous_inv)⟩ : C(G, E)).compactIntegral (haarProb G) ∈
+          s := by
+  have _ : LocallyConvexSpace 𝕜 E := locallyConvexSpace_RCLike_iff.2 ‹_›
+  have hT : (v + ·) ⁻¹' s ∈ 𝓝 (0 : E) := (continuous_const_add v).tendsto' 0 v (add_zero v) hs
+  obtain ⟨p, hp, hps⟩ := (PolynormableSpace.hasBasis_zero_ball 𝕜 E).mem_iff.1 hT
+  obtain ⟨a, ha, hav⟩ := exists_isGFinite_smoothing_seminorm_sub_lt_one π hπ p hp v
+  refine ⟨a, ha, ?_⟩
+  have h := hps (show smoothing π hπ v a - v ∈ p.ball 0 1 by rwa [Seminorm.mem_ball_zero])
+  rwa [Set.mem_preimage, add_sub_cancel] at h
+
 end Smoothing
 
 /-- **The `G`-finite vectors are dense**, for a representation `π` of a compact group with
@@ -213,13 +238,9 @@ theorem dense_gFiniteSubmodule_of_locallyConvexSpace [CompleteSpace E] [T2Space 
   let _ : MeasurableSpace G := borel G
   have _ : BorelSpace G := ⟨rfl⟩
   have _ : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have _ : LocallyConvexSpace 𝕜 E := locallyConvexSpace_RCLike_iff.2 ‹_›
   refine fun v ↦ mem_closure_iff_nhds.2 fun t ht ↦ ?_
-  have hT : (v + ·) ⁻¹' t ∈ 𝓝 (0 : E) := (continuous_const_add v).tendsto' 0 v (add_zero v) ht
-  obtain ⟨p, hp, hpt⟩ := (PolynormableSpace.hasBasis_zero_ball 𝕜 E).mem_iff.1 hT
-  obtain ⟨w, hw, hwv⟩ := exists_isGFinite_seminorm_sub_lt_one π hπ p hp v
-  refine ⟨w, ?_, (Representation.mem_gFiniteSubmodule _).2 hw⟩
-  simpa using hpt (show w - v ∈ p.ball 0 1 by rwa [Seminorm.mem_ball_zero])
+  obtain ⟨a, ha, hat⟩ := exists_isGFinite_compactIntegral_mem π hπ v ht
+  exact ⟨_, hat, (Representation.mem_gFiniteSubmodule _).2 ha⟩
 
 /-- Two continuous linear maps out of a representation of a compact group with continuous orbits
 on a complete Hausdorff locally convex space that agree on the `G`-finite vectors are equal, since

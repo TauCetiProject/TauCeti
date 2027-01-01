@@ -51,6 +51,9 @@ algebra `ℝ`, so that every element of `U(ℝ) = ℝ[X]` is central, but the ad
   `TauCeti.Lie.mem_center_iff_forall_map_Ad_eq`: the case `𝔤 = 𝔤₀`, for both models of the Lie
   algebra of `G`.
 * `TauCeti.Lie.mem_center_iff_forall_map_complexAd_eq`: the case `𝔤 = ℂ ⊗ 𝔤₀`.
+* `TauCeti.Lie.map_complexAd_eq_self_of_mem_connectedComponent_of_mem_center`,
+  `TauCeti.Lie.map_baseChange_Ad_eq_self_of_mem_connectedComponent_of_mem_center`: the identity
+  component of `G` fixes `Z(U(ℂ ⊗ 𝔤₀))`, for both models of the Lie algebra of `G`.
 -/
 
 public section
@@ -331,6 +334,25 @@ theorem map_complexAd_eq_self_of_mem_connectedComponent_of_mem_center {g : G}
     (φ := LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ)
     (A := (complexAd I G).toLieHom) (LieAlgebra.span_range_includeRight ℝ _ ℂ)
     toLieHom_complexAd_includeRight hg hu
+
+/-- **The identity component of `G` fixes the centre of `U(ℂ ⊗ 𝔤₀)`** under the complexified adjoint
+action, for the Lie algebra `𝔤₀` of left-invariant derivations. -/
+theorem map_baseChange_Ad_eq_self_of_mem_connectedComponent_of_mem_center {g : G}
+    (hg : g ∈ connectedComponent (1 : G))
+    {u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G)}
+    (hu : u ∈ Subalgebra.center ℂ
+      (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] LeftInvariantDerivation I G))) :
+    map ℂ ((Ad (I := I) g).baseChange ℂ).toLieHom u = u := by
+  let e := (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))).symm
+  refine map_eq_self_of_mem_connectedComponent_of_mem_center
+    (φ := (LieAlgebra.includeRight ℝ (LeftInvariantDerivation I G) ℂ).comp e.toLieHom)
+    (A := fun g ↦ ((Ad (I := I) g).baseChange ℂ).toLieHom) ?_ (fun g Y ↦ ?_) hg hu
+  · rw [LieHom.coe_comp]
+    exact (congrArg _ (e.surjective.range_comp _)).trans (LieAlgebra.span_range_includeRight ℝ _ ℂ)
+  · simp only [LieHom.comp_apply, LieEquiv.coe_toLieHom, LieAlgebra.includeRight_apply,
+      LieEquiv.baseChange_tmul]
+    exact congrArg _ ((Ad_apply g (e Y)).trans (by simp [e]))
 
 /-- **In a connected Lie group, `Z(U(ℂ ⊗ 𝔤₀))` is the algebra of invariants of the complexified
 adjoint action.** -/

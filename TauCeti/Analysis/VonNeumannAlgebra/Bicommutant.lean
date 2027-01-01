@@ -28,6 +28,10 @@ for a generated algebra it identifies the closure of the star algebra generated 
 original set (`VonNeumannAlgebra.image_ofCLM_adjoin_eq_closure`). Taking the star algebra
 first is essential for a set not closed under adjoints.
 
+An operator of a generated algebra is therefore a limit of elements of the star algebra at any two
+vectors simultaneously, so it preserves the closed subspaces of `H × H` that are stable under the
+diagonal action of the generators (`VonNeumannAlgebra.prodMk_apply_mem_of_mem_adjoin`).
+
 Since operator balls are weak operator compact, weak operator closedness makes every closed
 norm ball of a concrete von Neumann algebra weak operator compact.
 
@@ -390,6 +394,28 @@ theorem mem_adjoin_iff_forall_exists_norm_sub_apply_lt
     image_toPointwiseConvergenceCLM_adjoin_eq_closure,
     ContinuousLinearMap.toPointwiseConvergenceCLM_mem_closure_image_iff_norm]
   simp only [SetLike.mem_coe]
+
+/-- Let `W` be a closed subspace of `H × H`, for instance the closure of the graph of an unbounded
+operator, and let `s` be a set of operators closed under adjoints. If `W` is stable under the
+diagonal action of `s`, then it is stable under that of the von Neumann algebra generated
+by `s`. -/
+theorem prodMk_apply_mem_of_mem_adjoin {s : Set (H →L[ℂ] H)} (hs : ∀ t ∈ s, star t ∈ s)
+    {W : Submodule ℂ (H × H)} (hWc : IsClosed (W : Set (H × H)))
+    (hW : ∀ t ∈ s, ∀ p ∈ W, (t p.1, t p.2) ∈ W) {x : H →L[ℂ] H} (hx : x ∈ adjoin s)
+    {p : H × H} (hp : p ∈ W) : (x p.1, x p.2) ∈ W := by
+  open scoped Pointwise in
+  have key : ∀ t ∈ Algebra.adjoin ℂ (s ∪ star s), ∀ q ∈ W, (t q.1, t q.2) ∈ W := fun t ht ↦ by
+    induction ht using Algebra.adjoin_induction with
+    | mem t ht => exact hW t (ht.elim id fun h ↦ star_star t ▸ hs _ h)
+    | algebraMap c =>
+      exact fun q hq ↦ by
+        simpa [Algebra.algebraMap_eq_smul_one, Prod.smul_def] using W.smul_mem c hq
+    | add _ _ _ _ ha hb => exact fun q hq ↦ W.add_mem (ha q hq) (hb q hq)
+    | mul _ _ _ _ ha hb => exact fun q hq ↦ ha _ (hb q hq)
+  classical
+  refine hWc.closure_subset (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
+  obtain ⟨t, ht, h⟩ := mem_adjoin_iff_forall_exists_norm_sub_apply_lt.1 hx {p.1, p.2} hε
+  exact ⟨_, key t ht p hp, by simpa [Prod.dist_eq, dist_eq_norm] using h⟩
 
 /-- A concrete von Neumann algebra is strong-star closed. -/
 theorem isClosed_image_strongStar_ofCLM (M : VonNeumannAlgebra H) :
