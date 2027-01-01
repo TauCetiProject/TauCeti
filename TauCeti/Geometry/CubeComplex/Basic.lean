@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.ENat.Lattice
+public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Data.Setoid.Pair
 import TauCeti.Analysis.InnerProductSpace.Projection.Box
 
@@ -138,6 +139,16 @@ theorem exists_cubeVertex_eq_iff {x : unitCube k} :
     cases hv : v i <;> simp [hv]
   · rcases h i with hi | hi <;> simp [hi]
 
+/-- The square of the Euclidean distance of two vertices of a cube is the number of coordinates in
+which they differ. -/
+theorem dist_sq_cubeVertex (v w : Fin k → Bool) :
+    dist (cubeVertex v) (cubeVertex w) ^ 2 = hammingDist v w := by
+  have h (l : Fin k) : dist ((cubeVertex v).val l) ((cubeVertex w).val l) ^ 2 =
+      if v l ≠ w l then 1 else 0 := by
+    cases hv : v l <;> cases hw : w l <;> simp [hv, hw]
+  rw [Subtype.dist_eq, EuclideanSpace.dist_sq_eq, Finset.sum_congr rfl fun l _ ↦ h l,
+    Finset.sum_boole, hammingDist]
+
 /-- The relative interiors of the faces partition the cube: `x` lies in the relative interior of
 `cubeFace f` exactly when `f` is the carrier of `x`. -/
 @[simp]
@@ -156,6 +167,12 @@ theorem cubeVertex_mem_cubeFace {f : Fin k → Option Bool} {v : Fin k → Bool}
     cubeVertex v ∈ cubeFace f ↔ ∀ i b, f i = some b → v i = b := by
   refine forall₃_congr fun i b _ ↦ ?_
   cases h : v i <;> cases b <;> simp [h]
+
+/-- Replacing the fixed coordinates of a face in a vertex `v` of the cube gives a vertex of the
+face, the nearest one to `v`. -/
+theorem cubeVertex_getD_mem_cubeFace (f : Fin k → Option Bool) (v : Fin k → Bool) :
+    cubeVertex (fun i ↦ (f i).getD (v i)) ∈ cubeFace f :=
+  cubeVertex_mem_cubeFace.2 fun i b h ↦ by simp [h]
 
 @[simp]
 theorem cubeFace_none : cubeFace (fun _ : Fin k ↦ none) = univ := by
@@ -187,9 +204,9 @@ theorem cubeCarrier_cubeVertex (v : Fin k → Bool) :
 theorem subsingleton_cubeFace_iff {f : Fin k → Option Bool} :
     (cubeFace f).Subsingleton ↔ ∃ v : Fin k → Bool, f = fun i ↦ some (v i) := by
   refine ⟨fun h ↦ ⟨fun i ↦ (f i).getD false, funext fun i ↦ ?_⟩, ?_⟩
-  · have hmem (b : Bool) : cubeVertex (fun i ↦ (f i).getD b) ∈ cubeFace f :=
-      cubeVertex_mem_cubeFace.2 fun i c hc ↦ by simp [hc]
-    have hi := congrArg (fun x ↦ x.val i) (h (hmem false) (hmem true))
+  · have hi := congrArg (fun x ↦ x.val i)
+      (h (cubeVertex_getD_mem_cubeFace f fun _ ↦ false)
+        (cubeVertex_getD_mem_cubeFace f fun _ ↦ true))
     rcases hf : f i with - | b <;> simp_all
   · rintro ⟨v, rfl⟩
     simp
