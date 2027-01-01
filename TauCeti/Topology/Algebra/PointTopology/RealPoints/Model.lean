@@ -87,12 +87,10 @@ instance : LieGroup 𝓘(ℝ, m.compactModel) ∞ m.K := m.embeddedLieSubgroupDa
 abbrev complexLieAlgebra := ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, m.E) (points H)
 
 private def evalReal : H →ₐ[ℝ] C^∞⟮𝓘(ℝ, m.E), points H; ℝ⟯ where
-  toFun a := ⟨fun g ↦ g.ofConv a, m.smooth a⟩
-  map_zero' := ContMDiffMap.ext fun g ↦ map_zero g.ofConv
-  map_one' := ContMDiffMap.ext fun g ↦ map_one g.ofConv
-  map_add' a b := ContMDiffMap.ext fun g ↦ map_add g.ofConv a b
-  map_mul' a b := ContMDiffMap.ext fun g ↦ map_mul g.ofConv a b
-  commutes' a := ContMDiffMap.ext fun g ↦ g.ofConv.commutes a
+  toRingHom := ContMDiffMap.ringHomOfFamily (fun g : points H ↦ g.ofConv.toRingHom) m.smooth
+  commutes' a := ContMDiffMap.ext fun g ↦
+    (ContMDiffMap.ringHomOfFamily_apply (fun g : points H ↦ g.ofConv.toRingHom)
+      m.smooth (algebraMap ℝ H a) g).trans (g.ofConv.commutes a)
 
 /-- Restriction of complex regular functions to the real group. -/
 def eval : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ, ℂ), ℂ⟯ :=
@@ -101,8 +99,8 @@ def eval : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ
 @[simp]
 theorem eval_tmul (z : ℂ) (a : H) (g : points H) :
     m.eval (z ⊗ₜ[ℝ] a) g = z * (g.ofConv a : ℂ) := by
-  -- The underlying real function in evalReal is evaluation at the point.
-  have h : m.evalReal a g = g.ofConv a := rfl
+  have h : m.evalReal a g = g.ofConv a :=
+    ContMDiffMap.ringHomOfFamily_apply (fun g : points H ↦ g.ofConv.toRingHom) m.smooth a g
   simp [eval, h]
 
 /-- Values on real regular functions already determine the complex restriction map. -/

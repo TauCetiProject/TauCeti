@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Embedding
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.Smooth
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 
 /-!
 # Regular functions at an infinite place
@@ -54,23 +55,17 @@ theorem contMDiff_eval_of_complexMatrix (a : H) :
   exact σ.continuousAlgEquiv.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.contMDiff.comp h
 
 /-- Pull regular functions back to the parameter space in the chosen embedding. -/
-def smoothEval : H →+* C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ where
-  toFun a := ⟨fun x ↦ extensionEmbeddingOf w σ.val ((p x).ofConv a),
-    e.contMDiff_eval_of_complexMatrix σ p hp a⟩
-  map_one' := ContMDiffMap.ext fun x ↦ by simp
-  map_zero' := ContMDiffMap.ext fun x ↦ by simp
-  -- Unfold ContMDiffMap to match the subtype constructors in the pointwise operations.
-  map_add' a b := ContMDiffMap.ext fun x ↦ by
-    erw [ContMDiffMap.coe_add, Pi.add_apply]
-    exact map_add ((extensionEmbeddingOf w σ.val).comp (p x).ofConv.toRingHom) a b
-  map_mul' a b := ContMDiffMap.ext fun x ↦ by
-    erw [ContMDiffMap.coe_mul, Pi.mul_apply]
-    exact map_mul ((extensionEmbeddingOf w σ.val).comp (p x).ofConv.toRingHom) a b
+def smoothEval : H →+* C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  ContMDiffMap.ringHomOfFamily
+    (fun x ↦ (extensionEmbeddingOf w σ.val).comp (p x).ofConv.toRingHom)
+    (e.contMDiff_eval_of_complexMatrix σ p hp)
 
 @[simp]
 theorem smoothEval_apply (a : H) (x : M) :
     e.smoothEval σ p hp a x = extensionEmbeddingOf w σ.val ((p x).ofConv a) :=
-  (rfl)
+  ContMDiffMap.ringHomOfFamily_apply
+    (fun x ↦ (extensionEmbeddingOf w σ.val).comp (p x).ofConv.toRingHom)
+    (e.contMDiff_eval_of_complexMatrix σ p hp) a x
 
 @[simp↓]
 theorem smoothEval_algebraMap (a : K) (x : M) :
