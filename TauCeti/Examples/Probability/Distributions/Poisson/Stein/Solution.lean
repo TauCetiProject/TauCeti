@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Poisson.Stein.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
-import TauCeti.Analysis.SpecialFunctions.Exp.OneSubExpNegDiv
+import TauCeti.Analysis.SpecialFunctions.Exp.LogDivOneSubExpNeg
 import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -17,17 +17,19 @@ import TauCeti.Probability.Distributions.Poisson.Basic
 
 Let `f_A = TauCeti.Probability.poissonSteinSolution r A` be the solution of the Stein equation
 `r f(k + 1) - k f(k) = 1_A(k) - Po(r)(A)` of the Poisson law of rate `r`. This file computes it in
-small cases and compares the two bounds on it with its largest values.
+small cases, finds the largest `|f_A(k)|` for `r = 1, 2, 10`, and shows that the Stein factor
+`(1 - e^(-r)) / r` of the increment bound is smaller than `min(1, 1/r)`.
 
 * For `r = 1` and `A = {0}` the values at `0`, `1` and `2` are `0`, `1 - e⁻¹ ≈ 0.6321` and
   `1 - 2 e⁻¹ ≈ 0.2642`.
 * At rate `0` the function `f_A` vanishes and does not solve the Stein equation for `A = {1}`.
 * The largest `|f_A(k)|` over all `A` and `k` is `1 - e⁻¹ ≈ 0.6321` for `r = 1`,
   `3/4 (1 - 3 e⁻²) ≈ 0.4455` for `r = 2`, attained at `k = 2`, and approximately `0.1984` for
-  `r = 10`, attained at `k = 10`. The general bound
-  `TauCeti.Probability.abs_poissonSteinSolution_le`, which is `min(1, r^(-1/2))`, gives `1`,
-  `0.7071…` and `0.3162…`.
-* The Stein factor `(1 - e^(-r)) / r` is smaller than `min(1, 1/r)` for every `r > 0`.
+  `r = 10`, attained at `k = 10`. For orientation, the general bound `min(1, r^(-1/2))` of
+  `TauCeti.Probability.abs_poissonSteinSolution_le` is `1`, `0.7071…` and `0.3162…` at these rates.
+* The Stein factor `(1 - e^(-r)) / r` is smaller than `min(1, 1/r)` for every `r > 0`. It is the
+  largest increment `|f_A(k + 1) - f_A(k)|` by
+  `TauCeti.Probability.isGreatest_abs_poissonSteinSolution_succ_sub`.
 
 ## References
 
