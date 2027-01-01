@@ -126,6 +126,7 @@ theorem periods_quotientSignature (q : G →* H) (v : GenVector G σ) :
   rw [h, Signature.periods_ofList]
 
 /-- The quotient has one branch point for each branch entry with nontrivial image. -/
+@[simp]
 theorem r_quotientSignature (q : G →* H) (v : GenVector G σ) :
     (v.quotientSignature q).r = ((List.ofFn fun j ↦ orderOf (q (v.c j))).filter (· ≠ 1)).length :=
   by rw [← Signature.length_periods, periods_quotientSignature, List.length_mergeSort]
@@ -139,7 +140,7 @@ theorem r_quotientSignature_le (q : G →* H) (v : GenVector G σ) :
 /-- **The quotient is unramified exactly when every branch entry lies in the kernel.** -/
 theorem r_quotientSignature_eq_zero_iff (q : G →* H) (v : GenVector G σ) :
     (v.quotientSignature q).r = 0 ↔ ∀ j, q (v.c j) = 1 := by
-  simp [r_quotientSignature, List.filter_eq_nil_iff, List.mem_ofFn]
+  simp [List.filter_eq_nil_iff, List.mem_ofFn]
 
 /-- **Along an injective homomorphism the quotient signature is `σ` itself**: no branch entry is
 deleted and no order changes. -/
