@@ -21,12 +21,13 @@ inequality it bounds the expected trace exponential of a sum of independent rand
 matrices by the trace exponential of the sum of their matrix cumulant generating functions,
 which is the input of the matrix Bernstein and Chernoff inequalities.
 
-We follow Tropp's derivation from the joint convexity of the relative entropy
-`D(ρ ‖ σ) = Tr (ρ (log ρ - log σ))`.
+We follow Tropp's derivation from the joint convexity of the relative entropy.
+For positive semidefinite `ρ` and `σ`, `D(ρ ‖ σ) = Tr (ρ (log ρ - log σ))` when
+`ker σ ⊆ ker ρ`, and `D(ρ ‖ σ) = ⊤` otherwise.
 
 * **Joint convexity.** For positive semidefinite complex matrices, relative entropy is
   jointly convex by
-  `Matrix.relativeEntropy_smul_add_smul_le`, a consequence of its monotonicity under the
+  `Matrix.PosSemidef.relativeEntropy_smul_add_smul_le`, a consequence of its monotonicity under the
   partial trace.
 * **The variational formula.** For Hermitian `L` and positive semidefinite `Y`, Klein's inequality
   `Tr Y - Tr Z ≤ D(Y ‖ Z)` at `Z = exp L`, whose logarithm is `L`, reads
@@ -139,7 +140,7 @@ theorem IsHermitian.concaveOn_re_trace_exp_add_cfc_log {H : Matrix n n ℂ} (hH 
   -- `D(Zᵢ ‖ Aᵢ) = Tr (Zᵢ H)`.
   have hY : (a • Z₁ + b • Z₂).PosSemidef :=
     (hZ₁.posSemidef.smul ha).add (hZ₂.posSemidef.smul hb)
-  have hJ := relativeEntropy_smul_add_smul_le hZ₁.posSemidef hZ₂.posSemidef hA₁.posSemidef
+  have hJ := hZ₁.posSemidef.relativeEntropy_smul_add_smul_le hZ₂.posSemidef hA₁.posSemidef
     hA₂.posSemidef ha hb
   rw [hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA.ker_mulVecLin_le _),
     hZ₁.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA₁.ker_mulVecLin_le _),

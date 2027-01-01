@@ -388,9 +388,9 @@ theorem posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
   · rw [← congrFun (blockDiag'_blockDiagonal' M) k]
     -- The extracted block is the principal submatrix along Sigma.mk k.
     exact h.submatrix sigma_mk_injective
-  refine (posDef_iff_submatrix_of_forall_finset (fun s ↦ blockDiagonal'FinsetEmbedding s)
-    (fun s ↦ (blockDiagonal'FinsetEmbedding s).injective)
-    (fun s ↦ ⟨s, (range_blockDiagonal'FinsetEmbedding s).ge⟩)).2 fun s ↦ ?_
+  refine (posDef_iff_submatrix_of_forall_finset (fun s ↦ Finset.sigmaPreimageEmbedding s)
+    (fun s ↦ s.sigmaPreimageEmbedding.injective)
+    (fun s ↦ ⟨s, s.range_sigmaPreimageEmbedding.ge⟩)).2 fun s ↦ ?_
   rw [submatrix_blockDiagonal'_finset]
   exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
 

@@ -25,10 +25,10 @@ joint convexity.
 ## Main results
 
 * `Matrix.relativeEntropy_sum_le`: joint subadditivity, `D(∑ᵢ ρᵢ ‖ ∑ᵢ σᵢ) ≤ ∑ᵢ D(ρᵢ ‖ σᵢ)`.
-* `Matrix.relativeEntropy_smul_add_smul_le`:
+* `Matrix.PosSemidef.relativeEntropy_smul_add_smul_le`:
   `D(a ρ₁ + b ρ₂ ‖ a σ₁ + b σ₂) ≤ a D(ρ₁ ‖ σ₁) + b D(ρ₂ ‖ σ₂)` for `a, b ≥ 0`.
-* `Matrix.relativeEntropy_jointly_convex`: joint convexity, the case of the weights `1 - t`
-  and `t`.
+* `Matrix.PosSemidef.relativeEntropy_jointly_convex`: joint convexity with weights
+  `1 - t` and `t`.
 
 ## References
 
@@ -58,9 +58,9 @@ theorem relativeEntropy_sum_le {ι : Type*} [Fintype ι] {ρ σ : ι → Matrix 
 /-- For positive semidefinite complex matrices `ρ₁`, `ρ₂`, `σ₁`, `σ₂` and `a, b ≥ 0`,
 `D(a • ρ₁ + b • ρ₂ ‖ a • σ₁ + b • σ₂) ≤ a D(ρ₁ ‖ σ₁) + b D(ρ₂ ‖ σ₂)`, with `0 · ⊤ = 0`. The weights
 need not sum to `1`. -/
-theorem relativeEntropy_smul_add_smul_le {ρ₁ ρ₂ σ₁ σ₂ : Matrix n n ℂ} (hρ₁ : ρ₁.PosSemidef)
-    (hρ₂ : ρ₂.PosSemidef) (hσ₁ : σ₁.PosSemidef) (hσ₂ : σ₂.PosSemidef) {a b : ℝ} (ha : 0 ≤ a)
-    (hb : 0 ≤ b) :
+theorem PosSemidef.relativeEntropy_smul_add_smul_le {ρ₁ ρ₂ σ₁ σ₂ : Matrix n n ℂ}
+    (hρ₁ : ρ₁.PosSemidef) (hρ₂ : ρ₂.PosSemidef) (hσ₁ : σ₁.PosSemidef) (hσ₂ : σ₂.PosSemidef)
+    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     relativeEntropy (a • ρ₁ + b • ρ₂) (a • σ₁ + b • σ₂) ≤
       a * relativeEntropy ρ₁ σ₁ + b * relativeEntropy ρ₂ σ₂ := by
   simpa [Fin.sum_univ_two, hρ₁.1.relativeEntropy_smul_smul hσ₁.1 ha,
@@ -71,11 +71,11 @@ theorem relativeEntropy_smul_add_smul_le {ρ₁ ρ₂ σ₁ σ₂ : Matrix n n �
 
 /-- **Joint convexity of the relative entropy** on pairs of positive semidefinite complex matrices,
 in `EReal`, with `0 · ⊤ = 0`. -/
-theorem relativeEntropy_jointly_convex {ρ₀ ρ₁ σ₀ σ₁ : Matrix n n ℂ} (hρ₀ : ρ₀.PosSemidef)
+theorem PosSemidef.relativeEntropy_jointly_convex {ρ₀ ρ₁ σ₀ σ₁ : Matrix n n ℂ} (hρ₀ : ρ₀.PosSemidef)
     (hρ₁ : ρ₁.PosSemidef) (hσ₀ : σ₀.PosSemidef) (hσ₁ : σ₁.PosSemidef) {t : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     relativeEntropy ((1 - t) • ρ₀ + t • ρ₁) ((1 - t) • σ₀ + t • σ₁) ≤
       ((1 - t : ℝ) : EReal) * relativeEntropy ρ₀ σ₀ + (t : EReal) * relativeEntropy ρ₁ σ₁ :=
-  relativeEntropy_smul_add_smul_le hρ₀ hρ₁ hσ₀ hσ₁ (sub_nonneg.2 ht.2) ht.1
+  hρ₀.relativeEntropy_smul_add_smul_le hρ₁ hσ₀ hσ₁ (sub_nonneg.2 ht.2) ht.1
 
 end Matrix

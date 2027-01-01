@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import TauCeti.Data.Finset.Preimage
 import TauCeti.Data.Fin.Parity
 
 /-!
@@ -381,39 +382,18 @@ public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → T
   · simp
   · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
 
-/-- Embed the indices of a finite principal submatrix into the full index type, grouping
-them by the blocks they meet. -/
-public def blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*} [DecidableEq o]
-    (s : Finset (Σ k, m k)) :
-    (Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn) ↪ Σ k, m k :=
-  Function.Embedding.sigmaMap (Function.Embedding.subtype _) fun _ ↦ Function.Embedding.subtype _
-
-/-- The embedding forgets the membership proofs for the block and its index. -/
-@[simp]
-public theorem blockDiagonal'FinsetEmbedding_apply {o : Type*} {m : o → Type*}
-    [DecidableEq o] (s : Finset (Σ k, m k))
-    (x : Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn) :
-    blockDiagonal'FinsetEmbedding s x = ⟨x.1.val, x.2.val⟩ := (rfl)
-
-/-- Grouping the indices by block preserves exactly the indices of the finite submatrix. -/
-@[simp]
-public theorem range_blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*}
-    [DecidableEq o] (s : Finset (Σ k, m k)) :
-    Set.range (blockDiagonal'FinsetEmbedding s) = (s : Set (Σ k, m k)) := by
-  refine Set.Subset.antisymm (Set.range_subset_iff.mpr fun x ↦ ?_) fun x hx ↦ ?_
-  · rw [blockDiagonal'FinsetEmbedding_apply]
-    exact Finset.mem_preimage.mp x.2.property
-  · exact ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, Finset.mem_preimage.mpr hx⟩, rfl⟩
-
 /-- Restricting to a finite set of indices grouped by block restricts each block separately. -/
 public theorem submatrix_blockDiagonal'_finset {o α : Type*} {m : o → Type*}
     [DecidableEq o] [Zero α] (M : ∀ k, Matrix (m k) (m k) α) (s : Finset (Σ k, m k)) :
-    (blockDiagonal' M).submatrix (blockDiagonal'FinsetEmbedding s)
-      (blockDiagonal'FinsetEmbedding s) =
+    (blockDiagonal' M).submatrix s.sigmaPreimageEmbedding s.sigmaPreimageEmbedding =
       blockDiagonal' fun k : s.image Sigma.fst ↦ (M k.val).submatrix
         (Subtype.val : s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn → m k.val)
         Subtype.val := by
-  -- The sigma embedding acts by Sigma.map of the two subtype projections.
+  have he : ⇑s.sigmaPreimageEmbedding =
+      Sigma.map Subtype.val (fun _ ↦ Subtype.val) := by
+    funext x
+    exact s.sigmaPreimageEmbedding_apply x
+  rw [he]
   exact submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective (fun _ ↦ Subtype.val)
     (fun _ ↦ Subtype.val)
 
