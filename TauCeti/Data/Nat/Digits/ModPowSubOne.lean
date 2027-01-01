@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Nat.ModEq
-public import Mathlib.Data.ZMod.Defs
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.ZMod.Basic
 
 /-!
 # Words of base-`b` digits modulo `b ^ n - 1`
@@ -24,33 +22,12 @@ records how far a word is determined by its value modulo `b ^ n - 1`:
   `v` by `b ^ n - 1 - v`;
 * `finFunctionFinEquiv_eq_or_of_modEq`: two words with values congruent modulo `b ^ n - 1` are
   equal, unless one of them is the zero word and the other has every digit equal to `b - 1`.
-
-It also provides the instance `NeZero (b ^ n - 1)` for `1 < b` and `n ≠ 0`, so that
-`ZMod (b ^ n - 1)` is finite, and the factorisation `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1`
-relating the moduli of niveaux `n` and `2 n`.
 -/
 
 public section
 
-/-- For a base `b > 1` and a positive length `n`, the modulus `b ^ n - 1` is not zero. -/
-instance Nat.neZero_pow_sub_one {b n : ℕ} [Fact (1 < b)] [NeZero n] : NeZero (b ^ n - 1) :=
-  ⟨by have := Nat.one_lt_pow (NeZero.ne n) (Fact.out : 1 < b); omega⟩
-
-/-- A base `b` with `b ^ n - 1 ≠ 0` is positive. -/
-theorem Nat.pos_of_neZero_pow_sub_one {b n : ℕ} [NeZero (b ^ n - 1)] : 0 < b := by
-  rcases Nat.eq_zero_or_pos b with rfl | hb
-  · have := NeZero.ne (0 ^ n - 1)
-    rcases n with _ | n <;> simp at this
-  · exact hb
-
-/-- `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1`: multiplication by `b ^ n + 1` maps `ZMod (b ^ n - 1)`
-into `ZMod (b ^ (2 n) - 1)` (`ZMod.mulCastHom`). -/
-theorem Nat.pow_sub_one_mul_pow_add_one (b n : ℕ) :
-    (b ^ n - 1) * (b ^ n + 1) = b ^ (2 * n) - 1 := by
-  rw [mul_comm, ← mul_self_tsub_one, ← pow_add, two_mul]
-
-/-- Reversing every digit of a packed word reverses the word: the digits `b - 1 - d k` pack to
-`b ^ n - 1 - ∑_k d k * b ^ k`. -/
+/-- Replacing every digit `d k` of a word by `b - 1 - d k` replaces its packed value `v` by
+`b ^ n - 1 - v`. -/
 theorem finFunctionFinEquiv_rev_comp {b n : ℕ} (d : Fin n → Fin b) :
     finFunctionFinEquiv (Fin.rev ∘ d) = (finFunctionFinEquiv d).rev := by
   rcases Nat.eq_zero_or_pos b with rfl | hb

@@ -15,9 +15,9 @@ Concrete weight sets `TauCeti.reducibleBDJWeights` and `TauCeti.irreducibleBDJWe
 `det ^ T ⊗ Sym ^ s`.
 
 * At `p = 29`, `ρ|I ≅ ω ^ 13 ⊕ 1` has the two weights `Sym ^ 12` and `det ^ 13 ⊗ Sym ^ 14`.
-* At `p = 5`, `ρ|I ≅ ω ^ 3 ⊕ 1` is on the boundary `s = p - 3` excluded by genericity and has three
-  weights `Sym ^ 2`, `det ^ 3` and `det ^ 3 ⊗ Sym ^ 4`: the set `J = ∅` contributes two weights, of
-  exponents `s = 0` and `s = p - 1`.
+* At `p = 5`, `ρ|I ≅ ω ^ 3 ⊕ 1` is on the boundary `r = p - 3` (`e = r + 1 = 3`) excluded by
+  genericity and has three weights `Sym ^ 2`, `det ^ 3` and `det ^ 3 ⊗ Sym ^ 4`: the set `J = ∅`
+  contributes two weights, of exponents `s = 0` and `s = p - 1`.
 * At `p = 5`, the irreducible `ρ|I ≅ ω₂ ^ 2 ⊕ ω₂ ^ 10` has the weights `Sym ^ 1` and
   `det ⊗ Sym ^ 3`, as `ω₂ ^ (s + 1) ⊕ ω₂ ^ (p (s + 1))` has the weights `Sym ^ s` and
   `det ^ s ⊗ Sym ^ (p - 1 - s)`.
