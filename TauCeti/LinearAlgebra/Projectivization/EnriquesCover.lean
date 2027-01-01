@@ -57,6 +57,11 @@ lie on `Y`; the Jacobian at `e₀` has rank one, so its surjectivity uses the eq
 
 * `TauCeti.mk_mem_enriquesZeroSet_iff`: a nonzero vector spans a line of `Y` exactly when it is a
   common zero of the three quadrics.
+* `TauCeti.enriquesQuadric_ne_zero`: each quadric is a nonzero polynomial.
+* `TauCeti.lt_card_filter_ne_zero_of_forall_eval_enriquesQuadric_castLE_eq_zero` and
+  `TauCeti.mulVec_surjective_jacobiMatrixAt_enriquesQuadric_castLE`: the support and rank
+  statements for the first `k` quadrics, `k ≤ 3`, which the three-equation results below and the
+  prefix sections of `ComplexIntersection.SimplyConnected` both specialize.
 * `TauCeti.eq_zero_of_forall_eval_enriquesQuadric_eq_zero_of_card_le_three`: a common zero
   supported on at most three coordinates is zero.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_enriquesQuadric` and
@@ -101,6 +106,14 @@ theorem isHomogeneous_enriquesQuadric (j : Fin 3) : (enriquesQuadric j).IsHomoge
   IsHomogeneous.sum _ _ _ fun i _ ↦ by
     rw [smul_eq_C_mul]
     exact ((isHomogeneous_X ℂ i).pow 2).C_mul _
+
+/-- Each quadric is a nonzero polynomial, as it takes the value one at the first coordinate
+vector. -/
+theorem enriquesQuadric_ne_zero (j : Fin 3) : enriquesQuadric j ≠ 0 := by
+  intro h
+  have hv := eval_enriquesQuadric (Pi.single (0 : Fin 6) (1 : ℂ)) j
+  rw [h, map_zero] at hv
+  simp [Pi.single_apply] at hv
 
 /-- Rescaling a vector by `c` rescales the value of each quadric by `c²`. -/
 theorem eval_smul_enriquesQuadric (c : ℂ) (v : Fin 6 → ℂ) (j : Fin 3) :
@@ -148,56 +161,91 @@ theorem mem_enriquesZeroSet_iff_eval_rep (L : ℙ ℂ (Fin 6 → ℂ)) :
 private theorem enriquesNode_injective : Function.Injective fun i : Fin 6 ↦ (i.val + 1 : ℂ) :=
   (add_left_injective 1).comp (Nat.cast_injective.comp Fin.val_injective)
 
-/-- **Common zeros with small support vanish.** A common zero of the three quadrics whose nonzero
-coordinates lie in a set `s` of at most three indices is zero: the squares of its coordinates
-solve the Vandermonde system `∑_{i ∈ s} (i + 1) ^ j vᵢ² = 0`, `j < #s`, with distinct nodes. -/
-theorem eq_zero_of_forall_eval_enriquesQuadric_eq_zero_of_card_le_three {v : Fin 6 → ℂ}
-    (hv : ∀ j, eval v (enriquesQuadric j) = 0) {s : Finset (Fin 6)} (hs : #s ≤ 3)
-    (hvs : ∀ i ∉ s, v i = 0) : v = 0 := by
-  by_contra hne
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hne
-  obtain ⟨k, hk, hne'⟩ := exists_lt_card_sum_mul_pow_ne_zero (w := fun i ↦ v i ^ 2)
-    enriquesNode_injective.injOn
-    ⟨i₀, by_contra fun h ↦ hi₀ (hvs i₀ h), pow_ne_zero 2 hi₀⟩
-  apply hne'
-  have h := hv ⟨k, by omega⟩
+/-- **A nonzero common zero of the first `k` quadrics has more than `k` nonzero coordinates.**
+The squares of its coordinates on its support `s` satisfy `∑_{i ∈ s} (i + 1) ^ j vᵢ² = 0` for
+every `j < k`, a Vandermonde system with distinct nodes; if `#s ≤ k` that forces `v = 0`.
+
+Every support and rank statement below is a specialization of this one; in particular the
+three-equation case `k = 3` is the hypothesis under which `Y` is smooth. -/
+theorem lt_card_filter_ne_zero_of_forall_eval_enriquesQuadric_castLE_eq_zero {k : ℕ} (hk : k ≤ 3)
+    {v : Fin 6 → ℂ} (hv0 : v ≠ 0)
+    (hv : ∀ j : Fin k, eval v (enriquesQuadric (j.castLE hk)) = 0) : k < #{i | v i ≠ 0} := by
+  classical
+  by_contra! hs
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv0
+  obtain ⟨j, hj, hne⟩ := exists_lt_card_sum_mul_pow_ne_zero (s := {i | v i ≠ 0})
+    (w := fun i ↦ v i ^ 2) enriquesNode_injective.injOn
+    ⟨i₀, by simpa using hi₀, pow_ne_zero 2 hi₀⟩
+  apply hne
+  have h := hv ⟨j, hj.trans_le hs⟩
   rw [eval_enriquesQuadric] at h
-  rw [← h, ← sum_subset (subset_univ s) fun i _ hi ↦ by simp [hvs i hi]]
-  exact sum_congr rfl fun i _ ↦ mul_comm _ _
+  calc
+    ∑ i ∈ ({i | v i ≠ 0} : Finset (Fin 6)), v i ^ 2 * (i.val + 1 : ℂ) ^ j
+        = ∑ i ∈ ({i | v i ≠ 0} : Finset (Fin 6)), (i.val + 1 : ℂ) ^ j * v i ^ 2 :=
+      sum_congr rfl fun i _ ↦ mul_comm _ _
+    _ = ∑ i, (i.val + 1 : ℂ) ^ j * v i ^ 2 :=
+      sum_subset (subset_univ _) fun i _ hi ↦ by
+        simp only [mem_filter, mem_univ, true_and, not_not] at hi
+        simp [hi]
+    _ = 0 := h
 
 /-- A nonzero common zero of the three quadrics has at least four nonzero coordinates. -/
 theorem four_le_card_filter_ne_zero_of_forall_eval_enriquesQuadric_eq_zero {v : Fin 6 → ℂ}
-    (hv0 : v ≠ 0) (hv : ∀ j, eval v (enriquesQuadric j) = 0) : 4 ≤ #{i | v i ≠ 0} := by
-  by_contra! h
-  exact hv0 (eq_zero_of_forall_eval_enriquesQuadric_eq_zero_of_card_le_three hv (s := {i | v i ≠ 0})
-    (by omega) fun i hi ↦ by simpa using hi)
+    (hv0 : v ≠ 0) (hv : ∀ j, eval v (enriquesQuadric j) = 0) : 4 ≤ #{i | v i ≠ 0} :=
+  lt_card_filter_ne_zero_of_forall_eval_enriquesQuadric_castLE_eq_zero le_rfl hv0 fun j ↦
+    hv (j.castLE le_rfl)
+
+/-- **Common zeros with small support vanish.** A common zero of the three quadrics whose nonzero
+coordinates lie in a set `s` of at most three indices is zero. -/
+theorem eq_zero_of_forall_eval_enriquesQuadric_eq_zero_of_card_le_three {v : Fin 6 → ℂ}
+    (hv : ∀ j, eval v (enriquesQuadric j) = 0) {s : Finset (Fin 6)} (hs : #s ≤ 3)
+    (hvs : ∀ i ∉ s, v i = 0) : v = 0 := by
+  classical
+  by_contra hne
+  have h4 := four_le_card_filter_ne_zero_of_forall_eval_enriquesQuadric_eq_zero hne hv
+  have hsub : ({i | v i ≠ 0} : Finset (Fin 6)) ⊆ s := by
+    intro i hi
+    simp only [mem_filter, mem_univ, true_and] at hi
+    by_contra h
+    exact hi (hvs i h)
+  have := card_le_card hsub
+  omega
 
 /-! ### Regularity -/
+
+/-- **The cone Jacobian of the first `k` quadrics is onto.** At every nonzero common zero `v` of
+`q₀, …, q_{k-1}`, the `k` rows `(2 (i + 1) ^ j vᵢ)ᵢ` are independent: the previous theorem gives
+`k` coordinates where `v` does not vanish, and their distinct nodes make a relation
+`∑ⱼ cⱼ (2 (i + 1) ^ j vᵢ) = 0` say that `∑ⱼ cⱼ Xʲ` vanishes at `k` distinct points. -/
+theorem mulVec_surjective_jacobiMatrixAt_enriquesQuadric_castLE {k : ℕ} (hk : k ≤ 3)
+    {v : Fin 6 → ℂ} (hv0 : v ≠ 0)
+    (hv : ∀ j : Fin k, eval v (enriquesQuadric (j.castLE hk)) = 0) :
+    (jacobiMatrixAt (fun j : Fin k ↦ enriquesQuadric (j.castLE hk)) v).mulVec.Surjective := by
+  classical
+  -- `k` coordinates where `v` does not vanish.
+  obtain ⟨t, ht, htc⟩ := exists_subset_card_eq
+    (lt_card_filter_ne_zero_of_forall_eval_enriquesQuadric_castLE_eq_zero hk hv0 hv).le
+  let e : Fin k ≃ t := (t.equivFinOfCardEq htc).symm
+  have hve (j : Fin k) : v (e j) ≠ 0 := by simpa using ht (e j).property
+  refine LinearIndependent.mulVec_surjective (Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_)
+  refine congrFun (Matrix.eq_zero_of_forall_index_sum_mul_pow_eq_zero
+    (f := fun j ↦ ((e j : Fin 6).val + 1 : ℂ))
+    (enriquesNode_injective.comp (Subtype.val_injective.comp e.injective)) fun j ↦ ?_)
+  have h := congrFun hc (e j)
+  simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, jacobiMatrixAt_apply,
+    eval_pderiv_enriquesQuadric, Fin.val_castLE, smul_eq_mul, Pi.zero_apply] at h
+  have h' : (2 * v (e j)) * ∑ i, c i * ((e j : Fin 6).val + 1 : ℂ) ^ (i : ℕ) = 0 := by
+    rw [← h, mul_sum]
+    exact sum_congr rfl fun i _ ↦ by ring
+  exact (mul_eq_zero.mp h').resolve_left (mul_ne_zero two_ne_zero (hve j))
 
 /-- **The Enriques K3 cover is smooth: the cone Jacobian is onto.** At every nonzero common zero
 `v` of the three quadrics, the Jacobian matrix `(2 (i + 1) ^ j vᵢ)` has rank three. -/
 theorem mulVec_surjective_jacobiMatrixAt_enriquesQuadric {v : Fin 6 → ℂ} (hv0 : v ≠ 0)
     (hv : ∀ j, eval v (enriquesQuadric j) = 0) :
-    (jacobiMatrixAt enriquesQuadric v).mulVec.Surjective := by
-  -- Three coordinates where `v` does not vanish.
-  obtain ⟨t, ht, htc⟩ := exists_subset_card_eq
-    ((Nat.le_succ 3).trans (four_le_card_filter_ne_zero_of_forall_eval_enriquesQuadric_eq_zero
-      hv0 hv))
-  let e : Fin 3 ≃ t := (t.equivFinOfCardEq htc).symm
-  have hve (k : Fin 3) : v (e k) ≠ 0 := by simpa using ht (e k).property
-  -- The rows are independent: a relation `∑ⱼ cⱼ (2 (i + 1) ^ j vᵢ) = 0` makes the polynomial
-  -- `∑ⱼ cⱼ Xʲ` vanish at the three distinct nodes `e k + 1`.
-  refine LinearIndependent.mulVec_surjective (Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_)
-  refine congrFun (Matrix.eq_zero_of_forall_index_sum_mul_pow_eq_zero
-    (f := fun k ↦ ((e k : Fin 6).val + 1 : ℂ))
-    (enriquesNode_injective.comp (Subtype.val_injective.comp e.injective)) fun k ↦ ?_)
-  have h := congrFun hc (e k)
-  simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, jacobiMatrixAt_apply,
-    eval_pderiv_enriquesQuadric, smul_eq_mul, Pi.zero_apply] at h
-  have h' : (2 * v (e k)) * ∑ j, c j * ((e k : Fin 6).val + 1 : ℂ) ^ (j : ℕ) = 0 := by
-    rw [← h, mul_sum]
-    exact sum_congr rfl fun j _ ↦ by ring
-  exact (mul_eq_zero.mp h').resolve_left (mul_ne_zero two_ne_zero (hve k))
+    (jacobiMatrixAt enriquesQuadric v).mulVec.Surjective :=
+  mulVec_surjective_jacobiMatrixAt_enriquesQuadric_castLE le_rfl hv0 fun j ↦
+    hv (j.castLE le_rfl)
 
 /-- **Regularity in derivative form.** At every nonzero common zero `v` of the three quadrics, the
 derivative of the map `w ↦ (q₀(w), q₁(w), q₂(w))` from `ℂ⁶` to `ℂ³` is surjective. The equations
