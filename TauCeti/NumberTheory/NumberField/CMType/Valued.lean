@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.TotallySplit
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # CM types with values in a field
@@ -21,9 +22,11 @@ of `φ` and its conjugate `φ ∘ conj` (`AlgHom.conjEmbedding`) for every `φ`.
 the CM types `TauCeti.CMType F` (`TauCeti.isValuedCMType_complex_iff`). For `Ω = ℚ_[q]` they index
 the factors of a unitary group over `ℚ_[q]` at a prime `q` which splits completely in `F`.
 
-If `F` contains an imaginary quadratic field `E`, then an embedding `τ : E → Ω` defines such a
-type, the set of the embeddings of `F` extending `τ`. For `Ω = ℚ_[q]`, the embedding `τ` is a prime
-of `E` above `q`, and the embeddings extending `τ` correspond to primes of `F` above it.
+A CM type of a CM subfield `E` of `F` induces one of `F`, the set of the embeddings of `F` whose
+restriction to `E` lies in it. If `E` is an imaginary quadratic field, then an embedding `τ : E → Ω`
+is such a type by itself, so the embeddings of `F` extending `τ` form a CM type. For `Ω = ℚ_[q]`,
+the embedding `τ` is a prime of `E` above `q`, and the embeddings extending `τ` correspond to primes
+of `F` above it.
 
 ## Main definitions
 
@@ -32,6 +35,8 @@ of `E` above `q`, and the embeddings extending `τ` correspond to primes of `F` 
 ## Main results
 
 * `TauCeti.isValuedCMType_complex_iff`: for `Ω = ℂ`, this is the notion of `TauCeti.CMType`.
+* `TauCeti.IsValuedCMType.induced`: the CM type induced from a CM subfield.
+* `TauCeti.isValuedCMType_singleton`: an embedding of an imaginary quadratic field is a CM type.
 * `TauCeti.isValuedCMType_setOf_comp_eq`: the embeddings extending a given embedding of an imaginary
   quadratic subfield.
 * `TauCeti.IsValuedCMType.two_mul_natCard`: a CM type contains half of the embeddings.
@@ -110,25 +115,30 @@ theorem natCard_eq_finrank_maximalRealSubfield [Algebra.IsFiniteSplit Ω (Ω ⊗
 
 end IsValuedCMType
 
+/-- **Induced CM types.** Let `E` and `F` be CM fields and let `i : E → F` be an embedding. If `Φ`
+is a CM type of `E` with values in `Ω`, the embeddings of `F` whose restriction to `E` lies in `Φ`
+form a CM type of `F` with values in `Ω`. -/
+theorem IsValuedCMType.induced {E : Type*} [Field E] [NumberField E] [IsCMField E]
+    {Φ : Set (E →ₐ[ℚ] Ω)} (hΦ : IsValuedCMType Φ) (i : E →ₐ[ℚ] F) :
+    IsValuedCMType {φ : F →ₐ[ℚ] Ω | φ.comp i ∈ Φ} := fun φ ↦ by
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AlgHom.conjEmbedding_comp]
+  exact hΦ (φ.comp i)
+
+/-- **The CM types of an imaginary quadratic field**: a CM field of degree two has at most two
+embeddings into `Ω`, which are conjugate, so each of them is a CM type with values in `Ω`. -/
+theorem isValuedCMType_singleton (hF : finrank ℚ F = 2) (τ : F →ₐ[ℚ] Ω) :
+    IsValuedCMType {τ} := fun φ ↦ by
+  rw [Set.mem_singleton_iff, Set.mem_singleton_iff]
+  refine ⟨fun h h' ↦ φ.conjEmbedding_ne (h.trans h'.symm), fun h ↦ ?_⟩
+  exact ((Finite.eq_or_eq_of_card_le_two ((card_algHom_le_finrank ℚ F Ω).trans_eq hF)
+    φ.conjEmbedding_ne τ).resolve_right (Ne.symm h)).symm
+
 /-- **The CM type of an embedding of an imaginary quadratic subfield.** Let the CM field `F` contain
 a CM field `E` of degree two, and let `τ : E → Ω` be an embedding. The embeddings of `F` which
-extend `τ` form a CM type with values in `Ω`. -/
+extend `τ` form a CM type with values in `Ω`, the one induced by `{τ}`. -/
 theorem isValuedCMType_setOf_comp_eq {E : Type*} [Field E] [NumberField E] [IsCMField E]
     [Algebra E F] (hE : finrank ℚ E = 2) (τ : E →ₐ[ℚ] Ω) :
-    IsValuedCMType {φ : F →ₐ[ℚ] Ω | φ.comp (IsScalarTower.toAlgHom ℚ E F) = τ} := by
-  intro φ
-  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AlgHom.conjEmbedding_comp]
-  set ψ := φ.comp (IsScalarTower.toAlgHom ℚ E F)
-  refine ⟨fun h h' ↦ ψ.conjEmbedding_ne (h.trans h'.symm), fun h ↦ ?_⟩
-  -- otherwise `ψ`, its conjugate and `τ` are three different embeddings of `E`
-  classical
-  by_contra h'
-  have hcard := card_algHom_le_finrank ℚ E Ω
-  rw [hE, ← Nat.card_univ] at hcard
-  have h3 := Finset.card_eq_three.mpr ⟨_, _, _, ψ.conjEmbedding_ne, h', h, rfl⟩
-  have := Set.ncard_le_ncard (Set.subset_univ
-    ((({ψ.conjEmbedding, ψ, τ} : Finset _)) : Set (E →ₐ[ℚ] Ω)))
-  rw [Set.ncard_coe_finset, h3, ← Nat.card_coe_set_eq] at this
-  omega
+    IsValuedCMType {φ : F →ₐ[ℚ] Ω | φ.comp (IsScalarTower.toAlgHom ℚ E F) = τ} :=
+  (isValuedCMType_singleton hE τ).induced _
 
 end TauCeti

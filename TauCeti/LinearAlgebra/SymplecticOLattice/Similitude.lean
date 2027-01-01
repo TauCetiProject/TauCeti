@@ -378,9 +378,8 @@ theorem mem_range_similitudeMap_iff {φ : R →+* S} (hφ : Function.Injective �
                 (baseChangeToModuleEnd ℤ R O L.lattice a z) =
               baseChangeToModuleEnd ℤ S O L.lattice a
                 (φ.toIntAlgHom.toLinearMap.rTensor L.lattice z) := by
-          induction z using TensorProduct.inductionOn with
-          | add x y hx hy => simp only [map_add, hx, hy]
-          | tmul s x => simp
+          rw [baseChangeToModuleEnd_apply, baseChangeToModuleEnd_apply]
+          exact LinearMap.rTensor_baseChange φ.toIntAlgHom z _
         rw [ha, ← Module.End.mapValueAut_rTensor, ← Module.End.mapValueAut_rTensor, ha, hp.1]
       · have hφB (x y : R ⊗[ℤ] L.lattice) :
             φ (L.baseChange R x y) = L.baseChange S (φ.toIntAlgHom.toLinearMap.rTensor L.lattice x)

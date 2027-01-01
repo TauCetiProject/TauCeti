@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.NumberTheory.HeckeRing.UnitarySimilitude.SplitPrime
 public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice.SplitPoints
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Module.Finite.Dual
-import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.NumberFieldEmbedding
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -42,12 +42,12 @@ So the pairs of groups whose Hecke rings are studied in
 and `(G⁰(ℚ_[q]), G⁰(ℤ_[q]))` of the datum.
 
 The bases are bases of the local lattices. For an embedding `φ` let `L_φ ⊆ ℚ_[q]^(2n)` be the
-`ℤ_[q]`-span of the vectors `φ(x)` for `x ∈ L`. As `q` splits completely, `ℤ_[q] ⊗ L` is the product
-of the `L_φ`, and self-duality of `L` says that `L_(φ ∘ conj)` is the dual of `L_φ` for the
-alternating form `xᵀ J y`. So a similitude with multiplier in `ℤ_[q]ˣ` preserves `L_φ` if and only
-if it preserves `L_(φ ∘ conj)`, and the integral points are the similitudes with such a multiplier
-preserving `L_φ` for `φ ∈ Φ`. For the standard datum `L = (𝓞 F)^n ⊕ (𝔡⁻¹)^n`, every `L_φ` is the
-standard lattice `ℤ_[q]^(2n)`, and no change of basis is needed.
+`ℤ_[q]`-span of the vectors `φ(x)` for `x ∈ L`. As `L` is self-dual, `L_(φ ∘ conj)` is the dual of
+`L_φ` for the alternating form `xᵀ J y`; this holds for every prime `q`. As `q` splits completely,
+`ℤ_[q] ⊗ L` is the product of the `L_φ`. So a similitude with multiplier in `ℤ_[q]ˣ` preserves
+`L_φ` if and only if it preserves `L_(φ ∘ conj)`, and the integral points are the similitudes with
+such a multiplier preserving `L_φ` for `φ ∈ Φ`. For the standard datum `L = (𝓞 F)^n ⊕ (𝔡⁻¹)^n`,
+every `L_φ` is the standard lattice `ℤ_[q]^(2n)`, and no change of basis is needed.
 
 The assumption on `q` is stated as `Algebra.IsFiniteSplit ℚ_[q] (ℚ_[q] ⊗[ℚ] F)`. It holds when `F`
 has `[F : ℚ]` primes above `q`, by `NumberField.isFiniteSplit_padic_tensorProduct`.
@@ -64,7 +64,8 @@ has `[F : ℚ]` primes above `q`, by `NumberField.isFiniteSplit_padic_tensorProd
 
 ## Main results
 
-* `TauCeti.UnitarySimilitudeDatum.mem_embeddingLattice_iff`: `L_φ` is the dual of `L_(φ ∘ conj)`.
+* `TauCeti.UnitarySimilitudeDatum.mem_embeddingLattice_iff`: `L_φ` is the dual of `L_(φ ∘ conj)`,
+  for every prime `q`.
 * `TauCeti.UnitarySimilitudeDatum.exists_smul_standard_eq_embeddingLattice`: the local lattices have
   bases.
 * `TauCeti.UnitarySimilitudeDatum.map_range_similitudeMap`,
@@ -262,33 +263,6 @@ private theorem exists_embeddingVector_integralMap_eq_single [DecidableEq (F →
     exact ⟨r • t, fun ψ ↦ by
       rw [integralMap_smul, map_smul, ht, algebraMap_smul, smul_ite, smul_zero]⟩
 
-/-- The lattice `ℤ_[q] ⊗ L` is its own dual in `ℚ_[q] ⊗ L`. -/
-private theorem mem_range_integralMap_of_norm_baseChange_le_one {y : ℚ_[q] ⊗[ℤ] D.lattice}
-    (h : ∀ t, ‖D.baseChange ℚ_[q] (D.integralMap t) y‖ ≤ 1) :
-    y ∈ LinearMap.range D.integralMap := by
-  classical
-  let b := Module.Free.chooseBasis ℤ D.lattice
-  -- the basis of the lattice dual to `b` for the pairing
-  have hdual (i) : ∃ x : D.lattice, ∀ z, D.integralPairing x z = b.repr z i := by
-    let x := D.dualEquivDual.symm (b.coord i)
-    have hx : (x : Fin (n + n) → F) ∈ D.lattice :=
-      D.mem_lattice.mpr (D.dual_eq ▸ x.property)
-    refine ⟨⟨x, hx⟩, fun z ↦ Int.cast_injective (α := ℚ) ?_⟩
-    rw [D.integralPairing_spec, ← D.dualEquivDual_apply_spec, LinearEquiv.apply_symm_apply]
-    -- `b.coord i z` is `b.repr z i`
-    rfl
-  choose x hx using hdual
-  let B := b.baseChange ℚ_[q]
-  have hB (i) (y) : D.baseChange ℚ_[q] (D.integralMap (1 ⊗ₜ x i)) y = B.repr y i := by
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => rw [map_add, map_add, add_apply, hy, hy']
-    | tmul r z => simp [B, hx, mul_comm]
-  have hle (i) : ‖B.repr y i‖ ≤ 1 := by
-    rw [← hB]
-    exact h _
-  exact (b.mem_range_rTensor_iff _).mpr fun i ↦
-    ⟨Padic.lift _ (hle i), (PadicInt.algebraMap_apply _).trans (PadicInt.coe_lift _)⟩
-
 /-! ### The standard datum -/
 
 /-- The vectors in a local lattice of the standard datum are integral, since an embedding into
@@ -315,16 +289,11 @@ private theorem norm_le_one_of_mem_embeddingLattice_standard (φ : F →ₐ[ℚ]
 /-- The standard basis vectors lie in the local lattices of the standard datum. -/
 private theorem single_mem_embeddingLattice_standard (φ : F →ₐ[ℚ] ℚ_[q]) (j : Fin (n + n)) :
     Pi.single j 1 ∈ (standard F n).embeddingLattice φ := by
-  have hone : (1 : F) ∈ (differentIdeal ℤ (𝓞 F) : FractionalIdeal (nonZeroDivisors (𝓞 F)) F)⁻¹ := by
-    refine (FractionalIdeal.mem_inv_iff
-      (FractionalIdeal.coeIdeal_ne_zero.mpr differentIdeal_ne_bot)).mpr fun y hy ↦ ?_
-    rw [one_mul]
-    exact FractionalIdeal.coeIdeal_le_one hy
   have hmem : (Pi.single j 1 : Fin (n + n) → F) ∈ (standard F n).lattice := by
     refine mem_lattice_standard_iff.mpr ⟨fun i ↦ ?_, fun i ↦ ?_⟩ <;> rw [Pi.single_apply] <;>
       split_ifs
-    exacts [FractionalIdeal.one_mem_one _, FractionalIdeal.zero_mem _, hone,
-      FractionalIdeal.zero_mem _]
+    exacts [FractionalIdeal.one_mem_one _, FractionalIdeal.zero_mem _,
+      FractionalIdeal.one_mem_inv_coeIdeal differentIdeal_ne_bot, FractionalIdeal.zero_mem _]
   convert (standard F n).comp_mem_embeddingLattice φ hmem using 1
   ext i
   rw [Pi.single_apply, Pi.single_apply]
@@ -345,6 +314,143 @@ theorem embeddingLattice_standard (φ : F →ₐ[ℚ] ℚ_[q]) :
   refine Submodule.span_le.mpr ?_ hy
   rintro _ ⟨j, rfl⟩
   exact single_mem_embeddingLattice_standard φ j
+
+/-! ### Duality of the local lattices -/
+
+omit [NeZero n] in
+/-- The form `xᵀ J y` at the images of `x` under `φ ∘ conj` and of `y` under `φ` is the image under
+`φ` of the skew-hermitian form `conj(x)ᵀ J y`. -/
+private theorem conjEmbedding_comp_dotProduct (φ : F →ₐ[ℚ] ℚ_[q]) (x y : Fin (n + n) → F) :
+    (fun i ↦ φ.conjEmbedding (x i)) ⬝ᵥ JAntidiag n ℚ_[q] *ᵥ (fun i ↦ φ (y i)) =
+      φ ((complexConj F ∘ x) ⬝ᵥ JAntidiag n F *ᵥ y) := by
+  have hJ : (φ : F →+* ℚ_[q]) ∘ (JAntidiag n F *ᵥ y) = JAntidiag n ℚ_[q] *ᵥ fun i ↦ φ (y i) := by
+    ext i
+    rw [Function.comp_apply, RingHom.map_mulVec, JAntidiag_map]
+    simp only [Function.comp_def, AlgHom.coe_toRingHom]
+  have h := (φ : F →+* ℚ_[q]).map_dotProduct (complexConj F ∘ x) (JAntidiag n F *ᵥ y)
+  rw [hJ, AlgHom.coe_toRingHom] at h
+  rw [h]
+  simp only [Function.comp_def, AlgHom.conjEmbedding_apply]
+
+/-- The local lattices at `φ ∘ conj` and at `φ` pair to `ℤ_[q]`. -/
+private theorem norm_dotProduct_le_one {φ : F →ₐ[ℚ] ℚ_[q]} {x y : Fin (n + n) → ℚ_[q]}
+    (hx : x ∈ D.embeddingLattice φ.conjEmbedding) (hy : y ∈ D.embeddingLattice φ) :
+    ‖x ⬝ᵥ JAntidiag n ℚ_[q] *ᵥ y‖ ≤ 1 := by
+  rw [← ProjectiveLattice.mem_toSubmodule, toSubmodule_embeddingLattice] at hx hy
+  let B := (toBilin' (JAntidiag n ℚ_[q])).restrictScalars₁₂ ℤ_[q] ℤ_[q]
+  have hB (x y) : B x y = x ⬝ᵥ JAntidiag n ℚ_[q] *ᵥ y := toBilin'_apply' _ x y
+  rw [← hB]
+  refine (B x).norm_apply_le_of_mem_span PadicInt.norm_algebraMap_le_one zero_le_one ?_ hy
+  rintro _ ⟨y, rfl⟩
+  refine (B.flip _).norm_apply_le_of_mem_span PadicInt.norm_algebraMap_le_one zero_le_one ?_ hx
+  rintro _ ⟨x, rfl⟩
+  rw [LinearMap.flip_apply, hB, conjEmbedding_comp_dotProduct]
+  exact (φ : F →+* ℚ_[q]).norm_apply_le_one_of_mem_inv_differentIdeal <|
+    D.mem_lattice_iff_forall_mem_inv_differentIdeal.mp y.property x x.property
+
+/-- Every vector over `ℚ_[q]` is the image under `φ` of a vector over `F`, up to the local lattice
+at `φ`. -/
+private theorem exists_sub_mem_embeddingLattice (φ : F →ₐ[ℚ] ℚ_[q]) (y : Fin (n + n) → ℚ_[q]) :
+    ∃ z : Fin (n + n) → F, (y - fun i ↦ φ (z i)) ∈ D.embeddingLattice φ := by
+  have hy : y ∈ Submodule.span ℚ_[q] (D.embeddingLattice φ : Set (Fin (n + n) → ℚ_[q])) := by
+    rw [ProjectiveLattice.span_coe_eq_top]
+    exact Submodule.mem_top
+  rw [← ProjectiveLattice.coe_toSubmodule, toSubmodule_embeddingLattice,
+    Submodule.span_span_of_tower] at hy
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hy
+  -- approximate the coefficients by rational numbers
+  choose r hr using fun x ↦ Padic.rat_dense q (c x) one_pos
+  refine ⟨∑ x ∈ c.support, r x • (x : Fin (n + n) → F), ?_⟩
+  have h : (c.sum fun x a ↦ a • fun i ↦ φ ((x : Fin (n + n) → F) i)) -
+      (fun i ↦ φ ((∑ x ∈ c.support, r x • (x : Fin (n + n) → F)) i)) =
+        ∑ x ∈ c.support, Padic.lift (c x - (r x : ℚ_[q])) (hr x).le •
+          fun i ↦ φ ((x : Fin (n + n) → F) i) := by
+    ext i
+    simp [Finsupp.sum, Finset.sum_apply, Algebra.smul_def, PadicInt.algebraMap_apply, sub_mul]
+  rw [h]
+  exact sum_mem fun x _ ↦ SMulMemClass.smul_mem _ (D.comp_mem_embeddingLattice φ x.property)
+
+/-- A vector `z` over `F` whose image under `φ` pairs to `ℤ_[q]` with the local lattice at
+`φ ∘ conj` has its image in the local lattice at `φ`: a multiple `a z`, with `a ∈ 𝓞 F` and `φ(a)` a
+unit, lies in the lattice, because the lattice is its own dual. -/
+private theorem comp_mem_embeddingLattice_of_forall {φ : F →ₐ[ℚ] ℚ_[q]} {z : Fin (n + n) → F}
+    (h : ∀ x ∈ D.lattice, ‖φ ((complexConj F ∘ x) ⬝ᵥ JAntidiag n F *ᵥ z)‖ ≤ 1) :
+    (fun i ↦ φ (z i)) ∈ D.embeddingLattice φ := by
+  let b := Module.Free.chooseBasis ℤ D.lattice
+  obtain ⟨a, ha, hab⟩ := (φ : F →+* ℚ_[q]).exists_norm_apply_eq_one_and_forall_coe_eq_mul
+    fun i ↦ h (b i) (b i).property
+  rw [AlgHom.coe_toRingHom] at ha
+  have haz : (a : F) • z ∈ D.lattice := by
+    -- `x ↦ conj(x)ᵀ J (a z)` is additive, and its values at the basis `b` are integers
+    let g : D.lattice →ₗ[ℤ] F :=
+      (((toBilin' (JAntidiag n F)).flip ((a : F) • z)).restrictScalars ℤ ∘ₗ
+        ((complexConj F).toLinearMap.restrictScalars ℤ).compLeft (Fin (n + n))) ∘ₗ D.lattice.subtype
+    have hg (x : D.lattice) : g x = (complexConj F ∘ x) ⬝ᵥ JAntidiag n F *ᵥ ((a : F) • z) :=
+      toBilin'_apply' (JAntidiag n F) (complexConj F ∘ x) ((a : F) • z)
+    let I : FractionalIdeal (nonZeroDivisors (𝓞 F)) F := (differentIdeal ℤ (𝓞 F))⁻¹
+    have H : ⊤ ≤ ((I : Submodule (𝓞 F) F).restrictScalars ℤ).comap g := by
+      rw [← b.span_eq, Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      obtain ⟨c, hc⟩ := hab i
+      rw [SetLike.mem_coe, Submodule.mem_comap, hg, mulVec_smul, dotProduct_smul, smul_eq_mul, ← hc,
+        RingOfIntegers.coe_eq_algebraMap, ← mul_one (algebraMap (𝓞 F) F c), ← Algebra.smul_def]
+      exact Submodule.smul_mem _ c (FractionalIdeal.one_mem_inv_coeIdeal differentIdeal_ne_bot)
+    refine D.mem_lattice_iff_forall_mem_inv_differentIdeal.mpr fun x hx ↦ ?_
+    rw [← hg ⟨x, hx⟩]
+    exact H Submodule.mem_top
+  have hφ := D.comp_mem_embeddingLattice φ haz
+  have hu : IsUnit (Padic.lift (φ a) ha.le) := PadicInt.isUnit_iff.mpr <| by
+    rwa [PadicInt.norm_def, PadicInt.coe_lift]
+  have hsmul : (fun i ↦ φ (((a : F) • z) i)) = Padic.lift (φ a) ha.le • fun i ↦ φ (z i) := by
+    ext i
+    simp [Algebra.smul_def, PadicInt.algebraMap_apply]
+  rw [hsmul] at hφ
+  exact (Submodule.smul_mem_iff_of_isUnit (D.embeddingLattice φ).toSubmodule hu).mp hφ
+
+/-- **The local lattices at conjugate embeddings are dual to each other**: for every prime `q`, a
+vector `y` lies in the local lattice at `φ` exactly when `xᵀ J y` is a `q`-adic integer for every
+`x` in the local lattice at `φ ∘ conj`. -/
+theorem mem_embeddingLattice_iff {φ : F →ₐ[ℚ] ℚ_[q]} {y : Fin (n + n) → ℚ_[q]} :
+    y ∈ D.embeddingLattice φ ↔
+      ∀ x ∈ D.embeddingLattice φ.conjEmbedding, ‖x ⬝ᵥ JAntidiag n ℚ_[q] *ᵥ y‖ ≤ 1 := by
+  refine ⟨fun hy x hx ↦ D.norm_dotProduct_le_one hx hy, fun h ↦ ?_⟩
+  obtain ⟨z, hz⟩ := D.exists_sub_mem_embeddingLattice φ y
+  rw [← sub_add_cancel y fun i ↦ φ (z i)]
+  refine add_mem hz (D.comp_mem_embeddingLattice_of_forall fun x hx ↦ ?_)
+  have hx' := D.comp_mem_embeddingLattice φ.conjEmbedding hx
+  rw [← conjEmbedding_comp_dotProduct, ← sub_sub_cancel y fun i ↦ φ (z i), mulVec_sub,
+    dotProduct_sub]
+  exact (IsUltrametricDist.norm_sub_le_max _ _).trans
+    (max_le (h _ hx') (D.norm_dotProduct_le_one hx' hz))
+
+/-- If a similitude has unit multiplier and its component at `φ ∘ conj` preserves the local lattice
+there, then its component at `φ` preserves the local lattice at `φ`. -/
+private theorem smul_embeddingLattice_eq_of_conjEmbedding {φ : F →ₐ[ℚ] ℚ_[q]}
+    {p : quasiSplitUnitarySimilitudeMatrices F n ℚ_[q]} (hc : ‖(p.val.2 : ℚ_[q])‖ = 1)
+    (h : φ.conjEmbedding.embeddingComponent p.val.1 •
+      D.embeddingLattice φ.conjEmbedding =
+        D.embeddingLattice φ.conjEmbedding) :
+    φ.embeddingComponent p.val.1 • D.embeddingLattice φ = D.embeddingLattice φ := by
+  set ψ := φ.conjEmbedding
+  refine ProjectiveLattice.GL_smul_eq_self_iff.mpr fun y ↦ ?_
+  rw [mem_embeddingLattice_iff, mem_embeddingLattice_iff]
+  have hform (x : Fin (n + n) → ℚ_[q]) :
+      ‖((ψ.embeddingComponent p.val.1 : Matrix _ _ ℚ_[q]) *ᵥ x) ⬝ᵥ
+        JAntidiag n ℚ_[q] *ᵥ ((φ.embeddingComponent p.val.1 : Matrix _ _ ℚ_[q]) *ᵥ y)‖ =
+          ‖x ⬝ᵥ JAntidiag n ℚ_[q] *ᵥ y‖ := by
+    rw [← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec,
+      φ.transpose_embeddingComponent_conjEmbedding_mul_mul p, smul_mulVec,
+      dotProduct_smul, smul_eq_mul, norm_mul, hc, one_mul]
+  constructor
+  · intro hy x hx
+    rw [← hform]
+    exact hy _ ((ProjectiveLattice.GL_smul_eq_self_iff.mp h x).mpr hx)
+  · intro hy x hx
+    have hx' : x = (ψ.embeddingComponent p.val.1 : Matrix _ _ ℚ_[q]) *ᵥ
+        (((ψ.embeddingComponent p.val.1)⁻¹ : GL (Fin (n + n)) ℚ_[q]).val *ᵥ x) := by
+      rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
+    rw [hx', hform]
+    exact hy _ ((ProjectiveLattice.GL_smul_eq_self_iff.mp h _).mp (hx' ▸ hx))
 
 /-! ### The local lattices at a completely split prime -/
 
@@ -384,68 +490,6 @@ private theorem mem_range_integralMap_iff {x : ℚ_[q] ⊗[ℤ] D.lattice} :
     rw [map_sum, map_sum, Finset.sum_congr rfl fun φ _ ↦ ht φ ψ]
     simp
 
-/-- The pairing of `ℚ_[q] ⊗ L` in components: the component at `φ` is paired with the component at
-`φ ∘ conj`. -/
-private theorem baseChange_eq_sum [Fintype (F →ₐ[ℚ] ℚ_[q])] (x y : ℚ_[q] ⊗[ℤ] D.lattice) :
-    D.baseChange ℚ_[q] x y = ∑ φ : F →ₐ[ℚ] ℚ_[q],
-      D.embeddingVector φ.conjEmbedding x ⬝ᵥ
-        JAntidiag n ℚ_[q] *ᵥ D.embeddingVector φ y := by
-  rw [← D.sesqTraceForm_vectorEquiv, sesqTraceForm_apply,
-    Algebra.IsFiniteSplit.trace_eq_sum_algHom (Ω := ℚ_[q]),
-    Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange_self]
-  refine Finset.sum_congr rfl fun φ _ ↦ ?_
-  let f : ℚ_[q] ⊗[ℚ] F →+* ℚ_[q] := liftEquivRight ℚ ℚ_[q] F ℚ_[q] φ
-  have hx : f ∘ (complexConjBaseChangeLeft F ℚ_[q] ∘ D.vectorEquiv ℚ_[q] x) =
-      D.embeddingVector φ.conjEmbedding x := by
-    ext i
-    rw [embeddingVector_apply, AlgHom.liftEquivRight_conjEmbedding]
-    -- `complexConjBaseChangeLeft` is applied inside the composite
-    rfl
-  have hy : f ∘ (JAntidiag n (ℚ_[q] ⊗[ℚ] F) *ᵥ D.vectorEquiv ℚ_[q] y) =
-      JAntidiag n ℚ_[q] *ᵥ D.embeddingVector φ y := by
-    ext i
-    rw [Function.comp_apply, RingHom.map_mulVec, JAntidiag_map, embeddingVector_eq_comp,
-      AlgHom.coe_toRingHom]
-  rw [Algebra.IsFiniteSplit.tensorProductEquivPi_apply, ← hx, ← hy]
-  exact RingHom.map_dotProduct f _ _
-
-/-- **The local lattices at conjugate embeddings are dual to each other**: a vector `y` lies in the
-local lattice at `φ` exactly when `xᵀ J y` is a `q`-adic integer for every `x` in the local lattice
-at `φ ∘ conj`. -/
-theorem mem_embeddingLattice_iff {φ : F →ₐ[ℚ] ℚ_[q]} {y : Fin (n + n) → ℚ_[q]} :
-    y ∈ D.embeddingLattice φ ↔ ∀ x ∈ D.embeddingLattice
-      φ.conjEmbedding,
-        ‖x ⬝ᵥ JAntidiag n ℚ_[q] *ᵥ y‖ ≤ 1 := by
-  classical
-  have := Fintype.ofFinite (F →ₐ[ℚ] ℚ_[q])
-  have hsum (x : ℚ_[q] ⊗[ℤ] D.lattice) {z : ℚ_[q] ⊗[ℤ] D.lattice}
-      (hz : ∀ ψ, D.embeddingVector ψ z = if ψ = φ then y else 0) :
-      D.baseChange ℚ_[q] x z =
-        D.embeddingVector φ.conjEmbedding x ⬝ᵥ
-          JAntidiag n ℚ_[q] *ᵥ y := by
-    rw [D.baseChange_eq_sum, Finset.sum_eq_single φ]
-    · rw [hz, ite_eq_left rfl]
-    · intro ψ _ hψ
-      rw [hz, ite_eq_right hψ, mulVec_zero, dotProduct_zero]
-    · exact fun h ↦ absurd (Finset.mem_univ _) h
-  constructor
-  · intro hy x hx
-    obtain ⟨t, ht⟩ := D.exists_embeddingVector_integralMap_eq_single φ hy
-    obtain ⟨s, hs⟩ := D.exists_embeddingVector_integralMap_eq_single _ hx
-    have h := hsum (D.integralMap s) ht
-    rw [hs, ite_eq_left rfl, D.baseChange_def, LinearMap.BilinForm.baseChange_rTensor_rTensor] at h
-    rw [← h]
-    exact PadicInt.norm_le_one (D.integralPairing.baseChange ℤ_[q] s t)
-  · intro h
-    obtain ⟨z, hz⟩ := D.embeddingVector_bijective.surjective fun ψ ↦ if ψ = φ then y else 0
-    have hz' := congrFun hz
-    have hmem := D.mem_range_integralMap_of_norm_baseChange_le_one (y := z) fun t ↦ by
-      rw [hsum _ hz']
-      exact h _ (D.embeddingVector_integralMap_mem _ t)
-    have hφ := D.mem_range_integralMap_iff.mp hmem φ
-    have hzφ : D.embeddingVector φ z = y := (hz' φ).trans (ite_eq_left rfl)
-    rwa [hzφ] at hφ
-
 /-! ### Integral points -/
 
 /-- A similitude preserves `ℤ_[q] ⊗ L` exactly when its components preserve the local lattices. -/
@@ -477,35 +521,6 @@ private theorem forall_mem_range_integralMap_iff (p : D.similitudePoints ℚ_[q]
       · exact hψ ▸ hy
       · exact zero_mem _) φ
     rwa [ite_eq_left rfl] at h1
-
-/-- If a similitude has unit multiplier and its component at `φ ∘ conj` preserves the local lattice
-there, then its component at `φ` preserves the local lattice at `φ`. -/
-private theorem smul_embeddingLattice_eq_of_conjEmbedding {φ : F →ₐ[ℚ] ℚ_[q]}
-    {p : quasiSplitUnitarySimilitudeMatrices F n ℚ_[q]} (hc : ‖(p.val.2 : ℚ_[q])‖ = 1)
-    (h : φ.conjEmbedding.embeddingComponent p.val.1 •
-      D.embeddingLattice φ.conjEmbedding =
-        D.embeddingLattice φ.conjEmbedding) :
-    φ.embeddingComponent p.val.1 • D.embeddingLattice φ = D.embeddingLattice φ := by
-  set ψ := φ.conjEmbedding
-  refine ProjectiveLattice.GL_smul_eq_self_iff.mpr fun y ↦ ?_
-  rw [mem_embeddingLattice_iff, mem_embeddingLattice_iff]
-  have hform (x : Fin (n + n) → ℚ_[q]) :
-      ‖((ψ.embeddingComponent p.val.1 : Matrix _ _ ℚ_[q]) *ᵥ x) ⬝ᵥ
-        JAntidiag n ℚ_[q] *ᵥ ((φ.embeddingComponent p.val.1 : Matrix _ _ ℚ_[q]) *ᵥ y)‖ =
-          ‖x ⬝ᵥ JAntidiag n ℚ_[q] *ᵥ y‖ := by
-    rw [← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec,
-      φ.transpose_embeddingComponent_conjEmbedding_mul_mul p, smul_mulVec,
-      dotProduct_smul, smul_eq_mul, norm_mul, hc, one_mul]
-  constructor
-  · intro hy x hx
-    rw [← hform]
-    exact hy _ ((ProjectiveLattice.GL_smul_eq_self_iff.mp h x).mpr hx)
-  · intro hy x hx
-    have hx' : x = (ψ.embeddingComponent p.val.1 : Matrix _ _ ℚ_[q]) *ᵥ
-        (((ψ.embeddingComponent p.val.1)⁻¹ : GL (Fin (n + n)) ℚ_[q]).val *ᵥ x) := by
-      rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-    rw [hx', hform]
-    exact hy _ ((ProjectiveLattice.GL_smul_eq_self_iff.mp h _).mp (hx' ▸ hx))
 
 /-! ### Points in split coordinates -/
 

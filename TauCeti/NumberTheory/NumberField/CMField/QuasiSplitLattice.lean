@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Different
 import TauCeti.NumberTheory.NumberField.CMField.Trace
+import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
 import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 
 /-!
@@ -50,6 +51,9 @@ rational points of the unitary similitude group are the `F`-linear similitudes o
 
 * `TauCeti.dual_quasiSplitLattice`: the lattice `(𝓞 F)^n ⊕ (𝔡⁻¹)^n` is its own dual.
 * `TauCeti.dualIndex_quasiSplitLattice`: its dual index is `1`.
+* `TauCeti.UnitarySimilitudeDatum.mem_lattice_iff_forall_mem_inv_differentIdeal`: the lattice of a
+  unitary similitude datum is its own dual for the form `⟨·,·⟩`, with values in the inverse
+  different.
 * `TauCeti.UnitarySimilitudeDatum.polarizationType_eq_one`: every polarization type entry of a
   unitary similitude datum is `1`.
 
@@ -318,6 +322,37 @@ theorem ext {D E : UnitarySimilitudeDatum F n} (h : D.toSubmodule = E.toSubmodul
   cases D
   cases E
   simpa using this
+
+/-- **The lattice of a unitary similitude datum is its own dual for the hermitian form**: a vector
+`y` lies in the lattice exactly when `conj(x)ᵀ J y` lies in the inverse different for every `x` in
+the lattice. -/
+theorem mem_lattice_iff_forall_mem_inv_differentIdeal {y : Fin (n + n) → F} :
+    y ∈ D.lattice ↔ ∀ x ∈ D.lattice, (complexConj F ∘ x) ⬝ᵥ JAntidiag n F *ᵥ y ∈
+      (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹ := by
+  have hpair (x y : Fin (n + n) → F) : D.pairing x y =
+      Algebra.trace ℚ F (toBilin' (JAntidiag n F) (complexConj F ∘ x) y) := by
+    rw [D.pairing_eq, quasiSplitPairing_def, sesqTraceForm_apply, toBilin'_apply']
+    simp
+  have hmem (r : ℚ) : r ∈ (1 : Submodule ℤ ℚ) ↔ r ∈ (algebraMap ℤ ℚ).range := Submodule.mem_one
+  simp only [D.mem_lattice, ← toBilin'_apply']
+  constructor
+  · intro hy x hx
+    refine ((toBilin' (JAntidiag n F) (complexConj F ∘ x)).forall_trace_apply_mem_range_iff
+      D.toSubmodule).mp (fun z hz ↦ ?_) y hy
+    rw [← hpair, ← hmem]
+    exact D.integral x hx z hz
+  · intro h
+    rw [← D.dual_eq, D.mem_dual]
+    intro x hx
+    have hx' := ((LinearMap.toSpanSingleton F F
+      (toBilin' (JAntidiag n F) (complexConj F ∘ x) y)).forall_trace_apply_mem_range_iff
+        (1 : Submodule (𝓞 F) F)).mpr (fun z hz ↦ by
+          obtain ⟨a, rfl⟩ := Submodule.mem_one.mp hz
+          rw [LinearMap.toSpanSingleton_apply, algebraMap_smul]
+          exact Submodule.smul_mem _ a (h x hx)) 1 (Submodule.one_le.mp le_rfl)
+    rw [LinearMap.toSpanSingleton_apply, one_smul, ← hpair, ← hmem] at hx'
+    rw [← D.isAlt.neg_eq]
+    exact neg_mem hx'
 
 /-- The lattice of a unitary similitude datum has dual index one. -/
 @[simp]

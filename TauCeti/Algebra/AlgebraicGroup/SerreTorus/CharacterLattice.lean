@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The character lattice of the Serre torus of a CM field
@@ -232,15 +233,9 @@ theorem characterSubrep_eq_top_of_finrank_eq_two (h : Module.finrank ℚ L = 2) 
   have hcard : Fintype.card (L →ₐ[ℚ] AlgebraicClosure ℚ) = 2 := by
     rw [AlgHom.card, h]
   -- The two embeddings are `φ₀` and its conjugate.
-  have hpair : ∀ φ, φ = φ₀ ∨ φ = φ₀.conjEmbedding := by
-    intro φ
-    by_contra! hne
-    have : ({φ₀, φ₀.conjEmbedding, φ} : Finset _).card ≤ 2 :=
-      hcard ▸ Finset.card_le_univ _
-    rw [Finset.card_insert_of_notMem (by simpa [eq_comm] using
-        ⟨(AlgHom.conjEmbedding_ne φ₀).symm, hne.1.symm⟩),
-      Finset.card_pair (Ne.symm hne.2)] at this
-    omega
+  have hpair : ∀ φ, φ = φ₀ ∨ φ = φ₀.conjEmbedding :=
+    Finite.eq_or_eq_of_card_le_two (Nat.card_eq_fintype_card.trans hcard).le
+      (AlgHom.conjEmbedding_ne φ₀).symm
   refine eq_top_iff.2 fun χ _ ↦ ⟨χ.coeff φ₀ + χ.coeff φ₀.conjEmbedding, fun φ ↦ ?_⟩
   rcases hpair φ with rfl | rfl
   · rfl
