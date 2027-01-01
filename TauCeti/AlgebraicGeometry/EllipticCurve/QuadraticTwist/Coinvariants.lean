@@ -19,7 +19,8 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 At an odd prime `ℓ` invertible in a separably closed extension `M` of `K`, the existence
 of an automorphism of `M` over `K` in the cyclotomic kernel with free rank-one coinvariants
 on the integral Tate module is invariant under separable quadratic twist. A witness with
-nontrivial quadratic character can be squared while retaining free rank-one coinvariants.
+nontrivial quadratic character can be squared while retaining free rank-one coinvariants,
+using nilpotence of the Tate-module action minus the identity and invertibility of two.
 
 ## References
 
@@ -34,9 +35,10 @@ open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
-/-- At an odd prime `ℓ` invertible in a separably closed extension `M` of `K`, the separable
-quadratic twist by `L/K` of an elliptic curve `W` has an automorphism of `M` over `K` in
-the cyclotomic kernel with free rank-one integral Tate coinvariants exactly when `W` does. -/
+/-- Let `ℓ` be an odd prime invertible in a separably closed extension `M` of `K` with decidable
+equality. The separable quadratic twist by `L/K` of an elliptic curve `W` has an automorphism of
+`M` over `K` in the cyclotomic kernel with free rank-one integral Tate coinvariants exactly when
+`W` does. -/
 theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants_quadraticTwist_iff
     {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L]
     [Algebra.IsQuadraticExtension K L] [Algebra.IsSeparable K L] [Algebra K M]
@@ -58,13 +60,13 @@ theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants_quadraticTw
   let q : (M ≃ₐ[K] M) →* ℤˣ :=
     (Algebra.IsQuadraticExtension.quadraticCharacter K L).comp (AlgEquiv.restrictNormalHom L)
   -- These formulas connect the two composed homomorphisms to the pointwise characters.
-  have hc_apply (σ : M ≃ₐ[K] M) : c σ = cyclotomicCharacter M ℓ σ.toRingEquiv := rfl
+  have hc_apply (σ : M ≃ₐ[K] M) : c σ = cyclotomicCharacter M ℓ σ.toRingEquiv := by
+    simp only [c, MonoidHom.comp_apply]
+    exact congrArg _ (RingEquiv.ext fun _ ↦ rfl)
   have hq_apply (σ : M ≃ₐ[K] M) :
-      q σ = Algebra.IsQuadraticExtension.quadraticCharacter K L (σ.restrictNormal L) := rfl
-  have h2 : IsUnit (2 : ℤ_[ℓ]) := by
-    apply PadicInt.isUnit_natCast_iff.mpr
-    exact fun h ↦ hodd ((Nat.dvd_prime Nat.prime_two).mp h |>.resolve_left
-      (Fact.out : ℓ.Prime).ne_one)
+      q σ = Algebra.IsQuadraticExtension.quadraticCharacter K L (σ.restrictNormal L) := by
+    simp only [q, MonoidHom.comp_apply]
+    rfl
   have improve (V : WeierstrassCurve K) [V.IsElliptic] {σ : M ≃ₐ[K] M}
       (hc : c σ = 1)
       (hσ : Module.End.HasRankOneCoinvariants (V.tateModuleGaloisRepresentation ℓ σ)) :
@@ -79,8 +81,9 @@ theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants_quadraticTw
     have hd : LinearMap.det (V.tateModuleGaloisRepresentation ℓ σ) = 1 := by
       rw [det_tateModuleGaloisRepresentation hℓ, hc, Units.val_one]
     rw [map_pow]
-    exact (Module.End.hasRankOneCoinvariants_pow_two_iff
-      (hσ.sub_one_sq_eq_zero ((V⁄M).finrank_tateModule hℓ) hd) h2).2 hσ
+    exact (Module.End.hasRankOneCoinvariants_pow_iff (n := 2)
+      ⟨2, hσ.sub_one_sq_eq_zero ((V⁄M).finrank_tateModule hℓ) hd⟩
+      (PadicInt.isUnit_two hodd)).2 hσ
   have transfer {τ : M ≃ₐ[K] M} (hq : q τ = 1) :
       Module.End.HasRankOneCoinvariants ((W.quadraticTwist L).tateModuleGaloisRepresentation ℓ τ) ↔
       Module.End.HasRankOneCoinvariants (W.tateModuleGaloisRepresentation ℓ τ) := by

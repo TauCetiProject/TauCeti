@@ -15,10 +15,13 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 public import Mathlib.LinearAlgebra.Unimodular
+public import Mathlib.RingTheory.Nilpotent.Basic
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
 # Rank-one coinvariants of unipotent endomorphisms
@@ -26,8 +29,8 @@ import TauCeti.RingTheory.LocalRing.Module
 `HasRankOneCoinvariants` means that the quotient by the image of the endomorphism minus
 the identity is linearly equivalent to the coefficient ring. `hasRankOneCoinvariants_congr_iff`
 shows that this property is invariant under an intertwining linear equivalence.
-`hasRankOneCoinvariants_pow_two_iff` gives invariance under squaring when `u - 1` is square-zero
-and two is a unit.
+`hasRankOneCoinvariants_pow_iff` gives invariance under powers when `u - 1` is nilpotent
+and the exponent is a unit in the scalar ring.
 On a free rank-two module,
 `hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular` gives rank-one coinvariants when
 `u - 1` is square-zero and its image contains a unimodular vector. Over a local ring,
@@ -144,26 +147,19 @@ theorem HasRankOneCoinvariants.finrank_eq_one [StrongRankCondition O]
   let ⟨e⟩ := h
   e.finrank_eq.trans (finrank_self O)
 
-/-- An endomorphism has free rank-one coinvariants after squaring if and only if it did before,
-provided its difference from the identity is square-zero and two is a unit in the scalar ring. -/
-theorem hasRankOneCoinvariants_pow_two_iff {u : End O T} (hsq : (u - 1) ^ 2 = 0)
-    (h2 : IsUnit (2 : O)) : HasRankOneCoinvariants (u ^ 2) ↔ HasRankOneCoinvariants u := by
-  have hs : u ^ 2 - 1 = (u - 1).comp ((2 : ℕ) • (1 : End O T)) := by
-    calc
-      u ^ 2 - 1 = (u - 1) ^ 2 + (u - 1) + (u - 1) := by
-        simp only [sq, sub_mul, mul_sub, mul_one, one_mul]
-        abel
-      _ = (u - 1) * ((2 : ℕ) • (1 : End O T)) := by
-        rw [hsq, zero_add, two_nsmul, mul_add, mul_one]
-      _ = _ := rfl
-  have hsurj : Function.Surjective ((2 : ℕ) • (1 : End O T)) := by
-    obtain ⟨a, ha⟩ := h2
-    intro x
-    refine ⟨(↑a⁻¹ : O) • x, ?_⟩
-    simp only [two_nsmul, LinearMap.add_apply, one_apply_eq_self]
-    rw [← two_smul O, ← ha, smul_smul, Units.mul_inv, one_smul]
-  rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff, hs, LinearMap.range_comp,
-    LinearMap.range_eq_top.mpr hsurj, Submodule.map_top]
+/-- For an endomorphism of a module over a ring `O`, free rank-one coinvariants are invariant
+under taking the `n`th power if the endomorphism minus the identity is nilpotent and `n` is a
+unit in `O`. -/
+theorem hasRankOneCoinvariants_pow_iff {u : End O T} (hu : IsNilpotent (u - 1)) {n : ℕ}
+    (hn : IsUnit (n : O)) : HasRankOneCoinvariants (u ^ n) ↔ HasRankOneCoinvariants u := by
+  have hn' : IsUnit (n : End O T) := (Module.End.isUnit_iff _).mpr <| by
+    have h : ⇑(n : End O T) = ((n : O) • ·) := by
+      ext v
+      rw [natCast_apply_eq_smul, Nat.cast_smul_eq_nsmul]
+    exact h ▸ hn.smul_bijective
+  have hsurj := ((Module.End.isUnit_iff _).mp (hu.isUnit_geom_sum hn')).surjective
+  rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff, ← mul_geom_sum, mul_eq_comp,
+    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr hsurj)]
 
 end Ring
 
