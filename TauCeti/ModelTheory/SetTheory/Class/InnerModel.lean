@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Class
-import TauCeti.ModelTheory.SetTheory.LevyHierarchy.Elementary
-import TauCeti.ModelTheory.SetTheory.Ordinal
-import TauCeti.SetTheory.ZFC.Rank
+import TauCeti.SetTheory.ZFC.Embedding.Preservation
 
 /-!
 # Inner models
@@ -17,7 +15,7 @@ An *inner model* is a transitive class of sets that contains every ordinal and s
 the membership it inherits from the universe. Inner models are the transitive classes as tall as
 the universe in which set theory can be carried out. The universe itself is the largest one, and
 every transitive class into which an inner model embeds elementarily is one: the embedding does not
-lower ranks, so the class contains ordinals above any given one.
+move ordinals down, so the class contains ordinals above any given one.
 
 ## Main declarations
 
@@ -70,20 +68,11 @@ theorem IsInnerModel.of_elementaryEmbedding {D : ZFClass.{u}} (hD : D.IsInnerMod
     (hC : C.IsTransitive) (j : D ↪ₑ[Language.set] C) : C.IsInnerModel where
   isTransitive := hC
   toZFSet_mem a := by
-    let x : D := ⟨a.toZFSet, hD.toZFSet_mem a⟩
-    have hord : (j x : ZFSet.{u}).IsOrdinal := by
-      have h := j.map_formula Language.set.isOrdinalFormula fun _ ↦ x
-      rw [hC.realize_isOrdinalFormula, hD.isTransitive.realize_isOrdinalFormula] at h
-      exact h.2 (ZFSet.isOrdinal_toZFSet a)
-    have hrank : a ≤ (j x : ZFSet.{u}).rank := by
-      simpa only [x, Ordinal.rank_toZFSet] using
-        hD.isTransitive.rank_le_rank_apply (j := fun y ↦ j y) (fun y z hyz ↦ by
-          simpa only [relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one] using
-            ((j.isSigmaElementary 0).relMap_mem_iff y z).2 (by simpa using hyz))
-          x
-    exact hC.isLowerSet_ordinals hrank (by
-      rw [Set.mem_ofPred_eq, hord.toZFSet_rank_eq]
-      exact (j x).property)
+    have hj := j.isSigmaElementary 0
+    exact hC.isLowerSet_ordinals
+      (hj.le_mapOrdinal hD.isTransitive hC ⟨a, hD.toZFSet_mem a⟩) (by
+        rw [Set.mem_ofPred_eq, hj.toZFSet_mapOrdinal hD.isTransitive hC]
+        exact (j _).property)
   model_zf := (j.theory_model_iff _).1 hD.model_zf
 
 /-- A transitive class into which the universe of sets embeds elementarily is an inner model. -/
