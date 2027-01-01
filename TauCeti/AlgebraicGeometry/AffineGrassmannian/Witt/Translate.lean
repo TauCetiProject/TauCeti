@@ -32,8 +32,6 @@ over perfect `k`-algebras.
 * `TauCeti.AffineGrassmannian.wittMapGL_injective`: base change along an injective map is injective.
 * `TauCeti.AffineGrassmannian.compLeft_wittMapGL_mulVec`: the action of `GL_ι` on vectors commutes
   with base change.
-* `TauCeti.AffineGrassmannian.awayNatCastBaseChange_map_algebraMap`: the base change of a lattice
-  over `W(k)` is functorial in the `k`-algebra.
 * `TauCeti.AffineGrassmannian.awayNatCastBaseChange_GL_smul_standard`,
   `TauCeti.AffineGrassmannian.awayNatCastBaseChange_GL_smul_diagonal`: the base changes of the
   lattices `g W(k)^ι` and `g diag(p ^ a) W(k)^ι`.
@@ -128,20 +126,6 @@ theorem compLeft_wittMapGL_mulVec {S T : Type*} [CommRing S] [CommRing T] [Algeb
       (Localization.awayNatCastMap p (WittVector.map (f : S →+* T))).compLeft ι v := by
   rw [← map_wittMapGL f g, GeneralLinearGroup.val_map_apply]
   exact funext fun i ↦ RingHom.map_mulVec _ _ _ _
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- The base change of a lattice along `k → S`, followed by the base change along a `k`-algebra map
-`S → T`, is its base change along `k → T`. -/
-@[simp]
-theorem awayNatCastBaseChange_map_algebraMap [Finite ι] {S T : Type*} [CommRing S] [CommRing T]
-    [Algebra k S] [Algebra k T] [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))]
-    [FaithfulSMul (𝕎 T) (Localization.Away (p : 𝕎 T))] (f : S →ₐ[k] T)
-    (Λ : ProjectiveLattice (𝕎 k) (Localization.Away (p : 𝕎 k))
-      (ι → Localization.Away (p : 𝕎 k))) :
-    (Λ.awayNatCastBaseChange (WittVector.map (algebraMap k S))).awayNatCastBaseChange
-        (WittVector.map (f : S →+* T)) =
-      Λ.awayNatCastBaseChange (WittVector.map (algebraMap k T)) := by
-  rw [← awayNatCastBaseChange_comp, ← WittVector.map_comp, f.comp_algebraMap]
 
 /-- The base change of the lattice `g W(k)^ι` along `k → S` is `g W(S)^ι`. -/
 theorem awayNatCastBaseChange_GL_smul_standard {S : Type*} [CommRing S] [Algebra k S]

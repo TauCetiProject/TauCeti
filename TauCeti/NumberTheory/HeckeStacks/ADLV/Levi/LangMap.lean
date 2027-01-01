@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 import TauCeti.NumberTheory.HeckeStacks.ADLV.FieldExtension
@@ -323,7 +324,8 @@ private theorem exists_adapted_columns [IsAlgClosed k] [CharP k p] (hr : r ≠ 0
     lia
   · have := hc' i (not_le.1 hi).le
     lia
-  · rw [← hsum, Nat.cast_sum]
+  · rw [← Finset.univ.sum_max_neg_eq_of_sum_filter_eq (fun i _ hi ↦ Int.cast_nonneg (hc i hi))
+      (fun i _ hi ↦ Int.cast_nonpos.2 (hc' i hi.le)) fun q _ ↦ hsum q, Nat.cast_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by exact_mod_cast Int.ofNat_toNat (-c i)
   · have hpow (m : ℕ) (x : ι → 𝕃 k) : (p : 𝕎 k) ^ m • x = (p : 𝕃 k) ^ m • x := by
       rw [← algebraMap_smul (𝕃 k), map_pow, map_natCast]
