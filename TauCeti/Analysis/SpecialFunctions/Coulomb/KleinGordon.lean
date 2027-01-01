@@ -1,0 +1,487 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Algebra.Polynomial.Derivative
+import TauCeti.RingTheory.Polynomial.Laguerre.Recurrence
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+
+/-!
+# Laguerre-type bound states of the Klein–Gordon equation in a Coulomb field
+
+For a subcritical coupling `0 < a < l + 1 / 2`, the reduced radial Klein–Gordon equation is
+`u'' = ((l (l + 1) - a²) / r² - 2 a ε / r + (m² - ε²)) u` on `(0, ∞)`.
+This file classifies its solutions of the form
+`r ^ (1 / 2 + ν) exp (-κ r) P (2 κ r)`, where
+`ν = √((l + 1 / 2)² - a²)`, `κ = √(m² - ε²)` and `P` is a nonzero polynomial.
+
+## Main declarations
+
+* `TauCeti.kgCoulombNu`, `TauCeti.kgCoulombEnergy`, `TauCeti.kgCoulombProfile`: the effective
+  angular momentum index, the quantized energies and the exponentially decaying profiles.
+* `TauCeti.kgCoulombProfile_solves_iff`: such a profile solves the radial equation if and only if
+  the energy is quantized and the polynomial is a multiple of a generalized Laguerre polynomial.
+* `TauCeti.kgCoulomb_laguerre_boundState`: each quantized energy gives a nonzero square-integrable
+  solution.
+* `TauCeti.kgCoulombEnergy_rydberg`: the quantized energies have the nonrelativistic Rydberg
+  expansion up to an error of order `a⁴` as `a → 0`.
+
+## References
+
+* W. Greiner, *Relativistic Quantum Mechanics: Wave Equations*, 3rd ed., Springer, 2000,
+  Chapter 1.
+* *NIST Digital Library of Mathematical Functions*,
+  [Table 18.8.1](https://dlmf.nist.gov/18.8.T1).
+-/
+
+public section
+
+namespace TauCeti
+
+open Set MeasureTheory Filter Asymptotics Polynomial
+
+/-- The effective angular momentum index `ν = √((l + 1 / 2)² - a²)` of the radial Klein–Gordon
+equation with Coulomb coupling `a`. -/
+noncomputable def kgCoulombNu (a : ℝ) (l : ℕ) : ℝ := Real.sqrt (((l : ℝ) + 1 / 2) ^ 2 - a ^ 2)
+
+/-- The quantized Klein–Gordon Coulomb energy of mass `m`, coupling `a`, angular momentum `l`
+and radial quantum number `n`. -/
+noncomputable def kgCoulombEnergy (m a : ℝ) (l n : ℕ) : ℝ :=
+  m * ((n : ℝ) + 1 / 2 + kgCoulombNu a l) /
+    Real.sqrt (((n : ℝ) + 1 / 2 + kgCoulombNu a l) ^ 2 + a ^ 2)
+
+/-- The profile `r ^ s * exp (-(κ * r)) * P (2 * κ * r)` on the half-line. -/
+noncomputable def kgCoulombProfile (s κ : ℝ) (P : ℝ[X]) (r : ℝ) : ℝ :=
+  r ^ s * Real.exp (-(κ * r)) * P.eval (2 * κ * r)
+
+@[simp]
+theorem kgCoulombNu_def (a : ℝ) (l : ℕ) :
+    kgCoulombNu a l = Real.sqrt (((l : ℝ) + 1 / 2) ^ 2 - a ^ 2) := by unfold kgCoulombNu; rfl
+
+@[simp]
+theorem kgCoulombEnergy_def (m a : ℝ) (l n : ℕ) :
+    kgCoulombEnergy m a l n = m * ((n : ℝ) + 1 / 2 + kgCoulombNu a l) /
+        Real.sqrt (((n : ℝ) + 1 / 2 + kgCoulombNu a l) ^ 2 + a ^ 2) := by
+  unfold kgCoulombEnergy; rfl
+
+@[simp]
+theorem kgCoulombProfile_apply (s κ : ℝ) (P : ℝ[X]) (r : ℝ) :
+    kgCoulombProfile s κ P r = r ^ s * Real.exp (-(κ * r)) * P.eval (2 * κ * r) := by
+  unfold kgCoulombProfile; rfl
+
+private theorem kgCoulombNu_pos_and_mul {a : ℝ} {l : ℕ} (ha : 0 < a)
+    (has : a < (l : ℝ) + 1 / 2) :
+    0 < kgCoulombNu a l ∧ (1 / 2 + kgCoulombNu a l) * (1 / 2 + kgCoulombNu a l - 1) =
+        (l : ℝ) * ((l : ℝ) + 1) - a ^ 2 := by
+  have hpos : 0 < ((l : ℝ) + 1 / 2) ^ 2 - a ^ 2 := by nlinarith
+  have hsq : kgCoulombNu a l ^ 2 = ((l : ℝ) + 1 / 2) ^ 2 - a ^ 2 := Real.sq_sqrt hpos.le
+  exact ⟨Real.sqrt_pos.2 hpos, by nlinarith⟩
+
+private theorem kgCoulombEnergy_properties {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
+    (n : ℕ) :
+    0 < kgCoulombEnergy m a l n ∧ kgCoulombEnergy m a l n < m ∧
+      kgCoulombEnergy m a l n ^ 2 < m ^ 2 ∧
+      a * kgCoulombEnergy m a l n = ((n : ℝ) + 1 / 2 + kgCoulombNu a l) *
+          Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2) := by
+  obtain ⟨N, hN⟩ : ∃ N : ℝ, N = (n : ℝ) + 1 / 2 + kgCoulombNu a l := ⟨_, rfl⟩
+  have hν : 0 ≤ kgCoulombNu a l := Real.sqrt_nonneg _
+  have hNpos : 0 < N := by rw [hN]; positivity
+  obtain ⟨D, hD⟩ : ∃ D : ℝ, D = Real.sqrt (N ^ 2 + a ^ 2) := ⟨_, rfl⟩
+  have hDpos : 0 < D := by rw [hD]; positivity
+  have hDsq : D ^ 2 = N ^ 2 + a ^ 2 := by rw [hD, Real.sq_sqrt (by positivity)]
+  have hE : kgCoulombEnergy m a l n = m * N / D := by rw [kgCoulombEnergy_def, hD, hN]
+  have hND : N < D := by nlinarith [sq_pos_of_pos ha]
+  have hepos : 0 < m * N / D := by positivity
+  have helt : m * N / D < m := by
+    rw [div_lt_iff₀ hDpos]; nlinarith
+  have hdiff : m ^ 2 - (m * N / D) ^ 2 = (m * a / D) ^ 2 := by
+    apply mul_right_cancel₀ (pow_ne_zero 2 hDpos.ne')
+    have e1 : (m * N / D) ^ 2 * D ^ 2 = (m * N) ^ 2 := by
+      rw [← mul_pow, div_mul_cancel₀ _ hDpos.ne']
+    have e2 : (m * a / D) ^ 2 * D ^ 2 = (m * a) ^ 2 := by
+      rw [← mul_pow, div_mul_cancel₀ _ hDpos.ne']
+    rw [sub_mul, e1, e2, hDsq]; ring
+  have hsqrt : Real.sqrt (m ^ 2 - (m * N / D) ^ 2) = m * a / D := by
+    rw [hdiff, Real.sqrt_sq (by positivity)]
+  rw [hE, ← hN, hsqrt]; exact ⟨hepos, helt, by nlinarith, by ring⟩
+
+/-- The first derivative of a Klein–Gordon profile on the positive half-line. -/
+theorem hasDerivAt_kgCoulombProfile (s κ : ℝ) (P : ℝ[X]) {r : ℝ} (hr : 0 < r) :
+    HasDerivAt (kgCoulombProfile s κ P)
+      (r ^ s * Real.exp (-(κ * r)) *
+        ((s / r - κ) * P.eval (2 * κ * r) + 2 * κ * P.derivative.eval (2 * κ * r))) r := by
+  have h₁ := Real.hasDerivAt_rpow_const (x := r) (p := s) (Or.inl hr.ne')
+  have h₂ : HasDerivAt (fun x : ℝ => Real.exp (-(κ * x)))
+      (Real.exp (-(κ * r)) * (-κ)) r := by
+    have := (((hasDerivAt_id r).const_mul κ).neg).exp
+    simpa using this
+  have h₃ : HasDerivAt (fun x : ℝ => P.eval (2 * κ * x))
+      (P.derivative.eval (2 * κ * r) * (2 * κ)) r := by
+    have hl : HasDerivAt (fun x : ℝ => 2 * κ * x) (2 * κ) r := by
+      simpa using (hasDerivAt_id r).const_mul (2 * κ)
+    exact (P.hasDerivAt (2 * κ * r)).comp r hl
+  have h := (h₁.mul h₂).mul h₃
+  have hfun : kgCoulombProfile s κ P =
+      fun x : ℝ => x ^ s * Real.exp (-(κ * x)) * P.eval (2 * κ * x) := by
+    funext x
+    exact kgCoulombProfile_apply s κ P x
+  rw [hfun]
+  refine h.congr_deriv ?_
+  simp only [Pi.mul_apply]; rw [Real.rpow_sub hr, Real.rpow_one]; field_simp; ring
+
+/-- The second derivative of a Klein–Gordon profile on the positive half-line. -/
+theorem deriv_deriv_kgCoulombProfile (s κ : ℝ) (P : ℝ[X]) {r : ℝ} (hr : 0 < r) :
+    deriv (deriv (kgCoulombProfile s κ P)) r = r ^ s * Real.exp (-(κ * r)) *
+        ((s * (s - 1) / r ^ 2 - 2 * s * κ / r + κ ^ 2) * P.eval (2 * κ * r) +
+          4 * κ * (s / r - κ) * P.derivative.eval (2 * κ * r) +
+          4 * κ ^ 2 * P.derivative.derivative.eval (2 * κ * r)) := by
+  let g : ℝ → ℝ := fun x =>
+    s * kgCoulombProfile (s - 1) κ P x - κ * kgCoulombProfile s κ P x +
+      2 * κ * kgCoulombProfile s κ P.derivative x
+  have hev : deriv (kgCoulombProfile s κ P) =ᶠ[nhds r] g := by
+    filter_upwards [Ioi_mem_nhds hr] with x hx
+    have hx0 : 0 < x := hx
+    rw [(hasDerivAt_kgCoulombProfile s κ P hx0).deriv]; simp only [g, kgCoulombProfile_apply]
+    rw [Real.rpow_sub hx0, Real.rpow_one]; field_simp
+  rw [hev.deriv_eq]
+  have d₁ := (hasDerivAt_kgCoulombProfile (s - 1) κ P hr).const_mul s
+  have d₂ := (hasDerivAt_kgCoulombProfile s κ P hr).const_mul κ
+  have d₃ := (hasDerivAt_kgCoulombProfile s κ P.derivative hr).const_mul (2 * κ)
+  have d : HasDerivAt g _ r := (d₁.sub d₂).add d₃
+  rw [d.deriv, Real.rpow_sub hr, Real.rpow_one]; field_simp; ring
+
+private theorem kgCoulomb_equation_iff_polynomial {m a ε : ℝ} {l : ℕ} (ha : 0 < a)
+    (has : a < (l : ℝ) + 1 / 2) (hε : ε ^ 2 < m ^ 2) (P : ℝ[X]) :
+    (∀ r : ℝ, 0 < r → deriv (deriv (kgCoulombProfile (1 / 2 + kgCoulombNu a l)
+        (Real.sqrt (m ^ 2 - ε ^ 2)) P)) r =
+        (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * ε / r + (m ^ 2 - ε ^ 2)) *
+          kgCoulombProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P r) ↔
+    X * P.derivative.derivative + (C (2 * (1 / 2 + kgCoulombNu a l)) - X) * P.derivative +
+      C (a * ε / Real.sqrt (m ^ 2 - ε ^ 2) - (1 / 2 + kgCoulombNu a l)) * P = 0 := by
+  generalize hsdef : 1 / 2 + kgCoulombNu a l = s
+  generalize hκdef : Real.sqrt (m ^ 2 - ε ^ 2) = κ
+  have hκ : 0 < κ := hκdef ▸ Real.sqrt_pos.2 (sub_pos.2 hε)
+  have hκsq : κ ^ 2 = m ^ 2 - ε ^ 2 := hκdef ▸ Real.sq_sqrt (sub_nonneg.2 hε.le)
+  have hs : s * (s - 1) = (l : ℝ) * ((l : ℝ) + 1) - a ^ 2 :=
+    hsdef ▸ (kgCoulombNu_pos_and_mul ha has).2
+  generalize hQ : X * P.derivative.derivative + (C (2 * s) - X) * P.derivative +
+      C (a * ε / κ - s) * P = Q
+  have key : ∀ r : ℝ, 0 < r → deriv (deriv (kgCoulombProfile s κ P)) r -
+        (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * ε / r + (m ^ 2 - ε ^ 2)) *
+          kgCoulombProfile s κ P r =
+      (r ^ s * Real.exp (-(κ * r))) * (2 * κ / r) * Q.eval (2 * κ * r) := by
+    intro r hr
+    rw [deriv_deriv_kgCoulombProfile s κ P hr, kgCoulombProfile_apply, ← hs, ← hκsq, ← hQ]
+    simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C]; field_simp; ring
+  constructor
+  · intro h
+    apply Polynomial.eq_zero_of_infinite_isRoot
+    refine (Set.Ioi_infinite (0 : ℝ)).mono ?_
+    intro x hx
+    have hx0 : 0 < x := hx
+    have hr : 0 < x / (2 * κ) := by positivity
+    have k := key _ hr
+    rw [h _ hr, sub_self] at k
+    have harg : 2 * κ * (x / (2 * κ)) = x := by field_simp
+    rw [harg] at k
+    have hf : 0 < (x / (2 * κ)) ^ s * Real.exp (-(κ * (x / (2 * κ)))) :=
+      mul_pos (Real.rpow_pos_of_pos hr _) (Real.exp_pos _)
+    have hf2 : 0 < 2 * κ / (x / (2 * κ)) := by positivity
+    exact (mul_eq_zero.mp k.symm).resolve_left (mul_ne_zero hf.ne' hf2.ne')
+  · intro hQ0 r hr
+    have k := key r hr
+    rw [hQ0, eval_zero, mul_zero] at k; exact sub_eq_zero.1 k
+
+private theorem kgCoulomb_laguerre_polynomial {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
+    (n : ℕ) (c : ℝ) :
+    let ε := kgCoulombEnergy m a l n
+    let P := C c * laguerre (2 * kgCoulombNu a l) n
+    X * P.derivative.derivative + (C (2 * (1 / 2 + kgCoulombNu a l)) - X) * P.derivative +
+      C (a * ε / Real.sqrt (m ^ 2 - ε ^ 2) - (1 / 2 + kgCoulombNu a l)) * P = 0 := by
+  dsimp only
+  obtain ⟨_, _, hε, hrel⟩ := kgCoulombEnergy_properties (l := l) hm ha n
+  have hκ : 0 < Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2) := Real.sqrt_pos.2 (sub_pos.2 hε)
+  have hc : a * kgCoulombEnergy m a l n / Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2) -
+      (1 / 2 + kgCoulombNu a l) = n := by
+    rw [hrel, mul_div_cancel_right₀ _ hκ.ne']; ring
+  have h2 : 2 * (1 / 2 + kgCoulombNu a l) = 2 * kgCoulombNu a l + 1 := by ring
+  rw [hc, h2]; simp only [derivative_C_mul]
+  linear_combination C c * Polynomial.X_mul_derivative_derivative_laguerre
+    (2 * kgCoulombNu a l) n
+
+private theorem kgCoulomb_polynomial_classification {m a ε : ℝ} {l : ℕ} (hm : 0 < m)
+    (ha : 0 < a) (hε : ε ^ 2 < m ^ 2) {P : ℝ[X]} (hP : P ≠ 0)
+    (hQ : X * P.derivative.derivative + (C (2 * (1 / 2 + kgCoulombNu a l)) - X) * P.derivative +
+      C (a * ε / Real.sqrt (m ^ 2 - ε ^ 2) - (1 / 2 + kgCoulombNu a l)) * P = 0) :
+    ε = kgCoulombEnergy m a l P.natDegree ∧
+      ∃ c : ℝ, P = C c * laguerre (2 * kgCoulombNu a l) P.natDegree := by
+  generalize hν : kgCoulombNu a l = ν at hQ
+  generalize hκdef : Real.sqrt (m ^ 2 - ε ^ 2) = κ at hQ
+  have hκ : 0 < κ := hκdef ▸ Real.sqrt_pos.2 (sub_pos.2 hε)
+  have hκsq : κ ^ 2 = m ^ 2 - ε ^ 2 := hκdef ▸ Real.sq_sqrt (sub_nonneg.2 hε.le)
+  have hν0 : 0 ≤ ν := hν ▸ Real.sqrt_nonneg _
+  let L : ℝ[X] := X * P.derivative.derivative + (C (2 * ν + 1) - X) * P.derivative +
+    C (P.natDegree : ℝ) * P
+  have hdec : X * P.derivative.derivative + (C (2 * (1 / 2 + ν)) - X) * P.derivative +
+      C (a * ε / κ - (1 / 2 + ν)) * P =
+      L + C (a * ε / κ - (1 / 2 + ν) - P.natDegree) * P := by
+    have h2 : 2 * (1 / 2 + ν) = 2 * ν + 1 := by ring
+    simp only [L, h2, map_sub, sub_mul]; ring
+  have hdec' : L + C (a * ε / κ - (1 / 2 + ν) - P.natDegree) * P = 0 := hdec ▸ hQ
+  have hL : L.coeff P.natDegree = 0 := by
+    simp only [L, Polynomial.coeff_X_mul_derivative_derivative_add_of_natDegree_le
+      (2 * ν) P.natDegree (le_refl P.natDegree), sub_self, zero_mul]
+  have hc := congrArg (fun p : ℝ[X] => p.coeff P.natDegree) hdec'
+  simp only [coeff_add, coeff_C_mul, hL, zero_add, coeff_zero] at hc
+  have hlead : P.coeff P.natDegree ≠ 0 := leadingCoeff_ne_zero.2 hP
+  have hz : a * ε / κ - (1 / 2 + ν) - P.natDegree = 0 := (mul_eq_zero.mp hc).resolve_right hlead
+  have hL0 : L = 0 := by
+    rw [hz, map_zero, zero_mul, add_zero] at hdec'; exact hdec'
+  refine ⟨?_, P.coeff P.natDegree /
+    (laguerre (2 * kgCoulombNu a l) P.natDegree).coeff P.natDegree, ?_⟩
+  · have hrel : a * ε = ((P.natDegree : ℝ) + 1 / 2 + ν) * κ := by
+      have : a * ε / κ = (P.natDegree : ℝ) + 1 / 2 + ν := by linarith
+      exact (div_eq_iff hκ.ne').1 this
+    obtain ⟨N, hN⟩ : ∃ N : ℝ, N = (P.natDegree : ℝ) + 1 / 2 + ν := ⟨_, rfl⟩
+    rw [← hN] at hrel
+    have hNpos : 0 < N := by rw [hN]; positivity
+    have hεpos : 0 < ε := by
+      have : 0 < a * ε := hrel ▸ mul_pos hNpos hκ
+      exact pos_of_mul_pos_right this ha.le
+    have hD : 0 < Real.sqrt (N ^ 2 + a ^ 2) := Real.sqrt_pos.2 (by positivity)
+    rw [kgCoulombEnergy_def, hν, ← hN, eq_div_iff hD.ne']
+    apply (pow_left_inj₀ (mul_pos hεpos hD).le (mul_pos hm hNpos).le two_ne_zero).1
+    rw [mul_pow, Real.sq_sqrt (by positivity), mul_pow]
+    have hsq : (a * ε) ^ 2 = (N * κ) ^ 2 := by rw [hrel]
+    rw [mul_pow, mul_pow, hκsq] at hsq
+    linear_combination hsq
+  · rw [hν]
+    exact Polynomial.eq_C_mul_laguerre_of_ode le_rfl hL0
+
+/-- **Classification of the Laguerre-type Klein–Gordon Coulomb states.** For a subcritical
+coupling and an energy with `ε² < m²`, an exponentially decaying profile with a nonzero
+polynomial factor solves the reduced radial equation if and only if the energy is the quantized
+one for the degree of the polynomial and the polynomial is a multiple of the corresponding
+generalized Laguerre polynomial. -/
+theorem kgCoulombProfile_solves_iff {m a ε : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
+    (has : a < (l : ℝ) + 1 / 2) (hε : ε ^ 2 < m ^ 2)
+    {P : ℝ[X]} (hP : P ≠ 0) :
+    (∀ r : ℝ, 0 < r →
+      deriv (deriv (kgCoulombProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P)) r =
+        (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * ε / r + (m ^ 2 - ε ^ 2)) *
+          kgCoulombProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P r) ↔
+    (ε = kgCoulombEnergy m a l P.natDegree ∧
+      ∃ c : ℝ, P = C c * laguerre (2 * kgCoulombNu a l) P.natDegree) := by
+  rw [kgCoulomb_equation_iff_polynomial ha has hε P]
+  constructor
+  · exact kgCoulomb_polynomial_classification hm ha hε hP
+  · rintro ⟨rfl, c, hc⟩
+    have h := kgCoulomb_laguerre_polynomial (l := l) hm ha P.natDegree c
+    dsimp only at h; rw [← hc] at h; exact h
+
+/-- The Klein–Gordon profiles with exponent greater than `-1 / 2` and positive decay rate are
+square-integrable on the positive half-line. -/
+theorem integrableOn_kgCoulombProfile_sq {s κ : ℝ} (hs : -1 / 2 < s) (hκ : 0 < κ)
+    (P : ℝ[X]) : IntegrableOn (fun r => kgCoulombProfile s κ P r ^ 2) (Ioi 0) := by
+  generalize hWdef : (P.comp (C (2 * κ) * X)) ^ 2 = W
+  have hint : IntegrableOn (fun r : ℝ => ∑ k ∈ Finset.range (W.natDegree + 1),
+      W.coeff k * (r ^ (2 * s + k) * Real.exp (-(2 * κ) * r))) (Ioi 0) := by
+    refine integrable_finsetSum _ fun k _ => ?_
+    refine Integrable.const_mul ?_ _
+    have hk : -1 < 2 * s + (k : ℝ) := by
+      have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+      linarith
+    have hi := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := 2 * s + k) (b := 2 * κ)
+      hk one_pos (by positivity)
+    simp only [Real.rpow_one] at hi; exact hi
+  refine hint.congr_fun (fun r hr => ?_) measurableSet_Ioi
+  have hr0 : 0 < r := hr
+  have hW : W.eval r = (P.eval (2 * κ * r)) ^ 2 := by simp [← hWdef, eval_comp]
+  have hsq : (r ^ s) ^ 2 = r ^ (2 * s) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hr0.le]; congr 1; ring
+  have hexp : Real.exp (-(κ * r)) ^ 2 = Real.exp (-(2 * κ) * r) := by
+    rw [← Real.exp_natCast_mul]; congr 1; ring
+  symm
+  rw [kgCoulombProfile_apply, mul_pow, mul_pow, hsq, hexp, ← hW, eval_eq_sum_range, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [Real.rpow_add hr0, Real.rpow_natCast]; ring
+
+/-- **Existence of the Klein–Gordon Coulomb bound states.** For every radial quantum number, the
+generalized Laguerre profile at the quantized energy is a nonzero square-integrable solution of
+the reduced radial Klein–Gordon equation, and its energy lies strictly between zero and the
+mass. -/
+theorem kgCoulomb_laguerre_boundState {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
+    (has : a < (l : ℝ) + 1 / 2) (n : ℕ) :
+    let ε := kgCoulombEnergy m a l n
+    let u := kgCoulombProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2))
+      (laguerre (2 * kgCoulombNu a l) n)
+    0 < ε ∧ ε < m ∧
+    (∀ r : ℝ, 0 < r → deriv (deriv u) r =
+        (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * ε / r + (m ^ 2 - ε ^ 2)) * u r) ∧
+    IntegrableOn (fun r => u r ^ 2) (Ioi 0) ∧ ∃ r : ℝ, 0 < r ∧ u r ≠ 0 := by
+  dsimp only
+  obtain ⟨h0, h1, hε, _⟩ := kgCoulombEnergy_properties (l := l) hm ha n
+  have hν := (kgCoulombNu_pos_and_mul ha has).1
+  have hκ : 0 < Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2) := Real.sqrt_pos.2 (sub_pos.2 hε)
+  have hdeg := Polynomial.natDegree_laguerre (2 * kgCoulombNu a l) n
+  have hne : laguerre (2 * kgCoulombNu a l) n ≠ 0 := by
+    intro h
+    apply Polynomial.coeff_laguerre_self_ne_zero (2 * kgCoulombNu a l) n; rw [h, coeff_zero]
+  refine ⟨h0, h1, ?_,
+    integrableOn_kgCoulombProfile_sq (s := 1 / 2 + kgCoulombNu a l) (by linarith) hκ
+      (laguerre (2 * kgCoulombNu a l) n), ?_⟩
+  · apply (kgCoulombProfile_solves_iff hm ha has hε hne).2
+    rw [hdeg]; exact ⟨rfl, 1, by simp⟩
+  · by_contra hcon
+    push Not at hcon; apply hne; apply Polynomial.eq_zero_of_infinite_isRoot
+    refine (Set.Ioi_infinite (0 : ℝ)).mono ?_
+    intro x hx
+    have hx0 : 0 < x := hx
+    generalize _hκdef : Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2) = κ at hκ hcon
+    have hr : 0 < x / (2 * κ) := by positivity
+    have hz := hcon _ hr
+    rw [kgCoulombProfile_apply] at hz
+    have harg : 2 * κ * (x / (2 * κ)) = x := by field_simp
+    rw [harg] at hz
+    exact (mul_eq_zero.mp hz).resolve_left
+      (mul_ne_zero (Real.rpow_pos_of_pos hr _).ne' (Real.exp_pos _).ne')
+
+private theorem kgCoulomb_local_bounds (l n : ℕ) {a : ℝ} (ha : |a| ≤ 1 / 4) :
+    let N := (n : ℝ) + 1 / 2 + kgCoulombNu a l
+    let N₀ := (n : ℝ) + (l : ℝ) + 1
+    3 / 4 ≤ N ∧ 0 ≤ N₀ - N ∧ N₀ - N ≤ 2 * a ^ 2 := by
+  dsimp only
+  have _hl : (0 : ℝ) ≤ l := Nat.cast_nonneg l
+  have _hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have ha2 : a ^ 2 ≤ 1 / 16 := by nlinarith [abs_nonneg a, sq_abs a]
+  have hν0 : 0 ≤ kgCoulombNu a l := Real.sqrt_nonneg _
+  have hL : 1 / 4 ≤ ((l : ℝ) + 1 / 2) ^ 2 := by nlinarith
+  have hpos : 0 ≤ ((l : ℝ) + 1 / 2) ^ 2 - a ^ 2 := by linarith
+  have hsq : kgCoulombNu a l ^ 2 = ((l : ℝ) + 1 / 2) ^ 2 - a ^ 2 := Real.sq_sqrt hpos
+  have hlower : ((l : ℝ) + 1 / 2) / 2 ≤ kgCoulombNu a l := by
+    rw [kgCoulombNu_def]; apply Real.le_sqrt_of_sq_le; nlinarith
+  have hupper : kgCoulombNu a l ≤ (l : ℝ) + 1 / 2 := by nlinarith [sq_nonneg a]
+  have _hdiff : (((l : ℝ) + 1 / 2) - kgCoulombNu a l) *
+      (((l : ℝ) + 1 / 2) + kgCoulombNu a l) = a ^ 2 := by nlinarith
+  refine ⟨by linarith, by linarith, ?_⟩
+  nlinarith [sq_nonneg a]
+
+private theorem kgCoulomb_energy_remainder (l n : ℕ) {a : ℝ} (ha : |a| ≤ 1 / 4) :
+    let x := a ^ 2 / ((n : ℝ) + 1 / 2 + kgCoulombNu a l) ^ 2
+    0 ≤ kgCoulombEnergy 1 a l n - 1 + x / 2 ∧ kgCoulombEnergy 1 a l n - 1 + x / 2 ≤ 4 * a ^ 4 := by
+  dsimp only
+  generalize hNdef : (n : ℝ) + 1 / 2 + kgCoulombNu a l = N
+  have hN : 3 / 4 ≤ N := hNdef ▸ (kgCoulomb_local_bounds l n ha).1
+  have hNpos : 0 < N := by linarith
+  have ha2 : a ^ 2 ≤ 1 / 16 := by nlinarith [abs_nonneg a, sq_abs a]
+  generalize hx : a ^ 2 / N ^ 2 = x
+  have hx0 : 0 ≤ x := hx ▸ (by positivity)
+  have hxle : x ≤ 2 * a ^ 2 := by
+    rw [← hx, div_le_iff₀ (by positivity)]
+    nlinarith [sq_nonneg a, mul_nonneg (sq_nonneg a) (show 0 ≤ 2 * N ^ 2 - 1 by nlinarith)]
+  have _hx1 : x ≤ 1 := by linarith
+  have hxs : x ^ 2 ≤ 4 * a ^ 4 := by nlinarith [sq_nonneg a]
+  generalize hy : Real.sqrt (1 + x) = y
+  have hy0 : 0 ≤ y := hy ▸ Real.sqrt_nonneg _
+  have hysq : y ^ 2 = 1 + x := hy ▸ Real.sq_sqrt (by linarith)
+  have hy1 : 1 ≤ y := by nlinarith
+  have hy2 : y ≤ 2 := by nlinarith
+  have _hypos : 0 < y := by linarith
+  have hscalar : 0 ≤ 1 / y - 1 + x / 2 ∧ 1 / y - 1 + x / 2 ≤ x ^ 2 := by
+    have hid : (1 / y - 1 + x / 2) * (2 * y) = (y - 1) ^ 2 * (y + 2) := by
+      field_simp; rw [← show y ^ 2 - 1 = x by linarith]
+      ring
+    have _hlow : 0 ≤ (y - 1) ^ 2 * (y + 2) := by positivity
+    have _hyd : y - 1 ≤ x / 2 := by nlinarith
+    have hup : (y - 1) ^ 2 * (y + 2) ≤ (x / 2) ^ 2 * 4 := by
+      have h1 : (y - 1) ^ 2 ≤ (x / 2) ^ 2 := by nlinarith [_hyd]
+      exact mul_le_mul h1 (by linarith) (by linarith) (by positivity)
+    constructor
+    · by_contra hneg
+      push Not at hneg; nlinarith
+    · by_contra hbig
+      push Not at hbig; nlinarith [sq_nonneg x]
+  have henergy : kgCoulombEnergy 1 a l n = 1 / y := by
+    have hD : Real.sqrt (N ^ 2 + a ^ 2) = N * y := by
+      rw [← hy, ← hx]
+      have : N ^ 2 + a ^ 2 = N ^ 2 * (1 + a ^ 2 / N ^ 2) := by field_simp
+      rw [this, Real.sqrt_mul (sq_nonneg N), Real.sqrt_sq hNpos.le]
+    rw [kgCoulombEnergy_def, hNdef, hD, one_mul]; field_simp
+  rw [henergy]; exact ⟨hscalar.1, hscalar.2.trans hxs⟩
+
+private theorem kgCoulomb_rydberg_bound (l n : ℕ) {a : ℝ} (ha : |a| ≤ 1 / 4) :
+    |kgCoulombEnergy 1 a l n - (1 - a ^ 2 / (2 * ((n : ℝ) + (l : ℝ) + 1) ^ 2))| ≤
+      8 * a ^ 4 := by
+  have hscalar := kgCoulomb_energy_remainder l n ha
+  dsimp only at hscalar
+  obtain ⟨hN, hΔ0, hΔ⟩ := kgCoulomb_local_bounds l n ha
+  generalize hNdef : (n : ℝ) + 1 / 2 + kgCoulombNu a l = N at hN hΔ0 hΔ
+  generalize hN₀def : (n : ℝ) + (l : ℝ) + 1 = N₀ at hΔ0 hΔ ⊢
+  have hNpos : 0 < N := by linarith
+  have hN₀ : 1 ≤ N₀ := by
+    rw [← hN₀def]; linarith [Nat.cast_nonneg (α := ℝ) n, Nat.cast_nonneg (α := ℝ) l]
+  have hN₀pos : 0 < N₀ := by linarith
+  have hNsq : 1 / 2 ≤ N ^ 2 := by nlinarith
+  rw [hNdef] at hscalar
+  generalize hx : a ^ 2 / N ^ 2 = x
+  rw [hx] at hscalar
+  generalize hz : x - a ^ 2 / N₀ ^ 2 = z
+  have hzeq : z * (N ^ 2 * N₀ ^ 2) = a ^ 2 * ((N₀ - N) * (N₀ + N)) := by
+    rw [← hz, ← hx]; field_simp; ring
+  have hden : 0 < N ^ 2 * N₀ ^ 2 := by positivity
+  have hz0 : 0 ≤ z := by
+    have : 0 ≤ z * (N ^ 2 * N₀ ^ 2) := by
+      rw [hzeq]
+      positivity
+    exact nonneg_of_mul_nonneg_left this hden
+  have hzle : z ≤ 8 * a ^ 4 := by
+    apply le_of_mul_le_mul_right (a := N ^ 2 * N₀ ^ 2) ?_ hden
+    rw [hzeq]
+    have h1 : (N₀ - N) * (N₀ + N) ≤ (2 * a ^ 2) * (2 * N₀) :=
+      mul_le_mul hΔ (by linarith) (by linarith) (by positivity)
+    have h2 : a ^ 2 * ((N₀ - N) * (N₀ + N)) ≤ a ^ 2 * ((2 * a ^ 2) * (2 * N₀)) :=
+      mul_le_mul_of_nonneg_left h1 (sq_nonneg a)
+    have h3 : N₀ ≤ 2 * (N ^ 2 * N₀ ^ 2) := by
+      nlinarith [mul_le_mul hNsq (show N₀ ≤ N₀ ^ 2 by nlinarith) hN₀pos.le (by positivity)]
+    have h4 : a ^ 4 * N₀ ≤ a ^ 4 * (2 * (N ^ 2 * N₀ ^ 2)) :=
+      mul_le_mul_of_nonneg_left h3 (by positivity)
+    nlinarith
+  rw [abs_le]
+  have hxhalf : x / 2 - a ^ 2 / (2 * N₀ ^ 2) = z / 2 := by rw [← hz]; ring
+  constructor <;> linarith [hscalar.1, hscalar.2]
+
+/-- **The nonrelativistic Rydberg expansion** of the Klein–Gordon Coulomb energies: as the
+coupling tends to zero, the first correction is the hydrogenic term and the remainder is of
+order four. -/
+theorem kgCoulombEnergy_rydberg (m : ℝ) (l n : ℕ) :
+    (fun a : ℝ => kgCoulombEnergy m a l n - (m - m * a ^ 2 / (2 * ((n : ℝ) + (l : ℝ) + 1) ^ 2)))
+      =O[nhds 0] (fun a : ℝ => a ^ 4) := by
+  refine IsBigO.of_bound (|m| * 8) ?_
+  filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) (by norm_num : (0 : ℝ) < 1 / 4)] with a ha
+  have ha' : |a| ≤ 1 / 4 := by simpa [Real.dist_eq] using ha
+  have hb := kgCoulomb_rydberg_bound l n ha'
+  have hfactor : kgCoulombEnergy m a l n - (m - m * a ^ 2 / (2 * ((n : ℝ) + (l : ℝ) + 1) ^ 2)) =
+      m * (kgCoulombEnergy 1 a l n - (1 - a ^ 2 / (2 * ((n : ℝ) + (l : ℝ) + 1) ^ 2))) := by
+    simp only [kgCoulombEnergy_def]; ring
+  rw [hfactor, Real.norm_eq_abs, abs_mul, Real.norm_eq_abs, abs_of_nonneg (by positivity :
+    (0 : ℝ) ≤ a ^ 4)]
+  calc
+    |m| * |kgCoulombEnergy 1 a l n -
+        (1 - a ^ 2 / (2 * ((n : ℝ) + (l : ℝ) + 1) ^ 2))| ≤ |m| * (8 * a ^ 4) :=
+      mul_le_mul_of_nonneg_left hb (abs_nonneg m)
+    _ = |m| * 8 * a ^ 4 := by ring
+
+end TauCeti
+
