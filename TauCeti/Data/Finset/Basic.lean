@@ -92,7 +92,8 @@ import TauCeti.Data.Set.PowersetCard
   modulo two.
 * `Finset.symmDiff_singleton`: the symmetric difference with `{a}` removes or inserts `a`. By
   `Finset.apply_symmDiff_singleton_eq_add_or_sub`, a function that changes by `± c` when `a` is
-  inserted also does so when `a` is flipped in this way. `Finset.card_symmDiff_singleton`,
+  inserted also does so when `a` is flipped in this way.
+  `Finset.card_symmDiff_singleton_eq_add_one_or_eq_add_one`,
   `Finset.card_lt_card_symmDiff_singleton_iff` and `Finset.card_symmDiff_singleton_lt_card_iff`
   say that the flip changes the cardinality by one, upwards exactly when `a ∉ s`.
 * `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
@@ -393,7 +394,8 @@ theorem apply_symmDiff_singleton_eq_add_or_sub {α G : Type*} [DecidableEq α] [
   · exact hf s ha
 
 /-- Inserting or removing an element changes the cardinality of a finite set by one. -/
-theorem card_symmDiff_singleton {α : Type*} [DecidableEq α] (s : Finset α) (a : α) :
+theorem card_symmDiff_singleton_eq_add_one_or_eq_add_one {α : Type*} [DecidableEq α]
+    (s : Finset α) (a : α) :
     (s ∆ {a}).card = s.card + 1 ∨ s.card = (s ∆ {a}).card + 1 := by
   rw [symmDiff_singleton]
   split_ifs with ha

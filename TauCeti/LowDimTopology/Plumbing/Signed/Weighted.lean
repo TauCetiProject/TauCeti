@@ -57,10 +57,12 @@ isomorphic complexes (`TauCeti.PlumbingCube.signedWeightedBoundary_comp_dimensio
   many directions a cube is a face of finitely many cubes.
 * `TauCeti.PlumbingCube.signedWeightedBoundaryOnGenerator_apply_eq_sum`: the coefficient of a cube
   in the boundary of another, as a sum over the directions, from the two cofaces in each direction.
+* `TauCeti.PlumbingCube.IsFaceMonotone.le_of_coface`: a cube weighs at most each of its cofaces,
+  for a face-monotone weight.
 * `TauCeti.PlumbingCube.exists_of_coeff_signedWeightedBoundaryOnGenerator_ne_zero` and
   `TauCeti.PlumbingCube.isUnit_coeff_signedWeightedBoundaryOnGenerator`: only the cofaces of a cube
-  have it in their boundary, each with a single power of `U`, and with a sign as coefficient when
-  the coface has the same weight.
+  have it in their boundary, each with a single power of `U`, and with a unit as constant
+  coefficient when the coface has the same weight.
 * `TauCeti.PlumbingCube.signedWeightedBoundary_mapRange`: naturality in the coefficient ring.
 
 ## References
@@ -94,6 +96,19 @@ theorem isFaceMonotone_iff (w : PlumbingCube V → ℤ) :
     IsFaceMonotone w ↔ ∀ (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions),
       w (C.lowerFace v hv) ≤ w C ∧ w (C.upperFace v hv) ≤ w C :=
   Iff.rfl
+
+/-- For a face-monotone weight, a cube `D = (y, T)` weighs at most each of its two cofaces
+`(y, T ∪ {u})` and `(y - E_u, T ∪ {u})` in a direction `u ∉ T`. -/
+theorem IsFaceMonotone.le_of_coface {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w)
+    {C D : PlumbingCube V} {u : V} (hu : u ∉ D.directions)
+    (h : C = ⟨D.base, insert u D.directions⟩ ∨
+      C = ⟨D.base - Pi.single u 1, insert u D.directions⟩) :
+    w D ≤ w C := by
+  rcases h with rfl | rfl
+  · have h := (hw ⟨D.base, _⟩ u (Finset.mem_insert_self u D.directions)).1
+    rwa [lowerFace_mk, Finset.erase_insert hu] at h
+  · have h := (hw ⟨D.base - Pi.single u 1, _⟩ u (Finset.mem_insert_self u D.directions)).2
+    rwa [upperFace_mk, Finset.erase_insert hu, sub_add_cancel] at h
 
 end FaceMonotone
 
@@ -522,7 +537,7 @@ end Components
 
 section CofaceCoefficients
 
-variable [Finite V] {R} {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
+variable {R} {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
 
 /-- **Only the cofaces of a cube have it in their boundary.** If the coefficient of `X ^ i` at `D`
 in the oriented weighted boundary of `C` is nonzero, then `C` is one of the two cofaces of `D` in a
@@ -532,49 +547,62 @@ theorem exists_of_coeff_signedWeightedBoundaryOnGenerator_ne_zero {i : ℕ}
     ∃ u ∉ D.directions, (C = ⟨D.base, insert u D.directions⟩ ∨
       C = ⟨D.base - Pi.single u 1, insert u D.directions⟩) ∧ i = (w C - w D).toNat := by
   classical
-  have := Fintype.ofFinite V
-  rw [signedWeightedBoundaryOnGenerator_apply_eq_sum, finsetSum_coeff] at h
-  obtain ⟨u, hu, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  refine ⟨u, Finset.mem_compl.1 hu, ?_⟩
-  by_contra! hne
-  refine h ?_
-  have hterm (p : Prop) [Decidable p] (hp : p → C = ⟨D.base, insert u D.directions⟩ ∨
-      C = ⟨D.base - Pi.single u 1, insert u D.directions⟩) :
-      (if p then X ^ (w C - w D).toNat else 0 : R[X]).coeff i = 0 := by
-    split_ifs with h₀
-    · rw [coeff_X_pow, ite_eq_right (hne (hp h₀))]
-    · exact coeff_zero i
-  rcases neg_one_pow_eq_or R[X] (C.directionIndex u) with hs | hs <;>
-    rw [hs] <;> simp only [one_mul, neg_mul, coeff_neg, coeff_sub, hterm _ .inl, hterm _ .inr,
-      sub_zero, neg_zero]
+  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply, finsetSum_coeff] at h
+  obtain ⟨v, hv, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  simp only [smul_apply, sub_apply, Finsupp.single_apply, smul_eq_mul] at h
+  -- The coefficient of `X ^ i` in `± X ^ n` vanishes unless `i = n`.
+  have hcoeff {n : ℕ} (hi : i ≠ n) : ((-1 : R[X]) ^ C.directionIndex v * X ^ n).coeff i = 0 := by
+    rcases neg_one_pow_eq_or R[X] (C.directionIndex v) with hs | hs <;>
+      simp [hs, coeff_X_pow, hi]
+  -- Only the directions `v` in which `D` is the lower or the upper face of `C` contribute.
+  by_cases h₁ : D = ⟨C.base, C.directions.erase v⟩
+  · obtain ⟨hvD, hC⟩ := mem_directions_and_eq_mk_erase_iff.1 ⟨hv, h₁⟩
+    refine ⟨v, hvD, .inl hC, by_contra fun hi ↦ h ?_⟩
+    have h₂ : D ≠ ⟨C.base + Pi.single v 1, C.directions.erase v⟩ :=
+      fun h₂ ↦ by simpa using congrFun (congrArg PlumbingCube.base (h₁.symm.trans h₂)) v
+    rw [ite_eq_left h₁, ite_eq_right h₂, sub_zero, ← h₁, hcoeff hi]
+  by_cases h₂ : D = ⟨C.base + Pi.single v 1, C.directions.erase v⟩
+  · obtain ⟨hvD, hC⟩ := mem_directions_and_eq_mk_add_erase_iff.1 ⟨hv, h₂⟩
+    refine ⟨v, hvD, .inr hC, by_contra fun hi ↦ h ?_⟩
+    rw [ite_eq_right h₁, ite_eq_left h₂, zero_sub, mul_neg, coeff_neg, ← h₂, hcoeff hi, neg_zero]
+  rw [ite_eq_right h₁, ite_eq_right h₂, sub_zero, mul_zero, coeff_zero] at h
+  exact (h rfl).elim
 
-/-- The coefficient of a cube `D` in the oriented weighted boundary of a coface `C` of the same
-weight is a sign. -/
+/-- The constant coefficient at `D` of the oriented weighted boundary of a coface `C` of the same
+weight is a unit. -/
 theorem isUnit_coeff_signedWeightedBoundaryOnGenerator {u : V} (hu : u ∉ D.directions)
     (hC : C = ⟨D.base, insert u D.directions⟩ ∨
       C = ⟨D.base - Pi.single u 1, insert u D.directions⟩) (hw : w C = w D) :
     IsUnit ((signedWeightedBoundaryOnGenerator R w C D).coeff 0) := by
   classical
-  have := Fintype.ofFinite V
-  have hne : (⟨D.base, insert u D.directions⟩ : PlumbingCube V) ≠
-      ⟨D.base - Pi.single u 1, insert u D.directions⟩ := fun h ↦ by
-    have := congrFun (congrArg PlumbingCube.base h) u
-    simp only [Pi.sub_apply, Pi.single_eq_same] at this
-    lia
-  rw [signedWeightedBoundaryOnGenerator_apply_eq_sum,
-    Finset.sum_eq_single_of_mem u (Finset.mem_compl.2 hu) fun v hv hvu ↦ ?_]
-  · rw [hw, sub_self, Int.toNat_zero, pow_zero]
-    rcases hC with hC | hC
-    · rw [ite_eq_left hC, ite_eq_right (hC ▸ hne)]
+  have hdir : C.directions = insert u D.directions := by rcases hC with rfl | rfl <;> rfl
+  have hu' : u ∈ C.directions := hdir ▸ Finset.mem_insert_self u D.directions
+  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply, finsetSum_coeff,
+    Finset.sum_eq_single_of_mem u hu' fun v _ hvu ↦ ?_]
+  · -- In the direction `u`, the cube `D` is exactly one of the two faces of `C`.
+    have he : C.directions.erase u = D.directions := by rw [hdir, Finset.erase_insert hu]
+    have hne (b : V → ℤ) :
+        (⟨b, D.directions⟩ : PlumbingCube V) ≠ ⟨b + Pi.single u 1, D.directions⟩ :=
+      fun h ↦ by simpa using congrFun (congrArg PlumbingCube.base h) u
+    simp only [smul_apply, sub_apply, Finsupp.single_apply, smul_eq_mul, he]
+    have hs : IsUnit (((-1 : R[X]) ^ C.directionIndex u).coeff 0) := by
       rcases neg_one_pow_eq_or R[X] (C.directionIndex u) with hs | hs <;> simp [hs]
-    · rw [ite_eq_left hC, ite_eq_right (hC ▸ hne.symm)]
-      rcases neg_one_pow_eq_or R[X] (C.directionIndex u) with hs | hs <;> simp [hs]
-  · have hdir : C.directions = insert u D.directions := by rcases hC with rfl | rfl <;> rfl
-    have hv' : insert v D.directions ≠ C.directions := fun h ↦ by
-      have := h ▸ Finset.mem_insert_self v D.directions
-      simp_all
-    rw [ite_eq_right fun h ↦ hv' (by rw [h]), ite_eq_right fun h ↦ hv' (by rw [h]), sub_zero,
-      mul_zero]
+    rcases hC with hC | hC <;> rw [hC] at hw hs ⊢
+    · rw [ite_eq_left rfl, ite_eq_right (hne D.base), sub_zero, hw, sub_self, Int.toNat_zero,
+        pow_zero, mul_one]
+      exact hs
+    · have hne' : D ≠ ⟨D.base - Pi.single u 1, D.directions⟩ := fun h ↦ by
+        have := congrFun (congrArg PlumbingCube.base h) u
+        simp only [Pi.sub_apply, Pi.single_eq_same] at this
+        lia
+      rw [ite_eq_right hne', ite_eq_left (by simp),
+        zero_sub, sub_add_cancel, hw, sub_self, Int.toNat_zero, pow_zero, mul_neg, mul_one,
+        coeff_neg]
+      exact hs.neg
+  · -- In any other direction, the faces of `C` still contain the direction `u`.
+    have hne (b : V → ℤ) : D ≠ ⟨b, C.directions.erase v⟩ := fun h ↦
+      hu (congrArg PlumbingCube.directions h ▸ Finset.mem_erase.2 ⟨Ne.symm hvu, hu'⟩)
+    simp [hne]
 
 end CofaceCoefficients
 

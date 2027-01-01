@@ -58,10 +58,10 @@ namespace `TauCeti`).
 For the weight of a plumbing graph the longest arrow is no obstruction either, so that three
 vertices are allowed: see `TauCeti.LowDimTopology.Plumbing.Signed.Hypercube.Diagonal`.
 
-**Contracting the lattice complex.** If the lattice complex contracts onto the chains on the cubes
-of dimension at most one, by a homotopy raising the dimension of the cubes by at most one, then the
-higher arrows, which lower the dimension by at least two, are a perturbation which does not change
-the homotopy type
+**Contracting the lattice complex.** If the lattice complex contracts onto some complex, by a
+homotopy raising the dimension of the cubes by at most one and with an inclusion taking values in
+the chains on the cubes of dimension at most one, then the higher arrows, which lower the dimension
+by at least two, are a perturbation which does not change the homotopy type
 (`TauCeti.PlumbingCube.HasUnitFaceMaps.nonempty_linearHomotopyEquiv_of_contraction`).
 
 ## Main definitions
@@ -86,8 +86,8 @@ the homotopy type
   by terms lowering the dimension of the cubes by at least two.
 * `TauCeti.PlumbingCube.HasUnitFaceMaps.nonempty_linearHomotopyEquiv_of_contraction`: such a
   hypercube has the homotopy type of the lattice complex, whatever its higher arrows, as soon as the
-  lattice complex contracts onto the chains on the cubes of dimension at most one, by a homotopy
-  raising the dimension by at most one.
+  lattice complex contracts onto some complex, by a homotopy raising the dimension of the cubes by
+  at most one and with an inclusion taking values in the chains on cubes of dimension at most one.
 * `TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary`: the
   comparison for hypercubes contracting onto the lattice.
 * `PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary_of_card_le_two`, in the

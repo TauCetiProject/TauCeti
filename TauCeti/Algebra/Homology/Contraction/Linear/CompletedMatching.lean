@@ -225,7 +225,7 @@ private theorem bijective_pivot [WellFoundedLT W] : Function.Bijective (pivot hg
   have hF : Function.Bijective F := by
     refine F.bijective_of_forall_lt_eq_zero (fun p ↦ ρ p.1 p.2)
       (fun p ↦ DistribMulAction.toAddEquiv R (u p)) fun b p hb ↦ ?_
-    have hFb : F b p = PowerSeries.coeff p.2 (pivot hg d m (e.symm b) p.1) := rfl
+    have hFb : F b p = PowerSeries.coeff p.2 (pivot hg d m (e.symm b) p.1) := by simp [F, e]
     rw [hFb, DistribMulAction.toAddEquiv_apply, Units.smul_def, smul_eq_mul]
     by_cases hp : d p.1 < d (m p.1)
     · rw [h.coeff_pivot_apply hg hp (c := e.symm b) fun C n' hC ↦ by
@@ -271,7 +271,8 @@ private theorem homotopy_boundary_raise {c : σ → PowerSeries R} (hc : lowerPa
   rw [homotopy_apply, ← hpivot, LinearEquiv.ofBijective_symm_apply_apply]
 
 private theorem lowerPart_homotopy (c : σ → PowerSeries R) :
-    lowerPart R d m (h.homotopy hg c) = 0 := lowerPart_raise _
+    lowerPart R d m (h.homotopy hg c) = 0 := by
+  rw [homotopy_apply, lowerPart_raise]
 
 private theorem homotopy_eq_zero {c : σ → PowerSeries R} (hc : lowerPart R d m c = 0) :
     h.homotopy hg c = 0 := by
@@ -433,13 +434,15 @@ theorem homotopy_apply_eq_zero {c : σ → PowerSeries R} {q : ℕ} (hc : ∀ C,
           rw [hpx, lowerPart_apply, hc D hq, ite_self]
         rw [pivot_apply_of_lt hg hD] at h₀
         rw [← h₀, ← sub_eq_zero, ← Pi.sub_apply, ← map_sub, ← map_sub]
-        refine completedLinearCombination_apply_eq_zero hg h.degree_eq fun C hC ↦ ?_
+        refine completedLinearCombination_apply_eq_zero hg fun C hC ↦ ?_
+        replace hC := h.degree_eq hC
         rw [raise_apply]
         split_ifs with h₁
         · have h₂ := h.degree_partner (C := C) (by rintro h₂; simp [h₂] at h₁)
           rw [Pi.sub_apply, restrictProj_apply, ite_eq_left (by lia), sub_self]
         · rfl
-      · refine completedLinearCombination_apply_eq_zero hg h.degree_eq fun C hC ↦ ?_
+      · refine completedLinearCombination_apply_eq_zero hg fun C hC ↦ ?_
+        replace hC := h.degree_eq hC
         rw [raise_apply, restrictProj_apply]
         split_ifs <;> first | rfl | lia
     · rw [pivot_apply_of_not_lt hg hD, restrictProj_apply]
@@ -474,7 +477,8 @@ theorem contraction_incl_apply_eq_zero
       funext fun D ↦ h₀ D (Nat.zero_le _), map_zero, map_zero, Pi.zero_apply]
   | succ q =>
     exact h.homotopy_apply_eq_zero hg
-      (fun D hD ↦ completedLinearCombination_apply_eq_zero hg h.degree_eq fun E hE ↦ h₀ E (by lia))
+      (fun D hD ↦ completedLinearCombination_apply_eq_zero hg fun E hE ↦
+        h₀ E (by have := h.degree_eq hE; lia))
       hC
 
 end Contraction

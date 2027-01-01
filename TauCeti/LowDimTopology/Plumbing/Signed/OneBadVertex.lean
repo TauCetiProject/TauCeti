@@ -287,11 +287,11 @@ private theorem card_directions_partner {C : PlumbingCube V} (h₀ : A.partner C
       #C.directions = #(A.partner C).directions + 1 := by
   by_cases hC : A.IsLow C
   · rw [A.partner_of_isLow hC, flipLower_directions]
-    exact card_symmDiff_singleton _ _
+    exact card_symmDiff_singleton_eq_add_one_or_eq_add_one _ _
   · by_cases h : A.pt (C.base b) = top b C
     · exact absurd (A.partner_of_eq hC h) h₀
     · rw [A.partner_of_ne hC h, flipUpper_directions]
-      exact card_symmDiff_singleton _ _
+      exact card_symmDiff_singleton_eq_add_one_or_eq_add_one _ _
 
 /-- The cubes which are their own partners are the cubes `(pt c, ∅)` and `(pt c, {b})`. -/
 private theorem partner_eq_self_iff {C : PlumbingCube V} :
@@ -381,10 +381,9 @@ private theorem rank_lt_of_top_lt (hC : ¬A.IsLow C) (hD : ¬A.IsLow D) (hlt : t
   refine Set.ncard_lt_ncard (Set.ssubset_iff_exists.2 ⟨fun z hz ↦ ⟨hz.1, hlt.trans hz.2⟩,
     top b C, ⟨⟨(top_self b C).trans hb, ?_⟩, hlt⟩, fun h ↦ lt_irrefl _ h.2⟩)
     ((hfin (D.base b) _).subset fun z hz ↦ hz.1)
-  have : P.characteristicWeight k (top b C) ≤ _ :=
-    P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k
-      (erase_subset b C.directions) C.base
-  rw [← PlumbingCube.characteristicWeight_def] at this
+  have := P.characteristicWeight_cubeVertex_le_characteristicCubeWeight k
+    (erase_subset b C.directions) C.base
+  rw [← top, ← PlumbingCube.characteristicWeight_def] at this
   lia
 
 end Count
@@ -521,16 +520,7 @@ private theorem Descent.isAcyclicMatching {P : PlumbingGraph V} {k : P.character
       PlumbingCube.exists_of_coeff_signedWeightedBoundaryOnGenerator_ne_zero hi
     refine A.rank_partner_lt h hD hC (fun h ↦ hne h ?_) hfin hu hin ?_
     · rw [h, A.characteristicWeight_partner, sub_self, Int.toNat_zero]
-    · have hw := (PlumbingCube.isFaceMonotone_iff _).1
-        (P.isFaceMonotone_plumbingCube_characteristicWeight k) C u (by
-          rcases h with rfl | rfl <;> exact mem_insert_self _ _)
-      have hw : PlumbingCube.characteristicWeight P k D ≤
-          PlumbingCube.characteristicWeight P k C := by
-        rcases h with rfl | rfl
-        · replace hw := hw.1
-          rwa [PlumbingCube.lowerFace_mk, erase_insert hu] at hw
-        · replace hw := hw.2
-          rwa [PlumbingCube.upperFace_mk, erase_insert hu, sub_add_cancel] at hw
+    · have := (P.isFaceMonotone_plumbingCube_characteristicWeight k).le_of_coface hu h
       lia
 
 /-- **The reduction theorem for a plumbing tree with at most one bad vertex.** Let `P` be a plumbing

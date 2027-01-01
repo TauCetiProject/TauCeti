@@ -15,8 +15,9 @@ A cube `(x, S)` of the lattice `ℤ^V` can be enlarged by a direction `v ∉ S`,
 direction `v ∈ S`, in two ways: keeping its base `x` fixed (`TauCeti.PlumbingCube.flipLower`), or
 keeping fixed its vertex `x + ∑_{u ∈ S} E_u` furthest from the base
 (`TauCeti.PlumbingCube.flipUpper`). Both operations are involutions. They are the moves of the
-matchings of cubes which contract lattice complexes, and they keep the characteristic weight of the
-cube when the weight does not increase in the direction `v` from the fixed vertex.
+matchings of cubes which contract lattice complexes. The lower flip keeps the characteristic weight
+of the cube when the weight does not increase from the base in the direction `v`, and the upper flip
+keeps it when the weight does not increase from the furthest vertex in the direction `-v`.
 
 ## Main definitions
 

@@ -13,9 +13,10 @@ public import Mathlib.Order.WellFounded
 # Triangular endomorphisms of a product of groups
 
 Let `J` be a set with a ranking `ρ : J → W` in a well-founded relation, and let `F` be an additive
-endomorphism of the product `J → A`, the functions with no condition on the support. Suppose that
+endomorphism of the product `∀ j, A j` of a family of groups, the functions with no condition on
+the support. Suppose that
 `F` is triangular with invertible diagonal: if `c` vanishes at all indices of rank smaller than that
-of `j`, then `F c j = u j (c j)` for an automorphism `u j` of `A`. Then `F` is bijective. The
+of `j`, then `F c j = u j (c j)` for an automorphism `u j` of `A j`. Then `F` is bijective. The
 equation `F c = b` is solved by recursion on the rank.
 
 For functions of finite support the corresponding statement is
@@ -34,13 +35,14 @@ public section
 
 namespace AddMonoidHom
 
-variable {J A W : Type*} [AddGroup A] [LT W] [WellFoundedLT W]
+variable {J W : Type*} {A : J → Type*} [∀ j, AddGroup (A j)] [LT W] [WellFoundedLT W]
 
 /-- **A triangular endomorphism of a product with invertible diagonal is bijective.** Let `ρ` be a
 ranking of the indices in a well-founded relation `<`. If `F c j = u j (c j)` for an automorphism
 `u j` whenever `c` vanishes at all indices of rank smaller than that of `j`, then `F` is
 bijective. -/
-theorem bijective_of_forall_lt_eq_zero (F : (J → A) →+ (J → A)) (ρ : J → W) (u : J → A ≃+ A)
+theorem bijective_of_forall_lt_eq_zero (F : (∀ j, A j) →+ ∀ j, A j) (ρ : J → W)
+    (u : ∀ j, A j ≃+ A j)
     (hF : ∀ c j, (∀ i, ρ i < ρ j → c i = 0) → F c j = u j (c j)) : Function.Bijective F := by
   classical
   have hwf : WellFounded fun i j : J ↦ ρ i < ρ j := InvImage.wf ρ wellFounded_lt
@@ -51,7 +53,7 @@ theorem bijective_of_forall_lt_eq_zero (F : (J → A) →+ (J → A)) (ρ : J �
       rw [hc, Pi.zero_apply] at this
       exact (map_eq_zero_iff _ (u j).injective).1 this.symm
   · -- The value at `j` is determined by the truncation of the solution to the smaller ranks.
-    let c : J → A := hwf.fix fun j c ↦
+    let c : ∀ j, A j := hwf.fix fun j c ↦
       (u j).symm (b j - F (fun i ↦ if h : ρ i < ρ j then c i h else 0) j)
     have hc (j : J) : u j (c j) = b j - F (fun i ↦ if ρ i < ρ j then c i else 0) j := by
       simp only [c]

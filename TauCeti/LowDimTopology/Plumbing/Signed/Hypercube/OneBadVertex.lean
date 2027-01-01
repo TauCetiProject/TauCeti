@@ -34,8 +34,9 @@ they enter as an arbitrary hypercube with the given edge maps.
 
 ## Main results
 
-* `PlumbingGraph.nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential_of_isTree`, in the
-  namespace `TauCeti`: the comparison for plumbing trees with at most one bad vertex. The vertex
+* `nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential_of_weight_add_degree_nonpos`,
+  in the namespace `TauCeti.PlumbingGraph`: the comparison for plumbing trees in which every vertex
+  but one has framing at most minus its degree, that is, with at most one bad vertex. The vertex
   complexes of the hypercube contract onto the functions from the lattice to `R[[U]]` with zero
   differential, and the transferred edge maps are the face maps of the characteristic cube weight,
   which is face monotone, multiplied by units.
@@ -78,7 +79,8 @@ equivalent to the completed oriented lattice complex.
 
 There is no condition on the transferred arrows of length at least two, on the number of vertices,
 or on the framing of `v₀`. -/
-theorem nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential_of_isTree
+theorem
+    nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential_of_weight_add_degree_nonpos
     (hT : P.toSimpleGraph.IsTree)
     (hP : ∀ v ≠ v₀, P.weight v + P.toSimpleGraph.degree v ≤ 0) (k : P.characteristicVectors)
     (hdN : ∀ S, dN S = 0)
