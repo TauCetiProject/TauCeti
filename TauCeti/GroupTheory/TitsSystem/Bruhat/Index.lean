@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.TitsSystem.WeylDistance
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
 import Mathlib.Algebra.Group.Pointwise.Set.Card
-import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.GroupTheory.DoubleCoset.Index
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 
@@ -22,9 +21,9 @@ studies their number `q_w = [B w B : B]`. It is the index of `B ∩ g B g⁻¹` 
 the cell, and the number of points of `G ⧸ B` at Weyl distance `w` from any given point.
 
 If `ℓ (u v) = ℓ u + ℓ v`, then `q_(u v) = q_u q_v`, because the product of the two cells is exact
-(`DoubleCoset.IsExactMul.relIndex_toConjAct_mul_smul`). So `q_w` is the product of the numbers `q_s` along every
-reduced expression of `w`, and it is `q ^ ℓ w` if all the `q_s` are equal to `q`. No finiteness is
-assumed; an infinite number of cosets is counted as `0`.
+(`DoubleCoset.IsExactMul.relIndex_toConjAct_mul_smul`). So `q_w` is the product of the numbers `q_s`
+along every reduced expression of `w`. In particular `q_(w⁻¹) = q_w`, and `q_w = q ^ ℓ w` if all the
+`q_s` are equal to `q`. No finiteness is assumed; an infinite number of cosets is counted as `0`.
 
 ## Main definitions
 
@@ -36,6 +35,7 @@ assumed; an infinite number of cosets is counted as `0`.
 * `TauCeti.TitsSystem.natCard_weylDist_eq`: `q_w` counts the points at Weyl distance `w`.
 * `TauCeti.TitsSystem.cellIndex_mul`: `q_(u v) = q_u q_v` when lengths add.
 * `TauCeti.TitsSystem.cellIndex_wordProd`: `q_w` along a reduced expression of `w`.
+* `TauCeti.TitsSystem.cellIndex_inv`: `q_(w⁻¹) = q_w`.
 * `TauCeti.TitsSystem.cellIndex_eq_pow`: `q_w = q ^ ℓ w` if all the `q_s` are equal to `q`.
 
 ## References
@@ -104,6 +104,13 @@ theorem cellIndex_wordProd {ω : List T.simple} (hω : T.coxeterSystem.IsReduced
       (ω.map fun s : T.simple ↦ T.cellIndex s).prod := by
   simpa only [coxeterSystem_simple] using hω.map_wordProd_eq_prod_map T.cellIndex_one
     fun _ _ h ↦ cellIndex_mul (by simpa only [coxeterSystem_length] using h)
+
+/-- The cells of `w` and `w⁻¹` contain equally many left cosets of `B`. -/
+@[simp]
+theorem cellIndex_inv (w : T.WeylGroup) : T.cellIndex w⁻¹ = T.cellIndex w := by
+  obtain ⟨ω, hω, rfl⟩ := T.coxeterSystem.exists_isReduced w
+  rw [← CoxeterSystem.wordProd_reverse, T.cellIndex_wordProd hω.reverse, T.cellIndex_wordProd hω,
+    List.map_reverse, (List.reverse_perm _).prod_eq]
 
 /-- **The Iwahori–Matsumoto index formula.** If `q_s = q` for every simple reflection `s`, then
 `q_w = q ^ ℓ w` for every `w`. This includes the case `q = 0`, in which the cells of the simple

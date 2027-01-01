@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!

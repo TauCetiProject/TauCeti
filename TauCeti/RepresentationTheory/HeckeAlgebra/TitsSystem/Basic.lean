@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.TitsSystem.Bruhat.Index
 public import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.Commensurable
-import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.GroupTheory.Coxeter.Matsumoto
 
 /-!

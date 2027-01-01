@@ -34,7 +34,7 @@ equal-parameter Hecke algebra over `ℤ[v, v⁻¹]` in the normalisation of Kazh
 Let `cs : CoxeterSystem M W` be a Coxeter system with Coxeter matrix `M`. For `w : W` the element
 `CoxeterMatrix.HeckeAlgebra.Tw c cs w`, usually written `T_w`, is the product
 `T i₁ * ⋯ * T iₖ` along any reduced expression `w = s i₁ ⋯ s iₖ`; by Matsumoto's theorem
-(`TauCeti.existsUnique_reducedWordLift`) it does not depend on the reduced expression. The
+(`TauCeti.reducedWordLift`) it does not depend on the reduced expression. The
 elements `T_w` multiply by the length rule: `T_v * T_w = T_(v * w)` when lengths add, and
 
 * `T i * T_w = T_(s i * w)` if `ℓ (s i * w) = ℓ w + 1`, and
@@ -281,18 +281,17 @@ variable {M} {W : Type*} [Group W] (cs : CoxeterSystem M W)
 
 /-- The element `T_w` of the Hecke algebra attached to an element `w` of a Coxeter system with
 Coxeter matrix `M`: the product of the generators `T i` along a reduced expression of `w`. It is
-the reduced-word lift of Matsumoto's theorem (`TauCeti.existsUnique_reducedWordLift`), so it does
+the reduced-word lift of Matsumoto's theorem (`TauCeti.reducedWordLift`), so it does
 not depend on the reduced expression (`CoxeterMatrix.HeckeAlgebra.Tw_wordProd`). -/
 noncomputable def Tw (w : W) : M.HeckeAlgebra c :=
-  (TauCeti.existsUnique_reducedWordLift cs (T M c) (prod_map_T_braidWord M c)).exists.choose w
+  TauCeti.reducedWordLift cs (T M c) (prod_map_T_braidWord M c) w
 
 variable {c cs}
 
 /-- `T_w` is the product of the generators along any reduced expression of `w`. -/
 theorem Tw_wordProd {ω : List B} (hω : cs.IsReduced ω) :
     Tw c cs (cs.wordProd ω) = (ω.map (T M c)).prod :=
-  (TauCeti.existsUnique_reducedWordLift cs (T M c)
-    (prod_map_T_braidWord M c)).exists.choose_spec ω hω
+  TauCeti.reducedWordLift_wordProd cs (T M c) (prod_map_T_braidWord M c) hω
 
 variable (c cs)
 

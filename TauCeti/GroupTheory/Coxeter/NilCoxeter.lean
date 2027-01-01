@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
-import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # Square-zero braid generators
