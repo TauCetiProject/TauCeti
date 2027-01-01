@@ -9,11 +9,12 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.AffineSite
 public import TauCeti.CategoryTheory.Sites.Pullback.OneHypercoverDense
 
--- The instances for `ModuleCat` and `Type u` are only used by the examples below.
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
+
+-- The instances for `ModuleCat`, `AddCommGrpCat` and `Type u` are only used by the examples below.
 import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Types
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
-import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 
 /-!
 # Sheafification and inverse images on the small étale site of an algebraic space

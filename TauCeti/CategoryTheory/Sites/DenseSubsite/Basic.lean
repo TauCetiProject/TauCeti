@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
+
 /-!
 # Sheaves along cover-dense functors
 
@@ -15,7 +17,8 @@ This file collects facts about a functor `G : C ⥤ D` that is cover dense for a
 topology `K` on `D`. Morphisms from presheaves to sheaves on `D` are determined by their
 components at the objects `G.obj Y`, and precomposing `G` with an essentially surjective
 functor, such as the inverse of the equivalence between an essentially small category and its
-small model, keeps it cover dense.
+small model, keeps it cover dense. To prove that `G` is cover dense, it suffices to give, for every
+object of `D`, a covering family by objects in the image of `G`.
 
 When `G` is moreover locally full, a sheaf is the right Kan extension of its restriction along `G`.
 
@@ -32,6 +35,8 @@ adaptedness of `TopCat.Presheaf.IsAdapted` for every sheaf.
 
 ## Main results
 
+* `CategoryTheory.Functor.isCoverDense_of_exists_ofArrows_mem`: a functor `G : C ⥤ D` is cover
+  dense if every object of `D` has a covering family by objects in the image of `G`.
 * `CategoryTheory.Functor.IsCoverDense.hom_ext`: morphisms from a presheaf to a sheaf that agree
   at the objects `G.obj Y` are equal.
 * `CategoryTheory.Functor.IsCoverDense.comp_of_essSurj`: precomposing a cover-dense functor with an
@@ -55,6 +60,22 @@ public section
 universe w w' v₁ v₂ u₁ u₂
 
 open CategoryTheory CategoryTheory.Limits Opposite
+
+namespace CategoryTheory.Functor
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (G : C ⥤ D)
+  (K : GrothendieckTopology D)
+
+/-- A functor `G : C ⥤ D` is cover-dense if every object of `D` has a covering family by objects in
+the image of `G`. -/
+theorem isCoverDense_of_exists_ofArrows_mem
+    (hG : ∀ X : D, ∃ (ι : Type*) (U : ι → C) (f : ∀ i, G.obj (U i) ⟶ X),
+      Sieve.ofArrows _ f ∈ K X) : G.IsCoverDense K where
+  is_cover X :=
+    have ⟨_, _, f, hf⟩ := hG X
+    K.superset_covering (Sieve.ofArrows_le_iff.2 fun i ↦ Presieve.in_coverByImage _ (f i)) hf
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Functor.IsCoverDense
 

@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
 
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import Mathlib.CategoryTheory.ObjectProperty.LimitsClosure
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
+import TauCeti.CategoryTheory.Sites.DenseSubsite.Basic
 
 /-!
 # Small covers by a cover-dense subsite
@@ -37,8 +37,6 @@ limits, which is still essentially `w`-small.
 
 * `CategoryTheory.Functor.IsCoverDense.exists_ofArrows_mem`: every object of `D` has a `w`-small
   covering family by objects in the image of `G`.
-* `CategoryTheory.Functor.isCoverDense_of_exists_ofArrows_mem`: conversely, `G` is cover-dense if
-  every object of `D` has a covering family by objects in the image of `G`.
 * `CategoryTheory.Functor.isOneHypercoverDense_of_hasCofinalSmallCovers`: a fully faithful dense
   subsite of a site with pullbacks and cofinal `w`-small covers is `1`-hypercover dense for `w`.
 * `CategoryTheory.Functor.exists_isOneHypercoverDense_ι`: a locally `w`-small site with finite
@@ -73,15 +71,6 @@ theorem IsCoverDense.exists_ofArrows_mem [K.HasCofinalSmallCovers.{w}] [G.IsCove
   rintro _ _ ⟨_, a, _, ⟨i⟩, rfl⟩
   rw [← (s i).fac, ← Category.assoc]
   exact (Sieve.ofArrows _ _).downward_closed (Sieve.ofArrows_mk _ _ i) _
-
-/-- A functor `G : C ⥤ D` is cover-dense if every object of `D` has a covering family by objects in
-the image of `G`. -/
-theorem isCoverDense_of_exists_ofArrows_mem
-    (hG : ∀ X : D, ∃ (ι : Type*) (U : ι → C) (f : ∀ i, G.obj (U i) ⟶ X),
-      Sieve.ofArrows _ f ∈ K X) : G.IsCoverDense K where
-  is_cover X :=
-    have ⟨_, _, f, hf⟩ := hG X
-    K.superset_covering (Sieve.ofArrows_le_iff.2 fun i ↦ Presieve.in_coverByImage _ (f i)) hf
 
 /-- **Dense subsites with cofinal small covers are `1`-hypercover dense.** If `G` is fully
 faithful and makes `C` a dense subsite of `D`, `D` has pullbacks and `K` has cofinal `w`-small

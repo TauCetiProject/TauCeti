@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Affine
 
-import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
+import TauCeti.CategoryTheory.Sites.DenseSubsite.Basic
 
 /-!
 # The quasi-compact small Nisnevich site
