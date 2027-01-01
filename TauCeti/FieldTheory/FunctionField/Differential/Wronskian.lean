@@ -21,7 +21,8 @@ independent over the exact constant field in characteristic zero. It also proves
 Wronskian transformation law for arbitrary derivations relative to a separating parameter,
 in every characteristic and without an exact-constant-field hypothesis.
 
-In particular, the elements of any basis of a Riemann--Roch space have nonzero Wronskian.
+In particular, over an exact constant field of characteristic zero the elements of any basis of a
+Riemann--Roch space have nonzero Wronskian.
 For the canonical series, this is the nonvanishing prerequisite for describing Weierstrass
 weights by a ramification divisor. Changing a separating parameter from `x` to `y`
 multiplies an `n`-function Wronskian by `(dx/dy) ^ (n * (n - 1) / 2)`. This is the
@@ -29,16 +30,20 @@ transformation law used to make the associated differential tensor independent o
 that parameter.
 
 At a rational place `P` with a separating prime element `t`, the file computes the order of the
-Wronskian with respect to `t`. If the functions `f₀, …, fₙ₋₁` vanish to orders `a₀, …, aₙ₋₁`, then
-the entry `dⁱfⱼ/dtⁱ` has leading term `aⱼ (aⱼ - 1) ⋯ (aⱼ - i + 1) fⱼ / tⁱ`, so after scaling rows
-and columns the Wronskian matrix reduces modulo `P` to a Vandermonde matrix in the `aⱼ`. Hence
+Wronskian with respect to `t`. If the nonzero functions `f₀, …, fₙ₋₁` vanish to orders
+`a₀, …, aₙ₋₁`, then `dⁱfⱼ/dtⁱ` agrees with `aⱼ (aⱼ - 1) ⋯ (aⱼ - i + 1) fⱼ / tⁱ` up to functions of
+order greater than `aⱼ - i`. The coefficient can vanish in `k`, and then `dⁱfⱼ/dtⁱ` itself has order
+greater than `aⱼ - i` or is zero. So after scaling rows and columns the Wronskian matrix reduces
+modulo `P` to the matrix of the falling factorials `aⱼ (aⱼ - 1) ⋯ (aⱼ - i + 1)`, whose determinant
+is the Vandermonde determinant of the `aⱼ`. Hence
 
 `ord_P W(f₀, …, fₙ₋₁) ≥ a₀ + ⋯ + aₙ₋₁ - n (n - 1) / 2`
 
-in every characteristic, with equality, and a nonzero Wronskian, as soon as the orders `aⱼ` are
-pairwise distinct in `k`; in characteristic zero, as soon as they are pairwise distinct. The lower
-bound holds more generally at every place whose residue field is separable over `k`. This is
-the local computation behind the description of Weierstrass weights by orders of Wronskians.
+in every characteristic if the Wronskian is nonzero, with equality, and a nonzero Wronskian, as soon
+as the orders `aⱼ` are pairwise distinct in `k`; in characteristic zero, as soon as they are
+pairwise distinct. The lower bound holds more generally at every place whose residue field is
+separable over `k`. This is the local computation behind the description of Weierstrass weights by
+orders of Wronskians.
 
 ## Main results
 
@@ -47,8 +52,8 @@ the local computation behind the description of Weierstrass weights by orders of
 * `TauCeti.wronskian_eq_pow_mul_wronskian_derivativeOfSeparating`: the change-of-parameter law.
 * `TauCeti.Place.wronskian_derivativeOfSeparating_mem_filtration`: the lower bound on the order of
   the Wronskian at a place with separable residue field, in every characteristic.
-* `TauCeti.Place.ord_wronskian_derivativeOfSeparating`: the order of the Wronskian of functions
-  whose orders at a rational place are pairwise distinct in `k`.
+* `TauCeti.Place.ord_wronskian_derivativeOfSeparating`: the order of the Wronskian of nonzero
+  functions whose orders at a rational place are pairwise distinct in `k`.
 
 ## References
 
@@ -124,9 +129,11 @@ theorem wronskian_derivativeOfSeparating_mem_filtration [Algebra.IsSeparable k P
   rwa [Finset.sum_sub_distrib, Equiv.sum_comp σ (fun i ↦ ((i : ℕ) : ℤ))] at h
 
 include hP ht in
-/-- Scaling row `i` of the Wronskian matrix by `t ^ i` and column `j` by `(f j)⁻¹` gives a matrix
-integral at `P` whose reduction is a Vandermonde matrix in the orders of the `f j`; when these are
-distinct in `k`, its determinant is a unit at `P`. -/
+/-- Scaling row `i` of the Wronskian matrix by `t ^ i` and column `j` by `(f j)⁻¹`, for nonzero
+`f j`, gives a matrix integral at the rational place `P`. The entry `(i, j)` of its reduction is the
+falling factorial `a (a - 1) ⋯ (a - i + 1)` of the order `a` of `f j`, and the determinant of the
+reduction is the Vandermonde determinant of these orders. When the orders are distinct in `k`, the
+determinant of the scaled matrix is a unit at `P`. -/
 private lemma det_normalized {n : ℕ} {f : Fin n → F} (hf : ∀ j, f j ≠ 0)
     (hinj : Function.Injective fun j ↦ (P.ord (f j) : k)) :
     (of fun i j : Fin n ↦ t ^ (i : ℕ) *
@@ -160,7 +167,8 @@ private lemma det_normalized {n : ℕ} {f : Fin n → F} (hf : ∀ j, f j ≠ 0)
     ext i j
     exact (residue_eq_iff_sub_mem_filtration_one P).mpr (by simpa [N'] using hentry i j)
   have hc : ((c.det : ℤ) : k) ≠ 0 := by
-    -- The reduction of `c` is the transpose of a Vandermonde matrix in the orders.
+    -- The reduction of `c` is the matrix of falling factorials of the orders, which has the same
+    -- determinant as the transposed Vandermonde matrix of the orders.
     have h := RingHom.map_det (Int.castRingHom k) c
     rw [eq_intCast] at h
     rw [h]
@@ -237,9 +245,9 @@ theorem wronskian_derivativeOfSeparating_ne_zero_of_injective [CharZero k] {n : 
   P.wronskian_derivativeOfSeparating_ne_zero hP ht htr hf (Int.cast_injective.comp hinj)
 
 include hP ht in
-/-- **The order of a Wronskian at a rational place, in characteristic zero**: nonzero functions
-with pairwise distinct orders at `P` have a Wronskian of order `∑ j, ord_P (f j) - n (n - 1) / 2`.
--/
+/-- **The order of a Wronskian at a rational place, in characteristic zero**: for a separating prime
+element `t` at `P`, nonzero functions with pairwise distinct orders at `P` have a Wronskian with
+respect to `t` of order `∑ j, ord_P (f j) - n (n - 1) / 2`. -/
 theorem ord_wronskian_derivativeOfSeparating_of_injective [CharZero k] {n : ℕ} {f : Fin n → F}
     (hf : ∀ j, f j ≠ 0) (hinj : Function.Injective fun j ↦ P.ord (f j)) :
     P.ord ((derivativeOfSeparating htr).wronskian f) =
