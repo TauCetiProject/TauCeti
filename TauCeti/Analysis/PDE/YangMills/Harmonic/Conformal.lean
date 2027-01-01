@@ -9,14 +9,18 @@ public import Mathlib.Analysis.Normed.Operator.Conformal
 public import Mathlib.Geometry.Euclidean.Inversion.Calculus
 public import TauCeti.Analysis.PDE.YangMills.Harmonic.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Distribution.TestFunction.ChangeOfVariables
+import TauCeti.Analysis.InnerProductSpace.ConformalLinearMap
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Conformal
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.PDE.YangMills.Harmonic.GaugeInvariance
 import TauCeti.Analysis.PDE.YangMills.Rough.Pullback
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.Geometry.Euclidean.Inversion
 
 /-!
 # Conformal invariance of the Yang–Mills equation in dimension four
@@ -96,51 +100,6 @@ variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasur
 
 /-! ### The Yang–Mills equation -/
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The derivative of the pullback `z ↦ ψ (Φ z) ∘ DΦ(z)` of a one-form `ψ`. -/
-private theorem fderiv_comp_fderiv [NormedSpace ℝ E] {ψ : E → E →L[ℝ] S.NormedLieAlgebra} {x : E}
-    (hψ : DifferentiableAt ℝ ψ (Φ x)) (hΦ : ContDiffAt ℝ 2 Φ x) :
-    fderiv ℝ (fun z => ψ (Φ z) ∘L fderiv ℝ Φ z) x =
-      (fderiv ℝ ψ (Φ x)).bilinearComp (fderiv ℝ Φ x) (fderiv ℝ Φ x) +
-        ContinuousLinearMap.compL ℝ E E _ (ψ (Φ x)) ∘L fderiv ℝ (fderiv ℝ Φ) x := by
-  have h₁ := hψ.hasFDerivAt.comp x (hΦ.differentiableAt two_ne_zero).hasFDerivAt
-  have h₂ := ((hΦ.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
-  refine (h₁.clm_comp h₂).fderiv.trans ?_
-  ext1 v; ext1 w
-  simp [add_comm]
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- **Push-forward of a test one-form** along a `C²` chart `e`: a `C¹` one-form `ψ` with compact
-support in the target of `e`, whose pullback by `e` is the given test one-form. -/
-private theorem exists_contDiff_comp_fderiv_eq [NormedSpace ℝ E] (e : OpenPartialHomeomorph E E)
-    (he : ContDiffOn ℝ 2 e e.source) (he' : ContDiffOn ℝ 2 e.symm e.target)
-    (hΩ : (Ω' : Set E) ⊆ e.source) (φ : 𝓓(Ω', E →L[ℝ] S.NormedLieAlgebra)) :
-    ∃ ψ : E → E →L[ℝ] S.NormedLieAlgebra, ContDiff ℝ 1 ψ ∧ HasCompactSupport ψ ∧
-      tsupport ψ ⊆ e '' Ω' ∧ ∀ x ∈ e.source, φ x = ψ (e x) ∘L fderiv ℝ e x := by
-  set K := e '' tsupport (φ : E → E →L[ℝ] S.NormedLieAlgebra)
-  have hKc : IsCompact K := φ.hasCompactSupport.isCompact.image_of_continuousOn
-    (e.continuousOn.mono (φ.tsupport_subset.trans hΩ))
-  let f : E → E →L[ℝ] S.NormedLieAlgebra := fun y => φ (e.symm y) ∘L fderiv ℝ e.symm y
-  have hKt : K ⊆ e.target := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact e.map_source (hΩ (φ.tsupport_subset hx))
-  have hsupp : e.target ∩ Function.support f ⊆ K := fun y ⟨hyt, hy⟩ =>
-    ⟨e.symm y, subset_tsupport _ fun h0 => hy (by simp only [f, h0, ContinuousLinearMap.zero_comp]),
-      e.right_inv hyt⟩
-  have hts : tsupport (e.target.indicator f) ⊆ K :=
-    closure_minimal (by rwa [Set.support_indicator]) hKc.isClosed
-  refine ⟨e.target.indicator f, ContDiffOn.contDiff_indicator_of_isClosed ?_ e.open_target
-      hKc.isClosed hKt hsupp, hKc.of_isClosed_subset (isClosed_tsupport _) hts,
-    hts.trans (image_mono φ.tsupport_subset), fun x hx => ?_⟩
-  · exact ((φ.contDiff.of_le (by simp)).comp_contDiffOn (he'.of_le one_le_two)).clm_comp
-      (he'.fderiv_of_isOpen e.open_target (by norm_num))
-  · rw [indicator_of_mem (e.map_source hx)]
-    simp only [f, e.left_inv hx]
-    rw [ContinuousLinearMap.comp_assoc, e.fderiv_symm_comp_fderiv_of_mem_source hx
-      ((he.differentiableOn two_ne_zero).differentiableAt (e.open_source.mem_nhds hx))
-      ((he'.differentiableOn two_ne_zero).differentiableAt (e.open_target.mem_nhds
-        (e.map_source hx))), ContinuousLinearMap.comp_id]
-
 /-- Conformal invariance of the weak equation for an injective change of variables. -/
 private theorem IsHarmonicYangMills.comp_fderiv_of_injOn (hd : finrank ℝ E = 4)
     (h : S.IsHarmonicYangMills Ω A μ) (hΦ : ContDiffOn ℝ 2 Φ Ω')
@@ -153,7 +112,9 @@ private theorem IsHarmonicYangMills.comp_fderiv_of_injOn (hd : finrank ℝ E = 4
     ⟨h.isRoughPotential.comp_fderiv_contDiffOn_diffeo hΦ hdet hmaps, fun φ => ?_⟩
   obtain ⟨e, rfl, hes, he'⟩ := hΦ.exists_openPartialHomeomorph_source_eq two_ne_zero Ω'.isOpen hinj
     fun x hx => ⟨(fderiv ℝ Φ x).toContinuousLinearEquivOfDetNeZero (hdet x hx), by ext; simp⟩
-  obtain ⟨ψ, hψ, hψc, hψs, hφψ⟩ := exists_contDiff_comp_fderiv_eq e (hes ▸ hΦ) he' hes.ge φ
+  obtain ⟨ψ, hψ, hψc, hψs, hφψ⟩ := φ.exists_contDiff_comp_fderiv_eq (n := 1) e
+    (hes ▸ hΦ.differentiableOn two_ne_zero) he' hes.ge
+  replace hψs : tsupport ψ ⊆ e '' Ω' := hψs.trans (image_mono φ.tsupport_subset)
   have hψΩ : tsupport ψ ⊆ Ω := hψs.trans hmaps.image_subset
   have h0 := h.setIntegral_eq_zero_of_hasWeakFDerivOn hF (by omega) (s := ∞)
     (by simp [ENNReal.natCast_div_two_eq_two_iff.2 hd])
@@ -178,10 +139,12 @@ private theorem IsHarmonicYangMills.comp_fderiv_of_injOn (hd : finrank ℝ E = 4
   have hφx : (φ : E → E →L[ℝ] S.NormedLieAlgebra) =ᶠ[𝓝 x] fun z => ψ (e z) ∘L fderiv ℝ e z :=
     (Ω'.isOpen.eventually_mem hx).mono fun z hz => hφψ z (hes.ge hz)
   rw [hφx.eq_of_nhds, hφx.fderiv_eq,
-    fderiv_comp_fderiv ((hψ.differentiable one_ne_zero) (e x)) (hΦ.contDiffAt hxn),
+    fderiv_clm_comp_fderiv (hψ.differentiable one_ne_zero (e x))
+      ((hΦ.contDiffAt hxn).differentiableAt two_ne_zero)
+      ((hΦ.contDiffAt hxn).hasFDerivAt_fderiv le_rfl).differentiableAt,
     bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_comp hskew (hconf x hx) fun v w =>
       ((hΦ.contDiffAt hxn).isSymmSndFDerivAt (by simp)).eq v w,
-    (hconf x hx).abs_det_eq_norm_pow, hd, smul_eq_mul]
+    ← Real.norm_eq_abs, (hconf x hx).norm_det_eq_norm_pow, hd, smul_eq_mul]
 
 /-- **Conformal invariance of the Yang–Mills equation in dimension four.** Let `Φ` be a `C²` map
 from `Ω'` into `Ω` with conformal derivative at every point of `Ω'`. If `A` is a harmonic potential
@@ -258,8 +221,8 @@ private theorem energy_comp_fderiv_le (hd : finrank ℝ E = 4) (hΦ : ContDiffOn
     Ω'.isOpen.measurableSet (fun x hx => ((hΦ.differentiableOn two_ne_zero).differentiableAt
         (Ω'.isOpen.mem_nhds hx)).hasFDerivAt.hasFDerivWithinAt) hbij.injOn]
   refine setLIntegral_congr_fun Ω'.isOpen.measurableSet fun x hx => ?_
-  rw [(hconf x hx).bilinearHilbertSchmidtEnergy_bilinearComp rfl, (hconf x hx).abs_det_eq_norm_pow,
-    hd, ← ENNReal.ofReal_mul (by positivity), mul_left_comm]
+  rw [(hconf x hx).bilinearHilbertSchmidtEnergy_bilinearComp rfl, ← Real.norm_eq_abs,
+    (hconf x hx).norm_det_eq_norm_pow, hd, ← ENNReal.ofReal_mul (by positivity), mul_left_comm]
 
 /-- **Conformal invariance of the energy in dimension four.** If a `C²` map `Φ` with conformal
 derivative maps `Ω'` bijectively onto `Ω`, then the energy on `Ω'` of the pullback
@@ -281,17 +244,6 @@ open EuclideanGeometry
 variable {c : E} {R : ℝ}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Away from its centre, an inversion is a `C²` map with conformal derivative. -/
-private theorem contDiffOn_inversion_and_isConformalMap (hR : R ≠ 0) (hc : c ∉ Ω') :
-    ContDiffOn ℝ 2 (inversion c R) Ω' ∧
-      ∀ x ∈ (Ω' : Set E), IsConformalMap (fderiv ℝ (inversion c R) x) := by
-  have hne (x : E) (hx : x ∈ (Ω' : Set E)) : x ≠ c := fun h => hc (h ▸ hx)
-  refine ⟨contDiffOn_const.inversion contDiffOn_const contDiffOn_id hne, fun x hx => ?_⟩
-  rw [(hasFDerivAt_inversion (hne x hx)).fderiv]
-  exact (LinearIsometryEquiv.toLinearIsometry _).isConformalMap.smul
-    (pow_ne_zero 2 (div_ne_zero hR (dist_ne_zero.2 (hne x hx))))
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem bijOn_inversion (hR : R ≠ 0) (hΩ : (Ω' : Set E) = inversion c R ⁻¹' Ω) :
     BijOn (inversion c R) Ω' Ω :=
   hΩ ▸ (inversion_bijective c hR).bijOn_preimage
@@ -304,8 +256,10 @@ theorem isHarmonicYangMills_inversion_iff (hd : finrank ℝ E = 4) (hR : R ≠ 0
     (hΩ : (Ω' : Set E) = inversion c R ⁻¹' Ω) :
     S.IsHarmonicYangMills Ω' (fun x => A (inversion c R x) ∘L fderiv ℝ (inversion c R) x) μ ↔
       S.IsHarmonicYangMills Ω A μ :=
-  let ⟨h₁, h₂⟩ := contDiffOn_inversion_and_isConformalMap hR hc
-  isHarmonicYangMills_comp_fderiv_iff_of_isConformalMap hd h₁ h₂ (bijOn_inversion hR hΩ)
+  have hne (x : E) (hx : x ∈ (Ω' : Set E)) : x ≠ c := fun h => hc (h ▸ hx)
+  isHarmonicYangMills_comp_fderiv_iff_of_isConformalMap hd
+    (contDiffOn_const.inversion contDiffOn_const contDiffOn_id hne)
+    (fun x hx => isConformalMap_fderiv_inversion hR (hne x hx)) (bijOn_inversion hR hΩ)
 
 /-- **The Yang–Mills energy in dimension four is invariant under inversions**: with the notation of
 `TauCeti.CompactMatrixStructureGroup.isHarmonicYangMills_inversion_iff`, the energy of
@@ -314,8 +268,10 @@ theorem energy_inversion (hd : finrank ℝ E = 4) (hR : R ≠ 0) (hc : c ∉ Ω'
     (hΩ : (Ω' : Set E) = inversion c R ⁻¹' Ω) :
     S.energy Ω' (fun x => A (inversion c R x) ∘L fderiv ℝ (inversion c R) x) μ =
       S.energy Ω A μ :=
-  let ⟨h₁, h₂⟩ := contDiffOn_inversion_and_isConformalMap hR hc
-  energy_comp_fderiv_of_isConformalMap hd h₁ h₂ (bijOn_inversion hR hΩ)
+  have hne (x : E) (hx : x ∈ (Ω' : Set E)) : x ≠ c := fun h => hc (h ▸ hx)
+  energy_comp_fderiv_of_isConformalMap hd
+    (contDiffOn_const.inversion contDiffOn_const contDiffOn_id hne)
+    (fun x hx => isConformalMap_fderiv_inversion hR (hne x hx)) (bijOn_inversion hR hΩ)
 
 end Inversion
 
