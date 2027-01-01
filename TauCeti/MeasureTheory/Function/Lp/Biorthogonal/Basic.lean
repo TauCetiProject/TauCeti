@@ -228,6 +228,17 @@ theorem BiorthogonalAt.eq_zero_of_eLpNorm_sum_smul_eq_zero [Fintype ι] [Fact (1
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
 
+/-- Pairing a finite sum of conjugated tests with a coordinate recovers its coefficient
+in a Banach space, or zero when that index is absent from the sum. -/
+theorem BiorthogonalAt.integral_smul_finsetSum_conj_smul [Fact (1 ≤ p)] [DecidableEq ι]
+    {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) (s : Finset ι) (v : ι → E) (i : ι) :
+    ∫ ω, a i ω • (∑ j ∈ s, conj (b j ω) • v j) ∂μ = if i ∈ s then v i else 0 := by
+  have hint (j : ι) : Integrable (fun ω ↦ a i ω * conj (b j ω)) μ :=
+    (h.memLp_left i).integrable_mul (h.memLp_right j).star
+  simp_rw [Finset.smul_sum, smul_smul]
+  rw [integral_finsetSum _ fun j _ ↦ (hint j).smul_const _]
+  simp [integral_smul_const, h.integral_mul_conj, ite_smul]
+
 /-- The coefficient of `a j ⊗ x` at `i` is `x` for `i = j` and zero otherwise. -/
 @[simp]
 theorem BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp [DecidableEq ι]
