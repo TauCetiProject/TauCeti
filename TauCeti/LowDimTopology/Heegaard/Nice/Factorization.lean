@@ -441,8 +441,7 @@ end of the side of the first domain leaves it above this side: the bigon cut off
 private theorem exists_factor_of_bigon_of_lt (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
     {d : ℕ} (hd : 0 < d) (hl : l₂ = l₁ + d + l₁)
-    (hopp : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ (l₁ + d) =
-      (H.gridCorner σ a k₁ l₁).opposite)
+    (hc : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂ = (H.gridCorner σ a k₁ 0).opposite)
     (hB₂ : H.quadDomain σ (H.gridCorner σ a k₁ 0) k₂ l₂ = (2 : ℤ) • B) :
     ∃ E, H.IsFactor χ a x z (A + B) E ∧ 1 ≤ E (H.regionAt (H.gridCorner σ a k₁ l₁)) := by
   subst hl
@@ -450,7 +449,9 @@ private theorem exists_factor_of_bigon_of_lt (hA : H.IsSweptDomain σ χ x y A a
   set b := H.gridCorner σ a k₁ 0
   have hgB := hB.isQuadGrid hN hσ
   have hfar : H.gridCorner σ (H.gridCorner σ b 0 l₁) k₂ d = (H.gridCorner σ b 0 l₁).opposite := by
-    rw [gridCorner_gridCorner_zero_left, add_comm, hopp, hr]
+    rw [gridCorner_gridCorner_zero_left, add_comm,
+      hgB.gridCorner_eq_opposite hσ.isCrossingSign hc le_rfl (by omega), Nat.sub_self,
+      Nat.add_sub_cancel_left]
   have hrow := quadDomain_add_right (H := H) (σ := σ) (c := b) (k := k₂) (l := l₁) d
   have hrow' := quadDomain_add_right (H := H) (σ := σ) (c := b) (k := k₂) (l := l₁ + d) l₁
   have hcell := quadCell_le_quadDomain (H := H) (σ := σ) (c := b) hB.width_pos hA.height_pos
@@ -480,7 +481,6 @@ the part of the two domains below this curve. -/
 private theorem exists_factor_of_bigon_of_gt (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
     {d : ℕ} (hd : 0 < d) (hdl : d < l₁) (hl : l₂ = d + l₁)
-    (hopp : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ d = (H.gridCorner σ a k₁ l₁).opposite)
     (hne : H.alpha a.point ≠ H.alpha (H.gridCorner σ a k₁ l₁).point)
     (hA₁ : H.quadDomain σ a k₁ l₁ = A) (hc : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂ =
       (H.gridCorner σ a k₁ 0).opposite)
@@ -490,16 +490,17 @@ private theorem exists_factor_of_bigon_of_gt (hA : H.IsSweptDomain σ χ x y A a
   have hgA := hA.isQuadGrid hN hσ
   have hgB := hB.isQuadGrid hN hσ
   have hfar : H.gridCorner σ a (k₁ + k₂) d = (H.gridCorner σ a k₁ l₁).opposite := by
-    rw [← hopp, hgA.gridCorner_gridCorner hσ.isCrossingSign k₂ le_rfl (by omega), add_comm,
-      add_zero]
+    have h := hgB.gridCorner_eq_opposite hσ.isCrossingSign hc le_rfl (Nat.le_add_right d l₁)
+    rwa [Nat.sub_self, Nat.add_sub_cancel_left, hgA.gridCorner_gridCorner_zero hσ.isCrossingSign,
+      hgA.gridCorner_gridCorner hσ.isCrossingSign k₂ le_rfl (by omega), add_comm, add_zero] at h
   have hgA' := hgA.mono le_rfl hdl.le
   have hg := hgA'.add_left hσ.isCrossingSign (hgB.mono le_rfl (Nat.le_add_right d l₁))
   have hcol := hgA'.quadDomain_add_left hσ.isCrossingSign k₂
   set b := H.gridCorner σ a k₁ 0
   -- The upper `l₁` rows of the grid of the bigon repeat the lower ones.
   have hturn : H.gridCorner σ b 0 d = (H.gridCorner σ b k₂ l₁).opposite := by
-    have := hgB.gridCorner_opposite hσ.isCrossingSign (Nat.zero_le k₂) (Nat.le_add_right d l₁)
-    rwa [hc, opposite_opposite, Nat.sub_zero, Nat.add_sub_cancel_left] at this
+    rw [hgB.gridCorner_eq_opposite hσ.isCrossingSign hc (Nat.zero_le k₂) (Nat.le_add_right d l₁),
+      Nat.sub_zero, Nat.add_sub_cancel_left]
   have hrow := quadDomain_add_right (H := H) (σ := σ) (c := b) (k := k₂) (l := d) l₁
   rw [hturn, (hgB.mono le_rfl (Nat.le_add_left l₁ d)).quadDomain_opposite hσ.isCrossingSign,
     hB₂] at hrow
@@ -584,14 +585,10 @@ private theorem exists_factor_of_opposite (hA : H.IsSweptDomain σ χ x y A a k�
   have hturn' : H.gridCorner σ (H.gridCorner σ b 0 l₁) 0 (d + 1) =
       (H.gridCorner σ a k₂ l₁).opposite := by
     rw [gridCorner_gridCorner_zero_left, add_comm, hturn]
-  have hg : H.IsQuadGrid σ (H.gridCorner σ b 0 l₁) k₂ (d + 1 + l₁) := by
-    refine (hgB.gridCorner_zero le_rfl).add_right (isQuadGrid_iff.mpr fun i hi j hj => ?_)
-    have h₁ := hA.one_le (i := k₂ - 1 - i) (j := l₁ - 1 - j) (by omega) (by omega)
-    rw [← hgA'.regionAt_gridCorner_opposite hσ.isCrossingSign hi hj] at h₁
-    rw [hturn']
-    refine hN.isQuadAt hσ fun w e => ?_
-    rw [← e, basepoint_eq_zero_of_mem_cornerDomains hA.mem] at h₁
-    omega
+  have hg : H.IsQuadGrid σ (H.gridCorner σ b 0 l₁) k₂ (d + 1 + l₁) :=
+    (hgB.gridCorner_zero le_rfl).add_right (by
+      rw [hturn']
+      exact hgA'.opposite hσ.isCrossingSign)
   have hfar : H.gridCorner σ (H.gridCorner σ b 0 l₁) k₂ (d + 1 + l₁) = a.opposite := by
     rw [add_comm (d + 1), ← gridCorner_gridCorner_zero_left, hturn',
       hgA'.gridCorner_opposite hσ.isCrossingSign le_rfl le_rfl, Nat.sub_self, Nat.sub_self,
@@ -626,7 +623,6 @@ private theorem exists_factor_of_strip (hA : H.IsSweptDomain σ χ x y A a k₁ 
     (hB : H.IsSweptDomain σ χ y z B (H.gridCorner σ a k₁ 0) k₂ l₂)
     (hl : l₁ < l₂)
     (hba : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ l₂ = H.gridCorner σ a 0 l₁)
-    (hne : ∀ m, (H.alphaStep ^ m) (H.gridCorner σ a k₁ l₁) ≠ a)
     (hQ : H.alpha a.point ≠ H.alpha (H.gridCorner σ a k₁ l₁).point ∧
         H.quadDomain σ a k₁ l₁ + H.quadDomain σ (H.gridCorner σ a k₁ 0) k₂ l₂ = A + B ∨
       H.gridCorner σ a k₁ l₁ = a.opposite ∧
@@ -634,6 +630,14 @@ private theorem exists_factor_of_strip (hA : H.IsSweptDomain σ χ x y A a k₁ 
           (2 : ℤ) • (A + B)) :
     ∃ E, H.IsFactor χ a x z (A + B) E ∧ 1 ≤ E (H.regionAt (H.gridCorner σ a k₁ l₁)) := by
   have hr := (hA.isQuadGrid hN hσ).gridCorner_gridCorner_zero hσ.isCrossingSign
+  -- The `α`-curve does not return to `a`: it is another curve, or passes `a` on the other side.
+  have hne (m : ℕ) : (H.alphaStep ^ m) (H.gridCorner σ a k₁ l₁) ≠ a := fun e => by
+    rcases hQ with ⟨hneA, -⟩ | ⟨hcA, -⟩
+    · rw [← gridCorner_add_left] at e
+      exact hneA (by rw [H.alpha_point_gridCorner σ a k₁, ← H.alpha_point_gridCorner σ a (m + k₁),
+        e])
+    · rw [hcA] at e
+      exact H.alphaStep_pow_ne_opposite a.opposite m (by rw [e, opposite_opposite])
   obtain ⟨K, h, hK, hh, hg, hend, hsum⟩ := exists_strip hσ.isCrossingSign hl hA.height_pos
     (hA.isQuadGrid hN hσ) (hB.isQuadGrid hN hσ) rfl hba (by rwa [hr])
   have hcell := quadCell_le_quadDomain (H := H) (σ := σ) (c := H.gridCorner σ a k₁ 0) hB.width_pos
@@ -671,34 +675,20 @@ private theorem exists_factor (hA : H.IsSweptDomain σ χ x y A a k₁ l₁)
     have hp := hB.point_far
     rw [hαq, hA.point_top] at hp
     rcases eq_or_eq_opposite_of_point_eq hp.symm (by simp) with hba | hba
-    · refine exists_factor_of_strip hN hσ hA hB hl hba (fun m e => hneA ?_)
-        (.inl ⟨hneA, by rw [hA₁, hB₁]⟩)
-      have : H.alpha (H.gridCorner σ a (m + k₁) l₁).point = H.alpha a.point := by
-        rw [gridCorner_add_left, e]
-      rw [← this, alpha_point_gridCorner, ← H.alpha_point_gridCorner σ a k₁]
+    · exact exists_factor_of_strip hN hσ hA hB hl hba (.inl ⟨hneA, by rw [hA₁, hB₁]⟩)
     · exact exists_factor_of_opposite hN hσ hA hB hl hba hneA hA₁ hB₁
-  · have hopp : H.gridCorner σ (H.gridCorner σ a k₁ 0) k₂ (l₂ - l₁) =
-        (H.gridCorner σ a k₁ l₁).opposite := by
-      have := hgB.gridCorner_opposite hσ.isCrossingSign le_rfl (Nat.sub_le l₂ l₁)
-      rwa [hc, opposite_opposite, Nat.sub_self, Nat.sub_sub_self hl.le, hr] at this
-    rcases hA.quadDomain_eq with ⟨hneA, hA₁⟩ | ⟨hcA, hA₂⟩
+  · rcases hA.quadDomain_eq with ⟨hneA, hA₁⟩ | ⟨hcA, hA₂⟩
     · rcases Nat.lt_trichotomy l₁ (l₂ - l₁) with h | h | h
-      · refine exists_factor_of_bigon_of_lt hN hσ hA hB (d := l₂ - l₁ - l₁) (by omega)
-          (by omega) ?_ hB₂
-        rw [← hopp]
-        congr 1
-        omega
+      · exact exists_factor_of_bigon_of_lt hN hσ hA hB (d := l₂ - l₁ - l₁) (by omega) (by omega)
+          hc hB₂
       · -- The `α`-curve cannot return to `r` from the other side.
         refine absurd ?_ (H.alphaStep_pow_ne_opposite (H.gridCorner σ a k₁ l₁) k₂)
-        rw [← hopp, ← h, ← hr, ← gridCorner_add_left, add_zero]
-      · exact exists_factor_of_bigon_of_gt hN hσ hA hB (by omega) h (by omega) hopp hneA hA₁ hc hB₂
-    · refine exists_factor_of_strip hN hσ hA hB hl ?_ (fun m e => ?_)
-        (.inr ⟨hcA, by rw [hA₂, hB₂, smul_add]⟩)
-      · have := hgA.gridCorner_opposite hσ.isCrossingSign (Nat.zero_le k₁) le_rfl
-        rw [hcA, opposite_opposite, Nat.sub_zero, Nat.sub_self] at this
-        rw [hc, this]
-      · rw [hcA] at e
-        exact H.alphaStep_pow_ne_opposite a.opposite m (by rw [e, opposite_opposite])
+        have h' := hgB.gridCorner_eq_opposite hσ.isCrossingSign hc le_rfl hl.le
+        rwa [Nat.sub_self, ← h, hr, ← add_zero k₂, gridCorner_add_left, hr] at h'
+      · exact exists_factor_of_bigon_of_gt hN hσ hA hB (by omega) h (by omega) hneA hA₁ hc hB₂
+    · refine exists_factor_of_strip hN hσ hA hB hl ?_ (.inr ⟨hcA, by rw [hA₂, hB₂, smul_add]⟩)
+      rw [hc, hgA.gridCorner_eq_opposite hσ.isCrossingSign hcA (Nat.zero_le k₁) le_rfl,
+        Nat.sub_zero, Nat.sub_self]
 
 /-! ### The two factors -/
 
@@ -805,12 +795,13 @@ private theorem betaBoundary_add_eq_zero (hA : H.IsSweptDomain σ χ x y A a k�
   have hα₁ := (hA.isQuadGrid hN hσ).alpha_point_gridCorner_gridCorner hσ.isCrossingSign k₂
   obtain ⟨hs, rfl⟩ := gridCorner_eq_and_eq hN hσ hA hB
   -- At every point of `x` the multiplicity does not change across the `β`-curve.
-  refine betaBoundary_eq_zero_of_forall (x := x) ?_ fun i => ?_
+  refine betaBoundary_eq_zero_of_forall ?_ fun j => ?_
   · have h₂ := alphaArcBoundary_alphaBoundary_of_mem_cornerDomains hB.mem
     simp only [isPositive_gridCorner] at h₂
     rw [map_add, map_add, alphaArcBoundary_alphaBoundary_of_mem_cornerDomains hA.mem, h₂,
       ← smul_add]
     simp
+  obtain ⟨i, rfl⟩ : ∃ i, H.beta (H.point x i) = j := ⟨x.1.symm j, by simp⟩
   by_cases h₁ : i = H.alpha a.point
   · refine ⟨a, by rw [h₁, hA.point_start], ?_⟩
     have sB := hB.crossBeta hσ.isCrossingSign (hB.isQuadGrid hN hσ)

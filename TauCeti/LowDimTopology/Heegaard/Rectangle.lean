@@ -83,6 +83,10 @@ convex corners (`TauCeti.LowDimTopology.Heegaard.ConvexCorners`) and on grids of
   description of the counted domains moving two points.
 * `TauCeti.HeegaardRegionSystem.IsSquareGrid.eq_of_point_eq`: a grid of squares which does not
   return to its first corner, and whose two sides from there do not meet again, is embedded.
+* `TauCeti.HeegaardRegionSystem.IsQuadAt.crossBeta_alphaStep`,
+  `TauCeti.HeegaardRegionSystem.IsQuadAt.crossAlpha_betaStep`,
+  `TauCeti.HeegaardRegionSystem.IsQuadAt.opposite_betaStep_alphaStep`: whether a region is a square
+  or a bigon can be read off at any of its quadrants.
 * `TauCeti.HeegaardRegionSystem.IsQuadGrid.alphaArcBoundary_alphaBoundary_quadDomain`: the corners
   of the domain of a grid of squares and bigons.
 * `TauCeti.HeegaardRegionSystem.HasConvexCorners.regionAt_gridCorner_add_one`: the multiplicities of
@@ -283,6 +287,33 @@ theorem IsQuadAt.betaStep_alphaStep (hσ : H.IsCrossingSign σ) (h : H.IsQuadAt 
       ← crossBeta_crossBeta (H.alphaStep c), e, betaStep_crossBeta, betaStep_crossAlpha_betaStep,
       crossBeta_crossAlpha]
   · exact h.betaStep_alphaStep hσ
+
+/-- A region which is a square or a bigon at one quadrant is so at the quadrant at the other end of
+the `α`-arc bounding it. -/
+theorem IsQuadAt.crossBeta_alphaStep (h : H.IsQuadAt σ c) :
+    H.IsQuadAt σ (H.alphaStep c).crossBeta := by
+  rw [isQuadAt_iff, isSquareAt_iff, regionAt_crossBeta_alphaStep]
+  refine h.imp_right fun h => ⟨(isSquareAt_iff.mp h).1, fun e => ?_⟩
+  rw [alphaStep_crossBeta_alphaStep, crossBeta_crossBeta, betaStep_crossBeta,
+    crossAlpha_crossBeta] at e
+  exact h.betaStep_alphaStep_ne_opposite ((opposite_opposite _).symm.trans (congrArg _ e.symm))
+
+/-- A region which is a square or a bigon at one quadrant is so at the quadrant at the other end of
+the `β`-arc bounding it. -/
+theorem IsQuadAt.crossAlpha_betaStep (hσ : H.IsCrossingSign σ) (h : H.IsQuadAt σ c) :
+    H.IsQuadAt σ (H.betaStep σ c).crossAlpha := by
+  rw [isQuadAt_iff, isSquareAt_iff, hσ.regionAt_crossAlpha_betaStep]
+  refine h.imp_right fun h => ⟨(isSquareAt_iff.mp h).1, fun e => ?_⟩
+  rw [betaStep_crossAlpha_betaStep, crossAlpha_crossAlpha, alphaStep_crossAlpha,
+    crossBeta_crossAlpha, ← h.betaStep_alphaStep hσ] at e
+  exact h.betaStep_alphaStep_ne_opposite ((opposite_opposite _).symm.trans (congrArg _ e))
+
+/-- A region which is a square or a bigon at one quadrant is so at the quadrant opposite the end of
+the two steps from it. -/
+theorem IsQuadAt.opposite_betaStep_alphaStep (hσ : H.IsCrossingSign σ) (h : H.IsQuadAt σ c) :
+    H.IsQuadAt σ (H.betaStep σ (H.alphaStep c)).opposite := by
+  simpa only [betaStep_crossBeta, crossAlpha_crossBeta] using
+    h.crossBeta_alphaStep.crossAlpha_betaStep hσ
 
 variable (H σ) in
 /-- The `k × l` grid of regions explored from the corner `c` consists of squares and bigons. -/

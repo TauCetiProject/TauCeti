@@ -49,8 +49,9 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `range (n * q)` supported on the multiples of `n` is the one over the quotients `j < q`.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
   `0` vanishes.
-* `Finset.sum_Ico_add_le_sum_range`: a sum of nonnegative terms over `Ico a b` with `0 < a`,
-  together with the term at `0`, is at most the sum over a `range l` containing both.
+* `Finset.sum_Ico_add_le_sum_range`: a sum over `Ico a b` with `0 < a`, together with the term at
+  `0`, is at most the sum over a `range l` containing both, if the terms over `range l` are
+  nonnegative.
 * `Finset.sum_range_weighted_diag_flip` and `Finset.sum_range_weighted_diag_flip_of_eq_zero`:
   reindex two ranges by the weights of a common inner index.
 * `Finset.sum_smul_mul_sum_smul_of_mul_eq_sum`: turn coefficient-one normal ordering into a
@@ -1026,13 +1027,14 @@ theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ 
   simp only [add_zero, add_assoc, add_comm 1]
   abel
 
-/-- A sum of nonnegative terms over an interval of positive indices, together with the term at `0`,
-is at most the sum over a range containing the interval and `0`. -/
+/-- A sum over an interval of positive indices, together with the term at `0`, is at most the sum
+over a range containing the interval and `0`, if the terms over this range are nonnegative. -/
 theorem sum_Ico_add_le_sum_range {M : Type*} [AddCommMonoid M] [PartialOrder M]
-    [IsOrderedAddMonoid M] {g : ℕ → M} (hg : ∀ j, 0 ≤ g j) {a b l : ℕ} (ha : 0 < a) (hb : b ≤ l)
+    [IsOrderedAddMonoid M] {g : ℕ → M} {a b l : ℕ} (hg : ∀ j < l, 0 ≤ g j) (ha : 0 < a) (hb : b ≤ l)
     (hl : 0 < l) : ∑ j ∈ Ico a b, g j + g 0 ≤ ∑ j ∈ range l, g j := by
   rw [add_comm, ← sum_insert (by simp; omega)]
   exact sum_le_sum_of_subset_of_nonneg
-    (fun j hj => by simp only [mem_insert, mem_Ico, mem_range] at hj ⊢; omega) fun j _ _ => hg j
+    (fun j hj => by simp only [mem_insert, mem_Ico, mem_range] at hj ⊢; omega)
+    fun j hj _ => hg j (mem_range.mp hj)
 
 end Finset

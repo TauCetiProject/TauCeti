@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
 public import TauCeti.LowDimTopology.Heegaard.RegionBoundary
+import TauCeti.Logic.Function.Iterate
 import Mathlib.Data.Fintype.EquivFin
 
 /-!
@@ -50,7 +51,7 @@ closed walks with two corners each has four corners but is not a square.
 * `TauCeti.HeegaardRegionSystem.IsCrossingSign.isSquareAt`: a region with four corners and connected
   boundary is a square.
 * `TauCeti.HeegaardRegionSystem.betaBoundary_eq_zero_of_forall`: a domain without corners whose
-  multiplicity does not change across the `β`-curve at each point of a generator has no
+  multiplicity does not change across each `β`-curve at some point of the curve has no
   `β`-boundary.
 * `TauCeti.HeegaardRegionSystem.exists_regionAt_swap`: the quadrants of the diagram with the two
   families of curves exchanged.
@@ -526,36 +527,33 @@ theorem betaStep_ne_opposite : H.betaStep σ c ≠ c.opposite := fun h => by
   have hp : H.betaEnd σ c.point c.left = c.point := congrArg Corner.point h
   simpa [betaStep, opposite, hp] using congrArg Corner.left h
 
-/-- If a permutation `T` is undone by itself across `f`, so are its powers. -/
-private theorem pow_apply_apply_pow_apply {α : Type*} {T : Equiv.Perm α}
-    {f : α → α} (h : ∀ a, T (f (T a)) = f a) (m : ℕ) (a : α) : (T ^ m) (f ((T ^ m) a)) = f a := by
-  have hs : Function.Semiconj f T T.symm := fun a => by rw [← h a, Equiv.symm_apply_apply]
-  rw [Equiv.Perm.coe_pow, (hs.iterate_right m) a]
-  exact Function.LeftInverse.iterate T.apply_symm_apply m (f a)
-
 /-- Steps along the `α`-curve, turning back across the `β`-curve. -/
 @[simp]
 theorem alphaStep_pow_crossBeta_alphaStep_pow (i : ℕ) :
-    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).crossBeta = c.crossBeta :=
-  pow_apply_apply_pow_apply (fun d => H.alphaStep_crossBeta_alphaStep d) i c
+    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).crossBeta = c.crossBeta := by
+  simpa only [Equiv.Perm.coe_pow] using
+    Function.iterate_apply_apply_iterate_apply (fun d => H.alphaStep_crossBeta_alphaStep d) i c
 
 /-- Steps along the `β`-curve, turning back across the `α`-curve. -/
 @[simp]
 theorem betaStep_pow_crossAlpha_betaStep_pow (j : ℕ) :
-    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).crossAlpha = c.crossAlpha :=
-  pow_apply_apply_pow_apply (fun d => H.betaStep_crossAlpha_betaStep σ d) j c
+    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).crossAlpha = c.crossAlpha := by
+  simpa only [Equiv.Perm.coe_pow] using
+    Function.iterate_apply_apply_iterate_apply (fun d => H.betaStep_crossAlpha_betaStep σ d) j c
 
 /-- Steps along the `α`-curve from the opposite of their end lead back. -/
 @[simp]
 theorem alphaStep_pow_opposite_alphaStep_pow (i : ℕ) :
-    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).opposite = c.opposite :=
-  pow_apply_apply_pow_apply (fun d => H.alphaStep_opposite_alphaStep d) i c
+    (H.alphaStep ^ i) ((H.alphaStep ^ i) c).opposite = c.opposite := by
+  simpa only [Equiv.Perm.coe_pow] using
+    Function.iterate_apply_apply_iterate_apply (fun d => H.alphaStep_opposite_alphaStep d) i c
 
 /-- Steps along the `β`-curve from the opposite of their end lead back. -/
 @[simp]
 theorem betaStep_pow_opposite_betaStep_pow (j : ℕ) :
-    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).opposite = c.opposite :=
-  pow_apply_apply_pow_apply (fun d => H.betaStep_opposite_betaStep σ d) j c
+    (H.betaStep σ ^ j) ((H.betaStep σ ^ j) c).opposite = c.opposite := by
+  simpa only [Equiv.Perm.coe_pow] using
+    Function.iterate_apply_apply_iterate_apply (fun d => H.betaStep_opposite_betaStep σ d) j c
 
 /-- Steps along the `α`-curve commute with crossing it. -/
 @[simp]
@@ -659,21 +657,21 @@ theorem IsCrossingSign.sub_crossBeta_betaStep (hσ : H.IsCrossingSign σ) (D : R
   simp only [isPositive_betaStep]
   split_ifs <;> ring
 
-/-- A domain whose multiplicity does not change across the `β`-curves at the points of a generator
-has no `β`-boundary, if its boundary has no corners: the `β`-boundary is then constant along each
-`β`-curve, and each `β`-curve contains a point of the generator. -/
-theorem betaBoundary_eq_zero_of_forall {x : H.Generator} {D : Region → ℤ}
+/-- A domain without corners has no `β`-boundary if each `β`-curve contains a point where the
+multiplicity does not change across the curve, on one side of the `α`-curve there: the `β`-boundary
+is constant along each `β`-curve. -/
+theorem betaBoundary_eq_zero_of_forall {D : Region → ℤ}
     (hD : H.alphaArcBoundary (H.alphaBoundary D) = 0)
-    (h : ∀ i, ∃ d : Corner Point,
-      d.point = H.point x i ∧ D (H.regionAt d) = D (H.regionAt d.crossBeta)) :
+    (h : ∀ j, ∃ d : Corner Point,
+      H.beta d.point = j ∧ D (H.regionAt d) = D (H.regionAt d.crossBeta)) :
     H.betaBoundary D = 0 := by
   obtain ⟨σ, hσ⟩ := H.exists_isCrossingSign
   have hβ := H.boundary_boundary_eq_zero D
   rw [hD, zero_add, betaArcBoundary_eq_zero_iff] at hβ
   obtain ⟨b, hb⟩ := hβ
   -- The two quadrants across the `β`-curve at a corner lie on the two sides of one `β`-arc.
-  have h₀ (i : Fin n) : b (H.beta (H.point x i)) = 0 := by
-    obtain ⟨d, hd, hd'⟩ := h i
+  have h₀ (j : Fin n) : b j = 0 := by
+    obtain ⟨d, hd, hd'⟩ := h j
     rw [hσ.regionAt_eq, hσ.regionAt_eq, after_crossBeta, point_crossBeta, left_crossBeta,
       Bool.not_xor] at hd'
     set q := bif d.left == σ d.point then d.point else H.betaNext.symm d.point
@@ -685,8 +683,7 @@ theorem betaBoundary_eq_zero_of_forall {x : H.Generator} {D : Region → ℤ}
     cases a <;> simp only [Bool.cond_true, Bool.cond_false, Bool.not_true, Bool.not_false] at hd'
     exacts [hd'.symm, hd']
   ext p
-  rw [hb, Pi.zero_apply]
-  simpa using h₀ (x.1.symm (H.beta p))
+  rw [hb, Pi.zero_apply, h₀]
 
 /-- The side of an arc along which the boundary walk leaves a corner. -/
 private def nextSide (H : HeegaardRegionSystem n Point Region Basepoint) (σ : Point → Bool)
