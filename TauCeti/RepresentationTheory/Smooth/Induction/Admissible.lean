@@ -17,12 +17,15 @@ import TauCeti.Topology.Algebra.Group.FiniteType
 # Admissibility of smooth induction
 
 Let `G` be a group with separately continuous multiplication and `H` a closed subgroup
-with compact `G ⧸ H`.
-The coefficient ring may be any commutative ring.
+with compact `G ⧸ H`. Smooth induction from `H` to `G` preserves admissibility, over any commutative
+coefficient ring. By Frobenius reciprocity, a smooth representation of `G` is then admissible if its
+restriction to `H` has a suitable map to an admissible representation: over a noetherian ring, a map
+that does not vanish on any nonzero `G`-orbit, and over a field, for an irreducible representation,
+any nonzero map.
 
 ## Main results
 
-* `Representation.isAdmissible_toRepresentation_smoothVectors_coind`: the smooth vectors of the
+* `Representation.isAdmissible_smoothVectors_coind_of_isClosed`: the smooth vectors of the
   coinduction of an admissible representation of `H` form an admissible representation of `G`.
 * `Representation.IsAdmissible.of_forall_intertwiningMap_apply_eq_zero`: over a noetherian ring, a
   smooth representation of `G` is admissible if its restriction to `H` has a map to an admissible
@@ -58,7 +61,7 @@ variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G]
 /-- **Smooth induction preserves admissibility.** If `H` is a closed subgroup of `G` with compact
 quotient `G ⧸ H` and `σ` is an admissible representation of `H`, then the representation of `G` on
 the smooth vectors of the coinduction of `σ` is admissible. -/
-theorem isAdmissible_toRepresentation_smoothVectors_coind (σ : Representation A H W)
+theorem isAdmissible_smoothVectors_coind_of_isClosed (σ : Representation A H W)
     [IsAdmissible σ] (hH : IsClosed (H : Set G)) :
     IsAdmissible (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
       (σ.coind H.subtype).smoothVectors.toRepresentation where
@@ -84,13 +87,13 @@ vanishes on the whole orbit of `v`, then `ρ` is admissible. -/
 theorem IsAdmissible.of_forall_intertwiningMap_apply_eq_zero [IsNoetherianRing A] [IsSmooth ρ]
     [IsAdmissible σ] (hH : IsClosed (H : Set G)) (f : IntertwiningMap (ρ.comp H.subtype) σ)
     (hf : ∀ v, (∀ g, f (ρ g v) = 0) → v = 0) : IsAdmissible ρ := by
-  have := isAdmissible_toRepresentation_smoothVectors_coind σ hH
+  have := isAdmissible_smoothVectors_coind_of_isClosed σ hH
   have hmem (v : V) : f.coindLift v ∈ (σ.coind H.subtype).smoothVectors :=
     f.coindLift.apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
   refine IsAdmissible.of_injective (W := (σ.coind H.subtype).smoothVectors.toSubmodule)
     (f.coindLift.codRestrict _ hmem) ((injective_iff_map_eq_zero _).2 fun v hv ↦ hf v fun g ↦ ?_)
   rw [← f.coindLift_apply_apply, ← IntertwiningMap.codRestrict_apply_coe _ _ hmem, hv]
-  rfl
+  simp
 
 /-- **Irreducible representations with a nonzero admissible quotient over a cocompact subgroup.**
 Let `H` be a closed subgroup of `G` with compact quotient `G ⧸ H`. An irreducible smooth
@@ -123,7 +126,8 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 theorem isAdmissible_indFunctor_obj (σ : SmoothRep.{max v w} A H) [IsAdmissible σ.obj.ρ]
     (hH : IsClosed (H : Set G)) :
     IsAdmissible ((indFunctor.{u, v, w} A H).obj σ).obj.ρ :=
-  isAdmissible_toRepresentation_smoothVectors_coind σ.obj.ρ hH
+  -- `indFunctor` is defined by the smooth vectors of the coinduction.
+  isAdmissible_smoothVectors_coind_of_isClosed σ.obj.ρ hH
 
 /-- Unnormalised parabolic induction from a closed subgroup with compact quotient preserves
 admissibility when the continuous homomorphism to the inducing group is open. -/

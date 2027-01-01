@@ -58,10 +58,11 @@ passes to submodules of a module killed by a power of `I`, and it is detected mo
 * `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute`: over a noetherian ring,
   two commuting endomorphisms which are locally finite for the zero ideal have a common finitely
   generated stable submodule around every finitely generated submodule.
-* `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_forall_commute`,
-  `Module.End.exists_fg_forall_mem_invtSubmodule_of_pairwise_commute`: the same for finitely many
-  pairwise commuting endomorphisms, and the induction step, which enlarges a finitely generated
-  submodule without losing stability under endomorphisms commuting with `T`.
+* `Module.End.exists_fg_forall_mem_invtSubmodule_of_pairwise_commute`: the same for finitely many
+  pairwise commuting endomorphisms.
+* `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_forall_commute`: the induction step, which
+  enlarges a finitely generated submodule to one stable under `T` without losing stability under
+  endomorphisms commuting with `T`.
 * `Module.End.isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero`: an endomorphism of a
   vector space is locally finite for the zero ideal when every vector is killed by a nonzero
   polynomial in it.

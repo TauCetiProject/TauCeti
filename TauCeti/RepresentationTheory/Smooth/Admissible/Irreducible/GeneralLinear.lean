@@ -21,10 +21,12 @@ import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RepresentationTheory.Smooth.UOperator.Finite
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Irreducible smooth representations of `GL_n(F)` are admissible
@@ -47,7 +49,7 @@ it suffices that `σ` is admissible.
 Let `C` be the trace on `P_c` of a small principal congruence subgroup, and for a diagonal matrix
 `t` with entries `ϖ ^ a i`, where `a` is antitone, let `U_t = e_C ∘ σ(t)` on `σ^C`. These operators
 commute, and by the Cartan decomposition of `M_c`
-(`TauCeti.exists_eq_map_mul_diagonal_zpow_mul_map_of_mem_leviSubgroup`) together with Schur's lemma
+(`TauCeti.exists_eq_map_mul_diagGL_zpow_mul_map_of_mem_leviSubgroup`) together with Schur's lemma
 they generate `σ^C`, up to the action of the integral points of `P_c`, from any nonzero vector. So
 `σ^C` is finite-dimensional if each `U_t` is locally finite
 (`Representation.finite_invariants_of_forall_isLocallyFinite`). If `t` is central in `M_c`, then
@@ -86,19 +88,6 @@ section Parabolic
 
 variable {c : I → ℤ} {σ : Representation k (blockTriangularGroup F c) V}
 
-omit [LinearOrder I] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- A representation of `P_c` trivial on `N_c` factors through the projection to `M_c`. -/
-private theorem apply_leviProjection
-    (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
-    (p : blockTriangularGroup F c) :
-    σ (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection c F p)) = σ p := by
-  have h : (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection c F p))⁻¹ * p ∈
-      (leviProjection c F).ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv, leviProjection_inclusion, inv_mul_cancel]
-  rw [ker_leviProjection, Subgroup.mem_subgroupOf] at h
-  conv_rhs => rw [← mul_inv_cancel_left (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
-    (leviProjection c F p)) p, map_mul, hN _ h, mul_one]
-
 omit [LinearOrder I] in
 /-- The block-central torus acts by scalars on an irreducible smooth representation of `P_c`
 trivial on `N_c`. -/
@@ -107,11 +96,10 @@ private theorem exists_apply_blockCocharacter_eq_smul [IsAlgClosed k] [Uncountab
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
     (ϖ : Fˣ) (s : ℤ → ℤ) {t : blockTriangularGroup F c}
     (ht : (t : GL I F) = blockCocharacter c ϖ s) : ∃ x : k, ∀ v, σ t v = x • v := by
-  have : SecondCountableTopology (Matrix I I F) :=
-    inferInstanceAs (SecondCountableTopology (I → I → F))
   refine IsIrreducible.exists_forall_apply_eq_smul_of_isSmooth (ρ := σ)
     (fun _ ↦ QuotientGroup.countable_of_isOpen) (σ t) fun g v ↦ ?_
-  rw [← apply_leviProjection hN g, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
+  rw [← map_inclusion_leviProjection hN g, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
+    ← map_mul, ← map_mul]
   congr 2
   refine Subtype.ext ?_
   rw [Subgroup.coe_mul, Subgroup.coe_mul, ht]
@@ -152,7 +140,8 @@ private theorem exists_eq_mul_forall_conj_mem [IsDiscreteValuationRing 𝒪[F]]
 
 omit [LinearOrder I] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- Let `σ` be trivial on `N_c`, and let `c'` refine `c`. If `e` refines `c'` inside the blocks of
-`c`, then `σ(N_{c'})` is spanned by the vectors `σ(n) v - v` with `n ∈ N_e ∩ M_c`. -/
+`c`, then `σ(N_{c'})` is contained in the span of the vectors `σ(n) v - v` with
+`n ∈ N_e ∩ M_c`. -/
 private theorem coinvariantsKer_subgroupOf_le {β γ : Type*} [LinearOrder β] [LinearOrder γ]
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
     {c' : I → β} {e : I → γ} (hcc' : ∀ i j, c i < c j → c' i < c' j)
@@ -177,7 +166,7 @@ private theorem coinvariantsKer_subgroupOf_le {β γ : Type*} [LinearOrder β] [
     · exact hu i j (he i j hij h)
     · exact ((mem_leviSubgroup c).1 (leviProjection c F u).property i j hij).trans
         (one_apply_ne (ne_of_apply_ne c hij)).symm
-  simpa [m, apply_leviProjection hN] using Coinvariants.sub_mem_ker
+  simpa [m, map_inclusion_leviProjection hN] using Coinvariants.sub_mem_ker
     (ρ := σ.comp ((unitriangularSubgroup e F ⊓ leviSubgroup c F).subgroupOf _).subtype) ⟨m, hm⟩ w
 
 /-- The operator `U_t` of a decreasing diagonal matrix `t` of uniformizer powers is locally
@@ -224,8 +213,8 @@ private theorem isLocallyFinite_invariantsUOperator_of_lt [IsSmooth σ] (hc : Mo
     (hker (Submodule.mem_top (x := (v : V))))).exists
   refine ⟨j, Subtype.ext ?_⟩
   rw [invariantsUOperator_pow _ _ _ fun g hg ↦
-    exists_eq_mul_forall_conj_mem hc hr hϖ hC ha ha ht ht hg, coe_invariantsUOperator_apply, hj]
-  rfl
+    exists_eq_mul_forall_conj_mem hc hr hϖ hC ha ha ht ht hg, coe_invariantsUOperator_apply, hj,
+    ZeroMemClass.coe_zero]
 
 /-- The operator `U_t` of a decreasing diagonal matrix of uniformizer powers is locally finite. -/
 private theorem isLocallyFinite_invariantsUOperator [IsAlgClosed k] [Uncountable k]
@@ -247,12 +236,12 @@ private theorem isLocallyFinite_invariantsUOperator [IsAlgClosed k] [Uncountable
     obtain ⟨s, hs⟩ : ∃ s : ℤ → ℤ, s ∘ c = a := ⟨Function.extend c a 0, funext fun i ↦
       Function.FactorsThrough.extend_apply (fun i j ↦ h i j) 0 i⟩
     obtain ⟨x, hx⟩ := exists_apply_blockCocharacter_eq_smul hN ϖ s (t := t) <| by
-      rw [ht, blockCocharacter_def, blockCocharacter_def, ← hs]; rfl
+      rw [ht, blockCocharacter_def, blockCocharacter_def, ← hs]; simp
     have hU : σ.invariantsUOperator C hA t = algebraMap k _ x := by
       ext v
       rw [coe_invariantsUOperator_apply, uOperator_apply, hx, map_smul,
-        smoothAverage_apply_of_mem_invariants _ hA v.property]
-      rfl
+        smoothAverage_apply_of_mem_invariants _ hA v.property, Module.algebraMap_end_apply,
+        Submodule.coe_smul]
     exact hU ▸ Module.End.isLocallyFinite_algebraMap x
   · push Not at h
     obtain ⟨i, j, hij, hne⟩ := h
@@ -273,7 +262,7 @@ private theorem exists_apply_eq_smul_apply_mul_mul [IsAlgClosed k] [Uncountable 
       ∃ y ∈ (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range.subgroupOf
         (blockTriangularGroup F c), ∃ z : k, σ g = z • σ (x * t * y) := by
   have hπ' : algebraMap 𝒪[F] F π = ϖ := (Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ
-  obtain ⟨a, ha, x, hx, y, hy, hxy⟩ := exists_eq_map_mul_diagonal_zpow_mul_map_of_mem_leviSubgroup
+  obtain ⟨a, ha, x, hx, y, hy, hxy⟩ := exists_eq_map_mul_diagGL_zpow_mul_map_of_mem_leviSubgroup
     hπ hπ' (leviProjection c F g).property
   have hP {h : GL I F} (hh : h ∈ leviSubgroup c F) : h ∈ blockTriangularGroup F c :=
     leviSubgroup_le_blockTriangularGroup hh
@@ -292,7 +281,7 @@ private theorem exists_apply_eq_smul_apply_mul_mul [IsAlgClosed k] [Uncountable 
   have hdiag : blockCocharacter id ϖ (s ∘ c + a) =
       blockCocharacter c ϖ s * GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a i := by
     rw [blockCocharacter_add, blockCocharacter_def, blockCocharacter_def, blockCocharacter_def]
-    rfl
+    simp
   let z : blockTriangularGroup F c := ⟨_, hP (blockCocharacter_mem_leviSubgroup ϖ s)⟩
   obtain ⟨l, hl⟩ := exists_apply_blockCocharacter_eq_smul hN ϖ (-s) (t := z⁻¹)
     (blockCocharacter_neg ϖ s).symm
@@ -302,7 +291,7 @@ private theorem exists_apply_eq_smul_apply_mul_mul [IsAlgClosed k] [Uncountable 
     ⟨_, hP (hdiag ▸ mul_mem (blockCocharacter_mem_leviSubgroup ϖ s) (diagGL_mem_leviSubgroup c _))⟩,
     ϖ.blockCocharacter_mem_positiveCocharacterSubmonoid hs,
     ⟨_, hP hy'⟩, Subgroup.mem_subgroupOf.2 ⟨y, rfl⟩, l, ?_⟩
-  rw [← apply_leviProjection hN g]
+  rw [← map_inclusion_leviProjection hN g]
   ext v
   rw [LinearMap.smul_apply, ← hl, ← mul_apply_eq_comp, ← map_mul]
   congr 2
@@ -470,7 +459,7 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
     · refine LinearMap.ext fun w ↦ ?_
       obtain ⟨v, rfl⟩ := T.mkQ_surjective w
       rw [← T.mkQ.isIntertwining, one_apply_eq_self, ← sub_eq_zero, ← map_sub,
-        Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+        T.mkQ_eq_zero_iff]
       exact hWT <|
         Coinvariants.sub_mem_ker (ρ := τ.comp N.subtype) ⟨u, hu⟩ v
     · -- `N_{c'}` is larger than `N_c`, so `V = V(N_{c'})`, and this passes to the quotient.
@@ -484,10 +473,8 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
           (by simpa using T.mkQ_surjective), htop, Submodule.map_top]
       exact LinearMap.range_eq_top.2 (by simpa using T.mkQ_surjective)
   refine IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero isClosed_blockTriangularGroup
-    (f := T.mkQ) fun h ↦ hT.1 <| eq_top_iff.2 fun v _ ↦ ?_
-  have hv := DFunLike.congr_fun h v
-  rwa [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, IntertwiningMap.coe_zero, Pi.zero_apply,
-    Submodule.Quotient.mk_eq_zero] at hv
+    (f := T.mkQ) fun h ↦ hT.1 <| eq_top_iff.2 fun v _ ↦
+      T.mkQ_eq_zero_iff.1 (DFunLike.congr_fun h v)
 
 /-- **Irreducible smooth representations of `GL_n(F)` are admissible.** Let `F` be a nonarchimedean
 local field and `k` an uncountable algebraically closed field in which the order of the residue

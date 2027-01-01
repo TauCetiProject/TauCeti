@@ -46,6 +46,10 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
+* `TauCeti.BlockTriangularGroup.blockDiagonalHom`: the block diagonal embedding of this product, a
+  section of `diagBlocks`. Its values lie in the Levi subgroup
+  (`TauCeti.BlockTriangularGroup.blockDiagonalHom_mem_leviSubgroup`), and it is compatible with
+  ring homomorphisms (`TauCeti.BlockTriangularGroup.map_blockDiagonalHom`).
 * `TauCeti.BlockTriangularGroup.reindex`: the isomorphism of block triangular groups given by a
   relabelling of the indices.
 * `TauCeti.BlockTriangularGroup.det_diagBlock_inclusion`: for a monotone ranking, the determinants
@@ -227,15 +231,38 @@ theorem coe_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
 theorem coe_blockDiagonalHom_apply (g : (a : α) → GL {i // b i = a} R) (i j : m) :
     (blockDiagonalHom R b g : GL m R) i j =
       if h : b j = b i then g (b i) ⟨i, rfl⟩ ⟨j, h⟩ else 0 := by
-  have hsymm (i : m) : (Equiv.sigmaFiberEquiv b).symm i = ⟨b i, i, rfl⟩ := rfl
-  rw [coe_blockDiagonalHom, reindex_apply, submatrix_apply, hsymm, hsymm, blockDiagonal'_apply]
-  have hcast (a : α) (h : b j = a) :
-      cast (congrArg (fun a ↦ {i // b i = a}) h) ⟨j, rfl⟩ = (⟨j, h⟩ : {i // b i = a}) := by
-    subst h; rfl
-  by_cases h : b j = b i
-  · rw [dite_eq_left h, dite_eq_left h.symm]
-    exact congrArg (g (b i) ⟨i, rfl⟩) (hcast (b i) h)
-  · rw [dite_eq_right h, dite_eq_right (Ne.symm h)]
+  rw [coe_blockDiagonalHom]
+  split_ifs with h
+  · simpa [toSquareBlock_def] using congr_fun₂
+      (toSquareBlock_reindex_blockDiagonal' (fun a ↦ (g a).val) (b i)) ⟨i, rfl⟩ ⟨j, h⟩
+  · have hsymm (i : m) : (Equiv.sigmaFiberEquiv b).symm i = ⟨b i, i, rfl⟩ :=
+      (Equiv.sigmaFiberEquiv b).symm_apply_eq.2 (by simp)
+    rw [reindex_apply, submatrix_apply, hsymm, hsymm]
+    exact blockDiagonal'_apply_ne _ _ _ (Ne.symm h)
+
+/-- The block diagonal matrix of a family of invertible blocks lies in the Levi subgroup. -/
+theorem blockDiagonalHom_mem_leviSubgroup (g : (a : α) → GL {i // b i = a} R) :
+    (blockDiagonalHom R b g : GL m R) ∈ leviSubgroup b R :=
+  (mem_leviSubgroup b).2 fun i j hij ↦ by rw [coe_blockDiagonalHom_apply, dite_eq_right hij.symm]
+
+/-- The block diagonal embedding commutes with the entrywise map of a ring homomorphism. -/
+theorem map_blockDiagonalHom {S : Type*} [CommRing S] (f : R →+* S)
+    (g : (a : α) → GL {i // b i = a} R) :
+    GeneralLinearGroup.map f (blockDiagonalHom R b g : GL m R) =
+      (blockDiagonalHom S b fun a ↦ GeneralLinearGroup.map f (g a) : GL m S) := by
+  ext i j
+  simp only [GeneralLinearGroup.map_apply, coe_blockDiagonalHom_apply, apply_dite f, map_zero]
+
+/-- The block diagonal matrix whose blocks are the restrictions of an invertible diagonal matrix is
+that diagonal matrix. -/
+theorem blockDiagonalHom_diagonal (d : m → Rˣ) :
+    (blockDiagonalHom R b fun _ ↦ GeneralLinearGroup.diagonal fun i ↦ d i : GL m R) =
+      GeneralLinearGroup.diagonal d := by
+  ext i j
+  rw [coe_blockDiagonalHom_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · simp [hij]
 
 /-- The block diagonal embedding is a section of the diagonal blocks. -/
 @[simp]

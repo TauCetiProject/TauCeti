@@ -33,12 +33,12 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
 
 * `TauCeti.leviProjection_inclusion`: the projection is the identity on the Levi subgroup.
 * `TauCeti.leviProjection_eq_one_iff`: the kernel is the block upper unitriangular subgroup.
+* `TauCeti.map_inclusion_leviProjection`: a homomorphism that is trivial on the block upper
+  unitriangular subgroup factors through the projection.
 * `TauCeti.leviProjection_mem_blockTriangularGroup_iff`,
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
   when its projection does.
-* `TauCeti.BlockTriangularGroup.blockDiagonalHom_mem_leviSubgroup`: the block diagonal matrices with
-  invertible blocks lie in the Levi subgroup.
 * `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
   block diagonal with invertible blocks.
 * `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a commutative ring where the
@@ -149,14 +149,22 @@ theorem ker_leviProjection :
     (leviProjection b R).ker = (unitriangularSubgroup b R).subgroupOf (blockTriangularGroup R b) :=
   Subgroup.ext leviProjection_eq_one_iff
 
+/-- A homomorphism from the parabolic subgroup that is trivial on the block upper unitriangular
+subgroup takes the same value at a matrix and at its Levi projection. -/
+theorem map_inclusion_leviProjection {N : Type*} [Monoid N] {f : blockTriangularGroup R b →* N}
+    (hf : ∀ u : blockTriangularGroup R b, (u : GL m R) ∈ unitriangularSubgroup b R → f u = 1)
+    (p : blockTriangularGroup R b) :
+    f (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection b R p)) = f p := by
+  have h : leviProjection b R
+      ((Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection b R p))⁻¹ * p) =
+        1 := by
+    rw [map_mul, map_inv, leviProjection_inclusion, inv_mul_cancel]
+  conv_rhs => rw [← mul_inv_cancel_left (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+    (leviProjection b R p)) p, map_mul, hf _ ((leviProjection_eq_one_iff _).1 h), mul_one]
+
 section Blocks
 
 open BlockTriangularGroup
-
-/-- The block diagonal matrix of a family of invertible blocks lies in the Levi subgroup. -/
-theorem BlockTriangularGroup.blockDiagonalHom_mem_leviSubgroup [Fintype α]
-    (g : (a : α) → GL {i // b i = a} R) : (blockDiagonalHom R b g : GL m R) ∈ leviSubgroup b R :=
-  (mem_leviSubgroup b).2 fun i j hij ↦ by rw [coe_blockDiagonalHom_apply, dite_eq_right hij.symm]
 
 /-- **Every element of the Levi subgroup is block diagonal with invertible blocks**: the
 homomorphism from `∏ₐ GL {i // b i = a} R` to the Levi subgroup that sends a family of blocks to the
