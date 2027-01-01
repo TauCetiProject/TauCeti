@@ -108,57 +108,6 @@ theorem floerMatrix_mul_apply_eq_zero_and_mul_floerMatrix_apply_eq_zero {ω : Sy
 
 end Defs
 
-section Trajectory
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-  {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
-  {K : Set F} {L : ℝ≥0}
-
-attribute [local instance] InnerProductSpace.complexToReal
-
-variable (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-  (hHper : Periodic H 1) (hJper : Periodic J 1) (hK : IsCompact K)
-  (hJc : ∀ t x, ω.Compatible (J t x))
-  (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-  (hnd : ∀ y : ℝ → F, Periodic y 1 →
-    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
-    IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-  (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J K y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
-    Surjective (ω.floerSobolevOperator 2
-      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
-  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
-  (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-  {hH₂ : ContDiff ℝ 2 (uncurry H)} {x y : ω.periodicOrbitsIn H K} {S : Type*} {m : ZMod 2}
-
-include hω hHper hJper hK hJc hnd hreg hH hJ
-
-/-- Let `S` be a space which is finite with `m` elements modulo two if `deg y = deg x + 1`, and
-which is empty if `deg y > deg x + 1`. For regular data and `x ≠ y`, the pairs of a trajectory from
-`x` to `y` modulo translation and an element of `S` are finite in number, and the entry of the Floer
-matrix at `(x, y)` times `m` counts them. -/
-private theorem finite_connectingModuliSpace_prod_and_floerMatrix_mul (hxy : x ≠ y)
-    (hS : floerDegree hH₂ y = floerDegree hH₂ x + 1 → Finite S ∧ m = Nat.card S)
-    (hS' : Nonempty S → floerDegree hH₂ y ≤ floerDegree hH₂ x + 1) :
-    Finite (ω.ConnectingModuliSpace H J K x y × S) ∧
-      ω.floerMatrix J K hH₂ x y * m =
-        (Nat.card (ω.ConnectingModuliSpace H J K x y × S) : ZMod 2) := by
-  by_cases h : floerDegree hH₂ y = floerDegree hH₂ x + 1
-  · obtain ⟨_, rfl⟩ := hS h
-    have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hH₂) hω hHper hJper hJc
-      hL hnd hreg hK hH hJ h
-    exact ⟨inferInstance, by
-      rw [floerMatrix_apply_of_floerDegree_eq h, Nat.card_prod, Nat.cast_mul]⟩
-  · -- Otherwise there is no trajectory, or `S` is empty.
-    have : IsEmpty (ω.ConnectingModuliSpace H J K x y × S) := by
-      refine ⟨fun p ↦ h (le_antisymm (hS' ⟨p.2⟩) ?_)⟩
-      have : Nonempty (ω.ConnectingModuliSpace H J K x y) := ⟨p.1⟩
-      exact floerDegree_add_one_le hω hHper hJper hJc hL hnd hreg (hH.of_le (by simp))
-        (hJ.of_le (by simp)) hxy
-    exact ⟨inferInstance, by
-      rw [floerMatrix_apply_of_floerDegree_ne h, zero_mul, Nat.card_of_isEmpty, Nat.cast_zero]⟩
-
-end Trajectory
-
 section Count
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
@@ -216,7 +165,7 @@ theorem finite_onceBrokenSpace_and_floerMatrix_mul_add_mul_floerMatrix_apply
   classical
   have hm (y : {y : ω.periodicOrbitsIn Hm B // y ≠ x}) :=
     finite_connectingModuliSpace_prod_and_floerMatrix_mul (hH₂ := hHm₂) (S := S y z) (m := M y z)
-      hω hHmper hJmper hB hJmc hLm hndm hregm hHm hJm y.property.symm (fun hy ↦ hS y z (by omega))
+      hω hHmper hJmper hJmc hLm hndm hregm hB hHm hJm y.property.symm (fun hy ↦ hS y z (by omega))
       fun hne ↦ by have := hS' y z hne; omega
   -- At the positive end the trajectory comes second.
   have hp (y : {y : ω.periodicOrbitsIn Hp B // y ≠ z}) :
@@ -225,7 +174,7 @@ theorem finite_onceBrokenSpace_and_floerMatrix_mul_add_mul_floerMatrix_apply
           (Nat.card (S x y × ω.ConnectingModuliSpace Hp Jp B y.val z) : ZMod 2) := by
     obtain ⟨_, hcard⟩ :=
       finite_connectingModuliSpace_prod_and_floerMatrix_mul (hH₂ := hHp₂) (S := S x y) (m := M x y)
-        hω hHpper hJpper hB hJpc hLp hndp hregp hHp hJp y.property (fun hy ↦ hS x y (by omega))
+        hω hHpper hJpper hJpc hLp hndp hregp hB hHp hJp y.property (fun hy ↦ hS x y (by omega))
         fun hne ↦ by have := hS' x y hne; omega
     exact ⟨.of_equiv _ (Equiv.prodComm _ _), by
       rw [mul_comm, hcard, Nat.card_congr (Equiv.prodComm _ _)]⟩
