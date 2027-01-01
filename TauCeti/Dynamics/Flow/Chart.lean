@@ -22,8 +22,10 @@ point of that set.
 
 ## Main declarations
 
-* `TauCeti.exists_chart_of_isInvariant`: a `C^n` chart cutting out a set invariant under a flow
-  with `C^n` time maps, transported along an orbit, is a `C^n` chart around its starting point.
+* `TauCeti.exists_chart_of_isInvariant`: if an orbit of a flow with `C^n` time maps reaches the
+  source of a `C^n` chart cutting out an invariant set, there is a `C^n` chart around its starting
+  point cutting out the same set by the same condition. The statement gives only the existence of
+  the chart; the proof takes the composition of the given chart with a time map.
 -/
 
 public section
@@ -35,9 +37,9 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E
 
 /-- **Transporting a chart along a flow.** Let `φ` be a flow whose time maps are `C^n`, and `S` a
 set invariant under it that is cut out on the source of a `C^n` chart `q` with `C^n` inverse by
-`q w ∈ L`. If the orbit of `y` reaches the source of `q` at time `T`, then `q` composed with the
-time-`T` map is a `C^n` chart around `y`, with `C^n` inverse, cutting out `S` by the same
-condition. -/
+`q w ∈ L`. If the orbit of `y` reaches the source of `q` at time `T`, there is a `C^n` chart `e`
+around `y`, with `C^n` inverse, cutting out `S` by the same condition `e w ∈ L`. The proof takes `q`
+composed with the time-`T` map; the statement does not say that `e` is this composition. -/
 theorem exists_chart_of_isInvariant {τ : Type*} [TopologicalSpace τ] [AddGroup τ]
     {φ : _root_.Flow τ E} (hφ : ∀ t, ContDiff 𝕜 n (φ t)) {S : Set E}
     (hS : IsInvariant φ S) {q : OpenPartialHomeomorph E F}
