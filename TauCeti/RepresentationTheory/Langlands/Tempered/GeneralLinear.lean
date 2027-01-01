@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.BoundedParameter
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
 import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 import TauCeti.Topology.Maps.Proper.CompactClosure
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
@@ -60,6 +61,7 @@ theorem isTempered_iff_norm_eq_one {c : CrossedCocycle (1 : Γ →* MulAut ℂˣ
   simpa only [isTempered_iff, funext (equivMonoidHom_apply c), equivMonoidHom_apply] using
     isCompact_closure_range_iff_norm_eq_one (equivMonoidHom c)
 
+open scoped NNReal in
 /-- A complex character admits a continuous twist making it tempered exactly when its
 absolute value is continuous. The character itself need not be continuous. -/
 theorem exists_continuous_isTempered_mul_iff [TopologicalSpace Γ]
@@ -74,20 +76,21 @@ theorem exists_continuous_isTempered_mul_iff [TopologicalSpace Γ]
     simp only [Function.comp_apply, Pi.inv_apply, Units.val_inv_eq_inv_val, norm_inv]
     exact inv_eq_of_mul_eq_one_right hγ
   · intro hc
-    let b : CrossedCocycle (1 : Γ →* MulAut ℂˣ) :=
-      c.map (Units.map (Complex.ofRealHom.toMonoidHom.comp normHom.toMonoidHom))
-        (fun _ _ ↦ by simp)
-    have hbγ (γ : Γ) : (b γ : ℂ) = ‖(c γ : ℂ)‖ := by
-      simp [b]
-    have hb : Continuous b := by
-      rw [Units.isEmbedding_val₀.continuous_iff]
-      simpa only [Function.comp_def, hbγ] using Complex.continuous_ofReal.comp hc
-    refine ⟨b⁻¹, ?_, isTempered_iff_norm_eq_one.mpr fun γ ↦ ?_⟩
-    · rw [funext (inv_apply _)]
-      exact hb.inv
-    · rw [mul_apply, inv_apply, Units.val_mul, Units.val_inv_eq_inv_val, norm_mul, norm_inv]
-      rw [hbγ, Complex.norm_real, Real.norm_eq_abs, abs_norm,
-        inv_mul_cancel₀ (norm_ne_zero_iff.mpr (c γ).ne_zero)]
+    let f : Γ →* ℝ≥0ˣ := (Units.map nnNormHom.toMonoidHom).comp (equivMonoidHom c)
+    have hf : Continuous f := by
+      rw [Units.isEmbedding_val₀.continuous_iff, NNReal.isEmbedding_coe.continuous_iff]
+      simpa [Function.comp_def, f] using hc
+    let a := f.cpowCharacter hf (-1)
+    refine ⟨equivMonoidHom.symm a.toMonoidHom, ?_,
+      isTempered_iff_norm_eq_one.mpr fun γ ↦ ?_⟩
+    · rw [funext (equivMonoidHom_symm_apply _)]
+      exact a.continuous
+    rw [mul_apply, equivMonoidHom_symm_apply, Units.val_mul, norm_mul]
+    have ha : ‖(a γ : ℂ)‖ = ‖(c γ : ℂ)‖⁻¹ := by
+      rw [MonoidHom.norm_coe_cpowCharacter_apply]
+      simp [f, Real.rpow_neg_one]
+    change ‖(a γ : ℂ)‖ * ‖(c γ : ℂ)‖ = 1
+    rw [ha, inv_mul_cancel₀ (c γ).norm_pos.ne']
 
 /-- The characters in an essentially tempered sum of characters have the same absolute value. -/
 theorem IsEssentiallyTempered.norm_eq_norm_of_diagonal {n : Type*} [Fintype n] [DecidableEq n]
