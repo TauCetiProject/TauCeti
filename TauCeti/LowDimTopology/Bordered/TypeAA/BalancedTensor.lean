@@ -16,9 +16,12 @@ Let `(A, dA)` and `(B, dB)` be differential algebras over a ring of characterist
 idempotent cycles `ι s` in `A`. Let `N` be a type `D` structure over `A` and `Q` a strictly unital
 type `AA` bimodule `_B Q_A` whose right structure is that of a differential module
 (`TauCeti.UngradedAInfinityBimodule.IsRightDG`). The sums over paths in the box tensor product
-`Q ⊗_I N` (`TauCeti.TypeDStructure.typeAABoxTensorModule`) then have at most two terms, and no
-boundedness is needed. This file identifies it with the ordinary tensor product over `A` of `Q` with
-the differential left module `A ⊠ N` induced by `N`:
+`Q ⊗_I N` (`TauCeti.TypeDStructure.typeAABoxTensorModule`) then have at most two terms. The
+finiteness hypothesis of that construction, that `N` is bounded or that for each number of left
+inputs the operations of `Q` vanish from some number of right inputs on, always holds through its
+second alternative (`TauCeti.UngradedAInfinityBimodule.IsRightDG.act_eq_zero`), so `N` need not be
+bounded; the statements below accept any proof `h` of it. This file identifies `Q ⊗_I N` with the
+ordinary tensor product over `A` of `Q` with the differential left module `A ⊠ N` induced by `N`:
 
 `Q ⊗_I N ≅ Q ⊗_A (A ⊠ N)`,
 
@@ -86,6 +89,24 @@ theorem typeAABoxTensorEquivBalancedTensor_apply [DecidableEq X]
       ∑ x, BalancedTensorProduct.tmul R A ((φ : X → Q) x) (N.generator hidem x) := by
   rw [typeAABoxTensorEquivBalancedTensor, LinearEquiv.trans_apply,
     typeABoxTensorEquivBalancedTensor_apply, LinearEquiv.coe_ofEq_apply]
+
+/-- The inverse of the identification on pure tensors, `q ⊗ ψ ↦ (x ↦ q * ψ x)`. -/
+@[simp]
+theorem coe_typeAABoxTensorEquivBalancedTensor_symm_tmul (hidem : ∀ s, IsIdempotentElem (ι s))
+    (q : Q) (ψ : N.inducedModule) :
+    ((N.typeAABoxTensorEquivBalancedTensor hQ hidem).symm (BalancedTensorProduct.tmul R A q ψ) :
+        X → Q) = fun x => op ((ψ : X → A) x) • q := by
+  rw [typeAABoxTensorEquivBalancedTensor, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, coe_typeABoxTensorEquivBalancedTensor_symm_tmul]
+
+/-- The inverse of the identification is `TauCeti.TypeDStructure.balancedTensorEquiv` on
+underlying row vectors. -/
+theorem coe_typeAABoxTensorEquivBalancedTensor_symm (hidem : ∀ s, IsIdempotentElem (ι s))
+    (z : BalancedTensorProduct R A Q N.inducedModule) :
+    ((N.typeAABoxTensorEquivBalancedTensor hQ hidem).symm z : X → Q) =
+      balancedTensorEquiv N Q hidem z := by
+  rw [typeAABoxTensorEquivBalancedTensor, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, coe_typeABoxTensorEquivBalancedTensor_symm]
 
 variable [DecidableEq X] (hQu : Qm.IsStrictlyUnital ιB ι) (hd : IsUngradedDGAlgebra dA)
   (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, dA (ι s) = 0)

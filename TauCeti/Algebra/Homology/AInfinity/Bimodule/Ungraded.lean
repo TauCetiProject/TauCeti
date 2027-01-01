@@ -919,27 +919,14 @@ private theorem dgBimoduleAct_stasheff_of_three_le [CharP R 2] (hM : IsUngradedD
         rcases le_or_gt 2 ((p : ℕ) + (j - q)) with h | h
         · exact dgBimoduleAct_apply_of_two_le hM h _ _ _
         · rw [dgBimoduleAct_apply_of_two_le hM (by omega) _ _ m, map_zero]
-  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) dB i b m
-      = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  have hdA : ungradedStasheffDiff (fun n => dgBimoduleAct hM i n b) dA j a m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) i b m
-      = 0 := by
-    cases i with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ k =>
-      rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  have hmA : ungradedStasheffMul (fun n => dgBimoduleAct hM i n b) j a m = 0 := by
-    cases j with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ k =>
-      rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _
-  rw [hcomp, hdB, hdA, hmB, hmA, add_zero, add_zero, add_zero, add_zero]
+  rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+      (fun n => dgBimoduleAct hM i n b)
+      fun k _ hk _ => dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _,
+    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+      (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) fun k _ hk _ => by
+        rw [ungradedBimoduleLeftFamily_apply]
+        exact dgBimoduleAct_apply_of_two_le hM (by omega) _ _ _,
+    hcomp]
 
 variable [SMulCommClass B Aᵐᵒᵖ M]
 

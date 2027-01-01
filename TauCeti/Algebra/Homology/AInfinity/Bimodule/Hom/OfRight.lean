@@ -118,9 +118,9 @@ private theorem relationLHS_ofRightMap
       compMap φ (fun n => Mm.act i n b) j a m + compMap (fun n => Mm'.act i n b) φ j a m := by
   rw [relationLHS_def, add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
       (ungradedBimoduleLeftFamily (ofRightMap φ) j a)
-      fun _ hk _ => by rw [ungradedBimoduleLeftFamily_apply, ofRightMap_apply_of_ne_zero φ hk],
+      fun _ hk _ _ => by rw [ungradedBimoduleLeftFamily_apply, ofRightMap_apply_of_ne_zero φ hk],
     add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (fun n => ofRightMap φ i n b)
-      fun _ _ _ => ofRightMap_apply_of_ne_zero φ hi _ _ _ _,
+      fun _ _ _ _ => ofRightMap_apply_of_ne_zero φ hi _ _ _ _,
     ungradedBimoduleComp_ofRightMap_left, ungradedBimoduleComp_ofRightMap_right, compMap_apply,
     compMap_apply]
 

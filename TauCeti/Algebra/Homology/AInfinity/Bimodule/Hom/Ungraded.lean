@@ -263,11 +263,11 @@ private theorem strictMap_diff_mul (L : M →ₗ[R] M') (i j : ℕ) (b : Fin i �
         ungradedStasheffDiff (fun n => strictMap L i n b) dA j a m +
         ungradedStasheffMul (fun n => strictMap L i n b) j a m = 0 := by
   rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (fun n => strictMap L i n b)
-    fun k hk _ => strictMap_apply_eq_zero L (by omega) _ _ _]
+    fun k hk _ _ => strictMap_apply_eq_zero L (by omega) _ _ _]
   simpa only [zero_add] using add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
-    (ungradedBimoduleLeftFamily (strictMap L) j a) (fun k hk _ => by
+    (ungradedBimoduleLeftFamily (strictMap L) j a) (fun k hk _ _ => by
       rw [ungradedBimoduleLeftFamily_apply]
-      exact strictMap_apply_eq_zero L (by omega) _ _ _) dB i b 0
+      exact strictMap_apply_eq_zero L (by omega) _ _ _) dB b 0
 
 variable (Mm Mm') in
 /-- A **strict morphism**: over a ring of characteristic two, a linear map `L` commuting with all

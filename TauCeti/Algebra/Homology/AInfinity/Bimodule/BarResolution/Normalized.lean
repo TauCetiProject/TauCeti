@@ -122,9 +122,8 @@ private theorem barLeftAct_mem_barDegenerate (i : ℕ) (b : Fin i → B)
     rfl
   rw [map_add, map_add, ← ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ h0,
     ← ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ h0,
-    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero _ fun _ _ _ => rfl, map_zero,
-    map_sum,
-    Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add] at h
+    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero _ fun _ _ _ _ => rfl,
+    map_zero, map_sum, Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add] at h
   · rw [← h]
     simp only [barResolution_act_zero_right, LinearMap.comp_apply]
     congr 2
@@ -348,7 +347,7 @@ private theorem barAugmentation_map_eq_zero_of_mem_barDegenerate (i k : ℕ) (b 
   rw [relationLHS_def, hC, add_zero,
     add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
       (ungradedBimoduleLeftFamily (Mm.barAugmentation hd).map k c)
-      fun _ _ _ => by rw [ungradedBimoduleLeftFamily_apply, h0],
+      fun _ _ _ _ => by rw [ungradedBimoduleLeftFamily_apply, h0],
     ungradedBimoduleComp_eq_sum_compMap, Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add,
     ungradedFamily_sub_last, hact] at h
   · rw [relation_zero_right_eq_compMap_add, _root_.add_apply, LinearMap.add_apply,

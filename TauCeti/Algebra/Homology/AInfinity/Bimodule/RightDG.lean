@@ -82,10 +82,10 @@ private theorem stasheffLHS_eq (hF : ∀ i j, i ≠ 0 → j ≠ 0 → F i j = 0)
   have h0 {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) (b : Fin i → B) (a : Fin j → A) (m : M) :
       F i j b a m = 0 := by rw [hF i j hi hj]; rfl
   rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
-      (ungradedBimoduleLeftFamily F j a) fun _ hk _ => by
+      (ungradedBimoduleLeftFamily F j a) fun _ hk _ _ => by
         rw [ungradedBimoduleLeftFamily_apply, h0 hk hj],
     add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (fun n => F i n b)
-      fun _ hk _ => h0 hi hk _ _ _,
+      fun _ hk _ _ => h0 hi hk _ _ _,
     ungradedBimoduleComp_eq_sum_compMap,
     sum_eq_add (0 : Fin (i + 1)) (Fin.last i) (by simpa [Fin.ext_iff] using hi.symm) ?_ (by simp)
       (by simp)]
