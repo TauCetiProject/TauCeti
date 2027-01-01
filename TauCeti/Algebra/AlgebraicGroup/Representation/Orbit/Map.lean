@@ -39,6 +39,8 @@ equivalence.
 * `TauCeti.Comodule.VectorOrbit.equivOfSurjective`: an equivariant linear equivalence over a
   surjection on rational points identifies the rational orbits.
 * `TauCeti.Comodule.VectorOrbit.monotone_map`: it is monotone for the closure order.
+* `TauCeti.Comodule.VectorOrbit.isGreatest_image_mk_range_of_isTop`: it sends a greatest orbit to
+  the greatest orbit that meets the image of the linear map.
 * `TauCeti.Comodule.VectorOrbit.orderIsoOfSurjective`: an equivariant linear equivalence over
   a surjection on rational points identifies the rational orbits as ordered sets.
 
@@ -143,6 +145,18 @@ theorem monotone_map (ψ : WithConv (K →ₐ[k] k) → WithConv (H →ₐ[k] k)
   refine mk_le_mk_iff_forall_lift_eval_eq_zero.mp hle _ fun g ↦ ?_
   rw [SymmetricAlgebra.lift_eval_map_dualMap, hℓ]
   exact hp (ψ g)
+
+/-- **The generic orbit of the image of a representation.** If the orbit of `n` is the greatest
+orbit of `G'` in `N`, for example a dense one, then the orbit of `ℓ n` is the greatest orbit of `G`
+that meets the image of the equivariant linear map `ℓ : N → M`. -/
+theorem isGreatest_image_mk_range_of_isTop (ψ : WithConv (K →ₐ[k] k) → WithConv (H →ₐ[k] k))
+    (ℓ : N →ₗ[k] M)
+    (hℓ : ∀ g n, ℓ (basePointsRepresentation N g n) = basePointsRepresentation M (ψ g) (ℓ n))
+    {n : N} (hn : IsTop (mk n : VectorOrbit k K N)) :
+    IsGreatest (mk '' (LinearMap.range ℓ : Set M)) (mk (ℓ n) : VectorOrbit k H M) := by
+  refine ⟨Set.mem_image_of_mem mk (LinearMap.mem_range_self ℓ n), ?_⟩
+  rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩
+  simpa using monotone_map ψ ℓ hℓ (hn (mk m))
 
 /-- **Orbit closures along a surjection on rational points.** If `ψ : G'(k) → G(k)` is
 surjective and `e : N ≃ M` is equivariant along `ψ`, then `e` identifies the rational orbits of

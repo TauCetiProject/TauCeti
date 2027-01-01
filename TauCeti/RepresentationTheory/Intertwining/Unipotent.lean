@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Unipotent elements along injective intertwining maps
@@ -32,10 +33,8 @@ theorem isNilpotent_sub_one_of_injective (f : σ.IntertwiningMap ρ) (hf : Funct
     {g : G} (hg : IsNilpotent (ρ g - 1)) : IsNilpotent (σ g - 1) := by
   obtain ⟨n, hn⟩ := hg
   refine ⟨n, LinearMap.ext fun w ↦ hf ?_⟩
-  have hcomm : (ρ g - 1 : V →ₗ[k] V) ∘ₗ f.toLinearMap = f.toLinearMap ∘ₗ (σ g - 1) := by
-    rw [LinearMap.sub_comp, LinearMap.comp_sub, ← f.isIntertwining' g, Module.End.one_eq_id,
-      Module.End.one_eq_id, LinearMap.id_comp, LinearMap.comp_id]
-  have h := LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hcomm n) w
+  have h := LinearMap.congr_fun
+    (Module.End.commute_pow_left_of_commute (f.toLinearMap_comp_sub_one g).symm n) w
   rw [hn] at h
   exact h.symm.trans (map_zero f).symm
 

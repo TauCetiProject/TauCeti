@@ -6,13 +6,16 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
+public import TauCeti.Topology.Instances.AddCircle.GapAfter
 
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 import TauCeti.MeasureTheory.Function.ToIntervalMod
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 
 /-!
 # Densities on the additive circle
@@ -21,15 +24,20 @@ For a map of circles induced by a measurable lift, `AddCircle.map_volume_eq_of_l
 the pushforward of circle volume by applying the lift on any fundamental interval and projecting
 to the target circle.
 
-Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
-restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
-the real chart density is the lifted density divided by the period `T`. Composing the covering
-map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
-measure on any interval `(a, a + T]` to Lebesgue measure on `[b, b + T)`
-(`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1` and `b = 0` this is the
-fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In particular rotation of the
-circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[0, 1)`
-(`TauCeti.measurePreserving_fract_add_restrict_Ico`).
+Reading an additive-circle point in the chart `[a, a + T)` is measurable
+(`AddCircle.measurable_coe_equivIco`) and sends circle volume to restricted Lebesgue measure. For a
+law with density relative to normalized Haar measure, the real chart density is the lifted density
+divided by the period `T`. Composing the covering map with the chart `[b, b + T)` shows that
+reduction modulo `T` into `[b, b + T)` sends Lebesgue measure on any interval `(a, a + T]` to
+Lebesgue measure on `[b, b + T)` (`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1`
+and `b = 0` this is the fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In
+particular rotation of the circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on
+`[0, 1)` (`TauCeti.measurePreserving_fract_add_restrict_Ico`).
+
+The covering map also preserves the volume of each set, measurable or not, that lies in one period
+(`AddCircle.volume_image_coe`), so an arc of the circle has the length of the interval it lifts to.
+In particular the open arc after a point `x` given by the interval `(0, AddCircle.gapAfter S x)` has
+volume `AddCircle.gapAfter S x` (`AddCircle.volume_real_image_Ioo_gapAfter`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -57,6 +65,9 @@ along an orbit of this flow is its integral over the circle
 (`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
 the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
 
+Multiplication by a nonzero integer on the circle preserves the lower integral of every function,
+measurable or not (`AddCircle.lintegral_comp_zsmul`).
+
 For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
 (`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
 `1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
@@ -82,10 +93,6 @@ protected theorem vadd_eq_add {T : ℝ} (t : ℝ) (x : AddCircle T) :
     t +ᵥ x = (t : AddCircle T) + x :=
   QuotientAddGroup.induction_on x fun y ↦ by
     rw [AddAction.Quotient.vadd_coe, vadd_eq_add, QuotientAddGroup.mk_add]
-
-/-- The translation action of `ℝ` on `AddCircle T` is jointly measurable. -/
-instance instMeasurableVAdd₂Real {T : ℝ} : MeasurableVAdd₂ ℝ (AddCircle T) :=
-  ⟨continuous_vadd.measurable⟩
 
 /-- The translation action of `ℝ` on `AddCircle T` preserves every additively left-invariant
 measure. -/
@@ -115,6 +122,39 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
     measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
+
+/-- The covering map `ℝ → AddCircle T` preserves the volume of every set, measurable or not, lying
+in an interval `(a, a + T]` of one period. In particular the arc of the circle covered by an
+interval shorter than the period has the length of that interval. -/
+theorem volume_image_coe {a : ℝ} {s : Set ℝ} (hsub : s ⊆ Ioc a (a + T)) :
+    volume (((↑) : ℝ → AddCircle T) '' s) = volume s := by
+  -- `measurableEquivIoc T a` has underlying equivalence `equivIoc T a`
+  have hemb : MeasurableEmbedding (equivIoc T a) := (measurableEquivIoc T a).measurableEmbedding
+  have hval : Subtype.val '' (Subtype.val ⁻¹' s : Set (Ioc a (a + T))) = s := by
+    rw [Subtype.image_preimage_coe, inter_eq_right.2 hsub]
+  -- the inverse of `equivIoc` is the quotient map
+  have himage : ((↑) : ℝ → AddCircle T) '' s = equivIoc T a ⁻¹' (Subtype.val ⁻¹' s) := by
+    rw [← Equiv.image_symm_eq_preimage]
+    nth_rw 1 [← hval]
+    exact image_image _ _ _
+  rw [himage, (measurePreserving_equivIoc (T := T) (a := a)).measure_preimage_emb hemb,
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioc).comap_apply, hval]
+
+/-- The open arc after a point `x` of the circle, the image of `(0, gapAfter S x)` under
+`t ↦ x + t`, has volume `gapAfter S x`. For empty `S` both sides are `0`. -/
+theorem volume_real_image_Ioo_gapAfter (S : Set (AddCircle T)) (x : AddCircle T) :
+    volume.real ((fun t : ℝ ↦ x + (t : AddCircle T)) '' Ioo 0 (gapAfter S x)) = gapAfter S x := by
+  have hsub : Ioo 0 (gapAfter S x) ⊆ Ioc 0 (0 + T) := fun t ht ↦
+    ⟨ht.1, by simpa using ht.2.le.trans (gapAfter_le_period S x)⟩
+  rw [← image_image (x + ·) ((↑) : ℝ → AddCircle T), image_add_left, measureReal_def,
+    measure_preimage_add, volume_image_coe hsub, Real.volume_Ioo, sub_zero,
+    ENNReal.toReal_ofReal (gapAfter_nonneg S x)]
+
+/-- Multiplication by a nonzero integer on the circle `ℝ / Tℤ` preserves the lower integral of
+every function, measurable or not. -/
+theorem lintegral_comp_zsmul (g : AddCircle T → ℝ≥0∞) {n : ℤ} (hn : n ≠ 0) :
+    ∫⁻ y : AddCircle T, g (n • y) = ∫⁻ y : AddCircle T, g y :=
+  (Measure.measurePreserving_zsmul volume hn).lintegral_comp_of_standardBorel g
 
 /-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
 theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
@@ -163,17 +203,21 @@ theorem integral_fourier_haarAddCircle (n : ℤ) :
   simpa [fourierCoeff, fourier_zero, Pi.single_apply, eq_comm] using
     congrFun (fourierCoeff_fourier (T := T) n) 0
 
+/-- The representative in `[a, a + T)` of a point of the circle depends measurably on the point. -/
+@[fun_prop]
+theorem measurable_coe_equivIco (a : ℝ) :
+    Measurable fun θ : AddCircle T ↦ (equivIco T a θ : ℝ) :=
+  measurable_subtypeVal.comp (measurableEquivIco T a).measurable
+
 /-- Reading a circle point in `[a, a + T)` sends circle volume to Lebesgue measure
 restricted to that interval. -/
 theorem map_coe_equivIco_volume (a : ℝ) :
     (volume : Measure (AddCircle T)).map (fun θ ↦ (equivIco T a θ : ℝ)) =
       volume.restrict (Ico a (a + T)) := by
-  have hm : Measurable fun θ ↦ (equivIco T a θ : ℝ) :=
-    measurable_subtypeVal.comp (measurableEquivIco T a).measurable
   have hproj : (volume.restrict (Ico a (a + T))).map ((↑) : ℝ → AddCircle T) = volume := by
     rw [Measure.restrict_congr_set Ico_ae_eq_Ioc]
     exact (AddCircle.measurePreserving_mk T a).map_eq
-  rw [← hproj, Measure.map_map hm AddCircle.measurable_mk']
+  rw [← hproj, Measure.map_map (measurable_coe_equivIco a) AddCircle.measurable_mk']
   convert (Measure.map_id (μ := volume.restrict (Ico a (a + T)))) using 1
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
@@ -186,13 +230,11 @@ length `T`, with Lebesgue measure, onto `[b, b + T)`: it factors through the cov
 theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
     MeasurePreserving (toIcoMod hT.out b) (volume.restrict (Ioc a (a + T)))
       (volume.restrict (Ico b (b + T))) := by
-  have hg : Measurable fun θ : AddCircle T ↦ (equivIco T b θ : ℝ) :=
-    measurable_subtypeVal.comp (measurableEquivIco T b).measurable
   have hmod : toIcoMod hT.out b =
       (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
     rfl
   refine ⟨TauCeti.measurable_toIcoMod hT.out b, ?_⟩
-  rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
+  rw [hmod, ← Measure.map_map (measurable_coe_equivIco b) AddCircle.measurable_mk',
     (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
 
 /-- **The fractional part is measure preserving** from any half-open interval `(a, a + 1]` of
@@ -219,17 +261,10 @@ theorem _root_.TauCeti.measurePreserving_fract_add_restrict_Ico (s : ℝ) :
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :
     volume (((↑) : ℝ → AddCircle T) ⁻¹' s) = 0 ↔ volume s = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- the circle volume of `s` is the real volume of its lift to one period
-    -- `measurableEquivIoc T 0` has underlying equivalence `equivIoc T 0`
-    have hemb : MeasurableEmbedding (equivIoc T 0) := (measurableEquivIoc T 0).measurableEmbedding
-    have h1 := (measurePreserving_equivIoc (T := T) (a := 0)).measure_preimage_emb hemb
-      ((equivIoc T 0).symm ⁻¹' s)
-    rw [(MeasurableEmbedding.subtypeVal measurableSet_Ioc).comap_apply,
-      Equiv.preimage_symm_preimage] at h1
-    refine nonpos_iff_eq_zero.1 (h1.trans_le (h ▸ measure_mono ?_))
-    -- the inverse of `equivIoc` is the quotient map, so the lift of `y` is `y` itself
-    rintro _ ⟨y, hy, rfl⟩
-    exact hy
+  · -- `s` is the image of its lift to one period, which has the same volume
+    rw [← inter_univ s, ← coe_image_Ioc_eq T 0, ← image_preimage_inter,
+      volume_image_coe inter_subset_right]
+    exact measure_mono_null inter_subset_left h
   · -- cover by a measurable null set, then use that the intervals `(k • T, k • T + T]` cover `ℝ`
     have hs : MeasurableSet (toMeasurable volume s) := measurableSet_toMeasurable _ _
     have ht : volume (toMeasurable volume s) = 0 := by rwa [measure_toMeasurable]

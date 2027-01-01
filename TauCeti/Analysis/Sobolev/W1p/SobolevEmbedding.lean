@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Density
 public import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.FiniteMeasure
-import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
+import TauCeti.Analysis.Sobolev.W1p.Holder.Embedding
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
@@ -116,14 +116,16 @@ def W1p.sobolevEmbeddingTopL (hpstar : pstar ≠ ∞)
   exact (W1p0.sobolevEmbeddingL hpstar hexp).comp <|
     (ContinuousLinearMap.id ℝ (W1p mu ⊤ p)).codRestrict (w1p0Submodule mu ⊤ p).toSubmodule
       fun u => (ClosedSubmodule.mem_toSubmodule_iff _ _).2
-        (W1p.mem_w1p0Submodule_top (ne_top_of_inv_add_inv_eq_inv hexp) u)
+        (W1p.mem_w1p0Submodule_top
+          (ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp) u)
 
 private theorem W1p.sobolevEmbeddingTopL_apply (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : W1p mu ⊤ p) :
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
     W1p.sobolevEmbeddingTopL hpstar hexp u = W1p0.sobolevEmbeddingL hpstar hexp
       ⟨u, (ClosedSubmodule.mem_toSubmodule_iff _ _).2
-        (W1p.mem_w1p0Submodule_top (ne_top_of_inv_add_inv_eq_inv hexp) u)⟩ :=
+        (W1p.mem_w1p0Submodule_top
+          (ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp) u)⟩ :=
   (rfl)
 
 /-- The whole-space Sobolev embedding does not change the function. -/
@@ -285,10 +287,10 @@ theorem W1p.exists_sobolevEmbeddingL_of_isCompact_closure (hpstar : pstar ≠ �
     ∃ S : W1p mu Omega p →L[ℝ] Lp ℝ pstar (mu.restrict V),
       ∀ u, S u =ᵐ[mu.restrict V] W1p.value u := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  obtain ⟨ψ, M, hψ, -, hone, -, hts, hM, hψM, hgM⟩ :=
+  obtain ⟨ψ, M, hψ, -, hone, -, hts, -, hψM, hgM⟩ :=
     hVc.exists_contDiff_cutoff_with_bounds Omega.isOpen hVO
   -- Multiply by the cutoff and extend by zero to the whole space.
-  let T := W1p.localizeL (μ := mu) (p := p) (le_top : Omega ≤ ⊤) ψ hψ hM (fun x _ => hψM x)
+  let T := W1p.localizeL (μ := mu) (p := p) (le_top : Omega ≤ ⊤) ψ hψ (fun x _ => hψM x)
     (fun x _ => hgM x) (fun x hx => hts hx.2)
   have hle : mu.restrict V ≤ (1 : ℝ≥0∞) • mu.restrict ((⊤ : Opens E) : Set E) := by
     rw [one_smul]
@@ -301,7 +303,7 @@ theorem W1p.exists_sobolevEmbeddingL_of_isCompact_closure (hpstar : pstar ≠ �
   have hTW : W1p.value (T u) =ᵐ[mu.restrict W] W1p.value u := by
     have hW : MeasurableSet W := (isOpen_interior.inter Omega.isOpen).measurableSet
     filter_upwards [ae_restrict_of_ae_restrict_of_subset (by simp)
-        (W1p.value_localizeL_ae (μ := mu) (p := p) (le_top : Omega ≤ ⊤) hψ hM
+        (W1p.value_localizeL_ae (μ := mu) (p := p) (le_top : Omega ≤ ⊤) hψ
           (fun x _ => hψM x) (fun x _ => hgM x) (fun x hx => hts hx.2) u),
       ae_restrict_mem hW] with x hx hxW
     have hψx : ψ x = 1 := interior_subset hxW.1

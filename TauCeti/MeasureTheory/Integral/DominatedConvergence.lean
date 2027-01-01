@@ -18,7 +18,9 @@ family is controlled and converges pointwise away from one exceptional point. Wh
 measure zero, the pointwise hypotheses supply the almost-everywhere hypotheses of the dominated
 convergence theorem. It also records the convergence of integrals against cutoffs
 which equal one on a closed ball and are supported in shrinking larger balls, and against cutoffs
-which equal one on balls exhausting a normed space, the vanishing of the integral of an
+which equal one on balls exhausting a normed space. Subtracting cutoffs supported in shrinking
+balls around a null point preserves the integral in the limit. Other results give the vanishing
+of the integral of an
 integrable function outside growing balls or over growing superlevel sets, the convergence of
 integrals over sets converging pointwise almost everywhere, as well as
 convergence after removing a shrinking neighbourhood of zero from an integrable function
@@ -40,8 +42,13 @@ the integral of the paired sum.
 
 * `MeasureTheory.tendsto_integral_zero_of_dominated_convergence`: dominated convergence to zero,
   which needs no measurability of the family.
+* `ContinuousLinearMap.tendsto_integral_comp₂_of_norm_le`: dominated convergence for the integrals
+  `∫ B (f i x) (g i x)` of a continuous bilinear map `B`, with separate bounds on the norms of the
+  two families whose product is integrable.
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
+* `TauCeti.tendsto_integral_one_sub_smul`: subtracting `[0, 1]`-valued cutoffs vanishing off
+  balls shrinking to a null point preserves the integral in the limit.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
   cutoffs tending pointwise to one preserves the integral in the limit.
 * `TauCeti.tendsto_integral_smul_of_tendsto_ae`: integrals of an integrable function against
@@ -51,6 +58,9 @@ the integral of the paired sum.
   `h → 0⁺`.
 * `TauCeti.tendsto_integral_smul_of_eq_one_ball`: integrals against `[0, 1]`-valued cutoffs equal
   to one on `ball 0 (R i)` with `R i → ∞` tend to the integral over the whole space.
+* `MeasureTheory.IntegrableOn.tendsto_setIntegral_of_eventually_mem_iff`: if measurable sets `S u`
+  converge pointwise almost everywhere to `S₀` inside a set on which `f` is integrable, then the
+  integrals of `f` over `S u` converge to the one over `S₀`.
 * `TauCeti.tendsto_setIntegral_compl_ball`: the integral of an integrable function outside
   `ball x R` tends to zero as `R → ∞`.
 * `TauCeti.exists_pos_eventually_setIntegral_compl_ball_lt`: if integrals converge in total and on
@@ -154,6 +164,27 @@ theorem _root_.MeasureTheory.tendsto_integral_zero_of_dominated_convergence {ι 
   · by_cases h : AEStronglyMeasurable (f i) μ
     · simpa only [g, ite_eq_left h] using h
     · simpa only [g, ite_eq_right h] using aestronglyMeasurable_zero
+
+/-- **Dominated convergence for a continuous bilinear map.** Let `l` be a countably generated filter
+and let `f i`, `g i` be, eventually along `l`, a.e. strongly measurable with `‖f i x‖ ≤ F x` and
+`‖g i x‖ ≤ G x` for a.e. `x`, where `F * G` is integrable. If `f i → f₀` and `g i → g₀` almost
+everywhere, then `∫ B (f i x) (g i x) → ∫ B (f₀ x) (g₀ x)`. -/
+theorem _root_.ContinuousLinearMap.tendsto_integral_comp₂_of_norm_le {𝕜 ι V W E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    (B : V →L[𝕜] W →L[𝕜] E) {l : Filter ι} [l.IsCountablyGenerated] {f : ι → α → V} {g : ι → α → W}
+    {f₀ : α → V} {g₀ : α → W} {F G : α → ℝ} (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
+    (hg : ∀ᶠ i in l, AEStronglyMeasurable (g i) μ) (hF : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ F x)
+    (hG : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖g i x‖ ≤ G x) (hFG : Integrable (fun x ↦ F x * G x) μ)
+    (hf₀ : ∀ᵐ x ∂μ, Tendsto (f · x) l (𝓝 (f₀ x))) (hg₀ : ∀ᵐ x ∂μ, Tendsto (g · x) l (𝓝 (g₀ x))) :
+    Tendsto (fun i ↦ ∫ x, B (f i x) (g i x) ∂μ) l (𝓝 (∫ x, B (f₀ x) (g₀ x) ∂μ)) := by
+  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖B‖ * (F x * G x))
+    ((hf.and hg).mono fun i hi ↦ B.aestronglyMeasurable_comp₂ hi.1 hi.2) ?_ (hFG.const_mul _) ?_
+  · filter_upwards [hF, hG] with i hi hi'
+    filter_upwards [hi, hi'] with x hx hx'
+    exact (B.le_of_opNorm₂_le_of_le le_rfl hx hx').trans_eq (mul_assoc _ _ _)
+  · filter_upwards [hf₀, hg₀] with x hx hx'
+    exact (B.continuous₂.tendsto (f₀ x, g₀ x)).comp (hx.prodMk_nhds hx')
 
 /-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
 functions is almost everywhere strongly measurable. -/
@@ -372,6 +403,67 @@ theorem tendsto_integral_smul_of_tendsto_ae {𝕜 F ι : Type*} [NormedRing 𝕜
   · filter_upwards [hlim] with x hx
     exact hx.smul_const (g x)
 
+/-- Cutoffs `ρ n` with values in `[0, 1]` that vanish off balls `B(p, 2 r n)` with `r n → 0` do
+not change integrals in the limit when `μ {p} = 0`: `∫ (1 - ρ n) • g → ∫ g`
+for every integrable `g`. -/
+theorem tendsto_integral_one_sub_smul {E F ι : Type*} [MetricSpace E]
+    [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure E} {p : E} {l : Filter ι} [l.IsCountablyGenerated] {r : ι → ℝ} (hp : μ {p} = 0)
+    (hr0 : Tendsto r l (𝓝 0)) {ρ : ι → E → ℝ}
+    (hρm : ∀ n, AEStronglyMeasurable (ρ n) μ)
+    (hρ01 : ∀ n x, 0 ≤ ρ n x ∧ ρ n x ≤ 1) (hρ0 : ∀ n x, 2 * r n < dist x p → ρ n x = 0)
+    {g : E → F} (hg : Integrable g μ) :
+    Tendsto (fun n ↦ ∫ x, (1 - ρ n x) • g x ∂μ) l (𝓝 (∫ x, g x ∂μ)) := by
+  -- Away from `p`, the cutoffs eventually vanish.
+  have hρlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ρ n x) l (𝓝 0) := by
+    filter_upwards [compl_mem_ae_iff.2 hp] with x hx
+    have hxp := mem_compl_singleton_iff.mp hx
+    have hev : ∀ᶠ n in l, 2 * r n < dist x p :=
+      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hxp))
+    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
+  -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
+  have hcK (n : ι) : ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun x ↦ by
+    simpa only [Real.norm_eq_abs] using
+      abs_sub_le_of_nonneg_of_le zero_le_one le_rfl (hρ01 n x).1 (hρ01 n x).2
+  have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) l (𝓝 (1 : ℝ)) := by
+    filter_upwards [hρlim] with x hx
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx
+  simpa only [one_smul] using tendsto_integral_smul_of_tendsto_ae (c := fun n x ↦ 1 - ρ n x) hg
+    (.of_forall fun n ↦ aestronglyMeasurable_const.sub (hρm n)) (.of_forall hcK)
+    hclim
+
+/-- Integrals of errors supported in shrinking balls tend to zero when the error is bounded
+by the inverse radius times an integrable density whose scaled ball integral tends to zero. -/
+theorem tendsto_integral_zero_of_norm_le_inv_mul {E F G ι : Type*} [PseudoMetricSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {μ : Measure E} {p : E} {u : E → F} {l : Filter ι} {f : ι → E → G}
+    {r : ι → ℝ} (hr : ∀ j, 0 < r j) (hr₀ : Tendsto r l (𝓝 0)) {K : ℝ}
+    (hu : ∀ j, IntegrableOn u (ball p (3 * r j)) μ)
+    (hp : Tendsto (fun s ↦ s⁻¹ * ∫ x in ball p s, ‖u x‖ ∂μ) (𝓝[>] 0) (𝓝 0))
+    (hf : ∀ j x, ‖f j x‖ ≤ K * (r j)⁻¹ * ‖u x‖)
+    (hf₀ : ∀ j x, 2 * r j < dist x p → f j x = 0) :
+    Tendsto (fun j ↦ ∫ x, f j x ∂μ) l (𝓝 0) := by
+  have h3 : Tendsto (fun j ↦ 3 * r j) l (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
+    ⟨by simpa using hr₀.const_mul 3, .of_forall fun j ↦ mul_pos three_pos (hr j)⟩
+  have hlim : Tendsto (fun j ↦ (3 * K) *
+      ((3 * r j)⁻¹ * ∫ x in ball p (3 * r j), ‖u x‖ ∂μ)) l (𝓝 0) := by
+    simpa only [Function.comp_def, mul_zero] using (hp.comp h3).const_mul (3 * K)
+  refine squeeze_zero_norm (fun j ↦ ?_) hlim
+  calc
+    ‖∫ x, f j x ∂μ‖ ≤ ∫ x, (ball p (3 * r j)).indicator
+        (fun x ↦ K * (r j)⁻¹ * ‖u x‖) x ∂μ := by
+      refine norm_integral_le_of_norm_le
+        (IntegrableOn.integrable_indicator ((hu j).norm.const_mul _) measurableSet_ball)
+        (.of_forall fun x ↦ ?_)
+      by_cases hx : x ∈ ball p (3 * r j)
+      · rw [indicator_of_mem hx]
+        exact hf j x
+      · have hx' : 3 * r j ≤ dist x p := le_of_not_gt fun h ↦ hx (mem_ball.2 h)
+        rw [indicator_of_notMem hx, hf₀ j x (by linarith only [hx', hr j]), norm_zero]
+    _ = (3 * K) * ((3 * r j)⁻¹ * ∫ x in ball p (3 * r j), ‖u x‖ ∂μ) := by
+      rw [integral_indicator measurableSet_ball, integral_const_mul]
+      field_simp [(hr j).ne']
+
 /-- Cutoffs bounded in absolute value by one and tending pointwise to one recover the integral
 of an integrable real-valued function. -/
 theorem tendsto_integral_mul_of_bounded_cutoff {ι : Type*} {l : Filter ι}
@@ -502,6 +594,31 @@ theorem tendsto_integral_smul_of_eq_one_ball {E F : Type*} [NormedAddCommGroup E
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [hR.eventually_gt_atTop ‖x‖] with i hi
     rw [hχ1 i x hi, one_smul]
+
+/-- **Dominated convergence for integrals over varying sets.** If almost every point is eventually
+in `S u` exactly when it is in `S₀`, and `S u` is eventually measurable and contained in a
+measurable set on which `f` is integrable, then the integrals of `f` over `S u` tend to its integral
+over `S₀`. -/
+theorem _root_.MeasureTheory.IntegrableOn.tendsto_setIntegral_of_eventually_mem_iff
+    {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {l : Filter ι} [l.IsCountablyGenerated]
+    {f : α → F} {S : ι → Set α} {S₀ B : Set α} (hf : IntegrableOn f B μ) (hB : MeasurableSet B)
+    (hSm : ∀ᶠ u in l, MeasurableSet (S u)) (hS₀ : MeasurableSet S₀)
+    (hS : ∀ᵐ x ∂μ, ∀ᶠ u in l, x ∈ S u ↔ x ∈ S₀) (hSB : ∀ᶠ u in l, S u ⊆ B) :
+    Tendsto (fun u ↦ ∫ x in S u, f x ∂μ) l (𝓝 (∫ x in S₀, f x ∂μ)) := by
+  rw [← integral_indicator hS₀]
+  refine Tendsto.congr' (hSm.mono fun u hu ↦ integral_indicator hu) ?_
+  refine tendsto_integral_filter_of_dominated_convergence (B.indicator fun x ↦ ‖f x‖) ?_ ?_
+    (IntegrableOn.integrable_indicator (f := fun x ↦ ‖f x‖) hf.norm hB) ?_
+  · filter_upwards [hSm, hSB] with u hum hu
+    exact ((hf.mono_set hu).integrable_indicator hum).aestronglyMeasurable
+  · filter_upwards [hSB] with u hu
+    refine ae_of_all _ fun x ↦ ?_
+    rw [norm_indicator_eq_indicator_norm]
+    exact indicator_le_indicator_of_subset hu (fun _ ↦ norm_nonneg _) x
+  · filter_upwards [hS] with x hx
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hx] with u hu
+    by_cases hx₀ : x ∈ S₀ <;> simp [hx₀, hu]
 
 /-- **Tails of an integral over superlevel sets vanish.** For integrable `g` and measurable
 `ν : X → ℝ`, the integral of `g` over `{y | R ≤ ν y}` tends to `0` as `R → ∞`. -/

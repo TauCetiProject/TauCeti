@@ -26,6 +26,9 @@ particular, open subschemes (`isNoetherian_of_isOpenImmersion`) and proper schem
 Noetherian, supplying the finiteness hypothesis in divisor and line-bundle arguments without
 requiring a separate instance from the caller.
 
+A scheme may be locally Noetherian only on an open. The affine opens contained in it have Noetherian
+rings of functions (`AlgebraicGeometry.IsAffineOpen.isNoetherianRing_of_le`).
+
 The fibre `X ×_S Spec κ(s)` of any morphism `f : X ⟶ S` with `X` locally Noetherian is locally
 Noetherian (`AlgebraicGeometry.Scheme.Hom.isLocallyNoetherian_fiber`), with no finiteness
 hypothesis on `f`: over affine opens `Spec B ⟶ Spec R` it is `Spec (κ(p) ⊗[R] B)`, and
@@ -39,7 +42,9 @@ neighbourhood whose generic points all specialize to it
 (`AlgebraicGeometry.Scheme.exists_opens_forall_genericPoints_specializes`), and every irreducible
 component of a locally Noetherian scheme has nonempty interior.
 Hence a dense open of a locally Noetherian scheme contains the generic point of every irreducible
-component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so a nowhere dense
+component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so the points outside it
+have codimension at least one
+(`AlgebraicGeometry.Scheme.Opens.one_le_coheight_of_notMem`), a nowhere dense
 subset contains none of these generic points
 (`AlgebraicGeometry.Scheme.disjoint_genericPoints_of_isNowhereDense`), and a
 dense open meets every
@@ -65,6 +70,14 @@ instance isLocallyNoetherian_terminal : IsLocallyNoetherian (Limits.terminal Sch
   let t : Spec (.of (ULift.{u} ℤ)) ⟶ Limits.terminal Scheme.{u} := Limits.terminal.from _
   have : IsIso t := Limits.isIso_of_isTerminal specULiftZIsTerminal Limits.terminalIsTerminal t
   exact isLocallyNoetherian_of_isOpenImmersion (inv t)
+
+/-- The ring of functions on an affine open contained in a locally Noetherian open of a scheme is
+Noetherian. The scheme need not be locally Noetherian elsewhere. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.isNoetherianRing_of_le {X : Scheme.{u}}
+    {U V : X.Opens} [IsLocallyNoetherian U] (hV : IsAffineOpen V) (hVU : V ≤ U) :
+    IsNoetherianRing Γ(X, V) :=
+  isLocallyNoetherian_Spec.mp
+    (isLocallyNoetherian_of_isOpenImmersion (hV.isoSpec.inv ≫ X.homOfLE hVU))
 
 /-- A scheme of finite type over a Noetherian scheme is Noetherian. -/
 theorem isNoetherian_of_finiteType {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f]
@@ -200,6 +213,12 @@ theorem Opens.genericPoints_subset_of_dense {X : Scheme.{u}} [IsLocallyNoetheria
     (fun _ hx ↦ TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents
       (TauCeti.bijOn_closure_singleton_genericPoints.mapsTo hx))
     U.isOpen.stableUnderGeneralization
+
+/-- In a locally Noetherian scheme, a point outside a dense open has codimension at least one. -/
+theorem Opens.one_le_coheight_of_notMem {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {U : X.Opens} (hU : Dense (U : Set X)) {x : X} (hx : x ∉ U) : 1 ≤ Order.coheight x :=
+  Order.one_le_iff_pos.mpr <| Order.coheight_pos.mpr fun hmax ↦
+    hx (U.genericPoints_subset_of_dense hU (TauCeti.isMax_iff_mem_genericPoints.mp hmax))
 
 open TopologicalSpace in
 /-- The irreducible components of a locally Noetherian scheme, the closures of its generic points,

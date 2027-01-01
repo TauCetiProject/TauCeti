@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Path
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Arcs: ranges of injective paths in Hausdorff spaces
@@ -21,12 +22,16 @@ In a Hausdorff space the range of a path is compact, hence closed, and the path 
 part of it already on the open interval `(0, 1)`. An injective path is then a closed embedding of
 the unit interval (Mathlib's `Continuous.isClosedEmbedding`), so a subset is an arc exactly when it
 is homeomorphic to the unit interval (`Path.exists_injective_path_range_eq_iff`), and the range of
-an arc is a closed one-dimensional disc whose boundary sphere is the pair of endpoints.
+an arc is a closed one-dimensional disc whose boundary sphere is the pair of endpoints. For the
+characterization of arcs it is enough that the subset itself is Hausdorff.
 
 ## Main declarations
 
-* `Path.exists_injective_path_range_eq_iff`: in a Hausdorff space, the arcs are the subsets
-  homeomorphic to the unit interval.
+* `Path.exists_injective_path_range_eq_iff`: a subset that is Hausdorff as a subspace is an arc
+  exactly when it is homeomorphic to the unit interval.
+* `Path.exists_injective_path_range_eq_iff_exists_homeomorph`: a subset that is Hausdorff as a
+  subspace is an arc from `x` to `y` exactly when it is homeomorphic to the unit interval by a
+  homeomorphism carrying `x` to `0` and `y` to `1`.
 * `Path.closure_image_Ioo`: the closure of the set traced by a path on `(0, 1)` is its range.
 * `Path.exists_homeomorph_range_closedBall`: the range of an injective path is homeomorphic to the
   closed unit ball of a one-dimensional real normed space, by a homeomorphism carrying the
@@ -39,27 +44,44 @@ open Function Metric Module Set
 
 namespace Path
 
-variable {X : Type*} [TopologicalSpace X] [T2Space X] {x y : X}
+variable {X : Type*} [TopologicalSpace X] {x y : X}
 
-/-- **Arcs are the copies of the unit interval.** In a Hausdorff space a subset is the range of an
-injective path exactly when it is homeomorphic to the unit interval: an injective path from the
-compact unit interval is a closed embedding. -/
-theorem exists_injective_path_range_eq_iff {A : Set X} :
+/-- **Arcs from `x` to `y` are the copies of the unit interval with ends `x` and `y`.** A subset `A`
+that is Hausdorff as a subspace, for example any subset of a Hausdorff space, is the range of an
+injective path from `x` to `y` exactly when there is a homeomorphism from `A` onto the unit interval
+carrying `x` to `0` and `y` to `1`. -/
+theorem exists_injective_path_range_eq_iff_exists_homeomorph {A : Set X} [T2Space A] :
+    (∃ γ : Path x y, Injective γ ∧ range γ = A) ↔
+      ∃ e : A ≃ₜ unitInterval, (e.symm 0 : X) = x ∧ (e.symm 1 : X) = y := by
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    -- The path is a continuous bijection from a compact space onto its Hausdorff range.
+    let e := Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofInjective γ hγ)
+      γ.continuous.rangeFactorization
+    exact ⟨e.symm, γ.source, γ.target⟩
+  · rintro ⟨e, rfl, rfl⟩
+    exact e.exists_injective_path_range_eq
+
+/-- **Arcs are the copies of the unit interval.** A subset that is Hausdorff as a subspace, for
+example any subset of a Hausdorff space, is the range of an injective path exactly when it is
+homeomorphic to the unit interval. -/
+theorem exists_injective_path_range_eq_iff {A : Set X} [T2Space A] :
     (∃ (x y : X) (γ : Path x y), Injective γ ∧ range γ = A) ↔ Nonempty (A ≃ₜ unitInterval) := by
   constructor
-  · rintro ⟨x, y, γ, hγ, rfl⟩
-    exact ⟨(γ.continuous.isClosedEmbedding hγ).isEmbedding.toHomeomorph.symm⟩
+  · rintro ⟨x, y, h⟩
+    obtain ⟨e, -⟩ := exists_injective_path_range_eq_iff_exists_homeomorph.1 h
+    exact ⟨e⟩
   · rintro ⟨e⟩
     exact ⟨_, _, e.exists_injective_path_range_eq⟩
+
+variable [T2Space X]
 
 /-- The closure of the set traced by a path in a Hausdorff space on the open interval `(0, 1)` is
 the whole range of the path. -/
 theorem closure_image_Ioo (γ : Path x y) : closure (γ '' Ioo 0 1) = range γ := by
   refine (closure_minimal (image_subset_range _ _)
     (isCompact_range γ.continuous).isClosed).antisymm ?_
-  have h : closure (Ioo 0 1 : Set unitInterval) = univ := by
-    rw [closure_Ioo zero_ne_one, unitInterval.univ_eq_Icc]
-  rw [← image_univ, ← h]
+  rw [← image_univ, ← unitInterval.dense_Ioo.closure_eq]
   exact image_closure_subset_closure_image γ.continuous
 
 /-- **An arc is a closed one-dimensional disc.** The range of an injective path in a Hausdorff

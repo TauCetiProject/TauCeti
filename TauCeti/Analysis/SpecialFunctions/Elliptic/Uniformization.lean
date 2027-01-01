@@ -9,13 +9,13 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Point
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Framed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
@@ -367,6 +367,22 @@ lemma weierstrassPoint_eq_zero_iff : L.weierstrassPoint z = 0 ↔ z ∈ L.lattic
   refine ⟨fun h ↦ by_contra fun hz ↦ ?_, L.weierstrassPoint_of_mem⟩
   rw [L.weierstrassPoint_of_notMem hz] at h
   exact Affine.Point.some_ne_zero _ h
+
+/-- The `x`-coordinate of the point of `z` is `℘(z)`, also at lattice points, where both are `0`. -/
+@[simp]
+lemma xCoord_weierstrassPoint (z : ℂ) : (L.weierstrassPoint z).xCoord = ℘[L] z := by
+  by_cases hz : z ∈ L.lattice
+  · rw [L.weierstrassPoint_of_mem hz, Affine.Point.xCoord_zero, L.weierstrassP_coe ⟨z, hz⟩]
+  · rw [L.weierstrassPoint_of_notMem hz, Affine.Point.xCoord_some]
+
+/-- The `y`-coordinate of the point of `z` is `℘'(z) / 2`, also at lattice points, where both are
+`0`. -/
+@[simp]
+lemma yCoord_weierstrassPoint (z : ℂ) : (L.weierstrassPoint z).yCoord = ℘'[L] z / 2 := by
+  by_cases hz : z ∈ L.lattice
+  · rw [L.weierstrassPoint_of_mem hz, Affine.Point.yCoord_zero, L.derivWeierstrassP_coe ⟨z, hz⟩,
+      zero_div]
+  · rw [L.weierstrassPoint_of_notMem hz, Affine.Point.yCoord_some]
 
 lemma weierstrassPoint_add_coe (z : ℂ) (l : L.lattice) :
     L.weierstrassPoint (z + l) = L.weierstrassPoint z := by

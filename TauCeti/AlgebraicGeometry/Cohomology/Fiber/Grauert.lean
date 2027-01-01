@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Universal
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -15,10 +15,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
-import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Rank
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Fiber.Vanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
@@ -51,6 +50,10 @@ for the pullback of `M` to it.
 * **Fibrewise vanishing.** Over an arbitrary locally Noetherian base, if `Hⁿ(X_s, M_s) = 0` for
   every `s`, then `Rⁿ f_* M = 0`
   (`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber`).
+  If `Hⁿ⁺¹(X_s, M_s) = 0` for every `s`, then the formation of `Rⁿ f_* M` commutes with every base
+  change (`higherDirectImageCommutesWithBaseChange_of_forall_subsingleton_cohomology_succ_fiber`);
+  for `n = 0` the rank of the direct image `f_* M` at `s` is therefore `dim_{κ(s)} H⁰(X_s, M_s)`
+  (`rank_pushforward_eq_fiberCohomologyFinrank_of_forall_subsingleton_cohomology_one_fiber`).
 
 All these statements are local on `S`. The affine chart uses `preimageOverAffineOpen` and
 pullback of the coefficient sheaf. The comparison
@@ -116,7 +119,7 @@ theorem isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomolo
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact ⟨hfin n, projective_cohomology_of_isLocallyConstant_finrank_cohomology_fiber _ hN hfin
     (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h)⟩
 
@@ -140,7 +143,7 @@ private lemma isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_or
   have H₀ := H.isPullback_resLE_preimage hU hV hVU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact h.elim
     (fun h ↦ bijective_cohomologyBaseChange_of_isLocallyConstant _ hN hfin
       (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h) H₀)
@@ -198,7 +201,7 @@ theorem isFiniteLocallyFree_pushforward_of_isLocallyConstant_fiberCohomologyFinr
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact ⟨hfin 0, projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber
     _ hN hfin (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU 1 h)⟩
 
@@ -214,6 +217,33 @@ theorem isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fi
     (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S) hM
     (fun _ _ _ ↦ h _)
 
+/-- **The rank of the direct image under fibrewise vanishing.** With the hypotheses of
+`isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fiber`, the rank of `f_* M`
+at `s` is `dim_{κ(s)} H⁰(X_s, M_s)`. -/
+theorem rank_pushforward_eq_fiberCohomologyFinrank_of_forall_subsingleton_cohomology_one_fiber
+    (h : ∀ s : S, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) 1))
+    (s : S) :
+    FiniteLocallyFreeSheaf.rank ⟨(pushforward f).obj M,
+      f.isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fiber M hM h⟩ s =
+        fiberCohomologyFinrank M f 0 s :=
+  f.rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints M
+    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S) hM
+    (fun _ _ _ ↦ h _) s
+
+include hM in
+/-- **Base change below fibrewise vanishing.** Let `f : X ⟶ S` be a proper morphism to a locally
+Noetherian scheme, not necessarily reduced, and `M` a coherent sheaf on `X` that is flat over `S`.
+If `Hⁿ⁺¹(X_s, M_s) = 0` on the fibre of `f` at every point `s` of `S`, then the formation of
+`Rⁿ f_* M` commutes with every base change `S' ⟶ S`, where `S'` need not be locally Noetherian. -/
+theorem higherDirectImageCommutesWithBaseChange_of_forall_subsingleton_cohomology_succ_fiber (n : ℕ)
+    (h : ∀ s : S, Subsingleton
+      (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) (n + 1))) :
+    f.HigherDirectImageCommutesWithBaseChange M n :=
+  (f.higherDirectImageCommutesWithBaseChange_iff M n).2 fun _ _ _ _ g H ↦
+    f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ M
+      (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (fun _ x _ ↦ hM x) n (fun _ _ _ ↦ h _)
+      (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) H
+
 include hM in
 /-- **Higher direct images under fibrewise vanishing.** Let `f : X ⟶ S` be a proper morphism to a
 locally Noetherian scheme, not necessarily reduced, and `M` a coherent sheaf on `X` that is flat
@@ -225,19 +255,11 @@ theorem isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber (n : �
   refine (f.isZero_higherDirectImage_iff_of_iSup_eq_top (fun U : S.affineOpens ↦ U.val)
     (iSup_affineOpens_eq_top S) M n).mpr fun ⟨U, hU⟩ ↦ ?_
   let W := f ⁻¹ᵁ U
-  let N := (Scheme.Modules.pullback W.ι).obj M
-  let := f.preimageOverAffineOpen hU
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
-  have : Subsingleton (Cohomology N n) :=
-    subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber _ hN hfin
-      (fun I _ ↦ (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-        M hU n I).mp (h _))
   have : IsAffine U.toScheme := hU
   have : Subsingleton (Cohomology (M.restrict W.ι) n) :=
     (subsingleton_cohomology_congr ((Scheme.Modules.restrictFunctorIsoPullback W.ι).app M) n).mpr
-      inferInstance
+      (f.subsingleton_cohomology_pullback_preimage_of_isAffineOpen M hU (fun x _ ↦ hM x) n
+        fun s _ ↦ h s)
   exact (f ∣_ U).isZero_higherDirectImage_of_subsingleton_cohomology (M.restrict W.ι) n
 
 end AlgebraicGeometry.Scheme.Hom

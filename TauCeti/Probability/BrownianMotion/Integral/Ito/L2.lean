@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.Probability.BrownianMotion.Integral.Process
@@ -30,7 +31,11 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
 * `TauCeti.Probability.IsItoIntegral.continuous_toLp` and
   `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub`: `L²(P)` time continuity of the integral
   process.
+* `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub_of_bound`: dominated convergence for Itô
+  integrals of uniformly bounded integrands, in `L²(P)`.
 * `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
+  `TauCeti.Probability.IsItoIntegral.integral_eq_zero_of_lintegral_ne_top` gives it at a single
+  time `t` when only the energy of the integrand on `(0, t]` is finite.
 * `TauCeti.Probability.IsItoIntegral.covariance_eq`: the covariance of two Itô integrals at two
   times.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt`:
@@ -120,6 +125,16 @@ theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
     ∫ ω, I T ω ∂P = 0 :=
   (integral_congr_ae (hI.ae_eq_l2Integral hW hH T)).trans (hW.integral_l2Integral T _)
 
+/-- Let `W` be a pre-Brownian motion relative to the filtration. An Itô integral against `W` of an
+integrand whose energy on `(0, t]` is finite has expectation zero at time `t`. The energy may be
+infinite on longer horizons. -/
+theorem integral_eq_zero_of_lintegral_ne_top (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0}
+    (h : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≠ ∞) : ∫ ω, I t ω ∂P = 0 := by
+  obtain ⟨K, J, hK, hJ, hJI, -⟩ := hI.exists_brownianIntegrable_cutoff hW h
+  rw [← hJI t le_rfl]
+  exact hJ.integral_eq_zero hW hK t
+
 /-- **Covariance of Itô integrals.** For `BrownianIntegrable` integrands `H` and `K` with Itô
 integrals `I` and `J`, the covariance of `I s` and `J t` is `E[∫_{(0, s ∧ t]} H K]`, without
 assuming path continuity of `W`. -/
@@ -156,6 +171,29 @@ theorem IsItoIntegral.tendsto_eLpNorm_sub (hI : IsItoIntegral ℱ P W H I)
   (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun s ↦ hI.memLp hW hH s) _ (hI.memLp hW hH t)).mp
     ((IsItoIntegral.continuous_toLp hW hH hI).continuousAt (x := t)).tendsto
 
+/-- **Dominated convergence for Itô integrals.** If integrands `G n`, bounded by one constant,
+converge to `H` almost everywhere on `(0, t] × Ω`, then their Itô integrals converge at time `t` in
+`L²(P)` to the Itô integral of `H`. -/
+theorem IsItoIntegral.tendsto_eLpNorm_sub_of_bound (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) {G S : ℕ → ℝ≥0 → Ω → ℝ}
+    (hS : ∀ n, IsItoIntegral ℱ P W (G n) (S n)) {t : ℝ≥0} {C : ℝ}
+    (hC : ∀ n, ∀ᵐ p ∂(timeMeasure t).prod P, ‖G n p.1 p.2‖ ≤ C)
+    (hlim : ∀ᵐ p ∂(timeMeasure t).prod P, Tendsto (fun n ↦ G n p.1 p.2) atTop (𝓝 (H p.1 p.2))) :
+    Tendsto (fun n ↦ eLpNorm (S n t - I t) 2 P) atTop (𝓝 0) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hm {K J : ℝ≥0 → Ω → ℝ} (hJ : IsItoIntegral ℱ P W K J) :
+      AEStronglyMeasurable (Function.uncurry K) ((timeMeasure t).prod P) :=
+    (hJ.isStronglyPredictable.mono ℱ.predictable_le_prod).aestronglyMeasurable
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_eLpNorm_sub_of_ae_norm_le (M := fun n ↦ Function.uncurry (G n))
+      (M₀ := Function.uncurry H) (q := 2) (by simp) (fun n ↦ hm (hS n)) hC hlim)
+    (fun _ ↦ zero_le) fun n ↦ ?_
+  refine (ENNReal.pow_right_strictMono two_ne_zero).le_iff_le.1 ?_
+  rw [eLpNorm_two_sq_eq_lintegral (((hS n).aestronglyMeasurable hW.adapted t).sub
+      (hI.aestronglyMeasurable hW.adapted t)),
+    eLpNorm_two_sq_eq_lintegral ((hm (hS n)).sub (hm hI))]
+  exact ((hS n).sub hI).lintegral_eNorm_sq_le hW t
+
 /-! ### Doob uniform approximation -/
 
 /-- **Doob uniform approximation for elementary gains.** If simple holdings with square-integrable
@@ -176,7 +214,7 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt
     Tendsto (fun k ↦ P {ω | ∃ t ≤ T, (ε : ℝ) <
       |Finance.simpleGains (τ k) (n k) (a k) W t ω - I t ω|}) atTop (𝓝 0) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨J, hJI, -, hJmart⟩ := hH.exists_isItoIntegral hW hWc
+  obtain ⟨J, hJI, -, hJmart⟩ := hH.exists_isItoIntegral hW
   have hIJ : I ≡ᵐ[P] J := isItoIntegral_unique hW hI hJI
   have hset_congr (k : ℕ) :
       P {ω | ∃ t ≤ T, (ε : ℝ) < |Finance.simpleGains (τ k) (n k) (a k) W t ω - I t ω|} =
@@ -184,9 +222,11 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt
     measure_congr <| hIJ.mono fun ω hω ↦ by simp [hω]
   simp_rw [hset_congr]
   have hMmart (k : ℕ) : Martingale (Finance.simpleGains (τ k) (n k) (a k) W) ℱ P :=
-    hW.martingale.simpleGains (hτ k) (ha k) fun j hj t ↦
-      (hW.martingale_mul_sub_min (hτ k hj.le hj (Nat.le_succ j)) (ha k j hj)
-        ((ha₂ k j hj).integrable one_le_two)).integrable t
+    hW.martingale.simpleGains (hτ k) (ha k) fun j hj ↦ by
+      have hle : τ k j ≤ τ k (j + 1) := hτ k hj.le hj (Nat.le_succ j)
+      simpa only [min_self, min_eq_left hle, Pi.mul_def, Pi.sub_def] using
+        (hW.martingale_mul_sub_min hle (ha k j hj)
+          ((ha₂ k j hj).integrable one_le_two)).integrable (τ k (j + 1))
   have hL2 : Tendsto (fun k ↦ eLpNorm (Finance.simpleGains (τ k) (n k) (a k) W T - J T) 2 P)
       atTop (𝓝 0) := by
     refine hlim.congr fun k ↦ ?_
@@ -194,7 +234,7 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt
       (hJI.eLpNorm_simpleGains_sub_eq hW hH (hτ k) (ha k) (ha₂ k) T).symm
   have hL1 : Tendsto (fun k ↦ eLpNorm (Finance.simpleGains (τ k) (n k) (a k) W T - J T) 1 P)
       atTop (𝓝 0) :=
-    _root_.TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two hL2
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two hL2
   simpa only [Real.norm_eq_abs] using hJmart.tendsto_measure_exists_le_norm_sub_lt hMmart
     (hJI.ae_continuous.mono fun _ hω t _ ↦ hω.continuousAt.continuousWithinAt)
     (fun _ ↦ hWc.mono fun _ hω t _ ↦

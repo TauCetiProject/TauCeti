@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Pullback.Immersion
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -109,6 +110,8 @@ Consequently, if `X'` is separated over `S`, an `S`-extension `φExt : V' ⟶ X`
 * `AlgebraicGeometry.isAffineHom_hasOfPostcompProperty`: since affine morphisms are separated,
   `f` is affine whenever `f ≫ g` and `g` are; this gives finite limits of affine schemes over a
   base, computed in schemes.
+* `AlgebraicGeometry.Scheme.Hom.isAffineHom_diagonal_terminal_from`: the source of a morphism with
+  affine diagonal to a scheme with affine diagonal is a scheme with affine diagonal.
 * `AlgebraicGeometry.isSeparated_of_universallyInjective`: universally injective morphisms are
   separated.
 * `AlgebraicGeometry.ext_of_dense_iUnion_range_of_isSeparated`: morphisms from a reduced scheme
@@ -339,10 +342,6 @@ theorem Scheme.Opens.isClosedImmersion_pullbackLift_inf {X Y S : Scheme.{u}} (V 
   have : UniversallyClosed graph := by
     rw [hgraph]
     infer_instance
-  have : IsImmersion (graph ≫ pullback.snd f (W.ι ≫ g)) := by
-    rw [pullback.lift_snd (f := f)]
-    infer_instance
-  have := IsImmersion.of_comp graph (pullback.snd f (W.ι ≫ g))
   exact IsClosedImmersion.of_isPreimmersion graph graph.isClosedMap.isClosed_range
 
 /-- A section of any morphism is an immersion. -/
@@ -709,6 +708,17 @@ theorem IsAffineHom.diagonal_of_isPullback {X X' S S' : Scheme.{u}}
   have := MorphismProperty.IsStableUnderBaseChange.diagonal (P := P)
   exact MorphismProperty.of_isPullback (P := P.diagonal) H
     (inferInstanceAs (IsAffineHom (pullback.diagonal f)))
+
+/-- If a morphism `f : X ⟶ Y` and the scheme `Y` have affine diagonal, then so does the
+scheme `X`. -/
+theorem Scheme.Hom.isAffineHom_diagonal_terminal_from {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [hf : IsAffineHom (pullback.diagonal f)]
+    [hY : IsAffineHom (pullback.diagonal (terminal.from Y))] :
+    IsAffineHom (pullback.diagonal (terminal.from X)) := by
+  let P : MorphismProperty Scheme.{u} := @IsAffineHom
+  have := MorphismProperty.diagonal_isStableUnderComposition (P := P)
+  rw [← terminal.comp_from f]
+  exact P.diagonal.comp_mem f (terminal.from Y) hf hY
 
 /-- Two relatively affine opens of a morphism with affine diagonal have relatively affine
 intersection. -/

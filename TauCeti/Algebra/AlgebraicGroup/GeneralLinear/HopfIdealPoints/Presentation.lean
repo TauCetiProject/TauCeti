@@ -18,6 +18,11 @@ constructions uniformly, including their functoriality and naturality. An equiva
 rings induces an equivalence of presented point groups, using the identity and composition laws
 of `IntegralPointsPresentation.map`.
 
+The identity of the quotient coordinate algebra corresponds to the *universal point*
+`IntegralPointsPresentation.universalPoint`. Every presented point is its specialization along a
+unique ring homomorphism (`IntegralPointsPresentation.existsUnique_map_universalPoint_eq`),
+evaluation at the point (`IntegralPointsPresentation.evalRingHom`).
+
 A family of presentations over commutative rings determines a group-valued functor on
 commutative `ℤ`-algebras. The quotient coordinate Hopf algebra represents this functor.
 Presentations over different universes can be used together in the induced maps of points.
@@ -109,15 +114,21 @@ theorem map_comp (P : IntegralPointsPresentation n I A)
   exact mapHopfIdealPointsSubgroupCongr_comp n I
     P.property Q.property S.property f.toIntAlgHom g.toIntAlgHom
 
+/-- Specializing a presented point along `f` and then along `g` is specializing it along their
+composite `k`. This is `map_comp` on points. -/
+theorem map_map_of_comp_eq (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) (S : IntegralPointsPresentation n I C)
+    {f : A →+* B} {g : B →+* C} {k : A →+* C} (h : g.comp f = k) (x : P.val) :
+    Q.map S g (P.map Q f x) = P.map S k x := by
+  rw [← h, P.map_comp Q, MonoidHom.comp_apply]
+
 /-- If two ring homomorphisms agree after composition with `f`, their induced point maps
 agree on every point in the image of the map induced by `f`. -/
 theorem map_map_eq_of_comp_eq (P : IntegralPointsPresentation n I A)
     (Q : IntegralPointsPresentation n I B) (S : IntegralPointsPresentation n I C)
     {f : A →+* B} {i j : B →+* C} (h : i.comp f = j.comp f) (x : P.val) :
-    Q.map S i (P.map Q f x) = Q.map S j (P.map Q f x) := by
-  have he := congrArg (P.map S) h
-  rw [P.map_comp Q, P.map_comp Q] at he
-  exact DFunLike.congr_fun he x
+    Q.map S i (P.map Q f x) = Q.map S j (P.map Q f x) :=
+  (P.map_map_of_comp_eq Q S h x).trans (P.map_map_of_comp_eq Q S rfl x).symm
 
 /-- An injective homomorphism of value rings induces an injective map of presented points. -/
 theorem map_injective (P : IntegralPointsPresentation n I A)
@@ -125,6 +136,22 @@ theorem map_injective (P : IntegralPointsPresentation n I A)
     Function.Injective (P.map Q f) :=
   mapHopfIdealPointsSubgroupCongr_injective n I P.property Q.property
     (φ := f.toIntAlgHom) (by rwa [RingHom.toIntAlgHom_coe])
+
+/-- An injective homomorphism of value rings detects presented points: an invertible matrix over `A`
+is a presented point as soon as its image over `B` is. -/
+theorem map_mem_iff_of_injective (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) {f : A →+* B} (hf : Function.Injective f)
+    {g : Matrix.GeneralLinearGroup (Fin n) A} :
+    Matrix.GeneralLinearGroup.map f g ∈ Q.val ↔ g ∈ P.val := by
+  refine ⟨fun hg => ?_, fun hg => P.coe_map Q f ⟨g, hg⟩ ▸ (P.map Q f ⟨g, hg⟩).property⟩
+  have hf' : Function.Injective f.toIntAlgHom := by rwa [RingHom.toIntAlgHom_coe]
+  have h : Matrix.GeneralLinearGroup.map f g ∈ hopfIdealPointsSubgroup n I B ⊓
+      (Matrix.GeneralLinearGroup.map (n := Fin n) f).range :=
+    ⟨Q.property ▸ hg, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
+  rw [← f.toIntAlgHom_toRingHom, ← map_hopfIdealPointsSubgroup_eq_inf_range_of_injective n I hf',
+    ← P.property, f.toIntAlgHom_toRingHom] at h
+  obtain ⟨g', hg', h⟩ := h
+  exact Matrix.GeneralLinearGroup.map_injective hf h ▸ hg'
 
 /-- An equivalence of value rings induces an equivalence of presented point groups. -/
 def mapEquiv (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B)
@@ -245,6 +272,18 @@ theorem coe_mulEquiv_apply (P : IntegralPointsPresentation n I A)
   simp only [mulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply]
   exact coe_hopfIdealPointsSubgroupMulEquiv_apply n I A q
 
+/-- A homomorphism `f` to the closed subgroup of `GLₙ` defined by `I`, evaluated at a point and read
+as a matrix, is the composite homomorphism to `GLₙ` evaluated at that point. -/
+-- Not `@[simp]`: `coe_mulEquiv_apply` already rewrites the left side.
+theorem coe_mulEquiv_mapDomain (P : IntegralPointsPresentation n I A) {K : _root_.CommHopfAlgCat ℤ}
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I ⟶ K)
+    (q : HopfAlgebra.points (R := ℤ) (H := K) A) :
+    (P.mulEquiv (f.hom.mapDomain q) : Matrix.GeneralLinearGroup (Fin n) A) =
+      pointsMulEquiv n
+        ((CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra ℤ n) I ≫ f).hom.mapDomain q) := by
+  rw [coe_mulEquiv_apply, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
 /-- The inverse representing equivalence recovers the ambient point of the underlying matrix. -/
 @[simp↓]
 theorem quotientPointsHom_mulEquiv_symm (P : IntegralPointsPresentation n I A)
@@ -253,6 +292,161 @@ theorem quotientPointsHom_mulEquiv_symm (P : IntegralPointsPresentation n I A)
       (pointsMulEquiv (R := ℤ) n).symm (g : Matrix.GeneralLinearGroup (Fin n) A) := by
   simp only [mulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
   rw [quotientPointsHom_hopfIdealPointsSubgroupMulEquiv_symm, MulEquiv.subgroupCongr_apply]
+
+/-- The representing equivalence is natural in the value algebra: composing a point with `φ : A → B`
+applies `φ` to its matrix. The two value algebras may lie in different universes. -/
+theorem mulEquiv_toConv_comp {B : CommAlgCat.{w} ℤ} (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) (φ : A →ₐ[ℤ] B)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →ₐ[ℤ] A) :
+    Q.mulEquiv (WithConv.toConv (φ.comp f)) =
+      P.map Q φ.toRingHom (P.mulEquiv (WithConv.toConv f)) := by
+  apply Subtype.ext
+  rw [coe_map, coe_mulEquiv_apply, coe_mulEquiv_apply,
+    ← coe_hopfIdealPointsSubgroupMulEquiv_apply, ← coe_hopfIdealPointsSubgroupMulEquiv_apply]
+  exact hopfIdealPointsSubgroupMulEquiv_comp n I φ f
+
+/-- The generic matrix, read in the quotient coordinate algebra and evaluated at a quotient point,
+is the matrix of that point. -/
+-- Not `@[simp]`: the quotient map in the left side is not in simp normal form.
+theorem map_map_genericMatrix (P : IntegralPointsPresentation n I A)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →ₐ[ℤ] A) :
+    ((genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal)).map f =
+      ((P.mulEquiv (WithConv.toConv f) : Matrix.GeneralLinearGroup (Fin n) A) :
+        Matrix (Fin n) (Fin n) A) := by
+  -- As a point of `GLₙ`, the point `f` is its composite with the quotient map.
+  have h : CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra ℤ n) I A (WithConv.toConv f) =
+      WithConv.toConv (f.comp (Ideal.Quotient.mkₐ ℤ I.toIdeal)) := by
+    rw [CommHopfAlgCat.quotientPointsHom_apply, WithConv.ofConv_toConv,
+      CommHopfAlgCat.hom_mkQuotient, Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  rw [coe_mulEquiv_apply, h, pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear]
+  simp only [Matrix.map_map, AlgHom.coe_comp]
+
+/-- **Evaluation at a presented point kills the defining ideal**, for any `ℤ`-algebra structure on
+the value ring. -/
+theorem generalLinearToPoint_apply_eq_zero {A : Type v} [CommRing A] [Algebra ℤ A]
+    (P : IntegralPointsPresentation n I A) (g : P.val) {x : coordinateHopfAlgebra ℤ n}
+    (hx : x ∈ I) :
+    (generalLinearToPoint (R := ℤ) n (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv x = 0 :=
+  (mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint n I A _).mp
+    (subgroup_eq_bundled (A := CommAlgCat.of ℤ A) P ▸ g.property) x hx
+
+/-- **A presented point embeds the quotient coordinate algebra** when no function outside the
+defining ideal vanishes at it. -/
+theorem ofConv_mulEquiv_symm_injective_of_ker_le (P : IntegralPointsPresentation n I A) (g : P.val)
+    (hg : RingHom.ker ((pointsMulEquiv (R := ℤ) n).symm
+      (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv.toRingHom ≤ I.toIdeal) :
+    Function.Injective (P.mulEquiv.symm g).ofConv := by
+  refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  refine Ideal.Quotient.eq_zero_iff_mem.mpr (hg (RingHom.mem_ker.mpr ?_))
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rwa [← P.quotientPointsHom_mulEquiv_symm, CommHopfAlgCat.quotientPointsHom_apply_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
+
+/-- **The universal presented point**, with values in the quotient coordinate algebra: the point
+corresponding to the identity homomorphism. -/
+def universalPoint
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I)) :
+    P.val :=
+  P.mulEquiv (A := CommAlgCat.of ℤ (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (WithConv.toConv (AlgHom.id ℤ _))
+
+/-- The matrix of the universal point is the generic matrix, read in the quotient coordinate
+algebra. -/
+@[simp]
+theorem coe_universalPoint
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I)) :
+    ((P.universalPoint : Matrix.GeneralLinearGroup (Fin n)
+        (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I)) :
+      Matrix (Fin n) (Fin n) (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I)) =
+      (genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal) := by
+  rw [universalPoint, ← map_map_genericMatrix, AlgHom.coe_id, Matrix.map_id]
+
+/-- Specializing the universal point along `f` gives the point corresponding to `f`. -/
+theorem map_universalPoint {A : Type v} [CommRing A] [Algebra ℤ A]
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (Q : IntegralPointsPresentation n I A)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →ₐ[ℤ] A) :
+    P.map Q f.toRingHom P.universalPoint =
+      Q.mulEquiv (A := CommAlgCat.of ℤ A) (WithConv.toConv f) := by
+  have h := P.mulEquiv_toConv_comp
+    (A := CommAlgCat.of ℤ (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (B := CommAlgCat.of ℤ A) Q f (AlgHom.id ℤ _)
+  rw [AlgHom.comp_id] at h
+  rw [universalPoint, h]
+
+/-- The ring homomorphism out of the quotient coordinate algebra corresponding to a presented point:
+evaluation of regular functions at the point. -/
+def evalRingHom {A : Type v} [CommRing A] (P : IntegralPointsPresentation n I A) (g : P.val) :
+    CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →+* A :=
+  ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom
+
+/-- Evaluation at a presented point is the homomorphism corresponding to it under the representing
+equivalence, for any `ℤ`-algebra structure on the value ring. -/
+theorem evalRingHom_eq_mulEquiv_symm {A : Type v} [CommRing A] [h : Algebra ℤ A]
+    (P : IntegralPointsPresentation n I A) (g : P.val) :
+    P.evalRingHom g = ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom := by
+  obtain rfl : h = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  rw [evalRingHom]
+
+/-- Every presented point is the specialization of the universal point along evaluation at the
+point. -/
+@[simp↓]
+theorem map_evalRingHom_universalPoint {A : Type v} [CommRing A]
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (Q : IntegralPointsPresentation n I A) (g : Q.val) :
+    P.map Q (Q.evalRingHom g) P.universalPoint = g := by
+  rw [evalRingHom, map_universalPoint, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
+
+/-- Evaluating the generic matrix, read in the quotient coordinate algebra, at a presented point
+gives the matrix of the point. -/
+-- Not `@[simp]`: the quotient map in the left side is not in simp normal form.
+theorem map_evalRingHom_map_genericMatrix {A : Type v} [CommRing A]
+    (P : IntegralPointsPresentation n I A) (g : P.val) :
+    ((genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal)).map (P.evalRingHom g) =
+      ((g : Matrix.GeneralLinearGroup (Fin n) A) : Matrix (Fin n) (Fin n) A) := by
+  let U : IntegralPointsPresentation n I
+    (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I) := ⟨_, rfl⟩
+  conv_rhs => rw [← U.map_evalRingHom_universalPoint P g]
+  rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, coe_universalPoint]
+
+/-- **Every presented point is the specialization of the universal point along a unique
+homomorphism** out of the quotient coordinate algebra, evaluation at the point. -/
+theorem existsUnique_map_universalPoint_eq {A : Type v} [CommRing A]
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (Q : IntegralPointsPresentation n I A) (g : Q.val) :
+    ∃! f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →+* A,
+      P.map Q f P.universalPoint = g := by
+  refine ⟨Q.evalRingHom g, P.map_evalRingHom_universalPoint Q g, fun f hf => ?_⟩
+  rw [← hf, ← f.toIntAlgHom'_toRingHom, ← AlgHom.toRingHom_eq_coe, map_universalPoint,
+    evalRingHom, MulEquiv.symm_apply_apply, WithConv.ofConv_toConv]
+
+/-- Evaluation at a specialization of the universal point is the homomorphism along which it is
+specialized. -/
+-- Not `@[simp]`: `simp` proves it from `evalRingHom_map` and `evalRingHom_universalPoint`.
+theorem evalRingHom_map_universalPoint {A : Type v} [CommRing A]
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (Q : IntegralPointsPresentation n I A)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →+* A) :
+    Q.evalRingHom (P.map Q f P.universalPoint) = f :=
+  (P.existsUnique_map_universalPoint_eq Q _).unique (P.map_evalRingHom_universalPoint Q _) rfl
+
+/-- Evaluation at the universal point is the identity. -/
+@[simp]
+theorem evalRingHom_universalPoint
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I)) :
+    P.evalRingHom P.universalPoint = RingHom.id _ := by
+  simpa only [map_id, MonoidHom.id_apply] using P.evalRingHom_map_universalPoint P (RingHom.id _)
+
+/-- Evaluation at a specialized point is evaluation at the point followed by the specialization. -/
+@[simp↓]
+theorem evalRingHom_map {A : Type v} {B : Type w} [CommRing A] [CommRing B]
+    (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B) (f : A →+* B)
+    (g : P.val) : Q.evalRingHom (P.map Q f g) = f.comp (P.evalRingHom g) := by
+  let U : IntegralPointsPresentation n I
+    (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I) := ⟨_, rfl⟩
+  rw [← U.evalRingHom_map_universalPoint Q (f.comp (P.evalRingHom g)),
+    ← U.map_map_of_comp_eq P Q rfl, map_evalRingHom_universalPoint]
 
 /-- The representing equivalence is natural in the value algebra.
 
@@ -264,12 +458,8 @@ theorem mulEquiv_mapPoints (P : IntegralPointsPresentation n I A)
     Q.mulEquiv
         (HopfAlgebra.mapPoints (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I) f q) =
       P.map Q f.hom (P.mulEquiv q) := by
-  apply Subtype.ext
-  rw [coe_map]
-  simp only [mulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply]
-  exact (congrArg Subtype.val
-      (hopfIdealPointsSubgroupMulEquiv_mapPoints n I f q)).trans
-    (coe_mapHopfIdealPointsSubgroup n I f.hom _)
+  rw [HopfAlgebra.mapPoints_apply, mulEquiv_toConv_comp P Q, WithConv.toConv_ofConv,
+    AlgHom.toRingHom_eq_coe]
 
 end Representation
 

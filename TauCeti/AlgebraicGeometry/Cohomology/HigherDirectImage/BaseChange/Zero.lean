@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 # Degree-zero base change for higher direct images
 
 Under the canonical degree-zero isomorphisms, higher direct image base change agrees
-with the ordinary pushforward base change morphism.
+with the ordinary pushforward base change morphism. So one is an isomorphism if and only if the
+other is (`CategoryTheory.CommSq.isIso_higherDirectImageBaseChange_zero_app_iff`).
 -/
 
 public section
@@ -46,52 +47,6 @@ private theorem cohomologyOnZeroEquiv_baseChangeTranspose (w : CommSq g' f' f g)
   -- a propositional equality of types for `rw` to use.
   congr 2
 
-private theorem higherDirectImageBaseChangeTranspose_zero (w : CommSq g' f' f g)
-    (M : X.Modules) :
-    let N := (pullback g').obj M
-    (higherDirectImageBaseChangeTranspose w.w 0).app M ≫
-      (pushforward g).map (f'.higherDirectImageZeroIso.hom.app N) =
-    f.higherDirectImageZeroIso.hom.app M ≫
-      (pullbackPushforwardAdjunction g).homEquiv _ _ ((pushforwardBaseChange w).app M) := by
-  intro N
-  apply f.higherDirectImagePresheafToSheaf_hom_ext
-  ext W x
-  let V : Y.Opens := W.unop
-  let z := (f.higherDirectImagePresheafToPresheafIso M 0).hom.app (op V) x
-  have h1 := higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf w.w 0 M V z
-  have hz : (f.higherDirectImagePresheafToPresheafIso M 0).inv.app (op V) z = x :=
-    Iso.hom_inv_id_app_apply _ _ _
-  rw [hz] at h1
-  let a : Γ((f.higherDirectImage 0).obj M, V) :=
-    ((f.higherDirectImagePresheafToSheaf 0).app M).app (op V) x
-  let hle₀ := (preimage_preimage_eq_of_comp_eq w.w V).le
-  let t := cohomologyOnRes N 0 hle₀ (g'.cohomologyOnPullback M 0 (f ⁻¹ᵁ V) z)
-  let e' := f'.higherDirectImagePresheafToPresheafIso N 0
-  let y := e'.inv.app (op (g ⁻¹ᵁ V)) t
-  have ht : e'.hom.app (op (g ⁻¹ᵁ V)) y = t := Iso.inv_hom_id_app_apply _ _ _
-  have hleft : ((higherDirectImageBaseChangeTranspose w.w 0).app M).app V a =
-      ((f'.higherDirectImagePresheafToSheaf 0).app N).app (op (g ⁻¹ᵁ V)) y := h1
-  have hl : (f'.higherDirectImageZeroIso.hom.app N).app (g ⁻¹ᵁ V)
-      (((higherDirectImageBaseChangeTranspose w.w 0).app M).app V a) =
-        N.cohomologyOnZeroEquiv (f' ⁻¹ᵁ g ⁻¹ᵁ V) t := by
-    rw [hleft]
-    calc
-      _ = N.cohomologyOnZeroEquiv (f' ⁻¹ᵁ g ⁻¹ᵁ V) (e'.hom.app (op (g ⁻¹ᵁ V)) y) :=
-        f'.higherDirectImageZeroIso_hom_app_presheafToSheaf N (g ⁻¹ᵁ V) y
-      _ = _ := congrArg (N.cohomologyOnZeroEquiv _) ht
-  have hr : (f.higherDirectImageZeroIso.hom.app M).app V a =
-      M.cohomologyOnZeroEquiv (f ⁻¹ᵁ V) z :=
-    f.higherDirectImageZeroIso_hom_app_presheafToSheaf M V x
-  change (f'.higherDirectImageZeroIso.hom.app N).app (g ⁻¹ᵁ V)
-      (((higherDirectImageBaseChangeTranspose w.w 0).app M).app V a) =
-    ((pullbackPushforwardAdjunction g).homEquiv _ _
-      ((pushforwardBaseChange w).app M)).app V ((f.higherDirectImageZeroIso.hom.app M).app V a)
-  -- Apply composition on sections explicitly: the pushforward section types are identified
-  -- with sections on inverse images during elaboration, so `simp` cannot match the composites.
-  exact hl.trans ((cohomologyOnZeroEquiv_baseChangeTranspose w M V z).trans
-    (congrArg (fun s ↦ (((pullbackPushforwardAdjunction g).homEquiv _ _
-      ((pushforwardBaseChange w).app M)).app V) s) hr).symm)
-
 end TauCeti.AlgebraicGeometry
 
 namespace CategoryTheory.CommSq
@@ -99,6 +54,54 @@ namespace CategoryTheory.CommSq
 open TauCeti.AlgebraicGeometry
 
 variable {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+
+/-- In degree zero, the transposed base change of higher direct images is that of direct images. -/
+@[reassoc]
+theorem higherDirectImageBaseChangeTranspose_zero_app_comp_map_higherDirectImageZeroIso_hom
+    (w : CommSq g' f' f g) (M : X.Modules) :
+    (higherDirectImageBaseChangeTranspose w.w 0).app M ≫
+        (pushforward g).map (f'.higherDirectImageZeroIso.hom.app ((pullback g').obj M)) =
+      f.higherDirectImageZeroIso.hom.app M ≫
+        (pullbackPushforwardAdjunction g).homEquiv _ _ ((pushforwardBaseChange w).app M) := by
+  let N := (pullback g').obj M
+  apply f.higherDirectImagePresheafToSheaf_hom_ext
+  ext W x
+  let V : Y.Opens := W.unop
+  let z := (f.higherDirectImagePresheafToPresheafIso M 0).hom.app (Opposite.op V) x
+  have h1 := higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf w.w 0 M V z
+  have hz : (f.higherDirectImagePresheafToPresheafIso M 0).inv.app (Opposite.op V) z = x :=
+    Iso.hom_inv_id_app_apply _ _ _
+  rw [hz] at h1
+  let a : Γ((f.higherDirectImage 0).obj M, V) :=
+    ((f.higherDirectImagePresheafToSheaf 0).app M).app (Opposite.op V) x
+  let hle₀ := (preimage_preimage_eq_of_comp_eq w.w V).le
+  let t := cohomologyOnRes N 0 hle₀ (g'.cohomologyOnPullback M 0 (f ⁻¹ᵁ V) z)
+  let e' := f'.higherDirectImagePresheafToPresheafIso N 0
+  let y := e'.inv.app (Opposite.op (g ⁻¹ᵁ V)) t
+  have ht : e'.hom.app (Opposite.op (g ⁻¹ᵁ V)) y = t := Iso.inv_hom_id_app_apply _ _ _
+  have hleft : ((higherDirectImageBaseChangeTranspose w.w 0).app M).app V a =
+      ((f'.higherDirectImagePresheafToSheaf 0).app N).app (Opposite.op (g ⁻¹ᵁ V)) y := h1
+  have hl : (f'.higherDirectImageZeroIso.hom.app N).app (g ⁻¹ᵁ V)
+      (((higherDirectImageBaseChangeTranspose w.w 0).app M).app V a) =
+        N.cohomologyOnZeroEquiv (f' ⁻¹ᵁ g ⁻¹ᵁ V) t := by
+    rw [hleft]
+    calc
+      _ = N.cohomologyOnZeroEquiv (f' ⁻¹ᵁ g ⁻¹ᵁ V) (e'.hom.app (Opposite.op (g ⁻¹ᵁ V)) y) :=
+        f'.higherDirectImageZeroIso_hom_app_presheafToSheaf N (g ⁻¹ᵁ V) y
+      _ = _ := congrArg (N.cohomologyOnZeroEquiv _) ht
+  have hr : (f.higherDirectImageZeroIso.hom.app M).app V a =
+      M.cohomologyOnZeroEquiv (f ⁻¹ᵁ V) z :=
+    f.higherDirectImageZeroIso_hom_app_presheafToSheaf M V x
+  -- The goal evaluates presheaf maps after restriction of scalars along the identity.
+  -- Expose the two module composites on the section `a` so the evaluation lemmas match.
+  change ((higherDirectImageBaseChangeTranspose w.w 0).app M ≫
+      (pushforward g).map (f'.higherDirectImageZeroIso.hom.app N)).app V a =
+    (f.higherDirectImageZeroIso.hom.app M ≫
+      (pullbackPushforwardAdjunction g).homEquiv _ _ ((pushforwardBaseChange w).app M)).app V a
+  rw [Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.Hom.comp_app_apply, pushforward_map_app]
+  exact hl.trans ((cohomologyOnZeroEquiv_baseChangeTranspose w M V z).trans
+    (congrArg (fun s ↦ (((pullbackPushforwardAdjunction g).homEquiv _ _
+      ((pushforwardBaseChange w).app M)).app V) s) hr).symm)
 
 /-- Under the canonical degree-zero isomorphisms, the base change map for higher direct
 images is the ordinary pushforward base change map. -/
@@ -116,6 +119,14 @@ theorem higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom
         (higherDirectImageBaseChangeTranspose w.w 0).app M :=
     homEquiv_higherDirectImageBaseChange_app w.w 0 M
   rw [adj.homEquiv_naturality_right, hmate, adj.homEquiv_naturality_left]
-  exact higherDirectImageBaseChangeTranspose_zero w M
+  exact w.higherDirectImageBaseChangeTranspose_zero_app_comp_map_higherDirectImageZeroIso_hom M
+
+/-- For a commutative square, the base change map `g^* R⁰ f_* M ⟶ R⁰ f'_* g'^* M` is an isomorphism
+if and only if the base change map `g^* f_* M ⟶ f'_* g'^* M` of the pushforward is. -/
+theorem isIso_higherDirectImageBaseChange_zero_app_iff (w : CommSq g' f' f g) (M : X.Modules) :
+    IsIso ((higherDirectImageBaseChange w.w 0).app M) ↔
+      IsIso ((pushforwardBaseChange w).app M) := by
+  rw [← isIso_comp_right_iff _ (f'.higherDirectImageZeroIso.hom.app _),
+    w.higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom, isIso_comp_left_iff]
 
 end CategoryTheory.CommSq

@@ -479,9 +479,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_continuationNecks_pre
       (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ LG) (hG'L : ∀ R z, LipschitzWith NG (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
-        (Complex.equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I)) y) {C₁ : ℝ}
@@ -514,7 +511,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_continuationNecks_pre
             (preglueEnd q x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) =
           0 :=
   ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error hx hxp hu hv hvp
-    hκ hux hdux hvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt
+    hκ hux hdux hvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKt
     (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le
       ω hG hH hGs hHs hJe hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p) hQ
 
@@ -578,9 +575,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglue
       (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ LG) (hG'L : ∀ R z, LipschitzWith NG (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
-        (Complex.equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I)) y) {C₁ : ℝ}
@@ -611,7 +605,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglue
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error hℓ
     (contDiff_uncurry_positiveEndHamiltonian (hGs q)) hx hxp hu hv hvp hκ hux hdux hvx huB hvB hp
     hpt hJℓ (fun R ↦ hKℓ R 1) (fun R ↦ hKℓ R Complex.I) hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L
-    hKs hKt
+    hKt
     (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le
       ω (hG q) (hH q) ((hGs q).of_le (WithTop.coe_le_coe.2 h2))
       ((hHs q).of_le (WithTop.coe_le_coe.2 h2)) hJe hJeq hx hxp (hu.of_le hℓ') huF (hv.of_le hℓ')
@@ -690,9 +684,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglue
       (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ LG) (hG'L : ∀ R z, LipschitzWith NG (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
-        (Complex.equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I)) y)
@@ -739,6 +730,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglue
       (hv.of_le hℓ') hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglueEnd ω hℓ hG hH
     hGs hHs hJe.continuous hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKt hQ
 
 end TauCeti.SymplecticForm

@@ -69,10 +69,11 @@ Nothing here needs `R` to be a field or `Φ` to be nondegenerate.
 * `TauCeti.CurrentAlgebra.loopLogDeriv R H g`: the logarithmic derivative of a loop, as a current.
 * `TauCeti.CurrentAlgebra.loopMaurerCartanAction`: the adjoint action and the logarithmic derivative
   of the loops preserving `Φ`, as a Maurer–Cartan action. Its actions on the residue central
-  extension, on the enveloping algebra and on the completed enveloping algebra are
-  `TauCeti.CurrentAlgebra.MaurerCartanAction.lift`,
-  `TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingAut` and
-  `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut`.
+  extension, on the enveloping algebra, on the completed enveloping algebra and on its deformation
+  in the level are `TauCeti.CurrentAlgebra.MaurerCartanAction.lift`,
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingAut`,
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut` and
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.levelDeformationAut`.
 
 ## Main results
 
@@ -211,6 +212,16 @@ the currents. -/
 theorem tangentScalarExtensionEquiv_loopLogDeriv (g : WithConv (H →ₐ[R] R⸨X⸩)) :
     e (loopLogDeriv R H g) = (relativeLaurentSeriesDerivation R R).pointRightLogDeriv g :=
   Derivation.tangentScalarExtensionEquiv_scalarExtensionLogDeriv _ g
+
+/-- **Gauge transformations of currents.** For the connection form `A` of the connection
+`d + A dt` on the trivial `G`-torsor, the current `Ad g A - dlog g` is the gauge transform
+`Derivation.pointGauge` of `A` by the loop `g`, for the derivation `d/dt`. -/
+theorem tangentScalarExtensionEquiv_loopAdjoint_sub_loopLogDeriv
+    (g : WithConv (H →ₐ[R] R⸨X⸩)) (A : C) :
+    e (loopAdjoint R H g A - loopLogDeriv R H g) =
+      (relativeLaurentSeriesDerivation R R).pointGauge g (e A) := by
+  rw [map_sub, tangentScalarExtensionEquiv_loopAdjoint, tangentScalarExtensionEquiv_loopLogDeriv,
+    Derivation.pointGauge_def]
 
 /-- The identity loop has zero logarithmic derivative. -/
 @[simp]

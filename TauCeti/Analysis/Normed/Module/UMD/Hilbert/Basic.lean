@@ -61,6 +61,15 @@ theorem cubeBound_hilbert {p : ℝ} (hp : 1 < p) :
       (v := v) (w := fun k e ↦ c k • v k e) n le_rfl
       (fun k _ e ↦ by simp [norm_smul, hc k])
 
+/-- Every real or complex inner product space admits a finite cube bound at every exponent
+`1 < p < ∞`, without a completeness assumption. -/
+theorem exists_cubeBound_hilbert {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, CubeBound 𝕜 E p C :=
+  ⟨_, by
+    simpa only [ENNReal.ofReal_toReal hp_top] using
+      cubeBound_hilbert (𝕜 := 𝕜) (E := E) (p := p.toReal)
+        (by simpa using ENNReal.toReal_strict_mono hp_top hp)⟩
+
 /-- The optimal real or complex Hilbert-space cube constant is at most
 `max p (Real.conjExponent p) - 1` for every real `p > 1`. -/
 theorem beta_hilbert_le {p : ℝ} (hp : 1 < p) :

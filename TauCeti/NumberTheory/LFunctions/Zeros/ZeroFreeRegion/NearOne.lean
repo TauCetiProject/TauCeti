@@ -158,8 +158,8 @@ private theorem norm_entireLFunction_le_mul_reference {B q : ℕ} [NeZero q]
     have hreg : ‖χ.regularizedLFunction s‖ ≤ 24 * q :=
       (χ.norm_regularizedLFunction_le_mul_norm hsre).trans (by
         calc
-          _ ≤ 16 * (q : ℝ) * (3 / 2) := by gcongr
-          _ = _ := by ring)
+          _ ≤ 4 * (q : ℝ) * (3 / 2) := by gcongr
+          _ ≤ _ := by nlinarith [Nat.cast_nonneg (α := ℝ) q])
     by_cases hχ : χ = 1
     · subst χ
       have hs₀ : s ≠ 0 := ne_zero_of_re_pos (by linarith)

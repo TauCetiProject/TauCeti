@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-public import Mathlib.LinearAlgebra.Projectivization.Basic
+public import TauCeti.LinearAlgebra.Projectivization.BaseChange
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.Basic
 import Mathlib.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.IntermediateField.Algebraic
@@ -37,7 +37,8 @@ heights (`Height.GeneralizedGlobalField.logHeight_algebraMap_of_isScalarTower`).
 * `h_K` is nonnegative and invariant under scaling by nonzero elements of `Ω`
   (`Height.GeneralizedGlobalField.normalizedHeight_nonneg`,
   `Height.GeneralizedGlobalField.normalizedHeight_smul_eq_normalizedHeight`), so it descends to the
-  points of projective space over `Ω` (`Projectivization.normalizedHeight`).
+  points of projective space over `Ω` (`Projectivization.normalizedHeight`), where it is again
+  invariant under `K`-embeddings (`Projectivization.normalizedHeight_mapProjective`).
 
 Reindexing, coordinatewise powers and Segre products of tuples act on `h_K` as on the height of a
 fixed field: `h_K (x ^ n) = n h_K (x)`
@@ -285,5 +286,15 @@ theorem normalizedHeight_mk {x : ι → Ω} (hx : x ≠ 0) :
 theorem normalizedHeight_nonneg (x : Projectivization Ω (ι → Ω)) : 0 ≤ normalizedHeight K x := by
   rw [← x.mk_rep, normalizedHeight_mk]
   exact Height.GeneralizedGlobalField.normalizedHeight_nonneg K _
+
+/-- The normalized height over `K` of a projective point is invariant under every `K`-embedding of
+algebraic extensions of `K`. -/
+@[simp]
+theorem normalizedHeight_mapProjective {Ω' : Type*} [Field Ω'] [Algebra K Ω']
+    [Algebra.IsAlgebraic K Ω'] (τ : Ω →ₐ[K] Ω') (P : Projectivization Ω (ι → Ω)) :
+    normalizedHeight K ((τ : Ω →+* Ω').mapProjective P) = normalizedHeight K P := by
+  induction P using Projectivization.ind with | h x hx =>
+  rw [RingHom.mapProjective_mk, normalizedHeight_mk, normalizedHeight_mk]
+  exact normalizedHeight_algHom_comp_eq_normalizedHeight K τ x
 
 end Projectivization

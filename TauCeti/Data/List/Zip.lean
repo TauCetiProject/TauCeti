@@ -14,10 +14,13 @@ import Mathlib.Data.List.Map2
 # Zipping lists
 
 The entries of the differences of consecutive entries of a list, closed up by an extra entry `b`,
-are described by `List.getElem_zipWith_sub_tail_append_singleton`.
+are described by `List.getElem_zipWith_sub_tail_append_singleton`. If consecutive entries are
+related by `R`, then a property that `R` implies for a function of two entries holds for all values
+of that function on consecutive entries (`List.IsChain.forall_mem_zipWith_tail_append_singleton`).
 
 The equation `List.consecutivePairs_cons_cons` splits the first pair from the consecutive pairs of
-the tail.
+the tail, and `List.consecutivePairs_scanl_cons` does the same for the successive values of a left
+fold.
 
 Let `g : α → β → M` take values in a commutative monoid and satisfy the exchange relation
 `g a b * g a' b' = g a b' * g a' b`. Then the product of the `g aₖ bₖ` along two lists of the same
@@ -34,6 +37,12 @@ namespace List
 theorem consecutivePairs_cons_cons {α : Type*} (a b : α) (l : List α) :
     (a :: b :: l).consecutivePairs = (a, b) :: (b :: l).consecutivePairs := rfl
 
+/-- The consecutive pairs of the successive values of a left fold begin with its first step. -/
+theorem consecutivePairs_scanl_cons {α β : Type*} (f : β → α → β) (b : β) (a : α) (l : List α) :
+    ((a :: l).scanl f b).consecutivePairs =
+      (b, f b a) :: (l.scanl f (f b a)).consecutivePairs := by
+  cases l <;> simp [consecutivePairs_cons_cons]
+
 /-- The entry at `i` of the differences of consecutive entries of `l`, closed up by `b`, is the
 difference from `l[i]` to the next entry of `l`, or to `b` at the last index. -/
 theorem getElem_zipWith_sub_tail_append_singleton {G : Type*} [Sub G] {b : G} {l : List G}
@@ -45,6 +54,15 @@ theorem getElem_zipWith_sub_tail_append_singleton {G : Type*} [Sub G] {b : G} {l
   · rw [getElem_append_left (by simp; omega), getElem_tail]
   · rw [getElem_append_right (by simp; omega)]
     simp
+
+/-- If consecutive entries of `l`, closed up by `b`, are related by `R`, and `R x y` implies
+`P (f y x)`, then `P` holds for the values of `f` at each entry's successor and the entry itself. -/
+theorem IsChain.forall_mem_zipWith_tail_append_singleton {α β : Type*} {R : α → α → Prop}
+    {P : β → Prop} {f : α → α → β} {b : α} {l : List α} (hl : (l ++ [b]).IsChain R)
+    (hP : ∀ x y, R x y → P (f y x)) : ∀ c ∈ zipWith f (l.tail ++ [b]) l, P c := by
+  induction l with
+  | nil => simp
+  | cons a l ih => cases l <;> simp_all
 
 /-! ### Products along two lists and permutations -/
 

@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Locality
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
 # Sobolev traces on simplex facets
@@ -77,6 +80,22 @@ theorem facetTrace_def (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
           (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior)) := by
   rw [facetTrace]
 
+/-- A Sobolev trace is integrable for surface measure on each closed facet. -/
+theorem integrableOn_facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) (u : W1p μ K.cellOpen p) :
+    IntegrableOn (K.facetTrace hF hp i u) (K.faceOpposite i).closedInterior μHE[n] := by
+  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
+  let := nontrivial_of_finrank_eq_succ hF
+  have : IsFiniteMeasure
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (K.cellOpen : Set F))) := by
+    rw [coe_cellOpen]
+    exact isFiniteMeasure_restrict.mpr
+      ((K.isLipschitzDomain_interior_closedInterior hF).euclideanHausdorffMeasure_frontier_lt_top
+        (K.isBounded_interior_closedInterior.closure.subset frontier_subset_closure)).ne
+  have := isFiniteMeasure_of_le _
+    (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
+  exact (Lp.memLp _).integrable Fact.out
+
 /-- On the closed facet, the facet trace agrees almost everywhere with the trace on the
 frontier of the open cell. -/
 theorem coeFn_facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
@@ -112,7 +131,41 @@ theorem facetTrace_ae_eq_of_continuousOn (K : Simplex ℝ F (n + 1))
   exact (K.coeFn_facetTrace hF hp i u).trans
     (ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i) htrace)
 
+/-- The squared L² error between a facet trace and a continuous representative of
+another Sobolev function equals the squared trace norm of the difference. -/
+theorem integral_facetTrace_sub_sq (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (i : Fin (n + 2)) {u v : W1p μ K.cellOpen 2} {f : F → ℝ}
+    (hf : ContinuousOn f (closure (K.cellOpen : Set F)))
+    (hv : W1p.value v =ᵐ[μ.restrict (K.cellOpen : Set F)] f) :
+    (∫ x in (K.faceOpposite i).closedInterior,
+      (K.facetTrace hF ENNReal.ofNat_ne_top i u x - f x) ^ 2 ∂μHE[n]) =
+      ‖K.facetTrace hF ENNReal.ofNat_ne_top i (u - v)‖ ^ 2 := by
+  rw [map_sub]
+  symm
+  apply L2.norm_sq_eq_integral_sq_of_ae_eq
+  filter_upwards [Lp.coeFn_sub (K.facetTrace hF ENNReal.ofNat_ne_top i u)
+    (K.facetTrace hF ENNReal.ofNat_ne_top i v),
+    K.facetTrace_ae_eq_of_continuousOn hF ENNReal.ofNat_ne_top i hf hv] with x h₁ h₂
+  rw [h₁, Pi.sub_apply, h₂]
+
 variable [FiniteDimensional ℝ F]
+
+/-- The trace of the outward normal derivative on a simplex facet, obtained by
+taking the facet trace of the weak derivative in its outward unit normal direction. -/
+def normalDerivTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {m : ℕ} :
+    Wkp μ K.cellOpen p (m + 2) →L[ℝ]
+      Lp ℝ p ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) :=
+  (K.facetTrace hF hp i).comp <| (Wkp.firstOrderL m).comp <|
+    Wkp.lineDerivL (K.facetNormal i) (m + 1)
+
+/-- Evaluate the normal derivative trace via the first-order facet trace. -/
+theorem normalDerivTrace_apply (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {m : ℕ} (u : Wkp μ K.cellOpen p (m + 2)) :
+    K.normalDerivTrace hF hp i u =
+      K.facetTrace hF hp i (Wkp.firstOrder m (Wkp.lineDerivL (K.facetNormal i) (m + 1) u)) := by
+  simp only [normalDerivTrace, ContinuousLinearMap.comp_apply]
+  rw [Wkp.firstOrderL_apply]
 
 /-- A bounded facet trace agreeing with the restrictions of ambient test functions is unique. -/
 theorem eq_facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
@@ -165,20 +218,20 @@ theorem facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule (K : Simplex ℝ F (n 
 bounded together with its gradient on the open cell, the facet trace of `ψ u` is `ψ` times the
 facet trace of `u`. -/
 theorem facetTrace_contDiffSMul_ae (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
-    (hp : p ≠ ⊤) (i : Fin (n + 2)) {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ K.cellOpen, |ψ x| ≤ M) (hgM : ∀ x ∈ K.cellOpen, ‖∇ ψ x‖ ≤ M)
     (u : W1p μ K.cellOpen p) :
-    K.facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+    K.facetTrace hF hp i (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[
       (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior]
       fun x => ψ x * K.facetTrace hF hp i u x := by
   let := nontrivial_of_finrank_eq_succ hF
   -- Transport the corresponding statement for the trace on the frontier of the open cell.
-  filter_upwards [K.coeFn_facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u),
+  filter_upwards [K.coeFn_facetTrace hF hp i (W1p.contDiffSMul ψ hψ hψM hgM u),
     K.coeFn_facetTrace hF hp i u,
     ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
       (W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (E := EuclideanSpace ℝ (Fin n)) hp
         (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
-        (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior) hψ hM hψM hgM u)]
+        (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior) hψ hψM hgM u)]
     with x h₁ h₂ h₃
   rw [h₁, h₃, h₂]
 

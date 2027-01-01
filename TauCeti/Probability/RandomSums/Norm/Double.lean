@@ -31,13 +31,21 @@ nonzero moment vanishes only at the zero array
 columns preserves the double norm of a probability law
 (`MeasureTheory.Measure.doubleNorm_extend_zero`).
 
+Conditioning on the column coefficients writes the double norm for a σ-finite law as the Lˢ
+average of the random norms of the resulting combinations of columns
+(`MeasureTheory.Measure.doubleNorm_eq_eLpNorm_lawNorm_left`), so estimates for single random sums
+can be applied for each fixed value of the column coefficients.
+
 For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
 law `u`, the random norm with independent `g`-distributed entry coefficients is the Lˢ average
 of the double `u`-random norms of the array multiplied entrywise by independent `g`-distributed
 coefficients (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_doubleNorm_smul`): given the row and
 column coefficients, the products `εᵢ ε'ⱼ θᵢⱼ` are again independent with law `g`. This
 compares the two random norms through entrywise multipliers; the integrand depends measurably on
-the multipliers (`MeasureTheory.Measure.measurable_doubleNorm_smul`). More generally, the double
+the multipliers (`MeasureTheory.Measure.measurable_doubleNorm_smul`). In the same way, the double
+`g`-random norm is the Lˢ average of the double `u`-random norms of the arrays whose rows and
+columns are multiplied by independent `g`-distributed coefficients
+(`MeasureTheory.Measure.doubleNorm_eq_eLpNorm_doubleNorm_smul`). More generally, the double
 random norm is lower semicontinuous in the array for every coefficient law, by Fatou's lemma
 (`MeasureTheory.Measure.lowerSemicontinuous_doubleNorm`), so the double random norms of the values
 of strongly measurable functions depend measurably on the point
@@ -80,6 +88,21 @@ theorem doubleNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι × κ → E)
       eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j)) s
         ((Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν)) := (rfl)
 
+/-- The double random norm as a synthesis norm of the products of row and column coefficients. -/
+theorem doubleNorm_eq_eLpNorm_sum (x : ι × κ → E) :
+    doubleNorm ν s x =
+      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2) • x ij) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  simp only [doubleNorm_def, Fintype.sum_prod_type]
+
+/-- Entrywise multipliers of an array can be absorbed in the products of row and column
+coefficients. -/
+theorem doubleNorm_smul_eq_eLpNorm_sum (x : ι × κ → E) (a : ι × κ → 𝕜) :
+    doubleNorm ν s (a • x) =
+      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2 * a ij) • x ij) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  simp only [doubleNorm_eq_eLpNorm_sum, Pi.smul_apply', smul_smul]
+
 /-- The zero array has double random norm zero at every exponent. -/
 @[simp]
 theorem doubleNorm_zero : doubleNorm ν s (0 : ι × κ → E) = 0 := by
@@ -102,6 +125,16 @@ theorem _root_.MeasureTheory.stronglyMeasurable_sum_sum_mul_smul (x : ι × κ �
 theorem doubleNorm_exponent_zero (x : ι × κ → E) : doubleNorm ν 0 x = 0 := by
   rw [doubleNorm_def,
     eLpNorm_exponent_zero (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
+
+/-- Conditioning on the column coefficients: the double random norm of an array is the Lˢ norm,
+over the column coefficients `w`, of the random norms of the tuples `i ↦ ∑ j, wⱼ • x (i, j)`. This
+holds for every σ-finite coefficient law and at every exponent. -/
+theorem doubleNorm_eq_eLpNorm_lawNorm_left [SigmaFinite ν] (x : ι × κ → E) :
+    doubleNorm ν s x = eLpNorm (fun w : κ → 𝕜 ↦ lawNorm ν s fun i ↦ ∑ j, w j • x (i, j)) s
+      (Measure.pi fun _ : κ ↦ ν) := by
+  rw [doubleNorm_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
+  simp only [lawNorm_def, Finset.smul_sum, smul_smul]
 
 /-- The double random norm of an array is lower semicontinuous in the array, for every
 coefficient law and every exponent, including laws without finite moments. -/
@@ -269,6 +302,41 @@ theorem lawNorm_eq_eLpNorm_doubleNorm_smul (hsymm : TauCeti.SymmetricLaw 𝕜 id
   congr 1
   funext z
   simp only [Function.comp_apply, Pi.smul_apply', smul_smul, c, Fintype.sum_prod_type]
+
+/-- **Changing the coefficient law by rotating rows and columns.** For a sigma-finite law `g`
+invariant under every scalar of norm one and a unimodular probability law `u`, the double
+`g`-random norm of an array is the Lˢ norm, over independent `g`-distributed coefficients of the
+rows and columns, of the double `u`-random norms of the array multiplied by these coefficients.
+This holds at every exponent, including infinity. -/
+theorem doubleNorm_eq_eLpNorm_doubleNorm_smul (hsymm : TauCeti.SymmetricLaw 𝕜 id g)
+    (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (x : ι × κ → E) :
+    doubleNorm g s x = eLpNorm (fun w : (ι → 𝕜) × (κ → 𝕜) ↦
+      doubleNorm u s ((fun ij : ι × κ ↦ w.1 ij.1 * w.2 ij.2) • x)) s
+        ((Measure.pi fun _ : ι ↦ g).prod (Measure.pi fun _ : κ ↦ g)) := by
+  set P := (Measure.pi fun _ : ι ↦ g).prod (Measure.pi fun _ : κ ↦ g)
+  set Q := (Measure.pi fun _ : ι ↦ u).prod (Measure.pi fun _ : κ ↦ u)
+  -- Unimodular multipliers of the rows and columns preserve the joint law of the coefficients.
+  have hΦ : MeasurePreserving (fun w : ((ι → 𝕜) × (κ → 𝕜)) × ((ι → 𝕜) × (κ → 𝕜)) ↦
+      (w.1, (w.1.1 • w.2.1, w.1.2 • w.2.2))) (Q.prod P) (Q.prod P) := by
+    refine (MeasurePreserving.id Q).skew_product
+      (g := fun (z w : (ι → 𝕜) × (κ → 𝕜)) ↦ (z.1 • w.1, z.2 • w.2)) (by fun_prop) ?_
+    filter_upwards [quasiMeasurePreserving_fst.ae (Measure.ae_pi_of_ae fun _ : ι ↦ hu),
+      quasiMeasurePreserving_snd.ae (Measure.ae_pi_of_ae fun _ : κ ↦ hu)] with z h₁ h₂
+    exact ((hsymm.measurePreserving_smul_pi h₁).prod (hsymm.measurePreserving_smul_pi h₂)).map_eq
+  have hS := stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) x
+  rw [doubleNorm_def, ← eLpNorm_comp_measurePreserving (p := s) hS.aestronglyMeasurable
+      (measurePreserving_snd (μ := Q) (ν := P)),
+    ← eLpNorm_comp_measurePreserving (p := s)
+      (hS.comp_measurable measurable_snd).aestronglyMeasurable hΦ,
+    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+      ((hS.comp_measurable measurable_snd).comp_measurable hΦ.measurable).aestronglyMeasurable]
+  congr 1
+  funext w
+  rw [doubleNorm_def]
+  congr 1
+  funext z
+  simp only [Function.comp_apply, Pi.smul_apply', smul_eq_mul, smul_smul, Pi.mul_apply,
+    mul_mul_mul_comm]
 
 end UnitLaw
 

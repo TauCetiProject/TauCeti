@@ -251,7 +251,7 @@ def solvableRadicalCoinvariantsBaseChangeIso (H : FiniteTypeCommHopfAlgCat.{u, u
         (CommHopfAlgCat.coinvariants (isNormal_solvableRadicalDefiningIdeal H)) ≅
       CommHopfAlgCat.coinvariants
         (isNormal_solvableRadicalDefiningIdeal (baseChange (K := K) H)) :=
-  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq _ _
+  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq _
     (baseChangeHopfIdeal_solvableRadicalDefiningIdeal H)
 
 /-- The base-change comparison for `G ⧸ R(G)` commutes with the quotient coordinate
@@ -264,7 +264,7 @@ theorem solvableRadicalCoinvariantsBaseChangeIso_hom_comp_coinvariantsι
           (isNormal_solvableRadicalDefiningIdeal (baseChange (K := K) H)) =
       CommHopfAlgCat.baseChangeMap (K := K)
         (CommHopfAlgCat.coinvariantsι (isNormal_solvableRadicalDefiningIdeal H)) :=
-  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι _ _ _
+  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι _ _
 
 /-- The inverse base-change comparison for `G ⧸ R(G)` commutes with the quotient coordinate
 inclusions. -/
@@ -276,7 +276,7 @@ theorem solvableRadicalCoinvariantsBaseChangeIso_inv_comp_baseChangeMap
           (CommHopfAlgCat.coinvariantsι (isNormal_solvableRadicalDefiningIdeal H)) =
       CommHopfAlgCat.coinvariantsι
         (isNormal_solvableRadicalDefiningIdeal (baseChange (K := K) H)) :=
-  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap _ _ _
+  CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap _ _
 
 /-- **Scheme-level base change of the solvable radical.** Along a separable algebraic field
 extension `K / k`, the base change of the closed subgroup scheme `R(G) ≤ G` along

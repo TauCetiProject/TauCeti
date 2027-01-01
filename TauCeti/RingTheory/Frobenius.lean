@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -46,10 +47,16 @@ each of them, which again carries hypotheses of its own, such as those of
   by the `q ^ n`-th power map.
 * `AlgHom.IsArithFrobAt.mk_pow_apply` — the same for the `n`-th iterate of an arithmetic
   Frobenius `φ : S →ₐ[R] S`.
+* `AlgHom.IsArithFrobAt.map_ringEquiv` — an arithmetic Frobenius travels along a commuting square
+  of ring isomorphisms `R ≃+* R'` and `S ≃+* S'`.
+* `IsArithFrobAt.sub_smul_mem` — an element congruent modulo `Q` to an element of the base is
+  congruent to its image under a Frobenius element.
 * `IsArithFrobAt.mul_of_mem_inertia` — a Frobenius element times an element of the inertia
   subgroup is again a Frobenius element.
 * `IsArithFrobAt.iff_mul_inv_mem_inertia` — given one Frobenius element at `Q`, the Frobenius
   elements at `Q` are exactly one coset of the inertia subgroup.
+* `IsArithFrobAt.quotientMk_eq_iff` — the same in the quotient of a subgroup by its inertia
+  elements.
 * `IsArithFrobAt.not_inv` — at a prime with infinite residue ring, the inverse of a Frobenius
   element is not a Frobenius element.
 * `IsArithFrobAt.mem_stabilizer_of_isIntegral` — when `S` is an integral extension of `R` that is a
@@ -108,6 +115,24 @@ public section
 open nonZeroDivisors
 
 open scoped Pointwise
+
+/-- **A Frobenius travels along a commuting square of ring isomorphisms.** Let `i : R ≃+* R'` and
+`j : S ≃+* S'` commute with the structure maps, and let `j` intertwine `φ : S →ₐ[R] S` with
+`φ' : S' →ₐ[R'] S'`. If `φ` is an arithmetic Frobenius at an ideal `Q` of `S`, then `φ'` is one at
+the image of `Q`. The residue rings of the two contractions are identified by `i`, so the two
+Frobenius exponents agree. -/
+theorem AlgHom.IsArithFrobAt.map_ringEquiv {R S R' S' : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [CommRing R'] [CommRing S'] [Algebra R' S'] {φ : S →ₐ[R] S} {φ' : S' →ₐ[R'] S'}
+    {Q : Ideal S} (H : φ.IsArithFrobAt Q) (i : R ≃+* R') (j : S ≃+* S')
+    (h : (algebraMap R' S').comp (i : R →+* R') = (j : S →+* S').comp (algebraMap R S))
+    (hj : Function.Semiconj j φ φ') : φ'.IsArithFrobAt (Q.map (j : S →+* S')) := by
+  have hcard : Nat.card (R' ⧸ (Q.map (j : S →+* S')).under R') = Nat.card (R ⧸ Q.under R) := by
+    rw [← ((Q.liesOver_map_ringEquiv_iff _ i j h).mpr (Ideal.over_under Q)).over]
+    exact (Nat.card_congr (Ideal.quotientEquiv _ _ i rfl).toEquiv).symm
+  intro y
+  obtain ⟨x, rfl⟩ := j.surjective y
+  rw [hcard, ← hj x, ← map_pow, ← map_sub]
+  exact Ideal.mem_map_of_mem (j : S →+* S') (H x)
 
 namespace IsArithFrobAt
 
@@ -168,6 +193,14 @@ theorem _root_.AlgHom.IsArithFrobAt.mk_pow_apply {φ : S →ₐ[R] S} (H : φ.Is
   | zero => simp
   | succ n ih => rw [pow_succ', AlgHom.mul_apply, H.mk_apply, ih, ← pow_mul, pow_succ]
 
+/-- An element of `S` congruent modulo `Q` to an element of `R` is congruent modulo `Q` to its
+image under an arithmetic Frobenius at `Q`. -/
+theorem sub_smul_mem (H : IsArithFrobAt R σ Q) {r : R} {b : S} (h : algebraMap R S r - b ∈ Q) :
+    b - σ • b ∈ Q := by
+  have hσ : MulSemiringAction.toAlgHom R S σ (algebraMap R S r - b) ∈ Q := H.le_comap h
+  rw [map_sub, AlgHom.commutes, MulSemiringAction.toAlgHom_apply] at hσ
+  simpa only [sub_sub_sub_cancel_left] using Q.sub_mem hσ h
+
 /-- **A Frobenius times an inertia element is a Frobenius.** If `σ` is an arithmetic Frobenius at
 an ideal `Q` and `τ` lies in the inertia subgroup of `Q`, then `σ * τ` is again an arithmetic
 Frobenius at `Q`: `τ` acts trivially on `S ⧸ Q`. Together with Mathlib's
@@ -196,6 +229,17 @@ theorem iff_mul_inv_mem_inertia {G : Type*} [Group G] [MulSemiringAction G S]
   refine ⟨fun hτ ↦ hτ.mul_inv_mem_inertia hσ, fun h x ↦ ?_⟩
   have := Q.add_mem (Ideal.mem_inertia.mp h (σ • x)) (hσ x)
   simpa [mul_smul] using this
+
+/-- **The Frobenius elements at `Q` in `D` form one class modulo inertia.** Let `D` be a subgroup in
+which the elements of the inertia subgroup form a normal subgroup, for example the stabilizer of
+`Q`. Given one arithmetic Frobenius `σ ∈ D` at `Q`, an element of `D` has the class of `σ` exactly
+when it is an arithmetic Frobenius at `Q`. -/
+theorem quotientMk_eq_iff {G : Type*} [Group G] [MulSemiringAction G S] [SMulCommClass G R S]
+    {D : Subgroup G} [((Q.inertia G).subgroupOf D).Normal] {σ τ : D}
+    (hσ : IsArithFrobAt R (σ : G) Q) :
+    (τ : D ⧸ (Q.inertia G).subgroupOf D) = σ ↔ IsArithFrobAt R (τ : G) Q := by
+  rw [iff_mul_inv_mem_inertia hσ, QuotientGroup.eq_iff_div_mem, div_eq_mul_inv,
+    Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv]
 
 /-- **The inverse of an arithmetic Frobenius is not an arithmetic Frobenius** at a prime `Q`
 whose residue ring `S ⧸ Q` is infinite. -/

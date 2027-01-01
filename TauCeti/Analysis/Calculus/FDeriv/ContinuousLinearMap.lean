@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -19,7 +22,9 @@ import TauCeti.Analysis.Normed.Operator.Bilinear
 
 This file records a zero-value rule for differentiating the pointwise application of a varying
 continuous linear map. At a zero of the vector-valued argument, the variation of the operator
-contributes nothing to the derivative, so the operator-valued map need only be continuous. It also
+contributes nothing to the derivative, so the operator-valued map need only be continuous; so a
+field pulled back by a local inverse pair of `C¹` maps has, at a zero, a derivative conjugate to the
+original one, with the same determinant. It also
 records the derivative of the pairing `(x, φ) ↦ φ x` of a space with its continuous linear maps
 (in particular with its continuous dual), the derivative of the application of a varying continuous
 linear map to a fixed vector (or of a varying bilinear map to two fixed vectors, together with the
@@ -42,12 +47,16 @@ affine expression vanish.
 
 * `HasFDerivWithinAt.clm_apply_of_eq_zero`: the derivative of `y ↦ c y (u y)` at a zero of
   `u`, assuming only continuity of `c`, on seminormed spaces.
+* `TauCeti.det_fderiv_eq_of_eventuallyEq_fderiv_apply_comp`: at a zero of `U`, the field
+  `y ↦ DΘ (U y)` pulled back by a local inverse `Ψ` of a `C¹` map `Θ` has a derivative conjugate to
+  that of `U`, so with the same determinant.
 * `TauCeti.hasFDerivAt_pairing`: the derivative of the evaluation pairing `(x, φ) ↦ φ x` of a
   seminormed space with its continuous linear maps, in particular with its continuous dual.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
   `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
   `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
-  `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version,
+  `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version, `HasFDerivAt.clm_apply_const` the
+  `HasFDerivAt` form for fields of linear maps and `HasDerivAt.clm_apply_const` its scalar version,
   and `TauCeti.fderiv_fderiv_clm_apply_const_apply₂` is its second-derivative analogue.
 * `TauCeti.fderiv_bilin_apply`: the product rule for `y ↦ c y (A y) (B y)`.
 * `HasDerivWithinAt.clm_apply_self`, `HasDerivAt.clm_apply_self`: the derivative of a
@@ -150,6 +159,12 @@ theorem TauCeti.hasFDerivAt_pairing (z : E × (E →L[𝕜] F)) :
     map_sub, sub_apply]
   abel
 
+/-- Evaluating a differentiable field `c` of continuous linear maps on a fixed vector `u` evaluates
+its derivative on `u`. All spaces need only seminorms. -/
+theorem HasFDerivAt.clm_apply_const {c : E → F →L[𝕜] G} {c' : E →L[𝕜] F →L[𝕜] G} {x : E}
+    (hc : HasFDerivAt c c' x) (u : F) : HasFDerivAt (fun y ↦ c y u) (c'.flip u) x :=
+  (ContinuousLinearMap.apply 𝕜 G u).comp_hasFDerivAt hc
+
 /-- Evaluating a differentiable field `c` of bilinear maps on two fixed vectors `v` and `w`
 evaluates its derivative on them: the `HasFDerivAt` form of `TauCeti.fderiv_clm_apply_const_apply₂`.
 All spaces need only seminorms. -/
@@ -158,6 +173,14 @@ theorem HasFDerivAt.clm_apply_const₂ {c : E → F →L[𝕜] G →L[𝕜] F'}
     HasFDerivAt (fun y ↦ c y v w) ((c'.flip v).flip w) x :=
   ((ContinuousLinearMap.apply 𝕜 F' w).comp
     (ContinuousLinearMap.apply 𝕜 (G →L[𝕜] F') v)).comp_hasFDerivAt hc
+
+/-- Evaluating a differentiable family `c` of continuous linear maps of a scalar on a fixed vector
+`u` evaluates its derivative on `u`. All spaces need only seminorms. -/
+theorem HasDerivAt.clm_apply_const {c : 𝕜 → F →L[𝕜] G} {c' : F →L[𝕜] G} {t : 𝕜}
+    (hc : HasDerivAt c c' t) (u : F) : HasDerivAt (fun s ↦ c s u) (c' u) t := by
+  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.toSpanSingleton_apply, one_smul, ContinuousLinearMap.apply_apply] using
+    ((ContinuousLinearMap.apply 𝕜 G u).comp_hasFDerivAt hc.hasFDerivAt).hasDerivAt
 
 /-- Composing a family of continuous linear maps on the left with a fixed continuous linear map `g`
 composes its derivative with `g` along any filter. All spaces need only seminorms. -/
@@ -613,6 +636,45 @@ theorem hasDerivAt_clm_apply₂ [FiniteDimensional 𝕜 F]
   hasDerivAt_clm_apply.trans (forall_congr' fun _ ↦ hasDerivAt_clm_apply)
 
 end FiniteDimensional
+
+section PullbackZero
+
+variable {𝕜 E E' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+
+/-- **The determinant of a pulled-back field at a zero.** Let `Ψ` and `Θ` be inverse to each other
+near `z` and `y = Ψ z`, with `Θ` of class `C¹` at `y`, and let `U` vanish at `y`. The field
+`W = DΘ (U) ∘ Ψ` near `z`, the pullback of `U` by `Ψ`, has at `z` a derivative conjugate to that of
+`U` at `y`, since at a zero of `U` only the derivative of `U` contributes. So the two derivatives
+have the same determinant. -/
+theorem det_fderiv_eq_of_eventuallyEq_fderiv_apply_comp {U : E → E} {W : E' → E'} {Ψ : E' → E}
+    {Θ : E → E'} {z : E'} {y : E} (hy : Ψ z = y) (hΘ : ContDiffAt 𝕜 1 Θ y)
+    (hΨ : DifferentiableAt 𝕜 Ψ z) (hΘΨ : Θ ∘ Ψ =ᶠ[𝓝 z] id) (hΨΘ : Ψ ∘ Θ =ᶠ[𝓝 y] id)
+    (hU : DifferentiableAt 𝕜 U y) (hU₀ : U y = 0)
+    (hW : W =ᶠ[𝓝 z] (fun y ↦ fderiv 𝕜 Θ y (U y)) ∘ Ψ) :
+    LinearMap.det (fderiv 𝕜 W z : E' →ₗ[𝕜] E') = LinearMap.det (fderiv 𝕜 U y : E →ₗ[𝕜] E) := by
+  subst hy
+  have hΘ' : ContinuousAt (fderiv 𝕜 Θ) (Ψ z) :=
+    (hΘ.fderiv_right (m := 0) (by norm_num)).continuousAt
+  have hD := (HasFDerivWithinAt.clm_apply_of_eq_zero hΘ'.continuousWithinAt
+    hU.hasFDerivAt.hasFDerivWithinAt hU₀).hasFDerivAt univ_mem
+  have hΘd := (hΘ.differentiableAt one_ne_zero).hasFDerivAt
+  -- The derivatives of `Θ` and `Ψ` are inverse to each other.
+  have h₁ : fderiv 𝕜 Θ (Ψ z) ∘L fderiv 𝕜 Ψ z = .id 𝕜 E' :=
+    (hΘd.comp z hΨ.hasFDerivAt).unique ((hasFDerivAt_id z).congr_of_eventuallyEq hΘΨ)
+  have hΘz : Θ (Ψ z) = z := hΘΨ.eq_of_nhds
+  have h₂ : fderiv 𝕜 Ψ z ∘L fderiv 𝕜 Θ (Ψ z) = .id 𝕜 E := by
+    refine HasFDerivAt.unique ?_ ((hasFDerivAt_id (Ψ z)).congr_of_eventuallyEq hΨΘ)
+    refine HasFDerivAt.comp _ ?_ hΘd
+    rw [hΘz]
+    exact hΨ.hasFDerivAt
+  let e : E ≃ₗ[𝕜] E' := LinearEquiv.ofLinearMap (f := (fderiv 𝕜 Θ (Ψ z) : E →ₗ[𝕜] E'))
+    (g := (fderiv 𝕜 Ψ z : E' →ₗ[𝕜] E))
+    (LinearMap.ext fun v ↦ congrArg (· v) h₁) (LinearMap.ext fun v ↦ congrArg (· v) h₂)
+  rw [((hD.comp z hΨ.hasFDerivAt).congr_of_eventuallyEq hW).fderiv]
+  exact LinearMap.det_conj _ e
+
+end PullbackZero
 
 end TauCeti
 

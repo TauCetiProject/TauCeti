@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Data.ENNReal.Inv
@@ -306,7 +307,7 @@ theorem tendsto_setLIntegral_enorm_sub_of_tendsto_Lp
   have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hA
   have := isFiniteMeasure_restrict.2 hW.ne
   have hL1 : Tendsto (fun n => eLpNorm (⇑(A n) - ⇑A₀) 1 (μ.restrict W)) l (𝓝 0) :=
-    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm Fact.out
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le Fact.out
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => zero_le)
         fun n => eLpNorm_mono_measure _ Measure.restrict_le_self)
   refine hL1.congr fun n => ?_
@@ -536,6 +537,17 @@ theorem Lp.restrictOfSubsetL_LpToLpRestrictCLM {𝕜 : Type*} [NormedRing 𝕜] 
     ae_restrict_of_ae_restrict_of_subset hst (LpToLpRestrictCLM_coeFn 𝕜 t f),
     LpToLpRestrictCLM_coeFn 𝕜 s f] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
+
+open TauCeti in
+/-- Restricting an Lᵖ function on `t` that vanishes almost everywhere off `s ⊆ t` to `s`
+and extending by zero recovers the function on `t`. -/
+theorem _root_.TauCeti.extendByZeroLpₗᵢ_restrictOfSubsetL_of_ae_compl_eq_zero
+    (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    (hs : NullMeasurableSet s μ) (hst : s ⊆ t) {f : Lp F p (μ.restrict t)}
+    (hf : ∀ᵐ x ∂μ.restrict t, x ∉ s → f x = 0) :
+    extendByZeroLpₗᵢ 𝕜 μ hs hst (Lp.restrictOfSubsetL hst f) = f :=
+  extendByZeroLpₗᵢ_eq_of_ae_eq 𝕜 hs hst hf (Lp.coeFn_restrictOfSubsetL hst f)
+    (ae_of_all _ fun _ => rfl)
 
 /-- **The `Lᵖ` norm over a cover by two sets.** If `s, t ⊆ u` cover `u`, the norm of
 `f ∈ Lᵖ(μ|u)` is at most the sum of the norms of its restrictions to `s` and to `t`. The sets need

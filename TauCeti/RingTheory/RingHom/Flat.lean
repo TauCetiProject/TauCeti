@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
+public import TauCeti.RingTheory.TensorProduct.Maps
 
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.Stability
@@ -34,10 +35,14 @@ containing any prescribed finite sets (`RingHom.Flat.of_forall_finite_exists_res
 
 A map into a finite product is flat iff each of its components is (`TauCeti.flat_pi_iff`,
 with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
-the product module is `TauCeti.flat_pi_iff_module`.
+the product module is `TauCeti.flat_pi_iff_module`. The projections of a product of two rings are
+flat (`RingHom.Flat.fst`, `RingHom.Flat.snd`).
 
 A flat module over `A` on which `S` acts through a flat ring map `S →+* A` is flat over `S`
 (`Module.Flat.of_flat_of_smul_eq`), again without an `Algebra S A` instance.
+
+If the multiplication map `S ⊗[R] S → S` is flat, then so is the multiplication map
+`S ⊗[R] T → T` of every `S`-algebra `T` (`RingHom.Flat.mulLeft`).
 
 ## References
 
@@ -131,14 +136,24 @@ namespace RingHom
 /-- Each component of a flat map into a product is flat. No finiteness of `ι` is needed. -/
 theorem Flat.of_pi {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A] [∀ i, CommRing (B i)]
     {f : ∀ i, A →+* B i} (h : (RingHom.pi f).Flat) (i : ι) : (f i).Flat := by
-  classical
   let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
   have := (TauCeti.flat_pi_iff_module f).mp h
   rw [← RingHom.algebraMap_toAlgebra (f i), RingHom.flat_algebraMap_iff]
-  -- The factor `B i` is a retract of the product.
-  refine .of_retract (LinearMap.single A B i) (LinearMap.proj i) ?_
-  ext
-  simp
+  exact Module.Flat.of_pi i
+
+/-- The first projection of a product of two commutative rings is flat. -/
+theorem Flat.fst (A B : Type*) [CommRing A] [CommRing B] : (RingHom.fst A B).Flat := by
+  -- The projection is the localization of `A × B` at the idempotent `(1, 0)`.
+  let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
+  have : IsLocalization.Away ((1, 0) : A × B) A := IsLocalization.away_fst
+  exact IsLocalization.flat A (Submonoid.powers ((1, 0) : A × B))
+
+/-- The second projection of a product of two commutative rings is flat. -/
+theorem Flat.snd (A B : Type*) [CommRing A] [CommRing B] : (RingHom.snd A B).Flat := by
+  -- The projection is the localization of `A × B` at the idempotent `(0, 1)`.
+  let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
+  have : IsLocalization.Away ((0, 1) : A × B) B := IsLocalization.away_snd
+  exact IsLocalization.flat B (Submonoid.powers ((0, 1) : A × B))
 
 end RingHom
 
@@ -168,3 +183,35 @@ theorem Module.Flat.of_flat_of_smul_eq {S A M : Type*} [CommRing S] [CommRing A]
   have : Module.Flat S A := hg
   have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
   exact .trans S A M
+
+open scoped TensorProduct in
+/-- If the multiplication map `S ⊗[R] S → S` is flat, then so is the multiplication map
+`S ⊗[R] T → T`, `s ⊗ t ↦ s • t`, of every `S`-algebra `T`. -/
+theorem RingHom.Flat.mulLeft {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (h : (Algebra.TensorProduct.lmul' R (S := S)).Flat) (T : Type*) [CommRing T]
+    [Algebra R T] [Algebra S T] [IsScalarTower R S T] :
+    (Algebra.TensorProduct.mulLeft : S ⊗[R] T →ₐ[S] T).toRingHom.Flat := by
+  -- By definition, `lmul'` is `lmul''` with the scalars restricted from `S` to `R`.
+  have hl : (Algebra.TensorProduct.lmul'' R (S := S)).toRingHom =
+      (Algebra.TensorProduct.lmul' R (S := S)).toRingHom := rfl
+  have h' : (Algebra.TensorProduct.lmul'' R (S := S)).toRingHom.Flat := by rwa [hl]
+  have hone (s : S) : Algebra.TensorProduct.lmul'' R (S := S) (1 ⊗ₜ[R] s) = s := by
+    simpa using RingHom.congr_fun hl (1 ⊗ₜ[R] s)
+  -- The map is the base change of `S ⊗[R] S → S` along `S → T`, up to isomorphisms. Mathlib's
+  -- `RingHom.Flat.mapOfCompatibleSMul` would need `R`, `S` and `T` in one universe.
+  have heq : (Algebra.TensorProduct.mulLeft : S ⊗[R] T →ₐ[S] T).toRingHom =
+      (Algebra.TensorProduct.rid S S T).toAlgHom.toRingHom.comp
+        ((Algebra.TensorProduct.map (AlgHom.id S T)
+          (Algebra.TensorProduct.lmul'' R (S := S))).toRingHom.comp
+        ((Algebra.TensorProduct.cancelBaseChange R S S T S).symm.toAlgHom.toRingHom.comp
+          (Algebra.TensorProduct.comm R S T).toAlgHom.toRingHom)) := by
+    refine RingHom.ext fun x ↦ ?_
+    induction x using TensorProduct.inductionOn with
+    | tmul s t => simp [hone, Algebra.smul_def]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [heq]
+  refine .comp (.comp (.comp ?_ ?_) ?_) ?_
+  · exact .of_bijective (Algebra.TensorProduct.comm R S T).bijective
+  · exact .of_bijective (Algebra.TensorProduct.cancelBaseChange R S S T S).symm.bijective
+  · exact .tensorProductMap (.of_bijective Function.bijective_id) h'
+  · exact .of_bijective (Algebra.TensorProduct.rid S S T).bijective

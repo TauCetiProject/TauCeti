@@ -12,9 +12,13 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import TauCeti.RingTheory.HahnSeries.CoeffIdeal
 public import TauCeti.RingTheory.LaurentSeries.Convergence
+public import TauCeti.Topology.Algebra.ZeroSequenceOfUnits
 import Mathlib.Data.Fintype.Order
+import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The lattices `U_a` of Laurent series
@@ -47,6 +51,13 @@ The associated additive uniformity is complete for every coefficient module: Cau
 stabilize all coefficients below each exponent bound.
 Applying a linear map to every coefficient gives `LinearMap.hahnModuleMap`, a continuous map
 preserving every lattice; these maps respect identities, composition, and monomials.
+Taking the coefficient at a fixed exponent is a linear map `HahnModule.coeffLinearMap`, continuous
+for every topology on `V`.
+Convolution `R((t)) × V((t)) → V((t))` is jointly continuous.
+
+For every ring `R` the lattices `U_a(R)` are a basis of neighbourhoods of zero for a ring topology
+on `R⸨X⸩` itself, `TauCeti.LaurentSeries.latticeTopology R`. Over a field it is the valuation
+topology.
 
 ## Main definitions
 
@@ -58,6 +69,7 @@ preserving every lattice; these maps respect identities, composition, and monomi
   `TauCeti.HahnModule.latticeQuotientEquiv`:
   the corresponding lattice and finite-jet comparison on `HahnModule ℤ R V`.
 * The lattice topology on `HahnModule ℤ R V`, an instance.
+* `TauCeti.LaurentSeries.latticeTopology R`: the lattice topology on `R⸨X⸩`, not an instance.
 
 ## Main results
 
@@ -71,13 +83,21 @@ preserving every lattice; these maps respect identities, composition, and monomi
   truncation at the exponents `[a, b)` modulo `U_b(V)`.
 * `TauCeti.LaurentSeries.truncLT_eq_zero_of_mem_lattice`,
   `TauCeti.LaurentSeries.sub_truncLT_mem_lattice`: the part of a series with exponents below `a`.
-* `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`, and
+* `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`,
+  `TauCeti.LaurentSeries.mem_lattice_iff_mem_span_singleton`: over a commutative semiring it is the
+  `R⟦X⟧`-span of `Xᵃ`, and
   `TauCeti.LaurentSeries.mem_image_ofPowerSeries_span_X_pow_iff`: for `N : ℕ`, `U_N(R)` is the
   image of the ideal `Xᴺ R⟦X⟧`.
+* `TauCeti.LaurentSeries.mapRingHom_mem_lattice`: coefficient maps respect the lattices.
 * `TauCeti.LaurentSeries.mul_mem_lattice`: `U_a U_b ⊆ U_{a + b}`, and
   `TauCeti.LaurentSeries.coeff_mul_of_mem_lattice`: the coefficient of `Xᵃ⁺ᵇ` of such a product.
 * `TauCeti.LaurentSeries.mul_mem_lattice_add_one_iff`: such a product lies in `U_{a + b + 1}`
   exactly when the product of the coefficients of `Xᵃ` and `Xᵇ` vanishes.
+* `TauCeti.LaurentSeries.truncLT_mul_of_truncLT_mul_truncLT_eq_zero`: `f g` and `f g₋ + f₋ g` have
+  the same part below `a + b` when the truncations `f₋` below `a` and `g₋` below `b` have product
+  zero.
+* `TauCeti.LaurentSeries.truncLT_mul_sub_mem_coeffIdeal_inf_lattice`: for an ideal `I` of square
+  zero, truncation is a derivation up to `I⟦X⟧` on the series that are positive modulo `I`.
 * `TauCeti.LaurentSeries.exists_forall_apply_mem_lattice`: for `k`-algebra maps to `R⸨X⸩`,
   lattice bounds on a family of algebra generators give lattice bounds on every element,
   uniformly in the coefficient algebra `R`.
@@ -92,8 +112,18 @@ preserving every lattice; these maps respect identities, composition, and monomi
   zero in `HahnModule ℤ R V`.
 * `TauCeti.HahnModule.dense_span_single`, `TauCeti.HahnModule.continuousLinearMap_ext_single`:
   the monomials `v tⁿ` span a dense submodule, so they determine continuous linear maps.
+* `TauCeti.HahnModule.continuous_coeffLinearMap`: the coefficient maps are continuous.
 * `LinearMap.continuous_iff_exists_hahnModule_lattice_le_ker`: a linear map to a discrete module
   is continuous exactly when it vanishes on some lattice.
+* `HahnModule.continuous_of_symm_smul`: the product of a Laurent series and a module-valued one is
+  jointly continuous.
+* `TauCeti.LaurentSeries.isTopologicalRing_latticeTopology`: the lattice topology on `R⸨X⸩` is a
+  ring topology.
+* `TauCeti.LaurentSeries.continuousSMul_latticeTopology_iff`: joint continuity of an action of
+  `R⸨X⸩` in terms of the topology of `HahnModule ℤ R R`.
+* `TauCeti.LaurentSeries.hasZeroSequenceOfUnits_latticeTopology`: some sequence of units of `R⸨X⸩`
+  tends to zero in the lattice topology, for example `Xⁿ`.
+* `TauCeti.LaurentSeries.latticeTopology_eq`: comparison with the valuation topology over a field.
 -/
 
 public section
@@ -244,8 +274,8 @@ section Ring
 variable {R : Type*} [Semiring R]
 
 /-- The lattices multiply as `U_a U_b ⊆ U_{a + b}`. -/
-theorem mul_mem_lattice {a b : ℤ} {f g : R⸨X⸩} (hf : f ∈ lattice R R a)
-    (hg : g ∈ lattice R R b) : f * g ∈ lattice R R (a + b) := by
+theorem mul_mem_lattice {k : Type*} [Semiring k] [Module k R] {a b : ℤ} {f g : R⸨X⸩}
+    (hf : f ∈ lattice k R a) (hg : g ∈ lattice k R b) : f * g ∈ lattice k R (a + b) := by
   rw [mem_lattice_iff_le_orderTop] at hf hg ⊢
   exact (WithTop.coe_add a b ▸ add_le_add hf hg).trans orderTop_add_le_mul
 
@@ -261,6 +291,18 @@ theorem mem_lattice_iff_exists {a : ℤ} {f : R⸨X⸩} :
   rintro ⟨p, rfl⟩
   simpa using mul_mem_lattice (single_mem_lattice (R := R) (le_refl a) (1 : R))
     (coe_powerSeries_mem_lattice_zero p)
+
+/-- The lattice `U_a` is the `R⟦X⟧`-submodule of `R⸨X⸩` generated by `Xᵃ`. -/
+theorem mem_lattice_iff_mem_span_singleton {R : Type*} [CommSemiring R] {a : ℤ} {f : R⸨X⸩} :
+    f ∈ lattice R R a ↔ f ∈ Submodule.span R⟦X⟧ {(single a 1 : R⸨X⸩)} := by
+  simp_rw [mem_lattice_iff_exists, Submodule.mem_span_singleton, Algebra.smul_def, mul_comm,
+    _root_.LaurentSeries.coe_algebraMap]
+
+/-- Applying a ring homomorphism to all coefficients maps `U_a(R)` into `U_a(S)`. -/
+theorem mapRingHom_mem_lattice {S : Type*} [Semiring S] (φ : R →+* S) {a : ℤ} {f : R⸨X⸩}
+    (hf : f ∈ lattice R R a) : mapRingHom φ f ∈ lattice S S a :=
+  mem_lattice_iff_le_orderTop.mpr <|
+    (mem_lattice_iff_le_orderTop.mp hf).trans (orderTop_le_orderTop_mapRingHom f φ)
 
 /-- The lattice `U_N`, for `N : ℕ`, is the image of the ideal `Xᴺ R⟦X⟧` of power series: a
 Laurent series comes from a multiple of `X ^ N` exactly when its coefficients of degree below `N`
@@ -288,6 +330,44 @@ their coefficients of `Xᵃ` and `Xᵇ` vanishes. -/
 theorem mul_mem_lattice_add_one_iff {a b : ℤ} {f g : R⸨X⸩} (hf : f ∈ lattice R R a)
     (hg : g ∈ lattice R R b) : f * g ∈ lattice R R (a + b + 1) ↔ f.coeff a * g.coeff b = 0 := by
   rw [mem_lattice_add_one_iff (mul_mem_lattice hf hg), coeff_mul_of_mem_lattice hf hg]
+
+/-- **Truncation is a derivation modulo `U_{a+b}`.** If the part `f₋` of `f` below `a` and the part
+`g₋` of `g` below `b` have product zero, then `f g` and `f g₋ + f₋ g` have the same part below
+`a + b`. -/
+theorem truncLT_mul_of_truncLT_mul_truncLT_eq_zero {R : Type*} [Ring R] {a b : ℤ} {f g : R⸨X⸩}
+    (h : truncLT a f * truncLT b g = 0) :
+    truncLT (a + b) (f * g) = truncLT (a + b) (f * truncLT b g + truncLT a f * g) := by
+  have hfg : f * g = (f - truncLT a f) * (g - truncLT b g) +
+      (f * truncLT b g + truncLT a f * g) := by
+    rw [sub_mul, mul_sub, mul_sub, h]
+    abel
+  conv_lhs => rw [hfg]
+  rw [truncLT_add, truncLT_eq_zero_of_mem_lattice (mul_mem_lattice (k := R)
+    (sub_truncLT_mem_lattice a f) (sub_truncLT_mem_lattice b g)), zero_add]
+
+/-- Let `I * J = ⊥`. A series of `U_a` with coefficients in `I`, times a series whose part below `b`
+has coefficients in `J`, is a series of `U_{a + b}` with coefficients in `I`. -/
+theorem mul_mem_coeffIdeal_inf_lattice {k R : Type*} [CommSemiring k] [CommRing R] [Algebra k R]
+    {I J : Ideal R} (hIJ : I * J = ⊥) {a b : ℤ} {f g : R⸨X⸩}
+    (hf : f ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R a) (hg : truncLT b g ∈ coeffIdeal J) :
+    f * g ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
+  have hfI : f ∈ coeffIdeal I := (Submodule.restrictScalars_mem k _ _).1 hf.1
+  refine ⟨(Submodule.restrictScalars_mem k _ _).2 (Ideal.mul_mem_right _ _ hfI), ?_⟩
+  have h := mul_mem_lattice hf.2 (sub_truncLT_mem_lattice b g)
+  rwa [mul_sub, mul_eq_zero_of_mem_coeffIdeal hIJ hfI hg, sub_zero] at h
+
+/-- Let `I * I = ⊥`. On series that are positive modulo `I`, truncation is a derivation up to
+positive series with coefficients in `I`. More generally, the parts may be taken below any `a` and
+`b`. -/
+theorem truncLT_mul_sub_mem_coeffIdeal_inf_lattice {k R : Type*} [CommSemiring k] [CommRing R]
+    [Algebra k R] {I : Ideal R} (hI : I * I = ⊥) {a b : ℤ} {f g : R⸨X⸩}
+    (hf : truncLT a f ∈ coeffIdeal I) (hg : truncLT b g ∈ coeffIdeal I) :
+    truncLT (a + b) (f * g) - (f * truncLT b g + truncLT a f * g) ∈
+      (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
+  have hz := add_mem (Ideal.mul_mem_left _ f hg) (Ideal.mul_mem_right g _ hf)
+  rw [truncLT_mul_of_truncLT_mul_truncLT_eq_zero (mul_eq_zero_of_mem_coeffIdeal hI hf hg)]
+  exact ⟨(Submodule.restrictScalars_mem k _ _).2 (sub_mem (truncLT_mem_coeffIdeal _ hz) hz),
+    mem_lattice_iff.2 fun n hn ↦ by simp [hn]⟩
 
 /-- Over a field, `U_a` is the closed valuation ball `{f | v f ≤ exp (-a)}`. -/
 theorem mem_lattice_iff_valuation_le {K : Type*} [Field K] {a : ℤ} {f : K⸨X⸩} :
@@ -486,6 +566,12 @@ theorem mem_lattice_iff_le_orderTop {a : ℤ} {f : HahnModule ℤ R V} :
 theorem of_mem_lattice_iff {a : ℤ} {f : HahnSeries ℤ V} :
     of R f ∈ lattice R V a ↔ f ∈ TauCeti.LaurentSeries.lattice R V a := by
   simp [mem_lattice_iff, TauCeti.LaurentSeries.mem_lattice_iff]
+
+/-- The comparison from Hahn modules to Hahn series preserves lattice membership. -/
+@[simp]
+theorem of_symm_mem_lattice_iff {a : ℤ} {f : HahnModule ℤ R V} :
+    (of R).symm f ∈ LaurentSeries.lattice R V a ↔ f ∈ lattice R V a := by
+  rw [← of_mem_lattice_iff, Equiv.apply_symm_apply]
 
 /-- The monomial `v Xⁿ` lies in the Hahn-module lattice `U_a(V)` once `a ≤ n`. -/
 theorem of_single_mem_lattice {a n : ℤ} (h : a ≤ n) (v : V) : of R (single n v) ∈ lattice R V a :=
@@ -767,6 +853,10 @@ theorem lattice_mem_nhds_zero (a : ℤ) :
     (lattice R V a : Set (HahnModule ℤ R V)) ∈ 𝓝 0 :=
   (hasBasis_nhds_zero_lattice R V).mem_of_mem trivial
 
+/-- The lattice topology is first countable at zero. -/
+instance : (𝓝 (0 : HahnModule ℤ R V)).IsCountablyGenerated :=
+  (hasBasis_nhds_zero_lattice R V).isCountablyGenerated
+
 /-- A Cauchy filter eventually agrees with a fixed series below each exponent bound. -/
 private theorem cauchy_exists_approx {ℱ : Filter (HahnModule ℤ R V)} (hℱ : Cauchy ℱ) :
     ∃ x : ℤ → HahnModule ℤ R V, ∀ a, ∀ᶠ y in ℱ,
@@ -918,25 +1008,179 @@ theorem hahnModuleMap_comp (v : W →ₗ[R] U) (u : V →ₗ[R] W) :
   ext f n : 3
   simp
 
+/-- Coefficientwise linear maps commute with Laurent series multiplication. -/
+@[simp]
+theorem hahnModuleMap_smul (u : V →ₗ[R] W) (p : LaurentSeries R) (x : HahnModule ℤ R V) :
+    u.hahnModuleMap (p • x) = p • u.hahnModuleMap x := by
+  rw [hahnModuleMap_apply, hahnModuleMap_apply]
+  exact HahnModule.map_smul_linearMap u p x
+
 end Map
 
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+
+/-- A linear map from `HahnModule ℤ R V` which vanishes on some lattice `U_a(V)` is locally
+constant, hence continuous for every topology on its target. -/
+theorem continuous_of_hahnModule_lattice_le_ker {M : Type*} [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] {ℓ : HahnModule ℤ R V →ₗ[R] M} {a : ℤ}
+    (ha : lattice R V a ≤ LinearMap.ker ℓ) : Continuous ℓ :=
+  (ℓ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
+    AddSubgroup.isOpen_mono (H₁ := (lattice R V a).toAddSubgroup) ha
+      (isOpen_lattice R V a)).continuous
 
 /-- A linear map from `HahnModule ℤ R V` to a discrete module is continuous exactly when it
 vanishes on some lattice `U_a(V)`. -/
 theorem continuous_iff_exists_hahnModule_lattice_le_ker {M : Type*} [AddCommMonoid M]
     [Module R M] [TopologicalSpace M] [DiscreteTopology M] (ℓ : HahnModule ℤ R V →ₗ[R] M) :
     Continuous ℓ ↔ ∃ a : ℤ, lattice R V a ≤ LinearMap.ker ℓ := by
-  constructor
-  · intro hℓ
-    have hzero : ∀ᶠ f in 𝓝 (0 : HahnModule ℤ R V), ℓ f = 0 :=
-      hℓ.continuousAt.preimage_mem_nhds ((isOpen_discrete {0}).mem_nhds (by simp))
-    obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).eventually_iff.mp hzero
-    exact ⟨a, fun f hf ↦ LinearMap.mem_ker.mpr (ha hf)⟩
-  · rintro ⟨a, ha⟩
-    apply continuous_of_continuousAt_zero ℓ
-    simp only [ContinuousAt, map_zero, nhds_discrete M, Filter.tendsto_pure]
-    exact (hasBasis_nhds_zero_lattice R V).eventually_iff.mpr
-      ⟨a, trivial, fun f hf ↦ LinearMap.mem_ker.mp (ha hf)⟩
+  refine ⟨fun hℓ ↦ ?_, fun ⟨_, ha⟩ ↦ continuous_of_hahnModule_lattice_le_ker ha⟩
+  have hzero : ∀ᶠ f in 𝓝 (0 : HahnModule ℤ R V), ℓ f = 0 :=
+    hℓ.continuousAt.preimage_mem_nhds ((isOpen_discrete {0}).mem_nhds (by simp))
+  obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).eventually_iff.mp hzero
+  exact ⟨a, fun f hf ↦ LinearMap.mem_ker.mpr (ha hf)⟩
 
 end LinearMap
+
+namespace TauCeti.HahnModule
+
+open _root_.HahnModule
+
+/-- The coefficients of a series in `V((t))` depend continuously on the series, for the discrete
+topology on `V` and hence for every other one. -/
+theorem continuous_coeffLinearMap (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
+    [TopologicalSpace V] (n : ℤ) : Continuous (coeffLinearMap R V n) :=
+  LinearMap.continuous_of_hahnModule_lattice_le_ker (a := n + 1) fun x hx ↦ by
+    rw [LinearMap.mem_ker, coeffLinearMap_apply]
+    exact (mem_lattice_iff R V).mp hx n (lt_add_one n)
+
+end TauCeti.HahnModule
+
+namespace HahnModule
+
+open Topology TauCeti.HahnModule
+
+variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+
+/-- Multiplication by a Laurent series is continuous on module-valued Laurent series. -/
+instance : ContinuousConstSMul R⸨X⸩ (HahnModule ℤ R V) where
+  continuous_const_smul f := by
+    refine continuous_of_continuousAt_zero (DistribSMul.toAddMonoidHom (HahnModule ℤ R V) f) ?_
+    have hb := hasBasis_nhds_zero_lattice R V
+    rw [ContinuousAt, map_zero]
+    exact (hb.tendsto_iff hb).mpr fun a _ ↦ ⟨a - f.order, trivial, fun g hg ↦ by
+      simpa using smul_mem_lattice (f := f) (TauCeti.LaurentSeries.mem_lattice_iff.mpr fun _ ↦
+        HahnSeries.coeff_eq_zero_of_lt_order) hg⟩
+
+/-- The product `f • g` of a Laurent series `f` and a module-valued Laurent series `g` is jointly
+continuous. The topology on `R⸨X⸩` is that of `HahnModule ℤ R R`. -/
+theorem continuous_of_symm_smul :
+    Continuous fun p : HahnModule ℤ R R × HahnModule ℤ R V ↦ (of R).symm p.1 • p.2 := by
+  have hb := hasBasis_nhds_zero_lattice R V
+  refine (continuous_of_continuousAt_zero₂ (G := HahnModule ℤ R R) (H := HahnModule ℤ R V)
+    ((smulAddHom R⸨X⸩ (HahnModule ℤ R V)).comp
+      (ofLinearEquiv R).symm.toLinearMap.toAddMonoidHom) ?_
+    (fun f ↦ ((continuous_const_smul ((of R).symm f)).congr fun _ ↦ by simp).continuousAt)
+    fun g ↦ ?_).congr fun p ↦ by simp
+  · have h : Tendsto (fun p : HahnModule ℤ R R × HahnModule ℤ R V ↦ (of R).symm p.1 • p.2)
+        (𝓝 0 ×ˢ 𝓝 0) (𝓝 0) := ?_
+    · simpa [ContinuousAt, nhds_prod_eq] using h
+    refine hb.tendsto_right_iff.mpr fun a _ ↦ ?_
+    filter_upwards [prod_mem_prod (lattice_mem_nhds_zero R R 0) (lattice_mem_nhds_zero R V a)]
+      with p hp
+    simpa using smul_mem_lattice ((of_symm_mem_lattice_iff R R).mpr hp.1) hp.2
+  · have h : Tendsto (fun f : HahnModule ℤ R R ↦ (of R).symm f • g) (𝓝 0) (𝓝 0) := ?_
+    · simpa [ContinuousAt] using h
+    refine hb.tendsto_right_iff.mpr fun a _ ↦ ?_
+    filter_upwards [lattice_mem_nhds_zero R R (a - ((of R).symm g).order)] with f hf
+    simpa using smul_mem_lattice ((of_symm_mem_lattice_iff R R).mpr hf) (mem_lattice_order R V g)
+
+end HahnModule
+
+namespace TauCeti.LaurentSeries
+
+/-! ### The lattice topology on scalar Laurent series -/
+
+open _root_.HahnModule
+
+section Ring
+
+variable (R : Type*) [Ring R]
+
+/-- The topology on `R⸨X⸩` for which the submodules `Xᵃ R⟦X⟧` form a basis of neighbourhoods of
+zero. The coefficient ring carries no topology. This is not an instance, because for a field `R` the
+type `R⸨X⸩` already carries the valuation topology, which is equal to this one by
+`TauCeti.LaurentSeries.latticeTopology_eq`. -/
+@[instance_reducible]
+noncomputable def latticeTopology : TopologicalSpace R⸨X⸩ :=
+  .induced (HahnModule.of R) inferInstance
+
+/-- The identification of `R⸨X⸩` with `HahnModule ℤ R R` is a homeomorphism. -/
+theorem isHomeomorph_hahnModuleOf :
+    letI := latticeTopology R
+    IsHomeomorph (HahnModule.of R : R⸨X⸩ → HahnModule ℤ R R) :=
+  letI := latticeTopology R
+  (HahnModule.of R).isHomeomorph_iff_isInducing.mpr ⟨rfl⟩
+
+/-- The submodules `Xᵃ R⟦X⟧` form a basis of neighbourhoods of zero in `R⸨X⸩`. -/
+theorem hasBasis_nhds_zero_latticeTopology :
+    letI := latticeTopology R
+    (𝓝 (0 : R⸨X⸩)).HasBasis (fun _ : ℤ ↦ True) (fun a ↦ (lattice R R a : Set R⸨X⸩)) := by
+  let _ := latticeTopology R
+  rw [(isHomeomorph_hahnModuleOf R).isInducing.nhds_eq_comap, of_zero]
+  refine ((TauCeti.HahnModule.hasBasis_nhds_zero_lattice R R).comap _).congr (fun _ ↦ .rfl)
+    fun a _ ↦ ?_
+  ext f
+  exact TauCeti.HahnModule.of_mem_lattice_iff R R
+
+variable {R} in
+/-- An action of `R⸨X⸩` on a topological space is jointly continuous, for the topology on `R⸨X⸩` in
+which the submodules `Xᵃ R⟦X⟧` form a basis of neighbourhoods of zero, exactly when it is so after
+the identification of `R⸨X⸩` with `HahnModule ℤ R R`. -/
+theorem continuousSMul_latticeTopology_iff {M : Type*} [SMul R⸨X⸩ M] [TopologicalSpace M] :
+    letI := latticeTopology R
+    ContinuousSMul R⸨X⸩ M ↔
+      Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2 := by
+  let _ := latticeTopology R
+  let e := (isHomeomorph_hahnModuleOf R).homeomorph.prodCongr (.refl M)
+  rw [← e.comp_continuous_iff']
+  exact ⟨fun h ↦ h.continuous_smul.congr fun p ↦ by simp [e], fun h ↦ ⟨h.congr fun p ↦ by simp [e]⟩⟩
+
+/-- The submodules `Xᵃ R⟦X⟧` define a ring topology on `R⸨X⸩`. -/
+theorem isTopologicalRing_latticeTopology :
+    letI := latticeTopology R
+    IsTopologicalRing R⸨X⸩ := by
+  let _ := latticeTopology R
+  have hof := isHomeomorph_hahnModuleOf R
+  have hcoe : ⇑(HahnModule.ofLinearEquiv R (Γ := ℤ) (V := R)) = HahnModule.of R :=
+    funext HahnModule.ofLinearEquiv_apply
+  have : IsTopologicalAddGroup R⸨X⸩ :=
+    IsInducing.isTopologicalAddGroup (HahnModule.ofLinearEquiv R) (hcoe ▸ hof.isInducing)
+  have : ContinuousMul R⸨X⸩ := ⟨hof.isInducing.continuous_iff.mpr <|
+    (HahnModule.continuous_of_symm_smul.comp (hof.continuous.prodMap hof.continuous)).congr
+      fun p ↦ (HahnModule.of R).symm.injective (by simp [HahnSeries.of_symm_smul_of_eq_mul])⟩
+  exact {}
+
+/-- There is a sequence of units of `R⸨X⸩` which tends to zero, for example `Xⁿ`. So open linear
+maps between topological `R⸨X⸩`-modules are surjective, and the open mapping theorem for complete
+modules applies. -/
+theorem hasZeroSequenceOfUnits_latticeTopology :
+    letI := latticeTopology R
+    HasZeroSequenceOfUnits R⸨X⸩ := by
+  let _ := latticeTopology R
+  refine ⟨fun n ↦ unitX ^ (n : ℤ),
+    (hasBasis_nhds_zero_latticeTopology R).tendsto_right_iff.mpr fun a _ ↦ ?_⟩
+  filter_upwards [eventually_ge_atTop a.toNat] with n hn
+  rw [val_unitX_zpow]
+  exact single_mem_lattice (by omega) 1
+
+end Ring
+
+/-- Over a field, the topology with basis `Xᵃ K⟦X⟧` is the valuation topology. -/
+theorem latticeTopology_eq (K : Type*) [Field K] :
+    latticeTopology K = (inferInstance : TopologicalSpace K⸨X⸩) :=
+  IsTopologicalAddGroup.ext
+    (@IsTopologicalRing.isTopologicalAddGroup _ _ (latticeTopology K)
+      (isTopologicalRing_latticeTopology K)) inferInstance
+    ((hasBasis_nhds_zero_latticeTopology K).eq_of_same_basis hasBasis_nhds_zero_lattice)
+
+end TauCeti.LaurentSeries

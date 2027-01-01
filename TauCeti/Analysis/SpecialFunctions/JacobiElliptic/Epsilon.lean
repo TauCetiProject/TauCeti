@@ -57,6 +57,7 @@ At the zeros of `θ_n`, `Z` and `ℰ` take Lean's junk values (`Z = 0` there); f
   `TauCeti.hasDerivAt_jacobiZetaTau`: `Z′(u) = Z′(0) - k² sn²(u)` where `θ_n(u|τ) ≠ 0`.
 * `TauCeti.jacobiZetaTau_zero`, `TauCeti.jacobiEpsilonTau_zero`, `TauCeti.jacobiZetaTau_jacobiK`:
   `Z(0) = ℰ(0) = 0` and `Z(K) = 0`; `TauCeti.jacobiETau_eq_jacobiK_mul`: `E = K(1 - Z′(0))`.
+* `TauCeti.jacobiZetaTau_neg`, `TauCeti.jacobiEpsilonTau_neg`: `Z` and `ℰ` are odd.
 * `TauCeti.hasDerivAt_jacobiEpsilonTau`: `ℰ′ = dn²` where `θ_n(u|τ) ≠ 0`, and
   `E = K(1 - Z′(0))`.
 * `TauCeti.jacobiZetaTau_add_two_mul_jacobiK`: the quasi-periods
@@ -65,6 +66,8 @@ At the zeros of `θ_n`, `Z` and `ℰ` take Lean's junk values (`Z = 0` there); f
   `TauCeti.jacobiZetaTau_periodic`, `TauCeti.jacobiZetaTau_add_two_mul_mul_jacobiK`,
   `TauCeti.jacobiEpsilonTau_add_two_mul_jacobiK` and
   `TauCeti.jacobiEpsilonTau_add_two_mul_mul_jacobiK` (the first and third for every `u`).
+* `TauCeti.jacobiZetaTau_add_lattice`, `TauCeti.jacobiEpsilonTau_add_lattice`: the translations
+  of `Z` and `ℰ` by every period `2mK + 2nτK`, where `θ_n(u|τ) ≠ 0`.
 * `TauCeti.logDeriv_nevilleTheta_c`: `θ_c′/θ_c = Z - dn sc` where `θ_c` and `θ_n` do not vanish.
 * `TauCeti.jacobiZetaTau_I_mul`, `TauCeti.jacobiEpsilonTau_I_mul`: Jacobi's imaginary
   transformation of `Z` and of `ℰ`, where `θ_c(u|-1/τ)` and `θ_n(u|-1/τ)` do not vanish.
@@ -226,6 +229,19 @@ theorem jacobiZetaTau_jacobiK (τ : ℂ) : jacobiZetaTau τ (jacobiK τ) = 0 := 
     exact Function.Even.deriv_zero fun x ↦ jacobiThetaThree_neg x τ
   rw [mul_div_cancel_right₀ _ hc, ← zero_add (π / 2 : ℂ), h, zero_div]
 
+/-- `Z` is odd, for all `τ` and `u`, since `θ_n` is even. -/
+@[simp]
+theorem jacobiZetaTau_neg (τ u : ℂ) : jacobiZetaTau τ (-u) = -jacobiZetaTau τ u := by
+  have h := logDeriv_comp_neg (nevilleTheta .n τ) u
+  simp only [nevilleTheta_n_neg] at h
+  rw [jacobiZetaTau_def, jacobiZetaTau_def, h, neg_neg]
+
+/-- `ℰ` is odd, for all `τ` and `u`. -/
+@[simp]
+theorem jacobiEpsilonTau_neg (τ u : ℂ) : jacobiEpsilonTau τ (-u) = -jacobiEpsilonTau τ u := by
+  rw [jacobiEpsilonTau_def, jacobiEpsilonTau_def, jacobiZetaTau_neg]
+  ring
+
 /-- `E = K(1 - Z′(0))`, for every `τ` (DLMF 22.16.30 at `u = K`, with `Z(K) = 0`). -/
 theorem jacobiETau_eq_jacobiK_mul (τ : ℂ) :
     jacobiETau τ = jacobiK τ * (1 - deriv (jacobiZetaTau τ) 0) := by
@@ -251,26 +267,35 @@ theorem jacobiZetaTau_periodic (τ : ℂ) : Function.Periodic (jacobiZetaTau τ)
   intro u
   simpa [JacobiLetter.latticeExponent_n] using nevilleTheta_add_lattice .n τ u 1 0
 
-/-- `Z(u + 2τK) = Z(u) - iπ/K` where `θ_n(u|τ) ≠ 0` (DLMF 22.16.34, Lawden (3.6.14)). -/
-theorem jacobiZetaTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
-    jacobiZetaTau τ (u + 2 * τ * jacobiK τ) = jacobiZetaTau τ u - π * I / jacobiK τ := by
+/-- **The lattice quasi-periods of `Z`**: `Z(u + 2mK + 2nτK) = Z(u) - nπi/K` where
+`θ_n(u|τ) ≠ 0`, for all integers `m` and `n` (Lawden (3.6.14) for `m = 0`, `n = 1`). -/
+theorem jacobiZetaTau_add_lattice {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) (m n : ℤ) :
+    jacobiZetaTau τ (u + (2 * m * jacobiK τ + 2 * n * τ * jacobiK τ)) =
+      jacobiZetaTau τ u - n * π * I / jacobiK τ := by
   have hτ : 0 < τ.im := not_le.1 fun h ↦ hu (nevilleTheta_undef .n h u)
-  let L := fun v : ℂ ↦ -(2 * I * (v / jacobiThetaThree 0 τ ^ 2))
-  have h (v : ℂ) : nevilleTheta .n τ (v + 2 * τ * jacobiK τ) =
-      -cexp (-(π * I * τ)) * (cexp (L v) * nevilleTheta .n τ v) := by
-    simpa [JacobiLetter.latticeExponent_n, L, mul_assoc] using nevilleTheta_add_lattice .n τ v 0 1
-  have hL : HasDerivAt L (-(2 * I * (1 / jacobiThetaThree 0 τ ^ 2))) u :=
-    (((hasDerivAt_id u).div_const _).const_mul (2 * I)).neg
-  have hshift : jacobiZetaTau τ (u + 2 * τ * jacobiK τ) =
-      logDeriv (fun v ↦ nevilleTheta .n τ (v + 2 * τ * jacobiK τ)) u := by
+  set l := 2 * m * jacobiK τ + 2 * n * τ * jacobiK τ
+  let L := fun v : ℂ ↦ -(2 * I * n * (v / jacobiThetaThree 0 τ ^ 2))
+  have h (v : ℂ) : nevilleTheta .n τ (v + l) =
+      (-1) ^ n * cexp (-(π * I * τ * n ^ 2)) * (cexp (L v) * nevilleTheta .n τ v) := by
+    rw [nevilleTheta_add_lattice, JacobiLetter.latticeExponent_n]
+    ring
+  have hL : HasDerivAt L (-(2 * I * n * (1 / jacobiThetaThree 0 τ ^ 2))) u :=
+    (((hasDerivAt_id u).div_const _).const_mul (2 * I * n)).neg
+  have hshift : jacobiZetaTau τ (u + l) = logDeriv (fun v ↦ nevilleTheta .n τ (v + l)) u := by
     rw [jacobiZetaTau_def, logDeriv_apply, logDeriv_apply, deriv_comp_add_const]
   rw [hshift, funext h, jacobiZetaTau_def,
-    logDeriv_const_mul _ _ (neg_ne_zero.mpr (exp_ne_zero _)),
+    logDeriv_const_mul _ _ (mul_ne_zero (zpow_ne_zero _ (by norm_num)) (exp_ne_zero _)),
     logDeriv_cexp_mul hu (differentiable_nevilleTheta .n τ u) hL.differentiableAt, hL.deriv,
     jacobiK_def]
   have h3 := jacobiThetaThree_zero_ne_zero hτ
   field_simp
   ring
+
+/-- `Z(u + 2τK) = Z(u) - iπ/K` where `θ_n(u|τ) ≠ 0` (Lawden (3.6.14)). DLMF 22.16.34 gives only the
+period `2K`. -/
+theorem jacobiZetaTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
+    jacobiZetaTau τ (u + 2 * τ * jacobiK τ) = jacobiZetaTau τ u - π * I / jacobiK τ := by
+  simpa using jacobiZetaTau_add_lattice hu 0 1
 
 /-- `ℰ(u + 2K) = ℰ(u) + 2E`, for all `τ` and `u` (DLMF 22.16.29). -/
 theorem jacobiEpsilonTau_add_two_mul_jacobiK (τ u : ℂ) :
@@ -279,17 +304,26 @@ theorem jacobiEpsilonTau_add_two_mul_jacobiK (τ u : ℂ) :
     jacobiETau_eq_jacobiK_mul]
   ring
 
-/-- `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` where `θ_n(u|τ) ≠ 0` (DLMF 22.16.29). -/
-theorem jacobiEpsilonTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
-    jacobiEpsilonTau τ (u + 2 * τ * jacobiK τ) =
-      jacobiEpsilonTau τ u + 2 * τ * jacobiETau τ - π * I / jacobiK τ := by
-  rw [jacobiEpsilonTau_def, jacobiEpsilonTau_def, jacobiZetaTau_add_two_mul_mul_jacobiK hu,
+/-- **The lattice quasi-periods of `ℰ`**: `ℰ(u + 2mK + 2nτK) = ℰ(u) + 2mE + n(2τE - iπ/K)` where
+`θ_n(u|τ) ≠ 0`, for all integers `m` and `n`. -/
+theorem jacobiEpsilonTau_add_lattice {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) (m n : ℤ) :
+    jacobiEpsilonTau τ (u + (2 * m * jacobiK τ + 2 * n * τ * jacobiK τ)) =
+      jacobiEpsilonTau τ u + 2 * m * jacobiETau τ +
+        n * (2 * τ * jacobiETau τ - π * I / jacobiK τ) := by
+  rw [jacobiEpsilonTau_def, jacobiEpsilonTau_def, jacobiZetaTau_add_lattice hu,
     jacobiETau_eq_jacobiK_mul]
   ring
 
+/-- `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` where `θ_n(u|τ) ≠ 0`, from the corresponding shift of `Z`. DLMF
+22.16.29 gives only the shift by `2K`. -/
+theorem jacobiEpsilonTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
+    jacobiEpsilonTau τ (u + 2 * τ * jacobiK τ) =
+      jacobiEpsilonTau τ u + 2 * τ * jacobiETau τ - π * I / jacobiK τ := by
+  simpa [add_sub_assoc] using jacobiEpsilonTau_add_lattice hu 0 1
+
 /-- **The quasi-periods of `Z` and `ℰ`**: where `θ_n(u|τ) ≠ 0`, `Z(u + 2K) = Z(u)`,
-`Z(u + 2τK) = Z(u) - iπ/K`, `ℰ(u + 2K) = ℰ(u) + 2E` and `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K`
-(DLMF 22.16.29, 22.16.34; Lawden (3.5.8), (3.6.14)). -/
+`Z(u + 2τK) = Z(u) - iπ/K`, `ℰ(u + 2K) = ℰ(u) + 2E` and `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` (DLMF
+22.16.29 and 22.16.34 for the shifts by `2K`; Lawden (3.5.8), (3.6.14)). -/
 theorem jacobiZetaTau_add_two_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
     let K := jacobiK τ
     jacobiZetaTau τ (u + 2 * K) = jacobiZetaTau τ u ∧
@@ -392,12 +426,10 @@ theorem jacobiEpsilonTau_I_mul {τ u : ℂ} (hc : nevilleTheta .c (-1 / τ) u �
 theorem jacobiETau_legendre {τ : ℂ} (hτ : 0 < τ.im) :
     jacobiETau τ * jacobiK (-1 / τ) + jacobiETau (-1 / τ) * jacobiK τ -
       jacobiK τ * jacobiK (-1 / τ) = π / 2 := by
-  have hK {σ : ℂ} (hσ : 0 < σ.im) : jacobiK σ ≠ 0 := by
-    simp [jacobiK_def, jacobiThetaThree_zero_ne_zero hσ]
   have hc {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0) : a * b * (π / (2 * a * b)) = π / 2 := by
     field_simp
   rw [jacobiETau_eq_jacobiK_mul, jacobiETau_eq_jacobiK_mul]
-  linear_combination hc (hK hτ) (hK (im_neg_one_div_pos hτ)) -
+  linear_combination hc (jacobiK_ne_zero hτ) (jacobiK_ne_zero (im_neg_one_div_pos hτ)) -
     jacobiK τ * jacobiK (-1 / τ) * deriv_jacobiZetaTau_zero_add hτ
 
 end TauCeti

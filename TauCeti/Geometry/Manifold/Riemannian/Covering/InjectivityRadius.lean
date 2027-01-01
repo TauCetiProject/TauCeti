@@ -53,7 +53,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [Group G] [MulAction G M] {q : M → N} {p : M}
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space N]
+  [FiniteDimensional ℝ F] [T2Space N]
   [IsContMDiffRiemannianBundle J ∞ F (fun x : N ↦ TangentSpace J x)]
 
 /-- A radius below the upstairs injectivity radius and half each nonidentity deck
@@ -86,7 +86,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K} [J.Boundaryless]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
   {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J ∞ N] [T2Space N]
   [RiemannianBundle (fun x : N ↦ TangentSpace J x)]
   [IsContMDiffRiemannianBundle J ∞ F (fun x : N ↦ TangentSpace J x)]

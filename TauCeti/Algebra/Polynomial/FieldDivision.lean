@@ -24,11 +24,16 @@ at most `2 d` is `a q - p b` with `deg a ≤ d` and `deg b ≤ d`
 `(a, b) ↦ a q - p b` from pairs of polynomials of degree at most `d` onto the polynomials of degree
 at most `2 d` is surjective.
 
+For `q ≠ 0`, the Euclidean quotient `p / q` is the only polynomial `s` for which `p - s * q` has
+degree less than that of `q` (`Polynomial.div_eq_iff_degree_sub_mul_lt`), and it only depends on
+the fraction of `p` by `q` (`Polynomial.div_eq_div_of_mul_eq_mul`).
+
 The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
 `q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
 multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p`, and
 it does not see a nonzero scalar on `q`, so it only depends on `q` up to associates
-(`Polynomial.mod_eq_of_associated`).
+(`Polynomial.mod_eq_of_associated`). In particular it vanishes modulo a nonzero constant
+(`Polynomial.mod_C`).
 -/
 
 public section
@@ -86,6 +91,30 @@ theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
     natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
 
 omit [DecidableEq K] in
+/-- **Uniqueness of the Euclidean quotient**: for `q ≠ 0`, the quotient `p / q` is the only
+polynomial `s` for which `p - s * q` has degree less than that of `q`. -/
+theorem div_eq_iff_degree_sub_mul_lt {p q s : K[X]} (hq : q ≠ 0) :
+    p / q = s ↔ (p - s * q).degree < q.degree := by
+  constructor
+  · rintro rfl
+    rw [mul_comm, ← EuclideanDomain.mod_eq_sub_mul_div]
+    exact degree_mod_lt p hq
+  · intro h
+    simpa using mul_add_div_of_degree_lt (d := s) h
+
+omit [DecidableEq K] in
+/-- The Euclidean quotient `p / q` only depends on the fraction: if `p * q' = p' * q` with nonzero
+`q` and `q'`, then `p / q = p' / q'`. -/
+theorem div_eq_div_of_mul_eq_mul {p q p' q' : K[X]} (hq : q ≠ 0) (hq' : q' ≠ 0)
+    (h : p * q' = p' * q) : p / q = p' / q' := by
+  have hmod : q' * (p % q) = q * (p' % q') := by
+    have h' : q' * p = q * p' := by linear_combination h
+    rw [← mul_mod_mul_left, ← mul_mod_mul_left, h', mul_comm q']
+  refine mul_left_cancel₀ (mul_ne_zero hq hq') ?_
+  linear_combination q' * EuclideanDomain.div_add_mod p q -
+    q * EuclideanDomain.div_add_mod p' q' - hmod + h
+
+omit [DecidableEq K] in
 /-- Scaling the dividend by a field element scales the Euclidean remainder by the same element:
 `(a p) % q = a (p % q)`. -/
 theorem C_mul_mod (a : K) (p q : K[X]) : C a * p % q = C a * (p % q) := by
@@ -98,6 +127,12 @@ omit [DecidableEq K] in
 theorem mod_C_mul {a : K} (ha : a ≠ 0) (p q : K[X]) : p % (C a * q) = p % q := by
   refine mul_left_cancel₀ (C_ne_zero.mpr ha) ?_
   rw [← C_mul_mod, mul_mod_mul_left]
+
+omit [DecidableEq K] in
+/-- Every polynomial leaves remainder `0` modulo a nonzero constant: `p % C a = 0` for `a ≠ 0`. -/
+@[simp]
+theorem mod_C {a : K} (ha : a ≠ 0) (p : K[X]) : p % C a = 0 :=
+  EuclideanDomain.mod_eq_zero.mpr (isUnit_C.mpr ha.isUnit).dvd
 
 omit [DecidableEq K] in
 /-- The Euclidean remainder only depends on the divisor up to associates: `p % q = p % q'` when

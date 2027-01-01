@@ -216,12 +216,12 @@ variable (σ : G →* G)
 
 /-- **The automorphisms of `b`** in the groupoid of twisted conjugation are the elements `g` with
 `b * σ g * b⁻¹ = g`, the fixed points of the inner twist of `σ` by `b`. The multiplication
-matches `g * h = h ≫ g`. By `MonoidHom.stabilizer_twistedConjAction` this group is the stabilizer
-of `b` under twisted conjugation. -/
+matches `g * h = h ≫ g`. By `MonoidHom.stabilizerTwistedConjActionEquiv` this group is the
+stabilizer of `b` under twisted conjugation. -/
 def fixedSubgroupMulEquivAut (b : G) :
     fixedSubgroup ((MulAut.conj b : G →* G).comp σ) ≃* Aut (objEquiv σ b) :=
   letI := σ.twistedConjAction
-  (MulEquiv.subgroupCongr (σ.stabilizer_twistedConjAction b).symm).trans
+  (σ.stabilizerTwistedConjActionEquiv b).symm.trans
     (ActionCategory.stabilizerMulEquivAut G b)
 
 variable {σ}
@@ -232,8 +232,8 @@ theorem conjugator_fixedSubgroupMulEquivAut_hom (b : G)
     (g : fixedSubgroup ((MulAut.conj b : G →* G).comp σ)) :
     conjugator (fixedSubgroupMulEquivAut σ b g).asIso.hom = g :=
   letI := σ.twistedConjAction
-  ActionCategory.stabilizerMulEquivAut_apply_hom_hom b
-    (MulEquiv.subgroupCongr (σ.stabilizer_twistedConjAction b).symm g)
+  (ActionCategory.stabilizerMulEquivAut_apply_hom_hom b _).trans
+    (σ.coe_stabilizerTwistedConjActionEquiv_symm_apply b g)
 
 /-- The inverse of the automorphism of `b` given by `g` has conjugator `g⁻¹`. -/
 @[simp]
@@ -241,15 +241,16 @@ theorem conjugator_fixedSubgroupMulEquivAut_inv (b : G)
     (g : fixedSubgroup ((MulAut.conj b : G →* G).comp σ)) :
     conjugator (fixedSubgroupMulEquivAut σ b g).asIso.inv = (g : G)⁻¹ :=
   letI := σ.twistedConjAction
-  ActionCategory.stabilizerMulEquivAut_apply_inv_hom b
-    (MulEquiv.subgroupCongr (σ.stabilizer_twistedConjAction b).symm g)
+  (ActionCategory.stabilizerMulEquivAut_apply_inv_hom b _).trans
+    (congrArg _ (σ.coe_stabilizerTwistedConjActionEquiv_symm_apply b g))
 
 /-- The fixed point of the inner twist corresponding to an automorphism is its conjugator. -/
 @[simp]
 theorem coe_fixedSubgroupMulEquivAut_symm_apply (b : G) (e : Aut (objEquiv σ b)) :
     ((fixedSubgroupMulEquivAut σ b).symm e : G) = conjugator e.asIso.hom :=
   letI := σ.twistedConjAction
-  ActionCategory.coe_stabilizerMulEquivAut_symm_apply b e
+  (σ.coe_stabilizerTwistedConjActionEquiv_apply b _).trans
+    (ActionCategory.coe_stabilizerMulEquivAut_symm_apply b e)
 
 /-- **Change of representative.** Transport of automorphisms along the arrow
 `g : b ⟶ g * b * (σ g)⁻¹` is conjugation by `g`. -/
@@ -308,6 +309,16 @@ theorem conjugator_map {a b : σ.TwistedConjGroupoid} (f : a ⟶ b) :
   letI := σ.twistedConjAction
   letI := τ.twistedConjAction
   ActionCategory.map_map_hom _ _ f
+
+variable {κ hκ} in
+/-- A functor equal to the one induced by `κ` applies `κ` to conjugators. This is for functors `F`
+with a lemma `F = map κ hκ`: `rw` cannot use it in `conjugator (F.map f)`, because the type of
+`F.map f` depends on `F`. -/
+theorem conjugator_map_of_eq_map {F : σ.TwistedConjGroupoid ⥤ τ.TwistedConjGroupoid}
+    (hF : F = map κ hκ) {a b : σ.TwistedConjGroupoid} (f : a ⟶ b) :
+    conjugator (F.map f) = κ (conjugator f) := by
+  subst hF
+  exact conjugator_map κ hκ f
 
 /-- The identity homomorphism induces the identity functor. -/
 @[simp]

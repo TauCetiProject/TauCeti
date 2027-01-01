@@ -19,11 +19,13 @@ be right `H`-comodules. Weights add on tensor products, so the decreasing weight
 
 Here the image of `P ⊗ Q` in `V ⊗ W`, for submodules `P` of `V` and `Q` of `W`, is written
 `Submodule.map₂ (TensorProduct.mk R V W) P Q`, so no flatness is needed. The weight spaces satisfy
-the same formula (`BialgHom.cocharacterWeightSpace_tensor_eq_iSup`).
+the same formula (`BialgHom.cocharacterWeightSpace_tensor_eq_iSup`). In particular upper bounds for
+the weights add up (`BialgHom.weightFiltration_tensor_eq_bot`).
 
 For `v ∈ Fⁱ V` and `w ∈ Fʲ W`, the component of `v ⊗ w` of weight `i + j` is the tensor product of
 the component of `v` of weight `i` and the component of `w` of weight `j`
-(`BialgHom.cocharacterWeightProj_tmul_of_mem_weightFiltration`).
+(`BialgHom.cocharacterWeightProj_tmul_of_mem_weightFiltration`). The same holds after extension of
+scalars (`BialgHom.baseChange_cocharacterWeightProj_tmul_of_mem_weightFiltration`).
 
 All results hold for bialgebras over commutative semirings.
 
@@ -99,6 +101,17 @@ theorem weightFiltration_tensor_eq_iSup (a : ℤ) :
   · refine iSup_le fun i ↦ Submodule.map₂_le.mpr fun v hv w hw ↦ ?_
     simpa only [TensorProduct.mk_apply, add_sub_cancel] using l.tmul_mem_weightFiltration hv hw
 
+/-- If every weight of `V` is at most `a` and every weight of `W` is less than `b`, then every
+weight of `V ⊗ W` is less than `a + b`. -/
+theorem weightFiltration_tensor_eq_bot {a b : ℤ} (hV : l.weightFiltration V (a + 1) = ⊥)
+    (hW : l.weightFiltration W b = ⊥) : l.weightFiltration (V ⊗[R] W) (a + b) = ⊥ := by
+  rw [weightFiltration_tensor_eq_iSup, iSup_eq_bot]
+  intro i
+  rcases le_or_gt (a + 1) i with hi | hi
+  · rw [eq_bot_iff.mpr ((l.weightFiltration_antitone V hi).trans hV.le), Submodule.map₂_bot_left]
+  · rw [eq_bot_iff.mpr ((l.weightFiltration_antitone W (by omega)).trans hW.le),
+      Submodule.map₂_bot_right]
+
 /-- For `v` in the step `i` and `w` in the step `j`, the weight-`i + j` component of `v ⊗ w` is the
 tensor product of the weight-`i` component of `v` and the weight-`j` component of `w`. -/
 theorem cocharacterWeightProj_tmul_of_mem_weightFiltration {i j : ℤ} {v : V} {w : W}
@@ -119,5 +132,31 @@ theorem cocharacterWeightProj_tmul_of_mem_weightFiltration {i j : ℤ} {v : V} {
           l.cocharacterWeightProj_of_mem_of_ne hm.ne hv, TensorProduct.zero_tmul]
     · simp only [TensorProduct.tmul_add, map_add, hx, hy]
   · simp only [TensorProduct.add_tmul, map_add, hx, hy]
+
+/-- The scalar extension of `BialgHom.cocharacterWeightProj_tmul_of_mem_weightFiltration` to an
+algebra `A`. For `x` in the scalar extension of the step `i` and `y` in that of the step `j`, the
+weight-`i + j` component of `x ⊗ y` is the tensor product of the weight-`i` component of `x` and the
+weight-`j` component of `y`. Here `(A ⊗ V) ⊗[A] (A ⊗ W)` is identified with `A ⊗ (V ⊗ W)`. -/
+theorem baseChange_cocharacterWeightProj_tmul_of_mem_weightFiltration {A : Type*} [CommSemiring A]
+    [Algebra R A] {i j : ℤ} {x : A ⊗[R] V} {y : A ⊗[R] W}
+    (hx : x ∈ (l.weightFiltration V i).baseChange A)
+    (hy : y ∈ (l.weightFiltration W j).baseChange A) :
+    (l.cocharacterWeightProj (V ⊗[R] W) (i + j)).baseChange A
+        ((TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm (x ⊗ₜ[A] y)) =
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm
+        ((l.cocharacterWeightProj V i).baseChange A x ⊗ₜ[A]
+          (l.cocharacterWeightProj W j).baseChange A y) := by
+  rw [Submodule.baseChange_eq_span] at hx hy
+  induction hx, hy using Submodule.span_induction₂ with
+  | mem_mem x y hx hy =>
+    obtain ⟨v, hv, rfl⟩ := hx
+    obtain ⟨w, hw, rfl⟩ := hy
+    simp [l.cocharacterWeightProj_tmul_of_mem_weightFiltration hv hw]
+  | zero_left _ _ => simp
+  | zero_right _ _ => simp
+  | add_left _ _ _ _ _ _ h h' => simp only [TensorProduct.add_tmul, map_add, h, h']
+  | add_right _ _ _ _ _ _ h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
+  | smul_left _ _ _ _ _ h => simp only [← TensorProduct.smul_tmul', map_smul, h]
+  | smul_right _ _ _ _ _ h => simp only [TensorProduct.tmul_smul, map_smul, h]
 
 end BialgHom

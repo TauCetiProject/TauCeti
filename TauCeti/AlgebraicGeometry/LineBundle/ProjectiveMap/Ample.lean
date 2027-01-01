@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Embedding
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 
 /-!
-# Line bundles with an affine projective map are ample
+# Ample line bundles and projective maps
 
 Let `L` be a line bundle on a scheme `X` with finitely many global sections `s i` without common
 zero. Their morphism `p` to projective space pulls the twisting sheaf `𝒪(1)` back to `L`. If `p` is
@@ -23,6 +26,9 @@ This applies when `X` is proper over `Spec R` and `p` is locally quasi-finite: a
 quasi-finite morphism is finite (Mathlib's
 `AlgebraicGeometry.IsFinite.of_isProper_of_locallyQuasiFinite`). In particular it applies when `p`
 is a monomorphism, that is, injective on `T`-valued points for every scheme `T`.
+
+Conversely, if `L` is ample and `X` is locally of finite type over `Spec R`, finitely many sections
+of some positive power of `L` define an immersion into projective space over `R`.
 
 ## Main results
 
@@ -35,6 +41,8 @@ is a monomorphism, that is, injective on `T`-valued points for every scheme `T`.
   ample.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_mono_projectiveMap`: on a scheme proper
   over `Spec R`, a line bundle whose projective map is a monomorphism is ample.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isImmersion_projectiveMap_of_isAmple`: a
+  positive power of an ample line bundle defines an immersion into projective space.
 
 ## References
 
@@ -108,5 +116,34 @@ theorem isAmple_mk_of_mono_projectiveMap (f : X ⟶ Spec (.of R)) [IsProper f]
     (LineBundleClass.mk L).IsAmple := by
   have := L.isProper_projectiveMap_appTop s hcover f
   exact L.isAmple_mk_of_locallyQuasiFinite_projectiveMap s hcover f
+
+/-- **A power of an ample line bundle defines a projective immersion.** If `L` is ample on a scheme
+`X` locally of finite type over `Spec R` via `f`, then for some `n > 0` finitely many global
+sections of `L^{⊗n}` without common zero define, with the coefficient map `R →+* Γ(X, ⊤)` induced
+by `f`, an immersion into projective space over `R`. The power is given as a line bundle `M` whose
+class is the `n`-th power of the class of `L`. -/
+theorem exists_isImmersion_projectiveMap_of_isAmple (hL : (LineBundleClass.mk L).IsAmple)
+    (f : X ⟶ Spec (.of R)) [LocallyOfFiniteType f] :
+    ∃ (n : ℕ) (_ : 0 < n) (M : InvertibleSheaf X)
+      (_ : LineBundleClass.mk M = LineBundleClass.mk L ^ n) (J : Type u) (_ : Finite J)
+      (t : J → Γ(M.obj, ⊤)) (ht : ⨆ j, M.obj.nonvanishingLocus (t j) = ⊤),
+      IsImmersion (M.projectiveMap t ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom ht) := by
+  -- Sections of `L^{⊗d}` with affine nonvanishing loci that cover `X`.
+  obtain ⟨d, hd, S, haff, hS, hsec⟩ := L.exists_finset_nonvanishingLocus_eq_of_dvd hL
+  choose t ht using fun U : S ↦ hsec d dvd_rfl hd U.val U.property
+  have haff' (U : S) : IsAffineOpen ((L.objTensorPow d).obj.nonvanishingLocus (t U)) :=
+    (congrArg IsAffineOpen (ht U)).mpr (haff U.val U.property)
+  have hcov : ⨆ U : S, (L.objTensorPow d).obj.nonvanishingLocus (t U) = ⊤ :=
+    (iSup_congr ht).trans ((sSup_eq_iSup' (S : Set X.Opens)).symm.trans hS)
+  have : LocallyOfFiniteType (X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
+      ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom)) := by
+    rw [(Scheme.toSpecΓ_SpecMap_eq_iff (g := f)).2 (CommRingCat.ofHom_hom _)]
+    infer_instance
+  -- Sections of a further power define an immersion.
+  obtain ⟨n, hn, K, _, t', hu, himm⟩ := (L.objTensorPow d).exists_isImmersion_of_isAffineOpen t
+    ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom haff' hcov
+  exact ⟨d * n, Nat.mul_pos hd hn, (L.objTensorPow d).objTensorPow n,
+    by rw [LineBundleClass.mk_objTensorPow, LineBundleClass.mk_objTensorPow, pow_mul],
+    _, inferInstance, _, hu, himm⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

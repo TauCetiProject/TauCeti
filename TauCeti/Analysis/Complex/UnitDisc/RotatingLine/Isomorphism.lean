@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 import TauCeti.Analysis.Complex.UnitDisc.RiemannHilbert
 import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Holder
+import TauCeti.Analysis.Holder.OpenSet.FDeriv
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

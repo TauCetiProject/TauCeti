@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Finiteness.Projective
-import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -174,22 +174,13 @@ lies in the image of balanced tensor evaluation. The projective intermediate mod
 need not be finitely generated. -/
 theorem comp_mem_range_balancedDualTensorHom (f : M →ₗ[A] P) (g : P →ₗ[A] N) :
     g.comp f ∈ range (balancedDualTensorHom k A M N) := by
-  classical
-  obtain ⟨s, hs⟩ := (Module.projective_def (R := A) (P := P)).mp inferInstance
-  obtain ⟨φ, hφ⟩ := (finsuppLinearMap_bijective_of_moduleFinite A M A P k).surjective
-    (s.comp f)
-  refine ⟨φ.sum (fun p ψ ↦ BalancedTensorProduct.tmul k A ψ (g p)), ?_⟩
+  obtain ⟨n, b, a, hab⟩ := f.exists_comp_comp_eq_self_of_projective
+  refine ⟨∑ j, BalancedTensorProduct.tmul k A (LinearMap.proj j ∘ₗ b ∘ₗ f)
+    (g (a (Pi.single j 1))), ?_⟩
   ext x
-  -- Mathlib's map to finitely supported functions evaluates each coordinate functional.
-  have hφx : Finsupp.mapRange (fun ψ : M →ₗ[A] A ↦ ψ x) (by simp) φ = s (f x) :=
-    LinearMap.congr_fun hφ x
-  have hsum : φ.sum (fun p ψ ↦ ψ x • p) = f x := by
-    have hx := hs (f x)
-    rw [← hφx, Finsupp.linearCombination_apply] at hx
-    simp only [_root_.id_eq] at hx
-    rw [Finsupp.sum_mapRange_index (h := fun (p : P) (a : A) ↦ a • p)
-      (fun p ↦ zero_smul A p)] at hx
-    exact hx
-  simpa [Finsupp.sum, map_sum, map_smul] using congrArg g hsum
+  simp only [map_sum, LinearMap.sum_apply, balancedDualTensorHom_tmul, LinearMap.comp_apply,
+    LinearMap.proj_apply]
+  simpa only [← map_smul, ← map_sum, ← pi_eq_sum_univ', LinearMap.comp_apply] using
+    congrArg g (LinearMap.congr_fun hab x)
 
 end LinearMap

@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.HittingTime
-public import Mathlib.Probability.Process.LocalProperty
-public import Mathlib.Topology.Order.Cadlag
-import Mathlib.MeasureTheory.Measure.WithDensityFinite
+public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Data.Set.Countable
 import TauCeti.Probability.Process.AttainedMinimum
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.HittingTime.Sampled
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Countable-range level localizers on raw filtrations
@@ -45,6 +43,11 @@ sampling can therefore be applied without completing the filtration.
   constructs a stopping time with countable range between the hits of any two levels `a < C`.
 * `MeasureTheory.StronglyAdapted.exists_isLocalizingSequence_countable_range_level`
   constructs a native localizing sequence with countable ranges and centered stopped-path bounds.
+* `MeasureTheory.StronglyAdapted.exists_isLocalizingSequence_countable_range_norm_stopIndicator_le`
+  constructs a localizing sequence with countable ranges along which the native stopped stages are
+  bounded.
+* `MeasureTheory.StronglyAdapted.exists_isLocalizingSequence_countable_range_norm_stopIndicator_le₂`
+  does the same for two processes at once.
 
 ## References
 
@@ -172,7 +175,71 @@ theorem exists_isLocalizingSequence_countable_range_level (hX : StronglyAdapted 
   filter_upwards [hcY, hcov, hb] with ω hω hcovω hbound n
   refine ⟨hbound n, stoppedProcess_mem (s := {x | ‖x - X ⊥ ω‖ ≤ (n : ℝ) + 1}) fun t ht ↦ ?_⟩
   exact hω.isLeftContinuous.le_of_le_hittingAfter_Ici_of_covBy
-    (fun s t hst ↦ by simp only [Y, hcovω s t hst]) bot_le
+    (fun s t hst ↦ by simp only [Y, hcovω s t hst, le_refl]) bot_le
     (by simp only [Y, sub_self, norm_zero]; positivity) (ht.trans (hbound n).2)
+
+/-- Every strongly adapted process whose paths are almost surely continuous, with the same value
+at a time as at any time it covers, has a localizing sequence of countable-range stopping times
+whose native stopped stages are bounded: outside one common null set, for all `n` and `t`, the stage
+`stopIndicator (ρ n) X` is within `n + 1` of its initial value and has norm at most `2 * n + 1`.
+No integrability of the initial value is needed, since the stages vanish where it is large. On a
+densely ordered index, the condition `hcov` on covering pairs is void. -/
+theorem exists_isLocalizingSequence_countable_range_norm_stopIndicator_le
+    (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, Continuous (X · ω))
+    (hcov : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → X t ω = X s ω) :
+    ∃ ρ : ℕ → Ω → WithTop ι, IsLocalizingSequence ℱ ρ P ∧ (∀ n, (range (ρ n)).Countable) ∧
+      ∀ᵐ ω ∂P, ∀ (n : ℕ) (t : ι),
+        ‖stopIndicator (ρ n) X t ω - stopIndicator (ρ n) X ⊥ ω‖ ≤ (n : ℝ) + 1 ∧
+          ‖stopIndicator (ρ n) X t ω‖ ≤ 2 * (n : ℝ) + 1 := by
+  classical
+  obtain ⟨η, hη, hcount, -, hbound⟩ := hX.exists_isLocalizingSequence_countable_range_level hc hcov
+  let A (n : ℕ) := {ω | ‖X ⊥ ω‖ ≤ (n : ℝ)}
+  have hA (n : ℕ) : MeasurableSet[ℱ ⊥] (A n) :=
+    measurableSet_le (hX ⊥).norm.measurable measurable_const
+  have hAmono : Monotone A := fun n k hnk ω (hω : _ ≤ _) ↦ hω.trans (Nat.cast_le.2 hnk)
+  -- The initial cutoff is essential: stopping alone does not bound the initial value.
+  refine ⟨fun n ↦ (A n).piecewise (η n) fun _ ↦ ⊥, hη.piecewise_bot hA hAmono (ae_of_all _ fun ω ↦
+    tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop ‖X ⊥ ω‖)), fun n ↦ ?_, ?_⟩
+  · rw [range_piecewise]
+    exact ((hcount n).mono (image_subset_range _ _)).union
+      ((countable_singleton ⊥).mono (by simp))
+  filter_upwards [hbound] with ω hb n t
+  by_cases hω : ω ∈ A n
+  · have hη' : (A n).piecewise (η n) (fun _ ↦ ⊥) ω = η n ω := piecewise_eq_of_mem _ _ _ hω
+    simp only [stopIndicator_apply_congr hη' fun _ _ ↦ rfl, stopIndicator_eq_indicator,
+      stoppedProcess_bot, indicator_apply]
+    split_ifs
+    · have h1 := (hb n).2 t
+      have h2 := norm_add_le (MeasureTheory.stoppedProcess X (η n) t ω - X ⊥ ω) (X ⊥ ω)
+      rw [sub_add_cancel] at h2
+      have h3 : ‖X ⊥ ω‖ ≤ n := hω
+      exact ⟨h1, by linarith⟩
+    · simp only [sub_self, norm_zero]
+      constructor <;> positivity
+  · have hη' : (A n).piecewise (η n) (fun _ ↦ ⊥) ω = ⊥ := piecewise_eq_of_notMem _ _ _ hω
+    simp only [stopIndicator_apply_of_eq_bot hη', sub_self, norm_zero]
+    constructor <;> positivity
+
+/-- Two strongly adapted processes whose paths are almost surely continuous, with the same value at
+a time as at any time it covers, have a common localizing sequence of countable-range stopping times
+along which the native stopped stages of both are bounded: outside one common null set, for all `n`
+and `t`, the stages `stopIndicator (ρ n) X` and `stopIndicator (ρ n) Y` have norm at most
+`2 * n + 1`. On a densely ordered index, the conditions on covering pairs are void. -/
+theorem exists_isLocalizingSequence_countable_range_norm_stopIndicator_le₂ {F : Type*}
+    [NormedAddCommGroup F] {Y : ι → Ω → F} (hX : StronglyAdapted ℱ X) (hY : StronglyAdapted ℱ Y)
+    (hcX : ∀ᵐ ω ∂P, Continuous (X · ω)) (hcY : ∀ᵐ ω ∂P, Continuous (Y · ω))
+    (hcovX : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → X t ω = X s ω)
+    (hcovY : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → Y t ω = Y s ω) :
+    ∃ ρ : ℕ → Ω → WithTop ι, IsLocalizingSequence ℱ ρ P ∧ (∀ n, (range (ρ n)).Countable) ∧
+      ∀ᵐ ω ∂P, ∀ (n : ℕ) (t : ι), ‖stopIndicator (ρ n) X t ω‖ ≤ 2 * (n : ℝ) + 1 ∧
+        ‖stopIndicator (ρ n) Y t ω‖ ≤ 2 * (n : ℝ) + 1 := by
+  have hXY : StronglyAdapted ℱ fun t ω ↦ (X t ω, Y t ω) := fun t ↦ (hX t).prodMk (hY t)
+  obtain ⟨ρ, hρ, hcount, hb⟩ :=
+    hXY.exists_isLocalizingSequence_countable_range_norm_stopIndicator_le (P := P)
+      (by filter_upwards [hcX, hcY] with ω h1 h2 using h1.prodMk h2)
+      (by filter_upwards [hcovX, hcovY] with ω h1 h2 s t hst using
+        Prod.ext (h1 s t hst) (h2 s t hst))
+  refine ⟨ρ, hρ, hcount, hb.mono fun ω h n t ↦ ?_⟩
+  simpa only [stopIndicator_comp₂ (ρ n) X Y Prod.mk rfl, norm_prod_le_iff] using (h n t).2
 
 end MeasureTheory.StronglyAdapted

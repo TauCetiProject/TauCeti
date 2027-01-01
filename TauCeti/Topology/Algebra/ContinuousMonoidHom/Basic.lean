@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
-public import TauCeti.GroupTheory.OrderOfElement.Basic
 import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -303,6 +303,16 @@ theorem coe_subgroupSubtype (S : Subgroup G) : (subgroupSubtype S : S →* G) = 
 theorem subgroupSubtype_apply (S : Subgroup G) (s : S) : subgroupSubtype S s = (s : G) :=
   (rfl)
 
+/-- The inclusion of a subgroup assembled from `S.subtype` and its continuity is
+`subgroupSubtype S`. Not a simp lemma, since restriction functors are stated for the left side; it
+is the rewrite to use for its values. -/
+@[to_additive _root_.TauCeti.ContinuousAddMonoidHom.mk_subtype_eq_addSubgroupSubtype
+  /-- The inclusion of an additive subgroup assembled from `S.subtype` and its continuity is
+  `addSubgroupSubtype S`. -/]
+theorem mk_subtype_eq_subgroupSubtype (S : Subgroup G) :
+    (⟨S.subtype, continuous_subtypeVal⟩ : S →ₜ* G) = subgroupSubtype S :=
+  (rfl)
+
 /-- The identity coefficient map is compatible with the continuous inclusion of a subgroup. -/
 theorem id_subgroupSubtype_smul (M : Type*) [AddZero M] [SMul G M]
     (S : Subgroup G) (s : S) (m : M) :
@@ -409,6 +419,15 @@ theorem _root_.Subgroup.inverseConjugationHom_mul [SeparatelyContinuousMul G] (N
         (_root_.Subgroup.inverseConjugationHom N g) := by
   ext n
   simp [_root_.Subgroup.inverseConjugationHom_apply, mul_assoc]
+
+/-- Inverse conjugation `g⁻¹ * n * g` on a normal subgroup of a topological group is jointly
+continuous in `g` and `n`. -/
+theorem _root_.Subgroup.continuous_uncurry_inverseConjugationHom [IsTopologicalGroup G]
+    (N : Subgroup G) [N.Normal] :
+    Continuous fun p : G × N => _root_.Subgroup.inverseConjugationHom N p.1 p.2 := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, _root_.Subgroup.inverseConjugationHom_apply]
+  fun_prop
 
 /-- The conjugation compatible-pair identity on coefficients. -/
 theorem _root_.Subgroup.inverseConjugationHom_smul [SeparatelyContinuousMul G]

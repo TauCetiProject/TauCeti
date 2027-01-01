@@ -7,7 +7,7 @@ module
 public import TauCeti.Analysis.Complex.Herglotz.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Uniqueness
-import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Measure.Prokhorov
 
 /-!
 # Weak convergence of finite circle measures from their Herglotz transforms
@@ -76,21 +76,12 @@ theorem tendsto_finiteMeasure_of_re_herglotzTransform_tendsto {ι : Type*} {l : 
     refine NNReal.tendsto_coe.mp ?_
     simp only [hmass]
     exact h 0 (by simp)
-  let C := μ.mass + 1
-  have hC : μ.mass < C := lt_add_of_pos_right _ zero_lt_one
-  have hcompact := isCompact_setOfPred_finiteMeasure_le_of_compactSpace Circle C
-  refine hcompact.tendsto_nhds_of_unique_mapClusterPt ?_ (fun ν _ hν ↦ ?_)
-  · exact (hm.eventually_lt_const hC).mono fun _ hi ↦ hi.le
-  · refine FiniteMeasure.toMeasure_injective
-      (Measure.ext_of_re_herglotzTransform_eq fun z hz ↦ ?_)
-    have hcont := (continuous_re.comp (continuous_herglotzTransform_finiteMeasure
-      (Set.disjoint_left.1 sphere_disjoint_ball.symm hz))).continuousAt (x := ν)
-    -- The cluster point supplies the `NeBot` instance needed by `tendsto_nhds_unique`.
-    have := hν.clusterPt.neBot
-    have hl : Tendsto (fun m : FiniteMeasure Circle ↦ ((m : Measure Circle).herglotzTransform z).re)
-        (map μs l) (𝓝 (((μ : Measure Circle).herglotzTransform z).re)) :=
-      tendsto_map' (h z hz)
-    exact tendsto_nhds_unique (hcont.tendsto.mono_left inf_le_left)
-      (hl.mono_left inf_le_right)
+  refine FiniteMeasure.tendsto_of_forall_tendsto_of_separating
+    (F := fun (z : ball (0 : ℂ) 1) ν ↦ ((ν : Measure Circle).herglotzTransform z).re)
+    (fun z ↦ continuous_re.comp (continuous_herglotzTransform_finiteMeasure
+      (Set.disjoint_left.1 sphere_disjoint_ball.symm z.property)))
+    (fun ν hν ↦ FiniteMeasure.toMeasure_injective
+      (Measure.ext_of_re_herglotzTransform_eq fun z hz ↦ hν ⟨z, hz⟩))
+    hm.isBoundedUnder_le fun z ↦ h z z.property
 
 end TauCeti

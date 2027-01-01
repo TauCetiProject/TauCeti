@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Jacobson.Radical
@@ -44,6 +45,8 @@ they induce on the ring.
 
 * `AddValuation.comap_apply`: the values of the pullback of an additive valuation along a ring
   homomorphism.
+* `AddValuation.mem_of_le_of_mem`: membership in a subring containing the valuation ring
+  of a division ring is upward closed in the valuation.
 * `AddValuation.map_prod`, `AddValuation.map_multiset_prod`: finite and multiset products
   become sums of valuations.
 * `AddValuation.map_prod_castLE`: the valuation of the product of the first `k` entries of a
@@ -53,7 +56,12 @@ they induce on the ring.
   of finite valuations adding up to `k`.
 * `AddValuation.map_neg_one_pow`, `AddValuation.map_units_intCast`: `v ((-1) ^ k) = 0`, and
   `v (±1) = 0` for the units `±1` of `ℤ`.
-* `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`.
+* `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`; so `AddValuation.le_map_of_mem_zmultiples`:
+  `v x ≤ v y` for an integral multiple `y` of `x`.
+* `AddValuation.nsmul_add_nsmul_le_map_of_mem_zmultiples`: lower bounds `a ≤ v x` and `b ≤ v y` give
+  the bound `m • a + n • b` for the integral multiples of `x ^ m * y ^ n`.
+* `AddValuation.three_le_encard_range`: an additive valuation with a finite nonzero value takes at
+  least three values.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
   valuation.
@@ -70,7 +78,9 @@ they induce on the ring.
   additive valuation with values in `WithTop Γ`.
 * `AddValuation.toValuation_le_toValuation_iff`: the multiplicative form of an additive valuation
   reverses the order of its values; so `AddValuation.mem_integer_toValuation_iff`: its ring of
-  integers consists of the elements of nonnegative additive valuation.
+  integers consists of the elements of nonnegative additive valuation. Any other ring of integers
+  consists of elements of nonnegative valuation too
+  (`Valuation.Integers.zero_le_map_algebraMap`).
 * `AddValuation.smul_mem_of_nonneg`, `AddValuation.inv_pow_smul_mem_of_le`: a submodule over that
   ring of integers is stable under scalars of nonnegative valuation, and so, for `ϖ ≠ 0` of
   nonnegative valuation, `(ϖ ^ k)⁻¹ • z` in it gives `(ϖ ^ n)⁻¹ • z` in it for `n ≤ k`.
@@ -204,6 +214,34 @@ theorem le_map_nsmul {R : Type*} [Ring R] (v : AddValuation R Γ₀) (n : ℕ) (
   | zero => simp
   | succ n ih => rw [succ_nsmul]; exact v.map_le_add ih le_rfl
 
+/-- An integral multiple of `x` has at least the valuation of `x`. -/
+theorem le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R}
+    (hy : y ∈ AddSubgroup.zmultiples x) : v x ≤ v y := by
+  obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hy
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [natCast_zsmul]
+    exact v.le_map_nsmul m x
+  · rw [neg_zsmul, natCast_zsmul, v.map_neg]
+    exact v.le_map_nsmul m x
+
+/-- An integral multiple of `x ^ m * y ^ n` has valuation at least `m • a + n • b` if `x` and `y`
+have valuation at least `a` and `b`. -/
+theorem nsmul_add_nsmul_le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀)
+    {x y z : R} {m n : ℕ} {a b : Γ₀} (hx : a ≤ v x) (hy : b ≤ v y)
+    (hz : z ∈ AddSubgroup.zmultiples (x ^ m * y ^ n)) : m • a + n • b ≤ v z := by
+  refine le_trans ?_ (v.le_map_of_mem_zmultiples hz)
+  rw [v.map_mul, v.map_pow, v.map_pow]
+  gcongr
+
+/-- An additive valuation with a value `v x` different from `0` and `⊤` takes at least three values,
+namely `v 0 = ⊤`, `v 1 = 0` and `v x`. -/
+theorem three_le_encard_range {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x : R}
+    (hx : v x ≠ 0) (hx' : v x ≠ ⊤) : 3 ≤ (Set.range v).encard := by
+  have h0 : (⊤ : Γ₀) ≠ 0 := fun h ↦ hx' (by rw [← add_zero (v x), ← h, add_top])
+  rw [← Set.encard_eq_three.mpr ⟨⊤, 0, v x, h0, hx'.symm, hx.symm, rfl⟩]
+  exact Set.encard_le_encard (Set.insert_subset ⟨0, v.map_zero⟩
+    (Set.pair_subset ⟨1, v.map_one⟩ ⟨x, rfl⟩))
+
 /-- For an additive valuation which is nonnegative on the whole ring, units have valuation `0`. -/
 theorem map_eq_zero_of_isUnit {R : Type*} [Ring R] {v : AddValuation R Γ₀}
     (hv : ∀ x, 0 ≤ v x) {u : R} (hu : IsUnit u) : v u = 0 := by
@@ -290,6 +328,13 @@ theorem mem_integer_toValuation_iff {R Γ : Type*} [Ring R] [LinearOrderedAddCom
     x ∈ (toValuation v).integer ↔ 0 ≤ v x := by
   rw [Valuation.mem_integer_iff, ← (toValuation v).map_one, toValuation_le_toValuation_iff,
     v.map_one]
+
+/-- If `O` is a ring of integers for an additive valuation `v`, its elements have nonnegative
+valuation. -/
+theorem _root_.Valuation.Integers.zero_le_map_algebraMap {R Γ O : Type*} [CommRing R]
+    [LinearOrderedAddCommGroupWithTop Γ] {v : AddValuation R Γ} [CommRing O] [Algebra O R]
+    (hO : (toValuation v).Integers O) (x : O) : 0 ≤ v (algebraMap O R x) :=
+  (mem_integer_toValuation_iff v).mp ((Valuation.mem_integer_iff _ _).mpr (hO.map_le_one x))
 
 /-- A submodule over the ring of integers of `AddValuation.toValuation v` is stable under
 multiplication by every element of nonnegative valuation. -/
@@ -539,6 +584,17 @@ theorem inv_pow_smul_mem_of_le {Γ E : Type*} [LinearOrderedAddCommGroupWithTop 
     rw [smul_smul, pow_add, mul_inv_rev, mul_inv_cancel_left₀ (pow_ne_zero _ hϖ0)]
   rw [this]
   exact smul_mem_of_nonneg (by rw [v.map_pow]; exact nsmul_nonneg hϖ _) hz
+
+/-- In a subring containing all elements of nonnegative valuation, membership
+is preserved on passing to an element of greater or equal valuation. -/
+theorem mem_of_le_of_mem {Γ : Type*} [LinearOrderedAddCommMonoidWithTop Γ]
+    (v : AddValuation K Γ) {S : Subring K} (hs : ∀ z : K, 0 ≤ v z → z ∈ S)
+    {x y : K} (h : v x ≤ v y) (hx : x ∈ S) : y ∈ S := by
+  by_cases hz : x = 0
+  · exact hs y (le_trans (by simp [hz]) h)
+  have hd := add_le_add_left h (v x⁻¹)
+  rw [← v.map_mul, mul_inv_cancel₀ hz, v.map_one, ← v.map_mul] at hd
+  simpa only [mul_assoc, inv_mul_cancel₀ hz, mul_one] using S.mul_mem (hs _ hd) hx
 
 end DivisionRing
 

@@ -70,26 +70,6 @@ variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddComm
   [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] {d m : ℝ}
   (κ : CoordinateSpace n ≃ₘ⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ CoordinateSpace n)
 
-/-- The pullbacks `κ^* (∂_r^j a(·, ·, r))` of the parameter derivatives of `a` have seminorms
-bounded uniformly in `r ∈ R`: the derivatives form a bounded set of symbols, and the continuous
-linear map `TauCeti.Symbol.pullbackCLM` maps bounded sets to bounded sets. -/
-private theorem exists_seminorm_pullback_iteratedDerivSymbol_le
-    (a : WeakParameterSymbol n R V W d m) (j : ℕ)
-    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
-    ∃ C, ∀ r (hr : r ∈ R),
-      Symbol.seminorm K α β (Symbol.pullback κ (a.iteratedDerivSymbol j hr)) ≤ C := by
-  have hs : Bornology.IsVonNBounded ℂ (range fun r : R ↦ a.iteratedDerivSymbol j r.property) :=
-    Symbol.withSeminorms.isVonNBounded_iff_seminorm_bounded.2 fun ⟨K', α', β'⟩ ↦ by
-      obtain ⟨C, hC⟩ := a.bddAbove_seminorm_iteratedDerivSymbol j K' α' β'
-      refine ⟨max C 0 + 1, by positivity, ?_⟩
-      rintro _ ⟨r, rfl⟩
-      rw [Symbol.seminormFamily_apply]
-      exact (hC ⟨r, rfl⟩).trans_lt ((le_max_left C 0).trans_lt (lt_add_one _))
-  obtain ⟨C, -, hC⟩ :=
-    Symbol.withSeminorms.isVonNBounded_iff_seminorm_bounded.1 (hs.image (Symbol.pullbackCLM κ))
-      (K, α, β)
-  exact ⟨C, fun r hr ↦ by simpa using (hC _ ⟨_, ⟨⟨r, hr⟩, rfl⟩, rfl⟩).le⟩
-
 /-- **The pullback of a weakly parameter-dependent symbol along a diffeomorphism** `κ` of `ℝⁿ`: the
 symbol `(x, ξ, r) ↦ a(κ x, (Dκ(x)ᵀ)⁻¹ ξ, r)`, of the same frequency order and anisotropy. At each
 value of the parameter it is the pullback `TauCeti.Symbol.pullback` of ordinary symbols
@@ -100,8 +80,9 @@ def pullback : WeakParameterSymbol n R V W d m →ₗ[ℂ] WeakParameterSymbol n
     (fun p ↦ a.coefficient (κ p.1, ContinuousLinearMap.adjoint (fderiv ℝ κ.symm (κ p.1)) p.2))
     (fun _ ↦ a.contDiffOn_coefficient _) (fun _ ↦ a.coefficient_of_notMem _)
     (fun j _ hr ↦ Symbol.pullback κ (a.iteratedDerivSymbol j hr))
-    (fun _ _ _ _ ↦ by simp) fun j K α β ↦
-      exists_seminorm_pullback_iteratedDerivSymbol_le κ a j K α β
+    (fun _ _ _ _ ↦ by simp) fun j K α β ↦ by
+      simpa using
+        a.exists_forall_seminorm_apply_iteratedDerivSymbol_le j (Symbol.pullbackCLM κ) K α β
   map_add' _ _ := WeakParameterSymbol.ext (funext fun _ ↦ by simp)
   map_smul' _ _ := WeakParameterSymbol.ext (funext fun _ ↦ by simp)
 

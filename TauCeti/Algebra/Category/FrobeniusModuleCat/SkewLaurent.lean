@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 import TauCeti.Algebra.Group.Action.Pow
-import Mathlib.Algebra.GroupWithZero.Action.Prod
+import Mathlib.Algebra.Group.Int.TypeTags
 import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
@@ -85,14 +85,11 @@ private theorem toEquivariant_smul_distrib (M : Diff) :
     SMulDistribClass (Multiplicative ℤ) R M.carrier := by
   let := operatorAction M
   refine ⟨fun j a x ↦ ?_⟩
-  have h (p : R × M.carrier) :
-      (ofAdd (1 : ℤ) • p).1 • (ofAdd (1 : ℤ) • p).2 =
-        ofAdd (1 : ℤ) • (p.1 • p.2) := by
-    -- The generator acts diagonally on the pair of a coefficient and a vector.
-    simp only [Prod.smul_fst, Prod.smul_snd, operatorAction_generator, LinearMap.map_smulₛₗ,
-      RingHom.coe_coe, MulSemiringAction.toRingEquiv_apply_apply]
-  have hj := apply_smul_of_apply_ofAdd_one_smul (f := fun p : R × M.carrier ↦ p.1 • p.2) h j (a, x)
-  simpa only [Prod.smul_fst, Prod.smul_snd] using hj.symm
+  have h := zpow_smul_smul (a := ofAdd (1 : ℤ)) (b := ofAdd (1 : ℤ))
+    (fun (r : R) (y : M.carrier) ↦ by
+      simp only [operatorAction_generator, LinearMap.map_smulₛₗ, RingHom.coe_coe,
+        MulSemiringAction.toRingEquiv_apply_apply]) j.toAdd a x
+  simpa only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] using h
 
 private def equivariantObj (M : Diff) : EquivariantModuleCat.{u} R (Multiplicative ℤ) :=
   letI := operatorAction M

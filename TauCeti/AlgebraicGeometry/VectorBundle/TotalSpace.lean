@@ -64,6 +64,9 @@ Hartshorne's exercise describes only sections over open subsets of `X`.
   projection of `Y ×_X 𝕍(E)` under `totalSpaceSchemeBaseChangeIso`
   (`totalSpaceSchemeBaseChangeIso_hom_app_left_fst`,
   `totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst`);
+* `TauCeti.AlgebraicGeometry.isPullback_totalSpacePullbackFst_left` and
+  `TauCeti.AlgebraicGeometry.isPullback_map_left_comp_totalSpacePullbackFst_left`: this projection
+  exhibits `𝕍(f^* E)`, and the total space of any `K ≅ f^* E`, as the base change of `𝕍(E)`;
 * `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_map_comp_totalSpacePullbackFst`: the projection
   acts on sections by the composition isomorphism `(q ≫ f)^* E ≅ q^* f^* E`.
 
@@ -337,6 +340,32 @@ lemma totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst :
   -- `MorphismProperty Scheme` after unfolding, so the goal is not type-correct at implicit
   -- transparency.
   exact AffineSchemeOver.inv_left_hom_left_assoc ((totalSpaceSchemeBaseChangeIso f).app E) _
+
+/-- **The total space of `f^* E` is the base change of the total space of `E` along `f`.** -/
+theorem isPullback_totalSpacePullbackFst_left :
+    IsPullback (totalSpacePullbackFst f E).left
+      (totalSpaceProj ((FiniteLocallyFreeSheaf.pullback f).obj E)) (totalSpaceProj E) f :=
+  -- The structure morphism of `(Over.map f).obj _` is the composite with `f` (`Over.map_obj_hom`).
+  .of_iso_pullback ⟨Over.w (totalSpacePullbackFst f E)⟩
+    ((MorphismProperty.Over.forget _ _ Y ⋙ Over.forget Y).mapIso
+      ((totalSpaceSchemeBaseChangeIso f).app E))
+    (totalSpaceSchemeBaseChangeIso_hom_app_left_fst f E)
+    (MorphismProperty.Over.w ((totalSpaceSchemeBaseChangeIso f).hom.app E))
+
+variable {E} in
+/-- A finite locally free sheaf `K` isomorphic to `f^* E` has the base change of `𝕍(E)` along `f` as
+its total space. -/
+theorem isPullback_map_left_comp_totalSpacePullbackFst_left {K : FiniteLocallyFreeSheaf Y}
+    (e : K ≅ (FiniteLocallyFreeSheaf.pullback f).obj E) :
+    IsPullback (((totalSpaceScheme Y).map e.hom).left ≫ (totalSpacePullbackFst f E).left)
+      (totalSpaceProj K) (totalSpaceProj E) f := by
+  have : IsIso ((totalSpaceScheme Y).map e.hom).left := AffineSchemeOver.isIso_left _
+  have h : IsPullback ((totalSpaceScheme Y).map e.hom).left (totalSpaceProj K)
+      (totalSpaceProj ((FiniteLocallyFreeSheaf.pullback f).obj E)) (𝟙 Y) :=
+    .of_horiz_isIso ⟨by
+      rw [Category.comp_id]
+      exact MorphismProperty.Over.w ((totalSpaceScheme Y).map e.hom)⟩
+  simpa only [Category.id_comp] using h.paste_horiz (isPullback_totalSpacePullbackFst_left f E)
 
 /-- The linear functional on `(q ≫ f)^* E^∨` of the projection to `𝕍(E)` of a point `t` of
 `𝕍(f^* E)` over `q : T ⟶ Y` is the base-change map `(q ≫ f)^* E^∨ ≅ q^* f^* E^∨ ⟶ q^* (f^* E)^∨`

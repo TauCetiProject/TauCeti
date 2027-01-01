@@ -15,7 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 Let `G` be an affine group of finite type over an algebraically closed field `k`, and let `B` be
 a Borel subgroup of `G` that is its own normalizer on rational points: a rational point `g` with
 `g B g⁻¹ = B` lies in `B(k)`. Chevalley's normalizer theorem says that this holds whenever `G` is
-smooth and connected; for the upper-triangular subgroup of `GLₙ₊₁` it is
+smooth and connected
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`);
+for the upper-triangular subgroup of `GLₙ₊₁` it is
 `TauCeti.GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.
 
 Under this hypothesis, a parabolic subgroup `P` of `G` is conjugate under `G(k)` to exactly one

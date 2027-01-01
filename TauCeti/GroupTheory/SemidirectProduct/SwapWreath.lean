@@ -11,6 +11,8 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.Data.ZMod.Two
 public import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
+import TauCeti.Algebra.Group.Subgroup.Closure
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # The swap wreath product and its sum-kernel, anti-diagonal and graph models
@@ -20,6 +22,11 @@ generator acting on `G × G` by swapping the factors (`TauCeti.swapAction`) give
 `W(G) = (G × G) ⋊ C₂` (`TauCeti.SwapWreath`). It is isomorphic to Mathlib's regular wreath product
 `G ≀ᵣ C₂` (`TauCeti.SwapWreath.mulEquivRegularWreathProduct`); the semidirect-product form keeps the
 two base coordinates as a pair, which is how the subgroups below are described.
+
+The two factor inclusions `SwapWreath.first` and `SwapWreath.second` generate the kernel of the
+projection to `C₂`. Adjoining `SwapWreath.swap` to generators of the first factor alone generates
+the whole group. Its conjugation action exchanges the factors, so the elements of the base
+centralizing it form the diagonal.
 
 Inside `W(G)` live the finite marked groups of Wood's table of reduced Schur multipliers:
 
@@ -145,21 +152,113 @@ theorem sq_eq_one_iff_of_right_ne_one {G : Type*} [Group G] {x : SwapWreath G}
 /-- The homomorphism `W(G) → Gᵃᵇ`, `((a, b), t) ↦ [a][b]`. It is well defined because the swap
 does not change the product in the commutative group `Gᵃᵇ`. -/
 noncomputable def abelianizedSum : SwapWreath G →* Group.Abelianization G :=
-  SemidirectProduct.lift (MonoidHom.coprod Group.Abelianization.of Group.Abelianization.of)
-    (1 : Multiplicative (ZMod 2) →* Group.Abelianization G) fun t ↦ by
-      rcases t.eq_one_or_eq_ofAdd_one with rfl | rfl <;> ext x <;> simp [mul_comm]
+  SemidirectProduct.liftOfInvariant
+    (MonoidHom.coprod Group.Abelianization.of Group.Abelianization.of) fun t x ↦ by
+      rcases t.eq_one_or_eq_ofAdd_one with rfl | rfl <;> simp [mul_comm]
 
 variable {G} in
 /-- The value of `SwapWreath.abelianizedSum` on `((a, b), t)` is `[a][b]`. -/
 @[simp]
 theorem abelianizedSum_apply (x : SwapWreath G) :
     abelianizedSum G x = Group.Abelianization.of x.left.1 * Group.Abelianization.of x.left.2 := by
-  simp [abelianizedSum, SemidirectProduct.lift]
+  simp [abelianizedSum]
 
 /-- Every class of `Gᵃᵇ` is the image of an element `((a, 1), 1)` of `W(G)`. -/
 theorem abelianizedSum_surjective : Function.Surjective (abelianizedSum G) := by
   rintro ⟨a⟩
   exact ⟨inl (a, 1), by simp⟩
+
+/-! ### The two factors and the swapping involution -/
+
+/-- Inclusion of the first copy of `G` in the base. -/
+noncomputable def first : G →* SwapWreath G :=
+  inl.comp (MonoidHom.inl G G)
+
+/-- Inclusion of the second copy of `G` in the base. -/
+noncomputable def second : G →* SwapWreath G :=
+  inl.comp (MonoidHom.inr G G)
+
+/-- The involution which interchanges the two copies of `G`. -/
+noncomputable def swap : SwapWreath G := inr (.ofAdd 1)
+
+theorem swap_def : swap G = inr (.ofAdd 1) := (rfl)
+
+variable {G} in
+@[simp low]
+theorem first_apply (a : G) : first G a = inl (a, 1) := (rfl)
+
+variable {G} in
+@[simp low]
+theorem second_apply (a : G) : second G a = inl (1, a) := (rfl)
+
+theorem first_injective : Function.Injective (first G) := by
+  intro a b h
+  simpa using h
+
+theorem second_injective : Function.Injective (second G) := by
+  intro a b h
+  simpa using h
+
+/-- The two factor images together give exactly the kernel of the projection to `C₂`. -/
+theorem range_first_sup_range_second :
+    (first G).range ⊔ (second G).range = (rightHom : SwapWreath G →* _).ker := by
+  unfold first second
+  rw [← MonoidHom.noncommCoprod_range _ _ (fun a b ↦ (MonoidHom.commute_inl_inr a b).map inl),
+    MonoidHom.noncommCoprod_unique, range_inl_eq_ker_rightHom]
+
+@[simp]
+theorem left_swap : (swap G).left = 1 := by simp [swap_def]
+
+@[simp]
+theorem right_swap : (swap G).right = .ofAdd 1 := by simp [swap_def]
+
+@[simp]
+theorem swap_mul_swap : swap G * swap G = 1 := by
+  rw [swap_def, ← map_mul, ofAdd_one_mul_ofAdd_one, map_one]
+
+@[simp]
+theorem swap_sq : swap G ^ 2 = 1 := by rw [sq, swap_mul_swap]
+
+@[simp]
+theorem inv_swap : (swap G)⁻¹ = swap G :=
+  inv_eq_of_mul_eq_one_right (swap_mul_swap G)
+
+variable {G} in
+/-- Conjugation by the swapping involution exchanges the base coordinates. -/
+@[simp]
+theorem swap_mul_inl_mul_swap (p : G × G) :
+    swap G * inl p * swap G = inl p.swap := by
+  simpa using mul_inl_mul_inv (swap G) p
+
+variable {G} in
+/-- The swap and a generating set in just the first factor generate the whole wreath product. -/
+theorem closure_insert_swap_image_first {s : Set G} (hs : Subgroup.closure s = ⊤) :
+    Subgroup.closure (insert (swap G) (first G '' s)) = ⊤ := by
+  let H := Subgroup.closure (insert (swap G) (first G '' s))
+  have hσ : swap G ∈ H := Subgroup.subset_closure (Set.mem_insert _ _)
+  have h₁ : (first G).range ≤ H := by
+    rw [MonoidHom.range_le_iff_of_closure_eq_top hs]
+    exact fun x hx ↦ Subgroup.subset_closure (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hx))
+  have h₂ : (second G).range ≤ H := by
+    rintro _ ⟨x, rfl⟩
+    have hx : first G x ∈ H := h₁ ⟨x, rfl⟩
+    simpa using H.mul_mem (H.mul_mem hσ hx) hσ
+  refine top_unique ?_
+  rw [← ker_rightHom_sup_range_inr (φ := swapAction G), ← range_first_sup_range_second]
+  refine sup_le (sup_le h₁ h₂) ?_
+  rintro _ ⟨t, rfl⟩
+  obtain ⟨n, rfl⟩ := t.mem_zpowers_ofAdd_one
+  rw [map_zpow, ← swap_def]
+  exact H.zpow_mem hσ n
+
+variable {G} in
+/-- The centralizer of the swap consists of elements with diagonal base coordinate,
+on either side of the projection to `C₂`. -/
+@[simp]
+theorem mem_centralizer_swap_iff {x : SwapWreath G} :
+    x ∈ Subgroup.centralizer {swap G} ↔ x.left.1 = x.left.2 := by
+  rw [Subgroup.mem_centralizer_singleton_iff, swap_def, commute_inr_iff]
+  simp [Prod.ext_iff, Commute.all, eq_comm]
 
 end SwapWreath
 
@@ -320,8 +419,8 @@ theorem SwapWreath.graphEmbedding_right (x : G ⋊[φ] Multiplicative (ZMod 2)) 
 
 /-- The graph embedding is injective. -/
 theorem SwapWreath.graphEmbedding_injective : Function.Injective (graphEmbedding φ) :=
-  fun _ _ hxy ↦ SemidirectProduct.ext (congrArg (fun z ↦ z.left.1) hxy)
-    (congrArg (fun z ↦ z.right) hxy)
+  -- By definition, `graphEmbedding φ` is a map of semidirect products.
+  SemidirectProduct.map_injective _ (fun _ _ h ↦ congrArg Prod.fst h) Function.injective_id
 
 /-- The graph model of `G` has order `2 |G|`. -/
 theorem SwapWreath.card_range_graphEmbedding :

@@ -221,8 +221,6 @@ theorem analyticSet_iff_exists_pc {B : Set (RelationalConfiguration L ℕ)}
   refine ⟨fun h => ?_, fun ⟨ψ, hψ⟩ => ?_⟩
   · obtain ⟨T, hT⟩ := exists_tree_of_analyticSet h
     exact ⟨pcSentence T, eq_setOf_pcMem_pcSentence hB hT⟩
-  · have : ∀ n, Countable ((L.sum pcWitnessLanguage).Relations n) := fun n =>
-      inferInstanceAs (Countable (L.Relations n ⊕ pcWitnessLanguage.Relations n))
-    exact hψ ▸ LHom.analyticSet_setOf_pcMem LHom.sumInl ψ
+  · exact hψ ▸ LHom.analyticSet_setOf_pcMem LHom.sumInl ψ
 
 end TauCeti.RelationalConfiguration

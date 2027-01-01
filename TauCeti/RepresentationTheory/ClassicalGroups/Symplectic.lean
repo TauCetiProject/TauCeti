@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.RepresentationTheory.InvariantForm
-import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.SymplecticGroup
 
@@ -20,9 +20,12 @@ import TauCeti.LinearAlgebra.SymplecticGroup
 
 This file restricts the standard representation of the general linear group to the symplectic
 group. It defines the standard alternating form from `Matrix.J`, proves that the standard action
-preserves it, and packages the resulting equivariant self-duality. It also shows that the
-symplectic group acts transitively on the isotropic subspaces of each dimension, and that over a
-field the standard form spans its invariant bilinear forms.
+preserves it, and packages the resulting equivariant self-duality. Over any commutative ring the
+standard form spans the invariant bilinear forms. Over a field the symplectic group also acts
+transitively on the isotropic subspaces of each dimension.
+
+Over a commutative ring, the standard character is the trace of the matrix indexed by
+`Fin n ⊕ Fin n`, and the dual character is the trace of its inverse.
 
 ## Main definitions
 
@@ -48,9 +51,9 @@ field the standard form spans its invariant bilinear forms.
   `LieAlgebra.Symplectic.sp`.
 * `TauCeti.exists_eq_smul_stdSymplecticBilinForm` and
   `TauCeti.invariantForms_stdSymplecticRep_eq_span_stdSymplecticBilinForm`:
-  over a field, every `Sp₂ₙ(k)`-invariant bilinear form is a multiple of the standard one. Its
-  invariance under the symplectic transvections already forces this
-  (`LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`).
+  over a commutative ring, every `Sp₂ₙ(k)`-invariant bilinear form is a multiple of the standard
+  one. For the criterion using just the symplectic transvections, see
+  `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_surjective`.
 
 ## References
 
@@ -309,19 +312,54 @@ noncomputable abbrev stdSymplecticDualFDRep :
     FDRep k (Matrix.symplecticGroup (Fin n) k) :=
   FDRep.of (stdSymplecticDualRep k n)
 
-end CommRing
-
-section Field
-
-variable [Field k]
-
 /-- The character of the standard symplectic representation is the matrix trace. -/
 @[simp]
 theorem char_stdSymplecticRep (g : Matrix.symplecticGroup (Fin n) k) :
     (stdSymplecticRep k n).character g =
       Matrix.trace (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
-  rw [Representation.character, stdSymplecticRep_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_mulVecLin_eq (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k)
+  rw [Representation.character, stdSymplecticRep_apply, Matrix.trace_mulVecLin_eq]
+
+/-- The dual standard symplectic character is the trace of the inverse matrix. -/
+@[simp]
+theorem char_stdSymplecticDualRep (g : Matrix.symplecticGroup (Fin n) k) :
+    (stdSymplecticDualRep k n).character g =
+      Matrix.trace ((g⁻¹ : Matrix.symplecticGroup (Fin n) k) :
+        Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
+  rw [stdSymplecticDualRep, Representation.char_dual, char_stdSymplecticRep]
+
+/-- **The invariant bilinear forms of the symplectic group.** Over a commutative ring, a bilinear
+form on `k^(2n)` invariant under the standard action of `Sp₂ₙ(k)` is a scalar multiple of the
+standard symplectic form `ω`. For invariance under just the transvections `z ↦ z + ω(v, z) v`,
+see `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_surjective`. -/
+theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n ⊕ Fin n) → k)}
+    (hB : Representation.IsInvariantForm (stdSymplecticRep k n) B) :
+    ∃ c : k, B = c • stdSymplecticBilinForm k n := by
+  have hsurj : Function.Surjective (stdSymplecticBilinForm k n) := by
+    intro f
+    obtain ⟨x, rfl⟩ := (stdSymplecticRepToDual k n).surjective f
+    exact ⟨x, LinearMap.ext fun y => (stdSymplecticRepToDual_apply k n x y).symm⟩
+  have hω := isAlt_stdSymplecticBilinForm k n
+  refine (hω.forall_isIsometry_transvection_iff_of_surjective hsurj).mp fun v => ?_
+  let τ := LinearMap.transvection (stdSymplecticBilinForm k n v) v
+  have hmem : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
+    (toMatrix'_mem_symplecticGroup_iff k n).mpr
+      (by simpa only [one_smul] using hω.isIsometry_transvection v 1)
+  simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using
+    hB.isIsometry ⟨_, hmem⟩
+
+/-- Over any commutative ring the standard symplectic form spans the `Sp₂ₙ(k)`-invariant bilinear
+forms on `k^(2n)`. For `n = 0` both submodules are zero. -/
+theorem invariantForms_stdSymplecticRep_eq_span_stdSymplecticBilinForm :
+    Representation.invariantForms (stdSymplecticRep k n) =
+      Submodule.span k {stdSymplecticBilinForm k n} :=
+  (isInvariantForm_stdSymplecticBilinForm k n).invariantForms_eq_span_of_forall_exists_eq_smul
+    fun _ => exists_eq_smul_stdSymplecticBilinForm k n
+
+end CommRing
+
+section Field
+
+variable [Field k]
 
 /-- The bundled standard symplectic character is the matrix trace. -/
 @[simp]
@@ -330,14 +368,6 @@ theorem char_stdSymplecticFDRep (g : Matrix.symplecticGroup (Fin n) k) :
       Matrix.trace (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
   simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using
     char_stdSymplecticRep k n g
-
-/-- The dual standard symplectic character is the inverse matrix trace. -/
-@[simp]
-theorem char_stdSymplecticDualRep (g : Matrix.symplecticGroup (Fin n) k) :
-    (stdSymplecticDualRep k n).character g =
-      Matrix.trace ((g⁻¹ : Matrix.symplecticGroup (Fin n) k) :
-        Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
-  rw [stdSymplecticDualRep, Representation.char_dual, char_stdSymplecticRep]
 
 /-- The bundled dual standard symplectic character is the inverse matrix trace. -/
 @[simp]
@@ -370,32 +400,6 @@ theorem orthogonal_stdSymplecticBilinForm_span_singleton {v : Fin 1 ⊕ Fin 1 �
     (stdSymplecticBilinForm k 1).orthogonal (k ∙ v) = k ∙ v :=
   (isAlt_stdSymplecticBilinForm k 1).orthogonal_span_singleton_eq
     (stdSymplecticBilinForm_nondegenerate k 1) (by simp) hv
-
-/-- **The invariant bilinear forms of the symplectic group.** Over a field, a bilinear form on
-`k^(2n)` invariant under the standard action of `Sp₂ₙ(k)` is a scalar multiple of the standard
-symplectic form. Invariance under the symplectic transvections `x ↦ x + ω(v, x) v` already
-suffices (`LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`). -/
-theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n ⊕ Fin n) → k)}
-    (hB : Representation.IsInvariantForm (stdSymplecticRep k n) B) :
-    ∃ c : k, B = c • stdSymplecticBilinForm k n := by
-  refine LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection
-    (stdSymplecticBilinForm_nondegenerate k n).1 fun v => ?_
-  let τ := LinearMap.transvection (stdSymplecticBilinForm k n v) v
-  have hτ : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
-    (toMatrix'_mem_symplecticGroup_iff k n).mpr
-      (by simpa only [one_smul] using
-        (isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v 1)
-  have h := hB.isIsometry ⟨_, hτ⟩
-  simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using h
-
-/-- **The invariant bilinear forms of the symplectic group**: over a field, the bilinear forms on
-`k^(2n)` invariant under `Sp₂ₙ(k)` are the multiples of the standard symplectic form, so they form
-the span of that form, which is a line when `n > 0`. -/
-theorem invariantForms_stdSymplecticRep_eq_span_stdSymplecticBilinForm :
-    Representation.invariantForms (stdSymplecticRep k n) =
-      Submodule.span k {stdSymplecticBilinForm k n} :=
-  (isInvariantForm_stdSymplecticBilinForm k n).invariantForms_eq_span_of_forall_exists_eq_smul
-    fun _ => exists_eq_smul_stdSymplecticBilinForm k n
 
 end Field
 

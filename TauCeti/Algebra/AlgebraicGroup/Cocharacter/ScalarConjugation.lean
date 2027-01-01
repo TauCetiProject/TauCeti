@@ -23,7 +23,8 @@ an automorphism of `S` over `R`. Then `σ` acts on the points `G(S)` and on the 
   `u` of `S`;
 * `BialgHom.scalarConjCocharacter_powCocharacter` and
   `BialgHom.scalarConjCocharacter_conjCocharacter`: `σ` commutes with powers and with conjugation
-  of cocharacters.
+  of cocharacters;
+* `BialgHom.scalarConjCocharacter_trivialCocharacter`: `σ` fixes the trivial cocharacter.
 
 The compatibility with the weight projections on a representation is
 `BialgHom.smul_cocharacterWeightProj`, in
@@ -98,9 +99,9 @@ theorem mapValue_baseChangePointsMulEquiv_symm_genericPoint (σ : S ≃ₐ[R] S)
 
 /-- The trivial cocharacter is fixed by the automorphisms of the coefficients. -/
 @[simp]
-theorem scalarConjCocharacter_convOne (σ : S ≃ₐ[R] S) :
-    (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv.scalarConjCocharacter σ =
-      (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv := by
+theorem scalarConjCocharacter_trivialCocharacter (σ : S ≃ₐ[R] S) :
+    (trivialCocharacter S (S ⊗[R] H)).scalarConjCocharacter σ =
+      trivialCocharacter S (S ⊗[R] H) := by
   apply genericPoint_injective
   apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
   rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint]
@@ -119,6 +120,14 @@ theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
       AddMonoidAlgebra.mapRingHom ℤ (σ.toRingEquiv : S →+* S) p :=
     DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapRingEquiv σ.toRingEquiv) p
   rw [hσ, hσ, AddMonoidAlgebra.mapRingHom_mapDomain]
+
+/-- The action of `σ` on cocharacters commutes with passing to the opposite cocharacter. -/
+@[simp]
+theorem scalarConjCocharacter_oppositeCocharacter (σ : S ≃ₐ[R] S)
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    l.oppositeCocharacter.scalarConjCocharacter σ =
+      (l.scalarConjCocharacter σ).oppositeCocharacter := by
+  rw [← powCocharacter_neg_one, scalarConjCocharacter_powCocharacter, powCocharacter_neg_one]
 
 /-- The automorphisms of the coefficients act on the cocharacters of a commutative group by
 homomorphisms. -/
@@ -264,7 +273,7 @@ private theorem baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq
     have h := congrArg (fun x ↦ e₀ (pointsHom L l' u⁻¹ * x)) hg
     simpa [e₀, ← mul_assoc, ← map_mul (pointsHom L l')] using h
   have hopp : l'.oppositeCocharacter.scalarConjCocharacter σ = l'.oppositeCocharacter := by
-    rw [← BialgHom.powCocharacter_neg_one, BialgHom.scalarConjCocharacter_powCocharacter, hl']
+    rw [BialgHom.scalarConjCocharacter_oppositeCocharacter, hl']
   have hcomm := (l'.oppositeCocharacter.constPoint_pointsHom_commute_genericPoint u).map
     (AlgHom.baseChangePointsMulEquiv (k := E)).symm
   rw [baseChangePointsMulEquiv_symm_constPoint] at hcomm
@@ -309,10 +318,9 @@ theorem mapValue_eq_self_of_mul_mapValue_eq
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l u) :
     AlgHom.mapValue (σ : L →ₐ[E] L) g = g := by
   -- Evaluate `g l(T) = l'(T) g` at `T = u`.
-  have h := congrArg (AlgHom.mapValue ((laurentEval (R := L) u).restrictScalars L))
-    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hu hl hl' hg)
-  rw [map_mul, map_mul, BialgHom.mapValue_laurentEval_genericPoint,
-    BialgHom.mapValue_laurentEval_genericPoint, mapValue_laurentEval_constPoint, ← hg] at h
+  have h := BialgHom.mapValue_mul_pointsHom_of_constPoint_mul_genericPoint
+    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hu hl hl' hg) (AlgHom.id L L) u
+  rw [AlgHom.mapValue_id, MonoidHom.id_apply, ← hg] at h
   exact AlgHom.baseChangePointsMulEquiv.injective
     (((Group.isUnit u).map (pointsHom L l')).mul_left_cancel h)
 

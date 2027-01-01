@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 
 /-!
@@ -86,8 +87,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_iff`: `Γ_{V,f}` consists of the
-  `x_f⁻¹ γ x_f`, and `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
-  `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
+  `x_f⁻¹ γ x_f`, `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
+  `Γ_V` in `G_f`, `TauCeti.FramedHermitianSpace.rationalPointsEquiv`: the group isomorphism
+  `U(J)(E⁺) ≃* Γ_V`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
   `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.proj_finiteRationalEmbedding`: the component at a finite place `w`
   of `x_f⁻¹ γ x_f` is `x_w⁻¹ γ x_w`.
@@ -133,6 +135,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
+* `TauCeti.FramedHermitianSpace.coe_finiteRationalEmbedding_standard`,
+  `TauCeti.FramedHermitianSpace.coe_infiniteRationalEmbedding_standard`: the rational embeddings of
+  `I_n` map the matrix entries.
 * `TauCeti.FramedHermitianSpace.mem_lattice_iff_of_frame_snd_eq_mul`: if the finite frame is
   `B k` with `k ∈ GL_n(Ô)`, the lattice is the set of vectors with integral coordinates in `B`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
@@ -285,20 +290,18 @@ theorem inv_frame_fst_mul_inv_gram_map_mul_inv_star :
     (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))⁻¹ * V.gram⁻¹.map (algebraMap E _) *
         (star (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)))⁻¹ =
       diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
-  have hJ : (V.gram.map (algebraMap E (InfiniteAdeleRing E)))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
-    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
   have h := congrArg Inv.inv V.star_mul_gram_mul_fst
-  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ,
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
+    ← map_nonsing_inv_of_isUnit _ V.isUnit_gram,
     inv_eq_left_inv (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s)] at h
 
 /-- At the finite places, `x⁻¹ J⁻¹ (x*)⁻¹ = 1`: the inverse of the frame equation `x* J x = 1`. -/
 theorem inv_frame_snd_mul_inv_gram_map_mul_inv_star :
     (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * V.gram⁻¹.map (algebraMap E _) *
         (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]))⁻¹ = 1 := by
-  have hJ : (V.gram.map (algebraMap E 𝔸ᶠ[E]))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
-    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
   have h := congrArg Inv.inv V.star_mul_gram_mul_snd
-  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ, inv_one] at h
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
+    ← map_nonsing_inv_of_isUnit _ V.isUnit_gram, inv_one] at h
 
 /-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
 theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
@@ -652,6 +655,25 @@ theorem rationalEmbedding_mem_rationalPoints (γ : unitaryGroupOf V.gram) :
     V.rationalEmbedding γ ∈ V.rationalPoints :=
   ⟨γ, rfl⟩
 
+/-- The group isomorphism `U(J)(E⁺) ≃* Γ_V` induced by the injective rational embedding
+`γ ↦ x⁻¹ γ x`. -/
+def rationalPointsEquiv : unitaryGroupOf V.gram ≃* V.rationalPoints :=
+  (MonoidHom.ofInjective V.rationalEmbedding_injective).trans
+    (MulEquiv.subgroupCongr V.rationalPoints_def.symm)
+
+/-- `rationalPointsEquiv` acts by the rational embedding. -/
+@[simp]
+theorem coe_rationalPointsEquiv (γ : unitaryGroupOf V.gram) :
+    (V.rationalPointsEquiv γ : adelicUnitaryGroup E s) = V.rationalEmbedding γ :=
+  MonoidHom.ofInjective_apply V.rationalEmbedding_injective
+
+/-- `rationalPointsEquiv.symm` is a right inverse to `rationalEmbedding` on `Γ_V`: re-embedding
+the preimage recovers the rational point. -/
+@[simp]
+theorem rationalEmbedding_rationalPointsEquiv_symm (γ : V.rationalPoints) :
+    V.rationalEmbedding (V.rationalPointsEquiv.symm γ) = ↑γ := by
+  rw [← V.coe_rationalPointsEquiv, MulEquiv.apply_symm_apply]
+
 /-- The **finite rational points** `Γ_{V,f}` of a space with an adelic frame: the image in the
 finite adelic unitary group `G_f` of `U(J)(E⁺)` under the finite rational embedding
 `γ ↦ x_f⁻¹ γ x_f`, that is the image of the rational points `Γ_V` in `G_f`
@@ -672,20 +694,17 @@ theorem finiteRationalPoints_eq_map :
 /-- The bijection `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`: both are images of `U(J)(E⁺)` under injective
 embeddings. -/
 def rationalPointsEquivFinite : V.rationalPoints ≃* V.finiteRationalPoints :=
-  (MulEquiv.subgroupCongr V.rationalPoints_def).trans <|
-    (MonoidHom.ofInjective V.rationalEmbedding_injective).symm.trans <|
-      (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
-        (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
+  V.rationalPointsEquiv.symm.trans <|
+    (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
+      (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
 
 /-- `rationalPointsEquivFinite` is the finite component. -/
 @[simp]
 theorem coe_rationalPointsEquivFinite (γ : V.rationalPoints) :
     (V.rationalPointsEquivFinite γ : finiteAdelicUnitaryGroup E ι) =
       adelicUnitaryGroup.finitePart E s γ := by
-  rw [rationalPointsEquivFinite, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply, MonoidHom.ofInjective_apply,
-    ← finitePart_rationalEmbedding, MonoidHom.apply_ofInjective_symm,
-    MulEquiv.subgroupCongr_apply]
+  obtain ⟨δ, rfl⟩ := V.rationalPointsEquiv.surjective γ
+  simp [rationalPointsEquivFinite, MonoidHom.ofInjective_apply]
 
 /-- `Γ_{V,f}` consists of the conjugates `x_f⁻¹ γ x_f` of the elements `γ ∈ U(J)(E⁺)` by the
 finite component `x_f` of the frame. -/
@@ -805,14 +824,9 @@ theorem mem_lattice_iff_of_frame_snd_eq_mul {B : Matrix ι ι 𝔸ᶠ[E]} {k : G
     (hk : k ∈ (FiniteAdeleRing.integralGL E ι).range)
     (h : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = B * k) {y : ι → E} :
     y ∈ V.lattice ↔ ∀ i, (B⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i ∈
-      FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  -- `B = x_f k⁻¹`, so `B⁻¹ y = k (x_f⁻¹ y)`, and `k ∈ GL_n(Ô)` preserves integrality.
-  obtain rfl : B = ((V.frame.2 * k⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
-    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
-  rw [mem_lattice_iff, ← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul,
-    ← mulVec_mulVec]
-  exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff hk).symm
+      FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+  V.mem_lattice_iff.trans
+    (FiniteAdeleRing.forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul hk h)
 
 /-- The columns of a matrix `Y` over `E` belong to the point lattice precisely when applying the
 inverse finite frame to `Y` yields a matrix of integral finite adeles. -/
@@ -1132,6 +1146,20 @@ theorem gram_standard : (standard E ι).gram = 1 :=
 @[simp]
 theorem frame_standard : (standard E ι).frame = 1 :=
   (rfl)
+
+/-- The finite rational embedding of the standard space maps the matrix entries into `𝔸_f`: its
+frame is `1`. -/
+theorem coe_finiteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).finiteRationalEmbedding γ : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ := by
+  rw [coe_finiteRationalEmbedding, frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+
+/-- The archimedean rational embedding of the standard space maps the matrix entries into `E_∞`:
+its frame is `1`. -/
+theorem coe_infiniteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).infiniteRationalEmbedding γ : GL ι (InfiniteAdeleRing E)) =
+      GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) γ := by
+  rw [coe_infiniteRationalEmbedding, frame_standard, Prod.fst_one, inv_one, one_mul, mul_one]
 
 /-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
 `E`. -/

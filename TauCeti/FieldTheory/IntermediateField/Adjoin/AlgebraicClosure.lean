@@ -11,6 +11,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # The relative algebraic closure of a generated field
@@ -29,6 +30,8 @@ a closure operator. It is compatible with homomorphisms of extensions of `F`.
 
 * `IntermediateField.coe_algebraicClosureAdjoin`: it is the closure of `S` in the matroid of the
   algebraically independent sets.
+* `IntermediateField.trdeg_algebraicClosureAdjoin_le`: the elements algebraic over `F(S)` form a
+  field of transcendence degree at most `#S` over `F`.
 * `IntermediateField.algebraicClosureAdjoin_le_iff`,
   `IntermediateField.algebraicClosureAdjoin_mono`,
   `IntermediateField.algebraicClosureAdjoin_algebraicClosureAdjoin`: it is a closure operator.
@@ -54,6 +57,11 @@ variable (F) in
 by a set `S`. -/
 noncomputable def algebraicClosureAdjoin (S : Set E) : IntermediateField F E :=
   (algebraicClosure (adjoin F S) E).restrictScalars F
+
+variable (F) in
+/-- The relative algebraic closure of `F(S)`, viewed as an intermediate field over `F`. -/
+theorem algebraicClosureAdjoin_def (S : Set E) :
+    algebraicClosureAdjoin F S = (algebraicClosure (adjoin F S) E).restrictScalars F := (rfl)
 
 /-- The elements of `algebraicClosureAdjoin F S` are those algebraic over `F(S)`. -/
 @[simp]
@@ -102,6 +110,16 @@ theorem algebraicClosureAdjoin_empty :
   rw [mem_algebraicClosureAdjoin_iff, isAlgebraic_adjoin_iff, Algebra.adjoin_empty,
     mem_algebraicClosure_iff]
   exact Subalgebra.isAlgebraic_bot_iff (algebraMap F E).injective
+
+/-- The field of the elements of `E` algebraic over `F(S)` has transcendence degree at most `#S`
+over `F`, since it is algebraic over `F(S)`. -/
+theorem trdeg_algebraicClosureAdjoin_le (S : Set E) :
+    Algebra.trdeg F (algebraicClosureAdjoin F S) ≤ Cardinal.mk S := by
+  -- by definition, `algebraicClosureAdjoin F S` is this algebraic closure with scalars restricted
+  -- to `F`, so it has the same elements and the same `F`-algebra structure
+  change Algebra.trdeg F (algebraicClosure (adjoin F S) E) ≤ Cardinal.mk S
+  rw [← TauCeti.trdeg_eq_of_isAlgebraic_top (S := adjoin F S)]
+  exact TauCeti.trdeg_adjoin_le S
 
 /-- If `E` is algebraically closed, then so is the field of the elements algebraic over `F(S)`. -/
 instance [IsAlgClosed E] (S : Set E) : IsAlgClosed (algebraicClosureAdjoin F S) :=
@@ -190,5 +208,14 @@ theorem coe_algebraicClosureAdjoin_range [IsAlgClosed K] :
     (mem_algebraicClosureAdjoin_range_iff.1 hx).isIntegral) (subset_algebraicClosureAdjoin F _)
 
 end Range
+
+/-- An algebraically closed intermediate field containing the generators also contains
+every element algebraic over the field they generate. -/
+theorem algebraicClosureAdjoin_le_of_isAlgClosed {S : Set E} {A : IntermediateField F E}
+    [IsAlgClosed A] (h : S ⊆ A) : algebraicClosureAdjoin F S ≤ A := by
+  have hr : Set.range (algebraMap A E) = (A : Set E) := Subtype.range_coe
+  have he := coe_algebraicClosureAdjoin_range F E A
+  rw [hr] at he
+  exact (algebraicClosureAdjoin_mono h).trans (SetLike.coe_injective he).le
 
 end IntermediateField

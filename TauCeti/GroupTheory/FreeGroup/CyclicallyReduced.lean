@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 public import TauCeti.GroupTheory.FreeGroup.Reduce
 import TauCeti.Data.List.Infix
+import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # Cyclic reduction and word length in a free group
@@ -22,6 +23,9 @@ cyclically reduced exactly when `n = 0` or `w` is cyclically reduced
 (`FreeGroup.isCyclicallyReduced_flatten_replicate_iff`, complementing Mathlib's
 `FreeGroup.IsCyclicallyReduced.flatten_replicate`). Being cyclically reduced is decidable
 (`FreeGroup.instDecidableIsCyclicallyReduced`).
+The formal inverse of a cyclically reduced word is cyclically reduced
+(`FreeGroup.isCyclicallyReduced_invRev`), and one of the two can be appended to any given reduced
+word without cancellation (`FreeGroup.IsReduced.append_or_append_invRev`).
 
 The length of a word splits as twice its conjugator length plus the length of its cyclic reduction
 (`FreeGroup.two_mul_length_conjugator_add_length_reduceCyclically`). A reduced word has empty
@@ -79,6 +83,33 @@ theorem IsCyclicallyReduced.of_flatten_replicate {w : List (α × Bool)} {n : �
     (h : IsCyclicallyReduced (List.replicate n w).flatten) (hn : n ≠ 0) :
     IsCyclicallyReduced w :=
   (isCyclicallyReduced_flatten_replicate_iff.1 h).resolve_left hn
+
+/-- The formal inverse of a word is cyclically reduced exactly when the word is. -/
+@[simp]
+theorem isCyclicallyReduced_invRev {w : List (α × Bool)} :
+    IsCyclicallyReduced (invRev w) ↔ IsCyclicallyReduced w := by
+  suffices h : ∀ {w : List (α × Bool)}, IsCyclicallyReduced w → IsCyclicallyReduced (invRev w) from
+    ⟨fun hw ↦ by simpa using h hw, h⟩
+  refine fun {w} hw ↦ ⟨hw.isReduced.invRev, ?_⟩
+  simp only [TauCeti.FreeGroup.getLast?_invRev, TauCeti.FreeGroup.head?_invRev, Option.mem_map]
+  rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
+  exact congrArg (!·) (hw.2 b hb a ha hab.symm).symm
+
+/-- A reduced word can be extended to the right by a cyclically reduced word `w` or by its formal
+inverse without cancellation. -/
+theorem IsReduced.append_or_append_invRev {v w : List (α × Bool)} (hv : IsReduced v)
+    (hw : IsCyclicallyReduced w) : IsReduced (v ++ w) ∨ IsReduced (v ++ FreeGroup.invRev w) := by
+  refine or_iff_not_imp_left.2 fun h ↦ List.isChain_append.2 ⟨hv, hw.isReduced.invRev, ?_⟩
+  -- The last letter of `v` cancels the first letter of `w`, so it is not the last letter of `w`.
+  have h' : ¬∀ z ∈ v.getLast?, ∀ a ∈ w.head?, z.1 = a.1 → z.2 = a.2 := fun h' ↦
+    h (List.isChain_append.2 ⟨hv, hw.isReduced, h'⟩)
+  push Not at h'
+  obtain ⟨z, hz, a, ha, hza, hne⟩ := h'
+  simp only [TauCeti.FreeGroup.head?_invRev, Option.mem_map]
+  rintro y hy _ ⟨b, hb, rfl⟩ hyb
+  obtain rfl : y = z := Option.mem_unique hy hz
+  have := hw.2 b hb a ha (hyb.symm.trans hza)
+  grind
 
 variable [DecidableEq α]
 

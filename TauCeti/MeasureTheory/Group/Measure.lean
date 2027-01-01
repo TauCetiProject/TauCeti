@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 -- Proof-only: pushing a measure forward along a measurable embedding.
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 -- Proof-only: product-measure factor cancellation.
 import TauCeti.MeasureTheory.Measure.Prod
 -- Proof-only: an open subgroup has finite index in a compact subgroup.
@@ -59,6 +60,10 @@ compact.
 
 ## Main results
 
+* `Measure.measure_singleton_eq_of_isMulLeftInvariant`,
+  `Measure.measure_singleton_eq_of_isAddLeftInvariant`: a left-invariant measure gives the same
+  mass to all points; `Measure.measureReal_singleton_eq_of_isMulLeftInvariant` and
+  `Measure.measureReal_singleton_eq_of_isAddLeftInvariant` are the real-valued forms.
 * `Measure.measure_biUnion_sub_mem`: a finite disjoint union of translates has measure
   equal to the number of translates times the measure of the original set.
 * `Measure.measure_inter_addSubgroup_eq_zero_of_encard_le`: if `x + w j ∈ Z` holds for at most
@@ -169,6 +174,10 @@ compact.
   has measure at most that of the elements of `U` in `K * K⁻¹`.
 * `Measure.measurePreserving_inv_mul_right`, `Measure.measurePreserving_neg_add_right`: for a
   left- and inversion-invariant measure, `a ↦ a⁻¹ * x` (additively `a ↦ -a + x`) preserves `μ`.
+* `Measure.card_mul_measure_le_measure_mul_of_pairwiseDisjoint`,
+  `Measure.card_mul_measure_le_measure_add_of_pairwiseDisjoint`: for a left-invariant measure,
+  pairwise disjoint translates `f • B` of a null-measurable set `B` by the elements `f` of a finite
+  `F ⊆ A` give `#F * μ B ≤ μ (A * B)`.
 * `Measure.measure_le_measure_mul_of_nonempty`, `Measure.measure_le_measure_add_of_nonempty`:
   for a left-invariant measure and a nonempty set `S`, `μ A ≤ μ (S * A)` (additively
   `μ A ≤ μ (S + A)`).
@@ -179,7 +188,7 @@ compact.
 public section
 
 open MeasureTheory Set
-open scoped ENNReal NNReal Pointwise
+open scoped ENNReal Finset NNReal Pointwise
 
 namespace TauCeti
 
@@ -268,6 +277,41 @@ theorem map_mul_right_mul {G : Type*} [Semigroup G] [MeasurableSpace G] [Measura
     (μ : Measure G) (a b : G) : μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := by
   rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
   simp only [Function.comp_def, mul_assoc]
+
+/-- A left-invariant measure gives the same mass to all points. For a Haar measure on a topological
+group this is Mathlib's `haar_singleton`. -/
+@[to_additive /-- A left-invariant measure gives the same mass to all points. For a Haar measure on
+a topological additive group this is Mathlib's `addHaar_singleton`. -/]
+theorem measure_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] (x : G) : μ {x} = μ {1} := by
+  rw [← measure_preimage_mul μ x {x}, Set.preimage_mul_left_singleton, inv_mul_cancel]
+
+/-- A left-invariant measure gives the same real mass to all points. -/
+@[to_additive /-- A left-invariant measure gives the same real mass to all points. -/]
+theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] (x : G) :
+    μ.real {x} = μ.real {1} := by
+  rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
+
+/-- An s-finite left-invariant measure on an uncountable type with right cancellation
+and measurable singletons gives every point mass zero. -/
+@[to_additive /-- An s-finite left-invariant measure on an uncountable type with right
+cancellation for addition and measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulLeftInvariant {G : Type*} [Mul G] [IsRightCancelMul G]
+    [Uncountable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] : NullSingletonClass μ :=
+  nullSingletonClass_of_injective_eval μ (fun i ↦ (i * ·)) (map_mul_left_eq_self μ)
+    fun _ _ _ h ↦ mul_right_cancel h
+
+/-- An s-finite right-invariant measure on an uncountable type with left cancellation
+and measurable singletons gives every point mass zero. -/
+@[to_additive /-- An s-finite right-invariant measure on an uncountable type with left
+cancellation for addition and measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulRightInvariant {G : Type*} [Mul G] [IsLeftCancelMul G]
+    [Uncountable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulRightInvariant] : NullSingletonClass μ :=
+  nullSingletonClass_of_injective_eval μ (fun i ↦ (· * i)) (map_mul_right_eq_self μ)
+    fun _ _ _ h ↦ mul_left_cancel h
 
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
@@ -631,6 +675,19 @@ theorem measurePreserving_inv_mul_right [MeasurableInv G] (μ : Measure G) [μ.I
     [μ.IsInvInvariant] (x : G) : MeasurePreserving (fun a : G ↦ a⁻¹ * x) μ μ := by
   simpa only [mul_inv_rev, inv_inv] using μ.measurePreserving_mul_right_inv x⁻¹
 
+/-- A finite family of pairwise disjoint left translates `f • B` of a null-measurable set `B`, by
+elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A * B)`. -/
+@[to_additive card_mul_measure_le_measure_add_of_pairwiseDisjoint
+/-- A finite family of pairwise disjoint translates `f +ᵥ B` of a null-measurable set `B`, by
+elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A + B)`. -/]
+theorem card_mul_measure_le_measure_mul_of_pairwiseDisjoint {μ : Measure G} [μ.IsMulLeftInvariant]
+    {A B : Set G} (hB : NullMeasurableSet B μ) {F : Finset G} (hFA : (F : Set G) ⊆ A)
+    (hF : (F : Set G).PairwiseDisjoint (· • B)) :
+    #F * μ B ≤ μ (A * B) := by
+  calc (#F : ℝ≥0∞) * μ B = ∑ f ∈ F, μ (f • B) := by simp [measure_smul]
+    _ = μ (⋃ f ∈ F, f • B) := (measure_biUnion_finset₀ hF.aedisjoint fun f _ ↦ hB.smul f).symm
+    _ ≤ μ (A * B) := measure_mono <| iUnion₂_subset fun f hf ↦ smul_set_subset_mul (hFA hf)
+
 end LeftInvariant
 
 section MulLeftInvariant
@@ -812,6 +869,14 @@ theorem Subgroup.measure_eq_zero_of_ne_top {G : Type*} [Group G] [TopologicalSpa
   exact IsClopen.eq_univ ⟨H.isClosed_of_isOpen hHo, hHo⟩ ⟨1, H.one_mem⟩
 
 namespace MeasureTheory
+
+/-- Right translation preserves the measure of the part of `t` mapped into `s`. -/
+@[to_additive /-- Right translation preserves the measure of the part of `t` mapped into `s`. -/]
+theorem measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulRightInvariant] (g : G) (s t : Set G) :
+    μ ((· * g) ⁻¹' s ∩ t) = μ (s ∩ (· * g) '' t) := by
+  rw [← measure_preimage_mul_right μ g (s ∩ (· * g) '' t), preimage_inter,
+    preimage_image_eq _ (mul_left_injective g)]
 
 /-- **Measure of a preimage under a homomorphism onto a finite group.** If `φ : G →* F` is
 surjective onto a finite group and has measurable kernel, then for every left-invariant measure `μ`

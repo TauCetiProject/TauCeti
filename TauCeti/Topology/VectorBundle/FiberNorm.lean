@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Topology.VectorBundle.Riemannian
+public import TauCeti.Analysis.LocallyConvex.Normable
 public import TauCeti.Analysis.Normed.Module.Seminorm.Comparison
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
@@ -40,12 +41,15 @@ fibres but do not depend on the norm; nothing is claimed about how it varies wit
   the model fibre, and its uniform version
   `TauCeti.IsContinuousFiberNorm.exists_bounds_of_isCompact` on a compact set of base points,
   through finitely many trivializations.
+* `TauCeti.IsContinuousFiberNorm.eventually_le_mul_of_mem`: near a point `b₀`, the norms of vectors
+  with the same coordinates over `b` and `b₀` agree up to a factor arbitrarily close to `1`.
 * `TauCeti.IsContinuousFiberNorm.exists_eventually_le_smul`,
   `TauCeti.IsContinuousFiberNorm.exists_forall_le_smul_of_isCompact`: two continuous fibre norms
   on the same bundle are comparable near every point, and uniformly on compact sets.
 * `TauCeti.IsContinuousFiberNorm.continuous_totalSpace`: evaluation of the norm is continuous on
   the total space; in particular each `ν b` is continuous (`continuous_fiber`) and definite
-  (`eq_zero_of_apply_eq_zero`).
+  (`eq_zero_of_apply_eq_zero`). For a finite-dimensional model fibre these two properties suffice:
+  `TauCeti.IsContinuousFiberNorm.of_continuous_totalSpace`.
 * `TauCeti.isContinuousFiberNorm_trivial`: the norm of `F` on the trivial bundle.
 * `TauCeti.isContinuousFiberNorm_norm`: the norms of a continuous Riemannian bundle
   (`IsContinuousRiemannianBundle`).
@@ -97,8 +101,7 @@ noncomputable abbrev fiberNormedAddCommGroup (b : B) : NormedAddCommGroup (E b) 
   haveI : IsNormableSpace ℝ (E b) :=
     (VectorBundle.continuousLinearEquivAt ℝ F E b).isNormableSpace
   haveI : T2Space (E b) := FiberBundle.t2Space F E b
-  letI : SeminormedAddCommGroup (E b) := IsNormableSpace.toSeminormedAddCommGroup ℝ (E b)
-  NormedAddCommGroup.ofSeparation fun _ hv ↦ (inseparable_zero_iff_norm.2 hv).eq
+  IsNormableSpace.toNormedAddCommGroup ℝ (E b)
 
 variable (F) in
 /-- The fibre `E b` of a real vector bundle is a normed space for the norm
@@ -161,6 +164,20 @@ theorem eventually_bounds (e : Trivialization F (π F E)) [MemTrivializationAtla
   filter_upwards [hν.eventually_abs_sub_le_of_mem e hb₀ (half_pos hc)] with b hb v
   have := abs_le.1 (hb v)
   have := h v
+  constructor <;> linarith
+
+/-- Near `b₀`, the norms of the vectors over `b` and over `b₀` with the same coordinates in a
+trivialization of the atlas agree up to a prescribed factor `r > 1`, in both directions. -/
+theorem eventually_le_mul_of_mem (e : Trivialization F (π F E)) [MemTrivializationAtlas e] {b₀ : B}
+    (hb₀ : b₀ ∈ e.baseSet) {r : ℝ} (hr : 1 < r) :
+    ∀ᶠ b in 𝓝 b₀, ∀ v : F, ν b (e.symmL ℝ b v) ≤ r * ν b₀ (e.symmL ℝ b₀ v) ∧
+      ν b₀ (e.symmL ℝ b₀ v) ≤ r * ν b (e.symmL ℝ b v) := by
+  obtain ⟨c, hc, C, h⟩ := hν.eventually_bounds e hb₀
+  have hr' : 0 < r - 1 := sub_pos.2 hr
+  filter_upwards [h, hν.eventually_abs_sub_le_of_mem e hb₀ (mul_pos hr' hc)] with b hb hsub v
+  have hv := abs_le.1 (hsub v)
+  have h₀ := mul_le_mul_of_nonneg_left (h.self_of_nhds v).1 hr'.le
+  have h₁ := mul_le_mul_of_nonneg_left (hb v).1 hr'.le
   constructor <;> linarith
 
 /-- On a compact set of base points, a continuous fibre norm is comparable with the model norm,
@@ -286,6 +303,39 @@ theorem eq_zero_of_apply_eq_zero {b : B} {v : E b} (h : ν b v = 0) : v = 0 := b
   have hw : e.continuousLinearMapAt ℝ b v = 0 :=
     norm_le_zero_iff.1 (le_of_mul_le_mul_left (by rwa [mul_zero]) hc)
   rw [← e.symmL_continuousLinearMapAt (R := ℝ) hb v, hw, map_zero]
+
+omit hν in
+/-- With a finite-dimensional model fibre, definite seminorms on the fibres whose evaluation is
+continuous on the total space form a continuous fibre norm: by compactness of the unit ball of the
+model fibre, they vary continuously uniformly on it. The converse, for every model fibre, is
+`IsContinuousFiberNorm.continuous_totalSpace` and `IsContinuousFiberNorm.eq_zero_of_apply_eq_zero`.
+-/
+theorem of_continuous_totalSpace [FiniteDimensional ℝ F]
+    (hc : Continuous fun p : TotalSpace F E ↦ ν p.proj p.snd)
+    (h₀ : ∀ b (v : E b), ν b v = 0 → v = 0) : IsContinuousFiberNorm F E ν := by
+  have hproper : ProperSpace F := FiniteDimensional.proper_real F
+  -- The seminorms on `F` read in the trivialization at `b₀` depend continuously on `(b, v)`.
+  let N (b₀ b : B) : Seminorm ℝ F :=
+    (ν b).comp ((trivializationAt F E b₀).symmL ℝ b).toLinearMap
+  have hN (b₀ b : B) (v : F) : N b₀ b v = ν b ((trivializationAt F E b₀).symmL ℝ b v) :=
+    Seminorm.comp_apply _ _ v
+  have hcont (b₀ : B) (v : F) : ContinuousAt (fun w : B × F ↦ N b₀ w.1 w.2) (b₀, v) := by
+    have hb₀ := prod_mem_nhds ((trivializationAt F E b₀).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt' b₀)) (univ_mem (f := 𝓝 v))
+    refine (hc.continuousAt.comp
+      ((trivializationAt F E b₀).continuousOn_symm.continuousAt hb₀)).congr ?_
+    filter_upwards [hb₀] with w hw
+    rw [hN, Trivialization.symmL_apply _ hw.1, Function.comp_apply]
+  refine ⟨fun b ↦ ?_, fun b₀ ε hε ↦ ?_⟩
+  · obtain ⟨C, -, hC⟩ := (hcont b 0).exists_eventually_forall_seminorm_le_mul_norm
+    obtain ⟨c, hc, hc'⟩ := exists_eventually_forall_norm_le_mul_seminorm (hcont b) fun v hv ↦ by
+      rw [hN] at hv
+      rw [← (trivializationAt F E b).continuousLinearMapAt_symmL (R := ℝ)
+        (FiberBundle.mem_baseSet_trivializationAt' b) v, h₀ b _ hv, map_zero, norm_zero]
+    refine ⟨c⁻¹, inv_pos.2 hc, C, fun v ↦ ?_⟩
+    rw [← hN]
+    exact ⟨(inv_mul_le_iff₀ hc).2 (hc'.self_of_nhds v), hC.self_of_nhds v⟩
+  · simpa only [hN] using eventually_forall_abs_sub_seminorm_le (hcont b₀) hε
 
 end IsContinuousFiberNorm
 

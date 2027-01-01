@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Grp
 public import Mathlib.CategoryTheory.Monoidal.Mon
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Functor
+public import TauCeti.CategoryTheory.Monoidal.Grp.OfMap
 
 /-!
 # Monoid objects
@@ -23,14 +24,16 @@ commutativity.
   the morphism of monoid objects.
 * `CategoryTheory.Mon.mono_of_mono_left`: the corresponding reflection for monoid objects in a
   slice category.
+* `CategoryTheory.Mon.eqToHom_hom`: the underlying morphism of an `eqToHom` between monoid objects
+  is an `eqToHom`; `TauCeti.commMon_eqToHom_hom_hom` is the version for commutative monoid objects.
 * `TauCeti.isCommMonObj_of_grp_iso`: commutativity of a group object is preserved by isomorphism.
 * `TauCeti.isCommMonObj_of_mono`: a monoid subobject of a commutative monoid object is commutative.
 * `CategoryTheory.Functor.isCommMonObj_obj_iff_map_braiding_comp_mul_eq`: along a braided monoidal
   functor `F`, the monoid object `F.obj M` is commutative exactly when `F` identifies the
   multiplication of `M` with its composite with the braiding.
 * `TauCeti.monObj_eq_of_mono`: a monomorphism admits at most one compatible monoid structure.
-* `TauCeti.commMon_eqToHom_hom_hom`: the underlying morphism of an `eqToHom` between commutative
-  monoid objects is an `eqToHom`.
+* `TauCeti.isMonHom_of_comp_mono`: a morphism whose composite with a monomorphic homomorphism is a
+  homomorphism is itself a homomorphism.
 * `CategoryTheory.MonObj.isMonHom_one`: the unit of a monoid object is a monoid homomorphism
   from the trivial monoid on the tensor unit.
 * `CategoryTheory.MonObj.isMonHom_mul`: the multiplication of a commutative monoid object is a
@@ -46,6 +49,11 @@ commutativity.
   with right, or left, multiplication is determined by its composite with the unit.
 * `CategoryTheory.MonObj.one_eq_zero_iff`, `CategoryTheory.MonObj.mul_eq_zero_iff`: the unit, or the
   multiplication, of a monoid object is zero exactly when the object is.
+* `CategoryTheory.NatTrans.isMonHom_app_obj`, `isMonHom_app_id` and `isMonHom_app_comp`:
+  components of monoidal transformations preserve the transported monoid structures, including
+  the cases of the identity and a composite.
+* `CategoryTheory.Adjunction.isMonHom_unit_app`: the unit of a monoidal adjunction with strong
+  monoidal left adjoint is a homomorphism at each monoid object.
 * `CategoryTheory.Adjunction.isMonHom_homEquiv_iff`: along a monoidal adjunction `F ⊣ G`, the
   transpose `M ⟶ G N` of a morphism `F M ⟶ N` is a monoid homomorphism exactly when the
   morphism is compatible with the unit and multiplication of `M` transported by the oplax
@@ -74,6 +82,14 @@ instance (priority := 900) mono_of_mono_left {C : Type u} [Category.{v} C] {X : 
   have := Over.mono_of_mono_left f.hom
   exact mono_of_mono_hom f
 
+/-- The underlying morphism of a transport along an equality of monoid objects is the transport
+along the induced equality of underlying objects. -/
+@[simp]
+theorem eqToHom_hom {C : Type u} [Category.{v} C] [MonoidalCategory C] {M N : Mon C} (h : M = N) :
+    (eqToHom h).hom = eqToHom (congrArg Mon.X h) := by
+  subst h
+  rfl
+
 end CategoryTheory.Mon
 
 namespace TauCeti
@@ -89,6 +105,16 @@ theorem monObj_eq_of_mono
   apply MonObj.ext
   apply (cancel_mono i).1
   exact ha.mul_hom.trans hb.mul_hom.symm
+
+/-- A morphism of monoid objects whose composite with a monomorphic homomorphism is a homomorphism
+is itself a homomorphism. -/
+theorem isMonHom_of_comp_mono {C : Type u} [Category.{v} C] [MonoidalCategory C]
+    {M N P : C} [MonObj M] [MonObj N] [MonObj P] (f : M ⟶ N) (g : N ⟶ P) [Mono g] [IsMonHom g]
+    [IsMonHom (f ≫ g)] : IsMonHom f where
+  one_hom := (cancel_mono g).1 (by rw [Category.assoc, IsMonHom.one_hom, IsMonHom.one_hom])
+  mul_hom := (cancel_mono g).1 (by
+    rw [Category.assoc, IsMonHom.mul_hom (f ≫ g), Category.assoc, IsMonHom.mul_hom,
+      ← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom])
 
 /-- Commutativity of a group object is preserved under isomorphism. -/
 theorem isCommMonObj_of_grp_iso
@@ -271,6 +297,49 @@ end Zero
 
 end CategoryTheory.MonObj
 
+namespace CategoryTheory.NatTrans
+
+open MonoidalCategory MonObj Functor.LaxMonoidal
+open scoped Obj
+
+variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
+  [MonoidalCategory C] [MonoidalCategory D] [MonoidalCategory E]
+
+/-- The component at a monoid object `A` of a monoidal transformation of lax monoidal functors is
+a morphism of the transported monoid objects. -/
+instance isMonHom_app_obj {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ⟶ G)
+    [NatTrans.IsMonoidal e] (A : C) [MonObj A] : IsMonHom (e.app A) :=
+  e.isMonHom_app (one := η[A]) (mul := μ[A]) (by rw [Functor.obj.η_def])
+    (by rw [Functor.obj.μ_def]) (by rw [Functor.obj.η_def]) (by rw [Functor.obj.μ_def])
+
+/-- The component at a monoid object of a monoidal transformation into the identity functor is a
+morphism of monoid objects. The target carries its own monoid structure. -/
+theorem isMonHom_app_id {H : C ⥤ C} [H.LaxMonoidal] (e : H ⟶ 𝟭 C) [NatTrans.IsMonoidal e]
+    (A : C) [MonObj A] : IsMonHom (M := H.obj A) (N := A) (e.app A) := by
+  exact e.isMonHom_app (one := η[A]) (mul := μ[A]) (hG := ‹MonObj A›)
+    (by rw [Functor.obj.η_def]) (by rw [Functor.obj.μ_def])
+    (by rw [id_ε, Functor.id_map, Category.id_comp])
+    (by rw [id_μ, Functor.id_map, Category.id_comp])
+
+/-- The component at a monoid object of a monoidal transformation into a composite `F ⋙ G` is a
+morphism of monoid objects. The target carries the structure transported by `F`, then by `G`. -/
+theorem isMonHom_app_comp {F : C ⥤ D} [F.LaxMonoidal] {G : D ⥤ E} [G.LaxMonoidal] {H : C ⥤ E}
+    [H.LaxMonoidal] (e : H ⟶ F ⋙ G) [NatTrans.IsMonoidal e] (A : C) [MonObj A] :
+    IsMonHom (M := H.obj A) (N := G.obj (F.obj A)) (e.app A) := by
+  exact e.isMonHom_app (one := η[A]) (mul := μ[A])
+    (hG := Functor.monObjObj (F := G) (F.obj A))
+    (by rw [Functor.obj.η_def]) (by rw [Functor.obj.μ_def])
+    (by
+      rw [Functor.obj.η_def (F := G) (X := F.obj A),
+        Functor.obj.η_def (F := F) (X := A), comp_ε, Functor.comp_map,
+        Functor.map_comp, Category.assoc])
+    (by
+      rw [Functor.obj.μ_def (F := G) (X := F.obj A),
+        Functor.obj.μ_def (F := F) (X := A), comp_μ, Functor.comp_map,
+        Functor.map_comp, Category.assoc])
+
+end CategoryTheory.NatTrans
+
 namespace CategoryTheory.Adjunction
 
 open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
@@ -280,6 +349,19 @@ universe v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+/-- The unit of a monoidal adjunction with strong monoidal left adjoint is a homomorphism of monoid
+objects at each monoid object. -/
+instance isMonHom_unit_app {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.Monoidal] [G.LaxMonoidal]
+    [adj.IsMonoidal] (A : C) [MonObj A] :
+    IsMonHom (M := A) (N := G.obj (F.obj A)) (adj.unit.app A) where
+  one_hom := by
+    rw [Functor.obj.η_def, Functor.obj.η_def, ← adj.unit_app_unit_comp_map_η, Category.assoc,
+      ← G.map_comp, Functor.Monoidal.η_ε_assoc, adj.unit_naturality]
+  mul_hom := by
+    rw [Functor.obj.μ_def, Functor.obj.μ_def, ← adj.unit_app_tensor_comp_map_δ_assoc,
+      ← G.map_comp, Functor.Monoidal.δ_μ_assoc, adj.unit_naturality]
+
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.OplaxMonoidal] [G.LaxMonoidal]
   [adj.IsMonoidal]
 

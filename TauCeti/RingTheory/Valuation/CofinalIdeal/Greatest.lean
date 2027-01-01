@@ -357,7 +357,7 @@ private theorem exists_isGreatestIdealCofinal {v : Valuation A Γ₀} {I : Ideal
   have ha₀ : a₀ ∈ (Ideal.span (T : Set A)).radical := by
     rw [hT, ← hrad]
     exact Ideal.le_radical ha₀I
-  obtain ⟨t₀, ht₀T, ht₀0, ht₀max⟩ := exists_mem_max_restrict_ne_zero ha₀ ha₀0
+  obtain ⟨t₀, ht₀T, ht₀0, ht₀max⟩ := v.exists_mem_max_ne_zero ha₀ ha₀0
   -- the witness and the power of it that lands in `I`
   let h : v.valueGroup := valueGroup.mk (v : A →*₀ Γ₀) 1 t₀ (by simp) ht₀0
   have hrestr : v.restrict t₀ = (h : v.ValueGroup₀) := v.restrict_eq_mk ht₀0
@@ -385,7 +385,7 @@ private theorem exists_isGreatestIdealCofinal {v : Valuation A Γ₀} {I : Ideal
   refine isGreatestIdealCofinal_closure_singleton_of_span
     (TauCeti.ConvexSubgroup.lt_closure_singleton hnot) hT hrad hlt ?_ hatt
   intro t ht
-  rw [← hrestr]
+  rw [← hrestr, v.restrict_le_iff]
   exact ht₀max t ht
 
 /-- **Wedhorn Lemma 7.2's greatest-cofinal conclusion, as Definition 7.3 uses it.** Only the

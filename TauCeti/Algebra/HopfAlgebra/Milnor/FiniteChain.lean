@@ -8,10 +8,8 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.DualAnnihilator
 public import TauCeti.Algebra.HopfAlgebra.Milnor.Profile
-import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.Data.Finsupp.Interval
 
 /-!
 # The exhaustive chain of finite quotients of the Milnor Hopf algebra
@@ -30,8 +28,8 @@ Dually, the functionals vanishing on `chainHopfIdeal R p N` form an increasing c
 subalgebras of the convolution algebra of all functionals on the Milnor Hopf algebra. Each is
 isomorphic to the dual of one of the quotients above
 (`Ideal.dualQuotEquivDualAnnihilatorSubalgebra`), which is a Hopf algebra. The chain starts with the
-scalars, and for `p ≠ 1` its union is the graded dual: the functionals vanishing on all monomials of
-large degree.
+scalars. Its union, the graded dual, is treated in `TauCeti.Algebra.HopfAlgebra.Milnor.GradedDual`;
+for `p ≠ 1` it consists of the functionals vanishing on all monomials of large degree.
 
 For `R = 𝔽₂` and `p = 2`, where the Milnor Hopf algebra is the dual Steenrod algebra, the graded
 dual is the Steenrod algebra `A` by Milnor's theorem, and the member of the chain with index
@@ -54,8 +52,6 @@ operations dual to the exterior generators `τᵢ`.
   `p ^ (N choose 2)`.
 * `TauCeti.MilnorHopfAlgebra.dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one`: the chain
   of annihilators starts with the scalars.
-* `TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff`: the union of
-  the annihilators is the graded dual.
 
 ## References
 
@@ -182,9 +178,8 @@ theorem chainBasis_repr_mk {N : ℕ} (x : MilnorHopfAlgebra R p)
 
 /-- A monomial outside the box of index `N` has degree at least `N`, where `ξₙ` has degree
 `p ^ n - 1`. -/
-private theorem le_weight_of_not_forall_lt (hp : 1 < p) {N : ℕ} {c : ℕ →₀ ℕ}
-    (hc : ¬∀ s, c s < p ^ (N - (s + 1))) : N ≤ c.weight fun s ↦ p ^ (s + 1) - 1 := by
-  push Not at hc
+theorem le_weight_of_exists_pow_le (hp : 1 < p) {N : ℕ} {c : ℕ →₀ ℕ}
+    (hc : ∃ s, p ^ (N - (s + 1)) ≤ c s) : N ≤ c.weight fun s ↦ p ^ (s + 1) - 1 := by
   obtain ⟨s, hs⟩ := hc
   have h1 : s + 1 ≤ p ^ (s + 1) - 1 := Nat.le_sub_one_of_lt (Nat.lt_pow_self hp)
   have h2 : N - (s + 1) + 1 ≤ c s := (Nat.lt_pow_self hp).trans_le hs
@@ -210,8 +205,8 @@ theorem iInf_toIdeal_chainHopfIdeal_eq_bot (hp : p ≠ 1) :
   ext c
   rw [Submodule.mem_iInf] at hx
   refine mem_chainHopfIdeal_iff.mp (hx ((c.weight fun s ↦ p ^ (s + 1) - 1) + 1)) c ?_
-  by_contra hc
-  exact absurd (le_weight_of_not_forall_lt hp hc) (by omega)
+  by_contra! hc
+  exact absurd (le_weight_of_exists_pow_le hp hc) (by omega)
 
 /-! ### The dual chain -/
 
@@ -242,40 +237,6 @@ theorem dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one {N : ℕ} (hN 
   refine Subalgebra.eq_bot_of_finrank_one ?_
   rw [finrank_dualAnnihilatorSubalgebra_chainHopfIdeal, Nat.choose_eq_zero_of_lt (by omega),
     pow_zero]
-
-/-- **The union of the dual chain is the graded dual**: for `p ≠ 1`, a functional on the Milnor Hopf
-algebra vanishes on some ideal of the chain exactly when it vanishes on all monomials in the `ξₙ` of
-large degree, where `ξₙ` has degree `p ^ n - 1`. -/
-theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff (hp : p ≠ 1)
-    {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
-    φ ∈ ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra ↔
-      ∃ d, ∀ c : ℕ →₀ ℕ, d ≤ c.weight (fun s ↦ p ^ (s + 1) - 1) →
-        φ.ofConv (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 := by
-  have hp : 1 < p := lt_of_le_of_ne (expChar_pos R p) hp.symm
-  rw [← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
-    (dualAnnihilatorSubalgebra_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
-  simp only [SetLike.mem_coe, Submodule.mem_dualAnnihilatorSubalgebra,
-    Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal]
-  constructor
-  · rintro ⟨N, hN⟩
-    -- Only finitely many monomials lie in the box of index `N`; the others are in the ideal.
-    have hfin : {c : ℕ →₀ ℕ | ∀ s, c s < p ^ (N - (s + 1))}.Finite :=
-      ((range N).finsupp fun s ↦ range (p ^ (N - (s + 1)))).finite_toSet.subset fun c hc ↦
-        (Finsupp.forall_lt_iff_mem_finsupp_range (fun s hs ↦ by
-          rw [Nat.sub_eq_zero_of_le (by grind), pow_zero]) c).mp hc
-    obtain ⟨d, hd⟩ := (hfin.image fun c ↦ c.weight fun s ↦ p ^ (s + 1) - 1).bddAbove
-    refine ⟨d + 1, fun c hc ↦ hN _ (prod_xi_pow_mem_chainHopfIdeal_iff.mpr ?_)⟩
-    by_contra! hbox
-    exact absurd (hd (Set.mem_image_of_mem _ hbox)) (by omega)
-  · rintro ⟨d, hd⟩
-    refine ⟨d, fun x hx ↦ ?_⟩
-    rw [mem_chainHopfIdeal_iff] at hx
-    -- Expand `x` in monomials: those which occur lie outside the box of index `d`.
-    rw [← (mvPolynomialEquiv R p).apply_symm_apply x,
-      ← MvPolynomial.support_sum_monomial_coeff ((mvPolynomialEquiv R p).symm x), map_sum, map_sum]
-    refine sum_eq_zero fun c hc ↦ ?_
-    rw [mvPolynomialEquiv_monomial, map_smul, hd c (le_weight_of_not_forall_lt hp fun hbox ↦
-      MvPolynomial.mem_support_iff.mp hc (hx c hbox)), smul_zero]
 
 end MilnorHopfAlgebra
 

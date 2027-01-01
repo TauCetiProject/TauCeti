@@ -41,7 +41,9 @@ extension of `v` in the sense of `Valuation.HasExtension`
 (`Valuation.HasExtension.of_ord_algebraMap_eq_mul`).
 The file also defines the valuation-power character `Valuation.powChar v u : Fˣ →* A`,
 `x ↦ u ^ WithZero.log (v x) = u ^ (-ord_v x)` (with simp lemma `Valuation.powChar_apply`),
-used to build modulus characters of the diagonal torus.
+used to build modulus characters of the diagonal torus. A homomorphism `Fˣ →* Multiplicative ℤ`
+given by the order of a valuation is invariant under the maps that preserve the valuation
+(`Valuation.comp_unitsMap_eq_self`).
 -/
 
 public section
@@ -102,6 +104,12 @@ theorem ord_pow (v : _root_.Valuation F ℤᵐ⁰) (f : F) (n : ℕ) :
 @[simp]
 theorem ord_neg (v : _root_.Valuation F ℤᵐ⁰) (f : F) : ord v (-f) = ord v f := by
   simp [ord_def, _root_.Valuation.map_neg]
+
+/-- Multiplication by the image of a unit of `ℤ`, that is, by a sign, does not change the order. -/
+@[simp]
+theorem ord_intCast_units_mul (v : _root_.Valuation F ℤᵐ⁰) (ε : ℤˣ) (f : F) :
+    ord v ((ε : ℤ) * f) = ord v f := by
+  obtain rfl | rfl := Int.units_eq_one_or ε <;> simp
 
 /-- Outside the valuation support, the valuation is recovered from the order as
 `exp (-ord v f)`. -/
@@ -184,6 +192,14 @@ def powChar {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) : F
 theorem powChar_apply {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) (x : Fˣ) :
     v.powChar u x = u ^ WithZero.log (v (x : F)) := by
   rfl
+
+/-- Let the homomorphism `o` on the units be the order of a `ℤᵐ⁰`-valued valuation `v`. If `σ`
+preserves `v`, then it preserves `o`. -/
+theorem comp_unitsMap_eq_self {v : _root_.Valuation F ℤᵐ⁰} {o : Fˣ →* Multiplicative ℤ}
+    (ho : ∀ u : Fˣ, (o u).toAdd = ord v u) {σ : F →* F} (hσ : ∀ x, v (σ x) = v x) :
+    o.comp (Units.map σ) = o :=
+  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
+    rw [MonoidHom.comp_apply, ho, ho, Units.coe_map, ord_def, ord_def, hσ]
 
 /-- The ultrametric inequality in additive form. The sum must lie outside the valuation
 support, where the order has its junk value. -/

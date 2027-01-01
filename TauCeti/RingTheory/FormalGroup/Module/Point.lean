@@ -56,10 +56,8 @@ theorem toTopNilpotentPointHom_act_add (a b : A) (x : F.TopNilpotentPoint S) :
       (ρ.act a).toTopNilpotentPointHom S x + (ρ.act b).toTopNilpotentPointHom S x := by
   let _ : UniformSpace R := ⊥
   apply TopNilpotentPoint.ext
-  simp only [TopNilpotentPoint.val_add_eq_eval₂, FormalGroupHom.val_toTopNilpotentPointHom,
-    ρ.act_add, PowerSeries.eval₂]
-  exact MvPowerSeries.eval₂_subst_finTwo (ρ.act a).hasSubst (ρ.act b).hasSubst
-    (PowerSeries.hasEval x.hasEval) F.toPowerSeries
+  rw [FormalGroupHom.val_toTopNilpotentPointHom_add_toTopNilpotentPointHom,
+    FormalGroupHom.val_toTopNilpotentPointHom, ρ.act_add]
 
 variable (S) in
 /-- The module structure on convergent points, with `a • x = [a](x)`. -/
@@ -434,6 +432,25 @@ theorem toIdealPointContinuousLinearMap_mapIdealPoint {T : Type*} [CommRing T] [
   exact f.toFormalGroupHom.toTopNilpotentPointHom_map φ x.val
 
 end Hom
+
+/-- A formal-group isomorphism intertwining two formal-module actions commutes with the scalars on
+convergent points. -/
+theorem toTopNilpotentPointEquiv_smul {τ : FormalModule A G} (e : FormalGroupIso F G)
+    (he : ∀ a, e.toHom.comp (ρ.act a) = (τ.act a).comp e.toHom) (a : A)
+    (x : F.TopNilpotentPoint S) :
+    letI := ρ.isComm
+    letI := τ.isComm
+    letI := ρ.topNilpotentPointModule S
+    letI := τ.topNilpotentPointModule S
+    e.toTopNilpotentPointEquiv S (a • x) = a • e.toTopNilpotentPointEquiv S x := by
+  let _ := ρ.isComm
+  let _ := τ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := τ.topNilpotentPointModule S
+  let f : ρ.Hom τ := ⟨e.toHom, he⟩
+  simpa only [FormalGroupIso.toTopNilpotentPointEquiv_apply,
+    Hom.toTopNilpotentPointContinuousLinearMap_apply] using
+      map_smul (f.toTopNilpotentPointContinuousLinearMap S) a x
 
 /-- A formal-group isomorphism intertwining two formal-module actions induces a continuous
 linear equivalence on points in each ideal. -/

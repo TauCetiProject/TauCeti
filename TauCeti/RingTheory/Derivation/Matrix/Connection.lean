@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Module
-public import TauCeti.Algebra.OreExtension.Derivation
+public import TauCeti.RingTheory.Derivation.ChangeOfVariables.Basic
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 
 /-!
@@ -26,8 +26,12 @@ entries are themselves differential operators.
 
 * `Derivation.matrixConnection_matrixGauge`: the gauge transform of `A` by `g` corresponds to
   conjugating the connection operator by `g`.
+* `Derivation.matrixGauge_inv_apply_of_matrixConnection_col`: the columns of the gauge transform by
+  `g⁻¹` for which the connection operator carries a column of `g` to another one.
 * `Derivation.matrixConnection_comp`, `Derivation.map_matrixConnection`: the connection operator is
   natural in the module and in the coefficient ring.
+* `Derivation.matrixConnection_smul_map_add_scalar`: the connection operator under a change of
+  variables.
 -/
 
 public noncomputable section
@@ -63,6 +67,30 @@ theorem matrixConnection_eq (A : Matrix ι ι B) (y : ι → B) :
     D.matrixConnection A y = D ∘ y + A.mulVec y := by
   ext i
   simp [matrixConnection_apply, Matrix.mulVec, dotProduct]
+
+/-- **The Leibniz rule** for the connection operator on vectors with entries in `B`. -/
+theorem matrixConnection_smul (A : Matrix ι ι B) (b : B) (y : ι → B) :
+    D.matrixConnection A (b • y) = D b • y + b • D.matrixConnection A y := by
+  rw [matrixConnection_eq, matrixConnection_eq, Matrix.mulVec_smul]
+  ext i
+  simp
+  ring
+
+/-- If the connection operator `D + A` carries the `j`-th column of `g` to the `k`-th, then the
+`j`-th column of the gauge transform of `A` by `g⁻¹` is the `k`-th standard basis vector. The gauge
+transform by `g⁻¹` is the matrix of `D + A` in the basis formed by the columns of `g`. -/
+theorem matrixGauge_inv_apply_of_matrixConnection_col {A : Matrix ι ι B}
+    {g : Matrix.GeneralLinearGroup ι B} {j k : ι}
+    (h : D.matrixConnection A ((g : Matrix ι ι B).col j) = (g : Matrix ι ι B).col k) (i : ι) :
+    D.matrixGauge g⁻¹ A i j = (1 : Matrix ι ι B) i k := by
+  have h' : (A * (g : Matrix ι ι B) + (g : Matrix ι ι B).map D).col j =
+      (g : Matrix ι ι B).col k := by
+    rw [← h, matrixConnection_eq, add_comm]
+    ext i
+    simp [Matrix.mulVec, Matrix.mul_apply, dotProduct]
+  rw [matrixGauge_inv, Matrix.mul_assoc, ← mul_add, ← Units.inv_mul g]
+  simpa [Matrix.mulVec, Matrix.mul_apply, dotProduct] using
+    congrArg (fun v ↦ (↑g⁻¹ : Matrix ι ι B).mulVec v i) h'
 
 /-- The connection operator commutes with maps of modules over the differential operators. -/
 theorem matrixConnection_comp {M' : Type*} [AddCommGroup M'] [Module D.OperatorRing M']
@@ -108,5 +136,32 @@ theorem map_matrixConnection (A : Matrix ι ι B)
   simp [matrixConnection_apply]
 
 end Map
+
+section ChangeOfVariables
+
+variable {R' B' : Type*} [CommSemiring R'] [CommRing B'] [Algebra R' B'] {D}
+  {D' : Derivation R' B' B'} {σ : B →+* B'} {v : B'ˣ} (hσ : ∀ b, D' (σ b) = v * σ (D b))
+
+/-- **The connection operator under a change of variables.** Pulling `D + A` back along `σ` gives
+`D' + v σ(A)`. Let `f` be a map of modules over the differential operators which is semilinear along
+the change of variables by `(σ, v, w)`, for instance this change of variables itself, or `σ` if
+`w = 0` (`Derivation.OperatorRing.pullback_smul_map`). With `w` as an additional scalar matrix, the
+operator of the pullback on `f(y)` is `v` times the image of `(D + A) y`. -/
+theorem matrixConnection_smul_map_add_scalar {M' : Type*} [AddCommGroup M']
+    [Module D'.OperatorRing M'] {w : B'} (f : M →ₛₗ[OperatorRing.pullback hσ w] M')
+    (A : Matrix ι ι B) (y : ι → M) (i : ι) :
+    D'.matrixConnection ((v : B') • A.map σ + Matrix.scalar ι w) (f ∘ y) i =
+      (C (v : B') : D'.OperatorRing) • f (D.matrixConnection A y i) := by
+  have hsum : ∑ j, (C (Matrix.scalar ι w i j) : D'.OperatorRing) • f (y j) =
+      (C w : D'.OperatorRing) • f (y i) := by
+    rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hj ↦ by simp [hj.symm]]
+    simp
+  simp only [matrixConnection_apply, Function.comp_apply, Matrix.add_apply, Matrix.smul_apply,
+    Matrix.map_apply, smul_eq_mul, map_add, map_sum, map_smulₛₗ, add_smul, Finset.sum_add_distrib,
+    hsum, smul_add, OperatorRing.pullback_C, ← mul_smul, OperatorRing.C_mul_pullback_X,
+    Finset.smul_sum, C_mul]
+  abel
+
+end ChangeOfVariables
 
 end Derivation

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Eisenstein
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Evaluation
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -18,6 +19,8 @@ public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
+import TauCeti.NumberTheory.Bernoulli.Values
+import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -52,6 +55,14 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   `E₄(z) = 1 + 240 s₃(q)` and `E₆(z) = 1 - 504 s₅(q)` at `q = e^(2π i z)`.
 * `TauCeti.ModularForm.map_eisensteinQExpansionRat_eq_qExpansion_E`: the rational series agrees
   with the analytic `q`-expansion in even weights at least four.
+* `TauCeti.ModularForm.eisensteinGSeries_eq_C_mul_eisensteinQExpansionRat`,
+  `TauCeti.ModularForm.qExpansion_smul_E_eq_map_eisensteinGSeries`: `Gₖ = -(Bₖ / 2k) Eₖ`, for the
+  rational series and for the analytic `q`-expansions.
+* `TauCeti.ModularForm.eq_C_mul_eisensteinQExpansionRat`: in a weight without nonzero cusp forms, a
+  rational `q`-expansion is its constant term times that of `E_k`.
+* `TauCeti.ModularForm.rationalQExpansion`, `TauCeti.ModularForm.mem_rationalQExpansion`: the
+  rational power series that are `q`-expansions of level-one forms of weight `k`. They form a graded
+  monoid of `ℚ`-subspaces of `ℚ⟦q⟧`.
 * `ModularForm.qExpansion_mul_restrict_E`: multiplication by a restricted level-one Eisenstein
   series multiplies the rational `q`-expansion by the rational Eisenstein series.
 * `TauCeti.ModularForm.qExpansion_E_mem_range_map`: the `q`-expansion of a normalised Eisenstein
@@ -63,23 +74,25 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   is `(E₄³ - E₆²) / 1728`, computed on power series.
 * `TauCeti.ModularForm.discriminant_qExpansion_coeff_two`,
   `TauCeti.ModularForm.discriminant_qExpansion_coeff_three`: `τ(2) = -24` and `τ(3) = 252`.
+* `TauCeti.ModularForm.leadingCoeff_laurentQExpansion_discriminant`: at positive natural period
+  `N`, the Laurent coefficient of `Δ` at `N` is its leading coefficient and is one.
 * `TauCeti.ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast`: every `q`-coefficient
   of `Δ` is an integer.
-* `TauCeti.ModularForm.qExpansion_natCast_discriminant`: at period `N`, the expansion of `Δ` is
-  its expansion at period `1` in the variable `qᴺ`, so it is `qᴺ + ⋯` with integer coefficients.
-* `TauCeti.ModularForm.qExpansion_natCast_discriminant_order`,
-  `TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow`: at period `N`, `Δ` has
-  order `N` and `Δᵐ` has order `m N`.
+* `TauCeti.ModularForm.qExpansion_natCast_discriminant`: at positive natural
+  period `N`, the expansion of `Δ` is its expansion at period `1` in the variable `qᴺ`, so it is
+  `qᴺ + ⋯` with integer coefficients.
+* `TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow`: at every natural period
+  `N`, including zero, the Laurent order of `Δ` is `N` and that of `Δᵐ` is `m N`.
 * `TauCeti.ModularForm.orderTop_laurentQExpansion_exponentGauge_discriminant_pow_mul`,
   `TauCeti.ModularForm.exists_analyticAt_cuspFunction_exponentGauge_discriminant_pow_mul`:
   multiplying by `Δᵐ` keeps an exponential gauge and raises its order by `m N`, so a large enough
   power of `Δ` clears the principal part in that gauge.
-* `TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_range`: at every positive integer
+* `TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_range`: at every positive natural
   period `N`, the Laurent expansion of every integer power of `Δ` has integer coefficients, so it
   has coefficients in every subring of `ℂ`
   (`TauCeti.ModularForm.laurentQExpansion_discriminant_zpow_mem_coeffSubring`).
 * `TauCeti.ModularForm.mapRingHom_laurentQExpansion_discriminant_zpow`: every complex ring
-  endomorphism fixes the Laurent expansion of every integer power of `Δ` at every positive integer
+  endomorphism fixes the Laurent expansion of every integer power of `Δ` at every positive natural
   period `N`.
 * `TauCeti.ModularForm.mem_range_map_of_qExpansion_discriminant_mul_mem`: if `Δ Q` is the image
   of a power series over a ring `R` under `R →+* ℂ`, then so is the power series `Q`.
@@ -103,7 +116,7 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
 
 public noncomputable section
 
-open UpperHalfPlane ModularForm EisensteinSeries Filter Topology
+open Function UpperHalfPlane ModularForm EisensteinSeries Filter Topology
 open scoped ArithmeticFunction.sigma MatrixGroups
 
 namespace TauCeti.ModularForm
@@ -209,6 +222,26 @@ theorem E_twelve_qExpansion_coeff (m : ℕ) :
   rw [E_qExpansion_coeff _ ⟨6, rfl⟩, bernoulli_twelve]
   norm_num
 
+/-- For every natural period `N`, the cusp function of the discriminant at `i∞` is analytic at
+`0`. At `N = 0` the cusp function is locally constant. -/
+theorem analyticAt_cuspFunction_discriminant {N : ℕ} :
+    AnalyticAt ℂ (cuspFunction N discriminant) 0 := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · exact analyticAt_const.congr
+      (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (by simp) discriminant).symm
+  · have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
+    simpa only [CuspForm.coe_discriminant] using
+      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hNpos
+        (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
+
+/-- Every natural number is a period of the discriminant composed with `ofComplex`. -/
+lemma periodic_natCast_discriminant_comp_ofComplex (w : ℕ) :
+    Periodic (discriminant ∘ ofComplex) (w : ℝ) := by
+  have hper : Periodic (discriminant ∘ ofComplex) (1 : ℝ) :=
+    SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+      one_mem_strictPeriods_SL
+  simpa using hper.nat_mul w
+
 end TauCeti.ModularForm
 
 namespace ModularForm
@@ -278,6 +311,94 @@ theorem map_eisensteinQExpansionRat_eq_qExpansion_E {k : ℕ} (hk : 3 ≤ k) (he
   ext n
   rw [PowerSeries.coeff_map, coeff_eisensteinQExpansionRat, E_qExpansion_coeff hk heven]
   split_ifs <;> simp [eisensteinMultiplier_def]
+
+/-- If there are no nonzero cusp forms of weight `k` on `SL(2, ℤ)`, then a rational power series
+that is the `q`-expansion of a modular form of weight `k` is its constant term times the series
+`eisensteinQExpansionRat k` of the normalized Eisenstein series. In weight `0` the latter is `1`; in
+weight `2` and in odd weights both sides vanish. -/
+theorem eq_C_mul_eisensteinQExpansionRat {k : ℕ} [Subsingleton (CuspForm 𝒮ℒ k)]
+    {a : PowerSeries ℚ} {f : ModularForm 𝒮ℒ k}
+    (h : qExpansion 1 f = PowerSeries.map (algebraMap ℚ ℂ) a) :
+    a = PowerSeries.C (PowerSeries.constantCoeff a) * eisensteinQExpansionRat k := by
+  have hinj := PowerSeries.map_injective (algebraMap ℚ ℂ) (algebraMap ℚ ℂ).injective
+  -- It suffices to know a form with the `q`-expansion `eisensteinQExpansionRat k`.
+  have key (g : ModularForm 𝒮ℒ k)
+      (hg : qExpansion 1 g = PowerSeries.map (algebraMap ℚ ℂ) (eisensteinQExpansionRat k)) :
+      a = PowerSeries.C (PowerSeries.constantCoeff a) * eisensteinQExpansionRat k := by
+    refine hinj ?_
+    have h' := congrArg (fun g : ModularForm 𝒮ℒ k ↦ qExpansion 1 g)
+      (ModularForm.eq_coeff_zero_smul f g (by simp [hg]))
+    simp only [FunLike.coe_smul] at h'
+    rwa [ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL, h, hg,
+      PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply,
+      PowerSeries.smul_eq_C_mul, ← PowerSeries.map_C, ← map_mul] at h'
+  have hzero (hf : f = 0) :
+      a = PowerSeries.C (PowerSeries.constantCoeff a) * eisensteinQExpansionRat k := by
+    have ha : a = 0 := hinj (by rw [← h, hf, FunLike.coe_zero, qExpansion_zero, map_zero])
+    simp [ha]
+  rcases Nat.even_or_odd k with he | ho
+  · obtain rfl | rfl | hk : k = 0 ∨ k = 2 ∨ 3 ≤ k := by
+      obtain ⟨j, rfl⟩ := he
+      omega
+    · refine key (1 : ModularForm 𝒮ℒ 0) ?_
+      rw [show eisensteinQExpansionRat 0 = 1 by
+        simp [eisensteinQExpansionRat_def, eisensteinMultiplier_def], map_one]
+      exact ModularForm.qExpansion_one
+    · exact hzero (rank_zero_iff_forall_zero.1 ModularForm.levelOne_weight_two_rank_zero f)
+    · refine key (E hk) ?_
+      rw [← map_eisensteinQExpansionRat_eq_qExpansion_E hk he,
+        RingHom.ext_rat (algebraMap ℚ ℂ) (Rat.castHom ℂ)]
+  · exact hzero (levelOne_odd_weight_eq_zero ho.natCast f)
+
+/-- **The two normalizations of the Eisenstein series**: `Gₖ = -(Bₖ / 2k) Eₖ` for even `k ≠ 0`, as
+rational power series. -/
+theorem eisensteinGSeries_eq_C_mul_eisensteinQExpansionRat {k : ℕ} (hk : k ≠ 0) (he : Even k) :
+    eisensteinGSeries ℚ k =
+      PowerSeries.C (-bernoulli k / (2 * k)) * eisensteinQExpansionRat k := by
+  have hb : bernoulli k ≠ 0 := by
+    obtain ⟨j, rfl⟩ := he.two_dvd
+    exact bernoulli_two_mul_ne_zero j
+  have hk' : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hk
+  ext n
+  rw [coeff_eisensteinGSeries, PowerSeries.coeff_C_mul, coeff_eisensteinQExpansionRat]
+  split_ifs
+  · simp
+  · rw [eisensteinMultiplier_def]
+    field_simp
+
+/-- The Bernoulli-normalized series `Gₖ` of even weight `k ≥ 4` is the `q`-expansion of a level-one
+modular form, namely `-(Bₖ / 2k) Eₖ`. -/
+theorem qExpansion_smul_E_eq_map_eisensteinGSeries {k : ℕ} (hk : 3 ≤ k) (he : Even k) :
+    qExpansion 1 ⇑(((-bernoulli k / (2 * k) : ℚ) : ℂ) • E hk) =
+      PowerSeries.map (algebraMap ℚ ℂ) (eisensteinGSeries ℚ k) := by
+  rw [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL,
+    ← map_eisensteinQExpansionRat_eq_qExpansion_E hk he,
+    eisensteinGSeries_eq_C_mul_eisensteinQExpansionRat (by omega) he, map_mul, PowerSeries.map_C,
+    PowerSeries.smul_eq_C_mul, RingHom.ext_rat (algebraMap ℚ ℂ) (Rat.castHom ℂ), Rat.coe_castHom]
+
+/-- The rational power series that are `q`-expansions of modular forms of weight `k` on
+`SL(2, ℤ)`. -/
+def rationalQExpansion (k : ℤ) : Submodule ℚ (PowerSeries ℚ) :=
+  ((LinearMap.range
+    (ModularForm.qExpansionLinearMap one_pos one_mem_strictPeriods_SL k)).restrictScalars ℚ).comap
+      (PowerSeries.mapAlgHom (Algebra.ofId ℚ ℂ)).toLinearMap
+
+/-- A rational power series lies in `rationalQExpansion k` if and only if it is the `q`-expansion of
+a modular form of weight `k`. -/
+@[simp]
+theorem mem_rationalQExpansion {k : ℤ} {a : PowerSeries ℚ} :
+    a ∈ rationalQExpansion k ↔
+      ∃ f : ModularForm 𝒮ℒ k, qExpansion 1 f = PowerSeries.map (algebraMap ℚ ℂ) a := by
+  simp [rationalQExpansion, PowerSeries.mapAlgHom_apply]
+
+/-- Products of rational `q`-expansions are rational `q`-expansions, and the weights add. -/
+instance : SetLike.GradedMonoid rationalQExpansion where
+  one_mem := mem_rationalQExpansion.2 ⟨1, by rw [map_one, ModularForm.qExpansion_one]⟩
+  mul_mem i j a b ha hb := by
+    obtain ⟨f, hf⟩ := mem_rationalQExpansion.1 ha
+    obtain ⟨g, hg⟩ := mem_rationalQExpansion.1 hb
+    refine mem_rationalQExpansion.2 ⟨f.mul g, ?_⟩
+    rw [ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL, hf, hg, map_mul]
 
 end TauCeti.ModularForm
 
@@ -383,7 +504,7 @@ section Period
 variable {N : ℕ} [NeZero N]
 
 /-- The expansion of a normalized Eisenstein series of weight `k ≥ 3` in the parameter of any
-positive integral period is the image of a power series over `K` under every ring homomorphism
+positive natural period is the image of a power series over `K` under every ring homomorphism
 `φ : K →+* ℂ`. -/
 theorem qExpansion_natCast_E_mem_range_map {K : Type*} [Field K] (φ : K →+* ℂ) {k : ℕ}
     (hk : 3 ≤ k) : qExpansion N (E hk) ∈ (PowerSeries.map φ).range := by
@@ -394,7 +515,7 @@ theorem qExpansion_natCast_E_mem_range_map {K : Type*} [Field K] (φ : K →+* �
   exact ⟨PowerSeries.expand N (NeZero.ne N) P, by rw [PowerSeries.map_expand, hP, hperiod]⟩
 
 /-- The normalized Eisenstein series has coefficients in every subfield of `ℂ`, also
-when expanded in the parameter of any positive integral period. -/
+when expanded in the parameter of any positive natural period. -/
 theorem qExpansion_natCast_E_coeff_mem {K : Subfield ℂ} {k : ℕ} (hk : 3 ≤ k) (i : ℕ) :
     (qExpansion N (E hk)).coeff i ∈ K := by
   obtain ⟨P, hP⟩ := qExpansion_natCast_E_mem_range_map (N := N) K.subtype hk
@@ -433,33 +554,56 @@ theorem qExpansion_natCast_discriminant_order : (qExpansion N discriminant).orde
   PowerSeries.order_eq_nat.mpr
     ⟨by simp, fun _ hi ↦ qExpansion_natCast_discriminant_coeff_of_lt hi⟩
 
-/-- The cusp function of the discriminant is analytic at every positive integer period. -/
-theorem analyticAt_cuspFunction_discriminant :
-    AnalyticAt ℂ (cuspFunction N discriminant) 0 := by
-  simpa only [CuspForm.coe_discriminant] using
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant
-      (Nat.cast_pos.mpr (NeZero.pos N))
-      (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
+/-- The coefficients of the normalized period-one discriminant are `τ(n + 1)`. -/
+theorem coeff_divXPowOrder_qExpansion_discriminant (n : ℕ) :
+    PowerSeries.coeff n (qExpansion 1 discriminant).divXPowOrder =
+      (qExpansion 1 discriminant).coeff (n + 1) := by
+  rw [PowerSeries.coeff_divXPowOrder, ModularForm.discriminant_qExpansion_order,
+    ENat.toNat_one]
 
-/-- Every natural power of the discriminant is meromorphic at the cusp. -/
+/-- The normalized period-one discriminant has constant coefficient `1`. -/
+@[simp]
+theorem constantCoeff_divXPowOrder_qExpansion_discriminant :
+    PowerSeries.constantCoeff (qExpansion 1 discriminant).divXPowOrder = 1 := by
+  rw [PowerSeries.constantCoeff_divXPowOrder, ModularForm.discriminant_qExpansion_order]
+  simpa using ModularForm.discriminant_qExpansion_coeff_one
+
+omit [NeZero N] in
+/-- At every natural period `N`, every natural power of the discriminant is meromorphic at the
+cusp. At period zero the cusp function is locally constant. -/
 theorem meromorphicAt_cuspFunction_discriminant_pow (m : ℕ) :
     MeromorphicAt (cuspFunction N (discriminant ^ m)) 0 :=
-  UpperHalfPlane.meromorphicAt_cuspFunction_pow analyticAt_cuspFunction_discriminant.meromorphicAt m
+  UpperHalfPlane.meromorphicAt_cuspFunction_pow
+    (analyticAt_cuspFunction_discriminant (N := N)).meromorphicAt m
 
-/-- The Laurent expansion of `Δ ^ m` at period `N` has order `m N`: in the parameter
-`exp (2 π i τ / N)` the discriminant vanishes to order `N` at `i∞`, with leading coefficient `1`
-(`TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_self`). -/
+omit [NeZero N] in
+/-- At natural period `N`, the Laurent expansion of `Δ ^ m` has order `m N`. At positive period
+this is the order in the parameter `exp (2 π i τ / N)`; at period zero the expansion is a nonzero
+constant. -/
 @[simp]
 theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
     (UpperHalfPlane.laurentQExpansion N (discriminant ^ m)).orderTop = (m * N : WithTop ℤ) := by
   have hΔ := analyticAt_cuspFunction_discriminant (N := N)
-  have h1 : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
-    rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
-      qExpansion_natCast_discriminant_order, ENat.map_natCast]
-  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt, HahnSeries.orderTop_pow, h1,
+  have horder : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
+    rcases eq_or_ne N 0 with rfl | hN
+    · rw [Nat.cast_zero, UpperHalfPlane.laurentQExpansion_of_nonpos le_rfl]
+      simp [discriminant_ne_zero]
+    · have : NeZero N := ⟨hN⟩
+      rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
+        qExpansion_natCast_discriminant_order, ENat.map_natCast]
+  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt, HahnSeries.orderTop_pow, horder,
     ← WithTop.coe_nsmul, nsmul_eq_mul]
   simp
 
+/-- At positive natural period `N`, the discriminant's Laurent leading coefficient is one. -/
+@[simp] theorem leadingCoeff_laurentQExpansion_discriminant :
+    (UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant).leadingCoeff = 1 := by
+  rw [UpperHalfPlane.laurentQExpansion_of_analyticAt
+    (analyticAt_cuspFunction_discriminant (N := N)), HahnSeries.leadingCoeff_eq,
+    PowerSeries.order_coe, qExpansion_natCast_discriminant_order]
+  simp
+
+omit [NeZero N] in
 /-- **Multiplication by `Δᵐ` in an exponential gauge.** Suppose the gauge of `f` with exponent `r`
 at period `N` is meromorphic at `i∞`. Then the gauge of `Δᵐ f` with the same exponent has order
 `m N` more. -/
@@ -473,7 +617,8 @@ theorem orderTop_laurentQExpansion_exponentGauge_discriminant_pow_mul (m : ℕ) 
     (meromorphicAt_cuspFunction_discriminant_pow m) hf,
     orderTop_laurentQExpansion_discriminant_pow]
 
-/-- In the gauge with exponent `r` at period `N`, `Δᵐ f` is holomorphic at `i∞` exactly when
+omit [NeZero N] in
+/-- In the gauge with exponent `r` at natural period `N`, `Δᵐ f` is holomorphic at `i∞` exactly when
 the gauge of `f` has order at least `-(m N)`. -/
 theorem analyticAt_cuspFunction_exponentGauge_discriminant_pow_mul_iff (m : ℕ) {r : ℂ}
     {f : ℍ → ℂ} (hf : MeromorphicAt (cuspFunction N (UpperHalfPlane.exponentGauge N r f)) 0) :
@@ -610,9 +755,8 @@ theorem tendsto_discriminant_div_qParam_atImInfty :
     Tendsto (fun τ ↦ discriminant τ / Function.Periodic.qParam 1 τ) atImInfty (𝓝 1) := by
   simpa [discriminant_qExpansion_coeff_one] using
     TauCeti.UpperHalfPlane.tendsto_div_qParam_atImInfty one_pos
-      (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-        one_mem_strictPeriods_SL)
-      (by simpa only [CuspForm.coe_discriminant, Nat.cast_one] using
+      (by simpa only [Nat.cast_one] using periodic_natCast_discriminant_comp_ofComplex 1)
+      (by simpa only [Nat.cast_one] using
         (analyticAt_cuspFunction_discriminant (N := 1)).differentiableAt)
       discriminant_qExpansion_coeff_zero
 

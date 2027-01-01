@@ -318,8 +318,8 @@ private theorem sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected
   have ht_shift : t - τ ∈ Ioo (c - τ) (d - τ) :=
     ⟨sub_lt_sub_right ht_Ioo.1 τ, sub_lt_sub_right ht_Ioo.2 τ⟩
   refine ⟨hz.subset_maximalIntegralCurveInterval hshift.zero_mem hz0 ht_shift, ?_⟩
-  have heq_int := hz.eqOn_maximalIntegralCurve contMDiff_one_geodesicSpray hshift.zero_mem hz0
-    ht_shift
+  have heq_int := hz.eqOn_maximalIntegralCurve (fun _ _ ↦ contMDiff_one_geodesicSpray _)
+    hshift.zero_mem hz0 ht_shift
   have hproj : (z (t - τ)).proj = γ t := by
     rw [curveVelocityLiftWithin_proj, Function.comp_apply, sub_add_cancel]
     exact heq ht_Icc

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Orientation
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
+public import TauCeti.LinearAlgebra.Orientation.ShortExact
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import Mathlib.Analysis.Normed.Operator.Prod
-import TauCeti.LinearAlgebra.Orientation.Breaking
+import TauCeti.Analysis.Normed.Module.Orientation.LinearMapSign
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
+import TauCeti.LinearAlgebra.Orientation.SplitLine
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -21,10 +24,16 @@ A linear form `l x : E → ℝ`, depending continuously on `x` and positive on a
 `ker (L x₀)`, reads these orientations near `x₀`: a vector spanning `ker (L x)` is positive exactly
 when `l x` is positive on it
 (`Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos`). Indeed `(l x, L x)` is an
-isomorphism `E ≃ ℝ × F` at `x₀`, so near `x₀` it transports the orientation of `E` as it does at
-`x₀` (`Orientation.eventually_map_eq_map_of_continuousAt`), and the sign of `l x` on the kernel
-compares the two orientations
-(`Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff`).
+isomorphism `E ≃ ℝ × F` at `x₀`, so near `x₀` it is an isomorphism with the same sign, and this sign
+times `l x` reads the orientation of the kernel
+(`Orientation.basis_orientation_eq_shortExactLeft_ker_iff_linearMapSign_mul_pos`).
+
+More generally the pairs `(aₙ lₙ, Gₙ)` may converge to an isomorphism `D : E ≃ ℝ × F` along any
+filter, for positive factors `aₙ`. Then `ε lₙ` reads the orientations of the kernels of `Gₙ`, where
+`ε` is the sign of `D`
+(`Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_of_tendsto_smul`). The forms `lₙ`
+themselves need not converge, as for the derivatives, near a broken orbit of a flow, of the time at
+which the nearby orbits cross a level.
 
 This is how a one-dimensional space oriented pointwise, through the kernels of a continuous family
 of surjections, is oriented by local coordinates: a function whose derivative is positive along
@@ -39,6 +48,9 @@ generalises.
 * `Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos`: the orientations of the
   kernels of a continuous family of surjections with one-dimensional kernels are read by the sign
   of a continuous family of linear forms.
+* `Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_of_tendsto_smul`: the
+  orientations of the kernels of surjections which, next to rescaled linear forms, converge to an
+  isomorphism `D` are read by the sign of these forms and the sign of `D`.
 -/
 
 public section
@@ -49,23 +61,35 @@ open scoped Topology
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] {c : ℕ}
 
-
-/-- An isomorphism `T = (l, L) : E ≃ ℝ × F`, completing a surjection `L` by a linear form `l`,
-which carries `oE` to `u` times the orientation `[ℝ][oF]`, orients the line `ker L` by the sign of
-`u l`. -/
-private theorem basis_orientation_eq_shortExactLeft_iff_of_coe_eq {L : E →L[ℝ] F}
-    {l : E →L[ℝ] ℝ} (hg : Function.Surjective L) (hk : finrank ℝ (LinearMap.ker L.toLinearMap) = 1)
-    (hc : finrank ℝ F = c) (oE : Orientation ℝ E (Fin (1 + c))) (oF : Orientation ℝ F (Fin c))
-    (T : E ≃L[ℝ] ℝ × F) (hT : (T : E →L[ℝ] ℝ × F) = l.prod L) (u : ℝˣ)
-    (hu : Orientation.map (Fin (1 + c)) T.toLinearEquiv oE =
-      u • (Basis.singleton (Fin 1) ℝ).orientation.prod oF (finrank_self ℝ) hc)
-    (b : Basis (Fin 1) ℝ (LinearMap.ker L.toLinearMap)) :
-    b.orientation = Orientation.shortExactLeft (LinearMap.ker _).subtype_injective
-        (LinearMap.exact_subtype_ker_map _) hg hk hc oE oF ↔ 0 < (u : ℝ) * l (b 0) := by
-  have hTv (v : E) : T v = (l v, L v) := congrArg (fun S ↦ S v) hT
-  rw [Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff T.toLinearEquiv
-    (G := L.toLinearMap) (fun v ↦ by simp [hTv]) hg hk hc oE oF hu b]
-  simp [hTv]
+/-- **The orientations of the kernels near an isomorphism onto `ℝ × F`, read by rescaled linear
+forms.** Let `Gₙ : E → F` and `lₙ : E → ℝ` be continuous linear maps and `aₙ > 0` such that
+`(aₙ lₙ, Gₙ)` converges to an isomorphism `D : E → ℝ × F`; the factors `aₙ` may tend to `0` or to
+`∞`, so that the forms `lₙ` themselves need not converge. Orient the kernels of the surjections `Gₙ`
+with one-dimensional kernel by orientations `oE` of `E` and `oF` of `F`, subspace first
+(`Orientation.shortExactLeft`). Then eventually a vector `b 0` spanning `ker Gₙ` is positive exactly
+when `ε lₙ (b 0) > 0`, where `ε` is the sign of `D` from `oE` to `[ℝ][oF]`. -/
+theorem Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_of_tendsto_smul {α : Type*}
+    {u : Filter α} {G : α → E →L[ℝ] F} {l : α → E →L[ℝ] ℝ} {D : E →L[ℝ] ℝ × F}
+    (hD : Function.Bijective D) {a : α → ℝ} (ha : ∀ n, 0 < a n)
+    (h : Tendsto (fun n ↦ (a n • l n).prod (G n)) u (𝓝 D)) (hc : finrank ℝ F = c)
+    (oE : Orientation ℝ E (Fin (1 + c))) (oF : Orientation ℝ F (Fin c)) :
+    ∀ᶠ n in u, ∀ (hg : Function.Surjective (G n))
+      (hk : finrank ℝ (LinearMap.ker (G n).toLinearMap) = 1)
+      (b : Basis (Fin 1) ℝ (LinearMap.ker (G n).toLinearMap)),
+      (b.orientation = Orientation.shortExactLeft (LinearMap.ker _).subtype_injective
+          (LinearMap.exact_subtype_ker_map _) hg hk hc oE oF ↔
+        0 < (oE.linearMapSign
+          ((Basis.singleton (Fin 1) ℝ).orientation.prod oF (finrank_self ℝ) hc)
+            D.toLinearMap : ℝ) * l n (b 0)) := by
+  have hE : Fintype.card (Fin (1 + c)) = finrank ℝ E := by
+    rw [(LinearEquiv.ofBijective D.toLinearMap hD).finrank_eq, Fintype.card_fin, finrank_prod,
+      finrank_self, hc]
+  filter_upwards [Orientation.eventually_bijective_and_linearMapSign_prod_eq_of_tendsto hE oE
+    ((Basis.singleton (Fin 1) ℝ).orientation.prod oF (finrank_self ℝ) hc) hD ha
+    (fun _ ↦ one_pos) (by simpa only [one_smul] using h)] with n ⟨hn, hsign⟩ hg hk b
+  rw [← hsign]
+  exact Orientation.basis_orientation_eq_shortExactLeft_ker_iff_linearMapSign_mul_pos hn hg hk hc
+    oE oF b
 
 /-- **The orientations of a continuous family of lines of kernels are read by a linear form.** Let
 `L x : E → F` and `l x : E → ℝ` be continuous linear maps, continuous in `x` at `x₀`, with `L x₀`
@@ -88,41 +112,24 @@ theorem Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos {X : 
       (b : Basis (Fin 1) ℝ (LinearMap.ker (L x).toLinearMap)),
       (b.orientation = Orientation.shortExactLeft (LinearMap.ker _).subtype_injective
           (LinearMap.exact_subtype_ker_map _) hg hk hc oE oF ↔ 0 < l x (b 0)) := by
-  -- The linear form next to the surjection, an isomorphism `E ≃ ℝ × F` at `x₀`.
-  set Λ : X → E →L[ℝ] ℝ × F := fun x ↦ (l x).prod (L x)
-  have hΛc : ContinuousAt Λ x₀ :=
-    (ContinuousLinearMap.prodₗᵢ ℝ).continuous.continuousAt.comp (hl.prodMk hL)
-  have hinj : Function.Injective (Λ x₀) := LinearMap.injective_prod_of_finrank_ker_eq_one
-    (l := (l x₀).toLinearMap) hk₀ (b₀ 0).property hpos.ne'
-  have hE : finrank ℝ E = 1 + c := by
-    have h := LinearMap.finrank_range_add_finrank_ker (L x₀).toLinearMap
-    rw [LinearMap.range_eq_top.2 hL₀, finrank_top, hk₀, hc] at h
-    omega
+  -- The linear form next to the surjection is an isomorphism `E ≃ ℝ × F` at `x₀`.
+  have hinj : Function.Injective ((l x₀).prod (L x₀)) :=
+    LinearMap.injective_prod_of_finrank_ker_eq_one (l := (l x₀).toLinearMap) hk₀ (b₀ 0).property
+      hpos.ne'
   have hdim : finrank ℝ E = finrank ℝ (ℝ × F) := by
-    rw [hE, finrank_prod, finrank_self, hc]
-  set F₀ : E ≃L[ℝ] ℝ × F :=
-    (LinearEquiv.ofInjectiveOfFinrankEq (Λ x₀).toLinearMap hinj hdim).toContinuousLinearEquiv
-  have hF₀ : (F₀ : E →L[ℝ] ℝ × F) = Λ x₀ :=
-    ContinuousLinearMap.ext fun v ↦ by
-      simp only [F₀, ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
-        ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofInjectiveOfFinrankEq,
-        ContinuousLinearMap.coe_coe]
-  set o := (Basis.singleton (Fin 1) ℝ).orientation.prod oF (finrank_self ℝ) hc
-  -- At `x₀` the isomorphism carries `oE` to `[ℝ][oF]`, since `b₀ 0` is positive.
-  have hsign : Orientation.map (Fin (1 + c)) F₀.toLinearEquiv oE = (1 : ℝˣ) • o := by
-    rw [one_smul]
-    have hcard : Nat.card (Fin (1 + c)) = finrank ℝ (ℝ × F) := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_fin, finrank_prod, finrank_self, hc]
-    refine (Orientation.eq_or_eq_neg _ o hcard).resolve_right fun h ↦ ?_
-    have hneg := (basis_orientation_eq_shortExactLeft_iff_of_coe_eq hL₀ hk₀ hc oE oF F₀ hF₀ (-1)
-      (by rw [h]; exact (Module.Ray.units_smul_of_neg (-1) (by simp) o).symm) b₀).1 hb₀
-    rw [Units.val_neg, Units.val_one, neg_one_mul, neg_pos] at hneg
-    exact hneg.not_gt hpos
-  -- Near `x₀` the maps `Λ x` are isomorphisms transporting `oE` as `Λ x₀` does.
-  filter_upwards [Orientation.eventually_map_eq_map_of_continuousAt (x₀ := x₀)
-      (by rw [Fintype.card_fin, hE]) oE (L := Λ) (fun _ ↦ hΛc) hF₀.symm,
-    hΛc.eventually (ContinuousLinearEquiv.isOpen.mem_nhds ⟨F₀, hF₀⟩)] with x hx hxo hg hk b
-  obtain ⟨T, hT⟩ := hxo
-  have h := basis_orientation_eq_shortExactLeft_iff_of_coe_eq hg hk hc oE oF T hT 1
-    (by rw [hx T hT, hsign]) b
-  rwa [Units.val_one, one_mul] at h
+    have h := LinearMap.finrank_range_add_finrank_ker (L x₀).toLinearMap
+    rw [LinearMap.range_eq_top.2 hL₀, finrank_top, hk₀] at h
+    rw [finrank_prod, finrank_self]
+    omega
+  have hD : Function.Bijective ((l x₀).prod (L x₀)) := ⟨hinj,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (f := ((l x₀).prod (L x₀)).toLinearMap) hdim).1 hinj⟩
+  have hlim : Tendsto (fun x ↦ ((1 : ℝ) • l x).prod (L x)) (𝓝 x₀) (𝓝 ((l x₀).prod (L x₀))) := by
+    simp only [one_smul]
+    exact hl.tendsto.clm_prod hL.tendsto
+  have h := Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_of_tendsto_smul hD
+    (fun _ ↦ one_pos) hlim hc oE oF
+  -- Its sign is positive, since `b₀ 0` is a positive vector on which `l x₀` is positive.
+  have hsign := pos_of_mul_pos_left ((h.self_of_nhds hL₀ hk₀ b₀).1 hb₀) hpos.le
+  filter_upwards [h] with x hx hg hk b
+  rw [hx hg hk b, mul_pos_iff_of_pos_left hsign]
