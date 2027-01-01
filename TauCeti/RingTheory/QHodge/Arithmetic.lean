@@ -91,7 +91,7 @@ theorem map_naiveFiltration_glue_primes [∀ p, IsPrecomplete (Ideal.span {h p})
     (F' := .pi F') (fun n d hd ↦ ?_) (fun n z hz ↦ ?_)
     (map_naiveFiltration_pi (Algebra.algebraMapSubmonoid _ (nonZeroDivisors ℤ))
       (fun p ↦ (H p).surjective) hF' hφE hc' hπ)
-  · simpa [AlgFiltration.mem_pi_ideal, -AlgFiltration.pi_ideal] using fun p ↦ hFF' p n hd
+  · simpa using fun p ↦ hFF' p n hd
   · rw [AlgFiltration.pi_ideal] at hz ⊢
     exact exists_algebraMap_add_algebraMap_eq_of_primes hu (hFF' · n) (hsum · n) hz
 
