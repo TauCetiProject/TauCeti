@@ -16,7 +16,8 @@ An admissible index `k = (k₁, …, k_r)` is encoded by the word `0^(k₁-1) 1 
 (`TauCeti.MultipleZeta.tendsto_iteratedIntegral_kernel_encode`). On every compact subinterval of
 `(0, 1)` the iterated integrals multiply by the shuffle product of words
 (`TauCeti.MultipleZeta.iteratedIntegral_kernel_mul`). The shuffles of two admissible words (empty,
-or starting in `0` and ending in `1`) are again admissible, so each of them is the word of an
+or starting in `0` and ending in `1`) are again admissible
+(`TauCeti.MultipleZeta.IsAdmissibleWord.of_mem_shuffles`), so each of them is the word of an
 admissible index, and passing to the endpoint limit gives the *shuffle relation*
 ```text
 ζ(k) ζ(l) = ∑_{w ∈ encode k sh encode l} ζ(decode w),
@@ -31,12 +32,9 @@ Hence `4 ζ(3, 1) = ζ(4)`, that is `ζ(3, 1) = π⁴ / 360`.
 
 ## Main statements
 
-* `TauCeti.MultipleZeta.IsIndexWord.of_mem_shuffles`,
-  `TauCeti.MultipleZeta.IsAdmissibleWord.of_mem_shuffles`: shuffles of index words are index
-  words, and shuffles of admissible words are admissible words.
 * `TauCeti.multipleZeta_mul_eq_sum_shuffles`: the shuffle relation
   `ζ(k) ζ(l) = ∑_{w ∈ encode k sh encode l} ζ(decode w)` for admissible `k` and `l`.
-* `TauCeti.sum_shuffles_eq_sum_stuffles`: the convergent double shuffle relation
+* `TauCeti.multipleZeta_sum_shuffles_eq_sum_stuffles`: the convergent double shuffle relation
   `∑_{w ∈ encode k sh encode l} ζ(decode w) = ∑_{w ∈ k * l} ζ(w)`.
 * `TauCeti.multipleZeta_three_one`: `ζ(3, 1) = π⁴ / 360`.
 
@@ -53,44 +51,6 @@ noncomputable section
 open Real Filter Topology Set
 
 namespace TauCeti
-
-namespace MultipleZeta
-
-/-! ### Shuffles of index words and of admissible words -/
-
-/-- Every shuffle of two index words (empty or ending in `1`) is an index word. -/
-theorem IsIndexWord.of_mem_shuffles {u v w : List Bool} (hu : IsIndexWord u) (hv : IsIndexWord v)
-    (hw : w ∈ List.shuffles u v) : IsIndexWord w := by
-  induction u generalizing v w with
-  | nil => simp_all
-  | cons a u ihu =>
-    induction v generalizing w with
-    | nil => simp_all
-    | cons b v ihv =>
-      simp only [List.shuffles_cons_cons, List.mem_append, List.mem_map] at hw
-      rcases hw with ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩
-      · have hne : w ≠ [] := List.ne_nil_of_length_pos (by simp [List.length_of_mem_shuffles hw])
-        exact (isIndexWord_cons hne).mpr (ihu hu.of_cons.1 hv hw)
-      · have hne : w ≠ [] := List.ne_nil_of_length_pos (by simp [List.length_of_mem_shuffles hw])
-        exact (isIndexWord_cons hne).mpr (ihv hv.of_cons.1 hw)
-
-/-- Every shuffle of two admissible words (empty, or starting in `0` and ending in `1`) is an
-admissible word. -/
-theorem IsAdmissibleWord.of_mem_shuffles {u v w : List Bool} (hu : IsAdmissibleWord u)
-    (hv : IsAdmissibleWord v) (hw : w ∈ List.shuffles u v) : IsAdmissibleWord w := by
-  rcases u with _ | ⟨a, u⟩
-  · simpa [List.eq_of_mem_singleton (by simpa using hw)] using hv
-  rcases v with _ | ⟨b, v⟩
-  · simpa [List.eq_of_mem_singleton (by simpa using hw)] using hu
-  have hw' := IsIndexWord.of_mem_shuffles hu.isIndexWord hv.isIndexWord hw
-  obtain ⟨rfl, -, -⟩ := (isAdmissibleWord_cons a u).mp hu
-  obtain ⟨rfl, -, -⟩ := (isAdmissibleWord_cons b v).mp hv
-  simp only [List.shuffles_cons_cons, List.mem_append, List.mem_map] at hw
-  rcases hw with ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩ <;>
-  · have hne : w ≠ [] := List.ne_nil_of_length_pos (by simp [List.length_of_mem_shuffles hw])
-    exact (isAdmissibleWord_cons _ _).mpr ⟨rfl, hne, (isIndexWord_cons hne).mp hw'⟩
-
-end MultipleZeta
 
 open MultipleZeta
 
@@ -122,7 +82,8 @@ theorem multipleZeta_mul_eq_sum_shuffles {k l : List ℕ} (hk : Admissible k) (h
 /-- **Convergent double shuffle relation.** For admissible indices `k` and `l`, the shuffle and
 stuffle expansions of `ζ(k) ζ(l)` agree:
 `∑_{w ∈ encode k sh encode l} ζ(decode w) = ∑_{w ∈ k * l} ζ(w)`. -/
-theorem sum_shuffles_eq_sum_stuffles {k l : List ℕ} (hk : Admissible k) (hl : Admissible l) :
+theorem multipleZeta_sum_shuffles_eq_sum_stuffles {k l : List ℕ} (hk : Admissible k)
+    (hl : Admissible l) :
     ((List.shuffles (encode k) (encode l)).map (multipleZeta ∘ decode)).sum =
       ((stuffles k l).map multipleZeta).sum := by
   rw [← multipleZeta_mul_eq_sum_shuffles hk hl, multipleZeta_mul_eq_sum_stuffles hk hl]
@@ -130,7 +91,7 @@ theorem sum_shuffles_eq_sum_stuffles {k l : List ℕ} (hk : Admissible k) (hl : 
 /-- `ζ(3, 1) = π⁴ / 360`, so that `4 ζ(3, 1) = ζ(4)`: the double shuffle relation for `ζ(2)²`
 reads `4 ζ(3, 1) + 2 ζ(2, 2) = 2 ζ(2, 2) + ζ(4)`. -/
 theorem multipleZeta_three_one : multipleZeta [3, 1] = π ^ 4 / 360 := by
-  have h := sum_shuffles_eq_sum_stuffles (k := [2]) (l := [2]) (by simp) (by simp)
+  have h := multipleZeta_sum_shuffles_eq_sum_stuffles (k := [2]) (l := [2]) (by simp) (by simp)
   have hsh : List.shuffles (encode [2]) (encode [2]) =
       [[false, true, false, true], [false, false, true, true], [false, false, true, true],
         [false, false, true, true], [false, false, true, true], [false, true, false, true]] := by
