@@ -51,6 +51,8 @@ values at most `M` at the nodes has absolute value at most `(d + 1) M η⁻¹ ^ 
 * `TauCeti.abs_eval_le_of_separated` extends the bound at the nodes to the interval.
 
 * `TauCeti.lebesgueFunction`: the Lebesgue function `x ↦ ∑ᵢ |ℓᵢ(x)|` of the nodes.
+* `TauCeti.lebesgueFunction_congr`, `TauCeti.lebesgueConstant_congr`: both depend only on the nodes
+  `vᵢ` with `i ∈ s`.
 * `TauCeti.lebesgueFunction_le_of_abs_sub_le` compares values by distances to the nodes.
 * `TauCeti.lebesgueFunction_mul_add`: invariance under nonconstant affine maps of the nodes and the
   point.
@@ -109,6 +111,14 @@ theorem lebesgueFunction_nonneg (x : ℝ) : 0 ≤ lebesgueFunction s v x :=
 @[fun_prop]
 theorem continuous_lebesgueFunction : Continuous (lebesgueFunction s v) :=
   continuous_finsetSum _ fun _ _ ↦ (Polynomial.continuous _).abs
+
+/-- The Lebesgue function depends only on the nodes `v i` with `i ∈ s`. -/
+theorem lebesgueFunction_congr {w : ι → ℝ} (h : EqOn v w s) :
+    lebesgueFunction s v = lebesgueFunction s w := by
+  ext x
+  simp only [lebesgueFunction_def, Lagrange.eval_basis]
+  refine Finset.sum_congr rfl fun i hi ↦ congrArg _ (Finset.prod_congr rfl fun j hj ↦ ?_)
+  rw [h hi, h (Finset.mem_of_mem_erase hj)]
 
 /-- Moving no closer to any node cannot decrease the Lebesgue function. -/
 theorem lebesgueFunction_le_of_abs_sub_le {x y : ℝ}
@@ -203,6 +213,11 @@ def lebesgueConstant (a b : ℝ) (s : Finset ι) (v : ι → ℝ) : ℝ :=
 theorem lebesgueConstant_def (a b : ℝ) (s : Finset ι) (v : ι → ℝ) :
     lebesgueConstant a b s v = sSup (lebesgueFunction s v '' Icc a b) :=
   (rfl)
+
+/-- The Lebesgue constant depends only on the nodes `v i` with `i ∈ s`. -/
+theorem lebesgueConstant_congr {w : ι → ℝ} (h : EqOn v w s) :
+    lebesgueConstant a b s v = lebesgueConstant a b s w := by
+  rw [lebesgueConstant_def, lebesgueConstant_def, lebesgueFunction_congr h]
 
 theorem bddAbove_lebesgueFunction_image : BddAbove (lebesgueFunction s v '' Icc a b) :=
   isCompact_Icc.bddAbove_image continuous_lebesgueFunction.continuousOn
