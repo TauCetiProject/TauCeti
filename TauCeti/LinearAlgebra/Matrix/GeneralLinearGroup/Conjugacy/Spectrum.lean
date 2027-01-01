@@ -32,7 +32,8 @@ each invertible matrix that is conjugate to its `q`-th power, for a fixed `q ≥
 
 The Jordan form also shows that a square matrix with eigenvalues in a subfield `k` of `L` is
 conjugate to a matrix over `k`. If `k` is algebraically closed, this applies to each matrix that is
-conjugate to its `q`-th power, for `q ≠ 1`.
+conjugate to its `q`-th power, for `q ≠ 1`, and more generally to each matrix with a positive power
+of this kind.
 
 ## Main declarations
 
@@ -41,8 +42,9 @@ conjugate to its `q`-th power, for `q ≠ 1`.
   general linear group.
 * `Matrix.exists_isConj_map_of_spectrum_subset_range`: a matrix over an algebraically closed field
   with eigenvalues in a subfield is conjugate to a matrix over this subfield.
-* `Matrix.exists_isConj_map_of_mul_mul_inv_eq_pow`: for `q ≠ 1`, a matrix that is conjugate to its
-  `q`-th power is conjugate to a matrix over each algebraically closed subfield.
+* `Matrix.exists_isConj_map_of_mul_mul_inv_eq_pow`: for `q ≠ 1`, a matrix with a
+  positive power that is conjugate to its own `q`-th power is conjugate to a matrix over each
+  algebraically closed subfield.
 * `Matrix.GeneralLinearGroup.exists_isConj_map_of_mul_mul_inv_eq_pow`: the same in the general
   linear group.
 
@@ -105,33 +107,37 @@ theorem exists_isConj_map_of_spectrum_subset_range {ι k L : Type*} [Fintype ι]
 
 /-- The case of an algebraically closed field `L` in `exists_isConj_map_of_mul_mul_inv_eq_pow`. -/
 private theorem exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed {ι k L : Type*} [Fintype ι]
-    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [IsAlgClosed L] [Algebra k L] {q : ℕ}
-    (hq : q ≠ 1) {g : GL ι L} {A : Matrix ι ι L} (h : g.val * A * (g⁻¹).val = A ^ q) :
+    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [IsAlgClosed L] [Algebra k L] {m q : ℕ}
+    (hm : m ≠ 0) (hq : q ≠ 1) {g : GL ι L} {A : Matrix ι ι L}
+    (h : g.val * A ^ m * (g⁻¹).val = (A ^ m) ^ q) :
     ∃ C : Matrix ι ι k, IsConj (C.map (algebraMap k L)) A := by
   refine exists_isConj_map_of_spectrum_subset_range A fun μ hμ ↦ ?_
-  have hgA : A * (g⁻¹).val = (g⁻¹).val * A ^ q := by
+  have hgA : A ^ m * (g⁻¹).val = (g⁻¹).val * (A ^ m) ^ q := by
     rw [← h, mul_assoc, Units.inv_mul_cancel_left]
-  have hmul : A.mulVecLin * (g⁻¹).val.mulVecLin = (g⁻¹).val.mulVecLin * A.mulVecLin ^ q := by
+  have hmul : (A.mulVecLin ^ m) * (g⁻¹).val.mulVecLin =
+      (g⁻¹).val.mulVecLin * (A.mulVecLin ^ m) ^ q := by
     simpa only [mulVecLin_mul, mulVecLin_pow, ← Module.End.mul_eq_comp] using
       congrArg mulVecLin hgA
   have hinj : Function.Injective (g⁻¹).val.mulVecLin :=
     Matrix.mulVec_injective_of_isUnit (g⁻¹).isUnit
   rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
-  obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_eq_self_of_mul_eq_mul_pow hmul hinj
+  obtain ⟨i, hi, hpow⟩ := (hμ.pow m).exists_pow_pow_eq_self_of_mul_eq_mul_pow hmul hinj
   have hqi : q ^ i ≠ 1 := fun h ↦ hq ((Nat.pow_eq_one.mp h).resolve_right (by grind))
   rw [← RingHom.coe_range, SetLike.mem_coe, ← TauCeti.IsAlgClosed.isIntegral_iff_mem_range]
-  exact TauCeti.isIntegral_of_pow_eq_self hqi hpow
+  exact (TauCeti.isIntegral_of_pow_eq_self hqi hpow).of_pow (Nat.pos_of_ne_zero hm)
 
 /-- Let `L` be an extension of an algebraically closed field `k`, and `q ≠ 1`. A square matrix over
-`L` that is conjugate to its `q`-th power is conjugate to a matrix over `k`: each of its eigenvalues
-`μ` satisfies `μ ^ q ^ i = μ` for some `i ≥ 1`, so it is algebraic over `k`. For `q = 1` this fails
-for the scalar matrices that are not over `k`. -/
+`L` with a power `A ^ m`, for `m ≠ 0`, that is conjugate to its own `q`-th power is conjugate to a
+matrix over `k`: for each eigenvalue `μ` of `A`, the power `ν = μ ^ m` satisfies `ν ^ q ^ i = ν` for
+some `i ≥ 1`, so `μ` is algebraic over `k`. For `q = 1` or `m = 0` this fails for the scalar
+matrices that are not over `k`. -/
 theorem exists_isConj_map_of_mul_mul_inv_eq_pow {ι k L : Type*} [Fintype ι]
-    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [Algebra k L] {q : ℕ}
-    (hq : q ≠ 1) {g : GL ι L} {A : Matrix ι ι L} (h : g.val * A * (g⁻¹).val = A ^ q) :
+    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [Algebra k L] {m q : ℕ}
+    (hm : m ≠ 0) (hq : q ≠ 1) {g : GL ι L} {A : Matrix ι ι L}
+    (h : g.val * A ^ m * (g⁻¹).val = (A ^ m) ^ q) :
     ∃ C : Matrix ι ι k, IsConj (C.map (algebraMap k L)) A := by
   let f := (algebraMap L (AlgebraicClosure L)).mapMatrix (m := ι)
-  obtain ⟨C, P, hP⟩ := exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed (k := k) hq
+  obtain ⟨C, P, hP⟩ := exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed (k := k) hm hq
     (g := Units.map f g) (A := f A) (by
       simpa only [map_mul, map_pow, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass] using
         congrArg f h)
@@ -144,13 +150,14 @@ theorem exists_isConj_map_of_mul_mul_inv_eq_pow {ι k L : Type*} [Fintype ι]
 namespace GeneralLinearGroup
 
 /-- For an extension `L` of an algebraically closed field `k` and `q ≠ 1`, an invertible matrix over
-`L` that is conjugate to its `q`-th power is conjugate to an invertible matrix over `k`. This is
-`Matrix.exists_isConj_map_of_mul_mul_inv_eq_pow` in the general linear group. -/
+`L` with a power `u ^ m`, for `m ≠ 0`, that is conjugate to its own `q`-th power is conjugate to an
+invertible matrix over `k`. This is `Matrix.exists_isConj_map_of_mul_mul_inv_eq_pow` in the general
+linear group. -/
 theorem exists_isConj_map_of_mul_mul_inv_eq_pow {ι k L : Type*} [Fintype ι]
-    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [Algebra k L] {q : ℕ}
-    (hq : q ≠ 1) {g u : GL ι L} (h : g * u * g⁻¹ = u ^ q) :
+    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [Algebra k L] {m q : ℕ}
+    (hm : m ≠ 0) (hq : q ≠ 1) {g u : GL ι L} (h : g * u ^ m * g⁻¹ = (u ^ m) ^ q) :
     ∃ v : GL ι k, IsConj (v.map (algebraMap k L)) u :=
-  exists_isConj_map_iff.mpr <| Matrix.exists_isConj_map_of_mul_mul_inv_eq_pow hq (g := g) <| by
+  exists_isConj_map_iff.mpr <| Matrix.exists_isConj_map_of_mul_mul_inv_eq_pow hm hq (g := g) <| by
     simpa only [Units.val_mul, Units.val_pow_eq_pow_val] using congrArg Units.val h
 
 end GeneralLinearGroup

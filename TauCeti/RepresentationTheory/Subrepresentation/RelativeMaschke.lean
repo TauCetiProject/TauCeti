@@ -27,8 +27,15 @@ conjugation action) is `G`-equivariant, maps into `W`, and is
 (`Subrepresentation.exists_equivariant_projection_of_neZero_index`), whose kernel is a `G`-stable
 complement of `W`.
 
+The same average shows that a `G`-equivariant map `p : W → V` with an `H`-equivariant linear section
+has a `G`-equivariant section (`Representation.IntertwiningMap.exists_comp_eq_id_of_neZero_index`).
+Thus each representation of `G` is projective relative to `H` if the index is invertible. This is a
+special case of Higman's criterion.
+
 ## Main results
 
+* `Representation.IntertwiningMap.exists_comp_eq_id_of_neZero_index`: an `H`-equivariant section of
+  an intertwining map can be averaged to a `G`-equivariant one.
 * `Subrepresentation.exists_equivariant_projection_of_neZero_index`: an `H`-equivariant projection
   onto a subrepresentation can be averaged to a `G`-equivariant one.
 * `Representation.isSemisimpleRepresentation_of_comp_subtype`: a representation whose restriction
@@ -75,6 +82,25 @@ theorem _root_.Subrepresentation.exists_equivariant_projection_of_neZero_index
     fun g x ↦ ?_⟩
   rw [LinearMap.codRestrict_apply, LinearMap.codRestrict_apply, LinearMap.smul_apply,
     relNorm_linHom_apply_comm ρ ρ hπH, LinearMap.smul_apply, map_smul]
+
+/-- **Averaging a section.** Let `p` be an intertwining map of representations of `G`, and `H` a
+subgroup of finite index invertible in `k`. If `p` has an `H`-equivariant linear section, then it
+has a `G`-equivariant one. -/
+theorem IntertwiningMap.exists_comp_eq_id_of_neZero_index [Semifield k] [AddCommMonoid V]
+    [Module k V] {W : Type*} [AddCommMonoid W] [Module k W] {ρ : Representation k G V}
+    {σ : Representation k G W} (p : IntertwiningMap σ ρ) (H : Subgroup G) [NeZero (H.index : k)]
+    (s : V →ₗ[k] W) (hs : ∀ h ∈ H, ∀ x, s (ρ h x) = σ h (s x)) (hps : ∀ x, p (s x) = x) :
+    ∃ i : IntertwiningMap ρ σ, p.comp i = .id ρ := by
+  -- An infinite index is `0`, which is not invertible.
+  have : H.FiniteIndex := ⟨fun h ↦ NeZero.ne (H.index : k) (by simp [h])⟩
+  have : Fintype (G ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
+  refine ⟨⟨(H.index : k)⁻¹ • relNorm (linHom ρ σ) H s, fun g ↦ LinearMap.ext fun x ↦ ?_⟩,
+    IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
+  · simp [relNorm_linHom_apply_comm ρ σ (fun h : H ↦ hs h h.property)]
+  · have hq (q : G ⧸ H) : p (σ q.out (s (ρ q.out⁻¹ x))) = x := by
+      rw [p.isIntertwining, hps, self_inv_apply]
+    simp [relNorm_linHom_apply, hq, ← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card,
+      ← Nat.cast_smul_eq_nsmul k, smul_smul, NeZero.ne (H.index : k)]
 
 /-- **The relative Maschke theorem.** If `H` has finite index in `G` that is invertible in `k`, and
 the restriction of `ρ` to `H` is semisimple, then `ρ` is semisimple. -/

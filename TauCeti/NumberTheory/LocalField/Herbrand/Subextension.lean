@@ -496,9 +496,8 @@ theorem pow_natLog_relIndex_lowerRamificationGroup_sup_embeddingSubgroup (j : �
     exact ⟨H.relIndex K₂ * K₁.relIndex K₀, by ring⟩
   have hdvd₂ : H.relIndex K₀ ∣ ringChar 𝓀[K] ^ wildRamificationExponent K M := by
     dsimp only [K₀]
-    rw [sup_comm, Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal,
-      ← natCard_lowerRamificationGroup_one K M]
-    exact Subgroup.relIndex_dvd_card H (lowerRamificationGroup K M 1)
+    rw [sup_comm, ← natCard_lowerRamificationGroup_one K M]
+    exact Subgroup.relIndex_sup_dvd_card Subgroup.le_normalizer_of_normal
   obtain ⟨m, -, hm⟩ := (Nat.dvd_prime_pow hp).1 (hdvd₁.trans hdvd₂)
   rw [hm, Nat.log_pow hp.one_lt]
 

@@ -51,6 +51,8 @@ split has rational traces, but is only defined over the fields splitting the alg
   a field.
 * `Representation.IsDefinedOver.tower_top`, `Representation.IsDefinedOver.comp`,
   `Representation.IsDefinedOver.coeffTwist`: change of `k`, of the group, and of the coefficients.
+* `Representation.isDefinedOver_comp_iff_of_surjective`: inflation along a surjective homomorphism
+  does not change the condition.
 * `Representation.isDefinedOverFiniteExtension_iff_of_finiteDimensional`: replacing `E` by a finite
   extension does not change the condition.
 * `Representation.isDefinedOverFiniteExtension_coeffTwist_iff`: invariance under twisting by an
@@ -182,6 +184,14 @@ theorem IsDefinedOver.comp {H : Type*} [Monoid H] (h : ρ.IsDefinedOver k) (φ :
   obtain ⟨W, hW⟩ := h
   exact ⟨⟨W.toSubmodule, fun g _ hv ↦ by
     simpa using W.apply_mem_toSubmodule (φ g) hv⟩, hW⟩
+
+/-- A representation is defined over `k` if and only if its inflation along a surjective
+homomorphism is: the stable submodules are the same. -/
+theorem isDefinedOver_comp_iff_of_surjective {H : Type*} [Monoid H] {φ : H →* G}
+    (hφ : Function.Surjective φ) : IsDefinedOver k (ρ.comp φ) ↔ ρ.IsDefinedOver k := by
+  refine ⟨fun ⟨W, hW⟩ ↦ ⟨⟨W.toSubmodule, fun g v hv ↦ ?_⟩, hW⟩, fun h ↦ h.comp φ⟩
+  obtain ⟨h, rfl⟩ := hφ g
+  simpa using W.apply_mem_toSubmodule h hv
 
 /-- A representation whose operators have all their matrix coefficients in `k`, for some basis of
 the space, is defined over `k`. -/
