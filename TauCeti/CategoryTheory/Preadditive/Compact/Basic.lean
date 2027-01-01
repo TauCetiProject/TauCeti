@@ -152,6 +152,17 @@ theorem sigmaComparisonAddHom_precomp {G' : C} (f : G' ⟶ G) (a : ⨁ j, (G ⟶
   | of j g => simp [Preadditive.leftComp]
   | add a b ha hb => simp [Preadditive.comp_add, ha, hb]
 
+/-- The additive comparison map is natural with respect to maps of families. -/
+theorem sigmaComparisonAddHom_postcomp {Y : J → C} [HasCoproduct Y] (φ : ∀ j, X j ⟶ Y j)
+    (a : ⨁ j, (G ⟶ X j)) :
+    sigmaComparisonAddHom G Y (DirectSum.map (fun j ↦ Preadditive.rightComp G (φ j)) a) =
+      sigmaComparisonAddHom G X a ≫ Limits.Sigma.map φ := by
+  classical
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of j g => simp [Preadditive.rightComp]
+  | add a b ha hb => simp [Preadditive.add_comp, ha, hb]
+
 end Comparison
 
 /-- Additive Hom preserves a coproduct exactly when its additive comparison is surjective. -/

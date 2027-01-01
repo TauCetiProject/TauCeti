@@ -14,6 +14,7 @@ import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import TauCeti.CategoryTheory.ObjectProperty.Coyoneda
 import TauCeti.CategoryTheory.ObjectProperty.Retract
+import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
 import TauCeti.CategoryTheory.Triangulated.HomExact
 import TauCeti.CategoryTheory.Triangulated.Karoubi.Coproducts
 
@@ -59,6 +60,9 @@ only if it is compact for coproducts there (`CategoryTheory.ObjectProperty.compa
   (`TauCeti.IsCompactForCoproducts.instIsTriangulated`).
 * `TauCeti.IsCompactForCoproducts.isIdempotentComplete_fullSubcategory`: in a category with
   countable coproducts, idempotents split in the category of compact objects.
+* `TauCeti.sigmaComparisonAddHom_surjective_obj₂`: for a family of distinguished triangles, if
+  every morphism from `G` into the coproduct of the first, respectively third, vertices is a finite
+  sum of morphisms through the summands, then the same holds for the second vertices.
 * `CategoryTheory.ObjectProperty.triangEnvelope_le_isCompactForCoproducts`: the triangulated
   envelope of a class of compact objects consists of compact objects.
 
@@ -274,6 +278,42 @@ instance instIsTriangulated : (compactAlong ι).IsTriangulated where
   toIsTriangulatedClosed₂ := .mk' fun _ ht h₁ h₃ ↦ of_distTriang₂ ht h₁ h₃
 
 end compactAlong
+
+/-- Let `T j` be distinguished triangles whose families of vertices have coproducts. If the
+comparison maps `⨁ j, (G ⟶ (T j).objᵢ) →+ (G ⟶ ∐ fun j ↦ (T j).objᵢ)` are surjective for the
+first and third vertices, then so is the one for the second vertices. -/
+theorem sigmaComparisonAddHom_surjective_obj₂ (G : T) {J : Type*} (Δ : J → Triangle T)
+    (hΔ : ∀ j, Δ j ∈ distTriang T) [HasCoproduct fun j ↦ (Δ j).obj₁]
+    [HasCoproduct fun j ↦ (Δ j).obj₂] [HasCoproduct fun j ↦ (Δ j).obj₃]
+    (h₁ : Function.Surjective (sigmaComparisonAddHom G fun j ↦ (Δ j).obj₁))
+    (h₃ : Function.Surjective (sigmaComparisonAddHom G fun j ↦ (Δ j).obj₃)) :
+    Function.Surjective (sigmaComparisonAddHom G fun j ↦ (Δ j).obj₂) := by
+  classical
+  intro f
+  obtain ⟨c, hc⟩ := h₃ (f ≫ Limits.Sigma.map fun j ↦ (Δ j).mor₂)
+  have hπ (j : J) : Sigma.π (fun j ↦ (Δ j).obj₂) j ≫ (Δ j).mor₂ =
+      Limits.Sigma.map (fun j ↦ (Δ j).mor₂) ≫ Sigma.π (fun j ↦ (Δ j).obj₃) j := by
+    refine Sigma.hom_ext _ _ fun k ↦ ?_
+    rcases eq_or_ne k j with rfl | hk
+    · simp
+    · simp [Sigma.ι_π_of_ne_assoc _ hk, Sigma.ι_π_of_ne _ hk]
+  -- The components of `f` in the support of `c` account for the image of `f` in the third vertices.
+  let d := ∑ j ∈ c.support, DirectSum.of (fun j ↦ G ⟶ (Δ j).obj₂) j
+    (f ≫ Sigma.π (fun j ↦ (Δ j).obj₂) j)
+  have hd : (f - sigmaComparisonAddHom G _ d) ≫ Limits.Sigma.map (fun j ↦ (Δ j).mor₂) = 0 := by
+    rw [Preadditive.sub_comp, sub_eq_zero, ← hc]
+    conv_lhs => rw [← DirectSum.sum_support_of c]
+    simp only [d, map_sum, sigmaComparisonAddHom_of, Preadditive.sum_comp]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    have hcj : c j = (f ≫ Sigma.π (fun j ↦ (Δ j).obj₂) j) ≫ (Δ j).mor₂ := by
+      rw [← sigmaComparisonAddHom_comp_π G _ c j, hc, Category.assoc, Category.assoc, hπ]
+    rw [hcj]
+    simp only [Category.assoc, Sigma.ι_map]
+  -- The remainder comes from the first vertices.
+  obtain ⟨a, ha⟩ := Triangle.coyoneda_exact₂ _ (coproductTriangle_distinguished hΔ) _ hd
+  obtain ⟨b, rfl⟩ := h₁ a
+  refine ⟨DirectSum.map (fun j ↦ Preadditive.rightComp G (Δ j).mor₁) b + d, ?_⟩
+  rw [map_add, sigmaComparisonAddHom_postcomp, ← eq_sub_iff_add_eq, ha, coproductTriangle_mor₁]
 
 namespace IsCompactForCoproducts
 
