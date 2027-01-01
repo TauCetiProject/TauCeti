@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Measure.MutuallySingular
 import TauCeti.Probability.Distributions.Gaussian.FeldmanHajek.Basic
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.LpSequence
-import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The Feldman–Hájek dichotomy on path space
@@ -61,59 +60,34 @@ namespace ProbabilityTheory
 
 variable {D : Type*} {μ ν : Measure (D → ℝ)}
 
-/-- For countable `D` and two measures on `D → ℝ` with square-integrable coordinates there are
-weights `c t > 0` for which `(c t * x t)ₜ` is square-summable for almost every path `x` under both
-measures. -/
-private theorem exists_pos_ae_memℓp [Countable D]
-    (hμ : ∀ t, MemLp (fun x : D → ℝ ↦ x t) 2 μ) (hν : ∀ t, MemLp (fun x : D → ℝ ↦ x t) 2 ν) :
-    ∃ c : D → ℝ, (∀ t, 0 < c t) ∧ (∀ᵐ x ∂μ, Memℓp (fun t ↦ c t * x t) 2) ∧
-      ∀ᵐ x ∂ν, Memℓp (fun t ↦ c t * x t) 2 := by
-  obtain ⟨c, hc, hsum⟩ := TauCeti.exists_pos_forall_summable_mul (X := Unit)
-    (F := fun t _ ↦ ∫ x, x t ^ 2 ∂μ + ∫ x, x t ^ 2 ∂ν) fun _ ↦ continuous_const
-  have key {ρ : Measure (D → ℝ)} (hρ : ∀ t, MemLp (fun x : D → ℝ ↦ x t) 2 ρ)
-      (hle : ∀ t, ∫ x, x t ^ 2 ∂ρ ≤ ∫ x, x t ^ 2 ∂μ + ∫ x, x t ^ 2 ∂ν) :
-      ∀ᵐ x ∂ρ, Memℓp (fun t ↦ √(c t) * x t) 2 := by
-    have hint (t : D) : Integrable (fun x : D → ℝ ↦ c t * x t ^ 2) ρ :=
-      (hρ t).integrable_sq.const_mul _
-    filter_upwards [ae_summable_of_summable_integral
-      (fun t ↦ .of_forall fun x ↦ mul_nonneg (hc t).le (sq_nonneg (x t))) hint
-      (.of_nonneg_of_le (fun t ↦ integral_nonneg fun x ↦ mul_nonneg (hc t).le (sq_nonneg (x t)))
-        (fun t ↦ by grw [integral_const_mul, hle t]; exact (hc t).le) (hsum ()))] with x hx
-    refine memℓp_gen (hx.congr fun t ↦ ?_)
-    simp [mul_pow, Real.sq_sqrt (hc t).le]
-  exact ⟨fun t ↦ √(c t), fun t ↦ Real.sqrt_pos.2 (hc t),
-    key hμ fun t ↦ le_add_of_nonneg_right (integral_nonneg fun x ↦ sq_nonneg (x t)),
-    key hν fun t ↦ le_add_of_nonneg_left (integral_nonneg fun x ↦ sq_nonneg (x t))⟩
-
 /-- The dichotomy for a countable index set. -/
 private theorem IsGaussianProcess.equivalent_or_mutuallySingular_of_countable [Countable D]
     (hμ : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) μ)
     (hν : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) ν) :
     (μ ≪ ν ∧ ν ≪ μ) ∨ μ ⟂ₘ ν := by
-  classical
   let _ : MeasurableSpace ℓ²(D, ℝ) := borel _
   have : BorelSpace ℓ²(D, ℝ) := ⟨rfl⟩
   have := lp.separableSpace (E := fun _ : D ↦ ℝ) (p := 2) ENNReal.ofNat_ne_top
   have := UniformSpace.secondCountable_of_separable ℓ²(D, ℝ)
-  obtain ⟨c, hc, hcμ, hcν⟩ := exists_pos_ae_memℓp
-    (fun t ↦ (hμ.hasGaussianLaw_eval t).memLp_two) fun t ↦ (hν.hasGaussianLaw_eval t).memLp_two
+  obtain ⟨c, hc, hsum⟩ := exists_pos_ae_memℓp (μ := μ + ν) (f := fun t x ↦ x t) fun t ↦
+    memLp_add_measure.2
+      ⟨(hμ.hasGaussianLaw_eval t).memLp_two, (hν.hasGaussianLaw_eval t).memLp_two⟩
+  obtain ⟨hcμ, hcν⟩ := ae_add_measure_iff.1 hsum
   -- The weighted embedding `T` of almost every path, and a measurable left inverse `G`.
-  let T (x : D → ℝ) : ℓ²(D, ℝ) := if h : Memℓp (fun t ↦ c t * x t) 2 then ⟨_, h⟩ else 0
+  let T (x : D → ℝ) : ℓ²(D, ℝ) := lp.ofCoeffs 2 fun t ↦ c t * x t
   let G (y : ℓ²(D, ℝ)) (t : D) : ℝ := (c t)⁻¹ * y t
-  have hT {x : D → ℝ} (hx : Memℓp (fun t ↦ c t * x t) 2) (t : D) : T x t = c t * x t := by
-    simp [T, hx]
   have hG : Measurable G := .of_eval fun t ↦
     ((lp.lipschitzWith_one_eval 2 t).continuous.measurable).const_mul _
   have key {ρ : Measure (D → ℝ)} (hρ : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) ρ)
       (hcρ : ∀ᵐ x ∂ρ, Memℓp (fun t ↦ c t * x t) 2) :
       HasGaussianLaw T ρ ∧ (ρ.map T).map G = ρ := by
     have hTρ : HasGaussianLaw T ρ := IsGaussianProcess.hasGaussianLaw_lp ENNReal.ofNat_ne_top <|
-      (hρ.smul c).congr fun t ↦ hcρ.mono fun x hx ↦ (hT hx t).symm
+      (hρ.smul c).congr fun t ↦ hcρ.mono fun x hx ↦ (lp.ofCoeffs_apply hx t).symm
     refine ⟨hTρ, ?_⟩
     rw [AEMeasurable.map_map_of_aemeasurable hG.aemeasurable hTρ.aemeasurable]
     refine (Measure.map_congr (hcρ.mono fun x hx ↦ ?_)).trans Measure.map_id
     ext t
-    simp [G, hT hx, (hc t).ne']
+    simp [G, T, hx, (hc t).ne']
   obtain ⟨hTμ, hGμ⟩ := key hμ hcμ
   obtain ⟨hTν, hGν⟩ := key hν hcν
   have := hTμ.isGaussian_map

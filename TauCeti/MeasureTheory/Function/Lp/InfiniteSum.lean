@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported
@@ -19,6 +20,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Lp.L2Norm
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
@@ -55,6 +57,8 @@ convergence.
   with summable `L¹` norms have an almost everywhere absolutely convergent pointwise series.
 * `MeasureTheory.ae_summable_of_summable_integral`: the same for almost everywhere nonnegative real
   functions with summable integrals.
+* `MeasureTheory.exists_pos_ae_memℓp`: positive weights making a countable family of
+  square-integrable real functions square-summable almost everywhere.
 * `MeasureTheory.ae_summable_mul_pow`: a power series `∑ k, a k x * t ^ k` with square-integrable
   coefficients whose second moments satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`
   converges at almost every point for every `|t| < R` at once.
@@ -203,6 +207,21 @@ theorem ae_summable_of_summable_integral [Countable ι] {f : ι → α → ℝ} 
   have hs' : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ := hs.congr fun i ↦ integral_congr_ae <| by
     filter_upwards [hf0 i] with x hx using (Real.norm_of_nonneg hx).symm
   filter_upwards [ae_summable_norm_of_summable_integral_norm hf hs'] with x hx using hx.of_norm
+
+/-- A countable family of square-integrable real functions admits positive weights making
+the weighted family square-summable almost everywhere. -/
+theorem exists_pos_ae_memℓp [Countable ι] {f : ι → α → ℝ} (hf : ∀ i, MemLp (f i) 2 μ) :
+    ∃ c : ι → ℝ, (∀ i, 0 < c i) ∧ ∀ᵐ x ∂μ, Memℓp (fun i ↦ c i * f i x) 2 := by
+  obtain ⟨c, hc, hsum⟩ := TauCeti.exists_pos_forall_summable_mul (X := Unit)
+    (F := fun i _ ↦ ∫ x, f i x ^ 2 ∂μ) fun _ ↦ continuous_const
+  refine ⟨fun i ↦ √(c i), fun i ↦ Real.sqrt_pos.2 (hc i), ?_⟩
+  have hint (i : ι) : Integrable (fun x ↦ c i * f i x ^ 2) μ :=
+    (hf i).integrable_sq.const_mul _
+  filter_upwards [ae_summable_of_summable_integral
+    (fun i ↦ .of_forall fun x ↦ mul_nonneg (hc i).le (sq_nonneg (f i x))) hint
+    ((hsum ()).congr fun i ↦ (integral_const_mul _ _).symm)] with x hx
+  refine memℓp_gen (hx.congr fun i ↦ ?_)
+  simp [mul_pow, Real.sq_sqrt (hc i).le]
 
 /-- If the second moments of real functions `a k` satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every
 `r < R`, then at almost every point the power series `∑ k, a k x * t ^ k` converges for every
