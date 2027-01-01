@@ -52,6 +52,8 @@ perfection have the same transcendence degree, and every map from `B` to a perfe
 * `TauCeti.FunctorOfPoints.Perfect.dimension_affineSpace` and
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_card_of_exists_ideal`: the dimension of
   affine space, and of its nonempty open subfunctors, is the number of coordinates.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_affineSpace_of_finite`: the same for finitely many
+  coordinates, indexed by a type in any universe.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_one_of_forall_mem_iff`: the complement
   of finitely many rational points of the affine line has dimension one.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup_ringKrullDim_of_isOpenChart`: the
@@ -331,6 +333,16 @@ theorem dimension_affineSpace : dimension (affineSpace.{max u v} p k V) = ENat.c
   rw [dimension_eq_dimension_coyoneda (affineSpaceCorepresentableBy p k V),
     dimension_coyoneda_perfection, dimension_ι_comp_coyoneda, iSup_toENat_trdeg_residueField,
     MvPolynomial.trdeg_of_isDomain, Cardinal.toENat_lift, ENat.card]
+
+/-- The dimension of a finite-dimensional affine space over `k` is the number of coordinates. In
+contrast to `TauCeti.FunctorOfPoints.Perfect.dimension_affineSpace`, the universe of the index type
+is not bounded by that of the algebras. -/
+theorem dimension_affineSpace_of_finite [Finite V] :
+    dimension (affineSpace.{u} p k V) = ENat.card V := by
+  let e := Finite.equivFin V
+  rw [ENat.card_congr e, ← dimension_affineSpace.{0} (p := p) (k := k)]
+  -- By `affineSpace_map_apply`, maps of algebras act on the coordinates, which `e` relabels.
+  exact dimension_eq_of_equiv (fun K _ ↦ e.arrowCongr (.refl K.obj)) fun _ _ _ _ _ _ ↦ rfl
 
 variable {V} in
 omit [CharP k p] in

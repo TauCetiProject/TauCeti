@@ -77,6 +77,8 @@ multiset of their slopes is unique.
   `D(s, r)` (`TauCeti.standardBlockFrobenius`) has the single block slope `s / r`.
 * `LinearMap.HasBlockSlopes.hasNewtonSlopes`: if `σ` fixes `π`, the Newton slopes of a direct sum of
   blocks.
+* `LinearMap.HasBlockSlopes.exists_basis_perm_zpow`: a basis which the map permutes up to powers of
+  `π`, with exponents which are not of the opposite sign to the Newton slopes.
 * `LinearMap.HasBlockSlopes.card_filter_eq`, `LinearMap.HasBlockSlopes.unique`,
   `LinearMap.HasBlockSlopes.exists_linearEquiv_iff`: suppose that `σ` fixes `π ≠ 0` and preserves a
   valuation `v` with `v π ≠ 1`. Then the multiplicity of `q` among the Newton slopes is `q.den`
@@ -355,6 +357,65 @@ theorem HasBlockSlopes.card_filter_eq {Γ₀ : Type*} [LinearOrderedCommGroupWit
   rw [ht.card_filter_eq hv hπ hvπ (h.hasNewtonSlopes hσπ), ← occCount_eq_card_filter,
     occCount_sigma_fst (f := fun a : S => (a : ℚ)) fun a ha => by rw [Nat.card_fin, ha],
     occCount_multiset_coe]
+
+/-- Let `q` be a rational number. The sequence of `q.den` exponents that are `q.num` at the end and
+`0` elsewhere has the same sum as the constant sequence `q`. -/
+private theorem sum_ite_num_eq (q : ℚ) :
+    ∑ i : Fin q.den, ((if (i : ℕ) + 1 = q.den then q.num else 0 : ℤ) : ℚ) =
+      ∑ _i : Fin q.den, q := by
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero q.den_ne_zero
+  rw [Fin.sum_const, nsmul_eq_mul, Rat.den_mul_eq_num, sum_eq_single (⟨n, by lia⟩ : Fin q.den)]
+  · rw [ite_eq_left (by simp [hn])]
+  · intro i _ hi
+    rw [ite_eq_right fun h ↦ hi (Fin.ext (by simp; lia)), Int.cast_zero]
+  · simp
+
+/-- **A monomial basis adapted to the Newton slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation
+`v` with `v π ≠ 1`. If `Φ` is a direct sum of coprime blocks, with Newton slopes `t`, then there is
+a basis `e` with `Φ (e j) = π ^ c j • e (τ j)` for a permutation `τ` of the indices which preserves
+the slopes `t j` and for integers `c j` which are not of the opposite sign to `t j`. For every
+rational number `q`, the `c j` and the `t j` have the same sum over the indices `j` with
+`t j = q`. -/
+theorem HasBlockSlopes.exists_basis_perm_zpow {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
+    (h : Φ.HasBlockSlopes π S) {κ : Type*} [Fintype κ] {t : κ → ℚ} (ht : Φ.HasNewtonSlopes π t) :
+    ∃ (e : Basis κ L V) (τ : Equiv.Perm κ) (c : κ → ℤ),
+      (∀ j, Φ (e j) = π ^ c j • e (τ j)) ∧ (∀ j, t (τ j) = t j) ∧
+      (∀ j, 0 ≤ t j → 0 ≤ c j) ∧ (∀ j, t j ≤ 0 → c j ≤ 0) ∧
+      ∀ q, ∑ j with t j = q, (c j : ℚ) = ∑ j with t j = q, t j := by
+  classical
+  obtain ⟨e, he⟩ := hasBlockSlopes_iff.1 h
+  obtain ⟨ε, hε'⟩ := exists_equiv_of_occCount_eq (u := t)
+    (v := fun x : Σ q : S, Fin (q : ℚ).den ↦ (x.1 : ℚ)) fun q ↦ by
+      rw [occCount_eq_card_filter, occCount_eq_card_filter]
+      exact ht.card_filter_eq hv hπ hvπ (h.hasNewtonSlopes hσπ) q
+  have hε (j : κ) : ((ε j).1 : ℚ) = t j := congrFun hε' j
+  refine ⟨e.reindex ε.symm, (ε.trans (Equiv.sigmaCongrRight fun q ↦ finRotate _)).trans ε.symm,
+    fun j ↦ if ((ε j).2 : ℕ) + 1 = ((ε j).1 : ℚ).den then ((ε j).1 : ℚ).num else 0,
+    fun j ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_, fun j hj ↦ ?_, fun q ↦ ?_⟩
+  · rw [Basis.reindex_apply, Basis.reindex_apply, Equiv.symm_symm, Equiv.trans_apply,
+      Equiv.apply_symm_apply]
+    rw [Equiv.trans_apply, Equiv.sigmaCongrRight_apply, he]
+    beta_reduce
+    rw [apply_ite (π ^ ·), zpow_zero]
+  · rw [← hε, ← hε j, Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.trans_apply,
+      Equiv.sigmaCongrRight_apply]
+  · beta_reduce
+    split_ifs
+    exacts [Rat.num_nonneg.2 (hε j ▸ hj), le_rfl]
+  · beta_reduce
+    split_ifs
+    exacts [Rat.num_nonpos.2 (hε j ▸ hj), le_rfl]
+  · rw [sum_filter, sum_filter]
+    simp only [← hε]
+    refine (ε.sum_comp fun x ↦ if (x.1 : ℚ) = q then ((if (x.2 : ℕ) + 1 = (x.1 : ℚ).den then
+      (x.1 : ℚ).num else 0 : ℤ) : ℚ) else 0).trans
+        (Eq.trans ?_ (ε.sum_comp fun x ↦ if (x.1 : ℚ) = q then (x.1 : ℚ) else 0).symm)
+    rw [Fintype.sum_sigma, Fintype.sum_sigma]
+    refine sum_congr rfl fun a _ ↦ ?_
+    by_cases ha : (a : ℚ) = q
+    · simpa only [ite_eq_left ha] using sum_ite_num_eq a
+    · simp only [ite_eq_right ha]
 
 /-- **The number of blocks in terms of Newton slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation
 `v` with `v π ≠ 1`. If `Φ` has block slopes `S` and Newton slopes `t`, then the number of blocks is

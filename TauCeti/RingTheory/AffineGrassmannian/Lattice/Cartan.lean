@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Valuation.Integers
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.RingTheory.Valuation.AddValuation
@@ -55,6 +56,9 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
   coordinates `f` generate `ξ ^ (∑ b, k (f b)) B`.
 * `TauCeti.ProjectiveLattice.coe_standardEquiv_mem_diagonal_natCast_iff`: for natural exponents `k`,
   an integral vector `x` lies in `diag(ξ^k) Bⁿ` exactly when `ξ ^ k i` divides every `x i`.
+* `TauCeti.ProjectiveLattice.toSubmodule_GL_smul_diagonal`: the lattice `g diag(ξ^k) Bⁿ` is spanned
+  by the multiples by `ξ ^ k i` of the columns of `g`. For natural exponents `k` see
+  `TauCeti.ProjectiveLattice.toSubmodule_GL_smul_diagonal_natCast`.
 * `TauCeti.ProjectiveLattice.relQuotientDiagonalEquiv`: for natural exponents `k`, the quotient
   `Bⁿ ⧸ diag(ξ^k) Bⁿ` is `∏ i, B ⧸ (ξ ^ k i)`.
 * `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`: `ξ^m Bⁿ ⊆ Λ` exactly when `ξ ^ m`
@@ -139,6 +143,28 @@ theorem diagonal_zero (hξ : IsUnit (algebraMap B K ξ)) :
 theorem diagonal_const (m : ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
     diagonal (fun _ : n ↦ m) hξ = GeneralLinearGroup.scalar n (hξ.unit ^ m) • standard B K n := by
   rw [← diagGL_smul_standard, diagGL_const]
+
+/-- The lattice `g diag(ξ^k) Bⁿ` is spanned by the multiples `ξ ^ k i • g e_i` of the columns of
+`g`. -/
+theorem toSubmodule_GL_smul_diagonal (g : GL n K) (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
+    (g • diagonal k hξ).toSubmodule =
+      Submodule.span B (Set.range fun i ↦ ((hξ.unit ^ k i : Kˣ) : K) • g.val.col i) := by
+  rw [← diagGL_smul_standard, smul_smul,
+    GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice,
+    ← GeneralLinearGroup.span_range_col_eq_coefficientLattice]
+  congr 2
+  ext i j
+  simp [GeneralLinearGroup.coe_diagonal_apply, mul_comm]
+
+/-- For natural exponents `k`, the multiples `ξ ^ k i • g e_i` of the columns of `g`, which span the
+lattice `g diag(ξ^k) Bⁿ`, have scalars in `B`. -/
+theorem toSubmodule_GL_smul_diagonal_natCast (g : GL n K) (k : n → ℕ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    (g • diagonal (fun i ↦ (k i : ℤ)) hξ).toSubmodule =
+      Submodule.span B (Set.range fun i ↦ ξ ^ k i • g.val.col i) := by
+  rw [toSubmodule_GL_smul_diagonal]
+  congr! 3 with i
+  rw [zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec, ← map_pow, algebraMap_smul]
 
 /-- `diag(ξ^a)` sends the lattice of `b` to the lattice of `a + b`. -/
 theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :

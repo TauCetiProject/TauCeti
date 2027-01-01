@@ -15,7 +15,9 @@ import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Descent
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.WittVector
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.BaseChange
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
@@ -25,6 +27,7 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Periodic
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.ResidueField
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # `σ`-conjugacy over an extension of algebraically closed fields
@@ -34,7 +37,8 @@ Let `k ⊆ K` be an extension of fields of characteristic `p`, where `k` is alge
 and on `GL_n(W(K)[1/p])`. For `b` and `b'` in `GL_n(W(k)[1/p])`, this file shows that every
 `g ∈ GL_n(W(K)[1/p])` with `g⁻¹ b σ(g) = b'` lies in `GL_n(W(k)[1/p])`. So the `σ`-centralizer
 `J_b` of `b` does not change under the extension `k ⊆ K`, and two elements of `GL_n(W(k)[1/p])`
-which are `σ`-conjugate over `K` are so over `k`.
+which are `σ`-conjugate over `K` are so over `k`. Likewise, every vector `x` over `W(K)[1/p]` with
+`b σ(x) = x` comes from a vector over `W(k)[1/p]`.
 
 The affine Deligne–Lusztig locus `X_w(b)` of a straight element `w` is a single orbit of `J_b` on
 points over algebraically closed fields, or it is empty. So all these points are defined over an
@@ -49,6 +53,8 @@ algebraic closure of the base field, and `X_w(b)` has dimension at most `0`. Thi
   Iwahori–Weyl group whose monomial lifts are `σ`-conjugate have the same dominant Newton point.
 * `TauCeti.ADLV.mem_range_wittMapGL_of_twistedConjugate_eq`: a matrix over `K` which conjugates `b`
   to `b'` is defined over `k`.
+* `TauCeti.ADLV.mem_range_compLeft_of_wittFrobeniusMulVec_eq`: a vector `x` over `K` with
+  `b σ(x) = x` is defined over `k`.
 * `TauCeti.ADLV.map_wittMapGL_stabilizer_twistedConjAction`: the `σ`-centralizer of `b` is the same
   over `k` and over `K`.
 * `TauCeti.ADLV.twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff`: `σ`-conjugacy over `K` is
@@ -131,6 +137,65 @@ variable (K : Type*) [Field K] [Algebra k K] [CharP K p]
   {b b' : GL ι (Localization.Away (p : WittVector p k))}
 
 /-- The case of a perfect field `K` of
+`TauCeti.ADLV.mem_range_compLeft_of_wittFrobeniusMulVec_eq`. -/
+private theorem mem_range_compLeft_of_wittFrobeniusMulVec_eq_of_perfectRing [PerfectRing K p]
+    {x : ι → Localization.Away (p : 𝕎 K)} (hx : wittFrobeniusMulVec r b K x = x) :
+    x ∈ Set.range ((Localization.awayNatCastMap p
+      (WittVector.map (algebraMap k K))).compLeft ι) := by
+  have : CharP k p := (algebraMap k K).charP (algebraMap k K).injective p
+  let := IsFractionRing.toField (𝕎 k) (K := Localization.Away (p : 𝕎 k))
+  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+  let := (Localization.awayNatCastMap p (WittVector.map (p := p) (algebraMap k K))).toAlgebra
+  have hp : Irreducible (p : 𝕎 K) := WittVector.irreducible p
+  have hj : ⇑((Algebra.linearMap (Localization.Away (p : 𝕎 k)) (Localization.Away (p : 𝕎 K))
+      ).compLeft ι) =
+      (Localization.awayNatCastMap p (WittVector.map (algebraMap k K))).compLeft ι := by
+    ext x i
+    simp [RingHom.algebraMap_toAlgebra]
+  rw [← hj, ← LinearMap.coe_range, SetLike.mem_coe]
+  exact LinearMap.mem_range_of_iterate_eq (π₀ := (p : Localization.Away (p : 𝕎 k))) (c := 0)
+    (j := (Algebra.linearMap _ _).compLeft ι) (Φ₀ := wittFrobeniusMulVec r b k)
+    (Φ := wittFrobeniusMulVec r b K) (by simp)
+    (TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible (π := (p : 𝕎 K))
+      (Localization.awayNatCastMap_algebraMap p _) (by rwa [map_natCast]))
+    (WittVector.natCast_p_away_ne_zero p k) (by
+      rw [map_natCast]
+      exact (WittVector.isUniformizer_natCast_p_away p K).val_lt_one.ne)
+    (WittVector.periodicPts_awayNatCastMap_frobenius_pow_subset_range _ hr)
+    ((IsBaseChange.linearMap _ _).finitePow ι)
+    (fun x ↦ by
+      simpa only [hj, Algebra.toRingHom_ofId] using
+        compLeft_wittFrobeniusMulVec (Algebra.ofId k K) r b x)
+    (WittVector.iSup_slopeSpace_eq_top hr (Localization.awayNatCastMap_algebraMap p _) (by
+      rw [wittFrobeniusMulVec_self]
+      exact mulVecSemilinear_injective (RingHom.injective _)
+        (mulVec_injective_of_isUnit b.isUnit)))
+    one_pos (by simpa using hx)
+
+/-- **Fixed vectors are defined over the small field.** Let `K` be an extension field of the
+algebraically closed field `k` of characteristic `p`, and let `σ` be the `r`-th power of the
+Frobenius, `r ≠ 0`. If `b` lies in `GL_n(W(k)[1/p])`, then every vector `x` over `W(K)[1/p]` with
+`b σ(x) = x` comes from a vector over `W(k)[1/p]`. -/
+theorem mem_range_compLeft_of_wittFrobeniusMulVec_eq {x : ι → Localization.Away (p : 𝕎 K)}
+    (hx : wittFrobeniusMulVec r b K x = x) :
+    x ∈ Set.range ((Localization.awayNatCastMap p
+      (WittVector.map (algebraMap k K))).compLeft ι) := by
+  -- the image of `x` over the algebraic closure `E` of `K` is defined over `k`
+  let E := AlgebraicClosure K
+  have := charP_of_injective_algebraMap (algebraMap K E).injective p
+  let i := IsScalarTower.toAlgHom k K E
+  have hinj : Function.Injective ((Localization.awayNatCastMap p
+      (WittVector.map (p := p) (i : K →+* E))).compLeft ι) :=
+    (Localization.awayNatCastMap_injective p
+      (WittVector.map_injective _ (i : K →+* E).injective)).comp_left
+  obtain ⟨y, hy⟩ := mem_range_compLeft_of_wittFrobeniusMulVec_eq_of_perfectRing hr E (b := b)
+    (x := (Localization.awayNatCastMap p (WittVector.map (i : K →+* E))).compLeft ι x)
+    (by rw [← compLeft_wittFrobeniusMulVec, hx])
+  refine ⟨y, hinj ?_⟩
+  rw [← Localization.compLeft_awayNatCastMap_comp_apply, ← WittVector.map_comp,
+    i.comp_algebraMap, hy]
+
+/-- The case of a perfect field `K` of
 `TauCeti.ADLV.mem_range_wittMapGL_of_twistedConjugate_eq`. -/
 private theorem mem_range_wittMapGL_of_twistedConjugate_eq_of_perfectRing [PerfectRing K p]
     {g : GL ι (Localization.Away (p : 𝕎 K))}
@@ -150,14 +215,9 @@ private theorem mem_range_wittMapGL_of_twistedConjugate_eq_of_perfectRing [Perfe
     ?_ ?_ (WittVector.periodicPts_awayNatCastMap_frobenius_pow_subset_range _ hr) (hs b) (hs b') hg
   · rw [← RingHom.comp_apply, ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp,
       ← Localization.awayNatCastMap_comp, WittVector.map_comp_frobenius_pow]
-  · have h := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-      (K := Localization.Away (p : 𝕎 k))
-      (mem_nonZeroDivisors_of_ne_zero (WittVector.p_ne_zero p k))
-    rwa [map_natCast] at h
-  · have h := TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible
-      (Localization.Away (p : 𝕎 K)) hp
-    rw [map_natCast] at h
-    simp [h]
+  · exact WittVector.natCast_p_away_ne_zero p k
+  · rw [map_natCast]
+    exact (WittVector.isUniformizer_natCast_p_away p K).val_lt_one.ne
 
 /-- **Conjugating matrices are defined over the small field.** Let `K` be an extension field of the
 algebraically closed field `k` of characteristic `p`, and let `σ` be the `r`-th power of the

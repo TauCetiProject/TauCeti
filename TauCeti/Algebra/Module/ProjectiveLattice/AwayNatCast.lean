@@ -39,6 +39,8 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
 * `Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap`: the coordinatewise map
   `B[1/n]^ι → B'[1/n]^ι` induced by `f` underlies the semilinear map
   `(Localization.awayNatCastSemilinearMap n f).compLeftSemilinear ι` over `f`.
+* `Localization.coe_compLeft_awayNatCastMap_id`,
+  `Localization.compLeft_awayNatCastMap_comp_apply`: functoriality of this coordinatewise map.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange`: base change of a lattice in `B[1/n]^ι` along
   `f : B →+* B'`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_eq_baseChange`: it is
@@ -102,6 +104,16 @@ theorem Localization.coe_compLeft_awayNatCastMap_id {R : Type*} [CommSemiring R]
   funext v i
   simp
 
+/-- The coordinatewise map of `Localization.awayNatCastMap n (g.comp f)` is the composite of those
+for `f` and `g`. -/
+theorem Localization.compLeft_awayNatCastMap_comp_apply {R S T : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring T] (n : ℕ) (g : S →+* T) (f : R →+* S) {ι : Type*}
+    (v : ι → Localization.Away (n : R)) :
+    (awayNatCastMap n (g.comp f)).compLeft ι v =
+      (awayNatCastMap n g).compLeft ι ((awayNatCastMap n f).compLeft ι v) := by
+  funext i
+  simp [awayNatCastMap_comp]
+
 /-- The span of the image of a set under the coordinatewise map of
 `Localization.awayNatCastMap n (g.comp f)` can be formed in two steps, taking the span also after
 the first one. -/
@@ -112,9 +124,8 @@ theorem Localization.span_compLeft_awayNatCastMap_comp_image {R S T : Type*} [Co
       Submodule.span T ((awayNatCastMap n g).compLeft ι ''
         Submodule.span S ((awayNatCastMap n f).compLeft ι '' s)) := by
   have h : ⇑((awayNatCastMap n (g.comp f)).compLeft ι) =
-      (awayNatCastMap n g).compLeft ι ∘ (awayNatCastMap n f).compLeft ι := by
-    funext v i
-    simp [awayNatCastMap_comp]
+      (awayNatCastMap n g).compLeft ι ∘ (awayNatCastMap n f).compLeft ι :=
+    funext (compLeft_awayNatCastMap_comp_apply n g f)
   -- The coordinatewise map induced by `g` is semilinear over `g`.
   rw [h, Set.image_comp, ← coe_compLeftSemilinear_awayNatCastSemilinearMap n g,
     Submodule.span_image_span]
