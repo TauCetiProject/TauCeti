@@ -50,8 +50,8 @@ If `E` is commutative:
 
 * `Subalgebra.exists_bimodule_projection`: if `D(t) ≠ 0` for some `t`, there is a projection of `A`
   onto `E` that is linear over `E` on both sides.
-* `Subalgebra.det_add_mulLeft_sub_mulRight_mul_norm`: for a projection `P` onto `E`, the determinant
-  of `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`.
+* `Subalgebra.det_add_mulLeft_sub_mulRight_mul_algebraNorm`: for a projection `P` onto `E`, the
+  determinant of `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`.
 * `Subalgebra.mem_normalizer_units_of_weylDiscriminant_ne_zero`: if `D(t) ≠ 0`, the elements that
   conjugate `t` into `T` normalize `T`.
 * `Subalgebra.weylDiscriminant_conj`: conjugate elements of `T` have the same discriminant.
@@ -178,7 +178,7 @@ theorem exists_bimodule_projection [IsMulCommutative E] {t : E.toSubmonoid.units
 
 /-- For a projection `P` of `A` onto the commutative subalgebra `E` and `t ∈ T`, the determinant of
 `a ↦ P a + (t a - a t)` is `D(t) N_A(t) / N_E(t)`. -/
-theorem det_add_mulLeft_sub_mulRight_mul_norm [IsMulCommutative E] {P : A →ₗ[K] E}
+theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [IsMulCommutative E] {P : A →ₗ[K] E}
     (hP : ∀ e : E, P e = e) (t : E.toSubmonoid.units) :
     LinearMap.det (E.val.toLinearMap ∘ₗ P +
         (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val)) *

@@ -19,21 +19,18 @@ subgroup `E.toSubmonoid.units` of `Aˣ`. If `A` is integral over an Artinian rin
 finite-dimensional algebra over a field, the condition on the inverse is automatic. If `E` is
 commutative, so is its group of units.
 
+## Main definitions
+
+* `Subalgebra.unitsHom`: the homomorphism from `E.toSubmonoid.units` to `E`.
+
 ## Main results
 
 * `Subalgebra.mem_units_iff_val_mem`: in an integral algebra over an Artinian ring, a unit belongs
   to the group of units of `E` exactly when it lies in `E`.
-* `Submonoid.isMulCommutative_units`, `Subalgebra.isMulCommutative_units`: the units of a
-  commutative submonoid or subalgebra commute.
+* `Subalgebra.isMulCommutative_units`: the units of a commutative subalgebra commute.
 -/
 
 public section
-
-/-- The units of a commutative submonoid form a commutative group. -/
-instance Submonoid.isMulCommutative_units {M : Type*} [Monoid M] (S : Submonoid M)
-    [IsMulCommutative S] : IsMulCommutative S.units :=
-  .of_setLike_mul_comm fun _ ha _ hb ↦ Units.ext <|
-    setLike_mul_comm (s := S) (S.val_mem_of_mem_units ha) (S.val_mem_of_mem_units hb)
 
 namespace Subalgebra
 
@@ -48,10 +45,23 @@ theorem mem_units_iff_val_mem {R A : Type*} [CommRing R] [IsArtinianRing R] [Rin
     (Algebra.adjoin_le (Set.singleton_subset_iff.2 h)
       (x.inv_mem_adjoin (Algebra.IsIntegral.isIntegral (R := R) (x : A))))⟩
 
+/-- The inclusion in a subalgebra `E` of the group of the units of the algebra that lie in `E`
+together with their inverse. -/
+def unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (E : Subalgebra R A) :
+    E.toSubmonoid.units →* E :=
+  ((Units.coeHom A).comp E.toSubmonoid.units.subtype).codRestrict E
+    fun t ↦ E.val_mem_of_mem_units t.property
+
+@[simp]
+theorem unitsHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (E : Subalgebra R A) (t : E.toSubmonoid.units) :
+    E.unitsHom t = ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ :=
+  (rfl)
+
 /-- The units of a commutative subalgebra form a commutative group. -/
 instance isMulCommutative_units {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    (E : Subalgebra R A) [h : IsMulCommutative E] : IsMulCommutative E.toSubmonoid.units :=
-  have : IsMulCommutative E.toSubmonoid := h
-  inferInstance
+    (E : Subalgebra R A) [IsMulCommutative E] : IsMulCommutative E.toSubmonoid.units :=
+  .of_setLike_mul_comm fun _ ha _ hb ↦ Units.ext <|
+    setLike_mul_comm (s := E) (E.val_mem_of_mem_units ha) (E.val_mem_of_mem_units hb)
 
 end Subalgebra

@@ -11,9 +11,12 @@ public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Units
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
+import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.LocalField.Haar.Jacobian
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
@@ -38,7 +41,7 @@ the integral over `H` of the sums of `g` over the fibres of `Θ`. The map `Θ` n
 
 ## Main results
 
-* `MeasureTheory.Measure.isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_norm`:
+* `MeasureTheory.Measure.isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm`:
   `|N(b)|⁻¹ db` is a left Haar measure on `H`.
 * `MeasureTheory.Measure.exists_isAddHaarMeasure_eq_comap_withDensity`: every left Haar measure on
   `H` is `|N(b)|⁻¹ db` for some `db`.
@@ -55,7 +58,7 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- The density `|N(b)|⁻¹` is measurable. -/
-theorem measurable_inv_normalizedAbsoluteValue_norm {K B : Type*} [Field K] [ValuativeRel K]
+theorem measurable_inv_normalizedAbsoluteValue_algebraNorm {K B : Type*} [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Ring B] [Algebra K B] [TopologicalSpace B]
     [IsModuleTopology K B] [MeasurableSpace B] [BorelSpace B] :
     Measurable fun b : B ↦
@@ -74,7 +77,7 @@ variable {K B H : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [TopologicalSpace B] [IsModuleTopology K B] [MeasurableSpace B] [BorelSpace B]
 
 /-- The measure `|N(b)|⁻¹ db` is invariant under multiplication by units from the left. -/
-theorem map_smul_withDensity_inv_normalizedAbsoluteValue_norm (lam : Measure B)
+theorem map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm (lam : Measure B)
     [lam.IsAddHaarMeasure] (u : Bˣ) :
     (lam.withDensity fun b ↦ ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) :
       ℝ≥0∞)⁻¹).map (u • ·) =
@@ -90,8 +93,11 @@ theorem map_smul_withDensity_inv_normalizedAbsoluteValue_norm (lam : Measure B)
     rw [Algebra.norm_apply]
     exact congrArg LinearMap.det (LinearMap.ext fun _ ↦ Units.smul_def _ _)
   refine map_smul_withDensity lam u fun b ↦ ?_
-  rw [distribHaarChar_eq_normalizedAbsoluteValue_det_of_isModuleTopology K, hdet, Units.smul_def,
-    smul_eq_mul, map_mul, map_mul, NNRat.cast_mul, ENNReal.coe_mul,
+  have hmul : ((normalizedAbsoluteValue K (Algebra.norm K (u • b)) : ℝ≥0) : ℝ≥0∞) =
+      (normalizedAbsoluteValue K (Algebra.norm K u.val) : ℝ≥0) *
+        (normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) := by
+    simp only [Units.smul_def, smul_eq_mul, map_mul, NNRat.cast_mul, ENNReal.coe_mul]
+  rw [distribHaarChar_eq_normalizedAbsoluteValue_det_of_isModuleTopology K, hdet, hmul,
     ENNReal.mul_inv (.inl hc) (.inl ENNReal.coe_ne_top),
     ENNReal.mul_inv_cancel_left hc ENNReal.coe_ne_top]
 
@@ -114,7 +120,7 @@ variable [Group H] [TopologicalSpace H] [MeasurableSpace H] [BorelSpace H]
 multiplicative open embedding `ι` into the finite-dimensional algebra `B`, for instance the group
 `Bˣ`. The pullback to `H` of `|N(b)|⁻¹ db`, for an additive Haar measure `db` on `B`, is a left Haar
 measure. -/
-theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_norm {ι : H →* B}
+theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm {ι : H →* B}
     (hι : IsOpenEmbedding ι) (lam : Measure B) [lam.IsAddHaarMeasure] :
     ((lam.withDensity fun b ↦ ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) :
       ℝ≥0∞)⁻¹).comap ι).IsHaarMeasure := by
@@ -144,9 +150,21 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_norm {ι : H
   have : ((lam.withDensity w).comap ι).IsOpenPosMeasure :=
     hdensity ▸ (withDensity_absolutelyContinuous' hv.measurable.coe_nnreal_ennreal.aemeasurable
       (ae_of_all _ fun h ↦ ENNReal.coe_ne_zero.2 (inv_ne_zero (hN h)))).isOpenPosMeasure
-  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant :=
-    isMulLeftInvariant_comap_of_map_mul_left_eq_self ι (fun g ↦ measurable_const_mul g) fun h ↦
-      map_smul_withDensity_inv_normalizedAbsoluteValue_norm lam (ι.toHomUnits h)
+  -- The invariance holds on `Bˣ`, and `ι` factors through `Bˣ`.
+  have : ContinuousMul B := (IsModuleTopology.isTopologicalRing K B).toContinuousMul
+  have := IsModuleTopology.isOpenUnits K B
+  have hunits := IsOpenUnits.isOpenEmbedding_unitsVal (M := B)
+  have : BorelSpace Bˣ :=
+    ⟨(congrArg (MeasurableSpace.comap Units.val) BorelSpace.measurable_eq).trans
+      hunits.isInducing.comap_borel⟩
+  have : ((lam.withDensity w).comap Units.val).IsMulLeftInvariant :=
+    Units.isMulLeftInvariant_comap_val fun u ↦ by
+      simpa only [Units.smul_def, smul_eq_mul] using
+        map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm lam u
+  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant := by
+    have h := isMulLeftInvariant_comap ((lam.withDensity w).comap Units.val) ι.toHomUnits
+    rwa [hunits.measurableEmbedding.comap_comap,
+      show Units.val ∘ ι.toHomUnits = ι from funext ι.coe_toHomUnits] at h
   exact { }
 
 /-- **Every Haar measure on an open group of units is `|N(b)|⁻¹ db`.** Let `H` be a group with
@@ -164,7 +182,7 @@ theorem exists_isAddHaarMeasure_eq_comap_withDensity {ι : H →* B} (hι : IsOp
   let μ₀ : Measure H := ((addHaar : Measure B).withDensity fun b ↦
     ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) : ℝ≥0∞)⁻¹).comap ι
   have : μ₀.IsHaarMeasure :=
-    isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_norm hι addHaar
+    isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm hι addHaar
   refine ⟨haarScalarFactor μ μ₀ • addHaar,
     IsAddHaarMeasure.nnreal_smul _ (haarScalarFactor_pos_of_isHaarMeasure μ μ₀).ne', ?_⟩
   conv_lhs => rw [isMulLeftInvariant_eq_smul μ μ₀]
@@ -226,7 +244,7 @@ theorem haar_image_eq_setLIntegral_of_hasStrictFDerivAt (hι : IsOpenEmbedding �
   have hθB : MeasurableSet (θ '' (ι '' (Subtype.val '' s))) :=
     hB.image_of_continuousOn_injOn (fun b hb ↦ (hd b hb).continuousAt.continuousWithinAt) hinj'
   rw [key, setLIntegral_withDensity_eq_setLIntegral_mul _
-    measurable_inv_normalizedAbsoluteValue_norm (hm.measurable_extend hδ' measurable_zero)
+    measurable_inv_normalizedAbsoluteValue_algebraNorm (hm.measurable_extend hδ' measurable_zero)
       hB, hlam, hm.comap_apply, himage, withDensity_apply _ hθB,
     lintegral_image_eq_lintegral_normalizedAbsoluteValue_det_mul lam
       (f' := fun b ↦ θ' (Function.invFun ι b)) hB hd hinj']

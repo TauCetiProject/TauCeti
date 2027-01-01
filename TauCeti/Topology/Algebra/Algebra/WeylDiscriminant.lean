@@ -39,6 +39,7 @@ variable {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Rin
   [FiniteDimensional K A] [TopologicalSpace A] [IsModuleTopology K A]
 
 /-- The Weyl discriminant is a continuous function on the torus. -/
+@[fun_prop]
 theorem continuous_weylDiscriminant (E : Subalgebra K A) : Continuous E.weylDiscriminant := by
   obtain ⟨S, hS⟩ := E.toSubmodule.exists_isCompl
   have hl : Continuous (LinearMap.mulLeft K : A → Module.End K A) :=

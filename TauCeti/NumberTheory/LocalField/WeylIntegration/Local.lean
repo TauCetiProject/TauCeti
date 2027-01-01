@@ -102,17 +102,17 @@ private theorem det_conjProjDeriv_one_sq {P : A →ₗ[K] E} (hP : ∀ e : E, P 
     rw [pow_two, ← LinearMap.det_comp, h, LinearMap.det_id]
   have hcomm (a : E) : (t : A) * a = a * t := setLike_mul_comm (s := E) t.property a.property
   have hM (p : A × E) :
-      (conjProjDeriv P 1 1 t ∘ₗ σ) p = (P p.1 + (t * p.1 - p.1 * t), p.2) := by
-    rw [LinearMap.comp_apply, hσ, conjProjDeriv_apply]
+      conjProjDeriv P 1 1 t (σ p) = (P p.1 + (t * p.1 - p.1 * t), p.2) := by
+    rw [hσ, conjProjDeriv_apply]
     refine Prod.ext ?_ (by simp [hP])
     simp only [inv_one, Units.val_one, mul_one, one_mul, mul_add, mul_sub, add_mul, sub_mul, hcomm]
     abel
   have h1 : LinearMap.fst K A E ∘ₗ (conjProjDeriv P 1 1 t ∘ₗ σ) ∘ₗ LinearMap.inl K A E =
       E.val.toLinearMap ∘ₗ P + (LinearMap.mulLeft K (t : A) - LinearMap.mulRight K (t : A)) :=
-    LinearMap.ext fun a ↦ congrArg Prod.fst (hM (a, 0))
+    LinearMap.ext fun a ↦ by simp [hM]
   have h2 : LinearMap.snd K A E ∘ₗ (conjProjDeriv P 1 1 t ∘ₗ σ) ∘ₗ LinearMap.inr K A E =
       LinearMap.id :=
-    LinearMap.ext fun a ↦ congrArg Prod.snd (hM (0, a))
+    LinearMap.ext fun a ↦ by simp [hM]
   have hdet := LinearMap.det_eq_det_mul_det_of_fst_apply_inr (g := conjProjDeriv P 1 1 t ∘ₗ σ)
     fun y ↦ by simp [hM]
   rw [h1, h2, LinearMap.det_comp, LinearMap.det_id, mul_one] at hdet
@@ -153,7 +153,7 @@ private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
   have h2 : LinearMap.det (E.val.toLinearMap ∘ₗ Q +
       (LinearMap.mulLeft K (e : A) - LinearMap.mulRight K (e : A))) * Algebra.norm K e =
         E.weylDiscriminant t * Algebra.norm K (t : Aˣ).val :=
-    E.det_add_mulLeft_sub_mulRight_mul_norm hQE t
+    E.det_add_mulLeft_sub_mulRight_mul_algebraNorm hQE t
   calc _ = (LinearMap.det (LinearMap.mulLeft K x⁻¹.val) * Algebra.norm K (x : A)) ^ 2 *
         LinearMap.det (conjProjDeriv Q 1 1 e) ^ 2 * Algebra.norm K e ^ 2 *
           Algebra.norm K (P (x * g)) ^ 2 := by rw [hdet]; ring
@@ -226,7 +226,8 @@ private theorem unitsProdHom_apply (p : Aˣ × E.toSubmonoid.units) :
 private theorem isOpenEmbedding_unitsProdHom [CompleteSpace K] :
     IsOpenEmbedding (unitsProdHom E) :=
   have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := A)
-  Units.isOpenEmbedding_val.prodMap E.isOpenEmbedding_unitsHom
+  (MonoidHom.coe_prodMap (Units.coeHom A) E.unitsHom).symm ▸
+    Units.isOpenEmbedding_val.prodMap E.isOpenEmbedding_unitsHom
 
 variable [ValuativeRel K] [IsNonarchimedeanLocalField K] [IsUltrametricDist A]
   [IsMulCommutative E]
@@ -243,11 +244,11 @@ private theorem normalizedAbsoluteValue_det_conjProjDeriv {P : A →ₗ[K] E}
   have hN : Algebra.norm K (x⁻¹.val * (t : Aˣ) * x) = Algebra.norm K (t : Aˣ).val := by
     rw [map_mul, mul_comm, ← map_mul, ← mul_assoc, Units.mul_inv, one_mul]
   have h := det_conjProjDeriv_mul_norm_sq hPl hx t
-  rw [unitsProdHom_apply, Algebra.norm_prod, Algebra.norm_prod, hN, ← NNRat.cast_mul,
-    ← NNRat.cast_mul, ← map_mul, ← map_mul]
-  congr 1
-  refine (pow_left_inj₀ zero_le zero_le two_ne_zero).1 ?_
-  rw [← map_pow, ← map_pow, h]
+  have h' := congrArg (fun a ↦ (normalizedAbsoluteValue K a : ℝ≥0)) h
+  simp only [map_pow, map_mul, NNRat.cast_pow, NNRat.cast_mul] at h'
+  simp only [unitsProdHom_apply, Algebra.norm_prod, hN]
+  simp only [map_mul, NNRat.cast_mul]
+  exact (pow_left_inj₀ zero_le zero_le two_ne_zero).1 h'
 
 variable [MeasurableSpace Aˣ] [BorelSpace Aˣ]
 
@@ -266,9 +267,8 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
   have hU : IsOpen U := by
     have hPc : Continuous P := P.continuous_of_finiteDimensional
     refine (Units.isOpen.preimage (f := fun p : Aˣ × E.toSubmonoid.units ↦ P (p.1 * g))
-      (by fun_prop)).inter (isOpen_ne.preimage (E.continuous_weylDiscriminant.comp continuous_snd))
-  let τ (p : U) : E.toSubmonoid.units :=
-    E.unitsEquivUnitsType.symm p.property.1.unit
+      (by fun_prop)).inter (isOpen_ne.preimage (by fun_prop))
+  let τ (p : U) : E.toSubmonoid.units := E.unitsEquivUnitsType.symm p.property.1.unit
   have hτ (p : U) : (τ p : Aˣ).val = P (p.val.1 * g) := by
     rw [Submonoid.val_unitsEquivUnitsType_symm_apply_coe, IsUnit.unit_spec]
   let Θ (p : U) : Aˣ × E.toSubmonoid.units := (p.val.1⁻¹ * p.val.2 * p.val.1, τ p)
@@ -279,7 +279,8 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
       (p.val.1⁻¹.val * (p.val.2 : Aˣ) * p.val.1, P (p.val.1 * g)) := by
     rw [unitsProdHom_apply]
     exact Prod.ext (by simp only [Θ, Units.val_mul]) (Subtype.ext (hτ p))
-  have hdet (p) (hp : p ∈ U) : (L p).det ≠ 0 := det_conjProjDeriv_ne_zero hPl hp.1 hp.2
+  have hdet (p) (hp : p ∈ U) : (L p).det ≠ 0 :=
+    (LinearMap.det_toContinuousLinearMap _).trans_ne (det_conjProjDeriv_ne_zero hPl hp.1 hp.2)
   let θ' (p : Aˣ × E.toSubmonoid.units) : (A × E) ≃L[K] (A × E) :=
     if h : (L p).det ≠ 0 then (L p).toContinuousLinearEquivOfDetNeZero h else .refl K (A × E)
   have hθ' (p) (hp : p ∈ U) : (θ' p : (A × E) →L[K] (A × E)) = L p := by
@@ -302,18 +303,12 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
   refine setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt
     isOpenEmbedding_unitsProdHom μ hU hΘθ hθ hδ (fun p ↦ ?_) hG
   have h := normalizedAbsoluteValue_det_conjProjDeriv hPl p.property.1 p.val.2
-  rw [← hΘ p] at h
-  convert h using 4
-  exact congrArg (fun f : (A × E) →L[K] (A × E) ↦ LinearMap.det (f : A × E →ₗ[K] A × E))
-    (hθ' p p.property)
+  have hL : (θ' p : A × E →ₗ[K] A × E) = conjProjDeriv P g p.val.1
+      ⟨(p.val.2 : Aˣ), E.val_mem_of_mem_units p.val.2.property⟩ :=
+    LinearMap.ext fun v ↦ by simpa [L] using DFunLike.congr_fun (hθ' p p.property) v
+  rwa [← hΘ p, ← hL] at h
 
 end ChangeOfVariables
-
-/-- The topology of a normed algebra, for any norm. -/
-private theorem isModuleTopology_of_normedRing {K A : Type*} [NontriviallyNormedField K]
-    [CompleteSpace K] [NormedRing A] [NormedAlgebra K A] [FiniteDimensional K A] :
-    IsModuleTopology K A :=
-  isModuleTopologyOfFiniteDimensional
 
 open scoped Matrix.Norms.Elementwise in
 /-- The statement of `Subalgebra.exists_isLocalHomeomorph_conj_prod` for a normed field. The module
@@ -334,7 +329,8 @@ private theorem conjProdFormula_of_normedField {K A : Type*} [NontriviallyNormed
         refine (congrArg norm (map_smul (Algebra.leftMulMatrix b) r a)).trans_le ?_
         exact norm_smul_le r (Algebra.leftMulMatrix b a) }
   have hmod : @IsModuleTopology K _ A _ _ N.toUniformSpace.toTopologicalSpace :=
-    @isModuleTopology_of_normedRing K A _ _ N _ _
+    let _ : TopologicalSpace A := N.toUniformSpace.toTopologicalSpace
+    isModuleTopologyOfFiniteDimensional
   have hA : tA = N.toUniformSpace.toTopologicalSpace :=
     (_root_.eq_moduleTopology K A).trans
       (@_root_.eq_moduleTopology K _ A _ _ N.toUniformSpace.toTopologicalSpace hmod).symm

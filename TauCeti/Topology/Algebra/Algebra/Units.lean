@@ -117,19 +117,6 @@ end IsModuleTopology
 
 namespace Subalgebra
 
-/-- The inclusion in a subalgebra `E` of the group of the units of the algebra that lie in `E`
-together with their inverse. -/
-def unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (E : Subalgebra R A) :
-    E.toSubmonoid.units →* E :=
-  ((Units.coeHom A).comp E.toSubmonoid.units.subtype).codRestrict E
-    fun t ↦ E.val_mem_of_mem_units t.property
-
-@[simp]
-theorem unitsHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    (E : Subalgebra R A) (t : E.toSubmonoid.units) :
-    E.unitsHom t = ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ :=
-  (rfl)
-
 variable {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Ring A] [Algebra K A]
   [FiniteDimensional K A] [TopologicalSpace A] [IsModuleTopology K A] (E : Subalgebra K A)
 
@@ -145,15 +132,18 @@ theorem isOpenEmbedding_unitsHom [IsOpenUnits K] : IsOpenEmbedding E.unitsHom :=
   have : IsTopologicalRing A := IsModuleTopology.isTopologicalRing K A
   have : IsOpenUnits A := IsModuleTopology.isOpenUnits K A
   have hval := IsOpenUnits.isOpenEmbedding_unitsVal (M := A)
-  have hcomp : IsEmbedding (Subtype.val ∘ E.unitsHom) := hval.isEmbedding.comp .subtypeVal
+  have hcoe (t : E.toSubmonoid.units) : (E.unitsHom t : A) = (t : Aˣ) := by simp
+  have hcomp : IsEmbedding (Subtype.val ∘ E.unitsHom) := by
+    rw [show Subtype.val ∘ E.unitsHom = Units.val ∘ Subtype.val from funext hcoe]
+    exact hval.isEmbedding.comp .subtypeVal
   refine ⟨.of_comp (continuous_induced_rng.2 hcomp.continuous) continuous_subtypeVal hcomp, ?_⟩
   convert hval.isOpen_range.preimage (continuous_subtypeVal (p := (· ∈ E)))
   ext e
   constructor
   · rintro ⟨t, rfl⟩
-    exact ⟨t, rfl⟩
+    exact ⟨t, (hcoe t).symm⟩
   · rintro ⟨u, hu⟩
-    exact ⟨⟨u, E.mem_units_iff_val_mem.2 (hu ▸ e.property)⟩, Subtype.ext hu⟩
+    exact ⟨⟨u, E.mem_units_iff_val_mem.2 (hu ▸ e.property)⟩, Subtype.ext ((hcoe _).trans hu)⟩
 
 /-- The group of units of a subalgebra of a finite-dimensional algebra over a Hausdorff topological
 field is closed in the group of units of the algebra. -/
