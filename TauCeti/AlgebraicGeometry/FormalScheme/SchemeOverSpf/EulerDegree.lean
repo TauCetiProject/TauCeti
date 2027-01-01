@@ -68,12 +68,13 @@ open TauCeti.AlgebraicGeometry (FinitelyPresentedSheaf InvertibleSheaf)
 namespace TauCeti.FormalScheme
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
-  [IsNoetherianRing A] {I : Ideal A} (hI : IsAdic I) [IsArtinianRing (A ⧸ I)]
+  {I : Ideal A} (hI : IsAdic I) [IsArtinianRing (A ⧸ I)]
 
 section
 
-variable {W W' : Scheme.{u}} [W.Over (Spec (.of A))] [IsProper (W ↘ Spec (.of A))]
-  [AlgebraicGeometry.IsLocallyNoetherian W] [EssentiallySmall.{w} W.toFormalScheme.Coh]
+variable [IsNoetherianRing A] {W W' : Scheme.{u}} [W.Over (Spec (.of A))]
+  [IsProper (W ↘ Spec (.of A))] [AlgebraicGeometry.IsLocallyNoetherian W]
+  [EssentiallySmall.{w} W.toFormalScheme.Coh]
   (f : ofScheme.obj W ⟶ ofSpf A) (hf : toSpec f = W ↘ Spec (.of A))
 
 /-- **The Euler degree** `deg_W : K′₀(W) → ℤ`, `[F] ↦ ∑ᵢ (-1)ⁱ ℓ_A Hⁱ(W, F)`, of a scheme `W` over
@@ -83,7 +84,6 @@ ring with its maximal ideal. The morphism `f` is determined by `W ⟶ Spec A`
 (`TauCeti.FormalScheme.toSpec_injective`). -/
 noncomputable def eulerDegree : CohK0 W.toFormalScheme →+ ℤ :=
   have := QuasiCompact.compactSpace_of_compactSpace (W ↘ Spec (.of A))
-  have := quasiSeparatedSpace_of_quasiSeparated (W ↘ Spec (.of A))
   (FinitelyPresentedSheaf.lengthEulerCharHom.{u + 1} A
     fun F _ i ↦ isFiniteLength_cohomology_of_isProper hI f hf F i).comp
       (cohK0ToFormalSchemeEquiv W).toAddMonoidHom
@@ -105,7 +105,6 @@ theorem exists_eulerDegree_of_eq_sum_range : ∃ N : ℕ, ∀ F : W.toFormalSche
       ((Module.length A (Cohomology (W.toFormalSchemeModulesEquiv.functor.obj F.obj) i)).toNat :
         ℤ) := by
   have := QuasiCompact.compactSpace_of_compactSpace (W ↘ Spec (.of A))
-  have := quasiSeparatedSpace_of_quasiSeparated (W ↘ Spec (.of A))
   obtain ⟨N, hN⟩ := exists_lengthEulerChar_eq_sum_range A W
   refine ⟨N, fun F ↦ ?_⟩
   -- `toFormalSchemeModulesEquiv` is by definition the identity equivalence
@@ -116,7 +115,7 @@ theorem exists_eulerDegree_of_eq_sum_range : ∃ N : ℕ, ∀ F : W.toFormalSche
 thickening `Spec (A ⧸ J) ⟶ Spf A` of an ideal of definition `J`, then the Euler degree is the Euler
 characteristic homomorphism of `W` over `A ⧸ J`. -/
 theorem lengthEulerCharHom_quotient_cohK0ToFormalSchemeEquiv {J : Ideal A} (hJ : IsAdic J)
-    [W.Over (Spec (.of (A ⧸ J)))] [CompactSpace W] [QuasiSeparatedSpace W]
+    [W.Over (Spec (.of (A ⧸ J)))] [CompactSpace W]
     (hg : ofScheme.map (W ↘ Spec (.of (A ⧸ J))) ≫ specQuotientι hJ = f)
     (h : ∀ (F : W.Modules) [F.IsFinitePresentation] (i : ℕ),
       IsFiniteLength (A ⧸ J) (Cohomology F i)) (x : CohK0 W.toFormalScheme) :
@@ -160,7 +159,7 @@ end
 
 /-- **The Euler degree of the structure sheaf of `Spec B`** is the length of the finite `A`-algebra
 `B` over `A`. -/
-theorem eulerDegree_tensorUnit_spec {B : CommRingCat.{u}} [Algebra A B]
+theorem eulerDegree_tensorUnit_spec [IsNoetherianRing A] {B : CommRingCat.{u}} [Algebra A B]
     [IsProper (Spec B ↘ Spec (.of A))] [AlgebraicGeometry.IsLocallyNoetherian (Spec B)]
     [EssentiallySmall.{w} (Spec B).toFormalScheme.Coh] (f : ofScheme.obj (Spec B) ⟶ ofSpf A)
     (hf : toSpec f = Spec B ↘ Spec (.of A)) :
@@ -174,7 +173,6 @@ thickening `Spec (A ⧸ 𝔪 ^ n)` has Euler degree `n`. -/
 theorem eulerDegree_tensorUnit_spec_quotient_pow_maximalIdeal [IsDomain A]
     [IsDiscreteValuationRing A] (n : ℕ)
     [IsProper (Spec (.of (A ⧸ IsLocalRing.maximalIdeal A ^ n)) ↘ Spec (.of A))]
-    [AlgebraicGeometry.IsLocallyNoetherian (Spec (.of (A ⧸ IsLocalRing.maximalIdeal A ^ n)))]
     [EssentiallySmall.{w} (Spec (.of (A ⧸ IsLocalRing.maximalIdeal A ^ n))).toFormalScheme.Coh]
     (f : ofScheme.obj (Spec (.of (A ⧸ IsLocalRing.maximalIdeal A ^ n))) ⟶ ofSpf A)
     (hf : toSpec f = Spec (.of (A ⧸ IsLocalRing.maximalIdeal A ^ n)) ↘ Spec (.of A)) :

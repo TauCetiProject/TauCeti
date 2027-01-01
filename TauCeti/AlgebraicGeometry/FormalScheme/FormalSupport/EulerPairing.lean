@@ -77,13 +77,12 @@ open IdealSheafData
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
   [IsNoetherianRing A] {I : Ideal A} (hI : IsAdic I) [IsArtinianRing (A ⧸ I)]
-  {X Y Y' Z Z' U V : FormalScheme.{u}} [X.sheaf.IsCoherentRing]
-  {W W' : Scheme.{u}} [W.Over (Spec (.of A))] [IsProper (W ↘ Spec (.of A))]
-  [AlgebraicGeometry.IsNoetherian W] [EssentiallySmall.{w₃} W.toFormalScheme.Coh]
+  {X Y Y' Z Z' U V : FormalScheme.{u}} {W W' : Scheme.{u}} [W.Over (Spec (.of A))]
+  [IsProper (W ↘ Spec (.of A))] [AlgebraicGeometry.IsNoetherian W]
+  [EssentiallySmall.{w₃} W.toFormalScheme.Coh]
   (f : ofScheme.obj W ⟶ ofSpf A) (hf : toSpec f = W ↘ Spec (.of A))
   (k : W.toFormalScheme ⟶ X) [IsClosedImmersion k]
 
-omit [X.sheaf.IsCoherentRing] in
 /-- A morphism `g : W ⟶ W'` of closed subschemes of `X` is a closed immersion. As a morphism of
 formal schemes, `ofScheme.map g` has source `ofScheme.obj W`, which agrees with `W.toFormalScheme`
 only after unfolding `ofScheme`. This lemma gives it as a morphism from `W.toFormalScheme`, so that
@@ -109,7 +108,8 @@ private theorem exists_comp_eq_and_eulerDegree_cohK0Pushforward [W'.Over (Spec (
 
 section Supported
 
-variable {𝒥 𝒦 : X.IdealSheafData} [EssentiallySmall.{w₁} 𝒥.cohSupported.FullSubcategory]
+variable [X.sheaf.IsCoherentRing] {𝒥 𝒦 : X.IdealSheafData}
+  [EssentiallySmall.{w₁} 𝒥.cohSupported.FullSubcategory]
   [EssentiallySmall.{w₂} 𝒦.cohSupported.FullSubcategory]
   (h : (ker k).formallySupported = 𝒥.formallySupported)
 
@@ -212,10 +212,10 @@ end Supported
 
 section Pairing
 
-variable [HasDerivedCategory.{w} X.Modules] [X.IsRegular] [Y.IsLocallyNoetherian] [CompactSpace Y]
-  [Z.IsLocallyNoetherian] [CompactSpace Z] (hX : X.dim < ⊤) (i : Y ⟶ X) (j : Z ⟶ X)
-  [IsClosedImmersion i] [IsClosedImmersion j] [EssentiallySmall.{w₁} Y.Coh]
-  [EssentiallySmall.{w₂} Z.Coh]
+variable [X.sheaf.IsCoherentRing] [HasDerivedCategory.{w} X.Modules] [X.IsRegular]
+  [Y.IsLocallyNoetherian] [CompactSpace Y] [Z.IsLocallyNoetherian] [CompactSpace Z]
+  (hX : X.dim < ⊤) (i : Y ⟶ X) (j : Z ⟶ X) [IsClosedImmersion i] [IsClosedImmersion j]
+  [EssentiallySmall.{w₁} Y.Coh] [EssentiallySmall.{w₂} Z.Coh]
 
 /-- **The derived Euler–Poincaré pairing** `K′₀(Y) × K′₀(Z) → ℤ`,
 `χ(X, F ⊗ᴸ G) = ∑_{n, m} (-1)^{n+m} ℓ_A Hᵐ(W, Tor_n(i_* F, j_* G))`, for closed immersions `i`, `j`
@@ -353,9 +353,9 @@ end Pairing
 
 section IntersectionNumber
 
-variable [HasDerivedCategory.{w} X.Modules] [X.IsRegular] [Y.IsLocallyNoetherian] [CompactSpace Y]
-  [Z.IsLocallyNoetherian] [CompactSpace Z] (hX : X.dim < ⊤) (i : Y ⟶ X) (j : Z ⟶ X)
-  [IsClosedImmersion i] [IsClosedImmersion j]
+variable [X.sheaf.IsCoherentRing] [HasDerivedCategory.{w} X.Modules] [X.IsRegular]
+  [Y.IsLocallyNoetherian] [CompactSpace Y] [Z.IsLocallyNoetherian] [CompactSpace Z]
+  (hX : X.dim < ⊤) (i : Y ⟶ X) (j : Z ⟶ X) [IsClosedImmersion i] [IsClosedImmersion j]
 
 /-- **The intersection number** `⟨Y, Z⟩_X = χ(X, 𝒪_Y ⊗ᴸ 𝒪_Z)` of closed formal subschemes `Y` and
 `Z` of a regular formal scheme `X` of finite dimension, whose intersection is contained in a closed

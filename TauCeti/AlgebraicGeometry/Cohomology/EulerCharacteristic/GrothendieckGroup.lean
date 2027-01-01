@@ -13,12 +13,11 @@ import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 /-!
 # The Euler characteristic on the Grothendieck group of coherent sheaves
 
-Let `X` be a locally noetherian, quasi-compact and quasi-separated scheme over a commutative ring
-`R`, such that the cohomology of every coherent sheaf on `X` has finite length over `R`. This holds
-for instance if `X` is proper over an Artinian ring `R`. Since the length Euler characteristic
-`χ_R(X, F) = ∑ᵢ (-1)ⁱ ℓ_R Hⁱ(X, F)` (`AlgebraicGeometry.Scheme.Modules.lengthEulerChar`) is additive
-in short exact sequences, it is a homomorphism from the Grothendieck group of coherent sheaves on
-`X` to the integers.
+Let `X` be a noetherian scheme over a commutative ring `R`, such that the cohomology of every
+coherent sheaf on `X` has finite length over `R`. This holds for instance if `X` is proper over an
+Artinian ring `R`. Since the length Euler characteristic `χ_R(X, F) = ∑ᵢ (-1)ⁱ ℓ_R Hⁱ(X, F)`
+(`AlgebraicGeometry.Scheme.Modules.lengthEulerChar`) is additive in short exact sequences, it is a
+homomorphism from the Grothendieck group of coherent sheaves on `X` to the integers.
 
 ## Main definitions
 
@@ -36,8 +35,7 @@ universe w u
 namespace TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-  [IsLocallyNoetherian X] [CompactSpace X] [QuasiSeparatedSpace X]
-  [EssentiallySmall.{w} (FinitelyPresentedSheaf X)]
+  [IsLocallyNoetherian X] [CompactSpace X] [EssentiallySmall.{w} (FinitelyPresentedSheaf X)]
 
 /-- **The Euler characteristic on the Grothendieck group of coherent sheaves**: the homomorphism
 `[F] ↦ χ_R(X, F) = ∑ᵢ (-1)ⁱ ℓ_R Hⁱ(X, F)`, for a noetherian scheme `X` over `R` on which the
