@@ -18,9 +18,9 @@ centralizer of `T(K)` is `T(K)`, by `ChevalleyDatum.centralizer_range_torusPoint
 subgroups and the torus generate all points over a field, `D.weylSubgroup K` is the full normalizer.
 
 The `[Infinite K]` hypothesis ensures that torus characters separate distinct roots from `0` (in
-contrast to the field-independent Borel normalizer and centre computations). The two
-theorems below provide a direct normalizer reduction for `T(K)` in subgroup, Weyl-quotient, and
-structure arguments over infinite fields.
+contrast to the field-independent Borel normalizer and centre computations). The
+`@[simp]` theorem `ChevalleyDatum.normalizer_range_torusPoints` provides a direct normalizer
+reduction for `T(K)` in subgroup, Weyl-quotient, and structure arguments over infinite fields.
 
 ## Main results
 
@@ -131,6 +131,7 @@ theorem extendedElementarySubgroup_inf_normalizer_range_torusPoints :
 
 /-- **The torus normalizer of a Chevalley group.** Over an infinite field, the normalizer of the
 torus `T(K)` in the group of all points is the Weyl subgroup `D.weylSubgroup K`. -/
+@[simp]
 theorem normalizer_range_torusPoints :
     Subgroup.normalizer (Set.range (D.torusPoints K)) = D.weylSubgroup K := by
   rw [← D.extendedElementarySubgroup_inf_normalizer_range_torusPoints K,
