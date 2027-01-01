@@ -6,6 +6,7 @@ Authors: Wentao Li
 module
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -18,7 +19,8 @@ nonpositive discriminant forces every unit to have norm `1`
 (`QuadraticAlgebra.norm_eq_one_of_discr_nonpos`), a negative discriminant forces every unit to be
 `±1` or have `im = ±1` (`QuadraticAlgebra.units_re_or_im_of_discr_lt_zero`). Mathlib's
 `QuadraticAlgebra.Int.isUnit_iff_eq_one_or_neg_one` covers the case `discr a b < -4`, where only
-`±1` remain.
+`±1` remain. Over an ordered ring, a negative discriminant leaves no `R`-algebra map from
+`QuadraticAlgebra R a b` to `R` (`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`).
 -/
 
 public section
@@ -37,6 +39,19 @@ theorem norm_nonneg_of_discr_nonpos {R : Type*} [CommRing R] [LinearOrder R]
     0 ≤ norm z := by
   have := im_sq_mul_discr z
   nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg z.im) h, sq_nonneg (trace z)]
+
+/-- Over an ordered ring `R`, if `discr a b < 0` there is no `R`-algebra map from
+`QuadraticAlgebra R a b` to `R`: the image `r` of `ω` would satisfy `(2r - b)² = discr a b`. -/
+theorem isEmpty_algHom_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
+    {a b : R} (hd : discr a b < 0) : IsEmpty (QuadraticAlgebra R a b →ₐ[R] R) := by
+  refine ⟨fun φ ↦ hd.not_ge ?_⟩
+  have hω : φ ω * φ ω = a + b * φ ω := by
+    rw [← map_mul, omega_mul_omega_eq_algebraMap]
+    simp
+  have : (2 * φ ω - b) * (2 * φ ω - b) = discr a b := by
+    rw [discr_def]
+    linear_combination 4 * hω
+  exact this ▸ mul_self_nonneg _
 
 /-- **Units of a nonpositive-discriminant integral quadratic algebra have norm `1`.** -/
 theorem norm_eq_one_of_discr_nonpos {a b : ℤ} (hd : discr a b ≤ 0)

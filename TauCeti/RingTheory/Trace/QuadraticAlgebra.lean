@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuadraticAlgebra.Basic
+public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.RingTheory.Trace.Defs
@@ -13,24 +13,25 @@ import Mathlib.RingTheory.QuadraticAlgebra
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.Signature
 
 /-!
-# Twisted trace forms of the quadratic algebras `R[√a]`
+# Twisted trace forms of quadratic algebras
 
-For a commutative ring `R`, `a ∈ R` and `h` in the quadratic algebra
-`QuadraticAlgebra R a 0 = R[ω] / (ω² - a)`, the trace form twisted by `h` is the bilinear form
-`(x, y) ↦ Tr (x h y)`, whose quadratic form is `x ↦ Tr (h x²)`. In the basis `1, ω` its Gram
-matrix, for `h = u + v ω`, is `[[2u, 2av], [2av, 2au]]`, of determinant `4a (u² - a v²)`
-(`QuadraticAlgebra.traceForm_compl₂_lmul_toMatrix_basis`).
+For a commutative ring `R`, `a b ∈ R` and `h` in the quadratic algebra
+`QuadraticAlgebra R a b = R[ω] / (ω² - b ω - a)`, the trace form twisted by `h` is the bilinear
+form `(x, y) ↦ Tr (x h y)`, whose quadratic form is `x ↦ Tr (h x²)`. In the basis `1, ω` its Gram
+matrix, for `h = u + v ω`, is `[[t₀, t₁], [t₁, a t₀ + b t₁]]` with `t₀ = Tr h = 2u + bv` and
+`t₁ = Tr (h ω) = bu + (2a + b²) v` (`QuadraticAlgebra.traceForm_compl₂_lmul_toMatrix_basis`). Its
+determinant is `discr a b * norm h`.
 
 Over an ordered field this gives the indices of inertia of the twisted trace form in two cases: the
-quadratic fields `R[√a]` with `a < 0`, which have no `R`-algebra map to `R`, and the dual numbers,
-the simplest nonreduced algebra.
+quadratic fields with negative discriminant, which have no `R`-algebra map to `R`, and the dual
+numbers, the simplest nonreduced algebra.
 
-* For `a < 0`, the field `R[√a]`, for instance `R[i] = QuadraticAlgebra R (-1) 0`, the form has
-  one positive and one negative square when `h ≠ 0`, since its Gram determinant is then negative,
-  and is zero when `h = 0`; its signature is `0` in both cases
-  (`QuadraticAlgebra.sigPos_traceForm_compl₂_lmul_of_neg`,
-  `QuadraticAlgebra.sigNeg_traceForm_compl₂_lmul_of_neg`).
-* For `a = 0`, the dual numbers `R[ε] = QuadraticAlgebra R 0 0`, the Gram matrix is
+* For `discr a b < 0`, for instance `R[i] = QuadraticAlgebra R (-1) 0`, the form has one positive
+  and one negative square when `h ≠ 0`, since its Gram determinant is then negative, and is zero
+  when `h = 0`; its signature is `0` in both cases
+  (`QuadraticAlgebra.sigPos_traceForm_compl₂_lmul_of_discr_neg`,
+  `QuadraticAlgebra.sigNeg_traceForm_compl₂_lmul_of_discr_neg`).
+* For `a = b = 0`, the dual numbers `R[ε] = QuadraticAlgebra R 0 0`, the Gram matrix is
   `diag(2u, 0)`, so the form has one positive square if `u > 0`, one negative square if `u < 0`,
   and none if `u = 0` (`QuadraticAlgebra.sigPos_traceForm_compl₂_lmul_dualNumber`,
   `QuadraticAlgebra.sigNeg_traceForm_compl₂_lmul_dualNumber`).
@@ -38,9 +39,9 @@ the simplest nonreduced algebra.
 In both cases the signature, the positive index minus the negative index, agrees with
 `TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul`, which over a real closed field equates it with
 the number of `R`-algebra maps `φ` to `R` with `φ h > 0` minus the number with `φ h < 0`. For
-`a < 0` there is no such map (`QuadraticAlgebra.isEmpty_algHom_of_neg`), and for `a = 0` there is
-exactly one, which sends `h` to `u` (`QuadraticAlgebra.natCard_algHom_dualNumber`,
-`QuadraticAlgebra.algHom_dualNumber_apply`).
+`discr a b < 0` there is no such map (`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`), and for the
+dual numbers there is exactly one, which sends `h` to `u`
+(`QuadraticAlgebra.natCard_algHom_dualNumber`, `QuadraticAlgebra.algHom_dualNumber_apply`).
 
 ## References
 
@@ -57,13 +58,17 @@ namespace QuadraticAlgebra
 
 variable {R : Type*}
 
-/-- In the basis `1, ω` of `QuadraticAlgebra R a 0`, the trace form twisted by `h = u + v ω` has
-Gram matrix `[[2u, 2av], [2av, 2au]]`. -/
-theorem traceForm_compl₂_lmul_toMatrix_basis [CommRing R] {a : R} (h : QuadraticAlgebra R a 0) :
-    LinearMap.BilinForm.toMatrix (basis a 0)
-        ((Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
-          (Algebra.lmul R (QuadraticAlgebra R a 0) h)) =
-      !![2 * h.re, 2 * a * h.im; 2 * a * h.im, 2 * a * h.re] := by
+/-- In the basis `1, ω` of `QuadraticAlgebra R a b`, the trace form twisted by `h = u + v ω` has
+Gram matrix `[[t₀, t₁], [t₁, a t₀ + b t₁]]`, where `t₀ = Tr h = 2u + bv` and
+`t₁ = Tr (h ω) = bu + (2a + b²) v`. -/
+theorem traceForm_compl₂_lmul_toMatrix_basis [CommRing R] {a b : R}
+    (h : QuadraticAlgebra R a b) :
+    LinearMap.BilinForm.toMatrix (basis a b)
+        ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
+          (Algebra.lmul R (QuadraticAlgebra R a b) h)) =
+      !![2 * h.re + b * h.im, b * h.re + (2 * a + b ^ 2) * h.im;
+        b * h.re + (2 * a + b ^ 2) * h.im,
+          (2 * a + b ^ 2) * h.re + b * (3 * a + b ^ 2) * h.im] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [LinearMap.BilinForm.toMatrix_apply, Algebra.traceForm_apply, trace_def] <;> ring
@@ -81,51 +86,64 @@ private theorem traceForm_compl₂_lmul_toMatrix_basis_dualNumber [CommRing R]
 
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
-section Neg
+section DiscrNeg
 
-variable {a : R}
+variable {a b : R}
 
-/-- For `a < 0` and `h ≠ 0`, the Gram determinant `4a (u² - a v²)` of the trace form of
-`QuadraticAlgebra R a 0` twisted by `h = u + v ω` is negative. -/
-private theorem det_toMatrix_traceForm_compl₂_lmul_neg (ha : a < 0)
-    {h : QuadraticAlgebra R a 0} (hh : h ≠ 0) :
-    (LinearMap.BilinForm.toMatrix (basis a 0)
-      ((Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
-        (Algebra.lmul R (QuadraticAlgebra R a 0) h))).det < 0 := by
+/-- For `discr a b < 0` and `h ≠ 0`, the Gram determinant `discr a b * norm h` of the trace form of
+`QuadraticAlgebra R a b` twisted by `h` is negative. -/
+private theorem det_toMatrix_traceForm_compl₂_lmul_neg (hd : discr a b < 0)
+    {h : QuadraticAlgebra R a b} (hh : h ≠ 0) :
+    (LinearMap.BilinForm.toMatrix (basis a b)
+      ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
+        (Algebra.lmul R (QuadraticAlgebra R a b) h))).det < 0 := by
   have : h.re ≠ 0 ∨ h.im ≠ 0 := by
     by_contra! H
     exact hh (QuadraticAlgebra.ext H.1 H.2)
+  have hP : 0 < (2 * h.re + b * h.im) ^ 2 - discr a b * h.im ^ 2 := by
+    rcases this with h1 | h1
+    · rcases eq_or_ne h.im 0 with h2 | h2
+      · simpa [h2] using sq_pos_of_ne_zero (mul_ne_zero two_ne_zero h1)
+      · nlinarith [sq_nonneg (2 * h.re + b * h.im), sq_pos_of_ne_zero h2]
+    · nlinarith [sq_nonneg (2 * h.re + b * h.im), sq_pos_of_ne_zero h1]
+  -- Four times the determinant is `discr a b * (4 * norm h)`.
+  have hdet : 4 * ((2 * h.re + b * h.im) *
+      ((2 * a + b ^ 2) * h.re + b * (3 * a + b ^ 2) * h.im) -
+      (b * h.re + (2 * a + b ^ 2) * h.im) * (b * h.re + (2 * a + b ^ 2) * h.im)) =
+      discr a b * ((2 * h.re + b * h.im) ^ 2 - discr a b * h.im ^ 2) := by
+    rw [discr_def]; ring
   rw [traceForm_compl₂_lmul_toMatrix_basis, det_fin_two_of]
-  rcases this with h1 | h1 <;>
-    nlinarith [sq_pos_of_ne_zero h1, sq_nonneg h.re, sq_nonneg h.im, mul_pos_of_neg_of_neg ha ha]
+  nlinarith [mul_neg_of_neg_of_pos hd hP]
 
-/-- For `a < 0`, the trace form of `QuadraticAlgebra R a 0`, such as `R[i]`, twisted by `h` has
-one positive square if `h ≠ 0`, and none if `h = 0`. -/
-theorem sigPos_traceForm_compl₂_lmul_of_neg (ha : a < 0) (h : QuadraticAlgebra R a 0) :
+/-- For `discr a b < 0`, the trace form of `QuadraticAlgebra R a b`, such as `R[i]`, twisted by `h`
+has one positive square if `h ≠ 0`, and none if `h = 0`. -/
+theorem sigPos_traceForm_compl₂_lmul_of_discr_neg (hd : discr a b < 0)
+    (h : QuadraticAlgebra R a b) :
     sigPos (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
-          (Algebra.lmul R (QuadraticAlgebra R a 0) h))) = if h = 0 then 0 else 1 := by
+        ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
+          (Algebra.lmul R (QuadraticAlgebra R a b) h))) = if h = 0 then 0 else 1 := by
   split_ifs with hh
-  · rw [hh, map_zero, show (Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂ 0 = 0 from
+  · rw [hh, map_zero, show (Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ 0 = 0 from
       LinearMap.ext₂ fun _ _ ↦ by simp]
     simp
-  · exact LinearMap.BilinForm.sigPos_eq_one_of_det_toMatrix_neg (basis a 0)
-      (det_toMatrix_traceForm_compl₂_lmul_neg ha hh)
+  · exact LinearMap.BilinForm.sigPos_eq_one_of_det_toMatrix_neg (basis a b)
+      (det_toMatrix_traceForm_compl₂_lmul_neg hd hh)
 
-/-- For `a < 0`, the trace form of `QuadraticAlgebra R a 0`, such as `R[i]`, twisted by `h` has
-one negative square if `h ≠ 0`, and none if `h = 0`. -/
-theorem sigNeg_traceForm_compl₂_lmul_of_neg (ha : a < 0) (h : QuadraticAlgebra R a 0) :
+/-- For `discr a b < 0`, the trace form of `QuadraticAlgebra R a b`, such as `R[i]`, twisted by `h`
+has one negative square if `h ≠ 0`, and none if `h = 0`. -/
+theorem sigNeg_traceForm_compl₂_lmul_of_discr_neg (hd : discr a b < 0)
+    (h : QuadraticAlgebra R a b) :
     sigNeg (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂
-          (Algebra.lmul R (QuadraticAlgebra R a 0) h))) = if h = 0 then 0 else 1 := by
+        ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
+          (Algebra.lmul R (QuadraticAlgebra R a b) h))) = if h = 0 then 0 else 1 := by
   split_ifs with hh
-  · rw [hh, map_zero, show (Algebra.traceForm R (QuadraticAlgebra R a 0)).compl₂ 0 = 0 from
+  · rw [hh, map_zero, show (Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ 0 = 0 from
       LinearMap.ext₂ fun _ _ ↦ by simp]
     simp
-  · exact LinearMap.BilinForm.sigNeg_eq_one_of_det_toMatrix_neg (basis a 0)
-      (det_toMatrix_traceForm_compl₂_lmul_neg ha hh)
+  · exact LinearMap.BilinForm.sigNeg_eq_one_of_det_toMatrix_neg (basis a b)
+      (det_toMatrix_traceForm_compl₂_lmul_neg hd hh)
 
-end Neg
+end DiscrNeg
 
 section DualNumber
 

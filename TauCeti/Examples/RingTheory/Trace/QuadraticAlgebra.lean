@@ -22,7 +22,7 @@ algebras, over any ordered field `R`, by the direct computation of
   (`QuadraticAlgebra.natCard_algHom_dualNumber`); it is positive at `1` and vanishes at `ε`.
 * `R[i] = QuadraticAlgebra R (-1) 0`: the weight `i` gives one positive and one negative square,
   hence the signature `0`. There is no algebra map `R[i] → R`
-  (`QuadraticAlgebra.isEmpty_algHom_of_neg`).
+  (`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`).
 
 ## References
 
@@ -72,8 +72,8 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul_omega_neg_one :
         ((Algebra.traceForm R (QuadraticAlgebra R (-1) 0)).compl₂
           (Algebra.lmul R (QuadraticAlgebra R (-1) 0) ω))) = 1 := by
   have hω : (ω : QuadraticAlgebra R (-1) 0) ≠ 0 := by simp [QuadraticAlgebra.ext_iff]
-  rw [sigPos_traceForm_compl₂_lmul_of_neg neg_one_lt_zero,
-    sigNeg_traceForm_compl₂_lmul_of_neg neg_one_lt_zero]
+  have hd : discr (-1 : R) 0 < 0 := by norm_num [discr_def]
+  rw [sigPos_traceForm_compl₂_lmul_of_discr_neg hd, sigNeg_traceForm_compl₂_lmul_of_discr_neg hd]
   simp [hω]
 
 end TauCeti.Examples.QuadraticAlgebraTraceForm
