@@ -49,6 +49,8 @@ which are dense, and extend by continuity.
 * `TauCeti.PoissonBracket.completedKoszulBracket_d_d`,
   `TauCeti.PoissonBracket.completedKoszulBracket_smul_right`: the bracket of exact differentials and
   the Leibniz rule.
+* `TauCeti.PoissonBracket.coeff_valueAt_completedKoszulBracket`: a criterion for the value of the
+  bracket at a tuple of Laurent series.
 * `TauCeti.PoissonBracket.eval_completedSharp_eq_sum_residueProductPairing`: the value of `ρ♯ξ` at
   a tuple of Laurent series, as a residue.
 * `TauCeti.PoissonBracket.completedSharp_completedKoszulBracket`,
@@ -186,19 +188,9 @@ theorem eval_completedSharp_eq_sum_residueProductPairing [Fintype ι] {R : Type*
     (hu : ∀ i j, eval q hq (ρ (coord i j) f) = (u i).coeff j) (ξ : Ω) :
     eval q hq (ρ.completedSharp hρ ξ f) =
       ∑ i, LaurentSeries.residueProductPairing R (valueAt q hq ξ i) (u i) := by
-  -- With the discrete topology on `R`, which is Hausdorff, evaluation at `q` is continuous.
-  let : TopologicalSpace R := ⊥
-  have : DiscreteTopology R := ⟨rfl⟩
-  let φ : Ω →ₛₗ[(eval (k := k) q hq : 𝒜 →+* R)] R :=
-    (eval (k := k) q hq : 𝒜 →+* R).toSemilinearMap.comp
-      ((FunLike.evalLinearMap 𝒜 (Derivation k 𝒜 𝒜) f).comp (ρ.completedSharp hρ))
-  have hφ (η) : φ η = eval q hq (ρ.completedSharp hρ η f) := by simp [φ]
-  rw [← hφ]
-  refine CompletedDifferential.apply_eq_sum_residueProductPairing hq ?_ (fun i j ↦ ?_) ξ
-  · simp only [funext hφ]
-    exact (LaurentCoordinateAlgebra.continuous_eval hq).comp
-      ((ρ.continuous_completedSharp_uncurry hρ).comp (.prodMk_left f))
-  · rw [hφ, completedSharp_d, hu]
+  rw [completedSharp_apply]
+  exact eval_apply_eq_sum_residueProductPairing hq (continuous_sharpAt ρ hρ f)
+    (fun i j ↦ by rw [sharpAt_d_coord, hu]) ξ
 
 end Sharp
 
@@ -423,6 +415,52 @@ theorem completedKoszulBracket_d_d (f g : 𝒜) :
   rw [← completedKoszulBracket_skew,
     completedKoszulBracket_d_d_of_coord ρ hρ (fun i' j' ↦ hcoord i' i j' j), ← map_neg,
     ρ.apply_skew]
+
+section Value
+
+variable {R : Type*} [CommRing R] [Algebra k R] {q : ι → R⸨X⸩} (hq : ∃ N, IsPoleBound q N)
+
+/-- **A criterion for the value of the bracket at a tuple of Laurent series.** Let `r` and `s` be
+the values at `q` of the Hamiltonian vector fields of `ξ` and `η`. The value of `[ξ, η]` at `q` is
+the sum of `∂_r η(q) - ∂_s ξ(q)` and of a term which is linear over the functions in both arguments.
+Suppose that `φ ξ η` is a residue pairing with the value of `ξ` for fixed `η`, and with the value of
+`η` for fixed `ξ`. If `φ` gives the coefficient of `X ^ n` in the component `i` of the values of the
+brackets of the differentials of the coordinates, then `φ` gives this coefficient of the term which
+is linear in both arguments. -/
+theorem coeff_valueAt_completedKoszulBracket [Fintype ι] {i : ι} {n : ℤ} {φ : Ω → Ω → R}
+    (hφl : ∀ η, ∃ u : ι → R⸨X⸩, ∀ ξ,
+      φ ξ η = ∑ l, LaurentSeries.residueProductPairing R (valueAt q hq ξ l) (u l))
+    (hφr : ∀ ξ, ∃ u : ι → R⸨X⸩, ∀ η,
+      φ ξ η = ∑ l, LaurentSeries.residueProductPairing R (valueAt q hq η l) (u l))
+    (hφ : ∀ l m l' m', φ (LaurentCoordinateAlgebra.d ι k (coord l m))
+        (LaurentCoordinateAlgebra.d ι k (coord l' m')) =
+      (valueAt q hq (LaurentCoordinateAlgebra.d ι k (ρ (coord l m) (coord l' m'))) i).coeff n)
+    {ξ η : Ω} {r s : ι → R⸨X⸩} (hr : ∃ N, IsPoleBound r N) (hs : ∃ N, IsPoleBound s N)
+    (hξ : ∀ f, (evalFirstOrder q r hq hr f).snd = eval q hq (ρ.completedSharp hρ ξ f))
+    (hη : ∀ f, (evalFirstOrder q s hq hs f).snd = eval q hq (ρ.completedSharp hρ η f)) :
+    (valueAt q hq (K ξ η) i).coeff n = φ ξ η + (valueDeriv q hq r hr η i).coeff n -
+      (valueDeriv q hq s hs ξ i).coeff n := by
+  -- the term which is linear in both arguments is the value of the torsion
+  have hT : eval q hq (coeff (i, -1 - n) (torsion ρ hρ η ξ)) = φ ξ η := by
+    have hc {ψ : Ω →ₗ[𝒜] Ω} (hψ : Continuous ψ) : Continuous (coeff (i, -1 - n) ∘ₗ ψ) := by
+      rw [LinearMap.coe_comp]
+      exact (continuous_coeff _).comp hψ
+    obtain ⟨u, hu⟩ := hφl η
+    rw [hu, ← LinearMap.comp_apply]
+    refine eval_apply_eq_sum_residueProductPairing hq (hc (continuous_torsion ρ hρ η))
+      (fun l m ↦ ?_) ξ
+    obtain ⟨v, hv⟩ := hφr (LaurentCoordinateAlgebra.d ι k (coord l m))
+    rw [LinearMap.comp_apply, torsion_d_coord,
+      ← sum_residueProductPairing_valueAt_d_coord (k := k) hq u, ← hu, hv, ← LinearMap.comp_apply]
+    refine eval_apply_eq_sum_residueProductPairing hq (hc (continuous_torsionAt ρ hρ _))
+      (fun l' m' ↦ ?_) η
+    rw [LinearMap.comp_apply, torsionAt_d_coord, ← coeff_valueAt, ← hφ, hv,
+      sum_residueProductPairing_valueAt_d_coord]
+  rw [coeff_valueAt, completedKoszulBracket_apply]
+  simp only [map_add, map_sub, coeff_nabla, hT, coeff_valueDeriv, hξ, hη]
+  ring
+
+end Value
 
 /-! ### Comparison with the algebraic differentials -/
 
