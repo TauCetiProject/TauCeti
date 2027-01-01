@@ -377,13 +377,8 @@ theorem sum_antidiagonal_smul_of_leibniz {N : Type*} [AddCommGroup N] [Module A 
       Prod.smul_mk, Prod.mk_add_mk, hX, hY, _root_.map_smul, smul_add, add_right_comm]
   have hp (m : ℕ) (u : M) : (T ^ (m + 1)) (0, u) =
       (∑ i ∈ Finset.antidiagonal m, (Y ^ i.1) (H ((X ^ i.2) u)), (X ^ (m + 1)) u) := by
-    induction m with
-    | zero => simp [T, Module.End.blockTriangular_apply]
-    | succ m ih =>
-      rw [pow_succ' T, mul_apply_eq_comp, ih, Finset.Nat.sum_antidiagonal_succ]
-      simp only [T, Module.End.blockTriangular_apply, LinearMap.coe_restrictScalars, pow_zero,
-        one_apply_eq_self, pow_succ', mul_apply_eq_comp, map_sum]
-      rw [add_comm]
+    simp only [T, Module.End.blockTriangular_pow_succ, Module.End.blockTriangular_apply,
+      LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.coe_restrictScalars, map_zero, zero_add]
   have h := D.pow_expChar_apply_smul_of_leibniz (n + 1) hl a (0, x)
   rw [Prod.smul_mk, smul_zero, hp, hp] at h
   simpa only [Prod.fst_add, Prod.smul_fst, smul_zero, add_zero] using congrArg Prod.fst h
