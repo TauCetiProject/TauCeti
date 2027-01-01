@@ -61,6 +61,8 @@ Over an algebraically closed field the projection is onto the Weyl invariants
 
 * `TauCeti.linearInvariants_eq_symmetricAlgebraInvariants`: the Weyl invariants are the invariants
   of the coroot representation `RootPairing.weylGroupCorootRep` on `H`.
+* `TauCeti.moduleFinite_linearInvariants` and `TauCeti.finiteType_linearInvariants`: `S(H)` is a
+  finite module over the Weyl invariants, which are an algebra of finite type.
 * `TauCeti.isHomogeneous_linearInvariants`: every homogeneous component of a Weyl invariant is a
   Weyl invariant.
 * `TauCeti.isIntegral_linearInvariants`: `S(H)` is integral over the Weyl invariants `S(H)^W`.
@@ -164,9 +166,21 @@ theorem isHomogeneous_linearInvariants :
   linearInvariants_eq_symmetricAlgebraInvariants (H := H) ▸
     Representation.isHomogeneous_symmetricAlgebraInvariants _
 
-/-- `S(H)` is integral over the Weyl invariants `S(H)^W`: it is a finite module over them. -/
+/-- `S(H)` is a finite module over the Weyl invariants `S(H)^W`. -/
+instance moduleFinite_linearInvariants :
+    Module.Finite (linearInvariants H) (_root_.SymmetricAlgebra K H) := by
+  have : Finite (IsKilling.rootSystem H).weylGroup :=
+    RootPairing.finite_weylGroup (IsKilling.rootSystem H)
+  rw [linearInvariants_eq_symmetricAlgebraInvariants]
+  infer_instance
+
+/-- `S(H)` is integral over the Weyl invariants `S(H)^W`. -/
 instance isIntegral_linearInvariants :
-    Algebra.IsIntegral (linearInvariants H) (_root_.SymmetricAlgebra K H) := by
+    Algebra.IsIntegral (linearInvariants H) (_root_.SymmetricAlgebra K H) :=
+  inferInstance
+
+/-- The Weyl invariants `S(H)^W` are an algebra of finite type. -/
+instance finiteType_linearInvariants : Algebra.FiniteType K (linearInvariants H) := by
   have : Finite (IsKilling.rootSystem H).weylGroup :=
     RootPairing.finite_weylGroup (IsKilling.rootSystem H)
   rw [linearInvariants_eq_symmetricAlgebraInvariants]

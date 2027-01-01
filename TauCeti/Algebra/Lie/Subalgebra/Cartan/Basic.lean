@@ -16,6 +16,9 @@ the normalizer of its image (`LieSubalgebra.normalizer_map_lieEquiv`), and `H` t
 Lie algebra. Hence `H` is a Cartan subalgebra exactly when its image is
 (`LieSubalgebra.isCartanSubalgebra_map_lieEquiv_iff`).
 
+A Cartan subalgebra of `L` is also a Cartan subalgebra of every subalgebra of `L` which contains it
+(`LieSubalgebra.isCartanSubalgebra_comap_incl`).
+
 A Cartan subalgebra `H` also detects the direct factors of `L`: if `L` is the direct sum of two
 ideals `J` and `J'` and `J` meets `H` trivially, then `J` is zero
 (`LieIdeal.eq_bot_of_isCompl_of_disjoint_cartan`). Indeed the projection to `J` commutes with the
@@ -56,6 +59,24 @@ theorem isCartanSubalgebra_map_lieEquiv_iff :
     ext x
     simpa [mem_map_submodule, Submodule.mem_map_equiv] using SetLike.ext_iff.1 h (e x)
   exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨hnil.1 h₁, hnorm.1 h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨hnil.2 h₁, hnorm.2 h₂⟩⟩
+
+variable {H} in
+/-- **A Cartan subalgebra is a Cartan subalgebra of every intermediate subalgebra.** -/
+theorem isCartanSubalgebra_comap_incl [H.IsCartanSubalgebra] {S : LieSubalgebra R L} (hS : H ≤ S) :
+    (H.comap S.incl).IsCartanSubalgebra where
+  nilpotent := by
+    let f : H.comap S.incl →ₗ⁅R⁆ H :=
+      { toFun x := ⟨((x : S) : L), x.property⟩
+        map_add' _ _ := rfl
+        map_smul' _ _ := rfl
+        map_lie' := rfl }
+    have hf : Function.Injective f := fun _ _ hxy ↦
+      Subtype.ext (Subtype.ext (congrArg (fun z : H ↦ (z : L)) hxy))
+    exact hf.lieAlgebra_isNilpotent
+  self_normalizing := by
+    refine le_antisymm (fun x hx ↦ ?_) (le_normalizer _)
+    rw [mem_comap, ← IsCartanSubalgebra.self_normalizing (H := H), mem_normalizer_iff]
+    exact fun y hy ↦ (mem_normalizer_iff _ x).1 hx ⟨y, hS hy⟩ hy
 
 end LieSubalgebra
 

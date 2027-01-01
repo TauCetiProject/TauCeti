@@ -25,8 +25,14 @@ element commuting with one fixed `ad`-semisimple `t`. The Lie algebra of a maxim
 reductive group has this property. The one-dimensionality of the root spaces of `[L, L]` then
 bounds the joint eigenspaces of `z(L) ⊕ H` in `L`.
 
+Over any field of characteristic zero, the subalgebras `z(L) ⊕ H` are exactly the Cartan subalgebras
+of `L`: a Cartan subalgebra `C` of `L` is the preimage of its image in `[L, L]`, and this image is a
+Cartan subalgebra.
+
 ## Main declarations
 
+* `TauCeti.comap_map_derivedSeriesProj` and `TauCeti.isCartanSubalgebra_map_derivedSeriesProj`: a
+  Cartan subalgebra of `L` is the preimage of its image in `[L, L]`, which is a Cartan subalgebra.
 * `LieHom.exists_isCartanSubalgebra_eq_comap`: the criterion for an abelian subalgebra to be
   `z(L) ⊕ H`.
 * `LieSubalgebra.finrank_le_one_of_forall_exists_lie_eq_smul`: a nonzero joint weight space of
@@ -45,6 +51,52 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 
 open _root_.LieAlgebra LieModule Module
+
+section Cartan
+
+variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [FiniteDimensional K L] [LieAlgebra.HasCentralRadical K L]
+
+/-- A Cartan subalgebra of `L` is the preimage of its image under the projection
+`L → [L, L]` along the centre, because it contains the centre. -/
+theorem comap_map_derivedSeriesProj (C : LieSubalgebra K L) [C.IsCartanSubalgebra] :
+    (C.map (derivedSeriesProj K L)).comap (derivedSeriesProj K L) = C := by
+  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ⟨x, hx, rfl⟩
+  obtain ⟨c, hc, hcx⟩ := hx
+  have hz : x - c ∈ center K L := by
+    rw [← ker_derivedSeriesProj, LieHom.mem_ker, map_sub, sub_eq_zero]
+    exact hcx.symm
+  have hzC : x - c ∈ C := by
+    rw [← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := C),
+      LieSubalgebra.mem_normalizer_iff]
+    intro y _
+    rw [← lie_skew, (LieModule.mem_maxTrivSubmodule K L L _).1 hz y, neg_zero]
+    exact zero_mem C
+  simpa using add_mem hzC hc
+
+/-- **The Cartan subalgebras of `L` come from those of `[L, L]`**: the image of a Cartan
+subalgebra `C` of `L` under the projection `L → [L, L]` along the centre is a Cartan subalgebra. By
+`TauCeti.comap_map_derivedSeriesProj`, `C` is its preimage. -/
+instance isCartanSubalgebra_map_derivedSeriesProj (C : LieSubalgebra K L) [C.IsCartanSubalgebra] :
+    (C.map (derivedSeriesProj K L)).IsCartanSubalgebra where
+  nilpotent := by
+    have h : C.map (derivedSeriesProj K L) = ((derivedSeriesProj K L).comp C.incl).range := by
+      ext x
+      simp
+    rw [h]
+    exact LieHom.isNilpotent_range _
+  self_normalizing := by
+    refine le_antisymm (fun d hd ↦ ?_) (LieSubalgebra.le_normalizer _)
+    rw [← coe_mem_comap_derivedSeriesProj_iff, comap_map_derivedSeriesProj,
+      ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := C),
+      LieSubalgebra.mem_normalizer_iff]
+    intro y hy
+    have h := (LieSubalgebra.mem_normalizer_iff _ d).1 hd _ ⟨y, hy, rfl⟩
+    rw [← comap_map_derivedSeriesProj C, LieSubalgebra.mem_comap, LieHom.map_lie,
+      derivedSeriesProj_derivedSeries]
+    exact h
+
+end Cartan
 
 variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [LieAlgebra.HasCentralRadical K L]

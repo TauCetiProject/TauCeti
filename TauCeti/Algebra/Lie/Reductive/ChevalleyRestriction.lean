@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
 public import TauCeti.Algebra.Lie.Reductive.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.InvariantsProd
+import Mathlib.Algebra.Lie.CartanExists
+import Mathlib.RingTheory.FiniteStability
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
 
 /-!
 # Chevalley's restriction theorem for a reductive Lie algebra
@@ -55,6 +58,10 @@ and any nondegenerate bilinear form on `z(L)`.
   restriction of the invariant corresponding to `y` is `y`.
 * `LieSubalgebra.reductiveLieChevalleyRestrictionIso_symm_tmul`: the inverse on `a ⊗ q` is the
   product of `a` and the invariant of the derived ideal restricting to `q`.
+* `LieSubalgebra.injective_reductiveCartanRestriction_comp_val` and
+  `LieSubalgebra.finite_reductiveCartanRestriction_comp_val`: the restriction
+  `S(L)^L → S(z(L)) ⊗ S(H)` is injective and finite.
+* `TauCeti.SymmetricAlgebra.isNoetherianRing_lieInvariants`: `S(L)^L` is a Noetherian ring.
 
 ## References
 
@@ -162,6 +169,14 @@ theorem reductiveCartanRestriction_ι (x : L) :
           (killingCartanProjection H (centerDerivedEquiv K L x).2) := by
   simp [reductiveCartanRestriction_apply]
 
+/-- The restriction of `S(L)` to the Cartan subalgebra `z(L) ⊕ H` is onto. -/
+theorem reductiveCartanRestriction_surjective :
+    Function.Surjective (reductiveCartanRestriction H) :=
+  (Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
+    (lieCartanRestriction_surjective H)).comp <|
+    (AlgEquiv.surjective _).comp <| SymmetricAlgebra.map_surjective K _
+      (centerDerivedEquiv K L).surjective
+
 end TauCeti
 
 namespace LieSubalgebra
@@ -227,4 +242,51 @@ theorem reductiveLieChevalleyRestrictionIso_symm_tmul
             _root_.SymmetricAlgebra K (derivedSeries K L 1)) := by
   simp [reductiveLieChevalleyRestrictionIso]
 
+/-- The restriction to `S(z(L)) ⊗ S(H)` of the invariants is Chevalley's restriction isomorphism
+followed by the inclusion of `S(z(L)) ⊗ S(H)^W`. -/
+theorem reductiveCartanRestriction_comp_val :
+    (reductiveCartanRestriction H).comp (lieInvariants K L L).val =
+      (Algebra.TensorProduct.map (AlgHom.id K _) (linearInvariants H).val).comp
+        H.reductiveLieChevalleyRestrictionIso.toAlgHom :=
+  AlgHom.ext fun p ↦ by simp
+
+/-- **The restriction to a Cartan subalgebra is injective on the invariants** of a reductive Lie
+algebra. -/
+theorem injective_reductiveCartanRestriction_comp_val :
+    Function.Injective ((reductiveCartanRestriction H).comp (lieInvariants K L L).val) := by
+  rw [reductiveCartanRestriction_comp_val, AlgHom.coe_comp]
+  exact (Module.Flat.lTensor_preserves_injective_linearMap
+    (linearInvariants H).val.toLinearMap Subtype.val_injective).comp
+      H.reductiveLieChevalleyRestrictionIso.injective
+
+/-- **The functions on a Cartan subalgebra are finite over the invariants** of a reductive Lie
+algebra: `S(z(L)) ⊗ S(H)` is a finite module over `S(L)^L`, through the restriction. -/
+theorem finite_reductiveCartanRestriction_comp_val :
+    ((reductiveCartanRestriction H).comp (lieInvariants K L L).val).Finite := by
+  rw [reductiveCartanRestriction_comp_val]
+  have hW : (linearInvariants H).val.Finite :=
+    RingHom.finite_algebraMap.2 (inferInstanceAs (Module.Finite (linearInvariants H) _))
+  exact (RingHom.Finite.tensorProductMap (AlgHom.Finite.id K _) hW).comp
+      H.reductiveLieChevalleyRestrictionIso.toRingEquiv.finite
+
 end LieSubalgebra
+
+namespace TauCeti.SymmetricAlgebra
+
+open LieAlgebra
+
+/-- **The invariants of a reductive Lie algebra are a Noetherian ring**, over an algebraically
+closed field of characteristic zero. -/
+theorem isNoetherianRing_lieInvariants (K L : Type*) [Field K] [CharZero K] [IsAlgClosed K]
+    [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L] :
+    IsNoetherianRing (lieInvariants K L L) := by
+  obtain ⟨H, _⟩ := exists_isCartanSubalgebra_engel K (derivedSeries K L 1)
+  have : Algebra.FiniteType (_root_.SymmetricAlgebra K (center K L))
+      (_root_.SymmetricAlgebra K (center K L) ⊗[K]
+        linearInvariants (LieSubalgebra.engel K H)) := Algebra.FiniteType.baseChange _
+  have := Algebra.FiniteType.isNoetherianRing (_root_.SymmetricAlgebra K (center K L))
+    (_root_.SymmetricAlgebra K (center K L) ⊗[K] linearInvariants (LieSubalgebra.engel K H))
+  exact isNoetherianRing_of_ringEquiv _
+    (LieSubalgebra.engel K H).reductiveLieChevalleyRestrictionIso.symm.toRingEquiv
+
+end TauCeti.SymmetricAlgebra

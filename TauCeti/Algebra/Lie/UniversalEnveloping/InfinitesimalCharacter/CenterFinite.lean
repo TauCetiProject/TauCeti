@@ -28,7 +28,9 @@ the vector under the centre.
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
-by elements outside the identity component.
+by elements outside the identity component. More generally the centres of two Lie algebras may be
+compared through a finite homomorphism (`IsCenterFinite.map_of_finite`), such as the relative
+Harish-Chandra homomorphism to the centre of a Levi subalgebra.
 
 For a finite-dimensional Lie algebra over a field of positive characteristic, a finite-dimensional
 space of such vectors generates a finite-dimensional Lie submodule
@@ -159,6 +161,26 @@ theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : 
     (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
   hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective
     fun z ↦ map_centralAction_of_map_lie e f hf z m
+
+/-- A linear map from an `L`-module to an `L'`-module which intertwines the actions of the two
+centres on `m` through a finite homomorphism `μ : Z(U(L)) → Z(U(L'))` preserves finiteness of `m`
+under the centre. -/
+theorem map_of_finite (hm : IsCenterFinite R L m) {L' N : Type*} [LieRing L']
+    [LieAlgebra R L'] [AddCommGroup N] [Module R N] [LieRingModule L' N] [LieModule R L' N]
+    {μ : Z →ₐ[R]
+      Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L')} (hμ : μ.Finite)
+    (f : M →ₗ[R] N)
+    (hf : ∀ z, f (centralAction R L M z m) = centralAction R L' N (μ z) (f m)) :
+    IsCenterFinite R L' (f m) := by
+  obtain ⟨I, hI, hIm⟩ := isCenterFinite_iff.1 hm
+  let J := (Ideal.torsionOf (Module.End R N) N (f m)).comap
+    (centralAction R L' N :
+      Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L') →+* Module.End R N)
+  have hJ (w) : w ∈ J ↔ centralAction R L' N w (f m) = 0 := by
+    rw [Ideal.mem_comap, Ideal.mem_torsionOf_iff, RingHom.coe_coe, Module.End.smul_def]
+  have h : I.map (μ : _ →+* _) ≤ J := Ideal.map_le_iff_le_comap.2 fun z hz ↦ by
+    rw [Ideal.mem_comap, hJ, RingHom.coe_coe, ← hf, hIm z hz, map_zero]
+  exact isCenterFinite_iff.2 ⟨_, hμ.finite_quotient_map I, fun z hz ↦ (hJ z).1 (h hz)⟩
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/
