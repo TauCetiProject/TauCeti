@@ -38,8 +38,8 @@ dimension at most one.
 * `SimpleGraph.IsGeneralizedLaplacian.isIrreducible_smul_one_sub`: `c - M` is irreducible.
 * `SimpleGraph.IsGeneralizedLaplacian.pos_of_mulVec_eq_smul`: on a preconnected graph, a nonzero
   eigenvector with nonnegative entries has positive entries.
-* `SimpleGraph.IsGeneralizedLaplacian.exists_pos_mulVec_eq_smul`: on a preconnected graph there is
-  an eigenvector with positive entries.
+* `SimpleGraph.IsGeneralizedLaplacian.exists_pos_mulVec_eq_smul`: on a nonempty preconnected
+  graph there is an eigenvector with positive entries.
 * `SimpleGraph.IsGeneralizedLaplacian.exists_eq_smul_of_mulVec_eq_smul`: on a preconnected graph,
   the eigenvectors for the eigenvalue of a positive eigenvector are its multiples.
 * `SimpleGraph.IsGeneralizedLaplacian.isLeast_range_eigenvalues`: on a nonempty vertex type, the
@@ -103,8 +103,10 @@ theorem pos_of_mulVec_eq_smul (hM : G.IsGeneralizedLaplacian M) (hG : G.Preconne
   obtain ⟨A, c, hA, hiff⟩ := hM.exists_isIrreducible_forall_mulVec_eq_smul_iff hG
   exact hA.pos_of_mulVec_eq_smul hψ hψ0 ((hiff θ ψ).2 h) x
 
-/-- **Existence of a ground state.** A generalized Laplacian of a finite preconnected graph has an
-eigenvector with strictly positive entries. -/
+/-- **Existence of a ground state.** A generalized Laplacian of a nonempty finite preconnected graph
+has an eigenvector with strictly positive entries. The statement does not assume that the graph is
+nonempty: on the empty vertex type the zero vector, which is not an eigenvector, satisfies the
+equation and the positivity condition vacuously. -/
 theorem exists_pos_mulVec_eq_smul (hM : G.IsGeneralizedLaplacian M) (hG : G.Preconnected) :
     ∃ θ : ℝ, ∃ ψ : V → ℝ, (∀ x, 0 < ψ x) ∧ M *ᵥ ψ = θ • ψ := by
   obtain ⟨A, c, hA, hiff⟩ := hM.exists_isIrreducible_forall_mulVec_eq_smul_iff hG
