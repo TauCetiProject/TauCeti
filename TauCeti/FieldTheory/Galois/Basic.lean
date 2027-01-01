@@ -363,16 +363,6 @@ section Biquadratic
 
 variable {F E : Type*} [Field F] [Field E] [Algebra F E]
 
-/-- Every base-field automorphism fixing an intermediate field of relative degree two
-is an involution. -/
-theorem algEquiv_mul_self_of_mem_fixingSubgroup (A : IntermediateField F E)
-    [Algebra.IsQuadraticExtension A E] {σ : E ≃ₐ[F] E}
-    (hσ : σ ∈ A.fixingSubgroup) : σ * σ = 1 := by
-  ext x
-  simpa only [AlgEquiv.mul_apply, AlgEquiv.one_apply, coe_fixingSubgroupEquiv_apply] using
-    DFunLike.congr_fun (Algebra.IsQuadraticExtension.algEquiv_mul_self A E
-      (A.fixingSubgroupEquiv ⟨σ, hσ⟩)) x
-
 /-- Two distinct quadratic intermediate fields of a quartic extension generate it. -/
 theorem sup_eq_top_of_finrank_eq_four (A B : IntermediateField F E)
     (hE : Module.finrank F E = 4) (hA : Module.finrank F A = 2)

@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.NumberField.Units.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.Norm
-import Mathlib.Algebra.Ring.Semireal.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Logarithms of embeddings and Galois conjugates of units
@@ -45,7 +43,8 @@ theorem log_norm_prod (φ : K →+* ℂ) {α : Type*} (s : Finset α) (v : α �
       ∑ i ∈ s, Real.log ‖φ (v i : K)‖ := by
   let f : (𝓞 K)ˣ →* ℂ := φ.toMonoidHom.comp
     ((algebraMap (𝓞 K) K).toMonoidHom.comp (Units.coeHom _))
-  change Real.log ‖f (∏ i ∈ s, v i)‖ = ∑ i ∈ s, Real.log ‖f (v i)‖
+  have hf (x : (𝓞 K)ˣ) : f x = φ (x : K) := by simp [f]
+  simp_rw [← hf]
   rw [map_prod, norm_prod, Real.log_prod (fun i _ ↦ by simp [f])]
 
 variable [NumberField K]

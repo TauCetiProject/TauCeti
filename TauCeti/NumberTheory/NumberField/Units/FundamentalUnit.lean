@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
@@ -136,11 +135,24 @@ theorem FundamentalUnit.exp_zpow {F : Type*} [Field F] (S : FundamentalUnit F)
   have := congrArg Multiplicative.toAdd (map_zpow q b m)
   simpa [q] using this
 
+/-- The exponent of a natural power is the power times the exponent. -/
+@[simp]
+theorem FundamentalUnit.exp_pow {F : Type*} [Field F] (S : FundamentalUnit F)
+    (b : (𝓞 F)ˣ) (n : ℕ) :
+    S.exp (b ^ n) = n * S.exp b := by
+  simpa only [zpow_natCast] using S.exp_zpow b (n : ℤ)
+
 /-- The exponent of an inverse is the negative of the exponent. -/
 @[simp]
 theorem FundamentalUnit.exp_inv {F : Type*} [Field F] (S : FundamentalUnit F) (b : (𝓞 F)ˣ) :
     S.exp b⁻¹ = -S.exp b := by
   rw [← zpow_neg_one, S.exp_zpow, neg_one_mul]
+
+/-- The exponent of a quotient is the difference of the exponents. -/
+@[simp]
+theorem FundamentalUnit.exp_div {F : Type*} [Field F] (S : FundamentalUnit F) (a b : (𝓞 F)ˣ) :
+    S.exp (a / b) = S.exp a - S.exp b := by
+  simp only [div_eq_mul_inv, S.exp_mul, S.exp_inv, sub_eq_add_neg]
 
 /-- The exponent is even exactly when the unit is a square up to sign. -/
 theorem FundamentalUnit.intCast_exp_eq_zero_iff {F : Type*} [Field F] (S : FundamentalUnit F)
@@ -155,13 +167,9 @@ theorem FundamentalUnit.intCast_exp_eq_zero_iff {F : Type*} [Field F] (S : Funda
       rw [ht, ← zpow_natCast, ← zpow_mul, mul_comm]
       norm_num
     simpa [hp] using S.exp_spec η
-  · rintro ⟨v, hv | hv⟩
-    · rw [hv, sq, S.exp_mul]
-      simp only [Int.cast_add]
-      exact CharTwo.add_self_eq_zero _
-    · rw [hv, S.exp_neg, sq, S.exp_mul]
-      simp only [Int.cast_add]
-      exact CharTwo.add_self_eq_zero _
+  · have htwo : (((2 : ℕ) : ℤ) : ZMod 2) = 0 := by decide
+    rintro ⟨v, hv | hv⟩ <;>
+      simp only [hv, S.exp_neg, S.exp_pow, Int.cast_mul, htwo, zero_mul]
 
 /-- Taking an integral power up to sign multiplies the exponent. -/
 theorem FundamentalUnit.exp_eq_mul_of_eq_zpow_or_eq_neg_zpow {F : Type*} [Field F]
@@ -171,7 +179,7 @@ theorem FundamentalUnit.exp_eq_mul_of_eq_zpow_or_eq_neg_zpow {F : Type*} [Field 
   · exact S.exp_zpow b m
   · rw [S.exp_neg, S.exp_zpow]
 
-/-- Another generator up to sign has odd exponent. -/
+/-- A unit has odd exponent if the fundamental unit is an integral power of it up to sign. -/
 theorem FundamentalUnit.intCast_exp_eq_one {F : Type*} [Field F] (S : FundamentalUnit F)
     (ε : (𝓞 F)ˣ) (hε : ∃ m : ℤ, S.ε = ε ^ m ∨ S.ε = -(ε ^ m)) :
     (S.exp ε : ZMod 2) = 1 := by

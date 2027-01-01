@@ -101,8 +101,9 @@ private theorem inc_eq (F : IntermediateField ℚ K) :
   rfl
 
 private theorem inc_neg (F : IntermediateField ℚ K) (η : (𝓞 F)ˣ) :
-    inc F (-η) = -inc F η :=
-  Units.map_neg (algebraMap (𝓞 F) (𝓞 K)) η
+    inc F (-η) = -inc F η := by
+  rw [inc_eq]
+  exact Units.map_neg (algebraMap (𝓞 F) (𝓞 K)) η
 
 /-- The units of each of the three subfields lie in the subgroup they generate. -/
 theorem unitsMap_mem_subfieldUnits {k : Fin 3 → IntermediateField ℚ K} (i : Fin 3)
@@ -247,8 +248,10 @@ private theorem GaloisData.lg_fixed {k : Fin 3 → IntermediateField ℚ K} (D :
     lg φ (g * D.σ i) (inc (k i) η) = lg φ g (inc (k i) η) := by
   have h : D.σ i ((inc (k i) η : (𝓞 K)ˣ) : K) = ((inc (k i) η : (𝓞 K)ˣ) : K) := by
     rw [← D.mem_iff]
-    have hcoe : ((inc (k i) η : (𝓞 K)ˣ) : K) = algebraMap (k i) K (η : k i) :=
-      TauCeti.NumberField.Units.val_unitsMap_algebraMap_ringOfIntegers_subfield (k i).toSubfield η
+    have hcoe : ((inc (k i) η : (𝓞 K)ˣ) : K) = algebraMap (k i) K (η : k i) := by
+      rw [inc_eq]
+      exact TauCeti.NumberField.Units.val_unitsMap_algebraMap_ringOfIntegers_subfield
+        (k i).toSubfield η
     rw [hcoe]
     exact (η : k i).property
   simp only [lg, AlgEquiv.mul_apply, h]
@@ -291,7 +294,8 @@ private theorem GaloisData.lg_add {k : Fin 3 → IntermediateField ℚ K}
   dsimp [A, B, w] at hsum ⊢
   linarith
 
-/-- If a product of units of the three quadratic subfields is one, each factor is `1` or `-1`. -/
+/-- If a product of units of three distinct quadratic subfields of a semireal quartic
+number field is one, each factor is `1` or `-1`. -/
 theorem eq_one_or_eq_neg_one_of_prod_units_subfields_eq_one [IsSemireal K]
     (hK : Module.finrank ℚ K = 4)
     {k : Fin 3 → IntermediateField ℚ K} (hk : ∀ i, Module.finrank ℚ (k i) = 2)
@@ -341,10 +345,10 @@ theorem eq_one_or_eq_neg_one_of_prod_units_subfields_eq_one [IsSemireal K]
     apply Units.map_injective (RingOfIntegers.algebraMap.injective (k j) K)
     have hneg : inc (k j) (-1) = -1 := by
       rw [inc_neg, map_one]
-    exact h1.trans hneg.symm
+    simpa only [inc_eq] using h1.trans hneg.symm
 
-/-- The factorization of a product of units of the three quadratic subfields of a semireal
-biquadratic field is unique up to the sign of each factor. -/
+/-- The factorization of a product of units of three distinct quadratic subfields of a
+semireal quartic number field is unique up to the sign of each factor. -/
 theorem eq_or_eq_neg_of_prod_units_subfields_eq [IsSemireal K]
     (hK : Module.finrank ℚ K = 4)
     {k : Fin 3 → IntermediateField ℚ K} (hk : ∀ i, Module.finrank ℚ (k i) = 2)
@@ -364,6 +368,17 @@ theorem eq_or_eq_neg_of_prod_units_subfields_eq [IsSemireal K]
     calc η j = (η j * (η' j)⁻¹) * η' j := by simp
       _ = -η' j := by rw [h1]; simp
 
+private theorem prod_inc_eq_prod_inc_or_eq_neg_prod
+    (k : Fin 3 → IntermediateField ℚ K) {η η' : (i : Fin 3) → (𝓞 (k i))ˣ}
+    (h : ∀ i, η i = η' i ∨ η i = -η' i) :
+    (∏ i, inc (k i) (η i)) = ∏ i, inc (k i) (η' i) ∨
+      (∏ i, inc (k i) (η i)) = -(∏ i, inc (k i) (η' i)) := by
+  apply Finset.prod_eq_prod_or_eq_neg_prod
+  intro i _
+  rcases h i with hi | hi
+  · exact Or.inl (congrArg (inc (k i)) hi)
+  · exact Or.inr ((congrArg (inc (k i)) hi).trans (inc_neg _ _))
+
 private theorem mem_of_signed_squares [IsSemireal K]
     (k : Fin 3 → IntermediateField ℚ K) (u : (𝓞 K)ˣ) (η : (i : Fin 3) → (𝓞 (k i))ˣ)
     (hu : u ^ 2 = ∏ i, inc (k i) (η i))
@@ -378,13 +393,7 @@ private theorem mem_of_signed_squares [IsSemireal K]
     have hps : P ^ 2 = ∏ i, inc (k i) (v i ^ 2) := by
       simp [P, Finset.prod_pow]
     rw [hps]
-    apply Finset.prod_eq_prod_or_eq_neg_prod
-    intro i _
-    rcases hv i with h | h
-    · left; rw [h]
-    · right
-      rw [h]
-      exact Units.map_neg (algebraMap (𝓞 (k i)) (𝓞 K)) (v i ^ 2)
+    exact prod_inc_eq_prod_inc_or_eq_neg_prod k hv
   have hw : (u * P⁻¹) ^ 2 = 1 ∨ (u * P⁻¹) ^ 2 = -1 :=
     mul_inv_sq_eq_or_eq_neg u P 1 (by simpa only [mul_one] using hprod)
   have : IsSemireal (𝓞 K) := .of_ringHom (algebraMap (𝓞 K) K)
@@ -404,7 +413,9 @@ private theorem mem_of_signed_squares [IsSemireal K]
       have h := unitsMap_mem_subfieldUnits (K := K) (k := k) 0 (-1)
       rwa [← inc_eq, inc_neg, map_one] at h
     have hP : P ∈ subfieldUnits K k :=
-      Subgroup.prod_mem _ fun i _ ↦ unitsMap_mem_subfieldUnits (k := k) i (v i)
+      Subgroup.prod_mem _ fun i _ ↦ by
+        rw [inc_eq]
+        exact unitsMap_mem_subfieldUnits (k := k) i (v i)
     have huP : u = (-1) * P := by
       calc u = (u * P⁻¹) * P := by simp
         _ = (-1) * P := by rw [h]
@@ -486,6 +497,7 @@ private theorem exists_unitType_hom_aux :
       exact (hf _ (fun j ↦ η j ^ 2) (by simp only [inc_eq, map_pow, Finset.prod_pow]) i).2
         ⟨η i, Or.inl rfl⟩
   · intro a
+    rw [mem_unitType_iff]
     constructor
     · rintro ⟨u, η, hu, ha⟩
       refine ⟨u, funext fun i ↦ ?_⟩
@@ -578,7 +590,8 @@ private theorem unitTypeHom_spec :
   exact h
 
 /-- The `i`-th coordinate of the unit-type homomorphism vanishes exactly when the `i`-th factor
-of the square of the unit is a square up to sign. -/
+of the square of the unit is a square up to sign. The field is totally real of degree four,
+and the factors come from three distinct quadratic subfields. -/
 theorem toAdd_unitTypeHom_apply_eq_zero_iff (u : (𝓞 K)ˣ)
     (η : (i : Fin 3) → (𝓞 (k i))ˣ)
     (hu : u ^ 2 = ∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom (η i))
@@ -587,25 +600,27 @@ theorem toAdd_unitTypeHom_apply_eq_zero_iff (u : (𝓞 K)ˣ)
       ∃ v : (𝓞 (k i))ˣ, η i = v ^ 2 ∨ η i = -v ^ 2 :=
   (unitTypeHom_spec hK hk hinj).1 u η hu i
 
-/-- The kernel of the unit-type homomorphism is generated by the units of the quadratic
-subfields. -/
+/-- In a totally real quartic field with three distinct quadratic subfields, the kernel of
+the unit-type homomorphism is generated by the units of these subfields. -/
 theorem ker_unitTypeHom : (unitTypeHom K k).ker = subfieldUnits K k :=
   (unitTypeHom_spec hK hk hinj).2.1
 
-/-- Kubota's unit type is the image of the unit-type homomorphism. -/
+/-- For a totally real quartic field with three distinct quadratic subfields, Kubota's
+unit type is the image of the unit-type homomorphism. -/
 theorem mem_unitType_iff_exists_unitTypeHom (a : Fin 3 → ZMod 2) :
     a ∈ unitType K k ↔ ∃ u : (𝓞 K)ˣ, Multiplicative.toAdd (unitTypeHom K k u) = a :=
   (unitTypeHom_spec hK hk hinj).2.2 a
 
-/-- The underlying set of the unit-type subgroup is Kubota's unit type. -/
+/-- For a totally real quartic field with three distinct quadratic subfields, the underlying
+set of the unit-type subgroup is Kubota's unit type. -/
 theorem coe_unitTypeAddSubgroup :
     (unitTypeAddSubgroup K k : Set (Fin 3 → ZMod 2)) = unitType K k := by
   ext a
   exact mem_unitTypeAddSubgroup_iff.trans
     (mem_unitType_iff_exists_unitTypeHom hK hk hinj a).symm
 
-/-- The quotient of the units of a totally real biquadratic field by the units generated by its
-quadratic subfields is isomorphic to Kubota's unit type. -/
+/-- The units of a totally real quartic field, modulo the subgroup generated by the units of
+three distinct quadratic subfields, are isomorphic to Kubota's unit type. -/
 noncomputable def quotientEquivUnitType :
     ((𝓞 K)ˣ ⧸ subfieldUnits K k) ≃* Multiplicative (unitTypeAddSubgroup K k) :=
   let e : (unitTypeHom K k).range ≃* Multiplicative (unitTypeAddSubgroup K k) :=
@@ -626,7 +641,7 @@ noncomputable def quotientEquivUnitType :
     ((QuotientGroup.quotientKerEquivRange _).trans e)
 
 /-- The quotient equivalence sends the class of a unit to its value under the unit-type
-homomorphism. -/
+homomorphism, for a totally real quartic field and three distinct quadratic subfields. -/
 @[simp]
 theorem quotientEquivUnitType_mk (u : (𝓞 K)ˣ) :
     ((Multiplicative.toAdd (quotientEquivUnitType hK hk hinj
@@ -636,8 +651,8 @@ theorem quotientEquivUnitType_mk (u : (𝓞 K)ˣ) :
   -- the subsequent equivalence only changes the additive or multiplicative wrapper.
   rfl
 
-/-- The unit index of a totally real biquadratic field is the number of elements of Kubota's
-unit type. -/
+/-- For a totally real quartic field and three distinct quadratic subfields, the unit index
+is the number of elements of Kubota's unit type. -/
 theorem unitIndex_eq_ncard_unitType :
     unitIndex K (k 0) (k 1) (k 2) = (unitType K k).ncard := by
   rw [unitIndex_eq_index, Subgroup.index_eq_card,
@@ -676,6 +691,8 @@ private theorem mem_unitType_of_fundamental (ε : (i : Fin 3) → (𝓞 (k i))ˣ
       (∏ i, inc (k i) (ε i) ^ (a i).val) =
         ∏ i, inc (k i) (ε i ^ ((a i).val : ℤ)) := by
     simp only [zpow_natCast, map_pow]
+  rw [mem_unitType_iff]
+  simp only [← inc_eq]
   rintro ⟨u, hu | hu⟩
   · refine ⟨u, fun i ↦ ε i ^ ((a i).val : ℤ), hu.trans hpow, fun i ↦ hpar i _ _ ?_⟩
     simp [hodd i]
@@ -686,10 +703,7 @@ private theorem mem_unitType_of_fundamental (ε : (i : Fin 3) → (𝓞 (k i))ˣ
       have h0 : η 0 = -(ε 0 ^ ((a 0).val : ℤ)) := by simp [η]
       have h1 : η 1 = ε 1 ^ ((a 1).val : ℤ) := by simp [η]
       have h2 : η 2 = ε 2 ^ ((a 2).val : ℤ) := by simp [η]
-      rw [h0, h1, h2]
-      simp only [← inc_eq]
-      rw [show inc (k 0) (-(ε 0 ^ ((a 0).val : ℤ))) = -inc (k 0) (ε 0 ^ ((a 0).val : ℤ)) from
-        Units.map_neg (algebraMap (𝓞 (k 0)) (𝓞 K)) _]
+      rw [h0, h1, h2, inc_neg]
       simp only [neg_mul]
     · by_cases hi : i = 0
       · have : η i = -(ε i ^ ((a i).val : ℤ)) := by simp [η, hi]
@@ -699,9 +713,9 @@ private theorem mem_unitType_of_fundamental (ε : (i : Fin 3) → (𝓞 (k i))ˣ
         rw [this]
         simp [hodd i]
 
-/-- Kubota's unit type consists of those vectors for which the corresponding product of
-generators of the units of the quadratic subfields is a square in the biquadratic field, up to
-sign. -/
+/-- In a totally real field with three quadratic subfields, Kubota's unit type records which
+products of their fundamental units are squares up to sign in the ambient field. Each `ε i`
+generates the units of its subfield up to sign. -/
 theorem mem_unitType_iff_exists_sq_eq_prod_or_eq_neg_prod (ε : (i : Fin 3) → (𝓞 (k i))ˣ)
     (hε : ∀ i (η : (𝓞 (k i))ˣ), ∃ m : ℤ, η = ε i ^ m ∨ η = -(ε i ^ m))
     (a : Fin 3 → ZMod 2) :
@@ -710,6 +724,7 @@ theorem mem_unitType_iff_exists_sq_eq_prod_or_eq_neg_prod (ε : (i : Fin 3) → 
       u ^ 2 = -(∏ i, Units.map (algebraMap (𝓞 (k i)) (𝓞 K)).toMonoidHom
         (ε i) ^ (a i).val) := by
   classical
+  rw [mem_unitType_iff]
   simp only [← inc_eq]
   obtain ⟨S, hodd⟩ := parity_of_fundamental hk ε hε
   have hpow :
@@ -718,7 +733,6 @@ theorem mem_unitType_iff_exists_sq_eq_prod_or_eq_neg_prod (ε : (i : Fin 3) → 
     simp only [zpow_natCast, map_pow]
   constructor
   · rintro ⟨u, η, hu, ha⟩
-    simp only [← inc_eq] at hu
     choose m hm using fun i ↦ hε i (η i)
     have hmod : ∀ i, ∃ t : ℤ, m i = 2 * t + (a i).val := by
       intro i
@@ -748,17 +762,12 @@ theorem mem_unitType_iff_exists_sq_eq_prod_or_eq_neg_prod (ε : (i : Fin 3) → 
       simp [η', P, Finset.prod_mul_distrib, Finset.prod_pow]
     have hs : u ^ 2 = ∏ i, inc (k i) (η' i) ∨ u ^ 2 = -∏ i, inc (k i) (η' i) := by
       rw [hu]
-      apply Finset.prod_eq_prod_or_eq_neg_prod
-      intro i _
-      rcases hsign i with h | h
-      · exact Or.inl (congrArg _ h)
-      · right
-        rw [h]
-        exact Units.map_neg (algebraMap (𝓞 (k i)) (𝓞 K)) (η' i)
+      exact prod_inc_eq_prod_inc_or_eq_neg_prod k hsign
     refine ⟨u * P⁻¹, ?_⟩
     rw [hfactor] at hs
     exact mul_inv_sq_eq_or_eq_neg u P _ hs
-  · exact mem_unitType_of_fundamental hk ε hε a
+  · intro h
+    simpa only [inc_eq] using mem_unitType_iff.mp (mem_unitType_of_fundamental hk ε hε a h)
 
 end Fundamental
 
