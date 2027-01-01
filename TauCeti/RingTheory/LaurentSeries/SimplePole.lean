@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -184,13 +185,9 @@ theorem two_mul_natCast_mul_constantCoeff_eq {R : Type*} [CommRing R] {ζ : R} {
   obtain ⟨h0, h1⟩ := constantCoeff_eq_and_coeff_one_eq_of_X_mul_mul_eq h
   rw [h0, h1, hv0, hv1]
   have hch : (a.choose 2 : R) * 2 = a * (a - 1) := by
-    rcases a with _ | a
-    · simp
-    · have h := Nat.add_one_mul_choose_eq a 1
-      rw [Nat.choose_one_right] at h
-      have h' := congrArg (Nat.cast (R := R)) h
-      push_cast at h' ⊢
-      linear_combination -h'
+    have h := congrArg (Nat.cast (R := R)) (Nat.sq_eq_add_two_mul_choose_two a)
+    push_cast at h
+    linear_combination -h
   rcases a with _ | _ | a
   · simp
   · rw [zero_add, pow_one] at hζ

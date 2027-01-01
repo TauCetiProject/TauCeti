@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.Polylog
 public import TauCeti.RingTheory.QCalculus.Plethystic.Logarithm
-import TauCeti.Data.PNat.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
 # Sums of polylogarithms of monomials
@@ -101,31 +101,20 @@ theorem coeff_expand_polylogSum (s : ℤ) (f : MvPowerSeries σ K) {m : ℕ} (hm
 theorem polylogSum_monomial (s : ℤ) {k : σ →₀ ℕ} (hk : k ≠ 0) (c : K) :
     polylogSum s (monomial k c) =
       C c * (rationalPolylogSeries s).subst (monomial k (1 : K)) := by
-  classical
-  have h0 : constantCoeff (monomial k (1 : K)) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne hk.symm]
   ext n
-  rw [coeff_polylogSum, coeff_C_mul, PowerSeries.coeff_subst_eq_sum_range_degree h0, mul_sum]
-  refine (sum_congr rfl fun r hr ↦ ?_).trans (sum_subset (fun r hr ↦ mem_range.2
-    (Nat.lt_succ_of_le (Nat.divisor_le hr))) fun r _ hr ↦ ?_)
-  · have h := Nat.pos_of_mem_divisors hr
-    rw [adamsExpand_monomial, PNat.toPNat'_coe h, monomial_pow, coeff_rationalPolylogSeries,
-      ite_eq_right h.ne', one_pow, mul_smul_comm, ← coeff_C_mul, ← monomial_zero_eq_C_apply,
-      monomial_mul_monomial]
+  rw [polylogSum, coeff_adamsSum_monomial, coeff_C_mul,
+    PowerSeries.coeff_subst_eq_sum_range_degree (constantCoeff_monomial_of_ne_zero hk 1), mul_sum]
+  refine sum_congr rfl fun r _ ↦ ?_
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  · rw [polylogWeight_div s hr, coeff_rationalPolylogSeries, ite_eq_right hr, monomial_pow, one_pow,
+      mul_smul_comm, ← coeff_C_mul, ← monomial_zero_eq_C_apply, monomial_mul_monomial]
     simp
-  · rcases eq_or_ne r 0 with rfl | h0
-    · simp
-    rw [monomial_pow, coeff_monomial, ite_eq_right, smul_zero, mul_zero]
-    rintro rfl
-    exact hr (Nat.mem_divisors.2
-      ⟨by simp, mt (Finsupp.degree_eq_zero_iff _).1 (by simp [h0, hk])⟩)
 
 /-- In weight `1`, the sum for a monomial `c t ^ k` is `-c log (1 - t ^ k)`. -/
 theorem polylogSum_one_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (c : K) :
     polylogSum 1 (monomial k c) = -(C c * logOf (1 - monomial k (1 : K))) := by
-  classical
-  have h0 : constantCoeff (monomial k (1 : K)) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne hk.symm]
+  have h0 := constantCoeff_monomial_of_ne_zero hk (1 : K)
   have h := subst_rationalPolylogSeries_one_one_sub (f := 1 - monomial k (1 : K)) (by simp [h0])
   rw [sub_sub_cancel] at h
   rw [polylogSum_monomial 1 hk, h, mul_neg]

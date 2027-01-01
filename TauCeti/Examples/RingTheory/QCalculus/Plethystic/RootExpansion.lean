@@ -9,18 +9,23 @@ public import TauCeti.FieldTheory.RatFunc.PowerTower
 public import TauCeti.RingTheory.LaurentSeries.RatFunc
 public import TauCeti.RingTheory.QCalculus.Plethystic.RootExpansion
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Log
 
 /-!
 # Examples: admissible power series at roots of unity
 
-We check the hypotheses of the expansion at a root of unity for series over `ℚ(q)`, and compute the
-potential and the discriminant of two series with one plethystic coefficient.
+For a given admissible power series over `ℚ(q)`, we check the conditions of the expansion on the
+action, on the root of unity and on the substitution. Then we compute the potential and the
+discriminant of two families with one plethystic coefficient.
 
-* For `L = t ^ k`, the plethystic coefficients of the Pochhammer symbol `(t ^ k; q)_∞`, the
-  potential is `Li₂(t ^ k)` and the discriminant is `(1 - t ^ k)⁻¹`.
-* For `L = q t ^ k`, those of `(q t ^ k; q)_∞`, the potential is again `Li₂(t ^ k)`, but the
-  discriminant is `1 - t ^ k`. So the potential does not determine an admissible series.
+* For the family `L = t ^ k`, the potential is `Li₂(t ^ k)` and the discriminant is
+  `(1 - t ^ k)⁻¹`.
+* For the family `L = q t ^ k`, the potential is again `Li₂(t ^ k)`, but the discriminant is
+  `1 - t ^ k`. So the potential does not determine the plethystic coefficients.
+
+These are the plethystic coefficients of the Pochhammer symbols `(t ^ k; q)_∞` and
+`(q t ^ k; q)_∞`. This motivates the two families, and it is not proved here.
 -/
 
 public section
@@ -43,48 +48,41 @@ example {σ K : Type*} [Field K] [Algebra ℚ K] {F : MvPowerSeries σ (RatFunc 
         MvPowerSeries.C (HahnSeries.single (-1) (ζ : K)) *
             map HahnSeries.C (((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)) +
           map (HahnSeries.ofPowerSeries ℤ K) G := by
-  obtain ⟨G, hG, -⟩ := exists_map_logOf_eq hF (fun r ↦ by simp [hq]) hL hm
+  obtain ⟨G, hG, -⟩ := exists_map_logOf_eq_plethysticPotential_add hF (fun r ↦ by simp [hq]) hL hm
     (hζ.isRoot_cyclotomic (Nat.pos_of_ne_zero hm)) (φ := RatFunc.laurentExpansionAt ℚ (ζ : K))
     (by rw [hq, RatFunc.laurentExpansionAt_X])
   exact ⟨G, hG⟩
 
 variable {σ K : Type*} [CommRing K] [Algebra ℚ K] {k : σ →₀ ℕ}
 
-/-- The potential of `(t ^ k; q)_∞` is `Li₂(t ^ k)`. -/
+/-- The potential of the family `L = t ^ k` is `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
   rw [plethysticPotential_monomial hk, map_one, map_one, one_mul]
 
-/-- The potential of `(q t ^ k; q)_∞` is also `Li₂(t ^ k)`. -/
+/-- The potential of the family `L = q t ^ k` is also `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (T 1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
   rw [plethysticPotential_monomial hk, LaurentPolynomial.eval₂_T, one_zpow, Units.val_one, map_one,
     one_mul]
 
-omit [Algebra ℚ K] in
-private theorem constantCoeff_one_sub_monomial (hk : k ≠ 0) :
-    constantCoeff (1 - monomial k (1 : K)) = 1 := by
-  classical
-  rw [map_sub, map_one, ← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne hk.symm, sub_zero]
-
-/-- The discriminant of `(t ^ k; q)_∞` is the inverse of `1 - t ^ k`. -/
+/-- The discriminant of the family `L = t ^ k` is the inverse of `1 - t ^ k`. -/
 theorem plethysticDiscriminant_monomial_one_mul (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (1 : ℤ[T;T⁻¹])) * (1 - monomial k 1) = 1 := by
-  have h := constantCoeff_one_sub_monomial (K := K) hk
+  have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by
+    simp [constantCoeff_monomial_of_ne_zero hk]
   refine (logOf_inj (by simp [h]) (by simp)).1 ?_
-  rw [logOf_mul (by simp) h, logOf_plethysticDiscriminant, plethysticDiscriminantExponent_monomial,
-    LaurentPolynomial.derivative_one, map_one,
-    map_zero, mul_zero, sub_zero, polylogSum_one_monomial hk, map_one, one_mul, neg_add_cancel,
-    logOf_one]
+  rw [logOf_mul (by simp) h, logOf_plethysticDiscriminant_monomial hk]
+  simp
 
-/-- The discriminant of `(q t ^ k; q)_∞` is `1 - t ^ k`. -/
+/-- The discriminant of the family `L = q t ^ k` is `1 - t ^ k`. -/
 theorem plethysticDiscriminant_monomial_T_one (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (T 1 : ℤ[T;T⁻¹])) = 1 - monomial k 1 := by
-  have h := constantCoeff_one_sub_monomial (K := K) hk
+  have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by
+    simp [constantCoeff_monomial_of_ne_zero hk]
   refine (logOf_inj (by simp) h).1 ?_
-  rw [logOf_plethysticDiscriminant, plethysticDiscriminantExponent_monomial,
-    LaurentPolynomial.derivative_T, polylogSum_one_monomial hk]
   have h2 : (1 : K) - 2 = -1 := by norm_num
+  rw [logOf_plethysticDiscriminant_monomial hk, LaurentPolynomial.derivative_T]
   simp [h2]
 
 end TauCeti.Examples

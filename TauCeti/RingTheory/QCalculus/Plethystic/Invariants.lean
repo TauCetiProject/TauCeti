@@ -13,14 +13,15 @@ import Mathlib.Data.Finsupp.WellFounded
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.Data.PNat.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
-import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # The potential, the discriminant and the root units of an admissible power series
 
-Let `F(t, q)` be an admissible power series, with plethystic coefficients `L_n ∈ ℤ[q, q⁻¹]`. So
+Let `R` be a commutative `ℚ`-algebra with an action `ψ : ℕ+ →* (R →+* R)` and a unit `q` with
+`ψ_r q = q ^ r`, for instance `ℚ(q)` with the substitutions `q ↦ q ^ r`. Let `F(t, q)` be an
+admissible power series over `R`, with plethystic coefficients `L_n ∈ ℤ[q, q⁻¹]`. If `q - 1` is a
+unit, then
 
 `log F = -∑ (n ≠ 0), ∑ (ℓ ≥ 1), L_n(q ^ ℓ) t ^ (ℓ n) / (ℓ (1 - q ^ ℓ))`.
 
@@ -39,8 +40,9 @@ primitive `m`-th root of unity, then `V`, `δ` and `U_m` give the expansion of `
 sum over the residues `j = 1, …, m - 1` in the source, where the terms with `ℓ ≡ j` modulo `m` are
 selected by an average over the `m`-th roots of unity.
 
-The potential and the discriminant do not determine `L`. But the root units do, already for
-infinitely many roots of unity.
+The potential and the discriminant do not determine the `L_n`. But over a domain `K`, the root units
+at infinitely many roots of unity `ζ ≠ 1` determine the `L_n` with `n ≠ 0`. They also determine `F`,
+if `q - 1` is not a zero divisor.
 
 ## Main definitions
 
@@ -55,16 +57,17 @@ infinitely many roots of unity.
 * `MvPowerSeries.logOf_plethysticDiscriminant`, `MvPowerSeries.logOf_plethysticRootUnit`: the
   logarithms of the discriminant and of the root units.
 * `MvPowerSeries.plethysticPotential_monomial`,
-  `MvPowerSeries.plethysticDiscriminantExponent_monomial`: the potential and the exponents of the
-  discriminant for a family with one member.
+  `MvPowerSeries.logOf_plethysticDiscriminant_monomial`: the potential and the discriminant for a
+  family with one member.
 * `MvPowerSeries.plethysticPotential_add`, `MvPowerSeries.plethysticDiscriminant_add`,
   `MvPowerSeries.plethysticRootUnit_add`: the invariants of a product of two series, whose
   plethystic coefficients are the sums of those of the factors.
-* `MvPowerSeries.plethysticPotential_eq_iff`, `MvPowerSeries.plethysticDiscriminant_eq_iff`: the
+* `MvPowerSeries.plethysticPotential_eq_plethysticPotential_iff`, `MvPowerSeries.plethysticDiscriminant_eq_plethysticDiscriminant_iff`: the
   potential is equivalent to the values `L_n(1)`, and the discriminant to `L_n(1) - 2 L_n'(1)`.
 * `MvPowerSeries.coeff_eq_of_infinite_plethysticRootUnit_eq`,
-  `MvPowerSeries.eq_of_infinite_plethysticRootUnit_eq`: the root units at infinitely many roots of
-  unity determine `L` and `F`.
+  `MvPowerSeries.eq_of_infinite_plethysticRootUnit_eq`: over a domain `K`, the root units at
+  infinitely many roots of unity `ζ ≠ 1` determine the `L_n` with `n ≠ 0`, and `F` if `q - 1` is not
+  a zero divisor.
 
 ## References
 
@@ -165,6 +168,7 @@ theorem constantCoeff_plethysticDiscriminant (L : MvPowerSeries σ ℤ[T;T⁻¹]
     (by simp)
 
 /-- The logarithm of the discriminant is `∑ (n ≠ 0), (L_n(1) - 2 L_n'(1)) Li₁(t ^ n)`. -/
+@[simp]
 theorem logOf_plethysticDiscriminant (L : MvPowerSeries σ ℤ[T;T⁻¹]) :
     logOf (plethysticDiscriminant K L) = polylogSum 1 (plethysticDiscriminantExponent K L) :=
   logOf_subst_exp (constantCoeff_polylogSum _ _)
@@ -179,6 +183,16 @@ theorem plethysticPotential_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (p : ℤ
       C (LaurentPolynomial.eval₂ (Int.castRingHom K) 1 p) *
         (TauCeti.rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
   rw [plethysticPotential_def, map_monomial, polylogSum_monomial 2 hk]
+
+/-- For a monomial `p t ^ k` with `k ≠ 0` the logarithm of the discriminant is
+`-(p(1) - 2 p'(1)) log (1 - t ^ k)`. -/
+theorem logOf_plethysticDiscriminant_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (p : ℤ[T;T⁻¹]) :
+    logOf (plethysticDiscriminant K (monomial k p)) =
+      -(C (LaurentPolynomial.eval₂ (Int.castRingHom K) 1 p -
+        2 * LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (derivative p)) *
+          logOf (1 - monomial k (1 : K))) := by
+  rw [logOf_plethysticDiscriminant, plethysticDiscriminantExponent_monomial,
+    polylogSum_one_monomial hk]
 
 /-- The potential of a product of admissible series is the sum of the potentials. -/
 theorem plethysticPotential_add (L L' : MvPowerSeries σ ℤ[T;T⁻¹]) :
@@ -213,14 +227,14 @@ theorem map_plethysticDiscriminant (φ : K →+* K') (L : MvPowerSeries σ ℤ[T
     map_plethysticDiscriminantExponent, logOf_plethysticDiscriminant]
 
 /-- **The potential is equivalent to the values `L_n(1)`** for `n ≠ 0`. -/
-theorem plethysticPotential_eq_iff {L L' : MvPowerSeries σ ℤ[T;T⁻¹]} :
+theorem plethysticPotential_eq_plethysticPotential_iff {L L' : MvPowerSeries σ ℤ[T;T⁻¹]} :
     plethysticPotential K L = plethysticPotential K L' ↔ ∀ n ≠ 0,
       LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (coeff n L) =
         LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (coeff n L') := by
   simp only [plethysticPotential, polylogSum_eq_polylogSum_iff, coeff_map]
 
 /-- **The discriminant is equivalent to the values `L_n(1) - 2 L_n'(1)`** for `n ≠ 0`. -/
-theorem plethysticDiscriminant_eq_iff {L L' : MvPowerSeries σ ℤ[T;T⁻¹]} :
+theorem plethysticDiscriminant_eq_plethysticDiscriminant_iff {L L' : MvPowerSeries σ ℤ[T;T⁻¹]} :
     plethysticDiscriminant K L = plethysticDiscriminant K L' ↔ ∀ n ≠ 0,
       coeff n (plethysticDiscriminantExponent K L) =
         coeff n (plethysticDiscriminantExponent K L') := by
@@ -256,6 +270,34 @@ theorem plethysticRootSum_add (L L' : MvPowerSeries σ ℤ[T;T⁻¹]) (m : ℕ) 
   ext n
   simp only [coeff_plethysticRootSum, map_add, mul_add, smul_add, sum_add_distrib]
 
+@[simp]
+theorem plethysticRootSum_zero (m : ℕ) (ζ : Kˣ) :
+    plethysticRootSum (0 : MvPowerSeries σ ℤ[T;T⁻¹]) m ζ = 0 := by
+  ext n
+  simp [coeff_plethysticRootSum]
+
+/-- At a root of `Φ_m`, the sum over the `ℓ` with `m ∤ ℓ` commutes with homomorphisms of the
+coefficient ring. -/
+theorem map_plethysticRootSum (φ : K →+* K') (L : MvPowerSeries σ ℤ[T;T⁻¹]) {m : ℕ} {ζ : Kˣ}
+    (hζ : (Polynomial.cyclotomic m K).IsRoot (ζ : K)) :
+    map φ (plethysticRootSum L m ζ) = plethysticRootSum L m (Units.map (φ : K →* K') ζ) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · -- The constant polynomial `Φ_0 = 1` has a root only over the zero ring.
+    have h : (1 : K') = 0 := by simpa using congrArg φ hζ
+    have := subsingleton_of_zero_eq_one h.symm
+    ext n
+    exact Subsingleton.elim _ _
+  ext n
+  simp only [coeff_map, coeff_plethysticRootSum, map_sum]
+  refine sum_congr rfl fun r hr ↦ ?_
+  have hu : IsUnit (1 - (ζ : K) ^ r) := by
+    rw [← neg_sub, IsUnit.neg_iff]
+    exact Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic
+      (TauCeti.isUnit_natCast_of_ne_zero ℚ hm) hζ (mem_filter.1 hr).2
+  rw [map_rat_smul, map_mul, hu.map_ringInverse, ← coeff_map, map_adamsExpand (ψ' := 1) (by simp),
+    map_map_laurentPolynomial_eval₂, map_pow]
+  simp
+
 /-- The *root unit* `U_m(t)` at a unit `ζ`, for instance at a root of the cyclotomic polynomial
 `Φ_m`: the power series over `K` with constant coefficient `1` and
 `log U_m = (m - 1) / (2 m) log δ(t ^ m) - ∑ (m ∤ ℓ), ∑ L_n(ζ ^ ℓ) t ^ (ℓ n) / (ℓ (1 - ζ ^ ℓ))`. -/
@@ -277,6 +319,7 @@ theorem constantCoeff_plethysticRootUnit : constantCoeff (plethysticRootUnit L h
     _).trans (by simp)
 
 /-- The logarithm of the root unit. -/
+@[simp]
 theorem logOf_plethysticRootUnit : logOf (plethysticRootUnit L hm ζ) =
     ((m - 1) / (2 * m) : ℚ) • expand m hm (logOf (plethysticDiscriminant K L)) -
       plethysticRootSum L m ζ :=
@@ -296,14 +339,13 @@ theorem plethysticRootUnit_add (L' : MvPowerSeries σ ℤ[T;T⁻¹]) :
 theorem plethysticRootUnit_zero :
     plethysticRootUnit (0 : MvPowerSeries σ ℤ[T;T⁻¹]) hm ζ = 1 := by
   refine (logOf_inj (by simp) (by simp)).1 ?_
-  rw [logOf_plethysticRootUnit, plethysticDiscriminant_zero, logOf_one, map_zero, smul_zero,
-    zero_sub, neg_eq_zero]
-  ext n
-  simp [coeff_plethysticRootSum]
+  rw [logOf_plethysticRootUnit, plethysticDiscriminant_zero, plethysticRootSum_zero, logOf_one,
+    map_zero, smul_zero, sub_zero]
 
 /-- For `m = 1` the root unit is `1`. -/
 @[simp]
-theorem plethysticRootUnit_one : plethysticRootUnit L one_ne_zero ζ = 1 := by
+theorem plethysticRootUnit_of_eq_one (hm1 : m = 1) : plethysticRootUnit L hm ζ = 1 := by
+  subst hm1
   refine (logOf_inj (by simp) (by simp)).1 ?_
   rw [logOf_plethysticRootUnit, logOf_one]
   ext n
@@ -317,19 +359,10 @@ theorem map_plethysticRootUnit (φ : K →+* K') {ζ : Kˣ}
   refine (logOf_inj (by simp) (by simp)).1 ?_
   rw [← map_logOf φ (by simp), logOf_plethysticRootUnit, logOf_plethysticRootUnit, map_sub,
     ← map_plethysticDiscriminant φ, ← map_logOf φ (by simp), ← map_expand]
+  rw [map_plethysticRootSum φ L hζ]
   congr 1
-  · ext n
-    simp [map_rat_smul]
-  · ext n
-    simp only [coeff_map, coeff_plethysticRootSum, map_sum]
-    refine sum_congr rfl fun r hr ↦ ?_
-    have hu : IsUnit (1 - (ζ : K) ^ r) := by
-      rw [← neg_sub, IsUnit.neg_iff]
-      exact Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic
-        (TauCeti.isUnit_natCast_of_ne_zero ℚ hm) hζ (mem_filter.1 hr).2
-    rw [map_rat_smul, map_mul, hu.map_ringInverse, ← coeff_map, map_adamsExpand (ψ' := 1) (by simp),
-      map_map_laurentPolynomial_eval₂, map_pow]
-    simp
+  ext n
+  simp [map_rat_smul]
 
 /-! ### Recognition -/
 
@@ -360,27 +393,34 @@ private theorem eval₂_eq_of_plethysticRootUnit_eq {ζ : Kˣ} (hm1 : 1 < m)
     · rintro rfl
       exact hm1.ne' (Nat.dvd_one.1 hmr)
     · simp only [coeff_plethysticDiscriminantExponent, hlt k hk hk0]
-  have hlog := congrArg (fun U ↦ coeff n (logOf U)) h
-  simp only [logOf_plethysticRootUnit, map_sub] at hlog
-  rw [map_rat_smul (coeff n), map_rat_smul (coeff n), hδ, sub_right_inj,
-    coeff_plethysticRootSum, coeff_plethysticRootSum] at hlog
+  have hsum : coeff n (plethysticRootSum L m ζ) = coeff n (plethysticRootSum L' m ζ) := by
+    have hlog := congrArg (fun U ↦ coeff n (logOf U)) h
+    simp only [logOf_plethysticRootUnit, map_sub, map_rat_smul (coeff n)] at hlog
+    rwa [hδ, sub_right_inj] at hlog
   -- In the sum over `r`, only the term with `r = 1` contains `L_n`.
+  have hrest (r : ℕ) (hr : r ∈ (n.degree.divisors.filter (¬ m ∣ ·)).erase 1) :
+      coeff n (adamsExpand 1 r.toPNat'
+        (map (LaurentPolynomial.eval₂ (Int.castRingHom K) (ζ ^ r)) L)) =
+      coeff n (adamsExpand 1 r.toPNat'
+        (map (LaurentPolynomial.eval₂ (Int.castRingHom K) (ζ ^ r)) L')) := by
+    obtain ⟨hr1', hr⟩ := mem_erase.1 hr
+    refine coeff_adamsExpand_congr 1 (hr1 (mem_filter.1 hr).1 hr1') (fun k hk hk0 ↦ ?_) hn
+    rw [coeff_map, hlt k hk hk0, ← coeff_map]
   have h1 : 1 ∈ n.degree.divisors.filter (¬ m ∣ ·) := mem_filter.2
     ⟨Nat.one_mem_divisors.2 (mt (Finsupp.degree_eq_zero_iff n).1 hn), by
       rw [Nat.dvd_one]; exact hm1.ne'⟩
-  rw [← sub_eq_zero, ← sum_sub_distrib, sum_eq_single 1 (fun r hr hr1' ↦ by
-    rw [coeff_adamsExpand_congr 1 (g := map _ L') (hr1 (mem_filter.1 hr).1 hr1')
-      (fun k hk hk0 ↦ by rw [coeff_map, hlt k hk hk0, ← coeff_map]) hn, sub_self])
-    fun h ↦ (h h1).elim, sub_eq_zero] at hlog
+  rw [coeff_plethysticRootSum, coeff_plethysticRootSum, ← add_sum_erase _ _ h1,
+    ← add_sum_erase _ _ h1, sum_congr rfl fun r hr ↦ by rw [hrest r hr], add_left_inj] at hsum
   have hu : IsUnit (1 - (ζ : K)) := by
     rw [← neg_sub, IsUnit.neg_iff, ← pow_one (ζ : K)]
     exact Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic
       (TauCeti.isUnit_natCast_of_ne_zero ℚ hm) (hζ.isRoot_cyclotomic (Nat.pos_of_ne_zero hm))
       (by rw [Nat.dvd_one]; exact hm1.ne')
-  simpa [hu.ringInverse.mul_right_inj] using hlog
+  simpa [hu.ringInverse.mul_right_inj] using hsum
 
 /-- **The root units determine the plethystic coefficients.** If the root units of two families `L`
-and `L'` agree at infinitely many roots of unity `ζ ≠ 1`, then `L_n = L'_n` for all `n ≠ 0`. -/
+and `L'` agree at infinitely many roots of unity `ζ ≠ 1` of a domain `K`, then `L_n = L'_n` for all
+`n ≠ 0`. -/
 theorem coeff_eq_of_infinite_plethysticRootUnit_eq
     (h : {ζ : Kˣ | ∃ (m : ℕ) (hm : 1 < m), IsPrimitiveRoot (ζ : K) m ∧
       plethysticRootUnit L (Nat.ne_zero_of_lt hm) ζ =
@@ -397,8 +437,9 @@ theorem coeff_eq_of_infinite_plethysticRootUnit_eq
   exact eval₂_eq_of_plethysticRootUnit_eq (Nat.ne_zero_of_lt hm) hm hζ hU hn ih
 
 /-- **The root units determine the series.** Let `F` and `F'` be admissible power series with
-constant coefficient `1` and with plethystic coefficients `L_n(q)` and `L'_n(q)`. If their root
-units agree at infinitely many roots of unity `ζ ≠ 1`, then `F = F'`. -/
+constant coefficient `1` and with plethystic coefficients `L_n(q)` and `L'_n(q)`, where `q - 1` is
+not a zero divisor. If their root units agree at infinitely many roots of unity `ζ ≠ 1` of a domain
+`K`, then `F = F'`. -/
 theorem eq_of_infinite_plethysticRootUnit_eq {R : Type*} [CommRing R] [Algebra ℚ R]
     {ψ : ℕ+ →* (R →+* R)} {q : Rˣ} (hq : IsLeftRegular ((q : R) - 1)) {F F' : MvPowerSeries σ R}
     (hF : constantCoeff F = 1) (hF' : constantCoeff F' = 1)

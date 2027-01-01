@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.QCalculus.Plethystic.Invariants
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Ring.Invertible
-import TauCeti.Data.PNat.Basic
 import TauCeti.RingTheory.LaurentSeries.SimplePole
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
@@ -20,8 +19,9 @@ import TauCeti.RingTheory.PowerSeries.Exp.Subst
 /-!
 # The expansion of an admissible power series at a root of unity
 
-Let `F(t, q)` be an admissible power series with constant coefficient `1` over a commutative
-`ℚ`-algebra `R` with a unit `q`, for instance over `ℚ(q)`. Let `L_n ∈ ℤ[T;T⁻¹]` be its plethystic
+Let `R` be a commutative `ℚ`-algebra with an action `ψ : ℕ+ →* (R →+* R)` and a unit `q` with
+`ψ_r q = q ^ r`, for instance `ℚ(q)` with the substitutions `q ↦ q ^ r`. Let `F(t, q)` be an
+admissible power series over `R` with constant coefficient `1`. Let `L_n ∈ ℤ[T;T⁻¹]` be its plethystic
 coefficients. The coefficients of `F` can have poles of high order at roots of unity. This file
 shows that the singular part is the exponential of a simple pole.
 
@@ -49,8 +49,8 @@ The homomorphism `RatFunc.laurentExpansionAt ℚ ζ` is injective, so by
 
 ## Main results
 
-* `MvPowerSeries.exists_map_logOf_eq`: the expansion of the logarithm.
-* `MvPowerSeries.exists_map_eq_subst_exp_mul`: the expansion of the series.
+* `MvPowerSeries.exists_map_logOf_eq_plethysticPotential_add`: the expansion of the logarithm.
+* `MvPowerSeries.exists_map_eq_subst_exp_plethysticPotential_mul`: the expansion of the series.
 
 ## References
 
@@ -100,12 +100,14 @@ private theorem mul_map_coeff_adamsExpand_plethysticLog
       Units.map (ofPowerSeries ℤ K : K⟦X⟧ →* K⸨X⸩) (u ^ r) := by
     ext1
     simp [hq, hr', hφ]
-  have h := congrArg (fun f ↦ φ (coeff n (adamsExpand ψ r.toPNat' f))) hP
-  rw [map_mul, adamsExpand_C, coeff_C_mul, map_mul, map_sub, map_one, hq, hr', map_sub, map_pow,
-    map_one, hφ] at h
-  rw [map_sub, map_one, map_pow, h, termNum, ← coeff_map, ← coeff_map, adamsExpand_apply,
-    map_expand, map_map_laurentPolynomial_eval₂, map_map_laurentPolynomial_eval₂, hu,
-    adamsExpand_one_left, map_expand, map_map_laurentPolynomial_eval₂]
+  have hden : φ (ψ r.toPNat' ((q : R) - 1)) = ofPowerSeries ℤ K ((u : K⟦X⟧) ^ r - 1) := by
+    simp only [map_sub, map_one, map_pow, hq, hr', hφ]
+  have hnum : φ (coeff n (adamsExpand ψ r.toPNat'
+      (map (LaurentPolynomial.eval₂ (Int.castRingHom R) q) L))) =
+        ofPowerSeries ℤ K (termNum L u n r) := by
+    rw [termNum, ← coeff_map, ← coeff_map, adamsExpand_apply, adamsExpand_one_left]
+    simp only [map_expand, map_map_laurentPolynomial_eval₂, hu]
+  rw [← hden, ← map_mul, ← coeff_C_mul, ← adamsExpand_C, ← map_mul, hP, hnum]
 
 omit [Algebra ℚ K] in
 private theorem constantCoeff_termNum
@@ -239,11 +241,11 @@ section Expansion
 variable {ψ : ℕ+ →* (R →+* R)} {q : Rˣ} {F : MvPowerSeries σ R} {L : MvPowerSeries σ ℤ[T;T⁻¹]}
   {φ : R →+* K⸨X⸩} {m : ℕ} {ζ : Kˣ}
 
-/-- **The logarithm of an admissible power series at a root of unity.** At `q = ζ + X`, where `ζ` is
-a root of `Φ_m`, the coefficients of `log F` have at most simple poles, with residues
+/-- **The logarithm of an admissible power series at a root of unity.** Let `ψ_r q = q ^ r` for the
+action `ψ` in the plethystic coefficients of `F`. At `q = ζ + X`, where `ζ` is a root of `Φ_m`, the coefficients of `log F` have at most simple poles, with residues
 `ζ V(t ^ m) / m ^ 2`. The constant term in `X` of the rest `G` is
 `V(t ^ m) / (2 m ^ 2) - log δ(t ^ m) / 2 + log U_m(t)`. -/
-theorem exists_map_logOf_eq (hF : constantCoeff F = 1)
+theorem exists_map_logOf_eq_plethysticPotential_add (hF : constantCoeff F = 1)
     (hq : ∀ r : ℕ+, ψ r (q : R) = (q : R) ^ (r : ℕ))
     (hL : ∀ n, plethysticCoeff ψ (q : R) F n =
       LaurentPolynomial.eval₂ (Int.castRingHom R) q (coeff n L))
@@ -277,24 +279,76 @@ theorem exists_map_logOf_eq (hF : constantCoeff F = 1)
     rw [HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero]
   refine ⟨G, ?_, ?_⟩
   · ext1 n
-    rw [coeff_map, ← adamsSum_zeta_plethysticLog ψ hF, coeff_adamsSum_zeta, map_sum,
-      sum_congr rfl (hg n), sum_add_distrib, map_add, coeff_C_mul, coeff_map, coeff_map, hV, hG,
-      map_sum (ofPowerSeries ℤ K), map_sum HahnSeries.C, mul_sum]
-    simp only [hs]
+    calc coeff n (map φ (logOf F))
+      _ = ∑ r ∈ n.degree.divisors,
+          φ ((r : ℚ)⁻¹ • coeff n (adamsExpand ψ r.toPNat' (plethysticLog ψ F))) := by
+        rw [coeff_map, ← adamsSum_zeta_plethysticLog ψ hF, coeff_adamsSum_zeta, map_sum]
+      _ = _ := by
+        rw [sum_congr rfl (hg n), sum_add_distrib]
+        simp only [hs, map_add, coeff_C_mul, coeff_map, hV, hG, map_sum, mul_sum]
   · ext1 n
-    rw [coeff_map, hG, map_sum, sum_congr rfl (hg0 n), sum_sub_distrib, sum_sub_distrib,
-      ← smul_sum, ← smul_sum, ← hV, ← hδ, ← sum_filter, ← coeff_plethysticRootSum,
-      logOf_plethysticRootUnit]
-    simp only [map_add, map_sub, map_rat_smul (coeff n)]
+    have hsum : coeff n (map PowerSeries.constantCoeff G) =
+        (1 / 2 : ℚ) • coeff n (((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)) -
+          (1 / 2 : ℚ) • (m : ℚ)⁻¹ • coeff n (expand m hm (logOf (plethysticDiscriminant K L))) -
+            coeff n (plethysticRootSum L m ζ) := by
+      rw [hV, hδ, coeff_plethysticRootSum, sum_filter, coeff_map, hG, map_sum,
+        sum_congr rfl (hg0 n)]
+      simp only [sum_sub_distrib, smul_sum]
     have h : ((m - 1) / (2 * m) : ℚ) = 1 / 2 - 1 / 2 * (m : ℚ)⁻¹ := by field_simp
-    rw [h]
+    rw [hsum, logOf_plethysticRootUnit, h]
+    simp only [map_add, map_sub, map_rat_smul (coeff n)]
     module
 
-/-- **The expansion of an admissible power series at a root of unity.** At `q = ζ + X`, where `ζ` is
-a root of `Φ_m`, the series `F` is
+omit [Algebra ℚ K] in
+private theorem map_ofPowerSeries_map_C (g : MvPowerSeries σ K) :
+    map (ofPowerSeries ℤ K) (map PowerSeries.C g) = map HahnSeries.C g := by
+  ext1 n
+  rw [coeff_map, coeff_map, coeff_map, HahnSeries.ofPowerSeries_C]
+
+/-- The logarithm of `F` at `q = ζ + X`, with the pole written as a multiple of the inverse of
+`h = log (1 + X / ζ)`. This removes `V` from the constant term in `X` of the rest. -/
+private theorem exists_map_logOf_eq_inverse_log_mul_add (hF : constantCoeff F = 1)
+    (hq : ∀ r : ℕ+, ψ r (q : R) = (q : R) ^ (r : ℕ))
+    (hL : ∀ n, plethysticCoeff ψ (q : R) F n =
+      LaurentPolynomial.eval₂ (Int.castRingHom R) q (coeff n L))
+    (hm : m ≠ 0) (hζ : (Polynomial.cyclotomic m K).IsRoot (ζ : K))
+    (hφ : φ q = ofPowerSeries ℤ K (PowerSeries.C (ζ : K) + PowerSeries.X)) :
+    ∃ G : MvPowerSeries σ K⟦X⟧, constantCoeff G = 0 ∧
+      map φ (logOf F) =
+        C (Ring.inverse (ofPowerSeries ℤ K
+            (PowerSeries.rescale ((ζ⁻¹ : Kˣ) : K) (PowerSeries.log K)))) *
+          map HahnSeries.C (((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)) +
+            map (ofPowerSeries ℤ K) G ∧
+      map PowerSeries.constantCoeff G =
+        (-1 / 2 : ℚ) • logOf (expand m hm (plethysticDiscriminant K L)) +
+          logOf (plethysticRootUnit L hm ζ) := by
+  obtain ⟨G, hG, hG0⟩ := exists_map_logOf_eq_plethysticPotential_add hF hq hL hm hζ hφ
+  obtain ⟨e, he, he0⟩ := LaurentSeries.exists_inverse_rescale_log_eq ζ
+  set V := ((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)
+  have hV : constantCoeff V = 0 := by simp [V]
+  have hG00 : constantCoeff G = 0 := by
+    have h := congrArg constantCoeff hG
+    simp only [map_add, map_mul, constantCoeff_map, constantCoeff_logOf hF, hV, map_zero, mul_zero,
+      zero_add] at h
+    exact HahnSeries.ofPowerSeries_injective (h.symm.trans (map_zero _).symm)
+  refine ⟨G - C e * map PowerSeries.C V, by simp [hG00, hV], ?_, ?_⟩
+  · rw [hG, he, map_sub, map_mul, map_C, map_ofPowerSeries_map_C, map_add]
+    ring
+  · have hhalf : C (algebraMap ℚ K (1 / 2)) * V = (1 / 2 : ℚ) • V := by
+      ext n
+      rw [coeff_C_mul, map_rat_smul (coeff n) (1 / 2) V, Algebra.smul_def]
+    have hCV : map PowerSeries.constantCoeff (map PowerSeries.C V) = V := by
+      ext n
+      simp
+    rw [map_sub, hG0, map_mul, map_C, he0, hCV, hhalf, logOf_expand m hm (by simp)]
+    module
+
+/-- **The expansion of an admissible power series at a root of unity.** Let `ψ_r q = q ^ r` for the
+action `ψ` in the plethystic coefficients of `F`. At `q = ζ + X`, where `ζ` is a root of `Φ_m`, the
+series `F` is
 `exp (V(t ^ m) / (m ^ 2 h)) δ(t ^ m) ^ (-1 / 2) U_m(t) (1 + X W)` with `h = log (1 + X / ζ)`. The
 power `δ(t ^ m) ^ (-1 / 2)` is the binomial series, and `W` has no constant term in `t`. -/
-theorem exists_map_eq_subst_exp_mul (hF : constantCoeff F = 1)
+theorem exists_map_eq_subst_exp_plethysticPotential_mul (hF : constantCoeff F = 1)
     (hq : ∀ r : ℕ+, ψ r (q : R) = (q : R) ^ (r : ℕ))
     (hL : ∀ n, plethysticCoeff ψ (q : R) F n =
       LaurentPolynomial.eval₂ (Int.castRingHom R) q (coeff n L))
@@ -310,46 +364,28 @@ theorem exists_map_eq_subst_exp_mul (hF : constantCoeff F = 1)
             ((PowerSeries.binomialSeries K (-1 / 2 : ℚ)).subst
               (expand m hm (plethysticDiscriminant K L) - 1) * plethysticRootUnit L hm ζ) *
           map (ofPowerSeries ℤ K) (1 + C PowerSeries.X * W) := by
-  obtain ⟨G, hG, hG0⟩ := exists_map_logOf_eq hF hq hL hm hζ hφ
-  obtain ⟨e, he, he0⟩ := LaurentSeries.exists_inverse_rescale_log_eq ζ
-  set V := ((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)
-  have hV : constantCoeff V = 0 := by simp [V]
-  have hC (g : MvPowerSeries σ K) :
-      map HahnSeries.C g = map (ofPowerSeries ℤ K) (map PowerSeries.C g) := by
-    ext1 n
-    rw [coeff_map, coeff_map, coeff_map, HahnSeries.ofPowerSeries_C]
-  have hlog : map φ (logOf F) = C (Ring.inverse (ofPowerSeries ℤ K
-      (PowerSeries.rescale ((ζ⁻¹ : Kˣ) : K) (PowerSeries.log K)))) * map HahnSeries.C V +
-        map (ofPowerSeries ℤ K) (G - C e * map PowerSeries.C V) := by
-    rw [hG, he, map_sub, map_mul, map_C, ← hC, map_add]
-    ring
-  have hG00 : constantCoeff G = 0 := by
-    have h := congrArg constantCoeff hG
-    rw [constantCoeff_map, constantCoeff_logOf hF, map_zero, map_add, map_mul, constantCoeff_map,
-      hV, map_zero, mul_zero, zero_add, constantCoeff_map] at h
-    exact HahnSeries.ofPowerSeries_injective (h.symm.trans (map_zero _).symm)
-  have hG' : constantCoeff (G - C e * map PowerSeries.C V) = 0 := by simp [hG00, hV]
-  have hval : map PowerSeries.constantCoeff (G - C e * map PowerSeries.C V) =
-      (-1 / 2 : ℚ) • logOf (expand m hm (plethysticDiscriminant K L)) +
-        logOf (plethysticRootUnit L hm ζ) := by
-    have hhalf : C (algebraMap ℚ K (1 / 2)) * V = (1 / 2 : ℚ) • V := by
-      ext n
-      rw [coeff_C_mul, map_rat_smul (coeff n) (1 / 2) V, Algebra.smul_def]
-    have hCV : map PowerSeries.constantCoeff (map PowerSeries.C V) = V := by
-      ext n
-      simp
-    rw [map_sub, hG0, map_mul, map_C, he0, hCV, hhalf, logOf_expand m hm (by simp)]
-    module
-  obtain ⟨W, hW, hexp⟩ := exists_subst_exp_eq_map_C_mul hG'
+  obtain ⟨G, hG, hlog, hval⟩ := exists_map_logOf_eq_inverse_log_mul_add hF hq hL hm hζ hφ
+  obtain ⟨W, hW, hexp⟩ := exists_subst_exp_eq_map_C_mul hG
   refine ⟨W, hW, ?_⟩
-  rw [← subst_exp_smul_logOf (by simp), ← subst_exp_logOf (constantCoeff_plethysticRootUnit L hm ζ),
-    ← PowerSeries.subst_exp_add (.of_constantCoeff_zero (by simp))
-      (.of_constantCoeff_zero (by simp)),
-    ← hval, hC (PowerSeries.subst _ _), mul_assoc, ← map_mul, ← hexp,
-    map_subst_exp _ (.of_constantCoeff_zero hG'),
-    ← PowerSeries.subst_exp_add (.of_constantCoeff_zero (by simp [hV]))
-      (.of_constantCoeff_zero (by rw [constantCoeff_map, hG', map_zero])), ← hlog,
-    ← map_subst_exp _ (.of_constantCoeff_zero (constantCoeff_logOf hF)), subst_exp_logOf hF]
+  set P := C (Ring.inverse (ofPowerSeries ℤ K
+    (PowerSeries.rescale ((ζ⁻¹ : Kˣ) : K) (PowerSeries.log K)))) *
+      map HahnSeries.C (((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L))
+  have hP : PowerSeries.HasSubst P := .of_constantCoeff_zero (by simp [P])
+  have hG' : PowerSeries.HasSubst G := .of_constantCoeff_zero hG
+  have hGmap : PowerSeries.HasSubst (map (ofPowerSeries ℤ K) G) :=
+    .of_constantCoeff_zero (by simp [hG])
+  have hunits : (PowerSeries.exp K).subst (map PowerSeries.constantCoeff G) =
+      (PowerSeries.binomialSeries K (-1 / 2 : ℚ)).subst
+        (expand m hm (plethysticDiscriminant K L) - 1) * plethysticRootUnit L hm ζ := by
+    rw [hval, PowerSeries.subst_exp_add (.of_constantCoeff_zero (by simp))
+      (.of_constantCoeff_zero (by simp)), subst_exp_smul_logOf (by simp), subst_exp_logOf (by simp)]
+  calc map φ F
+    _ = (PowerSeries.exp K⸨X⸩).subst (map φ (logOf F)) := by
+      rw [← map_subst_exp φ (.of_constantCoeff_zero (constantCoeff_logOf hF)), subst_exp_logOf hF]
+    _ = (PowerSeries.exp K⸨X⸩).subst P *
+          map (ofPowerSeries ℤ K) ((PowerSeries.exp K⟦X⟧).subst G) := by
+      rw [hlog, PowerSeries.subst_exp_add hP hGmap, map_subst_exp _ hG']
+    _ = _ := by rw [hexp, hunits, map_mul, map_ofPowerSeries_map_C, mul_assoc]
 
 end Expansion
 
