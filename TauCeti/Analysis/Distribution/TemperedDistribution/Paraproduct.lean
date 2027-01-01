@@ -146,7 +146,8 @@ theorem tendsto_toTemperedDistribution_paraproduct_add_paraproduct_add_resonant
     (littlewoodPaleyLowPass_eq_sum φ hx) (littlewoodPaleyLowPass_eq_sum φ hy)).congr
     fun N ↦ ?_
   congr 1
-  rw [Lp.sum_smul, sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _, sum_range_sum_range_split_gap 1]
+  rw [Lp.sum_smul, sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _,
+    sum_range_sum_range_split_gap 1 (m := N) (n := N) (by omega) (by omega)]
   simp only [Lp.sum_smul, Lp.smul_sum]
 
 end TemperedDistribution

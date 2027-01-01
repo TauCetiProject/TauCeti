@@ -15,14 +15,13 @@ import TauCeti.MeasureTheory.Function.Holder
 /-!
 # Bony's paraproduct estimates on Besov spaces
 
-For a bump function `φ` and gap `N : ℕ` with `φ.rOut ≤ 2 ^ N * φ.rIn`, this file bundles Bony's
-paraproducts `T_u v = ∑ⱼ S_{j - N} u · Δⱼ v` and `T_v u = ∑ⱼ Δⱼ u · S_{j - N} v` as continuous
-bilinear maps (Bahouri–Chemin–Danchin, Theorem 2.82). The estimates are those for the dyadic
-partition of an arbitrary smooth cutoff function
-(`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition`), applied to the
-Littlewood–Paley partition of `φ` (`ContDiffBump.isDyadicTelescope_inhomogeneousLittlewoodPaley`).
-The condition includes the customary choice `N = 1`, `φ.rOut = 2 * φ.rIn`, for which the products
-`S_{j - 1} u · Δⱼ v` are not spectrally supported in annuli.
+For a bump function `φ` and gap `N : ℕ` with `φ.rOut ≤ 2 ^ N * φ.rIn`, the paraproducts
+`T_u v = ∑ⱼ S_{j - N} u · Δⱼ v` and `T_v u = ∑ⱼ Δⱼ u · S_{j - N} v` are continuous bilinear maps
+between Besov spaces (Bahouri–Chemin–Danchin, Theorem 2.82). The estimates are the case of the
+Littlewood–Paley partition of `φ` of those for an arbitrary smooth dyadic partition, proved in
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition`. The condition includes
+the customary choice `N = 1`, `φ.rOut = 2 * φ.rIn`, for which the products `S_{j - 1} u · Δⱼ v` are
+not spectrally supported in annuli.
 
 * **Boundedness from `L^{p₁}`:** `TauCeti.BesovSpace.paraproductLpCLM : L^{p₁} × B^β_{p₂,q} →`
   `B^β_{r,q}` and `TauCeti.BesovSpace.paraproductRightLpCLM : B^α_{p₁,q} × L^{p₂} → B^α_{r,q}` for
@@ -70,16 +69,16 @@ tempered distribution of `u` is an `L^{p₁}` function `f` and `v ∈ B^β_{p₂
 `B^β_{r,q}` of norm at most `C ‖f‖_{p₁} ‖v‖`. -/
 private theorem exists_hasSum_lowPass_smul_block_and_norm_le_of_toDistr_eq (β : ℝ) {N : ℕ}
     (hN : φ.rOut ≤ 2 ^ N * φ.rIn) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
-      [Fact (1 ≤ q₁)] [Fact (1 ≤ q)] [p₁.HolderTriple p₂ r] {α : ℝ} (u : BesovSpace ℂ φ α p₁ q₁)
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q q₁ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
+      [Fact (1 ≤ q)] [Fact (1 ≤ q₁)] [p₁.HolderTriple p₂ r] {α : ℝ} (u : BesovSpace ℂ φ α p₁ q₁)
       {f : Lp ℂ p₁ (volume : Measure E)}, u.toDistr = f → ∀ v : BesovSpace F φ β p₂ q,
       ∃ w : BesovSpace F φ β r q,
         HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) w.toDistr ∧ ‖w‖ ≤ C * ‖f‖ * ‖v‖ := by
-  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley,
-    dyadicBlock_inhomogeneousLittlewoodPaley] using
-    IsDyadicTelescope.exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le
-      φ.isDyadicTelescope_inhomogeneousLittlewoodPaley (F := F) φ hN β
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le_of_toDistr_eq (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ β
 
 variable (φ) in
 /-- **The paraproduct estimate for a bounded low-frequency factor**, for the paraproduct
@@ -97,10 +96,10 @@ private theorem exists_hasSum_block_smul_lowPass_and_norm_le_of_toDistr_eq (α :
       ∃ w : BesovSpace F φ α r q,
         HasSum (fun j ↦ ((u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) w.toDistr ∧ ‖w‖ ≤ C * ‖u‖ * ‖g‖ := by
-  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley,
-    dyadicBlock_inhomogeneousLittlewoodPaley] using
-    IsDyadicTelescope.exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le
-      φ.isDyadicTelescope_inhomogeneousLittlewoodPaley (F := F) φ hN α
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le_of_toDistr_eq (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ α
 
 private def paraproductNegTerm {α β : ℝ} {p₁ p₂ r q₁ q₂ : ℝ≥0∞}
     [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [p₁.HolderTriple p₂ r] (N j : ℕ) :
@@ -287,10 +286,10 @@ private theorem exists_paraproductNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : �
         HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j :
           Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
-  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley,
-    dyadicBlock_inhomogeneousLittlewoodPaley] using
-    IsDyadicTelescope.exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le_of_neg
-      φ.isDyadicTelescope_inhomogeneousLittlewoodPaley (F := F) φ hN hα β
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le_of_neg (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ hα β
 
 private theorem paraproductNegTerm_hasSum (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
@@ -358,10 +357,10 @@ private theorem exists_paraproductRightNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (α
         HasSum (fun j ↦ ((u.block j • v.lowPass (j - N) :
           Lp F r (volume : Measure E)) : 𝓢'(E, F))) y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
-  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley,
-    dyadicBlock_inhomogeneousLittlewoodPaley] using
-    IsDyadicTelescope.exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le_of_neg
-      φ.isDyadicTelescope_inhomogeneousLittlewoodPaley (F := F) φ hN α hβ
+  simpa only [dyadicLowPass_inhomogeneousLittlewoodPaley, dyadicBlock_inhomogeneousLittlewoodPaley]
+    using exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le_of_neg (F := F)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      (φ.isDyadicGap_inhomogeneousLittlewoodPaley hN) φ α hβ
 
 private theorem paraproductRightNegTerm_hasSum (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hβ : β < 0)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :

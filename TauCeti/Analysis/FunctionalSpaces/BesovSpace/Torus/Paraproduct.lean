@@ -114,7 +114,8 @@ theorem lowPassLp_smul_lowPassLp (N M : ℕ) (c c' : (d → ℤ) → ℂ) :
         ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N),
           littlewoodPaleyBlockLp φ p₂ k c' : Lp ℂ r (volume : Measure (UnitAddTorus d))) := by
   rw [lowPassLp_eq_sum, lowPassLp_eq_sum, Lp.sum_smul,
-    Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _, Finset.sum_range_sum_range_split_gap N]
+    Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _,
+    Finset.sum_range_sum_range_split_gap N (m := M) (n := M) (by omega) (by omega)]
   simp only [lowPassLp_eq_sum, Lp.sum_smul, Lp.smul_sum]
 
 /-- **The frequencies of a term of the resonant part.** If every index in `t` is at most `j + N`,
