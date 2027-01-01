@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Sites.MorphismProperty
 public import TauCeti.Algebra.Category.CommAlgCat.MorphismProperty
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Subcanonical
+import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # The algebraic fppf topology on affine test objects
@@ -27,6 +29,8 @@ file.
   representable functor on the affine site.
 * `TauCeti.CommAlgCat.mem_fppfTopologyAlgebraic_iff`: a sieve covers iff it contains a finite
   family of flat, finitely presented maps with faithfully flat product.
+* `TauCeti.CommAlgCat.mem_fppfTopologyAlgebraic_of_forall_primeSpectrum`: a sieve covers if the
+  images of the spectra of its flat, finitely presented maps cover.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopologyAlgebraic`: a faithfully flat,
   finitely presented map covers.
 -/
@@ -120,6 +124,26 @@ theorem mem_fppfTopologyAlgebraic_iff {A : CommAlgCat.{u} R} {S : Sieve (op A)} 
   · rintro ⟨n, B, f, hff, hfp, hS⟩
     exact ⟨Presieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (f i).op),
       (ofArrows_mem_fppfPrecoverageAlgebraic_iff _).mpr ⟨hff, hfp⟩, Presieve.ofArrows_le_iff.mpr hS⟩
+
+/-- **Fppf covering sieves, prime by prime.** A sieve on `op A` covers if for every prime `p` of `A`
+it contains a flat, finitely presented map `A ⟶ B` such that `p` lies in the image of `Spec B`. -/
+theorem mem_fppfTopologyAlgebraic_of_forall_primeSpectrum {A : CommAlgCat.{u} R} {S : Sieve (op A)}
+    (h : ∀ p : PrimeSpectrum A, ∃ (B : CommAlgCat.{u} R) (f : A ⟶ B), f.hom.toRingHom.Flat ∧
+      f.hom.toRingHom.FinitePresentation ∧
+        p ∈ Set.range (PrimeSpectrum.comap f.hom.toRingHom) ∧ S f.op) :
+    S ∈ fppfTopologyAlgebraic R (op A) := by
+  choose B f hflat hfp hp hS using h
+  let (p : PrimeSpectrum A) : Algebra A (B p) := (f p).hom.toRingHom.toAlgebra
+  have (p : PrimeSpectrum A) : Module.Flat A (B p) := hflat p
+  have (p : PrimeSpectrum A) : Algebra.FinitePresentation A (B p) := hfp p
+  obtain ⟨t, ht⟩ := PrimeSpectrum.exists_finset_forall_exists_mem_range_comap (R := A)
+    (fun p ↦ B p) fun p ↦ ⟨p, hp p⟩
+  have ht' (p : PrimeSpectrum A) :
+      ∃ i, p ∈ Set.range (PrimeSpectrum.comap (f (t.equivFin.symm i)).hom.toRingHom) := by
+    obtain ⟨i, hi⟩ := ht p
+    exact ⟨t.equivFin i, by rwa [Equiv.symm_apply_apply]⟩
+  exact mem_fppfTopologyAlgebraic_iff.2 ⟨_, fun i ↦ B (t.equivFin.symm i), fun i ↦ f _,
+    (faithfullyFlat_pi_iff _).2 ⟨fun _ ↦ hflat _, ht'⟩, fun _ ↦ hfp _, fun _ ↦ hS _⟩
 
 /-- **A faithfully flat, finitely presented algebra map is an fppf cover.** -/
 theorem generate_singleton_op_mem_fppfTopologyAlgebraic {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
