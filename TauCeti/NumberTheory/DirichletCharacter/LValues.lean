@@ -66,19 +66,13 @@ theorem gaussSum_mul_tsum_inv_pow_eq_generalizedBernoulli (hχ : χ.IsPrimitive)
         χ.generalizedBernoulli k := by
   classical
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have hprod := gaussSum_mul_gaussSum_inv_eq_neg_one_mul_card_of_isPrimitive hχ
-    (ZMod.isPrimitive_stdAddChar N)
-  rw [ZMod.card] at hprod
   -- the series of `χ⁻¹` against `n⁻ᵏ`, in terms of the Fourier transform of `χ⁻¹`
   have h : ∑' n : ℤ, χ⁻¹ (n : ZMod N) * (n : ℂ) ^ (-(k : ℤ)) = _ :=
     (ZMod.hasSum_mul_zpow_neg_bernoulli (fun a ↦ χ⁻¹ a) hk).tsum_eq
   -- the Gauss sum times the transform of `χ⁻¹` at `j` is `N χ j`
   have hF (j : ZMod N) : gaussSum χ ZMod.stdAddChar * ZMod.dft (fun a ↦ χ⁻¹ a) j =
-      N * χ j := by
-    have h1 : ZMod.dft (fun a ↦ χ⁻¹ a) j = χ (-1) * χ j * gaussSum χ⁻¹ ZMod.stdAddChar := by
-      rw [hχ.inv.fourierTransform_eq_inv_mul_gaussSum, inv_inv, ← neg_one_mul, map_mul]
-    rw [h1]
-    linear_combination (χ j) * (χ (-1)) * hprod + (N * χ j) * χ.apply_neg_one_mul_self
+      N * χ j :=
+    hχ.gaussSum_mul_dft_inv j
   rw [h, generalizedBernoulli_eq_pow_mul_sum_bernoulli_eval χ hk, mul_left_comm,
     Finset.mul_sum]
   simp_rw [mul_assoc, ← mul_assoc (gaussSum χ ZMod.stdAddChar), hF, mul_assoc]
