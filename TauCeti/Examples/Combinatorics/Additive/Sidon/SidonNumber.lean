@@ -30,7 +30,7 @@ namespace TauCeti
 /-- The Sidon numbers `sidonNumber N` for `N = 0, …, 12`. -/
 example : (List.range 13).map sidonNumber = [0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 5] := by
   -- Upper bounds: a Sidon subset of `{1, …, N}` has at most `N` elements, and its size `k`
-  -- satisfies `k (k - 1) ≤ 2 (N - 1)`.
+  -- satisfies `k * (k - 1) ≤ 2 * (N - 1)`.
   have hle (N : ℕ) : sidonNumber N ≤ N := by
     obtain ⟨A, hAN, -, hcard⟩ := exists_isSidon_card_eq_sidonNumber N
     simpa [hcard] using card_le_card hAN
