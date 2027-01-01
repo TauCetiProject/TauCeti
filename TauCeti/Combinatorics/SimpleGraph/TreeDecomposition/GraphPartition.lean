@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Floor.Defs
+public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Order.Partition.Basic
 public import TauCeti.Combinatorics.SimpleGraph.StrongProduct
 public import TauCeti.Combinatorics.SimpleGraph.TreeDecomposition.Treewidth
@@ -31,17 +32,22 @@ parts in common.
 
 * `SimpleGraph.IsGraphPartition G P H`: the partition `P` of a set `s` of vertices of `G` and the
   graph `H` on its parts form a graph-partition of the subgraph of `G` induced on `s`.
-* `SimpleGraph.HasRootedPartition G k q s R`: the subgraph of `G` induced on `s` has a
-  graph-partition with parts of at most `q` vertices and a graph of treewidth at most `k` on the
-  parts, in which the members of `R` are pairwise adjacent parts. For `R = ∅` this is a
-  `(k, q)`-partition in the sense of Joret, Lochet and Seweryn.
+* `SimpleGraph.IsRootedPartition G k q P H R`: moreover the parts have at most `q` vertices, `H` has
+  treewidth at most `k`, and the members of `R` are parts that are pairwise adjacent in `H`. For
+  `R = ∅` this is a `(k, q)`-partition in the sense of Joret, Lochet and Seweryn.
+* `SimpleGraph.HasRootedPartition G k q s R`: the subgraph of `G` induced on `s` has such a
+  partition.
 
 ## Main results
 
 * `SimpleGraph.HasRootedPartition.hasTreewidthLE_induce`: the resulting bound on the treewidth.
-* `SimpleGraph.hasRootedPartition_sUnion`: at most `k + 1` disjoint sets, pairwise adjacent.
-* `SimpleGraph.HasRootedPartition.union`: gluing two partitions along common roots.
-* `SimpleGraph.HasRootedPartition.insert`: adding a part that is joined only to the roots.
+* `SimpleGraph.isRootedPartition_top`: at most `k + 1` parts, pairwise adjacent.
+* `SimpleGraph.IsRootedPartition.exists_union`: gluing two partitions along common roots. The parts
+  and the graph on them are the unions of the given ones.
+* `SimpleGraph.IsRootedPartition.exists_insert`: adding a part that is joined only to the roots. The
+  other parts and the graph on them do not change.
+* `SimpleGraph.hasRootedPartition_sUnion`, `SimpleGraph.HasRootedPartition.union` and
+  `SimpleGraph.HasRootedPartition.insert`: the same for the existence of rooted partitions.
 * `SimpleGraph.hasRootedPartition_univ_empty_iff`: a graph has a `(k, q)`-partition exactly when it
   is isomorphic to a subgraph of `H ⊠ K_q` for some graph `H` of treewidth at most `k`.
 
@@ -69,20 +75,39 @@ theorem isGraphPartition_iff {P : _root_.Partition s} {H : SimpleGraph P} :
     G.IsGraphPartition P H ↔ ∀ ⦃X Y : P⦄, X ≠ Y →
       ∀ ⦃x⦄, x ∈ (X : Set V) → ∀ ⦃y⦄, y ∈ (Y : Set V) → G.Adj x y → H.Adj X Y := Iff.rfl
 
+/-- The partition `P` of `s` and the graph `H` on its parts form a graph-partition of the subgraph
+of `G` induced on `s`, with parts of at most `q` vertices and `H` of treewidth at most `k`, that is
+**rooted** at `R`: the members of `R` are parts, and they are pairwise adjacent in `H`. -/
+@[mk_iff]
+structure IsRootedPartition (G : SimpleGraph V) (k q : ℕ) (P : _root_.Partition s)
+    (H : SimpleGraph P) (R : Set (Set V)) : Prop where
+  /-- Distinct parts that are joined by an edge of `G` are adjacent in `H`. -/
+  isGraphPartition : G.IsGraphPartition P H
+  /-- Every part has at most `q` vertices. -/
+  encard_le : ∀ X ∈ P, X.encard ≤ q
+  /-- The graph on the parts has treewidth at most `k`. -/
+  hasTreewidthLE : H.HasTreewidthLE k
+  /-- The roots are parts. -/
+  subset : R ⊆ P
+  /-- The roots are pairwise adjacent. -/
+  isClique : H.IsClique (Subtype.val ⁻¹' R)
+
 /-- The subgraph of `G` induced on `s` has a graph-partition into parts of at most `q` vertices,
-with a graph of treewidth at most `k` on the parts, that is **rooted** at `R`: the members of `R`
-are parts, and they are pairwise adjacent.
+with a graph of treewidth at most `k` on the parts, that is rooted at `R`: see
+`SimpleGraph.IsRootedPartition`.
 
 A bound `p` on the sizes of the parts that is not a natural number can be replaced by `⌊p⌋₊`
 (`SimpleGraph.hasRootedPartition_floor_iff`). -/
 def HasRootedPartition (G : SimpleGraph V) (k q : ℕ) (s : Set V) (R : Set (Set V)) : Prop :=
-  ∃ (P : _root_.Partition s) (H : SimpleGraph P), G.IsGraphPartition P H ∧
-    (∀ X ∈ P, X.encard ≤ q) ∧ H.HasTreewidthLE k ∧ R ⊆ P ∧ H.IsClique (Subtype.val ⁻¹' R)
+  ∃ (P : _root_.Partition s) (H : SimpleGraph P), G.IsRootedPartition k q P H R
 
 theorem hasRootedPartition_iff : G.HasRootedPartition k q s R ↔
-    ∃ (P : _root_.Partition s) (H : SimpleGraph P), G.IsGraphPartition P H ∧
-      (∀ X ∈ P, X.encard ≤ q) ∧ H.HasTreewidthLE k ∧ R ⊆ P ∧ H.IsClique (Subtype.val ⁻¹' R) :=
+    ∃ (P : _root_.Partition s) (H : SimpleGraph P), G.IsRootedPartition k q P H R :=
   Iff.rfl
+
+theorem IsRootedPartition.hasRootedPartition {P : _root_.Partition s} {H : SimpleGraph P}
+    (h : G.IsRootedPartition k q P H R) : G.HasRootedPartition k q s R :=
+  ⟨P, H, h⟩
 
 /-- The parts of a rooted partition may be bounded by an element `p` of an ordered semiring, such as
 a real number, in place of a natural number. -/
@@ -96,6 +121,7 @@ theorem hasRootedPartition_floor_iff {α : Type*} [Semiring α] [LinearOrder α]
     rw [encard_le_coe_iff_finite_ncard_le]
     refine and_congr_right fun hfin ↦ Nat.le_floor_iff' ?_
     exact (ncard_pos hfin).2 (P.nonempty_of_mem hX) |>.ne'
+  simp_rw [hasRootedPartition_iff, isRootedPartition_iff]
   exact exists₂_congr fun P H ↦ and_congr_right fun _ ↦ and_congr_left fun _ ↦
     forall₂_congr fun X hX ↦ key hX
 
@@ -126,69 +152,62 @@ theorem pairwiseDisjoint (h : G.HasRootedPartition k q s R) : R.PairwiseDisjoint
 
 end HasRootedPartition
 
-/-! ### Graphs on sets of vertices
+/-! ### Constructions
 
-To combine graphs on the parts of different partitions, it is convenient to regard them as graphs on
-all sets of vertices. -/
+To combine graphs on the parts of different partitions, we regard them as graphs on all sets of
+vertices, by `SimpleGraph.spanningCoe`. -/
 
-/-- A rooted partition from a graph on all sets of vertices. -/
-private theorem HasRootedPartition.of_induce (P : _root_.Partition s) (K : SimpleGraph (Set V))
-    (hPK : ∀ X ∈ P, ∀ Y ∈ P, X ≠ Y → ∀ x ∈ X, ∀ y ∈ Y, G.Adj x y → K.Adj X Y)
-    (hP : ∀ X ∈ P, X.encard ≤ q) (hK : (K.induce (P : Set (Set V))).HasTreewidthLE k)
-    (hRP : R ⊆ P) (hRK : K.IsClique R) : G.HasRootedPartition k q s R :=
-  ⟨P, K.induce (P : Set (Set V)), fun X Y hXY x hx y hy h ↦
-    hPK X X.property Y Y.property (Subtype.coe_ne_coe.2 hXY) x hx y hy h, hP, hK, hRP,
-    isClique_induce_iff.2 (hRK.subset (image_preimage_subset _ _))⟩
-
-/-- The graph on the parts of a rooted partition as a graph on all sets of vertices. -/
-private theorem HasRootedPartition.exists_induce (h : G.HasRootedPartition k q s R) :
-    ∃ (P : _root_.Partition s) (K : SimpleGraph (Set V)),
-      (∀ X ∈ P, ∀ Y ∈ P, X ≠ Y → ∀ x ∈ X, ∀ y ∈ Y, G.Adj x y → K.Adj X Y) ∧
-      (∀ X ∈ P, X.encard ≤ q) ∧ (K.induce (P : Set (Set V))).HasTreewidthLE k ∧ R ⊆ P ∧
-      K.IsClique R ∧ K.support ⊆ P := by
-  obtain ⟨P, H, hPH, hP, hH, hRP, hRH⟩ := h
-  let K : SimpleGraph (Set V) := spanningCoe (s := (P : Set (Set V))) H
-  have hK : K.induce (P : Set (Set V)) = H := induce_spanningCoe
-  have hadj {X Y : P} : K.Adj X Y ↔ H.Adj X Y := by rw [← hK, induce_adj]
-  refine ⟨P, K, fun X hX Y hY hXY x hx y hy h ↦ ?_, hP, hK.symm ▸ hH, hRP,
-    fun X hX Y hY hXY ↦ ?_, ?_⟩
-  · exact hadj (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩).2 (hPH (by simpa using hXY) hx hy h)
-  · exact hadj (X := ⟨X, hRP hX⟩) (Y := ⟨Y, hRP hY⟩).2 (hRH hX hY (by simpa using hXY))
-  · rw [support_spanningCoe]
-    exact Subtype.coe_image_subset _ _
-
-/-! ### Constructions -/
+/-- At most `k + 1` parts of at most `q` vertices form a rooted partition with the complete graph on
+the parts, and all of them are roots. -/
+theorem isRootedPartition_top {P : _root_.Partition s} (hcard : (P : Set (Set V)).encard ≤ k + 1)
+    (hq : ∀ X ∈ P, X.encard ≤ q) : G.IsRootedPartition k q P ⊤ P := by
+  have hfin : (P : Set (Set V)).Finite := finite_of_encard_le_coe (k := k + 1) (mod_cast hcard)
+  have : Finite P := hfin.to_subtype
+  refine ⟨fun _ _ h _ _ _ _ _ ↦ h, hq, hasTreewidthLE_of_card_le _ ?_, subset_rfl, .top _⟩
+  rw [← hfin.cast_ncard_eq] at hcard
+  exact (Nat.card_coe_set_eq (P : Set (Set V))).trans_le (mod_cast hcard)
 
 /-- At most `k + 1` disjoint nonempty sets of at most `q` vertices are the parts of a rooted
 partition of their union, all of them roots: take the complete graph on the parts. -/
 theorem hasRootedPartition_sUnion (hR : R.PairwiseDisjoint id) (hne : ∀ X ∈ R, X.Nonempty)
     (hcard : R.encard ≤ k + 1) (hq : ∀ X ∈ R, X.encard ≤ q) :
-    G.HasRootedPartition k q (⋃₀ R) R := by
-  have hfin : R.Finite := finite_of_encard_le_coe (k := k + 1) (mod_cast hcard)
-  have := hfin.to_subtype
-  refine .of_induce ⟨R, hR.sSupIndep, fun h ↦ (hne _ h).ne_empty rfl, rfl⟩ ⊤
-    (fun _ _ _ _ h _ _ _ _ _ ↦ h) hq (hasTreewidthLE_of_card_le _ ?_) subset_rfl (.top _)
-  rw [← hfin.cast_ncard_eq] at hcard
-  exact (Nat.card_coe_set_eq R).trans_le (mod_cast hcard)
+    G.HasRootedPartition k q (⋃₀ R) R :=
+  (isRootedPartition_top (P := ⟨R, hR.sSupIndep, fun h ↦ (hne _ h).ne_empty rfl, rfl⟩)
+    hcard hq).hasRootedPartition
 
-namespace HasRootedPartition
+namespace IsRootedPartition
+
+variable {P : _root_.Partition s} {Q : _root_.Partition t} {H : SimpleGraph P} {L : SimpleGraph Q}
+
+private theorem adj_spanningCoe (h : G.IsRootedPartition k q P H R) {X Y : Set V} (hX : X ∈ P)
+    (hY : Y ∈ P) (hXY : X ≠ Y) {x y : V} (hx : x ∈ X) (hy : y ∈ Y) (hxy : G.Adj x y) :
+    (spanningCoe (s := P) H).Adj X Y :=
+  (Embedding.spanningCoe (s := P) H).map_adj_iff (v := ⟨X, hX⟩) (w := ⟨Y, hY⟩) |>.2 <|
+    h.isGraphPartition (by simpa using hXY) hx hy hxy
+
+private theorem isClique_spanningCoe (h : G.IsRootedPartition k q P H R) :
+    (spanningCoe (s := P) H).IsClique R := fun X hX Y hY hXY ↦
+  (Embedding.spanningCoe (s := P) H).map_adj_iff (v := ⟨X, h.subset hX⟩)
+    (w := ⟨Y, h.subset hY⟩) |>.2 <| h.isClique hX hY (by simpa using hXY)
 
 /-- **Gluing rooted partitions.** Let `s` and `t` be sets of vertices whose common vertices all lie
-in members of `R`, such that no edge joins `s \ t` to `t \ s`. If the subgraphs induced on `s` and
-on `t` have partitions rooted at `R`, so has the subgraph induced on `s ∪ t`. If the partition of
-`t` is rooted at a larger set `R'`, then so is the partition of `s ∪ t`. -/
-theorem union (hs : G.HasRootedPartition k q s R) (ht : G.HasRootedPartition k q t R')
+in members of `R`, such that no edge joins `s \ t` to `t \ s`. Let `P` and `H` form a partition of
+the subgraph induced on `s` that is rooted at `R`, and let `Q` and `L` form one of the subgraph
+induced on `t` that is rooted at a set `R'` containing `R`. Then the parts of `P` and `Q`, with the
+union of the graphs `H` and `L`, form a partition of the subgraph induced on `s ∪ t` that is rooted
+at `R'`. -/
+theorem exists_union (hs : G.IsRootedPartition k q P H R) (ht : G.IsRootedPartition k q Q L R')
     (hR : R ⊆ R') (hst : s ∩ t ⊆ ⋃₀ R)
     (hG : ∀ ⦃u⦄, u ∈ s → ∀ ⦃v⦄, v ∈ t → G.Adj u v → u ∈ t ∨ v ∈ s) :
-    G.HasRootedPartition k q (s ∪ t) R' := by
-  obtain ⟨P, K, hPK, hP, hK, hRP, hRK, hKP⟩ := hs.exists_induce
-  obtain ⟨Q, L, hQL, hQ, hL, hRQ, hRL, hLQ⟩ := ht.exists_induce
+    ∃ PQ : _root_.Partition (s ∪ t), (PQ : Set (Set V)) = (P : Set (Set V)) ∪ Q ∧
+      G.IsRootedPartition k q PQ
+        (induce (PQ : Set (Set V)) (spanningCoe (s := P) H ⊔ spanningCoe (s := Q) L)) R' := by
   -- A part of one partition that meets a part of the other is a root, so the two are equal.
   have meet {X Y : Set V} (hX : X ∈ P) (hY : Y ∈ Q) {x : V} (hxX : x ∈ X) (hxY : x ∈ Y) :
       X ∈ R ∧ X = Y := by
     obtain ⟨Z, hZ, hxZ⟩ := hst ⟨P.subset_of_mem hX hxX, Q.subset_of_mem hY hxY⟩
-    obtain rfl := P.eq_of_mem_of_mem hX (hRP hZ) hxX hxZ
-    exact ⟨hZ, Q.eq_of_mem_of_mem (hRQ (hR hZ)) hY hxZ hxY⟩
+    obtain rfl := P.eq_of_mem_of_mem hX (hs.subset hZ) hxX hxZ
+    exact ⟨hZ, Q.eq_of_mem_of_mem (ht.subset (hR hZ)) hY hxZ hxY⟩
   have hinter : (P ∩ Q : Set (Set V)) ⊆ R := fun X hX ↦
     have ⟨_, hx⟩ := P.nonempty_of_mem hX.1
     (meet hX.1 hX.2 hx hx).1
@@ -201,45 +220,115 @@ theorem union (hs : G.HasRootedPartition k q s R) (ht : G.HasRootedPartition k q
       sSup_eq' := by rw [sSup_union, P.sSup_eq, Q.sSup_eq] }
   -- An edge of `G` between a part of `P` and a part of `Q` has both ends in `s` or both in `t`.
   have cross {X Y : Set V} (hX : X ∈ P) (hY : Y ∈ Q) (hXY : X ≠ Y) {x y : V} (hx : x ∈ X)
-      (hy : y ∈ Y) (h : G.Adj x y) : (K ⊔ L).Adj X Y := by
+      (hy : y ∈ Y) (h : G.Adj x y) :
+      (spanningCoe (s := P) H ⊔ spanningCoe (s := Q) L).Adj X Y := by
     obtain hxt | hys := hG (P.subset_of_mem hX hx) (Q.subset_of_mem hY hy) h
     · obtain ⟨Z, hZ, hxZ⟩ := Q.mem_iff_exists.1 hxt
       obtain rfl := (meet hX hZ hx hxZ).2
-      exact .inr (hQL X hZ Y hY hXY x hx y hy h)
+      exact .inr (ht.adj_spanningCoe hZ hY hXY hx hy h)
     · obtain ⟨Z, hZ, hyZ⟩ := P.mem_iff_exists.1 hys
       obtain rfl := (meet hZ hY hyZ hy).2
-      exact .inl (hPK X hX Z hZ hXY x hx y hy h)
-  refine .of_induce PQ (K ⊔ L) ?_ (fun X hX ↦ hX.elim (hP X) (hQ X))
-    (hK.induce_sup hL hKP hLQ (hRK.subset hinter) (hRL.subset (hinter.trans hR)))
-    (hRQ.trans subset_union_right) (hRL.mono le_sup_right)
-  rintro X (hX | hX) Y (hY | hY) hXY x hx y hy h
-  exacts [.inl (hPK X hX Y hY hXY x hx y hy h), cross hX hY hXY hx hy h,
-    (cross hY hX hXY.symm hy hx h.symm).symm, .inr (hQL X hX Y hY hXY x hx y hy h)]
+      exact .inl (hs.adj_spanningCoe hX hZ hXY hx hy h)
+  refine ⟨PQ, rfl, ?_, fun X hX ↦ hX.elim (hs.encard_le X) (ht.encard_le X), ?_,
+    ht.subset.trans subset_union_right, ?_⟩
+  · rintro ⟨X, hX | hX⟩ ⟨Y, hY | hY⟩ hXY x hx y hy h
+    all_goals replace hXY : X ≠ Y := Subtype.coe_ne_coe.2 hXY
+    exacts [.inl (hs.adj_spanningCoe hX hY hXY hx hy h), cross hX hY hXY hx hy h,
+      (cross hY hX hXY.symm hy hx h.symm).symm, .inr (ht.adj_spanningCoe hX hY hXY hx hy h)]
+  · refine HasTreewidthLE.induce_sup (s := P) (t := Q) ?_ ?_ ?_ ?_
+      (hs.isClique_spanningCoe.subset hinter)
+      (ht.isClique_spanningCoe.subset (hinter.trans hR))
+    · rw [induce_spanningCoe]
+      exact hs.hasTreewidthLE
+    · rw [induce_spanningCoe]
+      exact ht.hasTreewidthLE
+    · rw [support_spanningCoe]
+      exact Subtype.coe_image_subset _ _
+    · rw [support_spanningCoe]
+      exact Subtype.coe_image_subset _ _
+  · exact isClique_induce_iff.2
+      ((ht.isClique_spanningCoe.mono le_sup_right).subset (image_preimage_subset _ _))
+
+/-- **Adding a part to a rooted partition.** Let `X` be a nonempty set of at most `q` vertices
+outside `s`, such that every edge between `X` and `s` ends in a member of `R`. Let `P` and `H` form
+a partition of the subgraph induced on `s` that is rooted at `R`, where `R` has at most `k` members.
+Then the parts of `P` together with `X`, with the edges of `H` and those joining `X` to the members
+of `R`, form a partition of the subgraph induced on `X ∪ s` that is rooted at `R` and `X`. -/
+theorem exists_insert (h : G.IsRootedPartition k q P H R) (hR : R.encard ≤ k) (hX : X.Nonempty)
+    (hXq : X.encard ≤ q) (hXs : Disjoint X s)
+    (hG : ∀ ⦃x⦄, x ∈ X → ∀ ⦃v⦄, v ∈ s → G.Adj x v → v ∈ ⋃₀ R) :
+    ∃ PX : _root_.Partition (X ∪ s), (PX : Set (Set V)) = insert X (P : Set (Set V)) ∧
+      G.IsRootedPartition k q PX
+        (induce (PX : Set (Set V))
+          (spanningCoe (s := P) H ⊔ (⊤ : SimpleGraph (Set V)).between {X} R))
+        (insert X R) := by
+  have hRs : ⋃₀ R ⊆ s := sUnion_subset fun Y hY ↦ P.subset_of_mem (h.subset hY)
+  -- Glue with the complete graph on `X` and the roots.
+  let Q : _root_.Partition (X ∪ ⋃₀ R) :=
+    { parts := insert X R
+      sSupIndep' := PairwiseDisjoint.sSupIndep <| (P.pairwiseDisjoint.subset h.subset).insert
+        fun Y hY _ ↦ hXs.mono_right (P.subset_of_mem (h.subset hY))
+      bot_notMem' := fun h0 ↦ h0.elim (fun h0 ↦ hX.ne_empty h0.symm)
+        fun h0 ↦ P.bot_notMem (h.subset h0)
+      sSup_eq' := sUnion_insert X R }
+  have hQ : G.IsRootedPartition k q Q ⊤ (insert X R) :=
+    isRootedPartition_top ((encard_insert_le R X).trans (by gcongr))
+      (forall_mem_insert.2 ⟨hXq, fun Y hY ↦ h.encard_le Y (h.subset hY)⟩)
+  have hgraph : spanningCoe (s := P) H ⊔ spanningCoe (s := Q) ⊤ =
+      spanningCoe (s := P) H ⊔ (⊤ : SimpleGraph (Set V)).between {X} R := by
+    refine le_antisymm (sup_le le_sup_left ?_) (sup_le_sup_left ?_ _)
+    · rintro _ _ ⟨-, ⟨Y, hY⟩, ⟨Z, hZ⟩, hYZ, rfl, rfl⟩
+      obtain rfl | hYR := hY <;> obtain rfl | hZR := hZ
+      exacts [(hYZ rfl).elim, .inr ⟨Subtype.coe_ne_coe.2 hYZ, .inl ⟨rfl, hZR⟩⟩,
+        .inr ⟨Subtype.coe_ne_coe.2 hYZ, .inr ⟨hYR, rfl⟩⟩,
+        .inl (h.isClique_spanningCoe hYR hZR (Subtype.coe_ne_coe.2 hYZ))]
+    · rintro Y Z ⟨hYZ, hYZR⟩
+      refine hQ.isClique_spanningCoe ?_ ?_ hYZ <;> grind
+  have hunion : s ∪ (X ∪ ⋃₀ R) = X ∪ s := by
+    rw [union_left_comm, union_eq_left.2 hRs]
+  rw [← hunion, ← hgraph]
+  have hinter : s ∩ (X ∪ ⋃₀ R) ⊆ ⋃₀ R := by
+    rintro v ⟨hvs, hvX | hvR⟩
+    exacts [(hXs.notMem_of_mem_left hvX hvs).elim, hvR]
+  obtain ⟨PX, hPX, hPXG⟩ := h.exists_union hQ (subset_insert X R) hinter <| by
+    rintro u hu v (hv | hv) huv
+    exacts [.inl (.inr (hG hv hu huv.symm)), .inr (hRs hv)]
+  refine ⟨PX, hPX.trans ?_, hPXG⟩
+  change (P : Set (Set V)) ∪ insert X R = _
+  rw [union_insert, union_eq_left.2 h.subset]
+
+end IsRootedPartition
+
+namespace HasRootedPartition
+
+/-- **Gluing rooted partitions.** Let `s` and `t` be sets of vertices whose common vertices all lie
+in members of `R`, such that no edge joins `s \ t` to `t \ s`. If the subgraphs induced on `s` and
+on `t` have partitions rooted at `R`, so has the subgraph induced on `s ∪ t`. If the partition of
+`t` is rooted at a larger set `R'`, then so is the partition of `s ∪ t`.
+
+`SimpleGraph.IsRootedPartition.exists_union` describes the partition of `s ∪ t`. -/
+theorem union (hs : G.HasRootedPartition k q s R) (ht : G.HasRootedPartition k q t R')
+    (hR : R ⊆ R') (hst : s ∩ t ⊆ ⋃₀ R)
+    (hG : ∀ ⦃u⦄, u ∈ s → ∀ ⦃v⦄, v ∈ t → G.Adj u v → u ∈ t ∨ v ∈ s) :
+    G.HasRootedPartition k q (s ∪ t) R' := by
+  obtain ⟨P, H, hP⟩ := hs
+  obtain ⟨Q, L, hQ⟩ := ht
+  obtain ⟨PQ, -, hPQ⟩ := hP.exists_union hQ hR hst hG
+  exact hPQ.hasRootedPartition
 
 /-- **Adding a part to a rooted partition.** Let `X` be a nonempty set of at most `q` vertices
 outside `s`, such that every edge between `X` and `s` ends in a member of `R`. If `R` has at most
 `k` members and the subgraph induced on `s` has a partition rooted at `R`, then the subgraph induced
-on `X ∪ s` has a partition rooted at `R` and `X`. -/
+on `X ∪ s` has a partition rooted at `R` and `X`.
+
+`SimpleGraph.IsRootedPartition.exists_insert` describes the partition of `X ∪ s`. -/
 protected theorem insert (h : G.HasRootedPartition k q s R) (hR : R.encard ≤ k) (hX : X.Nonempty)
     (hXq : X.encard ≤ q) (hXs : Disjoint X s)
     (hG : ∀ ⦃x⦄, x ∈ X → ∀ ⦃v⦄, v ∈ s → G.Adj x v → v ∈ ⋃₀ R) :
     G.HasRootedPartition k q (X ∪ s) (insert X R) := by
-  have hRs : ⋃₀ R ⊆ s := sUnion_subset fun Y hY ↦ h.subset_of_mem hY
-  have hXR : G.HasRootedPartition k q (⋃₀ insert X R) (insert X R) := by
-    refine hasRootedPartition_sUnion ?_ ?_ ?_ ?_
-    · exact h.pairwiseDisjoint.insert fun Y hY _ ↦ hXs.mono_right (h.subset_of_mem hY)
-    · exact forall_mem_insert.2 ⟨hX, fun Y hY ↦ h.nonempty_of_mem hY⟩
-    · exact (encard_insert_le R X).trans (by gcongr)
-    · exact forall_mem_insert.2 ⟨hXq, fun Y hY ↦ h.encard_le_of_mem hY⟩
-  rw [sUnion_insert] at hXR
-  have hunion : s ∪ (X ∪ ⋃₀ R) = X ∪ s := by
-    rw [union_left_comm, union_eq_left.2 hRs]
-  rw [← hunion]
-  refine h.union hXR (subset_insert X R) ?_ ?_
-  · rintro v ⟨hvs, hvX | hvR⟩
-    exacts [(hXs.notMem_of_mem_left hvX hvs).elim, hvR]
-  · rintro u hu v (hv | hv) huv
-    exacts [.inl (.inr (hG hv hu huv.symm)), .inr (hRs hv)]
+  obtain ⟨P, H, hP⟩ := h
+  obtain ⟨PX, -, hPX⟩ := hP.exists_insert hR hX hXq hXs hG
+  exact hPX.hasRootedPartition
 
 end HasRootedPartition
 
@@ -285,7 +374,7 @@ the strong product `H ⊠ K_q` for some graph `H` of treewidth at most `k`. -/
 theorem hasRootedPartition_empty_iff : G.HasRootedPartition k q s ∅ ↔
     ∃ (n : ℕ) (H : SimpleGraph (Fin n)), H.HasTreewidthLE k ∧
       G.induce s ⊑ H ⊠ (⊤ : SimpleGraph (Fin q)) := by
-  refine ⟨fun ⟨P, H, hPH, hP, hH, _⟩ ↦ ?_, fun ⟨_, _, hH, h⟩ ↦ hH.hasRootedPartition h⟩
+  refine ⟨fun ⟨P, H, hPH, hP, hH, _, _⟩ ↦ ?_, fun ⟨_, _, hH, h⟩ ↦ hH.hasRootedPartition h⟩
   have := hH.finite
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin P
   have hmem (v : s) : ∃ X : P, (v : V) ∈ (X : Set V) := by
