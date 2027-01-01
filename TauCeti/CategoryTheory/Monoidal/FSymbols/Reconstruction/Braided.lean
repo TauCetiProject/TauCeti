@@ -169,9 +169,10 @@ def braidedOfEq :
       rwa [← monoidalOfEq_μ S φ hS h X Y, ← monoidalOfEq_μ S φ hS h Y X,
         ← RSymbols.braidedCategory_braiding] at key }
 
+-- This is not a simp lemma, because simp would also try it on the monoidal structure of
+-- `extractedBraided`, and unifying that with `braidedOfEq` is expensive.
 /-- The monoidal structure of `TauCeti.FSymbols.Reconstruction.braidedOfEq` is
 `TauCeti.FSymbols.Reconstruction.monoidalOfEq`. -/
-@[simp]
 theorem braidedOfEq_toMonoidal :
     letI := Q.braidedCategory
     (braidedOfEq S φ hS h Q hQ).toMonoidal = monoidalOfEq S φ hS h :=
