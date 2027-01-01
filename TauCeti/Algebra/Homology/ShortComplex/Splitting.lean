@@ -152,7 +152,6 @@ def isLimitBinaryFan (s : S.Splitting) : IsLimit (BinaryFan.mk s.r S.g) :=
   s.isBilimitBinaryBicone.isLimit
 
 /-- A retract of a split short complex is split. -/
-@[expose, simps]
 def ofRetract (s : S.Splitting) {S' : ShortComplex C} (h : Retract S' S) : S'.Splitting where
   r := h.i.τ₂ ≫ s.r ≫ h.r.τ₁
   s := h.i.τ₃ ≫ s.s ≫ h.r.τ₂
@@ -166,11 +165,20 @@ def ofRetract (s : S.Splitting) {S' : ShortComplex C} (h : Retract S' S) : S'.Sp
     simp [h.r.comm₁₂, ← h.i.comm₂₃_assoc, ← Preadditive.comp_add, hs, ← ShortComplex.comp_τ₂,
       h.retract]
 
+/-- The retraction of the splitting of a retract. -/
+@[simp]
+theorem ofRetract_r (s : S.Splitting) {S' : ShortComplex C} (h : Retract S' S) :
+    (s.ofRetract h).r = h.i.τ₂ ≫ s.r ≫ h.r.τ₁ := (rfl)
+
+/-- The section of the splitting of a retract. -/
+@[simp]
+theorem ofRetract_s (s : S.Splitting) {S' : ShortComplex C} (h : Retract S' S) :
+    (s.ofRetract h).s = h.i.τ₃ ≫ s.s ≫ h.r.τ₂ := (rfl)
+
 /-! ### Finite biproducts -/
 
 /-- **Splitting off one summand.** In a biproduct `b.pt` of `X 0, …, X n`, the inclusion of `X p`
 and the projection onto a biproduct `b'.pt` of the other summands form a split short complex. -/
-@[expose, simps]
 def ofSuccAbove {n : ℕ} {X : Fin (n + 1) → C} {b : Bicone X} (hb : b.IsBilimit) (p : Fin (n + 1))
     {b' : Bicone fun i ↦ X (p.succAbove i)} (hb' : b'.IsBilimit) :
     (ShortComplex.mk (b.ι p) (∑ i, b.π (p.succAbove i) ≫ b'.ι i) (by
@@ -185,9 +193,22 @@ def ofSuccAbove {n : ℕ} {X : Fin (n + 1) → C} {b : Bicone X} (hb : b.IsBilim
     simp [Preadditive.comp_sum, Preadditive.sum_comp, b'.ι_π_assoc, dite_comp, comp_dite,
       ← IsBilimit.total hb, Fin.sum_univ_succAbove _ p]
 
+/-- The retraction of the splitting of a biproduct into one summand and the others is the projection
+onto that summand. -/
+@[simp]
+theorem ofSuccAbove_r {n : ℕ} {X : Fin (n + 1) → C} {b : Bicone X} (hb : b.IsBilimit)
+    (p : Fin (n + 1)) {b' : Bicone fun i ↦ X (p.succAbove i)} (hb' : b'.IsBilimit) :
+    (ofSuccAbove hb p hb').r = b.π p := (rfl)
+
+/-- The section of the splitting of a biproduct into one summand and the others is the inclusion of
+the others. -/
+@[simp]
+theorem ofSuccAbove_s {n : ℕ} {X : Fin (n + 1) → C} {b : Bicone X} (hb : b.IsBilimit)
+    (p : Fin (n + 1)) {b' : Bicone fun i ↦ X (p.succAbove i)} (hb' : b'.IsBilimit) :
+    (ofSuccAbove hb p hb').s = ∑ i, b'.π i ≫ b.ι (p.succAbove i) := (rfl)
+
 /-- A finite biproduct of split short complexes, formed on arbitrary biproducts of the three
 families of terms, is split. -/
-@[expose, simps]
 def ofBicone {J : Type*} [Fintype J] {S : J → ShortComplex C} (s : ∀ j, (S j).Splitting)
     {b₁ : Bicone fun j ↦ (S j).X₁} {b₂ : Bicone fun j ↦ (S j).X₂} {b₃ : Bicone fun j ↦ (S j).X₃}
     (h₁ : b₁.IsBilimit) (h₂ : b₂.IsBilimit) (h₃ : b₃.IsBilimit) :
@@ -211,6 +232,20 @@ def ofBicone {J : Type*} [Fintype J] {S : J → ShortComplex C} (s : ∀ j, (S j
       rw [← Category.assoc, ← Category.assoc, ← Preadditive.add_comp, (s j).id, Category.id_comp]
     simp [Preadditive.comp_sum, Preadditive.sum_comp, b₁.ι_π_assoc, b₃.ι_π_assoc, dite_comp,
       comp_dite, ← IsBilimit.total h₂, ← Finset.sum_add_distrib, ← Preadditive.comp_add, h]
+
+/-- The retraction of a finite biproduct of splittings is the sum of the retractions. -/
+@[simp]
+theorem ofBicone_r {J : Type*} [Fintype J] {S : J → ShortComplex C} (s : ∀ j, (S j).Splitting)
+    {b₁ : Bicone fun j ↦ (S j).X₁} {b₂ : Bicone fun j ↦ (S j).X₂} {b₃ : Bicone fun j ↦ (S j).X₃}
+    (h₁ : b₁.IsBilimit) (h₂ : b₂.IsBilimit) (h₃ : b₃.IsBilimit) :
+    (ofBicone s h₁ h₂ h₃).r = ∑ j, b₂.π j ≫ (s j).r ≫ b₁.ι j := (rfl)
+
+/-- The section of a finite biproduct of splittings is the sum of the sections. -/
+@[simp]
+theorem ofBicone_s {J : Type*} [Fintype J] {S : J → ShortComplex C} (s : ∀ j, (S j).Splitting)
+    {b₁ : Bicone fun j ↦ (S j).X₁} {b₂ : Bicone fun j ↦ (S j).X₂} {b₃ : Bicone fun j ↦ (S j).X₃}
+    (h₁ : b₁.IsBilimit) (h₂ : b₂.IsBilimit) (h₃ : b₃.IsBilimit) :
+    (ofBicone s h₁ h₂ h₃).s = ∑ j, b₃.π j ≫ (s j).s ≫ b₂.ι j := (rfl)
 
 /-! ### Gaussian elimination -/
 

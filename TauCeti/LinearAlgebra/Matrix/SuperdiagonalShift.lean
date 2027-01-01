@@ -23,6 +23,9 @@ the left by `superdiagonalShift n` moves its rows up by one place.
   shifts entries to the right.
 * `TauCeti.superdiagonalShift_mul_apply`: left multiplication by `superdiagonalShift` shifts rows
   up.
+* `TauCeti.superdiagonalShift_submatrix_succ`,
+  `TauCeti.superdiagonalShift_submatrix_succAbove_castSucc`: removing the first row and column, or
+  the second-to-last row and the last column, gives the shift of the next smaller size.
 * `TauCeti.superdiagonalShift_pow_apply`, `TauCeti.isNilpotent_superdiagonalShift`,
   `TauCeti.superdiagonalShift_pow_ne_zero`: the `m`-th power has ones on the `m`-th
   superdiagonal; the `n`-th power vanishes and, over a nontrivial semiring, the lower ones do not.
@@ -75,6 +78,42 @@ theorem superdiagonalShift_last_apply (d : ℕ) (j : Fin (d + 1)) :
   have := j.isLt
   simp only [Fin.val_last] at h
   omega
+
+/-- The first column of the superdiagonal shift vanishes. -/
+@[simp]
+theorem superdiagonalShift_apply_zero (d : ℕ) (i : Fin (d + 1)) :
+    superdiagonalShift (d + 1) i 0 = (0 : A) := by
+  simp [superdiagonalShift_apply]
+
+/-- Removing the first row and column of the superdiagonal shift of size `d + 1` gives that of
+size `d`. -/
+@[simp]
+theorem superdiagonalShift_submatrix_succ (d : ℕ) :
+    (superdiagonalShift (d + 1)).submatrix Fin.succ Fin.succ =
+      (superdiagonalShift d : Matrix _ _ A) := by
+  ext i j
+  simp [superdiagonalShift_apply]
+
+/-- The last column of the superdiagonal shift is zero outside the second-to-last row. -/
+theorem superdiagonalShift_succAbove_last (d : ℕ) (i : Fin (d + 1)) :
+    superdiagonalShift (d + 2) ((Fin.last d).castSucc.succAbove i) (Fin.last _) = (0 : A) := by
+  induction i using Fin.lastCases with
+  | last => simp [Fin.succAbove_of_le_castSucc]
+  | cast i =>
+    rw [superdiagonalShift_apply, Fin.succAbove_of_castSucc_lt _ _ (by simp)]
+    simp [i.isLt.ne']
+
+/-- Removing the second-to-last row and the last column of the superdiagonal shift of size `d + 2`
+gives that of size `d + 1`. -/
+@[simp]
+theorem superdiagonalShift_submatrix_succAbove_castSucc (d : ℕ) :
+    (superdiagonalShift (d + 2)).submatrix (Fin.last d).castSucc.succAbove Fin.castSucc =
+      (superdiagonalShift (d + 1) : Matrix _ _ A) := by
+  ext i j
+  induction i using Fin.lastCases with
+  | last => simp [superdiagonalShift_apply, Fin.succAbove_of_le_castSucc, j.isLt.ne,
+      (j.isLt.trans (Nat.lt_succ_self _)).ne]
+  | cast i => simp [superdiagonalShift_apply, Fin.succAbove_of_castSucc_lt]
 
 end Shift
 

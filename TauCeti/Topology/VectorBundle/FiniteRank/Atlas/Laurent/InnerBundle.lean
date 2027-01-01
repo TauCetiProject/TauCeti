@@ -297,12 +297,13 @@ theorem nonempty_companionPencilInner_succ_iso (hc : c.IsBilimit) (hb : b.IsBili
   have : IsIso (linearPencilHom (0 : E ⟶ E) (𝟙 E)) := by
     simpa [linearPencilHom_def] using (inferInstance : IsIso (𝟙 (E.pullback _)))
   obtain ⟨e⟩ := nonempty_companionPencilInner_iso_biprod_of_succAbove hc hb (P := p) (p := p) 0 0
-    (a₁ := 0) (b₁ := 𝟙 E) (by simp [superdiagonalShift_apply])
+    (a₁ := 0) (b₁ := 𝟙 E) (by simp)
     (by rw [← Fin.castSucc_zero, companionPencil_castSucc_apply]; simp)
-    (fun i ↦ by simp [superdiagonalShift_apply])
-    (companionPencil_succ_zero (coeff_eq_zero_of_natDegree_lt (by omega)) 0)
-    (by ext i j : 2; simp [superdiagonalShift_apply])
-    (companionPencil_submatrix_succ p 0)
+    (fun i ↦ superdiagonalShift_apply_zero _ _)
+    (fun i ↦ by
+      rw [Fin.succAbove_zero, companionPencil_succ_zero (coeff_eq_zero_of_natDegree_lt (by omega))])
+    (by rw [Fin.succAbove_zero, superdiagonalShift_submatrix_succ])
+    (by rw [Fin.succAbove_zero, companionPencil_submatrix_succ])
   exact ⟨e ≪≫ (isoZeroBiprod (isZero_linearPencilInner_zero_left _)).symm⟩
 
 /-- **Multiplication by the variable.** The inner bundle `V_{d + 1}(X p)` is the sum of `E` and
@@ -318,21 +319,8 @@ theorem nonempty_companionPencilInner_X_mul_iso (hc : c.IsBilimit) (hb : b.IsBil
     (P := Polynomial.X * p) (p := p) (Fin.last d).castSucc (Fin.last _)
     (a₁ := -𝟙 E) (b₁ := 0) (by simp [superdiagonalShift_apply])
     (by simp)
-    (fun i ↦ by
-      induction i using Fin.lastCases with
-      | last => simp [superdiagonalShift_apply]
-      | cast i =>
-        rw [superdiagonalShift_apply, Fin.succAbove_of_castSucc_lt _ _ (by simp)]
-        simp [i.isLt.ne'])
-    (companionPencil_X_mul_succAbove_last p 0)
-    (by
-      ext i j : 2
-      rw [Fin.succAbove_last, Matrix.submatrix_apply, superdiagonalShift_apply,
-        superdiagonalShift_apply]
-      induction i using Fin.lastCases with
-      | last =>
-        simp [Fin.succAbove_of_le_castSucc, j.isLt.ne, (j.isLt.trans (Nat.lt_succ_self _)).ne]
-      | cast i => simp)
+    (superdiagonalShift_succAbove_last d) (companionPencil_X_mul_succAbove_last p 0)
+    (by rw [Fin.succAbove_last, superdiagonalShift_submatrix_succAbove_castSucc])
     (by rw [Fin.succAbove_last, companionPencil_X_mul_submatrix])
   exact ⟨e ≪≫ biprod.mapIso (linearPencilInnerZeroRightIso _) (.refl _)⟩
 
