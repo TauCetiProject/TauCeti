@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import TauCeti.Topology.Algebra.Group.Shear
+import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
 
 /-!
 # The structure of the multiplicative group of a local field
@@ -91,11 +92,9 @@ theorem ker_normalizedValuation : (normalizedValuation K).ker = unitFiltration K
 
 /-- The normalized valuation is continuous for the discrete topology on `ℤ`: it is constant on the
 cosets of the open subgroup `U(K,0)`. -/
-theorem continuous_normalizedValuation : Continuous (normalizedValuation K) :=
-  continuous_of_continuousAt_one _ <| continuousAt_const.congr <|
-    mem_of_superset (unitFiltration_mem_nhds_one 0) fun x hx ↦
-      (((ker_normalizedValuation K).ge hx : x ∈ (normalizedValuation K).ker).trans
-        (normalizedValuation K).map_one.symm).symm
+theorem continuous_normalizedValuation : Continuous (normalizedValuation K) := by
+  rw [normalizedValuation_eq_normalizedValuation_valuation]
+  exact (valuation K).continuous_normalizedValuation
 
 /-- The normalized absolute value `x ↦ |x|` is locally constant on `Kˣ`: it is a function of the
 continuous normalized valuation, which takes values in the discrete group `ℤ`. -/

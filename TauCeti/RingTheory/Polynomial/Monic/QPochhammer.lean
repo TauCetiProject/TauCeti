@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 public import TauCeti.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.QCalculus.Series
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.PowerSeries
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.QCalculus.EulerProduct
+import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
@@ -32,8 +35,9 @@ with `β*(n)` the number of monic irreducible polynomials of degree `n` other th
 `(1 - X)⁻¹ = ∏_{n ≥ 1} ∏_{r ≥ 1} (1 - q ^ (-r n) Xⁿ) ^ (-β*(n))`.
 
 The products over `f` and over `n` in the results below converge coefficientwise, for every topology
-on the coefficients. The products over `r` are only motivation: they are not used here, and their
-convergence depends on the topology of the coefficients.
+on the coefficients. The products over `r` converge coefficientwise over a normed field of
+characteristic zero in which `‖q⁻¹‖ < 1`, such as `ℝ`, by Euler's product; the double product is
+derived from the formal statement.
 
 ## Main results
 
@@ -41,7 +45,10 @@ convergence depends on the topology of the coefficients.
   monic irreducible polynomials.
 * `TauCeti.hasProd_expand_rescale_qPochhammerInvSeries_monicIrreducible_ne_X`: the product over
   those other than `X`.
+* `TauCeti.Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries`: the coefficients of
+  `U_u(u a X)` at `u = q ^ (-deg f)`, the factors of the cycle index at size weights.
 * `TauCeti.hasProd_inv_one_sub_X`: the product formula for `(1 - X)⁻¹`.
+* `TauCeti.hasProd_tprod_inv_one_sub_X`: the same as a double product over a normed field.
 
 ## References
 
@@ -126,6 +133,35 @@ theorem hasProd_expand_rescale_qPochhammerInvSeries_monicIrreducible_ne_X
 
 end CommRing
 
+section Algebra
+
+variable {R A : Type*} [Semiring R] [CommRing A] [Algebra ℚ A]
+
+/-- The coefficients of the factor at `f` of the cycle index at size weights: for a monic
+irreducible polynomial `f` over a semiring with `q` elements, put `u = q ^ (-deg f)` and
+`U_u(y) = ∑_k yᵏ / (u; u)_k`. Then the coefficient of `xᵏ` in `U_u(u a x)` is
+`a ^ k * (uᵏ / (u; u)ₖ)`, for every weight `a`. This is
+`TauCeti.coeff_rescale_map_mul_qPochhammerInvSeries` at `u = q ^ (-deg f)`. -/
+theorem Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible R)
+    (a : A) (k : ℕ) :
+    coeff k (rescale (algebraMap ℚ A ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) * a)
+        (qPochhammerInvSeries (algebraMap ℚ A ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree)))) =
+      a ^ k * algebraMap ℚ A (((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) ^ k /
+        qPochhammer ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree)
+          k) := by
+  -- A monic irreducible polynomial is not `1`, so `R` is nontrivial and `f` has positive degree.
+  have : Nontrivial R := by
+    by_contra h
+    rw [not_nontrivial_iff_subsingleton] at h
+    exact f.property.2.not_isUnit (isUnit_of_subsingleton _)
+  have hd : f.val.natDegree ≠ 0 :=
+    fun h ↦ f.property.2.not_isUnit (f.property.1.natDegree_eq_zero.mp h ▸ isUnit_one)
+  have hu (n : ℕ) : IsUnit (1 - ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) ^ (n + 1)) := by
+    simpa only [← pow_mul] using isUnit_one_sub_inv_natCard_pow R (mul_ne_zero hd n.succ_ne_zero)
+  rw [coeff_rescale_map_mul_qPochhammerInvSeries _ hu, Ring.inverse_eq_inv', div_eq_mul_inv]
+
+end Algebra
+
 /-- **The product formula for `(1 - X)⁻¹`.** Over a finite field with `q` elements, let `β*(n)` be
 the number of monic irreducible polynomials of degree `n` other than `X`. Over a field of
 characteristic zero, `(1 - X)⁻¹ = ∏_{n ≥ 1} U_{q⁻ⁿ}(q⁻ⁿ Xⁿ) ^ β*(n)`, where
@@ -137,11 +173,8 @@ theorem hasProd_inv_one_sub_X (K : Type*) [Field K] [CharZero K] [TopologicalSpa
         (Polynomial.monicIrreduciblesOfDegree F (n + 1) \ {Polynomial.X}).ncard)
       (1 - X : K⟦X⟧)⁻¹ := by
   have hq : (Nat.card F : K) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  set u : K := (Nat.card F : K)⁻¹ with hu_def
-  have hu (n : ℕ) : IsUnit (1 - u ^ (n + 1)) := by
-    rw [isUnit_iff_ne_zero, sub_ne_zero, hu_def, inv_pow, ne_comm, inv_ne_one, ← Nat.cast_pow,
-      Nat.cast_ne_one]
-    exact (Nat.one_lt_pow n.succ_ne_zero Finite.one_lt_card).ne'
+  set u : K := (Nat.card F : K)⁻¹
+  have hu (n : ℕ) : IsUnit (1 - u ^ (n + 1)) := isUnit_one_sub_inv_natCard_pow F n.succ_ne_zero
   -- The product over the `f ≠ X` is `E_u(u X) U_u(X)`, the geometric series.
   have hval : rescale u (qPochhammerSeries u) * qPochhammerInvSeries u = (1 - X)⁻¹ := by
     rw [PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
@@ -177,5 +210,27 @@ theorem hasProd_inv_one_sub_X (K : Type*) [Field K] [CharZero K] [TopologicalSpa
   exact (Equiv.pnatEquivNat.symm.hasProd_iff.mpr hgroup).congr_fun fun n ↦ by
     simp only [Function.comp_apply, Equiv.pnatEquivNat_symm_apply, Nat.succPNat_coe,
       Nat.succ_eq_add_one]
+
+/-- **The product formula for `(1 - X)⁻¹` as a double product** (Stanley, Corollary 1.10.11(a),
+with the exponent corrected). Over a finite field with `q` elements, let `β*(n)` be the number of
+monic irreducible polynomials of degree `n` other than `X`. Over a normed field `𝕜` of
+characteristic zero with `‖q⁻¹‖ < 1`, such as `ℝ`,
+`(1 - X)⁻¹ = ∏_{n ≥ 1} ∏_{r ≥ 1} (1 - q ^ (-r n) Xⁿ) ^ (-β*(n))`, the outer product converging
+coefficientwise; the factors are indexed by `n - 1` and `r - 1`. The statement records only the
+outer product: each inner `∏'` converges coefficientwise to `U_{q⁻ⁿ}(q⁻ⁿ Xⁿ)` by
+`TauCeti.hasProd_inv_one_sub_pow_mul_C_mul_X_pow`. -/
+theorem hasProd_tprod_inv_one_sub_X {𝕜 : Type*} [NormedField 𝕜] [CharZero 𝕜]
+    (hq : ‖(Nat.card F : 𝕜)⁻¹‖ < 1) :
+    HasProd (fun n : ℕ ↦ (∏' r : ℕ,
+        (1 - C (((Nat.card F : 𝕜)⁻¹ ^ (n + 1)) ^ (r + 1)) * X ^ (n + 1) : 𝕜⟦X⟧)⁻¹) ^
+        (Polynomial.monicIrreduciblesOfDegree F (n + 1) \ {Polynomial.X}).ncard)
+      (1 - X : 𝕜⟦X⟧)⁻¹ := by
+  refine (hasProd_inv_one_sub_X F 𝕜).congr_fun fun n ↦ ?_
+  have hu : ‖(Nat.card F : 𝕜)⁻¹ ^ (n + 1)‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg _) hq n.succ_ne_zero
+  have h := hasProd_inv_one_sub_pow_mul_C_mul_X_pow hu 1 n.succ_ne_zero
+  simp only [mul_one] at h
+  rw [h.tprod_eq]
 
 end TauCeti

@@ -22,6 +22,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
@@ -174,6 +175,11 @@ blocks `Δⱼ u`.
   (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le`), in particular the
   truncations `S_{N+1} = ∑_{j ≤ N} Δⱼ`
   (`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le`).
+* `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add`: the blocks `Δₖ x` of
+  an `Lʳ` function `x` are `O(2^{-M |k - j|})` if its spectrum lies in a ball of radius `O(2^j)` and
+  avoids the ball of radius `2^j a t` up to an error `O(t ^ M)`; the cases `k < j` and `j ≤ k` are
+  `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt` and
+  `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge`.
 * `TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset`:
   a low-pass truncation is absorbed by a multiplier supported where the truncation symbol is `1`.
 * `SchwartzMap.littlewoodPaleyBlock` and `SchwartzMap.littlewoodPaleyLowPass`: the blocks `Δⱼ` and
@@ -918,6 +924,109 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] :
   simpa only [littlewoodPaleyBlock_apply] using
     φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_fourierMultiplierCLM_eq_and_norm_le
       (F := F)
+
+open Distribution in
+/-- **Decay of the blocks below the spectrum.** For `a > 0` and `M : ℕ` there is `C ≥ 0`, depending
+only on `F`, `φ`, `a` and `M`, with the following property. Let `x ∈ Lʳ` have
+`‖x‖ ≤ P`, and suppose that, for `0 < t ≤ 1 / 2`, up to an error of norm at most `t ^ M P`, the
+spectrum of `x` avoids the ball of radius `2^j a t`. Then the blocks of `x` with `k < j` satisfy
+`‖Δₖ x‖ ≤ C 2^{-M |k - j|} P`: take `t` comparable to `2^{k - j}`. -/
+theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt [CompleteSpace F] {a : ℝ} (ha : 0 < a)
+    (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {r : ℝ≥0∞} [Fact (1 ≤ r)] (x : Lp F r (volume : Measure E)) (j : ℕ) (P : ℝ),
+      ‖x‖ ≤ P → (∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ y z : Lp F r (volume : Measure E), x = y + z ∧
+        ‖y‖ ≤ t ^ M * P ∧
+        IsVanishingOn (𝓕 (z : 𝓢'(E, F)) : 𝓢'(E, F)) (Metric.ball 0 (2 ^ j * (a * t)))) →
+      ∀ k < j, ∃ w : Lp F r (volume : Measure E), littlewoodPaleyBlock F φ k (x : 𝓢'(E, F)) = w ∧
+        ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by
+  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  have hrOut := φ.rOut_pos
+  set B : ℝ := 2 * φ.rOut / a with hB
+  have hB0 : 0 < B := by positivity
+  set A := max C₀ 0
+  refine ⟨A * max (2 * B) (2 ^ (0 : ℝ)) ^ M, by positivity, fun {r} _ x j P hxP hsplit k hkj ↦ ?_⟩
+  have hP : 0 ≤ P := (norm_nonneg _).trans hxP
+  have hA : 0 ≤ A := le_max_right _ _
+  have hC₀A (y : Lp F r (volume : Measure E)) : C₀ * ‖y‖ ≤ A * ‖y‖ := by
+    gcongr
+    exact le_max_left _ _
+  obtain ⟨w, hw, hwn⟩ := hC₀ k x
+  refine ⟨w, hw, Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hA hP (by positivity)
+    ((hwn.trans (hC₀A x)).trans (by gcongr)) (fun _ ht ↦ ?_) fun hjk ↦ ?_⟩
+  · -- Split at `t = B 2^{k - j}`.
+    set e : ℝ := 2 ^ ((k : ℝ) - j) with he
+    obtain ⟨y, z, hxyz, hy, hz⟩ := hsplit (B * e) (by positivity) (by linarith)
+    obtain ⟨w', hw', hwn'⟩ := hC₀ k y
+    have hz0 : littlewoodPaleyBlock F φ k (z : 𝓢'(E, F)) = 0 := by
+      refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hz
+        ((φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans
+          (Metric.closedBall_subset_ball ?_))
+      have : 2 ^ j * (a * (B * e)) = 2 * (2 ^ k * φ.rOut) := by
+        rw [hB, he, Real.rpow_sub two_pos, Real.rpow_natCast, Real.rpow_natCast]
+        field_simp
+      rw [this]
+      linarith [show 0 < 2 ^ k * φ.rOut by positivity]
+    have hww' : (w : 𝓢'(E, F)) = w' := by
+      rw [← hw, hxyz, Lp.toTemperedDistribution_add, map_add, hz0, add_zero, hw']
+    obtain rfl := Lp.toTemperedDistribution_injective hww'
+    refine (hwn'.trans (hC₀A y)).trans ?_
+    gcongr
+    refine hy.trans ?_
+    gcongr
+    linarith
+  · have : (k : ℝ) < j := by exact_mod_cast hkj
+    linarith
+
+open Distribution in
+/-- **Decay of the blocks above the spectrum.** For `b : ℝ` and `M : ℕ` there is `C ≥ 0`, depending
+only on `F`, `φ`, `b` and `M`, with the following property. If the spectrum of
+`x ∈ Lʳ` lies in the closed ball of radius `2^j b` and `‖x‖ ≤ P`, then the blocks of `x` with
+`j ≤ k` satisfy `‖Δₖ x‖ ≤ C 2^{-M |k - j|} P`, since only boundedly many of them are nonzero. -/
+theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge [CompleteSpace F] (b : ℝ) (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {r : ℝ≥0∞} [Fact (1 ≤ r)] (x : Lp F r (volume : Measure E)) (j : ℕ) (P : ℝ),
+      ‖x‖ ≤ P → IsVanishingOn (𝓕 (x : 𝓢'(E, F)) : 𝓢'(E, F)) (Metric.closedBall 0 (2 ^ j * b))ᶜ →
+      ∀ k ≥ j, ∃ w : Lp F r (volume : Measure E), littlewoodPaleyBlock F φ k (x : 𝓢'(E, F)) = w ∧
+        ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by
+  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  obtain ⟨L, hL⟩ :=
+    exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (F := F) φ b
+  set A := max C₀ 0
+  refine ⟨A * max 0 (2 ^ (L : ℝ)) ^ M, by positivity, fun {r} _ x j P hxP hxb k hjk ↦ ?_⟩
+  have hP : 0 ≤ P := (norm_nonneg _).trans hxP
+  have hA : 0 ≤ A := le_max_right _ _
+  obtain ⟨w, hw, hwn⟩ := hC₀ k x
+  refine ⟨w, hw, Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hA hP le_rfl
+    (hwn.trans (mul_le_mul (le_max_left _ _) hxP (norm_nonneg _) hA))
+    (fun hkj ↦ absurd hkj (by exact_mod_cast hjk.not_gt)) fun hk ↦ ?_⟩
+  have hw0 : (w : 𝓢'(E, F)) = (0 : Lp F r (volume : Measure E)) := by
+    rw [← hw, hL j k _ hxb (by exact_mod_cast hk), Lp.toTemperedDistribution_zero]
+  exact norm_le_zero_iff.2 (Lp.toTemperedDistribution_injective hw0)
+
+open Distribution in
+/-- **Decay of the blocks away from an almost annular spectrum.** Let `a > 0`, `b : ℝ` and `M : ℕ`.
+Suppose that `x ∈ Lʳ` has `‖x‖ ≤ P` and spectrum in the closed ball of radius `2^j b`, and that, for
+`0 < t ≤ 1 / 2`, this spectrum avoids the ball of radius `2^j a t` up to an error of norm at most
+`t ^ M P`. Then `‖Δₖ x‖ ≤ C 2^{-M |k - j|} P` for every `k`, with `C` depending only on `F`, `φ`,
+`a`, `b` and `M`. This combines `exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt` and
+`exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge`. -/
+theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add [CompleteSpace F] {a : ℝ}
+    (ha : 0 < a) (b : ℝ) (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {r : ℝ≥0∞} [Fact (1 ≤ r)] (x : Lp F r (volume : Measure E)) (j : ℕ) (P : ℝ),
+      ‖x‖ ≤ P → IsVanishingOn (𝓕 (x : 𝓢'(E, F)) : 𝓢'(E, F)) (Metric.closedBall 0 (2 ^ j * b))ᶜ →
+      (∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ y z : Lp F r (volume : Measure E), x = y + z ∧
+        ‖y‖ ≤ t ^ M * P ∧
+        IsVanishingOn (𝓕 (z : 𝓢'(E, F)) : 𝓢'(E, F)) (Metric.ball 0 (2 ^ j * (a * t)))) →
+      ∀ k : ℕ, ∃ w : Lp F r (volume : Measure E), littlewoodPaleyBlock F φ k (x : 𝓢'(E, F)) = w ∧
+        ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt (F := F) φ ha M
+  obtain ⟨C₂, -, h₂⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge (F := F) φ b M
+  refine ⟨max C₁ C₂, le_max_of_le_left hC₁, fun x j P hxP hxb hsplit k ↦ ?_⟩
+  have hP : 0 ≤ P := (norm_nonneg _).trans hxP
+  rcases lt_or_ge k j with hkj | hjk
+  · obtain ⟨w, hw, hwn⟩ := h₁ x j P hxP hsplit k hkj
+    exact ⟨w, hw, hwn.trans (by gcongr; exact le_max_left _ _)⟩
+  · obtain ⟨w, hw, hwn⟩ := h₂ x j P hxP hxb k hjk
+    exact ⟨w, hw, hwn.trans (by gcongr; exact le_max_right _ _)⟩
 
 variable (F) in
 /-- The `j`-th Littlewood–Paley block as a bounded operator on `Lᵖ`, for `1 ≤ p ≤ ∞`. -/

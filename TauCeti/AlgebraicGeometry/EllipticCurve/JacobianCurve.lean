@@ -53,6 +53,9 @@ the Jacobian theorem.
   change.
 * `WeierstrassCurve.smul_ofCInvariants_eq_jacobianCurve`: `E⟨c₄, c₆⟩` is the image of
   `ofCInvariants c₄ c₆` under the scaling by `u = 1/6`.
+* `WeierstrassCurve.smul_jacobianCurve_c₄_c₆`: over a commutative ring in which `6` is invertible,
+  the change of variables `(6, 3b₂, 3a₁, 108a₃)` carries `E⟨c₄, c₆⟩` of the invariants of a
+  Weierstrass equation `W` to `W`.
 * `WeierstrassCurve.exists_smul_eq_jacobianCurve`: every Weierstrass equation over a field in
   which `6 ≠ 0` is carried onto `E⟨c₄, c₆⟩` of its own invariants by a change of variables with
   `u = 1/6`.
@@ -154,6 +157,27 @@ lemma jacobianCurve_Δ_of_c_relation {Δ : R} (h : c₄ ^ 3 - c₆ ^ 2 = 1728 * 
   simp only [jacobianCurve_eq_shortCurve, smul_shortCurve]
   congr 1 <;> ring
 
+/-- **Every Weierstrass equation is a transform of the Jacobian curve of its own invariants**, over
+a commutative ring in which `6` is invertible: the change of variables `(6, 3b₂, 3a₁, 108a₃)`, that
+is `X = 36x + 3b₂` and `Y = 216y + 108a₁x + 108a₃`, carries `E⟨c₄(W), c₆(W)⟩` to `W`. -/
+theorem smul_jacobianCurve_c₄_c₆ {v : Rˣ} (hv : (v : R) = 6) (W : WeierstrassCurve R) :
+    (⟨v, 3 * W.b₂, 3 * W.a₁, 108 * W.a₃⟩ : VariableChange R) • jacobianCurve W.c₄ W.c₆ = W := by
+  have h (n : ℕ) : (↑v⁻¹ : R) ^ n * 6 ^ n = 1 := by
+    rw [← hv, ← mul_pow, Units.inv_mul, one_pow]
+  ext
+  · simp only [variableChange_a₁, jacobianCurve_a₁]
+    linear_combination W.a₁ * h 1
+  · simp only [variableChange_a₂, jacobianCurve_a₁, jacobianCurve_a₂, b₂]
+    linear_combination W.a₂ * h 2
+  · simp only [variableChange_a₃, jacobianCurve_a₁, jacobianCurve_a₃]
+    linear_combination W.a₃ * h 3
+  · simp only [variableChange_a₄, jacobianCurve_a₁, jacobianCurve_a₂, jacobianCurve_a₃,
+      jacobianCurve_a₄, c₄, b₂, b₄]
+    linear_combination W.a₄ * h 4
+  · simp only [variableChange_a₆, jacobianCurve_a₁, jacobianCurve_a₂, jacobianCurve_a₃,
+      jacobianCurve_a₄, jacobianCurve_a₆, c₄, c₆, b₂, b₄, b₆]
+    linear_combination W.a₆ * h 6
+
 /-- **Isomorphism of Jacobian curves.** Where `2` and `3` are non-zero-divisors, a change of
 variables carries `E⟨c₄, c₆⟩` to `E⟨c₄', c₆'⟩` exactly when `(c₄, c₆) = (u⁴c₄', u⁶c₆')` for some
 unit `u`, and the scaling `⟨u, 0, 0, 0⟩` is then one. Over a field of characteristic other than
@@ -239,13 +263,9 @@ equation `W` is carried onto `E⟨c₄(W), c₆(W)⟩` by a change of variables 
 `u = 1/6`. -/
 theorem exists_smul_eq_jacobianCurve (h6 : (6 : K) ≠ 0) (W : WeierstrassCurve K) :
     ∃ C : VariableChange K, C.u = (Units.mk0 6 h6)⁻¹ ∧ C • W = jacobianCurve W.c₄ W.c₆ := by
-  obtain ⟨h2, h3⟩ := mul_ne_zero_iff.1 (show (2 : K) * 3 ≠ 0 by norm_num [h6])
-  let : Invertible (2 : K) := invertibleOfNonzero h2
-  let : Invertible (3 : K) := invertibleOfNonzero h3
-  refine ⟨⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩ * (⟨1, W.b₂ / 12, W.a₁ / 2, W.a₃ / 2⟩)⁻¹, ?_, ?_⟩
-  · simp [VariableChange.mul_def, VariableChange.inv_def]
-  · rw [mul_smul, inv_smul_eq_iff.2 (smul_ofCInvariants W).symm,
-      smul_ofCInvariants_eq_jacobianCurve]
+  refine ⟨(⟨Units.mk0 6 h6, 3 * W.b₂, 3 * W.a₁, 108 * W.a₃⟩ : VariableChange K)⁻¹,
+    by simp [VariableChange.inv_def], ?_⟩
+  exact inv_smul_eq_iff.2 (smul_jacobianCurve_c₄_c₆ (Units.val_mk0 h6) W).symm
 
 end Field
 

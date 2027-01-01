@@ -67,6 +67,10 @@ no shift, `λ₀(Γ)` is the first mixed eigenvalue `TauCeti.PDE.firstMixedEigen
 (`TauCeti.PDE.mixedEigenvalue_zero_eq_firstMixedEigenvalue`). So for `-Δ` on a bounded
 connected Lipschitz domain, and `Γ` missing `Ω` and meeting the boundary in a set of positive
 surface measure, `λ₀(Γ) > 0` and `1 / √λ₀(Γ)` is the optimal Poincaré–Friedrichs constant.
+Under the Rellich property, on a nonempty domain and for `Γ` missing `Ω`, when the form is only
+coercive on `H¹_Γ(Ω)` after a shift, as for `-Δ` with `Γ = ∅`, `λ₀(Γ)` is still the least Rayleigh
+quotient over `H¹_Γ(Ω)` (`TauCeti.PDE.isLeast_rayleighQuotient_mixedEigenvalue_zero`, in
+`TauCeti.Analysis.PDE.Spectrum.Mixed.Rayleigh`).
 Under the Rellich property, on a nonempty preconnected `Ω` of finite measure and for every `Γ`
 missing `Ω`, `λ₁(Γ) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`, in
 `TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`): the functions of zero energy are the
@@ -202,6 +206,17 @@ theorem mixedEigenvalue_frontier (k : ℕ) :
     rintro _ ⟨v, hv, rfl⟩
     exact hC v hv
 
+/-- A subspace `W` of `H¹_Γ(Ω)` whose values span a subspace of `L²(Ω)` of positive dimension, such
+as any subspace admissible in the min–max for `λₖ(Γ)`, contains a function with nonzero value. -/
+theorem exists_mem_value_ne_zero_of_finrank_pos {W : Submodule ℝ (W1pVanishingOn mu Omega 2 Γ)}
+    (hW : 0 < Module.finrank ℝ
+      (W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)).toLinearMap)) :
+    ∃ v ∈ W, W1p.value (v : W1p mu Omega 2) ≠ 0 := by
+  have hne : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
+      (Γ := Γ)).toLinearMap ≠ ⊥ := fun h ↦ hW.ne' (by rw [h, finrank_bot])
+  obtain ⟨_, ⟨v, hv, rfl⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  exact ⟨v, hv, by simpa using hv0⟩
+
 /-! ### The min–max principle -/
 
 /-- The min–max principle `TauCeti.isLeast_minMax_of_hilbertBasis` for the energy form on
@@ -286,16 +301,6 @@ theorem mixedEigenvalue_eq_of_hilbertBasis {omega : ℝ}
     mixedEigenvalue mu Omega Γ a b c k = kappa k :=
   (isLeast_of_hilbertBasis hcoeff hsymm hbdd basis hkappa hvalue heq k).csInf_eq
 
-/-- A form coercive after the shift by `ω` is bounded below by `-ω ‖v‖²_{L²}`. -/
-private theorem neg_mul_norm_sq_le_energyFormH1 {omega : ℝ}
-    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hB : IsCoercive (mixedForm hcoeff Γ omega)) (v : W1pVanishingOn mu Omega 2 Γ) :
-    -omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 ≤
-      energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) := by
-  have h := hB.apply_self_nonneg v
-  rw [mixedForm_apply, real_inner_self_eq_norm_sq] at h
-  linarith
-
 /-! ### The mixed eigenvalues under the Rellich property -/
 
 section Rellich
@@ -368,7 +373,7 @@ theorem exists_hilbertBasis_mixedEigenvalue :
   obtain ⟨basis, kappa, u, hmono, -, hvalue, heq, -⟩ :=
     exists_hilbertBasis_nat_monotone hcoeff hB hΓ hsymm hK hOmega
   have hk := mixedEigenvalue_eq_of_hilbertBasis hcoeff hsymm
-    (neg_mul_norm_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
+    (neg_mul_norm_value_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
   -- Each basis vector is an eigenvector of `S` with eigenvalue `(λₖ + ω)⁻¹`.
   have hS (k : ℕ) : mixedSolutionOperator hcoeff Γ hB (basis k) =
       (mixedEigenvalue mu Omega Γ a b c k + omega)⁻¹ • basis k := by
@@ -402,7 +407,7 @@ theorem isLeast_mixedEigenvalue (k : ℕ) :
           C * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2} (mixedEigenvalue mu Omega Γ a b c k) := by
   obtain ⟨basis, kappa, u, hmono, -, hvalue, heq, -⟩ :=
     exists_hilbertBasis_nat_monotone hcoeff hB hΓ hsymm hK hOmega
-  have hbdd := neg_mul_norm_sq_le_energyFormH1 hcoeff hB
+  have hbdd := neg_mul_norm_value_sq_le_energyFormH1 hcoeff hB
   rw [mixedEigenvalue_eq_of_hilbertBasis hcoeff hsymm hbdd basis hmono hvalue heq]
   exact isLeast_of_hilbertBasis hcoeff hsymm hbdd basis hmono hvalue heq k
 
@@ -417,7 +422,7 @@ private theorem mixedEigenvalue_properties :
     exists_hilbertBasis_nat_monotone hcoeff hB hΓ hsymm hK hOmega
   obtain rfl : mixedEigenvalue mu Omega Γ a b c = kappa :=
     funext <| mixedEigenvalue_eq_of_hilbertBasis hcoeff hsymm
-      (neg_mul_norm_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
+      (neg_mul_norm_value_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
   exact ⟨hmono, htendsto, hiff⟩
 
 /-- The mixed eigenvalues are nondecreasing: `λ₀(Γ) ≤ λ₁(Γ) ≤ ⋯`. -/
@@ -561,14 +566,8 @@ theorem nonneg_of_mem_mixedEigenvalue_laplacian_set {k : ℕ} {C : ℝ}
           C * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2) :
     0 ≤ C := by
   obtain ⟨W, hW, hCW⟩ := hC
-  have hne : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
-      (Γ := Γ)).toLinearMap ≠ ⊥ := by
-    intro h
-    rw [h, finrank_bot] at hW
-    omega
-  obtain ⟨_, ⟨v, hv, rfl⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  have hpos : 0 < ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 :=
-    pow_pos (norm_pos_iff.2 (by simpa [W1pVanishingOn.valueL_apply] using hv0)) 2
+  obtain ⟨v, hv, hv0⟩ := exists_mem_value_ne_zero_of_finrank_pos (k.succ_pos.trans_le hW)
+  have hpos : 0 < ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 := pow_pos (norm_pos_iff.2 hv0) 2
   have h := hCW v hv
   rw [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] at h
   exact nonneg_of_mul_nonneg_left ((sq_nonneg _).trans h) hpos

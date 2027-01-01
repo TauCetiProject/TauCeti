@@ -104,7 +104,7 @@ matrices of determinant one. This includes coefficients with nilpotents. -/
       (fun h ↦ congrArg Subtype.val ((Subgroup.mem_center_iff.mp hg) h))
     refine ⟨c, hc.symm, ?_, ?_⟩
     · let _ : Nonempty n := Fintype.card_pos_iff.mp (by omega)
-      exact TauCeti.sq_eq_one_of_smul_one_mem_orthogonalGroup (n := n) (by
+      exact Matrix.smul_one_mem_orthogonalGroup_iff.mp (by
         simpa only [← hc, scalar_apply, Matrix.smul_one_eq_diagonal] using
           (mem_specialOrthogonalGroup_iff.mp g.property).1)
     · have hdet := (mem_specialOrthogonalGroup_iff.mp g.property).2

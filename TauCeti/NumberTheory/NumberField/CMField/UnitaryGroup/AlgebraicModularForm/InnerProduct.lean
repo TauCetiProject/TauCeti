@@ -13,10 +13,11 @@ public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 # The class inner product on algebraic modular forms
 
 The evaluations at representatives of the finite adelic double cosets determine an algebraic
-modular form. Pulling back the finite `ℓ²` product gives an inner product on the space of forms
-of a character level. When the level is free, this is the class sum of the pointwise inner
-products. With isometric rational action and unitary level character, it is independent of the
-choice of representatives.
+modular form (`levelClassEval`), and composing with a linear coordinate map gives its class
+coordinates (`levelClassCoord`). Pulling back the finite `ℓ²` product gives an inner product on
+the space of forms of a character level. When the level is free, this is the class sum of the
+pointwise inner products. With isometric rational action and unitary level character, it is
+independent of the choice of representatives.
 
 The free-level sum is the pairing of `New.LevelPlaces.LevelForm.inner_eq_valueCoord` in
 `Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
@@ -64,6 +65,31 @@ theorem levelClassEval_injective : Function.Injective (V.levelClassEval ρ K χ)
     simpa only [levelClassEval_apply] using congrArg (fun x : PiLp 2 (fun _ : Classes ↦ W) ↦ x q) h
 
 end Eval
+
+section Coord
+
+variable [CommSemiring 𝕜] [AddCommMonoid W] [Module 𝕜 W]
+  (ρ : Representation 𝕜 (infiniteAdelicUnitaryGroup E s) W)
+  (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* 𝕜) {J : Type*}
+
+local notation "Classes" => DoubleCoset.Quotient
+  (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+  (K : Set (finiteAdelicUnitaryGroup E ι))
+local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
+
+/-- Coefficient coordinates of the values at the chosen finite adelic class representatives. -/
+def levelClassCoord (e : W →ₗ[𝕜] (J → 𝕜)) : Forms →ₗ[𝕜] (Classes × J → 𝕜) :=
+  LinearMap.pi fun i ↦ (((LinearMap.proj i.2).comp e).comp
+    ((LinearMap.proj i.1.out).comp
+      (Representation.coindV V.finiteRationalEmbedding (V.coefficientRep ρ)).subtype)).comp
+    (V.algebraicModularFormsOfLevel ρ K χ).subtype
+
+/-- The `(q, j)` coordinate is the `j`th coefficient of the value at `q.out`. -/
+@[simp] theorem levelClassCoord_apply (e : W →ₗ[𝕜] (J → 𝕜))
+    (f : Forms) (q : Classes) (j : J) :
+    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := (rfl)
+
+end Coord
 
 section Norm
 

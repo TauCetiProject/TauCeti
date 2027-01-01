@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Elementary
 
 /-!
 # Strong approximation for `SLₙ` over the finite adeles
@@ -157,15 +158,8 @@ theorem denseRange_specialLinearGroup_map :
     DenseRange (map (n := ι) (algebraMap K (FiniteAdeleRing R K))) := by
   let C := (map (n := ι) (algebraMap K (FiniteAdeleRing R K))).range.topologicalClosure
   -- The closure of `SLₙ(K)` contains the transvections, because `K` is dense in `𝔸_f`.
-  have hE : elementary ι (FiniteAdeleRing R K) ≤ C := by
-    refine elementary_le_iff.2 fun i j hij c ↦ ?_
-    have hcont : Continuous fun c : FiniteAdeleRing R K ↦ transvection hij c :=
-      continuous_induced_rng.2 <|
-        (continuous_const.add (continuous_id.matrix_single i j)).congr fun c ↦
-          (transvection_coe hij c).symm
-    refine map_mem_closure hcont (denseRange_algebraMap R K c) ?_
-    rintro _ ⟨a, rfl⟩
-    exact ⟨transvection hij a, map_transvection _ hij a⟩
+  have hE : elementary ι (FiniteAdeleRing R K) ≤ C :=
+    (denseRange_algebraMap R K).elementary_le_topologicalClosure_range_map
   intro g
   -- `DenseRange` asks for `g` in the closure of the range, which is the carrier of `C`.
   change g ∈ C

@@ -33,6 +33,8 @@ identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomi
 
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
 * `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
+* `Polynomial.aeval_one_sub_div_two_shiftedLegendre`: `P*ₙ((1 - y)/2) = Pₙ^{(0,0)}(y)`,
+  at a point `y` of a field of characteristic zero.
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
   polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
   recurrence of the Jacobi polynomials.
@@ -113,6 +115,16 @@ theorem shiftedLegendre_map_eq_jacobi_comp {R : Type*} [CommRing R] [Algebra ℚ
     rw [hsub, ← mul_assoc, ← C_mul, ← map_mul]
     norm_num
   rw [hcomp, comp_X]
+
+/-- The Legendre polynomial `Pₙ(y) = P*ₙ((1 − y)/2)` is the Jacobi polynomial `Pₙ^{(0,0)}`,
+evaluated at a point `y` of a field of characteristic zero. -/
+theorem aeval_one_sub_div_two_shiftedLegendre {K : Type*} [Field K] [CharZero K] (n : ℕ) (y : K) :
+    aeval ((1 - y) / 2) (shiftedLegendre n) = (jacobi (0 : K) 0 n).eval y := by
+  rw [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, aeval_def, eval₂_eq_eval_map,
+    algebraMap_int_eq]
+  congr 1
+  simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X, map_div₀, map_one, map_ofNat]
+  ring
 
 /-- **Bonnet's recurrence** for the shifted Legendre polynomials
 (DLMF 18.9.1, 18.9.2 at `α = β = 0`, in the variable `(1 - x)/2`):

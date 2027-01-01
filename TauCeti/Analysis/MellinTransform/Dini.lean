@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.MellinTransform
 import TauCeti.Analysis.LaplaceTransform.Dini
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.TruncatedInversion
 
 /-!
 # Principal-value Mellin inversion at a Dini point
@@ -53,25 +54,14 @@ private theorem exists_intervalIntegrable_dini_comp_mul_exp {f : ℝ → ℂ} {x
     rcases abs_cases δ with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h]
     · exact hdini
     · simpa only [sub_neg_eq_add, ← sub_eq_add_neg] using hdini.symm
-  set δ' := Real.log ((x₀ + δ) / x₀)
-  have hδ' : 0 < δ' := Real.log_pos (by rw [one_lt_div hx₀]; linarith)
-  have hup : x₀ * Real.exp δ' = x₀ + δ := by
-    rw [Real.exp_log (by positivity)]
-    field_simp
-  have hlow : x₀ - δ ≤ x₀ * Real.exp (-δ') := by
-    rw [Real.exp_neg, Real.exp_log (by positivity), inv_div, ← mul_div_assoc,
-      le_div_iff₀ (by positivity)]
-    nlinarith
+  obtain ⟨δ', hδ', hmaps⟩ := exists_pos_mapsTo_mul_exp_Icc x₀ hδ
   refine ⟨δ', hδ', ?_⟩
-  have hmaps : (fun v ↦ x₀ * Real.exp v) '' Icc (-δ') δ' ⊆ Icc (x₀ - δ) (x₀ + δ) := by
-    rintro _ ⟨v, hv, rfl⟩
-    exact ⟨hlow.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hv.1) hx₀.le),
-      hup ▸ mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hv.2) hx₀.le⟩
   -- change of variables `t = x₀e^v`
   have hI := (integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Icc
     (fun v _ ↦ ((Real.hasDerivAt_exp v).const_mul x₀).hasDerivWithinAt)
     (fun a _ b _ hab ↦ Real.exp_injective (mul_left_cancel₀ hx₀.ne' hab)) _).mp
-    (((intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith)).mp hdini).mono_set hmaps)
+    (((intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith)).mp hdini).mono_set
+      hmaps.image_subset)
   -- the Jacobian `x₀e^v` and the factor `(x₀e^v - x₀)/v` combine to `x₀(1 - e^{-v})/v`
   let ψ : ℝ → ℝ := dslope (fun v ↦ -Real.exp (-v)) 0
   have hψ : Continuous ψ := by
@@ -109,7 +99,7 @@ theorem tendsto_truncated_mellinInv_of_dini {f : ℝ → ℂ} {σ : ℝ} (hf : M
   obtain ⟨δ', hδ', hq⟩ := exists_intervalIntegrable_dini_comp_mul_exp hx₀ hδ hdini
   -- the Laplace form for `g(u) = f(e^{-u})` at `u₀ = -log x₀`, with `c = σ`
   have hg : Integrable fun u : ℝ ↦ (Real.exp (-σ * u) : ℂ) * f (Real.exp (-u)) := by
-    simpa [ofReal_exp, smul_eq_mul] using (mellinConvergent_iff_integrable_exp_smul f σ).mp hf
+    simpa only [Complex.real_smul] using (mellinConvergent_ofReal_iff_integrable_exp_smul f σ).mp hf
   have H := tendsto_truncated_laplaceInv_of_dini hg (u₀ := -Real.log x₀) hδ'.ne' <| hq.congr
     fun v _ ↦ by rw [show -(-Real.log x₀ - v) = Real.log x₀ + v by ring, Real.exp_add, neg_neg,
       Real.exp_log hx₀]
@@ -117,10 +107,7 @@ theorem tendsto_truncated_mellinInv_of_dini {f : ℝ → ℂ} {σ : ℝ} (hf : M
   refine H.congr fun T ↦ ?_
   congr 1
   refine intervalIntegral.integral_congr fun y _ ↦ ?_
-  rw [mellin_eq_integral_exp_smul, mul_comm, cpow_def_of_ne_zero (ofReal_ne_zero.mpr hx₀.ne'),
-    ← ofReal_log hx₀.le]
+  rw [← smul_eq_mul ((x₀ : ℂ) ^ _), cpow_neg_smul_mellin_eq f hx₀, smul_eq_mul, mul_comm]
   simp only [smul_eq_mul, neg_mul]
-  push_cast
-  ring_nf
 
 end TauCeti

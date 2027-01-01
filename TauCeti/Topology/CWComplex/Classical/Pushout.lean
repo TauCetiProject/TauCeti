@@ -422,17 +422,6 @@ private theorem isCellular_relCWComplexOfMapsToSkeletonLTAux [T2Space P] {A' : S
     ⟨(relCWComplexOfMapsToSkeletonLTAuxCellEquiv h hg hA m).symm (.inl c), fun x _ ↦
       (relCWComplexOfMapsToSkeletonLTAux_map_inl h hg hA m c x).symm⟩
 
-/-- The map from `W` to the pushout `P` carries the skeleta of `W` into those of `P`. -/
-private theorem mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLTAux [T2Space P] {A' : Set P}
-    (hA : j '' A = A') (n : ℕ∞) :
-    letI := relCWComplexOfMapsToSkeletonLTAux h hg hA
-    MapsTo j (skeletonLT (univ : Set W) n) (skeletonLT (univ : Set P) n) := by
-  let := relCWComplexOfMapsToSkeletonLTAux h hg hA
-  induction n using ENat.recTopCoe with
-  | top => simp [mapsTo_univ]
-  | coe n =>
-    exact isCellular_univ_iff.1 (isCellular_relCWComplexOfMapsToSkeletonLTAux h hg hA) n
-
 /-- **Gluing a relative CW complex to a CW complex along a cellular map.** Let `C` be a CW complex
 relative to `D`, let `W` be a CW complex relative to `A`, and let `P` be a pushout of the inclusion
 `D → C` along `g : D → W`, with maps `i : C → P` and `j : W → P`. If `g` maps the part in `D` of
@@ -521,8 +510,9 @@ theorem mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLT (n : ℕ∞) :
     haveI := h.t2Space
     letI := h.relCWComplexOfMapsToSkeletonLT hg
     MapsTo j (skeletonLT (univ : Set W) n) (skeletonLT (univ : Set P) n) :=
-  have := h.t2Space
-  mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLTAux h hg rfl n
+  haveI := h.t2Space
+  letI := h.relCWComplexOfMapsToSkeletonLT hg
+  (h.isCellular_relCWComplexOfMapsToSkeletonLT hg).mapsTo_skeletonLT_univ n
 
 end Relative
 
@@ -620,8 +610,9 @@ theorem mapsTo_skeletonLT_cwComplexOfMapsToSkeletonLT (n : ℕ∞) :
     haveI := h.t2Space
     letI := h.cwComplexOfMapsToSkeletonLT hg
     MapsTo j (skeletonLT (univ : Set W) n) (skeletonLT (univ : Set P) n) :=
-  have := h.t2Space
-  mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLTAux h hg (image_empty _) n
+  haveI := h.t2Space
+  letI := h.cwComplexOfMapsToSkeletonLT hg
+  (h.isCellular_cwComplexOfMapsToSkeletonLT hg).mapsTo_skeletonLT_univ n
 
 /-- Gluing a finite CW complex relative to `D` to a finite CW complex along a cellular map gives a
 finite CW complex. -/

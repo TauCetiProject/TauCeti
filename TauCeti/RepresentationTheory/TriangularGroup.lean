@@ -250,6 +250,30 @@ theorem triangularRep_ae_eq (γ ρ : ℝ) (g : TriangularGroup) (f : Lp ℂ 2 (v
 theorem isUnitary_triangularRep (γ ρ : ℝ) : (triangularRep γ ρ).IsUnitary :=
   (triangularRep_ae_eq_and_isUnitary γ ρ).2
 
+/-- **Central character**: the central element `(0, b, 0, 0)` acts in `triangularRep γ ρ` by the
+scalar `e^{iγb}`. -/
+@[simp]
+theorem triangularRep_centralElement (γ ρ b : ℝ) :
+    triangularRep γ ρ (TriangularGroup.centralElement b) = exp (γ * I * b) • 1 := by
+  ext1 f
+  refine Lp.ext ?_
+  filter_upwards [triangularRep_ae_eq γ ρ (TriangularGroup.centralElement b) f,
+    Lp.coeFn_smul (exp (γ * I * b)) f] with t h₁ h₂
+  rw [h₁, smul_apply, one_apply_eq_self, h₂]
+  simp [triangularCocycle_def]
+
+/-- The parameter `ρ` enters `triangularRep γ ρ` only through the factor `e^{iρτ}`. -/
+theorem triangularRep_eq_smul_triangularRep (γ ρ ρ' : ℝ) (g : TriangularGroup) :
+    triangularRep γ ρ' g = exp ((ρ' - ρ) * I * g.τ) • triangularRep γ ρ g := by
+  ext1 f
+  refine Lp.ext ?_
+  filter_upwards [triangularRep_ae_eq γ ρ' g f, triangularRep_ae_eq γ ρ g f,
+    Lp.coeFn_smul (exp ((ρ' - ρ) * I * g.τ)) (triangularRep γ ρ g f)] with t h₁ h₂ h₃
+  simp only [h₁, smul_apply, h₃, Pi.smul_apply, h₂, triangularAction_apply,
+    triangularCocycle_def, smul_eq_mul]
+  rw [← mul_assoc, ← exp_add]
+  exact congrArg (· * _) (congrArg cexp (by ring))
+
 /-! ### Real points of Miller's group -/
 
 namespace MillerGroup

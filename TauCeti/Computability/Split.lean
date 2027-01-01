@@ -9,6 +9,7 @@ public import TauCeti.Computability.Join
 public import TauCeti.Computability.SingleOracle.Code
 import TauCeti.Computability.Enumeration.Code
 import TauCeti.Computability.Enumeration.Domain
+import TauCeti.Computability.Partrec.Code
 
 /-!
 # Disjoint c.e. splittings
@@ -61,49 +62,31 @@ private def splitSearch (c₀ c₁ : Code) (x b : ℕ) : Part ℕ :=
   (Nat.rfind fun s => Part.some (decide (b = 0 ∨ x ∈ c₀.domStage s ∨ x ∈ c₁.domStage s))).map
     fun s => if b ≠ 0 ∧ x ∈ c₀.domStage s then 1 else 0
 
-/-- The splitting search is partial computable, with all of its arguments coded in one number. -/
-private theorem partrec_splitSearch : Nat.Partrec fun n =>
-    splitSearch (ofNat Code n.unpair.1.unpair.1) (ofNat Code n.unpair.1.unpair.2)
-      n.unpair.2.unpair.1 n.unpair.2.unpair.2 := by
+/-- The splitting search is partial computable in the pair of codes and the input-answer pair. -/
+private theorem partrec₂_splitSearch :
+    Partrec₂ (fun (cs : Code × Code) (xb : ℕ × ℕ) => splitSearch cs.1 cs.2 xb.1 xb.2 :
+      Code × Code → ℕ × ℕ →. ℕ) := by
   classical
-  -- the codes, the input and the oracle answer, read off from `n`
-  have hc₀ : Primrec fun n : ℕ => ofNat Code n.unpair.1.unpair.1 :=
-    (Primrec.ofNat Code).comp <| Primrec.fst.comp <| Primrec.unpair.comp <|
-      Primrec.fst.comp Primrec.unpair
-  have hc₁ : Primrec fun n : ℕ => ofNat Code n.unpair.1.unpair.2 :=
-    (Primrec.ofNat Code).comp <| Primrec.snd.comp <| Primrec.unpair.comp <|
-      Primrec.fst.comp Primrec.unpair
-  have hx : Primrec fun n : ℕ => n.unpair.2.unpair.1 :=
-    Primrec.fst.comp <| Primrec.unpair.comp <| Primrec.snd.comp Primrec.unpair
-  have hb : Primrec fun n : ℕ => n.unpair.2.unpair.2 :=
-    Primrec.snd.comp <| Primrec.unpair.comp <| Primrec.snd.comp Primrec.unpair
-  -- membership of the input in the stage `s` of a domain
-  have hmem {c : ℕ → Code} (hc : Primrec c) :
-      Primrec₂ fun (n s : ℕ) => decide (n.unpair.2.unpair.1 ∈ (c n).domStage s) :=
+  have hc₀ : Primrec fun p : (Code × Code) × (ℕ × ℕ) => p.1.1 := Primrec.fst.comp Primrec.fst
+  have hc₁ : Primrec fun p : (Code × Code) × (ℕ × ℕ) => p.1.2 := Primrec.snd.comp Primrec.fst
+  have hx : Primrec fun p : (Code × Code) × (ℕ × ℕ) => p.2.1 := Primrec.fst.comp Primrec.snd
+  have hb : Primrec fun p : (Code × Code) × (ℕ × ℕ) => p.2.2 := Primrec.snd.comp Primrec.snd
+  have hmem {c : (Code × Code) × (ℕ × ℕ) → Code} (hc : Primrec c) :
+      Primrec₂ fun (p : (Code × Code) × (ℕ × ℕ)) (s : ℕ) =>
+        decide (p.2.1 ∈ (c p).domStage s) :=
     Code.primrecRel_mem_domStage.decide.comp ((hc.comp Primrec.fst).pair Primrec.snd)
       (hx.comp Primrec.fst)
-  have hb0 : PrimrecRel fun (n _ : ℕ) => n.unpair.2.unpair.2 = 0 :=
+  have hb0 : PrimrecRel fun (p : (Code × Code) × (ℕ × ℕ)) (_ : ℕ) => p.2.2 = 0 :=
     Primrec.eq.comp (hb.comp Primrec.fst) (Primrec.const 0)
-  have hstop : Primrec₂ fun (n s : ℕ) => decide (n.unpair.2.unpair.2 = 0 ∨
-      n.unpair.2.unpair.1 ∈ (ofNat Code n.unpair.1.unpair.1).domStage s ∨
-      n.unpair.2.unpair.1 ∈ (ofNat Code n.unpair.1.unpair.2).domStage s) :=
-    (Primrec.or.comp hb0.decide (Primrec.or.comp (hmem hc₀) (hmem hc₁))).of_eq fun p => by
+  have hstop : Primrec₂ fun (p : (Code × Code) × (ℕ × ℕ)) (s : ℕ) =>
+      decide (p.2.2 = 0 ∨ p.2.1 ∈ p.1.1.domStage s ∨ p.2.1 ∈ p.1.2.domStage s) :=
+    (Primrec.or.comp hb0.decide (Primrec.or.comp (hmem hc₀) (hmem hc₁))).of_eq fun _ => by
       simp only [Bool.decide_or]
-  have hout : Primrec₂ fun (n s : ℕ) =>
-      if n.unpair.2.unpair.2 ≠ 0 ∧
-        n.unpair.2.unpair.1 ∈ (ofNat Code n.unpair.1.unpair.1).domStage s then 1 else 0 :=
+  have hout : Primrec₂ fun (p : (Code × Code) × (ℕ × ℕ)) (s : ℕ) =>
+      if p.2.2 ≠ 0 ∧ p.2.1 ∈ p.1.1.domStage s then 1 else 0 :=
     (Primrec.ite (hb0.not.and (Primrec.eq.comp (hmem hc₀) (Primrec.const true)))
-      (Primrec.const 1) (Primrec.const 0)).of_eq fun p => by simp only [decide_eq_true_eq, ne_eq]
-  exact Partrec.nat_iff.1 <| (Partrec.rfind hstop.to_comp.partrec₂).map hout.to_comp
-
-/-- A fixed ordinary code of the splitting search. -/
-private noncomputable def splitSearchCode : Code :=
-  (Code.exists_code.1 partrec_splitSearch).choose
-
-private theorem eval_splitSearchCode (n : ℕ) :
-    splitSearchCode.eval n = splitSearch (ofNat Code n.unpair.1.unpair.1)
-      (ofNat Code n.unpair.1.unpair.2) n.unpair.2.unpair.1 n.unpair.2.unpair.2 :=
-  congrFun (Code.exists_code.1 partrec_splitSearch).choose_spec n
+      (Primrec.const 1) (Primrec.const 0)).of_eq fun _ => by simp only [decide_eq_true_eq, ne_eq]
+  exact (Partrec.rfind hstop.to_comp.partrec₂).map hout.to_comp
 
 /-- **Correctness of the splitting search.** Given the answer to whether `x ∈ W_{c₀} ∪ W_{c₁}`,
 the search answers whether `x ∈ W_{c₀}`, provided the two domains are disjoint. -/
@@ -150,16 +133,13 @@ namespace Nat.Partrec.Code
 answers `0`, and if so it waits until `x` is enumerated into `W_{c₀}` or `W_{c₁}` and answers `1`
 or `0` accordingly. -/
 noncomputable def splitProgram (c₀ c₁ : Code) : TauCeti.Oracle.Single.Code :=
-  .comp (curry TauCeti.splitSearchCode (Nat.pair (encode c₀) (encode c₁))).toSingleOracleCode
+  .comp (TauCeti.partrec₂_splitSearch.specialize (c₀, c₁)).toSingleOracleCode
     (.pair Code.id.toSingleOracleCode .oracle)
 
 /-- The splitting program is primitive recursive in the two codes. -/
 theorem primrec₂_splitProgram : Primrec₂ splitProgram :=
   TauCeti.Oracle.Single.Code.primrec₂_comp.comp
-    (primrec_toSingleOracleCode.comp <| primrec₂_curry.comp
-      (_root_.Primrec.const TauCeti.splitSearchCode)
-      (Primrec₂.natPair.comp (_root_.Primrec.encode.comp _root_.Primrec.fst)
-        (_root_.Primrec.encode.comp _root_.Primrec.snd)))
+    (primrec_toSingleOracleCode.comp TauCeti.partrec₂_splitSearch.primrec_specialize)
     (_root_.Primrec.const _)
 
 /-- **Uniform split reduction.** If the domains `W_{c₀}` and `W_{c₁}` of two codes are disjoint,
@@ -169,15 +149,15 @@ theorem eval_splitProgram {c₀ c₁ : Code}
     TauCeti.Oracle.Single.Code.eval ({x | (c₀.eval x).Dom} ∪ {x | (c₁.eval x).Dom}).oracle
       (splitProgram c₀ c₁) = {x | (c₀.eval x).Dom}.oracle := by
   funext x
-  simp only [splitProgram, TauCeti.Oracle.Single.Code.eval_comp,
-    TauCeti.Oracle.Single.Code.eval_pair, TauCeti.Oracle.Single.Code.eval_toSingleOracleCode,
-    TauCeti.Oracle.Single.Code.eval_oracle, Set.oracle_apply, eval_id, Seq.seq, Part.map_eq_map,
-    Part.map_some, Part.bind_some]
-  -- `Code.eval` is valued in `ℕ →. ℕ`, which `rw` cannot see through, so chain the equations
-  refine (Part.bind_some _ _).trans <| (eval_curry _ _ _).trans <|
-    (TauCeti.eval_splitSearchCode _).trans ?_
-  simpa only [Nat.unpair_pair, ofNat_encode] using TauCeti.splitSearch_indicator hd x
-
+  rw [splitProgram, TauCeti.Oracle.Single.Code.eval_comp_pair
+      (a := x)
+      (b := ({x | (c₀.eval x).Dom} ∪ {x | (c₁.eval x).Dom}).indicator 1 x)
+      (by simp [TauCeti.Oracle.Single.Code.eval_toSingleOracleCode, eval_id])
+      (by simp [TauCeti.Oracle.Single.Code.eval_oracle, Set.oracle_apply]),
+    TauCeti.Oracle.Single.Code.eval_toSingleOracleCode, Set.oracle_apply]
+  have henc (b : ℕ) : Nat.pair x b = encode (x, b) := by simp
+  rw [henc, TauCeti.partrec₂_splitSearch.eval_specialize_nat]
+  exact TauCeti.splitSearch_indicator hd x
 
 end Nat.Partrec.Code
 

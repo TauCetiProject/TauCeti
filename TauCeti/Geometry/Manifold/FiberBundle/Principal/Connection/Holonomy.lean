@@ -78,6 +78,8 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
   `TauCeti.PrincipalBundle.holonomy_eq_iff`,
   `TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`: the defining property
   `τ(p) = p · hol_p(γ)`.
+* `MDifferentiable.smul_apply_eq_of_mem_holonomySet`: the value at `x₀` of an equivariant map
+  whose derivative vanishes on horizontal vectors is fixed by every based holonomy at `x₀`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_curveConcat_smul`:
   for a complete group model, transports along two `C²` paths with the same endpoints, resting at
   their common destination, differ by the holonomy of the loop out and back.
@@ -241,6 +243,25 @@ theorem holonomy_eq_iff [IsCancelSMul Gᵐᵒᵖ (ManifoldTotalSpace G P)]
     [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)] (hts : γ t = γ s) {g : G} :
     holonomy A γ s t p = g ↔ horizontalLift A γ s p t = op g • p :=
   ⟨fun h ↦ h ▸ horizontalLift_eq_op_holonomy_smul hts, holonomy_eq_of_horizontalLift_eq⟩
+
+/-- **The values of horizontally constant equivariant maps are fixed by the holonomy.** Let `u` be a
+differentiable map on the total space whose derivative vanishes on horizontal vectors, with
+`u(x₀ · g) = g⁻¹ • u(x₀)` for every `g`. Then `h • u(x₀) = u(x₀)` for every based holonomy `h` of
+`A` at `x₀`. This holds for every one-form `A` and every fibrewise transitive right action. -/
+theorem _root_.MDifferentiable.smul_apply_eq_of_mem_holonomySet
+    {F : Type*} {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+    {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
+    [TopologicalSpace F] [ChartedSpace HF F] [IsManifold IF 1 F] [MulAction G F]
+    [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)] {x₀ : ManifoldTotalSpace G P}
+    {u : ManifoldTotalSpace G P → F} (hu : MDifferentiable (IB.prod IG) IF u)
+    (huA : ∀ x, ∀ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IF u x w = 0)
+    (hux : ∀ g : G, u (op g • x₀) = g⁻¹ • u x₀) {h : G} (hh : h ∈ holonomySet A x₀) :
+    h • u x₀ = u x₀ := by
+  obtain ⟨γ, s, t, -, -, hts, rfl⟩ := mem_holonomySet.1 hh
+  -- Transport around the loop takes `x₀` to `x₀ · hol`, and `u` does not change along it.
+  have hu₀ := apply_horizontalLift_of_mfderiv_apply_eq_zero A γ s x₀ hu huA t
+  rw [horizontalLift_eq_op_holonomy_smul hts, hux, inv_smul_eq_iff] at hu₀
+  exact hu₀.symm
 
 variable [PrincipalBundle G P] {u : ℝ}
 
