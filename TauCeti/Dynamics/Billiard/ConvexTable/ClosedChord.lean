@@ -112,7 +112,7 @@ theorem continuousOn_closedChordDir :
   have hN {v : ℂ} (hv : v ≠ 0) : ContinuousAt NormedSpace.normalize v :=
     (continuousAt_id.norm.inv₀ (norm_ne_zero_iff.2 hv)).smul continuousAt_id
   rintro ⟨s, t⟩ hst
-  have hst : t ∈ Icc s (s + ℓ) := hst
+  simp only [mem_ofPred_eq] at hst
   rcases hst.2.lt_or_eq with ht | rfl
   · have hne : dslope T s t ≠ 0 := by
       rcases hst.1.eq_or_lt with rfl | h

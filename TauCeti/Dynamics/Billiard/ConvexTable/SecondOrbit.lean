@@ -28,8 +28,8 @@ given maximiser of `W`
 and `q` the two configurations give two disjoint billiard orbits of least period `q`
 (`TauCeti.ConvexTable.exists_two_minimalPeriod_billiardMap_eq`).
 
-For coprime `p` and `q`, to which the general case reduces, the second configuration is a minimax
-point of `W`. Let `s` be a maximiser and let `σ s` be its shift by one index, which is another
+For coprime `p` and `q`, to which the general case reduces, the second configuration is found by a
+minimax argument. Let `s` be a maximiser and let `σ s` be its shift by one index, which is another
 maximiser. If all periodic configurations were shifts and translates of `s`, then the maximisers
 would form a discrete set, and the periodic configurations, which are the stationary points of `W`
 on the convex set `cl D_{p,q}`
@@ -143,16 +143,19 @@ private def perimeterDeriv (p q : ℕ) [NeZero q] (x : EuclideanSpace ℝ (Fin q
 private theorem perimeterDeriv_sub (x y : EuclideanSpace ℝ (Fin q)) :
     T.perimeterDeriv p q x (y - x) =
       T.perimeterVariation q (ofCoords ℓ p x) (ofCoords ℓ p y - ofCoords ℓ p x) := by
-  simp [perimeterDeriv, perimeterVariation_def, ofCoords_apply]
+  rw [perimeterDeriv, sum_smul_sub_smul_apply_eq_perimeterVariation]
+  congr 1
+  ext j
+  simp [ofCoords_apply]
 
 private theorem hasFDerivWithinAt_perimeter {x : EuclideanSpace ℝ (Fin q)}
     (hx : x ∈ closedSet ℓ p q) :
     HasFDerivWithinAt (fun y => T.configurationPerimeter q (ofCoords ℓ p y))
       (T.perimeterDeriv p q x) (closedSet ℓ p q) x := by
   refine T.hasFDerivWithinAt_configurationPerimeter_comp (S := ofCoords ℓ p)
-    (S' := vertexDual q) (fun j => ?_) hx
+    (S' := vertexDual q) (fun j => ?_) (fun _ hy => hy) hx
   simp only [ofCoords_apply]
-  exact (vertexDual q j).hasFDerivAt.add_const _
+  exact ((vertexDual q j).hasFDerivAt.add_const _).hasFDerivWithinAt
 
 private theorem continuousOn_perimeterDeriv :
     ContinuousOn (T.perimeterDeriv p q) (closedSet ℓ p q) := by
@@ -183,23 +186,6 @@ end Coordinates
 
 variable {k : ℕ∞} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 
-/-- For coprime `p` and `q`, a configuration of type `(p, q)` is isolated among its shifts and
-translates: one of them with nearly the same mean is the configuration itself. -/
-private theorem configurationShift_eq_self_of_abs_sub_lt (hq : 0 < q) (hc : p.Coprime q)
-    (hs : s ∈ quasiPeriodicSequences ℓ p q) {m n : ℤ}
-    (h : |configurationMean q (configurationShift ℓ m n s) - configurationMean q s| < ℓ / q) :
-    configurationShift ℓ m n s = s := by
-  have hℓ : 0 < ℓ := Fact.out
-  have hℓq : 0 < ℓ / q := div_pos hℓ (by exact_mod_cast hq)
-  rw [configurationMean_configurationShift hs, add_sub_cancel_left, abs_mul, abs_of_pos hℓq,
-    mul_lt_iff_lt_one_left hℓq] at h
-  have h₀ : m * p + n * q = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast h)
-  obtain ⟨a, rfl⟩ : (q : ℤ) ∣ m :=
-    IsCoprime.dvd_of_dvd_mul_right (Nat.isCoprime_iff_coprime.2 hc.symm) ⟨-n, by linarith⟩
-  have hq' : (q : ℤ) ≠ 0 := by exact_mod_cast hq.ne'
-  exact (configurationShift_eq_self_iff hℓ.ne' hq hc hs).2
-    ⟨a, mul_comm _ _, mul_right_cancel₀ hq' (by linarith)⟩
-
 /-- A maximiser `s` of the perimeter is isolated among the maximisers if they are all shifts and
 translates of `s`. -/
 private theorem eventually_eq_toCoords_of_isMaxOn [NeZero q] (hp : 0 < p) (hpq : p < q)
@@ -226,7 +212,7 @@ private theorem eventually_eq_toCoords_of_isMaxOn [NeZero q] (hp : 0 < p) (hpq :
   obtain ⟨m, n, hmn⟩ := hcon _ (T.isPeriodicConfiguration_of_isMaxOn hp hpq hx hxmax)
   rw [hmn] at hxs
   rw [← toCoords_ofCoords (ℓ := ℓ) (p := p) x, hmn,
-    configurationShift_eq_self_of_abs_sub_lt (hp.trans hpq) hc hper hxs]
+    configurationShift_eq_self_of_abs_configurationMean_sub_lt hℓ (hp.trans hpq) hc hper hxs]
 
 /-- If `W` has two maximisers on `cl D_{p,q}`, one of which is isolated, then it has a periodic
 configuration which is not a maximiser. -/

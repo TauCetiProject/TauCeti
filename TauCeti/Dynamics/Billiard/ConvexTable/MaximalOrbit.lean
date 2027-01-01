@@ -73,15 +73,14 @@ theorem perimeterVariation_nonpos_of_isMaxOn {s' : ℤ → ℝ}
   have hS₀ : S 0 = s := funext fun j => by simp [S]
   have hS (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : S t ∈ closedBirkhoffConfigurations ℓ p q :=
     convex_closedBirkhoffConfigurations.add_smul_sub_mem hs hs' ht
-  have hd (j : ℤ) : HasFDerivAt (fun t => S t j)
-      (ContinuousLinearMap.toSpanSingleton ℝ ((s' - s) j)) 0 :=
-    ((hasDerivAt_mul_const ((s' - s) j)).const_add (s j)).hasFDerivAt
-  have h := (T.hasFDerivWithinAt_configurationPerimeter_comp hd (by rwa [hS₀])).mono hS
+  have hd (j : ℤ) : HasDerivWithinAt (fun t => S t j) ((s' - s) j) (Icc 0 1) 0 :=
+    ((hasDerivAt_mul_const ((s' - s) j)).const_add (s j)).hasDerivWithinAt
+  have h := T.hasDerivWithinAt_configurationPerimeter_comp hd hS (by rwa [hS₀])
   have hloc : IsLocalMaxOn (fun t => T.configurationPerimeter q (S t)) (Icc 0 1) 0 :=
     IsMaxOn.isLocalMaxOn fun t ht => by simpa only [mem_ofPred_eq, hS₀] using hmax (hS t ht)
   have hcone : (1 : ℝ) ∈ posTangentConeAt (Icc (0 : ℝ) 1) 0 :=
     mem_posTangentConeAt_of_segment_subset (by rw [zero_add, segment_eq_Icc zero_le_one])
-  simpa [perimeterVariation_def, hS₀] using hloc.hasFDerivWithinAt_nonpos h hcone
+  simpa [hS₀] using hloc.hasFDerivWithinAt_nonpos h.hasFDerivWithinAt hcone
 
 /-- **Birkhoff's maximal orbit.** For `0 < p < q`, every maximiser of the perimeter on `cl D_{p,q}`
 is a periodic configuration of type `(p, q)`. -/
