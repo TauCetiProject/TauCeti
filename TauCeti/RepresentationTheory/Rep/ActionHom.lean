@@ -15,15 +15,25 @@ For objects `A` and `B` with an action of a group `G` in a preadditive category,
 the integral representation on the morphisms `A.V ⟶ B.V`, where `G` acts by conjugation. It is
 functorial in `A` and `B` (`Action.Hom.homRepMap`) and in the category
 (`CategoryTheory.Functor.mapHomRep`).
+
+`Rep.hom_comp_apply_eq` evaluates a composite of maps of representations at a morphism `A.V ⟶ B.V`.
 -/
 
 public section
 
 open CategoryTheory
 
-namespace Action
-
 universe v
+
+/-- Evaluate a composite of maps of representations in two steps. It applies to elements that are
+given in the underlying type of a concrete representation, such as morphisms `A.V ⟶ B.V` for
+`Action.homRep A B`, where `rw` does not see them as elements of the representation. -/
+lemma Rep.hom_comp_apply_eq {k G : Type*} [Ring k] [Monoid G] {X Y Z : Rep.{v} k G} {φ : X ⟶ Y}
+    {ψ : Y ⟶ Z} {x : X} {y : Y} {z : Z} (h : φ.hom x = y) (h' : ψ.hom y = z) :
+    (φ ≫ ψ).hom x = z := by
+  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, h, h']
+
+namespace Action
 
 variable {C : Type*} [Category.{v} C] [Preadditive C] {G : Type*} [Group G]
 
@@ -39,12 +49,6 @@ noncomputable def homRep (A B : Action C G) : Rep.{v} ℤ G :=
 lemma homRep_ρ_apply (A B : Action C G) (g : G) (f : A.V ⟶ B.V) :
     (A.homRep B).ρ g f = (A.ρ g⁻¹).asHom ≫ f ≫ (B.ρ g).asHom :=
   A.homDistribMulAction_smul B g f
-
-/-- Evaluate a composite of maps of representations in two steps. The proofs below apply this to
-morphisms of `C`, because `rw` does not see them as elements of `homRep`. -/
-private lemma comp_hom_eq {X Y Z : Rep.{v} ℤ G} {φ : X ⟶ Y} {ψ : Y ⟶ Z} {x : X} {y : Y} {z : Z}
-    (h : φ.hom x = y) (h' : ψ.hom y = z) : (φ ≫ ψ).hom x = z := by
-  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, h, h']
 
 /-- Composition with equivariant morphisms on both sides, `f ↦ p ≫ f ≫ q`. -/
 noncomputable def Hom.homRepMap {A A' B B' : Action C G} (p : A' ⟶ A) (q : B ⟶ B') :
@@ -77,7 +81,7 @@ lemma Hom.homRepMap_comp {A A' A'' B B' B'' : Action C G} (p : A' ⟶ A) (p' : A
     (q : B ⟶ B') (q' : B' ⟶ B'') :
     Hom.homRepMap (p' ≫ p) (q ≫ q') = p.homRepMap q ≫ p'.homRepMap q' := by
   ext (f : A.V ⟶ B.V)
-  refine (Hom.homRepMap_hom_apply _ _ f).trans (.trans ?_ (comp_hom_eq
+  refine (Hom.homRepMap_hom_apply _ _ f).trans (.trans ?_ (Rep.hom_comp_apply_eq
     (Hom.homRepMap_hom_apply p q f) (Hom.homRepMap_hom_apply p' q' (p.hom ≫ f ≫ q.hom))).symm)
   exact (by simp : (p' ≫ p).hom ≫ f ≫ (q ≫ q').hom = p'.hom ≫ (p.hom ≫ f ≫ q.hom) ≫ q'.hom)
 
@@ -121,11 +125,17 @@ lemma mapHomRep_comp (F : C ⥤ D) [F.Additive] (F' : D ⥤ E) [F'.Additive] (A 
       F.mapHomRep A B ≫ F'.mapHomRep ((F.mapAction G).obj A) ((F.mapAction G).obj B) ≫
         ((mapActionComp G F F').hom.app A).homRepMap ((mapActionComp G F F').inv.app B) := by
   ext (f : A.V ⟶ B.V)
-  refine (mapHomRep_hom_apply _ A B f).trans (.trans ?_ (comp_hom_eq
-    (F.mapHomRep_hom_apply A B f) (comp_hom_eq
+  refine (mapHomRep_hom_apply _ A B f).trans (.trans ?_ (Rep.hom_comp_apply_eq
+    (F.mapHomRep_hom_apply A B f) (Rep.hom_comp_apply_eq
       (F'.mapHomRep_hom_apply ((F.mapAction G).obj A) ((F.mapAction G).obj B) (F.map f))
       (Hom.homRepMap_hom_apply ((mapActionComp G F F').hom.app A)
         ((mapActionComp G F F').inv.app B) (F'.map (F.map f))))).symm)
+  have hA : ((mapActionComp G F F').hom.app A).hom = 𝟙 (F'.obj (F.obj A.V)) := by
+    simp [mapActionComp]
+  have hB : ((mapActionComp G F F').inv.app B).hom = 𝟙 (F'.obj (F.obj B.V)) := by
+    simp [mapActionComp]
+  rw [hA, hB]
+  -- The goal is an equality in the carrier of `homRep`, which is this group of morphisms of `E`.
   exact (by simp : (F ⋙ F').map f = 𝟙 _ ≫ F'.map (F.map f) ≫ 𝟙 _)
 
 /-- `mapHomRep` is natural in both objects. -/
@@ -135,9 +145,9 @@ lemma homRepMap_comp_mapHomRep (F : C ⥤ D) [F.Additive] {A A' B B' : Action C 
     p.homRepMap q ≫ F.mapHomRep A' B' =
       F.mapHomRep A B ≫ ((F.mapAction G).map p).homRepMap ((F.mapAction G).map q) := by
   ext (f : A.V ⟶ B.V)
-  refine (comp_hom_eq (Hom.homRepMap_hom_apply p q f)
+  refine (Rep.hom_comp_apply_eq (Hom.homRepMap_hom_apply p q f)
     (F.mapHomRep_hom_apply A' B' (p.hom ≫ f ≫ q.hom))).trans (.trans ?_
-      (comp_hom_eq (F.mapHomRep_hom_apply A B f) (Hom.homRepMap_hom_apply
+      (Rep.hom_comp_apply_eq (F.mapHomRep_hom_apply A B f) (Hom.homRepMap_hom_apply
         ((F.mapAction G).map p) ((F.mapAction G).map q) (F.map f))).symm)
   exact (by simp : F.map (p.hom ≫ f ≫ q.hom) = F.map p.hom ≫ F.map f ≫ F.map q.hom)
 

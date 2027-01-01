@@ -22,7 +22,7 @@ cohomology of `Hom(S₂, T₃)` vanishes in degree `n`. Then two classes in degr
 two components of a unique class of triples if and only if they have the same image in the
 cohomology of `Hom(S₂, T₃)` (`Action.existsUnique_map_homRep_iff_of_shortExact`). The sequence is
 short exact if the category is balanced, `T` is short exact and `S₂` is projective
-(`Action.existsUnique_map_homRep_iff_of_isZero`).
+(`Action.existsUnique_map_homRep_iff_of_exact`).
 
 In degree two, Tate and Kottwitz combine local and global fundamental classes in this way.
 
@@ -69,7 +69,7 @@ theorem existsUnique_map_homRep_iff_of_shortExact (hST : (S.homPairShortComplex 
 
 /-- `existsUnique_map_homRep_iff_of_shortExact` in a balanced category, when `T` is short exact and
 `S.V.X₂` is projective. -/
-theorem existsUnique_map_homRep_iff_of_isZero [Balanced C] [Mono T.V.f] [Epi T.V.g]
+theorem existsUnique_map_homRep_iff_of_exact [Balanced C] [Mono T.V.f] [Epi T.V.g]
     [Projective S.V.X₂] (hT : T.V.Exact) {n : ℕ}
     (h : IsZero (groupCohomology (((π₂.mapAction G).obj S).homRep ((π₃.mapAction G).obj T)) n))
     (a : groupCohomology (((π₂.mapAction G).obj S).homRep ((π₂.mapAction G).obj T)) (n + 1))

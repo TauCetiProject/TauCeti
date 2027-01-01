@@ -135,21 +135,45 @@ noncomputable abbrev homPairBicone :
 noncomputable def homPairBiconeIsBilimit : (S.homPairBicone T).IsBilimit :=
   Rep.binaryBiconeIsBilimit _ _
 
+/-- The first projection of `homPairBicone` takes the middle component. -/
+@[simp]
+lemma homPairBicone_fst_hom_apply (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
+    (S.homPairBicone T).fst.hom p = p.1 :=
+  (rfl)
+
+/-- The second projection of `homPairBicone` takes the last component. -/
+@[simp]
+lemma homPairBicone_snd_hom_apply (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
+    (S.homPairBicone T).snd.hom p = p.2 :=
+  (rfl)
+
+/-- The first inclusion of `homPairBicone` has last component zero. -/
+@[simp]
+lemma homPairBicone_inl_hom_apply (f : S.V.X₂ ⟶ T.V.X₂) :
+    (S.homPairBicone T).inl.hom f = (f, 0) :=
+  (rfl)
+
+/-- The second inclusion of `homPairBicone` has middle component zero. -/
+@[simp]
+lemma homPairBicone_inr_hom_apply (f : S.V.X₃ ⟶ T.V.X₃) :
+    (S.homPairBicone T).inr.hom f = (0, f) :=
+  (rfl)
+
 /-- The first component of the first map is the projection to the middle component. -/
 @[reassoc]
 lemma homPairShortComplex_f_comp_fst :
     (S.homPairShortComplex T).f ≫ (S.homPairBicone T).fst = π₂.mapHomRep S T := by
   ext (φ : S.V ⟶ T.V)
-  exact (congrArg Prod.fst (S.homPairShortComplex_f_hom_apply T φ)).trans
-    (π₂.mapHomRep_hom_apply S T φ).symm
+  exact (Rep.hom_comp_apply_eq (S.homPairShortComplex_f_hom_apply T φ)
+    (S.homPairBicone_fst_hom_apply T (φ.τ₂, φ.τ₃))).trans (π₂.mapHomRep_hom_apply S T φ).symm
 
 /-- The second component of the first map is the projection to the last component. -/
 @[reassoc]
 lemma homPairShortComplex_f_comp_snd :
     (S.homPairShortComplex T).f ≫ (S.homPairBicone T).snd = π₃.mapHomRep S T := by
   ext (φ : S.V ⟶ T.V)
-  exact (congrArg Prod.snd (S.homPairShortComplex_f_hom_apply T φ)).trans
-    (π₃.mapHomRep_hom_apply S T φ).symm
+  exact (Rep.hom_comp_apply_eq (S.homPairShortComplex_f_hom_apply T φ)
+    (S.homPairBicone_snd_hom_apply T (φ.τ₂, φ.τ₃))).trans (π₃.mapHomRep_hom_apply S T φ).symm
 
 /-- On the middle component, the second map is composition with `T₂ ⟶ T₃`. -/
 @[reassoc]
@@ -157,10 +181,12 @@ lemma homPairBicone_inl_comp_g :
     (S.homPairBicone T).inl ≫ (S.homPairShortComplex T).g =
       Hom.homRepMap (𝟙 _) ((NatTrans.mapAction π₂Toπ₃ G).app T) := by
   ext (f : S.V.X₂ ⟶ T.V.X₂)
-  refine (S.homPairShortComplex_g_hom_apply T (f, 0)).trans (.trans ?_
-    (Hom.homRepMap_hom_apply (𝟙 ((π₂.mapAction G).obj S))
-      ((NatTrans.mapAction π₂Toπ₃ G).app T) f).symm)
-  rw [NatTrans.mapAction_app_hom]
+  refine (Rep.hom_comp_apply_eq (S.homPairBicone_inl_hom_apply T f)
+    (S.homPairShortComplex_g_hom_apply T (f, 0))).trans (.trans ?_
+      (Hom.homRepMap_hom_apply (𝟙 ((π₂.mapAction G).obj S))
+        ((NatTrans.mapAction π₂Toπ₃ G).app T) f).symm)
+  rw [NatTrans.mapAction_app_hom, π₂Toπ₃_app, Action.id_hom]
+  -- The goal is an equality in the carrier of `homRep`, which is this group of morphisms of `C`.
   exact (by simp : f ≫ T.V.g - S.V.g ≫ 0 = 𝟙 _ ≫ f ≫ T.V.g)
 
 /-- On the last component, the second map is the negative of composition with `S₂ ⟶ S₃`. -/
@@ -169,10 +195,12 @@ lemma homPairBicone_inr_comp_g :
     (S.homPairBicone T).inr ≫ (S.homPairShortComplex T).g =
       -Hom.homRepMap ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 _) := by
   ext (f : S.V.X₃ ⟶ T.V.X₃)
-  refine (S.homPairShortComplex_g_hom_apply T (0, f)).trans (.trans ?_
-    (congrArg Neg.neg (Hom.homRepMap_hom_apply ((NatTrans.mapAction π₂Toπ₃ G).app S)
-      (𝟙 ((π₃.mapAction G).obj T)) f)).symm)
-  rw [NatTrans.mapAction_app_hom]
+  refine (Rep.hom_comp_apply_eq (S.homPairBicone_inr_hom_apply T f)
+    (S.homPairShortComplex_g_hom_apply T (0, f))).trans (.trans ?_
+      (congrArg Neg.neg (Hom.homRepMap_hom_apply ((NatTrans.mapAction π₂Toπ₃ G).app S)
+        (𝟙 ((π₃.mapAction G).obj T)) f)).symm)
+  rw [NatTrans.mapAction_app_hom, π₂Toπ₃_app, Action.id_hom]
+  -- The goal is an equality in the carrier of `homRep`, which is this group of morphisms of `C`.
   exact (by simp : 0 ≫ T.V.g - S.V.g ≫ f = -(S.V.g ≫ f ≫ 𝟙 _))
 
 end Action
