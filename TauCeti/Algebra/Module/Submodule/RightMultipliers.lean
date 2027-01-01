@@ -34,8 +34,8 @@ def rightMultipliers (U V : Submodule R D) : Submodule R D :=
 @[simp]
 theorem mem_rightMultipliers_iff {U V : Submodule R D} {q : D} :
     q ∈ U.rightMultipliers V ↔ ∀ x ∈ U, x * q ∈ V := by
-  simp only [rightMultipliers, mem_comap, mem_compatibleMaps, IsMemLE.le_iff_mem_imp_mem]
-  rfl
+  simp only [rightMultipliers, mem_comap, mem_compatibleMaps, IsMemLE.le_iff_mem_imp_mem,
+    LinearMap.flip_apply, LinearMap.mul_apply']
 
 end Bilinear
 

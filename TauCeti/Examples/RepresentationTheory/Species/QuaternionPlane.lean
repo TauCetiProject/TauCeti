@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.LinearAlgebra.Complex.Module
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -49,39 +49,43 @@ def complexPlaneGenerator (t : ℝ) : ℍ[ℝ] := ⟨0, 1, t, 0⟩
 /-- The square of `i + t j` is the negative of its squared norm. -/
 theorem complexPlaneGenerator_sq (t : ℝ) :
     complexPlaneGenerator t ^ 2 = -((1 + t ^ 2 : ℝ) : ℍ[ℝ]) := by
-  have him : (complexPlaneGenerator t).im = complexPlaneGenerator t := rfl
-  have h := im_sq (complexPlaneGenerator t)
-  rw [him] at h
-  simpa [normSq_def'] using h
+  simpa [normSq_def'] using sq_eq_neg_normSq.mpr (re_complexPlaneGenerator t)
 
 /-- The embedding of `ℂ` that sends `I` to `(i + t j) / √(1 + t²)`. -/
-noncomputable def complexPlane (t : ℝ) : ℂ →ₐ[ℝ] ℍ[ℝ] :=
+noncomputable def complexPlaneEmbedding (t : ℝ) : ℂ →ₐ[ℝ] ℍ[ℝ] :=
   Complex.lift ⟨(Real.sqrt (1 + t ^ 2))⁻¹ • complexPlaneGenerator t, by
     have h : 0 < 1 + t ^ 2 := by positivity
     rw [← sq, smul_pow, inv_pow, Real.sq_sqrt h.le, complexPlaneGenerator_sq]
     rw [smul_neg, smul_coe, inv_mul_cancel₀ h.ne', coe_one]⟩
 
-theorem complexPlane_apply (t : ℝ) (z : ℂ) :
-    complexPlane t z =
+theorem complexPlaneEmbedding_apply (t : ℝ) (z : ℂ) :
+    complexPlaneEmbedding t z =
       (z.re : ℍ[ℝ]) + (z.im / Real.sqrt (1 + t ^ 2)) • complexPlaneGenerator t := by
-  simp only [complexPlane, Complex.lift_apply, Complex.liftAux_apply, smul_smul, div_eq_mul_inv]
-  rfl
+  simp only [complexPlaneEmbedding, Complex.lift_apply, Complex.liftAux_apply,
+    algebraMap_def, smul_smul, div_eq_mul_inv]
 
-@[simp] theorem complexPlane_I (t : ℝ) :
-    complexPlane t Complex.I = (Real.sqrt (1 + t ^ 2))⁻¹ • complexPlaneGenerator t := by
-  rw [complexPlane_apply, Complex.I_re, Complex.I_im, one_div, coe_zero, zero_add]
+@[simp] theorem complexPlaneEmbedding_I (t : ℝ) :
+    complexPlaneEmbedding t Complex.I = (Real.sqrt (1 + t ^ 2))⁻¹ • complexPlaneGenerator t := by
+  rw [complexPlaneEmbedding_apply, Complex.I_re, Complex.I_im, one_div, coe_zero, zero_add]
+
+/-- The complex plane of slope `t` has real dimension two. -/
+@[simp]
+theorem finrank_range_complexPlaneEmbedding (t : ℝ) :
+    Module.finrank ℝ (complexPlaneEmbedding t).range = 2 := by
+  let e := AlgEquiv.ofInjective (complexPlaneEmbedding t) (complexPlaneEmbedding t).injective
+  rw [← e.toLinearEquiv.finrank_eq, Complex.finrank_real_complex]
 
 /-- The image of the embedding consists of the real linear combinations of `1` and `i + t j`. -/
-theorem mem_complexPlane_range_iff {t : ℝ} {q : ℍ[ℝ]} :
-    q ∈ (complexPlane t).range ↔
+theorem mem_complexPlaneEmbedding_range_iff {t : ℝ} {q : ℍ[ℝ]} :
+    q ∈ (complexPlaneEmbedding t).range ↔
       ∃ a b : ℝ, (a : ℍ[ℝ]) + b • complexPlaneGenerator t = q := by
   rw [AlgHom.mem_range]
   constructor
   · rintro ⟨z, rfl⟩
-    exact ⟨z.re, z.im / Real.sqrt (1 + t ^ 2), (complexPlane_apply t z).symm⟩
+    exact ⟨z.re, z.im / Real.sqrt (1 + t ^ 2), (complexPlaneEmbedding_apply t z).symm⟩
   · rintro ⟨a, b, rfl⟩
     refine ⟨⟨a, b * Real.sqrt (1 + t ^ 2)⟩, ?_⟩
-    rw [complexPlane_apply]
+    rw [complexPlaneEmbedding_apply]
     dsimp only
     rw [mul_div_cancel_right₀ _ (by positivity)]
 
@@ -93,9 +97,9 @@ theorem coe_add_smul_complexPlaneGenerator (a b t : ℝ) :
 /-- A quaternion belongs to the plane of slope `t` exactly when its imaginary coordinates are
 proportional to `(1, t, 0)`. -/
 @[simp high]
-theorem mem_complexPlane_range_iff_coordinates {t : ℝ} {q : ℍ[ℝ]} :
-    q ∈ (complexPlane t).range ↔ q.imK = 0 ∧ q.imJ = q.imI * t := by
-  rw [mem_complexPlane_range_iff]
+theorem mem_complexPlaneEmbedding_range_iff_coordinates {t : ℝ} {q : ℍ[ℝ]} :
+    q ∈ (complexPlaneEmbedding t).range ↔ q.imK = 0 ∧ q.imJ = q.imI * t := by
+  rw [mem_complexPlaneEmbedding_range_iff]
   simp only [coe_add_smul_complexPlaneGenerator]
   constructor
   · rintro ⟨a, b, rfl⟩
@@ -105,12 +109,12 @@ theorem mem_complexPlane_range_iff_coordinates {t : ℝ} {q : ℍ[ℝ]} :
 
 /-- Containment of two of these complex planes forces their slopes to coincide. -/
 @[simp]
-theorem complexPlane_range_le_iff {t s : ℝ} :
-    (complexPlane t).range ≤ (complexPlane s).range ↔ t = s := by
+theorem complexPlaneEmbedding_range_le_iff {t s : ℝ} :
+    (complexPlaneEmbedding t).range ≤ (complexPlaneEmbedding s).range ↔ t = s := by
   constructor
   · intro h
-    have ht : complexPlaneGenerator t ∈ (complexPlane t).range := by simp
-    simpa using (mem_complexPlane_range_iff_coordinates.1 (h ht)).2
+    have ht : complexPlaneGenerator t ∈ (complexPlaneEmbedding t).range := by simp
+    simpa using (mem_complexPlaneEmbedding_range_iff_coordinates.1 (h ht)).2
   · rintro rfl
     exact le_rfl
 

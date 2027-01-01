@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import TauCeti.Algebra.Module.Submodule.RightMultipliers
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
 # Columns over a triangular algebra
@@ -32,7 +33,8 @@ open scoped Matrix.Module
 namespace TauCeti
 
 /-- The lower triangular matrices over `D` with upper left entry in the image of `R`. -/
-def triangularSubalgebra (R D : Type*) [CommSemiring R] [Semiring D] [Algebra R D] :
+def lowerTriangularScalarCornerSubalgebra (R D : Type*)
+    [CommSemiring R] [Semiring D] [Algebra R D] :
     Subalgebra R (Matrix (Fin 2) (Fin 2) D) where
   carrier := {A | A 0 1 = 0 ∧ A 0 0 ∈ (algebraMap R D).rangeS}
   zero_mem' := ⟨rfl, (algebraMap R D).rangeS.zero_mem⟩
@@ -50,9 +52,11 @@ def triangularSubalgebra (R D : Type*) [CommSemiring R] [Semiring D] [Algebra R 
     simp [Matrix.algebraMap_eq_diagonal]
 
 @[simp]
-theorem mem_triangularSubalgebra_iff {R D : Type*} [CommSemiring R] [Semiring D] [Algebra R D]
+theorem mem_lowerTriangularScalarCornerSubalgebra_iff
+    {R D : Type*} [CommSemiring R] [Semiring D] [Algebra R D]
     {A : Matrix (Fin 2) (Fin 2) D} :
-    A ∈ triangularSubalgebra R D ↔ A 0 1 = 0 ∧ A 0 0 ∈ (algebraMap R D).rangeS := Iff.rfl
+    A ∈ lowerTriangularScalarCornerSubalgebra R D ↔
+      A 0 1 = 0 ∧ A 0 0 ∈ (algebraMap R D).rangeS := Iff.rfl
 
 end TauCeti
 
@@ -61,8 +65,8 @@ open TauCeti
 variable {R D : Type*} [CommSemiring R] [Ring D] [Algebra R D]
 
 /-- Scalar compatibility for the triangular action, including semiring scalars. -/
-instance TauCeti.triangularSubalgebra.isScalarTower :
-    IsScalarTower R (triangularSubalgebra R D) (Fin 2 → D) :=
+instance TauCeti.lowerTriangularScalarCornerSubalgebra.isScalarTower :
+    IsScalarTower R (lowerTriangularScalarCornerSubalgebra R D) (Fin 2 → D) :=
   IsScalarTower.of_algebraMap_smul fun r v ↦ by
     funext i
     simp [Subalgebra.smul_def, Matrix.algebraMap_eq_diagonal, Matrix.diagonal_apply,
@@ -72,12 +76,12 @@ namespace Submodule
 
 /-- The column module `U ⊕ D` for the triangular algebra. -/
 def triangularColumn (U : Submodule R D) :
-    Submodule (triangularSubalgebra R D) (Fin 2 → D) where
+    Submodule (lowerTriangularScalarCornerSubalgebra R D) (Fin 2 → D) where
   carrier := {v | v 0 ∈ U}
   zero_mem' := U.zero_mem
   add_mem' := fun hx hy ↦ U.add_mem hx hy
   smul_mem' A v hv := by
-    obtain ⟨h, r, hr⟩ := mem_triangularSubalgebra_iff.mp A.property
+    obtain ⟨h, r, hr⟩ := mem_lowerTriangularScalarCornerSubalgebra_iff.mp A.property
     simp only [Set.mem_ofPred_eq, Subalgebra.smul_def, Matrix.Module.smul_apply,
       Fin.sum_univ_two, h, ← hr, smul_eq_mul, zero_mul, add_zero, ← Algebra.smul_def]
     exact U.smul_mem r hv
@@ -112,7 +116,7 @@ theorem coe_triangularColumnUnit (U : Submodule R D) :
     (U.triangularColumnUnit : Fin 2 → D) = ![0, 1] := (rfl)
 
 private def bottomEntry (R : Type*) [CommSemiring R] [Algebra R D] (i : Fin 2) (d : D) :
-    triangularSubalgebra R D :=
+    lowerTriangularScalarCornerSubalgebra R D :=
   ⟨Matrix.single 1 i d, by simp⟩
 
 private theorem bottomEntry_smul (i : Fin 2) (d : D) (v : Fin 2 → D) :
@@ -124,7 +128,7 @@ variable {U V : Submodule R D}
 /-- A homomorphism acts by right multiplication by its value at the second basis vector,
 read in the second coordinate. -/
 theorem triangularColumn_map_apply
-    (f : U.triangularColumn →ₗ[triangularSubalgebra R D] V.triangularColumn)
+    (f : U.triangularColumn →ₗ[lowerTriangularScalarCornerSubalgebra R D] V.triangularColumn)
     (v : U.triangularColumn) (i : Fin 2) :
     (f v).val i = v.val i * (f U.triangularColumnUnit).val 1 := by
   have h : bottomEntry R i (1 : D) • v =
@@ -135,44 +139,56 @@ theorem triangularColumn_map_apply
   rw [map_smul, map_smul] at hf
   simpa [bottomEntry_smul] using congrArg (fun w : V.triangularColumn ↦ w.val 1) hf
 
+private def triangularColumnMulRight (q : U.rightMultipliers V) :
+    U.triangularColumn →ₗ[lowerTriangularScalarCornerSubalgebra R D] V.triangularColumn :=
+  (((LinearMap.mulRight D q.val).mapMatrixModule (Fin 2)).restrictScalars
+    (lowerTriangularScalarCornerSubalgebra R D)).restrict fun v hv ↦ by
+      simpa using mem_rightMultipliers_iff.mp q.property (v 0) (mem_triangularColumn_iff.mp hv)
+
+private theorem triangularColumnMulRight_apply (q : U.rightMultipliers V)
+    (v : U.triangularColumn) (i : Fin 2) :
+    (triangularColumnMulRight q v).val i = v.val i * q.val := by
+  simp [triangularColumnMulRight]
+
 /-- Reading off the multiplier gives all homomorphisms between column modules. -/
 def triangularColumnHomEquiv (U V : Submodule R D) :
-    (U.triangularColumn →ₗ[triangularSubalgebra R D] V.triangularColumn) ≃ₗ[R]
+    (U.triangularColumn →ₗ[lowerTriangularScalarCornerSubalgebra R D] V.triangularColumn) ≃ₗ[R]
       U.rightMultipliers V where
   toFun f := ⟨(f U.triangularColumnUnit).val 1, by
     refine mem_rightMultipliers_iff.mpr fun x hx ↦ ?_
     obtain ⟨v, rfl⟩ := (Set.ext_iff.mp U.range_triangularColumn_fst x).mpr hx
     rw [← triangularColumn_map_apply]
     exact mem_triangularColumn_iff.mp (f v).property⟩
-  invFun q :=
-    (((LinearMap.mulRight D q.val).mapMatrixModule (Fin 2)).restrictScalars
-      (triangularSubalgebra R D)).restrict fun v hv ↦
-        mem_triangularColumn_iff.mpr (mem_rightMultipliers_iff.mp q.property _ hv)
+  invFun := triangularColumnMulRight
   left_inv f := by
     apply LinearMap.ext
     intro v
-    exact Subtype.ext (funext fun i ↦ (triangularColumn_map_apply f v i).symm)
+    apply Subtype.ext
+    funext i
+    rw [triangularColumnMulRight_apply]
+    exact (triangularColumn_map_apply f v i).symm
   right_inv q := by
     apply Subtype.ext
-    exact one_mul q.val
+    simp [triangularColumnMulRight_apply]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 @[simp]
 theorem triangularColumnHomEquiv_apply
-    (f : U.triangularColumn →ₗ[triangularSubalgebra R D] V.triangularColumn) :
+    (f : U.triangularColumn →ₗ[lowerTriangularScalarCornerSubalgebra R D] V.triangularColumn) :
     (U.triangularColumnHomEquiv V f).val = (f U.triangularColumnUnit).val 1 := (rfl)
 
 @[simp]
 theorem triangularColumnHomEquiv_symm_apply (q : U.rightMultipliers V)
     (v : U.triangularColumn) (i : Fin 2) :
-    (((U.triangularColumnHomEquiv V).symm q) v).val i = v.val i * q.val := (rfl)
+    (((U.triangularColumnHomEquiv V).symm q) v).val i = v.val i * q.val :=
+  triangularColumnMulRight_apply q v i
 
 /-- Finitely many generators of the first component and the second basis vector
 generate the column module, even when `D` is infinite over `R`. -/
 instance finite_triangularColumn (U : Submodule R D) [Module.Finite R U] :
-    Module.Finite (triangularSubalgebra R D) U.triangularColumn := by
-  let T := triangularSubalgebra R D
+    Module.Finite (lowerTriangularScalarCornerSubalgebra R D) U.triangularColumn := by
+  let T := lowerTriangularScalarCornerSubalgebra R D
   let e : D →ₗ[R] Fin 2 → D := LinearMap.single R (fun _ ↦ D) 0
   let W := span T (U.map e : Set (Fin 2 → D)) ⊔ span T {U.triangularColumnUnit.val}
   have he (x : D) (i : Fin 2) : e x i = if i = 0 then x else 0 := by
@@ -199,24 +215,29 @@ variable (U)
 
 /-- Composition of column endomorphisms reverses the order of the right multipliers. -/
 def triangularColumnEndEquiv :
-    Module.End (triangularSubalgebra R D) U.triangularColumn ≃+* U.rightOrderᵐᵒᵖ where
+    Module.End (lowerTriangularScalarCornerSubalgebra R D) U.triangularColumn ≃+*
+      U.rightOrderᵐᵒᵖ where
   __ := ((U.triangularColumnHomEquiv U).trans
     ((LinearEquiv.ofEq _ _ U.rightMultipliers_self).trans
       U.rightOrder.toSubmoduleEquiv)).toAddEquiv.trans opAddEquiv
   map_mul' f g := by
     apply unop_injective
     apply Subtype.ext
-    exact triangularColumn_map_apply f (g U.triangularColumnUnit) 1
+    simpa [unop_mul, Subalgebra.coe_toSubmoduleEquiv_apply, mul_apply_eq_comp] using
+      triangularColumn_map_apply f (g U.triangularColumnUnit) 1
 
 @[simp]
 theorem triangularColumnEndEquiv_apply
-    (f : Module.End (triangularSubalgebra R D) U.triangularColumn) :
-    (U.triangularColumnEndEquiv f).unop.val = (f U.triangularColumnUnit).val 1 := (rfl)
+    (f : Module.End (lowerTriangularScalarCornerSubalgebra R D) U.triangularColumn) :
+    (U.triangularColumnEndEquiv f).unop.val = (f U.triangularColumnUnit).val 1 := by
+  simp [triangularColumnEndEquiv]
 
 @[simp]
 theorem triangularColumnEndEquiv_symm_apply (q : U.rightOrderᵐᵒᵖ)
     (v : U.triangularColumn) (i : Fin 2) :
-    (U.triangularColumnEndEquiv.symm q v).val i = v.val i * q.unop.val := (rfl)
+    (U.triangularColumnEndEquiv.symm q v).val i = v.val i * q.unop.val := by
+  rw [triangularColumn_map_apply, ← triangularColumnEndEquiv_apply,
+    RingEquiv.apply_symm_apply]
 
 end Submodule
 
@@ -224,7 +245,7 @@ end Submodule
 defined by a division subalgebra forces inclusion in that division subalgebra. -/
 theorem AlgHom.le_range_of_triangularColumn_hom_ne_zero
     {K : Type*} [DivisionSemiring K] [Algebra R K] (φ : K →ₐ[R] D) {U : Submodule R D}
-    (hU : 1 ∈ U) {f : U.triangularColumn →ₗ[triangularSubalgebra R D]
+    (hU : 1 ∈ U) {f : U.triangularColumn →ₗ[lowerTriangularScalarCornerSubalgebra R D]
       φ.range.toSubmodule.triangularColumn} (hf : f ≠ 0) : U ≤ φ.range.toSubmodule := by
   let e := U.triangularColumnHomEquiv φ.range.toSubmodule
   have h := Submodule.mem_rightMultipliers_iff.mp (e f).property

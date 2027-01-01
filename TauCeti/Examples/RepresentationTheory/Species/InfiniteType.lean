@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 public import TauCeti.Examples.RepresentationTheory.Species.QuaternionPlane
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Column
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
@@ -37,30 +36,35 @@ namespace TauCeti
 open TauCeti.Quaternion
 
 /-- The lower triangular quaternion matrices with real upper left entry. -/
-abbrev RealQuaternionRing := ↥(triangularSubalgebra ℝ ℍ[ℝ])
+abbrev RealQuaternionRing := ↥(lowerTriangularScalarCornerSubalgebra ℝ ℍ[ℝ])
 
 /-- The column module with first coordinate in the complex plane of slope `t`. -/
 abbrev realQuaternionModule (t : ℝ) : ModuleCat RealQuaternionRing :=
-  ModuleCat.of RealQuaternionRing (complexPlane t).range.toSubmodule.triangularColumn
+  ModuleCat.of RealQuaternionRing (complexPlaneEmbedding t).range.toSubmodule.triangularColumn
 
-/-- The dimensions of the two coordinates over their own division rings. -/
-theorem realQuaternion_dimensionVector (t : ℝ) :
-    (Module.finrank ℝ (complexPlane t).range, Module.finrank ℍ[ℝ] ℍ[ℝ]) = (2, 1) := by
-  let e := AlgEquiv.ofInjective (complexPlane t) (complexPlane t).injective
-  rw [← e.toLinearEquiv.finrank_eq, Complex.finrank_real_complex, Module.finrank_self]
+/-- The spans of the two coordinate images of `realQuaternionModule t` have dimensions
+`2` over the reals and `1` over the quaternions, respectively. -/
+theorem realQuaternionModule_dimensionVector (t : ℝ) :
+    (Module.finrank ℝ (Submodule.span ℝ (Set.range (fun v : realQuaternionModule t ↦ v.val 0))),
+      Module.finrank ℍ[ℝ]
+        (Submodule.span ℍ[ℝ] (Set.range (fun v : realQuaternionModule t ↦ v.val 1)))) = (2, 1) := by
+  let U := (complexPlaneEmbedding t).range.toSubmodule
+  rw [U.range_triangularColumn_fst, U.range_triangularColumn_snd,
+    Submodule.span_eq, Submodule.span_univ]
+  simp [U]
 
 /-- Every column module in the family is finitely generated over the triangular ring. -/
 theorem finite_realQuaternionModule (t : ℝ) :
     Module.Finite RealQuaternionRing (realQuaternionModule t) := by
-  let : Module.Finite ℝ (complexPlane t).range.toSubmodule :=
-    Module.Finite.range (complexPlane t).toLinearMap
+  let : Module.Finite ℝ (complexPlaneEmbedding t).range.toSubmodule :=
+    Module.finite_of_finrank_pos (by simp)
   exact Submodule.finite_triangularColumn _
 
 /-- The complex plane acts by right multiplication on both coordinates. -/
 def realQuaternionEndEquiv (t : ℝ) : End (realQuaternionModule t) ≃+* ℂ :=
-  let S := (complexPlane t).range
+  let S := (complexPlaneEmbedding t).range
   let e := (Subalgebra.equivOfEq _ S S.rightOrder_toSubmodule).trans
-    (AlgEquiv.ofInjective (complexPlane t) (complexPlane t).injective).symm
+    (AlgEquiv.ofInjective (complexPlaneEmbedding t) (complexPlaneEmbedding t).injective).symm
   (ModuleCat.endRingEquiv _).trans <| S.toSubmodule.triangularColumnEndEquiv.trans <|
     (RingEquiv.op e.toRingEquiv).trans (RingEquiv.toOpposite ℂ).symm
 
@@ -68,16 +72,18 @@ def realQuaternionEndEquiv (t : ℝ) : End (realQuaternionModule t) ≃+* ℂ :=
 @[simp↓]
 theorem realQuaternionEndEquiv_symm_apply (t : ℝ) (z : ℂ) (v : realQuaternionModule t)
     (i : Fin 2) :
-    (((realQuaternionEndEquiv t).symm z).asHom.hom v).val i = v.val i * complexPlane t z :=
-  let S := (complexPlane t).range
-  S.toSubmodule.triangularColumnEndEquiv_symm_apply
-    (MulOpposite.op ((Subalgebra.equivOfEq _ S S.rightOrder_toSubmodule).symm
-      ((complexPlane t).rangeRestrict z))) v i
+    (((realQuaternionEndEquiv t).symm z).asHom.hom v).val i =
+      v.val i * complexPlaneEmbedding t z := by
+  -- Cancel the first equivalence before computing the right multiplier.
+  unfold realQuaternionEndEquiv
+  rw [← ModuleCat.endRingEquiv_apply, RingEquiv.symm_trans_apply, RingEquiv.apply_symm_apply]
+  rw [RingEquiv.symm_trans_apply, Submodule.triangularColumnEndEquiv_symm_apply]
+  simp
 
 @[simp]
 theorem realQuaternionEndEquiv_apply (t : ℝ) (f : End (realQuaternionModule t)) :
-    complexPlane t (realQuaternionEndEquiv t f) =
-      (f.asHom.hom (complexPlane t).range.toSubmodule.triangularColumnUnit).val 1 := by
+    complexPlaneEmbedding t (realQuaternionEndEquiv t f) =
+      (f.asHom.hom (complexPlaneEmbedding t).range.toSubmodule.triangularColumnUnit).val 1 := by
   obtain ⟨z, rfl⟩ := (realQuaternionEndEquiv t).symm.surjective f
   rw [RingEquiv.apply_symm_apply, realQuaternionEndEquiv_symm_apply]
   simp
@@ -90,9 +96,9 @@ theorem indecomposable_realQuaternionModule (t : ℝ) : Indecomposable (realQuat
 /-- Even a nonzero morphism between two members forces the slopes to agree. -/
 theorem eq_of_realQuaternionModule_hom_ne_zero {t s : ℝ}
     {f : realQuaternionModule t ⟶ realQuaternionModule s} (hf : f ≠ 0) : t = s :=
-  complexPlane_range_le_iff.mp <|
-    (complexPlane s).le_range_of_triangularColumn_hom_ne_zero
-      (U := (complexPlane t).range.toSubmodule) (complexPlane t).range.one_mem
+  complexPlaneEmbedding_range_le_iff.mp <|
+    (complexPlaneEmbedding s).le_range_of_triangularColumn_hom_ne_zero
+      (U := (complexPlaneEmbedding t).range.toSubmodule) (complexPlaneEmbedding t).range.one_mem
       (f := f.hom) (fun h ↦ hf (ModuleCat.hom_ext h))
 
 /-- The parameter classifies the family up to isomorphism. -/
