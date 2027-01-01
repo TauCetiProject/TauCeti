@@ -55,4 +55,12 @@ theorem quotientMapAlgEquivOfLift_mk (φ : A →ₐ[R] B) (I : Ideal A) (χ : B 
       Ideal.Quotient.mk (I.map (φ : A →+* B)) (φ a) :=
   (rfl)
 
+@[simp]
+theorem quotientMapAlgEquivOfLift_symm_mk (φ : A →ₐ[R] B) (I : Ideal A) (χ : B →ₐ[R] A ⧸ I)
+    (hχ : χ.comp φ = Ideal.Quotient.mkₐ R I)
+    (hext : ∀ χ₁ χ₂ : B →ₐ[R] B ⧸ I.map (φ : A →+* B), χ₁.comp φ = χ₂.comp φ → χ₁ = χ₂) (b : B) :
+    (φ.quotientMapAlgEquivOfLift I χ hχ hext).symm (Ideal.Quotient.mk (I.map (φ : A →+* B)) b) =
+      χ b :=
+  (rfl)
+
 end AlgHom
