@@ -16,15 +16,16 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.Basic
 /-!
 # Forms of `SL₂`, of `PGL₂` and of the real multiplicative group
 
-These checks apply the classification of the forms of a split group by their outer classes.
+These checks apply two results on the forms of a split group: outer classes classify the forms up to
+inner twists, and they classify the pinned twists up to isomorphism.
 
 The Dynkin diagram of `SL₂` and `PGL₂` has no symmetries and their maximal torus has rank one, so
 their pinnings have no nontrivial automorphisms. Hence all their forms are inner, and the split
 group is the only form which is a pinned twist.
 
 A split torus has no nontrivial inner automorphisms, so its forms are all pinned twists. The
-multiplicative group over `ℝ` has a form that is not split, in which complex conjugation acts
-through the inversion.
+multiplicative group over `ℝ` has a form that is not split. It is constructed as the pinned twist by
+the homomorphism that sends complex conjugation to the inversion.
 -/
 
 public section
@@ -42,19 +43,12 @@ section RankOne
 
 variable {k L : Type u} [Field k] [Field L] [Algebra k L] [CharZero L]
 
-/-- After extension of the base field, a pinned group of rank one with a simple root has no
-nontrivial pinned automorphisms. -/
-theorem subsingleton_pinnedAut_baseChange {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-    [Algebra.Smooth k H] (P : Pinning k H 1) {α : ULift.{u} (Fin 1) →₀ ℤ}
-    (hα : P.torus.IsSimpleRoot P.borel α) : Subsingleton (P.baseChange L).pinnedAut :=
-  (P.baseChange L).subsingleton_pinnedAut_of_isPositiveRoot
-    ((P.isSimpleRoot_baseChange_iff L α).2 hα).isPositiveRoot
-
 instance : Subsingleton ((SpecialLinear.standardPinning k 1).baseChange L).pinnedAut :=
-  subsingleton_pinnedAut_baseChange _ (SpecialLinear.standardPinningSimpleRootEquiv 0).property
+  (SpecialLinear.standardPinning k 1).subsingleton_pinnedAut_baseChange_of_isSimpleRoot L
+    (SpecialLinear.standardPinningSimpleRootEquiv 0).property
 
 instance : Subsingleton ((ProjectiveGeneralLinear.standardPinning k 1).baseChange L).pinnedAut :=
-  subsingleton_pinnedAut_baseChange _
+  (ProjectiveGeneralLinear.standardPinning k 1).subsingleton_pinnedAut_baseChange_of_isSimpleRoot L
     (ProjectiveGeneralLinear.standardPinningSimpleRootEquiv k 1 0).property
 
 variable [IsAlgClosed L] [IsGalois k L] {H₁ : CommHopfAlgCat.{u} k}
@@ -80,7 +74,7 @@ end RankOne
 section RealTorus
 
 /-- A commutative group over `ℝ` with a pinning whose inversion is not trivial has a form, split by
-`ℂ`, which is not isomorphic to it over `ℝ`: complex conjugation acts through the inversion. -/
+`ℂ`, which is not isomorphic to it over `ℝ`. -/
 theorem exists_form_isEmpty_iso_of_isCocomm {H : CommHopfAlgCat.{0} ℝ} [Algebra.FiniteType ℝ H]
     [Algebra.Smooth ℝ H] [Coalgebra.IsCocomm ℝ H] {r : ℕ} (P : Pinning ℝ H r)
     (hH : CommHopfAlgCat.antipodeAction H (.ofAdd 1) ≠ 1) :
@@ -94,8 +88,7 @@ theorem exists_form_isEmpty_iso_of_isCocomm {H : CommHopfAlgCat.{0} ℝ} [Algebr
   let ε : Gal(ℂ/ℝ) ≃* Multiplicative (ZMod 2) :=
     mulEquivOfPrimeCardEq (p := 2) hG (by rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod])
   let ψ : Gal(ℂ/ℝ) →* Aut (CommHopfAlgCat.baseChange (K := ℂ) H) :=
-    ((CommHopfAlgCat.baseChangeFunctor (K := ℂ)).mapAut H).comp
-      ((CommHopfAlgCat.antipodeAction H).comp ε.toMonoidHom)
+    CommHopfAlgCat.baseChangeAction ℂ ((CommHopfAlgCat.antipodeAction H).comp ε.toMonoidHom)
   let φ : Gal(ℂ/ℝ) →ₜ* (P.baseChange ℂ).pinnedAut :=
     ⟨ψ.codRestrict _ fun σ ↦ by rw [Pinning.pinnedAut_eq_top_of_isCocomm]; exact Subgroup.mem_top _,
       continuous_of_discreteTopology⟩
@@ -105,17 +98,9 @@ theorem exists_form_isEmpty_iso_of_isCocomm {H : CommHopfAlgCat.{0} ℝ} [Algebr
   rw [Pinning.outerAction_eq_of_formCocycle_eq he] at h₁
   have h₂ : ψ (ε.symm (.ofAdd 1)) = 1 :=
     congrArg Subtype.val (DFunLike.congr_fun h₁ (ε.symm (.ofAdd 1)))
-  have h₃ : (CommHopfAlgCat.baseChangeFunctor (K := ℂ)).mapAut H
-      (CommHopfAlgCat.antipodeAction H (.ofAdd 1)) = 1 := by
-    simpa [ψ] using h₂
-  refine Aut.ext_asIso_hom (CommHopfAlgCat.baseChangeMap_injective_hom (K := ℂ)
-    (algebraMap ℝ ℂ).injective ?_)
-  have h₄ := congrArg (fun a : Aut _ ↦ a.asIso.hom) h₃
-  beta_reduce at h₄
-  rw [Functor.mapAut_apply_asIso, Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
-    Aut.one_asIso, Iso.refl_hom] at h₄
-  rw [h₄, Aut.one_asIso, Iso.refl_hom, ← CommHopfAlgCat.baseChangeFunctor_map]
-  exact ((CommHopfAlgCat.baseChangeFunctor (K := ℂ)).map_id H).symm
+  rw [← orderOf_eq_one_iff, CommHopfAlgCat.orderOf_baseChangeAction (algebraMap ℝ ℂ).injective,
+    orderOf_eq_one_iff] at h₂
+  simpa using h₂
 
 /-- The inversion of the real multiplicative group is not the identity. -/
 theorem antipodeAction_ofAdd_one_ne_one :

@@ -50,8 +50,11 @@ a pinned twist of its split form.
 * `TauCeti.Pinning.exists_formCocycle_eq_of_continuousMonoidHom`: every continuous homomorphism from
   the Galois group to the pinned automorphisms is the cocycle of a pinned twist.
 * `TauCeti.Pinning.IsPinnedTwist.exists_isBorel`: a pinned twist is quasi-split.
-* `TauCeti.Pinning.outerAction_eq_iff_isInnerTwist`: two forms have the same outer action exactly
-  when they are inner twists of each other.
+* `TauCeti.Pinning.outerAction_eq_iff_isInnerTwist`: two forms, given by isomorphisms `e` and `f`
+  over `L`, have equal outer actions exactly when the isomorphism `e ≪≫ f.symm` between them is an
+  inner twist.
+* `TauCeti.Pinning.isInnerTwist_of_subsingleton_pinnedAut`: if the pinning has no nontrivial
+  automorphisms, then all forms are inner.
 * `TauCeti.Pinning.exists_isPinnedTwist_isInnerTwist`: every form of `G₀` is an inner twist of a
   pinned twist.
 * `TauCeti.Pinning.exists_isBorel_isInnerTwist`: **existence of the quasi-split inner form**.
@@ -199,6 +202,7 @@ theorem outerAction_apply
 variable (P) in
 /-- The outer automorphism of the outer action at `σ` is the class of the cocycle at `σ`. So the
 homomorphism from the Galois group to the outer automorphisms does not depend on the pinning. -/
+@[simp]
 theorem mk_outerAction
     (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H)
     (σ : Gal(L/k)) :
@@ -238,6 +242,13 @@ theorem outerAction_mapIso_trans (i : H₁ ≅ H₂)
     rw [outerAction_apply, Iso.formCocycle_mapIso_trans, outerAction_apply]
 
 variable (P) in
+/-- The outer action of the isomorphism over `L` induced by an isomorphism over `k` is trivial. -/
+@[simp]
+theorem outerAction_mapIso (i : H₁ ≅ H) :
+    P.outerAction ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso i) = 1 := by
+  rw [← P.outerAction_refl L, ← P.outerAction_mapIso_trans i, Iso.trans_refl]
+
+variable (P) in
 /-- Changing the isomorphism of a form by an automorphism `a` of `G_L` conjugates the outer action
 by the pinned part of `a`. -/
 theorem outerAction_trans_asIso
@@ -255,6 +266,25 @@ theorem outerAction_eq_iff_isInnerTwist :
     P.outerAction e = P.outerAction f ↔ IsInnerTwist (e ≪≫ f.symm) := by
   simp only [GaloisPoints.isInnerTwist_trans_symm_iff, DFunLike.ext_iff, outerAction_apply,
     mul_inv_mem_range_innerAut_iff (P.baseChange L)]
+
+variable (P) in
+/-- Every form of a commutative group with a pinning is a pinned twist, because such a group has no
+nontrivial inner automorphisms. -/
+theorem isPinnedTwist_of_isCocomm [Coalgebra.IsCocomm k H]
+    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H) :
+    P.IsPinnedTwist e :=
+  isPinnedTwist_iff.2 fun σ ↦ by
+    rw [pinnedAut_eq_top_of_isCocomm]
+    exact Subgroup.mem_top _
+
+variable (P) in
+include P in
+/-- If the pinning has no nontrivial automorphisms, then every form is an inner twist. -/
+theorem isInnerTwist_of_subsingleton_pinnedAut [Subsingleton (P.baseChange L).pinnedAut]
+    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H) :
+    IsInnerTwist e := by
+  rw [← Iso.trans_refl e, ← Iso.refl_symm, ← P.outerAction_eq_iff_isInnerTwist]
+  exact DFunLike.ext _ _ fun σ ↦ Subsingleton.elim _ _
 
 end Integral
 

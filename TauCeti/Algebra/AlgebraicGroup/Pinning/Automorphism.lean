@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
+import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
+import TauCeti.GroupTheory.Automorphism.InfiniteCyclic
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -50,6 +53,8 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
+* `TauCeti.Pinning.subsingleton_pinnedAut_of_isPositiveRoot`: a pinned group of rank one which is
+  not a torus has no nontrivial pinned automorphisms.
 
 ## References
 
@@ -206,5 +211,34 @@ torus**, over a domain of characteristic zero. -/
 theorem characterAction_injective [IsDomain R] [CharZero R] :
     Function.Injective P.characterAction :=
   P.characterAction_injective_of_comapOfIso_injective P.comapOfIso_injective
+
+/-- **A pinned group of rank one which is not a torus has no nontrivial pinned automorphisms**, over
+a domain of characteristic zero. Examples are `SL₂` and `PGL₂`. -/
+theorem subsingleton_pinnedAut_of_isPositiveRoot {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
+    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] (P : Pinning R H 1)
+    {α : ULift.{u} (Fin 1) →₀ ℤ} (hα : P.torus.IsPositiveRoot P.borel α) :
+    Subsingleton P.pinnedAut := by
+  refine subsingleton_of_forall_eq 1 fun σ ↦ P.characterAction_injective ?_
+  -- The characters form an infinite cyclic group, so `σ` acts on them by the identity or by the
+  -- negation, and the negation does not preserve the positive root `α`.
+  obtain h | h := MulAut.eq_one_or_apply_eq_inv_of_mulEquiv_int
+    (Finsupp.uniqueAddEquiv default).toMultiplicative
+    ((MulAutMultiplicative _).symm (P.characterAction σ))
+  · rwa [map_one, ← map_eq_one_iff _ (MulAutMultiplicative _).symm.injective]
+  · have hneg : (P.characterAction σ).toAdd α = -α :=
+      Multiplicative.ofAdd.injective (h (.ofAdd α))
+    have hα' := (P.isPositiveRoot_characterAction_iff σ α).2 hα
+    rw [hneg] at hα'
+    exact absurd hα ((P.torus.isPositiveRoot_neg_iff P.reductive P.isBorel P.borel_le_torus
+      ((P.torus.isPositiveRoot_iff _ _).1 hα).1).1 hα')
+
+/-- After base change to a domain of characteristic zero, a pinned group of rank one with a simple
+root has no nontrivial pinned automorphisms. -/
+theorem subsingleton_pinnedAut_baseChange_of_isSimpleRoot (P : Pinning R H 1)
+    (S : Type u) [CommRing S] [IsDomain S] [CharZero S] [Algebra R S]
+    {α : ULift.{u} (Fin 1) →₀ ℤ} (hα : P.torus.IsSimpleRoot P.borel α) :
+    Subsingleton (P.baseChange S).pinnedAut :=
+  (P.baseChange S).subsingleton_pinnedAut_of_isPositiveRoot
+    ((P.isSimpleRoot_baseChange_iff S α).2 hα).isPositiveRoot
 
 end TauCeti.Pinning

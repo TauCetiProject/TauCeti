@@ -284,16 +284,19 @@ end TauCeti.NonabelianH1.Cocycle
 
 namespace TauCeti
 
-variable (k : Type u) (L : Type w) [Field k] [Field L] [Algebra k L] (H : CommHopfAlgCat.{v} k)
+section Forms
+
+variable (k : Type u) (L : Type w) [CommRing k] [CommRing L] [Algebra k L]
+  (H : CommHopfAlgCat.{v} k)
 
 /-- Two forms of an affine group are equivalent if they are isomorphic over `k`. -/
 private noncomputable def hopfAlgebraFormSetoid :
-    Setoid (Σ H₁ : CommHopfAlgCat.{v} k, baseChange (K := L) H₁ ≅ baseChange (K := L) H) where
-  r H₁ H₂ := Nonempty (H₁.1 ≅ H₂.1)
-  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨i⟩ ↦ ⟨i.symm⟩, fun ⟨i⟩ ⟨j⟩ ↦ ⟨i ≪≫ j⟩⟩
+    Setoid (Σ H₁ : CommHopfAlgCat.{v} k, baseChange (K := L) H₁ ≅ baseChange (K := L) H) :=
+  (isIsomorphicSetoid (CommHopfAlgCat.{v} k)).comap Sigma.fst
 
-/-- **The forms of an affine group.** The affine groups `G₁` over `k` with `G₁_L ≃ G_L`, up to
-isomorphism over `k`. Affine groups are given by their coordinate Hopf algebras. -/
+/-- **The forms of an affine group** over a commutative ring `k`. The affine groups `G₁` over `k`
+with `G₁_L ≃ G_L`, up to isomorphism over `k`. Affine groups are given by their coordinate Hopf
+algebras. -/
 def HopfAlgebraForm : Type _ :=
   Quotient (hopfAlgebraFormSetoid k L H)
 
@@ -354,6 +357,15 @@ theorem mk_refl : mk (.refl (baseChange (K := L) H)) = 1 :=
 theorem mk_eq_one_iff {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H} :
     mk e = 1 ↔ Nonempty (H₁ ≅ H) := by
   rw [← mk_refl, mk_eq_mk_iff]
+
+end HopfAlgebraForm
+
+end Forms
+
+namespace HopfAlgebraForm
+
+variable {k : Type u} {L : Type w} [Field k] [Field L] [Algebra k L]
+  {H H₁ H₂ : CommHopfAlgCat.{v} k}
 
 section CohomologyClass
 
