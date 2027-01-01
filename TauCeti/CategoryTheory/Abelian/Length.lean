@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
+import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 import TauCeti.Order.ModularLattice.Basic
@@ -43,6 +44,9 @@ uses.
 * `CategoryTheory.isIso_image_ι_comp_comp_factorThruImage`: `f : X ⟶ Y` induces an isomorphism
   from the image of `g : M ⟶ X` onto the image of `h : Y ⟶ Z` when the image of `g ≫ f ≫ h` has
   finite length and is at least as long as both.
+* `CategoryTheory.exists_shortExact_simple_right` and `CategoryTheory.induction_of_length_ne_top`:
+  every nonzero finite-length object has a simple quotient with strictly shorter kernel, yielding
+  strong induction on finite length.
 
 ## Implementation notes
 
@@ -181,6 +185,50 @@ theorem isIso_image_ι_comp_comp_factorThruImage {M Z : C} {g : M ⟶ X} {f : X 
   have := mono_of_length_image_eq θ hU (hU ▸ hV ▸ hfin)
   have := epi_of_length_image_eq θ hW (hW ▸ hV ▸ hfin)
   exact isIso_of_mono_of_epi θ
+
+/-- Every nonzero object of finite length in an abelian category sits in a short exact sequence
+with a strictly shorter subobject and a simple quotient. -/
+theorem exists_shortExact_simple_right (hX : length X ≠ ⊤) (h0 : ¬ IsZero X) :
+    ∃ (S : ShortComplex C), S.ShortExact ∧ S.X₂ = X ∧ length S.X₁ < length X ∧ Simple S.X₃ := by
+  have := Subobject.nontrivial_of_not_isZero h0
+  have : WellFoundedGT (Subobject X) :=
+    (isNoetherianObject.is_iff X).mp (isNoetherianObject_of_length_ne_top hX)
+  obtain ⟨K, hK⟩ := IsCoatomic.exists_coatom (Subobject X)
+  have hsimple : Simple (cokernel K.arrow) :=
+    TauCeti.simple_cokernel_of_isCoatom K.arrow (by rwa [Subobject.mk_arrow])
+  refine ⟨ShortComplex.mk K.arrow (cokernel.π K.arrow) (cokernel.condition K.arrow),
+    .mk' (ShortComplex.exact_cokernel K.arrow) inferInstance inferInstance, rfl, ?_, hsimple⟩
+  have hlen : length X = length (K : C) + 1 := by
+    simpa [length_eq_one_iff.2 hsimple] using length_eq_add_length_cokernel K.arrow
+  have hKfin : length (K : C) ≠ ⊤ := ne_top_of_le_ne_top hX (length_le_of_mono K.arrow)
+  rw [hlen, ← ENat.natCast_toNat hKfin]
+  exact_mod_cast Nat.lt_succ_self _
+
+/-- Induction principle for objects of finite length in an abelian category: a property that
+holds on zero objects and passes from the subobject to the middle term of any short exact
+sequence with finite-length subobject and simple quotient holds on every object of finite
+length. -/
+@[elab_as_elim]
+theorem induction_of_length_ne_top {motive : C → Prop}
+    (zero : ∀ ⦃Z : C⦄, IsZero Z → motive Z)
+    (step : ∀ ⦃S : ShortComplex C⦄, S.ShortExact → length S.X₁ ≠ ⊤ → motive S.X₁ →
+      Simple S.X₃ → motive S.X₂)
+    {X : C} (hX : length X ≠ ⊤) : motive X := by
+  suffices ∀ n : ℕ, ∀ Y : C, length Y = n → motive Y from
+    this (length X).toNat X (ENat.natCast_toNat hX).symm
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro Y hY
+    by_cases h0 : IsZero Y
+    · exact zero h0
+    · obtain ⟨S, hS, rfl, hlt, hsimple⟩ :=
+        exists_shortExact_simple_right (hY ▸ ENat.natCast_ne_top n) h0
+      have hX₁fin : length S.X₁ ≠ ⊤ :=
+        ne_top_of_lt (hlt.trans_eq hY |>.trans (ENat.natCast_lt_top n))
+      have hlt' : (length S.X₁).toNat < n := by
+        exact_mod_cast (ENat.natCast_toNat hX₁fin).symm ▸ hlt.trans_eq hY
+      exact step hS hX₁fin (ih _ hlt' S.X₁ (ENat.natCast_toNat hX₁fin).symm) hsimple
 
 end Abelian
 
