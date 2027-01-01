@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.PolydiscAnalytic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.NumberTheory.Padics.Module
 
