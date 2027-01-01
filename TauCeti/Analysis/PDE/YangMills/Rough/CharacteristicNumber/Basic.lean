@@ -232,9 +232,8 @@ theorem HasCurvatureOn.abs_characteristicNumber_le_sqrt_half_bilinearHilbertSchm
       √2 * lpNorm (fun x => √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) k (μ.restrict Ω) := by
     refine lpNorm_le_mul_lpNorm_of_ae_le_mul h.aestronglyMeasurable
       hF.sqrt_half_bilinearHilbertSchmidtEnergy (.of_forall fun x => ?_)
-    rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), ← Real.sqrt_mul zero_le_two,
-      mul_inv_cancel_left₀ two_ne_zero]
-    exact Real.le_sqrt_of_sq_le (F x).sq_norm_le_bilinearHilbertSchmidtEnergy
+    rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    exact (F x).norm_le_sqrt_two_mul_sqrt_half_bilinearHilbertSchmidtEnergy
   gcongr
   exact lpNorm_nonneg
 

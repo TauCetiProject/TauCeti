@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 public import TauCeti.Analysis.PDE.YangMills.Harmonic.Connection
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.OneForm
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Coclosed
 import TauCeti.Analysis.InnerProductSpace.Harmonic.LiouvilleLp
 import TauCeti.MeasureTheory.Function.Gluing
@@ -86,13 +87,10 @@ private theorem sum_integral_fderiv_smul_eq_zero (h : S.IsHarmonicYangMills Ω A
   simp only [Pi.sub_apply] at hint
   refine ext_inner_left ℝ fun X => ?_
   -- Test the equation with the one-form `η ⟪e k, ·⟫ X`.
-  let L : ℝ →L[ℝ] E →L[ℝ] S.NormedLieAlgebra :=
-    ContinuousLinearMap.toSpanSingleton ℝ ((innerSL ℝ (e k)).smulRight X)
-  let φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra) := TestFunction.postcompCLM (𝕜 := ℝ) L η
-  have hφ (x v : E) (j : ι) : fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x v (e j) =
-      if k = j then fderiv ℝ (η : E → ℝ) x v • X else 0 := by
-    rw [TestFunction.fderiv_postcompCLM_apply le_top]
-    simp [L, e.inner_eq_ite]
+  obtain ⟨φ, -, hφ⟩ := TestFunction.exists_orthonormalBasis_component le_top e k
+    (TestFunction.postcompCLM (𝕜 := ℝ) (ContinuousLinearMap.toSpanSingleton ℝ X) η)
+  simp only [TestFunction.fderiv_postcompCLM_apply le_top,
+    ContinuousLinearMap.toSpanSingleton_apply] at hφ
   have h0 := h.setIntegral_eq_zero hF φ
   rw [
     setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral] at h0
@@ -172,9 +170,8 @@ theorem IsHarmonicYangMills.ae_curvatureNorm_eq_zero_of_memLp
     have hm := hharm.locallyIntegrableOn.aestronglyMeasurable
     rw [Measure.restrict_coe_opens_top] at hm
     refine hFp.of_le_mul (c := √2) hm (hnorm.mono fun x hx => ?_)
-    rw [hx, Real.norm_of_nonneg (Real.sqrt_nonneg _), ← Real.sqrt_mul zero_le_two,
-      mul_inv_cancel_left₀ two_ne_zero]
-    exact Real.le_sqrt_of_sq_le (F x).sq_norm_le_bilinearHilbertSchmidtEnergy
+    rw [hx, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    exact (F x).norm_le_sqrt_two_mul_sqrt_half_bilinearHilbertSchmidtEnergy
   filter_upwards [hnorm, hharm.ae_eq_zero_of_memLp hp₁ hp hFp'] with x hx hx0
   simp [hx, hx0]
 

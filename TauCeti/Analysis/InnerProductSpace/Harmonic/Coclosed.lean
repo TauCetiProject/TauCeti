@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 
 /-!
@@ -16,7 +17,7 @@ Let `A` be a one-form on an open subset `Ω` of a finite-dimensional real inner 
 with values in a real normed space and with a weak derivative `D`. Its weak exterior derivative is
 the two-form `(dA)_{vw} = D x v w - D x w v`, that is `x ↦ D x - (D x).flip`. If `dA` is coclosed,
 `∑ l, ∂_l (dA)_{lk} = 0` for every `k` in the sense of distributions, then `dA` is weakly harmonic:
-`Δ = d d* + d* d` vanishes on a closed and coclosed form.
+the Hodge Laplacian `d d* + d* d = -Δ` vanishes on a closed and coclosed form.
 
 No second weak derivative of `A` is assumed: both the closedness of `dA` and its coclosedness are
 used in distributional form.
@@ -77,16 +78,13 @@ private theorem HasWeakFDerivOn.integral_laplacian_smul_apply₂_eq_sum [Complet
     ∫ x, Δ (φ : E → ℝ) x • D x w u ∂μ =
       ∑ l, ∫ x, lineDeriv ℝ (∂_{w} φ : 𝓓(Ω, ℝ)) x (e l) • D x (e l) u ∂μ := by
   have hu := hD.clm_comp (ContinuousLinearMap.apply ℝ F u)
-  have hΔ (x : E) : Δ (φ : E → ℝ) x = ∑ l, lineDeriv ℝ (∂_{e l} φ : 𝓓(Ω, ℝ)) x (e l) := by
-    rw [← TestFunction.laplacianCLM_apply, LineDeriv.laplacianCLM_eq_sum e]
-    simp [TestFunction.lineDerivOp_apply]
-  simp_rw [hΔ, Finset.sum_smul]
-  rw [integral_finsetSum _ fun l _ => integrable_lineDeriv_smul_of_locallyIntegrableOn
-    (hD.locallyIntegrableOn_deriv_apply_apply w u) _ _]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  simp_rw [TestFunction.lineDeriv_lineDerivOp_comm φ w (e l)]
-  exact (hu.hasWeakLineDerivOn w).integral_lineDeriv_smul_comm (hu.hasWeakLineDerivOn (e l))
-    (∂_{e l} φ)
+  have h₁ := (hu.hasWeakLineDerivOn w).integral_lineDeriv_smul_eq_neg_integral_smul
+    (LineDeriv.laplacianCLM ℝ E 𝓓(Ω, ℝ) φ)
+  have h₂ := hu.integral_laplacian_smul_eq_neg_sum_integral e (∂_{w} φ)
+  simp only [← TestFunction.lineDerivOp_apply, TestFunction.lineDerivOp_laplacianCLM,
+    TestFunction.laplacianCLM_apply] at h₁
+  simpa only [TestFunction.lineDeriv_eq_fderiv _ le_top, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.apply_apply, neg_inj] using h₁.symm.trans h₂
 
 /-- **A coclosed weak exterior derivative is weakly harmonic.** Let the one-form `A` have weak
 derivative `D` on `Ω`, and let `e` be an orthonormal basis. If the weak exterior derivative

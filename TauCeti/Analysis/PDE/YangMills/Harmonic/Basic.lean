@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.OneForm
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Data.ENNReal.Holder
@@ -253,21 +254,6 @@ private theorem integrableOn_inner_component (hd : 3 ≤ finrank ℝ E)
     (η.integrable_inner
       (locallyIntegrableOn_sum_lie e hA.memLpLoc_finrank hF' hpq (e k))).integrableOn⟩
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The test one-form `η ⊗ e k`, whose only component in the basis `e` is the `k`-th, `η`. -/
-private theorem exists_testFunction_component [DecidableEq ι] (k : ι)
-    (η : 𝓓(Ω, S.NormedLieAlgebra)) :
-    ∃ φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra), (∀ x j, φ x (e j) = if k = j then η x else 0) ∧
-      ∀ x v j, fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x v (e j) =
-        if k = j then fderiv ℝ (η : E → S.NormedLieAlgebra) x v else 0 := by
-  let L : S.NormedLieAlgebra →L[ℝ] E →L[ℝ] S.NormedLieAlgebra :=
-    ContinuousLinearMap.smulRightL ℝ ℝ ℝ E S.NormedLieAlgebra (innerSL ℝ (e k))
-  have hL (X : S.NormedLieAlgebra) (j : ι) : L X (e j) = if k = j then X else 0 := by
-    simp [L, e.inner_eq_ite]
-  refine ⟨TestFunction.postcompCLM (𝕜 := ℝ) L η, fun x j => ?_, fun x v j => ?_⟩
-  · rw [TestFunction.postcompCLM_apply, Function.comp_apply, hL]
-  · rw [TestFunction.fderiv_postcompCLM_apply le_top, hL]
-
 /-- **The Yang–Mills equation in components.** In dimension `d ≥ 3` and in an orthonormal basis `e`,
 a rough potential `A` with curvature `F` is harmonic exactly when, for every `k`,
 
@@ -285,7 +271,7 @@ theorem isHarmonicYangMills_iff_forall_sum_setIntegral (hd : 3 ≤ finrank ℝ E
   · -- Test the equation with the one-form `η ⊗ e k`.
     rintro ⟨-, h⟩ k η
     classical
-    obtain ⟨φ, hφ, hdφ⟩ := exists_testFunction_component e k η
+    obtain ⟨φ, hφ, hdφ⟩ := TestFunction.exists_orthonormalBasis_component le_top e k η
     have h0 := h φ
     rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum e,
       Finset.sum_eq_single k] at h0
