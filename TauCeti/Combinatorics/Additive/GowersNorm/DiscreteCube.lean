@@ -27,10 +27,13 @@ and box norms are written:
 * `TauCeti.DiscreteCube.select ω x⁰ x¹`, the point of a product `∀ i, X i` whose `i`-th
   coordinate is `x¹ i` when `ω i` and `x⁰ i` otherwise.
 
-With these, the `2 ^ k`-th power of the Gowers `U^k` norm of `f : G → ℂ` is the average over
-`x : G` and `h : Fin k → G` of `∏ ω, conjPow ω (f (x + shift ω h))`, and the `2 ^ k`-th power of
-the box norm of `F : (∀ i, X i) → ℂ` is the average over `x⁰, x¹` of
-`∏ ω, conjPow ω (F (select ω x⁰ x¹))`.
+With these, for `k ≥ 1`, the `2 ^ k`-th power of the Gowers `U^k` norm of a function `f : G → ℂ` on
+a finite abelian group is the average over `x : G` and `h : Fin k → G` of
+`∏ ω, conjPow ω (f (x + shift ω h))`, and the `2 ^ k`-th power of the box norm of
+`F : (∀ i, X i) → ℂ`, for finite nonempty `X i` with their uniform probability measures, is the
+average over `x⁰, x¹` of `∏ ω, conjPow ω (F (select ω x⁰ x¹))`. For `k = 0` these averages are the
+average of `f` and the single value of `F`, which need not be real; the norms are then defined to be
+their real parts.
 
 Inductive arguments split the cube `Fin (k + 1) → Bool` along its first coordinate: a product over
 the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true ω`

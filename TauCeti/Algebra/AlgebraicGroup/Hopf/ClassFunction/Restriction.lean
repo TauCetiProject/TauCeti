@@ -21,7 +21,8 @@ action on the character group `X`. So restriction is an algebra map from the cla
 `D(X)/W → Conj(G)` of quotients induced by the inclusion. When `D(X)` is a split maximal torus `T`
 of a connected reductive group `G` over a field, Chevalley's restriction theorem for groups
 asserts that this map `C(G) → O(T)^W` is an isomorphism, so that `Conj(G) ≅ T/W`; that theorem
-is not proved here.
+is not proved here. In characteristic zero, injectivity is proved in
+`TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Reductive`.
 
 The invariance comes from two facts. Conjugation by a rational point fixes every class function
 (`TauCeti.HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions`). An element `w` of the

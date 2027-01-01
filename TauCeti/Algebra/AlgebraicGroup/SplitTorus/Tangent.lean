@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 
 /-!
 # Tangent coordinates of a split torus
@@ -182,10 +183,11 @@ private def coordinateDerivation (i : I) : Derivation R A C :=
 private theorem algEquivSelf_coordinateDerivation_single (i : I) (x : Multiplicative (I →₀ ℤ)) :
     CounitAlgebra.algEquivSelf R A B
       (coordinateDerivation (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
-  simp only [coordinateDerivation, derivationCompLieHom_apply, algEquivSelf_derivationComp_apply,
-    BialgHom.coe_toAlgHom, BialgHom.cocharacter_id_single, AddMonoidHom.coe_toMultiplicative,
-    Function.comp_apply, toAdd_ofAdd, FunLike.evalAddMonoidHom_apply]
-  rw [← LaurentPolynomial.T, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one]
+  rw [coordinateDerivation, derivationCompLieHom_apply,
+    BialgHom.algEquivSelf_derivationComp_cocharacter _ _ _ (BialgHom.id_apply R _ _),
+    DiagonalizableGroup.pairing_def, zsmul_one]
+  simp only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+    FunLike.evalAddMonoidHom_apply]
 
 private theorem tangentLinearEquiv_coordinateDerivation [DecidableEq I] (i j : I) :
     tangentLinearEquiv (coordinateDerivation (R := R) (B := B) i) j =

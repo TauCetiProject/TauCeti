@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Analysis.ODE.ScalarLinear
 
@@ -31,7 +32,9 @@ integrable and `K` of any sign, and gives the same bound for `f b`
 (`TauCeti.le_mul_exp_add_integral_of_hasDerivWithinAt_le`). If `K` and `δ` are nonnegative, then
 `f b ≤ exp (K (b - a)) (f a + ∫ s in a..b, δ s)`
 (`TauCeti.le_exp_mul_add_integral_of_hasDerivWithinAt_le_of_nonneg`), the form used in energy
-estimates.
+estimates. An energy `e ≥ 0` often satisfies `e' ≤ 2 (K e + δ √e)`; the resulting bound of `√e` is
+`TauCeti.sqrt_le_exp_mul_add_integral_of_hasDerivWithinAt_le`, and
+`TauCeti.sqrt_le_exp_mul_add_abs_integral_of_abs_deriv_le` in both time directions.
 
 Applied to the difference of an integral curve `γ₁` of a field `u` and an integral curve `γ₂` of a
 spatially `K`-Lipschitz field `w`, it bounds their distance on `[a, b]` by
@@ -136,6 +139,85 @@ theorem le_exp_mul_add_integral_of_hasDerivWithinAt_le_of_nonneg {f f' δ : ℝ 
     (hδ'.continuousOn_mul (by fun_prop)) (hδ'.const_mul _) fun s hs ↦ ?_
   exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2
     (mul_le_mul_of_nonneg_left (sub_le_sub_left hs.1.le b) hK)) (hδ₀ s hs)
+
+/-- **Grönwall's inequality for the square root of an energy.** Let `e ≥ 0` be continuous on
+`[a, b]` with right derivative `e' t ≤ 2 (K e t + δ t √(e t))` at every `t ∈ (a, b)`, where `K ≥ 0`
+and `δ ≥ 0` is integrable on `[a, b]`. Then `√(e b) ≤ exp (K (b - a)) (√(e a) + ∫ s in a..b, δ s)`.
+The function `√e` need not be differentiable where `e` vanishes. -/
+theorem sqrt_le_exp_mul_add_integral_of_hasDerivWithinAt_le {e e' δ : ℝ → ℝ} {a b K : ℝ}
+    (hab : a ≤ b) (he : ContinuousOn e (Icc a b))
+    (he' : ∀ t ∈ Ioo a b, HasDerivWithinAt e (e' t) (Ioi t) t) (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t)
+    (hδ : MeasureTheory.IntegrableOn δ (Icc a b)) (hK : 0 ≤ K) (hδ₀ : ∀ t ∈ Ioo a b, 0 ≤ δ t)
+    (bound : ∀ t ∈ Ioo a b, e' t ≤ 2 * (K * e t + δ t * √(e t))) :
+    √(e b) ≤ Real.exp (K * (b - a)) * (√(e a) + ∫ s in a..b, δ s) := by
+  -- The inequality for `√(e + ε)`, which is differentiable.
+  have key (ε : ℝ) (hε : 0 < ε) :
+      √(e b + ε) ≤ Real.exp (K * (b - a)) * (√(e a + ε) + ∫ s in a..b, δ s) := by
+    have hpos (t : ℝ) (ht : t ∈ Icc a b) : 0 < e t + ε := add_pos_of_nonneg_of_pos (he₀ t ht) hε
+    refine le_exp_mul_add_integral_of_hasDerivWithinAt_le_of_nonneg
+      (f := fun t ↦ √(e t + ε)) (f' := fun t ↦ e' t / (2 * √(e t + ε))) hab
+      (he.add continuousOn_const).sqrt (fun t ht ↦ ((he' t ht).add_const ε).sqrt
+        (hpos t (Ioo_subset_Icc_self ht)).ne') hδ hK hδ₀ fun t ht ↦ ?_
+    have ht' := Ioo_subset_Icc_self ht
+    have hy : 0 < √(e t + ε) := Real.sqrt_pos.2 (hpos t ht')
+    rw [div_le_iff₀ (by positivity)]
+    have h₁ : K * e t ≤ K * √(e t + ε) ^ 2 := by
+      rw [Real.sq_sqrt (hpos t ht').le]
+      exact mul_le_mul_of_nonneg_left (by linarith) hK
+    have h₂ : δ t * √(e t) ≤ δ t * √(e t + ε) :=
+      mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (by linarith)) (hδ₀ t ht)
+    linarith [bound t ht]
+  have hlim (t : ℝ) : Filter.Tendsto (fun ε ↦ √(e t + ε)) (nhdsWithin 0 (Ioi 0))
+      (nhds √(e t)) := by
+    have h : Continuous fun ε ↦ √(e t + ε) := by fun_prop
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  exact le_of_tendsto_of_tendsto (hlim b) (((hlim a).add_const _).const_mul _)
+    (Filter.eventually_of_mem self_mem_nhdsWithin key)
+
+/-- **Grönwall's inequality for the square root of an energy, in both time directions.** Let
+`e ≥ 0` be continuous on `[a, b]` and differentiable on `(a, b)` with
+`|e' t| ≤ 2 (K e t + δ t √(e t))`, where `K ≥ 0` and `δ ≥ 0` is integrable on `[a, b]`. Then
+`√(e t) ≤ exp (K |t - s|) (√(e s) + |∫ r in s..t, δ r|)` for all `s, t ∈ [a, b]`. -/
+theorem sqrt_le_exp_mul_add_abs_integral_of_abs_deriv_le {e e' δ : ℝ → ℝ} {a b K s t : ℝ}
+    (he : ContinuousOn e (Icc a b)) (he' : ∀ r ∈ Ioo a b, HasDerivAt e (e' r) r)
+    (he₀ : ∀ r ∈ Icc a b, 0 ≤ e r) (hδ : MeasureTheory.IntegrableOn δ (Icc a b)) (hK : 0 ≤ K)
+    (hδ₀ : ∀ r ∈ Ioo a b, 0 ≤ δ r)
+    (bound : ∀ r ∈ Ioo a b, |e' r| ≤ 2 * (K * e r + δ r * √(e r)))
+    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    √(e t) ≤ Real.exp (K * |t - s|) * (√(e s) + |∫ r in s..t, δ r|) := by
+  rcases le_total s t with hst | hts
+  · have hI := Icc_subset_Icc hs.1 ht.2
+    have hO := Ioo_subset_Ioo hs.1 ht.2
+    rw [abs_of_nonneg (sub_nonneg.2 hst)]
+    refine (sqrt_le_exp_mul_add_integral_of_hasDerivWithinAt_le hst (he.mono hI)
+      (fun r hr ↦ (he' r (hO hr)).hasDerivWithinAt) (fun r hr ↦ he₀ r (hI hr)) (hδ.mono_set hI) hK
+      (fun r hr ↦ hδ₀ r (hO hr)) fun r hr ↦ (le_abs_self _).trans (bound r (hO hr))).trans ?_
+    gcongr
+    exact le_abs_self _
+  · -- Reverse time.
+    have hI := Icc_subset_Icc ht.1 hs.2
+    have hO := Ioo_subset_Ioo ht.1 hs.2
+    have hnI {r : ℝ} (hr : r ∈ Icc (-s) (-t)) : -r ∈ Icc a b :=
+      hI ⟨le_neg_of_le_neg hr.2, neg_le.1 hr.1⟩
+    have hnO {r : ℝ} (hr : r ∈ Ioo (-s) (-t)) : -r ∈ Ioo a b :=
+      hO ⟨lt_neg_of_lt_neg hr.2, neg_lt.1 hr.1⟩
+    have hδ' : MeasureTheory.IntegrableOn (fun r ↦ δ (-r)) (Icc (-s) (-t)) :=
+      (intervalIntegrable_iff_integrableOn_Icc_of_le (neg_le_neg hts)).1
+        ((IntervalIntegrable.iff_comp_neg).1
+          ((intervalIntegrable_iff_integrableOn_Icc_of_le hts).2 (hδ.mono_set hI)).symm)
+    have h := sqrt_le_exp_mul_add_integral_of_hasDerivWithinAt_le (e := fun r ↦ e (-r))
+      (e' := fun r ↦ -e' (-r)) (neg_le_neg hts) (he.comp continuousOn_neg fun r hr ↦ hnI hr)
+      (fun r hr ↦ by
+        simpa [Function.comp_def] using
+          ((he' (-r) (hnO hr)).comp r (hasDerivAt_neg r)).hasDerivWithinAt)
+      (fun r hr ↦ he₀ _ (hnI hr)) hδ' hK (fun r hr ↦ hδ₀ _ (hnO hr))
+      fun r hr ↦ (neg_le_abs _).trans (bound _ (hnO hr))
+    rw [intervalIntegral.integral_comp_neg fun r ↦ δ r] at h
+    simp only [neg_neg, show -t - -s = s - t by ring] at h
+    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hts), intervalIntegral.integral_symm, abs_neg]
+    refine h.trans ?_
+    gcongr
+    exact le_abs_self _
 
 end TauCeti
 
