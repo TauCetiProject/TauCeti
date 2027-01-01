@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.PrimitiveElement
-public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
-public import TauCeti.FieldTheory.ExtensionClass
 public import TauCeti.FieldTheory.IntermediateField.Isomorphic
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
+public import TauCeti.NumberTheory.NumberField.ExtensionClass
+import TauCeti.Data.Set.Card
 
 /-!
 # Number fields ordered by discriminant
@@ -49,6 +48,10 @@ fields.
 
 * `TauCeti.NumberFieldFamily.natCard_fiber_toFiniteExtensionClass`: over a separably closed `A`,
   the class of `K` has exactly `w(K)` embedded representatives.
+* `TauCeti.NumberFieldFamily.Embedded.toFiniteExtensionClass_surjective`: over a separably closed
+  `A`, every class has an embedded representative.
+* `TauCeti.NumberFieldFamily.ncard_toFiniteExtensionClass_preimage`: over a separably closed `A`,
+  the embedded fields whose class lies in a set `S` number `∑_{c ∈ S} w(c)`.
 * `TauCeti.NumberFieldFamily.count_toFiniteExtensionClass_preimage` and
   `TauCeti.NumberFieldFamily.count_ofDegree`: the embedded fields in a set of classes, up to a
   discriminant cutoff, number the sum of the weights of those classes; in particular for the
@@ -155,38 +158,44 @@ theorem Embedded.autWeight_toFiniteExtensionClass (K : Embedded A) :
     K.toFiniteExtensionClass.autWeight = finrank ℚ K.val / Nat.card (K.val ≃ₐ[ℚ] K.val) := by
   rw [toFiniteExtensionClass_eq_mk, FiniteExtensionClass.autWeight_mk]
 
+/-- The class of an embedded field has the discriminant of the field. -/
+@[simp]
+theorem Embedded.discr_toFiniteExtensionClass (K : Embedded A) :
+    K.toFiniteExtensionClass.discr = discr K.val :=
+  FiniteExtensionClass.discr_mk K.val
+
+/-- The class of an embedded field has the number of complex places of the field. -/
+@[simp]
+theorem Embedded.nrComplexPlaces_toFiniteExtensionClass (K : Embedded A) :
+    K.toFiniteExtensionClass.nrComplexPlaces = InfinitePlace.nrComplexPlaces K.val :=
+  FiniteExtensionClass.nrComplexPlaces_mk K.val
+
 /-- **Number fields up to isomorphism, ordered by discriminant.** The carrier is the type
 `TauCeti.FiniteExtensionClass ℚ` of `ℚ`-isomorphism classes of finite extensions of `ℚ`, that is
 of number fields, with height `|Disc(K)|`. Each class of height at most `X` is represented by an
 embedded field of `AlgebraicClosure ℚ` of height at most `X`, so the family is Northcott. -/
 noncomputable def isoFamily : ArithmeticFamily (FiniteExtensionClass ℚ) where
-  height c := c.lift
-    (fun L _ _ _ ↦ haveI := NumberField.of_module_finite ℚ L; |(discr L : ℝ)|)
-    fun L₁ L₂ _ _ _ _ _ _ e ↦ by
-      have := NumberField.of_module_finite ℚ L₁
-      have := NumberField.of_module_finite ℚ L₂
-      rw [discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
+  height c := |(c.discr : ℝ)|
   northcott := ⟨fun X ↦
     (((embeddedFamily (AlgebraicClosure ℚ)).finite_height_le X).image
       Embedded.toFiniteExtensionClass).subset fun c hc ↦ by
         induction c using FiniteExtensionClass.induction_on_intermediateField with
         | h M =>
-          rw [Set.mem_ofPred_eq, FiniteExtensionClass.lift_mk] at hc
+          have : NumberField M := NumberField.of_module_finite ℚ M
+          rw [Set.mem_ofPred_eq, FiniteExtensionClass.discr_mk] at hc
           exact ⟨⟨M, inferInstance⟩, hc, rfl⟩⟩
 
-/-- The height of the class of a number field `L` is `|Disc(L)|`. -/
+/-- The height of a class in `isoFamily` is the absolute value of its discriminant. -/
 @[simp]
+theorem height_isoFamily (c : FiniteExtensionClass ℚ) :
+    isoFamily.height c = |(c.discr : ℝ)| := (rfl)
+
+/-- The height of the class of a number field `L` is `|Disc(L)|`. -/
 theorem height_isoFamily_mk (L : Type*) [Field L] [NumberField L] :
     isoFamily.height (FiniteExtensionClass.mk ℚ L) = |(discr L : ℝ)| := by
-  obtain ⟨M, _, _, _, hM⟩ := FiniteExtensionClass.exists_mk (FiniteExtensionClass.mk ℚ L)
-  obtain ⟨e⟩ := (FiniteExtensionClass.mk_eq_mk_iff L M).1 hM
-  have := NumberField.of_module_finite ℚ M
-  rw [hM]
-  refine (FiniteExtensionClass.lift_mk _ _ M).trans ?_
-  rw [discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
+  rw [height_isoFamily, FiniteExtensionClass.discr_mk]
 
 /-- The height of the class of an embedded field is the height of the field. -/
-@[simp]
 theorem height_isoFamily_toFiniteExtensionClass (K : Embedded A) :
     isoFamily.height K.toFiniteExtensionClass = (embeddedFamily A).height K :=
   height_isoFamily_mk K.val
@@ -257,6 +266,16 @@ theorem natCard_fiber_toFiniteExtensionClass [IsSepClosed A] (c : FiniteExtensio
     rw [Nat.card_congr e]
     exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
 
+/-- Over a separably closed field `A`, every class of number fields has an embedded
+representative in `A`, since it has `w(K) > 0` of them. -/
+theorem Embedded.toFiniteExtensionClass_surjective [IsSepClosed A] :
+    Function.Surjective (Embedded.toFiniteExtensionClass (A := A)) := fun c ↦ by
+  have : 0 < Nat.card {K : Embedded A // K.toFiniteExtensionClass = c} := by
+    rw [natCard_fiber_toFiniteExtensionClass]
+    exact c.autWeight_pos
+  obtain ⟨⟨K, hK⟩⟩ := (Nat.card_pos_iff.mp this).1
+  exact ⟨K, hK⟩
+
 /-- **Embedded and isomorphism-class counts of number fields.** Over a separably closed field
 `A`, the embedded number fields whose class lies in a set `S`, with `|Disc(K)| ≤ X`, number
 the sum of the weights `w(K) = [K : ℚ] / #Aut(K/ℚ)` of the classes in `S` with `|Disc(K)| ≤ X`. -/
@@ -276,6 +295,27 @@ theorem count_ofDegree [IsSepClosed A] (n : ℕ) (X : ℝ) :
         ({c | c.finrank = n}.indicator FiniteExtensionClass.autWeight) X := by
   rw [← toFiniteExtensionClass_preimage_setOf_finrank_eq]
   exact count_toFiniteExtensionClass_preimage _ X
+
+/-- **Embedded representatives of a set of classes.** Over a separably closed field `A`, the
+embedded number fields whose class lies in a set `S` number `∑_{c ∈ S} w(c)`, where
+`w(K) = [K : ℚ] / #Aut(K/ℚ)`. (For infinite `S` both sides are the junk value `0`.) -/
+theorem ncard_toFiniteExtensionClass_preimage [IsSepClosed A] (S : Set (FiniteExtensionClass ℚ)) :
+    (Embedded.toFiniteExtensionClass ⁻¹' S : Set (Embedded A)).ncard =
+      ∑ᶠ c ∈ S, c.autWeight := by
+  by_cases hS : S.Finite
+  · rw [Set.ncard_preimage_eq_sum_ncard_preimage_singleton _ hS
+      fun c _ ↦ Filter.TendstoCofinite.finite_preimage_singleton _ c,
+      finsum_mem_eq_finite_toFinset_sum _ hS]
+    exact Finset.sum_congr rfl fun c _ ↦ by
+      rw [← natCard_fiber_toFiniteExtensionClass (A := A) c, ← Set.ncard_ofPred]
+      exact congrArg Set.ncard <| Set.ext fun K ↦ by
+        simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq]
+  · -- every class has an embedded representative, so an infinite `S` has an infinite preimage
+    have hsurj : S ⊆ Set.range (Embedded.toFiniteExtensionClass (A := A)) := by
+      rw [Embedded.toFiniteExtensionClass_surjective.range_eq]
+      exact Set.subset_univ S
+    rw [(Set.Infinite.preimage hS hsurj).ncard, finsum_mem_eq_zero_of_infinite]
+    rwa [Set.inter_eq_left.mpr fun c _ ↦ Function.mem_support.mpr c.autWeight_pos.ne']
 
 end NumberFieldFamily
 
