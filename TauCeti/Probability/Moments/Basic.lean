@@ -20,7 +20,9 @@ import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Basic facts about moments and moment-generating functions
@@ -61,6 +63,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   function as the extended integral `∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ`.
 * `TauCeti.sum_integral_sq_eq_zero_iff`: the second moments of finitely many random variables with
   integrable squares sum to zero if and only if the variables all vanish almost surely.
+* `ProbabilityTheory.measureReal_abs_ge_le_exp_mul_mgf_add_mgf_neg`: the two-sided Chernoff bound
+  `μ {ε ≤ |X|} ≤ exp (-t ε) (E exp (t X) + E exp (-t X))` at a rate `t ≥ 0`.
 * `ProbabilityTheory.iIndepFun.mgf_sum_of_aemeasurable`: the moment-generating function of a finite
   sum of independent variables is the product of the factors, needing a.e. measurability only on
   the summation set.
@@ -451,6 +455,26 @@ theorem IndepFun.mgf_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure �
     mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t) := by
   have hsub : (fun ω ↦ X ω - Y ω) = X + -Y := funext fun ω ↦ sub_eq_add_neg _ _
   rw [hsub, h.neg_right.mgf_add' hX hY.neg, mgf_neg]
+
+/-- **Two-sided Chernoff bound at a fixed rate.** If `exp (t X)` and `exp (-t X)` are integrable for
+some `t ≥ 0`, then `|X| ≥ ε` has measure at most `exp (-t ε) (∫ exp (t X) + ∫ exp (-t X))`. The
+measure is not assumed finite, but it is, because `exp (t X) + exp (-t X) ≥ 1`. -/
+theorem measureReal_abs_ge_le_exp_mul_mgf_add_mgf_neg {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {X : Ω → ℝ} {t : ℝ} (ht : 0 ≤ t)
+    (hX : Integrable (fun ω ↦ Real.exp (t * X ω)) μ)
+    (hX' : Integrable (fun ω ↦ Real.exp (-t * X ω)) μ) (ε : ℝ) :
+    μ.real {ω | ε ≤ |X ω|} ≤ Real.exp (-t * ε) * (mgf X μ t + mgf X μ (-t)) := by
+  have : IsFiniteMeasure μ :=
+    TauCeti.isFiniteMeasure_of_integrable_exp_mul (.of_forall fun ω ↦ abs_nonneg (X ω)) ht
+      (integrable_exp_mul_abs hX hX')
+  have hneg : Integrable (fun ω ↦ Real.exp (t * (-X) ω)) μ := by
+    simpa only [Pi.neg_apply, mul_neg, neg_mul] using hX'
+  calc μ.real {ω | ε ≤ |X ω|} ≤ μ.real {ω | ε ≤ X ω} + μ.real {ω | ε ≤ (-X) ω} :=
+        TauCeti.measureReal_le_abs_le_add
+    _ ≤ Real.exp (-t * ε) * mgf X μ t + Real.exp (-t * ε) * mgf X μ (-t) :=
+        add_le_add (measure_ge_le_exp_mul_mgf ε ht hX)
+          ((measure_ge_le_exp_mul_mgf ε ht hneg).trans_eq (by rw [mgf_neg]))
+    _ = _ := (mul_add _ _ _).symm
 
 end ProbabilityTheory
 

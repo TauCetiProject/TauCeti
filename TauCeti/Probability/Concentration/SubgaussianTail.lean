@@ -9,7 +9,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.MeasureTheory.Measure.Real
-import TauCeti.MeasureTheory.Measure.Tail
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 
 /-!
@@ -47,7 +47,6 @@ probability at most `2 exp (-2 ε² #s)`, since each centered indicator has vari
 
 ## Main results
 
-* `ProbabilityTheory.measureReal_abs_ge_le_exp_mul_mgf_add_mgf_neg`
 * `ProbabilityTheory.measureReal_abs_ge_le_of_mgf_add_mgf_neg_le`
 * `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le`
 * `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_gt_sqrt_le`
@@ -74,27 +73,6 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal
 
 namespace ProbabilityTheory
-
-/-- **Two-sided Chernoff bound at a fixed rate.** If `exp (t X)` and `exp (-t X)` are integrable for
-some `t ≥ 0`, then `|X| ≥ ε` has measure at most `exp (-t ε) (∫ exp (t X) + ∫ exp (-t X))`. The
-measure is not assumed finite, but it is, because `exp (t X) + exp (-t X) ≥ 1`. -/
-theorem measureReal_abs_ge_le_exp_mul_mgf_add_mgf_neg {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} {X : Ω → ℝ} {t : ℝ} (ht : 0 ≤ t) (hX : Integrable (fun ω ↦ exp (t * X ω)) μ)
-    (hX' : Integrable (fun ω ↦ exp (-t * X ω)) μ) (ε : ℝ) :
-    μ.real {ω | ε ≤ |X ω|} ≤ exp (-t * ε) * (mgf X μ t + mgf X μ (-t)) := by
-  have : IsFiniteMeasure μ := by
-    refine (integrable_const_iff.1 ((hX.add hX').mono' (aestronglyMeasurable_const (b := (1 : ℝ)))
-      (.of_forall fun ω ↦ ?_))).resolve_left one_ne_zero
-    rw [norm_one, Pi.add_apply]
-    linarith [add_one_le_exp (t * X ω), add_one_le_exp (-t * X ω)]
-  have hneg : Integrable (fun ω ↦ exp (t * (-X) ω)) μ := by
-    simpa only [Pi.neg_apply, mul_neg, neg_mul] using hX'
-  calc μ.real {ω | ε ≤ |X ω|} ≤ μ.real {ω | ε ≤ X ω} + μ.real {ω | ε ≤ (-X) ω} :=
-        TauCeti.measureReal_le_abs_le_add
-    _ ≤ exp (-t * ε) * mgf X μ t + exp (-t * ε) * mgf X μ (-t) :=
-        add_le_add (measure_ge_le_exp_mul_mgf ε ht hX)
-          ((measure_ge_le_exp_mul_mgf ε ht hneg).trans_eq (by rw [mgf_neg]))
-    _ = _ := (mul_add _ _ _).symm
 
 /-- **Two-sided Chernoff bound from a symmetric moment bound.** Let `ε ≥ 0`, and let `X` have
 exponential moments at the rates `t` and `-t` for `t = ε / c`, with `∫ exp (t X) + ∫ exp (-t X) ≤ 2
