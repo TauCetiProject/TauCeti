@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Barotropic
-public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Data
+public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Development
 import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
-# Checks for the inner expression and for characteristic data
+# Checks for the inner expression, characteristic data and their developments
 
 Unless stated otherwise, the checks are in one space dimension, for the pressure law `p = ρ² / 2`
 and the state `ρ = 1`, `v = 0` of sound speed `1`, with the covector `ζ = dt - dx`, whose wave
@@ -29,6 +29,9 @@ normal is `-e₁`.
   `{x = t + 5}` has empty edge, and the constant state on it satisfies nullity and the inner
   equation, while conditions 1 and 4 are vacuous. But the hypersurface does not issue from its edge.
   It carries no characteristic data set for any equation of state.
+* The constant state on the whole wedge `{0 ≤ t, x ≤ t}` is a maximal development of the constant
+  data on `x < 0` and `{x = t}`, and its characteristic boundary is empty. The half-space `{0 ≤ t}`
+  is not the domain of a development of these data, since it contains points with `x > t`.
 -/
 
 public section
@@ -139,14 +142,16 @@ theorem innerExpression_expandingFlow {n : ℕ} {e : EquationOfState}
       (fderivWithin ℝ (fun q ↦ (ρ₀ / (1 + q.1) ^ n, (1 + q.1)⁻¹ • q.2, s₀)) D q) = 0 :=
   (EquationOfState.isSolution_expandingFlow hD ht hmem).innerExpression_eq_zero hq ζ
 
+private theorem one_mem_domain : ((1 : ℝ), (0 : ℝ)) ∈ halfSquare.toEquationOfState.domain := by
+  rw [BarotropicEquationOfState.toEquationOfState_domain,
+    BarotropicEquationOfState.polytropic_domain]
+  exact ⟨one_pos, mem_univ _⟩
+
 /-- The constant state `(1, 0)` on `x < 0` and on `{x = t}` is a characteristic data set. -/
 theorem isCharacteristicData_halfSquare :
     halfSquare.toEquationOfState.IsCharacteristicData 0 ⊥ univ (fun p ↦ ζ₁ (p - (0, 0)))
       {x | 0 < ζ₁ ((0, x) - (0, 0))} (fun _ ↦ (1, 0, 0)) (fun _ ↦ (1, 0, 0)) := by
-  refine EquationOfState.isCharacteristicData_const (U₀ := (1, 0, 0)) ?_ ?_ ?_ 0
-  · rw [BarotropicEquationOfState.toEquationOfState_domain,
-      BarotropicEquationOfState.polytropic_domain]
-    exact ⟨one_pos, mem_univ _⟩
+  refine EquationOfState.isCharacteristicData_const (U₀ := (1, 0, 0)) one_mem_domain ?_ ?_ 0
   · simpa only [EquationOfState.acousticalCone_apply] using isFutureNullCovector_acousticalCone 0
   · intro l hl
     rw [AddSubgroup.mem_bot.1 hl]
@@ -267,5 +272,52 @@ theorem not_isCharacteristicData_punctured {e : EquationOfState}
     ¬ e.IsCharacteristicData 0 Λ puncturedPlane shiftedPhase S₀ Ubar UC := fun h ↦
   characteristicHypersurface_punctured_nonempty.ne_empty
     (h.hypersurface_eq_empty characteristicEdge_punctured)
+
+/-- The wedge of the line `{x = t}` is `{0 ≤ t, x ≤ t}`. -/
+theorem characteristicWedge_halfSquare :
+    characteristicWedge 0 univ (fun p ↦ ζ₁ (p - (0, 0))) =
+      {p : ℝ × EuclideanSpace ℝ (Fin 1) | 0 ≤ p.1 ∧ p.2 0 ≤ p.1} := by
+  ext p
+  simp
+
+/-- **The wedge development of constant data.** The constant state `(1, 0)` on the wedge
+`{0 ≤ t, x ≤ t}` is a development of the constant data on `x < 0` and on `{x = t}`. -/
+theorem isCharacteristicDevelopment_halfSquare :
+    halfSquare.toEquationOfState.IsCharacteristicDevelopment 0 ⊥ univ (fun p ↦ ζ₁ (p - (0, 0)))
+      {x | 0 < ζ₁ ((0, x) - (0, 0))} (fun _ ↦ (1, 0, 0)) (fun _ ↦ (1, 0, 0))
+      {p | 0 ≤ p.1 ∧ p.2 0 ≤ p.1} (fun _ ↦ (1, 0, 0)) := by
+  rw [← characteristicWedge_halfSquare]
+  refine EquationOfState.isCharacteristicDevelopment_const (U₀ := (1, 0, 0)) one_mem_domain ?_
+    (fun l hl ↦ ?_) 0
+  · simpa only [EquationOfState.acousticalCone_apply] using isFutureNullCovector_acousticalCone 0
+  · rw [AddSubgroup.mem_bot.1 hl]
+    exact map_zero ζ₁
+
+/-- The development of the constant data on the wedge `{0 ≤ t, x ≤ t}` is maximal. -/
+theorem isMax_toCharacteristicDevelopment_halfSquare :
+    IsMax isCharacteristicDevelopment_halfSquare.toCharacteristicDevelopment :=
+  EquationOfState.CharacteristicDevelopment.isMax_of_domain_eq
+    (by rw [PartialSolution.domain_ofIndicator, characteristicWedge_halfSquare])
+
+/-- The wedge `{0 ≤ t, x ≤ t}` has empty characteristic boundary: after the time `0` its frontier is
+the line `{x = t}` carrying the data. -/
+theorem wedgeCharacteristicBoundary_halfSquare :
+    wedgeCharacteristicBoundary 0 univ (fun p ↦ ζ₁ (p - (0, 0)))
+      {p : ℝ × EuclideanSpace ℝ (Fin 1) | 0 ≤ p.1 ∧ p.2 0 ≤ p.1} = ∅ := by
+  rw [← characteristicWedge_halfSquare]
+  exact wedgeCharacteristicBoundary_characteristicWedge_univ (by fun_prop)
+
+/-- **The half-space is not a development of the characteristic data**, with any field: it contains
+the point `(0, 1)`, which is on the side `x > t` of the line. -/
+theorem not_isCharacteristicDevelopment_Ici_prod_univ {e : EquationOfState}
+    {Λ : AddSubgroup (EuclideanSpace ℝ (Fin 1))} {S₀ : Set (EuclideanSpace ℝ (Fin 1))}
+    {Ubar : EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1) × ℝ}
+    {UC U : ℝ × EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1) × ℝ} :
+    ¬ e.IsCharacteristicDevelopment 0 Λ univ (fun p ↦ ζ₁ (p - (0, 0))) S₀ Ubar UC
+      (Ici 0 ×ˢ univ) U := fun h ↦ by
+  have hmem := characteristicWedge_halfSquare.subset
+    (h.isWedgeDomain.subset (mk_mem_prod self_mem_Ici (mem_univ e₁)))
+  have hle : (1 : ℝ) ≤ 0 := by simpa using hmem.2
+  exact one_pos.not_ge hle
 
 end TauCeti.CompressibleEuler.Examples.Characteristic
