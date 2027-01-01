@@ -14,9 +14,9 @@ import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 This file defines König's lemma `TauCeti.SecondOrder.Model.ModelsKL` inside extensional
 `L₂`-models—every coded infinite finitely branching tree `T ⊆ N^{<N}` has a coded infinite
-path—derives weak König's lemma from it, records that every model of `ACA₀` satisfies it (via
-`TauCeti.SecondOrderArithmetic.exists_isNatPath_of_models_ACA0`), and proves the reversal to
-`ACA₀` over `basicAxioms`, `Σ⁰₁` induction, and `Σ⁰₀` comprehension (in particular, over `RCA₀`)
+path—derives weak König's lemma from it, proves the reversal to `ACA₀` over `basicAxioms`,
+`Σ⁰₁` induction, and `Σ⁰₀` comprehension (in particular, over `RCA₀`), and combines it with
+`TauCeti.SecondOrderArithmetic.exists_isNatPath_of_models_ACA0` for the equivalence with `ACA₀`
 [S, §§III.7.1–III.7.2].
 
 The reversal follows the witness-code tree construction [S, III.7.2; DM, Proposition 3.6.10]:
@@ -37,8 +37,6 @@ the range of every coded total function by `Σ⁰₀` comprehension and hence `A
 ## Main results
 
 * `TauCeti.SecondOrder.Model.modelsKL_def`: unfolding characterization of `ModelsKL`.
-* `TauCeti.SecondOrder.Model.modelsKL_of_models_ACA0`: every model of `ACA₀` satisfies König's
-  lemma [S, III.7.2].
 * `TauCeti.SecondOrder.Model.modelsWKL_of_modelsKL`: König's lemma implies weak König's lemma
   over `basicAxioms` and `Σ⁰₀` induction.
 * `TauCeti.SecondOrderArithmetic.models_ACA0_of_modelsKL`: König's lemma implies `ACA₀` over
@@ -77,10 +75,6 @@ theorem modelsKL_def (M : Model N) :
       ∃ f : CodedSet M, f.IsNatPath T :=
   (Iff.rfl)
 
-/-- König's lemma in `ACA₀`: every model of `ACA₀` satisfies König's lemma [S, III.7.2]. -/
-theorem modelsKL_of_models_ACA0 {M : Model N} (hM : M ⊨ ACA0) : M.ModelsKL :=
-  fun _ hT hfb => exists_isNatPath_of_models_ACA0 hM hT hfb
-
 /-- Every model of `basicAxioms` and `Σ⁰₀` induction satisfying König's lemma satisfies weak
 König's lemma. -/
 theorem modelsWKL_of_modelsKL {M : Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
@@ -100,8 +94,8 @@ parameter `f`: either `v = 0` and no `s < k` satisfies `(s, i) ∈ f`, or `v = s
 `s < k` which is least with `(s, i) ∈ f`. -/
 private def witnessEntryBoundedFormula : BareFormula L2 3 1 :=
   ((&2 =' 0) ⊓ L2.allLtN (&0) (∼(.bdMem (L2.pairTerm (&3) (&1)) 0))) ⊔
-    L2.exLtN (&0) ((&2 =' (&3 + 1)) ⊓ .bdMem (L2.pairTerm (&3) (&1)) 0 ⊓
-      L2.allLtN (&3) (∼(.bdMem (L2.pairTerm (&4) (&1)) 0)))
+    L2.exLtN (&0) ((&2 =' (&3 + 1)) ⊓
+      BoundedFormula.leastWitness (.bdMem (L2.pairTerm (&3) (&1)) 0))
 
 /-- `Σ⁰₀` formula defining the witness-code tree of a set parameter `f`. -/
 private def witnessTreeFormula : BareFormula L2 1 1 :=
@@ -111,8 +105,8 @@ private def witnessTreeFormula : BareFormula L2 1 1 :=
         (L2.allLtN (&0)
           (L2.seqAtFormula (&0) (&2) (&3) ⟹
             (((&3 =' 0) ⊓ L2.allLtN (&1) (∼(.bdMem (L2.pairTerm (&4) (&2)) 0))) ⊔
-              L2.exLtN (&3) ((&3 =' (&4 + 1)) ⊓ .bdMem (L2.pairTerm (&4) (&2)) 0 ⊓
-                L2.allLtN (&4) (∼(.bdMem (L2.pairTerm (&5) (&2)) 0)))))))
+              L2.exLtN (&3) ((&3 =' (&4 + 1)) ⊓
+                BoundedFormula.leastWitness (.bdMem (L2.pairTerm (&4) (&2)) 0))))))
 
 section Reversal
 
@@ -163,7 +157,7 @@ private theorem exists_witnessTreeSet (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigm
             ∃ s : N, L2.lt s v ∧ v = L2.add s L2.one ∧ L2.pair s i ∈ f ∧
               ∀ t : N, L2.lt t s → L2.pair t i ∉ f := by
     simp [witnessTreeFormula, BareFormula.Realize, L2.realize_isSeqCodeFormula hB hI0,
-      L2.realize_seqAtFormula hB hI0, Fin.snoc, and_assoc]
+      L2.realize_seqAtFormula hB hI0, Fin.snoc]
   rw [hreal]
   constructor
   · rintro ⟨l, -, hl, hentry⟩
@@ -222,7 +216,8 @@ private theorem isInfiniteNatTree_witnessTree (hB : M ⊨ basicAxioms) (hI : M �
     witnessEntryBoundedFormula (.of_isSigma00 (by simp [witnessEntryBoundedFormula]))
     ![k] ![f] (l := k) (R := WitnessEntryBounded f k)
     (fun i v _ => by
-      simp [witnessEntryBoundedFormula, WitnessEntryBounded, BareFormula.Realize, and_assoc])
+      simp [witnessEntryBoundedFormula, WitnessEntryBounded, BareFormula.Realize, Fin.snoc,
+        Fin.init_def])
     (fun i _ => existsUnique_witnessEntryBounded hB hI0 f k i)
   refine ⟨σ, (hT σ).mpr ⟨k, hσk, fun i v hi hat => ?_⟩, hσk⟩
   rcases (hσat i v hi).mp hat with h0 | ⟨s, _, hs⟩
@@ -305,7 +300,8 @@ theorem models_ACA0_of_modelsKL (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 
 König's lemma is equivalent to `ACA₀` [S, Thm. III.7.2]. -/
 theorem modelsKL_iff_models_ACA0 (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
     (hCA0 : M ⊨ sigma0kCA 0) : M.ModelsKL ↔ M ⊨ ACA0 :=
-  ⟨models_ACA0_of_modelsKL hB hI hCA0, M.modelsKL_of_models_ACA0⟩
+  ⟨models_ACA0_of_modelsKL hB hI hCA0,
+    fun hM _ hT hfb => exists_isNatPath_of_models_ACA0 hM hT hfb⟩
 
 end Reversal
 
