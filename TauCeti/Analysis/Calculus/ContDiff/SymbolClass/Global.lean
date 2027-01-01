@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -428,32 +428,18 @@ end IsGlobalSymbol
 theorem _root_.ContinuousMultilinearMap.isGlobalSymbol_apply_const {k : ℕ}
     (μ : ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
     IsGlobalSymbol k fun ξ ↦ μ fun _ ↦ ξ := by
-  set D : E →L[ℝ] Fin k → E := ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ E
-  have hDξ (ξ : E) : ‖D ξ‖ ≤ ‖ξ‖ := by
-    have h : D ξ = fun _ ↦ ξ := by ext; simp [D]
-    rw [h]
-    exact pi_norm_const_le ξ
-  have hD : ‖D‖ ≤ 1 := D.opNorm_le_bound zero_le_one fun ξ ↦ by simpa using hDξ ξ
-  have hf : (fun ξ ↦ μ fun _ ↦ ξ) = μ ∘ D := funext fun ξ ↦ by simp [D]
-  refine isGlobalSymbol_iff.2 ⟨μ.contDiff.comp D.contDiff,
+  refine isGlobalSymbol_iff.2 ⟨μ.contDiff.comp (contDiff_pi.2 fun _ ↦ contDiff_id),
     fun r ↦ ⟨k.descFactorial r * ‖μ‖, fun ξ ↦ ?_⟩⟩
-  rw [hf, D.iteratedFDeriv_comp_right (μ.contDiff (n := ⊤)) ξ le_top]
-  have h₁ := (iteratedFDeriv ℝ r μ (D ξ)).norm_compContinuousLinearMap_le fun _ ↦ D
-  have h₂ := μ.norm_iteratedFDeriv_le r (D ξ)
-  have hprod : ∏ _ : Fin r, ‖D‖ ≤ 1 := by
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    exact pow_le_one₀ (norm_nonneg _) hD
-  rw [Fintype.card_fin] at h₂
-  refine h₁.trans ((mul_le_of_le_one_right (norm_nonneg _) hprod).trans (h₂.trans ?_))
   rcases le_or_gt r k with hr | hr
-  · -- `‖ξ‖ ^ (k - r) ≤ ⟨ξ⟩ ^ (k - r)`.
+  · refine (μ.norm_iteratedFDeriv_comp_diagonal_le r ξ).trans ?_
+    -- `‖ξ‖ ^ (k - r) ≤ ⟨ξ⟩ ^ (k - r)`.
     gcongr
-    calc ‖D ξ‖ ^ (k - r) ≤ ‖ξ‖ ^ (k - r) := by gcongr; exact hDξ ξ
-      _ = |‖ξ‖| ^ ((k - r : ℕ) : ℝ) := by rw [abs_norm, Real.rpow_natCast]
+    calc ‖ξ‖ ^ (k - r) = |‖ξ‖| ^ ((k - r : ℕ) : ℝ) := by rw [abs_norm, Real.rpow_natCast]
       _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((k - r : ℕ) / 2 : ℝ) :=
         Real.abs_rpow_le_one_add_sq_rpow _ (Nat.cast_nonneg _)
       _ = (1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - r) / 2) := by rw [Nat.cast_sub hr]
-  · simp [Nat.descFactorial_eq_zero_iff_lt.2 hr]
+  · rw [μ.iteratedFDeriv_comp_diagonal_eq_zero hr, Pi.zero_apply, norm_zero]
+    positivity
 
 /-! ### Rescaling -/
 
