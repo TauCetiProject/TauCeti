@@ -224,10 +224,14 @@ private theorem tendsto_fst_coe_snd_prodMk {ι X : Type*} [TopologicalSpace X] {
     (((continuous_coe_real_ereal.tendsto _).comp ((continuous_snd.tendsto _).comp hp)).prodMk_nhds
       hg)
 
-/-- `coprodEquivL` sends the pair `(a, b)` to `a.coprod b`. -/
-private theorem coprodEquivL_mk (a : StrongDual ℝ E) (b : StrongDual ℝ ℝ) :
-    coprodEquivL (𝕜 := ℝ) (S := ℝ) (a, b) = a.coprod b :=
-  ContinuousLinearMap.ext fun q ↦ by rw [coprodEquivL_apply_apply, coprod_apply]
+/-- If `a n` converges to `a₀` and `b n` to `b₀`, then `(a n).coprod (b n)` converges to
+`a₀.coprod b₀`. -/
+private theorem tendsto_coprod {ι : Type*} {l : Filter ι} {a : ι → StrongDual ℝ E}
+    {b : ι → StrongDual ℝ ℝ} {a₀ : StrongDual ℝ E} {b₀ : StrongDual ℝ ℝ}
+    (ha : Tendsto a l (𝓝 a₀)) (hb : Tendsto b l (𝓝 b₀)) :
+    Tendsto (fun n ↦ (a n).coprod (b n)) l (𝓝 (a₀.coprod b₀)) :=
+  ((continuous_fst.continuousLinearMapCoprod continuous_snd).tendsto (a₀, b₀)).comp
+    (ha.prodMk_nhds hb)
 
 /-- At a point where `f x = α`, `v` is a limiting subgradient of `f` exactly when `(v, -1)` is a
 limiting normal to the epigraph of `f` at `(x, α)`. -/
@@ -240,11 +244,9 @@ theorem mem_limitingSubdiff_iff_coprod_neg_one_mem_limitingNormalCone (hfx : f x
     have hfin (n : ℕ) := coe_toReal_of_mem_regularSubdiff (hw n)
     exact mem_limitingNormalCone_iff.2 ⟨hfx.le, fun n ↦ (u n, (f (u n)).toReal),
       fun n ↦ (w n).coprod (-1),
-      fun n ↦ ⟨(hfin n).le, coprod_neg_one_mem_regularNormalCone (hfin n).symm.symm (hw n)⟩,
+      fun n ↦ ⟨(hfin n).le, coprod_neg_one_mem_regularNormalCone (hfin n) (hw n)⟩,
       hu.prodMk_nhds (tendsto_toReal_of_tendsto (hfx ▸ hfu)),
-      by simpa only [Function.comp_def, coprodEquivL_mk] using
-        ((coprodEquivL (𝕜 := ℝ) (E := E) (F := ℝ) (G := ℝ) (S := ℝ)).continuous.tendsto
-          (v, -1)).comp (hwv.prodMk_nhds tendsto_const_nhds)⟩
+      tendsto_coprod hwv tendsto_const_nhds⟩
   · intro hv
     obtain ⟨-, p, ζ, hpζ, hp, hζ⟩ := mem_limitingNormalCone_iff.1 hv
     have hlam : Tendsto (fun n ↦ ζ n (0, 1)) atTop (𝓝 (-1)) := by
@@ -274,15 +276,12 @@ theorem coprod_zero_mem_limitingNormalCone_of_mem_horizonSubdiff (hfx : f x = α
     fun n ↦ c n • (w n).coprod (-1), fun n ↦ ⟨(hfin n).le, smul_mem_regularNormalCone (hw n).1.le
       (coprod_neg_one_mem_regularNormalCone (hfin n) (hw n).2)⟩,
     hu.prodMk_nhds (tendsto_toReal_of_tendsto (hfx ▸ hfu)), ?_⟩
-  -- `c n • (w n).coprod (-1)` is the image of `c n • (w n, -1)` under `coprodEquivL`.
   have hc' : Tendsto (fun n ↦ c n • (-1 : StrongDual ℝ ℝ)) atTop (𝓝 0) := by
     simpa only [zero_smul] using hc.smul_const (-1 : StrongDual ℝ ℝ)
-  have h := (coprodEquivL (𝕜 := ℝ) (E := E) (F := ℝ) (G := ℝ) (S := ℝ)).continuous.tendsto (v, 0)
-    |>.comp (hwv.prodMk_nhds hc')
-  rw [coprodEquivL_mk] at h
-  refine h.congr fun n ↦ ContinuousLinearMap.ext fun q ↦ ?_
-  rw [Function.comp_apply, ← Prod.smul_mk, map_smul, smul_apply, smul_apply,
-    coprodEquivL_apply_apply, coprod_apply]
+  have hsmul (n : ℕ) :
+      c n • (w n).coprod (-1) = (c n • w n).coprod (c n • (-1 : StrongDual ℝ ℝ)) := by
+    ext <;> simp
+  simpa only [hsmul] using tendsto_coprod hwv hc'
 
 /-! ### Horizontal normals of lower semicontinuous functions -/
 
@@ -390,6 +389,12 @@ private theorem hasFDerivAt_penalty {F : Type*} [NormedAddCommGroup F] [InnerPro
   refine ((((h2.const_mul c).add (hmax.const_mul K)).add (hT.const_mul K)).sub hv).congr_fderiv ?_
   ext <;> simp
 
+/-- The value on the vertical direction `(0, 1)` of the normal given by Fermat's rule, that is, of
+the negative of a derivative of the form computed in `hasFDerivAt_penalty`. -/
+private theorem neg_smul_snd_add_comp_fst_apply_zero_one (c' : ℝ) (z : StrongDual ℝ E) :
+    (-(c' • snd ℝ E ℝ + z.comp (fst ℝ E ℝ))) (0, 1) = -c' := by
+  simp
+
 /-- The distance from the normal given by Fermat's rule to the horizontal normal `(v, 0)`. -/
 private theorem norm_neg_penalty_deriv_sub_le {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] (T : E →L[ℝ] F) (w : F) {K : ℝ} (hK : 0 ≤ K) (c' : ℝ)
@@ -418,7 +423,7 @@ private theorem norm_neg_penalty_deriv_sub_le {F : Type*} [NormedAddCommGroup F]
 /-- The localization of the minimizer in `exists_regularNormalCone_near_of_penalty`, in terms of
 its horizontal and vertical displacements `a` and `b` and the value `d` of `v` on its horizontal
 displacement: the top of the compact set is not reached, and both displacements are small. -/
-private theorem mul_le_and_lt_of_penalty {a b d m ε η B R K c : ℝ} (ha0 : 0 ≤ a) (haR : a ≤ R)
+private theorem mul_le_and_lt_of_penalty {a b d m ε η B R K c : ℝ} (ha0 : 0 ≤ a)
     (hb : -η < b) (hm0 : 0 ≤ m) (hε : 0 < ε) (hB : 0 < B) (hR : 0 < R)
     (hmR : (m + 1) * R ≤ B) (hRv : R * (‖v‖ * m + 1) ≤ ε * (m + 1) * B) (hK : 0 < K)
     (hKR : K * R = 2 * ε * (m + 1)) (hc : 0 < c) (hcη : c * η ≤ ε ^ 2 / K)
@@ -519,7 +524,7 @@ private theorem exists_regularNormalCone_near_of_penalty [ProperSpace E] {F : Ty
     linarith
   have hdv : v (p.1 - u) ≤ ‖v‖ * (m * R) := (le_abs_self _).trans <| (v.le_opNorm _).trans
     (mul_le_mul_of_nonneg_left (hp1.trans (mul_le_mul_of_nonneg_left hpD' hm0)) (norm_nonneg _))
-  obtain ⟨hKa, hKb, hbtop⟩ := mul_le_and_lt_of_penalty (norm_nonneg _) hpD' hblow hm0 hε hB hR
+  obtain ⟨hKa, hKb, hbtop⟩ := mul_le_and_lt_of_penalty (norm_nonneg _) hblow hm0 hε hB hR
     hmR hRv hK hKR hc hcη hΨp hdv fun hb ↦
       (apply_le_mul_max_of_normal hnormal hpepi (hp1R.trans_le hBr) (hb.trans_le hBr)
         (hB.trans_le hBr)).trans (mul_le_mul_of_nonneg_left (max_le_max hp1 le_rfl) hε.le)
@@ -529,10 +534,8 @@ private theorem exists_regularNormalCone_near_of_penalty [ProperSpace E] {F : Ty
     (show p.2 < γ + B by linarith)
   refine ⟨p, _, hmin.neg_mem_regularNormalCone
     (hasFDerivAt_penalty T u γ c K v p).hasFDerivWithinAt hpepi, ?_, ?_, ?_⟩
-  · simp only [map_sub, sub_comp, smul_comp, neg_add_rev, neg_sub, add_apply, sub_apply, comp_apply,
-      coe_fst', map_zero, smul_apply, sub_self, nsmul_zero, smul_eq_mul, mul_zero, neg_apply,
-      coe_snd', mul_one, zero_add, add_neg_lt_iff_lt_add]
-    nlinarith [le_max_right (p.2 - γ) 0]
+  · rw [neg_smul_snd_add_comp_fst_apply_zero_one, neg_lt_zero]
+    positivity
   · rw [Prod.dist_eq, max_lt_iff, dist_eq_norm, Real.dist_eq]
     refine ⟨hp1.trans_lt ?_, abs_lt.2 ⟨by linarith, by linarith⟩⟩
     nlinarith
