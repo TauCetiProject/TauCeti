@@ -53,6 +53,8 @@ simple coroots need not span, and to bijections of the nodes.
 
 * `TauCeti.KacMoody.SatisfiesRelations.lift_injective`: in finite type, the homomorphism out of the
   presented algebra is injective as soon as it is injective on `H`.
+* `TauCeti.KacMoody.IsPinning.neg_swap`: the opposite pinning, with the raising and lowering
+  generators exchanged.
 * `TauCeti.KacMoody.IsPinning.finiteDimensional`: a Lie algebra with a pinning of finite type is
   finite-dimensional if its Cartan space is.
 * `TauCeti.KacMoody.IsPinning.range_serreLift_eq_derivedSeries`: the raising and lowering generators
@@ -127,6 +129,19 @@ theorem map (h : IsPinning R φ E F) (g : L ≃ₗ⁅K⁆ L') :
       (LieHom.range_eq_top (g : L →ₗ⁅K⁆ L')).2 g.surjective, Set.image_union, Set.image_union,
       ← Set.range_comp, ← Set.range_comp, ← Set.range_comp] at hg
     simpa using hg
+
+open scoped Pointwise in
+/-- **The opposite pinning.** Negating the embedding of the Cartan space and exchanging the raising
+and lowering generators with a sign gives a pinning along the same realization. -/
+theorem neg_swap (h : IsPinning R φ E F) : IsPinning R (-φ) (-F) (-E) where
+  toSatisfiesRelations := h.toSatisfiesRelations.neg_swap
+  injective := neg_injective.comp h.injective
+  lieSpan_eq_top := by
+    have hs : Set.range ⇑(-φ) ∪ Set.range (-F) ∪ Set.range (-E) =
+        -(Set.range φ ∪ Set.range E ∪ Set.range F) := by
+      rw [LinearMap.coe_neg, ← Set.neg_range', ← Set.neg_range', ← Set.neg_range', Set.union_neg,
+        Set.union_neg, Set.union_right_comm]
+    rw [hs, LieSubalgebra.lieSpan_neg, h.lieSpan_eq_top]
 
 /-- A pinning along `S` is a pinning along every realization isomorphic to `S`, after renumbering
 the raising and lowering generators. -/
