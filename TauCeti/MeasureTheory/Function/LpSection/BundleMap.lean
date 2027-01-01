@@ -275,6 +275,21 @@ theorem norm_compBundleMap_le (hψ : MeasurePreserving ψ ν μ)
     have h := norm_compBundleMapₗ_le hψ hA hAC hC f
     rwa [max_eq_left hC₀, compBundleMapₗ_apply, ← compBundleMap_apply] at h
 
+/-- If the fibre maps have norm at most `C` almost everywhere, then transport along them increases
+norms at most by the factor `C`. The sign of `C` is not restricted: a negative `C` is possible only
+if the measures vanish. -/
+theorem norm_compBundleMap_apply_le (hψ : MeasurePreserving ψ ν μ)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (hC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (f : LpSection 𝕜 F E p μ) :
+    ‖compBundleMap p hψ A hA hAC f‖ ≤ C * ‖f‖ := by
+  rcases le_or_gt 0 C with hC₀ | hC₀
+  · exact (compBundleMap p hψ A hA hAC).le_of_opNorm_le (norm_compBundleMap_le hψ hA hAC hC₀ hC) f
+  · have hν : ν = 0 := ae_eq_bot.1 <| eventually_false_iff_eq_bot.1 <|
+      hC.mono fun y hy ↦ ((norm_nonneg (A y)).trans hy).not_gt hC₀
+    have hμ : μ = 0 := by rw [← hψ.map_eq, hν, Measure.map_zero]
+    have hf : f = 0 := (ext_iff _ _).2 (eventually_bot.filter_mono (ae_eq_bot.2 hμ).le)
+    rw [hf, map_zero, norm_zero, norm_zero, mul_zero]
+
 /-- **The norm of the operator of a bundle map** is at most the essential supremum of the norms of
 the fibre maps. The essential supremum is finite, so its real value loses nothing. -/
 theorem norm_compBundleMap_le_essSup (hψ : MeasurePreserving ψ ν μ)
@@ -406,20 +421,20 @@ theorem coeFn_compBundleMapEquivL_symm (t : LpSection 𝕜 F' E' p ν) :
       B x (t (ψ' x)) :=
   coeFn_compBundleMap hψ' hB hBC t
 
-/-- If the maps `A y` have norm at most `C` almost everywhere, with `0 ≤ C`, then the equivalence of
-`(A, B)` increases norms at most by the factor `C`. -/
-theorem norm_compBundleMapEquivL_apply_le (hC₀ : 0 ≤ C) (hC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+/-- If the maps `A y` have norm at most `C` almost everywhere, then the equivalence of `(A, B)`
+increases norms at most by the factor `C`. -/
+theorem norm_compBundleMapEquivL_apply_le (hC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
     (f : LpSection 𝕜 F E p μ) :
     ‖compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB f‖ ≤ C * ‖f‖ :=
-  (compBundleMap p hψ A hA hAC).le_of_opNorm_le (norm_compBundleMap_le hψ hA hAC hC₀ hC) f
+  norm_compBundleMap_apply_le hψ hA hAC hC f
 
-/-- If the inverse maps `B x` have norm at most `C` almost everywhere, with `0 ≤ C`, then the
-equivalence of `(A, B)` decreases norms at most by the factor `C`. -/
-theorem norm_le_mul_norm_compBundleMapEquivL_apply (hC₀ : 0 ≤ C) (hC : ∀ᵐ x ∂μ, ‖B x‖ ≤ C)
+/-- If the inverse maps `B x` have norm at most `C` almost everywhere, then the equivalence of
+`(A, B)` decreases norms at most by the factor `C`. -/
+theorem norm_le_mul_norm_compBundleMapEquivL_apply (hC : ∀ᵐ x ∂μ, ‖B x‖ ≤ C)
     (f : LpSection 𝕜 F E p μ) :
     ‖f‖ ≤ C * ‖compBundleMapEquivL p hψ hψ' A B hA hB hAC hBC hBA hAB f‖ :=
   (congrArg norm (compBundleMap_compBundleMap hψ hψ' hA hB hAC hBC hBA f)).symm.trans_le <|
-    (compBundleMap p hψ' B hB hBC).le_of_opNorm_le (norm_compBundleMap_le hψ' hB hBC hC₀ hC) _
+    norm_compBundleMap_apply_le hψ' hB hBC hC _
 
 /-- The inverse of the equivalence of `(A, B)` is the equivalence of `(B, A)`. -/
 theorem compBundleMapEquivL_symm :

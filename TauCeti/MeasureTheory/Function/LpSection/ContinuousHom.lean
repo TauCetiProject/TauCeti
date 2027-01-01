@@ -11,8 +11,8 @@ public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 public import TauCeti.Topology.VectorBundle.BundleMap.Hom
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 import TauCeti.Topology.VectorBundle.FiniteDimensional
-import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 
 /-!
 # The action of a continuous section of `Hom(E, E')` on `Lᵖ` sections
@@ -87,16 +87,6 @@ theorem coeFn_clmApplyL (hK : Continuous fun x ↦
   coeFn_compBundleMap (.id μ) (aestronglyMeasurableBundleMap_of_continuous_hom μ hK)
     (exists_ae_norm_le μ hK) s
 
-omit [Fact (1 ≤ p)] in
-/-- A continuous section `K` of `Hom(E, E')` over a compact base carries sections with
-`p`-integrable fibre norm to sections with `p`-integrable fibre norm. -/
-theorem memLp_norm_clm_apply (hK : Continuous fun x ↦
-      TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) x (K x))
-    {s : ∀ x, E x} (hs : AEStronglyMeasurableSection 𝕜 F μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
-    MemLp (fun x ↦ ‖K x (s x)‖) p μ :=
-  memLp_norm_comp_bundleMap (aestronglyMeasurableBundleMap_of_continuous_hom μ hK) (.id μ)
-    (exists_ae_norm_le μ hK).choose_spec hs hsp
-
 /-- `TauCeti.LpSection.clmApplyL` sends the class of a section `s` to the class of
 `x ↦ K x (s x)`. -/
 @[simp]
@@ -106,7 +96,9 @@ theorem clmApplyL_mk (hK : Continuous fun x ↦
     clmApplyL p μ K hK (mk s hs hsp) = mk (fun x ↦ K x (s x))
       (hs.comp_bundleMap ((isContinuousBundleMap_id_of_continuous_hom
         hK).aestronglyMeasurableBundleMap aemeasurable_id) (.id μ))
-      (memLp_norm_clm_apply hK hs hsp) :=
+      (memLp_norm_comp_bundleMap ((isContinuousBundleMap_id_of_continuous_hom
+        hK).aestronglyMeasurableBundleMap aemeasurable_id) (.id μ)
+        (.of_forall (exists_forall_opNorm_le_of_continuous_bundle hK).choose_spec.2) hs hsp) :=
   compBundleMap_mk (.id μ) _ _ hs hsp
 
 /-- If `‖K x‖ ≤ C` for almost every `x`, then `K` acts on `Lᵖ` sections with norm at most `C`. -/
@@ -194,8 +186,11 @@ theorem clmEquivL_mk {s : ∀ x, E x} (hs : AEStronglyMeasurableSection 𝕜 F �
         (hs.comp_bundleMap ((isContinuousBundleMap_id_of_continuous
           (A := fun x ↦ (G x : E x →L[𝕜] E' x)) hG).aestronglyMeasurableBundleMap
           aemeasurable_id) (.id μ))
-        (memLp_norm_clm_apply
-          ((continuous_hom_bundle_iff fun x ↦ (G x : E x →L[𝕜] E' x)).2 hG) hs hsp) :=
+        (memLp_norm_comp_bundleMap ((isContinuousBundleMap_id_of_continuous
+          (A := fun x ↦ (G x : E x →L[𝕜] E' x)) hG).aestronglyMeasurableBundleMap
+          aemeasurable_id) (.id μ) (.of_forall (exists_forall_opNorm_le_of_continuous_bundle
+            ((continuous_hom_bundle_iff fun x ↦ (G x : E x →L[𝕜] E' x)).2 hG)).choose_spec.2)
+          hs hsp) :=
   (congrFun (coe_compBundleMapEquivL ..) _).trans <| compBundleMap_mk (.id μ) _ _ hs hsp
 
 /-- The inverse of `TauCeti.LpSection.clmEquivL` sends the class of a section `t` to the class of
@@ -225,10 +220,10 @@ theorem exists_norm_clmEquivL_le_and_le :
   refine ⟨C₁ + C₂ + 1, hC, fun p _ μ s ↦ ⟨?_, ?_⟩⟩
   · rw [inv_mul_le_iff₀ hC]
     calc ‖s‖ ≤ C₂ * ‖clmEquivL p μ hG s‖ :=
-          norm_le_mul_norm_compBundleMapEquivL_apply _ _ _ _ _ _ _ _ hC₂ (.of_forall h₂) s
+          norm_le_mul_norm_compBundleMapEquivL_apply _ _ _ _ _ _ _ _ (.of_forall h₂) s
       _ ≤ (C₁ + C₂ + 1) * ‖clmEquivL p μ hG s‖ := by gcongr; linarith
   · calc ‖clmEquivL p μ hG s‖ ≤ C₁ * ‖s‖ :=
-          norm_compBundleMapEquivL_apply_le _ _ _ _ _ _ _ _ hC₁ (.of_forall h₁) s
+          norm_compBundleMapEquivL_apply_le _ _ _ _ _ _ _ _ (.of_forall h₁) s
       _ ≤ (C₁ + C₂ + 1) * ‖s‖ := by gcongr; linarith
 
 end Equiv
