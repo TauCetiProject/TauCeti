@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
-import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
@@ -64,6 +63,15 @@ theorem isUnit_iff_forall_isUnit_ghostComponent {n : ℕ} (x : TruncatedWittVect
       mul_comm v, hv, mul_one, hw]
     ring
 
+/-- Changing coefficients along a local ring homomorphism reflects units of truncated Witt
+vectors. -/
+instance isLocalHom_map {S : Type*} [CommRing S] (f : R →+* S) [IsLocalHom f] (n : ℕ) :
+    IsLocalHom (map (p := p) n f) where
+  map_nonunit x hx := (isUnit_iff_forall_isUnit_ghostComponent x).mpr fun i ↦
+    IsUnit.of_map f _ (by
+      rw [← ghostComponent_map]
+      exact hx.map (ghostComponent i))
+
 /-- A natural number invertible in `R` is invertible in the finite Witt ring `W_n(R)`. -/
 theorem isUnit_natCast {m : ℕ} (hm : IsUnit (m : R)) (n : ℕ) :
     IsUnit (m : TruncatedWittVector p n R) :=
@@ -78,18 +86,3 @@ theorem isUnit_natCast_iff {m n : ℕ} :
     fun h ↦ isUnit_natCast h _⟩
 
 end TruncatedWittVector
-
-/-- Invertibility of a truncated Witt matrix lifts across a nilpotent
-quotient of the coefficient ring. -/
-theorem Matrix.isUnit_of_truncatedWittVector_quotient {p n : ℕ} [Fact p.Prime]
-    {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
-    (X : Matrix ι ι (TruncatedWittVector p n R)) (I : Ideal R) (hI : IsNilpotent I)
-    (hX : IsUnit ((TruncatedWittVector.map (p := p) n (Ideal.Quotient.mk I)).mapMatrix X)) :
-    IsUnit X := by
-  rw [Matrix.isUnit_iff_isUnit_det, TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent]
-  intro i
-  apply (hI.isUnit_quotient_mk_iff (I := I)).mp
-  have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hX
-  rw [← RingHom.map_det] at hdet
-  simpa only [TruncatedWittVector.ghostComponent_map] using
-    hdet.map (TruncatedWittVector.ghostComponent i)
