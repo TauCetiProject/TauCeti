@@ -141,8 +141,8 @@ theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f) 
   have : -mgradient I (-f) = -(-mgradient I f) := by
     funext y
     simp [mgradient_neg]
-  simpa only [this, neg_one_smul, mul_neg_one, flowOf_apply] using
-    congrFun ((contMDiff_neg_mgradient_one hf).flowOf_smul (-1) t) x
+  simpa only [this, flowOf_apply] using
+    congrFun ((contMDiff_neg_mgradient_one hf).flowOf_neg t) x
 
 /-! ### Energy dissipation -/
 
