@@ -386,6 +386,13 @@ theorem pointsHom_apply (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
   exact congrArg (BialgHom.mapDomain l)
     (MultiplicativeGroup.pointsMulEquiv_symm_apply (R := R) u)
 
+/-- The value of a multiplicative-group morphism at the unit of a `𝔾ₘ`-point `x` is the image of
+`x`. -/
+theorem pointsHom_pointsMulEquiv (l : H →ₐc[R] LaurentPolynomial R)
+    (x : WithConv (LaurentPolynomial R →ₐ[R] A)) :
+    pointsHom A l (MultiplicativeGroup.pointsMulEquiv x) = BialgHom.mapDomain l x := by
+  rw [pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply, MulEquiv.symm_apply_apply]
+
 /-- The points of a cocharacter `l` followed by a morphism `f` are the images under `f` of the
 points of `l`. -/
 theorem pointsHom_comp {K : Type*} [Semiring K] [Bialgebra R K] (l : H →ₐc[R] LaurentPolynomial R)

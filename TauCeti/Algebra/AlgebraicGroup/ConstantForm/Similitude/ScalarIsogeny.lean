@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Funct
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.KernelCover
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Product
 import TauCeti.Algebra.Group.Prod
 
 /-!
@@ -372,14 +373,13 @@ theorem pointsMulEquiv_mapDomain_scalarMap (c : WithConv (R[T;T⁻¹] →ₐ[R] 
 @[simp]
 theorem scalarMap_multiplierCoordinateMap_T :
     (scalarMap R n C).hom ((multiplierCoordinateMap R n C).hom (LaurentPolynomial.T 1)) =
-      (LaurentPolynomial.T (2 : ℕ) : R[T;T⁻¹]) := by
-  -- Read off the multiplier of the universal scalar.
-  have h := multiplierPoints_pointsMulEquiv R n C
-    (BialgHom.mapDomain (scalarMap R n C).hom (toConv (AlgHom.id R R[T;T⁻¹])))
-  rw [pointsMulEquiv_mapDomain_scalarMap, multiplierPoints_scalarMulPoints,
-    Units.val_pow_eq_pow_val, BialgHom.mapDomain_apply_apply, ← MultiplicativeGroup.ofConv_T_one,
-    ofConv_toConv, AlgHom.id_apply, AlgHom.id_apply, LaurentPolynomial.T_pow] at h
-  simpa using h.symm
+      (LaurentPolynomial.T (2 : ℕ) : R[T;T⁻¹]) :=
+  MultiplicativeGroup.apply_apply_T_of_mapDomain_pointsHom_eq_pow _ _ fun A _ _ c ↦ by
+    obtain ⟨c, rfl⟩ := (MultiplicativeGroup.pointsMulEquiv (R := R)).surjective c
+    rw [MulEquiv.eq_symm_apply, Cocharacter.pointsHom_pointsMulEquiv, Units.ext_iff,
+      ← MultiplicativeGroup.ofConv_T_one, BialgHom.mapDomain_apply_apply,
+      ← multiplierPoints_pointsMulEquiv, pointsMulEquiv_mapDomain_scalarMap,
+      multiplierPoints_scalarMulPoints]
 
 variable {R n C} in
 /-- A similitude whose matrix is scalar is a central point of `GSim(C)`. -/
@@ -470,8 +470,8 @@ variable {A : Type w} [CommRing A] [Algebra R A]
 theorem coe_scalarProductPointsMulEquiv_fst
     (q : HopfAlgebra.points (R := R) (H := scalarProductHopfAlgebra R n C) (CommAlgCat.of R A)) :
     ((scalarProductPointsMulEquiv R n C A q).1 : A) = q.ofConv (scalarCoord R n C) := by
-  rw [scalarProductPointsMulEquiv_apply_fst]
-  simp [scalarCoord_def]
+  rw [scalarProductPointsMulEquiv_apply_fst, scalarCoord_def,
+    MultiplicativeGroup.val_pointsMulEquiv_fst_pointsMulEquiv]
 
 /-- **Multiplication by scalars squares the multiplier, in coordinates**: the coordinate morphism
 sends the multiplier coordinate `ν` of `GSim(C)` to the square `c²` of the scalar coordinate. -/
@@ -494,6 +494,24 @@ end ScalarCoord
 
 section DoubleCover
 
+/-- The identification of the kernel of the multiplier with `G_C`, for the kernel cut out by
+`CommHopfAlgCat.kernelHopfIdeal`. -/
+private noncomputable def kernelIso :
+    _root_.CommHopfAlgCat.quotient (coordinateHopfAlgebra R n C)
+        (CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C)) ≅
+      ConstantForm.coordinateHopfAlgebra R n C :=
+  eqToIso (congrArg (_root_.CommHopfAlgCat.quotient _)
+      (multiplierKernelHopfIdeal_def R n C).symm) ≪≫
+    (multiplierKernelCoordinateIso R n C).symm
+
+private theorem mkQuotient_comp_kernelIso_hom :
+    _root_.CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R n C)
+        (CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C)) ≫ (kernelIso R n C).hom =
+      kernelInclusionCoordinateMap R n C := by
+  rw [kernelIso, Iso.trans_hom, eqToIso.hom, Iso.symm_hom, ← Category.assoc,
+    CommHopfAlgCat.mkQuotient_comp_eqToHom (multiplierKernelHopfIdeal_def R n C),
+    kernelInclusionCoordinateMap_def]
+
 /-- The isomorphism `O(𝔾_m × ker ν) ≅ O(𝔾_m × G_C)` induced by the identification of `G_C` with
 the kernel of the multiplier. -/
 private noncomputable def kernelProductIso :
@@ -502,7 +520,7 @@ private noncomputable def kernelProductIso :
         (CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C))) ≅
       scalarProductHopfAlgebra R n C :=
   _root_.CommHopfAlgCat.tensorProductCongr (Iso.refl (_root_.CommHopfAlgCat.of R R[T;T⁻¹]))
-    (quotientKernelHopfIdealMultiplierIso R n C)
+    (kernelIso R n C)
 
 private theorem bijective_kernelProductIso_hom :
     Function.Bijective (kernelProductIso R n C).hom.hom.toAlgHom :=
@@ -515,7 +533,7 @@ private theorem kernelCover_comp_kernelProductIso_hom :
         (isCentralPoint_scalarMap R n C) ≫ (kernelProductIso R n C).hom = scalarMulMap R n C := by
   rw [MultiplicativeGroup.kernelCover_def, kernelProductIso,
     CommHopfAlgCat.noncommCoprod_comp_tensorProductCongr_refl_hom,
-    mkQuotient_comp_quotientKernelHopfIdealMultiplierIso_hom, scalarMulMap_def]
+    mkQuotient_comp_kernelIso_hom, scalarMulMap_def]
 
 open Polynomial in
 /-- **`𝔾_m × G_C` is the double cover of `GSim(C)` adjoining a square root of the multiplier**:
@@ -541,8 +559,9 @@ theorem adjoinSqrtMultiplierEquiv_of (x : coordinateHopfAlgebra R n C) :
 theorem adjoinSqrtMultiplierEquiv_root :
     adjoinSqrtMultiplierEquiv R n C (AdjoinRoot.root _) = scalarCoord R n C := by
   rw [adjoinSqrtMultiplierEquiv, AlgEquiv.trans_apply, MultiplicativeGroup.kernelCoverEquiv_root,
-    AlgEquiv.ofBijective_apply, scalarCoord_def, kernelProductIso]
-  simp
+    AlgEquiv.ofBijective_apply, scalarCoord_def, kernelProductIso, BialgHom.coe_toAlgHom,
+    _root_.CommHopfAlgCat.tensorProductCongr_hom_hom, Bialgebra.TensorProduct.map_tmul, map_one,
+    Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]
 
 /-- The inverse of the double-cover isomorphism sends the scalar coordinate to the adjoined
 root. -/

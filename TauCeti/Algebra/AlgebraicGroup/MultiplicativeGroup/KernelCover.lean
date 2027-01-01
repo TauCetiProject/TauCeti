@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Iso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Product
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -49,6 +50,9 @@ the kernel of the restriction of `ρ` to `ker χ` is `μ_n`.
 
 ## Main results
 
+* `TauCeti.MultiplicativeGroup.mapDomain_pointsHom_eq_pow` and
+  `TauCeti.MultiplicativeGroup.apply_apply_T_of_mapDomain_pointsHom_eq_pow`: the condition
+  `χ(s(c)) = cⁿ` on points is the condition `χ(s(T)) = Tⁿ` in coordinates.
 * `TauCeti.MultiplicativeGroup.finite_kernelCover`,
   `TauCeti.MultiplicativeGroup.faithfullyFlat_kernelCover` and
   `TauCeti.MultiplicativeGroup.finitePresentation_kernelCover`.
@@ -100,6 +104,22 @@ theorem mapDomain_pointsHom_eq_pow {A : Type*} [CommRing A] [Algebra R A] (c : A
   refine Units.ext ?_
   rw [← ofConv_T_one, BialgHom.mapDomain_apply_apply, Cocharacter.pointsHom_apply,
     BialgHom.mapDomain_apply_apply, ofConv_toConv, h, laurentEval_T, zpow_natCast]
+
+/-- If `χ(s(c)) = cⁿ` for the units `c` of every algebra, then `χ(s(T)) = Tⁿ` in coordinates. This
+is the converse of `mapDomain_pointsHom_eq_pow`, and algebras in the universe of `R` are enough. -/
+theorem apply_apply_T_of_mapDomain_pointsHom_eq_pow
+    (hpow : ∀ (A : Type u) [CommRing A] [Algebra R A] (c : Aˣ),
+      BialgHom.mapDomain χ.hom (Cocharacter.pointsHom A s.hom c) =
+        (pointsMulEquiv (R := R)).symm (c ^ n)) :
+    s.hom (χ.hom (T 1)) = (T n : R[T;T⁻¹]) := by
+  -- Evaluate at the universal unit `T`, which is the identity point of `𝔾_m`.
+  have key := congrArg (fun y ↦ y.ofConv (T 1))
+    (hpow R[T;T⁻¹] (pointsMulEquiv (toConv (AlgHom.id R R[T;T⁻¹]))))
+  rw [Cocharacter.pointsHom_pointsMulEquiv, BialgHom.mapDomain_apply_apply,
+    BialgHom.mapDomain_apply_apply, ofConv_toConv, AlgHom.id_apply, ofConv_T_one,
+    MulEquiv.apply_symm_apply, Units.val_pow_eq_pow_val, ← ofConv_T_one, ofConv_toConv,
+    AlgHom.id_apply, T_pow, mul_one] at key
+  exact key
 
 include h in
 /-- The value `s(c)` lies in the kernel of `χ` exactly when `cⁿ = 1`. -/
@@ -273,8 +293,7 @@ theorem mapDomain_kernelCover {A : Type w} [CommRing A] [Algebra R A]
       Cocharacter.pointsHom A s.hom (pointsMulEquiv (AffineGroup.Product.pointsMulEquiv x).1) *
         BialgHom.mapDomain (mkQuotient H (kernelHopfIdeal χ)).hom
           (AffineGroup.Product.pointsMulEquiv x).2 := by
-  rw [kernelCover_def, mapDomain_noncommCoprod, Cocharacter.pointsHom_apply,
-    ← pointsMulEquiv_symm_apply, MulEquiv.symm_apply_apply]
+  rw [kernelCover_def, mapDomain_noncommCoprod, Cocharacter.pointsHom_pointsMulEquiv]
 
 include h in
 /-- **The value of `χ` on `s(c) k` is `cⁿ`**, for `k` in the kernel of `χ`. -/
@@ -317,15 +336,6 @@ theorem exists_mapDomain_kernelCover_eq {A : Type w} [CommRing A] [Algebra R A]
   rw [mapDomain_kernelCover, MulEquiv.apply_symm_apply, hk', mul_inv_cancel_left]
 
 /-! ### The cover adjoins a root of the character -/
-
-/-- The first component of a point of `𝔾_m × ker χ` is its value at the coordinate of `𝔾_m`. -/
-private theorem val_pointsMulEquiv_fst_pointsMulEquiv {K : Type*} [CommRing K]
-    [_root_.Bialgebra R K] {A : Type w} [CommRing A] [Algebra R A]
-    (x : WithConv (R[T;T⁻¹] ⊗[R] K →ₐ[R] A)) :
-    (pointsMulEquiv (AffineGroup.Product.pointsMulEquiv x).1 : A) =
-      x.ofConv ((T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) := by
-  rw [← ofConv_T_one, AffineGroup.Product.pointsMulEquiv_apply, BialgHom.mapDomain_apply_apply,
-    Bialgebra.TensorProduct.includeLeft_apply]
 
 include h in
 private theorem ofConv_kernelCover_apply_T {A : Type w} [CommRing A] [Algebra R A]

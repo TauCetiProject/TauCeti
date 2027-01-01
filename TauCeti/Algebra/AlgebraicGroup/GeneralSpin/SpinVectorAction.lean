@@ -106,16 +106,21 @@ schemes. -/
 theorem isIso_spinScalar_of_le_one (hn : n ≤ 1) : IsIso (spinScalar hq b) := by
   have : IsIso (spinScalarMap hq b) :=
     MultiplicativeGroup.isIso_rootsOfUnityToKernel _ _ _
-      (fun _ _ _ ↦ pointsHom_scalarMap_injective b) fun A _ _ y ↦ by
-        obtain ⟨c, hc⟩ := exists_toConv_comp_scalarMap_eq_of_le_one b hn y
-        refine ⟨MultiplicativeGroup.pointsMulEquiv c, ?_⟩
-        rw [Cocharacter.pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
-          MulEquiv.symm_apply_apply, BialgHom.mapDomain_apply]
-        exact hc
+      (fun _ _ _ ↦ pointsHom_scalarMap_injective b) fun _ _ _ ↦
+        pointsHom_scalarMap_surjective_of_le_one b hn
   rw [spinScalar_def]
   infer_instance
 
 /-! ### The vector action to `O(q)` -/
+
+/-- The restriction to `Spin(q)` of a homomorphism out of `GSpin(q)`, in coordinates. -/
+private theorem spinInclusion_comp_hopfSpec_map {L : _root_.CommHopfAlgCat.{u} R}
+    (f : L ⟶ coordinateHopfAlgebra b) :
+    spinInclusion hq b ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+        (f ≫ CommHopfAlgCat.mkQuotient _ (spinHopfIdeal hq b)).op := by
+  rw [spinInclusion_def, CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
+    ← Functor.map_comp, ← op_comp]
 
 /-- **The coordinate morphism `O(O(q)) ⟶ O(Spin(q))`** of the vector action of `Spin(q)`. -/
 noncomputable def spinVectorActionMap :
@@ -144,8 +149,8 @@ theorem spinVectorAction_def :
 @[reassoc (attr := simp)]
 theorem spinInclusion_comp_vectorAction :
     spinInclusion hq b ≫ vectorAction b = spinVectorAction hq b := by
-  rw [spinInclusion_def, CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
-    vectorAction_def, ← Functor.map_comp, ← op_comp, spinVectorAction_def, spinVectorActionMap]
+  rw [vectorAction_def, spinInclusion_comp_hopfSpec_map, spinVectorAction_def,
+    spinVectorActionMap_def]
 
 /-- **`μ₂` is the kernel of the vector action `ρ : Spin(q) ⟶ O(q)`**, as group schemes over `R`, for
 `q` nondegenerate of any rank and with no assumption on `2`. -/
@@ -166,17 +171,6 @@ theorem rootsOfUnityIsoSpinVectorActionKernel_hom_comp_kernelSpecι :
   MultiplicativeGroup.rootsOfUnityIsoKernelSpec_hom_comp_kernelSpecι _ _ _ _ _ _
 
 /-! ### The vector action to the kernel of the determinant -/
-
-/-- A homomorphism which factors through a closed subgroup kills the same points as its
-factorization. -/
-private theorem mapDomain_eq_one_iff_of_mkQuotient_comp_eq {H K : _root_.CommHopfAlgCat.{u} R}
-    {I : HopfIdeal R H} {f : _root_.CommHopfAlgCat.quotient H I ⟶ K} {g : H ⟶ K}
-    (hfg : CommHopfAlgCat.mkQuotient H I ≫ f = g) {A : Type w} [CommRing A] [Algebra R A]
-    (y : WithConv (K →ₐ[R] A)) :
-    BialgHom.mapDomain f.hom y = 1 ↔ BialgHom.mapDomain g.hom y = 1 := by
-  rw [← hfg, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective _
-      (CommHopfAlgCat.mkQuotient_surjective H I))]
 
 /-- The coordinate morphism of the vector action of `Spin(q)`, as a morphism to the kernel of the
 determinant on `O(q)`. -/
@@ -207,16 +201,16 @@ theorem spinDetKernelVectorAction_def :
 @[reassoc (attr := simp)]
 theorem spinInclusion_comp_detKernelVectorAction :
     spinInclusion hq b ≫ detKernelVectorAction b = spinDetKernelVectorAction hq b := by
-  rw [spinInclusion_def, CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
-    detKernelVectorAction_def, ← Functor.map_comp, ← op_comp, spinDetKernelVectorAction_def,
-    spinDetKernelVectorActionMap]
+  rw [detKernelVectorAction_def, spinInclusion_comp_hopfSpec_map, spinDetKernelVectorAction_def,
+    spinDetKernelVectorActionMap_def]
 
 private theorem mapDomain_detKernelVectorActionMap_eq_one_iff {A : Type w} [CommRing A]
     [Algebra R A] (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
     BialgHom.mapDomain (detKernelVectorActionMap b).hom y = 1 ↔
       BialgHom.mapDomain (vectorActionMap b).hom y = 1 :=
-  (mapDomain_eq_one_iff_of_mkQuotient_comp_eq (mkQuotient_comp_detKernelVectorActionMap b) y).trans
-    (mapDomain_eq_one_iff_of_mkQuotient_comp_eq rfl y).symm
+  (CommHopfAlgCat.mapDomain_eq_one_iff_of_mkQuotient_comp_eq
+    (mkQuotient_comp_detKernelVectorActionMap b) y).trans
+    (CommHopfAlgCat.mapDomain_eq_one_iff_of_mkQuotient_comp_eq rfl y).symm
 
 /-- **`μ₂` is the kernel of `ρ : Spin(q) ⟶ ker(det)`**, as group schemes over `R`. In odd rank this
 is the kernel of `Spin(q) ⟶ SO(q)`. -/
@@ -282,15 +276,14 @@ theorem spinDicksonKernelVectorAction_def :
 theorem spinInclusion_comp_dicksonKernelVectorAction :
     spinInclusion hq b ≫ dicksonKernelVectorAction hq.isFlatLocallySplit b =
       spinDicksonKernelVectorAction hq b := by
-  rw [spinInclusion_def, CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
-    dicksonKernelVectorAction_def, ← Functor.map_comp, ← op_comp,
-    spinDicksonKernelVectorAction_def, spinDicksonKernelVectorActionMap]
+  rw [dicksonKernelVectorAction_def, spinInclusion_comp_hopfSpec_map,
+    spinDicksonKernelVectorAction_def, spinDicksonKernelVectorActionMap_def]
 
 private theorem mapDomain_dicksonKernelVectorActionMap_eq_one_iff {A : Type w} [CommRing A]
     [Algebra R A] (y : WithConv (coordinateHopfAlgebra b →ₐ[R] A)) :
     BialgHom.mapDomain (dicksonKernelVectorActionMap hq.isFlatLocallySplit b).hom y = 1 ↔
       BialgHom.mapDomain (vectorActionMap b).hom y = 1 :=
-  mapDomain_eq_one_iff_of_mkQuotient_comp_eq
+  CommHopfAlgCat.mapDomain_eq_one_iff_of_mkQuotient_comp_eq
     (mkQuotient_comp_dicksonKernelVectorActionMap hq.isFlatLocallySplit b) y
 
 /-- **`μ₂` is the kernel of `ρ : Spin(q) ⟶ SO(q)`** in even rank `2n ≥ 2`, as group schemes over
