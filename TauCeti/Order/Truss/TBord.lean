@@ -216,8 +216,7 @@ namespace TBord
 open OneTruss
 
 /-- An object of `TBord` is open when its underlying 1-truss is open. -/
-def IsOpen (X : TBord) : Prop :=
-  X.truss.IsOpen
+def IsOpen : ObjectProperty TBord := fun X => X.truss.IsOpen
 
 /-- An object of `TBord` is open if and only if its underlying 1-truss is open. -/
 lemma isOpen_iff_isOpen_truss (X : TBord) : X.IsOpen ↔ X.truss.IsOpen :=
@@ -254,9 +253,9 @@ lemma openOfLength_zero : openOfLength 0 = trivialOpen :=
 /-- The length of an object of `TBord`: the number of its singular elements. For an open
 object this is the length of the corresponding open 1-truss. -/
 noncomputable def length (X : TBord) : ℕ :=
-  Fintype.card X.truss.sing
+  Nat.card X.truss.sing
 
-lemma length_def (X : TBord) : length X = Fintype.card X.truss.sing :=
+lemma length_def (X : TBord) : length X = Nat.card X.truss.sing :=
   (rfl)
 
 /-- The open 1-truss `𝕋(2k + 1, 1)` has length `k`. -/
@@ -283,18 +282,9 @@ lemma card_carrier_eq_two_mul_length_add_one {X : TBord} (h : X.IsOpen) :
     Fintype.card X.Carrier = 2 * length X + 1 := by
   rw [Coord.card, card_eq_two_mul_length_add_one h]
 
-/-- The open objects of `TBord`. -/
-def openProperty : ObjectProperty TBord :=
-  IsOpen
-
-/-- Membership in the open objects of `TBord`. -/
-@[simp]
-lemma openProperty_iff (X : TBord) : openProperty X ↔ X.IsOpen :=
-  Iff.rfl
-
 /-- The full subcategory of open 1-trusses in `TBord`. -/
 abbrev Open : Type :=
-  openProperty.FullSubcategory
+  IsOpen.FullSubcategory
 
 namespace Open
 
@@ -311,7 +301,7 @@ lemma length_ofLength (k : ℕ) : length (ofLength k).obj = k :=
 
 /-- The underlying 1-truss of an object of the open subcategory is open. -/
 lemma isOpen_truss (X : Open) : X.obj.truss.IsOpen :=
-  (isOpen_iff_isOpen_truss X.obj).1 ((openProperty_iff X.obj).1 X.property)
+  (isOpen_iff_isOpen_truss X.obj).1 X.property
 
 end Open
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Order.Hom.Set
 public import Mathlib.Order.SuccPred.Nat
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Data.Fin.Parity
 import Mathlib.Order.Atoms.Finite
 
@@ -275,10 +276,6 @@ lemma mem_sing_iff {t : OneTruss T} {a : T} : a ∈ t.sing ↔ t.dim a = 0 :=
 
 lemma mem_reg_iff {t : OneTruss T} {a : T} : a ∈ t.reg ↔ t.dim a = 1 :=
   Iff.rfl
-
-/-- Singular elements of a finite 1-truss form a finite type. -/
-noncomputable instance instFintypeSing [Finite T] (t : OneTruss T) : Fintype t.sing :=
-  Fintype.ofFinite _
 
 @[simp]
 lemma compl_sing (t : OneTruss T) : t.singᶜ = t.reg := by
@@ -984,7 +981,7 @@ lemma mem_sing_iff_odd_framePos [Fintype T] [Nonempty T] (h : t.endMin ∈ t.reg
     a ∈ t.sing ↔ Odd (t.framePos (t.toFrame a) : ℕ) := by
   have hdim : t.dim t.endMin = 1 := mem_reg_iff.1 h
   rw [mem_sing_iff, ← Fin.val_eq_zero_iff, t.val_dim_eq_add_framePos_mod_two, hdim]
-  simp [Nat.odd_iff]
+  simp only [Nat.odd_iff, Fin.val_one]
   omega
 
 /-- In a 1-truss whose frame-minimum is regular, an element is regular exactly when its frame
@@ -1013,8 +1010,8 @@ noncomputable def openSingEquivFin [Fintype T] [Nonempty T] (h : t.IsOpen) {k : 
 
 /-- An open 1-truss with `2k + 1` elements has `k` singular elements. -/
 lemma card_sing_of_card_eq [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
-    (hk : Fintype.card T = 2 * k + 1) : Fintype.card t.sing = k := by
-  rw [Fintype.card_congr (t.openSingEquivFin h hk), Fintype.card_fin]
+    (hk : Fintype.card T = 2 * k + 1) : Nat.card t.sing = k := by
+  rw [Nat.card_congr (t.openSingEquivFin h hk), Nat.card_fin]
 
 /-- An open 1-truss has odd cardinality. -/
 lemma odd_card_of_isOpen [Fintype T] [Nonempty T] (h : t.IsOpen) : Odd (Fintype.card T) :=
@@ -1022,7 +1019,7 @@ lemma odd_card_of_isOpen [Fintype T] [Nonempty T] (h : t.IsOpen) : Odd (Fintype.
 
 /-- An open 1-truss with `k` singular elements has `2k + 1` elements. -/
 lemma card_eq_two_mul_card_sing_add_one [Fintype T] [Nonempty T] (h : t.IsOpen) :
-    Fintype.card T = 2 * Fintype.card t.sing + 1 := by
+    Fintype.card T = 2 * Nat.card t.sing + 1 := by
   obtain ⟨k, hk⟩ := t.odd_card_of_isOpen h
   have hcard : Fintype.card T = 2 * k + 1 := by omega
   rw [hcard, t.card_sing_of_card_eq h hcard]

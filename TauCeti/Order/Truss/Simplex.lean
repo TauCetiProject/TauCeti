@@ -9,8 +9,6 @@ public import TauCeti.Order.Truss.TBord
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
 public import TauCeti.AlgebraicTopology.SimplexCategory.CutDuality
 public import Mathlib.CategoryTheory.Equivalence
-public import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Fintype.Fin
 
 /-!
 # Open 1-trusses and the augmented simplex category
@@ -27,8 +25,8 @@ open objects of `TBord` with the augmented simplex category: the open 1-truss of
 corresponds to the object with `k` elements, and a bordism corresponds to its singular
 function.
 
-* `TBord.Open.toSimplex`: the functor sending an open 1-truss to the number of its singular
-  elements, and a bordism to its singular function.
+* `TBord.Open.toAugmentedSimplexCategory`: the functor sending an open 1-truss to the number of
+  its singular elements, and a bordism to its singular function.
 * `TBord.Open.equivAugmentedSimplexCategory`: this functor is an equivalence.
 * `TBord.Open.framePos_regFun_div_two`: under this correspondence the regular function of a
   bordism is the regular dual of its singular function, in the sense of Wraith's equivalence
@@ -59,8 +57,7 @@ namespace Open
 /-- Numbering of the singular elements of an open object of `TBord`. -/
 noncomputable def singEquivFin (X : Open) : X.obj.truss.sing ≃ Fin (length X.obj) :=
   X.obj.truss.openSingEquivFin (isOpen_truss X)
-    (card_carrier_eq_two_mul_length_add_one
-      ((openProperty_iff X.obj).1 X.property))
+    (card_carrier_eq_two_mul_length_add_one X.property)
 
 /-- The numbering of the singular elements of an open object of `TBord` reflects and preserves the
 frame order. -/
@@ -79,14 +76,8 @@ lemma singEquivFin_val (X : Open) (a : X.obj.truss.sing) :
 /-- The `i`-th singular element of an open object of `TBord` has frame position `2i + 1`. -/
 lemma framePos_singEquivFin_symm (X : Open) (i : Fin (length X.obj)) :
     (X.obj.truss.framePos
-      (X.obj.truss.toFrame ((singEquivFin X).symm i).val) : ℕ) = 2 * i + 1 := by
-  have hodd := (X.obj.truss.mem_sing_iff_odd_framePos 
-      ((TauCeti.OneTruss.isOpen_iff.1 (isOpen_truss X)).1)).1
-    ((singEquivFin X).symm i).property
-  have hval := singEquivFin_val X ((singEquivFin X).symm i)
-  rw [Equiv.apply_symm_apply] at hval
-  rw [Nat.odd_iff] at hodd
-  omega
+      (X.obj.truss.toFrame ((singEquivFin X).symm i).val) : ℕ) = 2 * i + 1 :=
+  X.obj.truss.framePos_openSingEquivFin_symm (isOpen_truss X) _ i
 
 /-- The monotone map of finite ordinals underlying a bordism of open 1-trusses. -/
 noncomputable def singOrderHom {X Y : Open} (f : X ⟶ Y) :
@@ -168,22 +159,19 @@ lemma homOfSingOrderHom_singOrderHom {X Y : Open} (f : X ⟶ Y) :
 @[simp]
 lemma singOrderHom_id (X : Open) : singOrderHom (𝟙 X) = OrderHom.id := by
   ext i
-  rw [singOrderHom_apply, ObjectProperty.FullSubcategory.id_hom, singFun_id, id_eq,
-    Equiv.apply_symm_apply, OrderHom.id_coe, id_eq]
+  simp [singOrderHom_apply]
 
 /-- The monotone map of a composite of bordisms is the composite of their monotone maps. -/
 @[simp]
 lemma singOrderHom_comp {X Y Z : Open} (f : X ⟶ Y) (g : Y ⟶ Z) :
     singOrderHom (f ≫ g) = (singOrderHom g).comp (singOrderHom f) := by
   ext i
-  rw [singOrderHom_apply, ObjectProperty.FullSubcategory.comp_hom, singFun_comp,
-    Function.comp_apply, OrderHom.comp_coe, Function.comp_apply, singOrderHom_apply,
-    singOrderHom_apply, Equiv.symm_apply_apply]
+  simp [singOrderHom_apply, singFun_comp]
 
 /-- The functor sending an open 1-truss of length `k` to the object of the augmented simplex
 category with `k` elements, and a bordism to its singular function. -/
 @[expose]
-noncomputable def toSimplex : Open ⥤ _root_.AugmentedSimplexCategory where
+noncomputable def toAugmentedSimplexCategory : Open ⥤ _root_.AugmentedSimplexCategory where
   obj X := TauCeti.AugmentedSimplexCategory.ofCard (length X.obj)
   map f := TauCeti.AugmentedSimplexCategory.homOfOrderHom (singOrderHom f)
   map_id X := by
@@ -194,59 +182,61 @@ noncomputable def toSimplex : Open ⥤ _root_.AugmentedSimplexCategory where
     exact TauCeti.AugmentedSimplexCategory.homOfOrderHom_comp (singOrderHom f) (singOrderHom g)
 
 @[simp]
-lemma toSimplex_obj (X : Open) :
-    toSimplex.obj X = TauCeti.AugmentedSimplexCategory.ofCard (length X.obj) :=
+lemma toAugmentedSimplexCategory_obj (X : Open) :
+    toAugmentedSimplexCategory.obj X = TauCeti.AugmentedSimplexCategory.ofCard (length X.obj) :=
   (rfl)
 
 /-- The functor to the augmented simplex category sends a bordism to the morphism given by its
 singular function. -/
 @[simp]
-lemma toSimplex_map {X Y : Open} (f : X ⟶ Y) :
-    toSimplex.map f = TauCeti.AugmentedSimplexCategory.homOfOrderHom (singOrderHom f) :=
+lemma toAugmentedSimplexCategory_map {X Y : Open} (f : X ⟶ Y) :
+    toAugmentedSimplexCategory.map f =
+      TauCeti.AugmentedSimplexCategory.homOfOrderHom (singOrderHom f) :=
   (rfl)
 
 /-- The open 1-truss of length equal to the cardinality of an augmented ordinal is sent to that
 augmented ordinal. -/
-lemma toSimplex_obj_ofLength (Y : _root_.AugmentedSimplexCategory) :
-    toSimplex.obj (ofLength (_root_.AugmentedSimplexCategory.card Y)) = Y := by
-  rw [toSimplex_obj, length_ofLength, _root_.AugmentedSimplexCategory.ofCard_card]
+lemma toAugmentedSimplexCategory_obj_ofLength (Y : _root_.AugmentedSimplexCategory) :
+    toAugmentedSimplexCategory.obj (ofLength (_root_.AugmentedSimplexCategory.card Y)) = Y := by
+  rw [toAugmentedSimplexCategory_obj, length_ofLength, _root_.AugmentedSimplexCategory.ofCard_card]
 
-instance : toSimplex.Faithful where
+instance : toAugmentedSimplexCategory.Faithful where
   map_injective {X Y} f g h := by
     let e := TauCeti.AugmentedSimplexCategory.homEquivOrderHom (length X.obj) (length Y.obj)
-    have key (k : X ⟶ Y) : e (toSimplex.map k) = singOrderHom k := by
-      rw [toSimplex_map, ← TauCeti.AugmentedSimplexCategory.homEquivOrderHom_symm_apply]
+    have key (k : X ⟶ Y) : e (toAugmentedSimplexCategory.map k) = singOrderHom k := by
+      rw [toAugmentedSimplexCategory_map,
+        ← TauCeti.AugmentedSimplexCategory.homEquivOrderHom_symm_apply]
       exact e.apply_symm_apply _
     have hfg : singOrderHom f = singOrderHom g := by
       rw [← key f, ← key g, h]
     rw [← homOfSingOrderHom_singOrderHom f, ← homOfSingOrderHom_singOrderHom g, hfg]
 
-instance : toSimplex.Full where
+instance : toAugmentedSimplexCategory.Full where
   map_surjective {X Y} φ := by
     let e := TauCeti.AugmentedSimplexCategory.homEquivOrderHom (length X.obj) (length Y.obj)
     refine ⟨homOfSingOrderHom (e φ), ?_⟩
-    rw [toSimplex_map, singOrderHom_homOfSingOrderHom,
+    rw [toAugmentedSimplexCategory_map, singOrderHom_homOfSingOrderHom,
       ← TauCeti.AugmentedSimplexCategory.homEquivOrderHom_symm_apply]
     exact e.symm_apply_apply φ
 
-instance : toSimplex.EssSurj where
+instance : toAugmentedSimplexCategory.EssSurj where
   mem_essImage Y :=
     ⟨ofLength (_root_.AugmentedSimplexCategory.card Y),
-      ⟨eqToIso (toSimplex_obj_ofLength Y)⟩⟩
+      ⟨eqToIso (toAugmentedSimplexCategory_obj_ofLength Y)⟩⟩
 
-instance : toSimplex.IsEquivalence where
+instance : toAugmentedSimplexCategory.IsEquivalence where
 
 /-- **Open 1-trusses and the augmented simplex category.** Sending an open 1-truss of length
 `k` to the object with `k` elements, and a bordism to its singular function, is an equivalence
 of categories. -/
 noncomputable def equivAugmentedSimplexCategory :
     Open ≌ _root_.AugmentedSimplexCategory :=
-  toSimplex.asEquivalence
+  toAugmentedSimplexCategory.asEquivalence
 
-/-- The forward functor of the equivalence is `toSimplex`. -/
+/-- The forward functor of the equivalence is `toAugmentedSimplexCategory`. -/
 @[simp]
 lemma equivAugmentedSimplexCategory_functor :
-    equivAugmentedSimplexCategory.functor = toSimplex :=
+    equivAugmentedSimplexCategory.functor = toAugmentedSimplexCategory :=
   -- `Functor.asEquivalence` has the original functor as its forward functor by definition.
   (rfl)
 
@@ -257,18 +247,17 @@ lemma equivAugmentedSimplexCategory_inverse_obj (Y : _root_.AugmentedSimplexCate
     equivAugmentedSimplexCategory.inverse.obj Y =
       ofLength (_root_.AugmentedSimplexCategory.card Y) := by
   have he : Nonempty
-      (toSimplex.obj (equivAugmentedSimplexCategory.inverse.obj Y) ≅ Y) := by
+      (toAugmentedSimplexCategory.obj (equivAugmentedSimplexCategory.inverse.obj Y) ≅ Y) := by
     rw [← equivAugmentedSimplexCategory_functor]
     exact ⟨equivAugmentedSimplexCategory.counitIso.app Y⟩
   have hY := _root_.AugmentedSimplexCategory.skeletal he
   have hl : length (equivAugmentedSimplexCategory.inverse.obj Y).obj =
       _root_.AugmentedSimplexCategory.card Y := by
     have := congrArg _root_.AugmentedSimplexCategory.card hY
-    rwa [toSimplex_obj, TauCeti.AugmentedSimplexCategory.card_ofCard] at this
+    rwa [toAugmentedSimplexCategory_obj, TauCeti.AugmentedSimplexCategory.card_ofCard] at this
   apply ObjectProperty.FullSubcategory.ext
   rw [ofLength_obj, ← hl]
-  exact eq_openOfLength_length
-    ((isOpen_iff_isOpen_truss _).2 (isOpen_truss _))
+  exact eq_openOfLength_length (equivAugmentedSimplexCategory.inverse.obj Y).property
 
 /-! ### The regular function -/
 
@@ -276,9 +265,20 @@ lemma equivAugmentedSimplexCategory_inverse_obj (Y : _root_.AugmentedSimplexCate
 lemma framePos_div_two_le_length (X : Open) (a : X.obj.Carrier) :
     (X.obj.truss.framePos (X.obj.truss.toFrame a) : ℕ) / 2 ≤ length X.obj := by
   have := (X.obj.truss.framePos (X.obj.truss.toFrame a)).isLt
-  have := card_carrier_eq_two_mul_length_add_one
-    ((isOpen_iff_isOpen_truss _).2 (isOpen_truss X))
+  have := card_carrier_eq_two_mul_length_add_one X.property
   omega
+
+/-- Singular elements of an open object of `TBord` have odd frame positions. -/
+lemma framePos_mod_two_eq_one_of_mem_sing (X : Open) (a : X.obj.truss.sing) :
+    (X.obj.truss.framePos (X.obj.truss.toFrame a) : ℕ) % 2 = 1 :=
+  Nat.odd_iff.1 <| (X.obj.truss.mem_sing_iff_odd_framePos
+    ((TauCeti.OneTruss.isOpen_iff.1 (isOpen_truss X)).1)).1 a.property
+
+/-- Regular elements of an open object of `TBord` have even frame positions. -/
+lemma framePos_mod_two_eq_zero_of_mem_reg (X : Open) (a : X.obj.truss.reg) :
+    (X.obj.truss.framePos (X.obj.truss.toFrame a) : ℕ) % 2 = 0 :=
+  Nat.even_iff.1 <| (X.obj.truss.mem_reg_iff_even_framePos
+    ((TauCeti.OneTruss.isOpen_iff.1 (isOpen_truss X)).1)).1 a.property
 
 /-- For a bordism between open 1-trusses, the regular function is the regular dual of the singular
 function, given by the cut map. Regular elements are numbered by half their frame position: if
@@ -295,12 +295,8 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
   have hrel : X.obj.truss.singRel Y.obj.truss f.hom.isBordism.singFun
       (f.hom.isBordism.regFun b) b :=
     f.hom.isBordism.rel_iff_singRel.1 (f.hom.isBordism.rel_regFun b)
-  have ha := Nat.even_iff.1 ((X.obj.truss.mem_reg_iff_even_framePos 
-      ((TauCeti.OneTruss.isOpen_iff.1 (isOpen_truss X)).1)).1
-    (f.hom.isBordism.regFun b).property)
-  have hb := Nat.even_iff.1
-    ((Y.obj.truss.mem_reg_iff_even_framePos 
-        ((TauCeti.OneTruss.isOpen_iff.1 (isOpen_truss Y)).1)).1 b.property)
+  have ha := framePos_mod_two_eq_zero_of_mem_reg X (f.hom.isBordism.regFun b)
+  have hb := framePos_mod_two_eq_zero_of_mem_reg Y b
   refine congrArg Fin.val
     ((TauCeti.SimplexCategory.eq_cutOrderHom_apply_iff (singOrderHom f) _
       ⟨_, Nat.lt_succ_of_le
@@ -309,12 +305,8 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
   obtain ⟨c, rfl⟩ := (singEquivFin X).surjective i
   rw [singOrderHom_singEquivFin]
   simp only [Fin.lt_def, Fin.val_castSucc, singEquivFin_val]
-  have hco := Nat.odd_iff.1
-    ((X.obj.truss.mem_sing_iff_odd_framePos 
-        ((TauCeti.OneTruss.isOpen_iff.1 (isOpen_truss X)).1)).1 c.property)
-  have hfco := Nat.odd_iff.1
-    ((Y.obj.truss.mem_sing_iff_odd_framePos ((TauCeti.OneTruss.isOpen_iff.1 (isOpen_truss Y)).1)).1
-      (f.hom.isBordism.singFun c).property)
+  have hco := framePos_mod_two_eq_one_of_mem_sing X c
+  have hfco := framePos_mod_two_eq_one_of_mem_sing Y (f.hom.isBordism.singFun c)
   have h := singRel_iff.1 hrel c
   simp only [← X.obj.truss.framePos.le_iff_le, ← Y.obj.truss.framePos.le_iff_le,
     Fin.le_iff_val_le_val] at h

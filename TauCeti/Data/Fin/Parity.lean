@@ -34,10 +34,12 @@ def oddFinEquiv (n : ℕ) : {i : Fin n // Odd (i : ℕ)} ≃ Fin (n / 2) where
   left_inv i := Subtype.ext <| Fin.ext <| by
     have : Odd i.val.val := i.property
     rw [Nat.odd_iff] at this
-    simp
+    -- By definition, numbering an odd index and going back gives this natural number.
+    change 2 * (i.val.val / 2) + 1 = i.val.val
     omega
   right_inv j := Fin.ext <| by
-    simp
+    -- By definition, the inverse followed by the numbering gives this natural number.
+    change (2 * j.val + 1) / 2 = j.val
     omega
 
 /-- The numbering of an odd element of `Fin n` is its value divided by two. -/
