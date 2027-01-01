@@ -155,6 +155,13 @@ theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
 
+/-- The shift of a Hermitian matrix by a real number, as a function of the matrix. -/
+theorem IsHermitian.sub_smul_one_eq_cfc (hA : A.IsHermitian) (ρ : ℝ) :
+    A - (ρ : 𝕜) • 1 = cfc (fun x ↦ x - ρ) A := by
+  rw [cfc_sub (fun x ↦ x) (fun _ ↦ ρ) A, cfc_id' ℝ A hA.isSelfAdjoint,
+    cfc_const ρ A hA.isSelfAdjoint, Algebra.algebraMap_eq_smul_one,
+    RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+
 /-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
 `A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
 theorem cfc_sqrt_mul_cfc_mul_cfc_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :

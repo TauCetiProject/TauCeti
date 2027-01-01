@@ -37,6 +37,8 @@ Bessel-potential spaces `H^{s,p}`.
 * `SchwartzMap.conjPostcompCLM`: postcomposition with a continuous conjugate-linear map.
 * `SchwartzMap.conjCLM_eq_conjPostcompCLM`: complex conjugation `SchwartzMap.conjCLM` of scalar
   Schwartz functions is postcomposition with conjugation on `ℂ`.
+* `SchwartzMap.conjCLM_postcompCLM_ofRealCLM`: conjugation fixes the complex Schwartz function of a
+  real Schwartz function.
 * `SchwartzMap.fourier_conjPostcompCLM_apply`, `SchwartzMap.fourierInv_conjPostcompCLM_apply`:
   `𝓕 (L ∘ f) = L ∘ 𝓕⁻ f` and `𝓕⁻ (L ∘ f) = L ∘ 𝓕 f`.
 * `SchwartzMap.conjCLM_fourier`, `SchwartzMap.conjCLM_fourierInv`: `conj (𝓕 φ) = 𝓕⁻ (conj φ)` and
@@ -82,6 +84,13 @@ theorem conjPostcompCLM_apply (L : F →L⋆[ℂ] G) (f : 𝓢(E, F)) (x : E) :
 /-- Complex conjugation `SchwartzMap.conjCLM` is postcomposition with conjugation on `ℂ`. -/
 theorem conjCLM_eq_conjPostcompCLM (φ : 𝓢(E, ℂ)) :
     conjCLM φ = conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap φ := by
+  ext x
+  simp
+
+/-- Complex conjugation fixes the complex Schwartz function of a real Schwartz function. -/
+@[simp]
+theorem conjCLM_postcompCLM_ofRealCLM (f : 𝓢(E, ℝ)) :
+    conjCLM (f.postcompCLM Complex.ofRealCLM) = f.postcompCLM Complex.ofRealCLM := by
   ext x
   simp
 
