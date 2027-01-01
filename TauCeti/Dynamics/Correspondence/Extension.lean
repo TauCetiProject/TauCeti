@@ -116,8 +116,8 @@ theorem foldr_apply_eq_foldr_apply_of_image_subset (R : ι → SetRel X X)
         (fun y hy ↦ (hfix w y (hv hy)).trans (hfg y (hv hy)))) ⟨x, hc⟩
 
 /-- Extend a simultaneous fixed section from a stable set `s` to a region `t` covered by
-stable sets each carried into `s` by some word. Uniqueness is on `t`, so no choice of
-values outside the domain of continuation is prescribed. -/
+stable sets each carried into `s` by some word. The extension agrees with `f` on all of
+`s` and is unique on `t`. Its values outside `s ∪ t` are unrestricted. -/
 theorem exists_extension_of_foldl_image_subset (R : ι → SetRel X X)
     (hloc : ∀ i x, DependsOn (fun u ↦ T i u x) {y | x ~[R i] y})
     (hcomm : LeftCommutative T) (hs : ∀ i, (R i).image s ⊆ s)
