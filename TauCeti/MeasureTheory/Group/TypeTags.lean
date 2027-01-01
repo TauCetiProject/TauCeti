@@ -15,8 +15,8 @@ public import Mathlib.Dynamics.Ergodic.Action.Basic
 the algebraic and topological structure of `α` along that renaming, but not the measurable
 structure, so an additive group carrying a Haar measure is not usable as a *multiplicative* group
 with a Haar measure. This file supplies the missing transport: the measurable space, the Borel
-property, measurability of multiplication, measure-theoretic size conditions, compact inner
-regularity, left invariance and inversion invariance.
+property, measurability of multiplication and inversion, measure-theoretic size conditions, compact
+inner regularity, left invariance and inversion invariance.
 These transports give the `IsHaarMeasure` instance.
 
 Everything here is definitional — `Multiplicative α` and `α` are the same type, with the same
@@ -88,6 +88,11 @@ instance [Add α] [MeasurableSpace α] [MeasurableAdd α] : MeasurableMul (Multi
 `Multiplicative α`. -/
 instance [Add α] [MeasurableSpace α] [MeasurableAdd₂ α] : MeasurableMul₂ (Multiplicative α) :=
   ⟨measurable_add (M := α)⟩
+
+/-- Negation on `α` is measurable, so inversion on `Multiplicative α` is measurable. -/
+instance instMeasurableInvMultiplicative [Neg α] [MeasurableSpace α] [h : MeasurableNeg α] :
+    MeasurableInv (Multiplicative α) :=
+  ⟨h.measurable_neg⟩
 
 /-- Jointly measurable multiplication on `α` gives jointly measurable addition on `Additive α`. -/
 instance [Mul α] [MeasurableSpace α] [MeasurableMul₂ α] : MeasurableAdd₂ (Additive α) :=
