@@ -258,6 +258,7 @@ theorem expectedInducedCount_ofFinpartition_const_three (H : Colored3Graph κ V)
       (hv : v ∈ B) (huv : u ≠ v) :
       pairColorDensity (ofFinpartition P).skeleton.pairColors k A B = 1 := by
     obtain rfl : k = ⟨0, by simp⟩ := Fin.ext (by have := k.isLt; simp at this; omega)
+    rw [ofFinpartition_pairColors]
     exact PairColorSystem.pairColorDensity_const_self ⟨(u, v), by simp [hu, hv, huv]⟩
   have h := x.property
   rw [hone _ hx.1 hx.2.1 (h.ne (by decide)), hone _ hx.1 hx.2.2 (h.ne (by decide)),
