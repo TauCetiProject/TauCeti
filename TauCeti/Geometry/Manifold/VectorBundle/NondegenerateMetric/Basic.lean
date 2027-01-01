@@ -180,6 +180,17 @@ protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M
     Continuous fun x ↦ g x (Y x) (Z x) :=
   continuous_iff_continuousAt.mpr fun _ ↦ g.continuousAt_apply hY.continuousAt hZ.continuousAt
 
+/-- Pairing the fibre component of a point of the tangent bundle with a continuous field along the
+projection, for a nondegenerate metric of any class `C^k`, continuous metrics included, gives a
+continuous function on the tangent bundle. -/
+theorem continuous_apply_snd (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {Z : (p : TangentBundle I M) → TangentSpace I p.proj}
+    (hZ : Continuous fun p ↦ TotalSpace.mk' E (E := TangentSpace I) p.proj (Z p)) :
+    Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (Z p) :=
+  continuous_iff_continuousAt.mpr fun _ ↦ continuousWithinAt_univ _ _ |>.mp <|
+    g.continuousWithinAt_apply_along (F := TotalSpace.proj)
+      continuous_id.continuousWithinAt hZ.continuousWithinAt
+
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (x : M) (v w : TangentSpace I x) : g x v w = g x w v :=
