@@ -64,8 +64,8 @@ disjoint hits of the vertices of the coarser one.
   different point at every step.
 * `MeasureTheory.Adapted.isStoppingTime_disjointHits`: for an adapted process, the successive
   disjoint hits of a measurable set are stopping times.
-* `TauCeti.Probability.map_disjointHits_eq_of_map_prodMk_eq_prod`: if `ω σ_k` and `σ_k` are
-  independent, with joint law `Q.prod ρ`, then `σ_k` has the law `ρ`.
+* `TauCeti.Probability.map_disjointHits_eq_of_map_prodMk_eq_prod`: if the joint law of `ω σ_k` and
+  `σ_k` is a product `Q.prod ρ` with `Q` a probability measure, then `σ_k` has the law `ρ`.
 
 ## References
 
@@ -525,8 +525,9 @@ theorem measurable_durations (hA : MeasurableSet A) :
     (measurable_of_countable fun p : WithTop ℕ × WithTop ℕ ↦ p.1.untopD 0 - p.2.untopD 0).comp
       ((measurable_disjointHits hA (k + 1)).prodMk (measurable_disjointHits hA k))
 
-/-- **The law of a disjoint hit, read off a product law.** If the skeleton point `k` and the time
-`σ_k` are independent, and the time has the law `ρ`, then `ρ` is the law of `σ_k` by itself. -/
+/-- **The law of a disjoint hit, read off a product law.** If the joint law of the skeleton point
+`ω σ_k` and the time `σ_k` is a product `Q.prod ρ` with `Q` a probability measure, then `σ_k` has
+the law `ρ`. -/
 theorem map_disjointHits_eq_of_map_prodMk_eq_prod {P : Measure (ℕ → S)} {Q : Measure S}
     [IsProbabilityMeasure Q] {ρ : Measure (WithTop ℕ)} (hA : MeasurableSet A)
     (h : P.map (fun ω ↦ (skeleton A ω k, disjointHits A ω k)) = Q.prod ρ) :
