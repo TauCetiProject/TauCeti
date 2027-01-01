@@ -360,15 +360,12 @@ theorem _root_.Dense.denseRange_subgroupOf_codRestrict {D U : Subgroup G}
 /-- **An open subgroup has the same index in a dense subgroup.** If `f : G' →* G` has dense range
 and `U` is an open subgroup of a group `G` with continuous left translations, then the preimage of
 `U` has the same index in `G'` as `U` has in `G`: the range of `f` meets every coset of `U`, since
-the cosets are open, so the coset-space map `TauCeti.QuotientGroup.mapComap` is a bijection. -/
+the cosets are open, so the coset-space map `TauCeti.QuotientGroup.mapComap` is a bijection
+(`DenseRange.bijective_mapComap`). -/
 theorem index_comap_of_denseRange [ContinuousConstSMul G G] {G' : Type*} [Group G'] {f : G' →* G}
     (hf : DenseRange f) {U : Subgroup G} (hU : IsOpen (U : Set G)) :
-    (U.comap f).index = U.index := by
-  refine Nat.card_congr (TauCeti.QuotientGroup.congrComapOfSurjectiveMk f U fun q ↦ ?_)
-  -- The coset `g U` is open, so it meets the dense range of `f`.
-  induction q using QuotientGroup.induction_on with | H g =>
-  obtain ⟨x, u, hu, rfl⟩ := hf.exists_mul_eq hU g
-  exact ⟨x, QuotientGroup.eq.2 (by simpa using hu)⟩
+    (U.comap f).index = U.index :=
+  Nat.card_congr (Equiv.ofBijective _ (hf.bijective_mapComap hU))
 
 /-- A map with dense range into a subgroup `H` meets every set `x (y U y⁻¹)` with `x ∈ H` and `U`
 an open neighbourhood of `1`: some `a` has `y⁻¹ x⁻¹ φ(a) y ∈ U`. -/
