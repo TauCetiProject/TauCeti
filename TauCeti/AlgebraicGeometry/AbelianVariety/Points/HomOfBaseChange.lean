@@ -52,6 +52,16 @@ theorem mapHomOfBaseChange_baseChangeEquiv (f : A.baseChange L ⟶ B.baseChange 
     mapHomOfBaseChange M f (baseChangeEquiv A L M P) = baseChangeEquiv B L M (mapHom M f P) := by
   simp [mapHomOfBaseChange]
 
+/-- On underlying morphisms of schemes, `mapHomOfBaseChange f` composes the point of `A_L`
+corresponding to a point of `A` with `f` and the projection `B_L ⟶ B`. -/
+@[simp]
+theorem toMul_mapHomOfBaseChange_left (f : A.baseChange L ⟶ B.baseChange L) (P : A.Points M) :
+    (mapHomOfBaseChange M f P).toMul.left =
+      ((baseChangeEquiv A L M).symm P).toMul.left ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L := by
+  obtain ⟨P, rfl⟩ := (baseChangeEquiv A L M).surjective P
+  rw [mapHomOfBaseChange_baseChangeEquiv, toMul_baseChangeEquiv_left, toMul_mapHom,
+    Over.comp_left, Category.assoc, AddEquiv.symm_apply_apply]
+
 /-- The identity induces the identity on points. -/
 @[simp]
 theorem mapHomOfBaseChange_id :
@@ -106,15 +116,8 @@ theorem map_mapHomOfBaseChange (σ : M →ₐ[K] N) (g : Gal(L/K))
     (h : ∀ a, σ (algebraMap L M a) = algebraMap L N (g a)) (f : A.baseChange L ⟶ B.baseChange L)
     (P : A.Points M) :
     map σ (mapHomOfBaseChange M f P) = mapHomOfBaseChange N (g • f) (map σ P) := by
-  have hleft {M : Type u} [CommRing M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
-      (f : A.baseChange L ⟶ B.baseChange L) (Q : A.Points M) :
-      (mapHomOfBaseChange M f Q).toMul.left =
-        ((baseChangeEquiv A L M).symm Q).toMul.left ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L := by
-    obtain ⟨Q, rfl⟩ := (baseChangeEquiv A L M).surjective Q
-    rw [mapHomOfBaseChange_baseChangeEquiv, toMul_baseChangeEquiv_left, toMul_mapHom,
-      Over.comp_left, Category.assoc, AddEquiv.symm_apply_apply]
   ext1
-  rw [toMul_map_left, hleft, hleft, toSchemeHom_smul_comp_baseChangeπ,
-    reassoc_of% toMul_baseChangeEquiv_symm_map_left σ g h P]
+  rw [toMul_map_left, toMul_mapHomOfBaseChange_left, toMul_mapHomOfBaseChange_left,
+    toSchemeHom_smul_comp_baseChangeπ, reassoc_of% toMul_baseChangeEquiv_symm_map_left σ g h P]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety.Points

@@ -167,6 +167,19 @@ theorem coverJacobianBaseChangeRotation_comp (ζ η : rootsOfUnity m M) :
   simp only [coverJacobianBaseChangeRotation, jacobianMapOfBaseChange_comp,
     coverCurveBaseChangeRotation_comp]
 
+/-- The rotations of `J_m` over `M` are automorphisms: the inverse of the rotation by `ζ` is the
+rotation by `ζ⁻¹`. -/
+instance (ζ : rootsOfUnity m M) :
+    IsIso (coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ) :=
+  ⟨coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ⁻¹, by simp, by simp⟩
+
+/-- The inverse of the rotation of `J_m` over `M` by `ζ` is the rotation by `ζ⁻¹`. -/
+@[simp]
+theorem inv_coverJacobianBaseChangeRotation (ζ : rootsOfUnity m M) :
+    inv (coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ) =
+      coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ⁻¹ :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
+
 end BaseChange
 
 section Twist
