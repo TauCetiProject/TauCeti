@@ -106,9 +106,23 @@ variable {M : Type*} [AddCommGroup M]
 
 /-- The `U(ĝ)`-linear map from the vacuum module of universal level sending `|0⟩` to a vector `m`
 killed by the currents of nonnegative order. -/
-abbrev universalVacuumLift (m : M) (hm : ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0) :
+def universalVacuumLift (m : M) (hm : ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0) :
     UniversalVacuumModule Φ hΦ hΦs →ₗ[UE] M :=
   cyclicLift m (forall_mem_extensionOrderLeftIdeal_smul_eq_zero_iff.2 hm)
+
+/-- The lift sends the class of `x` to `x m`. -/
+@[simp]
+theorem universalVacuumLift_cyclicMk (m : M)
+    (hm : ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0) (x : UE) :
+    universalVacuumLift m hm (cyclicMk J₀ x) = x • m := by
+  rw [universalVacuumLift, cyclicLift_cyclicMk]
+
+/-- The lift sends the vacuum to `m`. -/
+@[simp]
+theorem universalVacuumLift_universalVacuum (m : M)
+    (hm : ∀ u ∈ orderSubmodule R L 0, ιE (ofProd c (u, 0)) • m = 0) :
+    universalVacuumLift m hm (universalVacuum Φ hΦ hΦs) = m := by
+  rw [universalVacuumLift, cyclicLift_cyclicGenerator]
 
 /-- **The universal property of the vacuum module of universal level.** For a module `M` over
 `U(ĝ)`, evaluation at the vacuum identifies the `U(ĝ)`-linear maps `W → M` with the vectors of `M`
