@@ -26,9 +26,10 @@ isomorphism classes, is the orbit space `Z / G_c`
 identifies it with the orbit space `μ⁻¹(O) / G` of the preimage of the whole coadjoint orbit, when
 `O` is locally closed and `G` is σ-compact: the class of `x` corresponds to the `G`-orbit of `s x`
 (`exists_homeomorph_isomorphismClasses_orbitRel_orbitPreimageSubMulAction`, in the namespace
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So the space presented by the slices of the level
-is the reduced space at `c` in either of its two descriptions. The value `c` need not be regular,
-and no freeness of the action is assumed.
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). For a compact group both conditions hold, since
+every coadjoint orbit is closed. So the space presented by the slices of the level is the reduced
+space at `c` in either of its two descriptions. The value `c` need not be regular, and no freeness
+of the action is assumed.
 
 When every point of a regular level has a discrete stabilizer, countably many such slices exist
 (`exists_isLocalDiffeomorph_smul_sigma_of_discreteTopology_stabilizer`); for a proper action their
@@ -42,6 +43,8 @@ form pulled back to them is an invariant symplectic form
 
 * `exists_homeomorph_isomorphismClasses_orbitRel_orbitPreimageSubMulAction`: for a locally closed
   coadjoint orbit `O`, the coarse space of the slice presentation of the level is `μ⁻¹(O) / G`.
+* `exists_homeomorph_isomorphismClasses_orbitRel_orbitPreimageSubMulAction_of_compactSpace`: the
+  case of a compact group, in which every coadjoint orbit is closed.
 
 ## References
 
@@ -111,6 +114,31 @@ theorem exists_homeomorph_isomorphismClasses_orbitRel_orbitPreimageSubMulAction
   obtain ⟨e, he⟩ := InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel hs hsurj
   exact ⟨e.trans (h.levelOrbitRelQuotientHomeomorph c hO), fun x ↦ by
     rw [Homeomorph.trans_apply, he, levelOrbitRelQuotientHomeomorph_mk]⟩
+
+/-- **The coarse space of the slice presentation for a compact group.** Let `G` be compact and let
+`s : X → μ⁻¹(c)` be a map into the level whose slice map `(g, x) ↦ g • s x` is a local homeomorphism
+`G_c × X → μ⁻¹(c)` and whose image meets every orbit of the coadjoint stabilizer `G_c`. Then the
+coarse space of the pullback of the action groupoid `G_c ⋉ μ⁻¹(c)` along `s` is homeomorphic to the
+orbit space `μ⁻¹(O) / G` for the coadjoint orbit `O` of `c`, by the homeomorphism sending the class
+of `x` to the `G`-orbit of `s x`. The coadjoint orbit `O` is compact, hence closed. -/
+theorem exists_homeomorph_isomorphismClasses_orbitRel_orbitPreimageSubMulAction_of_compactSpace
+    [CompactSpace G] (h : σ.IsEquivariantMomentMap μ)
+    {X : Type u} [TopologicalSpace X] {s : X → h.levelSubMulAction c}
+    (hs : IsLocalHomeomorph
+      fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × X ↦ p.1 • s p.2)
+    (hsurj : ∀ y, ∃ g : (Lie.coadjointRepresentation ℝ I G).stabilizer c, ∃ x, g • s x = y) :
+    ∃ e : Quotient (isIsomorphicSetoid (InducedCategory
+        (ActionCategory ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c))
+        fun x : X ↦ ActionCategory.objEquiv _ _ (s x))) ≃ₜ
+        MulAction.orbitRel.Quotient G (h.orbitPreimageSubMulAction c),
+      ∀ x, e (Quotient.mk _ x) = Quotient.mk _
+        ⟨(s x : M), h.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (s x).property⟩ := by
+  -- The statement does not involve a topology on `𝔤*`; use its module topology.
+  let := moduleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))
+  have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
+  exact h.exists_homeomorph_isomorphismClasses_orbitRel_orbitPreimageSubMulAction
+    (Module.Dual.isClosed_range_orbitMap_coadjointRepresentation_of_compactSpace c).isLocallyClosed
+    hs hsurj
 
 end IsEquivariantMomentMap
 
