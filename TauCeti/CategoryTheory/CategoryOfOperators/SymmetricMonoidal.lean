@@ -176,7 +176,7 @@ private lemma comp_ofFamily_app' {X Y : CategoryOfOperators.{w} C} {Z : Fin Y.ba
     simp [tensorHom_id]
   rw [listTensorPermIso_hom_naturality_assoc,
     ← listTensorPermIso_flatMap_right_hom_assoc X.obj f.base.fiber _
-      fun a _ b _ h ↦ f.base.disjoint_fiber h,
+      fun _ _ _ _ hjk _ hij hik ↦ (f.base.disjoint_fiber hjk hij hik).elim,
     reassoc_of% hρ,
     reassoc_of% listTensorFlatMapIso_singleton_hom_rightUnitor_hom X.obj f.base.fiber j,
     listTensorPermIso_hom_eqToHom_assoc X.obj _ (List.flatMap_singleton _ _)]
@@ -196,7 +196,7 @@ lemma assoc {X Y Z W : CategoryOfOperators.{w} C} (f : Hom X Y) (g : Hom Y Z) (h
     reassoc_of% key, listTensorPermIso_hom_naturality_assoc,
     listTensorFlatMapIso_hom_naturality_assoc,
     ← listTensorPermIso_flatMap_right_hom_assoc X.obj f.base.fiber _
-      fun a _ b _ h ↦ f.base.disjoint_fiber h,
+      fun _ _ _ _ hjk _ hij hik ↦ (f.base.disjoint_fiber hjk hij hik).elim,
     listTensorPermIso_hom_eqToHom_assoc X.obj _ List.flatMap_assoc.symm]
   simp only [listTensorPermIso_hom_listTensorPermIso_hom_assoc]
 
