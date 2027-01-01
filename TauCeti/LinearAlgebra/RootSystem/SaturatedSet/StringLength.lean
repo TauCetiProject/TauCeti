@@ -36,6 +36,9 @@ The reflection in `α` reverses the string through `x`, which gives `k_α = ⟨x
 * `RootPairing.saturatedStringLength_eq_add_reflectionPerm_self`: the identity
   `k_α = ⟨x, α^∨⟩ + k_{-α}` for a member `x` of the saturated set.
 * `RootPairing.saturatedStringLength_weylGroup_smul`: equivariance under the Weyl group.
+* `RootPairing.Equiv.saturatedStringLength_weightEquiv_map` and
+  `RootPairing.Equiv.saturatedStringLength_flip_coweightMap`: an equivalence of root pairings
+  preserves the string lengths of weights and of coweights.
 * `RootPairing.saturatedStringLength_self_of_mem_posRoots` and
   `RootPairing.saturatedStringLength_self_of_mem_negRoots`: at `x = μ` the length is `⟨μ, α^∨⟩` for
   a positive root `α` when `μ` is dominant integral, and `0` for a negative one.
@@ -68,6 +71,11 @@ noncomputable def saturatedStringLength (μ x : M) (i : ι) : ℕ :=
 
 variable {P b} {μ ν x : M} {i : ι}
 
+/-- The defining formula of `RootPairing.saturatedStringLength`. -/
+theorem saturatedStringLength_def :
+    P.saturatedStringLength b μ x i = sSup {n : ℕ | x - n • P.root i ∈ P.saturatedSet b μ} :=
+  (rfl)
+
 -- Not `@[simp]`: `simp` rewrites `P.weylGroupToPerm w i` to `(w : P.Aut).indexEquiv i` on the
 -- left-hand side, so `simpNF` rejects it.
 /-- **The string length is equivariant under the Weyl group.** -/
@@ -77,6 +85,33 @@ theorem saturatedStringLength_weylGroup_smul (w : P.weylGroup) :
       P.saturatedStringLength b μ x i := by
   simp only [saturatedStringLength, ← P.weylGroup_apply_root, smul_comm _ w, ← smul_sub,
     weylGroup_smul_mem_saturatedSet_iff]
+
+section Equiv
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q)
+
+/-- **An equivalence of root pairings preserves string lengths**, for the transported base. The
+attribute is `simp↓` so that `simp` applies it before it rewrites `weightEquiv` to `weightMap`. -/
+@[simp↓]
+theorem Equiv.saturatedStringLength_weightEquiv_map (μ x : M) (i : ι) :
+    Q.saturatedStringLength (b.map e) (e.weightEquiv μ) (e.weightEquiv x) (e.indexEquiv i) =
+      P.saturatedStringLength b μ x i := by
+  have h : Q.root (e.indexEquiv i) = e.weightEquiv (P.root i) := by
+    rw [weightEquiv_apply, Hom.root_weightMap_apply]
+  simp only [saturatedStringLength, h, ← map_nsmul, ← map_sub, ← e.image_saturatedSet,
+    e.weightEquiv.injective.mem_set_image]
+
+/-- **An equivalence of root pairings preserves the string lengths of coweights.** -/
+@[simp]
+theorem Equiv.saturatedStringLength_flip_coweightMap (μ y : N₂) (i : ι) :
+    P.flip.saturatedStringLength b.flip (e.coweightMap μ) (e.coweightMap y) i =
+      Q.flip.saturatedStringLength (b.map e).flip μ y (e.indexEquiv i) := by
+  have h := e.flip.saturatedStringLength_weightEquiv_map (b := (b.map e).flip) μ y (e.indexEquiv i)
+  rw [Base.map_flip_map_flip] at h
+  simpa using h
+
+end Equiv
 
 /-- The string length is `n` as soon as the `n`-th step of the string lies in the saturated set and
 the next one does not. -/

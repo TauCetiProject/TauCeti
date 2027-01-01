@@ -53,6 +53,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Base.map_flip_eq_of_map_eq`: if an equivalence carries a base `b` to a base `c`, then
   its flip carries the flip of `c` to the flip of `b`.
 * `RootPairing.Base.flip_map`: transporting a base along an equivalence commutes with flipping.
+* `RootPairing.Base.map_flip_map_flip`: the flip of an equivalence `e` carries the dual of the base
+  `b.map e` back to the dual of `b`.
 * `RootPairing.Equiv.flip_mul`: flipping reverses products of automorphisms, and
   `RootPairing.Equiv.flip_mul_eq_flip_mul_flip_iff` shows that it preserves the product of two
   automorphisms only when they commute; so the inversion in `autFlip` cannot be omitted.
@@ -239,6 +241,16 @@ theorem weightEquiv_flip (e : P.Equiv Q) : e.flip.weightEquiv = e.coweightEquiv 
 @[simp]
 theorem coweightEquiv_flip (e : P.Equiv Q) : e.flip.coweightEquiv = e.weightEquiv :=
   (rfl)
+
+/-- **The transport of the dual base along the flip of an equivalence.** The flip of `e : P ≃ Q`
+goes from `Q.flip` to `P.flip`, and it carries the dual of the base `b.map e` of `Q` to the dual of
+the base `b` of `P`. -/
+@[simp]
+theorem _root_.RootPairing.Base.map_flip_map_flip (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).flip.map e.flip = b.flip := by
+  classical
+  refine Base.ext (Finset.ext fun i ↦ ?_)
+  simp [Base.support_map_eq]
 
 /-- The flip of the identity equivalence is the identity equivalence of the flipped pairing. -/
 @[simp]

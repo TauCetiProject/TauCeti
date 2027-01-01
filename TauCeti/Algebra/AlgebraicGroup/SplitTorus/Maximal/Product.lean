@@ -43,6 +43,7 @@ torus containing `T k`, so it is `T k`.
 * `TauCeti.SplitMaximalTorus.iteratedTensorProductPointsMulEquiv_pointsHom_cocharacter_pi` and
   `TauCeti.SplitMaximalTorus.corootPoints_pi`: the cocharacters and coroots of the product torus for
   the orthogonal sum of root data.
+* `TauCeti.SplitMaximalTorus.corootVector_pi`: the coroot vectors of the product torus.
 
 ## References
 
@@ -308,6 +309,16 @@ theorem corootPoints_pi (k : κ) (i : ι k) (c : Aˣ) :
   obtain rfl | h := eq_or_ne j k
   · rw [Pi.single_eq_same, Pi.mulSingle_eq_same, corootPoints_def]
   · rw [Pi.single_eq_of_ne h, Pi.mulSingle_eq_of_ne h, pointsHom_cocharacter_zero]
+
+/-- **Coroot vectors of the product torus.** The coroot vector of a root of the factor `k` is the
+coroot vector of that factor, embedded in the Lie algebra of the product. -/
+theorem corootVector_pi (k : κ) (i : ι k) :
+    (pi T e.weightEquiv.toAddEquiv).corootVector Q (e.indexEquiv ⟨k, i⟩) =
+      derivationComp (CommHopfAlgCat.projectFactor.{u, u} R H k).hom
+        ((T k).corootVector (P k) i) := by
+  refine Derivation.dualNumberPoint_injective ?_
+  rw [dualNumberPoint_corootVector, corootPoints_pi, ← dualNumberPoint_corootVector,
+    Derivation.mapDomain_dualNumberPoint]
 
 end Cocharacter
 

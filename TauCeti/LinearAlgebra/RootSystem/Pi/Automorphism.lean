@@ -31,6 +31,8 @@ group of a product is the product of the dual groups, with the Galois group acti
 ## Main results
 
 * `RootPairing.Equiv.autFlip_piAut_smul`: `autFlip` acts factor by factor.
+* `RootPairing.weylGroup_pi`: the Weyl group of an orthogonal sum is the product of the Weyl groups
+  of the factors.
 * `RootPairing.Base.piAut_mem_basedAut_iff`: an automorphism given by automorphisms of the factors
   preserves the base of the sum exactly when each of them preserves the base of its factor.
 * `RootPairing.dualGaloisAction_piAut_comp_pi_smul`: the dual of the action on an orthogonal sum.
@@ -176,7 +178,35 @@ theorem autFlip_piAut_smul (f : ∀ k, (P k).Aut) (y : ∀ k, N k) :
   simp only [autFlip_smul_coweight, coweightEquiv_piAut, LinearEquiv.piCongrRight_symm,
     LinearEquiv.piCongrRight_apply]
 
+/-- The reflection in a root of the factor `k` acts on the orthogonal sum as the reflection in this
+root on the factor `k` and as the identity on the other factors. -/
+theorem piAut_mulSingle_reflection (i : Σ k, ι k) :
+    piAut P (Pi.mulSingle i.1 (reflection (P i.1) i.2)) = reflection (RootPairing.pi P) i := by
+  refine weightHom_injective _ (LinearEquiv.ext fun x ↦ ?_)
+  rw [weightHom_apply_eq_smul, weightHom_apply_eq_smul, piAut_smul, reflection_smul,
+    reflection_pi_apply]
+  ext k
+  obtain rfl | h := eq_or_ne k i.1
+  · rw [Pi.mulSingle_eq_same, update_self, reflection_smul]
+  · rw [Pi.mulSingle_eq_of_ne h, update_of_ne h, one_smul]
+
 end Equiv
+
+variable (P) in
+/-- **The Weyl group of an orthogonal sum** of root pairings is the product of the Weyl groups of
+the factors, acting factor by factor. -/
+theorem weylGroup_pi :
+    (RootPairing.pi P).weylGroup =
+      (Subgroup.pi Set.univ fun k ↦ (P k).weylGroup).map (Equiv.piAut P) := by
+  refine le_antisymm ((Subgroup.closure_le _).mpr ?_) (Subgroup.map_le_iff_le_comap.mpr ?_)
+  · rintro _ ⟨i, rfl⟩
+    refine ⟨_, ?_, Equiv.piAut_mulSingle_reflection i⟩
+    exact Subgroup.mulSingle_mem_pi _ _ |>.mpr fun _ ↦ (P i.1).reflection_mem_weylGroup i.2
+  · refine Subgroup.pi_le_iff.mpr fun k ↦ Subgroup.map_le_iff_le_comap.mpr <|
+      (Subgroup.closure_le _).mpr ?_
+    rintro _ ⟨i, rfl⟩
+    have h := (RootPairing.pi P).reflection_mem_weylGroup ⟨k, i⟩
+    rwa [← Equiv.piAut_mulSingle_reflection] at h
 
 /-- An automorphism that comes from automorphisms of the factors preserves the base of the
 orthogonal sum exactly when each of them preserves the base of its factor. -/
