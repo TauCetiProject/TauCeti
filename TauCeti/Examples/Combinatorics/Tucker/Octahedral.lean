@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.SignType.Specializes
-public import TauCeti.Examples.Combinatorics.Tucker.Flag
+public import TauCeti.Data.Finset.Powerset
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Fintype.Basic
 import TauCeti.Combinatorics.Tucker.Octahedral
 import TauCeti.Order.Chain
 import Mathlib.Data.Fintype.Pi
@@ -38,6 +39,9 @@ file lists the octagon and its flag of hemispheres, and states the octahedral Tu
   147 (2002), 671–691, arXiv:math/0103146: Lemma 4.1.
 * J. Matoušek, *A combinatorial proof of Kneser's conjecture*, Combinatorica 24 (2004),
   163–170: §2.
+* T. Prescott and F. E. Su, *A constructive proof of Ky Fan's generalization of Tucker's lemma*,
+  J. Combin. Theory Ser. A 111 (2005), 257–265, arXiv:math/0310444: the flag of hemispheres
+  (p. 2).
 -/
 
 public section

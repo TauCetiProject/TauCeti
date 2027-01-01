@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.Combinatorics.Tucker.Flag
 public import Mathlib.Data.Fin.VecNotation
-import TauCeti.Combinatorics.Tucker.Flag
 import TauCeti.Combinatorics.Tucker.Lattice
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Group.Abs
@@ -33,6 +32,7 @@ one triangle.
 * `DiamondAdj x y`: for points of the diamond, `x` and `y` are equal or joined by an edge of the
   triangulation.
 * `diamondTriangles`: the sixteen triangles.
+* `diamondFlag`: the facets of the hemispheres of the flag.
 
 ## Main results
 
@@ -42,6 +42,8 @@ one triangle.
   four edges from `(2, 0)` to `(-2, 0)`.
 * `mem_faces_diamondFlag_zero_iff`: those in the smallest hemisphere are the faces of the vertex
   `(2, 0)`.
+* `flagHypothesis_diamondFlag`: the flag satisfies the hypotheses of `TauCeti.flag_tucker` that do
+  not concern the labelling.
 * `exists_mem_diamondTriangles_opposite_labels`: Tucker's lemma on the diamond.
 
 ## References
@@ -223,6 +225,16 @@ the sixteen triangles. -/
   | 1 => diamondPath
   | _ => diamondTriangles
 
+/-- The smallest hemisphere is the vertex `(2, 0)`. -/
+@[simp] theorem diamondFlag_zero : diamondFlag 0 = {{![2, 0]}} := rfl
+
+/-- The middle hemisphere is the path on the upper half of the boundary. -/
+@[simp] theorem diamondFlag_one : diamondFlag 1 = diamondPath := rfl
+
+/-- The largest hemisphere, the term of index two, is the whole diamond, and so are the later terms
+of the sequence. -/
+@[simp] theorem diamondFlag_add_two (d : ℕ) : diamondFlag (d + 2) = diamondTriangles := rfl
+
 /-- The simplices of the triangulation with `|x₀| + |x₁| = 2`, `x₁ = 0` and `0 ≤ x₀` at all vertices
 are the faces of the vertex `(2, 0)`, the smallest hemisphere of the flag. -/
 theorem mem_faces_diamondFlag_zero_iff {s : Finset (Fin 2 → ℤ)} :
@@ -234,6 +246,18 @@ theorem mem_faces_diamondFlag_zero_iff {s : Finset (Fin 2 → ℤ)} :
       s ∈ faces (diamondFlag 0) := by decide +kernel
   exact ⟨h₁ s, fun h => h₂ s h.1 h.2⟩
 
+/-- The flag of hemispheres of the diamond satisfies the seven hypotheses of Tucker's lemma for a
+flag of hemispheres that do not concern the labelling. -/
+theorem flagHypothesis_diamondFlag (lab : (Fin 2 → ℤ) → ℤ) {i : Fin 10} (hi : i < 7) :
+    FlagHypothesis (-·) 2 (fun d => faces (diamondFlag d)) lab i :=
+  match i with
+  | 0 => neg_neg
+  | 1 => fun _ _ s hs v _ => mem_faces_of_subset hs (erase_subset v s)
+  | 2 | 3 | 4 | 5 | 6 => by
+    dsimp only [FlagHypothesis]
+    decide +kernel
+  | 7 | 8 | 9 => absurd hi (by decide)
+
 /-- **Tucker's lemma on the diamond.** If the integer points with `|x₀| + |x₁| ≤ 2` are labelled by
 `±1, ±2`, antipodally where `|x₀| + |x₁| = 2`, then one of the sixteen triangles has two vertices
 with opposite labels. -/
@@ -242,11 +266,14 @@ theorem exists_mem_diamondTriangles_opposite_labels (lab : (Fin 2 → ℤ) → �
     (hanti : ∀ x, |x 0| + |x 1| = 2 → lab (-x) = -lab x) :
     ∃ t ∈ diamondTriangles, ∃ u ∈ t, ∃ w ∈ t, u ≠ w ∧ lab u = -lab w := by
   have hH : ∀ d < 2, ∀ s ∈ faces (diamondFlag d), ∀ x ∈ s, |x 0| + |x 1| = 2 := by decide +kernel
-  obtain ⟨s, hs, u, hu, w, hw, h⟩ := flag_tucker (ι := (-·)) neg_involutive (n := 2)
-    (H := fun d => faces (diamondFlag d)) (lab := lab) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (fun s hs x hx => hlab x ((mem_faces_diamondTriangles_iff.1 hs).1 x hx))
-    (fun d hd s hs x hx => hanti x (hH d hd s hs x hx))
+  have hlab' : ∀ s ∈ faces diamondTriangles, ∀ x ∈ s, lab x ≠ 0 ∧ |lab x| ≤ 2 :=
+    fun s hs x hx => hlab x ((mem_faces_diamondTriangles_iff.1 hs).1 x hx)
+  have hflag : ∀ i, FlagHypothesis (-·) 2 (fun d => faces (diamondFlag d)) lab i
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 => flagHypothesis_diamondFlag lab (by decide)
+    | 7 => fun s hs x hx => (hlab' s hs x hx).1
+    | 8 => fun s hs x hx => (hlab' s hs x hx).2
+    | 9 => fun d hd s hs x hx => hanti x (hH d hd s hs x hx)
+  obtain ⟨s, hs, u, hu, w, hw, h⟩ := exists_opposite_labels_of_forall_flagHypothesis hflag
   obtain ⟨t, ht, hst⟩ := mem_faces.1 hs
   exact ⟨t, ht, u, hst hu, w, hst hw, h⟩
 
