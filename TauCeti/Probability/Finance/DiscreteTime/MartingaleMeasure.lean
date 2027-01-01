@@ -141,7 +141,7 @@ theorem convex_equivMartingaleMeasures : Convex ℝ≥0 (equivMartingaleMeasures
 for adapted holdings `H` the coordinatewise elementary integrals up to `T` against the stopped
 prices sum to a martingale. Up to `T` this process is the gains process
 (`TauCeti.Finance.gains_eq_sum_simpleGains_stopped`). -/
-theorem martingale_sum_simpleGains [Finite Ω] [SigmaFiniteFiltration Q ℱ]
+theorem martingale_sum_simpleGains [Finite Ω]
     (hX : Martingale (fun t ↦ X (min t T)) ℱ Q) {H : ℕ → Ω → Fin d → ℝ}
     (hH : StronglyAdapted ℱ H) :
     Martingale (∑ i, simpleGains id T (fun s ω ↦ H s ω i) (fun s ω ↦ X (min s T) ω i)) ℱ Q := by
@@ -157,7 +157,7 @@ theorem martingale_sum_simpleGains [Finite Ω] [SigmaFiniteFiltration Q ℱ]
 /-- On a finite sample space, if the prices stopped at the horizon `T` are a martingale, the
 gains of adapted holdings up to `T` have, given `ℱ t` for `t ≤ T`, the conditional expectation
 `gains X H t`. -/
-theorem condExp_gains_of_martingale [Finite Ω] [SigmaFiniteFiltration Q ℱ]
+theorem condExp_gains_of_martingale [Finite Ω]
     (hX : Martingale (fun t ↦ X (min t T)) ℱ Q) {H : ℕ → Ω → Fin d → ℝ}
     (hH : StronglyAdapted ℱ H) {t : ℕ} (ht : t ≤ T) :
     Q[gains X H T | ℱ t] =ᵐ[Q] gains X H t := by

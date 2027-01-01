@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Abelian.SerreClass.MorphismProperty
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Algebra.Homology.ShortComplex.SerreClass
 public import TauCeti.Algebra.Category.ModuleCat.Annihilated
 public import TauCeti.RingTheory.Almost.BasicSetup
 
@@ -38,6 +39,10 @@ morphism is one.
   boundaries.
 * `TauCeti.Almost.BasicSetup.isAlmostIso_iff_isoModSerre`: a morphism of `V`-modules is an almost
   isomorphism iff it is an isomorphism modulo almost zero modules.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_homologyMap`: an almost epimorphism, an almost
+  isomorphism and an almost monomorphism in three consecutive degrees give an almost
+  isomorphism on homology. `TauCeti.Almost.BasicSetup.isAlmostIso_homologyMap_of_piMap`
+  applies this to coordinatewise comparisons of products.
 * `TauCeti.Almost.BasicSetup.isoModSerre_isInvertedBy_iff`: an exact functor out of `ModuleCat V`
   inverts the almost isomorphisms iff it kills the almost zero modules.
 * `TauCeti.Almost.BasicSetup.isoModSerre_classical` and
@@ -52,7 +57,7 @@ morphism is one.
 
 public section
 
-universe u v
+universe u v w
 
 open CategoryTheory
 
@@ -124,5 +129,46 @@ theorem isAlmostZero_homology_iff (K : HomologicalComplex (ModuleCat.{v} V) c) (
       S.ideal • LinearMap.ker (K.d i (c.next i)).hom ≤
         LinearMap.range (K.d (c.prev i) i).hom :=
   S.isAlmostZero_iff_le_annihilator.trans (K.le_annihilator_homology_iff S.ideal i)
+
+/-- An almost epimorphism at the previous degree, an almost isomorphism at `i` and an
+almost monomorphism at the next degree induce an almost isomorphism on homology at `i`. -/
+theorem isAlmostIso_homologyMap
+    {K L : HomologicalComplex (ModuleCat.{v} V) c} (f : K ⟶ L) (i : ι)
+    (hprev : S.IsAlmostZero (L.X (c.prev i) ⧸ LinearMap.range (f.f (c.prev i)).hom))
+    (hi : S.IsAlmostIso (f.f i).hom)
+    (hnext : S.IsAlmostZero (LinearMap.ker (f.f (c.next i)).hom)) :
+    S.IsAlmostIso (HomologicalComplex.homologyMap f i).hom := by
+  rw [S.isAlmostIso_iff_isoModSerre]
+  refine S.almostZero.isoModSerre_homologyMap
+    ((HomologicalComplex.shortComplexFunctor (ModuleCat.{v} V) c i).map f) ?_
+    ((S.isAlmostIso_iff_isoModSerre _).mp hi) ?_
+  · apply (S.almostZero.epiModSerre_iff (f.f (c.prev i))).mpr
+    rw [S.almostZero.prop_iff_of_iso (ModuleCat.cokernelIsoRangeQuotient _), S.almostZero_iff]
+    exact hprev
+  · apply (S.almostZero.monoModSerre_iff (f.f (c.next i))).mpr
+    rw [S.almostZero.prop_iff_of_iso (ModuleCat.kernelIsoKer _), S.almostZero_iff]
+    exact hnext
+
+/-- A comparison of complexes that acts coordinatewise by almost isomorphisms in product
+presentations induces an almost isomorphism on homology. The index set can change with the
+degree, as for the products of sections on intersections in a Čech complex. -/
+theorem isAlmostIso_homologyMap_of_piMap
+    {K L : HomologicalComplex (ModuleCat.{max v w} V) c} (f : K ⟶ L) (i : ι)
+    {J : ι → Type w} {M N : ∀ j, J j → ModuleCat.{v} V}
+    (eK : ∀ j, ModuleCat.of V (∀ a, M j a) ≅ K.X j)
+    (eL : ∀ j, ModuleCat.of V (∀ a, N j a) ≅ L.X j)
+    (g : ∀ j a, M j a →ₗ[V] N j a)
+    (comm : ∀ j, (eK j).hom ≫ f.f j = ModuleCat.ofHom (LinearMap.piMap (g j)) ≫ (eL j).hom)
+    (hg : ∀ j a, S.IsAlmostIso (g j a)) :
+    S.IsAlmostIso (HomologicalComplex.homologyMap f i).hom := by
+  have h (j : ι) : S.IsAlmostIso (f.f j).hom := by
+    rw [S.isAlmostIso_iff_isoModSerre,
+      ← S.almostZero.isoModSerre.cancel_left_of_respectsIso (eK j).hom (f.f j), comm j]
+    rw [S.almostZero.isoModSerre.cancel_right_of_respectsIso
+      (ModuleCat.ofHom (LinearMap.piMap (g j))) (eL j).hom,
+      ← S.isAlmostIso_iff_isoModSerre, ModuleCat.hom_ofHom]
+    exact isAlmostIso_piMap (hg j)
+  exact S.isAlmostIso_homologyMap f i (isAlmostIso_iff.mp (h (c.prev i))).2 (h i)
+    (isAlmostIso_iff.mp (h (c.next i))).1
 
 end TauCeti.Almost.BasicSetup

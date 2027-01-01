@@ -10,7 +10,10 @@ public import TauCeti.Probability.Martingale.CountableStopping
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.Trim
+import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
@@ -60,12 +63,17 @@ optional sampling theorem hold, for stopping times of arbitrary range:
   is closed by `ξ`, that is `M_t = E[ξ | ℱ_t]` for every `t`, then `M_τ = E[ξ | ℱ_τ]` on `{τ < ∞}`
   for every stopping time `τ`, bounded or not;
 * `MeasureTheory.Martingale.stoppedProcess`: the stopped process `M^τ` is a martingale for every
-  stopping time `τ`, and so is `1_{⊥ < τ} M^τ`
-  (`MeasureTheory.Martingale.stopIndicator`), the form used in localization.
+  stopping time `τ`;
+* `MeasureTheory.Martingale.stoppedProcess_of_sigmaFiniteFiltration` and
+  `MeasureTheory.Martingale.stopIndicator`: if the index has a least element, `M^τ` and
+  `1_{⊥ < τ} M^τ`, the form used in localization, are martingales more generally when the measure is
+  σ-finite on the initial σ-algebra. The inequality `‖M^τ_s‖_p ≤ ‖M_s‖_p` also holds then
+  (`MeasureTheory.Martingale.eLpNorm_stoppedProcess_le_of_sigmaFiniteFiltration`).
 
-Strong progressivity cannot be omitted from the last statement: on a raw filtration, almost sure
-regularity of the paths does not make the stopped process adapted. It is automatic for a strongly
-adapted process, in particular for a martingale, all of whose paths are right-continuous
+Strong progressivity cannot be omitted for these stopped processes to be martingales: on a raw
+filtration, almost sure regularity of the paths does not make the stopped process adapted. It is
+automatic for a strongly adapted process, in particular for a martingale, all of whose paths are
+right-continuous
 (`MeasureTheory.StronglyAdapted.isStronglyProgressive_of_isRightContinuous`).
 
 Without any regularity of the paths,
@@ -484,15 +492,65 @@ theorem
 
 end Nonempty
 
+section OrderBot
+
+variable [OrderBot ι]
+
+omit [IsFiniteMeasure μ] in
+/-- Stopping a strongly progressive martingale with almost surely right-continuous paths at any
+stopping time gives a martingale, on an index with a least element and for a measure which is
+σ-finite on the initial σ-algebra. For a finite measure, `MeasureTheory.Martingale.stoppedProcess`
+does not need a least element. -/
+theorem stoppedProcess_of_sigmaFiniteFiltration [SigmaFiniteFiltration μ ℱ]
+    (hM : Martingale M ℱ μ) (hprog : IsStronglyProgressive ℱ M)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) :
+    Martingale (MeasureTheory.stoppedProcess M τ) ℱ μ := by
+  have hadp := (hprog.stoppedProcess hτ).stronglyAdapted
+  have hint (t : ι) : Integrable (MeasureTheory.stoppedProcess M τ t) μ := by
+    have hmeas := (hadp.stronglyMeasurable (i := t)).aestronglyMeasurable (μ := μ)
+    rw [stoppedProcess_eq_stoppedValue] at hmeas ⊢
+    refine (integrable_norm_iff hmeas).1 ?_
+    simpa only [stoppedValue_norm] using
+      hM.norm.integrable_stoppedValue_of_ae_isRightContinuous
+        (hcont.mono fun _ h a ↦ (h a).norm) ((isStoppingTime_const ℱ t).min hτ)
+        (.of_forall fun _ ↦ bot_le) (.of_forall fun _ ↦ min_le_left _ _)
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
+  -- On an initial event of finite measure, the finite case applies.
+  refine ae_of_forall_ae_restrict_of_sigmaFinite_trim (ℱ.le ⊥) fun S hS _ ↦ ?_
+  have hS' (i : ι) : MeasurableSet[ℱ i] S := ℱ.mono bot_le _ hS
+  exact (condExp_restrict_ae_eq_restrict (ℱ.le s) (hS' s) (hint t)).symm.trans
+    (((hM.restrict hS').stoppedProcess hprog (ae_restrict_of_ae hcont) hτ).condExp_ae_eq hst)
+
+omit [IsFiniteMeasure μ] [MeasurableSpace ι] [BorelSpace ι] in
+/-- For `1 ≤ p ≤ ∞`, stopping a martingale with almost surely right-continuous paths does not
+increase its `Lᵖ` seminorm at any time, on an index with a least element and for a measure which is
+σ-finite on the initial σ-algebra. For a finite measure,
+`MeasureTheory.Martingale.eLpNorm_stoppedProcess_le` does not need a least element. -/
+theorem eLpNorm_stoppedProcess_le_of_sigmaFiniteFiltration [SigmaFiniteFiltration μ ℱ]
+    (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hτ : IsStoppingTime ℱ τ) {p : ℝ≥0∞} (hp : 1 ≤ p) (t : ι) :
+    eLpNorm (MeasureTheory.stoppedProcess M τ t) p μ ≤ eLpNorm (M t) p μ := by
+  -- On an initial event of finite measure, the finite case applies.
+  rw [← one_mul (eLpNorm (M t) p μ)]
+  refine eLpNorm_le_mul_of_forall_restrict_le (ℱ.le ⊥) fun S hS hSfin ↦ ?_
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSfin
+  rw [one_mul]
+  exact (hM.restrict fun i ↦ ℱ.mono bot_le _ hS).eLpNorm_stoppedProcess_le
+    (ae_restrict_of_ae hcont) hτ hp t
+
+omit [IsFiniteMeasure μ] in
 /-- The process obtained from a strongly progressive martingale with almost surely right-continuous
 paths by stopping it at `τ` and replacing it by zero where `τ = ⊥` is a martingale. This is the form
-of stopping used by `ProbabilityTheory.Locally`. -/
-protected theorem stopIndicator [OrderBot ι] (hM : Martingale M ℱ μ)
+of stopping used by `ProbabilityTheory.Locally`. The measure may be infinite, provided that it is
+σ-finite on the initial σ-algebra. -/
+protected theorem stopIndicator [SigmaFiniteFiltration μ ℱ] (hM : Martingale M ℱ μ)
     (hprog : IsStronglyProgressive ℱ M) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     (hτ : IsStoppingTime ℱ τ) : Martingale (MeasureTheory.stopIndicator τ M) ℱ μ := by
   rw [stopIndicator_eq_indicator']
-  exact (hM.stoppedProcess hprog hcont hτ).indicator
+  exact (hM.stoppedProcess_of_sigmaFiniteFiltration hprog hcont hτ).indicator
     fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
+
+end OrderBot
 
 end Progressive
 

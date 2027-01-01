@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.Generators
 public import TauCeti.Algebra.Lie.D4.Tripled.GroupScheme
 public import TauCeti.Algebra.Lie.D4.Tripled.TrilinearForm
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.ConstantMultiplication
-public import TauCeti.LinearAlgebra.Matrix.PartialMap
+public import TauCeti.LinearAlgebra.Matrix.Step
 
 /-!
 # The triality product on the tripled type-D₄ module
@@ -273,16 +273,22 @@ theorem eq_of_eq_mul_of_trialityProductMatrix_ne_zero {G : Type*} [CommGroup G]
 /-! ## Products with a raising or lowering matrix
 
 A raising or lowering matrix has a single entry `1` in each column on which its simple root acts,
-placed at the reflected index. The matrix products in the derivation equation for such a matrix
-are evaluated by the lemmas of `TauCeti.LinearAlgebra.Matrix.PartialMap`. -/
+placed at the reflected index. It is therefore a step matrix, and the matrix products in the
+derivation equation for it are evaluated by the lemmas on `Matrix.IsStep`. -/
 
 section Edge
 
 variable {X : Matrix (Fin 24) (Fin 24) ℤ} {p : Fin 24 → Prop} [DecidablePred p]
   {σ : Fin 24 → Fin 24}
 
+/-- Such a matrix is a step matrix, with coefficient `1` on the columns where it acts and `0` on
+the others. -/
+private theorem edge_isStep (hX : ∀ a b, X a b = if p b ∧ a = σ b then 1 else 0) :
+    X.IsStep σ fun b => if p b then 1 else 0 :=
+  Matrix.isStep_of_apply fun a b => by simp only [hX, ← ite_and, and_comm]
+
 /-- Entrywise form of the derivation equation for such a matrix. -/
-private theorem edge_derivation (hσ : ∀ a, σ (σ a) = a)
+private theorem edge_derivation (hσ : Function.Involutive σ)
     (hX : ∀ a b, X a b = if p b ∧ a = σ b then 1 else 0)
     (h : ∀ c a b : Fin 24,
       (if p (σ a) then trialityProductMatrix c (σ a) b else 0) =
@@ -292,9 +298,9 @@ private theorem edge_derivation (hσ : ∀ a, σ (σ a) = a)
     X * trialityProductMatrix c =
       ∑ d, X d c • trialityProductMatrix d + trialityProductMatrix c * X := by
   ext a b
-  rw [Matrix.add_apply, Matrix.mul_apply_of_apply_eq_ite_left hσ hX,
-    Matrix.sum_smul_apply_of_apply_eq_ite hX, Matrix.mul_apply_of_apply_eq_ite_right hX, h,
-    add_comm]
+  rw [Matrix.add_apply, (edge_isStep hX).mul_left_apply fun _ _ => hσ.eq_iff,
+    (edge_isStep hX).sum_smul, (edge_isStep hX).mul_right_apply, Matrix.smul_apply, smul_eq_mul]
+  simpa only [ite_mul, mul_ite, one_mul, mul_one, zero_mul, mul_zero, add_comm] using h c a b
 
 /-- Entrywise form of the vanishing of the second-order terms for such a matrix. -/
 private theorem edge_secondOrder
@@ -302,12 +308,11 @@ private theorem edge_secondOrder
     (h : ∀ c a b : Fin 24, p b → p c → trialityProductMatrix (σ c) a (σ b) = 0) (c : Fin 24) :
     (∑ d, X d c • trialityProductMatrix d) * X = 0 := by
   ext a b
-  rw [Matrix.mul_apply_of_apply_eq_ite_right hX, Matrix.sum_smul_apply_of_apply_eq_ite hX,
-    Matrix.zero_apply]
-  split_ifs with hb hc
-  · exact h c a b hb hc
-  · rfl
-  · rfl
+  rw [(edge_isStep hX).mul_right_apply, (edge_isStep hX).sum_smul, Matrix.smul_apply,
+    smul_eq_mul, Matrix.zero_apply]
+  split_ifs with hc hb
+  · rw [h c a b hb hc, mul_zero, zero_mul]
+  all_goals simp only [zero_mul, mul_zero]
 
 end Edge
 

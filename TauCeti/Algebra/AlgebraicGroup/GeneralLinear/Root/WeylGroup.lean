@@ -49,6 +49,8 @@ as for `diagonalNormalizerPerm`, and transposition matrices correspond to root r
   the character lattice.
 * `TauCeti.GeneralLinear.diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap`: a transposition of
   coordinates corresponds to the reflection in the root of its two indices.
+* `TauCeti.GeneralLinear.comp_perm_mem_orbit`: permuting the entries of a coweight of `GLₙ` does not
+  leave its orbit under the Weyl group.
 * `TauCeti.GeneralLinear.diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap`: a
   transposition matrix maps to the corresponding root reflection.
 * `TauCeti.GeneralLinear.diagonalTorusWeylGroupMulEquivWeylGroup`: over a connected base, the
@@ -162,6 +164,15 @@ theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply
     ((diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm w).val.coweightMap x a =
       w.val.coweightMap x a :=
   weylGroupMulEquivOfEq_symm_coweightMap_apply _ _ _ w x a
+
+/-- Permuting the entries of a coweight of `GLₙ` does not leave its orbit under the Weyl group. -/
+theorem comp_perm_mem_orbit (x : ULift.{u} (Fin n) → ℤ)
+    (σ : Equiv.Perm (ULift.{u} (Fin n))) :
+    x ∘ σ ∈ MulAction.orbit (diagonalRootDatum.{u} n).flip.weylGroup x := by
+  obtain ⟨w, hw⟩ := (diagonalRootDatum.{u} n).exists_flip_weylGroup_smul_eq_coweightEquiv
+    ((diagonalWeylGroupMulEquivCoordinateWeylGroup n).symm
+      (SplitTorus.coordinatePermMulEquivWeylGroup σ))
+  exact ⟨w, (hw x).trans (funext fun a ↦ by simp)⟩
 
 private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_indexEquiv_apply
     (w : (SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))).weylGroup)

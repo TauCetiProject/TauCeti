@@ -26,6 +26,12 @@ An independent natural-valued count gives the mixture of these convolution power
 the random-sum construction underlying compound Poisson laws; the count may have any law,
 and zero counts select the empty sum.
 
+On the event that every summand lies in a set `B`, the law of a sum of `n` independent variables
+with common law `μ` is the `n`-th convolution power of the restriction of `μ` to `B`
+(`ProbabilityTheory.iIndepFun.measure_sum_mem_and_forall_mem`). For real summands and
+`B = (-∞, u]`, this is the probability that the sum lies in a given set while the largest summand is
+at most `u`.
+
 For independent variables of common law `μ`, realized as the coordinates of an infinite product, the
 file also computes the probability of prescribing some of them together with the sum of a finite
 number of them (`MeasureTheory.Measure.infinitePi_setOf_sum_mem_inter_setOf_forall_eq`). This is the
@@ -198,6 +204,17 @@ theorem infinitePi_setOf_sum_mem {ι : Type*} (μ : Measure α) [IsProbabilityMe
   rw [← hlaw.map_eq] at hT ⊢
   exact (map_apply₀ hlaw.aemeasurable hT).symm
 
+/-- Under an infinite product of copies of a law `μ` on `[0, ∞)`, the sum of the coordinates in a
+finite set `s`, as a real number, lies in a set `T ⊆ ℝ` with probability the mass of `T` under the
+convolution power of `μ` of exponent `#s`. The part of `T` in `[0, ∞)` has to be null-measurable for
+this convolution power, which holds when `T` is measurable. -/
+theorem infinitePi_real_setOf_sum_coe_mem {ι : Type*} (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
+    (s : Finset ι) {T : Set ℝ}
+    (hT : NullMeasurableSet ((↑) ⁻¹' T : Set ℝ≥0) (μ.convolutionPower s.card)) :
+    (infinitePi fun _ : ι ↦ μ).real {x | ∑ i ∈ s, (x i : ℝ) ∈ T} =
+      (μ.convolutionPower s.card).real ((↑) ⁻¹' T) := by
+  simp only [measureReal_def, ← infinitePi_setOf_sum_mem μ s hT, Set.mem_preimage, NNReal.coe_sum]
+
 /-- **Prescribed coordinates and a sum.** Under an infinite product of copies of `μ`, consider the
 event that the coordinates at the distinct places `e a` in a finite set `s` take the values `y a`,
 and that the sum of the coordinates in `s` lies in a set `T`. Its probability is the product of the
@@ -295,6 +312,44 @@ theorem map_sum_range_prod_infinitePi (ρ : Measure ℕ) (μ : Measure α)
     (hasLaw_finset_sum_infinitePi_convolutionPower μ (Finset.range n)).map_eq
 
 end MeasureTheory.Measure
+
+namespace ProbabilityTheory
+
+variable {Ω ι α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [AddCommMonoid α]
+  [MeasurableAdd₂ α] {P : Measure Ω} {μ : Measure α} {X : ι → Ω → α}
+
+/-- **The law of a sum with every summand in `B`.** If the `X i`, `i ∈ s`, are independent with
+common law `μ`, the probability that the sum of `X i` over `s` lies in `A` while `X i ∈ B` for every
+`i ∈ s` is the mass of `A` under the convolution power, with `#s` factors, of the restriction of `μ`
+to `B`. -/
+theorem iIndepFun.measure_sum_mem_and_forall_mem {s : Finset ι}
+    (hindep : iIndepFun (s.restrict X) P) (hX : ∀ i ∈ s, HasLaw (X i) μ P) {A B : Set α}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    P {ω | ∑ i ∈ s, X i ω ∈ A ∧ ∀ i ∈ s, X i ω ∈ B} =
+      (μ.restrict B).convolutionPower s.card A := by
+  have := hindep.isProbabilityMeasure
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i₀, hi₀⟩
+  · by_cases h0 : (0 : α) ∈ A <;> simp [h0, Measure.dirac_apply' _ hA]
+  have : IsProbabilityMeasure μ := (hX i₀ hi₀).isProbabilityMeasure_iff.1 ‹_›
+  -- The summands with index in `s` have joint law the product of copies of `μ`.
+  have hlaw : HasLaw (fun ω (i : s) ↦ X i ω) (Measure.pi fun _ ↦ μ) P :=
+    hindep.hasLaw_pi fun i : s ↦ hX i i.property
+  have hsum : Measurable fun x : s → α ↦ ∑ i, x i :=
+    Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
+  have hset : {ω | ∑ i ∈ s, X i ω ∈ A ∧ ∀ i ∈ s, X i ω ∈ B} =
+      (fun ω (i : s) ↦ X i ω) ⁻¹' ((fun x ↦ ∑ i, x i) ⁻¹' A ∩ Set.univ.pi fun _ ↦ B) := by
+    ext ω
+    simp [Finset.sum_attach s fun i ↦ X i ω]
+  calc P {ω | ∑ i ∈ s, X i ω ∈ A ∧ ∀ i ∈ s, X i ω ∈ B}
+      = (Measure.pi fun _ : s ↦ μ) ((fun x ↦ ∑ i, x i) ⁻¹' A ∩ Set.univ.pi fun _ ↦ B) := by
+        rw [hset, ← hlaw.map_eq, Measure.map_apply_of_aemeasurable hlaw.aemeasurable
+          ((hsum hA).inter (.univ_pi fun _ ↦ hB))]
+    _ = (Measure.pi fun _ : s ↦ μ.restrict B) ((fun x ↦ ∑ i, x i) ⁻¹' A) := by
+        rw [← Measure.restrict_apply (hsum hA), Measure.restrict_pi_pi]
+    _ = (μ.restrict B).convolutionPower s.card A := by
+        rw [← Measure.map_apply hsum hA, Measure.map_sum_pi_eq_convolutionPower, Fintype.card_coe]
+
+end ProbabilityTheory
 
 namespace ProbabilityTheory
 

@@ -24,7 +24,9 @@ The center `±1` of `SL(2, ℤ)` acts trivially, so `PSL(2, ℤ)` acts on the cu
 so it is `±Tⁿ` (`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`). So two elements of
 `PSL(2, ℤ)` send `∞` to the same cusp exactly when they differ by a power of `T` on the right
 (`TauCeti.ModularGroup.smul_infty_eq_smul_infty_iff`). In `SL(2, ℤ)` the same holds
-up to sign (`TauCeti.ModularGroup.mapGL_smul_infty_eq_mapGL_smul_infty_iff`).
+up to sign (`TauCeti.ModularGroup.mapGL_smul_infty_eq_mapGL_smul_infty_iff`), so the matrices of
+`SL(2, ℤ)` that fix the cusp `γ • ∞` are the `γ (±T ^ b) γ⁻¹`
+(`TauCeti.ModularGroup.mapGL_smul_mapGL_smul_infty_eq_self_iff`).
 -/
 
 public section
@@ -113,6 +115,14 @@ theorem ModularGroup.mapGL_smul_infty_eq_mapGL_smul_infty_iff [CharZero K] {σ �
     · exact ⟨_, .inl (inv_mul_eq_iff_eq_mul.mp hT)⟩
     · exact ⟨_, .inr (by rw [← mul_neg]; exact inv_mul_eq_iff_eq_mul.mp hT)⟩
   · rintro ⟨n, rfl | rfl⟩ <;> simp [← mul_neg, coe_T_zpow]
+
+/-- **The stabilizer in `SL(2, ℤ)` of the cusp `γ • ∞`.** A matrix `h` of `SL(2, ℤ)` fixes `γ • ∞`
+exactly when `γ⁻¹ * h * γ` fixes `∞`, that is, when `h = γ (±T ^ b) γ⁻¹` for some integer `b`. -/
+theorem ModularGroup.mapGL_smul_mapGL_smul_infty_eq_self_iff [CharZero K] {γ h : SL(2, ℤ)} :
+    mapGL K h • mapGL K γ • (∞ : OnePoint K) = mapGL K γ • ∞ ↔
+      ∃ b : ℤ, h = γ * T ^ b * γ⁻¹ ∨ h = γ * -T ^ b * γ⁻¹ := by
+  rw [← mul_smul, ← map_mul, eq_comm, ModularGroup.mapGL_smul_infty_eq_mapGL_smul_infty_iff]
+  simp only [eq_mul_inv_iff_mul_eq, mul_neg]
 
 section PSL
 
