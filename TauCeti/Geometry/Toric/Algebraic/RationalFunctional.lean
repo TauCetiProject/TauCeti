@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import Mathlib.Data.Rat.Cast.Order
 
@@ -15,7 +16,10 @@ A rational functional is a rational multiple of the real extension of one
 integral character. Finite sums have this form by clearing denominators. The
 lattice is the actual scalar-extension datum `TauCeti.Toric.IsIntegralLattice`,
 passed as a term rather than a typeclass. These functionals describe rational
-normals to affine polyhedra, independently of their real offsets.
+normals to affine polyhedra, independently of their real offsets. A functional is
+rational exactly when it takes rational values on the lattice. For the standard
+lattice `ℤ^ι` in `ℝ^ι`, with `ι` finite, the rational functionals are the dot
+products with rational vectors.
 
 Adapted from `Mei/Geometry/Toric/Algebraic/RationalFunctional.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -112,6 +116,30 @@ theorem exists_rat_apply (hf : IsRationalFunctional h f) (n : N) :
   obtain ⟨q, m, rfl⟩ := hf
   exact ⟨q * (m n : ℚ), by simp⟩
 
+/-- A functional is rational exactly when it takes rational values on lattice points. -/
+theorem iff_forall_exists_rat_apply :
+    IsRationalFunctional h f ↔ ∀ n, ∃ q : ℚ, f (i n) = (q : ℝ) := by
+  refine ⟨exists_rat_apply, fun hf => ?_⟩
+  have := h.free
+  have := h.finite
+  let b := Module.Free.chooseBasis ℤ N
+  rw [← (h.isBaseChange.basis b).sum_dual_apply_smul_coord f]
+  refine sum _ _ fun j _ => ?_
+  obtain ⟨q, hq⟩ := hf (b j)
+  rw [h.isBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap, hq, ← h.realCharacter_coord]
+  exact (realCharacter h (b.coord j)).rat_smul q
+
+/-- A rational functional takes rational values at the points that have a positive multiple in the
+lattice. -/
+theorem exists_rat_apply_of_mem_nsmulSaturation (hf : IsRationalFunctional h f) {x : V}
+    (hx : x ∈ (AddMonoidHom.mrange i).nsmulSaturation) : ∃ q : ℚ, f x = (q : ℝ) := by
+  obtain ⟨n, hn, v, hv⟩ := AddSubmonoid.mem_nsmulSaturation.1 hx
+  obtain ⟨q, hq⟩ := hf.exists_rat_apply v
+  refine ⟨q / n, ?_⟩
+  rw [hv, map_nsmul, nsmul_eq_mul] at hq
+  push_cast
+  rw [← hq, mul_div_cancel_left₀ _ (by exact_mod_cast hn.ne')]
+
 /-- A rational functional has the same kernel as an integral character's real
 extension. The zero functional is allowed, using the zero character. -/
 theorem exists_ker_eq_ker_realCharacter (hf : IsRationalFunctional h f) :
@@ -146,6 +174,50 @@ theorem comp_extend (hf : IsRationalFunctional h' f') (h : IsIntegralLattice i)
 end Maps
 
 end IsRationalFunctional
+
+/-- A vector is a rational point for `ℤ^ι` exactly when its coordinates are rational. -/
+theorem mem_nsmulSaturation_mrange_intCast_compLeft_iff {ι : Type*} [Finite ι] {x : ι → ℝ} :
+    x ∈ (AddMonoidHom.mrange ((Int.castAddHom ℝ).compLeft ι)).nsmulSaturation ↔
+      ∃ q : ι → ℚ, (fun j => (q j : ℝ)) = x := by
+  classical
+  have := Fintype.ofFinite ι
+  constructor
+  · intro hx
+    obtain ⟨n, hn, z, hz⟩ := AddSubmonoid.mem_nsmulSaturation.1 hx
+    refine ⟨fun j => z j / n, funext fun j => ?_⟩
+    have hj : (z j : ℝ) = n * x j := by simpa using congrFun hz j
+    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+    simp [hj, hn']
+  · rintro ⟨q, rfl⟩
+    rw [← Finset.univ_sum_single fun j => (q j : ℝ)]
+    refine sum_mem fun j _ => AddSubmonoid.mem_nsmulSaturation.2
+      ⟨(q j).den, (q j).den_pos, Pi.single j (q j).num, ?_⟩
+    have hq : ((q j).den : ℝ) * q j = (q j).num := by exact_mod_cast (q j).den_mul_eq_num
+    ext k
+    obtain rfl | hk := eq_or_ne k j
+    · simp [hq]
+    · simp [hk]
+
+/-- The rational functionals for `ℤ^ι` are the dot products with rational vectors. -/
+theorem isRationalFunctional_intCast_compLeft_iff {ι : Type*} [Fintype ι]
+    {f : Module.Dual ℝ (ι → ℝ)} :
+    IsRationalFunctional (isIntegralLattice_intCast_compLeft ι) f ↔
+      ∃ δ : ι → ℚ, ∀ x, f x = (fun j => (δ j : ℝ)) ⬝ᵥ x := by
+  classical
+  constructor
+  · intro hf
+    choose δ hδ using fun j => hf.exists_rat_apply (Pi.single j 1)
+    have hsingle (j : ι) :
+        (Int.castAddHom ℝ).compLeft ι (Pi.single j 1) = Pi.single j (1 : ℝ) := by
+      ext k
+      simp [Pi.single_apply, apply_ite]
+    have hf' : f = ∑ j, (δ j : ℝ) • LinearMap.proj j :=
+      LinearMap.pi_ext' fun j => LinearMap.ext_ring <| by
+        simpa [hsingle, Pi.single_apply] using hδ j
+    exact ⟨δ, fun x => by simp [hf', dotProduct]⟩
+  · rintro ⟨δ, hδ⟩
+    exact IsRationalFunctional.iff_forall_exists_rat_apply.2 fun n =>
+      ⟨∑ j, δ j * n j, by simp [hδ, dotProduct]⟩
 
 /-- A real-linear map is rational when it pulls rational functionals back to
 rational functionals. -/
