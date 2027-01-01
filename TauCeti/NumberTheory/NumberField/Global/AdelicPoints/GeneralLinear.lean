@@ -52,7 +52,8 @@ correspond to `∏_v GL_ι(𝒪_v)`.
   `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
   carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
 * `TauCeti.AdelicPoints.integralLevelGeneralLinear`: the level `GLₙ(Ô)`, which is open
-  (`TauCeti.AdelicPoints.isOpen_integralLevelGeneralLinear`).
+  (`TauCeti.AdelicPoints.isOpen_integralLevelGeneralLinear`), and compact when the completed local
+  integer rings are (`TauCeti.AdelicPoints.isCompact_integralLevelGeneralLinear`).
 * `TauCeti.AdelicPoints.map_snd_onPoints`: for a closed immersion of an affine group into `GLₙ`, the
   finite component of the matrix of an adelic point is the matrix of its finite component.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
@@ -320,6 +321,18 @@ theorem isOpen_integralLevelGeneralLinear :
       Set (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))) := by
   convert (FiniteAdeleRing.isOpen_range_integralGL K (Fin n) (R := R)).preimage
     (GeneralLinear.pointsContinuousMulEquiv (k := K) n).continuous using 1
+  ext x
+  simp
+
+variable (R K n) in
+/-- The level `GLₙ(Ô)` is compact when the completed local integer rings are compact, for instance
+over a number field. -/
+theorem isCompact_integralLevelGeneralLinear
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (integralLevelGeneralLinear R K n :
+      Set (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))) := by
+  convert (GeneralLinear.pointsContinuousMulEquiv (k := K) n).toHomeomorph.isCompact_preimage.2
+    (FiniteAdeleRing.isCompact_range_integralGL K (Fin n) (R := R)) using 1
   ext x
   simp
 
