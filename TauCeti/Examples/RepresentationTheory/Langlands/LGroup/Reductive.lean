@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AbsoluteRootData
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
+import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.DualCenter
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.AbsoluteRootData
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Pinning.RootModel
 import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
@@ -25,6 +26,10 @@ action on the dual based root datum, with explicit descriptions.
   takes `1 + c e_{j,j+1}` to `1 + c e_{j',j'+1}` for the opposite simple root `j'`, with the same
   parameter `c`.
 * The Weil form of the L-group maps to the Galois form, compatibly with the projections.
+* The characters of the `W`-fixed part of the centre of the dual group are the coinvariants of
+  `π₁(G)`, for the action in the definition of the L-group.
+* On the points in an infinite field an element of `W` has the same order as on the based root
+  datum.
 
 ## References
 
@@ -105,6 +110,20 @@ commute, for example over the splitting field of `G`. -/
 example [Nontrivial A] (w : W) (hw : D.galoisAction (f w) = 1)
     (x : WithConv (H →ₐ[K] A)) : Commute (inl x : D.LGroup N f A) (inr w) :=
   (D.forall_commute_inl_inr_iff N f).mpr hw x
+
+/-- The results on lifts of the dual action apply to the action in the definition of the L-group, for
+example the description of the characters of `Z(G^∨)^W`. -/
+noncomputable example (hZ : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H) :
+    GroupLike K (H ⧸ (CommHopfAlgCat.fixedCenterHopfIdeal
+        (D.dualGroupAction N f).coordinate).toIdeal) ≃*
+      Multiplicative (Representation.Coinvariants (D.fundamentalGroupRepresentation.comp f)) :=
+  D.fixedCenterDualCharacterMulEquiv hZ (D.dualGroupAction N f)
+
+/-- An element of `W` has the same order on the points of the dual group in a field as on the based
+root datum. The simplifier finds that the unit group of the field has exponent zero. -/
+example (w : W) : orderOf (CommHopfAlgCat.pointsAction (D.dualGroupAction N f).coordinate K w) =
+    orderOf (D.basedGaloisAction (f w)) := by
+  simp
 
 end Forms
 

@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
+-- Public: with `Units.exponent_eq_zero` the `simp` lemmas on points below apply over every domain
+-- with infinitely many units.
+public import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 import TauCeti.Algebra.Group.FreeAbelianCharacter.Separation
@@ -125,9 +128,9 @@ theorem eq_of_baseChangeAction_eq {S : Type*} [CommRing S] [Nontrivial S] [Algeb
 
 /-- If two elements act in the same way on the `R`-points of the pinned group, and the unit group of
 `R` has exponent zero, then they act in the same way on the based root datum. The condition holds
-for a domain `R` with infinitely many units (`Units.exponent_eq_zero_iff_infinite`). Over a field
-with two elements, for example, a split torus has only one point, so every action on its points is
-trivial. -/
+for a domain `R` with infinitely many units (`Units.exponent_eq_zero`) and for a nonzero algebra
+over an infinite field (`Units.exponent_eq_zero_of_algebra`). Over a field with two elements, for
+example, a split torus has only one point, so every action on its points is trivial. -/
 theorem eq_of_pointsAction_eq {R : Type*} [CommRing R] (hR : Monoid.exponent Rˣ = 0) [Algebra k R]
     (h : CommHopfAlgCat.pointsAction L.coordinate R q =
       CommHopfAlgCat.pointsAction L.coordinate R q') : a q = a q' := by

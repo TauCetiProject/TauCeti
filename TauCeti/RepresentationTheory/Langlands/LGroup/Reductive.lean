@@ -127,11 +127,8 @@ trivially on the based root datum of `G`**, for points in a nonzero ring. So the
 L-group do not commute if `W` acts nontrivially, as for a quasi-split unitary group. -/
 theorem forall_commute_inl_inr_iff [Nontrivial A] {w : W} :
     (∀ x, Commute (inl x : D.LGroup N f A) (inr w)) ↔ D.galoisAction (f w) = 1 := by
-  -- The unit group of `A` contains the unit group of the infinite field `K`.
-  have hA : Monoid.exponent Aˣ = 0 := by
-    rw [← Nat.zero_dvd, ← (Units.exponent_eq_zero_iff_infinite K).mpr inferInstance]
-    exact Monoid.exponent_dvd_of_monoidHom _ (Units.map_injective (algebraMap K A).injective)
-  rw [Langlands.LGroup.forall_commute_inl_inr_iff_of_pinnedAction _ hA, ← MonoidHom.mem_ker,
+  rw [Langlands.LGroup.forall_commute_inl_inr_iff_of_pinnedAction _
+      (Units.exponent_eq_zero_of_algebra K), ← MonoidHom.mem_ker,
     ← (D.dualGroupAction N f).ker_coordinate, D.ker_pinnedAction_coordinate_eq_comap,
     Subgroup.mem_comap, MonoidHom.mem_ker]
 
