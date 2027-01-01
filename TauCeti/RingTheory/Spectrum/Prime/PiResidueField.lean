@@ -79,22 +79,14 @@ theorem mapPiResidueField_algebraMap (f : A →+* B) (a : A) :
 @[simp]
 theorem mapPiResidueField_id : mapPiResidueField (.id A) = .id _ := by
   ext x p
-  have h : Ideal.ResidueField.map p.asIdeal p.asIdeal (.id A) rfl = .id _ :=
-    Ideal.ResidueField.ringHom_ext <| RingHom.ext <|
-      Ideal.ResidueField.map_algebraMap p.asIdeal p.asIdeal (.id A) rfl
-  exact RingHom.congr_fun h (x p)
+  exact congr($(Ideal.ResidueField.mapₐ_id (R := A) p.asIdeal) (x p))
 
 theorem mapPiResidueField_comp (g : B →+* C) (f : A →+* B) :
     mapPiResidueField (g.comp f) = (mapPiResidueField g).comp (mapPiResidueField f) := by
   ext x r
-  have h : Ideal.ResidueField.map (comap f (comap g r)).asIdeal r.asIdeal (g.comp f) rfl =
-      (Ideal.ResidueField.map (comap g r).asIdeal r.asIdeal g rfl).comp
-        (Ideal.ResidueField.map (comap f (comap g r)).asIdeal (comap g r).asIdeal f rfl) := by
-    ext a
-    simp only [RingHom.comp_apply,
-      Ideal.ResidueField.map_algebraMap (comap f (comap g r)).asIdeal r.asIdeal (g.comp f) rfl,
-      Ideal.ResidueField.map_algebraMap (comap f (comap g r)).asIdeal (comap g r).asIdeal f rfl,
-      Ideal.ResidueField.map_algebraMap (comap g r).asIdeal r.asIdeal g rfl]
-  exact RingHom.congr_fun h (x (comap f (comap g r)))
+  simp only [RingHom.comp_apply, mapPiResidueField_apply, Ideal.ResidueField.map,
+    IsLocalRing.ResidueField.map_map]
+  congr 2
+  exact Localization.localRingHom_comp _ (comap g r).asIdeal r.asIdeal f rfl g rfl
 
 end PrimeSpectrum
