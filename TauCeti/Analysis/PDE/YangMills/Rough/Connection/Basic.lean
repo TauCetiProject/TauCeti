@@ -170,8 +170,8 @@ theorem ae_curvatureNorm_eq (hd : 3 ≤ finrank ℝ E) {i : P.ι}
   (D.exists_curvatureNorm hd).choose_spec i F hF
 
 /-- **The global curvature of an abelian rough connection.** If the structure group is commutative,
-then the curvatures of the local potentials agree on the overlaps of the cover, in dimension
-`d ≥ 3`, so a single two-form `F` is the curvature of every local potential. -/
+then the curvatures of the local potentials agree almost everywhere on the overlaps of the cover, in
+dimension `d ≥ 3`, so a single two-form `F` is the curvature of every local potential. -/
 theorem exists_forall_hasCurvatureOn [IsMulCommutative S.group] (hd : 3 ≤ finrank ℝ E) :
     ∃ F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra, ∀ i,
       S.HasCurvatureOn (P.cover i) (D.potential i) F μ := by

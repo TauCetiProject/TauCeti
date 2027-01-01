@@ -19,17 +19,20 @@ import TauCeti.MeasureTheory.Measure.Restrict
 
 For a structure group with abelian Lie algebra the curvature of a potential `A` is `F = dA`, and the
 Yang–Mills equation is the linear equation `∑_l ∂_l F_{lk} = 0`. So the curvature of a harmonic
-potential on `Ω` is a closed and coclosed two-form: it is weakly harmonic, hence by Weyl's lemma
-almost everywhere equal to a smooth harmonic two-form.
+potential on `Ω` is a closed and coclosed two-form: it is weakly harmonic. If the measure is an
+additive Haar measure, then by Weyl's lemma it is almost everywhere equal to a smooth harmonic
+two-form.
 
-On the whole space there are no nonzero harmonic two-forms in `Lᵖ`, `1 ≤ p < ∞`. In particular a
-harmonic potential of finite energy is flat. Without the energy condition this fails: the potential
-`½ (x₀ dx₁ - x₁ dx₀) X` is harmonic with the constant curvature `X dx₀ ∧ dx₁`
+On the whole space, with an additive Haar measure, a weakly harmonic two-form in `Lᵖ`,
+`1 ≤ p < ∞`, vanishes almost everywhere. In particular a harmonic potential of finite energy is
+flat: its curvature vanishes almost everywhere. Without the energy condition this fails: the
+potential `½ (x₀ dx₁ - x₁ dx₀) X` is harmonic with the constant curvature `X dx₀ ∧ dx₁`
 (`TauCeti.HarmonicAbelianExample.isHarmonicYangMills_magneticPotential`).
 
 If the structure group itself is commutative, then the curvature is gauge invariant, so the
-curvatures of the local potentials of a rough connection fit together to one two-form in dimension
-`d ≥ 3` (`TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_forall_hasCurvatureOn`). So in
+curvatures of the local potentials of a rough connection agree almost everywhere on the overlaps and
+fit together to one two-form in dimension `d ≥ 3`
+(`TauCeti.CompactMatrixStructureGroup.ConnectionOn.exists_forall_hasCurvatureOn`). So in
 dimension `d ≥ 3` the flatness result for curvature in `Lᵖ` holds for rough connections, on bundles
 that are not assumed trivial.
 
@@ -40,10 +43,11 @@ In the namespace `TauCeti.CompactMatrixStructureGroup`:
 * `IsHarmonicYangMills.weaklyHarmonicOn_curvature`: the curvature is weakly harmonic.
 * `IsHarmonicYangMills.ae_curvature_eq_zero_of_memLp`,
   `IsHarmonicYangMills.ae_curvature_eq_zero_of_energy_lt_top`: harmonic potentials on the whole
-  space with curvature in `Lᵖ`, in particular those of finite energy, are flat.
+  space with curvature in `Lᵖ`, in particular those of finite energy, have `F = 0` almost
+  everywhere.
 * `ConnectionOn.IsHarmonicYangMills.ae_curvatureNorm_eq_zero_of_memLp`: for a commutative structure
-  group, harmonic rough connections on the whole space with `|F| ∈ Lᵖ` are flat, in dimension
-  `d ≥ 3`.
+  group, harmonic rough connections on the whole space with `|F| ∈ Lᵖ` have `|F| = 0` almost
+  everywhere, in dimension `d ≥ 3`.
 
 ## References
 
@@ -62,7 +66,7 @@ universe w
 
 variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGroup n}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-  [BorelSpace E] {μ : Measure E} {p : ℝ≥0∞}
+  {μ : Measure E} {p : ℝ≥0∞}
 
 /-! ### Potentials -/
 
@@ -73,12 +77,15 @@ variable [IsLieAbelian S.NormedLieAlgebra] {Ω : Opens E} {A : E → E →L[ℝ]
 
 namespace IsHarmonicYangMills
 
+section Local
+
+variable [OpensMeasurableSpace E]
+
 /-- **The abelian Yang–Mills equation** `∑_l ∂_l (dA)_{lk} = 0`, tested with real-valued
 functions. -/
 private theorem sum_integral_fderiv_smul_eq_zero (h : S.IsHarmonicYangMills Ω A μ)
-    {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (hD : HasWeakFDerivOn μ Ω A D)
-    (hF : S.HasCurvatureOn Ω A (fun x => D x - (D x).flip) μ) {ι : Type*} [Fintype ι]
-    (e : OrthonormalBasis ι ℝ E) (k : ι) (η : 𝓓(Ω, ℝ)) :
+    {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (hD : HasWeakFDerivOn μ Ω A D) {ι : Type*}
+    [Fintype ι] (e : OrthonormalBasis ι ℝ E) (k : ι) (η : 𝓓(Ω, ℝ)) :
     ∑ l, ∫ x, fderiv ℝ (η : E → ℝ) x (e l) • (D x (e l) (e k) - D x (e k) (e l)) ∂μ = 0 := by
   classical
   have hint (l : ι) := integrable_fderiv_smul_of_locallyIntegrableOn
@@ -91,7 +98,7 @@ private theorem sum_integral_fderiv_smul_eq_zero (h : S.IsHarmonicYangMills Ω A
     (TestFunction.postcompCLM (𝕜 := ℝ) (ContinuousLinearMap.toSpanSingleton ℝ X) η)
   simp only [TestFunction.fderiv_postcompCLM_apply le_top,
     ContinuousLinearMap.toSpanSingleton_apply] at hφ
-  have h0 := h.setIntegral_eq_zero hF φ
+  have h0 := h.setIntegral_eq_zero hD.hasCurvatureOn φ
   rw [
     setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral] at h0
   rw [inner_zero_right, inner_sum, ← h0]
@@ -100,8 +107,8 @@ private theorem sum_integral_fderiv_smul_eq_zero (h : S.IsHarmonicYangMills Ω A
   refine integral_congr_ae (.of_forall fun x => ?_)
   simp only [ContinuousLinearMap.bilinearHilbertSchmidtInner_eq_sum e e,
     covariantDerivOfFDeriv_apply, trivial_lie_zero, add_zero, hφ, apply_ite, inner_zero_right,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true, _root_.sub_apply,
-    ContinuousLinearMap.flip_apply, real_inner_smul_right, real_inner_comm X]
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true, curvatureOfFDeriv_apply,
+    real_inner_smul_right, real_inner_comm X]
 
 /-- **The curvature of an abelian harmonic connection is weakly harmonic**: if the Lie algebra of
 the structure group is abelian, then the curvature of a harmonic potential on `Ω` is a weakly
@@ -115,13 +122,15 @@ theorem weaklyHarmonicOn_curvature (h : S.IsHarmonicYangMills Ω A μ)
     rw [curvatureOfFDeriv_apply, trivial_lie_zero]
     simp
   exact (hD.weaklyHarmonicOn_sub_flip (stdOrthonormalBasis ℝ E)
-    (h.sum_integral_fderiv_smul_eq_zero hD (hF.congr_ae_curvature hFD') _)).congr_ae hFD'.symm
+    (h.sum_integral_fderiv_smul_eq_zero hD _)).congr_ae hFD'.symm
 
-variable [μ.IsAddHaarMeasure]
+end Local
+
+variable [BorelSpace E] [μ.IsAddHaarMeasure]
 
 /-- **Abelian harmonic connections with curvature in `Lᵖ` are flat**: if the Lie algebra of the
 structure group is abelian, then a harmonic potential on the whole space whose curvature `F` lies in
-`Lᵖ`, `1 ≤ p < ∞`, has `F = 0`. -/
+`Lᵖ`, `1 ≤ p < ∞`, has `F = 0` almost everywhere. -/
 theorem ae_curvature_eq_zero_of_memLp (h : S.IsHarmonicYangMills ⊤ A μ)
     (hF : S.HasCurvatureOn ⊤ A F μ) (hp₁ : 1 ≤ p) (hp : p ≠ ∞) (hFp : MemLp F p μ) :
     F =ᵐ[μ] 0 := by
@@ -130,8 +139,8 @@ theorem ae_curvature_eq_zero_of_memLp (h : S.IsHarmonicYangMills ⊤ A μ)
   exact (h.weaklyHarmonicOn_curvature hF).ae_eq_zero_of_memLp hp₁ hp hFp
 
 /-- **Abelian harmonic connections of finite energy are flat**: if the Lie algebra of the structure
-group is abelian, then a harmonic potential of finite energy on the whole space has curvature `0`.
-This is the case `p = 2` of `ae_curvature_eq_zero_of_memLp`. -/
+group is abelian, then the curvature of a harmonic potential of finite energy on the whole space
+vanishes almost everywhere. This is the case `p = 2` of `ae_curvature_eq_zero_of_memLp`. -/
 theorem ae_curvature_eq_zero_of_energy_lt_top (h : S.IsHarmonicYangMills ⊤ A μ)
     (hE : S.energy ⊤ A μ < ∞) (hF : S.HasCurvatureOn ⊤ A F μ) : F =ᵐ[μ] 0 := by
   have hF2 := hF.energy_lt_top_iff.1 hE
@@ -146,11 +155,12 @@ end Potential
 
 namespace ConnectionOn
 
-variable [μ.IsAddHaarMeasure] [IsMulCommutative S.group]
+variable [BorelSpace E] [μ.IsAddHaarMeasure] [IsMulCommutative S.group]
 
 /-- **Abelian harmonic rough connections with curvature in `Lᵖ` are flat**: for a commutative
-structure group, a harmonic rough connection on the whole space with `|F| ∈ Lᵖ`, `1 ≤ p < ∞`, has
-`F = 0`, in dimension `d ≥ 3`. For `p = 2` the hypothesis is that the energy `∫ |F|²` is finite. -/
+structure group, the curvature norm `|F|` of a harmonic rough connection on the whole space with
+`|F| ∈ Lᵖ`, `1 ≤ p < ∞`, vanishes almost everywhere, in dimension `d ≥ 3`. For `p = 2` the
+hypothesis is that the energy `∫ |F|²` is finite. -/
 theorem IsHarmonicYangMills.ae_curvatureNorm_eq_zero_of_memLp
     {P : RoughBundle.{w} S.group (⊤ : Opens E) μ} {D : S.ConnectionOn P}
     (h : D.IsHarmonicYangMills) (hd : 3 ≤ finrank ℝ E) (hp₁ : 1 ≤ p) (hp : p ≠ ∞)

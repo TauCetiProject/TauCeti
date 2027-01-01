@@ -438,7 +438,7 @@ theorem ae_bilinearHilbertSchmidtEnergy_curvature_eq (h : S.IsGaugeTransformOn �
     rw [hx, LinearIsometryEquiv.norm_map]
 
 /-- For a commutative structure group, such as `U(1)`, the adjoint action is trivial and the
-curvature itself is gauge invariant. -/
+curvature itself is gauge invariant, almost everywhere. -/
 theorem curvature_ae_eq_of_isMulCommutative [IsMulCommutative S.group]
     (h : S.IsGaugeTransformOn Ω O A A' μ) (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
     (hd : 3 ≤ finrank ℝ E) (hA : S.IsRoughPotential Ω A μ) (hF : S.HasCurvatureOn Ω A F μ)

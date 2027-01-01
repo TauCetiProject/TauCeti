@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Test one-forms with a single component

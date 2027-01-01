@@ -24,7 +24,7 @@ invariance under linear isometric equivalences of the inputs and linear isometri
 The scaling law of the normalized size `(½ ∑_{i,j} ‖T eᵢ e'ⱼ‖²)^{1/2}` is
 `ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul`, and
 `ContinuousLinearMap.norm_le_sqrt_two_mul_sqrt_half_bilinearHilbertSchmidtEnergy` bounds the
-operator norm by it.
+operator norm by `√2` times it.
 -/
 
 public noncomputable section
