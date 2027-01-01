@@ -10,8 +10,6 @@ import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Algebra.BigOperators.ModEq
 import TauCeti.Algebra.Regular.SMul
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
@@ -98,25 +96,7 @@ theorem homologyEulerCharLE_modEq_sum_finrank_iff (a m : ℤ) [C.IsStrictlyGE a]
 end RankNullity
 
 variable {K : Type u} [Field K] (C : CochainComplex (ModuleCat.{v} K) ℤ)
-
-/-- If some alternating form on `C.X m` has the cycle space `ker d` as its radical, then the
-outgoing differential `d` has even rank. This holds in every characteristic, and no finiteness is
-needed: a differential of infinite rank has `finrank` zero. -/
-theorem even_finrank_range_d_of_isAlt (m : ℤ) (B : LinearMap.BilinForm K (C.X m)) (hB : B.IsAlt)
-    (hker : LinearMap.ker B = LinearMap.ker (C.d m (m + 1)).hom) :
-    Even (finrank K (LinearMap.range (C.d m (m + 1)).hom)) := by
-  by_cases h : Module.Finite K (LinearMap.range (C.d m (m + 1)).hom)
-  · -- On a complement `W` of the radical, `B` is nondegenerate and `d` restricts to an
-    -- isomorphism onto its range.
-    obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
-    let e := (C.d m (m + 1)).hom.kerComplementEquivRange (hker ▸ hW.symm)
-    have := Module.Finite.equiv e.symm
-    rw [← e.finrank_eq]
-    exact (hB.restrict W).even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
-  · rw [finrank_of_not_finite h]
-    exact Even.zero
-
-variable (a m : ℤ) [C.IsStrictlyGE a] (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite K (C.X q))
+  (a m : ℤ) [C.IsStrictlyGE a] (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite K (C.X q))
 
 include hfin
 
@@ -127,7 +107,7 @@ theorem homologyEulerCharLE_modEq_sum_finrank_of_isAlt
     (hker : LinearMap.ker B = LinearMap.ker (C.d m (m + 1)).hom) :
     C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] :=
   (C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin).2
-    (C.even_finrank_range_d_of_isAlt m B hB hker)
+    (hB.even_finrank_range_of_ker_eq hker)
 
 /-- In characteristic different from two, the truncated Euler characteristic through degree
 `m` has the same parity as the unsigned sum of term ranks through that degree if `P` separates

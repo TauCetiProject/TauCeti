@@ -63,9 +63,11 @@ any commutative ring and are stated at that level.
   alternating form on a compatibly graded space has a homogeneous symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J`: **a nondegenerate alternating form has
   a symplectic basis.**
+* `LinearMap.BilinForm.IsAlt.even_finrank_range_of_ker_eq`: a linear map whose kernel is the
+  radical of an alternating form has even rank, by applying the symplectic-basis theorem on a
+  complement of the radical.
 * `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: for an alternating form on a finite-dimensional
-  vector space, the kernel and ambient space have the same dimension parity, by applying the
-  symplectic-basis theorem on a complement of the kernel.
+  vector space, the kernel and ambient space have the same dimension parity.
 * `LinearMap.BilinForm.isAlt_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis is
   alternating, over any commutative ring.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
@@ -461,14 +463,28 @@ theorem IsAlt.even_finrank : Even (finrank K V) := by
   rw [Module.finrank_eq_two_mul_card_of_basis_sum b]
   exact even_two_mul _
 
+omit [FiniteDimensional K V] hnd in
+/-- **A linear map whose kernel is the radical of an alternating form has even rank.** On a
+complement of the radical the form is nondegenerate and the map restricts to an isomorphism onto
+its range. No finiteness is needed: a map of infinite rank has `finrank` zero. -/
+theorem IsAlt.even_finrank_range_of_ker_eq {W : Type*} [AddCommGroup W] [Module K W]
+    {f : V →ₗ[K] W} (h : LinearMap.ker B = LinearMap.ker f) :
+    Even (finrank K (LinearMap.range f)) := by
+  by_cases hfin : Module.Finite K (LinearMap.range f)
+  · obtain ⟨U, hU⟩ := (LinearMap.ker B).exists_isCompl
+    let e := f.kerComplementEquivRange (h ▸ hU.symm)
+    have := Module.Finite.equiv e.symm
+    rw [← e.finrank_eq]
+    exact (hB.restrict U).even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hU.symm)
+  · rw [finrank_of_not_finite hfin]
+    exact Even.zero
+
 omit hnd in
 /-- Over a field, the kernel of an alternating form has the same dimension modulo two as
 the finite-dimensional ambient space. -/
 theorem IsAlt.finrank_ker_mod_two : finrank K (LinearMap.ker B) % 2 = finrank K V % 2 := by
-  obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
-  have hAlt := hB.restrict W
-  obtain ⟨n, hn⟩ := hAlt.even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
-  have hsum := Submodule.finrank_add_eq_of_isCompl hW
+  obtain ⟨n, hn⟩ := hB.even_finrank_range_of_ker_eq (f := B) rfl
+  have hsum := B.finrank_range_add_finrank_ker
   lia
 
 /-- **Every nonzero vector heads a symplectic basis.** For a nondegenerate alternating form on a

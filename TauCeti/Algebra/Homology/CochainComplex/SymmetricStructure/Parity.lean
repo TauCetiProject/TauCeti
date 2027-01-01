@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.CochainComplex.SymmetricStructure
 public import TauCeti.Algebra.Homology.EulerCharacteristic.Cancellation
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
 # Parity of the semicharacteristic of a strict symmetric complex
@@ -96,7 +97,7 @@ variable {K : Type u} [Field K] [NeZero (2 : K)] {C : CochainComplex (ModuleCat.
 different from two, the middle differential `d : C^m ⟶ C^(m+1)` has even rank. -/
 theorem IsStrict.even_finrank_range_d (hS : S.IsStrict) (m : ℤ) (hn : 2 * m + 1 = n)
     (hε : ε = m.negOnePow) : Even (finrank K (LinearMap.range (C.d m (m + 1)).hom)) := by
-  refine C.even_finrank_range_d_of_isAlt m _ (S.isAlt_pairing_comp_d m hn hε
+  refine LinearMap.BilinForm.IsAlt.even_finrank_range_of_ker_eq (S.isAlt_pairing_comp_d m hn hε
     ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K)) ?_
   -- The form `(x, y) ↦ T(d x, y)` has radical `ker d`, because strictness makes `T` injective.
   exact LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot_of_injective
