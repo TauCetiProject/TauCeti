@@ -40,8 +40,8 @@ group. No reductivity is used here, and the characteristic of `K` is arbitrary.
 
 The condition on `m` cannot be dropped. If `m = 1` and `U(λ)(K)` is not trivial, then `n⁻¹ m n = 1`
 for all `n`, so the conjugates do not fill `m U(λ)(K)`. If moreover `f ≥ 0` vanishes at `1` and has
-positive integral over `U(λ)(K)`, then the left side is `0` and the right side is `∞`, as `|0|⁻¹ = ∞`
-in `[0, ∞]`.
+positive integral over `U(λ)(K)`, then the left side is `0` and the right side is `∞`, as
+`|0|⁻¹ = ∞` in `[0, ∞]`.
 
 The proof does not use a filtration of `U(λ)`. The map is a commutator map, and it commutes with
 conjugation by `λ(ϖ)`, for a uniformizer `ϖ`, which contracts `U(λ)(K)` to `1`. So it is enough to
@@ -212,7 +212,8 @@ theorem lintegral_unipotent_inv_mul_mul (f : WithConv (H →ₐ[K] K) → ℝ≥
   obtain ⟨e, he⟩ := exists_homeomorph_unipotent_inv_mul_mul_eq hm hdet
   have h := lintegral_map_equiv (μ := μ) (fun n : unipotent K l ↦ f (m * n)) e.toMeasurableEquiv
   rw [Homeomorph.toMeasurableEquiv_coe,
-    map_eq_inv_smul_of_unipotent_inv_mul_mul_eq hm hdet he μ, lintegral_smul_measure, smul_eq_mul] at h
+    map_eq_inv_smul_of_unipotent_inv_mul_mul_eq hm hdet he μ, lintegral_smul_measure,
+    smul_eq_mul] at h
   simp only [he]
   exact h.symm
 

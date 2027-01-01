@@ -169,11 +169,11 @@ theorem hasMFDerivAt_commutatorMap [LieGroup I 1 G] {φ : G →* G} (hφ : MDiff
     ((hasMFDerivAt_id (I := I) (1 : G)).prodMk hφinv)
   refine (h.congr_of_eventuallyEq (.of_forall fun g ↦ div_eq_mul_inv g (φ g))).congr_mfderiv
     (ContinuousLinearMap.ext fun v ↦ ?_)
-  -- `exact` and `refine` rather than `rw`: the terms live in tangent spaces at different points,
+  -- `exact` rather than `rw`: the terms live in tangent spaces at different points,
   -- which agree with `GroupLieAlgebra I G` only by definition.
-  refine (mfderiv_mul_apply_one v _).trans ?_
-  exact (congrArg (v + ·) (GroupLieAlgebra.mfderiv_inv_one_apply (φ.groupLieAlgebraMap I I v))).trans
-    (sub_eq_add_neg v _).symm
+  have hneg := GroupLieAlgebra.mfderiv_inv_one_apply (φ.groupLieAlgebraMap I I v)
+  exact (mfderiv_mul_apply_one v _).trans
+    ((congrArg (v + ·) hneg).trans (sub_eq_add_neg v _).symm)
 
 /-- If `ψ ∘ φ = 1`, then `dψ ∘ dφ = 0`. -/
 theorem groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero {F' HK' : Type*}

@@ -37,10 +37,11 @@ and the factor is `|det (1 - Ad(m) | Lie N)|`.
 ## Main results
 
 * `BialgHom.isHomeomorph_commutatorMap_mapDomain`: the commutator map is a homeomorphism.
-* `BialgHom.map_commutatorMap_mapDomain_eq_inv_smul`: it multiplies Haar measure by `|det (1 - dφ)|`.
+* `BialgHom.map_commutatorMap_mapDomain_eq_inv_smul`: it multiplies Haar measure by
+  `|det (1 - dφ)|`.
 * `TauCeti.HopfIdeal.isHomeomorph_commutatorMap_normalizerConj`,
-  `TauCeti.HopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul`: the same for conjugation on a closed
-  subgroup.
+  `TauCeti.HopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul`: the same for conjugation
+  on a closed subgroup.
 
 ## References
 
