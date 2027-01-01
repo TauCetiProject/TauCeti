@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct
 public import TauCeti.Probability.Martingale.StronglyOrthogonal
-import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.Probability.Martingale.LpLimit
 
 /-!
@@ -49,25 +49,13 @@ theorem isClosed_setOf_isStronglyOrthogonal (X : SquareIntegrable E P 𝓕) :
   refine IsSeqClosed.isClosed fun Z w hZ hw ↦ martingale_of_tendsto_eLpNorm_one hZ
     (fun t ↦ (X.isSquareIntegrable.martingale.stronglyAdapted t).inner
       (w.isSquareIntegrable.martingale.stronglyAdapted t)) fun t ↦ ?_
-  -- By Hölder's inequality `E|⟪X_t, Z_t - w_t⟫|` is at most a multiple of `‖X_t‖₂ ‖Z - w‖`.
-  have hlim : Tendsto (fun n ↦ ‖innerSL ℝ (E := E)‖ₑ * eLpNorm (X t) 2 P * ‖Z n - w‖ₑ) atTop
-      (𝓝 0) := by
-    have h : Tendsto (fun n ↦ ‖Z n - w‖ₑ) atTop (𝓝 0) := by
-      simpa using (tendsto_sub_nhds_zero_iff.2 hw).eNorm
-    simpa using ENNReal.Tendsto.const_mul h
-      (.inr (ENNReal.mul_ne_top eNorm_ne_top (X.isSquareIntegrable.memLp_two t).eLpNorm_lt_top.ne))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun n ↦ ?_
-  have hae : (fun ω ↦ ⟪X t ω, Z n t ω⟫) - (fun ω ↦ ⟪X t ω, w t ω⟫) =ᵐ[P]
-      fun ω ↦ innerSL ℝ (X t ω) ((Z n - w : SquareIntegrable E P 𝓕) t ω) := by
-    filter_upwards [(coeFn_sub (Z n) w).ae_eq_eval t] with ω hω
-    rw [hω, innerSL_apply_apply]
-    simp [inner_sub_right]
-  refine (eLpNorm_congr_ae hae).trans_le <| (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm (p := 2)
-    (q := 2) (innerSL ℝ) (X.isSquareIntegrable.memLp_two t).aestronglyMeasurable
-    ((Z n - w).isSquareIntegrable.memLp_two t).aestronglyMeasurable).trans ?_
-  gcongr
-  exact eLpNorm_apply_le _ t
+  -- `Z n t → w t` in `L²`, so by Hölder's inequality `⟪X t, Z n t⟫ → ⟪X t, w t⟫` in `L¹`.
+  have h : Tendsto (fun n ↦ eLpNorm (Z n t - w t) 2 P) atTop (𝓝 0) := by
+    have h := ((evalL2 E P 𝓕 t).continuous.tendsto w).comp hw
+    simp only [Function.comp_def, evalL2_eq_toLp] at h
+    exact (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ _ _ _).1 h
+  exact (innerSL ℝ (E := E)).tendsto_eLpNorm_bilin_sub (p := 2) (q := 2) (r := 1) (f := fun _ ↦ X t)
+    (X.isSquareIntegrable.memLp_two t) (w.isSquareIntegrable.memLp_two t) (by simp) h
 
 /-- If `X` is strongly orthogonal to every term of a convergent series `w = ∑ k, Z k` in `ℳ²`, then
 it is strongly orthogonal to `w`. -/
