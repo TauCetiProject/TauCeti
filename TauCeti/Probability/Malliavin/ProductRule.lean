@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Divergence
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.Integral

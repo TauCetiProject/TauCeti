@@ -125,6 +125,7 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
   `0 < t` and `0 < r ≤ ρ`.
 * `TauCeti.min_one_mul_max_one_inv`: `min 1 y * max 1 y⁻¹ = 1` for `0 < y`.
 * `TauCeti.mul_le_one_of_le_inv_one_add`: `a * b ≤ 1` for `0 ≤ b` and `a ≤ (1 + b)⁻¹`.
+* `TauCeti.abs_mul_le_of_abs_le_mul_inv`: `|s * a| ≤ C` for `|a| ≤ C * (1 + |s|)⁻¹`.
 * `TauCeti.pow_five_lt_of_mul_div_le`: `ε ^ 5 < g` from `0 < ε`, `ε * n ^ 2 < M`,
   `0 < D ≤ n ^ 2` and `ε ^ 2 * ε ^ 2 * (M / D) ≤ g`.
 * `TauCeti.sub_mul_mul_one_add_sq_neg_of_lt`: the strict inequality
@@ -439,6 +440,16 @@ theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α
   refine (mul_le_mul_of_nonneg_right ha hb).trans ?_
   rw [inv_mul_eq_div, div_le_one (add_pos_of_pos_of_nonneg zero_lt_one hb)]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- If `|a| ≤ C * (1 + |s|)⁻¹`, then `|s * a| ≤ C`. -/
+theorem abs_mul_le_of_abs_le_mul_inv {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a s C : α} (h : |a| ≤ C * (1 + |s|)⁻¹) : |s * a| ≤ C := by
+  have hp : 0 < 1 + |s| := add_pos_of_pos_of_nonneg zero_lt_one (abs_nonneg s)
+  calc |s * a| = |s| * |a| := abs_mul _ _
+    _ ≤ (1 + |s|) * |a| :=
+      mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) (abs_nonneg _)
+    _ ≤ (1 + |s|) * (C * (1 + |s|)⁻¹) := mul_le_mul_of_nonneg_left h hp.le
+    _ = C := by rw [mul_left_comm, mul_inv_cancel₀ hp.ne', mul_one]
 
 /-- The barrier `ε * (c * (1 + n ^ 2))` dominates an upper bound `r ≤ M` once the radius `n`
 exceeds `M / ε`, for `c ≥ 1` and `ε > 0`. -/
