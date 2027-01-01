@@ -127,6 +127,22 @@ theorem shortExact_map_extendScalars_of_projective
   exact (CategoryTheory.ShortExact.shortExact_map_iff (forget τ)).mp
     (((hsplit.map (ModuleCat.extendScalars f)).ofIso e.symm).shortExact)
 
+/-- Scalar extension along any ring map commuting with the endomorphisms preserves the short exact
+sequences of finite projective linearized modules, since these split on underlying modules. No
+flatness is needed, so short exactness is stated for the underlying modules. -/
+theorem shortExact_map_extendScalarsFiniteProjective
+    {T : ShortComplex (isFiniteProjective σ).FullSubcategory}
+    (hT : (T.map ((isFiniteProjective σ).ι ⋙ forget σ)).ShortExact) :
+    ((T.map (extendScalarsFiniteProjective f h)).map
+      ((isFiniteProjective τ).ι ⋙ forget τ)).ShortExact := by
+  have : Module.Projective R (T.map ((isFiniteProjective σ).ι ⋙ forget σ)).X₃ :=
+    (isFiniteProjective_iff.mp T.X₃.property).2
+  let e : extendScalarsFiniteProjective f h ⋙ (isFiniteProjective τ).ι ⋙ forget τ ≅
+      ((isFiniteProjective σ).ι ⋙ forget σ) ⋙ ModuleCat.extendScalars f :=
+    Functor.isoWhiskerLeft (isFiniteProjective σ).ι (extendScalarsCompForgetIso f h)
+  exact ((hT.splittingOfProjective.map (ModuleCat.extendScalars f)).ofIso
+    (T.mapNatIso e).symm).shortExact
+
 end TauCeti.FrobeniusModuleCat
 
 namespace TauCeti.FrobeniusModuleCat

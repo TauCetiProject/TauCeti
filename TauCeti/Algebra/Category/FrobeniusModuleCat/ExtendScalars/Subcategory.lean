@@ -15,7 +15,8 @@ import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 Scalar extension restricts to braided monoidal functors on the finitely generated,
 finite projective and finite free full subcategories. Along a faithfully flat morphism it also
-reflects finite generation (`isFG_extendScalars_obj_iff`).
+reflects finite generation (`isFG_extendScalars_obj_iff`). On finite projective objects it is
+compatible with composition of ring maps (`extendScalarsFiniteProjectiveComp'`).
 The square comparison `extendScalarsFiniteProjectiveSquareIso` is monoidal.
 
 ## References
@@ -116,6 +117,25 @@ noncomputable instance : (extendScalarsFiniteFree f h).Braided :=
   ObjectProperty.braidedLift (isFiniteFree τ) ((isFiniteFree σ).ι ⋙ extendScalars f h) _
 
 end Subcategories
+
+section NamedComposite
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+  {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
+
+/-- Scalar extension of finite projective linearized Frobenius modules along a ring map equal to a
+composite is successive scalar extension along the two factors. -/
+@[expose, simps! hom_app_hom inv_app_hom]
+noncomputable def extendScalarsFiniteProjectiveComp' (f : R →+* S) (h : f.comp σ = τ.comp f)
+    (g : S →+* T) (hg : g.comp τ = υ.comp g) (fg : R →+* T) (hfg : fg = g.comp f)
+    (hfgσ : fg.comp σ = υ.comp fg) :
+    extendScalarsFiniteProjective fg hfgσ ≅
+      extendScalarsFiniteProjective f h ⋙ extendScalarsFiniteProjective g hg :=
+  let e := extendScalarsComp' f h g hg fg hfg hfgσ
+  NatIso.ofComponents (fun M ↦ (isFiniteProjective υ).isoMk (e.app M.obj))
+    (fun a ↦ ObjectProperty.hom_ext _ (e.hom.naturality a.hom))
+
+end NamedComposite
 
 section Square
 

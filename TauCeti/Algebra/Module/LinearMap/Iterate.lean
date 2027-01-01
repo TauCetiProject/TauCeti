@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
+public import Mathlib.Dynamics.FixedPoints.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Algebra.Group.Units.Basic
@@ -43,6 +44,8 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
+* `TauCeti.bijOn_fixedPoints_of_semiconj`: an additive map intertwining two endomorphisms, and
+  bijective up to their iterates, is a bijection on fixed points.
 * `TauCeti.iterate_map_rat_smul`: the iterates of an additive map between `ℚ`-modules preserve
   rational scalar multiplication.
 -/
@@ -65,6 +68,25 @@ theorem iterate_map_sum [AddCommMonoid M] [AddMonoidHomClass F M M] (f : F) {ι 
   induction n with
   | zero => rfl
   | succ n ih => simp only [Function.iterate_succ_apply', ih, map_sum]
+
+/-- Let an additive map `J : M → M'` intertwine endomorphisms `F` and `F'`. If every element of
+`ker J` is killed by an iterate of `F`, and every element of `M'` is carried into the image of `J`
+by an iterate of `F'`, then `J` is a bijection from the fixed points of `F` to those of `F'`. -/
+theorem bijOn_fixedPoints_of_semiconj {M M' : Type*} [AddCommGroup M] [AddCommGroup M']
+    {F : M →+ M} {F' : M' →+ M'} {J : M →+ M'} (hJ : Function.Semiconj J F F')
+    (hinj : ∀ m, J m = 0 → ∃ n : ℕ, F^[n] m = 0) (hsurj : ∀ x, ∃ (n : ℕ) (m : M), F'^[n] x = J m) :
+    Set.BijOn J (Function.fixedPoints F) (Function.fixedPoints F') := by
+  refine ⟨hJ.mapsTo_fixedPoints, fun m hm m' hm' hmm' ↦ ?_, fun x hx ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := hinj (m - m') (by rw [map_sub, hmm', sub_self])
+    rw [iterate_map_sub, Function.iterate_fixed hm, Function.iterate_fixed hm'] at hn
+    exact sub_eq_zero.mp hn
+  · -- If `x = J m`, then `F m - m` is killed by some `Fᵏ`, so `Fᵏ m` is a fixed point over `x`.
+    obtain ⟨n, m, hm⟩ := hsurj x
+    rw [Function.iterate_fixed hx] at hm
+    obtain ⟨k, hk⟩ := hinj (F m - m) (by rw [map_sub, hJ, ← hm, hx, sub_self])
+    rw [iterate_map_sub, sub_eq_zero, ← Function.iterate_succ_apply,
+      Function.iterate_succ_apply'] at hk
+    exact ⟨F^[k] m, hk, by rw [hJ.iterate_right k m, ← hm, Function.iterate_fixed hx]⟩
 
 /-- The iterates of an additive map between `ℚ`-modules preserve rational scalar
 multiplication. -/

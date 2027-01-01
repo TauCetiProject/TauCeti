@@ -194,6 +194,38 @@ theorem systemMatrix_extendScalars :
   exact (congrArg ((extendScalars f h).obj M).frobenius (b.baseChange_apply S i)).trans
     ((extendScalars_frobenius_tmul f h M 1 (b i)).trans key)
 
+/-- The base change along `f` of the module with system matrix `A` in the basis `d` is the module
+with system matrix `f(A)` in any basis `e` indexed by the same type. -/
+def extendScalarsOfSystemMatrixIso {P : ModuleCat.{u} R} (d : Basis ι R P) (A : GL ι R)
+    {Q : ModuleCat.{u} S} (e : Basis ι S Q) :
+    (extendScalars f h).obj (ofSystemMatrix σ d A) ≅
+      ofSystemMatrix σ' e (GeneralLinearGroup.map f A) :=
+  letI := f.toAlgebra
+  letI d' : Basis ι R (ofSystemMatrix σ d A).carrier := d
+  isoOfSystemMatrixEq (d'.baseChange S) e <| by
+    rw [systemMatrix_ofSystemMatrix]
+    exact congrArg Units.val ((systemMatrix_extendScalars d' f h).trans
+      (congrArg (GeneralLinearGroup.map f) (systemMatrix_ofSystemMatrix σ d A)))
+
+/-- The isomorphism `extendScalarsOfSystemMatrixIso` sends the base-changed basis to `e`. -/
+@[simp]
+theorem extendScalarsOfSystemMatrixIso_hom_hom_f_oneTmul {P : ModuleCat.{u} R} (d : Basis ι R P)
+    (A : GL ι R) {Q : ModuleCat.{u} S} (e : Basis ι S Q) (i : ι) :
+    (extendScalarsOfSystemMatrixIso f h d A e).hom.hom.f
+      (ModuleCat.ExtendScalars.oneTmul f P (d i)) = e i := by
+  let := f.toAlgebra
+  let d' : Basis ι R (ofSystemMatrix σ d A).carrier := d
+  -- The carrier of the base change is `S ⊗[R] P` only after unfolding, so the evaluation of the
+  -- basis equivalence at `1 ⊗ d i` is glued to the isomorphism with `Eq.trans`.
+  rw [extendScalarsOfSystemMatrixIso]
+  refine (congrArg (fun k : ((extendScalars f h).obj (ofSystemMatrix σ d A)).carrier ⟶ Q ↦
+    k (ModuleCat.ExtendScalars.oneTmul f P (d i)))
+      (isoOfSystemMatrixEq_hom_hom_f (M := (extendScalars f h).obj (ofSystemMatrix σ d A))
+        (N := ofSystemMatrix σ' e (GeneralLinearGroup.map f A)) (d'.baseChange S) e _)).trans ?_
+  exact (congrArg ((d'.baseChange S).equiv e (Equiv.refl ι))
+    ((ModuleCat.ExtendScalars.oneTmul_apply f P (d i)).trans (d'.baseChange_apply S i).symm)).trans
+    ((d'.baseChange S).equiv_apply i e (Equiv.refl ι))
+
 variable (M)
 
 /-- A family is fixed after scalar extension exactly when its matrix of columns `X` in

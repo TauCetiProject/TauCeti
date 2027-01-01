@@ -20,7 +20,8 @@ matrix multiplication. Isomorphisms are the horizontal matrices with two-sided i
 isomorphism with matrix `H` relates `A` to `σ(H) A H⁻¹`. Every invertible matrix `G` gives the
 gauge transform `σ(G) A G⁻¹` of `A`, isomorphic to `A`, with determinant
 `σ (det G) * det A * (det G)⁻¹`. Gauging by `1` is trivial and gauging by `G` then `H` is gauging
-by `H * G`, compatibly with the gauge isomorphisms.
+by `H * G`, compatibly with the gauge isomorphisms. Gauging `A` by itself gives `σ(A)`, so `A` is
+isomorphic to all its iterates `σⁿ(A)`.
 Realization on coordinate modules is fully faithful. A basis of a
 linearized module identifies it with the realization of its system matrix. Over a field this
 gives an equivalence with the full subcategory of finite-dimensional linearized modules.
@@ -323,6 +324,22 @@ theorem det_gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R)
         (GeneralLinearGroup.det G)⁻¹ := by
     rw [hmap, map_mul, map_mul, map_inv, GeneralLinearGroup.map_det]
   exact h
+
+/-- Gauging a system by its own matrix `A` gives the system with matrix `σ(A)`. -/
+theorem gauge_matrix_self (A : MatrixDifferenceSystem σ) :
+    A.gauge A.matrix = ⟨A.size, GeneralLinearGroup.map σ A.matrix⟩ :=
+  congrArg (MatrixDifferenceSystem.mk A.size) (mul_inv_cancel_right _ _)
+
+/-- A system with matrix `A` is isomorphic to the systems with matrices `σⁿ(A)`. -/
+theorem nonempty_iso_map_iterate {k : ℕ} (A : GL (Fin k) R) (n : ℕ) :
+    Nonempty ((⟨k, A⟩ : MatrixDifferenceSystem σ) ≅ ⟨k, (GeneralLinearGroup.map σ)^[n] A⟩) := by
+  induction n generalizing A with
+  | zero => exact ⟨Iso.refl _⟩
+  | succ n ih =>
+    obtain ⟨e⟩ := ih (GeneralLinearGroup.map σ A)
+    rw [Function.iterate_succ_apply]
+    let X : MatrixDifferenceSystem σ := ⟨k, A⟩
+    exact ⟨X.gaugeIso A ≪≫ eqToIso (gauge_matrix_self X) ≪≫ e⟩
 
 end Gauge
 
