@@ -27,6 +27,9 @@ measures equal `n`.
   with all variables `true`; `sensitivity_andFn`, `blockSensitivity_andFn`,
   `certComplexity_andFn` and `decisionTreeDepth_andFn` give the four measures of AND.
 
+* `sensitivityAt_parityFn`: parity has full sensitivity at every input, so its four
+  measures also equal `n`.
+
 ## References
 
 * Harry Buhrman and Ronald de Wolf, *Complexity measures and decision tree complexity: a
@@ -118,5 +121,33 @@ theorem certComplexity_andFn : certComplexity (andFn n) = n :=
 @[simp]
 theorem decisionTreeDepth_andFn : decisionTreeDepth (andFn n) = n :=
   decisionTreeDepth_eq_of_sensitivityAt_eq sensitivityAt_andFn_true
+
+/-- Every bit is sensitive at every input of the parity function. -/
+@[simp]
+theorem sensitivityAt_parityFn (x : Fin n → Bool) :
+    sensitivityAt (parityFn n) x = n :=
+  sensitivityAt_eq_iff_forall_bitFlip_ne.2 fun i ↦ by
+    rw [parityFn_bitFlip]
+    cases parityFn n x <;> decide
+
+/-- The parity function on `n` variables has sensitivity `n`. -/
+@[simp]
+theorem sensitivity_parityFn : sensitivity (parityFn n) = n :=
+  sensitivity_eq_of_sensitivityAt_eq (sensitivityAt_parityFn (fun _ ↦ false))
+
+/-- The parity function on `n` variables has block sensitivity `n`. -/
+@[simp]
+theorem blockSensitivity_parityFn : blockSensitivity (parityFn n) = n :=
+  blockSensitivity_eq_of_sensitivityAt_eq (sensitivityAt_parityFn (fun _ ↦ false))
+
+/-- The parity function on `n` variables has certificate complexity `n`. -/
+@[simp]
+theorem certComplexity_parityFn : certComplexity (parityFn n) = n :=
+  certComplexity_eq_of_sensitivityAt_eq (sensitivityAt_parityFn (fun _ ↦ false))
+
+/-- The parity function on `n` variables has decision tree depth `n`. -/
+@[simp]
+theorem decisionTreeDepth_parityFn : decisionTreeDepth (parityFn n) = n :=
+  decisionTreeDepth_eq_of_sensitivityAt_eq (sensitivityAt_parityFn (fun _ ↦ false))
 
 end TauCeti

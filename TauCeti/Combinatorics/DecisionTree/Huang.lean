@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.DecisionTree.Sensitivity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.MvPolynomial.BooleanCube
+import TauCeti.Combinatorics.BooleanFunction.Basic
 
 /-!
 # Huang's theorem on induced subgraphs of the cube and the sensitivity theorem
@@ -216,7 +217,7 @@ private theorem le_sensitivity_sq_of_sum_ne_zero {m : ℕ} {g : (Fin m → Bool)
     (h : ∑ z, (∏ i, spin z i) * boolSign (g z) ≠ 0) : m ≤ sensitivity g ^ 2 := by
   -- The summands are the signs of bits `σ z`; one bit `b` occurs at more than half of the inputs.
   choose σ hσ using show ∀ z, ∃ b, (∏ i, spin z i) * boolSign (g z) = boolSign b from fun z ↦
-    ⟨xor (decide (Odd #{i | z i = true})) (g z), by simp [spin_eq_boolSign, prod_boolSign]⟩
+    ⟨xor (parityFn m z) (g z), by simp [parityFn_eq_decide, spin_eq_boolSign, prod_boolSign]⟩
   obtain ⟨b, hb⟩ : ∃ b, 2 ^ m < 2 * #{z | σ z = b} := by
     by_contra! hle
     have hcard : #{z | σ z = true} + #{z | σ z = false} = 2 ^ m := by

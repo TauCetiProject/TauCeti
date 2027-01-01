@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.BooleanFunction.Basic
 public import TauCeti.Combinatorics.BooleanFunction.SignRepresentation
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.FieldTheory.IsRealClosed.Real
@@ -146,8 +147,10 @@ theorem thresholdDegree_symmetric (F : ℕ → Bool) :
 
 /-- A single neuron computes parity exactly when there is at most one input bit. -/
 @[simp]
-theorem isLinearThreshold_parity_iff {n : ℕ} :
-    IsLinearThreshold (fun x : Fin n → Bool ↦ decide (Odd #{i | x i = true})) ↔ n ≤ 1 := by
+theorem isLinearThreshold_parityFn_iff {n : ℕ} :
+    IsLinearThreshold (parityFn n) ↔ n ≤ 1 := by
+  rw [show parityFn n = fun x ↦ decide (Odd #{i | x i = true}) from
+    funext fun _ ↦ parityFn_eq_decide]
   rw [isLinearThreshold_iff_thresholdDegree_le_one,
     thresholdDegree_symmetric (fun k ↦ decide (Odd k))]
   simp only [Fintype.card_fin, Nat.odd_add_one, decide_not]
