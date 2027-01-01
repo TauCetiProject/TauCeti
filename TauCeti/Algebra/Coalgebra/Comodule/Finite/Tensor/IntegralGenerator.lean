@@ -87,6 +87,7 @@ theorem _root_.BialgHom.exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] 
   · exact tensorThickHull_le_iff.mpr
       ((tensorThickHull W).prop_of_iso (i.app W).symm (tensorThickHull_self W)) _
       (tensorThickHull_map G (·.corestrict _) (hK n))
+  -- By definition, `G.obj (K.X n)` is the module `K.X n` with the corestricted coaction.
   · exact (g.toCoalgHom.matrixCoefficientSubmodule_corestrict (M := K.X n)).trans_le
       (Submodule.map_mono (hKE n))
 

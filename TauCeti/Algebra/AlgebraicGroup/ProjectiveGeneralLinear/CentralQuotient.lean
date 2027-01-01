@@ -78,6 +78,10 @@ theorem isCentralQuotient_conjugationMap :
       ⟨toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative ℤ))), rfl⟩
     refine DFunLike.ext _ _ fun b ↦ ?_
     have hb := DFunLike.congr_fun (congrArg WithConv.ofConv h) b
-    simpa [BialgHom.mapDomain_apply, AlgHom.convOne_apply] using hb
+    rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, AlgHom.id_apply,
+      AlgHom.convOne_apply] at hb
+    rw [BialgHom.comp_apply, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply,
+      Bialgebra.unitBialgHom_apply]
+    exact hb
 
 end TauCeti.ProjectiveGeneralLinear

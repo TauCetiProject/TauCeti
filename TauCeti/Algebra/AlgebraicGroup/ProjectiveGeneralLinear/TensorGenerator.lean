@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.IntegralGenerator
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.TensorGenerator
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.TensorGenerator
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.CentralQuotient
 
 /-!

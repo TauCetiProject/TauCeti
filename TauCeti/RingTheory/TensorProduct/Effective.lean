@@ -10,10 +10,10 @@ public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 /-!
 # A criterion for effective descent
 
-An `R`-algebra `S` satisfies `Algebra.IsEffective R S` when `R → S ⇉ S ⊗[R] S` is an equalizer
-diagram. Mathlib proves this if `S` is faithfully flat over `R`, or if `R → S` has a retraction of
-algebras. This file gives a common generalization: it is enough that `S` maps to some faithfully
-flat `R`-algebra.
+For an `R`-algebra `S`, the predicate `Algebra.IsEffective R S` says that the image of `R → S` is
+the equalizer of the two maps `S ⇉ S ⊗[R] S`. It does not say that `R → S` is injective. Mathlib
+proves it if `S` is faithfully flat over `R`, or if `R → S` has a retraction of algebras. This file
+gives a common generalization: it is enough that `S` maps to some faithfully flat `R`-algebra.
 -/
 
 public section

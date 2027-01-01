@@ -123,7 +123,9 @@ theorem isEffective_conjugationMap (R : Type u) [CommRing R] :
   obtain ⟨S, φ, z, hφ, -, hz⟩ := exists_lift_conjugationMap n
     (CommAlgCat.of R (coordinateHopfAlgebra n R)) (AlgHom.id R _)
   let : Algebra (coordinateHopfAlgebra n R) S := φ.hom.toRingHom.toAlgebra
-  have : Module.FaithfullyFlat (coordinateHopfAlgebra n R) S := hφ
+  have : Module.FaithfullyFlat (coordinateHopfAlgebra n R) S :=
+    RingHom.faithfullyFlat_algebraMap_iff.mp hφ
+  -- Here `algebraMap` is by definition `conjugationMap`, respectively `φ`.
   let z' : GeneralLinear.coordinateHopfAlgebra R n →ₐ[coordinateHopfAlgebra n R] S :=
     { z.toRingHom with commutes' := fun x ↦ DFunLike.congr_fun hz x }
   exact .of_algHom_of_faithfullyFlat z'

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
+import TauCeti.Algebra.Coalgebra.Comodule.OfRetract
 
 /-!
 # Idempotents split in finitely generated comodules
@@ -34,26 +34,21 @@ instance : IsIdempotentComplete (FGComoduleCat.{u, v, w} R C) where
   idempotents_split V p hp := by
     let q : V →ₗ[R] V := p.hom.toLinearMap
     have hq (v : V) : q (q v) = q v := ConcreteCategory.congr_hom hp v
-    have hc : TensorProduct.map q .id ∘ₗ coact (R := R) (C := C) = coact ∘ₗ q := p.hom.map_coact
     let i := (LinearMap.range q).subtype
     let r := q.rangeRestrict
-    have hir : i ∘ₗ r = q := LinearMap.subtype_comp_rangeRestrict _
-    have hqi : q ∘ₗ i = i := LinearMap.ext fun ⟨_, x, hx⟩ ↦
+    have hri : r ∘ₗ i = .id := LinearMap.ext fun ⟨_, x, hx⟩ ↦ Subtype.ext <|
       (congrArg q hx.symm).trans ((hq x).trans hx)
-    have hrq : r ∘ₗ q = r := LinearMap.ext fun x ↦ Subtype.ext (hq x)
-    have hri : r ∘ₗ i = .id := LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun hqi x)
-    have hr : TensorProduct.map r .id ∘ₗ coact (R := R) (C := C) =
-        (TensorProduct.map r .id ∘ₗ coact ∘ₗ i) ∘ₗ r := by
-      rw [LinearMap.comp_assoc, LinearMap.comp_assoc, hir, ← hc, ← LinearMap.comp_assoc,
-        ← TensorProduct.map_comp, LinearMap.id_comp, hrq]
-    let := Comodule.ofSurjective r q.surjective_rangeRestrict _ hr
-    let ι : Comodule.Hom R C (LinearMap.range q) V :=
-      { toLinearMap := i
-        map_coact := by
-          rw [Comodule.ofSurjective_coact, ← LinearMap.comp_assoc, ← TensorProduct.map_comp, hir,
-            LinearMap.id_comp, ← LinearMap.comp_assoc, hc, LinearMap.comp_assoc, hqi] }
-    let ρ : Comodule.Hom R C V (LinearMap.range q) := { toLinearMap := r, map_coact := hr }
-    exact ⟨of (LinearMap.range q), ofHom ι, ofHom ρ, hom_ext_toLinearMap hri,
-      hom_ext_toLinearMap hir⟩
+    have hir : i ∘ₗ r = q := LinearMap.subtype_comp_rangeRestrict _
+    have h : TensorProduct.map (i ∘ₗ r) .id ∘ₗ coact (R := R) (C := C) = coact ∘ₗ i ∘ₗ r := by
+      rw [hir]
+      exact p.hom.map_coact
+    let := Comodule.ofRetract i r hri h
+    exact ⟨of (LinearMap.range q), ofHom (Comodule.ofRetractι i r hri h),
+      ofHom (Comodule.ofRetractProj i r hri h),
+      -- The underlying linear maps of these composites are the composites of `i` and `r`.
+      hom_ext_toLinearMap <| (congrArg₂ (· ∘ₗ ·) (Comodule.ofRetractProj_toLinearMap i r hri h)
+        (Comodule.ofRetractι_toLinearMap i r hri h)).trans hri,
+      hom_ext_toLinearMap <| (congrArg₂ (· ∘ₗ ·) (Comodule.ofRetractι_toLinearMap i r hri h)
+        (Comodule.ofRetractProj_toLinearMap i r hri h)).trans hir⟩
 
 end TauCeti.FGComoduleCat

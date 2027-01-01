@@ -117,10 +117,10 @@ theorem exists_forall_tensorThickHull_le_inverseImage_invariants (U : FGComodule
         tensorThickHull ((FGComoduleCat.baseChange R C A).obj U) ≤
           (tensorThickHull ((FGComoduleCat.baseChange R B A).obj U')).inverseImage
             (h.baseChange A).invariants := by
-  obtain ⟨T, ⟨e⟩⟩ := exists_iso_biproduct_weightFunctor π.toCoalgHom h.map_comul U
+  obtain ⟨T, ⟨e⟩⟩ := exists_iso_biproduct_weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul U
   let x (k : T) : X := k
-  let Y (k : T) := (weightFunctor π.toCoalgHom h.map_comul (x k)).obj U
-  have hY (k) : weightSpace (Y k) π.toCoalgHom (x k) = ⊤ := weightSpace_weightFunctor_obj _
+  let Y (k : T) := (weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul (x k)).obj U
+  have hY (k) : weightSpace (Y k) π.toCoalgHom (x k) = ⊤ := weightSpace_weightFunctor_obj_eq_top _
   obtain ⟨S, hS, hS1, hSL⟩ := List.exists_finite_forall_perm_flatten_of_prod_map_eq_one x
   have := hS.to_subtype
   choose E eE using fun m : S ↦ h.exists_corestrict_iso (listTensor Y m)
@@ -134,6 +134,7 @@ theorem exists_forall_tensorThickHull_le_inverseImage_invariants (U : FGComodule
   let G := FGComoduleCat.baseChange R B A
   refine (h.baseChange A).tensorThickHull_le_inverseImage_invariants (Y := fun k ↦ F.obj (Y k))
     (f := x) (S := S) (fun k ↦ ?_) hSL (fun m hm ↦ ⟨G.obj (E ⟨m, hm⟩), ?_, ⟨?_⟩⟩) ?_
+  -- By definition, `F.obj (Y k)` is the comodule `A ⊗[R] Y k`.
   · exact (weightSpace_monoidAlgebraBaseChange (S := A) (Y k) π (x k)).trans
       (by rw [hY, Submodule.baseChange_top])
   · exact tensorThickHull_baseChange A ((tensorThickHull _).prop_of_retract

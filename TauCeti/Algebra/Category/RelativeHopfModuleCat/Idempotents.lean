@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
+import TauCeti.Algebra.Coalgebra.Comodule.OfRetract
 
 /-!
 # Idempotents split in relative Hopf modules
@@ -40,28 +40,30 @@ instance : IsIdempotentComplete (RelativeHopfModuleCat.{w} R H A) where
     let i := (LinearMap.range p.hom).subtype
     let r := p.hom.rangeRestrict
     have hir : i ∘ₗ r = p.hom := LinearMap.subtype_comp_rangeRestrict _
-    let δ := (r.restrictScalars R).rTensor H ∘ₗ coact (R := R) (C := H) (M := X) ∘ₗ
-      i.restrictScalars R
-    have hr : (r.restrictScalars R).rTensor H ∘ₗ coact = δ ∘ₗ r.restrictScalars R := by
-      refine LinearMap.ext fun x ↦ ?_
-      simp only [δ, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-      rw [← LinearMap.comp_apply i, hir]
-      have h : r.restrictScalars R ∘ₗ p.hom.restrictScalars R = r.restrictScalars R :=
-        LinearMap.ext fun x ↦ Subtype.ext (hpp x)
-      rw [p.map_coact, ← LinearMap.rTensor_comp_apply, h]
-    let := Comodule.ofSurjective (r.restrictScalars R) p.hom.surjective_rangeRestrict δ
-      (by rw [← LinearMap.rTensor_def]; exact hr)
-    have hrc (x : X) : coact (R := R) (C := H) (r x) = (r.restrictScalars R).rTensor H (coact x) :=
-      (LinearMap.congr_fun hr x).symm
+    have hri : r ∘ₗ i = .id := LinearMap.ext fun ⟨_, x, hx⟩ ↦ Subtype.ext <|
+      (congrArg p.hom hx.symm).trans ((hpp x).trans hx)
+    -- The same identities for the underlying `R`-linear maps.
+    have hir' : i.restrictScalars R ∘ₗ r.restrictScalars R = p.hom.restrictScalars R :=
+      LinearMap.ext fun x ↦ LinearMap.congr_fun hir x
+    have hri' : r.restrictScalars R ∘ₗ i.restrictScalars R = .id :=
+      LinearMap.ext fun x ↦ LinearMap.congr_fun hri x
+    have h : TensorProduct.map (i.restrictScalars R ∘ₗ r.restrictScalars R) .id ∘ₗ
+        coact (R := R) (C := H) = coact ∘ₗ i.restrictScalars R ∘ₗ r.restrictScalars R := by
+      rw [hir']
+      exact LinearMap.ext fun x ↦ (p.map_coact x).symm
+    let := Comodule.ofRetract _ _ hri' h
+    have hrc (x : X) :
+        coact (R := R) (C := H) (r x) = (r.restrictScalars R).rTensor H (coact x) := by
+      have hx := (Comodule.ofRetractProj _ _ hri' h).map_coact_apply x
+      rw [Comodule.ofRetractProj_toLinearMap, Comodule.ofRetractProj_apply] at hx
+      exact hx.symm
+    have hic (y : LinearMap.range p.hom) :
+        coact (R := R) (C := H) (i y) = (i.restrictScalars R).rTensor H (coact y) := by
+      have hy := (Comodule.ofRetractι _ _ hri' h).map_coact_apply y
+      rw [Comodule.ofRetractι_toLinearMap, Comodule.ofRetractι_apply] at hy
+      exact hy.symm
     have := IsRelativeHopfModule.of_surjective (R := R) (H := H) r p.hom.surjective_rangeRestrict
       hrc
-    refine ⟨of R H A (LinearMap.range p.hom), ofHom i fun y ↦ ?_, ofHom r hrc,
-      hom_ext (LinearMap.ext fun ⟨_, x, hx⟩ ↦ Subtype.ext ?_), hom_ext hir⟩
-    · obtain ⟨x, rfl⟩ := p.hom.surjective_rangeRestrict y
-      rw [hrc, ← LinearMap.rTensor_comp_apply]
-      rw [← LinearMap.restrictScalars_comp, hir]
-      exact p.map_coact x
-    · -- Both sides are elements of the range; compare their values in `X`.
-      exact (congrArg p.hom hx.symm).trans ((hpp x).trans hx)
+    exact ⟨of R H A (LinearMap.range p.hom), ofHom i hic, ofHom r hrc, hom_ext hri, hom_ext hir⟩
 
 end TauCeti.RelativeHopfModuleCat
