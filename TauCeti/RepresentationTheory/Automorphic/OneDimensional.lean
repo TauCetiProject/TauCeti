@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.RepresentationTheory.Automorphic.KFinite
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -49,6 +50,8 @@ and right translation by `D`. No growth condition is used.
   eigenfunction is a multiple of a smooth character.
 * `TauCeti.adelicSmoothFunctions.isGFinite_of_mem_leftInvariant`: for commutative groups, finiteness
   under the centre and left invariance under a large enough subgroup imply finiteness under `D`.
+* `TauCeti.adelicSmoothFunctions.isGFinite_rightTranslate_of_isCenterFinite`: for a single function
+  that is also finite under `K`, they imply finiteness under all of `G × D`.
 * `TauCeti.adelicSmoothFunctions.isIrreducibleAdmissibleSubquotientOf_ofCharacter`,
   `TauCeti.adelicSmoothFunctions.multiplicity_ofCharacter_eq_one`: a smooth character in a space of
   functions defines an irreducible admissible subquotient, of multiplicity one.
@@ -261,6 +264,31 @@ theorem pairCharacter_prod_finitePart_injective : Function.Injective
   exact Subtype.ext (MonoidHom.ext fun y ↦ Units.ext (by simpa [hc1] using (hv y).symm))
 
 end Connected
+
+/-- **Finiteness under all of `G × D` is automatic** for commutative `G` and `D`: let `K` meet every
+connected component of `G`, and let `Γ` be a subgroup of `G × D` whose projection to `D` has finite
+index modulo every open subgroup of `D`. Then a left `Γ`-invariant smooth function of finite level
+that is finite under `K` and under the centre of the enveloping algebra is finite under right
+translation by `G × D`. -/
+theorem isGFinite_rightTranslate_of_isCenterFinite [IsTopologicalGroup G] [FiniteDimensional ℝ E]
+    [IsMulCommutative G] [IsMulCommutative D]
+    (hj : Subgroup.connectedComponentOfOne G ⊔ j.range = ⊤) {Γ : Subgroup (G × D)}
+    (hΓ : ∀ J : OpenSubgroup D, (Γ.map (MonoidHom.snd G D) ⊔ J).FiniteIndex)
+    {f : adelicSmoothFunctions I G D}
+    (hK : Representation.IsGFinite ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp j)) f)
+    (hf : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f)
+    (hfΓ : f ∈ leftInvariant I Γ) : (rightTranslate I G D).IsGFinite f := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let r := (kFiniteFunctions I D j).incl
+  obtain ⟨S, _, hvS, h𝔤, hKS⟩ := (kFiniteModule I D j).exists_finiteDimensional_lie_mem_ρ_mem
+    (v := ⟨f, mem_kFiniteFunctions.2 hK⟩)
+    (UniversalEnvelopingAlgebra.IsCenterFinite.of_injective (f := r) hf Subtype.val_injective)
+  refine isGFinite_rightTranslate_of_mem_leftInvariant (S := S.map r.toLinearMap) hΓ
+    (rightTranslate_mem_of_derivedAction_mem hj ?_ ?_) ⟨_, hvS, rfl⟩ hfΓ
+  · rintro X _ ⟨w, hw, rfl⟩
+    exact ⟨_, h𝔤 (1 ⊗ₜ X) w hw, (r.map_lie _ w).trans (lie_eq_derivedAction _ _)⟩
+  · rintro a _ ⟨w, hw, rfl⟩
+    exact ⟨_, hKS a w hw, coe_kFiniteModule_ρ_apply a w⟩
 
 section Realization
 
