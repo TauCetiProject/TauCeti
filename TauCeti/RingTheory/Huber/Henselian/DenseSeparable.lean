@@ -9,9 +9,9 @@ public import Mathlib.FieldTheory.SeparableDegree
 public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.Topology.Algebra.Field
 public import TauCeti.RingTheory.Huber.Basic
+import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Huber.Henselian.Basic
 import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.Huber.Subring
@@ -84,12 +84,13 @@ private theorem PairOfDefinition.derivative_eval_add_ne_zero [IsHuberRing L]
     f.derivative.eval (y + h) ≠ 0 := by
   lift y to P.ringOfDefinition using hy
   lift h to P.ringOfDefinition using hh
-  obtain ⟨g, -, hg⟩ := exists_map_eq_and_eval_eq (f := P.ringOfDefinition.subtype)
-    fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
+  obtain ⟨g, rfl⟩ := (mem_lifts (f := P.ringOfDefinition.subtype) f).mp <|
+    (lifts_iff_coeff_lifts f).mpr fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
   obtain ⟨k, hk⟩ := sub_dvd_eval_sub (y + h) y g.derivative
   have hk' := congrArg P.ringOfDefinition.subtype hk
-  simp only [add_sub_cancel_left, map_sub, map_mul, ← (hg _).2, map_add,
-    Subring.subtype_apply] at hk'
+  simp only [add_sub_cancel_left, map_sub, map_mul, ← eval_map_apply, ← derivative_map,
+    map_add] at hk'
+  simp only [Subring.subtype_apply] at hk'
   rw [sub_eq_iff_eq_add.mp hk']
   convert mul_ne_zero hd (P.one_add_mul_ne_zero k.property hn) using 1
   field_simp
@@ -174,11 +175,15 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
   have hQ (x : M) : x ∈ Q.ringOfDefinition ↔ (x : L) ∈ P.ringOfDefinition := by
     rw [hQ', Subring.mem_comap]
     exact Iff.rfl
-  obtain ⟨g, rfl, hg⟩ := exists_map_eq_and_eval_eq (f := M.subtype) fun i ↦ ⟨⟨_, hfM i⟩, rfl⟩
-  simp only [Subfield.subtype_apply] at hg
+  obtain ⟨g, rfl⟩ := (mem_lifts (f := M.subtype) f).mp <|
+    (lifts_iff_coeff_lifts f).mpr fun i ↦ ⟨⟨_, hfM i⟩, rfl⟩
   lift y to M using hyM
-  rw [(hg y).1, (hg y).2] at hcn hcP h₂ h₃
-  rw [(hg y).2] at hdy
+  have hgy : (g.map M.subtype).eval (y : L) = g.eval y := eval_map_apply M.subtype y
+  have hgy' : (g.map M.subtype).derivative.eval (y : L) = g.derivative.eval y := by
+    rw [derivative_map]
+    exact eval_map_apply M.subtype y
+  rw [hgy, hgy'] at hcn hcP h₂ h₃
+  rw [hgy'] at hdy
   have hcn' : IsTopologicallyNilpotent (g.eval y / g.derivative.eval y ^ 2) := by
     rw [IsTopologicallyNilpotent, Topology.IsInducing.subtypeVal.tendsto_nhds_iff]
     simpa [IsTopologicallyNilpotent, Function.comp_def] using hcn
@@ -194,7 +199,7 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
   have : (z : L) = θ := by
     refine P.eq_of_isRoot_of_isTopologicallyNilpotent hf hθ hz' hfθ ?_
       (mem_nonZeroDivisors_of_ne_zero hd) ?_ (mul_div_cancel₀ _ hd).symm
-    · rw [IsRoot, (hg z).1, hroot.eq_zero, ZeroMemClass.coe_zero]
+    · exact hroot.map (f := M.subtype)
     · convert isTopologicallyNilpotent_add h₁ ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
         ((hQ _).mp hs)).isTopologicallyNilpotent_mul h₂) using 1
       rw [hz]

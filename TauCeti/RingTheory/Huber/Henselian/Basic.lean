@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.Henselian.IsHenselian
 public import TauCeti.RingTheory.Huber.RingOfDefinition
-import TauCeti.Algebra.Polynomial.Lifts
+import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.Newton
 import TauCeti.RingTheory.Huber.Henselian.Independence
@@ -75,21 +75,19 @@ theorem PairOfDefinition.exists_isRoot_add_mul_of_eval_eq_mul (P : PairOfDefinit
     ∃ s ∈ P.ringOfDefinition, f.IsRoot (y + f.derivative.eval y * c * s) := by
   lift y to P.ringOfDefinition using hy
   lift c to P.ringOfDefinition using hc
-  obtain ⟨g, -, hg⟩ := exists_map_eq_and_eval_eq (f := P.ringOfDefinition.subtype)
-    fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
-  simp only [Subring.subtype_apply] at hg
-  rw [(hg y).1, (hg y).2] at h
+  obtain ⟨g, rfl⟩ := (mem_lifts (f := P.ringOfDefinition.subtype) f).mp <|
+    (lifts_iff_coeff_lifts f).mpr fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
+  simp only [← Subring.subtype_apply, derivative_map, eval_map_apply] at h ⊢
   have : HenselianRing P.ringOfDefinition (Ideal.span {c}) := P.henselianRing fun x hx ↦ by
     obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
     exact (P.isBounded_ringOfDefinition.isPowerBounded_of_mem
       a.property).isTopologicallyNilpotent_mul hcn
   obtain ⟨s, -, hs⟩ := HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul (f := g)
-    (Ideal.mem_span_singleton_self c) (Subtype.ext (by exact_mod_cast h))
-  refine ⟨s, s.property, ?_⟩
-  rw [(hg y).2, IsRoot]
-  have := (hg (y + g.derivative.eval y * c * s)).1
-  rw [hs.eq_zero] at this
-  exact_mod_cast this
+    (Ideal.mem_span_singleton_self c)
+    (P.ringOfDefinition.subtype_injective (by rw [h, map_mul, map_pow]))
+  exact ⟨s, s.property, by
+    simpa only [map_add, map_mul, Subring.subtype_apply] using
+      hs.map (f := P.ringOfDefinition.subtype)⟩
 
 /-- **Local uniqueness of simple roots.** Let `f` be a polynomial over a Hausdorff topological ring
 with coefficients in a ring of definition `A₀`, and let `y, z ∈ A₀` be roots of `f`, where `f'(y)`
@@ -102,12 +100,13 @@ theorem PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent {A : Type*} [C
     (hzy : z - y = f.derivative.eval y * c) : z = y := by
   lift y to P.ringOfDefinition using hy
   lift z to P.ringOfDefinition using hz
-  obtain ⟨g, -, hg⟩ := exists_map_eq_and_eval_eq (f := P.ringOfDefinition.subtype)
-    fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
+  obtain ⟨g, rfl⟩ := (mem_lifts (f := P.ringOfDefinition.subtype) f).mp <|
+    (lifts_iff_coeff_lifts f).mpr fun i ↦ ⟨⟨_, hf i⟩, rfl⟩
   obtain ⟨k, hk⟩ := g.binom_expansion y (z - y)
   have hk' := congrArg P.ringOfDefinition.subtype hk
-  simp only [add_sub_cancel, map_add, map_sub, map_mul, map_pow, ← (hg _).1, ← (hg _).2,
-    Subring.subtype_apply, hfy.eq_zero, hfz.eq_zero, zero_add, hzy] at hk'
+  simp only [add_sub_cancel, map_add, map_sub, map_mul, map_pow, ← eval_map_apply,
+    ← derivative_map] at hk'
+  simp only [Subring.subtype_apply, hfy.eq_zero, hfz.eq_zero, zero_add, hzy] at hk'
   -- Cancelling `f'(y) ^ 2` in the Taylor expansion gives `c = -(k * c) * c`.
   have hkc : -(k * c) * c = c := by
     refine (mul_cancel_left_mem_nonZeroDivisors (pow_mem hd 2)).mp ?_
