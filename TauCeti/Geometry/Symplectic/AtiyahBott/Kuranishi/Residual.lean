@@ -93,34 +93,15 @@ variable {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG
 
 namespace KuranishiSymplecticChart
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- The gauge action of the stabilizer of `Θ` preserves the Atiyah–Bott form on `H^s`. -/
-private theorem sobolevAtiyahBottForm_sobolevGaugeTransform_eq {u : gaugeGroup G P I₀ IG}
-    (hu : u ∈ gaugeStabilizer Θ) (a b : B.sobolevSpace s) :
-    sobolevAtiyahBottForm hκ o B hs (sobolevGaugeTransform hΘ B s u a)
-      (sobolevGaugeTransform hΘ B s u b) = sobolevAtiyahBottForm hκ o B hs a b := by
-  -- The form is gauge invariant on smooth one-forms, which are dense.
-  have hc := continuous_sobolevGaugeTransform hΘ B s u
-  refine B.eq_of_forall_ofContMDiffSection B
-    (f := fun a b ↦ sobolevAtiyahBottForm hκ o B hs (sobolevGaugeTransform hΘ B s u a)
-      (sobolevGaugeTransform hΘ B s u b))
-    (f' := fun a b ↦ sobolevAtiyahBottForm hκ o B hs a b)
-    (by fun_prop) (by fun_prop) (fun σ τ ↦ ?_) a b
-  obtain ⟨η, rfl⟩ := adTensorialOneFormsEquivSection.surjective σ
-  obtain ⟨η', rfl⟩ := adTensorialOneFormsEquivSection.surjective τ
-  simp only [sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer hΘ B s hu,
-    sobolevAtiyahBottForm_ofContMDiffSection, atiyahBottForm_gaugePullback]
-
 /-- A symplectic chart of Kuranishi's thickening is **equivariant for the residual group** if its
 domain is invariant under the linear action of `Z_Θ / I_P` on harmonic one-forms
 (`TauCeti.AssociatedBundle.residualHarmonicRepresentation`), in which the class of `u ∈ Z_Θ` acts by
-`TauCeti.AssociatedBundle.harmonicOperator`, and the chart carries this action to the gauge action
-of `Z_Θ` on the thickening. -/
+`TauCeti.AssociatedBundle.stabilizerHarmonicOperator`, and the chart carries this action to the
+gauge action of `Z_Θ` on the thickening. -/
 abbrev IsResidualEquivariant (D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs) : Prop :=
   SymplecticSubspaceChart.IsEquivariant (X := B.sobolevSpace s)
-    (ℋ := sobolevHarmonicOneForms hΘ B s) (K := gaugeStabilizer Θ) D (harmonicOperator hΘ B s)
+    (ℋ := sobolevHarmonicOneForms hΘ B s) (K := gaugeStabilizer Θ) D
+    (stabilizerHarmonicOperator hΘ B s)
     fun u ↦ sobolevGaugeTransform hΘ B s u
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -167,7 +148,7 @@ theorem exists_isResidualEquivariant [PreconnectedSpace M] [IsIsometricSMul G (A
   exact SymplecticSubspaceChart.exists_isEquivariant_of_isEquivariantStraightening
     (sobolevAtiyahBottForm_self hκ o B hs hκs)
     (eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ')
-    (coe_harmonicOperator_apply hΘ B s) hφ (fun _ ↦ exists_isOpen_invariant_subset) hN
+    (coe_stabilizerHarmonicOperator_apply hΘ B s) hφ (fun _ ↦ exists_isOpen_invariant_subset) hN
 
 /-- On an equivariant chart an element `u` of the stabilizer of `Θ` carries the connection
 `Θ + η(y)` to `Θ + η(y')` if and only if its linear action on harmonic one-forms carries `y` to
@@ -176,7 +157,7 @@ theorem IsResidualEquivariant.smul_add_oneForm_eq_iff
     {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs} (hD : IsResidualEquivariant D)
     (u : gaugeStabilizer Θ) (y y' : D.source) :
     (u : gaugeGroup G P I₀ IG) • (Θ + (D.oneForm y).val) = Θ + (D.oneForm y').val ↔
-      harmonicOperator hΘ B s u y = y' := by
+      stabilizerHarmonicOperator hΘ B s u y = y' := by
   rw [← hD.map_eq_iff u y y', ← ofContMDiffSection_oneForm,
     sobolevGaugeTransform_ofContMDiffSection, eq_comm (b := D y'), ← oneForm_eq_iff,
     ← add_coe_gaugeTransform hΘ, add_right_inj, Subtype.coe_inj, eq_comm]
@@ -185,11 +166,11 @@ theorem IsResidualEquivariant.smul_add_oneForm_eq_iff
 theorem IsResidualEquivariant.preservesForm
     {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs} (hD : IsResidualEquivariant D)
     (u : gaugeStabilizer Θ) :
-    SymplecticSubspaceChart.PreservesForm D (harmonicOperator hΘ B s u) :=
+    SymplecticSubspaceChart.PreservesForm D (stabilizerHarmonicOperator hΘ B s u) :=
   SymplecticSubspaceChart.IsEquivariant.preservesForm hD u
     ⟨_, fun a ↦ (sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s
       u.property a).symm⟩
-    (sobolevAtiyahBottForm_sobolevGaugeTransform_eq u.property)
+    (sobolevAtiyahBottForm_sobolevGaugeTransform hκ o B hs hΘ u.property)
 
 end KuranishiSymplecticChart
 

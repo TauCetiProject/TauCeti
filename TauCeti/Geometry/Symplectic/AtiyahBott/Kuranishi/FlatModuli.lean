@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.SurfaceGroup.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient
 import TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel
 import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
+import TauCeti.Topology.Maps.IsEmbedding
 
 /-!
 # Symplectic orbifold charts of the moduli space of flat connections
@@ -73,27 +74,9 @@ open PrincipalBundle SmoothBundleForm
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-- An embedding `f` in `X` with image in a subset `Z`, open in a set `T ⊇ Z`, followed by a
-continuous open map from `Z`, is a continuous open map. -/
-private theorem continuous_and_isOpenMap_of_range_eq {X Y W : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [TopologicalSpace W] {Z T : Set X} {ψ : Z → Y} (hψ : Continuous ψ)
-    (hψo : IsOpenMap ψ) {f : W → X} (hf : IsEmbedding f) (hfZ : ∀ w, f w ∈ Z) (hZT : Z ⊆ T)
-    (hfT : ∃ O, IsOpen O ∧ range f = O ∩ T) {g : W → Y} (hg : ∀ w, g w = ψ ⟨f w, hfZ w⟩) :
-    Continuous g ∧ IsOpenMap g := by
-  obtain ⟨O, hO, hfO⟩ := hfT
-  let j : W → Z := fun w ↦ ⟨f w, hfZ w⟩
-  have hr : range j = Subtype.val ⁻¹' O := by
-    ext ⟨z, hz⟩
-    refine ⟨fun ⟨w, hw⟩ ↦ (hfO.le ⟨w, congrArg Subtype.val hw⟩).1, fun h ↦ ?_⟩
-    obtain ⟨w, hw⟩ := hfO.ge ⟨h, hZT hz⟩
-    exact ⟨w, Subtype.ext hw⟩
-  have hj : IsOpenEmbedding j :=
-    ⟨hf.codRestrict _ hfZ, hr ▸ hO.preimage continuous_subtypeVal⟩
-  rw [show g = ψ ∘ j from funext hg]
-  exact ⟨hψ.comp hj.continuous, hψo.comp hj.isOpenMap⟩
-
 /-- An open embedding of an orbit space, as a map on the space itself, is continuous and open. The
-action is an implicit argument, since instance search is slow for actions on Sobolev spaces. -/
+action is an implicit argument, not an instance argument, since instance search times out for the
+action of a stabilizer on a subset of a Sobolev space. -/
 private theorem continuous_and_isOpenMap_comp_mk {H X Y : Type*} [Group H] [TopologicalSpace X]
     [TopologicalSpace Y] {_ : MulAction H X} (ha : ∀ g : H, Continuous fun x : X ↦ g • x)
     {φ : MulAction.orbitRel.Quotient H X → Y} (hφ : IsOpenEmbedding φ) :
@@ -152,6 +135,10 @@ private theorem exists_isOpenMap_flatModuli [PathConnectedSpace M]
     (V := fun x : M ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle I₀ M x)
   obtain ⟨U, hU, h0U, Z, hZ, -, φ, hφ, hφZ⟩ :=
     exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero hβ hΘ A B hs hF
+  -- An element `g` of the stabilizer acts on `Z` by the restriction of the homeomorphism
+  -- `g.val.val` of `H^s`: `SubMulAction.val_smul`, `Subgroup.smul_def` and
+  -- `sobolevGaugeTransformationGroup_smul_def` hold by `rfl`. Rewriting with them instead would
+  -- need instance search for this action, which times out.
   obtain ⟨hc, ho⟩ := continuous_and_isOpenMap_comp_mk
     (fun g ↦ (g.val.val.continuous.comp continuous_subtypeVal).subtype_mk _) hφ
   exact ⟨U, hU.mem_nhds h0U, Z, hZ, _, hc, ho, hφZ⟩
@@ -218,7 +205,7 @@ theorem toFlatModuli_eq_iff (y y' : D.source) :
       ∃ u : gaugeGroup G P I₀ IG, u • (Θ + (D.oneForm y).val) = Θ + (D.oneForm y').val := by
   rw [eq_comm, toFlatModuli, toFlatModuli, Quotient.eq'', MulAction.orbitRel_apply,
     MulAction.mem_orbit_iff]
-  exact exists_congr fun u ↦ Subtype.ext_iff
+  exact exists_congr fun u ↦ by rw [Subtype.ext_iff, SubMulAction.val_smul]
 
 /-- **The chart is open and continuous.** Near `Θ` the map from a small symplectic chart to the
 moduli space factors through the local model of the moduli space by the Coulomb slice. -/
@@ -238,8 +225,12 @@ private theorem continuous_and_isOpenMap_toFlatModuli [PathConnectedSpace M] :
     intro z hz
     obtain ⟨-, η, hη, rfl⟩ := hZ.le hz
     exact (hT η).2 hη
-  exact continuous_and_isOpenMap_of_range_eq hψ hψo D.isEmbedding_toFun hDZ hZT hDO fun y ↦
+  obtain ⟨O, hO, hDO⟩ := hDO
+  have hj := D.isEmbedding_toFun.isOpenEmbedding_codRestrict_of_range_eq_inter hDZ hO hZT hDO
+  have hψD : D.toFlatModuli hβ hF hss = ψ ∘ Z.codRestrict D hDZ := funext fun y ↦
     (hψZ ⟨D y, hDZ y⟩ _ (D.oneForm y) rfl (D.ofContMDiffSection_oneForm y)).symm
+  rw [hψD]
+  exact ⟨hψ.comp hj.continuous, hψo.comp hj.isOpenMap⟩
 
 /-- Gauge transformations between the connections of a small chart fix `Θ`, since the thickening
 lies in the Coulomb slice. -/
@@ -267,7 +258,7 @@ theorem exists_mem_nhds_forall_smul_add_oneForm_eq_iff :
     ∃ N ∈ 𝓝 (0 : B.sobolevSpace s), ∀ D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs,
       IsResidualEquivariant D → range D ⊆ N → ∀ (u : gaugeGroup G P I₀ IG) (y y' : D.source),
         u • (Θ + (D.oneForm y).val) = Θ + (D.oneForm y').val ↔
-          ∃ v : gaugeStabilizer Θ, v = u ∧ harmonicOperator hΘ B s v y = y' := by
+          ∃ v : gaugeStabilizer Θ, v = u ∧ stabilizerHarmonicOperator hΘ B s v y = y' := by
   obtain ⟨N, hN, h⟩ := exists_mem_nhds_forall_mem_gaugeStabilizer
     (hΘ := hΘ) (B := B) (hκ := hκ) (o := o) (hs := hs)
   refine ⟨N, hN, fun D hD hDN u y y' ↦ ⟨fun hu ↦ ?_, ?_⟩⟩
@@ -281,7 +272,7 @@ theorem exists_mem_nhds_forall_smul_add_oneForm_eq_iff :
 orbit of the residual group. -/
 private theorem toFlatModuli_eq_iff_exists_residual (y y' : D.source)
     (h : ∀ u : gaugeGroup G P I₀ IG, u • (Θ + (D.oneForm y).val) = Θ + (D.oneForm y').val ↔
-      ∃ v : gaugeStabilizer Θ, v = u ∧ harmonicOperator hΘ B s v y = y') :
+      ∃ v : gaugeStabilizer Θ, v = u ∧ stabilizerHarmonicOperator hΘ B s v y = y') :
     D.toFlatModuli hβ hF hss y = D.toFlatModuli hβ hF hss y' ↔
       ∃ q, residualHarmonicRepresentation hΘ B s q y = y' :=
   (D.toFlatModuli_eq_iff hβ hF hss y y').trans <| (exists_congr h).trans <| exists_comm.trans <|
@@ -298,7 +289,7 @@ theorem exists_mem_nhds_forall_isOpenMap_toFlatModuli [PathConnectedSpace M] :
       (∃ O, IsOpen O ∧ range D = O ∩ sobolevKuranishiThickening hΘ B s) →
       (∀ (u : gaugeGroup G P I₀ IG) (y y' : D.source),
         u • (Θ + (D.oneForm y).val) = Θ + (D.oneForm y').val ↔
-          ∃ v : gaugeStabilizer Θ, v = u ∧ harmonicOperator hΘ B s v y = y') ∧
+          ∃ v : gaugeStabilizer Θ, v = u ∧ stabilizerHarmonicOperator hΘ B s v y = y') ∧
       Continuous (D.toFlatModuli hβ hF hss) ∧ IsOpenMap (D.toFlatModuli hβ hF hss) ∧
       ∀ y y', D.toFlatModuli hβ hF hss y = D.toFlatModuli hβ hF hss y' ↔
         ∃ q, residualHarmonicRepresentation hΘ B s q y = y' := by
@@ -349,7 +340,7 @@ theorem exists_symplecticOrbifoldChart_flatModuli (hκs : ∀ u v, κ u v = κ v
       KuranishiSymplecticChart.IsResidualEquivariant D ∧
       (∀ (u : gaugeGroup G P I₀ IG) (y y' : D.source),
         u • (Θ + (D.oneForm y).val) = Θ + (D.oneForm y').val ↔
-          ∃ v : gaugeStabilizer Θ, v = u ∧ harmonicOperator hΘ B s v y = y') ∧
+          ∃ v : gaugeStabilizer Θ, v = u ∧ stabilizerHarmonicOperator hΘ B s v y = y') ∧
       Continuous (D.toFlatModuli hβ hF hss) ∧ IsOpenMap (D.toFlatModuli hβ hF hss) ∧
       ∀ y y', D.toFlatModuli hβ hF hss y = D.toFlatModuli hβ hF hss y' ↔
         ∃ q, residualHarmonicRepresentation hΘ B s q y = y' := by

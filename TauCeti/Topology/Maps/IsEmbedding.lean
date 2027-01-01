@@ -47,6 +47,17 @@ theorem isOpenEmbedding_codRestrict_of_range_eq_sdiff (hg : IsEmbedding g) (hS :
   rw [range_codRestrict, h, sdiff_eq, preimage_inter, Subtype.coe_preimage_self, univ_inter]
   exact hC.isOpen_compl.preimage continuous_subtypeVal
 
+/-- **An embedding with range open in a larger set is an open embedding.** If `g` is an embedding
+with values in `S` and its range is `O ∩ T` for an open set `O` and a set `T` containing `S`, then
+`g`, read as a map into `S`, is an open embedding. -/
+theorem isOpenEmbedding_codRestrict_of_range_eq_inter (hg : IsEmbedding g) (hS : ∀ a, g a ∈ S)
+    {O T : Set B} (hO : IsOpen O) (hST : S ⊆ T) (h : range g = O ∩ T) :
+    IsOpenEmbedding (S.codRestrict g hS) := by
+  refine ⟨hg.codRestrict S hS, ?_⟩
+  have hT : (Subtype.val ⁻¹' T : Set S) = univ := eq_univ_of_forall fun x ↦ hST x.property
+  rw [range_codRestrict, h, preimage_inter, hT, inter_univ]
+  exact hO.preimage continuous_subtypeVal
+
 /-- **An embedding is open onto its range, inside a subset.** If `g` is an embedding with values in
 `S`, a subset `T` of `S` whose image in `B` contains the values of `g` on a neighbourhood of `a` is
 a neighbourhood of `g a` within the points of `S` in the range of `g`. -/
