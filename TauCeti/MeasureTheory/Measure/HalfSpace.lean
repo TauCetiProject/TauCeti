@@ -125,7 +125,7 @@ theorem measure_setOf_lt_inner_eq_of_pointReflection
 
 /-- Let `μ` be a finite measure invariant under the point reflection in a point `c` of its
 support. The two open sides of `{x | ⟪a, x⟫ = b}` have equal measure exactly when this set contains
-`c`. For `a ≠ 0` it is a hyperplane; for `a = 0` the two sides are the empty set and the whole
+`c`. For `‖a‖ ≠ 0` it is a hyperplane; for `‖a‖ = 0` the two sides are the empty set and the whole
 space when `b ≠ 0`, and both empty when `b = 0`. -/
 theorem measure_setOf_inner_lt_eq_iff_of_pointReflection [OpensMeasurableSpace E]
     [IsFiniteMeasure μ] (hμ : MeasurePreserving (Equiv.pointReflection c) μ μ)
