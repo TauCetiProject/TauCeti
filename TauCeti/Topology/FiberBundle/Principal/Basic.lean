@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.Algebra.Group.Action.Opposite
 public import TauCeti.Algebra.Group.Action.TotalSpace
 public import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Trivialization
@@ -30,7 +31,7 @@ class `TauCeti.PrincipalBundle` asks for it on every trivialization of the atlas
 preferred trivialization at each point. No second topology is put on the total space.
 
 From equivariance alone each fibre is a `G`-torsor: the action is free
-(`TauCeti.PrincipalBundle.smul_eq_smul_iff`) and transitive
+(`TauCeti.op_smul_eq_op_smul_iff`, `TauCeti.PrincipalBundle.isCancelSMul`) and transitive
 (`TauCeti.PrincipalBundle.isPretransitive`). The *division map*
 `TauCeti.PrincipalBundle.division G p q` is the unique `g` with `p • g = q`; in any equivariant
 trivialization whose base set contains the base point it reads `(e p).2⁻¹ * (e q).2`. Coordinate
@@ -61,6 +62,8 @@ the fibre `G` of the trivial bundle cannot also be a torsor for the right action
 * `TauCeti.PrincipalBundle`: every trivialization of the atlas is equivariant.
 * `TauCeti.PrincipalBundle.division`: the division map of a principal bundle, with
   `TauCeti.PrincipalBundle.smul_division` and `TauCeti.PrincipalBundle.division_eq_iff`.
+* `TauCeti.PrincipalBundle.map_division`: a map between fibres of principal bundles, equivariant
+  along a map of the structure groups, carries the division map to the division map.
 * `Bundle.Trivialization.coordChange_eq_mul`: transition maps are left multiplications.
 * `Bundle.Trivialization.coordChange_one_mul_coordChange_one`: the transition functions form a
   cocycle, and `Bundle.Trivialization.coordChange_one_inv`: they invert each other.
@@ -217,18 +220,15 @@ variable {G P} [PrincipalBundle G P] {b : B}
 
 /-! ### The fibres are torsors -/
 
-/-- **The action on a fibre is free.** -/
-@[simp]
-theorem smul_eq_smul_iff {p : P b} {g h : G} : op g • p = op h • p ↔ g = h := by
-  refine ⟨fun hgh ↦ ?_, fun hgh ↦ hgh ▸ rfl⟩
-  have hb := mem_baseSet_trivializationAt G P b
-  have := congrArg (fun y : P b ↦ (trivializationAt G P b ⟨b, y⟩).2) hgh
-  simpa only [(trivializationAt G P b).snd_apply_smul hb, mul_right_inj] using this
-
-/-- An element of `G` fixes a point of a fibre only if it is `1`. -/
-@[simp]
-theorem smul_eq_self_iff {p : P b} {g : G} : op g • p = p ↔ g = 1 := by
-  simpa using smul_eq_smul_iff (G := G) (p := p) (g := g) (h := 1)
+/-- The right action on each principal fibre is free. -/
+instance isCancelSMul (b : B) : IsCancelSMul Gᵐᵒᵖ (P b) where
+  right_cancel' g h p hgh := by
+    apply unop_injective
+    have hb := mem_baseSet_trivializationAt G P b
+    have he := congrArg (fun y : P b ↦ (trivializationAt G P b ⟨b, y⟩).2) hgh
+    rw [← op_unop g, ← op_unop h, (trivializationAt G P b).snd_apply_smul hb,
+      (trivializationAt G P b).snd_apply_smul hb, mul_right_inj] at he
+    exact he
 
 variable (G) in
 /-- The division map of a principal bundle: for points `p` and `q` of the fibre over `b`, the unique
@@ -256,7 +256,7 @@ theorem smul_division_mk (p q : P b) :
 
 /-- The division map of `p` and `q` is the unique `g` with `p • g = q`. -/
 theorem division_eq_iff {p q : P b} {g : G} : division G p q = g ↔ op g • p = q := by
-  rw [← smul_eq_smul_iff (p := p), smul_division]
+  rw [← op_smul_eq_op_smul_iff (x := p), smul_division]
   exact eq_comm
 
 /-- **The action on a fibre is transitive.** -/
@@ -292,6 +292,17 @@ omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 @[simp]
 theorem inv_division (p q : P b) : (division G p q)⁻¹ = division G q p := by
   rw [inv_eq_iff_mul_eq_one, division_mul_division, division_self]
+
+/-- **Equivariant maps preserve division.** If a map `φ` from a fibre of a principal `H`-bundle to a
+fibre of a principal `G`-bundle is equivariant along `ψ : H → G`, then `ψ` sends the element of `H`
+carrying `p` to `q` to the element of `G` carrying `φ p` to `φ q`. -/
+theorem map_division {B' H : Type*} [TopologicalSpace B'] [Group H] [TopologicalSpace H]
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
+    {b' : B'} {φ : Q b' → P b} {ψ : H → G}
+    (hφ : ∀ (q : Q b') (h : H), φ (op h • q) = op (ψ h) • φ q) (p q : Q b') :
+    ψ (division H p q) = division G (φ p) (φ q) :=
+  (division_eq_iff.2 <| (hφ _ _).symm.trans <| congrArg φ (smul_division p q)).symm
 
 end PrincipalBundle
 

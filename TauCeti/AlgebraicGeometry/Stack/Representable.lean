@@ -110,9 +110,7 @@ lemma isRepresentableBySpace_iff_exists_ofPresheaf (P : SchPseudofunctor.{u}) :
 lemma isRepresentableBySpace_ofSheaf (F : Sheaf Scheme.fppfTopology.{u} (Type u))
     (hF : Spaces.IsAlgebraicSpace F.obj) :
     IsRepresentableBySpace (StackInGroupoids.ofSheaf F).toSchPseudofunctor :=
-  ⟨F, 𝟙 _, hF, fun _ ↦ by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance⟩
+  ⟨F, 𝟙 _, hF, fun _ ↦ inferInstance⟩
 
 /-- The discrete pseudofunctor of a presheaf on schemes is representable by an algebraic space
 exactly when the presheaf is an algebraic space: a strong transformation between discrete
@@ -202,9 +200,6 @@ lemma of_isEquivalence {X Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
 
 /-- The identity of a pseudofunctor on schemes is representable by algebraic spaces. -/
 lemma id (X : SchPseudofunctor.{u}) : IsRepresentableBySpaces (𝟙 X) :=
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((𝟙 X : X ⟶ X).app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance
   of_isEquivalence _
 
 /-- Representability by algebraic spaces is stable under base change: if `f : X ⟶ Y` is
@@ -239,9 +234,8 @@ theorem IsRepresentableBySpace.twoFiberProduct_ofSheafMap {P : SchPseudofunctor.
   obtain ⟨f, hf⟩ := exists_ofSheafMap_eq (φ ≫ j)
   have hfg : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} (ofSheafMap f) (ofSheafMap g)) := by
     have hsq := IsPullback.of_hasPullback f g
-    have hlift := (isPullback_iff_isEquivalence_lift_ofSheafMap_app
-      (ofSheafMapCompIsoOfEq hsq.w)).1 hsq
-    exact @IsRepresentableBySpace.of_isEquivalence _ _ _ (fun S ↦ hlift S.as.unop)
+    obtain ⟨ψ, _, -⟩ := exists_isEquivalence_twoFiberProduct_ofSheafMap hsq
+    exact .of_isEquivalence ψ
       (isRepresentableBySpace_ofSheaf _
         ((Spaces.isAlgebraicSpace_pullback hF hG hH.isSheaf hH.representableDiagonal f.hom
           g.hom).of_iso (hsq.map (sheafToPresheaf _ _)).isoPullback.symm))

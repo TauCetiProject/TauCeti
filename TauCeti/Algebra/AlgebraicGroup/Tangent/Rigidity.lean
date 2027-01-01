@@ -29,7 +29,8 @@ algebras (`TauCeti.CommHopfAlgCat.existsUnique_hom_of_surjective_of_derivationCo
 morphism from a geometrically connected finite-type affine group `Spec K` into `Spec A` factors
 uniquely through a closed subgroup `Spec B ↪ Spec A` (represented contravariantly by a surjective
 Hopf-algebra map `q : A →ₐc[k] B`) whenever its differential factors through the differential of
-`q`.
+`q`. For the closed subgroup of a Hopf ideal, this means that the differential takes values in its
+Lie algebra (`TauCeti.HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le`).
 
 The statements are expressed contravariantly on coordinate Hopf algebras: `f : H ⟶ K`
 represents a morphism from `Spec K` to `Spec H`. Triviality is the counit followed by the
@@ -112,11 +113,9 @@ theorem existsUnique_hom_of_surjective_of_derivationCompLieHom_eq
     apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero hK
     rw [eq_top_iff]; rintro d -
     rw [HopfIdeal.lieSubalgebra_map, LieSubalgebra.mem_comap, ← hdiff, LieHom.comp_apply,
-      derivationCompLieHom_apply, HopfIdeal.mem_lieSubalgebra_iff]
-    intro x hx; apply (Bialgebra.CounitAlgebra.algEquivSelf k A k).injective
-    rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
-      (HopfIdeal.mem_kerOfSurjective q hq).mp (HopfIdeal.mem_toIdeal.mp hx), map_zero, map_zero,
-      map_zero]
+      derivationCompLieHom_apply]
+    exact HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero
+      (fun _ ↦ (HopfIdeal.mem_kerOfSurjective q hq).mp) _
   have hker : I.toIdeal ≤ RingHom.ker ρ.toAlgHom.toRingHom := fun x hx ↦
     RingHom.mem_ker.mpr ((HopfIdeal.map_eq_bot_iff I ρ).mp hImap hx)
   let φ₀ : B →ₐc[k] K := (Bialgebra.Quotient.liftBialgHom I.toIdeal ρ hker).comp
@@ -146,3 +145,34 @@ theorem eq_unit_comp_counit_of_isKilling
       (derivedSeries_one_eq_top_of_isKilling k _))
 
 end TauCeti.CommHopfAlgCat
+
+namespace TauCeti.HopfIdeal
+
+universe u v
+
+/-- **Lie criterion for factoring through a closed subgroup.** In characteristic zero, a
+homomorphism from a geometrically connected group of finite type factors through a closed subgroup
+exactly when its differential takes values in the Lie algebra of the subgroup. -/
+theorem exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
+    {k : Type u} [Field k] [CharZero k] {H K : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k K]
+    (hK : geometricallyConnectedCommHopfAlgProperty k K) (I : HopfIdeal k H) (f : H ⟶ K) :
+    (∃ g : CommHopfAlgCat.quotient H I ⟶ K, CommHopfAlgCat.mkQuotient H I ≫ g = f) ↔
+      (derivationCompLieHom (B := k) f.hom).range ≤ I.lieSubalgebra (B := k) := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨g, rfl⟩ x hx
+    obtain ⟨d, rfl⟩ := (LieHom.mem_range _ _).mp hx
+    rw [derivationCompLieHom_apply]
+    refine derivationComp_mem_lieSubalgebra_of_forall_eq_zero (fun y hy ↦ ?_) d
+    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+      (CommHopfAlgCat.mkQuotient_eq_zero_iff H I y).mpr hy, map_zero]
+  · obtain ⟨g, ⟨hg, _⟩, _⟩ :=
+      CommHopfAlgCat.existsUnique_hom_of_surjective_of_derivationCompLieHom_eq hK
+        (CommHopfAlgCat.mkQuotient H I).hom (CommHopfAlgCat.mkQuotient_surjective H I) f.hom
+        ((quotientLieEquiv (B := k) I).symm.toLieHom.comp
+          ((LieSubalgebra.inclusion h).comp (derivationCompLieHom (B := k) f.hom).rangeRestrict))
+        (LieHom.ext fun d ↦ by
+          rw [LieHom.comp_apply, derivationCompLieHom_mkQuotient]
+          exact quotientLieHom_quotientLieEquiv_symm I _)
+    exact ⟨g, _root_.CommHopfAlgCat.hom_ext hg⟩
+
+end TauCeti.HopfIdeal

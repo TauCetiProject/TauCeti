@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LevyProcesses.Generator
-public import TauCeti.Probability.Process.MartingaleApproximation
+public import TauCeti.Probability.Process.SkorokhodSpace.MartingaleApproximation
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
@@ -15,7 +15,6 @@ import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.Dynkin
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.SkorokhodSpace.MartingaleApproximation
 
 /-!
 # Examples for Dynkin's martingales of a Lévy process
@@ -198,14 +197,14 @@ example (hX : ∀ n, IsLevyProcessInLaw (X n) (μ n))
     (hF n).stronglyMeasurable_uncurry.measurable hf hM n S
 
 /-- Let the walks `X_n` be progressively measurable for filtrations of whose past their increments
-are independent. Then the processes `f (X_n)` are martingale approximable for every continuous
-function `f` vanishing at infinity. -/
+are independent. Then the processes `f (X_n)` are martingale approximable, uniformly in `n`, for
+every continuous function `f` vanishing at infinity. -/
 theorem isMartingaleApproximable_walk (hX : ∀ n, IsLevyProcessInLaw (X n) (μ n))
     (hT : ∀ n, HasLevyTriplet ((μ n).map (X n 1)) (walkTriplet n))
     (hF : ∀ n, IsStronglyProgressive (F n) (X n))
     (hindep : ∀ n, ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
       Indep (.comap (X n t - X n s) inferInstance) (F n s) (μ n)) (f : C₀(ℝ, ℝ)) :
-    IsMartingaleApproximable F μ fun n t ω ↦ f (X n t ω) := by
+    IsMartingaleApproximable F μ (fun n t ω ↦ f (X n t ω)) ⊤ := by
   -- `f` is a uniform limit of Schwartz functions `g`, for which the drifts `A_n g (X_n)` are
   -- bounded by `sup |g''| / 2`.
   have hμ (n : ℕ) := (hX n).isProbabilityMeasure
@@ -214,14 +213,28 @@ theorem isMartingaleApproximable_walk (hX : ∀ n, IsLevyProcessInLaw (X n) (μ 
   have hgM (x : ℝ) : ‖iteratedDeriv 2 g x‖ ≤ SchwartzMap.seminorm ℝ 0 2 g := by
     simpa using g.le_seminorm' ℝ 0 2 x
   refine ⟨fun n t ω ↦ SchwartzMap.toZeroAtInftyCLM ℝ ℝ ℝ g (X n t ω),
-    .of_hasMartingaleDrift (fun n ↦ hasMartingaleDrift_walk (hX n) (hT n) (hF n) (hindep n) _)
+    .of_hasMartingaleDrift
+      (.of_forall fun n ↦ hasMartingaleDrift_walk (hX n) (hT n) (hF n) (hindep n) _)
       fun S ↦ ⟨∞, ENNReal.ofReal (SchwartzMap.seminorm ℝ 0 2 g / 2), ENNReal.one_lt_top,
-        ENNReal.ofReal_ne_top, fun n ↦ ?_⟩, fun n t ω ↦
+        ENNReal.ofReal_ne_top, .of_forall fun n ↦ ?_⟩, .of_forall fun n t ω ↦
         (BoundedContinuousFunction.dist_coe_le_dist (f := f.toBCF) (X n t ω)).trans hg.le⟩
   have hg0 : ⇑(SchwartzMap.toZeroAtInftyCLM ℝ ℝ ℝ g) = g := by ext; simp
   rw [hg0]
   exact lintegral_eLpNorm_levyGenerator_walkTriplet_le
     (hF n).stronglyMeasurable_uncurry.measurable (g.smooth 2) hgM n S
+
+/-- Let `X_n` be random elements of `D([0, ∞); ℝ)` which are the walks above. Then the processes
+`f (X_n)` are martingale approximable for the natural filtrations, uniformly in `n`, for every
+continuous function `f` vanishing at infinity. -/
+theorem isMartingaleApproximable_walk_natural {X : ∀ n, Ω n → Cadlag ℝ}
+    (hX : ∀ n, IsLevyProcessInLaw (fun t ω ↦ X n ω t) (μ n))
+    (hT : ∀ n, HasLevyTriplet ((μ n).map fun ω ↦ X n ω 1) (walkTriplet n)) (f : C₀(ℝ, ℝ)) :
+    IsMartingaleApproximable (fun n ↦ Filtration.natural (fun t ω ↦ X n ω t)
+      fun t ↦ ((hX n).measurable t).stronglyMeasurable) μ (fun n t ω ↦ f (X n ω t)) ⊤ :=
+  isMartingaleApproximable_walk hX hT
+    (fun n ↦ (Filtration.stronglyAdapted_natural _).isStronglyProgressive_of_isRightContinuous
+      fun ω ↦ (X n ω).isCadlag.isRightContinuous)
+    (fun n _ _ hst ↦ (hX n).hasIndepIncrements.indep_comap_sub_natural _ (hX n).ae_eval_zero hst) f
 
 /-- **Tightness.** Let `X_n` be random elements of `D([0, ∞); ℝ)` which are the walks above. For
 every continuous function `f` vanishing at infinity, the laws of `f ∘ X_n` are tight. -/
@@ -231,15 +244,9 @@ example {X : ∀ n, Ω n → Cadlag ℝ} (hX : ∀ n, IsLevyProcessInLaw (fun t 
   have hμ (n : ℕ) := (hX n).isProbabilityMeasure
   have hm (n : ℕ) (t : ℝ≥0) : StronglyMeasurable fun ω ↦ X n ω t :=
     ((hX n).measurable t).stronglyMeasurable
-  have had (n : ℕ) := Filtration.stronglyAdapted_natural (hm n)
-  have h (g : C₀(ℝ, ℝ)) := isMartingaleApproximable_walk hX hT
-    (fun n ↦ (had n).isStronglyProgressive_of_isRightContinuous
-      fun ω ↦ (X n ω).isCadlag.isRightContinuous)
-    (fun n _ _ hst ↦ (hX n).hasIndepIncrements.indep_comap_sub_natural (hm n)
-      (hX n).ae_eval_zero hst) g
-  refine Cadlag.isTightMeasureSet_map_of_isMartingaleApproximable (f := f.toBCF)
-    (fun n t ↦ (had n t).measurable) (subset_closure (h f)) (subset_closure ?_)
-  simpa [sq] using h (f * f)
+  exact Cadlag.isTightMeasureSet_map_zeroAtInfty_of_isMartingaleApproximable
+    (fun n t ↦ (Filtration.stronglyAdapted_natural (hm n) t).measurable)
+    (dense_univ.mono fun g _ ↦ (isMartingaleApproximable_walk_natural hX hT g).mono le_top) f
 
 /-- Such random elements exist: for every `n` there is a law on `D([0, ∞); ℝ)`, under which the
 coordinate process is a walk. -/

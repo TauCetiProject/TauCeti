@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.SDE.StrongSolution.Basic
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Analysis.ODE.ScalarLinear.Forcing
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
@@ -38,8 +37,8 @@ of `TauCeti.ScalarLinear` apply. Itô's formula is not used.
 
 * `TauCeti.Probability.IsItoIntegral.isStrongSolution_ornsteinUhlenbeck`: the explicit process is a
   strong solution.
-* `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isStrongSolution_ornsteinUhlenbeck`: for a
-  driving process with almost surely continuous paths there is such a solution.
+* `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isStrongSolution_ornsteinUhlenbeck`: there
+  is such a solution, with no condition on the paths of the driving process.
 * `TauCeti.Probability.IsStrongSolution.ornsteinUhlenbeck_eq`: almost surely, every strong solution
   is given by the formula at all times.
 * `TauCeti.Probability.IsStrongSolution.memLp_ornsteinUhlenbeck`: if `ξ` is in `Lᵖ` for a finite
@@ -141,12 +140,6 @@ private theorem IsItoIntegral.exists_continuous_of_exp (hW : IsFilteredPreBrowni
   have h1 : IsItoIntegral ℱ P W (fun _ _ ↦ (1 : ℝ)) B := by simpa using h 0
   exact ⟨B, hc, by simpa [Pi.smul_def] using h1.smul σ, isItoIntegral_unique hW hJ (h θ)⟩
 
-/-- Every filtered pre-Brownian motion has an Itô integral of `e^{θ t}`. -/
-private theorem exists_isItoIntegral_exp (hW : IsFilteredPreBrownianReal ℱ W P) :
-    ∃ J, IsItoIntegral ℱ P W (fun t _ ↦ exp (θ * t)) J :=
-  hW.exists_isItoIntegral_of_memLp (continuous_exp_mul_coe θ).measurable
-    ((continuous_exp_mul_coe θ).memLp_timeMeasure 2)
-
 /-- **The explicit solution of the Ornstein–Uhlenbeck equation.** For a progressive Itô integral `J`
 of `e^{θ t}` and an `ℱ 0`-measurable `ξ`, the process `e^{-θ t} (ξ + σ J t)` is a strong solution of
 `dX = -θ X dt + σ dW` with initial value `ξ`. -/
@@ -173,18 +166,18 @@ theorem IsItoIntegral.isStrongSolution_ornsteinUhlenbeck (hW : IsFilteredPreBrow
     exact (eq_add_integral_iff (x := fun t ↦ exp (-θ * t) * (ξ ω + σ * J t ω)) (hc ω)
       (by fun_prop) hj).2 fun _ ↦ rfl
 
-/-- For a filtered Brownian motion with almost surely continuous paths, the Ornstein–Uhlenbeck
-equation has the strong solution `e^{-θ t} (ξ + σ J t)`, where `J` is an Itô integral of `e^{θ t}`.
-No moment of the `ℱ 0`-measurable initial value `ξ` is assumed. -/
+/-- For a filtered pre-Brownian motion, the Ornstein–Uhlenbeck equation has the strong solution
+`e^{-θ t} (ξ + σ J t)`, where `J` is an Itô integral of `e^{θ t}`. No moment of the `ℱ 0`-measurable
+initial value `ξ` is assumed. -/
 theorem IsFilteredPreBrownianReal.exists_isStrongSolution_ornsteinUhlenbeck
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hc : ∀ᵐ ω ∂P, Continuous (W · ω)) (θ σ : ℝ)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (θ σ : ℝ)
     (hξ : StronglyMeasurable[ℱ 0] ξ) :
     ∃ J, IsItoIntegral ℱ P W (fun t _ ↦ exp (θ * t)) J ∧
       IsStrongSolution ℱ P W (fun _ x ↦ -θ * x) (fun _ _ ↦ σ) ξ
         fun t ω ↦ exp (-θ * t) * (ξ ω + σ * J t ω) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨J, hJ, hJp, -⟩ :=
-    (brownianIntegrable_exp θ).locallyBrownianIntegrable.exists_isItoIntegral hW hc
+    (brownianIntegrable_exp θ).locallyBrownianIntegrable.exists_isItoIntegral hW
   exact ⟨J, hJ, hJ.isStrongSolution_ornsteinUhlenbeck hW hJp hξ⟩
 
 /-- **Variation of constants.** Every strong solution of the Ornstein–Uhlenbeck equation
@@ -211,11 +204,8 @@ then so is the solution at every time. -/
 theorem IsStrongSolution.memLp_ornsteinUhlenbeck (hW : IsFilteredPreBrownianReal ℱ W P)
     (hX : IsStrongSolution ℱ P W (fun _ x ↦ -θ * x) (fun _ _ ↦ σ) ξ X) {p : ℝ≥0∞} (hp : p ≠ ∞)
     (hξ : MemLp ξ p P) (t : ℝ≥0) : MemLp (X t) p P := by
-  obtain ⟨J, hJ⟩ := exists_isItoIntegral_exp (θ := θ) hW
-  have hJp : MemLp (J t) p P :=
-    ((hW.toIsPreBrownianReal.hasLaw_wienerIntegral t _).hasGaussianLaw.memLp hp).ae_eq
-      (hW.ae_eq_wienerIntegral_of_isItoIntegral (continuous_exp_mul_coe θ).measurable
-        ((continuous_exp_mul_coe θ).memLp_timeMeasure 2) hJ t).symm
+  obtain ⟨J, hJ⟩ := hW.exists_isItoIntegral_of_continuous (continuous_exp_mul_coe θ)
+  have hJp : MemLp (J t) p P := hW.memLp_of_isItoIntegral hJ hp t
   exact ((hξ.add (hJp.const_smul σ)).const_smul _).ae_eq (hX.ae_eq_smul_add_smul hW hJ t).symm
 
 /-- If the initial value of the Ornstein–Uhlenbeck equation is integrable, then the solution is
@@ -233,7 +223,7 @@ theorem IsStrongSolution.condExp_ornsteinUhlenbeck (hW : IsFilteredPreBrownianRe
     {s t : ℝ≥0} (hst : s ≤ t) :
     P[X t | ℱ s] =ᵐ[P] fun ω ↦ exp (-θ * (t - s)) * X s ω := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨J, hJ⟩ := exists_isItoIntegral_exp (θ := θ) hW
+  obtain ⟨J, hJ⟩ := hW.exists_isItoIntegral_of_continuous (continuous_exp_mul_coe θ)
   have hb : BrownianIntegrable ℱ P fun t _ ↦ exp (θ * t) := brownianIntegrable_exp θ
   have hJi (T : ℝ≥0) : Integrable (J T) P := (hJ.memLp hW hb T).integrable one_le_two
   have hξs : P[ξ | ℱ s] =ᵐ[P] ξ := condExp_of_aestronglyMeasurable' (ℱ.le s)
@@ -278,7 +268,7 @@ theorem IsStrongSolution.covariance_ornsteinUhlenbeck (hW : IsFilteredPreBrownia
     cov[X s, X t; P] = exp (-θ * (s + t)) *
       (Var[ξ; P] + σ ^ 2 * ∫ r, exp (2 * θ * r) ∂timeMeasure (min s t)) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨J, hJ⟩ := exists_isItoIntegral_exp (θ := θ) hW
+  obtain ⟨J, hJ⟩ := hW.exists_isItoIntegral_of_continuous (continuous_exp_mul_coe θ)
   have hJ2 (T : ℝ≥0) : MemLp (J T) 2 P := hJ.memLp hW (brownianIntegrable_exp θ) T
   have h0 (T : ℝ≥0) : cov[ξ, J T; P] = 0 := by
     have hJw := hW.ae_eq_wienerIntegral_of_isItoIntegral (continuous_exp_mul_coe θ).measurable
@@ -327,7 +317,7 @@ theorem IsStrongSolution.covariance_ornsteinUhlenbeck_of_variance_eq
     ((hX.stronglyAdapted 0).mono (ℱ.le 0)).aestronglyMeasurable.congr hX.eval_zero_ae_eq
   have h0 : Var[ξ; P] = 0 := variance_of_not_memLp hm hξ
   have hσ : σ = 0 := by simpa [hθ] using hv.symm.trans h0
-  obtain ⟨J, hJ⟩ := exists_isItoIntegral_exp (θ := θ) hW
+  obtain ⟨J, hJ⟩ := hW.exists_isItoIntegral_of_continuous (continuous_exp_mul_coe θ)
   have hXe (T : ℝ≥0) : X T =ᵐ[P] exp (-θ * T) • ξ := by
     filter_upwards [hX.ornsteinUhlenbeck_eq hW hJ] with ω hω
     simp [hω T, hσ]

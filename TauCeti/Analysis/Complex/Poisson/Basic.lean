@@ -18,9 +18,10 @@ Green-kernel boundary derivative formula.
 
 The file also collects elementary pointwise facts about the kernel: continuity away from the pole,
 nonnegativity when the pole is no farther from the center than the evaluation point (so for poles
-in the disk and evaluation points on its boundary circle), the far-field bound on the circle
-that drives recovery of boundary values by the Poisson integral, and, on the unit circle, its
-expression `(1 - w * conj z)⁻¹ + (1 - conj w * z)⁻¹ - 1` through Cauchy–Szegő kernels,
+in the disk and evaluation points on its boundary circle), strict positivity when the pole is
+closer to the center, the far-field bound on the circle that drives recovery of boundary values
+by the Poisson integral, and, on the unit circle, its expression
+`(1 - w * conj z)⁻¹ + (1 - conj w * z)⁻¹ - 1` through Cauchy–Szegő kernels,
 together with positivity of the real part of the Herglotz–Riesz kernel integral of nonnegative
 data inside the disk (`CircleIntegrable.re_circleAverage_herglotzRieszKernel_smul_nonneg`) and its
 derivative on a circle of arbitrary center `c`
@@ -43,12 +44,26 @@ theorem poissonKernel_inv_mul_sub {c a z q : ℂ} (hq : q ≠ 0) :
     norm_inv]
   field_simp
 
+/-- The Herglotz–Riesz kernel centered at zero is homogeneous of degree zero: multiplying the pole
+and the evaluation point by the same nonzero complex number does not change its value. -/
+theorem herglotzRieszKernel_mul_mul {q : ℂ} (hq : q ≠ 0) (w z : ℂ) :
+    herglotzRieszKernel 0 (q * w) (q * z) = herglotzRieszKernel 0 w z := by
+  simp only [herglotzRieszKernel_def, sub_zero, ← mul_add, ← mul_sub, mul_div_mul_left _ _ hq]
+
 /-- The Poisson kernel is nonnegative when its pole `w` is no farther from the center `c` than
 the evaluation point `z`; in particular for a pole in the closed disk and `z` on its boundary
 circle. -/
 theorem poissonKernel_nonneg {c w z : ℂ} (h : ‖w - c‖ ≤ ‖z - c‖) : 0 ≤ poissonKernel c w z := by
   rw [poissonKernel_def]
   exact div_nonneg (sub_nonneg.2 (by gcongr)) (by positivity)
+
+/-- The Poisson kernel is strictly positive when its pole `w` is closer to the center `c` than
+the evaluation point `z`; in particular for a pole in the open disk and `z` on its boundary
+circle. -/
+theorem poissonKernel_pos {c w z : ℂ} (h : ‖w - c‖ < ‖z - c‖) : 0 < poissonKernel c w z := by
+  have hne : z - c - (w - c) ≠ 0 := sub_ne_zero.2 (ne_of_apply_ne norm h.ne')
+  rw [poissonKernel_def]
+  exact div_pos (sub_pos.2 (by gcongr)) (pow_pos (norm_pos_iff.2 hne) 2)
 
 /-- Away from its pole, the Poisson kernel is continuous as a function of the evaluation point. -/
 @[fun_prop]

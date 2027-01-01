@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.MeanValue
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Integral.CircleAverage
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # Haar integrals on the additive circle as circle averages
@@ -20,7 +21,9 @@ circle. These comparisons let results such as the Poisson integral formula be re
 about integrals over the additive circle. In particular the mean value property and the Cauchy
 integral formula become statements about Haar integrals over any positive-period additive circle
 (`integral_haarAddCircle_comp_toCircle_eq_apply`,
-`integral_haarAddCircle_comp_toCircle_smul_div_eq_apply`).
+`integral_haarAddCircle_comp_toCircle_smul_div_eq_apply`). For any positive period, integrable
+functions on the additive circle become circle-integrable functions on the unit circle of `ℂ`
+(`MeasureTheory.Integrable.circleIntegrable_comp_mul_arg`).
 -/
 
 public section
@@ -99,5 +102,28 @@ theorem integral_haarAddCircle_eq_circleAverage_arg
   apply congrArg g
   apply injective_toCircle (mul_ne_zero two_ne_zero pi_ne_zero)
   simpa [toCircle_apply_mk, circleMap] using (Circle.exp_arg (Circle.exp θ)).symm
+
+/-- An integrable function on a circle of positive period `T`, read on the unit circle of `ℂ`
+through `z ↦ T / (2 * π) * arg z`, is circle integrable. -/
+theorem _root_.MeasureTheory.Integrable.circleIntegrable_comp_mul_arg
+    {T : ℝ} [hT : Fact (0 < T)] {E : Type*}
+    [NormedAddCommGroup E] {f : AddCircle T → E} (hf : Integrable f haarAddCircle) :
+    CircleIntegrable (fun z ↦ f (T / (2 * π) * Complex.arg z : ℝ)) 0 1 := by
+  have hvol : Integrable f volume := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact hf.smul_measure ENNReal.ofReal_ne_top
+  have hper : IntervalIntegrable (fun t : ℝ ↦ f t) volume 0 T := by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hT.out.le, IntegrableOn]
+    simpa only [Function.comp_def, zero_add] using
+      (AddCircle.measurePreserving_mk T 0).integrable_comp_of_integrable hvol
+  have h := hper.comp_mul_left (c := T / (2 * π))
+  rw [zero_div, div_div_cancel₀ hT.out.ne'] at h
+  rw [circleIntegrable_def]
+  refine h.congr fun θ _ ↦ congrArg f ?_
+  have hθ : circleMap 0 1 θ = toCircle ((T / (2 * π) * θ : ℝ) : AddCircle T) := by
+    rw [toCircle_apply_mk, ← mul_assoc, div_mul_div_cancel₀' two_pi_pos.ne',
+      div_self hT.out.ne', one_mul, Circle.coe_exp]
+    simp [circleMap]
+  rw [hθ, coe_mul_arg_toCircle hT.out.ne']
 
 end AddCircle

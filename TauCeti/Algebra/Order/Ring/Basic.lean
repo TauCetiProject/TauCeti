@@ -10,6 +10,7 @@ public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
 
 /-!
@@ -41,6 +42,8 @@ In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMo
 `AddLeftReflectLE` (the assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows
 from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
 `a = b`.
+
+In a linearly ordered ring, `x (2 - x) = 1 - (x - 1) ^ 2` is at most `1`.
 
 In a linearly ordered commutative ring, `s (n + 1) ≤ ε` with `n, s ≥ 0` and `ε > 0` gives
 `n s² < ε²`, turning a linear smallness bound into the quadratic one used for points near the
@@ -74,6 +77,8 @@ of two elements of the same sign is nonzero.
 ## Main results
 
 * `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
+* `TauCeti.mul_add_mul_eq_zero_iff_of_pos` characterizes when `b * r + a * s` is `0`,
+  for nonnegative `a`, `b`, `r` with `0 < a + b` and `0 < s`.
 * `TauCeti.mul_add_mul_ne_zero_of_mul_pos`: a nonnegative combination, with weights not both
   zero, of two elements of the same sign is nonzero.
 
@@ -85,6 +90,7 @@ of two elements of the same sign is nonzero.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
 * `TauCeti.two_mul_eq_add_sq_iff`: `2 * a * b = a ^ 2 + b ^ 2` exactly when `a = b`.
+* `TauCeti.mul_two_sub_le_one`: `x * (2 - x) ≤ 1`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
@@ -147,6 +153,12 @@ locally `Lᵖ`, it is also locally integrable. -/
 theorem neg_lt_of_neg_lt_mul {α : Type*} [CommRing α] [LinearOrder α] [IsStrictOrderedRing α]
     {a p c : α} (hc : 0 ≤ c) (hp : 1 ≤ p) (h : -c < a * p) : -c < a := by
   nlinarith
+
+/-- In a linearly ordered ring, `x * (2 - x) ≤ 1`, with equality at `x = 1`. -/
+theorem mul_two_sub_le_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (x : R) :
+    x * (2 - x) ≤ 1 := by
+  rw [show x * (2 - x) = 1 - (x - 1) ^ 2 by noncomm_ring]
+  exact sub_le_self _ (sq_nonneg _)
 
 /-- `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for `s, t ≥ 0` and `i + j ≤ M`. -/
 theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder α]
@@ -315,6 +327,29 @@ theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedR
   rw [← sub_nonneg, e]
   exact add_nonneg h₁ h₂
 
+/-- If `a`, `b` and `r` are nonnegative, `a + b` is positive and `s` is positive, then
+`b * r + a * s` vanishes exactly when `a` and `r` both vanish. -/
+theorem mul_add_mul_eq_zero_iff_of_pos {R : Type*} [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] {a b r s : R} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b)
+    (hr : 0 ≤ r) (hs : 0 < s) : b * r + a * s = 0 ↔ a = 0 ∧ r = 0 := by
+  constructor
+  · intro h
+    have hbr : 0 ≤ b * r := mul_nonneg hb hr
+    have has : 0 ≤ a * s := mul_nonneg ha hs.le
+    rw [add_eq_zero_iff_of_nonneg_left hbr has] at h
+    have ha0 : a = 0 := by
+      by_contra hane
+      have ha' : 0 < a := lt_of_le_of_ne ha (Ne.symm hane)
+      exact (mul_pos ha' hs).ne' h.2
+    have hb' : 0 < b := by simpa [ha0] using hab
+    have hr0 : r = 0 := by
+      by_contra hrne
+      have hr' : 0 < r := lt_of_le_of_ne hr (Ne.symm hrne)
+      exact (mul_pos hb' hr').ne' h.1
+    exact ⟨ha0, hr0⟩
+  · rintro ⟨rfl, rfl⟩
+    simp
+
 /-- If a strict convex combination of two scalars is zero and one endpoint is nonzero,
 the endpoints have opposite signs. -/
 theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [CommRing K] [LinearOrder K]
@@ -343,6 +378,13 @@ theorem mul_add_mul_ne_zero_of_mul_pos {R : Type*} [Semiring R] [LinearOrder R]
         (mul_nonpos_of_nonneg_of_nonpos ht hb.le)
     · exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos hs ha.le)
         (mul_neg_of_pos_of_neg ht' hb)
+
+/-- The cubic arithmetic-geometric mean inequality with two equal inputs. -/
+theorem twenty_seven_mul_sq_mul_le_two_mul_add_cube {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {a b : R} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    27 * a ^ 2 * b ≤ (2 * a + b) ^ 3 := by
+  rw [← sub_nonneg, show (2 * a + b) ^ 3 - 27 * a ^ 2 * b = (8 * a + b) * (a - b) ^ 2 by ring]
+  exact mul_nonneg (add_nonneg (mul_nonneg (by norm_num) ha) hb) (sq_nonneg _)
 
 end TauCeti
 

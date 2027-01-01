@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Nat.Nth
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Cohesive sets
@@ -29,6 +30,9 @@ and the set of the `n`-th elements of the `n`-th stages is almost contained in e
 
 * `Set.exists_isCohesive`: every sequence of sets of naturals has a cohesive set.
 * `Set.IsCohesive.mono`: an infinite subset of a cohesive set is cohesive.
+* `Set.IsCohesive.exists_finite_ne_of_forall_exists_eq`: a coloring mapping a cohesive set into
+  a finite set `T` whose fibers over `T` agree on the cohesive set with sets in `R` is eventually
+  constant on the cohesive set.
 
 ## References
 
@@ -63,6 +67,23 @@ theorem IsCohesive.mono {G H : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G 
     (hH : H.Infinite) : IsCohesive H R :=
   ⟨hH, fun i => (h.2 i).imp (fun hi => hi.subset (inter_subset_inter_left _ hHG))
     fun hi => hi.subset (sdiff_subset_sdiff_left hHG)⟩
+
+/-- If `G` is cohesive for a sequence `R` and `f : ℕ → α` maps `G` into a finite set `T` whose
+color fibers over `T` agree on `G` with sets in `R`, then `f` is eventually constant on `G`:
+some color `a ∈ T` fails only finitely often on `G`. -/
+theorem IsCohesive.exists_finite_ne_of_forall_exists_eq {α : Type*} {T : Set α}
+    {R : ℕ → Set ℕ} {G : Set ℕ} {f : ℕ → α} (hG : G.IsCohesive R)
+    (hf : MapsTo f G T) (hT : T.Finite) (hfib : ∀ a ∈ T, ∃ i, ∀ y ∈ G, y ∈ R i ↔ f y = a) :
+    ∃ a ∈ T, {y ∈ G | f y ≠ a}.Finite := by
+  obtain ⟨a, haT, ha⟩ := hG.infinite.exists_infinite_fiber_of_mapsTo hf hT
+  obtain ⟨i, hi⟩ := hfib a haT
+  refine ⟨a, haT, ?_⟩
+  have hinter_eq : G ∩ R i = {y ∈ G | f y = a} := Set.ext fun y => and_congr_right (hi y)
+  have hdiff_eq : G \ R i = {y ∈ G | f y ≠ a} :=
+    Set.ext fun y => and_congr_right fun hy => (hi y hy).not
+  rcases hG.finite_inter_or_finite_diff i with hinter | hdiff
+  · exact absurd ha (not_infinite.2 (hinter_eq ▸ hinter))
+  · exact hdiff_eq ▸ hdiff
 
 /-- One refinement step towards a cohesive set: the part of `G` inside `T` if it is infinite,
 and the part of `G` outside `T` otherwise. -/

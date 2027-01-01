@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.CStarAlgebra.Basic
@@ -42,6 +43,8 @@ completely bounded norm equal to its norm.
   the matrix norms.
 * `TauCeti.OperatorSpace.instSubsingletonComplex`: `ℂ` has only one operator space structure, so
   that `MIN(ℂ) = MAX(ℂ) = ℂ`.
+* `TauCeti.OperatorSpace.norm_ofMatrix_map_strongDual_le`: a bounded functional on an operator space
+  is completely bounded, with completely bounded norm at most its norm.
 
 ## Implementation notes
 
@@ -366,8 +369,7 @@ completely bounded norm of that map on `MAX(E)`: it is at most `c` exactly when
 theorem matrixNorm_minimal_strongDual_le_iff {f : Matrix m n (StrongDual ℂ E)} {c : ℝ}
     (hc : 0 ≤ c) :
     (minimal (StrongDual ℂ E)).matrixNorm f ≤ c ↔ ∀ (k l : ℕ) (x : Matrix (Fin k) (Fin l) E),
-      ‖ofMatrix (of fun (i : m × Fin k) (j : n × Fin l) ↦ f i.1 j.1 (x i.2 j.2))‖ ≤
-        c * (maximal E).matrixNorm x := by
+      ‖ofMatrix (kroneckerMap (fun φ a ↦ φ a) f x)‖ ≤ c * (maximal E).matrixNorm x := by
   rw [matrixNorm_minimal_le_iff_forall_norm_sum_le hc]
   have hsum (w : EuclideanSpace ℂ m) (v : EuclideanSpace ℂ n) (a : E) :
       (∑ i, ∑ j, (w i * v j) • f i j) a = ∑ i, ∑ j, w i * v j * f i j a := by
@@ -392,14 +394,12 @@ theorem matrixNorm_minimal_strongDual_le_iff {f : Matrix m n (StrongDual ℂ E)}
       mul_le_mul_of_nonneg_right (φ.mkContinuous_norm_le hc hφ)
         ((maximal E).matrixNorm_nonneg x)
     -- Flattening `[φ (x p q)]` and exchanging the two pairs of indices gives `[f i j (x p q)]`.
-    have hx : (Matrix.comp _ _ _ _ _ (x.map (φ.mkContinuous c hφ))).submatrix
-        (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l)) =
-          of fun (i : m × Fin k) (j : n × Fin l) ↦ f i.1 j.1 (x i.2 j.2) := by
+    have hx : Matrix.comp _ _ _ _ _ (x.map (φ.mkContinuous c hφ)) =
+        kroneckerMap (fun a (ψ : StrongDual ℂ E) ↦ ψ a) x f := by
       ext i j
       simp [φ]
-    rwa [matrixNorm_matrix, matrixNorm_eq_norm_ofMatrix,
-      ← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l)),
-      hx] at key
+    rwa [matrixNorm_matrix, matrixNorm_eq_norm_ofMatrix, hx,
+      norm_ofMatrix_kroneckerMap_swap (fun (ψ : StrongDual ℂ E) a ↦ ψ a)] at key
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun a ↦ ?_
     have h1 := h 1 1 (of fun _ _ ↦ a)
     rw [(maximal E).matrixNorm_of_unique, of_apply,
@@ -440,6 +440,13 @@ instance instSubsingletonComplex : Subsingleton (OperatorSpace ℂ) := by
       intro w v
       simpa using s.norm_sum_smul_le_matrixNorm x w v
   exact ⟨fun s t ↦ by ext k l x; rw [key s, key t]⟩
+
+/-- A bounded functional on an operator space is completely bounded, with completely bounded norm
+at most its norm. -/
+theorem norm_ofMatrix_map_strongDual_le [OperatorSpace E] (φ : StrongDual ℂ E)
+    (x : Matrix m n E) : ‖ofMatrix (x.map φ)‖ ≤ ‖φ‖ * matrixNorm x := by
+  have h := matrixNorm_minimal_map_le φ x
+  rwa [Subsingleton.elim (minimal ℂ) instCStarAlgebra, matrixNorm_eq_norm_ofMatrix] at h
 
 end OperatorSpace
 

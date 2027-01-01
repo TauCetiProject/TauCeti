@@ -15,7 +15,9 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 On wedges of sections the pullback comparison acts by pulling back each factor, also when the
 pullback is restricted to a smaller open of the source
-(`AlgebraicGeometry.Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSectionsLE_mk`).
+(`AlgebraicGeometry.Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSectionsLE_mk`) and
+when the comparison is followed by the exterior power of a morphism
+(`AlgebraicGeometry.Scheme.Modules.pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk`).
 -/
 
 public section
@@ -43,6 +45,21 @@ namespace AlgebraicGeometry.Scheme.Modules
     Scheme.Hom.pullbackSections_apply]
   simp only [Function.comp_def, Scheme.Hom.pullbackSections_apply]
   exact h
+
+/-- The comparison `j^* (⋀ᵖ M) ⟶ ⋀ᵖ (j^* M)` followed by `⋀ᵖ φ`, for `φ : j^* M ⟶ N`, sends the
+pullback of the section of `⋀ᵖ M` given by a wedge of sections `mₖ` of `M` over `U` to the section
+of `⋀ᵖ N` given by the wedge of the images under `φ` of the pullbacks of the `mₖ`. -/
+lemma pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk {X Y : Scheme.{u}}
+    {j : Y ⟶ X} {M : X.Modules} {N : Y.Modules} (φ : (Scheme.Modules.pullback j).obj M ⟶ N)
+    (U : X.Opens) {p : ℕ} (m : Fin p → Γ(M, U)) :
+    ((Scheme.Modules.pullbackExteriorPowerComparison j p).app M ≫
+        (SheafOfModules.exteriorPower Y.sheaf p).map φ).app (j ⁻¹ᵁ U)
+        (j.pullbackSections _ U (M.exteriorPowerSections U p (ModuleCat.exteriorPower.mk m))) =
+      N.exteriorPowerSections (j ⁻¹ᵁ U) p
+        (ModuleCat.exteriorPower.mk (φ.app (j ⁻¹ᵁ U) ∘ j.pullbackSections M U ∘ m)) :=
+  -- A composite acts on sections by definition.
+  (congrArg _ (pullbackExteriorPowerComparison_app_pullbackSections_mk M j U m)).trans
+    (exteriorPower_map_app_exteriorPowerSections_mk _ φ _ _)
 
 /-- For opens `U` of `X` and `V ≤ j⁻¹ U` of `Y`, the comparison `j^* (⋀ᵖ M) ⟶ ⋀ᵖ (j^* M)` sends the
 pullback to `V` of the section of `⋀ᵖ M` given by a wedge of sections of `M` over `U` to the

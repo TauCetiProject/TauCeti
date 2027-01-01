@@ -11,6 +11,9 @@ public import Mathlib.Order.SupIndep
 /-!
 # Ranges of linear maps into and out of products
 
+`LinearMap.range_lsum`: the range of the linear map out of a finite product given by linear maps
+`f i` out of the factors is the sum of the ranges of the `f i`.
+
 `LinearMap.range_pi_eq_top`: linear maps `p k : M → A k` to finitely many modules are jointly
 surjective if there are linear maps `J k : A k → M` with `p k ∘ J k = id` and `p k ∘ J l = 0` for
 `k ≠ l`. These are the first two of the three identities of `LinearMap.IsPiDecomposition`.
@@ -25,6 +28,17 @@ individual factors span the range of `e` if there are finitely many factors
 public section
 
 open LinearMap
+
+/-- The range of the linear map out of a finite product given by linear maps `f i` out of the
+factors is the sum of the ranges of the `f i`. -/
+theorem LinearMap.range_lsum {R ι M : Type*} [Semiring R] [Fintype ι] [DecidableEq ι]
+    [AddCommMonoid M] [Module R M] {A : ι → Type*} [∀ i, AddCommMonoid (A i)]
+    [∀ i, Module R (A i)] (S : Type*) [Semiring S] [Module S M] [SMulCommClass R S M]
+    (f : ∀ i, A i →ₗ[R] M) : range (lsum R A S f) = ⨆ i, range (f i) := by
+  rw [range_eq_map, ← iSup_range_single, Submodule.map_iSup]
+  refine iSup_congr fun i ↦ ?_
+  rw [← range_comp]
+  exact congrArg range (LinearMap.ext (lsum_piSingle R A S f i))
 
 /-- Linear maps `p k : M → A k` to finitely many modules are jointly surjective if there are linear
 maps `J k : A k → M` such that `p k ∘ J k = id` and `p k ∘ J l = 0` for `k ≠ l`. -/

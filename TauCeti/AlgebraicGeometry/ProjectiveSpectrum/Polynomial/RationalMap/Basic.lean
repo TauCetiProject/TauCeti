@@ -8,8 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Section
+public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Evaluation
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Rational maps of projective space given by forms
@@ -36,10 +38,17 @@ whose degrees and dynamical degrees are computed from their forms.
 
 ## Main results
 
+* `AlgebraicGeometry.Proj.exists_X_pow_mem_span_of_formsDomain_eq_top`: forms without a common zero
+  generate an ideal containing a power of each variable.
 * `AlgebraicGeometry.Proj.homOfForms_appLE_awayXRatio`: `homOfForms F` pulls `Xⱼ / Xᵢ` back to
   `Fⱼ / Fᵢ` on `D₊(Fᵢ)`.
+* `AlgebraicGeometry.Proj.homOfForms_appLE_awayToSection_mk` and
+  `AlgebraicGeometry.Proj.homOfForms_preimage_basicOpen_aeval`: for forms of positive degree,
+  `homOfForms F` pulls `P / Xᵢⁿ` back to `P(F) / Fᵢⁿ` and `D₊(P)` back to `D₊(P(F))`.
 * `AlgebraicGeometry.Proj.homOfLE_homOfForms_eq_of_appLE_awayXRatio`: conversely, a morphism from
   an open of `D₊(Fᵢ)` to the chart `D₊(Xᵢ)` with this pullback is a restriction of `homOfForms F`.
+* `AlgebraicGeometry.Proj.homOfForms_eq_ι_comp`: if `[F]` is the rational map of a morphism `φ`,
+  then `homOfForms F` is the restriction of `φ` to `D₊(F)`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_toPartialMap_restrict_hom`: on a reduced `ℙ^J_R`,
   `[F]` restricted to `D₊(F)` is `homOfForms F`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_eq_of_mul_eq_mul`: proportional families of forms
@@ -100,6 +109,20 @@ theorem dense_formsDomain [IsDomain R] (hF : F ≠ 0) : Dense (formsDomain F : S
   obtain ⟨i, hi⟩ : ∃ i, F i ≠ 0 := Function.ne_iff.mp hF
   exact (dense_basicOpen_of_isDomain 𝒜 fun h ↦ hi (Subtype.ext h)).mono
     (basicOpen_le_formsDomain F i)
+
+variable {F} in
+/-- If the forms `F` have no common zero, the ideal they generate contains a power of each
+variable. -/
+theorem exists_X_pow_mem_span_of_formsDomain_eq_top (hF : formsDomain F = ⊤) (j : J) :
+    ∃ N, (MvPolynomial.X j : MvPolynomial J R) ^ N ∈
+      Ideal.span (Set.range fun i ↦ (F i : MvPolynomial J R)) := by
+  refine ProjectiveSpectrum.mem_radical_of_zeroLocus_subset
+    (Ideal.homogeneous_span 𝒜 _ ?_) (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 one_pos
+      (MvPolynomial.X_mem_homogeneousSubmodule j)) fun x hx ↦ ?_
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨a, (F i).property⟩
+  · obtain ⟨i, hi⟩ := (mem_formsDomain_iff _ x).mp (hF.ge (Set.mem_univ x))
+    exact absurd (hx (Ideal.subset_span ⟨i, rfl⟩)) hi
 
 /-- Multiplying the forms by a common form `h` cuts `D₊(F)` down to `D₊(h) ∩ D₊(F)`. -/
 theorem formsDomain_mul {b : ℕ} (h : MvPolynomial.homogeneousSubmodule J R b) :
@@ -212,6 +235,61 @@ theorem homOfForms_appLE_awayXRatio (i j : I) {V : (formsDomain F).toScheme.Open
   rw [hres, hres, ← awayToSection_mk_smul_toTwistingSheaf rfl (F i) (F j), map_smulₛₗ]
   -- `map_smulₛₗ` writes the scalar with `CommRingCat.Hom.hom` rather than `ConcreteCategory.hom`.
   rfl
+
+/-- **The morphism defined by forms in a chart, on any fraction**: on (an open of) `D₊(Fᵢ)`, for
+forms of positive degree, `homOfForms F` pulls the function `P / Xᵢⁿ`, for a form `P` of degree
+`n`, back to `P(F) / Fᵢⁿ`. -/
+theorem homOfForms_appLE_awayToSection_mk (ha : 0 < a) (i : I) {n : ℕ}
+    {P : MvPolynomial I R} (hP : P.IsHomogeneous n) {V : (formsDomain F).toScheme.Opens}
+    (hV : V ≤ (formsDomain F).ι ⁻¹ᵁ basicOpen 𝒜 (F i : MvPolynomial J R)) :
+    (homOfForms F).appLE (basicOpen ℬ (MvPolynomial.X i)) V
+        (hV.trans (homOfForms_preimage_basicOpen F i).ge)
+        (awayToSection ℬ (MvPolynomial.X i)
+          (Away.mk ℬ (MvPolynomial.X_mem_homogeneousSubmodule i) n P (by simpa using hP))) =
+      (formsDomain F).ι.appLE (basicOpen 𝒜 (F i : MvPolynomial J R)) V hV
+        (awayToSection 𝒜 (F i : MvPolynomial J R)
+          (Away.mk 𝒜 (F i).property n (MvPolynomial.aeval (fun j ↦ (F j : MvPolynomial J R)) P)
+            ((hP.isWeightedHomogeneous_const a).aeval_mem fun j ↦ (F j).property))) := by
+  let ψ := (awayToSection ℬ (MvPolynomial.X i) ≫ (homOfForms F).appLE _ V
+    (hV.trans (homOfForms_preimage_basicOpen F i).ge)).hom
+  let χ := (awayToSection 𝒜 (F i : MvPolynomial J R) ≫
+    (formsDomain F).ι.appLE (basicOpen 𝒜 (F i : MvPolynomial J R)) V hV).hom
+  -- Both sides are ring homomorphisms evaluated at `P`; compare them on constants and variables.
+  have key : ψ.comp (MvPolynomial.aeval (R := R) (TauCeti.MvPolynomial.awayXRatio i)).toRingHom =
+      χ.comp (MvPolynomial.aeval (R := R) fun j ↦ Away.mk 𝒜 (F i).property 1 (F j)
+        (by simp)).toRingHom := by
+    refine MvPolynomial.ringHom_ext (fun r ↦ ?_) fun j ↦ ?_
+    · -- Constants are pulled back from `Spec R`, over which `homOfForms F` lies.
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        MvPolynomial.aeval_C, ψ, χ, CommRingCat.hom_comp, RingHom.comp_apply]
+      rw [← toSpecCoeff_appLE_basicOpen ℬ (MvPolynomial.X_mem_homogeneousSubmodule i) one_pos,
+        ← toSpecCoeff_appLE_basicOpen 𝒜 (F i).property ha]
+      simp only [← CommRingCat.comp_apply]
+      exact congr($(Scheme.Hom.appLE_comp_appLE _ _ _ _ _ le_top _) _).trans
+        (congr($(Scheme.Hom.congr_appLE _ (homOfForms_toSpecCoeff F) _ _ _ _) _).trans
+          congr($(Scheme.Hom.appLE_comp_appLE _ _ _ _ _ le_top hV) _).symm)
+    · simp [ψ, χ, homOfForms_appLE_awayXRatio F i j hV]
+  have h := DFunLike.congr_fun key P
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+  rw [hP.aeval_awayXRatio i, hP.aeval_awayMk (F i).property fun j ↦ (F j).property] at h
+  exact h
+
+/-- For forms of positive degree, the morphism defined by forms pulls the standard open `D₊(P)` of a
+form `P` back to `D₊(P(F))`: a point maps to where `P` does not vanish exactly when `P(F)` does
+not vanish there. -/
+theorem homOfForms_preimage_basicOpen_aeval (ha : 0 < a) {n : ℕ} {P : MvPolynomial I R}
+    (hP : P.IsHomogeneous n) :
+    homOfForms F ⁻¹ᵁ basicOpen ℬ P = (formsDomain F).ι ⁻¹ᵁ
+      basicOpen 𝒜 (MvPolynomial.aeval (fun j ↦ (F j : MvPolynomial J R)) P) := by
+  refine TopologicalSpace.IsOpenCover.eq_of_forall_inf_eq
+    (.mk (iSup_formsDomain_ι_preimage_basicOpen_eq_top F)) fun i ↦ ?_
+  -- On `D₊(Fᵢ)`, `P / Xᵢⁿ` pulls back to `P(F) / Fᵢⁿ`: compare where they are invertible.
+  have h := congrArg (formsDomain F).toScheme.basicOpen
+    (homOfForms_appLE_awayToSection_mk F ha i hP le_rfl)
+  rw [Scheme.basicOpen_appLE, Scheme.basicOpen_appLE, basicOpen_awayToSection_mk,
+    basicOpen_awayToSection_mk] at h
+  simpa only [basicOpen_mul, Scheme.Hom.preimage_inf, homOfForms_preimage_basicOpen, ← inf_assoc,
+    inf_idem] using h
 
 /-- Two morphisms to `ℙ^I_R` agree if they agree over the coefficient ring and on every
 coordinate ratio on a cover by opens mapping into the corresponding standard charts. -/
@@ -374,6 +452,19 @@ instance isOver_rationalMapOfForms (hF : Dense (formsDomain F : Set (Proj 𝒜))
       (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R)) :=
     ⟨by simp only [over_polynomial, homOfForms_toSpecCoeff]⟩
   Scheme.RationalMap.isOver_toRationalMap _ _ _
+
+/-- If the rational map `[F]` is the rational map of a morphism `φ` over a reduced `ℙ^J_R`, the
+morphism defined by the forms `F` is the restriction of `φ` to `D₊(F)`. -/
+theorem homOfForms_eq_ι_comp [IsReduced (Proj 𝒜)] {hF : Dense (formsDomain F : Set (Proj 𝒜))}
+    {φ : Proj 𝒜 ⟶ Proj ℬ} [φ.IsOver (Spec (.of R))]
+    (h : rationalMapOfForms F hF = φ.toRationalMap) :
+    homOfForms F = (formsDomain F).ι ≫ φ := by
+  have : Scheme.PartialMap.IsOver ⟨formsDomain F, hF, homOfForms F⟩
+      (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R)) :=
+    ⟨by simp only [over_polynomial, homOfForms_toSpecCoeff]⟩
+  rw [rationalMapOfForms_def, Scheme.Hom.toRationalMap] at h
+  exact (Scheme.PartialMap.equiv_toPartialMap_iff_of_isSeparated (Proj 𝒜 ↘ Spec (.of R))
+    (Proj ℬ ↘ Spec (.of R)) (comp_over φ _)).mp (Scheme.PartialMap.toRationalMap_eq_iff.mp h)
 
 section Comparison
 

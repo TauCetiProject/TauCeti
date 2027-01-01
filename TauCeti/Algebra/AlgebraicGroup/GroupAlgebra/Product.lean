@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Product
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 /-!
 # The diagonalizable group of a product

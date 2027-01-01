@@ -15,8 +15,9 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 In practice a regular cell decomposition of a space is given by its closed cells and their
 boundaries as subsets of the space, and the partial order on the cells is inclusion. This file
 builds the structure `TauCeti.RegularCellDecomposition` from such data. A set `K`
-is a closed cell with boundary `B`, `TauCeti.IsClosedCell E K B`, if `K` is an embedded closed unit
-ball of the real normed space `E` and `B` corresponds to the unit sphere.
+is a closed cell with boundary `B`, `TauCeti.IsClosedCell E K B`, if `K` is the image of the closed
+unit ball of the real normed space `E` under a continuous injective map and `B` is the image of the
+unit sphere. The map is an embedding when `E` is proper and the space is Hausdorff.
 
 Let `(K i, B i)` be a family of closed cells modelled on finite-dimensional spaces, in a
 Hausdorff space, such that the sets `K i \ B i` are disjoint, the sets `K i` cover the space, and
@@ -30,6 +31,8 @@ every point of `B i` lies in some `K j ⊆ B i`. Then the family is a regular ce
 ## Main results
 
 * `TauCeti.exists_regularCellDecomposition`: the regular cell decomposition with given cells.
+* `TauCeti.exists_regularCellDecomposition_of_iUnion_eq`: the same for a subspace that is the union
+  of given cells.
 -/
 
 public section
@@ -69,7 +72,7 @@ namespace IsClosedCell
 
 variable {K B : Set X}
 
-/-- The model space of a closed cell can be replaced by an isometric one. -/
+/-- The model space of a closed cell can be replaced by a linearly isometric one. -/
 theorem of_linearIsometryEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ E]
     [NormedSpace ℝ F] (h : IsClosedCell E K B) (L : F ≃ₗᵢ[ℝ] E) : IsClosedCell F K B := by
   obtain ⟨f, hf, hfi, rfl, rfl⟩ := h
@@ -134,6 +137,17 @@ theorem subset_of_sdiff_subset [NormedSpace ℝ E] (h : IsClosedCell E K B) {T :
 
 end IsClosedCell
 
+/-- A closed cell of `X` that lies in `D` is a closed cell of the subspace `D`. -/
+theorem IsClosedCell.preimage_subtypeVal {K B D : Set X} (h : IsClosedCell E K B) (hK : K ⊆ D) :
+    IsClosedCell E (Subtype.val ⁻¹' K : Set D) (Subtype.val ⁻¹' B) := by
+  obtain ⟨f, hf, hfi, rfl, rfl⟩ := h
+  refine ⟨fun v ↦ ⟨f v, hK (mem_range_self v)⟩, hf.subtype_mk _,
+    fun v w hvw ↦ hfi (congrArg Subtype.val hvw), ?_, ?_⟩
+  · ext x
+    simp [Subtype.ext_iff]
+  · ext x
+    simp [Subtype.ext_iff]
+
 /-- **Regular cell decompositions from closed cells.** Let `K i` be closed cells with boundaries
 `B i` in a Hausdorff space `X`, for `i` in a type `ι`, modelled on finite-dimensional spaces `E i`.
 Suppose that the sets `K i \ B i` are disjoint, that every point of `B i` lies in some `K j ⊆ B i`,
@@ -183,5 +197,27 @@ theorem exists_regularCellDecomposition [T2Space X] {ι : Type*} {E : ι → Typ
   · simpa only [hfr] using hcov
   · ext x
     rw [RegularCellDecomposition.mem_closedCell_iff, ← hfr i, mem_range]
+
+/-- **Regular cell decompositions of subspaces from closed cells.** This is
+`TauCeti.exists_regularCellDecomposition` for closed cells in a Hausdorff space `X` whose union is
+the subset `D`: they form a regular cell decomposition of `D`. -/
+theorem exists_regularCellDecomposition_of_iUnion_eq [T2Space X] {ι : Type*} {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)] [∀ i, ProperSpace (E i)]
+    {K B : ι → Set X} {D : Set X}
+    (hK : ∀ i, IsClosedCell (E i) (K i) (B i))
+    (hdisj : Pairwise fun i j ↦ Disjoint (K i \ B i) (K j \ B j))
+    (hB : ∀ i, ∀ x ∈ B i, ∃ j, x ∈ K j ∧ K j ⊆ B i) (hcov : ⋃ i, K i = D) :
+    ∃ (_ : PartialOrder ι) (C : RegularCellDecomposition ι E D),
+      (∀ i j, i ≤ j ↔ K i ⊆ K j) ∧ (∀ i j, i < j → K i ⊆ B j) ∧
+        ∀ i, C.closedCell i = Subtype.val ⁻¹' K i := by
+  have hKD : ∀ i, K i ⊆ D := fun i ↦ hcov ▸ subset_iUnion K i
+  have hsub {i : ι} {T : Set X} : (Subtype.val ⁻¹' K i : Set D) ⊆ Subtype.val ⁻¹' T ↔ K i ⊆ T :=
+    ⟨fun h x hx ↦ h (a := ⟨x, hKD i hx⟩) hx, fun h _ hx ↦ h hx⟩
+  obtain ⟨hι, C, hle, hlt, hC⟩ := exists_regularCellDecomposition (X := D)
+    (fun i ↦ (hK i).preimage_subtypeVal (hKD i)) (fun i j hij ↦ (hdisj hij).preimage Subtype.val)
+    (fun i x hx ↦ (hB i x hx).imp fun j hj ↦ ⟨hj.1, fun y hy ↦ hj.2 hy⟩)
+    (by rw [← preimage_iUnion, hcov, Subtype.coe_preimage_self])
+  exact ⟨hι, C, fun i j ↦ (hle i j).trans hsub,
+    fun i j hij ↦ hsub.1 (hlt i j hij), hC⟩
 
 end TauCeti

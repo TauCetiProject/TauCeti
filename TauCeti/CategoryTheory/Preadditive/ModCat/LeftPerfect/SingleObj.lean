@@ -80,7 +80,7 @@ and `TauCeti.ModCat.balancedFlat_moduleCatEquivModCat_inverse_obj_iff`, projecti
 * F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., GTM 13, Springer
   (1992), Theorem 28.4, pp. 315–316, for the conditions on maximal submodules and flat modules.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., GTM 131, Springer (2001),
-  Proposition (24.12), pp. 362–363, and Theorem (24.25), p. 369, stated there for right modules
+  Proposition (24.12), pp. 351–352, and Theorem (24.25), p. 357, stated there for right modules
   and applied here to `Aᵐᵒᵖ`.
 -/
 

@@ -7,10 +7,14 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import Mathlib.GroupTheory.Perm.Basic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
@@ -64,6 +68,9 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 * `RootPairing.Base.mem_basedAut_iff`, `RootPairing.Base.mem_basedAut_iff_forall_mem_support`
   and `RootPairing.Base.mem_basedAut_iff_map_eq`: an automorphism is based exactly when it carries
   the simple roots onto, or into, themselves, and exactly when it fixes the base.
+* `RootPairing.Base.exists_mem_root'_ne_zero_of_reachable`: if a based automorphism `σ` permutes the
+  components of the Dynkin diagram transitively, a coweight that is not orthogonal to all roots is
+  not orthogonal to any nonempty `σ`-stable union of components.
 * `RootPairing.Base.inversions_conjWeylGroup` and
   `RootPairing.Base.ncard_inversions_conjWeylGroup`: a based automorphism `δ` carries the inversions
   of `w` onto those of `δ w δ⁻¹`, so conjugation by `δ` preserves their number, the length on the
@@ -175,6 +182,34 @@ theorem coe_basedAutSupportPerm_apply (δ : b.basedAut) (i : b.support) :
 theorem coe_basedAutSupportPerm_symm_apply (δ : b.basedAut) (i : b.support) :
     ((b.basedAutSupportPerm δ).symm i : ι) = (δ : P.Aut).indexEquiv.symm i := by
   rw [basedAutSupportPerm_apply, coe_supportPerm_symm_apply]
+
+/-- Every set of simple roots is stable under a trivial based action. -/
+theorem mapsTo_basedAutSupportPerm_of_eq_one {W : Type*} [Monoid W] {a : W →* b.basedAut}
+    (ha : a = 1) (J : Set b.support) (w : W) : Set.MapsTo (b.basedAutSupportPerm (a w)) J J := by
+  simp [ha, Set.mapsTo_id]
+
+/-- **Transitive action on the components.** Suppose that `σ` permutes the connected components of
+the graph of nonorthogonal simple roots, the underlying graph of the Dynkin diagram, transitively.
+If `λ` is not orthogonal to all roots, then every nonempty `σ`-stable set `J` of simple roots that
+is orthogonal to its complement contains a simple root that does not vanish on `λ`. -/
+theorem exists_mem_root'_ne_zero_of_reachable {σ : b.basedAut}
+    (hσ : ∀ i k : b.support, ∃ n : ℕ,
+      (P.nonorthogonalGraph.comap (↑)).Reachable ((b.basedAutSupportPerm σ ^ n) i) k)
+    {lam : N} (h0 : ∃ i, P.root' i lam ≠ 0) {J : Set b.support} (hJ : J.Nonempty)
+    (hJσ : b.basedAutSupportPerm σ '' J = J) (hJJ : ∀ i ∈ J, ∀ k ∉ J, P.IsOrthogonal i k) :
+    ∃ i ∈ J, P.root' i lam ≠ 0 := by
+  -- The set `J` is a union of components, so it contains all simple roots.
+  have hadj ⦃i k : b.support⦄ (hik : (P.nonorthogonalGraph.comap (↑)).Adj i k) (hi : i ∈ J) :
+      k ∈ J := by_contra fun hk ↦ (P.nonorthogonalGraph_adj.mp hik).2 (hJJ i hi k hk)
+  have hσJ : Set.MapsTo (b.basedAutSupportPerm σ) J J :=
+    Set.mapsTo_iff_image_subset.mpr hJσ.subset
+  obtain ⟨i, hi⟩ := hJ
+  by_contra! h
+  -- So all simple roots vanish on `λ`, and hence all roots.
+  obtain ⟨k, hk⟩ := h0
+  refine hk (P.flip.coroot'_eq_zero_of_forall_mem_support b.flip (fun m hm ↦ ?_) k)
+  obtain ⟨n, hn⟩ := hσ i ⟨m, hm⟩
+  exact h ⟨m, hm⟩ (hn.imp_of_adj (p := (· ∈ J)) hadj (hσJ.perm_pow n hi))
 
 /-- **Based automorphisms are transported along equivalences**: conjugation by an equivalence `e`
 carries the based automorphisms of `b` onto those of the transported base `b.map e`. -/

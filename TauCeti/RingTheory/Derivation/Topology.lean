@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.Topology.Algebra.Monoid
+public import Mathlib.Topology.Separation.Hausdorff
+public import TauCeti.Algebra.OreExtension.Derivation
 
 /-!
 # Continuous derivations
@@ -14,14 +16,41 @@ public import Mathlib.Topology.Algebra.Monoid
 For a topological `A`-algebra `B` and a topological `B`-module `M` with continuous addition and
 continuous scalar multiplication by constants of `B`, the continuous `A`-derivations `B → M`
 form a `B`-submodule `TauCeti.continuousDerivationSubmodule A B M` of `Derivation A B M`.
+The differential operators `∑ aᵢ Dⁱ` of a continuous derivation `D` of `A` act continuously on `A`.
 
 ## Main definitions
 
 * `TauCeti.continuousDerivationSubmodule`: the `B`-submodule of continuous `A`-derivations
   `B → M`.
+
+## Main results
+
+* `Derivation.ext_of_dense_adjoin`: continuous derivations into a Hausdorff module which agree on
+  topological generators are equal.
+* `Derivation.OperatorRing.continuousConstSMul`: the differential operators of a continuous
+  derivation are continuous.
 -/
 
 public section
+
+/-- Continuous derivations with values in a Hausdorff module which agree on a set of topological
+generators are equal. -/
+theorem Derivation.ext_of_dense_adjoin {R A M : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [TopologicalSpace A] [AddCommMonoid M] [Module R M] [Module A M]
+    [TopologicalSpace M] [T2Space M] {s : Set A} (hs : Dense (Algebra.adjoin R s : Set A))
+    {D₁ D₂ : Derivation R A M} (h₁ : Continuous D₁) (h₂ : Continuous D₂) (h : Set.EqOn D₁ D₂ s) :
+    D₁ = D₂ :=
+  DFunLike.coe_injective (h₁.ext_on hs h₂ (Derivation.eqOn_adjoin h))
+
+/-- **The differential operators `∑ aᵢ Dⁱ` of a continuous derivation `D` act continuously.** The
+multiplication of `A` need only be continuous in each variable. -/
+theorem Derivation.OperatorRing.continuousConstSMul {R A : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [TopologicalSpace A] [ContinuousAdd A]
+    [SeparatelyContinuousMul A] {D : Derivation R A A} (hD : Continuous D) :
+    ContinuousConstSMul D.OperatorRing A where
+  continuous_const_smul P := by
+    simp only [smul_eq_sum]
+    exact continuous_finsetSum _ fun i _ ↦ (hD.iterate i).const_mul _
 
 namespace TauCeti
 

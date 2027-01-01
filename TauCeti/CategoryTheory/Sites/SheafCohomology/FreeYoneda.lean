@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeSheafSections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
+import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 import TauCeti.CategoryTheory.Yoneda
 
@@ -179,20 +180,6 @@ lemma freeYonedaSheafSectionsEquiv_symm_naturality_right {U : C}
   rw [AddEquiv.eq_symm_apply, freeYonedaSheafSectionsEquiv_naturality_right,
     AddEquiv.apply_symm_apply]
 
-/-- The free abelian sheaf on `U` corepresents the functor of sections over `U`. -/
-def freeYonedaSheafCorepresentableBy (U : C) :
-    ((sheafSections J AddCommGrpCat.{v}).obj (op U) ⋙ forget AddCommGrpCat).CorepresentableBy
-      ((freeYonedaSheafFunctor J).obj U) where
-  homEquiv := (freeYonedaSheafSectionsEquiv J U _).toEquiv
-  homEquiv_comp g f := freeYonedaSheafSectionsEquiv_naturality_right J f g
-
-/-- The bijection of `freeYonedaSheafCorepresentableBy` is `freeYonedaSheafSectionsEquiv`. -/
-lemma freeYonedaSheafCorepresentableBy_homEquiv (U : C)
-    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
-    (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
-    (freeYonedaSheafCorepresentableBy J U).homEquiv f = freeYonedaSheafSectionsEquiv J U F f :=
-  (rfl)
-
 /-- The equivalence `freeYonedaSheafSectionsEquiv` is natural in the object of the site:
 precomposing with the map induced by `i : U ⟶ V` is restricting sections along `i`. -/
 lemma freeYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
@@ -214,6 +201,20 @@ def freeYonedaSheafSections : FreeSheafSections (freeYonedaSheafFunctor J) where
 lemma freeYonedaSheafSections_equiv (U : C) (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) :
     (freeYonedaSheafSections J).equiv U F = freeYonedaSheafSectionsEquiv J U F :=
   (rfl)
+
+/-- The free abelian sheaf on `U` corepresents the functor of sections over `U`. -/
+def freeYonedaSheafCorepresentableBy (U : C) :
+    ((sheafSections J AddCommGrpCat.{v}).obj (op U) ⋙ forget AddCommGrpCat).CorepresentableBy
+      ((freeYonedaSheafFunctor J).obj U) :=
+  (freeYonedaSheafSections J).sheafSectionsCorepresentableBy U
+
+/-- The bijection of `freeYonedaSheafCorepresentableBy` is `freeYonedaSheafSectionsEquiv`. -/
+lemma freeYonedaSheafCorepresentableBy_homEquiv (U : C)
+    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
+    (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
+    (freeYonedaSheafCorepresentableBy J U).homEquiv f = freeYonedaSheafSectionsEquiv J U F f := by
+  rw [freeYonedaSheafCorepresentableBy,
+    FreeSheafSections.sheafSectionsCorepresentableBy_homEquiv_apply, freeYonedaSheafSections_equiv]
 
 /-- A morphism sending a section on `U` to the restriction of a section on `V` induces the
 same map out of the free sheaf on `U` as precomposition along `i`. -/
@@ -339,6 +340,12 @@ lemma _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor_map_app_apply
       (F.H'AddEquivExt n U x).comp (Abelian.Ext.mk₀ f) (add_zero n) :=
   (rfl)
 
+instance (n : ℕ) : (_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J n :
+    _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v} ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{w}).Additive := by
+  refine @Functor.additive_of_flip_obj _ _ _ _ _ _ _ _ _ ?_
+  intro U
+  exact inferInstanceAs (Abelian.extFunctorObj ((freeYonedaSheafFunctor J).obj U.unop) n).Additive
+
 /-- On classes, `Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj` is the identification
 `Sheaf.H'AddEquivExt` of `Hⁿ(U, F)` with `Ext` from the free abelian sheaf on `U`. -/
 lemma _root_.CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj_hom_app_apply
@@ -372,18 +379,18 @@ end
 
 section
 
-variable {J} [HasExt.{v} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{v})]
+variable {J} [HasExt.{w} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{v})]
 
 /-- Degree-zero cohomology over an object of a site is the group of sections over that
 object. -/
 def cohomologyZeroSectionsEquiv (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) (U : C) :
-    F.H' 0 U ≃+ F.obj.obj (op U) :=
+    F.H'.{w} 0 U ≃+ F.obj.obj (op U) :=
   Abelian.Ext.addEquiv₀.trans (freeYonedaSheafSectionsEquiv J U F)
 
 /-- The degree-zero identification with sections sends a class to the section corresponding to
 the morphism out of the free abelian sheaf on `U` that the class represents. -/
 lemma cohomologyZeroSectionsEquiv_apply (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v})
-    (U : C) (x : F.H' 0 U) :
+    (U : C) (x : F.H'.{w} 0 U) :
     cohomologyZeroSectionsEquiv F U x =
       freeYonedaSheafSectionsEquiv J U F
         (Abelian.Ext.addEquiv₀ (X := (freeYonedaSheafFunctor J).obj U) x) :=
@@ -402,7 +409,7 @@ lemma cohomologyZeroSectionsEquiv_symm_apply
 @[simp]
 lemma cohomologyZeroSectionsEquiv_naturality_left
     (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) {U V : C} (i : U ⟶ V)
-    (x : F.H' 0 V) :
+    (x : F.H'.{w} 0 V) :
     cohomologyZeroSectionsEquiv F U ((F.cohomologyPresheaf 0).map i.op x) =
       F.obj.map i.op (cohomologyZeroSectionsEquiv F V x) :=
   (congrArg (freeYonedaSheafSectionsEquiv J U F)
@@ -414,19 +421,21 @@ lemma cohomologyZeroSectionsEquiv_naturality_left
 @[simp]
 lemma cohomologyZeroSectionsEquiv_naturality_right
     {F G : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}} (f : F ⟶ G) (U : C)
-    (x : F.H' 0 U) :
+    (x : F.H'.{w} 0 U) :
     cohomologyZeroSectionsEquiv G U
         (((_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J 0).map f).app (op U) x) =
-      f.hom.app (op U) (cohomologyZeroSectionsEquiv F U x) := by
-  have h : Abelian.Ext.addEquiv₀
-      (((_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J 0).map f).app (op U) x) =
-      Abelian.Ext.addEquiv₀ x ≫ f := by
-    -- Mathlib has no coefficient-map computation lemma for `H'`; this identifies that map
-    -- with Ext postcomposition, without unfolding the Ext functor implementation.
-    change Abelian.Ext ((freeYonedaSheafFunctor J).obj U) F 0 at x
-    exact ext_addEquiv₀_comp_mk₀ x f
-  exact (congrArg (freeYonedaSheafSectionsEquiv J U G) h).trans
+      f.hom.app (op U) (cohomologyZeroSectionsEquiv F U x) :=
+  (congrArg (freeYonedaSheafSectionsEquiv J U G)
+    ((congrArg Abelian.Ext.addEquiv₀
+      (_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor_map_app_apply f 0 U x)).trans
+      (ext_addEquiv₀_comp_mk₀ _ _))).trans
     (freeYonedaSheafSectionsEquiv_naturality_right J _ f)
+
+end
+
+section
+
+variable {J} [HasExt.{v} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{v})]
 
 /-- The degree-zero cohomology presheaf is canonically the underlying presheaf. -/
 def cohomologyPresheafZeroIso (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) :

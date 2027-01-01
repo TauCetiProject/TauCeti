@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -24,9 +25,13 @@ It also relates the constants `√(2π)` and `√(2/π)`.
 
 ## Main results
 
+* `Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi`: `√(2/π) √(2π) = 2`;
 * `Complex.ofReal_sqrt_two_mul_pi`: `√(2π) = √(2/π) π`;
 * `Complex.two_div_pi_mul_cpow_one_half`: `(2/(πz))^{1/2} = 1 / (√π (z/2)^{1/2})` for
   `arg z ≠ π`;
+* `Complex.two_div_pi_mul_cpow_one_half_eq_exp`: `(2/(πz))^{1/2} = (2/√π) e^{-log(2z)/2}` for
+  `z ≠ 0` and `arg z ≠ π`;
+* `Complex.norm_two_div_pi_mul_cpow_one_half`: `‖(2/(πz))^{1/2}‖ = (2/π)^{1/2} ‖z‖^{-1/2}`;
 * `Complex.two_div_pi_mul_ofReal_cpow_one_half`: `(2/(πx))^{1/2} = √(2/(πx))` for real `x ≥ 0`;
 * `Complex.pi_div_two_mul_cpow_one_half`: `(π/(2z))^{1/2} = (π/2) (2/(πz))^{1/2}` for every `z`,
   relating it to the factor of the modified Bessel function `K_{1/2}` (DLMF 10.39.2);
@@ -37,6 +42,11 @@ It also relates the constants `√(2π)` and `√(2/π)`.
 public section
 
 open scoped Real
+
+/-- The normalizing constants `√(2/π)` and `√(2π)` have product `2`. -/
+theorem Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi : √(2 / π) * √(2 * π) = 2 := by
+  rw [← Real.sqrt_mul (by positivity), show 2 / π * (2 * π) = 2 ^ 2 by field_simp,
+    Real.sqrt_sq zero_le_two]
 
 namespace Complex
 
@@ -62,6 +72,32 @@ theorem two_div_pi_mul_cpow_one_half {z : ℂ} (hz : z.arg ≠ π) :
   norm_num only [ofReal_div, ofReal_one, ofReal_ofNat] at h
   rw [hbase, ← h]
   simp only [one_div, ← mul_inv, mul_comm]
+
+/-- Off the negative real axis and away from `0`, `(2/(πz))^{1/2} = (2/√π) e^{-log(2z)/2}`, with
+principal powers and the principal logarithm. -/
+theorem two_div_pi_mul_cpow_one_half_eq_exp {z : ℂ} (hz0 : z ≠ 0) (hz : z.arg ≠ π) :
+    (2 / (π * z)) ^ (1 / 2 : ℂ) = 2 / √π * exp (-(log (2 * z) / 2)) := by
+  have h4 : ((1 / 4 : ℝ) : ℂ) ^ (1 / 2 : ℂ) = 1 / 2 := by
+    rw [← ofReal_sqrt_eq_cpow (by norm_num), show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num,
+      Real.sqrt_sq (by norm_num)]
+    norm_num
+  have h : (z / 2) ^ (1 / 2 : ℂ) = 1 / 2 * exp (log (2 * z) / 2) := by
+    rw [show z / 2 = ((1 / 4 : ℝ) : ℂ) * (2 * z) by push_cast; ring,
+      ofReal_mul_cpow (by norm_num), h4, cpow_def_of_ne_zero (mul_ne_zero two_ne_zero hz0),
+      ← div_eq_mul_one_div]
+  rw [two_div_pi_mul_cpow_one_half hz, h, exp_neg]
+  field_simp
+
+/-- The modulus of the principal power: `‖(2/(πz))^{1/2}‖ = (2/π)^{1/2} ‖z‖^{-1/2}`, for every
+`z`; at `z = 0` both sides are `0`. -/
+theorem norm_two_div_pi_mul_cpow_one_half (z : ℂ) :
+    ‖(2 / (π * z)) ^ (1 / 2 : ℂ)‖ = (2 / π) ^ (1 / 2 : ℝ) * ‖z‖ ^ (-(1 / 2) : ℝ) := by
+  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, norm_cpow_real,
+    Real.rpow_neg (norm_nonneg z), ← Real.inv_rpow (norm_nonneg z),
+    ← Real.mul_rpow (by positivity) (by positivity)]
+  congr 1
+  simp [abs_of_pos Real.pi_pos]
+  ring
 
 /-- On the nonnegative real axis, the principal power `(2/(πx))^{1/2}` is the real square root
 `√(2/(πx))`. -/

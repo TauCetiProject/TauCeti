@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -208,10 +209,9 @@ theorem tendsto_sum_grid (hx : IsCadlag x) {f : E → F} (hf : Continuous f) {ε
   obtain ⟨δ, hδ, h⟩ := hx.exists_pos_norm_sum_sub_finsum_mem_lt hf hε hf0 a b hη
   filter_upwards [(tendsto_const_div_atTop_nhds_zero_nat (b - a)).eventually (gt_mem_nhds hδ),
     eventually_ge_atTop 1] with n hn hn1
-  have hn0 : (n : ℝ≥0) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  have := h n (fun i : ℕ ↦ a + i * ((b - a) / n)) (fun i j hij ↦ by dsimp only; gcongr) (by simp)
-    (by rw [mul_div_cancel₀ _ hn0, add_tsub_cancel_of_le hab]) fun i _ ↦ by
-      rwa [Nat.cast_succ, add_mul, one_mul, ← add_assoc, add_tsub_cancel_left]
-  simpa [dist_eq_norm, Nat.cast_succ] using this
+  have := h n (NNReal.uniformGrid a b n) (NNReal.monotone_uniformGrid a b n)
+    (NNReal.uniformGrid_zero a b n) (NNReal.uniformGrid_self hab (by omega)) fun i _ ↦ by
+      rwa [NNReal.uniformGrid_succ, add_tsub_cancel_left]
+  simpa [dist_eq_norm, NNReal.uniformGrid_def] using this
 
 end IsCadlag

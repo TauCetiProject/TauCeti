@@ -126,7 +126,7 @@ noncomputable def ofProd (hS : IsPreconnected S) (hprod : ∏ k, F k ≠ 0) :
       exists_multiplicity_pos := ?_ }
   · intro k x _ t ht
     apply D.exists_root_eq () x hprod t
-    rw [heval]
+    rw [lazardFiber, heval]
     exact (Polynomial.isRoot_prod _ _ _).2 ⟨k, Finset.mem_univ k, ht⟩
   · intro i
     obtain ⟨⟨⟩, hu⟩ := D.exists_multiplicity_pos i
@@ -184,12 +184,12 @@ noncomputable def prod (hprod : ∏ k, F k ≠ 0) :
       multiplicity := fun _ i ↦ ∑ k, D.multiplicity k i
       rootMultiplicity_root := fun _ i x ↦ by
         -- Root multiplicities in a nonzero product add up.
-        rw [heval, ← Polynomial.count_roots, Polynomial.roots_prod _ _
+        rw [lazardFiber, heval, ← Polynomial.count_roots, Polynomial.roots_prod _ _
           (Finset.prod_ne_zero_iff.2 fun k _ ↦ lazardEval_ne_zero (hgn k) _), Multiset.count_bind]
         exact Finset.sum_congr rfl fun k _ ↦
           (Polynomial.count_roots _).trans (D.rootMultiplicity_root k i x)
       exists_root_eq := fun _ x _ t ht ↦ by
-        rw [heval] at ht
+        rw [lazardFiber, heval] at ht
         obtain ⟨k, -, hk⟩ := (Polynomial.isRoot_prod _ _ _).1 ht
         exact D.exists_root_eq k x (hn k) t hk
       exists_multiplicity_pos := fun i ↦ by

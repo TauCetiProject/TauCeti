@@ -270,7 +270,7 @@ def relativeSpecCover : S.relativeSpec.OpenCover :=
 
 instance isOpenImmersion_relativeSpecCover_f (U : X.AffineZariskiSite) :
     IsOpenImmersion (S.relativeSpecCover.f U) :=
-  isOpenImmersion_relativeGluingData_cover_f _ U
+  isOpenImmersion_relativeGluingDataChart _ U
 
 lemma relativeSpecCover_X (U : X.AffineZariskiSite) :
     S.relativeSpecCover.X U = Spec (CommRingCat.of (S.sections U.val)) :=
@@ -282,7 +282,7 @@ the structure map `Γ(X, U) ⟶ S.sections U`. -/
 lemma relativeSpecCover_f_relativeSpecToBase (U : X.AffineZariskiSite) :
     S.relativeSpecCover.f U ≫ S.relativeSpecToBase =
       Spec.map (S.toSectionsPresheaf.app (op U.val)) ≫ U.property.fromSpec :=
-  relativeGluingData_cover_f_toBase (IsCoequifibered.coequifibered_toSectionsPresheaf (S := S)) U
+  relativeGluingDataChart_toBase (IsCoequifibered.coequifibered_toSectionsPresheaf (S := S)) U
 
 /-- The preimage of an affine open `U` under the structure morphism of the relative spectrum of
 `S` is the image of its chart over `U`. -/
@@ -294,7 +294,7 @@ lemma relativeSpecToBase_preimage (U : X.AffineZariskiSite) :
 lemma isPullback_relativeSpecCover (U : X.AffineZariskiSite) :
     IsPullback (Spec.map (S.toSectionsPresheaf.app (op U.val)) ≫ U.property.isoSpec.inv)
       (S.relativeSpecCover.f U) U.val.ι S.relativeSpecToBase :=
-  isPullback_relativeGluingData_cover (IsCoequifibered.coequifibered_toSectionsPresheaf (S := S)) U
+  isPullback_relativeGluingDataChart (IsCoequifibered.coequifibered_toSectionsPresheaf (S := S)) U
 
 /-- The structure morphism of the relative spectrum of `S` is affine. -/
 instance isAffineHom_relativeSpecToBase : IsAffineHom S.relativeSpecToBase :=
@@ -337,7 +337,7 @@ def relativeSpecπ : A.relativeSpec ⟶ S.relativeSpec :=
 lemma relativeSpecCover_f_relativeSpecπ (U : X.AffineZariskiSite) :
     A.relativeSpecCover.f U ≫ S.relativeSpecπ =
       Spec.map (S.sectionsPresheafι.app (op U.val)) ≫ S.relativeSpecCover.f U :=
-  relativeGluingData_cover_f_relativeGluingDataMap _ _ _ U
+  relativeGluingDataChart_relativeGluingDataMap _ _ _ U
 
 /-- `S.relativeSpecπ` is a morphism over `X`. -/
 @[reassoc (attr := simp)]
@@ -426,7 +426,7 @@ def relativeSpecDesc : S.relativeSpec ⟶ B.relativeSpec :=
 lemma relativeSpecCover_f_relativeSpecDesc (U : X.AffineZariskiSite) :
     S.relativeSpecCover.f U ≫ S.relativeSpecDesc f hf =
       Spec.map ((S.sectionsPresheafLift f hf).app (op U.val)) ≫ B.relativeSpecCover.f U :=
-  relativeGluingData_cover_f_relativeGluingDataMap _ _ _ U
+  relativeGluingDataChart_relativeGluingDataMap _ _ _ U
 
 /-- `S.relativeSpecDesc f hf` is a morphism over `X`. -/
 @[reassoc (attr := simp)]
@@ -508,7 +508,7 @@ def relativeSpecMapOfLE (h : S ≤ T) : T.relativeSpec ⟶ S.relativeSpec :=
 lemma relativeSpecCover_f_relativeSpecMapOfLE (h : S ≤ T) (U : X.AffineZariskiSite) :
     T.relativeSpecCover.f U ≫ relativeSpecMapOfLE h =
       Spec.map ((sectionsPresheafInclusion h).app (op U.val)) ≫ S.relativeSpecCover.f U :=
-  relativeGluingData_cover_f_relativeGluingDataMap _ _ _ U
+  relativeGluingDataChart_relativeGluingDataMap _ _ _ U
 
 /-- `relativeSpecMapOfLE h` is a morphism over `X`. -/
 @[reassoc (attr := simp)]

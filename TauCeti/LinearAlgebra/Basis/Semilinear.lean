@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.Star.Pi
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Transporting coordinates along a ring homomorphism
@@ -43,8 +45,13 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
 * `Module.Basis.semilinearMap`: the `σ`-semilinear map sending each `b k` to `b' k`.
 * `Module.Basis.repr_semilinearMap_apply`: its coordinates are the images of the coordinates under
   `σ`.
+* `Module.Basis.semilinearMap_apply`: for a finite basis, it is `∑ₖ aₖ bₖ ↦ ∑ₖ σ(aₖ) b'ₖ`.
 * `LinearMap.toMatrix_eq_map_toMatrix_iff`: it intertwines two linear maps exactly when their
   matrices correspond under `σ`.
+* `Module.Basis.exists_basis_toMatrix_eq_map`: if a `σ`-semilinear map with spanning range
+  intertwines `f` with `g`, and the source has a finite basis `b` and the same rank as the target,
+  then the image of `b` is a basis, in which `g` has the image under `σ` of the matrix of `f`
+  in `b`.
 * `Module.Basis.det_comp_semilinearMap`: the determinant of the image of a family is the image of
   its determinant.
 * `Module.Basis.linearIndependent_semilinearMap_comp_iff`: along an injective homomorphism into a
@@ -107,6 +114,12 @@ theorem semilinearMap_apply_self (k : ι) : b.semilinearMap σ b' (b k) = b' k :
     classical
     rw [repr_semilinearMap_apply, repr_self, repr_self, Finsupp.single_apply, Finsupp.single_apply]
     split_ifs <;> simp
+
+/-- For a finite basis, `semilinearMap σ b b'` is `∑ₖ aₖ bₖ ↦ ∑ₖ σ(aₖ) b'ₖ`. -/
+theorem semilinearMap_apply [Fintype ι] (x : M) :
+    b.semilinearMap σ b' x = ∑ k, σ (b.repr x k) • b' k := by
+  conv_lhs => rw [← b.sum_repr x]
+  simp only [map_sum, map_smulₛₗ, semilinearMap_apply_self]
 
 end Semiring
 
@@ -382,6 +395,29 @@ theorem toMatrix_eq_map_toMatrix_iff {b : Module.Basis ι R M} {b' : Module.Basi
         simpa [toMatrix_apply] using congrFun (congrFun h l) k
     exact LinearMap.congr_fun hcomp
   · simpa [toMatrix_apply] using congrArg (c'.repr · l) (h (b k))
+
+/-- **Matrices of intertwined endomorphisms.** Let `F : M → M'` be a `σ`-semilinear map whose range
+spans `M'`, over a commutative semiring `S` with the Orzech property, for instance a commutative
+ring. Let `b` be a finite basis of `M`, and let `M'` have the same rank as `M`. Then the vectors
+`F (b i)` form a basis of `M'`. If `F` intertwines an endomorphism `f` of `M` with an endomorphism
+`g` of `M'`, then the matrix of `g` in this basis is the image under `σ` of the matrix of `f` in
+`b`. -/
+theorem _root_.Module.Basis.exists_basis_toMatrix_eq_map [OrzechProperty S]
+    (b : Module.Basis ι R M) {F : M →ₛₗ[σ] M'} (hF : Submodule.span S (Set.range F) = ⊤)
+    (hrank : Module.finrank R M = Module.finrank S M') {f : M →ₗ[R] M} {g : M' →ₗ[S] M'}
+    (h : ∀ x, g (F x) = F (f x)) :
+    ∃ c : Module.Basis ι S M', ⇑c = F ∘ b ∧ toMatrix c c g = (toMatrix b b f).map σ := by
+  cases subsingleton_or_nontrivial S
+  · have := Module.subsingleton S M'
+    exact ⟨.ofRepr 0, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  have := σ.domain_nontrivial
+  have hspan : ⊤ ≤ Submodule.span S (Set.range (F ∘ b)) := by
+    rw [← Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq F, hF]
+  let c := basisOfTopLeSpanOfCardEqFinrank (F ∘ b) hspan
+    ((Module.finrank_eq_card_basis b).symm.trans hrank)
+  have hFc : b.semilinearMap σ c = F := b.ext fun i ↦ by simp [c]
+  exact ⟨c, coe_basisOfTopLeSpanOfCardEqFinrank _ _ _,
+    toMatrix_eq_map_toMatrix_iff.2 (by simpa only [hFc] using h)⟩
 
 end ToMatrix
 

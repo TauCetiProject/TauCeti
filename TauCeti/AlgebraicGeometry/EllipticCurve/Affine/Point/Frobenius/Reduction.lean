@@ -205,12 +205,12 @@ theorem Affine.Point.map_map_eq_of_nsmul_eq_zero
     simp
 
 /-- **A Frobenius element acts as `a_q q` at a node.** Let a height-one prime `u` of a Dedekind
-domain with fraction field `L` reduce the elliptic curve `W` to the base change of a nodal cubic
+domain with fraction field `L` reduce the Weierstrass curve `W` to the base change of a nodal cubic
 `C` over a finite field `F` with `q` elements, whose Frobenius trace `a_q` is `1` or `-1` as the
 node is split or not, and let `τ` be a `K`-algebra endomorphism of `L` acting on the residues at `u`
 as the `q`-power map. If `P` has nonsingular reduction at `u` and `n • P = 0` for an integer
 `n ∉ u`, then `τ P = (a_q q) • P`. -/
-theorem Affine.Point.map_eq_zsmul_of_nsmul_eq_zero [W.IsElliptic]
+theorem Affine.Point.map_eq_zsmul_of_nsmul_eq_zero
     (hC : (integralModel (u.valuation L).valuationSubring (W⁄L)).map
       (residue (u.valuation L).valuationSubring) =
         C.baseChange (ResidueField (u.valuation L).valuationSubring))

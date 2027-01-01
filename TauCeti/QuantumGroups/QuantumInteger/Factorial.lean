@@ -495,6 +495,15 @@ theorem quantumDividedPower_mul_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}
   rw [quantumDividedPower_def, smul_mul_assoc, pow_mul_of_mul_eq_smul_mul h, mul_smul_comm,
     smul_comm]
 
+/-- If `x * y = c • (y * x)`, their quantum divided powers commute up to the factor
+`c ^ (m * n)`, even for independent parameters `u` and `v`. -/
+theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul (u v : K)
+    {c : K} {x y : A} (h : x * y = c • (y * x)) (m n : ℕ) :
+    quantumDividedPower u x m * quantumDividedPower v y n =
+      c ^ (m * n) • (quantumDividedPower v y n * quantumDividedPower u x m) := by
+  rw [mul_quantumDividedPower_of_mul_eq_smul_mul v
+    (quantumDividedPower_mul_of_mul_eq_smul_mul u h m), pow_mul]
+
 theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul (q : K) {r : K} {u x : A}
     (h : x * u = r ^ 2 • (u * x)) (n : ℕ) :
     quantumDividedPower q (u * x) n = r ^ (n * (n - 1)) • (u ^ n * quantumDividedPower q x n) := by
@@ -609,6 +618,20 @@ theorem prod_range_zpow_sub_zpow_neg_eq (u : K) (n : ℕ) :
       rw [quantumInteger_def]; exact mul_div_cancel₀ _ hu
     rw [prod_range_succ, ih, quantumFactorial_succ, ← hq]
     ring
+
+/-- `∏_(s < n) (1 - u^(-2(s + 1))) · ∏_(s < n) u^s = (1 - u⁻²)^n [n]_u!` for `u ≠ 0`. -/
+theorem prod_range_one_sub_zpow_mul_prod_range_pow {u : K} (hu : u ≠ 0) (n : ℕ) :
+    (∏ s ∈ range n, (1 - u ^ (-2 * ((s : ℤ) + 1)))) * ∏ s ∈ range n, u ^ s =
+      (1 - (u ^ 2)⁻¹) ^ n * quantumFactorial u n := by
+  have h1 : u - u⁻¹ = u * (1 - (u ^ 2)⁻¹) := by field_simp
+  have h2 (s : ℕ) : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) =
+      u * ((1 - u ^ (-2 * ((s : ℤ) + 1))) * u ^ s) := by
+    rw [show -((s : ℤ) + 1) = -2 * ((s : ℤ) + 1) + ((s : ℤ) + 1) by ring,
+      zpow_add₀ hu (-2 * ((s : ℤ) + 1)), zpow_add_one₀ hu, zpow_natCast]
+    ring
+  have h := prod_range_zpow_sub_zpow_neg_eq u n
+  simp only [h1, h2, prod_mul_distrib, prod_const, card_range, mul_pow, mul_assoc] at h
+  exact mul_left_cancel₀ (pow_ne_zero n hu) h
 
 theorem zpow_sub_zpow_neg_ne_zero {u : K} (hu : IsGenericQuantumParameter u) (n : ℕ) :
     u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) ≠ 0 :=

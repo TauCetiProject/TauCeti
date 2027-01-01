@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
+public import Mathlib.CategoryTheory.EquivalenceRelation
 
 /-!
 # Base change of the second factor of a pullback, and sections
@@ -36,10 +37,13 @@ When `s = a ≫ σ` for a section `σ` of `π`, `pullbackSection π a s hs` is t
   `pullback.mapSnd` preserves identities and composition.
 * `CategoryTheory.Limits.pullback.isKernelPair_mapSnd`: base change of the second factor along
   a kernel pair of `p : T ⟶ S` is a kernel pair of `pullback.fst π p : Y ×_S T ⟶ Y`.
+* `CategoryTheory.IsKernelPair.pullbackLift`: kernel pairs of maps between fibre products.
 * `CategoryTheory.IsKernelPair.of_isPullback`: the kernel pair of a base change is the base change
   of the kernel pair, for arbitrary pullback squares.
 * `CategoryTheory.Limits.pullbackSection_comp_mapSnd`: `pullbackSection` is natural across
   `pullback.mapSnd`.
+* `CategoryTheory.CommSq.section_comp_eq_id_of_slice`: if `X ⟶ S` is an epimorphism and
+  the slice `x ↦ (x, b₀)` is a section of `X ×_S B ⟶ X`, then `b₀` is a section of `B`.
 * `CategoryTheory.IsPullback.comp_slice_eq_comp_slice`: in a product `X ×_S B` with sections `x₀`
   and `b₀` of the factors, the slices through `b₀` and through `x₀` meet at `(x₀, b₀)`.
 
@@ -159,20 +163,78 @@ theorem pullbackSection_comp_mapSnd (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S)
       k ≫ pullbackSection π a s hs := by
   ext <;> simp
 
+/-- The kernel pair of the induced map between fibre products is the fibre product of the
+two kernel pairs over a jointly monic pair. -/
+theorem _root_.CategoryTheory.IsKernelPair.pullbackLift {A₁ A₂ X₁ X₂ B Z W R₁ R₂ V R : C}
+    {p₁ : A₁ ⟶ X₁} {p₂ : A₂ ⟶ X₂} {f₁ : X₁ ⟶ Z} {f₂ : X₂ ⟶ Z}
+    {b₁ : A₁ ⟶ B} {b₂ : A₂ ⟶ B} {g₁ : W ⟶ A₁} {g₂ : W ⟶ A₂}
+    {t₁ s₁ : R₁ ⟶ A₁} {t₂ s₂ : R₂ ⟶ A₂} {tV sV : V ⟶ B} [JointlyMono₂ tV sV]
+    {r₁ : R₁ ⟶ V} {r₂ : R₂ ⟶ V} {ρ₁ : R ⟶ R₁} {ρ₂ : R ⟶ R₂} {t' s' : R ⟶ W}
+    [HasPullback f₁ f₂] (k₁ : IsKernelPair p₁ t₁ s₁) (k₂ : IsKernelPair p₂ t₂ s₂)
+    (hW : IsPullback g₁ g₂ b₁ b₂) (hR : IsPullback ρ₁ ρ₂ r₁ r₂)
+    (ht₁ : r₁ ≫ tV = t₁ ≫ b₁) (ht₂ : r₂ ≫ tV = t₂ ≫ b₂)
+    (hs₁ : r₁ ≫ sV = s₁ ≫ b₁) (hs₂ : r₂ ≫ sV = s₂ ≫ b₂)
+    (ht'₁ : t' ≫ g₁ = ρ₁ ≫ t₁) (ht'₂ : t' ≫ g₂ = ρ₂ ≫ t₂)
+    (hs'₁ : s' ≫ g₁ = ρ₁ ≫ s₁) (hs'₂ : s' ≫ g₂ = ρ₂ ≫ s₂)
+    (w : (g₁ ≫ p₁) ≫ f₁ = (g₂ ≫ p₂) ≫ f₂) :
+    IsKernelPair (pullback.lift (g₁ ≫ p₁) (g₂ ≫ p₂) w) t' s' := by
+  refine IsPullback.mk' (pullback.hom_ext ?_ ?_) (fun X m m' ht hs ↦ ?_) (fun X x y h ↦ ?_)
+  · simp [reassoc_of% ht'₁, reassoc_of% hs'₁, k₁.w]
+  · simp [reassoc_of% ht'₂, reassoc_of% hs'₂, k₂.w]
+  · refine hR.hom_ext (k₁.hom_ext ?_ ?_) (k₂.hom_ext ?_ ?_)
+    · simpa only [Category.assoc, ht'₁] using ht =≫ g₁
+    · simpa only [Category.assoc, hs'₁] using hs =≫ g₁
+    · simpa only [Category.assoc, ht'₂] using ht =≫ g₂
+    · simpa only [Category.assoc, hs'₂] using hs =≫ g₂
+  · have h₁ : (x ≫ g₁) ≫ p₁ = (y ≫ g₁) ≫ p₁ := by
+      simpa using h =≫ pullback.fst _ _
+    have h₂ : (x ≫ g₂) ≫ p₂ = (y ≫ g₂) ≫ p₂ := by
+      simpa using h =≫ pullback.snd _ _
+    let l₁ := IsPullback.lift k₁ _ _ h₁
+    let l₂ := IsPullback.lift k₂ _ _ h₂
+    have hl : l₁ ≫ r₁ = l₂ ≫ r₂ := by
+      refine JointlyMono₂.right_cancellation (p₁ := tV)
+        (p₂ := sV) _ _ ?_ ?_
+      · simp only [l₁, l₂, Category.assoc, ht₁, ht₂]
+        simp only [IsPullback.lift_fst_assoc, Category.assoc, hW.w]
+      · simp only [l₁, l₂, Category.assoc, hs₁, hs₂]
+        simp only [IsPullback.lift_snd_assoc, Category.assoc, hW.w]
+    refine ⟨hR.lift l₁ l₂ hl, hW.hom_ext ?_ ?_, hW.hom_ext ?_ ?_⟩
+    · rw [Category.assoc, ht'₁, IsPullback.lift_fst_assoc]
+      exact IsPullback.lift_fst k₁ _ _ _
+    · rw [Category.assoc, ht'₂, IsPullback.lift_snd_assoc]
+      exact IsPullback.lift_fst k₂ _ _ _
+    · rw [Category.assoc, hs'₁, IsPullback.lift_fst_assoc]
+      exact IsPullback.lift_snd k₁ _ _ _
+    · rw [Category.assoc, hs'₂, IsPullback.lift_snd_assoc]
+      exact IsPullback.lift_snd k₂ _ _ _
+
 end CategoryTheory.Limits
 
-namespace CategoryTheory.IsPullback
+namespace CategoryTheory
 
 variable {C : Type*} [Category C] {X B P S : C} {pX : P ⟶ X} {π : P ⟶ B} {f : X ⟶ S}
   {b : B ⟶ S}
+
+/-- Consider a commutative square, for instance `P = X ×_S B`, in which `X ⟶ S` is an epimorphism.
+Let `b₀ : S ⟶ B` be a morphism such that the slice `sX : x ↦ (x, b₀)` is a section of `P ⟶ X`.
+Then `b₀` is a section of `B ⟶ S`. -/
+theorem CommSq.section_comp_eq_id_of_slice [Epi f] (H : CommSq pX π f b) {sX : X ⟶ P}
+    (hsX : sX ≫ pX = 𝟙 X) {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) : b₀ ≫ b = 𝟙 _ := by
+  rw [← cancel_epi f, ← reassoc_of% hsXb, ← H.w, reassoc_of% hsX, Category.comp_id]
+
+namespace IsPullback
 
 /-- In a product `P = X ×_S B` with sections `x₀` of `X` and `b₀` of `B`, the slices
 `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` pass through the same base point `(x₀, b₀)`. -/
 theorem comp_slice_eq_comp_slice (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
     {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B) {x₀ : S ⟶ X}
-    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
-    x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
-  (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
-  (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
+    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) :
+    x₀ ≫ sX = b₀ ≫ sB := by
+  have := epi_of_epi_fac hx₀
+  have hb₀ := H.toCommSq.section_comp_eq_id_of_slice hsX hsXb
+  exact H.hom_ext (by simp [hsX, hsBx, reassoc_of% hb₀]) (by simp [hsXb, hsB, reassoc_of% hx₀])
 
-end CategoryTheory.IsPullback
+end IsPullback
+
+end CategoryTheory

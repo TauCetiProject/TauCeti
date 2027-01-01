@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Ideal
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.LinearAlgebra.LinearMap.Comp
@@ -32,6 +33,8 @@ the corresponding dimension identity.
   vanishes exactly on derivations annihilating the kernel Hopf ideal.
 * `TauCeti.CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal`: the closed-subgroup Lie algebra cut out by
   the kernel Hopf ideal is the kernel of the differential.
+* `TauCeti.CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal_eq_top`: the kernel of a morphism to an
+  unramified group has the full Lie algebra.
 * `CommHopfAlgCat.Hom.lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso`: if a closed
   subgroup maps isomorphically to the target of a homomorphism, the Lie algebra is spanned by those
   of the kernel and of that subgroup.
@@ -143,6 +146,16 @@ theorem lieSubalgebra_kernelHopfIdeal (f : H ⟶ K) :
   rw [HopfIdeal.mem_lieSubalgebra_iff, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker,
     derivationCompLieHom_apply]
   exact (derivationComp_eq_zero_iff_vanishes_kernelHopfIdeal f d).symm
+
+/-- **The kernel of a morphism to an unramified group has the full Lie algebra.** If `Spec H` is
+formally unramified over the base, for example a finite constant group, then its Lie algebra is
+zero, so the kernel of `Spec K → Spec H` has the same Lie algebra as `Spec K`. -/
+theorem lieSubalgebra_kernelHopfIdeal_eq_top [Algebra.FormallyUnramified R H] (f : H ⟶ K) :
+    (kernelHopfIdeal f).lieSubalgebra (B := B) = ⊤ := by
+  have : Subsingleton (Derivation R H (Bialgebra.CounitAlgebra R H B)) :=
+    (KaehlerDifferential.linearMapEquivDerivation R H).toEquiv.surjective.subsingleton
+  rw [lieSubalgebra_kernelHopfIdeal, eq_top_iff]
+  exact fun d _ ↦ LieHom.mem_ker.mpr (Subsingleton.elim _ _)
 
 /-- If a closed subgroup `T` of `G`, cut out by `J`, maps isomorphically to the target of a
 homomorphism `G → Q`, given in coordinates by `ι`, then the Lie algebra of `G` is spanned by those
