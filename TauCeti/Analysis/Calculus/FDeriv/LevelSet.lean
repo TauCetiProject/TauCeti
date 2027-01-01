@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 import TauCeti.Topology.Order.LocalExtr
 
 /-!
@@ -33,6 +34,10 @@ derivative, every neighbourhood contains an open neighbourhood meeting both `{y 
 `{y | u y < u x}` in path-connected sets
 (`HasStrictFDerivAt.exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt`), without completeness
 or finite-dimensionality: along a direction where the derivative is `1`, `u` is locally monotone.
+
+On a set where a scalar function `φ` is constant, a derivative of another map is only relevant on
+the kernel of the derivative of `φ`: it may be replaced by every linear map with the same values
+there (`HasFDerivWithinAt.of_apply_eq_on_ker`).
 -/
 
 public section
@@ -63,6 +68,35 @@ theorem IsOpen.frontier_setOfPred_lt_eq_of_fderiv_ne_zero (hopen : IsOpen {x | t
   exact ⟨hopen, hclosed.closure_setOfPred_lt_eq_of_fderiv_ne_zero hreg⟩
 
 end Superlevel
+
+section Kernel
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {φ : E → 𝕜} {φ' : E →L[𝕜] 𝕜}
+  {A B : E →L[𝕜] F} {s : Set E} {x : E}
+
+open Asymptotics in
+/-- **Derivatives within a level set only matter on the kernel.** Let `φ` be a scalar function with
+derivative `φ'` at `x` within `s` which is constant on `s`, with the value `φ x`. If `B` is a
+derivative of `f` at `x` within `s`, so is every `A` which agrees with `B` on the kernel of `φ'`. -/
+theorem HasFDerivWithinAt.of_apply_eq_on_ker (hB : HasFDerivWithinAt f B s x)
+    (hφ : HasFDerivWithinAt φ φ' s x) (hs : ∀ y ∈ s, φ y = φ x)
+    (hAB : ∀ w, φ' w = 0 → A w = B w) : HasFDerivWithinAt f A s x := by
+  -- The two maps differ by a multiple of `φ'`, which vanishes to first order on `s`.
+  obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := φ') (A := A - B)
+    fun w hw ↦ sub_eq_zero.2 (hAB w hw)
+  have hlin : (fun y ↦ (A - B) (y - x)) =o[𝓝[s] x] fun y ↦ y - x := by
+    refine ((ContinuousLinearMap.toSpanSingleton 𝕜 Y).isBigO_comp _ _).trans_isLittleO
+      (hasFDerivWithinAt_iff_isLittleO.1 hφ).neg_left |>.congr' ?_ .rfl
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    rw [hY, hs y hy]
+    simp
+  refine hasFDerivWithinAt_iff_isLittleO.2
+    (((hasFDerivWithinAt_iff_isLittleO.1 hB).sub hlin).congr_left fun y ↦ ?_)
+  rw [sub_apply]
+  abel
+
+end Kernel
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : E → ℝ}
 
