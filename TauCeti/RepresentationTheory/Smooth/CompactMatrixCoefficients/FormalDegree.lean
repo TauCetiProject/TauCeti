@@ -59,7 +59,8 @@ on an inner product space.
 * `Representation.HasFormalDegree.unique`: uniqueness, over a domain and for a representation with a
   nonzero smooth linear form.
 * `Representation.HasFormalDegree.smul_measure`, `Representation.HasFormalDegree.of_equiv`:
-  the dependence on `μ` and on `ρ`.
+  the dependence on `μ` and on `ρ`; `Representation.formalDegree_smul_measure` and
+  `Representation.formalDegree_eq_of_equiv` are the same laws for `Representation.formalDegree`.
 * `Representation.HasFormalDegree.isIrreducible`: over a field, a representation with a formal
   degree and a nonzero smooth linear form is irreducible.
 * `Representation.HasFormalDegree.isAdmissible`: over a field, a representation with a formal degree
@@ -180,6 +181,14 @@ theorem HasFormalDegree.of_equiv {W : Type*} [AddCommMonoid W] [Module A W]
   rw [hc, ← hw, ← map_smul, h]
   simp [l']
 
+/-- The formal degree depends on `ρ` only up to equivalence. -/
+theorem formalDegree_eq_of_equiv {W : Type*} [AddCommMonoid W] [Module A W]
+    {σ : Representation A G W} [σ.HasCompactMatrixCoefficients] (e : ρ.Equiv σ) :
+    ρ.formalDegree μ = σ.formalDegree μ := by
+  have h : ρ.HasFormalDegree μ = σ.HasFormalDegree μ :=
+    funext fun _ ↦ propext ⟨fun h ↦ h.of_equiv e, fun h ↦ h.of_equiv e.symm⟩
+  rw [formalDegree_def, formalDegree_def, h]
+
 /-- Scaling the Haar measure by a unit `c` divides the formal degree by `c`. -/
 theorem HasFormalDegree.smul_measure {d : A} (h : ρ.HasFormalDegree μ d) (c : Aˣ) :
     ρ.HasFormalDegree ((c : A) • μ) ((c⁻¹ : Aˣ) * d) := fun l v w ↦ by
@@ -225,6 +234,17 @@ with cancellation, then `ρ.formalDegree μ = d`. -/
 theorem HasFormalDegree.formalDegree_eq [IsCancelMulZero A] (h : ρ.HasFormalDegree μ d) :
     ρ.formalDegree μ = d :=
   h.hasFormalDegree_formalDegree.unique h
+
+/-- Scaling the Haar measure by a unit `c` divides `ρ.formalDegree` by `c`, for a representation
+with a nonzero smooth linear form over a semiring with cancellation. -/
+theorem formalDegree_smul_measure [IsCancelMulZero A] (c : Aˣ) :
+    ρ.formalDegree ((c : A) • μ) = (c⁻¹ : Aˣ) * ρ.formalDegree μ := by
+  by_cases h : ∃ d, ρ.HasFormalDegree μ d
+  · obtain ⟨d, h⟩ := h
+    rw [(h.smul_measure c).formalDegree_eq, h.formalDegree_eq]
+  · rw [formalDegree_eq_zero h, mul_zero]
+    exact formalDegree_eq_zero fun ⟨d, hd⟩ ↦
+      h ⟨_, by simpa [smul_smul] using hd.smul_measure c⁻¹⟩
 
 end Uniqueness
 
@@ -482,7 +502,7 @@ variable {𝕜 G V : Type*} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [St
 /-- For an irreducible compact representation over a star-ordered field and a smooth linear form
 `l ≠ 0` fixed by the open subgroup `K`, the subgroup `K` is compact and some vector `w` satisfies
 `∫ l(ρ(g⁻¹) v) ρ(g) w dμ(g) = μ(K) • v` for every `v`. -/
-theorem exists_isCompact_and_integratedAction_compactMatrixCoefficient_eq_apply_smul
+private theorem exists_isCompact_and_integratedAction_compactMatrixCoefficient_eq_apply_smul
     (K : OpenSubgroup G)
     {l : ρ.dual.smoothVectors.toSubmodule}
     (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer (l : Dual 𝕜 V)) (hl0 : l ≠ 0) :

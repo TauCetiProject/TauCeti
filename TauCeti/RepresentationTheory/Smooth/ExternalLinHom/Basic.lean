@@ -41,6 +41,8 @@ field all modules are projective.
 ## Main results
 
 * `Representation.mem_smoothVectors_externalLinHom_iff`: the smooth vectors of `Hom(V, W)`.
+* `Representation.smoothVectors_externalLinHom_eq_top_of_le_stabilizer`: if open subgroups of `G`
+  and `H` act trivially on `V` and `W`, every operator `V → W` is smooth.
 * `Representation.smoothDualTensorHom_injective`, `Representation.smoothDualTensorHom_surjective`,
   `Representation.smoothDualTensorHom_bijective`.
 
@@ -85,12 +87,21 @@ theorem mem_smoothVectors_externalLinHom_iff {T : V →ₗ[k] W} :
     refine ⟨K.prod L, fun p hp ↦ mem_stabilizer_externalLinHom_iff.2 ?_⟩
     rw [hK _ hp.1, hL _ hp.2]
 
+/-- If an open subgroup of `G` fixes every vector of `V` and an open subgroup of `H` fixes every
+vector of `W`, then every operator `V → W` is smooth. -/
+theorem smoothVectors_externalLinHom_eq_top_of_le_stabilizer {K : OpenSubgroup G}
+    {L : OpenSubgroup H} (hK : ∀ v, (K : Subgroup G) ≤ ρ.stabilizer v)
+    (hL : ∀ w, (L : Subgroup H) ≤ σ.stabilizer w) : (externalLinHom ρ σ).smoothVectors = ⊤ :=
+  eq_top_iff.2 fun T _ ↦ mem_smoothVectors_externalLinHom_iff.2
+    ⟨⟨K, fun _ hg ↦ LinearMap.ext fun v ↦ congrArg T (mem_stabilizer.1 (hK v hg))⟩,
+      L, fun _ hh ↦ LinearMap.ext fun v ↦ mem_stabilizer.1 (hL (T v) hh)⟩
+
 /-- Every operator between trivial representations is smooth. -/
 theorem smoothVectors_externalLinHom_eq_top_of_isTrivial [ρ.IsTrivial] [σ.IsTrivial] :
     (externalLinHom ρ σ).smoothVectors = ⊤ :=
-  eq_top_iff.2 fun T _ ↦ mem_smoothVectors_externalLinHom_iff.2
-    ⟨⟨⊤, fun g _ ↦ by rw [IsTrivial.out (ρ := ρ) g, LinearMap.comp_id]⟩,
-      ⊤, fun h _ ↦ by rw [IsTrivial.out (ρ := σ) h, LinearMap.id_comp]⟩
+  smoothVectors_externalLinHom_eq_top_of_le_stabilizer (K := ⊤) (L := ⊤)
+    (fun v g _ ↦ mem_stabilizer.2 (isTrivial_apply ρ g v))
+    fun w h _ ↦ mem_stabilizer.2 (isTrivial_apply σ h w)
 
 variable (ρ σ) in
 /-- The `G × H`-equivariant map `V^∨ ⊗ W → Hom(V, W)^∞` sending `l ⊗ w` to the rank-one operator
