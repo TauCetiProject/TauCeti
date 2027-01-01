@@ -22,7 +22,11 @@ of the lift with those of the original map.
 ## Main declarations
 
 * `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackFst`: the comparison
-  `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
+  `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences,
+  with `pullbackLeftPullbackFstCompFst` and `pullbackLeftPullbackFstCompSnd` for the projections.
+* `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackFstSquareIso`,
+  `TauCeti.Stack.twoFiberProduct.whiskerLeft_pullbackLeftPullbackFst_iso_hom`: the pasted `2`-cell,
+  and its identification with the structure `2`-cell restricted along the comparison.
 * `TauCeti.Stack.twoFiberProduct.pastingLift`: the lift of a map into `twoFiberProduct (γ ≫ α) β` to
   `twoFiberProduct γ (fst α β)`, with `pastingLiftComp`, `pastingLiftCompFst` and
   `pastingLiftCompSndCompSnd`.
@@ -30,7 +34,7 @@ of the lift with those of the original map.
 
 public section
 
-open CategoryTheory Bicategory
+open CategoryTheory Bicategory Limits
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.Stack.twoFiberProduct
@@ -41,27 +45,72 @@ variable {C : Type u} [Category.{v} C]
   {F G H K : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}}
   (α : F ⟶ H) (β : G ⟶ H) (γ : K ⟶ F)
 
+/-- The `2`-cell `snd ≫ γ ≫ α ≅ (fst ≫ snd) ≫ β` of the outer square obtained by pasting the
+`2`-cells of `twoFiberProduct (fst α β) γ` and `twoFiberProduct α β`. -/
+def pullbackLeftPullbackFstSquareIso :
+    snd (fst α β) γ ≫ γ ≫ α ≅ (fst (fst α β) γ ≫ snd α β) ≫ β :=
+  (α_ _ _ _).symm ≪≫ whiskerRightIso (iso (fst α β) γ).symm α ≪≫ α_ _ _ _ ≪≫
+    whiskerLeftIso (fst (fst α β) γ) (iso α β) ≪≫ (α_ _ _ _).symm
+
+/-- The component of `pullbackLeftPullbackFstSquareIso` at an object `k = ((x, y, e), t, e')` is
+`α e'⁻¹ ≫ e`. -/
+@[simp]
+lemma pullbackLeftPullbackFstSquareIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
+    (k : (twoFiberProduct (fst α β) γ).obj X) :
+    ((pullbackLeftPullbackFstSquareIso α β γ).hom.as.app X).toNatTrans.app k =
+      (α.app X).toFunctor.map k.iso.inv ≫ k.fst.iso.hom := by
+  -- The associators of `Cat` have identity components, at objects which agree only definitionally.
+  change 𝟙 _ ≫ (α.app X).toFunctor.map k.iso.inv ≫ 𝟙 _ ≫ k.fst.iso.hom ≫ 𝟙 _ = _
+  simp only [Category.id_comp]
+  exact congrArg (_ ≫ ·) (Category.comp_id _)
+
 /-- The pasting law `(F ×_H G) ×_F K ⟶ K ×_H G`, with the 2-fibre product of `α` and `β` as the
-left factor. Its components are equivalences (`isEquivalence_pullbackLeftPullbackFst_app`). -/
+left factor, induced by the pasted `2`-cell `pullbackLeftPullbackFstSquareIso`. Its components are
+equivalences (`isEquivalence_pullbackLeftPullbackFst_app`). -/
 def pullbackLeftPullbackFst : twoFiberProduct (fst α β) γ ⟶ twoFiberProduct (γ ≫ α) β :=
-  swap (fst α β) γ ≫ pullbackRightPullbackFst α β γ
+  lift (γ ≫ α) β _ _ (pullbackLeftPullbackFstSquareIso α β γ)
+
+/-- The component of `pullbackLeftPullbackFst` over `X` sends `k = ((x, y, e), t, e')` to
+`(t, y, α e'⁻¹ ≫ e)`. -/
+@[simp]
+lemma pullbackLeftPullbackFst_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((pullbackLeftPullbackFst α β γ).app X).toFunctor =
+      liftApp (γ ≫ α) β _ _ (pullbackLeftPullbackFstSquareIso α β γ) X :=
+  (rfl)
 
 /-- The first projection after `pullbackLeftPullbackFst` is the projection to `K`. -/
 def pullbackLeftPullbackFstCompFst :
     pullbackLeftPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ snd (fst α β) γ :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (pullbackRightPullbackFstCompFst α β γ) ≪≫ swapCompFst _ γ
+  liftCompFst (γ ≫ α) β _ _ (pullbackLeftPullbackFstSquareIso α β γ)
 
 /-- The second projection after `pullbackLeftPullbackFst` is the composite of the projections
 `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct α β ⟶ G`. -/
 def pullbackLeftPullbackFstCompSnd :
     pullbackLeftPullbackFst α β γ ≫ snd (γ ≫ α) β ≅ fst (fst α β) γ ≫ snd α β :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (pullbackRightPullbackFstCompSnd α β γ) ≪≫
-    (α_ _ _ _).symm ≪≫ whiskerRightIso (swapCompSnd _ γ) _
+  liftCompSnd (γ ≫ α) β _ _ (pullbackLeftPullbackFstSquareIso α β γ)
+
+/-- The structure `2`-cell restricted along `pullbackLeftPullbackFst` is the pasted `2`-cell
+`pullbackLeftPullbackFstSquareIso`, up to the identifications of the projections. -/
+lemma whiskerLeft_pullbackLeftPullbackFst_iso_hom :
+    pullbackLeftPullbackFst α β γ ◁ (iso (γ ≫ α) β).hom =
+      (α_ _ _ _).inv ≫ (pullbackLeftPullbackFstCompFst α β γ).hom ▷ (γ ≫ α) ≫
+        (pullbackLeftPullbackFstSquareIso α β γ).hom ≫
+          (pullbackLeftPullbackFstCompSnd α β γ).inv ▷ β ≫ (α_ _ _ _).hom :=
+  whiskerLeft_lift_iso_hom _ _ _ _ _
 
 instance isEquivalence_pullbackLeftPullbackFst_app (X : LocallyDiscrete Cᵒᵖ) :
-    ((pullbackLeftPullbackFst α β γ).app X).toFunctor.IsEquivalence := by
-  rw [pullbackLeftPullbackFst]
-  infer_instance
+    ((pullbackLeftPullbackFst α β γ).app X).toFunctor.IsEquivalence :=
+  -- The component is the interchange of the factors followed by `pullbackRightPullbackFst`: both
+  -- send `((x, y, e), t, e')` to `(t, y, α e'⁻¹ ≫ e)`. For the explicit leg `F`, see
+  -- `patchingFunctorIsoLiftApp`.
+  (Functor.isEquivalence_iff_of_iso
+    (CategoricalPullback.isoPatchingFunctor (F := ((γ ≫ α).app X).toFunctor)
+      ((swap (fst α β) γ ≫ pullbackRightPullbackFst α β γ).app X).toFunctor
+      (liftNatIso (γ ≫ α) β _ _ (pullbackLeftPullbackFstSquareIso α β γ) X)
+      (fun k ↦ (pullbackLeftPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X k).trans
+        (pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X
+          (((swap (fst α β) γ).app X).toFunctor.obj k)).symm) ≪≫
+      patchingFunctorIsoLiftApp _ _ _ _ _ X)).1 inferInstance
 
 section pastingLift
 

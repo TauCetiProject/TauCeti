@@ -179,6 +179,7 @@ def sectionIso {z : B ⟶ H} (s : B ⟶ twoFiberProduct z β) (a : s ≫ fst z �
   (λ_ z).symm ≪≫ whiskerRightIso a.symm z ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso s (iso z β) ≪≫
     (α_ _ _ _).symm
 
+@[simp]
 lemma sectionIso_hom_as_app_toNatTrans_app {z : B ⟶ H} (s : B ⟶ twoFiberProduct z β)
     (a : s ≫ fst z β ≅ 𝟙 B) (X : LocallyDiscrete Cᵒᵖ) (k : B.obj X) :
     ((sectionIso s a).hom.as.app X).toNatTrans.app k =
@@ -198,6 +199,7 @@ lemma sectionIso_hom_as_app_toNatTrans_app {z : B ⟶ H} (s : B ⟶ twoFiberProd
   -- definition.
   exact congrArg (_ ≫ ·) (Category.id_comp _)
 
+@[simp]
 lemma sectionIso_inv_as_app_toNatTrans_app {z : B ⟶ H} (s : B ⟶ twoFiberProduct z β)
     (a : s ≫ fst z β ≅ 𝟙 B) (X : LocallyDiscrete Cᵒᵖ) (k : B.obj X) :
     ((sectionIso s a).inv.as.app X).toNatTrans.app k =
