@@ -244,9 +244,10 @@ theorem characteristicWeight_le_of_forall_lt_add_single {x y : V → ℤ}
 
 /-- **The minimal lattice points of the fibres.** On each fibre `x_b = c` of the coordinate at `b`
 there is a lattice point `x` at which every increment of `χ_k` in a direction other than `b` is
-positive, and which is reached from every point of the fibre without increasing the weight: if
-`y ≱ x`, one can raise a coordinate `v ≠ b` of `y` below that of `x` without increasing the
-weight. -/
+positive, and towards which one can move from every point of the fibre not above it: if `y ≱ x`,
+one can raise a coordinate `v ≠ b` of `y` below that of `x` without increasing the weight. The
+descent from points above `x` is `TauCeti.PlumbingGraph.exists_characteristicWeight_sub_single_le`.
+-/
 theorem exists_forall_characteristicWeight_add_single_le (c : ℤ) : ∃ x : V → ℤ, x b = c ∧
     (∀ v ≠ b, P.characteristicWeight k x < P.characteristicWeight k (x + Pi.single v 1)) ∧
     ∀ y : V → ℤ, y b = c → ¬x ≤ y → ∃ v ≠ b, y v < x v ∧

@@ -47,16 +47,16 @@ minimal points of the fibres `{y | y_b = c}` of
   the vertex `t` unchanged.
 * If `t = x(c)`, then `y = x(c)` and `E ⊆ {b}`, and the cube is critical.
 
-To see that the matching is acyclic, pass from a cube `D` which is the smaller cube of its pair to
-a coface `C` in its boundary, other than the partner of `D`, and then to the partner of `C`, when it
-is the smaller cube of its pair. Either `b` is a new direction, or the cube becomes low, or it is
-low before and after and its base `y` decreases, or it is not low before or after and its vertex
-`t` increases. In the last two cases the coordinate at `b` does not change. The ranking is attached
-to the coefficient of `U ^ n` at `D`. The coefficient of `D` in the boundary of `C` is `± U ^ i`
-with `i = w(C) - w(D)`, and for `i ≤ n` the step passes to the coefficient of `U ^ (n - i)` at the
-partner of `C`, which has the weight `w(C)`. So `n + w(D)` does not change along the steps. It
-bounds the weights of the points `y` and `t`, which therefore stay in a finite set, because the
-weight is proper on the fibres.
+To see that the matching is acyclic, pass from a cube `D` which is the smaller cube of its pair to a
+coface `C` of `D`, that is, a cube with `D` in its boundary, other than the partner of `D`, and then
+to the partner of `C`, when it is the smaller cube of its pair. Either `b` is a new direction, or
+the cube becomes low, or it is low before and after and its base `y` decreases, or it is not low
+before or after and its vertex `t` increases. In the last two cases the coordinate at `b` does not
+change. The ranking is attached to the coefficient of `U ^ n` at `D`. The coefficient of `D` in the
+boundary of `C` is `± U ^ i` with `i = w(C) - w(D)`, and for `i ≤ n` the step passes to the
+coefficient of `U ^ (n - i)` at the partner of `C`, which has the weight `w(C)`. So `n + w(D)` does
+not change along the steps. It bounds the weights of the points `y` and `t`, which therefore stay in
+a finite set, because the weight is proper on the fibres.
 
 ## Main results
 
