@@ -16,7 +16,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 A family of characters `wt : Fin n → G` gives a homomorphism `D(G) → GLₙ` to the diagonal matrices,
 with coordinate map `TauCeti.DiagonalizableGroup.diagonalCoordinateMap`. This file computes two
 pieces of data of this homomorphism in terms of matrices: its differential, and the action of a
-matrix that maps weight vectors to weight vectors.
+matrix that maps weight vectors to weight vectors. In particular, a matrix that preserves the weight
+spaces commutes with the image.
 
 ## Main results
 
@@ -25,6 +26,8 @@ matrix that maps weight vectors to weight vectors.
   the weights.
 * `TauCeti.DiagonalizableGroup.conjugatesBy_diagonalCoordinateMap`: an invertible matrix whose
   nonzero entries relate only the weights `wt i` and `wt j = w (wt i)` acts on `D(G)` through `w`.
+* `TauCeti.DiagonalizableGroup.commute_diagonalCoordinateMap`: a matrix with vanishing entries
+  between different weights commutes with the image of the diagonal representation.
 -/
 
 public section
@@ -82,5 +85,30 @@ theorem conjugatesBy_diagonalCoordinateMap {G : Type v} [CommGroup G]
   · rw [h, map_zero, zero_mul, mul_zero]
   · rw [← hg i j h, mul_comm]
     simp
+
+open TensorProduct in
+/-- A matrix commutes with the image of the diagonal representation of `D(G)` with weights `wt` if
+its entries between different weights vanish. Here the matrix has entries in an `R`-algebra `L`, and
+the image is given by the universal point of `D(G)`, so both are compared over `R[G] ⊗[R] L`. -/
+theorem commute_diagonalCoordinateMap {G : Type v} [CommGroup G] (e : Module.Basis (Fin n) R M)
+    {wt : Fin n → G} {L : Type*} [CommRing L] [Algebra R L]
+    {b : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] L)}
+    (hb : ∀ i j, wt i ≠ wt j →
+      (GeneralLinear.pointToGeneralLinear n b : Matrix (Fin n) (Fin n) L) i j = 0) :
+    Commute (AlgHom.mapValue (Algebra.TensorProduct.includeLeft :
+        MonoidAlgebra R G →ₐ[R] MonoidAlgebra R G ⊗[R] L)
+        (toConv (diagonalCoordinateMap e wt :
+          GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] MonoidAlgebra R G)))
+      (AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] MonoidAlgebra R G ⊗[R] L)
+        b) := by
+  have h : (diagonalCoordinateMap e wt).ConjugatesBy b (.id G) :=
+    conjugatesBy_diagonalCoordinateMap e fun i j hij ↦ by_contra fun hne ↦
+      hij (by rw [GeneralLinear.pointsMulEquiv_apply, hb i j hne])
+  have := h.mapValue_mul_mapDomain
+    (Algebra.TensorProduct.includeRight : L →ₐ[R] MonoidAlgebra R G ⊗[R] L)
+    (toConv Algebra.TensorProduct.includeLeft)
+  rw [pointsMap_id, MonoidHom.id_apply, BialgHom.mapDomain_apply] at this
+  rw [AlgHom.mapValue_apply _ (toConv _)]
+  exact this.symm
 
 end TauCeti.DiagonalizableGroup

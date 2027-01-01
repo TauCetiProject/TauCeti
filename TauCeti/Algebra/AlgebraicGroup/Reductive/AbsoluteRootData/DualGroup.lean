@@ -22,6 +22,8 @@ The dual group exists by the existence theorem for pinned reductive groups
 (`RootPairing.Base.exists_pinning_rootModel`), from which it is chosen. By the isomorphism theorem
 it is unique up to a unique isomorphism which matches the pinnings and the identifications of the
 based root data. The field `K` is not related to `k`, which can have any characteristic.
+This is the dual group over the field `K` only, and not the split reductive group scheme over `ℤ`
+with the same based root datum.
 
 ## Main definitions
 

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.Chevalley.Basic
-import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.Algebra.Lie.Chevalley.Reductive
 import TauCeti.Algebra.Lie.Weights.Eigenvector
