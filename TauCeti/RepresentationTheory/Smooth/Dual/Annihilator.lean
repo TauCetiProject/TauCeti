@@ -171,7 +171,8 @@ theorem smoothDualCoannihilator_top {A G V : Type*} [CommRing A] [Group G] [Topo
     {ρ : Representation A G V} [IsSmooth ρ] (hG : TauCeti.HasCofinalUnitProOrder A G) :
     (⊤ : Subrepresentation ρ.smoothDual).smoothDualCoannihilator = ⊥ := by
   refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| by_contra fun hv0 ↦ ?_
-  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hG hv0
+  obtain ⟨_, hU₀, hA, -⟩ := hG.exists_le ⊤
+  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hU₀ hA hv0
   exact hlv (mem_smoothDualCoannihilator.1 hv ⟨l, hl⟩ mem_top)
 
 section Field
