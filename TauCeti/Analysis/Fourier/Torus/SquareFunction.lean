@@ -786,16 +786,6 @@ section Bump
 
 variable (φ : ContDiffBump (0 : EuclideanSpace ℝ d)) {p : ℝ≥0∞}
 
-private theorem coeFn_littlewoodPaleyBlockLp_ae_eq_tsum [Fact (1 ≤ p)] (j : ℕ)
-    (c : (d → ℤ) → ℂ) :
-    littlewoodPaleyBlockLp φ p j c =ᵐ[volume] fun z ↦
-      ∑' n, (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n * mFourier n z := by
-  have hs : ∀ n ∉ (φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
-      |>.finite_support_comp finite_setOf_norm_latticePoint_le j).toFinset,
-      φ.inhomogeneousLittlewoodPaley j (latticePoint n) = 0 := by simp
-  rw [funext (tsum_ofReal_mul_mul_mFourier_eq_sum hs c)]
-  exact coeFn_littlewoodPaleyBlockLp hs c
-
 /-- The square function of the blocks `littlewoodPaleyBlockLp` is that of the partition built from
 `φ`. -/
 private theorem eLpNorm_tsum_littlewoodPaleyBlockLp_eq [Fact (1 ≤ p)] (c : (d → ℤ) → ℂ)
@@ -806,7 +796,7 @@ private theorem eLpNorm_tsum_littlewoodPaleyBlockLp_eq [Fact (1 ≤ p)] (c : (d 
         (2⁻¹ : ℝ)) r volume := by
   refine eLpNorm_congr_ae ?_
   filter_upwards [
-    ae_all_iff.2 fun j ↦ coeFn_littlewoodPaleyBlockLp_ae_eq_tsum (p := p) φ j c] with z hz
+    ae_all_iff.2 fun j ↦ coeFn_littlewoodPaleyBlockLp_ae_eq_tsum (φ := φ) (p := p) j c] with z hz
   simp only [hz]
 
 /-- **The Littlewood–Paley square function inequality on the torus.** Let `φ` be a smooth bump

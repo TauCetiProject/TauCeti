@@ -69,7 +69,10 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
   `L²` norm given by `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`
   (`TauCeti.UnitAddTorus.hasSum_norm_sq_littlewoodPaleyBlockLp`)
   and integrals `∫ (Δⱼ c) g = ∑ₙ ψⱼ(n) c(n) ĝ(-n)` against `g ∈ Lʳ(𝕋ᵈ)`
-  (`TauCeti.UnitAddTorus.integral_littlewoodPaleyBlockLp_mul`).
+  (`TauCeti.UnitAddTorus.integral_littlewoodPaleyBlockLp_mul`). As a function it is the
+  multiplier series `∑ₙ ψⱼ(n) c(n) eₙ` of the finitely supported symbol `ψⱼ`
+  (`TauCeti.UnitAddTorus.coeFn_littlewoodPaleyBlockLp_ae_eq_tsum`), so the general lemmas on such
+  multipliers apply to it.
 * `TauCeti.UnitAddTorus.MemBesov φ s p q c`: the predicate `c ∈ B^s_{p,q}(𝕋ᵈ)`, closed under the
   linear operations; trigonometric polynomials lie in every periodic Besov space
   (`TauCeti.UnitAddTorus.memBesov_of_finite_support`), and the scale is monotone
@@ -224,22 +227,28 @@ theorem coeFn_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ}
   rw [littlewoodPaleyBlockLp_eq_sum hs]
   exact coeFn_sum_smul_mFourierLp p s _
 
+/-- The block `Δⱼ c` agrees almost everywhere with the series `∑ₙ ψⱼ(n) c(n) eₙ` of the finitely
+supported symbol `ψⱼ`, the form used by the general multiplier lemmas such as
+`TauCeti.UnitAddTorus.mFourierCoeff_tsum_ofReal_mul_mul_mFourier`. -/
+theorem coeFn_littlewoodPaleyBlockLp_ae_eq_tsum {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    (c : (d → ℤ) → ℂ) :
+    littlewoodPaleyBlockLp φ p j c =ᵐ[volume] fun z ↦
+      ∑' n, (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n * mFourier n z := by
+  have hs := fun n ↦ inhomogeneousLittlewoodPaley_eq_zero_of_notMem (φ := φ) j (n := n)
+  rw [funext (tsum_ofReal_mul_mul_mFourier_eq_sum hs c)]
+  exact coeFn_littlewoodPaleyBlockLp hs c
+
 /-- The Fourier coefficients of the block `Δⱼ c` are `ψⱼ(n) c(n)`. -/
 @[simp]
 theorem mFourierCoeff_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
     (c : (d → ℤ) → ℂ) (n : d → ℤ) :
     mFourierCoeff (littlewoodPaleyBlockLp φ p j c) n =
       (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n := by
-  have hs := fun n ↦ inhomogeneousLittlewoodPaley_eq_zero_of_notMem (φ := φ) j (n := n)
-  have h : mFourierCoeff (littlewoodPaleyBlockLp φ p j c) n =
-      mFourierCoeff (fun x ↦ ∑ m ∈ (finite_setOf_norm_latticePoint_le (ι := d)
-        (2 ^ j * φ.rOut)).toFinset,
-          (φ.inhomogeneousLittlewoodPaley j (latticePoint m) : ℂ) * c m * mFourier m x) n :=
-    congrFun (mFourierCoeff_congr_ae (coeFn_littlewoodPaleyBlockLp (p := p) hs c)) n
-  rw [h, mFourierCoeff_sum_mul_mFourier]
-  split_ifs with hn
-  · rfl
-  · simp [hs n hn]
+  have hm : (Function.support fun n ↦ φ.inhomogeneousLittlewoodPaley j (latticePoint n)).Finite :=
+    (finite_setOf_norm_latticePoint_le (ι := d) (2 ^ j * φ.rOut)).subset fun n hn ↦
+      by_contra fun h ↦ hn (inhomogeneousLittlewoodPaley_eq_zero_of_notMem j (by simpa using h))
+  rw [mFourierCoeff_congr_ae (coeFn_littlewoodPaleyBlockLp_ae_eq_tsum j c),
+    mFourierCoeff_tsum_ofReal_mul_mul_mFourier hm]
 
 /-- **Parseval's identity for a block.** `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`. -/
 theorem hasSum_norm_sq_littlewoodPaleyBlockLp (j : ℕ) (c : (d → ℤ) → ℂ) :
