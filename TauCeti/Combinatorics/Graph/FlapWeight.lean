@@ -10,7 +10,7 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Combinatorics.Graph.Connectivity.ConnectedFamily
+import TauCeti.Combinatorics.Graph.Connectivity.Flap
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Separation
 
 /-!
@@ -133,7 +133,7 @@ theorem flapsWeighAtMost_iff_forall_connected [Finite V(G)] (hw : ∀ v ∈ V(G)
     exact TauCeti.finsum_mem_le_finsum_mem_of_subset hCD (toFinite _)
       fun v hv ↦ hw v (Subtype.coe_image_subset _ _ hv.1)
   · intro h C hC
-    obtain ⟨hCV, hXC, hconn⟩ := hC.image_val
+    obtain ⟨hCV, hXC, hconn⟩ := hC.connected_induce_image_val
     rw [← finsum_mem_image (f := w) hinj.injOn]
     exact h _ hCV hXC hconn
 

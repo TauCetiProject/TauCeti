@@ -175,16 +175,14 @@ theorem _root_.Set.Pairwise.sum_sqrt_card_le_of_nestedOrDisjoint
 
 /-! ### Repeated splitting -/
 
-/-- The union of laminar families inside pairwise disjoint pieces is laminar. If all members have
-weight at least `a > 0`, then halving of the weights and sums over the members pass to the union. -/
-private theorem laminar_biUnion [DecidableEq α] {𝒟 : Finset (Finset α)}
+/-- Let families of sets of weight at least `a > 0` lie inside pairwise disjoint pieces. Then
+halving of the weights and sums over the members pass to the union of the families. -/
+private theorem two_mul_sum_le_and_sum_biUnion [DecidableEq α] {𝒟 : Finset (Finset α)}
     {F : Finset α → Finset (Finset α)} (ha : 0 < a)
     (hdisj : (𝒟 : Set (Finset α)).PairwiseDisjoint id)
-    (hlam : ∀ D ∈ 𝒟, (F D : Set (Finset α)).Pairwise NestedOrDisjoint)
     (hF : ∀ D ∈ 𝒟, ∀ A ∈ F D, A ⊆ D ∧ a ≤ ∑ x ∈ A, μ x)
     (hhalf : ∀ D ∈ 𝒟, ∀ A ∈ F D, ∀ A' ∈ F D, A ⊂ A' → 2 * ∑ x ∈ A, μ x ≤ ∑ x ∈ A', μ x) :
-    (𝒟.biUnion F : Set (Finset α)).Pairwise NestedOrDisjoint ∧
-      (∀ A ∈ 𝒟.biUnion F, ∀ A' ∈ 𝒟.biUnion F, A ⊂ A' → 2 * ∑ x ∈ A, μ x ≤ ∑ x ∈ A', μ x) ∧
+    (∀ A ∈ 𝒟.biUnion F, ∀ A' ∈ 𝒟.biUnion F, A ⊂ A' → 2 * ∑ x ∈ A, μ x ≤ ∑ x ∈ A', μ x) ∧
       ∀ f : Finset α → ℝ, ∑ A ∈ 𝒟.biUnion F, f A = ∑ D ∈ 𝒟, ∑ A ∈ F D, f A := by
   -- Members belonging to different pieces are disjoint and nonempty.
   have hcross {D D' A A' : Finset α} (hD : D ∈ 𝒟) (hD' : D' ∈ 𝒟) (hne : D ≠ D') (hA : A ∈ F D)
@@ -194,21 +192,15 @@ private theorem laminar_biUnion [DecidableEq α] {𝒟 : Finset (Finset α)}
     rw [← ne_empty_iff_nonempty]
     rintro rfl
     linarith [(hF D hD ∅ hA).2, sum_empty (f := μ)]
-  refine ⟨?_, ?_, fun f ↦ sum_biUnion fun D hD D' hD' hDD' ↦ disjoint_left.mpr fun A hA hA' ↦
+  refine ⟨?_, fun f ↦ sum_biUnion fun D hD D' hD' hDD' ↦ disjoint_left.mpr fun A hA hA' ↦
     (hne hD hA).ne_empty (disjoint_self.mp (hcross hD hD' hDD' hA hA'))⟩
-  · intro A hA A' hA' hAA'
-    obtain ⟨D, hD, hA⟩ := mem_biUnion.mp hA
-    obtain ⟨D', hD', hA'⟩ := mem_biUnion.mp hA'
-    obtain rfl | hDD' := eq_or_ne D D'
-    · exact hlam D hD hA hA' hAA'
-    · exact .of_disjoint (hcross hD hD' hDD' hA hA')
-  · intro A hA A' hA' hAA'
-    obtain ⟨D, hD, hA⟩ := mem_biUnion.mp hA
-    obtain ⟨D', hD', hA'⟩ := mem_biUnion.mp hA'
-    obtain rfl | hDD' := eq_or_ne D D'
-    · exact hhalf D hD A hA A' hA' hAA'
-    · exact absurd ((hcross hD hD' hDD' hA hA').mono_right hAA'.subset)
-        (by simpa using (hne hD hA).ne_empty)
+  intro A hA A' hA' hAA'
+  obtain ⟨D, hD, hA⟩ := mem_biUnion.mp hA
+  obtain ⟨D', hD', hA'⟩ := mem_biUnion.mp hA'
+  obtain rfl | hDD' := eq_or_ne D D'
+  · exact hhalf D hD A hA A' hA' hAA'
+  · exact absurd ((hcross hD hD' hDD' hA hA').mono_right hAA'.subset)
+      (by simpa using (hne hD hA).ne_empty)
 
 /-- If a cost function satisfies the splitting inequalities of `le_of_forall_exists_split`, then the
 cost of `S` is bounded by the sum of `f` over a laminar family of subsets of `S` whose weights are
@@ -236,7 +228,10 @@ private theorem exists_laminar_of_forall_exists_split {c f : Finset α → ℝ}
       rintro rfl
       linarith [(hsplit D hD).2]
   choose! F hlam hF hhalf hc using fun D hD ↦ ih D (hss D hD) ((hss D hD).subset.trans hS)
-  obtain ⟨hlam', hhalf', hsum⟩ := laminar_biUnion ha hdisj hlam hF hhalf
+  have hlam' : (𝒟.biUnion F : Set (Finset α)).Pairwise NestedOrDisjoint := by
+    rw [coe_biUnion]
+    exact hdisj.pairwise_biUnion_nestedOrDisjoint hlam fun D hD A hA ↦ (hF D hD A hA).1
+  obtain ⟨hhalf', hsum⟩ := two_mul_sum_le_and_sum_biUnion ha hdisj hF hhalf
   replace hsum : ∑ D ∈ 𝒟, c D ≤ ∑ A ∈ 𝒟.biUnion F, f A := (sum_le_sum hc).trans_eq (hsum f).symm
   have hF' : ∀ A ∈ 𝒟.biUnion F, ∃ D ∈ 𝒟, A ⊆ D ∧ a ≤ ∑ x ∈ A, μ x := fun A hA ↦ by
     obtain ⟨D, hD, hA⟩ := mem_biUnion.mp hA

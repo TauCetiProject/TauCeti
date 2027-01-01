@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.Graph.FlapWeight
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Combinatorics.Graph.Connectivity.ConnectedFamily
+import TauCeti.Combinatorics.Graph.Connectivity.Flap
 import TauCeti.Combinatorics.SetFamily.Laminar
 
 /-!
@@ -36,8 +36,8 @@ all vertices, and they do not provide a finite set to delete.
   `a`.
 * `Graph.exists_flapsWeighAtMost_mul_totalWeight`: division into components of weight at most `ε`
   times the total, by at most `(2 + √2) * β * √(n / ε) + 2 * γ / ε` vertices.
-* `Graph.exists_flapsWeighAtMost_one`: division into components of at most `r` vertices, by at most
-  `(2 + √2) * β * n / √r + 2 * γ * n / r` vertices.
+* `Graph.exists_flapsWeighAtMost_const_one`: division into components of at most `r` vertices, by at
+  most `(2 + √2) * β * n / √r + 2 * γ * n / r` vertices.
 
 ## References
 
@@ -202,7 +202,7 @@ set of at most `β * √s + γ` vertices whose deletion leaves components of at 
 Then at most
 `(2 + √2) * β * n / √r + 2 * γ * n / r` vertices can be deleted from `G` so that every component of
 the rest has at most `r` vertices. -/
-theorem exists_flapsWeighAtMost_one (hβ : 0 ≤ β) (hγ : 0 ≤ γ) {r : ℝ} (hr : 0 < r)
+theorem exists_flapsWeighAtMost_const_one (hβ : 0 ≤ β) (hγ : 0 ≤ γ) {r : ℝ} (hr : 0 < r)
     (h : ∀ S ⊆ V(G), (G.induce S).Connected → r < S.ncard →
       ∃ X ⊆ S, (X.ncard : ℝ) ≤ β * √S.ncard + γ ∧
         (G.induce S).FlapsWeighAtMost (fun _ ↦ 1) X (S.ncard / 2)) :
