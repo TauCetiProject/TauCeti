@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Height.NumberField
+public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-public import TauCeti.NumberTheory.Height.LineBundle.BaseLocus
 public import TauCeti.NumberTheory.Height.LineBundle.ProjectiveSpace
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.RegularPair
 import TauCeti.NumberTheory.Height.Affine
@@ -28,9 +28,9 @@ import TauCeti.NumberTheory.Height.Affine
   line bundles, and its Weil height is minus the class of the height.
 * The base locus of `𝒪(1)` on projective space is empty, and the height is a nonnegative height
   function of `𝒪(1)`.
-* If a line bundle has no nonzero section, its base locus is the whole scheme, so the lower bound
-  for heights off the base locus says nothing. This happens for `𝒪(-1)` on the projective line, and
-  over `ℚ` no height function of `𝒪(-1)` is bounded below.
+* The line bundle `𝒪(-1)` on the projective line has no nonzero section, so its base locus is the
+  whole projective line and the lower bound for heights off the base locus says nothing. Over `ℚ` no
+  height function of `𝒪(-1)` is bounded below.
 * The structure sheaf has Weil height zero, and on `Spec K` every line bundle has.
 * Replacing the sections `X`, `Y` of `𝒪(1)` on the projective line by `X`, `Y`, `X + Y` changes the
   largest value at an absolute value by a factor at most two, and not at all if the absolute value
@@ -115,20 +115,13 @@ end ProjectiveSpace
 
 section NoSections
 
-/-- **Check.** If a line bundle has no nonzero section, its base locus is the whole scheme, so there
-are no points off the base locus. -/
-theorem support_baseIdeal_eq_top {X : Scheme.{u}} (L : InvertibleSheaf X)
-    (hL : ∀ s : Γ(L.obj, ⊤), s = 0) : (L.baseIdeal fun s : Γ(L.obj, ⊤) ↦ s).support = ⊤ := by
-  have h : L.baseIdeal (fun s : Γ(L.obj, ⊤) ↦ s) = ⊥ :=
-    le_bot_iff.mp <| (L.baseIdeal_le_iff _ _).mpr fun s ↦ by
-      rw [hL s, InvertibleSheaf.zeroIdealSheaf_zero]
-  rw [h, Scheme.IdealSheafData.support_bot]
-
-/-- **Check.** The base locus of `𝒪(-1)` on the projective line is the whole projective line. -/
+/-- **Check.** The line bundle `𝒪(-1)` on the projective line has no nonzero section, so its base
+locus is the whole projective line. -/
 example (K : Type) [Field K] : (InvertibleSheaf.baseIdeal
     ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (Fin 2) K) (-1), inferInstance⟩
-      fun s ↦ s).support = ⊤ :=
-  support_baseIdeal_eq_top _ <| Proj.twistingSheaf_top_eq_zero_of_regular_pair_of_neg
+      fun s ↦ s).support = ⊤ := by
+  rw [(InvertibleSheaf.baseIdeal_eq_bot_iff _ _).mpr, Scheme.IdealSheafData.support_bot]
+  exact Proj.twistingSheaf_top_eq_zero_of_regular_pair_of_neg
     (MvPolynomial.X_mem_homogeneousSubmodule 0) one_pos
     (MvPolynomial.X_mem_homogeneousSubmodule 1) one_pos
     (mem_nonZeroDivisors_of_ne_zero (MvPolynomial.X_ne_zero 0))
@@ -158,9 +151,9 @@ example {h : SchemePointTopology.Points (R := ℚ)
   have hlog : projectiveSpaceHeight ℚ ℚ (projectiveSpacePoint ℚ ℚ _ hv) = Real.log n := by
     have := GeneralizedGlobalField.normalizedHeight_algebraMap_comp (K := ℚ) (Ω := ℚ)
       (((↑) : ℤ → ℚ) ∘ ![1, (n : ℤ)])
-    rw [projectiveSpaceHeight_projectiveSpacePoint]
-    refine this.trans ?_
-    rw [Rat.logHeight_eq_max_abs_of_gcd_eq_one (by simp [Finset.gcd, Fin.univ_succ]), hmax]
+    rw [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp] at this
+    rw [projectiveSpaceHeight_projectiveSpacePoint, this,
+      Rat.logHeight_eq_max_abs_of_gcd_eq_one (by simp [Fin.univ_succ]), hmax]
     simp
   rw [Pi.neg_apply, hlog] at hx
   linarith [(abs_le.mp hx).2, hB (Set.mem_range_self (projectiveSpacePoint ℚ ℚ _ hv)),
