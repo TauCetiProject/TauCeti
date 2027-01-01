@@ -35,7 +35,8 @@ such a binomial.
 * `TauCeti.moveBinomial_tableCycle`: the binomial of the alternating move along a cycle.
 * `TauCeti.isMarkovBasis_tableCycle`: the alternating moves along the cycles are a Markov basis of
   the margin matrix.
-* `TauCeti.span_tableCycle_eq_toricIdeal`: the binomials of the cycles generate the toric ideal.
+* `TauCeti.span_prod_X_sub_prod_X_eq_toricIdeal_tableMarginMatrix`: the binomials of the cycles
+  generate the toric ideal.
 * `MonomialOrder.IsReducedGroebnerBasis.exists_eq_prod_X_sub_prod_X_tableMarginMatrix`: every
   element of a reduced Gröbner basis of the toric ideal is the binomial of a cycle.
 
@@ -128,7 +129,8 @@ theorem isMarkovBasis_tableCycle [Fintype ι] [Fintype κ] :
 /-- **The toric ideal of two-way tables** is generated, over every commutative ring, by the
 binomials `∏ t, X (i t, j t) - ∏ t, X (i (t + 1), j t)` of the cycles of the complete bipartite
 graph on the rows and the columns. -/
-theorem span_tableCycle_eq_toricIdeal [Finite ι] [Finite κ] (R : Type*) [CommRing R] :
+theorem span_prod_X_sub_prod_X_eq_toricIdeal_tableMarginMatrix [Finite ι] [Finite κ]
+    (R : Type*) [CommRing R] :
     Ideal.span {f : MvPolynomial (ι × κ) R | ∃ (k : ℕ) (i : Fin k → ι) (j : Fin k → κ),
       2 ≤ k ∧ Injective i ∧ Injective j ∧
         f = ∏ t, X (i t, j t) - ∏ t, X (i (finRotate k t), j t)} =
