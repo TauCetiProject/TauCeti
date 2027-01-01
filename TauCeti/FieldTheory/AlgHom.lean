@@ -35,13 +35,13 @@ variable {K L M : Type*} [Field K] [Field L] [Semiring M] [Algebra K L] [Algebra
 
 /-- Let `y` in a normal extension `L` of `K` and `z` in a `K`-algebra `M` be square roots of the
 same scalar of `K`, and let `K(y)` be quadratic over `K`. If there is a `K`-algebra homomorphism
-`M → L`, there is one that carries `z` to `y`. The proof composes a given homomorphism with an
-automorphism of `L`, but the statement gives only the existence. -/
+`M → L`, there is one that carries `z` to `y`. -/
 theorem exists_algHom_apply_eq_of_sq_eq [Normal K L]
     (hy : y ^ 2 = algebraMap K L r)
     (hydegree : Module.finrank K (IntermediateField.adjoin K {y}) = 2)
     (hz : z ^ 2 = algebraMap K M r) (hφ : Nonempty (M →ₐ[K] L)) :
     ∃ φ : M →ₐ[K] L, φ z = y := by
+  -- Compose any homomorphism `φ` with an automorphism of `L` that takes `φ z` to `y`.
   obtain ⟨φ⟩ := hφ
   have hyint : IsIntegral K y := .of_pow two_pos (hy ▸ isIntegral_algebraMap)
   have hmin : minpoly K y = Polynomial.X ^ 2 - Polynomial.C r := by
