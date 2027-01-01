@@ -56,18 +56,31 @@ private lemma arg_zmultiplesHom_finrank {X : DerivedCategory.Bounded (FGModuleCa
   rw [zmultiplesHom_apply, zsmul_eq_mul, ← Complex.ofReal_intCast,
     Complex.arg_ofReal_mul (Int.cast_pos.2 (TriangulatedK0.finrank_of_pos_of_mem_heart hX hX'))]
 
+section StandardHeart
+
+variable
+  (h : ∀ X, (_root_.DerivedCategory.TStructure.t (C := FGModuleCat.{v} k)).onBounded.heart X →
+    ¬ IsZero X → 0 < (((zmultiplesHom ℂ z).comp (TriangulatedK0.finrank.{w} k))
+      (TriangulatedK0.of X)).arg)
+  {X : (_root_.DerivedCategory.TStructure.t
+    (C := FGModuleCat.{v} k)).onBounded.heart.FullSubcategory}
+
 /-- All nonzero objects of the standard heart have phase `arg z / π` for the central charge
 `n ↦ n z`. -/
-private lemma phase_stabilityFunction_finrank
-    (h : ∀ X, (_root_.DerivedCategory.TStructure.t (C := FGModuleCat.{v} k)).onBounded.heart X →
-      ¬ IsZero X → 0 < (((zmultiplesHom ℂ z).comp (TriangulatedK0.finrank.{w} k))
-        (TriangulatedK0.of X)).arg)
-    {X : (_root_.DerivedCategory.TStructure.t
-      (C := FGModuleCat.{v} k)).onBounded.heart.FullSubcategory} (hX : ¬ IsZero X) :
+private lemma phase_stabilityFunction_finrank (hX : ¬ IsZero X) :
     (TStructure.stabilityFunction _ _ h).phase X = z.arg / Real.pi := by
   rw [StabilityFunction.phase_apply, TStructure.stabilityFunction_centralCharge_of,
     AddMonoidHom.comp_apply, arg_zmultiplesHom_finrank k z X.property
       (mt (ObjectProperty.ι _).isZero_of_isZero_obj hX)]
+
+/-- All nonzero objects of the standard heart are semistable for the central charge `n ↦ n z`, since
+they have the same phase. -/
+private lemma isSemistable_stabilityFunction_finrank (hX : ¬ IsZero X) :
+    (TStructure.stabilityFunction _ _ h).IsSemistable X :=
+  ⟨hX, fun _ _ _ hY ↦ (phase_stabilityFunction_finrank k z h hY).trans_le
+    (phase_stabilityFunction_finrank k z h hX).ge⟩
+
+end StandardHeart
 
 /-- **The standard heart with the central charge `n ↦ n z`**, for `0 < arg z`. -/
 def finrankMul : HeartPair (TriangulatedK0.finrank.{w} k) where
@@ -79,8 +92,7 @@ def finrankMul : HeartPair (TriangulatedK0.finrank.{w} k) where
     refine ⟨fun E ↦ ?_⟩
     by_cases hE : IsZero E
     · exact ⟨.ofIsZero hE⟩
-    refine ⟨.single ⟨hE, fun Y i _ hY ↦ le_of_eq ?_⟩⟩
-    rw [phase_stabilityFunction_finrank k z _ hY, phase_stabilityFunction_finrank k z _ hE]
+    exact ⟨.single (isSemistable_stabilityFunction_finrank k z _ hE)⟩
 
 /-- The t-structure of `finrankMul k z hz` is the standard one. -/
 @[simp]
@@ -98,15 +110,15 @@ variable {k z hz}
 /-- Every nonzero object of the heart has phase `arg z / π`. -/
 theorem phase_finrankMul {X : (finrankMul.{w} k z hz).t.heart.FullSubcategory}
     (hX : ¬ IsZero X) : (finrankMul.{w} k z hz).stabilityFunction.phase X = z.arg / Real.pi := by
-  rw [StabilityFunction.phase_apply, TStructure.stabilityFunction_centralCharge_of,
-    AddMonoidHom.comp_apply, finrankMul_Z,
-    arg_zmultiplesHom_finrank k z (X := X.obj) (by simpa only [finrankMul_t] using X.property)
-      (mt (ObjectProperty.ι _).isZero_of_isZero_obj hX)]
+  -- The pair has the standard heart by the definition of `finrankMul`. The lemma `finrankMul_t`
+  -- cannot rewrite it in the type of `X`.
+  exact phase_stabilityFunction_finrank k z (finrankMul.{w} k z hz).arg_pos hX
 
 /-- Every nonzero object of the heart is semistable. -/
 theorem isSemistable_finrankMul {X : (finrankMul.{w} k z hz).t.heart.FullSubcategory}
-    (hX : ¬ IsZero X) : (finrankMul.{w} k z hz).stabilityFunction.IsSemistable X :=
-  ⟨hX, fun _ _ _ hY ↦ (phase_finrankMul hY).trans_le (phase_finrankMul hX).ge⟩
+    (hX : ¬ IsZero X) : (finrankMul.{w} k z hz).stabilityFunction.IsSemistable X := by
+  -- As in `phase_finrankMul`, the heart is the standard one by the definition of `finrankMul`.
+  exact isSemistable_stabilityFunction_finrank k z (finrankMul.{w} k z hz).arg_pos hX
 
 /-- In the pre-stability condition of the pair, the slice of phase `arg z / π` is the standard
 heart. -/

@@ -212,10 +212,12 @@ private theorem Q_map_boundedSingleTriangle_mor₃_comp_commShiftIso_one_hom_app
         rw [Category.id_comp]
         exact (congrArg (·.hom) ((hF).f_comp_connectingMiddleMap hS)).symm
       comm₂₃ := congrArg (·.hom) ((hF).g_comp_connectingMap hS).symm }
-  simpa [toSingularityCategoryFunctorSuspensionMap, φ] using ((SingularityCategory.Q C).congr_map
-    (ShortComplex.ShortExact.boundedSingleTriangle_mor₃_naturality φ
-      ((exactStructure_conflation_iff S).1 hS) (shortExact_suspensionShortComplex S.X₁)) =≫
-    ((SingularityCategory.Q C).commShiftIso (1 : ℤ)).hom.app _).symm
+  -- `Functor.map_id` has to apply to the single functor before `ObjectProperty.lift_map` does.
+  simpa [toSingularityCategoryFunctorSuspensionMap, φ, -ObjectProperty.lift_map] using
+    ((SingularityCategory.Q C).congr_map
+      (ShortComplex.ShortExact.boundedSingleTriangle_mor₃_naturality φ
+        ((exactStructure_conflation_iff S).1 hS) (shortExact_suspensionShortComplex S.X₁)) =≫
+      ((SingularityCategory.Q C).commShiftIso (1 : ℤ)).hom.app _).symm
 
 /-- In the singularity category, the image under Chen's functor of the third morphism
 `Z ⟶ ΣX ≅ X⟦1⟧` of the stable conflation triangle of a conflation `S`

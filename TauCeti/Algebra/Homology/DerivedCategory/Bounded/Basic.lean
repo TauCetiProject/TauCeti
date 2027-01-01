@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import Mathlib.CategoryTheory.Shift.SingleFunctorsLift
 public import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 
 /-!
 # Single objects and short exact triangles in the bounded derived category
@@ -40,10 +39,15 @@ namespace DerivedCategory.Bounded
 
 variable (A : Type u) [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A]
 
-/-- The functor sending an object to a complex concentrated in degree `n`. -/
+/-- The functor sending an object to a complex concentrated in degree `n`. It is additive, full and
+faithful by the instances for `ObjectProperty.lift`; the last two need the import of
+`Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful`. -/
 noncomputable abbrev singleFunctor (n : ℤ) : A ⥤ DerivedCategory.Bounded A :=
   (DerivedCategory.TStructure.t (C := A)).bounded.lift (DerivedCategory.singleFunctor A n)
-    (fun _ ↦ ⟨⟨n, inferInstance⟩, ⟨n, inferInstance⟩⟩)
+    -- The instances for `ObjectProperty.lift` apply only if the type of this proof is stated with
+    -- `bounded`, and not as the conjunction that `bounded` unfolds to.
+    (fun _ ↦ show DerivedCategory.TStructure.t.bounded _ from
+      ⟨⟨n, inferInstance⟩, ⟨n, inferInstance⟩⟩)
 
 /-- The single functors into the bounded derived category, with their shift compatibilities. -/
 noncomputable def singleFunctors : SingleFunctors A (DerivedCategory.Bounded A) ℤ :=
@@ -56,20 +60,6 @@ variable {A}
 @[simp] lemma singleFunctors_functor (n : ℤ) :
     (singleFunctors A).functor n = singleFunctor A n :=
   rfl
-
-/-- The bounded single functor is the derived single functor on underlying morphisms. -/
-@[simp] lemma singleFunctor_map_hom (n : ℤ) {X Y : A} (f : X ⟶ Y) :
-    ((singleFunctor A n).map f).hom = (DerivedCategory.singleFunctor A n).map f :=
-  rfl
-
-/-- The bounded single functors are additive, as the derived single functors are. -/
-instance (n : ℤ) : (singleFunctor A n).Additive where
-  map_add {_ _ f g} :=
-    ObjectProperty.hom_ext _ ((DerivedCategory.singleFunctor A n).map_add (f := f) (g := g))
-
-/-- The bounded single functors are faithful, as the derived single functors are. -/
-instance (n : ℤ) : (singleFunctor A n).Faithful :=
-  Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ (DerivedCategory.singleFunctor A n) _)
 
 /-- An object placed in degree zero lies in the heart of the t-structure `t.onBounded` that the
 canonical t-structure `t` of the derived category induces on the bounded derived category. -/

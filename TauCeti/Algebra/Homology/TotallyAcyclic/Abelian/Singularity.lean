@@ -323,7 +323,8 @@ theorem map_surjective_of_isGorensteinProjective {G : C} (hG : isGorensteinProje
   obtain ⟨f, hf⟩ := map_surjective_cycles hP Y
     ((Q C).map ((DerivedCategory.Bounded.singleFunctor C 0).map e.hom) ≫ g)
   refine ⟨e.inv ≫ f, ?_⟩
-  simp [hf, ← Functor.map_comp_assoc]
+  -- `Functor.map_comp` has to apply to the single functor before `ObjectProperty.lift_map` does.
+  simp [hf, ← Functor.map_comp_assoc, -ObjectProperty.lift_map]
 
 /-- **The kernel on a Gorenstein-projective object.** For `G` Gorenstein-projective and `Y` any
 object of an abelian category `C`, a morphism `G ⟶ Y` vanishes in the singularity category if and
