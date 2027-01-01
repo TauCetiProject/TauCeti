@@ -101,8 +101,9 @@ theorem topologicalClosure_inf_invariants_restrict [IsTopologicalGroup G]
     .comp continuous_subtypeVal
   -- The compact group `K` is a Baire space, so its operators are uniformly bounded.
   obtain ⟨C, -, hC⟩ := exists_norm_apply_le_of_isCompact_of_dense (π := π.restrict K.subtype) hS
-    (fun v hv ↦ continuous_subtypeVal.comp (Representation.isLocallyConstant_orbit
-      (S.toRepresentation.comp K.subtype) ⟨v, hv⟩).continuous) isCompact_univ
+    (fun v hv ↦ (continuous_subtypeVal.comp (Representation.isLocallyConstant_orbit
+      (S.toRepresentation.comp K.subtype) ⟨v, hv⟩).continuous).congr fun k ↦ by
+        simp [toRepresentation_apply]) isCompact_univ
   have hσ (k : K) (w : S.toSubmodule) : (σ k w : V) = π k w := by
     simp [σ, toRepresentation_apply]
   refine le_antisymm (Submodule.topologicalClosure_minimal _ inf_le_right
@@ -352,7 +353,9 @@ theorem isTopologicallyIrreducible_iff_of_denseRange {U : Type*} [AddCommGroup U
   have hF (u : U) : F u = (f u : UniformSpace.Completion V) := by simp [F]
   have hFinj : Function.Injective F := fun u u' huu' ↦
     hinj (UniformSpace.Completion.coe_injective V (by rw [← hF, ← hF, huu']))
-  have hFd : DenseRange F := π.denseRange_toCompletion.comp hf π.toCompletion.continuous
+  have hFd : DenseRange F := by
+    rw [funext hF]
+    exact UniformSpace.Completion.denseRange_coe.comp hf (UniformSpace.Completion.continuous_coe V)
   let _ : NormedSpace ℝ (UniformSpace.Completion V) := NormedSpace.restrictScalars ℝ 𝕜 _
   have hπ : ∀ x, Continuous fun g ↦ π.completion g x := continuous_apply_of_dense hFd <| by
     rintro _ ⟨u, rfl⟩

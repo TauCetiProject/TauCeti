@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Completion
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Topology.Algebra.LinearMapCompletion
 import TauCeti.Topology.UniformSpace.Completion.Basic
@@ -38,8 +39,8 @@ dense subrepresentation.
   space is topologically irreducible if its completion is.
 * `ContRepresentation.IsUnitary.completion`: the completion of a unitary representation is
   unitary.
-* `ContRepresentation.IsUnitary.continuous_completion_apply`: it is strongly continuous if the
-  given representation is.
+* `ContRepresentation.continuous_completion_apply`: the completion of a strongly continuous
+  uniformly bounded representation, in particular of a unitary one, is strongly continuous.
 * `LinearIsometry.existsUnique_completion_equiv`: an equivariant isometry of `π` onto a dense
   subspace of a representation on a Banach space extends uniquely to an equivariant isometric
   isomorphism from the completion of `π`.
@@ -190,6 +191,20 @@ theorem _root_.LinearIsometry.existsUnique_completion_equiv [CompleteSpace W] (J
 
 end NormedSpace
 
+/-- The completion of a strongly continuous representation by uniformly bounded operators is
+strongly continuous. -/
+theorem continuous_completion_apply {𝕜 G V : Type*} [NontriviallyNormedField 𝕜] [Monoid G]
+    [TopologicalSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V] {π : ContRepresentation 𝕜 G V}
+    {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C) (hc : ∀ v, Continuous fun g ↦ π g v) (x : Completion V) :
+    Continuous fun g ↦ π.completion g x :=
+  ContinuousLinearMap.continuous_apply_of_dense (D := Set.range ((↑) : V → Completion V))
+    (f := fun g ↦ π.completion g) Completion.denseRange_coe
+    (fun g ↦ by rw [completion_apply, ContinuousLinearMap.norm_completion]; exact hC g)
+    (by
+      rintro _ ⟨v, rfl⟩
+      exact ((Completion.continuous_coe V).comp (hc v)).congr fun g ↦
+        (completion_apply_coe π g v).symm) x
+
 section InnerProductSpace
 
 variable {𝕜 G V W : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
@@ -202,17 +217,6 @@ protected theorem IsUnitary.completion (hπ : π.IsUnitary) : π.completion.IsUn
     induction x using Completion.induction_on with
     | hp => exact isClosed_eq (ContinuousLinearMap.continuous _).norm continuous_norm
     | ih v => simp [hπ.norm_map]
-
-/-- The completion of a strongly continuous unitary representation is strongly continuous. -/
-theorem IsUnitary.continuous_completion_apply [TopologicalSpace G] (hπ : π.IsUnitary)
-    (hc : ∀ v, Continuous fun g ↦ π g v) (x : Completion V) :
-    Continuous fun g ↦ π.completion g x :=
-  ContinuousLinearMap.continuous_apply_of_dense (D := Set.range ((↑) : V → Completion V))
-    (f := fun g ↦ π.completion g) Completion.denseRange_coe hπ.completion.norm_le_one
-    (by
-      rintro _ ⟨v, rfl⟩
-      exact ((Completion.continuous_coe V).comp (hc v)).congr fun g ↦
-        (completion_apply_coe π g v).symm) x
 
 /-- A representation on a Hilbert space with a dense equivariant isometric image of `π` is
 unitarily equivalent to the completion of `π`. -/

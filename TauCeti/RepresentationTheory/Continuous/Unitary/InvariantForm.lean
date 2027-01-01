@@ -81,8 +81,11 @@ theorem contRepresentation_apply_equiv (hB : IsInvariantSesqForm ρ B) (g : G) (
 /-- The representation on `LinearMap.PairingSpace B` is unitary. -/
 theorem isUnitary_contRepresentation (hB : IsInvariantSesqForm ρ B) :
     hB.contRepresentation.IsUnitary :=
-  (ContRepresentation.isUnitary_iff_norm_map _).2 fun g ↦
-    (PairingSpace.linearIsometry B (ρ g) (isInvariantSesqForm_iff.1 hB g)).norm_map
+  (ContRepresentation.isUnitary_iff_norm_map _).2 fun g x ↦ by
+    obtain ⟨v, rfl⟩ := (PairingSpace.equiv B).surjective x
+    rw [contRepresentation_apply_equiv,
+      ← PairingSpace.linearIsometry_apply B (ρ g) (isInvariantSesqForm_iff.1 hB g),
+      LinearIsometry.norm_map]
 
 /-- The equivalence of `ρ` with the representation underlying `hB.contRepresentation`, given by the
 identification `LinearMap.PairingSpace.equiv B` of `V` with `LinearMap.PairingSpace B`. -/

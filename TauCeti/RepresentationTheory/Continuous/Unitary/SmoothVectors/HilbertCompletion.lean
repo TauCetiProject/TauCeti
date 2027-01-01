@@ -74,7 +74,7 @@ theorem continuous_hilbertCompletion_apply [SeparatelyContinuousMul G] [IsSmooth
     (hB : IsInvariantSesqForm ρ B) (x : Completion (PairingSpace B)) :
     Continuous fun g ↦ hB.hilbertCompletion g x := by
   rw [hilbertCompletion_eq_completion]
-  refine hB.isUnitary_contRepresentation.continuous_completion_apply (fun x ↦ ?_) x
+  refine continuous_completion_apply hB.isUnitary_contRepresentation.norm_le_one (fun x ↦ ?_) x
   obtain ⟨v, rfl⟩ := (PairingSpace.equiv B).surjective x
   simpa only [contRepresentation_apply_equiv, Function.comp_def] using
     ((ρ.isLocallyConstant_orbit v).comp (PairingSpace.equiv B)).continuous

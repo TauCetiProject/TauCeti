@@ -125,8 +125,8 @@ theorem existsUnique_hilbertCompletion_equiv {W : Type*} [NormedAddCommGroup W]
   simpa only [hilbertCompletion_eq_completion, (PairingSpace.equiv B).surjective.forall, hJ']
     using this
 
-/- The carrier `ContinuousLinearMap.HilbertCompletion` does not unfold outside its module, so the two
-representations can only be compared through an equivalence, not by an equality. -/
+/- The carrier `ContinuousLinearMap.HilbertCompletion` does not unfold outside its module, so the
+two representations can only be compared through an equivalence, not by an equality. -/
 /-- **Comparison with the Hilbert completion of a bounded form.** For a bounded positive definite
 form `B` on a normed space and a representation `π` by bounded operators preserving `B`, the
 representation `ContinuousLinearMap.hilbertCompletionHom` is unitarily equivalent to the Hilbert
