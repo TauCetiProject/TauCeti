@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.Complex.Beltrami.Linear
 public import TauCeti.Analysis.Complex.RiemannSurface.Dilatation
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
-public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Symplectic.AlmostComplex.QuotientPlane
+import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Plane
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
@@ -37,26 +37,30 @@ complex structure of `S`.
   never degenerates, positivity propagates along connected sets
   (`TauCeti.SmoothAlmostComplexStructure.ProjectsPositivelyAt.of_isPreconnected`).
 * The **projected Beltrami norm** `μ(y)`
-  (`TauCeti.SmoothAlmostComplexStructure.projectedBeltramiNorm`) is the largest quotient
-  `|dp v + i dp (J v)| / |dp v - i dp (J v)|`. All nonvertical `v` give the same quotient, so the
-  projections of all nonvertical pseudoholomorphic curves through `y` have the same Beltrami norm
-  `μ(y)` there (`TauCeti.IsPseudoholomorphicAt.beltramiNorm_comp_eq`). Where `J` projects
-  positively, `μ` is less than one and continuous, and it vanishes where `p` is pseudoholomorphic.
-  So on a compact set of positive points it is bounded by a constant `k < 1`
-  (`IsCompact.exists_lt_one_forall_projectedBeltramiNorm_le`), and the projections have pointwise
-  dilatation at most `(1 + k) / (1 - k)` there
-  (`TauCeti.IsPseudoholomorphicAt.pointwiseDilatation_comp_le`); near the points where `p` is
-  pseudoholomorphic it is arbitrarily small
-  (`TauCeti.IsPseudoholomorphicAt.eventually_projectedBeltramiNorm_lt`). Where `dp` is surjective
-  it is the modulus of the Beltrami coefficient of the induced structure `j_y`
-  (`ProjectsPositivelyAt.projectedBeltramiNorm_eq_norm_coefficientEquiv`).
+  (`TauCeti.SmoothAlmostComplexStructure.projectedBeltramiNorm`) is the real supremum over the
+  tangent vectors `v` of the quotients `|dp v + i dp (J v)| / |dp v - i dp (J v)|`, which is zero by
+  convention if they are unbounded. Where `J` projects positively, all nonvertical `v` give the same
+  quotient, which is less than one, so the projections of all nonvertical pseudoholomorphic curves
+  through `y` have the same Beltrami norm `μ(y) < 1` there
+  (`TauCeti.IsPseudoholomorphicAt.beltramiNorm_comp_eq`). If `μ(y) ≤ k < 1`, the projections have
+  pointwise dilatation at most `(1 + k) / (1 - k)` there
+  (`TauCeti.IsPseudoholomorphicAt.pointwiseDilatation_comp_le`), and `μ` vanishes where `p` is
+  pseudoholomorphic.
+* Where moreover `dp_y` is surjective, `μ(y)` is the modulus of the Beltrami coefficient of the
+  induced structure `j_y`
+  (`ProjectsPositivelyAt.projectedBeltramiNorm_eq_norm_coefficientEquiv`), and `μ` is continuous at
+  `y`. So `μ` is bounded by a constant `k < 1` on a compact set of points at which `dp` is
+  surjective and near which `J` projects positively
+  (`IsCompact.exists_lt_one_forall_projectedBeltramiNorm_le`), and it is arbitrarily small near a
+  point at which `p` is pseudoholomorphic and `dp` is surjective
+  (`TauCeti.IsPseudoholomorphicAt.eventually_projectedBeltramiNorm_lt`).
 
 Only first derivatives of `p` enter, and only their continuity is used. In a product chart, where
 `p` is the first projection, these are the pointwise estimates of
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Projection`.
 
 The linear algebra behind these statements is in
-`TauCeti.Geometry.Symplectic.AlmostComplex.QuotientPlane`. The hypotheses are supplied by
+`TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Plane`. The hypotheses are supplied by
 `TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Fibre`: the vertical spaces are `J`-invariant if
 the fibres are pseudoholomorphic, and `p` is pseudoholomorphic along a pseudoholomorphic section.
 
@@ -150,16 +154,18 @@ theorem _root_.TauCeti.IsPseudoholomorphicAt.projectsPositivelyAt [IsManifold �
 
 /-! ### The projected Beltrami norm -/
 
-/-- The **projected Beltrami norm** of `J` at `y` along a map `p` to a Riemann surface: the largest
-quotient `|dp v + i dp (J v)| / |dp v - i dp (J v)|` over the tangent vectors `v` at `y`, with
-division by zero giving zero. Where `J` projects positively, all nonvertical `v` give the same
-quotient (`TauCeti.SmoothAlmostComplexStructure.ProjectsPositivelyAt.projectedBeltramiNorm_eq`). -/
+/-- The **projected Beltrami norm** of `J` at `y` along a map `p` to a Riemann surface: the real
+supremum of the quotients `|dp v + i dp (J v)| / |dp v - i dp (J v)|` over the tangent vectors `v`
+at `y`, with division by zero giving zero. It is zero if the quotients are unbounded, which can
+happen if the vertical space is not `J`-invariant, so the value zero is then meaningless. It is
+meant for points at which `J` projects positively: there all nonvertical `v` give the same quotient
+(`TauCeti.SmoothAlmostComplexStructure.ProjectsPositivelyAt.projectedBeltramiNorm_eq`). -/
 def projectedBeltramiNorm (J : SmoothAlmostComplexStructure I' X) (p : X → S) (y : X) : ℝ :=
   let L : TangentSpace I' y →L[ℝ] ℂ := mfderiv I' 𝓘(ℝ, ℂ) p y
   ⨆ v, ‖L v + I * L (J y v)‖ / ‖L v - I * L (J y v)‖
 
-/-- The projected Beltrami norm is the supremum over the tangent vectors `v` of the quotients
-`|dp v + i dp (J v)| / |dp v - i dp (J v)|`. -/
+/-- The projected Beltrami norm is the real supremum over the tangent vectors `v` of the quotients
+`|dp v + i dp (J v)| / |dp v - i dp (J v)|`, which is zero if they are unbounded. -/
 theorem projectedBeltramiNorm_def (J : SmoothAlmostComplexStructure I' X) (p : X → S) (y : X) :
     let L : TangentSpace I' y →L[ℝ] ℂ := mfderiv I' 𝓘(ℝ, ℂ) p y
     J.projectedBeltramiNorm p y = ⨆ v, ‖L v + I * L (J y v)‖ / ‖L v - I * L (J y v)‖ :=
@@ -316,8 +322,9 @@ private theorem exists_eventually_area_pos (hp : ContMDiffAt I' 𝓘(ℝ, ℂ) 1
   filter_upwards [hcont.eventually (lt_mem_nhds (mul_pos (by positivity) hv))] with z hz
   exact ⟨W z, pos_of_mul_pos_right hz (by positivity)⟩
 
-/-- **Positive projection is an open condition** among the points with `J`-invariant vertical
-space. -/
+/-- **Positive projection is an open condition at submersion points.** If `J` projects positively at
+a point where `p` is `C¹` with surjective differential, and the vertical spaces nearby are
+`J`-invariant, then `J` projects positively at all nearby points. -/
 theorem ProjectsPositivelyAt.eventually (h : J.ProjectsPositivelyAt p y)
     (hp : ContMDiffAt I' 𝓘(ℝ, ℂ) 1 p y) (hs : Function.Surjective (mfderiv I' 𝓘(ℝ, ℂ) p y))
     (hJ : ∀ᶠ z in 𝓝 y, ∀ v, mfderiv I' 𝓘(ℝ, ℂ) p z v = 0 →
@@ -359,13 +366,9 @@ theorem ProjectsPositivelyAt.of_isPreconnected {F U : Set X} (hF : IsPreconnecte
           (mfderiv I' 𝓘(ℝ, ℂ) p z (J z v)) := by
       simpa [projectsPositivelyAt_iff] using hz.2
     have hlt := (not_lt.1 hv').lt_of_ne
-      (by
-        have h := (J.almostComplexStructureAt z).stdComplexSymplecticForm_apply_ne_zero
-          (L := (surfaceDeriv I' p z).toLinearMap) (fun _ hv ↦ by
-            simp only [almostComplexStructureAt_apply]
-            exact hJ z hz.1 _ hv) hv
-        simp only [ContinuousLinearMap.coe_coe, almostComplexStructureAt_apply] at h
-        exact h)
+      ((stdComplexSymplecticForm_eq_im_conj_mul _ _).trans_ne
+        (im_conj_mul_apply_ne_zero (L := (surfaceDeriv I' p z).toLinearMap)
+          (A := (J.toEndomorphism z).toLinearMap) (J.apply_apply z) (hJ z hz.1) hv))
     filter_upwards [exists_eventually_area_pos (J := J) (ε := -1) (hpU hz.1)
       ((neg_pos.2 hlt).trans_eq (neg_one_mul _).symm)]
       with x ⟨w, hw⟩ hx
@@ -380,7 +383,8 @@ theorem ProjectsPositivelyAt.of_isPreconnected {F U : Set X} (hF : IsPreconnecte
     (fun z hz ↦ (em (J.ProjectsPositivelyAt p z)).imp (⟨hFU hz, ·⟩) (⟨hFU hz, ·⟩))
     ⟨y, hy, hFU hy, h⟩ hz).2
 
-/-- **The projected Beltrami norm is continuous** where `J` projects positively. -/
+/-- **The projected Beltrami norm is continuous** at a point where `p` is `C¹` with surjective
+differential and `J` projects positively, if the vertical spaces nearby are `J`-invariant. -/
 theorem ProjectsPositivelyAt.continuousAt_projectedBeltramiNorm (h : J.ProjectsPositivelyAt p y)
     (hp : ContMDiffAt I' 𝓘(ℝ, ℂ) 1 p y) (hs : Function.Surjective (mfderiv I' 𝓘(ℝ, ℂ) p y))
     (hJ : ∀ᶠ z in 𝓝 y, ∀ v, mfderiv I' 𝓘(ℝ, ℂ) p z v = 0 →
@@ -407,7 +411,10 @@ theorem ProjectsPositivelyAt.continuousAt_projectedBeltramiNorm (h : J.ProjectsP
     mul_div_mul_left _ _ (norm_ne_zero_iff.2 hcz)]
   exact hpos.projectedBeltramiNorm_eq hz
 
-/-- **Projections are nearly conformal near the points where `p` is pseudoholomorphic.** -/
+/-- **Projections are nearly conformal near the submersion points where `p` is pseudoholomorphic.**
+If `p` is `C¹` and pseudoholomorphic at `y` with surjective differential, and the vertical spaces
+nearby are `J`-invariant, then the projected Beltrami norm is less than any given `ε > 0` near
+`y`. -/
 theorem _root_.TauCeti.IsPseudoholomorphicAt.eventually_projectedBeltramiNorm_lt
     (h : IsPseudoholomorphicAt J (ofComplexManifold ℂ S) p y) (hp : ContMDiffAt I' 𝓘(ℝ, ℂ) 1 p y)
     (hs : Function.Surjective (mfderiv I' 𝓘(ℝ, ℂ) p y))
@@ -417,20 +424,20 @@ theorem _root_.TauCeti.IsPseudoholomorphicAt.eventually_projectedBeltramiNorm_lt
   (h.projectsPositivelyAt.continuousAt_projectedBeltramiNorm hp hs hJ).eventually
     (gt_mem_nhds (h.projectedBeltramiNorm_eq_zero ▸ hε))
 
-/-- **Uniform bound on compact sets.** On a compact set of points of an open set `U` on which `p` is
-a `C¹` submersion along which `J` projects positively, the projected Beltrami norm is bounded by a
-constant `k < 1`. -/
+/-- **Uniform bound on compact sets.** Let `p` be `C¹` on an open set `U` on which `J` projects
+positively. On a compact subset of `U` at whose points `p` has surjective differential, the
+projected Beltrami norm is bounded by a constant `k < 1`. -/
 theorem _root_.IsCompact.exists_lt_one_forall_projectedBeltramiNorm_le {K U : Set X}
     (hK : IsCompact K)
     (hU : IsOpen U) (hKU : K ⊆ U) (hp : ContMDiffOn I' 𝓘(ℝ, ℂ) 1 p U)
-    (hs : ∀ z ∈ U, Function.Surjective (mfderiv I' 𝓘(ℝ, ℂ) p z))
+    (hs : ∀ z ∈ K, Function.Surjective (mfderiv I' 𝓘(ℝ, ℂ) p z))
     (hpos : ∀ z ∈ U, J.ProjectsPositivelyAt p z) :
     ∃ k, 0 ≤ k ∧ k < 1 ∧ ∀ z ∈ K, J.projectedBeltramiNorm p z ≤ k := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · exact ⟨0, le_rfl, one_pos, by simp⟩
   have hcont : ContinuousOn (J.projectedBeltramiNorm p) K := fun z hz ↦
     ((hpos z (hKU hz)).continuousAt_projectedBeltramiNorm (hp.contMDiffAt (hU.mem_nhds (hKU hz)))
-      (hs z (hKU hz)) (Filter.mem_of_superset (hU.mem_nhds (hKU hz))
+      (hs z hz) (Filter.mem_of_superset (hU.mem_nhds (hKU hz))
         fun x hx _ ↦ (hpos x hx).mfderiv_apply_eq_zero)).continuousWithinAt
   obtain ⟨x, hx, hmax⟩ := hK.exists_isMaxOn hne hcont
   exact ⟨_, J.projectedBeltramiNorm_nonneg p x, (hpos x (hKU hx)).projectedBeltramiNorm_lt_one,
@@ -485,8 +492,10 @@ private theorem exists_mfderiv_comp_apply (hu : IsPseudoholomorphicAt (ofComplex
   refine ⟨v, fun h0 ↦ hd ?_, hA 1, hAI⟩
   have h1 : A 1 = 0 := (hA 1).trans h0
   have h2 : A I = 0 := hAI.trans (hpos.mfderiv_apply_eq_zero h0)
-  exact ContinuousLinearMap.ext fun (a : ℂ) ↦ (show A a = 0 by
-    rw [A.apply_eq_re_smul_one_add_im_smul_I, h1, h2, smul_zero, smul_zero, add_zero])
+  have hA0 : A = 0 := ContinuousLinearMap.ext fun a ↦ by
+    rw [A.apply_eq_re_smul_one_add_im_smul_I, h1, h2, smul_zero, smul_zero, add_zero,
+      zero_apply]
+  exact hA0
 
 /-- **Nonvertical pseudoholomorphic curves project positively.** Where `J` projects positively, the
 projection of a pseudoholomorphic curve to the surface preserves the complex orientations at every
@@ -525,16 +534,24 @@ theorem IsPseudoholomorphicAt.beltramiNorm_comp_eq
       (hpos.projectedBeltramiNorm_eq hv).symm
 
 /-- **Dilatation of projected pseudoholomorphic curves.** Where the projected Beltrami norm is at
-most `k < 1`, the projection of a nonvertical pseudoholomorphic curve has pointwise dilatation at
-most `(1 + k) / (1 - k)`. -/
+most `k < 1`, the projection of a pseudoholomorphic curve has pointwise dilatation at most
+`(1 + k) / (1 - k)`. -/
 theorem IsPseudoholomorphicAt.pointwiseDilatation_comp_le
     (hu : IsPseudoholomorphicAt (ofComplexManifold ℂ C) J u s)
     (hp : MDifferentiableAt I' 𝓘(ℝ, ℂ) p (u s)) (hpos : J.ProjectsPositivelyAt p (u s))
-    (hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (p ∘ u) s ≠ 0) {k : ℝ} (hk : k < 1)
-    (hle : J.projectedBeltramiNorm p (u s) ≤ k) :
+    {k : ℝ} (hk : k < 1) (hle : J.projectedBeltramiNorm p (u s) ≤ k) :
     (p ∘ u).pointwiseDilatation s ≤ (1 + k) / (1 - k) := by
-  rw [Function.pointwiseDilatation_def, hu.beltramiNorm_comp_eq hp hpos hd]
-  have h0 := J.projectedBeltramiNorm_nonneg p (u s)
+  have hb : (p ∘ u).beltramiNorm s ≤ k := by
+    by_cases hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (p ∘ u) s = 0
+    · -- Where the differential vanishes, so does the Beltrami norm.
+      have h0 (A : ℂ →L[ℝ] ℂ) (hA : A = 0) :
+          ‖A.toLinearMap.conjCoeff / A.toLinearMap.complexCoeff‖ = 0 := by
+        simp [hA, LinearMap.conjCoeff_def]
+      exact ((Function.beltramiNorm_def _ _).trans (h0 _ hd)).trans_le
+        ((J.projectedBeltramiNorm_nonneg p (u s)).trans hle)
+    · exact (hu.beltramiNorm_comp_eq hp hpos hd).trans_le hle
+  rw [Function.pointwiseDilatation_def]
+  have h0 := (p ∘ u).beltramiNorm_nonneg s
   gcongr
   linarith
 

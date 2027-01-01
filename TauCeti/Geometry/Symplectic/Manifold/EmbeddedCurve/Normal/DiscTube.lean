@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.PositiveProjection
 import TauCeti.Analysis.Complex.PowSubstitution
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Normal.Embedding
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Basic
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Fibre
@@ -128,14 +129,13 @@ theorem exists_isOpen_foliation [SigmaCompactSpace X] (C : EmbeddedPseudoholomor
     ⟨hcentre, hpC _⟩ y ⟨hy, rfl⟩
 
 /-- **Near the curve the projection distorts pseudoholomorphic curves little.** Let `p : X → C` be a
-`C¹` submersion on an open neighbourhood `U` of `C` with `p (C z) = z`, along which `J` projects
+map which is `C¹` on an open neighbourhood `U` of `C`, with `p (C z) = z`, along which `J` projects
 positively, such as that of `TauCeti.EmbeddedPseudoholomorphicCurve.exists_isOpen_foliation`. For
 every `ε > 0` there is a smaller open neighbourhood of `C` on which the projected Beltrami norm of
 `J` is less than `ε`. -/
 theorem exists_isOpen_forall_projectedBeltramiNorm_lt (C : EmbeddedPseudoholomorphicCurve J)
     {U : Set X} (hU : IsOpen U) (hCU : range C.toSmoothEmbedding ⊆ U) {p : X → C.carrier}
     (hp : ContMDiffOn I 𝓘(ℝ, ℂ) 1 p U)
-    (hs : ∀ y ∈ U, Function.Surjective (mfderiv I 𝓘(ℝ, ℂ) p y))
     (hpC : ∀ z, p (C.toSmoothEmbedding z) = z) (hpos : ∀ y ∈ U, J.ProjectsPositivelyAt p y)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ V : Set X, IsOpen V ∧ range C.toSmoothEmbedding ⊆ V ∧ V ⊆ U ∧
@@ -145,24 +145,25 @@ theorem exists_isOpen_forall_projectedBeltramiNorm_lt (C : EmbeddedPseudoholomor
   rintro _ ⟨z, rfl⟩
   have hz : C.toSmoothEmbedding z ∈ U := hCU (mem_range_self z)
   have hpz := hp.contMDiffAt (hU.mem_nhds hz)
-  have hhol := (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt
-    z).of_comp_eventuallyEq_id (hpz.mdifferentiableAt one_ne_zero) (.of_forall hpC)
-      fun _ ↦ (hpos _ hz).mfderiv_apply_eq_zero
+  have hCz := C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt z
+  have hpd := hpz.mdifferentiableAt one_ne_zero
+  have hhol := hCz.of_comp_eventuallyEq_id hpd (.of_forall hpC)
+    fun _ ↦ (hpos _ hz).mfderiv_apply_eq_zero
   exact mem_interior_iff_mem_nhds.2 (Filter.inter_mem (hU.mem_nhds hz)
-    (hhol.eventually_projectedBeltramiNorm_lt hpz (hs _ hz)
+    (hhol.eventually_projectedBeltramiNorm_lt hpz
+      (hpd.surjective_mfderiv_of_eventuallyEq_id hCz.mdifferentiableAt (.of_forall hpC))
       (Filter.mem_of_superset (hU.mem_nhds hz) fun x hx _ ↦ (hpos x hx).mfderiv_apply_eq_zero) hε))
 
-/-- **The margin between distortion and branch exponent near the curve.** Let `p : X → C` be a `C¹`
-submersion on an open neighbourhood `U` of `C` with `p (C z) = z`, along which `J` projects
+/-- **The margin between distortion and branch exponent near the curve.** Let `p : X → C` be a map
+which is `C¹` on an open neighbourhood `U` of `C`, with `p (C z) = z`, along which `J` projects
 positively, such as that of `TauCeti.EmbeddedPseudoholomorphicCurve.exists_isOpen_foliation`. For
 each `m ≥ 1` there are a smaller open neighbourhood `V` of `C` and a constant `K ≥ 1` with
-`K p_m (1 - 1/m) < 2`, where `p_m = 2 + 2/m`, such that the projection to `C` of every
-pseudoholomorphic curve preserves the orientation and has dilatation at most `K` at each point
-which the curve maps into `V` and at which its projection has nonzero differential. -/
+`K p_m (1 - 1/m) < 2`, where `p_m = 2 + 2/m`, such that at each point which a pseudoholomorphic
+curve maps into `V` its projection to `C` has dilatation at most `K`, and preserves the orientation
+if its differential there is nonzero. -/
 theorem exists_isOpen_forall_pointwiseDilatation_le
     (C : EmbeddedPseudoholomorphicCurve J) {U : Set X} (hU : IsOpen U)
     (hCU : range C.toSmoothEmbedding ⊆ U) {p : X → C.carrier} (hp : ContMDiffOn I 𝓘(ℝ, ℂ) 1 p U)
-    (hs : ∀ y ∈ U, Function.Surjective (mfderiv I 𝓘(ℝ, ℂ) p y))
     (hpC : ∀ z, p (C.toSmoothEmbedding z) = z) (hpos : ∀ y ∈ U, J.ProjectsPositivelyAt p y)
     {m : ℕ} (hm : m ≠ 0) :
     ∃ V : Set X, IsOpen V ∧ range C.toSmoothEmbedding ⊆ V ∧ V ⊆ U ∧
@@ -170,16 +171,17 @@ theorem exists_isOpen_forall_pointwiseDilatation_le
         ∀ {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] {u : S → X}
           {s : S},
           IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u s →
-          u s ∈ V → mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (p ∘ u) s ≠ 0 →
-          (complexManifoldOrientation ℂ S).IsOrientationPreservingAt
-            (complexManifoldOrientation ℂ C.carrier) (p ∘ u) s ∧
+          u s ∈ V →
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (p ∘ u) s ≠ 0 →
+            (complexManifoldOrientation ℂ S).IsOrientationPreservingAt
+              (complexManifoldOrientation ℂ C.carrier) (p ∘ u) s) ∧
           (p ∘ u).pointwiseDilatation s ≤ K := by
   obtain ⟨k, hk₀, hk, hK, hmargin⟩ := exists_pos_lt_one_one_add_div_one_sub_mul_lt_two hm
   obtain ⟨V, hV, hCV, hVU, hVk⟩ :=
-    C.exists_isOpen_forall_projectedBeltramiNorm_lt hU hCU hp hs hpC hpos hk₀
-  refine ⟨V, hV, hCV, hVU, _, hK, hmargin, fun {S} _ _ _ {u s} hu huV hd ↦ ?_⟩
+    C.exists_isOpen_forall_projectedBeltramiNorm_lt hU hCU hp hpC hpos hk₀
+  refine ⟨V, hV, hCV, hVU, _, hK, hmargin, fun {S} _ _ _ {u s} hu huV ↦ ?_⟩
   have hpd := (hp.contMDiffAt (hU.mem_nhds (hVU huV))).mdifferentiableAt one_ne_zero
-  exact ⟨hu.isOrientationPreservingAt_comp hpd (hpos _ (hVU huV)) hd,
-    hu.pointwiseDilatation_comp_le hpd (hpos _ (hVU huV)) hd hk (hVk _ huV).le⟩
+  exact ⟨hu.isOrientationPreservingAt_comp hpd (hpos _ (hVU huV)),
+    hu.pointwiseDilatation_comp_le hpd (hpos _ (hVU huV)) hk (hVk _ huV).le⟩
 
 end TauCeti.EmbeddedPseudoholomorphicCurve

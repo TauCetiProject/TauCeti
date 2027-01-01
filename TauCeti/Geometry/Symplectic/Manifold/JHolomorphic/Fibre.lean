@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
@@ -73,10 +74,8 @@ theorem IsPseudoholomorphicAt.of_comp_eventuallyEq_id [IsManifold I₂ ∞ N]
   refine isPseudoholomorphicAt_iff_mfderiv.2 ⟨hq, fun v ↦ ?_⟩
   let L : TangentSpace I' (f b) →L[ℝ] E₂ := mfderiv I' I₂ q (f b)
   let δ : E₂ →L[ℝ] TangentSpace I' (f b) := mfderiv I₂ I' f b
-  have hLδ (w : E₂) : L (δ w) = w := by
-    have h := mfderiv_comp_apply b hq hf.mdifferentiableAt w
-    rw [hqf.mfderiv_eq, mfderiv_id] at h
-    exact h.symm
+  have hLδ (w : E₂) : L (δ w) = w :=
+    hq.mfderiv_apply_mfderiv_of_eventuallyEq_id hf.mdifferentiableAt hqf w
   -- `v` differs from the image of `L v` under the section by a vertical vector.
   have h0 : L (J.toEndomorphism (f b) (v - δ (L v))) = 0 :=
     hJ _ ((map_sub L _ _).trans (sub_eq_zero.2 (hLδ _).symm))
