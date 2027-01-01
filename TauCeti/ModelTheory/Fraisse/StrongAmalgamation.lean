@@ -160,9 +160,7 @@ theorem exists_comp_eq_of_natCard_le {M N P : Type*}
   let _ := Fintype.ofFinite ↥(range f)ᶜ
   have hc : Fintype.card ↥(range g)ᶜ ≤ Fintype.card ↥(range f)ᶜ := by
     simpa only [← Nat.card_eq_fintype_card] using hcomp
-  let k : ↥(range g)ᶜ ↪ ↥(range f)ᶜ :=
-    (Fintype.equivFin _).toEmbedding.trans
-      ((Fin.castLEEmb hc).trans (Fintype.equivFin _).symm.toEmbedding)
+  obtain ⟨k⟩ := Function.Embedding.nonempty_of_card_le hc
   let l : range g → range f :=
     fun x => ⟨f ((Equiv.ofInjective g g.injective).symm x), mem_range_self _⟩
   have hl : Function.Injective l := by
@@ -184,27 +182,14 @@ theorem exists_comp_eq_of_natCard_le {M N P : Type*}
   simp only [h₀, Function.comp_apply, Equiv.Set.sumCompl_symm_apply_of_mem hg,
     Sum.map_inl, Equiv.Set.sumCompl_apply_inl, l, Equiv.ofInjective_symm_apply]
 
-/-- The bundled structure of the empty language on `ULift (Fin k)` has exactly `k` elements. -/
-private theorem natCard_of_ulift_fin (k : ℕ) :
-    Nat.card (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
-      Bundled.{w} Language.empty.Structure) = k := by
-  -- The coercion of the bundled structure to a type reduces to its underlying carrier.
-  change Nat.card (ULift.{w} (Fin k)) = k
-  simp
-
-/-- The bundled structure of the empty language on `ULift (Fin k)` is finite. -/
-private theorem finite_of_ulift_fin (k : ℕ) :
-    Finite (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
-      Bundled.{w} Language.empty.Structure) :=
-  inferInstanceAs (Finite (ULift.{w} (Fin k)))
-
 /-- In the empty language, the structure with `k` elements belongs to the class of finite
 structures with at most `m` elements when `k ≤ m`. -/
 private theorem of_ulift_fin_mem_card_le {k m : ℕ} (h : k ≤ m) :
     (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
       Bundled.{w} Language.empty.Structure) ∈
-      {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} :=
-  ⟨finite_of_ulift_fin k, (natCard_of_ulift_fin k).trans_le h⟩
+      {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} := by
+  change Finite (ULift.{w} (Fin k)) ∧ Nat.card (ULift.{w} (Fin k)) ≤ m
+  exact ⟨inferInstance, by simpa using h⟩
 
 /-- In the empty language, for every natural number `m`, the class of finite sets with at most
 `m` elements has the amalgamation property. -/
@@ -270,10 +255,12 @@ theorem not_strongAmalgamation_card_le {m : ℕ} (hm : 1 ≤ m) :
     · cases x
       cases y
       rfl
-  have : Finite UB := finite_of_ulift_fin (n + 1)
+  have : Finite UB := inferInstanceAs (Finite (ULift.{w} (Fin (n + 1))))
   have hle := Nat.card_le_card_of_injective s hs
   rw [Nat.card_sum] at hle
-  have hUc : Nat.card UB = n + 1 := natCard_of_ulift_fin (n + 1)
+  have hUc : Nat.card UB = n + 1 := by
+    change Nat.card (ULift.{w} (Fin (n + 1))) = n + 1
+    simp
   rw [hUc, Nat.card_unique (α := Unit)] at hle
   omega
 

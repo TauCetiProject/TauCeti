@@ -19,7 +19,7 @@ language of orders. The amalgam of finite linear orders is finite.
 
 ## Main definitions
 
-* `FirstOrder.Language.linearOrderAmalgamStructure`: the first-order structure of the amalgam.
+* The first-order structure is Mathlib's `orderStructure` on `linearOrderAmalgamCarrier`.
 * `FirstOrder.Language.linearOrderAmalgamEmbeddingInl` and
   `FirstOrder.Language.linearOrderAmalgamEmbeddingInr`: the embeddings of the two factors.
 
@@ -43,27 +43,14 @@ section
 
 variable (f : A ↪o B) (g : A ↪o C)
 
-/-- The first-order structure on the amalgam given by its linear order. This order differs from
-Mathlib's disjoint-sum order on `B ⊕ {c : C // c ∉ range g}`, in which left and right elements are
-incomparable, and from the lexicographic order on `B ⊕ₗ {c : C // c ∉ range g}`. -/
-@[instance_reducible]
-noncomputable def linearOrderAmalgamStructure :
-    Language.order.Structure (linearOrderAmalgamCarrier f g) :=
-  orderStructure (linearOrderAmalgamCarrier f g)
-
-/-- The structure on the amalgam is the order structure of `linearOrderAmalgam`. -/
-theorem linearOrderAmalgamStructure_def :
-    linearOrderAmalgamStructure f g = orderStructure (linearOrderAmalgamCarrier f g) :=
-  (rfl)
-
 variable [Language.order.Structure B] [Language.order.Structure C]
   [Language.order.OrderedStructure B] [Language.order.OrderedStructure C]
 
 /-- The embedding of the first factor into the amalgam, with the amalgam's linear order. -/
 noncomputable def linearOrderAmalgamEmbeddingInl :
-    letI := linearOrderAmalgamStructure f g
+    letI := orderStructure (linearOrderAmalgamCarrier f g)
     B ↪[Language.order] linearOrderAmalgamCarrier f g := by
-  letI := linearOrderAmalgamStructure f g
+  letI := orderStructure (linearOrderAmalgamCarrier f g)
   exact StrongHomClass.toEmbedding
     (⟨⟨linearOrderAmalgamInl f g, linearOrderAmalgamInl_injective f g⟩, fun {x y} =>
       linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff f g x y⟩ :
@@ -71,9 +58,9 @@ noncomputable def linearOrderAmalgamEmbeddingInl :
 
 /-- The embedding of the second factor into the amalgam, with the amalgam's linear order. -/
 noncomputable def linearOrderAmalgamEmbeddingInr :
-    letI := linearOrderAmalgamStructure f g
+    letI := orderStructure (linearOrderAmalgamCarrier f g)
     C ↪[Language.order] linearOrderAmalgamCarrier f g := by
-  letI := linearOrderAmalgamStructure f g
+  letI := orderStructure (linearOrderAmalgamCarrier f g)
   exact StrongHomClass.toEmbedding
     (⟨⟨linearOrderAmalgamGlue f g, linearOrderAmalgamGlue_injective f g⟩, fun {x y} =>
       linearOrderAmalgamGlue_le_linearOrderAmalgamGlue_iff f g x y⟩ :
@@ -82,21 +69,20 @@ noncomputable def linearOrderAmalgamEmbeddingInr :
 omit [Language.order.Structure C] [Language.order.OrderedStructure C] in
 @[simp]
 theorem linearOrderAmalgamEmbeddingInl_apply (b : B) :
-    letI := linearOrderAmalgamStructure f g
+    letI := orderStructure (linearOrderAmalgamCarrier f g)
     linearOrderAmalgamEmbeddingInl f g b = linearOrderAmalgamInl f g b := by
-  let := linearOrderAmalgamStructure f g
+  let := orderStructure (linearOrderAmalgamCarrier f g)
   rw [linearOrderAmalgamEmbeddingInl]
   simp [StrongHomClass.toEmbedding_toFun, RelEmbedding.coe_mk]
 
 omit [Language.order.Structure B] [Language.order.OrderedStructure B] in
 @[simp]
 theorem linearOrderAmalgamEmbeddingInr_apply (c : C) :
-    letI := linearOrderAmalgamStructure f g
+    letI := orderStructure (linearOrderAmalgamCarrier f g)
     linearOrderAmalgamEmbeddingInr f g c = linearOrderAmalgamGlue f g c := by
-  let := linearOrderAmalgamStructure f g
+  let := orderStructure (linearOrderAmalgamCarrier f g)
   rw [linearOrderAmalgamEmbeddingInr]
   simp [StrongHomClass.toEmbedding_toFun, RelEmbedding.coe_mk]
-
 
 end
 
@@ -111,11 +97,11 @@ theorem linearOrderAmalgamEmbeddingInl_comp_eq_linearOrderAmalgamEmbeddingInr_co
     (f : A ↪[Language.order] B) (g : A ↪[Language.order] C) :
     let fo := OrderEmbedding.ofStrictMono f (HomClass.strictMono f)
     let go := OrderEmbedding.ofStrictMono g (HomClass.strictMono g)
-    letI := linearOrderAmalgamStructure fo go
+    letI := orderStructure (linearOrderAmalgamCarrier fo go)
     (linearOrderAmalgamEmbeddingInl fo go).comp f =
       (linearOrderAmalgamEmbeddingInr fo go).comp g := by
   intro fo go
-  let := linearOrderAmalgamStructure fo go
+  let := orderStructure (linearOrderAmalgamCarrier fo go)
   apply Embedding.ext
   intro a
   simp only [Embedding.comp_apply, linearOrderAmalgamEmbeddingInl_apply,
@@ -129,11 +115,11 @@ theorem range_linearOrderAmalgamEmbeddingInl_inter_range_linearOrderAmalgamEmbed
     (f : A ↪[Language.order] B) (g : A ↪[Language.order] C) :
     let fo := OrderEmbedding.ofStrictMono f (HomClass.strictMono f)
     let go := OrderEmbedding.ofStrictMono g (HomClass.strictMono g)
-    letI := linearOrderAmalgamStructure fo go
+    letI := orderStructure (linearOrderAmalgamCarrier fo go)
     range (linearOrderAmalgamEmbeddingInl fo go) ∩ range (linearOrderAmalgamEmbeddingInr fo go) =
       range ((linearOrderAmalgamEmbeddingInl fo go).comp f) := by
   intro fo go
-  let := linearOrderAmalgamStructure fo go
+  let := orderStructure (linearOrderAmalgamCarrier fo go)
   have h1 : ⇑(linearOrderAmalgamEmbeddingInl fo go) =
       linearOrderAmalgamInl fo go :=
     funext (linearOrderAmalgamEmbeddingInl_apply fo go)
@@ -166,9 +152,9 @@ theorem strongAmalgamation_finiteLinearOrders :
   let := Language.order.linearOrderOfModels P
   let fo := OrderEmbedding.ofStrictMono f (HomClass.strictMono f)
   let go := OrderEmbedding.ofStrictMono g (HomClass.strictMono g)
-  let := linearOrderAmalgamStructure fo go
+  let := orderStructure (linearOrderAmalgamCarrier fo go)
   refine ⟨@Bundled.of _ (linearOrderAmalgamCarrier fo go)
-    (linearOrderAmalgamStructure fo go),
+    (orderStructure _),
     linearOrderAmalgamEmbeddingInl fo go, linearOrderAmalgamEmbeddingInr fo go,
     ?_,
     linearOrderAmalgamEmbeddingInl_comp_eq_linearOrderAmalgamEmbeddingInr_comp f g,

@@ -40,20 +40,20 @@ construction data.
 
 public section
 
-universe w
+universe u v
 
 open Set
 
 namespace TauCeti
 
-variable {A B C : Type w} [LinearOrder A] [LinearOrder B] [LinearOrder C]
+variable {A : Type*} {B : Type u} {C : Type v} [LinearOrder A] [LinearOrder B] [LinearOrder C]
 
 /-- The carrier of the strong amalgam of two linear orders over a common base: the first factor
 together with the points of the second factor outside the base. It is a distinct type, carrying
 the amalgam order rather than the disjoint-sum order. -/
 -- Expose the type synonym for compilation; it remains a non-reducible definition.
 @[expose]
-def linearOrderAmalgamCarrier (_f : A ↪o B) (g : A ↪o C) : Type w :=
+def linearOrderAmalgamCarrier (_f : A ↪o B) (g : A ↪o C) : Type (max u v) :=
   B ⊕ {c : C // c ∉ range g}
 
 variable (f : A ↪o B) (g : A ↪o C)
@@ -121,7 +121,7 @@ theorem linearOrderAmalgamInl_ne_linearOrderAmalgamInr (b : B)
   simpa using congrArg (linearOrderAmalgamEquiv f g) h
 
 /-- The amalgam of finite linear orders is finite. -/
-instance instFiniteLinearOrderAmalgamCarrier {α β γ : Type w}
+instance instFiniteLinearOrderAmalgamCarrier {α : Type*} {β : Type*} {γ : Type*}
     [LinearOrder α] [LinearOrder β] [LinearOrder γ] {f : α ↪o β} {g : α ↪o γ}
     [Finite β] [Finite γ] : Finite (linearOrderAmalgamCarrier f g) :=
   Finite.of_equiv _ (linearOrderAmalgamEquiv f g).symm
@@ -194,7 +194,7 @@ theorem range_linearOrderAmalgamInl_inter_range_linearOrderAmalgamGlue :
   apply e.injective.image_injective
   rw [image_inter e.injective, ← range_comp, ← range_comp, ← range_comp, hinl, hglue, hbase,
     EquivLike.range_comp]
-  rw [Set.range_inl_inter_range_map,
+  rw [Set.range_inl_inter_range_sumMap,
     ← (rangeFactorization_surjective (f := ⇑g)).range_comp]
   congr 1
   funext a
@@ -253,9 +253,9 @@ theorem linearOrderAmalgamInl_le_linearOrderAmalgamInl_iff (b b' : B) :
     linearOrderAmalgamInl f g b ≤ linearOrderAmalgamInl f g b' ↔ b ≤ b' := by
   rw [linearOrderAmalgam_le_iff, linearOrderAmalgamEquiv_linearOrderAmalgamInl,
     linearOrderAmalgamEquiv_linearOrderAmalgamInl, Sum.Lex.inl_le_inl_iff]
-  refine Monotone.lt_or_eq_and_iff
+  refine Monotone.lt_or_eq_and_iff_le
     (p := fun b : B => linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b))
-    ?_ (fun _ => Iff.rfl)
+    ?_ (le_total b b') (fun _ => Iff.rfl)
   intro x y h a ha
   simp only [linearOrderAmalgamCut_inl, mem_ofPred_eq] at ha ⊢
   exact le_trans ha h
@@ -266,8 +266,8 @@ theorem linearOrderAmalgamGlue_le_linearOrderAmalgamGlue_iff (c c' : C) :
     linearOrderAmalgamGlue f g c ≤ linearOrderAmalgamGlue f g c' ↔ c ≤ c' := by
   rw [linearOrderAmalgam_le_iff, linearOrderAmalgamCut_linearOrderAmalgamGlue,
     linearOrderAmalgamCut_linearOrderAmalgamGlue]
-  refine Monotone.lt_or_eq_and_iff (p := fun c : C => {a | g a ≤ c})
-    (fun _ _ h _ ha => le_trans ha h) ?_
+  refine Monotone.lt_or_eq_and_iff_le (p := fun c : C => {a | g a ≤ c})
+    (fun _ _ h _ ha => le_trans ha h) (le_total c c') ?_
   intro he
   by_cases hc : c ∈ range g <;> by_cases hc' : c' ∈ range g
   · obtain ⟨a, rfl⟩ := hc

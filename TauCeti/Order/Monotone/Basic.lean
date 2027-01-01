@@ -144,7 +144,7 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   with `c ≠ d`, then `a ≤ b`.
 
 Comparing values of a monotone map first, and then using a tie-breaking relation, recovers the
-original linear order when the tie-breaking relation agrees with it (`Monotone.lt_or_eq_and_iff`).
+original comparison on a comparable pair (`Monotone.lt_or_eq_and_iff_le`).
 -/
 
 public section
@@ -389,15 +389,14 @@ theorem AntitoneOn.exists_antitone_eqOn_Iio {α β : Type*} [Preorder α] [PredO
   hf.dual_right.exists_monotone_eqOn_Iio
 
 /-- Comparing values of a monotone map first, and then using a tie-breaking relation that agrees
-with the original order on equal values, recovers the original linear order. -/
-theorem Monotone.lt_or_eq_and_iff {X T : Type*} [LinearOrder X] [PartialOrder T]
+with the original comparison on equal values, recovers the comparison on a comparable pair. -/
+theorem Monotone.lt_or_eq_and_iff_le {X T : Type*} [Preorder X] [PartialOrder T]
     {p : X → T} (hp : Monotone p) {x y : X} {R : Prop}
-    (hR : p x = p y → (R ↔ x ≤ y)) :
+    (hxy : x ≤ y ∨ y ≤ x) (hR : p x = p y → (R ↔ x ≤ y)) :
     (p x < p y ∨ p x = p y ∧ R) ↔ x ≤ y := by
   constructor
   · rintro (h | ⟨he, hr⟩)
-    · by_contra hxy
-      exact h.not_ge (hp (le_of_not_ge hxy))
+    · exact hxy.resolve_right fun hyx => h.not_ge (hp hyx)
     · exact (hR he).1 hr
   · intro h
     rcases (hp h).eq_or_lt with he | hl

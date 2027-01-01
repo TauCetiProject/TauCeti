@@ -228,17 +228,10 @@ theorem not_freeAmalgamGraph_adj_of_notMem_range {x : N} {y : P}
     ¬ (freeAmalgamGraph f g).Adj (freeAmalgamInlEmbedding f g x)
       (freeAmalgamInrEmbedding f g y) := by
   let := (freeAmalgamGraph f g).structure
-  intro h
-  rw [freeAmalgamGraph_adj_iff] at h
-  rcases h with ⟨u, v, _, _, hv⟩ | ⟨u, v, _, hu, _⟩
-  · rw [freeAmalgamInrEmbedding_of_notMem f g hy, freeAmalgamInlEmbedding_apply] at hv
-    cases hv
-  · by_cases h : u ∈ range g
-    · obtain ⟨m, rfl⟩ := h
-      rw [freeAmalgamInlEmbedding_apply, freeAmalgamInrEmbedding_apply_self] at hu
-      exact hx ⟨m, (Sum.inl_injective hu).symm⟩
-    · rw [freeAmalgamInlEmbedding_apply, freeAmalgamInrEmbedding_of_notMem f g h] at hu
-      cases hu
+  rw [freeAmalgamInlEmbedding_apply, freeAmalgamInrEmbedding_of_notMem f g hy,
+    freeAmalgamGraph_adj_inl_inr]
+  rintro ⟨m, hm, _⟩
+  exact hx ⟨m, hm⟩
 
 end FirstOrder.Language.graph
 

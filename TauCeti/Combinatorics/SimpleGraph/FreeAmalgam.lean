@@ -107,7 +107,7 @@ theorem range_inl_inter_range_freeAmalgamGlue (i : ι) :
         Set.range (Sum.map (F i) (fun x : ↥(S i)ᶜ => (⟨i, x⟩ : Σ i, ↥(S i)ᶜ))) :=
       EquivLike.range_comp _ _
     rw [hr]
-    exact Set.range_inl_inter_range_map _ _
+    exact Set.range_inl_inter_range_sumMap _ _
 
 /-- The *free amalgam* of a graph `E` and graphs `G i` along embeddings `F i` in `E` of the parts
 of `G i` on `S i`: the union of `E` and the graphs `G i`, which are disjoint outside `E`. -/
