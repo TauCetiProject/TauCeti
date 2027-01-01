@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 
@@ -289,6 +290,13 @@ theorem doubleCosetBasis_apply (d : DoubleCoset.Quotient (K : Set G) K) :
     doubleCosetBasis K A d = indicatorDoubleCoset K A d.out :=
   Module.Basis.mk_apply _ _ d
 
+/-- The basis vector at the double coset `K g K` is the indicator function of `K g K`. -/
+theorem doubleCosetBasis_mk (g : G) :
+    doubleCosetBasis K A (DoubleCoset.mk K K g) = indicatorDoubleCoset K A g := by
+  rw [doubleCosetBasis_apply]
+  exact indicatorDoubleCoset_eq_of_mem
+    ((doubleCosetMk_eq_mk_iff_mem _ _ _ _).1 (DoubleCoset.out_eq' _))
+
 /-- The coordinate of a Hecke function at the double coset `K g K` is its value at `g`. -/
 @[simp]
 theorem doubleCosetBasis_repr_apply (f : K.HeckeFunctionAlgebra A) (g : G) :
@@ -296,6 +304,13 @@ theorem doubleCosetBasis_repr_apply (f : K.HeckeFunctionAlgebra A) (g : G) :
   rw [← linearCombination_indicatorDoubleCoset_apply]
   conv_rhs => rw [← (doubleCosetBasis K A).linearCombination_repr f]
   rw [funext (doubleCosetBasis_apply (K := K) (A := A))]
+
+/-- The coordinates of the indicator function of `K g K` are `1` at `K g K` and `0` elsewhere. -/
+@[simp]
+theorem doubleCosetBasis_repr_indicatorDoubleCoset (g : G) :
+    (doubleCosetBasis K A).repr (indicatorDoubleCoset K A g) =
+      Finsupp.single (DoubleCoset.mk K K g) 1 := by
+  rw [← doubleCosetBasis_mk, Module.Basis.repr_self]
 
 end Subgroup.HeckeFunctionAlgebra
 

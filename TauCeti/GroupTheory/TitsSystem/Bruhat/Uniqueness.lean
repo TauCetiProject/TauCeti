@@ -145,4 +145,23 @@ theorem bruhatEquiv_eq_mk {w : T.WeylGroup} {g : G} (hg : g ∈ T.bruhatCell w) 
   have hout : (w.out : G) ∈ T.bruhatCell w := by simpa using T.coe_mem_bruhatCell_mk w.out
   exact (doubleCosetMk_eq_mk_iff_mem _ _ _ _).2 (T.bruhatCell_eq_doubleCoset hg ▸ hout)
 
+/-- The Bruhat bijection sends the class of `n ∈ N` to the double coset `B n B`. -/
+@[simp]
+theorem bruhatEquiv_mk (n : T.subgroupN) :
+    T.bruhatEquiv (QuotientGroup.mk n) = DoubleCoset.mk T.subgroupB T.subgroupB (n : G) :=
+  T.bruhatEquiv_eq_mk (T.coe_mem_bruhatCell_mk n)
+
+/-- The inverse of the Bruhat bijection sends `B g B` to the index of the cell containing `g`. -/
+theorem bruhatEquiv_symm_mk_eq_iff {w : T.WeylGroup} {g : G} :
+    T.bruhatEquiv.symm (DoubleCoset.mk T.subgroupB T.subgroupB g) = w ↔ g ∈ T.bruhatCell w := by
+  obtain ⟨v, hv, huniq⟩ := T.existsUnique_mem_bruhatCell g
+  rw [← T.bruhatEquiv_eq_mk hv, Equiv.symm_apply_apply]
+  exact ⟨fun h ↦ h ▸ hv, fun h ↦ (huniq w h).symm⟩
+
+/-- The inverse of the Bruhat bijection sends `B n B`, for `n ∈ N`, to the class of `n`. -/
+@[simp]
+theorem bruhatEquiv_symm_mk (n : T.subgroupN) :
+    T.bruhatEquiv.symm (DoubleCoset.mk T.subgroupB T.subgroupB (n : G)) = QuotientGroup.mk n :=
+  T.bruhatEquiv_symm_mk_eq_iff.2 (T.coe_mem_bruhatCell_mk n)
+
 end TauCeti.TitsSystem

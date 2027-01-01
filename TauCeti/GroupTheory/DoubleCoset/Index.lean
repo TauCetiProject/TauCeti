@@ -26,6 +26,7 @@ system whose lengths add (`TauCeti.TitsSystem.isExactMul_of_wordLength_mul`).
 
 ## Main results
 
+* `QuotientGroup.eq_conjAct_smul_subgroupOf`: equality of left cosets of `K ∩ g H g⁻¹` in `K`.
 * `Subgroup.isFiniteRelIndex_toConjAct_one_smul`, `Subgroup.isFiniteRelIndex_toConjAct_mul_smul`:
   the index is finite for `1`, and for `g h` if it is finite for `g` and for `h`.
 * `DoubleCoset.IsExactMul.relIndex_toConjAct_mul_smul`: the index is multiplicative on exact
@@ -37,6 +38,14 @@ public section
 open scoped Pointwise
 
 variable {G : Type*} [Group G]
+
+/-- Two elements of a subgroup `K` lie in the same left coset of `K ∩ g H g⁻¹` if and only if
+conjugation by `g⁻¹` sends their quotient into `H`. -/
+theorem QuotientGroup.eq_conjAct_smul_subgroupOf {H K : Subgroup G} {c : ConjAct G} {x y : K} :
+    (QuotientGroup.mk x : K ⧸ (c • H).subgroupOf K) = QuotientGroup.mk y ↔
+      c⁻¹ • ((x : G)⁻¹ * y) ∈ H := by
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
+    Subgroup.coe_mul, Subgroup.coe_inv]
 
 namespace Subgroup
 

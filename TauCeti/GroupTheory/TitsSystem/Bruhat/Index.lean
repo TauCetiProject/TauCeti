@@ -8,7 +8,10 @@ module
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.TitsSystem.WeylDistance
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
+public import TauCeti.NumberTheory.HeckeRing.Basic
 import Mathlib.Algebra.Group.Pointwise.Set.Card
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Index
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 
@@ -37,6 +40,9 @@ along every reduced expression of `w`. In particular `q_(w⁻¹) = q_w`, and `q_
 * `TauCeti.TitsSystem.cellIndex_wordProd`: `q_w` along a reduced expression of `w`.
 * `TauCeti.TitsSystem.cellIndex_inv`: `q_(w⁻¹) = q_w`.
 * `TauCeti.TitsSystem.cellIndex_eq_pow`: `q_w = q ^ ℓ w` if all the `q_s` are equal to `q`.
+* `TauCeti.TitsSystem.isHeckeTriple_of_cellIndex_ne_zero`: if the cells of the simple reflections
+  consist of finitely many left cosets, then `G` commensurates `B`.
+* `TauCeti.TitsSystem.cellIndex_pos`: `q_w` is positive if `G` commensurates `B`.
 
 ## References
 
@@ -123,5 +129,36 @@ theorem cellIndex_eq_pow {q : ℕ} (hq : ∀ s ∈ T.simple, T.cellIndex s = q) 
   rw [T.cellIndex_wordProd hω, ← coxeterSystem_length, hω.eq,
     List.map_congr_left (g := fun _ ↦ q) fun (s : T.simple) _ ↦ hq s s.property, List.map_const',
     List.prod_replicate]
+
+/-! ### Commensurability -/
+
+/-- **Commensurability from the simple reflections.** If the cell of every simple reflection
+contains finitely many left cosets of `B`, then `G` commensurates `B`, so the Hecke algebra of
+`(G, B)` is defined. -/
+theorem isHeckeTriple_of_cellIndex_ne_zero (h : ∀ s ∈ T.simple, T.cellIndex s ≠ 0) :
+    IsHeckeTriple (⊤ : Submonoid G) T.subgroupB T.subgroupB := by
+  have hcell (w : T.WeylGroup) : T.cellIndex w ≠ 0 := by
+    obtain ⟨ω, hω, rfl⟩ := T.coxeterSystem.exists_isReduced w
+    rw [T.cellIndex_wordProd hω]
+    refine List.prod_ne_zero fun h0 ↦ ?_
+    obtain ⟨s, -, hs⟩ := List.mem_map.mp h0
+    exact h s s.property hs
+  have hfin (g : G) : (ConjAct.toConjAct g • T.subgroupB).relIndex T.subgroupB ≠ 0 := by
+    obtain ⟨w, hw, -⟩ := T.existsUnique_mem_bruhatCell g
+    exact T.cellIndex_eq_relIndex hw ▸ hcell w
+  refine .of_diagonal le_top ?_
+  rw [Subgroup.Commensurable.commensurator_eq_top_iff.mpr fun g ↦ ?_, Subgroup.top_toSubmonoid]
+  exact Subgroup.toConjAct_smul_eq_mulAut_conj_smul g T.subgroupB ▸ ⟨hfin g⟩
+
+variable [IsHeckeTriple (⊤ : Submonoid G) T.subgroupB T.subgroupB]
+
+/-- If `G` commensurates `B`, every Bruhat cell contains finitely many left cosets, and so their
+number `q_w` is positive. -/
+@[simp]
+theorem cellIndex_pos (w : T.WeylGroup) : 0 < T.cellIndex w := by
+  obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
+  rw [T.cellIndex_eq_relIndex hn]
+  exact Nat.pos_of_ne_zero (IsHeckeTriple.commensurable_conjAct_right
+    (⟨n, Submonoid.mem_top _⟩ : (⊤ : Submonoid G))).1.relIndex_ne_zero
 
 end TauCeti.TitsSystem

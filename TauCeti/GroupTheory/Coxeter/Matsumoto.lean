@@ -250,6 +250,13 @@ theorem reducedWordLift_wordProd {ω : List B} (hω : cs.IsReduced ω) :
     cs.reducedWordLift f hbraid (cs.wordProd ω) = (ω.map f).prod :=
   (TauCeti.existsUnique_reducedWordLift cs f hbraid).exists.choose_spec ω hω
 
+/-- The reduced-word lift is the only function with the prescribed values along reduced words. -/
+theorem eq_reducedWordLift {F : W → G}
+    (hF : ∀ ω : List B, cs.IsReduced ω → F (cs.wordProd ω) = (ω.map f).prod) :
+    F = cs.reducedWordLift f hbraid :=
+  (TauCeti.existsUnique_reducedWordLift cs f hbraid).unique hF
+    fun _ hω ↦ cs.reducedWordLift_wordProd f hbraid hω
+
 /-- The reduced-word lift takes the value `1` at the identity. -/
 @[simp]
 theorem reducedWordLift_one : cs.reducedWordLift f hbraid 1 = 1 := by

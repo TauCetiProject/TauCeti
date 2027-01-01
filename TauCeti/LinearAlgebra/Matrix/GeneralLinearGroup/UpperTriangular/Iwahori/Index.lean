@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.TitsSystem.Bruhat.Index
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.TitsSystem
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Data.Setoid.Basic
-import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.DoubleCoset.Index
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -73,14 +73,6 @@ local notation "I[" v ", " n "]" => Subgroup.map
 
 /-! ### The index for a simple reflection -/
 
-/-- Two elements of `H` have the same class modulo `H ∩ m⁻¹ H m` if and only if conjugation by `m`
-keeps their quotient in `H`. -/
-private theorem mk_eq_mk_iff_conj_mem {G : Type*} [Group G] {H : Subgroup G} {m : G} {a b : H} :
-    (QuotientGroup.mk a : H ⧸ ((ConjAct.toConjAct m)⁻¹ • H).subgroupOf H) = QuotientGroup.mk b ↔
-      m * ((a : G)⁻¹ * b) * m⁻¹ ∈ H := by
-  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, ← ConjAct.toConjAct_inv,
-    Subgroup.mem_conjAct_smul_iff, inv_inv, Subgroup.coe_mul, Subgroup.coe_inv]
-
 section SimpleReflection
 
 variable {m : monomialGL K (n + 1)} {s : Option (Fin n)}
@@ -133,10 +125,10 @@ private theorem transvectionClass_surjective (hn : n ≠ 0) :
   have hab := affineSimpleRootIndex_fst_ne_snd hn s
   obtain ⟨d, hd, hdg⟩ := exists_conj_transvectionUnit_inv_mul_mem v hm hab hg
   refine ⟨⟨d / (m : GL (Fin (n + 1)) K) (affineSimpleRootIndex n s).1 (affineSimpleRootIndex n s).2,
-    (v.mem_valuationSubring_iff _).2 ?_⟩, mk_eq_mk_iff_conj_mem.2 ?_⟩
+    (v.mem_valuationSubring_iff _).2 ?_⟩, QuotientGroup.eq_conjAct_smul_subgroupOf.2 ?_⟩
   · rw [map_div₀, hc]
     exact div_le_one_of_le₀ ((v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).1 hd) zero_le
-  · simpa only [mul_div_cancel₀ _ hc0] using hdg
+  · simpa only [inv_inv, ConjAct.toConjAct_smul, mul_div_cancel₀ _ hc0] using hdg
 
 private theorem ker_transvectionClass (hn : n ≠ 0) :
     Setoid.ker (transvectionClass v hm hn) =
@@ -148,8 +140,9 @@ private theorem ker_transvectionClass (hn : n ≠ 0) :
       transvectionUnit hab (c * (r' - r)) := by
     rw [transvectionUnit_inv, ← transvectionUnit_add, mul_sub, neg_add_eq_sub]
   rw [Setoid.ker_def, Setoid.ker_def, eq_comm (a := IsLocalRing.residue _ r),
-    residue_eq_residue_iff_sub_lt_one, transvectionClass, transvectionClass, mk_eq_mk_iff_conj_mem,
-    hxx, v.conj_mem_map_iwahori_iff_of_eq_affineSimpleReflection hm hn
+    residue_eq_residue_iff_sub_lt_one, transvectionClass, transvectionClass,
+    QuotientGroup.eq_conjAct_smul_subgroupOf, inv_inv, ConjAct.toConjAct_smul, hxx,
+    v.conj_mem_map_iwahori_iff_of_eq_affineSimpleReflection hm hn
     (hxx _ ▸ mul_mem (inv_mem (hmem r)) (hmem r')), coe_transvectionUnit_apply_same, map_mul,
     v.valuation_apply_affineSimpleRootIndex_of_eq_affineSimpleReflection hm]
   exact mul_lt_iff_lt_one_right WithZero.exp_pos

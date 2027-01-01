@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Index
-public import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Degree
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
-import TauCeti.Algebra.Group.Subgroup.Conjugates
-import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.Coxeter.Matsumoto
-import TauCeti.GroupTheory.DoubleCoset.Identity
 
 /-!
 # The Hecke algebra of a Tits system
@@ -47,8 +45,6 @@ at `1`.
 
 ## Main results
 
-* `TauCeti.TitsSystem.isHeckeTriple_of_cellIndex_ne_zero`: if the cells of the simple reflections
-  consist of finitely many left cosets, then `G` commensurates `B`.
 * `TauCeti.TitsSystem.heckeT_mul_heckeT`: the product `T_u * T_v` when lengths add.
 * `TauCeti.TitsSystem.heckeT_simple_mul_self`: the quadratic relation, with
   `TauCeti.TitsSystem.heckeT_simple_sub_mul_add_one` its factored form over a commutative ring.
@@ -75,7 +71,7 @@ public section
 noncomputable section
 
 open DoubleCoset Subgroup.HeckeFunctionAlgebra
-open scoped Pointwise HeckeCosetModule
+open scoped Pointwise
 
 namespace TauCeti.TitsSystem
 
@@ -83,35 +79,7 @@ variable {G : Type*} [Group G] (T : TitsSystem G)
 
 local prefix:100 "ℓ " => T.simpleGenerators.wordLength
 
-/-! ### Commensurability -/
-
-/-- **Commensurability from the simple reflections.** If the cell of every simple reflection
-contains finitely many left cosets of `B`, then `G` commensurates `B`, so the Hecke algebra of
-`(G, B)` is defined. -/
-theorem isHeckeTriple_of_cellIndex_ne_zero (h : ∀ s ∈ T.simple, T.cellIndex s ≠ 0) :
-    IsHeckeTriple (⊤ : Submonoid G) T.subgroupB T.subgroupB := by
-  have hcell (w : T.WeylGroup) : T.cellIndex w ≠ 0 := by
-    obtain ⟨ω, hω, rfl⟩ := T.coxeterSystem.exists_isReduced w
-    rw [T.cellIndex_wordProd hω]
-    refine List.prod_ne_zero fun h0 ↦ ?_
-    obtain ⟨s, -, hs⟩ := List.mem_map.mp h0
-    exact h s s.property hs
-  have hfin (g : G) : (ConjAct.toConjAct g • T.subgroupB).relIndex T.subgroupB ≠ 0 := by
-    obtain ⟨w, hw, -⟩ := T.existsUnique_mem_bruhatCell g
-    exact T.cellIndex_eq_relIndex hw ▸ hcell w
-  refine .of_diagonal le_top ?_
-  rw [Subgroup.Commensurable.commensurator_eq_top_iff.mpr fun g ↦ ?_, Subgroup.top_toSubmonoid]
-  exact Subgroup.toConjAct_smul_eq_mulAut_conj_smul g T.subgroupB ▸ ⟨hfin g⟩
-
 variable [IsHeckeTriple (⊤ : Submonoid G) T.subgroupB T.subgroupB]
-
-/-- If `G` commensurates `B`, every Bruhat cell contains finitely many left cosets, and so their
-number `q_w` is positive. -/
-@[simp]
-theorem cellIndex_pos (w : T.WeylGroup) : 0 < T.cellIndex w := by
-  obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
-  rw [T.cellIndex_eq_relIndex hn]
-  exact Nat.pos_of_ne_zero Subgroup.relIndex_ne_zero
 
 /-! ### The basis of Bruhat cells -/
 
@@ -165,10 +133,8 @@ def heckeBasis : Module.Basis T.WeylGroup A (T.subgroupB.HeckeFunctionAlgebra A)
 @[simp]
 theorem heckeBasis_apply (w : T.WeylGroup) : T.heckeBasis A w = T.heckeT A w := by
   obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
-  rw [heckeBasis, Module.Basis.reindex_apply, Equiv.symm_symm, doubleCosetBasis_apply,
-    T.bruhatEquiv_eq_mk hn, T.heckeT_eq_indicatorDoubleCoset hn]
-  exact indicatorDoubleCoset_eq_of_mem
-    ((doubleCosetMk_eq_mk_iff_mem _ _ _ _).1 (DoubleCoset.out_eq' _))
+  rw [heckeBasis, Module.Basis.reindex_apply, Equiv.symm_symm, T.bruhatEquiv_eq_mk hn,
+    doubleCosetBasis_mk, T.heckeT_eq_indicatorDoubleCoset hn]
 
 /-- The coordinate of a Hecke function at `w` is its value on the Bruhat cell of `w`. -/
 theorem heckeBasis_repr_apply (f : T.subgroupB.HeckeFunctionAlgebra A) {w : T.WeylGroup} {g : G}
