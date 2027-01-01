@@ -605,18 +605,4 @@ theorem det_eq_apply_of_forall_ne_row_eq_one {n R : Type*} [Fintype n] [Decidabl
   calc H.det = ((1 : Matrix n n R).updateRow i (H i)).det := congrArg det hH
     _ = H i i := det_updateRow_one i (H i)
 
-/-- If every column of a matrix except column `i` is the corresponding column of the identity,
-its determinant is its diagonal entry in column `i`. -/
-theorem det_eq_apply_of_forall_ne_col_eq_one {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] {H : Matrix n n R} {i : n}
-    (h : ∀ k ≠ i, ∀ j, H j k = (1 : Matrix n n R) j k) : H.det = H i i := by
-  rw [← det_transpose]
-  refine det_eq_apply_of_forall_ne_row_eq_one (H := Hᵀ) (i := i) fun k hk ↦ ?_
-  ext j
-  -- Transpose swaps the row and column indices.
-  change H j k = (1 : Matrix n n R) k j
-  rw [h k hk j]
-  have hs : (1 : Matrix n n R)ᵀ = 1 := transpose_one
-  exact congrFun (congrFun hs k) j
-
 end Matrix

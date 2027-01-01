@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.LinearAlgebra.HartreeFock.OrbitalDensity
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
-import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Slater determinants
@@ -129,7 +128,7 @@ theorem inner_slater (φ ψ : Fin N → ι → ℂ) :
 /-- Applying a matrix to every particle transforms the Slater determinant of the orbitals into
 the Slater determinant of the transformed orbitals. -/
 @[simp]
-theorem kroneckerPower_mulVec_slater (A : Matrix ι ι ℂ) (φ : Fin N → ι → ℂ) :
+theorem kroneckerPower_mulVec_slater {m : Type*} (A : Matrix m ι ℂ) (φ : Fin N → ι → ℂ) :
     A.kroneckerPower (Fin N) *ᵥ slater φ = slater (fun j ↦ A *ᵥ φ j) := by
   ext x
   have hmat : (Matrix.of fun i j ↦ (A *ᵥ φ j) (x i)) =

@@ -11,7 +11,7 @@ import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.VecMulVec
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Thouless' theorem for Slater determinants
@@ -44,7 +44,7 @@ variable {ι : Type*} {N : ℕ} [Fintype ι] [DecidableEq ι]
 
 section
 variable {φ : Fin N → ι → ℂ} {X : Matrix ι ι ℂ}
-  (hφ : IsOrthonormal φ)
+  (hφ : Orthonormal ℂ (fun i ↦ WithLp.toLp 2 (φ i)))
   (hX : (1 - orbitalDensity φ) * X * orbitalDensity φ = X)
 include hφ hX
 
@@ -94,7 +94,8 @@ private lemma overlap_update {a : ι → ℂ} (ha : ∀ k, star (φ k) ⬝ᵥ a 
   · subst hk
     have hai : star a ⬝ᵥ φ j = 0 := by rw [star_dotProduct, ha j, star_zero]
     simp [dotProduct_add, hai]
-  · simp [hk, dotProduct_add, isOrthonormal_iff.mp hφ,
+  · simp [hk, dotProduct_add,
+      EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.mp hφ,
       star_dotProduct_thouless_mulVec_eq_zero hφ hX]
 
 /-- The single-excitation amplitudes of a Thouless transformation are overlaps with the Slater
@@ -108,10 +109,7 @@ theorem inner_slater_update_thouless {a : ι → ℂ} (ha : ∀ k, star (φ k) �
         (1 : Matrix (Fin N) (Fin N) ℂ) k := by
     intro k hk
     funext j
-    -- Evaluate the updated matrix entry by entry.
-    change star (Function.update φ i a k) ⬝ᵥ (φ j + X *ᵥ φ j) =
-      (1 : Matrix (Fin N) (Fin N) ℂ) k j
-    rw [overlap_update hφ hX ha, ite_eq_right hk, Matrix.one_apply]
+    rw [Matrix.of_apply, overlap_update hφ hX ha, ite_eq_right hk, Matrix.one_apply]
   rw [Matrix.det_eq_apply_of_forall_ne_row_eq_one hrow]
   simp [overlap_update hφ hX ha]
 
@@ -130,7 +128,7 @@ private lemma inner_normalized {φ ψ : Fin N → ι → ℂ}
   simpa [dotProduct_sum, dotProduct_smul, Matrix.mul_apply, Matrix.one_apply, mul_comm] using h
 
 private lemma thouless_exists (φ ψ : Fin N → ι → ℂ)
-    (hφ : IsOrthonormal φ)
+    (hφ : Orthonormal ℂ (fun i ↦ WithLp.toLp 2 (φ i)))
     (hc : star (slater φ) ⬝ᵥ slater ψ ≠ 0) :
     ∃ X : Matrix ι ι ℂ, (1 - orbitalDensity φ) * X * orbitalDensity φ = X ∧
       slater ψ = (star (slater φ) ⬝ᵥ slater ψ) • slater (fun i ↦ φ i + X *ᵥ φ i) := by
@@ -145,7 +143,8 @@ private lemma thouless_exists (φ ψ : Fin N → ι → ℂ)
     with _
   have hXv : ∀ v, X *ᵥ v =
       ∑ j, (star (φ j) ⬝ᵥ v) • (χ j - orbitalDensity φ *ᵥ χ j) :=
-    fun v ↦ Matrix.sum_vecMulVec_mulVec _ _ v
+    fun v ↦ by
+      simp only [X, Matrix.sum_mulVec, vecMulVec_mulVec, op_smul_eq_smul]
   have hleft : (1 - orbitalDensity φ) * X = X := by
     rw [Matrix.ext_iff_mulVec]
     intro v
@@ -160,7 +159,7 @@ private lemma thouless_exists (φ ψ : Fin N → ι → ℂ)
   refine ⟨X, by rw [hleft, hright], ?_⟩
   have hfamily : (fun j ↦ φ j + X *ᵥ φ j) = χ := by
     funext j
-    simp [hXv, isOrthonormal_iff.mp hφ, hγ]
+    simp [hXv, EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.mp hφ, hγ]
   rw [hfamily, hχ, slater_sum_smul, smul_smul, hcM, mul_comm,
     Matrix.det_nonsing_inv_mul_det (A := M) hunit, one_smul]
 
@@ -170,7 +169,7 @@ orthonormal family `φ`, there is a unique operator `X` from the occupied space 
 complement such that `slater ψ` is the overlap multiplied by the Slater determinant of
 `φ i + X *ᵥ φ i`. -/
 theorem thouless (φ ψ : Fin N → ι → ℂ)
-    (hφ : IsOrthonormal φ)
+    (hφ : Orthonormal ℂ (fun i ↦ WithLp.toLp 2 (φ i)))
     (hc : star (slater φ) ⬝ᵥ slater ψ ≠ 0) :
     ∃! X : Matrix ι ι ℂ, (1 - orbitalDensity φ) * X * orbitalDensity φ = X ∧
       slater ψ = (star (slater φ) ⬝ᵥ slater ψ) • slater (fun i ↦ φ i + X *ᵥ φ i) := by
