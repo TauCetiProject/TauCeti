@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Conj
+public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Conjugacy classes of a product
 
-Conjugacy in a product is componentwise. The resulting equivalence of conjugacy classes
-also identifies each class carrier with the product of the two carriers. In particular,
-both the number of classes and the sizes of individual classes multiply. These comparisons
-provide the column indexing for character tables of product groups.
+Conjugacy in a product, of two monoids or of a family, is componentwise. The resulting equivalence
+of conjugacy classes also identifies each class carrier with the product of the two carriers. In
+particular, both the number of classes and the sizes of individual classes multiply. These
+comparisons provide the column indexing for character tables of product groups.
 -/
 
 public section
@@ -35,6 +36,15 @@ theorem isConj_iff (a b : M × N) :
     exact ⟨MulEquiv.prodUnits.symm (u, v), Prod.ext hu hv⟩
 
 end Prod
+
+/-- Two elements of a product of a family of monoids are conjugate exactly when all their components
+are conjugate. -/
+@[simp]
+theorem Pi.isConj_iff {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] {a b : ∀ i, M i} :
+    IsConj a b ↔ ∀ i, IsConj (a i) (b i) := by
+  refine ⟨fun h i ↦ (Pi.evalMonoidHom M i).map_isConj h, fun h ↦ ?_⟩
+  choose u hu using h
+  exact ⟨MulEquiv.piUnits.symm u, funext hu⟩
 
 namespace ConjClasses
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.DeterminantCharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.RepresentationTheory.Langlands.HeckeSatake
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
@@ -48,6 +48,9 @@ Hecke character along that homomorphism.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake`: its Satake
   parameters, and `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_iff`: it has no
   others.
+* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_diagonal_iff`: the same statement for
+  Satake parameters as conjugacy classes: `diag(z₀, …, zₙ)` is a Satake parameter of `μ ∘ det`
+  exactly when `μ` is unramified at `v` and the `zⱼ` are the parameters of the block.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
@@ -172,6 +175,25 @@ theorem glnHeckePolynomial_detRepresentation_eq_prod_iff
     (by simpa only [Multiset.map_map, Function.comp_def] using h)
   rw [RingHom.coe_id, Multiset.map_id, Multiset.map_id] at hmap
   exact (Multiset.map_injective (mul_right_injective₀ hq) hmap).symm
+
+/-- **Diagonal Satake parameters of `μ ∘ det`.** The matrix `diag(z₀, …, zₙ)` is a Satake parameter
+of the representation `μ ∘ det` of `GL_{n + 1}` at `v` exactly when `μ` is unramified at `v` and the
+`zⱼ` are the parameters of the block `(μ, n)`, in any order. For `n = 0` this is the Satake
+parameter of the Hecke character `μ` of `GL₁`. -/
+theorem hasSatakeParameterAt_detRepresentation_diagonal_iff {z : Fin (n + 1) → ℂˣ} :
+    (μ.detRepresentation (Fin (n + 1))).HasSatakeParameterAt v (GeneralLinearGroup.diagonal z) ↔
+      μ.conductorExponent v = 0 ∧
+        Finset.univ.val.map (fun j ↦ (z j : ℂ)) = heckeSatake v {(μ, n)} := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (v.adicCompletionIntegers K) (v.adicCompletion K)
+  rw [Representation.hasSatakeParameterAt_iff,
+    Representation.hasSatakeParameter_diagonal_iff_glnHeckePolynomial_eq_prod hϖ hπ,
+    v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K), Nat.add_sub_cancel,
+    ← μ.exists_hasSphericalCharacter_detRepresentation_iff (ι := Fin (n + 1)) v, ← exists_and_right]
+  refine exists_congr fun θ ↦ and_congr_right fun hθ ↦ ?_
+  rw [← glnHeckePolynomial_detRepresentation_eq_prod_iff hθ hϖ hπ, Multiset.map_map,
+    Finset.prod_map_val]
+  simp only [Function.comp_apply]
 
 /-- **The parameters of `μ ∘ det` are not scalar.** For `n ≥ 1`, at no finite place `v` does the
 representation `μ ∘ det` of `GL_{n + 1}` have a spherical character with Satake parameters

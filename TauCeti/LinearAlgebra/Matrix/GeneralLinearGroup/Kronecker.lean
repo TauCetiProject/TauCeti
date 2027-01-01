@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
@@ -42,6 +43,8 @@ If one factor is block diagonal, so is the product, along the induced splitting 
 `Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_right`).
 Exchanging the two factors of the index set exchanges the two arguments of `kroneckerHom`
 (`Matrix.GeneralLinearGroup.kroneckerHom_smul_comp_swap`).
+The Kronecker product of a finite family of invertible matrices is
+`Matrix.GeneralLinearGroup.kroneckerPiHom`.
 -/
 
 public section
@@ -245,6 +248,27 @@ theorem kroneckerHom_smul_comp_swap (g : GL m R) (h : GL n R) (x : n × m → R)
   simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec, coe_kroneckerHom,
     mulVec, dotProduct, Prod.swap_prod_mk]
   exact Fintype.sum_equiv (Equiv.prodComm n m) _ _ fun p ↦ by simp [mul_comm]
+
+section Pi
+
+variable {R S : Type*} [CommSemiring R] [Fintype S] [DecidableEq S] {m : S → Type*}
+  [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
+
+variable (R m) in
+/-- **The Kronecker product of a finite family of invertible matrices**, as a group homomorphism. -/
+def kroneckerPiHom : (∀ s, GL (m s) R) →* GL (∀ s, m s) R :=
+  (Matrix.kroneckerPiHom fun s ↦
+    (Units.coeHom (Matrix (m s) (m s) R)).comp (Pi.evalMonoidHom (fun s ↦ GL (m s) R) s)).toHomUnits
+
+/-- The underlying matrix of `kroneckerPiHom` is the Kronecker product of the underlying
+matrices. -/
+@[simp]
+theorem coe_kroneckerPiHom (g : ∀ s, GL (m s) R) :
+    (kroneckerPiHom R m g : Matrix (∀ s, m s) (∀ s, m s) R) =
+      kroneckerPi fun s ↦ (g s : Matrix (m s) (m s) R) := by
+  simp [kroneckerPiHom]
+
+end Pi
 
 section CommRing
 

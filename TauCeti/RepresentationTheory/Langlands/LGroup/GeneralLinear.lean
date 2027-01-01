@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Product
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
@@ -18,7 +18,8 @@ split, the Galois group acts trivially on its based root datum
 (`TauCeti.GeneralLinear.galoisAction_absoluteRootData`). So its L-group is the direct product
 `GL_n(A) × W`. The projection to `GL_n(A)` is defined without a topology on `A` or `W`. The
 triviality of the action is a hypothesis `σ = 1` on the homomorphism `σ` that defines it, because
-`σ` often has another form.
+`σ` often has another form. For a finite product `∏ i, GL_{n i}` with trivial actions the L-group is
+in the same way `(∏ i, GL_{n i}(A)) × W`.
 
 ## Main definitions
 
@@ -26,6 +27,8 @@ triviality of the action is a hypothesis `σ = 1` on the homomorphism `σ` that 
   `GL_n` to `GL_n(A)`.
 * `TauCeti.Langlands.LGroup.generalLinearContinuousMulEquiv`: the L-group of a trivial action on
   `GL_n` is `GL_n(A) × W`, as a topological group.
+* `TauCeti.Langlands.LGroup.piGeneralLinearContinuousMulEquiv`: the L-group of trivial actions on
+  the factors of `∏ i, GL_{n i}` is `(∏ i, GL_{n i}(A)) × W`, as a topological group.
 
 ## Main results
 
@@ -121,6 +124,64 @@ theorem fst_generalLinearContinuousMulEquiv (x : LGroup σ A) :
     (generalLinearContinuousMulEquiv hσ A x).1 = toGeneralLinear hσ x := by
   rw [generalLinearContinuousMulEquiv_apply, toGeneralLinear_apply]
 
+omit [IsTopologicalRing A] in
+/-- The projection to `GL_n(A)` is continuous. -/
+@[fun_prop]
+theorem continuous_toGeneralLinear : Continuous (toGeneralLinear (A := A) hσ) :=
+  ((GeneralLinear.continuous_pointsMulEquiv n).comp SemidirectProduct.continuous_left).congr
+    fun x ↦ (toGeneralLinear_apply hσ x).symm
+
 end Topology
+
+section Pi
+
+variable {ι : Type*} [Finite ι] {n : ι → ℕ}
+  {σ : ∀ i, W →* Aut (GeneralLinear.coordinateHopfAlgebra R (n i))} (hσ : ∀ i, σ i = 1)
+  [TopologicalSpace W] (A : Type*) [CommRing A] [Algebra R A] [TopologicalSpace A]
+  [IsTopologicalRing A]
+
+/-- **The L-group of `∏ i, GL_{n i}`** is the direct product `(∏ i, GL_{n i}(A)) × W`, for trivial
+actions `σ i` of `W` on the factors. -/
+def piGeneralLinearContinuousMulEquiv :
+    LGroup (_root_.CommHopfAlgCat.piAction.{u, u} σ) A ≃ₜ*
+      (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W where
+  toMulEquiv := MonoidHom.toMulEquiv
+    ((MonoidHom.pi fun i ↦ (toGeneralLinear (hσ i)).comp (piProj σ A i)).prod rightHom)
+    (piLift (MonoidHom.snd _ W) (fun i ↦
+      (generalLinearContinuousMulEquiv (hσ i) A).symm.toMulEquiv.toMonoidHom.comp
+        ((Pi.evalMonoidHom _ i).prodMap (.id W))) fun i ↦ MonoidHom.ext fun x ↦ by simp)
+    (MonoidHom.ext fun x ↦ pi_ext (fun i ↦ ext_toGeneralLinear (hσ i) (by simp) (by simp))
+      (by simp))
+    (MonoidHom.ext fun x ↦ Prod.ext (funext fun i ↦ by simp) (by simp))
+  continuous_toFun := (continuous_pi fun i ↦
+    (continuous_toGeneralLinear (hσ i) A).comp (continuous_piProj i)).prodMk
+      SemidirectProduct.continuous_right
+  continuous_invFun := continuous_piLift _ continuous_snd fun i ↦
+    (map_continuous (generalLinearContinuousMulEquiv (hσ i) A).symm).comp
+      (((continuous_apply i).comp continuous_fst).prodMk continuous_snd)
+
+@[simp]
+theorem piGeneralLinearContinuousMulEquiv_apply
+    (x : LGroup (_root_.CommHopfAlgCat.piAction.{u, u} σ) A) :
+    piGeneralLinearContinuousMulEquiv hσ A x =
+      (fun i ↦ toGeneralLinear (hσ i) (piProj σ A i x), x.right) :=
+  (rfl)
+
+/-- The projections of the element of the L-group given by a tuple of matrices and an element
+of `W`. -/
+@[simp]
+theorem piProj_piGeneralLinearContinuousMulEquiv_symm
+    (x : (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W) (i : ι) :
+    piProj σ A i ((piGeneralLinearContinuousMulEquiv hσ A).symm x) =
+      (generalLinearContinuousMulEquiv (hσ i) A).symm (x.1 i, x.2) :=
+  piProj_piLift ..
+
+@[simp]
+theorem piGeneralLinearContinuousMulEquiv_symm_right
+    (x : (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W) :
+    ((piGeneralLinearContinuousMulEquiv hσ A).symm x).right = x.2 :=
+  piLift_right ..
+
+end Pi
 
 end TauCeti.Langlands.LGroup
