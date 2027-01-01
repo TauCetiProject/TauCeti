@@ -110,11 +110,6 @@ lemma derivedSectionsFunctor_shift (q : ℤ) :
 instance derivedSectionsFunctor_preservesLimits_shift (q : ℤ) :
     PreservesLimitsOfSize.{a, b} ((H).shift q) := by
   rw [derivedSectionsFunctor_shift]
-  let F := preadditiveCoyoneda.obj (op ((S).obj (P U)))
-  have : PreservesLimitsOfSize.{a, b} (F ⋙ forget AddCommGrpCat) :=
-    inferInstanceAs (PreservesLimitsOfSize.{a, b} (coyoneda.obj (op ((S).obj (P U)))))
-  have : PreservesLimitsOfSize.{a, b} F :=
-    preservesLimits_of_reflects_of_preserves F (forget AddCommGrpCat)
-  exact Functor.preservesLimits_shift F q
+  exact Functor.preservesLimits_shift _ q
 
 end CategoryTheory.Sheaf
