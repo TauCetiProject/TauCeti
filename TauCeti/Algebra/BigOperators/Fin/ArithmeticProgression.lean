@@ -23,6 +23,8 @@ characterization `Int.filter_range_lt_add_mul_eq_Ico` (compare also the absolute
   is `max 0 (min n ⌊(A + d n - 1 - x) / d⌋)`.
 * `Fin.sum_ite_lt_sub_mul`: for the falling progression `A, A - d, …, A - d (n - 1)`, the count
   is `max 0 (min n ⌊(A + d - 1 - x) / d⌋)`.
+* `Fin.sum_ite_lt_neg_sub_mul`: for the negated falling progression `-(A - d b)` (`b < n`), the
+  count is `max 0 (min n ⌊(-A + d n - 1 - x) / d⌋)`.
 
 ## Attribution
 
@@ -76,5 +78,15 @@ theorem sum_ite_lt_sub_mul {d : ℤ} (hd : 0 < d) (x A : ℤ) (n : ℕ) :
     sum_ite_lt_add_mul hd]
   have hnum : A - d * ((n : ℤ) - 1) + d * (n : ℤ) - 1 - x = A + d - 1 - x := by ring
   rw [hnum]
+
+/-- The number of entries strictly above `x` of the negated falling arithmetic progression
+`-(A - d * b)` (`b < n`) of positive step `d` is `⌊(-A + d * n - 1 - x) / d⌋` clamped to
+`[0, n]`. -/
+theorem sum_ite_lt_neg_sub_mul {d : ℤ} (hd : 0 < d) (x A : ℤ) (n : ℕ) :
+    ∑ b : Fin n, (if x < -(A - d * (b : ℤ)) then (1 : ℤ) else 0) =
+      max 0 (min (n : ℤ) ((-A + d * (n : ℤ) - 1 - x) / d)) := by
+  have h (b : Fin n) : -(A - d * (b : ℤ)) = -A + d * (b : ℤ) := by ring
+  simp_rw [h]
+  exact sum_ite_lt_add_mul hd x (-A) n
 
 end Fin

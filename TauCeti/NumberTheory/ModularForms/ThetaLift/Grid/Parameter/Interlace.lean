@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Fin.ArithmeticProgression
+import TauCeti.Data.Int.Interval
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Interlace
 
 /-!
@@ -36,7 +37,7 @@ pairing between the Weyl modules at the middle of the last path of the two grids
 
 ## Attribution
 
-Adapted from `New.Data.max_min_succ_sub_max_min_mem_Icc` and `New.Data.gridParam_interlace` in
+Adapted from `New.Data.gridParam_interlace` in
 `src/New/UpperBound/Objects/Parameters.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). Here the
@@ -49,26 +50,6 @@ public section
 open Finset TauCeti.OneSidedBound
 
 namespace TauCeti.ThetaLift
-
-/-- The number of entries strictly above `x` of the negated falling step-`2` block
-`-(A + n - 1 - 2 b)` (`b < n`) is `⌊(-A + n - x) / 2⌋` clamped to `[0, n]`. -/
-private theorem sum_ite_lt_neg_sub_two_mul (x A : ℤ) (n : ℕ) :
-    ∑ b : Fin n, (if x < -(A + (n : ℤ) - 1 - 2 * (b : ℤ)) then (1 : ℤ) else 0) =
-      max 0 (min (n : ℤ) ((-A + (n : ℤ) - x) / 2)) := by
-  have h_eq (b : Fin n) :
-      -(A + (n : ℤ) - 1 - 2 * (b : ℤ)) = (-A - (n : ℤ) + 1) + 2 * (b : ℤ) := by ring
-  simp_rw [h_eq]
-  rw [Fin.sum_ite_lt_add_mul (by norm_num : (0 : ℤ) < 2)]
-  ring_nf
-
-/-- Enlarging a centered step-`2` block of center `c` from length `n` to `n + 1` increases its
-count of entries strictly above `x` by an amount bounded between the indicators `x < L` and
-`x < U`, whenever `[c - n, c + n] ⊆ [L, U]`. -/
-private theorem clamped_succ_sub_clamped_mem_Icc {x c n L U : ℤ} (hn : 0 ≤ n)
-    (hL : L ≤ c - n) (hU : c + n ≤ U) :
-    max 0 (min (n + 1) ((c + n + 1 - x) / 2)) - max 0 (min n ((c + n - x) / 2)) ∈
-      Set.Icc (if x < L then (1 : ℤ) else 0) (if x < U then (1 : ℤ) else 0) := by
-  grind
 
 /-- Block-by-block count of entries of `gridParam false k κ g m t 0 m m` strictly above `x`. -/
 private theorem sum_ite_lt_gridParam_false (k κ g m t : ℕ) (x : ℤ) :
@@ -116,7 +97,7 @@ private theorem sum_ite_lt_neg_gridParam_true (k κ g m t : ℕ) (x : ℤ) :
           (if x < -(2 * ((κ : ℤ) + (2 * (l : ℤ) + 3) * g) + ((t + 1 : ℕ) : ℤ) - 1 - 2 * (b : ℤ))
             then (1 : ℤ) else 0) =
         max 0 (min ((t : ℤ) + 1) ((-2 * ((κ : ℤ) + (2 * (l : ℤ) + 3) * g) + t + 1 - x) / 2)) := by
-    rw [sum_ite_lt_neg_sub_two_mul]
+    rw [Fin.sum_ite_lt_neg_sub_mul (by norm_num : (0 : ℤ) < 2)]
     push_cast
     ring_nf
   have h_inr (l : Fin m) :
@@ -126,7 +107,7 @@ private theorem sum_ite_lt_neg_gridParam_true (k κ g m t : ℕ) (x : ℤ) :
         max 0 (min ((t : ℤ) - 1) ((2 * ((κ : ℤ) + (2 * (l : ℤ) + 3) * g) + t - 1 - x) / 2)) := by
     rcases t with _ | t
     · simp
-    · rw [sum_ite_lt_neg_sub_two_mul]
+    · rw [Fin.sum_ite_lt_neg_sub_mul (by norm_num : (0 : ℤ) < 2)]
       simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
       ring_nf
   simp_rw [h_base, h_inl, h_inr, ← add_assoc]
@@ -165,7 +146,7 @@ theorem card_filter_lt_gridParam_le_and_le_add_one {k κ g m t : ℕ} (hk : 0 < 
       have h_down : G (t + 1) (-2 * w j + t + 1) - G t (-2 * w j + t) ∈
           Set.Icc (φ (2 * targetParameter k κ g (k - 1 + (j + 1))))
             (φ (2 * targetParameter k κ g (k - 1 + j))) :=
-        clamped_succ_sub_clamped_mem_Icc (x := x) (c := -2 * w j) (n := t)
+        Int.max_min_add_one_sub_max_min_mem_Icc (x := x) (c := -2 * w j) (n := t)
           (L := 2 * targetParameter k κ g (k - 1 + (j + 1)))
           (U := 2 * targetParameter k κ g (k - 1 + j)) (Nat.cast_nonneg t)
           (by rw [targetParameter_sub_one_add hk]; dsimp only [w]; push_cast; linarith only [htg'])
@@ -173,7 +154,8 @@ theorem card_filter_lt_gridParam_le_and_le_add_one {k κ g m t : ℕ} (hk : 0 < 
       have h_up : G t (2 * w j + t) - G (t - 1) (2 * w j + t - 1) ∈
           Set.Icc (φ (-(2 * targetParameter k κ g (k - 1 + j)) - 1))
             (φ (-(2 * targetParameter k κ g (k - 1 + (j + 1))) - 1)) := by
-        have h := clamped_succ_sub_clamped_mem_Icc (x := x) (c := 2 * w j) (n := (t : ℤ) - 1)
+        have h := Int.max_min_add_one_sub_max_min_mem_Icc (x := x) (c := 2 * w j)
+          (n := (t : ℤ) - 1)
           (L := -(2 * targetParameter k κ g (k - 1 + j)) - 1)
           (U := -(2 * targetParameter k κ g (k - 1 + (j + 1))) - 1) (by omega)
           (by rw [targetParameter_sub_one_add hk]; dsimp only [w]; linarith only [htg'])

@@ -34,6 +34,10 @@ For `0 < n`, the `k < d` with `a < b + k n` form the interval `[((a - b) / n + 1
 (`Int.filter_range_lt_add_mul_eq_Ico`), so twice their number is
 `2 #{k < d | a < b + k n} = d - |(a - b) / n + 1| + |(a - b - d n) / n + 1|`
 (`Int.two_mul_card_filter_range_lt_add_mul`).
+Enlarging a centered step-`2` block of center `c` from length `n ≥ 0` to `n + 1` increases its
+clamped upper-tail count `max 0 (min n ⌊(c + n - x) / 2⌋)` by an amount bounded between the
+indicators `x < L` and `x < U` whenever `[c - n, c + n] ⊆ [L, U]`
+(`Int.max_min_add_one_sub_max_min_mem_Icc`).
 A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
 (`TauCeti.forall_mem_Ioc_sub_one`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `k ≤ n` and a
@@ -76,6 +80,13 @@ The only integer in the half-open interval `(q - 1, q]` of an ordered ring is `q
 (`TauCeti.intCast_mem_Ioc_sub_one_iff`), the only natural number in `(q, q + 1]` is `q + 1`
 (`TauCeti.natCast_mem_Ioc_intCast_iff`), and the cut values `q ↦ q - c` are monotone
 (`TauCeti.monotone_intCast_sub`).
+
+## Attribution
+
+`Int.max_min_add_one_sub_max_min_mem_Icc` is adapted from
+`New.Data.max_min_succ_sub_max_min_mem_Icc` in `src/New/UpperBound/Objects/Parameters.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -164,6 +175,15 @@ theorem two_mul_card_filter_range_lt_add_mul {n : ℤ} (hn : 0 < n) (d : ℕ) (a
   rcases abs_cases ((a - b) / n + 1) with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;>
     rcases abs_cases ((a - b) / n - d + 1) with ⟨h2, h2'⟩ | ⟨h2, h2'⟩ <;>
     omega
+
+/-- Enlarging a centered step-`2` block of center `c` from length `n` to `n + 1` increases its
+clamped upper-tail count `max 0 (min n ⌊(c + n - x) / 2⌋)` by an amount bounded between the
+indicators `x < L` and `x < U`, whenever `[c - n, c + n] ⊆ [L, U]`. -/
+theorem max_min_add_one_sub_max_min_mem_Icc {x c n L U : ℤ} (hn : 0 ≤ n)
+    (hL : L ≤ c - n) (hU : c + n ≤ U) :
+    max 0 (min (n + 1) ((c + n + 1 - x) / 2)) - max 0 (min n ((c + n - x) / 2)) ∈
+      Set.Icc (if x < L then (1 : ℤ) else 0) (if x < U then (1 : ℤ) else 0) := by
+  grind
 
 /-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval
 `[0, n)` of canonical representatives. -/
