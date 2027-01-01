@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import Mathlib.Geometry.Euclidean.Volume.Basic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.Convex.Combination
@@ -15,7 +17,7 @@ import TauCeti.Analysis.Convex.Measure
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
-# Surface-null faces of a simplex
+# Hausdorff measure of the faces of a simplex
 
 For an `n`-simplex spanning a real normed space and distinct indices `i ≠ j`, the points whose
 `i`-th and `j`-th barycentric coordinates both vanish form the affine span of the other `n - 1`
@@ -27,6 +29,8 @@ facets meet in an `Hⁿ⁻¹`-null set, which is what makes the boundary integra
 of its facet integrals. The normalized Hausdorff measure on each closed facet is dominated by
 the corresponding measure on the cell frontier. For a full-dimensional simplex, normalized
 Hausdorff measure restricted to the closed simplex agrees with volume restricted to its interior.
+In a Euclidean affine space every closed `n`-simplex, for instance a closed facet, has positive
+`n`-dimensional measure (`Affine.Simplex.euclideanHausdorffMeasure_closedInterior_pos`).
 -/
 
 public section
@@ -50,6 +54,15 @@ theorem restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier
     Measure.restrict_mono_set (μHE[n] : Measure E)
     (K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior
       (K.affineSpan_eq_top hE) i)
+
+/-- A closed `n`-simplex in a Euclidean affine space has positive `n`-dimensional Euclidean
+Hausdorff measure. -/
+theorem euclideanHausdorffMeasure_closedInterior_pos {V P : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P]
+    [BorelSpace P] (K : Simplex ℝ P n) : 0 < μHE[n] K.closedInterior := by
+  have h := K.volume_pos
+  rw [volume_eq_euclideanHausdorffMeasure_real_closedInterior] at h
+  exact (ENNReal.toReal_pos_iff.1 h).1
 
 variable (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
 
@@ -102,9 +115,9 @@ theorem restrict_euclideanHausdorffMeasure_closedInterior_eq_restrict_volume_cel
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F] {n : ℕ} (K : Simplex ℝ F n) (hF : finrank ℝ F = n) :
     (μHE[n] : Measure F).restrict K.closedInterior = volume.restrict (K.cellOpen : Set F) := by
-  have hvol : (μHE[n] : Measure F) = volume := by
+  have hvol : (μHE[n] : Measure F) = MeasureTheory.volume := by
     simpa only [hF] using (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := F))
   rw [hvol, K.coe_cellOpen]
-  exact K.convex_closedInterior.restrict_eq_restrict_interior volume
+  exact K.convex_closedInterior.restrict_eq_restrict_interior MeasureTheory.volume
 
 end Affine.Simplex

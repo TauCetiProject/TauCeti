@@ -547,6 +547,14 @@ theorem cellSize_pos : 0 < K.cellSize := by
 theorem cellSize_nonneg : 0 ≤ K.cellSize :=
   K.cellSize_pos.le
 
+variable {K} in
+/-- A simplex contained in another one has at most its size. -/
+theorem cellSize_mono {K' : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n}
+    (h : K'.closedInterior ⊆ K.closedInterior) : K'.cellSize ≤ K.cellSize := by
+  rw [cellSize_def, cellSize_def]
+  exact Real.rpow_le_rpow measureReal_nonneg
+    (measureReal_mono h K.isCompact_closedInterior.measure_lt_top.ne) (by positivity)
+
 /-- The `n`-th power of the size of an `n`-simplex of `ℝⁿ` is its volume. -/
 @[simp]
 theorem cellSize_pow : K.cellSize ^ n = volume.real K.closedInterior := by
