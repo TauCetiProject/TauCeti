@@ -13,7 +13,10 @@ import Mathlib.Tactic.Linarith
 
 A ring map commutes with the discriminant (`QuadraticAlgebra.map_discr`). Over an ordered ring,
 a nonpositive discriminant makes the norm nonnegative
-(`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), as for `ℚ(√d)` with `d < 0`. Over `ℤ`, a
+(`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), as for `ℚ(√d)` with `d < 0`; a negative
+discriminant makes the norm of a nonzero element positive
+(`QuadraticAlgebra.norm_pos_of_discr_neg`) and leaves the algebra without algebra maps to the base
+ring (`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`). Over `ℤ`, a
 nonpositive discriminant forces every unit to have norm `1`
 (`QuadraticAlgebra.norm_eq_one_of_discr_nonpos`), a negative discriminant forces every unit to be
 `±1` or have `im = ±1` (`QuadraticAlgebra.units_re_or_im_of_discr_lt_zero`). Mathlib's
@@ -37,6 +40,30 @@ theorem norm_nonneg_of_discr_nonpos {R : Type*} [CommRing R] [LinearOrder R]
     0 ≤ norm z := by
   have := im_sq_mul_discr z
   nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg z.im) h, sq_nonneg (trace z)]
+
+/-- **The norm is positive when the discriminant is negative.** Over an ordered ring, if
+`b² + 4a < 0` then every nonzero element of `QuadraticAlgebra R a b` has positive norm. -/
+theorem norm_pos_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b : R} (h : discr a b < 0) {z : QuadraticAlgebra R a b}
+    (hz : z ≠ 0) : 0 < norm z := by
+  have h4 := four_mul_norm_eq z
+  by_cases him : z.im = 0
+  · have hre : z.re ≠ 0 := fun hre ↦ hz (QuadraticAlgebra.ext hre him)
+    simpa [norm_def, him] using mul_self_pos.2 hre
+  · nlinarith [sq_nonneg (trace z), mul_neg_of_neg_of_pos h (sq_pos_of_ne_zero him)]
+
+/-- **No root in the base ring when the discriminant is negative.** Over an ordered ring `R`, if
+`b² + 4a < 0` then there is no `R`-algebra map `QuadraticAlgebra R a b → R`: it would send `ω` to a
+root `r` of `X² - b X - a`, for which `(2r - b)² = b² + 4a`. -/
+theorem isEmpty_algHom_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b : R} (h : discr a b < 0) :
+    IsEmpty (QuadraticAlgebra R a b →ₐ[R] R) := by
+  refine ⟨fun φ ↦ ?_⟩
+  have hφ : φ ω * φ ω = a + b * φ ω := by
+    rw [← map_mul, omega_mul_omega_eq_add]
+    simp
+  rw [discr_def] at h
+  nlinarith [sq_nonneg (2 * φ ω - b)]
 
 /-- **Units of a nonpositive-discriminant integral quadratic algebra have norm `1`.** -/
 theorem norm_eq_one_of_discr_nonpos {a b : ℤ} (hd : discr a b ≤ 0)
