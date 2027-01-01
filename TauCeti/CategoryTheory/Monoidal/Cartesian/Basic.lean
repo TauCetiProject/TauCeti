@@ -64,4 +64,14 @@ lemma existsUnique_comp_snd_eq_and_iff {T Y Z : C} (z : T ⟶ Z) (P : (T ⟶ Y �
   · rw [← hu _ ⟨lift_snd _ _, hy⟩, lift_fst]
   · rw [← hr hz, hu (r ≫ fst Y Z) (by dsimp only; rwa [hr hz])]
 
+/-- Interchanging the middle factors in a tensor of two lifts pairs the first components
+together and the second components together. -/
+@[reassoc]
+lemma tensorHom_lift_tensorμ [BraidedCategory C] {S T W X Y Z : C}
+    (f : S ⟶ W) (g : S ⟶ X) (h : T ⟶ Y) (i : T ⟶ Z) :
+    (lift f g ⊗ₘ lift h i) ≫ tensorμ W X Y Z = lift (f ⊗ₘ h) (g ⊗ₘ i) := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [Category.assoc, tensorμ_fst, tensorHom_comp_tensorHom, lift_fst, lift_fst, lift_fst]
+  · rw [Category.assoc, tensorμ_snd, tensorHom_comp_tensorHom, lift_snd, lift_snd, lift_snd]
+
 end CategoryTheory.CartesianMonoidalCategory
