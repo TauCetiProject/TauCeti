@@ -20,7 +20,7 @@ import TauCeti.RepresentationTheory.Smooth.CentralCharacter.Points
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Orthogonality
 import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CompactMatrixCoefficients
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.EllipticConjugacy
 
 /-!
@@ -92,7 +92,7 @@ theorem exists_openSubgroup_forall_finsum_smul_eq [Module ℂ V]
     {π : Representation ℂ (GL n K) V} [π.HasCompactMatrixCoefficientsModCenter] [π.IsAdmissible]
     [π.IsIrreducible] {l : Dual ℂ V} (hl : l ∈ π.dual.smoothVectors) (hl0 : l ≠ 0) :
     ∃ (H : OpenSubgroup (GL n K)) (v : V), Subgroup.center (GL n K) ≤ H ∧
-      IsCompact ((↑) '' (H : Set (GL n K)) : Set (GL n K ⧸ Subgroup.center (GL n K))) ∧
+      CompactSpace (H ⧸ (Subgroup.center (GL n K)).subgroupOf H) ∧
       (∀ h ∈ H, ∃ a : ℂ, (∀ w, l (π h w) = a * l w) ∧ π h v = a • v) ∧
       ∀ w, ∑ᶠ x : GL n K ⧸ (H : Subgroup (GL n K)), l (π x.out⁻¹ w) • π x.out v = w := by
   obtain ⟨ω, ⟨hω, hπω⟩, -⟩ := IsIrreducible.existsUnique_character_scalar (ρ := π)
@@ -115,29 +115,31 @@ theorem exists_openSubgroup_forall_finsum_smul_eq [Module ℂ V]
   obtain ⟨K₀, hK₀, -, hK₀U⟩ := (GeneralLinear.hasCofinalUnitProOrder (A := ℂ) K n
     (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit).exists_le U
   have : CompactSpace K₀ := isCompact_iff_compactSpace.1 hK₀
-  let H : OpenSubgroup (GL n K) := ⟨(K₀ : Subgroup (GL n K)) ⊔ Subgroup.center (GL n K),
-    Subgroup.isOpen_mono le_sup_left K₀.isOpen⟩
-  -- An element `k z` of `H` multiplies `l` by the value of the central character at `z`.
+  let H : OpenSubgroup (GL n K) := ⟨Subgroup.center (GL n K) ⊔ (K₀ : Subgroup (GL n K)),
+    Subgroup.isOpen_mono le_sup_right K₀.isOpen⟩
+  -- An element `z k` of `H` multiplies `l` by the value of the central character at `z`.
   have hlH (h : GL n K) (hh : h ∈ H) : ∃ a : ℂ, ‖χ h * a‖ = 1 ∧ ∀ w, l (π h w) = a * l w := by
-    obtain ⟨k, hk, c, hc, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hh
+    obtain ⟨c, hc, k, hk, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hh
     rw [GeneralLinearGroup.center_eq_range_scalar] at hc
     obtain ⟨z, rfl⟩ := hc
     have hk1 : ‖(χ k : ℂ)‖ = 1 := ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace
       ⟨χ.comp (K₀ : Subgroup (GL n K)).subtype,
         (isSmoothCharacter_iff_isLocallyConstant.1 hχ).continuous.comp continuous_subtypeVal⟩
       ⟨k, hk⟩
-    refine ⟨ω z, by rw [map_mul, Units.val_mul, mul_assoc, norm_mul, hk1, hχω, one_mul],
+    refine ⟨ω z, by rw [map_mul, Units.val_mul, mul_right_comm, norm_mul, hk1, hχω, one_mul],
       fun w ↦ ?_⟩
-    rw [map_mul, mul_apply_eq_comp, mem_stabilizer_dual_iff.1 (hUl (hK₀U hk)), hπω]
-    simp [Units.smul_def]
+    rw [map_mul, mul_apply_eq_comp, hπω, Units.smul_def, map_smul,
+      mem_stabilizer_dual_iff.1 (hUl (hK₀U hk)), smul_eq_mul]
   open scoped ComplexOrder in
-  obtain ⟨v, hv, hsum⟩ := exists_forall_finsum_smul_eq (ρ := π) K₀ H le_sup_right hχ hl hl0
+  obtain ⟨v, hv, hsum⟩ := exists_forall_finsum_smul_eq (ρ := π) K₀ H le_sup_left hχ hl hl0
     fun h hh ↦ by
       obtain ⟨a, ha, hla⟩ := hlH h hh
       refine ⟨χ h * a, ?_, fun w ↦ by rw [hla, mul_assoc]⟩
       rw [Complex.star_def, Complex.conj_mul', ha]
       simp
-  refine ⟨H, v, le_sup_right, QuotientGroup.isCompact_image_mk_sup _ hK₀, fun h hh ↦ ?_, hsum⟩
+  refine ⟨H, v, le_sup_left,
+    Subgroup.compactSpace_quotient_subgroupOf_sup Subgroup.le_normalizer_of_normal,
+    fun h hh ↦ ?_, hsum⟩
   obtain ⟨a, -, hla⟩ := hlH h hh
   exact ⟨a, hla, hv h hh a hla⟩
 

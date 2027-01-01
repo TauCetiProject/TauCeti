@@ -24,9 +24,6 @@ For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G �
 of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
 (`Subgroup.isCompact_image_mk_preimage_mk`).
 
-If `K` is a compact subgroup and `N` a normal subgroup, then `K ⊔ N` is compact modulo `N`
-(`QuotientGroup.isCompact_image_mk_sup`).
-
 In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
 the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
 
@@ -72,16 +69,6 @@ theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
   have hKc : IsClosed K := hK.isClosed
   have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
   exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
-
-/-- If `K` is a compact subgroup and `N` a normal subgroup, then `K ⊔ N` is compact modulo `N`. -/
-@[to_additive /-- If `K` is a compact additive subgroup and `N` a normal additive subgroup, then
-`K ⊔ N` is compact modulo `N`. -/]
-theorem isCompact_image_mk_sup {G : Type*} [Group G] [TopologicalSpace G] (N : Subgroup G)
-    [N.Normal] {K : Subgroup G} (hK : IsCompact (K : Set G)) :
-    IsCompact ((mk : G → G ⧸ N) '' (K ⊔ N : Subgroup G)) := by
-  have h : ((K ⊔ N).map (mk' N) : Set (G ⧸ N)) = K.map (mk' N) := by simp [Subgroup.map_sup]
-  rw [Subgroup.coe_map, Subgroup.coe_map, coe_mk'] at h
-  exact h ▸ hK.image continuous_mk
 
 /-- Let `H` be an open subgroup that contains the subgroup `N`. Only finitely many cosets of `H`
 have their chosen representative in a given compact subset of `G ⧸ N`. -/
