@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Hodge.Morphism
 public import TauCeti.Geometry.Hodge.Tate.Basic
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Rational classes of a given Hodge type
@@ -122,9 +123,10 @@ send rational classes of type `(p, n - p)` to rational classes of the same type.
 theorem rationalClasses_le_comap {hs : HodgeStructureOn W ω n} {hs' : HodgeStructureOn W' ω' n}
     {g : W →ₗ[ℂ] W'} (hg : hs.IsMorphism hs' g) {i : V →ₗ[ℚ] W} {i' : V' →ₗ[ℚ] W'}
     {f : V →ₗ[ℚ] V'} (hcomm : ∀ v, g (i v) = i' (f v)) (p : ℤ) :
-    hs.rationalClasses i p ≤ (hs'.rationalClasses i' p).comap f := fun v hv ↦ by
-  rw [Submodule.mem_comap, mem_rationalClasses_iff, ← hcomm]
-  exact hg.map_piece_le p (Submodule.mem_map_of_mem ((hs.mem_rationalClasses_iff i p).mp hv))
+    hs.rationalClasses i p ≤ (hs'.rationalClasses i' p).comap f := by
+  rw [rationalClasses_def, rationalClasses_def, ← Submodule.map_le_iff_le_comap]
+  exact Submodule.map_comap_le_comap_of_intertwine (g := g.restrictScalars ℚ)
+    (Submodule.restrictScalars_mono ℚ (Submodule.map_le_iff_le_comap.mp (hg.map_piece_le p))) hcomm
 
 /-- Transporting a Hodge structure along a linear equivalence that intertwines the conjugations
 does not change its rational classes, once the comparison map is composed with the
@@ -134,9 +136,8 @@ theorem comap_rationalClasses (e : W ≃ₗ[ℂ] W') (he : ∀ x, e (ω.toEquiv 
     (hs : HodgeStructureOn W' ω' n) (i : V →ₗ[ℚ] W) (p : ℤ) :
     (hs.comap e he).rationalClasses i p =
       hs.rationalClasses ((e.toLinearMap.restrictScalars ℚ) ∘ₗ i) p := by
-  ext v
-  simp only [mem_rationalClasses_iff, comap_piece, Submodule.mem_comap, LinearMap.coe_comp,
-    Function.comp_apply, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap]
+  simp only [rationalClasses_def, comap_piece, Submodule.restrictScalars_comap,
+    Submodule.comap_comp]
 
 end HodgeStructureOn
 
