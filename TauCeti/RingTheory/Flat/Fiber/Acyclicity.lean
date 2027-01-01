@@ -8,8 +8,12 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Dual
 public import TauCeti.RingTheory.Depth.Basic
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
 import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
+import TauCeti.LinearAlgebra.Dual.Exact
 import TauCeti.LinearAlgebra.Dual.KernelBaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Exact
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.RingTheory.Depth.Acyclicity
 import TauCeti.RingTheory.Flat.Fiber.Injective
@@ -41,9 +45,6 @@ of `Spec R → Spec A` other than the closed point.
 
 ## Main results
 
-* `ChainComplex.exactAt_of_exact_lTensor_residueField`: a complex of finite projective modules over
-  a Noetherian local ring, no longer than the depth of the ring, which is exact on the fibres at the
-  nonmaximal primes is a resolution.
 * `CochainComplex.flat_quotient_range_dualMap`,
   `CochainComplex.exists_finite_flat_linearEquiv_homology_zero`: flatness over `A` of the cokernel
   `Q` of `(K¹)^* → (K⁰)^*`, and `H⁰(B ⊗ P) ≃ Hom_R(Q, B)`.
@@ -61,49 +62,6 @@ public section
 open CategoryTheory IsLocalRing LinearMap TensorProduct
 
 universe u
-
-namespace ChainComplex
-
-variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-  (C : ChainComplex (ModuleCat.{u} R) ℕ) [∀ j, Module.Finite R (C.X j)]
-  [∀ j, Module.Projective R (C.X j)]
-
-/-- **Complexes exact off the closed point are resolutions.** Let `C` be a chain complex of finite
-projective modules over a Noetherian local ring `R`, with no terms in degrees larger than the depth
-of `R`. If `C` is exact in positive degrees on the fibre at every nonmaximal prime of `R`, then it
-is exact in positive degrees. -/
-theorem exactAt_of_exact_lTensor_residueField
-    (hC : ∀ j : ℕ, depth (ModuleCat.of R R) < j → Subsingleton (C.X j))
-    (h : ∀ (p : Ideal R) [p.IsPrime], p ≠ maximalIdeal R → ∀ j : ℕ, Function.Exact
-      ((C.d (j + 2) (j + 1)).hom.lTensor p.ResidueField)
-      ((C.d (j + 1) j).hom.lTensor p.ResidueField)) {i : ℕ} (hi : 0 < i) :
-    C.ExactAt i := by
-  refine C.exactAt_of_le_depth (fun j _ ↦ ?_) (fun j hj ↦ ?_) hi
-  · rcases lt_or_ge (depth (ModuleCat.of R R)) j with hj | hj
-    · have := hC j hj
-      rw [depth_eq_top_of_subsingleton]
-      exact le_top
-    · exact hj.trans (Ideal.depth_self_le_depth_of_projective _ _)
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one.2 hj
-    have hle : range (C.d (j + 2) (j + 1)).hom ≤ ker (C.d (j + 1) j).hom :=
-      LinearMap.range_le_ker_iff.2 (C.hom_d_comp_hom_d)
-    let ψ := (range (C.d (j + 2) (j + 1)).hom).liftQ _ hle
-    let e : C.homology (j + 1) ≃ₗ[R] ker ψ := (C.homologyLinearEquiv (by simp) (by simp)).trans
-      (LinearEquiv.ofEq _ _ (Submodule.ker_liftQ _ _ hle).symm)
-    rw [HomologicalComplex.exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton,
-      depth_eq_of_linearEquiv e, e.toEquiv.subsingleton_congr]
-    rcases subsingleton_or_nontrivial (ker ψ) with hs | hs
-    · exact .inl hs
-    · obtain ⟨p, hp⟩ := associatedPrimes.nonempty R (ker ψ)
-      have := hp.isPrime
-      refine .inr (((maximalIdeal R).fg_of_isNoetherianRing
-        ).depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.2 ?_)
-      by_cases hpm : p = maximalIdeal R
-      · rwa [← hpm]
-      · exact absurd hp (ψ.notMem_associatedPrimes_ker_of_lTensor_residueField_injective p
-          ((exact_lTensor_iff_injective_lTensor_liftQ _ hle).1 (h p hpm j)))
-
-end ChainComplex
 
 namespace CochainComplex
 
@@ -150,7 +108,7 @@ theorem flat_quotient_range_dualMap
     · have hker : RingHom.ker (algebraMap R p.ResidueField) = p.comap (algebraMap R F) := by
         rw [IsScalarTower.algebraMap_eq R F, ← RingHom.comap_ker, Ideal.ker_algebraMap_residueField]
       rw [hCd, hCd]
-      refine (LinearMap.exact_lTensor_baseChange_iff _ _).2
+      refine (LinearMap.exact_lTensor_baseChange_iff _ _ _ _).2
         (Function.Exact.lTensor_dualMap (h _ ?_ (fun hm ↦ hp ?_) j))
       · rw [hker]
         exact Ideal.mk_ker.ge.trans (Ideal.comap_mono bot_le)
@@ -158,12 +116,13 @@ theorem flat_quotient_range_dualMap
           Ideal.Quotient.mk_surjective (K := maximalIdeal F))
         exact Ideal.comap_injective_of_surjective (algebraMap R F) Ideal.Quotient.mk_surjective
           ((hker.symm.trans hm).trans this.symm)
-  -- As for `hCd`, the terms and differentials of `C` are `F ⊗ (Kʲ)^*` and the base changes of the
-  -- dual maps by definition, so `hex` is exactness of the latter.
+  have hex' : Function.Exact ((K.d 1 2).hom.dualMap.lTensor F)
+      ((K.d 0 1).hom.dualMap.lTensor F) := by
+    rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor, ← hCd, ← hCd]
+    exact HomologicalComplex.ExactAt.function_exact (by simp) (by simp) hex
   have hle : range (K.d 1 2).hom.dualMap ≤ ker (K.d 0 1).hom.dualMap :=
     LinearMap.range_le_ker_iff.2 (K.dual.hom_d_comp_hom_d)
-  have hψ := (exact_lTensor_iff_injective_lTensor_liftQ F hle).1
-    (HomologicalComplex.ExactAt.function_exact (i := 2) (k := 0) (by simp) (by simp) hex)
+  have hψ := (exact_lTensor_iff_injective_lTensor_liftQ F hle).1 hex'
   have : Module.Flat A (Module.Dual R (K.X 0)) := .trans A R _
   let := Ideal.Quotient.field (maximalIdeal A)
   have := LinearMap.flat_quotient_range_of_lTensor_quotient_map_injective _ (maximalIdeal A)
@@ -217,20 +176,22 @@ theorem exists_finite_flat_linearEquiv_homology_zero
   · refine ⟨_, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, hflat,
       fun B _ _ ↦ ?_⟩
     obtain ⟨e'⟩ := hLP B 0
-    have h0 : L.d (-1) 0 = 0 := (L.isZero_of_isStrictlyGE 0 (-1) (by lia)).eq_of_src _ _
-    have hinj : Function.Injective (range ((L.d (-1) 0).hom.baseChange B)).mkQ := by
-      simp [← LinearMap.ker_eq_bot, h0]
+    have h0 : ((ModuleCat.extendScalars (algebraMap R B)).mapHomologicalComplex _ |>.obj L).d
+        (-1) 0 = 0 := by
+      rw [Functor.mapHomologicalComplex_obj_d,
+        (L.isZero_of_isStrictlyGE 0 (-1) (by lia)).eq_of_src (L.d (-1) 0) 0, Functor.map_zero]
     exact ⟨((K.d 0 1).hom.kerBaseChangeEquivHomDualCokernel B).symm.trans
-      ((Submodule.equivMapOfInjective _ hinj _).trans
-        ((L.homologyExtendScalarsLinearEquiv B (i := -1) (j := 0) (k := 1) (by simp)
-          (by simp)).symm.trans e'))⟩
+      ((HomologicalComplex.homologyEquivOfIncomingDEqZero _ (k := 1) (by simp) (by simp)
+        (ModuleCat.extendScalarsAlgebraMapIso (L.X 0)).toLinearEquiv h0
+          (ModuleCat.map_ker_extendScalars_map (L.d 0 1))).symm.trans e')⟩
   · exact ModuleCat.subsingleton_of_isZero (L.isZero_of_isStrictlyLE d _ (by
       simpa using hd.trans_lt hj))
   · obtain ⟨e'⟩ := hLP k (j + 1)
     have := h k hk hk' (j + 1) (by lia)
-    have := (e'.symm.trans (L.homologyExtendScalarsLinearEquiv k (i := j) (j := j + 1)
-      (k := j + 2) (by simp) (by simp; lia))).symm.toEquiv.subsingleton
-    exact (exact_lTensor_iff_injective_lTensor_liftQ _ (LinearMap.range_le_ker_iff.2
-      L.hom_d_comp_hom_d)).2 ((injective_baseChange_liftQ_iff _ L.hom_d_comp_hom_d).2 this)
+    have hex := (HomologicalComplex.exactAt_iff_isZero_homology _ _).2
+      (ModuleCat.isZero_iff_subsingleton.2 e'.toEquiv.subsingleton)
+    rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor]
+    exact (ModuleCat.exact_extendScalars_map_iff (L.d j (j + 1 : ℕ))
+      (L.d (j + 1 : ℕ) (j + 2 : ℕ))).1 (hex.function_exact (by simp) (by simp; lia))
 
 end CochainComplex

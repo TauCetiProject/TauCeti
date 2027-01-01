@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 
@@ -24,6 +25,11 @@ Up to isomorphism, the comparison map of extension of scalars along `R → S` on
 `d : M ⟶ N` is the base change map on kernels `S ⊗[R] ker d → ker (S ⊗ d)`
 (`LinearMap.tensorKer`), so it is an epimorphism exactly when that map is surjective
 (`ModuleCat.epi_kernelComparison_extendScalars_iff`).
+
+The identification of the extension of scalars of `M` with `S ⊗[R] M` carries the kernel of the
+extension of scalars of `d` onto the kernel of `S ⊗ d` (`ModuleCat.map_ker_extendScalars_map`), and
+exactness of a sequence of extensions of scalars is exactness of the sequence of base changes
+(`ModuleCat.exact_extendScalars_map_iff`).
 -/
 
 public section
@@ -35,6 +41,30 @@ universe u v w
 namespace ModuleCat
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S] {M N : ModuleCat.{w} R}
+
+/-- `ModuleCat.extendScalarsAlgebraMapIso` carries the kernel of the extension of scalars of `d`
+onto the kernel of the base change `S ⊗[R] d`. -/
+theorem map_ker_extendScalars_map (d : M ⟶ N) :
+    (LinearMap.ker ((extendScalars (algebraMap R S)).map d).hom).map
+      ((extendScalarsAlgebraMapIso (S := S) M).toLinearEquiv : _ →ₗ[S] S ⊗[R] M) =
+        LinearMap.ker (d.hom.baseChange S) :=
+  LinearMap.map_ker_eq_ker_of_comp_eq _
+    (extendScalarsAlgebraMapIso (S := S) M).toLinearEquiv.surjective
+    (extendScalarsAlgebraMapIso (S := S) N).toLinearEquiv.injective
+    (LinearMap.ext (baseChange_extendScalarsAlgebraMapIso_hom_apply d))
+
+/-- The extensions of scalars of two morphisms form an exact sequence if and only if their base
+changes to `S` do. -/
+theorem exact_extendScalars_map_iff {P : ModuleCat.{w} R} (f : M ⟶ N) (g : N ⟶ P) :
+    Function.Exact ((extendScalars (algebraMap R S)).map f).hom
+        ((extendScalars (algebraMap R S)).map g).hom ↔
+      Function.Exact (f.hom.baseChange S) (g.hom.baseChange S) :=
+  (Function.Exact.iff_of_ladder_linearEquiv
+    (e₁ := (extendScalarsAlgebraMapIso (S := S) M).toLinearEquiv)
+    (e₂ := (extendScalarsAlgebraMapIso (S := S) N).toLinearEquiv)
+    (e₃ := (extendScalarsAlgebraMapIso (S := S) P).toLinearEquiv)
+    (LinearMap.ext (baseChange_extendScalarsAlgebraMapIso_hom_apply f))
+    (LinearMap.ext (baseChange_extendScalarsAlgebraMapIso_hom_apply g))).symm
 
 /-- The comparison map of extension of scalars along `R → S` on the kernel of `d` is, as an arrow,
 the base change map on kernels `S ⊗[R] ker d → ker (S ⊗ d)` (`LinearMap.tensorKer`). Its source

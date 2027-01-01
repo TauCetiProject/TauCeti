@@ -18,7 +18,6 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Flat
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
 /-!
@@ -26,8 +25,10 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
 Let `G` be a proper, flat group scheme with geometrically integral fibres over a locally Noetherian
 base `S`, and let `c` and `d` be line bundle classes on `G`. Write `φ_c(a) = t_a^* c ⊗ c⁻¹` for the
-homomorphism attached to `c`. This file studies the closed subscheme `φ_c⁻¹(d)` of `G` whose points
-`a` are those with `φ_c(a) = d`, for `d` trivial along the unit section
+homomorphism attached to `c`. For a point `a : T ⟶ G` this is an equality of classes on `T ×_S G`
+modulo pullbacks from `T`, and `φ_c(a)` is the representative which is trivial along the unit
+section. This file studies the closed subscheme `φ_c⁻¹(d)` of `G` whose points `a` are those with
+`φ_c(a) = d`, for `d` trivial along the unit section
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pairingFiberIdeal`).
 
 Suppose that the kernel `K(c)` of `φ_c` is finite over `S`. This holds if `c` is relatively ample
@@ -75,57 +76,23 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {S : Scheme.{u}} {G : Over S}
 
-variable [GrpObj G] [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom]
-  [GeometricallyIntegral G.hom] {c d : LineBundleClass G.left}
-
-section Fiber
+section Monoid
 
 open scoped CategoryTheory.Obj
+
+variable [MonObj G]
+
+section Slice
 
 variable {K : Type u} [Field K] (s : Spec (.of K) ⟶ S)
   (a : (Over.map s).obj (𝟙_ (Over (Spec (.of K)))) ⟶ G)
 
-omit [GrpObj G] [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom]
-  [GeometricallyIntegral G.hom] in
-/-- For a point `a` of `G` over `s : Spec K ⟶ S`, the morphism `x ↦ (a, x)` from the base change
-`G_K` to `G ×_S G`. It identifies `G_K` with the fibre of the first projection over `a`. -/
-private noncomputable def fiberMap (s : Spec (.of K) ⟶ S)
-    (a : (Over.map s).obj (𝟙_ (Over (Spec (.of K)))) ⟶ G) :
-    (Over.map s).obj ((Over.pullback s).obj G) ⟶ G ⊗ G :=
-  CartesianMonoidalCategory.lift ((Over.map s).map (toUnit _) ≫ a)
-    ((Over.mapPullbackAdj s).counit.app G)
-
-omit [GrpObj G] [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom]
-  [GeometricallyIntegral G.hom] in
-private theorem isPullback_fiberMap :
-    IsPullback (fiberMap s a).left ((Over.pullback s).obj G).hom
-      (Limits.pullback.fst G.hom G.hom) a.left := by
-  rw [fiberMap, ← Over.fst_left]
-  exact Over.isPullback_lift_map_toUnit_comp_counit s a
-
-omit [GrpObj G] [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom]
-  [GeometricallyIntegral G.hom] in
-/-- Every point `y` of `G` is the image of a point `b : Spec K ⟶ G` with values in a field, over the
-image of `y` in `S`. The base change of `G` along `Spec K ⟶ S` is the fibre of the first projection
-over `b`. -/
-private theorem exists_isPullback_fiberMap (y : G.left) :
-    ∃ (K : Type u) (_ : Field K) (s : Spec (.of K) ⟶ S)
-      (a : (Over.map s).obj (𝟙_ (Over (Spec (.of K)))) ⟶ G) (b : Spec (.of K) ⟶ G.left),
-      IsPullback (fiberMap s a).left ((Over.pullback s).obj G).hom
-        (Limits.pullback.fst G.hom G.hom) b ∧
-      b (IsLocalRing.closedPoint K) = y ∧ s (IsLocalRing.closedPoint K) = G.hom y := by
-  obtain ⟨K, _, b, hb⟩ : ∃ (K : Type u) (_ : Field K) (b : Spec (.of K) ⟶ G.left),
-      b (IsLocalRing.closedPoint K) = y :=
-    ⟨_, inferInstance, G.left.fromSpecResidueField y, Scheme.fromSpecResidueField_apply _ _⟩
-  let a : (Over.map (b ≫ G.hom)).obj (𝟙_ (Over (Spec (.of K)))) ⟶ G := Over.homMk b (by simp)
-  refine ⟨K, inferInstance, b ≫ G.hom, a, b, ?_, hb,
-    (Scheme.Hom.comp_apply _ _ _).trans (congrArg (fun x ↦ G.hom x) hb)⟩
-  simpa only [a, Over.homMk_left] using isPullback_fiberMap (b ≫ G.hom) a
-
-omit [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom] in
-/-- The restriction of `pairingFiberClass c d` to the fibre over `a` is `φ_c(a) ⊗ d⁻¹` on `G_K`. -/
-private theorem pullback_fiberMap (c d : LineBundleClass G.left) :
-    pullback (fiberMap s a).left (pairingFiberClass c d) =
+/-- For a point `a` of `G` over `s : Spec K ⟶ S`, the restriction of `pairingFiberClass c d` along
+the slice `x ↦ (a, x)` from `G_K` to `G ×_S G` is `φ_c(a) ⊗ d⁻¹`. -/
+private theorem pullback_lift_map_toUnit_comp_counit_pairingFiberClass
+    (c d : LineBundleClass G.left) :
+    pullback (CartesianMonoidalCategory.lift ((Over.map s).map (toUnit _) ≫ a)
+        ((Over.mapPullbackAdj s).counit.app G)).left (pairingFiberClass c d) =
       pairing (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c)
         (toUnit _ ≫ (Over.mapPullbackAdj s).homEquiv _ _ a) (𝟙 ((Over.pullback s).obj G)) *
         (pullback (Limits.pullback.fst G.hom s) d :
@@ -134,23 +101,55 @@ private theorem pullback_fiberMap (c d : LineBundleClass G.left) :
       (toUnit ((Over.pullback s).obj G) ≫ (Over.mapPullbackAdj s).homEquiv _ _ a) =
         (Over.map s).map (toUnit _) ≫ a := by
     rw [Adjunction.homEquiv_naturality_left_symm, Equiv.symm_apply_apply]
-  rw [pairing_pullback_fst, h, Adjunction.homEquiv_symm_id, fiberMap,
+  rw [pairing_pullback_fst, h, Adjunction.homEquiv_symm_id,
     pullback_lift_pairingFiberClass, Over.mapPullbackAdj_counit_app]
   simp only [Over.homMk_left]
 
-/-- A point `a` of `G` over a field lies on `φ_c⁻¹(d)` exactly when `φ_c(a) ⊗ d⁻¹` is trivial. -/
+variable [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom]
+  {c d : LineBundleClass G.left}
+
+/-- A point `a` of `G` over a field lies on `φ_c⁻¹(d)` exactly when `φ_c(a) = d` on `G_K`. -/
 private theorem exists_comp_eq_iff (hd : pullback η[G].left d = 1) :
     (∃ x : Spec (.of K) ⟶ (c.pairingFiberIdeal d).subscheme,
       x ≫ (c.pairingFiberIdeal d).subschemeι = a.left) ↔
-      pullback (fiberMap s a).left (pairingFiberClass c d) = 1 := by
+      pairing (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c)
+        (toUnit _ ≫ (Over.mapPullbackAdj s).homEquiv _ _ a) (𝟙 ((Over.pullback s).obj G)) =
+        pullback (Limits.pullback.fst G.hom s) d := by
   have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
-  rw [← trivialLocus_le_ker_iff_of_isPullback (by simp) _
-    (pullback_lift_id_unit_pairingFiberClass c hd) (isPullback_fiberMap s a),
+  have H := Over.isPullback_lift_map_toUnit_comp_counit (Y := G) s a
+  rw [Over.fst_left] at H
+  rw [← mul_inv_eq_one, ← pullback_lift_map_toUnit_comp_counit_pairingFiberClass,
+    ← trivialLocus_le_ker_iff_of_isPullback (by simp) _
+      (pullback_lift_id_unit_pairingFiberClass c hd) H,
     ← pairingFiberIdeal_def, ← Scheme.IdealSheafData.existsUnique_lift_iff_le_ker]
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, hx, fun _ h ↦
     (cancel_mono (c.pairingFiberIdeal d).subschemeι).1 (h.trans hx.symm)⟩, ExistsUnique.exists⟩
 
-end Fiber
+end Slice
+
+variable [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom]
+  {c d : LineBundleClass G.left}
+
+/-- If `φ_c⁻¹(d)` has a point `z`, for `d` trivial along the unit section, then `d` lies in `Pic⁰`
+on the fibre of `G` over the image of `z` in `S`. So `φ_c⁻¹(d)` is empty over the points of `S` over
+which `d` does not lie in `Pic⁰`. -/
+theorem pullback_fiberι_mumfordClass_eq_one_of_mem_support_pairingFiberIdeal
+    (hd : pullback η[G].left d = 1) {z : G.left} (hz : z ∈ (c.pairingFiberIdeal d).support) :
+    pullback ((Limits.pullback.fst G.hom G.hom ≫ G.hom).fiberι (G.hom z)) (mumfordClass G d) =
+      1 := by
+  obtain ⟨K, _, s, a, b, H, -, rfl, hs⟩ :=
+    Over.exists_isPullback_lift_map_toUnit_comp_counit G G z
+  rw [mem_support_pairingFiberIdeal_iff hd, ← pullback_eq_one_iff_pullback_fiberι_eq_one _ _ H,
+    pullback_lift_map_toUnit_comp_counit_pairingFiberClass, mul_inv_eq_one] at hz
+  rw [← hs]
+  refine (pullback_fst_mem_ker_mumfordClass_iff s d).1 ?_
+  rw [← hz]
+  exact pairing_toUnit_comp_id_mem_ker_mumfordClass (G := (Over.pullback s).obj G) _ _
+
+end Monoid
+
+variable [GrpObj G] [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom]
+  [GeometricallyIntegral G.hom] {c d : LineBundleClass G.left}
 
 /-- Two geometric points of `φ_c⁻¹(d)` over the same point of `S` differ by an element of the finite
 group `K(c)`, so `φ_c⁻¹(d)` is quasi-finite over `S`. -/
@@ -188,23 +187,6 @@ theorem isFinite_subschemeι_pairingFiberIdeal_comp
   exact (IsFinite.iff_isProper_and_locallyQuasiFinite _).2 ⟨inferInstance, this⟩
 
 open scoped CategoryTheory.Obj in
-/-- Over an algebraically closed field, `d` in `Pic⁰` is of the form `φ_c(a)` if `K(c)` is
-finite. -/
-private theorem exists_pullback_fiberMap_eq_one {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
-    (s : Spec (.of Ω) ⟶ S) (hc : IsFinite (c.pairingKernelScheme.val : Grp (Over S)).X.hom)
-    (hd : mumfordClass G d = 1) :
-    ∃ a, pullback (fiberMap s a).left (pairingFiberClass c d) = 1 := by
-  let G' := (Over.pullback s).obj G
-  let c' : LineBundleClass G'.left := pullback (Limits.pullback.fst G.hom s) c
-  have : Finite (pairingKernel c' (𝟙_ (Over (Spec (.of Ω))))) :=
-    finite_pairingKernel_of_isFinite G' (isFinite_pairingKernelScheme_pullback_fst G hc s) (𝟙 _)
-  obtain ⟨b, hb⟩ :=
-    TauCeti.GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass c'
-      ((pullback_fst_mem_ker_mumfordClass_iff s d).2 (by rw [hd, pullback_one]))
-  refine ⟨((Over.mapPullbackAdj s).homEquiv _ _).symm b, ?_⟩
-  rw [pullback_fiberMap, Equiv.apply_symm_apply, mul_inv_eq_one]
-  exact hb
-
 /-- If `K(c)` is finite over `S` and `d` lies in `Pic⁰` and is trivial along the unit section, then
 `φ_c⁻¹(d)` is surjective over `S`. -/
 theorem surjective_subschemeι_pairingFiberIdeal_comp
@@ -212,8 +194,14 @@ theorem surjective_subschemeι_pairingFiberIdeal_comp
     (hd : pullback η[G].left d = 1) (hd' : mumfordClass G d = 1) :
     Surjective ((c.pairingFiberIdeal d).subschemeι ≫ G.hom) := by
   refine Scheme.Hom.surjective_of_geometricPoint_lifts _ fun Ω _ _ s ↦ ?_
-  obtain ⟨a, ha⟩ := exists_pullback_fiberMap_eq_one s hc hd'
-  obtain ⟨z, hz⟩ := (exists_comp_eq_iff s a hd).2 ha
+  let G' := (Over.pullback s).obj G
+  let c' : LineBundleClass G'.left := pullback (Limits.pullback.fst G.hom s) c
+  have : Finite (pairingKernel c' (𝟙_ (Over (Spec (.of Ω))))) :=
+    finite_pairingKernel_of_isFinite G' (isFinite_pairingKernelScheme_pullback_fst G hc s) (𝟙 _)
+  obtain ⟨b, hb⟩ := exists_pairing_eq_of_mem_ker_mumfordClass c'
+    ((pullback_fst_mem_ker_mumfordClass_iff s d).2 (by rw [hd', pullback_one]))
+  obtain ⟨a, rfl⟩ := ((Over.mapPullbackAdj s).homEquiv _ _).surjective b
+  obtain ⟨z, hz⟩ := (exists_comp_eq_iff s a hd).2 hb
   exact ⟨z, by rw [← Category.assoc, hz]; simp⟩
 
 omit [IsLocallyNoetherian S] [Flat G.hom] in
@@ -228,34 +216,21 @@ private theorem subsingleton_cohomology_pullback_fiberι
     (hy : pullback ((Limits.pullback.fst G.hom G.hom).fiberι y) (mk L) ≠ 1) (n : ℕ) :
     Subsingleton (Scheme.Modules.Cohomology ((Scheme.Modules.pullback
       ((Limits.pullback.fst G.hom G.hom).fiberι y)).obj L.obj) n) := by
-  obtain ⟨K, _, s, a, b, H, rfl, hs⟩ := exists_isPullback_fiberMap y
+  obtain ⟨K, _, s, a, b, H, -, rfl, hs⟩ :=
+    Over.exists_isPullback_lift_map_toUnit_comp_counit G G y
   rw [← hs] at hd
   let G' := (Over.pullback s).obj G
-  let M : InvertibleSheaf G'.left := (InvertibleSheaf.pullback (fiberMap s a).left).obj L
-  have hM : pullback (fiberMap s a).left (mk L) = mk M := pullback_mk _ _
+  let M : InvertibleSheaf G'.left := (InvertibleSheaf.pullback
+    (CartesianMonoidalCategory.lift ((Over.map s).map (toUnit _) ≫ a)
+      ((Over.mapPullbackAdj s).counit.app G)).left).obj L
+  have hM : pullback _ (mk L) = mk M := pullback_mk _ _
   rw [Ne, ← pullback_eq_one_iff_pullback_fiberι_eq_one _ _ H, hM] at hy
   rw [H.subsingleton_cohomology_fiber_iff_of_field L.obj n (IsLocalRing.closedPoint _),
     ← InvertibleSheaf.pullback_obj_obj]
   refine subsingleton_cohomology_of_mem_ker_mumfordClass (G := G') (L := M) ?_ hy n
-  rw [← hM, hL, pullback_fiberMap]
+  rw [← hM, hL, pullback_lift_map_toUnit_comp_counit_pairingFiberClass]
   exact mul_mem (pairing_toUnit_comp_id_mem_ker_mumfordClass _ _)
     (inv_mem ((pullback_fst_mem_ker_mumfordClass_iff s d).2 hd))
-
-open scoped CategoryTheory.Obj in
-/-- If `φ_c⁻¹(d)` has a point `z`, for `d` trivial along the unit section, then `d` lies in `Pic⁰`
-on the fibre of `G` over the image of `z` in `S`. So `φ_c⁻¹(d)` is empty over the points of `S` over
-which `d` does not lie in `Pic⁰`. -/
-theorem pullback_fiberι_mumfordClass_eq_one_of_mem_support_pairingFiberIdeal
-    (hd : pullback η[G].left d = 1) {z : G.left} (hz : z ∈ (c.pairingFiberIdeal d).support) :
-    pullback ((Limits.pullback.fst G.hom G.hom ≫ G.hom).fiberι (G.hom z)) (mumfordClass G d) =
-      1 := by
-  obtain ⟨K, _, s, a, b, H, rfl, hs⟩ := exists_isPullback_fiberMap z
-  rw [mem_support_pairingFiberIdeal_iff hd, ← pullback_eq_one_iff_pullback_fiberι_eq_one _ _ H,
-    pullback_fiberMap, mul_inv_eq_one] at hz
-  rw [← hs]
-  refine (pullback_fst_mem_ker_mumfordClass_iff s d).1 ?_
-  rw [← hz]
-  exact pairing_toUnit_comp_id_mem_ker_mumfordClass (G := (Over.pullback s).obj G) _ _
 
 /-- If `K(c)` is finite over `S` and `d` is trivial along the unit section, then `φ_c⁻¹(d)` is flat
 over `S`. -/

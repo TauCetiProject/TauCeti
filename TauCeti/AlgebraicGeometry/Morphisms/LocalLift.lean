@@ -34,8 +34,6 @@ every local ring `A` over `Y` that maps to `k`, in place of `κ(x)` and `𝒪_{Y
 
 * `AlgebraicGeometry.Scheme.Hom.exists_stalkMap_comp_eq_id`: a lift of `Spec 𝒪_{X, x} ⟶ X` along `p`
   gives a point `t` over `x` and a retraction of the map of stalks at `t`.
-* `AlgebraicGeometry.Scheme.Hom.flat_specMap_fromSpecStalk_comp`: for a map `𝒪_{X, x} → R` which is
-  flat over `𝒪_{Y, f x}`, the morphism `Spec R ⟶ X ⟶ Y` is flat.
 * `AlgebraicGeometry.Flat.of_forall_exists_fromSpecStalk_lift`: a morphism `f : X ⟶ Y` is flat if
   each `Spec 𝒪_{X, x} ⟶ X` lifts along some `p` with `p ≫ f` flat.
 * `AlgebraicGeometry.isReduced_of_forall_exists_fromSpecStalk_lift`: a scheme `X` is reduced if
@@ -75,15 +73,6 @@ theorem Scheme.Hom.exists_stalkMap_comp_eq_id (p : T ⟶ X) {x : X}
   obtain ⟨ρ, hρ⟩ := hinv hs
   rw [Scheme.Hom.stalkMap_comp] at hρ
   exact ⟨s c, congr($hs c).trans hc, s.stalkMap c ≫ ρ, (Category.assoc _ _ _).symm.trans hρ⟩
-
-/-- If the composition of `𝒪_{Y, f x} → 𝒪_{X, x}` with a map `𝒪_{X, x} → R` is flat, then the
-morphism `Spec R ⟶ Spec 𝒪_{X, x} ⟶ X ⟶ Y` is flat. -/
-theorem Scheme.Hom.flat_specMap_fromSpecStalk_comp (f : X ⟶ Y) {x : X} {R : Type u} [CommRing R]
-    (φ : X.presheaf.stalk x →+* R) (h : (φ.comp (f.stalkMap x).hom).Flat) :
-    Flat (Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x ≫ f) := by
-  have : Flat (Spec.map (f.stalkMap x ≫ CommRingCat.ofHom φ)) := Flat.SpecMap_iff.2 h
-  rw [← Scheme.SpecMap_stalkMap_fromSpecStalk, ← Spec.map_comp_assoc]
-  infer_instance
 
 /-- **Flatness from local lifts.** A morphism `f : X ⟶ Y` is flat if, for every point `x` of `X`,
 the morphism `Spec 𝒪_{X, x} ⟶ X` lifts along some `p : T ⟶ X` such that `p ≫ f` is flat. -/

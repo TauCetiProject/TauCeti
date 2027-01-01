@@ -17,10 +17,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 Let `f : N → P` be a map of modules over a ring `R`, with `P` flat. This file draws two conclusions
 from injectivity of `f` on a fibre.
 
-If `R` is a Noetherian algebra over a Noetherian ring `A`, and `P` is finite over `R` and flat over
-`A`, then injectivity of `N ⧸ I N → P ⧸ I P` for an ideal `I` of `A` with `I R` in the radical of
-`R` makes the cokernel of `f` flat over `A`, as soon as it is flat modulo `I`. This is a form of the
-local criterion for flatness, in which `N` may be arbitrary.
+If `R` is a Noetherian algebra over a Noetherian ring `A`, `P` is flat over `A` and the cokernel of
+`f` is finite over `R`, then injectivity of `N ⧸ I N → P ⧸ I P` for an ideal `I` of `A` with `I R`
+in the radical of `R` makes the cokernel of `f` flat over `A`, as soon as it is flat modulo `I`.
+This is a form of the local criterion for flatness, in which `N` may be arbitrary.
 
 If `N` is finite, then injectivity on the fibre at a prime `p` of `R` implies that `p` is not
 associated to the kernel of `f`.
@@ -28,9 +28,9 @@ associated to the kernel of `f`.
 ## Main results
 
 * `LinearMap.flat_quotient_range_of_lTensor_quotient_map_injective`: the cokernel of a map
-  `N → P` of `R`-modules, with `P` finite over `R` and flat over `A`, is flat over `A` if
-  `N ⊗ R ⧸ I R → P ⊗ R ⧸ I R` is injective, the cokernel is flat modulo `I`, and `I R` lies in the
-  Jacobson radical of `R`.
+  `N → P` of `R`-modules, with `P` flat over `A`, is flat over `A` if it is finite over `R` and
+  flat modulo `I`, the map `N ⊗ R ⧸ I R → P ⊗ R ⧸ I R` is injective, and `I R` lies in the Jacobson
+  radical of `R`.
 * `LinearMap.notMem_associatedPrimes_ker_of_lTensor_residueField_injective`: a prime at which a map
   from a finite module to a flat module is injective on the fibre is not associated to its kernel.
 
@@ -47,15 +47,16 @@ section Cokernel
 
 variable {A R N P : Type*} [CommRing A] [IsNoetherianRing A] [CommRing R] [IsNoetherianRing R]
   [Algebra A R] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P] [Module A P]
-  [IsScalarTower A R P] [Module.Finite R P] [Module.Flat A P]
+  [IsScalarTower A R P] [Module.Flat A P]
 
 /-- **Flatness of a cokernel from injectivity modulo an ideal.** Let `R` be a Noetherian algebra
 over a Noetherian ring `A`, and `I` an ideal of `A` with `I R` in the Jacobson radical of `R`. Let
-`f : N → P` be a map of `R`-modules with `P` finite over `R` and flat over `A`. If `f` is injective
-after tensoring with `R ⧸ I R`, and the cokernel of `f` is flat modulo `I`, for instance because `I`
-is maximal, then the cokernel of `f` is flat over `A`. The module `N` need not be finite or flat. -/
+`f : N → P` be a map of `R`-modules with `P` flat over `A`, whose cokernel is finite over `R`. If
+`f` is injective after tensoring with `R ⧸ I R`, and the cokernel of `f` is flat modulo `I`, for
+instance because `I` is maximal, then the cokernel of `f` is flat over `A`. The module `N` need not
+be finite or flat. -/
 theorem LinearMap.flat_quotient_range_of_lTensor_quotient_map_injective (f : N →ₗ[R] P)
-    (I : Ideal A) (hI : I.map (algebraMap A R) ≤ Ring.jacobson R)
+    [Module.Finite R (P ⧸ range f)] (I : Ideal A) (hI : I.map (algebraMap A R) ≤ Ring.jacobson R)
     [Module.Flat (A ⧸ I) ((P ⧸ range f) ⧸ I • (⊤ : Submodule A (P ⧸ range f)))]
     (hf : Function.Injective (f.lTensor (R ⧸ I.map (algebraMap A R)))) :
     Module.Flat A (P ⧸ range f) := by
@@ -73,9 +74,9 @@ theorem LinearMap.flat_quotient_range_of_lTensor_quotient_map_injective (f : N �
   rw [← LinearMap.lTensor_inj_iff_rTensor_inj]
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   obtain ⟨n, rfl⟩ := TensorProduct.mk_surjective A N (A ⧸ I) Ideal.Quotient.mk_surjective x
-  refine (TensorProduct.one_tmul_eq_zero_iff_one_tmul_map_eq_zero I n).2 (hf ?_)
+  refine (I.one_tmul_eq_zero_iff_one_tmul_map_eq_zero n).2 (hf ?_)
   simpa using
-    (TensorProduct.one_tmul_eq_zero_iff_one_tmul_map_eq_zero I (f n)).1 (by simpa using hx)
+    (I.one_tmul_eq_zero_iff_one_tmul_map_eq_zero (f n)).1 (by simpa using hx)
 
 end Cokernel
 

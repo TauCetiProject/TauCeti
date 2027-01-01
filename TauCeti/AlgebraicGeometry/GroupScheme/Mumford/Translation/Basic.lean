@@ -100,18 +100,20 @@ theorem mumfordClass_eq_one_iff_mem_pairingKernel_of_isDominant
       (Over.isPullback_whiskerRight f G).flip t,
     mem_pairingKernel_iff_pullback_mumfordClass.mp h, pullback_one]
 
+omit [GrpObj G] in
 /-- The class `t_a^* c · c⁻¹`, normalized along the unit, lies in the kernel of the Mumford
-correspondence. -/
-theorem pairing_toUnit_comp_id_mem_ker_mumfordClass (c : LineBundleClass G.left)
+correspondence. Inverses in `G` are not needed. -/
+theorem pairing_toUnit_comp_id_mem_ker_mumfordClass [MonObj G] (c : LineBundleClass G.left)
     (a : 𝟙_ (Over (Spec (.of K))) ⟶ G) :
     pairing c (toUnit G ≫ a) (𝟙 G) ∈ (mumfordClass G).ker := by
-  have h (e : LineBundleClass (𝟙_ (Over (Spec (.of K)))).left) :
-      mumfordClass G (LineBundleClass.pullback (toUnit G).left e) = 1 := by
-    rw [Over.toUnit_left]
-    exact mumfordClass_pullback_hom G e
-  rw [pairing_toUnit_comp_id, MonoidHom.mem_ker, map_mul, map_mul, map_inv, h, _root_.mul_one,
-    leftTranslation_hom, mumfordClass_pullback_mulLeft_of_cubeClass_eq_one G (cubeClass_eq_one c),
-    mul_inv_cancel]
+  have h (x : 𝟙_ (Over (Spec (.of K))) ⟶ G) :
+      mumfordClass G (LineBundleClass.pullback (toUnit G ≫ x).left c) = 1 := by
+    rw [Over.comp_left, ← LineBundleClass.pullback_comp, Over.toUnit_left]
+    exact mumfordClass_pullback_hom G _
+  rw [pairing_def, ← MonObj.mulLeft_def, ← MonObj.comp_one (toUnit G), MonoidHom.mem_ker, map_mul,
+    map_mul, map_mul, map_inv, map_inv, h, h, Over.id_left, LineBundleClass.pullback_id,
+    mumfordClass_pullback_mulLeft_of_cubeClass_eq_one G (cubeClass_eq_one c), inv_one,
+    _root_.mul_one, _root_.mul_one, mul_inv_cancel]
 
 end Field
 

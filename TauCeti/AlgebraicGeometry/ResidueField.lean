@@ -105,6 +105,8 @@ give residue-field generators even after restricting the source to an open subsc
   residue field `κ(x)` is determined by its values on global functions evaluated at `x`.
 * `AlgebraicGeometry.Scheme.toSpecΓ_apply_asIdeal`: the point of `Spec Γ(X, ⊤)` under `x` is the
   prime ideal of global functions vanishing at `x`.
+* `AlgebraicGeometry.Spec.map_algebraMap_closedPoint`: the point of `Spec R` defined by an
+  `R`-algebra `K` which is a field is the kernel of `R → K`.
 * `AlgebraicGeometry.Spec.map_algebraMap_residueField_closedPoint`: the closed point of
   `Spec κ(p)` lies over the prime `p` of `R`.
 * `AlgebraicGeometry.IsAffineOpen.SpecMap_evaluation_fromSpec`: the point `Spec κ(x) ⟶ X` factors
@@ -309,16 +311,23 @@ theorem Spec.residueField_hom_ext {R : CommRingCat.{u}} {p : Spec R} {K : CommRi
     congr($(Scheme.Spec.algebraMap_residueFieldIso_inv R p).hom a)
   simpa [e] using congr($(h').hom a)
 
+/-- The point of `Spec R` defined by an `R`-algebra `K` which is a field is the kernel of the
+structure map `R → K`. -/
+theorem Spec.map_algebraMap_closedPoint (R K : Type u) [CommRing R] [Field K] [Algebra R K] :
+    Spec.map (CommRingCat.ofHom (algebraMap R K)) (IsLocalRing.closedPoint K) =
+      ⟨RingHom.ker (algebraMap R K), RingHom.ker_isPrime _⟩ := by
+  refine (Spec.map_apply _ _).trans (PrimeSpectrum.ext ?_)
+  rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime (IsLocalRing.closedPoint K).asIdeal,
+    CommRingCat.hom_ofHom, ← RingHom.ker_eq_comap_bot]
+
 /-- The closed point of `Spec κ(p)` lies over `p` in `Spec R`. -/
 @[simp]
 theorem Spec.map_algebraMap_residueField_closedPoint {R : Type u} [CommRing R]
     (p : PrimeSpectrum R) :
     Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
       (IsLocalRing.closedPoint p.asIdeal.ResidueField) = p :=
-  -- `p` is the only point of `Spec R` in the image of `Spec κ(p)`.
-  -- `Spec.map_apply` is applied as a term: `rw` cannot find it, since the closed point is typed
-  -- as a point of `PrimeSpectrum κ(p)` rather than of `Spec (.of κ(p))`.
-  (Spec.map_apply _ _).trans ((PrimeSpectrum.residueField_comap p).subset ⟨_, rfl⟩)
+  (Spec.map_algebraMap_closedPoint R _).trans
+    (PrimeSpectrum.ext (Ideal.ker_algebraMap_residueField _))
 
 /-- On a quasi-affine scheme, a ring map out of the residue field `κ(x)` is determined by its
 values on global functions evaluated at `x`. -/

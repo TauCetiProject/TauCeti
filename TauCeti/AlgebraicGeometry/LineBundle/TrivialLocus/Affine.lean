@@ -73,18 +73,6 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-/-- Let `N` be a trivial line bundle on a universally closed and geometrically integral scheme over
-a field `K`. If its global sections are the linear maps `Q → K`, then `Q` has one-dimensional fibre
-at the corresponding point. -/
-theorem InvertibleSheaf.finrank_tensorProduct_eq_one_of_mk_eq_one {A K : Type u} [CommRing A]
-    [Field K] [Algebra A K] {Q : Type u} [AddCommGroup Q] [Module A Q] {Z : Scheme.{u}}
-    [Z.Over (Spec (.of K))] [UniversallyClosed (Z ↘ Spec (.of K))]
-    [GeometricallyIntegral (Z ↘ Spec (.of K))] (N : InvertibleSheaf Z)
-    (hN : LineBundleClass.mk N = 1) (E : (Q →ₗ[A] K) ≃ₗ[K] Cohomology N.obj 0) :
-    Module.finrank K (K ⊗[A] Q) = 1 := by
-  rw [← Subspace.dual_finrank_eq, ← N.finrank_cohomology_zero_eq_one_of_mk_eq_one K hN]
-  exact ((LinearMap.liftBaseChangeEquiv K).symm ≪≫ₗ E).finrank_eq
-
 /-- For each `R`-algebra `A` separately, the global sections of the base change of `L` to `A` are
 isomorphic to `Hom_R(Q, A)`. This pointwise comparison does not ask for naturality in `A`, which the
 proofs below do not use; the corepresentability of the functor of sections, with naturality, is
@@ -102,6 +90,24 @@ section
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   [IsProper (X ↘ Spec (.of R))] [GeometricallyIntegral (X ↘ Spec (.of R))]
 
+omit [IsProper (X ↘ Spec (.of R))] [GeometricallyIntegral (X ↘ Spec (.of R))] in
+/-- Let `L` be a line bundle whose sections over each algebra `A` are the linear maps to `A` from a
+finite module `Q`. By Nakayama's lemma, the base change of `L` to a field has a nonzero section if
+the annihilator of `Q` vanishes in the field. -/
+private theorem nontrivial_cohomology_zero_of_annihilator_le_ker {L : InvertibleSheaf X}
+    {Q : Type u} [AddCommGroup Q] [Module R Q] [Module.Finite R Q]
+    (hQ : PointwiseCorepresents R L Q) {K : Type u} [Field K] [Algebra R K]
+    (hK : Module.annihilator R Q ≤ RingHom.ker (algebraMap R K)) {Z : Scheme.{u}}
+    [Z.Over (Spec (.of K))] {g : Z ⟶ X} (H : IsPullback g (Z ↘ Spec (.of K)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R K)))) :
+    Nontrivial (Cohomology ((InvertibleSheaf.pullback g).obj L).obj 0) := by
+  have : Nontrivial (K ⊗[R] Q) := by
+    by_contra! h
+    obtain ⟨r, hr, hrQ⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero (F := K) h
+    exact hr (hK (Module.mem_annihilator.2 hrQ))
+  obtain ⟨E⟩ := hQ K Z g H
+  exact ((LinearMap.liftBaseChangeEquiv K).symm ≪≫ₗ E).symm.toEquiv.nontrivial
+
 /-- Let `L` and `L'` be inverse line bundles whose sections over each algebra `A` are the linear
 maps to `A` from finite modules `Q` and `Q'`. Over a field-valued point at which the annihilators of
 `Q` and `Q'` vanish, both have a nonzero section, so `L` is trivial. -/
@@ -118,18 +124,13 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker_of_field {L L' : Invert
   have : IsProper (Z ↘ Spec (.of K)) := MorphismProperty.of_isPullback H ‹_›
   have : GeometricallyIntegral (Z ↘ Spec (.of K)) := MorphismProperty.of_isPullback H ‹_›
   have : IsIntegral Z := GeometricallyIntegral.isIntegral_of_subsingleton (Z ↘ Spec (.of K))
-  -- By Nakayama's lemma, a module whose annihilator vanishes in `K` has a nonzero form over `K`.
   have key {P : Type u} [AddCommGroup P] [Module R P] [Module.Finite R P] {N : InvertibleSheaf X}
       (hP : PointwiseCorepresents R N P)
       (hN : Module.annihilator R P ≤ RingHom.ker (algebraMap R K)) :
       ∃ s : Γ(((InvertibleSheaf.pullback g).obj N).obj, ⊤), s ≠ 0 := by
-    have : Nontrivial (K ⊗[R] P) := by
-      by_contra! h
-      obtain ⟨r, hr, hrP⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero (F := K) h
-      exact hr (hN (Module.mem_annihilator.2 hrP))
-    obtain ⟨E⟩ := hP K Z g H
-    have := ((LinearMap.liftBaseChangeEquiv K).symm ≪≫ₗ E ≪≫ₗ
-      cohomologyZeroBaseLinearEquiv K Z _).symm.toEquiv.nontrivial
+    have := nontrivial_cohomology_zero_of_annihilator_le_ker hP hN H
+    have := (cohomologyZeroBaseLinearEquiv K Z
+      ((InvertibleSheaf.pullback g).obj N).obj).symm.toEquiv.nontrivial
     exact exists_ne 0
   rw [LineBundleClass.pullback_mk]
   refine (InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField
@@ -171,7 +172,7 @@ private theorem finrank_residueField_eq_one {L : InvertibleSheaf X} {Q : Type u}
   have : IsProper (Z ↘ Spec (.of K)) := MorphismProperty.of_isPullback H ‹_›
   have : GeometricallyIntegral (Z ↘ Spec (.of K)) := MorphismProperty.of_isPullback H ‹_›
   obtain ⟨E⟩ := hQ K Z g H
-  exact InvertibleSheaf.finrank_tensorProduct_eq_one_of_mk_eq_one _
+  exact InvertibleSheaf.finrank_tensorProduct_eq_one_of_mk_eq_one K _
     ((LineBundleClass.pullback_mk g L).symm.trans hL) E
 
 /-- **Triviality from fibres and the annihilator of the sections.** On a proper, flat, geometrically
@@ -327,13 +328,9 @@ theorem InvertibleSheaf.pullback_mk_eq_one_iff_annihilator_le_ker (L : Invertibl
   let : Z.Over (Spec (.of K)) := ⟨q'⟩
   by_contra hne
   have := hL K Z g' HK hne
-  obtain ⟨E⟩ := hQ K Z g' HK
-  have := ((LinearMap.liftBaseChangeEquiv K).symm ≪≫ₗ E).toEquiv.subsingleton
-  have := (Module.subsingleton_dual_iff K).1 this
-  obtain ⟨r, hr, hrP⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero (F := K) (M := Q) this
-  exact hr (RingHom.mem_ker.1 ((Ideal.mk_ker.ge.trans (IsScalarTower.toAlgHom R
-    (R ⧸ Module.annihilator R Q) K).ker_algebraMap_le_ker_algebraMap)
-      (Module.mem_annihilator.2 hrP)))
+  exact not_nontrivial _ (nontrivial_cohomology_zero_of_annihilator_le_ker hQ
+    (Ideal.mk_ker.ge.trans (IsScalarTower.toAlgHom R
+      (R ⧸ Module.annihilator R Q) K).ker_algebraMap_le_ker_algebraMap) HK)
 
 /-- **The triviality ideal of a line bundle.** Let `X` be proper, flat and geometrically integral
 over a Noetherian ring `R`, with a section `e`, and `L` a line bundle on `X` trivial along `e`.

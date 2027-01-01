@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.RingTheory.Depth.Basic
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import TauCeti.Algebra.Homology.ModuleCat.BaseChange.KernelQuotient
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.TensorKer
+import TauCeti.RingTheory.Flat.Fiber.Injective
 
 /-!
 # The acyclicity lemma
@@ -31,7 +34,9 @@ The original form of the lemma, due to Peskine and Szpiro, follows: a complex wi
 `depth Cⱼ ≥ j` for all `j > 0`, whose homology modules in positive degrees are each zero or of
 depth zero (for instance, of finite length), is exact in positive degrees. This is how the lemma
 proves that a complex is a resolution, for instance for Eagon–Northcott complexes, by induction on
-the dimension of the localizations.
+the dimension of the localizations. The condition on the homology holds for a complex of finite
+projective modules which is exact on the fibres at the nonmaximal primes, and such a complex has the
+required depths if it is no longer than the depth of `R`.
 
 ## Main results
 
@@ -42,6 +47,9 @@ the dimension of the localizations.
 * `ChainComplex.exactAt_of_le_depth`: the acyclicity lemma of Peskine and Szpiro, a complex with
   `depth Cⱼ ≥ j` whose positive homology modules are each zero or of depth zero is exact in
   positive degrees.
+* `ChainComplex.exactAt_of_exact_lTensor_residueField`: a complex of finite projective modules over
+  a Noetherian local ring, no longer than the depth of the ring, which is exact on the fibres at the
+  nonmaximal primes is a resolution.
 
 ## References
 
@@ -141,5 +149,41 @@ theorem exactAt_of_le_depth (hdepth : ∀ j : ℕ, 0 < j → (j : ℕ∞) ≤ de
       (fun j hj ↦ ih j hj (by omega))
     rw [h0] at h1
     exact absurd h1 (by simp)
+
+/-- **Complexes exact off the closed point are resolutions.** Let `C` be a chain complex of finite
+projective modules over a Noetherian local ring `R`, with no terms in degrees larger than the depth
+of `R`. If `C` is exact in positive degrees on the fibre at every nonmaximal prime of `R`, then it
+is exact in positive degrees. -/
+theorem exactAt_of_exact_lTensor_residueField [∀ j, Module.Projective R (C.X j)]
+    (hC : ∀ j : ℕ, depth (ModuleCat.of R R) < j → Subsingleton (C.X j))
+    (h : ∀ (p : Ideal R) [p.IsPrime], p ≠ maximalIdeal R → ∀ j : ℕ, Function.Exact
+      ((C.d (j + 2) (j + 1)).hom.lTensor p.ResidueField)
+      ((C.d (j + 1) j).hom.lTensor p.ResidueField)) {i : ℕ} (hi : 0 < i) :
+    C.ExactAt i := by
+  refine C.exactAt_of_le_depth (fun j _ ↦ ?_) (fun j hj ↦ ?_) hi
+  · rcases lt_or_ge (depth (ModuleCat.of R R)) j with hj | hj
+    · have := hC j hj
+      rw [depth_eq_top_of_subsingleton]
+      exact le_top
+    · exact hj.trans (Ideal.depth_self_le_depth_of_projective _ _)
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one.2 hj
+    have hle : LinearMap.range (C.d (j + 2) (j + 1)).hom ≤ LinearMap.ker (C.d (j + 1) j).hom :=
+      LinearMap.range_le_ker_iff.2 (C.hom_d_comp_hom_d)
+    let ψ := (LinearMap.range (C.d (j + 2) (j + 1)).hom).liftQ _ hle
+    let e : C.homology (j + 1) ≃ₗ[R] LinearMap.ker ψ :=
+      (C.homologyLinearEquiv (by simp) (by simp)).trans
+        (LinearEquiv.ofEq _ _ (Submodule.ker_liftQ _ _ hle).symm)
+    rw [HomologicalComplex.exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton,
+      depth_eq_of_linearEquiv e, e.toEquiv.subsingleton_congr]
+    rcases subsingleton_or_nontrivial (LinearMap.ker ψ) with hs | hs
+    · exact .inl hs
+    · obtain ⟨p, hp⟩ := associatedPrimes.nonempty R (LinearMap.ker ψ)
+      have := hp.isPrime
+      refine .inr (((maximalIdeal R).fg_of_isNoetherianRing
+        ).depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.2 ?_)
+      by_cases hpm : p = maximalIdeal R
+      · rwa [← hpm]
+      · exact absurd hp (ψ.notMem_associatedPrimes_ker_of_lTensor_residueField_injective p
+          ((LinearMap.exact_lTensor_iff_injective_lTensor_liftQ _ hle).1 (h p hpm j)))
 
 end ChainComplex

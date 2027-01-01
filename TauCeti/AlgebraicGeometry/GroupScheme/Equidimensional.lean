@@ -101,7 +101,7 @@ theorem depth_stalk_eq_topologicalKrullDim (G : Over (Spec (.of k))) [GrpObj G] 
     ((depth (ModuleCat.of (G.left.presheaf.stalk z) (G.left.presheaf.stalk z)) : ℕ∞) :
       WithBot ℕ∞) = topologicalKrullDim G.left := by
   obtain ⟨n, _, hdim⟩ := exists_smoothOfRelativeDimension G
-  rw [hdim, AlgebraicGeometry.depth_stalk_eq_of_smoothOfRelativeDimension G.hom (n := n) hz]
-  rfl
+  rw [hdim, AlgebraicGeometry.depth_stalk_eq_of_smoothOfRelativeDimension G.hom (n := n) hz,
+    WithBot.coe_natCast]
 
 end TauCeti.GroupScheme

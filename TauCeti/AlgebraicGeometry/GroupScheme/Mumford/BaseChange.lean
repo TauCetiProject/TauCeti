@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 
 /-!
 # The Mumford correspondence under base change
@@ -126,18 +127,10 @@ theorem pullback_map_fst_mumfordClass {S' : Scheme.{u}} (s : S' ⟶ S) (c : Line
           (pullback.fst G.hom s) (pullback.fst G.hom s) s pullback.condition.symm
           pullback.condition.symm) (mumfordClass G c) =
       mumfordClass ((Over.pullback s).obj G)
-        (LineBundleClass.pullback (pullback.fst G.hom s) c) := by
-  refine pullback_map_mumfordClass (H := (Over.pullback s).obj G) s _ _ ?_ ?_ c
-  · rw [← baseChangeMonObj_one_left_comp_pullbackSymmetry_hom, Category.assoc,
-      pullbackSymmetry_hom_comp_fst, baseChangeMonObj_one_left_snd]
-  · let σ := (pullbackSymmetry s G.hom).hom
-    rw [← cancel_epi (pullback.map (Over.mk (pullback.fst s G.hom)).hom
-        (Over.mk (pullback.fst s G.hom)).hom ((Over.pullback s).obj G).hom
-        ((Over.pullback s).obj G).hom σ σ (𝟙 S') (by simp [σ]) (by simp [σ])),
-      ← Category.assoc, ← baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom, Category.assoc,
-      pullbackSymmetry_hom_comp_fst, baseChangeMonObj_mul_left_snd, ← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp [σ]
+        (LineBundleClass.pullback (pullback.fst G.hom s) c) :=
+  pullback_map_mumfordClass (H := (Over.pullback s).obj G) s _ _
+    (Over.one_left_comp_of_isPullback (.of_hasPullback G.hom s) (Over.mul_left_pullback_fst s G))
+    (Over.mul_left_pullback_fst s G) c
 
 end PullbackFunctor
 

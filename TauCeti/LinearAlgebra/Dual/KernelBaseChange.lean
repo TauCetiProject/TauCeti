@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Dual
-import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Kernels of maps of projective modules after base change
@@ -20,9 +19,6 @@ map sending the class of `φ` to the value at `x` of the base change of `φ`
 (`LinearMap.kerBaseChangeEquivHomDualCokernel_apply_mk`). So although the formation of kernels does
 not commute with base change, the functor `A ↦ ker (A ⊗ d)` is corepresented by one finite module,
 naturally in `A` (`LinearMap.kerBaseChangeEquivHomDualCokernel_rTensor`).
-
-For maps between finite projective modules, exactness after extension of scalars to a field passes
-to the dual maps (`Function.Exact.lTensor_dualMap`).
 
 The underlying `R`-linear statement, for an arbitrary coefficient module in place of `A`, is
 `TauCeti.kerRTensorEquivHomDualCokernel`.
@@ -98,22 +94,3 @@ theorem kerBaseChangeEquivHomDualCokernel_rTensor (d : M →ₗ[R] N) {A B : Typ
   exact h ▸ Module.Dual.baseChange_rTensor φ (x : A ⊗[R] M)
 
 end LinearMap
-
-/-- **Exactness of the dual complex on a fibre.** Let `M --f--> N --g--> P` be maps of finite
-projective `R`-modules which become exact after extension of scalars to a field `K`. Then so do the
-dual maps `P^* → N^* → M^*`. -/
-theorem Function.Exact.lTensor_dualMap {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [Module.Finite R M] [Module.Projective R M] [AddCommGroup N] [Module R N] [Module.Finite R N]
-    [Module.Projective R N] [AddCommGroup P] [Module R P] [Module.Finite R P]
-    [Module.Projective R P] {f : M →ₗ[R] N} {g : N →ₗ[R] P} {K : Type*} [Field K] [Algebra R K]
-    (h : Function.Exact (f.lTensor K) (g.lTensor K)) :
-    Function.Exact (g.dualMap.lTensor K) (f.dualMap.lTensor K) := by
-  have h' : Function.Exact (f.baseChange K) (g.baseChange K) := by
-    simpa only [LinearMap.baseChange_eq_lTensor] using h
-  exact (Function.Exact.iff_of_ladder_linearEquiv
-    (e₁ := TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := R) (A := K) (M := P))
-    (e₂ := TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := R) (A := K) (M := N))
-    (e₃ := TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := R) (A := K) (M := M))
-    (f₁₂ := g.dualMap.baseChange K) (f₂₃ := f.dualMap.baseChange K)
-    (by simpa using (g.baseChangeEvaluation_comp_baseChange_dualMap (A := K)).symm)
-    (by simpa using (f.baseChangeEvaluation_comp_baseChange_dualMap (A := K)).symm)).1 h'.dualMap

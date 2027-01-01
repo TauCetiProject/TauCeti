@@ -24,8 +24,10 @@ import TauCeti.AlgebraicGeometry.Sites.Fpqc
 Let `G` be a proper flat group scheme with geometrically integral fibres over a locally Noetherian
 scheme `S`, for instance an abelian scheme, and let `L` be a line bundle on `G` whose kernel `K(L)`
 is finite over `S`, for instance a relatively ample one. The Mumford map `φ_L` sends a `T`-point `a`
-of `G` to the class of `t_a^* L ⊗ L⁻¹` in `Pic⁰(T)`. Over an algebraically closed field it is
-surjective on points. This file proves the statement in families: every section `ξ` of `Pic⁰` over
+of `G` to the class of `t_a^* L ⊗ L⁻¹` in `Pic⁰(T)`, where `t_a^* L ⊗ L⁻¹` on `T ×_S G` is taken
+modulo pullbacks from `T`, or equivalently is tensored with the pullback of `(a^* L)⁻¹ ⊗ e^* L` to
+become trivial along the unit section `e`. Over an algebraically closed field `φ_L` is surjective on
+points. This file proves the statement in families: every section `ξ` of `Pic⁰` over
 an arbitrary `S`-scheme `T` is of the form `φ_L(a)` after an fppf cover of `T`, and the cover may be
 taken finite and flat over the members of a Zariski cover of `T`.
 
@@ -141,32 +143,22 @@ theorem exists_mumfordPicardZeroHom_eq_map [IsProper G.hom] [Flat G.hom]
     exists_isLocallyNoetherian_rigidifiedPicardZeroFunctor_map_eq ξ t
   obtain ⟨W', g, a, _, _, _, ha⟩ :=
     exists_mumfordPicardZeroHom_eq_map_of_isLocallyNoetherian hL ζ
-  have : LocallyOfFinitePresentation g.left := inferInstance
-  have hq : pullback.fst q.left g.left ≫ V.ι ≫ T.hom = pullback.snd q.left g.left ≫ W'.hom := by
-    rw [← Over.w g, ← pullback.condition_assoc, Over.w q]
-    simp only [Over.mk_hom]
-  let T' : Over S := Over.mk (pullback.fst q.left g.left ≫ V.ι ≫ T.hom)
-  let g' : T' ⟶ Over.mk (V.ι ≫ T.hom) := Over.homMk (pullback.fst q.left g.left)
-  let p : T' ⟶ W' := Over.homMk (pullback.snd q.left g.left) hq.symm
-  have hp : p ≫ g = g' ≫ q := by
-    ext1
-    simp [p, g', pullback.condition]
-  have hg' : g'.left = pullback.fst q.left g.left := Over.homMk_left _ _
-  refine ⟨V, T', g', p ≫ a, ht, hg' ▸ inferInstance, hg' ▸ inferInstance, hg' ▸ inferInstance,
-    hg' ▸ inferInstance, ?_⟩
+  obtain ⟨T', g', p, hp, hg'⟩ := Over.exists_comp_eq_comp q g
+  refine ⟨V, T', g', p ≫ a, ht, hg' @IsFinite ‹_›, hg' @Flat ‹_›,
+    hg' @LocallyOfFinitePresentation inferInstance, hg' @Surjective ‹_›, ?_⟩
   rw [← rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom, ha, op_comp, Functor.map_comp_apply,
     ← hζ]
   simp only [← Functor.map_comp_apply, ← op_comp, hp]
 
 /-- For a line bundle `L` with `K(L)` finite over `S`, the Mumford map `φ_L` from the points of `G`
-to `Pic⁰` is locally surjective for every topology on `S`-schemes that is induced by a topology on
-schemes at least as fine as the fppf topology. -/
+to `Pic⁰` is locally surjective for every topology on `S`-schemes at least as fine as the fppf
+topology. -/
 theorem isLocallySurjective_mumfordPicardZeroMap_of_isFinite_pairingKernelScheme
     [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom] [IsLocallyNoetherian S]
     (hL : IsFinite ((mk L).pairingKernelScheme.val : Grp (Over S)).X.hom)
-    {J : GrothendieckTopology Scheme.{u}} (hJ : Scheme.fppfTopology ≤ J) :
-    Presheaf.IsLocallySurjective (J.over S) (mumfordPicardZeroMap (cubeClass_eq_one (mk L))) := by
-  refine Presheaf.isLocallySurjective_of_le (GrothendieckTopology.over_mono hJ S) _
+    {J : GrothendieckTopology (Over S)} (hJ : Scheme.fppfTopology.over S ≤ J) :
+    Presheaf.IsLocallySurjective J (mumfordPicardZeroMap (cubeClass_eq_one (mk L))) := by
+  refine Presheaf.isLocallySurjective_of_le hJ _
     ((isLocallySurjective_mumfordPicardZeroMap_iff _ (cubeClass_eq_one (mk L))).2 fun T ξ ↦ ?_)
   choose V T' g a ht _ hg _ _ h using exists_mumfordPicardZeroHom_eq_map hL ξ
   let j (t : T.left) : Over.mk ((V t).ι ≫ T.hom) ⟶ T := Over.homMk (V t).ι
@@ -194,16 +186,15 @@ theorem exists_mumfordPicardZeroMorphism_eq_of_isFinite_pairingKernelScheme
     (isSheaf_rigidifiedPicardZeroFunctor_fpqc G)
     (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)).2
       ⟨hq, isLocallySurjective_mumfordPicardZeroMap_of_isFinite_pairingKernelScheme hL
-        Scheme.fppfTopology_le_fpqcTopology⟩
+        (GrothendieckTopology.over_mono Scheme.fppfTopology_le_fpqcTopology S)⟩
 
 /-- For a relatively ample line bundle `L`, the Mumford map `φ_L` from the points of `G` to `Pic⁰`
-is locally surjective for every topology on `S`-schemes that is induced by a topology on schemes at
-least as fine as the fppf topology. -/
+is locally surjective for every topology on `S`-schemes at least as fine as the fppf topology. -/
 theorem isLocallySurjective_mumfordPicardZeroMap_of_isRelativelyAmple [IsProper G.hom] [Flat G.hom]
     [GeometricallyIntegral G.hom] [IsLocallyNoetherian S]
-    (hL : (mk L).IsRelativelyAmple G.hom) {J : GrothendieckTopology Scheme.{u}}
-    (hJ : Scheme.fppfTopology ≤ J) :
-    Presheaf.IsLocallySurjective (J.over S) (mumfordPicardZeroMap (cubeClass_eq_one (mk L))) :=
+    (hL : (mk L).IsRelativelyAmple G.hom) {J : GrothendieckTopology (Over S)}
+    (hJ : Scheme.fppfTopology.over S ≤ J) :
+    Presheaf.IsLocallySurjective J (mumfordPicardZeroMap (cubeClass_eq_one (mk L))) :=
   isLocallySurjective_mumfordPicardZeroMap_of_isFinite_pairingKernelScheme
     (isFinite_pairingKernelScheme_of_isRelativelyAmple G hL) hJ
 

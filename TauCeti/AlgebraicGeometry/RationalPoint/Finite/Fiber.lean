@@ -23,11 +23,11 @@ homomorphism of group schemes this says that its kernel has finitely many `Ω`-v
 
 * `AlgebraicGeometry.Scheme.Hom.finite_comp_eq`: a quasi-compact, locally quasi-finite morphism has
   finitely many `Ω`-valued points above each `Ω`-valued point of the target.
+* `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
+  field.
 * `AlgebraicGeometry.LocallyQuasiFinite.of_finite_comp_eq`: conversely, a morphism locally of finite
   type with finitely many points above each point of the target with values in an algebraically
   closed field is locally quasi-finite.
-* `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
-  field.
 -/
 
 public section

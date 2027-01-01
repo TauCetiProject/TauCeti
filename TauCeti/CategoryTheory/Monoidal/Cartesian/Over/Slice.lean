@@ -19,7 +19,9 @@ section `b` of `Y` (`CategoryTheory.Over.isPullback_lift_id_toUnit_comp`).
 
 More generally, let `a` be a point of `X` with values in an object `s : S' ⟶ S` over `S`. The slice
 over `a` is then the base change of `Y` to `S'`, and it maps to `X × Y` by `y ↦ (a, y)`
-(`CategoryTheory.Over.isPullback_lift_map_toUnit_comp_counit`).
+(`CategoryTheory.Over.isPullback_lift_map_toUnit_comp_counit`). Similarly, the slice over a point
+`b` of `Y` is the base change of `X`
+(`CategoryTheory.Over.isPullback_lift_counit_map_toUnit_comp`).
 -/
 
 public section
@@ -60,5 +62,18 @@ theorem isPullback_lift_map_toUnit_comp_counit {S' : C} (s : S' ⟶ S)
     (isPullback_snd_left_fst_left X Y)
   rw [← Over.comp_left, lift_snd, Over.mapPullbackAdj_counit_app]
   simpa using IsPullback.of_hasPullback Y.hom s
+
+/-- The slice of `X × Y` over a point `b` of `Y` with values in `s : S' ⟶ S`: the base change of `X`
+along `s` is the base change of the projection `X × Y ⟶ Y` along `b`. -/
+theorem isPullback_lift_counit_map_toUnit_comp {S' : C} (s : S' ⟶ S)
+    (b : (Over.map s).obj (𝟙_ (Over S')) ⟶ Y) :
+    IsPullback
+      (lift ((Over.mapPullbackAdj s).counit.app X) ((Over.map s).map (toUnit _) ≫ b) :
+        (Over.map s).obj ((Over.pullback s).obj X) ⟶ X ⊗ Y).left
+      ((Over.pullback s).obj X).hom (snd X Y).left b.left := by
+  refine IsPullback.of_right ?_ (by rw [← Over.comp_left, lift_snd]; simp)
+    (isPullback_snd_left_fst_left X Y).flip
+  rw [← Over.comp_left, lift_fst, Over.mapPullbackAdj_counit_app]
+  simpa using IsPullback.of_hasPullback X.hom s
 
 end CategoryTheory.Over
