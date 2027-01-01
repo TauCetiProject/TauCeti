@@ -68,7 +68,9 @@ def cubicPresentation : StandardEtalePair ℤ where
   f := X ^ 3 - 2
   monic_f := by monicity!
   g := 6
-  cond := ⟨X, -3, 1, by simp; ring⟩
+  cond := ⟨X, -3, 1, by
+    simp only [derivative_sub, derivative_X_pow, derivative_ofNat, map_natCast]
+    ring⟩
 
 /-- There is a homomorphism `ℤ[∛2, 1 / 6] → S` sending `∛2` to `x` exactly when `x ^ 3 = 2` and `6`
 is invertible in `S`. -/
@@ -94,6 +96,7 @@ instance : Algebra.Etale ℤ Cubic := .of_equiv cubicEquiv.toIntAlgEquiv
 def cbrtTwo : Cubic := cubicEquiv cubicPresentation.X
 
 /-- `∛2` is a cube root of `2`. -/
+@[simp]
 theorem cbrtTwo_pow_three : cbrtTwo ^ 3 = 2 := by
   rw [cbrtTwo, ← map_pow, ((hasMap_iff _).1 cubicPresentation.hasMap_X).1, map_ofNat]
 

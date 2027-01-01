@@ -78,11 +78,14 @@ private theorem taylorExtend_constantFamily_eq_taylorFrobenius_iff (p : ℕ) [Fa
     P.taylorExtend p h (P.constantFamily r m) = P.taylorFrobenius p h (P.constantFamily r n) ↔
       (P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg (algebraMap P.alg _ r) =
         algebraMap P.alg _ r := by
-  rw [constantFamily_apply, constantFamily_apply, taylorExtend_C, taylorFrobenius_C,
-    AdjoinRoot.map_of, AdjoinRoot.map_of, cyclotomicTransition_of, PowerSeries.C_injective.eq_iff,
-    RingHom.coe_coe, twistFrobenius_one_tmul, ← twistCompletionInclude_algebraMap,
-    ← twistCompletionInclude_eq_completion_map, eq_comm (b := algebraMap P.alg _ r),
-    ← (twistCompletionInclude_injective P p m).eq_iff]
+  -- Both sides are constant power series; compute their constant coefficients.
+  simp only [constantFamily_apply, taylorExtend_C, taylorFrobenius_C, AdjoinRoot.map_of,
+    cyclotomicTransition_of, RingHom.coe_coe, twistFrobenius_one_tmul,
+    PowerSeries.C_injective.eq_iff]
+  -- Both coefficients are images of elements of `R^_p` under the completed inclusion
+  -- `R^_p → (R^(m))^_p`, which is injective.
+  rw [← twistCompletionInclude_algebraMap, ← twistCompletionInclude_eq_completion_map,
+    eq_comm, ← (twistCompletionInclude_injective P p m).eq_iff]
   -- `AdjoinRoot.of` is injective, as `Φ_n` is monic of positive degree over a nonzero ring.
   rcases subsingleton_or_nontrivial (P.TwistCompletion p m) with hT | hT
   · exact ⟨fun _ ↦ Subsingleton.elim _ _, congrArg _⟩
