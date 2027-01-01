@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Semilinear
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.LinearAlgebra.SymmetricPower.Mul
 public import TauCeti.LinearAlgebra.SymmetricPower.PDeriv
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
@@ -427,12 +428,12 @@ theorem smul_normalizedTransvectant (hn : IsUnit (2 * (n + 2) * (n + 3) : R))
       secondTransvectant R M n 0 z := by
   rw [normalizedTransvectant_apply, smul_smul, Ring.mul_inverse_cancel _ hn, one_smul]
 
-/-- In a ring of prime characteristic `p` the normalizing factor `2 d (d + 1)`, for `d = n + 2`, is
-a unit as soon as `p > d + 1`. -/
-theorem _root_.Nat.isUnit_two_mul_add_two_mul_add_three_of_lt {R : Type*} [Ring R] (p : ℕ)
+/-- In a semiring of prime characteristic `p` the normalizing factor `2 d (d + 1)`, for `d = n + 2`,
+is a unit as soon as `p > d + 1`. -/
+theorem _root_.Nat.isUnit_two_mul_add_two_mul_add_three_of_lt {R : Type*} [Semiring R] (p : ℕ)
     [hp : Fact p.Prime] [CharP R p] (h : n + 3 < p) : IsUnit (2 * (n + 2) * (n + 3) : R) := by
   have hu (k : ℕ) (hk : 0 < k) (hkp : k < p) : IsUnit (k : R) :=
-    (CharP.isUnit_natCast_iff hp.out).mpr (Nat.not_dvd_of_pos_of_lt hk hkp)
+    TauCeti.isUnit_natCast_of_not_dvd hp.out (Nat.not_dvd_of_pos_of_lt hk hkp)
   have h₂ := hu 2 (by omega) (by omega)
   have h₃ := hu (n + 2) (by omega) (by omega)
   have h₄ := hu (n + 3) (by omega) h
