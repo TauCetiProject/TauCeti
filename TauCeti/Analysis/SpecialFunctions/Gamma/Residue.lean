@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import Mathlib.Analysis.Complex.RemovableSingularity
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 
@@ -90,19 +91,16 @@ theorem residue_Gamma_one_sub_mul_natCast_add_one (n : ℕ) {w : ℂ → ℂ}
     (hw : AnalyticAt ℂ w ((n : ℂ) + 1)) :
     TauCeti.Contour.residue (fun z ↦ Gamma (1 - z) * w z) ((n : ℂ) + 1) =
       -((-1) ^ n / (n.factorial : ℂ) * w ((n : ℂ) + 1)) := by
-  have hΓ : MeromorphicAt (fun z : ℂ ↦ Gamma (1 - z)) ((n : ℂ) + 1) :=
-    (Meromorphic.Gamma (1 - ((n : ℂ) + 1))).comp_analyticAt (g := fun z : ℂ ↦ 1 - z) (by fun_prop)
-  refine TauCeti.Contour.residue_eq_of_tendsto_sub_mul (hΓ.mul hw.meromorphicAt) ?_
-  have hsub : Tendsto (fun z : ℂ ↦ 1 - z) (𝓝[≠] ((n : ℂ) + 1)) (𝓝[≠] (-(n : ℂ))) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
-    · exact ((by fun_prop : Continuous fun z : ℂ ↦ 1 - z).tendsto' _ _ (by ring)).mono_left
-        nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with z hz h
-      exact hz (Set.mem_singleton_iff.mpr (by linear_combination -(Set.mem_singleton_iff.mp h)))
-  refine (((tendsto_add_natCast_mul_Gamma n).comp hsub).mul
-    (hw.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)).neg.congr fun z ↦ ?_
-  simp only [Function.comp_apply]
-  ring
+  have h := TauCeti.Contour.residue_comp_mul_deriv
+    (f := fun s ↦ Gamma s * w (1 - s)) (φ := fun z ↦ 1 - z) (p := (n : ℂ) + 1)
+    (by fun_prop) (by simp)
+  have hw' : AnalyticAt ℂ (fun s : ℂ ↦ w (1 - s)) (-(n : ℂ)) :=
+    AnalyticAt.comp (f := fun s : ℂ ↦ 1 - s) (by simpa [add_comm] using hw) (by fun_prop)
+  simp only [sub_sub_cancel, deriv_const_sub_id, mul_comm _ (-1 : ℂ),
+    TauCeti.Contour.residue_const_mul, show 1 - ((n : ℂ) + 1) = -n by ring,
+    residue_Gamma_mul_neg_nat n hw', sub_neg_eq_add, add_comm (1 : ℂ)] at h
+  rw [neg_one_mul] at h
+  exact neg_eq_iff_eq_neg.mp h
 
 /-- The residue of `Complex.Gamma` at `0` is `1`. -/
 @[simp]

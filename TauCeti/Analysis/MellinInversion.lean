@@ -85,8 +85,10 @@ the integral sign.
   `Re s = σ` for `m ≥ 2` and `σ ≠ Re c`.
 * `TauCeti.mellinInv_congr_ae`: the Mellin inverse depends only on the integrand almost everywhere
   on the vertical line of integration.
-* `TauCeti.mellinInv_add`: for `x > 0`, the Mellin inverse is additive on functions integrable on
+* `TauCeti.mellinInv_add`: for `x ≥ 0`, the Mellin inverse is additive on functions integrable on
   the vertical line.
+* `TauCeti.inv_smul_mellinInv_inv_eq_integral` gives the reciprocal-argument integral with
+  kernel `ζ^{z-1}`.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
 * `TauCeti.norm_mellinInv_le`: `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt` for `x ≥ 0`.
 * `TauCeti.mellinInv_sub_mellinInv_eq_sum_residue`: shifting `mellinInv` from `σ₁` to `σ₀` for
@@ -198,15 +200,6 @@ theorem mellinInv_congr_ae {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
   congr 1
   exact integral_congr_ae (h.mono fun _ ht ↦ congrArg (_ • ·) ht)
 
-/-- For `x > 0`, the Mellin inverse on `Re s = σ` is additive on functions integrable on that
-line. -/
-theorem mellinInv_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f g : ℂ → E} {σ x : ℝ} (hf : VerticalIntegrable f σ) (hg : VerticalIntegrable g σ)
-    (hx : 0 < x) :
-    mellinInv σ (fun z ↦ f z + g z) x = mellinInv σ f x + mellinInv σ g x := by
-  simp only [mellinInv, smul_add]
-  rw [integral_add (hf.integrable_cpow_smul hx) (hg.integrable_cpow_smul hx), smul_add]
-
 /-- At `x = 0`, `mellinInv σ f 0 = 0` for every `σ` and `f`, since `0^{-(σ + i y)} = 0` for every
 `y ≠ 0`. -/
 @[simp]
@@ -218,6 +211,41 @@ theorem mellinInv_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     have hne : -(σ + y * I) ≠ 0 := fun h ↦ hy (by simpa using congrArg im h)
     rw [ofReal_zero, zero_cpow hne, zero_smul]
   rw [mellinInv, integral_congr_ae hae, integral_zero, smul_zero]
+
+/-- For `x ≥ 0`, the Mellin inverse on `Re s = σ` is additive on functions integrable on that
+line. -/
+theorem mellinInv_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f g : ℂ → E} {σ x : ℝ} (hf : VerticalIntegrable f σ) (hg : VerticalIntegrable g σ)
+    (hx : 0 ≤ x) :
+    mellinInv σ (fun z ↦ f z + g z) x = mellinInv σ f x + mellinInv σ g x := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  simp only [mellinInv, smul_add]
+  rw [integral_add (hf.integrable_cpow_smul hx) (hg.integrable_cpow_smul hx), smul_add]
+
+/-- For `ζ > 0`, `ζ⁻¹ (ζ⁻¹)^{-z} = ζ^{z-1}`. -/
+theorem _root_.Complex.ofReal_inv_mul_inv_cpow_neg {ζ : ℝ} (hζ : 0 < ζ) (z : ℂ) :
+    (ζ : ℂ)⁻¹ * ((ζ⁻¹ : ℝ) : ℂ) ^ (-z) = (ζ : ℂ) ^ (z - 1) := by
+  rw [ofReal_inv, inv_cpow_ofReal_nonneg hζ.le, cpow_neg, inv_inv,
+    cpow_sub _ _ (ofReal_ne_zero.mpr hζ.ne'), cpow_one, div_eq_inv_mul]
+
+/-- For `ζ ≥ 0`, the inverse Mellin integral at the reciprocal argument has kernel
+`ζ^{z-1}`. -/
+theorem inv_smul_mellinInv_inv_eq_integral {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (G : ℂ → E) (q : ℝ) {ζ : ℝ} (hζ : 0 ≤ ζ) :
+    (ζ : ℂ)⁻¹ • mellinInv q G ζ⁻¹ =
+      (2 * π : ℂ)⁻¹ • ∫ y : ℝ, (ζ : ℂ) ^ (q + y * I - 1) • G (q + y * I) := by
+  rcases hζ.eq_or_lt with rfl | hζ
+  · have hae : (fun y : ℝ ↦ ((0 : ℝ) : ℂ) ^ (q + y * I - 1) • G (q + y * I)) =ᵐ[volume]
+        fun _ ↦ (0 : E) := by
+      filter_upwards [ae_iff.mpr (by simp : volume {y : ℝ | ¬ y ≠ 0} = 0)] with y hy
+      have hne : (q : ℂ) + y * I - 1 ≠ 0 := fun h ↦ hy (by simpa using congrArg im h)
+      rw [ofReal_zero, zero_cpow hne, zero_smul]
+    rw [integral_congr_ae hae]
+    simp
+  rw [mellinInv, smul_comm, ← integral_smul]
+  simp only [← mul_smul, ofReal_inv_mul_inv_cpow_neg hζ, one_div]
+  rw [← Complex.coe_smul, ofReal_inv, ofReal_mul, ofReal_ofNat]
 
 /-- A continuous linear map commutes with the inverse Mellin transform along a line on which the
 function is integrable. -/

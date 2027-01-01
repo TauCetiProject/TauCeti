@@ -879,6 +879,24 @@ theorem MellinConvergent.locallyIntegrableOn {E : Type*} [NormedAddCommGroup E] 
     rw [← mul_smul, ← Complex.cpow_add _ _ this, show 1 - s + (s - 1) = 0 by ring,
       Complex.cpow_zero, one_smul]
 
+open Filter Asymptotics Topology in
+/-- Power bounds at both ends give analyticity of the Mellin transform inside the strip.
+Without local integrability every defining integral is zero. -/
+theorem TauCeti.analyticAt_mellin_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℝ → E} {a b : ℝ} {z : ℂ}
+    (ht : f =O[atTop] (· ^ (-a))) (ha : z.re < a)
+    (h₀ : f =O[𝓝[>] 0] (· ^ (-b))) (hb : b < z.re) : AnalyticAt ℂ (mellin f) z := by
+  by_cases hE : CompleteSpace E; swap
+  · rw [show mellin f = 0 from funext fun _ ↦ integral_of_not_completeSpace hE]
+    exact analyticAt_const
+  by_cases hi : LocallyIntegrableOn f (Ioi 0); swap
+  · rw [show mellin f = 0 from funext fun s ↦ integral_undef fun hs ↦
+      hi (MellinConvergent.locallyIntegrableOn (s := s) hs)]
+    exact analyticAt_const
+  exact DifferentiableOn.analyticAt (s := re ⁻¹' Ioo b a) (fun w hw ↦
+    (mellin_differentiableAt_of_isBigO_rpow hi ht hw.2 h₀ hw.1).differentiableWithinAt)
+    (continuous_re.continuousAt.preimage_mem_nhds (Ioo_mem_nhds hb ha))
+
 /-- The Mellin transform of a function with compact positive closed support is entire. If `f` is not
 locally integrable on `(0, ∞)`, then no `t ↦ t ^ (s - 1) • f t` is integrable there, so the Mellin
 transform is the zero function. -/
