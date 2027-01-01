@@ -11,7 +11,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.Freezing
 import TauCeti.Analysis.PDE.Regularity.Hessian.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # The Calderón–Zygmund estimate near a flat boundary for continuous coefficients

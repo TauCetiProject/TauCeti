@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.Algebra.Module.Submodule.Saturation
-import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.FieldSimp
 import TauCeti.RingTheory.Derivation.Adjoin
@@ -69,6 +68,9 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   derivative of `∏_{x ∈ s} Q(x t)` is `∑ₘ gₘ pₘ(s) tᵐ`, with `pₘ(s)` the power sums of `s`.
 * `PowerSeries.X_mul_derivative_expand`: the Euler operator `X * d⁄dX` commutes with `X ↦ Xᵖ` up to
   the factor `p`.
+* `PowerSeries.derivative_eq_zero_iff`, `PowerSeries.derivative_eq_zero_iff_eq_C`: a series has
+  derivative zero exactly when `n` times its `n`-th coefficient vanishes for every `n`, and, with
+  unique division by positive integers, exactly when it is constant.
 * `PowerSeries.derivative_pow_char`: in characteristic `p` the derivative of a `p`-th power
   vanishes.
 * `PowerSeries.constantCoeff_eq_zero_of_pow_eq_X_pow_mul`: an `n`-th root of `X ^ n F` has no
@@ -208,6 +210,32 @@ theorem coeff_X_mul_derivative (f : R⟦X⟧) (n : ℕ) :
     coeff n (X * d⁄dX f) = n * coeff n f := by
   have h := coeff_X_pow_mul_iterate_derivative f 1 n
   rwa [pow_one, Function.iterate_one, Nat.descFactorial_one] at h
+
+/-- A power series has derivative zero exactly when `n • coeff n f = 0` for every `n`. -/
+theorem derivative_eq_zero_iff {f : R⟦X⟧} : d⁄dX f = 0 ↔ ∀ n, n • coeff n f = 0 := by
+  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
+  · rw [nsmul_eq_mul, ← coeff_X_mul_derivative, h, mul_zero, map_zero]
+  · ext n
+    simpa [coeff_derivative, mul_comm] using h (n + 1)
+
+/-- **The kernel of the derivative.** Over a commutative semiring with unique division by positive
+integers, for instance a `ℚ`-algebra, the power series with derivative zero are exactly the
+constants. In characteristic `p`, the nonconstant series `X ^ p` has derivative zero. -/
+theorem derivative_eq_zero_iff_eq_C [HasUniqueDiv R] {f : R⟦X⟧} :
+    d⁄dX f = 0 ↔ f = C (constantCoeff f) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, derivative_C]⟩
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simpa only [coeff_C, hn, ite_false] using
+      (nsmul_eq_zero_iff_right hn).mp (derivative_eq_zero_iff.mp h n)
+
+/-- In prime characteristic, a series with zero derivative has no coefficients outside the
+multiples of the characteristic. -/
+theorem coeff_eq_zero_of_derivative_eq_zero {p : ℕ} [Fact p.Prime] [CharP R p] {f : R⟦X⟧}
+    (hf : d⁄dX f = 0) {n : ℕ} (hn : ¬ p ∣ n) : coeff n f = 0 :=
+  (nsmul_eq_zero_iff_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).mpr hn)).mp
+    ⟨by rw [nsmul_eq_mul, CharP.cast_eq_zero, zero_mul], derivative_eq_zero_iff.mp hf n⟩
 
 /-- In characteristic `p`, the derivative of a `p`-th power vanishes. In particular the Euler
 operator `X * d⁄dX` kills every `p`-th power, although `f ^ p` itself may be nonzero. -/
@@ -855,17 +883,5 @@ theorem derivative_aeval_polynomial {R : Type*} [CommRing R] (g : R⟦X⟧)
   rw [PolynomialModule.aeval_equivPolynomial, ← smul_eq_mul]
   exact Polynomial.derivative'.apply_aeval_eq' (derivative (R := R)) (Algebra.linearMap _ _)
     (fun p ↦ (derivative_algebraMap_polynomial (A := R) p).symm) g P
-
-/-- In prime characteristic, a series with zero derivative has no coefficients outside the
-multiples of the characteristic. -/
-theorem coeff_eq_zero_of_derivative_eq_zero {R : Type*} [CommRing R] {p : ℕ}
-    [Fact p.Prime] [CharP R p] {f : PowerSeries R}
-    (hf : derivative f = 0) {n : ℕ} (hn : ¬ p ∣ n) : coeff n f = 0 := by
-  have hn0 : n ≠ 0 := fun h ↦ hn (h ▸ dvd_zero p)
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn0
-  have h := congrArg (coeff m) hf
-  simp only [coeff_derivative, map_zero] at h
-  exact (CharP.isUnit_natCast_iff (R := R) (Fact.out : p.Prime)).mpr hn |>.mul_right_eq_zero.mp
-    (by simpa [Nat.cast_add, Nat.cast_one, mul_comm] using h)
 
 end PowerSeries

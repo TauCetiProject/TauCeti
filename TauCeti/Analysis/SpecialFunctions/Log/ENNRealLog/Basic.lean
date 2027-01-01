@@ -36,6 +36,7 @@ bounds on its extended logarithm.
   is the real logarithm of the norm.
 * `ENNReal.toReal_log`: the real part of the extended logarithm is the real logarithm of
   the real part.
+* `ENNReal.toENNReal_log_le`: the positive part of the extended logarithm of `x` is at most `x`.
 * `ENNReal.log_div_le_iff`: for real `t > 0`, `log d / t ≤ a` exactly when `d ≤ exp (a * t)`.
 * `ENNReal.toENNReal_neg_log_le_add_div`: the negative part of `log b` is at most that of `log a`
   plus the quotient `a / b`.
@@ -93,6 +94,15 @@ theorem _root_.ENNReal.toReal_log (x : ℝ≥0∞) : (ENNReal.log x).toReal = Re
   rcases eq_or_ne x ⊤ with rfl | htop
   · simp
   rw [ENNReal.log_pos_real h0 htop, EReal.toReal_coe]
+
+/-- The positive part of the extended logarithm of `x` is at most `x`. -/
+theorem _root_.ENNReal.toENNReal_log_le (x : ℝ≥0∞) : (ENNReal.log x).toENNReal ≤ x := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp
+  rcases eq_or_ne x ⊤ with rfl | htop
+  · simp
+  rw [ENNReal.log_pos_real h0 htop, EReal.real_coe_toENNReal, ENNReal.ofReal_le_iff_le_toReal htop]
+  exact Real.log_le_self ENNReal.toReal_nonneg
 
 /-- At a real `t > 0`, the bound `log d / t ≤ a` on the extended logarithm says
 `d ≤ exp (a * t)`. This includes `d = 0`, where `log d = ⊥`, and `d = ∞`, where `log d = ⊤`. -/

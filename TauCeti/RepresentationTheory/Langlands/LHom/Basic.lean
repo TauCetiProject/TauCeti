@@ -55,6 +55,10 @@ has a separately continuous multiplication, which holds if an open subgroup of `
 ## Main results
 
 * `TauCeti.Langlands.LHom.mapDomain_pointsAction`: the compatibility on points.
+* `TauCeti.Langlands.LHom.cocycle_smul_hom_eq_self_iff`: the homomorphism `f` of `(f, a)` is
+  equivariant exactly when the values of `a` centralize it.
+* `TauCeti.Langlands.LHom.pointHom_pow_eq` and
+  `TauCeti.Langlands.LHom.commute_pointHom_inl_pointHom_inr_pow`: powers of the image of `(h, w)`.
 * `TauCeti.Langlands.LHom.pointHom_comp`: the point homomorphism of a composite is the composite.
 * `TauCeti.Langlands.LHom.pointHom_smul_apply`: conjugation acts by conjugation on values.
 * `TauCeti.Langlands.LHom.comap_injective`: an L-homomorphism is determined by its pull-back along a
@@ -168,6 +172,21 @@ theorem crossedCocycle_pointHom (φ : LHom σ τ) :
       φ.cocycle :=
   CrossedCocycle.ext fun w ↦ by simp
 
+/-- A power of the image of `x = (h, w)` is the product of the image of the first coordinate of
+`x ^ n` and the `n`-th power of the image `(a(w), w)` of `(1, w)`. If `w ^ n` acts trivially on the
+source, then the two factors commute, by `commute_pointHom_inl_pointHom_inr_pow`. -/
+theorem pointHom_pow_eq (φ : LHom σ τ) (x : LGroup σ E) (n : ℕ) :
+    φ.pointHom x ^ n = φ.pointHom (inl (x ^ n).left) * φ.pointHom (inr x.right) ^ n := by
+  rw [← map_pow, ← map_pow, ← map_mul, ← map_pow, ← pow_right, ← mk_eq_inl_mul_inr]
+
+/-- If `w ^ n` acts trivially on the source of an L-homomorphism `(f, a)`, then the `n`-th power of
+the image `(a(w), w)` of `(1, w)` commutes with the images of the points of the source. -/
+theorem commute_pointHom_inl_pointHom_inr_pow (φ : LHom σ τ) {w : W} {n : ℕ} (hw : σ w ^ n = 1)
+    (h : WithConv (A →ₐ[E] E)) :
+    Commute (φ.pointHom (inl h)) (φ.pointHom (inr w) ^ n) := by
+  rw [← map_pow, ← map_pow]
+  exact (LGroup.commute_inl_inr_of_mem_ker (by rwa [MonoidHom.mem_ker, map_pow]) h).map φ.pointHom
+
 /-- An L-homomorphism is determined by its homomorphism of affine groups and its point
 homomorphism. -/
 theorem ext_of_pointHom {φ ψ : LHom σ τ} (h : φ.hom = ψ.hom) (hp : φ.pointHom = ψ.pointHom) :
@@ -209,6 +228,16 @@ theorem exists_ofEquivariant_eq {φ : LHom σ τ} (h : φ.cocycle = 1) :
     ∃ hf, ofEquivariant φ.hom hf = φ :=
   ⟨fun w ↦ by simpa [h] using φ.cocycle_smul w⁻¹, LHom.ext (ofEquivariant_hom ..) <| by
     rw [ofEquivariant_cocycle, h]⟩
+
+/-- The homomorphism of affine groups of an L-homomorphism `(f, a)` commutes with the actions of `w`
+exactly when `a(w)` centralizes `f`. -/
+theorem cocycle_smul_hom_eq_self_iff (φ : LHom σ τ) (w : W) :
+    φ.cocycle w • φ.hom = φ.hom ↔
+      (τ w).asIso.hom ≫ φ.hom = φ.hom ≫ (σ w).asIso.hom := by
+  rw [← cancel_mono ((σ w)⁻¹).asIso.hom, ← φ.cocycle_smul, CommHopfAlgCat.Hom.smul_comp,
+    smul_left_cancel_iff]
+  simp only [Aut.inv_asIso, Iso.symm_hom]
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
 
 /-- A continuous crossed cocycle `a` gives the L-homomorphism `(1, a)`, whose homomorphism of affine
 groups is trivial. -/
@@ -488,6 +517,12 @@ theorem comap_hom (φ : LHom σ τ) (ι : W' →ₜ* W) : (φ.comap ι).hom = φ
 theorem comap_cocycle_apply (φ : LHom σ τ) (ι : W' →ₜ* W) (w : W') :
     (φ.comap ι).cocycle w = φ.cocycle (ι w) :=
   φ.cocycle.comapOfEq_apply _ _ w
+
+/-- The kernel of the cocycle of a pull-back is the preimage of the kernel of the cocycle. -/
+@[simp]
+theorem ker_comap_cocycle (φ : LHom σ τ) (ι : W' →ₜ* W) :
+    (φ.comap ι).cocycle.ker = φ.cocycle.ker.comap (ι : W' →* W) :=
+  φ.cocycle.ker_comapOfEq _ _
 
 /-- The point homomorphism of the pull-back of `(f, a)` is the restriction of the point
 homomorphism of `(f, a)`. -/

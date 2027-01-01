@@ -42,6 +42,12 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `TauCeti.exists_isIntegral_smul_of_isLocalization`: if `M⁻¹R` is integral over `M⁻¹A` for an
   `A`-algebra `R`, every element of `R` becomes integral over `A` after multiplication by an
   element of `M`.
+* `TauCeti.IsLocalization.exists_isIntegral_mul_eq_algebraMap`: an element of `M⁻¹S` integral over
+  `M⁻¹R` is, up to an element of `M`, the image of an element of `S` integral over `R`. It is
+  extracted from the proof of `TauCeti.IsLocalization.isIntegrallyClosedIn` ported from
+  pcfawd-formalization (see below).
+* `TauCeti.IsLocalization.mem_of_isIntegral`: a subring of `M⁻¹S` containing the images of `M⁻¹R`
+  and of the elements of `S` integral over `R` contains every element integral over `M⁻¹R`.
 * `TauCeti.IsLocalization.isIntegrallyClosedIn`: if `R` is integrally closed in `S`, then `M⁻¹R` is
   integrally closed in `M⁻¹S`. Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
@@ -53,9 +59,15 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk'`: an element of a localization of
   `R` at nonzerodivisors which is integral over `R` lies in `P⁻¹R` for every submonoid `P` with
   `P⁻¹R` integrally closed.
+* `IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral`: if inverting `x` gives an
+  integrally closed ring, multiplication by some power of `x` carries a given integral element of
+  the total ring of fractions into the image of `R`.
 * `RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero`: for `K` the fraction ring of
   `R`, integral dependence over `K[y₁, …, y_e]` gives an equation over `R[y₁, …, y_e]` whose
   leading coefficient is a nonzerodivisor of `R`.
+* `IsLocalization.isAlgebraic_iff`, `IsFractionRing.isAlgebraic_iff_of_commRing`: an element of a
+  ring is algebraic over a commutative ring `R` iff it is algebraic over a localization of `R` at
+  nonzerodivisors (in particular, over the total ring of fractions of `R`).
 -/
 
 public section
@@ -230,6 +242,46 @@ variable {R S Rf Sf : Type*} [CommRing R] [CommRing S] [CommRing Rf] [CommRing S
   [Algebra R S] [Algebra R Rf] [Algebra S Sf] [Algebra Rf Sf] [Algebra R Sf]
   [IsScalarTower R S Sf] [IsScalarTower R Rf Sf]
 
+/-- Let `Rf` and `Sf` be the localizations of `R` and of an `R`-algebra `S` at a submonoid `M` of
+`R`. An element `x` of `Sf` integral over `Rf` becomes, after multiplication by an element `m` of
+`M`, the image of an element of `S` integral over `R`.
+
+Extracted from the proof of `TauCeti.IsLocalization.isIntegrallyClosedIn`, which is ported from
+T. Dupuy, T. Tucker and Z. Wang, pcfawd-formalization at commit
+`9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0), where it is
+`Pcf.Stacks.isIntegrallyClosedIn_of_isLocalization`. -/
+theorem IsLocalization.exists_isIntegral_mul_eq_algebraMap (M : Submonoid R) [IsLocalization M Rf]
+    [IsLocalization (Algebra.algebraMapSubmonoid S M) Sf] {x : Sf} (hx : IsIntegral Rf x) :
+    ∃ y : S, IsIntegral R y ∧ ∃ m ∈ M, x * algebraMap R Sf m = algebraMap S Sf y := by
+  -- Use that `integralClosure Rf Sf` is the localization of `integralClosure R S` at `M`.
+  let := integralClosureMapAlgebra R S Rf Sf
+  have := isScalarTower_integralClosureMapAlgebra_right R S Rf Sf
+  have := isScalarTower_integralClosureMapAlgebra_left R S Rf Sf
+  have hloc := IsLocalization.integralClosure (R := R) (S := S) (Rf := Rf) (Sf := Sf) M
+  obtain ⟨⟨⟨y, hy⟩, _, m, hm, rfl⟩, e⟩ := IsLocalization.surj
+    (Algebra.algebraMapSubmonoid (integralClosure R S) M) (⟨x, hx⟩ : integralClosure Rf Sf)
+  refine ⟨y, hy, m, hm, ?_⟩
+  have e' := congrArg Subtype.val e
+  simp only [coe_algebraMap_integralClosureMapAlgebra, MulMemClass.coe_mul,
+    ← IsScalarTower.algebraMap_apply] at e'
+  rw [← e', IsScalarTower.algebraMap_apply R (integralClosure Rf Sf) Sf,
+    Subalgebra.algebraMap_apply]
+
+/-- Let `Rf` and `Sf` be the localizations of `R` and of an `R`-algebra `S` at a submonoid `M` of
+`R`. A subring `T` of `Sf` containing the image of `Rf` and the images of the elements of `S`
+integral over `R` contains every element of `Sf` integral over `Rf`. -/
+theorem IsLocalization.mem_of_isIntegral (M : Submonoid R) [IsLocalization M Rf]
+    [IsLocalization (Algebra.algebraMapSubmonoid S M) Sf] {T : Subring Sf}
+    (hR : ∀ b, algebraMap Rf Sf b ∈ T) (hS : ∀ y : S, IsIntegral R y → algebraMap S Sf y ∈ T)
+    {x : Sf} (hx : IsIntegral Rf x) : x ∈ T := by
+  obtain ⟨y, hy, m, hm, e⟩ := exists_isIntegral_mul_eq_algebraMap (S := S) M hx
+  obtain ⟨u, hu⟩ := IsLocalization.map_units Rf ⟨m, hm⟩
+  have hx' : x = algebraMap S Sf y * algebraMap Rf Sf ↑u⁻¹ := by
+    rw [← e, IsScalarTower.algebraMap_apply R Rf Sf, ← hu, mul_assoc, ← map_mul, Units.mul_inv,
+      map_one, mul_one]
+  rw [hx']
+  exact T.mul_mem (hS y hy) (hR _)
+
 /-- Being integrally closed in an algebra is preserved by localizing both rings at the same
 submonoid of the base: if `R` is integrally closed in `S`, then `M⁻¹R` is integrally closed in
 `M⁻¹S`. It is not an instance: the submonoid `M` does not appear in the conclusion, so it
@@ -246,16 +298,9 @@ theorem IsLocalization.isIntegrallyClosedIn (M : Submonoid R) [IsLocalization M 
     rw [IsLocalization.algebraMap_eq_map_map_submonoid M S Rf Sf]
     exact IsLocalization.map_injective_of_injective (M := M) (g := algebraMap R S) Rf Sf
       (isIntegrallyClosedIn_iff.mp ‹IsIntegrallyClosedIn R S›).1
-  · -- Use that `integralClosure Rf Sf` is the localization of `integralClosure R S` at `M`.
-    let := integralClosureMapAlgebra R S Rf Sf
-    have := isScalarTower_integralClosureMapAlgebra_right R S Rf Sf
-    have := isScalarTower_integralClosureMapAlgebra_left R S Rf Sf
-    have hloc := IsLocalization.integralClosure (R := R) (S := S) (Rf := Rf) (Sf := Sf) M
-    obtain ⟨⟨⟨y, hy⟩, _, m, hm, rfl⟩, e⟩ := IsLocalization.surj
-      (Algebra.algebraMapSubmonoid (integralClosure R S) M) (⟨x, hx⟩ : integralClosure Rf Sf)
+  · obtain ⟨y, hy, m, hm, e⟩ := exists_isIntegral_mul_eq_algebraMap (S := S) M hx
     obtain ⟨r, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hy
     refine ⟨IsLocalization.mk' Rf r ⟨m, hm⟩, ?_⟩
-    have e' := congrArg Subtype.val e
     have hu : IsUnit (algebraMap R Sf m) := by
       rw [IsScalarTower.algebraMap_apply R S Sf]
       exact IsLocalization.map_units Sf
@@ -263,11 +308,10 @@ theorem IsLocalization.isIntegrallyClosedIn (M : Submonoid R) [IsLocalization M 
           Algebra.algebraMapSubmonoid S M)
     refine (hu.mul_left_inj).mp ?_
     have h1 := congrArg (algebraMap Rf Sf) (IsLocalization.mk'_spec Rf r (⟨m, hm⟩ : M))
-    -- `e'`: `x * algebraMap R Sf m = algebraMap R Sf r`
-    simp only [coe_algebraMap_integralClosureMapAlgebra, map_mul, ← IsScalarTower.algebraMap_apply]
-      at h1 e'
+    -- `e`: `x * algebraMap R Sf m = algebraMap R Sf r`
+    simp only [map_mul, ← IsScalarTower.algebraMap_apply] at h1 e
     rw [h1]
-    exact e'.symm
+    exact e.symm
 
 end IsIntegrallyClosedIn
 
@@ -335,6 +379,24 @@ end IsIntegral
 
 end TauCeti
 
+/-- **Powers of `x` carry integral fractions into `R`.** If inverting `x` in a commutative ring `R`
+gives an integrally closed ring, then for every element of the total ring of fractions integral over
+`R`, multiplication by some power of `x` carries it into the image of `R`. The element `x` may be a
+zero divisor, so this need not exhibit a power of `x` as a denominator. -/
+theorem IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral {R K : Type*} (S : Type*)
+    [CommRing R] [CommRing S] [Algebra R S] [IsIntegrallyClosed S] [CommRing K] [Algebra R K]
+    [IsFractionRing R K] {x : R} [IsLocalization.Away x S] {f : K} (hf : IsIntegral R f) :
+    ∃ n : ℕ, algebraMap R K (x ^ n) * f ∈ (algebraMap R K).range := by
+  have : IsIntegrallyClosed (Localization (.powers x)) :=
+    .of_equiv (IsLocalization.algEquiv (.powers x) S (Localization (.powers x))).toRingEquiv
+  obtain ⟨r, t, rfl⟩ := IsLocalization.exists_mk'_eq (nonZeroDivisors R) f
+  obtain ⟨b, _, _, ⟨n, rfl⟩, ⟨m, rfl⟩, h⟩ :=
+    TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' le_rfl r t hf (.powers x)
+  refine ⟨m + n, x ^ m * b, ?_⟩
+  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.eq_mk'_iff_mul_eq, ← map_mul, pow_add,
+    mul_assoc, mul_assoc]
+  exact congrArg _ h
+
 /-- **The integral closure in a localization is finite after localizing.** If `B` is the
 localization of `A` at `M`, then the integral closure of `A` in `B`, localized at `M`, is a finite
 module over `M⁻¹A`: it is generated by `1`. -/
@@ -379,5 +441,35 @@ theorem RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero {σ R K 
       Polynomial.smul_eq_C_mul, Polynomial.leadingCoeff_mul_monic hP, Polynomial.leadingCoeff_C]
   · rw [← MvPolynomial.algebraMap_def]
     exact IsLocalization.integerNormalization_eval₂_eq_zero N f P hPz
+
+/-- An element of a ring `S` is algebraic over a commutative ring `R` iff it is algebraic over a
+localization `K` of `R` at a submonoid `M` of nonzerodivisors.
+
+The proof adapts Mathlib's `IsFractionRing.isAlgebraic_iff`
+(`Mathlib/RingTheory/Localization/Integral.lean`) from fraction fields of domains to localizations
+at nonzerodivisors of arbitrary commutative rings. -/
+theorem IsLocalization.isAlgebraic_iff {R : Type*} [CommRing R] (M : Submonoid R) (K : Type*)
+    {S : Type*} [CommRing K] [Algebra R K] [IsLocalization M K] (hM : M ≤ nonZeroDivisors R)
+    [Ring S] [Algebra R S] [Algebra K S] [IsScalarTower R K S] {x : S} :
+    IsAlgebraic R x ↔ IsAlgebraic K x := by
+  refine ⟨fun h ↦ h.extendScalars (IsLocalization.injective K hM), ?_⟩
+  rintro ⟨p, hp, px⟩
+  obtain ⟨b, hb, hbp⟩ := IsLocalization.integerNormalization_spec M p
+  refine ⟨IsLocalization.integerNormalization M p, fun h ↦ hp ?_, ?_⟩
+  · rw [h, Polynomial.map_zero, ← IsScalarTower.algebraMap_smul K] at hbp
+    have hu : IsUnit (algebraMap R K b) := IsLocalization.map_units K ⟨b, hb⟩
+    exact hu.smul_left_cancel.mp (by simpa using hbp.symm)
+  · rw [← Polynomial.aeval_map_algebraMap K, hbp, ← IsScalarTower.algebraMap_smul K,
+      map_smul, px, smul_zero]
+
+/-- An element of a ring `S` is algebraic over a commutative ring `R` iff it is algebraic over its
+total ring of fractions `K`. This generalizes Mathlib's `IsFractionRing.isAlgebraic_iff`
+(`Mathlib/RingTheory/Localization/Integral.lean`) from fraction fields of domains to total rings of
+fractions of arbitrary commutative rings. -/
+theorem IsFractionRing.isAlgebraic_iff_of_commRing (R K : Type*) {S : Type*}
+    [CommRing R] [CommRing K] [Algebra R K] [IsFractionRing R K]
+    [Ring S] [Algebra R S] [Algebra K S] [IsScalarTower R K S] {x : S} :
+    IsAlgebraic R x ↔ IsAlgebraic K x :=
+  IsLocalization.isAlgebraic_iff (nonZeroDivisors R) K le_rfl
 
 end

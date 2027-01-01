@@ -18,7 +18,9 @@ charts of `M` followed by `e` (`OpenPartialHomeomorph.atlas_chartedSpaceComp`).
 
 The case of a homeomorphism `Φ : H ≃ₜ H'` is `Homeomorph.chartedSpaceComp`, with
 `Homeomorph.chartAt_chartedSpaceComp` and `Homeomorph.atlas_chartedSpaceComp`;
-`Homeomorph.chartedSpaceComp_def` identifies it with the general construction.
+`Homeomorph.chartedSpaceComp_def` identifies it with the general construction. Changing the model
+along the identity does nothing (`Homeomorph.chartedSpaceComp_refl`), and changing it along `Φ` and
+then along `Ψ` is changing it along the composite (`Homeomorph.chartedSpaceComp_chartedSpaceComp`).
 -/
 
 public section
@@ -84,5 +86,22 @@ theorem atlas_chartedSpaceComp (Φ : H ≃ₜ H') (M : Type*) [TopologicalSpace 
     [ChartedSpace H M] :
     @atlas H' _ M _ (Φ.chartedSpaceComp M) = (· ≫ₕ Φ.toOpenPartialHomeomorph) '' atlas H M :=
   Φ.toOpenPartialHomeomorph.atlas_chartedSpaceComp _ M
+
+/-- Following the charts of `M` with the identity does not change them. -/
+@[simp]
+theorem chartedSpaceComp_refl (M : Type*) [TopologicalSpace M] [h : ChartedSpace H M] :
+    (Homeomorph.refl H).chartedSpaceComp M = h :=
+  ChartedSpace.ext (by simp [atlas_chartedSpaceComp]) (by ext1 x; simp [chartAt_chartedSpaceComp])
+
+/-- Following the charts of `M` with `Φ` and then with `Ψ` is following them with the composite. -/
+theorem chartedSpaceComp_chartedSpaceComp {H'' : Type*} [TopologicalSpace H''] (Φ : H ≃ₜ H')
+    (Ψ : H' ≃ₜ H'') (M : Type*) [TopologicalSpace M] [ChartedSpace H M] :
+    letI := Φ.chartedSpaceComp M
+    Ψ.chartedSpaceComp M = (Φ.trans Ψ).chartedSpaceComp M := by
+  let := Φ.chartedSpaceComp M
+  refine ChartedSpace.ext ?_ ?_
+  · simp [atlas_chartedSpaceComp, image_image, OpenPartialHomeomorph.trans_assoc]
+  · ext1 x
+    simp [chartAt_chartedSpaceComp, OpenPartialHomeomorph.trans_assoc]
 
 end Homeomorph

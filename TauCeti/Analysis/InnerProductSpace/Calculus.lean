@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -78,6 +79,8 @@ identity from which the second derivative of an isometry between two metrics is 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
 * `DifferentiableAt.hasDerivAt_norm_sq_smul`: the squared norm derivative along a real ray.
+* `TauCeti.iteratedDeriv_inner_const_left`: the iterated derivatives of `t ↦ ⟪v, u t⟫` are
+  `⟪v, u⁽ʲ⁾(t)⟫`.
 * `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
 * `TauCeti.preimage_norm_sq_singleton`: the level set of the squared norm through `x` is the
   sphere of radius `‖x‖` centred at `0`.
@@ -170,6 +173,15 @@ theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAd
     fderiv 𝕜 (fun y : F ↦ ⟪v, y⟫_𝕜) = fun _ ↦ innerSL 𝕜 v := by
   rw [← coe_innerSL_apply]
   exact funext fun _ ↦ (innerSL 𝕜 v).fderiv
+
+/-- The iterated derivatives of a coordinate `⟪v, u⟫` of a curve `u` that is `C^n` at `t` are
+the coordinates of its iterated derivatives at `t`, up to order `n`. -/
+theorem TauCeti.iteratedDeriv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {n : WithTop ℕ∞} {u : 𝕜 → F} {t : 𝕜} (hu : ContDiffAt 𝕜 n u t)
+    (v : F) {j : ℕ} (hj : j ≤ n) :
+    iteratedDeriv j (fun s ↦ ⟪v, u s⟫_𝕜) t = ⟪v, iteratedDeriv j u t⟫_𝕜 := by
+  simpa only [Function.comp_def, innerSL_apply_apply] using
+    (innerSL 𝕜 v).iteratedDeriv_comp_left hu hj
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

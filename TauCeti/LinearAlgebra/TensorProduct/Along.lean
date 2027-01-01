@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -49,6 +50,7 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.span_range_includeRight`: the tensors `1 ⊗ m` span `B ⊗[A, f] M`.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
+* `TauCeti.TensorAlong.nontrivial`: for faithfully flat `f` and `M ≠ 0`, `B ⊗[A, f] M` is nonzero.
 * `TauCeti.TensorAlong.untwistEquiv_smul`: for bijective `f`, in the same-vector model of
   `B ⊗[A, f] M` the scalar `b` acts on `M` as `f⁻¹ b`.
 * `TauCeti.TensorAlong.rank_eq`, `TauCeti.TensorAlong.finrank_eq`: extension of scalars along an
@@ -120,6 +122,15 @@ instance instAddCommGroup {B : Type*} [CommRing B] (f : A →+* B) (M : Type*) [
     [Module A M] : AddCommGroup (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : AddCommGroup (B ⊗[A] M))
+
+/-- The extension of scalars of a nonzero module along a faithfully flat ring homomorphism is
+nonzero. -/
+theorem nontrivial {A B : Type*} [CommRing A] [CommRing B] {f : A →+* B} (hf : f.FaithfullyFlat)
+    (M : Type*) [AddCommGroup M] [Module A M] [Nontrivial M] : Nontrivial (TensorAlong f M) :=
+  letI := f.toAlgebra
+  have : Module.FaithfullyFlat A B :=
+    RingHom.faithfullyFlat_algebraMap_iff.1 (by rwa [RingHom.algebraMap_toAlgebra])
+  (inferInstance : Nontrivial (B ⊗[A] M))
 
 variable {f : A →+* B} {M : Type*} [AddCommMonoid M] [Module A M]
 

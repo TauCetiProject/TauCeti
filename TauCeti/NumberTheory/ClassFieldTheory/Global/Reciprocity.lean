@@ -435,7 +435,7 @@ theorem mem_range_ideleClassNormMap_fixedField_iff (H : Subgroup Gal(L/K))
   simp only [MonoidHom.coe_toAdditive, Function.comp_apply, toMul_ofMul,
     Group.Abelianization.map_of, ofMul_eq_zero,
     IntermediateField.restrictNormalHom_val,
-    abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
+    Subgroup.abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
 
 open _root_.IntermediateField GlobalNumberFields in
 /-- An idele class is a norm from an abelian extension exactly when it is a norm from

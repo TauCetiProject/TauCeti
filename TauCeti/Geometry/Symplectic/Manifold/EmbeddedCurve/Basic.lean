@@ -9,12 +9,14 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
+public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Data.Finsupp.Single
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
@@ -39,6 +41,8 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   fundamental class of `Σ` for its complex orientation (`TauCeti.complexFundamentalClass`). Read
   with integer coefficients it is the image `u_*[Σ]_ℤ` of the integral fundamental class
   (`TauCeti.EmbeddedPseudoholomorphicCurve.uliftIntHomologyIso_homologyClass`).
+  An injective `C¹` pseudoholomorphic map with injective differentials gives such a curve
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.ofInjective`).
 * **Immersed surfaces inside an embedded curve have invariant tangent planes.** Where a `C¹` map
   from a surface into the image of `u` is immersive, its tangent plane is that of `u`, so it is
   invariant under `J`
@@ -69,7 +73,11 @@ almost complex manifold `(X, J)` modelled on a real normed space.
 * The **configurations** in class `A` (`TauCeti.embeddedCurveConfigurations J A`) are the
   multiplicity functions `l : Set X →₀ ℕ` whose support consists of pairwise disjoint embedded
   pseudoholomorphic images with `∑ l S • [S] = A`
-  (`TauCeti.mem_embeddedCurveConfigurations`). This is the set
+  (`TauCeti.mem_embeddedCurveConfigurations`). Finitely many embedded curves with pairwise disjoint
+  images and multiplicities give one
+  (`TauCeti.sum_single_range_mem_embeddedCurveConfigurations`), and a point configuration
+  (`TauCeti.pointConfigurations`) if the multiplicities are positive and every point lies on one of
+  the images (`TauCeti.sum_single_range_mem_pointConfigurations`). The configurations are the set
   `TauCeti.compatibleConfigurations` of the abstract weighted count
   (`TauCeti.configurationCount`), with the images as candidates, their classes and disjointness
   as compatibility. An image `S` taken with multiplicity `m` is a configuration in class
@@ -254,6 +262,41 @@ theorem range_toFun_compDiffeomorph {S : Type} [TopologicalSpace S] [ChartedSpac
     range (C.compDiffeomorph hn e).toFun = range C.toFun := by
   rw [toFun_compDiffeomorph]
   exact e.surjective.range_comp C.toFun
+
+section OfInjective
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] {S : Type} [TopologicalSpace S] [T2Space S]
+  [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [ConnectedSpace S] (u : C(S, X))
+  (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+  (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) (hinj : Function.Injective u)
+
+/-- An injective `C¹` pseudoholomorphic map with injective differentials from a compact connected
+Riemann surface, as an embedded pseudoholomorphic curve. -/
+@[expose] def ofInjective : EmbeddedPseudoholomorphicCurve J where
+  carrier := S
+  toFun := u
+  isImmersion := by
+    have : IsManifold 𝓘(ℝ, ℂ) ∞ S := .restrictScalars ℝ ‹_›
+    have : IsManifold 𝓘(ℝ, ℂ) 1 S := .of_le (n := ∞) (by simp)
+    have : IsManifold I 1 X := .of_le (n := ∞) (by simp)
+    exact hu.isImmersion_of_injective_mfderiv le_rfl himm
+  injective := hinj
+  isPseudoholomorphic := hJu
+
+@[simp]
+theorem toFun_ofInjective : (ofInjective u hu hJu himm hinj).toFun = u := (rfl)
+
+/-- The image of the embedded curve given by an injective immersion `u` is the image of `u`. -/
+theorem range_toFun_ofInjective : range (ofInjective u hu hJu himm hinj).toFun = range u := (rfl)
+
+/-- The class of the embedded curve given by an injective immersion `u : S → X` is `u_*[S]`. -/
+@[simp]
+theorem homologyClass_ofInjective : (ofInjective u hu hJu himm hinj).homologyClass =
+    (complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex u :=
+  (homologyClass_def _).trans <| congrArg _ <| ContinuousMap.ext <| congrFun <|
+    coe_toContinuousMap (ofInjective u hu hJu himm hinj)
+
+end OfInjective
 
 variable [T2Space X]
 
@@ -507,5 +550,50 @@ theorem embeddedCurveClass_range (C : EmbeddedPseudoholomorphicCurve J) :
   rw [embeddedCurveClass, dite_eq_left C.isEmbeddedPseudoholomorphicImage]
   exact C.isEmbeddedPseudoholomorphicImage.choose.homologyClass_eq_of_range_eq C
     C.isEmbeddedPseudoholomorphicImage.choose_spec
+
+/-- The class of the image of an injective immersed closed pseudoholomorphic curve `u : S → X` is
+`u_*[S]`. -/
+theorem embeddedCurveClass_range_of_injective [FiniteDimensional ℝ E] [I.Boundaryless]
+    {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+    [CompactSpace S] [ConnectedSpace S] {u : C(S, X)} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) (hinj : Function.Injective u) :
+    embeddedCurveClass J (range u) =
+      (complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex u := by
+  rw [← EmbeddedPseudoholomorphicCurve.range_toFun_ofInjective u hu hJu himm hinj,
+    embeddedCurveClass_range, EmbeddedPseudoholomorphicCurve.homologyClass_ofInjective]
+
+/-- **Disjoint embedded curves with multiplicities are a configuration.** For finitely many embedded
+curves `C i` with pairwise disjoint images and multiplicities `m i`, possibly zero, the images with
+these multiplicities are a configuration in the class `∑ i, m i • [C i]`. -/
+theorem sum_single_range_mem_embeddedCurveConfigurations {κ : Type*} [Fintype κ]
+    {C : κ → EmbeddedPseudoholomorphicCurve J} {m : κ → ℕ}
+    (hC : Pairwise fun i j ↦ Disjoint (range (C i).toFun) (range (C j).toFun)) :
+    ∑ i, Finsupp.single (range (C i).toFun) (m i) ∈
+      embeddedCurveConfigurations J (∑ i, m i • (C i).homologyClass) := by
+  rw [embeddedCurveConfigurations_def, mem_compatibleConfigurations]
+  refine ⟨fun T hT ↦ ?_, fun T hT T' hT' hTT' ↦ ?_, by simp [map_sum]⟩
+  · obtain ⟨i, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT
+    exact (C i).isEmbeddedPseudoholomorphicImage
+  · obtain ⟨i, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT
+    obtain ⟨j, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT'
+    exact hC fun h ↦ hTT' (h ▸ rfl)
+
+/-- **Disjoint embedded curves through the points are a point configuration.** Let `C i` be finitely
+many embedded closed pseudoholomorphic curves with pairwise disjoint images, and `m i` positive
+multiplicities. If every point lies on one of the images, the images with the multiplicities `m i`
+are a point configuration of embedded pseudoholomorphic images in the class `∑ i, m i • [C i]`. -/
+theorem sum_single_range_mem_pointConfigurations {κ P : Type*} [Fintype κ]
+    {C : κ → EmbeddedPseudoholomorphicCurve J} {m : κ → ℕ}
+    (hC : Pairwise fun i j ↦ Disjoint (range (C i).toFun) (range (C j).toFun)) (hm : ∀ i, 0 < m i)
+    {pts : Set X → Finset P} (hcov : ∀ p, ∃ i, p ∈ pts (range (C i).toFun)) :
+    ∑ i, Finsupp.single (range (C i).toFun) (m i) ∈
+      pointConfigurations Disjoint (embeddedCurveClass J) pts
+        {T | IsEmbeddedPseudoholomorphicImage J T} (∑ i, m i • (C i).homologyClass) := by
+  refine mem_pointConfigurations.2 ⟨?_, fun p ↦ ?_⟩
+  · rw [← embeddedCurveConfigurations_def]
+    exact sum_single_range_mem_embeddedCurveConfigurations hC
+  · obtain ⟨i, hi⟩ := hcov p
+    exact ⟨_, Finsupp.mem_support_finsetSum_single_iff.2 ⟨i, Finset.mem_univ i, hm i, rfl⟩, hi⟩
 
 end TauCeti

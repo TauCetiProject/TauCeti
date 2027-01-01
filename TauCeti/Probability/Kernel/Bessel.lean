@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.NoncentralChi.Basic
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Continuity
 import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
+import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.NoncentralChi.PDF
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Projection
@@ -111,10 +112,8 @@ variable {t} in
 theorem map_coe_besselTransitionKernel (ht : t ≠ 0) :
     (besselTransitionKernel k t r).map ((↑) : ℝ≥0 → ℝ) =
     noncentralChiMeasure k (r / NNReal.sqrt t) √t := by
-  rw [besselTransitionKernel_apply k r ht, Measure.map_map (by fun_prop) (by fun_prop)]
-  refine (Measure.map_congr ?_).trans Measure.map_id
-  filter_upwards [ae_nonneg_noncentralChiMeasure k (r / NNReal.sqrt t) √t] with x hx
-  simp [hx]
+  rw [besselTransitionKernel_apply k r ht,
+    Measure.map_coe_map_toNNReal_of_ae_nonneg (ae_nonneg_noncentralChiMeasure k _ _)]
 
 /-- For a Gaussian vector `Z` with mean zero and covariance `t` times the identity, the law of
 `‖x + Z‖` is `besselTransitionKernel d t ‖x‖`, where `d` is the dimension of `E`. -/
