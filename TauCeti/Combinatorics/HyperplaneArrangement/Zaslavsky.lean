@@ -10,18 +10,21 @@ public import TauCeti.Combinatorics.HyperplaneArrangement.Whitney
 public import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+import Mathlib.Algebra.Order.Star.Real
+import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.Convex.Recession.Basic
+import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Zaslavsky's theorem
 
 The number of regions of a finite real hyperplane arrangement `A` in `d → ℝ` is
-`(-1) ^ d * χ_A(-1)`, where `χ_A` is the characteristic polynomial, and the number of regions
-whose intersection with the span of the normals is bounded is `(-1) ^ rank A * χ_A(1)`.
-
+`(-1) ^ |d| * χ_A(-1)`, where `|d|` is the cardinality of `d` and `χ_A` is the characteristic
+polynomial. If `r` is the dimension of the span of the normals of `A`, the number of regions
+whose intersection with that span is bounded is `(-1) ^ r * χ_A(1)`.
 ## Main definitions
 
 * `TauCeti.Arrangement.relativelyBoundedRegions`: the regions whose intersection with the span of
@@ -30,9 +33,9 @@ whose intersection with the span of the normals is bounded is `(-1) ^ rank A * �
 ## Main results
 
 * `TauCeti.Arrangement.finite_regions`: a finite arrangement has finitely many regions.
-* `TauCeti.Arrangement.ncard_regions`: **Zaslavsky's theorem**, `#regions = (-1) ^ d * χ_A(-1)`.
+* `TauCeti.Arrangement.ncard_regions`: **Zaslavsky's theorem**, `#regions = (-1) ^ |d| * χ_A(-1)`.
 * `TauCeti.Arrangement.ncard_relativelyBoundedRegions`: the bounded part,
-  `#relativelyBoundedRegions = (-1) ^ rank A * χ_A(1)`.
+  `#relativelyBoundedRegions = (-1) ^ r * χ_A(1)`.
 * `TauCeti.Arrangement.relativelyBoundedRegions_eq_of_span_eq_top`: when the normals span the
   space, the relatively bounded regions are the bounded regions.
 
@@ -121,23 +124,6 @@ private lemma kerInf_insert [DecidableEq ι] (B : Finset ι) (a : ι) :
 private lemma kerInf_empty : kerInf l (∅ : Finset ι) = ⊤ := by
   simp [kerInf]
 
-/-- A nonzero functional on `W` cuts it in a subspace of codimension one. -/
-private lemma finrank_inf_ker_add_one [FiniteDimensional ℝ V] {W : Submodule ℝ V} {f : Dual ℝ V}
-    {w : V} (hw : w ∈ W) (hfw : f w ≠ 0) :
-    finrank ℝ ↥(W ⊓ LinearMap.ker f) + 1 = finrank ℝ W := by
-  have hsup : W ⊔ LinearMap.ker f = ⊤ := by
-    refine Submodule.eq_top_iff'.2 fun v ↦ Submodule.mem_sup.2
-      ⟨(f v / f w) • w, W.smul_mem _ hw, v - (f v / f w) • w, ?_, by abel⟩
-    rw [LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hfw, sub_self]
-  have hrange : LinearMap.range f = ⊤ :=
-    LinearMap.range_eq_top.2 fun t ↦ ⟨(t / f w) • w, by
-      rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hfw]⟩
-  have h1 := Submodule.finrank_sup_add_finrank_inf_eq W (LinearMap.ker f)
-  have h2 := LinearMap.finrank_range_add_finrank_ker f
-  rw [hsup, finrank_top] at h1
-  rw [hrange, finrank_top, finrank_self] at h2
-  omega
-
 /-- The indicator `1` or `0` of a proposition, as an integer. -/
 private noncomputable def ind (P : Prop) : ℤ := by
   classical exact if P then 1 else 0
@@ -213,6 +199,24 @@ private lemma exists_mem_cell_eq {p y z : V} {W : Submodule ℝ V} {s T : Finset
   · rw [hval]
     linear_combination (-1 : ℝ) * hθd
 
+/-- A cell disjoint from the hyperplane `l a = c a` lies wholly on one side of it. -/
+private lemma cell_subset_gt_or_subset_lt {p : V} {W : Submodule ℝ V} {s T : Finset ι} {a : ι}
+    (hM : ¬(cell l c p W s T ∩ {x | l a x = c a}).Nonempty) :
+    cell l c p W s T ⊆ {x | c a < l a x} ∨ cell l c p W s T ⊆ {x | l a x < c a} := by
+  by_cases hP : ∃ y ∈ cell l c p W s T, c a < l a y
+  · obtain ⟨y, hy, hya⟩ := hP
+    refine Or.inl fun z hz ↦ ?_
+    rcases lt_trichotomy (l a z) (c a) with h | h | h
+    · obtain ⟨x, hx, hxa⟩ := exists_mem_cell_eq hy hz hya h
+      exact (hM ⟨x, hx, hxa⟩).elim
+    · exact (hM ⟨z, hz, h⟩).elim
+    · exact h
+  · refine Or.inr fun z hz ↦ ?_
+    rcases lt_trichotomy (l a z) (c a) with h | h | h
+    · exact h
+    · exact (hM ⟨z, hz, h⟩).elim
+    · exact (hP ⟨z, hz, h⟩).elim
+
 /-- Cutting a cell `C` by a transverse hyperplane `H`: `[C ∩ H⁺] + [C ∩ H⁻] = [C] + [C ∩ H]`. -/
 private lemma ind_cell_gt_add_ind_cell_lt {p u : V} {W : Submodule ℝ V} {s T : Finset ι} {a : ι}
     (hu : u ∈ W) (hua : l a u = 1) :
@@ -224,20 +228,13 @@ private lemma ind_cell_gt_add_ind_cell_lt {p u : V} {W : Submodule ℝ V} {s T :
     obtain ⟨⟨y, hy, hya⟩, ⟨z, hz, hza⟩⟩ := exists_mem_cell_lt_and_gt hx hxa hu hua
     rw [ind_pos ⟨y, hy, hya⟩, ind_pos ⟨z, hz, hza⟩, ind_pos ⟨x, hx⟩, ind_pos ⟨x, hx, hxa⟩]
   rw [ind_neg hM]
-  by_cases hP : (cell l c p W s T ∩ {x | c a < l a x}).Nonempty
-  · have hQ : ¬(cell l c p W s T ∩ {x | l a x < c a}).Nonempty := by
-      rintro ⟨z, hz, hza⟩
-      obtain ⟨y, hy, hya⟩ := hP
-      obtain ⟨x, hx, hxa⟩ := exists_mem_cell_eq hy hz hya hza
-      exact hM ⟨x, hx, hxa⟩
-    rw [ind_pos hP, ind_neg hQ, ind_pos (hP.mono Set.inter_subset_left)]
-  by_cases hQ : (cell l c p W s T ∩ {x | l a x < c a}).Nonempty
-  · rw [ind_neg hP, ind_pos hQ, ind_pos (hQ.mono Set.inter_subset_left)]
-    ring
-  rw [ind_neg hP, ind_neg hQ, ind_neg]
-  rintro ⟨x, hx⟩
-  rcases lt_trichotomy (l a x) (c a) with h | h | h
-  exacts [hQ ⟨x, hx, h⟩, hM ⟨x, hx, h⟩, hP ⟨x, hx, h⟩]
+  rcases cell_subset_gt_or_subset_lt hM with hC | hC
+  · have hQ : ¬(cell l c p W s T ∩ {x | l a x < c a}).Nonempty :=
+      fun ⟨x, hx, hxa⟩ ↦ (lt_asymm (show c a < l a x from hC hx) (show l a x < c a from hxa))
+    simp [Set.inter_eq_left.2 hC, ind_neg hQ]
+  · have hP : ¬(cell l c p W s T ∩ {x | c a < l a x}).Nonempty :=
+      fun ⟨x, hx, hxa⟩ ↦ (lt_asymm (show l a x < c a from hC hx) (show c a < l a x from hxa))
+    simp [Set.inter_eq_left.2 hC, ind_neg hP]
 
 variable (l c) in
 /-- The term of `B` in the alternating sum over the flats meeting `p + W`. -/
@@ -258,6 +255,64 @@ private lemma sub_mem_inf_ker_iff {p u x : V} {W : Submodule ℝ V} {a : ι} (hu
   · rintro ⟨h1, h2⟩
     exact ⟨W.sub_mem h1 (W.smul_mem _ hu), by linarith⟩
 
+/-- A functional vanishing on `W` is constant on the affine subspace `p + W`. -/
+private lemma const_of_le_ker {p x : V} {W : Submodule ℝ V} {a : ι}
+    (hW : ∀ w ∈ W, l a w = 0) (hx : x - p ∈ W) : l a x = l a p := by
+  have := hW _ hx
+  rwa [map_sub, sub_eq_zero] at this
+
+/-- If `l a` is constant on `p + W` and its value satisfies `P`, imposing `P` does not change a
+cell of `p + W`. -/
+private lemma cell_inter_eq_self_of_const {p : V} {W : Submodule ℝ V} {s T : Finset ι} {a : ι}
+    (hW : ∀ w ∈ W, l a w = 0) {P : ℝ → Prop} (hP : P (l a p)) :
+    cell l c p W s T ∩ {x | P (l a x)} = cell l c p W s T :=
+  Set.inter_eq_left.2 fun x hx ↦ by
+    simpa [const_of_le_ker hW hx.1] using hP
+
+/-- If `l a` is constant on `p + W` and its value fails `P`, no cell of `p + W` meets `P`. -/
+private lemma not_nonempty_cell_inter_of_const {p : V} {W : Submodule ℝ V} {s T : Finset ι}
+    {a : ι} (hW : ∀ w ∈ W, l a w = 0) {P : ℝ → Prop} (hP : ¬P (l a p)) :
+    ¬(cell l c p W s T ∩ {x | P (l a x)}).Nonempty :=
+  fun ⟨x, hx, hxa⟩ ↦ hP (by simpa [const_of_le_ker hW hx.1] using hxa)
+
+/-- Adding a hyperplane containing the affine subspace `p + W` does not change its flats. -/
+private lemma fl_insert_eq_of_const [DecidableEq ι] {p : V} {W : Submodule ℝ V} {a : ι}
+    (hW : ∀ w ∈ W, l a w = 0) (h : c a = l a p) (B : Finset ι) :
+    fl l c p W (insert a B) = fl l c p W B := by
+  rw [fl_insert]
+  exact Set.inter_eq_left.2 fun x hx ↦ by simp [const_of_le_ker hW hx.1, h]
+
+/-- Adding a hyperplane missing the affine subspace `p + W` makes every flat of `p + W` empty. -/
+private lemma fl_insert_eq_empty_of_const [DecidableEq ι] {p : V} {W : Submodule ℝ V} {a : ι}
+    (hW : ∀ w ∈ W, l a w = 0) (h : c a ≠ l a p) (B : Finset ι) :
+    fl l c p W (insert a B) = ∅ :=
+  Set.eq_empty_iff_forall_notMem.2 fun x hx ↦
+    h (by rw [← const_of_le_ker hW hx.1, hx.2 a (mem_insert_self _ _)])
+
+/-- A functional nonzero somewhere on `W` takes the value one somewhere on `W`. -/
+private lemma exists_mem_apply_eq_one {w : V} {W : Submodule ℝ V} {a : ι} (hw : w ∈ W)
+    (hlw : l a w ≠ 0) : ∃ u ∈ W, l a u = 1 :=
+  ⟨(l a w)⁻¹ • w, W.smul_mem _ hw, by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hlw]⟩
+
+/-- Intersecting a cell with the transverse hyperplane `l a = c a` gives a cell of the restricted
+affine subspace. -/
+private lemma cell_inf_ker_eq {p u : V} {W : Submodule ℝ V} {a : ι} (hu : u ∈ W)
+    (hua : l a u = 1) (s T : Finset ι) :
+    cell l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) s T =
+      cell l c p W s T ∩ {x | l a x = c a} := by
+  ext x
+  simp only [cell, Set.mem_inter_iff, Set.mem_ofPred_eq, sub_mem_inf_ker_iff hu hua]
+  tauto
+
+/-- Intersecting a flat with the transverse hyperplane `l a = c a` gives a flat of the restricted
+affine subspace. -/
+private lemma fl_inf_ker_eq [DecidableEq ι] {p u : V} {W : Submodule ℝ V} {a : ι} (hu : u ∈ W)
+    (hua : l a u = 1) (B : Finset ι) :
+    fl l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) B = fl l c p W (insert a B) := by
+  ext x
+  simp only [fl, Set.mem_ofPred_eq, sub_mem_inf_ker_iff hu hua, Finset.forall_mem_insert]
+  tauto
+
 /-- The deletion step when `l a` is constant on `p + W`. -/
 private lemma sum_step_const [DecidableEq ι] {s : Finset ι} {a : ι} (ha : a ∉ s)
     (ih : ∀ (p : V) (W : Submodule ℝ V), ∑ T ∈ s.powerset, ind (cell l c p W s T).Nonempty =
@@ -267,27 +322,17 @@ private lemma sum_step_const [DecidableEq ι] {s : Finset ι} {a : ι} (ha : a �
         ∑ T ∈ s.powerset, ind (cell l c p W (insert a s) (insert a T)).Nonempty =
       (-1) ^ finrank ℝ W * (∑ B ∈ s.powerset, term l c p W B +
         ∑ B ∈ s.powerset, term l c p W (insert a B)) := by
-  have hconst (x : V) (hx : x - p ∈ W) : l a x = l a p := by
-    have := hW _ hx
-    rwa [map_sub, sub_eq_zero] at this
-  have hfl (B : Finset ι) (h : c a ≠ l a p) : ind (fl l c p W (insert a B)).Nonempty = 0 :=
-    ind_neg fun ⟨x, hx⟩ ↦ h (by rw [← hconst x hx.1, hx.2 a (mem_insert_self _ _)])
   have hle : W ≤ LinearMap.ker (l a) := fun w hw ↦ LinearMap.mem_ker.2 (hW w hw)
-  have hside (T : Finset ι) (P : ℝ → Prop) (hP : P (l a p)) :
-      cell l c p W s T ∩ {x | P (l a x)} = cell l c p W s T :=
-    Set.inter_eq_left.2 fun x hx ↦ by simpa [Set.mem_ofPred_eq, hconst x hx.1] using hP
-  have hempty (T : Finset ι) (P : ℝ → Prop) (hP : ¬P (l a p)) :
-      ind (cell l c p W s T ∩ {x | P (l a x)}).Nonempty = 0 :=
-    ind_neg fun ⟨x, hx, hxa⟩ ↦ hP (by simpa [hconst x hx.1] using hxa)
   have hA (P : ℝ → Prop) (hP : P (l a p)) :
       ∑ T ∈ s.powerset, ind (cell l c p W s T ∩ {x | P (l a x)}).Nonempty =
         ∑ T ∈ s.powerset, ind (cell l c p W s T).Nonempty :=
-    sum_congr rfl fun T _ ↦ by rw [hside T P hP]
+    sum_congr rfl fun T _ ↦ by rw [cell_inter_eq_self_of_const hW hP]
   have hE (P : ℝ → Prop) (hP : ¬P (l a p)) :
       ∑ T ∈ s.powerset, ind (cell l c p W s T ∩ {x | P (l a x)}).Nonempty = 0 :=
-    sum_eq_zero fun T _ ↦ hempty T P hP
+    sum_eq_zero fun T _ ↦ ind_neg (not_nonempty_cell_inter_of_const hW hP)
   have hF (h : c a ≠ l a p) : ∑ B ∈ s.powerset, term l c p W (insert a B) = 0 :=
-    sum_eq_zero fun B _ ↦ by rw [term, hfl B h, zero_mul]
+    sum_eq_zero fun B _ ↦ by
+      rw [term, ind_neg (by simp [fl_insert_eq_empty_of_const hW h B]), zero_mul]
   have h1 : ∑ T ∈ s.powerset, ind (cell l c p W (insert a s) T).Nonempty =
       ∑ T ∈ s.powerset, ind (cell l c p W s T ∩ {x | c a < l a x}).Nonempty :=
     sum_congr rfl fun T hT ↦ by rw [cell_insert ha (mem_powerset.1 hT)]
@@ -299,11 +344,8 @@ private lemma sum_step_const [DecidableEq ι] {s : Finset ι} {a : ι} (ha : a �
   · rw [hA (c a < ·) h, hE (· < c a) (lt_asymm h), hF h.ne, ih p W, add_zero, add_zero]
   · have hterm (B : Finset ι) (hB : B ∈ s.powerset) :
         term l c p W (insert a B) = -term l c p W B := by
-      have hflB : fl l c p W (insert a B) = fl l c p W B := by
-        rw [fl_insert]
-        exact Set.inter_eq_left.2 fun x hx ↦ by simp [hconst x hx.1, h]
-      rw [term, term, hflB, card_insert_of_mem_powerset ha hB, kerInf_insert, ← inf_assoc,
-        inf_eq_left.2 hle, pow_succ]
+      rw [term, term, fl_insert_eq_of_const hW h B, card_insert_of_mem_powerset ha hB,
+        kerInf_insert, ← inf_assoc, inf_eq_left.2 hle, pow_succ]
       ring
     rw [hE (c a < ·) (by simp [h]), hE (· < c a) (by simp [h]), sum_congr rfl hterm,
       sum_neg_distrib]
@@ -320,29 +362,18 @@ private lemma sum_step_cut [FiniteDimensional ℝ V] [DecidableEq ι] {s : Finse
         ∑ T ∈ s.powerset, ind (cell l c p W (insert a s) (insert a T)).Nonempty =
       (-1) ^ finrank ℝ W * (∑ B ∈ s.powerset, term l c p W B +
         ∑ B ∈ s.powerset, term l c p W (insert a B)) := by
-  have hu : (l a w)⁻¹ • w ∈ W := W.smul_mem _ hw
-  have hua : l a ((l a w)⁻¹ • w) = 1 := by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hlw]
-  generalize (l a w)⁻¹ • w = u at hu hua
-  have hcell (T : Finset ι) : cell l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) s T =
-      cell l c p W s T ∩ {x | l a x = c a} := by
-    ext x
-    simp only [cell, Set.mem_inter_iff, Set.mem_ofPred_eq, sub_mem_inf_ker_iff hu hua]
-    tauto
+  obtain ⟨u, hu, hua⟩ := exists_mem_apply_eq_one hw hlw
   have hterm (B : Finset ι) (hB : B ∈ s.powerset) : term l c p W (insert a B) =
       -term l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) B := by
-    have hflB : fl l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) B =
-        fl l c p W (insert a B) := by
-      ext x
-      simp only [fl, Set.mem_ofPred_eq, sub_mem_inf_ker_iff hu hua, Finset.forall_mem_insert]
-      tauto
-    rw [term, term, hflB, card_insert_of_mem_powerset ha hB, kerInf_insert, inf_assoc, pow_succ]
+    rw [term, term, ← fl_inf_ker_eq hu hua, card_insert_of_mem_powerset ha hB, kerInf_insert,
+      inf_assoc, pow_succ]
     ring
   conv_lhs =>
     rw [← sum_add_distrib]
   rw [sum_congr rfl fun T hT ↦ by rw [cell_insert ha (mem_powerset.1 hT), cell_insert_insert ha,
-      ind_cell_gt_add_ind_cell_lt hu hua, ← hcell T],
+      ind_cell_gt_add_ind_cell_lt hu hua, ← cell_inf_ker_eq (p := p) hu hua],
     sum_add_distrib, ih p W, ih, sum_congr rfl hterm, sum_neg_distrib,
-    ← finrank_inf_ker_add_one hw hlw, pow_succ]
+    ← (l a).finrank_inf_ker_add_one_of_apply_ne_zero hw hlw, pow_succ]
   ring
 
 /-- **The count of the cells** of finitely many affine functionals on an affine subspace `p + W`:
@@ -354,11 +385,10 @@ private theorem sum_ind_cell [FiniteDimensional ℝ V] (s : Finset ι) :
   induction s using Finset.induction_on with
   | empty =>
     intro p W
-    have h1 : (cell l c p W ∅ ∅).Nonempty := ⟨p, by simp [cell]⟩
-    have h2 : (fl l c p W ∅).Nonempty := ⟨p, by simp [fl]⟩
-    rw [powerset_empty, sum_singleton, sum_singleton, term, ind_pos h1, ind_pos h2, kerInf_empty,
-      inf_top_eq, card_empty, pow_zero, one_mul, one_mul, ← mul_pow]
-    norm_num
+    have hcell : (cell l c p W ∅ ∅).Nonempty := ⟨p, by simp [cell]⟩
+    have hfl : (fl l c p W ∅).Nonempty := ⟨p, by simp [fl]⟩
+    rw [powerset_empty, sum_singleton, sum_singleton, term, kerInf_empty, inf_top_eq]
+    simp [hcell, hfl, ind_pos, ← mul_pow]
   | @insert a s ha ih =>
     intro p W
     rw [sum_powerset_insert ha, sum_powerset_insert ha]
@@ -408,7 +438,8 @@ private lemma rec_insert_insert_iff [DecidableEq ι] {W : Submodule ℝ V} {s T 
   tauto
 
 private lemma add_div_neg_mul (x : ℝ) {y : ℝ} (hy : y ≠ 0) : x + x / -y * y = 0 := by
-  rw [div_mul_eq_mul_div, div_neg, mul_div_assoc, div_self hy, mul_one, add_neg_cancel]
+  field_simp
+  ring
 
 private lemma ind_and_neg {P : Prop} (Q : Prop) (h : ¬P) : ind (P ∧ Q) = 0 :=
   ind_neg fun h' ↦ h h'.1
@@ -531,34 +562,25 @@ private lemma ind_cell_rec_step [DecidableEq ι] {p u : V} {W : Submodule ℝ V}
     rw [and_iff_right hP, and_iff_right hQ, and_iff_right hC, and_iff_right hM]
     exact ind_rec_of_meet ha hT hle
   rw [ind_and_neg _ hM, add_zero]
-  have hside (y : V) (hy : y ∈ cell l c p W s T) :
-      (c a < l a y ∧ ¬(cell l c p W s T ∩ {x | l a x < c a}).Nonempty) ∨
-        (l a y < c a ∧ ¬(cell l c p W s T ∩ {x | c a < l a x}).Nonempty) := by
-    rcases lt_trichotomy (l a y) (c a) with h | h | h
-    · refine Or.inr ⟨h, fun ⟨z, hz, hza⟩ ↦ ?_⟩
-      obtain ⟨x, hx, hxa⟩ := exists_mem_cell_eq hz hy hza h
-      exact hM ⟨x, hx, hxa⟩
-    · exact (hM ⟨y, hy, h⟩).elim
-    · refine Or.inl ⟨h, fun ⟨z, hz, hza⟩ ↦ ?_⟩
-      obtain ⟨x, hx, hxa⟩ := exists_mem_cell_eq hy hz h hza
-      exact hM ⟨x, hx, hxa⟩
   by_cases hC : (cell l c p W s T).Nonempty
   · obtain ⟨x, hx⟩ := hC
     have hCn : (cell l c p W s T).Nonempty := ⟨x, hx⟩
     have hker (v : V) (hv : v ∈ W) (h : ∀ i ∈ s, l i v = 0) : l a v = 0 :=
       LinearMap.mem_ker.1 (hle (Submodule.mem_inf.2 ⟨hv, mem_kerInf.2 h⟩))
-    rcases hside x hx with ⟨hxa, hQ⟩ | ⟨hxa, hP⟩
-    · have hC' (y : V) (hy : y ∈ cell l c p W s T) : c a < l a y :=
-        ((hside y hy).resolve_right fun h ↦ h.2 ⟨x, hx, hxa⟩).1
-      have hP : (cell l c p W s T ∩ {x | c a < l a x}).Nonempty := ⟨x, hx, hxa⟩
+    rcases cell_subset_gt_or_subset_lt hM with hgt | hlt
+    · have hC' (y : V) (hy : y ∈ cell l c p W s T) : c a < l a y := hgt hy
+      have hQ : ¬(cell l c p W s T ∩ {x | l a x < c a}).Nonempty :=
+        fun ⟨z, hz, hza⟩ ↦ lt_asymm (hC' z hz) hza
+      have hP : (cell l c p W s T ∩ {x | c a < l a x}).Nonempty := ⟨x, hx, hC' x hx⟩
       rw [ind_and_neg _ hQ, add_zero, and_iff_right hP, and_iff_right hCn,
         rec_insert_iff ha hT]
       exact congrArg ind (propext ⟨fun h v hv hK ↦
         (h v hv hK (nonneg_of_subset_gt hx hC' hv hK)).2,
         fun h v hv hK _ ↦ ⟨hker v hv (h v hv hK), h v hv hK⟩⟩)
-    · have hC' (y : V) (hy : y ∈ cell l c p W s T) : l a y < c a :=
-        ((hside y hy).resolve_left fun h ↦ h.2 ⟨x, hx, hxa⟩).1
-      have hQ : (cell l c p W s T ∩ {x | l a x < c a}).Nonempty := ⟨x, hx, hxa⟩
+    · have hC' (y : V) (hy : y ∈ cell l c p W s T) : l a y < c a := hlt hy
+      have hP : ¬(cell l c p W s T ∩ {x | c a < l a x}).Nonempty :=
+        fun ⟨z, hz, hza⟩ ↦ lt_asymm (hC' z hz) hza
+      have hQ : (cell l c p W s T ∩ {x | l a x < c a}).Nonempty := ⟨x, hx, hC' x hx⟩
       rw [ind_and_neg _ hP, zero_add, and_iff_right hQ, and_iff_right hCn,
         rec_insert_insert_iff ha]
       exact congrArg ind (propext ⟨fun h v hv hK ↦
@@ -620,9 +642,6 @@ private lemma sum_rec_step_const [DecidableEq ι] {s : Finset ι} {a : ι} (ha :
           Rec l W (insert a s) (insert a T)) =
       (-1) ^ (finrank ℝ W + finrank ℝ ↥(W ⊓ kerInf l (insert a s))) *
         (∑ B ∈ s.powerset, termb l c p W B + ∑ B ∈ s.powerset, termb l c p W (insert a B)) := by
-  have hconst (x : V) (hx : x - p ∈ W) : l a x = l a p := by
-    have := hW _ hx
-    rwa [map_sub, sub_eq_zero] at this
   have hle : W ≤ LinearMap.ker (l a) := fun w hw ↦ LinearMap.mem_ker.2 (hW w hw)
   have hrec (T : Finset ι) (hT : T ∈ s.powerset) : Rec l W (insert a s) T ↔ Rec l W s T := by
     rw [rec_insert_iff ha (mem_powerset.1 hT)]
@@ -635,15 +654,13 @@ private lemma sum_rec_step_const [DecidableEq ι] {s : Finset ι} {a : ι} (ha :
   have hA (P : ℝ → Prop) (hP : P (l a p)) : ∑ T ∈ s.powerset,
       ind ((cell l c p W s T ∩ {x | P (l a x)}).Nonempty ∧ Rec l W s T) =
         ∑ T ∈ s.powerset, ind ((cell l c p W s T).Nonempty ∧ Rec l W s T) :=
-    sum_congr rfl fun T _ ↦ by
-      rw [Set.inter_eq_left.2 fun x hx ↦ by simpa [hconst x hx.1] using hP]
+    sum_congr rfl fun T _ ↦ by rw [cell_inter_eq_self_of_const hW hP]
   have hE (P : ℝ → Prop) (hP : ¬P (l a p)) : ∑ T ∈ s.powerset,
       ind ((cell l c p W s T ∩ {x | P (l a x)}).Nonempty ∧ Rec l W s T) = 0 :=
-    sum_eq_zero fun T _ ↦ ind_neg fun ⟨⟨x, hx, hxa⟩, _⟩ ↦ hP (by simpa [hconst x hx.1] using hxa)
+    sum_eq_zero fun T _ ↦ ind_and_neg _ (not_nonempty_cell_inter_of_const hW hP)
   have hF (h : c a ≠ l a p) : ∑ B ∈ s.powerset, termb l c p W (insert a B) = 0 :=
     sum_eq_zero fun B _ ↦ by
-      rw [termb, ind_neg fun ⟨x, hx⟩ ↦ h (by rw [← hconst x hx.1, hx.2 a (mem_insert_self _ _)]),
-        zero_mul]
+      rw [termb, ind_neg (by simp [fl_insert_eq_empty_of_const hW h B]), zero_mul]
   have h1 : ∑ T ∈ s.powerset,
       ind ((cell l c p W (insert a s) T).Nonempty ∧ Rec l W (insert a s) T) = ∑ T ∈ s.powerset,
         ind ((cell l c p W s T ∩ {x | c a < l a x}).Nonempty ∧ Rec l W s T) :=
@@ -657,10 +674,8 @@ private lemma sum_rec_step_const [DecidableEq ι] {s : Finset ι} {a : ι} (ha :
   · rw [hA (c a < ·) h, hE (· < c a) (lt_asymm h), hF h.ne, ih p W, add_zero, add_zero]
   · have hterm (B : Finset ι) (hB : B ∈ s.powerset) :
         termb l c p W (insert a B) = -termb l c p W B := by
-      have hflB : fl l c p W (insert a B) = fl l c p W B := by
-        rw [fl_insert]
-        exact Set.inter_eq_left.2 fun x hx ↦ by simp [hconst x hx.1, h]
-      rw [termb, termb, hflB, card_insert_of_mem_powerset ha hB, pow_succ]
+      rw [termb, termb, fl_insert_eq_of_const hW h B, card_insert_of_mem_powerset ha hB,
+        pow_succ]
       ring
     rw [hE (c a < ·) (by simp [h]), hE (· < c a) (by simp [h]), sum_congr rfl hterm,
       sum_neg_distrib, add_neg_cancel, mul_zero, add_zero]
@@ -677,29 +692,18 @@ private lemma sum_rec_step_cut [FiniteDimensional ℝ V] [DecidableEq ι] {s : F
           Rec l W (insert a s) (insert a T)) =
       (-1) ^ (finrank ℝ W + finrank ℝ ↥(W ⊓ kerInf l (insert a s))) *
         (∑ B ∈ s.powerset, termb l c p W B + ∑ B ∈ s.powerset, termb l c p W (insert a B)) := by
-  have hu : (l a w)⁻¹ • w ∈ W := W.smul_mem _ hw
-  have hua : l a ((l a w)⁻¹ • w) = 1 := by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hlw]
-  generalize (l a w)⁻¹ • w = u at hu hua
-  have hcell (T : Finset ι) : cell l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) s T =
-      cell l c p W s T ∩ {x | l a x = c a} := by
-    ext x
-    simp only [cell, Set.mem_inter_iff, Set.mem_ofPred_eq, sub_mem_inf_ker_iff hu hua]
-    tauto
+  obtain ⟨u, hu, hua⟩ := exists_mem_apply_eq_one hw hlw
   have hterm (B : Finset ι) (hB : B ∈ s.powerset) : termb l c p W (insert a B) =
       -termb l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) B := by
-    have hflB : fl l c (p + (c a - l a p) • u) (W ⊓ LinearMap.ker (l a)) B =
-        fl l c p W (insert a B) := by
-      ext x
-      simp only [fl, Set.mem_ofPred_eq, sub_mem_inf_ker_iff hu hua, Finset.forall_mem_insert]
-      tauto
-    rw [termb, termb, hflB, card_insert_of_mem_powerset ha hB, pow_succ]
+    rw [termb, termb, ← fl_inf_ker_eq hu hua, card_insert_of_mem_powerset ha hB, pow_succ]
     ring
   conv_lhs =>
     rw [← sum_add_distrib]
   rw [sum_congr rfl fun T hT ↦ by rw [cell_insert ha (mem_powerset.1 hT), cell_insert_insert ha,
-      ind_cell_rec_step ha (mem_powerset.1 hT) hu hua hle, ← hcell T],
+      ind_cell_rec_step ha (mem_powerset.1 hT) hu hua hle, ← cell_inf_ker_eq (p := p) hu hua],
     sum_add_distrib, ih p W, ih, sum_congr rfl hterm, sum_neg_distrib, kerInf_insert,
-    ← inf_assoc, inf_right_comm, inf_eq_left.2 hle, ← finrank_inf_ker_add_one hw hlw]
+    ← inf_assoc, inf_right_comm, inf_eq_left.2 hle,
+    ← (l a).finrank_inf_ker_add_one_of_apply_ne_zero hw hlw]
   ring
 
 /-- **The count of the relatively bounded cells**: the cells whose recession cone lies in the
@@ -713,11 +717,11 @@ private theorem sum_ind_cell_rec [FiniteDimensional ℝ V] (s : Finset ι) :
   induction s using Finset.induction_on with
   | empty =>
     intro p W
-    have h1 : (cell l c p W ∅ ∅).Nonempty ∧ Rec l W ∅ ∅ := ⟨⟨p, by simp [cell]⟩, by simp [Rec]⟩
-    have h2 : (fl l c p W ∅).Nonempty := ⟨p, by simp [fl]⟩
-    rw [powerset_empty, sum_singleton, sum_singleton, termb, ind_pos h1, ind_pos h2, kerInf_empty,
-      inf_top_eq, card_empty, pow_zero, mul_one, mul_one, ← two_mul, pow_mul]
-    norm_num
+    have hcell : (cell l c p W ∅ ∅).Nonempty ∧ Rec l W ∅ ∅ :=
+      ⟨⟨p, by simp [cell]⟩, by simp [Rec]⟩
+    have hfl : (fl l c p W ∅).Nonempty := ⟨p, by simp [fl]⟩
+    rw [powerset_empty, sum_singleton, sum_singleton, kerInf_empty, inf_top_eq]
+    simp [hcell, hfl, termb, ind_pos, ← two_mul, pow_mul]
   | @insert a s ha ih =>
     intro p W
     rw [sum_powerset_insert ha, sum_powerset_insert ha]
@@ -731,6 +735,31 @@ private theorem sum_ind_cell_rec [FiniteDimensional ℝ V] (s : Finset ι) :
       exact sum_rec_step_zero ha hv fun h ↦ hav (LinearMap.mem_ker.2 h)
 
 end Counting
+
+section LinearInequalities
+
+variable {δ κ : Type*}
+
+/-- A family of weak linear inequalities defines a convex set. -/
+private lemma convex_setOf_linear_le (f : κ → Dual ℝ (δ → ℝ)) (k : κ → ℝ) :
+    Convex ℝ {x : δ → ℝ | ∀ i, f i x - k i ≤ 0} := by
+  intro x hx y hy a b ha hb hab i
+  have hx' := sub_nonpos.1 (hx i)
+  have hy' := sub_nonpos.1 (hy i)
+  rw [sub_nonpos]
+  simp only [map_add, map_smul, smul_eq_mul]
+  calc a * f i x + b * f i y ≤ a * k i + b * k i :=
+        add_le_add (mul_le_mul_of_nonneg_left hx' ha) (mul_le_mul_of_nonneg_left hy' hb)
+    _ = k i := by rw [← add_mul, hab, one_mul]
+
+/-- A family of weak linear inequalities on a finite-dimensional space defines a closed set. -/
+private lemma isClosed_setOf_linear_le [Finite δ] (f : κ → Dual ℝ (δ → ℝ)) (k : κ → ℝ) :
+    IsClosed {x : δ → ℝ | ∀ i, f i x - k i ≤ 0} := by
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦
+    isClosed_le ((f i).continuous_of_finiteDimensional.sub continuous_const) continuous_const
+
+end LinearInequalities
 
 section Regions
 
@@ -824,23 +853,6 @@ private lemma fl_zero_top (B : Finset ι) : fl A.normalForm A.offset 0 ⊤ B = A
   ext x
   simp [fl, normalForm_apply]
 
-/-- The direction of a nonempty flat is the common kernel of its normals. -/
-private lemma vectorSpan_flat {B : Finset ι} {x₀ : d → ℝ} (hx₀ : x₀ ∈ A.flat B) :
-    vectorSpan ℝ (A.flat B) = kerInf A.normalForm B := by
-  rw [vectorSpan_eq_span_vsub_set_right ℝ hx₀]
-  have : (· -ᵥ x₀) '' A.flat B = (kerInf A.normalForm B : Set (d → ℝ)) := by
-    ext v
-    simp only [Set.mem_image, vsub_eq_sub, SetLike.mem_coe, kerInf, Submodule.mem_iInf,
-      LinearMap.mem_ker, normalForm_apply]
-    rw [mem_flat] at hx₀
-    constructor
-    · rintro ⟨x, hx, rfl⟩ i hi
-      rw [dotProduct_sub, mem_flat.1 hx i hi, hx₀ i hi, sub_self]
-    · intro hv
-      refine ⟨v + x₀, mem_flat.2 fun i hi ↦ ?_, add_sub_cancel_right _ _⟩
-      rw [dotProduct_add, hv i hi, hx₀ i hi, zero_add]
-  rw [this, Submodule.span_eq]
-
 /-- A finite real arrangement has finitely many regions. -/
 theorem finite_regions [Finite ι] : A.regions.Finite := by
   classical
@@ -855,15 +867,18 @@ theorem ncard_regions [Finite ι] :
   classical
   have := Fintype.ofFinite ι
   rw [ncard_regions_eq_sum, sum_ind_cell, charPoly_eq_sum, finrank_top,
-    finrank_fintype_fun_eq_card, ← Polynomial.coe_evalRingHom, map_sum, sum_filter, powerset_univ]
+    finrank_fintype_fun_eq_card]
+  simp only [Polynomial.eval_finsetSum, sum_filter, powerset_univ]
   congr 1
   refine sum_congr rfl fun B _ ↦ ?_
   rw [term, fl_zero_top]
   by_cases h : (A.flat B).Nonempty
-  · obtain ⟨x₀, hx₀⟩ := h
-    have h' : (A.flat B).Nonempty := ⟨x₀, hx₀⟩
-    rw [ind_pos h', top_inf_eq, ← A.vectorSpan_flat hx₀]
-    simp [h']
+  · have hdir : vectorSpan ℝ (A.flat B) = kerInf A.normalForm B := by
+      rw [A.vectorSpan_flat h]
+      ext v
+      simp [kerInf, Submodule.mem_iInf, normalForm_apply, dotProductBilin]
+    rw [ind_pos h, top_inf_eq, ← hdir]
+    simp [h]
   · rw [ind_neg h, zero_mul]; simp [h]
 
 /-! ### The relatively bounded regions -/
@@ -872,44 +887,30 @@ private lemma mem_kerInf_univ [Fintype ι] {x : d → ℝ} :
     x ∈ kerInf A.normalForm univ ↔ ∀ i, A.normal i ⬝ᵥ x = 0 := by
   simp [mem_kerInf, normalForm_apply]
 
+/-- The span of the normals and their common kernel are complementary. -/
+private lemma isCompl_span_kerInf [Fintype ι] :
+    IsCompl (Submodule.span ℝ (Set.range A.normal)) (kerInf A.normalForm univ) := by
+  have h : kerInf A.normalForm univ =
+      ⨅ i, LinearMap.ker (dotProductBilin ℝ ℝ (A.normal i)) := by
+    ext x
+    simp [mem_kerInf_univ, Submodule.mem_iInf, dotProductBilin]
+  rw [h]
+  exact TauCeti.isCompl_span_range_iInf_ker_dotProductBilin A.normal
+
 private lemma finrank_span_add_finrank_kerInf [Fintype ι] :
     finrank ℝ (Submodule.span ℝ (Set.range A.normal)) + finrank ℝ (kerInf A.normalForm univ) =
       Fintype.card d := by
-  have h1 : (Matrix.of A.normal).rank = finrank ℝ (Submodule.span ℝ (Set.range A.normal)) := by
-    rw [← Matrix.finrank_span_range_row]
-    rfl -- the rows of `Matrix.of A.normal` are the normals `A.normal i`
-  have h2 : LinearMap.ker (Matrix.of A.normal).mulVecLin = kerInf A.normalForm univ := by
-    ext x
-    simp [mem_kerInf_univ, funext_iff, Matrix.mulVec]
-  have h3 : finrank ℝ (LinearMap.range (Matrix.of A.normal).mulVecLin) +
-      finrank ℝ (LinearMap.ker (Matrix.of A.normal).mulVecLin) = Fintype.card d := by
-    rw [LinearMap.finrank_range_add_finrank_ker, finrank_fintype_fun_eq_card]
-  rw [← h1, ← h2, ← h3, Matrix.finrank_range_mulVecLin]
+  rw [Submodule.finrank_add_eq_of_isCompl A.isCompl_span_kerInf, finrank_fintype_fun_eq_card]
 
 private lemma eq_zero_of_mem_span_of_mem_kerInf [Fintype ι] {x : d → ℝ}
     (hN : x ∈ Submodule.span ℝ (Set.range A.normal)) (hL : x ∈ kerInf A.normalForm univ) :
-    x = 0 := by
-  rw [mem_kerInf_univ] at hL
-  have hle : Submodule.span ℝ (Set.range A.normal) ≤
-      LinearMap.ker (dotProductCLM x : (d → ℝ) →ₗ[ℝ] ℝ) :=
-    Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ by
-      suffices x ⬝ᵥ A.normal i = 0 by simpa using this
-      rw [dotProduct_comm]
-      exact hL i)
-  exact dotProduct_self_eq_zero.1 (by simpa [dotProductCLM_apply] using hle hN)
+    x = 0 :=
+  Submodule.disjoint_def.1 A.isCompl_span_kerInf.disjoint x hN hL
 
 private lemma exists_sub_mem_kerInf [Fintype ι] (v : d → ℝ) :
     ∃ w ∈ Submodule.span ℝ (Set.range A.normal), v - w ∈ kerInf A.normalForm univ := by
-  have hbot : Submodule.span ℝ (Set.range A.normal) ⊓ kerInf A.normalForm univ = ⊥ :=
-    eq_bot_iff.2 fun x hx ↦ (Submodule.mem_bot ℝ).2
-      (A.eq_zero_of_mem_span_of_mem_kerInf (Submodule.mem_inf.1 hx).1 (Submodule.mem_inf.1 hx).2)
-  have htop : Submodule.span ℝ (Set.range A.normal) ⊔ kerInf A.normalForm univ = ⊤ := by
-    apply Submodule.eq_top_of_finrank_eq
-    have := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span ℝ (Set.range A.normal))
-      (kerInf A.normalForm univ)
-    rw [hbot, finrank_bot, add_zero, A.finrank_span_add_finrank_kerInf] at this
-    rw [this, finrank_fintype_fun_eq_card]
-  obtain ⟨w, hw, z, hz, hwz⟩ := Submodule.mem_sup.1 (htop ▸ Submodule.mem_top (x := v))
+  obtain ⟨w, hw, z, hz, hwz⟩ :=
+    Submodule.mem_sup.1 (A.isCompl_span_kerInf.codisjoint.eq_top ▸ Submodule.mem_top (x := v))
   exact ⟨w, hw, by rw [← hwz, add_sub_cancel_left]; exact hz⟩
 
 private lemma eq_of_sub_mem_kerInf [Fintype ι] {u z : d → ℝ}
@@ -932,84 +933,69 @@ private lemma rec_of_isBounded [Fintype ι] {T : Finset ι}
   have hwK : ∀ i ∈ univ, WSide T i (A.normalForm i w) :=
     fun i hi ↦ by rw [A.eq_of_sub_mem_kerInf hvw i]; exact hK i hi
   have hw0 : w = 0 := by
-    by_contra hw0
-    obtain ⟨K, hK'⟩ := isBounded_iff_forall_norm_le.1 hB
-    have hpos : 0 < ‖w‖ := norm_pos_iff.2 hw0
-    have ht : 0 ≤ (|K| + ‖y‖ + 1) / ‖w‖ := by positivity
-    have h1 := hK' _ ⟨add_smul_mem_cell hyC Submodule.mem_top hwK ht,
-      Submodule.add_mem _ hy (Submodule.smul_mem _ _ hw)⟩
-    have h2 := norm_sub_le (y + ((|K| + ‖y‖ + 1) / ‖w‖) • w) y
-    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht, div_mul_cancel₀ _ hpos.ne'] at h2
-    linarith [le_abs_self K]
+    have hwrec : w ∈ Set.recessionCone ℝ (cell A.normalForm A.offset 0 ⊤ univ T ∩
+        (Submodule.span ℝ (Set.range A.normal) : Set (d → ℝ))) :=
+      Set.mem_recessionCone.2 fun z hz t ht ↦
+        ⟨add_smul_mem_cell hz.1 Submodule.mem_top hwK ht,
+          Submodule.add_mem _ hz.2 (Submodule.smul_mem _ _ hw)⟩
+    rw [(NormedSpace.isVonNBounded_of_isBounded ℝ hB).recessionCone_eq_bot ⟨y, hyC, hy⟩] at hwrec
+    simpa using hwrec
   intro i _
   rw [← A.eq_of_sub_mem_kerInf hvw i, hw0, map_zero]
-
-variable [Fintype ι] in
-open Classical in
-/-- The total amount by which `v` violates the weak sign conditions of `T`. -/
-private noncomputable def viol (T : Finset ι) (v : d → ℝ) : ℝ :=
-  ∑ i, max 0 ((if i ∈ T then 1 else -1) * (A.normal i ⬝ᵥ v))
-
-private lemma viol_smul [Fintype ι] (T : Finset ι) {t : ℝ} (ht : 0 ≤ t) (v : d → ℝ) :
-    A.viol T (t • v) = t * A.viol T v := by
-  rw [viol, viol, mul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [dotProduct_smul, smul_eq_mul, mul_left_comm, mul_max_of_nonneg _ _ ht, mul_zero]
-
-private lemma continuous_viol [Fintype ι] (T : Finset ι) : Continuous (A.viol T) := by
-  unfold viol
-  simp only [dotProduct]
-  fun_prop
-
-private lemma viol_le [Fintype ι] {T : Finset ι} {x : d → ℝ}
-    (hx : x ∈ cell A.normalForm A.offset 0 ⊤ univ T) : A.viol T x ≤ ∑ i, |A.offset i| := by
-  rw [mem_cell_iff] at hx
-  refine sum_le_sum fun i _ ↦ max_le (abs_nonneg _) ?_
-  obtain ⟨h1, h2⟩ := hx i
-  by_cases hi : i ∈ T
-  · simp only [hi, ↓reduceIte, one_mul]
-    exact (h1 hi).le.trans (le_abs_self _)
-  · simp only [hi, ↓reduceIte]
-    linarith [h2 hi, neg_abs_le (A.offset i)]
-
-open Classical in
-private lemma viol_pos [Fintype ι] {T : Finset ι} (hR : Rec A.normalForm ⊤ univ T) {v : d → ℝ}
-    (hv : v ∈ Submodule.span ℝ (Set.range A.normal)) (hv0 : v ≠ 0) : 0 < A.viol T v := by
-  by_contra h
-  push Not at h
-  have hle (i : ι) : (if i ∈ T then 1 else -1) * (A.normal i ⬝ᵥ v) ≤ 0 :=
-    max_eq_left_iff.1 ((sum_eq_zero_iff_of_nonneg fun i _ ↦ le_max_left _ _).1
-      (le_antisymm h (sum_nonneg fun i _ ↦ le_max_left _ _)) i (mem_univ i))
-  have hK : ∀ i ∈ univ, WSide T i (A.normalForm i v) := fun i _ ↦
-    ⟨fun hi ↦ by simpa [hi, normalForm_apply] using hle i,
-      fun hi ↦ by simpa [hi, normalForm_apply] using hle i⟩
-  exact hv0 (A.eq_zero_of_mem_span_of_mem_kerInf hv (mem_kerInf.2 (hR v Submodule.mem_top hK)))
 
 private lemma isBounded_of_rec [Fintype ι] {T : Finset ι} (hR : Rec A.normalForm ⊤ univ T) :
     Bornology.IsBounded (cell A.normalForm A.offset 0 ⊤ univ T ∩
       (Submodule.span ℝ (Set.range A.normal) : Set (d → ℝ))) := by
-  set N := Submodule.span ℝ (Set.range A.normal)
-  set S := Metric.sphere (0 : d → ℝ) 1 ∩ (N : Set (d → ℝ))
-  have hS : IsCompact S := (isCompact_sphere 0 1).inter_right N.isClosed_of_finiteDimensional
-  obtain ⟨δ, hδ, hδS⟩ : ∃ δ > 0, ∀ v ∈ S, δ ≤ A.viol T v := by
-    rcases S.eq_empty_or_nonempty with h | h
-    · exact ⟨1, one_pos, by simp [h]⟩
-    obtain ⟨v, hv, hmin⟩ := hS.exists_isMinOn h (A.continuous_viol T).continuousOn
-    refine ⟨A.viol T v, A.viol_pos hR hv.2 ?_, fun w hw ↦ hmin hw⟩
-    rintro rfl
-    exact absurd hv.1 (by simp)
-  refine isBounded_iff_forall_norm_le.2 ⟨(∑ i, |A.offset i|) / δ, fun x hx ↦ ?_⟩
-  rcases eq_or_ne x 0 with rfl | hx0
-  · rw [norm_zero]
-    exact div_nonneg (sum_nonneg fun i _ ↦ abs_nonneg _) hδ.le
-  have hpos : 0 < ‖x‖ := norm_pos_iff.2 hx0
-  have hxS : ‖x‖⁻¹ • x ∈ S := ⟨by simp [norm_smul, hx0], N.smul_mem _ hx.2⟩
-  have h1 := hδS _ hxS
-  rw [A.viol_smul T (inv_nonneg.2 hpos.le)] at h1
-  rw [le_div_iff₀ hδ]
-  calc ‖x‖ * δ ≤ ‖x‖ * (‖x‖⁻¹ * A.viol T x) := mul_le_mul_of_nonneg_left h1 hpos.le
-    _ = A.viol T x := by rw [← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul]
-    _ ≤ _ := A.viol_le hx.1
+  classical
+  let N := Submodule.span ℝ (Set.range A.normal)
+  let f : ι → Dual ℝ (d → ℝ) := fun i ↦ if i ∈ T then A.normalForm i else -A.normalForm i
+  let g : ι → ((d → ℝ) →ᵃ[ℝ] ℝ) := fun i ↦
+    { toFun := fun x ↦ f i x - |A.offset i|
+      linear := f i
+      map_vadd' := fun x v ↦ by simp [vadd_eq_add]; ring }
+  -- The affine map `g i` evaluates as the signed functional minus the absolute offset.
+  have hg (i : ι) (x : d → ℝ) : g i x = f i x - |A.offset i| := rfl
+  let Q : Set (d → ℝ) := {x | ∀ i, g i x ≤ 0}
+  let P : Set (d → ℝ) := Q ∩ (N : Set (d → ℝ))
+  have hQ0 : (0 : d → ℝ) ∈ Q := by
+    intro i
+    rw [hg, map_zero, zero_sub]
+    exact neg_nonpos.2 (abs_nonneg _)
+  have hP0 : (0 : d → ℝ) ∈ P := ⟨hQ0, N.zero_mem⟩
+  have hQconv : Convex ℝ Q := convex_setOf_linear_le f fun i ↦ |A.offset i|
+  have hQclosed : IsClosed Q := isClosed_setOf_linear_le f fun i ↦ |A.offset i|
+  have hrec (v : d → ℝ) (hv : v ∈ Set.recessionCone ℝ P) : v = 0 := by
+    have hv' := Set.mem_recessionCone.1 hv 0 hP0
+    have hvN : v ∈ N := by
+      simpa using (hv' 1 zero_le_one).2
+    have hvQ : v ∈ Set.recessionCone ℝ Q :=
+      (hQconv.mem_recessionCone_iff_of_mem hQclosed hQ0).2 fun t ht ↦ (hv' t ht).1
+    have hvW : ∀ i ∈ univ, WSide T i (A.normalForm i v) := by
+      have h := (Set.mem_recessionCone_setOf_forall_iff (g := g) ⟨0, hQ0⟩).1 hvQ
+      intro i _
+      -- The linear part of `g i` is the signed functional `f i`.
+      have hi : f i v ≤ 0 := h i
+      constructor
+      · intro hiT
+        simpa [f, hiT] using hi
+      · intro hiT
+        simpa [f, hiT] using hi
+    exact A.eq_zero_of_mem_span_of_mem_kerInf hvN
+      (mem_kerInf.2 (hR v Submodule.mem_top hvW))
+  have hPb : Bornology.IsBounded P := by
+    rw [isBounded_iff_asymptoticCone_subset_singleton,
+      ← (hQconv.inter N.convex).recessionCone_eq_asymptoticCone
+        (hQclosed.inter N.isClosed_of_finiteDimensional) ⟨0, hP0⟩]
+    intro v hv
+    exact hrec v hv
+  refine hPb.subset fun x hx ↦ ⟨fun i ↦ ?_, hx.2⟩
+  rw [hg, sub_nonpos]
+  have hxi := hx.1.2 i (mem_univ i)
+  by_cases hi : i ∈ T
+  · simp only [f, hi, ↓reduceIte]
+    exact (hxi.1 hi).le.trans (le_abs_self _)
+  · simp only [f, hi, ↓reduceIte, LinearMap.neg_apply]
+    linarith [hxi.2 hi, neg_abs_le (A.offset i)]
 
 private lemma isBounded_inter_span_iff [Fintype ι] {T : Finset ι}
     (hC : (cell A.normalForm A.offset 0 ⊤ univ T).Nonempty) :
@@ -1068,17 +1054,19 @@ private lemma ncard_relativelyBoundedRegions_eq_sum [Fintype ι] :
     exact A.injOn_cell (Finset.mem_filter.1 (Finset.mem_coe.1 hT)).2.1
       (Finset.mem_filter.1 (Finset.mem_coe.1 hT')).2.1 h
 
-/-- **Zaslavsky's theorem, bounded part**: a finite real arrangement has
-`(-1) ^ rank A * χ_A(1)` regions whose intersection with the span of the normals is bounded. -/
+/-- **Zaslavsky's theorem, bounded part**: if `r` is the dimension of the span of the normals of
+a finite real arrangement, the number of its regions whose intersection with that span is bounded
+is `(-1) ^ r * χ_A(1)`. -/
 theorem ncard_relativelyBoundedRegions [Finite ι] :
     (A.relativelyBoundedRegions.ncard : ℤ) =
       (-1) ^ finrank ℝ (Submodule.span ℝ (Set.range A.normal)) * A.charPoly.eval 1 := by
   classical
   have := Fintype.ofFinite ι
+  have hsign (a b : ℕ) : (-1 : ℤ) ^ (a + b + b) = (-1) ^ a := by
+    simp [pow_add, add_assoc, ← two_mul, pow_mul]
   rw [ncard_relativelyBoundedRegions_eq_sum, sum_ind_cell_rec, charPoly_eq_sum, finrank_top,
-    finrank_fintype_fun_eq_card, top_inf_eq, ← A.finrank_span_add_finrank_kerInf, add_assoc,
-    ← two_mul, pow_add, pow_mul, neg_one_sq, one_pow, mul_one, ← Polynomial.coe_evalRingHom,
-    map_sum, sum_filter, powerset_univ]
+    finrank_fintype_fun_eq_card, top_inf_eq, ← A.finrank_span_add_finrank_kerInf, hsign]
+  simp only [Polynomial.eval_finsetSum, sum_filter, powerset_univ]
   congr 1
   refine sum_congr rfl fun B _ ↦ ?_
   rw [termb, fl_zero_top]

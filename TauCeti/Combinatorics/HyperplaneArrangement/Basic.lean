@@ -34,7 +34,8 @@ other indices, with the same equations; its flats are flats of `A`
 ## Main definitions
 
 * `TauCeti.Arrangement`: a hyperplane arrangement, with `TauCeti.Arrangement.hyperplane` and
-  `TauCeti.Arrangement.flat`.
+  `TauCeti.Arrangement.flat`; the direction of a nonempty flat is the common kernel of its
+  normals (`TauCeti.Arrangement.vectorSpan_flat`).
 * `TauCeti.Arrangement.delete`: the deletion of one hyperplane.
 * `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
@@ -291,6 +292,33 @@ noncomputable instance [Finite ι] : LocallyFiniteOrder A.IntersectionPoset := b
   exact Fintype.toLocallyFiniteOrder
 
 end Semiring
+
+section VectorSpan
+
+variable {K ι d : Type*} [CommRing K] [Fintype d] (A : Arrangement K ι d)
+
+/-- The direction of a nonempty flat is the common kernel of the normals of its hyperplanes. -/
+theorem vectorSpan_flat {B : Finset ι} (hB : (A.flat B).Nonempty) :
+    vectorSpan K (A.flat B) = ⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i)) := by
+  obtain ⟨x₀, hx₀⟩ := hB
+  rw [vectorSpan_eq_span_vsub_set_right K hx₀]
+  have : (· -ᵥ x₀) '' A.flat B =
+      ((⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i)) : Submodule K (d → K)) :
+        Set (d → K)) := by
+    ext v
+    simp only [Set.mem_image, vsub_eq_sub, SetLike.mem_coe, Submodule.mem_iInf, LinearMap.mem_ker]
+    -- `dotProductBilin K K` applied to a normal is the dot product with that normal.
+    change (∃ x ∈ A.flat B, x - x₀ = v) ↔ ∀ i ∈ B, A.normal i ⬝ᵥ v = 0
+    rw [mem_flat] at hx₀
+    constructor
+    · rintro ⟨x, hx, rfl⟩ i hi
+      rw [dotProduct_sub, mem_flat.1 hx i hi, hx₀ i hi, sub_self]
+    · intro hv
+      refine ⟨v + x₀, mem_flat.2 fun i hi ↦ ?_, add_sub_cancel_right _ _⟩
+      rw [dotProduct_add, hv i hi, hx₀ i hi, zero_add]
+  rw [this, Submodule.span_eq]
+
+end VectorSpan
 
 section Field
 
