@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Addition
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Collinear
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 
 /-!
@@ -59,9 +60,6 @@ namespace PeriodPair
 
 variable (L : PeriodPair) {z u v w : ℂ}
 
-private theorem notMem_lattice_of_two_mul (h : 2 * z ∉ L.lattice) : z ∉ L.lattice :=
-  fun hz ↦ h (by simpa [two_mul] using add_mem hz hz)
-
 /-! ### Duplication formulas -/
 
 /-- The doubling of a point of the Weierstrass curve, in terms of `℘` and `℘'`. -/
@@ -69,7 +67,7 @@ private theorem weierstrassP_and_derivWeierstrassP_two_mul (h : 2 * z ∉ L.latt
     ℘[L] (2 * z) = ((6 * ℘[L] z ^ 2 - L.g₂ / 2) / ℘'[L] z) ^ 2 / 4 - 2 * ℘[L] z ∧
       ℘'[L] (2 * z) = -((6 * ℘[L] z ^ 2 - L.g₂ / 2) / ℘'[L] z) * (℘[L] (2 * z) - ℘[L] z) -
         ℘'[L] z := by
-  have hz := L.notMem_lattice_of_two_mul h
+  have hz : z ∉ L.lattice := fun hz ↦ h (by simpa using L.intCast_mul_mem_lattice 2 hz)
   have hD : ℘'[L] z ≠ 0 := (L.derivWeierstrassP_eq_zero_iff z).not.2 h
   have hy : ℘'[L] z / 2 ≠ L.weierstrassCurve.toAffine.negY (℘[L] z) (℘'[L] z / 2) := by
     simp only [WeierstrassCurve.Affine.negY, L.weierstrassCurve_a₁, L.weierstrassCurve_a₃]
@@ -139,7 +137,7 @@ theorem weierstrassZeta_two_mul (z : ℂ) :
     rw [show -z + 2 * z = z by ring, L.weierstrassZeta_neg, ← h₂] at h₁
     rw [(L.derivWeierstrassP_eq_zero_iff z).2 h, mul_zero, div_zero]
     linear_combination -h₁
-  have hz := L.notMem_lattice_of_two_mul h
+  have hz : z ∉ L.lattice := fun hz ↦ h (by simpa using L.intCast_mul_mem_lattice 2 hz)
   have hD : ℘'[L] z ≠ 0 := (L.derivWeierstrassP_eq_zero_iff z).not.2 h
   have hσ := L.weierstrassSigma_ne_zero hz
   -- Compare the derivatives of the two sides of `σ(2 z) = -℘'(z) σ(z)⁴`.
@@ -153,62 +151,19 @@ theorem weierstrassZeta_two_mul (z : ℂ) :
 
 /-! ### Symmetric forms of the addition theorem -/
 
-/-- If the line `Y = a X + b` meets the cubic `Y² = 4 X³ - g₂ X - g₃` at `x` and at `y`, with a
-double contact when `x = y`, then its third intersection is at `a² / 4 - x - y`. -/
-private theorem cubic_sub_sq_eq {a b g₂ g₃ x y : ℂ} (hx : (a * x + b) ^ 2 = 4 * x ^ 3 - g₂ * x - g₃)
-    (hxy : 4 * (x ^ 2 + x * y + y ^ 2) - a ^ 2 * (x + y) - 2 * a * b - g₂ = 0) (X : ℂ) :
-    4 * X ^ 3 - g₂ * X - g₃ - (a * X + b) ^ 2 =
-      4 * (X - x) * (X - y) * (X - (a ^ 2 / 4 - x - y)) := by
-  linear_combination (X - x) * hxy - hx
-
-/-- For `u, v, u + v ∉ Λ`, the line through the points of the cubic at `u` and `v`, tangent if they
-coincide; half its slope is `ζ(u + v) - ζ(u) - ζ(v)`. -/
-private theorem exists_line_add (hu : u ∉ L.lattice) (hv : v ∉ L.lattice)
-    (huv : u + v ∉ L.lattice) :
-    ∃ a b : ℂ, L.weierstrassZeta (u + v) = L.weierstrassZeta u + L.weierstrassZeta v + a / 2 ∧
-      ℘'[L] u = a * ℘[L] u + b ∧ ℘'[L] v = a * ℘[L] v + b ∧
-      -℘'[L] (u + v) = a * ℘[L] (u + v) + b ∧
-      ∀ X, 4 * X ^ 3 - L.g₂ * X - L.g₃ - (a * X + b) ^ 2 =
-        4 * (X - ℘[L] u) * (X - ℘[L] v) * (X - ℘[L] (u + v)) := by
-  have hsu := L.derivWeierstrassP_sq u hu
-  have hsv := L.derivWeierstrassP_sq v hv
-  by_cases h : ℘[L] u = ℘[L] v
-  · -- Then `u - v ∈ Λ`, and the line is the tangent at `v`.
-    have hl := ((L.weierstrassP_eq_weierstrassP_iff hu hv).1 h).resolve_right huv
-    obtain ⟨l, rfl⟩ : ∃ l : L.lattice, u = v + l := ⟨⟨u - v, hl⟩, by simp⟩
-    have h2v : 2 * v ∉ L.lattice := fun h' ↦ huv (by
-      simpa [two_mul, add_right_comm] using add_mem h' l.property)
-    have hD : ℘'[L] v ≠ 0 := (L.derivWeierstrassP_eq_zero_iff v).not.2 h2v
-    have hsum : v + l + v = 2 * v + l := by ring
-    set a := (6 * ℘[L] v ^ 2 - L.g₂ / 2) / ℘'[L] v with ha
-    have haD : a * ℘'[L] v = 6 * ℘[L] v ^ 2 - L.g₂ / 2 := div_mul_cancel₀ _ hD
-    have hP := L.weierstrassP_two_mul h2v
-    have hD2 := L.derivWeierstrassP_two_mul v
-    have hζ := L.weierstrassZeta_two_mul v
-    rw [mul_comm (2 : ℂ) (℘'[L] v), ← div_div, ← ha] at hζ
-    rw [← ha] at hP hD2
-    clear_value a
-    simp only [hsum, L.weierstrassZeta_add_coe, L.weierstrassP_add_coe,
-      L.derivWeierstrassP_add_coe]
-    refine ⟨a, ℘'[L] v - a * ℘[L] v, by linear_combination hζ, by ring, by ring,
-      by linear_combination -hD2, fun X ↦ ?_⟩
-    rw [hP, cubic_sub_sq_eq (x := ℘[L] v) (y := ℘[L] v) (by linear_combination hsv)
-      (by linear_combination -2 * haD)]
-    ring
-  · have hne := sub_ne_zero.2 h
-    set a := (℘'[L] u - ℘'[L] v) / (℘[L] u - ℘[L] v) with ha
-    have haD : a * (℘[L] u - ℘[L] v) = ℘'[L] u - ℘'[L] v := div_mul_cancel₀ _ hne
-    have hP := L.weierstrassP_add hu hv h
-    have hD2 := L.derivWeierstrassP_add hu hv h
-    have hζ := L.weierstrassZeta_add hu hv h
-    rw [mul_comm (2 : ℂ), ← div_div, ← ha] at hζ
-    rw [← ha] at hP hD2
-    clear_value a
-    refine ⟨a, ℘'[L] u - a * ℘[L] u, hζ, by ring, by linear_combination haD,
-      by linear_combination -hD2, fun X ↦ ?_⟩
-    rw [hP]
-    refine cubic_sub_sq_eq (by linear_combination hsu) (mul_left_cancel₀ hne ?_) X
-    linear_combination hsv - hsu + (a * (℘[L] u - ℘[L] v) - ℘'[L] u - ℘'[L] v) * haD
+open Polynomial in
+private theorem exists_line_polynomial (hu : u ∉ L.lattice) (hv : v ∉ L.lattice)
+    (hw : w ∉ L.lattice) (h : u + v + w ∈ L.lattice) :
+    ∃ a b : ℂ, ℘'[L] u / 2 = a * ℘[L] u + b ∧ ℘'[L] v / 2 = a * ℘[L] v + b ∧
+      ℘'[L] w / 2 = a * ℘[L] w + b ∧
+      L.weierstrassCurve.toAffine.polynomial.eval (C a * X + C b) =
+        -((X - C (℘[L] u)) * (X - C (℘[L] v)) * (X - C (℘[L] w))) := by
+  apply (WeierstrassCurve.Affine.Point.some_add_some_add_some_eq_zero_iff
+    (L.nonsingular_weierstrassP hu) (L.nonsingular_weierstrassP hv)
+    (L.nonsingular_weierstrassP hw)).mp
+  rw [← L.weierstrassPoint_of_notMem hu, ← L.weierstrassPoint_of_notMem hv,
+    ← L.weierstrassPoint_of_notMem hw, ← L.weierstrassPoint_add, ← L.weierstrassPoint_add,
+    L.weierstrassPoint_of_mem h]
 
 /-- **The addition theorem through a line.** Let `u, v, w ∉ Λ` with `u + v + w ∈ Λ`. Then the points
 `(℘, ℘')` at `u`, `v` and `w` lie on a line `Y = a X + b`, and `℘(u)`, `℘(v)`, `℘(w)` are, with
@@ -218,12 +173,12 @@ theorem exists_line_of_add_add_mem_lattice (hu : u ∉ L.lattice) (hv : v ∉ L.
     ∃ a b : ℂ, ℘'[L] u = a * ℘[L] u + b ∧ ℘'[L] v = a * ℘[L] v + b ∧ ℘'[L] w = a * ℘[L] w + b ∧
       ∀ X, 4 * X ^ 3 - L.g₂ * X - L.g₃ - (a * X + b) ^ 2 =
         4 * (X - ℘[L] u) * (X - ℘[L] v) * (X - ℘[L] w) := by
-  obtain ⟨l, hl⟩ : ∃ l : L.lattice, w = -(u + v) + l := ⟨⟨_, h⟩, by ring⟩
-  have huv : u + v ∉ L.lattice := fun h' ↦ hw (hl ▸ add_mem (neg_mem h') l.property)
-  obtain ⟨a, b, -, h₁, h₂, h₃, h₄⟩ := L.exists_line_add hu hv huv
-  rw [hl, L.weierstrassP_add_coe, L.derivWeierstrassP_add_coe, L.weierstrassP_neg,
-    L.derivWeierstrassP_neg]
-  exact ⟨a, b, h₁, h₂, h₃, h₄⟩
+  obtain ⟨a, b, h₁, h₂, h₃, hp⟩ := L.exists_line_polynomial hu hv hw h
+  refine ⟨2 * a, 2 * b, by linear_combination 2 * h₁, by linear_combination 2 * h₂,
+    by linear_combination 2 * h₃, fun x ↦ ?_⟩
+  have he := congrArg (Polynomial.eval x) hp
+  simp [WeierstrassCurve.Affine.polynomial] at he
+  linear_combination -4 * he
 
 /-- **The addition theorem as a determinant**: for `u, v, w ∉ Λ` with `u + v + w ∈ Λ`, the points
 `(℘, ℘')` at `u`, `v` and `w` are collinear. -/
@@ -241,14 +196,16 @@ theorem weierstrassP_add_add_mul_eq_sq (hu : u ∉ L.lattice) (hv : v ∉ L.latt
     (hw : w ∉ L.lattice) (h : u + v + w ∈ L.lattice) :
     (℘[L] u + ℘[L] v + ℘[L] w) * (4 * ℘[L] u * ℘[L] v * ℘[L] w - L.g₃) =
       (℘[L] u * ℘[L] v + ℘[L] v * ℘[L] w + ℘[L] w * ℘[L] u + L.g₂ / 4) ^ 2 := by
-  obtain ⟨a, b, -, -, -, hX⟩ := L.exists_line_of_add_add_mem_lattice hu hv hw h
-  -- The coefficients of the cubic: the two sides are `(a² / 4) b²` and `(-a b / 2)²`.
-  have h₀ : 4 * ℘[L] u * ℘[L] v * ℘[L] w - L.g₃ = b ^ 2 := by linear_combination hX 0
-  have h₁ : ℘[L] u * ℘[L] v + ℘[L] v * ℘[L] w + ℘[L] w * ℘[L] u + L.g₂ / 4 = -(a * b / 2) := by
-    linear_combination (hX (-1) - hX 1) / 8
-  have h₂ : ℘[L] u + ℘[L] v + ℘[L] w = a ^ 2 / 4 := by
-    linear_combination (hX 1 + hX (-1) - 2 * hX 0) / 8
-  rw [h₀, h₁, h₂]
+  obtain ⟨a, b, hu', -, -, hp⟩ := L.exists_line_polynomial hu hv hw h
+  obtain ⟨hs, hpairs, hprod⟩ := WeierstrassCurve.Affine.coeffs_of_addPolynomial_eq
+    ((WeierstrassCurve.Affine.addPolynomial_eq_eval hu').trans hp)
+  simp only [hu', L.weierstrassCurve_a₁, L.weierstrassCurve_a₂, L.weierstrassCurve_a₃,
+    L.weierstrassCurve_a₄, L.weierstrassCurve_a₆] at hs hpairs hprod
+  have h₀ : 4 * ℘[L] u * ℘[L] v * ℘[L] w - L.g₃ = 4 * b ^ 2 := by
+    linear_combination -4 * hprod
+  have h₁ : ℘[L] u * ℘[L] v + ℘[L] v * ℘[L] w + ℘[L] w * ℘[L] u + L.g₂ / 4 = -2 * a * b := by
+    linear_combination -hpairs
+  rw [h₀, h₁, ← hs]
   ring
 
 /-- For `u, v, w ∉ Λ` with `u + v + w = 0`, `(ζ(u) + ζ(v) + ζ(w))² = ℘(u) + ℘(v) + ℘(w)`. -/
@@ -257,10 +214,19 @@ theorem weierstrassZeta_add_add_sq (hu : u ∉ L.lattice) (hv : v ∉ L.lattice)
     (L.weierstrassZeta u + L.weierstrassZeta v + L.weierstrassZeta w) ^ 2 =
       ℘[L] u + ℘[L] v + ℘[L] w := by
   obtain rfl : w = -(u + v) := by linear_combination h
-  obtain ⟨a, b, hζ, -, -, -, hX⟩ := L.exists_line_add hu hv (by rwa [neg_mem_iff] at hw)
-  have h₂ : ℘[L] u + ℘[L] v + ℘[L] (u + v) = a ^ 2 / 4 := by
-    linear_combination (hX 1 + hX (-1) - 2 * hX 0) / 8
-  rw [L.weierstrassZeta_neg, L.weierstrassP_neg, hζ, h₂]
-  ring
+  rw [L.weierstrassZeta_neg, L.weierstrassP_neg]
+  have huv : u + v ∉ L.lattice := by rwa [neg_mem_iff] at hw
+  by_cases he : ℘[L] u = ℘[L] v
+  · have hl := ((L.weierstrassP_eq_weierstrassP_iff hu hv).1 he).resolve_right huv
+    obtain ⟨l, rfl⟩ : ∃ l : L.lattice, u = v + l := ⟨⟨u - v, hl⟩, by simp⟩
+    have h2v : 2 * v ∉ L.lattice := fun h' ↦ huv (by
+      simpa [two_mul, add_right_comm] using add_mem h' l.property)
+    rw [show v + l + v = 2 * v + l by ring, L.weierstrassZeta_add_coe,
+      L.weierstrassZeta_add_coe, L.weierstrassP_add_coe, L.weierstrassP_add_coe,
+      L.weierstrassZeta_two_mul, L.weierstrassP_two_mul h2v]
+    ring
+  · rw [L.weierstrassZeta_add hu hv he, L.weierstrassP_add hu hv he,
+      mul_comm (2 : ℂ), ← div_div]
+    ring
 
 end PeriodPair
