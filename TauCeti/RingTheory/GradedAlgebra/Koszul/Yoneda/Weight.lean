@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Weight
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Weight.Exact
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Tower
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.WeightMap
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Weight.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 import TauCeti.LinearAlgebra.Exact
 

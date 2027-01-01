@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.WeightMap
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Weight.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 
 /-!
