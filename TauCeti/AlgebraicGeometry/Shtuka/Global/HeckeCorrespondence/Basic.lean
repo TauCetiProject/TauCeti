@@ -97,11 +97,11 @@ instance : Groupoid (OnOpen ha c n x U) where
   id E := ⟨.refl U E.shtuka⟩
   comp e e' := ⟨e.isoOver.trans e'.isoOver⟩
   inv e := ⟨e.isoOver.symm⟩
-  id_comp e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
-  comp_id e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
-  assoc e e' e'' := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
-  inv_comp e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
-  comp_inv e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
+  id_comp e := Hom.ext e.isoOver.refl_trans
+  comp_id e := Hom.ext e.isoOver.trans_refl
+  assoc e e' e'' := Hom.ext (e.isoOver.trans_assoc e'.isoOver e''.isoOver)
+  inv_comp e := Hom.ext e.isoOver.symm_trans_self
+  comp_inv e := Hom.ext e.isoOver.self_trans_symm
 
 variable {E F G : OnOpen ha c n x U}
 

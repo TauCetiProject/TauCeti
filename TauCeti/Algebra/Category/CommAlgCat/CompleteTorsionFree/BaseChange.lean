@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.CompleteTorsionFree.Basic
 public import TauCeti.Algebra.Regular.SMul
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.AdicCompletion.Algebra

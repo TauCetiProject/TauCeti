@@ -221,7 +221,7 @@ theorem measurable_volume_inter_image_add_right (K : Set E) (hM : MeasurableSet 
   -- `K` may be replaced by a measurable set that contains it.
   simp_rw [← measure_toMeasurable_inter_of_sfinite (measurableSet_image_add_right hM _) K]
   simpa only [image_add_right_eq_vadd_neg_neg] using measurable_measure_inter_vadd_neg
-    (μ := volume) (measurableSet_toMeasurable volume K) hM.neg
+    (ν := volume) (measurableSet_toMeasurable volume K) hM.neg
 
 /-- **Translative formula for the volume.** For a measurable set `M` and any set `K`, the volume of
 `K ∩ (M + t)` integrates over the translation vectors `t` to `vol K * vol M`. -/
@@ -230,7 +230,8 @@ theorem lintegral_volume_inter_image_add_right (K : Set E) (hM : MeasurableSet M
   simp_rw [← measure_toMeasurable_inter_of_sfinite (measurableSet_image_add_right hM _) K]
   rw [← measure_toMeasurable K]
   simpa only [image_add_right_eq_vadd_neg_neg, Measure.measure_neg] using
-    lintegral_measure_inter_vadd_neg (μ := volume) (measurableSet_toMeasurable volume K) hM.neg
+    lintegral_measure_inter_vadd_neg (μ := volume) (ν := volume)
+      (measurableSet_toMeasurable volume K).nullMeasurableSet hM.neg.nullMeasurableSet
 
 /-- For sets `K` and `M` of finite volume, `M` measurable, the volume of `K ∩ (M + t)` is an
 integrable function of `t`. -/

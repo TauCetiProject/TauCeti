@@ -266,13 +266,19 @@ theorem isZero_quotientFunctor_obj_iff (X : C) :
   rw [IsZero.iff_id_eq_zero, ← I.quotientFunctor.map_id,
     I.quotientFunctor_map_eq_zero_iff]
 
+/-- The classes of `f` and `g` compose to the identity in the quotient exactly when `f ≫ g` differs
+from the identity by a morphism of the ideal. -/
+theorem quotientFunctor_map_comp_map_eq_id_iff {X Y : C} {f : X ⟶ Y} {g : Y ⟶ X} :
+    I.quotientFunctor.map f ≫ I.quotientFunctor.map g = 𝟙 _ ↔ f ≫ g - 𝟙 X ∈ I.hom X X := by
+  rw [← Functor.map_comp, ← I.quotientFunctor.map_id, quotientFunctor_map_eq_iff]
+
 /-- A morphism is invertible in the quotient exactly when it has a two-sided inverse modulo
 the ideal. The lift of the inverse need not be invertible in the original category. -/
 theorem isIso_quotientFunctor_map_iff {X Y : C} (f : X ⟶ Y) :
     IsIso (I.quotientFunctor.map f) ↔
       ∃ g : Y ⟶ X, f ≫ g - 𝟙 X ∈ I.hom X X ∧ g ≫ f - 𝟙 Y ∈ I.hom Y Y := by
   -- Both conditions on `g` are the two inverse identities in the quotient category.
-  simp_rw [← quotientFunctor_map_eq_iff, Functor.map_comp, I.quotientFunctor.map_id]
+  simp_rw [← quotientFunctor_map_comp_map_eq_id_iff]
   constructor
   · intro hf
     obtain ⟨g, hg⟩ := I.quotientFunctor.map_surjective (inv (I.quotientFunctor.map f))

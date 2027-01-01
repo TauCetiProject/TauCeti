@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Affinoid.Subdomain.Basic
 public import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 import TauCeti.RingTheory.Affinoid.FiniteQuotient
-import TauCeti.RingTheory.Flat.QuotientPow
+import TauCeti.RingTheory.Flat.Quotient.Pow
 
 /-!
 # Flatness of affinoid subdomains

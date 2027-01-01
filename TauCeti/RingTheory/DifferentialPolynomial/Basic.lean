@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Derivation
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
@@ -44,6 +45,8 @@ also differentiate the base coordinates.
   is freely generated as a differential algebra.
 * `TauCeti.DifferentialPolynomial.lift_sq_sub_deriv_injective`: the Miura substitution
   `yⱼ ↦ yⱼ² - yⱼ'` is injective.
+* `TauCeti.DifferentialPolynomial.lift_injective_iff`: substitution is injective exactly when the
+  family is differentially algebraically independent.
 -/
 
 public section
@@ -223,6 +226,13 @@ theorem lift_sq_sub_deriv_injective {k ι : Type*} [CommRing k] :
 @[simp]
 theorem lift_X_left : lift (deriv k ι) (fun j ↦ X (j, 0)) = AlgHom.id k _ :=
   (eq_lift (by simp) (by simp)).symm
+
+/-- Substitution of a family is injective exactly when the elements of the family and their
+derivatives are algebraically independent. -/
+theorem lift_injective_iff {k ι B : Type*} [CommRing k] [CommRing B] [Algebra k B]
+    {D : Derivation k B B} {y : ι → B} : Function.Injective (lift D y) ↔
+      AlgebraicIndependent k fun p : ι × ℕ ↦ D^[p.2] (y p.1) :=
+  algebraicIndependent_iff_injective_aeval.symm
 
 end DifferentialPolynomial
 

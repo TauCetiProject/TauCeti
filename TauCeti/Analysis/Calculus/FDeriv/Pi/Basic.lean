@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
@@ -26,12 +28,19 @@ points are the points whose coordinates are critical points of the summands. The
 product* `z ↦ ∏ i, φ i (z i)`, such as a multivariable Hermite function, has partial derivative in
 the `i`-th variable the separated product with the `i`-th factor replaced by its derivative.
 
+A map `z ↦ (φ i (z i))ᵢ` which acts on each coordinate has derivative `v ↦ (φ i' (y i) (v i))ᵢ` at
+`y`, which is invertible if every `φ i' (y i)` is.
+
 ## Main declarations
 
 * `DifferentiableWithinAt.comp_update`: the slice of a function differentiable within a set, within
   any set of coordinates which `update y i` maps into it.
 * `DifferentiableAt.comp_update`: the slice of a function differentiable at a point.
 * `HasDerivAt.hasFDerivAt_comp_eval`: the derivative of a function `z ↦ χ (z i)` of one coordinate.
+* `TauCeti.hasFDerivAt_piMap`: the derivative of `Pi.map φ` is `ContinuousLinearMap.piMap` of those
+  of the `φ i`.
+* `TauCeti.isInvertible_fderiv_piMap`: the derivative of `Pi.map φ` is invertible if those of the
+  `φ i` are.
 * `TauCeti.hasFDerivAt_sum_comp_eval`, `TauCeti.fderiv_sum_comp_eval`: the derivative of a
   separated sum.
 * `TauCeti.fderiv_sum_comp_eval_eventuallyEq`: the same formula for the derivative near a point at
@@ -43,6 +52,8 @@ the `i`-th variable the separated product with the `i`-th factor replaced by its
 * `TauCeti.hasFDerivAt_prod_comp_eval`, `TauCeti.fderiv_prod_comp_eval_apply_single`: the derivative
   of a separated product `z ↦ ∏ i, φ i (z i)`, whose partial derivative in the `i`-th variable
   replaces the `i`-th factor by its derivative.
+* `TauCeti.hasFDerivAt_const_mul_prod_const_sub`: the derivative of `z ↦ c * ∏ i, (a - z i)` at a
+  point with no coordinate equal to `a`.
 * `TauCeti.fderiv_prod_apply_single`: the partial derivatives of the coordinate product.
 * `TauCeti.fderiv_apply_single_eq_of_comp_swap`: a function invariant under swapping two
   coordinates has equal partial derivatives in them at points where these coordinates agree.
@@ -89,6 +100,31 @@ theorem _root_.DifferentiableAt.comp_update (h : DifferentiableAt 𝕜 f y) (i :
     h.differentiableWithinAt.comp_update i (Set.mapsTo_univ _ Set.univ)
 
 end Update
+
+section PiMap
+
+variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Finite ι]
+  {E F : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+  [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] {φ : ∀ i, E i → F i}
+  {x : ∀ i, E i}
+
+/-- **Maps acting on each coordinate.** If every `φ i` has derivative `φ' i` at `x i`, then the map
+`y ↦ (φ i (y i))ᵢ` has derivative `v ↦ (φ' i (v i))ᵢ` at `x`. -/
+theorem hasFDerivAt_piMap {φ' : ∀ i, E i →L[𝕜] F i} (hφ : ∀ i, HasFDerivAt (φ i) (φ' i) (x i)) :
+    HasFDerivAt (Pi.map φ) (ContinuousLinearMap.piMap φ') x := by
+  have := Fintype.ofFinite ι
+  exact hasFDerivAt_pi'' fun i => (hφ i).comp x (hasFDerivAt_apply i x)
+
+/-- If every `φ i` has an invertible derivative at `x i`, then the map `y ↦ (φ i (y i))ᵢ` has an
+invertible derivative at `x`. -/
+theorem isInvertible_fderiv_piMap (hφ : ∀ i, (fderiv 𝕜 (φ i) (x i)).IsInvertible) :
+    (fderiv 𝕜 (Pi.map φ) x).IsInvertible := by
+  rw [(hasFDerivAt_piMap fun i =>
+    (differentiableAt_of_isInvertible_fderiv (hφ i)).hasFDerivAt).fderiv]
+  choose A hA using hφ
+  exact ⟨.piCongrRight A, by ext v i; simp [← hA]⟩
+
+end PiMap
 
 section SumCompEval
 
@@ -165,6 +201,23 @@ theorem hasFDerivAt_prod_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt 
     HasFDerivAt (fun z : ι → 𝕜 ↦ ∏ i, φ i (z i))
       (∑ i, (∏ j ∈ Finset.univ.erase i, φ j (y j)) • φ' i • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
   HasFDerivAt.finsetProd fun i _ ↦ (hφ i).hasFDerivAt_comp_eval
+
+omit [DecidableEq ι] in
+/-- The derivative of `z ↦ c * ∏ i, (a - z i)`, a multiple of the value at `a` of the monic
+polynomial with the roots `z i`, at a point `y` with no coordinate equal to `a`. It is
+`-(c * ∏ j, (a - y j)) * ∑ i, (a - y i)⁻¹ • dzᵢ`. -/
+theorem hasFDerivAt_const_mul_prod_const_sub (c : 𝕜) {a : 𝕜} (h : ∀ i, y i ≠ a) :
+    HasFDerivAt (fun z : ι → 𝕜 ↦ c * ∏ i, (a - z i))
+      (∑ i, (-(c * ∏ j, (a - y j)) * (a - y i)⁻¹) • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y := by
+  classical
+  refine ((hasFDerivAt_prod_comp_eval fun i ↦ (hasDerivAt_id' (y i)).const_sub a).const_mul
+    c).congr_fderiv ?_
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hi : a - y i ≠ 0 := sub_ne_zero.2 (h i).symm
+  rw [smul_smul, smul_smul, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
+  congr 1
+  field_simp
 
 /-- **The partial derivative of a separated product.** Differentiating `z ↦ ∏ j, φ j (z j)` in the
 `i`-th variable replaces the factor `φ i` by its derivative. -/

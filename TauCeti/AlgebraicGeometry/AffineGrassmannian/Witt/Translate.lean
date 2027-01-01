@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -27,6 +28,7 @@ over perfect `k`-algebras.
 
 * `TauCeti.AffineGrassmannian.wittMapGL_scalar_zpow`: base change preserves the scalar matrix
   `p ^ c`.
+* `TauCeti.AffineGrassmannian.wittMapGL_injective`: base change along an injective map is injective.
 * `TauCeti.AffineGrassmannian.wittTranslateHom_comp`: the composite of two translations.
 * `TauCeti.AffineGrassmannian.inv_wittTranslateHom`: the inverse of the translation by `h` is the
   translation by `h⁻¹`.
@@ -99,6 +101,22 @@ theorem map_wittMapGL {S T : Type*} [CommRing S] [CommRing T] [Algebra k S] [Alg
       (wittMapGL S b) = wittMapGL T b := by
   rw [wittMapGL, wittMapGL, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
     ← Localization.awayNatCastMap_comp, ← WittVector.map_comp, f.comp_algebraMap]
+
+/-- Base change along `k → S` and then along `S → T` is base change along `k → T`. -/
+@[simp]
+theorem wittMapGL_wittMapGL {S : Type*} (T : Type*) [CommRing S] [CommRing T] [Algebra k S]
+    [Algebra k T] [Algebra S T] [IsScalarTower k S T] (b : GL ι (Localization.Away (p : 𝕎 k))) :
+    wittMapGL T (wittMapGL S b) = wittMapGL T b := by
+  rw [← map_wittMapGL (IsScalarTower.toAlgHom k S T) b, wittMapGL_def T,
+    IsScalarTower.coe_toAlgHom]
+
+/-- Base change along an injective structure map `k → S` is injective. -/
+theorem wittMapGL_injective (S : Type*) [CommRing S] [Algebra k S] [FaithfulSMul k S] :
+    Function.Injective
+      (wittMapGL S : GL ι (Localization.Away (p : 𝕎 k)) →* GL ι (Localization.Away (p : 𝕎 S))) := by
+  rw [wittMapGL_def]
+  exact GeneralLinearGroup.map_injective <| Localization.awayNatCastMap_injective p <|
+    WittVector.map_injective _ (FaithfulSMul.algebraMap_injective k S)
 
 variable {n : ℕ} {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
 

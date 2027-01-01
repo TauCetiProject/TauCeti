@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.Defs
-public import TauCeti.MeasureTheory.Group.TranslationStabilizer
+public import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import Mathlib.Probability.Kernel.Composition.MapComap
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Group.Subgroup

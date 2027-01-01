@@ -87,8 +87,10 @@ def withInducedMetricEquiv :
   compBundleMapEquiv p (MeasurePreserving.id μ) (MeasurePreserving.id μ)
     (fun x ↦ (linearIsometryEquiv G x).toLinearIsometry)
     (fun x ↦ (linearIsometryEquiv G x).symm.toLinearIsometry)
-    (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G hG)
-    (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G hG')
+    ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G
+      hG).aestronglyMeasurableBundleMap aemeasurable_id)
+    ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G
+      hG').aestronglyMeasurableBundleMap aemeasurable_id)
     (fun s x ↦ (linearIsometryEquiv G x).symm_apply_apply (s x))
     (fun t x ↦ (linearIsometryEquiv G x).apply_symm_apply (t x))
 
@@ -114,8 +116,8 @@ theorem withInducedMetricEquiv_mk {s : ∀ x, WithInducedMetric G x}
     (hs : AEStronglyMeasurableSection 𝕜 V μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     withInducedMetricEquiv p μ hG hG' (mk s hs hsp) =
       mk (fun x ↦ linearIsometryEquiv G x (s x))
-        (hs.comp_bundleMap (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G hG)
-          (QuasiMeasurePreserving.id μ))
+        (hs.comp_bundleMap ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G
+          hG).aestronglyMeasurableBundleMap aemeasurable_id) (QuasiMeasurePreserving.id μ))
         (by simpa only [LinearIsometryEquiv.norm_map] using hsp) :=
   -- `withInducedMetricEquiv` is the transport `compBundleMap` along `linearIsometryEquiv G`.
   (congrFun ((coe_compBundleMapEquiv ..).trans (coe_compBundleMapₗᵢ ..)) (mk s hs hsp)).trans <|
@@ -128,8 +130,8 @@ theorem withInducedMetricEquiv_symm_mk {t : ∀ x, E' x}
     (ht : AEStronglyMeasurableSection 𝕜 V' μ t) (htp : MemLp (fun x ↦ ‖t x‖) p μ) :
     (withInducedMetricEquiv p μ hG hG').symm (mk t ht htp) =
       mk (fun x ↦ (linearIsometryEquiv G x).symm (t x))
-        (ht.comp_bundleMap (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G hG')
-          (QuasiMeasurePreserving.id μ))
+        (ht.comp_bundleMap ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G
+          hG').aestronglyMeasurableBundleMap aemeasurable_id) (QuasiMeasurePreserving.id μ))
         (by simpa only [LinearIsometryEquiv.norm_map] using htp) :=
   (congrFun ((coe_compBundleMapEquiv_symm ..).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
     compBundleMap_mk (MeasurePreserving.id μ) _ _ ht htp

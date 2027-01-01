@@ -131,6 +131,12 @@ theorem volume_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ
   rw [← hf, ← image_parallelepiped, Measure.addHaar_image_linearMap, o.volume_parallelepiped,
     mul_one, ← f.normDet_eq_abs_det, hf, ← hsq, Real.sqrt_sq f.normDet_nonneg]
 
+/-- The real volume of a parallelepiped spanned by as many vectors as the dimension is the
+square root of their Gram determinant. -/
+theorem volume_real_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ E) :
+    volume.real (parallelepiped ℝ v) = √(Matrix.gram ℝ v).det := by
+  rw [measureReal_def, volume_parallelepiped v hv, ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
+
 open scoped RealInnerProductSpace in
 /-- For `⟪ν, s⟫ = 0`, the transvection `x ↦ x + ⟪ν, x⟫ s` has determinant one, so it preserves
 every additive Haar measure. -/
