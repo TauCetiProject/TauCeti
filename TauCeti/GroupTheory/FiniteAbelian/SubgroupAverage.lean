@@ -105,7 +105,7 @@ theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing �
     have h := AddChar.sum_eq_zero_of_isLeftRegular_sub_one
       (ψ := AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive)
       (b := Additive.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) (by
-        simpa using isLeftRegular_iff_mem_nonZeroDivisorsLeft.2 (hχ g hg hg1).1)
+        simpa using (isRegular_iff_mem_nonZeroDivisors.2 (hχ g hg hg1)).left)
     simp_rw [← hχ']
     rw [← Additive.toMul.sum_comp]
     simpa using h

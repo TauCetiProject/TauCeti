@@ -101,14 +101,6 @@ variable {R X Y A V : Type*} [CommSemiring R] [AddCommGroup X] [Module R X] [Top
   {L : X →ₗ[R] Y →ₗ[R] R} {ψ : AddChar R Aˣ} {τ : Representation A (Multiplicative X) V}
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
-/-- The value of the character of `y` at `x` is that of `y - t` times that of `t`. The ring `R` may
-be a semiring, so this is `LinearMap.pairingChar_add` and not the additivity of `ψ` at a
-difference. -/
-private theorem apply_eq_apply_sub_mul (x : X) (y t : Y) :
-    ψ (L x y) = ψ (L x (y - t)) * ψ (L x t) := by
-  simpa using DFunLike.congr_fun (L.pairingChar_add ψ (y - t) t) (ofAdd x)
-
-omit [TopologicalSpace X] [TopologicalSpace Y] in
 /-- On a subgroup `C`, the twists by two characters which differ by an element of the annihilator
 of `C` agree. -/
 private theorem charTwist_comp_subtype_congr (τ : Representation A (Multiplicative X) V)
@@ -118,7 +110,7 @@ private theorem charTwist_comp_subtype_congr (τ : Representation A (Multiplicat
   ext x v
   have hx := AddSubgroup.mem_characterAnnihilator.1 h _
     ((Multiplicative.mem_toSubgroup _ _).1 x.property)
-  simp [apply_eq_apply_sub_mul _ y t, hx]
+  simp [L.addChar_apply_eq_apply_sub_mul ψ _ y t, hx]
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
 /-- A vector on which a subgroup `C` acts by the character of `t` dies in the fibre at every `y`
@@ -133,7 +125,7 @@ private theorem mem_ker_of_forall_apply_eq_smul (hψ : ∀ r, ψ r ≠ 1 → IsU
   obtain ⟨x, hx, hne⟩ := h
   refine mem_coinvariantsKer_charTwist_inv_of_apply_eq_smul (hm x hx) ?_
   have hsub : (ψ (L x t) : A) - ψ (L x y) = -((ψ (L x (y - t)) - 1) * ψ (L x t)) := by
-    rw [apply_eq_apply_sub_mul x y t, Units.val_mul]
+    rw [L.addChar_apply_eq_apply_sub_mul ψ x y t, Units.val_mul]
     ring
   rw [LinearMap.pairingChar_apply, toAdd_ofAdd, hsub]
   exact ((hψ _ hne).mul (ψ (L x t)).isUnit).neg
@@ -155,8 +147,8 @@ theorem isOpen_setOf_mem_coinvariantsKer_charTwist_inv [ContinuousSub Y]
   have hx : ∀ᶠ t in 𝓝 y, ψ (L x.toAdd (t - y)) = 1 :=
     ((continuous_id.sub continuous_const).tendsto' y 0 (sub_self y)) (hLψ x.toAdd)
   refine hx.mono fun t ht ↦ ?_
-  rw [LinearMap.pairingChar_apply, ← one_mul (ψ (L x.toAdd y)), ← ht, ← apply_eq_apply_sub_mul,
-    ← LinearMap.pairingChar_apply]
+  rw [LinearMap.pairingChar_apply, ← one_mul (ψ (L x.toAdd y)), ← ht,
+    ← L.addChar_apply_eq_apply_sub_mul, ← LinearMap.pairingChar_apply]
   exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv x w
 
 section Exhaustion
