@@ -14,13 +14,14 @@ import TauCeti.RingTheory.Polynomial.Dickson
 import TauCeti.RingTheory.Polynomial.Dickson.Composition
 
 /-!
-# The derivative hypotheses of Ritt's second theorem are needed
+# Ritt's second theorem needs the hypothesis `G' ≠ 0`
 
 Ritt's second theorem describes the solutions of `G ∘ A = H ∘ B` in polynomials over a field with
 `deg G = deg B = m`, `deg A = deg H = n` coprime and `m > n > 1`, under the hypotheses `G' ≠ 0` and
 `H' ≠ 0`. In characteristic `p` every polynomial `A` with coefficients in the prime field satisfies
 `X ^ p ∘ A = A ∘ X ^ p`, and `X ^ p` has derivative zero. For `p ≥ 5` and `A = X ^ (p - 1) + X`
-this solution is not in normal form.
+this solution is not in normal form. Since `H = A`, the constant term of `H'` is `1`, so only
+the derivative condition on `G` fails.
 
 The reason is a property of the polynomial `X ^ n + X` for `n ≥ 4`, over every nontrivial
 commutative ring: it is not a power `X ^ n` or a Dickson polynomial `D_n(X, a)` up to outer and
@@ -32,7 +33,7 @@ inner polynomials. For `n = 3` this fails, as `X ^ 3 + X = D_3(X, -1/3)` over th
   `l ∘ D_n(X, a) ∘ v`, for any polynomials `l` and `v` over a nontrivial commutative ring.
 * `TauCeti.not_isRittSolution_X_pow_add_X`: for `n ≥ 4`, no quadruple `(G, A, X ^ n + X, B)` is in
   the normal form of Ritt's second theorem for degrees `m` and `n`.
-* `TauCeti.ritt_second_counterexample`: in characteristic `p ≥ 5`, the quadruple
+* `TauCeti.ritt_second_counterexample`: in prime characteristic `p ≥ 5`, the quadruple
   `(X ^ p, X ^ (p - 1) + X, X ^ (p - 1) + X, X ^ p)` solves `G ∘ A = H ∘ B`, has `G' = 0`, and is
   not in normal form.
 
@@ -160,17 +161,15 @@ theorem not_isRittSolution_X_pow_add_X {m n : ℕ} (hn : 4 ≤ n) (G A B : R[X])
     · exact ⟨_, rfl⟩
   exact comp_dickson_one_comp_ne_X_pow_add_X hn a l₁ ν hH.symm
 
-/-- **The derivative hypotheses of Ritt's second theorem are needed.** In characteristic `p ≥ 5`,
-over a commutative ring without zero divisors, `X ^ p ∘ (X ^ (p - 1) + X)` and
+/-- **Ritt's second theorem needs the hypothesis `G' ≠ 0`.** Over a commutative ring of
+prime characteristic `p ≥ 5`, `X ^ p ∘ (X ^ (p - 1) + X)` and
 `(X ^ (p - 1) + X) ∘ X ^ p` are equal, and `X ^ p` has derivative zero, but the quadruple
 `(X ^ p, X ^ (p - 1) + X, X ^ (p - 1) + X, X ^ p)` is not in the normal form of Ritt's second
 theorem for the degrees `p` and `p - 1`. -/
-theorem ritt_second_counterexample [NoZeroDivisors R] {p : ℕ} (hp : 5 ≤ p) [CharP R p] :
+theorem ritt_second_counterexample {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) [CharP R p] :
     (X ^ p : R[X]).comp (X ^ (p - 1) + X) = (X ^ (p - 1) + X).comp (X ^ p) ∧
       derivative (X ^ p : R[X]) = 0 ∧
       ¬ IsRittSolution p (p - 1) (X ^ p : R[X]) (X ^ (p - 1) + X) (X ^ (p - 1) + X) (X ^ p) := by
-  have := CharP.nontrivial_of_char_ne_one (R := R) (show p ≠ 1 by omega)
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero R p).resolve_right (by omega)⟩
   refine ⟨?_, ?_, not_isRittSolution_X_pow_add_X (by omega) _ _ _⟩
   · rw [X_pow_comp, add_pow_char, add_comp, X_pow_comp, X_comp, pow_right_comm]
   · rw [derivative_X_pow, CharP.cast_eq_zero, C_0, zero_mul]
