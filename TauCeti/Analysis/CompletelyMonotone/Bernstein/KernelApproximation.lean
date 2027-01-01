@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.Normed.Algebra.Exponential.Product
 
 /-!
 # Bernstein approximation of the Laplace kernel

@@ -24,7 +24,10 @@ In a commutative Banach algebra, for instance `ℝ` or `ℂ`, if `‖1 + z i‖ 
 ```
 
 (`TauCeti.norm_prod_one_add_sub_exp_sum_le`). The number of factors does not enter the bound.
-For real factors `1 - p i`, see `Real.abs_prod_one_sub_sub_exp_neg_sum_le`.
+For real factors `1 - p i`, see `Real.abs_prod_one_sub_sub_exp_neg_sum_le`. If all `p i` are equal
+to `u`, with `0 ≤ u ≤ 2`, this bounds `exp (-(m * u)) - (1 - u) ^ m` by `m * u ^ 2 / 2`
+(`Real.exp_neg_mul_sub_one_sub_pow_le`); `u = t / m` gives a uniform error estimate for bounded
+`t ≥ 0`.
 
 ## References
 
@@ -85,3 +88,12 @@ theorem Real.abs_prod_one_sub_sub_exp_neg_sum_le {ι : Type*} (s : Finset ι) {p
   simpa [sub_eq_add_neg, Real.exp_eq_exp_ℝ] using
     TauCeti.norm_prod_one_add_sub_exp_sum_le s (z := fun i ↦ -p i)
       (by simpa [sub_eq_add_neg] using hp)
+
+/-- The error in approximating `exp (-(m * u))` by `(1 - u) ^ m` for `0 ≤ u ≤ 2` is at most
+`m * u ^ 2 / 2`. -/
+theorem Real.exp_neg_mul_sub_one_sub_pow_le {u : ℝ} (hu : 0 ≤ u) (hu₂ : u ≤ 2) (m : ℕ) :
+    Real.exp (-(m * u)) - (1 - u) ^ m ≤ m * u ^ 2 / 2 := by
+  have h := Real.abs_prod_one_sub_sub_exp_neg_sum_le (Finset.range m) (p := fun _ ↦ u)
+    fun _ _ ↦ abs_le.2 ⟨by linarith, by linarith⟩
+  rw [abs_sub_comm] at h
+  simpa [mul_div_assoc] using (le_abs_self _).trans h

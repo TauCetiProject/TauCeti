@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.Normed.Algebra.Exponential.Product
 
 /-!
 # Error in the binomial approximation to the exponential
 
 For a step size `0 ≤ u ≤ 2`, the difference `exp (-(m * u)) - (1 - u) ^ m` is at most
-`m * u ^ 2 / 2` (`Real.exp_neg_mul_sub_one_sub_pow_le`). Taking `u = t / m` gives a uniform error
-estimate for bounded `t ≥ 0`.
+`m * u ^ 2 / 2` (`Real.exp_neg_mul_sub_one_sub_pow_le` in
+`TauCeti.Analysis.Normed.Algebra.Exponential.Product`). This file has bounds of other forms.
+
 Enlarging the rate from `u` to `u / (1 - u)` gives a lower bound without an error term:
 `exp (-(m * (u / (1 - u)))) ≤ (1 - u) ^ m` for every real `u < 1`
 (`Real.exp_neg_mul_div_one_sub_le_one_sub_pow`). Consequently `(x * (1 - u) ^ m)⁻¹ ≤ exp c` as long
@@ -44,15 +44,6 @@ most one success in `m - 1` trials is at most
 public section
 
 namespace Real
-
-/-- The error in approximating `exp (-(m * u))` by `(1 - u) ^ m` for `0 ≤ u ≤ 2` is at most
-`m * u ^ 2 / 2`. -/
-theorem exp_neg_mul_sub_one_sub_pow_le {u : ℝ} (hu : 0 ≤ u) (hu₂ : u ≤ 2) (m : ℕ) :
-    exp (-(m * u)) - (1 - u) ^ m ≤ m * u ^ 2 / 2 := by
-  have h := abs_prod_one_sub_sub_exp_neg_sum_le (Finset.range m) (p := fun _ ↦ u)
-    fun _ _ ↦ abs_le.2 ⟨by linarith, by linarith⟩
-  rw [abs_sub_comm] at h
-  simpa [mul_div_assoc] using (le_abs_self _).trans h
 
 /-- For every real `u < 1`, the power `(1 - u) ^ m` is at least `exp (-(m * (u / (1 - u))))`. With
 `u = 1 / n` the exponent is `-m / (n - 1)`. -/

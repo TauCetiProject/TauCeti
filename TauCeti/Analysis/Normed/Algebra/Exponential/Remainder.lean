@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Exponential
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # The Taylor remainder of the exponential in a Banach algebra
@@ -39,45 +38,29 @@ open scoped Nat
 
 namespace TauCeti
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
-
-/-- The derivative of the Taylor polynomial of `t ↦ exp (t a)` of degree `n` is `a` times the one of
-degree `n - 1`. -/
-private theorem hasDerivAt_sum_range_smul_pow (a : A) (n : ℕ) (t : ℝ) :
-    HasDerivAt (fun s : ℝ ↦ ∑ k ∈ range (n + 1), (s ^ k / k !) • a ^ k)
-      (a * ∑ k ∈ range n, (t ^ k / k !) • a ^ k) t := by
-  simp only [sum_range_succ', pow_zero, mul_sum, mul_smul_comm, ← pow_succ']
-  refine (HasDerivAt.fun_sum fun k _ ↦ ?_).add_const _
-  convert ((hasDerivAt_pow (k + 1) t).div_const _).smul_const (a ^ (k + 1)) using 2
-  rw [Nat.add_sub_cancel, mul_div_assoc, Nat.cast_add_one,
-    Nat.natCast_add_one_mul_div_factorial_succ]
-
-variable [CompleteSpace A]
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
 
 /-- **Taylor remainder of the exponential in a Banach algebra.** If `‖a ^ n * exp (t a)‖ ≤ C` for
 `0 ≤ t ≤ 1`, the error after `n` terms of the exponential series of `a` is at most `C / n!`. -/
 theorem norm_exp_sub_sum_range_le_of_forall_norm_pow_mul_exp_smul_le {a : A} {C : ℝ} {n : ℕ}
     (h : ∀ t ∈ Icc (0 : ℝ) 1, ‖a ^ n * exp (t • a)‖ ≤ C) :
     ‖exp a - ∑ k ∈ range n, (k ! : ℝ)⁻¹ • a ^ k‖ ≤ C / n ! := by
-  -- Along `t ↦ exp (t a)`, the derivative of the remainder of order `k + 1` is `a` times the
-  -- remainder of order `k`. Multiply the remainder of order `k` by `a ^ m` with `m + k = n`.
-  have key (k : ℕ) : ∀ m, m + k = n → ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖a ^ m * (exp (t • a) - ∑ j ∈ range k, (t ^ j / j !) • a ^ j)‖ ≤ C * (t ^ k / k !) := by
-    induction k with
-    | zero => rintro m rfl; simpa using h
-    | succ k ih =>
-      intro m hm
-      have hd (t : ℝ) := ((hasDerivAt_exp_smul_const' (𝕂 := ℝ) a t).sub
-        (hasDerivAt_sum_range_smul_pow a k t)).const_mul (a ^ m)
-      refine image_norm_le_of_norm_deriv_right_le_deriv_boundary (B' := fun t ↦ C * (t ^ k / k !))
-        (fun t _ ↦ (hd t).continuousAt.continuousWithinAt) (fun t _ ↦ (hd t).hasDerivWithinAt)
-        (by simp [sum_range_succ']) (fun t ↦ ?_) fun t ht ↦ ?_
-      · convert ((hasDerivAt_pow (k + 1) t).div_const ((k + 1)! : ℝ)).const_mul C using 2
-        rw [Nat.add_sub_cancel, mul_div_assoc, Nat.cast_add_one,
-          Nat.natCast_add_one_mul_div_factorial_succ]
-      · rw [← mul_sub, ← mul_assoc, ← pow_succ]
-        exact ih (m + 1) (by omega) t (Ico_subset_Icc_self ht)
-  simpa [div_eq_mul_inv] using key n 0 (zero_add n) 1 (right_mem_Icc.2 zero_le_one)
+  -- This is Taylor's theorem for `t ↦ exp (t a)` on `[0, 1]`, whose derivative of order `k` is
+  -- `a ^ k * exp (t a)`.
+  let F (k : ℕ) (t : ℝ) : A := a ^ k * exp (t • a)
+  have hF (k : ℕ) (t : ℝ) : HasDerivAt (F k) (F (k + 1) t) t := by
+    simpa only [F, pow_succ, mul_assoc] using
+      (hasDerivAt_exp_smul_const' (𝕂 := ℝ) a t).const_mul (a ^ k)
+  have hcont (k : ℕ) : ContDiff ℝ k (F 0) :=
+    (contDiff_of_derivative_tower F hF).of_le (mod_cast le_top)
+  have hiter (k : ℕ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+      iteratedDerivWithin k (F 0) (Icc 0 1) t = F k t := by
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc zero_lt_one)
+      (hcont k).contDiffAt ht, iteratedDeriv_eq_of_derivative_tower hF]
+  have key := norm_sub_sum_range_iteratedDerivWithin_Icc_le (hcont n).contDiffOn
+    (right_mem_Icc.2 zero_le_one) fun t ht ↦ (congrArg norm (hiter n ht)).trans_le (h t ht)
+  simp only [hiter _ (left_mem_Icc.2 zero_le_one)] at key
+  simpa [F] using key
 
 /-- In a complete normed `ℚ`-algebra, the error after `n ≥ 1` terms of the exponential series of
 `a` is at most `‖a‖ ^ n / n! * Real.exp ‖a‖`. No bound on `‖1‖` is needed, since the constant term
