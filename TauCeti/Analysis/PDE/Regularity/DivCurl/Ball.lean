@@ -17,7 +17,6 @@ import TauCeti.Analysis.PDE.Regularity.DivCurl.Harmonic
 import TauCeti.Analysis.PDE.Regularity.DivCurl.Inversion
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Contraction
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
