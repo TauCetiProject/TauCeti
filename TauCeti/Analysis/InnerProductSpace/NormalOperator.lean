@@ -82,10 +82,10 @@ orthogonal complement of all of them is invariant under `T`. Over `ℂ`, the eig
 
 * `IsStarNormal.isStarNormal_sub_sum_smul_starProjection_eigenspace`: subtracting finitely many
   terms `μ • P μ`, with `P μ` the projection onto the eigenspace at `μ`, from a normal bounded
-  operator leaves a normal operator, whose nonzero eigenvalues are the omitted eigenvalues
-  (`IsStarNormal.hasEigenvalue_of_hasEigenvalue_sub_sum_smul_starProjection_eigenspace`) and
-  whose norm bounds each of them
-  (`IsStarNormal.norm_le_norm_sub_sum_smul_starProjection_eigenspace`).
+  operator leaves a normal operator, each of whose nonzero eigenvalues is an omitted eigenvalue
+  (`IsStarNormal.hasEigenvalue_of_hasEigenvalue_sub_sum_smul_starProjection_eigenspace`). For any
+  bounded operator, normal or not, the norm of such a remainder bounds every omitted eigenvalue in
+  absolute value (`ContinuousLinearMap.norm_le_norm_sub_sum_smul_starProjection_eigenspace`).
 
 ## References
 
@@ -97,18 +97,76 @@ public section
 
 namespace ContinuousLinearMap
 
-open Module.End
+open Module.End Polynomial Submodule
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [CompleteSpace E]
 
 /-- A bounded operator acts on the range of the orthogonal projection onto its eigenspace at `μ`
 as multiplication by `μ`. -/
-theorem mul_starProjection_eigenspace (T : E →L[𝕜] E) (μ : 𝕜) :
+theorem mul_starProjection_eigenspace (T : E →L[𝕜] E) (μ : 𝕜)
+    [(eigenspace (T : Module.End 𝕜 E) μ).HasOrthogonalProjection] :
     T * (eigenspace (T : Module.End 𝕜 E) μ).starProjection =
       μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection := by
   ext x
   exact mem_eigenspace_iff.1 ((eigenspace (T : Module.End 𝕜 E) μ).starProjection_apply_mem x)
+
+/-- An eigenvalue `ν` of a bounded operator `T` on a Hilbert space outside a finite set `F` is
+bounded in absolute value by the norm of `T - ∑ μ ∈ F, μ • P μ`, where `P μ` is the orthogonal
+projection onto the eigenspace of `T` at `μ`. No normality is needed: compressing to the orthogonal
+complement of the closed `T`-invariant subspace `ker ∏ μ ∈ F, (T - μ)` kills every `P μ` with
+`μ ∈ F` and leaves the eigenvalue `ν`. -/
+theorem norm_le_norm_sub_sum_smul_starProjection_eigenspace [CompleteSpace E] (T : E →L[𝕜] E)
+    {F : Finset 𝕜} {ν : 𝕜} (hν : HasEigenvalue (T : Module.End 𝕜 E) ν) (hνF : ν ∉ F) :
+    ‖ν‖ ≤ ‖T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection‖ := by
+  -- `K = ker p(T)` with `p = ∏ μ ∈ F, (X - μ)` is closed and `T`-invariant, it contains the
+  -- eigenspaces at `μ ∈ F`, and it contains no eigenvector at `ν`.
+  set p : 𝕜[X] := ∏ μ ∈ F, (X - C μ)
+  set A : E →L[𝕜] E := aeval T p
+  have hA {x : E} {μ : 𝕜} (hx : T x = μ • x) : A x = p.eval μ • x := by
+    -- Evaluating `p` commutes with the forgetful algebra map into `Module.End 𝕜 E`.
+    have h : ((aeval T p : E →L[𝕜] E) : Module.End 𝕜 E) = aeval (T : Module.End 𝕜 E) p :=
+      (aeval_algHom_apply ({ toLinearMapRingHom with commutes' := fun _ ↦ rfl } :
+        (E →L[𝕜] E) →ₐ[𝕜] Module.End 𝕜 E) T p).symm
+    exact (LinearMap.congr_fun h x).trans (aeval_apply_of_mem_apply_eq_smul hx)
+  set K : Submodule 𝕜 E := LinearMap.ker (A : E →ₗ[𝕜] E)
+  have hKK : Kᗮᗮ = K := by
+    rw [orthogonal_orthogonal_eq_closure]
+    exact A.isClosed_ker.submodule_topologicalClosure_eq
+  have hTK {x : E} (hx : x ∈ K) : T x ∈ K := by
+    have : A * T = T * A := by
+      simpa only [map_mul, aeval_X] using congrArg (aeval T) (mul_comm p X)
+    change A (T x) = 0
+    rw [← mul_apply_eq_comp, this, mul_apply_eq_comp, show A x = 0 from hx, map_zero]
+  set Q := Kᗮ.starProjection
+  have hQK {x : E} (hx : x ∈ K) : Q x = 0 :=
+    (starProjection_apply_eq_zero_iff _).2 (hKK.symm ▸ hx)
+  obtain ⟨v, hv⟩ := hν.exists_hasEigenvector
+  have hTv : T v = ν • v := mem_eigenspace_iff.1 hv.1
+  -- `Q` kills each `P μ` with `μ ∈ F`, and `T (v - Q v) ∈ K`, so `Q (S (Q v)) = ν • Q v`.
+  have hQS : Q ((T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection) (Q v)) =
+      ν • Q v := by
+    have hvK : v - Q v ∈ K := hKK ▸ sub_starProjection_mem_orthogonal v
+    rw [sub_apply, sum_apply, map_sub, map_sum, Finset.sum_eq_zero fun μ hμ ↦ ?_, sub_zero]
+    · rw [← sub_sub_cancel v (Q v), map_sub, map_sub, hQK (hTK hvK), sub_zero, hTv, map_smul,
+        sub_sub_cancel]
+    · refine hQK ?_
+      rw [smul_apply]
+      refine K.smul_mem μ ?_
+      have hmem := (eigenspace (T : Module.End 𝕜 E) μ).starProjection_apply_mem (Q v)
+      change A _ = 0
+      rw [hA (mem_eigenspace_iff.1 hmem), eval_prod, Finset.prod_eq_zero hμ (by simp), zero_smul]
+  have hQv : Q v ≠ 0 := by
+    intro h
+    have hvK : v ∈ K := hKK ▸ (starProjection_apply_eq_zero_iff _).1 h
+    change A v = 0 at hvK
+    rw [hA hTv, eval_prod, smul_eq_zero] at hvK
+    refine hvK.elim (fun h0 ↦ ?_) hv.2
+    obtain ⟨μ, hμ, h0⟩ := Finset.prod_eq_zero_iff.1 h0
+    rw [eval_sub, eval_X, eval_C, sub_eq_zero] at h0
+    exact hνF (h0 ▸ hμ)
+  refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 hQv)
+  rw [← norm_smul, ← hQS]
+  exact (norm_starProjection_apply_le _ _).trans (le_opNorm _ _)
 
 end ContinuousLinearMap
 
@@ -169,24 +227,6 @@ theorem starProjection_eigenspace_mul_starProjection_eigenspace (hT : IsStarNorm
     (eigenspace (T : Module.End 𝕜 E) μ).starProjection *
       (eigenspace (T : Module.End 𝕜 E) ν).starProjection = 0 :=
   (hT.orthogonalFamily_eigenspaces.isOrtho h).starProjection_comp_starProjection
-
-/-- An eigenvalue `ν` of a normal operator `T` outside a finite set `F` is bounded in absolute
-value by the norm of `T - ∑ μ ∈ F, μ • P μ`, where `P μ` is the orthogonal projection onto the
-eigenspace of `T` at `μ`: the eigenvectors for `ν` are killed by every `P μ` with `μ ∈ F`. -/
-theorem norm_le_norm_sub_sum_smul_starProjection_eigenspace (hT : IsStarNormal T)
-    {F : Finset 𝕜} {ν : 𝕜} (hν : HasEigenvalue (T : Module.End 𝕜 E) ν) (hνF : ν ∉ F) :
-    ‖ν‖ ≤ ‖T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection‖ := by
-  obtain ⟨v, hv⟩ := hν.exists_hasEigenvector
-  have hSv : (T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection) v = ν • v := by
-    rw [sub_apply, sum_apply, Finset.sum_eq_zero fun μ hμ ↦ ?_, sub_zero]
-    · exact mem_eigenspace_iff.1 hv.1
-    · have hνμ : ν ≠ μ := (ne_of_mem_of_not_mem hμ hνF).symm
-      rw [smul_apply, (Submodule.starProjection_apply_eq_zero_iff _).2
-        (Submodule.isOrtho_iff_le.1 (hT.orthogonalFamily_eigenspaces.isOrtho hνμ) hv.1),
-        smul_zero]
-  refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 hv.2)
-  rw [← norm_smul, ← hSv]
-  exact le_opNorm _ v
 
 /-- For a normal operator `T` and a finite set `F`, the remainder `T - ∑ μ ∈ F, μ • P μ` is normal,
 where `P μ` is the orthogonal projection onto the eigenspace of `T` at `μ`: the eigenprojections

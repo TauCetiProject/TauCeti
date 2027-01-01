@@ -36,8 +36,8 @@ the supremum of the absolute values of its eigenvalues
 The norm formula rests on `IsStarNormal.norm_le_of_forall_hasEigenvalue`: the norm of a compact
 normal operator is its spectral radius, and its nonzero spectral values are eigenvalues. The
 remainder `T - ∑ μ ∈ F, μ • P μ` is again compact and normal, because the eigenprojections commute
-with `T` and `T†` and annihilate each other, and its nonzero eigenvalues are the eigenvalues of `T`
-outside `F`.
+with `T` and `T†` and annihilate each other, and each of its nonzero eigenvalues is an eigenvalue
+of `T` outside `F`.
 
 ## Main results
 
@@ -93,7 +93,7 @@ theorem norm_sub_sum_smul_starProjection_eigenspace (hT : IsStarNormal T)
       ⨆ μ : {μ : ℂ // HasEigenvalue (T : Module.End ℂ E) μ ∧ μ ∉ F}, ‖(μ : ℂ)‖ := by
   set S := T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End ℂ E) μ).starProjection with hS
   have hge (μ : {μ : ℂ // HasEigenvalue (T : Module.End ℂ E) μ ∧ μ ∉ F}) : ‖(μ : ℂ)‖ ≤ ‖S‖ :=
-    hT.norm_le_norm_sub_sum_smul_starProjection_eigenspace μ.property.1 μ.property.2
+    T.norm_le_norm_sub_sum_smul_starProjection_eigenspace μ.property.1 μ.property.2
   refine le_antisymm ?_ (Real.iSup_le hge (norm_nonneg _))
   -- `S = T (1 - ∑ μ ∈ F, P μ)` is compact, and it is normal.
   have hSc : IsCompactOperator S := by
@@ -117,7 +117,7 @@ absolute values of its eigenvalues. -/
 theorem norm_eq_iSup_norm_hasEigenvalue (hT : IsStarNormal T) (hc : IsCompactOperator T) :
     ‖T‖ = ⨆ μ : {μ : ℂ // HasEigenvalue (T : Module.End ℂ E) μ}, ‖(μ : ℂ)‖ := by
   have hge (μ : {μ : ℂ // HasEigenvalue (T : Module.End ℂ E) μ}) : ‖(μ : ℂ)‖ ≤ ‖T‖ := by
-    simpa using hT.norm_le_norm_sub_sum_smul_starProjection_eigenspace μ.property
+    simpa using T.norm_le_norm_sub_sum_smul_starProjection_eigenspace μ.property
       (Finset.notMem_empty (μ : ℂ))
   refine le_antisymm ?_ (Real.iSup_le hge (norm_nonneg _))
   exact hT.norm_le_of_forall_hasEigenvalue hc (Real.iSup_nonneg fun _ ↦ norm_nonneg _)
