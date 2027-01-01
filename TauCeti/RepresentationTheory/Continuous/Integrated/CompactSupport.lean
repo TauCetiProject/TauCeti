@@ -56,7 +56,8 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.continuous_comp_integratedOperatorCc`: `h ↦ π h ∘ π(f)` is continuous in the
   operator norm for a left-invariant measure.
 * `ContRepresentation.isCompactOperator_integratedOperatorCc_of_forall_nhds`: if `π(f)` is compact
-  for some nonzero `f ≥ 0` supported in each neighbourhood of `1`, then it is compact for every `f`.
+  for some nonzero `f ≥ 0` supported in each neighbourhood of `1`, then it is compact for every `f`,
+  formed with any left-invariant measure.
 * `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)` for a unitary
   representation and an inversion-invariant measure.
 * `ContRepresentation.integratedOperatorCc_mem`: on a Hilbert space, `π(f)` lies in every von

@@ -68,8 +68,8 @@ convolution almost everywhere.
   σ-finiteness of `μ`.
 * `TauCeti.continuous_integral_smul_apply_mul`: for an integrable `e : G → 𝕜` and an essentially
   bounded `F : G → E` (`MemLp F ∞ μ`), the convolution `g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous.
-* `TauCeti.continuous_integral_smul_apply_mul_of_hasCompactSupport`: it is continuous for a
-  continuous `e` of compact support and a locally integrable `F`.
+* `TauCeti.continuous_integral_smul_apply_mul_of_hasCompactSupport`: for a left-invariant `μ`, this
+  convolution is continuous if `e` is continuous of compact support and `F` is locally integrable.
 
 ## Provenance
 
@@ -316,9 +316,9 @@ theorem continuous_integral_smul_apply_mul [IsLocallyFiniteMeasure μ]
 
 open scoped Pointwise in
 omit [FirstCountableTopology G] in
-/-- **Right-regular convolution of a locally integrable function is continuous.** For a continuous
-`e : G → 𝕜` of compact support and a locally integrable `F : G → E`, the function
-`g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous. -/
+/-- **Right-regular convolution of a locally integrable function is continuous.** For a
+left-invariant measure `μ`, a continuous `e : G → 𝕜` of compact support and a locally integrable
+`F : G → E`, the function `g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous. -/
 theorem continuous_integral_smul_apply_mul_of_hasCompactSupport {𝕜 E : Type*} [NormedRing 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {e : G → 𝕜}
     {F : G → E} (he : Continuous e) (hec : HasCompactSupport e) (hF : LocallyIntegrable F μ) :

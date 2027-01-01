@@ -59,10 +59,10 @@ hence elements of the enveloping algebra that annihilate `f` annihilate it too.
 * `TauCeti.adelicSmoothFunctions.lpRightTranslation_mem_automorphicLp`: right translation by
   `(a, t)` takes `automorphicLp` for `K` to `automorphicLp` for `a K a⁻¹`.
 * `TauCeti.adelicSmoothFunctions.exists_integral_smul_lpRightTranslation_eq`: a class in
-  `automorphicLp` is fixed by the integral of right translations against some continuous function of
-  compact support.
-* `TauCeti.adelicSmoothFunctions.apply_mem_automorphicLp`: operators that commute with right
-  translation preserve `automorphicLp`.
+  `automorphicLp`, for `p < ∞` and `K` the maximal compact subgroup of a reductive group `G`, is
+  fixed by the integral of right translations against some continuous function of compact support.
+* `TauCeti.adelicSmoothFunctions.apply_mem_automorphicLp`: bounded operators that commute
+  with right translation preserve `automorphicLp`, for the same `p` and `K`.
 * `TauCeti.adelicSmoothFunctions.starProjection_mem_automorphicLp`: orthogonal projections to closed
   invariant subspaces of `L²(Γ \ (G × D))` preserve `automorphicLp`.
 * `TauCeti.adelicSmoothFunctions.mem_leftInvariantMemLp_of_compactSpace`: on a compact quotient every
@@ -456,12 +456,15 @@ private theorem integral_levelTestFunction_mul_mk (J : OpenSubgroup D) (hJ : IsC
   filter_upwards [(measurePreserving_mul_left _ x).quasiMeasurePreserving.ae hu'] with y hy
   rw [hy]
 
+omit [NeZero ν] in
 /-- On the class of a function `f` of level `J`, the operator `R(β ⊗ e_J)` is convolution of `f`
 with `β` in the archimedean variable. -/
 private theorem levelOperator_ae_eq (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : IsCompact (J : Set D))
     (β : LieTestFunction I G) {u : Lp ℂ p ν} (hf : f ∈ leftInvariantLevel I Γ J)
     (hu : u =ᵐ[ν] fun q ↦ f.val q.out) :
     levelOperator hp J hJ β u =ᵐ[ν] fun q ↦ ∫ y, β y * f.val (q.out.1 * y, q.out.2) ∂haar := by
+  obtain rfl | _ := eq_zero_or_neZero ν
+  · simp [Filter.EventuallyEq]
   rw [mem_leftInvariantLevel_iff, mem_level_iff] at hf
   exact (coeFn_levelOperator hp J hJ β u).trans (.of_forall fun q ↦
     integral_levelTestFunction_mul_mk J hJ β (mem_leftInvariant_iff.1 hf.1)
@@ -528,9 +531,8 @@ variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [IsTopologicalGroup G]
 /-- **Harish-Chandra's theorem for classes.** For the class `u` of a function `f` that is finite
 under `K` and the centre there are a level `J` of `f` and a test function `α` on `G` with
 `f = f * α` and `R(α ⊗ e_J) u = u`. -/
-private theorem exists_levelOperator_apply_eq [LocallyCompactSpace G] [T2Space G] [NeZero ν]
-    (hp : p ≠ ⊤)
-    {u : Lp ℂ p ν} (hf : f ∈ leftInvariant I Γ)
+private theorem exists_levelOperator_apply_eq [LocallyCompactSpace G] [T2Space G]
+    (hp : p ≠ ⊤) {u : Lp ℂ p ν} (hf : f ∈ leftInvariant I Γ)
     (hfK : Representation.IsGFinite ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f)
     (hfZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f)
@@ -544,14 +546,13 @@ private theorem exists_levelOperator_apply_eq [LocallyCompactSpace G] [T2Space G
   exact ⟨J, hJ, α, hfl, hα, Lp.ext ((levelOperator_ae_eq hp J hJ α hfl hu).trans
     ((Filter.EventuallyEq.of_eq (funext fun q ↦ hα _ _)).trans hu.symm))⟩
 
-/-- Every class in `automorphicLp` is fixed by the integral of right translations against some
-continuous function of compact support. -/
+/-- Let `p < ∞`, and let `K` be the maximal compact subgroup of a reductive group `G`. Then every
+class in `automorphicLp` is fixed by the integral of right translations against some continuous
+function of compact support. -/
 theorem exists_integral_smul_lpRightTranslation_eq [LocallyCompactSpace G] (hp : p ≠ ⊤)
     {u : Lp ℂ p ν} (hu : u ∈ automorphicLp I Γ p ν C.fixedSubgroup) :
     ∃ φ : C_c(G × D, ℂ), ∫ y, φ y • lpRightTranslation (G × D) ℂ ℂ p ν y u
       ∂(haar : Measure G).prod haar = u := by
-  obtain rfl | _ := eq_zero_or_neZero ν
-  · exact ⟨0, Lp.ext (by simp [Filter.EventuallyEq])⟩
   have := I.t1Space G
   obtain ⟨f, hf, hfK, hfZ, huf⟩ := mem_automorphicLp_iff.1 hu
   obtain ⟨J, hJ, α, -, -, h⟩ := exists_levelOperator_apply_eq C hp hf hfK hfZ huf
@@ -620,9 +621,8 @@ theorem starProjection_mem_automorphicLp {V : Submodule ℂ (Lp ℂ 2 ν)} [V.Ha
     (hV : ∀ g, ∀ v ∈ V, lpRightTranslation (G × D) ℂ ℂ 2 ν g v ∈ V) {u : Lp ℂ 2 ν}
     (hu : u ∈ automorphicLp I Γ 2 ν C.fixedSubgroup) :
     V.starProjection u ∈ automorphicLp I Γ 2 ν C.fixedSubgroup :=
-  apply_mem_automorphicLp C ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top
-    ⟨V.starProjection, fun g ↦ ContinuousLinearMap.ext
-      (isUnitary_lpRightTranslation.starProjection_apply_comm hV g)⟩ hu
+  ContRepresentation.IsUnitary.starProjectionIntertwiner_apply isUnitary_lpRightTranslation hV u ▸
+    apply_mem_automorphicLp C ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top _ hu
 
 /-- The orthogonal projection inside a closed invariant subspace `W` of `L²(Γ \ (G × D))` to a
 closed invariant subspace of `W` preserves the classes in `automorphicLp`. -/
