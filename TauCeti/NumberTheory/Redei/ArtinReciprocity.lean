@@ -38,10 +38,12 @@ Let `a` and `b` be squarefree integers, and let `F` be a conic field of `(a, b)`
 (`TauCeti.IsConicFieldOf`) that is unramified over `K = ℚ(√(ab))` at every prime. This file proves
 that the Rédei value of `F` at `-ab` vanishes. By `Int.IsSecondKind.isUnramifiedOverQuadAt` this
 applies to every minimally ramified field for the squarefree parts of `d₁` and `d₂`, when
-`D = d₁ d₂` is a decomposition of the second kind: the Rédei symbol `[d₁, d₂, -d₁d₂]` is `0`. As
-the symbol is additive in its third entry, `[d₁, d₂, -1] = [d₁, d₂, d₁d₂]` for `D > 0`, which
-expresses whether an unramified cyclic quartic extension of `ℚ(√D)` is totally real through its
-splitting at the primes dividing `D`.
+`D = d₁ d₂` is a decomposition of the second kind: the Rédei symbol `[d₁, d₂, -d₁d₂]` is `0`.
+
+By `TauCeti.redeiValue_neg`, the Rédei value of `F` at `-ab` is the sum of its values at `ab` and at
+`-1`. So for `ab > 0` the result says that `F` is totally real exactly when an even number of the
+primes dividing `ab` have split defect `1` in `F`. This compares two values of the same field `F`,
+and does not assume that `(a, b, ab)` or `(a, b, -1)` is an admissible triple.
 
 The proof is Artin reciprocity for the cyclic extension `F / K` and the element `√(ab)` of `K`: the
 product of its local Artin symbols over all places of `K` is trivial.
