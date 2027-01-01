@@ -11,8 +11,8 @@ public import Mathlib.Analysis.Complex.Basic
 # Complex conjugation on the closed unit disc
 
 `TauCeti.closedUnitDiscConj` restricts complex conjugation to a self-homeomorphism of the
-closed unit disc. Its coercion to the ambient plane is given by
-`TauCeti.coe_closedUnitDiscConj_apply`.
+closed unit disc. It is its own inverse, and its action on the ambient complex coordinate
+is given by `TauCeti.coe_closedUnitDiscConj_apply`.
 -/
 
 public section
@@ -34,5 +34,18 @@ theorem coe_closedUnitDiscConj_apply (z : closedBall (0 : ℂ) 1) :
     (closedUnitDiscConj z : ℂ) = conj (z : ℂ) := by
   rw [closedUnitDiscConj, Homeomorph.subtype_apply_coe, LinearIsometryEquiv.coe_toHomeomorph,
     Complex.conjLIE_apply]
+
+/-- Applying closed unit disc conjugation twice fixes every point. -/
+@[simp]
+theorem closedUnitDiscConj_closedUnitDiscConj (z : closedBall (0 : ℂ) 1) :
+    closedUnitDiscConj (closedUnitDiscConj z) = z := by
+  apply Subtype.ext
+  simp only [coe_closedUnitDiscConj_apply, Complex.conj_conj]
+
+/-- Closed unit disc conjugation is its own inverse homeomorphism. -/
+@[simp]
+theorem closedUnitDiscConj_symm : closedUnitDiscConj.symm = closedUnitDiscConj :=
+  Homeomorph.ext fun z ↦ closedUnitDiscConj.symm_apply_eq.mpr
+    (closedUnitDiscConj_closedUnitDiscConj z).symm
 
 end TauCeti

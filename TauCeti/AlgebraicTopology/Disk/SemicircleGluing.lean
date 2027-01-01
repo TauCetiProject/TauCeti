@@ -65,13 +65,12 @@ private theorem range_upperHalfDiscEmbedding :
 
 private theorem range_upperHalfDiscEmbedding_union_range_conj :
     range upperHalfDiscEmbedding ∪ range (closedUnitDiscConj ∘ upperHalfDiscEmbedding) = univ := by
+  rw [range_comp closedUnitDiscConj upperHalfDiscEmbedding,
+    Function.Involutive.image_eq_preimage_symm closedUnitDiscConj_closedUnitDiscConj,
+    range_upperHalfDiscEmbedding]
   refine eq_univ_of_forall fun z ↦ ?_
-  rw [mem_union, range_comp closedUnitDiscConj upperHalfDiscEmbedding, range_upperHalfDiscEmbedding]
-  rcases le_total 0 (z : ℂ).im with hz | hz
-  · exact Or.inl hz
-  · refine Or.inr ⟨closedUnitDiscConj z, ?_, Subtype.ext ?_⟩
-    · simpa only [mem_ofPred_eq, coe_closedUnitDiscConj_apply, Complex.conj_im, neg_nonneg] using hz
-    · simp only [coe_closedUnitDiscConj_apply, Complex.conj_conj]
+  simpa only [mem_union, mem_ofPred_eq, mem_preimage, coe_closedUnitDiscConj_apply,
+    Complex.conj_im, neg_nonneg] using le_total (0 : ℝ) (z : ℂ).im
 
 private theorem upperHalfDiscEmbedding_eq_conj_iff (z w : closedBall (0 : ℂ) 1) :
     upperHalfDiscEmbedding z = (closedUnitDiscConj ∘ upperHalfDiscEmbedding) w ↔
