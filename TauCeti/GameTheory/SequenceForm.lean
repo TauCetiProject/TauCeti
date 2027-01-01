@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.StdSimplex
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Order.WellFounded.Basic
 
 /-!
 # Sequence forms of strategies in tree-form decision processes
@@ -41,8 +43,13 @@ player's expected utility into a linear function of the strategy.
   `TauCeti.convex_sequenceFormPolytope`, `TauCeti.sequenceFormPolytope_nonempty`: for a forest, the
   polytope is a compact convex subset of `[0, 1]^(sequences)`, nonempty when every decision point
   has an action.
-* `TauCeti.exists_isBestResponseValue`: for a forest, the best-response values exist for every
-  utility.
+* `TauCeti.existsUnique_eq_add_sum_parent_eq`: for a forest with finitely many decision points, the
+  recursion that computes the values of the sequences from the leaves up has a unique solution,
+  whatever rule gives the value of a decision point from the values of its sequences.
+* `TauCeti.sum_mul_add_sum_mul_parent_eq`: the identity relating a linear utility to the values of
+  such a recursion.
+* `TauCeti.exists_isBestResponseValue`, `TauCeti.IsBestResponseValue.unique`: for a forest, every
+  utility has unique best-response values.
 * `TauCeti.isGreatest_linear_bestResponse`: for a forest in which every decision point has an
   action, the maximum of the linear function `x ↦ ∑ s, ℓ s * x s` over the sequence-form polytope is
   `ℓ none` plus the sum, over the first decision points, of their best values; it is attained at the
@@ -259,6 +266,71 @@ theorem sequenceFormPolytope_nonempty [∀ j, Nonempty (A j)]
 
 end Rank
 
+/-! ### Recursion from the leaves up
+
+The value of a decision process from a sequence onwards is computed from the leaves up: it is the
+utility of the sequence plus the values of the decision points it leads to, and the value of a
+decision point is obtained from the values of its sequences by a local rule. For best responses the
+rule is the maximum; for a fixed behavioral strategy it is the average. -/
+
+section Recursion
+
+/-- For a forest with finitely many decision points, the relation that `j'` directly follows `j` is
+well-founded. This is induction from the leaves up: a property holds at every decision point if it
+holds at each `j` for which it holds at all the decision points that directly follow `j`. -/
+theorem wellFounded_exists_parent_eq [Finite J] {parent : J → Option (Σ j, A j)} {ρ : J → ℕ}
+    (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) :
+    WellFounded fun j' j : J ↦ ∃ a, parent j' = some ⟨j, a⟩ :=
+  Subrelation.wf (fun {j' j} ⟨a, h⟩ ↦ hρ j' j a h)
+    (Finite.wellFounded_of_trans_of_irrefl (InvImage (· > ·) ρ))
+
+variable [Fintype J] [DecidableEq J] [∀ j, DecidableEq (A j)]
+  {parent : J → Option (Σ j, A j)} {ρ : J → ℕ}
+
+/-- **Recursion from the leaves up**: for a forest with finitely many decision points, a utility
+`r s` for each nonempty sequence `s`, and a rule `G j` that computes the value of the decision point
+`j` from the values of its sequences, there is exactly one family `V` of values in which the value
+of each sequence is its utility plus the values of the decision points that directly follow it. The
+utilities and values lie in an arbitrary commutative additive monoid. -/
+theorem existsUnique_eq_add_sum_parent_eq {M : Type*} [AddCommMonoid M]
+    (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) (r : (Σ j, A j) → M)
+    (G : ∀ j, (A j → M) → M) :
+    ∃! V : (Σ j, A j) → M,
+      ∀ s, V s = r s + ∑ j with parent j = some s, G j fun a ↦ V ⟨j, a⟩ := by
+  have hwf := wellFounded_exists_parent_eq hρ
+  -- The right-hand side at `j` depends only on the values at the decision points following `j`.
+  let step (V : ∀ j, A j → M) (j : J) (a : A j) : M :=
+    r ⟨j, a⟩ + ∑ j' with parent j' = some ⟨j, a⟩, G j' (V j')
+  have hstep {V V' : ∀ j, A j → M} {j : J}
+      (h : ∀ j', (∃ a, parent j' = some ⟨j, a⟩) → V j' = V' j') : step V j = step V' j :=
+    funext fun a ↦ congrArg (r ⟨j, a⟩ + ·) <| sum_congr rfl fun j' hj' ↦ by
+      rw [h j' ⟨a, (mem_filter.1 hj').2⟩]
+  obtain ⟨V, hV⟩ := hwf.exists_forall_of_forall_exists (fun V j v ↦ v = step V j)
+    (fun _ _ _ _ h hv ↦ hv.trans (hstep h)) fun _ _ _ ↦ ⟨_, rfl⟩
+  refine ⟨fun s ↦ V s.1 s.2, fun s ↦ congrFun (hV s.1) s.2, fun V' hV' ↦ ?_⟩
+  have heq (j : J) : (fun a ↦ V' ⟨j, a⟩) = V j := by
+    induction j using hwf.induction with
+    | _ j ih => exact (funext fun a ↦ hV' ⟨j, a⟩).trans ((hstep ih).trans (hV j).symm)
+  exact funext fun s ↦ congrFun (heq s.1) s.2
+
+/-- The identity behind the evaluation of linear utilities on sequence forms. Let the value `V s` of
+each nonempty sequence be its utility plus the values `U j` of the decision points that directly
+follow it. Then, for every vector `x`, the utility of `x` plus the values `U j` weighted by `x` at
+the sequences leading to them is the value of the whole process, weighted by `x none`, plus the
+values `V s` weighted by `x`. Only distributivity is used, so the utilities may, for instance, be
+real-valued functions of time. -/
+theorem sum_mul_add_sum_mul_parent_eq {R : Type*} [NonUnitalNonAssocSemiring R]
+    [∀ j, Fintype (A j)] {ℓ : Option (Σ j, A j) → R} {V : (Σ j, A j) → R} {U : J → R}
+    (hV : ∀ s, V s = ℓ (some s) + ∑ j with parent j = some s, U j)
+    (x : Option (Σ j, A j) → R) :
+    ∑ s, ℓ s * x s + ∑ j, U j * x (parent j) =
+      (ℓ none + ∑ j with parent j = none, U j) * x none + ∑ s, V s * x (some s) := by
+  simp_rw [← sum_sum_filter_mul_eq_sum_mul_comp (fun j _ ↦ mem_univ (parent j)) U x,
+    Fintype.sum_option, hV, add_mul, sum_add_distrib]
+  ac_rfl
+
+end Recursion
+
 /-! ### Best responses -/
 
 section BestResponse
@@ -280,44 +352,16 @@ theorem isBestResponseValue_iff {ℓ : Option (Σ j, A j) → ℝ} {W : (Σ j, A
 
 /-- For a forest, the best-response values exist for every utility vector. -/
 theorem exists_isBestResponseValue (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j)
-    (ℓ : Option (Σ j, A j) → ℝ) : ∃ W, IsBestResponseValue parent ℓ W := by
-  -- The recursion goes up the rank, which is bounded by `N`.
-  let N := univ.sup ρ + 1
-  have hlt {j j' : J} {a : A j} (h : parent j' = some ⟨j, a⟩) : N - ρ j' < N - ρ j := by
-    have := hρ j' j a h
-    have : ρ j' ≤ univ.sup ρ := le_sup (mem_univ j')
-    omega
-  let F : ∀ j : J, (∀ j' : J, InvImage (· < ·) (fun j ↦ N - ρ j) j' j → A j' → ℝ) → A j → ℝ :=
-    fun j ih a ↦ ℓ (some ⟨j, a⟩) +
-      ∑ j', if h : parent j' = some ⟨j, a⟩ then ⨆ a', ih j' (hlt h) a' else 0
-  let V := (InvImage.wf (fun j ↦ N - ρ j) wellFounded_lt).fix F
-  refine ⟨fun s ↦ V s.1 s.2, fun ⟨j, a⟩ ↦ ?_⟩
-  simp only [V]
-  rw [WellFounded.fix_eq]
-  simp [F, sum_filter]
+    (ℓ : Option (Σ j, A j) → ℝ) : ∃ W, IsBestResponseValue parent ℓ W :=
+  (existsUnique_eq_add_sum_parent_eq hρ (fun s ↦ ℓ (some s)) fun _ v ↦ ⨆ a, v a).exists
+
+/-- For a forest, the best-response values of a utility vector are unique. -/
+theorem IsBestResponseValue.unique (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j)
+    {ℓ : Option (Σ j, A j) → ℝ} {W₁ W₂ : (Σ j, A j) → ℝ} (h₁ : IsBestResponseValue parent ℓ W₁)
+    (h₂ : IsBestResponseValue parent ℓ W₂) : W₁ = W₂ :=
+  (existsUnique_eq_add_sum_parent_eq hρ (fun s ↦ ℓ (some s)) fun _ v ↦ ⨆ a, v a).unique h₁ h₂
 
 variable [∀ j, Fintype (A j)]
-
-/-- The utility of `x` and the best values of the decision points weighted by `x` at their
-parents: the identity behind the best-response theorem, valid for every vector `x`. -/
-private theorem sum_mul_add_sum_eq {ℓ : Option (Σ j, A j) → ℝ} {W : (Σ j, A j) → ℝ}
-    (hW : IsBestResponseValue parent ℓ W) (x : Option (Σ j, A j) → ℝ) :
-    ∑ s, ℓ s * x s + ∑ j, (⨆ a, W ⟨j, a⟩) * x (parent j) =
-      (ℓ none + ∑ j with parent j = none, ⨆ a, W ⟨j, a⟩) * x none +
-        ∑ s : Σ j, A j, W s * x (some s) := by
-  have hfib : ∑ j, (⨆ a, W ⟨j, a⟩) * x (parent j) =
-      ∑ s, x s * ∑ j with parent j = s, ⨆ a, W ⟨j, a⟩ := by
-    rw [← sum_fiberwise univ parent]
-    refine sum_congr rfl fun s _ ↦ ?_
-    rw [mul_sum]
-    exact sum_congr rfl fun j hj ↦ by rw [(mem_filter.1 hj).2, mul_comm]
-  have hW' (s : Σ j, A j) : W s * x (some s) =
-      ℓ (some s) * x (some s) + x (some s) * ∑ j with parent j = some s, ⨆ a, W ⟨j, a⟩ := by
-    rw [hW s]
-    ring
-  rw [hfib, Fintype.sum_option, Fintype.sum_option]
-  simp_rw [hW', sum_add_distrib]
-  ring
 
 /-- The utility of a point of the sequence-form polytope is at most `ℓ none` plus the sum, over
 the first decision points, of their best values. -/
@@ -332,7 +376,7 @@ theorem sum_mul_le_of_isBestResponseValue {ℓ : Option (Σ j, A j) → ℝ} {W 
     rw [← hxsum, mul_sum]
     exact sum_le_sum fun a _ ↦
       mul_le_mul_of_nonneg_right (Finite.le_ciSup (fun a ↦ W ⟨j, a⟩) a) (hx0 _)
-  have := sum_mul_add_sum_eq hW x
+  have := sum_mul_add_sum_mul_parent_eq hW x
   rw [hx1, mul_one] at this
   linarith
 
@@ -348,7 +392,7 @@ theorem IsSequenceForm.sum_mul_eq_of_isBestResponseValue {ℓ : Option (Σ j, A 
     refine sum_congr rfl fun j _ ↦ ?_
     simp_rw [hx.apply_some, ← ha j]
     simp [Pi.single_apply, mul_comm]
-  have := sum_mul_add_sum_eq hW x
+  have := sum_mul_add_sum_mul_parent_eq hW x
   rw [hx.apply_none, mul_one] at this
   linarith
 

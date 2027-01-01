@@ -43,9 +43,10 @@ left and one on the right, are therefore equal.
   reflecting units carries `f_n` to `f_n`.
 * `TauCeti.TemperleyLieb.star_jonesWenzl`: for a self-adjoint loop value, `f_n` is fixed by the
   analytic adjoint.
-* `TauCeti.TemperleyLieb.isIdempotentElem_jonesWenzl`, `TauCeti.TemperleyLieb.e_mul_jonesWenzl`,
-  `TauCeti.TemperleyLieb.jonesWenzl_mul_e`: when `[1], …, [n]` are units, `f_n` is an idempotent
-  killed on both sides by every generator.
+* `TauCeti.TemperleyLieb.isIdempotentElem_jonesWenzl`: `f_n` is idempotent when `[1], …, [n - 1]`
+  are units.
+* `TauCeti.TemperleyLieb.e_mul_jonesWenzl`, `TauCeti.TemperleyLieb.jonesWenzl_mul_e`: when
+  `[1], …, [n]` are units, every generator kills `f_n` on both sides.
 * `TauCeti.TemperleyLieb.jonesWenzl_mul_strandIncl_jonesWenzl`,
   `TauCeti.TemperleyLieb.strandIncl_jonesWenzl_mul_jonesWenzl`: absorption of `f_(n+1)` by
   `f_(n+2)`.
@@ -56,6 +57,12 @@ left and one on the right, are therefore equal.
   semiring.
 * `TauCeti.TemperleyLieb.eq_jonesWenzl_of_e_mul_eq_zero`,
   `TauCeti.TemperleyLieb.eq_jonesWenzl_of_mul_e_eq_zero`: the characterization of `f_n`.
+* `TauCeti.TemperleyLieb.e_mul_jonesWenzl_eq_zero_comm`: a generator kills `f_n` on the left exactly
+  when it kills it on the right, with no invertibility assumption.
+* `TauCeti.TemperleyLieb.eq_jonesWenzl_of_e_mul_eq_zero_of_mul_jonesWenzl_eq`,
+  `TauCeti.TemperleyLieb.eq_jonesWenzl_of_mul_e_eq_zero_of_jonesWenzl_mul_eq`: an element that
+  the generators kill on one side, and whose product with `f_n` on the other side is `f_n`, is
+  `f_n`, with no invertibility assumption.
 * `TauCeti.TemperleyLieb.existsUnique_jonesWenzl`: existence and uniqueness of the Jones–Wenzl
   projection.
 
@@ -207,6 +214,38 @@ theorem isSelfAdjoint_jonesWenzl (n : ℕ) : IsSelfAdjoint (jonesWenzl δ n) :=
 
 end Star
 
+section OneSided
+
+variable {n : ℕ}
+
+/-- A generator kills the Jones–Wenzl projection on the left exactly when it kills it on the right,
+with no invertibility assumption on the quantum integers. -/
+theorem e_mul_jonesWenzl_eq_zero_comm (i : Fin (n - 1)) :
+    e δ i * jonesWenzl δ n = 0 ↔ jonesWenzl δ n * e δ i = 0 := by
+  -- The adjoint for the trivial star on `R` reverses products and fixes both factors. For this star
+  -- `star δ` is `δ` by definition (`starRingOfComm`), so `δ` is self-adjoint by `rfl`.
+  let : StarRing R := starRingOfComm
+  have : Fact (IsSelfAdjoint δ) := ⟨rfl⟩
+  rw [← star_eq_zero, star_mul, star_e, star_jonesWenzl]
+
+/-- An element `x` killed on the left by every generator, and with `x * f_n = f_n`, is `f_n`, with
+no invertibility assumption on the quantum integers. -/
+theorem eq_jonesWenzl_of_e_mul_eq_zero_of_mul_jonesWenzl_eq {x : TemperleyLieb R δ n}
+    (hx : ∀ i, e δ i * x = 0) (hxf : x * jonesWenzl δ n = jonesWenzl δ n) :
+    x = jonesWenzl δ n :=
+  eq_of_e_mul_eq_zero_of_mul_e_eq_zero (by simpa using congrArg aug hxf) (aug_jonesWenzl n) hx
+    fun i ↦ (e_mul_jonesWenzl_eq_zero_comm i).1 (by rw [← hxf, ← mul_assoc, hx, zero_mul])
+
+/-- An element `x` killed on the right by every generator, and with `f_n * x = f_n`, is `f_n`, with
+no invertibility assumption on the quantum integers. -/
+theorem eq_jonesWenzl_of_mul_e_eq_zero_of_jonesWenzl_mul_eq {x : TemperleyLieb R δ n}
+    (hx : ∀ i, x * e δ i = 0) (hfx : jonesWenzl δ n * x = jonesWenzl δ n) :
+    x = jonesWenzl δ n :=
+  (eq_of_e_mul_eq_zero_of_mul_e_eq_zero (aug_jonesWenzl n) (by simpa using congrArg aug hfx)
+    (fun i ↦ (e_mul_jonesWenzl_eq_zero_comm i).2 (by rw [← hfx, mul_assoc, hx, mul_zero])) hx).symm
+
+end OneSided
+
 section Recursion
 
 variable {m : ℕ}
@@ -344,10 +383,21 @@ end Recursion
 
 variable {n : ℕ}
 
-/-- The Jones–Wenzl projection is idempotent when `[1], …, [n]` are units. -/
-theorem isIdempotentElem_jonesWenzl (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
-    IsIdempotentElem (jonesWenzl δ n) :=
-  (jonesWenzl_spec n h).1
+/-- The Jones–Wenzl projection is idempotent when `[1], …, [n - 1]` are units. If `n ≥ 2` and `[n]`
+is not a unit, then `f_n` is `f_(n-1)` with a strand added, because division is `Ring.inverse`. -/
+theorem isIdempotentElem_jonesWenzl (h : ∀ k ∈ Finset.Icc 1 (n - 1), IsUnit (qInt R δ k)) :
+    IsIdempotentElem (jonesWenzl δ n) := by
+  match n with
+  | 0 => simp [IsIdempotentElem]
+  | 1 => simp [IsIdempotentElem]
+  | m + 2 =>
+    by_cases hu : IsUnit (qInt R δ (m + 2))
+    · refine (jonesWenzl_spec (m + 2) fun k hk ↦ ?_).1
+      obtain rfl | hk' := eq_or_ne k (m + 2)
+      · exact hu
+      · exact h k (by simp only [Finset.mem_Icc] at hk ⊢; omega)
+    · rw [jonesWenzl_add_two, Ring.inverse_non_unit _ hu, mul_zero, zero_smul, sub_zero]
+      exact (jonesWenzl_spec (m + 1) h).1.map strandIncl
 
 /-- Every generator kills the Jones–Wenzl projection on the left when `[1], …, [n]` are units. -/
 theorem e_mul_jonesWenzl (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (i : Fin (n - 1)) :
@@ -376,16 +426,16 @@ section Recursion
 variable {m : ℕ}
 
 /-- **Absorption** on the right: `f_(m+2) f_(m+1) = f_(m+2)`, with `f_(m+1)` included on the first
-`m + 1` strands, when `[1], …, [m + 1]` are units. -/
+`m + 1` strands, when `[1], …, [m]` are units. -/
 theorem jonesWenzl_mul_strandIncl_jonesWenzl
-    (h : ∀ k ∈ Finset.Icc 1 (m + 1), IsUnit (qInt R δ k)) :
+    (h : ∀ k ∈ Finset.Icc 1 m, IsUnit (qInt R δ k)) :
     jonesWenzl δ (m + 2) * strandIncl (jonesWenzl δ (m + 1)) = jonesWenzl δ (m + 2) :=
   jonesWenzl_mul_strandIncl_aux (isIdempotentElem_jonesWenzl h)
 
 /-- **Absorption** on the left: `f_(m+1) f_(m+2) = f_(m+2)`, with `f_(m+1)` included on the first
-`m + 1` strands, when `[1], …, [m + 1]` are units. -/
+`m + 1` strands, when `[1], …, [m]` are units. -/
 theorem strandIncl_jonesWenzl_mul_jonesWenzl
-    (h : ∀ k ∈ Finset.Icc 1 (m + 1), IsUnit (qInt R δ k)) :
+    (h : ∀ k ∈ Finset.Icc 1 m, IsUnit (qInt R δ k)) :
     strandIncl (jonesWenzl δ (m + 1)) * jonesWenzl δ (m + 2) = jonesWenzl δ (m + 2) :=
   strandIncl_mul_jonesWenzl_aux (isIdempotentElem_jonesWenzl h)
 
@@ -422,7 +472,8 @@ exactly one element of the Temperley–Lieb algebra on `n` strands is idempotent
 theorem existsUnique_jonesWenzl (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
     ∃! f : TemperleyLieb R δ n, IsIdempotentElem f ∧ aug f = 1 ∧
       ∀ i : Fin (n - 1), e δ i * f = 0 ∧ f * e δ i = 0 :=
-  ⟨jonesWenzl δ n, ⟨isIdempotentElem_jonesWenzl h, aug_jonesWenzl n,
+  ⟨jonesWenzl δ n, ⟨isIdempotentElem_jonesWenzl (isUnit_qInt_of_le (Nat.sub_le _ _) h),
+      aug_jonesWenzl n,
       fun i ↦ ⟨e_mul_jonesWenzl h i, jonesWenzl_mul_e h i⟩⟩,
     fun _ ⟨_, hf, hfe⟩ ↦ eq_jonesWenzl_of_e_mul_eq_zero h hf fun i ↦ (hfe i).1⟩
 

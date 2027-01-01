@@ -54,14 +54,20 @@ functional (`TauCeti.PositiveTracialFunctional`) defines a trace
   `TauCeti.IsTrace.mul_mem_sqIntegrable_left`, `TauCeti.IsTrace.mul_mem_sqIntegrable_right`:
   `𝔫_τ` is a self-adjoint complex subspace and a two-sided ideal; these are collected in
   `TauCeti.IsTrace.sqIntegrable_ideal`.
+* `TauCeti.IsTrace.map_star_mul_mul_le_of_norm_le_one`: `τ(d⋆xd) ≤ τ(x)` for `x ∈ B₊` and a
+  contraction `d`.
+* `TauCeti.IsTrace.map_star_mul_mul_le_add`: the compression `v ↦ τ(d⋆vd)` is Lipschitz on `B₊`
+  with constant `τ(d⋆d)`.
 * `TauCeti.IsTrace.iSup`: the pointwise supremum of an upward directed family of traces is a
   trace.
 * `TauCeti.IsTrace.comp`, `TauCeti.IsFaithful.comp`: pullback along star homomorphisms.
 * `TauCeti.PositiveTracialFunctional.isTrace_toTrace`,
   `TauCeti.PositiveTracialFunctional.toTrace_lt_top`: a positive tracial functional is a trace
   that is finite everywhere.
-* `TauCeti.PositiveTracialFunctional.mem_sqIntegrableSubmodule_toTrace`: every element is
-  square-integrable for it.
+* `TauCeti.mem_sqIntegrable_of_lt_top`,
+  `TauCeti.PositiveTracialFunctional.mem_sqIntegrableSubmodule_toTrace`: every element is
+  square-integrable for a trace that is finite on `B₊`, in particular for that of a positive tracial
+  functional.
 
 ## References
 
@@ -124,6 +130,11 @@ omit [PartialOrder B] [StarOrderedRing B] in
 @[simp]
 theorem mem_sqIntegrable {x : B} : x ∈ sqIntegrable τ ↔ τ (star x * x) < ∞ :=
   Iff.rfl
+
+/-- Every element is square-integrable for a map that is finite on `B₊`. -/
+theorem mem_sqIntegrable_of_lt_top (hfin : ∀ x : B, 0 ≤ x → τ x < ∞) (b : B) :
+    b ∈ sqIntegrable τ :=
+  mem_sqIntegrable.2 (hfin _ (star_mul_self_nonneg b))
 
 /-- `x⋆x ∈ 𝔪_τ⁺` if and only if `x ∈ 𝔫_τ`. -/
 theorem star_mul_self_mem_finitePart_iff {x : B} :
@@ -224,6 +235,38 @@ theorem map_star_mul_mul_le_right (hτ : IsTrace τ) (x b : B) :
     _ ≤ ‖star (star b) * star b‖₊ * τ (star (star x) * star x) := by
         simpa only [star_mul] using hτ.map_star_mul_mul_le (star b) (star x)
     _ = ‖b * star b‖₊ * τ (star x * x) := by rw [star_star, hτ.map_star_star_mul_star]
+
+/-- **Compression by a contraction** does not increase the trace: `τ(d⋆xd) ≤ τ(x)` for `x ∈ B₊`
+and `‖d‖ ≤ 1`. Writing `x = s⋆s`, this is `TauCeti.IsTrace.map_star_mul_mul_le_right` with
+`‖dd⋆‖ ≤ 1`. -/
+theorem map_star_mul_mul_le_of_norm_le_one (hτ : IsTrace τ) {x d : B} (hx : 0 ≤ x)
+    (hd : ‖d‖ ≤ 1) : τ (star d * x * d) ≤ τ x := by
+  obtain ⟨s, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hx
+  have hdd : ‖d * star d‖₊ ≤ 1 := by
+    rw [← NNReal.coe_le_one, coe_nnNorm, CStarRing.norm_self_mul_star]
+    nlinarith [norm_nonneg d]
+  calc τ (star d * (star s * s) * d) = τ (star (s * d) * (s * d)) := by
+        simp only [star_mul, mul_assoc]
+    _ ≤ ‖d * star d‖₊ * τ (star s * s) := hτ.map_star_mul_mul_le_right s d
+    _ ≤ τ (star s * s) := mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 hdd)
+
+/-- **Lipschitz bound for compressions.** For `v, w ∈ B₊`,
+`τ(d⋆vd) ≤ τ(d⋆wd) + ‖v - w‖ τ(d⋆d)`, since `d⋆(v - w)d ≤ ‖v - w‖ d⋆d`. -/
+theorem map_star_mul_mul_le_add (hτ : IsTrace τ) (d : B) {v w : B} (hv : 0 ≤ v) (hw : 0 ≤ w) :
+    τ (star d * v * d) ≤ τ (star d * w * d) + ‖v - w‖₊ * τ (star d * d) := by
+  have hle : star d * v * d ≤ star d * w * d + ((‖v - w‖₊ : ℝ≥0) : ℝ) • (star d * d) := by
+    have h := CStarAlgebra.star_left_conjugate_le_norm_smul d (v - w)
+      (hv.isSelfAdjoint.sub hw.isSelfAdjoint)
+    rw [mul_sub, sub_mul] at h
+    rw [coe_nnNorm, ← sub_le_iff_le_add']
+    exact h
+  calc τ (star d * v * d)
+      ≤ τ (star d * w * d + ((‖v - w‖₊ : ℝ≥0) : ℝ) • (star d * d)) :=
+        hτ.mono (star_left_conjugate_nonneg hv d) hle
+    _ = τ (star d * w * d) + ‖v - w‖₊ * τ (star d * d) := by
+        rw [hτ.map_add_of_nonneg (star_left_conjugate_nonneg hw d)
+          (smul_nonneg (NNReal.coe_nonneg _) (star_mul_self_nonneg d)),
+          hτ.map_nnreal_smul_of_nonneg _ (star_mul_self_nonneg d)]
 
 /-- `xx⋆ ∈ 𝔪_τ⁺` if and only if `x ∈ 𝔫_τ`, by the trace identity. -/
 theorem mul_star_self_mem_finitePart_iff (hτ : IsTrace τ) {x : B} :
@@ -419,13 +462,14 @@ theorem isTrace_toTrace (ω : PositiveTracialFunctional B) : IsTrace ω.toTrace 
 element is square-integrable for `τ`. -/
 theorem mem_sqIntegrableSubmodule_of_toTrace_eq (ω : PositiveTracialFunctional B) (hτ : IsTrace τ)
     (hω : ∀ x : B, 0 ≤ x → ω.toTrace x = τ x) (b : B) : b ∈ hτ.sqIntegrableSubmodule :=
-  hτ.mem_sqIntegrableSubmodule.2 <| mem_sqIntegrable.2 <|
-    hω _ (star_mul_self_nonneg b) ▸ ω.toTrace_lt_top _
+  hτ.mem_sqIntegrableSubmodule.2 <|
+    mem_sqIntegrable_of_lt_top (fun x hx ↦ hω x hx ▸ ω.toTrace_lt_top x) b
 
 /-- Every element is square-integrable for the trace of a positive tracial functional. -/
 theorem mem_sqIntegrableSubmodule_toTrace (ω : PositiveTracialFunctional B) (b : B) :
     b ∈ ω.isTrace_toTrace.sqIntegrableSubmodule :=
-  ω.mem_sqIntegrableSubmodule_of_toTrace_eq _ (fun _ _ ↦ rfl) b
+  ω.isTrace_toTrace.mem_sqIntegrableSubmodule.2 <|
+    mem_sqIntegrable_of_lt_top (fun x _ ↦ ω.toTrace_lt_top x) b
 
 end PositiveTracialFunctional
 

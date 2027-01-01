@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Basic
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Finite
 
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!

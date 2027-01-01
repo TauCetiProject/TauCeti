@@ -274,14 +274,16 @@ on `\hat{C}_Λ`. Its bijections are `TauCeti.Deformation.unipotentInertiaHomEqui
 noncomputable def unipotentInertiaCorepresentableBy :
     (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
       h.det_residual_eq).continuousLiftSubfunctor.toFunctor.CorepresentableBy
-        (mvPowerSeries Λ (Fin 3) hk) where
-  homEquiv {A} := unipotentInertiaHomEquiv h hk A
-  homEquiv_comp f φ := Subtype.ext (unipotentInertiaHomEquiv_comp h hk φ f)
+        (mvPowerSeries Λ (Fin 3) hk) :=
+  DeformationProblem.continuousLiftCorepresentableByOfArtinian _ (artinHomEquiv h hk)
+    (artinHomEquiv_comp h hk)
 
 /-- The bijections of `unipotentInertiaCorepresentableBy` are `unipotentInertiaHomEquiv`. -/
 theorem unipotentInertiaCorepresentableBy_homEquiv_apply (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A) :
-    (unipotentInertiaCorepresentableBy h hk).homEquiv φ = unipotentInertiaHomEquiv h hk A φ :=
-  (rfl)
+    (unipotentInertiaCorepresentableBy h hk).homEquiv φ = unipotentInertiaHomEquiv h hk A φ := by
+  rw [unipotentInertiaCorepresentableBy,
+    DeformationProblem.continuousLiftCorepresentableByOfArtinian_homEquiv]
+  rfl
 
 /-- The inverse bijections of `unipotentInertiaCorepresentableBy` are those of
 `unipotentInertiaHomEquiv`. -/
@@ -290,8 +292,10 @@ theorem unipotentInertiaCorepresentableBy_homEquiv_symm_apply
       h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
         h.det_residual_eq).continuousLiftSubfunctor.obj A}) :
     (unipotentInertiaCorepresentableBy h hk).homEquiv.symm ρ =
-      (unipotentInertiaHomEquiv h hk A).symm ρ :=
-  (rfl)
+      (unipotentInertiaHomEquiv h hk A).symm ρ := by
+  rw [unipotentInertiaCorepresentableBy,
+    DeformationProblem.continuousLiftCorepresentableByOfArtinian_homEquiv]
+  rfl
 
 end Corepresentable
 

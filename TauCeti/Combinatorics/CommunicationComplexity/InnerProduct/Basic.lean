@@ -84,6 +84,11 @@ theorem boolSign_innerProduct (x y : Fin n → Bool) :
     boolSign (innerProduct n x y) = ∏ i, boolSign (x i && y i) := by
   simp [innerProduct, prod_boolSign]
 
+/-- The inner product of two `1`-bit strings is the `and` of their bits. -/
+@[simp]
+theorem innerProduct_one (x y : Fin 1 → Bool) : innerProduct 1 x y = (x 0 && y 0) := by
+  rw [← boolSign_inj, boolSign_innerProduct, Fin.prod_univ_one]
+
 /-- Two distinct rows of the sign matrix of the inner product are orthogonal, and each row has
 squared length `2 ^ n`. -/
 theorem sum_boolSign_innerProduct_mul_boolSign_innerProduct (x x' : Fin n → Bool) :
