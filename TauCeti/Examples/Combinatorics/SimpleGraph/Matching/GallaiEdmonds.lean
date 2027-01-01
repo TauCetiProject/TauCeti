@@ -52,16 +52,10 @@ namespace TauCeti.Examples.GallaiEdmonds
 
 /-! ### The star `K_(1,3)` -/
 
-/-- The star `K_(1,3)` has at least three vertices, so its decomposition is that of a star with at
-least two leaves. -/
-theorem three_le_card_fin_four : 3 ≤ ENat.card (Fin 4) := by
-  rw [ENat.card_eq_coe_fintype_card, Fintype.card_fin]
-  norm_num
-
 /-- `K_(1,3)`: `D` is the set of leaves, `A` consists of the centre and `C` is empty. -/
 example : (starGraph (0 : Fin 4)).gallaiEdmondsD = {1, 2, 3} ∧
     (starGraph (0 : Fin 4)).gallaiEdmondsA = {0} ∧ (starGraph (0 : Fin 4)).gallaiEdmondsC = ∅ := by
-  have h := three_le_card_fin_four
+  have h : 3 ≤ ENat.card (Fin 4) := by norm_num
   refine ⟨?_, gallaiEdmondsA_starGraph 0 h, gallaiEdmondsC_starGraph 0 h⟩
   rw [gallaiEdmondsD_starGraph 0 h]
   ext v
@@ -82,7 +76,7 @@ example : (starGraph (0 : Fin 4)).numOddComponents {0} = 3 ∧
 /-- Every maximum matching of `K_(1,3)` consists of the edge from the centre to one leaf. -/
 example {M : (starGraph (0 : Fin 4)).Subgraph} (hM : M.IsMaximumMatching) :
     ∃ v ≠ 0, M.Adj 0 v ∧ M.verts = {0, v} := by
-  have h := three_le_card_fin_four
+  have h : 3 ≤ ENat.card (Fin 4) := by norm_num
   obtain ⟨v, hv, hadj⟩ := hM.gallaiEdmonds.1 0 (by rw [gallaiEdmondsA_starGraph 0 h]; rfl)
   rw [gallaiEdmondsD_starGraph 0 h] at hv
   refine ⟨v, hv, hadj, (eq_of_subset_of_ncard_le
@@ -93,25 +87,13 @@ example {M : (starGraph (0 : Fin 4)).Subgraph} (hM : M.IsMaximumMatching) :
 
 /-! ### The complete bipartite graph `K_(2,3)` -/
 
-/-- The first side of `K_(2,3)` is smaller than the second. -/
-theorem card_fin_two_lt_card_fin_three : ENat.card (Fin 2) < ENat.card (Fin 3) := by
-  rw [ENat.card_eq_coe_fintype_card, ENat.card_eq_coe_fintype_card, Fintype.card_fin,
-    Fintype.card_fin]
-  norm_num
-
-/-- The matching number of `K_(2,3)` is `2`. -/
-theorem matchingNum_completeBipartiteGraph_fin_two_fin_three :
-    (completeBipartiteGraph (Fin 2) (Fin 3)).matchingNum = 2 := by
-  rw [matchingNum_completeBipartiteGraph, min_eq_left card_fin_two_lt_card_fin_three.le]
-  simp
-
 /-- `K_(2,3)`: `D` is the side with three vertices, `A` the side with two, and `C` is empty. -/
 example : (completeBipartiteGraph (Fin 2) (Fin 3)).gallaiEdmondsD = range Sum.inr ∧
     (completeBipartiteGraph (Fin 2) (Fin 3)).gallaiEdmondsA = range Sum.inl ∧
-    (completeBipartiteGraph (Fin 2) (Fin 3)).gallaiEdmondsC = ∅ :=
-  ⟨gallaiEdmondsD_completeBipartiteGraph card_fin_two_lt_card_fin_three,
-    gallaiEdmondsA_completeBipartiteGraph card_fin_two_lt_card_fin_three,
-    gallaiEdmondsC_completeBipartiteGraph card_fin_two_lt_card_fin_three⟩
+    (completeBipartiteGraph (Fin 2) (Fin 3)).gallaiEdmondsC = ∅ := by
+  have h : ENat.card (Fin 2) < ENat.card (Fin 3) := by norm_num
+  exact ⟨gallaiEdmondsD_completeBipartiteGraph h, gallaiEdmondsA_completeBipartiteGraph h,
+    gallaiEdmondsC_completeBipartiteGraph h⟩
 
 /-- Deleting the two vertices of `A(K_(2,3))` leaves three odd components, so this set attains
 equality in the Tutte–Berge formula: `2 · 2 + 3 = 5 + 2`. -/
@@ -123,10 +105,10 @@ example : (completeBipartiteGraph (Fin 2) (Fin 3)).numOddComponents (range Sum.i
     have hc := (IsBipartiteWith.completeBipartiteGraph (Fin 2) (Fin 3)).isVertexCover_left
     rw [hc.numOddComponents_eq_ncard_compl, compl_range_inl,
       ncard_range_of_injective Sum.inr_injective, Nat.card_eq_fintype_card, Fintype.card_fin]
+  have hν : (completeBipartiteGraph (Fin 2) (Fin 3)).matchingNum = 2 := by norm_num
   refine ⟨h, ?_⟩
-  rw [h, matchingNum_completeBipartiteGraph_fin_two_fin_three, Sum.inl_injective.encard_range,
-    ENat.card_eq_coe_fintype_card, ENat.card_eq_coe_fintype_card, Fintype.card_sum,
-    Fintype.card_fin, Fintype.card_fin]
+  rw [h, hν, Sum.inl_injective.encard_range, ENat.card_eq_coe_fintype_card,
+    ENat.card_eq_coe_fintype_card, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
   norm_num
 
 /-- Every maximum matching of `K_(2,3)` matches the two vertices of `A` to two different vertices of
@@ -134,12 +116,12 @@ example : (completeBipartiteGraph (Fin 2) (Fin 3)).numOddComponents (range Sum.i
 example {M : (completeBipartiteGraph (Fin 2) (Fin 3)).Subgraph} (hM : M.IsMaximumMatching) :
     (∃ v w, v ≠ w ∧ M.Adj (.inl 0) (.inr v) ∧ M.Adj (.inl 1) (.inr w)) ∧
       (range Sum.inr \ M.verts).ncard = 1 := by
+  have h : ENat.card (Fin 2) < ENat.card (Fin 3) := by norm_num
+  have hν : (completeBipartiteGraph (Fin 2) (Fin 3)).matchingNum = 2 := by norm_num
   have hA (i : Fin 2) : ∃ v, M.Adj (.inl i) (.inr v) := by
     obtain ⟨d, hd, hadj⟩ := hM.gallaiEdmonds.1 (.inl i)
-      (by
-        rw [gallaiEdmondsA_completeBipartiteGraph card_fin_two_lt_card_fin_three]
-        exact mem_range_self i)
-    rw [gallaiEdmondsD_completeBipartiteGraph card_fin_two_lt_card_fin_three] at hd
+      (by rw [gallaiEdmondsA_completeBipartiteGraph h]; exact mem_range_self i)
+    rw [gallaiEdmondsD_completeBipartiteGraph h] at hd
     obtain ⟨v, rfl⟩ := hd
     exact ⟨v, hadj⟩
   obtain ⟨v, hv⟩ := hA 0
@@ -151,8 +133,7 @@ example {M : (completeBipartiteGraph (Fin 2) (Fin 3)).Subgraph} (hM : M.IsMaximu
       ext (i | j)
       · simpa using (hA i).elim fun _ h ↦ h.fst_mem
       · simp
-    rw [hD, ncard_compl, hM.isMatching.ncard_verts, hM.ncard_edgeSet_eq_toNat,
-      matchingNum_completeBipartiteGraph_fin_two_fin_three]
+    rw [hD, ncard_compl, hM.isMatching.ncard_verts, hM.ncard_edgeSet_eq_toNat, hν]
     simp
 
 /-! ### Graphs with a perfect matching -/
@@ -160,18 +141,18 @@ example {M : (completeBipartiteGraph (Fin 2) (Fin 3)).Subgraph} (hM : M.IsMaximu
 /-- The path `a b c d`: `C` is everything, and `D` and `A` are empty. -/
 example : (pathGraph 4).gallaiEdmondsC = univ ∧ (pathGraph 4).gallaiEdmondsD = ∅ ∧
     (pathGraph 4).gallaiEdmondsA = ∅ := by
-  have hC := gallaiEdmondsC_pathGraph_of_even (n := 4) (by decide)
-  have hD := gallaiEdmondsC_eq_univ_iff.mp hC
-  exact ⟨hC, hD, gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty hD⟩
+  have hD := gallaiEdmondsD_pathGraph_of_even (n := 4) (by decide)
+  exact ⟨gallaiEdmondsC_eq_univ_iff.mpr hD, hD,
+    gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty hD⟩
 
 /-- The complete graph `K_4`: `C` is everything, and `D` and `A` are empty. -/
 example : (⊤ : SimpleGraph (Fin 4)).gallaiEdmondsC = univ ∧
     (⊤ : SimpleGraph (Fin 4)).gallaiEdmondsD = ∅ ∧
     (⊤ : SimpleGraph (Fin 4)).gallaiEdmondsA = ∅ := by
-  have hC := gallaiEdmondsC_top_of_even (V := Fin 4)
+  have hD := gallaiEdmondsD_top_of_even (V := Fin 4)
     (by rw [Nat.card_eq_fintype_card, Fintype.card_fin]; decide)
-  have hD := gallaiEdmondsC_eq_univ_iff.mp hC
-  exact ⟨hC, hD, gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty hD⟩
+  exact ⟨gallaiEdmondsC_eq_univ_iff.mpr hD, hD,
+    gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty hD⟩
 
 /-- The Petersen graph: `C` is everything, and `D` and `A` are empty. -/
 example : petersenGraph.gallaiEdmondsC = univ ∧ petersenGraph.gallaiEdmondsD = ∅ ∧
@@ -223,8 +204,8 @@ the two ends of the edge. -/
 example : ((⊤ : SimpleGraph (Fin 2)) ⊕g (⊥ : SimpleGraph Unit)).gallaiEdmondsD = {.inr ()} ∧
     ((⊤ : SimpleGraph (Fin 2)) ⊕g (⊥ : SimpleGraph Unit)).gallaiEdmondsA = ∅ ∧
     ((⊤ : SimpleGraph (Fin 2)) ⊕g (⊥ : SimpleGraph Unit)).gallaiEdmondsC = {.inl 0, .inl 1} := by
-  have hC := gallaiEdmondsC_top_of_even (V := Fin 2) (by simp)
-  have hD := gallaiEdmondsC_eq_univ_iff.mp hC
+  have hD := gallaiEdmondsD_top_of_even (V := Fin 2) (by simp)
+  have hC := gallaiEdmondsC_eq_univ_iff.mpr hD
   have hA := gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty hD
   have hA' := gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_univ (gallaiEdmondsD_bot (V := Unit))
   have hC' := gallaiEdmondsC_eq_empty_of_gallaiEdmondsD_eq_univ (gallaiEdmondsD_bot (V := Unit))
@@ -241,8 +222,8 @@ example : ((⊤ : SimpleGraph (Fin 2)) ⊕g (⊥ : SimpleGraph Unit)).gallaiEdmo
 example : (pathGraph 3 ⊕g pathGraph 2).gallaiEdmondsD = {.inl 0, .inl 2} ∧
     (pathGraph 3 ⊕g pathGraph 2).gallaiEdmondsA = {.inl 1} ∧
     (pathGraph 3 ⊕g pathGraph 2).gallaiEdmondsC = {.inr 0, .inr 1} := by
-  have hC := gallaiEdmondsC_pathGraph_of_even (n := 2) (by decide)
-  have hD := gallaiEdmondsC_eq_univ_iff.mp hC
+  have hD := gallaiEdmondsD_pathGraph_of_even (n := 2) (by decide)
+  have hC := gallaiEdmondsC_eq_univ_iff.mpr hD
   have hA := gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty hD
   rw [gallaiEdmondsD_sum (by simp) (by simp), gallaiEdmondsA_sum (by simp) (by simp),
     gallaiEdmondsC_sum (by simp) (by simp), gallaiEdmondsD_pathGraph_of_odd (by decide),

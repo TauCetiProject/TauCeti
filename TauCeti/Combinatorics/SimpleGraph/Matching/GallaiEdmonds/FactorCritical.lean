@@ -21,8 +21,8 @@ a matching covering exactly its other vertices. More generally, every set `S ⊆
 a connected subgraph and is joined by no edge to the rest of `D(G)` is factor-critical
 (`SimpleGraph.isFactorCriticalOn_of_subset_gallaiEdmondsD`).
 
-For a connected graph, Gallai's lemma says that `G` itself is factor-critical if and only if `D(G)`
-is the whole vertex set
+For a finite connected graph, Gallai's lemma says that `G` itself is factor-critical if and only if
+`D(G)` is the whole vertex set
 (`SimpleGraph.Connected.isFactorCriticalOn_univ_iff_gallaiEdmondsD_eq_univ`).
 
 ## References

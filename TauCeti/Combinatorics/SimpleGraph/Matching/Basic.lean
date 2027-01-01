@@ -89,8 +89,9 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   `SimpleGraph.vertexCoverNum_le_two_mul_matchingNum`: general two-sided bounds between the
   matching number and the vertex cover number.
 * `SimpleGraph.exists_isMatching_verts_eq_range_union_range`,
-  `SimpleGraph.enatCard_le_matchingNum`: an indexed family of pairwise disjoint edges is a matching
-  and bounds the matching number from below;
+  `SimpleGraph.enatCard_le_matchingNum`: for an indexed family of pairwise disjoint edges, some
+  matching covers exactly their ends and has as many edges as there are indices, which bounds the
+  matching number from below;
   `SimpleGraph.matchingNum_le_natCard_div_two`: on `n` vertices the matching number is at most
   `⌊n / 2⌋`.
 * `SimpleGraph.two_mul_matchingNum_eq_card_iff`: a finite graph has a perfect matching if and
@@ -867,8 +868,8 @@ theorem matchingNum_le_natCard_div_two [Finite V] : G.matchingNum ≤ (Nat.card 
   omega
 
 /-- If `a i` and `b i` are adjacent for every `i : ι` and the vertices `a i`, `b i` are pairwise
-distinct, then the edges `s(a i, b i)` form a matching: it covers exactly the vertices `a i` and
-`b i`, and has one edge for each index. -/
+distinct, then some matching covers exactly the vertices `a i` and `b i` and has as many edges as
+there are indices. -/
 theorem exists_isMatching_verts_eq_range_union_range {ι : Type*} {a b : ι → V}
     (hab : Injective (Sum.elim a b)) (hadj : ∀ i, G.Adj (a i) (b i)) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.verts = range a ∪ range b ∧
