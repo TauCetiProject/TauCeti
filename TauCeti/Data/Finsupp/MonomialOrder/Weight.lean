@@ -144,11 +144,11 @@ exactly these comparisons there, since `m` is a total order. -/
 private theorem lt_iff_weight_lt_of_forall_lt {F : Set (σ →₀ ℕ)} {w : σ → ℕ}
     (h : ∀ a ∈ F, ∀ b ∈ F, a ≺[m] b → weight w a < weight w b) {a b : σ →₀ ℕ} (ha : a ∈ F)
     (hb : b ∈ F) : a ≺[m] b ↔ weight w a < weight w b := by
-  refine ⟨h a ha b hb, fun hab ↦ ?_⟩
-  rcases lt_trichotomy (m.toSyn a) (m.toSyn b) with h' | h' | h'
-  · exact h'
-  · exact absurd (congrArg (weight w) (m.toSyn.injective h')) hab.ne
-  · exact absurd (h b hb a ha h') hab.not_gt
+  have hm : StrictMonoOn (fun x ↦ weight w (m.toSyn.symm x)) {x | m.toSyn.symm x ∈ F} := by
+    intro x hx y hy hxy
+    exact h _ hx _ hy (by simpa using hxy)
+  simpa using (hm.lt_iff_lt (a := m.toSyn a) (b := m.toSyn b)
+    (by simpa using ha) (by simpa using hb)).symm
 
 /-- **Weight realization on a finite set of monomials.** On a finite set `F` of monomials, some
 weight vector with positive entries induces exactly the strict comparisons of the monomial order

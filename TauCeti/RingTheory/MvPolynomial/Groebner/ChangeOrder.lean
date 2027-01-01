@@ -62,18 +62,16 @@ private theorem exists_mem_span_coeff_eq (hn : ∀ g ∈ G, n.degree g = m.degre
     obtain ⟨p, ⟨hp, hs⟩, he⟩ := Submodule.mem_map.1 this
     rw [lcoeff_apply] at he
     exact ⟨p, hp, he, fun _ hc ↦ (mem_restrictSupport_iff R).mp hs hc⟩
-  refine Ideal.span_le.mpr ?_ ha
-  rintro _ ⟨g, ⟨hg, hgD⟩, rfl⟩
-  refine Submodule.mem_map.mpr ⟨monomial (D - m.degree g) 1 * g,
-    ⟨Ideal.mul_mem_left _ _ (Ideal.subset_span hg), ?_⟩, ?_⟩
-  · apply (mem_restrictSupport_iff R).mpr
-    intro c hc
-    constructor
-    · exact (m.le_degree hc).trans ((m.toSyn_degree_monomial_mul_le _ _ _).trans
-        (by rw [tsub_add_cancel_of_le hgD]))
-    · exact (n.le_degree hc).trans ((n.toSyn_degree_monomial_mul_le _ _ _).trans
-        (by rw [hn g hg, tsub_add_cancel_of_le hgD]))
-  · simp [coeff_monomial_mul', tsub_tsub_cancel_of_le hgD, leadingCoeff]
+  refine span_leadingCoeff_le_map_lcoeff (S := S) ?_ ha
+  intro g hg hgD
+  refine ⟨Ideal.mul_mem_left _ _ (Ideal.subset_span hg), ?_⟩
+  apply (mem_restrictSupport_iff R).mpr
+  intro c hc
+  constructor
+  · exact (m.le_degree hc).trans ((m.toSyn_degree_monomial_mul_le _ _ _).trans
+      (by rw [tsub_add_cancel_of_le hgD]))
+  · exact (n.le_degree hc).trans ((n.toSyn_degree_monomial_mul_le _ _ _).trans
+      (by rw [hn g hg, tsub_add_cancel_of_le hgD]))
 
 end
 
