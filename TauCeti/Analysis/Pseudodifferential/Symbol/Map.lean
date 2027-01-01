@@ -21,9 +21,10 @@ order (`TauCeti.Symbol.map_inclusion`) and with mixed, spatial and frequency der
 `TauCeti.Symbol.frequencyDeriv_map`). In particular, if every value of a symbol commutes with an
 operator `T`, so do the values of its derivatives
 (`TauCeti.Symbol.commute_coefficient_spatialDeriv`,
-`TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The entry map is the restriction of scalars
-of a complex-linear map (`TauCeti.Symbol.entryMapL`,
-`TauCeti.Symbol.entryMap_eq_restrictScalars`). The scalar entry `ℓ ∘ T ∘ e` of an operator
+`TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The entry map and the map placing an entry
+are the restrictions of scalars of complex-linear maps (`TauCeti.Symbol.entryMapL`,
+`TauCeti.Symbol.entryMap_eq_restrictScalars`, `TauCeti.Symbol.singleEntryMapL`,
+`TauCeti.Symbol.singleEntryMap_eq_restrictScalars`). The scalar entry `ℓ ∘ T ∘ e` of an operator
 `T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`). The entries along a
 basis of a matrix symbol conjugated by the coordinates in that basis are its matrix entries
 (`TauCeti.Symbol.map_arrowCongr_map_entryMap_basis`).
@@ -178,13 +179,31 @@ theorem map_arrowCongr_map_entryMap_basis {ι : Type*} [Fintype ι] [FiniteDimen
   refine Symbol.ext (funext fun p ↦ ContinuousLinearMap.ext fun c ↦ ?_)
   simp [hc, hk]
 
+/-- The complex-linear map `T ↦ w ∘ T ∘ K` of coefficients, placing a scalar entry
+`T : ℂ →L[ℂ] ℂ` into `V →L[ℂ] W` along a functional `K` on `V` and a vector `w ∈ W`.
+`TauCeti.Symbol.singleEntryMap` is its restriction of scalars to `ℝ`, the form taken by
+`TauCeti.Symbol.map`; images of weakly parameter-dependent symbols need the complex-linear form. -/
+def singleEntryMapL (K : V →L[ℂ] ℂ) (w : W) : (ℂ →L[ℂ] ℂ) →L[ℂ] (V →L[ℂ] W) :=
+  (ContinuousLinearMap.compL ℂ V ℂ W (ContinuousLinearMap.toSpanSingleton ℂ w)).comp
+    ((ContinuousLinearMap.compL ℂ V ℂ ℂ).flip K)
+
+@[simp]
+theorem singleEntryMapL_apply (K : V →L[ℂ] ℂ) (w : W) (T : ℂ →L[ℂ] ℂ) :
+    singleEntryMapL K w T = ContinuousLinearMap.toSpanSingleton ℂ w ∘L T ∘L K :=
+  (rfl)
+
 /-- The map `T ↦ w ∘ T ∘ K` of coefficients, placing a scalar entry `T : ℂ →L[ℂ] ℂ` into
 `V →L[ℂ] W` along a functional `K` on `V` and a vector `w ∈ W`; in the opposite direction to
 `TauCeti.Symbol.entryMap`. Summing the images `a.map (singleEntryMap K w)` of scalar symbols over
 dual bases assembles a matrix-valued symbol from its entries. -/
 def singleEntryMap (K : V →L[ℂ] ℂ) (w : W) : (ℂ →L[ℂ] ℂ) →L[ℝ] (V →L[ℂ] W) :=
-  ((ContinuousLinearMap.compL ℂ V ℂ W (ContinuousLinearMap.toSpanSingleton ℂ w)).comp
-    ((ContinuousLinearMap.compL ℂ V ℂ ℂ).flip K)).restrictScalars ℝ
+  (singleEntryMapL K w).restrictScalars ℝ
+
+/-- The map placing a scalar entry is the restriction of scalars of the complex-linear
+`TauCeti.Symbol.singleEntryMapL`. -/
+theorem singleEntryMap_eq_restrictScalars (K : V →L[ℂ] ℂ) (w : W) :
+    singleEntryMap K w = (singleEntryMapL K w).restrictScalars ℝ :=
+  (rfl)
 
 @[simp]
 theorem singleEntryMap_apply (K : V →L[ℂ] ℂ) (w : W) (T : ℂ →L[ℂ] ℂ) :

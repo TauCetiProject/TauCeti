@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.GeneralLinear
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
 
@@ -27,6 +28,9 @@ Conversely, a rational matrix that carries a point of `𝔖 × GLₙ(ℤ̂)` to 
 because `GLₙ(ℚ) ∩ GLₙ(ℤ̂) = GLₙ(ℤ)`. So overlaps of the rational translates of `𝔖 × GLₙ(ℤ̂)` are
 overlaps of integral translates of `𝔖`.
 
+The covering is also stated in `GLₙ(ℝ) × GLₙ(𝔸_f)`, with the subgroup
+`TauCeti.AdelicGL.rationalSubgroup` for `GLₙ(ℚ)`.
+
 ## Main declarations
 
 * `TauCeti.RealSiegel.adelicDomain`: the set `𝔖 × GLₙ(ℤ̂)` in `GLₙ(𝔸)`.
@@ -40,6 +44,9 @@ overlaps of integral translates of `𝔖`.
 * `TauCeti.RealSiegel.range_map_mul_adelicDomain`: `GLₙ(𝔸) = GLₙ(ℚ) · (𝔖 × GLₙ(ℤ̂))`.
 * `TauCeti.RealSiegel.range_map_mul_adelicDomain_standardDomain`: the case of the standard Siegel
   domains.
+* `TauCeti.RealSiegel.rationalSubgroup_mul_prod_range_integralGL`,
+  `TauCeti.RealSiegel.rationalSubgroup_mul_standardDomain_prod_range_integralGL`: the same two
+  statements in `GLₙ(ℝ) × GLₙ(𝔸_f)`.
 * `TauCeti.RealSiegel.exists_map_eq_of_mul_mem_adelicDomain`: a rational matrix that carries a point
   of `𝔖 × GLₙ(ℤ̂)` to a point of `𝔖' × GLₙ(ℤ̂)` is an integral matrix `γ` with `γ𝔖 ∩ 𝔖' ≠ ∅`.
 
@@ -159,6 +166,38 @@ theorem range_map_mul_adelicDomain_standardDomain {n : ℕ} {u t : ℝ} (hu : 1 
     Set.range (GeneralLinearGroup.map (n := Fin n) (algebraMap ℚ (AdeleRing ℤ ℚ))) *
       adelicDomain (standardDomain n u t) = Set.univ :=
   range_map_mul_adelicDomain (range_map_mul_standardDomain hu ht)
+
+/-- **Reduction theory for `GLₙ(ℝ) × GLₙ(𝔸_f)`**: this group is `GLₙ(ℚ) · (𝔖 × GLₙ(ℤ̂))` for every
+set `𝔖` with `GLₙ(ℝ) = GLₙ(ℤ) · 𝔖`. -/
+theorem rationalSubgroup_mul_prod_range_integralGL
+    (h𝔖 : Set.range (GeneralLinearGroup.map (n := ι) (Int.castRingHom ℝ)) * 𝔖 = Set.univ) :
+    (AdelicGL.rationalSubgroup ι : Set (GL ι ℝ × GL ι (FiniteAdeleRing ℤ ℚ))) *
+      𝔖 ×ˢ ((integralGL (R := ℤ) ℚ ι).range : Set (GL ι (FiniteAdeleRing ℤ ℚ))) = Set.univ := by
+  refine Set.eq_univ_of_forall fun x ↦ ?_
+  let y : GL ι (AdeleRing ℤ ℚ) := GeneralLinearGroup.map AdeleRing.ratEquiv.symm.toRingHom
+    ((GeneralLinearGroup.prodEquiv ι ℝ (FiniteAdeleRing ℤ ℚ)).symm x)
+  have hy₁ : GeneralLinearGroup.map AdeleRing.ratRealComponent y = x.1 := by
+    ext i j
+    simp [y, ← AdeleRing.ratEquiv_fst]
+  have hy₂ : GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ)) y =
+      x.2 := by
+    ext i j
+    simp [y]
+  obtain ⟨γ, hγ⟩ := exists_map_mul_mem_adelicDomain h𝔖 y
+  rw [map_algebraMap_mul_mem_adelicDomain_iff, hy₁, hy₂,
+    Subsingleton.elim (Rat.castHom ℝ) (algebraMap ℚ ℝ)] at hγ
+  refine Set.mem_mul.2 ⟨_, inv_mem (AdelicGL.mem_rationalSubgroup_iff.2 ⟨γ, rfl⟩), _,
+    Set.mk_mem_prod hγ.1 hγ.2, inv_mul_cancel_left _ x⟩
+
+/-- **Reduction theory for `GLₙ(ℝ) × GLₙ(𝔸_f)`, for standard Siegel domains**: this group is
+`GLₙ(ℚ) · (Σₙ(u, t) × GLₙ(ℤ̂))` for `1 / 2 ≤ u` and `t ≤ 1 / √2`. -/
+theorem rationalSubgroup_mul_standardDomain_prod_range_integralGL {n : ℕ} {u t : ℝ}
+    (hu : 1 / 2 ≤ u) (ht : t ≤ (√2)⁻¹) :
+    (AdelicGL.rationalSubgroup (Fin n) :
+        Set (GL (Fin n) ℝ × GL (Fin n) (FiniteAdeleRing ℤ ℚ))) *
+      standardDomain n u t ×ˢ ((integralGL (R := ℤ) ℚ (Fin n)).range :
+        Set (GL (Fin n) (FiniteAdeleRing ℤ ℚ))) = Set.univ :=
+  rationalSubgroup_mul_prod_range_integralGL (range_map_mul_standardDomain hu ht)
 
 /-- **Rational overlaps are integral.** If `γ` in `GLₙ(ℚ)` carries a point of `𝔖 × GLₙ(ℤ̂)` to a
 point of `𝔖' × GLₙ(ℤ̂)`, then `γ` is the image of a matrix in `GLₙ(ℤ)` that carries a point of `𝔖`

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Puiseux.RootDifference.Nonmonic
-public import TauCeti.Analysis.Analytic.Laurent.Conjugation
 
 /-!
 # Conjugation-compatible Laurent forms of root differences
@@ -83,15 +82,18 @@ theorem exists_root_sub_eq_zpow_mul_unit_conj {d a c : ℕ}
             conj (w₀ i j hij (T p)) := by
     have hform₁ := hform (σ i) (σ j) hσij
     have hform₂ := hform i j hij
-    refine AnalyticAt.laurent_eq_of_conj_of_forms
-      ((hw (σ i) (σ j) hσij).restrictScalars (𝕜 := ℝ)) (hw0 (σ i) (σ j) hσij)
-      (by simpa only [hτ0] using (hw i j hij).restrictScalars (𝕜 := ℝ))
+    have hwc {a b : Fin d} (hab : a ≠ b) :
+        ∀ᶠ x in 𝓝 x₀, ContinuousAt (fun z ↦ w₀ a b hab (x, z)) 0 :=
+      (hw a b hab).eventually_analyticAt_curry_right.mono fun _ h ↦ h.continuousAt
+    have h := (hwc hσij).eq_and_eventuallyEq_star_of_eventually_eq_zpow_mul
+      (hw0 (σ i) (σ j) hσij) (by simpa only [hτ0] using hwc hij)
       (by simpa only [hτ0] using hw0 i j hij) hτ
       (by simpa only [sub_zero] using hform₁.mono fun p hp ↦ hp.2)
-      (by rw [hτ0]; simpa only [sub_zero] using hform₂.mono fun p hp ↦ hp.2) ?_
-    filter_upwards [hσ] with p hsigma hp0
-    rw [hsigma hp0 i, hsigma hp0 j]
-    exact (map_sub (starRingEnd ℂ) (r i (T p)) (r j (T p))).symm
+      (by rw [hτ0]; simpa only [sub_zero] using hform₂.mono fun p hp ↦ hp.2)
+      (by
+        filter_upwards [hσ] with p hsigma hp0
+        simp only [Complex.star_def, hsigma hp0 i, hsigma hp0 j, map_sub])
+    exact ⟨h.1, h.2.mono fun p hp ↦ by simpa only [Complex.star_def, T] using hp⟩
   -- Assemble the paired forms into the indexed result.
   refine ⟨e, w, ?_, ?_, ?_, ?_⟩
   · intro i j hij

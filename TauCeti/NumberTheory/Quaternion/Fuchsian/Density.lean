@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Quaternion.Fuchsian.PositiveUnits
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import Mathlib.Topology.Algebra.IntermediateField
 import TauCeti.Topology.Algebra.Group.DenseRange
+import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.DenseRange
 
 /-!
@@ -27,7 +28,7 @@ Fuchsian groups.
 public section
 
 open Matrix
-open scoped MatrixGroups
+open scoped Quaternion MatrixGroups
 
 namespace TauCeti.RealSplitting
 
@@ -56,14 +57,16 @@ theorem denseRange_splitting : DenseRange S.splitting := by
 
 /-- Quaternion units are dense in the real general linear group under the splitting. -/
 theorem denseRange_unitsToGL : DenseRange S.unitsToGL := by
-  refine (S.denseRange_splitting.preimage
-    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).mono ?_
-  rintro g ⟨x, hx⟩
-  have hu : IsUnit x := by
+  -- A quaternion is a unit as soon as its image is, because the determinant of the image is the
+  -- norm form.
+  have : IsLocalHom (S.splitting : ℍ[k,a,b] →* Matrix (Fin 2) (Fin 2) ℝ) := ⟨fun x hx ↦ by
     rw [QuaternionAlgebra.isUnit_iff_normForm_isUnit, isUnit_iff_ne_zero,
-      ← map_ne_zero S.place, ← S.det_splitting, hx]
-    exact GeneralLinearGroup.det_ne_zero g
-  exact ⟨hu.unit, Units.ext (by rw [coe_unitsToGL_apply, hu.unit_spec, hx])⟩
+      ← map_ne_zero S.place, ← S.det_splitting]
+    exact ((isUnit_iff_isUnit_det _).1 hx).ne_zero⟩
+  have h : S.unitsToGL = Units.map (S.splitting : ℍ[k,a,b] →* Matrix (Fin 2) (Fin 2) ℝ) :=
+    MonoidHom.ext fun g ↦ Units.ext (by simp)
+  rw [h]
+  exact DenseRange.units_map_of_isLocalHom S.denseRange_splitting
 
 /-- The projective image of the positive units is dense in `PSL(2, ℝ)`. -/
 theorem denseRange_toPSL : DenseRange S.toPSL := by
