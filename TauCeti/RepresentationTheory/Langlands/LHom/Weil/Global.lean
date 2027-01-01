@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
-public import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Norm
+public import TauCeti.RepresentationTheory.Langlands.LHom.Weil.Local
 
 /-!
 # An L-homomorphism over the Weil group of a number field that is not admissible
@@ -26,10 +25,19 @@ representation of `GL₂` can have the parameters that this L-homomorphism predi
 the trivial representation of the trivial group, at any finite place. This is why the principle of
 functoriality is formulated for admissible L-homomorphisms.
 
-The norm of `W_K` is the norm of any relative Weil group `W_{L/K}`. The theorems are stated for a
-group `W` with a continuous homomorphism `p : W → W_{L/K}`, so they apply to `W_{L/K}` itself and,
-with `p = AlgHom.globalWeilToRelative ι`, to `W_K`. The coefficients can be any topological field
-over `ℝ`.
+The norm of `w ∈ W_K` is the norm of its image in any relative Weil group `W_{L/K}`. The theorems on
+the failure of admissibility and on the images of classes over uniformizers are stated for a group
+`W` with a continuous homomorphism `p : W → W_{L/K}`, so they apply to `W_{L/K}` itself and, with
+`p = AlgHom.globalWeilToRelative ι`, to `W_K`.
+
+For the global Weil group the failure can be seen on the restrictions to the local Weil groups. The
+local Weil maps `W_{K_v} → W_K` preserve the norm, so the restriction of this L-homomorphism to a
+finite place `v` is the L-homomorphism of the logarithm of the norm of `W_{K_v}`. This is an
+unramified homomorphism, and its L-homomorphism is not admissible. The theorems on the restriction
+are stated for `W_K` itself, with its norm `TauCeti.ClassFieldTheory.continuousGlobalWeilAbsNorm K`.
+
+The coefficients can be any topological field over `ℝ`. The formula for the restriction holds over
+any commutative topological `ℝ`-algebra.
 
 ## Main results
 
@@ -37,6 +45,9 @@ over `ℝ`.
   surjective, the L-homomorphism of `log ‖p ·‖` is not admissible.
 * `TauCeti.Langlands.LHom.not_isSemisimple_mapConjClass_ofUnipotent_relativeGlobalWeilAbsNorm`: it
   maps no class over a uniformizer at a finite place to a semisimple class.
+* `TauCeti.Langlands.LHom.ofUnipotent_globalWeilAbsNorm_comap_localWeilMap` and
+  `TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_globalWeilAbsNorm_comap_localWeilMap`: its
+  restriction to a finite place, which is not admissible.
 
 ## References
 
@@ -50,11 +61,13 @@ public section
 
 open CategoryTheory IsDedekindDomain NumberField SemidirectProduct TauCeti.ClassFieldTheory
   TauCeti.CommHopfAlgCat TauCeti.GlobalNumberFields
-open scoped NNReal
+open scoped NNReal ValuativeRel
 
 namespace TauCeti.Langlands.LHom
 
 universe u
+
+section Relative
 
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   [IsGalois K L] {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E]
@@ -98,5 +111,48 @@ theorem not_isSemisimple_mapConjClass_ofUnipotent_relativeGlobalWeilAbsNorm
     ((ideleClassExtension_relativeGlobalWeilToIdeleClass _).symm.trans (congrArg _ hc))
   rw [h, Units.val_one, NNReal.coe_one, eq_comm, Nat.cast_eq_one, Ideal.absNorm_eq_one_iff] at hv
   exact v.isPrime.ne_top hv
+
+end Relative
+
+/-! ### The restriction to a finite place -/
+
+section Restriction
+
+variable {K : Type} [Field K] [NumberField K] {v : HeightOneSpectrum (𝓞 K)}
+  (j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
+
+/-- **The restriction to a finite place.** The pull-back along a local Weil map `W_{K_v} → W_K` of
+the L-homomorphism of `log ‖·‖` and a homomorphism `𝔾ₐ → G` is the L-homomorphism of the logarithm
+of the norm of `W_{K_v}`, that is, of the unramified homomorphism with value `log q` at Frobenius
+lifts, where `q` is the cardinality of the residue field at `v`. -/
+theorem ofUnipotent_globalWeilAbsNorm_comap_localWeilMap {E : Type u} [CommRing E]
+    [TopologicalSpace E] [IsTopologicalSemiring E] [Algebra ℝ E] [ContinuousSMul ℝ E]
+    {A B : _root_.CommHopfAlgCat.{u} E} {φ : B ⟶ AdditiveGroup.coordinateHopfAlgebra E}
+    {σ : GlobalWeilGroup K →* Aut A} {τ : GlobalWeilGroup K →* Aut B} (hτ : τ = 1) :
+    (ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp (continuousGlobalWeilAbsNorm K))).comap
+        j.localWeilMap =
+      ofUnipotent (σ.comp (j.localWeilMap : _ →* GlobalWeilGroup K))
+        (by rw [hτ, MonoidHom.one_comp]) φ (GaloisRep.weilUnramifiedCharacter (v.adicCompletion K)
+          (.ofAdd (algebraMap ℝ E (Real.log (Nat.card 𝓀[v.adicCompletion K]))))) := by
+  rw [ofUnipotent_comap]
+  congr 1
+  ext g
+  rw [weilUnramifiedCharacter_log_natCard_apply]
+  simp
+
+/-- **The restriction to a finite place is not admissible.** The L-homomorphism of `log ‖·‖` over
+the global Weil group and a closed immersion `𝔾ₐ → G` is not admissible after restriction to any
+finite place. -/
+theorem not_isAdmissible_ofUnipotent_globalWeilAbsNorm_comap_localWeilMap {E : Type u} [Field E]
+    [CharZero E] [TopologicalSpace E] [IsTopologicalSemiring E] [Algebra ℝ E] [ContinuousSMul ℝ E]
+    {A B : _root_.CommHopfAlgCat.{u} E} {φ : B ⟶ AdditiveGroup.coordinateHopfAlgebra E}
+    {σ : GlobalWeilGroup K →* Aut A} {τ : GlobalWeilGroup K →* Aut B} [Finite τ.range] (hτ : τ = 1)
+    (hφ : Function.Surjective φ.hom) :
+    ¬ ((ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp (continuousGlobalWeilAbsNorm K))).comap
+        j.localWeilMap).IsAdmissible := by
+  rw [ofUnipotent_globalWeilAbsNorm_comap_localWeilMap]
+  exact not_isAdmissible_ofUnipotent_weilUnramifiedCharacter_log_natCard _ _ hφ
+
+end Restriction
 
 end TauCeti.Langlands.LHom
