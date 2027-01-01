@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Rank and independent rows of a matrix without its zero columns
@@ -31,18 +32,9 @@ zero, then the columns of `A` chosen by `f`, possibly with repetitions, form a m
 rank of `A`. -/
 theorem rank_submatrix_id_of_col_eq_zero {R m n n₀ : Type*} [Semiring R] {A : Matrix m n R}
     {f : n₀ → n} (h : ∀ j ∉ Set.range f, A.col j = 0) : (A.submatrix id f).rank = A.rank := by
-  rw [← finrank_span_range_col, ← finrank_span_range_col]
-  suffices hs : Submodule.span R (Set.range (A.submatrix id f).col) =
-      Submodule.span R (Set.range A.col) by rw [hs]
-  refine le_antisymm (Submodule.span_mono ?_) (Submodule.span_le.2 ?_)
-  · rintro _ ⟨j, rfl⟩
-    exact ⟨f j, rfl⟩
-  · rintro _ ⟨j, rfl⟩
-    by_cases hj : j ∈ Set.range f
-    · obtain ⟨k, rfl⟩ := hj
-      exact Submodule.subset_span ⟨k, rfl⟩
-    · rw [h j hj]
-      exact Submodule.zero_mem _
+  have hcol : (A.submatrix id f).col = A.col ∘ f := funext fun j ↦ col_submatrix_eq_comp A id f j
+  rw [← finrank_span_range_col, ← finrank_span_range_col, hcol,
+    ← Submodule.span_range_eq_span_range_comp_of_eq_zero f h]
 
 /-- **Zero columns do not change the independence of rows.** If every column of `A` outside the
 range of `f` is zero, then a set of rows is linearly independent in the matrix of the columns of `A`
@@ -50,17 +42,21 @@ chosen by `f` exactly when it is linearly independent in `A`. -/
 theorem linearIndepOn_row_submatrix_id_iff {R m n n₀ : Type*} [Semiring R] {A : Matrix m n R}
     {f : n₀ → n} (h : ∀ j ∉ Set.range f, A.col j = 0) {s : Set m} :
     LinearIndepOn R (A.submatrix id f).row s ↔ LinearIndepOn R A.row s := by
+  have hrow : (A.submatrix id f).row = LinearMap.funLeft R R f ∘ A.row :=
+    funext fun i ↦ row_submatrix_eq_comp A id f i
+  rw [hrow]
   refine (LinearMap.funLeft R R f).linearIndepOn_iff_of_injOn fun x hx y hy hxy ↦
     funext fun j ↦ ?_
-  have hzero (z) (hz : z ∈ Submodule.span R (A.row '' s)) (j) (hj : j ∉ Set.range f) : z j = 0 := by
-    induction hz using Submodule.span_induction with
-    | mem z hz => obtain ⟨i, _, rfl⟩ := hz; exact congrFun (h j hj) i
-    | zero => rfl
-    | add z w _ _ hz hw => rw [Pi.add_apply, hz, hw, add_zero]
-    | smul a z _ hz => rw [Pi.smul_apply, hz, smul_zero]
   by_cases hj : j ∈ Set.range f
   · obtain ⟨k, rfl⟩ := hj
-    exact congrFun hxy k
-  · rw [hzero x hx j hj, hzero y hy j hj]
+    simpa only [LinearMap.funLeft_apply] using congrFun hxy k
+  · -- The coordinate `j` vanishes on the rows, so it vanishes on their span.
+    have hzero : Set.EqOn (LinearMap.proj j : (n → R) →ₗ[R] R) (0 : (n → R) →ₗ[R] R)
+        (A.row '' s) := by
+      rintro _ ⟨i, _, rfl⟩
+      simpa using congrFun (h j hj) i
+    have h0 (z) (hz : z ∈ Submodule.span R (A.row '' s)) : z j = 0 := by
+      simpa using LinearMap.eqOn_span hzero hz
+    rw [h0 x hx, h0 y hy]
 
 end Matrix

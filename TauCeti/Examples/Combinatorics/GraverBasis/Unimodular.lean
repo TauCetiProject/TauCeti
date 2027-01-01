@@ -24,8 +24,8 @@ These examples exercise the results of `TauCeti.Combinatorics.GraverBasis.Unimod
 * The incidence matrix of a finite bipartite graph is totally unimodular, so its Graver basis is
   its set of circuits. If the graph is connected with `n` vertices, the matrix has rank `n - 1`, and
   any `n - 1` of its rows satisfy the hypotheses of the theorem on maximal minors with `δ = 1`.
-* The matrix of row and column sums of `m × n` tables has rank `m + n - 1`, and any `m + n - 1` of
-  its rows are linearly independent.
+* The matrix of row and column sums of `2 × 3` tables has five rows. Its rank is `4`, and any four
+  of its rows are linearly independent, over every field, over `ℤ` and over `ℕ`.
 * The matrix `(1 1 1 1; 0 1 2 3; 0 1 2 3)` has rank `2`, and `(1, -1, -1, 1)` is a Graver element
   but not a circuit. The last two rows have only zero minors of size `2`, so a nonzero minor is
   needed. The first row has only minors `1`, so at least as many rows as the rank are needed.
@@ -68,37 +68,27 @@ example {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRe
       hG.isTotallyUnimodular_incMatrix {v // v ≠ z} Subtype.val e
     rw [← ht]
     cases t <;> simp
-  · obtain ⟨e, he⟩ := (linearIndependent_row_iff_exists_det_submatrix_ne_zero
-      (A := (G.incMatrix ℤ).submatrix (Subtype.val : {v // v ≠ z} → V) id)).1
-        (hc.preconnected.linearIndepOn_row_incMatrix_compl_singleton z)
+  · have hli := hc.preconnected.linearIndepOn_row_incMatrix_compl_singleton (R := ℤ) z
+    rw [LinearIndepOn] at hli
+    -- The rows of the submatrix are the rows of the whole matrix at the vertices other than `z`.
+    have hrow : LinearIndependent ℤ
+        ((G.incMatrix ℤ).submatrix (Subtype.val : {v // v ≠ z} → V) id).row := by
+      convert hli.comp (fun v : {v // v ≠ z} ↦ ⟨v, Set.mem_compl_singleton_iff.2 v.property⟩)
+        fun v w h ↦ Subtype.ext (congrArg Subtype.val h) using 1
+      funext v
+      rw [row_submatrix_eq_comp, Function.comp_id, Function.comp_apply]
+    obtain ⟨e, he⟩ := linearIndependent_row_iff_exists_det_submatrix_ne_zero.1 hrow
     exact ⟨e, by simpa using he⟩
 
--- The matrix of row and column sums of `m × n` tables has rank `m + n - 1`, and any `m + n - 1` of
--- its `m + n` rows are linearly independent: up to zero columns, it is the incidence matrix of the
--- complete bipartite graph on the rows and the columns of the table.
-example {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] [Nonempty ι]
-    [Nonempty κ] (R : Type*) [Ring R] [StrongRankCondition R]
-    (A : Matrix (ι ⊕ κ) (ι × κ) R)
-    (hrow : ∀ i p, A (.inl i) p = if p.1 = i then 1 else 0)
-    (hcol : ∀ j p, A (.inr j) p = if p.2 = j then 1 else 0) :
-    A.rank = Fintype.card ι + Fintype.card κ - 1 ∧ ∀ z, LinearIndepOn R A.row {z}ᶜ := by
-  let f (p : ι × κ) : Sym2 (ι ⊕ κ) := s(.inl p.1, .inr p.2)
-  have hA : A = ((completeBipartiteGraph ι κ).incMatrix R).submatrix id f := by
-    ext (i | j) p <;>
-      simp [hrow, hcol, f, SimpleGraph.incMatrix_apply', SimpleGraph.mk'_mem_incidenceSet_iff,
-        eq_comm]
-  have hf : (completeBipartiteGraph ι κ).edgeSet ⊆ Set.range f := by
-    rintro ⟨i | j, i' | j'⟩ h
-    · simp at h
-    · exact ⟨(i, j'), rfl⟩
-    · exact ⟨(i', j), Sym2.eq_swap⟩
-    · simp at h
-  rw [hA]
-  refine ⟨(SimpleGraph.rank_submatrix_incMatrix hf).trans
-    (SimpleGraph.rank_incMatrix_completeBipartiteGraph R), fun z => ?_⟩
-  exact (SimpleGraph.linearIndepOn_row_submatrix_incMatrix_iff hf).2
-    ((SimpleGraph.connected_completeBipartiteGraph ι κ).preconnected
-      |>.linearIndepOn_row_incMatrix_compl_singleton z)
+-- The matrix of row and column sums of `2 × 3` tables has rank `4`, and any four of its five rows
+-- are linearly independent.
+example (R : Type*) [Semiring R] [IsCancelAdd R] [StrongRankCondition R] :
+    let A : Matrix (Fin 2 ⊕ Fin 3) (Fin 2 × Fin 3) R :=
+      fromRows ((1 : Matrix (Fin 2) (Fin 2) R).submatrix id Prod.fst)
+        ((1 : Matrix (Fin 3) (Fin 3) R).submatrix id Prod.snd)
+    A.rank = 4 ∧ ∀ z, LinearIndepOn R A.row {z}ᶜ :=
+  ⟨by simp [rank_fromRows_one_submatrix_fst_snd],
+    linearIndepOn_row_fromRows_one_submatrix_fst_snd R⟩
 
 -- The minors of `(2 2)` are `2`, so the theorem applies with `δ = 2`.
 example : !![(2 : ℤ), 2].graverBasis = !![(2 : ℤ), 2].circuits := by
