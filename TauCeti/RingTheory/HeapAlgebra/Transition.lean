@@ -66,7 +66,7 @@ variable {B}
 
 /-- The forward map is restriction to the original coordinates. -/
 @[simp]
-theorem pointedPointsEquiv_apply (x : WithConv (S ⊗[R] A →ₐ[S] B)) :
+theorem ofPointedGroup_pointedPointsEquiv (x : WithConv (S ⊗[R] A →ₐ[S] B)) :
     (pointedPointsEquiv e B x).ofPointedGroup =
       toConv ((AlgHom.liftEquiv R S A B).symm x.ofConv) := by
   simp [pointedPointsEquiv]
@@ -87,8 +87,8 @@ theorem pointedPointsEquiv_comp_changeOrigin (x : WithConv (S ⊗[R] A →ₐ[S]
     pointedGroupEquiv (toConv ((IsScalarTower.toAlgHom R S B).comp e))
       (toConv ((IsScalarTower.toAlgHom R S B).comp f)) (pointedPointsEquiv e B x) := by
   apply PointedGroup.ext
-  simp only [pointedPointsEquiv_apply, ofPointedGroup_pointedGroupEquiv, comp_changeOrigin,
-    liftEquiv_symm_heap, toConv_ofConv]
+  simp only [ofPointedGroup_pointedPointsEquiv, ofPointedGroup_pointedGroupEquiv,
+    comp_changeOrigin, liftEquiv_symm_heap, toConv_ofConv]
   congr 3 <;> ext a <;> simp
 
 end Points

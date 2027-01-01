@@ -40,6 +40,8 @@ points of a bialgebra and in the convolution group of the points of a Hopf algeb
 
 ## Main results
 
+* `AlgHom.comp_heap_ofConv` and `TauCeti.HeapAlgHom.heap_ofConv_comp`: postcomposition and
+  precomposition preserve the heap operation on points.
 * `TauCeti.HeapAlgebra.ofHopfAlgebra_heap`, `TauCeti.HeapAlgebra.instHeapPoints_ofHopfAlgebra`:
   the heap of points of a Hopf algebra is the heap of its convolution group.
 
@@ -423,6 +425,14 @@ def pointsHeapHom (f : HeapAlgHom R A A') :
 theorem pointsHeapHom_apply (f : HeapAlgHom R A A') (x : WithConv (A' →ₐ[R] B)) :
     f.pointsHeapHom B x = toConv (x.ofConv.comp f.toAlgHom) :=
   (rfl)
+
+/-- Precomposition by a heap algebra map distributes over the heap law on points. -/
+@[simp]
+theorem heap_ofConv_comp (f : HeapAlgHom R A A') (x y z : WithConv (A' →ₐ[R] B)) :
+    (Heap.heap x y z).ofConv.comp f.toAlgHom =
+      (Heap.heap (toConv (x.ofConv.comp f.toAlgHom)) (toConv (y.ofConv.comp f.toAlgHom))
+        (toConv (z.ofConv.comp f.toAlgHom))).ofConv := by
+  simpa only [pointsHeapHom_apply] using congrArg ofConv ((f.pointsHeapHom B).map_heap x y z)
 
 variable (R A B) in
 /-- The identity of a heap algebra induces the identity on points. -/

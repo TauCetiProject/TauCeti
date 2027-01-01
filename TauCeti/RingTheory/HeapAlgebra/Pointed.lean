@@ -215,7 +215,7 @@ theorem counit_comp_changeOrigin : e.comp (changeOrigin e f).toAlgHom = f := by
 
 /-- The transition intertwines the group laws for the two origins. -/
 @[simp]
-theorem map_comp_pointedComul_changeOrigin :
+theorem map_changeOrigin_comp_pointedComul :
     (map (changeOrigin e f).toAlgHom (changeOrigin e f).toAlgHom).comp (pointedComul f) =
       (pointedComul e).comp (changeOrigin e f).toAlgHom := by
   simp [pointedComul_def, changeOrigin_toAlgHom, ← AlgHom.comp_assoc]

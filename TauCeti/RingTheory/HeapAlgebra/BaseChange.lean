@@ -159,10 +159,7 @@ noncomputable def baseChange (f : HeapAlgHom R A A') :
       ext a
       simp
     apply (AlgHom.liftEquiv R S A B).symm.injective
-    simp only [hr, liftEquiv_symm_heap]
-    let res := (AlgHom.liftEquiv R S A' B).symm
-    simpa only [pointsHeapHom_apply] using congrArg ofConv ((f.pointsHeapHom B).map_heap
-      (toConv (res x.ofConv)) (toConv (res y.ofConv)) (toConv (res z.ofConv)))
+    simp only [hr, liftEquiv_symm_heap, heap_ofConv_comp]
 
 @[simp]
 theorem baseChange_toAlgHom (f : HeapAlgHom R A A') :
