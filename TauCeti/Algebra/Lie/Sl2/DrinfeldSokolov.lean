@@ -195,6 +195,15 @@ theorem _root_.Lie.Derivation.ofDerivation_sliceConnection (D : Derivation K B B
 
 end Lie
 
+/-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
+determined by the element `f + ∑ j, q j ⊗ p j`. Addition in `B ⊗ V` has to be cancellative, as it is
+if `B` is a ring. -/
+theorem sliceConnection_injective [IsLeftCancelAdd (B ⊗[K] V)] [Module.Flat K B]
+    {P : Submodule K V} (f : V) (p : Module.Basis ν K P) : Function.Injective
+      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : V)) q : B ⊗[K] V) := by
+  simp only [sliceConnection_def]
+  exact (add_right_injective _).comp p.sum_tmul_coe_injective
+
 variable {B : Type*} [Ring B] [Algebra K B]
 
 /-- For a family `p` in a submodule `P`, the difference of `f + ∑ j, q j ⊗ p j` and `f` lies in the
@@ -203,14 +212,6 @@ theorem sliceConnection_sub_mem_baseChange {P : Submodule K V} (f : V) {p : ν �
     (hp : ∀ j, p j ∈ P) (q : ν → B) : sliceConnection f p q - 1 ⊗ₜ[K] f ∈ P.baseChange B := by
   rw [sliceConnection_def, add_sub_cancel_left]
   exact Submodule.sum_tmul_mem_baseChange hp q
-
-/-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
-determined by the element `f + ∑ j, q j ⊗ p j`. -/
-theorem sliceConnection_injective [Module.Flat K B] {P : Submodule K V} (f : V)
-    (p : Module.Basis ν K P) : Function.Injective
-      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : V)) q : B ⊗[K] V) := by
-  simp only [sliceConnection_def]
-  exact (add_right_injective _).comp p.sum_tmul_coe_injective
 
 end SliceConnection
 
@@ -741,16 +742,17 @@ theorem normalFormCoordinates_map (t : IsSl2Triple h e f) (p : Module.Basis ν K
       map_sliceConnection]
 
 /-- The Drinfeld–Sokolov coordinates of the projection of an arbitrary connection onto the part
-where `a - f` has nonnegative weight are natural in the differential algebra. -/
+where `a - f` has nonnegative weight are natural in the differential algebra. The projection can be
+taken along any complement `U` of the part of nonnegative weight of `𝔤`. -/
 theorem normalFormCoordinates_affineProjection_rTensor (t : IsSl2Triple h e f)
     (p : Module.Basis ν K (ad K 𝔤 e).ker) (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b))
+    {U : Submodule K 𝔤} (hU : IsCompl ((LieFiltration.ofEigenspaceAd K h).layer 0) U)
     (a : B ⊗[K] 𝔤) :
-    t.normalFormCoordinates δ' p (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f
+    t.normalFormCoordinates δ' p (Submodule.affineProjection _ U hU f
         (g.toLinearMap.rTensor 𝔤 a)) =
-      fun j ↦ g (t.normalFormCoordinates δ p
-        (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f a) j) := by
-  rw [← t.normalFormCoordinates_map p g hg (Submodule.affineProjection_sub_mem _ f a),
-    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_affineProjection _ _ (map_one g)]
+      fun j ↦ g (t.normalFormCoordinates δ p (Submodule.affineProjection _ U hU f a) j) := by
+  rw [← t.normalFormCoordinates_map p g hg (Submodule.affineProjection_sub_mem _ U hU f a),
+    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_affineProjection _ _ _ _ (map_one g)]
 
 end Coordinates
 

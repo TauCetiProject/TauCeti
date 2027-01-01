@@ -32,11 +32,11 @@ functions `q ↦ Res tᵐ P(q) dt` of differential polynomials `P`.
 every commutative differential `K`-algebra. Over the differential polynomials in the coordinates
 `y_i = κ(A, c_i)` of a connection `d + A dt`, for a basis `c` of `𝔤`, there is a connection of which
 all others are specializations (`TauCeti.CurrentAlgebra.polynomialConnection`). It does not lie in
-the level set, so it is first projected there, by a linear projection of `𝔤` onto the part of
-nonnegative weight (`Submodule.affineProjection`). The coordinates of the normal form of the
-projected connection are differential polynomials `Q_j` in the `y_i`. Conversely, a differential
-polynomial in the `y_i` restricts to the slice of the normal forms, where `y_i` is
-`κ(f, c_i) + ∑ l, κ(p_l, c_i) q_l`. The λ-bracket of the generators is
+the level set, so it is first projected there, by the linear projection of `𝔤` onto the part of
+nonnegative weight along the part of negative weight (`Submodule.affineProjection`). The coordinates
+of the normal form of the projected connection are differential polynomials `Q_j` in the `y_i`.
+Conversely, a differential polynomial in the `y_i` restricts to the slice of the normal forms, where
+`y_i` is `κ(f, c_i) + ∑ l, κ(p_l, c_i) q_l`. The λ-bracket of the generators is
 
 `{q_i λ q_j} = ({Q_i λ Q_j} restricted to the slice)`,
 
@@ -53,11 +53,11 @@ inherited from the Poisson bracket.
 
 **Generality.** The restriction to the slice, the invariant extension, the matrix of the brackets
 `{q_i λ q_j}`, their formula for all differential polynomials and their skew-symmetry need only an
-`sl₂` triple `(h, e, f)` and a nondegenerate form (a symmetric one for the skew-symmetry). If `ad h`
-has odd weights, the matrix may depend on the chosen projection onto the part of nonnegative weight.
-Nothing is claimed about its relation to a reduction in this case, nor for a form which is not
-invariant. The mode bracket, the Jacobi identity and the comparison with the Virasoro λ-bracket are
-proved for the principal triple of a split semisimple Lie algebra and an invariant form.
+`sl₂` triple `(h, e, f)` and a nondegenerate form (a symmetric one for the skew-symmetry). Nothing
+is claimed about the relation of this matrix to a reduction if `ad h` has odd weights, nor for a
+form which is not invariant. The mode bracket, the Jacobi identity and the comparison with the
+Virasoro λ-bracket are proved for the principal triple of a split semisimple Lie algebra and an
+invariant form.
 
 ## Main definitions
 
@@ -269,15 +269,16 @@ variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebr
 `q_j`: the substitution for `q_j` of the coordinate `Q_j` of the normal form of the universal
 connection, a differential polynomial in the coordinates of all connections. As for the extension of
 functions `TauCeti.CurrentAlgebra.extendSlice`, the connection is first projected onto the part
-where the normal form is defined. -/
+where the normal form is defined, along the part of negative weight. -/
 def extendSlicePolynomial : DifferentialPolynomial K ν →ₐ[K] DifferentialPolynomial K ι :=
   lift (deriv K ι) (t.normalFormCoordinates (deriv K ι) p
-    (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f (polynomialConnection c hκb)))
+    (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
+      (polynomialConnection c hκb)))
 
 /-- The invariant extension is a substitution. -/
 theorem extendSlicePolynomial_def : extendSlicePolynomial c hκb t p =
     lift (deriv K ι) (t.normalFormCoordinates (deriv K ι) p
-      (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
         (polynomialConnection c hκb))) :=
   (rfl)
 
@@ -286,7 +287,7 @@ differential polynomials `Q_j`. -/
 @[simp]
 theorem extendSlicePolynomial_X (q : ν × ℕ) : extendSlicePolynomial c hκb t p (X q) =
     (deriv K ι)^[q.2] (t.normalFormCoordinates (deriv K ι) p
-      (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
         (polynomialConnection c hκb)) q.1) :=
   lift_X _ _ q
 
@@ -307,16 +308,16 @@ theorem extendSlicePolynomial_iterate_deriv (n : ℕ) (P : DifferentialPolynomia
 /-- **The values of the invariant extension at an arbitrary connection** `a` over a commutative
 differential `K`-algebra `B`: the value of the invariant extension of `P` at the coordinates of `a`
 is the value of `P` at the Drinfeld–Sokolov coordinates of the projection of `a` onto the part where
-`a - f` has nonnegative weight. -/
+`a - f` has nonnegative weight, along the part of negative weight. -/
 theorem lift_extendSlicePolynomial_eq_lift_affineProjection {B : Type*} [CommRing B] [Algebra K B]
     (D : Derivation K B B) (a : B ⊗[K] 𝔤) (P : DifferentialPolynomial K ν) :
     lift D (fun i ↦ LinearMap.BilinForm.baseChange B κ a (1 ⊗ₜ c i))
         (extendSlicePolynomial c hκb t p P) =
       lift D (t.normalFormCoordinates D p
-        (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f a)) P := by
+        (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f a)) P := by
   -- Specialize the universal connection to `a`; normal forms are natural.
   rw [extendSlicePolynomial_def, map_lift _ _ (lift_deriv _ _),
-    ← t.normalFormCoordinates_affineProjection_rTensor p _ fun b ↦ (lift_deriv _ _ b).symm,
+    ← t.normalFormCoordinates_affineProjection_rTensor p _ (fun b ↦ (lift_deriv _ _ b).symm),
     rTensor_polynomialConnection c hκb D a]
 
 /-- **The values of the invariant extension**: at the coordinates of a connection `a` for which
@@ -361,7 +362,7 @@ slice. -/
 @[simp]
 theorem restrictSlicePolynomial_normalFormCoordinates (j : ν) :
     restrictSlicePolynomial c κ f (fun j ↦ (p j : 𝔤)) (t.normalFormCoordinates (deriv K ι) p
-      (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
         (polynomialConnection c hκb)) j) = X (j, 0) := by
   simpa only [extendSlicePolynomial_X, Function.iterate_zero_apply] using
     restrictSlicePolynomial_extendSlicePolynomial c hκb t p (X (j, 0))
@@ -376,8 +377,7 @@ The formula makes sense for every `sl₂` triple `(h, e, f)` and every nondegene
 principal triple of a split semisimple Lie algebra and an invariant form `κ` the bracket is
 identified with the Drinfeld–Sokolov reduction in
 `TauCeti.CurrentAlgebra.isModeBracket_drinfeldSokolovOperPoisson`. For other triples and forms no
-relation to a reduction is claimed; if `ad h` has odd weights, the matrix may depend on the
-projection chosen in `Submodule.affineProjection`. -/
+relation to a reduction is claimed. -/
 def drinfeldSokolovMatrix : Matrix ν ν (deriv K ν).OperatorRing := .of fun i j ↦
   restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤))
     (lambdaBracket (affineMatrix c κ) (extendSlicePolynomial c hκb t p (X (i, 0)))

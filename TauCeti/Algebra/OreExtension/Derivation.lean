@@ -266,8 +266,8 @@ theorem toFinsupp_map (P : D.OperatorRing) :
 by `x ↦ ∑ φ bᵢ D'^[i] x`. The case `φ = id` is `TauCeti.Derivation.OperatorRing.smul_eq_sum`. -/
 theorem map_smul_eq_sum (P : D.OperatorRing) (x : A') :
     map φ hφ P • x = P.toFinsupp.sum fun i b ↦ φ b * D'^[i] x := by
-  conv_lhs => rw [← sum_monomial_eq P, map_sum, Finset.sum_smul]
-  simp only [map_monomial, monomial_smul, Finsupp.sum, coeff_def]
+  simp only [smul_eq_sum, coeff_def, toFinsupp_map]
+  exact Finsupp.sum_mapRange_index (h := fun i b ↦ b * D'^[i] x) (by simp)
 
 /-- An operator comes from `D.OperatorRing` along `φ` exactly when its coefficients are in the range
 of `φ`. -/

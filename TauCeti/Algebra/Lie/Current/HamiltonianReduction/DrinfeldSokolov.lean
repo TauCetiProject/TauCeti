@@ -200,14 +200,16 @@ in `𝔤` and `p` a basis of `ker (ad e)`. The invariant extension of a function
 Drinfeld–Sokolov coordinates is the function on connections whose value at `d + a dt`, where `a - f`
 has nonnegative weight for `ad h`, is the value of `u` at the Drinfeld–Sokolov coordinates of
 `d + a dt` (`TauCeti.CurrentAlgebra.evalConnection_extendSlice`). It is extended to all connections
-by composing with a linear projection of `𝔤` onto the part of nonnegative weight. -/
+by composing with the linear projection of `𝔤` onto the part of nonnegative weight along the part of
+negative weight. -/
 def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra ι K :=
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
-      (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f (genericConnection c hκb N)))
+      (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f
+        (genericConnection c hκb N)))
     (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
       rw [← HahnSeries.mapAlgHom_apply, ← congrFun
           (t.normalFormCoordinates_affineProjection_rTensor p _
-            (relativeLaurentSeriesDerivation_mapAlgHom _) _) j,
+            (relativeLaurentSeriesDerivation_mapAlgHom _) _ _) j,
         rTensor_genericConnection hκb _ (A := genericConnection c hκb N)]
       simp [connectionCoordinates_genericConnection]
 
@@ -218,18 +220,19 @@ theorem continuous_extendSlice : Continuous (extendSlice c hκb t p) :=
 
 /-- **The values of the invariant extension at an arbitrary connection** `d + a dt` over a
 commutative `K`-algebra `S`: it is the value of `u` at the Drinfeld–Sokolov coordinates of the
-projection of the connection onto those `d + (f + b) dt` with `b` of nonnegative weight. -/
+projection of the connection onto those `d + (f + b) dt` with `b` of nonnegative weight, along the
+part of negative weight. -/
 theorem evalConnection_extendSlice_eq_eval_affineProjection (a : S⸨X⸩ ⊗[K] 𝔤)
     (u : LaurentCoordinateAlgebra ν K) :
     evalConnection c κ a (extendSlice c hκb t p u) =
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p
-          (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f a))
+          (Submodule.affineProjection _ _ t.isCompl_ofEigenspaceAd_layer_zero_layer_one f a))
         (exists_isPoleBound _) u := by
   obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
   rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
   simp only [← HahnSeries.mapAlgHom_apply, ← congrFun
       (t.normalFormCoordinates_affineProjection_rTensor p _
-        (relativeLaurentSeriesDerivation_mapAlgHom _) _) _,
+        (relativeLaurentSeriesDerivation_mapAlgHom _) _ _) _,
     rTensor_genericConnection hκb _ (map_stageEval_genericTuple hN)]
 
 /-- **The values of the invariant extension**: at a connection `d + a dt` over a commutative

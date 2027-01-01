@@ -54,7 +54,8 @@ This is the descending counterpart, for the adjoint module, of the increasing we
   of an `sl₂` triple is exhaustive and separated.
 * `IsSl2Triple.isCompl_ofEigenspaceAd_layer_layer_neg`: these layers are complementary for the
   neutral element of an `sl₂` triple. For `i = 0` and a principal triple this is the decomposition
-  `𝔤 = 𝔫 ⊕ 𝔟₋`.
+  `𝔤 = 𝔫 ⊕ 𝔟₋`. The case `i = -1`, of the nonnegative and the negative weights, is
+  `IsSl2Triple.isCompl_ofEigenspaceAd_layer_zero_layer_one`.
 * `IsSl2Triple.ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f`: the decomposition
   `L = [e, L] ⊕ ker (ad f)` is compatible with the filtration.
 * `IsSl2Triple.ofEigenspaceAd_layer_one_le_range_ad_e`: the elements of positive weight lie in
@@ -219,6 +220,16 @@ theorem IsSl2Triple.isCompl_ofEigenspaceAd_layer_layer_neg {K L : Type*} [Field 
   refine LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg ?_ i
   rw [ad_eq_toEnd]
   exact iSup_eigenspace_toEnd_intCast_eq_top t
+
+open TauCeti in
+/-- For the neutral element `h` of an `sl₂` triple, the elements of negative weight, which form
+layer `1` for `-h`, are a complement of those of nonnegative weight. -/
+theorem IsSl2Triple.isCompl_ofEigenspaceAd_layer_zero_layer_one {K L : Type*} [Field K]
+    [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {h e f : L}
+    (t : IsSl2Triple h e f) :
+    IsCompl ((LieFiltration.ofEigenspaceAd K h).layer 0)
+      ((LieFiltration.ofEigenspaceAd K (-h)).layer 1) := by
+  simpa using t.isCompl_ofEigenspaceAd_layer_layer_neg (K := K) (-1)
 
 namespace IsSl2Triple
 

@@ -5,27 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Projections onto affine subspaces of scalar extensions
 
-Let `V` be a semisimple module over a commutative ring `K`, for example a vector space over a field,
-so that every submodule of `V` has a complement. Let `W` be a submodule of `V`, let `v` be a vector
-in `V`, and let `B` be a `K`-algebra. This file constructs a projection of the scalar extension
-`B ⊗[K] V` onto the affine subspace `1 ⊗ v + W(B)`, where `W(B)` is the scalar extension of `W`. The
-projections for all algebras `B` come from one complement of `W` in `V`, so they are natural in `B`.
+Let `V` be a module over a commutative ring `K` and let `W` be a submodule of `V` with a complement
+`U`. Let `v` be a vector in `V`, and let `B` be a `K`-algebra. This file constructs the projection
+of the scalar extension `B ⊗[K] V` onto the affine subspace `1 ⊗ v + W(B)` along `U(B)`, where
+`W(B)` and `U(B)` are the scalar extensions of `W` and `U`. It is natural in `B`.
 
 ## Main definitions
 
-* `Submodule.affineProjection`: the projection of `B ⊗[K] V` onto `1 ⊗ v + W(B)`.
+* `Submodule.affineProjection`: the projection of `B ⊗[K] V` onto `1 ⊗ v + W(B)` along `U(B)`.
 
 ## Main results
 
-* `Submodule.affineProjection_sub_mem`, `Submodule.affineProjection_eq_self_iff`: the projection
-  takes values in `1 ⊗ v + W(B)`, and its fixed points are the points of this subspace.
+* `Submodule.affineProjection_sub_mem`, `Submodule.sub_affineProjection_mem`: the projection takes
+  values in `1 ⊗ v + W(B)`, and changes an element by an element of `U(B)`.
+* `Submodule.affineProjection_eq_self_iff`: its fixed points are the points of `1 ⊗ v + W(B)`.
 * `Submodule.rTensor_affineProjection`: the projection is natural in `B`.
 -/
 
@@ -38,53 +38,64 @@ open scoped TensorProduct
 namespace Submodule
 
 variable {K B B' V : Type*} [CommRing K] [Ring B] [Algebra K B] [Ring B'] [Algebra K B']
-  [AddCommGroup V] [Module K V] [IsSemisimpleModule K V] (W : Submodule K V) (v : V)
+  [AddCommGroup V] [Module K V] (W U : Submodule K V) (h : IsCompl W U) (v : V)
 
-/-- **The projection of the scalar extension `B ⊗[K] V` onto `1 ⊗ v + W(B)`**, for a submodule `W`
-of `V`, along a chosen complement of `W` in `V`. -/
+/-- **The projection of the scalar extension `B ⊗[K] V` onto `1 ⊗ v + W(B)` along `U(B)`**, for a
+submodule `W` of `V` with complement `U`. -/
 def affineProjection (a : B ⊗[K] V) : B ⊗[K] V :=
-  1 ⊗ₜ v + (W.projection _ (exists_isCompl W).choose_spec).baseChange B (a - 1 ⊗ₜ v)
+  1 ⊗ₜ v + (W.projection U h).baseChange B (a - 1 ⊗ₜ v)
 
 /-- The defining formula of the projection onto `1 ⊗ v + W(B)`. -/
-theorem affineProjection_def (a : B ⊗[K] V) : W.affineProjection v a =
-    1 ⊗ₜ v + (W.projection _ (exists_isCompl W).choose_spec).baseChange B (a - 1 ⊗ₜ v) :=
+theorem affineProjection_def (a : B ⊗[K] V) : W.affineProjection U h v a =
+    1 ⊗ₜ v + (W.projection U h).baseChange B (a - 1 ⊗ₜ v) :=
   (rfl)
 
 /-- The values of the projection lie in `1 ⊗ v + W(B)`. -/
 @[simp]
 theorem affineProjection_sub_mem (a : B ⊗[K] V) :
-    W.affineProjection v a - 1 ⊗ₜ v ∈ W.baseChange B := by
+    W.affineProjection U h v a - 1 ⊗ₜ v ∈ W.baseChange B := by
   rw [affineProjection, add_sub_cancel_left]
-  exact baseChange_apply_mem_baseChange (P := ⊤) (fun x _ ↦ W.projection_apply_mem _ x) (by simp)
+  exact baseChange_apply_mem_baseChange (P := ⊤) (fun x _ ↦ W.projection_apply_mem h x) (by simp)
 
-variable {W v} in
+/-- The projection changes an element by an element of `U(B)`. -/
+@[simp]
+theorem sub_affineProjection_mem (a : B ⊗[K] V) :
+    a - W.affineProjection U h v a ∈ U.baseChange B := by
+  have hU : a - W.affineProjection U h v a =
+      (U.projection W h.symm).baseChange B (a - 1 ⊗ₜ v) := by
+    rw [affineProjection, projection_eq_id_sub_projection h, LinearMap.baseChange_sub,
+      LinearMap.baseChange_id, LinearMap.sub_apply, LinearMap.id_apply, sub_sub]
+  rw [hU]
+  exact baseChange_apply_mem_baseChange (P := ⊤) (fun x _ ↦ U.projection_apply_mem _ x) (by simp)
+
+variable {W U h v} in
 /-- The projection fixes the points of `1 ⊗ v + W(B)`. -/
 theorem affineProjection_eq_self {a : B ⊗[K] V} (ha : a - 1 ⊗ₜ v ∈ W.baseChange B) :
-    W.affineProjection v a = a := by
+    W.affineProjection U h v a = a := by
   rw [affineProjection, baseChange_apply_eq_smul (1 : K) (fun x hx ↦ by simpa using hx) ha, map_one,
     one_smul, add_sub_cancel]
 
 /-- The fixed points of the projection are the points of `1 ⊗ v + W(B)`. -/
 @[simp]
 theorem affineProjection_eq_self_iff {a : B ⊗[K] V} :
-    W.affineProjection v a = a ↔ a - 1 ⊗ₜ v ∈ W.baseChange B :=
-  ⟨fun h ↦ h ▸ W.affineProjection_sub_mem v a, affineProjection_eq_self⟩
+    W.affineProjection U h v a = a ↔ a - 1 ⊗ₜ v ∈ W.baseChange B :=
+  ⟨fun ha ↦ ha ▸ W.affineProjection_sub_mem U h v a, affineProjection_eq_self⟩
 
 /-- The projection is idempotent. -/
 @[simp]
 theorem affineProjection_affineProjection (a : B ⊗[K] V) :
-    W.affineProjection v (W.affineProjection v a) = W.affineProjection v a :=
-  affineProjection_eq_self (W.affineProjection_sub_mem v a)
+    W.affineProjection U h v (W.affineProjection U h v a) = W.affineProjection U h v a :=
+  affineProjection_eq_self (W.affineProjection_sub_mem U h v a)
 
 /-- The projection is natural in the algebra of coefficients. Only linearity of `F` and `F 1 = 1`
 are used, so `F` can be the linear map underlying a homomorphism of algebras. -/
 @[simp]
 theorem rTensor_affineProjection {F : B →ₗ[K] B'} (hF : F 1 = 1) (a : B ⊗[K] V) :
-    F.rTensor V (W.affineProjection v a) = W.affineProjection v (F.rTensor V a) := by
-  have h (P : V →ₗ[K] V) (x : B ⊗[K] V) :
+    F.rTensor V (W.affineProjection U h v a) = W.affineProjection U h v (F.rTensor V a) := by
+  have hP (P : V →ₗ[K] V) (x : B ⊗[K] V) :
       F.rTensor V (P.baseChange B x) = P.baseChange B' (F.rTensor V x) := by
     simp only [LinearMap.baseChange_eq_lTensor, ← LinearMap.comp_apply,
       LinearMap.rTensor_comp_lTensor, LinearMap.lTensor_comp_rTensor]
-  simp [affineProjection, h, hF]
+  simp [affineProjection, hP, hF]
 
 end Submodule
