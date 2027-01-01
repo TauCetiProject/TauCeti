@@ -698,7 +698,7 @@ lemma isoOfIsTerminal_hom (hK : Limits.IsTerminal K) (hL : Limits.IsTerminal L) 
 
 /-- If a vertex `j` of a simplex `x` of `K ⋆ L` lies over the vertex `e` of `Δ[1]`, then the vertex
 `j` of `x` lies in the part of the join over `e`. -/
-private lemma vertex_mem_joinFiber {n : ℕ} (x : (join K L) _⦋n⦌) (j : Fin (n + 1)) (e : Fin 2)
+lemma vertex_mem_joinFiber {n : ℕ} (x : (join K L) _⦋n⦌) (j : Fin (n + 1)) (e : Fin 2)
     (h : (π K L).app _ x j = e) :
     (join K L).map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j).op x ∈ (joinFiber (univ K L).p e).obj _ := by
   rw [mem_joinFiber_iff, univ_p, NatTrans.naturality_apply]

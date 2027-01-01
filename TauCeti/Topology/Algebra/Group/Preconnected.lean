@@ -13,9 +13,10 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 
 This file records a local-to-global principle for monoid homomorphisms from a preconnected
 topological group: two such homomorphisms that agree near the identity agree everywhere.
-An open homomorphism into a preconnected group is surjective, and a discrete normal subgroup of a
-preconnected group is central. If the commutator subgroup of a topological group is discrete, then
-its identity component is central.
+An open homomorphism into a preconnected group is surjective. If a homomorphism from a preconnected
+group has totally disconnected kernel, then every element with central image is central; in
+particular, a totally disconnected normal subgroup of a preconnected group is central. If the
+commutator subgroup of a topological group is discrete, then its identity component is central.
 
 A proper subgroup of a preconnected group has empty interior. Applied to the centre and to
 centralizers, this shows that in a noncommutative preconnected group the pairs that do not commute
@@ -26,8 +27,10 @@ are dense.
 * `MonoidHomClass.eq_of_eventuallyEq_one`: agreement near the identity gives global equality.
 * `MonoidHom.surjective_of_isOpenMap` and `AddMonoidHom.surjective_of_isOpenMap`: an open
   homomorphism into a preconnected group is onto.
-* `Subgroup.le_center_of_discreteTopology`: a discrete normal subgroup of a preconnected group is
-  central.
+* `MonoidHom.comap_center_le_center`: if the source of a homomorphism is preconnected and the kernel
+  is totally disconnected, every element with central image is central.
+* `Subgroup.le_center_of_totallyDisconnectedSpace`: a totally disconnected normal subgroup of a
+  preconnected group is central.
 * `Subgroup.dense_compl_of_ne_top`: the complement of a proper subgroup of a preconnected group is
   dense.
 * `TauCeti.dense_setOf_not_commute`: in a noncommutative preconnected group the noncommuting pairs
@@ -67,22 +70,40 @@ theorem MonoidHom.surjective_of_isOpenMap {G K : Type*} [Group G] [TopologicalSp
   have hfull := hclopen.eq_univ ⟨1, f.range.one_mem⟩
   exact Set.range_eq_univ.mp hfull
 
-/-- **A discrete normal subgroup of a preconnected topological group is central.** -/
-@[to_additive /-- A discrete normal additive subgroup of a preconnected additive topological group
-is central. -/]
-theorem Subgroup.le_center_of_discreteTopology {G : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousMul G] [ContinuousInv G] [PreconnectedSpace G] (N : Subgroup G) [N.Normal]
-    [DiscreteTopology N] : N ≤ Subgroup.center G := by
-  intro n hn
-  rw [Subgroup.mem_center_iff]
-  intro g
-  -- The conjugates of `n` depend continuously on `g` and lie in the discrete subgroup `N`.
-  let c : G → N := fun g ↦ ⟨g * n * g⁻¹, Subgroup.Normal.conj_mem n hn g⟩
-  have hc : Continuous c := by fun_prop
-  have hconj : g * n * g⁻¹ = n := by
-    simpa [c] using congrArg Subtype.val (hc.isConst_of_preconnectedSpace g 1)
-  calc g * n = g * n * g⁻¹ * g := (inv_mul_cancel_right _ g).symm
-    _ = n * g := by rw [hconj]
+/-- **The preimage of the centre is central.** If the kernel of a homomorphism from a connected
+topological group is totally disconnected, for instance finite in a Hausdorff group, then every
+element with central image is central. No topology on the target is involved. -/
+@[to_additive /-- If the kernel of an additive homomorphism from a connected topological additive
+group is totally disconnected, then every element with central image is central. -/]
+theorem MonoidHom.comap_center_le_center {G M : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [PreconnectedSpace G] [Group M] (f : G →* M)
+    [TotallyDisconnectedSpace f.ker] : (Subgroup.center M).comap f ≤ Subgroup.center G := by
+  intro z hz
+  -- The commutator with `z` is a continuous map from `G` to the kernel, so it is constant.
+  have hker (g : G) : ⁅g, z⁆ ∈ f.ker := by
+    rw [mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
+    exact Subgroup.mem_center_iff.mp hz (f g)
+  let c (g : G) : f.ker := ⟨⁅g, z⁆, hker g⟩
+  have hc : Continuous c := by simp only [c, commutatorElement_def]; fun_prop
+  refine Subgroup.mem_center_iff.mpr fun g ↦ ?_
+  have h : ⁅g, z⁆ = ⁅(1 : G), z⁆ :=
+    congrArg Subtype.val ((isPreconnected_range hc).subsingleton ⟨g, rfl⟩ ⟨1, rfl⟩)
+  rwa [commutatorElement_one_left, commutatorElement_eq_one_iff_mul_comm] at h
+
+/-- **A totally disconnected normal subgroup of a preconnected topological group is central.** This
+applies in particular to discrete normal subgroups. -/
+@[to_additive /-- A totally disconnected normal additive subgroup of a preconnected additive
+topological group is central. This applies in particular to discrete normal additive
+subgroups. -/]
+theorem Subgroup.le_center_of_totallyDisconnectedSpace {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [PreconnectedSpace G] (N : Subgroup G) [N.Normal]
+    [TotallyDisconnectedSpace N] : N ≤ Subgroup.center G := by
+  -- `N` is the kernel of the projection to `G ⧸ N`, so its elements have central image `1`.
+  have : TotallyDisconnectedSpace (QuotientGroup.mk' N).ker := by
+    rwa [QuotientGroup.ker_mk']
+  calc N = (QuotientGroup.mk' N).ker := (QuotientGroup.ker_mk' N).symm
+    _ ≤ (Subgroup.center (G ⧸ N)).comap (QuotientGroup.mk' N) := Subgroup.ker_le_comap _ _
+    _ ≤ Subgroup.center G := (QuotientGroup.mk' N).comap_center_le_center
 
 /-- **The complement of a proper subgroup of a preconnected group is dense.** -/
 @[to_additive /-- **The complement of a proper additive subgroup of a preconnected additive group is

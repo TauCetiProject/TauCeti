@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Descent
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Points of the loop Grassmannian over an algebra
@@ -31,6 +32,8 @@ coefficients as algebra homomorphisms `R → S`.
 
 * `TauCeti.HopfAlgebra.exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass`:
   every point becomes the class of a loop over one faithfully flat algebra.
+* `TauCeti.HopfAlgebra.le_of_forall_loopGrassmannianClass_mem`: inclusions into an fpqc subsheaf of
+  the loop Grassmannian are tested on classes of loops.
 
 ## References
 
@@ -216,6 +219,24 @@ theorem loopGrassmannianMapValue_mem {Z : Subfunctor (loopGrassmannian k H).obj}
   loopGrassmannianMapValue_def f z ▸ Z.map _ hz
 
 end MapValue
+
+/-- **Inclusions between subfunctors of the loop Grassmannian are tested on classes of loops.** If
+the subfunctor `Z'` of `Gr_G` is an fpqc sheaf, then a subfunctor `Z` is contained in `Z'` as soon
+as every class of a loop which lies in `Z` lies in `Z'`. -/
+theorem le_of_forall_loopGrassmannianClass_mem {Z Z' : Subfunctor (loopGrassmannian k H).obj}
+    (hZ' : Presieve.IsSheaf (CommAlgCat.fpqcTopology k) Z'.toFunctor)
+    (h : ∀ (S : Type u) [CommRing S] [Algebra k S] (g : WithConv (H →ₐ[k] S⸨X⸩)),
+      loopGrassmannianClass g ∈ Z.obj (op (op (.of k S))) →
+        loopGrassmannianClass g ∈ Z'.obj (op (op (.of k S)))) : Z ≤ Z' := by
+  rintro ⟨⟨A⟩⟩ z hz
+  obtain ⟨S, _, _, f, hf, g, hg⟩ :=
+    exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass (R := A) z
+  refine (Subfunctor.mem_obj_iff_of_covering_singleton _
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property) hZ' _
+    (CommAlgCat.generate_singleton_op_mem_fpqcTopology (CommAlgCat.ofHom f) hf) z).2 ?_
+  have hz' := loopGrassmannianMapValue_mem f hz
+  rw [hg] at hz'
+  exact ((loopGrassmannianMapValue_def f z).symm.trans hg) ▸ h S g hz'
 
 /-! ### Translation by a loop over the base ring -/
 

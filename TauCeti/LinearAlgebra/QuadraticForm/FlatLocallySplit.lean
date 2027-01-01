@@ -36,6 +36,8 @@ Nothing is assumed of `2`. The flat-locally split forms are exactly the nondegen
   receiving a map from `A`.
 * `QuadraticForm.IsFlatLocallySplit.baseChangeForm`: being flat-locally split is stable
   under base change.
+* `QuadraticForm.exists_isSplitting_mulVec_eq`: every isometry from `q_A` to the split form is
+  `x ↦ P x` for a splitting `P`.
 * `QuadraticForm.exists_isSplitting_iff_equivalent`: `q` has a splitting over `A` exactly when
   `q_A` is isometric to the split form.
 
@@ -143,14 +145,24 @@ protected theorem IsFlatLocallySplit.baseChangeForm (hq : IsFlatLocallySplit q) 
   rw [baseChangeForm_baseChangeForm]
   exact h x
 
+/-- **Every isometry to the split form is given by a splitting**: an isometry `e` from `q_A` to the
+standard split form is `x ↦ P x` for a matrix `P` that splits `q` over `A`. -/
+theorem exists_isSplitting_mulVec_eq
+    (e : (QuadraticForm.baseChangeForm q A).IsometryEquiv (splitForm A l)) :
+    ∃ P : GL (Fin l) A, IsSplitting q P ∧
+      ∀ x, (P : Matrix (Fin l) (Fin l) A) *ᵥ x = e x := by
+  have h (x : Fin l → A) : (e.toLinearEquiv.toMatrixGL (Pi.basisFun A _) (Pi.basisFun A _) :
+      Matrix (Fin l) (Fin l) A) *ᵥ x = e x := by
+    rw [LinearEquiv.coe_toMatrixGL, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec,
+      LinearEquiv.coe_toLinearMap, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
+  exact ⟨_, fun x ↦ by rw [h, e.map_app], h⟩
+
 /-- **Splittings are isometries to the split form**: some matrix over `A` splits `q` exactly when
 `q_A` is isometric to the standard split form. -/
 theorem exists_isSplitting_iff_equivalent :
     (∃ P : GL (Fin l) A, IsSplitting q P) ↔
-      (QuadraticForm.baseChangeForm q A).Equivalent (splitForm A l) := by
-  refine ⟨fun ⟨_, hP⟩ ↦ ⟨hP.isometryEquiv⟩,
-    fun ⟨e⟩ ↦ ⟨e.toLinearEquiv.toMatrixGL (Pi.basisFun A _) (Pi.basisFun A _), fun x ↦ ?_⟩⟩
-  rw [LinearEquiv.coe_toMatrixGL, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec]
-  exact e.map_app x
+      (QuadraticForm.baseChangeForm q A).Equivalent (splitForm A l) :=
+  ⟨fun ⟨_, hP⟩ ↦ ⟨hP.isometryEquiv⟩,
+    fun ⟨e⟩ ↦ (exists_isSplitting_mulVec_eq e).imp fun _ h ↦ h.1⟩
 
 end QuadraticForm
