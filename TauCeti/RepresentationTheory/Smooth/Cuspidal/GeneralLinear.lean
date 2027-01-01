@@ -101,24 +101,28 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[F] F
   refine exists_isCompact_forall_apply_mem_coinvariantsKer
     (K₀ := (GeneralLinearGroup.map (n := Fin n) (algebraMap 𝒪[F] F)).range)
-    (T := blockCocharacter id π '' {a | Antitone a})
+    (T := positiveCocharacterSubmonoid (id : Fin n → Fin n) π)
     (a := fun i : {i : Fin n // 0 < (i : ℕ)} ↦ blockCocharacter id π ((Iio i.val).indicator 1))
-    (isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F (Fin n)))
+    (HeckeRing.GLn.isCompact_integralGL_integer F (Fin n))
     (eq_univ_of_forall fun g ↦ ?_) (fun i _ hu U hU ↦ ?_) (fun k ↦ ?_)
     hv (fun i ↦ h i.val i.property) K
   · obtain ⟨a, ha, hg⟩ := exists_antitone_mem_doubleCoset_diagGL_zpow hϖ hπ g
     obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hg
-    exact mul_mem_mul (mul_mem_mul hx ⟨a, ha, blockCocharacter_def ..⟩) hy
+    exact mul_mem_mul (mul_mem_mul hx
+      (mem_positiveCocharacterSubmonoid_iff.2 ⟨a, ha, blockCocharacter_def ..⟩)) hy
   · have hnil : IsTopologicallyNilpotent (π : F) := by
       simpa [← hπ, Algebra.algebraMap_ofSubsemiring_apply] using hϖ.isTopologicallyNilpotent_coe
     filter_upwards [eventually_prod_principal_iff.1
       ((hnil.tendsto_blockCocharacter_mul_pow_mul_mul_inv_of_mem_unitriangularSubgroup id i.val
-        hu).eventually hU)] with k hk
-    exact forall_mem_image.2 hk
+        hu).eventually hU)] with k hk t ht
+    obtain ⟨a, ha, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.1 ht
+    exact hk a ha
   · obtain ⟨C, hC, h⟩ :=
       exists_finite_forall_blockCocharacter_mem_mul_center (id : Fin n → Fin n) π k
-    refine ⟨C, hC.isCompact, forall_mem_image.2 fun a ha hne ↦ h a ha fun i hi hs ↦
-      hne ⟨i, hi⟩ _ (mem_image_of_mem _ hs) ?_⟩
+    refine ⟨C, hC.isCompact, fun t ht hne ↦ ?_⟩
+    obtain ⟨a, ha, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.1 ht
+    refine h a ha fun i hi hs ↦
+      hne ⟨i, hi⟩ _ (π.blockCocharacter_mem_positiveCocharacterSubmonoid hs) ?_
     rw [← blockCocharacter_nsmul, ← blockCocharacter_add, sub_add_cancel]
 
 end LocalField
