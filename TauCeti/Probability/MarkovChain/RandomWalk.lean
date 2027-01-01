@@ -151,7 +151,7 @@ theorem multiplicativeWalk_eq_smulKernel (μ : Measure α) :
     by_cases hμ : SFinite μ
     · rw [multiplicativeWalk_apply, smulKernel_apply, Measure.map_map
         (measurable_smul_const a) measurable_mul_op]
-      rfl
+      simp only [Function.comp_def, op_smul_eq_mul]
     · have : Nonempty α := ⟨a⟩
       have hop : ¬ SFinite (μ.map MulOpposite.op) := by
         intro h
@@ -163,7 +163,9 @@ theorem multiplicativeWalk_eq_smulKernel (μ : Measure α) :
         Kernel.prod_of_not_isSFiniteKernel_right _ (mt Kernel.isSFiniteKernel_const.mp hμ),
         Kernel.map_zero]
   · have hop : ¬ Measurable (fun p : α × αᵐᵒᵖ ↦ p.2 • p.1) :=
-      fun h ↦ hm (h.comp (measurable_fst.prodMk (measurable_mul_op.comp measurable_snd)))
+      fun h ↦ hm (by
+        simpa only [Function.comp_def, op_smul_eq_mul] using
+          h.comp (measurable_fst.prodMk (measurable_mul_op.comp measurable_snd)))
     rw [multiplicativeWalk, smulKernel_def, Kernel.map_of_not_measurable _ hm,
       Kernel.map_of_not_measurable _ hop]
 
