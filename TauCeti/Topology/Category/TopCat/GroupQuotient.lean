@@ -60,16 +60,14 @@ theorem apply_eq_apply_iff_of_isCategoricalQuotient {G : Type w} [Group G] {T S 
 theorem isOpenQuotientMap_of_apply_eq_apply_iff {G : Type w} [Group G] {T S : TopCat.{u}}
     {σ : G →* Aut T} {p : T ⟶ S} (hp : IsQuotientMap p)
     (h : ∀ {x y : T}, p x = p y ↔ ∃ g, (σ g).asIso.hom x = y) : IsOpenQuotientMap p := by
-  let _ : MulAction G T :=
-    { smul g x := (σ g).asIso.hom x
-      one_smul x := by
-        change (σ 1).asIso.hom x = x
-        simp
-      mul_smul g g' x := by
-        change (σ (g * g')).asIso.hom x = (σ g).asIso.hom ((σ g').asIso.hom x)
-        simp }
-  have : ContinuousConstSMul G T := ⟨fun g ↦ (σ g).asIso.hom.hom.continuous⟩
-  exact hp.isOpenQuotientMap_of_fibers_eq_orbits (G := G) fun _ _ ↦ eq_comm.trans h
+  -- the action of `G` on the points of `T`, seen as a functor from `SingleObj G` to types
+  let _ : MulAction G T := inferInstanceAs <| MulAction G <|
+    (SingleObj.functor ((Aut.toEnd (X := T)).comp σ) ⋙ forget TopCat.{u}).obj (SingleObj.star G)
+  have smul_def (g : G) (x : T) : g • x = (σ g).asIso.hom x := rfl
+  have : ContinuousConstSMul G T := ⟨fun g ↦ by
+    simpa only [smul_def] using (σ g).asIso.hom.hom.continuous⟩
+  refine hp.isOpenQuotientMap_of_fibers_eq_orbits (G := G) fun x y ↦ ?_
+  simpa only [MulAction.mem_orbit_iff, smul_def] using eq_comm.trans h
 
 /-- **The categorical quotient of a topological space by a group is an open quotient map.** -/
 theorem isOpenQuotientMap_of_isCategoricalQuotient {G : Type w} [Group G] {T S : TopCat.{u}}

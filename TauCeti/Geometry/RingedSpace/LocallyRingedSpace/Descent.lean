@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -98,31 +99,20 @@ private theorem preimage_descBase_le (W : Opens Z) :
   intro x hx
   simpa [← comp_descBase c hq h hh] using hx
 
-include hc hr in
-private theorem exists_descApp (W : Opens Z) :
-    ∃ k : Z.presheaf.obj (op W) ⟶ Y.presheaf.obj (op ((Opens.map (descBase c hq h hh)).obj W)),
-      k ≫ c.c.app (op ((Opens.map (descBase c hq h hh)).obj W)) =
-        h.toHom.appLE W _ (preimage_descBase_le c hq h hh W) := by
-  let φ := (c.c.app (op ((Opens.map (descBase c hq h hh)).obj W))).hom
-  let e : _ ≃+* φ.range := RingEquiv.ofBijective φ.rangeRestrict
-    ⟨fun _ _ e ↦ hc _ (congrArg Subtype.val e), φ.rangeRestrict_surjective⟩
-  let k := (h.toHom.appLE W _ (preimage_descBase_le c hq h hh W)).hom.codRestrict φ.range (hr W _ _)
-  refine ⟨CommRingCat.ofHom (e.symm.toRingHom.comp k), ?_⟩
-  ext s
-  exact congrArg Subtype.val (e.apply_symm_apply (k s))
-
 /-- The descended morphism on sections over `W`: the map `Γ(Z, W) ⟶ Γ(X, c⁻¹ g⁻¹ W)` given by `h`
 has values in the image of the injective map `Γ(Y, g⁻¹ W) ⟶ Γ(X, c⁻¹ g⁻¹ W)`. -/
 private noncomputable def descApp (W : Opens Z) :
     Z.presheaf.obj (op W) ⟶ Y.presheaf.obj (op ((Opens.map (descBase c hq h hh)).obj W)) :=
-  (exists_descApp c hq hc h hh hr W).choose
+  CommRingCat.ofHom <| (h.toHom.appLE W _ (preimage_descBase_le c hq h hh W)).hom
+    |>.codRestrictOfInjective (c.c.app _).hom (hc _) (hr W _ _)
 
 /-- On sections over `W`, the composite `c ≫ g` is the restriction of `h` from `h⁻¹ W` to
 `c⁻¹ g⁻¹ W`. -/
 private theorem descApp_comp (W : Opens Z) :
     descApp c hq hc h hh hr W ≫ c.c.app (op ((Opens.map (descBase c hq h hh)).obj W)) =
-      h.toHom.appLE W _ (preimage_descBase_le c hq h hh W) :=
-  (exists_descApp c hq hc h hh hr W).choose_spec
+      h.toHom.appLE W _ (preimage_descBase_le c hq h hh W) := by
+  ext s
+  exact RingHom.codRestrictOfInjective_comp_apply ..
 
 /-- The descended morphism as a morphism of presheafed spaces. -/
 private noncomputable def descPsh : Y.toPresheafedSpace ⟶ Z.toPresheafedSpace where
