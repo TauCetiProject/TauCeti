@@ -151,6 +151,7 @@ variable {G : Type*} [Monoid G] [MulSemiringAction G k] (hG : ∀ (γ : G) (s : 
 
 /-- **The isomorphism `T(M^∨) ≅ T(M)^∨` is Galois-equivariant**: for a monoid `G` acting on `k` and
 fixing the image of `L` in `W(k)`, the pairing of `T(M^∨)` with `T(M)` is `G`-invariant. -/
+@[simp]
 theorem etaleRealizationDualIso_hom_etaleRealizationRep (γ : G)
     (f : (etaleRealization g hg).obj M.dual) (x : (etaleRealization g hg).obj M) :
     (etaleRealizationDualIso g hg M).hom (etaleRealizationRep g hg hG M.dual γ f)

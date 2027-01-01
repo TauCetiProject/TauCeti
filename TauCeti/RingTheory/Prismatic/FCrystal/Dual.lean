@@ -157,13 +157,21 @@ variable (M) in
 /-- The transpose of the identity is the identity. -/
 @[simp]
 theorem dualMap_id : dualMap (𝟙 M) = 𝟙 M.dual :=
-  hom_ext <| by rw [dualMap_hom_hom]; rfl
+  hom_ext <| by
+    simp only [dualMap_hom_hom, ObjectProperty.FullSubcategory.id_hom, Inserter.id_hom,
+      ModuleCat.hom_id, LinearMap.dualMap_id, ModuleCat.ofHom_id]
+    -- The two identities are of `ModuleCat.of A (Module.Dual A M.carrier)` and of the carrier of
+    -- `M.dual`, which is that module by definition of `dual`.
+    rfl
 
 /-- The transpose reverses composition. -/
 @[simp]
 theorem dualMap_comp (α : M ⟶ N) (β : N ⟶ P) : dualMap (α ≫ β) = dualMap β ≫ dualMap α :=
   hom_ext <| by
-    simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, dualMap_hom_hom]
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, dualMap_hom_hom,
+      ModuleCat.hom_comp, ← LinearMap.dualMap_comp_dualMap, ModuleCat.ofHom_comp]
+    -- The two composites differ only in their implicit objects, the carriers of the duals and the
+    -- modules of linear forms, which agree by definition of `dual`.
     rfl
 
 end DualMap
@@ -182,25 +190,13 @@ private theorem etaleModule_dual_pairing
     (ModuleCat.extendScalarsDualIso (g.comp (algebraMap A L)) M.carrier).hom
         (((etaleModule g hg).obj M.dual).frobenius x) (((etaleModule g hg).obj M).frobenius y) =
       ψ ((ModuleCat.extendScalarsDualIso (g.comp (algebraMap A L)) M.carrier).hom x y) := by
-  set D := ModuleCat.extendScalarsDualIso (g.comp (algebraMap A L)) M.carrier
-  set F := ((etaleModule g hg).obj M).frobenius
-  set F' := ((etaleModule g hg).obj M.dual).frobenius
   -- Both sides are `ψ`-semilinear in `x`, and then in `y`, so it suffices to take `x = 1 ⊗ f`
-  -- and `y = 1 ⊗ m`. The carriers of the étale Frobenius modules are the extensions of scalars
-  -- only by unfolding `etaleModule`, so the reductions are stated for semilinear maps.
-  suffices hy : ∀ y, D.hom.hom.flip (F y) ∘ₛₗ F' = ψ.toSemilinearMap ∘ₛₗ D.hom.hom.flip y from
-    LinearMap.congr_fun (hy y) x
-  intro y
-  refine LinearMap.ext_on_range (ModuleCat.ExtendScalars.span_range_oneTmul _ M.dual.carrier)
-    fun (f : Module.Dual A M.carrier) ↦ ?_
-  suffices h : (D.hom (F' (ModuleCat.ExtendScalars.oneTmul _ M.dual.carrier f)) :
-      Module.Dual B _) ∘ₛₗ F =
-        ψ.toSemilinearMap ∘ₛₗ (D.hom (ModuleCat.ExtendScalars.oneTmul _ M.dual.carrier f)) from
-    LinearMap.congr_fun h y
-  refine LinearMap.ext_on_range (ModuleCat.ExtendScalars.span_range_oneTmul _ M.carrier)
-    fun m ↦ ?_
-  refine (congrArg₂ (fun u v ↦ D.hom u v) (etaleModule_frobenius_oneTmul g hg M.dual f)
-    (etaleModule_frobenius_oneTmul g hg M m)).trans ?_
+  -- and `y = 1 ⊗ m`.
+  refine ModuleCat.extendScalarsDualIso_hom_apply_apply_of_oneTmul _ M.carrier
+    (Φ := ((etaleModule g hg).obj M.dual).frobenius) (Ψ := ((etaleModule g hg).obj M).frobenius)
+    (fun (f : Module.Dual A M.carrier) m ↦ ?_) x y
+  refine (congrArg₂ (fun u v ↦ (ModuleCat.extendScalarsDualIso _ M.carrier).hom u v)
+    (etaleModule_frobenius_oneTmul g hg M.dual f) (etaleModule_frobenius_oneTmul g hg M m)).trans ?_
   refine (ModuleCat.extendScalarsDualIso_hom_mapRingHom _ M.carrier g rfl _ _).trans ?_
   refine (congrArg g (M.extendScalarsDualIso_hom_dual_frobenius_frobenius f m)).trans ?_
   refine (RingHom.congr_fun hg (f m)).trans ?_

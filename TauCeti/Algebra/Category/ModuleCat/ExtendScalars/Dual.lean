@@ -29,6 +29,8 @@ image of `f`.
 * `ModuleCat.extendScalarsDualIso f M`: the isomorphism `B ⊗_A M^∨ ≅ (B ⊗_A M)^∨`.
 * `ModuleCat.extendScalarsDualIso_hom_tmul_tmul`: its value on pure tensors.
 * `ModuleCat.extendScalarsDualIso_hom_map_dualMap`: naturality in `M`.
+* `ModuleCat.extendScalarsDualIso_hom_apply_apply_of_oneTmul`: the pairing is carried along
+  semilinear maps as soon as it is on pure tensors.
 * `ModuleCat.extendScalarsDualIso_hom_mapRingHom`: compatibility with the change of the ring
   `B ⊗_A - → C ⊗_A -` along `σ : B →+* C`.
 * `ModuleCat.extendScalarsDualIso_hom_smulLeft_smulLeft`: compatibility with an action on `B`.
@@ -86,34 +88,47 @@ theorem extendScalarsDualIso_hom_oneTmul (g : Module.Dual A M) :
 
 variable {C : Type u} [CommRing C] {f' : A →+* C}
 
+/-- The pairing `B ⊗_A M^∨ × B ⊗_A M → B` is carried along `σ`-semilinear maps as soon as it is on
+pure tensors: if `σ : B →+* C` and `σ`-semilinear maps `Φ : B ⊗_A M^∨ → C ⊗_A M^∨` and
+`Ψ : B ⊗_A M → C ⊗_A M` satisfy `⟨Φ (1 ⊗ g), Ψ (1 ⊗ m)⟩ = σ ⟨1 ⊗ g, 1 ⊗ m⟩` for all `g` and `m`,
+then `⟨Φ u, Ψ v⟩ = σ ⟨u, v⟩` for all `u` and `v`. -/
+theorem extendScalarsDualIso_hom_apply_apply_of_oneTmul {σ : B →+* C}
+    {Φ : (extendScalars f).obj (of A (Module.Dual A M)) →ₛₗ[σ]
+      (extendScalars f').obj (of A (Module.Dual A M))}
+    {Ψ : (extendScalars f).obj M →ₛₗ[σ] (extendScalars f').obj M}
+    (h : ∀ g m, (extendScalarsDualIso f' M).hom (Φ (ExtendScalars.oneTmul f _ g))
+        (Ψ (ExtendScalars.oneTmul f M m)) =
+      σ ((extendScalarsDualIso f M).hom (ExtendScalars.oneTmul f _ g)
+        (ExtendScalars.oneTmul f M m)))
+    (u : (extendScalars f).obj (of A (Module.Dual A M))) (v : (extendScalars f).obj M) :
+    (extendScalarsDualIso f' M).hom (Φ u) (Ψ v) = σ ((extendScalarsDualIso f M).hom u v) := by
+  -- Both sides are `σ`-semilinear in `v`, and then in `u`, so it suffices to compare them on
+  -- `1 ⊗ m` and `1 ⊗ g`.
+  suffices hv : ∀ u, ((extendScalarsDualIso f' M).hom (Φ u) : Module.Dual C _) ∘ₛₗ Ψ =
+      σ.toSemilinearMap ∘ₛₗ (extendScalarsDualIso f M).hom u from
+    LinearMap.congr_fun (hv u) v
+  intro u
+  refine LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f M) fun m ↦ ?_
+  suffices hu : (extendScalarsDualIso f' M).hom.hom.flip (Ψ (ExtendScalars.oneTmul f M m)) ∘ₛₗ Φ =
+      σ.toSemilinearMap ∘ₛₗ
+        (extendScalarsDualIso f M).hom.hom.flip (ExtendScalars.oneTmul f M m) from
+    LinearMap.congr_fun hu u
+  exact LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f _) fun g ↦ h g m
+
 /-- The isomorphism `B ⊗_A M^∨ ≅ (B ⊗_A M)^∨` is compatible with a change of the ring: for
 `σ : B →+* C` with `σ ∘ f = f'`, pairing the images of `u` and `v` under `B ⊗_A - → C ⊗_A -`
 gives the image under `σ` of the pairing of `u` and `v`. -/
+@[simp]
 theorem extendScalarsDualIso_hom_mapRingHom (σ : B →+* C) (h : σ.comp f = f')
     (u : (extendScalars f).obj (of A (Module.Dual A M))) (v : (extendScalars f).obj M) :
     (extendScalarsDualIso f' M).hom (ExtendScalars.mapRingHom _ σ h u)
         (ExtendScalars.mapRingHom M σ h v) =
-      σ ((extendScalarsDualIso f M).hom u v) := by
-  -- Both sides are `σ`-semilinear in `v`, and then in `u`, so it suffices to compare them on
-  -- `1 ⊗ m` and `1 ⊗ g`.
-  suffices hv : ∀ u, ((extendScalarsDualIso f' M).hom (ExtendScalars.mapRingHom _ σ h u) :
-      Module.Dual C _).comp (ExtendScalars.mapRingHom M σ h) =
-        σ.toSemilinearMap.comp ((extendScalarsDualIso f M).hom u) from
-    LinearMap.congr_fun (hv u) v
-  intro u
-  refine LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f M) fun m ↦ ?_
-  suffices hu : (extendScalarsDualIso f' M).hom.hom.flip (ExtendScalars.oneTmul f' M m) ∘ₛₗ
-      ExtendScalars.mapRingHom _ σ h =
-        σ.toSemilinearMap ∘ₛₗ
-          (extendScalarsDualIso f M).hom.hom.flip (ExtendScalars.oneTmul f M m) by
-    simp only [LinearMap.comp_apply, ExtendScalars.mapRingHom_oneTmul]
-    exact LinearMap.congr_fun hu u
-  refine LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f _) fun g ↦ ?_
-  subst h
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ExtendScalars.mapRingHom_oneTmul,
-    LinearMap.flip_apply, LinearMap.flip_apply, RingHom.coe_toSemilinearMap,
-    extendScalarsDualIso_hom_oneTmul_oneTmul, extendScalarsDualIso_hom_oneTmul_oneTmul,
-    RingHom.comp_apply]
+      σ ((extendScalarsDualIso f M).hom u v) :=
+  extendScalarsDualIso_hom_apply_apply_of_oneTmul f M (fun g m ↦ by
+    subst h
+    rw [ExtendScalars.mapRingHom_oneTmul, ExtendScalars.mapRingHom_oneTmul,
+      extendScalarsDualIso_hom_oneTmul_oneTmul, extendScalarsDualIso_hom_oneTmul_oneTmul,
+      RingHom.comp_apply]) u v
 
 variable {M} in
 /-- The isomorphism `B ⊗_A M^∨ ≅ (B ⊗_A M)^∨` is natural in `M`: for `α : M ⟶ N`, the extension of
@@ -138,29 +153,15 @@ variable {G : Type*} [Monoid G] [MulSemiringAction G B] (hG : ∀ (γ : G) (a : 
 /-- The isomorphism `B ⊗_A M^∨ ≅ (B ⊗_A M)^∨` is compatible with an action of a monoid `G` on `B`
 by ring endomorphisms fixing the image of `f`: pairing `γ u` and `γ v` gives `γ` applied to the
 pairing of `u` and `v`, for the action `γ (b ⊗ x) = γ b ⊗ x` on both sides. -/
+@[simp]
 theorem extendScalarsDualIso_hom_smulLeft_smulLeft (γ : G)
     (u : (extendScalars f).obj (of A (Module.Dual A M))) (v : (extendScalars f).obj M) :
     (extendScalarsDualIso f M).hom (ExtendScalars.smulLeft hG γ _ u)
         (ExtendScalars.smulLeft hG γ M v) =
-      γ • (extendScalarsDualIso f M).hom u v := by
-  -- Both sides are semilinear along `γ` in `v`, and then in `u`, so it suffices to compare them on
-  -- `1 ⊗ m` and `1 ⊗ g`, which `γ` fixes.
-  let σ := MulSemiringAction.toRingHom G B γ
-  suffices hv : ∀ u, ((extendScalarsDualIso f M).hom (ExtendScalars.smulLeft hG γ _ u) :
-      Module.Dual B _).comp (ExtendScalars.smulLeft hG γ M) =
-        σ.toSemilinearMap.comp ((extendScalarsDualIso f M).hom u) from
-    LinearMap.congr_fun (hv u) v
-  intro u
-  refine LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f M) fun m ↦ ?_
-  suffices hu : (extendScalarsDualIso f M).hom.hom.flip (ExtendScalars.oneTmul f M m) ∘ₛₗ
-      ExtendScalars.smulLeft hG γ _ =
-        σ.toSemilinearMap ∘ₛₗ
-          (extendScalarsDualIso f M).hom.hom.flip (ExtendScalars.oneTmul f M m) by
-    rw [LinearMap.comp_apply, ExtendScalars.smulLeft_oneTmul]
-    exact LinearMap.congr_fun hu u
-  refine LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f _) fun g ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ExtendScalars.smulLeft_oneTmul,
-    LinearMap.flip_apply, RingHom.coe_toSemilinearMap, extendScalarsDualIso_hom_oneTmul_oneTmul,
-    MulSemiringAction.toRingHom_apply, hG]
+      γ • (extendScalarsDualIso f M).hom u v :=
+  -- `γ` fixes `1 ⊗ g`, `1 ⊗ m` and their pairing `f (g m)`.
+  extendScalarsDualIso_hom_apply_apply_of_oneTmul f M (fun g m ↦ by
+    rw [ExtendScalars.smulLeft_oneTmul, ExtendScalars.smulLeft_oneTmul,
+      extendScalarsDualIso_hom_oneTmul_oneTmul, MulSemiringAction.toRingHom_apply, hG]) u v
 
 end ModuleCat
