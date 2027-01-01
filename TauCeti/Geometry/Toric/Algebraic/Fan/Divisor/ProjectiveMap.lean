@@ -74,22 +74,6 @@ abbrev divisorSheafCharacterSections (u : Φ.divisorWeights a) :
     Γ((Φ.divisorInvertibleSheaf R a).obj, ⊤) :=
   Φ.divisorSheafCharacterSection R u.property
 
-/-- On the chart of `σ`, the character section `χ^w` of `O(D)` is the frame `χ^m` multiplied by the
-monomial `χ^{w - m}`. -/
-private theorem restrictAppIso_inv_map_divisorSheafCharacterSections {σ : Φ.cones} {m : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) (w : Φ.divisorWeights a) :
-    ((Φ.divisorSheaf R a).restrictAppIso (Φ.affineChartι R σ) ⊤).inv
-        ((Φ.divisorSheaf R a).presheaf.map (homOfLE le_top).op
-          (Φ.divisorSheafCharacterSections R a w)) =
-      (Φ.divisorSheafChartTrivialization R hm).hom.app ⊤
-        ((Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice σ.val))).inv
-          (single ⟨w.val - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1
-            (Φ.divisorWeights_subset_coneDivisorWeights σ a w.property)⟩ 1)) := by
-  rw [divisorSheafCharacterSections, (LinearEquiv.eq_symm_apply _).2
-      (Φ.divisorSheafGlobalSectionsLinearEquiv_divisorSheafCharacterSection R w.property),
-    restrictAppIso_inv_map_divisorSheafGlobalSectionsLinearEquiv_symm R Φ _ hm,
-    coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single w.property hm 1]
-
 /-- **Ratios of character sections are monomials.** If `u ∈ W_Φ(D)` satisfies the Cartier equations
 on the rays of `σ`, then on the affine chart `Spec R[P_σ]` the ratio of the character sections `χ^w`
 and `χ^u` of `O(D)` is the monomial `χ^{w - u}`. -/
@@ -111,7 +95,7 @@ theorem appLE_sectionRatio_divisorSheafCharacterSection {σ : Φ.cones} (u w : �
   have hU : ι ''ᵁ ⊤ ≤ (Φ.divisorInvertibleSheaf R a).obj.nonvanishingLocus
       (Φ.divisorSheafCharacterSections R a u) := (ι.image_mono h).trans (ι.image_preimage_le _)
   -- In the frame `χ^u`, the sections `χ^u` and `χ^w` have the coordinates `1` and `χ^{w - u}`.
-  have hone := restrictAppIso_inv_map_divisorSheafCharacterSections R hu u
+  have hone := restrictAppIso_inv_map_divisorSheafCharacterSection R u.property hu
   rw [single_sub_self_eq_one, map_one] at hone
   have hratio : (ι.appIso ⊤).inv r = _ :=
     ((Φ.divisorInvertibleSheaf R a).eq_map_sectionRatio_iff
@@ -120,7 +104,7 @@ theorem appLE_sectionRatio_divisorSheafCharacterSection {σ : Φ.cones} (u w : �
       refine (Scheme.Modules.smul_restrictAppIso_inv_apply ι F ⊤ _ _).trans ?_
       rw [Iso.inv_hom_id_apply]
       refine (congrArg (r • ·) hone).trans (Eq.trans ?_
-        (restrictAppIso_inv_map_divisorSheafCharacterSections R hu w).symm)
+        (restrictAppIso_inv_map_divisorSheafCharacterSection R w.property hu).symm)
       refine (Scheme.Modules.Hom.app_smul φ.hom r _).symm.trans (congrArg _ ?_)
       -- The source of `φ` is `𝟙_ (Spec A).Modules`, which unfolds to the structure sheaf
       -- `SheafOfModules.unit _`; on its sections the scalar action is ring multiplication.

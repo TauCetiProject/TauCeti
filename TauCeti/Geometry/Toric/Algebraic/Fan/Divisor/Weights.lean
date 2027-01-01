@@ -35,6 +35,8 @@ when `D` is effective), and they need not be closed under addition.
 
 * `TauCeti.Toric.Fan.characterDivisor`: the coefficients `u v_ρ` of the divisor of a character,
   `TauCeti.Toric.characterDivisor` of the primitive ray generators.
+* `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective`: on a complete fan the divisor of a
+  character determines the character.
 * `TauCeti.Toric.Fan.divisorWeights`: the character weights of an invariant divisor.
 * `TauCeti.Toric.Fan.coneDivisorWeights`: the character weights on a single cone.
 * `TauCeti.Toric.Fan.divisorWeights_add_characterDivisor`: adding the divisor of `χ ^ m`
@@ -76,6 +78,13 @@ coefficient at a ray is the value of `u` on its primitive generator
 `TauCeti.Toric.characterDivisor` of the family of primitive ray generators. -/
 noncomputable abbrev characterDivisor : (N →+ ℤ) →ₗ[ℤ] (Phi.Ray → ℤ) :=
   Toric.characterDivisor Ray.primitiveGenerator
+
+variable {Phi} in
+/-- On a complete fan the divisor of a character determines the character. -/
+theorem IsComplete.characterDivisor_injective (hPhi : Phi.IsComplete) :
+    Function.Injective Phi.characterDivisor := by
+  refine (injective_iff_map_eq_zero _).2 fun u hu ↦ hPhi.eq_zero_of_forall_ray_nonneg fun rho ↦ ?_
+  simpa using (congrFun hu rho).ge
 
 /-! ### Global character weights -/
 
@@ -164,17 +173,15 @@ theorem IsComplete.finite_divisorWeights (hPhi : Phi.IsComplete) (a : Phi.Ray �
     exact iSup_le fun rho ↦ (Ray.toCone_ofToricRay Phi ⟨sigma, hsigma⟩ rho).ge.trans (hray _)
   choose B hB using fun rho : Phi.Ray ↦ hbdd (-i rho.primitiveGenerator)
   -- A weight is determined by its values on the rays, which lie in bounded intervals.
-  refine Set.Finite.of_finite_image (f := fun u (rho : Phi.Ray) ↦ u rho.primitiveGenerator)
-    ((Set.Finite.pi' fun rho ↦ Set.finite_Icc (-a rho) ⌊-B rho⌋).subset ?_) ?_
-  · rintro _ ⟨u, hu, rfl⟩
-    refine fun rho ↦ ⟨hu rho, Int.le_floor.2 ?_⟩
-    have := hB rho u hu
-    rw [map_neg, IsIntegralLattice.realCharacter_apply] at this
-    linarith
-  · intro u _ u' _ h
-    refine sub_eq_zero.1 (hPhi.eq_zero_of_forall_ray_nonneg fun rho ↦ ?_)
-    rw [sub_apply, sub_nonneg]
-    exact (congrFun h rho).ge
+  refine Set.Finite.of_finite_image (f := Phi.characterDivisor)
+    ((Set.Finite.pi' fun rho ↦ Set.finite_Icc (-a rho) ⌊-B rho⌋).subset ?_)
+    hPhi.characterDivisor_injective.injOn
+  rintro _ ⟨u, hu, rfl⟩
+  refine fun rho ↦ ⟨(characterDivisor_apply _ u rho).ge.trans' (hu rho), Int.le_floor.2 ?_⟩
+  have := hB rho u hu
+  rw [map_neg, IsIntegralLattice.realCharacter_apply] at this
+  rw [characterDivisor_apply]
+  linarith
 
 /-! ### Character weights on a cone -/
 

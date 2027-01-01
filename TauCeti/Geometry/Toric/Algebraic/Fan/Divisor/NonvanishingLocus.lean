@@ -33,6 +33,8 @@ of a lattice polytope are for the divisor of the polytope on its normal fan.
 
 * `TauCeti.Toric.Fan.restrictAppIso_inv_map_divisorSheafGlobalSectionsLinearEquiv_symm`: on the
   chart of `σ`, the section `g` is the frame `χ^m` multiplied by `χ^{-m} g`.
+* `TauCeti.Toric.Fan.restrictAppIso_inv_map_divisorSheafCharacterSection`: on the chart of `σ`,
+  the character section `χ^u` is the frame `χ^m` multiplied by the monomial `χ^{u - m}`.
 * `TauCeti.Toric.Fan.preimage_affineChartι_nonvanishingLocus`: on the chart of `σ`, the
   nonvanishing locus of the section `g` is the basic open set of `χ^{-m} g`.
 * `TauCeti.Toric.Fan.preimage_affineChartι_nonvanishingLocus_divisorSheafCharacterSection`: on the
@@ -132,6 +134,26 @@ theorem preimage_affineChartι_nonvanishingLocus {a : Φ.Ray → ℤ}
           ((Scheme.Modules.nonvanishingLocus_unit _).trans (basicOpen_eq_of_affine (R := A) r))
 
 variable {Φ}
+
+/-- **The coordinate of a character section in a Cartier frame.** Let `m` be a local Cartier
+character on `σ`, so `m v_ρ = -a ρ` for the rays `ρ` of `σ`. On the affine chart `Spec R[P_σ]` of
+`σ`, the character section `χ^u` of `O(D)`, for `u ∈ W_Φ(D)`, is the frame `χ^m` multiplied by the
+monomial `χ^{u - m}`. -/
+theorem restrictAppIso_inv_map_divisorSheafCharacterSection {a : Φ.Ray → ℤ} {u : N →+ ℤ}
+    (hu : u ∈ Φ.divisorWeights a) {σ : Φ.cones} {m : N →+ ℤ}
+    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) :
+    ((Φ.divisorSheaf R a).restrictAppIso (Φ.affineChartι R σ) ⊤).inv
+        ((Φ.divisorSheaf R a).presheaf.map (homOfLE le_top).op
+          (Φ.divisorSheafCharacterSection R hu)) =
+      (Φ.divisorSheafChartTrivialization R hm).hom.app ⊤
+        ((Scheme.ΓSpecIso (CommRingCat.of (affineChartRing R Φ.lattice σ.val))).inv
+          (single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1
+            (Φ.divisorWeights_subset_coneDivisorWeights σ a hu)⟩ 1)) := by
+  rw [(LinearEquiv.eq_symm_apply _).2
+      (Φ.divisorSheafGlobalSectionsLinearEquiv_divisorSheafCharacterSection R hu),
+    restrictAppIso_inv_map_divisorSheafGlobalSectionsLinearEquiv_symm R Φ _ hm,
+    coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single hu hm 1]
+
 variable {a : Φ.Ray → ℤ}
   [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible (Φ.finiteFanScheme R)
     (Φ.divisorSheaf R a)]
