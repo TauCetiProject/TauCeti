@@ -169,31 +169,6 @@ theorem tendsto_minusculeDiag_mul_gapFilter (π : Fˣ) (j k : Fin (m + 1)) {l : 
 
 variable [TopologicalSpace F] [IsNonarchimedeanLocalField F]
 
-variable (F) in
-private theorem natCard_residueField_cpow_ne_zero (s : ℂ) : (Nat.card 𝓀[F] : ℂ) ^ s ≠ 0 :=
-  Complex.cpow_ne_zero_iff.2 (.inl (Nat.cast_ne_zero.2 Nat.card_pos.ne'))
-
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- Polynomials in the left translation by `diag(π, …, π, 1, …, 1)` preserve the functions that are
-left invariant under upper unitriangular matrices. -/
-theorem aeval_funLeft_minusculeDiag_coe_mul (π : Fˣ) (k : Fin (m + 1)) (Q : ℂ[X])
-    {f : GL (Fin (m + 1)) F → ℂ}
-    (hf : ∀ (u : upperUnitriangularGroup (Fin (m + 1)) F) g, f (u * g) = f g)
-    (u : upperUnitriangularGroup (Fin (m + 1)) F) (g : GL (Fin (m + 1)) F) :
-    aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * ·)) Q f (u * g) =
-      aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * ·)) Q f g := by
-  let I : Submodule ℂ (GL (Fin (m + 1)) F → ℂ) :=
-    { carrier := {f | ∀ (u : upperUnitriangularGroup (Fin (m + 1)) F) g, f (u * g) = f g}
-      zero_mem' := fun _ _ ↦ rfl
-      add_mem' := fun hf hg u g ↦ by simp [hf u g, hg u g]
-      smul_mem' := fun c f hf u g ↦ by simp [hf u g] }
-  refine aeval_apply_smul_mem_of_le_comap (q := I) hf Q _ (fun f hf u g ↦ ?_) u g
-  have hu := (Subgroup.mem_normalizer_iff.1 (UpperUnitriangularGroup.diagGL_mem_normalizer
-    fun i : Fin (m + 1) ↦ if (i : ℕ) < k + 1 then π else 1) u).1 u.property
-  have := hf ⟨_, hu⟩ (minusculeDiag π (m + 1) (k + 1) * g)
-  simpa only [LinearMap.funLeft_apply, minusculeDiag_def, mul_assoc, inv_mul_cancel_left]
-    using this
-
 /-- **The left translation by `diag(π, …, π, 1, …, 1)` under the integral.** It acts on the
 integrals `∫ f |det| ^ s` over `N \ GLₘ₊₁(F)` as the scalar `c q ^ ((k + 1) s)`, for a constant
 `c ≠ 0`. So a polynomial `Q` in this translation acts as `Q(c q ^ ((k + 1) s))`. -/
@@ -219,11 +194,11 @@ theorem exists_forall_integral_aeval_funLeft_minusculeDiag [MeasurableSpace (GL 
       Subgroup.normalizer (upperUnitriangularGroup (Fin (m + 1)) F : Set (GL (Fin (m + 1)) F)) := by
     rw [minusculeDiag_def]
     exact UpperUnitriangularGroup.diagGL_mem_normalizer _
-  obtain ⟨c, hc, h⟩ := Subgroup.exists_forall_integral_normalizer_mul_eq_smul (ρ := ν) _ hN
+  obtain ⟨c, hc, h⟩ := Subgroup.exists_forall_integral_mul_out_eq_smul_of_mem_normalizer (ρ := ν) _ hN
   refine ⟨c, by exact_mod_cast hc, fun Q f hf s hint ↦ ?_⟩
   set S := LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (k + 1) * · : GL (Fin (m + 1)) F → _)
   set lam : ℂ := c * (((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ((k : ℕ) + 1))⁻¹ with hlam
-  have hinv (Q : ℂ[X]) := aeval_funLeft_minusculeDiag_coe_mul π k Q hf
+  have hinv (Q : ℂ[X]) := aeval_funLeft_mul_left_apply_mul_of_mem_normalizer hN Q hf
   have hdet (g : GL (Fin (m + 1)) F) : ((absDet g : ℝ) : ℂ) ^ s =
       (((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ((k : ℕ) + 1))⁻¹ *
         ((absDet (minusculeDiag π (m + 1) (k + 1) * g) : ℝ) : ℂ) ^ s := by
@@ -242,8 +217,7 @@ theorem exists_forall_integral_aeval_funLeft_minusculeDiag [MeasurableSpace (GL 
     obtain ⟨ih₁, ih₂⟩ := ih
     have hSa (g) : aeval S (C a * X ^ (n + 1)) f g =
         aeval S (C a * X ^ n) f (minusculeDiag π (m + 1) (k + 1) * g) := by
-      rw [pow_succ', ← mul_assoc, mul_right_comm, mul_comm, map_mul, aeval_X, mul_apply_eq_comp]
-      rfl
+      rw [pow_succ, ← mul_assoc, aeval_funLeft_mul_X_apply]
     have hQ := hinv (C a * X ^ n)
     set w := aeval S (C a * X ^ n) f
     obtain ⟨h₁, h₂⟩ := h (f := fun g ↦ w g * ((absDet g : ℝ) : ℂ) ^ s) fun u g ↦ by
@@ -265,20 +239,6 @@ theorem exists_forall_integral_aeval_funLeft_minusculeDiag [MeasurableSpace (GL 
     ring
 
 /-! ### Rationality -/
-
-/-- For a monic polynomial `Q`, the function `x ↦ Q(c x⁻ʳ)` is a polynomial with constant term `1`,
-up to a monomial. -/
-private theorem exists_eval_zero_eq_one_forall_eval_eq {K : Type*} [Field K] {Q : K[X]}
-    (hQ : Q.Monic) {c : K} (hc : c ≠ 0) {r : ℕ} (hr : r ≠ 0) :
-    ∃ P : K[X], P.eval 0 = 1 ∧ ∃ a N, ∀ x ≠ 0, P.eval x = a * x ^ N * Q.eval (c * (x ^ r)⁻¹) := by
-  refine ⟨Q.reverse.comp (C c⁻¹ * X ^ r), ?_, c⁻¹ ^ Q.natDegree, r * Q.natDegree, fun x hx ↦ ?_⟩
-  · simp [hr, ← coeff_zero_eq_eval_zero, coeff_zero_reverse, hQ.leadingCoeff]
-  · have h := eval₂_inv_reverse_mul_pow Q (RingHom.id K) (x := c * (x ^ r)⁻¹) (by positivity)
-    simp only [eval₂_id] at h
-    rw [← h]
-    simp only [eval_comp, eval_mul, eval_C, eval_pow, eval_X, mul_inv, inv_inv, mul_pow, pow_mul,
-      inv_pow]
-    field_simp
 
 /-- **Truncation.** Let `f` be finite under the torus. Applying the operators `Q k` for `k` in a
 finite set `t` gives a function `h` that vanishes if `eₖ - eₖ₊₁` is large for some `k ∈ t`. Its
@@ -321,7 +281,9 @@ private theorem exists_forall_exists_integral_eq_prod_mul [MeasurableSpace (GL (
     have htop1 : Tendsto (· + (1 : ℤ)) atTop atTop := tendsto_atTop_add_const_right _ _ tendsto_id
     have hbot1 : Tendsto (· + (1 : ℤ)) atBot atBot := tendsto_atBot_add_const_right _ _ tendsto_id
     refine ⟨aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (m + 1) (j + 1) * ·)) (Q j) h,
-      aeval_funLeft_minusculeDiag_coe_mul π j _ h₁, fun k ↦ hT _ hbot1 k _ (h₂ k),
+      aeval_funLeft_mul_left_apply_mul_of_mem_normalizer
+        (minusculeDiag_def π _ _ ▸ UpperUnitriangularGroup.diagGL_mem_normalizer _) _ h₁,
+      fun k ↦ hT _ hbot1 k _ (h₂ k),
       fun k hk ↦ ?_, fun k ↦ ?_, fun s hs ↦ ?_⟩
     · rcases Finset.mem_cons.1 hk with rfl | hk
       · exact h₄ k
@@ -438,16 +400,22 @@ theorem exists_forall_integral_mul_absDet_cpow_mul_eval_eq [MeasurableSpace (GL 
           f q.out * ((absDet q.out : ℝ) : ℂ) ^ s ∂ν) * P.eval ((Nat.card 𝓀[F] : ℂ) ^ (-s)) *
             ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ N = R.eval ((Nat.card 𝓀[F] : ℂ) ^ (-s)) := by
   obtain ⟨c, hc, htr⟩ := exists_forall_exists_integral_eq_prod_mul hπ ν
-  choose P hP0 a N hP using fun k : Fin (m + 1) ↦
-    exists_eval_zero_eq_one_forall_eval_eq (hQ k) (hc k) (k : ℕ).succ_ne_zero
+  -- The factor for `k` is `x ↦ Q k (c k x⁻⁽ᵏ⁺¹⁾)`, which is a monomial times a polynomial.
+  let P (k : Fin (m + 1)) : ℂ[X] := (Q k).reverse.comp (C (c k)⁻¹ * X ^ ((k : ℕ) + 1))
+  have hP0 (k) : (P k).eval 0 = 1 := by simp [P, eval_comp, (hQ k).leadingCoeff]
+  have hP (k) {x : ℂ} (hx : x ≠ 0) : (P k).eval x = (c k)⁻¹ ^ (Q k).natDegree *
+      x ^ (((k : ℕ) + 1) * (Q k).natDegree) * (Q k).eval (c k * (x ^ ((k : ℕ) + 1))⁻¹) := by
+    simp [P, eval_comp, eval_reverse_of_ne_zero _ (mul_ne_zero (inv_ne_zero (hc k))
+      (pow_ne_zero _ hx)), mul_pow, pow_mul, mul_comm (c k)]
   refine ⟨∏ k, P k, by simp [eval_prod, hP0], fun f hf hbot htop ↦ ?_⟩
   obtain ⟨h, hh, hhbot, hhtop, -, hhint⟩ := htr Q hf hbot htop Finset.univ
   obtain ⟨R, M, hR⟩ := exists_forall_integral_mul_absDet_cpow_mul_eq hπ ν hh hhbot fun k ↦
     hhtop k (Finset.mem_univ k)
-  refine ⟨C (∏ k, a k) * X ^ (∑ k, N k) * R, M, fun s hs ↦ ?_⟩
+  refine ⟨C (∏ k, (c k)⁻¹ ^ (Q k).natDegree) * X ^ (∑ k : Fin (m + 1), ((k : ℕ) + 1) *
+    (Q k).natDegree) * R, M, fun s hs ↦ ?_⟩
   obtain ⟨h₁, h₂⟩ := hhint s hs
   have hX : (Nat.card 𝓀[F] : ℂ) ^ (-s) ≠ 0 := natCard_residueField_cpow_ne_zero F _
-  simp only [eval_mul, eval_C, eval_pow, eval_X, ← hR s h₁, h₂, eval_prod, fun k ↦ hP k _ hX,
+  simp only [eval_mul, eval_C, eval_pow, eval_X, ← hR s h₁, h₂, eval_prod, fun k ↦ hP k hX,
     Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
   ring
 

@@ -7,11 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Admissible
-import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Intertwining.EndCenter
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 
 /-!
@@ -38,6 +38,8 @@ scalars from `k'` to any field.
 
 * `Representation.finite_intertwiningMap_of_isAdmissible`: `Hom_G(ρ, σ)` is a finitely generated
   `A`-module for `ρ` smooth and finitely generated over `A[G]` and `σ` admissible.
+* `Representation.IsAdmissible.exists_monic_aeval_eq_zero`: an endomorphism of a finitely generated
+  admissible representation satisfies a monic polynomial equation.
 * `Representation.IsAdmissible.exists_monic_aeval_eq_zero_of_mem_center`: a central element of `G`
   satisfies a monic polynomial equation on a finitely generated admissible representation.
 * `Representation.IsAdmissible.hasFiniteMultiplicities`: over a field, an admissible
@@ -110,38 +112,39 @@ theorem finite_intertwiningMap_of_isAdmissible [IsNoetherianRing A] [IsSmooth ρ
   simp only [asModuleEquiv_apply]
   simpa [Φ, v] using congrArg Subtype.val (congrFun h i)
 
-/-- **Central elements satisfy a monic equation.** Let `G` have a compact open subgroup. On an
-admissible representation `V` that is finitely generated over `A[G]`, a central element `z` of `G`
-satisfies `P(ρ z) = 0` for a monic polynomial `P`: if the compact open subgroup `U` fixes generators
-of `V`, then `P` is the characteristic polynomial of generators of the module `V^U`. -/
-theorem IsAdmissible.exists_monic_aeval_eq_zero_of_mem_center [IsAdmissible ρ]
-    [Module.Finite A[G] ρ.asModule] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) {z : G}
-    (hz : z ∈ Subgroup.center G) :
-    ∃ P : Polynomial A, P.Monic ∧ Polynomial.aeval (ρ z) P = 0 := by
+/-- **Endomorphisms satisfy a monic equation.** Let `G` have a compact open subgroup. Every
+intertwining map `f` from an admissible representation `V` that is finitely generated over `A[G]` to
+itself satisfies `P(f) = 0` for a monic polynomial `P`. -/
+theorem IsAdmissible.exists_monic_aeval_eq_zero [IsAdmissible ρ] [Module.Finite A[G] ρ.asModule]
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (f : IntertwiningMap ρ ρ) :
+    ∃ P : Polynomial A, P.Monic ∧ Polynomial.aeval f.toLinearMap P = 0 := by
   obtain ⟨U₀, hU₀⟩ := hG
   obtain ⟨n, s, hs, U, -, hU, hsU⟩ :=
     U₀.exists_span_eq_top_forall_mem_invariants_of_finite (ρ := ρ) hU₀
   have := IsAdmissible.finite_invariants (ρ := ρ) U hU
-  have hcomm (g : G) : Commute (ρ z) (ρ g) := Commute.map (Subgroup.mem_center_iff.1 hz g).symm ρ
-  let T : Module.End A (invariants (ρ.comp (U : Subgroup G).subtype)) :=
-    (ρ z).restrict fun v hv ↦ (mem_invariants _ _).2 fun g ↦ by
-      have := LinearMap.congr_fun (hcomm g).eq v
-      have hg : ρ g v = v := (mem_invariants _ _).1 hv g
-      simpa [hg] using this.symm
-  obtain ⟨P, hP, h⟩ := LinearMap.exists_monic_and_aeval_eq_zero A T
+  -- `f` preserves the finitely generated module `V^U`, so it satisfies a monic equation there.
+  obtain ⟨P, hP, h⟩ := Module.End.exists_monic_forall_aeval_apply_eq_zero (k := A)
+    (T := f.toLinearMap) (V := invariants (ρ.comp (U : Subgroup G).subtype)) fun v hv ↦
+      (f.res (U : Subgroup G).subtype).map_invariants_le ⟨v, hv, by simp⟩
   refine ⟨P, hP, ?_⟩
-  -- `P(ρ z)` is an intertwining map that vanishes on `V^U`, hence on the generators.
-  have hzero := Module.End.aeval_comp_of_comp_eq (p := P) (f := Submodule.subtype _) (g := T)
-    (g₂ := ρ z) rfl
-  rw [h, LinearMap.comp_zero] at hzero
-  let f : IntertwiningMap ρ ρ := ⟨Polynomial.aeval (ρ z) P, fun g ↦
-    (Module.End.aeval_comp_of_comp_eq (hcomm g).eq P)⟩
-  suffices f = 0 from congrArg IntertwiningMap.toLinearMap this
+  -- `P(f)` is an intertwining map that vanishes on `V^U`, hence on the generators.
+  let φ : IntertwiningMap ρ ρ := ⟨Polynomial.aeval f.toLinearMap P, fun g ↦
+    Module.End.aeval_comp_of_comp_eq (f.isIntertwining' g) P⟩
+  suffices φ = 0 from congrArg IntertwiningMap.toLinearMap this
   refine (IntertwiningMap.equivLinearMapAsModule ρ ρ).injective (LinearMap.ext_on_range hs ?_)
   intro i
   apply ρ.asModuleEquiv.injective
   simp only [asModuleEquiv_apply]
-  exact LinearMap.congr_fun hzero ⟨_, hsU i⟩
+  exact h _ (hsU i)
+
+/-- **Central elements satisfy a monic equation.** Let `G` have a compact open subgroup. On an
+admissible representation `V` that is finitely generated over `A[G]`, a central element `z` of `G`
+satisfies `P(ρ z) = 0` for a monic polynomial `P`. -/
+theorem IsAdmissible.exists_monic_aeval_eq_zero_of_mem_center [IsAdmissible ρ]
+    [Module.Finite A[G] ρ.asModule] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) {z : G}
+    (hz : z ∈ Subgroup.center G) :
+    ∃ P : Polynomial A, P.Monic ∧ Polynomial.aeval (ρ z) P = 0 :=
+  exists_monic_aeval_eq_zero hG (IntertwiningMap.centralMul ρ z hz)
 
 end Ring
 

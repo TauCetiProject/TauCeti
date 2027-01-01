@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -62,8 +64,8 @@ invariance of a measure `ρ` on `H \ G` is
   `Subgroup.exists_eq_smul_quotientMeasure`, `Subgroup.exists_eq_smul_of_smulInvariantMeasure`: the
   condition on the modular characters is necessary, and the invariant measure is unique up to
   scaling.
-* `Subgroup.exists_forall_integral_normalizer_mul_eq_smul`: left translation by an element of the
-  normalizer of `H` multiplies integrals over `H \ G` by a nonzero constant.
+* `Subgroup.exists_forall_integral_mul_out_eq_smul_of_mem_normalizer`: left translation by an
+  element of the normalizer of `H` multiplies integrals over `H \ G` by a nonzero constant.
 * `Subgroup.exists_setLIntegral_comp_mk_le`, `Subgroup.exists_map_mk_restrict_le_smul`,
   `Subgroup.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure`,
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
@@ -300,7 +302,7 @@ omit [LocallyCompactSpace H] in
 homeomorphism of `H \ G` that commutes with the right action of `G`, so it multiplies a right
 invariant measure by a constant `c⁻¹`. Hence the integral over `H \ G` of the left translate
 `x ↦ f (a x)` of a left `H`-invariant function `f` is `c` times that of `f`. -/
-theorem exists_forall_integral_normalizer_mul_eq_smul
+theorem exists_forall_integral_mul_out_eq_smul_of_mem_normalizer
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
     {a : G} (ha : a ∈ normalizer (H : Set G)) :
     ∃ c : ℝ≥0, c ≠ 0 ∧ ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E},
@@ -310,22 +312,18 @@ theorem exists_forall_integral_normalizer_mul_eq_smul
   rcases eq_zero_or_neZero ρ with rfl | hρ
   · exact ⟨1, one_ne_zero, fun _ ↦ by simp⟩
   -- Left multiplication by `a` induces a homeomorphism `e` of `H \ G`.
-  have hrel (a : G) (ha : a ∈ normalizer (H : Set G)) (x y : G) (h : orbitRel H G x y) :
-      orbitRel H G (a * x) (a * y) := by
-    obtain ⟨u, rfl⟩ := h
-    exact ⟨⟨a * u * a⁻¹, (mem_normalizer_iff.1 ha _).1 u.property⟩,
-      by simp [Subgroup.smul_def, mul_assoc]⟩
-  let T (a : G) (ha : a ∈ normalizer (H : Set G)) : orbitRel.Quotient H G → orbitRel.Quotient H G :=
-    Quotient.map (a * ·) (hrel a ha)
-  have hTc (a ha) : Continuous (T a ha) :=
-    (continuous_quot_mk.comp (continuous_const_mul a)).quotient_lift _
+  have hc (σ : orbitRel.Quotient H G → orbitRel.Quotient H G) (b : G)
+      (hσ : ∀ x, σ (Quotient.mk'' x) = Quotient.mk'' (b • x)) : Continuous σ :=
+    isQuotientMap_quotient_mk'.continuous_iff.2 <|
+      (continuous_quotient_mk'.comp (continuous_const_smul b)).congr fun x ↦ (hσ x).symm
   let e : orbitRel.Quotient H G ≃ₜ orbitRel.Quotient H G :=
-    { toFun := T a ha
-      invFun := T a⁻¹ (inv_mem ha)
-      left_inv := Quotient.ind fun x ↦ by simp [T]
-      right_inv := Quotient.ind fun x ↦ by simp [T]
-      continuous_toFun := hTc a ha
-      continuous_invFun := hTc a⁻¹ (inv_mem ha) }
+    { toEquiv := TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H ⟨a, ha⟩
+      continuous_toFun := hc _ a
+        (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H ⟨a, ha⟩)
+      continuous_invFun := hc _ a⁻¹
+        (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_symm_apply H ⟨a, ha⟩) }
+  have he (x : G) : e (Quotient.mk'' x) = Quotient.mk'' (a * x) :=
+    TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H ⟨a, ha⟩ x
   -- The image of `ρ` under `e` is again right invariant, so it is a multiple of `ρ`.
   have hinv : SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) (ρ.map e) := ⟨fun g s hs ↦ by
     rw [Measure.map_apply e.measurable hs,
@@ -334,7 +332,7 @@ theorem exists_forall_integral_normalizer_mul_eq_smul
     congr 1
     ext q
     induction q using Quotient.inductionOn with | h x => ?_
-    simp [e, T, mul_assoc, MulAction.orbitRel.Quotient.smul_mk]⟩
+    simp [he, mul_assoc, MulAction.orbitRel.Quotient.smul_mk]⟩
   have hfin : IsFiniteMeasureOnCompacts (ρ.map e) := ⟨fun K hK ↦ by
     rw [e.measurableEmbedding.map_apply]
     exact (e.isCompact_preimage.2 hK).measure_lt_top⟩
@@ -345,9 +343,8 @@ theorem exists_forall_integral_normalizer_mul_eq_smul
     exact NeZero.ne ρ hc
   refine ⟨c, hc0, fun {E} _ _ {f} hf ↦ ?_⟩
   have h (q : orbitRel.Quotient H G) : f (a * q.out) = f (e q).out := by
-    have he : e q = Quotient.mk _ (a * q.out) := (congrArg e q.out_eq).symm
-    obtain ⟨u, hu⟩ := Quotient.exact ((e q).out_eq.trans he)
-    exact (hf u _).symm.trans (congrArg f hu)
+    rw [← Quotient.out_eq' q, he, Quotient.out_eq' q]
+    exact (QuotientGroup.apply_out_mk_rightRel (fun u hu ↦ hf ⟨u, hu⟩) _).symm
   have h' := integrable_map_equiv (μ := ρ) e.toMeasurableEquiv fun q ↦ f q.out
   have h'' := e.measurableEmbedding.integral_map (μ := ρ) (fun q ↦ f q.out)
   rw [Homeomorph.toMeasurableEquiv_coe, hc] at h'

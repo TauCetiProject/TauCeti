@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.LocalField.Haar.TorusFinite
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.Convergence
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.End.FunLeft
-import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
+import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.NumberTheory.LocalField.RankinSelberg.Support
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Whittaker.Jacquet
@@ -25,10 +26,10 @@ import TauCeti.Topology.LocallyConstant.Compact
 Let `F` be a nonarchimedean local field with residue field of order `q`, and `ρ` and `ρ'` finitely
 generated admissible representations of `GLₙ(F)` and `GLₘ(F)`, for instance irreducible ones. This
 file proves that the local Rankin–Selberg integrals `Ψ_j(s, W, W')` for `m < n`, and
-`Ψ(s, W, W', Φ)` for `m = n`, of Whittaker functions of `ρ` and `ρ'` are rational functions of
-`q ^ (-s)` with a common denominator: there is a polynomial `P` with `P(0) = 1`, depending only on
-`ρ`, `ρ'` and the invariant measure, such that the product of every integral with `P(q ^ (-s))` is a
-Laurent polynomial in `q ^ (-s)`. In particular the integrals continue meromorphically to the
+`Ψ(s, W, W', Φ)` for `m = n`, of Whittaker functions of `ρ` and `ρ'` for a unitary character `ψ ≠ 1`
+of `F` and for `ψ⁻¹` are rational functions of `q ^ (-s)` with a common denominator: there is a
+polynomial `P` with `P(0) = 1`, depending only on `ρ`, `ρ'` and the invariant measure, such that the
+product of every integral with `P(q ^ (-s))` is a Laurent polynomial in `q ^ (-s)`. In particular the integrals continue meromorphically to the
 complex plane. In the theorem of Jacquet, Piatetski-Shapiro and Shalika that the integrals span a
 fractional ideal of `ℂ[q ^ s, q ^ (-s)]`, whose generator defines `L(s, ρ × ρ')`, this is the
 boundedness of the denominators.
@@ -88,7 +89,7 @@ private theorem toAdd_normalizedValuation_dite {π : Fˣ} (hπ : IsUniformizer F
 
 variable {ρ : Representation ℂ (GL (Fin (n + 1)) F) V}
 
-/-- **Support.** On `GLₘ₊₁(F) ⊆ GLₙ₊₁(F)`, a Whittaker function vanishes at `diag(π ^ e) κ`, for
+/-- **Support.** On `GLₘ₊₁(F) ⊆ GLₙ₊₁(F)`, a Whittaker function for `ψ ≠ 1` vanishes at `diag(π ^ e) κ`, for
 `κ ∈ GLₘ₊₁(𝒪[F])`, if `eₖ - eₖ₊₁` is small. For `k = m`, where the difference is `eₘ`, this needs
 `m < n`. -/
 theorem eventually_gapFilter_atBot_whittakerMap_stabilizeGL_eq_zero [IsSmooth ρ] (h : m + 1 ≤ n + 1)
@@ -166,14 +167,14 @@ private theorem row_last_diagonal_mul (t : Fin (n + 1) → Fˣ) (g : GL (Fin (n 
     ((GeneralLinearGroup.diagonal t * g : GL (Fin (n + 1)) F) :
       Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) j =
         t (Fin.last n) * g (Fin.last n) j := by
-  exact Matrix.diagonal_mul _ _ _ _
+  rw [row_apply, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul]
 
-/-- **The function `Φ(eₙ g)`.** For `Φ` locally constant, left translation by
-`diag(π, …, π, 1, …, 1)` does not change `g ↦ Φ(eₙ g)` at `diag(π ^ e) κ`, for `κ ∈ GLₙ₊₁(𝒪[F])`, if
-`eₖ - eₖ₊₁` is large. For `k < n` it does not change the last row of `g`, and for `k = n` both
-values are `Φ(0)`. -/
+/-- **The function `Φ(eₙ g)`.** If `Φ` is constant near `0`, for instance locally constant,
+left translation by `diag(π, …, π, 1, …, 1)` does not change `g ↦ Φ(eₙ g)` at `diag(π ^ e) κ`, for
+`κ ∈ GLₙ₊₁(𝒪[F])`, if `eₖ - eₖ₊₁` is large. For `k < n` it does not change the last row of `g`, and
+for `k = n` both values are `Φ(0)`. -/
 theorem eventually_gapFilter_atTop_aeval_row_last_eq_zero {π : Fˣ} (hπ : IsUniformizer F π)
-    {Φ : (Fin (n + 1) → F) → ℂ} (hΦ : IsLocallyConstant Φ) (k : Fin (n + 1)) :
+    {Φ : (Fin (n + 1) → F) → ℂ} (hΦ : ∀ᶠ x in 𝓝 0, Φ x = Φ 0) (k : Fin (n + 1)) :
     ∀ᶠ g in gapFilter π k atTop, aeval (LinearMap.funLeft ℂ ℂ (minusculeDiag π (n + 1) (k + 1) * ·))
       (X - 1 : ℂ[X]) (fun g ↦ Φ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n))) g =
         0 := by
@@ -181,12 +182,10 @@ theorem eventually_gapFilter_atTop_aeval_row_last_eq_zero {π : Fˣ} (hπ : IsUn
     one_apply_eq_self, sub_eq_zero, minusculeDiag_def]
   rcases Fin.eq_castSucc_or_eq_last k with ⟨k, rfl⟩ | rfl
   · refine .of_forall fun g ↦ congrArg Φ (funext fun j ↦ ?_)
-    rw [row_last_diagonal_mul, ite_eq_right (by simp), Units.val_one, one_mul]
-    rfl
+    rw [row_last_diagonal_mul, ite_eq_right (by simp), Units.val_one, one_mul, row_apply]
   · obtain ⟨U, hU, hUΦ⟩ : ∃ U ∈ 𝓝 (0 : F), ∀ x : Fin (n + 1) → F, (∀ j, x j ∈ U) → Φ x = Φ 0 := by
-      have h0 : Φ ⁻¹' {Φ 0} ∈ 𝓝 (0 : Fin (n + 1) → F) := (hΦ.isOpen_fiber _).mem_nhds rfl
-      rw [nhds_pi, Filter.mem_pi'] at h0
-      obtain ⟨I, U, hU, hIU⟩ := h0
+      rw [Filter.Eventually, nhds_pi, Filter.mem_pi'] at hΦ
+      obtain ⟨I, U, hU, hIU⟩ := hΦ
       exact ⟨⋂ i, U i, Filter.iInter_mem.2 hU, fun x hx ↦ hIU fun i _ ↦ Set.mem_iInter.1 (hx i) i⟩
     obtain ⟨d, -, hd⟩ := (hasBasis_nhds_zero_valuation_le_uniformizer_zpow F).mem_iff.1 hU
     refine eventually_gapFilter_atTop_iff.2 ⟨d, fun e he κ hκ ↦ ?_⟩
@@ -250,9 +249,10 @@ variable (ρ ρ') in
 Let `ρ` and `ρ'` be finitely generated admissible representations of `GLₙ₊₁(F)`, `q` the order of
 the residue field and `ν` an invariant measure on `N \ GLₙ₊₁(F)`. There is a polynomial `P` with
 constant term `1` such that `P(q ^ (-s)) Ψ(s, W, W', Φ)` is a Laurent polynomial in `q ^ (-s)`, on a
-half-plane of absolute convergence, for all Whittaker functions `W` of `ρ` for `ψ` and `W'` of `ρ'`
-for `ψ⁻¹` and every locally constant `Φ` with compact support. The polynomial `P` depends only on
-`ρ`, `ρ'` and `ν`, and the half-plane only on the Whittaker functionals. -/
+half-plane on which the integral converges absolutely, for every unitary character `ψ ≠ 1`, all
+Whittaker functions `W` of `ρ` for `ψ` and `W'` of `ρ'` for `ψ⁻¹`, and every locally constant `Φ`
+with compact support. The polynomial `P` depends only on `ρ`, `ρ'` and `ν`, and the half-plane can
+be chosen independently of `Φ` and of the vectors that give `W` and `W'`. -/
 theorem exists_forall_equalRankIntegral_mul_eval_eq
     (ν : Measure (UpperUnitriangularQuotient (Fin (n + 1)) F)) [IsFiniteMeasureOnCompacts ν]
     [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ν] :
@@ -260,7 +260,10 @@ theorem exists_forall_equalRankIntegral_mul_eval_eq
       ∀ (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
         (ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹)),
       ∃ α : ℝ, ∀ (v : V) (v' : V') {Φ : (Fin (n + 1) → F) → ℂ}, IsLocallyConstant Φ →
-        HasCompactSupport Φ → ∃ (R : ℂ[X]) (N : ℕ), ∀ s : ℂ, α < s.re →
+        HasCompactSupport Φ →
+        (∀ s : ℂ, α < s.re → Integrable (fun q : UpperUnitriangularQuotient (Fin (n + 1)) F ↦
+          equalRankIntegrand (whittakerMap ℓ v).val (whittakerMap ℓ' v').val Φ s q.out) ν) ∧
+        ∃ (R : ℂ[X]) (N : ℕ), ∀ s : ℂ, α < s.re →
           equalRankIntegral ν (whittakerMap ℓ v).val (whittakerMap ℓ' v').val Φ s *
             P.eval ((Nat.card 𝓀[F] : ℂ) ^ (-s)) * ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ N =
               R.eval ((Nat.card 𝓀[F] : ℂ) ^ (-s)) := by
@@ -271,7 +274,7 @@ theorem exists_forall_equalRankIntegral_mul_eval_eq
   obtain ⟨P, hP, H⟩ := exists_forall_integral_mul_absDet_cpow_mul_eval_eq hπ ν hQ
   refine ⟨P, hP, fun {ψ} hψ ℓ ℓ' ↦ ?_⟩
   obtain ⟨α, hα⟩ := exists_forall_integrable_equalRankIntegrand hψ ℓ ℓ' ν
-  refine ⟨α, fun v v' Φ hΦ hΦc ↦ ?_⟩
+  refine ⟨α, fun v v' Φ hΦ hΦc ↦ ⟨fun s hs ↦ hα v v' hΦ.continuous hΦc hs, ?_⟩⟩
   have hinv := equalRankIntegrand_coe_mul (isWhittakerFunction_whittakerMap ℓ v)
     (isWhittakerFunction_inv_whittakerMap ℓ' v') Φ 0
   simp only [equalRankIntegrand_def, Complex.cpow_zero, mul_one] at hinv
@@ -294,7 +297,7 @@ theorem exists_forall_equalRankIntegral_mul_eval_eq
       lia
   · have h₁ := H₀ k ℓ ℓ' v v'
     simp only [stabilizeGL_refl, MonoidHom.id_apply] at h₁
-    have h₂ := eventually_gapFilter_atTop_aeval_row_last_eq_zero hπ hΦ k
+    have h₂ := eventually_gapFilter_atTop_aeval_row_last_eq_zero hπ (hΦ.eventually_eq 0) k
     exact hmul k (tendsto_minusculeDiag_mul_gapFilter π k k
       (tendsto_atTop_add_const_right _ _ tendsto_id)) h₁ (by simpa only [map_one] using h₂)
   · have := hR s (by simpa only [equalRankIntegrand_def] using hα v v' hΦ.continuous hΦc hs)
@@ -306,10 +309,10 @@ section UnequalRank
 
 variable (ρ) in
 omit [IsAdmissible ρ] [Module.Finite ℂ[GL (Fin (n + 1)) F] ρ.asModule] in
-/-- **The inner integral of `Ψ_j`.** Let `v` be a vector of a smooth representation of `GLₙ₊₁(F)`
-and `μ` a measure on the `j × (m + 1)` matrices that is finite on compact sets. There is a vector
+/-- **The inner integral of `Ψ_j`.** Let `ψ ≠ 1`, `v` a vector of a smooth representation of
+`GLₙ₊₁(F)` and `μ` a measure on the `j × (m + 1)` matrices that is finite on compact sets. There is a vector
 `w` such that integrating `W_v([[g, 0, 0], [x, I_j, 0], [0, 0, I]])` over `x` gives
-`W_w(diag(g, I))`, for every `g` and every Whittaker functional. So the integrals `Ψ_j` are
+`W_w(diag(g, I))`, for every `g` and every Whittaker functional for `ψ`. So the integrals `Ψ_j` are
 integrals `Ψ_0`. -/
 theorem exists_forall_integral_whittakerMap_blockEmbedding_eq [IsSmooth ρ] {j : ℕ}
     (h : m + 1 + j < n + 1) {ψ : AddChar F ℂˣ} (hψ : ψ ≠ 1)
@@ -344,9 +347,10 @@ variable (ρ ρ') in
 Let `ρ` and `ρ'` be finitely generated admissible representations of `GLₙ₊₁(F)` and `GLₘ₊₁(F)`, `q`
 the order of the residue field and `ν` an invariant measure on `N \ GLₘ₊₁(F)`. There is a polynomial
 `P` with constant term `1` such that `P(q ^ (-s)) Ψ_j(s, W, W')` is a Laurent polynomial in
-`q ^ (-s)`, on a half-plane of absolute convergence, for every `j` and all Whittaker functions `W`
-of `ρ` for `ψ` and `W'` of `ρ'` for `ψ⁻¹`. The polynomial `P` depends only on `ρ`, `ρ'` and `ν`, and
-the half-plane only on the Whittaker functionals. -/
+`q ^ (-s)`, on a half-plane on which the integral converges absolutely, for every `j`, every unitary
+character `ψ ≠ 1`, and all Whittaker functions `W` of `ρ` for `ψ` and `W'` of `ρ'` for `ψ⁻¹`. The
+polynomial `P` depends only on `ρ`, `ρ'` and `ν`, and the half-plane can be chosen independently of
+`j` and of the vectors that give `W` and `W'`. -/
 theorem exists_forall_unequalRankIntegral_mul_eval_eq
     (ν : Measure (UpperUnitriangularQuotient (Fin (m + 1)) F)) [IsFiniteMeasureOnCompacts ν]
     [SMulInvariantMeasure (GL (Fin (m + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (m + 1)) F) ν] :
@@ -356,7 +360,11 @@ theorem exists_forall_unequalRankIntegral_mul_eval_eq
       ∃ α : ℝ, ∀ {j : ℕ} (h : m + 1 + j < n + 1) [MeasurableSpace (Matrix (Fin j) (Fin (m + 1)) F)]
         [BorelSpace (Matrix (Fin j) (Fin (m + 1)) F)]
         (μ : Measure (Matrix (Fin j) (Fin (m + 1)) F)) [IsFiniteMeasureOnCompacts μ]
-        (v : V) (v' : V'), ∃ (R : ℂ[X]) (N : ℕ), ∀ s : ℂ, α < s.re →
+        (v : V) (v' : V'),
+        (∀ s : ℂ, α < s.re → Integrable (fun p : UpperUnitriangularQuotient (Fin (m + 1)) F ×
+          Matrix (Fin j) (Fin (m + 1)) F ↦ unequalRankIntegrand h (whittakerMap ℓ v).val
+            (whittakerMap ℓ' v').val s p.1.out p.2) (ν.prod μ)) ∧
+        ∃ (R : ℂ[X]) (N : ℕ), ∀ s : ℂ, α < s.re →
           unequalRankIntegral h ν μ (whittakerMap ℓ v).val (whittakerMap ℓ' v').val s *
             P.eval ((Nat.card 𝓀[F] : ℂ) ^ (-s)) * ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ N =
               R.eval ((Nat.card 𝓀[F] : ℂ) ^ (-s)) := by
@@ -370,14 +378,14 @@ theorem exists_forall_unequalRankIntegral_mul_eval_eq
   -- The exponent of `|det g|` is `s - (n - m) / 2`, so rescale the variable of the polynomials.
   let d : ℂ := (((n + 1 : ℕ) : ℂ) - (m + 1 : ℕ)) / 2
   let b : ℂ := (Nat.card 𝓀[F] : ℂ) ^ d
-  have hb : b ≠ 0 := Complex.cpow_ne_zero_iff.2 (.inl (Nat.cast_ne_zero.2 Nat.card_pos.ne'))
+  have hb : b ≠ 0 := natCard_residueField_cpow_ne_zero F d
   have hbs (s : ℂ) : (Nat.card 𝓀[F] : ℂ) ^ (-(s - d)) = b * (Nat.card 𝓀[F] : ℂ) ^ (-s) := by
     rw [← Complex.cpow_add _ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
     congr 1
     ring
   refine ⟨P.comp (C b * X), by simp [hP], fun {ψ} hψ ℓ ℓ' ↦ ?_⟩
   obtain ⟨α, hα⟩ := exists_forall_integrable_unequalRankIntegrand hψ ℓ ℓ' ν
-  refine ⟨α, fun {j} h _ _ μ _ v v' ↦ ?_⟩
+  refine ⟨α, fun {j} h _ _ μ _ v v' ↦ ⟨fun s hs ↦ hα h μ v v' hs, ?_⟩⟩
   have hψ' := mt AddChar.circleToUnits_compAddChar_eq_one_iff.1 hψ
   obtain ⟨w, hw⟩ := exists_forall_integral_whittakerMap_blockEmbedding_eq ρ h hψ' μ v
   have hinv (u : upperUnitriangularGroup (Fin (m + 1)) F) (g : GL (Fin (m + 1)) F) :=
@@ -396,8 +404,7 @@ theorem exists_forall_unequalRankIntegral_mul_eval_eq
       (whittakerMap ℓ' v').val s g x ∂μ =
       (whittakerMap ℓ w).val (stabilizeGL F hle g) * (whittakerMap ℓ' v').val g *
         ((absDet g : ℝ) : ℂ) ^ (s - d) := by
-    simp only [unequalRankIntegrand_def, integral_mul_const, hw]
-    rfl
+    simp only [unequalRankIntegrand_def, integral_mul_const, hw, d]
   have h₁ := (hα h μ v v' hs).integral_prod_left
   simp only [hint] at h₁
   have h₂ := hR _ h₁

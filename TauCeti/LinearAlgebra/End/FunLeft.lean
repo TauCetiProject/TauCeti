@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Order.Filter.Tendsto
 public import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.Order.Filter.Germ.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
@@ -18,23 +20,26 @@ import TauCeti.LinearAlgebra.End.Aeval
 /-!
 # Polynomials in a translation operator on functions
 
-A self-map `T` of a set `α` acts on functions `f : α → k` by `f ↦ f ∘ T`, the linear map
-`LinearMap.funLeft k k T`. This file is about functions `f` that satisfy `P(T) f = 0` for a monic
-polynomial `P`, or satisfy it eventually along a filter of `α` that is stable under `T`.
+A self-map `T` of a set `α` acts on functions `f : α → M` to a `k`-module by `f ↦ f ∘ T`, the linear
+map `LinearMap.funLeft k M T`. This file is about functions `f` that satisfy `P(T) f = 0` for a
+monic polynomial `P`, or satisfy it eventually along a filter of `α` that is stable under `T`.
 
-Such functions are closed under products: if `P` and `P'` are monic, then there is one monic `Q`
-such that `P(T) f = 0` and `P'(T) f' = 0` imply `Q(T) (f f') = 0`. The roots of `Q` are the products
-of the roots of `P` and of `P'`. This holds for every algebra endomorphism of a commutative algebra
-in place of `f ↦ f ∘ T`, and modulo every stable ideal, here the ideal of the functions that are
-eventually zero. The proof applies the universal case, multiplication by `X ⊗ X` on `k[X] ⊗ k[X]`
-modulo `P ⊗ 1` and `1 ⊗ P'`, where `X ⊗ 1` and `1 ⊗ X` are integral, hence so is their product.
+Such functions with values in `k` are closed under products: if `P` and `P'` are monic, then there
+is one monic `Q` such that `P(T) f = 0` and `P'(T) f' = 0` imply `Q(T) (f f') = 0`. This holds for
+every algebra endomorphism of a commutative algebra in place of `f ↦ f ∘ T`, and modulo every stable
+ideal, here the ideal of the functions that are eventually zero. The proof applies the universal
+case, multiplication by `X ⊗ X` on `k[X] ⊗ k[X]` modulo `P ⊗ 1` and `1 ⊗ P'`, where `X ⊗ 1` and
+`1 ⊗ X` are integral, hence so is their product.
 
 ## Main results
 
+* `Polynomial.aeval_funLeft_mul_X_apply`: the values of `(p X)(T) f` are those of `p(T) f` at `T x`.
 * `Polynomial.aeval_funLeft_comp_apply`: the action of `P(T)` on the coefficients `ℓ ∘ u` of an
   equivariant map `u : α → V`.
 * `Polynomial.eventually_aeval_funLeft_eq_zero`: `P(T)` preserves the functions that are eventually
   zero.
+* `Polynomial.aeval_funLeft_mul_left_apply_mul_of_mem_normalizer`: for the left translation `T` by
+  an element of the normalizer of a subgroup `H`, `P(T)` preserves the left `H`-invariant functions.
 * `Polynomial.exists_monic_forall_aeval_mul_mem`,
   `Polynomial.exists_monic_forall_eventually_aeval_funLeft_mul_eq_zero`: products.
 -/
@@ -46,35 +51,55 @@ open scoped Polynomial TensorProduct
 
 namespace Polynomial
 
+section Semiring
+
+variable {k M α : Type*} [CommSemiring k] [AddCommMonoid M] [Module k M]
+
+/-- Multiplying a polynomial `p` by `X` evaluates the function `p(T) f` at `T x`. -/
+theorem aeval_funLeft_mul_X_apply (T : α → α) (p : k[X]) (f : α → M) (x : α) :
+    aeval (LinearMap.funLeft k M T) (p * X) f x = aeval (LinearMap.funLeft k M T) p f (T x) := by
+  rw [mul_comm, map_mul, aeval_X, mul_apply_eq_comp, LinearMap.funLeft_apply]
+
 /-- Let `u : α → V` be equivariant for a self-map `T` of `α` and an endomorphism `A` of `V`. Then
-`P(T)` maps the function `ℓ ∘ u`, for a linear form `ℓ`, to `x ↦ ℓ (P(A) (u x))`. -/
-theorem aeval_funLeft_comp_apply {k V α : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
-    {A : Module.End k V} {T : α → α} {u : α → V} (h : ∀ x, u (T x) = A (u x)) (ℓ : V →ₗ[k] k)
+`P(T)` maps the function `ℓ ∘ u`, for a linear map `ℓ`, to `x ↦ ℓ (P(A) (u x))`. -/
+theorem aeval_funLeft_comp_apply {V : Type*} [AddCommMonoid V] [Module k V]
+    {A : Module.End k V} {T : α → α} {u : α → V} (h : ∀ x, u (T x) = A (u x)) (ℓ : V →ₗ[k] M)
     (p : k[X]) (x : α) :
-    aeval (LinearMap.funLeft k k T) p (fun x ↦ ℓ (u x)) x = ℓ (aeval A p (u x)) := by
+    aeval (LinearMap.funLeft k M T) p (fun x ↦ ℓ (u x)) x = ℓ (aeval A p (u x)) := by
   induction p using Polynomial.induction_on generalizing x with
   | C a => simp
   | add p q hp hq => simp [hp, hq]
   | monomial n a ih =>
-    have h₁ : aeval (LinearMap.funLeft k k T) (C a * X ^ (n + 1)) =
-        LinearMap.funLeft k k T * aeval (LinearMap.funLeft k k T) (C a * X ^ n) := by
-      rw [pow_succ', ← mul_assoc, mul_right_comm, mul_comm, map_mul, aeval_X]
-    have h₂ : aeval A (C a * X ^ (n + 1)) = aeval A (C a * X ^ n) * A := by
-      rw [pow_succ, ← mul_assoc, map_mul, aeval_X]
-    rw [h₁, h₂, mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.funLeft_apply, ih, h]
+    rw [pow_succ, ← mul_assoc, aeval_funLeft_mul_X_apply, ih, h, map_mul _ _ X,
+      aeval_X, mul_apply_eq_comp]
 
 /-- If the filter `l` is stable under `T`, then polynomials in `f ↦ f ∘ T` preserve the functions
 that vanish eventually along `l`. -/
-theorem eventually_aeval_funLeft_eq_zero {k α : Type*} [CommRing k] {T : α → α}
-    {l : Filter α}
-    (hT : Tendsto T l l) (p : k[X]) {f : α → k} (hf : ∀ᶠ x in l, f x = 0) :
-    ∀ᶠ x in l, aeval (LinearMap.funLeft k k T) p f x = 0 := by
-  let I : Submodule k (α → k) :=
-    { carrier := {f | ∀ᶠ x in l, f x = 0}
-      zero_mem' := .of_forall fun _ ↦ rfl
-      add_mem' := fun hf hg ↦ by filter_upwards [hf, hg] with x h₁ h₂; simp [h₁, h₂]
-      smul_mem' := fun c f hf ↦ by filter_upwards [hf] with x h; simp [h] }
-  exact aeval_apply_smul_mem_of_le_comap (q := I) hf p _ fun f hf ↦ hT.eventually hf
+theorem eventually_aeval_funLeft_eq_zero {T : α → α} {l : Filter α} (hT : Tendsto T l l) (p : k[X])
+    {f : α → M} (hf : ∀ᶠ x in l, f x = 0) :
+    ∀ᶠ x in l, aeval (LinearMap.funLeft k M T) p f x = 0 := by
+  induction p using Polynomial.induction_on with
+  | C a => filter_upwards [hf] with x hx; simp [hx]
+  | add p q hp hq => filter_upwards [hp, hq] with x h₁ h₂; simp [h₁, h₂]
+  | monomial n a ih =>
+    filter_upwards [hT.eventually ih] with x hx
+    rw [pow_succ, ← mul_assoc, aeval_funLeft_mul_X_apply, hx]
+
+/-- If `a` normalizes the subgroup `H` of `G`, then polynomials in the left translation by `a`
+preserve the functions on `G` that are left invariant under `H`. -/
+theorem aeval_funLeft_mul_left_apply_mul_of_mem_normalizer {G : Type*} [Group G] {H : Subgroup G}
+    {a : G} (ha : a ∈ Subgroup.normalizer (H : Set G)) (p : k[X]) {f : G → M}
+    (hf : ∀ (h : H) (g : G), f (h * g) = f g) (h : H) (g : G) :
+    aeval (LinearMap.funLeft k M (a * ·)) p f (h * g) =
+      aeval (LinearMap.funLeft k M (a * ·)) p f g := by
+  induction p using Polynomial.induction_on generalizing h g with
+  | C c => simp [hf h g]
+  | add p q hp hq => simp [hp h g, hq h g]
+  | monomial n c ih =>
+    have := ih ⟨a * h * a⁻¹, (Subgroup.mem_normalizer_iff.1 ha h).1 h.property⟩ (a * g)
+    simpa only [pow_succ, ← mul_assoc, aeval_funLeft_mul_X_apply, inv_mul_cancel_right] using this
+
+end Semiring
 
 universe w
 
@@ -109,7 +134,8 @@ theorem exists_monic_forall_aeval_mul_mem {P P' : k[X]} (hP : P.Monic) (hP' : P'
   refine ⟨Q, hQ, fun {R} _ _ σ {I} hI {x y} hx hy ↦ ?_⟩
   let ev (z : R) : k[X] →ₗ[k] R := LinearMap.applyₗ z ∘ₗ (aeval σ.toLinearMap).toLinearMap
   let Θ : k[X] ⊗[k] k[X] →ₗ[k] R := TensorProduct.lift ((LinearMap.mul k R).compl₁₂ (ev x) (ev y))
-  have hΘ (p q : k[X]) : Θ (p ⊗ₜ q) = aeval σ.toLinearMap p x * aeval σ.toLinearMap q y := rfl
+  have hΘ (p q : k[X]) : Θ (p ⊗ₜ q) = aeval σ.toLinearMap p x * aeval σ.toLinearMap q y := by
+    simp [Θ, ev]
   have hmul : Θ ∘ₗ Algebra.lmul k _ (a * b) = σ.toLinearMap ∘ₗ Θ := by
     refine TensorProduct.ext' fun p q ↦ ?_
     simp [a, b, hΘ]
@@ -150,12 +176,12 @@ theorem exists_monic_forall_eventually_aeval_funLeft_mul_eq_zero {P P' : k[X]} (
           ∀ᶠ x in l, aeval (LinearMap.funLeft k k T) Q (f * f') x = 0 := by
   obtain ⟨Q, hQ, h⟩ := exists_monic_forall_aeval_mul_mem hP hP'
   refine ⟨Q, hQ, fun {α T l} hT f f' hf hf' ↦ ?_⟩
-  let I : Ideal (α → k) :=
-    { carrier := {f | ∀ᶠ x in l, f x = 0}
-      zero_mem' := .of_forall fun _ ↦ rfl
-      add_mem' := fun hf hg ↦ by filter_upwards [hf, hg] with x h₁ h₂; simp [h₁, h₂]
-      smul_mem' := fun c f hf ↦ by filter_upwards [hf] with x h; simp [h] }
-  exact h (AlgHom.ofLinearMap (LinearMap.funLeft k k T) rfl fun _ _ ↦ rfl) (I := I)
-    (fun f hf ↦ hT.eventually hf) hf hf'
+  -- The functions that vanish eventually along `l` form the kernel of the map to germs.
+  have hI (f : α → k) : f ∈ RingHom.ker (Germ.coeRingHom (R := k) l) ↔ ∀ᶠ x in l, f x = 0 := by
+    rw [RingHom.mem_ker, Germ.coe_coeRingHom, ← Germ.coe_zero, Germ.coe_eq, EventuallyEq]
+    simp only [Pi.zero_apply]
+  simp only [← hI] at hf hf' ⊢
+  exact h (AlgHom.ofLinearMap (LinearMap.funLeft k k T) (by ext; simp) fun _ _ ↦ by ext; simp)
+    (fun f hf ↦ (hI _).2 (hT.eventually ((hI f).1 hf))) hf hf'
 
 end Polynomial

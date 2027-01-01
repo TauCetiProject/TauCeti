@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
@@ -23,6 +24,8 @@ powers are continuous.
 
 ## Main results
 
+* `TauCeti.natCard_residueField_cpow_ne_zero`: the complex powers of the order of the residue field
+  are not zero.
 * `Matrix.GeneralLinearGroup.absDet_eq_one_of_mem_integralGL`: `|det k| = 1` for `k ∈ GL_ι(𝒪[F])`.
 * `Matrix.GeneralLinearGroup.continuous_absDet_cpow`: `g ↦ |det g| ^ s` is continuous.
 * `Matrix.GeneralLinearGroup.absDet_diagonal_zpow_mul_cpow`: the values of `|det g| ^ s` on
@@ -35,6 +38,11 @@ public section
 
 open HeckeRing.GLn MeasureTheory TauCeti ValuativeRel
 open scoped NNReal
+
+/-- A complex power `q ^ s` of the order `q` of the residue field is not zero. -/
+theorem TauCeti.natCard_residueField_cpow_ne_zero (F : Type*) [Field F] [ValuativeRel F]
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] (s : ℂ) : (Nat.card 𝓀[F] : ℂ) ^ s ≠ 0 :=
+  Complex.cpow_ne_zero_iff.2 (.inl (Nat.cast_ne_zero.2 Nat.card_pos.ne'))
 
 namespace Matrix.GeneralLinearGroup
 
@@ -65,11 +73,9 @@ theorem absDet_diagonal_zpow_mul_cpow {π : Fˣ} (hπ : IsUniformizer F π) (e :
   have hq : (0 : ℝ) < Nat.card 𝓀[F] := Nat.cast_pos.2 Nat.card_pos
   rw [map_mul, absDet_eq_one_of_mem_integralGL hκ, mul_one, absDet_diagGL]
   have hpow (r : ℝ) (hr : 0 < r) (n : ℤ) : ((r ^ n : ℝ) : ℂ) ^ s = ((r : ℂ) ^ s) ^ n := by
-    rw [Complex.cpow_def_of_ne_zero (by exact_mod_cast (zpow_pos hr n).ne'),
-      Complex.cpow_def_of_ne_zero (by exact_mod_cast hr.ne'), ← Complex.ofReal_log hr.le,
-      ← Complex.ofReal_log (zpow_pos hr n).le, Real.log_zpow, ← Complex.exp_intCast_mul]
-    push_cast
-    ring_nf
+    have harg : n * (r : ℂ).arg = 0 := by rw [Complex.arg_ofReal_of_nonneg hr.le, mul_zero]
+    rw [Complex.ofReal_zpow, ← Complex.cpow_int_mul' (by rw [harg]; exact neg_lt_zero.2 Real.pi_pos)
+      (harg.trans_le Real.pi_pos.le), Complex.cpow_int_mul]
   have hqs : (((Nat.card 𝓀[F] : ℝ)⁻¹ : ℝ) : ℂ) ^ s = (Nat.card 𝓀[F] : ℂ) ^ (-s) := by
     have := hpow _ hq (-1)
     rwa [_root_.zpow_neg_one, _root_.zpow_neg_one, Complex.ofReal_natCast,
@@ -78,21 +84,20 @@ theorem absDet_diagonal_zpow_mul_cpow {π : Fˣ} (hπ : IsUniformizer F π) (e :
   congr 2
   simp only [map_zpow, distribHaarChar_of_isUniformizer hπ]
   push_cast
-  induction (Finset.univ : Finset ι) using Finset.cons_induction with
-  | empty => simp
-  | cons i t hi ih => rw [Finset.prod_cons, Finset.sum_cons, ih, zpow_add₀ (inv_ne_zero hq.ne')]
+  exact Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (inv_ne_zero hq.ne').isUnit e
 
 /-- The function `g ↦ |det g| ^ s` takes the value `(q ^ (-s)) ^ j` at `diag(π^{(j)}, 1^{(n - j)})`,
 for a uniformizer `π` and `q` the order of the residue field. -/
 theorem absDet_minusculeDiag_cpow {π : Fˣ} (hπ : IsUniformizer F π) {n j : ℕ} (hj : j ≤ n)
     (s : ℂ) :
     ((absDet (minusculeDiag π n j) : ℝ) : ℂ) ^ s = ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ j := by
-  have h := absDet_diagonal_zpow_mul_cpow hπ (fun i : Fin n ↦ if (i : ℕ) < j then 1 else 0)
-    (one_mem _) s
-  rw [Finset.sum_boole, Fin.card_filter_val_lt, min_eq_right hj, zpow_natCast,
-    mul_one] at h
-  rw [← h, minusculeDiag_def]
-  congr! 6 with i
-  split_ifs <;> simp
+  have hd : minusculeDiag π n j =
+      GeneralLinearGroup.diagonal fun i : Fin n ↦ π ^ (if (i : ℕ) < j then (1 : ℤ) else 0) := by
+    rw [minusculeDiag_def]
+    congr 1
+    ext i
+    split_ifs <;> simp
+  rw [hd, ← mul_one (GeneralLinearGroup.diagonal _), absDet_diagonal_zpow_mul_cpow hπ _ (one_mem _),
+    Finset.sum_boole, Fin.card_filter_val_lt, min_eq_right hj, zpow_natCast]
 
 end Matrix.GeneralLinearGroup

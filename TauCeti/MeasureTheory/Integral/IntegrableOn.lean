@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
@@ -14,7 +13,6 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.MeanInequalities.Pow
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
-import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Integrability on pieces of a space
@@ -42,10 +40,6 @@ A map continuous on a set `U` is integrable on the sublevel set `{x ∈ U | f x 
 `{x ∈ U | f x ≤ t}` is compact (`ContinuousOn.integrableOn_sep_lt`), and a density `ψ(f) e` cut off
 beyond a compact sublevel set is integrable on `U`
 (`TauCeti.integrableOn_comp_mul_of_isCompact_sep_le`).
-
-A locally constant map to a vector space without a topology has an integral over a compact set, a
-vector that is characterized by its images under linear maps to Banach spaces
-(`IsLocallyConstant.exists_forall_setIntegral_apply_eq`).
 -/
 
 public section
@@ -188,33 +182,3 @@ theorem integrableOn_comp_mul_of_isCompact_sep_le {X : Type*} [TopologicalSpace 
   simp [hψρ _ (not_le.1 fun h ↦ hx.2 ⟨hx.1, h⟩)]
 
 end TauCeti
-
-open MeasureTheory in
-/-- **Integrals of linear functions of a locally constant map.** A locally constant map `φ` to a
-real vector space takes finitely many values on a compact set `D`, so there is a vector `v`, the
-integral of `φ` over `D`, with `∫ x in D, L (φ x) = L v` for every linear map `L` to a Banach space.
-No topology on the vector space is needed. -/
-theorem IsLocallyConstant.exists_forall_setIntegral_apply_eq {X V : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [AddCommGroup V] [Module ℝ V] {φ : X → V}
-    (hφ : IsLocallyConstant φ) {D : Set X} (hD : IsCompact D) (μ : Measure X)
-    [IsFiniteMeasureOnCompacts μ] :
-    ∃ v : V, ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-      (L : V →ₗ[ℝ] E), ∫ x in D, L (φ x) ∂μ = L v := by
-  have hfin := hφ.finite_image_of_isCompact hD
-  have hm (w : V) : MeasurableSet (φ ⁻¹' {w}) := (hφ.isOpen_fiber w).measurableSet
-  refine ⟨∑ w ∈ hfin.toFinset, (μ.restrict D).real (φ ⁻¹' {w}) • w, fun {E} _ _ _ L ↦ ?_⟩
-  have : IsFiniteMeasure (μ.restrict D) := ⟨by simpa using hD.measure_lt_top⟩
-  have hU : ∀ᵐ x ∂μ.restrict D, x ∈ ⋃ w ∈ hfin.toFinset, φ ⁻¹' {w} := by
-    rw [ae_iff, ← Set.compl_def, Measure.restrict_apply
-      (Finset.measurableSet_biUnion _ fun w _ ↦ hm w).compl]
-    refine measure_mono_null (fun x hx ↦ hx.1 ?_) measure_empty
-    exact Set.mem_iUnion₂.2 ⟨φ x, hfin.mem_toFinset.2 ⟨x, hx.2, rfl⟩, rfl⟩
-  have hconst (w : V) : Set.EqOn (fun x ↦ L (φ x)) (fun _ ↦ L w) (φ ⁻¹' {w}) :=
-    fun x hx ↦ congrArg L hx
-  rw [← Measure.restrict_eq_self_of_ae_mem hU,
-    integral_biUnion_finset _ (fun w _ ↦ hm w) (fun w _ w' _ hw ↦ ?_) (fun w _ ↦ ?_), map_sum]
-  · refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [setIntegral_congr_fun (hm w) (hconst w), setIntegral_const, map_smul,
-      Measure.restrict_eq_self_of_ae_mem hU]
-  · exact Set.disjoint_left.2 fun x hx hx' ↦ hw (hx.symm.trans hx')
-  · exact (integrableOn_congr_fun (hconst w) (hm w)).2 integrableOn_const

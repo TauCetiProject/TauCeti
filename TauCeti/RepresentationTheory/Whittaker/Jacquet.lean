@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.RepresentationTheory.Smooth.Jacquet.GeneralLinear
@@ -166,20 +167,20 @@ theorem exists_monic_forall_exists_whittakerMap_aeval_minusculeDiag_eq_zero
         (ρ (HeckeRing.GLn.minusculeDiag π (n + 1) (r + 1))) P v)).val
           (GeneralLinearGroup.diagonal t) = 0 := by
   let b : Fin (n + 1) → Bool := fun i ↦ decide (r < i)
+  have hb : HeckeRing.GLn.minusculeDiag π (n + 1) (r + 1) =
+      (BlockTriangularGroup.blockScalar b (fun x ↦ if x then 1 else π) : GL (Fin (n + 1)) F) := by
+    rw [HeckeRing.GLn.minusculeDiag_def, BlockTriangularGroup.coe_blockScalar]
+    congr 1
+    ext i
+    have : (i : ℕ) < r + 1 ↔ ¬ r < i := by rw [not_lt, Fin.le_def, Nat.lt_succ_iff]
+    simp only [b, this, decide_eq_true_eq, ite_not]
   let z : leviSubgroup b F := ⟨HeckeRing.GLn.minusculeDiag π (n + 1) (r + 1), by
     rw [HeckeRing.GLn.minusculeDiag_def]
     exact diagGL_mem_leviSubgroup b _⟩
-  have hz : z ∈ Subgroup.center (leviSubgroup b F) := by
-    refine Subgroup.mem_center_iff.2 fun g ↦ Subtype.ext (Units.ext ?_)
-    have h := commute_diagonal_of_mem_leviSubgroup g.property fun x ↦ if x then 1 else (π : F)
-    have hd : (Matrix.diagonal fun i ↦ if b i then 1 else (π : F)) =
-        (z : GL (Fin (n + 1)) F).val := by
-      ext i j
-      have : (i : ℕ) < r + 1 ↔ ¬ r < i := by rw [not_lt, Fin.le_def, Nat.lt_succ_iff]
-      simp only [z, HeckeRing.GLn.minusculeDiag_def, GeneralLinearGroup.coe_diagonal_apply,
-        diagonal_apply, b, decide_eq_true_eq, this, ite_not]
-      split_ifs <;> simp
-    exact (hd ▸ h).eq.symm
+  have hz : z ∈ Subgroup.center (leviSubgroup b F) := Subgroup.mem_center_iff.2 fun g ↦
+    Subtype.ext <| by
+      simpa only [z, hb, Subgroup.coe_mul] using
+        (BlockTriangularGroup.commute_blockScalar _ g.property).eq.symm
   obtain ⟨P, hP, h⟩ := IsAdmissible.exists_monic_aeval_mem_coinvariantsKer (ρ := ρ)
     (GeneralLinear.hasCofinalUnitProOrder F _ (isUnit_iff_ne_zero.2 hk)) b hz
   exact ⟨P, hP, fun v _ ↦
