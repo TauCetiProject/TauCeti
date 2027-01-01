@@ -47,6 +47,8 @@ the character in the Levi subgroup is the diagonal copy of `GL_c`.
 ## Main declarations
 
 * `Matrix.adjacentBlockTrace`: the sum of the traces of the blocks just above the diagonal.
+* `TauCeti.upperUnitriangularGroup_eq_unitriangularSubgroup_id`: for blocks of size one the group is
+  the upper-unitriangular group.
 * `TauCeti.BlockUpperUnitriangularGroup.submatrix_coe_mul_of_covBy`: adjacent blocks of a product
   are the sums of the adjacent blocks of the factors.
 * `TauCeti.BlockUpperUnitriangularGroup.adjacentTraceChar`: the character `ψ_(k,c)`.
@@ -145,6 +147,18 @@ end AddCommGroup
 end Matrix
 
 namespace TauCeti
+
+/-- The upper-unitriangular matrices are the block upper-unitriangular matrices for the blocks of
+size one. -/
+theorem upperUnitriangularGroup_eq_unitriangularSubgroup_id (m R : Type*) [Fintype m]
+    [LinearOrder m] [CommRing R] :
+    upperUnitriangularGroup m R = unitriangularSubgroup (id : m → m) R := by
+  ext g
+  rw [UpperUnitriangularGroup.mem_iff, mem_unitriangularSubgroup, isUpperUnitriangular_def,
+    blockUnitriangular_iff]
+  refine and_congr Iff.rfl ⟨fun h i j hij ↦ ?_, fun h i ↦ by simpa using h (i := i) rfl⟩
+  obtain rfl : i = j := hij
+  simpa using h i
 
 variable {n ι R : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] [CommRing R]
 
