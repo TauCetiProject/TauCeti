@@ -188,7 +188,7 @@ theorem exists_integral_norm_sub_sum_smul_lt (f : C_c(X, E)) (μ : Measure X)
 
 section IntegralSub
 
-variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
 /-- If two compactly supported continuous functions differ by at most `C` and agree off a compact
 set `K`, their integrals differ by at most `C` times the mass of `K`. -/
 theorem abs_integral_sub_integral_le {μ : Measure Y} [IsFiniteMeasureOnCompacts μ]

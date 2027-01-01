@@ -213,17 +213,11 @@ each compact set. -/
 theorem _root_.DenseRange.exists_dist_lt_of_isCompact {ι : Type*} {d : ι → C(X, Y)}
     (hd : DenseRange d) (f : C(X, Y)) {K : Set X} (hK : IsCompact K) {ε : ℝ}
     (hε : 0 < ε) : ∃ j, ∀ x ∈ K, dist (d j x) (f x) < ε := by
-  have hnhds : {g : C(X, Y) | ∀ x ∈ K, dist (g x) (f x) < ε} ∈ 𝓝 f := by
-    have hU : {p : Y × Y | dist p.1 p.2 < ε} ∈ 𝓤 Y := Metric.dist_mem_uniformity hε
-    have hent :
-        {fg : C(X, Y) × C(X, Y) | ∀ x ∈ K, dist (fg.1 x) (fg.2 x) < ε} ∈ 𝓤 C(X, Y) :=
-      ContinuousMap.hasBasis_compactConvergenceUniformity.mem_of_mem
-        (i := (K, {p : Y × Y | dist p.1 p.2 < ε})) ⟨hK, hU⟩
-    refine Filter.mem_of_superset (_root_.mem_nhds_left f hent) ?_
-    intro g hg x hx
-    exact (dist_comm _ _).trans_lt (hg x hx)
-  obtain ⟨_, hg, j, rfl⟩ := mem_closure_iff_nhds.1 (hd f) _ hnhds
-  exact ⟨j, hg⟩
+  obtain ⟨_, ⟨j, rfl⟩, hj⟩ :=
+    (mem_closure_iff_nhds_basis
+      (nhds_basis_uniformity' Metric.uniformity_basis_dist.compactConvergenceUniformity
+        (x := f))).1 (hd f) (K, ε) ⟨hK, hε⟩
+  exact ⟨j, fun x hx ↦ (dist_comm _ _).trans_lt (hj x hx)⟩
 
 /-- **Finitely many test functions detect distances on a compact set.** Let `S` be a set of real
 functions that approximates every bounded continuous function uniformly on compact sets, let `K` be

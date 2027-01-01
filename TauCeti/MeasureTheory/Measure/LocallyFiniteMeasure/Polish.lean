@@ -49,19 +49,9 @@ variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S]
 
 variable [MeasurableSpace S] [BorelSpace S]
 
-private theorem vagueTestSeq_exists :
-    ∃ g : ℕ → C_c(S, ℝ),
-      (∀ ⦃μ ν : Measure S⦄ [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν],
-        (∀ n, ∫ y, g n y ∂μ = ∫ y, g n y ∂ν) → μ = ν) ∧
-      (∀ K : Set S, IsCompact K → ∃ p : ℕ,
-        ∀ (μ : Measure S) [IsFiniteMeasureOnCompacts μ], μ.real K ≤ ∫ y, g p y ∂μ) ∧
-      (∀ f : C_c(S, ℝ), ∃ K : Set S, IsCompact K ∧ ∀ δ : ℝ, 0 < δ → ∃ n : ℕ,
-        ∀ (μ : Measure S) [IsFiniteMeasureOnCompacts μ],
-          |∫ y, f y ∂μ - ∫ y, g n y ∂μ| ≤ δ * μ.real K) :=
-  exists_seq_compactlySupported_integral_approx S
-
 /-- A countable family of compactly supported continuous tests. -/
-private def vagueTestSeq : ℕ → C_c(S, ℝ) := (vagueTestSeq_exists (S := S)).choose
+private def vagueTestSeq : ℕ → C_c(S, ℝ) :=
+  (exists_seq_compactlySupported_integral_approx S).choose
 
 /-- The coordinates of a locally finite measure `μ` on `S`: the integral of each
 `vagueTestSeq n` against `μ`. -/
@@ -81,7 +71,7 @@ private theorem exists_bound_measureReal {ι : Type*} {l : Filter ι}
     (hb : ∀ n, ∃ M, ∀ᶠ i in l, ∫ x, vagueTestSeq n x ∂(μs i : Measure S) ≤ M)
     {K : Set S} (hK : IsCompact K) :
     ∃ M, 0 < M ∧ ∀ᶠ i in l, (μs i : Measure S).real K ≤ M := by
-  obtain ⟨p, hp⟩ := (vagueTestSeq_exists (S := S)).choose_spec.2.1 K hK
+  obtain ⟨p, hp⟩ := (exists_seq_compactlySupported_integral_approx S).choose_spec.2.1 K hK
   obtain ⟨M, hM⟩ := hb p
   refine ⟨max M 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), ?_⟩
   exact hM.mono fun i hi ↦ ((hp (μs i : Measure S)).trans hi).trans (le_max_left _ _)
@@ -93,7 +83,7 @@ private theorem exists_vagueTestSeq_abs_integral_sub_le (f : C_c(S, ℝ)) :
       ∃ n, ∀ ν : LocallyFiniteMeasure S,
         (ν : Measure S).real K ≤ M →
         |∫ x, f x ∂(ν : Measure S) - ∫ x, vagueTestSeq n x ∂(ν : Measure S)| ≤ ε := by
-  obtain ⟨K, hK, h⟩ := (vagueTestSeq_exists (S := S)).choose_spec.2.2 f
+  obtain ⟨K, hK, h⟩ := (exists_seq_compactlySupported_integral_approx S).choose_spec.2.2 f
   refine ⟨K, hK, fun M ε hM hε ↦ ?_⟩
   obtain ⟨n, hn⟩ := h (ε / M) (div_pos hε hM)
   refine ⟨n, fun ν hν ↦ (hn (ν : Measure S)).trans ?_⟩
@@ -175,7 +165,7 @@ private theorem isInducing_vagueCoords : IsInducing (vagueCoords (S := S)) := by
 topology, into `ℕ → ℝ` with the product topology. -/
 private theorem isEmbedding_vagueCoords : IsEmbedding (vagueCoords (S := S)) :=
   ⟨isInducing_vagueCoords, fun _ _ h ↦
-    ext ((vagueTestSeq_exists (S := S)).choose_spec.1 (congrFun h))⟩
+    ext ((exists_seq_compactlySupported_integral_approx S).choose_spec.1 (congrFun h))⟩
 
 /-- There is a countable sequence of compactly supported continuous functions whose integrals
 embed locally finite measures with the vague topology into `ℕ → ℝ`. -/
