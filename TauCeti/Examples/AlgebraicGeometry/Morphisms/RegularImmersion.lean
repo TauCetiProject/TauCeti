@@ -55,6 +55,11 @@ variable (K : Type u) [Field K]
 noncomputable def residuePoint : Spec (.of K) ⟶ Spec (.of (DualNumber K)) :=
   Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K K).toRingHom)
 
+/-- The definition of `residuePoint`. -/
+theorem residuePoint_def : residuePoint K =
+    Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K K).toRingHom) :=
+  (rfl)
+
 instance : IsClosedImmersion (residuePoint K) :=
   IsClosedImmersion.spec_of_surjective _ fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩
 
