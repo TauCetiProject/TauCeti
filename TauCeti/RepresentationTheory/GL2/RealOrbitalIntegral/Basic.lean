@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.GeneralLinear
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.FinTwo
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.Iwasawa
-import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
@@ -66,15 +65,12 @@ open scoped ENNReal
 
 local notation "G" => GL (Fin 2) ℝ
 
-namespace Matrix
-
-/-- The skew coordinate is measurable on `GL₂(ℝ)`. -/
-theorem measurable_skewCoord_coe : Measurable fun g : G ↦ skewCoord g :=
-  (continuous_skewCoord.comp Units.continuous_val).measurable
-
-end Matrix
-
 namespace TauCeti.GL2
+
+local notation "SO₂" => GLSpecialOrthogonal (Fin 2) ℝ
+
+private theorem measurable_skewCoord_coe : Measurable fun g : G ↦ skewCoord g :=
+  (continuous_skewCoord.comp Units.continuous_val).measurable
 
 /-- The matrix of multiplication by `w ∈ ℂˣ` in the basis `1, i`, as an element of `GL₂(ℝ)`. -/
 local notation "ofC " w:max => (GLPos.ofComplexUnits w : G)
@@ -98,45 +94,6 @@ private theorem skewCoord_inv_mul_ofComplexUnits_mul (w : ℂˣ) (a : ℝˣ) (x 
   ring
 
 /-! ### The radial integral -/
-
-/-- The image of `a⁻¹ da dx` on `a > 0` under `(a⁻¹ + a (1 + x²)) / 2` is `2π du` on `u > 1`. -/
-private theorem lintegral_radius {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
-    ∫⁻ x : ℝ, ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal a⁻¹ * h ((a⁻¹ + a * (1 + x ^ 2)) / 2) =
-      ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi (1 : ℝ), h u := by
-  have hsub : ∫⁻ u in Ioi (1 : ℝ), h u =
-      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r / √(1 + r ^ 2)) * h √(1 + r ^ 2) := by
-    have himage : (fun r : ℝ ↦ √(1 + r ^ 2)) '' Ioi 0 = Ioi 1 := by
-      ext u
-      constructor
-      · rintro ⟨r, hr : 0 < r, rfl⟩
-        exact (lt_sqrt zero_le_one).2 (by linarith [pow_pos hr 2])
-      · intro (hu : 1 < u)
-        refine ⟨√(u ^ 2 - 1), sqrt_pos.2 (by nlinarith), ?_⟩
-        simp only
-        rw [sq_sqrt (by nlinarith), add_sub_cancel, sqrt_sq (by linarith)]
-    have hinj : InjOn (fun r : ℝ ↦ √(1 + r ^ 2)) (Ioi 0) := fun r hr s hs hrs ↦
-      (pow_left_inj₀ (le_of_lt hr) (le_of_lt hs) two_ne_zero).1
-        (by linarith [(sqrt_inj (by positivity) (by positivity)).1 hrs])
-    rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul (f' := fun r ↦ r / √(1 + r ^ 2))
-      measurableSet_Ioi (fun r _ ↦ ?_) hinj]
-    · refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-      rw [abs_of_pos (by positivity)]
-    · have := ((hasDerivAt_pow 2 r).const_add 1).sqrt (by positivity)
-      exact (this.congr_deriv (by field_simp; norm_num)).hasDerivWithinAt
-  rw [lintegral_congr fun x : ℝ ↦
-      lintegral_Ioi_inv_mul_comp_inv_add_mul (h := h) (by positivity : 0 < 1 + x ^ 2),
-    lintegral_lintegral (f := fun x w : ℝ ↦
-      ENNReal.ofReal (√(1 + x ^ 2 + w ^ 2))⁻¹ * h √(1 + x ^ 2 + w ^ 2)) (by fun_prop),
-    ← Measure.volume_eq_prod, ← lintegral_comp_polarCoord_symm, polarCoord_target,
-    Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop), hsub,
-    ← lintegral_const_mul _ (by fun_prop)]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-  have hsq (θ : ℝ) : 1 + (r * cos θ) ^ 2 + (r * sin θ) ^ 2 = 1 + r ^ 2 := by
-    linear_combination r ^ 2 * sin_sq_add_cos_sq θ
-  simp only [polarCoord_symm_apply, hsq, smul_eq_mul, lintegral_const, Measure.restrict_apply_univ,
-    Real.volume_Ioo]
-  rw [div_eq_mul_inv, ENNReal.ofReal_mul hr.le, show π - -π = 2 * π by ring]
-  ring
 
 open scoped Pointwise in
 /-- The image of `|a|⁻¹ da dx` under `c (a⁻¹ + a (1 + x²))` is `π |c|⁻¹ dt` on `|t| > 2 |c|`. -/
@@ -162,7 +119,8 @@ private theorem lintegral_torus_radius {c : ℝ} (hc : c ≠ 0) {h : ℝ → ℝ
         congr 3 <;> ring_nf
     _ = ∫⁻ x : ℝ, ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal a⁻¹ * H ((a⁻¹ + a * (1 + x ^ 2)) / 2) :=
         lintegral_lintegral_swap (by fun_prop)
-    _ = ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi 1, H u := lintegral_radius hH
+    _ = ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi 1, H u :=
+        lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq hH
     _ = _ := by
         have h1 := setLIntegral_comp_add_smul volume h 0 (mul_ne_zero two_ne_zero hc)
           {t | 2 * |c| < |t|}
@@ -208,7 +166,7 @@ private theorem torusHom_mul (a : ℝˣ) (z : Subgroup.center G) (y : G) :
     torusHom (a, z) * y = z * (GeneralLinearGroup.diagonal ![a, 1] * y) := by
   rw [torusHom_apply, Subgroup.mem_center_iff.1 z.property, mul_assoc]
 
-private theorem skewCoord_orbit (w : ℂˣ) (k : rotationSubgroup) (a : ℝˣ) (z : Subgroup.center G)
+private theorem skewCoord_orbit (w : ℂˣ) (k : SO₂) (a : ℝˣ) (z : Subgroup.center G)
     (x : ℝ) :
     skewCoord ((torusHom (a, z) * upperRightHom x * k : G)⁻¹ * ofC w *
       (torusHom (a, z) * upperRightHom x * k) : G) =
@@ -222,17 +180,6 @@ private theorem skewCoord_orbit (w : ℂˣ) (k : rotationSubgroup) (a : ℝˣ) (
     Units.val_mul, Units.val_mul, coe_units_inv, skewCoord_rotation_conj,
     skewCoord_inv_mul_ofComplexUnits_mul]
 
-private theorem hasOrbitCutoff_of_isMulCommutative {H : Subgroup G} [IsMulCommutative H]
-    (hH : IsClosed (H : Set G)) (ν : Measure H) [ν.IsHaarMeasure] : HasOrbitCutoff ν G := by
-  have : LocallyCompactSpace H := hH.locallyCompactSpace
-  have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
-  exact MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed ν
-
-private theorem isInvInvariant_of_isMulCommutative {H : Subgroup G} [IsMulCommutative H]
-    (hH : IsClosed (H : Set G)) (ν : Measure H) [ν.IsHaarMeasure] : ν.IsInvInvariant := by
-  have : LocallyCompactSpace H := hH.locallyCompactSpace
-  open scoped IsMulCommutative in exact IsHaarMeasure.isInvInvariant_of_regular ν
-
 variable (μ : Measure G) [μ.IsHaarMeasure]
 
 /-! ### Elliptic elements -/
@@ -241,7 +188,7 @@ variable (μ : Measure G) [μ.IsHaarMeasure]
 `diag(a, 1) z n(x) k` for a fixed rotation `k`: the cutoff integrates to one over `z`. -/
 private theorem lintegral_cutoff_orbit {ν : Measure (Subgroup.center G)} [SFinite ν]
     {β : G → ℝ≥0∞} (hβ : IsOrbitCutoff ν β) (w : ℂˣ)
-    {h : ℝ → ℝ≥0∞} (hh : Measurable h) (k : rotationSubgroup) :
+    {h : ℝ → ℝ≥0∞} (hh : Measurable h) (k : SO₂) :
     ∫⁻ m : ℝˣ × Subgroup.center G, ∫⁻ n : upperUnitriangularGroup (Fin 2) ℝ,
       (β (torusHom m * n * k) * h (skewCoord ((torusHom m * n * k : G)⁻¹ * ofC w *
         (torusHom m * n * k) : G))) ∂finTwoMeasure volume ∂realUnitsMultHaar.prod ν =
@@ -284,18 +231,18 @@ omit [μ.IsHaarMeasure] in
 private theorem smul_map_skewCoord_ofComplexUnits
     (ν : Measure (Subgroup.center G)) [ν.IsHaarMeasure] {d : ℝ≥0∞}
     (hd : ∀ f : G → ℝ≥0∞, Measurable f →
-      ∫⁻ k : rotationSubgroup, ∫⁻ m, ∫⁻ n : upperUnitriangularGroup (Fin 2) ℝ,
+      ∫⁻ k : SO₂, ∫⁻ m, ∫⁻ n : upperUnitriangularGroup (Fin 2) ℝ,
         f (torusHom m * n * k) ∂finTwoMeasure volume ∂realUnitsMultHaar.prod ν ∂haar =
           d * ∫⁻ g, f g ∂μ) {w : ℂˣ} (hw : (w : ℂ).im ≠ 0) :
     d • (μ.orbitalMeasure ν (Subgroup.center_le_centralizer {ofC w})).map
         (fun g : G ↦ skewCoord g) =
-      ((haar : Measure rotationSubgroup) univ * ENNReal.ofReal (2 * π) *
+      ((haar : Measure SO₂) univ * ENNReal.ofReal (2 * π) *
         ENNReal.ofReal (2 * |(w : ℂ).im|)⁻¹) •
         volume.restrict {t : ℝ | 2 * |(w : ℂ).im| < |t|} := by
   refine ext_of_lintegral _ fun h hh ↦ ?_
   have : LocallyCompactSpace (Subgroup.center G) :=
     Subgroup.isClosed_center.locallyCompactSpace
-  have := hasOrbitCutoff_of_isMulCommutative Subgroup.isClosed_center ν
+  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative Subgroup.isClosed_center ν
   have hβ := ν.isOrbitCutoff_orbitCutoff (X := G)
   have hf : Measurable fun g : G ↦ h (skewCoord g) := hh.comp measurable_skewCoord_coe
   have hm : Measurable fun x : G ↦
@@ -306,7 +253,7 @@ private theorem smul_map_skewCoord_ofComplexUnits
     lintegral_torus_radius hw hh] at h2
   rw [lintegral_smul_measure, lintegral_smul_measure, lintegral_map hh measurable_skewCoord_coe,
     lintegral_orbitalMeasure_eq_lintegral_mul μ ν _ hf, smul_eq_mul, smul_eq_mul, ← h2]
-  generalize (haar : Measure rotationSubgroup) univ = c
+  generalize (haar : Measure SO₂) univ = c
   rw [mul_comm _ c]
   simp only [mul_assoc]
 
@@ -324,7 +271,7 @@ theorem exists_map_skewCoord_orbitalMeasure_center (ν : Measure (Subgroup.cente
   have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
   obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_real μ (realUnitsMultHaar.prod ν) continuous_torusHom
     range_torusHom
-  let κ : ℝ≥0∞ := (haar : Measure rotationSubgroup) univ * ENNReal.ofReal (2 * π)
+  let κ : ℝ≥0∞ := (haar : Measure SO₂) univ * ENNReal.ofReal (2 * π)
   have hκ : κ ≠ 0 := mul_ne_zero (NeZero.ne _) (by simp [pi_pos])
   have hκ' : κ ≠ ∞ := ENNReal.mul_ne_top (measure_ne_top _ _) ENNReal.ofReal_ne_top
   have key {w : ℂˣ} (hw : (w : ℂ).im ≠ 0) := smul_map_skewCoord_ofComplexUnits μ ν hd hw
@@ -344,8 +291,8 @@ theorem exists_map_skewCoord_orbitalMeasure_center (ν : Measure (Subgroup.cente
   refine ⟨κ / d, ENNReal.div_ne_zero.2 ⟨hκ, hd'.2⟩, ENNReal.div_ne_top hκ' hd'.1, fun g hg ↦ ?_⟩
   obtain ⟨w, hw, hwg⟩ := GLPos.exists_isConj_ofComplexUnits hg
   obtain ⟨y, rfl⟩ := isConj_iff.1 hwg.symm
-  have := hasOrbitCutoff_of_isMulCommutative Subgroup.isClosed_center ν
-  have := isInvInvariant_of_isMulCommutative Subgroup.isClosed_center ν
+  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative Subgroup.isClosed_center ν
+  have := isInvInvariant_of_isMulRightInvariant ν
   rw [orbitalMeasure_conj_of_le_centralizer μ ν (Subgroup.center_le_centralizer {ofC w})
     (Subgroup.center_le_centralizer {y})]
   have hp : 0 < √(-(y * ofC w * y⁻¹ : G).val.discr) := sqrt_pos.2 (neg_pos.2 hg)
@@ -362,9 +309,9 @@ theorem exists_map_skewCoord_orbitalMeasure_center (ν : Measure (Subgroup.cente
 /-- The image of the measure on `N × K` under `(n, k) ↦ X(k⁻¹ diag(t₀, t₁) n k) = X(diag(t₀, t₁) n)`
 is a multiple of the Lebesgue measure. -/
 private theorem map_skewCoord_diagonal (t : Fin 2 → ℝˣ) :
-    ((finTwoMeasure (volume : Measure ℝ)).prod (haar : Measure rotationSubgroup)).map
+    ((finTwoMeasure (volume : Measure ℝ)).prod (haar : Measure SO₂)).map
         (fun p ↦ skewCoord ((p.2 : G)⁻¹ * (GeneralLinearGroup.diagonal t * p.1) * p.2 : G)) =
-      ((haar : Measure rotationSubgroup) univ * ENNReal.ofReal |(-(t 0 : ℝ))⁻¹|) • volume := by
+      ((haar : Measure SO₂) univ * ENNReal.ofReal |(-(t 0 : ℝ))⁻¹|) • volume := by
   have hm : Measurable fun n : upperUnitriangularGroup (Fin 2) ℝ ↦
       skewCoord (GeneralLinearGroup.diagonal t * n : G) :=
     measurable_skewCoord_coe.comp (by fun_prop)
@@ -393,7 +340,7 @@ private theorem exists_map_skewCoord_orbitalMeasure_diagonal {H : Subgroup G} (�
   have : LocallyCompactSpace (diagonalTorus ℝ 2) := hcl.locallyCompactSpace
   have : SigmaCompactSpace (diagonalTorus ℝ 2) := hcl.isClosedEmbedding_subtypeVal.sigmaCompactSpace
   have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
-  have := hasOrbitCutoff_of_isMulCommutative hcl ν
+  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative hcl ν
   obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_real μ ν (i := (diagonalTorus ℝ 2).subtype)
     continuous_subtypeVal (Subgroup.range_subtype _)
   have hu : 1 - ((t 1 / t 0 : ℝˣ) : ℝ) ≠ 0 :=
@@ -405,9 +352,9 @@ private theorem exists_map_skewCoord_orbitalMeasure_diagonal {H : Subgroup G} (�
     Measure.map_map measurable_skewCoord_coe (by fun_prop), Function.comp_def,
     map_skewCoord_diagonal, smul_smul] at h
   generalize hc : (distribHaarChar ℝ (Units.mk0 _ hu) : ℝ≥0∞)⁻¹ *
-    ((haar : Measure rotationSubgroup) univ * ENNReal.ofReal |(-(t 0 : ℝ))⁻¹|) = c at h
+    ((haar : Measure SO₂) univ * ENNReal.ofReal |(-(t 0 : ℝ))⁻¹|) = c at h
   have hc0 : c ≠ 0 := by
-    simpa [← hc] using NeZero.ne ((haar : Measure rotationSubgroup) univ)
+    simpa [← hc] using NeZero.ne ((haar : Measure SO₂) univ)
   have hc1 : c ≠ ∞ := by
     rw [← hc]
     have := distribHaarChar_pos (A := ℝ) (g := Units.mk0 _ hu) |>.ne'
@@ -442,8 +389,9 @@ theorem exists_map_skewCoord_orbitalMeasure_centralizer {g : G} (hg : g.IsHyperb
   have : IsMulCommutative (Subgroup.centralizer {g}) :=
     isMulCommutative_centralizer_of_notMem_range_scalar
       (notMem_range_scalar_of_discr_ne_zero hg.ne')
-  have := isInvInvariant_of_isMulCommutative hcl ν
-  have := hasOrbitCutoff_of_isMulCommutative hcl ν
+  have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
+  have := isInvInvariant_of_isMulRightInvariant ν
+  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative hcl ν
   rw [← orbitalMeasure_conj μ ν le_rfl y]
   exact exists_map_skewCoord_orbitalMeasure_diagonal μ (ν.map e) hH hne hy _
 

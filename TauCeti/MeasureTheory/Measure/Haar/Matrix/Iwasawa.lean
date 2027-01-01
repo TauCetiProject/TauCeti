@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.GeneralLinear
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.MaximalCompact
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.UpperUnitriangular
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.FinTwo
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 
@@ -48,7 +49,7 @@ theorem exists_lintegral_iwasawa_real (μ : Measure (GL (Fin 2) ℝ)) [μ.IsHaar
     [ν.IsHaarMeasure] [ν.IsMulRightInvariant] {i : M →* GL (Fin 2) ℝ}
     (hi : Continuous i) (hiT : i.range = diagonalTorus ℝ 2) :
     ∃ d : ℝ≥0∞, ∀ f : GL (Fin 2) ℝ → ℝ≥0∞, Measurable f →
-      ∫⁻ k : rotationSubgroup, ∫⁻ m, ∫⁻ n : upperUnitriangularGroup (Fin 2) ℝ,
+      ∫⁻ k : GLSpecialOrthogonal (Fin 2) ℝ, ∫⁻ m, ∫⁻ n : upperUnitriangularGroup (Fin 2) ℝ,
         f (i m * n * k) ∂finTwoMeasure volume ∂ν ∂haar = d * ∫⁻ g, f g ∂μ := by
   have := (modularCharacter_eq_one_iff_isMulRightInvariant μ).1
     GeneralLinearGroup.modularCharacter_eq_one

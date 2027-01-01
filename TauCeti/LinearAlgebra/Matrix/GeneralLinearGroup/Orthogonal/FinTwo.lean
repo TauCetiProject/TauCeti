@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 public import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal
-import TauCeti.Topology.Algebra.Matrix.OrthogonalGroup.GeneralLinearGroup
 
 /-!
 # The rotations in `GL₂(ℝ)`
 
-The rotations form a compact subgroup `SO(2)` of `GL₂(ℝ)`. Every element of `GL₂(ℝ)` is a product
+The group `SO(2)`, which is `TauCeti.GLSpecialOrthogonal (Fin 2) ℝ`, consists of the rotations, the
+images of the circle under `TauCeti.circleRotation`. Every element of `GL₂(ℝ)` is a product
 `n(x) diag(t₀, t₁) k` with `n(x) = !![1, x; 0, 1]` and a rotation `k`. In contrast to the Iwasawa
 decomposition with the full orthogonal group and a positive diagonal factor
 (`TauCeti.iwasawaHomeomorph`), the diagonal factor is arbitrary here, and the factors are not
@@ -24,11 +25,12 @@ on the trace, the determinant and the *skew coordinate* `M₁₀ - M₀₁`.
 
 ## Main definitions
 
-* `TauCeti.GL2.rotationSubgroup`: the group `SO(2)` of rotations in `GL₂(ℝ)`.
 * `Matrix.skewCoord`: the skew coordinate `M₁₀ - M₀₁`.
 
 ## Main results
 
+* `TauCeti.GLSpecialOrthogonal.mem_iff_exists_circleRotation`: the elements of `SO(2)` are the
+  rotations.
 * `TauCeti.GL2.exists_eq_upperRightHom_mul_diagonal_mul_rotation`: the Iwasawa decomposition.
 * `Matrix.skewCoord_rotation_conj`: the skew coordinate is invariant under conjugation by rotations.
 -/
@@ -38,19 +40,22 @@ public section
 open Matrix
 open Matrix.GeneralLinearGroup (upperRightHom)
 
-namespace TauCeti.GL2
+namespace TauCeti
 
-/-- The subgroup `SO(2)` of `GL₂(ℝ)`: the image of the circle under `TauCeti.circleRotation`. -/
-noncomputable def rotationSubgroup : Subgroup (GL (Fin 2) ℝ) :=
-  ((orthogonalGroupToGL ℝ 2).comp circleRotation).range
+/-- The group `SO(2)` in `GL₂(ℝ)` is the image of the circle under `TauCeti.circleRotation`. -/
+theorem GLSpecialOrthogonal.mem_iff_exists_circleRotation {g : GL (Fin 2) ℝ} :
+    g ∈ GLSpecialOrthogonal (Fin 2) ℝ ↔
+      ∃ z : Circle, orthogonalGroupToGL ℝ 2 (circleRotation z) = g := by
+  rw [mem_iff, GLOrthogonal.mem_iff_mem_orthogonalGroup]
+  constructor
+  · rintro ⟨hg, hd⟩
+    obtain ⟨z, -, hz⟩ := exists_circleRotation_eq (g := ⟨g, hg⟩) hd
+    exact ⟨z, Units.ext (by rw [orthogonalGroupToGL_coe, hz])⟩
+  · rintro ⟨z, rfl⟩
+    rw [orthogonalGroupToGL_coe]
+    exact ⟨(circleRotation z).property, det_circleRotation z⟩
 
-theorem mem_rotationSubgroup {g : GL (Fin 2) ℝ} :
-    g ∈ rotationSubgroup ↔ ∃ z : Circle, orthogonalGroupToGL ℝ 2 (circleRotation z) = g := .rfl
-
-instance : CompactSpace rotationSubgroup :=
-  isCompact_iff_compactSpace.1 <| by
-    rw [rotationSubgroup, MonoidHom.coe_range]
-    exact isCompact_range ((continuous_orthogonalGroupToGL ℝ 2).comp continuous_circleRotation)
+namespace GL2
 
 /-- The matrix of the inverse of the rotation by `z` in `GL₂(ℝ)`. -/
 theorem coe_inv_orthogonalGroupToGL_circleRotation (z : Circle) :
@@ -62,7 +67,7 @@ theorem coe_inv_orthogonalGroupToGL_circleRotation (z : Circle) :
 /-- **The Iwasawa decomposition of `GL₂(ℝ)`**, with an arbitrary diagonal factor and a rotation:
 `g = n(x) diag(t₀, t₁) k`. -/
 theorem exists_eq_upperRightHom_mul_diagonal_mul_rotation (g : GL (Fin 2) ℝ) :
-    ∃ (x : ℝ) (t : Fin 2 → ℝˣ) (k : rotationSubgroup),
+    ∃ (x : ℝ) (t : Fin 2 → ℝˣ) (k : GLSpecialOrthogonal (Fin 2) ℝ),
       g = upperRightHom x * GeneralLinearGroup.diagonal t * k := by
   -- Rotate the lower row `(c, d)` of `g` to `(0, r)`.
   let z : ℂ := ⟨g 1 1, -g 1 0⟩
@@ -72,7 +77,8 @@ theorem exists_eq_upperRightHom_mul_diagonal_mul_rotation (g : GL (Fin 2) ℝ) :
   have hi : -(‖z‖ * (w : ℂ).im) = g 1 0 := by
     rw [neg_eq_iff_eq_neg]
     simpa using congrArg Complex.im hw
-  let k : rotationSubgroup := ⟨_, w, rfl⟩
+  let k : GLSpecialOrthogonal (Fin 2) ℝ :=
+    ⟨_, GLSpecialOrthogonal.mem_iff_exists_circleRotation.2 ⟨w, rfl⟩⟩
   obtain ⟨u, hu⟩ : ∃ u : GL (Fin 2) ℝ, u = g * (k : GL (Fin 2) ℝ)⁻¹ := ⟨_, rfl⟩
   have h10 : u 1 0 = 0 := by
     have hk : (k : GL (Fin 2) ℝ)⁻¹.val = !![(w : ℂ).re, -(w : ℂ).im; (w : ℂ).im, (w : ℂ).re] :=
@@ -87,7 +93,9 @@ theorem exists_eq_upperRightHom_mul_diagonal_mul_rotation (g : GL (Fin 2) ℝ) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [upperRightHom, h10, h11]
 
-end TauCeti.GL2
+end GL2
+
+end TauCeti
 
 namespace Matrix
 
@@ -122,10 +130,11 @@ theorem continuous_skewCoord : Continuous skewCoord := by
 
 /-- The skew coordinate is invariant under conjugation by rotations. -/
 @[simp]
-theorem skewCoord_rotation_conj (k : rotationSubgroup) (M : Matrix (Fin 2) (Fin 2) ℝ) :
+theorem skewCoord_rotation_conj (k : GLSpecialOrthogonal (Fin 2) ℝ)
+    (M : Matrix (Fin 2) (Fin 2) ℝ) :
     skewCoord ((k : GL (Fin 2) ℝ).val⁻¹ * M * (k : GL (Fin 2) ℝ).val) = skewCoord M := by
   obtain ⟨k, hk⟩ := k
-  obtain ⟨z, rfl⟩ := mem_rotationSubgroup.1 hk
+  obtain ⟨z, rfl⟩ := GLSpecialOrthogonal.mem_iff_exists_circleRotation.1 hk
   have hz : (z : ℂ).re ^ 2 + (z : ℂ).im ^ 2 = 1 := by
     rw [← Circle.normSq_coe z, Complex.normSq_apply]
     ring

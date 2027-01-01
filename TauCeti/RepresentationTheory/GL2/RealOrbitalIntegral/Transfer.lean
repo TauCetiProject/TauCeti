@@ -233,7 +233,7 @@ theorem ellipticTransfer_def (θ : ℂ → E) (M : Matrix (Fin 2) (Fin 2) ℝ) :
 
 /-- The transfer is invariant under conjugation by rotations. -/
 @[simp]
-theorem ellipticTransfer_rotation_conj (θ : ℂ → E) (k : rotationSubgroup)
+theorem ellipticTransfer_rotation_conj (θ : ℂ → E) (k : GLSpecialOrthogonal (Fin 2) ℝ)
     (M : Matrix (Fin 2) (Fin 2) ℝ) :
     ellipticTransfer θ ((k : G).val⁻¹ * M * (k : G).val) = ellipticTransfer θ M := by
   rw [ellipticTransfer, ellipticTransfer, skewCoord_rotation_conj, ← coe_units_inv,
@@ -257,7 +257,7 @@ theorem contDiffOn_ellipticTransfer {m n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0
 
 /-- The transfer of a function continuously differentiable away from `0` is continuous on
 `GL₂(ℝ)`. -/
-theorem continuous_ellipticTransfer (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) :
+theorem continuous_ellipticTransfer_coe (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) :
     Continuous fun g : G ↦ ellipticTransfer θ g := by
   open scoped Matrix.Norms.Operator in
   exact (contDiffOn_ellipticTransfer (m := 0) (n := 1) (mod_cast hθ)
@@ -284,10 +284,11 @@ theorem ellipticTransfer_scalar (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) {r : ℝ} (hr
   · simp only [scalar_apply, trace_diagonal, det_diagonal, Fin.sum_univ_two, Fin.prod_univ_two]
     ring
 
-/-- The transfer has the same homogeneity under real scalars as `θ`, so a central character of `θ`
-is a central character of its transfer. -/
+/-- The transfer has the same homogeneity under real scalars as `θ` has on `ℂˣ`, so a central
+character of `θ` is a central character of its transfer. -/
 theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E] [SMulCommClass ℝ 𝕜 E]
-    [ContinuousConstSMul 𝕜 E] {r : ℝ} {c : 𝕜} (hr : r ≠ 0) (hθ : ∀ w : ℂ, θ (r * w) = c • θ w)
+    [ContinuousConstSMul 𝕜 E] {r : ℝ} {c : 𝕜} (hr : r ≠ 0)
+    (hθ : ∀ w : ℂ, w ≠ 0 → θ (r * w) = c • θ w)
     (M : Matrix (Fin 2) (Fin 2) ℝ) : ellipticTransfer θ (r • M) = c • ellipticTransfer θ M := by
   have h (T X n : ℝ) : transferProfile θ (r * T) (r * X) (r ^ 2 * n) =
       c • transferProfile θ T X n := by
@@ -297,9 +298,16 @@ theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
         show 4 * (r ^ 2 * n) = r ^ 2 * (4 * n) by ring, mul_div_mul_left _ _ hr2.ne']
     have h2 : (⟨r * T / 2, r * X / 2⟩ : ℂ) = r * ⟨T / 2, X / 2⟩ := by
       apply Complex.ext <;> simp <;> ring
-    simp only [transferProfile, mul_pos_iff_of_pos_left hr2, h1, h2, hθ]
+    simp only [transferProfile, mul_pos_iff_of_pos_left hr2, h1, h2]
     split_ifs
-    · rw [smul_comm]
+    · by_cases hw : (⟨T / 2, X / 2⟩ : ℂ) = 0
+      · obtain ⟨rfl, rfl⟩ : T = 0 ∧ X = 0 := by simpa [Complex.ext_iff] using hw
+        have h0 : transferCutoff ((0 ^ 2 + 0 ^ 2 : ℝ) / (4 * n)) = 0 := by
+          by_contra h0
+          have := (mem_Ioo_of_transferCutoff_ne_zero h0).1
+          norm_num at this
+        rw [h0, zero_smul, zero_smul, smul_zero]
+      · rw [hθ _ hw, smul_comm]
     · rw [smul_zero]
   rw [ellipticTransfer, ellipticTransfer, skewCoord_smul, trace_smul, smul_eq_mul, det_smul,
     Fintype.card_fin]
@@ -417,7 +425,7 @@ theorem exists_isCompact_support_ellipticTransfer_subset (θ : ℂ → E) :
 /-- **The averaged constant term of the transfer vanishes.** At the identity this is the vanishing
 of the unipotent orbital integral. -/
 theorem averagedConstantTerm_ellipticTransfer (hθ : ContDiffOn ℝ 1 θ {0}ᶜ)
-    (κ : Measure rotationSubgroup) (t : Fin 2 → ℝˣ) :
+    (κ : Measure (GLSpecialOrthogonal (Fin 2) ℝ)) (t : Fin 2 → ℝˣ) :
     (finTwoMeasure (volume : Measure ℝ)).averagedConstantTerm κ (fun g : G ↦ ellipticTransfer θ g)
       (GeneralLinearGroup.diagonal t) = 0 := by
   rw [averagedConstantTerm_def]
@@ -448,8 +456,10 @@ private theorem integral_orbit_eq (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (μ : Measu
         ∂(μ.orbitalMeasure ν hH).map (fun h : G ↦ skewCoord h) := by
   have hc := (contDiff_smul_transferProfile hθ g.val.trace
     (GeneralLinearGroup.det_ne_zero g)).continuous_deriv le_rfl
-  rw [integral_map measurable_skewCoord_coe.aemeasurable hc.aestronglyMeasurable,
-    integral_orbitalMeasure _ _ _ (continuous_ellipticTransfer hθ).aestronglyMeasurable,
+  have hX : Measurable fun h : G ↦ skewCoord h :=
+    (continuous_skewCoord.comp Units.continuous_val).measurable
+  rw [integral_map hX.aemeasurable hc.aestronglyMeasurable,
+    integral_orbitalMeasure _ _ _ (continuous_ellipticTransfer_coe hθ).aestronglyMeasurable,
     integral_orbitalMeasure _ _ _ (by
       exact (hc.comp (continuous_skewCoord.comp Units.continuous_val)).aestronglyMeasurable)]
   congr 1 with x
