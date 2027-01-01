@@ -40,6 +40,8 @@ noncomputable def sheafComposeCompSmallEtalePullbackIso :
     sheafCompose (smallEtaleTopology Y) R ⋙ j.smallEtalePullback B ≅
       j.smallEtalePullback A ⋙ sheafCompose (smallEtaleTopology X) R :=
   Functor.isoWhiskerLeft _ (j.smallEtalePullbackIsoMapPushforward B) ≪≫
+    -- Restriction precomposes a presheaf with `j.smallEtaleMap` and `sheafCompose` postcomposes it
+    -- with `R`, so the two composites agree by definition on sheaves and on morphisms.
     NatIso.ofComponents (G := j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
       (smallEtaleTopology Y) ⋙ sheafCompose (smallEtaleTopology X) R) (fun _ ↦ Iso.refl _)
       (fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm) ≪≫
@@ -53,8 +55,12 @@ theorem sheafComposeCompSmallEtalePullbackIso_hom_app (F : Sheaf (smallEtaleTopo
       (j.smallEtalePullbackIsoMapPushforward B).hom.app
           ((sheafCompose (smallEtaleTopology Y) R).obj F) ≫
         (sheafCompose (smallEtaleTopology X) R).map
-          ((j.smallEtalePullbackIsoMapPushforward A).inv.app F) :=
-  congrArg ((j.smallEtalePullbackIsoMapPushforward B).hom.app _ ≫ ·) (Category.id_comp _)
+          ((j.smallEtalePullbackIsoMapPushforward A).inv.app F) := by
+  simp only [sheafComposeCompSmallEtalePullbackIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Iso.symm_hom]
+  -- The middle component is by definition the identity of the restriction of `R F`.
+  exact congrArg ((j.smallEtalePullbackIsoMapPushforward B).hom.app _ ≫ ·) (Category.id_comp _)
 
 /-- The comparison `R (j^* F) ≅ j^* (R F)` applies `R` to the identification of `j^* F` with the
 restriction of `F`, and then identifies the restriction of `R F` with `j^* (R F)`. -/
@@ -63,8 +69,11 @@ theorem sheafComposeCompSmallEtalePullbackIso_inv_app (F : Sheaf (smallEtaleTopo
       (sheafCompose (smallEtaleTopology X) R).map
           ((j.smallEtalePullbackIsoMapPushforward A).hom.app F) ≫
         (j.smallEtalePullbackIsoMapPushforward B).inv.app
-          ((sheafCompose (smallEtaleTopology Y) R).obj F) :=
-  (Category.assoc _ _ _).trans
-    (congrArg ((sheafCompose (smallEtaleTopology X) R).map _ ≫ ·) (Category.id_comp _))
+          ((sheafCompose (smallEtaleTopology Y) R).obj F) := by
+  simp only [sheafComposeCompSmallEtalePullbackIso, Iso.trans_inv, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, Functor.isoWhiskerRight_inv,
+    Functor.whiskerRight_app, Iso.symm_inv, Category.assoc]
+  -- The middle component is by definition the identity of the restriction of `R F`.
+  exact congrArg ((sheafCompose (smallEtaleTopology X) R).map _ ≫ ·) (Category.id_comp _)
 
 end AlgebraicGeometry.Scheme.Hom

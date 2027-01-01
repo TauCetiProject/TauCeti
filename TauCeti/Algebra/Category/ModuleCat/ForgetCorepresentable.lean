@@ -93,8 +93,9 @@ size. -/
 instance preservesLimitsOfSize_forget₂_addCommGrpCat :
     PreservesLimitsOfSize.{w', w} (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) :=
   have : PreservesLimitsOfSize.{w', w}
-      (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v} ⋙ forget AddCommGrpCat.{v}) :=
-    inferInstanceAs (PreservesLimitsOfSize.{w', w} (forget (ModuleCat.{v} R)))
+      (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v} ⋙ forget AddCommGrpCat.{v}) := by
+    rw [HasForget₂.forget_comp]
+    infer_instance
   preservesLimits_of_reflects_of_preserves _ (forget AddCommGrpCat.{v})
 
 end ModuleCat
