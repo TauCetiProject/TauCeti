@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.Topology.KrullDimension
 
 /-!
-# Heights of primes on an affine chart
+# Heights of primes and Krull dimension on an affine chart
 
 On an affine open `U` of a scheme `X`, a point `x ∈ U` corresponds to the prime
 `hU.primeIdealOf x` of `Γ(X, U)`. Its height is the coheight of `x` in `X`
@@ -16,6 +17,9 @@ On an affine open `U` of a scheme `X`, a point `x ∈ U` corresponds to the prim
 preserves coheights, and on a spectrum the coheight of a point is the height of its prime. This is
 how a statement about the codimension of points of a scheme is reduced to a statement about
 heights of primes on an affine chart.
+
+In the same way, `Γ(X, U)` has Krull dimension at most that of `X`
+(`AlgebraicGeometry.IsAffineOpen.ringKrullDim_le_topologicalKrullDim`).
 -/
 
 public section
@@ -33,5 +37,12 @@ theorem height_primeIdealOf {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
   rw [idealHeight_eq_coheight Γ(X, U) (hU.primeIdealOf x)]
   exact (coheight_eq_of_isOpenImmersion hU.fromSpec).symm.trans
     (congrArg coheight (hU.fromSpec_primeIdealOf x))
+
+/-- The ring of functions on an affine open of a scheme `X` has Krull dimension at most the
+dimension of `X`. -/
+theorem ringKrullDim_le_topologicalKrullDim {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) :
+    ringKrullDim Γ(X, U) ≤ topologicalKrullDim X := by
+  rw [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
+  exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le
 
 end AlgebraicGeometry.IsAffineOpen

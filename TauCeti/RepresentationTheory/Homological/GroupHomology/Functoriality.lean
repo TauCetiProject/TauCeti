@@ -79,6 +79,8 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
 * `Rep.chainsMap_inclusion_comp_chainsMap_subtype`: the maps of inhomogeneous
   chains induced by inclusions of subgroups `S ≤ T ≤ G` compose.
 * `Rep.map_inclusion_comp_map_subtype`: so do the induced maps on homology.
+* `Rep.map_inclusion_refl`, `Rep.map_inclusion_trans`: the maps on homology induced by inclusions
+  between subgroups of `G` are functorial.
 -/
 
 public noncomputable section
@@ -584,6 +586,24 @@ theorem map_inclusion_comp_map_subtype (A : Rep R G) {S T : Subgroup G} (h : S �
   ext a
   exact resInclusionHom_hom_apply A h a
 
+/-- The inclusion of a subgroup into itself induces the identity on homology. -/
+theorem map_inclusion_refl (A : Rep R G) (S : Subgroup G) (n : ℕ) :
+    map (Subgroup.inclusion le_rfl) (resInclusionHom A (le_refl S)) n = 𝟙 _ :=
+  (map_congr (MonoidHom.ext fun x ↦ Subtype.ext (Subgroup.coe_inclusion le_rfl x))
+    (by ext x; exact resInclusionHom_hom_apply A _ x) n).trans (groupHomology.map_id n)
+
+/-- The maps on group homology induced by inclusions `S ≤ T ≤ U` of subgroups of `G` compose. -/
+@[reassoc]
+theorem map_inclusion_trans (A : Rep R G) {S T U : Subgroup G} (h : S ≤ T) (h' : T ≤ U) (n : ℕ) :
+    map (Subgroup.inclusion (h.trans h')) (resInclusionHom A (h.trans h')) n =
+      map (Subgroup.inclusion h) (resInclusionHom A h) n ≫
+        map (Subgroup.inclusion h') (resInclusionHom A h') n := by
+  rw [← map_comp]
+  refine map_congr rfl ?_ n
+  ext x
+  exact (resInclusionHom_hom_apply A _ x).trans ((resInclusionHom_hom_apply A h' _).trans
+    (resInclusionHom_hom_apply A h x)).symm
+
 end Rep
 
 namespace TauCeti.groupHomology
@@ -596,10 +616,7 @@ variable {k G : Type u} [CommRing k] [Group G]
 theorem isIso_map_inclusion_of_eq {H K : Subgroup G} (h : H = K) (M : Rep.{u} k G) (n : ℕ) :
     IsIso (map (Subgroup.inclusion h.le) (resInclusionHom M h.le) n) := by
   subst h
-  have : map (Subgroup.inclusion le_rfl) (resInclusionHom M (le_refl H)) n = 𝟙 _ :=
-    (map_congr (MonoidHom.ext fun x ↦ Subtype.ext (Subgroup.coe_inclusion le_rfl x))
-      (by ext x; exact resInclusionHom_hom_apply M _ x) n).trans (groupHomology.map_id n)
-  rw [this]
+  rw [map_inclusion_refl]
   infer_instance
 
 end TauCeti.groupHomology

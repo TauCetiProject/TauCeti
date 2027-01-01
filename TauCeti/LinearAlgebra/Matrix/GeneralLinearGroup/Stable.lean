@@ -71,6 +71,9 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
   inclusion `Fin m ↪ Fin n` of the first `m` indices.
 * `TauCeti.stabilizeGL_extendGL_succEmb`: the stabilization `g ↦ diag(g, 1)` commutes with the
   lower inclusion `g ↦ diag(1, g)`.
+* `TauCeti.StableGeneralLinearGroup.monotone_range_of`,
+  `TauCeti.StableGeneralLinearGroup.iSup_range_of`: `GL_∞(A)` is the increasing union of the images
+  of the groups `GL (Fin n) A`.
 * `TauCeti.StableGeneralLinearGroup.mem_elementarySubgroup_iff`: an element of `GL_∞(A)` is
   stably elementary exactly when it is represented by an elementary matrix of some size.
 * `TauCeti.StableGeneralLinearGroup.elementarySubgroup_normal`: `E_∞(A)` is normal.
@@ -297,6 +300,18 @@ theorem exists_of₂ (x y : StableGeneralLinearGroup A) :
     ∃ n u v, of A n u = x ∧ of A n v = y := by
   obtain ⟨n, u, v, rfl, rfl⟩ := DirectLimit.exists_eq_mk₂ (fun _ _ h ↦ stabilizeGL A h) x y
   exact ⟨n, u, v, of_apply n u, of_apply n v⟩
+
+/-- The images of the groups `GL (Fin n) A` in the stable general linear group increase with
+`n`. -/
+theorem monotone_range_of : Monotone fun n ↦ (of A n).range := by
+  rintro m n h _ ⟨u, rfl⟩
+  exact ⟨stabilizeGL A h u, of_stabilizeGL h u⟩
+
+/-- The stable general linear group is the union of the images of the groups `GL (Fin n) A`. -/
+theorem iSup_range_of : ⨆ n, (of A n).range = ⊤ :=
+  eq_top_iff.2 fun x _ ↦
+    let ⟨n, u, hu⟩ := exists_of x
+    Subgroup.mem_iSup_of_mem n ⟨u, hu⟩
 
 /-- The stable general linear group of the zero ring is trivial. -/
 instance instSubsingleton [Subsingleton A] : Subsingleton (StableGeneralLinearGroup A) := by

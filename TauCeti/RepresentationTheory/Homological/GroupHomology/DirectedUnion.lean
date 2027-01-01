@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 
@@ -17,8 +18,9 @@ whose union is `G`. Every class of `Hₙ(G, A)` is then the image of a class of 
 (`groupHomology.exists_map_subtype_eq`). In particular, if every `Hₙ(S i, A)` vanishes,
 so does `Hₙ(G, A)` (`TauCeti.groupHomology.isZero_groupHomology_of_directed`). Conversely, a class
 of `Hₙ(S i, A)` whose image in `Hₙ(G, A)` vanishes already vanishes in `Hₙ(S j, A)` for some
-`S j ⊇ S i` (`groupHomology.exists_map_inclusion_eq_zero`). Together these are the elementwise form
-of the statement that `Hₙ(G, A)` is the colimit of the `Hₙ(S i, A)`.
+`S j ⊇ S i` (`groupHomology.exists_map_inclusion_eq_zero`). Together these say that `Hₙ(G, A)` is
+the colimit of the `Hₙ(S i, A)` (`Rep.isColimitSubgroupHomologyCocone`), where the homology of the
+subgroups of `G` is organised as a functor `H ↦ Hₙ(H, A)` (`Rep.subgroupHomologyFunctor`).
 
 This follows from the finiteness of chains. An inhomogeneous chain is a finite combination of
 tuples of elements of `G`, so it involves finitely many elements of `G`, which all lie in one
@@ -37,6 +39,13 @@ acyclic modulo two.
 
 The map from `Hₙ(S i, A)` to `Hₙ(S j, A)` for `S i ≤ S j` is induced along `Subgroup.inclusion`
 by `Rep.resInclusionHom`.
+
+## Main definitions
+
+* `Rep.subgroupHomologyFunctor`: the functor `H ↦ Hₙ(H, A)` on the subgroups `H` of `G`.
+* `Rep.subgroupHomologyCocone`: its cocone with apex `Hₙ(G, A)`.
+* `Rep.isColimitSubgroupHomologyCocone`: over an increasing family of subgroups with union `G`,
+  indexed by a directed order, this cocone is colimiting.
 
 ## Main results
 
@@ -166,6 +175,49 @@ theorem exists_map_inclusion_eq_zero {ι : Type*} {S : ι → Subgroup G}
     (TauCeti.groupHomology.exists_le_chainsMap_subtype_f_eq_of_directed hS hG i) y hy
 
 end groupHomology
+
+namespace Rep
+
+open groupHomology
+
+variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G) (n : ℕ)
+
+/-- The homology of the subgroups of `G` with coefficients in a representation `A` of `G`, as a
+functor: a subgroup `H` goes to `Hₙ(H, A)`, and an inclusion `H ≤ K` to the map it induces. -/
+@[expose, simps]
+noncomputable def subgroupHomologyFunctor : Subgroup G ⥤ ModuleCat.{u} k where
+  obj H := groupHomology (res H.subtype A) n
+  map f := map (Subgroup.inclusion (leOfHom f)) (resInclusionHom A (leOfHom f)) n
+  map_id H := map_inclusion_refl A H n
+  map_comp f g := map_inclusion_trans A (leOfHom f) (leOfHom g) n
+
+/-- The maps `Hₙ(H, A) ⟶ Hₙ(G, A)` induced by the inclusions of the subgroups `H` of `G`, as a
+cocone on `Rep.subgroupHomologyFunctor A n`. -/
+@[expose, simps]
+noncomputable def subgroupHomologyCocone : Cocone (subgroupHomologyFunctor A n) where
+  pt := groupHomology A n
+  ι.app H := map H.subtype (𝟙 (res H.subtype A)) n
+  ι.naturality _ _ f :=
+    (map_inclusion_comp_map_subtype A (leOfHom f) n).trans (Category.comp_id _).symm
+
+/-- **Group homology commutes with directed unions.** Let `S i` be subgroups of `G`, increasing in
+an index `i` which runs through a nonempty directed order, whose union is `G`. Then the maps
+`Hₙ(S i, A) ⟶ Hₙ(G, A)` identify `Hₙ(G, A)` with the colimit of the `Hₙ(S i, A)`, for every
+representation `A` of `G`. -/
+noncomputable def isColimitSubgroupHomologyCocone {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [Nonempty ι] {S : ι → Subgroup G} (hS : Monotone S) (hG : ⨆ i, S i = ⊤) :
+    IsColimit ((subgroupHomologyCocone A n).whisker hS.functor) :=
+  TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _
+    (exists_map_subtype_eq hS.directed_le hG) fun i y hy ↦ by
+      -- `y` dies in some `S j ⊇ S i`, hence in `S l` for every `l` above both `i` and `j`
+      obtain ⟨j, hij, h⟩ := exists_map_inclusion_eq_zero hS.directed_le hG y hy
+      obtain ⟨l, hil, hjl⟩ := exists_ge_ge i j
+      exact ⟨l, hil, (ConcreteCategory.congr_hom
+        ((subgroupHomologyFunctor A n).map_comp (homOfLE hij) (homOfLE (hS hjl))) y).trans
+          ((congrArg _ h).trans
+            (_root_.map_zero ((subgroupHomologyFunctor A n).map (homOfLE (hS hjl))).hom))⟩
+
+end Rep
 
 namespace TauCeti.groupHomology
 
