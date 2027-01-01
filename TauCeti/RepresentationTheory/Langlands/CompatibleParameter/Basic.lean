@@ -55,10 +55,13 @@ The condition compares classes over `k` with classes over `K`, so it can only be
 that are defined over `k`. If `k` and `K` are algebraically closed, then
 `TauCeti.Langlands.exists_isCompatibleParameter_iff` says when a given `φ` is compatible with some
 family: the elements `φ(Frob_P)` must be semisimple, and their eigenvalues on one faithful
-representation of `G ⋊ Q` must lie in `k`. By `TauCeti.Langlands.IsCompatibleParameter.eqOn` the
-family is then unique outside `S`. In the other direction the family determines the class of `φ` at
-each Frobenius element outside `S` (`TauCeti.Langlands.IsCompatibleParameter.isConj_apply`); this
-file makes no statement about the global conjugacy class of `φ`.
+representation of `G ⋊ Q` must lie in `k`.
+
+If `k` is algebraically closed and `G` is of finite type, then a family with which `φ` is compatible
+is unique outside `S` (`TauCeti.Langlands.IsCompatibleParameter.eqOn`). In the other direction the
+family determines the class of `φ` at each Frobenius element outside `S`
+(`TauCeti.Langlands.IsCompatibleParameter.isConj_apply`); this file makes no statement about the
+global conjugacy class of `φ`.
 
 ## The local systems
 
@@ -81,10 +84,12 @@ sheaf.
 
 * `TauCeti.Langlands.IsCompatibleParameter.of_exists_hasLocalDegree`: it suffices to test one
   Frobenius element at each place outside `S`.
-* `TauCeti.Langlands.IsCompatibleParameter.eqOn`,
-  `TauCeti.Langlands.IsCompatibleParameter.isConj_apply`: what the two sides determine.
+* `TauCeti.Langlands.IsCompatibleParameter.eqOn`: the parameter determines the classes outside `S`,
+  if `k` is algebraically closed and `G` is of finite type.
+* `TauCeti.Langlands.IsCompatibleParameter.isConj_apply`: the classes determine the parameter
+  locally at the Frobenius elements outside `S`.
 * `TauCeti.Langlands.IsCompatibleParameter.isSemisimplePoint_of_mk_eq`: the classes outside `S` are
-  semisimple.
+  semisimple, if `k` is a field.
 * `TauCeti.Langlands.IsCompatibleParameter.conj`, `TauCeti.Langlands.IsCompatibleParameter.map`:
   conjugation by `G(K)`, for discrete `Q`, and functoriality in `G`.
 * `TauCeti.Langlands.IsCompatibleParameter.fgContinuousOnCompacts_algebraicComp`,
@@ -93,7 +98,7 @@ sheaf.
 * `TauCeti.Langlands.IsCompatibleParameter.charpoly_algebraicComp`: the characteristic
   polynomials of Frobenius elements.
 * `TauCeti.Langlands.exists_isCompatibleParameter_iff`: the criterion for the existence of a
-  compatible family of classes over `k`.
+  compatible family of classes over `k`, if `k` and `K` are algebraically closed.
 
 ## References
 
@@ -132,7 +137,7 @@ global parameter**, outside the set `S` of places, for a family `s` of conjugacy
 and if for every place `P` outside `S` the element `φ(Frob_P)` is semisimple and its class is the
 image of `s P` in `G(K) ⋊ Q`. Continuity is with a finite coefficient model over the topological
 ring `R`. -/
-structure IsCompatibleParameter (R : Type*) [CommRing R] [TopologicalSpace R] [Algebra R K]
+structure IsCompatibleParameter (R : Type*) [CommSemiring R] [TopologicalSpace R] [Algebra R K]
     (η : WeilGroup 𝔽 F E →ₜ* Q) (S : Set (Place 𝔽 F)) (s : Place 𝔽 F → ConjClasses (LGroup ρ k))
     (φ : WeilGroup 𝔽 F E →* LGroup ρ K) : Prop where
   /-- The homomorphism lies over `η`. -/
@@ -156,8 +161,8 @@ structure IsCompatibleParameter (R : Type*) [CommRing R] [TopologicalSpace R] [A
 
 namespace IsCompatibleParameter
 
-variable {R : Type*} [CommRing R] [TopologicalSpace R] [Algebra R K] {η : WeilGroup 𝔽 F E →ₜ* Q}
-  {S : Set (Place 𝔽 F)} {s s' : Place 𝔽 F → ConjClasses (LGroup ρ k)}
+variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [Algebra R K]
+  {η : WeilGroup 𝔽 F E →ₜ* Q} {S : Set (Place 𝔽 F)} {s s' : Place 𝔽 F → ConjClasses (LGroup ρ k)}
   {φ φ' : WeilGroup 𝔽 F E →* LGroup ρ K}
 
 /-! ### One Frobenius element at each place -/
@@ -277,7 +282,7 @@ theorem map {H' : _root_.CommHopfAlgCat.{u} k} {ρ' : Q →* Aut H'} {f : H' ⟶
 
 section LocalSystem
 
-variable (V : Type*) [AddCommGroup V] [Module k V]
+variable (V : Type*) [AddCommMonoid V] [Module k V]
   [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
 
 /-- **The representation `τ ∘ φ` is unramified outside `S`.** -/
@@ -336,8 +341,8 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* A
 
 namespace IsCompatibleParameter
 
-variable {R : Type*} [CommRing R] [TopologicalSpace R] [Algebra R K] {η : WeilGroup 𝔽 F E →ₜ* Q}
-  {S : Set (Place 𝔽 F)} {s s' : Place 𝔽 F → ConjClasses (LGroup ρ k)}
+variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [Algebra R K]
+  {η : WeilGroup 𝔽 F E →ₜ* Q} {S : Set (Place 𝔽 F)} {s s' : Place 𝔽 F → ConjClasses (LGroup ρ k)}
   {φ : WeilGroup 𝔽 F E →* LGroup ρ K}
 
 /-- **A parameter determines the classes outside `S`**, if `k` is algebraically closed and `G` is of
@@ -383,9 +388,10 @@ algebraically closed, and let `V` be a faithful representation of `G ⋊ Q`. A c
 homomorphism `φ : W_F → G(K) ⋊ Q` over `η` which is unramified outside `S` is a compatible parameter
 for some family of classes over `k` exactly when its values at the Frobenius elements outside `S`
 are semisimple and have their eigenvalues on `V` in `k`. -/
-theorem exists_isCompatibleParameter_iff [IsAlgClosed k] [IsAlgClosed K] {R : Type*} [CommRing R]
-    [TopologicalSpace R] [Algebra R K] {η : WeilGroup 𝔽 F E →ₜ* Q} {S : Set (Place 𝔽 F)}
-    {φ : WeilGroup 𝔽 F E →* LGroup ρ K} {V : Type u} [AddCommGroup V] [Module k V]
+theorem exists_isCompatibleParameter_iff [IsAlgClosed k] [IsAlgClosed K] {R : Type*}
+    [CommSemiring R] [TopologicalSpace R] [Algebra R K] {η : WeilGroup 𝔽 F E →ₜ* Q}
+    {S : Set (Place 𝔽 F)} {φ : WeilGroup 𝔽 F E →* LGroup ρ K} {V : Type u} [AddCommGroup V]
+    [Module k V]
     [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
     (hV : Comodule.IsFaithful (k := k) (H := (ConstantGroup.action ρ).coordinateHopfAlgebra)
       (V := V))

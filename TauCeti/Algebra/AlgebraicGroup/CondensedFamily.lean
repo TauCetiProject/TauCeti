@@ -218,10 +218,11 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
   simpa only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)] using .sum fun i _ ↦ (hx _).mul (hy _)
 
 /-- **The translates on both sides of a family of points whose coordinates are FG-continuous on
-compact subsets have this property too.** Unlike for the product of two varying families, the ring
-`R` need not be a topological ring. -/
-theorem fgContinuousOnCompacts_mul_mul_apply {k : Type*} [CommSemiring k] [Bialgebra k H]
-    [Algebra k A] {x : X → WithConv (H →ₐ[k] A)}
+compact subsets have this property too.** Unlike for the product of two varying families, the
+operations of `R` need not be continuous. -/
+theorem fgContinuousOnCompacts_mul_mul_apply {R k H A : Type*} [CommSemiring R]
+    [TopologicalSpace R] [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring A]
+    [Algebra R A] [Algebra k A] {x : X → WithConv (H →ₐ[k] A)}
     (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
     (a b : WithConv (H →ₐ[k] A)) (h : H) :
     FGContinuousOnCompacts R fun t ↦ (a * x t * b).ofConv h := by

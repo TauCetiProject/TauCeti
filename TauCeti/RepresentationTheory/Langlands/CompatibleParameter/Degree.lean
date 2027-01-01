@@ -93,7 +93,7 @@ variable [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [Fie
 /-- **The parameter of an element `x` which is semisimple over `K` is a compatible global
 parameter**, unramified at all places, for the classes of the elements `x ^ deg P`. The
 homomorphism `η : W_F → Q` is determined by the component of `x` in `Q`. -/
-theorem isCompatibleParameter_degreeParameter (R : Type*) [CommRing R] [TopologicalSpace R]
+theorem isCompatibleParameter_degreeParameter (R : Type*) [CommSemiring R] [TopologicalSpace R]
     [Algebra R K] {η : WeilGroup 𝔽 F E →ₜ* Q} {x : LGroup ρ k}
     (hx : IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K (mapValue ρ (Algebra.ofId k K) x)))
     (hη : ∀ w, η w = x.right ^ (WeilGroup.degree 𝔽 F E w).toAdd) :
@@ -129,7 +129,7 @@ theorem isCompatibleParameter_degreeParameter (R : Type*) [CommRing R] [Topologi
 /-- **The parameter of `diag(v, v⁻¹)` in `SL₂`** is a compatible global parameter for the classes of
 `diag(v ^ deg P, v ^ (- deg P))`. If `v` is a square root of the number of elements of `𝔽`, these
 are the Satake classes of the trivial representation of `PGL₂`. -/
-theorem isCompatibleParameter_degreeParameter_specialLinear (R : Type*) [CommRing R]
+theorem isCompatibleParameter_degreeParameter_specialLinear (R : Type*) [CommSemiring R]
     [TopologicalSpace R] [Algebra R K] (v : kˣ) :
     IsCompatibleParameter (ρ := (1 : Q →* Aut (SpecialLinear.coordinateHopfAlgebra k 2))) R
       (1 : WeilGroup 𝔽 F E →ₜ* Q) ∅

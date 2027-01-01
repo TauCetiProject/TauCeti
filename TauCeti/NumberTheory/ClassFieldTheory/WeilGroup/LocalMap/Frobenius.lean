@@ -45,6 +45,9 @@ has one well-defined conjugacy class of values at the geometric Frobenius elemen
   integers.
 * `TauCeti.WeilGroup.HasLocalDegree.unique`: an element has at most one local degree at `P`.
 
+The last two results assume that the algebraic closure of `k` in `E` is infinite, as it is for an
+algebraic closure `E` of `F`. Otherwise the degree on `W_F` is not defined.
+
 ## References
 
 * J. Tate, *Number theoretic background*, in *Automorphic Forms, Representations and L-functions*,
