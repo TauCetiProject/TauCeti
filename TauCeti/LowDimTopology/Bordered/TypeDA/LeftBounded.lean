@@ -35,6 +35,8 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 
 ## Main results
 
+* `TauCeti.TypeDAStructure.coeff_mem_morphisms`: the coefficient matrices of `P` are morphisms of
+  the underlying type `D` structure.
 * `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
   increases a height is left bounded.
 * `TauCeti.TypeDAStructure.toTypeD_restrict`: the type `D` structure underlying a restriction.
@@ -83,6 +85,14 @@ theorem toTypeD_idem : P.toTypeD.idem = P.idem :=
 @[simp]
 theorem toTypeD_coeff : P.toTypeD.coeff = P.coeff 0 Fin.elim0 :=
   (rfl)
+
+/-- The coefficient matrices of a type `DA` bimodule are morphisms of its underlying type `D`
+structure. -/
+theorem coeff_mem_morphisms (n : ℕ) (a : Fin n → A) :
+    P.coeff n a ∈ TypeDStructure.morphisms P.toTypeD P.toTypeD :=
+  TypeDStructure.mem_morphisms_iff.mpr fun y y' => by
+    rw [toTypeD_idem]
+    exact ⟨P.idem_mul_coeff n a y y', P.coeff_mul_idem n a y y'⟩
 
 /-- The type `D` structure underlying the restriction of `P` to generators closed under its
 operations is the restriction of the one underlying `P`. -/
