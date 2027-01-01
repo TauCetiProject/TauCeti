@@ -52,8 +52,7 @@ private theorem norm_toLp_le_of_lawNorm_le (T : X →L[𝕜] Y) (hν : MemLp id 
         (mul_le_mul' hB le_rfl)
     _ ≤ B * (‖T‖ₑ * lawNorm ν 2 y) := by
       gcongr
-      simpa only [ofReal_norm, ContinuousLinearMap.coe_coe] using
-        T.toLinearMap.lawNorm_comp_le (ν := ν) (s := 2) (fun z ↦ T.le_opNorm z) y
+      exact T.lawNorm_comp_le y
     _ ≤ B * (‖T‖ₑ * lawNorm ν 2 x) := by gcongr
     _ ≤ B * (‖T‖ₑ * ((A : ℝ≥0∞) * ENNReal.ofReal ‖WithLp.toLp 2 x‖)) := by
       gcongr
