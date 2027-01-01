@@ -205,6 +205,7 @@ theorem HasRelativePosition.mapValue (h : HasRelativePosition O l g) {O' K' : Ty
 /-- **Relative positions do not depend on the base ring**: for an `R`-algebra `S` and an `S`-algebra
 `O`, a point of `G(K)` has relative position `l` exactly when the corresponding point of `G_S(K)`
 has as relative position the base change of `l` to `S`. -/
+@[simp]
 theorem hasRelativePosition_baseChangeCocharacter_iff (S : Type*) [CommRing S] [Algebra R S]
     [Algebra S O] [Algebra S K] [IsScalarTower R S O] [IsScalarTower R S K] [IsScalarTower S O K] :
     HasRelativePosition O (l.baseChangeCocharacter S)

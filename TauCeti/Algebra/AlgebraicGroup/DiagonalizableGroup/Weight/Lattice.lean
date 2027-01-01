@@ -74,27 +74,31 @@ theorem coe_mem_weightSpace_of_mem_weightSpace
 end RestrictScalars
 
 variable {R F C X : Type*} {V : Type*} [CommRing R] [IsPrincipalIdealRing R]
-  [Field F] [Algebra R F] [IsFractionRing R F] [Ring C] [Bialgebra R C] [Module.Flat R C]
-  [CommMonoid X] [AddCommGroup V] [Module F V] [Module R V] [IsScalarTower R F V]
+  [Field F] [Algebra R F] [IsFractionRing R F] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [Module.Flat R C] [AddCommGroup V] [Module F V] [Module R V] [IsScalarTower R F V]
   [Comodule F (F ⊗[R] C) V] [Module.Finite F V]
 
 variable (V) in
-/-- **Stable lattices with a basis of weight vectors.** Let `G = Spec C` be a flat affine group
-scheme over a principal ideal domain `R` with fraction field `F`, and let `π : C → R[X]` give a
-homomorphism `D(X) → G`. Every finite-dimensional representation `V` of the generic fibre of `G` has
-a full `R`-lattice that is a representation of `G` and has an `R`-basis of weight vectors. -/
-theorem exists_isFullLattice_basis_mem_weightSpace (π : C →ₐc[R] MonoidAlgebra R X) :
+/-- **Stable lattices with a basis of weight vectors.** Let `C` be a flat coalgebra over a principal
+ideal domain `R` with fraction field `F`, and let `π : C → R[X]` be a morphism of coalgebras. Every
+finite-dimensional comodule `V` over `F ⊗[R] C` has a full `R`-lattice that is a `C`-comodule and
+has an `R`-basis of weight vectors. For instance, `C` is the coordinate ring of a flat affine group
+scheme `G` over `R`, `V` is a representation of its generic fibre, and `π` is given by a
+homomorphism `D(X) → G`. -/
+theorem exists_isFullLattice_basis_mem_weightSpace (π : C →ₗc[R] MonoidAlgebra R X) :
     letI := Comodule.restrictScalars (R := R) (A := F) (C := C) (M := V)
     ∃ (L : Subcomodule R C V) (_ : L.toSubmodule.IsFullLattice F) (n : ℕ)
-      (b : Basis (Fin n) R L) (wt : Fin n → X), ∀ i, b i ∈ weightSpace L π.toCoalgHom (wt i) := by
+      (b : Basis (Fin n) R L) (wt : Fin n → X), ∀ i, b i ∈ weightSpace L π (wt i) := by
   let := Comodule.restrictScalars (R := R) (A := F) (C := C) (M := V)
   have : IsDomain R := (IsFractionRing.injective R F).isDomain _
   obtain ⟨L, -, hL⟩ := Subcomodule.exists_le_isFullLattice (O := R) (C := C) (V := V) F
     Submodule.fg_bot
-  have : Module.Finite R L := Module.Finite.iff_fg.mpr hL.fg
+  have : Module.Finite R L :=
+    (Module.Finite.equiv_iff L.toSubmoduleEquiv).mpr (Module.Finite.iff_fg.mpr hL.fg)
   have : Module.IsTorsionFree R V := .trans_faithfulSMul R F V
-  have : Module.IsTorsionFree R L := L.toSubmodule.instIsTorsionFree
-  obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace L π.toCoalgHom
+  have : Module.IsTorsionFree R L :=
+    L.toSubmoduleEquiv.injective.moduleIsTorsionFree _ (map_smul L.toSubmoduleEquiv)
+  obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace L π
   exact ⟨L, hL, _, b.reindex (Fintype.equivFin ι), wt ∘ (Fintype.equivFin ι).symm,
     fun i ↦ by simpa using hb _⟩
 

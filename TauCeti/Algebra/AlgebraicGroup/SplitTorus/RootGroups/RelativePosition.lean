@@ -62,7 +62,8 @@ every `a ∈ O` and every `j` up to the string length `k_{α_i}` of `y`.
   smooth group with connected generic fibre, the double cosets of `λ_μ(ϖ)` for different dominant
   `μ` are disjoint.
 * `TauCeti.SplitMaximalTorus.RootGroups.hasRelativePosition_iff_exists_weylGroup_smul_eq`: in the
-  same situation, the relative positions of a point form one orbit of the Weyl group.
+  same situation, if `P` is reduced, the relative positions of a point form one orbit of the Weyl
+  group.
 
 ## References
 

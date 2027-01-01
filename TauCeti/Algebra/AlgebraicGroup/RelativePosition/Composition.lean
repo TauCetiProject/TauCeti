@@ -197,11 +197,11 @@ theorem IsHighestWeight.pairing_le_sum_of_hasRelativePosition_list_prod [HopfAlg
   let : Module O N := Module.compHom N (algebraMap O K)
   have : IsScalarTower O K N := .of_algebraMap_smul fun _ _ ↦ rfl
   let := Comodule.restrictScalars (R := O) (A := K) (C := H) (M := N)
-  obtain ⟨L, _, n, b, wt, hb⟩ := exists_isFullLattice_basis_mem_weightSpace (F := K) N π
+  obtain ⟨L, _, n, b, wt, hb⟩ := exists_isFullLattice_basis_mem_weightSpace (F := K) N π.toCoalgHom
   -- This basis is also a basis of `N`, so the weight `x` occurs in it and is the largest one.
-  let b' : Basis (Fin n) K N := Basis.extendOfIsFullLattice K (M := L.toSubmodule) b
+  let b' : Basis (Fin n) K N := (b.map L.toSubmoduleEquiv).extendOfIsFullLattice K
   have hb' (i : Fin n) : b' i ∈ weightSpace N (π.monoidAlgebraBaseChange K).toCoalgHom (wt i) := by
-    rw [show b' i = b i from Basis.extendOfIsFullLattice_apply K (M := L.toSubmodule) b i]
+    rw [Basis.extendOfIsFullLattice_apply, Basis.map_apply, Subcomodule.coe_toSubmoduleEquiv_apply]
     exact coe_mem_weightSpace_of_mem_weightSpace π L (hb i)
   obtain ⟨j, rfl⟩ := hv.mem_range_of_basis_cyclic b' hb'
   refine b.pairing_le_sum_of_hasRelativePosition_list_prod hb ?_ hφ j
