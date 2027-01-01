@@ -145,9 +145,9 @@ end Face
 section MinExposedFace
 
 /-- The *minimal exposed face* of `K` at `x`: the intersection of all exposed subsets of `K`
-that contain `x`. For a point of a convex polytope it is the unique exposed face whose
+that contain `x`. For a point of a convex polyhedron it is the unique exposed face whose
 relative interior contains the point
-(`Set.IsConvexPolytope.existsUnique_mem_intrinsicInterior_isExposed`). -/
+(`TauCeti.IsConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed`). -/
 def minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
     (K : Set X) (x : X) : Set X :=
   ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F
@@ -171,9 +171,22 @@ theorem mem_minExposedFace_iff {X : Type*} [AddCommGroup X] [Module ℝ X] [Topo
   rw [minExposedFace, mem_iInter₂]
   exact ⟨fun h F hF hx => h F ⟨hF, hx⟩, fun h F hF => h F hF.1 hF.2⟩
 
-theorem minExposedFace_subset {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-    {K F : Set X} {x : X} (hF : IsExposed ℝ K F) (hxF : x ∈ F) : K.minExposedFace x ⊆ F :=
+/-- The minimal exposed face at `x` is contained in every exposed face containing `x`. -/
+theorem _root_.IsExposed.minExposedFace_subset {X : Type*} [AddCommGroup X] [Module ℝ X]
+    [TopologicalSpace X] {K F : Set X} {x : X} (hF : IsExposed ℝ K F)
+    (hxF : x ∈ F) : K.minExposedFace x ⊆ F :=
   fun _ hy => mem_iInter₂.1 hy F ⟨hF, hxF⟩
+
+/-- If a set has finitely many exposed subsets, the minimal exposed face at a point of the set
+is itself exposed. -/
+theorem Finite.isExposed_minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X]
+    [TopologicalSpace X] {P : Set X} (hfin : {F | IsExposed ℝ P F}.Finite)
+    {x : X} (hx : x ∈ P) : IsExposed ℝ P (P.minExposedFace x) := by
+  have hSfin : {G | IsExposed ℝ P G ∧ x ∈ G}.Finite :=
+    hfin.subset fun _ h => h.1
+  rw [minExposedFace_def, ← hSfin.coe_toFinset, ← sInter_eq_biInter]
+  exact IsExposed.sInter ⟨P, hSfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
+    fun G hG => (hSfin.mem_toFinset.1 hG).1
 
 end MinExposedFace
 

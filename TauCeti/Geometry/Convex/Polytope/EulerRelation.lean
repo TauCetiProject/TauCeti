@@ -12,7 +12,9 @@ import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.Order.Group.Finite
+import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Topology.Order.OpenInterval
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.HahnBanach
@@ -219,81 +221,12 @@ private theorem jump_sum {ι : Type*} (s : Finset ι) (T : Finset ℝ) (ε : ℝ
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ => by rw [Finset.sum_sub_distrib]
 
-/-- A positive step smaller than every positive difference of elements of T. -/
-private theorem exists_step (T : Finset ℝ) :
-    ∃ ε > 0, ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b := by
-  obtain ⟨δ, hδ, h⟩ := TauCeti.exists_pos_forall_add_le_of_forall_lt
-    (f := fun p : {p : T × T // (p.1 : ℝ) < p.2} => (p.val.1 : ℝ))
-    (g := fun p => (p.val.2 : ℝ)) fun p => p.property
-  refine ⟨δ / 2, half_pos hδ, ?_⟩
-  intro a ha b hb hab
-  have := h ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩
-  dsimp only at this
-  linarith
+private theorem jump_sub (T : Finset ℝ) (ε : ℝ) (g h : ℝ → ℤ) :
+    jump T ε (g - h) = jump T ε g - jump T ε h := by
+  simp only [jump, ← Finset.sum_sub_distrib, Pi.sub_apply]
+  exact Finset.sum_congr rfl fun t _ => by ring
 
 variable {T : Finset ℝ} {ε : ℝ}
-
-/-- The jump of the indicator of a point of T is 1. -/
-private theorem jump_ind_singleton (hε0 : 0 < ε)
-    (hε : ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b) {c : ℝ} (hc : c ∈ T) :
-    jump T ε (Set.indicator {c} 1) = 1 := by
-  have key : ∀ t ∈ T, Set.indicator {c} 1 t - Set.indicator {c} 1 (t + ε) =
-      if t = c then (1 : ℤ) else 0 := by
-    intro t ht
-    classical
-    rw [Set.indicator_apply, Set.indicator_apply, Pi.one_apply, Pi.one_apply]
-    by_cases htc : t = c
-    · subst htc
-      have hnot : t + ε ∉ ({t} : Set ℝ) := by simp; linarith
-      rw [ite_eq_left (mem_singleton t), ite_eq_right hnot, ite_eq_left rfl]
-      simp
-    · rw [ite_eq_right htc]
-      have h1 : t ∉ ({c} : Set ℝ) := by simpa using htc
-      have h2 : t + ε ∉ ({c} : Set ℝ) := by
-        simp only [mem_singleton_iff]
-        intro hte
-        have hlt : t < c := by linarith
-        have := hε t ht c hc hlt
-        linarith
-      rw [ite_eq_right h1, ite_eq_right h2]
-      simp
-  rw [jump, Finset.sum_congr rfl key, Finset.sum_ite_eq', ite_eq_left hc]
-
-/-- The jump of the indicator of an open interval with endpoints in T is -1. -/
-private theorem jump_ind_Ioo (hε0 : 0 < ε)
-    (hε : ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
-    (hab : a < b) : jump T ε (Set.indicator (Ioo a b) 1) = -1 := by
-  have key : ∀ t ∈ T, Set.indicator (Ioo a b) 1 t - Set.indicator (Ioo a b) 1 (t + ε) =
-      if t = a then -1 else 0 := by
-    intro t ht
-    classical
-    rw [Set.indicator_apply, Set.indicator_apply, Pi.one_apply, Pi.one_apply]
-    by_cases hta : t = a
-    · subst hta
-      have hnot : t ∉ Ioo t b := by simp [mem_Ioo]
-      have hmem : t + ε ∈ Ioo t b := ⟨by linarith, hε t ht b hb hab⟩
-      rw [ite_eq_right hnot, ite_eq_left hmem, ite_eq_left rfl]
-      simp
-    · rw [ite_eq_right hta]
-      by_cases h1 : t ∈ Ioo a b
-      · have hltb : t < b := h1.2
-        have h2 : t + ε ∈ Ioo a b := ⟨by linarith [h1.1], hε t ht b hb hltb⟩
-        rw [ite_eq_left h1, ite_eq_left h2]
-        simp
-      · have h2 : t + ε ∉ Ioo a b := by
-          intro h2
-          by_cases hlt : t < a
-          · have := hε t ht a ha hlt
-            linarith [h2.1]
-          · have hgt : a < t := lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm hta)
-            have hbt : b ≤ t := by
-              by_contra hnb
-              push Not at hnb
-              exact h1 ⟨hgt, hnb⟩
-            linarith [h2.2]
-        rw [ite_eq_right h1, ite_eq_right h2]
-        simp
-  rw [jump, Finset.sum_congr rfl key, Finset.sum_ite_eq', ite_eq_left ha]
 
 /-- The jump of the indicator of a closed interval with endpoints in T is 1. -/
 private theorem jump_ind_Icc (hε0 : 0 < ε)
@@ -331,6 +264,30 @@ private theorem jump_ind_Icc (hε0 : 0 < ε)
         simp
   rw [jump, Finset.sum_congr rfl key, Finset.sum_ite_eq', ite_eq_left hb]
 
+/-- The jump of an open interval is the closed-interval jump minus its endpoint jumps. -/
+private theorem jump_ind_Ioo (hε0 : 0 < ε)
+    (hε : ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
+    (hab : a < b) : jump T ε (Set.indicator (Ioo a b) 1) = -1 := by
+  have hsplit : (Set.indicator (Ioo a b) 1 : ℝ → ℤ) =
+      Set.indicator (Icc a b) 1 - Set.indicator {a} 1 - Set.indicator {b} 1 := by
+    funext t
+    by_cases hta : t = a
+    · subst t
+      simp [hab.le, hab.ne]
+    by_cases htb : t = b
+    · subst t
+      simp [hab.le, hab.ne.symm]
+    have hmem : t ∈ Icc a b ↔ t ∈ Ioo a b :=
+      ⟨fun h => ⟨lt_of_le_of_ne h.1 (Ne.symm hta), lt_of_le_of_ne h.2 htb⟩,
+        fun h => ⟨h.1.le, h.2.le⟩⟩
+    simp [Set.indicator_apply, hmem, hta, htb]
+  have hleft : jump T ε (Set.indicator {a} 1) = 1 := by
+    simpa only [Set.Icc_self] using jump_ind_Icc hε0 hε ha ha le_rfl
+  have hright : jump T ε (Set.indicator {b} 1) = 1 := by
+    simpa only [Set.Icc_self] using jump_ind_Icc hε0 hε hb hb le_rfl
+  rw [hsplit, jump_sub, jump_sub, jump_ind_Icc hε0 hε ha hb hab.le, hleft, hright]
+  norm_num
+
 end OneVariable
 
 
@@ -361,7 +318,7 @@ variable {W V : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 /-- The pull-back of a cell along an injective continuous affine map from a
 finite-dimensional space is a cell, whenever the pull-back is nonempty. -/
 private theorem IsCell.preimage_of_nonempty [FiniteDimensional ℝ W]
-    (φ : W →ᵃ[ℝ] V) (hφ : Function.Injective φ) (hcont : Continuous φ)
+    (φ : W →ᵃ[ℝ] V) (hφ : Function.Injective φ)
     {C : Set V} {A : AffineSubspace ℝ V} (hC : IsCell C A)
     (B : AffineSubspace ℝ W) (hB : (B : Set W) = φ ⁻¹' (A : Set V))
     (hne : (φ ⁻¹' C).Nonempty) :
@@ -374,40 +331,14 @@ private theorem IsCell.preimage_of_nonempty [FiniteDimensional ℝ W]
   · obtain ⟨K, hK⟩ := AffineMap.antilipschitzWith_of_finiteDimensional hφ
     exact hK.isBounded_preimage hC.bounded
   · intro w hw
-    obtain ⟨U, hU, hUC⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 (hC.mem_nhdsWithin _ hw)
-    refine mem_nhdsWithin_iff_exists_mem_nhds_inter.2
-      ⟨φ ⁻¹' U, hcont.continuousAt.preimage_mem_nhds hU, ?_⟩
-    rintro z ⟨hzU, hzB⟩
-    have hzA : φ z ∈ A := by
-      have : z ∈ (B : Set W) := hzB
-      rw [hB] at this
-      exact this
-    exact hUC ⟨hzU, hzA⟩
+    rw [hB]
+    exact φ.continuous_of_finiteDimensional.continuousWithinAt.preimage_mem_nhdsWithin''
+      (hC.mem_nhdsWithin (φ w) hw) rfl
 
 end PreimageCell
 
 
 section MainProof
-
-/-- A cell whose image under a linear functional is a nondegenerate open interval is not a
-point. -/
-private theorem IsCell.finrank_direction_ne_zero {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {C : Set V} {A : AffineSubspace ℝ V}
-    (hC : IsCell C A) (f : V →L[ℝ] ℝ) {a b : ℝ} (himg : f '' C = Ioo a b) (hab : a < b) :
-    finrank ℝ A.direction ≠ 0 := by
-  intro h0
-  have hbot : A.direction = ⊥ := Submodule.finrank_eq_zero.1 h0
-  have hCs : C.Subsingleton := by
-    intro x hx y hy
-    have hxy := AffineSubspace.vsub_mem_direction (hC.subset hx) (hC.subset hy)
-    rw [hbot, Submodule.mem_bot] at hxy
-    exact vsub_eq_zero_iff_eq.1 hxy
-  have h1 : (a + b) / 2 ∈ f '' C := by
-    rw [himg, Set.mem_Ioo]; constructor <;> linarith
-  have h2 : (3 * a + b) / 4 ∈ f '' C := by
-    rw [himg, Set.mem_Ioo]; constructor <;> linarith
-  have := hCs.image f h1 h2
-  linarith
 
 /-- If a signed combination of indicators of points and open intervals is the indicator of the
 image of a compact convex set `K` under `f`, the combination of the signs `(-1) ^ dim` is `1`
@@ -442,7 +373,9 @@ private theorem sum_mul_neg_one_pow_finrank_direction_eq_ite {V : Type*} [Normed
     by_cases hi : cst i
     · have : hw i = fun t => (-1 : ℤ) ^ finrank ℝ (A i).direction * Set.indicator {c i} 1 t := by
         funext t; exact ite_eq_left hi
-      rw [this, jump_mul, jump_ind_singleton hε0 hε (hcT i hi), mul_one]
+      have hpoint : jump T ε (Set.indicator {c i} 1) = 1 := by
+        simpa only [Set.Icc_self] using jump_ind_Icc hε0 hε (hcT i hi) (hcT i hi) le_rfl
+      rw [this, jump_mul, hpoint, mul_one]
     · have : hw i = fun t =>
           (-1 : ℤ) ^ (finrank ℝ (A i).direction - 1) * Set.indicator (Ioo (a i) (b i)) 1 t := by
         funext t; exact ite_eq_right hi
@@ -481,7 +414,6 @@ private theorem sum_indicator_slice {V : Type*} [NormedAddCommGroup V] [NormedSp
     (f : V →L[ℝ] ℝ) (e : V) (t : ℝ) (y : LinearMap.ker (f : V →ₗ[ℝ] ℝ)) :
     ∑ i : {i // (slice f e t (C i)).Nonempty}, n i * Set.indicator (slice f e t (C i)) 1 y =
       Set.indicator (slice f e t K) 1 y := by
-  let ι' := {i : ι // (slice f e t (C i)).Nonempty}
   have hind : ∀ D : Set V,
       @Eq ℤ (Set.indicator (slice f e t D) 1 y)
         (Set.indicator D 1 (sliceMap f e t y)) := by
@@ -490,30 +422,13 @@ private theorem sum_indicator_slice {V : Type*} [NormedAddCommGroup V] [NormedSp
     rw [Pi.one_comp] at h
     rw [slice]
     exact h.symm
-  have h0 := hsum (sliceMap f e t y)
-  have hfilter : ∑ i ∈ Finset.univ.filter (fun i => (slice f e t (C i)).Nonempty),
-      n i * Set.indicator (C i) 1 (sliceMap f e t y) =
-      ∑ i, n i * Set.indicator (C i) 1 (sliceMap f e t y) := by
-    refine Finset.sum_subset (Finset.filter_subset _ _) ?_
-    intro i _ hi
-    have hempty : ¬ (slice f e t (C i)).Nonempty := by
-      simpa using hi
-    have : sliceMap f e t y ∉ C i := fun h => hempty ⟨y, h⟩
-    simp [Set.indicator_of_notMem this]
-  rw [hind K]
-  calc
-    ∑ i : ι', n i * Set.indicator (slice f e t (C i)) 1 y
-        = ∑ i : ι', n i * Set.indicator (C i) 1 (sliceMap f e t y) :=
-          Finset.sum_congr rfl fun i _ =>
-            congrArg (fun z : ℤ => n i * z) (hind (C i))
-    _ = ∑ i ∈ Finset.univ.filter (fun i => (slice f e t (C i)).Nonempty),
-          n i * Set.indicator (C i) 1 (sliceMap f e t y) :=
-          (Finset.sum_subtype
-            (p := fun i => (slice f e t (C i)).Nonempty)
-            (Finset.univ.filter fun i => (slice f e t (C i)).Nonempty)
-            (by intro i; simp [Finset.mem_filter])
-            (fun i => n i * Set.indicator (C i) 1 (sliceMap f e t y))).symm
-    _ = Set.indicator K 1 (sliceMap f e t y) := hfilter.trans h0
+  rw [hind K, ← hsum (sliceMap f e t y)]
+  symm
+  refine Finset.sum_congr_set {i | (slice f e t (C i)).Nonempty} _ _ (fun i _ => ?_) ?_
+  · rw [hind (C i)]
+  · intro i hi
+    have hn : sliceMap f e t y ∉ C i := fun h => hi ⟨y, h⟩
+    simp [Set.indicator_of_notMem hn]
 
 open Classical in
 /-- The signed contribution of the slice of a single cell at level `t`. -/
@@ -633,7 +548,7 @@ private theorem euler_cells_aux : ∀ m : ℕ,
     let TK : Finset ℝ := if K.Nonempty then {sInf (f '' K), sSup (f '' K)} else ∅
     let T : Finset ℝ :=
       Finset.univ.biUnion (fun i => if cst i then {c i} else {a i, b i}) ∪ TK
-    obtain ⟨ε, hε0, hε⟩ := exists_step T
+    obtain ⟨ε, hε0, hε⟩ := T.exists_pos_forall_add_lt_of_mem
     let hw : ι → ℝ → ℤ := fun i t =>
       if cst i then (-1 : ℤ) ^ finrank ℝ (A i).direction * Set.indicator {c i} 1 t
       else (-1 : ℤ) ^ (finrank ℝ (A i).direction - 1) * Set.indicator (Ioo (a i) (b i)) 1 t
@@ -642,10 +557,8 @@ private theorem euler_cells_aux : ∀ m : ℕ,
     have hcT : ∀ i, cst i → c i ∈ T := fun i hi => hT _ i (by simp [hi])
     have haT : ∀ i, ¬ cst i → a i ∈ T := fun i hi => hT _ i (by simp [hi])
     have hbT : ∀ i, ¬ cst i → b i ∈ T := fun i hi => hT _ i (by simp [hi])
-    -- image description
-    have himg : ∀ i, ¬ cst i →
-        f '' C i = Ioo (a i) (b i) ∧ a i < b i := fun i hi =>
-      (hcell i).image_eq_Ioo f hi
+    have hab : ∀ i, ¬ cst i → a i < b i := fun i hi =>
+      ((hcell i).image_eq_Ioo f hi).2
     -- the slice identity
     have hslice : ∀ t, ∑ i, n i * hw i t = Set.indicator (f '' K) 1 t := by
       intro t
@@ -655,7 +568,7 @@ private theorem euler_cells_aux : ∀ m : ℕ,
         (fun i : ι' => AffineSubspace.comap (sliceMap f e t) (A i))
         (fun i : ι' => n i)
         (fun i => IsCell.preimage_of_nonempty (sliceMap f e t) (injective_sliceMap f e t)
-          (continuous_sliceMap f e t) (hcell i) _ (AffineSubspace.coe_comap _ _) i.property)
+          (hcell i) _ (AffineSubspace.coe_comap _ _) i.property)
         (slice f e t K)
         (hKc.affine_preimage _)
         (isCompact_slice f e t hKk)
@@ -664,16 +577,15 @@ private theorem euler_cells_aux : ∀ m : ℕ,
       have hsub : ∑ i : ι', n i *
           (-1 : ℤ) ^ finrank ℝ (AffineSubspace.comap (sliceMap f e t) (A i)).direction =
           ∑ i, n i * hw i t := by
-        rw [← Finset.sum_subtype (Finset.univ.filter
-          fun i => (slice f e t (C i)).Nonempty) (by simp)
-          (fun i => n i * (-1 : ℤ) ^
-            finrank ℝ (AffineSubspace.comap (sliceMap f e t) (A i)).direction)]
-        rw [Finset.sum_filter]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have h := (hcell i).ite_neg_one_pow_finrank_direction_comap_sliceMap f he t (hp i)
-        simp only [hw]
-        rw [← h]
-        split_ifs <;> simp
+        symm
+        refine Finset.sum_congr_set {i | (slice f e t (C i)).Nonempty} _ _
+          (fun i hi => ?_) (fun i hi => ?_)
+        · have hs : (slice f e t (C i)).Nonempty := hi
+          have h := (hcell i).ite_neg_one_pow_finrank_direction_comap_sliceMap f he t (hp i)
+          rw [show hw i t = _ from h.symm, ite_eq_left hs]
+        · have hs : ¬ (slice f e t (C i)).Nonempty := hi
+          have h := (hcell i).ite_neg_one_pow_finrank_direction_comap_sliceMap f he t (hp i)
+          rw [show hw i t = _ from h.symm, ite_eq_right hs, mul_zero]
       rw [← hsub, hIH]
       by_cases hne : (slice f e t K).Nonempty
       · rw [ite_eq_left hne, Set.indicator_of_mem ((slice_nonempty_iff f he t K).1 hne),
@@ -681,8 +593,11 @@ private theorem euler_cells_aux : ∀ m : ℕ,
       · rw [ite_eq_right hne,
           Set.indicator_of_notMem (fun h => hne ((slice_nonempty_iff f he t K).2 h))]
     exact sum_mul_neg_one_pow_finrank_direction_eq_ite A n cst a b c f K hKc hKk T ε hε0 hε
-      hcT haT hbT (fun i hi => (himg i hi).2)
-      (fun i hi => (hcell i).finrank_direction_ne_zero f (himg i hi).1 (himg i hi).2)
+      hcT haT hbT hab
+      (fun i hi h0 => hi (by
+        dsimp only [cst]
+        rw [Submodule.finrank_eq_zero.mp h0]
+        simp))
       (fun hK => ⟨by
         refine Finset.mem_union_right _ ?_
         simp [TK, hK], by
@@ -734,25 +649,12 @@ private theorem sum_indicator_intrinsicInterior {K : Set E} (hK : IsConvexPolyto
     have hF0SF : F0 ∈ (finite_exposedFaces hK).toFinset :=
       (hmem F0).2 ⟨hF0.1, ⟨x, intrinsicInterior_subset hF0.2⟩⟩
     rw [Set.indicator_of_mem hx, Pi.one_apply]
-    have : ∑ F : (finite_exposedFaces hK).toFinset,
-        (1 : ℤ) * Set.indicator (intrinsicInterior ℝ (F : Set E)) 1 x =
-        ∑ F : (finite_exposedFaces hK).toFinset, if (F : Set E) = F0 then 1 else 0 := by
-      refine Finset.sum_congr rfl fun F _ => ?_
-      rw [one_mul]
-      by_cases h : (F : Set E) = F0
-      · rw [ite_eq_left h, h]
-        exact Set.indicator_of_mem hF0.2 1
-      · rw [ite_eq_right h]
-        refine Set.indicator_of_notMem ?_ 1
-        intro hxF
-        exact h (huniq F ⟨((hmem F).1 F.property).1, hxF⟩)
-    rw [this]
-    have hcard : (Finset.univ.filter fun F : (finite_exposedFaces hK).toFinset =>
-        (F : Set E) = F0) = {⟨F0, hF0SF⟩} := by
-      ext F
-      simp [Subtype.ext_iff]
-    rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, hcard]
-    simp
+    rw [Fintype.sum_eq_single (⟨F0, hF0SF⟩ : (finite_exposedFaces hK).toFinset)]
+    · simp [Set.indicator_of_mem hF0.2]
+    · intro F hF
+      have hn : x ∉ intrinsicInterior ℝ (F : Set E) := fun hxF =>
+        hF (Subtype.ext (huniq F ⟨((hmem F).1 F.property).1, hxF⟩))
+      simp [Set.indicator_of_notMem hn]
   · rw [Set.indicator_of_notMem hx]
     refine Finset.sum_eq_zero fun F _ => ?_
     have hFK : (F : Set E) ⊆ K := ((hmem F).1 F.property).1.subset
@@ -874,19 +776,12 @@ theorem _root_.Set.IsConvexPolytope.sum_neg_one_pow_mul_ncard_faces_eq_one
     rw [Finset.mem_range, Nat.lt_succ_iff]
     have h := vectorSpan_mono ℝ ((hmem F).1 hF).1.subset
     exact Submodule.finrank_mono h
-  calc ∑ k ∈ Finset.range (finrank ℝ (vectorSpan ℝ (K : Set E)) + 1),
-        (-1 : ℤ) ^ k * (faces k K).ncard
-      = ∑ k ∈ Finset.range (finrank ℝ (vectorSpan ℝ (K : Set E)) + 1),
-          ∑ F ∈ SF with finrank ℝ (vectorSpan ℝ F) = k,
-            (-1 : ℤ) ^ finrank ℝ (vectorSpan ℝ F) := by
-        refine Finset.sum_congr rfl fun k _ => ?_
-        have hk : ∀ F ∈ SF.filter (fun F => finrank ℝ (vectorSpan ℝ F) = k),
-            (-1 : ℤ) ^ finrank ℝ (vectorSpan ℝ F) = (-1) ^ k := fun F hF => by
-          rw [(Finset.mem_filter.1 hF).2]
-        rw [Finset.sum_congr rfl hk, Finset.sum_const, nsmul_eq_mul, hcard k, mul_comm]
-    _ = ∑ F ∈ SF, (-1 : ℤ) ^ finrank ℝ (vectorSpan ℝ F) :=
-        Finset.sum_fiberwise_of_maps_to hle _
+  calc
+    _ = ∑ F ∈ SF, (-1 : ℤ) ^ finrank ℝ (vectorSpan ℝ F) := by
+      simpa only [hcard, nsmul_eq_mul, mul_comm] using
+        TauCeti.sum_card_filter_nsmul_eq_sum_comp hle (fun k => (-1 : ℤ) ^ k)
     _ = 1 := sum_exposed_eq_one hK K.nonempty
+
 
 end Euler
 

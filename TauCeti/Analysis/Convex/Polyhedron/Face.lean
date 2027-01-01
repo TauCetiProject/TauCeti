@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Convex.ZeroLocus
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import Mathlib.Analysis.Convex.Exposed
+public import Mathlib.Analysis.Convex.Intrinsic
+public import TauCeti.Analysis.Convex.Exposed.Face
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 import Mathlib.Data.Fintype.Powerset
@@ -52,6 +55,10 @@ The active-inequality separation lemma is adapted from
 `Mei/Geometry/Convex/PolyhedralCochain/Stokes/Endpoint.lean`, both at commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0, author Codex,
 copyright 2026 Mei contributors).
+
+In a finite-dimensional Hausdorff real topological vector space, the relative interiors
+of the exposed faces partition the polyhedron
+(`TauCeti.IsConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed`).
 -/
 
 public section
@@ -309,3 +316,47 @@ theorem IsExposed.trans_of_isConvexPolyhedron {P F G : Set V}
     (hG.convex (hF.convex hP.convex))
 
 end Topology
+
+namespace TauCeti.IsConvexPolyhedron
+
+open Set Module
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] {P : Set E}
+
+/-- A point lies in the relative interior of its minimal exposed face of a convex polyhedron.
+For a point outside the polyhedron, the defining intersection is empty and the face is
+the whole space. -/
+theorem mem_intrinsicInterior_minExposedFace
+    (hP : IsConvexPolyhedron P) (x : E) :
+    x ∈ intrinsicInterior ℝ (P.minExposedFace x) := by
+  by_cases hx : x ∈ P
+  · have hF := hP.finite_setOf_isExposed.isExposed_minExposedFace hx
+    have hxF := P.mem_minExposedFace x
+    by_contra hxi
+    obtain ⟨G, hG, hxG, hlt⟩ :=
+      (hF.convex hP.convex).exists_isExposed_mem_finrank_vectorSpan_lt hxF hxi
+    exact hlt.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ
+      ((hF.trans_of_isConvexPolyhedron hG hP).minExposedFace_subset hxG)))
+  · have heq : P.minExposedFace x = univ := eq_univ_of_forall fun y =>
+      mem_minExposedFace_iff.mpr fun _ hF hxF => (hx (hF.subset hxF)).elim
+    simp [heq]
+
+/-- Every point of a convex polyhedron lies in the relative interior of exactly one exposed face. -/
+theorem existsUnique_mem_intrinsicInterior_isExposed
+    (hP : IsConvexPolyhedron P) {x : E} (hx : x ∈ P) :
+    ∃! F, IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F := by
+  have hF := hP.finite_setOf_isExposed.isExposed_minExposedFace hx
+  refine ⟨P.minExposedFace x, ⟨hF, hP.mem_intrinsicInterior_minExposedFace x⟩, ?_⟩
+  rintro G ⟨hG, hxG⟩
+  have hxGF : x ∈ G := intrinsicInterior_subset hxG
+  have hFG : P.minExposedFace x ⊆ G := hG.minExposedFace_subset hxGF
+  have hGFK : IsExposed ℝ P (G ∩ P.minExposedFace x) := by
+    simpa using IsExposed.inter_inter hG hF
+  have hinter : IsExposed ℝ G (G ∩ P.minExposedFace x) := by
+    simpa using hGFK.inter_of_subset hG.subset
+  have heq : G ∩ P.minExposedFace x = G :=
+    hinter.eq_of_mem_intrinsicInterior ⟨hxGF, P.mem_minExposedFace x⟩ hxG
+  exact Subset.antisymm (heq ▸ inter_subset_right) hFG
+
+end TauCeti.IsConvexPolyhedron

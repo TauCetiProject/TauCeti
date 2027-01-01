@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLE
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Data.Finset.Defs
+import Mathlib.Algebra.Order.Field.Pi
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.Data.Fintype.Prod
+import Mathlib.Data.Fintype.Sets
 
 /-!
 # Uniform margins for finitely many strict inequalities
@@ -20,6 +25,8 @@ the margin is the least gap `g i - f i`; for an empty one any positive element w
 
 * `TauCeti.exists_pos_forall_add_le_of_forall_lt`: finitely many strict inequalities hold with a
   uniform positive margin.
+* `Finset.exists_pos_forall_add_lt_of_mem`: strictly ordered pairs in a finite set have a
+  common positive step that preserves the strict inequality.
 -/
 
 public section
@@ -40,3 +47,13 @@ theorem exists_pos_forall_add_le_of_forall_lt {f g : ι → α} (h : ∀ i, f i 
     exact ⟨g i₀ - f i₀, sub_pos.2 (h i₀), fun i ↦ le_sub_iff_add_le'.1 (hi₀ i)⟩
 
 end TauCeti
+
+/-- In a nontrivial densely ordered additive monoid, a finite set admits a positive step smaller
+than the gap between any two strictly ordered elements. -/
+theorem Finset.exists_pos_forall_add_lt_of_mem {α : Type*} [AddCommMonoid α] [LinearOrder α]
+    [IsOrderedCancelAddMonoid α] [Nontrivial α] [DenselyOrdered α] [ExistsAddOfLE α]
+    (T : Finset α) : ∃ ε > 0, ∀ a ∈ T, ∀ b ∈ T, a < b → a + ε < b := by
+  obtain ⟨ε, hε, h⟩ := Pi.exists_forall_pos_add_lt
+    (x := fun p : {p : T × T // (p.1 : α) < p.2} => (p.val.1 : α))
+    (y := fun p => (p.val.2 : α)) fun p => p.property
+  exact ⟨ε, hε, fun a ha b hb hab => h ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩⟩

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Analysis.Convex.Extreme
 public import TauCeti.Order.Filter.Extr
+import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
 # Exposed sets, relative interiors and continuous affine equivalences
@@ -320,18 +321,6 @@ section Projection
 
 variable {𝕜 E : Type*} [Semiring 𝕜] [AddCommMonoid E]
   [TopologicalSpace E] [Module 𝕜 E]
-
-/-- A projection onto a submodule containing `x` fixes `x`. -/
-theorem _root_.ContinuousLinearMap.coe_apply_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S}
-    (hP : ∀ y : S, P y = y) {x : E} (hx : x ∈ S) : ((P x : S) : E) = x :=
-  congrArg Subtype.val (hP ⟨x, hx⟩)
-
-/-- For a projection `P` onto `S` and `A ⊆ S`, a point of `S` lies in `P '' A` iff it lies
-in `A`. -/
-theorem _root_.ContinuousLinearMap.mem_image_iff_of_proj {S : Submodule 𝕜 E} {P : E →L[𝕜] S}
-    (hP : ∀ y : S, P y = y) {A : Set E} (hA : A ⊆ S) (y : S) : y ∈ P '' A ↔ (y : E) ∈ A :=
-  ⟨by rintro ⟨x, hx, rfl⟩; rwa [ContinuousLinearMap.coe_apply_of_proj hP (hA hx)],
-   fun h => ⟨y, h, hP y⟩⟩
 
 variable [TopologicalSpace 𝕜] [Preorder 𝕜]
 

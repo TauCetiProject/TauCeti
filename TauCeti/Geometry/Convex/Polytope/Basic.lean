@@ -21,7 +21,6 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module
-import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 
@@ -198,12 +197,8 @@ theorem finite_setOf_isExposed (hP : IsConvexPolytope P) : {F | IsExposed ℝ P 
 
 /-- The minimal exposed face of a polytope at one of its points is exposed. -/
 theorem isExposed_minExposedFace (hK : IsConvexPolytope P) {x : E} (hx : x ∈ P) :
-    IsExposed ℝ P (P.minExposedFace x) := by
-  have hSfin : {G | IsExposed ℝ P G ∧ x ∈ G}.Finite :=
-    hK.finite_setOf_isExposed.subset fun _ h => h.1
-  rw [minExposedFace_def, ← hSfin.coe_toFinset, ← sInter_eq_biInter]
-  exact IsExposed.sInter ⟨P, hSfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
-    fun G hG => (hSfin.mem_toFinset.1 hG).1
+    IsExposed ℝ P (P.minExposedFace x) :=
+  hK.finite_setOf_isExposed.isExposed_minExposedFace hx
 
 variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
 
@@ -219,34 +214,17 @@ theorem isConvexPolyhedron (hP : IsConvexPolytope P) : IsConvexPolyhedron P := b
   obtain ⟨S, hS, rfl⟩ := isConvexPolytope_iff.mp hP
   exact hS.isConvexPolyhedron_convexHull
 
-/-- A point of a polytope lies in the relative interior of its minimal exposed face. -/
+/-- A point lies in the relative interior of its minimal exposed face of a polytope. -/
 theorem mem_intrinsicInterior_minExposedFace
-    (hK : IsConvexPolytope P) {x : E} (hx : x ∈ P) :
-    x ∈ intrinsicInterior ℝ (P.minExposedFace x) := by
-  have hF := hK.isExposed_minExposedFace hx
-  have hxF := P.mem_minExposedFace x
-  by_contra hxi
-  obtain ⟨G, hG, hxG, hlt⟩ :=
-    (hF.convex hK.convex).exists_isExposed_mem_finrank_vectorSpan_lt hxF hxi
-  exact hlt.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ
-    (minExposedFace_subset (hF.trans_of_isConvexPolyhedron hG hK.isConvexPolyhedron) hxG)))
+    (hK : IsConvexPolytope P) (x : E) :
+    x ∈ intrinsicInterior ℝ (P.minExposedFace x) :=
+  hK.isConvexPolyhedron.mem_intrinsicInterior_minExposedFace x
 
 /-- Every point of a polytope lies in the relative interior of exactly one exposed face. -/
 theorem existsUnique_mem_intrinsicInterior_isExposed
     (hK : IsConvexPolytope P) {x : E} (hx : x ∈ P) :
-    ∃! F, IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F := by
-  have hF := hK.isExposed_minExposedFace hx
-  refine ⟨P.minExposedFace x, ⟨hF, hK.mem_intrinsicInterior_minExposedFace hx⟩, ?_⟩
-  rintro G ⟨hG, hxG⟩
-  have hxGF : x ∈ G := intrinsicInterior_subset hxG
-  have hFG : P.minExposedFace x ⊆ G := minExposedFace_subset hG hxGF
-  have hGFK : IsExposed ℝ P (G ∩ P.minExposedFace x) := by
-    simpa using IsExposed.inter_inter hG hF
-  have hinter : IsExposed ℝ G (G ∩ P.minExposedFace x) := by
-    simpa using hGFK.inter_of_subset hG.subset
-  have heq : G ∩ P.minExposedFace x = G :=
-    hinter.eq_of_mem_intrinsicInterior ⟨hxGF, P.mem_minExposedFace x⟩ hxG
-  exact Subset.antisymm (heq ▸ inter_subset_right) hFG
+    ∃! F, IsExposed ℝ P F ∧ x ∈ intrinsicInterior ℝ F :=
+  hK.isConvexPolyhedron.existsUnique_mem_intrinsicInterior_isExposed hx
 
 end IsConvexPolytope
 
