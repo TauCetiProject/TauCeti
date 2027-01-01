@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Gluing solutions of an ODE across a window
@@ -17,7 +19,8 @@ compact window `[a, b]` (for instance from the Picard–Lindelöf theorem, which
 one-sided derivative at the ends of the window), and one on `t ≥ b`. If the pieces agree at the
 junctions, the glued function solves the equation with a two-sided derivative everywhere, because
 the one-sided derivatives at `a` and `b` are both `v t (Θ t)`. Similarly, a solution on `[a, s]`
-can be concatenated with a translated solution on `[0, b)` at the matching time `s`.
+can be concatenated with a translated solution on `[0, b)` at the matching time `s`, and
+solutions on adjacent compact intervals which agree at the common endpoint can be joined.
 
 ## Main results
 
@@ -25,6 +28,8 @@ can be concatenated with a translated solution on `[0, b)` at the matching time 
   equation at every parameter where the pieces do.
 * `TauCeti.hasDerivWithinAt_ite_Ico`: concatenation of a solution on `[a, s]` with a translated
   solution on `[0, b)` into a solution on `[a, s + b)`.
+* `IsIntegralCurveOn.ite_Icc`: integral curves on `[a, b]` and `[b, c]` which agree at `b` join to
+  an integral curve on `[a, c]`.
 -/
 
 public section
@@ -123,5 +128,24 @@ theorem hasDerivWithinAt_ite_Ico (v : ℝ → F → F) {γ₁ γ₂ : ℝ → F}
     exact (hγu ▸ hd₂.hasDerivWithinAt).congr_of_eventuallyEq
       (Filter.mem_of_superset (nhdsWithin_le_nhds (Ioi_mem_nhds hsu))
         fun _ hr ↦ ite_eq_right (not_le_of_gt (mem_Ioi.mp hr))) hγu
+
+/-- Integral curves of `v` on `[a, b]` and on `[b, c]` which take the same value at `b` join to an
+integral curve on `[a, c]`. -/
+theorem _root_.IsIntegralCurveOn.ite_Icc {v : ℝ → F → F} {γ₁ γ₂ : ℝ → F} {a b c : ℝ}
+    (h₁ : IsIntegralCurveOn γ₁ v (Icc a b)) (h₂ : IsIntegralCurveOn γ₂ v (Icc b c))
+    (h : γ₁ b = γ₂ b) :
+    IsIntegralCurveOn (fun t ↦ if t ≤ b then γ₁ t else γ₂ t) v (Icc a c) := by
+  set γ : ℝ → F := fun t ↦ if t ≤ b then γ₁ t else γ₂ t
+  have hγ₁ : EqOn γ γ₁ (Icc a b) := fun t ht ↦ ite_eq_left ht.2
+  have hγ₂ : EqOn γ γ₂ (Icc b c) := (eqOn_ite_le_Ici h).mono Icc_subset_Ici_self
+  -- Away from a closed interval the derivative within it is unconstrained.
+  have hpiece {γ' : ℝ → F} {l r : ℝ} (h' : IsIntegralCurveOn γ' v (Icc l r))
+      (heq : EqOn γ γ' (Icc l r)) (t : ℝ) : HasDerivWithinAt γ (v t (γ t)) (Icc l r) t := by
+    by_cases ht : t ∈ Icc l r
+    · rw [heq ht]
+      exact (h' t ht).congr heq (heq ht)
+    · exact hasDerivWithinAt_iff_hasFDerivWithinAt.mpr
+        (.of_notMem_closure (by rwa [isClosed_Icc.closure_eq]))
+  exact fun t _ ↦ ((hpiece h₁ hγ₁ t).union (hpiece h₂ hγ₂ t)).mono Icc_subset_Icc_union_Icc
 
 end TauCeti

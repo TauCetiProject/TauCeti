@@ -28,6 +28,8 @@ path but by no arc.
 * `Joined.exists_injective_path`, `JoinedIn.exists_injective_path`: points joined by a path, or by a
   path in a set, are joined by an arc, or by an arc in that set.
 * `PathConnectedSpace.exists_injective_path`: a path-connected Hausdorff space is arcwise connected.
+* `PathConnectedSpace.exists_injective_path_range_eq_univ`: a path-connected Hausdorff space in
+  which no proper closed connected subset contains two given distinct points is an arc between them.
 * `LocallyPathConnectedSpace.exists_isOpen_forall_exists_injective_path`: a locally path-connected
   Hausdorff space has arbitrarily small arcwise connected open neighbourhoods.
 * `IsOpen.exists_injective_path_of_isConnected`: a connected open subset of a locally path-connected
@@ -61,6 +63,15 @@ theorem Joined.exists_injective_path (h : Joined x y) (hxy : x ≠ y) :
 theorem PathConnectedSpace.exists_injective_path [PathConnectedSpace X] (hxy : x ≠ y) :
     ∃ γ : Path x y, Injective γ :=
   (PathConnectedSpace.joined x y).exists_injective_path hxy
+
+/-- A path-connected Hausdorff space that is irreducible between two distinct points, in the sense
+that no proper closed preconnected subset contains both, is an arc with these ends. -/
+theorem PathConnectedSpace.exists_injective_path_range_eq_univ [PathConnectedSpace X] (hxy : x ≠ y)
+    (h : ∀ k : Set X, IsClosed k → IsPreconnected k → x ∈ k → y ∈ k → k = univ) :
+    ∃ γ : Path x y, Injective γ ∧ range γ = univ := by
+  obtain ⟨γ, hγ⟩ := PathConnectedSpace.exists_injective_path hxy
+  exact ⟨γ, hγ, h _ (isCompact_range γ.continuous).isClosed (isPreconnected_range γ.continuous)
+    γ.source_mem_range γ.target_mem_range⟩
 
 /-- In a locally path-connected Hausdorff space every point has arbitrarily small open
 neighbourhoods any two distinct points of which are joined by an injective path inside the

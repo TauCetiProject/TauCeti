@@ -44,8 +44,11 @@ In the namespace `TauCeti.CurrentAlgebra.MaurerCartanAction`:
 
 * `completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation`: the conjugation formula.
 * `vectorFieldCorrection_mul`: the product law.
-* `isInnerCorrection_vectorFieldCompletedEnvelopingDerivation`: the two together, for a monoid
-  acting through `Γ`.
+* `tendsto_vectorFieldCorrection_single`: the corrections of `tᵐ d/dt` tend to zero as `m → ∞`.
+* `vectorFieldCorrection_of_logDeriv_eq_smul`: the value `-e D_h (ι x)` at an element with `θ g`
+  equal to `e x′`, for `e` of square zero.
+* `isInnerCorrection_vectorFieldCompletedEnvelopingDerivation`: the conjugation formula and the
+  product law together, for a monoid acting through `Γ`.
 
 ## References
 
@@ -60,7 +63,7 @@ public section
 noncomputable section
 
 open scoped LaurentSeries
-open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
+open Filter LieAlgebra TauCeti.UniversalEnvelopingAlgebra Topology
 open LieAlgebra.ofTwoCocycle (envelopingι)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -118,6 +121,30 @@ theorem vectorFieldCorrection_smul (r s : R) (h : R⸨X⸩) (g : Γ) :
   rw [vectorFieldCorrection_def, vectorFieldCorrection_def, smul_assoc,
     map_smul _ s, map_smul _ s, map_smul _ s, smul_eq_mul, mul_left_comm, map_mul,
     ← Algebra.smul_def, smul_sub]
+
+/-- **The corrections of the vector fields `tᵐ d/dt` tend to zero** as `m → ∞`. -/
+theorem tendsto_vectorFieldCorrection_single (r : R) (g : Γ) :
+    Tendsto (fun m : ℤ ↦ ρ.vectorFieldCorrection hΦ hΦs a r (HahnSeries.single m 1) g) atTop
+      (𝓝 0) := by
+  obtain ⟨P, hP⟩ := exists_mem_orderSubmodule R L (ρ.logDeriv g)
+  refine (hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).tendsto_right_iff.2 fun n _ ↦ ?_
+  filter_upwards [eventually_ge_atTop (max (-P + -P) (n - P))] with m hm
+  have hmem : HahnSeries.single m (1 : R) • ρ.logDeriv g ∈ orderSubmodule R L (m + P) :=
+    smul_mem_orderSubmodule R L HahnSeries.orderTop_single_le hP
+  rw [vectorFieldCorrection_def, residueProductPairing_eq_zero_of_mem_orderSubmodule R L Φ hP hmem
+    (by omega), mul_zero, map_zero, zero_sub, SetLike.mem_coe, neg_mem_iff,
+    toCompletedEnveloping_mem_completedOrderLeftIdeal_iff]
+  exact envelopingι_mem_orderLeftIdeal (orderSubmodule_antitone R L (by omega) hmem)
+
+/-- **The correction of a vector field at a first-order element.** If the logarithmic derivative of
+`g` is `e x′`, for a scalar `e` of square zero and a current `x`, then the correction at `g` is
+`-e D_h (ι x)`. -/
+theorem vectorFieldCorrection_of_logDeriv_eq_smul {e : R} (he : e * e = 0) (r : R) (h : R⸨X⸩)
+    {g : Γ} {x : C} (hg : ρ.logDeriv g = e • vectorFieldDerivation R L 1 x) :
+    ρ.vectorFieldCorrection hΦ hΦs a r h g = -(e • D[h] (i (envelopingι c a x))) := by
+  rw [vectorFieldCorrection_def, hg, smul_comm h e, ← vectorFieldDerivation_mul, mul_one,
+    vectorFieldCompletedEnvelopingDerivation_envelopingι]
+  simp only [map_smul, LinearMap.smul_apply, smul_smul, he, zero_smul, mul_zero, map_zero, zero_sub]
 
 variable {ρ hΦ hΦs a}
 

@@ -38,6 +38,6 @@ theorem IsSplitExtension.tensorPower_unit (h : IsSplitExtension n.hom s ρ) :
   rw [h1]
   exact h.comp_of_bijective (Function.bijective_iff_has_inverse.mpr
     ⟨(includeFactor R (fun _ : Unit ↦ H) ()).hom, DFunLike.congr_fun h2,
-      diagonalHom_includeFactor_apply (𝟙 H) ()⟩)
+      includeFactor_diagonalHom_apply (𝟙 H) ()⟩)
 
 end TauCeti.ConstantGroup

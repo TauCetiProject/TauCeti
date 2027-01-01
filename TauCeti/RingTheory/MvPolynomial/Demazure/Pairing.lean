@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import Mathlib.Order.PiLex
 import Mathlib.Order.Prod.Lex.Basic
-import TauCeti.Algebra.Order.BigOperators.Sum.RangeCard
+import TauCeti.Algebra.Order.BigOperators.Sum.Range.Card
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!

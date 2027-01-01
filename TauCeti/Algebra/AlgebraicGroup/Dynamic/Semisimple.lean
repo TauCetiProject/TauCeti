@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite

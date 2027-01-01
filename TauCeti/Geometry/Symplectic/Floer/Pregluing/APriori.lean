@@ -486,42 +486,13 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck {ι : Type*
     (p : ℝ≥0∞) (hp : p ≠ 0) :
     (∀ᶠ k in l, MemLp (jet (w k - preglue x u v (R k))) p stripMeasure) ∧
       Tendsto (fun k ↦ eLpNorm (jet (w k - preglue x u v (R k))) p stripMeasure) l (𝓝 0) := by
-  obtain ⟨C, κ, hκ, ρ, hρ, hwx, hwm, hwp⟩ :=
+  obtain ⟨C, κ, hκ, ρ, -, hwx, hwm, hwp⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck hH hHper hW hJ hJper
       hK hKW hJt hx hx1 hnd hxm hxm1 hndm hxp hxp1 hndp hw hwper hwK hwF hneck hendm hendp
-  -- One constant `C'` and one rate `κ' = min κ κ₀` for the neck, the ends and the levels.
-  set C' := max (max C 0) (max C₀ 0)
-  have hC : C ≤ C' := (le_max_left _ _).trans (le_max_left _ _)
-  have hC₀ : C₀ ≤ C' := (le_max_left _ _).trans (le_max_right _ _)
-  have hC' : 0 ≤ C' := (le_max_right _ _).trans (le_max_left _ _)
-  exact Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue (xm := xm) (xp := xp) p hp
-    (lt_min hκ hκ₀) hR
-    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx) hu hv
-    (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu hwv hdwv
-    (by filter_upwards [hux, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using
-          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0))
-    (by filter_upwards [hum, eventually_le_atBot 0] with s hs hs0 t ht
-        simpa only [(hxm t).deriv] using
-          (hs t ht).trans (mul_exp_mul_le_mul_exp_mul hC₀ hC' (min_le_right _ _) hs0))
-    (by filter_upwards [hvx, eventually_le_atBot 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using
-          (hs t ht).trans (mul_exp_mul_le_mul_exp_mul hC₀ hC' (min_le_right _ _) hs0))
-    (by filter_upwards [hvxp, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hxp t).deriv] using
-          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0))
-    (by filter_upwards [hwx] with k hk s hs t ht
-        simpa only [(hx t).deriv] using
-          (hk s hs t ht).trans
-            (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith)))
-    (by filter_upwards [hwm] with k hk s hs t ht
-        simpa only [(hxm t).deriv] using
-          (hk s hs t ht).trans
-            (mul_exp_mul_le_mul_exp_mul hC hC' (min_le_left _ _) (by linarith)))
-    (by filter_upwards [hwp] with k hk s hs t ht
-        simpa only [(hxp t).deriv] using
-          (hk s hs t ht).trans
-            (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith)))
+  simp only [← (hx _).deriv, ← (hxm _).deriv, ← (hxp _).deriv] at hux hum hvx hvxp hwx hwm hwp
+  exact Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue (xm := xm) (xp := xp) p hp hκ₀ hκ
+    hR (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx) hu hv
+    (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu hwv hdwv hux hum hvx hvxp hwx hwm hwp
 
 /-- **The a priori estimate for Floer cylinders near a broken trajectory.** Under the hypotheses
 of `eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck`, let moreover `x` have period

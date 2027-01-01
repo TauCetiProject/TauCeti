@@ -45,8 +45,6 @@ ideals it needs no argument that the kernel of `H → ℝ ⊗[ℚ] H → O(S)` i
 * `TauCeti.DeligneTorus.mumfordTateQuotientIsoOfIso`: for an isomorphism `e : H ≅ L` of
   coordinate Hopf algebras, the coordinate isomorphism between the Mumford–Tate group of `h` and
   that of its twist by `e`.
-* `TauCeti.DeligneTorus.exists_finset_sup_eq_mumfordTateHopfIdeal`: for noetherian `H`, `MT(h)`
-  is the intersection of finitely many closed `ℚ`-subgroups through which `h` factors.
 
 ## References
 
@@ -191,19 +189,5 @@ theorem mkQuotient_comp_mumfordTateQuotientIsoOfIso_inv (e : H ≅ L)
     mkQuotient L (mumfordTateHopfIdeal h) ≫ (mumfordTateQuotientIsoOfIso e h).inv =
       e.inv ≫ mkQuotient H (mumfordTateHopfIdeal (baseChangeMap (K := ℝ) e.hom ≫ h)) :=
   mkQuotient_comp_quotientIsoOfComapEq_inv _ _ _
-
-/-- **Finiteness of the Mumford–Tate group.** For a noetherian coordinate Hopf algebra `H`, for
-instance `H = O(GL(V))`, the Mumford–Tate ideal of `h` is the supremum of finitely many Hopf
-ideals whose real extensions `h` kills: `MT(h)` is the intersection of finitely many closed
-`ℚ`-subgroups through whose real extensions `h` factors. -/
-theorem exists_finset_sup_eq_mumfordTateHopfIdeal [IsNoetherianRing H]
-    (h : baseChange (K := ℝ) H ⟶ _root_.CommHopfAlgCat.of ℝ S) :
-    ∃ t : Finset (HopfIdeal ℚ H),
-      (∀ I ∈ t, (baseChangeHopfIdeal (K := ℝ) I).toIdeal ≤
-        RingHom.ker h.hom.toAlgHom.toRingHom) ∧
-      t.sup id = mumfordTateHopfIdeal h := by
-  obtain ⟨t, ht, hsup⟩ := exists_finset_sup_eq_contractHopfIdeal (K := ℝ)
-    (commonKernelHopfIdeal fun _ : Unit ↦ h)
-  exact ⟨t, fun I hI ↦ (le_commonKernelHopfIdeal_iff _ _).mp (ht I hI) (), hsup⟩
 
 end TauCeti.DeligneTorus

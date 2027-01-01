@@ -490,8 +490,8 @@ vectors of degree `u` to row vectors of degree `(l⁻¹ * c * c') • u`, one `l
 the composite. Over a ring of characteristic two, when `F` and `G'` are homomorphisms and `M`, or
 `N`, `N'` and `N''`, are bounded, `K` satisfies `T_{G'} ∘ T_F + T_{F G'} = ∂'' ∘ K + K ∘ ∂`
 (`TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero` and
-`TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`), so this is the degree
-that equation requires. -/
+`TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_isBounded`), so this is the
+degree that equation requires. -/
 theorem typeABoxCompHomotopy_mem_boxGradedPart [Fintype X''] [DecidableEq X'']
     {l : Subgroup.center G} (hMm : Mm.IsGraded Ag Mg l) {N : TypeDStructure d ι X}
     {N' : TypeDStructure d ι X'} {N'' : TypeDStructure d ι X''} {gr : X → T} {gr' : X' → T}

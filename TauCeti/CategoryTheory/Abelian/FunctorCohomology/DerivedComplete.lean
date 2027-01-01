@@ -14,8 +14,9 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Product
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 
 /-!
 # Derived completeness of functor cohomology and comparisons modulo a scalar
@@ -36,6 +37,9 @@ in which `a • x` is the push-forward of `x` along multiplication by `a` on the
   from objectwise torsion-freeness and reduction data by
   `TauCeti.modShortExact_of_isSMulRegular_of_isSMulReductionMod`, and a class killed by `q`
   is a multiple of `a` (`TauCeti.ModShortExact.exists_smul_eq_of_comp_mk₀_eq_zero`).
+  The sequence stays short exact after lifting both coefficients to a larger universe
+  (`TauCeti.ModShortExact.uliftCoeff`), because the lift preserves the scalar map
+  (`CategoryTheory.Functor.uliftCoeff_map_moduleScalarAction`).
 * `CategoryTheory.Functor.isDerivedComplete_extWithAction`: if every value `Φ(A)` is derived
   `I`-complete for an ideal `I` of `S`, then every cohomology group `Extⁿ(N, Φ)` is derived
   `I`-complete.
@@ -66,7 +70,7 @@ public section
 
 open CategoryTheory Abelian Function TauCeti TauCeti.Abelian
 
-universe t t' w v u u'
+universe t t' w v u u' w'
 
 namespace TauCeti
 
@@ -86,6 +90,28 @@ theorem modShortExact_iff {G : C ⥤ AddCommGrpCat.{w}} (a : S) (q : Functor.mod
     ModShortExact a q ↔ ∃ zero_comp : (Functor.moduleScalarAction Φ a).asHom ≫ q = 0,
       (ShortComplex.mk (Functor.moduleScalarAction Φ a).asHom q zero_comp).ShortExact :=
   Iff.rfl
+
+/-- A short exact reduction sequence modulo `a` stays short exact after lifting the coefficient
+universes, with multiplication by `a` on the lifted module functor.
+The source of the lifted reduction is identified by `Functor.uliftCoeff_obj_moduleCoeff`. -/
+theorem ModShortExact.uliftCoeff {G : C ⥤ AddCommGrpCat.{w}} {a : S}
+    {q : Functor.moduleCoeff Φ ⟶ G} (h : ModShortExact a q) :
+    ModShortExact (Φ := Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a
+      ((Functor.uliftCoeff.{w'} C).map q) := by
+  obtain ⟨hzero, hexact⟩ := (modShortExact_iff a q).mp h
+  -- The lifted sequence, with the lift of the scalar map as its first map. `ShortComplex.map` is
+  -- defined as the short complex of the two mapped morphisms, so `map_of_exact` applies.
+  have hlift : ∃ zero_comp :
+      (Functor.uliftCoeff.{w'} C).map (Functor.moduleScalarAction Φ a).asHom ≫
+        (Functor.uliftCoeff.{w'} C).map q = 0,
+      (ShortComplex.mk ((Functor.uliftCoeff.{w'} C).map (Functor.moduleScalarAction Φ a).asHom)
+        ((Functor.uliftCoeff.{w'} C).map q) zero_comp).ShortExact :=
+    ⟨by rw [← CategoryTheory.Functor.map_comp, hzero, CategoryTheory.Functor.map_zero],
+      hexact.map_of_exact (Functor.uliftCoeff.{w'} C)⟩
+  rw [Functor.uliftCoeff_map_moduleScalarAction Φ a] at hlift
+  -- `hlift` is typed over `(uliftCoeff C).obj (moduleCoeff Φ)`, which is the source
+  -- `moduleCoeff (Φ ⋙ ModuleCat.uliftFunctor S)` of the goal by definition.
+  exact (modShortExact_iff _ _).mpr hlift
 
 /-- If every `Φ A` is `b`-torsion-free and `q` is a reduction modulo `b` at every `A`, then
 `0 → Φ → Φ → G → 0` is short exact, the first map being multiplication by `b`.

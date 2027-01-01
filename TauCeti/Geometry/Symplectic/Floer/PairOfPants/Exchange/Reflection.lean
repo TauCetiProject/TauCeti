@@ -18,9 +18,9 @@ exchanged inputs through the input-exchange family `K_c = TauCeti.Floer.exchange
 `w ↦ -K'(1 - w)` of the pair-of-pants datum `K'` with exchanged Hamiltonians
 (`TauCeti.Floer.exchangePerturbation_one`) along the exchange `σ(w) = 1 - w` of the two inputs, so
 `u ↦ u ∘ σ` carries solutions for `K'` to solutions for `K_1`
-(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub`). This file shows that it
-also carries their linearized operators to each other, so that the end `c = 1` of the family is the
-exchanged product at the level of Fredholm theory.
+(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff` for the reflection
+`z ↦ (1, 0) - z`). This file shows that it also carries their linearized operators to each other,
+so that the end `c = 1` of the family is the exchanged product at the level of Fredholm theory.
 
 The exchange `σ`, in the real coordinates `z ↦ (1, 0) - z`, maps `S` onto itself
 (`TauCeti.Floer.const_sub_mem_thricePuncturedSphereReal_iff`) and preserves the cylindrical weight
@@ -56,20 +56,6 @@ public section
 noncomputable section
 
 open MeasureTheory Function TauCeti.ConformalSobolev TauCeti.ThricePuncturedSphere
-
-namespace TauCeti.Floer
-
-/-- **Data pulled back along the exchange, in real coordinates.** If `P'(w) = -P(1 - w)`, then for
-every direction `v` the component `z ↦ P'(z)(·)(v)` of `P'` in the real coordinates `ℝ × ℝ ≃ ℂ` is
-minus the component of `P` at the exchanged point `(1, 0) - z`. -/
-theorem component_eq_neg_comp_one_sub {X : Type*} {P P' : ℂ → X → ℂ →L[ℝ] ℝ}
-    (hP : ∀ w x, P' w x = -P (1 - w) x) (v : ℂ) :
-    (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x v) =
-      fun z ↦ -fun x ↦ P (Complex.equivRealProdCLM.symm ((1, 0) - z)) x v := by
-  funext z x
-  simp [hP, Complex.equivRealProdCLM_symm_prodMk_zero_sub]
-
-end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 

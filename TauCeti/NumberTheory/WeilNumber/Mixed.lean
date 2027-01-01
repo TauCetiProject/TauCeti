@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.Data.Multiset.Bind
 
 /-!
@@ -67,11 +68,17 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.IsMixed.tensorProduct`, `TauCeti.weightMultiset_tensorProduct`: tensor products.
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.isPure_iff_of_mul_eq_one`,
   `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
+* `TauCeti.IsMixed.mul_of_commute`: products of commuting endomorphisms.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
+* `TauCeti.weightMultiset_of_pow_eq_one`: all weights of an endomorphism of finite order are zero.
 * `TauCeti.IsMixed.of_pow_left`: mixedness relative to `q ^ r`, for `r ≠ 0` and `0 ≤ q`, implies
   mixedness relative to `q`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
+* `TauCeti.isMixed_iff_iSup_weightPart_eq_top`: an endomorphism is mixed exactly when its weight
+  parts span.
+* `TauCeti.IsMixed.le_iSup_inf_weightPart`: a stable subspace is the sum of its intersections with
+  the weight parts.
 * `TauCeti.IsMixed.subquotient_map`: mixedness passes to subquotients.
 * `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
   `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
@@ -196,6 +203,19 @@ theorem IsMixed.of_injective (h : IsMixed q F) {i : V₁ →ₗ[K] V} (hi : Func
     (hF : F ∘ₗ i = i ∘ₗ F₁) : IsMixed q F₁ :=
   h.of_charpoly_dvd (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp F₁ F i hi hF.symm)
 
+/-- An endomorphism is mixed exactly when its weight parts span the whole space. -/
+theorem isMixed_iff_iSup_weightPart_eq_top : IsMixed q F ↔ ⨆ n, weightPart q n F = ⊤ := by
+  rw [IsMixed]
+  simpa using (biSup_weightPart_eq_top_iff (q := q) (F := F) (s := Set.univ)).symm
+
+/-- A subspace stable under a mixed endomorphism `F` is the sum of its intersections with the weight
+parts of `F`. -/
+theorem IsMixed.le_iSup_inf_weightPart (h : IsMixed q F) {U : Submodule K V}
+    (hU : U ≤ U.comap F) : U ≤ ⨆ n, U ⊓ weightPart q n F := by
+  have h' := inf_biSup_weightPart (q := q) hU Set.univ
+  simp only [Set.mem_univ, iSup_pos, isMixed_iff_iSup_weightPart_eq_top.1 h, inf_top_eq] at h'
+  exact h'.le
+
 /-- If a surjective linear map `π` carries a mixed endomorphism `F` onto `F₂`, then `F₂` is
 mixed. -/
 theorem IsMixed.of_surjective (h : IsMixed q F) {π : V →ₗ[K] V₂} (hπ : Function.Surjective π)
@@ -287,6 +307,18 @@ theorem IsMixed.pow (h : IsMixed q F) (r : ℕ) : IsMixed q (F ^ r) := by
   obtain ⟨α, hα, rfl⟩ := hγ
   obtain ⟨n, hn⟩ := h α hα
   exact ⟨r * n, hn.pow r⟩
+
+/-- The product of two commuting mixed endomorphisms is mixed. -/
+theorem IsMixed.mul_of_commute {G : End K V} (hF : IsMixed q F) (hG : IsMixed q G)
+    (h : Commute F G) : IsMixed q (F * G) := by
+  rw [← isMixed_baseChange_iff (AlgebraicClosure K), isMixed_iff_forall_hasEigenvalue] at hF hG ⊢
+  intro γ hγ
+  rw [LinearMap.baseChange_mul] at hγ
+  obtain ⟨α, β, hα, hβ, rfl⟩ := hγ.exists_mul_eq_of_commute
+    (h.map (Module.End.baseChangeHom K (AlgebraicClosure K) V))
+  obtain ⟨m, hm⟩ := hF α hα
+  obtain ⟨n, hn⟩ := hG β hβ
+  exact ⟨m + n, hm.mul hn⟩
 
 /-- For `r ≠ 0` and `0 ≤ q`, `F ^ r` is mixed relative to `q ^ r` exactly when `F` is mixed
 relative to `q`. -/
@@ -497,6 +529,13 @@ theorem weightMultiset_pow {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   rw [weightMultiset_def, LinearMap.aroots_charpoly_pow F (IsAlgClosed.splits _),
     weightMultiset_def, Multiset.map_map]
   exact Multiset.map_congr rfl fun α _ ↦ weilWeight_pow hr hq α
+
+/-- All weights of an endomorphism of finite order are zero, for every `q`. -/
+theorem weightMultiset_of_pow_eq_one {r : ℕ} (hr : r ≠ 0) (hF : F ^ r = 1) :
+    weightMultiset q F = Multiset.replicate (finrank K V) 0 := by
+  obtain hq | hq := le_total q 1
+  · exact weightMultiset_of_le_one hq
+  · rw [← weightMultiset_pow hr (zero_le_one.trans hq), hF, weightMultiset_one]
 
 /-! ### Subquotients and filtrations -/
 

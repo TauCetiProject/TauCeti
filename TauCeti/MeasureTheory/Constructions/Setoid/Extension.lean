@@ -208,9 +208,7 @@ theorem extensionMeasure_preimage_comap_val_singleton {n : ℕ} (p : Setoid (Fin
 /-- The total mass of the extension is the weight of the unique partition of `Fin 0`. -/
 @[simp]
 theorem extensionMeasure_univ : extensionMeasure a ha univ = a 0 ⊤ := by
-  rw [← extensionMeasure_preimage_comap_val_singleton ha (⊤ : Setoid (Fin 0))]
-  congr 1
-  exact (Set.eq_univ_of_forall fun r => Setoid.ext fun i => i.elim0).symm
+  rw [← preimage_comap_val_zero ⊤, extensionMeasure_preimage_comap_val_singleton]
 
 /-- The extension is a finite measure when the weight of the partition of `Fin 0` is finite. -/
 theorem isFiniteMeasure_extensionMeasure (h0 : a 0 ⊤ ≠ ∞) :

@@ -39,6 +39,8 @@ Facts about the invariants of an elliptic curve, complementing
   `WeierstrassCurve.j_eq_1728_iff'` mirroring `WeierstrassCurve.j_eq_zero_iff'`;
 * `WeierstrassCurve.baseChange_j`: the `j`-invariant of a base change is the image of the
   `j`-invariant;
+* `WeierstrassCurve.baseChange_j_eq_div`: over a field, the `j`-invariant of an elliptic base change
+  is `c₄³ / Δ`, whether or not the original equation is elliptic;
 * `WeierstrassCurve.baseChange_c₄_ne_zero` and `WeierstrassCurve.baseChange_c₆_ne_zero`: the two
   corollaries of those criteria that say `j ≠ 0` and `j ≠ 1728` survive base change along an
   injection, in the `c₄`/`c₆` form the automorphism criterion consumes.
@@ -68,7 +70,7 @@ Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 (FLT PR #1088), Apache 2.0, by Kevin Buzzard and Claude). Every result here except the cusp curve,
 `WeierstrassCurve.isElliptic_map_iff`, `WeierstrassCurve.isElliptic_iff_forall_map_evalRingHom`,
 `WeierstrassCurve.exists_forall_map_evalRingHom_eq`,
-`WeierstrassCurve.baseChange_j`,
+`WeierstrassCurve.baseChange_j`, `WeierstrassCurve.baseChange_j_eq_div`,
 `WeierstrassCurve.baseChange_baseChange`, `WeierstrassCurve.Δ_eq_invOf_mul`,
 `WeierstrassCurve.adjoin_c₄_c₆_Δ_eq`, `WeierstrassCurve.Δ_eq_of_a₃_eq_zero_of_a₄_eq_zero`,
 `WeierstrassCurve.c₄_pow_three_eq_j_mul_Δ`, `WeierstrassCurve.map_map_symm` and
@@ -220,6 +222,13 @@ instance isElliptic_baseChange [E.IsElliptic] : (E.baseChange A).IsElliptic :=
 theorem baseChange_j [E.IsElliptic] : (E.baseChange A).j = algebraMap R A E.j :=
   -- `baseChange` is by definition `map` along `algebraMap R A`
   E.map_j (algebraMap R A)
+
+/-- When the base change of a Weierstrass equation to a field is elliptic, its `j`-invariant is the
+fraction `c₄³ / Δ` of the images of `c₄` and `Δ`. The original equation need not be elliptic: its
+discriminant may be a nonunit, as for an equation over a domain read over the fraction field. -/
+theorem baseChange_j_eq_div {F : Type*} [Field F] [Algebra R F] [(E.baseChange F).IsElliptic] :
+    (E.baseChange F).j = algebraMap R F E.c₄ ^ 3 / algebraMap R F E.Δ := by
+  rw [j_eq, baseChange, map_c₄, map_Δ, div_eq_inv_mul]
 
 variable {E} in
 /-- Ellipticity is reflected by local homomorphisms of coefficient rings, for instance by

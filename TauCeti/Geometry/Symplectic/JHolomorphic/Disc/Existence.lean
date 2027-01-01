@@ -146,6 +146,8 @@ for `h ↦ K(u)` is the second-difference estimate
   coefficients `Q p` depending `C^(n+2)` on a parameter `p`, with `n ≥ 1`, the disc and its
   derivative depend `C^n` on `(p, ξ)` at each `(p₀, ξ₀)` with `‖ξ₀‖ < 1`, in the `1/2`-Hölder
   norms on the unit disc.
+* `TauCeti.exists_pos_forall_beltramiDisc_eq_smul`: if the complex line `w ↦ w ξ` solves the
+  Beltrami equation on the unit disc, then it is the Beltrami disc with first jet `ξ`.
 
 ## References
 
@@ -753,26 +755,34 @@ private theorem discSource_apply_zero (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ �
     (mem_closedBall_self zero_le_one)]
   simp [hK.map_zero]
 
-/-- For the zero coefficient the fixed source is `0`, so the disc is the complex line
-`w ↦ w ξ`. -/
-private theorem discMap_discSource_zero (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1) (w : ℂ) :
-    discMap ξ ⇑(discSource ℓ (0 : F → F →L[ℝ] F) ξ).val w = w • ξ := by
-  have hs := (smallness_pos (F := F)).le
-  have hK : SmallCoeff F (0 : F → F →L[ℝ] F) :=
-    ⟨rfl, fun _ _ ↦ differentiableAt_const _,
-      fun _ _ ↦ by simpa [ContinuousLinearMap.opNorm_zero] using hs,
-      fun _ _ _ _ ↦ by simpa [ContinuousLinearMap.opNorm_zero] using mul_nonneg hs (norm_nonneg _)⟩
-  have h0 : discSource ℓ (0 : F → F →L[ℝ] F) ξ = 0 := by
-    refine discSource_eq hℓ hξ hK (by simp)
-      (Subtype.ext (HolderSpace.ext fun z ↦ ?_))
+/-- If the right-hand side `K(w ξ) ℓ(D(w ↦ w ξ))` vanishes along the complex line `w ↦ w ξ`, the
+fixed source is `0`, so the disc is this line. -/
+private theorem discMap_discSource_eq_smul (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1) (hK : SmallCoeff F K)
+    (h : ∀ w ∈ closedBall (0 : ℂ) 1,
+      K (w • ξ) (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ)) = 0) (w : ℂ) :
+    discMap ξ ⇑(discSource ℓ K ξ).val w = w • ξ := by
+  have hline : discMap ξ (0 : ℂ → F) = fun w ↦ w • ξ :=
+    funext fun w ↦ by simp [discMap_apply, cauchyTransform_zero]
+  have hc : ⇑(0 : Source F).val = (0 : ℂ → F) := funext fun z ↦ by simp
+  have h0 : discSource ℓ K ξ = 0 := by
+    refine discSource_eq hℓ hξ hK (by simp) (Subtype.ext (HolderSpace.ext fun z ↦ ?_))
     by_cases hz : z ∈ closedBall (0 : ℂ) 1
-    · rw [fixedPointMap_apply_of_small hξ hK (by simp) hz]
+    · have hd : fderiv ℝ (fun w : ℂ ↦ w • ξ) z = (ContinuousLinearMap.id ℝ ℂ).smulRight ξ :=
+        ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ).hasFDerivAt.fderiv
+      rw [fixedPointMap_apply_of_small hξ hK (by simp) hz, hc, hline, hd, h z hz, smul_zero]
       simp
     · rw [mem_supportedHolderSubmodule_iff.mp (fixedPointMap _ _ _ _).property z hz]
       simp
-  have hc : ⇑(discSource ℓ (0 : F → F →L[ℝ] F) ξ).val = (0 : ℂ → F) :=
-    funext fun z ↦ by simp [h0]
-  simp [hc, discMap_apply, cauchyTransform_zero]
+  rw [h0, hc, hline]
+
+/-- For the zero coefficient the disc is the complex line `w ↦ w ξ`. -/
+private theorem discMap_discSource_zero (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1) (w : ℂ) :
+    discMap ξ ⇑(discSource ℓ (0 : F → F →L[ℝ] F) ξ).val w = w • ξ := by
+  have hs := (smallness_pos (F := F)).le
+  exact discMap_discSource_eq_smul hℓ hξ ⟨rfl, fun _ _ ↦ differentiableAt_const _,
+    fun _ _ ↦ by simpa [ContinuousLinearMap.opNorm_zero] using hs,
+    fun _ _ _ _ ↦ by simpa [ContinuousLinearMap.opNorm_zero] using mul_nonneg hs (norm_nonneg _)⟩
+    (fun _ _ ↦ by simp) w
 
 end Contraction
 
@@ -1303,6 +1313,26 @@ theorem beltramiDisc_apply_zero (Q : F → F →L[ℝ] F) (ξ : F) : beltramiDis
 @[simp]
 theorem beltramiDisc_zero_apply {ξ : F} (hξ : ‖ξ‖ ≤ 1) (w : ℂ) : beltramiDisc 0 ξ w = w • ξ :=
   discMap_discSource_zero norm_wirtingerAtOne_le hξ w
+
+/-- **Complex lines as Beltrami discs.** There is `η > 0`, depending only on `F`, such that for
+every coefficient `Q` vanishing at `0` whose derivative is bounded by `η` and is `η`-Lipschitz on
+the closed ball of radius `4`, and every first jet `‖ξ‖ ≤ 1`: if `Q(w ξ) ξ = 0` for `|w| ≤ 1`, so
+that the complex line `w ↦ w ξ` solves `\bar∂u = Q(u) ∂u` on the unit disc, then the Beltrami disc
+with first jet `ξ` is this line. -/
+theorem exists_pos_forall_beltramiDisc_eq_smul (F : Type u) [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [FiniteDimensional ℂ F] :
+    ∃ η > 0, ∀ Q : F → F →L[ℝ] F, Q 0 = 0 →
+      (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q x) →
+      (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ Q x‖ ≤ η) →
+      (∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
+        ‖fderiv ℝ Q x - fderiv ℝ Q y‖ ≤ η * ‖x - y‖) →
+      ∀ ξ : F, ‖ξ‖ ≤ 1 → (∀ w ∈ closedBall (0 : ℂ) 1, Q (w • ξ) ξ = 0) →
+        ∀ w, beltramiDisc Q ξ w = w • ξ := by
+  refine ⟨smallness F, smallness_pos, fun Q hQ0 hd h1 h2 ξ hξ h w ↦ ?_⟩
+  refine discMap_discSource_eq_smul norm_wirtingerAtOne_le hξ ⟨hQ0, hd, h1, h2⟩ (fun w hw ↦ ?_) w
+  have hw' : wirtingerAtOne F ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ) = ξ := by
+    simp [wirtingerAtOne, smul_smul, ← two_smul ℝ ξ]
+  rw [hw', h w hw]
 
 /-- **Rotation-equivariant discs solving `\bar∂u = Q(u) ∂u`, depending Lipschitz continuously on
 the coefficient and the first jet.** There are `η > 0` and `C ≥ 0`, depending only on `F`, such

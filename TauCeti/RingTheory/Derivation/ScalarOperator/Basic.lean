@@ -43,6 +43,7 @@ solution of the equations of positive index.
   equivalent to `yᵢ = Pᵢ yₘ`.
 * `Derivation.matrixConnection_eq_zero_iff`: the solutions of the system are the vectors
   `(P₀ f, …, Pₘ f)` with `L f = 0`.
+* `Derivation.scalarOperator_congr`: `L` only depends on the entries on and above the diagonal.
 * `Derivation.coeff_eliminationVector`, `Derivation.coeff_scalarOperator`: the coefficients of `Pᵢ`
   in degrees at least `m - i`, and those of `L` in degrees above `m`.
 * `Derivation.coeff_scalarOperator_eq_trace`: the subleading coefficient of `L` is the trace of `A`.
@@ -115,6 +116,29 @@ def scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) : D.OperatorRing :
 theorem scalarOperator_def (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     D.scalarOperator A = (-1) ^ m * D.matrixConnection A (D.eliminationVector A) 0 :=
   (rfl)
+
+/-- The elimination vector only depends on the entries of the matrix on and above the diagonal in
+the rows after the first. -/
+theorem eliminationVector_congr {A A' : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
+    (h : ∀ i j, 0 < i → i ≤ j → A i j = A' i j) :
+    D.eliminationVector A = D.eliminationVector A' := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    have h' (i j : Fin (m + 1)) (hij : i ≤ j) :
+        A.submatrix Fin.succ Fin.succ i j = A'.submatrix Fin.succ Fin.succ i j :=
+      h _ _ i.succ_pos (Fin.succ_le_succ_iff.2 hij)
+    rw [eliminationVector_eq_cons, eliminationVector_eq_cons, ih fun i j _ ↦ h' i j,
+      matrixConnection_apply, matrixConnection_apply]
+    simp only [h' 0 _ (Fin.zero_le _)]
+
+/-- The scalar operator only depends on the entries of the matrix on and above the diagonal. -/
+theorem scalarOperator_congr {A A' : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
+    (h : ∀ i j, i ≤ j → A i j = A' i j) : D.scalarOperator A = D.scalarOperator A' := by
+  rw [scalarOperator_def, scalarOperator_def, D.eliminationVector_congr fun i j _ ↦ h i j,
+    matrixConnection_apply,
+    matrixConnection_apply]
+  simp only [h 0 _ (Fin.zero_le _)]
 
 theorem matrixConnection_eliminationVector_succ {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
     (hA : A.IsUnitUpperHessenberg) (i : Fin m) :

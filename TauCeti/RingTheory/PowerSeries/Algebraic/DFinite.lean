@@ -143,17 +143,8 @@ theorem exists_smul_iterate_derivative_mem_span_pow {f : R⟦X⟧} {P : R[X][X]}
       rw [derivative_polynomial_smul]
       exact T.add_mem (T.smul_mem _ (Submodule.mem_saturation_of_mem hy')) (T.smul_mem _ hy)
   -- So `T` is stable under differentiation.
-  have hT {y : R⟦X⟧} (hy : y ∈ T) : d⁄dX y ∈ T := by
-    obtain ⟨r, hr, hry⟩ := Submodule.mem_saturation_iff.mp hy
-    refine Submodule.mem_saturation_of_smul_mem (dvd_refl r) hr ?_
-    have h := hN hry
-    rw [derivative_polynomial_smul] at h
-    have h' := T.sub_mem h (T.smul_mem (Polynomial.derivative r) hy)
-    rwa [add_sub_cancel_left] at h'
-  have hmem : (d⁄dX)^[m] f ∈ T := by
-    induction m with
-    | zero => exact hadj (Algebra.subset_adjoin rfl)
-    | succ m ih => rw [Function.iterate_succ_apply']; exact hT ih
+  have hmem : (d⁄dX)^[m] f ∈ T :=
+    iterate_derivative_mem_saturation (fun _ ↦ hN) (hadj (Algebra.subset_adjoin rfl)) m
   obtain ⟨r, hr, hrm⟩ := Submodule.mem_saturation_iff.mp hmem
   exact ⟨r, nonZeroDivisors.ne_zero hr, hrm⟩
 

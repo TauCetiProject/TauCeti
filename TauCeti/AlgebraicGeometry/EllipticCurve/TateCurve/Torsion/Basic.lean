@@ -146,7 +146,7 @@ theorem tateTorsionExponent_eq
 
 section DivisionPoint
 
-open scoped AddSubgroup
+open scoped _root_.AddSubgroup
 
 variable {L}
 
@@ -225,7 +225,7 @@ theorem tateTorsionExponent_tateRootsOfUnityHom (ζ : Additive (rootsOfUnity n L
     tateTorsionExponent L q hq n (tateRootsOfUnityHom L q hq n ζ) = 0 :=
   (exact_tateRootsOfUnityHom_tateTorsionExponent L q hq n).apply_apply_eq_zero ζ
 
-open scoped AddSubgroup in
+open scoped _root_.AddSubgroup in
 /-- Two torsion points whose exponents differ by a factor `a` differ by a root-of-unity
 point after subtracting `a` times the second point. -/
 theorem exists_tateRootsOfUnityHom_add_zsmul
@@ -237,7 +237,7 @@ theorem exists_tateRootsOfUnityHom_add_zsmul
   obtain ⟨ζ, hζ⟩ := (exact_tateRootsOfUnityHom_tateTorsionExponent L q hq n _).mp hz
   exact ⟨ζ, sub_eq_iff_eq_add.mp hζ.symm⟩
 
-open scoped AddSubgroup in
+open scoped _root_.AddSubgroup in
 /-- For any representative `a` of its exponent, a Tate torsion point is a root-of-unity
 point plus `a` times the chosen division point. -/
 theorem exists_tateRootsOfUnityHom_add_zsmul_tateDivisionPoint

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Big.Basic
+import TauCeti.Algebra.Group.Submonoid.BigOperators
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
@@ -53,6 +54,11 @@ property has as closure the set of its specializations
 * `LineBundleClass.exceptionalLocus_subset_compl_nonvanishingLocus`,
   `LineBundleClass.exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul`: bounds by the
   zeros of a section.
+* `LineBundleClass.notMem_exceptionalLocus_mul`: a point outside the exceptional locus of `a` at
+  which `b` is semiample lies outside the exceptional locus of `a * b`.
+* `LineBundleClass.notMem_exceptionalLocus_prod_pow`: at a point at which all the classes `d i` are
+  semiample, the same holds for all products of positive powers of the `d i` as soon as the point
+  lies outside the exceptional locus of one product of powers of them.
 * `LineBundleClass.image_exceptionalLocus_pullback_subset`: restriction to a closed subscheme.
 * `LineBundleClass.exceptionalLocus_pow`: positive powers have the same exceptional locus.
 
@@ -134,11 +140,39 @@ theorem exceptionalLocus_pow {n : ℕ} (hn : 0 < n) :
     (exceptionalLocus_le_of_forall_isBig fun Z _ i _ h ↦ by
       rwa [pullback_pow, isBig_pow_iff hn] at h)
 
+/-- The exceptional locus of an ample class is empty. -/
+theorem IsAmple.exceptionalLocus_eq_bot (h : a.IsAmple) : a.exceptionalLocus = ⊥ :=
+  le_bot_iff.mp (exceptionalLocus_le_iff.mpr fun _ _ i _ hi ↦ (hi (h.pullback i).isBig).elim)
+
+/-- No point lies in the exceptional locus of an ample class. -/
+theorem IsAmple.notMem_exceptionalLocus (h : a.IsAmple) (x : X) : x ∉ a.exceptionalLocus := by
+  rw [h.exceptionalLocus_eq_bot, ← SetLike.mem_coe, Closeds.coe_bot]
+  exact Set.notMem_empty x
+
+/-- A point outside the exceptional locus of `a` at which `b` is semiample lies outside the
+exceptional locus of `a * b`. -/
+theorem notMem_exceptionalLocus_mul {b : LineBundleClass X} {x : X} (ha : x ∉ a.exceptionalLocus)
+    (hb : b ∈ semiampleClassesAt x) : x ∉ (a * b).exceptionalLocus := by
+  obtain ⟨m, hm, M, hM, t, ht⟩ := mem_semiampleClassesAt.mp hb
+  -- On an integral closed subscheme on which `a * b` is not big, `a` is not big or `t` vanishes.
+  have H : (a * b).exceptionalLocus ≤
+      a.exceptionalLocus ⊔ (M.obj.nonvanishingLocus t).compl := by
+    refine exceptionalLocus_le_iff.mpr fun Z _ i _ hi ↦ ?_
+    rw [Closeds.coe_sup, Opens.coe_compl]
+    by_cases hZ : (pullback i a).IsBig
+    · rintro _ ⟨z, rfl⟩
+      refine .inr fun hz ↦ hi ?_
+      rw [pullback_mul]
+      exact hZ.mul_of_mem_semiampleClassesAt
+        (pullback_mem_semiampleClassesAt (mem_semiampleClassesAt.mpr ⟨m, hm, M, hM, t, hz⟩))
+    · exact (range_subset_exceptionalLocus i hZ).trans Set.subset_union_left
+  rw [← SetLike.coe_subset_coe, Closeds.coe_sup, Opens.coe_compl] at H
+  exact fun hx ↦ (H hx).elim ha fun h ↦ h ht
+
 /-- Multiplying by a semiample class does not enlarge the exceptional locus. -/
 theorem IsSemiample.exceptionalLocus_mul_le {b : LineBundleClass X} (hb : b.IsSemiample) :
     (a * b).exceptionalLocus ≤ a.exceptionalLocus :=
-  exceptionalLocus_le_of_forall_isBig fun Z _ i _ h ↦ by
-    rw [pullback_mul]; exact h.mul_of_isSemiample (hb.pullback i)
+  fun x hx ↦ by_contra fun ha ↦ notMem_exceptionalLocus_mul ha (hb.mem_semiampleClassesAt x) hx
 
 /-- If a section of a line bundle of class `aⁿ`, with `n > 0`, has affine nonvanishing locus, then
 the exceptional locus of `a` is contained in the zero locus of the section. -/
@@ -159,28 +193,30 @@ theorem exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul {c : Line
     (hc : c.IsAmple) {n : ℕ} {M : InvertibleSheaf X} (h : a ^ n = c * LineBundleClass.mk M)
     (s : Γ(M.obj, ⊤)) :
     (a.exceptionalLocus : Set X) ⊆ (M.obj.nonvanishingLocus s : Set X)ᶜ := by
-  rw [← Opens.coe_compl, SetLike.coe_subset_coe, exceptionalLocus_le_iff]
-  intro Z _ i _ hi
-  rw [Opens.coe_compl]
-  rintro _ ⟨z, rfl⟩ hz
+  intro x hx hs
   -- For large `k` the class `a * c ^ k` is ample, and its product with `m ^ k` is a positive power
   -- of `a`, also if `n = 0`.
-  obtain ⟨k, hk, hk₀⟩ := (((isRelativelyAmple_of_isAffineHom (𝟙 X)
-    a).eventually_isAmple_mul_pullback_pow hc).and (Filter.eventually_gt_atTop 0)).exists
+  obtain ⟨k, hk⟩ := ((isRelativelyAmple_of_isAffineHom (𝟙 X)
+    a).eventually_isAmple_mul_pullback_pow hc).exists
   rw [pullback_id] at hk
-  obtain ⟨t, ht⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hk₀
-    (mk_objTensorPow M k) s
-  refine hi ((hk.pullback i).isBig_iff.mpr ⟨n * k + 1, Nat.succ_pos _,
-    (InvertibleSheaf.pullback i).obj (M.objTensorPow k), ?_,
-    i.pullbackSections (M.objTensorPow k).obj ⊤ t, ?_⟩)
-  · rw [← pullback_mk, ← pullback_mul, ← pullback_pow, mk_objTensorPow, pow_succ, pow_mul, h,
-      mul_pow, mul_right_comm, mul_comm (c ^ k) a]
-  · exact ((i ⁻¹ᵁ M.obj.nonvanishingLocus s).isOpen.dense ⟨z, hz⟩).mono
-      (ht ▸ Scheme.Hom.nonvanishingLocus_pullbackSections i t).ge
+  have hpow : a ^ (n * k + 1) = a * c ^ k * LineBundleClass.mk M ^ k := by
+    rw [pow_succ', pow_mul, h, mul_pow, mul_assoc]
+  rw [← exceptionalLocus_pow (Nat.succ_pos (n * k)), hpow] at hx
+  exact notMem_exceptionalLocus_mul (hk.notMem_exceptionalLocus x)
+    (pow_mem (mk_mem_semiampleClassesAt hs) k) hx
 
-/-- The exceptional locus of an ample class is empty. -/
-theorem IsAmple.exceptionalLocus_eq_bot (h : a.IsAmple) : a.exceptionalLocus = ⊥ :=
-  le_bot_iff.mp (exceptionalLocus_le_iff.mpr fun _ _ i _ hi ↦ (hi (h.pullback i).isBig).elim)
+/-- **The exceptional locus of an unweighted product.** Let `d i` be finitely many classes that are
+semiample at `x`, for instance because each has a global section that does not vanish there. If `x`
+lies outside the exceptional locus of one product of powers of the `d i`, for instance because this
+product is ample, then it lies outside the exceptional locus of every product of positive powers of
+the `d i`. -/
+theorem notMem_exceptionalLocus_prod_pow {ι : Type*} {s : Finset ι} {d : ι → LineBundleClass X}
+    {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i) {x : X}
+    (hw : x ∉ (∏ i ∈ s, d i ^ w i).exceptionalLocus) (hx : ∀ i ∈ s, d i ∈ semiampleClassesAt x) :
+    x ∉ (∏ i ∈ s, d i ^ v i).exceptionalLocus := by
+  obtain ⟨n, hn, b, hb, h⟩ := (semiampleClassesAt x).exists_mem_prod_pow_pow_eq_mul w hv hx
+  rw [← exceptionalLocus_pow hn, h]
+  exact notMem_exceptionalLocus_mul hw hb
 
 /-- On an integral scheme, the exceptional locus of a class is the whole scheme exactly when the
 class is not big. -/

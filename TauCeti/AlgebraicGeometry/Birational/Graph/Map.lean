@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Birational.Composition
 public import TauCeti.AlgebraicGeometry.Birational.Graph.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
+import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
 # Morphisms of graphs induced by morphisms of the factors
@@ -44,6 +47,11 @@ the lift of a rational self-map to the normalization of a variety, through the n
 * `AlgebraicGeometry.Scheme.RationalMap.isModification_graphMap` and
   `AlgebraicGeometry.Scheme.RationalMap.surjective_graphMap`: for a modification `a`, the morphism
   of graphs is a modification, hence surjective.
+* `AlgebraicGeometry.Scheme.RationalMap.exists_hom_graph_of_toRationalMap_eq_comp`: morphisms
+  `a : W ⟶ X` dominant and `b : W ⟶ Y` with `b = f ∘ a` factor through `Γ_f`.
+* `AlgebraicGeometry.Scheme.RationalMap.exists_isDominant_hom_graph_of_toRationalMap_eq_comp`: over
+  a separated base `S` with `Y` proper over `S`, the factorization is dominant and a morphism over
+  `S`.
 -/
 
 public section
@@ -123,6 +131,44 @@ theorem graphMap_graphSnd (h : f'.compHom b = a.toRationalMap.comp f) :
     graphMap f' f a b h ≫ graphSnd f = graphSnd f' ≫ b := by
   simp only [graphSnd, graphClosureSnd_def, graphMap_graphι_assoc, pullback.lift_snd]
   simp
+
+/-- **Schemes over the graph.** Let `a : W ⟶ X` and `b : W ⟶ Y` be morphisms with `a` dominant, `W`
+reduced and preirreducible and `Y` separated. If `b = f ∘ a` as rational maps, then `(a, b)` factors
+through the graph of `f`. -/
+theorem exists_hom_graph_of_toRationalMap_eq_comp {W : Scheme.{u}} [IsReduced W]
+    [PreirreducibleSpace W] [Y.IsSeparated] (f : X ⤏ Y) (a : W ⟶ X) [IsDominant a] (b : W ⟶ Y)
+    (h : b.toRationalMap = a.toRationalMap.comp f) :
+    ∃ e : W ⟶ graph f, e ≫ graphFst f = a ∧ e ≫ graphSnd f = b := by
+  have h' : b.toRationalMap.compHom (𝟙 Y) = a.toRationalMap.comp f := by
+    rw [← h]
+    -- `b.toRationalMap` is by definition the class of `b.toPartialMap`
+    exact (compHom_toRationalMap b.toPartialMap (𝟙 Y)).symm.trans
+      (congrArg PartialMap.toRationalMap b.toPartialMap.compHom_id)
+  -- the graph of `b` is isomorphic to `W`
+  refine ⟨inv (graphFst b.toRationalMap) ≫ graphMap b.toRationalMap f a (𝟙 Y) h', ?_, ?_⟩
+  · rw [Category.assoc, graphMap_graphFst, IsIso.inv_hom_id_assoc]
+  · rw [Category.assoc, graphMap_graphSnd, Category.comp_id, Hom.graphSnd_toRationalMap,
+      IsIso.inv_hom_id_assoc]
+
+/-- **Models of the graph.** Let `f : X ⤏ Y` be an `S`-rational map over a separated base `S`, with
+`X` reduced and nonempty, `Y` proper over `S` and the inclusion of the domain of definition of `f`
+quasi-compact (for instance `X` locally Noetherian). Let `q₁ : W ⟶ X` be a dominant morphism over
+`S` with `W` reduced and preirreducible, and `q₂ : W ⟶ Y` a morphism with `q₂ = f ∘ q₁` as rational
+maps. Then `(q₁, q₂)` factors through a dominant morphism `W ⟶ Γ_f` over `S`. -/
+theorem exists_isDominant_hom_graph_of_toRationalMap_eq_comp (S : Scheme.{u}) [S.IsSeparated]
+    [X.Over S] [Y.Over S] [IsReduced X] [IsProper (Y ↘ S)] (f : X ⤏ Y) [f.IsOver (X ↘ S) (Y ↘ S)]
+    [QuasiCompact f.domain.ι] {W : Scheme.{u}} [W.Over S] [IsReduced W] [PreirreducibleSpace W]
+    (q₁ : W ⟶ X) [IsDominant q₁] [q₁.IsOver S] (q₂ : W ⟶ Y)
+    (h : q₂.toRationalMap = q₁.toRationalMap.comp f) :
+    letI := graphOver S f
+    ∃ e : W ⟶ graph f, e ≫ graphFst f = q₁ ∧ e ≫ graphSnd f = q₂ ∧ IsDominant e ∧ e.IsOver S := by
+  have : Y.IsSeparated := .of_isSeparated (Y ↘ S)
+  let := graphOver S f
+  have := isOver_graphFst_graphOver S f
+  have := isModification_graphFst f (X ↘ S) (Y ↘ S)
+  obtain ⟨e, rfl, rfl⟩ := exists_hom_graph_of_toRationalMap_eq_comp f q₁ q₂ h
+  exact ⟨e, rfl, rfl, IsModification.isDominant_of_isDominant_comp (graphFst f) e,
+    homIsOver_of_comp_eq (S := S) (graphFst f) (f := e ≫ graphFst f) rfl⟩
 
 variable {S : Scheme.{u}} (sX' : X' ⟶ S) (sY' : Y' ⟶ S) (sX : X ⟶ S) (sY : Y ⟶ S)
   [S.IsSeparated] [f'.IsOver sX' sY'] [f.IsOver sX sY] [IsProper sY'] [IsProper sY]

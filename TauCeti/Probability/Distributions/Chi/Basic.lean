@@ -60,6 +60,11 @@ theorem chiMeasure_eq_map_gammaMeasure (hk : 0 < k) (hs : 0 < s) :
 theorem chiMeasure_of_scale_nonpos (hs : s ≤ 0) : chiMeasure k s = 0 := by
   simp [chiMeasure, not_lt.mpr hs]
 
+/-- For `a ≤ 0` the scale `(√a)⁻¹` is zero, and so is the chi measure with this scale. -/
+@[simp]
+theorem chiMeasure_inv_sqrt_of_nonpos {a : ℝ} (ha : a ≤ 0) (k : ℝ) : chiMeasure k (√a)⁻¹ = 0 :=
+  chiMeasure_of_scale_nonpos (by rw [sqrt_eq_zero_of_nonpos ha, _root_.inv_zero])
+
 /-- Negative degrees give the zero measure at every scale. -/
 @[simp]
 theorem chiMeasure_of_neg (hk : k < 0) : chiMeasure k s = 0 := by
@@ -76,6 +81,17 @@ theorem isProbabilityMeasure_chiMeasure (hk : 0 ≤ k) (hs : 0 < s) :
   rw [chiMeasure_of_scale_pos hs]
   let _ := isProbabilityMeasure_chiSquaredMeasure hk
   infer_instance
+
+/-- The chi law is a finite measure for every degree and scale. -/
+instance isFiniteMeasure_chiMeasure (k s : ℝ) : IsFiniteMeasure (chiMeasure k s) := by
+  rcases lt_or_ge k 0 with hk | hk
+  · rw [chiMeasure_of_neg hk]
+    infer_instance
+  rcases le_or_gt s 0 with hs | hs
+  · rw [chiMeasure_of_scale_nonpos hs]
+    infer_instance
+  · have := isProbabilityMeasure_chiMeasure hk hs
+    infer_instance
 
 /-- The real chi density, written in standardized coordinates. It vanishes outside the positive
 half-line, at degree zero, and at invalid parameters. -/
@@ -306,6 +322,13 @@ theorem chiMeasure_map_sq (hs : 0 < s) :
     apply Measure.map_congr
     filter_upwards [ae_pos_gammaMeasure (k / 2) (1 / 2)] with x hx
     simp [mul_pow, Real.sq_sqrt hx.le]
+
+/-- At positive degrees, squaring a chi variable of scale `s` gives a Gamma variable of rate
+`1 / (2 s²)`. -/
+theorem chiMeasure_map_sq_eq_gammaMeasure (hk : 0 < k) (hs : 0 < s) :
+    (chiMeasure k s).map (fun x ↦ x ^ 2) = gammaMeasure (k / 2) (1 / (2 * s ^ 2)) := by
+  rw [chiMeasure_map_sq hs, chiSquaredMeasure_eq_gammaMeasure hk,
+    gammaMeasure_map_const_mul (pow_pos hs 2), div_div]
 
 /-- Squaring a chi variable gives a scaled chi-squared variable. -/
 theorem hasLaw_chiSquaredMeasure_of_hasLaw_chiMeasure (hs : 0 < s)

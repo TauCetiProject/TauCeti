@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Over
 
 /-!
 # Sections on a disjoint union in a big site
@@ -22,7 +22,6 @@ compatibility conditions impose no relations. This follows the small étale case
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.sigmaOver`: the disjoint union of a family of `S`-schemes.
 * `AlgebraicGeometry.Scheme.isLimitSectionsSigmaOver`: the sections of a sheaf on `J.over S` over
   a disjoint union of `S`-schemes are the product of its sections over the members.
 -/
@@ -36,15 +35,6 @@ namespace AlgebraicGeometry.Scheme
 universe u
 
 variable {S : Scheme.{u}} {ι : Type*} [Small.{u} ι] (V : ι → Over S)
-
-/-- The disjoint union, over `S`, of a family of `S`-schemes: the coproduct `∐ (V i).left` of the
-underlying schemes, with the structure morphism induced by those of the `V i`. -/
-abbrev sigmaOver : Over S :=
-  Over.mk (Sigma.desc fun i ↦ (V i).hom)
-
-/-- The inclusion of a member of a family of `S`-schemes into its disjoint union. -/
-abbrev sigmaOverι (i : ι) : V i ⟶ sigmaOver V :=
-  Over.homMk (Sigma.ι (fun i ↦ (V i).left) i)
 
 /-- **Sections on a disjoint union.** For a topology `J` on schemes finer than the Zariski
 topology, restriction to the members of a disjoint union of `S`-schemes exhibits the sections of a

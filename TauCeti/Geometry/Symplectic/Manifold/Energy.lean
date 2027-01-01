@@ -75,6 +75,9 @@ $J$-holomorphic curves.
   energy--area identity for the within-set derivative of a pseudoholomorphic curve.
 * `TauCeti.SmoothTwoForm.Tames.eval₂_mfderiv_nonneg`: under tameness, the symplectic area density
   of a curve satisfying the Cauchy--Riemann equation is nonnegative.
+* `TauCeti.SmoothTwoForm.Tames.eval₂_mfderiv_apply_nonneg`: under tameness, the pullback of the
+  form along a pseudoholomorphic map from any almost complex manifold is nonnegative on every pair
+  `(ξ, j ξ)`.
 * `TauCeti.SmoothTwoForm.Tames.exists_pos_eval₂_mfderiv`: under tameness, a nonconstant
   differentiable curve satisfying the Cauchy--Riemann equation has positive symplectic area
   density somewhere.
@@ -337,6 +340,23 @@ lemma Tames.eval₂_mfderiv_nonneg (htame : form.Tames J) {u : ℝ × ℝ → M}
   rw [(isComplexLinearMap_mfderiv_of_stdComplexLineImag_eq hCR)
     |>.stdComplexLineEnergyDensity_eq_two_mul_twoForm] at h
   exact (mul_nonneg_iff_of_pos_left two_pos).1 h
+
+section Pseudoholomorphic
+
+variable {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [TopologicalSpace HS]
+  {KS : ModelWithCorners ℝ ES HS} [TopologicalSpace S] [ChartedSpace HS S] [IsManifold KS ∞ S]
+
+/-- **Pseudoholomorphic maps have nonnegative energy density.** If `form` tames `J` and `u : S → M`
+is pseudoholomorphic at `z` for an almost complex structure `j` on a source `S` of any dimension,
+then `u^* form` is nonnegative on every pair `(ξ, j ξ)` of tangent vectors at `z`. -/
+theorem Tames.eval₂_mfderiv_apply_nonneg (htame : form.Tames J)
+    {j : SmoothAlmostComplexStructure KS S} {u : S → M} {z : S}
+    (hu : IsPseudoholomorphicAt j J u z) (ξ : TangentSpace KS z) :
+    0 ≤ form.eval₂ (u z) (mfderiv KS I u z ξ) (mfderiv KS I u z (j z ξ)) := by
+  rw [hu.mfderiv_apply_commute]
+  exact htame.eval₂_nonneg (u z) _
+
+end Pseudoholomorphic
 
 /-- Under tameness, a nonconstant differentiable curve `u` satisfying the Cauchy--Riemann equation
 `∂ₜu = J(u) ∂ₛu` has positive symplectic area density `ω(∂ₛu, ∂ₜu)` somewhere. -/

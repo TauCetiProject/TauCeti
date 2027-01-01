@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
+public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sections
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FreeLocus
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
 # Quotients of moduli problems by free actions of finite groups
@@ -37,6 +39,8 @@ order of `H` is needed, and no rigidifying moduli problem is used.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.katzMazurQuotientDataOfFree hD hρ`: `𝒫/H` is a
   Katz–Mazur quotient. In particular it has the universal property of
   `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.existsUnique_desc`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.katzMazurQuotientDataOfFreeRestrict hD hρ p`: the
+  restriction of `𝒫/H` along `p : B' ⟶ B` is the Katz–Mazur quotient of the restriction of `𝒫`.
 
 ## Main results
 
@@ -46,6 +50,8 @@ order of `H` is needed, and no rigidifying moduli problem is used.
   `TauCeti.AlgebraicGeometry.ModuliProblem.isFinite_mapRep_freeQuotientπ_left`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.isPullback_mapRep_freeQuotientπ_left`: the morphism
   `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is a finite étale `H`-torsor.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_freeQuotientπ`: the projection
+  exhibits `𝒫/H` as the fppf quotient of `𝒫` by `H`.
 * `𝒫/H` is affine over `Ell/B`, and inherits from `𝒫` the properties of being locally of finite
   type, locally of finite presentation, étale, finite, or surjective over `Ell/B`
   (`TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_freeQuotientRelRepData`, and similarly
@@ -245,6 +251,55 @@ theorem katzMazurQuotientDataOfFree_relRep' : (katzMazurQuotientDataOfFree hD h�
     freeQuotientRelRepData hD hρ :=
   (rfl)
 
+section Restrict
+
+variable {B' : Scheme.{u}} (p : B' ⟶ B)
+
+/-- **The quotient by a free action commutes with restriction** along a morphism `p : B' ⟶ B`: the
+restriction of `𝒫/H` to `Ell/B'` is the quotient by `H` of the restriction of `𝒫`. -/
+noncomputable def katzMazurQuotientDataOfFreeRestrict :
+    KatzMazurQuotientData (P.restrict p) ((freeQuotient hD hρ).restrict p) H where
+  q := Functor.whiskerLeft (EllObj.map p).op (freeQuotientπ hD hρ)
+  act := restrictAction p ρ
+  relRep := D.restrict p
+  relRep' := (freeQuotientRelRepData hD hρ).restrict p
+  act_asIso_hom_comp_q h := by
+    rw [restrictAction_asIso_hom, ← Functor.whiskerLeft_comp, asIso_hom_comp_freeQuotientπ]
+  isCategoricalQuotient_of_representableBy _ U _ _ _ _ := by
+    rw [schemeAction_restrict, mapRep_restrict]
+    exact isCategoricalQuotient_mapRep_freeQuotientπ hD hρ _
+
+/-- The quotient morphism of `katzMazurQuotientDataOfFreeRestrict` is the restriction of the
+projection. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_q :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).q =
+      Functor.whiskerLeft (EllObj.map p).op (freeQuotientπ hD hρ) :=
+  (rfl)
+
+/-- The action of `katzMazurQuotientDataOfFreeRestrict` is the restriction of the given one. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_act :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).act = restrictAction p ρ :=
+  (rfl)
+
+/-- The representing schemes of the restriction of `𝒫` in `katzMazurQuotientDataOfFreeRestrict` are
+those of `𝒫`. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_relRep :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).relRep = D.restrict p :=
+  (rfl)
+
+/-- The representing schemes of the restriction of `𝒫/H` in `katzMazurQuotientDataOfFreeRestrict`
+are those of `𝒫/H`. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_relRep' :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).relRep' =
+      (freeQuotientRelRepData hD hρ).restrict p :=
+  (rfl)
+
+end Restrict
+
 /-! ### The projection is a torsor -/
 
 /-- For a free action, the morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is étale. -/
@@ -280,6 +335,40 @@ theorem isPullback_mapRep_freeQuotientπ_left (X : EllObj B) :
   rw [mapRep_freeQuotientπ_left]
   exact InvariantQuotient.isPullback_projection_of_forall_inertia_eq_bot _
     (hρ.inertia_schemeAction_eq_bot D X)
+
+/-- **The projection exhibits `𝒫/H` as the fppf quotient of `𝒫` by `H`**: for a free action, two
+`𝒫`-structures with the same image in `𝒫/H` are locally on the base translates of each other, and
+every `𝒫/H`-structure lifts to `𝒫` locally on the base. -/
+theorem isFppfQuotient_freeQuotientπ : IsFppfQuotient ρ (freeQuotientπ hD hρ) := by
+  let D' := freeQuotientRelRepData hD hρ
+  refine .of_relRepData D' (asIso_hom_comp_freeQuotientπ hD hρ) (fun X p p' h ↦ ?_) fun X q ↦ ?_
+  · -- the classifying points of `p` and `p'` give a point of `∐_h 𝒫_{E/S}`
+    obtain ⟨t, ht, ht'⟩ := (isPullback_mapRep_freeQuotientπ_left hD hρ X).exists_lift
+      (D.classifyingPoint (𝟙 X) p) (D.classifyingPoint (𝟙 X) p') (by
+        rw [D.classifyingPoint_comp_mapRep_left, D.classifyingPoint_comp_mapRep_left, h])
+    refine ⟨_, Scheme.fppfTopology.pullback_stable t (Scheme.zariskiTopology_le_fppfTopology _
+      (sigmaOpenCover fun _ : H ↦ (D.rep X).left).mem_grothendieckTopology), fun Y f hf ↦ ?_⟩
+    obtain ⟨g, k, hk⟩ : ∃ (g : H) (k : Y.base ⟶ (D.rep X).left),
+        f.base ≫ t = k ≫ Sigma.ι (fun _ : H ↦ (D.rep X).left) g :=
+      Sieve.ofArrows.exists hf
+    refine ⟨g, (D.classifyingPoint_inj (f ≫ 𝟙 X)).mp ?_⟩
+    rw [D.classifyingPoint_comp, D.classifyingPoint_comp, ← D.classifyingPoint_comp_mapRep_left D,
+      ← D.schemeAction_asIso_hom, ← ht, ← ht', Category.assoc, reassoc_of% hk, reassoc_of% hk,
+      Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, Category.id_comp]
+  · -- the scheme of lifts of `q` is an étale covering of the base, and carries a universal lift
+    let u := X.baseChangeFunctorHom (D.lifts D' (freeQuotientπ hD hρ) q)
+    have : Etale u.base := by
+      rw [EllObj.baseChangeFunctorHom_base]
+      exact D.lifts_hom_mem_of_mapRep_left D' _ q (etale_mapRep_freeQuotientπ_left hD hρ X)
+    have : Surjective u.base := by
+      rw [EllObj.baseChangeFunctorHom_base]
+      exact D.lifts_hom_mem_of_mapRep_left D' _ q (surjective_mapRep_freeQuotientπ_left hD hρ X)
+    refine ⟨_, Precoverage.generate_mem_toGrothendieck u.base.singleton_mem_fppfPrecoverage,
+      fun Y f hf ↦ ?_⟩
+    obtain ⟨_, k, _, ⟨⟩, hk⟩ := hf
+    refine ⟨P.map (EllObj.Hom.lift u f k hk).op (D.universalLift D' _ q), ?_⟩
+    rw [NatTrans.naturality_apply, D.app_universalLift, ← Functor.map_comp_apply, ← op_comp,
+      EllObj.Hom.lift_comp]
 
 /-! ### Properties of the quotient over `Ell/B` -/
 

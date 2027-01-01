@@ -10,7 +10,9 @@ public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Basic
+import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 
 /-!
@@ -104,32 +106,12 @@ theorem exists_absoluteGaloisGroupMap_apply_eq_of_mem_stabilizer
     ⟨inferInstance, inferInstance⟩
   let τ' : w.adicCompletion E →ₐ[u.adicCompletion F] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
-  -- The embedding `j : E → E_w → K_vˢ` is `K`-linear, because both squares of completions commute.
-  have hFE (x : F) : algebraMap E (w.adicCompletion E) (algebraMap F E x) =
-      algebraMap (u.adicCompletion F) (w.adicCompletion E)
-        (algebraMap F (u.adicCompletion F) x) := by
-    rw [HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    exact (HeightOneSpectrum.adicCompletionExtension_coe F E u w x).symm
-  have hKF (x : K) : algebraMap F (u.adicCompletion F) (algebraMap K F x) =
-      algebraMap (v.adicCompletion K) (u.adicCompletion F)
-        (algebraMap K (v.adicCompletion K) x) := by
-    rw [HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    exact (HeightOneSpectrum.adicCompletionExtension_coe K F v u x).symm
-  have hcomm (x : K) : τ' (algebraMap E (w.adicCompletion E) (algebraMap K E x)) =
-      algebraMap K (SeparableClosure (v.adicCompletion K)) x := by
-    rw [IsScalarTower.algebraMap_apply K F E, hFE, hKF, τ'.commutes,
-      IsScalarTower.algebraMap_apply K (v.adicCompletion K) (SeparableClosure _)]
-    exact κ.commutes _
-  let j : E →ₐ[K] SeparableClosure (v.adicCompletion K) :=
-    { τ'.toRingHom.comp (algebraMap E (w.adicCompletion E)) with commutes' := hcomm }
-  -- Extend `j`, read on the image of `ι`, to `τ : Kˢ →ₐ[K] K_vˢ`.
-  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (K := K) ι.fieldRange
-    (E := SeparableClosure K) (M := SeparableClosure (v.adicCompletion K))
-    (j.comp (ι.equivFieldRange.symm : ι.fieldRange →ₐ[K] E))
-  -- `τ.domRestrict` evaluates on `ι.equivFieldRange x` as `τ` on `ι x`, by definition.
-  have hτι (x : E) : τ (ι x) = τ' (algebraMap E (w.adicCompletion E) x) :=
-    (congrArg (fun φ : ι.fieldRange →ₐ[K] _ ↦ φ (ι.equivFieldRange x)) hτ).trans
-      (congrArg j (ι.equivFieldRange.symm_apply_apply x))
+  -- Extend the restriction of `τ'` to `E` along `ι` to `τ : Kˢ →ₐ[K] K_vˢ`.
+  have : IsScalarTower K (u.adicCompletion F) (w.adicCompletion E) :=
+    .to₁₃₄ K F (u.adicCompletion F) (w.adicCompletion E)
+  have : IsScalarTower K (u.adicCompletion F) (SeparableClosure (v.adicCompletion K)) :=
+    .to₁₃₄ K (v.adicCompletion K) (u.adicCompletion F) _
+  obtain ⟨τ, hτι⟩ := IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable ι τ'
   refine ⟨τ, fun σ hσ ↦ ?_⟩
   -- The automorphism of `E_w` induced by `σ` extends along `τ'` to an automorphism `g₀` of the
   -- normal extension `K_vˢ` of `F_u`, in particular over `K_v`.
@@ -174,20 +156,11 @@ theorem mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap {K L Ω : Type*
     (hfixL : ∀ a : L, g (τ' (algebraMap L (w.adicCompletion L) a)) =
       τ' (algebraMap L (w.adicCompletion L) a)) :
     g ∈ τ'.fieldRange.fixingSubgroup := by
-  classical
   rw [IntermediateField.mem_fixingSubgroup_iff]
   rintro _ ⟨y, rfl⟩
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  let eSemi := v.adicCompletionSemilocalEquiv K (𝓞 L) L
-  let z : TensorProduct K (v.adicCompletion K) L := eSemi.symm (Pi.single ⟨w, ‹_›⟩ y)
-  have hz : eSemi z ⟨w, ‹_›⟩ = y := by simp [z]
-  rw [← hz]
-  refine TensorProduct.inductionOn z (fun c a ↦ ?_) (fun _ _ h₁ h₂ ↦ by simp [h₁, h₂])
-  have htmul : eSemi (TensorProduct.tmul K c a) ⟨w, ‹_›⟩ =
-      algebraMap (v.adicCompletion K) (w.adicCompletion L) c *
-        algebraMap L (w.adicCompletion L) a := by simp [eSemi]
-  rw [htmul]
-  simp only [map_mul, AlgHom.commutes, AlgEquiv.commutes, hfixL]
+  obtain ⟨_, h⟩ := exists_eq_of_forall_algHom_adicCompletion_algebraMap_eq
+    (φ := g.toAlgHom.comp τ') (φ' := τ') hfixL
+  simpa using h y
 
 end AlgHom
 
@@ -206,24 +179,10 @@ theorem absoluteGaloisGroupMap_mem_fixingSubgroup_of_notMem_ramifiedSupport
     {g : AbsoluteGaloisGroup (v.adicCompletion K)}
     (hg : g ∈ separableClosureInertiaSubgroup (v.adicCompletion K)) :
     absoluteGaloisGroupMap τ g ∈ E.fixingSubgroup := by
-  obtain ⟨w, hw, τ', hτ⟩ := exists_algHom_adicCompletion_eq E v
+  obtain ⟨M, hM⟩ := AlgHom.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
     (τ.comp (IsScalarTower.toAlgHom K E (SeparableClosure K)))
-  -- Register the instance that `w` lies over `v` for the unramifiedness results below.
-  have hLiesOver : w.asIdeal.LiesOver v.asIdeal := hw
-  have : Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
-    NumberField.isUnramifiedAway_ramifiedSupport v hv w.asIdeal
-  have : IsUnramified (v.adicCompletion K) (w.adicCompletion E) :=
-    HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt v w
-  have hrange : τ'.fieldRange ≤
-      maximalUnramifiedExtension (v.adicCompletion K)
-        (SeparableClosure (v.adicCompletion K)) := by
-    rw [τ'.fieldRange_eq_unramifiedExtension]
-    exact unramifiedExtension_le_maximalUnramifiedExtension _ _ _
-  have hg' : g ∈ τ'.fieldRange.fixingSubgroup :=
-    IntermediateField.fixingSubgroup_antitone hrange
-      ((separableClosureInertiaSubgroup_eq_fixingSubgroup _).le hg)
-  have hle := E.fixingSubgroup_le_comap_absoluteGaloisGroupMap τ'.fieldRange τ
-    (fun x hx ↦ ⟨algebraMap E (w.adicCompletion E) ⟨x, hx⟩, (hτ ⟨x, hx⟩).symm⟩)
-  exact hle hg'
+  exact E.fixingSubgroup_le_comap_absoluteGaloisGroupMap M.val τ (fun x hx ↦ hM ⟨x, hx⟩)
+    (IntermediateField.fixingSubgroup_antitone M.le_maximalUnramifiedExtension
+      ((separableClosureInertiaSubgroup_eq_fixingSubgroup _).le hg))
 
 end IntermediateField

@@ -11,6 +11,8 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Support
+import Mathlib.Analysis.Calculus.FDeriv.Norm
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
@@ -33,7 +35,11 @@ that the constants in Hardy's inequalities are best possible.
 
 ## Main results
 
-* `TauCeti.hasDerivAt_radialLogProfile`: its derivative is `r ^ (-a - 1) (φ' - a φ)(log r)`.
+* `TauCeti.hasDerivAt_radialLogProfile`: at `r > 0`, if `φ` is differentiable at `log r`, its
+  derivative is `r ^ (-a - 1) (φ' - a φ)(log r)`.
+* `TauCeti.norm_fderiv_radialLogProfile_norm`: at `x ≠ 0` in a real inner product space, if `φ` is
+  differentiable at `log ‖x‖`, the norm of the derivative of the radial function
+  `x ↦ ‖x‖ ^ (-a) φ(log ‖x‖)` is `‖x‖ ^ (-a - 1) |φ' - a φ|(log ‖x‖)`.
 * `HasCompactSupport.tsupport_radialLogProfile_subset`: its support is contained in the image
   under the exponential of the support of `φ`; hence `HasCompactSupport.radialLogProfile` and
   `HasCompactSupport.zero_notMem_tsupport_radialLogProfile`.
@@ -87,6 +93,21 @@ theorem hasDerivAt_radialLogProfile {a : ℝ} {φ : ℝ → ℝ} {φ' r : ℝ} (
       (radialLogProfile_eventuallyEq a φ hr)).congr_deriv ?_
   rw [Function.comp_apply, Real.rpow_sub_one hr.ne']
   ring
+
+/-- At a point `x ≠ 0` of a real inner product space, if `φ` is differentiable at `log ‖x‖`, the
+norm of the derivative of the radial function `‖x‖ ^ (-a) φ(log ‖x‖)` is
+`‖x‖ ^ (-a - 1) |φ' - a φ|(log ‖x‖)`. -/
+theorem norm_fderiv_radialLogProfile_norm {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (a : ℝ) {φ : ℝ → ℝ} {x : E}
+    (hφ : DifferentiableAt ℝ φ (Real.log ‖x‖)) (hx : x ≠ 0) :
+    ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ =
+      ‖x‖ ^ (-a - 1) * |deriv φ (Real.log ‖x‖) - a * φ (Real.log ‖x‖)| := by
+  have := nontrivial_of_ne x 0 hx
+  have hn : DifferentiableAt ℝ (fun y : E ↦ ‖y‖) x := differentiableAt_id.norm ℝ hx
+  have h : HasFDerivAt (fun y : E ↦ radialLogProfile a φ ‖y‖) _ x :=
+    (hasDerivAt_radialLogProfile (norm_pos_iff.2 hx) hφ.hasDerivAt).comp_hasFDerivAt x
+      hn.hasFDerivAt
+  simp [h.fderiv, norm_smul, norm_fderiv_norm hn, Real.abs_rpow_of_nonneg]
 
 end TauCeti
 

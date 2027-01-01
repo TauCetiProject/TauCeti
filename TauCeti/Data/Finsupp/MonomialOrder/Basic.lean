@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.MonomialOrder
 public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Logic.Small.Defs
+import TauCeti.Data.Finsupp.MonomialOrder.Reindex
 
 /-!
 # Basic facts about monomial orders
@@ -164,10 +165,6 @@ theorem single_lex_lt_single_of_lt [LinearOrder σ] [WellFoundedGT σ] {i j : σ
 theorem nonempty_of_small.{v} [Small.{v} σ] : Nonempty (MonomialOrder.{_, v} σ) := by
   -- Transport a lexicographic order from the model `Shrink σ` of `σ` in the universe `v`.
   obtain ⟨_, _⟩ := exists_wellFoundedGT (Shrink.{v} σ)
-  have he : Monotone (Finsupp.domCongr (M := ℕ) (equivShrink σ)) := fun a b h ↦ by
-    simpa only [Finsupp.domCongr_apply, equivMapDomain_eq_mapDomain] using mapDomain_mono h
-  exact ⟨{ syn := (lex (σ := Shrink.{v} σ)).syn
-           toSyn := (Finsupp.domCongr (equivShrink σ)).trans lex.toSyn
-           toSyn_monotone := by simpa only [AddEquiv.coe_trans] using lex.toSyn_monotone.comp he }⟩
+  exact ⟨lex.reindex (equivShrink.{v} σ).symm⟩
 
 end MonomialOrder

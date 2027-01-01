@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
@@ -295,11 +296,9 @@ theorem wInvariant_of_finite (F K : Type*) [Field F] [Finite F] [Field K] [Algeb
   let N := Nat.card F ^ i.natAbs - 1
   -- In `K` the integer `q` is zero, so `N = q ^ |i| - 1` is `-1` there.
   have hN : (N : K) = -1 := by
-    let _ := Fintype.ofFinite F
-    have hq : (Nat.card F : K) = 0 := by
-      rw [← map_natCast (algebraMap F K), Nat.card_eq_fintype_card, Nat.cast_card_eq_zero, map_zero]
-    rw [Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_pow, hq,
-      zero_pow (Int.natAbs_ne_zero.2 hi), Nat.cast_one, zero_sub]
+    rw [Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_pow,
+      FiniteField.natCast_natCard_eq_zero F K, zero_pow (Int.natAbs_ne_zero.2 hi), Nat.cast_one,
+      zero_sub]
   have : NeZero (N : K) := ⟨hN ▸ neg_ne_zero.2 one_ne_zero⟩
   have : NeZero N := .of_neZero_natCast K
   let e : WInvariant F K i ≃ rootsOfUnity N K :=

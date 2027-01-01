@@ -107,6 +107,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
+* `Representation.IntertwiningMap.ker_res`
 * `Subrepresentation.map_eq_map_of_mk_eq`
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
@@ -752,6 +753,21 @@ end IntertwiningMap
 
 end Retract
 
+section Res
+
+variable {k : Type*} [Semiring k] {H K : Type*} [Monoid H] [Monoid K]
+  {V W : Type*} [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+  {ρ : Representation k K V} {σ : Representation k K W}
+
+/-- The kernel of the restriction of an intertwining map `f` along a monoid homomorphism `φ` is
+the restriction along `φ` of the kernel of `f`. -/
+@[simp]
+theorem IntertwiningMap.ker_res (f : IntertwiningMap ρ σ) (φ : H →* K) :
+    (f.res φ).ker = f.ker.res φ :=
+  SetLike.ext fun _ ↦ by rw [mem_ker, Subrepresentation.mem_res, mem_ker, coe_res]
+
+end Res
+
 section Invariant
 
 variable {A G U W : Type*} [CommSemiring A] [Monoid G] [AddCommMonoid U] [Module A U]
@@ -860,6 +876,12 @@ theorem mem_cyclicSubrepresentation_iff_exists_asAlgebraHom {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ ∃ a : A[G], ρ.asAlgebraHom a v = w := by
   rw [← Subrepresentation.mem_asSubmodule_iff, asSubmodule_cyclicSubrepresentation]
   exact Submodule.mem_span_singleton (M := ρ.asModule)
+
+/-- Every vector of `A[G] · v` is the image of `v` under an operator in the image of the monoid
+algebra. -/
+theorem exists_mem_range_asAlgebraHom_apply_eq {v w : W} (hw : w ∈ cyclicSubrepresentation ρ v) :
+    ∃ a ∈ ρ.asAlgebraHom.range, a v = w := by
+  simpa using mem_cyclicSubrepresentation_iff_exists_asAlgebraHom.1 hw
 
 /-- Any submodule containing every translate `ρ g v` contains every vector of
 `cyclicSubrepresentation ρ v`. -/

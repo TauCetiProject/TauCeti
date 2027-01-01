@@ -12,9 +12,9 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Order.SuccPred.Fin
 
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Basic results about finite ordinal types
@@ -40,8 +40,9 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
   `Fin 2` is the identity or the transposition, and these form the set of all permutations;
   so a function of a pair that is invariant under the swap is invariant under every permutation
   (`Equiv.Perm.apply_comp_fin_two`).
-* `TauCeti.forall_cons_swap_eq_zero_iff`: vanishing of the final coordinates after swapping
-  coordinate zero with coordinate `d` in a vector built with `Fin.cons`.
+* `TauCeti.forall_cons_swap_iff`: a predicate holds on the final coordinates after swapping
+  coordinate zero with coordinate `d` in a vector built with `Fin.cons` exactly when it holds on
+  the head and on the final coordinates of the tail.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
@@ -60,8 +61,8 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
 * `Fin.zero_sub_one_eq_last`, `Fin.neg_one_eq_last`: subtracting one from `0`, or negating one,
   gives the last index.
 * `Fin.succ_sub_one_eq_castSucc`: subtracting one from `i.succ` gives `i.castSucc`.
-* `Fin.eq_castSucc_last_or_eq_last`: an index `≥ n` of `Fin (n + 2)` is the penultimate or the
-  last one.
+* `Fin.eq_castSucc_last_or_eq_last_iff`: an index of `Fin (n + 2)` is the penultimate or the last
+  one exactly when its value is at least `n`.
 * `Fin.exists_succ_succ_eq`: the indices `> 1` of `Fin (n + 2)` are the double successors.
 * `Fin.last_ne_zero`, `Fin.castSucc_last_ne_zero`, `Fin.castSucc_last_ne_one`, `Fin.last_ne_one`:
   the last and penultimate indices differ from `0` and `1` in the nondegenerate cases.
@@ -71,8 +72,9 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
   `open Fin.NatCast`) is nonzero.
 * `Fin.forall_iff_forall_mod`: a statement about every `i : Fin n` is one about every `i % n`,
   `i : ℕ`.
-* `Fin.image_range_ofNat_eq_image_univ`: reading a tuple of length `k` at the first `m ≥ k`
-  times modulo `k` visits every entry.
+* `Fin.image_range_ofNat_eq_univ` and `Fin.image_range_ofNat_eq_image_univ`: taking the first
+  `m ≥ k` natural numbers modulo `k` covers `Fin k`, so reading a tuple of length `k` at those
+  indices visits every entry.
 * `Fin.val_one_of_two_le`: the element `1` of `Fin m` has value `1` once `2 ≤ m`.
 * `Fin.two_mul_val_lt_two_mul_add_one` and `Fin.two_mul_val_add_one_lt_two_mul_add_one`: the
   indices `2 * k` and `2 * k + 1`, for `k : Fin ℓ`, lie in `Fin (2 * ℓ + 1)`.
@@ -85,8 +87,8 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
 * `TauCeti.add_one_ne_self`: adding one in `Fin n` is nontrivial when `2 ≤ n`.
 * `TauCeti.add_one_add_one_ne_self`: adding one twice in `Fin n` is nontrivial when `3 ≤ n`;
   `TauCeti.sub_one_ne_self` and `TauCeti.add_one_ne_sub_one` are the companions for subtraction.
-* `TauCeti.apply_eq_apply_zero_of_add_one`: a function on `Fin (n + 1)` unchanged by adding one
-  is constant.
+* `TauCeti.apply_eq_apply_zero_of_add_one`: a function on `Fin n` (`[NeZero n]`) unchanged by
+  adding one is constant.
 * `TauCeti.eq_add_one_or_eq_add_two_fin_three`: a distinct index of `Fin 3` is one of the two
   shifts of the other.
 * `TauCeti.funext_fin_three`: two functions on `Fin 3` agreeing at an index and at its two shifts
@@ -108,7 +110,7 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
   consecutive entries.
 * `TauCeti.twoBlockPartition`, `TauCeti.twoBlockPartition_apply`,
   `TauCeti.card_twoBlockPartition_zero`, and `TauCeti.card_twoBlockPartition_one`: the two-block
-  ranking of `Fin m` into sizes `r` and `m - r`.
+  ranking of `Fin m` into blocks of sizes `min m r` and `m - r`.
 * `Fin.exists_succ_lt_lt_castSucc`: a `Fin` family in a linear order that starts above a level,
   ends below it and never equals it drops below the level at some step.
 * `Antitone.eq_of_mem_Ioo_of_mem_Icc_fin`: for an antitone `Fin` family, the open interval between
@@ -121,10 +123,6 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
   between the first and last values of any `Fin` family with at least two entries.
 * `TauCeti.univ_eq_Iic_union_Ici_union_iUnion_Icc_castSucc_succ`: in a linear order, the two outer
   rays of a `Fin` family and the consecutive closed intervals cover the whole order.
-* `TauCeti.apply_zero_le_of_forall_mem_range`, `TauCeti.le_apply_last_of_forall_mem_range`: points
-  that lie in the range of a monotone `Fin` family lie between its first and last values.
-* `TauCeti.apply_fin_eq_of_val_eq`: evaluating a dependent family indexed by `Fin (f i)` at equal
-  outer indices and finite ordinals with equal underlying values gives the same value.
 -/
 
 public section
@@ -163,21 +161,20 @@ theorem castSucc_eq_zero_and_succ_eq_last_iff {n : ℕ} (i : Fin n) :
   have := i.isLt
   constructor <;> intro h <;> omega
 
-/-- For `n ≥ 2`, two consecutive indices `castSucc i < succ i` of `Fin (n + 1)` are never the
+/-- For `n ≠ 1`, two consecutive indices `castSucc i < succ i` of `Fin (n + 1)` are never the
 extreme pair `(0, n)`. -/
-theorem not_castSucc_eq_zero_and_succ_eq_last {n : ℕ} (hn : 2 ≤ n) (i : Fin n) :
+theorem not_castSucc_eq_zero_and_succ_eq_last {n : ℕ} (hn : n ≠ 1) (i : Fin n) :
     ¬ (i.castSucc = 0 ∧ i.succ = last n) :=
-  mt (castSucc_eq_zero_and_succ_eq_last_iff i).1 (by omega)
+  mt (castSucc_eq_zero_and_succ_eq_last_iff i).1 hn
 
 /-- In `Fin n`, `i + 1 = 0` exactly when `i` is the last index. -/
 theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
     i + 1 = 0 ↔ (i : ℕ) + 1 = n := by
-  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one']
-  rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
-  · rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
+  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one', Nat.add_mod_mod]
+  rcases (Nat.add_one_le_iff.mpr i.isLt).lt_or_eq with h | h
+  · rw [Nat.mod_eq_of_lt h]
     omega
-  · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
-    simp
+  · simp [h]
 
 /-- In `Fin (n + 1)` with `NeZero n`, `a.succ = 1` if and only if `a = 0`. -/
 theorem succ_eq_one_iff {n : ℕ} [NeZero n] {a : Fin n} : a.succ = 1 ↔ a = 0 := by
@@ -197,9 +194,10 @@ theorem succ_add_one_of_add_one_ne_zero {n : ℕ} [NeZero n] {a : Fin n} (ha : a
   simp [Fin.ext_iff, Fin.val_add_one, hne, hne']
 
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
-theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
-    castLE (Nat.succ_le_iff.mpr i.isLt) (last i.val) = i := by
-  rfl
+@[simp]
+theorem castLE_last {n : ℕ} (i : Fin n) {h : (i : ℕ) + 1 ≤ n} :
+    castLE h (last (i : ℕ)) = i :=
+  Fin.ext (by simp)
 
 /-- The first `m` indices of `Fin (m + n)` are distinct from the last `n`. -/
 @[simp]
@@ -235,33 +233,31 @@ theorem sum_val_eq_choose_two (n : ℕ) : ∑ i : Fin n, (i : ℕ) = n.choose 2 
 theorem sum_rev_castLE (N k : ℕ) (hk : k ≤ N) :
     (∑ i : Fin k, (rev (castLE hk i) : ℕ)) =
       k.choose 2 + k * (N - k) := by
-  rw [Finset.sum_fin_eq_sum_range]
-  simp only [rev, castLE]
-  calc
-    Finset.sum (Finset.range k)
-        (fun x => if h : x < k then N - (x + 1) else 0) =
-        Finset.sum (Finset.range k) (fun x => N - (x + 1)) := by
-      apply Finset.sum_congr rfl
-      intro x hx
-      simp [Finset.mem_range.mp hx]
-    _ = _ := Finset.sum_range_const_sub_succ N k hk
+  simp only [val_rev, val_castLE]
+  rw [Fin.sum_univ_eq_sum_range (fun x ↦ N - (x + 1)) k, Finset.sum_range_const_sub_succ N k hk]
 
 /-- The Casimir-type sum of the shifted coordinates `b i + 1/2` is the sum for the unshifted
 coordinates `b i` plus a constant independent of `b`. -/
-theorem sum_shift_mul_eq {K : Type*} [Field K] [NeZero (2 : K)] {N : ℕ} (b : Fin N → K) :
+theorem sum_shift_mul_eq {K : Type*} [DivisionRing K] [NeZero (2 : K)] {N : ℕ} (b : Fin N → K) :
     (∑ i : Fin N, (b i + (2 : K)⁻¹) *
       (b i + (2 : K)⁻¹ + (N : K) - 1 - 2 * (i : K))) =
       (∑ i : Fin N, b i * (b i + (N : K) - 2 * (i : K))) +
         ∑ i : Fin N, ((N : K) / 2 - 1 / 4 - (i : K)) := by
   rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  have h2 : (2 : K) * 2⁻¹ = 1 := mul_inv_cancel₀ (NeZero.ne 2)
-  have h4 : (4 : K)⁻¹ = 2⁻¹ * 2⁻¹ := by
-    rw [← mul_inv]
-    norm_num
-  rw [one_div, h4]
-  linear_combination (b i - (i : K) + 2⁻¹) * h2
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h2' : (2 : K)⁻¹ * 2 = 1 := inv_mul_cancel₀ (NeZero.ne 2)
+  have hsub : (2 : K)⁻¹ - 1 = -(2 : K)⁻¹ := by simpa only [one_div] using half_sub (1 : K)
+  have h4 : (1 : K) / 4 = 2⁻¹ * 2⁻¹ := by
+    rw [one_div, ← mul_inv_rev, (two_mul (2 : K)).trans two_add_two_eq_four]
+  have hcomm_b : (2 : K)⁻¹ * b i = b i * 2⁻¹ := (Commute.ofNat_left 2 (b i)).inv_left₀
+  have hcomm_N : (2 : K)⁻¹ * (N : K) = (N : K) / 2 := by
+    rw [div_eq_mul_inv]
+    exact (Commute.ofNat_left 2 (N : K)).inv_left₀
+  have harg : b i + (2 : K)⁻¹ + (N : K) - 1 - 2 * (i : K) =
+      b i + (N : K) - 2 * (i : K) - 2⁻¹ := by grind
+  rw [harg]
+  simp only [add_mul, mul_add, mul_sub, hcomm_b, hcomm_N, ← mul_assoc, h2', one_mul, h4]
+  grind
 
 /-- Adding one commutes with `Fin.castSucc` away from the last index. -/
 theorem castSucc_add_one_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :
@@ -307,9 +303,10 @@ theorem castSucc_last_ne_one {n : ℕ} (hn : n ≠ 1) : castSucc (last n) ≠ (1
 theorem last_ne_one {n : ℕ} (hn : n ≠ 0) : last (n + 1) ≠ (1 : Fin (n + 2)) :=
   ne_of_val_ne (by simp only [val_last, val_one]; omega)
 
-/-- An index of `Fin (n + 2)` that is at least `n` is the penultimate or the last one. -/
-theorem eq_castSucc_last_or_eq_last {n : ℕ} {i : Fin (n + 2)} (hi : n ≤ i.val) :
-    i = castSucc (last n) ∨ i = last (n + 1) := by
+/-- An index of `Fin (n + 2)` is the penultimate or the last one exactly when its value is at
+least `n`. -/
+theorem eq_castSucc_last_or_eq_last_iff {n : ℕ} {i : Fin (n + 2)} :
+    i = castSucc (last n) ∨ i = last (n + 1) ↔ n ≤ i.val := by
   have := i.isLt
   simp only [Fin.ext_iff, val_castSucc, val_last]
   omega
@@ -383,57 +380,51 @@ theorem forall_iff_forall_mod {n : ℕ} [NeZero n] {P : Fin n → Prop} :
     (∀ i, P i) ↔ ∀ i : ℕ, P ⟨i % n, Nat.mod_lt _ (Nat.pos_of_neZero n)⟩ :=
   ⟨fun h _ ↦ h _, fun h i ↦ by simpa only [Nat.mod_eq_of_lt i.isLt] using h i⟩
 
+/-- Taking the first `m` natural numbers modulo `k`, with `k ≤ m`, covers all of `Fin k`. -/
+theorem image_range_ofNat_eq_univ {k m : ℕ} [NeZero k] (hkm : k ≤ m) :
+    (Finset.range m).image (Fin.ofNat k) = Finset.univ := by
+  ext i
+  simp only [Finset.mem_image, Finset.mem_range, Finset.mem_univ, iff_true]
+  exact ⟨i.val, lt_of_lt_of_le i.isLt hkm, by simp⟩
+
 /-- Reading a tuple of length `k` at the first `m` times modulo `k`, with `k ≤ m`, visits exactly
 the entries of the tuple. -/
 theorem image_range_ofNat_eq_image_univ {α : Type*} [DecidableEq α] {k m : ℕ} [NeZero k]
     (w : Fin k → α) (hkm : k ≤ m) :
     (Finset.range m).image (fun i => w (Fin.ofNat k i)) = Finset.univ.image w := by
-  ext x
-  constructor
-  · rintro hx
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
-    exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
-  · rintro hx
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
-    exact Finset.mem_image.mpr ⟨i.val, Finset.mem_range.mpr (by omega), by simp⟩
+  simpa only [Finset.image_image, Function.comp_def] using
+    congrArg (Finset.image w) (image_range_ofNat_eq_univ hkm)
 
 end Fin
 
 namespace TauCeti
 
-/-- After swapping coordinates zero and `d`, the entries of `Fin.cons a y` at indices at least
-`d` vanish exactly when `a` and the entries of `y` at indices at least `d` vanish. -/
-theorem forall_cons_swap_eq_zero_iff {α : Type*} [Zero α] {n d : ℕ}
+/-- After swapping coordinates zero and `d`, a predicate `P` holds on the entries of `Fin.cons a y`
+at indices at least `d` exactly when `P` holds on `a` and on the entries of `y` at indices at least
+`d`. -/
+theorem forall_cons_swap_iff {α : Sort*} {P : α → Prop} {n d : ℕ}
     (hd : d ≤ n) (a : α) (y : Fin n → α) :
     (∀ i : Fin (n + 1), d ≤ i.val →
-      (Fin.cons a y : Fin (n + 1) → α) (Equiv.swap 0 ⟨d, by omega⟩ i) = 0) ↔
-      a = 0 ∧ ∀ j : Fin n, d ≤ j.val → y j = 0 := by
+      P ((Fin.cons a y : Fin (n + 1) → α) (Equiv.swap 0 ⟨d, by omega⟩ i))) ↔
+      P a ∧ ∀ j : Fin n, d ≤ j.val → P (y j) := by
   constructor
   · intro h
-    refine ⟨?_, fun j hj ↦ ?_⟩
-    · simpa using h ⟨d, by omega⟩ (by simp)
-    · have h0 : j.succ ≠ (0 : Fin (n + 1)) := Fin.succ_ne_zero j
-      have hd' : j.succ ≠ (⟨d, by omega⟩ : Fin (n + 1)) := by
-        intro heq
-        have := congrArg Fin.val heq
-        simp only [Fin.val_succ] at this
-        omega
-      simpa [Equiv.swap_apply_of_ne_of_ne h0 hd'] using h j.succ (by simp; omega)
+    refine ⟨by simpa using h ⟨d, by omega⟩ (by simp), fun j hj ↦ ?_⟩
+    have h0 : j.succ ≠ (0 : Fin (n + 1)) := Fin.succ_ne_zero j
+    have hd' : j.succ ≠ (⟨d, by omega⟩ : Fin (n + 1)) := by
+      simp [Fin.ext_iff]
+      omega
+    simpa [Equiv.swap_apply_of_ne_of_ne h0 hd'] using h j.succ (by simp; omega)
   · rintro ⟨ha, hy⟩ i hi
     by_cases hid : i = ⟨d, by omega⟩
-    · rw [hid, Equiv.swap_apply_right, Fin.cons_zero]
-      exact ha
+    · simpa [hid] using ha
     have hi0 : i ≠ 0 := by
-      intro h0
-      subst i
-      have : d = 0 := by simpa using hi
-      apply hid
-      ext
-      simp [this]
-    rw [Equiv.swap_apply_of_ne_of_ne hi0 hid]
-    obtain ⟨j, rfl⟩ := Fin.eq_succ_of_ne_zero (i := i) hi0
-    have hne : j.val + 1 ≠ d := fun h ↦ hid (Fin.ext h)
-    exact hy j (by simp only [Fin.val_succ] at hi; omega)
+      rintro rfl
+      have hd0 : d = 0 := by simpa using hi
+      exact hid (Fin.ext hd0.symm)
+    obtain ⟨j, rfl⟩ := Fin.eq_succ_of_ne_zero hi0
+    rw [Equiv.swap_apply_of_ne_of_ne hi0 hid, Fin.cons_succ]
+    exact hy j (by simp only [Fin.ext_iff, Fin.val_succ] at hid hi; omega)
 
 /-- A decreasing parent table gives a word carrying its root to every vertex. -/
 theorem exists_foldl_eq_of_parent {n : ℕ} {J : Type*}
@@ -442,29 +433,13 @@ theorem exists_foldl_eq_of_parent {n : ℕ} {J : Type*}
     (hparent : ∀ a, (parent a : ℕ) < (a.succ : ℕ))
     (hstep : ∀ a, step (parent a) (edge a) = a.succ) (a : Fin (n + 1)) :
     ∃ l : List J, l.foldl step 0 = a := by
-  have aux : ∀ m, ∀ hm : m < n + 1,
-      ∃ l : List J, l.foldl step 0 = (⟨m, hm⟩ : Fin (n + 1)) := by
-    intro m hm
-    induction m using Nat.strong_induction_on with
-    | ind m ih =>
-        by_cases hzero : m = 0
-        · subst m
-          exact ⟨[], rfl⟩
-        · let c : Fin n := ⟨m - 1, by omega⟩
-          have hsucc : c.succ = (⟨m, hm⟩ : Fin (n + 1)) := by
-            apply Fin.ext
-            simp [c]
-            omega
-          obtain ⟨l, hl⟩ := ih (parent c)
-            (by
-              have hlt := hparent c
-              have hval : (c.succ : ℕ) = m := congrArg Fin.val hsucc
-              rwa [hval] at hlt)
-            (parent c).isLt
-          refine ⟨l ++ [edge c], ?_⟩
-          rw [List.foldl_append, hl]
-          simpa only [List.foldl_cons, List.foldl_nil, hstep] using hsucc
-  exact aux a a.isLt
+  induction a using WellFoundedLT.induction with
+  | ind a ih =>
+    cases a using Fin.cases with
+    | zero => exact ⟨[], rfl⟩
+    | succ c =>
+      obtain ⟨l, hl⟩ := ih (parent c) (Fin.lt_def.mpr (hparent c))
+      exact ⟨l ++ [edge c], by simp [hl, hstep]⟩
 
 open Set
 
@@ -473,12 +448,9 @@ theorem notMem_Ioo_castSucc_succ {β : Type*} [Preorder β] {n : ℕ} (a : Fin (
     (ha : Monotone a) (i : Fin n) (k : Fin (n + 1)) :
     a k ∉ Set.Ioo (a i.castSucc) (a i.succ) := by
   intro hk
-  by_cases hki : k ≤ i.castSucc
-  · exact (not_lt_of_ge (ha hki)) hk.1
-  · have hik : i.succ ≤ k := by
-      simp only [Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc] at hki ⊢
-      omega
-    exact (not_lt_of_ge (ha hik)) hk.2
+  rcases le_or_gt k i.castSucc with h | h
+  · exact (ha h).not_gt hk.1
+  · exact (ha (Fin.castSucc_lt_iff_succ_le.mp h)).not_gt hk.2
 
 /-- A point between the first and last values of a `Fin` family with at least two entries lies
 between consecutive values. The family need not be monotone. -/
@@ -515,26 +487,6 @@ theorem univ_eq_Iic_union_Ici_union_iUnion_Icc_castSucc_succ {β : Type*} [Linea
   exact Or.inr (exists_mem_Icc_castSucc_succ b hn
     ⟨(le_of_not_ge hl), (le_of_not_ge hr)⟩)
 
-/-- Points of a family lying in the range of a monotone `Fin (n + 1)` family are at least its
-first value. -/
-theorem apply_zero_le_of_forall_mem_range {β : Type*} [Preorder β] {n : ℕ} {b : Fin (n + 1) → β}
-    (hb : Monotone b) {ι : Type*} {p : ι → Prop} {a : ι → β} (h : ∀ i, p i → a i ∈ range b) :
-    ∀ i, p i → b 0 ≤ a i := by
-  intro i hi
-  obtain ⟨j, hj⟩ := h i hi
-  rw [← hj]
-  exact hb j.zero_le
-
-/-- Points of a family lying in the range of a monotone `Fin (n + 1)` family are at most its last
-value. -/
-theorem le_apply_last_of_forall_mem_range {β : Type*} [Preorder β] {n : ℕ} {b : Fin (n + 1) → β}
-    (hb : Monotone b) {ι : Type*} {p : ι → Prop} {a : ι → β} (h : ∀ i, p i → a i ∈ range b) :
-    ∀ i, p i → a i ≤ b (Fin.last n) := by
-  intro i hi
-  obtain ⟨j, hj⟩ := h i hi
-  rw [← hj]
-  exact hb j.le_last
-
 end TauCeti
 
 namespace Fin
@@ -567,8 +519,9 @@ theorem append_init_castLE (h : x₁ (last k₁) = x₂ 0) (l : Fin (k₁ + 1)) 
     append (init x₁) x₂ (castLE (by omega) l : Fin (k₁ + k₂ + 1)) = x₁ l := by
   rcases eq_castSucc_or_eq_last l with ⟨l, rfl⟩ | rfl
   · rw [castLE_castSucc, append_left', init]
-  · rw [show (castLE (by omega) (last k₁) : Fin (k₁ + (k₂ + 1))) = natAdd k₁ 0 from
-      Fin.ext (by simp), append_right, h]
+  · have hlast : (castLE (by omega) (last k₁) : Fin (k₁ + k₂ + 1)) = natAdd k₁ (0 : Fin (k₂ + 1)) :=
+      Fin.ext (by simp)
+    rw [hlast, append_right, h]
 
 /-- Two chains glued at a common point start where the first one starts. -/
 theorem append_init_zero (h : x₁ (last k₁) = x₂ 0) :
@@ -598,9 +551,9 @@ theorem forall_append_init_castSucc_succ {z₁ : Fin k₁ → β} {z₂ : Fin k�
   refine addCases (motive := fun j : Fin (k₁ + k₂) ↦
     P (append (init x₁) x₂ j.castSucc) (append (init x₁) x₂ j.succ) (append z₁ z₂ j))
     (fun j ↦ ?_) (fun j ↦ ?_) j
-  · rw [castSucc_castAdd, append_left, append_left, init,
-      show (castAdd k₂ j).succ = (castLE (by omega) j.succ : Fin (k₁ + k₂ + 1)) from
-        Fin.ext (by simp), append_init_castLE h]
+  · have hsucc : (castAdd k₂ j).succ = (castLE (by omega) j.succ : Fin (k₁ + k₂ + 1)) :=
+      Fin.ext (by simp)
+    rw [castSucc_castAdd, append_left, append_left, init, hsucc, append_init_castLE h]
     exact h₁ j
   · rw [← natAdd_castSucc, succ_natAdd, append_right, append_right, append_right]
     exact h₂ j
@@ -625,22 +578,14 @@ namespace TauCeti
 
 /-- **Adding one in `Fin n` never returns to the same element** when `2 ≤ n`. -/
 theorem add_one_ne_self {n : ℕ} [NeZero n] (hn : 2 ≤ n) (i : Fin n) : i + 1 ≠ i := by
-  intro h
-  have hone : (1 : Fin n) = 0 := by
-    apply add_left_cancel (a := i)
-    simpa using h
-  have hval := congrArg Fin.val hone
-  simp [Nat.mod_eq_of_lt (by omega : 1 < n)] at hval
+  simp [Fin.ext_iff]
+  omega
 
 /-- **Adding one twice in `Fin n` never returns to the same element** when `3 ≤ n`. -/
 theorem add_one_add_one_ne_self {n : ℕ} [NeZero n] (hn : 3 ≤ n) (i : Fin n) :
     i + 1 + 1 ≠ i := by
-  intro h
-  have htwo : (1 + 1 : Fin n) = 0 := by
-    apply add_left_cancel (a := i)
-    simpa [add_assoc] using h
-  have hval := congrArg Fin.val htwo
-  simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 2 < n)] at hval
+  rw [add_assoc]
+  simp [Fin.ext_iff, Fin.val_add, Nat.mod_eq_of_lt (by omega : 2 < n)]
 
 /-- Subtracting one in `Fin n` never returns to the same element when `2 ≤ n`. -/
 theorem sub_one_ne_self {n : ℕ} [NeZero n] (hn : 2 ≤ n) (i : Fin n) : i - 1 ≠ i := fun h ↦
@@ -650,9 +595,10 @@ theorem sub_one_ne_self {n : ℕ} [NeZero n] (hn : 2 ≤ n) (i : Fin n) : i - 1 
 theorem add_one_ne_sub_one {n : ℕ} [NeZero n] (hn : 3 ≤ n) (i : Fin n) : i + 1 ≠ i - 1 :=
   mt eq_sub_iff_add_eq.1 (add_one_add_one_ne_self hn i)
 
-/-- **A function on `Fin (n + 1)` unchanged by adding one is constant.** -/
-theorem apply_eq_apply_zero_of_add_one {β : Type*} {n : ℕ} {f : Fin (n + 1) → β}
-    (h : ∀ i, f (i + 1) = f i) (i : Fin (n + 1)) : f i = f 0 := by
+/-- **A function on `Fin n` (`[NeZero n]`) unchanged by adding one is constant.** -/
+theorem apply_eq_apply_zero_of_add_one {β : Sort*} {n : ℕ} [NeZero n] {f : Fin n → β}
+    (h : ∀ i, f (i + 1) = f i) (i : Fin n) : f i = f 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   induction i using Fin.induction with
   | zero => rfl
   | succ i ih => rw [← Fin.coeSucc_eq_succ, h, ih]
@@ -678,25 +624,19 @@ namespace Equiv.Perm
 /-- A permutation of `Fin 2` is either the identity or the transposition. -/
 theorem eq_one_or_swap_fin_two (e : Equiv.Perm (Fin 2)) :
     e = 1 ∨ e = Equiv.swap 0 1 := by
+  have hne : e 0 ≠ e 1 := e.injective.ne Fin.zero_ne_one
   by_cases h0 : e 0 = 0
-  · left
-    apply Equiv.ext
-    intro i
+  · refine .inl (Equiv.ext fun i ↦ ?_)
     fin_cases i
     · exact h0
-    · apply Fin.eq_one_of_ne_zero
-      intro h1
-      exact Fin.zero_ne_one (e.injective (h1.trans h0.symm)).symm
-  · right
-    have h0' : e 0 = 1 := Fin.eq_one_of_ne_zero _ h0
-    apply Equiv.ext
-    intro i
+    · exact Fin.eq_one_of_ne_zero _ (by rw [← h0]; exact hne.symm)
+  · have h0' : e 0 = 1 := Fin.eq_one_of_ne_zero _ h0
+    refine .inr (Equiv.ext fun i ↦ ?_)
     fin_cases i
     · simpa using h0'
     · have h1 : e 1 = 0 := by
         by_contra h
-        have h1' : e 1 = 1 := Fin.eq_one_of_ne_zero _ h
-        exact Fin.zero_ne_one (e.injective (h1'.trans h0'.symm)).symm
+        exact hne (h0'.trans (Fin.eq_one_of_ne_zero _ h).symm)
       simpa using h1
 
 /-- The permutations of `Fin 2`, as a finite set, are the identity and the transposition. -/
@@ -709,7 +649,7 @@ theorem univ_fin_two :
 
 /-- A function of a pair that is unchanged by swapping the two entries is unchanged by every
 permutation of the entries. -/
-theorem apply_comp_fin_two {α β : Type*} (σ : Equiv.Perm (Fin 2)) {f : (Fin 2 → α) → β}
+theorem apply_comp_fin_two {α : Type*} {β : Sort*} (σ : Equiv.Perm (Fin 2)) {f : (Fin 2 → α) → β}
     (hf : ∀ a b, f ![a, b] = f ![b, a]) (μ : Fin 2 → α) : f (μ ∘ σ) = f μ := by
   rcases σ.eq_one_or_swap_fin_two with rfl | rfl
   · rfl
@@ -791,7 +731,7 @@ theorem finSigmaFinEquiv_lt_finSigmaFinEquiv_iff {k : ℕ} {d : Fin k → ℕ}
 
 /-- **A distinct index of `Fin 3` is one of the two shifts of the other.** -/
 theorem eq_add_one_or_eq_add_two_fin_three {i j : Fin 3} (h : i ≠ j) : i = j + 1 ∨ i = j + 2 := by
-  revert h; revert i j; decide
+  decide +revert
 
 /-- **Two functions on `Fin 3` agreeing at an index and at its two shifts are equal.** -/
 theorem funext_fin_three {α : Sort*} {f g : Fin 3 → α} (i : Fin 3) (h₀ : f i = g i)
@@ -803,16 +743,16 @@ theorem funext_fin_three {α : Sort*} {f g : Fin 3 → α} (i : Fin 3) (h₀ : f
   exacts [h₁, h₂]
 
 /-- **Shifting an index of `Fin 3` by one twice is shifting it by two.** -/
-theorem add_one_add_one_fin_three (j : Fin 3) : j + 1 + 1 = j + 2 := by revert j; decide
+theorem add_one_add_one_fin_three (j : Fin 3) : j + 1 + 1 = j + 2 := by decide +revert
 
 /-- **Shifting an index of `Fin 3` by one and then by two returns to it.** -/
-theorem add_one_add_two_fin_three (j : Fin 3) : j + 1 + 2 = j := by revert j; decide
+theorem add_one_add_two_fin_three (j : Fin 3) : j + 1 + 2 = j := by decide +revert
 
 /-- **Shifting an index of `Fin 3` by two and then by one returns to it.** -/
-theorem add_two_add_one_fin_three (j : Fin 3) : j + 2 + 1 = j := by revert j; decide
+theorem add_two_add_one_fin_three (j : Fin 3) : j + 2 + 1 = j := by decide +revert
 
 /-- **Shifting an index of `Fin 3` by two twice is shifting it by one.** -/
-theorem add_two_add_two_fin_three (j : Fin 3) : j + 2 + 2 = j + 1 := by revert j; decide
+theorem add_two_add_two_fin_three (j : Fin 3) : j + 2 + 2 = j + 1 := by decide +revert
 
 /-- **A sum over `Fin 3` read off starting from an arbitrary index.** -/
 theorem sum_fin_three_rotate {M : Type*} [AddCommMonoid M] (f : Fin 3 → M) (j : Fin 3) :
@@ -820,15 +760,6 @@ theorem sum_fin_three_rotate {M : Type*} [AddCommMonoid M] (f : Fin 3 → M) (j 
   have h : ∑ m : Fin 3, f (j + m) = ∑ m : Fin 3, f m :=
     Fintype.sum_equiv (Equiv.addLeft j) _ _ fun _ => rfl
   rw [← h, Fin.sum_univ_three, add_zero]
-
-/-- Evaluating a dependent family `x : ∀ i, Fin (f i) → α` at equal outer indices `a = b` and
-finite ordinals with equal underlying values produces the same value. -/
-theorem apply_fin_eq_of_val_eq {ι : Sort*} {f : ι → ℕ} {α : Sort*}
-    (x : ∀ i, Fin (f i) → α) {a b : ι} (hab : a = b)
-    {j₁ : Fin (f a)} {j₂ : Fin (f b)} (hj : j₁.val = j₂.val) :
-    x a j₁ = x b j₂ := by
-  subst hab
-  exact congrArg (x a) (Fin.ext hj)
 
 /-- The two-block ranking of `Fin m` placing indices `< r` in block `0` and indices `≥ r` in
 block `1`. -/
@@ -840,17 +771,20 @@ theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
     twoBlockPartition m r i = if i.val < r then 0 else 1 := by
   rfl
 
-/-- The first block of `twoBlockPartition m r` has cardinality `r` whenever `r ≤ m`. -/
-theorem card_twoBlockPartition_zero {m r : ℕ} (hrm : r ≤ m) :
-    Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r := by
-  simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+/-- The first block of `twoBlockPartition m r` has cardinality `min m r`. -/
+@[simp]
+theorem card_twoBlockPartition_zero (m r : ℕ) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = min m r := by
+  simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt]
 
-/-- The second block of `twoBlockPartition m r` has cardinality `m - r` whenever `r ≤ m`. -/
-theorem card_twoBlockPartition_one {m r : ℕ} (hrm : r ≤ m) :
+/-- The second block of `twoBlockPartition m r` has cardinality `m - r`. -/
+@[simp]
+theorem card_twoBlockPartition_one (m r : ℕ) :
     Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
   have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
     fun i ↦ by simp only [twoBlockPartition_apply]; split_ifs <;> simp
-  simp [hpred, Fintype.card_subtype_compl, card_twoBlockPartition_zero hrm]
+  simp only [hpred, Fintype.card_subtype_compl, Fintype.card_fin, card_twoBlockPartition_zero]
+  omega
 
 end TauCeti
 
@@ -864,12 +798,16 @@ theorem Fin.val_add_one_eq_of_covBy {n : ℕ} {a b : Fin n} (h : a ⋖ b) : (a :
 
 /-- `i.castSucc` is covered by `i.succ` in `Fin (n + 1)`. -/
 theorem Fin.castSucc_covBy_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.succ :=
-  Fin.covBy_of_val_add_one_eq rfl
+  Fin.covBy_of_val_add_one_eq (by simp)
 
 /-- For `i : Fin N`, the difference between the number of indices strictly above `i` and strictly
-below `i` is `(N : ℤ) - 1 - 2 * i`. -/
-theorem Fin.card_filter_lt_sub_card_filter_gt {N : ℕ} (i : Fin N) :
-    ((Finset.univ.filter fun k : Fin N ↦ i < k).card : ℤ) -
-      (Finset.univ.filter fun k : Fin N ↦ k < i).card = (N : ℤ) - 1 - 2 * (i : ℤ) := by
+below `i` is `(N : R) - 1 - 2 * i` in any non-associative ring `R`. -/
+theorem Fin.card_filter_lt_sub_card_filter_gt {R : Type*} [NonAssocRing R] {N : ℕ} (i : Fin N) :
+    ((Finset.univ.filter fun k : Fin N ↦ i < k).card : R) -
+      (Finset.univ.filter fun k : Fin N ↦ k < i).card = (N : R) - 1 - 2 * (i : R) := by
   rw [Finset.filter_lt_eq_Ioi, Finset.filter_gt_eq_Iio, Fin.card_Ioi, Fin.card_Iio]
-  omega
+  have hN : (N : R) = ((N - 1 - (i : ℕ) : ℕ) : R) + (i : R) + 1 := by
+    have h : N = (N - 1 - (i : ℕ)) + (i : ℕ) + 1 := by omega
+    have hR := congrArg (Nat.cast (R := R)) h
+    simpa only [Nat.cast_add, Nat.cast_one] using hR
+  rw [hN, add_sub_cancel_right, two_mul, sub_add_eq_sub_sub, add_sub_cancel_right]

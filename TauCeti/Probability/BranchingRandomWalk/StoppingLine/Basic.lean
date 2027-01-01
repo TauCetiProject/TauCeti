@@ -146,10 +146,7 @@ theorem measurable_stoppingLine : Measurable (stoppingLine B) :=
 
 /-- The root is on the line exactly when the one-term zero path is accepted. -/
 @[simp] theorem nil_mem_stoppingLine_iff : [] ∈ stoppingLine B ω ↔ 0 ∈ B.test 0 := by
-  have h : path 0 ω [] = 0 := by
-    ext k
-    simp [path_apply]
-  simp [mem_stoppingLine_iff, h]
+  simp [mem_stoppingLine_iff]
 
 /-- If the root is accepted, it is the whole line. -/
 theorem stoppingLine_eq_singleton_nil (h : 0 ∈ B.test 0) (ω : Environment) :
