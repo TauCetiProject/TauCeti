@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
 public import TauCeti.Analysis.Fourier.Torus.LittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
+import TauCeti.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Fourier.LittlewoodPaley
-import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.HolderEquality
 
 /-!
 # The Littlewood–Paley square function theorem on the torus
@@ -38,7 +39,12 @@ function in `Lᵖ(𝕋ᵈ)` exactly when its square function has finite `Lᵖ` n
 `∑ⱼ ψⱼ(D) c` converges to the function unconditionally in `Lᵖ(𝕋ᵈ)`.
 
 The blocks are written as series over `ℤᵈ`. Only finitely many terms are nonzero, since `ψⱼ` has
-compact support.
+compact support (`TauCeti.IsDyadicFamily.finite_support_comp`). The properties of such series with a
+finitely supported real symbol, their Fourier coefficients
+(`TauCeti.UnitAddTorus.mFourierCoeff_tsum_ofReal_mul_mul_mFourier`), their membership in every
+`Lᵖ(𝕋ᵈ)` and their symmetry
+(`TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm`), are in
+`TauCeti.Analysis.Fourier.Torus.FourierCoeff`.
 
 ## The argument
 
@@ -79,9 +85,9 @@ For a dyadic family `ψ`:
 * `TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le`: the square function
   is bounded on `Lᵖ(𝕋ᵈ)`, `1 < p < ∞`.
 * `TauCeti.IsDyadicFamily.exists_eLpNorm_sum_tsum_mFourier_le`: the dual inequality.
-* `TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le_mul`: the square
-  function of `ψ` is bounded by that of any dyadic partition, so two partitions have equivalent
-  square functions.
+* `TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow`:
+  the square function of `ψ` is bounded by that of any dyadic partition, so two partitions have
+  equivalent square functions.
 
 For a dyadic partition `ψ`:
 
@@ -460,97 +466,6 @@ private theorem eLpNorm_sum_sq_rpow_le (σ : ℕ → 𝓢(EuclideanSpace ℝ d, 
     eLpNorm_sum_sq_rpow_le_add σ hp hp_top hC s c J (Nat.succ_pos N)
   simpa [Function.comp_def] using tendsto_const_nhds.add hE
 
-/-! ### Multipliers of formal Fourier series with finitely many frequencies -/
-
-section Block
-
-/-- The series `∑ₙ m(n) c(n) eₙ` obtained from the formal Fourier series `c` by multiplying with the
-values of `m : ℝᵈ → ℝ` at the lattice points. It is used for `m` with finitely many nonzero values
-on the lattice, for which it is a trigonometric polynomial. -/
-private abbrev block (m : EuclideanSpace ℝ d → ℝ) (c : (d → ℤ) → ℂ) (z : UnitAddTorus d) : ℂ :=
-  ∑' n, (m (latticePoint n) : ℂ) * c n * mFourier n z
-
-variable {m : EuclideanSpace ℝ d → ℝ}
-
-private theorem block_eq_sum {s : Finset (d → ℤ)} (hs : ∀ n ∉ s, m (latticePoint n) = 0)
-    (c : (d → ℤ) → ℂ) (z : UnitAddTorus d) :
-    block m c z = ∑ n ∈ s, (m (latticePoint n) : ℂ) * c n * mFourier n z :=
-  tsum_eq_sum fun n hn ↦ by simp [hs n hn]
-
-/-- The frequencies of a piece of a dyadic family form a finite set. -/
-private theorem exists_finset_forall_notMem {ψ : ℕ → EuclideanSpace ℝ d → ℝ}
-    (hψ : IsDyadicFamily ψ) (j : ℕ) :
-    ∃ s : Finset (d → ℤ), ∀ n ∉ s, ψ j (latticePoint n) = 0 := by
-  obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
-  refine ⟨(finite_setOf_norm_latticePoint_le (2 ^ j * b)).toFinset, fun n hn ↦ ?_⟩
-  by_contra h
-  exact hn (by simpa using (hab j _ h).1)
-
-variable (hm : ∃ s : Finset (d → ℤ), ∀ n ∉ s, m (latticePoint n) = 0)
-include hm
-
-private theorem continuous_block (c : (d → ℤ) → ℂ) : Continuous (block m c) := by
-  obtain ⟨s, hs⟩ := hm
-  rw [funext (block_eq_sum hs c)]
-  fun_prop
-
-private theorem memLp_block (c : (d → ℤ) → ℂ) (p : ℝ≥0∞) : MemLp (block m c) p volume :=
-  (continuous_block hm c).memLp_of_hasCompactSupport (.of_compactSpace _)
-
-private theorem mFourierCoeff_block (c : (d → ℤ) → ℂ) :
-    mFourierCoeff (block m c) = fun n ↦ (m (latticePoint n) : ℂ) * c n := by
-  obtain ⟨s, hs⟩ := hm
-  funext n
-  rw [funext (block_eq_sum hs c), mFourierCoeff_sum_mul_mFourier]
-  split_ifs with hn
-  · rfl
-  · simp [hs n hn]
-
-private theorem coeFn_tsum_smul_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (c : (d → ℤ) → ℂ) :
-    (∑' n, ((m (latticePoint n) : ℂ) * c n) • mFourierLp p n :
-      Lp ℂ p (volume : Measure (UnitAddTorus d))) =ᵐ[volume] block m c := by
-  obtain ⟨s, hs⟩ := hm
-  rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hs n hn], funext (block_eq_sum hs c)]
-  exact coeFn_sum_smul_mFourierLp p s _
-
-/-- Pairing the multiplied Fourier series of `f` with `g` gives `∑ₙ m(n) conj (f̂(n)) ĝ(n)`. -/
-private theorem integral_inner_block_left {g : UnitAddTorus d → ℂ} (hg : Integrable g volume)
-    (c : (d → ℤ) → ℂ) :
-    ∫ z, ⟪block m c z, g z⟫_ℂ =
-      ∑' n, (m (latticePoint n) : ℂ) * (starRingEnd ℂ (c n) * mFourierCoeff g n) := by
-  obtain ⟨s, hs⟩ := hm
-  have hint (n : d → ℤ) : Integrable (fun z ↦ mFourier (-n) z * g z) volume :=
-    hg.bdd_mul (c := 1) (mFourier (-n)).continuous.aestronglyMeasurable
-      (.of_forall fun z ↦ (norm_mFourier_apply (-n) z).le)
-  rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hs n hn]]
-  have h (z : UnitAddTorus d) : ⟪block m c z, g z⟫_ℂ = ∑ n ∈ s,
-      ((m (latticePoint n) : ℂ) * starRingEnd ℂ (c n)) * (mFourier (-n) z * g z) := by
-    rw [block_eq_sum hs, RCLike.inner_apply', map_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [map_mul, map_mul, Complex.conj_ofReal, mFourier_neg]
-    ring
-  simp only [h]
-  rw [integral_finsetSum _ fun n _ ↦ (hint n).const_mul _]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [integral_const_mul, mFourierCoeff, mul_assoc]
-  simp only [smul_eq_mul]
-
-/-- **Multipliers with a real symbol are symmetric**: `∫ ⟪m(D) f, g⟫ = ∫ ⟪f, m(D) g⟫` for
-integrable `f` and `g`. -/
-private theorem integral_inner_block_comm {f g : UnitAddTorus d → ℂ} (hf : Integrable f volume)
-    (hg : Integrable g volume) :
-    ∫ z, ⟪block m (mFourierCoeff f) z, g z⟫_ℂ = ∫ z, ⟪f z, block m (mFourierCoeff g) z⟫_ℂ := by
-  have h : ∫ z, ⟪f z, block m (mFourierCoeff g) z⟫_ℂ =
-      starRingEnd ℂ (∫ z, ⟪block m (mFourierCoeff g) z, f z⟫_ℂ) := by
-    rw [← integral_conj]
-    simp only [inner_conj_symm]
-  rw [h, integral_inner_block_left hm hg, integral_inner_block_left hm hf, Complex.conj_tsum]
-  refine tsum_congr fun n ↦ ?_
-  simp only [map_mul, Complex.conj_ofReal, Complex.conj_conj]
-  ring
-
-end Block
-
 /-! ### The square function inequality for a dyadic family -/
 
 section DyadicFamily
@@ -580,10 +495,9 @@ private theorem exists_eLpNorm_sum_sum_sq_rpow_le (hψ : IsDyadicFamily ψ) (hp 
     ⟨_, hsq⟩ hp hp_top
   -- The pieces are Schwartz functions.
   set σ : ℕ → 𝓢(EuclideanSpace ℝ d, ℂ) := fun j ↦
-    ((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
-      (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j))
+    (hψ.hasCompactSupport j).ofRealSchwartzMap (hψ.contDiff j)
   have hσ (j : ℕ) (ξ : EuclideanSpace ℝ d) : σ j ξ = ψ j ξ :=
-    HasCompactSupport.toSchwartzMap_toFun _ _ ξ
+    HasCompactSupport.ofRealSchwartzMap_apply _ _ ξ
   have hC' := hC (fun j ↦ (σ j).toLp ∞ volume) fun j ↦
     ((σ j).coeFn_toLp ENNReal.top_ne_zero volume).trans (.of_forall (hσ j))
   have hK : ((2 : ℝ≥0∞) ^ Fintype.card d) ^ (1 / p).toReal * C ≠ ∞ :=
@@ -599,10 +513,11 @@ involves finitely many Fourier coefficients, so Fatou's lemma applies. -/
 private theorem exists_eLpNorm_sum_block_sq_rpow_le (hψ : IsDyadicFamily ψ) (hp : 1 < p)
     (hp_top : p ≠ ∞) [Fact (1 ≤ p)] :
     ∃ K : ℝ≥0, ∀ (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) (J : ℕ),
-      eLpNorm (fun z ↦ (∑ j ∈ Finset.range J, ‖block (ψ j) (mFourierCoeff f) z‖ₑ ^ 2) ^
-        (2⁻¹ : ℝ)) p volume ≤ K * eLpNorm f p volume := by
+      eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
+        ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff f n * mFourier n z‖ₑ ^ 2) ^
+          (2⁻¹ : ℝ)) p volume ≤ K * eLpNorm f p volume := by
   obtain ⟨K, hK⟩ := exists_eLpNorm_sum_sum_sq_rpow_le hψ hp hp_top
-  have hfin := exists_finset_forall_notMem hψ
+  have hfin := fun j ↦ hψ.finite_support_comp finite_setOf_norm_latticePoint_le j
   refine ⟨K, fun f J ↦ ?_⟩
   have hf : f ∈ closure (Submodule.span ℂ (range (mFourierLp (d := d) p)) : Set _) := by
     rw [← Submodule.topologicalClosure_coe, span_mFourierLp_closure_eq_top hp_top]
@@ -610,7 +525,8 @@ private theorem exists_eLpNorm_sum_block_sq_rpow_le (hψ : IsDyadicFamily ψ) (h
   obtain ⟨g, hg, hgf⟩ := mem_closure_iff_seq_limit.1 hf
   -- The inequality for the trigonometric polynomials `g k`.
   have hgK (k : ℕ) : eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
-      ‖block (ψ j) (mFourierCoeff (g k)) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤ K * ‖g k‖ₑ := by
+      ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g k) n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume ≤ K * ‖g k‖ₑ := by
     obtain ⟨c, hc⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).1 (hg k)
     have hgc : g k =ᵐ[volume] fun z ↦ ∑ n ∈ c.support, c n * mFourier n z := by
       rw [← hc]
@@ -619,25 +535,27 @@ private theorem exists_eLpNorm_sum_block_sq_rpow_le (hψ : IsDyadicFamily ψ) (h
       funext n
       rw [mFourierCoeff_congr_ae hgc, mFourierCoeff_sum_mul_mFourier]
       simp +contextual [eq_comm]
-    have hblock (j : ℕ) (z : UnitAddTorus d) : block (ψ j) c z =
+    have hblock (j : ℕ) (z : UnitAddTorus d) :
+        ∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z =
         ∑ n ∈ c.support, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z :=
       tsum_eq_sum fun n hn ↦ by simp [Finsupp.notMem_support_iff.1 hn]
     rw [Lp.eNorm_def, eLpNorm_congr_ae hgc, hcoeff]
     simpa only [hblock] using hK c.support c J
   have hlim (j : ℕ) (z : UnitAddTorus d) :
-      Tendsto (fun k ↦ block (ψ j) (mFourierCoeff (g k)) z) atTop
-        (𝓝 (block (ψ j) (mFourierCoeff f) z)) := by
-    obtain ⟨s, hs⟩ := hfin j
+      Tendsto (fun k ↦ ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g k) n * mFourier n z)
+        atTop (𝓝 (∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff f n * mFourier n z)) := by
+    have hs : ∀ n ∉ (hfin j).toFinset, ψ j (latticePoint n) = 0 := by simp
     have hcoeff (n : d → ℤ) :
         Tendsto (fun k ↦ mFourierCoeff (g k) n) atTop (𝓝 (mFourierCoeff f n)) := by
       simpa [Function.comp_def] using ((mFourierCoeffCLM p n).continuous.tendsto f).comp hgf
-    simp only [block_eq_sum hs]
+    simp only [tsum_ofReal_mul_mul_mFourier_eq_sum hs]
     exact tendsto_finsetSum _ fun n _ ↦ ((hcoeff n).const_mul _).mul_const _
   refine (eLpNorm_le_liminf_eLpNorm_of_ae_tendsto (fun k ↦ ?_) (.of_forall fun z ↦
     ((ENNReal.continuous_rpow_const (y := 2⁻¹)).tendsto _).comp (tendsto_finsetSum _ fun j _ ↦
       ENNReal.Tendsto.pow ((continuous_eNorm.tendsto _).comp (hlim j z))))).trans ?_
   · exact (Finset.aemeasurable_fun_sum _ fun j _ ↦
-      (continuous_block (hfin j) _).aestronglyMeasurable.eNorm.pow_const 2).pow_const _
+      (continuous_tsum_mul_mFourier _).aestronglyMeasurable.eNorm.pow_const
+        2).pow_const _
   · refine (liminf_le_liminf (.of_forall hgK)).trans_eq ?_
     rw [← Lp.eNorm_def]
     exact (ENNReal.Tendsto.const_mul ((continuous_eNorm.tendsto f).comp hgf)
@@ -659,8 +577,8 @@ theorem _root_.TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq
   obtain ⟨K, hK⟩ := exists_eLpNorm_sum_block_sq_rpow_le hψ hp hp_top
   refine ⟨K + 1, fun f ↦ ?_⟩
   by_cases hf : MemLp f p volume
-  · rw [eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ (continuous_block
-      (exists_finset_forall_notMem hψ j) _).aestronglyMeasurable]
+  · rw [eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦
+      (continuous_tsum_mul_mFourier _).aestronglyMeasurable]
     refine iSup_le fun J ↦ ?_
     have h := hK (hf.toLp f) J
     rw [mFourierCoeff_congr_ae hf.coeFn_toLp, eLpNorm_congr_ae hf.coeFn_toLp] at h
@@ -692,35 +610,40 @@ theorem _root_.TauCeti.IsDyadicFamily.exists_eLpNorm_sum_tsum_mFourier_le
   have hq : 1 < q := (ENNReal.HolderConjugate.lt_top_iff_one_lt p q).1 hp_top.lt_top
   have hq_top : q ≠ (∞ : ℝ≥0∞) := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, hC⟩ := hψ.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le hq hq_top
-  have hfin := exists_finset_forall_notMem hψ
+  have hfin := fun j ↦ hψ.finite_support_comp finite_setOf_norm_latticePoint_le j
   have : IsProbabilityMeasure (volume : Measure (UnitAddTorus d)) := isProbabilityMeasure_volume
   refine ⟨C, fun s g hg ↦ ?_⟩
   have hS : AEMeasurable (fun z ↦ (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) volume :=
     (Finset.aemeasurable_fun_sum _ fun j hj ↦
       (hg j hj).aestronglyMeasurable.eNorm.pow_const 2).pow_const _
-  refine (memLp_finsetSum s fun j _ ↦ memLp_block (hfin j) (mFourierCoeff (g j))
-    p).eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top (𝕜 := ℂ) (q' := q) hp_top
-    fun h hh ↦ ?_
+  refine (memLp_finsetSum s fun j _ ↦
+    memLp_tsum_mul_mFourier _ p).eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top
+    (𝕜 := ℂ) (q' := q) hp_top fun h hh ↦ ?_
   -- Move each multiplier to the test function `h`.
-  have hpair : ∫ z, ⟪∑ j ∈ s, block (ψ j) (mFourierCoeff (g j)) z, h z⟫_ℂ =
-      ∑ j ∈ s, ∫ z, ⟪g j z, block (ψ j) (mFourierCoeff h) z⟫_ℂ := by
+  have hpair : ∫ z, ⟪∑ j ∈ s, ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff (g j) n *
+        mFourier n z, h z⟫_ℂ =
+      ∑ j ∈ s, ∫ z, ⟪g j z, ∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff h n *
+        mFourier n z⟫_ℂ := by
     simp only [sum_inner]
     rw [integral_finsetSum _ fun j _ ↦ ?_]
     · exact Finset.sum_congr rfl fun j hj ↦
-        integral_inner_block_comm (hfin j) ((hg j hj).integrable hp.le) hh
-    · exact (memLp_block (hfin j) _ ∞).integrable_inner_of_holderConjugate (q' := 1)
-        (memLp_one_iff_integrable.2 hh)
+        integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm (hfin j)
+          ((hg j hj).integrable hp.le) hh
+    · exact (memLp_tsum_mul_mFourier _ ∞).integrable_inner_of_holderConjugate
+        (q' := 1) (memLp_one_iff_integrable.2 hh)
   rw [hpair]
   calc _ ≤ ∫⁻ z, (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) *
-          (∑' j, ‖block (ψ j) (mFourierCoeff h) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) :=
+          (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff h n * mFourier n z‖ₑ ^ 2) ^
+            (2⁻¹ : ℝ) :=
         (enorm_sum_integral_inner_le_lintegral_sum_enorm_sq_rpow_mul
           (fun j hj ↦ (hg j hj).aestronglyMeasurable)
-          fun j _ ↦ (continuous_block (hfin j) _).aestronglyMeasurable).trans
+          fun j _ ↦ (continuous_tsum_mul_mFourier _).aestronglyMeasurable).trans
             (lintegral_mono fun z ↦ by gcongr; exact _root_.sum_le_tsum s)
     _ ≤ eLpNorm (fun z ↦ (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume *
           (C * eLpNorm h q volume) :=
-        (lintegral_mul_le_eLpNorm_mul_eLpNorm hS ((AEMeasurable.tsum fun j ↦ (continuous_block
-          (hfin j) _).aestronglyMeasurable.eNorm.pow_const 2).pow_const _)).trans
+        (lintegral_mul_le_eLpNorm_mul_eLpNorm hS ((AEMeasurable.tsum fun j ↦
+          (continuous_tsum_mul_mFourier _).aestronglyMeasurable.eNorm.pow_const
+            2).pow_const _)).trans
             (by gcongr; exact hC h)
     _ = _ := by ring
 
@@ -751,15 +674,16 @@ theorem _root_.TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_and_hasSum_and_
   -- The enlarged cutoffs `Ψⱼ = 1` on the support of `ψⱼ` reproduce the blocks.
   obtain ⟨Ψ, hΨ, hΨψ⟩ := hψ.exists_isDyadicFamily_mul_eq
   obtain ⟨C, hC⟩ := hΨ.exists_eLpNorm_sum_tsum_mFourier_le hp hp_top
-  have hfin := exists_finset_forall_notMem hψ.toIsDyadicFamily
+  have hfin (j : ℕ) := hψ.finite_support_comp (finite_setOf_norm_latticePoint_le (ι := d)) j
   refine ⟨C, fun c hc ↦ ?_⟩
   set B : ℕ → Lp ℂ p (volume : Measure (UnitAddTorus d)) := fun j ↦
     ∑' n, ((ψ j (latticePoint n) : ℂ) * c n) • mFourierLp p n
-  have hB (j : ℕ) : B j =ᵐ[volume] block (ψ j) c := coeFn_tsum_smul_mFourierLp (hfin j) p c
+  have hB (j : ℕ) : B j =ᵐ[volume] fun z ↦ ∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z :=
+    coeFn_tsum_ofReal_mul_smul_mFourierLp (hfin j) p c
   have hBcoeff (j : ℕ) : mFourierCoeff (B j) = fun n ↦ (ψ j (latticePoint n) : ℂ) * c n := by
-    rw [mFourierCoeff_congr_ae (hB j), mFourierCoeff_block (hfin j)]
+    rw [mFourierCoeff_congr_ae (hB j), mFourierCoeff_tsum_ofReal_mul_mul_mFourier (hfin j)]
   have hsq : (fun z ↦ (∑' j, ‖B j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) =ᵐ[volume]
-      fun z ↦ (∑' j, ‖block (ψ j) c z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) := by
+      fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) := by
     filter_upwards [ae_all_iff.2 hB] with z hz
     simp only [hz]
   have hBC (t : Finset ℕ) : eLpNorm (∑ j ∈ t, B j : Lp ℂ p volume) p volume ≤
@@ -854,36 +778,6 @@ theorem _root_.TauCeti.IsDyadicPartition.hasSum_tsum_smul_mFourierLp
     hC _ ((hψ.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top hp hp_top).1 ⟨f, rfl⟩)
   rwa [eq_of_mFourierCoeff_eq hg] at hsum
 
-/-- **The square functions of two partitions are comparable.** Let `1 < p < ∞`, let `ψ₀, ψ₁, …` be a
-smooth dyadic family and `ψ'₀, ψ'₁, …` a smooth dyadic partition of `ℝᵈ`. There is a constant `C`
-such that for every formal Fourier series `c : ℤᵈ → ℂ`, with `ψⱼ(D) c = ∑ₙ ψⱼ(n) c(n) eₙ`,
-
-`‖(∑ⱼ |ψⱼ(D) c|²)^{1/2}‖_p ≤ C ‖(∑ⱼ |ψ'ⱼ(D) c|²)^{1/2}‖_p`.
-
-So the square functions built from two partitions, for instance from two cutoff functions, have
-equivalent `Lᵖ` norms. Neither side is assumed finite. -/
-theorem _root_.TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le_mul
-    (hψ : IsDyadicFamily ψ) (hψ' : IsDyadicPartition ψ') (hp : 1 < p) (hp_top : p ≠ ∞) :
-    ∃ C : ℝ≥0, ∀ c : (d → ℤ) → ℂ,
-      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
-        (2⁻¹ : ℝ)) p volume ≤
-      C * eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ' j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
-        (2⁻¹ : ℝ)) p volume := by
-  have : Fact (1 ≤ p) := ⟨hp.le⟩
-  obtain ⟨C₁, hC₁⟩ :=
-    hψ.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le (d := d) hp hp_top
-  obtain ⟨C₂, hC₂⟩ := hψ'.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le (d := d) hp hp_top
-  refine ⟨C₁ * C₂ + 1, fun c ↦ ?_⟩
-  by_cases h : eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ' j (latticePoint n) : ℂ) * c n *
-      mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume = ∞
-  · rw [h, ENNReal.mul_top (by simp)]
-    exact le_top
-  · obtain ⟨f, rfl, -, hf⟩ := hC₂ c h
-    refine (hC₁ f).trans ((mul_le_mul_right hf _).trans ?_)
-    rw [← mul_assoc]
-    gcongr
-    exact_mod_cast le_self_add
-
 end DyadicPartition
 
 /-! ### The blocks of a bump function -/
@@ -892,12 +786,14 @@ section Bump
 
 variable (φ : ContDiffBump (0 : EuclideanSpace ℝ d)) {p : ℝ≥0∞}
 
-private theorem coeFn_littlewoodPaleyBlockLp_ae_eq_block [Fact (1 ≤ p)] (j : ℕ)
+private theorem coeFn_littlewoodPaleyBlockLp_ae_eq_tsum [Fact (1 ≤ p)] (j : ℕ)
     (c : (d → ℤ) → ℂ) :
-    littlewoodPaleyBlockLp φ p j c =ᵐ[volume] block (φ.inhomogeneousLittlewoodPaley j) c := by
-  obtain ⟨s, hs⟩ := exists_finset_forall_notMem
-    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily j
-  rw [funext (block_eq_sum hs c)]
+    littlewoodPaleyBlockLp φ p j c =ᵐ[volume] fun z ↦
+      ∑' n, (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n * mFourier n z := by
+  have hs : ∀ n ∉ (φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
+      |>.finite_support_comp finite_setOf_norm_latticePoint_le j).toFinset,
+      φ.inhomogeneousLittlewoodPaley j (latticePoint n) = 0 := by simp
+  rw [funext (tsum_ofReal_mul_mul_mFourier_eq_sum hs c)]
   exact coeFn_littlewoodPaleyBlockLp hs c
 
 /-- The square function of the blocks `littlewoodPaleyBlockLp` is that of the partition built from
@@ -905,11 +801,12 @@ private theorem coeFn_littlewoodPaleyBlockLp_ae_eq_block [Fact (1 ≤ p)] (j : �
 private theorem eLpNorm_tsum_littlewoodPaleyBlockLp_eq [Fact (1 ≤ p)] (c : (d → ℤ) → ℂ)
     (r : ℝ≥0∞) :
     eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j c z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) r volume =
-      eLpNorm (fun z ↦ (∑' j, ‖block (φ.inhomogeneousLittlewoodPaley j) c z‖ₑ ^ 2) ^
+      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n *
+        mFourier n z‖ₑ ^ 2) ^
         (2⁻¹ : ℝ)) r volume := by
   refine eLpNorm_congr_ae ?_
   filter_upwards [
-    ae_all_iff.2 fun j ↦ coeFn_littlewoodPaleyBlockLp_ae_eq_block (p := p) φ j c] with z hz
+    ae_all_iff.2 fun j ↦ coeFn_littlewoodPaleyBlockLp_ae_eq_tsum (p := p) φ j c] with z hz
   simp only [hz]
 
 /-- **The Littlewood–Paley square function inequality on the torus.** Let `φ` be a smooth bump
@@ -996,3 +893,45 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow 
 end Bump
 
 end TauCeti.UnitAddTorus
+
+/-! ### Comparison of the square functions of two partitions -/
+
+namespace TauCeti.IsDyadicFamily
+
+open _root_.UnitAddTorus TauCeti.UnitAddTorus
+open scoped TauCeti.UnitAddTorus.Haar
+
+variable {d : Type*} [Fintype d] {ψ ψ' : ℕ → EuclideanSpace ℝ d → ℝ} {p : ℝ≥0∞}
+
+/-- **The square functions of two partitions are comparable.** Let `1 < p < ∞`, let `ψ₀, ψ₁, …` be a
+smooth dyadic family and `ψ'₀, ψ'₁, …` a smooth dyadic partition of `ℝᵈ`. There is a constant `C`
+such that for every formal Fourier series `c : ℤᵈ → ℂ`, with `ψⱼ(D) c = ∑ₙ ψⱼ(n) c(n) eₙ`,
+
+`‖(∑ⱼ |ψⱼ(D) c|²)^{1/2}‖_p ≤ C ‖(∑ⱼ |ψ'ⱼ(D) c|²)^{1/2}‖_p`.
+
+So the square functions built from two partitions, for instance from two cutoff functions, have
+equivalent `Lᵖ` norms. Neither side is assumed finite. -/
+theorem
+    exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le_mul_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow
+    (hψ : IsDyadicFamily ψ) (hψ' : IsDyadicPartition ψ') (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ c : (d → ℤ) → ℂ,
+      eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume ≤
+      C * eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ' j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
+        (2⁻¹ : ℝ)) p volume := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C₁, hC₁⟩ :=
+    hψ.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le (d := d) hp hp_top
+  obtain ⟨C₂, hC₂⟩ := hψ'.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le (d := d) hp hp_top
+  refine ⟨C₁ * C₂ + 1, fun c ↦ ?_⟩
+  by_cases h : eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ' j (latticePoint n) : ℂ) * c n *
+      mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume = ∞
+  · rw [h, ENNReal.mul_top (by simp)]
+    exact le_top
+  · obtain ⟨f, rfl, -, hf⟩ := hC₂ c h
+    refine (hC₁ f).trans ((mul_le_mul_right hf _).trans ?_)
+    rw [← mul_assoc]
+    gcongr
+    exact_mod_cast le_self_add
+
+end TauCeti.IsDyadicFamily

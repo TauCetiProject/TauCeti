@@ -38,6 +38,8 @@ this form.
 
 * `TauCeti.IsDyadicFamily`: the predicate that `ψ : ℕ → E → ℝ` is a smooth dyadic family.
 * `TauCeti.IsDyadicPartition`: the predicate that `ψ` is a smooth inhomogeneous dyadic partition.
+* `TauCeti.IsDyadicFamily.finite_support_comp`: a piece vanishes at all but finitely many points
+  of a family with finitely many points in every ball, such as the integer lattice.
 * `TauCeti.IsDyadicFamily.exists_lt_add_of_mem_tsupport` and
   `TauCeti.IsDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsDyadicFamily.exists_sum_norm_iteratedFDeriv_le`: the sums of the norms of the
@@ -104,6 +106,14 @@ theorem hasCompactSupport [ProperSpace E] (hψ : IsDyadicFamily ψ) (j : ℕ) :
   obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
   refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 (2 ^ j * b))
     fun ξ hξ ↦ mem_closedBall_zero_iff.2 (hab j ξ hξ).1
+
+/-- Each piece of a dyadic family vanishes at all but finitely many points of a family `e i` with
+finitely many points in every ball, such as the integer lattice: the piece has bounded support. -/
+theorem finite_support_comp (hψ : IsDyadicFamily ψ) {ι : Type*} {e : ι → E}
+    (he : ∀ R : ℝ, {i | ‖e i‖ ≤ R}.Finite) (j : ℕ) :
+    (Function.support fun i ↦ ψ j (e i)).Finite := by
+  obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  exact (he (2 ^ j * b)).subset fun i hi ↦ (hab j (e i) hi).1
 
 /-- On the closed support of the pieces of a dyadic family, `1 + ‖ξ‖ ^ 2` is comparable to
 `(2^j) ^ 2`, uniformly in `j`. -/

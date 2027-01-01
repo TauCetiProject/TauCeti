@@ -64,6 +64,17 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
   a monomial `eₘ` preserves its `Lᵖ` norm.
 * `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
 * `TauCeti.UnitAddTorus.mFourierLp_zero`: the monomial `e₀` is the constant `1` in `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.continuous_tsum_mul_mFourier` and
+  `TauCeti.UnitAddTorus.memLp_tsum_mul_mFourier`: every scalar trigonometric series `∑ₙ b(n) eₙ` is
+  continuous and lies in every `Lᵖ(𝕋ᵈ)`, since its sum is `0` unless `b` is absolutely summable.
+* `TauCeti.UnitAddTorus.mFourierCoeff_tsum_ofReal_mul_mul_mFourier` and
+  `TauCeti.UnitAddTorus.coeFn_tsum_ofReal_mul_smul_mFourierLp`: multiplying a formal Fourier series
+  `c` by a finitely supported real symbol `m` gives the trigonometric polynomial
+  `∑ₙ m(n) c(n) eₙ`, with Fourier coefficients `m(n) c(n)`;
+  `TauCeti.UnitAddTorus.tsum_ofReal_mul_mul_mFourier_eq_sum` writes it as a finite sum.
+* `TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mul_mFourier` and
+  `TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm`: its
+  pairing with an integrable function, and the symmetry `∫ ⟪m(D) f, g⟫ = ∫ ⟪f, m(D) g⟫`.
 * `TauCeti.UnitAddTorus.mFourierCoeff_zero_eq_integral`,
   `TauCeti.UnitAddTorus.mFourierCoeff_const`: the zeroth coefficient is the integral, and a
   constant function has only its zeroth coefficient.
@@ -466,6 +477,105 @@ theorem mFourierLp_zero (p : ℝ≥0∞) [Fact (1 ≤ p)] :
   filter_upwards [coeFn_mFourierLp p 0, indicatorConstLp_coeFn (p := p) (c := (1 : ℂ))]
     with x h₁ h₂
   rw [h₁, h₂, mFourier_zero, Set.indicator_univ, one_apply]
+
+/-! ### Multipliers with finitely supported real symbols -/
+
+section FiniteSymbol
+
+open scoped InnerProductSpace
+
+variable {m : (d → ℤ) → ℝ}
+
+/-- Multiplying a formal Fourier series `c` by a real symbol `m` that vanishes off a finite set `s`
+gives the trigonometric polynomial `∑ₙ m(n) c(n) eₙ = ∑_{n ∈ s} m(n) c(n) eₙ`. -/
+theorem tsum_ofReal_mul_mul_mFourier_eq_sum {s : Finset (d → ℤ)} (hs : ∀ n ∉ s, m n = 0)
+    (c : (d → ℤ) → ℂ) (z : UnitAddTorus d) :
+    ∑' n, (m n : ℂ) * c n * mFourier n z = ∑ n ∈ s, (m n : ℂ) * c n * mFourier n z :=
+  tsum_eq_sum fun n hn ↦ by simp [hs n hn]
+
+/-- A scalar trigonometric series `∑ₙ b(n) eₙ` is continuous, with no assumption on `b`: since
+`|b(n) eₙ(z)| = |b(n)|`, it converges absolutely and uniformly when `b` is absolutely summable, and
+otherwise its sum is `0` at every point. -/
+theorem continuous_tsum_mul_mFourier (b : (d → ℤ) → ℂ) :
+    Continuous fun z ↦ ∑' n, b n * mFourier n z := by
+  by_cases hb : Summable fun n ↦ ‖b n‖
+  · exact continuous_tsum (fun n ↦ by fun_prop) hb fun n z ↦ by simp [norm_mFourier_apply]
+  · have hz (z : UnitAddTorus d) : ¬ Summable fun n ↦ b n * mFourier n z := fun hs ↦
+      hb (by simpa [norm_mFourier_apply] using summable_norm_iff.2 hs)
+    exact (continuous_const (y := (0 : ℂ))).congr fun z ↦ (tsum_eq_zero_of_not_summable (hz z)).symm
+
+/-- A scalar trigonometric series `∑ₙ b(n) eₙ` lies in every `Lᵖ(𝕋ᵈ)`, with no assumption on `b`:
+it is continuous (`TauCeti.UnitAddTorus.continuous_tsum_mul_mFourier`). -/
+theorem memLp_tsum_mul_mFourier (b : (d → ℤ) → ℂ) (p : ℝ≥0∞) :
+    MemLp (fun z ↦ ∑' n, b n * mFourier n z) p volume :=
+  (continuous_tsum_mul_mFourier b).memLp_of_hasCompactSupport (.of_compactSpace _)
+
+variable (hm : (Function.support m).Finite)
+include hm
+
+/-- The Fourier coefficients of `∑ₙ m(n) c(n) eₙ`, for a finitely supported real symbol `m`, are
+`m(n) c(n)`. -/
+theorem mFourierCoeff_tsum_ofReal_mul_mul_mFourier (c : (d → ℤ) → ℂ) :
+    mFourierCoeff (fun z ↦ ∑' n, (m n : ℂ) * c n * mFourier n z) =
+      fun n ↦ (m n : ℂ) * c n := by
+  have hs : ∀ n ∉ hm.toFinset, m n = 0 := by simp
+  funext n
+  simp only [tsum_ofReal_mul_mul_mFourier_eq_sum hs, mFourierCoeff_sum_mul_mFourier]
+  split_ifs with hn
+  · rfl
+  · simp [hs n hn]
+
+/-- For a finitely supported real symbol `m`, the series `∑ₙ m(n) c(n) • eₙ` in `Lᵖ(𝕋ᵈ)` agrees
+almost everywhere with the function `z ↦ ∑ₙ m(n) c(n) eₙ(z)`. -/
+theorem coeFn_tsum_ofReal_mul_smul_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (c : (d → ℤ) → ℂ) :
+    (∑' n, ((m n : ℂ) * c n) • mFourierLp p n : Lp ℂ p (volume : Measure (UnitAddTorus d)))
+      =ᵐ[volume] fun z ↦ ∑' n, (m n : ℂ) * c n * mFourier n z := by
+  have hs : ∀ n ∉ hm.toFinset, m n = 0 := by simp
+  simp only [tsum_ofReal_mul_mul_mFourier_eq_sum hs]
+  rw [tsum_eq_sum (s := hm.toFinset) fun n hn ↦ by simp [hs n hn]]
+  exact coeFn_sum_smul_mFourierLp p hm.toFinset _
+
+/-- Pairing the trigonometric polynomial `∑ₙ m(n) c(n) eₙ` of a finitely supported real symbol `m`
+with an integrable `g` gives `∑ₙ m(n) conj (c(n)) ĝ(n)`. -/
+theorem integral_inner_tsum_ofReal_mul_mul_mFourier {g : UnitAddTorus d → ℂ}
+    (hg : Integrable g volume) (c : (d → ℤ) → ℂ) :
+    ∫ z, ⟪∑' n, (m n : ℂ) * c n * mFourier n z, g z⟫_ℂ =
+      ∑' n, (m n : ℂ) * (starRingEnd ℂ (c n) * mFourierCoeff g n) := by
+  set s := hm.toFinset
+  have hs : ∀ n ∉ s, m n = 0 := by simp [s]
+  have hint (n : d → ℤ) : Integrable (fun z ↦ mFourier (-n) z * g z) volume :=
+    hg.bdd_mul (c := 1) (mFourier (-n)).continuous.aestronglyMeasurable
+      (.of_forall fun z ↦ (norm_mFourier_apply (-n) z).le)
+  rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hs n hn]]
+  have h (z : UnitAddTorus d) : ⟪∑' n, (m n : ℂ) * c n * mFourier n z, g z⟫_ℂ = ∑ n ∈ s,
+      ((m n : ℂ) * starRingEnd ℂ (c n)) * (mFourier (-n) z * g z) := by
+    rw [tsum_ofReal_mul_mul_mFourier_eq_sum hs, RCLike.inner_apply', map_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [map_mul, map_mul, Complex.conj_ofReal, mFourier_neg]
+    ring
+  simp only [h]
+  rw [integral_finsetSum _ fun n _ ↦ (hint n).const_mul _]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [integral_const_mul, mFourierCoeff, mul_assoc]
+  simp only [smul_eq_mul]
+
+/-- **Multipliers with a real symbol are symmetric.** For a finitely supported real symbol `m` and
+integrable `f` and `g`, with `m(D) f = ∑ₙ m(n) f̂(n) eₙ`, `∫ ⟪m(D) f, g⟫ = ∫ ⟪f, m(D) g⟫`. -/
+theorem integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm {f g : UnitAddTorus d → ℂ}
+    (hf : Integrable f volume) (hg : Integrable g volume) :
+    ∫ z, ⟪∑' n, (m n : ℂ) * mFourierCoeff f n * mFourier n z, g z⟫_ℂ =
+      ∫ z, ⟪f z, ∑' n, (m n : ℂ) * mFourierCoeff g n * mFourier n z⟫_ℂ := by
+  have h : ∫ z, ⟪f z, ∑' n, (m n : ℂ) * mFourierCoeff g n * mFourier n z⟫_ℂ =
+      starRingEnd ℂ (∫ z, ⟪∑' n, (m n : ℂ) * mFourierCoeff g n * mFourier n z, f z⟫_ℂ) := by
+    rw [← integral_conj]
+    simp only [inner_conj_symm]
+  rw [h, integral_inner_tsum_ofReal_mul_mul_mFourier hm hg,
+    integral_inner_tsum_ofReal_mul_mul_mFourier hm hf, Complex.conj_tsum]
+  refine tsum_congr fun n ↦ ?_
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_conj]
+  ring
+
+end FiniteSymbol
 
 end Lp
 

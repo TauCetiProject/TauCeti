@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Duality.L2
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.HolderEquality
 
 /-!
 # Reverse square function inequalities by duality
@@ -28,8 +29,17 @@ Cauchy–Schwarz for the banded double sum bound `|⟪∑_{i ∈ t N} Bᵢ f, g�
 (`TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`), and Hölder's inequality and the
 square function inequality for `g` bound this by `L C ‖S f‖_p ‖g‖_q`.
 
-This is the duality step of the Littlewood–Paley theorem, used both for Fourier multipliers on
-`ℝᵈ` and for the periodic blocks on the torus.
+This is the duality step of the Littlewood–Paley theorem for Fourier multipliers on `ℝᵈ`. The
+pairing bound also holds for two finite families of functions, by Cauchy–Schwarz at every point
+(`TauCeti.enorm_sum_integral_inner_le_lintegral_sum_enorm_sq_rpow_mul`); with Hölder's inequality
+(`TauCeti.lintegral_mul_le_eLpNorm_mul_eLpNorm`) it gives the dual square function inequality for
+the periodic blocks on the torus.
+
+For `p < ∞`, the tails of a square function with finite `Lᵖ` seminorm tend to zero, so a series in
+`Lᵖ` whose finite sums are bounded by their square functions converges unconditionally as soon as
+its square function has finite `Lᵖ` seminorm
+(`TauCeti.summable_of_forall_eLpNorm_sum_le_mul_eLpNorm_sum_enorm_sq_rpow`). This gives the
+reverse square function inequality for the periodic blocks on the torus.
 
 At `p = ∞` the reverse inequality can fail. If pieces `gᵢ` have partial sums growing linearly in
 `L^∞`, while each `Bⱼ gᵢ` vanishes off a window `s i` of bounded size, the windows are disjoint and
@@ -45,16 +55,14 @@ sum of functions peaking at one point.
   `|⟪f, g⟫| ≤ K ∫ S f · S' g` with `‖S' g‖_q ≤ C ‖g‖_q`.
 * `TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`: the pairing bound.
 * `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`: the reverse square function inequality.
-* `TauCeti.lintegral_mul_le_eLpNorm_mul_eLpNorm`: Hölder's inequality for `ℝ≥0∞`-valued functions,
-  in terms of `eLpNorm`.
 * `TauCeti.enorm_sum_integral_inner_le_lintegral_sum_enorm_sq_rpow_mul`: the pairing bound for two
   finite families of functions, by Cauchy–Schwarz at every point, and
   `TauCeti.enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul`, its form for elements of `L²`.
 * `TauCeti.enorm_sum_inner_le_lintegral_tsum_enorm_sq_rpow_mul` and
   `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_tendsto`: the same for two families `Bᵢ`,
   `B'ᵢ` with `⟪f, g⟫ = ∑ᵢ ⟪Bᵢ f, B'ᵢ g⟫`, which allows weighted blocks.
-* `TauCeti.tendsto_eLpNorm_tsum_compl_enorm_sq_rpow`: for `p < ∞`, the tails of a square function
-  with finite `Lᵖ` seminorm tend to zero, and
+* `TauCeti.tendsto_eLpNorm_tsum_compl_enorm_sq_rpow_atTop_zero`: for `p < ∞`, the tails of a
+  square function with finite `Lᵖ` seminorm tend to zero, and
   `TauCeti.summable_of_forall_eLpNorm_sum_le_mul_eLpNorm_sum_enorm_sq_rpow`: a series in `Lᵖ` whose
   finite sums are bounded by their square functions converges unconditionally as soon as its
   square function has finite `Lᵖ` seminorm.
@@ -124,18 +132,6 @@ theorem enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow [DecidableEq ι]
         lintegral_mono fun x ↦ (_root_.sum_le_tsum _).trans
           (ENNReal.tsum_sum_mul_le_of_card_le W hWL hWL' _ _)
     _ = _ := lintegral_const_mul' _ _ (by finiteness)
-
-/-- **Hölder's inequality** `∫ u v ≤ ‖u‖_p ‖v‖_q` for functions with values in `ℝ≥0∞` and Hölder
-conjugate exponents `p` and `q`, including `1` and `∞`. -/
-theorem lintegral_mul_le_eLpNorm_mul_eLpNorm {p q : ℝ≥0∞} [p.HolderConjugate q] {u v : α → ℝ≥0∞}
-    (hu : AEMeasurable u μ) (hv : AEMeasurable v μ) :
-    ∫⁻ x, u x * v x ∂μ ≤ eLpNorm u p μ * eLpNorm v q μ := by
-  have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (μ := μ) (p := p) (q := q)
-    (r := 1) (fun a b : ℝ≥0∞ ↦ a * b) 1 (f := u) (g := v)
-    (fun _ _ ↦ (hu.mul hv).aestronglyMeasurable) (ae_of_all _ fun x ↦ by simp) zero_lt_one
-  rw [eLpNorm_one_eq_lintegral_eNorm (f := fun x ↦ u x * v x)
-    (hu.mul hv).aestronglyMeasurable] at h
-  simpa only [eNorm_eq_self, one_mul] using h
 
 /-- **The reverse square function inequality by duality, for an abstract pairing bound.** On any
 measure space, let `p` and `q` be Hölder conjugate, let `f ∈ L²(μ, F)`, and let `S f` and `S' g`,
@@ -274,9 +270,9 @@ theorem eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_tendsto [Countable ι]
 /-- **The tails of a finite square function vanish.** Let `p < ∞` and let `gᵢ` be countably many
 functions whose square function `(∑ᵢ ‖gᵢ‖²)^{1/2}` has finite `Lᵖ` seminorm. Then the `Lᵖ` seminorm
 of the square function of the `gᵢ` with `i ∉ s` tends to zero as the finite set `s` increases. -/
-theorem tendsto_eLpNorm_tsum_compl_enorm_sq_rpow [Countable ι] {ε : Type*} [TopologicalSpace ε]
-    [ContinuousENorm ε] {g : ι → α → ε} (hg : ∀ i, AEStronglyMeasurable (g i) μ) {p : ℝ≥0∞}
-    (hp_top : p ≠ ∞)
+theorem tendsto_eLpNorm_tsum_compl_enorm_sq_rpow_atTop_zero [Countable ι] {ε : Type*}
+    [TopologicalSpace ε] [ContinuousENorm ε] {g : ι → α → ε}
+    (hg : ∀ i, AEStronglyMeasurable (g i) μ) {p : ℝ≥0∞} (hp_top : p ≠ ∞)
     (hfin : eLpNorm (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ ≠ ∞) :
     Tendsto (fun s : Finset ι ↦
       eLpNorm (fun x ↦ (∑' i : {i // i ∉ s}, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ) atTop (𝓝 0) := by
@@ -326,7 +322,7 @@ theorem summable_of_forall_eLpNorm_sum_le_mul_eLpNorm_sum_enorm_sq_rpow [Countab
   classical
   have hg (i : ι) : AEStronglyMeasurable (g i) μ := Lp.aestronglyMeasurable (g i)
   have hlim := ENNReal.Tendsto.const_mul (a := C)
-    (tendsto_eLpNorm_tsum_compl_enorm_sq_rpow hg hp_top hfin) (Or.inr ENNReal.coe_ne_top)
+    (tendsto_eLpNorm_tsum_compl_enorm_sq_rpow_atTop_zero hg hp_top hfin) (Or.inr ENNReal.coe_ne_top)
   rw [mul_zero] at hlim
   refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
   obtain ⟨s, hs⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
