@@ -15,7 +15,7 @@ import Mathlib.Algebra.Group.Commute.Units
 
 An algebra homomorphism induces a homomorphism on units through `Units.map`. This file records how
 commutative squares of algebra homomorphisms act on units, and that the units coming from the
-scalars are central.
+scalars are central, so that they form a normal subgroup.
 
 ## Main results
 
@@ -25,6 +25,7 @@ scalars are central.
   unit of the algebra.
 * `Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center`: the scalar units in a subgroup of
   `Aˣ` are central in it.
+* `Subgroup.normal_range_unitsMap_algebraMap`: the scalar units form a normal subgroup of `Aˣ`.
 -/
 
 public section
@@ -52,3 +53,10 @@ theorem Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center {R A : Type*} [C
   rintro ⟨_, _⟩ ⟨r, rfl⟩
   exact Subgroup.mem_center_iff.2 fun g ↦
     Subtype.ext (Units.ext (Algebra.commutes (r : R) ((g : Aˣ) : A)).symm)
+
+/-- The scalar units of an algebra form a normal subgroup of its units, since they are central. -/
+instance Subgroup.normal_range_unitsMap_algebraMap {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] : (Units.map (algebraMap R A : R →* A)).range.Normal where
+  conj_mem := by
+    rintro _ ⟨r, rfl⟩ g
+    exact ⟨r, Units.ext (by simp [Algebra.commutes, mul_assoc])⟩
