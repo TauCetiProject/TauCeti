@@ -216,15 +216,21 @@ end ModelSpace
 
 end TimelikeVectorField
 
+/-- Pairing the fibre component of a point of the tangent bundle with a continuous field along the
+projection is continuous. -/
+private theorem continuous_apply_snd {Z : (p : TangentBundle I M) → TangentSpace I p.proj}
+    (hZ : Continuous fun p ↦ TotalSpace.mk' E (E := TangentSpace I) p.proj (Z p)) :
+    Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (Z p) := by
+  refine continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_
+  simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
+    continuous_id.continuousWithinAt hZ.continuousWithinAt
+
 /-- **The timelike vectors form an open subset of the tangent bundle**, for a metric of any class
 `C^k`, continuous metrics included. -/
 theorem isOpen_setOf_isTimelike :
     IsOpen {p : TangentBundle I M | (g p.proj).toBilinForm.IsTimelike p.snd} := by
   simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
-  refine isOpen_lt (continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_)
-    continuous_const
-  simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
-    continuous_id.continuousWithinAt continuous_id.continuousWithinAt
+  exact isOpen_lt (g.continuous_apply_snd continuous_id) continuous_const
 
 /-- A *time orientation* of a Lorentzian metric: an equivalence class of timelike vector fields,
 two fields being equivalent when they pair negatively at every point. -/
@@ -468,12 +474,8 @@ metric of any class `C^k`, continuous metrics included. -/
 theorem isOpen_setOf_isFutureTimelike (τ : g.TimeOrientation) :
     IsOpen {p : TangentBundle I M | τ.IsFutureTimelike p.snd} := by
   induction τ using TimeOrientation.ind with | h T => ?_
-  -- Pairing the fibre component of a point of `TM` with the value of `T` at its base point.
-  have hcont : Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (T p.proj) := by
-    refine continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_
-    simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
-      continuous_id.continuousWithinAt
-      (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))).continuousWithinAt
+  have hcont : Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (T p.proj) :=
+    g.continuous_apply_snd (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I)))
   have hset : {p : TangentBundle I M | (mk T).IsFutureTimelike p.snd} =
       {p | (g p.proj).toBilinForm.IsTimelike p.snd} ∩ {p | g p.proj p.snd (T p.proj) < 0} := by
     ext p

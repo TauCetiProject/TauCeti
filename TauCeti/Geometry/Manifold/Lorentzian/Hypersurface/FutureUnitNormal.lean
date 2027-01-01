@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Immersion.CausalType
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.UnitNormal
