@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Action
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.TwistedProduct
+import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # The convolution Grassmannian
@@ -289,10 +290,8 @@ theorem convolutionGrassmannianMap_app_mk (φ : H ⟶ K) (A : (CommAlgCat.{u} k)
     (convolutionGrassmannianIso k H)).toEquiv.injective
   have h := congrArg (fun f ↦ f.hom.app A (convolutionGrassmannianMk k K A g x))
     (convolutionGrassmannianMap_iso_hom φ)
+  simp only [Sheaf.comp_hom_app_apply, Sheaf.tensorHom_hom_app_apply] at h
   refine h.trans ?_
-  refine Eq.trans (tensor_apply ((loopGrassmannianMap φ).hom.app A)
-    ((loopGrassmannianMap φ).hom.app A)
-    ((convolutionGrassmannianIso k K).hom.hom.app A (convolutionGrassmannianMk k K A g x))) ?_
   refine Eq.trans ?_ (convolutionGrassmannianIso_hom_app_mk k H A _ _).symm
   rw [convolutionGrassmannianIso_hom_app_mk]
   exact Prod.ext (loopGrassmannianMap_app_projection_app φ A g)
