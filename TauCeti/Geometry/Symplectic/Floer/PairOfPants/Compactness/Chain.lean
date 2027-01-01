@@ -57,8 +57,8 @@ open scoped NNReal Manifold
 namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {Q : Type*} {K : Q → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ}
-  {T₀ : ℝ} {J : Q → ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
+  {ω : SymplecticForm V} {Q : Type*} {K : Q → ℂ → V → ℂ →L[ℝ] ℝ}
+  {H H₀ : Puncture → ℝ → V → ℝ} {T₀ : ℝ} {J : Q → ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
 
 /-- **The first trajectory broken off an end of a pair of pants.** Let `(K_c, J_c)` be data indexed
 by a set of `c`, with the same end `r`: every `K_c` is equal to `H_r(t) dt` beyond `T₀` on the end
@@ -72,12 +72,13 @@ and that every `1`-periodic orbit in `B` of `H'_r` is nondegenerate.
 Let `u_n` be Floer pairs of pants in `B` for the data at `c_n`, of energy at most `E`, whose loops
 along the end `r` converge uniformly to the same loop `x`. Suppose that they converge in `C¹`,
 locally uniformly on `S`, to a Floer pair of pants `v` for one of the data `(K_c, J_c)`, whose loops
-along the end `r` converge uniformly to a loop `y ≠ x`. Then there are an orbit `y₁` of `H'_r` of
-larger action than `y`, a connecting trajectory `g` in `B` for `(H'_r, J_r)` from `y` to `y₁`, and
-heights `σ_n → ∞` such that, along a subsequence, the maps `u_n ∘ φ'_r` translated by `(σ_n, 0)`
-converge to `g` in `C¹`, locally uniformly on the plane. The orbits `y₁` and `x` are joined by a
-finite, possibly empty, chain of connecting trajectories in `B`, along each of which the action
-increases strictly. -/
+along the end `r` converge uniformly to a loop `y ≠ x`. At the other two ends the Hamiltonians
+which enter the actions of the ends of `v` may be different from those for the `u_n`. Then there are
+an orbit `y₁` of `H'_r` of larger action than `y`, a connecting trajectory `g` in `B` for
+`(H'_r, J_r)` from `y` to `y₁`, and heights `σ_n → ∞` such that, along a subsequence, the maps
+`u_n ∘ φ'_r` translated by `(σ_n, 0)` converge to `g` in `C¹`, locally uniformly on the plane. The
+orbits `y₁` and `x` are joined by a finite, possibly empty, chain of connecting trajectories in `B`,
+along each of which the action increases strictly. -/
 theorem exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_of_ne {r : Puncture}
     {Je : ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ c w x, T₀ ≤ r.endSign * (r.endCoord w).re →
@@ -98,9 +99,9 @@ theorem exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_of_ne {r
     (hJ : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J c p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
-    {E : ℝ} {a b : Puncture → ℝ} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V}
+    {E E₀ : ℝ} {a b : Puncture → ℝ} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V}
     {c : ℕ → Q} (hu : ∀ n, u n ∈ ω.floerPairsOfPants (K (c n)) (J (c n)) H B E a) {c₀ : Q}
-    (hv : v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H B E b)
+    (hH₀ : H₀ r = H r) (hv : v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H₀ B E₀ b)
     (huv : TendstoLocallyUniformlyOn u v atTop thricePuncturedSphereReal)
     (hduv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop
       thricePuncturedSphereReal)
@@ -125,8 +126,9 @@ theorem exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_of_ne {r
   have hJeper := periodic_of_forall_positiveEndChart_eq r (hJeq c₀)
   have hHper := periodic_positiveEndHamiltonian (q := r) hH
   -- Read in the end chart, a pair of pants is a Floer half-cylinder.
-  have hvc := isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants (hKH c₀) hH
-    (hJeq c₀) (hKs c₀) (hKt c₀) (hJ c₀) hv hvy
+  have hvc := isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants
+    (hH₀ ▸ hKH c₀) (hH₀ ▸ hH) (hJeq c₀) (hKs c₀) (hKt c₀) (hJ c₀) hv hvy
+  rw [positiveEndHamiltonian_congr hH₀] at hvc
   have hlim {s : ℝ} (hs : max T₀ 0 < s) :=
     ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hHe.continuous
       isOpen_thricePuncturedSphereReal (contDiffOn_one_of_mem_floerPairsOfPants hv)
@@ -151,7 +153,8 @@ end `r` converging to the same loop `x`, be as in the theorem
 `u_n` converge in `C¹`, locally uniformly on `S`, to a Floer pair of pants `v` for one of the data
 `(K_c, J_c)`, whose loops along the end `r` converge uniformly to a loop `y`, then `y` and `x` are
 joined by a finite, possibly empty, chain of connecting trajectories in `B` for `(H'_r, J_r)`, along
-each of which the action increases strictly.
+each of which the action increases strictly. Only the end `r` matters: at the other two ends the
+Hamiltonians which enter the actions of the ends of `v` may be different from those for the `u_n`.
 
 It is not assumed that `x` and `y` are `1`-periodic orbits of `H'_r`. This is not part of the
 conclusion either: it is proved by `TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
@@ -177,9 +180,9 @@ theorem reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants {r : 
     (hJ : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J c p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
-    {E : ℝ} {a b : Puncture → ℝ} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V}
+    {E E₀ : ℝ} {a b : Puncture → ℝ} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V}
     {c : ℕ → Q} (hu : ∀ n, u n ∈ ω.floerPairsOfPants (K (c n)) (J (c n)) H B E a) {c₀ : Q}
-    (hv : v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H B E b)
+    (hH₀ : H₀ r = H r) (hv : v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H₀ B E₀ b)
     (huv : TendstoLocallyUniformlyOn u v atTop thricePuncturedSphereReal)
     (hduv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop
       thricePuncturedSphereReal)
@@ -190,11 +193,12 @@ theorem reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants {r : 
   obtain rfl | hne := eq_or_ne y x
   · exact .refl
   have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH c₀) hH (hKs c₀) (hKt c₀)
-  have hvc := isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants (hKH c₀) hH
-    (hJeq c₀) (hKs c₀) (hKt c₀) (hJ c₀) hv hvy
+  have hvc := isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants
+    (hH₀ ▸ hKH c₀) (hH₀ ▸ hH) (hJeq c₀) (hKs c₀) (hKt c₀) (hJ c₀) hv hvy
+  rw [positiveEndHamiltonian_congr hH₀] at hvc
   obtain ⟨-, -, y₁, g, -, -, hy₁, hg, hyy₁, -, -, h⟩ :=
     exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_of_ne hKH hH hB hJet hJeq hL hnd
-      hKs hKt hJ hu hv huv hduv hux hvy hne
+      hKs hKt hJ hu hH₀ hv huv hduv hux hvy hne
   exact .head (hg.isActionIncreasingConnection
     (hvc.end_hasDerivAt ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le (by simp))
       (periodic_positiveEndHamiltonian hH)
