@@ -112,6 +112,19 @@ lemma pullback_mem_cyclesOfDimension [IsLocallyNoetherian X] (f : X ⟶ Y)
       (Q := fun _ ↦ True) (fun _ _ _ _ ↦ trivial)
       (fun _ hy ↦ ⟨mem_cyclesOfDimension_iff.mp hα hy, trivial⟩) hx).1
 
+/-- A generic point of the source of a flat morphism of pure relative dimension `n` has
+dimension `m + n` if the irreducible target has generic point of dimension `m`. -/
+lemma genericPoint_mem_pointsOfDimension_of_flat [IrreducibleSpace Y] (f : X ⟶ Y) [Flat f]
+    [f.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n f] {m : ℤ}
+    (hY : genericPoint Y ∈ pointsOfDimension Y m) {x : X} (hx : x ∈ genericPoints X) :
+    x ∈ pointsOfDimension X (m + n) := by
+  obtain ⟨d, hd, rfl⟩ := mem_pointsOfDimension.mp hY
+  refine mem_pointsOfDimension.mpr ⟨d + n, ?_, by push_cast; rfl⟩
+  rw [height_eq_height_add_of_isFiberGenericPoint k f n
+    (f.isFiberGenericPoint_of_mem_genericPoints hx),
+    (Flat.generalizingMap f).apply_eq_genericPoint_of_mem_genericPoints f.continuous hx, hd]
+  norm_cast
+
 /-- The pullback `Z_m(Y) →+ Z_{m+n}(X)` of `m`-cycles along a morphism `f` of pure relative
 dimension `n` between schemes locally of finite type over a field `k`:
 `f^*[V] = Σ_ξ m_f(ξ) [ξ]` over the generic points `ξ` of the fibre over the generic point of `V`.
@@ -208,16 +221,10 @@ private lemma genericPoint_mem_pointsOfDimension (f : X ⟶ W) [Flat f]
     genericPoint (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subscheme ∈
       pointsOfDimension (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subscheme
         (m + n + 1) := by
-  obtain ⟨d, hd, hdm⟩ := mem_pointsOfDimension.mp hW
-  refine mem_pointsOfDimension.mpr ⟨d + n, ?_, by push_cast; omega⟩
-  -- A generic point of `X` is generic in its fibre, over the generic point of `W`.
-  have hg := f.isFiberGenericPoint_of_mem_genericPoints ξ.property
-  rw [← Scheme.Hom.height_apply_eq_height (vanishingIdeal _).subschemeι,
-    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
-    height_eq_height_add_of_isFiberGenericPoint k f n hg,
-    (Flat.generalizingMap f).apply_eq_genericPoint_of_mem_genericPoints f.continuous ξ.property,
-    hd]
-  norm_cast
+  have h := genericPoint_mem_pointsOfDimension_of_flat k f n hW ξ.property
+  rw [mem_pointsOfDimension, ← Scheme.Hom.height_apply_eq_height (vanishingIdeal _).subschemeι,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton, ← mem_pointsOfDimension]
+  simpa [add_right_comm m 1 (n : ℤ)] using h
 
 /-- The rational equivalence on `X` whose cycle is the flat pullback `f^* div(r)` of a principal
 cycle (`RatEquivFamily.cycle_flatPullbackDiv`). Here `f : X ⟶ W` is flat of pure relative
