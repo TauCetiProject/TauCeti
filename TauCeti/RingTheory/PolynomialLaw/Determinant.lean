@@ -129,6 +129,17 @@ section CommSemiring
 variable {A : Type u} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
   (D : Determinant A R d)
 
+/-- Over a nonzero base, a determinant's law determines both its dimension and
+the determinant in that dimension. -/
+theorem sigma_eq_of_toLaw_eq [Nontrivial A] (F G : Σ i, Determinant A R i)
+    (h : F.2.toLaw = G.2.toLaw) : F = G := by
+  obtain ⟨i, F⟩ := F
+  obtain ⟨j, G⟩ := G
+  have hd : i = j := F.isHomogeneousOfDegree.eq_of_ground_one_ne_zero
+    (F.isMultiplicative.ground_one ▸ one_ne_zero) (h ▸ G.isHomogeneousOfDegree)
+  subst j
+  exact congrArg (Sigma.mk i) (Determinant.ext h)
+
 /-- The value `D x ∈ A` of a determinant at `x ∈ R`, the ground map of its polynomial law. It
 does not determine `D` in general. -/
 @[coe]

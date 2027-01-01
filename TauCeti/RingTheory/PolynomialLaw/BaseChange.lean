@@ -256,4 +256,62 @@ theorem IsMultiplicative.baseChange {f : A →ₚₗ[R] B} (hf : f.IsMultiplicat
 
 end Algebra
 
+
+section Scalar
+
+variable {M : Type*} [AddCommMonoid M] [Module R M]
+
+/-- Scalar extension of a scalar-valued polynomial law, with its codomain identified
+with the new base ring. -/
+def baseChangeScalar (f : M →ₚₗ[R] R) : (S ⊗[R] M) →ₚₗ[S] S :=
+  (Algebra.TensorProduct.rid R S S).toAlgHom.toLinearMap.toPolynomialLaw.comp
+    (f.baseChange S)
+
+/-- Scalar-valued base change identifies the codomain of ordinary base change with the
+new base ring via the tensor right unitor. -/
+theorem baseChangeScalar_def (f : M →ₚₗ[R] R) :
+    f.baseChangeScalar S =
+      (Algebra.TensorProduct.rid R S S).toAlgHom.toLinearMap.toPolynomialLaw.comp
+        (f.baseChange S) :=
+  (rfl)
+
+/-- Scalar-valued base change commutes with precomposition by a linear map. -/
+theorem baseChangeScalar_comp_toPolynomialLaw {L : Type*} [AddCommMonoid L] [Module R L]
+    (f : M →ₚₗ[R] R) (g : L →ₗ[R] M) :
+    (f.comp g.toPolynomialLaw).baseChangeScalar S =
+      (f.baseChangeScalar S).comp (g.baseChange S).toPolynomialLaw := by
+  rw [baseChangeScalar_def, baseChange_comp, LinearMap.toPolynomialLaw_baseChange, comp_assoc,
+    ← baseChangeScalar_def]
+
+/-- Reading scalar-valued base change at any further scalar extension. -/
+theorem rid_toFun_baseChangeScalar (f : M →ₚₗ[R] R) {T : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra S T] [IsScalarTower R S T] (x : T ⊗[S] (S ⊗[R] M)) :
+    Algebra.TensorProduct.rid S S T ((f.baseChangeScalar S).toFun T x) =
+      Algebra.TensorProduct.rid R R T
+        (f.toFun T (AlgebraTensorModule.cancelBaseChange R S T T M x)) := by
+  rw [baseChangeScalar_def, toFun_comp_apply, LinearMap.toPolynomialLaw_toFun, toFun_baseChange]
+  induction f.toFun T (AlgebraTensorModule.cancelBaseChange R S T T M x) using
+    TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul t a => simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R S T, mul_comm]
+
+/-- Scalar-valued base change preserves any homogeneous degree of a law. -/
+theorem IsHomogeneousOfDegree.baseChangeScalar {n : ℕ} {f : M →ₚₗ[R] R}
+    (hf : f.IsHomogeneousOfDegree n) : (f.baseChangeScalar S).IsHomogeneousOfDegree n := by
+  rw [baseChangeScalar_def]
+  have h :=
+    (Algebra.TensorProduct.rid R S S).toAlgHom.toLinearMap.isHomogeneousOfDegree_toPolynomialLaw
+  simpa using h.comp (hf.baseChange (S := S))
+
+variable {A : Type*} [Semiring A] [Algebra R A]
+
+/-- Scalar-valued base change preserves multiplicativity. -/
+theorem IsMultiplicative.baseChangeScalar {f : A →ₚₗ[R] R} (hf : f.IsMultiplicative) :
+    (f.baseChangeScalar S).IsMultiplicative := by
+  rw [baseChangeScalar_def]
+  exact (Algebra.TensorProduct.rid R S S).toAlgHom.isMultiplicative_toPolynomialLaw.comp
+    (hf.baseChange S)
+
+end Scalar
+
 end PolynomialLaw

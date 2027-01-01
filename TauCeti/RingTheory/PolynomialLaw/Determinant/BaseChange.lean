@@ -98,13 +98,8 @@ theorem rid_toFun_baseChange {T : Type*} [CommSemiring T] [Algebra A T] [Algebra
     Algebra.TensorProduct.rid S S T ((D.baseChange S).toLaw.toFun T x) =
       Algebra.TensorProduct.rid A A T
         (D.toLaw.toFun T (AlgebraTensorModule.cancelBaseChange A S T T R x)) := by
-  rw [toLaw_baseChange, PolynomialLaw.toFun_comp_apply, LinearMap.toPolynomialLaw_toFun,
-    PolynomialLaw.toFun_baseChange]
-  induction D.toLaw.toFun T (AlgebraTensorModule.cancelBaseChange A S T T R x) using
-    TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul t a =>
-    simp [Algebra.smul_def, IsScalarTower.algebraMap_apply A S T, mul_comm]
+  rw [toLaw_baseChange, ← PolynomialLaw.baseChangeScalar_def]
+  exact D.toLaw.rid_toFun_baseChangeScalar S x
 
 /-- The value of `D ⊗_A S` on `S ⊗[A] R` is the scalar extension of `D` to `S`. -/
 theorem baseChange_apply (y : S ⊗[A] R) :

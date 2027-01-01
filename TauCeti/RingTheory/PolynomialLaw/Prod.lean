@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2027 Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.RingTheory.PolynomialLaw.Mul
+public import TauCeti.RingTheory.TensorProduct.Prod
+import TauCeti.RingTheory.TensorProduct.Maps
+
+/-!
+# Multiplicative polynomial laws on a binary product
+
+A multiplicative polynomial law on a product of two algebras is the product of its
+restrictions to the two factors, with the other coordinate set to one. The
+restriction laws are defined naturally in every scalar extension.
+
+## References
+
+* G. Chenevier, *The p-adic analytic space of pseudocharacters of a profinite group and
+  pseudorepresentations over arbitrary rings*, Lemma 2.2(iii).
+-/
+
+public section
+
+noncomputable section
+
+open scoped TensorProduct
+open Algebra.TensorProduct (prodRight map_prodRight_symm)
+
+namespace PolynomialLaw
+
+universe u
+
+variable {A : Type u} [CommSemiring A] {B C E : Type*} [Semiring B] [Semiring C]
+  [Algebra A B] [Algebra A C]
+
+section Module
+
+variable [AddCommMonoid E] [Module A E]
+
+/-- Restrict a law on a product to the first coordinate, taking the second coordinate to be one. -/
+def prodFst (f : (B × C) →ₚₗ[A] E) : B →ₚₗ[A] E where
+  toFun' S _ _ x := f.toFun' S ((prodRight A S S B C).symm (x, 1))
+  isCompat' φ := by
+    ext x
+    simp only [Function.comp_apply]
+    rw [isCompat_apply']
+    simp only [AlgHom.rTensor_toLinearMap_apply, map_prodRight_symm, map_one]
+
+/-- Restrict a law on a product to the second coordinate, taking the first coordinate to be one. -/
+def prodSnd (f : (B × C) →ₚₗ[A] E) : C →ₚₗ[A] E where
+  toFun' S _ _ y := f.toFun' S ((prodRight A S S B C).symm (1, y))
+  isCompat' φ := by
+    ext y
+    simp only [Function.comp_apply]
+    rw [isCompat_apply']
+    simp only [AlgHom.rTensor_toLinearMap_apply, map_prodRight_symm, map_one]
+
+variable (f : (B × C) →ₚₗ[A] E)
+
+/-- The first restriction evaluates the original law at `(x, 1)` after scalar extension. -/
+theorem toFun_prodFst (S : Type*) [CommSemiring S] [Algebra A S] (x : S ⊗[A] B) :
+    f.prodFst.toFun S x = f.toFun S ((prodRight A S S B C).symm (x, 1)) := by
+  obtain ⟨n, φ, y, rfl⟩ := exists_lift x
+  rw [← f.prodFst.isCompat_apply φ y, ← toFun'_eq_toFun]
+  have hy : f.prodFst.toFun' _ y = f.toFun' _ ((prodRight A _ _ B C).symm (y, 1)) := (rfl)
+  rw [hy, toFun'_eq_toFun, f.isCompat_apply]
+  simp only [AlgHom.rTensor_toLinearMap_apply, map_prodRight_symm, map_one]
+
+/-- The second restriction evaluates the original law at `(1, y)` after scalar extension. -/
+theorem toFun_prodSnd (S : Type*) [CommSemiring S] [Algebra A S] (y : S ⊗[A] C) :
+    f.prodSnd.toFun S y = f.toFun S ((prodRight A S S B C).symm (1, y)) := by
+  obtain ⟨n, φ, x, rfl⟩ := exists_lift y
+  rw [← f.prodSnd.isCompat_apply φ x, ← toFun'_eq_toFun]
+  have hx : f.prodSnd.toFun' _ x = f.toFun' _ ((prodRight A _ _ B C).symm (1, x)) := (rfl)
+  rw [hx, toFun'_eq_toFun, f.isCompat_apply]
+  simp only [AlgHom.rTensor_toLinearMap_apply, map_prodRight_symm, map_one]
+
+end Module
+
+variable [Semiring E] [Algebra A E] {f : (B × C) →ₚₗ[A] E}
+
+namespace IsMultiplicative
+
+/-- Restriction to the first coordinate preserves multiplicativity. -/
+theorem prodFst (hf : f.IsMultiplicative) : f.prodFst.IsMultiplicative where
+  toFun'_one S _ _ := by
+    rw [toFun'_eq_toFun, toFun_prodFst]
+    -- The unit of the product is the pair of its two units.
+    have hunit : (1, 1) = (1 : (S ⊗[A] B) × (S ⊗[A] C)) := (rfl)
+    rw [hunit, map_one]
+    exact hf.toFun_one S
+  toFun'_mul x y := by
+    simp only [toFun'_eq_toFun, toFun_prodFst, ← hf.toFun_mul, ← map_mul,
+      Prod.mk_mul_mk, one_mul]
+
+/-- Restriction to the second coordinate preserves multiplicativity. -/
+theorem prodSnd (hf : f.IsMultiplicative) : f.prodSnd.IsMultiplicative where
+  toFun'_one S _ _ := by
+    rw [toFun'_eq_toFun, toFun_prodSnd]
+    -- The unit of the product is the pair of its two units.
+    have hunit : (1, 1) = (1 : (S ⊗[A] B) × (S ⊗[A] C)) := (rfl)
+    rw [hunit, map_one]
+    exact hf.toFun_one S
+  toFun'_mul x y := by
+    simp only [toFun'_eq_toFun, toFun_prodSnd, ← hf.toFun_mul, ← map_mul,
+      Prod.mk_mul_mk, one_mul]
+
+/-- A multiplicative law on a product equals the product of the pullbacks of its restrictions. -/
+theorem eq_prodFst_comp_mul_prodSnd_comp (hf : f.IsMultiplicative) :
+    f = f.prodFst.comp (AlgHom.fst A B C).toLinearMap.toPolynomialLaw *
+      f.prodSnd.comp (AlgHom.snd A B C).toLinearMap.toPolynomialLaw := by
+  ext S _ _ z
+  simp only [toFun'_eq_toFun, mul_toFun, toFun_comp_apply,
+    LinearMap.toPolynomialLaw_toFun,
+    LinearMap.baseChange_eq_lTensor, AlgHom.lTensor_toLinearMap_apply, toFun_prodFst,
+    toFun_prodSnd, ← hf.toFun_mul, ← map_mul]
+  simp only [Prod.mk_mul_mk, mul_one, one_mul]
+  rw [← Algebra.TensorProduct.prodRight_apply_eq_pair, AlgEquiv.symm_apply_apply]
+
+end IsMultiplicative
+
+/-- The first restriction of a product of pullbacks recovers the first law when the second law
+takes the value one at one. -/
+theorem prodFst_comp_mul_comp (g : B →ₚₗ[A] E) {h : C →ₚₗ[A] E}
+    (hh : h.ground 1 = 1) :
+    (g.comp (AlgHom.fst A B C).toLinearMap.toPolynomialLaw *
+      h.comp (AlgHom.snd A B C).toLinearMap.toPolynomialLaw).prodFst = g := by
+  ext S _ _ x
+  have hone : h.toFun S 1 = 1 := by
+    simpa only [Algebra.TensorProduct.one_def, hh] using
+      (h.one_tmul_ground (S := S) (1 : C)).symm
+  simp only [toFun'_eq_toFun, toFun_prodFst, mul_toFun, toFun_comp_apply,
+    LinearMap.toPolynomialLaw_toFun, LinearMap.baseChange_eq_lTensor,
+    AlgHom.lTensor_toLinearMap_apply, Algebra.TensorProduct.map_fst_prodRight_symm,
+    Algebra.TensorProduct.map_snd_prodRight_symm, hone, mul_one]
+
+/-- The second restriction of a product of pullbacks recovers the second law when the first law
+takes the value one at one. -/
+theorem prodSnd_comp_mul_comp {g : B →ₚₗ[A] E} (hg : g.ground 1 = 1)
+    (h : C →ₚₗ[A] E) :
+    (g.comp (AlgHom.fst A B C).toLinearMap.toPolynomialLaw *
+      h.comp (AlgHom.snd A B C).toLinearMap.toPolynomialLaw).prodSnd = h := by
+  ext S _ _ y
+  have hone : g.toFun S 1 = 1 := by
+    simpa only [Algebra.TensorProduct.one_def, hg] using
+      (g.one_tmul_ground (S := S) (1 : B)).symm
+  simp only [toFun'_eq_toFun, toFun_prodSnd, mul_toFun, toFun_comp_apply,
+    LinearMap.toPolynomialLaw_toFun, LinearMap.baseChange_eq_lTensor,
+    AlgHom.lTensor_toLinearMap_apply, Algebra.TensorProduct.map_fst_prodRight_symm,
+    Algebra.TensorProduct.map_snd_prodRight_symm, hone, one_mul]
+
+end PolynomialLaw
