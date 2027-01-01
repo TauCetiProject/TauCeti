@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
+import TauCeti.Algebra.GroupWithZero.Basic
+
 /-!
 # Localizations and total quotient rings of reduced rings
 
@@ -18,6 +20,9 @@ Every localization of a reduced ring is reduced (`IsLocalization.isReduced`). Co
 primary ideal `I` is prime as soon as it is reduced after localizing at a submonoid disjoint from
 it, for instance at one prime containing it (`Ideal.IsPrimary.isPrime_of_isReduced_localization`):
 reducedness of a primary ideal can be checked at a single point of its zero locus.
+
+A jointly injective family of maps from a ring to reduced rings stays jointly injective after
+inverting an element `a` and its images (`IsLocalization.Away.eq_zero_of_forall_map_eq_zero`).
 
 A prime ideal of a reduced Noetherian ring consists of zero divisors exactly when it is minimal
 (`Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`). Consequently the total quotient ring
@@ -42,6 +47,28 @@ theorem IsLocalization.isReduced [IsReduced A] (M : Submonoid A) (S : Type*) [Co
     [Algebra A S] [IsLocalization M S] : IsReduced S :=
   let e := IsLocalization.algEquiv M S (Localization M)
   isReduced_of_injective e e.injective
+
+/-- **Joint injectivity passes to localizations away from an element.** Let `g i : A → B i` be a
+jointly injective family of maps to reduced rings, and `a ∈ A`. Then the maps
+`A[1/a] → (B i)[1/(g i a)]` are jointly injective. -/
+theorem IsLocalization.Away.eq_zero_of_forall_map_eq_zero {ι : Type*} {B : ι → Type*}
+    [∀ i, CommRing (B i)] [∀ i, IsReduced (B i)] {g : ∀ i, A →+* B i}
+    (hg : ∀ r, (∀ i, g i r = 0) → r = 0) (a : A) {S : Type*} [CommRing S] [Algebra A S]
+    [IsLocalization.Away a S] {T : ι → Type*} [∀ i, CommRing (T i)] [∀ i, Algebra (B i) (T i)]
+    [∀ i, IsLocalization.Away (g i a) (T i)] {x : S}
+    (hx : ∀ i, IsLocalization.Away.map S (T i) (g i) a x = 0) : x = 0 := by
+  obtain ⟨k, r, hr⟩ := IsLocalization.Away.surj a x
+  have ha := IsLocalization.Away.algebraMap_isUnit (S := S) a
+  -- `g i r` is `a`-power torsion, so `a` kills it because `B i` is reduced
+  have har : r * a = 0 := hg _ fun i ↦ by
+    have hr' := congrArg (IsLocalization.Away.map S (T i) (g i) a) hr
+    rw [map_mul, hx i, zero_mul, IsLocalization.Away.map, IsLocalization.map_eq] at hr'
+    obtain ⟨⟨_, m, rfl⟩, hm⟩ :=
+      (IsLocalization.map_eq_zero_iff (.powers (g i a)) (T i) _).1 hr'.symm
+    rw [map_mul]
+    exact TauCeti.mul_eq_zero_of_mul_pow_eq_zero ((mul_comm _ _).trans hm)
+  have hr0 : algebraMap A S r = 0 := ha.mul_left_eq_zero.1 (by rw [← map_mul, har, map_zero])
+  exact (ha.pow k).mul_left_eq_zero.1 (hr.trans hr0)
 
 /-- **A primary ideal that is reduced at one point is prime.** Let `I` be a primary ideal of `A`
 and `S` the localization of `A` at a submonoid `M` disjoint from `I`, for instance at a prime

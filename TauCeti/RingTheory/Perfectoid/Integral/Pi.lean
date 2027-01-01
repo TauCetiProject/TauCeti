@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 
 import TauCeti.Algebra.Ring.Pi
-import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 
 /-!
 # Products of integral perfectoid rings
@@ -40,10 +39,11 @@ integral perfectoidness is invariant under ring isomorphisms
 (`TauCeti.Perfectoid.IsIntegralPerfectoid.of_ringEquiv`). The tilt of the product is the product
 of the tilts (`PreTilt.piEquiv`).
 
-A family of integral perfectoid rings also has a limit along a filter `l` on the index type: the
-ring of separated germs `TauCeti.AdicGerm`, a quotient of the product, is integral perfectoid. Here
-Frobenius is checked modulo the class of a family `(ϖ i)` with `ϖ i ^ p ∣ p`, and divisibility by
-powers of this class can be tested eventually along `l`.
+A family of integral perfectoid rings also has a limit along a filter `l` on the index type. Let
+`ϖ i ∈ A i` be such that every `A i` is `ϖ i`-adically complete and, eventually along `l`, `ϖ i`
+is a nonzerodivisor with `ϖ i ^ p ∣ p`. Then the ring of separated germs `Filter.AdicGerm l ϖ`, a
+quotient of the product, is integral perfectoid. Here Frobenius is checked modulo the class of `ϖ`,
+and divisibility by powers of this class can be tested eventually along `l`.
 
 ## Main results
 
@@ -55,7 +55,8 @@ powers of this class can be tested eventually along `l`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.prod`: the product `R × S` of two integral perfectoid
   rings is integral perfectoid, as the product of the family `![ULift R, ULift S]`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.adicGerm`: the ring of separated germs of a family of
-  integral perfectoid rings is integral perfectoid.
+  integral perfectoid rings along `ϖ` is integral perfectoid, if the rings are `ϖ i`-adically
+  complete and eventually `ϖ i` is a nonzerodivisor with `ϖ i ^ p ∣ p`.
 
 ## References
 
@@ -64,7 +65,7 @@ powers of this class can be tested eventually along `l`.
 
 public section
 
-open Ideal
+open Filter Ideal
 
 universe u v
 

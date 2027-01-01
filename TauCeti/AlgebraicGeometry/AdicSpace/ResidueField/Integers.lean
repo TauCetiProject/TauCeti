@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Completion
 
+import TauCeti.Algebra.CharP.Quotient
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Huber.ValuedField
 
 /-!
@@ -17,8 +20,12 @@ ring `TauCeti.ValuationSpectrum.ResidueFieldIntegers` of the completed residue f
 type of its own, together with its structure of an algebra over `A⁺`. It is the plus ring of the
 completed residue pair `TauCeti.ValuationSpectrum.residueFieldCompletionPair`.
 
-Divisibility in this ring is comparison of values. If `A` is a Tate ring, the ring is adically
-complete for every pseudouniformiser of `A`, and fractions of elements of `A⁺` are dense in it.
+Divisibility in this ring is comparison of values. The ring is adically complete for every
+topologically nilpotent element of `A⁺`. If `A` is a Tate ring, fractions of elements of `A⁺` are
+dense in it.
+
+If `A⁺` is an algebra over `O` and `π ∈ O` is a pseudouniformiser of `A`, recorded as a `Fact`, then
+completeness along `π`, the characteristic modulo `π` and `π ≠ 0` are available as instances.
 
 The algebra structure is an instance in the scope `TauCeti.ValuationSpectrum.ResidueFieldIntegers`:
 an algebra over `ℤ` has a canonical structure already.
@@ -101,18 +108,98 @@ instance : IsScalarTower O S.plus (ResidueFieldIntegers S x) :=
 zero. -/
 theorem algebraMap_eq_zero_iff {a : S.plus} :
     algebraMap S.plus (ResidueFieldIntegers S x) a = 0 ↔ x.val.valuation (a : A) = 0 := by
-  rw [← map_eq_zero_iff _ (integers S x).hom_inj, algebraMap_algebraMap,
-    ← (Valued.v (R := (residueFieldValuation x.val).Completion)).zero_iff,
-    valued_residueFieldCompletionMap, Algebra.algebraMap_self_apply]
+  rw [← map_eq_zero_iff _ (integers S x).hom_inj,
+    ← (Valued.v (R := (residueFieldValuation x.val).Completion)).zero_iff]
+  simp only [algebraMap_algebraMap, valued_residueFieldCompletionMap, Algebra.algebraMap_self_apply]
 
 /-- Divisibility of elements of `A⁺` in `ResidueFieldIntegers S x` is comparison of their values at
 `x`. -/
 theorem algebraMap_dvd_algebraMap_iff {a b : S.plus} :
     algebraMap S.plus (ResidueFieldIntegers S x) a ∣ algebraMap S.plus _ b ↔
       x.val.valuation (b : A) ≤ x.val.valuation (a : A) := by
-  rw [← (integers S x).le_iff_dvd, algebraMap_algebraMap, algebraMap_algebraMap,
-    valued_residueFieldCompletionMap, valued_residueFieldCompletionMap,
-    Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]
+  simp only [← (integers S x).le_iff_dvd, algebraMap_algebraMap, valued_residueFieldCompletionMap,
+    Algebra.algebraMap_self_apply]
+
+variable {S x}
+
+/-- A unit of `A` which lies in `A⁺` does not vanish in the valuation ring of a completed residue
+field. -/
+theorem algebraMap_ne_zero {ϖ : S.plus} (hϖ : IsUnit (ϖ : A)) :
+    algebraMap S.plus (ResidueFieldIntegers S x) ϖ ≠ 0 :=
+  (algebraMap_eq_zero_iff S x).not.2 (hϖ.map _).ne_zero
+
+/-- A topologically nilpotent element of `A` is topologically nilpotent in the completed residue
+field. -/
+theorem isTopologicallyNilpotent_algebraMap {ϖ : O}
+    (hϖ : IsTopologicallyNilpotent (algebraMap O S.plus ϖ : A)) :
+    IsTopologicallyNilpotent (algebraMap (ResidueFieldIntegers S x)
+      (residueFieldValuation x.val).Completion (algebraMap O _ ϖ)) := by
+  rw [algebraMap_algebraMap]
+  exact hϖ.map (continuous_residueFieldCompletionMap ((mem_spa_iff _ _).mp x.property).1)
+
+/-- A pseudouniformiser of `A` is a pseudouniformiser of the completed residue field. -/
+theorem isPseudoUniformizer_algebraMap {ϖ : O}
+    (hϖ : IsPseudoUniformizer (algebraMap O S.plus ϖ : A)) :
+    IsPseudoUniformizer (algebraMap (ResidueFieldIntegers S x)
+      (residueFieldValuation x.val).Completion (algebraMap O _ ϖ)) :=
+  isPseudoUniformizer_iff.2 ⟨by rw [algebraMap_algebraMap]; exact hϖ.isUnit.map _,
+    isTopologicallyNilpotent_algebraMap hϖ.isTopologicallyNilpotent⟩
+
+/-- The valuation ring of the completed residue field at a point of `Spa (A, A⁺)` is adically
+complete for every topologically nilpotent element of `A⁺`. -/
+theorem isAdicComplete {ϖ : O} (hϖ : IsTopologicallyNilpotent (algebraMap O S.plus ϖ : A)) :
+    IsAdicComplete (Ideal.span {algebraMap O (ResidueFieldIntegers S x) ϖ})
+      (ResidueFieldIntegers S x) := by
+  by_cases h0 : algebraMap O (ResidueFieldIntegers S x) ϖ = 0
+  · rw [h0]
+    infer_instance
+  · exact Subring.isAdicComplete_span_singleton
+      (Valued.v (R := (residueFieldValuation x.val).Completion)).valuationSubring.toSubring
+      (Valued.isOpen_valuationSubring _) (isBounded_valuationSubring _) _
+      (isPseudoUniformizer_iff.2
+        ⟨isUnit_iff_ne_zero.2 ((map_ne_zero_iff _ (integers S x).hom_inj).2 h0),
+          isTopologicallyNilpotent_algebraMap hϖ⟩)
+
+/-- Every nonzero element of `ResidueFieldIntegers S x` divides a power of any given topologically
+nilpotent element of `A⁺`. -/
+theorem exists_dvd_algebraMap_pow {ϖ : S.plus} (hϖ : IsTopologicallyNilpotent (ϖ : A))
+    {z : ResidueFieldIntegers S x} (hz : z ≠ 0) :
+    ∃ n : ℕ, z ∣ algebraMap S.plus _ ϖ ^ n :=
+  Subring.exists_dvd_pow_of_isTopologicallyNilpotent
+    (Valued.v (R := (residueFieldValuation x.val).Completion)).valuationSubring.toSubring
+    (Valued.isOpen_valuationSubring _)
+    (isUnit_iff_ne_zero.2 ((map_ne_zero_iff _ (integers S x).hom_inj).2 hz))
+    (isTopologicallyNilpotent_algebraMap (O := S.plus) hϖ)
+
+section Fact
+
+variable (π : O) [Fact (IsPseudoUniformizer (algebraMap O S.plus π : A))]
+
+/-- The valuation ring of the completed residue field is `π`-adically complete, for a
+pseudouniformiser `π` of `A`. -/
+instance isAdicComplete_of_fact :
+    IsAdicComplete (Ideal.span {algebraMap O (ResidueFieldIntegers S x) π})
+      (ResidueFieldIntegers S x) :=
+  have h : IsPseudoUniformizer (algebraMap O S.plus π : A) := Fact.out
+  isAdicComplete h.isTopologicallyNilpotent
+
+/-- The valuation ring of the completed residue field has characteristic `p` modulo `π` if `A⁺`
+has. -/
+instance charP_quotient_span_singleton {p : ℕ} [Fact p.Prime]
+    [CharP (S.plus ⧸ Ideal.span {algebraMap O S.plus π}) p] :
+    CharP (ResidueFieldIntegers S x ⧸
+      Ideal.span {algebraMap O (ResidueFieldIntegers S x) π}) p := by
+  have h := (isAdicComplete_of_fact π (x := x)).toIsHausdorff.not_isUnit_of_span_singleton
+  rw [IsScalarTower.algebraMap_apply O S.plus (ResidueFieldIntegers S x)] at h ⊢
+  exact RingHom.charP_quotient_span_singleton _ p h
+
+/-- A pseudouniformiser `π` of `A` is not zero in the completed residue field. -/
+instance neZero_algebraMap : NeZero (algebraMap O (ResidueFieldIntegers S x) π) where
+  out := by
+    rw [IsScalarTower.algebraMap_apply O S.plus]
+    exact algebraMap_ne_zero (Fact.out : IsPseudoUniformizer (algebraMap O S.plus π : A)).isUnit
+
+end Fact
 
 end Algebra
 
@@ -123,40 +210,6 @@ end Huber
 namespace ResidueFieldIntegers
 
 variable [IsTateRing A] {S : Pair A} {x : spa S.plus}
-
-/-- A pseudouniformiser does not vanish in the valuation ring of a completed residue field. -/
-theorem algebraMap_ne_zero {ϖ : S.plus} (hϖ : IsPseudoUniformizer (ϖ : A)) :
-    algebraMap S.plus (ResidueFieldIntegers S x) ϖ ≠ 0 :=
-  (algebraMap_eq_zero_iff S x).not.2 (hϖ.isUnit.map _).ne_zero
-
-/-- A pseudouniformiser of `A` is a pseudouniformiser of the completed residue field. -/
-theorem isPseudoUniformizer_algebraMap {O : Type*} [CommSemiring O] [Algebra O S.plus] {ϖ : O}
-    (hϖ : IsPseudoUniformizer (algebraMap O S.plus ϖ : A)) :
-    IsPseudoUniformizer (algebraMap (ResidueFieldIntegers S x)
-      (residueFieldValuation x.val).Completion (algebraMap O _ ϖ)) := by
-  rw [algebraMap_algebraMap]
-  exact hϖ.map (continuous_residueFieldCompletionMap ((mem_spa_iff _ _).mp x.property).1)
-
-/-- The valuation ring of the completed residue field at a point of `Spa (A, A⁺)` is adically
-complete for every pseudouniformiser of `A`. -/
-theorem isAdicComplete {O : Type*} [CommSemiring O] [Algebra O S.plus] {ϖ : O}
-    (hϖ : IsPseudoUniformizer (algebraMap O S.plus ϖ : A)) :
-    IsAdicComplete (Ideal.span {algebraMap O (ResidueFieldIntegers S x) ϖ})
-      (ResidueFieldIntegers S x) :=
-  Subring.isAdicComplete_span_singleton
-    (Valued.v (R := (residueFieldValuation x.val).Completion)).valuationSubring.toSubring
-    (Valued.isOpen_valuationSubring _) (isBounded_valuationSubring _) _
-    (isPseudoUniformizer_algebraMap hϖ)
-
-/-- Every nonzero element of `ResidueFieldIntegers S x` divides a power of a pseudouniformiser. -/
-theorem exists_dvd_algebraMap_pow {ϖ : S.plus} (hϖ : IsPseudoUniformizer (ϖ : A))
-    {z : ResidueFieldIntegers S x} (hz : z ≠ 0) :
-    ∃ n : ℕ, z ∣ algebraMap S.plus _ ϖ ^ n :=
-  Subring.exists_dvd_pow_of_isTopologicallyNilpotent
-    (Valued.v (R := (residueFieldValuation x.val).Completion)).valuationSubring.toSubring
-    (Valued.isOpen_valuationSubring _)
-    (isUnit_iff_ne_zero.2 ((map_ne_zero_iff _ (integers S x).hom_inj).2 hz))
-    (isPseudoUniformizer_algebraMap (O := S.plus) hϖ).isTopologicallyNilpotent
 
 /-- Fractions of elements of `A⁺` are dense in `ResidueFieldIntegers S x`: for every `z` and `n`
 there are `a, b ∈ A⁺` with `b ≠ 0` at `x` and `ϖ ^ n b ∣ z b - a`. -/
@@ -176,16 +229,17 @@ theorem exists_algebraMap_pow_mul_dvd {ϖ : S.plus} (hϖ : IsPseudoUniformizer (
   refine ⟨⟨_, ham⟩, ⟨_, hsm⟩, (algebraMap_eq_zero_iff S x).not.2 ?_, ?_⟩
   · rw [map_mul]
     exact mul_ne_zero hs ((hϖ.isUnit.pow m).map x.val.valuation).ne_zero
-  have hs' : φ s ≠ 0 := by
+  have hs' : residueFieldCompletionMap x.val s ≠ 0 := by
     rwa [← (Valued.v (R := (residueFieldValuation x.val).Completion)).ne_zero_iff,
       valued_residueFieldCompletionMap]
-  have key : ι z * φ (s * ϖ ^ m) - φ (a * ϖ ^ m) = (ι z - φ a / φ s) * φ (s * ϖ ^ m) := by
-    simp only [map_mul]
+  have hdiff : ι (z * algebraMap S.plus _ ⟨_, hsm⟩ - algebraMap S.plus _ ⟨_, ham⟩) =
+      (ι z - φ a / φ s) * φ (s * ϖ ^ m) := by
+    simp only [ι, φ, map_sub, map_mul, algebraMap_algebraMap, Algebra.algebraMap_self_apply]
     field_simp
-  rw [← (integers S x).le_iff_dvd, map_sub, map_mul, algebraMap_algebraMap, algebraMap_algebraMap,
-    algebraMap_algebraMap]
-  simp only [Algebra.algebraMap_self_apply, Subring.coe_mul, Subring.coe_pow]
-  rw [key, map_mul φ (ϖ ^ n : A), map_mul Valued.v, map_mul Valued.v]
+  have hmul : ι (algebraMap S.plus _ (ϖ ^ n * ⟨_, hsm⟩)) = φ (ϖ ^ n) * φ (s * ϖ ^ m) := by
+    simp only [ι, φ, map_mul, algebraMap_algebraMap, Algebra.algebraMap_self_apply,
+      Subring.coe_pow]
+  rw [← (integers S x).le_iff_dvd, hdiff, hmul, map_mul Valued.v, map_mul Valued.v]
   gcongr
 
 end ResidueFieldIntegers

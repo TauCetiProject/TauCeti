@@ -7,13 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.PerfectoidSpace.ResidueField
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.DiscreteValuationRing
-public import Mathlib.Topology.Semicontinuity.Basic
 
 import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Limit
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Perfectoid.Integral.Pi
 import TauCeti.RingTheory.Perfectoid.Pair
 
@@ -33,13 +31,13 @@ the length of the `B_x⁺`-module `B_x⁺ ⧸ (b)`. It is infinite if and only i
 The main theorem says that `{x | length of b at x ≤ m}` is open for every `m`. This is the case of a
 single untilt over `E` of Fargues–Scholze, Lemma VI.3.3. Their proof divides `b` by a local equation
 of the untilt on the closed subset where `b` vanishes along it. We show instead that the locus where
-`b` vanishes to order `≥ n` is stable under limits: if points `y i` converge to `x`, then `V` embeds
-into the ring of separated germs of the valuation rings at the `y i`. That ring is integral
-perfectoid, and the order of vanishing is detected by injective maps.
+`b` vanishes to order `≥ n` is stable under limits: if points `y i` converge to `x` along a proper
+filter, then `V` embeds into the ring of separated germs of the valuation rings at the `y i`. That
+ring is integral perfectoid, and the order of vanishing is detected by injective maps.
 
 ## Main definitions
 
-* `TauCeti.PerfectoidSpace.bDeRhamPlusFibreMap`: the map `B⁺ → B_x⁺`.
+* `TauCeti.PerfectoidSpace.bDeRhamPlusFiberMap`: the map `B⁺ → B_x⁺`.
 * `TauCeti.PerfectoidSpace.divisorLength`: the length of `B_x⁺ ⧸ (b)`, as a function of `x`.
 
 ## Main results
@@ -51,7 +49,8 @@ perfectoid, and the order of vanishing is detected by injective maps.
   `TauCeti.PerfectoidSpace.divisorLength_pow_of_bDeRhamPlusIdeal_eq_span`: it is additive, and equal
   to `a` for the `a`-th power of a local equation of the untilt.
 * `TauCeti.PerfectoidSpace.ord_bDeRhamPlusMap_eq_divisorLength`: it can be computed over every
-  integral perfectoid valuation ring containing `V`, for example at a geometric point.
+  `π`-adically complete integral perfectoid valuation ring `S` over `O` with `π ≠ 0`, of
+  characteristic `p` modulo `π`, with an `O`-algebra map `V → S`, for example at a geometric point.
 * `TauCeti.PerfectoidSpace.isOpen_setOf_divisorLength_le`,
   `TauCeti.PerfectoidSpace.upperSemicontinuous_divisorLength`: semicontinuity.
 
@@ -81,39 +80,16 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] (π 
 
 variable {P} {x : spa P.plus}
 
-/-- The valuation ring of the completed residue field is `π`-adically complete. -/
-instance isAdicComplete_algebraMap_residueFieldIntegers :
-    IsAdicComplete (Ideal.span {algebraMap O (ResidueFieldIntegers P x) π})
-      (ResidueFieldIntegers P x) :=
-  ResidueFieldIntegers.isAdicComplete Fact.out
-
-/-- The valuation ring of the completed residue field has characteristic `p` modulo `π`. -/
-instance charP_residueFieldIntegers :
-    CharP (ResidueFieldIntegers P x ⧸
-      Ideal.span {algebraMap O (ResidueFieldIntegers P x) π}) p := by
-  have h := IsScalarTower.algebraMap_apply O P.plus (ResidueFieldIntegers P x) π
-  have := (isAdicComplete_algebraMap_residueFieldIntegers π
-    (x := x)).toIsHausdorff.not_isUnit_of_span_singleton
-  rw [h] at this ⊢
-  exact RingHom.charP_quotient_span_singleton _ p this
-
-/-- The image of `π` in the completed residue field is not zero. -/
-instance neZero_algebraMap_residueFieldIntegers :
-    NeZero (algebraMap O (ResidueFieldIntegers P x) π) where
-  out := by
-    rw [IsScalarTower.algebraMap_apply O P.plus]
-    exact ResidueFieldIntegers.algebraMap_ne_zero Fact.out
-
 variable (x) in
-/-- The map from `B_dR⁺(A⁺)` to the complete discrete valuation ring `B_dR⁺(V)`, where `V` is the
-valuation ring of the completed residue field at `x`. -/
-noncomputable def bDeRhamPlusFibreMap :
+/-- The map from `B_dR⁺(A⁺)` to `B_dR⁺(V)`, where `V` is the valuation ring of the completed residue
+field at `x`. If `A` is perfectoid, its target is a complete discrete valuation ring. -/
+noncomputable def bDeRhamPlusFiberMap :
     BDeRhamPlus π P.plus p f Q →ₐ[O] BDeRhamPlus π (ResidueFieldIntegers P x) p f Q :=
   bDeRhamPlusMap π p f Q Q (IsScalarTower.toAlgHom O P.plus (ResidueFieldIntegers P x))
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p A] in
-/-- The defining formula of `bDeRhamPlusFibreMap`. -/
-theorem bDeRhamPlusFibreMap_def : bDeRhamPlusFibreMap π f Q x =
+/-- The defining formula of `bDeRhamPlusFiberMap`. -/
+theorem bDeRhamPlusFiberMap_def : bDeRhamPlusFiberMap π f Q x =
     bDeRhamPlusMap π p f Q Q (IsScalarTower.toAlgHom O P.plus (ResidueFieldIntegers P x)) :=
   (rfl)
 
@@ -131,20 +107,24 @@ private theorem isIntegralPerfectoid_adicGerm (hϖ : IsPseudoUniformizer (ϖ : A
     (hp : ϖ ^ p ∣ (p : P.plus)) :
     IsIntegralPerfectoid p 𝒯 ∧ IsAdicComplete (Ideal.span {algebraMap O 𝒯 π}) 𝒯 ∧
       CharP (𝒯 ⧸ Ideal.span {algebraMap O 𝒯 π}) p := by
-  have hc (i) := ResidueFieldIntegers.isAdicComplete (O := P.plus) (x := y i) hϖ
-  have hnt := ResidueFieldIntegers.nontrivial_adicGerm (l := l) (y := y) hϖ
+  have hc (i) := ResidueFieldIntegers.isAdicComplete (O := P.plus) (x := y i)
+    hϖ.isTopologicallyNilpotent
+  have hnt := ResidueFieldIntegers.nontrivial_adicGerm (l := l) (y := y)
+    hϖ.isTopologicallyNilpotent
   have hπ : IsPseudoUniformizer (algebraMap O P.plus π : A) := Fact.out
   obtain ⟨m, hm⟩ := P.plus.exists_dvd_pow_of_isTopologicallyNilpotent
     P.isRingOfIntegralElements.isOpen hϖ.isUnit hπ.isTopologicallyNilpotent
   rw [IsScalarTower.algebraMap_apply O P.plus 𝒯]
   have hcomp : IsAdicComplete (Ideal.span {algebraMap P.plus 𝒯 (algebraMap O P.plus π)}) 𝒯 := by
-    have : IsAdicComplete (Ideal.span {algebraMap P.plus 𝒯 ϖ}) 𝒯 := AdicGerm.isAdicComplete
+    have : IsAdicComplete (Ideal.span {algebraMap P.plus 𝒯 ϖ}) 𝒯 := by
+      rw [AdicGerm.algebraMap_apply]
+      infer_instance
     refine .span_singleton_of_pow_mem (I := Ideal.span {algebraMap P.plus 𝒯 ϖ}) (k := m) ?_
     rw [← map_pow]
     exact Ideal.mem_span_singleton.2 (map_dvd _ hm)
   refine ⟨.adicGerm (.of_forall fun i ↦ ?_) (.of_forall fun i ↦ ?_), hcomp,
     RingHom.charP_quotient_span_singleton _ p hcomp.toIsHausdorff.not_isUnit_of_span_singleton⟩
-  · exact mem_nonZeroDivisors_of_ne_zero (ResidueFieldIntegers.algebraMap_ne_zero hϖ)
+  · exact mem_nonZeroDivisors_of_ne_zero (ResidueFieldIntegers.algebraMap_ne_zero hϖ.isUnit)
   · simpa using map_dvd (algebraMap P.plus (ResidueFieldIntegers P (y i))) hp
 
 omit [l.NeBot] [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -158,23 +138,21 @@ private theorem isAdicComplete_pi_residueFieldIntegers [Nonempty ι] :
     CharP ((∀ i, ResidueFieldIntegers P (y i)) ⧸
       Ideal.span {algebraMap O (∀ i, ResidueFieldIntegers P (y i)) π}) p := by
   have hc : IsAdicComplete (Ideal.span {algebraMap O (∀ i, ResidueFieldIntegers P (y i)) π})
-      (∀ i, ResidueFieldIntegers P (y i)) :=
-    IsAdicComplete.pi_span_singleton fun i ↦ algebraMap O (ResidueFieldIntegers P (y i)) π
+      (∀ i, ResidueFieldIntegers P (y i)) := by
+    rw [Pi.algebraMap_def]
+    exact .pi_span_singleton fun i ↦ algebraMap O (ResidueFieldIntegers P (y i)) π
   have : Nontrivial (∀ i, ResidueFieldIntegers P (y i)) := Pi.nontrivial_at (Classical.arbitrary ι)
   have h := hc.toIsHausdorff.not_isUnit_of_span_singleton
   refine ⟨hc, ?_⟩
   rw [IsScalarTower.algebraMap_apply O P.plus] at h ⊢
   exact RingHom.charP_quotient_span_singleton _ p h
 
-end Germ
-
-/-- **The order of vanishing along the untilt does not drop in the limit.** If the points `y i`
-converge to `x` along a proper filter, and `b` vanishes to order `n` at every `y i`, then it does so
-at `x`. -/
-theorem bDeRhamPlusFibreMap_mem_bDeRhamPlusIdeal_pow_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
-    {y : ι → spa P.plus} (hy : Tendsto y l (𝓝 x)) {n : ℕ} {b : BDeRhamPlus π P.plus p f Q}
-    (h : ∀ i, bDeRhamPlusFibreMap π f Q (y i) b ∈ bDeRhamPlusIdeal π _ p f Q ^ n) :
-    bDeRhamPlusFibreMap π f Q x b ∈ bDeRhamPlusIdeal π _ p f Q ^ n := by
+/-- The case of `bDeRhamPlusFiberMap_mem_bDeRhamPlusIdeal_pow_of_tendsto` where `b` vanishes to
+order `n` at every `y i`. -/
+private theorem bDeRhamPlusFiberMap_mem_bDeRhamPlusIdeal_pow_of_forall (hy : Tendsto y l (𝓝 x))
+    {n : ℕ} {b : BDeRhamPlus π P.plus p f Q}
+    (h : ∀ i, bDeRhamPlusFiberMap π f Q (y i) b ∈ bDeRhamPlusIdeal π _ p f Q ^ n) :
+    bDeRhamPlusFiberMap π f Q x b ∈ bDeRhamPlusIdeal π _ p f Q ^ n := by
   obtain ⟨ϖ, hϖ, c, hc, -⟩ :=
     P.isRingOfIntegralElements.exists_pseudoUniformizer_natCast_eq_pow_mul (p := p)
   obtain ⟨ψ, hψ⟩ := ResidueFieldIntegers.exists_algHom_adicGerm_injective hy hϖ
@@ -185,61 +163,90 @@ theorem bDeRhamPlusFibreMap_mem_bDeRhamPlusIdeal_pow_of_tendsto {ι : Type*} {l 
     (T := AdicGerm l fun i ↦ algebraMap P.plus (ResidueFieldIntegers P (y i)) ϖ)
     (g := Pi.evalAlgHom O fun i ↦ ResidueFieldIntegers P (y i)) (q := Ideal.Quotient.mkₐ O _)
     (ψ := ψ.restrictScalars O) (β := IsScalarTower.toAlgHom O P.plus _)
-    (fun r hr ↦ funext hr) hψ ?_ ?_
-  · exact AlgHom.ext fun r ↦ ψ.commutes r
-  · -- a component of the structure map of a product is the structure map, by definition
-    exact h
+    (fun r hr ↦ funext fun i ↦ by simpa using hr i) hψ ?_ fun i ↦ ?_
+  · ext r
+    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply,
+      Ideal.Quotient.mkₐ_eq_mk, ψ.commutes, Ideal.Quotient.mk_algebraMap]
+  · have hi : (Pi.evalAlgHom O (fun i ↦ ResidueFieldIntegers P (y i)) i).comp
+        (IsScalarTower.toAlgHom O P.plus (∀ i, ResidueFieldIntegers P (y i))) =
+          IsScalarTower.toAlgHom O P.plus (ResidueFieldIntegers P (y i)) := by
+      ext r
+      simp only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, Pi.evalAlgHom_apply,
+        Pi.algebraMap_apply]
+    rw [hi, ← bDeRhamPlusFiberMap_def]
+    exact h i
+
+end Germ
+
+/-- **The order of vanishing along the untilt does not drop in the limit.** If the points `y i`
+converge to `x` along a filter `l`, and `b` vanishes to order `n` at `y i` frequently along `l`,
+then it does so at `x`. -/
+theorem bDeRhamPlusFiberMap_mem_bDeRhamPlusIdeal_pow_of_tendsto {ι : Type*} {l : Filter ι}
+    {y : ι → spa P.plus} (hy : Tendsto y l (𝓝 x)) {n : ℕ} {b : BDeRhamPlus π P.plus p f Q}
+    (h : ∃ᶠ i in l, bDeRhamPlusFiberMap π f Q (y i) b ∈ bDeRhamPlusIdeal π _ p f Q ^ n) :
+    bDeRhamPlusFiberMap π f Q x b ∈ bDeRhamPlusIdeal π _ p f Q ^ n := by
+  -- restrict the family to the indices where `b` vanishes to order `n`
+  let s := {i | bDeRhamPlusFiberMap π f Q (y i) b ∈ bDeRhamPlusIdeal π _ p f Q ^ n}
+  have : (comap ((↑) : s → ι) l).NeBot :=
+    comap_neBot_iff_frequently.2 (by rwa [Subtype.range_coe])
+  exact bDeRhamPlusFiberMap_mem_bDeRhamPlusIdeal_pow_of_forall π f Q (y := fun i : s ↦ y i)
+    (hy.comp tendsto_comap) fun i ↦ i.property
 
 /-- **The length of the completed divisor of `b`** at the points of `Spa (A, A⁺)`: the length of
 `B_x⁺ ⧸ (b)`, where `B_x⁺ = B_dR⁺(V)` for the valuation ring `V` of the completed residue field at
-`x`. It is `⊤` if `b` vanishes in `B_x⁺`. -/
+`x`. If `A` is perfectoid, it is the order of vanishing of `b` along the untilt, and it is `⊤`
+exactly when `b` vanishes in `B_x⁺`. -/
 noncomputable def divisorLength (b : BDeRhamPlus π P.plus p f Q) (x : spa P.plus) : ℕ∞ :=
-  Ring.ord _ (bDeRhamPlusFibreMap π f Q x b)
+  Ring.ord _ (bDeRhamPlusFiberMap π f Q x b)
 
 variable {π f Q} {b : BDeRhamPlus π P.plus p f Q}
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p A] in
 /-- The defining formula of `divisorLength`. -/
 theorem divisorLength_def :
-    divisorLength π f Q b x = Ring.ord _ (bDeRhamPlusFibreMap π f Q x b) := (rfl)
+    divisorLength π f Q b x = Ring.ord _ (bDeRhamPlusFiberMap π f Q x b) := (rfl)
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p A] in
 /-- `divisorLength` as a module length. -/
 theorem divisorLength_eq_length : divisorLength π f Q b x =
     Module.length (BDeRhamPlus π (ResidueFieldIntegers P x) p f Q)
       (BDeRhamPlus π (ResidueFieldIntegers P x) p f Q ⧸
-        Ideal.span {bDeRhamPlusFibreMap π f Q x b}) := (rfl)
+        Ideal.span {bDeRhamPlusFiberMap π f Q x b}) := (rfl)
 
 /-- The length of `b` at `x` is at least `n` if and only if `b` vanishes to order `n` along the
 untilt at `x`. -/
 theorem natCast_le_divisorLength_iff {n : ℕ} : (n : ℕ∞) ≤ divisorLength π f Q b x ↔
-    bDeRhamPlusFibreMap π f Q x b ∈ bDeRhamPlusIdeal π (ResidueFieldIntegers P x) p f Q ^ n :=
-  natCast_le_ord_bDeRhamPlus_iff
+    bDeRhamPlusFiberMap π f Q x b ∈ bDeRhamPlusIdeal π (ResidueFieldIntegers P x) p f Q ^ n :=
+  natCast_le_ord_bDeRhamPlus_iff_of_preValuationRing
 
 /-- The length of `b` at `x` is at most `m` if and only if `b` does not vanish to order `m + 1`
 along the untilt at `x`. -/
 theorem divisorLength_le_natCast_iff {m : ℕ} : divisorLength π f Q b x ≤ m ↔
-    bDeRhamPlusFibreMap π f Q x b ∉
+    bDeRhamPlusFiberMap π f Q x b ∉
       bDeRhamPlusIdeal π (ResidueFieldIntegers P x) p f Q ^ (m + 1) := by
   rw [← natCast_le_divisorLength_iff, Nat.cast_add_one, not_le,
     ENat.lt_add_one_iff (ENat.natCast_ne_top m)]
 
 /-- The length of `b` at `x` is infinite if and only if `b` vanishes in the fibre at `x`. -/
 theorem divisorLength_eq_top_iff :
-    divisorLength π f Q b x = ⊤ ↔ bDeRhamPlusFibreMap π f Q x b = 0 := by
+    divisorLength π f Q b x = ⊤ ↔ bDeRhamPlusFiberMap π f Q x b = 0 := by
   rw [divisorLength_def, Ring.ord_eq_addVal, IsDiscreteValuationRing.addVal_eq_top_iff]
 
+omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p A] in
 /-- The length of `b` at `x` is zero if and only if `b` is a unit in the fibre at `x`. -/
 theorem divisorLength_eq_zero_iff :
-    divisorLength π f Q b x = 0 ↔ IsUnit (bDeRhamPlusFibreMap π f Q x b) := by
-  rw [divisorLength_def, Ring.ord_eq_addVal, IsDiscreteValuationRing.addVal_eq_zero_iff]
+    divisorLength π f Q b x = 0 ↔ IsUnit (bDeRhamPlusFiberMap π f Q x b) := by
+  rw [divisorLength_eq_length, Module.length_eq_zero_iff, Ideal.Quotient.subsingleton_iff,
+    Ideal.span_singleton_eq_top]
 
+omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p A] in
 /-- A unit has length zero at every point. -/
+@[simp]
 theorem divisorLength_of_isUnit (hb : IsUnit b) : divisorLength π f Q b x = 0 :=
   divisorLength_eq_zero_iff.2 (hb.map _)
 
+omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p A] in
 /-- The element `1` has length zero at every point. -/
-@[simp]
 theorem divisorLength_one : divisorLength π f Q (1 : BDeRhamPlus π P.plus p f Q) x = 0 :=
   divisorLength_of_isUnit isUnit_one
 
@@ -263,7 +270,7 @@ theorem divisorLength_pow (b : BDeRhamPlus π P.plus p f Q) (n : ℕ) :
 /-- A local equation of the untilt has length one at every point. -/
 theorem divisorLength_of_bDeRhamPlusIdeal_eq_span
     (hb : bDeRhamPlusIdeal π P.plus p f Q = Ideal.span {b}) : divisorLength π f Q b x = 1 :=
-  ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span
+  ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span_of_preValuationRing
     (bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap (map_bDeRhamPlusIdeal π p f Q Q _) hb)
 
 /-- The `a`-th power of a local equation of the untilt has length `a` at every point. -/
@@ -272,18 +279,21 @@ theorem divisorLength_pow_of_bDeRhamPlusIdeal_eq_span
     divisorLength π f Q (b ^ a) x = a := by
   rw [divisorLength_pow, divisorLength_of_bDeRhamPlusIdeal_eq_span hb, nsmul_one]
 
-/-- **The length can be computed over extensions of the completed residue field.** If `g` embeds the
-valuation ring `V` of the completed residue field at `x` into an integral perfectoid valuation ring
-`S`, for example the one of a completed algebraic closure, then the length of `b` at `x` is the
-length of `B_dR⁺(S) ⧸ (b)`. -/
+/-- **The length can be computed over extensions of the completed residue field.** Let `S` be an
+integral perfectoid valuation ring and an `O`-algebra in which `π` is not zero, which is
+`π`-adically complete and of characteristic `p` modulo `π`, for example the one of a completed
+algebraic closure.
+Let `g` be an `O`-algebra map to `S` from the valuation ring of the completed residue field at `x`.
+Then the length of `b` at `x` is the length of `B_dR⁺(S) ⧸ (b)`. -/
 theorem ord_bDeRhamPlusMap_eq_divisorLength {S : Type*} [CommRing S] [Algebra O S]
     [CharP (S ⧸ Ideal.span {algebraMap O S π}) p] [IsAdicComplete (Ideal.span {algebraMap O S π}) S]
-    [IsIntegralPerfectoid p S] [PreValuationRing S] {g : ResidueFieldIntegers P x →ₐ[O] S}
-    (hg : Function.Injective g) : Ring.ord (BDeRhamPlus π S p f Q) (bDeRhamPlusMap π p f Q Q
-      (g.comp (IsScalarTower.toAlgHom O P.plus (ResidueFieldIntegers P x))) b) =
-        divisorLength π f Q b x := by
-  rw [bDeRhamPlusMap_comp π p f Q Q Q, AlgHom.comp_apply, ord_bDeRhamPlusMap π p f Q Q hg,
-    divisorLength_def, bDeRhamPlusFibreMap_def]
+    [IsIntegralPerfectoid p S] [PreValuationRing S] [NeZero (algebraMap O S π)]
+    (g : ResidueFieldIntegers P x →ₐ[O] S) : Ring.ord (BDeRhamPlus π S p f Q)
+      (bDeRhamPlusMap π p f Q Q
+        (g.comp (IsScalarTower.toAlgHom O P.plus (ResidueFieldIntegers P x))) b) =
+      divisorLength π f Q b x := by
+  rw [bDeRhamPlusMap_comp π p f Q Q Q, AlgHom.comp_apply,
+    ord_bDeRhamPlusMap_of_preValuationRing π p f Q Q g, divisorLength_def, bDeRhamPlusFiberMap_def]
 
 variable (b)
 
@@ -291,11 +301,9 @@ variable (b)
 theorem isClosed_setOf_natCast_le_divisorLength (n : ℕ) :
     IsClosed {x | (n : ℕ∞) ≤ divisorLength π f Q b x} := by
   refine isClosed_of_closure_subset fun x hx ↦ ?_
-  have := mem_closure_iff_comap_neBot.1 hx
   exact natCast_le_divisorLength_iff.2 <|
-    bDeRhamPlusFibreMap_mem_bDeRhamPlusIdeal_pow_of_tendsto π f Q
-      (y := ((↑) : {x | (n : ℕ∞) ≤ divisorLength π f Q b x} → spa P.plus)) tendsto_comap
-      fun y ↦ natCast_le_divisorLength_iff.1 y.property
+    bDeRhamPlusFiberMap_mem_bDeRhamPlusIdeal_pow_of_tendsto π f Q (y := id) tendsto_id <|
+      (mem_closure_iff_frequently.1 hx).mono fun _ hy ↦ natCast_le_divisorLength_iff.1 hy
 
 /-- **Semicontinuity of the length of a completed divisor**, for a single untilt over `E`
 (Fargues–Scholze, Lemma VI.3.3): the locus where the length of `b` is at most `m` is open. -/

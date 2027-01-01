@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 
-import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Localization.Reduced
 import TauCeti.RingTheory.Perfectoid.Integral.Reduced
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness
 
@@ -441,33 +441,20 @@ theorem mem_bDeRhamPlusIdeal_pow_iff_forall [IsIntegralPerfectoid p R] {ι : Typ
     obtain ⟨b, rfl⟩ := hx
     rw [pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff ht,
       mem_bDeRhamPlusIdeal_iff π R p f Q (Localization.Away (algebraMap O R π))]
-    obtain ⟨k, r, hr⟩ := IsLocalization.Away.surj (algebraMap O R π)
-      (fontaineThetaBDeRhamPlus π R p f Q (Localization.Away (algebraMap O R π)) b)
-    have hr0 : algebraMap O R π * r = 0 := hg _ fun i ↦ by
-      have hu : IsUnit (((algebraMap (A i) (Localization.Away (algebraMap O (A i) π))).comp
-          (g i : R →+* A i)) (algebraMap O R π)) := by
-        simpa using IsLocalization.Away.algebraMap_isUnit (algebraMap O (A i) π)
-      let e := IsLocalization.Away.lift (S := Localization.Away (algebraMap O R π))
-        (algebraMap O R π) hu
-      have hti := bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap
-        (map_bDeRhamPlusIdeal π p f Q Q' (g i)) ht
-      have hb := h i
-      rw [map_mul, map_pow, pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff hti,
-        mem_bDeRhamPlusIdeal_iff π (A i) p f Q' (Localization.Away (algebraMap O (A i) π)),
-        fontaineThetaBDeRhamPlus_bDeRhamPlusMap π p f Q Q' (g i) e
-          (IsLocalization.Away.lift_eq _ _)] at hb
-      have hr' := congrArg e hr
-      rw [map_mul, hb, zero_mul, IsLocalization.Away.lift_eq] at hr'
-      -- so `g i r` is `π`-power torsion, and it is killed by `π` because `A i` is reduced
-      obtain ⟨⟨_, m, rfl⟩, hm⟩ := (IsLocalization.map_eq_zero_iff
-        (.powers (algebraMap O (A i) π)) _ _).1 hr'.symm
-      have := IsIntegralPerfectoid.isReduced p (A := A i)
-      rw [map_mul, AlgHom.commutes, mul_comm]
-      exact mul_eq_zero_of_mul_pow_eq_zero ((mul_comm _ _).trans hm)
-    have hr' := congrArg (· * algebraMap R _ (algebraMap O R π)) hr
-    simp only [← map_mul, mul_comm r, hr0, map_zero, mul_assoc, ← pow_succ] at hr'
-    exact ((IsLocalization.Away.algebraMap_isUnit _).pow (k + 1)).mul_left_eq_zero.1
-      (by simpa using hr')
+    have (i : ι) := IsIntegralPerfectoid.isReduced p (A := A i)
+    have (i : ι) : IsLocalization.Away ((g i : R →+* A i) (algebraMap O R π))
+        (Localization.Away (algebraMap O (A i) π)) := by
+      rw [RingHom.coe_coe, AlgHom.commutes]
+      infer_instance
+    refine IsLocalization.Away.eq_zero_of_forall_map_eq_zero (g := fun i ↦ (g i : R →+* A i)) hg
+      (algebraMap O R π) (T := fun i ↦ Localization.Away (algebraMap O (A i) π)) fun i ↦ ?_
+    have hti := bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap (map_bDeRhamPlusIdeal π p f Q Q' (g i)) ht
+    have hb := h i
+    rwa [map_mul, map_pow, pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff hti,
+      mem_bDeRhamPlusIdeal_iff π (A i) p f Q' (Localization.Away (algebraMap O (A i) π)),
+      fontaineThetaBDeRhamPlus_bDeRhamPlusMap π p f Q Q' (g i)
+        (IsLocalization.Away.map (Localization.Away (algebraMap O R π)) _ (g i : R →+* A i)
+          (algebraMap O R π)) (IsLocalization.map_eq _)] at hb
 
 /-- **Injective maps preserve the order of vanishing along the untilt.** For an injective
 `O`-algebra map `g : R → S` of integral perfectoid rings, an element of `B_dR⁺` of `R` lies in

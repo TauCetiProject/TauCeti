@@ -40,6 +40,8 @@ depend on the continuous-valuation API.
 * `TauCeti.ValuationSpectrum.exists_valued_sub_div_le`: every element of the completed residue
   field is a fraction of images of elements of `A` up to an error of value at most `|c|`, for any
   nonzero `c`.
+* `TauCeti.ValuationSpectrum.valued_div_sub_div_le`: the error made in a fraction by approximating
+  its numerator and its denominator.
 
 ## References
 
@@ -187,6 +189,36 @@ theorem exists_valued_sub_div_le (v : Spv A) (z : (residueFieldValuation v).Comp
   · rw [← hks, mul_div_cancel_right₀ _ hs.ne_zero]
     rwa [Set.mem_ofPred_eq, map_div₀,
       div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hc))] at hk
+
+/-- If `a₀` and `s₀` approximate `a` and `s` up to an error of value at most `|c| |s|`, where
+`|a₀| ≤ |s| = |s₀|`, then `a₀ / s₀` approximates `a / s` in the completed residue field up to an
+error of value at most `|c|`. -/
+theorem valued_div_sub_div_le (v : Spv A) {a s a₀ s₀ c : A}
+    (hs₀ : v.valuation s₀ = v.valuation s) (ha₀ : v.valuation a₀ ≤ v.valuation s)
+    (ha : v.valuation (a - a₀) ≤ v.valuation c * v.valuation s)
+    (hs' : v.valuation (s - s₀) ≤ v.valuation c * v.valuation s) :
+    Valued.v (residueFieldCompletionMap v a / residueFieldCompletionMap v s -
+      residueFieldCompletionMap v a₀ / residueFieldCompletionMap v s₀) ≤ v.valuation c := by
+  set φ := residueFieldCompletionMap v
+  have hv (b : A) : Valued.v (φ b) = v.valuation b := valued_residueFieldCompletionMap _ _
+  have h0 {b : A} : φ b = 0 ↔ v.valuation b = 0 := by rw [← hv, Valuation.zero_iff]
+  by_cases hs : v.valuation s = 0
+  · simp [h0.2 hs, h0.2 (hs₀.trans hs)]
+  have hfrac : φ a / φ s - φ a₀ / φ s₀ = φ ((a - a₀) * s₀ - a₀ * (s - s₀)) / φ (s * s₀) := by
+    have : φ s ≠ 0 := h0.not.2 hs
+    have : φ s₀ ≠ 0 := h0.not.2 (hs₀ ▸ hs)
+    simp only [map_sub, map_mul]
+    field_simp
+    ring
+  have hnum : v.valuation ((a - a₀) * s₀ - a₀ * (s - s₀)) ≤
+      v.valuation c * (v.valuation s * v.valuation s) := by
+    refine v.valuation.map_sub_le ?_ ?_
+    · rw [map_mul, hs₀, ← mul_assoc]
+      gcongr
+    · rw [map_mul, mul_left_comm]
+      gcongr
+  rw [hfrac]
+  simpa only [map_div₀, hv, map_mul, hs₀] using div_le_of_le_mul₀ zero_le zero_le hnum
 
 /-- The canonical map to the completed residue field of a continuous point is continuous. -/
 theorem continuous_residueFieldCompletionMap [TopologicalSpace A] [IsSemitopologicalRing A]

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.Ideal.Prime
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
-import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.CharP.Quotient
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.CharP.Lemmas

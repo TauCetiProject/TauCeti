@@ -82,24 +82,12 @@ private theorem exists_valued_div_sub_pow_le {a s : A} (hs : x.val.valuation s �
       (hs₁.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.mpr hs) hp1))
     simpa using this
   set φ := residueFieldCompletionMap x.val
-  have hv (b : A) : Valued.v (φ b) = x.val.valuation b := valued_residueFieldCompletionMap _ _
-  have h0 {b : A} (hb : x.val.valuation b = x.val.valuation s) : φ b ≠ 0 := fun h ↦
-    hs (by rw [← hb, ← hv, h, map_zero])
   have hroot (b : uniformTilt p A) :
       φ (uniformTilt.coeff p A 1 b) ^ p = φ (uniformTilt.coeff p A 0 b) := by
     rw [← map_pow, uniformTilt.coeff_pow_p]
   refine ⟨φ (uniformTilt.coeff p A 1 a') / φ (uniformTilt.coeff p A 1 s'), ?_⟩
-  rw [div_pow, hroot, hroot, div_sub_div _ _ (h0 rfl) (h0 hs₂), map_div₀, map_mul, hv, hv, hs₂,
-    div_le_iff₀ (pos_iff_ne_zero.mpr (mul_ne_zero hs hs)), ← map_mul, ← map_mul, ← map_sub, hv]
-  have key : a * uniformTilt.coeff p A 0 s' - s * uniformTilt.coeff p A 0 a' =
-      (a - uniformTilt.coeff p A 0 a') * uniformTilt.coeff p A 0 s' -
-        uniformTilt.coeff p A 0 a' * (s - uniformTilt.coeff p A 0 s') := by ring
-  rw [key]
-  refine x.val.valuation.map_sub_le ?_ ?_
-  · rw [map_mul, hs₂, ← mul_assoc]
-    gcongr
-  · rw [map_mul, mul_left_comm]
-    gcongr
+  rw [div_pow, hroot, hroot]
+  exact valued_div_sub_div_le x.val hs₂ ha₂ ha₁ hs₁
 
 /-- **The completed residue fields of a perfectoid Tate ring are perfectoid**, at every point of its
 adic spectrum, whatever the rank. -/
