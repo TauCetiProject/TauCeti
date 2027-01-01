@@ -47,8 +47,6 @@ the determinant, that is through the Haar measure of the basis.
 * `Module.Basis.superformIntegral_superformPullback`: the change of variables along an affine map
   between two spaces, and `Module.Basis.superformIntegral_superformPullback_self` for a map from a
   space to itself.
-* `Module.Basis.apply_interleave_eq_zero_of_mem_bidegree`: a form of bidegree other than `(r, r)`
-  vanishes on the interleaved basis, so it does not contribute to the integral.
 * `Module.Basis.superformIntegral_eq_abs_det_smul`: the dependence on the basis.
 * `Module.Basis.superformIntegral_extDerivAlong_eq_zero`: Stokes' theorem, `∫ d'β = 0` and
   `∫ d''β = 0` for a `C¹` superform `β` with compact support.
@@ -68,7 +66,6 @@ public section
 noncomputable section
 
 open ContinuousAlternatingMap MeasureTheory TauCeti
-open scoped Finset
 
 namespace Module.Basis
 
@@ -92,28 +89,6 @@ theorem superformPullback_apply_interleave {𝕜 E E' F : Type*} [NontriviallyNo
     (A.prodMap A)) (b.interleave h))
   rw [← hdet, ← he, interleave_map]
   simpa [A, Function.comp_def, Prod.map, sq, LinearMap.det_prodMap] using key
-
-/-- A form on `E × E` of bidegree other than `(r, r)` vanishes on the interleaved basis of a basis
-of `E` with `r` elements, which consists of `r` vectors of `E × 0` and `r` vectors of `0 × E`. -/
-theorem apply_interleave_eq_zero_of_mem_bidegree {R E F : Type*} [CommSemiring R]
-    [AddCommMonoid E] [Module R E] [TopologicalSpace E] [AddCommMonoid F] [Module R F]
-    [TopologicalSpace F] [ContinuousAdd F] [ContinuousConstSMul R F] {r n p q : ℕ}
-    (b : Basis (Fin r) R E) (h : r * 2 = n) {φ : (E × E) [⋀^Fin n]→L[R] F}
-    (hφ : φ ∈ bidegree R E E F (Fin n) p q)
-    (hpq : ¬(p = r ∧ q = r)) : φ (b.interleave h) = 0 := by
-  let e (i : Fin n) : Fin r × Fin 2 := finProdFinEquiv.symm (Fin.cast h.symm i)
-  let s : Finset (Fin n) := Finset.univ.image fun j ↦ Fin.cast h (finProdFinEquiv (j, 0))
-  have hs : #s = r := by
-    rw [Finset.card_image_of_injective _ fun i j hij ↦ by simpa using hij, Finset.card_univ,
-      Fintype.card_fin]
-  have hb : ⇑(b.interleave h) = s.piecewise (fun i ↦ (b (e i).1, 0)) fun i ↦ (0, b (e i).1) := by
-    funext i
-    obtain ⟨⟨j, c⟩, rfl⟩ := ((finProdFinEquiv (m := r) (n := 2)).trans (finCongr h)).surjective i
-    fin_cases c <;> simp [s, e, -finProdFinEquiv_symm_apply]
-  rw [hb]
-  refine mem_bidegree_iff.1 hφ s _ _ fun hc ↦ hpq ⟨hc.1.symm.trans hs, hc.2.symm.trans ?_⟩
-  rw [Finset.card_compl, hs, Fintype.card_fin]
-  omega
 
 variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] {r n : ℕ}

@@ -63,9 +63,6 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
   functions, with derivative bounds.
 * `TestFunction.hasTemperateGrowth_mul`: the product `χ f` of a test function with a function
   smooth on `Ω` has temperate growth.
-* `TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset`: the pairing `x ↦ A x (φ x)`
-  of a test function on `Ω'` with an operator field `C^n` on `Ω'` is a test function on any open
-  `Ω` containing `tsupport A ∩ Ω'`.
 * `TestFunction.exists_divergenceCLM_smul_eq`: the bounded test field for the divergence
   product rule.
 * `TestFunction.oneFormWedgeCLM`: the wedge `ω ↦ α ∧ ω` of test forms with a smooth one-form.
@@ -323,19 +320,6 @@ private theorem extendOn_eventuallyEq [FiniteDimensional ℝ E] {g : E → F₂}
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   [NormedSpace 𝕜 F₁] [NormedSpace 𝕜 F₂] [NormedSpace 𝕜 F₃]
 
-/-- **A bilinear product of a test function with a function `C^n` on `Ω` is a test function.** If
-`g` is `C^n` on `Ω`, with no condition off `Ω`, and `φ ∈ 𝓓^{n}(Ω, F₁)`, then `x ↦ B (φ x) (g x)` is
-a `C^n` test function on `Ω`, for every continuous bilinear map `B`. -/
-theorem exists_coe_eq_bilin_of_contDiffOn (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
-    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F₁)) :
-    ∃ ψ : 𝓓^{n}(Ω, F₃), ⇑ψ = fun x ↦ B (φ x) (g x) := by
-  have hs : Function.support (fun x ↦ B (φ x) (g x)) ⊆ Function.support φ :=
-    fun x hx h ↦ hx (by simp [h])
-  exact ⟨⟨fun x ↦ B (φ x) (g x),
-    (B.bilinearRestrictScalars ℝ ℝ).flip.contDiff_of_tsupport_subset_right hg
-      φ.contDiff.contDiffOn Ω.isOpen φ.tsupport_subset,
-    φ.hasCompactSupport.mono hs, (closure_mono hs).trans φ.tsupport_subset⟩, rfl⟩
-
 /-- **The bilinear product with a function `C^n` on `Ω`**, `φ ↦ B (φ ·) (g ·)`, as a continuous
 `𝕜`-linear map between spaces of `C^n` test functions on `Ω`. Nothing is required of `g` off `Ω`;
 when `g` is `C^n` on all of `E` this is Mathlib's `TestFunction.bilinLeftCLM`
@@ -464,33 +448,6 @@ theorem smulLeftCLMOfContDiffOn_monoCLM {𝕜' : Type*} [NontriviallyNormedField
 
 end SmulLeftOfContDiffOn
 
-section ClmApply
-
-open Function Set
-open scoped ContDiff
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- **Pairing a test function with a `C^n` operator field from a smaller open set.** If
-`A : E → F →L[𝕜] G` is `C^n` on `Ω'` with `tsupport A ∩ Ω' ⊆ Ω` and `φ` is a `C^n` test function on
-`Ω'`, then `x ↦ A x (φ x)` is a `C^n` test function on `Ω`, whether or not `Ω' ≤ Ω`. This covers a
-scalar multiple `f φ` (take `A x = f x • id`) and the pairing `Df φ` with a derivative. -/
-theorem exists_coe_eq_clm_apply_of_tsupport_inter_subset {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedSpace 𝕜 G] {A : E → F →L[𝕜] G}
-    (hA : ContDiffOn ℝ n A Ω') (h : tsupport A ∩ Ω' ⊆ Ω) (φ : 𝓓^{n}(Ω', F)) :
-    ∃ ψ : 𝓓^{n}(Ω, G), ⇑ψ = fun x => A x (φ x) := by
-  have hsupp : support (fun x => A x (φ x)) ⊆ support A ∩ support φ :=
-    fun x hx => ⟨fun h0 => hx (by simp [h0]), fun h0 => hx (by simp [h0])⟩
-  have hcd : ContDiff ℝ n (fun x => A x (φ x)) :=
-    ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).bilinearRestrictScalars ℝ
-      ℝ).contDiff_of_tsupport_subset_right hA φ.contDiff.contDiffOn Ω'.isOpen φ.tsupport_subset
-  exact ⟨⟨fun x => A x (φ x), hcd,
-    φ.hasCompactSupport.mono fun x hx => (hsupp hx).2,
-    (closure_mono hsupp |>.trans (closure_inter_subset_inter_closure _ _)).trans
-      ((inter_subset_inter_right _ φ.tsupport_subset).trans h)⟩, rfl⟩
-
-end ClmApply
-
 section OneFormWedge
 
 variable {α : E → E →L[ℝ] ℝ}
@@ -569,6 +526,7 @@ theorem pairedWedgeCLM_apply_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h 
 
 /-- When the degree of the product is `k + l` itself, the wedge is pointwise
 `ContinuousAlternatingMap.pairedWedge`. -/
+@[simp]
 theorem pairedWedgeCLM_rfl_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω)
     (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) (x : E) :
     pairedWedgeCLM μ rfl hα ω x = pairedWedge μ μ.continuous₂ (α x) (ω x) := by
@@ -599,6 +557,16 @@ theorem pairedWedgeCLM_smul (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l
       c • pairedWedgeCLM μ h hα := by
   ext ω x v
   simp [pairedWedge_smul_left]
+
+/-- The wedge with a function `C^n` on `Ω` commutes with extending test functions from `Ω' ≤ Ω` to
+`Ω`. -/
+@[simp]
+theorem pairedWedgeCLM_monoCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (hΩ : Ω' ≤ Ω) (ω : 𝓓^{n}(Ω', V [⋀^Fin l]→L[ℝ] F₂)) :
+    pairedWedgeCLM μ h hα (monoCLM ℝ ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) =
+      monoCLM ℝ (pairedWedgeCLM μ h (hα.mono hΩ) ω) := by
+  ext x v
+  simp [monoCLM_apply, hΩ]
 
 /-- **The Leibniz rule for the exterior derivative along a linear map** `P : V → E`, for the wedge
 of a function `α` smooth on `Ω` with a test function `ω` on `Ω`:

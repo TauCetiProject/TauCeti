@@ -47,6 +47,12 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
   open set is the extension by zero of a test function on that set.
 * `TestFunction.exists_coe_eq_of_tsupport_subset`: a function `C^n` on `Ω` and supported in the
   support of a test function on `Ω` is a test function on `Ω`.
+* `TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset`: the pairing `x ↦ A x (φ x)`
+  of a test function on `Ω'` with an operator field `C^n` on `Ω'` is a test function on any open
+  `Ω` containing `tsupport A ∩ Ω'`.
+* `TestFunction.exists_coe_eq_bilin_of_contDiffOn`: the product `x ↦ B (φ x) (g x)` of a `C^n` test
+  function on `Ω` with a function `C^n` on `Ω`, along a continuous bilinear map `B`, is a `C^n` test
+  function on `Ω`.
 * `TestFunction.exists_coe_eq_smul_of_contDiffOn`: the product of a `C^n` test function on `Ω`
   with a function `C^n` on `Ω` is a `C^n` test function on `Ω`.
 * `TestFunction.tsupport_subset_inter_of_apply_eq_smul`: a test function with values `g x • φ x`
@@ -177,6 +183,36 @@ theorem exists_coe_eq_of_tsupport_subset {G : Type*} [NormedAddCommGroup G] [Nor
     φ.hasCompactSupport.of_isClosed_subset (isClosed_tsupport _) h,
     h.trans φ.tsupport_subset⟩, rfl⟩
 
+/-- **Pairing a test function with a `C^n` operator field from a smaller open set.** If
+`A : E → F →L[𝕜] G` is `C^n` on `Ω'` with `tsupport A ∩ Ω' ⊆ Ω` and `φ` is a `C^n` test function on
+`Ω'`, then `x ↦ A x (φ x)` is a `C^n` test function on `Ω`, whether or not `Ω' ≤ Ω`. This covers a
+scalar multiple `f φ` (take `A x = f x • id`) and the pairing `Df φ` with a derivative. -/
+theorem exists_coe_eq_clm_apply_of_tsupport_inter_subset {𝕜 G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [NormedSpace 𝕜 G] {Ω' : Opens E} {A : E → F →L[𝕜] G}
+    (hA : ContDiffOn ℝ n A Ω') (h : tsupport A ∩ Ω' ⊆ Ω) (φ : 𝓓^{n}(Ω', F)) :
+    ∃ ψ : 𝓓^{n}(Ω, G), ⇑ψ = fun x => A x (φ x) := by
+  have hsupp : Function.support (fun x => A x (φ x)) ⊆ Function.support A ∩ Function.support φ :=
+    fun x hx => ⟨fun h0 => hx (by simp [h0]), fun h0 => hx (by simp [h0])⟩
+  have hcd : ContDiff ℝ n (fun x => A x (φ x)) :=
+    ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).bilinearRestrictScalars ℝ
+      ℝ).contDiff_of_tsupport_subset_right hA φ.contDiff.contDiffOn Ω'.isOpen φ.tsupport_subset
+  exact ⟨⟨fun x => A x (φ x), hcd,
+    φ.hasCompactSupport.mono fun x hx => (hsupp hx).2,
+    (closure_mono hsupp |>.trans (closure_inter_subset_inter_closure _ _)).trans
+      ((Set.inter_subset_inter_right _ φ.tsupport_subset).trans h)⟩, rfl⟩
+
+/-- **A bilinear product of a test function with a function `C^n` on `Ω` is a test function.** If
+`g` is `C^n` on `Ω`, with no condition off `Ω`, and `φ ∈ 𝓓^{n}(Ω, F)`, then `x ↦ B (φ x) (g x)` is
+a `C^n` test function on `Ω`, for every continuous bilinear map `B`. -/
+theorem exists_coe_eq_bilin_of_contDiffOn {𝕜 F₂ F₃ : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    [NormedSpace 𝕜 F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [NormedSpace 𝕜 F₃]
+    (B : F →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂} (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) :
+    ∃ ψ : 𝓓^{n}(Ω, F₃), ⇑ψ = fun x ↦ B (φ x) (g x) :=
+  exists_coe_eq_clm_apply_of_tsupport_inter_subset (𝕜 := ℝ)
+    (hg.continuousLinearMap_comp (B.bilinearRestrictScalars ℝ ℝ).flip) Set.inter_subset_right φ
+
 /-- **A test function times a function `C^n` on `Ω` is a test function.** If `g` is `C^n` on
 `Ω`, with no condition off `Ω`, and `φ ∈ 𝓓^{n}(Ω, F)`, then `x ↦ g x • φ x` is again a `C^n` test
 function on `Ω`: it is `C^n` on `Ω`, which contains the support of `φ`. The multiplier may take
@@ -185,11 +221,8 @@ values in any normed ring `R` that is a real normed space and acts continuously 
 action, and no bound on its norm, is assumed. -/
 theorem exists_coe_eq_smul_of_contDiffOn {R : Type*} [NormedRing R] [NormedSpace ℝ R]
     [Module R F] [ContinuousSMul R F] {g : E → R}
-    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) : ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = fun x => g x • φ x :=
-  ⟨⟨fun x => g x • φ x, by
-      simpa only [lsmulReal_apply] using (lsmulReal R F).contDiff_of_tsupport_subset_right hg
-        φ.contDiff.contDiffOn Ω.isOpen φ.tsupport_subset, φ.hasCompactSupport.smul_left,
-    (tsupport_smul_subset_right _ _).trans φ.tsupport_subset⟩, rfl⟩
+    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) : ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = fun x => g x • φ x := by
+  simpa using exists_coe_eq_bilin_of_contDiffOn (lsmulReal R F).flip hg φ
 
 /-- A test function with values `g x • φ x` is supported both in the support of `g` and in the
 support of `φ`. This bounds the support of every multiple of a test function, whatever operator

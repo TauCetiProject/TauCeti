@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
+public import TauCeti.LinearAlgebra.Basis.Fin
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import TauCeti.Algebra.Ring.Powers
@@ -50,6 +51,8 @@ torsion-free module, this characterizes them.
   `ContinuousAlternatingMap.compContinuousLinearMap_prodComm_mem_bidegree`: pullbacks along products
   of linear maps preserve the bidegree, and exchanging the two factors exchanges `p` and `q`.
 * `ContinuousAlternatingMap.pairedWedge_mem_bidegree`: bidegrees add under wedge products.
+* `Module.Basis.apply_interleave_eq_zero_of_mem_bidegree`: a form on `E × E` of bidegree other than
+  `(r, r)` vanishes on the interleaved basis of a basis of `E` with `r` elements.
 -/
 
 public section
@@ -412,3 +415,31 @@ theorem pairedWedge_mem_bidegree (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
 end Wedge
 
 end ContinuousAlternatingMap
+
+namespace Module.Basis
+
+open ContinuousAlternatingMap
+
+/-- A form on `E × E` of bidegree other than `(r, r)` vanishes on the interleaved basis of a basis
+of `E` with `r` elements, which consists of `r` vectors of `E × 0` and `r` vectors of `0 × E`. -/
+theorem apply_interleave_eq_zero_of_mem_bidegree {R E F : Type*} [CommSemiring R]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace E] [AddCommMonoid F] [Module R F]
+    [TopologicalSpace F] [ContinuousAdd F] [ContinuousConstSMul R F] {r n p q : ℕ}
+    (b : Basis (Fin r) R E) (h : r * 2 = n) {φ : (E × E) [⋀^Fin n]→L[R] F}
+    (hφ : φ ∈ bidegree R E E F (Fin n) p q)
+    (hpq : ¬(p = r ∧ q = r)) : φ (b.interleave h) = 0 := by
+  let e (i : Fin n) : Fin r × Fin 2 := finProdFinEquiv.symm (Fin.cast h.symm i)
+  let s : Finset (Fin n) := Finset.univ.image fun j ↦ Fin.cast h (finProdFinEquiv (j, 0))
+  have hs : #s = r := by
+    rw [Finset.card_image_of_injective _ fun i j hij ↦ by simpa using hij, Finset.card_univ,
+      Fintype.card_fin]
+  have hb : ⇑(b.interleave h) = s.piecewise (fun i ↦ (b (e i).1, 0)) fun i ↦ (0, b (e i).1) := by
+    funext i
+    obtain ⟨⟨j, c⟩, rfl⟩ := ((finProdFinEquiv (m := r) (n := 2)).trans (finCongr h)).surjective i
+    fin_cases c <;> simp [s, e, -finProdFinEquiv_symm_apply]
+  rw [hb]
+  refine mem_bidegree_iff.1 hφ s _ _ fun hc ↦ hpq ⟨hc.1.symm.trans hs, hc.2.symm.trans ?_⟩
+  rw [Finset.card_compl, hs, Fintype.card_fin]
+  omega
+
+end Module.Basis

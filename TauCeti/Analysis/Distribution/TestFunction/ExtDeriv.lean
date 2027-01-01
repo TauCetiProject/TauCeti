@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Calculus.DifferentialForm.Along
 public import TauCeti.Analysis.Normed.Module.Alternating.Curry
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
-import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
@@ -45,7 +43,8 @@ distributions whose derivatives all vanish.
   test functions with values in the alternating forms on `V`. It satisfies `D_P ∘ D_P = 0`
   (`TestFunction.extDerivAlongCLM_extDerivAlongCLM_self`) and `D_P ∘ D_Q = -D_Q ∘ D_P`
   (`TestFunction.extDerivAlongCLM_anticomm`).
-* `TestFunction.extDerivCLM`: the exterior derivative `𝓓(Ω, Λᵏ) →L[ℝ] 𝓓(Ω, Λᵏ⁺¹)`.
+* `TestFunction.extDerivCLM`: the exterior derivative `𝓓(Ω, Λᵏ) →L[ℝ] 𝓓(Ω, Λᵏ⁺¹)`, the case `P = id`
+  (`TestFunction.extDerivAlongCLM_id`).
 * `TestFunction.extDerivCLM_apply`: pointwise, it is Mathlib's `extDeriv`.
 * `TestFunction.extDerivCLM_extDerivCLM`: `d (d ω) = 0`.
 * `TestFunction.extDerivCLM_monoCLM`: the exterior derivative commutes with extending a test form
@@ -143,12 +142,19 @@ noncomputable def extDerivCLM :
     𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) :=
   extDerivAlongCLM (.id ℝ E)
 
+/-- The exterior derivative of test functions along the identity is the exterior derivative of test
+forms. -/
+@[simp]
+theorem extDerivAlongCLM_id :
+    (extDerivAlongCLM (.id ℝ E) : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] _) = extDerivCLM :=
+  (rfl)
+
 /-- The exterior derivative of a test form is pointwise its exterior derivative as a
 differential form. -/
 @[simp]
 theorem extDerivCLM_apply (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) (x : E) :
     extDerivCLM ω x = extDeriv (ω : E → E [⋀^Fin k]→L[ℝ] F) x := by
-  simp [extDerivCLM]
+  rw [← extDerivAlongCLM_id, extDerivAlongCLM_apply, ContinuousLinearMap.extDerivAlong_id]
 
 /-- The exterior derivative of a test form, as a function, is its exterior derivative as a
 differential form. -/
