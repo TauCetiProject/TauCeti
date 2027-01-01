@@ -31,12 +31,12 @@ gives coordinates on `a_G`, in which the lattice is the group of integral vector
 
 * `TauCeti.RealCharacterSpace.integralLattice`: the lattice `Hom_ℤ(X*_k(G), ℤ)` in `a_G`. It is
   countable and has a fundamental domain.
-* `TauCeti.RealCharacterSpace.latticeMeasure`: the Haar measure on `a_G`.
-* `MeasureTheory.IsAddFundamentalDomain.latticeMeasure_eq_one`: fundamental domains of the lattice
-  have measure one.
-* `MeasureTheory.IsAddFundamentalDomain.eq_latticeMeasure`: this determines the Haar measure.
-* `TauCeti.RealCharacterSpace.latticeMeasure_eq_dirac`: if `G` has only finitely many characters,
-  the measure is the point mass on `a_G = 0`.
+* `TauCeti.RealCharacterSpace.integralLatticeHaar`: the Haar measure on `a_G`.
+* `MeasureTheory.IsAddFundamentalDomain.integralLatticeHaar_eq_one`: fundamental domains of the
+  lattice have measure one.
+* `MeasureTheory.IsAddFundamentalDomain.eq_integralLatticeHaar`: this determines the Haar measure.
+* `TauCeti.RealCharacterSpace.integralLatticeHaar_eq_dirac`: if `G` has only finitely many
+  characters, the measure is the point mass on `a_G = 0`.
 
 ## References
 
@@ -190,38 +190,39 @@ instance hasAddFundamentalDomain_integralLattice (μ : Measure (RealCharacterSpa
 
 /-- The **Haar measure on `a_G`** for which the fundamental domains of the lattice
 `Hom_ℤ(X*_k(G), ℤ)` have measure one
-(`MeasureTheory.IsAddFundamentalDomain.latticeMeasure_eq_one`). -/
-def latticeMeasure : Measure (RealCharacterSpace k H) :=
+(`MeasureTheory.IsAddFundamentalDomain.integralLatticeHaar_eq_one`). -/
+def integralLatticeHaar : Measure (RealCharacterSpace k H) :=
   (volume : Measure (Free.ChooseBasisIndex ℤ (CharactersModTorsion k H) → ℝ)).map
     (coordCLE k H).symm
 
-instance isAddHaarMeasure_latticeMeasure : (latticeMeasure k H).IsAddHaarMeasure :=
+instance isAddHaarMeasure_integralLatticeHaar : (integralLatticeHaar k H).IsAddHaarMeasure :=
   (coordCLE k H).symm.isAddHaarMeasure_map volume
 
 variable {k H}
 
 /-- **The normalization of the Haar measure on `a_G`**: every fundamental domain of the lattice
 `Hom_ℤ(X*_k(G), ℤ)` has measure one. -/
-theorem _root_.MeasureTheory.IsAddFundamentalDomain.latticeMeasure_eq_one
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.integralLatticeHaar_eq_one
     {D : Set (RealCharacterSpace k H)}
-    (hD : IsAddFundamentalDomain (integralLattice k H) D (latticeMeasure k H)) :
-    latticeMeasure k H D = 1 := by
+    (hD : IsAddFundamentalDomain (integralLattice k H) D (integralLatticeHaar k H)) :
+    integralLatticeHaar k H D = 1 := by
   have h := (coordCLE k H).symm.toHomeomorph.measurableEmbedding.map_apply volume
     (coordCLE k H ⁻¹' ZSpan.fundamentalDomain (Pi.basisFun ℝ _))
-  rw [hD.measure_eq (isAddFundamentalDomain_coordCLE k H _), latticeMeasure]
+  rw [hD.measure_eq (isAddFundamentalDomain_coordCLE k H _), integralLatticeHaar]
   refine h.trans ?_
   rw [ContinuousLinearEquiv.coe_toHomeomorph, ← preimage_comp, (coordCLE k H).self_comp_symm,
     preimage_id, ZSpan.fundamentalDomain_pi_basisFun, Real.volume_pi_Ico]
   simp
 
 /-- A translation invariant measure on `a_G` that gives some fundamental domain of the lattice
-`Hom_ℤ(X*_k(G), ℤ)` measure one is the measure `latticeMeasure`. -/
-theorem _root_.MeasureTheory.IsAddFundamentalDomain.eq_latticeMeasure
+`Hom_ℤ(X*_k(G), ℤ)` measure one is the measure `integralLatticeHaar`. -/
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.eq_integralLatticeHaar
     {μ : Measure (RealCharacterSpace k H)} [μ.IsAddLeftInvariant] {D : Set (RealCharacterSpace k H)}
     (hD : IsAddFundamentalDomain (integralLattice k H) D μ) (h : μ D = 1) :
-    μ = latticeMeasure k H := by
+    μ = integralLatticeHaar k H := by
   have hμ := (isAddFundamentalDomain_coordCLE k H μ).measure_eq hD
-  have h1 := (isAddFundamentalDomain_coordCLE k H (latticeMeasure k H)).latticeMeasure_eq_one
+  have h1 :=
+    (isAddFundamentalDomain_coordCLE k H (integralLatticeHaar k H)).integralLatticeHaar_eq_one
   -- The unit cube has finite measure and contains a nonempty open set, so `μ` is locally finite.
   have hU : coordCLE k H ⁻¹' (univ.pi fun _ ↦ Ioo (0 : ℝ) 1) ⊆
       coordCLE k H ⁻¹' ZSpan.fundamentalDomain (Pi.basisFun ℝ _) := by
@@ -238,14 +239,14 @@ theorem _root_.MeasureTheory.IsAddFundamentalDomain.eq_latticeMeasure
 end Measure
 
 /-- If `G` has only finitely many characters, for instance only the trivial one, then `a_G` is a
-point, and `latticeMeasure` gives it mass one. -/
-theorem latticeMeasure_eq_dirac [Finite (GroupLike k H)] :
-    latticeMeasure k H = Measure.dirac 0 := by
+point, and `integralLatticeHaar` gives it mass one. -/
+theorem integralLatticeHaar_eq_dirac [Finite (GroupLike k H)] :
+    integralLatticeHaar k H = Measure.dirac 0 := by
   have : Subsingleton (RealCharacterSpace k H) := subsingleton_of_forall_eq 0 fun a ↦
     RealCharacterSpace.ext fun χ ↦ by
       rw [forall_apply_eq_zero_iff.2 (isOfFinOrder_of_finite χ) a, zero_apply]
-  have : IsProbabilityMeasure (latticeMeasure k H) :=
-    ⟨(IsAddFundamentalDomain.univ_of_subsingleton _).latticeMeasure_eq_one⟩
+  have : IsProbabilityMeasure (integralLatticeHaar k H) :=
+    ⟨(IsAddFundamentalDomain.univ_of_subsingleton _).integralLatticeHaar_eq_one⟩
   exact Measure.eq_dirac_of_subsingleton _ 0
 
 end TauCeti.RealCharacterSpace
