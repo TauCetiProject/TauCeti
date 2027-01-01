@@ -18,8 +18,10 @@ let `s` be an integer. This file defines the power series
 `∑ (n ≠ 0), f_n Li_s(t ^ n) = ∑ (n ≠ 0), ∑ (r ≥ 1), f_n t ^ (r n) / r ^ s`,
 
 where `Li_s(x) = ∑ (r ≥ 1), x ^ r / r ^ s`. It is the weighted sum `MvPowerSeries.adamsSum` for the
-trivial action on the coefficients. Sums of this kind with `s = 2` and `s = 1` describe the
-singular and the constant term of the logarithm of an admissible power series at a root of unity.
+trivial action on the coefficients. For an admissible power series, the sum with `s = 2` gives its
+potential, and the singular term of its logarithm at a root of unity is a multiple of the potential
+at `t ^ m`. The sum with `s = 1` gives the logarithm of its discriminant, which is one part of the
+constant term there.
 
 ## Main definitions
 
