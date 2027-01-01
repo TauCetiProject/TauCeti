@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Graded.AdditiveEnlargement
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.DirectSum.Submodule
 
 /-!
 # Filtrations of multiplicity modules
@@ -144,6 +145,32 @@ theorem tmul_mem_loweringComponent {i j : C} {f : X.obj i →ₗ[R] X.obj j}
     (hf : f ∈ F.lowering i j) (a : homModule (R := R) i j) :
     f ⊗ₜ[R] a ∈ F.loweringComponent i j :=
   (F.loweringComponent_le_iff (i := i) (j := j) (S := F.loweringComponent i j)).mp le_rfl f hf a
+
+/-- An endomorphism lowers the filtration componentwise exactly when it is spanned by
+included tensors whose multiplicity maps lower the filtration. -/
+theorem forall_projection_mem_loweringComponent_iff_mem_span (x : homModule (R := R) X X) :
+    (∀ i j, projection X X i j x ∈ F.loweringComponent i j) ↔ x ∈ Submodule.span R
+      {t | ∃ (i j : C) (f : X.obj i →ₗ[R] X.obj j), f ∈ F.lowering i j ∧
+        ∃ a : homModule (R := R) i j, inclusion X X i j (f ⊗ₜ[R] a) = t} := by
+  classical
+  calc
+    _ ↔ x ∈ DirectSum.piSubmodule (M := Component X X)
+        (fun p ↦ F.loweringComponent p.1 p.2) := by
+      rw [DirectSum.mem_piSubmodule_iff]
+      simp only [projection_eq_component, Prod.forall, DirectSum.apply_eq_component R]
+    _ ↔ _ := by
+      rw [DirectSum.piSubmodule_eq_iSup_map_lof]
+      simp only [inclusion_eq_lof]
+      apply Iff.of_eq
+      congr 1
+      refine le_antisymm (iSup_le ?_) (Submodule.span_le.mpr ?_)
+      · rintro ⟨i, j⟩
+        refine Submodule.map_le_iff_le_comap.mpr (F.loweringComponent_le_iff.mpr ?_)
+        intro f hf a
+        exact Submodule.subset_span ⟨i, j, f, hf, a, rfl⟩
+      · rintro _ ⟨i, j, f, hf, a, rfl⟩
+        exact Submodule.mem_iSup_of_mem (i, j)
+          (Submodule.mem_map_of_mem (F.tmul_mem_loweringComponent hf a))
 
 /-- Evaluate a component on a multiplicity vector, then project modulo step `p`. -/
 def evalMod (i j : C) (p : ℕ) (x : X.obj i) :

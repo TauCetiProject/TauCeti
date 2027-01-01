@@ -59,6 +59,8 @@ coderivation with zero Taylor map, hence zero by
 * `TauCeti.TensorWords.map_insertions` and `TauCeti.TensorWords.isHomogeneous_insertions`: the
   insertions commute with letterwise maps fixing the inserted letter, and inserting `t` copies of
   a letter of degree `p` raises total degrees by `t * p`.
+* `LinearMap.apply_insertions_of_eq_zero_of_block`: if a map vanishes on blocks of a fixed letter,
+  it vanishes after sufficiently many insertions of that letter into a word of a given length.
 * `TauCeti.TensorWords.deconcatenation_twistedInsert` and
   `TauCeti.TensorWords.isGradedCoderivation_twistedInsert`: the twisted insertion of a letter is a
   graded coderivation.
@@ -90,6 +92,9 @@ coderivation with zero Taylor map, hence zero by
 
 * E. Getzler and J. D. S. Jones, *A-infinity algebras and the cyclic bar complex*, Sections 1--2.
 * B. Keller, *Introduction to A-infinity algebras and modules*, Section 7.6.
+* S. Koenig, J. Külshammer, and S. Ovsienko, *Quasi-hereditary algebras, exact Borel subalgebras,
+  A-infinity-categories and boxes*, Section 5.2, the insertion formula preceding Lemma 5.3
+  (arXiv:1305.2315).
 -/
 
 public section
@@ -145,6 +150,36 @@ theorem insertions_cons (a : M) (t : ℕ) (x : M) (w : TensorWords R M) :
     insertions R a t (cons R M x w) =
       ∑ p ∈ Finset.antidiagonal t, (cons R M a ^ p.1) (cons R M x (insertions R a p.2 w)) := by
   simp [insertions, insertionsFamily, insertionsStep]
+
+/-- If a linear map on words kills every pure word containing a block of `k + 1` copies of `a`,
+it kills the sum inserting more than `(n + 1) * k` copies of `a` into a word of length `n`.
+Indeed at least one of the `n + 1` gaps then receives a full block. -/
+theorem _root_.LinearMap.apply_insertions_of_eq_zero_of_block {a : M} {k n t : ℕ}
+    (f : TensorWords R M →ₗ[R] N) (hf : f.VanishesOnBlock a (k + 1))
+    (ht : (n + 1) * k < t) (z : TensorPower R n M) :
+    f (insertions R a t (of R M n z)) = 0 := by
+  have hmap : f ∘ₗ insertions R a t ∘ₗ of R M n = 0 := by
+    refine PiTensorProduct.ext (MultilinearMap.ext fun y ↦ ?_)
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.zero_apply]
+    clear z
+    induction n generalizing f t with
+    | zero =>
+      rw [Subsingleton.elim y fun i ↦ i.elim0, ← one_eq_of_zero,
+        insertions_apply_one, cons_pow_apply_one_eq_of]
+      exact LinearMap.vanishesOnBlock_iff.mp hf _ 0 (by simpa using ht) (by simp)
+    | succ n ih =>
+      rw [← Fin.cons_self_tail y, ← cons_of_tprod, insertions_cons, map_sum]
+      rw [Nat.succ_mul] at ht
+      refine Finset.sum_eq_zero fun p hp ↦ ?_
+      rw [Finset.mem_antidiagonal] at hp
+      by_cases h : k < p.1
+      · refine f.apply_cons_pow_eq_zero_of_prefix ?_ _
+        intro m x hm hx
+        exact LinearMap.vanishesOnBlock_iff.mp hf x 0 (by omega) (fun i _ hi ↦ hx i (by omega))
+      · simpa only [LinearMap.comp_apply] using ih
+          (f := (f ∘ₗ cons R M a ^ p.1) ∘ₗ cons R M (y 0)) (t := p.2)
+          ((hf.comp_cons_pow a p.1).comp_cons (y 0)) (by omega) (Fin.tail y)
+  simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using LinearMap.congr_fun hmap z
 
 /-- Inserting no letters is the identity. -/
 @[simp]
