@@ -73,7 +73,7 @@ theorem quantumDividedPower_f_mem_localizedForm (i : ι) (n : ℕ) :
   quantumDividedPower_mem_localizedForm D _ (f_mem_localizedForm D K i) n
 
 /-- The toral binomial `[K_y; c choose n]` in `v^d` lies in the toral part of the localized form. -/
-theorem toralBinomial_mem_localizedFormTorus (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
+theorem toralBinomial_pow_mem_localizedFormTorus (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
     toralBinomial D v (v ^ d) y c n ∈ localizedFormTorus D K := by
   -- For `d = 0` the binomials with `n > 0` are `0`. For `d > 0` the denominators
   -- `v^(ds) - v^(-ds)` are images of units of `R`.
@@ -95,7 +95,7 @@ theorem toralBinomial_mem_localizedFormTorus (d : ℕ) (y : Y) (c : ℤ) (n : �
 /-- The toral binomial `[K_y; c choose n]` in `v^d` lies in the localized integral form. -/
 theorem toralBinomial_pow_mem_localizedForm (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
     toralBinomial D v (v ^ d) y c n ∈ localizedForm D K :=
-  localizedFormTorus_le_localizedForm D K (toralBinomial_mem_localizedFormTorus D d y c n)
+  localizedFormTorus_le_localizedForm D K (toralBinomial_pow_mem_localizedFormTorus D d y c n)
 
 /-- Lusztig's full-lattice binomial `[K_y; c choose n]` in `v` lies in the localized integral
 form. -/
