@@ -8,7 +8,9 @@ module
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Functor
+public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Monoidal
+public import TauCeti.CategoryTheory.Sites.Pullback
 
 /-!
 # Monoidal structure of sheaf pushforward and pullback
@@ -37,6 +39,13 @@ When `u_*` has a left adjoint, the pullback `u^* = u.sheafPullback A J K`, Mathl
   `u^* ⊣ u_*` to the tensor product of the units.
 * `CategoryTheory.Functor.toTensorUnit_app_comp_unit_app_comp_sheafPullback_η_app`: the same
   sections formula for the unit comparison of `u^*`.
+* `CategoryTheory.Functor.sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom`: the unit
+  comparison of `u^*` is the comparison of constant sheaves.
+* `CategoryTheory.Functor.isMonoidal_sheafPushforwardContinuousComp'_hom`: the composition
+  isomorphism `v_* ⋙ u_* ≅ (u ⋙ v)_*` is monoidal.
+* `CategoryTheory.Functor.sheafPullbackComp'_inv_app_tensorUnit_comp_η`,
+  `CategoryTheory.Functor.sheafPullbackComp'_inv_app_tensor_comp_δ`: the composition isomorphism
+  `u^* ⋙ v^* ≅ (u ⋙ v)^*` is compatible with the unit and tensor comparisons.
 -/
 
 public section
@@ -191,5 +200,104 @@ lemma toTensorUnit_app_comp_unit_app_comp_sheafPullback_η_app (X : C) :
     toTensorUnit_comp_sheafPushforwardContinuous_ε_hom] at h
   -- As for `δ`, `h` is the goal up to definitional unfolding of the sections of `u_*`.
   exact congr_app h (op X)
+
+/-- The unit comparison `u^* 𝟙_ ⟶ 𝟙_` is the comparison `u^* (𝟙_ A)_J ⟶ (𝟙_ A)_K` of constant
+sheaves (`sheafPullbackConstantSheafHom`), through the identification of the units with constant
+sheaves (`Sheaf.tensorUnitIsoConstantSheaf`). -/
+@[reassoc]
+lemma sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom :
+    η (u.sheafPullback A J K) ≫ (Sheaf.tensorUnitIsoConstantSheaf K A).hom =
+      (u.sheafPullback A J K).map (Sheaf.tensorUnitIsoConstantSheaf J A).hom ≫
+        u.sheafPullbackConstantSheafHom A J K (𝟙_ A) := by
+  let adj := u.sheafAdjunctionContinuous A J K
+  -- The transpose of the comparison of constant sheaves, read on the constant presheaf `𝟙_ A`.
+  have hc : toSheafify J ((const Cᵒᵖ).obj (𝟙_ A)) ≫
+      (adj.homEquiv _ _ (u.sheafPullbackConstantSheafHom A J K (𝟙_ A))).hom =
+      u.op.whiskerLeft (toSheafify K ((const Dᵒᵖ).obj (𝟙_ A))) := by
+    rw [← u.homEquiv_sheafPullbackConstantSheafHom A J K (𝟙_ A), Adjunction.comp_homEquiv,
+      Equiv.trans_apply, (sheafificationAdjunction J A).homEquiv_unit,
+      sheafificationAdjunction_unit_app, ObjectProperty.ι_map]
+  refine (adj.homEquiv _ _).injective (Sheaf.tensorUnit_hom_ext ?_)
+  rw [adj.homEquiv_naturality_right, adj.homEquiv_naturality_left, adj.homEquiv_unit,
+    adj.unit_app_unit_comp_map_η, ObjectProperty.FullSubcategory.comp_hom,
+    ObjectProperty.FullSubcategory.comp_hom,
+    toTensorUnit_comp_sheafPushforwardContinuous_ε_hom_assoc,
+    Sheaf.toTensorUnit_comp_tensorUnitIsoConstantSheaf_hom_hom_assoc]
+  -- On underlying presheaves `u_*` is the restriction along `u`, by the definition of
+  -- `Functor.sheafPushforwardContinuous`, so both sides are the restriction of `toSheafify K _`.
+  exact ((whiskerLeft_comp u.op _ _).symm.trans (congrArg _
+    (Sheaf.toTensorUnit_comp_tensorUnitIsoConstantSheaf_hom_hom K A))).trans hc.symm
+
+section Comp
+
+variable {E : Type*} [Category* E] {u} {v : D ⥤ E} {uv : C ⥤ E} (e : u ⋙ v ≅ uv)
+  (L : GrothendieckTopology E) [HasWeakSheafify L A] [(L.W (A := A)).IsMonoidal]
+  [v.IsContinuous K L] [uv.IsContinuous J L]
+
+omit [(u.sheafPushforwardContinuous A J K).IsRightAdjoint] in
+/-- For `e : u ⋙ v ≅ uv`, the isomorphism `v_* ⋙ u_* ≅ uv_*` of pushforwards of sheaves, given by
+restriction along `e`, is monoidal. -/
+instance isMonoidal_sheafPushforwardContinuousComp'_hom :
+    NatTrans.IsMonoidal (sheafPushforwardContinuousComp' e A J K L).hom where
+  unit := by
+    refine Sheaf.tensorUnit_hom_ext ?_
+    rw [comp_ε, ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom]
+    ext X
+    have hu := congr_app (toTensorUnit_comp_sheafPushforwardContinuous_ε_hom u A J K) X
+    have hv := congr_app (toTensorUnit_comp_sheafPushforwardContinuous_ε_hom v A K L)
+      (op (u.obj X.unop))
+    have huv := congr_app (toTensorUnit_comp_sheafPushforwardContinuous_ε_hom uv A J L) X
+    have he := (Sheaf.toTensorUnit L A).naturality (e.inv.app X.unop).op
+    simp only [Monoidal.tensorUnit_obj, NatTrans.comp_app, whiskerLeft_app, op_obj, comp_obj,
+      Monoidal.tensorUnit_map, Category.id_comp, Category.assoc,
+      sheafPushforwardContinuous_map_hom_app, sheafPushforwardContinuousComp'_hom_app_hom_app]
+      at hu hv huv he ⊢
+    rw [reassoc_of% hu, huv]
+    -- The sections of `u_* F` over `X` are those of `F` over `u X`, by definition.
+    exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hv)).trans he.symm
+  tensor F G := by
+    refine Sheaf.tensorObj_hom_ext ?_
+    rw [comp_μ, ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+      ObjectProperty.FullSubcategory.comp_hom]
+    ext X
+    have hu := congr_app (toTensorObj_comp_sheafPushforwardContinuous_μ_hom u A J K
+      ((v.sheafPushforwardContinuous A K L).obj F) ((v.sheafPushforwardContinuous A K L).obj G)) X
+    have hv := congr_app (toTensorObj_comp_sheafPushforwardContinuous_μ_hom v A K L F G)
+      (op (u.obj X.unop))
+    have huv := congr_app (toTensorObj_comp_sheafPushforwardContinuous_μ_hom uv A J L F G) X
+    have he := (Sheaf.toTensorObj F G).naturality (e.inv.app X.unop).op
+    have hn := congr_app (Sheaf.toTensorObj_naturality
+      ((sheafPushforwardContinuousComp' e A J K L).hom.app F)
+      ((sheafPushforwardContinuousComp' e A J K L).hom.app G)) X
+    simp only [CategoryTheory.Monoidal.tensorObj_obj, NatTrans.comp_app, whiskerLeft_app, op_obj,
+      comp_obj, CategoryTheory.Monoidal.tensorObj_map, Monoidal.tensorHom_app, Category.assoc,
+      sheafPushforwardContinuous_map_hom_app, sheafPushforwardContinuousComp'_hom_app_hom_app]
+      at hu hv huv he hn ⊢
+    rw [reassoc_of% hu, ← reassoc_of% hn, huv]
+    -- The sections of `u_* F` over `X` are those of `F` over `u X`, by definition.
+    exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hv)).trans he.symm
+
+variable [(v.sheafPushforwardContinuous A K L).IsRightAdjoint]
+  [(uv.sheafPushforwardContinuous A J L).IsRightAdjoint]
+
+/-- The composition isomorphism `uv^* ≅ u^* ⋙ v^*` is compatible with the unit comparisons. -/
+@[reassoc]
+lemma sheafPullbackComp'_inv_app_tensorUnit_comp_η :
+    (sheafPullbackComp' e A J K L).inv.app (𝟙_ _) ≫
+        η (u.sheafPullback A J K ⋙ v.sheafPullback A K L) = η (uv.sheafPullback A J L) :=
+  Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv _ _
+    (conjugateEquiv_sheafPullbackComp'_inv e A J K L)
+
+/-- The composition isomorphism `uv^* ≅ u^* ⋙ v^*` is compatible with the tensor comparisons. -/
+@[reassoc]
+lemma sheafPullbackComp'_inv_app_tensor_comp_δ (F G : Sheaf J A) :
+    (sheafPullbackComp' e A J K L).inv.app (F ⊗ G) ≫
+        δ (u.sheafPullback A J K ⋙ v.sheafPullback A K L) F G =
+      δ (uv.sheafPullback A J L) F G ≫
+        ((sheafPullbackComp' e A J K L).inv.app F ⊗ₘ (sheafPullbackComp' e A J K L).inv.app G) :=
+  Adjunction.app_tensor_comp_δ_of_conjugateEquiv _ _
+    (conjugateEquiv_sheafPullbackComp'_inv e A J K L) F G
+
+end Comp
 
 end CategoryTheory.Functor
