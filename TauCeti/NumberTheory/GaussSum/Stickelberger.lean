@@ -19,7 +19,7 @@ import TauCeti.FieldTheory.Finite.PowerSums
 import TauCeti.NumberTheory.AddCharacter.Trace
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
-import TauCeti.RingTheory.Ideal.MaximalPow
+import TauCeti.RingTheory.Ideal.Maximal.Pow
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 /-!

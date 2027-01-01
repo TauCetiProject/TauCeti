@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.PairingFiltration.Basic
-public import Mathlib.LinearAlgebra.QuadraticForm.Radical
-import Mathlib.RingTheory.Ideal.Quotient.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.QuadraticRadicalMod
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Ideal.Maximal.Basic
 
 /-!
 # The auxiliary lattices of the pairing filtration
@@ -27,8 +27,10 @@ model from the form alone, without a Jordan splitting or a basis:
   modulo `π ^ (i + 2)` on `Bᵢ`.
 
 Both `Bᵢ` and `Zᵢ` are instances of `quadraticRadicalMod`, the inverse image of Mathlib's
-`QuadraticMap.radical` of the norm reduced modulo an element. It is a submodule for every
-bilinear form. For a symmetric form and `π ∣ 2`, its polar condition is automatic on `Aᵢ`
+`QuadraticMap.radical` of the norm reduced modulo an element
+(`filtrationNormKernel_eq_quadraticRadicalMod` and
+`filtrationQuadraticRadical_eq_quadraticRadicalMod`). It is a submodule for every bilinear form.
+For a symmetric form and `π ∣ 2`, its polar condition is automatic on `Aᵢ`
 (`IsSymm.mem_filtrationNormKernel_iff`). For a symmetric form, when `π` is associated to `2` and
 is not a zero divisor, it cuts `Zᵢ` out of `Yᵢ` by one divisibility condition
 (`IsSymm.mem_filtrationQuadraticRadical_iff`).
@@ -71,117 +73,6 @@ open scoped Pointwise
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (B : BilinForm R M)
 
-/-- In the residue field of the maximal ideal `(π)`, every `t` is a multiple of any `s` that `π`
-does not divide. -/
-private theorem exists_dvd_sub_mul {π s : R} (hmax : (Ideal.span {π}).IsMaximal) (hs : ¬π ∣ s)
-    (t : R) : ∃ a, π ∣ t - a * s := by
-  obtain ⟨c, m, hm, hcm⟩ := hmax.exists_inv (mt Ideal.mem_span_singleton.mp hs)
-  refine ⟨t * c, ?_⟩
-  rw [show t - t * c * s = t * m by linear_combination (-t) * hcm, ← Ideal.mem_span_singleton]
-  exact Ideal.mul_mem_left _ _ hm
-
-section QuadraticRadicalMod
-
-/-- The quadratic radical modulo `d` of the norm `x ↦ B x x` on `S`: the inverse image in `S` of
-`QuadraticMap.radical` of the reduction modulo `d` of the restricted norm. -/
-def quadraticRadicalMod (S : Submodule R M) (d : R) : Submodule R M :=
-  ((Ideal.span {d}).mkQ.compQuadraticMap
-    (LinearMap.BilinMap.toQuadraticMap (B.restrict S))).radical.map S.subtype
-
-variable {B}
-
-theorem mem_quadraticRadicalMod {S : Submodule R M} {d : R} {x : M} :
-    x ∈ B.quadraticRadicalMod S d ↔ x ∈ S ∧ d ∣ B x x ∧ ∀ y ∈ S, d ∣ B x y + B y x := by
-  have key {x : M} (h0 : d ∣ B x x) (y : M) :
-      d ∣ B (x + y) (x + y) - B y y ↔ d ∣ B x y + B y x := by
-    have h : B (x + y) (x + y) - B y y = B x x + (B x y + B y x) := by
-      simp only [map_add, LinearMap.add_apply]
-      ring
-    rw [h, dvd_add_right h0]
-  simp only [quadraticRadicalMod, Submodule.mem_map, QuadraticMap.mem_radical_iff',
-    LinearMap.compQuadraticMap_apply, LinearMap.BilinMap.toQuadraticMap_apply,
-    Submodule.mkQ_apply, Submodule.Quotient.eq, Submodule.Quotient.mk_eq_zero,
-    Ideal.mem_span_singleton, Subtype.forall, Submodule.subtype_apply,
-    LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, Submodule.coe_add,
-    Subtype.exists, exists_and_right, exists_prop, and_assoc]
-  constructor
-  · rintro ⟨y, hy, h0, h, rfl⟩
-    exact ⟨hy, h0, fun z hz ↦ (key h0 z).mp (h z hz)⟩
-  · rintro ⟨hx, h0, h⟩
-    exact ⟨x, hx, h0, fun z hz ↦ (key h0 z).mpr (h z hz), rfl⟩
-
-theorem quadraticRadicalMod_le (S : Submodule R M) (d : R) : B.quadraticRadicalMod S d ≤ S :=
-  fun _ hx ↦ (mem_quadraticRadicalMod.mp hx).1
-
-/-- Let the norm take values in `π ^ n R` on `S`, with polar form in `π ^ (n + 1) R`, and let
-every residue class modulo the maximal ideal `(π)` be a square. Then a single vector of `S`
-outside the quadratic radical modulo `π ^ (n + 1)` generates `S` over that radical. -/
-theorem quadraticRadicalMod_sup_span_singleton_eq {π : R} (hmax : (Ideal.span {π}).IsMaximal)
-    (hsq : Function.Surjective fun a : R ⧸ Ideal.span {π} ↦ a ^ 2) {S : Submodule R M} {n : ℕ}
-    (hS : ∀ x ∈ S, π ^ n ∣ B x x) (hpolar : ∀ x ∈ S, ∀ y ∈ S, π ^ (n + 1) ∣ B x y + B y x)
-    {v : M} (hv : v ∈ S) (hv' : v ∉ B.quadraticRadicalMod S (π ^ (n + 1))) :
-    B.quadraticRadicalMod S (π ^ (n + 1)) ⊔ R ∙ v = S := by
-  refine le_antisymm (sup_le (quadraticRadicalMod_le S _)
-    ((Submodule.span_singleton_le_iff_mem v S).mpr hv)) fun x hx ↦ ?_
-  obtain ⟨u, hu⟩ := hS v hv
-  obtain ⟨w, hw⟩ := hS x hx
-  have hu0 : ¬π ∣ u := by
-    intro h
-    refine hv' (mem_quadraticRadicalMod.mpr ⟨hv, ?_, hpolar v hv⟩)
-    rw [hu, pow_succ]
-    exact mul_dvd_mul_left _ h
-  -- Solve `w + a ^ 2 * u ≡ 0` modulo `π`: divide `-w` by `u`, then take a square root.
-  obtain ⟨b, hb⟩ := exists_dvd_sub_mul hmax hu0 (-w)
-  obtain ⟨a', ha'⟩ := hsq (Ideal.Quotient.mk _ b)
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a'
-  simp only at ha'
-  rw [← map_pow, Ideal.Quotient.eq] at ha'
-  have hdvd : π ∣ w + a ^ 2 * u := by
-    have h : w + a ^ 2 * u = (a ^ 2 - b) * u - (-w - b * u) := by ring
-    rw [h]
-    exact dvd_sub (dvd_mul_of_dvd_left (Ideal.mem_span_singleton.mp ha') u) hb
-  have hmem : x - a • v ∈ B.quadraticRadicalMod S (π ^ (n + 1)) := by
-    refine mem_quadraticRadicalMod.mpr ⟨S.sub_mem hx (S.smul_mem a hv), ?_,
-      fun y hy ↦ hpolar _ (S.sub_mem hx (S.smul_mem a hv)) y hy⟩
-    have h : B (x - a • v) (x - a • v) = π ^ n * (w + a ^ 2 * u) - a * (B x v + B v x) := by
-      simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
-      rw [hw, hu]
-      ring
-    rw [h]
-    exact dvd_sub (pow_succ π n ▸ mul_dvd_mul_left _ hdvd)
-      (dvd_mul_of_dvd_right (hpolar x hx v hv) a)
-  exact Submodule.mem_sup.mpr ⟨x - a • v, hmem, a • v,
-    Submodule.mem_span_singleton.mpr ⟨a, rfl⟩, sub_add_cancel x _⟩
-
-/-- Over a perfect residue field of characteristic two, the quadratic radical of a norm with
-values in `π ^ n R` that is additive modulo `π ^ (n + 1)` has codimension at most one. -/
-theorem exists_quadraticRadicalMod_sup_span_singleton_eq {π : R} (hmax : (Ideal.span {π}).IsMaximal)
-    (hsq : Function.Surjective fun a : R ⧸ Ideal.span {π} ↦ a ^ 2) {S : Submodule R M} {n : ℕ}
-    (hS : ∀ x ∈ S, π ^ n ∣ B x x) (hpolar : ∀ x ∈ S, ∀ y ∈ S, π ^ (n + 1) ∣ B x y + B y x) :
-    ∃ v, B.quadraticRadicalMod S (π ^ (n + 1)) ⊔ R ∙ v = S := by
-  by_cases h : S ≤ B.quadraticRadicalMod S (π ^ (n + 1))
-  · refine ⟨0, ?_⟩
-    rw [Submodule.span_singleton_eq_bot.mpr rfl, sup_bot_eq]
-    exact le_antisymm (quadraticRadicalMod_le S _) h
-  · obtain ⟨v, hv, hv'⟩ := Set.not_subset.mp h
-    exact ⟨v, quadraticRadicalMod_sup_span_singleton_eq hmax hsq hS hpolar hv hv'⟩
-
-variable {P : Type*} [AddCommGroup P] [Module R P] {C : BilinForm R P}
-
-/-- Isometries transport quadratic radicals. -/
-@[simp]
-theorem IsometryEquiv.map_quadraticRadicalMod (e : B.IsometryEquiv C) (S : Submodule R M)
-    (d : R) : (B.quadraticRadicalMod S d).map e.toLinearEquiv.toLinearMap =
-      C.quadraticRadicalMod (S.map e.toLinearEquiv.toLinearMap) d := by
-  ext x
-  obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective x
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, mem_quadraticRadicalMod,
-    mem_quadraticRadicalMod, e.toLinearEquiv.surjective.forall]
-  simp only [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
-  simp only [IsometryEquiv.coe_toLinearEquiv, e.map_app]
-
-end QuadraticRadicalMod
-
 section Filtration
 
 variable (π : R) (i : ℤ)
@@ -208,6 +99,23 @@ this is the inverse image of the quadratic radical of `2 ^ (-i - 1) B x x` modul
 def filtrationQuadraticRadical : Submodule R M :=
   B.quadraticRadicalMod (B.filtrationNormKernel π i) (π ^ (i + 2).toNat)
 
+/-- `Bᵢ` is the quadratic radical of the norm modulo `π ^ (i + 1)` on `Aᵢ`. -/
+theorem filtrationNormKernel_eq_quadraticRadicalMod :
+    B.filtrationNormKernel π i =
+      B.quadraticRadicalMod (B.pairingFiltration π i) (π ^ (i + 1).toNat) :=
+  (rfl)
+
+/-- `Yᵢ` is the intersection of `Bᵢ` and `Wᵢ`. -/
+theorem filtrationNormRadical_eq_filtrationNormKernel_inf_filtrationNormOrthogonal :
+    B.filtrationNormRadical π i = B.filtrationNormKernel π i ⊓ B.filtrationNormOrthogonal π i :=
+  (rfl)
+
+/-- `Zᵢ` is the quadratic radical of the norm modulo `π ^ (i + 2)` on `Bᵢ`. -/
+theorem filtrationQuadraticRadical_eq_quadraticRadicalMod :
+    B.filtrationQuadraticRadical π i =
+      B.quadraticRadicalMod (B.filtrationNormKernel π i) (π ^ (i + 2).toNat) :=
+  (rfl)
+
 variable {B π i} {x : M}
 
 theorem mem_filtrationNormKernel :
@@ -224,7 +132,8 @@ theorem mem_filtrationNormOrthogonal :
 theorem mem_filtrationNormRadical :
     x ∈ B.filtrationNormRadical π i ↔ x ∈ B.filtrationNormKernel π i ∧
       ∀ y ∈ B.filtrationNormKernel π i, π ^ (i + 1).toNat ∣ B x y := by
-  rw [filtrationNormRadical, Submodule.mem_inf, mem_filtrationNormOrthogonal]
+  rw [filtrationNormRadical_eq_filtrationNormKernel_inf_filtrationNormOrthogonal, Submodule.mem_inf,
+    mem_filtrationNormOrthogonal]
   exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, (mem_filtrationNormKernel.mp h.1).1, h.2⟩⟩
 
 theorem mem_filtrationQuadraticRadical :
@@ -352,7 +261,7 @@ theorem exists_filtrationNormKernel_sup_span_singleton_eq (hB : B.IsSymm) (h2 : 
   · refine ⟨0, ?_⟩
     rw [Submodule.span_singleton_eq_bot.mpr rfl, sup_bot_eq,
       B.filtrationNormKernel_eq_top_of_neg π i hi, B.pairingFiltration_eq_top_of_nonpos π i hi.le]
-  · rw [filtrationNormKernel, show (i + 1).toNat = i.toNat + 1 by omega]
+  · rw [filtrationNormKernel_eq_quadraticRadicalMod, show (i + 1).toNat = i.toNat + 1 by omega]
     refine exists_quadraticRadicalMod_sup_span_singleton_eq hmax hsq
       (fun x hx ↦ (B.mem_pairingFiltration π i).mp hx x) fun x hx y _ ↦ ?_
     rw [hB.eq y x, ← two_mul, pow_succ']
@@ -392,7 +301,8 @@ private theorem filtrationRadical_sup_span_singleton_eq_of_sup_span_singleton_eq
   obtain ⟨s, hs⟩ := (B.mem_pairingFiltration π i).mp hw.1 u
   obtain ⟨t, ht⟩ := (B.mem_pairingFiltration π i).mp hx.1 u
   have hs' : ¬π ∣ s := fun h ↦ hwu (by rw [hs, pow_succ]; exact mul_dvd_mul_left _ h)
-  obtain ⟨a, ha⟩ := exists_dvd_sub_mul hmax hs' t
+  obtain ⟨a, ha⟩ := hmax.exists_sub_mul_mem (mt Ideal.mem_span_singleton.mp hs') t
+  rw [Ideal.mem_span_singleton] at ha
   have hmem : x - a • w ∈ B.filtrationRadical π i := by
     rw [mem_filtrationRadical, hk]
     refine ⟨Submodule.sub_mem _ hx.1 (Submodule.smul_mem _ a hw.1), fun y hy ↦ ?_⟩
@@ -496,7 +406,8 @@ theorem filtrationRadical_sup_span_singleton_eq_filtrationNormOrthogonal (hB : B
     rw [Int.toNat_natCast] at hβ hs
     have hs' : ¬π ∣ s := fun h ↦ hu (by
       rw [hB.eq e u, hs, pow_succ]; exact mul_dvd_mul_left _ h)
-    obtain ⟨t, ht⟩ := exists_dvd_sub_mul hmax hs' β
+    obtain ⟨t, ht⟩ := hmax.exists_sub_mul_mem (mt Ideal.mem_span_singleton.mp hs') β
+    rw [Ideal.mem_span_singleton] at ht
     have hmem : v - t • u ∈ B.filtrationNormKernel π i := by
       refine hker (Submodule.sub_mem _ hv (Submodule.smul_mem _ t huA)) ?_
       have h : B (v - t • u) e = π ^ i * (β - t * s) := by
@@ -608,8 +519,8 @@ theorem IsometryEquiv.apply_mem_filtrationQuadraticRadical_iff (e : B.IsometryEq
 @[simp]
 theorem IsometryEquiv.map_filtrationNormKernel (e : B.IsometryEquiv C) (π : R) (i : ℤ) :
     (B.filtrationNormKernel π i).map e.toLinearEquiv.toLinearMap = C.filtrationNormKernel π i := by
-  rw [filtrationNormKernel, e.map_quadraticRadicalMod, e.map_pairingFiltration,
-    filtrationNormKernel]
+  rw [filtrationNormKernel_eq_quadraticRadicalMod, e.map_quadraticRadicalMod,
+    e.map_pairingFiltration, filtrationNormKernel_eq_quadraticRadicalMod]
 
 /-- Isometries transport `Wᵢ`. -/
 @[simp]
