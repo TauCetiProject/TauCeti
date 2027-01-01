@@ -25,7 +25,9 @@ after numbering the type suitably (`TauCeti.exists_equiv_permCongr_eq_finRotate`
 is unique once the number of one point is prescribed
 (`TauCeti.existsUnique_equiv_permCongr_eq_finRotate`).
 
-In particular the points of a finite type can be numbered by `ZMod n` along a cycle `σ` that moves
+In particular, if a permutation `σ` of a finite type is a single cycle through every point, the
+points can be numbered by `ZMod n` along `σ` starting from any prescribed point
+(`Equiv.Perm.exists_equiv_zmod_of_forall_sameCycle`). This applies to a cycle `σ` that moves
 every point, so that `σ (e k) = e (k + 1)` (`Equiv.Perm.IsCycle.exists_equiv_zmod`, adapted from
 B. Braams, `lean-POLY`, <https://github.com/bjbraams/lean-POLY>, file
 `POLY/Composition/BurnsideSchur.lean`).
@@ -139,6 +141,25 @@ end TauCeti
 
 namespace Equiv.Perm
 
+/-- **Numbering a single cycle from a prescribed point.** If every point of a finite type with `n`
+points lies on the cycle of the permutation `σ` through `x`, then the points can be numbered by
+`ℤ/n` along that cycle starting from `x`: for some bijection `e : ZMod n ≃ α`, `e 0 = x` and
+`σ (e k) = e (k + 1)`. This includes the case of a single fixed point. -/
+theorem exists_equiv_zmod_of_forall_sameCycle {α : Type*} [Fintype α] {σ : Perm α} {x : α}
+    (hx : ∀ y, σ.SameCycle x y) :
+    ∃ e : ZMod (Fintype.card α) ≃ α, e 0 = x ∧ ∀ k, σ (e k) = e (k + 1) := by
+  have : Nonempty α := ⟨x⟩
+  have : NeZero (Fintype.card α) := ⟨Fintype.card_ne_zero⟩
+  have horbit := TauCeti.orbitCount_eq_one_of_forall_sameCycle
+    (σ := σ) fun y z ↦ (hx y).symm.trans (hx z)
+  obtain ⟨e, ⟨he₀, he⟩, -⟩ := TauCeti.existsUnique_equiv_permCongr_eq_finRotate horbit
+    Nat.card_eq_fintype_card x 0
+  refine ⟨(ZMod.finEquiv _).symm.toEquiv.trans e.symm, ?_, fun k ↦ ?_⟩ <;> apply e.injective
+  · simp [he₀]
+  · simp only [Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+      Equiv.apply_symm_apply, map_add, map_one]
+    rw [← Equiv.permCongr_apply, he, finRotate_apply]
+
 /-- The points of a finite set can be numbered by `ℤ/n`, `n` the number of points, along a cycle `σ`
 that moves every point: for some bijection `e : ZMod n ≃ α`, `σ (e k) = e (k + 1)`. -/
 theorem IsCycle.exists_equiv_zmod {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α}
@@ -148,15 +169,8 @@ theorem IsCycle.exists_equiv_zmod {α : Type*} [Fintype α] [DecidableEq α] {σ
     rw [Finset.eq_univ_of_card _ hsupp]
     exact Finset.mem_univ y
   obtain ⟨x₀, -, -⟩ := id hcyc
-  have : Nonempty α := ⟨x₀⟩
-  have : NeZero (Fintype.card α) := ⟨Fintype.card_ne_zero⟩
-  have horbit := TauCeti.orbitCount_eq_one_of_forall_sameCycle
-    (σ := σ) fun x y ↦ hcyc.sameCycle (hmove x) (hmove y)
-  obtain ⟨e, he⟩ := TauCeti.exists_equiv_permCongr_eq_finRotate horbit
-  refine ⟨(ZMod.finEquiv _).symm.toEquiv.trans e.symm, fun k ↦ ?_⟩
-  apply e.injective
-  simp only [Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
-    Equiv.apply_symm_apply, map_add, map_one]
-  rw [← Equiv.permCongr_apply, he, finRotate_apply]
+  obtain ⟨e, -, he⟩ := exists_equiv_zmod_of_forall_sameCycle
+    fun y ↦ hcyc.sameCycle (hmove x₀) (hmove y)
+  exact ⟨e, he⟩
 
 end Equiv.Perm

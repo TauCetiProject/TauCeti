@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.SupIndep
 
@@ -23,6 +24,9 @@ individual factors span the range of `e` if there are finitely many factors
 (`LinearMap.iSup_range_comp_single`). If `e` is injective, these images are independent
 (`LinearMap.iSupIndep_range_comp_single`) and each is a copy of the factor
 (`LinearMap.equivRangeCompSingle`).
+
+`LinearMap.isInternal_range_single`: the ranges of the inclusions `LinearMap.single` of the factors
+of a finite product form an internal direct sum.
 -/
 
 public section
@@ -82,3 +86,12 @@ theorem coe_equivRangeCompSingle_apply (e : (∀ i, T i) →ₗ[R] M) (he : Func
   (rfl)
 
 end LinearMap
+
+/-- The ranges of the inclusions `LinearMap.single` of the factors of a finite product form an
+internal direct sum. -/
+theorem LinearMap.isInternal_range_single {R ι : Type*} [Ring R] [Finite ι] [DecidableEq ι]
+    {φ : ι → Type*} [∀ i, AddCommGroup (φ i)] [∀ i, Module R (φ i)] :
+    DirectSum.IsInternal fun i ↦ range (single R φ i) := by
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ (iSup_range_single R φ)
+  simpa only [id_comp] using
+    iSupIndep_range_comp_single (LinearMap.id (R := R)) Function.injective_id

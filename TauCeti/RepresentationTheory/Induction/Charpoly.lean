@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 public import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Orbits
 
 /-!
@@ -19,7 +20,12 @@ For a finite-index subgroup `H ≤ G`, each orbit of `g` on `G ⧸ H` contribute
 factor to the characteristic polynomial of the induced action. If the orbit of `xH`
 has length `d`, its factor is the polynomial of `x⁻¹ * g ^ d * x` acting on the
 original representation, evaluated at `X ^ d`. For geometric Frobenius this is the
-substitution by the residue degree in the unramified induction formula.
+substitution by the residue degree in the unramified induction formula. In symbols, with `q`
+running over the orbits of `g`, `n` the length of `q` and `r` a representative of a coset in `q`,
+
+  `det (X - Ind_H^G ρ (g)) = ∏_q det (X ^ n - ρ (r⁻¹ g ^ n r))`
+
+(`Representation.charpoly_coind_apply`).
 
 The computation uses the coset coordinates of `Representation.coindVEquivPi`. The
 orbit indexing and return elements follow Mathlib's transfer formula
@@ -108,14 +114,20 @@ theorem charpoly_coind_apply_of_equiv {ι : Type*} [Fintype ι] {d : ι → ℕ}
     exact charpoly_rightCosetFactor_of_return ρ _ _ (x i) (h0 i).symm _ (hr i)
 
 /-- The characteristic polynomial of a coinduced action is the product over coset
-orbits of the polynomials of the conjugated return powers, with orbit-length substitution. -/
-theorem charpoly_coind_apply [H.FiniteIndex]
+orbits of the polynomials of the conjugated return powers, with orbit-length substitution.
+The instance arguments on the coinduced module hold when `H` has finite index
+(`Representation.free_coindV`, `Representation.moduleFinite_coindV`), and force it to have finite
+index unless `V = 0` (`Representation.finiteIndex_of_moduleFinite_coindV`). -/
+theorem charpoly_coind_apply
     [Fintype (orbitRel.Quotient (zpowers g) (G ⧸ H))] :
     (coind H.subtype ρ g).charpoly =
       ∏ q : orbitRel.Quotient (zpowers g) (G ⧸ H),
         expand R (Function.minimalPeriod (g • ·) q.out)
           (ρ ⟨q.out.out⁻¹ * g ^ Function.minimalPeriod (g • ·) q.out * q.out.out,
             out_conj_pow_minimalPeriod_mem H g q.out⟩).charpoly := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · simp [LinearMap.charpoly_eq_one_of_subsingleton]
+  have := finiteIndex_of_moduleFinite_coindV H ρ
   refine charpoly_coind_apply_of_equiv ρ g (H.quotientEquivSigmaZMod g).symm
     (fun q ↦ q.out.out) ?_ _ ?_
   · intro q j

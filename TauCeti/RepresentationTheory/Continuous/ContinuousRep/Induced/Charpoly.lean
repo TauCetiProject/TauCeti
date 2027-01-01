@@ -15,7 +15,7 @@ For an open subgroup of finite index, forgetting continuity intertwines inductio
 with algebraic coinduction. This gives the product over coset orbits for a continuous
 action, both with specified cycles (for indexing by places above an unramified place)
 and with the canonical orbit quotient. The instances on the induced module can
-be supplied by `TauCeti.ContinuousRep.free_indV` and `TauCeti.ContinuousRep.finite_indV`.
+be supplied by `TauCeti.ContinuousRep.free_indV` and `TauCeti.ContinuousRep.moduleFinite_indV`.
 -/
 
 public section
@@ -44,9 +44,10 @@ theorem charpoly_ind_apply_of_equiv (hH : IsOpen (H : Set Γ)) {ι : Type*} [Fin
   rw [← (indVLinearEquivCoindV ρ hH).charpoly_conj, indVLinearEquivCoindV_conj_ind]
   exact Representation.charpoly_coind_apply_of_equiv ρ.toRepresentation g e x he r hr
 
-/-- The characteristic polynomial of continuous induction from an open subgroup of
-finite index, as a product over the orbits of the acting element on the cosets. -/
-theorem charpoly_ind_apply (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
+/-- The characteristic polynomial of continuous induction from an open subgroup, as a product
+over the orbits of the acting element on the cosets. Finite index is not assumed: unless `V = 0`,
+it follows from finiteness of the induced module. -/
+theorem charpoly_ind_apply (hH : IsOpen (H : Set Γ))
     [Fintype (orbitRel.Quotient (zpowers g) (Γ ⧸ H))] :
     (ind H ρ g).charpoly =
       ∏ q : orbitRel.Quotient (zpowers g) (Γ ⧸ H),

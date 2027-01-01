@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Charpoly.CyclicBlock
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Semiconj
 import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.Pi.Range
 
 /-!
 # Characteristic polynomials from first returns on cycles
@@ -44,10 +45,7 @@ theorem charpoly_eq_expand_of_cyclic {n : ℕ} [NeZero n] {V : Type*} [AddCommGr
     (g := (proj i : (ZMod n → V) →ₗ[R] V)) (fun v ↦ by simp [S])
   have (i : ZMod n) : Module.Free R (range (S i)) := Free.of_equiv (e i)
   have (i : ZMod n) : Module.Finite R (range (S i)) := Module.Finite.equiv (e i)
-  have hS : DirectSum.IsInternal (fun i ↦ range (S i)) := by
-    refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ (iSup_range_single ..)
-    intro i
-    simpa [S] using disjoint_single_single R (fun _ : ZMod n ↦ V) {i} _ disjoint_compl_right
+  have hS : DirectSum.IsInternal (fun i ↦ range (S i)) := isInternal_range_single
   have hstep (i : ZMod n) : Set.MapsTo F (range (S i)) (range (S (i + 1))) := by
     rintro _ ⟨v, rfl⟩
     refine ⟨F (S i v) (i + 1), ?_⟩
