@@ -110,6 +110,17 @@ theorem maximalSpectrumComap_injective (hB : IsAffinoidAlgebra K B) (f : A →�
   exact Ideal.comap_injective_of_surjective (f : A →+* B) hf
     (congrArg MaximalSpectrum.asIdeal hxy)
 
+/-- A maximal ideal `y` of an affinoid algebra `B` lies over a maximal ideal `x` of `A` under an
+algebra map `f : A → B` if and only if `y` contains the extended ideal `x B`. -/
+theorem maximalSpectrumComap_eq_iff (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
+    {x : MaximalSpectrum A} {y : MaximalSpectrum B} :
+    hB.maximalSpectrumComap f y = x ↔ x.asIdeal.map (f : A →+* B) ≤ y.asIdeal := by
+  rw [Ideal.map_le_iff_le_comap]
+  refine ⟨fun h ↦ ?_, fun h ↦ MaximalSpectrum.ext ?_⟩
+  · rw [← h, maximalSpectrumComap_asIdeal]
+  · rw [maximalSpectrumComap_asIdeal]
+    exact (x.isMaximal.eq_of_le (Ideal.comap_ne_top _ y.isMaximal.ne_top) h).symm
+
 /-- **Empty fibres of maps of maximal spectra.** For an algebra map `f : A → B` into an affinoid
 algebra and a maximal ideal `x` of `A`, the extended ideal `x B` is the unit ideal if and only if
 no maximal ideal of `B` lies over `x`. -/
@@ -117,12 +128,10 @@ theorem map_asIdeal_eq_top_iff (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
     (x : MaximalSpectrum A) :
     x.asIdeal.map (f : A →+* B) = ⊤ ↔ x ∉ Set.range (hB.maximalSpectrumComap f) := by
   refine ⟨fun h ⟨y, hy⟩ ↦ y.isMaximal.ne_top (top_le_iff.mp ?_), fun h ↦ by_contra fun hne ↦ ?_⟩
-  · rw [← h, ← hy, maximalSpectrumComap_asIdeal]
-    exact Ideal.map_comap_le
-  · -- A maximal ideal containing `x B` lies over `x`, since `x` is maximal.
+  · exact h ▸ (hB.maximalSpectrumComap_eq_iff f).mp hy
+  · -- A maximal ideal containing `x B` lies over `x`.
     obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-    exact h ⟨⟨m, hm⟩, MaximalSpectrum.ext (x.isMaximal.eq_of_le (Ideal.comap_ne_top _ hm.ne_top)
-      (Ideal.map_le_iff_le_comap.mp hle)).symm⟩
+    exact h ⟨⟨m, hm⟩, (hB.maximalSpectrumComap_eq_iff f).mpr hle⟩
 
 /-- An integral injective algebra map into an affinoid algebra induces a surjective map on maximal
 spectra. -/

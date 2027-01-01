@@ -12,7 +12,6 @@ import Mathlib.RingTheory.Ideal.IdempotentFG
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.RingHom.Surjective
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Polynomial
 import TauCeti.RingTheory.Affinoid.QuotientNorm
 import TauCeti.Analysis.Normed.Operator.Banach
 
@@ -584,13 +583,10 @@ theorem IsAffinoidLocallyClosedImmersion.exists_sub_mem_map
   have hrad : (x.asIdeal.map (φ : A →+* B)).radical = y.asIdeal := by
     have := hB.out.isJacobsonRing
     rw [Ideal.radical_eq_jacobson]
-    refine le_antisymm (sInf_le ⟨Ideal.map_le_iff_le_comap.mpr ?_, y.isMaximal⟩)
+    refine le_antisymm (sInf_le ⟨(hB.out.maximalSpectrumComap_eq_iff φ).mp hy, y.isMaximal⟩)
       (le_sInf fun m ⟨hle, hm⟩ ↦ ?_)
-    · rw [← hy, IsAffinoidAlgebra.maximalSpectrumComap_asIdeal]
     have hz : hB.out.maximalSpectrumComap φ ⟨m, hm⟩ = x :=
-      MaximalSpectrum.ext ((IsAffinoidAlgebra.maximalSpectrumComap_asIdeal _ _ _).trans
-        (x.isMaximal.eq_of_le (Ideal.comap_ne_top _ hm.ne_top)
-          (Ideal.map_le_iff_le_comap.mp hle)).symm)
+      (hB.out.maximalSpectrumComap_eq_iff φ).mpr hle
     exact (congrArg MaximalSpectrum.asIdeal
       (hφ.maximalSpectrumComap_injective (hy.trans hz.symm))).le
   -- As `B` is noetherian, a power of `𝔪_y` lies in `𝔪ₓ B`, and `φ` is surjective modulo every
@@ -607,8 +603,8 @@ locally closed immersion and `y ∈ Sp B` lies over `x ∈ Sp A`, then `𝔪ₓ`
 theorem IsAffinoidLocallyClosedImmersion.map_asIdeal_eq
     (hφ : φ.IsAffinoidLocallyClosedImmersion) {x : MaximalSpectrum A} {y : MaximalSpectrum B}
     (h : hB.out.maximalSpectrumComap φ y = x) : x.asIdeal.map (φ : A →+* B) = y.asIdeal := by
-  have hle : x.asIdeal.map (φ : A →+* B) ≤ y.asIdeal := Ideal.map_le_iff_le_comap.mpr <| by
-    rw [← h, IsAffinoidAlgebra.maximalSpectrumComap_asIdeal]
+  have hle : x.asIdeal.map (φ : A →+* B) ≤ y.asIdeal :=
+    (hB.out.maximalSpectrumComap_eq_iff φ).mp h
   refine le_antisymm hle fun b hb ↦ ?_
   -- Write `b = φ a + m` with `m ∈ 𝔪ₓ B`; then `φ a ∈ 𝔪_y`, so `a ∈ 𝔪ₓ`.
   obtain ⟨a, ha⟩ := hφ.exists_sub_mem_map x b
@@ -671,10 +667,11 @@ private theorem exists_restrictedMap_add_sum_eq (φ : A →+* B) {C' : ℝ}
     ⟨fun t ↦ β (coeff t (g : MvPowerSeries (Fin k) B)) i,
       isRestricted_map _ (fun b ↦ β b i) (fun b ↦ hβn b i) g.property⟩
   have hh (t : Fin k →₀ ℕ) :
-      coeff t (h : MvPowerSeries (Fin k) A) = a (coeff t (g : MvPowerSeries (Fin k) B)) := (rfl)
+      coeff t (h : MvPowerSeries (Fin k) A) = a (coeff t (g : MvPowerSeries (Fin k) B)) := by
+    rw [coeff_apply]
   have hG (i) (t : Fin k →₀ ℕ) :
-      coeff t (G i : MvPowerSeries (Fin k) B) = β (coeff t (g : MvPowerSeries (Fin k) B)) i :=
-    (rfl)
+      coeff t (G i : MvPowerSeries (Fin k) B) = β (coeff t (g : MvPowerSeries (Fin k) B)) i := by
+    rw [coeff_apply]
   have hprod (t : Fin k →₀ ℕ) : t.prod (fun _ k ↦ (1 : ℝ) ^ k) = 1 := by simp [Finsupp.prod]
   refine ⟨h, G, Subtype.ext (MvPowerSeries.ext fun t ↦ ?_), norm_le_iff.mpr fun t ↦ ?_,
     fun i ↦ norm_le_iff.mpr fun t ↦ ?_⟩

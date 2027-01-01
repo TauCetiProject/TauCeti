@@ -175,6 +175,7 @@ theorem restrictedLift_polynomialToRestricted (p : MvPolynomial (Fin k) A) :
 algebras with complete ultrametric algebra norms, `φ : A → B` and `ι : B → D` `K`-algebra maps, and
 `d₁, …, dₖ ∈ D` power-bounded. Applying `φ` to the coefficients of a series over `A` and then
 extending `ι` is the extension of `ι ∘ φ`; both send `Xᵢ` to `dᵢ`. -/
+@[simp]
 theorem restrictedLift_restrictedMap {D : Type*} [NormedCommRing D] [NormedAlgebra K D]
     [IsUltrametricDist D] [CompleteSpace D] (hD : IsAffinoidAlgebra K D) (ι : B →ₐ[K] D)
     {d : Fin k → D} (hd : ∀ i, Huber.IsPowerBounded (d i)) {C : ℝ}
