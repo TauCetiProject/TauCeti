@@ -51,6 +51,14 @@ leaves `-a = 0` (since `ℓ v = 1`), so `a = 0`; then `A w = μ • w` gives `w 
 theorem `ContDiffAt.implicitFunction` applies. Applying `ℓ` to the first component of the
 differentiated equation yields the first variation `Dλ (A) H = ℓ (H v)`.
 
+For entrywise analytic matrix families, `Matrix.exists_analyticAt_isRoot_charpoly` gives the
+locally unique analytic branch of a simple eigenvalue,
+`Matrix.exists_analyticAt_mulVec_eq_smul_of_eventually_isRoot` lifts an eigenvector along it, and
+`Matrix.exists_analyticAt_eigenvalue_hasDerivAt` gives its derivative along a curve. This file
+works without a basis, normalizes the eigenvector by `ℓ`, proves that the eigenpair is unique as a
+pair, and gives the Fréchet derivative of the eigenvalue in the operator. All four come directly
+from the implicit function theorem applied to the eigenpair equation.
+
 ## Main statements
 
 * `ContinuousLinearMap.exists_analyticEigenpair`: over any `RCLike` field (real or complex), the
