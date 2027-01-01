@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Instances.Matrix
 
@@ -36,6 +38,8 @@ the whole space because the characteristic polynomial is irreducible
 
 * `Matrix.GeneralLinearGroup.tendsto_mk_conj_cocompact_of_irreducible_charpoly`: the statement
   above.
+* `TauCeti.tendsto_mk_conj_cocompact_of_irreducible_charpoly`: the same for a nonarchimedean local
+  field `K`, with its given topology.
 
 ## References
 
@@ -147,3 +151,30 @@ theorem tendsto_mk_conj_cocompact_of_irreducible_charpoly [NormedField K] [Prope
   exact QuotientGroup.mk_mul_of_mem x (by simp [center_eq_range_scalar])
 
 end Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+variable [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+
+/-- **Conjugates of elliptic elements leave every compact set modulo the centre**, over a
+nonarchimedean local field: if `g ∈ GL n K` has irreducible characteristic polynomial, `h` tends to
+`g` and `x` tends to infinity modulo the centre, then `x⁻¹ h x` tends to infinity modulo the
+centre. -/
+theorem tendsto_mk_conj_cocompact_of_irreducible_charpoly {g : GL n K}
+    (hg : Irreducible g.val.charpoly) :
+    Tendsto (fun p : GL n K × GL n K ↦
+        ((p.2⁻¹ * p.1 * p.2 : GL n K) : GL n K ⧸ Subgroup.center (GL n K)))
+      (𝓝 g ×ˢ comap (↑) (cocompact (GL n K ⧸ Subgroup.center (GL n K))))
+      (cocompact (GL n K ⧸ Subgroup.center (GL n K))) := by
+  -- The topology of the normalized absolute value is the given one only propositionally.
+  have h : letI := normalizedNormedFieldTopology K
+      Tendsto (fun p : GL n K × GL n K ↦
+          ((p.2⁻¹ * p.1 * p.2 : GL n K) : GL n K ⧸ Subgroup.center (GL n K)))
+        (𝓝 g ×ˢ comap (↑) (cocompact (GL n K ⧸ Subgroup.center (GL n K))))
+        (cocompact (GL n K ⧸ Subgroup.center (GL n K))) := by
+    let _ := normalizedNontriviallyNormedField K
+    have := normalizedNontriviallyNormedField_properSpace K
+    exact GeneralLinearGroup.tendsto_mk_conj_cocompact_of_irreducible_charpoly hg
+  rwa [normalizedNormedField_topology_eq] at h
+
+end TauCeti

@@ -14,7 +14,6 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Analysis.Complex.Cardinality
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
-import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.NumberTheory.LocalField.QuasiCharacter
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.CentralCharacter.Points
@@ -52,12 +51,10 @@ at all `g` with irreducible characteristic polynomial, where `φ(y) = l(π(y) v)
 This combines the general theorems for representations that are compact modulo the centre with two
 facts about `GL n K`. A power of `|det|` twists a complex irreducible `π` into a representation with
 unitary central character, so that Schur orthogonality applies. And the conjugates `x⁻¹ h x` of
-elements `h` near `g` leave every compact set modulo the centre as `x` does.
+elements `h` near `g` leave every compact set modulo the centre as `x` does
+(`TauCeti.tendsto_mk_conj_cocompact_of_irreducible_charpoly`).
 
 ## Main results
-
-* `TauCeti.tendsto_mk_conj_cocompact_of_irreducible_charpoly`: conjugates of elliptic elements tend
-  to infinity modulo the centre.
 
 In the namespace `Representation.HasCompactMatrixCoefficientsModCenter`:
 
@@ -75,35 +72,7 @@ In the namespace `Representation.HasCompactMatrixCoefficientsModCenter`:
 
 public section
 
-open Filter Matrix Module Representation Topology
-
-namespace TauCeti
-
-variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [ValuativeRel K]
-  [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-
-/-- **Conjugates of elliptic elements leave every compact set modulo the centre**, over a
-nonarchimedean local field: if `g ∈ GL n K` has irreducible characteristic polynomial, `h` tends to
-`g` and `x` tends to infinity modulo the centre, then `x⁻¹ h x` tends to infinity modulo the
-centre. -/
-theorem tendsto_mk_conj_cocompact_of_irreducible_charpoly {g : GL n K}
-    (hg : Irreducible g.val.charpoly) :
-    Tendsto (fun p : GL n K × GL n K ↦
-        ((p.2⁻¹ * p.1 * p.2 : GL n K) : GL n K ⧸ Subgroup.center (GL n K)))
-      (𝓝 g ×ˢ comap (↑) (cocompact (GL n K ⧸ Subgroup.center (GL n K))))
-      (cocompact (GL n K ⧸ Subgroup.center (GL n K))) := by
-  -- The topology of the normalized absolute value is the given one only propositionally.
-  have h : letI := normalizedNormedFieldTopology K
-      Tendsto (fun p : GL n K × GL n K ↦
-          ((p.2⁻¹ * p.1 * p.2 : GL n K) : GL n K ⧸ Subgroup.center (GL n K)))
-        (𝓝 g ×ˢ comap (↑) (cocompact (GL n K ⧸ Subgroup.center (GL n K))))
-        (cocompact (GL n K ⧸ Subgroup.center (GL n K))) := by
-    let _ := normalizedNontriviallyNormedField K
-    have := normalizedNontriviallyNormedField_properSpace K
-    exact GeneralLinearGroup.tendsto_mk_conj_cocompact_of_irreducible_charpoly hg
-  rwa [normalizedNormedField_topology_eq] at h
-
-end TauCeti
+open Matrix Module Representation
 
 namespace Representation.HasCompactMatrixCoefficientsModCenter
 
