@@ -52,10 +52,10 @@ covering. Its degree `[U : U ∩ gVg⁻¹]` is the number of left cosets of `V` 
 
 * `TauCeti.AdelicPoints.LevelQuotient.exists_heckeFst_eq_and_heckeSnd_eq_iff`: the points related by
   `T_g`.
-* `TauCeti.AdelicPoints.LevelQuotient.exists_homeomorph_of_mem_doubleCoset`: `T_g` depends only on
-  `UgV`.
-* `TauCeti.AdelicPoints.LevelQuotient.exists_homeomorph_mul`: `T_{gz}` is `T_g` followed by the
-  translation by `z`.
+* `TauCeti.AdelicPoints.LevelQuotient.exists_homeomorph_heckeFst_comp_eq_and_heckeSnd_comp_eq_of_mem_doubleCoset`:
+  `T_g` depends only on `UgV`.
+* `TauCeti.AdelicPoints.LevelQuotient.exists_homeomorph_heckeFst_comp_eq_and_translate_comp_heckeSnd_comp_eq`:
+  `T_{gz}` is `T_g` followed by the translation by `z`.
 * `TauCeti.AdelicPoints.LevelQuotient.isFiniteCover_heckeFst`,
   `TauCeti.AdelicPoints.LevelQuotient.isFiniteCover_heckeSnd`: both maps are finite coverings.
 * `TauCeti.AdelicPoints.LevelQuotient.natCard_preimage_heckeFst`,
@@ -265,7 +265,8 @@ variable (Kinf) in
 /-- **The Hecke correspondence depends only on the double coset** `UgV`: if `g' ∈ UgV`, there is a
 homeomorphism between the sources of `T_{g'}` and `T_g` which commutes with the maps to `X_U` and
 `X_V`. -/
-theorem exists_homeomorph_of_mem_doubleCoset {g' : FiniteAdelicPoints R K H}
+theorem exists_homeomorph_heckeFst_comp_eq_and_heckeSnd_comp_eq_of_mem_doubleCoset
+    {g' : FiniteAdelicPoints R K H}
     (hg' : g' ∈ DoubleCoset.doubleCoset g (U : Set (FiniteAdelicPoints R K H)) V) :
     ∃ e : LevelQuotient (mackeySubgroup g' V U) Kinf ≃ₜ LevelQuotient (mackeySubgroup g V U) Kinf,
       heckeFst U V Kinf g ∘ e = heckeFst U V Kinf g' ∧
@@ -304,8 +305,9 @@ variable (U Kinf g) in
 /-- **Following a Hecke correspondence by a translation**: for `V' = zVz⁻¹`, given on elements, the
 correspondence `T_{gz}` from `X_U` to `X_V` is the correspondence `T_g` from `X_U` to `X_{V'}`
 followed by the Hecke translation `X_{V'} ≃ₜ X_V` by `z`. If `z` is central, then `V' = V`. -/
-theorem exists_homeomorph_mul {V' : Subgroup (FiniteAdelicPoints R K H)}
-    {z : FiniteAdelicPoints R K H} (hz : ∀ v, v ∈ V' ↔ z⁻¹ * v * z ∈ V) :
+theorem exists_homeomorph_heckeFst_comp_eq_and_translate_comp_heckeSnd_comp_eq
+    {V' : Subgroup (FiniteAdelicPoints R K H)} {z : FiniteAdelicPoints R K H}
+    (hz : ∀ v, v ∈ V' ↔ z⁻¹ * v * z ∈ V) :
     ∃ e : LevelQuotient (mackeySubgroup (g * z) V U) Kinf ≃ₜ
         LevelQuotient (mackeySubgroup g V' U) Kinf,
       heckeFst U V' Kinf g ∘ e = heckeFst U V Kinf (g * z) ∧
