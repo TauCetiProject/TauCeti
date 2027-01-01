@@ -153,9 +153,6 @@ variable (K n) in
 /-- **`#H⁰(K, ℤ/n(0)) = n`**, for `n` invertible in `K`: the Galois action is trivial. -/
 theorem natCard_H0_weight_zero [NeZero (n : K)] :
     Nat.card (H0 (AbsoluteGaloisGroup K) (FiniteTateTwist K n 0)) = n := by
-  have h : H0 (AbsoluteGaloisGroup K) (FiniteTateTwist K n 0) = ⊤ :=
-    eq_top_iff.2 fun x _ ↦ (FixedPoints.mem_addSubgroup _ _ x).2 fun g ↦
-      smul_eq_self_of_weight_zero g x
-  rw [h, AddSubgroup.card_top, natCard_eq]
+  rw [H0_eq_top_of_smul_eq_self smul_eq_self_of_weight_zero, AddSubgroup.card_top, natCard_eq]
 
 end TauCeti.FiniteTateTwist

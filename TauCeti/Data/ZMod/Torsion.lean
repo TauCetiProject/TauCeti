@@ -151,7 +151,9 @@ namespace ZMod
 /-- In `ZMod d` with `d ≠ 0`, exactly `gcd m d` elements are killed by `m`. -/
 theorem card_torsionBy (m d : ℕ) [NeZero d] :
     Nat.card (AddSubgroup.torsionBy (ZMod d) (m : ℤ)) = m.gcd d := by
-  simpa using IsAddCyclic.natCard_torsionBy (ZMod d) m
+  rw [← TauCeti.ker_nsmulAddMonoidHom_eq_torsionBy,
+    TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy, IsAddCyclic.natCard_torsionBy,
+    Nat.card_zmod]
 
 /-- In a product of `r` copies of `ZMod n` for `n ≠ 0`, exactly `(gcd m n) ^ r`
 elements are killed by `m`. -/
