@@ -171,6 +171,15 @@ theorem star_reindexGL_mul_reindex_mul_reindexGL [Star R] (M : GL n R) (A : Matr
   simp only [coe_reindexGL, Matrix.reindex_apply, Matrix.star_eq_conjTranspose,
     Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv]
 
+/-- **Restricting a congruence along a bijection**: restricting `M * A * Mᴴ` along `f` conjugates
+the restriction of `A` by the relabelled matrix `f.symm.reindexGL R M`. -/
+theorem submatrix_mul_mul_conjTranspose (f : p ≃ n) (M : GL n R) (A : Matrix n n R) :
+    ((M : Matrix n n R) * A * (M : Matrix n n R)ᴴ).submatrix f f =
+      (f.symm.reindexGL R M : Matrix p p R) * A.submatrix f f *
+        (f.symm.reindexGL R M : Matrix p p R)ᴴ := by
+  simp only [coe_reindexGL, Equiv.symm_symm, Matrix.conjTranspose_submatrix,
+    Matrix.submatrix_mul_equiv]
+
 variable {e R} in
 /-- **Reindexing preserves the unitary group of a form**: reindexing an invertible matrix `M` along
 `e` gives an element of the unitary group of the reindexed Gram matrix exactly when `M` preserves

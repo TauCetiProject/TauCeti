@@ -9,6 +9,8 @@ public import TauCeti.Algebra.LTheory.QuadraticRel
 public import TauCeti.Algebra.LTheory.Simple.GL
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Simple isometries of split quadratic forms
@@ -27,12 +29,14 @@ hyperbolic form `(0 1; 0 0)`.
 
 ## Main results
 
+* `TauCeti.isSimpleIsometric_iff_exists_quadraticRel`: for forms on the same index type, the
+  relabelling can be absorbed into the simple change of basis.
 * `Matrix.isSimpleIsometric_fromBlocks_comm`, `Matrix.isSimpleIsometric_fromBlocks_assoc`: the
   block sum is commutative and associative up to simple isometry.
 * `TauCeti.isSimpleIsometric_fromBlocks_hyperbolic`: the block sum of two hyperbolic forms is
   hyperbolic.
-* `TauCeti.isSimpleIsometric_hyperbolic`: a form with a based lagrangian in block form is
-  hyperbolic.
+* `TauCeti.exists_quadraticRel_hyperbolic`, `TauCeti.isSimpleIsometric_hyperbolic`: a form with a
+  based lagrangian in block form is hyperbolic, by a simple change of basis fixing the lagrangian.
 * `TauCeti.isSimpleIsometric_fromBlocks_neg`: the sum of a simple form and its negative is
   hyperbolic.
 
@@ -55,11 +59,6 @@ open Matrix
 namespace TauCeti
 
 variable {R : Type*} [Ring R] [StarRing R] {X : Decoration R} {ε : ℤˣ} {ι κ μ ν : Type*}
-
-/-- The bijection `κ ⊕ μ ≃ κ' ⊕ μ'` given by two bijections is `Sum.map` of the two. -/
-private theorem coe_sumCongr {κ' μ' : Type*} (e : κ ≃ κ') (f : μ ≃ μ') :
-    ⇑(e.sumCongr f) = Sum.map e f :=
-  funext (Equiv.sumCongr_apply e f)
 
 /-- The split `ε`-quadratic forms `ψ` and `φ` are `X`-simply isometric: after relabelling the basis
 of `φ`, an `X`-simple change of basis `A` satisfies `A φ Aᴴ ∼ ψ`. -/
@@ -93,13 +92,9 @@ protected theorem symm [Fintype κ] [DecidableEq κ] (h : IsSimpleIsometric X ε
     IsSimpleIsometric X ε φ ψ := by
   obtain ⟨e, A, hA, h⟩ := h
   refine ⟨e.symm, (e.reindexGL R A)⁻¹, inv_mem ((X.reindexGL_mem_simpleGL_iff e).2 hA), ?_⟩
-  set B := e.reindexGL R A with hB
   have h' := h.submatrix e.symm
-  have hAB : (A : Matrix ι ι R).submatrix e.symm e.symm = (B : Matrix κ κ R) := by
-    simp [hB]
-  rw [← submatrix_mul_equiv _ _ _ e.symm, ← submatrix_mul_equiv _ _ _ e.symm,
-    ← conjTranspose_submatrix, hAB, submatrix_submatrix, Equiv.self_comp_symm,
-    submatrix_id_id] at h'
+  rw [Equiv.submatrix_mul_mul_conjTranspose, Equiv.symm_symm, submatrix_submatrix,
+    Equiv.self_comp_symm, submatrix_id_id] at h'
   exact (quadraticRel_mul_mul_conjTranspose_iff.1 h').symm
 
 /-- Simple isometry is transitive. -/
@@ -112,22 +107,9 @@ protected theorem trans [Fintype κ] [DecidableEq κ] {χ : Matrix μ μ R}
   refine ⟨e.trans f, A * e.symm.reindexGL R B,
     mul_mem hA ((X.reindexGL_mem_simpleGL_iff e.symm).2 hB), QuadraticRel.trans ?_ h⟩
   have h'' := (h'.submatrix e).mul_mul_conjTranspose (A : Matrix ι ι R)
-  rw [← submatrix_mul_equiv _ _ _ e, ← submatrix_mul_equiv _ _ _ e, ← conjTranspose_submatrix,
-    submatrix_submatrix] at h''
-  have hB' : (e.symm.reindexGL R B : Matrix ι ι R) = (B : Matrix κ κ R).submatrix e e := by
-    simp
-  rw [Units.val_mul, hB', conjTranspose_mul, Equiv.coe_trans]
+  rw [Equiv.submatrix_mul_mul_conjTranspose, submatrix_submatrix] at h''
+  rw [Units.val_mul, conjTranspose_mul, Equiv.coe_trans]
   simpa only [Matrix.mul_assoc] using h''
-
-/-- Relabelling the basis of a split form gives a simply isometric form. -/
-theorem submatrix_left [Fintype κ] [DecidableEq κ] (ψ : Matrix μ μ R) (e : κ ≃ μ) :
-    IsSimpleIsometric X ε (ψ.submatrix e e) ψ :=
-  ⟨e, 1, one_mem _, by simpa using QuadraticRel.refl ε (ψ.submatrix e e)⟩
-
-/-- A simple change of basis gives a simply isometric form. -/
-theorem mul_mul_conjTranspose (ψ : Matrix ι ι R) {A : GL ι R} (hA : A ∈ X.simpleGL ι) :
-    IsSimpleIsometric X ε ((A : Matrix ι ι R) * ψ * (A : Matrix ι ι R)ᴴ) ψ :=
-  ⟨Equiv.refl ι, A, hA, by simpa using QuadraticRel.refl ε _⟩
 
 /-- Simple isometry is compatible with block sums. -/
 protected theorem fromBlocks [Fintype μ] [DecidableEq μ] {χ : Matrix μ μ R} {χ' : Matrix ν ν R}
@@ -138,7 +120,7 @@ protected theorem fromBlocks [Fintype μ] [DecidableEq μ] {χ : Matrix μ μ R}
   refine ⟨e.sumCongr f, fromBlocksGL (A, B), X.fromBlocksGL_mem_simpleGL hA hB, ?_⟩
   have hblocks : (Matrix.fromBlocks φ 0 0 χ').submatrix (e.sumCongr f) (e.sumCongr f) =
       Matrix.fromBlocks (φ.submatrix e e) 0 0 (χ'.submatrix f f) := by
-    rw [coe_sumCongr, fromBlocks_submatrix_sumMap]
+    rw [Equiv.coe_sumCongr, fromBlocks_submatrix_sumMap]
     simp only [submatrix_zero, Pi.zero_apply]
   rw [hblocks, coe_fromBlocksGL, fromBlocks_conjTranspose, fromBlocks_multiply,
     fromBlocks_multiply]
@@ -154,9 +136,40 @@ protected theorem neg (h : IsSimpleIsometric X ε ψ φ) : IsSimpleIsometric X �
 
 end IsSimpleIsometric
 
+/-- Relabelling the basis of a split form gives a simply isometric form. -/
+theorem _root_.Matrix.isSimpleIsometric_submatrix_left [Fintype κ] [DecidableEq κ]
+    (ψ : Matrix μ μ R) (e : κ ≃ μ) : IsSimpleIsometric X ε (ψ.submatrix e e) ψ :=
+  ⟨e, 1, one_mem _, by simpa using QuadraticRel.refl ε (ψ.submatrix e e)⟩
+
+/-- A simple change of basis gives a simply isometric form. -/
+theorem _root_.Matrix.isSimpleIsometric_mul_mul_conjTranspose [Fintype ι] [DecidableEq ι]
+    (ψ : Matrix ι ι R) {A : GL ι R} (hA : A ∈ X.simpleGL ι) :
+    IsSimpleIsometric X ε ((A : Matrix ι ι R) * ψ * (A : Matrix ι ι R)ᴴ) ψ :=
+  ⟨Equiv.refl ι, A, hA, by simpa using QuadraticRel.refl ε _⟩
+
+/-- For forms on the same index type, the relabelling of the basis in a simple isometry can be
+absorbed into the simple change of basis, since permutation matrices are simple. -/
+theorem isSimpleIsometric_iff_exists_quadraticRel [Fintype ι] [DecidableEq ι]
+    {ψ φ : Matrix ι ι R} :
+    IsSimpleIsometric X ε ψ φ ↔
+      ∃ A ∈ X.simpleGL ι, QuadraticRel ε ((A : Matrix ι ι R) * φ * (A : Matrix ι ι R)ᴴ) ψ := by
+  refine ⟨fun h => ?_, fun ⟨A, hA, h⟩ => ⟨Equiv.refl ι, A, hA, by simpa using h⟩⟩
+  obtain ⟨σ, A, hA, h⟩ := h
+  refine ⟨A * permutationGL σ⁻¹, mul_mem hA (X.permutationGL_mem_simpleGL _), ?_⟩
+  have hP : (permutationGL (k := R) σ⁻¹ : Matrix ι ι R) * φ *
+      (permutationGL (k := R) σ⁻¹ : Matrix ι ι R)ᴴ = φ.submatrix σ σ := by
+    simp only [conjTranspose_coe_permutationGL, coe_permutationGL_mul, mul_coe_permutationGL,
+      inv_inv, submatrix_submatrix, Function.comp_id, Function.id_comp]
+  have h' : ((A * permutationGL σ⁻¹ : GL ι R) : Matrix ι ι R) * φ *
+      ((A * permutationGL σ⁻¹ : GL ι R) : Matrix ι ι R)ᴴ =
+        (A : Matrix ι ι R) * φ.submatrix σ σ * (A : Matrix ι ι R)ᴴ := by
+    rw [← hP, Units.val_mul, conjTranspose_mul]
+    simp only [Matrix.mul_assoc]
+  rwa [h']
+
 /-- Any two forms of rank zero are simply isometric. -/
-theorem isSimpleIsometric_of_isEmpty [Fintype ι] [DecidableEq ι] [IsEmpty ι] [IsEmpty κ]
-    (ψ : Matrix ι ι R) (φ : Matrix κ κ R) : IsSimpleIsometric X ε ψ φ := by
+theorem _root_.Matrix.isSimpleIsometric_of_isEmpty [Fintype ι] [DecidableEq ι] [IsEmpty ι]
+    [IsEmpty κ] (ψ : Matrix ι ι R) (φ : Matrix κ κ R) : IsSimpleIsometric X ε ψ φ := by
   refine ⟨Equiv.equivOfIsEmpty ι κ, 1, one_mem _, ?_⟩
   have h : ((1 : GL ι R) : Matrix ι ι R) *
       φ.submatrix (Equiv.equivOfIsEmpty ι κ) (Equiv.equivOfIsEmpty ι κ) *
@@ -166,15 +179,15 @@ theorem isSimpleIsometric_of_isEmpty [Fintype ι] [DecidableEq ι] [IsEmpty ι] 
 
 /-- Relabelling the two summands of the hyperbolic form `(0 1; 0 0)` along the same bijection gives
 a simply isometric form. -/
-theorem isSimpleIsometric_hyperbolic_of_equiv [Fintype κ] [DecidableEq κ] [DecidableEq μ]
+theorem _root_.Equiv.isSimpleIsometric_hyperbolic [Fintype κ] [DecidableEq κ] [DecidableEq μ]
     (e : κ ≃ μ) :
     IsSimpleIsometric X ε (fromBlocks 0 1 0 0 : Matrix (κ ⊕ κ) (κ ⊕ κ) R)
       (fromBlocks 0 1 0 0 : Matrix (μ ⊕ μ) (μ ⊕ μ) R) := by
   have h : (fromBlocks 0 1 0 0 : Matrix (μ ⊕ μ) (μ ⊕ μ) R).submatrix (e.sumCongr e)
       (e.sumCongr e) = fromBlocks 0 1 0 0 := by
-    rw [coe_sumCongr, fromBlocks_submatrix_sumMap]
+    rw [Equiv.coe_sumCongr, fromBlocks_submatrix_sumMap]
     simp only [submatrix_zero, Pi.zero_apply, submatrix_one_equiv]
-  exact h ▸ IsSimpleIsometric.submatrix_left _ _
+  exact h ▸ Matrix.isSimpleIsometric_submatrix_left _ _
 
 variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
@@ -184,7 +197,7 @@ theorem _root_.Matrix.isSimpleIsometric_fromBlocks_comm (ψ : Matrix ι ι R)
   have h : (fromBlocks φ 0 0 ψ).submatrix (Equiv.sumComm ι κ) (Equiv.sumComm ι κ) =
       fromBlocks ψ 0 0 φ := by
     rw [Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_sum_swap]
-  exact h ▸ IsSimpleIsometric.submatrix_left _ _
+  exact h ▸ Matrix.isSimpleIsometric_submatrix_left _ _
 
 /-- The block sum of split forms is associative up to simple isometry. -/
 theorem _root_.Matrix.isSimpleIsometric_fromBlocks_assoc [Fintype μ] [DecidableEq μ]
@@ -195,7 +208,7 @@ theorem _root_.Matrix.isSimpleIsometric_fromBlocks_assoc [Fintype μ] [Decidable
       (Equiv.sumAssoc ι κ μ).symm = fromBlocks ψ 0 0 (fromBlocks φ 0 0 χ) := by
     simpa only [fromRows_zero, fromCols_zero] using
       fromBlocks_fromBlocks_submatrix_sumAssoc_symm ψ 0 0 φ 0 0 0 0 χ
-  have h' := IsSimpleIsometric.submatrix_left (X := X) (ε := ε)
+  have h' := Matrix.isSimpleIsometric_submatrix_left (X := X) (ε := ε)
     (fromBlocks (fromBlocks ψ 0 0 φ) 0 0 χ) (Equiv.sumAssoc ι κ μ).symm
   rw [h] at h'
   exact h'.symm
@@ -210,7 +223,7 @@ theorem _root_.Matrix.isSimpleIsometric_fromBlocks_of_isEmpty [IsEmpty κ] (ψ :
       · simp
       · exact isEmptyElim j
     · exact isEmptyElim i
-  exact h ▸ IsSimpleIsometric.submatrix_left _ _
+  exact h ▸ Matrix.isSimpleIsometric_submatrix_left _ _
 
 /-- The block sum of the hyperbolic forms `(0 1; 0 0)` on `R^κ ⊕ R^κ` and on `R^μ ⊕ R^μ` is simply
 isometric to the hyperbolic form on `R^(κ ⊕ μ) ⊕ R^(κ ⊕ μ)`. -/
@@ -224,7 +237,7 @@ theorem isSimpleIsometric_fromBlocks_hyperbolic [Fintype μ] [DecidableEq μ] :
         (Equiv.sumSumSumComm κ κ μ μ).symm (Equiv.sumSumSumComm κ κ μ μ).symm =
       fromBlocks 0 1 0 0 := by
     rw [← reindex_apply, reindex_sumSumSumComm_fromBlocks, fromBlocks_zero, fromBlocks_one]
-  have h' := IsSimpleIsometric.submatrix_left (X := X) (ε := ε)
+  have h' := Matrix.isSimpleIsometric_submatrix_left (X := X) (ε := ε)
     (fromBlocks (fromBlocks 0 1 0 0 : Matrix (κ ⊕ κ) (κ ⊕ κ) R) 0 0
       (fromBlocks 0 1 0 0 : Matrix (μ ⊕ μ) (μ ⊕ μ) R)) (Equiv.sumSumSumComm κ κ μ μ).symm
   rw [h] at h'
@@ -232,12 +245,16 @@ theorem isSimpleIsometric_fromBlocks_hyperbolic [Fintype μ] [DecidableEq μ] :
 
 /-- **The hyperbolic normal form**, which underlies Wall's Lemma 5.3: let `ψ` be a split
 `ε`-quadratic form on `R^k ⊕ R^k` whose restriction to the first summand vanishes and whose
-symmetrization pairs the two summands by an `X`-simple matrix `B`. Then `ψ` is `X`-simply isometric
-to the hyperbolic form `(0 1; 0 0)`. -/
-theorem isSimpleIsometric_hyperbolic {ψ : Matrix (κ ⊕ κ) (κ ⊕ κ) R}
+symmetrization pairs the two summands by an `X`-simple matrix `B`. Then an `X`-simple change of
+basis `C = (1 0; * *)`, which keeps the first summand, carries `ψ` to the hyperbolic form
+`(0 1; 0 0)`. -/
+theorem exists_quadraticRel_hyperbolic {ψ : Matrix (κ ⊕ κ) (κ ⊕ κ) R}
     (h : QuadraticRel ε ψ.toBlocks₁₁ 0) {B : GL κ R} (hB : B ∈ X.simpleGL κ)
     (hψ : (B : Matrix κ κ R) = ψ.toBlocks₁₂ + (ε : ℤ) • ψ.toBlocks₂₁ᴴ) :
-    IsSimpleIsometric X ε ψ (fromBlocks 0 1 0 0 : Matrix (κ ⊕ κ) (κ ⊕ κ) R) := by
+    ∃ C ∈ X.simpleGL (κ ⊕ κ), (C : Matrix (κ ⊕ κ) (κ ⊕ κ) R).toBlocks₁₁ = 1 ∧
+      (C : Matrix (κ ⊕ κ) (κ ⊕ κ) R).toBlocks₁₂ = 0 ∧
+        QuadraticRel ε ((C : Matrix (κ ⊕ κ) (κ ⊕ κ) R) * ψ * (C : Matrix (κ ⊕ κ) (κ ⊕ κ) R)ᴴ)
+          (fromBlocks 0 1 0 0) := by
   obtain ⟨χ, hχ⟩ := quadraticRel_def.1 h
   have h₀ : QuadraticRel ε ψ (fromBlocks 0 B 0 ψ.toBlocks₂₂) := by
     refine quadraticRel_def.2 ⟨fromBlocks χ 0 (-ψ.toBlocks₂₁) 0, ?_⟩
@@ -273,8 +290,23 @@ theorem isSimpleIsometric_hyperbolic {ψ : Matrix (κ ⊕ κ) (κ ⊕ κ) R}
     rw [← h₂, ← h₁, Units.val_mul, conjTranspose_mul]
     simp only [Matrix.mul_assoc]
   rw [h₄] at h₃
-  exact (IsSimpleIsometric.mul_mul_conjTranspose ψ hC).symm.trans
-    (IsSimpleIsometric.of_quadraticRel h₃.symm)
+  have hCv : ((C₂ * C₁ : GL (κ ⊕ κ) R) : Matrix (κ ⊕ κ) (κ ⊕ κ) R) =
+      fromBlocks 1 0 (-N) (star B⁻¹ : GL κ R).val := by
+    rw [Units.val_mul, coe_lowerBlockGL, hC₁, coe_fromBlocksGL, fromBlocks_multiply]
+    simp
+  exact ⟨C₂ * C₁, hC, by rw [hCv, toBlocks_fromBlocks₁₁], by rw [hCv, toBlocks_fromBlocks₁₂], h₃⟩
+
+/-- **The hyperbolic normal form**, which underlies Wall's Lemma 5.3: let `ψ` be a split
+`ε`-quadratic form on `R^k ⊕ R^k` whose restriction to the first summand vanishes and whose
+symmetrization pairs the two summands by an `X`-simple matrix `B`. Then `ψ` is `X`-simply isometric
+to the hyperbolic form `(0 1; 0 0)`. -/
+theorem isSimpleIsometric_hyperbolic {ψ : Matrix (κ ⊕ κ) (κ ⊕ κ) R}
+    (h : QuadraticRel ε ψ.toBlocks₁₁ 0) {B : GL κ R} (hB : B ∈ X.simpleGL κ)
+    (hψ : (B : Matrix κ κ R) = ψ.toBlocks₁₂ + (ε : ℤ) • ψ.toBlocks₂₁ᴴ) :
+    IsSimpleIsometric X ε ψ (fromBlocks 0 1 0 0 : Matrix (κ ⊕ κ) (κ ⊕ κ) R) := by
+  obtain ⟨C, hC, -, -, hrel⟩ := exists_quadraticRel_hyperbolic h hB hψ
+  exact (ψ.isSimpleIsometric_mul_mul_conjTranspose hC).symm.trans
+    (IsSimpleIsometric.of_quadraticRel hrel.symm)
 
 /-- **Wall's Lemma 5.4**: the block sum of a form `ψ` with `X`-simple symmetrization and its
 negative is `X`-simply isometric to the hyperbolic form. -/
@@ -286,15 +318,13 @@ theorem isSimpleIsometric_fromBlocks_neg {ψ : Matrix κ κ R} {L : GL κ R} (hL
   have hWm : W ∈ X.simpleGL (κ ⊕ κ) :=
     mul_mem (X.permutationGL_mem_simpleGL _) (X.lowerBlockGL_mem_simpleGL _)
   have hWv : (W : Matrix (κ ⊕ κ) (κ ⊕ κ) R) = fromBlocks 1 1 1 0 := by
-    rw [hW, Units.val_mul, permutationGL_coe, coe_lowerBlockGL, Equiv.Perm.permMatrix,
-      PEquiv.toMatrix_toPEquiv_mul]
-    refine Matrix.ext fun i j => ?_
-    rcases i with i | i <;> rcases j with j | j <;> simp [Equiv.Perm.inv_def]
+    rw [hW, Units.val_mul, coe_permutationGL_mul, coe_lowerBlockGL, Equiv.Perm.inv_def,
+      Equiv.sumComm_symm, Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_left, submatrix_id_id]
   have h : (W : Matrix (κ ⊕ κ) (κ ⊕ κ) R) * fromBlocks ψ 0 0 (-ψ) *
       (W : Matrix (κ ⊕ κ) (κ ⊕ κ) R)ᴴ = fromBlocks 0 ψ ψ ψ := by
     rw [hWv, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply]
     simp
-  refine (IsSimpleIsometric.mul_mul_conjTranspose (fromBlocks ψ 0 0 (-ψ)) hWm).symm.trans ?_
+  refine ((fromBlocks ψ 0 0 (-ψ)).isSimpleIsometric_mul_mul_conjTranspose hWm).symm.trans ?_
   rw [h]
   refine isSimpleIsometric_hyperbolic ?_ hL ?_
   · rw [toBlocks_fromBlocks₁₁]

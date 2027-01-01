@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.LTheory.Decoration
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AlgebraicK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Simple changes of basis
@@ -27,6 +28,8 @@ matrices and the scalar matrices of units whose class lies in `X`.
 * `TauCeti.Decoration.scalar_mem_simpleGL`: a scalar matrix `a I` is `X`-simple when the class of
   `a` lies in `X`.
 * `TauCeti.Decoration.permutationGL_mem_simpleGL`: permutation matrices are `X`-simple.
+* `TauCeti.Decoration.star_mem_simpleGL_iff`, `TauCeti.Decoration.neg_mem_simpleGL_iff`: a matrix
+  is `X`-simple exactly when its conjugate transpose, or its negative, is.
 
 ## References
 
@@ -68,13 +71,14 @@ theorem reindexGL_mem_simpleGL_iff (e : ι ≃ κ) {u : GL ι R} :
 
 /-- The conjugate transpose of a simple matrix is simple. -/
 theorem star_mem_simpleGL {u : GL ι R} (hu : u ∈ X.simpleGL ι) : star u ∈ X.simpleGL ι := by
-  have h : AlgebraicK1.mkOfFintype R ι (star u) = star (AlgebraicK1.mkOfFintype R ι u) := by
-    rw [AlgebraicK1.mkOfFintype_apply, AlgebraicK1.mkOfFintype_apply, AlgebraicK1.star_mk]
-    refine congrArg _ (Units.ext ?_)
-    ext i j
-    simp [star_eq_conjTranspose]
-  rw [mem_simpleGL_iff, h]
+  rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_apply, ← Equiv.star_reindexGL,
+    ← AlgebraicK1.star_mk, ← AlgebraicK1.mkOfFintype_apply]
   exact X.star_mem hu
+
+/-- A matrix is simple exactly when its conjugate transpose is. -/
+@[simp]
+theorem star_mem_simpleGL_iff {u : GL ι R} : star u ∈ X.simpleGL ι ↔ u ∈ X.simpleGL ι :=
+  ⟨fun h => star_star u ▸ X.star_mem_simpleGL h, X.star_mem_simpleGL⟩
 
 /-- A block diagonal sum of simple matrices is simple. -/
 theorem fromBlocksGL_mem_simpleGL {u : GL ι R} {v : GL κ R} (hu : u ∈ X.simpleGL ι)
@@ -104,15 +108,19 @@ theorem scalar_mem_simpleGL {a : Rˣ} (ha : AlgebraicK1.ofUnits R a ∈ X.carrie
 
 /-- The matrix `-1` is simple, since the class of `-1` belongs to every decoration. -/
 theorem neg_one_mem_simpleGL : (-1 : GL ι R) ∈ X.simpleGL ι := by
-  have h : GeneralLinearGroup.scalar ι (-1 : Rˣ) = -1 :=
-    Units.ext (by rw [GeneralLinearGroup.coe_scalar, Units.val_neg, Units.val_neg, Units.val_one,
-      Units.val_one, map_neg, map_one])
+  have h : GeneralLinearGroup.scalar ι (-1 : Rˣ) = -1 := Units.ext (by
+    simp only [GeneralLinearGroup.coe_scalar, Units.val_neg, Units.val_one, map_neg, map_one])
   exact h ▸ X.scalar_mem_simpleGL X.ofUnits_neg_one_mem
 
 /-- The negative of a simple matrix is simple. -/
 theorem neg_mem_simpleGL {u : GL ι R} (hu : u ∈ X.simpleGL ι) : -u ∈ X.simpleGL ι := by
   rw [← neg_one_mul]
   exact mul_mem X.neg_one_mem_simpleGL hu
+
+/-- A matrix is simple exactly when its negative is. -/
+@[simp]
+theorem neg_mem_simpleGL_iff {u : GL ι R} : -u ∈ X.simpleGL ι ↔ u ∈ X.simpleGL ι :=
+  ⟨fun h => neg_neg u ▸ X.neg_mem_simpleGL h, X.neg_mem_simpleGL⟩
 
 /-- The scalar matrix `ε I` of a sign `ε` is simple. -/
 theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :

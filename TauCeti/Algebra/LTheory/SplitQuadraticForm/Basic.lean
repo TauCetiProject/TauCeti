@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.LTheory.Simple.Isometry
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Nonsingular simple split quadratic forms
@@ -28,6 +31,10 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
 
 * `TauCeti.SplitQuadraticForm.IsIsometric.sum`, `TauCeti.SplitQuadraticForm.IsIsometric.neg`:
   block sums and negatives of isometric forms are isometric.
+* `TauCeti.SplitQuadraticForm.coe_hyperbolic_symmetrization`: the symmetrization of the
+  hyperbolic form is the block matrix `(0 1; ε 0)`.
+* `TauCeti.SplitQuadraticForm.isBasedLagrangian_iff`: the based lagrangians of a form are the
+  images of the first summand under the `X`-isometries from the hyperbolic form.
 * `TauCeti.SplitQuadraticForm.isIsometric_hyperbolic_iff`: **Wall's Lemma 5.3**.
 * `TauCeti.SplitQuadraticForm.isIsometric_sum_neg`: **Wall's Lemma 5.4**.
 
@@ -66,12 +73,6 @@ namespace SplitQuadraticForm
 
 variable {R : Type*} [Ring R] [StarRing R] {ε : ℤˣ} {X : Decoration R} {r s k : ℕ}
 
-/-- Relabelling commutes with the symmetrization `ψ ↦ ψ + ε ψᴴ`. -/
-private theorem submatrix_add_smul_conjTranspose {ι κ : Type*} (ψ : Matrix ι ι R) (e : κ → ι) :
-    (ψ + (ε : ℤ) • ψᴴ).submatrix e e = ψ.submatrix e e + (ε : ℤ) • (ψ.submatrix e e)ᴴ := by
-  refine Matrix.ext fun i j => ?_
-  simp
-
 /-- A split form is determined by its matrix. -/
 @[ext]
 theorem ext {F G : SplitQuadraticForm R ε X r} (h : F.ψ = G.ψ) : F = G := by
@@ -97,20 +98,23 @@ def sum (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s) :
       rw [fromBlocks_conjTranspose, fromBlocks_smul, fromBlocks_add]
       simp
     rw [coe_blockSumGL, F.coe_symmetrization, G.coe_symmetrization, h, reindex_apply,
-      submatrix_add_smul_conjTranspose]
+      submatrix_add_zsmul_conjTranspose]
   symmetrization_mem := by
-    have h : blockSumGL R (F.symmetrization, G.symmetrization) =
-        finSumFinEquiv.reindexGL R (fromBlocksGL (F.symmetrization, G.symmetrization)) := by
-      refine Units.ext ?_
-      rw [coe_blockSumGL, Equiv.coe_reindexGL, coe_fromBlocksGL, reindex_apply]
-    rw [h, X.reindexGL_mem_simpleGL_iff]
-    exact X.fromBlocksGL_mem_simpleGL F.symmetrization_mem G.symmetrization_mem
+    rw [X.mem_simpleGL_fin_iff, AlgebraicK1.mk_blockSumGL]
+    exact mul_mem (X.mem_simpleGL_fin_iff.1 F.symmetrization_mem)
+      (X.mem_simpleGL_fin_iff.1 G.symmetrization_mem)
 
 /-- The matrix of a block sum. -/
 @[simp]
 theorem sum_ψ (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s) :
     (F.sum G).ψ =
       (fromBlocks F.ψ 0 0 G.ψ).submatrix finSumFinEquiv.symm finSumFinEquiv.symm :=
+  (rfl)
+
+/-- The symmetrization of a block sum is the block sum of the symmetrizations. -/
+@[simp]
+theorem sum_symmetrization (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s) :
+    (F.sum G).symmetrization = blockSumGL R (F.symmetrization, G.symmetrization) :=
   (rfl)
 
 /-- The negative of a form. -/
@@ -127,12 +131,19 @@ instance : Neg (SplitQuadraticForm R ε X r) where
 theorem neg_ψ (F : SplitQuadraticForm R ε X r) : (-F).ψ = -F.ψ :=
   (rfl)
 
+/-- The symmetrization of the negative of a form is the negative of the symmetrization. -/
+@[simp]
+theorem neg_symmetrization (F : SplitQuadraticForm R ε X r) :
+    (-F).symmetrization = -F.symmetrization :=
+  (rfl)
+
 /-- Relabelling the basis of a form. -/
 def reindex (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) : SplitQuadraticForm R ε X s where
   ψ := F.ψ.submatrix e.symm e.symm
   symmetrization := e.reindexGL R F.symmetrization
   coe_symmetrization := by
-    rw [Equiv.coe_reindexGL, F.coe_symmetrization, submatrix_add_smul_conjTranspose]
+    rw [Equiv.coe_reindexGL, F.coe_symmetrization,
+      submatrix_add_zsmul_conjTranspose]
   symmetrization_mem := (X.reindexGL_mem_simpleGL_iff e).2 F.symmetrization_mem
 
 /-- The matrix of a relabelled form. -/
@@ -141,32 +152,24 @@ theorem reindex_ψ (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) :
     (F.reindex e).ψ = F.ψ.submatrix e.symm e.symm :=
   (rfl)
 
-/-- The symmetrization `(0 1; ε 0)` of the hyperbolic form, as a product of a diagonal sign
-matrix and the permutation matrix swapping the two summands. -/
-private theorem coe_hyperbolic_symmetrization (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ)
+/-- The symmetrization of a relabelled form is the relabelled symmetrization. -/
+@[simp]
+theorem reindex_symmetrization (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) :
+    (F.reindex e).symmetrization = e.reindexGL R F.symmetrization :=
+  (rfl)
+
+/-- The matrix `(0 1; ε 0)` of the symmetrization of the hyperbolic form, as the product of the
+block diagonal sign matrix `(1 0; 0 ε)` and the permutation matrix swapping the two summands. -/
+private theorem coe_hyperbolicSymmetrization (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ)
     (r : ℕ) :
     (finSumFinEquiv.reindexGL R
       (fromBlocksGL (1, GeneralLinearGroup.scalar (Fin r)
           (Units.map (Int.castRingHom R : ℤ →* R) ε)) *
         permutationGL (Equiv.sumComm (Fin r) (Fin r))) : Matrix (Fin (r + r)) (Fin (r + r)) R) =
-      hyperbolicMatrix R r + (ε : ℤ) • (hyperbolicMatrix R r)ᴴ := by
-  have h : (fromBlocks 0 1 ((ε : ℤ) • 1) 0 : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) R) =
-      fromBlocks 0 1 0 0 + (ε : ℤ) • (fromBlocks 0 1 0 0)ᴴ := by
-    rw [fromBlocks_conjTranspose, fromBlocks_smul, fromBlocks_add]
-    simp
-  have hε : (GeneralLinearGroup.scalar (Fin r) (Units.map (Int.castRingHom R : ℤ →* R) ε) :
-      Matrix (Fin r) (Fin r) R) = (ε : ℤ) • 1 := by
-    rw [GeneralLinearGroup.coe_scalar, Units.coe_map, MonoidHom.coe_ofClass, Int.coe_castRingHom,
-      zsmul_one, map_intCast]
-  have hprod : (fromBlocks 1 0 0 ((ε : ℤ) • 1) :
-      Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) R) *
-        Equiv.Perm.permMatrix R (Equiv.sumComm (Fin r) (Fin r))⁻¹ =
-          fromBlocks 0 1 ((ε : ℤ) • 1) 0 := by
-    rw [Equiv.Perm.permMatrix, PEquiv.mul_toMatrix_toPEquiv]
-    refine Matrix.ext fun i j => ?_
-    rcases i with i | i <;> rcases j with j | j <;> simp [Equiv.Perm.inv_def]
-  rw [Equiv.coe_reindexGL, Units.val_mul, coe_fromBlocksGL, permutationGL_coe, hε,
-    Units.val_one, hprod, h, hyperbolicMatrix_eq_submatrix, submatrix_add_smul_conjTranspose]
+      (fromBlocks 0 1 ((ε : ℤ) • 1) 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
+  rw [Equiv.coe_reindexGL, Units.val_mul, coe_fromBlocksGL, mul_coe_permutationGL,
+    Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_right]
+  simp [GeneralLinearGroup.coe_scalar]
 
 variable (R ε X) in
 /-- The hyperbolic form `(0 1; 0 0)` of rank `2r`. -/
@@ -177,7 +180,11 @@ def hyperbolic (r : ℕ) : SplitQuadraticForm R ε X (r + r) where
       (fromBlocksGL (1, GeneralLinearGroup.scalar (Fin r)
           (Units.map (Int.castRingHom R : ℤ →* R) ε)) *
         permutationGL (Equiv.sumComm (Fin r) (Fin r)))
-  coe_symmetrization := coe_hyperbolic_symmetrization R ε r
+  coe_symmetrization := by
+    rw [coe_hyperbolicSymmetrization, hyperbolicMatrix_eq_submatrix,
+      ← submatrix_add_zsmul_conjTranspose, fromBlocks_conjTranspose, fromBlocks_smul,
+      fromBlocks_add]
+    simp
   symmetrization_mem :=
     (X.reindexGL_mem_simpleGL_iff _).2 <|
       mul_mem (X.fromBlocksGL_mem_simpleGL (one_mem _) (X.scalar_intUnit_mem_simpleGL ε))
@@ -187,6 +194,13 @@ def hyperbolic (r : ℕ) : SplitQuadraticForm R ε X (r + r) where
 @[simp]
 theorem hyperbolic_ψ (r : ℕ) : (hyperbolic R ε X r).ψ = hyperbolicMatrix R r :=
   (rfl)
+
+/-- The symmetrization of the hyperbolic form is the block matrix `(0 1; ε 0)`, relabelled along
+`Fin r ⊕ Fin r ≃ Fin (r + r)`. -/
+theorem coe_hyperbolic_symmetrization (r : ℕ) :
+    ((hyperbolic R ε X r).symmetrization : Matrix (Fin (r + r)) (Fin (r + r)) R) =
+      (fromBlocks 0 1 ((ε : ℤ) • 1) 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm :=
+  coe_hyperbolicSymmetrization R ε r
 
 /-- An **`X`-isometry** from `F` to `G` is an `X`-simple matrix `A` with `A ψ_G Aᴴ ∼ ψ_F`; the
 forms are `X`-isometric when there is one. -/
@@ -203,25 +217,8 @@ theorem isIsometric_def {F G : SplitQuadraticForm R ε X r} :
 /-- Forms of the same rank are `X`-isometric exactly when their matrices are simply isometric:
 relabelling the basis is an `X`-simple change of basis. -/
 theorem isIsometric_iff_isSimpleIsometric {F G : SplitQuadraticForm R ε X r} :
-    F.IsIsometric G ↔ IsSimpleIsometric X ε F.ψ G.ψ := by
-  constructor
-  · rintro ⟨A, hA, h⟩
-    exact isSimpleIsometric_def.2 ⟨Equiv.refl _, A, hA, by simpa using h⟩
-  · intro h
-    obtain ⟨σ, A, hA, h⟩ := isSimpleIsometric_def.1 h
-    refine ⟨A * permutationGL σ⁻¹, mul_mem hA (X.permutationGL_mem_simpleGL _), ?_⟩
-    have hP : (permutationGL (k := R) σ⁻¹ : Matrix (Fin r) (Fin r) R) * G.ψ *
-        (permutationGL (k := R) σ⁻¹ : Matrix (Fin r) (Fin r) R)ᴴ = G.ψ.submatrix σ σ := by
-      rw [permutationGL_coe, inv_inv, conjTranspose_permMatrix, Equiv.Perm.permMatrix,
-        Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv,
-        submatrix_submatrix]
-      simp [Equiv.Perm.inv_def]
-    have h' : ((A * permutationGL σ⁻¹ : GL (Fin r) R) : Matrix (Fin r) (Fin r) R) * G.ψ *
-        ((A * permutationGL σ⁻¹ : GL (Fin r) R) : Matrix (Fin r) (Fin r) R)ᴴ =
-          (A : Matrix (Fin r) (Fin r) R) * G.ψ.submatrix σ σ * (A : Matrix _ _ R)ᴴ := by
-      rw [← hP, Units.val_mul, conjTranspose_mul]
-      simp only [Matrix.mul_assoc]
-    rwa [h']
+    F.IsIsometric G ↔ IsSimpleIsometric X ε F.ψ G.ψ :=
+  isIsometric_def.trans isSimpleIsometric_iff_exists_quadraticRel.symm
 
 /-- `X`-isometry is an equivalence relation. -/
 theorem isIsometric_equivalence :
@@ -233,23 +230,20 @@ theorem isIsometric_equivalence :
 
 /-- Negation preserves `X`-isometry. -/
 theorem IsIsometric.neg {F G : SplitQuadraticForm R ε X r} (h : F.IsIsometric G) :
-    (-F).IsIsometric (-G) := by
-  obtain ⟨A, hA, h⟩ := h
-  refine ⟨A, hA, ?_⟩
-  rw [neg_ψ, neg_ψ, Matrix.mul_neg, Matrix.neg_mul]
-  exact h.neg
+    (-F).IsIsometric (-G) :=
+  isIsometric_iff_isSimpleIsometric.2 (isIsometric_iff_isSimpleIsometric.1 h).neg
 
 /-- Relabelling the basis of a form of rank `r` gives an `X`-isometric form. -/
 theorem isIsometric_reindex (σ : Equiv.Perm (Fin r)) (F : SplitQuadraticForm R ε X r) :
     (F.reindex σ).IsIsometric F :=
-  isIsometric_iff_isSimpleIsometric.2 (IsSimpleIsometric.submatrix_left _ _)
+  isIsometric_iff_isSimpleIsometric.2 (Matrix.isSimpleIsometric_submatrix_left _ _)
 
 /-- The matrix of a block sum is simply isometric to the block matrix of its summands. -/
 theorem isSimpleIsometric_sum (F : SplitQuadraticForm R ε X r)
     (G : SplitQuadraticForm R ε X s) :
     IsSimpleIsometric X ε (F.sum G).ψ (fromBlocks F.ψ 0 0 G.ψ) := by
   rw [sum_ψ]
-  exact IsSimpleIsometric.submatrix_left _ _
+  exact Matrix.isSimpleIsometric_submatrix_left _ _
 
 /-- Block sums preserve `X`-isometry. -/
 theorem IsIsometric.sum {F F' : SplitQuadraticForm R ε X r} {G G' : SplitQuadraticForm R ε X s}
@@ -270,7 +264,7 @@ theorem isSimpleIsometric_hyperbolic_ψ (r : ℕ) :
     IsSimpleIsometric X ε (hyperbolic R ε X r).ψ
       (fromBlocks 0 1 0 0 : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) R) := by
   rw [hyperbolic_ψ, hyperbolicMatrix_eq_submatrix]
-  exact IsSimpleIsometric.submatrix_left _ _
+  exact Matrix.isSimpleIsometric_submatrix_left _ _
 
 /-- The block sum of the hyperbolic forms of ranks `2m` and `2n` is simply isometric to the
 hyperbolic form of rank `2(m + n)`. -/
@@ -280,7 +274,7 @@ theorem isSimpleIsometric_hyperbolic_sum_hyperbolic (m n : ℕ) :
   (isSimpleIsometric_sum _ _).trans <|
     ((isSimpleIsometric_hyperbolic_ψ m).fromBlocks (isSimpleIsometric_hyperbolic_ψ n)).trans <|
       isSimpleIsometric_fromBlocks_hyperbolic.trans <|
-        (isSimpleIsometric_hyperbolic_of_equiv finSumFinEquiv).trans
+        finSumFinEquiv.isSimpleIsometric_hyperbolic.trans
           (isSimpleIsometric_hyperbolic_ψ (m + n)).symm
 
 /-- A **based lagrangian** of a form of rank `2k`: `k` rows `P` which are the first half of an
@@ -310,69 +304,85 @@ theorem isBasedLagrangian_def {F : SplitQuadraticForm R ε X (k + k)}
                 (U : Matrix _ _ R)ᴴ).submatrix (Fin.castAdd k) (Fin.natAdd k) :=
   Iff.rfl
 
-/-- The symmetrization in a new basis is the symmetrization of the form in that basis:
-`A (ψ + ε ψᴴ) Aᴴ = A ψ Aᴴ + ε (A ψ Aᴴ)ᴴ`. -/
-theorem mul_symmetrization_mul_conjTranspose (F : SplitQuadraticForm R ε X r)
-    (A : Matrix (Fin s) (Fin r) R) :
+/-- The pullback of the symmetrization along a matrix `A` is the symmetrization of the pullback
+of the form: `A (ψ + ε ψᴴ) Aᴴ = A ψ Aᴴ + ε (A ψ Aᴴ)ᴴ`. -/
+theorem mul_symmetrization_mul_conjTranspose {ι : Type*} (F : SplitQuadraticForm R ε X r)
+    (A : Matrix ι (Fin r) R) :
     A * (F.symmetrization : Matrix (Fin r) (Fin r) R) * Aᴴ =
       A * F.ψ * Aᴴ + (ε : ℤ) • (A * F.ψ * Aᴴ)ᴴ := by
-  rw [F.coe_symmetrization]
-  simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+  rw [F.coe_symmetrization, mul_add_zsmul_conjTranspose_mul_conjTranspose]
 
-/-- Restricting `U ψ Uᴴ` to the first `k` basis vectors restricts `U` to its first `k` rows. -/
-private theorem submatrix_castAdd_mul_mul_conjTranspose
-    (U ψ : Matrix (Fin (k + k)) (Fin (k + k)) R) :
-    (U * ψ * Uᴴ).submatrix (Fin.castAdd k) (Fin.castAdd k) =
-      U.submatrix (Fin.castAdd k) id * ψ * (U.submatrix (Fin.castAdd k) id)ᴴ := by
-  rw [submatrix_mul _ _ _ id _ Function.bijective_id,
-    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, ← conjTranspose_submatrix]
+/-- **Based lagrangians are images of the first summand**: `P` is a based lagrangian of a form `F`
+of rank `2k` exactly when it consists of the first `k` rows of an `X`-simple matrix `U` with
+`U ψ_F Uᴴ ∼ ψ_H`, that is, of an `X`-isometry `U` from the hyperbolic form `H` to `F`. -/
+theorem isBasedLagrangian_iff {F : SplitQuadraticForm R ε X (k + k)}
+    {P : Matrix (Fin k) (Fin (k + k)) R} :
+    F.IsBasedLagrangian P ↔ ∃ U ∈ X.simpleGL (Fin (k + k)),
+      (U : Matrix (Fin (k + k)) (Fin (k + k)) R).submatrix (Fin.castAdd k) id = P ∧
+        QuadraticRel ε ((U : Matrix (Fin (k + k)) (Fin (k + k)) R) * F.ψ * (U : Matrix _ _ R)ᴴ)
+          (hyperbolic R ε X k).ψ := by
+  constructor
+  · rintro ⟨hP, U, hU, rfl, B, hB, hBU⟩
+    set ψ' := ((U : Matrix (Fin (k + k)) (Fin (k + k)) R) * F.ψ *
+      (U : Matrix _ _ R)ᴴ).submatrix finSumFinEquiv finSumFinEquiv with hψ'
+    have h₁₁ : QuadraticRel ε ψ'.toBlocks₁₁ 0 := by
+      have h : ψ'.toBlocks₁₁ = ((U : Matrix (Fin (k + k)) (Fin (k + k)) R) * F.ψ *
+          (U : Matrix _ _ R)ᴴ).submatrix (Fin.castAdd k) (Fin.castAdd k) := by
+        refine Matrix.ext fun i j => ?_
+        simp [hψ', toBlocks₁₁]
+      rwa [h, ← submatrix_mul_mul_submatrix, ← conjTranspose_submatrix]
+    have h₁₂ : (B : Matrix (Fin k) (Fin k) R) =
+        ψ'.toBlocks₁₂ + (ε : ℤ) • ψ'.toBlocks₂₁ᴴ := by
+      rw [hBU, F.mul_symmetrization_mul_conjTranspose]
+      refine Matrix.ext fun i j => ?_
+      simp only [hψ', toBlocks₁₂, toBlocks₂₁, submatrix_apply, Matrix.add_apply,
+        Matrix.smul_apply, conjTranspose_apply, Matrix.of_apply, finSumFinEquiv_apply_left,
+        finSumFinEquiv_apply_right]
+    obtain ⟨C, hC, hC₁₁, hC₁₂, hrel⟩ := exists_quadraticRel_hyperbolic h₁₁ hB h₁₂
+    refine ⟨finSumFinEquiv.reindexGL R C * U,
+      mul_mem ((X.reindexGL_mem_simpleGL_iff _).2 hC) hU, ?_, ?_⟩
+    · have h₁ (i j : Fin k) : (C : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) R) (.inl i) (.inl j) =
+          (1 : Matrix (Fin k) (Fin k) R) i j := congrFun₂ hC₁₁ i j
+      have h₂ (i j : Fin k) :
+          (C : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) R) (.inl i) (.inr j) = 0 :=
+        congrFun₂ hC₁₂ i j
+      have h₃ (x : Fin k) : finSumFinEquiv.symm (x.addNat k) = (.inr x : Fin k ⊕ Fin k) := by
+        rw [← Fin.natAdd_eq_addNat, finSumFinEquiv_symm_apply_natAdd]
+      refine Matrix.ext fun i j => ?_
+      simp [Matrix.mul_apply, Fin.sum_univ_add, h₁, h₂, h₃, Matrix.one_apply]
+    · have h := hrel.submatrix finSumFinEquiv.symm
+      rw [Equiv.submatrix_mul_mul_conjTranspose, Equiv.symm_symm, hψ', submatrix_submatrix,
+        Equiv.self_comp_symm, submatrix_id_id, ← hyperbolicMatrix_eq_submatrix] at h
+      rw [Units.val_mul, conjTranspose_mul, hyperbolic_ψ]
+      simpa only [Matrix.mul_assoc] using h
+  · rintro ⟨U, hU, rfl, h⟩
+    rw [hyperbolic_ψ] at h
+    refine ⟨?_, U, hU, rfl, 1, one_mem _, ?_⟩
+    · have h₀ : (hyperbolicMatrix R k).submatrix (Fin.castAdd k) (Fin.castAdd k) = 0 := by
+        refine Matrix.ext fun i j => ?_
+        simp [hyperbolicMatrix_eq_submatrix]
+      have h' := h.submatrix (Fin.castAdd k)
+      rwa [h₀, ← submatrix_mul_mul_submatrix, ← conjTranspose_submatrix] at h'
+    · rw [Units.val_one, F.mul_symmetrization_mul_conjTranspose, h.add_smul_conjTranspose_eq]
+      refine Matrix.ext fun i j => ?_
+      simp only [hyperbolicMatrix_eq_submatrix, submatrix_apply, Matrix.add_apply,
+        Matrix.smul_apply, conjTranspose_apply, finSumFinEquiv_symm_apply_castAdd,
+        finSumFinEquiv_symm_apply_natAdd, fromBlocks_apply₁₂, fromBlocks_apply₂₁,
+        Matrix.zero_apply, star_zero, smul_zero, add_zero]
 
 /-- A form which is `X`-isometric to the hyperbolic form has a based lagrangian: the preimage of
 the first summand. -/
 theorem IsIsometric.exists_isBasedLagrangian {F : SplitQuadraticForm R ε X (k + k)}
     (hF : F.IsIsometric (hyperbolic R ε X k)) : ∃ P, F.IsBasedLagrangian P := by
   obtain ⟨U, hU, h⟩ := isIsometric_equivalence.symm hF
-  rw [hyperbolic_ψ] at h
-  refine ⟨(U : Matrix (Fin (k + k)) (Fin (k + k)) R).submatrix (Fin.castAdd k) id, ?_, U,
-    hU, rfl, 1, one_mem _, ?_⟩
-  · have h₀ : (hyperbolicMatrix R k).submatrix (Fin.castAdd k) (Fin.castAdd k) = 0 := by
-      refine Matrix.ext fun i j => ?_
-      simp [hyperbolicMatrix_eq_submatrix]
-    simpa only [h₀, submatrix_castAdd_mul_mul_conjTranspose] using h.submatrix (Fin.castAdd k)
-  · rw [Units.val_one, F.mul_symmetrization_mul_conjTranspose, h.add_smul_conjTranspose_eq]
-    refine Matrix.ext fun i j => ?_
-    simp only [hyperbolicMatrix_eq_submatrix, submatrix_apply, Matrix.add_apply,
-      Matrix.smul_apply, conjTranspose_apply, finSumFinEquiv_symm_apply_castAdd,
-      finSumFinEquiv_symm_apply_natAdd, fromBlocks_apply₁₂, fromBlocks_apply₂₁, Matrix.zero_apply,
-      star_zero, smul_zero, add_zero]
+  exact ⟨_, isBasedLagrangian_iff.2 ⟨U, hU, rfl, h⟩⟩
 
 /-- A form with a based lagrangian is `X`-isometric to the hyperbolic form. -/
 theorem IsBasedLagrangian.isIsometric_hyperbolic {F : SplitQuadraticForm R ε X (k + k)}
     {P : Matrix (Fin k) (Fin (k + k)) R} (hF : F.IsBasedLagrangian P) :
     F.IsIsometric (hyperbolic R ε X k) := by
-  obtain ⟨hP, U, hU, rfl, B, hB, hBU⟩ := hF
-  set ψ' := ((U : Matrix (Fin (k + k)) (Fin (k + k)) R) * F.ψ *
-    (U : Matrix _ _ R)ᴴ).submatrix finSumFinEquiv finSumFinEquiv with hψ'
-  have h₁₁ : QuadraticRel ε ψ'.toBlocks₁₁ 0 := by
-    have h : ψ'.toBlocks₁₁ = ((U : Matrix (Fin (k + k)) (Fin (k + k)) R) * F.ψ *
-        (U : Matrix _ _ R)ᴴ).submatrix (Fin.castAdd k) (Fin.castAdd k) := by
-      refine Matrix.ext fun i j => ?_
-      simp [hψ', toBlocks₁₁]
-    rwa [h, submatrix_castAdd_mul_mul_conjTranspose]
-  have h₁₂ : (B : Matrix (Fin k) (Fin k) R) =
-      ψ'.toBlocks₁₂ + (ε : ℤ) • ψ'.toBlocks₂₁ᴴ := by
-    rw [hBU, F.mul_symmetrization_mul_conjTranspose]
-    refine Matrix.ext fun i j => ?_
-    simp only [hψ', toBlocks₁₂, toBlocks₂₁, submatrix_apply, Matrix.add_apply, Matrix.smul_apply,
-      conjTranspose_apply, Matrix.of_apply, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
-  have h := isSimpleIsometric_hyperbolic h₁₁ hB h₁₂
-  have hF : IsSimpleIsometric X ε F.ψ ψ' :=
-    (IsSimpleIsometric.mul_mul_conjTranspose F.ψ hU).symm.trans <| by
-      have h := IsSimpleIsometric.submatrix_left (X := X) (ε := ε) ψ' finSumFinEquiv.symm
-      rwa [hψ', submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id] at h
-  exact isIsometric_iff_isSimpleIsometric.2
-    (hF.trans (h.trans (isSimpleIsometric_hyperbolic_ψ k).symm))
+  obtain ⟨U, hU, -, h⟩ := isBasedLagrangian_iff.1 hF
+  exact isIsometric_equivalence.symm ⟨U, hU, h⟩
 
 /-- **Wall's Lemma 5.3**: a form is `X`-isometric to the hyperbolic form exactly when it has a
 based lagrangian. -/

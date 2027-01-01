@@ -122,7 +122,7 @@ private def hyperbolicClasses : AddSubmonoid (IsometryClass R ε X) where
   carrier := {x | ∃ m : ℕ, Quotient.mk _ ⟨m + m, hyperbolic R ε X m⟩ = x}
   zero_mem' := by
     have : IsEmpty (Fin (0 + 0)) := Fin.isEmpty'
-    exact ⟨0, Quotient.sound (isSimpleIsometric_of_isEmpty _ _)⟩
+    exact ⟨0, Quotient.sound (Matrix.isSimpleIsometric_of_isEmpty _ _)⟩
   add_mem' := by
     rintro _ _ ⟨m, rfl⟩ ⟨n, rfl⟩
     exact ⟨m + n, Quotient.sound (isSimpleIsometric_hyperbolic_sum_hyperbolic m n).symm⟩
@@ -168,6 +168,11 @@ open SplitQuadraticForm
 def mk (F : SplitQuadraticForm R ε X r) : EvenLGroup R ε X :=
   QuotientAddGroup.mk (FreeAddCommGroup.of ⟨r, F⟩)
 
+/-- The class of a form is the image of its generator in the presentation of the even L-group. -/
+theorem mk_def (F : SplitQuadraticForm R ε X r) :
+    mk F = QuotientAddGroup.mk (FreeAddCommGroup.of ⟨r, F⟩) :=
+  (rfl)
+
 private theorem mk_relation {x : FreeAddCommGroup (Σ r : ℕ, SplitQuadraticForm R ε X r)}
     (hx : x ∈ evenRelations R ε X) : (x : EvenLGroup R ε X) = 0 :=
   (QuotientAddGroup.eq_zero_iff x).2 (AddSubgroup.subset_closure hx)
@@ -176,7 +181,7 @@ private theorem mk_relation {x : FreeAddCommGroup (Σ r : ℕ, SplitQuadraticFor
 theorem mk_eq_mk_of_isIsometric {F G : SplitQuadraticForm R ε X r} (h : F.IsIsometric G) :
     mk F = mk G := by
   refine sub_eq_zero.1 ?_
-  rw [mk, mk, ← QuotientAddGroup.mk_sub]
+  rw [mk_def, mk_def, ← QuotientAddGroup.mk_sub]
   exact mk_relation (Or.inl ⟨r, F, G, h, rfl⟩)
 
 /-- The class of a block sum is the sum of the classes. -/
@@ -184,7 +189,7 @@ theorem mk_eq_mk_of_isIsometric {F G : SplitQuadraticForm R ε X r} (h : F.IsIso
 theorem mk_sum (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s) :
     mk (F.sum G) = mk F + mk G := by
   refine sub_eq_zero.1 ?_
-  rw [← sub_sub, mk, mk, mk, ← QuotientAddGroup.mk_sub, ← QuotientAddGroup.mk_sub]
+  rw [← sub_sub, mk_def, mk_def, mk_def, ← QuotientAddGroup.mk_sub, ← QuotientAddGroup.mk_sub]
   exact mk_relation (Or.inr (Or.inl ⟨r, s, F, G, rfl⟩))
 
 /-- Hyperbolic forms have class zero. -/
@@ -212,7 +217,7 @@ theorem mk_reindex (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) :
     mk (F.reindex e) = mk F :=
   mk_eq_mk_of_isSimpleIsometric <| by
     rw [reindex_ψ]
-    exact IsSimpleIsometric.submatrix_left _ _
+    exact Matrix.isSimpleIsometric_submatrix_left _ _
 
 /-- The class of `-F` is inverse to the class of `F`. -/
 @[simp]
@@ -304,7 +309,7 @@ theorem mk_eq_zero_iff {F : SplitQuadraticForm R ε X r} :
     have hcard : r + (m + m) = 0 + k + (0 + k) := by simpa using Fintype.card_congr e
     refine ⟨m, 0 + k, hcard, isIsometric_iff_isSimpleIsometric.2 ?_⟩
     rw [reindex_ψ]
-    exact (IsSimpleIsometric.submatrix_left _ _).trans h'
+    exact (Matrix.isSimpleIsometric_submatrix_left _ _).trans h'
   · rintro ⟨m, n, h, hF⟩
     have h' := mk_eq_mk_of_isIsometric hF
     simpa using h'

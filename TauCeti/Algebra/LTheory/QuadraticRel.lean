@@ -20,8 +20,8 @@ Let `R` be a ring with involution and `ε = ±1`. A split `ε`-quadratic form on
 module `R^n` of row vectors is a square matrix `ψ`, taken up to the relation
 `ψ ∼ ψ + χ - ε χᴴ`. It has a symmetrization `λ = ψ + ε ψᴴ` and a quadratic refinement
 `μ(x) = x ψ x*` with values in `R ⧸ {a - ε a*}`. This file defines the relation and the quadratic
-refinement, and proves that the pair `(λ, μ)` determines `ψ` up to the relation, so that split forms
-recover the quadratic forms `(λ, μ)` of Wall.
+refinement, and proves that the pair `(λ, μ)` determines `ψ` up to the relation: the invariants
+`(λ, μ)` of Wall distinguish split forms up to the relation.
 
 For an additive group `M` with involution, `TauCeti.minFormParameter M ε` is the subgroup
 `{a - ε a*}` of `M`. The relation on square matrices is the additive congruence
@@ -33,7 +33,7 @@ For an additive group `M` with involution, `TauCeti.minFormParameter M ε` is th
 * `TauCeti.minFormParameter`: the additive subgroup `{a - ε a*}` of an additive group with
   involution.
 * `TauCeti.QuadraticRel`: the relation `ψ ∼ ψ + χ - ε χᴴ`.
-* `Matrix.quadraticRefinement`: the quadratic refinement `x ↦ x ψ x*`.
+* `Matrix.splitQuadraticRefinement`: the quadratic refinement `x ↦ x ψ x*`.
 * `TauCeti.hyperbolicMatrix`: the hyperbolic split form `(0 1; 0 0)` on `R^r ⊕ R^r`.
 
 ## Main results
@@ -42,6 +42,8 @@ For an additive group `M` with involution, `TauCeti.minFormParameter M ε` is th
   symmetrization and the same quadratic refinement.
 * `TauCeti.quadraticRel_mul_mul_conjTranspose_iff`: an invertible change of basis can be moved to
   the other side of the relation as its inverse.
+* `Matrix.mul_add_zsmul_conjTranspose_mul_conjTranspose`: the pullback `ψ ↦ A ψ Aᴴ` along a matrix
+  commutes with the symmetrization.
 
 ## References
 
@@ -112,7 +114,8 @@ protected theorem add (h : QuadraticRel ε ψ ψ') (h' : QuadraticRel ε φ φ')
 protected theorem neg (h : QuadraticRel ε ψ ψ') : QuadraticRel ε (-ψ) (-ψ') :=
   AddCon.neg _ h
 
-/-- The relation on split quadratic forms is preserved by relabelling the basis. -/
+/-- The relation on split quadratic forms is preserved by the pullback along an index map `f`,
+`ψ ↦ ψ.submatrix f f`. -/
 protected theorem submatrix (h : QuadraticRel ε ψ ψ') (f : m → n) :
     QuadraticRel ε (ψ.submatrix f f) (ψ'.submatrix f f) := by
   obtain ⟨χ, rfl⟩ := quadraticRel_def.1 h
@@ -146,8 +149,8 @@ section Ring
 
 variable {R : Type*} [NonUnitalRing R] [StarRing R] {ε : ℤˣ} {m n : Type*}
 
-/-- The relation on split quadratic forms is preserved by the change of basis
-`ψ ↦ A ψ Aᴴ`. -/
+/-- The relation on split quadratic forms is preserved by the pullback `ψ ↦ A ψ Aᴴ` along a matrix
+`A`. -/
 protected theorem QuadraticRel.mul_mul_conjTranspose [Fintype n] {ψ ψ' : Matrix n n R}
     (h : QuadraticRel ε ψ ψ') (A : Matrix m n R) :
     QuadraticRel ε (A * ψ * Aᴴ) (A * ψ' * Aᴴ) := by
@@ -189,29 +192,37 @@ variable {R : Type*} [NonUnitalRing R] [StarRing R] {ε : ℤˣ} {m n : Type*} [
 
 /-- The quadratic refinement `μ(x) = x ψ x*` of the split `ε`-quadratic form `ψ`, evaluated on a
 row vector `x`. -/
-def quadraticRefinement (ε : ℤˣ) (ψ : Matrix n n R) (x : n → R) : R ⧸ minFormParameter R ε :=
+def splitQuadraticRefinement (ε : ℤˣ) (ψ : Matrix n n R) (x : n → R) : R ⧸ minFormParameter R ε :=
   QuotientAddGroup.mk (x ⬝ᵥ ψ *ᵥ star x)
 
 /-- The quadratic refinement is the class of `x ψ x*` modulo the minimal form parameter. -/
-theorem quadraticRefinement_apply (ψ : Matrix n n R) (x : n → R) :
-    ψ.quadraticRefinement ε x = QuotientAddGroup.mk (x ⬝ᵥ ψ *ᵥ star x) :=
+theorem splitQuadraticRefinement_apply (ψ : Matrix n n R) (x : n → R) :
+    ψ.splitQuadraticRefinement ε x = QuotientAddGroup.mk (x ⬝ᵥ ψ *ᵥ star x) :=
   (rfl)
 
-/-- A change of basis pulls back the quadratic refinement: `μ_{A ψ Aᴴ}(x) = μ_ψ(x A)`. -/
-theorem quadraticRefinement_mul_mul_conjTranspose [Fintype m] (ψ : Matrix n n R)
+/-- The quadratic refinement of the pullback `A ψ Aᴴ` along a matrix `A` is the pullback of the
+quadratic refinement: `μ_{A ψ Aᴴ}(x) = μ_ψ(x A)`. -/
+theorem splitQuadraticRefinement_mul_mul_conjTranspose [Fintype m] (ψ : Matrix n n R)
     (A : Matrix m n R) (x : m → R) :
-    (A * ψ * Aᴴ).quadraticRefinement ε x = ψ.quadraticRefinement ε (x ᵥ* A) := by
-  rw [quadraticRefinement_apply, quadraticRefinement_apply, star_vecMul, ← mulVec_mulVec,
+    (A * ψ * Aᴴ).splitQuadraticRefinement ε x = ψ.splitQuadraticRefinement ε (x ᵥ* A) := by
+  rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, star_vecMul, ← mulVec_mulVec,
     ← mulVec_mulVec, dotProduct_mulVec]
+
+/-- The pullback along a matrix `A` commutes with the symmetrization:
+`A (ψ + z ψᴴ) Aᴴ = A ψ Aᴴ + z (A ψ Aᴴ)ᴴ`. -/
+theorem mul_add_zsmul_conjTranspose_mul_conjTranspose (ψ : Matrix n n R) (z : ℤ)
+    (A : Matrix m n R) : A * (ψ + z • ψᴴ) * Aᴴ = A * ψ * Aᴴ + z • (A * ψ * Aᴴ)ᴴ := by
+  simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
 end NonUnitalRing
 
 /-- The quadratic refinement of a basis vector is the class of the diagonal entry. -/
 @[simp]
-theorem quadraticRefinement_single {R : Type*} [Ring R] [StarRing R] {ε : ℤˣ} {n : Type*}
+theorem splitQuadraticRefinement_single {R : Type*} [Ring R] [StarRing R] {ε : ℤˣ} {n : Type*}
     [Fintype n] [DecidableEq n] (ψ : Matrix n n R) (i : n) :
-    ψ.quadraticRefinement ε (Pi.single i 1) = QuotientAddGroup.mk (ψ i i) := by
-  rw [quadraticRefinement_apply, ← Pi.single_star, star_one, mulVec_single_one,
+    ψ.splitQuadraticRefinement ε (Pi.single i 1) = QuotientAddGroup.mk (ψ i i) := by
+  rw [splitQuadraticRefinement_apply, ← Pi.single_star, star_one, mulVec_single_one,
     single_one_dotProduct, col_apply]
 
 end Matrix
@@ -219,13 +230,13 @@ end Matrix
 namespace TauCeti
 
 /-- Related matrices have the same quadratic refinement. -/
-theorem QuadraticRel.quadraticRefinement_eq {R : Type*} [NonUnitalRing R] [StarRing R]
+theorem QuadraticRel.splitQuadraticRefinement_eq {R : Type*} [NonUnitalRing R] [StarRing R]
     {ε : ℤˣ} {n : Type*} [Fintype n] {ψ ψ' : Matrix n n R} (h : QuadraticRel ε ψ ψ')
-    (x : n → R) : ψ.quadraticRefinement ε x = ψ'.quadraticRefinement ε x := by
+    (x : n → R) : ψ.splitQuadraticRefinement ε x = ψ'.splitQuadraticRefinement ε x := by
   obtain ⟨χ, rfl⟩ := quadraticRel_def.1 h
   have hstar : star (x ⬝ᵥ χ *ᵥ star x) = x ⬝ᵥ χᴴ *ᵥ star x := by
     rw [← star_dotProduct_star, star_mulVec, star_star, ← dotProduct_mulVec]
-  rw [quadraticRefinement_apply, quadraticRefinement_apply, eq_comm,
+  rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, eq_comm,
     QuotientAddGroup.eq_iff_sub_mem, mem_minFormParameter]
   refine ⟨x ⬝ᵥ χ *ᵥ star x, ?_⟩
   simp only [hstar, sub_mulVec, add_mulVec, smul_mulVec, dotProduct_sub, dotProduct_add,
@@ -239,12 +250,12 @@ represent the same split `ε`-quadratic form exactly when they have the same sym
 same quadratic refinement. -/
 theorem quadraticRel_iff {ψ ψ' : Matrix n n R} :
     QuadraticRel ε ψ ψ' ↔ ψ + (ε : ℤ) • ψᴴ = ψ' + (ε : ℤ) • ψ'ᴴ ∧
-      ∀ x, ψ.quadraticRefinement ε x = ψ'.quadraticRefinement ε x := by
-  refine ⟨fun h => ⟨h.add_smul_conjTranspose_eq, h.quadraticRefinement_eq⟩, fun ⟨hs, hq⟩ => ?_⟩
+      ∀ x, ψ.splitQuadraticRefinement ε x = ψ'.splitQuadraticRefinement ε x := by
+  refine ⟨fun h => ⟨h.add_smul_conjTranspose_eq, h.splitQuadraticRefinement_eq⟩, fun ⟨hs, hq⟩ => ?_⟩
   classical
   have hdiag (i : n) : ∃ a : R, a - (ε : ℤ) • star a = ψ' i i - ψ i i := by
     have h := hq (Pi.single i 1)
-    rw [quadraticRefinement_single, quadraticRefinement_single, eq_comm,
+    rw [splitQuadraticRefinement_single, splitQuadraticRefinement_single, eq_comm,
       QuotientAddGroup.eq_iff_sub_mem] at h
     exact mem_minFormParameter.1 h
   choose a ha using hdiag
