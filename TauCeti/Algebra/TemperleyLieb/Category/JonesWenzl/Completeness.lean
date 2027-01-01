@@ -120,8 +120,9 @@ theorem fusionIncl_mem_negligibleIdeal
 /-! ### Completeness modulo negligible morphisms -/
 
 /-- The first half of the inductive step. Let `P` and `I` be `fusionCapMid δ a b` and
-`fusionCupMid δ a b`, and suppose that `f_(a+b+2)` is negligible. If `P - P ≫ w ≫ I ≫ P` is
-negligible, then so is `f_(a+1) ⊗ f_(b+1) - P ≫ w ≫ I`. -/
+`fusionCupMid δ a b`. Suppose that `[1], …, [a + 1]` and `[1], …, [b + 1]` are units and that
+`f_(a+b+2)` is negligible. If `P - P ≫ w ≫ I ≫ P` is negligible, then so is
+`f_(a+1) ⊗ f_(b+1) - P ≫ w ≫ I`. -/
 private theorem tensorHom_jonesWenzlHom_sub_mem_negligibleIdeal
     (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
     (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k))
@@ -133,7 +134,7 @@ private theorem tensorHom_jonesWenzlHom_sub_mem_negligibleIdeal
       fusionCapMid δ a b ≫ w ≫ fusionCupMid δ a b ∈ (negligibleIdeal R δ).hom _ _ := by
   have ha' := isUnit_qInt_of_le a.le_succ ha
   have hb' := isUnit_qInt_of_le b.le_succ hb
-  refine mem_of_comp_asHom_e_mem hf fun i ↦ ?_
+  refine mem_of_comp_asHom_e_mem ((negligibleIdeal R δ).comp_mem_left _ hf) fun i ↦ ?_
   -- The composite with a generator factors through the composite with `P`.
   obtain ⟨y, hy⟩ := exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq ha hb i
   have hD : ((jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) -
@@ -147,10 +148,11 @@ private theorem tensorHom_jonesWenzlHom_sub_mem_negligibleIdeal
       tensorHom_jonesWenzlHom_comp_fusionCapMid_assoc ha' hb']
   exact hD ▸ (negligibleIdeal R δ).comp_mem_right y hw
 
-/-- The second half of the inductive step. Let `P` be `fusionCapMid δ a b`. If truncated
-completeness holds for `a` and `b`, then `P` is, up to a negligible morphism, its composite with the
-sum over `a + b + 2 - n ≤ j ≤ min a b`. This sum may have one term fewer, and `P` sends that term to
-a negligible morphism. -/
+/-- The second half of the inductive step. Let `P` be `fusionCapMid δ a b`. Suppose that
+`[1], …, [n]` are units, that `[n + 1] = 0`, and that `a, b < n`. If truncated completeness holds
+for `a` and `b`, then `P` is, up to a negligible morphism, its composite with the sum over
+`a + b + 2 - n ≤ j ≤ min a b`. This sum may have one term fewer, and `P` sends that term to a
+negligible morphism. -/
 private theorem fusionCapMid_sub_comp_sum_mem_negligibleIdeal (ha : a + 1 ≤ n) (hb : b + 1 ≤ n)
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (h0 : qInt R δ (n + 1) = 0)
     (hS : (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) -

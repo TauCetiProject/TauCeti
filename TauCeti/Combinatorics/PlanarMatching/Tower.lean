@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.PlanarMatching.Generator
 public import TauCeti.Combinatorics.PlanarMatching.Through
 import TauCeti.Combinatorics.PlanarMatching.CornerDrag
+import TauCeti.Combinatorics.PlanarMatching.Cut
 
 /-!
 # Factoring Temperley–Lieb diagrams at an innermost arc, and the tower decomposition
@@ -27,8 +28,7 @@ diagram as a cap or a cup:
 * if the bottom-right point is joined to the top-right point, `f` is a diagram with a straight
   strand on its right (`TauCeti.TLDiagram.exists_eq_tensor_id_one`).
 
-Together with the innermost arc lemma `TauCeti.PlanarMatching.exists_le_val_apply_eq_val_add_one`
-these give the **tower decomposition** of the diagrams on `n + 2` strands
+The last two points give the **tower decomposition** of the diagrams on `n + 2` strands
 (`TauCeti.TLDiagCat.exists_eq_whiskerRight_or_exists_eq_whiskerRight_comp_e_comp_whiskerRight`):
 either the last strand is straight, and the diagram is `g ▷ of 1` for a diagram `g` on `n + 1`
 strands, or the diagram is `g ▷ of 1 ≫ e (n + 2) (Fin.last n) ≫ h ▷ of 1` for diagrams `g` and `h`
@@ -44,9 +44,9 @@ An arc at the two rightmost bottom points is a cap juxtaposed on the right, by
 there by dragging the `b` bottom corners on its right up to the top boundary, which relabels no
 boundary point (`TauCeti.TLDiagram.dragRight`), and the cap is carried back down along the
 naturality of corner-dragging, `TauCeti.TLDiagram.dragRight_symm_comp`. Cups follow by vertical
-reflection. In the tower decomposition, a diagram whose last strand is not straight factors
-through `n` points at an innermost cap or cup, and dragging the corners of the two factors turns
-the factorization into one through the last generator.
+reflection. In the tower decomposition, a diagram whose last strand is not straight has fewer than
+`n + 2` through strands, so it factors through `n` points at an innermost cup, and dragging the
+corners of the two factors turns the factorization into one through the last generator.
 
 ## References
 
@@ -192,43 +192,13 @@ factors through `n` points. -/
 private theorem exists_comp_eq_of_ne (D : TLDiagram (n + 2) (n + 2))
     (hD : (D.matching.val.val ⟨n + 1, by omega⟩ : ℕ) ≠ n + 2) :
     ∃ (X : TLDiagram (n + 2) n) (Y : TLDiagram n (n + 2)), X.comp Y = D := by
-  set x := D.matching
-  have hp : (x.val.val ⟨n + 1, by omega⟩ : ℕ) ≠ n + 1 := x.coe_val_apply_ne _
-  rcases Nat.lt_or_gt_of_ne hp with hlt | hgt
-  · -- The bottom-right point lies on a cap: an innermost cap of the bottom boundary splits off.
-    obtain ⟨c, -, hc₂, hc⟩ := x.exists_le_val_apply_eq_val_add_one
-      (a := x.val.val ⟨n + 1, by omega⟩) (by
-        rw [x.val.prop.involutive]
-        exact Fin.lt_def.mpr hlt)
-    rw [x.val.prop.involutive] at hc₂
-    simp only at hc₂
-    have h₁ : n + 2 = c + 2 + (n - c) := by omega
-    obtain ⟨g, hg⟩ := exists_eq_tensor_cap_comp (TLDiagram.cast h₁ rfl D) (by
-      rw [matching_cast, coe_cast_val_apply_mk]
-      exact hc)
-    have h₂ : c + 0 + (n - c) = n := by omega
-    refine ⟨cast h₁.symm h₂ (((id c).tensor cap).tensor (id (n - c))), cast h₂ rfl g, ?_⟩
-    rw [cast_comp_cast, ← hg, cast_cast, cast_refl, Equiv.refl_apply]
-  · -- The bottom-right point is joined to a top point other than the top-right one: the top
-    -- points in between carry an innermost cup.
-    have hgt' : n + 2 < (x.val.val ⟨n + 1, by omega⟩ : ℕ) := by omega
-    have hmem := x.val_apply_mem_Ioo (a := ⟨n + 1, by omega⟩) (b := ⟨n + 2, by omega⟩)
-      (Fin.lt_def.mpr (by simp)) (Fin.lt_def.mpr hgt')
-    have hr₁ := Fin.lt_def.mp hmem.1
-    have hr : (x.val.val ⟨n + 2, by omega⟩ : ℕ) ≠ n + 2 := x.coe_val_apply_ne _
-    simp only at hr₁
-    obtain ⟨c, hc₁, -, hc⟩ := x.exists_le_val_apply_eq_val_add_one
-      (a := ⟨n + 2, by omega⟩) (Fin.lt_def.mpr (by simp only; omega))
-    have hc₁' := Fin.le_def.mp hc₁
-    simp only at hc₁'
-    have h₁ : n + 2 = (n - (c - (n + 2))) + 2 + (c - (n + 2)) := by omega
-    obtain ⟨g, hg⟩ := exists_eq_comp_tensor_cup (TLDiagram.cast rfl h₁ D) (by
-      rw [matching_cast, coe_cast_val_apply_mk]
-      simp only [show n + 2 + (c - (n + 2)) = c by omega]
-      exact hc)
-    have h₂ : n - (c - (n + 2)) + 0 + (c - (n + 2)) = n := by omega
-    refine ⟨cast rfl h₂ g, cast h₂ h₁.symm (((id _).tensor cup).tensor (id _)), ?_⟩
-    rw [cast_comp_cast, ← hg, cast_cast, cast_refl, Equiv.refl_apply]
+  -- If every top point were on a through strand, `D` would have the matching of the identity.
+  have hthrough : D.through ≠ n + 2 := fun h ↦ hD <| by
+    simp [matching_eq_nested_of_through_eq h]
+  obtain ⟨a, b, h₁, g, hg⟩ := exists_eq_comp_tensor_cup_of_through_ne D hthrough
+  have h₂ : a + 0 + b = n := by omega
+  refine ⟨cast rfl h₂ g, cast h₂ h₁ (((id a).tensor cup).tensor (id b)), ?_⟩
+  rw [hg, cast_comp_cast]
 
 end TLDiagram
 

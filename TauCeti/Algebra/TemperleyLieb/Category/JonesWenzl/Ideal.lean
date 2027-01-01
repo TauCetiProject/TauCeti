@@ -45,8 +45,8 @@ proof has three steps.
 
 * `TauCeti.TLCat.eq_top_of_jonesWenzlHom_whiskerRight_mem`: a criterion for a morphism ideal to
   be everything.
-* `TauCeti.TLCat.mem_of_comp_asHom_e_mem`: if a morphism ideal contains `f_n`, membership of a
-  morphism to `n` points can be tested on the generators.
+* `TauCeti.TLCat.mem_of_comp_asHom_e_mem`: a morphism ideal contains a morphism `g` to `n` points if
+  it contains `g ≫ f_n` and the composites of `g` with the generators.
 * `TauCeti.TLCat.jonesWenzlHom_mem_of_le`: a tensor ideal containing `f_n` contains `f_m` for every
   `m ≥ n`.
 * `TauCeti.TLCat.eq_top_of_jonesWenzlHom_mem`: a tensor ideal containing `f_n` is everything when
@@ -116,19 +116,18 @@ theorem eq_top_of_jonesWenzlHom_whiskerRight_mem {I : MorphismIdeal (TLCat R δ)
   rw [← Category.id_comp f]
   exact I.comp_mem_right f (hid X.as)
 
-/-- **Membership is tested on the generators**: if a morphism ideal contains `f_n`, then it contains
-a morphism `g` to `n` points as soon as it contains the composites of `g` with the generators. No
-unit hypothesis is needed. -/
-theorem mem_of_comp_asHom_e_mem {I : MorphismIdeal (TLCat R δ)} {n : ℕ}
-    (hn : jonesWenzlHom δ n ∈ I.hom (of n) (of n)) {X : TLCat R δ} {g : X ⟶ of n}
+/-- **Membership is tested on `f_n` and the generators**: a morphism ideal contains a morphism `g`
+to `n` points as soon as it contains `g ≫ f_n` and the composites of `g` with the generators. The
+first condition holds when the ideal contains `f_n`. No unit hypothesis is needed. -/
+theorem mem_of_comp_asHom_e_mem {I : MorphismIdeal (TLCat R δ)} {n : ℕ} {X : TLCat R δ}
+    {g : X ⟶ of n} (hn : g ≫ jonesWenzlHom δ n ∈ I.hom X (of n))
     (hg : ∀ i : Fin (n - 1), g ≫ (TLAlg.e R δ i).asHom ∈ I.hom X (of n)) : g ∈ I.hom X (of n) := by
-  -- Modulo `I`, the morphism `g` is killed by the generators, so it is fixed by `f_n`, which is
-  -- zero.
+  -- Modulo `I`, the morphism `g` is killed by the generators, so it is `g ≫ f_n`, which is zero.
   have h := comp_map_jonesWenzlHom I.quotientFunctor (n := n) (I.quotientFunctor.map g) fun i ↦ by
     rw [← Functor.map_comp, I.quotientFunctor_map_eq_zero_iff]
     exact hg i
-  rw [← I.quotientFunctor_map_eq_zero_iff, ← h, I.quotientFunctor_map_eq_zero_iff.2 hn,
-    Limits.comp_zero]
+  rwa [← I.quotientFunctor_map_eq_zero_iff, ← h, ← Functor.map_comp,
+    I.quotientFunctor_map_eq_zero_iff]
 
 /-- A tensor ideal containing `f_n` contains `f_m` for every `m ≥ n`, by Wenzl's recursion. No unit
 hypothesis is needed. -/

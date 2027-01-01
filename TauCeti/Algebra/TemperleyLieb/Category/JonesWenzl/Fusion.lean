@@ -32,7 +32,9 @@ inclusion `i_j` is its mirror image, with cups (`TauCeti.TLCat.dagger_fusionProj
 
 Suppose again that `[1], …, [a + b]` are units, and let `0 ≤ j ≤ min a b`. For `j ≥ 1`, the last cup
 of `i_j` and the first cap of `p_j` join the two factors. By the recursion of
-`TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_succ_succ`, inserting this cup and cap after the
+`TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_succ_succ`, with the initial cases
+`TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_zero_left` and
+`TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_zero_right`, inserting this cup and cap after the
 inclusion `i_(j-1)` for `a - 1` and `b - 1` multiplies it by a ratio of quantum integers
 (`TauCeti.TLCat.fusionIncl_comp_fusionCupMid_comp_fusionCapMid`). So, by induction on `j`,
 `i_j ≫ p_j` is `θ_j f_(a+b-2j)` for an explicit unit `θ_j`. The composites `θ_j⁻¹ p_j ≫ i_j` add up
@@ -190,6 +192,22 @@ theorem dagger_fusionProj (a b j : ℕ) : dagger (fusionProj δ a b j) = fusionI
 /-- Vertical reflection turns `i_j` into `p_j`. -/
 theorem dagger_fusionIncl (a b j : ℕ) : dagger (fusionIncl δ a b j) = fusionProj δ a b j := by
   rw [← dagger_fusionProj, dagger_dagger]
+
+/-- Vertical reflection turns `p_j` into `i_j`. This is `dagger_fusionProj` for
+`verticalReflectHom`, to which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionProj (a b j : ℕ) :
+    verticalReflectHom (a + b) (a + b - 2 * j) (fusionProj δ a b j) =
+      fusionIncl δ a b j :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionProj a b j)
+
+/-- Vertical reflection turns `i_j` into `p_j`. This is `dagger_fusionIncl` for
+`verticalReflectHom`, to which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionIncl (a b j : ℕ) :
+    verticalReflectHom (a + b - 2 * j) (a + b) (fusionIncl δ a b j) =
+      fusionProj δ a b j :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionIncl a b j)
 
 /-! ### The normalization -/
 

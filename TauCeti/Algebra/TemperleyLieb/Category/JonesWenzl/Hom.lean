@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
-import TauCeti.Algebra.TemperleyLieb.Category.Adjoint
 import TauCeti.Algebra.TemperleyLieb.EndomorphismAction
 
 /-!
@@ -107,14 +105,8 @@ theorem jonesWenzlHom_one : jonesWenzlHom δ 1 = 𝟙 (of 1) := by
 @[simp]
 theorem verticalReflectHom_jonesWenzlHom (n : ℕ) :
     verticalReflectHom n n (jonesWenzlHom δ n) = jonesWenzlHom δ n := by
-  suffices h : star (toTLAlg R δ n (jonesWenzl δ n)) = toTLAlg R δ n (jonesWenzl δ n) by
-    simpa using congrArg End.asHom h
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    cases n with
-    | zero => simp
-    | succ n => simp [jonesWenzl_add_two, ← TLAlg.incl_star, ih, mul_assoc]
+  have h := congrArg End.asHom (star_toTLAlg_jonesWenzl (R := R) (δ := δ) n)
+  rwa [End.star_asHom, asHom_toTLAlg_jonesWenzl, dagger_eq_verticalReflectHom] at h
 
 /-- The dagger of `f_n` is `f_n`. No unit hypothesis is needed. -/
 theorem dagger_jonesWenzlHom (n : ℕ) : dagger (jonesWenzlHom δ n) = jonesWenzlHom δ n := by

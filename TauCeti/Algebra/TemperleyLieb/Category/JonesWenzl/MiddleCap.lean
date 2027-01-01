@@ -107,6 +107,22 @@ theorem dagger_fusionCapMid (a b : ℕ) : dagger (fusionCapMid δ a b) = fusionC
 theorem dagger_fusionCupMid (a b : ℕ) : dagger (fusionCupMid δ a b) = fusionCapMid δ a b := by
   rw [← dagger_fusionCapMid, dagger_dagger]
 
+/-- Vertical reflection turns `P` into `I`. This is `dagger_fusionCapMid` for `verticalReflectHom`,
+to which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionCapMid (a b : ℕ) :
+    verticalReflectHom (a + 1 + (b + 1)) (a + b) (fusionCapMid δ a b) =
+      fusionCupMid δ a b :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionCapMid a b)
+
+/-- Vertical reflection turns `I` into `P`. This is `dagger_fusionCupMid` for `verticalReflectHom`,
+to which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionCupMid (a b : ℕ) :
+    verticalReflectHom (a + b) (a + 1 + (b + 1)) (fusionCupMid δ a b) =
+      fusionCapMid δ a b :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionCupMid a b)
+
 /-! ### No strand beyond the cap on the right -/
 
 /-- `f_a ⊗ f_1` is `f_a ⊗ 1`. -/
@@ -420,7 +436,7 @@ theorem exists_tensorHom_jonesWenzlHom_comp_eq {c : ℕ} (hc : c < a + 1 + (b + 
 /-! ### Generators -/
 
 /-- `f_(a+1) ⊗ f_(b+1)` followed by a generator factors through `P`, when `[1], …, [a + 1]` and
-`[1], …, [b + 1]` are units. It is zero unless the generator joins the two factors. -/
+`[1], …, [b + 1]` are units. -/
 theorem exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq
     (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
     (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k)) (i : Fin (a + 1 + (b + 1) - 1)) :
