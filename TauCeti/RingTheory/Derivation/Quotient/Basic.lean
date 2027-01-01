@@ -20,25 +20,19 @@ public section
 
 namespace Derivation
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
   (I : Ideal A) {M : Type*} [AddCommGroup M] [Module R M] [Module A M]
   [Module (A ⧸ I) M] [IsScalarTower A (A ⧸ I) M]
 
 /-- Descend a derivation killing `I` to the quotient algebra `A ⧸ I`. -/
 def liftQuotient (D : Derivation R A M) (hD : ∀ a ∈ I, D a = 0) :
     Derivation R (A ⧸ I) M where
-  __ := ((I.restrictScalars R).liftQ D.toLinearMap (fun x hx ↦
-    LinearMap.mem_ker.mpr (hD x ((I.restrictScalars_mem R x).mp hx)))).comp
-      (Submodule.Quotient.restrictScalarsEquiv R I).symm.toLinearMap
+  toFun := QuotientAddGroup.lift I.toAddSubgroup D.toLinearMap.toAddMonoidHom hD
+  map_add' := map_add _
+  map_smul' r := Ideal.Quotient.mk_surjective.forall.2 fun a ↦ D.map_smul r a
   map_one_eq_zero' := D.map_one_eq_zero
-  leibniz' x y := by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [← map_mul]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ← Ideal.Quotient.mk_eq_mk, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
-      Submodule.liftQ_apply]
-    exact (D.leibniz a b).trans (congrArg₂ (· + ·)
+  leibniz' := Ideal.Quotient.mk_surjective.forall₂.2 fun a b ↦
+    (D.leibniz a b).trans (congrArg₂ (· + ·)
       (algebraMap_smul (A ⧸ I) a (D b)).symm (algebraMap_smul (A ⧸ I) b (D a)).symm)
 
 /-- Descent preserves the value on every representative. -/

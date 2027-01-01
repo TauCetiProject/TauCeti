@@ -24,11 +24,6 @@ topology.
 ## Main definitions
 
 * `TauCeti.continuousDualBasis`: the basis of the continuous dual.
-
-## Main results
-
-* `ContinuousLinearMap.finite_setOf_apply_ne_zero`: a continuous linear map into a discrete module
-  vanishes on almost all members of a family which tends to zero.
 -/
 
 public section
@@ -40,15 +35,6 @@ open Filter Topology
 namespace TauCeti
 
 variable {R M P : Type*}
-
-/-- A continuous linear map into a discrete module vanishes on almost all members of a family
-which tends to zero along the cofinite filter. -/
-theorem _root_.ContinuousLinearMap.finite_setOf_apply_ne_zero {N : Type*} [Semiring R]
-    [AddCommMonoid M] [Module R M] [TopologicalSpace M] [AddCommMonoid N] [Module R N]
-    [TopologicalSpace N] [DiscreteTopology N] {e : P → M} (he : Tendsto e cofinite (𝓝 0))
-    (φ : M →L[R] N) : {p | φ (e p) ≠ 0}.Finite := by
-  have h := (φ.continuous.tendsto' 0 0 (map_zero φ)).comp he
-  rwa [nhds_discrete, tendsto_pure, eventually_cofinite] at h
 
 variable [CommSemiring R] [TopologicalSpace R] [DiscreteTopology R] [AddCommMonoid M] [Module R M]
   [TopologicalSpace M]
@@ -66,7 +52,9 @@ def continuousDualBasis {e : P → M} {f : P → M →L[R] R} (he : Tendsto e co
       total {φ ψ} h := ContinuousLinearMap.ext fun x ↦
         ((hsum x).map φ φ.continuous).unique <| ((hsum x).map ψ ψ.continuous).congr_fun fun p ↦ by
           simpa using congr(f p x * $(h p))
-      finite φ := φ.finite_setOf_apply_ne_zero he }
+      finite φ := by
+        have h := (φ.continuous.tendsto' 0 0 (map_zero φ)).comp he
+        rwa [nhds_discrete, tendsto_pure, eventually_cofinite] at h }
 
 variable {e : P → M} {f : P → M →L[R] R} (he : Tendsto e cofinite (𝓝 0))
   (hf : ∀ p, f p (e p) = 1) (hne : ∀ p q, p ≠ q → f p (e q) = 0)

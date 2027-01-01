@@ -17,11 +17,11 @@ public import TauCeti.Topology.Algebra.LinearTopology
 Let `I` be an ideal of a commutative ring `A`, and `M` a topological `A`-module. The submodule `I M`
 need not be closed in `M`, so the topological `A ⧸ I`-module `M ⧸ I M` need not be Hausdorff. This
 file studies its largest Hausdorff quotient, the quotient of `M` by the closure of `I M`
-(`TauCeti.HausdorffReduction`). It is the universal Hausdorff topological `A ⧸ I`-module to which
-`M` maps (`TauCeti.HausdorffReduction.lift`).
+(`Ideal.HausdorffReduction`). It is the universal Hausdorff topological `A ⧸ I`-module to which
+`M` maps (`ContinuousLinearMap.liftHausdorffReduction`).
 
 For a topological ring `A` and `M = I` this is the **Hausdorff conormal module**
-`TauCeti.HausdorffConormal`, the quotient of `I` by the closure of `I ^ 2`. It is a quotient of the
+`Ideal.HausdorffConormal`, the quotient of `I` by the closure of `I ^ 2`. It is a quotient of the
 algebraic conormal module `I ⧸ I ^ 2`, Mathlib's `Ideal.Cotangent`.
 
 An example with `I ^ 2` not closed is the ideal of the tuples of power series in the coordinate
@@ -34,18 +34,18 @@ lie in `I ^ 2`: in every `k[q_j : j ≥ -N]`, the quadratic part in the `q_j` wi
 
 ## Main definitions
 
-* `TauCeti.HausdorffReduction`: the quotient of `M` by the closure of `I M`, with its projection
-  `TauCeti.HausdorffReduction.mk`.
-* `TauCeti.HausdorffReduction.lift`: the map out of it defined by a continuous linear map from `M`
-  to a topological `A ⧸ I`-module with closed points.
-* `TauCeti.HausdorffConormal`: the quotient of `I` by the closure of `I ^ 2`.
-* `TauCeti.HausdorffConormal.ofCotangent`: the projection from `I ⧸ I ^ 2`.
+* `Ideal.HausdorffReduction`: the quotient of `M` by the closure of `I M`, with its projection
+  `Ideal.toHausdorffReduction`.
+* `ContinuousLinearMap.liftHausdorffReduction`: the map out of it defined by a continuous linear map
+  from `M` to a topological `A ⧸ I`-module with closed points.
+* `Ideal.HausdorffConormal`: the quotient of `I` by the closure of `I ^ 2`.
+* `Ideal.cotangentToHausdorffConormal`: the projection from `I ⧸ I ^ 2`.
 
 ## Main results
 
-* `TauCeti.HausdorffReduction.completeSpace`: the reduction of a complete first countable module is
+* `Ideal.completeSpace_hausdorffReduction`: the reduction of a complete first countable module is
   complete.
-* `TauCeti.HausdorffConormal.mk_eq_zero_iff_mem_closure_sq`: an element of `I` vanishes in the
+* `Ideal.toHausdorffReduction_eq_zero_iff_mem_closure_sq`: an element of `I` vanishes in the
   Hausdorff conormal module exactly when it lies in the closure of `I ^ 2`.
 -/
 
@@ -55,7 +55,7 @@ noncomputable section
 
 open Topology
 
-namespace TauCeti
+namespace Ideal
 
 variable {A : Type*} [CommRing A] (I : Ideal A) (M : Type*) [AddCommGroup M] [Module A M]
   [TopologicalSpace M] [IsTopologicalAddGroup M] [ContinuousConstSMul A M]
@@ -92,139 +92,207 @@ instance : T3Space (HausdorffReduction I M) :=
   have := (I • (⊤ : Submodule A M)).isClosed_topologicalClosure
   inferInstanceAs (T3Space (M ⧸ (I • (⊤ : Submodule A M)).topologicalClosure))
 
+end HausdorffReduction
+
 variable {M}
 
 /-- The projection of a topological module to its Hausdorff reduction. -/
-def mk : M →L[A] HausdorffReduction I M :=
+def toHausdorffReduction : M →L[A] HausdorffReduction I M :=
   (I • (⊤ : Submodule A M)).topologicalClosure.mkQL
 
 /-- Every element of the Hausdorff reduction is the class of an element of the module. -/
-theorem mk_surjective : Function.Surjective (mk I : M → HausdorffReduction I M) :=
-  Submodule.mkQ_surjective _
+theorem toHausdorffReduction_surjective :
+    Function.Surjective (I.toHausdorffReduction : M → HausdorffReduction I M) := by
+  have h : Function.Surjective (I • (⊤ : Submodule A M)).topologicalClosure.mkQL := by
+    rw [Submodule.coe_mkQL]
+    exact Submodule.mkQ_surjective _
+  -- by definition, the Hausdorff reduction is this quotient and its projection is `mkQL`
+  exact h
 
 /-- The projection to the Hausdorff reduction is an open quotient map. -/
-theorem isOpenQuotientMap_mk : IsOpenQuotientMap (mk I : M → HausdorffReduction I M) :=
-  Submodule.isOpenQuotientMap_mkQ _
+theorem isOpenQuotientMap_toHausdorffReduction :
+    IsOpenQuotientMap (I.toHausdorffReduction : M → HausdorffReduction I M) :=
+  -- by definition, the Hausdorff reduction is this quotient and its projection is `mkQL`
+  (I • (⊤ : Submodule A M)).topologicalClosure.isOpenQuotientMap_mkQL
 
 variable {I}
 
 /-- The class of `x` vanishes exactly when `x` lies in the closure of `I M`. -/
-theorem mk_eq_zero_iff {x : M} :
-    mk I x = 0 ↔ x ∈ closure ((I • (⊤ : Submodule A M) : Submodule A M) : Set M) :=
-  Submodule.Quotient.mk_eq_zero _
+theorem toHausdorffReduction_eq_zero_iff {x : M} :
+    I.toHausdorffReduction x = 0 ↔
+      x ∈ closure ((I • (⊤ : Submodule A M) : Submodule A M) : Set M) := by
+  have h : (I • (⊤ : Submodule A M)).topologicalClosure.mkQL x = 0 ↔
+      x ∈ closure ((I • (⊤ : Submodule A M) : Submodule A M) : Set M) := by
+    rw [Submodule.coe_mkQL, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, ← SetLike.mem_coe,
+      Submodule.topologicalClosure_coe]
+  -- by definition, the Hausdorff reduction is this quotient and its projection is `mkQL`
+  exact h
 
 /-- Two elements have the same class exactly when they differ by an element of the closure of
 `I M`. -/
-theorem mk_eq_mk_iff {x y : M} :
-    mk I x = mk I y ↔ x - y ∈ closure ((I • (⊤ : Submodule A M) : Submodule A M) : Set M) := by
-  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
+theorem toHausdorffReduction_eq_iff {x y : M} :
+    I.toHausdorffReduction x = I.toHausdorffReduction y ↔
+      x - y ∈ closure ((I • (⊤ : Submodule A M) : Submodule A M) : Set M) := by
+  rw [← sub_eq_zero, ← map_sub, toHausdorffReduction_eq_zero_iff]
 
 variable (I M) in
 /-- The Hausdorff reduction is annihilated by `I`. -/
-theorem isTorsionBySet : Module.IsTorsionBySet A (HausdorffReduction I M) I :=
+theorem isTorsionBySet_hausdorffReduction :
+    Module.IsTorsionBySet A (HausdorffReduction I M) I :=
   (Module.isTorsionBySet_quotient_iff _ _).2 fun _ _ ha ↦
     Submodule.le_topologicalClosure _ (Submodule.smul_mem_smul ha trivial)
 
+namespace HausdorffReduction
+
 instance : Module (A ⧸ I) (HausdorffReduction I M) :=
-  (isTorsionBySet I M).module
+  (I.isTorsionBySet_hausdorffReduction M).module
 
 instance : IsScalarTower A (A ⧸ I) (HausdorffReduction I M) :=
-  (isTorsionBySet I M).isScalarTower
+  (I.isTorsionBySet_hausdorffReduction M).isScalarTower
 
 instance : ContinuousConstSMul A (HausdorffReduction I M) where
-  continuous_const_smul a := (isOpenQuotientMap_mk I).isQuotientMap.continuous_iff.2 <|
-    ((mk I).continuous.comp (continuous_const_smul a)).congr fun x ↦ map_smul (mk I) a x
+  continuous_const_smul a :=
+    I.isOpenQuotientMap_toHausdorffReduction.isQuotientMap.continuous_iff.2 <|
+      (I.toHausdorffReduction.continuous.comp (continuous_const_smul a)).congr fun x ↦
+        map_smul I.toHausdorffReduction a x
 
 instance : ContinuousConstSMul (A ⧸ I) (HausdorffReduction I M) where
   continuous_const_smul c := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective c
-    simpa only [quotient_mk_smul_of_isScalarTower] using continuous_const_smul a
+    simpa only [TauCeti.quotient_mk_smul_of_isScalarTower] using continuous_const_smul a
+
+section ContinuousSMul
+
+variable [TopologicalSpace A]
+
+omit [ContinuousConstSMul A M] in
+/-- The action of `A` on the Hausdorff reduction is jointly continuous if the action on the module
+is. -/
+instance [ContinuousSMul A M] : ContinuousSMul A (HausdorffReduction I M) :=
+  inferInstanceAs (ContinuousSMul A (M ⧸ (I • (⊤ : Submodule A M)).topologicalClosure))
+
+omit [ContinuousConstSMul A M] in
+/-- The action of `A ⧸ I` on the Hausdorff reduction is jointly continuous if the action of `A` on
+the module is. -/
+instance [ContinuousAdd A] [ContinuousSMul A M] :
+    ContinuousSMul (A ⧸ I) (HausdorffReduction I M) where
+  continuous_smul := by
+    rw [← (I.isOpenQuotientMap_mkQ.prodMap .id).continuous_comp_iff]
+    exact (continuous_smul (M := A) (X := HausdorffReduction I M)).congr fun p ↦
+      (TauCeti.quotient_mk_smul_of_isScalarTower p.1 p.2).symm
+
+end ContinuousSMul
 
 instance [IsLinearTopology A M] : IsLinearTopology A (HausdorffReduction I M) :=
   inferInstanceAs (IsLinearTopology A (M ⧸ (I • (⊤ : Submodule A M)).topologicalClosure))
 
+end HausdorffReduction
+
 /-- The Hausdorff reduction of a complete first countable module is complete, for the uniform
 structure of its topological additive group. -/
-theorem completeSpace {M : Type*} [AddCommGroup M] [Module A M] [UniformSpace M]
+theorem completeSpace_hausdorffReduction {M : Type*} [AddCommGroup M] [Module A M] [UniformSpace M]
     [IsUniformAddGroup M] [ContinuousConstSMul A M] [FirstCountableTopology M] [CompleteSpace M] :
     @CompleteSpace (HausdorffReduction I M) (IsTopologicalAddGroup.rightUniformSpace _) :=
   QuotientAddGroup.completeSpace_right M (I • (⊤ : Submodule A M)).topologicalClosure.toAddSubgroup
 
-section Lift
-
-variable {N : Type*} [AddCommGroup N] [Module (A ⧸ I) N] [TopologicalSpace N]
+/-- If `s` generates the module `M` topologically, then the classes of its elements generate the
+Hausdorff reduction topologically, over `A ⧸ I`. -/
+theorem dense_span_image_toHausdorffReduction {s : Set M}
+    (hs : Dense (Submodule.span A s : Set M)) :
+    Dense (Submodule.span (A ⧸ I) (I.toHausdorffReduction '' s) :
+      Set (HausdorffReduction I M)) := by
+  refine (I.toHausdorffReduction_surjective.denseRange.dense_image
+    I.toHausdorffReduction.continuous hs).mono ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact Submodule.span_le_restrictScalars A (A ⧸ I) _
+    (Submodule.apply_mem_span_image_of_mem_span I.toHausdorffReduction.toLinearMap hx)
 
 /-- Continuous linear maps out of the Hausdorff reduction are equal if they agree on classes. -/
 @[ext]
-theorem hom_ext {φ ψ : HausdorffReduction I M →L[A ⧸ I] N} (h : ∀ x, φ (mk I x) = ψ (mk I x)) :
-    φ = ψ :=
-  ContinuousLinearMap.ext <| (mk_surjective I).forall.2 h
+theorem HausdorffReduction.hom_ext {N : Type*} [AddCommGroup N] [Module (A ⧸ I) N]
+    [TopologicalSpace N] {φ ψ : HausdorffReduction I M →L[A ⧸ I] N}
+    (h : ∀ x, φ (I.toHausdorffReduction x) = ψ (I.toHausdorffReduction x)) : φ = ψ :=
+  ContinuousLinearMap.ext <| I.toHausdorffReduction_surjective.forall.2 h
 
-variable [Module A N] [IsScalarTower A (A ⧸ I) N] [T1Space N]
+end Ideal
+
+namespace ContinuousLinearMap
+
+variable {A : Type*} [CommRing A] {I : Ideal A} {M N : Type*} [AddCommGroup M] [Module A M]
+  [TopologicalSpace M] [IsTopologicalAddGroup M] [ContinuousConstSMul A M] [AddCommGroup N]
+  [Module A N] [Module (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N] [TopologicalSpace N] [T1Space N]
+
+variable (I) in
+private theorem topologicalClosure_smul_top_le_ker (φ : M →L[A] N) :
+    (I • (⊤ : Submodule A M)).topologicalClosure ≤ φ.ker :=
+  Submodule.topologicalClosure_minimal _ (Submodule.smul_le.2 fun a ha x _ ↦ by
+    rw [LinearMap.mem_ker, coe_coe, map_smul]
+    exact I.isTorsionBySet_of_isScalarTower N (x := φ x) (a := ⟨a, ha⟩)) φ.isClosed_ker
 
 /-- **The universal property of the Hausdorff reduction**: a continuous `A`-linear map from `M` to a
 topological `A ⧸ I`-module with closed points factors through the Hausdorff reduction. The
-factorization is unique by `TauCeti.HausdorffReduction.hom_ext`. -/
-def lift (φ : M →L[A] N) : HausdorffReduction I M →L[A ⧸ I] N :=
-  let g : HausdorffReduction I M →L[A] N :=
-    (I • (⊤ : Submodule A M)).topologicalClosure.liftQL φ <|
-      Submodule.topologicalClosure_minimal _ (Submodule.smul_le.2 fun a ha x _ ↦ by
-          rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_smul]
-          exact I.isTorsionBySet_of_isScalarTower N (x := φ x) (a := ⟨a, ha⟩))
-        φ.isClosed_ker
+factorization is unique by `Ideal.HausdorffReduction.hom_ext`. -/
+def liftHausdorffReduction (φ : M →L[A] N) : I.HausdorffReduction M →L[A ⧸ I] N :=
+  let g : I.HausdorffReduction M →L[A] N :=
+    (I • (⊤ : Submodule A M)).topologicalClosure.liftQL φ (φ.topologicalClosure_smul_top_le_ker I)
   ⟨g.toLinearMap.extendScalarsOfSurjective Ideal.Quotient.mk_surjective,
     g.continuous.congr fun x ↦ by simp⟩
 
 /-- The value of the factorization of `φ` at the class of `x` is `φ x`. -/
 @[simp]
-theorem lift_mk (φ : M →L[A] N) (x : M) : lift φ (mk I x) = φ x := by
-  rw [lift, ContinuousLinearMap.coe_mk', LinearMap.extendScalarsOfSurjective_apply]
-  -- `mk` is by definition the projection to the quotient which defines the Hausdorff reduction
-  exact Submodule.liftQ_apply _ _ x
+theorem liftHausdorffReduction_toHausdorffReduction (φ : M →L[A] N) (x : M) :
+    φ.liftHausdorffReduction (I.toHausdorffReduction x) = φ x := by
+  have h : (I • (⊤ : Submodule A M)).topologicalClosure.liftQL φ
+      (φ.topologicalClosure_smul_top_le_ker I) (Submodule.mkQL _ x) = φ x := by
+    rw [Submodule.liftQL_apply, Submodule.mkQL_apply, Submodule.mkQ_apply, Submodule.liftQ_apply,
+      coe_coe]
+  rw [liftHausdorffReduction, coe_mk', LinearMap.extendScalarsOfSurjective_apply]
+  -- by definition, the Hausdorff reduction is this quotient and its projection is `mkQL`
+  exact h
 
-end Lift
+end ContinuousLinearMap
 
-end HausdorffReduction
+namespace Ideal
 
 /-- The **Hausdorff conormal module** of an ideal `I` of a topological ring: the quotient of `I` by
-the closure of `I ^ 2` (`TauCeti.HausdorffConormal.mk_eq_zero_iff_mem_closure_sq`). -/
-abbrev HausdorffConormal [TopologicalSpace A] [IsTopologicalRing A] : Type _ :=
-  HausdorffReduction I I
+the closure of `I ^ 2` (`Ideal.toHausdorffReduction_eq_zero_iff_mem_closure_sq`). The multiplication
+need only be continuous in each variable. -/
+abbrev HausdorffConormal {A : Type*} [CommRing A] [TopologicalSpace A] [IsSemitopologicalRing A]
+    (I : Ideal A) : Type _ :=
+  I.HausdorffReduction I
 
-namespace HausdorffConormal
-
-open HausdorffReduction
-
-variable {I} [TopologicalSpace A] [IsTopologicalRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsSemitopologicalRing A] {I : Ideal A}
 
 /-- An element of `I` vanishes in the Hausdorff conormal module exactly when it lies in the closure
 of `I ^ 2`. -/
-theorem mk_eq_zero_iff_mem_closure_sq {x : I} :
-    (mk I x : HausdorffConormal I) = 0 ↔ (x : A) ∈ closure ((I ^ 2 : Ideal A) : Set A) := by
+theorem toHausdorffReduction_eq_zero_iff_mem_closure_sq {x : I} :
+    (I.toHausdorffReduction x : I.HausdorffConormal) = 0 ↔
+      (x : A) ∈ closure ((I ^ 2 : Ideal A) : Set A) := by
   have h : Subtype.val '' ((I • (⊤ : Submodule A I) : Submodule A I) : Set I) =
       ((I ^ 2 : Ideal A) : Set A) := by
     rw [← Submodule.coe_subtype, ← Submodule.map_coe, Submodule.map_smul'',
       Submodule.map_subtype_top, smul_eq_mul, pow_two]
-  rw [HausdorffReduction.mk_eq_zero_iff, closure_subtype, h]
+  rw [toHausdorffReduction_eq_zero_iff, closure_subtype, h]
 
+variable (I) in
 /-- The projection from the algebraic conormal module `I ⧸ I ^ 2` to the Hausdorff conormal
 module. -/
-def ofCotangent : I.Cotangent →ₗ[A ⧸ I] HausdorffConormal I :=
-  (Ideal.Cotangent.lift (mk I : I →L[A] HausdorffConormal I).toLinearMap fun x y ↦
-    mk_eq_zero_iff_mem_closure_sq.2 <| subset_closure <| pow_two I ▸
+def cotangentToHausdorffConormal : I.Cotangent →ₗ[A ⧸ I] I.HausdorffConormal :=
+  (Ideal.Cotangent.lift (I.toHausdorffReduction : I →L[A] I.HausdorffConormal).toLinearMap
+    fun x y ↦ toHausdorffReduction_eq_zero_iff_mem_closure_sq.2 <| subset_closure <| pow_two I ▸
       Ideal.mul_mem_mul x.property y.property).extendScalarsOfSurjective
         Ideal.Quotient.mk_surjective
 
 /-- The projection from the algebraic conormal module sends the class of `x` to the class of `x`. -/
 @[simp]
-theorem ofCotangent_toCotangent (x : I) : ofCotangent (I.toCotangent x) = mk I x := by
-  simp [ofCotangent]
+theorem cotangentToHausdorffConormal_toCotangent (x : I) :
+    I.cotangentToHausdorffConormal (I.toCotangent x) = I.toHausdorffReduction x := by
+  simp [cotangentToHausdorffConormal]
 
 /-- The projection from the algebraic to the Hausdorff conormal module is surjective. -/
-theorem ofCotangent_surjective : Function.Surjective (ofCotangent (I := I)) := fun y ↦ by
-  obtain ⟨x, rfl⟩ := mk_surjective I y
-  exact ⟨I.toCotangent x, ofCotangent_toCotangent x⟩
+theorem cotangentToHausdorffConormal_surjective :
+    Function.Surjective I.cotangentToHausdorffConormal := fun y ↦ by
+  obtain ⟨x, rfl⟩ := I.toHausdorffReduction_surjective y
+  exact ⟨I.toCotangent x, cotangentToHausdorffConormal_toCotangent x⟩
 
-end HausdorffConormal
-
-end TauCeti
+end Ideal
