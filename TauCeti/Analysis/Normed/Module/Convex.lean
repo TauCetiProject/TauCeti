@@ -461,3 +461,58 @@ theorem Convex.cthickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [N
     {h h' : ℝ} (hh'pos : 0 < h') (hh' : h < h') : Metric.cthickening h C ⊆ (1 + h' / w) • C :=
   (cthickening_subset_thickening' hh'pos hh' C).trans
     (hC.thickening_subset_smul hw hball h')
+
+/-! ### Shrinking the coordinates in a convex set -/
+
+-- Adapted from the proofs of TauCeti.IsSymmetricConvex.update_mem and
+-- TauCeti.IsSymmetricConvex.isSolid in TauCeti.Analysis.Convex.Majorization.
+namespace Convex
+
+open Function
+
+variable {ι : Type*} {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)]
+
+variable [∀ i, NormedSpace ℝ (E i)] {K : Set (∀ i, E i)}
+
+/-- If a convex set `K` of tuples contains every tuple obtained from `x` by replacing the
+coordinate `x i` by a vector of the same norm, then it contains every tuple obtained by replacing
+`x i` by a vector of no larger norm. -/
+theorem update_mem_of_norm_le [DecidableEq ι] (hK : Convex ℝ K) {x : ∀ i, E i} {i : ι}
+    (h : ∀ a : E i, ‖a‖ = ‖x i‖ → update x i a ∈ K) {a : E i} (ha : ‖a‖ ≤ ‖x i‖) :
+    update x i a ∈ K := by
+  -- The vectors `u` with `update x i u ∈ K` form a convex set.
+  have hconv : Convex ℝ {u : E i | update x i u ∈ K} := fun u hu v hv s t hs ht hst ↦ by
+    have hmem := hK hu hv hs ht hst
+    rwa [← update_smul, ← update_smul, ← update_add, ← add_smul, hst, one_smul] at hmem
+  -- It remains to write `a` as a convex combination of two vectors of norm `‖x i‖`.
+  rcases eq_or_ne ‖a‖ 0 with ha₀ | ha₀
+  · have hadd : ‖a + x i‖ = ‖x i‖ := norm_add_eq_norm_right _ ha₀
+    have hsub : ‖a - x i‖ = ‖x i‖ := norm_sub_eq_norm_right _ ha₀
+    simpa only [midpoint_add_sub, Set.mem_ofPred_eq] using hconv.midpoint_mem (h _ hadd) (h _ hsub)
+  · have hx₀ : 0 < ‖x i‖ := (lt_of_le_of_ne (norm_nonneg a) ha₀.symm).trans_le ha
+    have hb : ‖(‖x i‖ / ‖a‖) • a‖ = ‖x i‖ := by
+      rw [norm_smul, Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ ha₀]
+    have hle : ‖a‖ / ‖x i‖ ≤ 1 := (div_le_one hx₀).2 ha
+    have hzero := hconv.midpoint_mem (h _ hb) (h _ ((norm_neg _).trans hb))
+    rw [midpoint_self_neg] at hzero
+    have hmem := hconv.smul_mem_of_zero_mem hzero (h _ hb) ⟨by positivity, hle⟩
+    rwa [smul_smul, div_mul_div_cancel₀ hx₀.ne', div_self ha₀, one_smul] at hmem
+
+/-- Let `K` be a convex set of tuples over a finite index type that is closed under replacing one
+coordinate of a tuple by a vector of the same norm. Then `K` contains every tuple whose coordinates
+are bounded in norm by those of a member. -/
+theorem mem_of_forall_norm_le [Finite ι] [DecidableEq ι] (hK : Convex ℝ K)
+    (h : ∀ x ∈ K, ∀ (i : ι) (a : E i), ‖a‖ = ‖x i‖ → update x i a ∈ K) {x y : ∀ i, E i}
+    (hx : x ∈ K) (hy : ∀ i, ‖y i‖ ≤ ‖x i‖) : y ∈ K := by
+  cases nonempty_fintype ι
+  suffices ∀ s : Finset ι, s.piecewise y x ∈ K by simpa using this Finset.univ
+  intro s
+  induction s using Finset.induction_on with
+  | empty => simpa using hx
+  | insert i s hi ih =>
+    rw [Finset.piecewise_insert]
+    refine hK.update_mem_of_norm_le (h _ ih i) ?_
+    rw [Finset.piecewise_eq_of_notMem _ _ _ hi]
+    exact hy i
+
+end Convex

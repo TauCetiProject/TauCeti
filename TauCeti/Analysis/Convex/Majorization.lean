@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
-public import TauCeti.Analysis.Normed.Module.Seminorm.Absolute
+import TauCeti.Analysis.Normed.Module.Convex
 
 /-!
 # Weak majorization and transfer descent

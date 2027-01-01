@@ -23,7 +23,8 @@ perturbations that are small relative to each entry of `A` and `b`, as rounding 
 they are the natural condition numbers for componentwise backward errors.
 
 This file proves the componentwise forward error bound for a linear system
-(`Matrix.norm_sub_le_of_componentwise`): if `A x = b`, `(A + ΔA) y = b + Δb` with
+(`Matrix.norm_sub_le_of_componentwise`): if `A` is invertible, `ε ≥ 0`, `A x = b`, and
+`(A + ΔA) y = b + Δb` with
 `|ΔA| ≤ ε E` and `|Δb| ≤ ε f` entrywise and `ε ‖ |A⁻¹| E ‖∞ < 1`, then
 `‖x - y‖∞ ≤ ε / (1 - ε ‖ |A⁻¹| E ‖∞) · ‖ |A⁻¹| E |x| + |A⁻¹| f ‖∞`. This is the case of the
 maximum norm in `Seminorm.IsAbsolute.apply_sub_le_of_componentwise`. For `E = |A|` and `f = 0`, as

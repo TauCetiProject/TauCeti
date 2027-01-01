@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Module.Seminorm.Absolute
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Componentwise forward error bounds in absolute norms
@@ -25,7 +26,8 @@ inequality gives
 for every constant `M` with `ε M < 1` and `N (|A⁻¹| E v) ≤ M N v` for all `v ≥ 0`
 (`Seminorm.IsAbsolute.apply_sub_le_of_componentwise`). This holds for seminorms as well.
 
-When `N` is a norm, the operator norm of `|A⁻¹| E` that it induces is such a constant `M`. This is
+When `N` is a norm, the induced operator norm of `T = |A⁻¹| E` gives `N (T v) ≤ ‖T‖ N v`.
+The forward error bound with `M = ‖T‖` additionally requires `ε ‖T‖ < 1`. This is
 `Matrix.norm_symm_sub_le_of_componentwise`, in which the norm is that of a normed space `F`
 identified with `n → ℝ` by a linear equivalence. The `ℓᵖ` norms, `1 ≤ p ≤ ∞`, are the case
 `Matrix.norm_toLp_sub_le_of_componentwise`. The case of the maximum norm and the largest absolute
@@ -48,11 +50,15 @@ public section
 
 open scoped ENNReal
 
-variable {n : Type*} [Fintype n] [DecidableEq n] {A ΔA E : Matrix n n ℝ} {x y b Δb f : n → ℝ}
-  {ε : ℝ}
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 namespace Matrix
 
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
+  {A ΔA E : Matrix n n R} {x y b Δb f : n → R} {ε : R}
+
+-- Adapted from the proof of Matrix.norm_sub_le_of_componentwise in
+-- TauCeti.Analysis.Matrix.SkeelCondition.
 /-- **Entrywise forward error inequality.** Let `A` be invertible, `A x = b` and
 `(A + ΔA) y = b + Δb`, where `|ΔA| ≤ ε E` and `|Δb| ≤ ε f` entrywise. Then
 `|x - y| ≤ ε (|A⁻¹| E |x| + |A⁻¹| f) + ε |A⁻¹| E |x - y|` entrywise. -/
@@ -61,22 +67,23 @@ theorem abs_sub_le_of_componentwise (hA : IsUnit A) (hx : A *ᵥ x = b)
     (hΔb : ∀ i, |Δb i| ≤ ε * f i) :
     |x - y| ≤ ε • ((A⁻¹.map abs * E) *ᵥ |x| + A⁻¹.map abs *ᵥ f) +
       ε • ((A⁻¹.map abs * E) *ᵥ |x - y|) := by
-  -- The error `x - y` is `A⁻¹ (ΔA x - ΔA (x - y) - Δb)`.
-  have he : x - y = A⁻¹ *ᵥ (ΔA *ᵥ x - ΔA *ᵥ (x - y) - Δb) := by
-    have : A *ᵥ (x - y) = ΔA *ᵥ x - ΔA *ᵥ (x - y) - Δb := by
+  have he : x - y = A⁻¹ *ᵥ (b - A *ᵥ y) := by
+    rw [← hx, ← mulVec_sub, nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det A).mp hA)]
+  have hres : |b - A *ᵥ y| ≤ (ε • E) *ᵥ (|x| + |x - y|) + ε • f := by
+    have hr : b - A *ᵥ y = ΔA *ᵥ y - Δb := by
       rw [add_mulVec] at hy
-      rw [mulVec_sub, mulVec_sub, hx]
-      linear_combination -hy
-    rw [← this, mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp hA), one_mulVec]
-  have hΔ (z : n → ℝ) : |ΔA *ᵥ z| ≤ (ε • E) *ᵥ |z| := (abs_mulVec_le ΔA z).trans fun i ↦
-    dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA i j) (abs_nonneg z)
-  have hres : |ΔA *ᵥ x - ΔA *ᵥ (x - y) - Δb| ≤
-      (ε • E) *ᵥ |x| + (ε • E) *ᵥ |x - y| + ε • f := fun i ↦
-    (abs_sub _ _).trans <| add_le_add ((abs_sub _ _).trans (add_le_add (hΔ _ i) (hΔ _ i)))
-      (by simpa using hΔb i)
-  calc |x - y| = |A⁻¹ *ᵥ (ΔA *ᵥ x - ΔA *ᵥ (x - y) - Δb)| := by rw [← he]
-    _ ≤ A⁻¹.map abs *ᵥ |ΔA *ᵥ x - ΔA *ᵥ (x - y) - Δb| := abs_mulVec_le _ _
-    _ ≤ A⁻¹.map abs *ᵥ ((ε • E) *ᵥ |x| + (ε • E) *ᵥ |x - y| + ε • f) :=
+      rw [sub_eq_sub_iff_add_eq_add, ← hy, add_comm]
+    have hy' : |y| ≤ |x| + |x - y| := fun i ↦ by
+      simpa using abs_sub (x i) (x i - y i)
+    rw [hr]
+    apply le_trans (b := |ΔA *ᵥ y| + |Δb|) (fun i ↦ abs_sub _ _)
+    refine add_le_add ((abs_mulVec_le _ _).trans ?_) hΔb
+    exact (show ΔA.map abs *ᵥ |y| ≤ (ε • E) *ᵥ |y| from fun i ↦
+      dotProduct_le_dotProduct_of_nonneg_right (hΔA i) (abs_nonneg y)).trans
+        (mulVec_mono (fun i j ↦ (abs_nonneg _).trans (hΔA i j)) hy')
+  calc |x - y| = |A⁻¹ *ᵥ (b - A *ᵥ y)| := by rw [← he]
+    _ ≤ A⁻¹.map abs *ᵥ |b - A *ᵥ y| := abs_mulVec_le _ _
+    _ ≤ A⁻¹.map abs *ᵥ ((ε • E) *ᵥ (|x| + |x - y|) + ε • f) :=
         mulVec_mono (fun i j ↦ by simp) hres
     _ = _ := by
         simp only [mulVec_add, mulVec_smul, smul_mulVec, mulVec_mulVec, smul_add]
@@ -85,6 +92,8 @@ theorem abs_sub_le_of_componentwise (hA : IsUnit A) (hx : A *ᵥ x = b)
 end Matrix
 
 open Matrix
+
+variable {A ΔA E : Matrix n n ℝ} {x y b Δb f : n → ℝ} {ε : ℝ}
 
 /-- **Componentwise forward error bound in an absolute norm** (Higham, Theorem 7.4). Let `N` be an
 absolute seminorm on `n → ℝ`. Let `A` be invertible, `A x = b` and `(A + ΔA) y = b + Δb`, where
