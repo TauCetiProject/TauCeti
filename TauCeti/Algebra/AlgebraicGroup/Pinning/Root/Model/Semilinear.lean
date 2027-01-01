@@ -45,6 +45,12 @@ private noncomputable def transportCoordinates :
   (M.torusHom M e).hom.toAlgHom.toRingHom.comp
     (MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom)
 
+private theorem transportCoordinates_apply (z : MonoidAlgebra k (CoordinateLattice.{u} r)) :
+    M.transportCoordinates e σ z =
+      (M.torusHom M e).hom
+        (MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom z) :=
+  rfl
+
 private theorem eval_transportCoordinates
     (f : R →+* S) (hf : ∀ z : k, f (algebraMap k R z) = algebraMap k S (σ z))
     (t : Multiplicative X →* Rˣ) (t' : Multiplicative X →* Sˣ)
@@ -54,8 +60,7 @@ private theorem eval_transportCoordinates
       (M.torusPointsMulEquiv t').ofConv z := by
   let s := t.comp e.toAddMonoidHom.toMultiplicative
   let α := MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom
-  change f ((M.torusPointsMulEquiv t).ofConv ((M.torusHom M e).hom (α z))) = _
-  rw [M.torusPointsMulEquiv_apply_hom_torusHom M e t]
+  rw [transportCoordinates_apply, M.torusPointsMulEquiv_apply_hom_torusHom M e t]
   suffices h : (f.comp (M.torusPointsMulEquiv s).ofConv.toRingHom).comp α =
       (M.torusPointsMulEquiv t').ofConv.toRingHom from DFunLike.congr_fun h z
   apply MonoidAlgebra.ringHom_ext <;> intro v <;>
@@ -68,7 +73,8 @@ private theorem eval_transportCoordinates
     simp only [← scalar, AlgHom.commutes, hf, RingEquiv.apply_symm_apply]
   · obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective v
     rw [M.torusPointsMulEquiv_apply_single, M.torusPointsMulEquiv_apply_single, ht]
-    rfl
+    simp only [s, MonoidHom.comp_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
+      toAdd_ofAdd, LinearMap.toAddMonoidHom_coe]
 
 end
 
@@ -94,7 +100,8 @@ theorem torusPoints_apply_of_semilinear [Infinite kˣ] (x y : H)
     rw [M.torusPoints_apply, M.torusPoints_apply] at hxy
     rw [← hg]
     apply σ.injective
-    exact hxy.trans (M.eval_transportCoordinates e σ σ.toRingHom (fun _ ↦ rfl) s s' ht' _).symm
+    exact hxy.trans (M.eval_transportCoordinates e σ σ.toRingHom
+      (by simp) s s' ht' _).symm
   rw [M.torusPoints_apply, M.torusPoints_apply, he]
   exact M.eval_transportCoordinates e σ f hf t t' ht _
 
