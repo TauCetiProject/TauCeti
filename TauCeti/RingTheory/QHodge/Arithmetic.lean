@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.QHodge.Glue
 public import TauCeti.RingTheory.Patching.ArithmeticSquare
+import TauCeti.Algebra.Algebra.Hom.Pi
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.FilteredAlgebra.Localization
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -92,25 +93,24 @@ theorem existsUnique_piComparison (hφ : Function.Injective (RingHom.pi φ))
     (hc : HasUniformDenominators D K' c) :
     ∃! c' : (∀ i, Q i) →+* K'⟦X⟧,
       ∀ i, (PowerSeries.map (φ i)).comp c' = (c i).comp (Pi.evalRingHom Q i) := by
-  let j := RingHom.pi fun i ↦ PowerSeries.map (φ i)
-  have hj : Function.Injective j := injective_pi_map hφ
-  let c₀ : (∀ i, Q i) →+* ∀ i, (K i)⟦X⟧ := RingHom.pi fun i ↦ (c i).comp (Pi.evalRingHom Q i)
-  have hc₀ (x) : c₀ x ∈ j.range := by
+  have hlift (x : ∀ i, Q i) : ∃ f, ∀ i, PowerSeries.map (φ i) f = c i (x i) := by
     choose s hs hsc using hc
     choose d hd using fun k i ↦ hsc k i (x i)
-    refine ⟨.mk fun k ↦ ↑(hs k).unit⁻¹ * algebraMap _ K' (d k), funext fun i ↦ ?_⟩
+    refine ⟨.mk fun k ↦ ↑(hs k).unit⁻¹ * algebraMap _ K' (d k), fun i ↦ ?_⟩
     ext k
     refine (((hs k).map (φ i)).mul_right_inj).1 ?_
     have := congr(φ i $((hs k).mul_val_inv))
     simp only [map_mul, map_one] at this
-    simp only [j, c₀, RingHom.pi_apply, coeff_map, coeff_mk, map_mul, ← mul_assoc, this]
+    simp only [coeff_map, coeff_mk, map_mul, ← mul_assoc, this]
     simp [hφD, hd]
-  let j' := RingEquiv.ofBijective j.rangeRestrict
-    ⟨RingHom.injective_codRestrict.2 hj, j.rangeRestrict_surjective⟩
-  let e : (∀ i, Q i) →+* K'⟦X⟧ := (j'.symm : _ →+* _).comp (c₀.codRestrict _ hc₀)
-  have he (x) : j (e x) = c₀ x := congr(($(j'.apply_symm_apply ⟨c₀ x, hc₀ x⟩) : ∀ i, (K i)⟦X⟧))
-  refine ⟨e, fun i ↦ RingHom.ext fun x ↦ congr_fun (he x) i, fun e' he' ↦ RingHom.ext fun x ↦ ?_⟩
-  exact hj ((funext fun i ↦ congr($(he' i) x)).trans (he x).symm)
+  -- as functions, `f i` is `PowerSeries.map (φ i)` and `g i x` is `c i (x i)`
+  let f (i : ι) : K'⟦X⟧ →ₐ[ℤ] (K i)⟦X⟧ := PowerSeries.mapAlgHom (φ i).toIntAlgHom
+  let g (i : ι) : (∀ i, Q i) →ₐ[ℤ] (K i)⟦X⟧ :=
+    { (c i).comp (Pi.evalRingHom Q i) with commutes' := by simp }
+  obtain ⟨e, he⟩ := AlgHom.exists_forall_comp_eq_of_injective_pi (π := f) (φ := g)
+    (injective_pi_map hφ) hlift
+  refine ⟨e, fun i ↦ RingHom.ext fun x ↦ congr($(he i) x), fun e' he' ↦ RingHom.ext fun x ↦ ?_⟩
+  exact injective_pi_map hφ (funext fun i ↦ congr($(he' i) x).trans congr($(he i) x).symm)
 
 variable {c' : (∀ i, Q i) →+* K'⟦X⟧}
 

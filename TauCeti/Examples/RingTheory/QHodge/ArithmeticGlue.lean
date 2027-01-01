@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.RingTheory.QHodge.Arithmetic
 import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -36,9 +37,6 @@ open PowerSeries
 
 namespace TauCeti.QHodge
 
-/-- The underlying number of an element of `Nat.Primes` is prime, as a `Fact`. -/
-local instance (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.prop⟩
-
 variable (L : Type*) [CommRing L] [Algebra (∀ p : Nat.Primes, ℤ_[p]) L] [Algebra ℚ L]
   [IsLocalization (Algebra.algebraMapSubmonoid (∀ p : Nat.Primes, ℤ_[p]) (nonZeroDivisors ℤ)) L]
 
@@ -46,8 +44,8 @@ variable (L : Type*) [CommRing L] [Algebra (∀ p : Nat.Primes, ℤ_[p]) L] [Alg
 `L = (∏ ℤ_p) ⊗ ℚ` of finite adeles. -/
 theorem exactSquare_int : ExactSquare ℤ (∀ p : Nat.Primes, ℤ_[p]) ℚ L := by
   have : IsLocalization (Algebra.algebraMapSubmonoid ℤ (nonZeroDivisors ℤ)) ℚ := by
-    convert (inferInstance : IsLocalization (nonZeroDivisors ℤ) ℚ)
-    exact Submonoid.map_id _
+    rw [Algebra.algebraMapSubmonoid_self]
+    infer_instance
   refine exactSquare_pi_primes ℤ _ ℚ L (fun p ℓ h ↦ ?_) (fun p y ↦ ?_) (fun p x hx ↦ ?_)
   · rw [PadicInt.isUnit_natCast_iff, Nat.prime_dvd_prime_iff_eq p.prop ℓ.prop]
     exact fun h' ↦ h (Subtype.ext h'.symm)

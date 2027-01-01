@@ -126,16 +126,6 @@ variable {K L : Type*} [CommRing K] [CommRing L] [Algebra R K] [Algebra R L] [Al
   [IsLocalization (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ)) K]
   [IsLocalization (Algebra.algebraMapSubmonoid (∀ p, E p) (nonZeroDivisors ℤ)) L]
 
-omit [∀ p, Algebra R (E p)] [Algebra R L] in
-variable (R E L) in
-/-- The localization `L = (∏ E p) ⊗ ℚ`, as a localization at the image of a submonoid of `R`. -/
-private theorem isLocalization_algebraMapSubmonoid [Algebra R (∀ p, E p)] :
-    IsLocalization (Algebra.algebraMapSubmonoid (∀ p, E p)
-      (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ))) L := by
-  convert ‹IsLocalization (Algebra.algebraMapSubmonoid (∀ p, E p) (nonZeroDivisors ℤ)) L›
-  ext x
-  simp [Algebra.algebraMapSubmonoid]
-
 /-- **Right exactness of the arithmetic square for ideals.** Let `I` be an ideal of `R` mapping into
 ideals `I' p` of algebras `E p`, for `p` prime, such that `I' p ⊆ I + p I' p` and such that all
 primes `ℓ ≠ p` are invertible in `E p`. Then `(∏ I' p) ⊗ ℚ` is the sum of `∏ I' p` and `I ⊗ ℚ`. -/
@@ -146,7 +136,9 @@ theorem exists_algebraMap_add_algebraMap_eq_of_primes {I : Ideal R} {I' : ∀ p,
     {z : L} (hz : z ∈ (Ideal.pi I').map (algebraMap (∀ p, E p) L)) :
     ∃ a ∈ Ideal.pi I', ∃ b ∈ I.map (algebraMap R K),
       algebraMap (∀ p, E p) L a + algebraMap K L b = z := by
-  have := isLocalization_algebraMapSubmonoid R E L
+  have : IsLocalization (Algebra.algebraMapSubmonoid (∀ p, E p)
+      (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ))) L := by
+    rwa [Algebra.algebraMapSubmonoid_map_map]
   refine exists_algebraMap_add_algebraMap_eq (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ))
     ?_ hz
   rintro _ ⟨n, hn, rfl⟩ y hy
@@ -164,7 +156,9 @@ theorem exactSquare_pi_primes [IsAddTorsionFree R] [∀ p, IsAddTorsionFree (E p
     (hi : ∀ (p : Nat.Primes) (x : R), ((p : ℕ) : E p) ∣ algebraMap R (E p) x →
       ((p : ℕ) : R) ∣ x) :
     ExactSquare R (∀ p, E p) K L := by
-  have := isLocalization_algebraMapSubmonoid R E L
+  have : IsLocalization (Algebra.algebraMapSubmonoid (∀ p, E p)
+      (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ))) L := by
+    rwa [Algebra.algebraMapSubmonoid_map_map]
   refine exactSquare_of_isLocalization (Algebra.algebraMapSubmonoid R (nonZeroDivisors ℤ))
     ?_ ?_ ?_ ?_ <;> rintro _ ⟨n, hn, rfl⟩ <;> replace hn := nonZeroDivisors.ne_zero hn
   · simpa using (isRegular_intCast_of_ne_zero (S := R) hn).left

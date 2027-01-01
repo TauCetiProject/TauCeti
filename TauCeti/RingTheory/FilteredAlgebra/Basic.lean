@@ -223,7 +223,7 @@ variable {ι : Type*} {A : ι → Type*} [∀ i, Semiring (A i)]
 /-- The product of a family of filtrations, as a filtration of the product ring. -/
 def pi (F : ∀ i, AlgFiltration (A i)) : AlgFiltration (∀ i, A i) where
   ideal k := Ideal.pi fun i ↦ (F i).ideal k
-  isTwoSided _ := ⟨fun b ha i ↦ Ideal.mul_mem_right (b i) _ (ha i)⟩
+  isTwoSided _ := inferInstance
   antitone _ _ h _ hx i := (F i).antitone h (hx i)
   ideal_zero := by ext; simp [Ideal.mem_pi]
   mul_mem hx hy i := (F i).mul_mem (hx i) (hy i)
