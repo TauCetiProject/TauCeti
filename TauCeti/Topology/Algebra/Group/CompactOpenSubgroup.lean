@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The refinement index of compact open subgroups
@@ -318,11 +319,8 @@ a closed subset of the compact set `U`. -/
 @[to_additive /-- An open additive subgroup `W` of a compact open additive subgroup `U`, viewed in
 the ambient group through the inclusion of `U`, is a compact open additive subgroup. -/]
 def mapOpenSubgroup (W : OpenSubgroup U.toSubgroup) : CompactOpenSubgroup G :=
-  let N : OpenSubgroup G := ⟨W.toSubgroup.map U.toSubgroup.subtype, by
-    -- Restate the carrier through the set coercion, which `Subgroup.coe_map` computes as an image.
-    change IsOpen (W.toSubgroup.map U.toSubgroup.subtype : Set G)
-    rw [Subgroup.coe_map]
-    exact U.isOpen.isOpenMap_subtypeVal _ W.isOpen⟩
+  let N : OpenSubgroup G := ⟨W.toSubgroup.map U.toSubgroup.subtype,
+    Subgroup.isOpen_map_subtype U.isOpen W.isOpen⟩
   ⟨N, U.isCompact.of_isClosed_subset N.isClosed (Subgroup.map_subtype_le _)⟩
 
 @[to_additive (attr := simp)]
@@ -463,7 +461,7 @@ theorem ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker {G Q : Type*} 
     ∃ K : TauCeti.CompactOpenSubgroup G,
       K.toSubgroup = (φ : U.toSubgroup →* Q).ker.map U.toSubgroup.subtype :=
   ⟨⟨⟨(φ : U.toSubgroup →* Q).ker.map U.toSubgroup.subtype,
-      U.isOpen.isOpenMap_subtypeVal _ ((isOpen_discrete {(1 : Q)}).preimage φ.continuous)⟩,
+      Subgroup.isOpen_map_subtype U.isOpen ((isOpen_discrete {(1 : Q)}).preimage φ.continuous)⟩,
     (isCompact_iff_compactSpace.2 ‹CompactSpace (φ : U.toSubgroup →* Q).ker›).image
       continuous_subtypeVal⟩, rfl⟩
 

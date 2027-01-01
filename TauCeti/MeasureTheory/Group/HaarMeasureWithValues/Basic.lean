@@ -353,9 +353,8 @@ theorem hasUnitProOrder_of_isUnit (U : OpenSubgroup G) (hU : IsCompact (U : Set 
   have : SeparatelyContinuousMul U :=
     Topology.IsInducing.separatelyContinuousMul (U : Subgroup G).subtype .subtypeVal
   refine hasUnitProOrder_iff_forall_openSubgroup_isUnit_index.2 fun V ↦ ?_
-  have hWo : IsOpen (((V : Subgroup U).map (U : Subgroup G).subtype : Subgroup G) : Set G) := by
-    rw [Subgroup.coe_map]
-    exact U.isOpen.isOpenMap_subtypeVal _ V.isOpen
+  have hWo : IsOpen (((V : Subgroup U).map (U : Subgroup G).subtype : Subgroup G) : Set G) :=
+    Subgroup.isOpen_map_subtype U.isOpen V.isOpen
   let W : OpenSubgroup G := ⟨(V : Subgroup U).map (U : Subgroup G).subtype, hWo⟩
   have hWU : W ≤ U := by
     rintro _ ⟨v, -, rfl⟩

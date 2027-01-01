@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.GaloisSet.Wreath
 import TauCeti.GroupTheory.GroupAction.FibreLift.Stabilizer
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -68,8 +69,7 @@ theorem isOpen_ker_of_isTransitive (hρ₀ : ρ₀.IsTransitive)
     · rintro _ ⟨σ, hσ, rfl⟩
       rw [mem_stabilizer_iff, hsmul, Subgroup.subtype_apply, hfiber, MonoidHom.mem_ker.1 hσ,
         Equiv.Perm.one_apply]
-    · rw [Subgroup.coe_map]
-      refine IsOpen.isOpenMap_subtypeVal ?_ _ χ.property
+    · refine Subgroup.isOpen_map_subtype ?_ χ.property
       rw [hL]
       exact ρ₀.isOpen_stabilizer i₀
   -- Every other point is a translate of one over `i₀`, so its stabilizer is a conjugate.
