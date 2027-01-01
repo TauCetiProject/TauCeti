@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 
 /-!
@@ -27,6 +29,8 @@ results hold over `ℤ` and for points with values in rings with nilpotents.
   `q α = 1`, then `x` centralizes the homomorphism `D(Y) → D(X) → G` given by `q`.
 * `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff`: the converse also holds if
   the base ring is nonzero and `x` is a closed immersion.
+* `BialgHom.HasConjugationWeight.comp_uliftCoordinateRingIso`: for a split torus with coordinates
+  indexed by `Fin n`, lifting the indices to another universe lifts the character.
 
 ## References
 
@@ -37,6 +41,8 @@ results hold over `ℤ` and for points with values in rings with nilpotents.
 public section
 
 open TauCeti TauCeti.AdditiveGroup WithConv
+
+universe u
 
 namespace BialgHom
 
@@ -83,5 +89,27 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
     Multiplicative.ofAdd.injective (gaPointsMulEquiv.symm.injective
       (mapDomain_injective_of_surjective x hx hpt))
   exact MonoidAlgebra.of_injective (R := R) (by simpa [MonoidAlgebra.one_def] using hone)
+
+open CategoryTheory in
+/-- Let a split torus with coordinates indexed by `Fin n` normalize `x : 𝔾ₐ → G` through the
+character with exponents `μ`. Then after lifting the coordinate indices to the universe of the base
+ring, it normalizes `x` through the character with the lifted exponents. -/
+theorem HasConjugationWeight.comp_uliftCoordinateRingIso {R : Type u} [CommRing R]
+    {H : CommHopfAlgCat.{u} R} {n : ℕ} {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H ⟶ (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (Fin n))).obj}
+    {μ : Fin n → ℤ} (h : x.HasConjugationWeight π.hom (SplitTorus.weightCharacter μ)) :
+    x.HasConjugationWeight (π ≫ (SplitTorus.uliftCoordinateRingIso R n).hom).hom
+      (SplitTorus.weightCharacter fun i ↦ μ i.down) := by
+  let e := AddEquiv.toMultiplicative (Finsupp.domCongr (M := ℤ)
+    (Equiv.ulift.symm : Fin n ≃ ULift.{u} (Fin n)))
+  have hπ : (π ≫ (SplitTorus.uliftCoordinateRingIso R n).hom).hom =
+      (MonoidAlgebra.mapDomainBialgHom R e.toMonoidHom).comp π.hom := by
+    rw [CommHopfAlgCat.hom_comp]
+    refine congrArg (BialgHom.comp · _) (MonoidAlgebra.bialgHom_ext (fun m ↦ ?_) (by ext))
+    rw [SplitTorus.uliftCoordinateRingIso_hom_apply, MonoidAlgebra.domCongr_single,
+      MonoidAlgebra.mapDomainBialgHom_single, MulEquiv.coe_toMonoidHom]
+  have h' := h.mapDomainBialgHom_comp e.toMonoidHom
+  rw [← hπ, MulEquiv.coe_toMonoidHom, SplitTorus.toMultiplicative_domCongr_weightCharacter] at h'
+  exact h'
 
 end BialgHom

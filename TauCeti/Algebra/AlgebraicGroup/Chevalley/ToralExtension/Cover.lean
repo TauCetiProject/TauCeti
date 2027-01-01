@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.SchemePoints
 public import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Points
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -45,7 +46,8 @@ give the cover. For the group scheme of `D` itself this is `ChevalleyDatum.bigCe
 * `ToralExtension.exists_mem_range_bigCellι_leftTranslation`: the translates cover the group scheme.
 * `ToralExtension.smoothOfRelativeDimension_groupScheme_X_hom`: the group scheme is smooth over `ℤ`,
   of relative dimension the rank of the torus plus the number of roots; in particular it is smooth
-  (`ToralExtension.smooth_groupScheme_X_hom`).
+  (`ToralExtension.smooth_groupScheme_X_hom`), and so is its coordinate algebra
+  (`ToralExtension.smooth_coordinateHopfAlgebra`).
 
 ## References
 
@@ -161,6 +163,12 @@ omit [Fintype κ] in
 instance smooth_groupScheme_X_hom [Finite κ] : Smooth E.groupScheme.X.hom :=
   have := Fintype.ofFinite κ
   SmoothOfRelativeDimension.smooth (Fintype.card κ + t.numRoots) _
+
+omit [Fintype κ] in
+/-- The coordinate algebra of the group scheme of a toral extension is smooth over `ℤ`. -/
+instance smooth_coordinateHopfAlgebra [Finite κ] : Algebra.Smooth ℤ E.coordinateHopfAlgebra :=
+  (smoothCommHopfAlgProperty_iff _).mp <| (algebraSmooth_iff_smooth_hopfSpec ℤ _).mpr <|
+    (smoothAffineGroupSchemeProperty_iff _ _).mpr E.smooth_groupScheme_X_hom
 
 end
 

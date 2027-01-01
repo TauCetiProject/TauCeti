@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
 
 /-!
@@ -47,48 +46,29 @@ universe v
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
-/-- On points, the torus with lifted coordinates is the torus of `D` at the lifted indices. -/
-private theorem mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso (A : Type v)
-    [CommRing A] [Algebra ℤ A]
-    (q : WithConv (MonoidAlgebra ℤ (Multiplicative (ULift.{0} (Fin t.rank) →₀ ℤ)) →ₐ[ℤ] A)) :
-    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (BialgHom.mapDomain (A := A)
-      (D.torusCoordinateMap ≫ (SplitTorus.uliftCoordinateRingIso ℤ t.rank).hom).hom q) =
-    D.torusPoints A fun i ↦ SplitTorus.pointsMulEquiv q (ULift.up i) := by
-  rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    mulEquiv_mapDomain_torusCoordinateMap]
-  congr 1
-  ext1 i
-  exact SplitTorus.pointsMulEquiv_mapDomain_uliftCoordinateRingIso ℤ _ q i
-
 /-- **The split maximal torus of a Chevalley group scheme over `ℤ`.** It is the torus of `D`, with
 the coordinates given by the chosen basis of the weight lattice of `D`. -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ D.coordinateHopfAlgebra t.rank :=
-  .ofCentralizer (D.torusCoordinateMap ≫ (SplitTorus.uliftCoordinateRingIso ℤ t.rank).hom)
-    (CommHopfAlgCat.comp_iso_hom_surjective D.torusCoordinateMap_surjective _)
-    (by
-      intro k _ _ _ p hp
-      have : Infinite k := IsAlgClosed.instInfinite
-      let e := (D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)
-      have he (s : Fin t.rank → kˣ) : e (BialgHom.mapDomain (A := k)
-          (D.torusCoordinateMap ≫ (SplitTorus.uliftCoordinateRingIso ℤ t.rank).hom).hom
-          (SplitTorus.pointsMulEquiv.symm fun i ↦ s i.down)) = D.torusPoints k s := by
-        rw [D.mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso,
-          MulEquiv.apply_symm_apply]
-      have hc : e p ∈ Subgroup.centralizer (Set.range (D.torusPoints k)) := by
-        rw [Subgroup.mem_centralizer_iff]
-        rintro _ ⟨s, rfl⟩
-        rw [← he]
-        exact ((hp _).map e).eq
-      rw [D.centralizer_range_torusPoints] at hc
-      obtain ⟨s, hs⟩ := hc
-      exact ⟨_, e.injective ((he s).trans hs)⟩)
+  .ofCentralizerLe D.torusCoordinateMap D.torusCoordinateMap_surjective <| by
+    intro k _ _ _ p hp
+    have : Infinite k := IsAlgClosed.instInfinite
+    let e := (D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)
+    have hc : e p ∈ Subgroup.centralizer (Set.range (D.torusPoints k)) := by
+      rw [Subgroup.mem_centralizer_iff] at hp ⊢
+      rintro _ ⟨s, rfl⟩
+      obtain ⟨q, rfl⟩ := (SplitTorus.pointsMulEquiv (R := ℤ)).surjective s
+      rw [← mulEquiv_mapDomain_torusCoordinateMap, ← map_mul, hp _ ⟨q, rfl⟩, map_mul]
+    rw [D.centralizer_range_torusPoints] at hc
+    obtain ⟨s, hs⟩ := hc
+    refine ⟨SplitTorus.pointsMulEquiv.symm s, e.injective ?_⟩
+    rw [mulEquiv_mapDomain_torusCoordinateMap, MulEquiv.apply_symm_apply, hs]
 
 /-- The split maximal torus of `D` is its torus, with lifted coordinate indices. -/
 @[simp]
 theorem splitMaximalTorus_coordinateMap :
     D.splitMaximalTorus.coordinateMap =
       D.torusCoordinateMap ≫ (SplitTorus.uliftCoordinateRingIso ℤ t.rank).hom := by
-  rw [splitMaximalTorus, SplitMaximalTorus.ofCentralizer_coordinateMap]
+  rw [splitMaximalTorus, SplitMaximalTorus.ofCentralizerLe_coordinateMap]
 
 /-- On points, the split maximal torus of `D` is the torus of `D` at the lifted indices. -/
 -- Apply before `BialgHom.mapDomain_apply` expands point precomposition.
@@ -98,8 +78,11 @@ theorem mulEquiv_mapDomain_splitMaximalTorus_coordinateMap (A : Type v) [CommRin
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
       (D.splitMaximalTorus.coordinateMap.hom.mapDomain q) =
     D.torusPoints A fun i ↦ SplitTorus.pointsMulEquiv q (ULift.up i) := by
-  rw [splitMaximalTorus_coordinateMap,
-    mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso]
+  rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, mulEquiv_mapDomain_torusCoordinateMap]
+  congr 1
+  ext1 i
+  exact SplitTorus.pointsMulEquiv_mapDomain_uliftCoordinateRingIso ℤ _ q i
 
 /-- The coroots of the split maximal torus of `D` are the coroots of `D`. -/
 @[simp]

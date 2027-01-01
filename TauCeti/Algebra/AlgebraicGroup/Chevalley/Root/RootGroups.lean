@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Gauss
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
@@ -59,25 +60,9 @@ maximal torus. -/
 private theorem hasConjugationWeight_splitMaximalTorus (γ : Fin t.numRoots) :
     (D.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight
       D.splitMaximalTorus.coordinateMap.hom (.ofAdd (D.coordinateRootDatum.root γ)) := by
-  let e := AddEquiv.toMultiplicative (Finsupp.domCongr (M := ℤ)
-    (Equiv.ulift.symm : Fin t.rank ≃ ULift.{0} (Fin t.rank)))
-  have hπ : D.splitMaximalTorus.coordinateMap.hom =
-      (MonoidAlgebra.mapDomainBialgHom ℤ e.toMonoidHom).comp D.torusCoordinateMap.hom := by
-    rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp]
-    refine congrArg (BialgHom.comp · _)
-      (MonoidAlgebra.bialgHom_ext (fun m ↦ ?_) (Subsingleton.elim _ _))
-    rw [SplitTorus.uliftCoordinateRingIso_hom_apply, MonoidAlgebra.domCongr_single,
-      MonoidAlgebra.mapDomainBialgHom_single, MulEquiv.coe_toMonoidHom]
-  have hα : e (SplitTorus.weightCharacter (D.coordinateRoot γ)) =
-      .ofAdd (D.coordinateRootDatum.root γ) := by
-    rw [SplitTorus.toMultiplicative_domCongr_weightCharacter]
-    apply Multiplicative.toAdd.injective
-    ext i
-    simp
-  have h := (D.hasConjugationWeight_rootSubgroupCoordinateMap γ).mapDomainBialgHom_comp
-    e.toMonoidHom
-  rw [← hπ, MulEquiv.coe_toMonoidHom, hα] at h
-  exact h
+  have h := (D.hasConjugationWeight_rootSubgroupCoordinateMap γ).comp_uliftCoordinateRingIso
+  rwa [← splitMaximalTorus_coordinateMap,
+    ← funext (D.coordinateRootDatum_root_apply γ), SplitTorus.weightCharacter_coe] at h
 
 /-- **The system of root groups of a Chevalley group scheme over `ℤ`**: the root subgroups of `D`,
 for the split maximal torus and the root datum of `D`. -/

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
@@ -33,6 +34,8 @@ field, and so it lies in the torus. This is `TauCeti.SplitMaximalTorus.ofDiagona
 
 * `TauCeti.SplitMaximalTorus.ofCentralizer`: the split maximal torus of a closed immersion whose
   image on geometric points is its own centralizer.
+* `TauCeti.SplitMaximalTorus.ofCentralizerLe`: the same for a torus with coordinates indexed by
+  `Fin r`, which need not lie in the universe of the base ring.
 * `TauCeti.SplitMaximalTorus.ofDiagonalPoints`: the split maximal torus of a closed immersion by
   diagonal matrices with pairwise distinct weights.
 
@@ -98,6 +101,40 @@ theorem ofCentralizer_coordinateMap : (ofCentralizer π hπ hcent).coordinateMap
   (rfl)
 
 end Centralizer
+
+section FinCoordinates
+
+variable (ρ : H ⟶ (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (Fin r))).obj)
+  (hρ : Function.Surjective ρ.hom)
+  (hcent : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k],
+    Subgroup.centralizer (Set.range (ρ.hom.mapDomain (A := k))) ≤ (ρ.hom.mapDomain (A := k)).range)
+
+/-- **A split torus with coordinates indexed by `Fin r` which is its own centralizer on geometric
+points is a split maximal torus.** This is `SplitMaximalTorus.ofCentralizer` after lifting the
+coordinate indices to the universe of the base ring. -/
+noncomputable def ofCentralizerLe : SplitMaximalTorus R H r :=
+  ofCentralizer (ρ ≫ (SplitTorus.uliftCoordinateRingIso R r).hom)
+    (CommHopfAlgCat.comp_iso_hom_surjective hρ _) fun k _ _ _ p hp ↦ by
+      have hs : Function.Surjective
+          (BialgHom.mapDomain (A := k) (SplitTorus.uliftCoordinateRingIso R r).hom.hom) := fun q ↦
+        ⟨SplitTorus.pointsMulEquiv.symm fun i ↦ SplitTorus.pointsMulEquiv q i.down,
+          SplitTorus.pointsMulEquiv.injective <| funext fun i ↦ by
+            rw [SplitTorus.pointsMulEquiv_mapDomain_uliftCoordinateRingIso,
+              MulEquiv.apply_symm_apply]⟩
+      rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp] at hp ⊢
+      rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr hs, ← MonoidHom.range_eq_map]
+      refine hcent k (Subgroup.mem_centralizer_iff.mpr ?_)
+      rintro _ ⟨q, rfl⟩
+      obtain ⟨t, rfl⟩ := hs q
+      exact (hp t).eq
+
+/-- The coordinate map of `ofCentralizerLe` is the given one, with lifted coordinate indices. -/
+@[simp]
+theorem ofCentralizerLe_coordinateMap : (ofCentralizerLe ρ hρ hcent).coordinateMap =
+    ρ ≫ (SplitTorus.uliftCoordinateRingIso R r).hom :=
+  (rfl)
+
+end FinCoordinates
 
 section DiagonalPoints
 

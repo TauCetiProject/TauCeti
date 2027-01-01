@@ -1,0 +1,314 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Datum
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+
+/-!
+# The root datum of a toral extension
+
+Let `E` be a toral extension of a Chevalley datum `D` of type `t`: a split torus with character
+lattice `ℤ^κ` that contains the torus of `D` and acts on each root vector through a character. This
+file defines the root datum of `E`. Its character lattice is `ℤ^κ`, its roots are the characters
+`E.root γ` by which the torus acts on the root vectors, and its coroots are the coroots of `D`, as
+cocharacters of the larger torus. The roots and coroots pair as those of `t`.
+
+Restriction of characters to the torus of `D` is a morphism from the root datum of `E` to that of
+`D`. Its kernel is the group of characters that pair to zero with all coroots. So the root datum of
+`E` is not semisimple unless the two tori agree, and the same roots occur with different lattices.
+For instance the root data of `GLₙ` arise in this way from those of `SLₙ`.
+
+If `κ = Fin r`, the root datum is also given on the character lattice `ULift (Fin r) →₀ ℤ` of the
+standard split torus.
+
+## Main definitions
+
+* `ToralExtension.rootDatum`: the root datum of `E`.
+* `ToralExtension.rootDatumHom`: restriction of characters, as a
+  morphism to the root datum of `D`.
+* `ToralExtension.rootDatumBase`: the simple roots of `t`, as a
+  base of the root datum of `E`.
+* `ToralExtension.coordinateRootDatum` and
+  `ToralExtension.coordinateRootDatumBase`: the root datum and the
+  base on the character lattice of the standard split torus.
+
+## Main results
+
+* `ToralExtension.rootDatum_pairing`: the roots and coroots pair
+  as those of `t`.
+* `ToralExtension.corootKer_rootDatum`: the characters that pair
+  to zero with all coroots are those that are trivial on the torus of `D`.
+* `ToralExtension.hasCartanType_rootDatum` and
+  `ToralExtension.hasCartanType_coordinateRootDatum`: both root
+  data are of type `t`.
+
+## References
+
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXI, §6.
+-/
+
+public section
+
+namespace TauCeti.DynkinType.ChevalleyDatum.ToralExtension
+
+variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {κ : Type}
+
+section Restrict
+
+variable (E : D.ToralExtension κ)
+
+/-- The characters by which the larger torus acts on the root vectors satisfy the reflection formula
+of `t`. -/
+theorem root_reflectionPerm (α β : Fin t.numRoots) :
+    E.root ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
+      E.root β - (t.simplyConnectedRootDatum ht).pairing β α • E.root α := by
+  have h : t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
+      t.simpleRootCoefficients ht β -
+        (t.simplyConnectedRootDatum ht).pairing β α • t.simpleRootCoefficients ht α :=
+    (t.simpleRootCoefficients_eq_iff ht).mpr <| by
+      rw [Matrix.sub_vecMul, Matrix.smul_vecMul, vecMul_simpleRootCoefficients,
+        vecMul_simpleRootCoefficients, RootPairing.root_reflectionPerm,
+        RootPairing.reflection_apply_root]
+  simp only [root_def, h, Pi.sub_apply, Pi.smul_apply, sub_smul, smul_assoc,
+    Finset.sum_sub_distrib, Finset.smul_sum]
+
+/-- Restriction of characters from the larger torus to the torus of `D`, whose character lattice is
+the lattice `Λ(D)` spanned by the weights of `D`. In the chosen basis of `Λ(D)` this is
+`E.restrict`. -/
+noncomputable def restrictWeightLattice : (κ → ℤ) →ₗ[ℤ] D.weightLattice :=
+  D.weightLatticeBasis.equivFun.symm.toLinearMap ∘ₗ E.restrict
+
+@[simp]
+theorem weightLatticeBasis_repr_restrictWeightLattice (μ : κ → ℤ) :
+    ⇑(D.weightLatticeBasis.repr (E.restrictWeightLattice μ)) = E.restrict μ := by
+  rw [restrictWeightLattice, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+
+theorem restrictWeightLattice_surjective : Function.Surjective E.restrictWeightLattice :=
+  D.weightLatticeBasis.equivFun.symm.surjective.comp E.restrict_surjective
+
+/-- The roots of the larger torus restrict to the roots of `D`. -/
+@[simp]
+theorem restrictWeightLattice_root (γ : Fin t.numRoots) :
+    E.restrictWeightLattice (E.root γ) = D.rootDatum.root γ :=
+  D.weightLatticeBasis.repr.injective <| DFunLike.coe_injective <| by
+    rw [weightLatticeBasis_repr_restrictWeightLattice, restrict_root,
+      weightLatticeBasis_repr_rootDatum_root]
+
+@[simp]
+theorem ker_restrictWeightLattice :
+    LinearMap.ker E.restrictWeightLattice = LinearMap.ker E.restrict := by
+  rw [restrictWeightLattice, LinearEquiv.ker_comp]
+
+private theorem injective_coroot'_comp :
+    Function.Injective fun γ ↦ D.rootDatum.coroot' γ ∘ₗ E.restrictWeightLattice := fun _ _ h ↦
+  D.rootDatum.coroot.injective <| LinearMap.ext fun μ ↦ by
+    obtain ⟨μ, rfl⟩ := E.restrictWeightLattice_surjective μ
+    simpa using LinearMap.congr_fun h μ
+
+end Restrict
+
+section RootDatum
+
+variable [Finite κ] (E : D.ToralExtension κ)
+
+/-- **The root datum of a toral extension** `E`: its character lattice is that of the larger torus,
+its roots are the characters by which this torus acts on the root vectors, and its coroots are those
+of `D`. -/
+noncomputable def rootDatum : RootDatum (Fin t.numRoots) (κ → ℤ) (Module.Dual ℤ (κ → ℤ)) :=
+  D.rootDatum.liftRoot E.restrictWeightLattice E.root E.restrictWeightLattice_root
+    (fun α β ↦ by rw [rootDatum_reflectionPerm, rootDatum_pairing, root_reflectionPerm])
+    E.injective_coroot'_comp
+
+@[simp]
+theorem rootDatum_toLinearMap : E.rootDatum.toLinearMap = Module.Dual.eval ℤ (κ → ℤ) := by
+  rw [rootDatum, RootPairing.liftRoot_toLinearMap]
+
+/-- The roots of the root datum of `E` are the characters by which the torus acts on the root
+vectors. -/
+@[simp]
+theorem rootDatum_root (γ : Fin t.numRoots) : E.rootDatum.root γ = E.root γ := by
+  rw [rootDatum, RootPairing.liftRoot_root]
+
+/-- The coroots of the root datum of `E` are those of `t`, after restriction of characters. -/
+@[simp]
+theorem rootDatum_coroot_apply (γ : Fin t.numRoots) (μ : κ → ℤ) :
+    E.rootDatum.coroot γ μ =
+      (t.simplyConnectedRootDatum ht).coroot' γ (E.restrictWeightLattice μ) := by
+  rw [rootDatum, RootPairing.liftRoot_coroot, LinearMap.comp_apply]
+  simp
+
+/-- The reflections of the root datum of `E` permute the roots as those of `t`. -/
+@[simp]
+theorem rootDatum_reflectionPerm :
+    E.rootDatum.reflectionPerm = (t.simplyConnectedRootDatum ht).reflectionPerm := by
+  rw [rootDatum, RootPairing.liftRoot_reflectionPerm, D.rootDatum_reflectionPerm]
+
+/-- The roots and coroots of the root datum of `E` pair as those of `t`. -/
+@[simp]
+theorem rootDatum_pairing (α β : Fin t.numRoots) :
+    E.rootDatum.pairing α β = (t.simplyConnectedRootDatum ht).pairing α β := by
+  rw [rootDatum, RootPairing.liftRoot_pairing, D.rootDatum_pairing]
+
+/-- Restriction of characters to the torus of `D`, as a morphism from the root datum of `E` to that
+of `D`. -/
+noncomputable def rootDatumHom : E.rootDatum.Hom D.rootDatum :=
+  D.rootDatum.liftRootHom E.restrictWeightLattice E.root E.restrictWeightLattice_root _ _
+
+@[simp]
+theorem rootDatumHom_weightMap : E.rootDatumHom.weightMap = E.restrictWeightLattice :=
+  RootPairing.liftRootHom_weightMap ..
+
+@[simp]
+theorem rootDatumHom_coweightMap : E.rootDatumHom.coweightMap =
+    E.restrictWeightLattice.dualMap ∘ₗ D.rootDatum.toLinearMap.flip :=
+  RootPairing.liftRootHom_coweightMap ..
+
+@[simp]
+theorem rootDatumHom_indexEquiv : E.rootDatumHom.indexEquiv = .refl _ :=
+  RootPairing.liftRootHom_indexEquiv ..
+
+/-- The root datum of a toral extension is reduced. -/
+instance isReduced_rootDatum : E.rootDatum.IsReduced :=
+  E.rootDatumHom.isReduced_source
+
+/-- A character pairs to zero with all coroots exactly when it is trivial on the torus of `D`. -/
+@[simp]
+theorem corootKer_rootDatum : E.rootDatum.corootKer = LinearMap.ker E.restrict := by
+  rw [rootDatum, RootPairing.corootKer_liftRoot, D.corootKer_rootDatum, Submodule.comap_bot,
+    ker_restrictWeightLattice]
+
+/-- The simple roots of `t`, as a base of the root datum of `E`. -/
+noncomputable def rootDatumBase : E.rootDatum.Base :=
+  (t.simplyConnectedBase ht).mapOfPairingIn (.refl _)
+    (RootPairing.pairingIn_eq_of_pairing_eq (e := Equiv.refl _) E.rootDatum_pairing)
+
+/-- The base of the root datum of `E` has the same indices as the base of the simply connected root
+datum. -/
+@[simp]
+theorem rootDatumBase_support : E.rootDatumBase.support = (t.simplyConnectedBase ht).support := by
+  rw [rootDatumBase, RootPairing.Base.support_mapOfPairingIn, Equiv.refl_toEmbedding,
+    Finset.map_refl]
+
+/-- The roots positive for the base of the root datum of `E` are the positive roots of `t`. -/
+@[simp]
+theorem isPos_rootDatumBase_iff {γ : Fin t.numRoots} :
+    E.rootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ := by
+  rw [rootDatumBase]
+  exact RootPairing.Base.isPos_mapOfPairingIn_iff _ (.refl _) _ γ
+
+/-- The root datum of a toral extension of a Chevalley datum of type `t` has Cartan type `t`. -/
+theorem hasCartanType_rootDatum : HasCartanType E.rootDatum E.rootDatumBase t := by
+  rw [rootDatumBase]
+  exact (hasCartanType_simplyConnectedRootDatum t ht).mapOfPairingIn _ _
+
+end RootDatum
+
+section Coordinates
+
+/-! The character lattice of a standard split torus of rank `r` is `ULift (Fin r) →₀ ℤ`. -/
+
+variable {r : ℕ} (E : D.ToralExtension (Fin r))
+
+/-- **The root datum of a toral extension in coordinates.** It is `E.rootDatum`, transported to the
+character lattice of the standard split torus. -/
+noncomputable def coordinateRootDatum : RootDatum (Fin t.numRoots)
+    (ULift.{0} (Fin r) →₀ ℤ) (Module.Dual ℤ (ULift.{0} (Fin r) →₀ ℤ)) :=
+  E.rootDatum.mapDual (.refl _) ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr
+
+/-- The identification of `ℤ^r` with the character lattice of the standard split torus, as an
+equivalence of root data. -/
+noncomputable def rootDatumEquivCoordinate : E.rootDatum.Equiv E.coordinateRootDatum :=
+  E.rootDatum.equivMapDual _ _
+
+@[simp]
+theorem rootDatumEquivCoordinate_weightEquiv : E.rootDatumEquivCoordinate.weightEquiv =
+    ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr :=
+  RootPairing.equivMapDual_weightEquiv ..
+
+@[simp]
+theorem rootDatumEquivCoordinate_weightMap : E.rootDatumEquivCoordinate.weightMap =
+    ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr.toLinearMap :=
+  RootPairing.equivMapDual_weightMap ..
+
+@[simp]
+theorem rootDatumEquivCoordinate_indexEquiv :
+    E.rootDatumEquivCoordinate.indexEquiv = .refl _ :=
+  RootPairing.equivMapDual_indexEquiv ..
+
+/-- The coordinates of the roots are those of the characters by which the torus acts on the root
+vectors. -/
+@[simp]
+theorem coordinateRootDatum_root_apply (γ : Fin t.numRoots) (i : ULift.{0} (Fin r)) :
+    E.coordinateRootDatum.root γ i = E.root γ i.down := by
+  rw [coordinateRootDatum, RootPairing.mapDual_root_apply, Module.Basis.repr_reindex_apply]
+  simp
+
+@[simp]
+theorem coordinateRootDatum_toLinearMap :
+    E.coordinateRootDatum.toLinearMap = Module.Dual.eval ℤ _ :=
+  RootPairing.mapDual_toLinearMap ..
+
+/-- The coordinates of a coroot are its values at the coordinate characters of the torus. -/
+@[simp]
+theorem coordinateRootDatum_coroot_single (γ : Fin t.numRoots) (i : ULift.{0} (Fin r)) :
+    E.coordinateRootDatum.coroot γ (Finsupp.single i 1) =
+      (t.simplyConnectedRootDatum ht).coroot' γ
+        (E.restrictWeightLattice (Pi.single i.down 1)) := by
+  rw [coordinateRootDatum, RootPairing.mapDual_coroot_apply]
+  simp [RootPairing.coroot']
+
+/-- The reflections of the root datum in coordinates permute the roots as those of `t`. -/
+@[simp]
+theorem coordinateRootDatum_reflectionPerm :
+    E.coordinateRootDatum.reflectionPerm = (t.simplyConnectedRootDatum ht).reflectionPerm := by
+  ext i j : 2
+  simpa using (E.rootDatumEquivCoordinate.toHom.indexEquiv_reflectionPerm i j).symm
+
+/-- The roots and coroots in coordinates pair as those of `t`. -/
+@[simp]
+theorem coordinateRootDatum_pairing (α β : Fin t.numRoots) :
+    E.coordinateRootDatum.pairing α β = (t.simplyConnectedRootDatum ht).pairing α β := by
+  simpa using E.rootDatumEquivCoordinate.toHom.pairing (i := α) (j := β)
+
+/-- The root datum in coordinates is reduced. -/
+instance isReduced_coordinateRootDatum : E.coordinateRootDatum.IsReduced :=
+  E.rootDatumEquivCoordinate.symm.toHom.isReduced_source
+
+/-- The simple roots of `t`, as a base of the root datum in coordinates. -/
+noncomputable def coordinateRootDatumBase : E.coordinateRootDatum.Base :=
+  (t.simplyConnectedBase ht).mapOfPairingIn (.refl _)
+    (RootPairing.pairingIn_eq_of_pairing_eq (e := Equiv.refl _) E.coordinateRootDatum_pairing)
+
+/-- The base of the root datum in coordinates has the same indices as the base of the simply
+connected root datum. -/
+@[simp]
+theorem coordinateRootDatumBase_support :
+    E.coordinateRootDatumBase.support = (t.simplyConnectedBase ht).support := by
+  rw [coordinateRootDatumBase, RootPairing.Base.support_mapOfPairingIn, Equiv.refl_toEmbedding,
+    Finset.map_refl]
+
+/-- The roots positive for the base of the root datum in coordinates are the positive roots of
+`t`. -/
+@[simp]
+theorem isPos_coordinateRootDatumBase_iff {γ : Fin t.numRoots} :
+    E.coordinateRootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ := by
+  rw [coordinateRootDatumBase]
+  exact RootPairing.Base.isPos_mapOfPairingIn_iff _ (.refl _) _ γ
+
+/-- The root datum in coordinates of a toral extension of a Chevalley datum of type `t` has Cartan
+type `t`. -/
+theorem hasCartanType_coordinateRootDatum :
+    HasCartanType E.coordinateRootDatum E.coordinateRootDatumBase t := by
+  rw [coordinateRootDatumBase]
+  exact (hasCartanType_simplyConnectedRootDatum t ht).mapOfPairingIn _ _
+
+end Coordinates
+
+end TauCeti.DynkinType.ChevalleyDatum.ToralExtension

@@ -27,7 +27,8 @@ lattice `ℤ^κ` acting faithfully and diagonally on the weight basis of `D`. It
 the torus of `D` and to act on each simple root vector through a character. The group scheme `G` of
 the extension is the smallest closed subgroup scheme of `GLₙ` over `ℤ` containing `T` and the root
 subgroups of `D`. It contains `G_D`. Since `D` has an irreducible Dynkin type, these are groups
-whose root system is irreducible. That the fibres of `G` are reductive is not proved here.
+whose root system is irreducible. For `κ = Fin r` the group scheme `G` is
+reductive: see `ToralExtension.reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra`.
 
 The first result is that `T` acts through a character on every root vector `e_γ`, not only on the
 simple ones, and on all divided powers `e_γ⁽ⁿ⁾`. The derivative of the action of a cocharacter of
@@ -501,6 +502,13 @@ by it, the root subgroups of `D` are root subgroups of the extension. -/
 noncomputable def groupSchemeInclusion : D.groupScheme ⟶ E.groupScheme :=
   CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra ℤ D.dim)
     E.definingIdeal_le
+
+/-- The inclusion of the group scheme of `D` is the closed immersion given by the inclusion of the
+defining ideals. -/
+theorem groupSchemeInclusion_def : E.groupSchemeInclusion =
+    CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra ℤ D.dim)
+      E.definingIdeal_le :=
+  (rfl)
 
 /-- The inclusion of the group scheme of `D` is compatible with the inclusions into `GLₙ`. -/
 @[reassoc (attr := simp)]
