@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.Data.Fin.SuccAbove
 
 /-!
@@ -52,6 +53,8 @@ face of the simplex is a section of such a projection, and is the closed subsche
   in a common face of both
   (`AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove_succAbove`);
 * `AlgebraicGeometry.AffineSpace.simplexVertex`: the vertices, as sections of the simplex;
+* `AlgebraicGeometry.AffineSpace.topologicalKrullDim_simplex`: the `n`-simplex over a field has
+  dimension `n`;
 * `AlgebraicGeometry.AffineSpace.exists_appTop_simplexMap_succAbove_zero_eq`: a function vanishing
   on all faces is the restriction to the first face of a function on a simplex of one dimension
   more, which vanishes on its other faces.
@@ -531,6 +534,28 @@ lemma isPullback_simplexMap_succAbove_succAbove {i l : Fin (n + 2)} (h : i ≤ l
   isPullback_simplexMap_succAbove (by simp [← Fin.succAbove_succ_of_le _ _ h])
     -- The underlying maps of the cofaces are `succAbove`.
     congr(⇑($(SimplexCategory.δ_comp_δ h)).toOrderHom)
+
+/-! ### Dimension -/
+
+section Dimension
+
+variable (k : Type u) [Field k]
+
+/-- The algebraic `n`-simplex over a field has dimension `n`. -/
+lemma topologicalKrullDim_simplex :
+    topologicalKrullDim 𝔸(ULift.{u} (Fin n); Spec (.of k)) = n := by
+  rw [(SpecIso (ULift.{u} (Fin n)) (.of k)).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq,
+    TauCeti.AlgebraicGeometry.topologicalKrullDim_Spec_mvPolynomial, ringKrullDim_eq_zero_of_field]
+  simp
+
+/-- The generic point of the algebraic `n`-simplex over a field has dimension `n`. -/
+lemma height_genericPoint_simplex :
+    Order.height (genericPoint 𝔸(ULift.{u} (Fin n); Spec (.of k))) = n := by
+  have h := (genericPoint_spec 𝔸(ULift.{u} (Fin n); Spec (.of k))).height_eq_topologicalKrullDim
+  rw [topologicalKrullDim_simplex] at h
+  exact_mod_cast h
+
+end Dimension
 
 /-! ### Functions vanishing on the faces -/
 

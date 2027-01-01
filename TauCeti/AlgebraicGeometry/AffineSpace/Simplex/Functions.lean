@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.Simplex
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
-import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 
 /-!
 # Functions on algebraic simplices and their values at the vertices
@@ -29,9 +28,7 @@ The constant functions are the values of
   unit;
 * `AlgebraicGeometry.AffineSpace.simplexVertexRatio`: the quotient of its values at two vertices;
 * `AlgebraicGeometry.AffineSpace.simplexUnitFunction`: the function `t_0 + c t_1` on the
-  `1`-simplex, with values `1` and `c`;
-* `AlgebraicGeometry.AffineSpace.topologicalKrullDim_simplex`: the `n`-simplex over a field has
-  dimension `n`.
+  `1`-simplex, with values `1` and `c`.
 
 ## References
 
@@ -60,8 +57,8 @@ def simplexVertexEval (i : Fin (n + 1)) : Γ(𝔸(ULift.{u} (Fin n); Spec (.of R
 /-- The value at a vertex is the pullback along the vertex, as an element of `R`. -/
 lemma simplexVertexEval_apply (i : Fin (n + 1)) (f : Γ(𝔸(ULift.{u} (Fin n); Spec (.of R)), ⊤)) :
     simplexVertexEval R i f =
-      (Scheme.ΓSpecIso (.of R)).hom ((simplexVertex (Spec (.of R)) i).appTop f) :=
-  (rfl)
+      (Scheme.ΓSpecIso (.of R)).hom ((simplexVertex (Spec (.of R)) i).appTop f) := by
+  rw [simplexVertexEval, CommRingCat.hom_comp, RingHom.comp_apply]
 
 /-- The pullback of `f` along the map of simplices induced by `φ` has the value of `f` at `φ i` at
 the vertex `i`. -/
@@ -79,12 +76,22 @@ lemma simplexVertexEval_simplexCoord (i j : Fin (n + 1)) :
   rw [simplexVertexEval_apply, simplexVertex_appTop_simplexCoord]
   obtain rfl | h := eq_or_ne j i <;> simp [*]
 
-/-- The value of a constant function is the constant. This is not a `simp` lemma, since `simp`
-unfolds the constant function by `baseRingToGlobalSections_apply`. -/
+/-- A function pulled back from the base `Spec R` has at every vertex the value of that function in
+`R`. In this form `simp` evaluates the constant functions at the vertices. -/
+@[simp]
+lemma simplexVertexEval_over_appTop (i : Fin (n + 1)) (g : Γ(Spec (.of R), ⊤)) :
+    simplexVertexEval R i ((𝔸(ULift.{u} (Fin n); Spec (.of R)) ↘ Spec (.of R)).appTop g) =
+      (Scheme.ΓSpecIso (.of R)).hom g := by
+  have h := congr(Scheme.Hom.appTop $(simplexVertex_over (S := Spec (.of R)) i) g)
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Scheme.Hom.id_appTop,
+    CommRingCat.id_apply] at h
+  rw [simplexVertexEval_apply, h]
+
+/-- The value of a constant function is the constant. This is not marked `simp`, since `simp` proves
+it by `baseRingToGlobalSections_apply` and `simplexVertexEval_over_appTop`. -/
 lemma simplexVertexEval_baseRingToGlobalSections (i : Fin (n + 1)) (c : R) :
     simplexVertexEval R i (baseRingToGlobalSections R _ c) = c := by
-  rw [simplexVertexEval_apply, ← Scheme.Hom.sectionValue_top,
-    Scheme.Hom.sectionValue_baseRingToGlobalSections (simplexVertex_over i)]
+  simp
 
 /-! ### Functions with unit values at the vertices -/
 
@@ -109,7 +116,7 @@ lemma mem_simplexVertexUnits_iff_ne_zero {k : Type u} [Field k]
     f ∈ simplexVertexUnits k n ↔ ∀ i, simplexVertexEval k i f ≠ 0 := by
   simp only [mem_simplexVertexUnits_iff, isUnit_iff_ne_zero]
 
-/-- A function with unit values at the vertices is not zero. -/
+/-- Over a nontrivial ring, a function with unit values at the vertices is not zero. -/
 lemma ne_zero_of_mem_simplexVertexUnits [Nontrivial R]
     {f : Γ(𝔸(ULift.{u} (Fin n); Spec (.of R)), ⊤)} (hf : f ∈ simplexVertexUnits R n) : f ≠ 0 :=
   fun h ↦ (mem_simplexVertexUnits_iff.mp hf 0).ne_zero (by rw [h, map_zero])
@@ -125,13 +132,24 @@ variable (R) in
 /-- The value at the vertex `i` of a function with unit values at the vertices, as a unit. -/
 def simplexVertexValue (i : Fin (n + 1)) : simplexVertexUnits R n →* Rˣ :=
   IsUnit.liftRight ((simplexVertexEval R i : _ →* R).comp (simplexVertexUnits R n).subtype)
-    fun f ↦ mem_simplexVertexUnits_iff.mp f.property i
+    fun f ↦ by simpa using mem_simplexVertexUnits_iff.mp f.property i
 
 /-- The unit `simplexVertexValue R i f` is the value of `f` at the vertex `i`. -/
 @[simp]
 lemma coe_simplexVertexValue (i : Fin (n + 1)) (f : simplexVertexUnits R n) :
-    (simplexVertexValue R i f : R) = simplexVertexEval R i f.val :=
-  (rfl)
+    (simplexVertexValue R i f : R) = simplexVertexEval R i f.val := by
+  rw [simplexVertexValue, IsUnit.coe_liftRight, MonoidHom.comp_apply, Submonoid.subtype_apply,
+    MonoidHom.coe_ofClass]
+
+/-- The pullback of `f` along the map of simplices induced by `φ` has the value of `f` at `φ i` at
+the vertex `i`, as a unit. -/
+@[simp]
+lemma simplexVertexValue_simplexMap_appTop (φ : Fin (m + 1) → Fin (n + 1)) (i : Fin (m + 1))
+    (f : simplexVertexUnits R n) :
+    simplexVertexValue R i ⟨(simplexMap _ φ).appTop f.val,
+      simplexMap_appTop_mem_simplexVertexUnits φ f.property⟩ = simplexVertexValue R (φ i) f := by
+  ext
+  rw [coe_simplexVertexValue, coe_simplexVertexValue, simplexVertexEval_simplexMap_appTop]
 
 variable (R) in
 /-- The quotient of the values of a function at the vertices `j` and `i`. -/
@@ -141,8 +159,8 @@ def simplexVertexRatio (i j : Fin (n + 1)) : simplexVertexUnits R n →* Rˣ :=
 /-- The vertex ratio of `f` is `f(j) / f(i)`. -/
 @[simp]
 lemma simplexVertexRatio_apply (i j : Fin (n + 1)) (f : simplexVertexUnits R n) :
-    simplexVertexRatio R i j f = simplexVertexValue R j f / simplexVertexValue R i f :=
-  (rfl)
+    simplexVertexRatio R i j f = simplexVertexValue R j f / simplexVertexValue R i f := by
+  rw [simplexVertexRatio, div_apply]
 
 variable (R) in
 /-- The function `t_0 + c t_1` on the algebraic `1`-simplex over `R`, with values `1` and `c` at the
@@ -172,26 +190,7 @@ lemma simplexVertexValue_zero_simplexUnitFunction (c : Rˣ) :
 lemma simplexVertexValue_one_simplexUnitFunction (c : Rˣ) :
     simplexVertexValue R 1 (simplexUnitFunction R c) = c := by
   ext
-  rw [coe_simplexVertexValue, coe_simplexUnitFunction, map_add, map_mul,
-    simplexVertexEval_baseRingToGlobalSections]
+  rw [coe_simplexVertexValue, coe_simplexUnitFunction, map_add, map_mul]
   simp
-
-/-! ### Dimension -/
-
-variable (k : Type u) [Field k]
-
-/-- The algebraic `n`-simplex over a field has dimension `n`. -/
-lemma topologicalKrullDim_simplex :
-    topologicalKrullDim 𝔸(ULift.{u} (Fin n); Spec (.of k)) = n := by
-  rw [(SpecIso (ULift.{u} (Fin n)) (.of k)).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq,
-    topologicalKrullDim_Spec_mvPolynomial, ringKrullDim_eq_zero_of_field]
-  simp
-
-/-- The generic point of the algebraic `n`-simplex over a field has dimension `n`. -/
-lemma height_genericPoint_simplex :
-    Order.height (genericPoint 𝔸(ULift.{u} (Fin n); Spec (.of k))) = n := by
-  have h := (genericPoint_spec 𝔸(ULift.{u} (Fin n); Spec (.of k))).height_eq_topologicalKrullDim
-  rw [topologicalKrullDim_simplex] at h
-  exact_mod_cast h
 
 end AlgebraicGeometry.AffineSpace

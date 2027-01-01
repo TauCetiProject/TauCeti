@@ -9,9 +9,10 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Simplex.Functions
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.PrincipalCycle
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
-import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.AlgebraicGeometry.AffineSpace.Functions
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
+import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 
@@ -93,7 +94,7 @@ lemma principalCycle_mem_simplicialCycles {f : Γ(𝔸(ULift.{u} (Fin n); Spec (
       rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage] at h
       exact support_principalCycle_subset f hx ((specializes_iff_mem_closure.mpr hy).mem_open
         (Scheme.basicOpen _ f).isOpen h)
-    have h := height_lt_height_genericPoint_of_notMem_basicOpen
+    have h := Scheme.height_lt_height_genericPoint_of_notMem_basicOpen
       (ne_zero_of_mem_simplexVertexUnits (simplexMap_appTop_mem_simplexVertexUnits φ hf)) hy'
       (height_ne_top k y).lt_top
     rw [height_genericPoint_simplex] at h
@@ -137,17 +138,15 @@ private lemma simplexVertexEval_ne_zero_of_isAdmissibleSimplexSupport
     (hf : ∀ y, y ∉ Scheme.basicOpen _ f ↔ x ⤳ y) (i : Fin (n + 1)) :
     simplexVertexEval k i f ≠ 0 := by
   intro h
-  have h0 : (simplexVertex (Spec (.of k)) i).appTop f = 0 :=
-    (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv.injective <|
-      ((simplexVertexEval_apply k i f).symm.trans h).trans (map_zero _).symm
-  let p : Spec (.of k) := default
+  let p : Spec (.of k) := IsLocalRing.closedPoint k
   have : Subsingleton (Fin (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
   let φ : Fin (0 + 1) ↪o Fin (n + 1) := .ofStrictMono (fun _ ↦ i) (Subsingleton.strictMono _)
   have hφ : simplexMap _ φ (simplexVertex _ 0 p) = simplexVertex _ i p := by
     rw [← Scheme.Hom.comp_apply, simplexVertex_comp_simplexMap, OrderEmbedding.coe_ofStrictMono]
   have hp : simplexVertex _ i p ∉ Scheme.basicOpen _ f := by
-    rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top, h0, Scheme.basicOpen_zero]
-    exact Set.notMem_empty _
+    rw [Scheme.Hom.apply_closedPoint_mem_basicOpen_iff, Scheme.Hom.sectionValue_top,
+      ← simplexVertexEval_apply, h]
+    simp
   obtain ⟨b, -, hb⟩ := isAdmissibleSimplexSupport_iff.mp hx φ (simplexVertex _ 0 p)
     (specializes_iff_mem_closure.mp ((hf _).mp (hφ ▸ hp)))
   omega
@@ -273,15 +272,11 @@ theorem simplicialCyclesVertexRatio_simplicialFace (i j : Fin (n + 1)) (l : Fin 
     (α : simplicialCycles (Spec (.of k)) (-1) (n + 1)) :
     simplicialCyclesVertexRatio k i j (simplicialFace k (-1) l α) =
       simplicialCyclesVertexRatio k (l.succAbove i) (l.succAbove j) α := by
-  have hv (i : Fin (n + 1)) (f : simplexVertexUnits k (n + 1)) :
-      simplexVertexValue k i ⟨(simplexMap _ l.succAbove).appTop f.val,
-        simplexMap_appTop_mem_simplexVertexUnits _ f.property⟩ =
-          simplexVertexValue k (l.succAbove i) f := by
-    ext; simp
   obtain ⟨f, g, rfl⟩ := exists_simplexDiv_sub_simplexDiv_eq α
   obtain ⟨f, rfl⟩ := Additive.ofMul.surjective f
   obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
-  simp only [map_sub, simplicialFace_simplexDiv, simplicialCyclesVertexRatio_simplexDiv, hv]
+  simp only [map_sub, simplicialFace_simplexDiv, simplicialCyclesVertexRatio_simplexDiv,
+    simplexVertexValue_simplexMap_appTop]
 
 /-! ### Cycles with zero faces -/
 
@@ -421,16 +416,6 @@ private lemma simplicialCyclesVertexRatio_eq_zero_of_zero_one
   fin_cases i <;> fin_cases j
   exacts [simplicialCyclesVertexRatio_self _ _, h, h', simplicialCyclesVertexRatio_self _ _]
 
-variable (k) in
-/-- The vertex ratio, as a linear map on the term of degree one of the complex. -/
-private def vertexRatioLinearMap :
-    (simplicialCycleComplex k (Spec (.of k)) (-1)).X 1 →ₗ[ℤ] Additive kˣ :=
-  (simplicialCyclesVertexRatio k (0 : Fin 2) 1).toIntLinearMap
-
-private lemma vertexRatioLinearMap_apply (α : simplicialCycles (Spec (.of k)) (-1) 1) :
-    vertexRatioLinearMap k α = simplicialCyclesVertexRatio k 0 1 α :=
-  (rfl)
-
 /-- **Boundaries in degree one.** A cycle on the `1`-simplex is a boundary exactly when its vertex
 ratio is trivial. -/
 theorem mem_range_simplicialCycleComplex_d_two_one_iff
@@ -445,21 +430,11 @@ theorem mem_range_simplicialCycleComplex_d_two_one_iff
       (fun i ↦ simplicialCycles_neg_one_zero_eq_zero _)
       (simplicialCyclesVertexRatio_eq_zero_of_zero_one hα)
 
-private lemma range_simplicialCycleComplex_d_two_one :
-    LinearMap.range ((simplicialCycleComplex k (Spec (.of k)) (-1)).d 2 1).hom =
-      LinearMap.ker (vertexRatioLinearMap k) :=
-  Submodule.ext fun α ↦ mem_range_simplicialCycleComplex_d_two_one_iff.trans <|
-    (congrArg (· = 0) (vertexRatioLinearMap_apply α).symm).to_iff.trans LinearMap.mem_ker.symm
-
 /-- The vertex ratio of the principal cycle of `t_0 + c t_1` is `c`. -/
 lemma simplicialCyclesVertexRatio_simplexUnitFunction (c : kˣ) :
     simplicialCyclesVertexRatio k 0 1 (simplexDiv k 1 (.ofMul (simplexUnitFunction k c))) =
       .ofMul c := by
   simp
-
-private lemma vertexRatioLinearMap_surjective : Function.Surjective (vertexRatioLinearMap k) :=
-  fun c ↦ ⟨simplexDiv k 1 (.ofMul (simplexUnitFunction k c.toMul)),
-    (vertexRatioLinearMap_apply _).trans (simplicialCyclesVertexRatio_simplexUnitFunction c.toMul)⟩
 
 variable (k) in
 /-- **The first higher Chow group of a field in codimension one is the group of units.** The
@@ -468,11 +443,12 @@ principal cycle of `f` corresponds to the quotient `f(1) / f(0)` of the values o
 vertices. -/
 def simplicialCycleComplexHomologyOneEquiv :
     (simplicialCycleComplex k (Spec (.of k)) (-1)).homology 1 ≃ₗ[ℤ] Additive kˣ :=
-  (HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero _ (i := 2) (by simp) (by simp)
-      (k := 0) (by
-        ext α; exact simplicialCycles_neg_one_zero_eq_zero (k := k) _)).trans <|
-    (Submodule.quotEquivOfEq _ _ (range_simplicialCycleComplex_d_two_one (k := k))).trans <|
-      LinearMap.quotKerEquivOfSurjective _ vertexRatioLinearMap_surjective
+  HomologicalComplex.homologyLinearEquivOfSurjective _ (m := 0) (by simp) (p := 2) (by simp)
+    ((simplicialCyclesVertexRatio k (0 : Fin 2) 1).toIntLinearMap.domRestrict _)
+    (fun c ↦ ⟨⟨simplexDiv k 1 (.ofMul (simplexUnitFunction k c.toMul)),
+      simplicialCycles_neg_one_zero_eq_zero _⟩,
+        simplicialCyclesVertexRatio_simplexUnitFunction c.toMul⟩)
+    fun _ ↦ mem_range_simplicialCycleComplex_d_two_one_iff.symm
 
 /-- The equivalence `Chow.simplicialCycleComplexHomologyOneEquiv` sends the class of a cycle to its
 vertex ratio. -/
@@ -483,10 +459,10 @@ theorem simplicialCycleComplexHomologyOneEquiv_moduleCatKerHomologyClass
       ((simplicialCycleComplex k (Spec (.of k)) (-1)).moduleCatKerHomologyClass hi z) =
         simplicialCyclesVertexRatio k 0 1 z.val := by
   obtain rfl : i = 0 := hi.symm.trans (by simp)
-  rw [simplicialCycleComplexHomologyOneEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero_moduleCatKerHomologyClass,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
-  exact vertexRatioLinearMap_apply _
+  rw [simplicialCycleComplexHomologyOneEquiv]
+  exact (HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass ..).trans <|
+    (LinearMap.domRestrict_apply ..).trans <|
+      congrFun (AddMonoidHom.coe_toIntLinearMap (simplicialCyclesVertexRatio k (0 : Fin 2) 1)) _
 
 /-- The class corresponding to a unit `c` is the class of the principal cycle of `t_0 + c t_1`. -/
 theorem simplicialCycleComplexHomologyOneEquiv_symm_ofMul

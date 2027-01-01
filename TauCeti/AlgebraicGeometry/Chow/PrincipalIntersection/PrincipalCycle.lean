@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Ideal.UFD
 import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 
 /-!
 # The principal cycle of a regular function
@@ -27,9 +28,9 @@ rational function.
   principal cycle exactly when they differ by a unit;
 * `Chow.exists_principalCycle_eq_single`: on an affine scheme whose ring of functions is a unique
   factorization domain, every integral closed subscheme of codimension one is a principal cycle;
-* `Chow.principalRestriction_principalCycle`: over a field, the restriction of the principal cycle
-  of `f` to an integral closed subscheme `D` with one nonzero equation is the principal cycle of the
-  restriction of `f` to `D`, if that restriction is not zero.
+* `Chow.principalRestriction_principalCycle`: for `X` locally of finite type over a field, the
+  restriction of the principal cycle of `f` to an integral closed subscheme `D` with one nonzero
+  equation is the principal cycle of the restriction of `f` to `D`, if that restriction is not zero.
 
 ## References
 
@@ -192,8 +193,9 @@ theorem principalRestriction_principalCycle (k : Type u) [Field k] [X.Over (Spec
   let _ : D.Over (Spec (.of k)) := ⟨i ≫ X ↘ Spec (.of k)⟩
   have : LocallyOfFiniteType (D ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (i ≫ X ↘ Spec (.of k)))
-  have h1 := height_lt_height_genericPoint_of_notMem_basicOpen hf hz (height_ne_top k z).lt_top
-  have h2 := height_lt_height_genericPoint_of_notMem_basicOpen ht
+  have h1 := Scheme.height_lt_height_genericPoint_of_notMem_basicOpen hf hz
+    (height_ne_top k z).lt_top
+  have h2 := Scheme.height_lt_height_genericPoint_of_notMem_basicOpen ht
     ((i.mem_range_iff_of_ker_eq_ofIdealTop_span_singleton hi).mp ⟨genericPoint D, rfl⟩)
     (height_ne_top k _).lt_top
   rw [i.height_apply_eq_height] at h2 ⊢
