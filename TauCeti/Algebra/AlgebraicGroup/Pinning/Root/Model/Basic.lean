@@ -14,7 +14,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
 # Realizing a based root datum on a split maximal torus
@@ -23,13 +25,15 @@ The character lattice of a split maximal torus includes the central characters.
 Identifying it with the weight lattice of a root datum determines the corresponding
 cocharacter identification by the perfect pairing. The model also matches the
 adjoint weights, the simple roots selected by a subgroup and the normalizer action
-with the given roots, base and Weyl action.
+with the given roots, base and Weyl action. The automorphisms of the root datum then act on the
+characters of the torus (`TauCeti.SplitMaximalTorus.RootModel.characterAut`).
 
 For a Borel pair this supplies the geometric lattices for the absolute based root datum
 and its integral dual. A pinning supplies such a pair. Existence of a model for a given
 datum is a separate question. A model can be transported along an isomorphism of based root data
 (`TauCeti.SplitMaximalTorus.RootModel.map`); so a group with a model whose datum is isomorphic to
-its dual also has a model for the dual datum.
+its dual also has a model for the dual datum. For the realization given by a system of root groups
+see `TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RootGroups`.
 -/
 
 public section
@@ -170,6 +174,24 @@ theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
   exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
     (RootPairing.Equiv.reflection_smul P i x)
 
+/-- The action of the automorphisms of the root datum on the characters of the torus, through the
+identification of the weight lattice with the character lattice. -/
+def characterAut : P.Aut →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
+  (MulAut.congr (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv)).toMonoidHom.comp
+    (P.weightRepresentation (.id _)).toMulAut
+
+/-- An automorphism of the root datum acts on a character through the corresponding weight. -/
+@[simp] theorem characterAut_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :
+    M.characterAut g (.ofAdd x) = .ofAdd (M.characterEquiv (g • M.characterEquiv.symm x)) := by
+  simp [characterAut]
+
+/-- The inverse of the action of an automorphism of the root datum on the characters is the action
+of the inverse automorphism. -/
+@[simp] theorem characterAut_symm_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :
+    (M.characterAut g).symm (.ofAdd x) =
+      .ofAdd (M.characterEquiv (g⁻¹ • M.characterEquiv.symm x)) := by
+  rw [← MulAut.inv_apply, ← map_inv, characterAut_apply]
+
 section Map
 
 variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'}
@@ -205,6 +227,36 @@ of `P`. -/
     (M.map e h).weylGroupEquiv = M.weylGroupEquiv.trans e.weylGroupEquiv := (rfl)
 
 end Map
+
+section Copy
+
+variable {T' : SplitMaximalTorus R H r} {B' : HopfIdeal R H}
+
+/-- The same realization for a torus and a subgroup which are equal to the given ones, for example
+for those of a pinning which is constructed from `T` and `B`. -/
+def copy (hT : T' = T) (hB : B' = B) : T'.RootModel B' b where
+  characterEquiv := M.characterEquiv
+  range_root_eq := by
+    subst hT
+    exact M.range_root_eq
+  isSimpleRoot_root_iff := by
+    subst hT hB
+    exact M.isSimpleRoot_root_iff
+  weylGroupEquiv := (MulEquiv.subgroupCongr (by subst hT; rfl)).trans M.weylGroupEquiv
+  weylGroupEquiv_apply w x := by
+    subst hT
+    exact M.weylGroupEquiv_apply w x
+
+/-- The copy has the same identification of characters. -/
+@[simp] theorem copy_characterEquiv (hT : T' = T) (hB : B' = B) :
+    (M.copy hT hB).characterEquiv = M.characterEquiv := (rfl)
+
+/-- The copy identifies the Weyl groups in the same way. -/
+@[simp] theorem copy_weylGroupEquiv (hT : T' = T) (hB : B' = B) :
+    (M.copy hT hB).weylGroupEquiv =
+      (MulEquiv.subgroupCongr (by subst hT; rfl)).trans M.weylGroupEquiv := (rfl)
+
+end Copy
 
 end RootModel
 

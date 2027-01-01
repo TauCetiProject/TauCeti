@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -24,6 +25,10 @@ class `x^*c = LineBundleClass.pullback x.left c` on `T`. This file defines
 * `LineBundleClass.pairing c x y = (x y)^*c · (x^*c)⁻¹ · (y^*c)⁻¹ · 1^*c`, a class on `T`, which
   measures how far `x ↦ x^*c` is from being multiplicative; written additively it is
   `⟨x, y⟩_c = (x + y)^*c − x^*c − y^*c + 0^*c`;
+* `LineBundleClass.normalizedPullback c T`, the function `x ↦ x^*c · (1^*c)⁻¹` from the `T`-points
+  of `G` to the classes on `T`, both written additively. If `G` is a commutative group object, its
+  polarisation is the pairing (`LineBundleClass.polar_normalizedPullback`). It is a homomorphism
+  in the class (`LineBundleClass.normalizedPullbackClassHom`);
 * `LineBundleClass.ParallelogramLaw c`, for a group object `G`: for every `T` over `S` and all
   `T`-points `x`, `y`, `(x y)^*c · (x / y)^*c · (1^*c)² = (x^*c · y^*c)²`; additively,
   `(x + y)^*c + (x − y)^*c + 2·0^*c = 2(x^*c + y^*c)`.
@@ -97,6 +102,13 @@ lemma pullback_one_point_eq (c : LineBundleClass G.left) (T : Over S) :
     pullback (1 : T ⟶ G).left c = pullback T.hom (pullback η[G].left c) := by
   rw [Hom.one_def, Over.comp_left, Over.toUnit_left, pullback_comp]
 
+/-- Over a base with trivial Picard group, for instance the spectrum of a field, every class is
+trivial along the unit section. -/
+@[simp]
+lemma pullback_one_left_eq_one [Subsingleton (LineBundleClass S)] (c : LineBundleClass G.left) :
+    pullback η[G].left c = 1 :=
+  Subsingleton.elim (α := LineBundleClass S) _ _
+
 /-- A class trivial along the unit section pulls back to the trivial class at the unit point. -/
 @[simp]
 lemma pullback_one_point {c : LineBundleClass G.left} (hunit : pullback η[G].left c = 1) :
@@ -112,6 +124,98 @@ lemma div_pullback_one_mul (c : LineBundleClass G.left) (x y : T ⟶ G) :
   apply Additive.ofMul.injective
   simp only [pairing_def, ofMul_mul, ofMul_div, ofMul_inv]
   abel
+
+/-- The normalised pullback `x ↦ x^*c · (1^*c)⁻¹` of a class `c`, as a function from the `T`-points
+of `G` to the classes on `T`, both written additively: `x ↦ x^*c − 0^*c`. -/
+noncomputable def normalizedPullback (c : LineBundleClass G.left) (T : Over S) :
+    Additive (T ⟶ G) → Additive (LineBundleClass T.left) :=
+  fun x ↦ .ofMul (pullback x.toMul.left c / pullback (1 : T ⟶ G).left c)
+
+/-- The normalised pullback of `c` along a `T`-point `x` is `x^*c · (1^*c)⁻¹`. -/
+@[simp]
+lemma normalizedPullback_ofMul (c : LineBundleClass G.left) (x : T ⟶ G) :
+    normalizedPullback c T (.ofMul x) =
+      .ofMul (pullback x.left c / pullback (1 : T ⟶ G).left c) :=
+  (rfl)
+
+/-- The normalised pullback along the unit point is trivial. -/
+@[simp]
+lemma normalizedPullback_zero (c : LineBundleClass G.left) (T : Over S) :
+    normalizedPullback c T 0 = 0 := by
+  rw [← ofMul_one, normalizedPullback_ofMul, div_self', ofMul_one]
+
+/-- The normalised pullback is natural in the test object. -/
+@[simp]
+lemma pullback_normalizedPullback (c : LineBundleClass G.left) {T T' : Over S} (g : T' ⟶ T)
+    (x : Additive (T ⟶ G)) :
+    pullback g.left (normalizedPullback c T x).toMul =
+      (normalizedPullback c T' (.ofMul (g ≫ x.toMul))).toMul := by
+  induction x using Additive.rec
+  simp [pullback_comp, ← Over.comp_left, MonObj.comp_one, pullback_div]
+
+variable (G) in
+/-- The normalised pullback as a homomorphism in the class, from the classes on `G` to the
+functions from the `T`-points of `G` to the classes on `T`, all written additively. -/
+noncomputable def normalizedPullbackClassHom (T : Over S) :
+    Additive (LineBundleClass G.left) →+ (Additive (T ⟶ G) → Additive (LineBundleClass T.left)) :=
+  .pi fun x ↦ (pullbackHom x.toMul.left / pullbackHom (1 : T ⟶ G).left).toAdditive
+
+/-- The value of the homomorphism at a class is the normalised pullback of the class. -/
+@[simp]
+lemma normalizedPullbackClassHom_apply (T : Over S) (c : Additive (LineBundleClass G.left)) :
+    normalizedPullbackClassHom G T c = normalizedPullback c.toMul T := by
+  ext x
+  induction x using Additive.rec
+  simp [normalizedPullbackClassHom]
+
+/-- The normalised pullback of the trivial class is trivial. -/
+@[simp]
+lemma normalizedPullback_one (T : Over S) :
+    normalizedPullback (1 : LineBundleClass G.left) T = 0 := by
+  simpa using map_zero (normalizedPullbackClassHom G T)
+
+/-- The normalised pullback is multiplicative in the class. -/
+@[simp]
+lemma normalizedPullback_mul (c d : LineBundleClass G.left) (T : Over S) :
+    normalizedPullback (c * d) T = normalizedPullback c T + normalizedPullback d T := by
+  simpa using map_add (normalizedPullbackClassHom G T) (.ofMul c) (.ofMul d)
+
+/-- The normalised pullback of the inverse class is the negative of the normalised pullback. -/
+@[simp]
+lemma normalizedPullback_inv (c : LineBundleClass G.left) (T : Over S) :
+    normalizedPullback c⁻¹ T = -normalizedPullback c T := by
+  simpa using map_neg (normalizedPullbackClassHom G T) (.ofMul c)
+
+/-- The normalised pullback of a power of a class is the multiple of the normalised pullback. -/
+@[simp]
+lemma normalizedPullback_pow (c : LineBundleClass G.left) (n : ℕ) (T : Over S) :
+    normalizedPullback (c ^ n) T = n • normalizedPullback c T := by
+  simpa using map_nsmul (normalizedPullbackClassHom G T) n (.ofMul c)
+
+/-- The normalised pullback of an integer power of a class is the integer multiple of the
+normalised pullback. -/
+@[simp]
+lemma normalizedPullback_zpow (c : LineBundleClass G.left) (n : ℤ) (T : Over S) :
+    normalizedPullback (c ^ n) T = n • normalizedPullback c T := by
+  simpa using map_zsmul (normalizedPullbackClassHom G T) n (.ofMul c)
+
+/-- The normalised pullback of a class pulled back from the base is trivial. -/
+@[simp]
+lemma normalizedPullback_pullback_hom (d : LineBundleClass S) (T : Over S) :
+    normalizedPullback (pullback G.hom d) T = 0 := by
+  ext x
+  induction x using Additive.rec
+  simp [pullback_comp]
+
+/-- The normalised pullback of a class pulled back along a morphism `f : H ⟶ G` of monoid objects
+which preserves the unit is the normalised pullback of the class along the composites with `f`. -/
+@[simp]
+lemma normalizedPullback_pullback {H : Over S} [MonObj H] {f : H ⟶ G} (hf : η[H] ≫ f = η[G])
+    (c : LineBundleClass G.left) (T : Over S) (x : Additive (T ⟶ H)) :
+    normalizedPullback (pullback f.left c) T x =
+      normalizedPullback c T (.ofMul (x.toMul ≫ f)) := by
+  induction x using Additive.rec
+  simp [pullback_comp, ← Over.comp_left, Hom.one_def, hf]
 
 /-- The pairing is a cocycle on test points. -/
 lemma pairing_mul_pairing_assoc (c : LineBundleClass G.left) (x y z : T ⟶ G) :
@@ -258,6 +362,17 @@ lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
   simp only [pairing_def, pullback_left_pullback_fst, (Over.mapPullbackAdj s).homEquiv_symm_mul,
     (Over.mapPullbackAdj s).homEquiv_symm_one]
 
+/-- The normalised pullback of a class after base change is the normalised pullback along the
+projected point over the original base. -/
+lemma normalizedPullback_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
+    (x : Additive (T ⟶ (Over.pullback s).obj G)) :
+    normalizedPullback (pullback (Limits.pullback.fst G.hom s) c) T x =
+      normalizedPullback c ((Over.map s).obj T)
+        (.ofMul (((Over.mapPullbackAdj s).homEquiv T G).symm x.toMul)) := by
+  induction x using Additive.rec
+  simp only [normalizedPullback_ofMul, pullback_left_pullback_fst,
+    (Over.mapPullbackAdj s).homEquiv_symm_one, toMul_ofMul]
+
 end BaseChange
 
 section Group
@@ -276,6 +391,23 @@ lemma pullback_inv_left_mul_pullback_inv_left (c : LineBundleClass G.left) :
     pullback ι[G].left (c * pullback ι[G].left c) = c * pullback ι[G].left c := by
   rw [pullback_mul, pullback_comp, ← Over.comp_left, GrpObj.inv_comp_inv, Over.id_left,
     pullback_id, _root_.mul_comm]
+
+/-- The quotient of a class by its pullback along the inversion of `G` is **antisymmetric**: its
+pullback along the inversion is its inverse. -/
+lemma pullback_inv_left_div_pullback_inv_left (c : LineBundleClass G.left) :
+    pullback ι[G].left (c / pullback ι[G].left c) = (c / pullback ι[G].left c)⁻¹ := by
+  rw [div_eq_mul_inv, pullback_mul, pullback_inv, pullback_comp, ← Over.comp_left,
+    GrpObj.inv_comp_inv, Over.id_left, pullback_id, mul_inv_rev, inv_inv]
+
+/-- The polarisation of the normalised pullback is the pairing. -/
+@[simp]
+lemma polar_normalizedPullback [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S}
+    (x y : T ⟶ G) :
+    _root_.QuadraticMap.polar (normalizedPullback c T) (.ofMul x) (.ofMul y) =
+      .ofMul (pairing c x y) := by
+  rw [_root_.QuadraticMap.polar, ← ofMul_mul, normalizedPullback_ofMul, div_pullback_one_mul]
+  simp only [ofMul_mul, normalizedPullback_ofMul]
+  abel
 
 /-- A line bundle class `c` on a group object `G` of `Over S` satisfies the **parallelogram law**
 if `(x y)^*c · (x / y)^*c · (1^*c)² = (x^*c · y^*c)²` for every `T` over `S` and all `T`-points

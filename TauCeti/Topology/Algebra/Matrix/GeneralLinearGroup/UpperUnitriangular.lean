@@ -9,9 +9,14 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Instances.Matrix
 
@@ -25,7 +30,10 @@ In particular they form a locally compact group if the general linear group is l
 
 Over a commutative ring with separately continuous multiplication, conjugation by the powers of a
 diagonal matrix `diag(s i)` contracts each upper-unitriangular matrix to `1` when the ratios
-`s i / s j` for `i < j` are topologically nilpotent.
+`s i / s j` for `i < j` are topologically nilpotent. A topologically nilpotent unit gives such a
+tuple `s` (`IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv`). If there
+is one, and the group is locally compact and nonarchimedean, then it follows that the group is the
+union of its compact open subgroups.
 
 Over a topological ring, splitting off the last column of an upper-unitriangular matrix of size
 `n + 1` is a homeomorphism with the product of the upper-unitriangular matrices of size `n` and the
@@ -38,9 +46,13 @@ columns of length `n`.
   matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
+* `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the upper-unitriangular subgroup
+  of `GL₂` is the additive group of the ring, as a topological group.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
   diagonal matrix.
+* `TauCeti.UpperUnitriangularGroup.exists_mem_compactOpenSubgroup`: given such a tuple `s`,
+  every upper-unitriangular matrix lies in a compact open subgroup of the upper-unitriangular group.
 
 ## References
 
@@ -111,6 +123,28 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
   refine (hval hu).prodMk_nhds ((MulOpposite.continuous_op.tendsto 1).comp ?_)
   refine (hval (inv_mem hu)).congr fun k ↦ congrArg Units.val ?_
   group
+
+/-- Let `s` be a tuple of units such that `s i / s j` is topologically nilpotent for all `i < j`,
+and suppose that the upper-unitriangular group is locally compact and nonarchimedean. Then every
+upper-unitriangular matrix lies in a compact open subgroup of that group. -/
+theorem UpperUnitriangularGroup.exists_mem_compactOpenSubgroup {ι R : Type*} [Fintype ι]
+    [LinearOrder ι] [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [NonarchimedeanGroup (upperUnitriangularGroup ι R)]
+    [WeaklyLocallyCompactSpace (upperUnitriangularGroup ι R)]
+    {s : ι → Rˣ} (hs : ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Rˣ) : R))
+    (u : upperUnitriangularGroup ι R) :
+    ∃ L : CompactOpenSubgroup (upperUnitriangularGroup ι R), u ∈ L := by
+  obtain ⟨K⟩ : Nonempty (CompactOpenSubgroup (upperUnitriangularGroup ι R)) := inferInstance
+  let e (k : ℕ) := (upperUnitriangularGroup ι R).normalizerConj
+    (⟨GeneralLinearGroup.diagonal s, diagGL_mem_normalizer s⟩ ^ k)
+  -- a power of `diag(s)` conjugates `u` into `K`
+  have htend : Tendsto (fun k ↦ e k u) atTop (𝓝 1) := by
+    refine tendsto_subtype_rng.2 ((tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup
+      hs u.property).congr fun k ↦ ?_)
+    simp [e]
+  obtain ⟨k, hk⟩ := (htend.eventually K.mem_nhds_one).exists
+  exact ⟨(e k).compactOpenSubgroupOrderIso.symm K,
+    ((e k).mem_compactOpenSubgroupOrderIso_symm K).2 hk⟩
 
 /-- Over a topological ring, an upper-unitriangular matrix depends continuously on its entries above
 the diagonal. -/
@@ -192,6 +226,47 @@ theorem coe_lastColumnHomeomorph_symm :
 end UpperUnitriangularGroup
 
 end LastColumn
+
+section FinTwo
+
+variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
+
+namespace UpperUnitriangularGroup
+
+/-- **The upper-unitriangular subgroup of `GL₂` is the additive group of the ring**, as a
+topological group: the isomorphism `b ↦ !![1, b; 0, 1]` of
+`TauCeti.UpperUnitriangularGroup.finTwoMulEquiv` is a homeomorphism. -/
+noncomputable def finTwoContinuousMulEquiv :
+    Multiplicative R ≃ₜ* upperUnitriangularGroup (Fin 2) R where
+  toMulEquiv := finTwoMulEquiv
+  continuous_toFun := continuous_induced_rng.2 <|
+    (GeneralLinearGroup.continuous_upperRightHom.comp continuous_toAdd).congr
+      fun b ↦ (coe_finTwoMulEquiv_apply b).symm
+  continuous_invFun :=
+    (continuous_ofAdd.comp
+      ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem 0 1)).congr
+        fun u ↦ ((finTwoMulEquiv_symm_apply u).trans (finTwoCoord_apply u)).symm
+
+@[simp]
+theorem coe_finTwoContinuousMulEquiv_apply (b : Multiplicative R) :
+    (finTwoContinuousMulEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd :=
+  coe_finTwoMulEquiv_apply b
+
+@[simp]
+theorem finTwoContinuousMulEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousMulEquiv.symm u = finTwoCoord u :=
+  finTwoMulEquiv_symm_apply u
+
+/-- An element of `U₂(R)` is recovered from its upper right entry. -/
+@[simp]
+theorem finTwoContinuousMulEquiv_ofAdd_apply_zero_one (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousMulEquiv (Multiplicative.ofAdd
+      (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1)) = u :=
+  finTwoMulEquiv_ofAdd_apply_zero_one u
+
+end UpperUnitriangularGroup
+
+end FinTwo
 
 end TauCeti
 

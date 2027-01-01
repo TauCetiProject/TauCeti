@@ -688,6 +688,18 @@ theorem ContinuousLinearEquiv.uniqueDiffOn_image_add (L : E ≃L[𝕜] F) (a : F
     (hD : UniqueDiffOn 𝕜 D) : UniqueDiffOn 𝕜 ((fun q ↦ L q + a) '' D) :=
   forall_mem_image.2 fun q hq ↦ L.uniqueDiffWithinAt_image_add a (hD q hq)
 
+/-- Conjugating a scalar function by a continuous linear equivalence gives a derivative
+equal to the scalar derivative times the identity, even at points of nondifferentiability. -/
+theorem ContinuousLinearEquiv.fderiv_comp_symm_eq_smul_id
+    (e : 𝕜 ≃L[𝕜] E) (g : 𝕜 → 𝕜) (s : E) :
+    fderiv 𝕜 (e ∘ g ∘ e.symm) s =
+      deriv g (e.symm s) • ContinuousLinearMap.id 𝕜 E := by
+  rw [e.comp_fderiv, e.symm.comp_right_fderiv]
+  ext x
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    _root_.smul_apply, ContinuousLinearMap.id_apply]
+  rw [fderiv_eq_deriv_mul, ← smul_eq_mul, map_smul, e.apply_symm_apply]
+
 /-- **Affine change of variables for derivatives within sets.** The derivative of
 `r ↦ f (L⁻¹ (r - a))` within the image of `D` under `q ↦ L q + a`, at `L q + a`, is the derivative
 of `f` within `D` at `q` composed with `L⁻¹`. This is the form within sets of

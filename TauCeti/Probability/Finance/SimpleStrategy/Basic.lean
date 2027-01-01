@@ -29,7 +29,7 @@ which is predictable when each `a j` is `ℱ (τ j)`-measurable
 
 an adapted process when `X` is adapted and each `a j` is `ℱ (τ j)`-measurable
 (`TauCeti.Finance.stronglyAdapted_simpleGains`), and a martingale when moreover `X` is a
-martingale and each trade has integrable gains at every time
+martingale and each trade has integrable gains at its closing date
 (`MeasureTheory.Martingale.simpleGains`), in particular when the positions are bounded
 (`MeasureTheory.Martingale.simpleGains_of_bdd`). At a rebalancing date the gains are the discrete
 transform `∑_{i < j} a i · (X (τ (i + 1)) - X (τ i))`
@@ -440,13 +440,13 @@ theorem integrable_simpleGains {m : ℕ} {Q : Measure Ω} (hτ : MonotoneOn τ (
   exact integrable_finsetSum _ fun i hi ↦ hint i ((mem_range.1 hi).trans_le hm)
 
 /-- **The gains of a simple strategy from trading a martingale form a martingale.** If `X` is a
-martingale, the position `a j` held on `(τ j, τ (j + 1)]` is chosen at time `τ j`, and the gains
-`a j · (X (τ (j + 1) ⊓ t) - X (τ j ⊓ t))` of each trade are integrable at every time `t`, then the
-elementary integral `t ↦ ∫₀ᵗ a dX` is a martingale. -/
-theorem _root_.MeasureTheory.Martingale.simpleGains {Q : Measure Ω} [SigmaFiniteFiltration Q ℱ]
+martingale, the position `a j` held on `(τ j, τ (j + 1)]` is chosen at time `τ j`, and the total
+gains `a j · (X (τ (j + 1)) - X (τ j))` of each trade are integrable, then the elementary integral
+`t ↦ ∫₀ᵗ a dX` is a martingale. -/
+theorem _root_.MeasureTheory.Martingale.simpleGains {Q : Measure Ω}
     (hX : Martingale X ℱ Q) (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
-    (hint : ∀ j < n, ∀ t, Integrable (a j * (X (min (τ (j + 1)) t) - X (min (τ j) t))) Q) :
+    (hint : ∀ j < n, Integrable (a j * (X (τ (j + 1)) - X (τ j))) Q) :
     Martingale (simpleGains τ n a X) ℱ Q := by
   have hsum : TauCeti.Finance.simpleGains τ n a X =
       ∑ j ∈ range n, fun t ↦ a j * (X (min (τ (j + 1)) t) - X (min (τ j) t)) := by
@@ -456,21 +456,17 @@ theorem _root_.MeasureTheory.Martingale.simpleGains {Q : Measure Ω} [SigmaFinit
   refine Finset.sum_induction _ (Martingale · ℱ Q) (fun _ _ ↦ Martingale.add)
     (martingale_zero _ ℱ Q) fun j hj ↦ ?_
   have hj := mem_range.1 hj
-  -- The `j`-th term is the position `a j` times the change of `X` over `(τ j, τ (j + 1)]`,
-  -- which vanishes up to `τ j`.
-  refine ((hX.const_min _).sub (hX.const_min _)).mul_left_of_eq_zero (fun t ht ↦ ?_) (ha j hj)
-    (hint j hj)
-  ext ω
-  simp [min_eq_right ht, min_eq_right (ht.trans (hτ hj.le hj (Nat.le_succ j)))]
+  -- The `j`-th term is the position `a j` times the change of `X` over `(τ j, τ (j + 1)]`.
+  exact hX.bilin_min_sub_min (.mul ℝ ℝ) (hτ hj.le hj (Nat.le_succ j)) (ha j hj) (hint j hj)
 
 /-- The gains of a simple strategy with bounded positions, each chosen at the start of its
 interval, from trading a martingale form a martingale. -/
 theorem _root_.MeasureTheory.Martingale.simpleGains_of_bdd {Q : Measure Ω}
-    [SigmaFiniteFiltration Q ℱ] (hX : Martingale X ℱ Q) (hτ : MonotoneOn τ (Set.Iic n))
+    (hX : Martingale X ℱ Q) (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (ha_bdd : ∀ j < n, ∃ C, ∀ᵐ ω ∂Q, |a j ω| ≤ C) :
     Martingale (simpleGains τ n a X) ℱ Q := by
-  refine hX.simpleGains hτ ha fun j hj t ↦ ?_
+  refine hX.simpleGains hτ ha fun j hj ↦ ?_
   obtain ⟨C, hC⟩ := ha_bdd j hj
   exact ((hX.integrable _).sub (hX.integrable _)).bdd_mul
     ((ha j hj).mono (ℱ.le _)).aestronglyMeasurable (hC.mono fun ω hω ↦ by rwa [Real.norm_eq_abs])

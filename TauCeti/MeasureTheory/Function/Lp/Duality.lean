@@ -66,6 +66,8 @@ is `∞` outside the almost everywhere strongly measurable functions.
   `L²`-valued families, with the pairings written as `L²` inner products.
 * `MeasureTheory.MemLp.innerLpCLM`: integration against `G ∈ L^q`, `f ↦ ∫ ⟪G, f⟫`, as a
   continuous linear functional on `L^{q'}` of norm at most `‖G‖_q`.
+* `MeasureTheory.MemLp.memLp_integral_inner`: pairing `G ∈ L^q` with every value of
+  `Φ ∈ Lᵖ(ν; L^{q'})` gives `b ↦ ∫ ⟪G, Φ(b)⟫` in `Lᵖ(ν)`.
 * `MeasureTheory.Lp.exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul`: the extremal function
   `|u| ^ (p - 2) u` of `u ∈ Lᵖ` as an element of `L^{p'}` of norm at most `‖u‖_p ^ (p - 1)`.
 * `MeasureTheory.Lp.exists_mem_dualitySet_apply_eq_integral`: integration against
@@ -354,6 +356,16 @@ theorem norm_innerLpCLM_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace
   rw [innerLpCLM_apply, Lp.norm_def, ← ENNReal.toReal_mul, ← toReal_eNorm]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top hG.eLpNorm_ne_top (Lp.eLpNorm_ne_top f))
     (TauCeti.enorm_integral_inner_le (p := q) (q := q'))
+
+/-- Pairing a fixed `G ∈ L^q` with every value of `Φ ∈ Lᵖ(ν; L^{q'})` gives the function
+`b ↦ ∫ ⟪G, Φ(b)⟫` in `Lᵖ(ν)`: it is `Φ` composed with the pairing functional
+`MemLp.innerLpCLM`. -/
+theorem memLp_integral_inner {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    {q q' p : ℝ≥0∞} [Fact (1 ≤ q')] [q.HolderConjugate q'] {G : α → H} (hG : MemLp G q μ)
+    {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β} (Φ : Lp (Lp H q' μ) p ν) :
+    MemLp (fun b ↦ ∫ x, ⟪G x, (Φ b : α → H) x⟫_𝕜 ∂μ) p ν := by
+  convert (hG.innerLpCLM 𝕜 (q' := q')).comp_memLp Φ using 2 with b
+  exact (innerLpCLM_apply hG (Φ b)).symm
 
 end MemLp
 

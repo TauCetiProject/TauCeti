@@ -48,6 +48,8 @@ and pure tensors.
   absolute Galois group.
 * `Field.absoluteGaloisGroup.smul_def`: the action on the algebraic closure is evaluation.
 * `Field.absoluteGaloisGroup.smul_tmul`: the action on a pure tensor acts on its scalar factor.
+* `Field.absoluteGaloisGroup.smul_groupLike_def`: the action on group-like elements is that of the
+  underlying algebra automorphism.
 * `AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike`: the action on group-like
   elements of an algebra automorphism viewed as an absolute Galois automorphism.
 * `TauCeti.CommHopfAlgCat.forall_absoluteGaloisGroup_smul_eq_iff`: a geometric character is fixed
@@ -180,6 +182,13 @@ theorem smul_tmul {A : Type*} [Semiring A] [Algebra k A]
     σ • (a ⊗ₜ[k] x) = (σ • a) ⊗ₜ[k] x :=
   TauCeti.ScalarAut.smul_tmul (toAlgEquiv σ) a x
 
+/-- An absolute Galois automorphism acts on characters over the algebraic closure as its underlying
+algebra automorphism. -/
+theorem smul_groupLike_def {A : Type*} [Semiring A] [Bialgebra k A]
+    (σ : Field.absoluteGaloisGroup k)
+    (x : GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) :
+    σ • x = toAlgEquiv σ • x := (rfl)
+
 end Field.absoluteGaloisGroup
 
 namespace AlgEquiv
@@ -224,6 +233,6 @@ theorem toMulAut_absoluteGaloisGroup {A : Type*} [Semiring A] [Bialgebra k A]
   ext1 χ
   rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulAut_apply,
     MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
-    ← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, MulEquiv.symm_apply_apply]
+    Field.absoluteGaloisGroup.smul_groupLike_def]
 
 end TauCeti.CommHopfAlgCat

@@ -34,6 +34,8 @@ extended-real functions to statements on real functions.
 * `EReal.tendsto_clamp`: the truncations of `x` converge to `x`.
 * `EReal.eventually_forall_clamp_coe_add_eq`: if `τ` tends to `±∞`, then the truncations of `s + τ`
   for `s` in a bounded set are eventually equal to `±r`.
+* `EReal.apply_clamp_coe_eq_of_forall_le_of_forall_ge`: a function of `(s, t)` that is constant in
+  `s` outside `[a, b] ⊆ [-r, r]` does not change when `s` is truncated to `[-r, r]`.
 * `EReal.ofReal_clamp_sub_le`: truncation does not increase lengths.
 * `EReal.tendsto_ofReal_clamp_sub`: the lengths of the truncated intervals converge to the length.
 -/
@@ -126,6 +128,17 @@ theorem eventually_forall_clamp_coe_add_eq {ι : Type*} {l : Filter ι} {τ : ι
     rw [clamp_top]
     refine clamp_of_coe_le (Eq.trans_le ?_ (add_le_add (EReal.coe_le_coe (abs_lt.1 hs).1.le) hi.le))
     rw [← EReal.coe_add, neg_add_cancel_comm_assoc]
+
+/-- A function of `(s, t)` that is constant in `s` for `s ≤ a` and for `s ≥ b` does not change when
+`s` is truncated to `[-r, r]`, as soon as `-r ≤ a` and `b ≤ r`. -/
+theorem apply_clamp_coe_eq_of_forall_le_of_forall_ge {X Y : Type*} {D : ℝ × Y → X} {D₀ D₁ : Y → X}
+    {r : ℝ≥0} {a b : ℝ} (hD₀ : ∀ s ≤ a, ∀ t, D (s, t) = D₀ t) (hD₁ : ∀ s ≥ b, ∀ t, D (s, t) = D₁ t)
+    (ha : -r ≤ a) (hb : b ≤ r) (s : ℝ) (t : Y) : D (clamp r s, t) = D (s, t) := by
+  rw [clamp_coe]
+  have h := congrFun (IccExtend_eq_self (neg_le_self r.coe_nonneg) (fun s ↦ D (s, t))
+    (fun s hs ↦ (hD₀ s (hs.le.trans ha) t).trans (hD₀ _ ha t).symm)
+    fun s hs ↦ (hD₁ s (hb.trans hs.le) t).trans (hD₁ _ hb t).symm) s
+  rwa [IccExtend_apply] at h
 
 /-- Truncation does not increase the length of the interval from `x` to `y`. -/
 theorem ofReal_clamp_sub_le (r : ℝ≥0) (x y : EReal) :

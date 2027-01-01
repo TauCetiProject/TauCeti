@@ -54,6 +54,8 @@ topology on `M` from typeclass search.
   it, in particular for its canonical right uniformity.
 * `TauCeti.t2Space_moduleTopology_of_projective`: over a Hausdorff topological ring the module
   topology on a finite projective module is Hausdorff.
+* `TauCeti.moduleTopology_eq_iInf_induced_dual`: over a topological semiring the module topology on
+  a finite projective module is the coarsest one for which all linear functionals are continuous.
 * `TauCeti.t2Space_moduleTopology_of_compactSpace`: over a compact Hausdorff topological ring the
   module topology on a finitely presented module is Hausdorff.
 * `TauCeti.t2Space_of_isModuleTopology_of_isNoetherianRing`: over a noetherian compact Hausdorff
@@ -142,6 +144,22 @@ theorem t2Space_moduleTopology_of_projective [TopologicalSpace A] [IsTopological
   have _ : IsModuleTopology A M := inferInstance
   obtain ⟨n, -, g, -, hg, -⟩ := Module.Finite.exists_comp_eq_id_of_projective A M
   exact .of_injective_continuous hg (IsModuleTopology.continuous_of_linearMap g)
+
+/-- **The module topology on a finite projective module is the initial topology of its linear
+functionals**: the coarsest topology for which all of them are continuous. -/
+theorem moduleTopology_eq_iInf_induced_dual (S M : Type*) [Semiring S] [tS : TopologicalSpace S]
+    [IsTopologicalSemiring S] [AddCommMonoid M] [Module S M] [Module.Finite S M]
+    [Module.Projective S M] :
+    moduleTopology S M = ⨅ φ : Module.Dual S M, tS.induced φ := by
+  let _ := moduleTopology S M
+  have : IsModuleTopology S M := ⟨rfl⟩
+  refine le_antisymm (le_iInf fun φ ↦ (IsModuleTopology.continuous_of_linearMap φ).le_induced) ?_
+  -- The topology of the source gets a name, since below the source is `M` with another topology.
+  have key {X : Type _} [tX : TopologicalSpace X] {f : X → M} :
+      Continuous f ↔ ∀ φ : Module.Dual S M, Continuous fun x ↦ φ (f x) :=
+    IsModuleTopology.continuous_iff_forall_dual S
+  exact continuous_id_iff_le.mp <| (key (tX := ⨅ φ : Module.Dual S M, tS.induced φ)).mpr
+    fun φ ↦ continuous_iInf_dom (i := φ) continuous_induced_dom
 
 omit [Module.Finite A M] in
 /-- **The module topology on a finitely presented module over a compact Hausdorff topological ring

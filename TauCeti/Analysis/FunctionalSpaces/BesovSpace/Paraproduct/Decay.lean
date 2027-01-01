@@ -92,14 +92,7 @@ private theorem closedBall_add_annulus_subset_compl_ball (hN : φ.rOut ≤ 2 ^ N
       (ball 0 (2 ^ (m + N + 1) * (φ.rIn / 4 * t)))ᶜ := by
   refine (closedBall_zero_add_diff_ball_subset _ _ _).trans fun ξ hξ ↦
     fun h ↦ hξ.2 (ball_subset_ball ?_ h)
-  have hrIn := φ.rIn_pos
-  have h1 : 2 ^ m * (φ.rOut / (1 + t)) ≤ 2 ^ (m + N) * φ.rIn * (1 - t / 2) := by
-    calc 2 ^ m * (φ.rOut / (1 + t)) ≤ 2 ^ m * (2 ^ N * φ.rIn / (1 + t)) := by gcongr
-      _ = 2 ^ (m + N) * φ.rIn * (1 / (1 + t)) := by rw [pow_add]; ring
-      _ ≤ _ := by
-        gcongr
-        rw [div_le_iff₀ (by linarith)]
-        nlinarith
+  have h1 := φ.two_pow_mul_rOut_div_one_add_le hN m ht.le (by linarith)
   rw [pow_succ]
   linarith
 

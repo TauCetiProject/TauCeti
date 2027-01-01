@@ -20,8 +20,9 @@ the elements at even positions are minimal and those at odd positions are maxima
 
 A map out of a fence is strictly monotone exactly when its values go up and down in turn
 (`TauCeti.Fence.strictMono_iff`), so the strictly monotone bijections from the fence to `Fin n` are
-the permutations `σ` with `σ 0 < σ 1 > σ 2 < ⋯`. The comparability graph of a fence is a path
-(`TauCeti.Fence.symmGen_le_iff`), so every chain has at most two elements
+the permutations `σ` with `σ 0 < σ 1 > σ 2 < ⋯`. Likewise a map is monotone exactly when its values
+go weakly up and down in turn (`TauCeti.Fence.monotone_iff`). The comparability graph of a fence is
+a path (`TauCeti.Fence.symmGen_le_iff`), so every chain has at most two elements
 (`IsChain.card_le_two_of_fence`).
 
 ## Main definitions
@@ -123,6 +124,19 @@ theorem strictMono_iff {α : Type*} [Preorder α] {f : Fence n → α} :
   refine ⟨fun hf i h ↦ ⟨fun hi ↦ hf (lt_iff.2 ⟨hi, .inl rfl⟩),
     fun hi ↦ hf (lt_iff.2 ⟨hi.add_one, .inr rfl⟩)⟩, fun hf ⟨⟨a, ha⟩⟩ ⟨⟨b, hb⟩⟩ hab ↦ ?_⟩
   obtain ⟨he, rfl | rfl⟩ := lt_iff.1 hab
+  · exact (hf a hb).1 he
+  · exact (hf b ha).2 (by simpa [Nat.even_add_one] using he)
+
+/-- A map out of a fence is monotone exactly when its values go weakly up and down in turn:
+`f x₀ ≤ f x₁ ≥ f x₂ ≤ ⋯`. -/
+theorem monotone_iff {α : Type*} [Preorder α] {f : Fence n → α} :
+    Monotone f ↔ ∀ i (h : i + 1 < n),
+      (Even i → f ⟨⟨i, by omega⟩⟩ ≤ f ⟨⟨i + 1, h⟩⟩) ∧
+        (Odd i → f ⟨⟨i + 1, h⟩⟩ ≤ f ⟨⟨i, by omega⟩⟩) := by
+  refine ⟨fun hf i h ↦ ⟨fun hi ↦ hf (le_iff.2 (.inr ⟨hi, .inl rfl⟩)),
+    fun hi ↦ hf (le_iff.2 (.inr ⟨hi.add_one, .inr rfl⟩))⟩, fun hf ⟨⟨a, ha⟩⟩ ⟨⟨b, hb⟩⟩ hab ↦ ?_⟩
+  obtain h | ⟨he, rfl | rfl⟩ := le_iff.1 hab
+  · rw [h]
   · exact (hf a hb).1 he
   · exact (hf b ha).2 (by simpa [Nat.even_add_one] using he)
 

@@ -222,12 +222,12 @@ preserves the points of `Z` over `k[ε]`, then `Ad(g)` carries the vectors tange
 vectors tangent to `Z` at `g z`. -/
 theorem adDerivation_mem_loopGrassmannianTangentVectors {g : WithConv (H →ₐ[k] k⸨X⸩)}
     (hg : ∀ y ∈ Z.obj (op (op (.of k k[ε]))),
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k k k)) g •
-        (y : LoopGrassmannianPoints k H k[ε]) ∈ Z.obj (op (op (.of k k[ε]))))
+      extendLoop k[ε] g • (y : LoopGrassmannianPoints k H k[ε]) ∈ Z.obj (op (op (.of k k[ε]))))
     (hgz : g • z ∈ Z.obj (op (op (.of k k)))) (hx : x ∈ loopGrassmannianTangentVectors hZ hz) :
     Derivation.adDerivation k⸨X⸩ ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm g) x ∈
       loopGrassmannianTangentVectors hZ hgz := by
-  rw [mem_loopGrassmannianTangentVectors_iff, ← smul_loopGrassmannianDeformation]
+  rw [mem_loopGrassmannianTangentVectors_iff, ← smul_loopGrassmannianDeformation,
+    ← Subsingleton.elim (Algebra.ofId k k[ε]) (inlAlgHom k k k), ← extendLoop_apply]
   exact hg _ hx
 
 section Class
@@ -342,16 +342,15 @@ derivatives of formal curves in `Z` through `z` to derivatives of formal curves 
 `g z`. -/
 theorem adDerivation_mem_loopGrassmannianCurveTangents {g : WithConv (H →ₐ[k] k⸨X⸩)}
     (hg : ∀ y ∈ Z.obj (op (op (.of k k⟦X⟧))),
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId k k⟦X⟧)) g •
-        (y : LoopGrassmannianPoints k H k⟦X⟧) ∈ Z.obj (op (op (.of k k⟦X⟧))))
+      extendLoop k⟦X⟧ g • (y : LoopGrassmannianPoints k H k⟦X⟧) ∈ Z.obj (op (op (.of k k⟦X⟧))))
     (hx : x ∈ loopGrassmannianCurveTangents Z z) :
     Derivation.adDerivation k⸨X⸩ ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm g) x ∈
       loopGrassmannianCurveTangents Z (g • z) := by
   obtain ⟨γ, hγ, h⟩ := hx
   refine ⟨_, hg γ hγ, ?_⟩
   rw [loopGrassmannianMapValue_smul, h, ← smul_loopGrassmannianDeformation,
-    AlgHom.mapValue_mapValue, ← HahnSeries.mapAlgHom_comp,
-    Subsingleton.elim (AlgHom.comp _ (Algebra.ofId k k⟦X⟧)) (inlAlgHom k k k)]
+    mapValue_extendLoop, extendLoop_apply,
+    Subsingleton.elim (Algebra.ofId k k[ε]) (inlAlgHom k k k)]
 
 variable (Z z) in
 /-- **The span of the derivatives of formal curves in `Z` through `z`**, a `k`-submodule of
@@ -390,8 +389,7 @@ theorem loopGrassmannianCurveTangentSpan_le_loopGrassmannianTangentVectors
 formal curves in `Z` through `z` into the span for the point `g z`. -/
 theorem adDerivation_mem_loopGrassmannianCurveTangentSpan {g : WithConv (H →ₐ[k] k⸨X⸩)}
     (hg : ∀ y ∈ Z.obj (op (op (.of k k⟦X⟧))),
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId k k⟦X⟧)) g •
-        (y : LoopGrassmannianPoints k H k⟦X⟧) ∈ Z.obj (op (op (.of k k⟦X⟧))))
+      extendLoop k⟦X⟧ g • (y : LoopGrassmannianPoints k H k⟦X⟧) ∈ Z.obj (op (op (.of k k⟦X⟧))))
     (hx : x ∈ loopGrassmannianCurveTangentSpan Z z) :
     Derivation.adDerivation k⸨X⸩ ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k⸨X⸩).symm g) x ∈
       loopGrassmannianCurveTangentSpan Z (g • z) := by
