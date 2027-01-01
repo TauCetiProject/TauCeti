@@ -18,6 +18,11 @@ Thus `K + t (a H - E) = (a t - 3) H + (1 - t) E` pairs with `x E + y F` as below
 We compute the scaling threshold and the entire null face at the threshold.
 The wall at `a = 3` separates the exceptional contraction from the ruling.
 These are numerical calculations assuming the given cone and canonical class.
+
+For the second threshold at `a = 4`, we use the plane's line class `H`. The geometric
+interpretation assumes that contracting `E` sends `4H - E` to `4H`. Since the plane has
+`K = -3H` and `H² = 1`, the degree of `K + t (4H)` on a line is `4 * t - 3`.
+We compute the infimum for this inequality without constructing the contraction.
 -/
 
 public section
@@ -117,7 +122,8 @@ theorem sInf_nefParameters_four : sInf (nefParameters 4) = 1 := by
   rw [(isLeast_nefParameters (a := 4) (by norm_num)).csInf_eq]
   norm_num
 
-/-- After contracting the exceptional ray, the plane line test gives threshold three quarters. -/
+/-- The infimum of nonnegative real `t` satisfying `0 ≤ 4 * t - 3` is `3 / 4`.
+In the plane model above, this inequality expresses nonnegative degree on a line. -/
 theorem sInf_setOf_nonneg_four_mul_sub_three :
     sInf {t : ℝ | 0 ≤ t ∧ 0 ≤ 4 * t - 3} = 3 / 4 := by
   apply IsLeast.csInf_eq
