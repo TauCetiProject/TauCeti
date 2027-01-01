@@ -65,6 +65,8 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
 * `TauCeti.hochschildCommBimoduleCohomology.mk_surjective`,
   `TauCeti.hochschildCommBimoduleCohomology.mk_eq_mk_iff`: every class is the class of a cocycle,
   and two cocycles have the same class exactly when they differ by a coboundary.
+* `LinearMap.homologyMap_hochschildCommBimoduleCochainComplexMap_mk`: the map on cohomology induced
+  by a bimodule homomorphism `f` sends the class of `ψ` to the class of `f ∘ ψ`.
 
 ## References
 
@@ -161,6 +163,20 @@ theorem mem_hochschildCommBimoduleCoboundaries_iff {n : ℕ} {ψ : (Fin n → R)
   | succ n =>
     simp only [hochschildCommBimoduleCoboundaries, LinearMap.mem_range,
       hochschildCommBimoduleCoboundary_apply, mem_hochschildBimoduleCoboundaries_succ_iff]
+
+/-- Postcomposition with a homomorphism of bimodules preserves the Hochschild cocycles of a
+commutative algebra. -/
+theorem _root_.LinearMap.compMultilinearMap_mem_hochschildCommBimoduleCocycles {N : Type*}
+    [AddCommGroup N] [Module k N] [Module R N] [Module Rᵐᵒᵖ N] [IsScalarTower k R N]
+    [IsScalarTower k Rᵐᵒᵖ N] [SMulCommClass R Rᵐᵒᵖ N] (f : M →ₗ[R] N)
+    (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) {n : ℕ} {ψ : (Fin n → R) →ₘₗ[k] M}
+    (hψ : ψ ∈ hochschildCommBimoduleCocycles k R M n) :
+    (f.restrictScalars k).compMultilinearMap ψ ∈ hochschildCommBimoduleCocycles k R N n := by
+  rw [mem_hochschildCommBimoduleCocycles_iff] at hψ ⊢
+  have h := (NonUnitalAlgHom.id k R).mapLinearMap_mem_hochschildBimoduleCocycles
+    (f.restrictScalars k) (fun a m ↦ f.map_smul a m) hr hψ
+  rwa [NonUnitalAlgHom.toLinearMap_id, MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ,
+    LinearMap.compMultilinearMapₗ_apply] at h
 
 end Coboundary
 
@@ -551,6 +567,23 @@ theorem _root_.LinearMap.hochschildCommBimoduleCochainComplexMap_f_apply (f : M 
   rw [← ModuleCat.comp_apply, f.hochschildCommBimoduleCochainComplexMap_f hr n,
     ModuleCat.comp_apply, ModuleCat.ofHom_apply,
     LinearMap.compMultilinearMapₗOfRestrictScalars_apply]
+
+/-- The map `HHⁿ(R, M) → HHⁿ(R, N)` of `R`-modules induced by a bimodule homomorphism `f` sends the
+class of a cocycle `ψ` to the class of `f ∘ ψ`. -/
+@[simp]
+theorem _root_.LinearMap.homologyMap_hochschildCommBimoduleCochainComplexMap_mk (f : M →ₗ[R] N)
+    (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) {n : ℕ}
+    (ψ : hochschildCommBimoduleCocycles k R M n) :
+    HomologicalComplex.homologyMap (f.hochschildCommBimoduleCochainComplexMap hr) n
+        (hochschildCommBimoduleCohomology.mk k R M n ψ) =
+      hochschildCommBimoduleCohomology.mk k R N n ⟨(f.restrictScalars k).compMultilinearMap ψ.val,
+        f.compMultilinearMap_mem_hochschildCommBimoduleCocycles hr ψ.property⟩ := by
+  obtain ⟨z, hz⟩ := exists_iCycles_hochschildCommBimoduleCochainComplex_eq ψ
+  rw [hochschildCommBimoduleCohomology.mk_eq_homologyπ k R M ψ z hz,
+    HomologicalComplex.moduleCat_homologyMap_homologyπ]
+  refine (hochschildCommBimoduleCohomology.mk_eq_homologyπ k R N _ _ ?_).symm
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
+    LinearMap.hochschildCommBimoduleCochainComplexMap_f_apply, hz]
 
 /-- The identity on coefficients induces the identity on the `R`-linear Hochschild cochain
 complex. -/

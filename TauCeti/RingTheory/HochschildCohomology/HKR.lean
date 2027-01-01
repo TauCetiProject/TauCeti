@@ -67,6 +67,9 @@ the differential form `ω`, and so does the class of the normalized map.
   `hₙ[ψ] ∘ εₙ` is the linear map on forms `da₁ ∧ ⋯ ∧ daₙ ↦ ∑_σ sgn(σ) ψ(a_σ(1), …, a_σ(n))`.
 * `TauCeti.hochschildEvaluationPairing_mk_cupDerivations`,
   `TauCeti.hochschildEvaluationPairing_mk_detCochain`: the two evaluation formulas above.
+* `TauCeti.hochschildEvaluationPairing_mk_cupDerivations_eq_polyvectorPairing`,
+  `TauCeti.hochschildEvaluationPairing_mk_detCochain_eq_polyvectorPairing`: the same formulas on
+  `εₙ ω` for any form `ω`, in terms of the pairing of `D₁ ∧ ⋯ ∧ Dₙ` with `ω`.
 * `TauCeti.hochschildEvaluationPairing_mk_hkrMap`,
   `TauCeti.hochschildEvaluationPairing_mk_normalizedHKRMap`: the classes of the images of a
   polyvector field `ξ` evaluate on `εₙ ω` to `n!` times the pairing of `ξ` with `ω`, and to the
@@ -344,13 +347,21 @@ theorem hochschildEvaluationPairing_mk_comp_formsToHochschildCommHomology_eq_of_
   simpa [h, Function.comp_def] using
     hochschildEvaluationPairing_mk_formsToHochschildCommHomology_smul_ιMulti ψ 1 a
 
+/- The simp lemmas below state the coercion to functions at the type of linear maps into `M`.
+Elaborated without that type, its codomain is the carrier of `ModuleCat.of A M`, and `simp` does not
+find the lemma: it indexes the carrier as written, but reduces it to `M` in the goal. Both forms are
+reducibly equal, so the lemmas apply to goals written either way. -/
+
 /-- The class of the cocycle `(a₁, …, aₙ) ↦ φ(da₁ ∧ ⋯ ∧ daₙ)` of an `A`-linear map `φ` on
 differential forms evaluates to `n! φ(ω)` on `εₙ ω`. -/
+@[simp]
 theorem hochschildEvaluationPairing_mk_formsToHochschildCochains (φ : ⋀[A]^n Ω[A⁄k] →ₗ[A] M)
     (ω : ⋀[A]^n Ω[A⁄k]) :
-    hochschildEvaluationPairing k A M n
-        (hochschildCommBimoduleCohomology.mk k A M n ⟨formsToHochschildCochains k A M n φ,
-          mem_hochschildCommBimoduleCocycles_iff.2 (formsToHochschildCochains_mem_cocycles φ)⟩)
+    DFunLike.coe (F := hochschildCommHomology k A A n →ₗ[A] M)
+        (hochschildEvaluationPairing k A M n (hochschildCommBimoduleCohomology.mk k A M n
+          ⟨formsToHochschildCochains k A M n φ,
+            mem_hochschildCommBimoduleCocycles_iff.2
+              (formsToHochschildCochains_mem_cocycles φ)⟩)).hom
         (formsToHochschildCommHomology k A n ω) = n.factorial • φ ω := by
   simpa using LinearMap.congr_fun
     (hochschildEvaluationPairing_mk_comp_formsToHochschildCommHomology_eq_of_alternatization
@@ -358,20 +369,24 @@ theorem hochschildEvaluationPairing_mk_formsToHochschildCochains (φ : ⋀[A]^n 
 
 /-- **The evaluation of the unnormalized Hochschild–Kostant–Rosenberg map**: the class of the
 cocycle of a polyvector field `ξ` evaluates on `εₙ ω` to `n!` times the pairing of `ξ` with `ω`. -/
+@[simp]
 theorem hochschildEvaluationPairing_mk_hkrMap (ξ : Polyvector k A n) (ω : ⋀[A]^n Ω[A⁄k]) :
-    hochschildEvaluationPairing k A A n (hochschildCommBimoduleCohomology.mk k A A n
-        ⟨hkrMap k A n ξ, mem_hochschildCommBimoduleCocycles_iff.2 (hkrMap_mem_cocycles ξ)⟩)
+    DFunLike.coe (F := hochschildCommHomology k A A n →ₗ[A] A)
+        (hochschildEvaluationPairing k A A n (hochschildCommBimoduleCohomology.mk k A A n
+          ⟨hkrMap k A n ξ, mem_hochschildCommBimoduleCocycles_iff.2 (hkrMap_mem_cocycles ξ)⟩)).hom
         (formsToHochschildCommHomology k A n ω) =
       n.factorial • polyvectorPairing k A n ξ ω :=
   hochschildEvaluationPairing_mk_formsToHochschildCochains (polyvectorPairing k A n ξ) ω
 
 /-- **The evaluation of the normalized Hochschild–Kostant–Rosenberg map**: the class of the
 normalized cocycle of a polyvector field `ξ` evaluates on `εₙ ω` to the pairing of `ξ` with `ω`. -/
+@[simp]
 theorem hochschildEvaluationPairing_mk_normalizedHKRMap [Invertible (n.factorial : k)]
     (ξ : Polyvector k A n) (ω : ⋀[A]^n Ω[A⁄k]) :
-    hochschildEvaluationPairing k A A n (hochschildCommBimoduleCohomology.mk k A A n
-        ⟨normalizedHKRMap k A n ξ,
-          mem_hochschildCommBimoduleCocycles_iff.2 (normalizedHKRMap_mem_cocycles ξ)⟩)
+    DFunLike.coe (F := hochschildCommHomology k A A n →ₗ[A] A)
+        (hochschildEvaluationPairing k A A n (hochschildCommBimoduleCohomology.mk k A A n
+          ⟨normalizedHKRMap k A n ξ,
+            mem_hochschildCommBimoduleCocycles_iff.2 (normalizedHKRMap_mem_cocycles ξ)⟩)).hom
         (formsToHochschildCommHomology k A n ω) =
       polyvectorPairing k A n ξ ω := by
   have h : (⟨normalizedHKRMap k A n ξ,
@@ -387,11 +402,13 @@ theorem hochschildEvaluationPairing_mk_normalizedHKRMap [Invertible (n.factorial
 
 /-- **The evaluation of the cup product of derivations**: the class of `D₁ ∪ ⋯ ∪ Dₙ` evaluates on
 `εₙ ω` to the pairing of the polyvector field `D₁ ∧ ⋯ ∧ Dₙ` with `ω`. -/
+@[simp]
 theorem hochschildEvaluationPairing_mk_cupDerivations_eq_polyvectorPairing
     (derivs : Fin n → Derivation k A A) (ω : ⋀[A]^n Ω[A⁄k]) :
-    hochschildEvaluationPairing k A A n (hochschildCommBimoduleCohomology.mk k A A n
-        ⟨cupDerivations derivs,
-          mem_hochschildCommBimoduleCocycles_iff.2 (cupDerivations_mem_cocycles derivs)⟩)
+    DFunLike.coe (F := hochschildCommHomology k A A n →ₗ[A] A)
+        (hochschildEvaluationPairing k A A n (hochschildCommBimoduleCohomology.mk k A A n
+          ⟨cupDerivations derivs,
+            mem_hochschildCommBimoduleCocycles_iff.2 (cupDerivations_mem_cocycles derivs)⟩)).hom
         (formsToHochschildCommHomology k A n ω) =
       polyvectorPairing k A n (exteriorPower.ιMulti A n derivs) ω := by
   simpa using LinearMap.congr_fun
@@ -412,6 +429,21 @@ theorem hochschildEvaluationPairing_mk_cupDerivations (derivs : Fin n → Deriva
   rw [hochschildEvaluationPairing_mk_cupDerivations_eq_polyvectorPairing, map_smul,
     polyvectorPairing_ιMulti_ιMulti_D, smul_eq_mul]
 
+/-- **The evaluation of the determinant cocycle**: the class of `detCochain derivs`, the cocycle
+`(a₁, …, aₙ) ↦ det (Dⱼ aᵢ)`, evaluates on `εₙ ω` to `n!` times the pairing of the polyvector field
+`D₁ ∧ ⋯ ∧ Dₙ` with `ω`. -/
+@[simp]
+theorem hochschildEvaluationPairing_mk_detCochain_eq_polyvectorPairing
+    (derivs : Fin n → Derivation k A A) (ω : ⋀[A]^n Ω[A⁄k]) :
+    DFunLike.coe (F := hochschildCommHomology k A A n →ₗ[A] A)
+        (hochschildEvaluationPairing k A A n (hochschildCommBimoduleCohomology.mk k A A n
+          ⟨detCochain derivs,
+            mem_hochschildCommBimoduleCocycles_iff.2 (detCochain_mem_cocycles derivs)⟩)).hom
+        (formsToHochschildCommHomology k A n ω) =
+      n.factorial • polyvectorPairing k A n (exteriorPower.ιMulti A n derivs) ω := by
+  simpa only [hkrMap_ιMulti] using
+    hochschildEvaluationPairing_mk_hkrMap (exteriorPower.ιMulti A n derivs) ω
+
 /-- **The evaluation of the determinant cocycle on `a₀ da₁ ∧ ⋯ ∧ daₙ`**: for the cocycle
 `⟨D₁, …, Dₙ⟩ = detCochain derivs`, which is `(a₁, …, aₙ) ↦ det (Dⱼ aᵢ)`,
 `hₙ[⟨D₁, …, Dₙ⟩](εₙ(a₀ da₁ ∧ ⋯ ∧ daₙ)) = n! a₀ det (Dⱼ aᵢ)`. -/
@@ -423,10 +455,8 @@ theorem hochschildEvaluationPairing_mk_detCochain (derivs : Fin n → Derivation
         (formsToHochschildCommHomology k A n
           (a₀ • exteriorPower.ιMulti A n fun i ↦ D k A (a i))) =
       n.factorial • (a₀ * (Matrix.of fun i j ↦ derivs j (a i)).det) := by
-  have h := hochschildEvaluationPairing_mk_hkrMap (exteriorPower.ιMulti A n derivs)
-    (a₀ • exteriorPower.ιMulti A n fun i ↦ D k A (a i))
-  simp only [hkrMap_ιMulti] at h
-  rw [h, map_smul, polyvectorPairing_ιMulti_ιMulti_D, smul_eq_mul]
+  rw [hochschildEvaluationPairing_mk_detCochain_eq_polyvectorPairing, map_smul,
+    polyvectorPairing_ιMulti_ιMulti_D, smul_eq_mul]
 
 end Evaluation
 
