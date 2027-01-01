@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log

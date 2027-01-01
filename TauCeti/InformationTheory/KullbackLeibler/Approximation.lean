@@ -7,11 +7,11 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.RenyiDivergence.Approximation
 import TauCeti.InformationTheory.RenyiDivergence.Limit
 import TauCeti.InformationTheory.RenyiDivergence.Monotone
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Relative entropy as a limit along finer and finer observations
@@ -87,17 +87,13 @@ theorem tendsto_klDiv_map_of_iSup_comap_eq (P Q : Measure X) [IsFiniteMeasure P]
     have (n : ℕ) : NeZero (P.map (g n)) :=
       ⟨(Measure.map_ne_zero_iff (hg n).aemeasurable).2 hP.out⟩
     simp
-  have := Q.nonempty_of_neZero
+  rcases eq_zero_or_neZero P with rfl | hP
+  · simp [Measure.map_apply (hg _)]
   -- Write both measures as multiples of probability measures. The relative entropy of the multiples
   -- is an affine function of that of the probability measures, with the same coefficients for the
   -- images.
-  have hnorm (R : Measure X) [IsFiniteMeasure R] :
-      ∃ (r : ℝ≥0) (R₁ : Measure X), IsProbabilityMeasure R₁ ∧ R = r • R₁ :=
-    let R' : FiniteMeasure X := ⟨R, ‹_›⟩
-    ⟨R'.mass, R'.normalize, inferInstance, congrArg FiniteMeasure.toMeasure
-      R'.self_eq_mass_smul_normalize⟩
-  obtain ⟨p, P₁, _, rfl⟩ := hnorm P
-  obtain ⟨q, Q₁, _, rfl⟩ := hnorm Q
+  obtain ⟨p, P₁, _, rfl, -⟩ := P.exists_isProbabilityMeasure_eq_smul
+  obtain ⟨q, Q₁, _, rfl, -⟩ := Q.exists_isProbabilityMeasure_eq_smul
   have hq : q ≠ 0 := by
     rintro rfl
     exact hQ.out (zero_smul _ _)

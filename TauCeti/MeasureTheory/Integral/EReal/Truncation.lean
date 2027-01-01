@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Truncated integrals of extended-real functions
@@ -270,19 +270,6 @@ theorem iInf_coe_lintegral_toENNReal_sub_add_eq_integral {K : γ → EReal} {k :
 
 end Probability
 
-/-- A nonzero finite measure and some probability measure are multiples of each other. -/
-private theorem exists_isProbabilityMeasure_eq_smul (μ : Measure γ) [IsFiniteMeasure μ]
-    [NeZero μ] : ∃ (c : ℝ≥0) (ν : Measure γ), IsProbabilityMeasure ν ∧ μ = c • ν ∧ ν = c⁻¹ • μ := by
-  have := Measure.nonempty_of_neZero μ
-  let ν : FiniteMeasure γ := ⟨μ, inferInstance⟩
-  have hν : ν ≠ 0 := by
-    intro hν
-    apply NeZero.ne μ
-    simpa [ν] using congrArg FiniteMeasure.toMeasure hν
-  refine ⟨ν.mass, ν.normalize, ν.normalize.property, ?_, ?_⟩
-  · simpa [ν] using congrArg FiniteMeasure.toMeasure ν.self_eq_mass_smul_normalize
-  · simpa [ν] using ν.toMeasure_normalize_eq_of_ne_zero hν
-
 /-- For a finite measure, the truncated integral of an extended-real function with an integrable
 real representative almost everywhere is the Bochner integral of that representative. -/
 theorem truncatedIntegral_eq_integral [IsFiniteMeasure μ] {K : γ → EReal} {k : γ → ℝ}
@@ -290,7 +277,7 @@ theorem truncatedIntegral_eq_integral [IsFiniteMeasure μ] {K : γ → EReal} {k
     truncatedIntegral K μ = ((∫ z, k z ∂μ : ℝ) : EReal) := by
   obtain rfl | _ := eq_zero_or_neZero μ
   · simp
-  obtain ⟨c, ν, _, hμν, hνμ⟩ := exists_isProbabilityMeasure_eq_smul μ
+  obtain ⟨c, ν, _, hμν, hνμ⟩ := μ.exists_isProbabilityMeasure_eq_smul
   have hkν : Integrable k ν := by
     rw [hνμ]
     exact hk.smul_measure_nnreal
@@ -310,7 +297,7 @@ theorem truncatedIntegral_eq_lintegral [IsFiniteMeasure μ] {K : γ → EReal}
     truncatedIntegral K μ = ((∫⁻ z, (K z).toENNReal ∂μ : ℝ≥0∞) : EReal) := by
   obtain rfl | _ := eq_zero_or_neZero μ
   · simp
-  obtain ⟨c, ν, _, hμν, hνμ⟩ := exists_isProbabilityMeasure_eq_smul μ
+  obtain ⟨c, ν, _, hμν, hνμ⟩ := μ.exists_isProbabilityMeasure_eq_smul
   have hKν : ∀ᵐ z ∂ν, ((0 : ℝ) : EReal) ≤ K z := by
     rw [hνμ]
     exact Measure.ae_smul_measure (by simpa using hK) _

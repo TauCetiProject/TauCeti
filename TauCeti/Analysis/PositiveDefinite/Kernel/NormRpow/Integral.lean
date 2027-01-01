@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
@@ -64,8 +63,8 @@ finite dimension: they are stated on second-countable seminormed groups.
   2019, Theorem 4.4.7 (the kernels `-‖x‖ ^ α`, `0 < α < 2`, through the complete monotonicity of
   the derivative of `r ↦ r ^ (α / 2)`) and Theorem 4.4.8, p. 158.
 * The Gaussian superposition argument and its organisation follow
-  `TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, which treats the logarithmic kernel on
-  `ℝ`.
+  `TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, which treats the logarithmic kernel
+  `log ‖x - y‖` on finite-dimensional real inner product spaces, and its specialization to `ℝ`.
 -/
 
 public section

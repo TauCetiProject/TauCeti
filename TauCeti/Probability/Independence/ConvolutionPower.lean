@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Data.List.OfFn
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 
@@ -277,9 +278,8 @@ theorem map_sum_pi_eq_convolutionPower {ι : Type*} [Fintype ι] (μ : Measure �
   obtain ⟨c, ν, hν, rfl⟩ : ∃ (c : ℝ≥0) (ν : Measure α), IsProbabilityMeasure ν ∧ μ = c • ν := by
     rcases eq_zero_or_neZero μ with rfl | hμ
     · exact ⟨0, Measure.dirac 0, inferInstance, by simp⟩
-    refine ⟨(μ Set.univ).toNNReal, (μ Set.univ)⁻¹ • μ, inferInstance, ?_⟩
-    rw [ENNReal.smul_def, ENNReal.coe_toNNReal (measure_ne_top μ _), smul_smul,
-      ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ _), one_smul]
+    obtain ⟨c, ν, hν, hμν, -⟩ := μ.exists_isProbabilityMeasure_eq_smul
+    exact ⟨c, ν, hν, hμν⟩
   have hprob : (Measure.pi fun _ : ι ↦ ν).map (fun x ↦ ∑ i, x i) =
       ν.convolutionPower (Fintype.card ι) := by
     have hindep := ProbabilityTheory.iIndepFun_pi (μ := fun _ : ι ↦ ν)
