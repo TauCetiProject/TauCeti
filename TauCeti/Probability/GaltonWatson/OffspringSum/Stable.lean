@@ -13,8 +13,9 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 # Centered offspring sums with a stable limit
 The centered coordinates `ω i - 1` of the infinite product walk are i.i.d. Stable-limit
 convergence of index `α > 1` gives offspring mean `1`; nondegenerate convergence gives `ν ≠ δ₁`.
-The norming `B` satisfies `B → ∞` (`tendsto_norming_atTop_centered_infinitePi`),
-`B (n + 1) / B n → 1` (`tendsto_norming_div_succ_centered_infinitePi`) and `n / B n → ∞`
+With `B n > 0` for large `n`, the norming `B` satisfies `B → ∞`
+(`tendsto_norming_atTop_centered_infinitePi`), `B (n + 1) / B n → 1`
+(`tendsto_norming_succ_div_centered_infinitePi`) and `n / B n → ∞`
 (`tendsto_natCast_div_norming_centered_infinitePi`). -/
 public section
 noncomputable section
@@ -60,49 +61,39 @@ theorem tendsto_norming_atTop_centered_infinitePi {ν : Measure ℕ} [IsProbabil
   have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q) hconv
   exact ProbabilityTheory.iIndepFun.tendsto_norming_atTop hhiid.iIndepFun
     (b := fun _ : ℕ => (0 : ℝ)) (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
-/-- The consecutive ratio of a norming sequence of centered sums with a stable limit tends
- to `1`. -/
-theorem tendsto_norming_div_succ_centered_infinitePi {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ}
+/-- If `B n > 0` for large `n`, the consecutive ratio of a norming sequence of centered sums
+with a stable limit tends to `1`. -/
+theorem tendsto_norming_succ_div_centered_infinitePi {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
     (hQ : IsStableLawWithIndex α Q) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
       ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
         ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
     Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1) := by
+  let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
   have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
   have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q) hconv
-  have hratio : Tendsto (fun j : ℕ => ((j + 1 : ℕ) : ℝ) / (j : ℝ)) atTop (𝓝 1) := by
-    simpa only [Function.comp_def, inv_div, Nat.cast_add, Nat.cast_one, inv_one] using
-      (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
-  have h := ProbabilityTheory.iIndepFun.tendsto_norming_div hhiid.iIndepFun (a := B)
-    (ν := Q) (b := fun _ : ℕ => (0 : ℝ)) (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
-    (m := fun n : ℕ => n + 1) (n := fun n : ℕ => n) tendsto_id hratio
-  rw [Real.one_rpow] at h
+  have h := ProbabilityTheory.iIndepFun.tendsto_norming_div_succ hhiid.iIndepFun
+    (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
   simpa only [Function.comp_apply] using h
-/-- For centered sums with a stable limit of index `α > 1`, `n / B n → ∞`. -/
+/-- For centered sums with a stable limit of index `α > 1` and `B n > 0` for large `n`,
+`n / B n → ∞`. -/
 theorem tendsto_natCast_div_norming_centered_infinitePi {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ}
+    [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
     (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
       ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
         ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
     Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop := by
+  let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
   have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
   have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q) hconv
   have hX0int := ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution (a := B)
     (b := fun _ : ℕ => (0 : ℝ)) hhiid.iIndepFun (fun i => hhiid.identDistrib i 0)
     hQ hα hconvQ 0
-  have hBdivn : Tendsto (fun n : ℕ => B n / n) atTop (𝓝 0) :=
-    Pairwise.tendsto_norming_div_natCast_of_integrable
-      (fun _ _ hij => hhiid.iIndepFun.indepFun hij) (fun i => hhiid.identDistrib i 0)
-      hX0int hQ.not_isDegenerate hconvQ
-  have hBdivn_pos : Tendsto (fun n : ℕ => B n / n) atTop (𝓝[>] (0 : ℝ)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨hBdivn, ?_⟩
-    filter_upwards [eventually_gt_atTop 0, hB] with n hn hBn
-    exact div_pos hBn (by exact_mod_cast hn)
-  have h := hBdivn_pos.inv_tendsto_nhdsGT_zero
-  refine h.congr' (Eventually.of_forall fun n => ?_)
-  simp only [Pi.inv_apply, inv_div]
+  exact Pairwise.tendsto_natCast_div_norming_atTop
+    (fun _ _ hij => hhiid.iIndepFun.indepFun hij) (fun i => hhiid.identDistrib i 0)
+    hX0int hB hQ.not_isDegenerate hconvQ
 /-- Convergence of centered sums to a stable law with `α > 1` gives `ν.offspringMean = 1`. -/
 theorem offspringMean_eq_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure ν]
     {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α)

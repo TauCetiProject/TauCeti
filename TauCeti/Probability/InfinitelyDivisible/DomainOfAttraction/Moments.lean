@@ -72,9 +72,10 @@ does not use truncated moments.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_mul_integral_div`: for `α > 1`,
   `(S n - n E X 0) / a n` converges in distribution to the limit law translated to have mean `0`.
 * `Pairwise.tendsto_norming_div_natCast_of_integrable`,
-  `Pairwise.tendsto_centering_div_natCast_of_integrable`: `a n / n → 0` and `b n / n → E X 0` for
-  pairwise independent identically distributed integrable summands and a limit that is not a point
-  mass.
+  `Pairwise.tendsto_natCast_div_norming_atTop`,
+  `Pairwise.tendsto_centering_div_natCast_of_integrable`: `a n / n → 0`, `n / a n → ∞` for
+  eventually positive `a n`, and `b n / n → E X 0` for pairwise independent identically distributed
+  integrable summands and a limit that is not a point mass.
 * `ProbabilityTheory.iIndepFun.one_le_index_of_integrable`: the index of the limit is at least `1`
   for integrable summands.
 * `TauCeti.IsInDomainOfAttraction.memLp_id`: a law in the domain of attraction of a stable law with
@@ -402,6 +403,20 @@ theorem _root_.Pairwise.tendsto_norming_div_natCast_of_integrable
       hconv).inv_tendsto_atTop.congr fun n ↦ ?_)
   simp [← abs_inv]
 
+/-- **The norming constants of integrable summands grow slower than their index.** Let
+`X 0, X 1, …` be pairwise independent identically distributed integrable random variables with
+sums `S n`, with `a n > 0` for large `n`. If `(S n - b n) / a n` converges in distribution to a law
+that is not a point mass, then `n / a n → ∞`. -/
+theorem _root_.Pairwise.tendsto_natCast_div_norming_atTop
+    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
+    (ha : ∀ᶠ n : ℕ in atTop, 0 < a n) (hν : ¬ IsDegenerate ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) : Tendsto (fun n : ℕ ↦ (n : ℝ) / a n) atTop atTop := by
+  refine (hindep.tendsto_abs_natCast_div_norming_atTop hident hint hν hconv).congr' ?_
+  filter_upwards [eventually_gt_atTop 0, ha] with n hn hAn
+  rw [abs_of_pos (div_pos (Nat.cast_pos.mpr hn) hAn)]
+
 /-- **The centering constants of integrable summands.** Let `X 0, X 1, …` be pairwise independent
 identically distributed integrable random variables with sums `S n`. If `(S n - b n) / a n`
 converges in distribution to a law that is not a point mass, then `b n / n → E X 0`. In particular,
@@ -471,7 +486,7 @@ theorem integral_eq_zero_of_tendstoInDistribution
       (fun _ : ℕ => P) ν) : ∫ ω, X 0 ω ∂P = 0 := by
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν :=
-    hconv.sub_zero_const
+    hconv.sub_zero_div
   have hX0int := hindep.integrable_of_tendstoInDistribution (a := B)
     (b := fun _ : ℕ => (0 : ℝ)) hident hν hα hconv0 0
   have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := B)

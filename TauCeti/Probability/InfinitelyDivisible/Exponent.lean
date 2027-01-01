@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 public import TauCeti.Data.Real.Truncation
-public import TauCeti.MeasureTheory.Integral.DominatedConvergence
 public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor

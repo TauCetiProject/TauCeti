@@ -9,7 +9,6 @@ public import TauCeti.Topology.Order.Monotone.JointContinuity
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
-import TauCeti.MeasureTheory.Function.TendstoInDistribution
 /-!
 # The generating-function defect and its Laplace limit
 If the centered sums divided by an eventually positive norming `B n` converge to
@@ -118,18 +117,8 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)
   have hzlim : Tendsto z atTop (𝓝 y) := TauCeti.tendsto_neg_mul_log_one_sub_div hBtop
   have hTz : Tendsto (fun n : ℕ => T n (z n)) atTop (𝓝 (y ^ α)) := by
-    let F : ℝ → ℕ → ℝ := fun z n => T n z
-    have hI : Set.Ioo (y / 2) (2 * y) ∈ 𝓝 y := Ioo_mem_nhds (by linarith) (by linarith)
-    have hmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (F · n) (Set.Ioo (y / 2) (2 * y)) :=
-      hTmono.mono fun n hn => hn.mono fun z hz => lt_trans (by linarith : 0 < y / 2) hz.1
-    have hpoint : ∀ᶠ z : ℝ in 𝓝 y, Tendsto (fun n : ℕ => F z n) atTop (𝓝 (z ^ α)) := by
-      filter_upwards [eventually_gt_nhds hy] with z hz
-      exact hphi z hz
-    have hcomp := TauCeti.tendsto_comp_nhds_of_monotoneOn
-      (I := Set.Ioo (y / 2) (2 * y)) (t := y) (F := F) (g := fun z : ℝ => z ^ α)
-      (x := z) (nidx := id) hI hmono
-      (Real.continuousAt_rpow_const y α (Or.inl hy.ne')) hpoint hzlim tendsto_id
-    simpa only [F, id_eq] using hcomp
+    exact TauCeti.tendsto_comp_nhds_of_monotoneOn_rpow (F := fun z n => T n z) hy
+      (Ioi_mem_nhds hy) hTmono hphi hzlim tendsto_id
   -- Stage 4: identify the defect with the truncated Laplace integral and pass to the limit.
   have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
     filter_upwards [hu_event, hB] with n hn hBpos

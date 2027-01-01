@@ -28,8 +28,8 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace MeasureTheory.Measure
-private noncomputable def pgfDefectRatioInv (ν : Measure ℕ) (t : ℝ) : ℝ := ν.pgfDefect ((max 1 t)⁻¹)
-    / (max 1 t)⁻¹
+private noncomputable def pgfDefectRatioInv (ν : Measure ℕ) (t : ℝ) : ℝ :=
+  ν.pgfDefect ((max 1 t)⁻¹) / (max 1 t)⁻¹
 private theorem pgfDefectRatioInv_eq_of_one_le {ν : Measure ℕ} {t : ℝ} (ht : 1 ≤ t) :
     pgfDefectRatioInv ν t = t * ν.pgfDefect t⁻¹ := by
   unfold pgfDefectRatioInv
@@ -38,15 +38,11 @@ private theorem pgfDefectRatioInv_antitone {ν : Measure ℕ} [IsProbabilityMeas
     (hmean : ν.offspringMean ≤ 1) : Antitone (pgfDefectRatioInv ν) := by
   intro a b hab
   have hmax : max 1 a ≤ max 1 b := max_le_max le_rfl hab
-  have hmem_a : (max 1 a)⁻¹ ∈ Icc (0 : ℝ) 1 :=
-    ⟨inv_nonneg.mpr (le_trans zero_le_one (le_max_left _ _)),
-      inv_le_one_of_one_le₀ (le_max_left _ _)⟩
-  have hmem_b : (max 1 b)⁻¹ ∈ Icc (0 : ℝ) 1 :=
-    ⟨inv_nonneg.mpr (le_trans zero_le_one (le_max_left _ _)),
-      inv_le_one_of_one_le₀ (le_max_left _ _)⟩
+  have hmem (x : ℝ) : (max 1 x)⁻¹ ∈ Icc (0 : ℝ) 1 :=
+    ⟨inv_nonneg.mpr (zero_le_one.trans (le_max_left _ _)), inv_le_one_of_one_le₀ (le_max_left _ _)⟩
   have hinv_le : (max 1 b)⁻¹ ≤ (max 1 a)⁻¹ :=
     inv_anti₀ (lt_of_lt_of_le zero_lt_one (le_max_left _ _)) hmax
-  have h := MeasureTheory.Measure.monotoneOn_pgfDefect_div ν hmean hmem_b hmem_a hinv_le
+  have h := MeasureTheory.Measure.monotoneOn_pgfDefect_div ν hmean (hmem b) (hmem a) hinv_le
   simpa only [pgfDefectRatioInv] using h
 end MeasureTheory.Measure
 namespace TauCeti.Probability
@@ -62,15 +58,76 @@ private theorem isRegularlyVarying_pgfDefectRatioInv {ν : Measure ℕ} [IsProba
   refine hmul.congr ?_
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
   exact (pgfDefectRatioInv_eq_of_one_le ht).symm
-private theorem pgfDefectRatioInv_div_eq {ν : Measure ℕ} {n B sn : ℝ} (hBn1 : 1 ≤ B) (hsn1 : 1 ≤
-    sn⁻¹) (hn : n ≠ 0) :
-    ((n * ν.pgfDefect (1 / B)) / ((n * ν.pgfDefect sn) / (B * sn))) =
+private theorem pgfDefectRatioInv_div_eq {ν : Measure ℕ} {n B sn : ℝ} (hBn : 1 ≤ B) (hsn : 1 ≤ sn⁻¹)
+    (hn : n ≠ 0) : ((n * ν.pgfDefect (1 / B)) / ((n * ν.pgfDefect sn) / (B * sn))) =
       pgfDefectRatioInv ν B / pgfDefectRatioInv ν sn⁻¹ := by
-  have hBnpos : 0 < B := lt_of_lt_of_le zero_lt_one hBn1
-  have hsnpos : 0 < sn := inv_pos.mp (lt_of_lt_of_le zero_lt_one hsn1)
-  rw [pgfDefectRatioInv_eq_of_one_le (ν := ν) hBn1, pgfDefectRatioInv_eq_of_one_le (ν := ν) hsn1]
+  have hBnpos : 0 < B := lt_of_lt_of_le zero_lt_one hBn
+  have hsnpos : 0 < sn := inv_pos.mp (lt_of_lt_of_le zero_lt_one hsn)
+  rw [pgfDefectRatioInv_eq_of_one_le (ν := ν) hBn, pgfDefectRatioInv_eq_of_one_le (ν := ν) hsn]
   field_simp [hBnpos.ne', hsnpos.ne', hn]
-
+private theorem tendsto_natCast_mul_pgfDefect_iterate_div {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] {α : ℝ} {B : ℕ → ℝ} {δ : ℝ} {k : ℕ → ℕ} (hα : 1 < α)
+    (hmean : ν.offspringMean ≤ 1) (hδ : 0 < δ)
+    (hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) / ν.pgfDefect u)
+      (𝓝[>] (0 : ℝ)) (𝓝 (c ^ α))) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hk_tendsto : Tendsto k atTop atTop)
+    (hk : Tendsto (fun n : ℕ => (k n : ℝ) * B n / n) atTop (𝓝 δ)) :
+    Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (1 - (pgf id ν)^[k n] 0) /
+      (B n * (1 - (pgf id ν)^[k n] 0))) atTop (𝓝 (1 / ((α - 1) * δ))) := by
+  have hcrit := offspringMean_eq_one_of_tendsto_pgfDefect_mul_div hα hmean hDvar
+  let s : ℕ → ℝ := fun j : ℕ => 1 - (pgf id ν)^[j] 0
+  have hcrit0 : ν.offspringMean ≠ 0 := by simp [hcrit]
+  have hs_pos (j : ℕ) : 0 < s j := by simpa only [s] using one_sub_iterate_pgf_zero_pos hcrit0 j
+  have hnkB : Tendsto (fun n : ℕ => (n : ℝ) / ((k n : ℝ) * B n)) atTop (𝓝 δ⁻¹) := by
+    have h := hk.inv₀ hδ.ne'
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0, hk_tendsto.eventually_gt_atTop 0, hB] with n hn hkn hBn
+    have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hn)
+    have hknR : (k n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hkn)
+    field_simp [hnR, hknR, hBn.ne']
+  have hiter_k : Tendsto (fun n : ℕ => (k n : ℝ) * ν.pgfDefect (s (k n)) / s (k n)) atTop
+      (𝓝 (1 / (α - 1))) := by
+    simpa only [Function.comp_def, s] using
+      (tendsto_natCast_mul_pgfDefect_one_sub_iterate_pgf_zero_div hα hmean hDvar).comp hk_tendsto
+  have hRel : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (s (k n)) / (B n * s (k n))) atTop
+      (𝓝 (1 / ((α - 1) * δ))) := by
+    have hprod := hiter_k.mul hnkB
+    have hlimval : (1 / (α - 1)) * δ⁻¹ = 1 / ((α - 1) * δ) := by
+      have hαne : (α - 1) ≠ 0 := by linarith
+      field_simp [hαne, hδ.ne']
+    rw [hlimval] at hprod
+    refine hprod.congr' ?_
+    filter_upwards [eventually_gt_atTop 0, hk_tendsto.eventually_gt_atTop 0, hB] with n hn hkn hBn
+    have hknR : (k n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hkn)
+    have hsk := (hs_pos (k n)).ne'
+    dsimp only [s]
+    field_simp [hknR, hsk, hBn.ne']
+  simpa only [s] using hRel
+private theorem tendsto_pgfDefectRatioInv_div_iterate {ν : Measure ℕ}
+    {α : ℝ} {B : ℕ → ℝ} {δ : ℝ} {k : ℕ → ℕ} {s : ℕ → ℝ} (hα : 1 < α)
+    (hBtop : Tendsto B atTop atTop) (hδ : 0 < δ)
+    (hDlim : ∀ y > 0, Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (y / B n)) atTop (𝓝 (y ^ α)))
+    (hRel : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (s (k n)) / (B n * s (k n))) atTop
+      (𝓝 (1 / ((α - 1) * δ))))
+    (hs_pos : ∀ j : ℕ, 0 < s j) (hs_le_one : ∀ j : ℕ, s j ≤ 1) :
+    Tendsto (fun n : ℕ => pgfDefectRatioInv ν (B n) / pgfDefectRatioInv ν ((s (k n))⁻¹))
+      atTop (𝓝 ((α - 1) * δ)) := by
+  have hαmpos : 0 < α - 1 := by linarith [hα]
+  have hApos : 0 < (α - 1) * δ := mul_pos hαmpos hδ
+  have hD1 : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (1 / B n)) atTop (𝓝 1) := by
+    simpa using hDlim 1 one_pos
+  have hB1 : ∀ᶠ n : ℕ in atTop, 1 ≤ B n := hBtop.eventually (eventually_ge_atTop 1)
+  have hsn1 : ∀ᶠ n : ℕ in atTop, 1 ≤ (s (k n))⁻¹ := by
+    filter_upwards with n
+    exact (one_le_inv₀ (hs_pos (k n))).2 (hs_le_one (k n))
+  have hEq_event : ∀ᶠ n : ℕ in atTop,
+      ((n : ℝ) * ν.pgfDefect (1 / B n)) / ((n : ℝ) * ν.pgfDefect (s (k n)) / (B n * s (k n))) =
+        pgfDefectRatioInv ν (B n) / pgfDefectRatioInv ν ((s (k n))⁻¹) := by
+    filter_upwards [hB1, hsn1, eventually_gt_atTop (0 : ℕ)] with n hBn1 hsn1 hn
+    exact pgfDefectRatioInv_div_eq hBn1 hsn1 (by exact_mod_cast (Nat.pos_iff_ne_zero.mp hn))
+  have hlim := hD1.div hRel (one_div_ne_zero hApos.ne')
+  have hlimval : 1 / (1 / ((α - 1) * δ)) = (α - 1) * δ := by field_simp [hApos.ne']
+  exact (hlimval ▸ hlim).congr' hEq_event
 private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
     {α : ℝ} {B : ℕ → ℝ} {δ : ℝ} {k : ℕ → ℕ} (hα : 1 < α) (hmean : ν.offspringMean ≤ 1)
     (hBtop : Tendsto B atTop atTop) (hδ : 0 < δ)
@@ -81,75 +138,33 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
     (hk : Tendsto (fun n : ℕ => (k n : ℝ) * B n / n) atTop (𝓝 δ)) :
     Tendsto (fun n : ℕ => B n * (1 - (pgf id ν)^[k n] 0)) atTop
       (𝓝 (((α - 1) * δ) ^ (-1 / (α - 1)))) := by
-  have hcrit : ν.offspringMean = 1 :=
-    offspringMean_eq_one_of_tendsto_pgfDefect_mul_div hα hmean hDvar
+  have hcrit := offspringMean_eq_one_of_tendsto_pgfDefect_mul_div hα hmean hDvar
   have h1 := measure_singleton_one_ne_one_of_tendsto_pgfDefect_mul_div hDvar
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n := hBtop.eventually_gt_atTop 0
   let s : ℕ → ℝ := fun j : ℕ => 1 - (pgf id ν)^[j] 0
   have hcrit0 : ν.offspringMean ≠ 0 := by simp [hcrit]
   have hs_pos (j : ℕ) : 0 < s j := by simpa only [s] using one_sub_iterate_pgf_zero_pos hcrit0 j
   have hs_le_one (j : ℕ) : s j ≤ 1 := by
-    simp only [s]
-    linarith [(iterate_pgf_zero_mem_Icc (ν := ν) j).1]
+    simp only [s]; linarith [(iterate_pgf_zero_mem_Icc (ν := ν) j).1]
   have hs_tendsto0 : Tendsto s atTop (𝓝 0) := by
     simpa only [s] using tendsto_one_sub_iterate_pgf_zero (ν := ν) hcrit.le h1
   let t : ℕ → ℝ := fun n => B n * s (k n)
-  have hnkB : Tendsto (fun n : ℕ => (n : ℝ) / ((k n : ℝ) * B n)) atTop (𝓝 δ⁻¹) := by
-    have h := hk.inv₀ hδ.ne'
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop 0, hk_tendsto.eventually_gt_atTop 0, hB] with n hn hkn hBn
-    have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hn)
-    have hknR : (k n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hkn)
-    have hBn' := hBn.ne'
-    field_simp [hnR, hknR, hBn']
   -- Stage 1: derive `n D (s (k n)) / t n → 1 / ((α - 1) δ)`.
-  have hiter_k : Tendsto (fun n : ℕ => (k n : ℝ) * ν.pgfDefect (s (k n)) / s (k n)) atTop
-      (𝓝 (1 / (α - 1))) := by
-    have h := (tendsto_natCast_mul_pgfDefect_one_sub_iterate_pgf_zero_div hα hmean hDvar).comp
-      hk_tendsto
-    simpa only [Function.comp_def, s] using h
-  have hRel : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (s (k n)) / t n) atTop (𝓝 (1 / ((α - 1) *
-    δ))) := by
-    have hprod := hiter_k.mul hnkB
-    have hlimval : (1 / (α - 1)) * δ⁻¹ = 1 / ((α - 1) * δ) := by
-      have hαne : (α - 1) ≠ 0 := by linarith
-      field_simp [hαne, hδ.ne']
-    rw [hlimval] at hprod
-    refine hprod.congr' ?_
-    filter_upwards [eventually_gt_atTop 0, hk_tendsto.eventually_gt_atTop 0, hB] with n hn hkn hBn
-    have hknR : (k n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hkn)
-    have hsk := (hs_pos (k n)).ne'
-    have hBn' := hBn.ne'
-    dsimp only [t, s]
-    field_simp [hknR, hsk, hBn']
+  have hRel : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (s (k n)) / t n) atTop
+      (𝓝 (1 / ((α - 1) * δ))) := by
+    simpa only [s, t] using
+      tendsto_natCast_mul_pgfDefect_iterate_div hα hmean hδ hDvar hB hk_tendsto hk
   let L : ℝ := ((α - 1) * δ) ^ (-1 / (α - 1))
-  have hαmpos : 0 < α - 1 := by linarith [hα]
-  have hApos : 0 < (α - 1) * δ := mul_pos hαmpos hδ
-  have hαmne : α - 1 ≠ 0 := hαmpos.ne'
+  have hαmne : α - 1 ≠ 0 := by linarith [hα]
+  have hApos : 0 < (α - 1) * δ := mul_pos (by linarith [hα]) hδ
   have hVanti : Antitone (pgfDefectRatioInv ν) := pgfDefectRatioInv_antitone hmean
   have hVvar : IsRegularlyVarying (1 - α) (pgfDefectRatioInv ν) :=
     isRegularlyVarying_pgfDefectRatioInv hmean hDvar
   -- Stage 2: compare the regularly varying scale function at `B n` and `1 / s (k n)`.
   have hVratio : Tendsto (fun n : ℕ =>
-      pgfDefectRatioInv ν (B n) / pgfDefectRatioInv ν ((s (k n))⁻¹)) atTop
-      (𝓝 ((α - 1) * δ)) := by
-    have hD1 : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (1 / B n)) atTop (𝓝 1) := by
-      simpa using hDlim 1 one_pos
-    have hB1 : ∀ᶠ n : ℕ in atTop, 1 ≤ B n := hBtop.eventually (eventually_ge_atTop 1)
-    have hsn1 : ∀ᶠ n : ℕ in atTop, 1 ≤ (s (k n))⁻¹ := by
-      filter_upwards with n
-      exact (one_le_inv₀ (hs_pos (k n))).2 (hs_le_one (k n))
-    have hEq_event : ∀ᶠ n : ℕ in atTop,
-        ((n : ℝ) * ν.pgfDefect (1 / B n)) / ((n : ℝ) * ν.pgfDefect (s (k n)) / t n) =
-          pgfDefectRatioInv ν (B n) / pgfDefectRatioInv ν ((s (k n))⁻¹) := by
-      filter_upwards [hB1, hsn1, eventually_gt_atTop (0 : ℕ)] with n hBn1 hsn1 hn
-      have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hn)
-      dsimp only [t]
-      exact pgfDefectRatioInv_div_eq hBn1 hsn1 hnR
-    have hlim := hD1.div hRel (one_div_ne_zero hApos.ne')
-    have hlimval : 1 / (1 / ((α - 1) * δ)) = (α - 1) * δ := by field_simp [hApos.ne']
-    rw [hlimval] at hlim
-    exact hlim.congr' hEq_event
+      pgfDefectRatioInv ν (B n) / pgfDefectRatioInv ν ((s (k n))⁻¹)) atTop (𝓝 ((α - 1) * δ)) :=
+    tendsto_pgfDefectRatioInv_div_iterate (ν := ν) hα hBtop hδ hDlim
+      (by simpa only [s, t] using hRel) hs_pos hs_le_one
   -- Stage 3: invert the regularly varying scale function to obtain `t n → L`.
   have ha_top : Tendsto (fun n : ℕ => (s (k n))⁻¹) atTop atTop := by
     have hscomp : Tendsto (fun n : ℕ => s (k n)) atTop (𝓝 0) := hs_tendsto0.comp hk_tendsto
@@ -157,18 +172,14 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
     exact (tendsto_nhdsWithin_iff.2 ⟨hscomp, hpos⟩).inv_tendsto_nhdsGT_zero
   have hρneg : 1 - α < 0 := by linarith
   have hLpow : ((α - 1) * δ) ^ (1 - α)⁻¹ = L := by
-    dsimp only [L]
-    congr 1
-    rw [show 1 - α = -(α - 1) by ring, inv_neg]
-    field_simp [hαmne]
+    dsimp only [L]; congr 1
+    rw [show 1 - α = -(α - 1) by ring, inv_neg]; field_simp [hαmne]
   have ht_inv : Tendsto (fun n : ℕ => B n / (s (k n))⁻¹) atTop (𝓝 L) := by
     have h := hVvar.tendsto_div_of_tendsto_comp_div hVanti hρneg hApos ha_top hVratio
     rwa [hLpow] at h
   have ht_tendsto : Tendsto t atTop (𝓝 L) := by
     refine ht_inv.congr' ?_
-    filter_upwards with n
-    dsimp only [t]
-    rw [div_inv_eq_mul]
+    filter_upwards with n; dsimp only [t]; rw [div_inv_eq_mul]
   simpa only [L, t, s] using ht_tendsto
 /-- **Extinction at the stable scale.** Let `ν` be an offspring law whose centered sums divided by
 `B n` converge in distribution to the spectrally positive `α`-stable limit
@@ -198,7 +209,7 @@ theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure
     tendsto_norming_atTop_centered_infinitePi hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
   have hBconsecutive : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1) :=
-    tendsto_norming_div_succ_centered_infinitePi hQstable hB (by simpa only [Q] using hconv)
+    tendsto_norming_succ_div_centered_infinitePi hQstable hB (by simpa only [Q] using hconv)
   have hndivB : Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop :=
     tendsto_natCast_div_norming_centered_infinitePi hQstable hα.1 hB
       (by simpa only [Q] using hconv)

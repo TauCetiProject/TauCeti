@@ -59,9 +59,10 @@ automatically stable
 
 * `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_sub_div`,
   `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_variance_truncate_div_sq`: the two limits above.
-* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_comp_div`: `n E[f (X 0 / B n)] → ∫ f`
-  against `T.levyMeasure` for uncentered sums `S n / B n` and bounded continuous `f` vanishing
-  near `0`.
+* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_comp_div_centered`:
+  `n E[f ((X 0 - b n / n) / a n)] → ∫ f` against `T.levyMeasure` for centered sums and bounded
+  continuous `f` vanishing near `0`; the uncentered case is
+  `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_comp_div` (`S n / B n`).
 * `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_const_mul_sub_div` and
   `..._truncate_const_mul_div_sq`: the two scaled truncated moments, at levels `c * |a n|` and
   `c * |B n|`.
@@ -72,9 +73,12 @@ automatically stable
   `(S n - b' n) / a n` converges in distribution to some law exactly when
   `(n E[X 0; |X 0| ≤ |a n|] - b' n) / a n` converges in `ℝ`.
 
-The truncated-mean, variance and scaled limits also have general versions assuming the Lévy
-measure does not charge `{|x| = 1}` (or `{|x| = c}`), with suffixes `_of_levyMeasure` and
-`_of_tendsto_centering`; results stated with `B n` concern uncentered sums `S n / B n`.
+The truncated-mean, variance and scaled limits also have general versions. The variance and scaled
+second-moment versions have suffix `_of_levyMeasure` and assume that the Lévy measure does not
+charge `{|x| = 1}`, respectively `{|x| = c}`. The truncated-mean, scaled first-moment, centering
+and existence versions have suffix `_of_tendsto_centering` and also assume `b n / (n a n) → 0`;
+their Lévy measure does not charge `{|x| = 1}`, respectively `{|x| = c}` for the scaled
+first-moment version. Results stated with `B n` concern uncentered sums `S n / B n`.
 
 ## References
 
@@ -266,6 +270,20 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_cente
   refine h2.congr' ?_
   filter_upwards with n
   rw [abs_mul, abs_of_pos hc, ← mul_div_assoc, mul_div_mul_left _ _ hc.ne']
+private theorem scaled_sq_integral_eq_variance_decomp {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {Y : Ω → ℝ} (hY : MemLp Y 2 P)
+    {B c : ℝ} (hB : B ≠ 0) (hc : c ≠ 0) {n : ℕ} (hn : n ≠ 0) :
+    c ^ 2 * (n * Var[Y; P] / (c * B) ^ 2 + ((n * ∫ ω, Y ω ∂P) / (c * B)) ^ 2 / n) =
+      n * ∫ ω, (Y ω / B) ^ 2 ∂P := by
+  have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn
+  have hvar_eq : Var[Y; P] = (∫ ω, (Y ω) ^ 2 ∂P) - (∫ ω, Y ω ∂P) ^ 2 := by
+    rw [variance_eq_sub hY, Pi.pow_def]
+  have hint_sq : ∫ ω, (Y ω / B) ^ 2 ∂P = (∫ ω, (Y ω) ^ 2 ∂P) / B ^ 2 := by
+    have hfun : (fun ω => (Y ω / B) ^ 2) = fun ω => (Y ω) ^ 2 * (B ^ 2)⁻¹ := by
+      funext ω; rw [div_eq_mul_inv, mul_pow, inv_pow]
+    rw [hfun, integral_mul_const, div_eq_mul_inv]
+  rw [hvar_eq, hint_sq]; field_simp [hB, hc, hnR]; ring
+
 /-- **Scaled truncated second moments, for a general limit.** If the uncentered sums `S n / B n`
 converge in distribution to a law with triplet `T`, `c > 0`, and `T.levyMeasure {x | |x| = c} = 0`,
 then `n E[(truncate (c * |B n|) (X 0) / B n) ^ 2]` tends to
@@ -295,7 +313,7 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure
     simpa only [sub_zero, Tc] using
       tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_centering
         (a := B) (b := fun _ : ℕ => (0 : ℝ)) hindep hident hT
-        hconv.sub_zero_const
+        hconv.sub_zero_div
         (by simpa only [zero_div] using tendsto_const_nhds (x := (0 : ℝ))) hc hc1
   have hmean : Tendsto
       (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n))
@@ -312,7 +330,7 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure
         (c * B n) ^ 2) atTop (𝓝 Tc.truncVar) := by
     have h := hindep.tendsto_natCast_mul_variance_truncate_div_sq_of_levyMeasure
       (a := fun n => c * B n) (b := fun _ : ℕ => (0 : ℝ)) hident hTc hc1'
-      hconv_c.sub_zero_const
+      hconv_c.sub_zero_div
     refine h.congr fun n => ?_
     rw [abs_mul, abs_of_pos hc]
   -- The squared mean term vanishes after normalization.
@@ -343,25 +361,10 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure
   -- Expand the variance and the scaled second moment algebraically.
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
-  have hnR : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have hY : MemLp (fun ω => Real.truncate (c * |B n|) (X 0 ω)) 2 P :=
-    hX.memLp_truncate_comp (c * |B n|) 2
-  have hvar_eq : Var[fun ω => Real.truncate (c * |B n|) (X 0 ω); P] =
-      (∫ ω, (Real.truncate (c * |B n|) (X 0 ω)) ^ 2 ∂P) -
-        (∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) ^ 2 := by
-    rw [variance_eq_sub hY, Pi.pow_def]
-  have hint_sq : ∫ ω, (Real.truncate (c * |B n|) (X 0 ω) / B n) ^ 2 ∂P =
-      (∫ ω, (Real.truncate (c * |B n|) (X 0 ω)) ^ 2 ∂P) / (B n) ^ 2 := by
-    have hfun : (fun ω => (Real.truncate (c * |B n|) (X 0 ω) / B n) ^ 2) =
-        fun ω => (Real.truncate (c * |B n|) (X 0 ω)) ^ 2 * ((B n) ^ 2)⁻¹ := by
-      funext ω
-      rw [div_eq_mul_inv, mul_pow, inv_pow]
-    rw [hfun, integral_mul_const, div_eq_mul_inv]
-  rw [hvar_eq, hint_sq]
   by_cases hBn : B n = 0
   · simp [hBn]
-  · field_simp [hBn, hnR.ne', hc.ne']
-    ring
+  · exact scaled_sq_integral_eq_variance_decomp
+      (hX.memLp_truncate_comp (c * |B n|) 2) hBn hc.ne' (Nat.pos_iff_ne_zero.mp hn)
 end General
 
 /-! ### Stable limits -/
@@ -415,54 +418,58 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div {Ω : Type*}
     hident hT hconv
     (hindep.tendsto_centering_div_natCast_mul_norming hident hν.not_isDegenerate hconv)
     hc (hν.levyMeasure_setOf_abs_eq hT c)
-/-- If the uncentered sums `(∑ i < n, X i) / B n` of independent identically distributed real
-random variables converge in distribution to a law `ν` with triplet `T`, then `n` times the
-expectation of a bounded continuous function vanishing near `0` converges to its integral against
-`T.levyMeasure`. -/
-theorem tendsto_natCast_mul_integral_comp_div {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet}
-    (hT : HasLevyTriplet ν T)
-    {B : ℕ → ℝ}
+/-- For centered sums converging in distribution to a law `ν` with triplet `T`, `n` times the
+expectation of a bounded continuous `f` vanishing near `0` at `(X 0 - b n / n) / a n` tends to
+`∫ f dT.levyMeasure`. -/
+theorem tendsto_natCast_mul_integral_comp_div_centered {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    {T : LevyTriplet} (hT : HasLevyTriplet ν T) {a b : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ : ℕ => P) ν)
+    {f : ℝ → ℝ} (hf : Continuous f) {C ε : ℝ} (hC : ∀ r, |f r| ≤ C) (hε : 0 < ε)
+    (hf0 : ∀ r, |r| < ε → f r = 0) :
+    Tendsto (fun n : ℕ => n * ∫ ω, f ((X 0 ω - b n / n) / a n) ∂P) atTop
+      (𝓝 (∫ r, f r ∂T.levyMeasure)) := by
+  have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
+  let ρ : ℕ → Measure ℝ := fun n => (P.map (X 0)).map fun x => (x - b n / n) / a n
+  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident (ν := ν) (a := a)
+    (b := b)).1 hconv
+  have hρprob (n : ℕ) : IsProbabilityMeasure (ρ n) := by unfold ρ; infer_instance
+  have hav : TendstoAwayFromZero (fun n : ℕ => (n : ℝ≥0∞) • ρ n) T.levyMeasure :=
+    hrows.tendstoAwayFromZero_of_iid tendsto_id hT
+  -- Stage 1: rescaled laws and their vague convergence away from zero.
+  have hfin := hav.tendsto_integral (f := f) hf hC hε hf0
+  -- Stage 2: identify the rescaled integral with the sample integral.
+  have hmap : Tendsto (fun n : ℕ => n * ∫ ω, f ((X 0 ω - b n / n) / a n) ∂P) atTop
+      (𝓝 (∫ r, f r ∂T.levyMeasure)) := by
+    refine hfin.congr' ?_
+    filter_upwards with n
+    rw [integral_smul_measure, ENNReal.toReal_natCast, smul_eq_mul]
+    congr 1
+    have hint_eq : (∫ r, f r ∂ρ n) = ∫ ω, f ((X 0 ω - b n / n) / a n) ∂P := by
+      have hg : Measurable fun x : ℝ => (x - b n / n) / a n := by fun_prop
+      have hmap_eq : ρ n = P.map fun ω => (X 0 ω - b n / n) / a n := by
+        dsimp only [ρ]; exact AEMeasurable.map_map_of_aemeasurable hg.aemeasurable hX
+      rw [hmap_eq]
+      exact integral_map (hg.comp_aemeasurable hX) hf.measurable.aestronglyMeasurable
+    rw [hint_eq]
+  exact hmap
+/-- For uncentered sums converging in distribution to a law `ν` with triplet `T`, `n` times the
+expectation of a bounded continuous `f` vanishing near `0` tends to `∫ f dT.levyMeasure`. -/
+theorem tendsto_natCast_mul_integral_comp_div {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    {T : LevyTriplet} (hT : HasLevyTriplet ν T) {B : ℕ → ℝ}
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) ν)
     {f : ℝ → ℝ} (hf : Continuous f) {C ε : ℝ} (hC : ∀ r, |f r| ≤ C) (hε : 0 < ε)
     (hf0 : ∀ r, |r| < ε → f r = 0) :
     Tendsto (fun n : ℕ => n * ∫ ω, f (X 0 ω / B n) ∂P) atTop
       (𝓝 (∫ r, f r ∂T.levyMeasure)) := by
-  have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
-  let ρ : ℕ → Measure ℝ := fun n => (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
-  have hconv_zero : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
-    atTop id (fun _ => P) ν :=
-    hconv.sub_zero_const
-  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident (ν := ν) (a := B) (b
-    := fun _ => (0 : ℝ))).1 hconv_zero
-  have hρprob (n : ℕ) : IsProbabilityMeasure (ρ n) := by
-    unfold ρ
-    infer_instance
-  have hav : TendstoAwayFromZero (fun n : ℕ => (n : ℝ≥0∞) • ρ n) T.levyMeasure :=
-    hrows.tendstoAwayFromZero_of_iid tendsto_id hT
-  -- Stage 1: rescaled laws and their vague convergence away from zero.
-  have hfin := hav.tendsto_integral (f := f) hf hC hε hf0
-  -- Stage 2: identify the rescaled integral with the sample integral.
-  have hmap : Tendsto (fun n : ℕ => n * ∫ ω, f (X 0 ω / B n) ∂P) atTop (𝓝 (∫ r, f r ∂T.levyMeasure))
-    := by
-    refine hfin.congr' ?_
-    filter_upwards with n
-    rw [integral_smul_measure, ENNReal.toReal_natCast, smul_eq_mul]
-    congr 1
-    have hint_eq : (∫ r, f r ∂ρ n) = ∫ ω, f (X 0 ω / B n) ∂P := by
-      dsimp only [ρ]
-      rw [integral_map (by fun_prop : Measurable fun x : ℝ => (x - (0 : ℝ) / n) / B n).aemeasurable
-        hf.measurable.aestronglyMeasurable]
-      rw [integral_map hX]
-      · refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
-        simp [div_eq_mul_inv]
-      · exact (hf.measurable.comp (by fun_prop : Measurable fun x : ℝ => (x - (0 : ℝ) / n) / B
-        n)).aestronglyMeasurable
-    rw [hint_eq]
-  exact hmap
+  have h := tendsto_natCast_mul_integral_comp_div_centered hindep hident hT (a := B)
+    (b := fun _ : ℕ => (0 : ℝ)) (hconv.sub_zero_div) hf hC hε hf0
+  simpa only [sub_zero, zero_div] using h
 /-- **Scaled truncated second moments.** Let `X 0, X 1, …` be independent identically distributed
 real random variables with sums `S n`. If the uncentered sums `S n / B n` converge in distribution
 to a stable law `ν` with triplet `T`, and `c > 0`, then `n` times the integral of

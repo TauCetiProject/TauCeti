@@ -33,6 +33,7 @@ theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ 
   exact hasLevyTriplet_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)
     (stableScale_pos ⟨hα.1, hα.2.le⟩).ne' (stableLocation α)
 /-- The Lévy measure is `s_α ^ α` times `stableLevyMeasure α 1`. -/
+@[simp]
 theorem spectrallyPositiveStableTriplet_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
     (spectrallyPositiveStableTriplet α hα).levyMeasure =
       ENNReal.ofReal ((stableScale α : ℝ) ^ α) • stableLevyMeasure α 1 := by
@@ -119,7 +120,8 @@ theorem integrable_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (h
       (spectrallyPositiveStableTriplet α hα).levyMeasure := LevyTriplet.integrable_expNegRemainder _
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos) hy
-/-- The integral of the exponential remainder against the stable Lévy measure is `y ^ α`. -/
+/-- For `y ≥ 0`, the integral of `expNegRemainder y` against the Lévy measure of
+`spectrallyPositiveStableTriplet α hα` is `y ^ α`. -/
 theorem integral_expNegRemainder_spectrallyPositiveStableTriplet_eq {α : ℝ} (hα : α ∈ Ioo 1 2)
     {y : ℝ} (hy : 0 ≤ y) :
     (∫ r, expNegRemainder y r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) = y ^ α := by

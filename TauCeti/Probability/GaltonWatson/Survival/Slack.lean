@@ -27,15 +27,8 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 open TauCeti.Probability
 namespace MeasureTheory.Measure
-private def pgfDefectExt (ν : Measure ℕ) (u : ℝ) : ℝ := (Icc (0 : ℝ) 1).piecewise (ν.pgfDefect) (fun
-    _ => 0) u
-@[simp] private theorem pgfDefectExt_def (ν : Measure ℕ) (u : ℝ) :
-    pgfDefectExt ν u = if u ∈ Icc (0 : ℝ) 1 then ν.pgfDefect u else 0 := by
-  by_cases h : u ∈ Icc (0 : ℝ) 1 <;> simp [pgfDefectExt, Set.piecewise, h]
-private noncomputable def pgfDefectInvKernel (ν : Measure ℕ) (t : ℝ) : ℝ := if 1 ≤ t then ((t ^ 2) *
-    pgfDefectExt ν t⁻¹)⁻¹ else 1
-@[simp] private theorem pgfDefectInvKernel_of_lt_one (ν : Measure ℕ) {t : ℝ} (ht : t < 1) :
-    pgfDefectInvKernel ν t = 1 := by simp [pgfDefectInvKernel, not_le.mpr ht]
+private noncomputable def pgfDefectInvKernel (ν : Measure ℕ) (t : ℝ) : ℝ :=
+  (Ici (1 : ℝ)).piecewise (fun t => ((t ^ 2) * ν.pgfDefect t⁻¹)⁻¹) (fun _ => 1) t
 end MeasureTheory.Measure
 namespace TauCeti.Probability
 open MeasureTheory.Measure
@@ -85,41 +78,9 @@ private theorem continuousOn_pgfDefect_inv {ν : Measure ℕ} [IsProbabilityMeas
   intro t ht
   have htpos : 0 < t := lt_of_lt_of_le one_pos ht
   exact ⟨inv_nonneg.mpr htpos.le, inv_le_one_of_one_le₀ ht⟩
-/-- For an offspring law with mean at most one and `ν ≠ δ₁`, the reciprocal defect is interval
-integrable on `[a, b] ⊆ (0, 1]`. -/
-theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean :
-    ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) {a b : ℝ}
-    (ha : 0 < a) (hb : b ≤ 1) (hab : a ≤ b) :
-    IntervalIntegrable (fun u : ℝ => (ν.pgfDefect u)⁻¹) volume a b := by
-  have hcontD : ContinuousOn (ν.pgfDefect) (Icc a b) := by
-    refine (ν.continuousOn_pgfDefect).mono ?_
-    intro u hu
-    exact ⟨le_trans ha.le hu.1, le_trans hu.2 hb⟩
-  have hcontInv : ContinuousOn (fun u : ℝ => (ν.pgfDefect u)⁻¹) (Icc a b) := hcontD.inv₀ fun u hu =>
-      (ν.pgfDefect_pos hmean h1 ⟨ha.trans_le hu.1, le_trans hu.2 hb⟩).ne'
-  have hcontInv' : ContinuousOn (fun u : ℝ => (ν.pgfDefect u)⁻¹) (uIcc a b) := by
-    rwa [uIcc_of_le hab]
-  exact hcontInv'.intervalIntegrable
-private theorem measurable_pgfDefectInvKernel {ν : Measure ℕ} [IsFiniteMeasure ν] :
-    Measurable (pgfDefectInvKernel ν) := by
-  have hDmeas : Measurable (pgfDefectExt ν) := by
-    unfold pgfDefectExt
-    exact (ν.continuousOn_pgfDefect).measurable_piecewise continuousOn_const measurableSet_Icc
-  have hbase_meas : Measurable (fun t : ℝ => ((t ^ 2) * pgfDefectExt ν t⁻¹)⁻¹) := by
-    have hpow : Measurable (fun t : ℝ => t ^ 2) := measurable_id.pow_const 2
-    have hmul : Measurable (fun t : ℝ => (t ^ 2) * pgfDefectExt ν t⁻¹) :=
-      hpow.mul (hDmeas.comp measurable_inv)
-    exact measurable_inv.comp hmul
-  unfold pgfDefectInvKernel
-  exact Measurable.ite (show MeasurableSet {t : ℝ | 1 ≤ t} from measurableSet_Ici) hbase_meas
-    measurable_const
 private theorem pgfDefectInvKernel_of_one_le (ν : Measure ℕ) {t : ℝ} (ht : 1 ≤ t) :
     pgfDefectInvKernel ν t = ((t ^ 2) * ν.pgfDefect t⁻¹)⁻¹ := by
-  have htpos : 0 < t := lt_of_lt_of_le one_pos ht
-  have hinvpos : 0 < t⁻¹ := inv_pos.mpr htpos
-  have hinvle : t⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht
-  unfold pgfDefectInvKernel
-  simp [ht, pgfDefectExt, Set.piecewise, Set.mem_Icc, hinvpos.le, hinvle]
+  simp [pgfDefectInvKernel, Set.piecewise, ht]
 private theorem isRegularlyVarying_pgfDefectInvKernel {ν : Measure ℕ} [IsProbabilityMeasure ν] {α :
     ℝ} (hmean : ν.offspringMean ≤ 1)
     (hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) / ν.pgfDefect u)
@@ -141,7 +102,6 @@ private theorem tendsto_integral_pgfDefectInvKernel_mul {ν : Measure ℕ} [IsPr
         pgfDefectInvKernel ν s) * ((α - 1) * t * ν.pgfDefect t⁻¹)) atTop (𝓝 1) := by
   have h1 := measure_singleton_one_ne_one_of_tendsto_pgfDefect_mul_div hDvar
   -- Stage 1: regularity, continuity and local integrability of pgfDefectInvKernel on [1, ∞).
-  have hUmeas : Measurable (pgfDefectInvKernel ν) := measurable_pgfDefectInvKernel
   have hUvar : IsRegularlyVarying (α - 2) (pgfDefectInvKernel ν) :=
     isRegularlyVarying_pgfDefectInvKernel hmean hDvar
   have hUform : ∀ t : ℝ, 1 ≤ t → pgfDefectInvKernel ν t = ((t ^ 2) * ν.pgfDefect t⁻¹)⁻¹ :=
@@ -157,6 +117,8 @@ private theorem tendsto_integral_pgfDefectInvKernel_mul {ν : Measure ℕ} [IsPr
     have hDpos : 0 < ν.pgfDefect t⁻¹ :=
       ν.pgfDefect_pos hmean h1 ⟨inv_pos.mpr htpos, inv_le_one_of_one_le₀ ht⟩
     exact (mul_pos (sq_pos_of_pos htpos) hDpos).ne'
+  have hUmeas : Measurable (pgfDefectInvKernel ν) :=
+    hfcont.measurable_piecewise continuousOn_const measurableSet_Ici
   have hUcont : ContinuousOn (pgfDefectInvKernel ν) (Ici (1 : ℝ)) :=
     hfcont.congr fun t ht => hUform t ht
   have hint : ∀ x : ℝ, IntegrableOn (pgfDefectInvKernel ν) (Ioc (1 : ℝ) x) := fun x =>
@@ -332,27 +294,18 @@ private theorem tendsto_natCast_mul_pgfDefect_of_scale {ν : Measure ℕ} [IsPro
     (hy : Tendsto (fun k => B (nidx k) * u k) atTop (𝓝 c)) :
     Tendsto (fun k => (nidx k : ℝ) * ν.pgfDefect (u k)) atTop (𝓝 (c ^ α)) := by
   let f : ℝ → ℕ → ℝ := fun y n => (n : ℝ) * ν.pgfDefect (y / B n)
-  let g : ℝ → ℝ := fun y => y ^ α
   have hmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (fun y : ℝ => f y n) (Set.Ioo (c / 2) (2 * c)) := by
     filter_upwards [hBtop.eventually_gt_atTop (2 * c)] with n hnB
     have hBn : 0 < B n := by linarith
-    have h := monotoneOn_pgfDefect_mul hmean hc (inv_nonneg.mpr hBn.le) (by
-      rw [mul_inv_le_iff₀ hBn]
-      linarith)
+    have h2c : 2 * c * (B n)⁻¹ ≤ 1 := by rw [mul_inv_le_iff₀ hBn]; linarith
+    have h := monotoneOn_pgfDefect_mul hmean hc (inv_nonneg.mpr hBn.le) h2c
     intro y hy z hz hyz
     have h' : ν.pgfDefect (y / B n) ≤ ν.pgfDefect (z / B n) := by
       simpa only [div_eq_mul_inv] using h hy hz hyz
     exact mul_le_mul_of_nonneg_left h' (Nat.cast_nonneg n)
-  have hg : ContinuousAt g c := by
-    dsimp only [g]
-    exact Real.continuousAt_rpow_const c α (Or.inl hc.ne')
-  have hI : Set.Ioo (c / 2) (2 * c) ∈ 𝓝 c := Ioo_mem_nhds (by linarith) (by linarith)
-  have hpoint : ∀ᶠ s : ℝ in 𝓝 c, Tendsto (f s) atTop (𝓝 (g s)) := by
-    filter_upwards [eventually_gt_nhds hc] with s hs
-    exact hDlim s hs
-  have hcomp := TauCeti.tendsto_comp_nhds_of_monotoneOn
-    (I := Set.Ioo (c / 2) (2 * c)) (F := f) (g := g)
-    (x := fun k => B (nidx k) * u k) (nidx := nidx) hI hmono hg hpoint hy hn
+  have hcomp := TauCeti.tendsto_comp_nhds_of_monotoneOn_rpow (F := f) hc
+    (Ioo_mem_nhds (by linarith) (by linarith)) hmono
+    (fun s hs => by dsimp only [f]; exact hDlim s hs) hy hn
   refine hcomp.congr' ?_
   filter_upwards [(hBtop.comp hn).eventually_gt_atTop 0] with k hBk
   have hBk' : 0 < B (nidx k) := by simpa only [Function.comp_apply] using hBk

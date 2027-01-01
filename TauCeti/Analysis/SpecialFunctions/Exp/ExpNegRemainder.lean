@@ -35,7 +35,8 @@ theorem expNegRemainder_le_mul {y r : ℝ} (h : 0 ≤ y * r) : expNegRemainder y
   rw [expNegRemainder_def]
   have hexp : Real.exp ((-y) * r) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
   linarith
-/-- Quadratic bound for the second-order exponential remainder `exp (-y r) - 1 + y r`. -/
+/-- If `|y r| ≤ 1`, then `|expNegRemainder y r| ≤ y² r²` for the second-order exponential
+remainder `expNegRemainder y r = exp (-y r) - 1 + y r`. -/
 theorem abs_expNegRemainder_le {y r : ℝ} (h : |y * r| ≤ 1) :
     |expNegRemainder y r| ≤ y ^ 2 * r ^ 2 := by
   have h1 : |(-y) * r| ≤ 1 := by simpa only [abs_mul, abs_neg] using h

@@ -8,11 +8,13 @@ public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Probability.Moments.IntegrableExpMul
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # The generating-function defect
 The defect is `D u = f (1 - u) - (1 - u)` with `f = pgf id ν`. This module gives its continuity,
 convexity, nonnegativity and monotonicity under `ν.offspringMean ≤ 1`, positivity on `(0, 1]`
-when `ν ≠ δ₁`, the critical Laplace expansion, and the iterate recurrence. -/
+when `ν ≠ δ₁`, interval integrability of its reciprocal, the critical Laplace expansion, and the
+iterate recurrence. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -94,6 +96,18 @@ theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.o
   · have hfix := Measure.eq_extinctionProb_of_pgf_eq_self (ν := ν) h1 hs0 hs1 heq.symm
     have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
     rw [hext] at hfix; linarith
+/-- For an offspring law with mean at most one and `ν ≠ δ₁`, the reciprocal defect is interval
+integrable on `[a, b] ⊆ (0, 1]`. -/
+theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean :
+    ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) {a b : ℝ} (ha : 0 < a) (hb : b ≤ 1) (hab : a ≤ b) :
+    IntervalIntegrable (fun u : ℝ => (ν.pgfDefect u)⁻¹) volume a b := by
+  have hcont : ContinuousOn (fun u : ℝ => (ν.pgfDefect u)⁻¹) (uIcc a b) := by
+    rw [uIcc_of_le hab]
+    refine ((ν.continuousOn_pgfDefect).mono ?_).inv₀ ?_
+    · intro u hu; exact ⟨le_trans ha.le hu.1, le_trans hu.2 hb⟩
+    · intro u hu
+      exact (ν.pgfDefect_pos hmean h1 ⟨ha.trans_le hu.1, le_trans hu.2 hb⟩).ne'
+  exact hcont.intervalIntegrable
 /-- Critical `ν`, `0 < u < 1`: `D u = (1 - u) * ∫ k, expNegRemainder (-log (1 - u)) (k - 1) ∂ν`. -/
 theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :

@@ -64,6 +64,7 @@ theorem abs_mul_indicator_sub_indicator_le {r : ℝ} (hr : 0 < r) (x : ℝ) :
       max 1 r / min 1 r ^ 2 * min 1 (x ^ 2) := by
   have hm : 0 < min 1 r := lt_min one_pos hr
   simp only [indicator_apply, mem_Icc, ← abs_le, Pi.one_apply]
+  -- Where both indicators agree the left side vanishes; otherwise `min 1 r < |x| ≤ max 1 r`.
   have key {s s' : ℝ} (hs : |x| ≤ s) (hs' : s' < |x|) (hss : min 1 r ≤ s') (hsM : s ≤ max 1 r) :
       |x| ≤ max 1 r / min 1 r ^ 2 * min 1 (x ^ 2) := by
     have hx2 : min 1 r ^ 2 ≤ min 1 (x ^ 2) := by

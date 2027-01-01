@@ -225,7 +225,7 @@ theorem TendstoInDistribution.div_const_mul {ι : Type*} {l : Filter ι}
   exact hcomp.congr' hY (Eventually.of_forall fun i => Eventually.of_forall fun ω => hkey i ω)
     (Eventually.of_forall fun _ => rfl)
 /-- Convergence in distribution is unchanged by inserting a zero centering. -/
-theorem TendstoInDistribution.sub_zero_const {ι : Type*} {l : Filter ι}
+theorem TendstoInDistribution.sub_zero_div {ι : Type*} {l : Filter ι}
     {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : (i : ι) → Measure (Ω i)}
     [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} {m' : MeasurableSpace Ω'}
     {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Y : (i : ι) → Ω i → ℝ} {a : ι → ℝ} {Z : Ω' → ℝ}

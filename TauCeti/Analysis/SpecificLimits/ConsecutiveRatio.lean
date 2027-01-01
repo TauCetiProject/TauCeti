@@ -138,24 +138,9 @@ theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {
     (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ι → ℝ}
     (hu : Tendsto u l (𝓝[>] (0 : ℝ))) : ∃ nidx : ι → ℕ, Tendsto nidx l atTop ∧
       Tendsto (fun j => B (nidx j) * u j) l (𝓝 1) := by
-  have hu_pos : ∀ᶠ j in l, 0 < u j := hu.eventually self_mem_nhdsWithin
-  have hu0 : Tendsto u l (𝓝 0) := hu.mono_right nhdsWithin_le_nhds
-  let u' : ι → ℝ := fun j => if 0 < u j then u j else 1
-  have hu'_eq : ∀ᶠ j in l, u' j = u j := by
-    filter_upwards [hu_pos] with j hj; simp [u', hj]
-  have hu'_pos : ∀ j, 0 < u' j := by
-    intro j; unfold u'; split_ifs with hj
-    · exact hj
-    · norm_num
-  have hu'_tendsto0 : Tendsto u' l (𝓝 0) := hu0.congr' (hu'_eq.mono fun j hj => hj.symm)
-  have hv : Tendsto (fun j : ι => (u' j)⁻¹) l atTop := (tendsto_inv_nhdsGT_zero (𝕜 := ℝ)).comp
-      (tendsto_nhdsWithin_iff.2 ⟨hu'_tendsto0, Eventually.of_forall hu'_pos⟩)
-  obtain ⟨nidx, hnidx_tendsto, hratio_lim, -, -⟩ :=
-    exists_tendsto_atTop_tendsto_div_nhds_one hB hBratio hv
-  refine ⟨nidx, hnidx_tendsto, ?_⟩
-  have hprod : Tendsto (fun j => B (nidx j) * u' j) l (𝓝 1) := by
-    simpa only [div_inv_eq_mul] using hratio_lim
-  refine hprod.congr' ?_
-  filter_upwards [hu'_eq] with j hj
-  rw [hj]
+  obtain ⟨nidx, hnidx_tendsto, hlim, -, -⟩ :=
+    exists_tendsto_atTop_tendsto_div_nhds_one hB hBratio
+      ((tendsto_inv_nhdsGT_zero (𝕜 := ℝ)).comp hu)
+  refine ⟨nidx, hnidx_tendsto, hlim.congr fun j => ?_⟩
+  simp only [Function.comp_apply, div_inv_eq_mul]
 end TauCeti

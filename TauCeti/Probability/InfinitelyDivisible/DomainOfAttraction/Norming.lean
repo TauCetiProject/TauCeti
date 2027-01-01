@@ -78,6 +78,7 @@ therefore tends to `0`
   `a n > 0` for large `n`, is regularly varying with index `1 / α`.
 * `ProbabilityTheory.iIndepFun.tendsto_norming_div`: `a (m i) / a (n i) → r ^ (1 / α)` when
   `n i → ∞` and `m i / n i → r`.
+* `ProbabilityTheory.iIndepFun.tendsto_norming_div_succ`: `a (n + 1) / a n → 1`.
 * `ProbabilityTheory.iIndepFun.exists_forall_abs_norming_div_le`: Potter's bounds. For `ε > 0` and
   some constant `C`, `|a m / a n| ≤ C max ((m / n) ^ (1 / α + ε)) ((m / n) ^ (1 / α - ε))` for all
   `m, n ≥ 1`, whatever the sign of the constants.
@@ -373,6 +374,22 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_div (hindep : iIndepF
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ α⁻¹)) :=
   (hindep.isRegularlyVarying_norming hident ha hν hconv).tendsto_div_of_natCeil
     (Or.inr (inv_pos.2 hν.index_pos)) hn hmn
+
+/-- **Consecutive ratios of norming constants.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
+`a n > 0` for large `n`, converge in distribution to a stable law with index `α`, then
+`a (n + 1) / a n → 1`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_div_succ (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) : Tendsto (fun n : ℕ => a (n + 1) / a n) atTop (𝓝 1) := by
+  have hratio : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 1) := by
+    simpa only [Function.comp_def, inv_div, Nat.cast_add, Nat.cast_one, inv_one] using
+      (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
+  simpa only [Function.comp_apply, id_eq, Real.one_rpow] using
+    hindep.tendsto_norming_div hident ha hν hconv (m := fun n : ℕ => n + 1) (n := id) (r := 1)
+      tendsto_id hratio
 
 /-- **Potter's bounds for norming constants.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
