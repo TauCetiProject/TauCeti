@@ -59,7 +59,7 @@ private lemma rlp_toComma_last [Quasicategory B] :
       (eq_const_yonedaEquiv (_ ≫ σ))) := by
   have hj : rightAnodyneExtensions
       (stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k))) := by
-    rw [stdSimplex.map_const_zero]
+    rw [stdSimplex.map_const_eq_const]
     exact rightAnodyneExtensions_const_last k
   exact (monomorphisms SSet.{u}).rlp.of_isPullback
     (link.isPullback_toComma _ (eq_const_yonedaEquiv _)).flip
