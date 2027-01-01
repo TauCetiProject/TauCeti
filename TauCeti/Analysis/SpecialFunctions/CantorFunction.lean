@@ -445,6 +445,16 @@ private lemma cantorFunction_le {x c : ℝ} (hc : 0 ≤ c) (h : ∀ s, ternary s
   rw [cantorFunction]
   exact Real.sSup_le (forall_mem_image.2 h) hc
 
+/-- Putting the digit `b` in front of a Cantor point `ternary s ≤ x` bounds the Cantor function from
+below at the image of `x` in the corresponding outer third. -/
+private lemma cons_dyadic_le_cantorFunction (b : Bool) {s : ℕ → Bool} {x : ℝ}
+    (h : ternary s ≤ x) :
+    (cond b 1 0 + dyadic s) / 2 ≤ cantorFunction ((cond b 2 0 + x) / 3) := by
+  have h3 := ternary_eq_head_add_tail fun i ↦ i.casesOn b s
+  have h2 := dyadic_eq_head_add_tail fun i ↦ i.casesOn b s
+  simp only [Nat.rec_zero] at h3 h2
+  exact h2.symm.trans_le (dyadic_le_cantorFunction (h3.trans_le (by gcongr)))
+
 /-- **Self-similarity of the Cantor function on the left third**: for all `x ≤ 1`, the value at
 `x / 3` is half the value at `x`. So the graph over `[0, 1/3]` is the graph over `[0, 1]`, shrunk by
 `3` horizontally and by `2` vertically. -/
@@ -462,10 +472,9 @@ theorem cantorFunction_div_three {x : ℝ} (hx : x ≤ 1) :
     · linarith
   · suffices cantorFunction x ≤ 2 * cantorFunction (x / 3) by linarith
     refine cantorFunction_le (mul_nonneg zero_le_two (cantorFunction_nonneg _)) fun s hs ↦ ?_
-    have h3 := ternary_eq_head_add_tail fun i ↦ i.casesOn false s
-    have h2 := dyadic_eq_head_add_tail fun i ↦ i.casesOn false s
-    simp only [Nat.rec_zero, Bool.cond_false, zero_add] at h3 h2
-    linarith [dyadic_le_cantorFunction (h3.trans_le (by linarith : _ ≤ x / 3))]
+    have := cons_dyadic_le_cantorFunction false hs
+    simp only [Bool.cond_false, zero_add] at this
+    linarith
 
 /-- **Self-similarity of the Cantor function on the right third**: for all `0 ≤ x`, the value at
 `(2 + x) / 3` is the mean of `1` and the value at `x`. So the graph over `[2/3, 1]` is the graph
@@ -481,10 +490,9 @@ theorem cantorFunction_two_add_div_three {x : ℝ} (hx : 0 ≤ x) :
     · linarith [dyadic_le_cantorFunction (s := fun i ↦ s (i + 1)) (x := x) (by linarith)]
   · have key (s : ℕ → Bool) (hs : ternary s ≤ x) :
         dyadic s ≤ 2 * cantorFunction ((2 + x) / 3) - 1 := by
-      have h3 := ternary_eq_head_add_tail fun i ↦ i.casesOn true s
-      have h2 := dyadic_eq_head_add_tail fun i ↦ i.casesOn true s
-      simp only [Nat.rec_zero, Bool.cond_true] at h3 h2
-      linarith [dyadic_le_cantorFunction (h3.trans_le (by linarith : _ ≤ (2 + x) / 3))]
+      have := cons_dyadic_le_cantorFunction true hs
+      simp only [Bool.cond_true] at this
+      linarith
     obtain ⟨s, hs⟩ : (0 : ℝ) ∈ range ternary := range_ternary ▸ zero_mem_cantorSet
     linarith [cantorFunction_le ((dyadic_nonneg s).trans (key s (hs.trans_le hx))) key]
 

@@ -45,7 +45,7 @@ the case `c = 1/3`, the three dimensions are `log 2 / log 3`.
 
 ## Implementation notes
 
-The set `K` is the attractor of `TauCeti.symmetricCantorIFS c`, and `s` is the solution of `2 c ^ s = 1`.
+The set `K` is the attractor of `symmetricCantorIFS c`, and `s` is the solution of `2 c ^ s = 1`.
 The attractor of every system satisfies `μH[s] K ≤ (diam K) ^ s` in its similarity dimension
 (`TauCeti.IFS.IsAttractor.hausdorffMeasure_le`), and here `diam K ≤ 1` because `K ⊆ [0, 1]`. This is
 the upper bound `μH[s] K ≤ 1`. For the lower bound let `μ` be the self-similar probability measure

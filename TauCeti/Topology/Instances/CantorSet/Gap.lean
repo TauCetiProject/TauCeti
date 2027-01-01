@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.CantorSet
 
 import TauCeti.Topology.Instances.CantorSet
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Digits
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SymmetricCantor
 
@@ -68,9 +69,19 @@ private lemma strictMono_wordMap_cantorIFS (w : List Bool) : StrictMono (cantorI
     rw [IFS.wordMap_cons]
     exact hb.comp ih
 
-private lemma mapsTo_Ioo_cantorIFS (b : Bool) : MapsTo (cantorIFS b) (Ioo 0 1) (Ioo 0 1) := by
-  rintro x ⟨h0, h1⟩
-  cases b <;> simp only [cantorIFS_false, cantorIFS_true] <;> constructor <;> linarith
+/-- The two maps put the ternary digits `0` and `2` in front of a ternary expansion. -/
+private lemma cantorIFS_eq_digitIFS (b : Bool) :
+    cantorIFS b = digitIFS (b := 3) (by norm_num) (cond b 2 0) := by
+  ext x
+  cases b <;> simp [add_comm]
+
+private lemma mapsTo_Ioo_cantorIFS (b : Bool) : MapsTo (cantorIFS b) (Ioo 0 1) (Ioo 0 1) :=
+  cantorIFS_eq_digitIFS b ▸ mapsTo_digitIFS_Ioo _ _
+
+private lemma pairwise_disjoint_cantorIFS_image_Ioo :
+    Pairwise (Disjoint on fun b ↦ cantorIFS b '' Ioo 0 1) := fun b c hbc ↦ by
+  simp only [onFun, cantorIFS_eq_digitIFS]
+  exact disjoint_digitIFS_image_Ioo _ (by revert b c; decide)
 
 private lemma mapsTo_wordMap_cantorSet (w : List Bool) :
     MapsTo (cantorIFS.wordMap w) cantorSet cantorSet :=
@@ -193,11 +204,8 @@ theorem mem_Icc_cantorGap_true_cons {w : List Bool} {x : ℝ} :
 
 private lemma Icc_cantorGap_eq_image (w : List Bool) :
     Icc (cantorGapLeft w) (cantorGapRight w) = cantorIFS.wordMap w '' Icc (1 / 3) (2 / 3) :=
-  (((strictMono_wordMap_cantorIFS w).orderIsoOfSurjective _ <|
-    cantorIFS.wordMap_surjective (fun b y ↦ by
-      cases b
-      · exact ⟨3 * y, by rw [cantorIFS_false]; ring⟩
-      · exact ⟨3 * y - 2, by rw [cantorIFS_true]; ring⟩) w).image_Icc _ _).symm
+  ((cantorIFS.lipschitzWith_wordMap w).continuous.image_Icc_of_strictMono
+    (strictMono_wordMap_cantorIFS w)).symm
 
 /-- The closed gap at a proper extension of a word is disjoint from the closed gap at the word. -/
 private lemma disjoint_Icc_cantorGap_append (v : List Bool) {u : List Bool} (hu : u ≠ []) :
@@ -228,26 +236,8 @@ theorem pairwise_disjoint_Icc_cantorGap :
       Icc (cantorGapLeft w) (cantorGapRight w) ⊆ cantorIFS.wordMap w '' Ioo 0 1 :=
     (Icc_cantorGap_eq_image w).trans_subset <|
       image_mono (Icc_subset_Ioo (by norm_num) (by norm_num))
-  have hlr : Disjoint (cantorIFS false '' Ioo 0 1) (cantorIFS true '' Ioo 0 1) := by
-    rw [disjoint_left]
-    rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
-    rw [cantorIFS_false, cantorIFS_true] at hxy
-    linarith [hx.2, hy.1]
-  refine (IFS.disjoint_wordMap_image (fun b ↦ (isSimilarity_cantorIFS.injective b).injOn)
-    mapsTo_Ioo_cantorIFS ?_ h h').mono (hsub v) (hsub w)
-  intro b c hbc
-  cases b <;> cases c
-  exacts [absurd rfl hbc, hlr, hlr.symm, absurd rfl hbc]
-
-/-- Mathlib's recursion `preCantorSet_succ`, in terms of the maps of the two outer thirds onto the
-unit interval. -/
-private lemma mem_preCantorSet_succ_iff {n : ℕ} {x : ℝ} : x ∈ preCantorSet (n + 1) ↔
-    3 * x ∈ preCantorSet n ∨ 3 * x - 2 ∈ preCantorSet n := by
-  rw [preCantorSet_succ, mem_union]
-  refine or_congr ⟨?_, fun h ↦ ⟨_, h, by ring⟩⟩ ⟨?_, fun h ↦ ⟨_, h, by ring⟩⟩ <;>
-  · rintro ⟨y, hy, rfl⟩
-    convert hy using 1
-    ring
+  exact (IFS.disjoint_wordMap_image (fun b ↦ (isSimilarity_cantorIFS.injective b).injOn)
+    mapsTo_Ioo_cantorIFS pairwise_disjoint_cantorIFS_image_Ioo h h').mono (hsub v) (hsub w)
 
 /-- The gaps removed in the first `n` steps, those at the words of length less than `n`, are
 together the complement of the stage `preCantorSet n` in the unit interval. -/
