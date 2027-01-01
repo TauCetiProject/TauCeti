@@ -109,8 +109,8 @@ theorem pushforwardSheafEnd_hom_app (U : (Opens Z)ᵒᵖ) :
 theorem sheafMap_comp_pushforwardSheafEnd :
     sheafMap q ≫ pushforwardSheafEnd w = sheafMap q := by
   ext U : 3
-  exact (congrArg (q.hom.c.app U ≫ ·) (pushforwardSheafEnd_hom_app w U)).trans
-    (PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop)
+  exact congr($(sheafMap_hom_app q U) ≫ $(pushforwardSheafEnd_hom_app w U)).trans
+    ((PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop).trans (sheafMap_hom_app q U).symm)
 
 end General
 

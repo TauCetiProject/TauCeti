@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.ShortExact
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.Twist
 
 /-!

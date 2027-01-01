@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.ShortExact
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
 public import TauCeti.Geometry.RingedSpace.SheafedSpace.Pushforward
 
 import Mathlib.CategoryTheory.Limits.Types.Coequalizers
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
+import TauCeti.Topology.Sheaves.CyclicQuotient
 
 /-!
 # Eigensheaves on the quotient of a ringed space by an automorphism
@@ -38,6 +39,9 @@ need only be the quotient on points and `φ` a homeomorphism on points. The stat
 wandering open `V` do not use that `q` is a quotient: they hold for every open `U` of `Z` whose
 preimage is the union of the translates of `V`.
 
+Under the same hypothesis the eigensheaf is the kernel of an epimorphism, the endomorphism
+`c⁻¹ φ - 1` of `q_* 𝒪_X`.
+
 As in `TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient`, the colimit property of `q` is
 a hypothesis, so the results apply to every construction of the quotient.
 
@@ -53,6 +57,8 @@ a hypothesis, so the results apply to every construction of the quotient.
 * `TauCeti.SheafOfModules.hasLocalEigenunits_sheafMap`: there are local eigenunits for
   every global function on `Z` with invertible pullback to `X`, when `φ` is a homeomorphism on
   points without non-wandering points and `q` is the quotient on points.
+* `TauCeti.SheafOfModules.shortExact_eigensheafShortComplex_sheafMap`: the sequence
+  `0 ⟶ eigensheaf ⟶ q_* 𝒪_X ⟶ q_* 𝒪_X ⟶ 0` with second map `c⁻¹ φ - 1` is exact.
 * `TauCeti.SheafOfModules.bijective_eigensheafRestrict`: if `φ` is an automorphism, restriction
   to a wandering open `V` is bijective on the eigensections over an open whose preimage is the union
   of the translates of `V`.
@@ -171,6 +177,53 @@ theorem hasLocalEigenunits_sheafMap [IsIso φ.hom.base]
     (NatTrans.naturality_apply (sheafMap q).hom (isTerminalTop.from (U x)).op c ▸
       hc.map ((pushforwardSheaf q).obj.map _).hom)
   exact ⟨u, hu, hφ⟩
+
+/-! ### The short exact sequence -/
+
+/-- If `q : X ⟶ Z` is the quotient on points by an automorphism `φ` without non-wandering points,
+then `φ - 1` is an epimorphism on `q_* 𝒪_X`. -/
+theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
+    (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
+      (congrArg PresheafedSpace.Hom.base w)))
+    (hφ : nonwanderingSet φ.hom.base = ∅) :
+    Epi (scaledEnd.{v} (sheafMap q) (pushforwardSheafEnd w) (sheafMap_comp_pushforwardSheafEnd w)
+      isTerminalTop 1 - 𝟙 _) := by
+  let G := forget₂ CommRingCat.{v} RingCat.{v} ⋙ forget₂ RingCat.{v} AddCommGrpCat.{v}
+  let F : TopCat.Sheaf AddCommGrpCat.{v} X := (sheafCompose _ G).obj X.sheaf
+  let Φ₀ : X.sheaf ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj X.sheaf := ⟨φ.hom.c⟩
+  let Φ : F ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj F := (sheafCompose _ G).map Φ₀
+  have : IsIso Φ₀ := (isIso_iff_of_reflects_iso Φ₀ (sheafToPresheaf _ _)).mp
+    (inferInstanceAs (IsIso φ.hom.c))
+  have : IsIso Φ := inferInstanceAs (IsIso ((sheafCompose _ G).map Φ₀))
+  have hw : 𝟙 _ ≫ q.hom.base = φ.hom.base ≫ q.hom.base := congrArg PresheafedSpace.Hom.base w
+  refine (_root_.SheafOfModules.toSheaf.{v} _).epi_of_epi_map ?_
+  -- on the underlying abelian sheaf `q_* 𝒪_X`, the endomorphism is the one induced by `φ`
+  have h : (_root_.SheafOfModules.toSheaf.{v} _).map (scaledEnd.{v} (sheafMap q)
+      (pushforwardSheafEnd w) (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 - 𝟙 _) =
+        TopCat.Sheaf.pushforwardEnd hw Φ - 𝟙 _ := by
+    ext U (s : F.obj.obj (op ((Opens.map q.hom.base).obj U.unop)))
+    refine (scaledEnd_sub_id_val_app.{v} (sheafMap q) (pushforwardSheafEnd w)
+      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 (U := U) s).trans ?_
+    rw [map_one, map_one, one_mul, pushforwardSheafEnd_def]
+    -- forgetting the ring structures does not change sections
+    have hΦ := TopCat.Sheaf.sheafCompose_map_pushforwardEnd hw G Φ₀
+    exact congrArg (· - s) (ConcreteCategory.congr_hom congr(($hΦ).hom.app U) s)
+  rw [h]
+  exact TopCat.Sheaf.epi_pushforwardEnd_sub_id hq Φ hφ
+
+/-- **The short exact sequence of an eigensheaf on a quotient**: if `q : X ⟶ Z` is the quotient on
+points by an automorphism `φ` without non-wandering points, then for every invertible global
+function `c` on `Z` the sequence `0 ⟶ eigensheaf ⟶ q_* 𝒪_X ⟶ q_* 𝒪_X ⟶ 0` with second map
+`c⁻¹ φ - 1` is exact. -/
+theorem shortExact_eigensheafShortComplex_sheafMap [IsIso φ]
+    (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
+      (congrArg PresheafedSpace.Hom.base w)))
+    (hφ : nonwanderingSet φ.hom.base = ∅) (c : (Z.sheaf.obj.obj (op ⊤))ˣ) :
+    (eigensheafShortComplex.{v} (sheafMap q) (pushforwardSheafEnd w)
+      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop c).ShortExact :=
+  have := epi_scaledEnd_one_sub_id_sheafMap hq hφ
+  shortExact_eigensheafShortComplex.{v} (hasLocalEigenunits_sheafMap hq hφ
+    (c.isUnit.map ((sheafMap q).hom.app _).hom))
 
 /-! ### Restriction to opens of the covering space -/
 

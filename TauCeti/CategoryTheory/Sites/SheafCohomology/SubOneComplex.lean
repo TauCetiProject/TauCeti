@@ -64,12 +64,6 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {R : Type w}
 
-private theorem trans_hom_naturality {D : Type*} [Category D] {A B E A' B' E' : D} (e₁ : A ≅ B)
-    (e₂ : B ≅ E) (e₁' : A' ≅ B') (e₂' : B' ≅ E') {a : A ⟶ A'} {b : B ⟶ B'} {c : E ⟶ E'}
-    (h₁ : a ≫ e₁'.hom = e₁.hom ≫ b) (h₂ : b ≫ e₂'.hom = e₂.hom ≫ c) :
-    a ≫ (e₁' ≪≫ e₂').hom = (e₁ ≪≫ e₂).hom ≫ c := by
-  simp [reassoc_of% h₁, h₂]
-
 section Ring
 
 variable [Ring R]
@@ -225,7 +219,7 @@ theorem subOneComplexHomologyZeroIso_hom_naturality :
       (subIdShortComplexHom hf hg) X _).symm
     -- the restriction of `f` to the kernels is `f` on the underlying sections, by definition
     exact congrArg _ (congrArg Subtype.val (LinearEquiv.apply_symm_apply _ x).symm)
-  exact trans_hom_naturality _ _ _ _ h₀ key
+  exact (CommSq.vert_comp ⟨h₀⟩ ⟨key⟩).w
 
 include hg in
 /-- **Naturality in degree one.** With `f` and `g` as in
@@ -253,7 +247,7 @@ theorem subOneComplexHomologyOneIso_hom_naturality
       (hS'.quotRangeLinearEquivCohomologyOne_mk X h' _).trans
         ((LinearMap.congr_fun (hS.sectionClass_comp hS' (subIdShortComplexHom hf hg) X) s).trans
           (congrArg _ (hS.quotRangeLinearEquivCohomologyOne_mk X h s).symm))))
-  exact trans_hom_naturality _ _ _ _ h₁ key
+  exact (CommSq.vert_comp ⟨h₁⟩ ⟨key⟩).w
 
 include hg in
 /-- **Naturality.** With `f` and `g` as in `subOneComplexHomologyZeroIso_hom_naturality`, the map

@@ -14,7 +14,7 @@ import TauCeti.CategoryTheory.Sites.IsSheafForTrans
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
 import TauCeti.Topology.Maps.IsOpenMap
-import TauCeti.Topology.Sheaves.CyclicQuotient
+import TauCeti.Topology.Sets.Opens.Translate
 import TauCeti.Topology.Sheaves.DisjointGluing
 
 /-!
@@ -114,7 +114,7 @@ private noncomputable abbrev aut (φ : X ⟶ X) [IsIso φ] : Aut X := .of (asIso
 /-- The `k`-th power of `φ` carries the translate `φ⁻ᵏ V` into `V`. -/
 private theorem translate_le_map_aut_zpow [IsIso φ] (he : ⇑φ.base = e) (k : ℤ) :
     e.opensTranslate V k ≤ (Opens.map (aut φ ^ k).asIso.hom.base).obj V := fun _ hx ↦
-  Opens.mem_map.mpr ((aut φ).coe_base_zpow he k ▸ Homeomorph.mem_opensTranslate.mp hx)
+  Opens.mem_map.mpr ((aut φ).coe_base_zpow he k ▸ Opens.mem_comap.mp hx)
 
 /-- The morphism `φ` carries the translate `φ⁻ᵏ V` into `φ⁻⁽ᵏ⁻¹⁾ V`. -/
 private theorem translate_le_map_translate_sub_one (he : ⇑φ.base = e) (k : ℤ) :

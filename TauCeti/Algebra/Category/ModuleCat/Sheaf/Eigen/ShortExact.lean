@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.CyclicQuotient
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 
 import TauCeti.CategoryTheory.Sites.LocallyBijective
-import TauCeti.Topology.Sheaves.CyclicQuotient
 
 /-!
 # The short exact sequence of an eigensheaf
@@ -28,7 +27,8 @@ So there is then a short exact sequence `0 ⟶ eigensheaf ⟶ B ⟶ B ⟶ 0` of 
 second map `c⁻¹ φ - 1`.
 
 The hypotheses hold for the quotient `q : X ⟶ Z` of a ringed space by an automorphism `φ` without
-non-wandering points, where `B = q_* 𝒪_X` and `A = 𝒪_Z`.
+non-wandering points, where `B = q_* 𝒪_X` and `A = 𝒪_Z`; see
+`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.CyclicQuotient`.
 
 ## Main definitions
 
@@ -43,8 +43,6 @@ non-wandering points, where `B = q_* 𝒪_X` and `A = 𝒪_Z`.
 * `TauCeti.SheafOfModules.exact_eigensheafShortComplex`: the complex `eigensheaf ⟶ B ⟶ B` is exact.
 * `TauCeti.SheafOfModules.shortExact_eigensheafShortComplex`: the sequence is short exact if `c` has
   local eigenunits and `φ - 1` is an epimorphism.
-* `TauCeti.SheafOfModules.shortExact_eigensheafShortComplex_sheafMap`: the sequence is short exact
-  for the quotient of a ringed space by an automorphism without non-wandering points.
 
 ## References
 
@@ -54,8 +52,7 @@ non-wandering points, where `B = q_* 𝒪_X` and `A = 𝒪_Z`.
 
 public section
 
-open AlgebraicGeometry AlgebraicGeometry.SheafedSpace CategoryTheory CategoryTheory.Limits Opposite
-  TopologicalSpace Topology
+open CategoryTheory CategoryTheory.Limits Opposite
 
 namespace TauCeti
 
@@ -104,14 +101,13 @@ def scaledEnd (a : A.obj.obj (op T)) : restrictedUnit ι ⟶ restrictedUnit ι w
       exact h
 
 /-- On sections, `scaledEnd ι φ hφ hT a` is `s ↦ a * φ s`. -/
-@[simp]
 theorem scaledEnd_val_app (a : A.obj.obj (op T)) {U : Cᵒᵖ} (s : B.obj.obj U) :
     (scaledEnd ι φ hφ hT a).val.app U s =
       ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s :=
   (rfl)
 
 /-- The sections fixed by `c⁻¹ φ` are the eigensections of `φ` for `c`. -/
-theorem scaledEnd_inv_app_eq_iff (c : (A.obj.obj (op T))ˣ) {U : Cᵒᵖ} (s : B.obj.obj U) :
+theorem scaledEnd_inv_val_app_eq_self_iff (c : (A.obj.obj (op T))ˣ) {U : Cᵒᵖ} (s : B.obj.obj U) :
     (scaledEnd ι φ hφ hT ↑c⁻¹).val.app U s = s ↔
       IsEigensection ι φ hT (c : A.obj.obj (op T)) s := by
   let ψ : A.obj.obj (op T) →+* B.obj.obj U :=
@@ -132,7 +128,8 @@ theorem scaledEnd_sub_id_val_app_eq_zero_iff (c : (A.obj.obj (op T))ˣ) {U : C�
     (s : B.obj.obj U) :
     (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 (restrictedUnit ι)).val.app U s = 0 ↔
       IsEigensection ι φ hT (c : A.obj.obj (op T)) s := by
-  rw [← scaledEnd_inv_app_eq_iff ι φ hφ hT c s, scaledEnd_sub_id_val_app, scaledEnd_val_app]
+  rw [← scaledEnd_inv_val_app_eq_self_iff ι φ hφ hT c s, scaledEnd_sub_id_val_app,
+    scaledEnd_val_app]
   exact sub_eq_zero
 
 /-- The endomorphism `c⁻¹ φ - 1` vanishes on the eigensheaf for `c`. -/
@@ -192,7 +189,7 @@ theorem epi_scaledEnd_sub_id [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     rw [map_one, map_one, one_mul]
   refine ⟨(B.obj.map g.op u * s : B.obj.obj (op W)), ?_⟩
   refine (scaledEnd_sub_id_val_app ι φ hφ hT _ _).trans ?_
-  have hcc := (scaledEnd_inv_app_eq_iff ι φ hφ hT c (B.obj.map g.op u)).mpr (hφu.map g.op)
+  have hcc := (scaledEnd_inv_val_app_eq_self_iff ι φ hφ hT c (B.obj.map g.op u)).mpr (hφu.map g.op)
   rw [scaledEnd_val_app] at hcc
   rw [map_mul, ← mul_assoc, hcc, ← mul_sub, hs, ← map_mul, ← ht']
   exact congr($(B.obj.map_comp f.op g.op) t).symm
@@ -210,59 +207,6 @@ theorem shortExact_eigensheafShortComplex [J.WEqualsLocallyBijective AddCommGrpC
   epi_g := epi_scaledEnd_sub_id hc
 
 end
-
-/-! ### The quotient of a ringed space by an automorphism -/
-
-section CyclicQuotient
-
-variable {X Z : SheafedSpace.{_, _, v} CommRingCat.{v}} {φ : X ⟶ X} {q : X ⟶ Z}
-  {w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom}
-
-/-- If `q : X ⟶ Z` is the quotient on points by an automorphism `φ` without non-wandering points,
-then `φ - 1` is an epimorphism on `q_* 𝒪_X`. -/
-theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
-    (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
-      (congrArg PresheafedSpace.Hom.base w)))
-    (hφ : nonwanderingSet φ.hom.base = ∅) :
-    Epi (scaledEnd.{v} (sheafMap q) (pushforwardSheafEnd w) (sheafMap_comp_pushforwardSheafEnd w)
-      isTerminalTop 1 - 𝟙 _) := by
-  let G := forget₂ CommRingCat.{v} RingCat.{v} ⋙ forget₂ RingCat.{v} AddCommGrpCat.{v}
-  let F : TopCat.Sheaf AddCommGrpCat.{v} X := (sheafCompose _ G).obj X.sheaf
-  let Φ₀ : X.sheaf ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj X.sheaf := ⟨φ.hom.c⟩
-  let Φ : F ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj F := (sheafCompose _ G).map Φ₀
-  have : IsIso Φ.hom := inferInstanceAs (IsIso (Functor.whiskerRight φ.hom.c G))
-  have : IsIso Φ := (isIso_iff_of_reflects_iso Φ (sheafToPresheaf _ _)).mp this
-  have hw : 𝟙 _ ≫ q.hom.base = φ.hom.base ≫ q.hom.base := congrArg PresheafedSpace.Hom.base w
-  refine (_root_.SheafOfModules.toSheaf.{v} _).epi_of_epi_map ?_
-  -- on the underlying abelian sheaf `q_* 𝒪_X`, the endomorphism is the one induced by `φ`
-  have h : (_root_.SheafOfModules.toSheaf.{v} _).map (scaledEnd.{v} (sheafMap q)
-      (pushforwardSheafEnd w) (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 - 𝟙 _) =
-        TopCat.Sheaf.pushforwardEnd hw Φ - 𝟙 _ := by
-    ext U (s : F.obj.obj (op ((Opens.map q.hom.base).obj U.unop)))
-    refine (scaledEnd_sub_id_val_app.{v} (sheafMap q) (pushforwardSheafEnd w)
-      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 (U := U) s).trans ?_
-    rw [map_one, map_one, one_mul, pushforwardSheafEnd_def]
-    -- forgetting the ring structures does not change sections
-    have hΦ := TopCat.Sheaf.sheafCompose_map_pushforwardEnd hw G Φ₀
-    exact congrArg (· - s) (ConcreteCategory.congr_hom congr(($hΦ).hom.app U) s)
-  rw [h]
-  exact TopCat.Sheaf.epi_pushforwardEnd_sub_id hq Φ hφ
-
-/-- **The short exact sequence of an eigensheaf on a quotient**: if `q : X ⟶ Z` is the quotient on
-points by an automorphism `φ` without non-wandering points, then for every invertible global
-function `c` on `Z` the sequence `0 ⟶ eigensheaf ⟶ q_* 𝒪_X ⟶ q_* 𝒪_X ⟶ 0` with second map
-`c⁻¹ φ - 1` is exact. -/
-theorem shortExact_eigensheafShortComplex_sheafMap [IsIso φ]
-    (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
-      (congrArg PresheafedSpace.Hom.base w)))
-    (hφ : nonwanderingSet φ.hom.base = ∅) (c : (Z.sheaf.obj.obj (op ⊤))ˣ) :
-    (eigensheafShortComplex.{v} (sheafMap q) (pushforwardSheafEnd w)
-      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop c).ShortExact :=
-  have := epi_scaledEnd_one_sub_id_sheafMap hq hφ
-  shortExact_eigensheafShortComplex.{v} (hasLocalEigenunits_sheafMap hq hφ
-    (c.isUnit.map ((sheafMap q).hom.app _).hom))
-
-end CyclicQuotient
 
 end SheafOfModules
 

@@ -9,11 +9,10 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Category.TopCat.CyclicQuotient
-public import TauCeti.Topology.Sets.OpensTranslate
+public import TauCeti.Topology.Sets.Opens.Translate
 public import TauCeti.Topology.Sheaves.Pushforward.End
 
 import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
-import TauCeti.CategoryTheory.Sites.IsSheafForTrans
 import TauCeti.CategoryTheory.Sites.Preadditive
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Data.Int.Recursion
@@ -43,12 +42,8 @@ then the translates are disjoint, a section over `W` is a family of sections `s 
 translates `φ⁻ᵏ V₀`, and the equation `Φ s - s = t` says `s (k + 1) = Φ (s k) - t`. As `Φ` is
 invertible, it is solved by recursion in both directions, starting from any `s 0`.
 
-The facts on the translates of an open that sheaves need, that `φ` permutes them and that they cover
-their union, are at the beginning of the file.
-
 ## Main results
 
-* `Homeomorph.ofArrows_opensTranslate_mem`: the translates of an open cover their union.
 * `TopCat.Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen`: `Φ - 1` is surjective on the
   sections over the union of the translates of a wandering open.
 * `TopCat.Sheaf.epi_pushforwardEnd_sub_id`: `Φ - 1` is an epimorphism of sheaves of abelian groups
@@ -69,27 +64,11 @@ open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TauCeti
 
 universe w v u
 
-/-! ### Translates of an open -/
-
-/-- The translates of `V` cover their union `W`. -/
-theorem Homeomorph.ofArrows_opensTranslate_mem {X : Type u} [TopologicalSpace X] {e : X ≃ₜ X}
-    {V W : Opens X} (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
-    Sieve.ofArrows _ (fun k ↦ homOfLE (Homeomorph.opensTranslate_le hW k)) ∈
-      Opens.grothendieckTopology _ W :=
-  (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun _ hx ↦
-    Opens.mem_iSup.mp ((Homeomorph.iSup_opensTranslate_eq hW).ge hx)
-
 namespace TopCat
 
 variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z}
 
 variable {e : X ≃ₜ X} {V W : Opens X}
-
-/-- The preimage of `e⁻ᵏ V` under `e` is `e⁻⁽ᵏ⁺¹⁾ V`. -/
-theorem opensMap_obj_opensTranslate (he : ⇑φ = e) (k : ℤ) :
-    (Opens.map φ).obj (e.opensTranslate V k) = e.opensTranslate V (k + 1) := by
-  ext x
-  simp [he, zpow_add_one]
 
 /-! ### Surjectivity of `Φ - 1` -/
 
@@ -133,11 +112,14 @@ theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
   · rintro _ _ ⟨_, g, _, ⟨k⟩, rfl⟩
     rw [op_comp, F.map_comp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
     refine congrArg _ ?_
+    -- by definition, `T k` is evaluated one map at a time, and the restriction maps of `φ_* F` are
+    -- those of `F`
     have h₁ : F.map (homOfLE (hT (k + 1))).op (F.map (homOfLE hφW).op (Φ.app (op W) r')) =
         T k (F.map (homOfLE (hT k)).op r') := by
       have h := congr($(Φ.naturality (homOfLE (hT k)).op) r')
       refine .trans ?_ (congrArg (F.map (homOfLE (hφT k)).op) h).symm
       exact F.map_map_apply_eq_map_map_apply _ _ _ _ _
+    -- the step of the recursion is `x ↦ T k x - t` by definition
     have h₂ : s (k + 1) = T k (s k) - F.map (homOfLE (hT (k + 1))).op t := hs k
     exact (map_sub _ _ _).trans (by rw [h₁, hr', hr', h₂, sub_sub_cancel])
 
@@ -155,7 +137,7 @@ theorem Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq
     {F : X.Presheaf AddCommGrpCat.{v}} (hF : F.IsSheaf) (Φ : F ⟶ (Presheaf.pushforward _ φ).obj F)
     [IsIso φ] [IsIso Φ] (hφ : nonwanderingSet φ = ∅) :
     Opens.IsBasis {U : Opens Z | ∀ t : F.obj (op ((Opens.map q).obj U)), ∃ s,
-      F.map (homOfLE (opensMap_obj_le_of_comp_eq w U)).op (Φ.app _ s) - s = t} := by
+      F.map (homOfLE (Opens.map_obj_le_of_comp_eq w U)).op (Φ.app _ s) - s = t} := by
   -- the homeomorphism underlying `φ`, whose underlying function is `φ` by definition
   let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ)
   have he : ⇑φ = e := rfl

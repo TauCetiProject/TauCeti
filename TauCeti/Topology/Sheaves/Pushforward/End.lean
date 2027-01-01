@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sheaves.Functors
+public import TauCeti.Topology.Category.TopCat.Opens
 
 import TauCeti.CategoryTheory.Thin
 
@@ -40,12 +41,6 @@ variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z}
 
 variable {C : Type*} [Category* C] (w : 𝟙 X ≫ q = φ ≫ q) {F G : X.Sheaf C}
 
-include w in
-/-- The preimage under `q` of an open is stable under `φ`. -/
-theorem opensMap_obj_le_of_comp_eq (U : Opens Z) :
-    (Opens.map q).obj U ≤ (Opens.map φ).obj ((Opens.map q).obj U) :=
-  (congrArg (fun f ↦ (Opens.map f).obj U) w).le
-
 /-- The endomorphism of the direct image `q_* F` given by a morphism `Φ : F ⟶ φ_* F`, where
 `q ∘ φ = q`: on the sections over `U`, which are those of `F` over the `φ`-stable open `q⁻¹ U`, it
 is `Φ`. For the structure sheaf of a sheafed space this is
@@ -53,7 +48,7 @@ is `Φ`. For the structure sheaf of a sheafed space this is
 def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
     (Sheaf.pushforward C q).obj F ⟶ (Sheaf.pushforward C q).obj F :=
   ⟨{  app U := Φ.hom.app (op ((Opens.map q).obj U.unop)) ≫
-        F.obj.map (homOfLE (opensMap_obj_le_of_comp_eq w U.unop)).op
+        F.obj.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op
       naturality U V i := by
         -- the restriction maps of a direct image are restriction maps of `F`, by definition
         refine (Φ.hom.naturality_assoc ((Opens.map q).map i.unop).op _).trans ?_
@@ -65,7 +60,7 @@ def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
 @[simp]
 theorem Sheaf.pushforwardEnd_hom_app (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) (U : (Opens Z)ᵒᵖ) :
     (pushforwardEnd w Φ).hom.app U = Φ.hom.app (op ((Opens.map q).obj U.unop)) ≫
-        F.obj.map (homOfLE (opensMap_obj_le_of_comp_eq w U.unop)).op :=
+        F.obj.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op :=
   (rfl)
 
 /-- `pushforwardEnd` is natural: a morphism `f : F ⟶ G` that intertwines `Φ` with `Ψ` induces a
