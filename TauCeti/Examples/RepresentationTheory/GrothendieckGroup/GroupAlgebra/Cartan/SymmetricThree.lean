@@ -104,7 +104,7 @@ theorem nonempty_baseChange_lattice_equiv (B : Type) [CommRing B] [Algebra A B] 
   · exact ⟨Representation.baseChangeTrivialEquiv S₃ A B⟩
   · have := Representation.nonempty_equiv_baseChange_ofLinearCharacter (A := B)
       (signLinearCharacter A (Fin 3))
-    rwa [signLinearCharacter_map] at this
+    rwa [unitsMap_comp_signLinearCharacter] at this
   · exact ⟨baseChangeStandardRepresentationEquiv A B (Fin 3)⟩
 
 end Lattice

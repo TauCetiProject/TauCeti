@@ -42,8 +42,8 @@ Twisting the group algebra by the sign character gives the **sign automorphism**
 
 * `TauCeti.coe_signLinearCharacter_apply`: its value in `k` is the sign of the permutation, cast.
 * `TauCeti.signLinearCharacter_swap`: it sends a transposition to `-1`.
-* `TauCeti.signLinearCharacter_map`: mapping its values along a ring homomorphism gives the sign
-  character over the target.
+* `TauCeti.unitsMap_comp_signLinearCharacter`: mapping its values along a ring homomorphism gives
+  the sign character over the target.
 * `TauCeti.signLinearCharacter_mul_self`: its square is the trivial character.
 * `TauCeti.signLinearCharacter_eq_one`: it is trivial in characteristic two.
 * `TauCeti.signLinearCharacter_comp_permCongrHom`: it is invariant under relabelling.
@@ -99,7 +99,7 @@ theorem signLinearCharacter_swap {i j : α} (h : i ≠ j) :
 /-- **The sign character is compatible with ring homomorphisms**: mapping its values along
 `f : k →+* l` gives the sign character over `l`. -/
 @[simp]
-theorem signLinearCharacter_map {l : Type*} [Ring l] (f : k →+* l) :
+theorem unitsMap_comp_signLinearCharacter {l : Type*} [Ring l] (f : k →+* l) :
     (Units.map (f : k →* l)).comp (signLinearCharacter k α) = signLinearCharacter l α := by
   ext σ
   simp
