@@ -256,49 +256,6 @@ theorem ofFn_contractNth {n : ℕ} (op : α → α → α) (a : Fin (n + 1) → 
       rw [← Fin.succ_castSucc]
       exact Fin.tail_contractNth_succ _ l.castSucc a
 
-/-- Contracting two adjacent entries inside a prefix leaves the following suffix unchanged. -/
-theorem contractNth_append_of_lt {α : Type*} (op : α → α → α) {U : List α} (V : List α)
-    {j : ℕ} (hj : j + 1 < U.length) :
-    contractNth j op (U ++ V) = contractNth j op U ++ V := by
-  induction U generalizing j with
-  | nil => simp at hj
-  | cons x U ih =>
-    cases U with
-    | nil => simp at hj
-    | cons y U =>
-      cases j with
-      | zero => simp
-      | succ j =>
-        have hj' : j + 1 < (y :: U).length := by
-          simp only [List.length_cons] at hj ⊢
-          omega
-        rw [List.cons_append, contractNth_succ_cons, contractNth_succ_cons, ih hj',
-          List.cons_append]
-
-/-- Contracting after a prefix is contracting inside the suffix. -/
-theorem contractNth_append_length_add {α : Type*} (op : α → α → α) (U V : List α) (j : ℕ) :
-    contractNth (U.length + j) op (U ++ V) = U ++ contractNth j op V := by
-  induction U with
-  | nil => simp
-  | cons x U ih =>
-    simp only [List.length_cons, List.cons_append]
-    rw [Nat.succ_add, contractNth_succ_cons, ih]
-
-/-- Replacing two adjacent entries of a list by their product does not change the product of the
-whole list. -/
-@[simp]
-theorem prod_contractNth {M : Type*} [Monoid M] (j : ℕ) (L : List M) :
-    (contractNth j (· * ·) L).prod = L.prod := by
-  induction L generalizing j with
-  | nil => simp
-  | cons x L ih =>
-    cases L with
-    | nil => simp
-    | cons y L =>
-      cases j with
-      | zero => simp [mul_assoc]
-      | succ j => simp [ih]
-
 /-- Updating a tuple at `i` replaces the entry `i` of its list, keeping the first `i` entries and
 the entries after `i`. -/
 theorem ofFn_update {α : Type*} {n : ℕ} (f : Fin n → α) (i : Fin n) (a : α) :
