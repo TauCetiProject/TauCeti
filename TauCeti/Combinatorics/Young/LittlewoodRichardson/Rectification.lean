@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.LittlewoodRichardson.Basic
 public import TauCeti.Combinatorics.Young.SkewTableau.RecordingWord
+public import TauCeti.Combinatorics.Young.StandardTableau.Reading
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Rectification
 
 /-!
@@ -32,6 +33,22 @@ as Knuth reading words the six permutations of `0 1 2`. Two of them rectify to e
 standard tableaux of shape `(2, 1)`, one to the row and one to the column, and
 `6 = 1 · 1 + 2 · 2 + 1 · 1`.
 
+For the row-superstandard tableau `P_ν` of shape `ν`, which numbers the cells of `ν` row by row, the
+count is realized by standardization, which is a bijection from the Littlewood--Richardson tableaux
+of shape `λ / μ` and content `ν` onto the standard tableaux of shape `λ / μ` that rectify to `P_ν`
+(`TauCeti.LRTableau.standardizeEquiv`). Indeed `P_ν` is the standardization of the highest-weight
+tableau of shape `ν` (`TauCeti.LRTableau.standardize_highestWeight`), and standardization preserves
+Knuth equivalence of reading words. Conversely, a standard tableau `T` rectifying to `P_ν` is
+recovered from the tableau `L` obtained by replacing each label of `T` by its row in `P_ν`:
+restricted to the labels of one row of `P_ν`, the Knuth reading word of `T` is Knuth equivalent to
+an increasing word, hence increasing, so these labels increase from left to right in `T`, and `L` is
+semistandard with standardization `T`.
+
+For example, the Littlewood--Richardson tableaux of shape `(3, 2, 1) / (2, 1)` and content `(2, 1)`
+have the reading words `0 0 1` and `0 1 0`. Their standardizations have the Knuth reading words
+`2 0 1` and `0 2 1`, and these are the two standard tableaux of that shape rectifying to the tableau
+with rows `0 1` and `2`.
+
 No symmetric functions are used.
 
 ## Main results
@@ -46,6 +63,13 @@ No symmetric functions are used.
   count, with the rectification computed by Schensted insertion.
 * `YoungDiagram.card_skewStandardYoungTableau_eq_sum_natCard_lrTableau_mul_standardCount`:
   the number of standard tableaux of a skew shape in terms of those of straight shapes.
+* `TauCeti.SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord`: a tableau of
+  content `ν` is a Littlewood--Richardson tableau exactly when its standardization rectifies to
+  `P_ν`.
+* `TauCeti.LRTableau.rowKnuthReadingWord_highestWeight`: row `i` of the highest-weight tableau
+  reads `ν_i` letters `i`.
+* `TauCeti.LRTableau.standardizeEquiv`: standardization as a bijection from the
+  Littlewood--Richardson tableaux onto the standard tableaux rectifying to `P_ν`.
 
 ## References
 
@@ -71,6 +95,8 @@ No symmetric functions are used.
 public section
 
 namespace TauCeti
+
+open List
 
 variable {inner outer ν : YoungDiagram}
 
@@ -101,6 +127,131 @@ theorem natCard_rectify_eq_natCard_lrTableau (U : SkewSemistandardYoungTableau �
       Nat.card (LRTableau inner outer ν) :=
   (natCard_rectify_eq_natCard_rectify U (LRTableau.highestWeight ν).val).trans <|
     Nat.card_congr <| Equiv.subtypeEquivRight fun _ => rectify_eq_highestWeight_iff
+
+end SkewSemistandardYoungTableau
+
+/-- **A Littlewood--Richardson tableau of content `ν` rectifies to the highest-weight tableau** of
+shape `ν`. -/
+@[simp]
+theorem LRTableau.rectify_eq (T : LRTableau inner outer ν) :
+    T.val.rectify = ⟨ν, (highestWeight ν).val⟩ :=
+  SkewSemistandardYoungTableau.rectify_eq_highestWeight_iff.mpr T.property
+
+/-- **The highest-weight tableau standardizes to the row-superstandard tableau**, which numbers the
+cells of `ν` row by row. -/
+@[simp]
+theorem LRTableau.standardize_highestWeight :
+    (highestWeight ν).val.standardize =
+      (SkewStandardYoungTableau.botEquiv ν).symm (StandardYoungTableau.rowSuperstandard ν) := by
+  refine SkewSemistandardYoungTableau.standardize_eq_iff.mpr fun a b hab => ?_
+  have ha := (Finset.mem_sdiff.mp a.property).1
+  have hb := (Finset.mem_sdiff.mp b.property).1
+  rw [YoungDiagram.mem_cells] at ha hb
+  rw [Fin.lt_def, SkewStandardYoungTableau.botEquiv_symm_apply_val,
+    SkewStandardYoungTableau.botEquiv_symm_apply_val,
+    StandardYoungTableau.rowSuperstandard_apply_val,
+    StandardYoungTableau.rowSuperstandard_apply_val] at hab
+  simp only [highestWeight_apply, ha, hb, ↓reduceIte]
+  rcases lt_trichotomy a.val.1 b.val.1 with h | h | h
+  · exact .inl h
+  · refine .inr ⟨h, ?_⟩
+    simp only [YoungDiagram.readingIndex_def, h] at hab
+    omega
+  · exact absurd hab (YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt hb h).not_gt
+
+/-- **Row `i` of the highest-weight tableau of shape `ν` reads `ν_i` letters `i`.** -/
+@[simp]
+theorem LRTableau.rowKnuthReadingWord_highestWeight (i : ℕ) :
+    (highestWeight ν).val.rowKnuthReadingWord i = replicate (ν.rowLen i) i := by
+  refine eq_replicate_iff.mpr ⟨by simp, fun k hk => ?_⟩
+  obtain ⟨j, -, hj, rfl⟩ := (SkewSemistandardYoungTableau.mem_rowKnuthReadingWord _).mp hk
+  simp [hj]
+
+/-! ### Destandardization along the rows of `ν` -/
+
+/-- The row of the row-superstandard tableau of `ν` containing the label `m`: the least `k` with
+`m < ν_0 + ⋯ + ν_k`, for `m < |ν|`. -/
+private def labelRow (ν : YoungDiagram) (m : ℕ) : ℕ :=
+  Nat.find (p := fun k => m < ∑ i ∈ Finset.range (k + 1), ν.rowLen i ∨ ν.colLen 0 ≤ k)
+    ⟨_, .inr le_rfl⟩
+
+private theorem monotone_labelRow : Monotone (labelRow ν) := fun _ _ h =>
+  Nat.find_mono fun _ hk => hk.imp_left h.trans_lt
+
+private theorem labelRow_lt_iff {m k : ℕ} (hm : m < ν.card) :
+    labelRow ν m < k ↔ m < ∑ i ∈ Finset.range k, ν.rowLen i := by
+  have hmono {a b : ℕ} (hab : a ≤ b) :
+      ∑ i ∈ Finset.range a, ν.rowLen i ≤ ∑ i ∈ Finset.range b, ν.rowLen i :=
+    Finset.sum_le_sum_of_subset (Finset.range_subset_range.mpr hab)
+  rw [labelRow, Nat.find_lt_iff]
+  constructor
+  · rintro ⟨j, hj, h | h⟩
+    · exact h.trans_le (hmono hj)
+    · rw [YoungDiagram.card_eq_sum_range_rowLen ν le_rfl] at hm
+      exact hm.trans_le (hmono (h.trans hj.le))
+  · intro h
+    obtain _ | k := k
+    · simp at h
+    · exact ⟨k, k.lt_succ_self, .inl h⟩
+
+/-- A semistandard tableau of content `ν` is the destandardization of its standardization along
+`labelRow ν`. -/
+private theorem apply_eq_labelRow_standardize {L : SkewSemistandardYoungTableau inner outer}
+    (hL : ⇑L.content = ν.rowLen) (c : ↥(outer.cells \ inner.cells)) :
+    L c.val.1 c.val.2 = labelRow ν (L.standardize c) := by
+  have hc : (L.standardize c : ℕ) < ν.card := by
+    have := (L.standardize c).isLt
+    have := L.card_eq_of_content_eq hL
+    omega
+  refine eq_of_forall_gt_iff fun k => ?_
+  rw [labelRow_lt_iff hc, ← L.standardize_lt_sum_content_iff c k]
+  simp only [hL]
+
+private theorem knuthReadingWord_eq_map_labelRow {L : SkewSemistandardYoungTableau inner outer}
+    (hL : ⇑L.content = ν.rowLen) :
+    L.knuthReadingWord = L.standardize.toSemistandard.knuthReadingWord.map (labelRow ν) :=
+  SkewSemistandardYoungTableau.knuthReadingWord_eq_map_of_forall fun i j h₁ h₂ => by
+    have hc : (i, j) ∈ outer.cells \ inner.cells := by simpa using And.intro h₂ h₁
+    exact (apply_eq_labelRow_standardize hL ⟨(i, j), hc⟩).trans
+      (congrArg _ (SkewStandardYoungTableau.toSemistandard_apply _ ⟨(i, j), hc⟩).symm)
+
+/-- In the Knuth reading word of the standardization of a tableau of content `ν`, the labels in one
+row of the row-superstandard tableau of `ν` occur in increasing order. -/
+private theorem pairwise_knuthReadingWord_standardize
+    {L : SkewSemistandardYoungTableau inner outer} (hL : ⇑L.content = ν.rowLen) :
+    L.standardize.toSemistandard.knuthReadingWord.Pairwise
+      fun a b => labelRow ν a = labelRow ν b → a ≤ b := by
+  have h : (L.standardize.toSemistandard.knuthReadingWord.map (labelRow ν)).stdWord =
+      (L.standardize.toSemistandard.knuthReadingWord.map id).stdWord := by
+    rw [map_id, SkewStandardYoungTableau.stdWord_knuthReadingWord_toSemistandard,
+      ← knuthReadingWord_eq_map_labelRow hL,
+      ← SkewSemistandardYoungTableau.knuthReadingWord_toSemistandard_standardize]
+  exact (stdWord_map_eq_stdWord_map_iff.mp h).imp fun h he => h.mp he.le
+
+/-! ### Standardization of Littlewood--Richardson tableaux -/
+
+namespace SkewSemistandardYoungTableau
+
+/-- **A tableau of content `ν` is a Littlewood--Richardson tableau exactly when its standardization
+rectifies to the row-superstandard tableau** of shape `ν`, which numbers the cells of `ν` row by
+row. -/
+theorem rectify_standardize_eq_iff_isLatticeWord {T : SkewSemistandardYoungTableau inner outer}
+    (hT : ⇑T.content = ν.rowLen) :
+    T.standardize.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
+      (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩ ↔
+      T.readingWord.IsLatticeWord := by
+  set HW := (LRTableau.highestWeight ν).val
+  have hHW : ⇑HW.content = ν.rowLen := (LRTableau.highestWeight ν).property.1
+  have hLR : T.readingWord.IsLatticeWord ↔ T.rectify = ⟨ν, HW⟩ :=
+    (and_iff_right hT).symm.trans rectify_eq_highestWeight_iff.symm
+  rw [hLR, ← LRTableau.standardize_highestWeight, ← jdtEquiv_bot_iff_rectify_eq,
+    ← jdtEquiv_bot_iff_rectify_eq, jdtEquiv_iff_knuthEquiv, jdtEquiv_iff_knuthEquiv]
+  dsimp only
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [knuthReadingWord_eq_map_labelRow hT, knuthReadingWord_eq_map_labelRow hHW]
+    exact h.map_of_pairwise monotone_labelRow (pairwise_knuthReadingWord_standardize hHW)
+  · rw [knuthReadingWord_toSemistandard_standardize, knuthReadingWord_toSemistandard_standardize]
+    exact h.stdWord
 
 end SkewSemistandardYoungTableau
 
@@ -137,7 +288,81 @@ theorem natCard_robinsonSchensted_fst_eq_natCard_lrTableau (U : StandardYoungTab
   simp only [← rectify_toSemistandard_eq_iff_robinsonSchensted_fst_eq,
     natCard_rectify_eq_natCard_lrTableau]
 
+/-- **A standard skew tableau rectifying to the row-superstandard tableau of shape `ν` is the
+standardization of a Littlewood--Richardson tableau of content `ν`.** -/
+theorem exists_lrTableau_standardize_eq (T : SkewStandardYoungTableau inner outer)
+    (h : T.toSemistandard.rectify = ⟨ν, ((botEquiv ν).symm
+      (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩) :
+    ∃ L : LRTableau inner outer ν, L.val.standardize = T := by
+  have hHW := (LRTableau.highestWeight ν).property.1
+  have hk := h
+  rw [← LRTableau.standardize_highestWeight,
+    ← SkewSemistandardYoungTableau.jdtEquiv_bot_iff_rectify_eq,
+    SkewSemistandardYoungTableau.jdtEquiv_iff_knuthEquiv] at hk
+  have hs := (hk.pairwise_iff monotone_labelRow).mpr (pairwise_knuthReadingWord_standardize hHW)
+  -- Labels in one row of the row-superstandard tableau increase from left to right in `T`.
+  have hT (a b : ↥(outer.cells \ inner.cells)) (hab : T a < T b)
+      (he : labelRow ν (T a) = labelRow ν (T b)) : a.val.2 < b.val.2 := by
+    by_contra hle
+    rw [not_lt] at hle
+    rcases le_or_gt b.val.1 a.val.1 with h₁ | h₁
+    · exact (T.strictMono.monotone (show b ≤ a from Prod.mk_le_mk.mpr ⟨h₁, hle⟩)).not_gt hab
+    · have := SkewSemistandardYoungTableau.rel_of_pairwise_knuthReadingWord hs b.property
+        a.property h₁
+      rw [toSemistandard_apply, toSemistandard_apply] at this
+      exact (this he.symm).not_gt hab
+  let L := T.destandardize (labelRow ν) monotone_labelRow hT
+  have hL : ⇑L.content = ν.rowLen := funext fun k => by
+    rw [← SkewSemistandardYoungTableau.count_knuthReadingWord, knuthReadingWord_destandardize,
+      (hk.perm.map _).count_eq, ← knuthReadingWord_eq_map_labelRow hHW,
+      SkewSemistandardYoungTableau.count_knuthReadingWord, hHW]
+  refine ⟨⟨L, hL, (SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord hL).mp ?_⟩,
+    standardize_destandardize⟩
+  rwa [standardize_destandardize]
+
 end SkewStandardYoungTableau
+
+namespace LRTableau
+
+/-- **The standardization of a Littlewood--Richardson tableau of content `ν` rectifies to the
+row-superstandard tableau** of shape `ν`. -/
+@[simp]
+theorem rectify_standardize (L : LRTableau inner outer ν) :
+    L.val.standardize.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
+      (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩ :=
+  (SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord L.property.1).mpr
+    L.property.2
+
+/-- **Standardization of Littlewood--Richardson tableaux**: standardization is a bijection from the
+Littlewood--Richardson tableaux of shape `outer / inner` and content `ν` onto the standard tableaux
+of shape `outer / inner` that rectify to the row-superstandard tableau of shape `ν`. -/
+noncomputable def standardizeEquiv (inner outer ν : YoungDiagram) :
+    LRTableau inner outer ν ≃ {T : SkewStandardYoungTableau inner outer //
+      T.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
+        (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩} :=
+  Equiv.ofBijective
+    (fun L => ⟨L.val.standardize, L.rectify_standardize⟩)
+    ⟨fun L L' h => Subtype.ext <| SkewSemistandardYoungTableau.eq_of_standardize_eq_of_content_eq
+        (congrArg Subtype.val h) (DFunLike.coe_injective (L.property.1.trans L'.property.1.symm)),
+      fun T => (T.val.exists_lrTableau_standardize_eq T.property).imp fun _ h => Subtype.ext h⟩
+
+/-- The bijection `TauCeti.LRTableau.standardizeEquiv` is standardization. -/
+@[simp]
+theorem coe_standardizeEquiv_apply (L : LRTableau inner outer ν) :
+    (standardizeEquiv inner outer ν L : SkewStandardYoungTableau inner outer) =
+      L.val.standardize :=
+  (rfl)
+
+/-- The Littlewood--Richardson tableau that `TauCeti.LRTableau.standardizeEquiv` recovers from a
+standard tableau `T` has standardization `T`. -/
+@[simp]
+theorem standardize_standardizeEquiv_symm (T : {T : SkewStandardYoungTableau inner outer //
+      T.toSemistandard.rectify = ⟨ν, ((SkewStandardYoungTableau.botEquiv ν).symm
+        (StandardYoungTableau.rowSuperstandard ν)).toSemistandard⟩}) :
+    ((standardizeEquiv inner outer ν).symm T).val.standardize = T.val := by
+  rw [← coe_standardizeEquiv_apply, Equiv.apply_symm_apply]
+
+end LRTableau
 
 end TauCeti
 
