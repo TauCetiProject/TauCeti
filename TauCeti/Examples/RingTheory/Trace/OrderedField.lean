@@ -9,8 +9,8 @@ public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.RingTheory.Trace.Defs
-import Mathlib.RingTheory.DualNumber
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.Algebra.TrivSqZeroExt.Finite
 import TauCeti.RingTheory.Trace.OrderedField
 
@@ -42,22 +42,15 @@ open DualNumber TrivSqZeroExt
 
 namespace TauCeti.TraceFormExamples
 
-variable (R : Type*) [Field R]
+variable (R : Type*)
 
 /-! ### The dual numbers -/
 
-/-- The kernel of `u + v ε ↦ u` consists of nilpotent elements. -/
-private theorem ker_fstHom_le_nilradical :
-    RingHom.ker (fstHom R R R : R[ε] →+* R) ≤ nilradical R[ε] := fun x hx ↦ by
-  rw [mem_nilradical, isNilpotent_iff_isNilpotent_fst]
-  have hx : x.fst = 0 := by simpa [RingHom.mem_ker] using hx
-  simp [hx]
-
 /-- The only `R`-algebra map `R[ε] → R` is `u + v ε ↦ u`. -/
-theorem algHom_dualNumber_eq_fstHom (φ : R[ε] →ₐ[R] R) : φ = fstHom R R R :=
-  algHom_eq_of_ker_le_nilradical (ker_fstHom_le_nilradical R) φ
+example [CommRing R] [IsReduced R] (φ : R[ε] →ₐ[R] R) : φ = fstHom R R R :=
+  algHom_eq_fstHom φ
 
-variable [LinearOrder R] [IsStrictOrderedRing R]
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- The trace form of `R[ε]`, twisted by `1`, has one positive and no negative square. -/
 theorem sigPos_sigNeg_traceForm_compl₂_lmul_one_dualNumber :
@@ -65,8 +58,8 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul_one_dualNumber :
         ((Algebra.traceForm R R[ε]).compl₂ (Algebra.lmul R R[ε] 1))) = 1 ∧
       sigNeg (LinearMap.BilinMap.toQuadraticMap
         ((Algebra.traceForm R R[ε]).compl₂ (Algebra.lmul R R[ε] 1))) = 0 := by
-  rw [sigPos_traceForm_compl₂_lmul_of_ker_le_nilradical (ker_fstHom_le_nilradical R),
-    sigNeg_traceForm_compl₂_lmul_of_ker_le_nilradical (ker_fstHom_le_nilradical R)]
+  rw [sigPos_traceForm_compl₂_lmul_of_ker_le_nilradical (kerIdeal_le_nilradical R R),
+    sigNeg_traceForm_compl₂_lmul_of_ker_le_nilradical (kerIdeal_le_nilradical R R)]
   simp [zero_le_one.not_gt]
 
 /-- The trace form of `R[ε]` twisted by `ε` has no positive and no negative square. -/
@@ -75,16 +68,16 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul_eps_dualNumber :
         ((Algebra.traceForm R R[ε]).compl₂ (Algebra.lmul R R[ε] ε))) = 0 ∧
       sigNeg (LinearMap.BilinMap.toQuadraticMap
         ((Algebra.traceForm R R[ε]).compl₂ (Algebra.lmul R R[ε] ε))) = 0 := by
-  rw [sigPos_traceForm_compl₂_lmul_of_ker_le_nilradical (ker_fstHom_le_nilradical R),
-    sigNeg_traceForm_compl₂_lmul_of_ker_le_nilradical (ker_fstHom_le_nilradical R)]
+  rw [sigPos_traceForm_compl₂_lmul_of_ker_le_nilradical (kerIdeal_le_nilradical R R),
+    sigNeg_traceForm_compl₂_lmul_of_ker_le_nilradical (kerIdeal_le_nilradical R R)]
   simp
 
 /-! ### The quadratic extension `R[i]` -/
 
 /-- There is no `R`-algebra map `R[i] → R`. -/
-theorem isEmpty_algHom_quadraticAlgebra_neg_one_zero :
-    IsEmpty (QuadraticAlgebra R (-1) 0 →ₐ[R] R) :=
-  QuadraticAlgebra.isEmpty_algHom_of_discr_neg (by norm_num [QuadraticAlgebra.discr_def])
+theorem isEmpty_algHom_quadraticAlgebra_neg_one_zero (R : Type*) [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] [Nontrivial R] : IsEmpty (QuadraticAlgebra R (-1) 0 →ₐ[R] R) :=
+  QuadraticAlgebra.isEmpty_algHom_of_discr_neg (by simp [QuadraticAlgebra.discr_def])
 
 /-- The trace form of `R[i]` twisted by `i` has one positive and one negative square, hence
 signature `0`. -/

@@ -7,6 +7,7 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.QuadraticDiscriminant
 
 /-!
 # Discriminants, nonnegative norms, and units in quadratic algebras
@@ -46,24 +47,27 @@ theorem norm_nonneg_of_discr_nonpos {R : Type*} [CommRing R] [LinearOrder R]
 theorem norm_pos_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {a b : R} (h : discr a b < 0) {z : QuadraticAlgebra R a b}
     (hz : z ≠ 0) : 0 < norm z := by
-  have h4 := four_mul_norm_eq z
-  by_cases him : z.im = 0
-  · have hre : z.re ≠ 0 := fun hre ↦ hz (QuadraticAlgebra.ext hre him)
-    simpa [norm_def, him] using mul_self_pos.2 hre
-  · nlinarith [sq_nonneg (trace z), mul_neg_of_neg_of_pos h (sq_pos_of_ne_zero him)]
+  have hd : discrim 1 b (-a) < 0 := by
+    rw [discr_def] at h
+    rw [discrim]
+    linarith
+  have hz' : z.re ≠ 0 ∨ z.im ≠ 0 := by
+    contrapose! hz
+    exact QuadraticAlgebra.ext hz.1 hz.2
+  have := pos_of_discrim_lt_zero one_pos hd hz'
+  rw [norm_def]
+  linarith
 
 /-- **No root in the base ring when the discriminant is negative.** Over an ordered ring `R`, if
-`b² + 4a < 0` then there is no `R`-algebra map `QuadraticAlgebra R a b → R`: it would send `ω` to a
-root `r` of `X² - b X - a`, for which `(2r - b)² = b² + 4a`. -/
+`b² + 4a < 0` then there is no `R`-algebra map `QuadraticAlgebra R a b → R`: the discriminant is a
+square in `QuadraticAlgebra R a b`, so such a map would make it a square in `R`. -/
 theorem isEmpty_algHom_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {a b : R} (h : discr a b < 0) :
+    [IsOrderedRing R] {a b : R} (h : discr a b < 0) :
     IsEmpty (QuadraticAlgebra R a b →ₐ[R] R) := by
-  refine ⟨fun φ ↦ ?_⟩
-  have hφ : φ ω * φ ω = a + b * φ ω := by
-    rw [← map_mul, omega_mul_omega_eq_add]
-    simp
-  rw [discr_def] at h
-  nlinarith [sq_nonneg (2 * φ ω - b)]
+  refine ⟨fun φ ↦ h.not_ge ?_⟩
+  have hφ := congrArg φ (algebraMap_discr a b)
+  rw [AlgHom.commutes, Algebra.algebraMap_self_apply, map_pow] at hφ
+  exact hφ ▸ sq_nonneg _
 
 /-- **Units of a nonpositive-discriminant integral quadratic algebra have norm `1`.** -/
 theorem norm_eq_one_of_discr_nonpos {a b : ℤ} (hd : discr a b ≤ 0)
