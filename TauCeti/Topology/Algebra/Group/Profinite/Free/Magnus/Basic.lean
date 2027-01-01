@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Algebra
-public import TauCeti.Algebra.FreeAlgebra.TruncatedMagnus
+public import TauCeti.Algebra.FreeAlgebra.KillCompl
+public import TauCeti.Topology.Algebra.FreeAlgebra.TruncatedMagnus
 
 /-!
 # The profinite Magnus algebra
@@ -40,7 +40,8 @@ pro-`p` Galois group of a local field of characteristic `p` [Abrashkin 2010, §1
 * `TauCeti.MagnusAlgebra.X`: the generators.
 * `TauCeti.MagnusAlgebra.ofFreeAlgebra`: the inclusion of the noncommutative polynomials.
 * `TauCeti.MagnusAlgebra.filtration`: the filtration by word length; `filtration 1` is the
-  augmentation ideal `𝒥` and `filtration n` is its closed `n`-th power.
+  augmentation ideal `𝒥`, and over a Hausdorff topological ring `filtration n` is the closure of
+  its `n`-th power.
 
 ## Main results
 
@@ -53,8 +54,8 @@ pro-`p` Galois group of a local field of characteristic `p` [Abrashkin 2010, §1
   a Hausdorff algebra is determined by the images of the generators.
 * `TauCeti.MagnusAlgebra.mem_filtration_succ_iff`: `filtration (n + 1)` is the kernel of the
   projections to the levels of degree `n`.
-* `TauCeti.MagnusAlgebra.closure_filtration_one_pow`: `filtration n` is the closure of the
-  `n`-th power of the augmentation ideal.
+* `TauCeti.MagnusAlgebra.closure_filtration_one_pow`: over a Hausdorff topological ring,
+  `filtration n` is the closure of the `n`-th power of the augmentation ideal.
 
 ## References
 
@@ -71,49 +72,6 @@ open Filter Topology TauCeti.TruncatedMagnusAlgebra
 namespace TauCeti
 
 variable (R : Type*) [CommRing R] (I : Type*)
-
-/-! ### The topology of the finite levels -/
-
-namespace TruncatedMagnusAlgebra
-
-variable [TopologicalSpace R] (X : Type*) (d : ℕ)
-
-/-- A truncated Magnus algebra over a topological ring `R` carries the module topology. For
-finitely many variables it is a finite free `R`-module, and this is the product topology on the
-coefficients of the words. -/
-noncomputable instance instTopologicalSpace : TopologicalSpace (TruncatedMagnusAlgebra R X d) :=
-  moduleTopology R _
-
-instance : IsModuleTopology R (TruncatedMagnusAlgebra R X d) :=
-  ⟨rfl⟩
-
-/-- A truncated Magnus algebra on finitely many variables over a topological ring is a topological
-ring. -/
-instance [IsTopologicalRing R] [Finite X] : IsTopologicalRing (TruncatedMagnusAlgebra R X d) :=
-  IsModuleTopology.isTopologicalRing R _
-
-variable [IsTopologicalSemiring R]
-
-variable {R X d} in
-/-- The coefficients in the word basis of a truncated Magnus algebra depend continuously on the
-element. -/
-theorem continuous_basisWords_repr : Continuous fun x : TruncatedMagnusAlgebra R X d ↦
-    ⇑((basisWords R X d).repr x) := by
-  let f : TruncatedMagnusAlgebra R X d →ₗ[R] {w : FreeMonoid X // w.toList.length ≤ d} → R :=
-    Finsupp.lcoeFun ∘ₗ (basisWords R X d).repr.toLinearMap
-  -- the module topology is finer than any topology making addition and scalar multiplication
-  -- continuous, such as the topology induced by the coefficients
-  have : @ContinuousAdd _ (TopologicalSpace.induced f inferInstance) _ := continuousAdd_induced f
-  have : @ContinuousSMul R _ _ _ (TopologicalSpace.induced f inferInstance) :=
-    continuousSMul_induced f
-  exact continuous_iff_le_induced.2 (moduleTopology_le (τA := .induced f inferInstance) R _)
-
-/-- A truncated Magnus algebra over a Hausdorff topological ring is Hausdorff. -/
-instance [T2Space R] : T2Space (TruncatedMagnusAlgebra R X d) :=
-  .of_injective_continuous (fun _ _ h ↦ (basisWords R X d).repr.injective (Finsupp.ext
-    (congrFun h))) continuous_basisWords_repr
-
-end TruncatedMagnusAlgebra
 
 namespace MagnusAlgebra
 
@@ -325,15 +283,28 @@ noncomputable def ofFreeAlgebra : FreeAlgebra R I →ₐ[R] MagnusAlgebra R I :=
 theorem ofFreeAlgebra_ι (i : I) : ofFreeAlgebra R I (FreeAlgebra.ι R i) = X R i :=
   FreeAlgebra.lift_ι_apply _ _
 
+/-- The projection to a level `(S, d)` of the image of a noncommutative polynomial is the class in
+the truncated Magnus algebra of the polynomial with the variables outside `S` deleted. -/
+@[simp]
+theorem proj_ofFreeAlgebra (j : Finset I × ℕ) (p : FreeAlgebra R I) :
+    proj R I j (ofFreeAlgebra R I p) =
+      TruncatedMagnusAlgebra.mk R j.1 j.2 (FreeAlgebra.killCompl Subtype.val_injective p) := by
+  rw [← AlgHom.comp_apply, ← AlgHom.comp_apply]
+  congr 1
+  refine FreeAlgebra.hom_ext (funext fun i ↦ ?_)
+  by_cases hi : i ∈ j.1
+  · simpa [proj_X hi] using (congrArg (TruncatedMagnusAlgebra.mk R j.1 j.2)
+      (FreeAlgebra.killCompl_ι (R := R) Subtype.val_injective ⟨i, hi⟩)).symm
+  · simp [proj_X_of_notMem hi, FreeAlgebra.killCompl_ι_eq_zero (R := R) Subtype.val_injective
+      (l := i) fun s hs ↦ hi (hs ▸ s.property)]
+
 /-- The projection to a level `(S, d)` of the image of a noncommutative polynomial in the
 variables `S` is its class in the truncated Magnus algebra. -/
 theorem proj_ofFreeAlgebra_lift_val (j : Finset I × ℕ) (p : FreeAlgebra R j.1) :
     proj R I j (ofFreeAlgebra R I (FreeAlgebra.lift R (fun s : j.1 ↦ FreeAlgebra.ι R (s : I)) p)) =
       TruncatedMagnusAlgebra.mk R j.1 j.2 p := by
-  rw [← AlgHom.comp_apply, ← AlgHom.comp_apply]
-  congr 1
-  refine FreeAlgebra.hom_ext (funext fun s ↦ ?_)
-  simp [proj_X s.property]
+  rw [proj_ofFreeAlgebra]
+  exact congrArg _ (FreeAlgebra.killCompl_lift_ι_comp Subtype.val_injective p)
 
 /-- Every element of a finite level is the projection of a noncommutative polynomial. -/
 theorem exists_proj_ofFreeAlgebra_eq (j : Finset I × ℕ) (y : TruncatedMagnusAlgebra R j.1 j.2) :
@@ -411,6 +382,10 @@ variable (R I)
 instance instIsTopologicalRing [IsTopologicalRing R] : IsTopologicalRing (MagnusAlgebra R I) :=
   inferInstanceAs (IsTopologicalRing (compatibleFamilies R I).toSubring)
 
+/-- Scalar multiplication by the topological ring `R` on the Magnus algebra is continuous. -/
+instance : ContinuousSMul R (MagnusAlgebra R I) :=
+  inferInstanceAs (ContinuousSMul R (compatibleFamilies R I))
+
 /-- The Magnus algebra over a Hausdorff topological ring is Hausdorff. -/
 instance [IsTopologicalSemiring R] [T2Space R] : T2Space (MagnusAlgebra R I) :=
   inferInstanceAs (T2Space (compatibleFamilies R I))
@@ -425,8 +400,8 @@ variable (R I) in
 /-- The `n`-th step of the filtration of the Magnus algebra by word length: the ideal of the power
 series all of whose monomials have degree at least `n`, that is, whose projections to every finite
 level lie in the `n`-th step of its word-length filtration. The ideal `filtration 1` is the
-augmentation ideal `𝒥`, and `filtration n` is the closure of its `n`-th power
-(`TauCeti.MagnusAlgebra.closure_filtration_one_pow`). -/
+augmentation ideal `𝒥`, and over a Hausdorff topological ring `filtration n` is the closure of its
+`n`-th power (`TauCeti.MagnusAlgebra.closure_filtration_one_pow`). -/
 noncomputable def filtration (n : ℕ) : Ideal (MagnusAlgebra R I) :=
   ⨅ j : Finset I × ℕ,
     (TruncatedMagnusAlgebra.filtration (R := R) (X := j.1) (d := j.2) n).comap (proj R I j)
