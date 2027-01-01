@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.IdentDistribIndep
+import TauCeti.Analysis.Normed.Field.UnitSphere
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
@@ -50,14 +51,6 @@ namespace ProbabilityTheory
 variable {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι] [MeasurableSpace E]
   {μ : Measure Ω} {Z : ι → Ω → E}
 
-/-- Two scalars of equal norm differ by a factor of norm one. -/
-private theorem exists_norm_eq_one_mul_eq {𝕜 : Type*} [NormedField 𝕜] {x y : 𝕜}
-    (h : ‖x‖ = ‖y‖) : ∃ u : 𝕜, ‖u‖ = 1 ∧ u * x = y := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · obtain rfl : y = 0 := by simpa using h.symm
-    exact ⟨1, norm_one, mul_zero 1⟩
-  · exact ⟨y / x, by rw [norm_div, ← h, div_self (norm_ne_zero_iff.2 hx)], div_mul_cancel₀ _ hx⟩
-
 section Seminormed
 
 variable [SeminormedAddCommGroup E] [OpensMeasurableSpace E]
@@ -86,7 +79,8 @@ theorem iIndepFun.eLpNorm_sum_smul_eq_of_forall_norm_eq
     by_cases h : a i = b i
     · rw [h]
       exact .refl ((hZ i).const_smul (b i)).aemeasurable
-    obtain ⟨u, hu, hui⟩ := exists_norm_eq_one_mul_eq (hab i).symm
+    obtain ⟨u, hu, hui⟩ :=
+      TauCeti.norm_eq_norm_iff_exists_norm_eq_one_mul_eq.1 (hab i).symm
     simpa only [Function.comp_def, id_eq, smul_smul, (mul_comm (b i) u).trans hui] using
       (hs' i h u hu).comp (hsmul (b i))
   have hjoint := IdentDistrib.pi hid (hind.comp _ fun i ↦ hsmul (a i))
@@ -106,7 +100,7 @@ theorem iIndepFun.eLpNorm_sum_smul_eq_of_phase_invariant_except_one
     {a b : ι → 𝕜} (hab : ∀ i, ‖a i‖ = ‖b i‖) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, b i • Z i ω) p μ := by
   -- Multiplying all coefficients by a common phase gives them the same value at `j`.
-  obtain ⟨u, hu, huj⟩ := exists_norm_eq_one_mul_eq (hab j)
+  obtain ⟨u, hu, huj⟩ := TauCeti.norm_eq_norm_iff_exists_norm_eq_one_mul_eq.1 (hab j)
   calc eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ
       = eLpNorm (u • fun ω ↦ ∑ i, a i • Z i ω) p μ := by
         rw [eLpNorm_const_smul', ← ofReal_norm, hu, ENNReal.ofReal_one, one_mul]

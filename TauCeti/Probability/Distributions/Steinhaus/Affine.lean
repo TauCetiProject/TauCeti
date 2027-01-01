@@ -26,7 +26,7 @@ complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contracti
 holomorphic functions on the unit disc, applied to `x + z • y`. The rest of the file proves the
 necessity.
 
-The case `k = 1` extends to random vectors `Y` and `N` that need not be independent. If the `Lᵖ`
+The case `p = q` extends to random vectors `Y` and `N` that need not be independent. If the `Lᵖ`
 norm of `Y + c • N` depends only on `‖c‖`, then it is nondecreasing in `‖c‖`
 (`TauCeti.Probability.eLpNorm_add_smul_mono_of_phase_invariant`).
 
@@ -254,7 +254,8 @@ theorem eLpNorm_add_smul_mono_of_phase_invariant {Ω E : Type*} [MeasurableSpace
   rw [havg, havg]
   refine eLpNorm_mono_eNorm (hF (c * b)).eLpNorm_prod_left fun ω ↦ ?_
   simpa [smul_smul, mul_assoc, mul_left_comm c] using
-    eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le one_ne_zero (c := c)
-      (by simpa using pow_le_one₀ (n := 2) (norm_nonneg _) hc) p (Y ω) (b • N ω)
+    eLpNorm_add_mul_smul_phaseLaw_le hp hc
+      (mul_le_of_le_one_right' (pow_le_one₀ zero_le (by simpa [← ofReal_norm] using hc)))
+      (Y ω) (b • N ω)
 
 end TauCeti.Probability
