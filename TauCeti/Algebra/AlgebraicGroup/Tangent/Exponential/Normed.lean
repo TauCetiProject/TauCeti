@@ -39,11 +39,13 @@ If `D` is locally nilpotent, then the series is a finite sum, and the exponentia
 ## Main definitions
 
 * `TauCeti.Bialgebra.normedExp`: the exponential of a tangent vector.
+* `TauCeti.Bialgebra.normedExpHom`: the exponential as a one-parameter homomorphism.
 
 ## Main results
 
 * `TauCeti.Bialgebra.hasSum_normedExp_apply`: the values of the exponential as sums of series.
 * `TauCeti.Bialgebra.normedExp_add`: the one-parameter law `exp((a + b) d) = exp(a d) * exp(b d)`.
+* `TauCeti.Bialgebra.normedExp_neg`: for an affine group, `exp(-b d)` is the inverse of `exp(b d)`.
 * `TauCeti.Bialgebra.mapValue_normedExp`, `BialgHom.mapDomain_normedExp`: naturality in the value
   algebra and in the group.
 * `TauCeti.Bialgebra.normedExp_eq_expPointAt`: agreement with the algebraic exponential.
@@ -71,19 +73,12 @@ theorem exists_forall_norm_counit_iterate_leftInvariantDerivation_le {𝕜 H : T
     ∃ C r : ℝ, 0 ≤ C ∧ 0 ≤ r ∧
       ∀ n : ℕ, ‖Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)‖ ≤ C * r ^ n := by
   obtain ⟨N, hN, hh⟩ := Subcomodule.exists_finite_subcomodule_mem (R := 𝕜) (C := H) h
-  let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup 𝕜
-  have hsemi : Function.Semiconj (Subtype.val : N → H)
-      (Comodule.differential (R := 𝕜) (H := H) (M := N) d) (leftInvariantDerivation d) := by
-    intro x
-    have hsub := (Subcomodule.subtype N).map_differential d x
-    simpa only [Subcomodule.subtype_apply, ← toLinearMap_leftInvariantDerivation,
-      Derivation.coeFn_coe] using hsub
   have : Module.Finite 𝕜 N := hN
   obtain ⟨C, r, hC, hr, hle⟩ := Module.End.exists_forall_norm_dual_pow_apply_le
     (Comodule.differential (R := 𝕜) (H := H) (M := N) d)
     (Coalgebra.counit (R := 𝕜) (A := H) ∘ₗ N.toSubmodule.subtype) ⟨h, hh⟩
   refine ⟨C, r, hC, hr, fun n ↦ ?_⟩
-  have hn := hsemi.iterate_right n ⟨h, hh⟩
+  have hn := (semiconj_subtypeVal_differential_leftInvariantDerivation N d).iterate_right n ⟨h, hh⟩
   rw [← FunLike.coe_pow_eq_iterate] at hn
   rw [← hn]
   exact hle n
@@ -215,6 +210,13 @@ theorem normedExp_zero : normedExp d (0 : B) = 1 := by
   · simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one]
   · rw [zero_pow hn, smul_zero]
 
+/-- The exponential of the zero tangent vector is the identity. -/
+@[simp]
+theorem normedExp_zero_left (b : B) :
+    normedExp (0 : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜)) b = 1 := by
+  have h := normedExp_smul (0 : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜)) (0 : 𝕜) b
+  rwa [smul_zero, zero_smul, normedExp_zero] at h
+
 /-- **The one-parameter law.** The exponential turns addition of parameters into the
 multiplication of points. -/
 theorem normedExp_add (a b : B) : normedExp d (a + b) = normedExp d a * normedExp d b := by
@@ -237,6 +239,24 @@ theorem normedExp_add (a b : B) : normedExp d (a + b) = normedExp d a * normedEx
   rw [smul_mul_smul_comm, mul_mul_mul_comm, ← Nat.inv_factorial_mul_choose _ _ _ rfl,
     ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul]
   ring_nf
+
+/-- The exponential of a tangent vector as a one-parameter homomorphism on the value algebra. -/
+noncomputable def normedExpHom (B : Type*) [NormedCommRing B] [NormedAlgebra 𝕜 B]
+    [CompleteSpace B] : Multiplicative B →* WithConv (H →ₐ[𝕜] B) where
+  toFun b := normedExp d b.toAdd
+  map_one' := normedExp_zero d
+  map_mul' a b := normedExp_add d a.toAdd b.toAdd
+
+/-- The one-parameter homomorphism evaluates the exponential. -/
+@[simp]
+theorem normedExpHom_apply (b : Multiplicative B) : normedExpHom d B b = normedExp d b.toAdd :=
+  (rfl)
+
+/-- For an affine group, the exponential sends the negative of a parameter to the inverse point. -/
+theorem normedExp_neg {H : Type*} [CommRing H] [HopfAlgebra 𝕜 H]
+    (d : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜)) (b : B) :
+    normedExp d (-b) = (normedExp d b)⁻¹ := by
+  rw [eq_inv_iff_mul_eq_one, ← normedExp_add, neg_add_cancel, normedExp_zero]
 
 /-- The exponential is natural in the value algebra. -/
 theorem mapValue_normedExp {C : Type*} [NormedCommRing C] [NormedAlgebra 𝕜 C] [CompleteSpace C]

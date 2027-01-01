@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.InverseAdjoint
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.InverseTranspose
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
 
@@ -74,10 +75,8 @@ theorem GeneralLinear.ClosedImmersion.exists_finiteCartanMatrixModel (e : Closed
   have hemb := e.isClosedEmbedding_onPoints ℝ
   have hθ (x : WithConv (H →ₐ[ℝ] ℝ)) :
       e.onPoints ℝ (BialgHom.mapDomain θ.hom.hom x) = (star (e.onPoints ℝ x))⁻¹ := by
-    rw [e.onPoints_mapDomain_eq_inverseTranspose he]
-    refine Units.ext ?_
-    rw [GeneralLinearGroup.coe_inverseTranspose, ← star_inv, Units.coe_star,
-      star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+    rw [e.onPoints_mapDomain_eq_inverseTranspose he,
+      GeneralLinearGroup.inverseTranspose_eq_star_inv, star_inv]
   let f : WithConv (H →ₐ[ℝ] ℝ) →ₜ* GL (Fin e.dim) ℝ := ⟨e.onPoints ℝ, hemb.continuous⟩
   let E : WithConv (H →ₐ[ℝ] ℝ) ≃ₜ* (e.onPoints ℝ).range :=
     f.equivRangeOfIsEmbedding hemb.isEmbedding
@@ -88,6 +87,9 @@ theorem GeneralLinear.ClosedImmersion.exists_finiteCartanMatrixModel (e : Closed
     E.continuous.finite_connectedComponents_of_surjective E.surjective
   let M : FiniteCartanMatrixModel (WithConv (H →ₐ[ℝ] ℝ)) :=
     .ofContinuousMulEquiv E hemb.isClosed_range hstar hfin
+  -- The matrix group of the model `M` is the range of `e.onPoints ℝ`, and its projection `M.π` is
+  -- `E`, by definition. The group occurs in the type of `M.π`, so the equation for `M.π` below is
+  -- applied to `E` up to this unfolding and not rewritten with.
   refine ⟨M, fun x ↦ E.injective ((M.map_cartanInvolution x).trans (Subtype.ext ?_))⟩
   have hE (y : WithConv (H →ₐ[ℝ] ℝ)) : (E y : GL (Fin e.dim) ℝ) = e.onPoints ℝ y :=
     congrArg Subtype.val (f.equivRangeOfIsEmbedding_apply hemb.isEmbedding y)

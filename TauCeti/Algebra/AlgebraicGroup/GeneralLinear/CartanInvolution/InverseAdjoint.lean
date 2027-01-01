@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 import TauCeti.Algebra.AlgebraicGroup.CartanInvolution.Density
 import TauCeti.Algebra.AlgebraicGroup.CartanInvolution.Quotient
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.InverseTranspose
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -27,9 +28,11 @@ positive-definite symmetric real matrix `S` with
 ρ(θ(g))ᵀ * S * ρ(g) = S,   that is   ρ(θ(g)) = S⁻¹ * (ρ(g)⁻¹)ᵀ * S,
 ```
 
-for the points `g` of `G` with values in every commutative `ℝ`-algebra. So `θ(g)` is the inverse of
-the adjoint of `g` for the inner product `S`. Changing the basis of `ℝⁿ` to an orthonormal basis for
-`S`, one obtains a closed immersion for which `θ` is inverse transpose.
+for the points `g` of `G` with values in every commutative `ℝ`-algebra. It is enough to have this
+equation on the universal point, the identity of the coordinate algebra
+(`TauCeti.GeneralLinear.ClosedImmersion.transpose_onPoints_mapDomain_mul_mul_eq`). So `θ(g)` is the
+inverse of the adjoint of `g` for the inner product `S`. Changing the basis of `ℝⁿ` to an
+orthonormal basis for `S`, one obtains a closed immersion for which `θ` is inverse transpose.
 
 If `θ` is a Cartan involution, then its twisted real points form a compact group `U`, which
 preserves a positive-definite Hermitian form on `ℂⁿ`. Since `U` is stable under complex conjugation,
@@ -38,15 +41,17 @@ for `g` in `U`, the displayed equation holds on `U`. It is an equation between r
 and `U` is Zariski dense in `G`. Conversely, the displayed equation embeds the twisted real points
 of `θ` as a closed subset of the compact unitary group of `S`.
 
-The direct implication needs `G` to be connected. On `G = 𝔾ₘ × μ₂` the involution
-`θ(t, s) = (s * t⁻¹, s)` has the compact group `{(t, 1) : |t| = 1}` of twisted real points. But for
-`g = (1, -1)` and `z = (-1, 1)` one has `θ(g) = z * g`, so the displayed equation would give
-`⟪g v, g v⟫ = -⟪v, v⟫` for the vectors `v` with `z v = -v`.
+The converse holds without connectedness, but the direct implication needs `G` to be connected. On
+`G = 𝔾ₘ × μ₂` the involution `θ(t, s) = (s * t⁻¹, s)` has the compact group `{(t, 1) : |t| = 1}` of
+twisted real points. But for `g = (1, -1)` and `z = (-1, 1)` one has `θ(g) = z * g`, so the
+displayed equation would give `⟪g v, g v⟫ = -⟪v, v⟫` for the vectors `v` with `z v = -v`.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.ClosedImmersion.coord_inverseTransposeCoordinateIso_iff`: an automorphism
-  is inverse transpose in given matrix coordinates if it is so on the universal point.
+* `TauCeti.GeneralLinear.ClosedImmersion.isCartanInvolution`,
+  `TauCeti.GeneralLinear.ClosedImmersion.isCartanInvolution_of_posDef`: an automorphism of an affine
+  group, connected or not, is a Cartan involution if it is inverse transpose in some matrix
+  coordinates, or the inverse adjoint for a positive-definite form.
 * `TauCeti.isCartanInvolution_iff_exists_posDef`: an automorphism is a Cartan involution exactly
   when it is the inverse adjoint for a positive-definite form on a given faithful representation.
 * `TauCeti.isCartanInvolution_iff_exists_closedImmersion`: an automorphism is a Cartan involution
@@ -65,92 +70,12 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
-universe u v
-
-namespace GeneralLinear.ClosedImmersion
-
-variable {k : Type u} [CommRing k] {H : CommHopfAlgCat.{v} k} {θ : H ≅ H} (e : ClosedImmersion k H)
-
-/-- If `θ` is inverse transpose in the matrix coordinates `e`, then it sends every point, with
-values in any algebra, to the point with the inverse transpose matrix. -/
-theorem onPoints_mapDomain_eq_inverseTranspose
-    (he : ∀ x, e.coord ((inverseTransposeCoordinateIso k e.dim).hom.hom x) = θ.hom.hom (e.coord x))
-    {A : Type*} [CommRing A] [Algebra k A] (x : WithConv (H →ₐ[k] A)) :
-    e.onPoints A (BialgHom.mapDomain θ.hom.hom x) =
-      GeneralLinearGroup.inverseTranspose (e.onPoints A x) := by
-  rw [onPoints_eq, onPoints_eq, ← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso]
-  refine congrArg (pointsMulEquiv e.dim) (WithConv.ext (AlgHom.ext fun y ↦ ?_))
-  simp only [BialgHom.mapDomain_apply_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom]
-  rw [he]
-
-/-- An automorphism `θ` is inverse transpose in the matrix coordinates `e` exactly when it sends the
-universal point, the identity of `H`, to the point with the inverse transpose matrix. -/
-theorem coord_inverseTransposeCoordinateIso_iff :
-    (∀ x, e.coord ((inverseTransposeCoordinateIso k e.dim).hom.hom x) = θ.hom.hom (e.coord x)) ↔
-      e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id k H))) =
-        GeneralLinearGroup.inverseTranspose (e.onPoints H (toConv (AlgHom.id k H))) := by
-  refine ⟨fun h ↦ e.onPoints_mapDomain_eq_inverseTranspose h _, fun h x ↦ ?_⟩
-  rw [onPoints_eq, onPoints_eq, ← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
-    (pointsMulEquiv e.dim).injective.eq_iff, WithConv.ext_iff, AlgHom.ext_iff] at h
-  simpa only [BialgHom.mapDomain_apply_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    AlgHom.id_apply] using (h x).symm
-
-/-- If `θ` is the inverse adjoint for the form `Pᵀ * P`, then it is inverse transpose after the
-change of basis with `P`. -/
-theorem coord_conj_inverseTransposeCoordinateIso (P : GL (Fin e.dim) k)
-    (h : (e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id k H)))).valᵀ *
-      (P.valᵀ * P.val).map (algebraMap k H) * (e.onPoints H (toConv (AlgHom.id k H))).val =
-        (P.valᵀ * P.val).map (algebraMap k H)) (x : coordinateHopfAlgebra k e.dim) :
-    (e.conj P).coord ((inverseTransposeCoordinateIso k e.dim).hom.hom x) =
-      θ.hom.hom ((e.conj P).coord x) := by
-  refine (e.conj P).coord_inverseTransposeCoordinateIso_iff.2 ?_ x
-  set Q := GeneralLinearGroup.map (algebraMap k H) P
-  set X := e.onPoints H (toConv (AlgHom.id k H))
-  set Y := e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id k H)))
-  have hPQ : (P.valᵀ * P.val).map (algebraMap k H) = Q.valᵀ * Q.val := by
-    rw [Matrix.map_mul, transpose_map, GeneralLinearGroup.val_map_apply]
-  rw [hPQ] at h
-  have hQ₁ : Q.val * (Q⁻¹).val = 1 := Q.mul_inv
-  have hQ₂ : (Q⁻¹).valᵀ * Q.valᵀ = 1 := by rw [← transpose_mul, hQ₁, transpose_one]
-  have hYX : (Q * Y * Q⁻¹).valᵀ * (Q * X * Q⁻¹).val = 1 := by
-    calc (Q * Y * Q⁻¹).valᵀ * (Q * X * Q⁻¹).val
-        = (Q⁻¹).valᵀ * (Y.valᵀ * (Q.valᵀ * Q.val) * X.val) * (Q⁻¹).val := by
-          simp only [Units.val_mul, transpose_mul, mul_assoc]
-      _ = (Q⁻¹).valᵀ * Q.valᵀ * (Q.val * (Q⁻¹).val) := by rw [h]; simp only [mul_assoc]
-      _ = 1 := by rw [hQ₁, hQ₂, one_mul]
-  have hconj : Q * Y * Q⁻¹ = GeneralLinearGroup.inverseTranspose (Q * X * Q⁻¹) := by
-    refine Units.ext ?_
-    rw [GeneralLinearGroup.coe_inverseTranspose, ← transpose_inj, transpose_transpose]
-    exact (Units.inv_eq_of_mul_eq_one_left hYX).symm
-  exact (e.onPoints_conj H P _).trans
-    (hconj.trans (congrArg GeneralLinearGroup.inverseTranspose (e.onPoints_conj H P _).symm))
-
-end GeneralLinear.ClosedImmersion
-
-section Real
+universe v
 
 open GeneralLinear
-
 open scoped ComplexOrder TauCeti.PointTopology
 
 variable {H : CommHopfAlgCat.{v} ℝ} {θ : H ≅ H} (e : ClosedImmersion ℝ H)
-
-/-- The matrix of a point is the image of the universal matrix. -/
-private theorem val_onPoints_eq_map {A : Type*} [CommRing A] [Algebra ℝ A]
-    (x : WithConv (H →ₐ[ℝ] A)) :
-    (e.onPoints A x).val = (e.onPoints H (toConv (AlgHom.id ℝ H))).val.map x.ofConv := by
-  have h := e.onPoints_toConv_comp x.ofConv (toConv (AlgHom.id ℝ H))
-  rw [ofConv_toConv, AlgHom.comp_id, toConv_ofConv] at h
-  rw [h, GeneralLinearGroup.val_map_apply, RingHom.coe_coe]
-
-private theorem val_onPoints_mapDomain_eq_map {A : Type*} [CommRing A] [Algebra ℝ A]
-    (x : WithConv (H →ₐ[ℝ] A)) :
-    (e.onPoints A (BialgHom.mapDomain θ.hom.hom x)).val =
-      (e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))).val.map x.ofConv := by
-  have h := e.onPoints_mapValue x.ofConv (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))
-  rw [← BialgHom.mapDomain_mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
-    toConv_ofConv] at h
-  rw [h, GeneralLinearGroup.val_map_apply, RingHom.coe_coe]
 
 /-- The matrix of the complex conjugate of a point is the entrywise conjugate. -/
 private theorem val_onPoints_mapValue_conj (p : WithConv (H →ₐ[ℝ] ℂ)) :
@@ -214,16 +139,17 @@ private theorem transpose_mul_mul_eq_of_forall_mem [ConnectedSpace (PrimeSpectru
   have h : ((e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))).valᵀ *
       S.map (algebraMap ℝ H) * (e.onPoints H (toConv (AlgHom.id ℝ H))).val).map p =
         (S.map (algebraMap ℝ H)).map p := by
-    have h₁ := val_onPoints_eq_map e (toConv p)
-    have h₂ := val_onPoints_mapDomain_eq_map (θ := θ) e (toConv p)
+    have h₁ := congrArg Units.val (e.onPoints_eq_map ℂ (toConv p))
+    have h₂ := congrArg Units.val (e.onPoints_mapDomain_eq_map ℂ θ.hom.hom (toConv p))
     rw [mem_twistedRealPointsSubgroup_iff_mapDomain_eq.1 hp', val_onPoints_mapValue_conj] at h₂
-    rw [ofConv_toConv] at h₁ h₂
+    rw [GeneralLinearGroup.val_map_apply, RingHom.coe_coe, ofConv_toConv] at h₁ h₂
     rw [Matrix.map_mul, Matrix.map_mul, transpose_map, ← h₁, ← h₂, hS]
     exact hinv (toConv p) hp'
   exact congrFun₂ h i j
 
-/-- An automorphism which is inverse transpose in some matrix coordinates is a Cartan involution. -/
-private theorem isCartanInvolution_of_coord_inverseTransposeCoordinateIso
+/-- **An automorphism which is inverse transpose in some matrix coordinates is a Cartan
+involution.** The group need not be connected. -/
+theorem GeneralLinear.ClosedImmersion.isCartanInvolution
     (he : ∀ x, e.coord ((inverseTransposeCoordinateIso ℝ e.dim).hom.hom x) =
       θ.hom.hom (e.coord x)) : IsCartanInvolution θ :=
   isCartanInvolution_inverseTransposeCoordinateIso.of_surjective (f := (e.coord : _ →ₐ[ℝ] H))
@@ -244,28 +170,31 @@ private theorem exists_coord_inverseTransposeCoordinateIso_of_posDef
     e.coord_conj_inverseTransposeCoordinateIso _ ?_⟩
   rwa [GeneralLinearGroup.coe_unop_transposeMulEquiv, transpose_transpose]
 
+/-- **An automorphism which is the inverse adjoint for a positive-definite form is a Cartan
+involution.** The equation `θ(x)ᵀ * S * x = S` is needed only on the universal point `x`, the
+identity of `H`. The group need not be connected. -/
+theorem GeneralLinear.ClosedImmersion.isCartanInvolution_of_posDef
+    {S : Matrix (Fin e.dim) (Fin e.dim) ℝ} (hS : S.PosDef)
+    (h : (e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))).valᵀ *
+      S.map (algebraMap ℝ H) * (e.onPoints H (toConv (AlgHom.id ℝ H))).val =
+        S.map (algebraMap ℝ H)) : IsCartanInvolution θ :=
+  let ⟨e', he'⟩ := exists_coord_inverseTransposeCoordinateIso_of_posDef e hS h
+  e'.isCartanInvolution he'
+
 /-- **The inverse-adjoint form of a Cartan involution.** Let `e` be a closed immersion of a
 connected affine group over `ℝ` into `GLₙ`. An automorphism `θ` is a Cartan involution exactly when
 there is a positive-definite symmetric matrix `S` for which `θ(x)` is the inverse adjoint of `x`,
-that is `θ(x)ᵀ * S * x = S`, for the points `x` with values in every commutative `ℝ`-algebra. -/
+that is `θ(x)ᵀ * S * x = S`, for the universal point `x`, the identity of `H`. By
+`TauCeti.GeneralLinear.ClosedImmersion.transpose_onPoints_mapDomain_mul_mul_eq` the equation then
+holds for the points `x` with values in every commutative `ℝ`-algebra. -/
 theorem isCartanInvolution_iff_exists_posDef [ConnectedSpace (PrimeSpectrum H)] :
     IsCartanInvolution θ ↔ ∃ S : Matrix (Fin e.dim) (Fin e.dim) ℝ, S.PosDef ∧
-      ∀ (A : Type v) [CommRing A] [Algebra ℝ A] (x : WithConv (H →ₐ[ℝ] A)),
-        (e.onPoints A (BialgHom.mapDomain θ.hom.hom x)).valᵀ * S.map (algebraMap ℝ A) *
-          (e.onPoints A x).val = S.map (algebraMap ℝ A) := by
-  refine ⟨fun hθ ↦ ?_, fun ⟨S, hS, h⟩ ↦ ?_⟩
-  · obtain ⟨S, hS, hinv⟩ := exists_posDef_of_isCartanInvolution e hθ
-    refine ⟨S, hS, fun A _ _ x ↦ ?_⟩
-    have h := congrArg (fun M ↦ M.map x.ofConv)
-      (transpose_mul_mul_eq_of_forall_mem e hθ.hom_comp_self hinv)
-    have hSA : (S.map (algebraMap ℝ H)).map x.ofConv = S.map (algebraMap ℝ A) := by
-      ext i j
-      simp
-    rw [val_onPoints_mapDomain_eq_map, val_onPoints_eq_map e x]
-    simpa only [Matrix.map_mul, transpose_map, hSA] using h
-  · obtain ⟨e', he'⟩ := exists_coord_inverseTransposeCoordinateIso_of_posDef e hS
-      (h H (toConv (AlgHom.id ℝ H)))
-    exact isCartanInvolution_of_coord_inverseTransposeCoordinateIso e' he'
+      (e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))).valᵀ *
+        S.map (algebraMap ℝ H) * (e.onPoints H (toConv (AlgHom.id ℝ H))).val =
+          S.map (algebraMap ℝ H) := by
+  refine ⟨fun hθ ↦ ?_, fun ⟨_, hS, h⟩ ↦ e.isCartanInvolution_of_posDef hS h⟩
+  obtain ⟨S, hS, hinv⟩ := exists_posDef_of_isCartanInvolution e hθ
+  exact ⟨S, hS, transpose_mul_mul_eq_of_forall_mem e hθ.hom_comp_self hinv⟩
 
 /-- **Cartan involutions are inverse transpose in suitable coordinates.** An automorphism `θ` of a
 connected affine group of finite type over `ℝ` is a Cartan involution exactly when the group has a
@@ -274,11 +203,9 @@ theorem isCartanInvolution_iff_exists_closedImmersion [Algebra.FiniteType ℝ H]
     [ConnectedSpace (PrimeSpectrum H)] :
     IsCartanInvolution θ ↔ ∃ e : ClosedImmersion ℝ H, ∀ x,
       e.coord ((inverseTransposeCoordinateIso ℝ e.dim).hom.hom x) = θ.hom.hom (e.coord x) := by
-  refine ⟨fun hθ ↦ ?_, fun ⟨e, he⟩ ↦ isCartanInvolution_of_coord_inverseTransposeCoordinateIso e he⟩
+  refine ⟨fun hθ ↦ ?_, fun ⟨e, he⟩ ↦ e.isCartanInvolution he⟩
   obtain ⟨e⟩ : Nonempty (ClosedImmersion ℝ H) := inferInstance
   obtain ⟨S, hS, h⟩ := (isCartanInvolution_iff_exists_posDef e).1 hθ
-  exact exists_coord_inverseTransposeCoordinateIso_of_posDef e hS (h H (toConv (AlgHom.id ℝ H)))
-
-end Real
+  exact exists_coord_inverseTransposeCoordinateIso_of_posDef e hS h
 
 end TauCeti

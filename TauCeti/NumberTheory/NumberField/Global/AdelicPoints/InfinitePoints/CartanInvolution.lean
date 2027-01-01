@@ -16,15 +16,11 @@ import TauCeti.Geometry.Lie.RealReductive.Conjugation
 
 Let `K` be a number field and `G = Spec H` a smooth affine group over `K`. The infinite adelic
 points `G(K_∞) = ∏_{w | ∞} G(K_w)` are the real points of the real algebraic group
-`(Res_{K/ℚ} G)_ℝ`. Suppose that this group is connected, as it is for connected reductive `G`
-(`TauCeti.reductiveCommHopfAlgProperty.connectedSpace_tensorProduct_weilRestriction`), and let `θ`
-be a Cartan involution of it. Then `θ` is a Cartan involution of the Lie group `G(K_∞)`, and
-`G(K_∞)` is a real reductive Lie group.
-
-## Main definitions
-
-* `TauCeti.Algebra.WeilRestriction.baseChangeRealPointsContinuousMulEquiv`: the real points of
-  `(Res_{K/ℚ} G)_ℝ` are the infinite adelic points of `G`.
+`(Res_{K/ℚ} G)_ℝ`. Suppose that this group is connected, as it is for connected `G`
+(`TauCeti.connectedSpace_tensorProduct_weilRestriction`), and let `θ` be a Cartan involution of it.
+Then `θ` is a Cartan involution of the Lie group `G(K_∞)`, and `G(K_∞)` is a real reductive Lie
+group. Here `G(K_∞)` is identified with the real points of `(Res_{K/ℚ} G)_ℝ` by
+`TauCeti.Algebra.WeilRestriction.baseChangeRealPointsContinuousMulEquiv`.
 
 ## Main results
 
@@ -52,36 +48,9 @@ namespace TauCeti
 
 open AdelicPoints PointTopology TauCeti.Algebra
 
-variable (K H : Type*) [Field K] [NumberField K] [CommRing H]
-
-section Bialgebra
-
-variable [Bialgebra K H]
-
-/-- **The infinite adelic points are the real points of a real algebraic group.** For an affine
-group, or only an affine monoid, `G = Spec H` over a number field `K`, the real points of the base
-change `(Res_{K/ℚ} G)_ℝ` are the points of `G` over the infinite adeles of `K`, as topological
-groups or monoids. -/
-def Algebra.WeilRestriction.baseChangeRealPointsContinuousMulEquiv :
-    WithConv (ℝ ⊗[ℚ] WeilRestriction ℚ K H →ₐ[ℝ] ℝ) ≃ₜ* InfinitePoints K H :=
-  (baseChangePointsContinuousMulEquiv (k := ℚ) (K := ℝ)).symm.trans
-    (WeilRestriction.realPointsContinuousMulEquiv K H)
-
-/-- On the base change of a real point `x` of `Res_{K/ℚ} G`, the isomorphism
-`(Res_{K/ℚ} G)_ℝ(ℝ) ≃ G(K_∞)` is the isomorphism `(Res_{K/ℚ} G)(ℝ) ≃ G(K_∞)`. -/
-@[simp]
-theorem Algebra.WeilRestriction.baseChangeRealPointsContinuousMulEquiv_baseChangePointsMulEquiv
-    (x : WithConv (WeilRestriction ℚ K H →ₐ[ℚ] ℝ)) :
-    baseChangeRealPointsContinuousMulEquiv K H (AlgHom.baseChangePointsMulEquiv x) =
-      realPointsContinuousMulEquiv K H x := by
-  rw [← baseChangePointsContinuousMulEquiv_apply, baseChangeRealPointsContinuousMulEquiv,
-    ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.symm_apply_apply]
-
-end Bialgebra
-
 namespace IsCartanInvolution
 
-variable {K H} [HopfAlgebra K H] [Algebra.Smooth K H]
+variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H] [Algebra.Smooth K H]
   [ConnectedSpace (PrimeSpectrum (ℝ ⊗[ℚ] WeilRestriction ℚ K H))]
   {θ : CommHopfAlgCat.of ℝ (ℝ ⊗[ℚ] WeilRestriction ℚ K H) ≅
     CommHopfAlgCat.of ℝ (ℝ ⊗[ℚ] WeilRestriction ℚ K H)}

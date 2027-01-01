@@ -50,6 +50,8 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
 
 * `TauCeti.Bialgebra.leftInvariantDerivation`: the left-invariant derivation extending a tangent
   vector at the identity.
+* `TauCeti.Bialgebra.semiconj_subtypeVal_differential_leftInvariantDerivation`: on a subcomodule of
+  `H` it is the differentiated action of the tangent vector.
 * `TauCeti.Bialgebra.counit_leftInvariantDerivation`: its value at the identity is the tangent
   vector.
 * `TauCeti.Bialgebra.comul_leftInvariantDerivation`: its invariance under left translations.
@@ -136,6 +138,17 @@ noncomputable def leftInvariantDerivation :
 theorem toLinearMap_leftInvariantDerivation (d : Derivation R H (CounitAlgebra R H R)) :
     (leftInvariantDerivation d).toLinearMap = Comodule.differential (R := R) (H := H) (M := H) d :=
   ComoduleAlgebra.differentialDerivation_toLinearMap (R := R) (H := H) (A := H) d
+
+/-- The inclusion of a subcomodule of the regular comodule intertwines the differentiated action of
+a tangent vector with its left-invariant derivation. -/
+theorem semiconj_subtypeVal_differential_leftInvariantDerivation [Module.Flat R H]
+    (N : Subcomodule R H H) (d : Derivation R H (CounitAlgebra R H R)) :
+    Function.Semiconj (Subtype.val : N → H)
+      (Comodule.differential (R := R) (H := H) (M := N) d) (leftInvariantDerivation d) := by
+  intro x
+  have hsub := (Subcomodule.subtype N).map_differential d x
+  simpa only [Subcomodule.subtype_apply, ← toLinearMap_leftInvariantDerivation,
+    Derivation.coeFn_coe] using hsub
 
 /-- Scalar multiplication commutes with taking the left-invariant derivation. -/
 @[simp]
@@ -559,15 +572,9 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_subcomodule
     (h : H) : ∃ n, (leftInvariantDerivation d)^[n] h = 0 := by
   obtain ⟨N, hN, hh⟩ := Subcomodule.exists_finite_subcomodule_mem (R := R) (C := H) h
   obtain ⟨n, hn⟩ := hd N hN ⟨h, hh⟩
-  have hsemi : Function.Semiconj (Subtype.val : N → H)
-      (Comodule.differential (R := R) (H := H) (M := N) d) (leftInvariantDerivation d) := by
-    intro x
-    have hsub := (Subcomodule.subtype N).map_differential d x
-    simpa only [Subcomodule.subtype_apply, ← toLinearMap_leftInvariantDerivation,
-      Derivation.coeFn_coe] using hsub
   refine ⟨n, ?_⟩
   simpa only [← pow_apply_eq_iterate, hn, ZeroMemClass.coe_zero] using
-    (hsemi.iterate_right n ⟨h, hh⟩).symm
+    ((semiconj_subtypeVal_differential_leftInvariantDerivation N d).iterate_right n ⟨h, hh⟩).symm
 
 /-- **Nilpotence on finite subcomodules implies local nilpotence of the invariant vector field.** -/
 theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent

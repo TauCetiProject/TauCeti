@@ -195,6 +195,23 @@ theorem onPoints_toConv_comp {S : Type*} [CommRing S] [Algebra k S]
       GeneralLinearGroup.map (φ : R →+* S) (e.onPoints R x) := by
   simpa only [AlgHom.mapValue_apply] using e.onPoints_mapValue φ x
 
+/-- The matrix of a point is the image of the universal matrix, which is the matrix of the identity
+of `H`. -/
+theorem onPoints_eq_map {H : Type*} [CommRing H] [Bialgebra k H] (e : ClosedImmersion k H)
+    (x : WithConv (H →ₐ[k] R)) :
+    e.onPoints R x =
+      GeneralLinearGroup.map (x.ofConv : H →+* R) (e.onPoints H (toConv (AlgHom.id k H))) := by
+  rw [← onPoints_toConv_comp, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+
+/-- The matrix of the image of a point under a homomorphism `f` is the image of the matrix of `f`,
+regarded as a point with values in the coordinate algebra of the source. -/
+theorem onPoints_mapDomain_eq_map {H' : Type*} [CommRing H'] [Bialgebra k H'] (f : H →ₐc[k] H')
+    (x : WithConv (H' →ₐ[k] R)) :
+    e.onPoints R (BialgHom.mapDomain f x) = GeneralLinearGroup.map (x.ofConv : H' →+* R)
+      (e.onPoints H' (BialgHom.mapDomain f (toConv (AlgHom.id k H')))) := by
+  rw [← onPoints_mapValue, ← BialgHom.mapDomain_mapValue_apply, AlgHom.mapValue_apply,
+    ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+
 /-- Restricting a closed immersion to a closed subgroup does not change the matrix of a point. -/
 @[simp]
 theorem onPoints_compSurjective {H' : Type*} [Semiring H'] [Bialgebra k H'] (f : H →ₐc[k] H')

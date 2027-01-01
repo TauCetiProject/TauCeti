@@ -122,23 +122,6 @@ private theorem tangentBaseChangeLieEquiv_mapValue_apply_eq_zero {θ : H ≅ H}
   simpa only [map_add, add_apply, map_zero, add_self_eq_zero] using
     congrArg (CounitAlgebra.algEquivSelf ℂ (ℂ ⊗[ℝ] H) ℂ) h₃
 
-/-- A complex tangent vector at the identity of the complexification is `d₁ + i d₂` for real tangent
-vectors `d₁` and `d₂`. -/
-private theorem exists_eq_tangentBaseChangeLieEquiv_add_I_smul
-    (D : Derivation ℂ (ℂ ⊗[ℝ] H) (CounitAlgebra ℂ (ℂ ⊗[ℝ] H) ℂ)) :
-    ∃ d₁ d₂ : Derivation ℝ H (CounitAlgebra ℝ H ℝ),
-      D = tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId ℝ ℂ) d₁) +
-        Complex.I • tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId ℝ ℂ) d₂) := by
-  refine ⟨Derivation.mapValueLinear Complex.reLm (tangentBaseChangeLieEquiv.symm D),
-    Derivation.mapValueLinear Complex.imLm (tangentBaseChangeLieEquiv.symm D), ?_⟩
-  rw [← map_smul, ← map_add, ← LieEquiv.symm_apply_eq]
-  refine Derivation.ext fun h ↦ (CounitAlgebra.algEquivSelf ℝ H ℂ).injective ?_
-  rw [add_apply, map_add, algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply,
-    Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, CounitAlgebra.algEquivSelf_map,
-    Derivation.algEquivSelf_mapValueLinear_apply, Derivation.algEquivSelf_mapValueLinear_apply,
-    Algebra.ofId_apply, Algebra.ofId_apply, Complex.reLm_coe, Complex.imLm_coe,
-    Complex.coe_algebraMap, mul_comm Complex.I, Complex.re_add_im]
-
 /-- **The twisted real points of an involution are Zariski dense.** If `θ` is an involution of a
 connected affine group `G` of finite type over `ℝ`, then no nonzero regular function on the
 complexification of `G` vanishes at all twisted real points of `θ`. -/
@@ -150,12 +133,14 @@ theorem vanishingIdeal_map_twistedRealPointsSubgroup_eq_bot [Algebra.FiniteType 
     (.baseChange ℝ ℂ H (.of_connectedSpace ℝ H)) _ (eq_top_iff.2 fun D _ ↦ ?_)
   rw [HopfIdeal.mem_lieSubalgebra_iff]
   intro y hy
-  have hy' : ∀ p ∈ twistedRealPoints θ, AlgHom.liftEquiv ℝ ℂ H ℂ p y = 0 := fun p hp ↦
-    (HopfIdeal.mem_vanishingIdeal _ y).1 hy
-      ⟨_, toConv p, mem_twistedRealPointsSubgroup_iff.2 hp, rfl⟩
-  obtain ⟨d₁, d₂, rfl⟩ := exists_eq_tangentBaseChangeLieEquiv_add_I_smul D
-  rw [add_apply, smul_apply, tangentBaseChangeLieEquiv_mapValue_apply_eq_zero hθ d₁ hy',
-    tangentBaseChangeLieEquiv_mapValue_apply_eq_zero hθ d₂ hy', smul_zero, add_zero]
+  have hy' := (HopfIdeal.mem_vanishingIdeal _ y).1 hy
+  simp only [Subtype.forall, Subgroup.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    AlgHom.baseChangePointsMulEquiv_apply_ofConv, mem_twistedRealPointsSubgroup_iff] at hy'
+  rw [← sum_basis_smul_tangentBaseChangeLieEquiv Complex.basisOneI D, _root_.sum_apply]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [smul_apply, tangentBaseChangeLieEquiv_mapValue_apply_eq_zero hθ _ fun p ↦ hy' (toConv p),
+    smul_zero]
 
 /-- A regular function on a connected affine group of finite type over `ℝ` is zero if it vanishes at
 all twisted real points of an involution. -/
@@ -168,7 +153,8 @@ theorem eq_zero_of_forall_mem_twistedRealPoints [Algebra.FiniteType ℝ H]
   refine HopfIdeal.vanishingIdeal_eq_bot_iff.1
     (vanishingIdeal_map_twistedRealPointsSubgroup_eq_bot hθ) _ ?_
   rintro _ ⟨p, hp, rfl⟩
-  refine (AlgHom.baseChangePointsMulEquiv_apply_tmul p 1 x).trans ?_
-  rw [one_smul, hx _ (mem_twistedRealPointsSubgroup_iff.1 hp)]
+  rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Algebra.TensorProduct.includeRight_apply,
+    AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_tmul, one_smul,
+    hx _ (mem_twistedRealPointsSubgroup_iff.1 hp)]
 
 end TauCeti
