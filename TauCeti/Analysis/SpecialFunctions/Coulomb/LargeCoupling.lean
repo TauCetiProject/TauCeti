@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.PhaseShift
-import Mathlib.Analysis.Complex.Arg
 import TauCeti.Analysis.Asymptotics.Lemmas
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # The Coulomb phase shift and normalising constant for large coupling
@@ -51,57 +52,41 @@ namespace TauCeti
 
 /-- Stirling's formula for the phase of `Γ(1 + iη)`, with the remainder kept. -/
 private theorem coulombPhase_zero_eq_add_stirlingRemainder (η : ℝ) :
-    coulombPhase 0 η = η * Real.log √(1 + η ^ 2) + Real.arctan η / 2 - η +
+    coulombPhase 0 η = η * Real.log ‖(1 + η * I : ℂ)‖ + arg (1 + η * I) / 2 - η +
       (stirlingRemainder (1 + η * I)).im := by
-  have harg : arg (1 + η * I) = Real.arctan η := by
-    rw [arg_of_re_nonneg (by simp), Real.arctan_eq_arcsin]
-    simpa using congrArg (fun x => Real.arcsin (η / x)) (norm_add_mul_I 1 η)
-  have hnorm : ‖(1 + η * I : ℂ)‖ = √(1 + η ^ 2) := by simpa using norm_add_mul_I 1 η
   have h := im_logGamma_natCast_add_one_add_mul_I 0 η
   rw [Nat.cast_zero, zero_add, logGamma_eq_add_stirlingRemainder] at h
   rw [← h]
-  simp [mul_im, log_re, log_im, harg, hnorm]
+  simp [mul_im, log_re, log_im]
   ring
 
 /-- For `η > 0` the error of the asymptotic form of `σ_0` is at most a constant times `1/η`. -/
 private theorem exists_abs_coulombPhase_zero_sub_le :
     ∃ C : ℝ, ∀ η : ℝ, 0 < η →
       |coulombPhase 0 η - (η * (Real.log η - 1) + π / 4)| ≤ C / η := by
-  obtain ⟨C, hC, hR⟩ := exists_norm_iteratedDeriv_stirlingRemainder_le 0 (half_pos Real.pi_pos)
-  refine ⟨1 + C, fun η hη => ?_⟩
-  have hη' : η⁻¹ * η = 1 := inv_mul_cancel₀ hη.ne'
-  have hη₀ : 0 < η⁻¹ := inv_pos.2 hη
-  have hlog : Real.log √(1 + η ^ 2) = Real.log η + Real.log (1 + η⁻¹ ^ 2) / 2 := by
-    rw [Real.log_sqrt (by positivity), show 1 + η ^ 2 = η ^ 2 * (1 + η⁻¹ ^ 2) by field_simp; ring,
-      Real.log_mul (by positivity) (by positivity), Real.log_pow]
-    push_cast
-    ring
-  have hlog₀ : 0 ≤ Real.log (1 + η⁻¹ ^ 2) := Real.log_nonneg (by linarith [sq_nonneg η⁻¹])
-  have hlog₁ : Real.log (1 + η⁻¹ ^ 2) ≤ η⁻¹ ^ 2 :=
-    (Real.log_le_sub_one_of_pos (by positivity)).trans_eq (by ring)
-  have hatan : Real.arctan η = π / 2 - Real.arctan η⁻¹ := by
-    rw [Real.arctan_inv_of_pos hη]
-    ring
-  have hatan₀ : 0 ≤ Real.arctan η⁻¹ := Real.arctan_nonneg.2 hη₀.le
-  have hatan₁ : Real.arctan η⁻¹ ≤ η⁻¹ := Real.arctan_le_self hη₀.le
-  have him : |(stirlingRemainder (1 + η * I)).im| ≤ C * η⁻¹ := by
-    have hz : (1 + η * I : ℂ) ≠ 0 := fun h => by simpa using congrArg re h
-    have hsec : |(1 + η * I : ℂ).arg| ≤ π - π / 2 := by
-      rw [show π - π / 2 = π / 2 by ring]
-      exact abs_arg_le_pi_div_two_iff.2 (by simp)
-    have hle : η ≤ ‖(1 + η * I : ℂ)‖ := by
-      simpa [abs_of_pos hη] using abs_im_le_norm (1 + η * I : ℂ)
-    have h := hR _ hsec hz
-    rw [iteratedDeriv_zero, zero_add, pow_one] at h
-    calc _ ≤ _ := (abs_im_le_norm _).trans h
-      _ ≤ C / η := by gcongr
-      _ = _ := div_eq_mul_inv _ _
-  rw [coulombPhase_zero_eq_add_stirlingRemainder, hlog, hatan, div_eq_mul_inv (1 + C)]
-  have h₁ : 0 ≤ η * Real.log (1 + η⁻¹ ^ 2) := by positivity
-  have h₂ : η * Real.log (1 + η⁻¹ ^ 2) ≤ η⁻¹ :=
-    (mul_le_mul_of_nonneg_left hlog₁ hη.le).trans_eq (by linear_combination η⁻¹ * hη')
-  rw [abs_le] at him ⊢
-  constructor <;> linarith
+  refine ⟨7 / 6, fun η hη => ?_⟩
+  let z : ℂ := 1 + η * I
+  have hre : z.re = 1 := by simp [z]
+  have him : z.im = η := by simp [z]
+  have hr : 0 ≤ z.re := hre.symm ▸ zero_le_one
+  have hi : 0 < z.im := him.symm ▸ hη
+  have hlog : |η * (Real.log ‖z‖ - Real.log η)| ≤ 1 / (2 * η) := by
+    have h := abs_log_norm_sub_log_abs_im_le hi.ne'
+    rw [hre, him, abs_of_pos hη] at h
+    rw [abs_mul, abs_of_pos hη]
+    exact (mul_le_mul_of_nonneg_left h hη.le).trans_eq (by field_simp)
+  have harg := pi_div_two_sub_arg_le_div hr hi
+  rw [hre, him] at harg
+  have harg' := arg_le_pi_div_two_iff.mpr (Or.inl hr)
+  have hnorm : η ≤ ‖z‖ := by simpa [him, abs_of_pos hη] using abs_im_le_norm z
+  have hrem : |(stirlingRemainder z).im| ≤ 1 / (6 * η) := by
+    have hz : z ≠ 0 := fun h => hi.ne' (by rw [h, zero_im])
+    exact (abs_im_le_norm _).trans
+      ((norm_stirlingRemainder_lt_of_re_nonneg hr hz).le.trans (by gcongr))
+  rw [coulombPhase_zero_eq_add_stirlingRemainder]
+  rw [abs_le] at hlog hrem ⊢
+  simp only [div_eq_mul_inv, mul_inv_rev] at hlog hrem harg ⊢
+  constructor <;> linarith [inv_pos.mpr hη]
 
 /-- **The phase shift for large repulsive coupling**, with the order of the remainder:
 `σ_0(η) = η(ln η − 1) + π/4 + O(1/η)` as `η → ∞`. -/

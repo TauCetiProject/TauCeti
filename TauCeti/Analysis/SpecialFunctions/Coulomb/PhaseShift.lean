@@ -288,6 +288,7 @@ theorem coulombC_ne_zero (ℓ : ℕ) (η : ℝ) : coulombC ℓ η ≠ 0 :=
   (coulombC_pos ℓ η).ne'
 
 /-- Reversing the sign of the coupling: `C_ℓ(−η) = e^{πη} C_ℓ(η)`. -/
+@[simp]
 theorem coulombC_neg (ℓ : ℕ) (η : ℝ) :
     coulombC ℓ (-η) = Real.exp (π * η) * coulombC ℓ η := by
   have hc : (ℓ : ℂ) + 1 + (-η : ℝ) * I = conj ((ℓ : ℂ) + 1 + η * I) := by simp
