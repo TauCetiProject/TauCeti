@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.Defs
+public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
@@ -40,6 +40,10 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
   `y - n α_i^∨` in terms of the cocharacter of `y` and the coroot.
 * `TauCeti.SplitMaximalTorus.corootPoints_reflectionPerm_self`: the coroot of `-α_i` is the inverse
   of the coroot of `α_i`.
+* `RootPairing.Hom.cocharacter_comp_of_comp_eq` and
+  `RootPairing.Hom.mapDomain_corootPoints_of_comp_eq`: if a homomorphism of groups restricts to the
+  homomorphism of tori given by a morphism `φ` of root data, then it carries the cocharacter of a
+  coweight `y` to that of `φ.coweightMap y`, and corresponding coroots to one another.
 * `TauCeti.SplitMaximalTorus.mapValue_corootPoints`: the coroots are natural in the ring of values.
 * `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
   `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
@@ -59,7 +63,7 @@ public section
 
 open CategoryTheory WithConv
 
-universe u v w
+universe u v w v' w'
 
 namespace TauCeti.SplitMaximalTorus
 
@@ -165,6 +169,41 @@ theorem mapValue_corootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →
   rw [corootPoints_def, corootPoints_def, Cocharacter.mapValue_pointsHom]
 
 end Points
+
+section Hom
+
+variable {K : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K] {n : ℕ}
+  {T : SplitMaximalTorus R H r} {T' : SplitMaximalTorus R K n}
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+  {ι' : Type v'} {Y' : Type w'} [AddCommGroup Y'] {Q : RootDatum ι' (ULift.{u} (Fin n) →₀ ℤ) Y'}
+  {f : K →ₐc[R] H}
+
+/-- Let a homomorphism `f : G → G'` restrict to the homomorphism `T → T'` of split maximal tori
+given by the map of characters of a morphism `φ` of root data. Then `f` carries the cocharacter of a
+coweight `y` to the cocharacter of the coweight `φ.coweightMap y`. -/
+theorem _root_.RootPairing.Hom.cocharacter_comp_of_comp_eq (φ : Q.Hom P)
+    (h : (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
+      T'.coordinateMap.hom = T.coordinateMap.hom.comp f) (y : Y) :
+    (T.cocharacter P y).comp f = T'.cocharacter Q (φ.coweightMap y) := by
+  rw [cocharacter_def, cocharacter_def, BialgHom.cocharacter_comp_of_comp_eq _ h.symm]
+  congr 1
+  refine MonoidHom.ext fun x ↦ ?_
+  rw [MonoidHom.comp_apply, LinearMap.coweightCocharacter_apply,
+    LinearMap.coweightCocharacter_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd]
+  exact congr(Multiplicative.ofAdd ($(φ.weight_coweight_transpose_apply Q P y) x.toAdd))
+
+/-- Let a homomorphism `f : G → G'` restrict to the homomorphism `T → T'` of split maximal tori
+given by the map of characters of a morphism `φ` of root data. Then `f` carries the coroots of `G`
+to the corresponding coroots of `G'`. -/
+theorem _root_.RootPairing.Hom.mapDomain_corootPoints_of_comp_eq (φ : Q.Hom P)
+    (h : (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
+      T'.coordinateMap.hom = T.coordinateMap.hom.comp f) (i : ι') {A : Type*} [CommRing A]
+    [Algebra R A] (c : Aˣ) :
+    f.mapDomain (T.corootPoints P (φ.indexEquiv i) c) = T'.corootPoints Q i c := by
+  simp only [corootPoints_def, ← Cocharacter.pointsHom_comp, φ.cocharacter_comp_of_comp_eq h,
+    φ.coroot_coweightMap_apply Q P, Equiv.symm_apply_apply]
+
+end Hom
 
 section BaseChange
 

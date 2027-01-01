@@ -12,8 +12,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 import Mathlib.RingTheory.RingHom.Etale
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Regularity
 
@@ -42,7 +45,9 @@ An isogeny from a smooth affine group over a field preserves Lie dimension, with
 the target. Smoothness identifies Lie dimension with the Krull dimension of the coordinate ring,
 which an isogeny preserves, and smoothness of the source descends to the target, whose coordinate
 ring embeds in that of the source. No connectedness, centrality, or restriction on the
-characteristic is needed.
+characteristic is needed. Over a commutative ring, it follows that an isogeny from a group with
+smooth fibres preserves the dimensions of the fibres of the cotangent space at the identity
+(`IsIsogeny.finrank_tensorProduct_cotangentSpace_eq`).
 
 ## References
 
@@ -200,6 +205,28 @@ theorem finrank_lie_eq [Algebra.Smooth k K] (hf : IsIsogeny f) :
   exact_mod_cast hK.trans (hf.ringKrullDim_eq.trans hH.symm)
 
 end Field
+
+section Fiber
+
+variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R} {f : H ⟶ K}
+
+/-- An isogeny from an affine group over a commutative ring with a smooth fibre over a field `κ`
+preserves the dimension of the fibre over `κ` of the cotangent space at the identity. -/
+theorem finrank_tensorProduct_cotangentSpace_eq (hf : IsIsogeny f) (κ : Type u) [Field κ]
+    [Algebra R κ] [hs : Algebra.Smooth κ (κ ⊗[R] K)] :
+    Module.finrank κ (κ ⊗[R] Bialgebra.CotangentSpace R H) =
+      Module.finrank κ (κ ⊗[R] Bialgebra.CotangentSpace R K) := by
+  have : Algebra.Smooth κ (CommHopfAlgCat.baseChange (K := κ) K) := hs
+  have key (L : _root_.CommHopfAlgCat.{u} R) :
+      Module.finrank κ (κ ⊗[R] Bialgebra.CotangentSpace R L) =
+        Module.finrank κ (Derivation κ (CommHopfAlgCat.baseChange (K := κ) L)
+          (Bialgebra.CounitAlgebra κ (CommHopfAlgCat.baseChange (K := κ) L) κ)) :=
+    (Bialgebra.cotangentSpaceBaseChangeEquiv R κ L).finrank_eq.trans
+      Derivation.finrank_eq_finrank_cotangentSpace.symm
+  rw [key, key]
+  exact hf.baseChange.finrank_lie_eq.symm
+
+end Fiber
 
 section CharZero
 

@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Support
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -51,6 +52,15 @@ therefore vanishes in every `R_m`, hence is zero.
 For an algebra `B` over `R` with an augmentation `ε : B → R` whose kernel is a finitely generated
 ideal, the kernel vanishes as soon as its generators vanish in the fibres of `B` over the primes of
 `R` (`AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero`), although `B` need not be finite over `R`.
+
+A finite module `M` over an `R`-algebra `A` can also be tested in tensor products over `R` instead
+of `A`: it vanishes as soon as `κ(q) ⊗[R] M = 0` for all primes `q` of `A`
+(`Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct`, and
+`Ideal.eq_bot_of_forall_subsingleton_residueField_tensorProduct` for finitely generated ideals). So
+a flat closed subscheme `V(I)` of `Spec A`, with `I` finitely generated, is all of `Spec A` if it
+contains every fibre of `Spec A` over `Spec R` (`Ideal.eq_bot_of_forall_map_includeRight_eq_bot`).
+For `I` not finitely generated this can fail: let `R` be a discrete valuation ring with fraction
+field `K`, and take the ideal `K ⧸ R` of square zero in `R ⊕ K ⧸ R`.
 
 ## References
 
@@ -92,6 +102,17 @@ theorem subsingleton_iff_forall_subsingleton_residueField_tensorProduct [Module.
   subsingleton_iff_forall_subsingleton_tensorProduct fun m hm ↦
     ⟨⟨m, hm.isPrime⟩,
       Ideal.smul_top_ne_top_of_le_ker_algebraMap m.ker_algebraMap_residueField.ge⟩
+
+variable (R) in
+/-- **Nakayama's lemma for modules over an algebra.** Let `A` be an `R`-algebra. A finite `A`-module
+`M` is zero if `κ(q) ⊗[R] M` is zero for every prime `q` of `A`. The tensor product is over `R`, and
+`M` need not be finite over `R`. -/
+theorem subsingleton_of_forall_subsingleton_residueField_tensorProduct {A : Type*} [CommRing A]
+    [Algebra R A] [Module A M] [IsScalarTower R A M] [Module.Finite A M]
+    (h : ∀ q : PrimeSpectrum A, Subsingleton (q.asIdeal.ResidueField ⊗[R] M)) : Subsingleton M :=
+  subsingleton_iff_forall_subsingleton_residueField_tensorProduct.mpr fun q ↦
+    have := h q
+    (TensorProduct.mapOfCompatibleSMul_surjective A R R q.asIdeal.ResidueField M).subsingleton
 
 /-- A faithful finite module has nonzero fibre `κ(p) ⊗[R] M` at every prime `p`. -/
 theorem finrank_residueField_pos_of_faithfulSMul [Module.Finite R M] [FaithfulSMul R M]
@@ -203,6 +224,54 @@ theorem bijective_of_surjective_of_forall_finrank_residueField_le [Module.Finite
   exact ⟨(injective_iff_surjective_of_finrank_eq_finrank heq).mpr hsurj, hsurj⟩
 
 end LinearMap
+
+namespace Ideal
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {I : Ideal A}
+
+/-- A finitely generated ideal `I` of an `R`-algebra `A` is zero if `κ(q) ⊗[R] I` is zero for every
+prime `q` of `A`. The tensor product is over `R`, and `I` need not be finite over `R`. -/
+theorem eq_bot_of_forall_subsingleton_residueField_tensorProduct (hI : I.FG)
+    (h : ∀ q : PrimeSpectrum A,
+      Subsingleton (q.asIdeal.ResidueField ⊗[R] I.restrictScalars R)) : I = ⊥ := by
+  have : Module.Finite A I := Module.Finite.iff_fg.mpr hI
+  refine Submodule.subsingleton_iff_eq_bot.mp
+    (Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct R (A := A) fun q ↦ ?_)
+  exact (((I.restrictScalarsEquiv R A).restrictScalars R).lTensor
+    q.asIdeal.ResidueField).toEquiv.subsingleton_congr.mp (h q)
+
+/-- **A flat quotient algebra is the whole algebra if its fibres are.** Let `I` be a finitely
+generated ideal of an `R`-algebra `A` such that `A ⧸ I` is flat over `R`. If the extension of `I` to
+the fibre `κ(p) ⊗[R] A` is zero for every prime `p` of `R`, then `I = 0`. -/
+theorem eq_bot_of_forall_map_includeRight_eq_bot (hI : I.FG) [Module.Flat R (A ⧸ I)]
+    (h : ∀ p : PrimeSpectrum R,
+      (I.map (Algebra.TensorProduct.includeRight : A →ₐ[R] p.asIdeal.ResidueField ⊗[R] A) :
+        Ideal (p.asIdeal.ResidueField ⊗[R] A)) = ⊥) :
+    I = ⊥ := by
+  refine eq_bot_of_forall_subsingleton_residueField_tensorProduct (R := R) hI fun q ↦ ?_
+  let p : PrimeSpectrum R := ⟨q.asIdeal.comap (algebraMap R A), inferInstance⟩
+  let κ := q.asIdeal.ResidueField
+  let := (ResidueField.mapₐ p.asIdeal q.asIdeal (Algebra.ofId R A) rfl).toAlgebra
+  have : IsScalarTower R p.asIdeal.ResidueField κ := .of_algHom _
+  have hker : LinearMap.ker (Quotient.mkₐ R I).toLinearMap = I.restrictScalars R := by
+    ext x
+    simp [Quotient.eq_zero_iff_mem]
+  have hex : Function.Exact (I.restrictScalars R).subtype (Quotient.mkₐ R I).toLinearMap := by
+    rw [LinearMap.exact_iff, hker, Submodule.range_subtype]
+  -- The fibre of `I` at `p` vanishes, because `A ⧸ I` is flat.
+  have : Subsingleton (p.asIdeal.ResidueField ⊗[R] I.restrictScalars R) := by
+    rw [← hker]
+    refine LinearMap.subsingleton_tensorProduct_ker (Quotient.mkₐ_surjective R _)
+      ((injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_)
+    rw [LinearMap.baseChange_eq_lTensor] at hz
+    have hz' : z ∈ (I.map (Algebra.TensorProduct.includeRight :
+        A →ₐ[R] p.asIdeal.ResidueField ⊗[R] A)).restrictScalars R :=
+      (map_includeRight_eq I).ge ((lTensor_exact _ hex (Quotient.mkₐ_surjective R I) z).mp hz)
+    rwa [h p, Submodule.restrictScalars_mem, mem_bot] at hz'
+  exact (TensorProduct.AlgebraTensorModule.cancelBaseChange R p.asIdeal.ResidueField κ κ
+    (I.restrictScalars R)).symm.toEquiv.subsingleton
+
+end Ideal
 
 /-- **Fibrewise vanishing of an augmentation ideal.** Let `ε : B → R` be an augmentation of a
 commutative `R`-algebra whose kernel is a finitely generated ideal of `B`, and let `S` be a set of

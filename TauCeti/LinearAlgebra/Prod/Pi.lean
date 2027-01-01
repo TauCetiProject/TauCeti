@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Linear maps into the product of a module and a finite family of modules
@@ -18,8 +20,12 @@ each composed with `f` or `g i`.
 ## Main results
 
 * `LinearMap.comp_prod_pi`: this formula.
+* `LinearMap.comp_baseChange_prod_pi`, `LinearMap.ext_baseChange_prod_pi`: a linear map on a base
+  change of `W × ∀ i, U i`, composed with the base change of `f.prod (pi g)`, is the sum of its
+  components, and it is determined by these components.
 * `LinearMap.range_dualMap_prod_pi`: over a commutative semiring, the range of the dual of
-  `f.prod (pi g)` is the sum of the ranges of the duals of `f` and of the `g i`.
+  `f.prod (pi g)` is the sum of the ranges of the duals of `f` and of the `g i`. For an infinite
+  family there is the inclusion `LinearMap.range_dualMap_sup_iSup_le_range_dualMap_prod_pi`.
 * `LinearMap.injective_comp_add_sum_comp_of_smul`: let a monoid `S` act on an additive group `M`
   by commuting linear maps. If the sum of the compositions with `f` and the `g i`, taken with
   scalars `n i` in `S`, determines linear maps from `W` and the `U i` to `M`, then so does the sum
@@ -47,6 +53,53 @@ theorem comp_prod_pi [DecidableEq ι] (ψ : W × (∀ i, U i) →ₗ[R] M) (f : 
   ext v
   simp
 
+section BaseChange
+
+open scoped TensorProduct
+
+variable {R S V W M ι : Type*} {U : ι → Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] [∀ i, AddCommMonoid (U i)]
+  [∀ i, Module R (U i)] [AddCommMonoid M] [Module S M] [DecidableEq ι]
+
+/-- A linear map on a base change of `W × ∀ i, U i`, composed with the base change of
+`f.prod (pi g)`, is the sum of its components, each composed with the base change of `f` or `g i`.
+-/
+theorem comp_baseChange_prod_pi [Fintype ι] (ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] M) (f : V →ₗ[R] W)
+    (g : ∀ i, V →ₗ[R] U i) :
+    ψ ∘ₗ (f.prod (pi g)).baseChange S =
+      (ψ ∘ₗ (inl R W (∀ i, U i)).baseChange S) ∘ₗ f.baseChange S +
+        ∑ i, (ψ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S) ∘ₗ (g i).baseChange S := by
+  have h : f.prod (pi g) = inl R W (∀ i, U i) ∘ₗ f +
+      ∑ i, (inr R W (∀ i, U i) ∘ₗ single R U i) ∘ₗ g i := by
+    simpa only [id_comp, comp_assoc] using comp_prod_pi id f g
+  ext v
+  simp [h, baseChange_comp, baseChange_sum]
+
+/-- Linear maps on a base change of `W × ∀ i, U i` are equal if their components are. -/
+theorem ext_baseChange_prod_pi [Finite ι] [Module R M] [IsScalarTower R S M]
+    {φ ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] M}
+    (h₁ : φ ∘ₗ (inl R W (∀ i, U i)).baseChange S = ψ ∘ₗ (inl R W (∀ i, U i)).baseChange S)
+    (h₂ : ∀ i, φ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S =
+      ψ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S) : φ = ψ := by
+  refine TensorProduct.AlgebraTensorModule.curry_injective
+    (ext_ring (prod_ext (LinearMap.ext fun w ↦ ?_) (pi_ext' fun i ↦ LinearMap.ext fun w ↦ ?_)))
+  · simpa using congr($h₁ (1 ⊗ₜ w))
+  · simpa using congr($(h₂ i) (1 ⊗ₜ w))
+
+end BaseChange
+
+/-- For a family of linear maps over a commutative semiring, the ranges of the duals of `f` and of
+the `g i` lie in the range of the dual of `f.prod (pi g)`. The family can be infinite. -/
+theorem range_dualMap_sup_iSup_le_range_dualMap_prod_pi {R V W ι : Type*} {U : ι → Type*}
+    [CommSemiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    [∀ i, AddCommMonoid (U i)] [∀ i, Module R (U i)] (f : V →ₗ[R] W) (g : ∀ i, V →ₗ[R] U i) :
+    range f.dualMap ⊔ ⨆ i, range (g i).dualMap ≤ range (f.prod (pi g)).dualMap := by
+  refine sup_le ?_ (iSup_le fun i ↦ ?_)
+  · simpa only [dualMap_comp_dualMap, LinearMap.fst_comp_prod] using
+      range_comp_le_range (fst R W (∀ i, U i)).dualMap (f.prod (pi g)).dualMap
+  · simpa only [dualMap_comp_dualMap, comp_assoc, LinearMap.snd_comp_prod, proj_pi] using
+      range_comp_le_range (proj i ∘ₗ snd R W (∀ i, U i)).dualMap (f.prod (pi g)).dualMap
+
 /-- For a finite family of linear maps over a commutative semiring, the range of the dual of
 `f.prod (pi g)` is the sum of the ranges of the duals of `f` and of the `g i`. -/
 theorem range_dualMap_prod_pi {R V W ι : Type*} {U : ι → Type*} [CommSemiring R]
@@ -55,16 +108,12 @@ theorem range_dualMap_prod_pi {R V W ι : Type*} {U : ι → Type*} [CommSemirin
     range (f.prod (pi g)).dualMap = range f.dualMap ⊔ ⨆ i, range (g i).dualMap := by
   classical
   have := Fintype.ofFinite ι
-  refine le_antisymm ?_ (sup_le ?_ (iSup_le fun i ↦ ?_))
-  · rintro _ ⟨ψ, rfl⟩
-    rw [dualMap_apply', comp_prod_pi]
-    simp only [← comp_assoc]
-    exact Submodule.add_mem_sup ⟨_, dualMap_apply' _ _⟩
-      (Submodule.sum_mem_iSup fun i ↦ ⟨_, dualMap_apply' _ _⟩)
-  · simpa only [dualMap_comp_dualMap, LinearMap.fst_comp_prod] using
-      range_comp_le_range (fst R W (∀ i, U i)).dualMap (f.prod (pi g)).dualMap
-  · simpa only [dualMap_comp_dualMap, comp_assoc, LinearMap.snd_comp_prod, proj_pi] using
-      range_comp_le_range (proj i ∘ₗ snd R W (∀ i, U i)).dualMap (f.prod (pi g)).dualMap
+  refine le_antisymm ?_ (range_dualMap_sup_iSup_le_range_dualMap_prod_pi f g)
+  rintro _ ⟨ψ, rfl⟩
+  rw [dualMap_apply', comp_prod_pi]
+  simp only [← comp_assoc]
+  exact Submodule.add_mem_sup ⟨_, dualMap_apply' _ _⟩
+    (Submodule.sum_mem_iSup fun i ↦ ⟨_, dualMap_apply' _ _⟩)
 
 /-- Let a monoid `S` act on the additive group `M` by commuting `R`-linear maps. If linear maps
 from `W` and the `U i` to `M` are determined by the sum of their compositions with `f` and the

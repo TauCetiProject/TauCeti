@@ -18,9 +18,9 @@ import TauCeti.RingTheory.Spectrum.Prime.Topology
 # Smoothness and connected fibres descend along isogenies
 
 Let `G → G'` be an isogeny of affine group schemes over a commutative ring `R`: a finite faithfully
-flat homomorphism. If `G` is smooth and `G'` is of finite type, then `G'` is smooth. If a
-fibre of `G` is connected, then so is that of `G'`. The kernel of the isogeny need not be smooth,
-as for `SLₙ → PGLₙ` over `ℤ`.
+flat homomorphism. If `G` is smooth and `G'` is of finite type, then `G'` is smooth. If a fibre of
+`G` is connected, then so is that of `G'`; the same holds after any base change. The kernel of the
+isogeny need not be smooth, as for `SLₙ → PGLₙ` over `ℤ`.
 
 On coordinate algebras the isogeny is a homomorphism `f : H ⟶ K`, with `G = Spec K` and
 `G' = Spec H`.
@@ -28,8 +28,8 @@ On coordinate algebras the isogeny is a homomorphism `f : H ⟶ K`, with `G = Sp
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.IsIsogeny.algebraSmooth`: smoothness of `G'`.
-* `TauCeti.CommHopfAlgCat.IsIsogeny.connectedSpace_tensorProduct`: connectedness of the fibres
-  of `G'`.
+* `TauCeti.CommHopfAlgCat.IsIsogeny.connectedSpace_tensorProduct`: connectedness of the base
+  changes of `G'`, for instance of its fibres.
 
 ## References
 
@@ -68,8 +68,9 @@ theorem algebraSmooth (hf : IsIsogeny f) [Algebra.Smooth R K] [Algebra.FiniteTyp
     f).hom.toAlgHom.smoothCommHopfAlgProperty_of_injective hf.baseChange.injective
   exact ((smoothCommHopfAlgProperty_iff _).mp h).formallySmooth
 
-/-- The fibres of the target of an isogeny are connected if those of the source are. -/
-theorem connectedSpace_tensorProduct (hf : IsIsogeny f) (k : Type u) [Field k] [Algebra R k]
+/-- A base change of the target of an isogeny is connected if that of the source is. In particular
+this holds for the fibres. -/
+theorem connectedSpace_tensorProduct (hf : IsIsogeny f) (k : Type u) [CommRing k] [Algebra R k]
     [ConnectedSpace (PrimeSpectrum (k ⊗[R] K))] : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
   (baseChangeMap (K := k) f).hom.toAlgHom.toRingHom.connectedSpace_primeSpectrum_of_injective
     hf.baseChange.injective

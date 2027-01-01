@@ -30,8 +30,8 @@ family empty, `Lie G` vanishes, but the cotangent space is `ℤ/p`.
 
 * `BialgHom.range_dualMap_cotangentSpaceFamilyMap`: for a finite family, the range of the
   dual of the restriction map is the sum of the images of `Lie T` and of the `Lie K i`.
-* `BialgHom.cotangentSpaceFamilyMap_injective_of_range_eq_top`: if these images span `Lie G` and the
-  cotangent space of `G` is projective, then the restriction map is injective.
+* `BialgHom.cotangentSpaceFamilyMap_injective_of_range_sup_iSup_range_eq_top`: if these images
+  span `Lie G` and the cotangent space of `G` is projective, then the restriction map is injective.
 * `Derivation.range_dualCotangentMap_sup_iSup_range_eq_top_of_bijective`: for a finite family, these
   images span `Lie G` if the restriction map is bijective.
 -/
@@ -77,17 +77,20 @@ theorem range_dualMap_cotangentSpaceFamilyMap [Finite ι] (π : H →ₐc[R] L)
     LinearMap.range_dualMap_prod_pi]
 
 /-- If the cotangent space of `G` at the identity is projective and `Lie G` is the sum of the images
-of `Lie T` and of finitely many `Lie K i`, then a cotangent vector of `G` is determined by its
-restrictions to `T` and to the `K i`. -/
-theorem cotangentSpaceFamilyMap_injective_of_range_eq_top [Finite ι]
+of `Lie T` and of the `Lie K i`, then a cotangent vector of `G` is determined by its restrictions to
+`T` and to the `K i`. The family can be infinite. -/
+theorem cotangentSpaceFamilyMap_injective_of_range_sup_iSup_range_eq_top
     [Module.Projective R (CotangentSpace R H)] {π : H →ₐc[R] L} {x : ∀ i, H →ₐc[R] K i}
     (h : LinearMap.range (Derivation.dualCotangentMap π) ⊔
       ⨆ i, LinearMap.range (Derivation.dualCotangentMap (x i)) = ⊤) :
     Function.Injective (cotangentSpaceFamilyMap π x) := by
-  rw [← range_dualMap_cotangentSpaceFamilyMap, LinearMap.range_eq_top] at h
+  simp only [Derivation.dualCotangentMap_eq_dualMap] at h
+  have hs := LinearMap.range_eq_top.mp <| top_le_iff.mp <| h.ge.trans <|
+    LinearMap.range_dualMap_sup_iSup_le_range_dualMap_prod_pi _ _
+  rw [← cotangentSpaceFamilyMap_def] at hs
   refine (injective_iff_map_eq_zero _).mpr fun v hv ↦
     (Module.forall_dual_apply_eq_zero_iff R v).mp fun φ ↦ ?_
-  obtain ⟨ψ, rfl⟩ := h φ
+  obtain ⟨ψ, rfl⟩ := hs φ
   rw [LinearMap.dualMap_apply, hv, map_zero]
 
 end BialgHom

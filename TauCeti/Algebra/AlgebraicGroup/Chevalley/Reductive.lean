@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Reductive
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -31,7 +32,7 @@ over arbitrary fields and of the base changes to arbitrary rings are
 ## Main results
 
 * `TauCeti.DynkinType.ChevalleyDatum.connectedSpace_tensorProduct_coordinateHopfAlgebra`: its
-  geometric fibres are connected.
+  fibres are connected.
 * `TauCeti.DynkinType.ChevalleyDatum.reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra`: the
   group scheme of a Chevalley datum is reductive over `ℤ`.
 
@@ -53,13 +54,16 @@ attribute [local instance high] Algebra.toModule
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
-/-- The geometric fibres of the group scheme of a Chevalley datum are connected. -/
-theorem connectedSpace_tensorProduct_coordinateHopfAlgebra (k : Type) [Field k] [Algebra ℤ k]
-    [IsAlgClosed k] : ConnectedSpace (PrimeSpectrum (k ⊗[ℤ] D.coordinateHopfAlgebra)) := by
-  have : IsReduced (k ⊗[ℤ] D.coordinateHopfAlgebra) := isReduced_of_smooth k _
-  exact D.rootGroups.connectedSpace_baseChange_of_vanishingIdeal_eq_bot k <| by
-    rw [D.range_mapDomain_sup_iSup_range_rootPoints_eq_top,
-      Subgroup.map_top_of_surjective _ (MulEquiv.surjective _), HopfIdeal.vanishingIdeal_top]
+/-- The fibres of the group scheme of a Chevalley datum are connected. -/
+theorem connectedSpace_tensorProduct_coordinateHopfAlgebra (k : Type) [Field k] [Algebra ℤ k] :
+    ConnectedSpace (PrimeSpectrum (k ⊗[ℤ] D.coordinateHopfAlgebra)) := by
+  let K := AlgebraicClosure k
+  have : IsReduced (K ⊗[ℤ] D.coordinateHopfAlgebra) := isReduced_of_smooth K _
+  have : ConnectedSpace (PrimeSpectrum (K ⊗[ℤ] D.coordinateHopfAlgebra)) :=
+    D.rootGroups.connectedSpace_baseChange_of_vanishingIdeal_eq_bot K <| by
+      rw [D.range_mapDomain_sup_iSup_range_rootPoints_eq_top,
+        Subgroup.map_top_of_surjective _ (MulEquiv.surjective _), HopfIdeal.vanishingIdeal_top]
+  exact connectedSpace_primeSpectrum_tensorProduct_of_tower ℤ k K D.coordinateHopfAlgebra
 
 /-- **The group scheme of a Chevalley datum is a reductive group scheme over `ℤ`**: it is smooth,
 and its geometric fibres are connected reductive groups. -/

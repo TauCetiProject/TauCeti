@@ -10,19 +10,21 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Quotien
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Central.Isogeny
-import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
+public import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Fiberwise
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Smooth
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Reductive
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
-import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
 # Central quotients of split groups
@@ -31,24 +33,31 @@ Let `G` be a smooth affine group scheme with connected geometric fibres over a c
 for instance a reductive one. Let `T = D(X)` be a split maximal torus of `G` with a system of root
 groups for a root datum `P`.
 
-* For a homomorphism `p : Y → X`, the kernel `D(X ⧸ p(Y))` of `T → D(Y)` is central in `G` exactly
-  when `p(Y)` contains the roots, if `R` is nonzero.
+* For a homomorphism `p : Λ → X`, the kernel `D(X ⧸ p(Λ))` of `T → D(Λ)` is central in `G` exactly
+  when `p(Λ)` contains the roots, if `R` is nonzero.
 * Let `φ : Q → P` be a morphism of root data of the same rank, injective on characters. Then the
   kernel `Z` of the corresponding homomorphism of tori is finite and central, and `G ⧸ Z` is a
   smooth affine group scheme with connected geometric fibres. It has a split maximal torus and a
   system of root groups for the root datum `Q`, both images of those of `G`. If `P` is reduced, then
   `G ⧸ Z` is reductive.
 
-Every sublattice of finite index in `X` that contains the roots is the character lattice of such a
-root datum `Q`, with the restrictions of the coroots. The group `Z` need not be smooth.
+Here `Q` and `φ` are given. For a sublattice of finite index in `X` that contains the roots they are
+constructed in `TauCeti.LinearAlgebra.RootSystem.Sublattice` (`RootPairing.comapWeight`,
+`RootPairing.comapWeightHom`). The group `Z` need not be smooth.
 
-For centrality we show that the centralizer of `D(X ⧸ p(Y))` is `G`. The centralizer is smooth, as
-`D(X ⧸ p(Y))` is diagonalizable, so by Nakayama's lemma this can be checked on the fibres. There it
-says that `D(X ⧸ p(Y))` acts trivially on the Lie algebra.
+For the Chevalley groups over `ℤ`, the quotient, the image of the torus and the images of the root
+groups as closed subgroups are constructed in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.CentralQuotient`, and we follow that construction. We work
+over any base ring, and we show in addition that the quotient is smooth, that its torus is maximal,
+and that its root groups are a system of root groups for `Q`.
+
+For centrality we show that the centralizer of `D(X ⧸ p(Λ))` is `G`. The centralizer is smooth, as
+`D(X ⧸ p(Λ))` is diagonalizable, so by Nakayama's lemma this can be checked on the fibres. There it
+says that `D(X ⧸ p(Λ))` acts trivially on the Lie algebra.
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.torusKernel`: the subgroup `Z`.
+* `TauCeti.SplitMaximalTorus.torusKernel`: the subgroup `Z`, also for root data of different ranks.
 * `TauCeti.SplitMaximalTorus.RootGroups.centralQuotient`,
   `TauCeti.SplitMaximalTorus.RootGroups.centralQuotientι`: the group `G ⧸ Z` and the projection.
 * `TauCeti.SplitMaximalTorus.RootGroups.centralQuotientTorus`,
@@ -82,29 +91,6 @@ namespace TauCeti.SplitMaximalTorus.RootGroups
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
 
-/-- A flat closed subgroup, with finitely generated ideal, is the whole group if its fibres over all
-fields are. By Nakayama's lemma it is enough to look at the residue fields of `H`. -/
-private theorem hopfIdeal_eq_bot_of_forall_field (J : HopfIdeal R H) (hJ : J.toIdeal.FG)
-    [Module.Flat R (H ⧸ J.toIdeal)]
-    (h : ∀ (k : Type u) [Field k] [Algebra R k], baseChangeHopfIdeal (K := k) J = ⊥) : J = ⊥ := by
-  have : Module.Finite H J.toIdeal := Module.Finite.iff_fg.mpr hJ
-  rw [← HopfIdeal.toIdeal_eq_bot_iff, ← Submodule.subsingleton_iff_eq_bot,
-    Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := H)]
-  intro q
-  let k := q.asIdeal.ResidueField
-  have hJ : LinearMap.ker (Ideal.Quotient.mkₐ R J.toIdeal).toLinearMap =
-      J.toIdeal.restrictScalars R := by
-    ext x
-    simp [Ideal.Quotient.eq_zero_iff_mem]
-  have : Subsingleton (k ⊗[R] J.toIdeal.restrictScalars R) := by
-    rw [← hJ]
-    refine LinearMap.subsingleton_tensorProduct_ker (Ideal.Quotient.mkₐ_surjective R _)
-      ((injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_)
-    have hz' : z ∈ baseChangeHopfIdeal (K := k) J := (mem_baseChangeHopfIdeal_iff J z).mpr hz
-    rwa [h k, HopfIdeal.mem_bot] at hz'
-  exact ((TensorProduct.mapOfCompatibleSMul_surjective H R R k J.toIdeal).comp
-    (((J.toIdeal.restrictScalarsEquiv R H).restrictScalars R).lTensor k).surjective).subsingleton
-
 variable [Algebra.FiniteType R H] {r : ℕ} {T : SplitMaximalTorus R H r}
   {ι : Type v} {Y : Type w} [AddCommGroup Y] {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
 
@@ -112,49 +98,58 @@ variable [Algebra.FiniteType R H] {r : ℕ} {T : SplitMaximalTorus R H r}
 
 section Central
 
+/-- The case of a field of `isCentral_diagonalizableKernel`: the subgroup `D(X ⧸ p(Λ))` acts
+trivially on the Lie algebra, and so it is central. -/
+private theorem isCentral_diagonalizableKernel_of_field {k : Type u} [Field k]
+    {H : CommHopfAlgCat.{u} k} [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+    {T : SplitMaximalTorus k H r} (D : T.RootGroups P) {Λ : Type*} [CommGroup Λ]
+    (p : Λ →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (hp : ∀ i, .ofAdd (P.root i) ∈ p.range) :
+    (T.coordinateMap.hom.diagonalizableKernel T.surjective p).IsCentral := by
+  rw [BialgHom.diagonalizableKernel_def, ← BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral,
+    BialgHom.diagonalizableKernelMap_def]
+  refine (BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_bot_iff _ _).mpr ?_
+  rw [QuotientGroup.ker_mk']
+  refine D.nontrivialAdjointWeights_subset_range_root.trans ?_
+  rintro _ ⟨i, rfl⟩
+  exact hp i
+
 variable [Algebra.Smooth R H] (D : T.RootGroups P)
   (hconn : ∀ (E : Type u) [Field E] [Algebra R E] [IsAlgClosed E],
     ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
-  {X : Type u} [CommGroup X] (p : X →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+  {Λ : Type*} [CommGroup Λ] (p : Λ →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
 
 include D hconn in
 /-- Let `G` be a smooth affine group scheme with connected geometric fibres, and let `T = D(X)` be a
-split maximal torus with a system of root groups. If the image of `p : Y → X` contains the roots,
-then the kernel of `T → D(Y)` is central in `G`. -/
+split maximal torus with a system of root groups. If the image of `p : Λ → X` contains the roots,
+then the kernel of `T → D(Λ)` is central in `G`. -/
 theorem isCentral_diagonalizableKernel (hp : ∀ i, .ofAdd (P.root i) ∈ p.range) :
     (T.coordinateMap.hom.diagonalizableKernel T.surjective p).IsCentral := by
+  let q := T.coordinateMap.hom.diagonalizableKernelMap p
   rw [BialgHom.diagonalizableKernel_def, ← BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral]
-  have hs : Algebra.Smooth R (H ⧸ (BialgHom.centralizerHopfIdeal
-      (T.coordinateMap.hom.diagonalizableKernelMap p)).toIdeal) :=
+  have hs : Algebra.Smooth R (H ⧸ (BialgHom.centralizerHopfIdeal q).toIdeal) :=
     (smoothCommHopfAlgProperty_iff _).mp
       (BialgHom.smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
         (H := FiniteTypeCommHopfAlgCat.of R H) _)
-  refine hopfIdeal_eq_bot_of_forall_field _ (BialgHom.centralizerHopfIdeal_toIdeal_fg _)
-    fun k _ _ ↦ ?_
+  -- The centralizer is flat, so its fibres decide whether it is `G`.
+  refine HopfIdeal.eq_bot_of_forall_residueField _ (BialgHom.centralizerHopfIdeal_toIdeal_fg q)
+    fun x ↦ ?_
+  let k := x.asIdeal.ResidueField
   have := hconn (AlgebraicClosure k)
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := k) H)) :=
     connectedSpace_primeSpectrum_tensorProduct_of_tower R k (AlgebraicClosure k) H
-  rw [BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal,
-    BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral _
-      (LinearMap.lTensor_surjective k
-        (g := (T.coordinateMap.hom.diagonalizableKernelMap p).toLinearMap)
-        (T.coordinateMap.hom.diagonalizableKernelMap_surjective T.surjective p)),
-    ← baseChangeHopfIdeal_kerOfSurjective, ← BialgHom.diagonalizableKernel_def,
-    BialgHom.baseChangeHopfIdeal_diagonalizableKernel, BialgHom.diagonalizableKernel_def,
-    ← BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral, BialgHom.diagonalizableKernelMap_def,
-    BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_bot_iff, QuotientGroup.ker_mk',
-    ← hom_baseChange_coordinateMap]
-  · refine (D.baseChange k).nontrivialAdjointWeights_subset_range_root.trans ?_
-    rintro _ ⟨i, rfl⟩
-    exact hp i
-  · exact T.surjective
-  · exact T.coordinateMap.hom.diagonalizableKernelMap_surjective T.surjective p
+  -- The fibre of `D(X ⧸ p(Λ))` is the corresponding subgroup of the fibre of `T`.
+  have hk := (D.baseChange k).isCentral_diagonalizableKernel_of_field p hp
+  simp only [hom_baseChange_coordinateMap] at hk
+  rw [← BialgHom.baseChangeHopfIdeal_diagonalizableKernel _ T.surjective,
+    BialgHom.diagonalizableKernel_def, baseChangeHopfIdeal_kerOfSurjective] at hk
+  exact (BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal q).trans
+    ((BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral _ _).mpr hk)
 
 include D hconn in
-/-- **The central subgroups `D(X ⧸ p(Y))` of a split maximal torus.** Let `G` be a smooth affine
+/-- **The central subgroups `D(X ⧸ p(Λ))` of a split maximal torus.** Let `G` be a smooth affine
 group scheme with connected geometric fibres over a nonzero ring, and let `T = D(X)` be a split
-maximal torus with a system of root groups. For a homomorphism `p : Y → X`, the kernel of
-`T → D(Y)` is central in `G` exactly when `p(Y)` contains the roots. -/
+maximal torus with a system of root groups. For a homomorphism `p : Λ → X`, the kernel of
+`T → D(Λ)` is central in `G` exactly when `p(Λ)` contains the roots. -/
 theorem isCentral_diagonalizableKernel_iff [Nontrivial R] :
     (T.coordinateMap.hom.diagonalizableKernel T.surjective p).IsCentral ↔
       ∀ i, .ofAdd (P.root i) ∈ p.range :=
@@ -164,6 +159,32 @@ theorem isCentral_diagonalizableKernel_iff [Nontrivial R] :
 
 end Central
 
+/-! ### The kernel attached to a morphism of root data -/
+
+section Kernel
+
+variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'}
+
+variable (T) in
+/-- The kernel of the homomorphism from the split maximal torus `T` to the diagonalizable group with
+the characters of `Q`, for a morphism `Q → P` of root data. -/
+noncomputable abbrev _root_.TauCeti.SplitMaximalTorus.torusKernel (φ : Q.Hom P) : HopfIdeal R H :=
+  T.coordinateMap.hom.diagonalizableKernel T.surjective
+    φ.weightMap.toAddMonoidHom.toMultiplicative
+
+/-- Let `G` be a smooth affine group scheme with connected geometric fibres, and let `T` be a split
+maximal torus with a system of root groups for `P`. Then the kernel of the homomorphism from `T`
+given by a morphism `Q → P` of root data is central in `G`. The root data can have different
+ranks. -/
+theorem isCentral_torusKernel [Algebra.Smooth R H] (D : T.RootGroups P)
+    (hconn : ∀ (E : Type u) [Field E] [Algebra R E] [IsAlgClosed E],
+      ConnectedSpace (PrimeSpectrum (E ⊗[R] H))) (φ : Q.Hom P) : (T.torusKernel φ).IsCentral :=
+  D.isCentral_diagonalizableKernel hconn _ fun i ↦ ⟨.ofAdd (Q.root (φ.indexEquiv.symm i)), by
+    rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, LinearMap.toAddMonoidHom_coe,
+      φ.root_weightMap_apply Q P, Equiv.apply_symm_apply]⟩
+
+end Kernel
+
 /-! ### The quotient attached to a morphism of root data -/
 
 section Quotient
@@ -171,35 +192,24 @@ section Quotient
 variable {ι' : Type v'} {Y' : Type w'} [AddCommGroup Y']
   {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'}
 
-variable (T) in
-/-- The kernel of the homomorphism from the split maximal torus `T` to the split torus with the
-characters of `Q`, for a morphism `Q → P` of root data. -/
-noncomputable abbrev _root_.TauCeti.SplitMaximalTorus.torusKernel (φ : Q.Hom P) : HopfIdeal R H :=
-  T.coordinateMap.hom.diagonalizableKernel T.surjective
-    φ.weightMap.toAddMonoidHom.toMultiplicative
+/-- The homomorphism of characters is injective, written multiplicatively. -/
+private theorem toMultiplicative_weightMap_injective {φ : Q.Hom P}
+    (hφ : Function.Injective φ.weightMap) :
+    Function.Injective φ.weightMap.toAddMonoidHom.toMultiplicative :=
+  (AddMonoidHom.toMultiplicative_injective_iff _).mpr hφ
 
-/-- An injective morphism of root data of the same rank has finite cokernel on characters. -/
+/-- The cokernel of the homomorphism of characters is finite, because the ranks are equal. -/
 private theorem finite_quotient_range_weightMap {φ : Q.Hom P}
     (hφ : Function.Injective φ.weightMap) :
     Finite (Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ⧸
       φ.weightMap.toAddMonoidHom.toMultiplicative.range) :=
-  have : Finite ((ULift.{u} (Fin r) →₀ ℤ) ⧸ LinearMap.range φ.weightMap) :=
-    (Submodule.finiteQuotient_iff _).mpr (LinearMap.finrank_range_of_inj hφ)
-  -- The quotient of the multiplicative copy of the lattice is the quotient of the lattice.
-  this
+  LinearMap.finite_quotient_range_toMultiplicative_iff.mpr
+    (LinearMap.finiteIndex_range_of_injective hφ rfl)
 
 variable [Algebra.Smooth R H] (D : T.RootGroups P)
   (hconn : ∀ (E : Type u) [Field E] [Algebra R E] [IsAlgClosed E],
     ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
   (φ : Q.Hom P) (hφ : Function.Injective φ.weightMap)
-
-include D hconn in
-/-- The kernel of the homomorphism of tori given by a morphism `Q → P` of root data is central,
-because the roots of `P` are images of those of `Q`. -/
-theorem isCentral_torusKernel : (T.torusKernel φ).IsCentral :=
-  D.isCentral_diagonalizableKernel hconn _ fun i ↦
-    ⟨.ofAdd (Q.root (φ.indexEquiv.symm i)), congrArg Multiplicative.ofAdd <| by
-      simpa using φ.root_weightMap_apply Q P (φ.indexEquiv.symm i)⟩
 
 /-- **The central quotient of a split group attached to a morphism of root data.** Let `G` be a
 smooth affine group scheme over `R` with connected geometric fibres, and let `T` be a split maximal
@@ -216,6 +226,19 @@ noncomputable def centralQuotient : FiniteTypeCommHopfAlgCat.{u, u} R :=
 /-- The projection of `G` onto its central quotient, on coordinate algebras. -/
 noncomputable def centralQuotientι : (D.centralQuotient hconn φ hφ).obj ⟶ H :=
   coinvariantsι (D.isCentral_torusKernel hconn φ).isNormal
+
+/-- The coordinate algebra of the central quotient consists of the coinvariants of the kernel of the
+homomorphism of tori. -/
+theorem centralQuotient_obj : (D.centralQuotient hconn φ hφ).obj =
+    coinvariants (D.isCentral_torusKernel hconn φ).isNormal :=
+  (rfl)
+
+/-- The projection onto the central quotient is the inclusion of the coinvariants. -/
+theorem centralQuotientι_def : D.centralQuotientι hconn φ hφ =
+    eqToHom (D.centralQuotient_obj hconn φ hφ) ≫
+      coinvariantsι (D.isCentral_torusKernel hconn φ).isNormal :=
+  -- The two objects are equal by definition, so `eqToHom` is the identity.
+  (Category.id_comp _).symm
 
 /-- **The projection onto the central quotient is a central isogeny.** -/
 theorem isCentralIsogeny_centralQuotientι : IsCentralIsogeny (D.centralQuotientι hconn φ hφ) :=
@@ -244,48 +267,64 @@ theorem isShortExact_centralQuotientι :
 instance algebraSmooth_centralQuotient : Algebra.Smooth R (D.centralQuotient hconn φ hφ) :=
   (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny.algebraSmooth
 
-/-- The geometric fibres of the central quotient are connected. -/
-theorem connectedSpace_tensorProduct_centralQuotient (E : Type u) [Field E] [Algebra R E]
-    [IsAlgClosed E] : ConnectedSpace (PrimeSpectrum (E ⊗[R] D.centralQuotient hconn φ hφ)) :=
-  have := hconn E
-  (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny.connectedSpace_tensorProduct E
-
-/-- The closed immersion of the torus with the characters of `Q` into the central quotient. -/
-private noncomputable def centralQuotientTorusMap : (D.centralQuotient hconn φ hφ).obj ⟶
-    (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj :=
-  T.coordinateMap.hom.quotientDiagonalizableMap T.surjective
-    φ.weightMap.toAddMonoidHom.toMultiplicative hφ (D.isCentral_torusKernel hconn φ).isNormal
-
-private theorem centralQuotientTorusMap_surjective :
-    Function.Surjective (D.centralQuotientTorusMap hconn φ hφ).hom :=
-  T.coordinateMap.hom.quotientDiagonalizableMap_surjective T.surjective _ hφ
-    (D.isCentral_torusKernel hconn φ).isNormal
-
-private theorem mapDomainBialgHom_comp_centralQuotientTorusMap :
-    (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
-      (D.centralQuotientTorusMap hconn φ hφ).hom =
-        T.coordinateMap.hom.comp (D.centralQuotientι hconn φ hφ).hom :=
-  congrArg (·.hom) <| T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom
-    T.surjective φ.weightMap.toAddMonoidHom.toMultiplicative hφ
-      (D.isCentral_torusKernel hconn φ).isNormal
+/-- The fibres of the central quotient are connected. -/
+theorem connectedSpace_tensorProduct_centralQuotient (E : Type u) [Field E] [Algebra R E] :
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] D.centralQuotient hconn φ hφ)) := by
+  have := hconn (AlgebraicClosure E)
+  have := connectedSpace_primeSpectrum_tensorProduct_of_tower R E (AlgebraicClosure E) H
+  exact (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny.connectedSpace_tensorProduct E
 
 /-- **The split maximal torus of the central quotient**: the image of `T`, with the characters of
 `Q`. -/
 noncomputable def centralQuotientTorus :
     SplitMaximalTorus R (D.centralQuotient hconn φ hφ).obj r :=
-  D.splitMaximalTorusOfIsogeny (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny hconn
-    (D.centralQuotientTorusMap hconn φ hφ)
-    (D.centralQuotientTorusMap_surjective hconn φ hφ)
+  have hφ' := toMultiplicative_weightMap_injective hφ
+  have hn := (D.isCentral_torusKernel hconn φ).isNormal
+  T.ofIsogeny (fun k _ _ _ _ hg ↦ have := hconn k; have := IsAlgClosed.instInfinite (K := k)
+      D.mem_range_mapDomain_of_forall_commute hg)
+    (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny
+    (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective _ hφ' hn)
+    (T.coordinateMap.hom.quotientDiagonalizableMap_surjective T.surjective _ hφ' hn)
     φ.weightMap.toAddMonoidHom.toMultiplicative
-    (D.mapDomainBialgHom_comp_centralQuotientTorusMap hconn φ hφ)
+    (congrArg (·.hom) <| T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom
+      T.surjective _ hφ' hn)
+
+/-- The split maximal torus of the central quotient is the closed subgroup
+`BialgHom.quotientDiagonalizableMap` of the quotient by the kernel of the homomorphism of tori. -/
+theorem centralQuotientTorus_coordinateMap :
+    (D.centralQuotientTorus hconn φ hφ).coordinateMap =
+      eqToHom (D.centralQuotient_obj hconn φ hφ) ≫
+        T.coordinateMap.hom.quotientDiagonalizableMap T.surjective
+          φ.weightMap.toAddMonoidHom.toMultiplicative
+          ((AddMonoidHom.toMultiplicative_injective_iff _).mpr hφ)
+          (D.isCentral_torusKernel hconn φ).isNormal :=
+  -- The two objects are equal by definition, so `eqToHom` is the identity.
+  (ofIsogeny_coordinateMap _ _ _ _ _ _ _).trans (Category.id_comp _).symm
 
 /-- The projection onto the central quotient restricts to the homomorphism of tori given by `φ`. -/
+@[simp]
 theorem mapDomainBialgHom_comp_centralQuotientTorus_coordinateMap :
     (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
       (D.centralQuotientTorus hconn φ hφ).coordinateMap.hom =
         T.coordinateMap.hom.comp (D.centralQuotientι hconn φ hφ).hom := by
-  rw [centralQuotientTorus, splitMaximalTorusOfIsogeny_coordinateMap]
-  exact D.mapDomainBialgHom_comp_centralQuotientTorusMap hconn φ hφ
+  have h : (D.centralQuotientTorus hconn φ hφ).coordinateMap ≫ _root_.CommHopfAlgCat.ofHom
+      (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative) =
+        D.centralQuotientι hconn φ hφ ≫ T.coordinateMap := by
+    rw [centralQuotientTorus_coordinateMap, centralQuotientι_def, Category.assoc, Category.assoc]
+    exact congrArg (eqToHom (D.centralQuotient_obj hconn φ hφ) ≫ ·) <|
+      T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom T.surjective _
+        (toMultiplicative_weightMap_injective hφ) (D.isCentral_torusKernel hconn φ).isNormal
+  simpa only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom] using congrArg (·.hom) h
+
+/-- On functions, the projection onto the central quotient restricts to the homomorphism of tori
+given by `φ`. -/
+@[simp]
+theorem mapDomainBialgHom_centralQuotientTorus_coordinateMap_apply
+    (x : D.centralQuotient hconn φ hφ) :
+    MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative
+        ((D.centralQuotientTorus hconn φ hφ).coordinateMap.hom x) =
+      T.coordinateMap.hom ((D.centralQuotientι hconn φ hφ).hom x) :=
+  DFunLike.congr_fun (D.mapDomainBialgHom_comp_centralQuotientTorus_coordinateMap hconn φ hφ) x
 
 /-- **The root groups of the central quotient**, for the root datum `Q`: the images of those of
 `G`. -/

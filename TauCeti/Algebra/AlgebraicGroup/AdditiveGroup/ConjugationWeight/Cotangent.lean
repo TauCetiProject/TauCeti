@@ -30,7 +30,7 @@ this holds because they lie in different weight spaces.
 
 ## Main results
 
-* `BialgHom.surjective_cotangentSpaceFamilyMap_of_hasConjugationWeight`: the restriction map is
+* `BialgHom.cotangentSpaceFamilyMap_surjective_of_hasConjugationWeight`: the restriction map is
   surjective.
 
 ## References
@@ -64,15 +64,9 @@ private theorem eq_zero_of_add_sum_eq_zero {k : Type u} {H : Type v} {X : Type w
   let w (o : Option ι) := o.elim y z
   have hw : ∀ o, w o ∈ Derivation.adjointWeightSpace π (o.elim 1 α) :=
     Option.forall.mpr ⟨hy, hz⟩
-  have key (o : Option ι) : w o = 0 := by
-    refine Submodule.disjoint_def.mp (hind o) _ (hw o) ?_
-    have hs : w o + ∑ j ∈ Finset.univ.erase o, w j = 0 := by
-      rw [Finset.add_sum_erase _ _ (Finset.mem_univ o), Fintype.sum_option]
-      exact h
-    rw [eq_neg_of_add_eq_zero_left hs]
-    exact neg_mem (sum_mem fun j hj ↦ Submodule.mem_iSup_of_mem j
-      (Submodule.mem_iSup_of_mem (Finset.ne_of_mem_erase hj) (hw j)))
-  exact ⟨key none, fun i ↦ key (some i)⟩
+  have key := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp hind Finset.univ w
+    (fun o _ ↦ hw o) ((Fintype.sum_option w).trans h)
+  exact ⟨key none (Finset.mem_univ _), fun i ↦ key (some i) (Finset.mem_univ _)⟩
 
 section BaseChange
 
@@ -100,56 +94,6 @@ private theorem dualCotangentMap_baseChange_mem_adjointWeightSpace
   (hx.baseChange S).range_dualCotangentMap_le
     ((range_dualCotangentMap_bialgEquiv_comp _ _).ge ⟨η, rfl⟩)
 
-/-- The differential of a closed immersion stays injective after base change to a field. -/
-private theorem dualCotangentMap_baseChange_injective {L : Type*} [CommRing L] [Bialgebra R L]
-    {g : H →ₐc[R] L} (hg : Function.Surjective g) :
-    Function.Injective (Derivation.dualCotangentMap (Bialgebra.TensorProduct.map (.id S S) g)) :=
-  dualCotangentMap_injective_of_surjective _
-    (LinearMap.lTensor_surjective S (g := g.toLinearMap) hg)
-
-/-- Under the identification of the cotangent space of a base change with the base change of the
-cotangent space, the differential of `g` is precomposition with the map that `g` induces. -/
-private theorem dualCotangentMap_comp_cotangentSpaceBaseChangeEquiv_symm {L : Type*} [CommRing L]
-    [Bialgebra R L] (g : H →ₐc[R] L) (ψ : S ⊗[R] CotangentSpace R L →ₗ[S] S) :
-    Derivation.dualCotangentMap (Bialgebra.TensorProduct.map (.id S S) g)
-        (ψ ∘ₗ (cotangentSpaceBaseChangeEquiv R S L).symm.toLinearMap) =
-      (ψ ∘ₗ (cotangentSpaceMap g).baseChange S) ∘ₗ
-        (cotangentSpaceBaseChangeEquiv R S H).symm.toLinearMap := by
-  refine LinearMap.ext fun z ↦ ?_
-  obtain ⟨z, rfl⟩ := (cotangentSpaceBaseChangeEquiv R S H).surjective z
-  rw [Derivation.dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply]
-  simp [← cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap]
-
-/-- A linear form on a base change of `W × ∏ U i`, composed with the base change of
-`M → W × ∏ U i`, is the sum of its components. -/
-private theorem comp_baseChange_prod_pi {M W ι : Type*} {U : ι → Type*} [Fintype ι]
-    [DecidableEq ι] [AddCommGroup M] [Module R M] [AddCommGroup W] [Module R W]
-    [∀ i, AddCommGroup (U i)] [∀ i, Module R (U i)] (f : M →ₗ[R] W) (g : ∀ i, M →ₗ[R] U i)
-    (ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] S) :
-    ψ ∘ₗ (f.prod (LinearMap.pi g)).baseChange S =
-      (ψ ∘ₗ (LinearMap.inl R W (∀ i, U i)).baseChange S) ∘ₗ f.baseChange S +
-        ∑ i, (ψ ∘ₗ (LinearMap.inr R W (∀ i, U i) ∘ₗ LinearMap.single R U i).baseChange S) ∘ₗ
-          (g i).baseChange S := by
-  refine TensorProduct.AlgebraTensorModule.curry_injective
-    (LinearMap.ext_ring (LinearMap.ext fun m ↦ ?_))
-  have h := LinearMap.congr_fun
-    (LinearMap.comp_prod_pi (ψ.restrictScalars R ∘ₗ TensorProduct.mk R S _ 1) f g) m
-  simpa [LinearMap.sum_apply] using h
-
-/-- A linear form on a base change of `W × ∏ U i` is zero if its components are. -/
-private theorem eq_zero_of_comp_inl_of_comp_single {W ι : Type*} {U : ι → Type*} [Finite ι]
-    [DecidableEq ι] [AddCommGroup W] [Module R W] [∀ i, AddCommGroup (U i)] [∀ i, Module R (U i)]
-    {ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] S}
-    (h₁ : ψ ∘ₗ (LinearMap.inl R W (∀ i, U i)).baseChange S = 0)
-    (h₂ : ∀ i, ψ ∘ₗ (LinearMap.inr R W (∀ i, U i) ∘ₗ LinearMap.single R U i).baseChange S = 0) :
-    ψ = 0 := by
-  refine TensorProduct.AlgebraTensorModule.curry_injective
-    (LinearMap.ext_ring (LinearMap.prod_ext ?_ (LinearMap.pi_ext' fun i ↦ ?_)))
-  · ext w
-    simpa using LinearMap.congr_fun h₁ (1 ⊗ₜ w)
-  · ext w
-    simpa using LinearMap.congr_fun (h₂ i) (1 ⊗ₜ w)
-
 /-- The dual of the base change to a field of the restriction map to a diagonalizable subgroup and
 additive subgroups of distinct nontrivial weights is injective. -/
 private theorem dualMap_baseChange_cotangentSpaceFamilyMap_injective
@@ -163,7 +107,8 @@ private theorem dualMap_baseChange_cotangentSpaceFamilyMap_injective
   have := Fintype.ofFinite ι
   rw [injective_iff_map_eq_zero]
   intro ψ hψ
-  rw [LinearMap.dualMap_apply', cotangentSpaceFamilyMap_def, comp_baseChange_prod_pi] at hψ
+  rw [LinearMap.dualMap_apply', cotangentSpaceFamilyMap_def,
+    LinearMap.comp_baseChange_prod_pi] at hψ
   -- The components of `ψ` are tangent vectors of `D(X)` and of the copies of `𝔾ₐ` whose images in
   -- the Lie algebra of `G` have sum zero.
   have h := congrArg
@@ -174,13 +119,13 @@ private theorem dualMap_baseChange_cotangentSpaceFamilyMap_injective
   obtain ⟨h₁, h₂⟩ := eq_zero_of_add_sum_eq_zero hα hα₁
     (dualCotangentMap_baseChange_mem_adjointWeightSpace_one S _)
     (fun i ↦ dualCotangentMap_baseChange_mem_adjointWeightSpace S (hx i) _) h
-  refine eq_zero_of_comp_inl_of_comp_single S ?_ fun i ↦ ?_
-  · refine (LinearMap.cancel_right (cotangentSpaceBaseChangeEquiv R S _).symm.surjective).mp ?_
-    rw [LinearMap.zero_comp]
-    exact dualCotangentMap_baseChange_injective S hπ (h₁.trans (map_zero _).symm)
-  · refine (LinearMap.cancel_right (cotangentSpaceBaseChangeEquiv R S _).symm.surjective).mp ?_
-    rw [LinearMap.zero_comp]
-    exact dualCotangentMap_baseChange_injective S (hxs i) ((h₂ i).trans (map_zero _).symm)
+  refine LinearMap.ext_baseChange_prod_pi ?_ fun i ↦ ?_ <;>
+    refine (LinearMap.cancel_right (cotangentSpaceBaseChangeEquiv R S _).symm.surjective).mp ?_ <;>
+    rw [LinearMap.zero_comp, LinearMap.zero_comp]
+  · exact π.dualCotangentMap_baseChange_injective_of_surjective S hπ
+      (h₁.trans (map_zero _).symm)
+  · exact (x i).dualCotangentMap_baseChange_injective_of_surjective S (hxs i)
+      ((h₂ i).trans (map_zero _).symm)
 
 end BaseChange
 
@@ -189,7 +134,7 @@ closed immersion into an affine group over a commutative ring whose cotangent sp
 is finite, and let `x i : 𝔾ₐ → G` be finitely many closed immersions which `D(X)` normalizes through
 distinct nontrivial characters `α i`. Then the cotangent space of `G` at the identity maps onto the
 product of those of `D(X)` and of the copies of `𝔾ₐ`. -/
-theorem surjective_cotangentSpaceFamilyMap_of_hasConjugationWeight {R : Type u} {H : Type v}
+theorem cotangentSpaceFamilyMap_surjective_of_hasConjugationWeight {R : Type u} {H : Type v}
     {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
     [Module.Finite R (CotangentSpace R H)] [CommGroup X]
     {ι : Type*} [Finite ι] {π : H →ₐc[R] MonoidAlgebra R X}
