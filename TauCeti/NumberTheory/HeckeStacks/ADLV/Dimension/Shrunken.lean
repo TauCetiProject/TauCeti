@@ -28,8 +28,9 @@ depend on `b` cancel (`RootPairing.Base.virtualDimension_sub_virtualDimension`).
 says that `w` has dimension advantage over `c t_γ` (`TauCeti.ADLV.HasDimensionAdvantage`). The
 inequalities below are stated with the lengths and not with `RootPairing.Base.virtualDimension`. The
 vector `γ` dominates the double-flat vector of `w`
-(`TauCeti.GeneralLinear.doubleFlatVector_dominates_shrunkenComparisonCocharacter`), and `c t_γ` is
-cordial (`TauCeti.ADLV.isCordial_inr_mul_inl`). For more general fields and the same `c` and `γ`,
+(`TauCeti.GeneralLinear.dominates_doubleFlatVector_shrunkenComparisonCocharacter`). If `k` is
+algebraically closed and the power of the Frobenius is nontrivial, then `c t_γ` is cordial
+(`TauCeti.ADLV.isCordial_inr_mul_inl`). For more general fields and the same `c` and `γ`,
 `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty` says that `X_w(b)` is
 nonempty if `X_{c t_γ}(b)` is nonempty.
 

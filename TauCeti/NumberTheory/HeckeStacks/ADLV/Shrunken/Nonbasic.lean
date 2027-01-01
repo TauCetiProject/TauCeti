@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.FullSupport
 import TauCeti.NumberTheory.HeckeStacks.ADLV.CoxeterElement
 import TauCeti.NumberTheory.HeckeStacks.ADLV.KottwitzObstruction
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.FiniteSupport
-import TauCeti.NumberTheory.HeckeStacks.ADLV.Shrunken
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Shrunken.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.WittVector.Complete
@@ -125,14 +125,14 @@ theorem affineDeligneLusztigPoints_nonempty_iff_of_shrunken_of_prefixSum_lt
         (IsDiscreteValuationRing.maximalIdeal O).valuation_le_one hvu (Subgroup.map_le_range _ _) h]
     simpa using Equiv.sum_comp x⁻¹ fun i ↦ (lam i : ℚ)
   · exact eq_univ_of_affineDeligneLusztigPoints_nonempty_of_mem_parabolic hσ hf hφ hπ hφπ hu hb hν
-      hlam hy (fun i _ ↦ hlt' (doubleFlatVector_dominates_self hlam) _ (by omega) (by omega)) h
+      hlam hy (fun i _ ↦ hlt' (dominates_doubleFlatVector_self hlam) _ (by omega) (by omega)) h
   · refine affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty
       (map_map_algebraMap_iwahori_of_surjective hσ
         (TauCeti.IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ)).ge
       ((mem_maximalIdeal π).2 hπ.not_isUnit) hu (by rw [hu, hσ, hφπ]) hlam hy hx ?_
     refine (affineDeligneLusztigPoints_nonempty_iff_of_prefixSum_lt hσ hf hφ hπ hφπ hu hν hb
       (antitone_shrunkenComparisonCocharacter x y lam)
-      (hlt' (doubleFlatVector_dominates_shrunkenComparisonCocharacter x y lam))).2
+      (hlt' (dominates_doubleFlatVector_shrunkenComparisonCocharacter x y lam))).2
       ⟨hsum.trans ?_, fun J hJ ↦ hfull J (mul_mem_parabolic_of_shrunkenComparisonFinitePart_mem hJ)⟩
     exact_mod_cast congrArg Neg.neg (sum_shrunkenComparisonCocharacter x y lam).symm
 

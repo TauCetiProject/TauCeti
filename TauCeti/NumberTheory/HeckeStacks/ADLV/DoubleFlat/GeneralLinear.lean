@@ -35,16 +35,19 @@ which the simple roots take the same values as on `ρ_J^∨`.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.doubleFlatVector_dominates_iff`: the universal property.
-* `TauCeti.GeneralLinear.doubleFlatVector_dominates_self`: `λ` dominates `λ_w^♭♭`, if `λ` is
+* `TauCeti.GeneralLinear.dominates_doubleFlatVector_left_iff`: the universal property.
+* `TauCeti.GeneralLinear.dominates_doubleFlatVector_self`: `λ` dominates `λ_w^♭♭`, if `λ` is
   nonincreasing.
-* `TauCeti.GeneralLinear.doubleFlatVector_dominates_shrunkenComparisonCocharacter`: **`γ` dominates
+* `TauCeti.GeneralLinear.dominates_doubleFlatVector_shrunkenComparisonCocharacter`: **`γ` dominates
   `λ_w^♭♭`**.
 * `TauCeti.GeneralLinear.prefixSum_neg_rev_le_prefixSum_neg_doubleFlatVector_rev_add`: the bound
   `λ - 2ρ ≤ λ_w^♭♭` for the partial sums.
-* `TauCeti.GeneralLinear.prefixSum_lt_prefixSum_neg_doubleFlatVector_rev`: if all proper partial
-  sums of `ν + 2ρ` are less than those of the nonincreasing rearrangement of `-λ`, then all proper
-  partial sums of `ν` are less than those of the nonincreasing rearrangement of `-λ_w^♭♭`.
+* `TauCeti.GeneralLinear.prefixSum_lt_prefixSum_neg_doubleFlatVector_rev`: if the sum of the first
+  `m` entries of `ν + 2ρ` is less than the sum of the last `m` entries of `-λ`, then the sum of the
+  first `m` entries of `ν` is less than the sum of the last `m` entries of `-λ_w^♭♭`.
+
+`TauCeti.Dominates a g` says that `g` dominates `a`, and the names of the lemmas list the vectors in
+this order.
 
 ## References
 
@@ -121,7 +124,7 @@ theorem sum_doubleFlatVector : ∑ i, doubleFlatVector y lam i = ∑ i, lam i :=
 
 /-- **The vector `γ` dominates `λ_w^♭♭`**, where `c t_γ` is the element that is compared with the
 shrunken element `w = x t_λ y`. This holds for all `x`, `y` and `λ`. -/
-theorem doubleFlatVector_dominates_shrunkenComparisonCocharacter :
+theorem dominates_doubleFlatVector_shrunkenComparisonCocharacter :
     Dominates (doubleFlatVector y lam) (shrunkenComparisonCocharacter x y lam) := by
   rw [funext (doubleFlatVector_def y lam), funext (shrunkenComparisonCocharacter_def x y lam),
     dominates_iff_rootLE_flip,
@@ -137,7 +140,7 @@ variable {x y lam}
 /-- **The universal property of the double-flat vector**: a nonincreasing vector `z` dominates
 `λ_w^♭♭` if and only if it dominates `i ↦ λ i - r i + r (n - i)`, for the descent vector `r` of
 `y⁻¹`. -/
-theorem doubleFlatVector_dominates_iff {z : Fin (n + 1) → ℤ} (hz : Antitone z) :
+theorem dominates_doubleFlatVector_left_iff {z : Fin (n + 1) → ℤ} (hz : Antitone z) :
     Dominates (doubleFlatVector y lam) z ↔
       Dominates (fun i ↦ lam i - y⁻¹.descentVector i + y⁻¹.descentVector i.rev) z := by
   have h := (diagonalRootDatum.{0} (n + 1)).flip.leastDominant_rootLE_iff
@@ -150,7 +153,7 @@ theorem doubleFlatVector_dominates_iff {z : Fin (n + 1) → ℤ} (hz : Antitone 
   simpa [← doubleFlatVector_def] using h
 
 /-- If `λ` is nonincreasing, then it dominates `λ_w^♭♭`. -/
-theorem doubleFlatVector_dominates_self (hlam : Antitone lam) :
+theorem dominates_doubleFlatVector_self (hlam : Antitone lam) :
     Dominates (doubleFlatVector y lam) lam := by
   rw [funext (doubleFlatVector_def y lam)]
   exact dominates_iff_rootLE_flip.2 <| (diagonalRootBase.{0} n).doubleFlat_one_rootLE_self
@@ -159,7 +162,7 @@ theorem doubleFlatVector_dominates_self (hlam : Antitone lam) :
 /-- For `y = 1` there is no correction: if `λ` is nonincreasing, then `λ_w^♭♭` is `λ`. -/
 @[simp]
 theorem doubleFlatVector_one (hlam : Antitone lam) : doubleFlatVector 1 lam = lam := by
-  refine (doubleFlatVector_dominates_self hlam).antisymm ?_
+  refine (dominates_doubleFlatVector_self hlam).antisymm ?_
   simpa using dominates_doubleFlatVector 1 lam
 
 /-- **The bound `λ - 2ρ ≤ λ_w^♭♭`** for the partial sums, where `2ρ = (n, n - 2, …, -n)`: the sum of
