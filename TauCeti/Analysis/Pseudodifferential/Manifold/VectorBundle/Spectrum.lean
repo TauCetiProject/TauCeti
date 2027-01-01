@@ -9,6 +9,7 @@ public import Mathlib.Order.Northcott
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
@@ -63,7 +64,10 @@ sections of `E`.
   at a point `ζ` multiplies the eigensection for `λ` by `(ζ - λ)⁻¹` and sends an orthonormal
   family to a relatively compact set. So each eigenvalue has finite multiplicity, and the
   eigenvalues of `P` form a discrete subset of `ℂ`
-  (`TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`).
+  (`TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`). An operator
+  `S : Γ(F) → Γ(E)` with a formal adjoint `S'` is determined by the action of `S'` on the
+  eigensections, as `S'` gives the coefficients of each `S u` in the eigenbasis
+  (`TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul`).
 
 The proofs of `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq` and
 `TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul` choose chart and
@@ -97,6 +101,11 @@ and assumes that the corresponding realization has compact resolvent. This is th
 * `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`: `L²(E, μ)` has a Hilbert
   basis of smooth eigensections of a formally self-adjoint elliptic operator of positive order,
   with real eigenvalues, when the Hermitian metric is smooth.
+* `TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul`: operators into
+  the smooth sections of `E` are determined by the action of their formal adjoints on the
+  eigensections of such an operator.
+* `TauCeti.pos_of_forall_re_integral_inner_nonneg_of_apply_eq_smul`: the real eigenvalues of an
+  operator that is nonnegative and injective on smooth sections are positive.
 * `TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`: a formally
   self-adjoint elliptic operator of positive order on a bundle with smooth Hermitian metric
   has only finitely many eigenvalues in a bounded set.
@@ -543,6 +552,64 @@ theorem IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq
   simpa only [Complex.norm_real, Real.norm_eq_abs] using
     northcott_norm_of_orthonormal_contMDiffSection_toLp hμ hc ψ t ρ hρ _ hψ hρψ hm.le hP hK
       (huB ▸ B.orthonormal) hPu
+
+omit [SecondCountableTopology M] [ContinuousFiberNorm V E] [FiniteDimensional ℂ W]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F] in
+include hμ in
+/-- **Operators with formal adjoints are determined by the eigensections of `P`.** Let
+`P : Γ(E) → Γ(E)` be a formally self-adjoint elliptic classical pseudodifferential operator of order
+`m > 0` on a bundle with a smooth Hermitian metric over a compact manifold, and let `F` be a second
+bundle with fibrewise Hermitian inner products. If `S` and `T` are linear operators `Γ(F) → Γ(E)`
+with formal adjoints `S'` and `T'`, and `S'` and `T'` agree on the eigensections of `P` with real
+eigenvalues, then `S = T`. In particular a formally self-adjoint operator on `Γ(E)` is determined
+by its action on the eigensections of `P`. -/
+theorem IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hm : 0 < m) (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ)
+    {S T : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {S' T' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hS : ∀ u v, ∫ x, ⟪S u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, S' v x⟫_ℂ ∂μ)
+    (hT : ∀ u v, ∫ x, ⟪T u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, T' v x⟫_ℂ ∂μ)
+    (h : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (lam : ℝ), P u = (lam : ℂ) • u →
+      S' u = T' u) : S = T := by
+  have : SecondCountableTopology M :=
+    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  -- `S u` and `T u` have the same coefficients in the eigenbasis of `P`.
+  obtain ⟨κ, B, w, lam, hB, -⟩ := hPe.exists_hilbertBasis_toLp_eq hμ hE hP hm hPP
+  refine LinearMap.ext fun u ↦ ContMDiffSection.toLp_injective 2 μ <| B.repr.injective <|
+    lp.ext <| funext fun k ↦ ?_
+  rw [B.repr_apply_apply, B.repr_apply_apply, (hB k).1, ← inner_conj_symm,
+    ← inner_conj_symm _ (ContMDiffSection.toLp 2 μ (T u)), ContMDiffSection.inner_toLp,
+    ContMDiffSection.inner_toLp, hS, hT, h _ _ (hB k).2]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SecondCountableTopology M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The eigenvalues of a nonnegative injective operator are positive.** Let `P : Γ(E) → Γ(E)`
+satisfy `0 ≤ re ∫ ⟪P u, u⟫ dμ` for every smooth section `u`, and be injective, where `μ` charges
+every nonempty open set. If `P u = λ u` for a nonzero smooth section `u` and a real number `λ`, then
+`0 < λ`. -/
+theorem pos_of_forall_re_integral_inner_nonneg_of_apply_eq_smul [μ.IsOpenPosMeasure]
+    (hPnn : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ)) (hker : Function.Injective P)
+    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} (hu0 : u ≠ 0) {lam : ℝ}
+    (hu : P u = (lam : ℂ) • u) : 0 < lam := by
+  have : SecondCountableTopology M :=
+    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  have h0 : 0 < ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 := by
+    have := (map_ne_zero_iff _ (ContMDiffSection.toLp_injective (F := V) (E := E)
+      (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ)).2 hu0
+    positivity
+  have h := hPnn u
+  rw [← ContMDiffSection.inner_toLp, hu] at h
+  replace h : 0 ≤ lam * ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 := by
+    simpa [-Complex.coe_smul, inner_smul_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
+      using h
+  refine lt_of_le_of_ne (nonneg_of_mul_nonneg_left h h0) fun hlam ↦ hu0 (hker ?_)
+  rw [hu, ← hlam, Complex.ofReal_zero, map_zero]
+  exact zero_smul ℂ u
 
 include hμ in
 /-- **The eigenvalues of a self-adjoint elliptic operator are discrete.** On a compact manifold
