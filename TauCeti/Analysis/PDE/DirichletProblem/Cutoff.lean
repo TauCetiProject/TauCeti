@@ -49,24 +49,24 @@ theorem energyFormH1_contDiffSMul_eq_setIntegral {Omega : Opens (EuclideanSpace 
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {w : W1p mu Omega 2}
     (hw : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0)
-    {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) {N : ℝ} (hN : 0 ≤ N)
+    {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) {N : ℝ}
     (hηN : ∀ x ∈ Omega, |η x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ η x‖ ≤ N)
     (φ : W1p0 mu Omega 2) :
-    energyFormH1 a 0 0 (W1p.contDiffSMul η hη hN hηN hgradN w) (φ : W1p mu Omega 2) =
+    energyFormH1 a 0 0 (W1p.contDiffSMul η hη hηN hgradN w) (φ : W1p mu Omega 2) =
       ∫ x in Omega, (-matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x) *
           W1p.value (φ : W1p mu Omega 2) x +
         W1p.value w x *
           matrixBilinearForm (a x) (W1p.gradient (φ : W1p mu Omega 2) x) (∇ η x)) ∂mu := by
   -- Test the equation of `w` with `η φ ∈ H¹₀(Ω)` and subtract.
-  have hψ := W1p.contDiffSMul_mem_w1p0Submodule hη hN hηN hgradN φ.property
+  have hψ := W1p.contDiffSMul_mem_w1p0Submodule hη hηN hgradN φ.property
   have h0 := hw ⟨_, hψ⟩
   rw [energyFormH1_zero_zero_eq_setIntegral] at h0 ⊢
   rw [← sub_zero (∫ x in Omega, _ ∂mu), ← h0, ← integral_sub
     (h.integrable_matrixBilinearForm_gradient ha _ _)
     (h.integrable_matrixBilinearForm_gradient ha _ _)]
   refine integral_congr_ae ?_
-  filter_upwards [W1p.gradient_contDiffSMul_ae hη hN hηN hgradN w,
-    W1p.gradient_contDiffSMul_ae hη hN hηN hgradN (φ : W1p mu Omega 2)] with x h1 h2
+  filter_upwards [W1p.gradient_contDiffSMul_ae hη hηN hgradN w,
+    W1p.gradient_contDiffSMul_ae hη hηN hgradN (φ : W1p mu Omega 2)] with x h1 h2
   rw [h1, h2]
   simp only [map_add, map_smul, add_apply, smul_apply,
     smul_eq_mul]
@@ -104,10 +104,10 @@ theorem energyFormH1_contDiffSMul_eq_add {Omega : Opens (EuclideanSpace ℝ ι)}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {w : W1p mu Omega 2}
     (hw : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0)
-    {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) {N : ℝ} (hN : 0 ≤ N)
+    {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) {N : ℝ}
     (hηN : ∀ x ∈ Omega, |η x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ η x‖ ≤ N)
     (φ : W1p0 mu Omega 2) :
-    energyFormH1 a 0 0 (W1p.contDiffSMul η hη hN hηN hgradN w) (φ : W1p mu Omega 2) =
+    energyFormH1 a 0 0 (W1p.contDiffSMul η hη hηN hgradN w) (φ : W1p mu Omega 2) =
       ∫ x in Omega, -matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x) *
           W1p.value (φ : W1p mu Omega 2) x ∂mu +
         ∫ x in Omega, ⟪(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
@@ -142,7 +142,7 @@ theorem energyFormH1_contDiffSMul_eq_add {Omega : Opens (EuclideanSpace ℝ ι)}
     rw [Pi.mul_apply, LinearIsometryEquiv.norm_map, norm_smul]
     nlinarith [mul_nonneg (norm_nonneg (W1p.value w x))
       (norm_nonneg (W1p.gradient (φ : W1p mu Omega 2) x))]
-  rw [energyFormH1_contDiffSMul_eq_setIntegral h ha hw hη hN hηN hgradN φ, ← integral_add hf hG]
+  rw [energyFormH1_contDiffSMul_eq_setIntegral h ha hw hη hηN hgradN φ, ← integral_add hf hG]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp only [InnerProductSpace.toDual_symm_apply, smul_apply, smul_eq_mul,
     matrixBilinearForm_transpose_apply]

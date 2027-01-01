@@ -51,6 +51,11 @@ decreasingly sorted eigenvalue vector of the Hermitian form
 * `TauCeti.complexLaplacian_const`: `Δ_κ c = 0` for a constant `c`.
 * `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_eq_two_mul_sum`: `Δ_κ φ = 2·tr_h L_φ`, that is
   `Δ_κ φ(x) = 2·Σ_j Re L_φ(x)(b_j, b_j)` for any `h_x`-orthonormal basis `b`.
+* `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_add` and
+  `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_smul`: the complex Laplacian is real linear
+  on `C²` potentials.
+* `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_sub`: the complex Laplacian respects
+  subtraction of two `C²` potentials.
 
 ## References
 
@@ -258,6 +263,46 @@ theorem Compatible.complexLaplacian_eq_two_mul_sum (hφ : ContMDiffAt 𝓘(ℝ, 
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [ddbarHermitianForm_zero_form]
   simp
+
+/-- The complex Laplacian respects addition where both potentials are twice continuously
+differentiable. -/
+theorem Compatible.complexLaplacian_add {u v : X → ℝ}
+    (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x) (hv : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 v x) :
+    complexLaplacian E κ (u + v) x = complexLaplacian E κ u x + complexLaplacian E κ v x := by
+  obtain ⟨b, hb⟩ := hκ.exists_orthonormal_family x
+  rw [hκ.complexLaplacian_eq_two_mul_sum (hu.add hv) b hb,
+    hκ.complexLaplacian_eq_two_mul_sum hu b hb, hκ.complexLaplacian_eq_two_mul_sum hv b hb,
+    manifoldLeviForm_add hu hv]
+  simp only [LinearMap.add_apply, Complex.add_re, Finset.sum_add_distrib, mul_add]
+
+/-- The complex Laplacian respects real scalar multiplication where the potential is twice
+continuously differentiable. -/
+theorem Compatible.complexLaplacian_smul (a : ℝ) {u : X → ℝ}
+    (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x) :
+    complexLaplacian E κ (a • u) x = a * complexLaplacian E κ u x := by
+  obtain ⟨b, hb⟩ := hκ.exists_orthonormal_family x
+  have hau : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (a • u) x := contMDiffAt_const.mul hu
+  rw [hκ.complexLaplacian_eq_two_mul_sum hau b hb,
+    hκ.complexLaplacian_eq_two_mul_sum hu b hb, manifoldLeviForm_smul]
+  simp only [LinearMap.smul_apply, smul_eq_mul, Complex.mul_re, Complex.ofReal_re,
+    Complex.ofReal_im, zero_mul, sub_zero, ← Finset.mul_sum]
+  ring
+
+/-- Negating a potential negates its complex Laplacian where the potential is twice continuously
+differentiable. -/
+theorem Compatible.complexLaplacian_neg {u : X → ℝ}
+    (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x) :
+    complexLaplacian E κ (-u) x = -complexLaplacian E κ u x := by
+  simpa only [neg_one_smul, neg_one_mul] using hκ.complexLaplacian_smul (-1) hu
+
+/-- The complex Laplacian respects subtraction where both potentials are twice continuously
+differentiable. -/
+theorem Compatible.complexLaplacian_sub {u v : X → ℝ}
+    (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x) (hv : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 v x) :
+    complexLaplacian E κ (u - v) x = complexLaplacian E κ u x - complexLaplacian E κ v x := by
+  have hneg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (-v) x := hv.neg
+  rw [sub_eq_add_neg u v, hκ.complexLaplacian_add hu hneg, hκ.complexLaplacian_neg hv,
+    sub_eq_add_neg]
 
 end SmoothTwoForm
 

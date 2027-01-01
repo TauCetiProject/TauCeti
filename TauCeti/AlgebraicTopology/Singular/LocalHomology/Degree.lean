@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 import Mathlib.Topology.Homotopy.Affine
 import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
+import TauCeti.Topology.Maps.Proper.Metric
 
 /-!
 # The degree of a proper map between oriented manifolds
@@ -91,7 +93,9 @@ classes along the parts.
 * `TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_norm_le`: for maps of
   finite-dimensional real normed spaces a bounded fibre of the homotopy suffices, so maps which far
   out are nonzero positive multiples of each other have the same local degree at `0`
-  (`TauCeti.HomologicalOrientation.localDegree_eq_of_eq_smul`).
+  (`TauCeti.HomologicalOrientation.localDegree_eq_of_eq_smul`), and a self-map `f` with
+  `f x - x = o(‖x‖)` at infinity has degree `1`
+  (`TauCeti.HomologicalOrientation.degree_eq_one_of_isLittleO_sub_id`).
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_degree_smul`: for compact `M` and `N`,
   `f_*[M] = deg f • [N]` in `Hₙ(N; ℤ)`, and more generally
   `TauCeti.HomologicalOrientation.mapFundamentalClass_comp_eq_degree_smul`:
@@ -583,6 +587,35 @@ theorem localDegree_eq_of_eq_smul (o : HomologicalOrientation E E n)
     rw [← hsz, ContinuousMap.Homotopy.affine_apply, AffineMap.lineMap_apply_module, h₁, smul_smul,
       ← add_smul]
   exact h₀ ((smul_eq_zero.1 hsum).resolve_left hpos.ne')
+
+/-- A continuous self-map of a finite-dimensional space whose distance to the identity is of smaller
+order than the norm at infinity has degree one. -/
+theorem degree_eq_one_of_isLittleO_sub_id (o : HomologicalOrientation E E n)
+    (hE : finrank ℝ E = n) (f : C(E, E))
+    (ho : (fun x ↦ f x - x) =o[Filter.cocompact E] fun x ↦ x) : o.degree o hE f = 1 := by
+  obtain ⟨R, hR⟩ : ∃ R : ℝ, ∀ x, R < ‖x‖ → ‖f x - x‖ ≤ 1 / 2 * ‖x‖ := by
+    have h := ho.bound (by norm_num : (0 : ℝ) < 1 / 2)
+    rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop, Filter.eventually_comap,
+      Filter.eventually_atTop] at h
+    exact h.imp fun R hR x hx ↦ hR _ hx.le x rfl
+  have hp := isProperMap_of_isLittleO_sub_id f.continuous ho
+  rw [← o.localDegree_eq_degree o hE hE hp (0 : E), ← o.localDegree_id hE (0 : E)]
+  refine o.localDegree_eq_of_homotopy_of_norm_le o hE hE (.affine f (.id E)) (max R 0)
+    fun ⟨t, x⟩ hx ↦ ?_
+  by_contra! hlt
+  have h1 := hR x ((le_max_left _ _).trans_lt hlt)
+  have hx0 : 0 < ‖x‖ := (le_max_right _ _).trans_lt hlt
+  have h2 : x = -((1 - (t : ℝ)) • (f x - x)) := by
+    rw [ContinuousMap.Homotopy.affine_apply, AffineMap.lineMap_apply_module] at hx
+    simp only [ContinuousMap.id_apply] at hx
+    rw [eq_neg_iff_add_eq_zero, ← hx]
+    module
+  have h3 : ‖x‖ ≤ 1 * (1 / 2 * ‖x‖) := by
+    conv_lhs => rw [h2, norm_neg, norm_smul]
+    gcongr
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [t.property.1, t.property.2]
+  linarith
 
 /-- **Invariance of the local degree under proper homotopies**: if `H` is a homotopy from `f₀`
 to `f₁` which is proper as a map `[0, 1] × M → N`, then `f₀` and `f₁` have the same local degree at

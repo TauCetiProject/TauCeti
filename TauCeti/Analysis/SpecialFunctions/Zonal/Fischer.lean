@@ -7,14 +7,16 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.Fischer
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Harmonic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Zonal harmonics and the Fischer pairing
 
 On harmonic homogeneous polynomials, a zonal harmonic represents evaluation at its
 axis up to a constant. For `n ≥ 2` the matrix of zonal polynomial values on the unit sphere
-is a positive multiple of a Gram matrix. In particular, summing its entries gives the
-positivity inequality used in the linear programming bound for spherical codes.
+is a positive multiple of a Gram matrix, so it is positive semidefinite
+(`posSemidef_zonalPolynomial_inner`). In particular, summing its entries gives the positivity
+inequality used in the linear programming bound for spherical codes.
 When the sum is zero, the sum of the zonal harmonics is the zero polynomial,
 so the zonal sum vanishes at every unit vector
 (Cohn, *Packing, coding, and ground states*, Lecture 4, §5).
@@ -69,34 +71,57 @@ theorem coeff_zonalPolynomial_pos (hn : 2 ≤ n) (k : ℕ) :
 
 variable {C : Finset (EuclideanSpace ℝ (Fin n))}
 
+/-- The Fischer squared norm of a weighted sum of zonal harmonics is the corresponding
+quadratic form scaled by the degree-`k` coefficient times `k!`. -/
+theorem fischerRe_sum_smul_zonalHarmonic_self {ι : Type*} (hn : 2 ≤ n) (k : ℕ)
+    {s : Finset ι} {v : ι → EuclideanSpace ℝ (Fin n)} (hv : ∀ i ∈ s, ‖v i‖ = 1) (c : ι → ℝ) :
+    fischerRe (∑ i ∈ s, c i • zonalHarmonic n k (v i)) (∑ i ∈ s, c i • zonalHarmonic n k (v i)) =
+      (zonalPolynomial n k).coeff k * k.factorial *
+        ∑ i ∈ s, ∑ j ∈ s, c i * (zonalPolynomial n k).eval ⟪v i, v j⟫_ℝ * c j := by
+  simp only [map_sum, LinearMap.sum_apply, mul_sum]
+  refine sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ ?_
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [fischerRe_zonalHarmonic (zonalHarmonic_mem_harmonicSubmodule hn k (hv i hi)),
+    eval_zonalHarmonic hn k _ (hv j hj)]
+  ring
+
 /-- The Fischer squared norm of the sum of zonal harmonics is the double zonal sum
 scaled by the degree-`k` coefficient times `k!`. -/
 theorem fischerRe_sum_zonalHarmonic_self (hn : 2 ≤ n) (k : ℕ) (hC : ∀ x ∈ C, ‖x‖ = 1) :
     fischerRe (∑ x ∈ C, zonalHarmonic n k x) (∑ x ∈ C, zonalHarmonic n k x) =
       (zonalPolynomial n k).coeff k * k.factorial *
         ∑ x ∈ C, ∑ y ∈ C, (zonalPolynomial n k).eval ⟪x, y⟫_ℝ := by
-  simp only [map_sum, LinearMap.sum_apply, mul_sum]
-  refine sum_congr rfl fun x hx ↦ sum_congr rfl fun y hy ↦ ?_
-  rw [fischerRe_zonalHarmonic (zonalHarmonic_mem_harmonicSubmodule hn k (hC x hx)),
-    eval_zonalHarmonic hn k x (hC y hy)]
+  simpa using fischerRe_sum_smul_zonalHarmonic_self hn k (v := id) (s := C) hC (fun _ ↦ 1)
+
+/-- **Positive definiteness of the zonal polynomials.** For a family `v` of unit vectors, the matrix
+`(i, j) ↦ ω_{n,k}(⟪v i, v j⟫)` of values of the normalized zonal polynomial is positive
+semidefinite, over any index type. In dimension one the polynomial is constant `1`. -/
+theorem posSemidef_zonalPolynomial_inner {ι : Type*} (k : ℕ) {v : ι → EuclideanSpace ℝ (Fin n)}
+    (hv : ∀ i, ‖v i‖ = 1) :
+    Matrix.PosSemidef fun i j ↦ (zonalPolynomial n k).eval ⟪v i, v j⟫_ℝ := by
+  rcases lt_or_ge n 2 with hn | hn
+  · refine (congrArg Matrix.PosSemidef ?_).mp (posSemidef_const_one (α := ι) (R := ℝ))
+    ext i j
+    interval_cases n
+    · have := hv i
+      simp [Subsingleton.elim (v i) 0] at this
+    · simp
+  refine ⟨Matrix.IsHermitian.ext fun i j ↦ by rw [real_inner_comm, star_trivial], fun c ↦ ?_⟩
+  simp only [star_trivial, Finsupp.sum]
+  apply nonneg_of_mul_nonneg_right _ (mul_pos (coeff_zonalPolynomial_pos hn k)
+    (Nat.cast_pos.mpr k.factorial_pos))
+  rw [← fischerRe_sum_smul_zonalHarmonic_self hn k (v := v) (fun i _ ↦ hv i) ⇑c]
+  exact fischerRe_self_nonneg _
 
 /-- The sum of a normalized zonal polynomial over ordered pairs of unit vectors
 is nonnegative, in every degree. In dimension one the polynomial is constant `1`. -/
 theorem sum_sum_zonalPolynomial_nonneg (k : ℕ)
     {C : Finset (EuclideanSpace ℝ (Fin n))} (hC : ∀ x ∈ C, ‖x‖ = 1) :
     0 ≤ ∑ x ∈ C, ∑ y ∈ C, (zonalPolynomial n k).eval ⟪x, y⟫_ℝ := by
-  rcases lt_or_ge n 2 with hn | hn
-  · interval_cases n
-    · apply sum_nonneg
-      intro x hx
-      have := hC x hx
-      simp [Subsingleton.elim x 0] at this
-    · simp only [zonalPolynomial_one_left, Polynomial.eval_one]
-      exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ zero_le_one
-  apply nonneg_of_mul_nonneg_right _ (mul_pos (coeff_zonalPolynomial_pos hn k)
-    (Nat.cast_pos.mpr k.factorial_pos))
-  rw [← fischerRe_sum_zonalHarmonic_self hn k hC]
-  exact fischerRe_self_nonneg _
+  have hpos := posSemidef_zonalPolynomial_inner k
+    (v := fun x : C ↦ (x : EuclideanSpace ℝ (Fin n))) fun x ↦ hC x x.property
+  simp_rw [← sum_coe_sort C]
+  exact hpos.sum_entries_nonneg
 
 /-- In dimension at least two, the double zonal sum vanishes exactly when the
 corresponding sum of zonal harmonics is the zero polynomial. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.MapSubmodule
 
 /-!
 # The unitary action on the projection-form Grassmannian
@@ -109,23 +110,10 @@ theorem exists_unitary_smul_eq [FiniteDimensional 𝕜 E] (P Q : grassmannian �
   set T := (Q : E →L[𝕜] E).range
   have hST : Module.finrank 𝕜 S = Module.finrank 𝕜 T := by
     rw [grassmannian.finrank_range P.property, grassmannian.finrank_range Q.property]
-  -- A linear isometry `S ≃ T` from orthonormal bases, followed by the inclusion of `T`, extends to
-  -- a linear isometry `F` of `E` (Mathlib's `LinearIsometry.extend`), which is surjective by
-  -- finite-dimensionality.
-  let e : S ≃ₗᵢ[𝕜] T := (stdOrthonormalBasis 𝕜 S).repr.trans
-    ((stdOrthonormalBasis 𝕜 T).reindex (finCongr hST.symm)).repr.symm
-  let L : S →ₗᵢ[𝕜] E := T.subtypeₗᵢ.comp e.toLinearIsometry
-  let F : E ≃ₗᵢ[𝕜] E := L.extend.toLinearIsometryEquiv rfl
-  have hF (x : S) : F x = L x := by
-    simpa [F] using LinearIsometry.extend_apply L x
-  refine ⟨Unitary.linearIsometryEquiv.symm F, grassmannian.ext_range ?_⟩
+  obtain ⟨L, hL, -⟩ := S.exists_linearIsometryEquiv_map_eq rfl hST
+  refine ⟨Unitary.linearIsometryEquiv.symm L, grassmannian.ext_range ?_⟩
   rw [range_coe_smul, Unitary.coe_symm_linearIsometryEquiv_apply]
-  apply le_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    exact hF ⟨x, hx⟩ ▸ (e ⟨x, hx⟩).property
-  · intro y hy
-    refine ⟨(e.symm ⟨y, hy⟩ : E), (e.symm ⟨y, hy⟩).property, ?_⟩
-    simp [hF, L]
+  exact hL
 
 /-- The unitary group of a finite-dimensional inner product space acts transitively on each
 Grassmannian `G(E, k)`. -/
