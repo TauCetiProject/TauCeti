@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Borel
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint
-public import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The standard pinning of the special linear group
@@ -26,8 +25,8 @@ The positive-root and simple-root characterizations identify the intrinsic defin
 with the base of `SpecialLinear.diagonalRootDatum`; in particular the simple roots are linearly
 independent (`SpecialLinear.linearIndepOn_isSimpleRoot`). The construction uses
 `SpecialLinear.rootSpaceEquiv`, `SpecialLinear.splitMaximalTorus`, and the existing
-upper-triangular tangent calculation. Indecomposability of the base is supplied by
-`TauCeti.mem_support_iff_isPos_and_forall_ne_add`.
+upper-triangular tangent calculation. The simple roots are compared by
+`TauCeti.SplitMaximalTorus.isSimpleRoot_root_iff_mem_support`.
 
 ## References
 
@@ -102,16 +101,9 @@ theorem isSimpleRoot_diagonalRoot_iff
     (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
     (splitMaximalTorus R r).IsSimpleRoot (UpperTriangular.definingHopfIdeal R (r + 1))
         ((diagonalRootDatum.{u} r).root p) ↔ p ∈ (diagonalRootBase.{u} r).support := by
-  rw [SplitMaximalTorus.isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add]
-  refine and_congr (isPositiveRoot_diagonalRoot_iff p) ?_
-  constructor
-  · intro h j k hj hk
-    exact h _ _ ((isPositiveRoot_diagonalRoot_iff j).mpr hj)
-      ((isPositiveRoot_diagonalRoot_iff k).mpr hk)
-  · intro h β γ hβ hγ
-    obtain ⟨j, rfl, hj⟩ := (isPositiveRoot_iff_exists_diagonalRoot β).mp hβ
-    obtain ⟨k, rfl, hk⟩ := (isPositiveRoot_iff_exists_diagonalRoot γ).mp hγ
-    exact h j k hj hk
+  exact SplitMaximalTorus.isSimpleRoot_root_iff_mem_support (fun α ↦ by
+    rw [isPositiveRoot_iff_exists_diagonalRoot]
+    exact exists_congr fun _ ↦ and_comm.trans (and_congr_right' eq_comm)) p
 
 /-- The consecutive simple roots exhaust the actual simple adjoint weights selected by
 the upper-triangular Borel. -/
