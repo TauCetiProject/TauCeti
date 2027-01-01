@@ -11,8 +11,8 @@ public import Mathlib.Topology.MetricSpace.Completion
 /-!
 # Completing a pointed Gromov–Hausdorff limit
 
-Pointed limits are determined only up to completion: a family converges to a space exactly when
-it converges to the completion of that space.
+A family converges to a pointed space exactly when it converges to the completion of that space,
+so a pointed limit may be assumed complete.
 -/
 
 public section

@@ -15,9 +15,8 @@ We use base point preserving maps with small distortion and approximately dense 
 on bounded balls, following Gigli–Mondino–Savaré, Definition 3.24 without measures.
 Restriction allows one to test convergence on a single sequence of radii and errors.
 
-The limit can be replaced along any dense isometry, in particular by a dense subspace containing
-the base point. To move the approximating maps into the dense subspace we choose nearby points,
-keeping the base point fixed. No continuity of the resulting maps is required.
+The limit can be replaced along any dense isometry. Approximating maps need not be continuous,
+so convergence does not distinguish a space from a dense subspace containing the base point.
 
 ## References
 
@@ -71,7 +70,7 @@ theorem IsPointedApprox.coverage (h : IsPointedApprox p q R ε f) :
 /-- Every point of the smaller target ball is within any error strictly larger than `ε` of the
 image of a point of the source ball. The strict inequality is needed because a closed thickening
 is defined by an infimum, which need not be attained. -/
-theorem IsPointedApprox.exists_close_image (h : IsPointedApprox p q R ε f) {y : Y} {δ : ℝ}
+theorem IsPointedApprox.exists_dist_lt (h : IsPointedApprox p q R ε f) {y : Y} {δ : ℝ}
     (hy : y ∈ closedBall q (R - ε)) (hδ : ε < δ) :
     ∃ x ∈ closedBall p R, dist y (f x) < δ := by
   have hR : 0 ≤ R := by
@@ -95,7 +94,7 @@ theorem IsPointedApprox.restrict {p : X} {q : Y} {R r ε δ : ℝ} {f : X → Y}
   refine ⟨h.map_basepoint, fun _ hx _ hz =>
     (h.distortion (hsub hx) (hsub hz)).trans (by linarith), ?_⟩
   intro y hy
-  obtain ⟨x, hx, hxy⟩ := h.exists_close_image
+  obtain ⟨x, hx, hxy⟩ := h.exists_dist_lt
     (closedBall_subset_closedBall (by linarith : r - δ ≤ R - ε) hy) (by linarith : ε < δ / 2)
   refine mem_cthickening_of_dist_le y (f x) δ _ ⟨x, ?_, rfl⟩ (by linarith)
   have hp : p ∈ closedBall p R := mem_closedBall_self (nonneg_of_mem_closedBall hx)
@@ -184,7 +183,7 @@ theorem Isometry.pointedGHConverges_iff_of_denseRange {W : Type*} [PseudoMetricS
       rw [mem_closedBall, ← he.dist_eq]
       rw [mem_closedBall] at hz
       linarith [dist_triangle_left (e y) (e q) z, dist_comm z (e y)]
-    obtain ⟨x, hx, hxy⟩ := hf.exists_close_image hym (by linarith : ε / 4 < ε / 2)
+    obtain ⟨x, hx, hxy⟩ := hf.exists_dist_lt hym (by linarith : ε / 4 < ε / 2)
     refine mem_cthickening_of_dist_le z (e (f x)) ε _ ⟨x, hx, rfl⟩ ?_
     exact (dist_triangle z (e y) _).trans (by rw [he.dist_eq]; linarith)
   · have hex (x : Z i) : ∃ y, (x = p i → y = q) ∧ dist (f x) (e y) < ε / 4 := by
@@ -204,9 +203,16 @@ theorem Isometry.pointedGHConverges_iff_of_denseRange {W : Type*} [PseudoMetricS
     have hym : e y ∈ closedBall (e q) (R - ε / 4) := by
       rw [mem_closedBall, he.dist_eq]
       exact (mem_closedBall.mp hy).trans (by linarith)
-    obtain ⟨x, hx, hxy⟩ := hf.exists_close_image hym (by linarith : ε / 4 < ε / 2)
+    obtain ⟨x, hx, hxy⟩ := hf.exists_dist_lt hym (by linarith : ε / 4 < ε / 2)
     refine mem_cthickening_of_dist_le y (g x) ε _ ⟨x, hx, rfl⟩ ?_
     rw [← he.dist_eq]
     exact (dist_triangle _ (f x) _).trans (by linarith [hdist x])
+
+/-- Convergence to a dense subset containing the base point is the same as convergence to the
+whole space. -/
+@[simp]
+theorem Dense.pointedGHConverges_subtype_iff {s : Set Y} (hs : Dense s) {q : s} :
+    l.PointedGHConverges Z p s q ↔ l.PointedGHConverges Z p Y q :=
+  isometry_subtypeVal.pointedGHConverges_iff_of_denseRange hs.denseRange_subtypeVal
 
 end
