@@ -447,6 +447,13 @@ theorem baseChange_eq_add_innerDerivation {D E : derivationLieAlgebra R A} {z : 
     baseChange S E = baseChange S D + innerDerivation S ((1 : S) ⊗ₜ[R] z) := by
   rw [h, baseChange_add, baseChange_innerDerivation]
 
+/-- If the bracket of two derivations is `F` up to the inner derivation at `z`, the bracket of their
+extensions is the extension of `F` up to the inner derivation at `1 ⊗ z`. -/
+theorem lie_baseChange_eq_add_innerDerivation {D E F : derivationLieAlgebra R A} {z : A}
+    (h : ⁅D, E⁆ = F + innerDerivation R z) :
+    ⁅baseChange S D, baseChange S E⁆ = baseChange S F + innerDerivation S ((1 : S) ⊗ₜ[R] z) := by
+  rw [← baseChange_lie, baseChange_eq_add_innerDerivation S h]
+
 end Associative
 
 end derivationLieAlgebra

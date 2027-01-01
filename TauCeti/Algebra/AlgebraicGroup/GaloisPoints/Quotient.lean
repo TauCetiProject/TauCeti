@@ -65,7 +65,7 @@ universe u v w
 namespace CommHopfAlgCat
 
 open TauCeti
-open TauCeti.GaloisPoints (equiv map map_equiv map_surjective_of_comap_surjective)
+open TauCeti.GaloisPoints (equiv map map_equiv map_injective_iff map_surjective_of_comap_surjective)
 
 section SubgroupPoints
 
@@ -118,13 +118,9 @@ theorem mem_range_quotientGaloisPointsHom_iff (g : GaloisPoints k H L) :
 theorem quotientGaloisPointsHom_injective : Function.Injective (quotientGaloisPointsHom H I L) := by
   intro x y h
   rw [quotientGaloisPointsHom_apply, quotientGaloisPointsHom_apply] at h
-  rw [← (equiv k _ L).apply_symm_apply x.toAdd.toMul,
-    ← (equiv k _ L).apply_symm_apply y.toAdd.toMul, map_equiv, map_equiv,
-    ← CommHopfAlgCat.coe_quotientPointsHom H I
-      (CommAlgCat.of k L)] at h
-  have he := CommHopfAlgCat.quotientPointsHom_injective H I (CommAlgCat.of k L)
-    ((equiv k H L).injective h)
-  exact Multiplicative.toAdd.injective (Additive.toMul.injective ((equiv k _ L).symm.injective he))
+  exact Multiplicative.toAdd.injective <| Additive.toMul.injective <|
+    map_injective_iff.2 (BialgHom.mapDomain_injective_of_surjective _
+      (CommHopfAlgCat.mkQuotient_surjective H I)) h
 
 /-- A central closed subgroup has central image on points over any value algebra. -/
 theorem range_quotientGaloisPointsHom_le_center (hI : I.IsCentral) :

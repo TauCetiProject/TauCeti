@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 public import Mathlib.Algebra.Regular.Basic
@@ -60,6 +61,8 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
   `(-1) ^ (n (d + n))`.
 * `TauCeti.negOnePow_smul_op_smul_negOnePow_smul_op_smul`: reassociating two right actions past
   two signs.
+* `TauCeti.negOnePow_smul_algebraMap_mul_algebraMap`: an odd sign times a product of two scalars
+  of an algebra is minus the scalar of the product.
 -/
 
 public section
@@ -359,6 +362,19 @@ theorem negOnePow_smul_op_smul_negOnePow_smul_op_smul {q n m : ℤ} (hnm : Odd (
     Units.neg_smul]
 
 end OppositeAction
+
+section Algebra
+
+/-- A product of two scalars of an `R`-algebra with the sign `(-1) ^ k` is minus the scalar of the
+product, if `k` is odd whenever the first scalar is nonzero. -/
+theorem negOnePow_smul_algebraMap_mul_algebraMap {R : Type uR} {A : Type uA} [CommSemiring R]
+    [Ring A] [Algebra R A] {r : R} {k : ℤ} (hk : algebraMap R A r ≠ 0 → Odd k) (s : R) :
+    k.negOnePow • (algebraMap R A r * algebraMap R A s) = -algebraMap R A (r * s) := by
+  by_cases hr : algebraMap R A r = 0
+  · simp [hr]
+  · rw [Int.negOnePow_odd k (hk hr), Units.neg_smul, one_smul, map_mul]
+
+end Algebra
 
 section CommRing
 

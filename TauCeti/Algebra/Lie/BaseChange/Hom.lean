@@ -56,7 +56,9 @@ complex Lie algebra.
 
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
 * `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
-  coefficient algebras is compatible with the extensions of submodules.
+  coefficient algebras is compatible with the extensions of submodules, and
+  `LieAlgebra.ExtendScalars.map_sub_one_tmul_mem_baseChange` is the version for their translates by
+  a constant tensor.
 * `LieAlgebra.ExtendScalars.map_map`: these extensions compose.
 * `LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map`: a change of coefficients preserves
   `ad`-nilpotent elements, and so do scalar multiples.
@@ -120,6 +122,16 @@ theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRi
   rw [LieAlgebra.ExtendScalars.map_apply]
   exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
     (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
+
+/-- A map `g : A →ₐ[R] B` of coefficient algebras carries the translate `1 ⊗ y + p.baseChange A`
+into `1 ⊗ y + p.baseChange B`. -/
+theorem LieAlgebra.ExtendScalars.map_sub_one_tmul_mem_baseChange {R A B L : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L]
+    (g : A →ₐ[R] B) {p : Submodule R L} {x : A ⊗[R] L} {y : L}
+    (hx : x - 1 ⊗ₜ y ∈ p.baseChange A) :
+    LieAlgebra.ExtendScalars.map g LieHom.id x - 1 ⊗ₜ y ∈ p.baseChange B := by
+  have h := LieAlgebra.ExtendScalars.map_mem_baseChange g (f := LieHom.id) (fun _ h ↦ h) hx
+  rwa [map_sub, LieAlgebra.ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply] at h
 
 /-- The extensions of homomorphisms along maps of coefficient algebras compose. -/
 @[simp]

@@ -52,6 +52,10 @@ torsion summand. For `Z = Spec k` mapping to the origin, `g⁻¹(U)` is empty, a
   exactly when the classifying morphism is a closed immersion, for reduced `U` and surjective `g`.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationQuotientPullbackIso`: the compatibility
   of the given quotient with the pullback of the universal quotient along the lift.
+* `AlgebraicGeometry.Scheme.Modules.isIso_pullback_map_nashModificationQuotientπ`: over the locally
+  free open, the universal quotient is an isomorphism.
+* `AlgebraicGeometry.Scheme.Modules.isIso_pullback_preimage_ι_map_nashModificationQuotientπ`: the
+  same over the inverse image `π_N⁻¹(U)` of the locally free open.
 * `AlgebraicGeometry.Scheme.Modules.existsUnique_comp_nashModificationToBase_eq`: the universal
   property for scheme-theoretically dense inverse images of the locally free open.
 * `existsUnique_iso_comp_eq_of_isSchemeTheoreticallyDominant_preimage`: uniqueness of the locally
@@ -365,6 +369,26 @@ theorem nashModificationQuotientRestrictIso_hom :
     comp_nashModificationQuotientPullbackIso_hom F r U hF hr U.ι (Q := ⟨_, hF⟩)
       (𝟙 _) hr (toNashModification F r U hF hr)
       (toNashModification_nashModificationToBase F r U hF hr)
+
+/-- Over `U`, the universal quotient of the Nash modification is an isomorphism: its pullback along
+`U ⟶ N(X, F, r, U)` is one. -/
+instance isIso_pullback_map_nashModificationQuotientπ :
+    IsIso ((pullback (toNashModification F r U hF hr)).map
+      (nashModificationQuotientπ F r U hF hr)) := by
+  have h := (nashModificationQuotientRestrictIso F r U hF hr).isIso_hom
+  rw [nashModificationQuotientRestrictIso_hom] at h
+  simpa only [isIso_comp_left_iff] using h
+
+/-- Over `U`, the universal quotient of the Nash modification is an isomorphism: its pullback along
+the inclusion of `π_N⁻¹(U)` is one. -/
+instance isIso_pullback_preimage_ι_map_nashModificationQuotientπ :
+    IsIso ((pullback (nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι).map
+      (nashModificationQuotientπ F r U hF hr)) := by
+  have h : (nashModificationRestrictIso F r U hF hr).hom ≫ toNashModification F r U hF hr =
+      (nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι := by
+    rw [← nashModificationRestrictIso_inv_ι, Iso.hom_inv_id_assoc]
+  exact (NatIso.isIso_map_iff (pullbackComp _ _ ≪≫ pullbackCongr h) _).mp
+    (Functor.map_isIso (pullback _) _)
 
 /-- **Universal property of the Nash modification on reduced schemes.** A morphism from a
 reduced scheme with dense inverse image of the locally free open, equipped with a locally

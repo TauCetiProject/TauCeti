@@ -71,6 +71,8 @@ cone at `0` of `{Y : exp Y ∈ G}`. That cone lies in `𝔤` by the limit criter
   for `r ≤ ∞`.
 * `ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace`: the derivative at `x` of a map with values
   in `G` near `x` lies in the tangent space of `G` at its value.
+* `ClosedSubgroup.fderiv_apply_mul_star_mem_matrixLieAlgebra`: for such a map `O`, the product
+  `∂ᵥO(x) O(x)*` lies in the Lie algebra of `G`.
 
 ## References
 
@@ -279,6 +281,16 @@ theorem fderiv_apply_mem_matrixTangentSpace {E : Type*} [NormedAddCommGroup E] [
     exact zero_mem _
 
 end TangentCone
+
+/-- If `O` takes values in `G` near `x`, then `∂ᵥO(x) O(x)*` lies in the Lie algebra of `G`. No norm
+on the matrices is chosen in the statement: the derivative depends only on their topology. -/
+theorem fderiv_apply_mul_star_mem_matrixLieAlgebra {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {O : E → Matrix n n 𝕜} {x : E}
+    (hO : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) (v : E) :
+    fderiv ℝ O x v * star (O x) ∈ G.matrixLieAlgebra := by
+  obtain ⟨g, hg, hgx⟩ := hO.self_of_nhds
+  have h := fderiv_apply_mem_matrixTangentSpace (g := ⟨g, hg⟩) hO hgx.symm v
+  rwa [mem_matrixTangentSpace_iff_mul_star, hgx] at h
 
 end
 
