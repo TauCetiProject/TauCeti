@@ -54,7 +54,9 @@ and it vanishes near the other points of `x` (`TauCeti.LowDimTopology.Heegaard.N
 As there, the boundary of every region without basepoints is assumed to be connected, for the given
 signs of the crossings (`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`).
 
-That the hat differential squares to zero on nice diagrams is not proved here.
+This description of the counted domains is used in
+`TauCeti.LowDimTopology.Heegaard.Nice.DifferentialSquared` to prove that the hat differential of a
+nice diagram squares to zero.
 
 ## Main definitions
 

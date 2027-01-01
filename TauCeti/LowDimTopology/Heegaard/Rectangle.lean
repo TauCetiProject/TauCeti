@@ -134,6 +134,18 @@ theorem gridCorner_zero_succ (j : ℕ) :
   simp only [gridCorner, pow_zero, Equiv.Perm.one_apply]
   rw [pow_succ', Equiv.Perm.mul_apply]
 
+/-- The order of the steps does not matter at the end of a row along which the steps along the two
+curves commute. -/
+theorem gridCorner_succ_right_of_forall {i j : ℕ}
+    (h : ∀ i' < i, H.betaStep σ (H.alphaStep (H.gridCorner σ c i' j)) =
+      H.alphaStep (H.betaStep σ (H.gridCorner σ c i' j))) :
+    H.gridCorner σ c i (j + 1) = H.betaStep σ (H.gridCorner σ c i j) := by
+  induction i with
+  | zero => exact H.gridCorner_zero_succ σ c j
+  | succ i ih =>
+    rw [gridCorner_succ_left, ih fun i' hi' => h i' (by omega), gridCorner_succ_left,
+      h i i.lt_succ_self]
+
 /-- The grid explored from a corner of the first column of a grid is a part of that grid. -/
 @[simp]
 theorem gridCorner_gridCorner_zero_left (i j j' : ℕ) :
@@ -234,12 +246,9 @@ namespace IsSquareGrid
 /-- In a grid of squares the order of the steps does not matter. -/
 theorem gridCorner_succ_right (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l) {i j : ℕ}
     (hi : i ≤ k) (hj : j < l) :
-    H.gridCorner σ c i (j + 1) = H.betaStep σ (H.gridCorner σ c i j) := by
-  induction i with
-  | zero => exact H.gridCorner_zero_succ σ c j
-  | succ i ih =>
-    rw [gridCorner_succ_left, ih (by omega), gridCorner_succ_left,
-      (h i (by omega) j hj).betaStep_alphaStep hσ]
+    H.gridCorner σ c i (j + 1) = H.betaStep σ (H.gridCorner σ c i j) :=
+  H.gridCorner_succ_right_of_forall σ c fun i' hi' =>
+    (h i' (by omega) j hj).betaStep_alphaStep hσ
 
 /-- Equal corners of a grid of squares can be moved back along the `β`-curves. -/
 theorem gridCorner_eq_of_add_right (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l)
