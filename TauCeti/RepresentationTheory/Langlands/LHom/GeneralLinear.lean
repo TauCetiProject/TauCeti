@@ -92,6 +92,17 @@ theorem generalLinearHom_apply (x : GL (Fin n) E × W) :
         pointsMulEquiv m (φ.cocycle x.2) := by
   simp [generalLinearHom]
 
+variable {φ} in
+/-- L-homomorphisms between general linear groups are equal if their homomorphisms of affine groups
+and the values `φ(1, w)` of their matrix parts are equal. -/
+theorem ext_generalLinearHom
+    {ψ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))}
+    (hom : φ.hom = ψ.hom) (h : ∀ w, φ.generalLinearHom (1, w) = ψ.generalLinearHom (1, w)) :
+    φ = ψ :=
+  LHom.ext hom <| CrossedCocycle.ext fun w ↦ (pointsMulEquiv m).injective <| by
+    simpa [generalLinearHom_apply, -BialgHom.mapDomain_apply] using h w
+
 /-- **The point homomorphism of an L-homomorphism between general linear groups** is
 `(t, w) ↦ (φ(t, w), w)`. -/
 theorem generalLinearContinuousMulEquiv_pointHom_apply

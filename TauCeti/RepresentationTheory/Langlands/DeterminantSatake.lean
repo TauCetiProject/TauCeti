@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.DeterminantCharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Langlands.HeckeSatake
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
@@ -45,6 +46,8 @@ Hecke character along that homomorphism.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasSphericalCharacter_detRepresentation_iff`:
   `μ ∘ det` has a spherical character at `v` exactly when `μ` is unramified at `v`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasSatakeParameterAt_detRepresentation_iff`: the
+  same for Satake parameters.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake`: its Satake
   parameters, and `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_iff`: it has no
   others.
@@ -83,6 +86,16 @@ theorem detRepresentation_apply (μ : HeckeCharacter K) (g : GL ι (FiniteAdeleR
     (x : ℂ) : μ.detRepresentation ι g x = (μ.finitePart (GeneralLinearGroup.det g) : ℂ) * x := by
   simp [detRepresentation_def]
 
+/-- The twist of `χ ∘ det` by a Hecke character `μ` is `(χ μ) ∘ det`. -/
+@[simp]
+theorem charTwist_detRepresentation (μ χ : HeckeCharacter K) :
+    Representation.charTwist
+        ((μ.finitePart : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ).comp GeneralLinearGroup.det)
+        (χ.detRepresentation ι) =
+      (χ * μ).detRepresentation ι := by
+  ext
+  simp [mul_comm]
+
 /-- The component of `μ ∘ det` at a finite place `v` is `μ_v ∘ det`, for the component `μ_v` of `μ`
 at `v`. -/
 theorem detRepresentation_comp_ofAdicCompletionGL (μ : HeckeCharacter K)
@@ -117,6 +130,14 @@ theorem exists_hasSphericalCharacter_detRepresentation_iff [Nonempty ι] (μ : H
   rw [detRepresentation_comp_ofAdicCompletionGL,
     Representation.exists_hasSphericalCharacter_ofLinearCharacter_iff,
     integralGL_le_ker_finiteComponent_comp_det_iff]
+
+/-- For `n ≠ 0`, the representation `μ ∘ det` of `GL_n` has a Satake parameter at the finite place
+`v` exactly when `μ` is unramified at `v`. -/
+theorem exists_hasSatakeParameterAt_detRepresentation_iff {n : ℕ} [NeZero n] (μ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    (∃ t, (μ.detRepresentation (Fin n)).HasSatakeParameterAt v t) ↔ μ.conductorExponent v = 0 :=
+  Representation.exists_hasSatakeParameterAt_iff.trans
+    (μ.exists_hasSphericalCharacter_detRepresentation_iff v)
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
 
