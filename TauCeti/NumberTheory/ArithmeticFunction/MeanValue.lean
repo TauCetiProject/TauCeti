@@ -26,7 +26,7 @@ uniformly in `f` and in `z ≥ 1`.
 The proof uses Rankin's trick. Expanding `∏_{p ≤ y} (1 + f(p) / p)` over the subsets of the primes
 up to `y` writes it as the sum of `f(n) / n` over squarefree `n` with prime factors at most `y`.
 The terms with `n > z` are at most `z^{-σ}` times the product with `f(p)` replaced by `f(p) p^σ`
-(`TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`). With `σ = 1 / log y` and
+(`Finset.sum_powerset_filter_lt_prod_le_exp_mul_prod`). With `σ = 1 / log y` and
 `y = z^{1/B}`, Mertens's first theorem shows that this tail is at most half of the product once
 `B` is large in terms of `k`. Mertens's second theorem bounds the primes in `(y, z]`.
 
@@ -153,7 +153,7 @@ private theorem sum_powerset_filter_lt_le_half_mul_prod {f : ArithmeticFunction 
     simp only [σ, hyz]
     field_simp
   calc _ ≤ Real.exp (-(σ * Real.log z)) * ∏ p ∈ S, (1 + f p / p * Real.exp (σ * Real.log p)) :=
-        sum_powerset_filter_lt_prod_le_exp_mul_prod S ha hz.le (inv_nonneg.2 hlogy.le)
+        S.sum_powerset_filter_lt_prod_le_exp_mul_prod ha hz.le (inv_nonneg.2 hlogy.le)
     _ ≤ Real.exp (-(M + 1)) * ((∏ p ∈ S, (1 + f p / p)) *
           Real.exp (∑ p ∈ S, f p / p * (Real.exp (σ * Real.log p) - 1))) := by
         rw [hσz, Real.exp_sum, ← prod_mul_distrib]

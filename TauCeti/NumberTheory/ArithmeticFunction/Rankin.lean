@@ -20,7 +20,7 @@ They yield both Greaves's bound for Selberg's density sum and the Daboussi–Riv
 
 ## Main results
 
-* `TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`: Rankin's bound for the subsets of a
+* `Finset.sum_powerset_filter_lt_prod_le_exp_mul_prod`: Rankin's bound for the subsets of a
   finite set of natural numbers whose product exceeds a given value, with nonnegative weights.
 * `TauCeti.sum_divisors_prod_filter_lt_prod_primeFactors_le_div_rpow`: Rankin's bound for
   nonnegative weights on a finite set of primes.
@@ -38,9 +38,7 @@ public section
 
 open Finset Real
 
-namespace TauCeti
-
-variable {P : Finset ℕ}
+namespace Finset
 
 /-- **Rankin's trick.** For a finite set `S` of naturals, nonnegative weights `a`, `z ≥ 0` and
 `σ ≥ 0`, the sum of `∏_{p ∈ T} a p` over the subsets `T ⊆ S` whose product exceeds `z` is at most
@@ -70,6 +68,12 @@ theorem sum_powerset_filter_lt_prod_le_exp_mul_prod (S : Finset ℕ) {a : ℕ �
   · exact mul_nonneg (Real.exp_pos _).le
       (prod_nonneg fun p hp ↦ mul_nonneg (ha p (mem_powerset.1 hT hp)) (Real.exp_pos _).le)
 
+end Finset
+
+namespace TauCeti
+
+variable {P : Finset ℕ}
+
 /-- **Rankin's trick** for nonnegative weights `w` on a finite set `P` of primes: for `a ≥ 0`
 and `y > 0`, the divisors `n > y` of `∏_{p ∈ P} p` carry a total weight
 `∑ ∏_{p ∣ n} w p` of at most `(∏_{p ∈ P} (1 + w p p^a)) / y^a`. -/
@@ -84,7 +88,7 @@ theorem sum_divisors_prod_filter_lt_prod_primeFactors_le_div_rpow {w : ℕ → �
     exact Nat.sum_divisors_prod_eq_sum_powerset_primeFactors hP fun d T ↦
       if y < (d : ℝ) then ∏ p ∈ T, w p else 0
   rw [hconv]
-  refine (sum_powerset_filter_lt_prod_le_exp_mul_prod P hw hy.le ha).trans_eq ?_
+  refine (P.sum_powerset_filter_lt_prod_le_exp_mul_prod hw hy.le ha).trans_eq ?_
   have hprod : ∏ p ∈ P, (1 + w p * exp (a * log p)) =
       ∏ p ∈ P, (1 + w p * (p : ℝ) ^ a) := by
     refine prod_congr rfl fun p hp ↦ ?_
