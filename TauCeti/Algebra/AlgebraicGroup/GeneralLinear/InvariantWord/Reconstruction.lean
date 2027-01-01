@@ -24,9 +24,10 @@ the isomorphism classes of semisimple representations of dimension `n`, without 
 or on the characteristic.
 
 A polystable homomorphism is semisimple, by
-`TauCeti.crossedCocycleFunctor.IsPolystable.isSemisimpleRepresentation_ofGL`. Conversely, let `r` be semisimple. The character of `r` is the evaluation at some
-polystable homomorphism `s`. Then `s` is also semisimple and has the same characteristic
-polynomials as `r`, so `s` and `r` are conjugate.
+`TauCeti.crossedCocycleFunctor.IsPolystable.isSemisimpleRepresentation_ofGL`. Conversely, let
+`r` be semisimple. The character of `r` is the evaluation at some polystable homomorphism `s`. Then
+`s` is also semisimple and has the same characteristic polynomials as `r`, so `s` and `r` are
+conjugate.
 
 ## Main definitions
 

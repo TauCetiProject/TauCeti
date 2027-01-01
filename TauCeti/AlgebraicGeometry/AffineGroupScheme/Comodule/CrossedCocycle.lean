@@ -534,6 +534,9 @@ theorem _root_.Function.Surjective.hasClosedGaugeOrbit_comap_iff {Δ : Type w} [
     (fun R ↦ (φ R).comp (θ.comp f)) fun _ _ g δ n ↦ hφ g _ n
   obtain ⟨A', ⟨e'⟩⟩ := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor
     (fun R ↦ (φ R).comp θ) fun _ _ g δ n ↦ hφ g _ n
+  -- The formula for the section uses `CommAlgCat.ofHom x.hom`, which is the classifying map itself
+  -- by definition (`CommAlgCat.ofHom_hom`). The map `𝐏[k, H].map g` is `AlgHom.mapValue g.hom` by
+  -- definition of the functor of points, so it is injective if `g` is.
   let x := ((e.homEquiv (Y := .of k k)).symm (c.comap f)).hom
   let x' := ((e'.homEquiv (Y := .of k k)).symm c).hom
   rw [hasClosedGaugeOrbit_iff _ φ hφ _ e x.toUnit_comp_toSection,

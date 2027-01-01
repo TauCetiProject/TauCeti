@@ -113,13 +113,14 @@ theorem IsSemisimple.hasClosedGaugeOrbit_generalLinear [Field k] [IsAlgClosed k]
   hc.hasClosedGaugeOrbit (hasCartanDecomposition_diagonalTorusCoordinateMap k n)
 
 /-- **Polystable homomorphisms to `GL_n` are semisimple.** Let `k` be an algebraically closed field,
-and let a monoid `M` act on `GL_n` such that the group `Γ` acts trivially through `q`. If the crossed
-cocycle given by a homomorphism `r : Γ →* GL_n(k)` is polystable, then the representation of `Γ` on
-`k ^ n` is semisimple, since `r` is conjugate to its semisimple limit along a cocharacter. -/
+and let a monoid `M` act on `GL_n` such that the group `Γ` acts trivially through `q`. If the
+crossed cocycle given by a homomorphism `r : Γ →* GL_n(k)` is polystable, then the representation of
+`Γ` on `k ^ n` is semisimple, since `r` is conjugate to its semisimple limit along a cocharacter. -/
 theorem _root_.TauCeti.crossedCocycleFunctor.IsPolystable.isSemisimpleRepresentation_ofGL [Field k]
     [IsAlgClosed k] {M : Type*} [Monoid M] {q : Γ →* M} {n : ℕ}
     {φ : ∀ R, M →* MulAut (𝐏[k, coordinateHopfAlgebra k n].obj R)}
-    {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (a : M) (x : 𝐏[k, coordinateHopfAlgebra k n].obj R),
+    {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (a : M)
+      (x : 𝐏[k, coordinateHopfAlgebra k n].obj R),
       𝐏[k, coordinateHopfAlgebra k n].map f (φ R a x) =
         φ T a (𝐏[k, coordinateHopfAlgebra k n].map f x)}
     {c : CrossedCocycle ((φ (.of k k)).comp q)} (hc : IsPolystable φ hφ c)

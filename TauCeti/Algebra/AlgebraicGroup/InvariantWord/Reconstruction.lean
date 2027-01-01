@@ -89,9 +89,9 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x)}
   {Γ : Type w} [Group Γ] {η : Γ →* Q} {χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k}
 
-/-- Let `x` be a tuple that extends in exactly one way to a closed representative of `χ` at `(δ, ε)`,
-for each tuple `ε`. Then the extensions of `x` by one entry are a crossed cocycle, and its values at a tuple `ε`
-are the extension of `x` to `(δ, ε)`. -/
+/-- Let `x` be a tuple that extends in exactly one way to a closed representative of `χ` at
+`(δ, ε)`, for each tuple `ε`. Then the extensions of `x` by one entry are a crossed cocycle, and its
+values at a tuple `ε` are the extension of `x` to `(δ, ε)`. -/
 private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → Γ}
     {x : Fin n → 𝐏[k, H].obj (.of k k)}
     (hu : ∀ (m : ℕ) (ε : Fin m → Γ),
@@ -119,7 +119,8 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
         (α := (φ (.of k k)).comp (η.comp (FreeGroup.lift (Fin.append δ ε))))
         (Fin.append x (y m ε)) w :=
     (congrFun (hyu 1 _ _ ((hy m ε).append_ofFreeGroup
-      ((isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq rfl).1 hx).1 (hstab ε) w)) 0).symm
+      ((isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq rfl).1 hx).1
+        (hstab ε) w)) 0).symm
   have hcε {m : ℕ} (ε : Fin m → Γ) (j : Fin m) : c₀ (ε j) = y m ε j := by
     simpa using key ε (.of (Fin.natAdd n j))
   refine ⟨⟨c₀, fun γ γ' ↦ ?_⟩, fun i ↦ ?_, fun m ε ↦ ?_⟩

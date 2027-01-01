@@ -132,10 +132,10 @@ theorem isClosedRepresentative_evalCocycle_iff {c : CrossedCocycle ((φ (.of k k
   exact congrArg (f.val (.of k k)) (funext fun i ↦ SemidirectProduct.ext
     (c.left_toSemidirectHom (δ i)).symm (c.right_toSemidirectHom (δ i)).symm)
 
-/-- **Substitution of words.** Let the invariant functions have the values of `χ` at a tuple `z`, for
-the elements `ε` of `Γ`. Then the values at `z` of words `T j` are a closed representative of `χ` at
-the values of these words at `ε` if and only if they have a closed orbit. The orbit of `z` does not
-have to be closed. -/
+/-- **Substitution of words.** Let the invariant functions have the values of `χ` at a tuple `z`,
+for the elements `ε` of `Γ`. Then the values at `z` of words `T j` are a closed representative of
+`χ` at the values of these words at `ε` if and only if they have a closed orbit. The orbit of `z`
+does not have to be closed. -/
 theorem isClosedRepresentative_ofFreeGroup_comp_iff {m l : ℕ} {ε : Fin m → Γ}
     {z : Fin m → 𝐏[k, H].obj (.of k k)}
     (hz : ∀ f : invariants 𝐏[k, H] φ hφ m,
