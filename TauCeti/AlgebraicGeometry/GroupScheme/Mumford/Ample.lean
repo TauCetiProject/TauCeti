@@ -71,10 +71,9 @@ theorem isFinite_hom_of_isRelativelyAmple_of_mem_ker_mumfordClass [IsProper G.ho
     IsFinite G.hom := by
   have hinv := pullback_zpow_id_of_mem_ker_mumfordClass hc (-1)
   rw [zpow_neg_one, ← GrpObj.inv_eq_inv] at hinv
-  have : IsIso ι[G].left := (Over.forget S).map_isIso ι[G]
   -- `c · [-1]^*c` is relatively ample, and it is the class `π^*(e^*c)²` pulled back from `S`.
-  have hmul := ha.mul (Over.w ι[G] ▸ ha.pullback ι[G].left)
-  rw [hinv, zpow_neg_one, mul_inv_cancel_left, ← LineBundleClass.pullback_zpow] at hmul
+  have hmul := (Over.w ι[G] ▸ ha).mul_pullback (f := ι[G].left) ha
+  rw [Over.w, hinv, zpow_neg_one, mul_inv_cancel_left, ← LineBundleClass.pullback_zpow] at hmul
   exact G.hom.isFinite_of_isRelativelyAmple_pullback hmul
 
 /-- **Subgroups of `K(c)` for a relatively ample class `c` are finite.** Let `f : H ⟶ G` be a

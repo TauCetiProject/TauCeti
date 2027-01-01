@@ -243,8 +243,9 @@ private theorem mapValueAut_mem (φ : R →+* S) (p : L.similitudePoints R) :
   · have h := L.similitudePoints_le_similitudeGroup p.property
     rw [baseChange_def] at h ⊢
     exact LinearMap.BilinForm.mapValueAut_mem_similitudeGroup_baseChange _ φ.toIntAlgHom h
-  · have hcomm := Module.End.baseChange_comp_mapValue φ.toIntAlgHom
-      (DistribSMul.toLinearMap ℤ L.lattice a) p.val.1.toLinearMap p.val.1.toLinearMap
+  · have hcomm := LinearMap.baseChange_comp_mapValue φ.toIntAlgHom
+      (DistribSMul.toLinearMap ℤ L.lattice a) (DistribSMul.toLinearMap ℤ L.lattice a)
+      p.val.1.toLinearMap p.val.1.toLinearMap
       (LinearMap.ext fun x ↦ (hO a x).symm)
     rw [← Module.End.coe_mapValueAut] at hcomm
     rw [baseChangeToModuleEnd_apply]
