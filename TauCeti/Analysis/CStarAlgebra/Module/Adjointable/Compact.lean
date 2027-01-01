@@ -9,7 +9,9 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Rank-one and module-compact operators on Hilbert C⋆-modules
@@ -280,6 +282,15 @@ theorem continuous_rankOne : Continuous fun p : F × E ↦ rankOne A p.1 p.2 := 
   simpa only [Function.comp_apply, ContinuousLinearMap.flip_apply, rankOneSL_apply] using
     ((rankOneSL A E F).flip.continuous.comp continuous_snd).clm_apply continuous_fst
 
+/-- If a closed subspace contains `θ_{x,y}` for `x` in a set with dense span, then it contains
+`θ_{x,y}` for every vector `x` of the target module. -/
+theorem rankOne_mem_of_dense_span {R : Submodule ℂ (AdjointableMap A E F)}
+    (hR : IsClosed (R : Set (AdjointableMap A E F))) {s : Set F}
+    (hs : Dense (Submodule.span ℂ s : Set F)) (y : E) (h : ∀ x ∈ s, rankOne A x y ∈ R) (x : F) :
+    rankOne A x y ∈ R := by
+  have hf := ((rankOneSL A E F).flip y).continuous
+  exact hf.apply_mem_of_dense_span hs hR h x
+
 end RankOne
 
 /-! ### Module-compact operators -/
@@ -541,6 +552,29 @@ theorem continuousLinearMap_ext_compactOperatorIdeal {M : Type*} [AddCommGroup M
     (Eventually.of_forall fun n ↦ hspan (hS n))
 
 end RankOneIdeal
+
+section CompactIdeal
+
+variable {A H : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NormedAddCommGroup H] [NormedSpace ℂ H] [SMul A H] [CStarModule A H] [CompleteSpace H]
+
+variable (A H) in
+/-- The rank-one operators span a dense subspace of the compact operator ideal. -/
+theorem dense_span_range_rankOneIdeal :
+    Dense (Submodule.span ℂ (Set.range fun p : H × H => rankOneIdeal A p.1 p.2) :
+      Set (compactOperatorIdeal A H)) := by
+  let : NonUnitalCStarAlgebra (compactOperatorIdeal A H) :=
+    TwoSidedIdeal.nonUnitalCStarAlgebra _
+  let s := Submodule.span ℂ (Set.range fun p : H × H => rankOneIdeal A p.1 p.2)
+  let S := s.topologicalClosure
+  have : IsClosed (S : Set (compactOperatorIdeal A H)) := s.isClosed_topologicalClosure
+  have h : S.mkQL = 0 := continuousLinearMap_ext_compactOperatorIdeal fun x y =>
+    (Submodule.Quotient.mk_eq_zero S).mpr
+      (s.le_topologicalClosure (Submodule.subset_span ⟨(x, y), rfl⟩))
+  apply Submodule.dense_iff_topologicalClosure_eq_top.mpr
+  exact eq_top_iff.mpr fun x _ => (Submodule.Quotient.mk_eq_zero S).mp (DFunLike.congr_fun h x)
+
+end CompactIdeal
 
 /-! ### Strong-to-norm convergence on composition with module-compact operators -/
 
