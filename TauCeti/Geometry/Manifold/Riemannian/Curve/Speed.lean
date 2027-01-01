@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The derivative of the speed of a curve
@@ -48,9 +49,7 @@ theorem _root_.ContMDiffAt.hasDerivAt_norm_sq_curveVelocity
     (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t) :
     HasDerivAt (fun r ↦ ‖curveVelocity I γ r‖ ^ 2)
       (2 * ⟪acceleration (leviCivitaConnection I M) γ t, curveVelocity I γ t⟫_ℝ) t := by
-  obtain ⟨u, hu, hγu⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).mp hγ
-  have hcoord := differentiableAt_sectionCoord_curveVelocity (I := I) (E := E) (γ := γ)
-    (hγu.mono interior_subset) isOpen_interior (mem_interior_iff_mem_nhds.mpr hu)
+  have hcoord := hγ.differentiableAt_sectionCoord_curveVelocity
   have hm := isMetricCompatible_leviCivitaConnection (I := I) (M := M)
   have hd := hm.hasDerivAt_inner_alongCurve (hγ.mdifferentiableAt two_ne_zero) hcoord hcoord
   convert hd using 1
@@ -59,6 +58,13 @@ theorem _root_.ContMDiffAt.hasDerivAt_norm_sq_curveVelocity
   · simp only [← acceleration_def]
     rw [real_inner_comm (curveVelocity I γ t)]
     ring
+
+/-- The speed of a `C²` curve is differentiable at a point of nonzero velocity. -/
+theorem _root_.ContMDiffAt.differentiableAt_norm_curveVelocity_of_ne_zero
+    (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t) (hv : curveVelocity I γ t ≠ 0) :
+    DifferentiableAt ℝ (fun y ↦ ‖curveVelocity I γ y‖) t := by
+  have h := hγ.hasDerivAt_norm_sq_curveVelocity.sqrt (pow_ne_zero 2 (norm_ne_zero_iff.mpr hv))
+  simpa only [Real.sqrt_sq (norm_nonneg _)] using h.differentiableAt
 
 /-- The acceleration of a curve is orthogonal to its velocity at a parameter near which the speed
 is constant, for instance for a unit-speed curve. -/

@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Circle.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Ramp graphs in a product with a round circle
@@ -60,6 +62,16 @@ theorem contMDiff_circleRampCurve (hγ : ContMDiff (𝓡 1) I n γ) :
     ContMDiff 𝓘(ℝ) ((𝓡 1).prod I) n (circleRampCurve γ) := by
   rw [funext (circleRampCurve_apply γ)]
   exact (contMDiff_circleExp (m := n)).prodMk (hγ.comp (contMDiff_circleExp (m := n)))
+
+/-- A loop has exactly the regularity of its lifted graph, since the circle exponential is a
+surjective local diffeomorphism. -/
+theorem contMDiff_circleRampCurve_iff :
+    ContMDiff 𝓘(ℝ) ((𝓡 1).prod I) n (circleRampCurve γ) ↔ ContMDiff (𝓡 1) I n γ := by
+  refine ⟨fun h ↦ ?_, contMDiff_circleRampCurve⟩
+  have hexp : IsLocalDiffeomorph 𝓘(ℝ) (𝓡 1) n Circle.exp := TauCeti.isLocalDiffeomorphAt_circleExp
+  apply (hexp.contMDiff_comp_iff Circle.exp_surjective le_rfl).mp
+  rw [funext (circleRampCurve_apply γ)] at h
+  exact contMDiff_snd.comp h
 
 /-- The product velocity has the unit angular velocity and the spatial loop velocity
 as its two components. -/

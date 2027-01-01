@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Manifold.Riemannian.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
 # Products of Riemannian manifolds
@@ -124,6 +125,17 @@ theorem prodTangentSpace_inner
         g₂.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 := by
   rw [ContMDiffRiemannianMetric.prodTangentSpace, warpedProdTangentSpace_inner, one_pow, one_mul]
+
+/-- Pairing with a lifted first-factor field in the product metric uses only the first factor. -/
+theorem prodTangentSpace_inner_prodVectorField_zero
+    (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (g₂ : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y))
+    (B : ∀ q : M, TangentSpace I q) (p : M × N) (v : TangentSpace (I.prod J) p) :
+    (g₁.prodTangentSpace g₂).inner p v
+        (TauCeti.Manifold.prodVectorField B (0 : ∀ q : N, TangentSpace J q) p) =
+      g₁.inner p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1 (B p.1) := by
+  rw [prodTangentSpace_inner, TauCeti.Manifold.tangentSpaceProdEquiv_prodVectorField]
+  simp only [Pi.zero_apply, map_zero, add_zero]
 
 /-- Forgetting smoothness after taking the product of two `C^n` Riemannian metrics gives the
 product of the underlying Riemannian metrics. -/

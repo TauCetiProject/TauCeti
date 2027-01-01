@@ -104,6 +104,41 @@ theorem tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField (hY₁ : MDif
     isWarpedProduct_one.tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField
       mdifferentiableAt_const hY₁ hY₂ v
 
+omit [RiemannianBundle (TangentSpace I : M → Type _)]
+  [IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _)]
+  [RiemannianBundle (TangentSpace J : N → Type _)]
+  [IsContMDiffRiemannianBundle J 1 F (TangentSpace J : N → Type _)] in
+/-- If both fields are parallel at their base points, their product is parallel at `p`. -/
+theorem leviCivitaConnection_prodVectorField_eq_zero_of_parallel
+    (g₁ : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (g₂ : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _))
+    (hY₁ : MDiffAt (T% Y₁) p.1) (hY₂ : MDiffAt (T% Y₂) p.2)
+    (hpar₁ : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g₁.toRiemannianMetric⟩
+      ∀ v, leviCivitaConnection I M Y₁ p.1 v = 0)
+    (hpar₂ : letI : RiemannianBundle (TangentSpace J : N → Type _) := ⟨g₂.toRiemannianMetric⟩
+      ∀ v, leviCivitaConnection J N Y₂ p.2 v = 0)
+    (v : TangentSpace (I.prod J) p) :
+    letI : RiemannianBundle (TangentSpace (I.prod J) : M × N → Type _) :=
+      ⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩
+    leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y₁ Y₂) p v = 0 := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g₁.toRiemannianMetric⟩
+  let : RiemannianBundle (TangentSpace J : N → Type _) := ⟨g₂.toRiemannianMetric⟩
+  -- Abstract the bundle instance so the equality of product bundles can transport the result.
+  let P (b : RiemannianBundle (TangentSpace (I.prod J) : M × N → Type _)) : Prop :=
+    letI := b
+    ∀ [IsContMDiffRiemannianBundle (I.prod J) 1 (E × F)
+        (TangentSpace (I.prod J) : M × N → Type _)],
+      leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y₁ Y₂) p v = 0
+  have hP : P instRiemannianBundleProd := by
+    intro _
+    apply (tangentSpaceProdEquiv p).injective
+    simp only [tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hY₁ hY₂,
+      hpar₁, hpar₂, map_zero, Prod.zero_eq_mk]
+  have he := g₁.prodTangentSpace_riemannianBundle_eq_instRiemannianBundleProd g₂
+  have hP' : P ⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩ := by
+    simpa only [he] using hP
+  exact hP'
+
 /-- The Levi-Civita connection of a product metric, differentiating a product field along another:
 `∇_(X₁, X₂) (Y₁, Y₂) = (∇_X₁ Y₁, ∇_X₂ Y₂)`. -/
 theorem leviCivitaConnection_prodVectorField (hY₁ : MDiffAt (T% Y₁) p.1)

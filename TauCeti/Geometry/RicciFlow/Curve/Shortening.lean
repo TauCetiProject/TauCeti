@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curve.CurvatureVector
+public import TauCeti.Geometry.Manifold.Riemannian.Curve.MetricVariation
 public import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Length.MovingMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
@@ -40,6 +41,36 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
   {c : ℝ → ℝ → M} {t u : ℝ}
 
+omit [T2Space M] in
+/-- The curvature vector along a `C²` shortening has differentiable spatial coordinates where
+the shortening equation holds locally in the spatial parameter. -/
+theorem differentiableAt_sectionCoord_curveCurvatureVector_of_curveShortening
+    [RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _)]
+    (hc : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (Function.uncurry c) (t, u))
+    (hshort : ∀ᶠ x in 𝓝 u, curveVelocity I (fun s ↦ c s x) t = curveCurvatureVector I (c t) x) :
+    DifferentiableAt ℝ (sectionCoord ℝ (F := E) (c t) (curveCurvatureVector I (c t)) (c t u)) u :=
+  (hc.differentiableAt_sectionCoord_curveVelocity_fst
+    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (c t u))).congr_of_eventuallyEq
+    (hshort.mono fun _ hx ↦ by rw [sectionCoord_apply, sectionCoord_apply, hx])
+
+/-- The relative rate of speed decay is squared curvature plus the Ricci curvature of the unit
+tangent, written using the unnormalized velocity and squared speed. -/
+noncomputable def curveShorteningSpeedReaction
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (c : ℝ → ℝ → M) (t u : ℝ) : ℝ :=
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g t).toRiemannianMetric⟩
+  ‖curveCurvatureVector I (c t) u‖ ^ 2 +
+    (leviCivitaConnection I M).ricciTensor (c t u) (curveVelocity I (c t) u)
+      (curveVelocity I (c t) u) / (movingCurveSpeed g c t u) ^ 2
+
+/-- The reaction is squared curvature plus the Ricci pairing divided by squared speed. -/
+theorem curveShorteningSpeedReaction_def :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g t).toRiemannianMetric⟩
+    curveShorteningSpeedReaction g c t u = ‖curveCurvatureVector I (c t) u‖ ^ 2 +
+      (leviCivitaConnection I M).ricciTensor (c t u) (curveVelocity I (c t) u)
+        (curveVelocity I (c t) u) / (movingCurveSpeed g c t u) ^ 2 := (rfl)
+
 /-- Along curve shortening in a Ricci flow, the speed derivative is the negative of the sum of
 squared curvature times speed and `Ric(v,v) / ‖v‖` for velocity `v`. The latter is the Ricci
 curvature of the unit tangent times speed. The flow equations hold at the indicated time, with
@@ -70,12 +101,7 @@ theorem hasDerivAt_speed_of_curveShortening
   let v := curveVelocity I (c t) u
   have hslice : ContMDiffAt 𝓘(ℝ, ℝ) I 2 (c t) u :=
     hc.comp u (contDiff_prodMk_right t).contMDiff.contMDiffAt
-  have hbase := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (c t u)
-  have hV := hc.differentiableAt_sectionCoord_curveVelocity_fst hbase
-  have hK : DifferentiableAt ℝ
-      (sectionCoord ℝ (F := E) (c t) (curveCurvatureVector I (c t)) (c t u)) u :=
-    hV.congr_of_eventuallyEq
-      (hshort.mono fun _ hx ↦ by rw [sectionCoord_apply, sectionCoord_apply, hx])
+  have hK := differentiableAt_sectionCoord_curveCurvatureVector_of_curveShortening hc hshort
   have hpair : Inner.inner ℝ
       (alongCurve D (c t) (fun x ↦ curveVelocity I (fun s ↦ c s x) t) u) v =
         -(‖v‖ ^ 2 * ‖curveCurvatureVector I (c t) u‖ ^ 2) := by
