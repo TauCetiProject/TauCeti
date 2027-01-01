@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.ClosureRange
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Vector.Law
 import TauCeti.Probability.Distributions.Gaussian.NullSets
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 import TauCeti.Topology.Separation.Hausdorff
 
@@ -35,7 +36,8 @@ dense sequence of times.
 ## Main results
 
 * `TauCeti.Probability.IsBrownian.ae_forall_pos_add_ne`: points are polar for Brownian motion in an
-  inner-product space of dimension at least two.
+  inner-product space of dimension at least two. If `x ≠ a`, this holds at all times, by
+  `TauCeti.Probability.IsBrownian.ae_forall_add_ne`.
 * `TauCeti.Probability.IsBrownianVector.ae_forall_pos_add_ne`: the same for a family of at least two
   independent real Brownian motions.
 * `TauCeti.Probability.IsBrownian.ae_volume_range_eq_zero`: in dimension at least two the range of a
@@ -65,7 +67,6 @@ at a dense sequence of times in `[0, T]`. -/
 private theorem closure_range_denseSeq {X : Type*} [TopologicalSpace X] [T2Space X] {x : ℝ≥0 → X}
     (hx : Continuous x) (T : ℝ≥0) :
     closure (range fun n ↦ x (denseSeq (Iic T) n)) = x '' Iic T := by
-  have : CompactSpace (Iic T) := isCompact_iff_compactSpace.mp (Icc_bot (a := T) ▸ isCompact_Icc)
   exact ((denseRange_denseSeq (Iic T)).closure_range_comp (hx.comp continuous_subtypeVal)).trans
     (image_eq_range x (Iic T)).symm
 
@@ -156,8 +157,6 @@ private theorem lintegral_volume_image_lt_top (hW : IsBrownian W P) (T : ℝ≥0
     filter_upwards [hW.ae_continuous, hW.toIsPreBrownian.eval_zero_ae_eq_zero] with ω hc h0
     have hbdd {f : ℝ≥0 → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) {s : ℝ≥0} (hs : s ≤ T) :
         f s ≤ ⨆ r : Iic T, f r ∧ 0 ≤ ⨆ r : Iic T, f r := by
-      have : CompactSpace (Iic T) :=
-        isCompact_iff_compactSpace.mp (Icc_bot (a := T) ▸ isCompact_Icc)
       have hle := (hf.comp (continuous_subtypeVal (p := (· ∈ Iic T)))).le_ciSup_of_compactSpace
       exact ⟨hle ⟨s, hs⟩, hf0 ▸ hle ⟨0, mem_Iic.2 bot_le⟩⟩
     rw [← Measure.addHaar_closedBall volume (0 : E) (norm_nonneg _)]
@@ -363,10 +362,7 @@ theorem IsBrownian.ae_forall_pos_add_ne (hW : IsBrownian W P) (hd : 2 ≤ finran
   have key (s : ℝ≥0) (hs : 0 < s) : ∀ᵐ ω ∂P, ∀ t ≤ 1, x + W (s + t) ω ≠ a := by
     have hV := hW.shift s
     have hac : P.map (W s) ≪ volume := by
-      rw [(hW.hasLaw_eval s).map_eq]
-      simpa using (quasiMeasurePreserving_add_smul_stdGaussian (0 : E)
-        (Real.sqrt_ne_zero'.2 (NNReal.coe_pos.2 hs))).absolutelyContinuous.trans
-          stdGaussian_absolutelyContinuous_volume
+      simpa using hW.map_const_add_absolutelyContinuous_volume hs 0
     have hind : IndepFun (W s)
         (fun ω n ↦ W (s + denseSeq (Iic (1 : ℝ≥0)) n) ω - W s ω) P :=
       (hW.indepFun_shift s).symm.comp (φ := fun y : Iic s → E ↦ y ⟨s, le_rfl⟩)
@@ -388,6 +384,17 @@ theorem IsBrownian.ae_forall_pos_add_ne (hW : IsBrownian W P) (hd : 2 ≤ finran
   have := hω n (bot_le.trans_lt hn.1) (t - denseSeq ℝ≥0 n)
     (tsub_le_iff_tsub_le.1 hn.1.le)
   rwa [add_tsub_cancel_of_le hn.2.le] at this
+
+omit [FiniteDimensional ℝ E] in
+/-- In dimension at least two a Brownian path which starts at `x ≠ a` almost surely does not visit
+`a` at any time. -/
+theorem IsBrownian.ae_forall_add_ne (hW : IsBrownian W P) (hd : 2 ≤ finrank ℝ E) {x a : E}
+    (hxa : x ≠ a) : ∀ᵐ ω ∂P, ∀ t, x + W t ω ≠ a := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (two_pos.trans_le hd)
+  filter_upwards [hW.ae_forall_pos_add_ne hd x a, hW.eval_zero_ae_eq_zero] with ω hω h0 t
+  rcases eq_or_ne t 0 with rfl | ht
+  · simpa [h0] using hxa
+  · exact hω t (pos_iff_ne_zero.2 ht)
 
 /-- **Points are polar for coordinate vector Brownian motion.** If `B` has at least two coordinates,
 then for all `x` and `a` the path `x + B` almost surely does not visit `a` at any positive time. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.Convergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
-import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
 /-!
 # Glued coefficient fields on the pair of pants, read through the `W^{1,p}` transfer
@@ -24,9 +23,11 @@ for the conformal factor `r √ρ` of the cylindrical metric read in the end cha
 Far out on the end `r √ρ` tends to a positive constant `c`
 (`TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf`,
 `TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf`). So fields glued
-from `M` and `N` on `W^{1,2}` are glued from `M` and `k N` on `W^{1,p}`, with `k = c ^ (2 / p - 1)`
-(`TauCeti.Floer.exists_pos_smul_glued_areaTransferCoeff`). This supplies the hypotheses of the
-linear gluing theorems on `W^{1,p}`, such as
+from `M` and `N` on `W^{1,2}` are glued from `M` and `k N` on `W^{1,p}` for some `k > 0`; the proof
+takes `k = c ^ (2 / p - 1)`, which the statements do not record
+(`TauCeti.Floer.exists_pos_smul_glued_areaTransferCoeff`), by the corresponding statement for a
+conformal band chart (`TauCeti.ConformalBandChart.exists_pos_smul_glued_areaTransferCoeff`). This
+supplies the hypotheses of the linear gluing theorems on `W^{1,p}`, such as
 `TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p`, for the coefficient
 fields of linearized Floer operators, which are compared on `W^{1,2}`.
 -/
@@ -94,26 +95,11 @@ theorem exists_pos_smul_glued_areaTransferCoeff {V W : Type*} [NormedAddCommGrou
           ‖(M' R (positiveEndChart q ζ)).comp
               ((positiveEndBandChart q).areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) ζ) -
             k • N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) := by
-  have hac := ConformalSobolev.areaMeasure_absolutelyContinuous (U := thricePuncturedSphereReal)
-    (ρ := cylindricalWeight)
   obtain ⟨c, hc, hlim⟩ := exists_pos_tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
-  -- The limit `G` is bounded on `[0, 1]`, as a uniform limit of the bounded field `N`.
-  have hGB (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := le_of_tendsto
-    ((continuous_norm.tendsto _).comp (hNG.tendsto_at ht)) (.of_forall fun s ↦ hNB (s, t))
-  have hMG' := (positiveEndBandChart q).tendstoUniformlyOn_comp_areaTransferCoeff (p := p) hc hlim
-    hGB (by simpa only [positiveEndBandChart_chart] using hMG)
-  simp only [positiveEndBandChart_chart] at hMG'
-  refine ⟨c ^ (2 / p.toReal - 1), Real.rpow_pos_of_pos hc _, _, hMG',
-    (uniformContinuous_const_smul _).comp_tendstoUniformlyOn hNG, fun δ hδ ↦ ?_⟩
-  -- Far out, fields within `η` of `N` through the `W^{1,2}` jet coefficient are within `δ` of `k N`
-  -- through the `W^{1,p}` jet coefficient.
-  obtain ⟨η, hη, S, hS⟩ :=
-    (positiveEndBandChart q).exists_pos_exists_forall_norm_comp_areaTransferCoeff_sub_smul_le
-      (p := p) (V := V) (W := W) hc hlim (fun _ ↦ 1) BN hδ
-  filter_upwards [hglued (min η δ) (lt_min hη hδ), eventually_ge_atTop S]
-    with R ⟨hM', hM'B, hcore, hend⟩ hRS
-  exact ⟨hM'.mono_ac_top hac, hac.ae_le hM'B,
-    hac.ae_le (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right _ _)),
-    hend.mono fun ζ h hζ ↦ hS ζ (hRS.trans hζ) _ _ (hNB _) ((h hζ).trans (min_le_left _ _))⟩
+  simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
+    (positiveEndBandChart q).exists_pos_smul_glued_areaTransferCoeff p hc hlim hNB
+      (by simpa only [positiveEndBandChart_chart] using hMG) hNG
+      (by simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord,
+        endBandCoord_apply] using hglued)
 
 end TauCeti.Floer

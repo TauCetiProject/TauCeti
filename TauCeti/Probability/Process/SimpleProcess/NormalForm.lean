@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Order.Interval.Finite
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # The disjoint normal form of a simple process
@@ -39,6 +42,9 @@ pairwise disjoint and its heights are values of the process of `V`.
   endpoints, the process is constant and known at the left endpoint.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply`,
   `TauCeti.SimpleProcess.integral_apply_eq_sum`: the elementary integral along a grid.
+* `TauCeti.SimpleProcess.tendsto_coe_Iio_atTop_integral`: if the path of `X` has the left value `l`
+  at `s`, that is the limit `l` along `atTop` on `Iio s`, the left value of `V ●[B] X` at `s` is
+  `(V ●[B] X) s - B (V s) (X s - l)`. This has content at the times isolated on the left.
 * `TauCeti.SimpleProcess.integral_apply_congr_left`, `TauCeti.SimpleProcess.integral_congr_coe`:
   the elementary integral depends only on the process.
 * `TauCeti.SimpleProcess.integral_piecewise_apply`: the elementary integral of the pasting of two
@@ -46,6 +52,8 @@ pairwise disjoint and its heights are values of the process of `V`.
 * `TauCeti.SimpleProcess.coe_normalForm`, `TauCeti.SimpleProcess.integral_normalForm`,
   `TauCeti.SimpleProcess.pairwiseDisjoint_normalForm`: the normal form has the same process and the
   same elementary integrals, and pairwise disjoint intervals.
+* `TauCeti.SimpleProcess.exists_coe_eq_comp`: the image of a simple process by a continuous function
+  `g` with `g 0 = 0` which is bounded on bounded sets, for instance `‖V‖ ^ 2`, is a simple process.
 
 ## References
 
@@ -56,7 +64,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open Filter MeasureTheory
+open scoped Topology
 
 namespace TauCeti.SimpleProcess
 
@@ -133,11 +142,8 @@ theorem endpoints_smul {c : ℝ} (hc : c ≠ 0) (V : SimpleProcess E 𝓕) :
 
 /-- After the last endpoint, a simple process vanishes. -/
 theorem apply_eq_zero_of_forall_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
-    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 := by
-  ext ω
-  rw [apply_of_ne_bot _ ht]
-  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
-    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h _ (snd_mem_endpoints hp)).not_ge hpt.2) _
+    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 :=
+  V.apply_eq_zero_of_forall_snd_lt ht fun _ hp ↦ h _ (snd_mem_endpoints hp)
 
 /-- Up to the first endpoint, a simple process vanishes, except possibly at `⊥`. -/
 theorem apply_eq_zero_of_forall_ge (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
@@ -258,6 +264,28 @@ theorem integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {
     (V ●[B] X) (τ n) ω =
       ∑ k ∈ Finset.range n, B (V (τ (k + 1)) ω) (X (τ (k + 1)) ω - X (τ k) ω) := by
   rw [← V.integral_apply_sub_eq_sum X hτ h, hτ0, integral_bot, Pi.zero_apply, sub_zero]
+
+/-! ### Left values of the elementary integral -/
+
+/-- **Left values of the elementary integral.** If the path of `X` at `ω` has the left value `l` at
+`s`, its limit along `atTop` on `Iio s`, then the path of `V ●[B] X` has the left value
+`(V ●[B] X) s ω - B (V s ω) (X s ω - l)`. This is `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`
+when `s` is not isolated on the left; when `s` has a predecessor, the left values are the values
+there, so on `ℕ` this is the formula for the increments. -/
+theorem tendsto_coe_Iio_atTop_integral [TopologicalSpace ι] [OrderTopology ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {s : ι} {ω : Ω} {l : F}
+    (hX : Tendsto (fun x : Set.Iio s ↦ X x ω) atTop (𝓝 l)) :
+    Tendsto (fun x : Set.Iio s ↦ (V ●[B] X) x ω) atTop
+      (𝓝 ((V ●[B] X) s ω - B (V s ω) (X s ω - l))) := by
+  by_cases hs : Order.IsSuccPrelimit s
+  · exact (tendsto_comp_coe_Iio_atTop hs).2
+      (V.tendsto_nhdsLT_integral ((tendsto_comp_coe_Iio_atTop hs).1 hX))
+  obtain ⟨u, hu⟩ := Order.not_isSuccPrelimit_iff.1 hs
+  have : Nonempty (Set.Iio s) := ⟨⟨u, hu.lt⟩⟩
+  obtain rfl : l = X u ω := tendsto_nhds_unique hX (hu.tendsto_coe_Iio_atTop (X · ω))
+  -- no endpoint of `V` lies in `Ioo u s`, which is empty
+  rw [← V.integral_apply_sub_integral_apply X hu.le (fun _ _ he ↦ hu.2 he.1 he.2), sub_sub_cancel]
+  exact hu.tendsto_coe_Iio_atTop ((V ●[B] X) · ω)
 
 /-! ### The elementary integral depends only on the process -/
 
@@ -508,5 +536,50 @@ theorem normalForm_normalForm (V : SimpleProcess E 𝓕) :
     · rw [value_normalForm_of_mem_support ((key p).2 hp), value_normalForm_of_mem_support hp,
         coe_normalForm]
     · rw [Finsupp.notMem_support_iff.1 hp, Finsupp.notMem_support_iff.1 (mt (key p).1 hp)]
+
+/-! ### Composition with a function -/
+
+/-- If `g` is continuous, vanishes at `0` and is bounded on bounded sets, then `g ∘ V` is the
+process of a simple process. For a linear map `g`, `TauCeti.SimpleProcess.map` does not need the
+normal form. -/
+theorem exists_coe_eq_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (V : SimpleProcess E 𝓕) {g : E → F} (hg : Continuous g) (hg0 : g 0 = 0)
+    (hg_bdd : ∀ C : ℝ, ∃ D : ℝ, ∀ x, ‖x‖ ≤ C → ‖g x‖ ≤ D) :
+    ∃ W : SimpleProcess F 𝓕, ∀ t ω, W t ω = g (V t ω) := by
+  classical
+  set N := V.normalForm with hN
+  have hcomp : (fun h : Ω → E ↦ g ∘ h) 0 = 0 := funext fun _ ↦ hg0
+  let W : SimpleProcess F 𝓕 :=
+    { valueBot := g ∘ N.valueBot
+      value := N.value.mapRange (fun h ↦ g ∘ h) hcomp
+      le_of_mem_support_value := fun p hp ↦
+        N.le_of_mem_support_value p (Finsupp.support_mapRange hp)
+      stronglyMeasurable_valueBot := hg.comp_stronglyMeasurable N.stronglyMeasurable_valueBot
+      stronglyMeasurable_value' := fun p _ ↦
+        hg.comp_stronglyMeasurable (N.stronglyMeasurable_value p)
+      bounded_valueBot := by
+        obtain ⟨C, hC⟩ := N.bounded_valueBot
+        exact (hg_bdd C).imp fun D hD ω ↦ hD _ (hC ω)
+      bounded_value := by
+        obtain ⟨C, hC⟩ := N.exists_norm_value_le
+        exact (hg_bdd C).imp fun D hD p _ ω ↦ hD _ (hC p ω) }
+  refine ⟨W, fun t ω ↦ ?_⟩
+  rw [← V.coe_normalForm, ← hN]
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · simp [W]
+  have hW : W t ω = ∑ p ∈ N.value.support,
+      (Set.Ioc p.1 p.2).indicator (fun _ ↦ g (N.value p ω)) t := by
+    rw [apply_of_ne_bot _ ht]
+    exact Finsupp.sum_mapRange_index (hf := hcomp)
+      (h := fun (p : ι × ι) (h : Ω → F) ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ h ω) t)
+      fun _ ↦ by simp
+  -- the intervals of the normal form are pairwise disjoint
+  have hd : Pairwise (Function.onFun Disjoint
+      fun p : N.value.support ↦ Set.Ioc (p : ι × ι).1 (p : ι × ι).2) :=
+    (Finset.pairwise_subtype_iff_pairwise_finset' Disjoint fun p : ι × ι ↦ Set.Ioc p.1 p.2).2
+      V.pairwiseDisjoint_normalForm
+  rw [hW, apply_of_ne_bot _ ht, ← Finset.sum_coe_sort N.value.support,
+    ← Finset.sum_coe_sort N.value.support]
+  exact (Finset.comp_sum_indicator hd (fun p ↦ N.value p ω) hg0 t).symm
 
 end TauCeti.SimpleProcess

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Finite
+import TauCeti.Probability.PointProcess.Poisson.Law
 import TauCeti.Probability.Distributions.Multinomial.Sampling
 import TauCeti.MeasureTheory.Measure.Measurability
 
@@ -172,5 +173,22 @@ theorem isPoissonRandomMeasure_finitePoissonLaw {X : Type*} [MeasurableSpace X]
   · intro A _ htop
     let := Q.smul_finite (c := (r : ℝ≥0∞)) ENNReal.coe_ne_top
     exact False.elim (measure_ne_top ((r : ℝ≥0∞) • Q) A htop)
+
+/-- A Poisson random measure of finite intensity `Λ` has law `Λ.finitePoissonLawOf`.
+For `Λ ≠ 0`, this samples a Poisson number of independent points with mean count `Λ(X)` and
+location law `Λ / Λ(X)`. For `Λ = 0`, the configuration is almost surely empty. -/
+theorem IsPoissonRandomMeasure.map_eq_finitePoissonLawOf {Ω X : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace X] {P : Measure Ω} {N : Ω → Measure X}
+    {Λ : Measure X} [IsFiniteMeasure Λ] (h : IsPoissonRandomMeasure P N Λ) :
+    P.map N = Λ.finitePoissonLawOf := by
+  let := h.isProbabilityMeasure
+  rcases eq_or_ne Λ 0 with rfl | hΛ
+  · rw [Measure.finitePoissonLawOf_zero, Measure.map_congr h.ae_eq_zero_measure, Measure.map_const,
+      measure_univ, one_smul]
+  · let : NeZero Λ := ⟨hΛ⟩
+    have h' := isPoissonRandomMeasure_finitePoissonLaw (Λ univ).toNNReal ((Λ univ)⁻¹ • Λ)
+    rw [← join_finitePoissonLaw, ← Measure.finitePoissonLawOf_def,
+      Measure.join_finitePoissonLawOf] at h'
+    rw [(h.identDistrib h').map_eq, Measure.map_id]
 
 end TauCeti.Probability

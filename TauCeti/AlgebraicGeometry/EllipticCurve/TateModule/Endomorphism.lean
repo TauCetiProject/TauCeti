@@ -179,6 +179,15 @@ theorem tateModuleMap_comp_tateModuleGaloisRepresentation
       W₂.tateModuleGaloisRepresentation ℓ σ ∘ₗ f.tateModuleMap ℓ := by
   rw [← tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation, hf]
 
+/-- **An endomorphism fixed by an automorphism commutes with it on the Tate module**: if `f^σ = f`,
+then `T_ℓ f` and the action of `σ` commute in the endomorphism ring of `T_ℓ (W⁄K)`. -/
+theorem commute_tateModuleMap_tateModuleGaloisRepresentation (W : WeierstrassCurve F)
+    [W.IsElliptic] {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ : K ≃ₐ[F] K}
+    (hf : f.galoisConj W W σ = f) :
+    Commute (f.tateModuleMap ℓ) (W.tateModuleGaloisRepresentation ℓ σ) := by
+  rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
+    tateModuleMap_comp_tateModuleGaloisRepresentation ℓ W W hf]
+
 end Galois
 
 end TauCeti.Isogeny.Hom

@@ -9,35 +9,41 @@ public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Log
 public import Mathlib.NumberTheory.PrimeCounting
-public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.PSeries
 import Mathlib.Data.Nat.Prime.Int
-import TauCeti.NumberTheory.Chebyshev.PrimeTail
 
 /-!
-# Finite sums over prime powers
+# Finite sums and products over prime powers
 
-A finite sum `∑ n ∈ Icc 1 N, f n` of a function supported on the prime powers can be regrouped
-by the prime base: the prime powers `p ^ k ≤ N` with `k ≥ 1` are exactly the pairs of a prime
-`p ≤ N` and an exponent `1 ≤ k ≤ Nat.log p N`. This is the finite cutoff identity used to compare
-partial sums of a Dirichlet series supported on prime powers with finite products over primes.
+The prime powers `1 ≤ n ≤ N` are precisely the powers `p ^ k` with `p ≤ N` prime and
+`1 ≤ k ≤ Nat.log p N`. Consequently, a finite product or sum over the prime powers in `[1, N]` —
+or over all `n ∈ Icc 1 N` for a function supported on the prime powers in `[1, N]` — can be
+regrouped by the prime base. This is the finite cutoff identity used to compare partial sums of a
+Dirichlet series supported on prime powers with finite products over primes.
 
 For each prime `p ≤ N`, the first omitted power `p ^ (Nat.log p N + 1)` exceeds `N`. The sum of
-their reciprocals over the primes `p ≤ N` tends to zero as `N → ∞`, and more quantitatively is
-bounded by `5 / √x` for `N = ⌊x⌋₊`, which controls the tails left out by the regrouping.
+their reciprocals over the primes `p ≤ N` is at most `2 / √(N + 1)` and hence tends to `0` as
+`N → ∞`; for every real `x`, the corresponding real-cutoff sum over `p ≤ ⌊x⌋₊` is at most
+`2 / √x`, which controls the tails left out by the regrouping.
 
 ## Main results
 
-* `Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log`: the regrouping of a finite sum of a function
-  supported on the prime powers.
+* `Nat.filter_isPrimePow_Icc_eq_biUnion`: the prime powers in `Icc 1 N` equal the union over
+  `p ∈ primesLE N` of the powers `p ^ k` for `k ∈ Icc 1 (Nat.log p N)`.
+* `Nat.prod_filter_isPrimePow_Icc_eq_prod_primesLE_prod_Icc_log` and
+  `Nat.sum_filter_isPrimePow_Icc_eq_sum_primesLE_sum_Icc_log`: regrouping of a finite product or
+  sum over the prime powers in `Icc 1 N` by the prime base.
+* `Nat.prod_Icc_eq_prod_primesLE_prod_Icc_log` and `Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log`:
+  regrouping for a function supported on the prime powers in `Icc 1 N`.
+* `Nat.sum_primesLE_inv_pow_log_succ_le`:
+  `∑ p ∈ primesLE N, ((p : ℝ) ^ (p.log N + 1))⁻¹ ≤ 2 / √(N + 1)` for every `N : ℕ`.
 * `Nat.tendsto_sum_primesLE_inv_pow_log_succ`: `∑ p ≤ N, 1 / p ^ (Nat.log p N + 1)` tends to `0`.
-* `TauCeti.sum_primesLE_inv_pow_log_succ_le`: `∑ p ≤ ⌊x⌋₊, 1 / p ^ (Nat.log p ⌊x⌋₊ + 1) ≤ 5 / √x`
+* `TauCeti.sum_primesLE_inv_pow_log_succ_le`: `∑ p ≤ ⌊x⌋₊, 1 / p ^ (Nat.log p ⌊x⌋₊ + 1) ≤ 2 / √x`
   for every real `x`.
 
 ## References
 
-The proof adapts the regrouping step of Mathlib's `Chebyshev.psi_eq_sum_mul_log_prime`, which
+The regrouping adapts the regrouping step of Mathlib's `Chebyshev.psi_eq_sum_mul_log_prime`, which
 carries it out for the von Mangoldt function.
 -/
 
@@ -48,127 +54,131 @@ open scoped Topology
 
 namespace Nat
 
-/-- A finite sum of a function supported on the prime powers, regrouped by the prime base: the
-terms `f n` with `1 ≤ n ≤ N` are the terms `f (p ^ k)` with `p ≤ N` prime and
+section Regrouping
+
+/-- The prime powers in `[1, N]` are the union, over primes `p ≤ N`, of the powers `p ^ k` with
 `1 ≤ k ≤ Nat.log p N`. -/
-theorem sum_Icc_eq_sum_primesLE_sum_Icc_log {M : Type*} [AddCommMonoid M] {f : ℕ → M}
-    (hf : ∀ n, ¬IsPrimePow n → f n = 0) (N : ℕ) :
-    ∑ n ∈ Icc 1 N, f n = ∑ p ∈ primesLE N, ∑ k ∈ Icc 1 (p.log N), f (p ^ k) := calc
-  _ = ∑ n ∈ (primesLE N).biUnion fun p ↦ image (p ^ ·) (Icc 1 (p.log N)), f n := by
-    refine (sum_subset (fun q hq ↦ ?_) fun n hn hn' ↦ hf n ?_).symm
-    · simp only [mem_biUnion, mem_primesLE, mem_image, mem_Icc] at hq ⊢
-      obtain ⟨p, ⟨-, hp⟩, k, ⟨hk, hkN⟩, rfl⟩ := hq
-      exact ⟨one_le_pow _ _ hp.pos, pow_le_of_le_log (by rintro rfl; simp at hkN; lia) hkN⟩
-    · rintro ⟨p, k, hp, hk, rfl⟩
-      rw [Nat.prime_iff.symm] at hp
-      simp only [mem_Icc] at hn
-      refine hn' (mem_biUnion.mpr ⟨p, mem_primesLE.mpr ⟨?_, hp⟩, mem_image.mpr ⟨k, ?_, rfl⟩⟩)
-      · exact (le_of_dvd (by lia) (dvd_pow_self p hk.ne')).trans hn.2
-      · exact mem_Icc.mpr ⟨hk, le_log_of_pow_le hp.one_lt hn.2⟩
-  _ = ∑ p ∈ primesLE N, ∑ n ∈ image (p ^ ·) (Icc 1 (p.log N)), f n := by
-    rw [sum_biUnion]
-    intro p hp q hq hpq
+theorem filter_isPrimePow_Icc_eq_biUnion (N : ℕ) :
+    (Icc 1 N).filter IsPrimePow =
+      (primesLE N).biUnion fun p ↦ (Icc 1 (p.log N)).image (p ^ ·) := by
+  ext n
+  simp only [mem_filter, mem_Icc, isPrimePow_nat_iff, mem_biUnion, mem_primesLE, mem_image]
+  constructor
+  · rintro ⟨⟨-, hnN⟩, p, k, hp, hk, rfl⟩
+    exact ⟨p, ⟨(Nat.le_self_pow hk.ne' p).trans hnN, hp⟩,
+      k, ⟨hk, le_log_of_pow_le hp.one_lt hnN⟩, rfl⟩
+  · rintro ⟨p, ⟨-, hp⟩, k, ⟨hk, hkN⟩, rfl⟩
+    exact ⟨⟨one_le_pow _ _ hp.pos, pow_le_of_le_log (by rintro rfl; simp at hkN; lia) hkN⟩,
+      p, k, hp, hk, rfl⟩
+
+/-- A finite product over the prime powers in `[1, N]`, regrouped by the prime base: the
+prime powers `1 ≤ n ≤ N` are the powers `p ^ k` with `p ≤ N` prime and
+`1 ≤ k ≤ Nat.log p N`. -/
+@[to_additive sum_filter_isPrimePow_Icc_eq_sum_primesLE_sum_Icc_log
+/-- A finite sum over the prime powers in `[1, N]`, regrouped by the prime base: the
+prime powers `1 ≤ n ≤ N` are the powers `p ^ k` with `p ≤ N` prime and
+`1 ≤ k ≤ Nat.log p N`. -/]
+theorem prod_filter_isPrimePow_Icc_eq_prod_primesLE_prod_Icc_log {M : Type*} [CommMonoid M]
+    (f : ℕ → M) (N : ℕ) :
+    ∏ n ∈ Icc 1 N with IsPrimePow n, f n =
+      ∏ p ∈ primesLE N, ∏ k ∈ Icc 1 (p.log N), f (p ^ k) := by
+  rw [filter_isPrimePow_Icc_eq_biUnion, prod_biUnion]
+  · exact prod_congr rfl fun p hp ↦
+      prod_image fun _ _ _ _ h ↦ Nat.pow_right_injective (two_le_of_mem_primesLE hp) h
+  · intro p hp q hq hpq
     simp only [Function.onFun, disjoint_left, mem_image, mem_Icc]
     rintro _ ⟨k, ⟨hk, -⟩, rfl⟩ ⟨l, ⟨hl, -⟩, h⟩
     exact hpq ((prime_of_mem_primesLE hq).pow_inj' (prime_of_mem_primesLE hp) (by lia) (by lia)
       h).1.symm
-  _ = _ := sum_congr rfl fun p hp ↦
-    sum_image fun _ _ _ _ h ↦ Nat.pow_right_injective (two_le_of_mem_primesLE hp) h
+
+/-- A finite product of a function equal to `1` off the prime powers in `[1, N]`, regrouped by the
+prime base: the terms `f n` with `1 ≤ n ≤ N` are the terms `f (p ^ k)` with `p ≤ N` prime and
+`1 ≤ k ≤ Nat.log p N`. -/
+@[to_additive
+/-- A finite sum of a function vanishing off the prime powers in `[1, N]`, regrouped by the prime
+base: the terms `f n` with `1 ≤ n ≤ N` are the terms `f (p ^ k)` with `p ≤ N` prime and
+`1 ≤ k ≤ Nat.log p N`. -/]
+theorem prod_Icc_eq_prod_primesLE_prod_Icc_log {M : Type*} [CommMonoid M] {f : ℕ → M} {N : ℕ}
+    (hf : ∀ n ∈ Icc 1 N, ¬IsPrimePow n → f n = 1) :
+    ∏ n ∈ Icc 1 N, f n = ∏ p ∈ primesLE N, ∏ k ∈ Icc 1 (p.log N), f (p ^ k) := by
+  rw [← prod_filter_isPrimePow_Icc_eq_prod_primesLE_prod_Icc_log]
+  exact (prod_filter_of_ne fun n hn hne ↦ by_contra fun h ↦ hne (hf n hn h)).symm
+
+end Regrouping
+
+section OmittedPrimePowerTail
+
+/-- For every natural number `N`, the reciprocals of the first omitted prime powers
+`p ^ (Nat.log p N + 1)` over the primes `p ≤ N` sum to at most `2 / √(N + 1)`. -/
+theorem sum_primesLE_inv_pow_log_succ_le (N : ℕ) :
+    ∑ p ∈ primesLE N, ((p : ℝ) ^ (p.log N + 1))⁻¹ ≤ 2 / Real.sqrt (N + 1) := by
+  set y : ℝ := N + 1
+  set m : ℕ := ⌊Real.sqrt y⌋₊
+  have hy : 1 ≤ y := by simp [y]
+  have hm1 : 1 ≤ m := (Nat.one_le_floor_iff _).mpr (Real.one_le_sqrt.mpr hy)
+  have h1 : ∑ p ∈ primesLE N with p ≤ m, ((p : ℝ) ^ (p.log N + 1))⁻¹ ≤ ((m : ℝ) - 1) / y := by
+    have hcard : (((primesLE N).filter (· ≤ m)).card : ℝ) ≤ (m : ℝ) - 1 := by
+      have hsub : (primesLE N).filter (· ≤ m) ⊆ Icc 2 m := fun p hp ↦
+        mem_Icc.mpr ⟨two_le_of_mem_primesLE (mem_filter.mp hp).1, (mem_filter.mp hp).2⟩
+      simpa [Nat.card_Icc, Nat.cast_sub hm1] using (Nat.cast_le (α := ℝ)).mpr (card_le_card hsub)
+    calc ∑ p ∈ primesLE N with p ≤ m, ((p : ℝ) ^ (p.log N + 1))⁻¹
+        ≤ ∑ _ ∈ (primesLE N).filter (· ≤ m), y⁻¹ := sum_le_sum fun p hp ↦ by
+          have hlt := lt_pow_succ_log_self (one_lt_of_mem_primesLE (mem_filter.mp hp).1) N
+          exact inv_anti₀ (by positivity)
+            (by simpa [y] using (Nat.cast_le (α := ℝ)).mpr (Nat.succ_le_of_lt hlt))
+      _ = (((primesLE N).filter (· ≤ m)).card : ℝ) * y⁻¹ := by simp [nsmul_eq_mul]
+      _ ≤ ((m : ℝ) - 1) / y := by rw [div_eq_mul_inv]; gcongr
+  have h2 : ∑ p ∈ primesLE N with ¬p ≤ m, ((p : ℝ) ^ (p.log N + 1))⁻¹ ≤ (m : ℝ)⁻¹ := by
+    calc ∑ p ∈ primesLE N with ¬p ≤ m, ((p : ℝ) ^ (p.log N + 1))⁻¹
+        ≤ ∑ p ∈ primesLE N with ¬p ≤ m, ((p : ℝ) ^ 2)⁻¹ := sum_le_sum fun p hp ↦ by
+          have hp1 := one_lt_of_mem_primesLE (mem_filter.mp hp).1
+          have hlog : 1 ≤ p.log N := log_pos hp1 (le_of_mem_primesLE (mem_filter.mp hp).1)
+          exact inv_anti₀ (by positivity) (pow_le_pow_right₀ (mod_cast hp1.le) (by lia))
+      _ ≤ ∑ i ∈ Ioc m N, ((i : ℝ) ^ 2)⁻¹ :=
+          sum_le_sum_of_subset_of_nonneg (fun p hp ↦ mem_Ioc.mpr
+            ⟨not_le.mp (mem_filter.mp hp).2, le_of_mem_primesLE (mem_filter.mp hp).1⟩)
+            fun _ _ _ ↦ by positivity
+      _ ≤ (m : ℝ)⁻¹ := by
+          rcases le_or_gt m N with h | h
+          · exact (sum_Ioc_inv_sq_le_sub (by lia) h).trans (sub_le_self _ (by positivity))
+          · simp [Ioc_eq_empty_of_le h.le]
+  have hle : (m : ℝ) ≤ Real.sqrt y := Nat.floor_le (by positivity)
+  have hlt : Real.sqrt y < (m : ℝ) + 1 := Nat.lt_floor_add_one _
+  have hsq : Real.sqrt y ^ 2 = y := Real.sq_sqrt (by positivity)
+  have hm1' : (1 : ℝ) ≤ m := by exact_mod_cast hm1
+  have hcomb : ((m : ℝ) - 1) / y + (m : ℝ)⁻¹ ≤ 2 / Real.sqrt y := by
+    rw [inv_eq_one_div, div_add_div _ _ (by positivity) (by positivity),
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    have : (Real.sqrt y - m) ^ 2 ≤ m := by nlinarith
+    nlinarith [Real.sqrt_nonneg y]
+  rw [← sum_filter_add_sum_filter_not (primesLE N) (· ≤ m)]
+  linarith
 
 /-- The reciprocals of the first omitted prime powers `p ^ (Nat.log p N + 1)`, summed over the
-primes `p ≤ N`, tend to `0`: each is less than `1 / N`, and they are dominated by the summable
-`1 / p ^ 2`. -/
+primes `p ≤ N`, tend to `0` as `N → ∞`. -/
 theorem tendsto_sum_primesLE_inv_pow_log_succ :
-    Tendsto (fun N : ℕ ↦ ∑ p ∈ primesLE N, ((p : ℝ) ^ (p.log N + 1))⁻¹) atTop (𝓝 0) := by
-  set e : ℕ → ℕ → ℝ := fun N p ↦ if p ∈ primesLE N then ((p : ℝ) ^ (p.log N + 1))⁻¹ else 0
-  have hsum (N : ℕ) : ∑ p ∈ primesLE N, ((p : ℝ) ^ (p.log N + 1))⁻¹ = ∑' p, e N p := by
-    rw [tsum_eq_sum (s := primesLE N) fun p hp ↦ by simp [e, hp]]
-    exact sum_congr rfl fun p hp ↦ by simp [e, hp]
-  simp_rw [hsum]
-  have hzero : (0 : ℝ) = ∑' _ : ℕ, (0 : ℝ) := tsum_zero.symm
-  rw [hzero]
-  refine tendsto_tsum_of_dominated_convergence (bound := fun p : ℕ ↦ ((p : ℝ) ^ 2)⁻¹)
-    (Real.summable_nat_pow_inv.mpr one_lt_two) (fun p ↦ ?_) (Eventually.of_forall fun N p ↦ ?_)
-  · -- For fixed `p`, the term is eventually at most `1 / N`, since `N < p ^ (Nat.log p N + 1)`.
-    refine squeeze_zero' (Eventually.of_forall fun N ↦ ?_) ?_
-      tendsto_inv_atTop_nhds_zero_nat
-    · simp only [e]
-      split_ifs <;> positivity
-    · filter_upwards [eventually_gt_atTop 0] with N hN
-      simp only [e]
-      split_ifs with hp
-      · have h := lt_pow_succ_log_self (one_lt_of_mem_primesLE hp) N
-        exact inv_anti₀ (mod_cast hN) (mod_cast h.le)
-      · positivity
-  · -- For `p ≤ N`, the exponent `Nat.log p N + 1` is at least `2`.
-    simp only [e]
-    split_ifs with hp
-    · have hp1 := one_lt_of_mem_primesLE hp
-      have hlog : 1 ≤ p.log N := log_pos hp1 (le_of_mem_primesLE hp)
-      rw [norm_inv, norm_pow, Real.norm_natCast]
-      exact inv_anti₀ (by positivity)
-        (pow_le_pow_right₀ (mod_cast hp1.le) (by lia))
-    · simp only [norm_zero]
-      positivity
+    Tendsto (fun N : ℕ ↦ ∑ p ∈ primesLE N, ((p : ℝ) ^ (p.log N + 1))⁻¹) atTop (𝓝 0) :=
+  squeeze_zero (fun _ ↦ sum_nonneg fun _ _ ↦ by positivity) sum_primesLE_inv_pow_log_succ_le
+    (tendsto_const_nhds.div_atTop <|
+      Real.tendsto_sqrt_atTop.comp <|
+        tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+
+end OmittedPrimePowerTail
 
 end Nat
 
 namespace TauCeti
 
-/-- Quantitative refinement of `Nat.tendsto_sum_primesLE_inv_pow_log_succ`: for every real `x`,
-the reciprocals of the first omitted prime powers `p ^ (log_p ⌊x⌋₊ + 1)` sum to at most
-`5 / √x`. -/
+/-- Real-cutoff form of `Nat.sum_primesLE_inv_pow_log_succ_le`: for every real `x`, the reciprocals
+of the first omitted prime powers `p ^ (Nat.log p ⌊x⌋₊ + 1)` over the primes `p ≤ ⌊x⌋₊` sum to at
+most `2 / √x`. -/
 theorem sum_primesLE_inv_pow_log_succ_le (x : ℝ) :
-    (∑ p ∈ Nat.primesLE ⌊x⌋₊, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹) ≤ 5 / Real.sqrt x := by
-  rcases lt_or_ge x 2 with hx | hx
-  · have hemp : Nat.primesLE ⌊x⌋₊ = ∅ := eq_empty_iff_forall_notMem.mpr fun p hp ↦ by
-      have hp2 := (Nat.prime_of_mem_primesLE hp).two_le
-      have hple := Nat.le_of_mem_primesLE hp
-      have hx0 : 0 ≤ x := by
-        by_contra hlt
-        have hfl : ⌊x⌋₊ = 0 := Nat.floor_of_nonpos (le_of_not_ge hlt)
-        omega
-      have h2f : (2 : ℝ) ≤ ⌊x⌋₊ := mod_cast hp2.trans hple
-      linarith [Nat.floor_le hx0]
-    rw [hemp, sum_empty]
+    ∑ p ∈ Nat.primesLE ⌊x⌋₊, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹ ≤ 2 / Real.sqrt x := by
+  rcases le_or_gt x 0 with hx | hx
+  · rw [Nat.floor_of_nonpos hx, Nat.primesLE_zero, sum_empty]
     positivity
-  have hx0 : 0 < x := by linarith
-  have hsq : 0 < Real.sqrt x := Real.sqrt_pos_of_pos hx0
-  set P_le := (Nat.primesLE ⌊x⌋₊).filter (fun p : ℕ ↦ (p : ℝ) ≤ Real.sqrt x)
-  set P_gt := (Nat.primesLE ⌊x⌋₊).filter (fun p : ℕ ↦ ¬((p : ℝ) ≤ Real.sqrt x))
-  have h1 : (∑ p ∈ P_le, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹) ≤ 1 / Real.sqrt x := by
-    have hterm : ∀ p ∈ P_le, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹ ≤ x⁻¹ := fun p hp ↦ by
-      have hlt := Nat.lt_pow_succ_log_self (Nat.one_lt_of_mem_primesLE (mem_filter.mp hp).1) ⌊x⌋₊
-      have hxlt : x < (p : ℝ) ^ (p.log ⌊x⌋₊ + 1) :=
-        (Nat.lt_floor_add_one x).trans_le (by exact_mod_cast Nat.succ_le_of_lt hlt)
-      exact inv_anti₀ hx0 hxlt.le
-    have hcard : (P_le.card : ℝ) ≤ Real.sqrt x := by
-      have hsub : P_le ⊆ Icc 1 ⌊Real.sqrt x⌋₊ := fun p hp ↦
-        mem_Icc.mpr ⟨(Nat.prime_of_mem_primesLE (mem_filter.mp hp).1).one_le,
-          Nat.le_floor (mem_filter.mp hp).2⟩
-      exact (Nat.cast_le.mpr (card_le_card hsub)).trans (by simp [Nat.floor_le hsq.le])
-    calc (∑ p ∈ P_le, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹)
-        ≤ ∑ _p ∈ P_le, x⁻¹ := sum_le_sum hterm
-      _ = (P_le.card : ℝ) * x⁻¹ := by simp [nsmul_eq_mul]
-      _ ≤ Real.sqrt x * x⁻¹ := mul_le_mul_of_nonneg_right hcard (by positivity)
-      _ = 1 / Real.sqrt x := by
-          have hsq2 : Real.sqrt x * Real.sqrt x = x := Real.mul_self_sqrt hx0.le
-          field_simp [hsq.ne', hx0.ne']
-          linarith
-  have h2 : (∑ p ∈ P_gt, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹) ≤ 4 / Real.sqrt x := by
-    have hterm : ∀ p ∈ P_gt, ((p : ℝ) ^ (p.log ⌊x⌋₊ + 1))⁻¹ ≤
-        if p.Prime ∧ Real.sqrt x < (p : ℝ) then ((p : ℝ) ^ 2)⁻¹ else 0 := fun p hp ↦ by
-      obtain ⟨hp1, hp2⟩ := mem_filter.mp hp
-      have hp_prime := Nat.prime_of_mem_primesLE hp1
-      have hp0 : (0 : ℝ) < p := mod_cast hp_prime.pos
-      have hlt : Real.sqrt x < (p : ℝ) := not_le.mp hp2
-      have hlog1 : 1 ≤ p.log ⌊x⌋₊ := Nat.log_pos hp_prime.one_lt (Nat.le_of_mem_primesLE hp1)
-      simp only [hp_prime, hlt, and_self, ↓reduceIte]
-      exact inv_anti₀ (pow_pos hp0 2) (pow_le_pow_right₀ (mod_cast hp_prime.one_le) (by omega))
-    exact (sum_le_sum hterm).trans
-      (((summable_prime_inv_sq_gt (Real.sqrt x)).sum_le_tsum P_gt
-        fun n _ ↦ by split_ifs <;> positivity).trans (tsum_prime_inv_sq_gt_le hsq))
-  rw [← sum_filter_add_sum_filter_not (Nat.primesLE ⌊x⌋₊) (fun p : ℕ ↦ (p : ℝ) ≤ Real.sqrt x)]
-  exact (add_le_add h1 h2).trans_eq (by ring)
+  · exact (Nat.sum_primesLE_inv_pow_log_succ_le ⌊x⌋₊).trans <|
+      div_le_div_of_nonneg_left zero_le_two (Real.sqrt_pos_of_pos hx)
+        (Real.sqrt_le_sqrt (Nat.lt_floor_add_one x).le)
 
 end TauCeti

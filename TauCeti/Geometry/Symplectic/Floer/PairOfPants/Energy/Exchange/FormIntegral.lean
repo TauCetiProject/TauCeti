@@ -208,7 +208,7 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_comp_exchangeMap_
     exact ⟨hp.1, (exchangeMap_mem_thricePuncturedSphereReal_iff (habs _ hp.1) _).2
       (preimage_truncation_subset_thricePuncturedSphereReal T hp.2)⟩
   have hX (v : ℂ) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs v
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 2) hH hHs v
       α).continuousOn.mono (prod_mono (hDS.trans (prod_mono (subset_univ C) subset_rfl))
         subset_rfl)
   obtain ⟨B, hB⟩ := hω.exists_forall_norm_setIntegral_le_of_floer_of_isCompact hφ hD (hX 1)
@@ -227,17 +227,12 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_comp_exchangeMap_
     exact mdifferentiableAt_exchangeMap (habs c hc) hu
       (preimage_truncation_subset_thricePuncturedSphereReal R hy)
   -- The integral along `u ∘ Φ_c` over `S_R` is that along `u` over `Φ_c(S_R)`.
-  rw [← integral_image_eq_integral_of_eq_abs_det_smul hA.measurableSet
-    (injective_exchangeMap (habs c hc)).injOn (fun z _ ↦ hΦ.differentiable one_ne_zero z)
-    (g := fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-    fun z hz ↦ ?_]
-  · exact hB (hA.image hΦ.continuous).measurableSet hAD hud (fun z hz ↦ hfl z (hAS hz))
-      ((lintegral_mono_set hAS).trans hE)
-  · have h := mpullback_comp_apply_eq_det_smul φ (hΦ.differentiable one_ne_zero z).hasFDerivAt
-      (hud _ (mem_image_of_mem _ hz))
-    rw [abs_of_nonneg (det_fderiv_exchangeMap_nonneg (habs c hc) z)]
-    exact ((mpullback_apply_pair (u ∘ exchangeMap c) φ z _ _).symm.trans h).trans
-      (congrArg _ (mpullback_apply_pair u φ _ _ _))
+  rw [← integral_apply_mfderiv_image φ hA.measurableSet (injective_exchangeMap (habs c hc)).injOn
+    (fun z _ ↦ hΦ.differentiable one_ne_zero z)
+    (fun z _ ↦ det_fderiv_exchangeMap_nonneg (habs c hc) z)
+    fun z hz ↦ hud _ (mem_image_of_mem _ hz)]
+  exact hB (hA.image hΦ.continuous).measurableSet hAD hud (fun z hz ↦ hfl z (hAS hz))
+    ((lintegral_mono_set hAS).trans hE)
 
 /-- **Closed two-forms over the input-exchange family at bounded energy.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `H_q` be `C³` Hamiltonians of period one whose

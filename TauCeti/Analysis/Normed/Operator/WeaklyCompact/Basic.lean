@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import TauCeti.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
@@ -37,11 +38,17 @@ into `WeakSpace 𝕜 F`; this lets weak compactness reuse Mathlib's `IsCompactOp
   infinite-dimensional reflexive space the identity is weakly compact but not compact.
 * `ContinuousLinearMap.isWeaklyCompact_iff_range_subset`: **Gantmacher's criterion**, `T` is
   weakly compact iff its bidual adjoint `T**` takes values in the canonical image of `F`.
+* `ContinuousLinearMap.isWeaklyCompact_iff_forall_apply_comp_eq`: an operator `u` into a dual
+  space is weakly compact iff the two extensions to the biduals of the bilinear form `u x y` agree.
+* `ContinuousLinearMap.isWeaklyCompact_flip_iff`: a bounded bilinear form defines a weakly compact
+  operator in its first variable iff it does in its second variable.
 * `ContinuousLinearMap.isWeaklyCompact_precomp_iff`: **Gantmacher's theorem**, an operator into
   a Banach space is weakly compact iff its adjoint is.
 
 The adjoint of `T` is `ContinuousLinearMap.precomp 𝕜 T`, and the bidual adjoint is obtained by
-applying `precomp` twice.
+applying `precomp` twice. The dual of a seminormed space is a normed space, by
+`ContinuousLinearMap.normedAddCommGroup`, so operators into the dual of a seminormed space are
+included.
 
 ## References
 
@@ -250,8 +257,48 @@ end ContinuousLinearMap
 
 namespace ContinuousLinearMap
 
+-- The dual of a seminormed space is a normed space. Mathlib's instance needs a normed space.
+attribute [local instance] normedAddCommGroup
+
+section BilinearForm
+
 variable {𝕜 E F : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A bounded operator `u` into a dual space is weakly compact iff the two extensions to the biduals
+of the bilinear form `u x y` agree. -/
+theorem isWeaklyCompact_iff_forall_apply_comp_eq {u : E →L[𝕜] StrongDual 𝕜 F} :
+    u.IsWeaklyCompact ↔
+      ∀ (x : StrongDual 𝕜 (StrongDual 𝕜 E)) (y : StrongDual 𝕜 (StrongDual 𝕜 F)),
+        x (y.comp u) = y (x.comp u.flip) := by
+  rw [isWeaklyCompact_iff_range_subset]
+  constructor
+  · intro h x y
+    -- `u** x` is evaluation at some `f`, and evaluating at the points of `F` gives `f`.
+    obtain ⟨f, hf⟩ := h ⟨x, rfl⟩
+    have key (z : StrongDual 𝕜 (StrongDual 𝕜 F)) : z f = x (z.comp u) := by
+      simpa using congr($hf z)
+    have hfx : f = x.comp u.flip := by
+      ext b
+      have hb : (inclusionInDoubleDual 𝕜 F b).comp u = u.flip b := by ext a; simp
+      simpa [hb] using key (inclusionInDoubleDual 𝕜 F b)
+    rw [← key, hfx]
+  · rintro h _ ⟨x, rfl⟩
+    exact ⟨x.comp u.flip, by ext y; simp [h x y]⟩
+
+/-- A bounded bilinear form defines a weakly compact operator in its first variable iff it does in
+its second variable. -/
+@[simp]
+theorem isWeaklyCompact_flip_iff {u : E →L[𝕜] StrongDual 𝕜 F} :
+    (u.flip : F →L[𝕜] StrongDual 𝕜 E).IsWeaklyCompact ↔ u.IsWeaklyCompact := by
+  simp only [isWeaklyCompact_iff_forall_apply_comp_eq, flip_flip]
+  exact ⟨fun h x y ↦ (h y x).symm, fun h y x ↦ (h x y).symm⟩
+
+end BilinearForm
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **Gantmacher's theorem**, forward direction: the adjoint of a weakly compact operator is

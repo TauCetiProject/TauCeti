@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
-public import TauCeti.RingTheory.Etale.Coordinates
+public import TauCeti.RingTheory.Etale.Coordinates.Basic
 import TauCeti.CategoryTheory.Yoneda
 import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale
@@ -287,6 +287,12 @@ lemma mem_locus_away_obj_iff {A : CommAlgCat.{u} k} {x : F.obj (op (op A))} :
     x ∈ (c.away r z hz).locus.obj (op (op A)) ↔
       ∃ φ : c.R ⟶ A, IsUnit (φ r) ∧ F.map φ.op.op c.pt = x := by
   exact (c.away r z hz).mem_locus_obj_iff.trans (exists_map_away_iff c.pt r)
+
+/-- The locus of the restriction of a chart to a basic open is contained in that of the chart. -/
+lemma locus_away_le : (c.away r z hz).locus ≤ c.locus := by
+  rintro ⟨⟨A⟩⟩ x hx
+  obtain ⟨φ, -, hφ⟩ := (c.mem_locus_away_obj_iff r z hz).1 hx
+  exact c.mem_locus_obj_iff.2 ⟨φ, hφ⟩
 
 end away
 

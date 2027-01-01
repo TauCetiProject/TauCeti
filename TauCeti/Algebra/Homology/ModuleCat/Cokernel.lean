@@ -127,11 +127,9 @@ lemma moduleCatKerHomologyClass_cokernel_π_sub_d (x : A.X n) (e : A.X p)
     (h₂ : (cokernel φ).d n m ((cokernel.π φ).f n x) = 0) :
     (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n (x - A.d p n e), h₁⟩ =
       (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n x, h₂⟩ := by
-  rw [← sub_eq_zero, ← map_sub]
-  refine ((cokernel φ).exact_inclusion_moduleCatKerHomologyClass hm hp _).2
-    ⟨⟨_, (cokernel.π φ).f p (-e), rfl⟩, Subtype.ext ?_⟩
-  simp only [Submodule.coe_inclusion, Submodule.coe_sub, map_sub, sub_sub_cancel_left,
-    map_neg, Hom.comm_apply]
+  refine ((cokernel φ).moduleCatKerHomologyClass_eq_iff hm hp _ _).2
+    ⟨-(cokernel.π φ).f p e, ?_⟩
+  simp only [map_neg, map_sub, sub_sub_cancel_left, Hom.comm_apply]
 
 /-- Two representatives in `A_n` of the same homology class of the cokernel of `φ` differ by a
 boundary of `A`, up to an element of the range of `φ.f n`. -/
@@ -141,13 +139,9 @@ lemma exists_sub_sub_d_mem_range_of_moduleCatKerHomologyClass_eq (x x' : A.X n)
     (h : (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n x, hx⟩ =
       (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n x', hx'⟩) :
     ∃ e : A.X p, x - x' - A.d p n e ∈ LinearMap.range (φ.f n).hom := by
-  rw [← sub_eq_zero, ← map_sub] at h
-  obtain ⟨⟨_, ⟨w, rfl⟩⟩, hw⟩ :=
-    ((cokernel φ).exact_inclusion_moduleCatKerHomologyClass hm hp _).1 h
+  obtain ⟨w, hw⟩ := ((cokernel φ).moduleCatKerHomologyClass_eq_iff hm hp _ _).1 h
   obtain ⟨e, rfl⟩ := cokernel_π_f_surjective φ p w
   refine ⟨e, (cokernel_π_f_apply_eq_zero_iff _ _ _).1 ?_⟩
-  have hw' := congrArg Subtype.val hw
-  simp only [Submodule.coe_inclusion, Submodule.coe_sub] at hw'
-  rw [map_sub, map_sub, ← Hom.comm_apply, hw', sub_self]
+  rw [map_sub, map_sub, ← Hom.comm_apply, hw, sub_self]
 
 end HomologicalComplex

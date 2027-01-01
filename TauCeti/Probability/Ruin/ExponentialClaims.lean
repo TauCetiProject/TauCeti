@@ -12,7 +12,7 @@ import TauCeti.Probability.Distributions.Exponential.Independence
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Moments.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Ruin.Overshoot
 
 /-!

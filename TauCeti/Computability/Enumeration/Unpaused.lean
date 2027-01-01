@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Computability.Enumeration.Serialization
 public import TauCeti.Computability.RecursiveIn
-public import TauCeti.Data.Nat.Bit.Indices
+public import TauCeti.Data.Nat.Bit.Indices.Basic
+import TauCeti.Computability.Partrec.Code
 import TauCeti.Computability.Primrec.FiniteSet
 
 /-!
 # Removing pauses from serialized enumerations
 
 The cardinality clock of a finite-stage enumeration sends `n` to the first stage containing
-at least `n` elements, if there is one. For increasing stages the clock is total precisely
-when the limit is infinite. When the source starts empty and has at most one entry per
+at least `n` elements, if there is one. For directed stages the clock is total precisely
+when the limit is infinite. When the source is monotone, starts empty and has at most one entry per
 transition, reading it at the cardinality clock removes pauses without dropping any stage
 contents or changing the order of entry.
 
@@ -58,38 +59,50 @@ theorem stageAtCard_dom {A : ℕ → Finset α} {n : ℕ} :
     and_true, eq_comm (a := true)]
     using (@Nat.rfind_dom (fun s => Part.some (decide (n ≤ (A s).card))))
 
-/-- An increasing enumeration with infinite limit has a total cardinality clock. -/
-def cardClock (A : ℕ → Finset α) (hA : Monotone A) (hInf : (stageLimit A).Infinite)
+/-- A directed enumeration with infinite limit has a total cardinality clock. -/
+def cardClock (A : ℕ → Finset α) (hA : Directed (· ⊆ ·) A) (hInf : (stageLimit A).Infinite)
     (n : ℕ) : ℕ :=
   Nat.find ((stageLimit_infinite_iff hA).mp hInf n)
 
 /-- The total cardinality clock gives the result of the partial search. -/
-theorem cardClock_mem_stageAtCard {A : ℕ → Finset α} (hA : Monotone A)
+theorem cardClock_mem_stageAtCard {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
     (hInf : (stageLimit A).Infinite) (n : ℕ) : cardClock A hA hInf n ∈ stageAtCard A n := by
   rw [mem_stageAtCard, cardClock]
   let H := (stageLimit_infinite_iff hA).mp hInf n
   exact ⟨Nat.find_spec H, fun _ ht => Nat.lt_of_not_ge (Nat.find_min H ht)⟩
 
-/-- By stage `s` the cardinality clock for `n` has rung exactly when the source has at least
-`n` elements. -/
-theorem cardClock_le_iff {A : ℕ → Finset α} (hA : Monotone A)
-    (hInf : (stageLimit A).Infinite) {n s : ℕ} :
+/-- The cardinality clock for `n` has rung by any stage with at least `n` elements. -/
+theorem cardClock_le_of_le_card {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
+    (hInf : (stageLimit A).Infinite) {n s : ℕ} (h : n ≤ (A s).card) :
+    cardClock A hA hInf n ≤ s := by
+  rw [cardClock]
+  exact Nat.find_min' _ h
+
+/-- If no earlier stage has more elements than stage `s`, then by stage `s` the cardinality clock
+for `n` has rung exactly when stage `s` has at least `n` elements. -/
+theorem cardClock_le_iff {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
+    (hInf : (stageLimit A).Infinite) {n s : ℕ} (hs : ∀ r < s, (A r).card ≤ (A s).card) :
     cardClock A hA hInf n ≤ s ↔ n ≤ (A s).card := by
-  have h := mem_stageAtCard.mp (cardClock_mem_stageAtCard hA hInf n)
-  exact ⟨fun hs => h.1.trans (Finset.card_le_card (hA hs)),
-    fun hs => Nat.le_of_not_gt fun ht => (Nat.not_lt_of_ge hs) (h.2 s ht)⟩
+  refine ⟨fun h => ?_, cardClock_le_of_le_card hA hInf⟩
+  rw [cardClock, Nat.find_le_iff] at h
+  obtain ⟨r, hr, hn⟩ := h
+  rcases hr.lt_or_eq with hr | rfl
+  · exact hn.trans (hs r hr)
+  · exact hn
 
 /-- The search for zero elements stops at the first stage. -/
 @[simp]
-theorem cardClock_zero {A : ℕ → Finset α} (hA : Monotone A)
-    (hInf : (stageLimit A).Infinite) : cardClock A hA hInf 0 = 0 :=
-  Nat.le_zero.mp ((cardClock_le_iff hA hInf).mpr (Nat.zero_le _))
+theorem cardClock_zero {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
+    (hInf : (stageLimit A).Infinite) : cardClock A hA hInf 0 = 0 := by
+  rw [cardClock, Nat.find_eq_zero]
+  exact Nat.zero_le _
 
 /-- The cardinality clock is nondecreasing in the requested size. -/
-theorem monotone_cardClock {A : ℕ → Finset α} (hA : Monotone A)
-    (hInf : (stageLimit A).Infinite) : Monotone (cardClock A hA hInf) :=
-  fun _ n h => (cardClock_le_iff hA hInf).mpr
-    (h.trans (mem_stageAtCard.mp (cardClock_mem_stageAtCard hA hInf n)).1)
+theorem monotone_cardClock {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
+    (hInf : (stageLimit A).Infinite) : Monotone (cardClock A hA hInf) := by
+  intro m n hmn
+  rw [cardClock, cardClock]
+  exact Nat.find_mono fun _ => hmn.trans
 
 /-- The first stage at or above a requested size has exactly that size when the
 enumeration starts empty and adds at most one element per transition. -/
@@ -108,60 +121,73 @@ theorem card_stage_eq_of_mem_stageAtCard [DecidableEq α] {A : ℕ → Finset α
     have hlt := hmin s (Nat.lt_succ_self s)
     omega
 
-/-- Read an increasing enumeration at the first stage reaching each cardinality. For an
+/-- Read a directed enumeration at the first stage reaching each cardinality. For a monotone
 empty-start serialized source with infinite limit, this removes exactly the pauses. -/
-def unpausedStage (A : ℕ → Finset α) (hA : Monotone A) (hInf : (stageLimit A).Infinite)
+def unpausedStage (A : ℕ → Finset α) (hA : Directed (· ⊆ ·) A) (hInf : (stageLimit A).Infinite)
     (n : ℕ) : Finset α :=
   A (cardClock A hA hInf n)
 
 /-- The unpaused stage is the source at its cardinality clock. -/
-theorem unpausedStage_def {A : ℕ → Finset α} (hA : Monotone A)
+theorem unpausedStage_def {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
     (hInf : (stageLimit A).Infinite) (n : ℕ) :
     unpausedStage A hA hInf n = A (cardClock A hA hInf n) :=
   (rfl)
 
 /-- Removing pauses preserves the initial stage. -/
 @[simp]
-theorem unpausedStage_zero {A : ℕ → Finset α} (hA : Monotone A)
+theorem unpausedStage_zero {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
     (hInf : (stageLimit A).Infinite) : unpausedStage A hA hInf 0 = A 0 := by
   rw [unpausedStage_def, cardClock_zero]
 
 /-- Removing pauses preserves monotonicity. -/
 theorem monotone_unpausedStage {A : ℕ → Finset α} (hA : Monotone A)
-    (hInf : (stageLimit A).Infinite) : Monotone (unpausedStage A hA hInf) :=
-  hA.comp (monotone_cardClock hA hInf)
+    (hInf : (stageLimit A).Infinite) : Monotone (unpausedStage A hA.directed_le hInf) := by
+  intro m n hmn
+  rw [unpausedStage_def, unpausedStage_def]
+  exact hA (monotone_cardClock hA.directed_le hInf hmn)
 
-/-- At unpaused stage `n` exactly `n` elements have entered. -/
-theorem card_unpausedStage [DecidableEq α] {A : ℕ → Finset α} (hA : Monotone A)
+/-- When the enumeration starts empty and adds at most one element per transition, unpaused stage
+`n` has exactly `n` elements. -/
+theorem card_unpausedStage [DecidableEq α] {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
     (hzero : A 0 = ∅) (hstep : ∀ s, (fresh A s).card ≤ 1)
-    (hInf : (stageLimit A).Infinite) (n : ℕ) : (unpausedStage A hA hInf n).card = n :=
-  card_stage_eq_of_mem_stageAtCard hzero hstep (cardClock_mem_stageAtCard hA hInf n)
+    (hInf : (stageLimit A).Infinite) (n : ℕ) : (unpausedStage A hA hInf n).card = n := by
+  rw [unpausedStage_def]
+  exact card_stage_eq_of_mem_stageAtCard hzero hstep (cardClock_mem_stageAtCard hA hInf n)
 
-/-- The unpaused enumeration adds exactly one element at each transition. -/
+/-- When a monotone enumeration starts empty and adds at most one element per transition, its
+unpaused enumeration adds exactly one element at each transition. -/
 theorem card_fresh_unpausedStage [DecidableEq α] {A : ℕ → Finset α} (hA : Monotone A)
     (hzero : A 0 = ∅) (hstep : ∀ s, (fresh A s).card ≤ 1)
-    (hInf : (stageLimit A).Infinite) (n : ℕ) : (fresh (unpausedStage A hA hInf) n).card = 1 := by
+    (hInf : (stageLimit A).Infinite) (n : ℕ) :
+    (fresh (unpausedStage A hA.directed_le hInf) n).card = 1 := by
   have h := card_fresh_add_card (monotone_unpausedStage hA hInf (Nat.le_succ n))
-  rw [card_unpausedStage hA hzero hstep, card_unpausedStage hA hzero hstep] at h
+  rw [card_unpausedStage _ hzero hstep, card_unpausedStage _ hzero hstep] at h
   omega
 
-/-- The cardinality of a source stage gives the stage with identical contents in the
-unpaused enumeration. This comparison does not require a single-entry source. -/
-theorem unpausedStage_card {A : ℕ → Finset α} (hA : Monotone A)
-    (hInf : (stageLimit A).Infinite) (s : ℕ) :
+/-- If every earlier stage is contained in `A s`, then the cardinality of `A s` gives the stage
+with identical contents in the unpaused enumeration. This comparison does not require a
+single-entry source. -/
+theorem unpausedStage_card {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
+    (hInf : (stageLimit A).Infinite) {s : ℕ} (hs : ∀ r < s, A r ⊆ A s) :
     unpausedStage A hA hInf (A s).card = A s := by
   rw [unpausedStage_def]
-  apply Finset.eq_of_subset_of_card_le (hA ((cardClock_le_iff hA hInf).mpr le_rfl))
-  exact (mem_stageAtCard.mp (cardClock_mem_stageAtCard hA hInf _)).1
+  have hcard := (mem_stageAtCard.mp (cardClock_mem_stageAtCard hA hInf (A s).card)).1
+  rcases (cardClock_le_of_le_card hA hInf (le_refl (A s).card)).lt_or_eq with h | h
+  · exact Finset.eq_of_subset_of_card_le (hs _ h) hcard
+  · rw [h]
 
-/-- A cardinality clock retains every source stage's contents, and thus its limit. -/
+/-- For a monotone source, a cardinality clock retains every source stage's contents, and thus its
+limit. -/
 @[simp]
 theorem stageLimit_unpausedStage {A : ℕ → Finset α} (hA : Monotone A)
-    (hInf : (stageLimit A).Infinite) : stageLimit (unpausedStage A hA hInf) = stageLimit A := by
+    (hInf : (stageLimit A).Infinite) :
+    stageLimit (unpausedStage A hA.directed_le hInf) = stageLimit A := by
   ext x
-  simp only [mem_stageLimit]
-  exact ⟨fun ⟨n, hn⟩ => ⟨cardClock A hA hInf n, hn⟩,
-    fun ⟨s, hs⟩ => ⟨(A s).card, by rwa [unpausedStage_card]⟩⟩
+  rw [mem_stageLimit, mem_stageLimit]
+  refine ⟨fun ⟨n, hn⟩ => ?_, fun ⟨s, hs⟩ => ⟨(A s).card, ?_⟩⟩
+  · rw [unpausedStage_def] at hn
+    exact ⟨_, hn⟩
+  · rwa [unpausedStage_card _ _ fun _ hr => hA hr.le]
 
 /-- The binary code of the fresh entries is computable in any oracles that compute the stage
 codes. -/
@@ -197,23 +223,26 @@ theorem recursiveIn_stageAtCard {ι : Type*} [Primcodable ι] {O : Set (ℕ →.
   RecursiveIn.rfind (computableIn_cardTest hA).recursiveIn₂
 
 /-- The total cardinality clock is uniformly computable relative to the source stages,
-provided each of their limits is infinite. -/
+provided each source is directed and its limit is infinite. -/
 theorem computableIn_cardClock {ι : Type*} [Primcodable ι] {O : Set (ℕ →. ℕ)}
     {A : ι → ℕ → Finset ℕ}
     (hA : ComputableIn₂ O fun i s => Finset.equivBitIndices.symm (A i s))
-    (hm : ∀ i, Monotone (A i)) (hi : ∀ i, (stageLimit (A i)).Infinite) :
-    ComputableIn₂ O fun i n => cardClock (A i) (hm i) (hi i) n :=
-  ComputableIn.find (computableIn_cardTest hA)
-    fun p => (stageLimit_infinite_iff (hm p.1)).mp (hi p.1) p.2
+    (hd : ∀ i, Directed (· ⊆ ·) (A i)) (hi : ∀ i, (stageLimit (A i)).Infinite) :
+    ComputableIn₂ O fun i n => cardClock (A i) (hd i) (hi i) n := by
+  simp only [cardClock]
+  exact ComputableIn.find (computableIn_cardTest hA)
+    fun p => (stageLimit_infinite_iff (hd p.1)).mp (hi p.1) p.2
 
 /-- Reading effective stages at their cardinality clocks is uniformly computable in the
-same oracles. -/
+same oracles, provided each source is directed and its limit is infinite. -/
 theorem computableIn_unpausedStage {ι : Type*} [Primcodable ι] {O : Set (ℕ →. ℕ)}
     {A : ι → ℕ → Finset ℕ}
     (hA : ComputableIn₂ O fun i s => Finset.equivBitIndices.symm (A i s))
-    (hm : ∀ i, Monotone (A i)) (hi : ∀ i, (stageLimit (A i)).Infinite) :
-    ComputableIn₂ O fun i n => Finset.equivBitIndices.symm (unpausedStage (A i) (hm i) (hi i) n) :=
-  hA.comp (ComputableIn.fst.pair (computableIn_cardClock hA hm hi))
+    (hd : ∀ i, Directed (· ⊆ ·) (A i)) (hi : ∀ i, (stageLimit (A i)).Infinite) :
+    ComputableIn₂ O fun i n =>
+      Finset.equivBitIndices.symm (unpausedStage (A i) (hd i) (hi i) n) := by
+  simp only [unpausedStage_def]
+  exact hA.comp (ComputableIn.fst.pair (computableIn_cardClock hA hd hi))
 
 /-- The entry at position `n` (counted from zero) of an empty-start serialized enumeration.
 Wait for an entry at a transition with exactly `n` elements already present. -/
@@ -341,16 +370,20 @@ theorem recursiveIn_entryAt {ι : Type*} [Primcodable ι] {O : Set (ℕ →. ℕ
 unpaused transition. -/
 theorem fresh_unpausedStage_eq_singleton {A : ℕ → Finset ℕ} (hA : Monotone A)
     (hstep : ∀ s, (fresh A s).card ≤ 1) (hInf : (stageLimit A).Infinite)
-    {n x : ℕ} (hx : x ∈ entryAt A n) : fresh (unpausedStage A hA hInf) n = {x} := by
+    {n x : ℕ} (hx : x ∈ entryAt A n) :
+    fresh (unpausedStage A hA.directed_le hInf) n = {x} := by
   obtain ⟨s, hs, hx⟩ := (mem_entryAt hA hstep).mp hx
   have hfresh : fresh A s = {x} :=
     Finset.eq_singleton_iff_unique_mem.mpr
       ⟨hx, fun _ hy => Finset.card_le_one_iff.mp (hstep s) hy hx⟩
   have hnext := card_fresh_add_card (hA (Nat.le_succ s))
   rw [hfresh, Finset.card_singleton, hs, Nat.add_comm] at hnext
-  have hnow : unpausedStage A hA hInf n = A s := hs ▸ unpausedStage_card hA hInf s
-  have hlater : unpausedStage A hA hInf (n + 1) = A (s + 1) :=
-    hnext ▸ unpausedStage_card hA hInf (s + 1)
+  have hcard (r : ℕ) : unpausedStage A hA.directed_le hInf (A r).card = A r :=
+    unpausedStage_card _ _ fun _ hr => hA hr.le
+  have hnow := hcard s
+  have hlater := hcard (s + 1)
+  rw [hs] at hnow
+  rw [← hnext] at hlater
   rw [fresh_eq_sdiff, hnow, hlater, ← fresh_eq_sdiff, hfresh]
 
 /-- Every infinite c.e. subset of the naturals has computable increasing stages starting
@@ -364,9 +397,9 @@ theorem exists_unpaused_stages {S : Set ℕ} (hS : REPred (· ∈ S)) (hinf : S.
     hcomp.comp₂ Computable.snd
   have heff := computableIn₂_empty_iff.mp
     (computableIn_unpausedStage (A := fun _ : Unit => A) hcomp₂.computableIn
-      (fun _ => hmono) (fun _ => hInf))
-  exact ⟨unpausedStage A hmono hInf, monotone_unpausedStage hmono hInf,
-    (unpausedStage_zero hmono hInf).trans hzero, card_fresh_unpausedStage hmono hzero hstep hInf,
+      (fun _ => hmono.directed_le) (fun _ => hInf))
+  exact ⟨unpausedStage A hmono.directed_le hInf, monotone_unpausedStage hmono hInf,
+    (unpausedStage_zero _ hInf).trans hzero, card_fresh_unpausedStage hmono hzero hstep hInf,
     heff.comp (Computable.const ()) Computable.id, (stageLimit_unpausedStage hmono hInf).trans hlim⟩
 
 /-- An ordinary c.e. index can be compiled into a program that returns the entries of
@@ -378,15 +411,7 @@ theorem exists_primrec_eval_entryAt_serializedStage :
   have hrec := TauCeti.recursiveIn₂_empty_iff.mp
     (recursiveIn_entryAt (A := fun c : Nat.Partrec.Code => serializedStage c.domStage)
       computable_serializedStage_domStage.computableIn)
-  have hnat : Nat.Partrec fun m =>
-      entryAt (serializedStage (Denumerable.ofNat Nat.Partrec.Code m.unpair.1).domStage)
-        m.unpair.2 :=
-    Partrec.nat_iff.mp (hrec.comp ((Primrec.ofNat Nat.Partrec.Code).to_comp.comp
-      (Computable.fst.comp Computable.unpair)) (Computable.snd.comp Computable.unpair))
-  obtain ⟨u, hu⟩ := Nat.Partrec.Code.exists_code.mp hnat
-  refine ⟨fun c => u.curry (Encodable.encode c),
-    Nat.Partrec.Code.primrec₂_curry.comp (Primrec.const u) Primrec.encode, fun c n => ?_⟩
-  rw [Nat.Partrec.Code.eval_curry, hu]
-  simp
+  exact ⟨hrec.specialize, hrec.primrec_specialize,
+    fun c n => by simpa using hrec.eval_specialize_nat c n⟩
 
 end TauCeti.Enumeration

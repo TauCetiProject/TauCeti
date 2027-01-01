@@ -36,7 +36,11 @@ hull of the maximizers on `A` (`LinearMap.setOf_mem_convexHull_eq_of_le`), a poi
 strictly maximizes a linear functional on `A` is an extreme point of `convexHull 𝕜 A`
 (`TauCeti.mem_extremePoints_convexHull_of_strict_max`), and nonnegative finitely supported weight
 families supported in `s` form an extreme subset of all nonnegative finitely supported weight
-families (`TauCeti.isExtreme_Ici_zero_inter_supported`). Over a strictly ordered ring, every
+families (`TauCeti.isExtreme_Ici_zero_inter_supported`). Likewise the members of any set of
+nonnegative weight families with support in `I` form an extreme subset of that set, with no
+finiteness of the supports (`TauCeti.isExtreme_setOf_support_subset`). The highest point of a set
+`C ⊆ E × F` over an extreme point of a set containing the projection of `C` to `E` is an extreme
+point of `C` (`TauCeti.mk_mem_extremePoints_of_forall_le`). Over a strictly ordered ring, every
 subfamily of an affinely independent family spans an extreme subset of its convex hull
 (`AffineIndependent.isExtreme_convexHull`), with vertex-intersection form
 `AffineIndependent.isExtreme_convexHull_inter`; thus every face of a simplex is extreme without
@@ -53,15 +57,17 @@ Over a linearly ordered field with the order topology, an extreme subset meeting
 interior of its ambient set is the whole set (`IsExtreme.eq_of_mem_intrinsicInterior`); hence
 proper extreme subsets lie in the intrinsic frontier, without convexity or finite dimension.
 
-An extreme point `p + q` of a Minkowski sum `P + Q`, with `p ∈ P` and `q ∈ Q`, has extreme
+In a cancellative additive commutative monoid, an extreme point `p + q` of a Minkowski sum `P + Q`,
+with `p ∈ P` and `q ∈ Q`, has extreme
 summands (`TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_left` and `_right`), and over a
 linearly ordered semifield this decomposition is unique
-(`TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add`). Thus an extreme point of
-`convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
+(`TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add`). Thus over a linearly ordered field an
+extreme point of `convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
 (`TauCeti.existsUnique_add_of_mem_extremePoints`).
 
 The extreme rays `A.extremeRays 𝕜` of a set `A` are the closed half-lines that are extreme subsets
-of `A`. Over a linearly ordered ring, each of them starts at an extreme point of `A`
+of `A`. In a torsion-free module over a linearly ordered ring, each of them starts at an extreme
+point of `A`
 (`Set.exists_mem_extremePoints_of_mem_extremeRays`).
 
 Over a linearly ordered field, a point `x` outside the convex hull of `T` is an extreme point of
@@ -284,6 +290,27 @@ theorem TauCeti.mem_extremePoints_convexHull_of_strict_max {A : Set E} {p : E} (
     convexHull_min (t := f ⁻¹' Iic (f p)) hle ((convex_Iic (f p)).linear_preimage f) hq
   exact isExtreme_singleton.1 (hsub ▸ hext)
 
+omit [IsStrictOrderedRing 𝕜] in
+/-- Let `C ⊆ E × F` be a set lying over `s ⊆ E`, with `F` an ordered module. If `x` is an extreme
+point of `s` and `(x, r)` is the highest point of `C` over `x`, then `(x, r)` is an extreme point of
+`C`. -/
+theorem TauCeti.mk_mem_extremePoints_of_forall_le {F : Type*} [AddCommMonoid F] [PartialOrder F]
+    [IsOrderedCancelAddMonoid F] [Module 𝕜 F] [PosSMulStrictMono 𝕜 F] {s : Set E}
+    {C : Set (E × F)} {x : E} {r : F} (hx : x ∈ s.extremePoints 𝕜) (hCs : ∀ p ∈ C, p.1 ∈ s)
+    (hr : (x, r) ∈ C) (hmax : ∀ t, (x, t) ∈ C → t ≤ r) : (x, r) ∈ C.extremePoints 𝕜 := by
+  refine mem_extremePoints_iff_left.2 ⟨hr, ?_⟩
+  rintro ⟨y₁, r₁⟩ h₁ ⟨y₂, r₂⟩ h₂ ⟨a, b, ha, hb, hab, h⟩
+  simp only [Prod.smul_mk, Prod.mk_add_mk, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := (mem_extremePoints.1 hx).2 y₁ (hCs _ h₁) y₂ (hCs _ h₂)
+    ⟨a, b, ha, hb, hab, h.1⟩
+  refine Prod.ext rfl ((hmax r₁ h₁).eq_or_lt.resolve_right fun hlt ↦ ?_)
+  have hlt' : a • r₁ + b • r₂ < r := calc
+    a • r₁ + b • r₂ < a • r + b • r :=
+      add_lt_add_of_lt_of_le (smul_lt_smul_of_pos_left hlt ha)
+        (smul_le_smul_of_nonneg_left (hmax r₂ h₂) hb.le)
+    _ = r := by rw [← add_smul, hab, one_smul]
+  exact hlt'.ne h.2
+
 /-- Nonnegative finitely supported weight families supported in `s` form an extreme subset of all
 nonnegative finitely supported weight families. -/
 theorem TauCeti.isExtreme_Ici_zero_inter_supported {ι : Type*} (s : Set ι) :
@@ -297,6 +324,15 @@ theorem TauCeti.isExtreme_Ici_zero_inter_supported {ι : Type*} (s : Set ι) :
   have hmi : a * w₁ i + b * w₂ i = w₃ i := by simpa using Finsupp.ext_iff.1 hmix i
   have hpos : 0 < w₃ i := hmi ▸ add_pos_of_pos_of_nonneg (mul_pos ha hlt) (mul_nonneg hb.le hw₂i)
   exact hpos.ne' ((Finsupp.mem_supported' 𝕜 _).1 hw₃.2 i hi)
+
+/-- In a set `S` of nonnegative weight families, those with support in `I` form an extreme
+subset. -/
+theorem TauCeti.isExtreme_setOf_support_subset {ι : Type*} {S : Set (ι → 𝕜)} (hS : S ⊆ Ici 0)
+    (I : Set ι) : IsExtreme 𝕜 S {x ∈ S | ∀ i, x i ≠ 0 → i ∈ I} := by
+  refine ⟨fun x hx ↦ hx.1, ?_⟩
+  rintro x hx y hy _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
+  exact ⟨hx, fun i hi ↦ h i (add_pos_of_pos_of_nonneg (mul_pos ha ((hS hx i).lt_of_ne' hi))
+    (mul_nonneg hb.le (hS hy i))).ne'⟩
 
 end StrictOrderedSemiring
 

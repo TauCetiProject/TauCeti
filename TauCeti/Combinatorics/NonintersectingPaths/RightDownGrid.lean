@@ -16,9 +16,10 @@ import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
 
 In the grid `TauCeti.RightDownGrid` of right and down steps, weight a right step at height `j` by
 `x_j` and a down step by `1` (`TauCeti.RightDownGrid.stepWeight`). The paths from `u` to `v` have
-total weight `h(v.x - u.x; u.y, v.y)` (`TauCeti.intervalHsymm`), so the path matrix with sources
-`a i` and sinks `b j` is the matrix of these complete homogeneous polynomials
-(`TauCeti.RightDownGrid.pathMatrix_stepWeight`).
+total weight `h(v.x - u.x; u.y, v.y)` (`TauCeti.intervalHsymm`), the complete homogeneous polynomial
+of degree `v.x - u.x` in the variables `x_j` for `v.y ≤ j ≤ u.y`, read as `0` when `v.x < u.x` or
+`u.y < v.y`. So the path matrix with sources `a i` and sinks `b j` is the matrix of the polynomials
+`h((b j).x - (a i).x; (a i).y, (b j).y)` (`TauCeti.RightDownGrid.pathMatrix_stepWeight`).
 
 If the sources and the sinks both move weakly right and weakly up as `i` grows, a family of paths
 from `a (σ i)` to `b i` with `σ ≠ 1` is never vertex-disjoint: for an inversion `i < k`,
@@ -70,15 +71,17 @@ namespace RightDownGrid
 variable {ι κ : Type*}
 
 /-- With the step weights `stepWeight`, the entry `(i, j)` of the path matrix is the complete
-homogeneous polynomial `h((b j).x - (a i).x; (a i).y, (b j).y)`. -/
+homogeneous polynomial `h((b j).x - (a i).x; (a i).y, (b j).y)`, which is `0` when `b j` is not
+weakly to the right of and below `a i`. -/
 theorem pathMatrix_stepWeight_apply (R : Type*) [CommSemiring R] (a : ι → RightDownGrid)
     (b : κ → RightDownGrid) (i : ι) (j : κ) :
     pathMatrix (stepWeight R) a b i j =
       intervalHsymm R ((b j).x - (a i).x) (a i).y (b j).y := by
   rw [pathMatrix_apply, finsum_path_weight]
 
-/-- With the step weights `stepWeight`, the path matrix is the matrix of the complete homogeneous
-polynomials `h((b j).x - (a i).x; (a i).y, (b j).y)`. -/
+/-- With the step weights `stepWeight`, the path matrix is the matrix of the polynomials
+`h((b j).x - (a i).x; (a i).y, (b j).y)` (`TauCeti.intervalHsymm`), whose entry `(i, j)` is `0` when
+`b j` is not weakly to the right of and below `a i`. -/
 @[simp]
 theorem pathMatrix_stepWeight (R : Type*) [CommSemiring R] (a : ι → RightDownGrid)
     (b : κ → RightDownGrid) :

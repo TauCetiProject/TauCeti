@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.AdicCompletion.Iterated
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Weakly regular pairs in adic completions
@@ -32,6 +33,8 @@ completion and that `p` is a nonzerodivisor modulo `d`.
   order on the `(a, b)`-adic completion.
 * `RingTheory.Sequence.IsWeaklyRegular.adicCompletion_span_pair`: the pair on the `(a, b)`-adic
   completion.
+* `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_adicCompletion_of_span_eq`: if
+  `(a, c) = (a, b)`, then `c` is regular on the `(a, b)`-adic completion.
 
 ## References
 
@@ -52,9 +55,9 @@ theorem IsSMulRegular.quotSMulTop_adicCompletion (h : IsSMulRegular (QuotSMulTop
   rw [isSMulRegular_quotient_iff_mem_of_smul_mem] at h ⊢
   simp only [← Submodule.ideal_span_singleton_smul] at h ⊢
   intro x hx
-  -- Write `x = m + y` with `m ∈ M` and `y ∈ a M̂`.
-  obtain ⟨_, ⟨m, rfl⟩, y, hy, rfl⟩ := Submodule.mem_sup.mp
-    ((range_of_sup_smul_top_eq_top hfg M).ge (Submodule.mem_top (x := x)))
+  obtain ⟨m, w, rfl⟩ := exists_eq_of_add_smul x
+  have hy : a • w ∈ (Ideal.span {a} • ⊤ : Submodule R (AdicCompletion (Ideal.span {a}) M)) :=
+    Submodule.smul_mem_smul (Ideal.mem_span_singleton_self a) Submodule.mem_top
   refine add_mem (?_ : _ ∈ (Ideal.span {a} • ⊤ : Submodule R (AdicCompletion _ M))) hy
   rw [smul_add, Submodule.add_mem_iff_left _ (Submodule.smul_mem _ b hy), ← map_smul] at hx
   have hm := h m (comap_of_smul_top_le hfg M hx)
@@ -101,5 +104,17 @@ theorem adicCompletion_span_pair :
   rw [Ideal.span_insert, sup_comm]
   exact ((iteratedEquivSup M h.isSMulRegular_quotient_pow_smul_top_left).isWeaklyRegular_congr
     _).mp h'
+
+/-- Let `(a, b)` be a weakly regular pair on `M`, and let `c` be an element with `(a, c) = (a, b)`.
+Then `c` is regular on the `(a, b)`-adic completion of `M`, because `(a, c)` is a weakly regular
+pair too. -/
+theorem isSMulRegular_adicCompletion_of_span_eq {c : R}
+    (hc : Ideal.span {a, b} = Ideal.span {a, c}) :
+    IsSMulRegular (AdicCompletion (Ideal.span {a, b}) M) c := by
+  have h' : IsWeaklyRegular M [a, c] :=
+    (isWeaklyRegular_append_singleton_iff_of_ofList_eq (rs := [a]) (by
+      simpa only [List.singleton_append, Ideal.ofList_pair] using hc)).1 h
+  rw [hc]
+  exact ((isWeaklyRegular_cons_iff _ _ _).1 h'.adicCompletion_span_pair_swap).1
 
 end RingTheory.Sequence.IsWeaklyRegular

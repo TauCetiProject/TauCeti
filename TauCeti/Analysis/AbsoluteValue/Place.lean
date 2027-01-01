@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Analysis.AbsoluteValue.Action
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
+public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+public import TauCeti.Data.Nat.Prime.Basic
 
 import Mathlib.Analysis.Normed.Field.Ultra
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Rpow
 
 /-!
@@ -53,6 +54,7 @@ The comparisons with Mathlib's `NumberField.InfinitePlace` and `NumberField.Fini
 ## Main definitions
 
 * `AbsoluteValue.Place L`: the `ℚ`-normalised absolute values of a field `L` of characteristic zero.
+* `AbsoluteValue.Place.residueChar`: the rational prime below a finite place.
 * `AbsoluteValue.Place.under K`: the restriction of a place to a subfield `K`.
 * `AbsoluteValue.Place.comap`: the restriction of a place along a field embedding; restriction
   to a subfield is the case of its inclusion (`AbsoluteValue.Place.comap_algebraMap`).
@@ -63,6 +65,11 @@ The comparisons with Mathlib's `NumberField.InfinitePlace` and `NumberField.Fini
 
 ## Main results
 
+* `AbsoluteValue.Place.exists_forall_apply_sub_lt`: weak approximation at finitely many places.
+* `AbsoluteValue.Place.apply_ratCast_of_not_isNonarchimedean` and
+  `AbsoluteValue.Place.exists_pos_forall_dvd_apply_natCast_lt`: an infinite place is the absolute
+  value on `ℚ`, and a finite place is arbitrarily small on the multiples of a suitable positive
+  integer.
 * `AbsoluteValue.Place.eq_of_isEquiv`, `AbsoluteValue.Place.isEquiv_iff_eq`: equivalent places are
   equal.
 * `AbsoluteValue.Place.isNonarchimedean_iff`, `AbsoluteValue.Place.not_isNonarchimedean_iff`: a
@@ -190,6 +197,29 @@ theorem isNonarchimedean_iff (w : Place L) :
     rw [hp, isNonarchimedean_iff_forall_natCast_le_one]
     exact fun n ↦ by exact_mod_cast Rat.AbsoluteValue.padic_le_one p n
 
+/-- A finite place lies over a unique rational prime. -/
+theorem existsUnique_under_eq_padic (w : Place L) (hw : IsNonarchimedean w.val) :
+    ∃! p : Nat.Primes, w.val.under ℚ = Rat.AbsoluteValue.padic p := by
+  obtain ⟨p, hp, h⟩ := w.isNonarchimedean_iff.mp hw
+  refine ⟨⟨p, hp.out⟩, h, fun q hq ↦ Subtype.ext ?_⟩
+  exact Rat.AbsoluteValue.eq_of_padic_isEquiv_padic (by rw [← hq, h]; exact .rfl)
+
+/-- The residue characteristic of a finite place is the rational prime below it. -/
+noncomputable def residueChar (w : Place L) (hw : IsNonarchimedean w.val) : Nat.Primes :=
+  (w.existsUnique_under_eq_padic hw).exists.choose
+
+/-- A finite place restricts to the p-adic absolute value for its residue characteristic. -/
+theorem under_rat_eq_padic_residueChar (w : Place L) (hw : IsNonarchimedean w.val) :
+    w.val.under ℚ = Rat.AbsoluteValue.padic (w.residueChar hw) :=
+  (w.existsUnique_under_eq_padic hw).exists.choose_spec
+
+/-- A prime is the residue characteristic exactly when the place restricts to its
+p-adic absolute value. -/
+theorem residueChar_eq_iff (w : Place L) (hw : IsNonarchimedean w.val) {p : Nat.Primes} :
+    w.residueChar hw = p ↔ w.val.under ℚ = Rat.AbsoluteValue.padic p :=
+  ⟨fun h ↦ h ▸ w.under_rat_eq_padic_residueChar hw,
+    (w.existsUnique_under_eq_padic hw).unique (w.under_rat_eq_padic_residueChar hw)⟩
+
 /-- A place above the prime number `p` takes a value less than one at `p`. -/
 theorem apply_natCast_lt_one_of_under_eq_padic {w : Place L} {p : ℕ} [Fact p.Prime]
     (hp : w.val.under ℚ = Rat.AbsoluteValue.padic p) : w.val (p : L) < 1 := by
@@ -217,6 +247,36 @@ theorem not_isNonarchimedean_iff (w : Place L) :
   · refine iff_of_false (not_not_intro h) fun hr ↦ ?_
     obtain ⟨p, _, hp⟩ := h
     exact Rat.AbsoluteValue.not_real_isEquiv_padic p (hr ▸ hp ▸ .rfl)
+
+/-- An infinite place takes the value `|q|` at a rational number `q`. -/
+theorem apply_ratCast_of_not_isNonarchimedean {w : Place L} (hw : ¬ IsNonarchimedean w.val)
+    (q : ℚ) : w q = |(q : ℝ)| := by
+  rw [apply_ratCast, w.not_isNonarchimedean_iff.mp hw, Rat.AbsoluteValue.real_eq_abs,
+    Rat.cast_abs]
+
+/-- A finite place is arbitrarily small on the multiples of a suitable positive integer: a power of
+the prime below it. -/
+theorem exists_pos_forall_dvd_apply_natCast_lt {w : Place L} (hw : IsNonarchimedean w.val)
+    {ε : ℝ} (hε : 0 < ε) : ∃ d : ℕ, 0 < d ∧ ∀ n : ℕ, d ∣ n → w.val n < ε := by
+  obtain ⟨q, hq, hwq⟩ := exists_prime_apply_natCast_lt_one hw
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε hwq
+  refine ⟨q ^ k, pow_pos hq.pos k, ?_⟩
+  rintro _ ⟨j, rfl⟩
+  rw [Nat.cast_mul, map_mul, Nat.cast_pow, map_pow]
+  calc w.val q ^ k * w.val j ≤ w.val q ^ k * 1 :=
+        mul_le_mul_of_nonneg_left (hw.apply_natCast_le_one (by simp) (map_one _)) (by positivity)
+    _ < ε := by rwa [mul_one]
+
+/-! ### Weak approximation -/
+
+/-- **Weak approximation for places.** One element of `L` approximates arbitrary targets at
+finitely many places simultaneously. -/
+theorem exists_forall_apply_sub_lt (S : Finset (Place L)) (z : Place L → L) {ε : ℝ}
+    (hε : 0 < ε) : ∃ x : L, ∀ w ∈ S, w (x - z w) < ε := by
+  obtain ⟨x, hx⟩ := _root_.AbsoluteValue.exists_forall_apply_sub_lt
+    (a := fun w : S ↦ (w : Place L).val) (fun w ↦ (w : Place L).isNontrivial)
+    (fun _ _ hvw h ↦ hvw (Subtype.ext (eq_of_isEquiv h))) (fun w ↦ z w) hε
+  exact ⟨x, fun w hw ↦ by simpa only [coe_apply] using hx ⟨w, hw⟩⟩
 
 /-! ### Restriction to a subfield -/
 
@@ -251,6 +311,13 @@ theorem under_self (w : Place L) : w.under L = w := (rfl)
 theorem under_under (M : Type*) [Field M] [CharZero M] [Algebra K M] [Algebra M L]
     [IsScalarTower K M L] (w : Place L) : (w.under M).under K = w.under K :=
   Subtype.ext <| AbsoluteValue.under_under K M w.val
+
+/-- Restricting a finite place to a subfield preserves its residue characteristic. -/
+@[simp]
+theorem residueChar_under (w : Place L) (hw : IsNonarchimedean w.val) :
+    (w.under K).residueChar (isNonarchimedean_under_of_liesOver _ hw) = w.residueChar hw := by
+  rw [residueChar_eq_iff, val_under, AbsoluteValue.under_under]
+  exact w.under_rat_eq_padic_residueChar hw
 
 /-- The restriction of an infinite place to a subfield is an infinite place. -/
 theorem not_isNonarchimedean_under {w : Place L} (hw : ¬ IsNonarchimedean w.val) :

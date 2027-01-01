@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Complex.Convex
@@ -22,8 +23,10 @@ For a slope `(s, t)` in the open triangle `𝒯 = {s > 0, t > 0, s + t < 1}`, th
 `ξ(s, t) = e^{πis} sin(πt) / sin(π(1 - s - t))` (`complexSlope`) is the apex of the triangle on
 `[0, 1]` with angles `πs` at `0` and `πt` at `1`. We prove the law of sines for this triangle,
 `1 - ξ = e^{-πit} sin(πs) / sin(π(1 - s - t))` (`one_sub_complexSlope`), read off the arguments
-and moduli of `ξ` and `1 - ξ`, and show that `(s, t) ↦ ξ(s, t)` is a bijection from `𝒯` onto the
-upper half-plane with inverse `ξ ↦ (arg ξ / π, -arg (1 - ξ) / π)` (`bijOn_complexSlope`,
+and moduli of `ξ` and `1 - ξ` (so that `(sin πs, sin πt, sin π(1 - s - t))` is proportional to
+`(|1 - ξ|, |ξ|, 1)`, `sin_pi_mul_eq_mul_norm_one_sub_complexSlope` and
+`sin_pi_mul_eq_mul_norm_complexSlope`), and show that `(s, t) ↦ ξ(s, t)` is a bijection from `𝒯`
+onto the upper half-plane with inverse `ξ ↦ (arg ξ / π, -arg (1 - ξ) / π)` (`bijOn_complexSlope`,
 `complexSlope_arg_div_pi`).
 
 For `v₁ = (x₁, y₁)` and `v₂ = (x₂, y₂)` in `ℤ²`, the incomplete beta kernel
@@ -33,8 +36,10 @@ through `c = -1` when `y₁ < y₂`, as a sum of Mathlib's curve integrals along
 depends only on `v₂ - v₁` (`incompleteBetaKernel_add_right`); on the diagonal it is `arg ξ / π`
 for `ξ` in the slit plane `ℂ \ (-∞, 0]` (`incompleteBetaKernel_self`), and along a row it is
 `K_ξ(v; v + (m, 0)) = |ξ|^m sin(m arg ξ) / (πm)` for `m ≠ 0` (`incompleteBetaKernel_add_row`).
-For `ξ = ξ(s, t)` these are the density `s` and the discrete sine kernel `sin(πsm) / (πm)`
-twisted by `|ξ|^m`.
+For `ξ = ξ(s, t)` these are the density `s` (`incompleteBetaKernel_complexSlope_self`) and the
+discrete sine kernel `S_s(m) = sin(πsm) / (πm)`, `S_s(0) = s` (`discreteSineKernel`), twisted by
+`|ξ|^m`: `K_ξ((x₁, y); (x₂, y)) = |ξ|^m S_{arg ξ / π}(m)` for `m = x₂ - x₁`
+(`incompleteBetaKernel_row_eq_discreteSineKernel`).
 
 The kernel gives the correlations of the incomplete beta process, the ergodic translation-invariant
 Gibbs measure on lozenge tilings of slope `(s, t)`.
@@ -97,7 +102,7 @@ private theorem one_sub_complexSlope_eq_mul {s t : ℝ} (h : Real.sin (π * (1 -
   rw [one_sub_complexSlope h, exp_mul_I, mul_comm]
 
 /-- On the open triangle, `sin(π(1 - s - t)) > 0`. -/
-private theorem sin_pi_mul_one_sub_sub_pos {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+theorem sin_pi_mul_one_sub_sub_pos {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
     (hst : s + t < 1) : 0 < Real.sin (π * (1 - s - t)) :=
   sin_pi_mul_pos_of_pos_of_lt_one (by linarith) (by linarith)
 
@@ -141,6 +146,21 @@ theorem norm_one_sub_complexSlope {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s
     norm_exp_ofReal_mul_I, one_mul, norm_real, Real.norm_eq_abs,
     abs_of_pos (div_pos (sin_pi_mul_pos_of_pos_of_lt_one hs (by linarith))
       (sin_pi_mul_one_sub_sub_pos hs ht hst))]
+
+/-- On the open triangle, `sin πs = sin π(1 - s - t) |1 - ξ|` for `ξ = ξ(s, t)`: the law of sines
+for the sides `|1 - ξ|` and `1` of the triangle `0, 1, ξ`. -/
+theorem sin_pi_mul_eq_mul_norm_one_sub_complexSlope {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hst : s + t < 1) :
+    Real.sin (π * s) = Real.sin (π * (1 - s - t)) * ‖1 - complexSlope s t‖ := by
+  rw [norm_one_sub_complexSlope hs ht hst,
+    mul_div_cancel₀ _ (sin_pi_mul_one_sub_sub_pos hs ht hst).ne']
+
+/-- On the open triangle, `sin πt = sin π(1 - s - t) |ξ|` for `ξ = ξ(s, t)`: the law of sines for
+the sides `|ξ|` and `1` of the triangle `0, 1, ξ`. -/
+theorem sin_pi_mul_eq_mul_norm_complexSlope {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hst : s + t < 1) :
+    Real.sin (π * t) = Real.sin (π * (1 - s - t)) * ‖complexSlope s t‖ := by
+  rw [norm_complexSlope hs ht hst, mul_div_cancel₀ _ (sin_pi_mul_one_sub_sub_pos hs ht hst).ne']
 
 /-- The complex slope of `(arg ξ / π, -arg (1 - ξ) / π)` is `ξ`, for `ξ` in the upper half-plane:
 `ξ` is determined by the angles of the triangle `0, 1, ξ` at `0` and `1`. -/
@@ -284,6 +304,16 @@ theorem incompleteBetaKernel_self {ξ : ℂ} (hξ : ξ ∈ slitPlane) (v : ℤ �
   push_cast
   field_simp
 
+/-- At the complex slope, the diagonal of the kernel is the density `K_ξ(v; v) = s`. -/
+theorem incompleteBetaKernel_complexSlope_self {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hst : s + t < 1) (v : ℤ × ℤ) :
+    incompleteBetaKernel (complexSlope s t) v v = s := by
+  rw [incompleteBetaKernel_self
+      (mem_slitPlane_iff.2 (Or.inr (im_complexSlope_pos hs ht hst).ne')),
+    arg_complexSlope hs ht hst]
+  push_cast
+  field_simp
+
 /-- **The incomplete beta kernel along a row**: for `m ≠ 0`,
 `K_ξ(v; v + (m, 0)) = |ξ|^m sin(m arg ξ) / (πm)`, which is `|ξ|^m sin(πsm) / (πm)` for
 `ξ = ξ(s, t)`. Here the integrand is `z^(m - 1)`, with primitive `z^m / m` away from `0`. -/
@@ -310,5 +340,51 @@ theorem incompleteBetaKernel_add_row (ξ : ℂ) (v : ℤ × ℤ) {m : ℤ} (hm :
     rw [div_sub_div_same, ← map_zpow₀, sub_conj]
     push_cast
     field_simp
+
+/-! ### The discrete sine kernel -/
+
+/-- The **discrete sine kernel** `S_s(m) = s sinc(πsm)` of density `s`: `S_s(m) = sin(πsm) / (πm)`
+for `m ≠ 0` (`discreteSineKernel_of_ne_zero`) and `S_s(0) = s` (`discreteSineKernel_zero`). -/
+noncomputable def discreteSineKernel (s : ℝ) (m : ℤ) : ℝ :=
+  s * Real.sinc (π * s * m)
+
+/-- The defining formula `S_s(m) = s sinc(πsm)` of the discrete sine kernel. -/
+theorem discreteSineKernel_def (s : ℝ) (m : ℤ) :
+    discreteSineKernel s m = s * Real.sinc (π * s * m) :=
+  (rfl)
+
+/-- The diagonal value `S_s(0) = s` of the discrete sine kernel. -/
+@[simp]
+theorem discreteSineKernel_zero (s : ℝ) : discreteSineKernel s 0 = s := by
+  simp [discreteSineKernel_def]
+
+/-- Off the diagonal the discrete sine kernel is `S_s(m) = sin(πsm) / (πm)`. -/
+theorem discreteSineKernel_of_ne_zero (s : ℝ) {m : ℤ} (hm : m ≠ 0) :
+    discreteSineKernel s m = Real.sin (π * s * m) / (π * m) := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp [discreteSineKernel_def]
+  have hm' : (m : ℝ) ≠ 0 := Int.cast_ne_zero.2 hm
+  rw [discreteSineKernel_def, Real.sinc_of_ne_zero (by positivity)]
+  field_simp
+
+/-- The discrete sine kernel is even: `S_s(-m) = S_s(m)`. -/
+@[simp]
+theorem discreteSineKernel_neg (s : ℝ) (m : ℤ) :
+    discreteSineKernel s (-m) = discreteSineKernel s m := by
+  rw [discreteSineKernel_def, discreteSineKernel_def, Int.cast_neg, mul_neg, Real.sinc_neg]
+
+/-- **The incomplete beta kernel along a row is a twisted discrete sine kernel**: for `ξ` in the
+slit plane `ℂ \ (-∞, 0]`, `K_ξ((x₁, y); (x₂, y)) = |ξ|^m S_s(m)` for `m = x₂ - x₁`, where `S_s` is
+the discrete sine kernel of density `s = arg ξ / π`. For `ξ = ξ(s, t)` this density is `s`. -/
+theorem incompleteBetaKernel_row_eq_discreteSineKernel {ξ : ℂ} (hξ : ξ ∈ slitPlane)
+    (x₁ x₂ y : ℤ) :
+    incompleteBetaKernel ξ (x₁, y) (x₂, y) =
+      ((‖ξ‖ ^ (x₂ - x₁) * discreteSineKernel (arg ξ / π) (x₂ - x₁) : ℝ) : ℂ) := by
+  rcases eq_or_ne (x₂ - x₁) 0 with hm | hm
+  · rw [hm, sub_eq_zero.1 hm, incompleteBetaKernel_self hξ]
+    simp
+  have hrow : ((x₂, y) : ℤ × ℤ) = (x₁, y) + (x₂ - x₁, 0) := by simp
+  rw [hrow, incompleteBetaKernel_add_row ξ _ hm, discreteSineKernel_of_ne_zero _ hm,
+    mul_div_cancel₀ _ Real.pi_ne_zero, mul_comm ((x₂ - x₁ : ℤ) : ℝ), mul_div_assoc]
 
 end TauCeti

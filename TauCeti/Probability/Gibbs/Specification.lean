@@ -670,6 +670,13 @@ theorem IsGibbs.measure_biInter_le_prod (hμ : γ.IsGibbs μ) {ι : Type*} {Λ :
     rw [Finset.set_biInter_insert, Finset.prod_insert hi, mul_assoc]
     exact (hμ.measure_inter_le_mul hB.1 hA hr.1).trans (by gcongr; exact ih hB.2 hext.1 hr.2)
 
+/-- A property holding almost everywhere for a Gibbs measure holds almost everywhere under
+each specification kernel for almost every boundary condition. -/
+theorem IsGibbs.ae_ae_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {p : X → Prop}
+    (hp : ∀ᵐ ω ∂μ, p ω) : ∀ᵐ ω ∂μ, ∀ᵐ η ∂γ.kernel Λ ω, p η := by
+  rw [← hμ.bind_kernel Λ] at hp
+  exact Measure.ae_ae_of_ae_bind (γ.measurable_kernel Λ).aemeasurable hp
+
 /-- A Gibbs measure is preserved by integrating an integrable function against a kernel of the
 specification: `∫ (∫ h dγ_Λ (· | ω)) dμ(ω) = ∫ h dμ`. -/
 theorem IsGibbs.integral_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ}
@@ -677,6 +684,13 @@ theorem IsGibbs.integral_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {
     ∫ ω, ∫ η, h η ∂(γ.kernel Λ ω) ∂μ = ∫ ω, h ω ∂μ := by
   rw [← hμ.bind_kernel Λ] at hh
   rw [← Measure.integral_bind (γ.measurable_kernel Λ).aemeasurable hh, hμ.bind_kernel Λ]
+
+/-- For a Gibbs measure, the expectations of an integrable function under a kernel of the
+specification are integrable in the boundary condition. -/
+theorem IsGibbs.integrable_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ}
+    (hh : Integrable h μ) : Integrable (fun ω ↦ ∫ η, h η ∂(γ.kernel Λ ω)) μ := by
+  rw [← hμ.bind_kernel Λ] at hh
+  exact Measure.integrable_integral_bind (γ.measurable_kernel Λ).aemeasurable hh
 
 /-- **The DLR equations on cylinder events.** A finite measure is Gibbs for `γ` iff
 `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` for every finite `Λ` and every measurable cylinder `C`. -/

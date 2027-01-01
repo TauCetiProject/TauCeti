@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Connection.Contraction
 public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Evaluation
+public import TauCeti.RingTheory.Connection.Flat
 
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -59,6 +60,10 @@ structure on modules with connection.
   `TauCeti.ModuleConnection.isHorizontal_tensor_lid`,
   `TauCeti.ModuleConnection.isHorizontal_tensor_rid`: the canonical isomorphisms of the tensor
   product are horizontal.
+* `TauCeti.ModuleConnection.IsFlat.tensor`: the tensor product of flat connections is flat.
+
+The bilinear Leibniz test `TauCeti.ModuleConnection.isHorizontal_lift_iff`
+characterizes horizontal pairings without choosing generators.
 
 ## References
 
@@ -164,6 +169,22 @@ theorem isHorizontal_iff_tmul (c₁ : ModuleConnection d (M ⊗[A] N)) (c₂ : M
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-! ### Horizontal maps -/
+
+/-- A bilinear pairing induces a horizontal map on the tensor product exactly
+when its two partial maps satisfy the connection Leibniz rule together. -/
+theorem isHorizontal_lift_iff (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (c'' : ModuleConnection d P) (B : M →ₗ[A] N →ₗ[A] P) :
+    (c.tensor c').IsHorizontal c'' (TensorProduct.lift B) ↔
+      ∀ m n, c'' (B m n) = (B.flip n).rTensor Ω (c m) + (B m).rTensor Ω (c' n) := by
+  rw [isHorizontal_iff_tmul]
+  refine forall_congr' fun m ↦ forall_congr' fun n ↦ ?_
+  have h₁ : TensorProduct.lift B ∘ₗ (TensorProduct.mk A M N).flip n = B.flip n := by
+    ext x
+    simp
+  have h₂ : TensorProduct.lift B ∘ₗ TensorProduct.mk A M N m = B m := by
+    ext y
+    simp
+  simp only [TensorProduct.lift.tmul, tensor_tmul, map_add, ← LinearMap.rTensor_comp_apply, h₁, h₂]
 
 section Semilinear
 
@@ -413,5 +434,30 @@ theorem IsIntegrable.tensor {c : ModuleConnection d M} {c' : ModuleConnection d 
   exact (isIntegrable_iff_tmul _ hD).2 fun m n ↦ by simp [curvature_tensor_tmul, hc, hc']
 
 end Ring
+
+section Flat
+
+variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The tensor product of two flat connections is flat. -/
+theorem IsFlat.tensor {c₁ : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c₂ : ModuleConnection (KaehlerDifferential.D R A) N}
+    (h₁ : c₁.IsFlat) (h₂ : c₂.IsFlat) : (c₁.tensor c₂).IsFlat := by
+  rw [isFlat_iff]
+  intro D E
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul m n =>
+    have hm := LinearMap.congr_fun (h₁.evalDerivation_lie D E) m
+    have hn := LinearMap.congr_fun (h₂.evalDerivation_lie D E) n
+    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp] at hm hn ⊢
+    simp only [evalDerivation_tensor_tmul, map_add, hm, hn, sub_tmul, tmul_sub]
+    abel
+  | add x y ihx ihy =>
+    simp only [map_add, ihx, ihy]
+
+end Flat
 
 end TauCeti.ModuleConnection

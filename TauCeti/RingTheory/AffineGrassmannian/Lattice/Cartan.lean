@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
-public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Stabilizer
+public import Mathlib.RingTheory.Valuation.Integers
 import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Minor
+import TauCeti.RingTheory.Valuation.AddValuation
 import Mathlib.GroupTheory.GroupAction.SubMulAction
 import Mathlib.Algebra.Group.Action.End
 
@@ -46,6 +51,8 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
 * `TauCeti.ProjectiveLattice.diagonal_le_diagonal_iff`: if `ξ` is not a unit of `B`, then
   `diag(ξ^a) Bⁿ ⊆ diag(ξ^b) Bⁿ` exactly when `b ≤ a`; in particular `diag(ξ^a) Bⁿ` determines
   `a` (`TauCeti.ProjectiveLattice.diagonal_inj`).
+* `TauCeti.ProjectiveLattice.minorSpan_diagonal`: the minors of `diag(ξ^k) Bⁿ` on distinct
+  coordinates `f` generate `ξ ^ (∑ b, k (f b)) B`.
 * `TauCeti.ProjectiveLattice.coe_standardEquiv_mem_diagonal_natCast_iff`: for natural exponents `k`,
   an integral vector `x` lies in `diag(ξ^k) Bⁿ` exactly when `ξ ^ k i` divides every `x i`.
 * `TauCeti.ProjectiveLattice.relQuotientDiagonalEquiv`: for natural exponents `k`, the quotient
@@ -54,10 +61,21 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
   multiplies the standard lattice into `Λ`.
 * `TauCeti.ProjectiveLattice.isBoundedBy_pow_iff_diagonal`: `Λ` is bounded by `ξ ^ m` exactly when
   `ξ^m Bⁿ ⊆ Λ ⊆ ξ^{-m} Bⁿ`.
+* `TauCeti.ProjectiveLattice.exists_forall_le_diagonal_const_neg`: finitely many lattices in
+  `B[1/ξ]ⁿ` lie in a common lattice `ξ^{-m} Bⁿ`.
+* `TauCeti.ProjectiveLattice.mem_diagonal_iff_forall_le`: over the ring of integers of a valuation
+  `v` with `v(ϖ) = 1`, a vector `x` lies in `diag(ϖ^k) Rⁿ` exactly when `k i ≤ v(x i)` for all `i`.
 * `TauCeti.ProjectiveLattice.baseChange_diagonal`: base change along `B → B'` carries `diag(ξ^k) Bⁿ`
   to `diag(ξ^k) B'ⁿ`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_diagonal`: over `B[1/m]`, base change along ring
   maps preserves the lattices `diag(m^k) Bⁿ`.
+* `TauCeti.ProjectiveLattice.permutationGL_smul_diagonal`: permutation matrices permute the
+  exponents of `diag(ξ^k) Bⁿ`.
+* `TauCeti.ProjectiveLattice.map_smul_diagonal_eq_iff`: the stabilizer of `diag(ξ^k) Bⁿ` in
+  `GLₙ(B)` is `TauCeti.diagonalLatticeStabilizer k ξ`.
+* `TauCeti.ProjectiveLattice.map_smul_diagonal_natCast_eq_iff`: for natural exponents `k` and `k'`
+  and `g, g' ∈ GLₙ(B)`, the lattices `g diag(ξ^k) Bⁿ` and `g' diag(ξ^k') Bⁿ` agree exactly when the
+  same `w ∈ Bⁿ` satisfy the divisibilities `ξ ^ k i ∣ (g⁻¹ w) i` and `ξ ^ k' i ∣ (g'⁻¹ w) i`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_mem_Icc_iff`: `g diag(ξ^a) Bⁿ` for `g ∈ GLₙ(B)`
   lies between `ξ^N Bⁿ` and `ξ^{-N} Bⁿ` exactly when every `|a_i| ≤ N`.
 * `TauCeti.ProjectiveLattice.existsUnique_monotone_map_smul_diagonal_eq`: over a discrete
@@ -130,6 +148,22 @@ theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)
   funext i
   simp [_root_.zpow_add]
 
+/-- Adding a constant `m` to the exponents rescales a translate of a diagonal lattice by `ξ^m`. -/
+theorem smul_diagonal_const_add (g : GL n K) (m : ℤ) (a : n → ℤ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    g • diagonal (fun i ↦ m + a i) hξ =
+      GeneralLinearGroup.scalar n (hξ.unit ^ m) • g • diagonal a hξ := by
+  rw [smul_smul, GeneralLinearGroup.scalar_commute, mul_smul, ← diagGL_const, diagGL_smul_diagonal,
+    Pi.add_def]
+
+/-- A permutation matrix permutes the exponents of a diagonal lattice. -/
+theorem permutationGL_smul_diagonal (σ : Equiv.Perm n) (a : n → ℤ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    (permutationGL σ : GL n K) • diagonal a hξ = diagonal (a ∘ ⇑σ⁻¹) hξ := by
+  rw [← diagGL_smul_standard, smul_smul, permutationGL_mul_diagGL, mul_smul,
+    ← map_permutationGL (algebraMap B K), map_smul_standard, ← diagGL_smul_standard]
+  simp only [Function.comp_apply]
+
 /-- If `ξ'` is a unit multiple of `ξ ^ d`, then `diag(ξ'^k) Bⁿ = diag(ξ^(d k)) Bⁿ`. In particular
 the lattice `diag(ξ^k) Bⁿ` does not change when `ξ` is multiplied by a unit of `B`. -/
 theorem diagonal_eq_diagonal_nsmul_of_associated_pow {ξ' : B} {d : ℕ}
@@ -146,6 +180,15 @@ theorem diagonal_eq_diagonal_nsmul_of_associated_pow {ξ' : B} {d : ℕ}
     simp only [hu', map_diagGL, ← map_mul, map_zpow, mul_zpow, Pi.smul_apply, nsmul_eq_mul,
       _root_.zpow_mul, zpow_natCast, Pi.mul_def]
   rw [← diagGL_smul_standard, hdiag, mul_smul, map_smul_standard, diagGL_smul_standard]
+
+/-- The image of `g ∈ GLₙ(B)` fixes the lattice `diag(ξ^k) Bⁿ` exactly when `g` lies in
+`TauCeti.diagonalLatticeStabilizer k ξ`. -/
+theorem map_smul_diagonal_eq_iff {g : GL n B} {k : n → ℤ} {hξ : IsUnit (algebraMap B K ξ)} :
+    GeneralLinearGroup.map (algebraMap B K) g • diagonal k hξ = diagonal k hξ ↔
+      g ∈ diagonalLatticeStabilizer k ξ := by
+  rw [mem_diagonalLatticeStabilizer_iff_map_eq (FaithfulSMul.algebraMap_injective B K) hξ,
+    ← toSubmodule_inj, toSubmodule_GL_smul, toSubmodule_diagonal,
+    GeneralLinearGroup.val_map_apply]
 
 /-- The image of `GLₙ(B)` fixes the lattice `ξ^m Bⁿ` of a constant cocharacter. -/
 @[simp]
@@ -179,13 +222,28 @@ theorem diagonal_le_diagonal_iff (hξ' : ¬IsUnit ξ) {a b : n → ℤ}
         exact ⟨1, by simp⟩
       · exact ⟨0, by simp [hj]⟩
     obtain ⟨c, hc⟩ := mem_diagonal.mp (h hv) i
-    rw [Pi.single_eq_same, IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le hξ hlt.le,
-      mul_assoc, ← map_mul] at hc
-    have h1 : ξ ^ (b i - a i).toNat * c = 1 := FaithfulSMul.algebraMap_injective B K <|
-      ((Units.mul_right_inj _).mp (by rw [mul_one]; exact hc.symm)).trans (map_one _).symm
-    have hlt' : a i < b i := hlt
-    have hm : (b i - a i).toNat ≠ 0 := by omega
-    exact hξ' ((isUnit_pow_iff hm).mp (.of_mul_eq_one _ h1))
+    refine hlt.not_ge ((hξ.span_singleton_zpow_le_iff hξ').mp ?_)
+    rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
+    exact ⟨c, by rw [Algebra.smul_def, mul_comm, ← hc, Pi.single_eq_same]⟩
+
+/-- The module of minors of `diag(ξ^k) Bⁿ` on distinct coordinates `f` is generated by
+`ξ ^ ∑ b, k (f b)`. -/
+@[simp]
+theorem minorSpan_diagonal {κ : Type*} [Fintype κ] [DecidableEq κ] (k : n → ℤ)
+    (hξ : IsUnit (algebraMap B K ξ)) {f : κ → n} (hf : Function.Injective f) :
+    minorSpan (diagonal k hξ) f =
+      Submodule.span B {((hξ.unit ^ ∑ b, k (f b) : Kˣ) : K)} := by
+  rw [← diagGL_smul_standard, minorSpan_GL_smul_standard fun b j hj ↦ by
+      rw [GeneralLinearGroup.coe_diagonal_apply]
+      exact diagonal_apply_ne _ fun h ↦ hj ⟨b, h⟩,
+    GeneralLinearGroup.coe_diagonal_apply, det_submatrix_diagonal _ hf,
+    ← Finset.prod_zpow_eq_zpow_sum, Units.coe_prod]
+
+/-- The determinant module of `diag(ξ^k) Bⁿ` is generated by `ξ ^ ∑ i, k i`. -/
+@[simp]
+theorem detSpan_diagonal (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
+    detSpan (diagonal k hξ) = Submodule.span B {((hξ.unit ^ ∑ i, k i : Kˣ) : K)} := by
+  simpa using minorSpan_diagonal k hξ Function.injective_id
 
 /-- For natural exponents, the diagonal lattice `diag(ξ^k) Bⁿ` lies in the standard lattice. -/
 theorem diagonal_natCast_le_standard (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ)) :
@@ -216,6 +274,18 @@ theorem isBoundedBy_pow_iff_diagonal (m : ℕ) (hξ : IsUnit (algebraMap B K ξ)
       diagonal (fun _ ↦ (m : ℤ)) hξ ≤ Λ ∧ Λ ≤ diagonal (fun _ ↦ -(m : ℤ)) hξ := by
   rw [isBoundedBy_iff, diagonal_const_natCast_le_iff, le_diagonal_const_neg_natCast_iff]
 
+/-- Finitely many lattices in `B[1/ξ]ⁿ` lie in a common lattice `ξ^{-m} Bⁿ`. -/
+theorem exists_forall_le_diagonal_const_neg [IsLocalization.Away ξ K]
+    (hξ : IsUnit (algebraMap B K ξ)) {κ : Type*} [Finite κ]
+    (Λ : κ → ProjectiveLattice B K (n → K)) :
+    ∃ m : ℕ, ∀ i, Λ i ≤ diagonal (fun _ ↦ -(m : ℤ)) hξ := by
+  have key (i : κ) : ∃ m : ℕ, Λ i ≤ diagonal (fun _ ↦ -(m : ℤ)) hξ := by
+    obtain ⟨_, ⟨m, rfl⟩, hm⟩ := exists_isBoundedBy (Submonoid.powers ξ) (Λ i)
+    exact ⟨m, ((isBoundedBy_pow_iff_diagonal m hξ).mp hm).2⟩
+  choose m hm using key
+  obtain ⟨M, hM⟩ := Finite.exists_le m
+  exact ⟨M, fun i ↦ (hm i).trans (diagonal_antitone hξ fun _ ↦ neg_le_neg (mod_cast hM i))⟩
+
 /-- For natural exponents `k`, the integral vector `x` lies in the diagonal lattice `diag(ξ^k) Bⁿ`
 exactly when `ξ ^ k i` divides its `i`-th coordinate for every `i`. -/
 theorem coe_standardEquiv_mem_diagonal_natCast_iff (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ))
@@ -225,6 +295,40 @@ theorem coe_standardEquiv_mem_diagonal_natCast_iff (k : n → ℕ) (hξ : IsUnit
   refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
   rw [← (FaithfulSMul.algebraMap_injective B K).eq_iff]
   simp
+
+/-- For natural exponents `k` and `g ∈ GLₙ(B)`, an integral vector `w` lies in `g diag(ξ^k) Bⁿ`
+exactly when `ξ ^ k i` divides every `(g⁻¹ w) i`. -/
+theorem algebraMap_comp_mem_map_smul_diagonal_natCast_iff (g : GL n B) (k : n → ℕ)
+    (hξ : IsUnit (algebraMap B K ξ)) (w : n → B) :
+    algebraMap B K ∘ w ∈ GeneralLinearGroup.map (algebraMap B K) g •
+        diagonal (fun i ↦ (k i : ℤ)) hξ ↔
+      ∀ i, ξ ^ k i ∣ ((↑g⁻¹ : Matrix n n B) *ᵥ w) i := by
+  rw [mem_GL_smul, ← coe_standardEquiv_mem_diagonal_natCast_iff k hξ]
+  congr! 1
+  ext i
+  rw [← map_inv, GeneralLinearGroup.val_map_apply, coe_standardEquiv_apply]
+  exact (RingHom.map_mulVec (algebraMap B K) (↑g⁻¹ : Matrix n n B) w i).symm
+
+/-- For natural exponents `k` and `k'` and `g, g' ∈ GLₙ(B)`, the lattices `g diag(ξ^k) Bⁿ` and
+`g' diag(ξ^k') Bⁿ` agree exactly when they contain the same integral vectors. -/
+theorem map_smul_diagonal_natCast_eq_iff {g g' : GL n B} {k k' : n → ℕ}
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    GeneralLinearGroup.map (algebraMap B K) g • diagonal (fun i ↦ (k i : ℤ)) hξ =
+      GeneralLinearGroup.map (algebraMap B K) g' • diagonal (fun i ↦ (k' i : ℤ)) hξ ↔
+    ∀ w : n → B, (∀ i, ξ ^ k i ∣ ((↑g⁻¹ : Matrix n n B) *ᵥ w) i) ↔
+      ∀ i, ξ ^ k' i ∣ ((↑g'⁻¹ : Matrix n n B) *ᵥ w) i := by
+  simp only [← algebraMap_comp_mem_map_smul_diagonal_natCast_iff (K := K) (hξ := hξ)]
+  refine ⟨fun e w ↦ by rw [e], fun e ↦ ?_⟩
+  have key (h : GL n B) (l : n → ℕ) : GeneralLinearGroup.map (algebraMap B K) h •
+      diagonal (fun i ↦ (l i : ℤ)) hξ ≤ standard B K n := by
+    rw [← map_smul_standard h, ProjectiveLattice.smul_le_smul_iff]
+    exact diagonal_natCast_le_standard l hξ
+  ext v
+  by_cases hv : v ∈ standard B K n
+  · choose w hw using mem_standard.mp hv
+    obtain rfl : algebraMap B K ∘ w = v := funext hw
+    exact e w
+  · exact iff_of_false (fun h ↦ hv (key _ _ h)) fun h ↦ hv (key _ _ h)
 
 /-- The diagonal lattice `diag(ξ^k) Bⁿ` of natural exponents `k`, as a submodule of the standard
 lattice, is spanned by the multiples `ξ ^ k i • e_i` of the standard basis vectors. -/
@@ -441,5 +545,32 @@ theorem existsUnique_monotone_map_smul_diagonal_eq (hϖ : Irreducible ϖ)
     (eq_of_monotone_of_map_smul_diagonal_eq hϖ hξ ha hb (hg.trans hg'.symm)).symm⟩
 
 end DiscreteValuationRing
+
+section Valuation
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {v : AddValuation K (WithTop ℤ)}
+
+/-- Let `R` be the ring of integers of `v` and `v(ϖ) = 1`. A vector lies in `diag(ϖ^k) R^ι` exactly
+when `k i ≤ v(x i)` for all `i`. -/
+theorem mem_diagonal_iff_forall_le {ι : Type*} [Fintype ι] [DecidableEq ι] [FaithfulSMul R K]
+    (hR : (AddValuation.toValuation v).Integers R) {ϖ : R} (hϖ : v (algebraMap R K ϖ) = 1)
+    (hξ : IsUnit (algebraMap R K ϖ)) {k : ι → ℤ} {x : ι → K} :
+    x ∈ diagonal k hξ ↔ ∀ i, (k i : WithTop ℤ) ≤ v (x i) := by
+  have h0 (y : K) : (∃ b, algebraMap R K b = y) ↔ 0 ≤ v y :=
+    ⟨fun ⟨b, hb⟩ ↦ hb ▸ hR.zero_le_map_algebraMap b, fun hy ↦ hR.exists_of_le_one
+      ((Valuation.mem_integer_iff _ _).mp ((AddValuation.mem_integer_toValuation_iff v).mpr hy))⟩
+  have hk (n : ℤ) : v (hξ.unit ^ n : Kˣ) = n := by
+    rw [Units.val_zpow_eq_zpow_val, IsUnit.unit_spec, AddValuation.map_zpow_of_map_eq_one hϖ]
+  rw [mem_diagonal]
+  refine forall_congr' fun i ↦ ?_
+  have : (∃ b, x i = (hξ.unit ^ k i : Kˣ) * algebraMap R K b) ↔
+      ∃ b, algebraMap R K b = (hξ.unit ^ (-k i) : Kˣ) * x i :=
+    exists_congr fun b ↦ by rw [_root_.zpow_neg, eq_comm, Units.eq_inv_mul_iff_mul_eq]
+  rw [this, h0, v.map_mul, hk]
+  induction v (x i) using WithTop.recTopCoe with
+  | top => simp
+  | coe n => norm_cast; omega
+
+end Valuation
 
 end TauCeti.ProjectiveLattice

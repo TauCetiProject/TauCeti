@@ -20,6 +20,9 @@ with the Morse cochain complex through the integration map `I_t(ω)(p) = ∫_{W^
 which integrates a form of degree `ind p` against the weight `e^{t f}` over the unstable manifold of
 the critical point `p`. This file constructs that map in degrees zero and one, on every compact
 manifold, and proves the cochain identity relating them.
+The map in every degree, which agrees with these two
+(`TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Comparison`), is
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral`.
 
 **Degree zero.** At a critical point `q` of index `0` the unstable manifold is the point `q`
 itself, oriented by the augmentation sign `η_q = ±1` of the orientation data
@@ -64,6 +67,8 @@ with the differentials.
   manifold, to the cochain `q ↦ η_q`.
 * `TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero`: on a
   connected manifold with a critical point of index `0`, it is injective on the kernel of `d_t`.
+* On a compact manifold it is injective on the kernel of `d_t`:
+  `TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_of_compactSpace`.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_single`: the value of the integration map on
   `1`-forms at a critical point of index `1`, as a signed sum of orbit integrals.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_single_eq_zero_of_support_subset`: a form
@@ -162,6 +167,31 @@ theorem eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero [IsMa
   · rw [zero_smul]
   · rw [h, zero_mul] at hη
     exact absurd hη zero_ne_one
+
+/-- **The Witten integration map in degree zero is injective on the kernel of `d_t`, on a compact
+manifold.** A function `g` with `d_t g = 0` whose Witten integral vanishes is zero. Indeed
+`e^{t f} g` is locally constant, and on each of its level sets, which are open and compact, `f` has
+a minimum. This is a critical point of index `0`, where the Witten integral is `± e^{t f} g`. -/
+theorem eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_of_compactSpace
+    [IsManifold 𝓘(ℝ, E) 2 M] [CompactSpace M] {t : ℝ} {g : SmoothForm 𝓘(ℝ, E) M ℝ 0}
+    (hg : wittenExtDerivₗ f t 0 g = 0) (hI : 𝔬.wittenIntegralZero t g = 0) : g = 0 := by
+  have hu := (wittenExtDerivₗ_apply_eq_zero_iff_isLocallyConstant g).1 hg
+  refine Subtype.ext <| funext fun x ↦ ?_
+  ext v
+  -- A minimum `q` of `f` on the level set of `e^{t f} g` through `x`.
+  obtain ⟨q, hqx, hq⟩ := (hu.isClosed_fiber (Real.exp (t * f x) * g.val x 0)).isCompact
+    |>.exists_isMinOn ⟨x, rfl⟩ f.contMDiff.continuous.continuousOn
+  have hmin : IsLocalMin f q := hq.isLocalMin ((hu.isOpen_fiber _).mem_nhds hqx)
+  have hq0 : manifoldMorseIndex 𝓘(ℝ, E) f q = 0 := manifoldMorseIndex_eq_zero_of_isLocalMin
+    ((f.contMDiff q).of_le (by simp)) BoundarylessManifold.isInteriorPoint hmin
+  have hp := LinearMap.congr_fun hI (Finsupp.single
+    ⟨⟨q, hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩, hq0⟩ 1)
+  rw [wittenIntegralZero_single, LinearMap.zero_apply, Int.cast_one, one_mul, mul_eq_zero] at hp
+  have hη := 𝔬.augmentationSign_mul_self (R := ℝ)
+    (q := ⟨q, hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩) hq0
+  rw [Subsingleton.elim v 0]
+  exact (mul_eq_zero.1 (hqx.symm.trans (hp.resolve_left fun h0 ↦ by simp [h0] at hη))).resolve_left
+    (Real.exp_pos _).ne'
 
 end Witten
 

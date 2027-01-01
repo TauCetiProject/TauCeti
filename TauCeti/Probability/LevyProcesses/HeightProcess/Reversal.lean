@@ -6,17 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LevyProcesses.HeightProcess.Approximation
+public import TauCeti.Probability.LevyProcesses.Reversal
+public import TauCeti.Probability.LevyProcesses.SupremumLocalTime.Approximation
 public import TauCeti.Probability.Process.SkorokhodSpace.ReversedSupremum
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Height occupation under time reversal
 
-The height approximation at `t` is exactly the normalized occupation of the strip of
-width `ε` below the running supremum of the path reversed at `t`. This pathwise identity
-connects the occupation definition of height to local time at the supremum. The only
-jump restriction is at `t` itself. Interior jumps affect a countable set of times.
+The occupation approximation of the height process at `t`, `TauCeti.heightApprox ε x t`, is the
+occupation approximation of the local time at the supremum, `TauCeti.supApprox ε (reverseAt t x) t`,
+of the path reversed at `t` (`TauCeti.heightApprox_eq_supApprox_reverseAt`): the times `s ≤ t` at
+which `x` is within `ε` of its future infimum `inf_{[s,t]} x` are, read backwards from `t`, the
+times at which the reversed path is within `ε` of its running supremum. This pathwise identity
+connects the occupation definition of the height to the local time at the supremum. The only
+jump restriction is at `t` itself; interior jumps affect a countable set of times.
+
+For a random càdlàg path which is a Lévy process in law, there is almost surely no jump at the
+fixed time `t`, so the identity holds almost surely, for every `ε` at once
+(`TauCeti.IsLevyProcessInLaw.ae_heightApprox_eq_supApprox_reverseAt`). Since the reversed path has
+the law of the path stopped at `t` (`TauCeti.IsLevyProcessInLaw.identDistrib_reverseAt`), and
+`supApprox ε · t` reads the path on `[0, t]` only, the height approximation at `t` has the law of
+the approximation of the local time at the supremum at `t`
+(`TauCeti.IsLevyProcessInLaw.identDistrib_heightApprox_supApprox`): for each `ε`, the two
+occupation approximations at `t` have the same law.
 
 ## References
 
@@ -26,20 +41,19 @@ jump restriction is at `t` itself. Interior jumps affect a countable set of time
 
 public section
 
-open Function MeasureTheory Set
+open Function MeasureTheory ProbabilityTheory Set
 open scoped NNReal
 
 namespace TauCeti
 
 open Cadlag
 
-/-- If there is no downward jump at `t`, the height approximation is the normalized time
-spent within `ε` of the running supremum by the path reversed at `t`. -/
-theorem heightApprox_eq_volume_reverseAt {x : Cadlag ℝ} {t : ℝ≥0}
+/-- If there is no downward jump at `t`, the height approximation at `t` is the occupation
+approximation of the local time at the supremum of the path reversed at `t`. -/
+theorem heightApprox_eq_supApprox_reverseAt {x : Cadlag ℝ} {t : ℝ≥0}
     (ht : leftLim x t ≤ x t) (ε : ℝ) :
-    heightApprox ε x t = (volume {u : ℝ | u ∈ Icc 0 (t : ℝ) ∧
-      (reverseAt t x).runningSup u.toNNReal - reverseAt t x u.toNNReal < ε}).toReal / ε := by
-  rw [heightApprox_def]
+    heightApprox ε x t = supApprox ε (reverseAt t x) t := by
+  rw [heightApprox_def, supApprox_def, occupationApprox_def, occupationApprox_def]
   congr 2
   have hreflect := (volume.measurePreserving_sub_left (t : ℝ)).measure_preimage_emb
     (Homeomorph.subLeft (t : ℝ)).measurableEmbedding
@@ -56,6 +70,32 @@ theorem heightApprox_eq_volume_reverseAt {x : Cadlag ℝ} {t : ℝ≥0}
     rw [NNReal.sub_def, Real.coe_toNNReal _ hs₀]
   rw [he, runningSup_reverseAt_sub_reverseAt ht hp hlt,
     hc.continuousWithinAt.leftLim_eq,
-    max_eq_left (sub_nonneg.2 (x.pathInf_le le_rfl hlt.le)), sub_lt_iff_lt_add']
+    max_eq_left (sub_nonneg.2 (x.pathInf_le le_rfl hlt.le))]
+
+namespace IsLevyProcessInLaw
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : Ω → Cadlag ℝ}
+
+/-- For a random càdlàg path which is a Lévy process in law, almost surely the height
+approximation at a fixed time `t` is, for every `ε`, the occupation approximation of the local
+time at the supremum of the path reversed at `t`. -/
+theorem ae_heightApprox_eq_supApprox_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
+    (t : ℝ≥0) : ∀ᵐ ω ∂P, ∀ ε, heightApprox ε (X ω) t = supApprox ε (reverseAt t (X ω)) t := by
+  filter_upwards [hX.ae_leftLim_eq t] with ω hω ε
+  exact heightApprox_eq_supApprox_reverseAt hω.le ε
+
+/-- For a random càdlàg path which is a Lévy process in law, the height approximation at a fixed
+time `t` has the law of the occupation approximation of the local time at the supremum at `t`. -/
+theorem identDistrib_heightApprox_supApprox (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
+    (ε : ℝ) (t : ℝ≥0) :
+    IdentDistrib (fun ω ↦ heightApprox ε (X ω) t) (fun ω ↦ supApprox ε (X ω) t) P P := by
+  -- The reversed path has the law of the stopped path, which `supApprox ε · t` cannot tell
+  -- from the path itself.
+  have hsup := (hX.identDistrib_reverseAt t).comp (measurable_supApprox ε t)
+  simp only [comp_def, supApprox_stop] at hsup
+  refine hsup.congr ?_ .rfl
+  filter_upwards [hX.ae_heightApprox_eq_supApprox_reverseAt t] with ω hω using (hω ε).symm
+
+end IsLevyProcessInLaw
 
 end TauCeti

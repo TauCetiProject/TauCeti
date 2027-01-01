@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Convergence
 public import TauCeti.Probability.InfinitelyDivisible.Poisson
-import Mathlib.MeasureTheory.Measure.LevyConvergence
-import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.IidArray
 
 /-!
@@ -46,6 +44,9 @@ Lévy process the laws `μ_t` of `X t` have characteristic functions `exp (t ψ)
   then `l n → T.levyMeasure` away from the origin.
 * `TauCeti.LevyTriplet.tendstoAwayFromZero_smul_of_tendsto`: if `c n (φ_{m n} - 1) → ψ`
   pointwise, then `c n • m n → T.levyMeasure` away from the origin.
+* `MeasureTheory.TendstoInDistribution.tendsto_exponent_compoundPoisson_of_iid`: if the sums of
+  `k n → ∞` independent draws from `ρ n` converge in distribution to a law with triplet `T`, then
+  `k n (φ_{ρ n} - 1) → ψ` pointwise.
 * `MeasureTheory.TendstoInDistribution.tendstoAwayFromZero_of_iid`: if the sums of `k n → ∞`
   independent draws from `ρ n` converge in distribution to a law with triplet `T`, then
   `k n • ρ n → T.levyMeasure` away from the origin.
@@ -77,17 +78,8 @@ theorem LevyTriplet.tendstoAwayFromZero_of_tendsto_exponent_compoundPoisson (T :
     {l : ℕ → Measure ℝ} [∀ n, IsFiniteMeasure (l n)]
     (h : ∀ u, Tendsto (fun n ↦ (compoundPoisson (l n)).exponent u) atTop (𝓝 (T.exponent u))) :
     TendstoAwayFromZero l T.levyMeasure := by
-  obtain ⟨μ, -, hμ⟩ := T.exists_hasLevyTriplet
-  have := hμ.isProbabilityMeasure
-  have hQ n := hasLevyTriplet_compoundPoissonMeasure (l n)
-  have := fun n ↦ (hQ n).isProbabilityMeasure
-  -- The compound Poisson laws with jump measures `l n` converge weakly to `μ`.
-  have hlim := tendstoAwayFromZero_levyMeasure_of_tendsto (μ₀ := ⟨μ, inferInstance⟩)
-    (μ := fun n ↦ ⟨_, this n⟩) (T := fun n ↦ compoundPoisson (l n)) hQ hμ <|
-    ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun u ↦ by
-      simpa only [ProbabilityMeasure.coe_mk, (hQ _).charFun_eq u, hμ.charFun_eq u] using
-        (h u).cexp
-  simpa only [compoundPoisson_levyMeasure, tendstoAwayFromZero_restrict_compl_zero_iff] using hlim
+  simpa only [compoundPoisson_levyMeasure, tendstoAwayFromZero_restrict_compl_zero_iff] using
+    tendstoAwayFromZero_of_tendsto_exponent h
 
 /-- **The Lévy measure from scaled laws.** Let `ψ` be the exponent of the triplet `T`, and let
 `m n` be probability laws on `ℝ` and `c n ≥ 0` rates such that `c n (φ_{m n}(u) - 1) → ψ(u)` for
@@ -100,6 +92,23 @@ theorem LevyTriplet.tendstoAwayFromZero_smul_of_tendsto (T : LevyTriplet) {m : �
   T.tendstoAwayFromZero_of_tendsto_exponent_compoundPoisson fun u ↦ by
     simpa only [exponent_compoundPoisson_smul] using h u
 
+/-- **Exponents of the rows.** Let the sums of `k n → ∞` independent draws from the laws `ρ n` on
+`ℝ` converge in distribution to a law `ν` with triplet `T`. Then the exponents `k n (φ_{ρ n} - 1)`
+of the compound Poisson triplets with jump measures `k n • ρ n` converge pointwise to the exponent
+of `T`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_exponent_compoundPoisson_of_iid
+    {ρ : ℕ → Measure ℝ} [∀ n, IsProbabilityMeasure (ρ n)] {k : ℕ → ℕ} {ν : Measure ℝ}
+    [IsProbabilityMeasure ν] {T : LevyTriplet}
+    (hρ : TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop id
+      (fun n ↦ Measure.pi fun _ ↦ ρ n) ν) (hk : Tendsto k atTop atTop) (hT : HasLevyTriplet ν T)
+    (u : ℝ) :
+    Tendsto (fun n ↦ (LevyTriplet.compoundPoisson ((k n : ℝ≥0) • ρ n)).exponent u) atTop
+      (𝓝 (T.exponent u)) := by
+  simpa only [LevyTriplet.exponent_compoundPoisson_smul, NNReal.coe_natCast, ofReal_natCast,
+    hT.distLog_charFun] using
+    tendsto_natCast_mul_sub_one_distLog (fun _ ↦ continuous_charFun_of_opensMeasurableSpace)
+      (by simp) (hρ.charFun_ne_zero_of_iid hk) hρ.tendstoLocallyUniformly_charFun_pow_of_iid hk u
+
 /-- **The Lévy measure from the rows.** Let the sums of `k n → ∞` independent draws from the laws
 `ρ n` on `ℝ` converge in distribution to a law `ν` with triplet `T`. Then the measures `k n • ρ n`
 converge to the Lévy measure of `T` away from the origin. For a measurable set `s` that stays away
@@ -111,10 +120,8 @@ theorem _root_.MeasureTheory.TendstoInDistribution.tendstoAwayFromZero_of_iid {�
     (hρ : TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop id
       (fun n ↦ Measure.pi fun _ ↦ ρ n) ν) (hk : Tendsto k atTop atTop) (hT : HasLevyTriplet ν T) :
     TendstoAwayFromZero (fun n ↦ (k n : ℝ≥0∞) • ρ n) T.levyMeasure := by
-  have hlim := T.tendstoAwayFromZero_smul_of_tendsto (m := ρ) (c := fun n ↦ k n) fun u ↦ by
-    simpa only [NNReal.coe_natCast, ofReal_natCast, hT.distLog_charFun] using
-      tendsto_natCast_mul_sub_one_distLog (fun _ ↦ continuous_charFun_of_opensMeasurableSpace)
-        (by simp) (hρ.charFun_ne_zero_of_iid hk) hρ.tendstoLocallyUniformly_charFun_pow_of_iid hk u
+  have hlim := T.tendstoAwayFromZero_of_tendsto_exponent_compoundPoisson
+    (hρ.tendsto_exponent_compoundPoisson_of_iid hk hT)
   simpa only [ENNReal.smul_def, ENNReal.coe_natCast] using hlim
 
 /-- **The Lévy measure from the roots.** If the law `μ` on `ℝ` has triplet `T` and the

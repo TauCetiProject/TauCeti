@@ -49,7 +49,8 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   of the pair of pants moved by affine maps in this way.
 * **It is smooth.** Where `φ` is smooth with invertible derivative and `u ∘ φ` is `Cⁿ`, the
   pre-glued map of `Cⁿ` data is `Cⁿ` (`TauCeti.Floer.contDiffAt_preglueEndChart`): it is the
-  translated pre-glued cylinder composed with a local inverse of `φ`.
+  translated pre-glued cylinder composed with a local inverse of `φ`. It is also `Cⁿ` in the gluing
+  parameter and the point together (`TauCeti.Floer.contDiffAt_uncurry_preglueEndChart`).
 * **The pre-gluing error vanishes off the neck.** If `u ∘ φ` solves the cylindrical Floer
   equation beyond a height `T₀` for `t ∈ [0, 1]` and `v` solves it everywhere, then for `R ≥ 1`
   the Floer operator of the pre-glued map read in `φ` vanishes beyond `T₀` for `t ∈ [0, 1]` off
@@ -271,6 +272,33 @@ theorem contDiffAt_preglueEndChart {n : ℕ∞} (hφ : IsEndChart φ e) {y : ℝ
   refine (contDiffAt_preglue hx.contDiffAt ?_ ?_).comp y (contDiffAt_id.sub contDiffAt_const)
   · rwa [sub_add_cancel]
   · rwa [sub_sub, Prod.mk_add_mk, add_zero, ← two_mul]
+
+/-- **The pre-glued map is smooth in the gluing parameter and the point together.** Under the
+hypotheses of `TauCeti.Floer.contDiffAt_preglueEndChart`, for `R > 1`, the pre-glued map is `Cⁿ` in
+the gluing parameter and the point together at `(R, φ y)`. -/
+theorem contDiffAt_uncurry_preglueEndChart {n : ℕ∞} (hφ : IsEndChart φ e) {y : ℝ × ℝ}
+    (hφy : ContDiffAt ℝ (⊤ : ℕ∞) φ y) (hdet : (fderiv ℝ φ y).det ≠ 0) (hx : ContDiff ℝ n x)
+    (hxper : Periodic x 1) (hu : ContDiffAt ℝ n (u ∘ φ) y)
+    (hv : ContDiffAt ℝ n v (y - (2 * R, 0))) (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hR : 1 < R) :
+    ContDiffAt ℝ n (uncurry (preglueEndChart φ e x u v)) (R, φ y) := by
+  -- Read the parameter by the identity and the point in the end chart.
+  have hφ' := (hφy.differentiableAt (by simp)).hasFDerivAt
+  refine ContDiffAt.of_comp_right (φ := Prod.map id φ) (a := (R, y))
+    (L := (ContinuousLinearEquiv.refl ℝ ℝ).prodCongr
+      (LinearMap.equivOfDetNeZero _ hdet).toContinuousLinearEquiv)
+    ?_ (contDiffAt_id.prodMap' hφy) (HasFDerivAt.prodMap (R, y) (hasFDerivAt_id R) hφ') (by simp)
+    (by exact_mod_cast le_top)
+  have h : uncurry (preglueEndChart φ e x u v) ∘ Prod.map id φ =ᶠ[𝓝 (R, y)]
+      uncurry (preglue x (u ∘ φ) v) ∘ fun p : ℝ × (ℝ × ℝ) ↦ (p.1, p.2 - (p.1, 0)) := by
+    filter_upwards [(continuousAt_fst (p := (R, y))).eventually_const_lt hR]
+      with p (hp : 1 < p.1)
+    exact congrFun (preglueEndChart_comp_chart hφ hxper hvper hp.le) p.2
+  refine ContDiffAt.congr_of_eventuallyEq (ContDiffAt.comp (R, y)
+    (contDiffAt_uncurry_preglue hx.contDiffAt ?_ ?_) ?_) h
+  · simpa using hu
+  · simpa [sub_sub, two_mul] using hv
+  · exact (contDiff_fst.prodMk (contDiff_snd.sub (contDiff_fst.prodMk contDiff_const))).contDiffAt
 
 end Floer
 

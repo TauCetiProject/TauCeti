@@ -17,7 +17,9 @@ endomorphism `(v, w) ↦ (a v + x w, b w)` of `V × W` (`Module.End.blockTriangu
 version when the diagonal blocks are units (`Module.End.blockTriangularUnit`), and the shear
 automorphism `(v, w) ↦ (v + s w, w)` (`LinearMap.shear`), and records the composition and inverse
 laws of block upper triangular maps, the group laws of shears, and how shears conjugate the upper
-right block of a block upper triangular endomorphism.
+right block of a block upper triangular endomorphism. The block upper triangular endomorphisms with
+first diagonal block `a` are those that extend the endomorphism `a` of `V`; this is recorded as an
+equivalence, for any module identified with `V × W` (`LinearEquiv.endExtensionEquiv`).
 
 ## Main definitions
 
@@ -25,6 +27,8 @@ right block of a block upper triangular endomorphism.
   `(v, w) ↦ (a v + x w, b w)` of `V × W`.
 * `Module.End.blockTriangularUnit a b x`: the unit of `Module.End R (V × W)` with unit diagonal
   blocks `a`, `b` and upper right block `x`.
+* `LinearEquiv.endExtensionEquiv`: for `e : (V × W) ≃ₗ[R] M`, the endomorphisms of `M` extending a
+  given endomorphism of `V` correspond to pairs of blocks `W → V` and `W → W`.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`.
 
 ## Main results
@@ -129,6 +133,57 @@ theorem coe_inv_blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V
 end BlockTriangular
 
 end Module.End
+
+namespace LinearEquiv
+
+section Extension
+
+open LinearMap
+
+variable {R V W M : Type*} [Semiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+  [Module R W] [AddCommMonoid M] [Module R M]
+
+/-- **The block form of the extensions of an endomorphism.** Let `e` identify `V × W` with `M`. The
+endomorphisms of `M` that extend an endomorphism `a` of the summand `V` correspond to their
+remaining blocks, `W → V` and `W → W`: the pair `b` gives the conjugate by `e` of the block upper
+triangular endomorphism `a.blockTriangular b.2 b.1`. -/
+def endExtensionEquiv (e : (V × W) ≃ₗ[R] M) (a : Module.End R V) :
+    ((W →ₗ[R] V) × Module.End R W) ≃
+      {g : Module.End R M // g ∘ₗ e.toLinearMap ∘ₗ inl R V W =
+        (e.toLinearMap ∘ₗ inl R V W) ∘ₗ a} where
+  toFun b := ⟨e.conjRingEquiv (a.blockTriangular b.2 b.1), by ext; simp⟩
+  invFun g := (fst R V W ∘ₗ e.symm.conjRingEquiv g.val ∘ₗ inr R V W,
+    snd R V W ∘ₗ e.symm.conjRingEquiv g.val ∘ₗ inr R V W)
+  left_inv b := by ext <;> simp
+  right_inv g := by
+    refine Subtype.ext (e.symm.conjRingEquiv.injective ?_)
+    ext x
+    · simpa [Prod.mk_zero_zero] using congr((e.symm ($(g.property) x)).1).symm
+    · simpa [Prod.mk_zero_zero] using congr((e.symm ($(g.property) x)).2).symm
+    · simp
+    · simp
+
+/-- The endomorphism with blocks `b.1 : W → V` and `b.2 : W → W` that extends `a` sends `(x, y)` to
+`(a x + b.1 y, b.2 y)`, in the coordinates given by `e`. -/
+@[simp]
+theorem endExtensionEquiv_apply_apply (e : (V × W) ≃ₗ[R] M) (a : Module.End R V)
+    (b : (W →ₗ[R] V) × Module.End R W) (x : V × W) :
+    (e.endExtensionEquiv a b).val (e x) = e (a x.1 + b.1 x.2, b.2 x.2) := by
+  simp [endExtensionEquiv]
+
+/-- The blocks of an endomorphism `g` that extends `a` are the two components of the restriction of
+`g` to the summand `W`, in the coordinates given by `e`. -/
+@[simp]
+theorem endExtensionEquiv_symm_apply (e : (V × W) ≃ₗ[R] M) (a : Module.End R V)
+    (g : {g : Module.End R M // g ∘ₗ e.toLinearMap ∘ₗ inl R V W =
+      (e.toLinearMap ∘ₗ inl R V W) ∘ₗ a}) :
+    (e.endExtensionEquiv a).symm g = (fst R V W ∘ₗ e.symm.conjRingEquiv g.val ∘ₗ inr R V W,
+      snd R V W ∘ₗ e.symm.conjRingEquiv g.val ∘ₗ inr R V W) :=
+  (rfl)
+
+end Extension
+
+end LinearEquiv
 
 namespace LinearMap
 

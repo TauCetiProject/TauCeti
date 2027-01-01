@@ -58,6 +58,10 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
 * `TauCeti.BlockCongruenceSubgroup.exists_blockUDL`: the Iwahori decomposition of `P_lev(⊤, K)`
   for `K` in the Jacobson radical, as block upper unitriangular, block diagonal, and block lower
   unitriangular factors, the last one congruent to the identity modulo `K`.
+* `TauCeti.BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular`: the same
+  decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
+* `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
+  elements of the image of a principal congruence subgroup, in terms of their entries.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
   `P_lev(J, K)` (`TauCeti.BlockCongruenceSubgroup.ker_diagBlocks`), surjective for `J` in the
   Jacobson radical (`TauCeti.BlockCongruenceSubgroup.diagBlocks_surjective`).
@@ -157,18 +161,42 @@ theorem blockTriangularGroup_le_blockCongruenceSubgroup :
       rw [mem_blockTriangularGroup_iff.mp hg h]
       exact zero_mem K, fun _ _ _ ↦ Submodule.mem_top⟩
 
-/-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
-finite: it contains the kernel of reduction modulo `K ⊓ J`. -/
-instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
-    (blockCongruenceSubgroup lev J K).FiniteIndex := by
-  refine Subgroup.finiteIndex_of_le (H := (GeneralLinearGroup.map (n := m)
-    (Ideal.Quotient.mk (K ⊓ J))).ker) fun g hg ↦ ?_
-  have hgij (i j : m) : (g : Matrix m m R) i j - (1 : Matrix m m R) i j ∈ K ⊓ J := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-    simpa [Matrix.one_apply, apply_ite] using congr($(MonoidHom.mem_ker.mp hg) i j)
+/-- Every block upper unitriangular matrix lies in `P_lev(J, K)`, for all ideals `J` and `K`. -/
+theorem unitriangularSubgroup_le_blockCongruenceSubgroup :
+    unitriangularSubgroup lev R ≤ blockCongruenceSubgroup lev J K := fun g hg ↦ by
+  rw [mem_unitriangularSubgroup] at hg
+  rw [mem_blockCongruenceSubgroup_iff]
+  exact ⟨fun i j h ↦ by simp [hg.blockTriangular h],
+    fun i j h ↦ by simp [hg.apply_of_eq h]⟩
+
+/-- For `K ≤ J`, the block lower unitriangular elements of `P_lev(⊤, K)` lie in `P_lev(J, K)`:
+their entries below the diagonal blocks lie in `K`, and their diagonal blocks are identity
+matrices. -/
+theorem unitriangularSubgroup_toDual_inf_le_blockCongruenceSubgroup (hKJ : K ≤ J) :
+    unitriangularSubgroup (OrderDual.toDual ∘ lev) R ⊓ blockCongruenceSubgroup lev ⊤ K ≤
+      blockCongruenceSubgroup lev J K := fun g hg ↦ by
+  obtain ⟨hN, hNK⟩ := Subgroup.mem_inf.mp hg
+  rw [mem_unitriangularSubgroup] at hN
+  rw [mem_blockCongruenceSubgroup_iff_of_le le_top] at hNK
+  rw [mem_blockCongruenceSubgroup_iff_of_le hKJ]
+  exact ⟨hNK.1, fun i j h ↦ by simp [hN.apply_of_eq (congrArg OrderDual.toDual h)]⟩
+
+/-- The principal congruence subgroup modulo `K ⊓ J` is contained in the block congruence
+subgroup `P_lev(J, K)`. -/
+theorem ker_map_quotientMk_le_blockCongruenceSubgroup :
+    (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (K ⊓ J))).ker ≤
+      blockCongruenceSubgroup lev J K := by
+  intro g hg
+  have hgij := (GeneralLinearGroup.mem_ker_map_quotientMk_iff (K ⊓ J)).mp hg
   rw [mem_blockCongruenceSubgroup_iff]
   refine ⟨fun i j h ↦ ?_, fun i j _ ↦ (hgij i j).2⟩
-  simpa [Matrix.one_apply_ne (ne_of_apply_ne lev h.ne')] using hgij i j
+  exact GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev h.ne')
+
+/-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
+finite. -/
+instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
+    (blockCongruenceSubgroup lev J K).FiniteIndex :=
+  Subgroup.finiteIndex_of_le ker_map_quotientMk_le_blockCongruenceSubgroup
 
 /-! ### The diagonal blocks modulo `J` -/
 
@@ -339,7 +367,59 @@ theorem exists_blockUDL (hK : K ≤ Ring.jacobson R) {q : GL m R}
   rw [((blockTriangular_inv_of_blockTriangular hX).mul hqK) hij] at hNij
   simpa [f, Ideal.Quotient.eq_zero_iff_mem] using hNij
 
+/-- **Iwahori decomposition of `P_lev(⊤, K)` in `GL_m(R)`.** If `K` lies in the Jacobson radical,
+every element of `P_lev(⊤, K)` is a product `u * d * n` with `u` block upper unitriangular, `d` in
+the block diagonal Levi subgroup and `n ∈ P_lev(⊤, K)` block lower unitriangular. This is
+`TauCeti.BlockCongruenceSubgroup.exists_blockUDL` with the factors in subgroups of `GL_m(R)`. -/
+theorem exists_eq_unitriangular_mul_levi_mul_unitriangular (hK : K ≤ Ring.jacobson R)
+    {q : GL m R} (hq : q ∈ blockCongruenceSubgroup lev ⊤ K) :
+    ∃ u ∈ unitriangularSubgroup lev R, ∃ d ∈ leviSubgroup lev R,
+      ∃ n ∈ unitriangularSubgroup (OrderDual.toDual ∘ lev) R ⊓ blockCongruenceSubgroup lev ⊤ K,
+        q = u * d * n := by
+  obtain ⟨U, D, N, hU, hD, hD', hN, hNK, hDdet, hUDN⟩ := exists_blockUDL hK hq
+  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, by
+    rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
+    GeneralLinearGroup.mk'' D hDdet, (mem_leviSubgroup lev).mpr fun i j hij ↦ ?_,
+    GeneralLinearGroup.mk'' N hN.isUnit_det, Subgroup.mem_inf.mpr ⟨by
+      rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
+      (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
+        ⟨fun _ _ h ↦ hNK h, fun _ _ _ ↦ Submodule.mem_top⟩⟩, Units.ext ?_⟩
+  · rw [GeneralLinearGroup.val_mk'']
+    exact hij.lt_or_gt.elim (fun h ↦ hD' (OrderDual.toDual_lt_toDual.mpr h)) fun h ↦ hD h
+  · simpa only [Units.val_mul, GeneralLinearGroup.val_mk''] using hUDN
+
 end BlockCongruenceSubgroup
+
+/-- Let `S` be an `R`-algebra. A block unitriangular matrix over `S` lies in the image of the
+principal congruence subgroup of level `J` of `GL_m(R)` if and only if its entries above the
+diagonal blocks lie in the image of `J`. -/
+theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
+    [CommRing S] [Algebra R S] {u : GL m S} (hu : u ∈ unitriangularSubgroup lev S) :
+    u ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker.map
+        (GeneralLinearGroup.map (algebraMap R S)) ↔
+      ∀ ⦃i j⦄, lev i < lev j → u i j ∈ algebraMap R S '' J := by
+  constructor
+  · rintro ⟨g, hg, rfl⟩ i j hij
+    exact ⟨_, GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev hij.ne),
+      (GeneralLinearGroup.map_apply _ i j g).symm⟩
+  · intro h
+    choose! x hxJ hx using fun i j ↦ @h i j
+    let g : GL m R := BlockTriangularGroup.blockUnipotentGL (b := lev) fun p ↦ x p.val.1 p.val.2
+    refine ⟨g, (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun i j ↦ ?_,
+      Units.ext <| Matrix.ext fun i j ↦ ?_⟩
+    · obtain rfl | hij := eq_or_ne i j
+      · simp [g]
+      · by_cases h : lev i < lev j
+        · simpa [g, hij, h] using hxJ i j h
+        · simp [g, hij, h]
+    · rw [GeneralLinearGroup.map_apply]
+      by_cases h : lev i < lev j
+      · simp [g, h, ne_of_apply_ne lev h.ne, hx i j h]
+      · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu) i j
+          (not_lt.1 h)]
+        obtain rfl | hij := eq_or_ne i j
+        · simp [g]
+        · simp [g, hij, h]
 
 end Ranking
 

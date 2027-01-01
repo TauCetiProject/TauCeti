@@ -9,7 +9,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Probability.Moments.PaleyZygmund
 import TauCeti.Probability.Moments.SubGaussian.Basic
-import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+import TauCeti.Probability.Moments.SubGaussian.EvenMoments
 
 /-!
 # Anti-concentration of sub-Gaussian random variables

@@ -218,6 +218,15 @@ def IsQuadrangulation : Prop :=
 /-- A map is a quadrangulation iff every face has degree `4`. -/
 theorem isQuadrangulation_iff : M.IsQuadrangulation ↔ ∀ d, M.faceDegree d = 4 := Iff.rfl
 
+/-- If two steps of the face permutation lead from the dart `x` to another dart `y`, and two more
+steps lead back to `x`, then the face of `x` has degree `4`. -/
+theorem faceDegree_eq_four {x y : D} (hxy : M.facePerm^[2] x = y) (hyx : M.facePerm^[2] y = x)
+    (hne : y ≠ x) : M.faceDegree x = 4 := by
+  have h4 : M.facePerm^[2 + 2] x = x := by rw [iterate_add_apply, hxy, hyx]
+  rw [faceDegree_def]
+  refine minimalPeriod_eq_prime_pow (p := 2) (k := 1) ?_ h4
+  rwa [pow_one, IsPeriodicPt, IsFixedPt, hxy]
+
 /-- The faces of a quadrangulation have degree `4`. -/
 theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
     M.faceDegree d = 4 := hM d
@@ -225,20 +234,13 @@ theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
 /-- The face permutation of a quadrangulation returns to its starting dart after four steps. -/
 theorem IsQuadrangulation.facePerm_iterate_four (hM : M.IsQuadrangulation) (d : D) :
     M.facePerm^[4] d = d := by
-  have hdeg : minimalPeriod M.facePerm d = 4 := by
-    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
-  have h := isPeriodicPt_minimalPeriod M.facePerm d
-  rw [hdeg] at h
-  exact h
+  simpa only [hM.faceDegree_eq d] using M.iterate_facePerm_faceDegree d
 
 /-- The first three iterates of the face permutation of a quadrangulation differ from the
 starting dart. -/
 theorem IsQuadrangulation.facePerm_iterate_ne_self (hM : M.IsQuadrangulation) (d : D) {k : ℕ}
-    (hk1 : 0 < k) (hk4 : k < 4) : M.facePerm^[k] d ≠ d := by
-  have hdeg : minimalPeriod M.facePerm d = 4 := by
-    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
-  exact fun h ↦ Function.not_isPeriodicPt_of_pos_of_lt_minimalPeriod
-    (f := (M.facePerm : D → D)) hk1.ne' (by omega) h
+    (hk1 : 0 < k) (hk4 : k < 4) : M.facePerm^[k] d ≠ d :=
+  mt (M.iterate_facePerm_eq_self_iff (hk4.trans_eq (hM.faceDegree_eq d).symm)).1 hk1.ne'
 
 variable (M) in
 /-- The mirror image of a map is a quadrangulation iff the map is. -/

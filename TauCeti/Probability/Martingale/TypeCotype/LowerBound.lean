@@ -354,10 +354,10 @@ private theorem exit_bounds (hp : 1 < p) (ht : 1 < t) (hr : 1 < r) {C : ℝ≥0}
   constructor
   · intro h
     exact le_of_moments hp₀ hq hd₁ (by positivity) hf_lim hs fun n ↦
-      h.eLpNorm_le_of_martingaleOnCover ht.le hp.le hf (fun j _ ↦ path_memLp hr hd j _)
+      h.eLpNorm_le_of_martingaleOnCover ht.le hp.le hf
   · intro h
     exact le_of_moments hp₀ hq (by positivity) hd₁ hs hf_lim fun n ↦
-      h.eLpNorm_jumpNorm_le_of_martingaleOnCover ht.le hp.le hf (fun j _ ↦ path_memLp hr hd j _)
+      h.eLpNorm_jumpNorm_le_of_martingaleOnCover ht.le hp.le hf
 
 end GeometricStopping
 

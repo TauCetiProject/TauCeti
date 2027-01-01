@@ -68,6 +68,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseLatourLevelPoint_apply_snd`, `morseLatourLevelPoint_of_le_apply`,
   `morseLatourLevelPoint_of_apply_le`: on a recorded level the point is the recorded point, below
   the level of the end it is the end, and above the level of the start it is the start.
+* `morseLatourLevelPoint_mem_unstableSet`: if the end lies in the unstable manifold of the start, so
+  do all the points of the half-trajectory.
 * `continuousOn_morseLatourLevelPoint`: the point depends continuously on the point of the cell and
   the level.
 * `morseLatourLevelPoint_morseLatourCellComp_of_le`,
@@ -325,6 +327,45 @@ theorem morseLatourLevelPoint_apply_snd (i : c ⁻¹' Iio (f x)) :
     rw [hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 hyw)]
     exact le_max_left _ _
   rw [morseLatourLevelPoint_eq hf hdense hyw hW hWy hWw, max_eq_right hle, hWw]
+
+include hc in
+/-- **An unbroken half-trajectory stays in the unstable manifold.** If the end of a broken
+half-trajectory leaving `x` lies in `W^u(x)`, no trajectory breaks off, and all the points of the
+half-trajectory lie in `W^u(x)`. -/
+theorem morseLatourLevelPoint_mem_unstableSet (hy : yw.1 ∈ hX.flow.unstableSet x) (a : ℝ) :
+    hX.morseLatourLevelPoint c x yw a ∈ hX.flow.unstableSet x := by
+  have hx := hX.mfderiv_eq_zero_of_mem_unstableSet hy
+  have hxu : x ∈ hX.flow.unstableSet x := (hX.mem_unstableSet_inter_stableSet_self hx).1
+  rcases eq_or_ne yw.1 x with hyx | hyx
+  · rcases le_total a (f x) with ha | ha
+    · rwa [morseLatourLevelPoint_of_le_apply hf hc hdense hyw (ha.trans_eq (by rw [hyx]))]
+    · rwa [morseLatourLevelPoint_of_apply_le hf hc hdense hyw ha]
+  -- The orbit of the end runs from `x` to a critical point `r`; record it on the levels of `c`.
+  obtain ⟨r, hxr, hyr⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hy hyx
+  have hr := hX.mfderiv_eq_zero_of_mem_stableSet hyr.2
+  have hyI := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr hyr
+  have hdr := subset_closure_range_domRestrict_preimage isOpen_Ioo
+    (hdense ⟨r, mem_criticalPoints_iff_mfderiv_eq_zero.2 hr⟩)
+  have hlevel {b : ℝ} (hb : b ∈ Ioo (f r) (f x)) :=
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hyr hb.1 hb.2).exists
+  choose t ht using fun i : c ⁻¹' Ioo (f r) (f x) ↦ hlevel i.property
+  have hW : ∀ i, f (hX.flow (t i) yw.1) = (c ⁻¹' Ioo (f r) (f x)).domRestrict c i ∧
+      ∃ s, hX.flow s yw.1 = hX.flow (t i) yw.1 := fun i ↦ ⟨ht i, t i, rfl⟩
+  have hWm := hX.mem_morseTrajectoryRecords.2 ⟨yw.1, hyr, hW⟩
+  rw [morseLatourLevelPoint_eq hf hdense hyw
+    (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hxr _ hWm)
+    (hX.morseLevelPoint_eq_of_orbit hf hdr hyr hW
+      (.inr (.inr ⟨0, Flow.map_zero_apply _ _⟩))) fun i ↦ ?_]
+  · rcases le_or_gt (f x) (max (f yw.1) a) with hb | hb
+    · rwa [morseLevelPoint_of_apply_le hb]
+    · exact (hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hdr hWm
+        ⟨lt_max_of_lt_left hyI.1, hb⟩).1
+  · -- The recorded points of the half-trajectory lie on the orbit of its end.
+    obtain ⟨s, hs⟩ := hlevel (b := max (f yw.1) (c i)) ⟨lt_max_of_lt_left hyI.1,
+      max_lt hyI.2 i.property⟩
+    exact hX.morseLevelPoint_eq_of_orbit hf hdr hyr hW (.inr (.inr
+      (hX.exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 hyw)
+        hs.ge)))
 
 omit hyw in
 /-- **Limits of prolongations are prolongations.** Let points `q n` of the product of the Latour

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.ProdThomPair
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.NormalChart
 import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 
 /-!
@@ -53,6 +54,10 @@ singular cohomology, inverse to pullback along the projection
 (`TauCeti.prodThomPairFiberSingularCohomologyIso`). This identifies each cohomology class on
 the product Thom pair with its restriction to any chosen normal fibre.
 
+For a chart flattening a support onto the zero-normal plane, the relative cohomology of the
+chart ball is identified with that of the normal fibre in every degree
+(`OpenPartialHomeomorph.chartBallNormalSingularCohomologyIso`).
+
 ## Main definitions and results
 
 * `TauCeti.prodThomPairFiberSingularCohomologyIso`: the all-degree normal-fibre comparison for a
@@ -79,6 +84,9 @@ the product Thom pair with its restriction to any chosen normal fibre.
   Princeton (1974), §10.
 * The contractible-base normal-fibre comparison is adapted from
   [Paul-Lez/HodgeConjecture, NormalSlicePurity.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalSlicePurity.lean).
+* The chart comparison follows the homological construction
+  `OpenPartialHomeomorph.chartBallNormalSingularHomologyIso` in
+  [Paul-Lez/HodgeConjecture, FlattenedSupport.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/FlattenedSupport.lean).
 -/
 
 public section
@@ -302,3 +310,50 @@ theorem bijective_singularCohomologyδ_prodThomPair_comp_inr [ContractibleSpace 
 end Projection
 
 end TauCeti
+
+namespace OpenPartialHomeomorph
+
+section NormalChart
+
+variable {M E F : Type w} [TopologicalSpace M]
+  [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+  (e : OpenPartialHomeomorph M (E × F)) {b : M} {r : ℝ}
+  (hr : 0 < r) (hball : Metric.ball (e b) r ⊆ e.target)
+  {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (R : C) (k : Type*) [Ring k] [Linear k C] (N : C)
+
+/-- Relative singular cohomology of a flattened chart ball is the local cohomology of its normal
+fibre. The tangential vector space is contractible, and the comparison works in every degree. -/
+def chartBallNormalSingularCohomologyIso {S : Set M} (hzero : (e b).2 = 0)
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) (n : ℕ) :
+    (TopPair.interPair (X := TopCat.of M) (e.chartBall b r) Sᶜ).singularCohomology R k N n ≅
+      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularCohomology R k N n :=
+  TopPair.singularCohomologyMapIso R k N (e.chartBallProdThomPairIso hr hball hzero hS) n ≪≫
+    TauCeti.prodThomPairFiberSingularCohomologyIso F R k N (0 : E) n
+
+/-- The comparison is pullback along the normal fibre followed by the radial chart. -/
+@[simp] lemma chartBallNormalSingularCohomologyIso_hom {S : Set M} (hzero : (e b).2 = 0)
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) (n : ℕ) :
+    (chartBallNormalSingularCohomologyIso e hr hball R k N hzero hS n).hom =
+      TopPair.singularCohomologyMap
+        (TauCeti.prodThomPairFiberMap F (0 : E) ≫
+          (e.chartBallProdThomPairIso hr hball hzero hS).hom) n := by
+  simp only [chartBallNormalSingularCohomologyIso, Iso.trans_hom,
+    TopPair.singularCohomologyMapIso_hom, TauCeti.prodThomPairFiberSingularCohomologyIso_hom,
+    TopPair.singularCohomologyMap_comp]
+
+/-- The inverse comparison is pullback along the normal projection after the inverse radial
+chart. -/
+@[simp] lemma chartBallNormalSingularCohomologyIso_inv {S : Set M} (hzero : (e b).2 = 0)
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) (n : ℕ) :
+    (chartBallNormalSingularCohomologyIso e hr hball R k N hzero hS n).inv =
+      TopPair.singularCohomologyMap
+        ((e.chartBallProdThomPairIso hr hball hzero hS).inv ≫ TauCeti.prodThomPairSnd E F) n := by
+  simp only [chartBallNormalSingularCohomologyIso, Iso.trans_inv,
+    TopPair.singularCohomologyMapIso_inv, TauCeti.prodThomPairFiberSingularCohomologyIso_inv,
+    TopPair.singularCohomologyMap_comp]
+
+end NormalChart
+
+end OpenPartialHomeomorph

@@ -11,11 +11,13 @@ public import TauCeti.Analysis.ODE.RungeKutta.Order.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Conditions
 import TauCeti.Analysis.ODE.OneStep.UniformDefect
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Analysis.ODE.RungeKutta.Order.Bound
+import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
 import TauCeti.Analysis.ODE.RungeKutta.Order.Sufficiency
 import TauCeti.Analysis.ODE.RungeKutta.Smoothness
 
 /-!
-# The defect of explicit Runge–Kutta methods of order `p ≤ 4`
+# The order of explicit Runge–Kutta methods and the order conditions through `p ≤ 4`
 
 An explicit Runge–Kutta method has order `p` when, along every solution `y` of a smooth equation
 `y' = f(t, y)` on `[a, b]`, its defect satisfies
@@ -31,6 +33,15 @@ condition `c = A 𝟙`, for solutions in an arbitrary real normed space and a fi
 `TauCeti.ButcherTableau.OrderConditions.isBigO`; it is uniform on `[a, b]`, because the increment
 function of an explicit method is as smooth as the field
 (`TauCeti.exists_norm_oneStepDefect_le_of_isBigO`).
+
+Conversely, the uniform bound for the steps `h ≥ 0` gives the local error bound as `h → 0` from
+both sides, since a step of size `h < 0` for `y' = f(t, y)` is a step of size `-h > 0` for the
+reversed equation `w' = -f(-t, w)`, solved by `t ↦ y (-t)`
+(`TauCeti.ButcherTableau.increment_neg_comp_neg`). So for explicit tableaux the uniform and the
+local order coincide, and the necessity of the tree conditions for the local order makes the order
+conditions through `p ≤ 4` necessary as well. It also bounds the order of an explicit method by its
+number of stages, since an explicit tableau with `s` stages fails the tree condition of the tall
+tree with `s + 1` vertices.
 
 ## Main declarations
 
@@ -49,12 +60,25 @@ function of an explicit method is as smooth as the field
   satisfies the order conditions through `p ≤ 4` has order `p`.
 * `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_le_of_orderConditions`: for an explicit
   tableau with `c = A 𝟙` that satisfies the order conditions through `p ≤ 4`, and a field of
-  class `C^p` that is Lipschitz in the state, the global error of the method is `O(hmax ^ p)`.
+  class `C^p` that is Lipschitz in the state, one constant `C` bounds the defect by
+  `C h ^ (p + 1)` and the global error of the method by a Grönwall bound that is `O(hmax ^ p)`
+  when `y₀ = y a`.
+* `TauCeti.ButcherTableau.hasOrder_iff_hasLocalOrder`: for an explicit tableau the uniform and the
+  local order coincide.
+* `TauCeti.ButcherTableau.HasOrder.treeConditions`: an explicit tableau of order `p` satisfies the
+  tree conditions through `p`.
+* `TauCeti.ButcherTableau.not_hasOrder_of_isExplicit`: an explicit tableau with `s` stages does not
+  have order `p > s`.
+* `TauCeti.ButcherTableau.hasOrder_iff_orderConditions`: an explicit tableau with `c = A 𝟙` has
+  order `p ≤ 4` exactly when it satisfies the order conditions through `p`.
 
 ## References
 
 * E. Hairer, S. P. Nørsett and G. Wanner, *Solving Ordinary Differential Equations I: Nonstiff
   Problems*, 2nd ed., Springer, 1993, Definition II.1.2, p. 134, and Theorems II.3.1 and II.3.4.
+* J. C. Butcher, *Runge–Kutta methods*, Scholarpedia **2**(9):3147, 2007, section Order
+  conditions, for the necessity of the order conditions, and section Explicit Runge–Kutta
+  methods, for the bound on the order of explicit methods.
 -/
 
 public section
@@ -146,7 +170,8 @@ theorem exists_norm_oneStepDefect_le_of_orderConditions (hT : T.IsExplicit)
 
 /-- **Convergence of order `p`.** Let the explicit tableau satisfy `c = A 𝟙` and the order
 conditions through `p ≤ 4`, let `f` be of class `C^p` in `(t, y)` and `L`-Lipschitz in `y`, and let
-`y` solve `y' = f(t, y)` on `[a, b]`. Then there is a constant `C` such that, on every mesh from `a`
+`y` solve `y' = f(t, y)` on `[a, b]`. Then there is a constant `C` that bounds the defect of `y` by
+`C h ^ (p + 1)` for all steps `h ≥ 0` inside `[a, b]`, and such that, on every mesh from `a`
 inside `[a, b]` with steps in `[0, hmax]`, the numerical solution from `y₀` satisfies
 `‖y (t_n) - Y n‖ ≤ gronwallBound ‖y a - y₀‖ K (C hmax ^ p) (t_n - a)`, with the Lipschitz constant
 `K = T.explicitLipschitzConst L hmax` of the increment function. For `y₀ = y a` the
@@ -155,14 +180,16 @@ theorem exists_norm_sub_oneStepSeq_le_of_orderConditions (hT : T.IsExplicit)
     (hc : ∀ i, T.c i = ∑ j, T.A i j) (hp : p ≤ 4) (hord : T.OrderConditions p)
     (hf : ContDiff ℝ p (uncurry f)) {L : ℝ≥0} (hL : ∀ t, LipschitzWith L (f t))
     (hy : IsIntegralCurveOn y f (Icc a b)) :
-    ∃ C : ℝ, ∀ (y₀ : E) (hmax : ℝ) (N : ℕ) (h : ℕ → ℝ), (∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) →
-      meshNode a h N ≤ b → ∀ n ≤ N,
-        ‖y (meshNode a h n) - oneStepSeq (T.increment f) a h y₀ n‖ ≤
-          gronwallBound ‖y a - y₀‖ (T.explicitLipschitzConst L hmax) (C * hmax ^ p)
-            (meshNode a h n - a) := by
+    ∃ C : ℝ, (∀ t h, a ≤ t → 0 ≤ h → t + h ≤ b →
+        ‖oneStepDefect (T.increment f) y t h‖ ≤ C * h ^ (p + 1)) ∧
+      ∀ (y₀ : E) (hmax : ℝ) (N : ℕ) (h : ℕ → ℝ), (∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) →
+        meshNode a h N ≤ b → ∀ n ≤ N,
+          ‖y (meshNode a h n) - oneStepSeq (T.increment f) a h y₀ n‖ ≤
+            gronwallBound ‖y a - y₀‖ (T.explicitLipschitzConst L hmax) (C * hmax ^ p)
+              (meshNode a h n - a) := by
   obtain ⟨C, hC⟩ := exists_norm_oneStepDefect_le_of_orderConditions hT hc hp hord hf hy
-  exact ⟨C, fun y₀ hmax N h hh hb n hn ↦ norm_sub_oneStepSeq_increment_le_of_isExplicit hT hL y₀ hh
-    hb (fun t r ht hr _ hb ↦ hC t r ht hr hb) hn⟩
+  exact ⟨C, hC, fun y₀ hmax N h hh hb n hn ↦ norm_sub_oneStepSeq_increment_le_of_isExplicit hT hL
+    y₀ hh hb (fun t r ht hr _ hb ↦ hC t r ht hr hb) hn⟩
 
 end NormedSpace
 
@@ -179,6 +206,68 @@ through `p ≤ 4` has order `p`. -/
 theorem OrderConditions.hasOrder (hord : T.OrderConditions p) (hp : p ≤ 4) (hT : T.IsExplicit)
     (hc : ∀ i, T.c i = ∑ j, T.A i j) : T.HasOrder p :=
   (hord.hasLocalOrder hp hc).hasOrder hT
+
+/-! ### Necessity -/
+
+/-- **The uniform order of an explicit method is local.** If the defect along the solutions of
+smooth equations on intervals is at most `C h ^ (p + 1)` for the steps `h ≥ 0`, then the local
+error is `O(h ^ (p + 1))` as `h → 0` from both sides. The steps `h < 0` from `t₀` are the steps
+`-h > 0` from `-t₀` of the reversed equation `w' = -f(-r, w)`, solved by `r ↦ u (-r)`. -/
+theorem HasOrder.hasLocalOrder (hT : T.IsExplicit) (hord : T.HasOrder p) : T.HasLocalOrder p := by
+  refine hasLocalOrder_iff.2 fun d f u k t₀ hf hu _ hstage ↦ ?_
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hu
+  have hderiv {r : ℝ} (h₁ : t₀ - ε / 2 ≤ r) (h₂ : r ≤ t₀ + ε / 2) :
+      HasDerivAt u (f r (u r)) r :=
+    hball (by rw [Real.dist_eq, abs_lt]; constructor <;> linarith)
+  -- The bound for the steps `h ≥ 0` from `t₀`.
+  obtain ⟨C, hC⟩ := hasOrder_iff.1 hord d f u t₀ (t₀ + ε / 2) hf fun r hr ↦
+    (hderiv (by linarith [hr.1]) hr.2).hasDerivWithinAt
+  -- The bound for the steps `h ≥ 0` from `-t₀` of the reversed equation.
+  obtain ⟨C', hC'⟩ := hasOrder_iff.1 hord d (fun r v ↦ -f (-r) v) (fun r ↦ u (-r)) (-t₀)
+    (-t₀ + ε / 2) (by simp only [uncurry_def]; fun_prop) fun r hr ↦ by
+      have := (hderiv (r := -r) (by linarith [hr.2]) (by linarith [hr.1])).scomp r
+        (hasDerivAt_neg r)
+      simpa [comp_def] using this.hasDerivWithinAt
+  have hrev (h : ℝ) : oneStepDefect (T.increment fun r v ↦ -f (-r) v) (fun r ↦ u (-r)) (-t₀) h =
+      oneStepDefect (T.increment f) u t₀ (-h) := by
+    simp only [oneStepDefect_def, increment_neg_comp_neg, neg_neg, neg_add, smul_neg, neg_smul,
+      ← sub_eq_add_neg]
+  refine IsBigO.of_bound (max C C') ?_
+  filter_upwards [hstage, Icc_mem_nhds (show -(ε / 2) < 0 by linarith) (half_pos hε)]
+    with h hk hh
+  -- The stage vector of an explicit tableau is unique, so the branch is `stages`.
+  have hks : T.stages f t₀ (u t₀) h = k h :=
+    stages_eq_of_isStage hk fun _ hk' ↦
+      (existsUnique_isStage_of_isExplicit hT _ _ _ _).unique hk' hk
+  rw [← hks, ← sub_sub, ← increment_def, ← oneStepDefect_def, norm_pow, Real.norm_eq_abs]
+  rcases le_total 0 h with h0 | h0
+  · rw [abs_of_nonneg h0]
+    exact (hC t₀ h le_rfl h0 (by linarith [hh.2])).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  · have h0' : 0 ≤ -h := neg_nonneg.2 h0
+    rw [abs_of_nonpos h0, ← neg_neg h, ← hrev, neg_neg]
+    exact (hC' (-t₀) (-h) le_rfl h0' (by linarith [hh.1])).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity))
+
+/-- **Uniform and local order coincide for explicit tableaux.** -/
+theorem hasOrder_iff_hasLocalOrder (hT : T.IsExplicit) : T.HasOrder p ↔ T.HasLocalOrder p :=
+  ⟨HasOrder.hasLocalOrder hT, HasLocalOrder.hasOrder hT⟩
+
+/-- **Necessity of the tree conditions.** An explicit tableau of order `p` satisfies the tree
+conditions through `p`: `Φ(t) = 1 / γ(t)` for every rooted tree `t` with at most `p` vertices. -/
+theorem HasOrder.treeConditions (hT : T.IsExplicit) (hord : T.HasOrder p) : T.TreeConditions p :=
+  (hord.hasLocalOrder hT).hasAutonomousOrder.treeConditions
+
+/-- **The order barrier for explicit methods.** An explicit tableau with `s` stages does not have
+order `p > s`. -/
+theorem not_hasOrder_of_isExplicit (hT : T.IsExplicit) (hp : s < p) : ¬T.HasOrder p :=
+  fun hord ↦ hp.not_ge (le_of_treeConditions_of_isExplicit hT (hord.treeConditions hT))
+
+/-- **The order conditions characterise the order.** An explicit tableau with `c = A 𝟙` has order
+`p ≤ 4` exactly when it satisfies the order conditions through `p`. -/
+theorem hasOrder_iff_orderConditions (hT : T.IsExplicit) (hc : ∀ i, T.c i = ∑ j, T.A i j)
+    (hp : p ≤ 4) : T.HasOrder p ↔ T.OrderConditions p := by
+  rw [hasOrder_iff_hasLocalOrder hT, hasLocalOrder_iff_orderConditions hc hp]
 
 end ButcherTableau
 

@@ -26,6 +26,7 @@ vertical section (value `⊤`) or contains the entire vertical line (value `⊥`
   second-countable space.
 * `Antitone.epiTendsto` and `Monotone.epiTendsto` compute monotone epi-limits using lower
   semicontinuous regularization.
+* `Convex.convex_epigraph_lscRegularization`: the regularization of a convex function is convex.
 
 ## References
 
@@ -128,6 +129,11 @@ theorem comp (h : EpiTendsto F f) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atT
     EpiTendsto (fun k ↦ F (φ k)) f :=
   epiTendsto_def.mpr ((epiTendsto_def.mp h).comp hφ)
 
+/-- Epi-convergence depends only on the eventual values of the sequence. -/
+theorem congr' (h : EpiTendsto F f) {G : ℕ → X → EReal} (hFG : F =ᶠ[atTop] G) :
+    EpiTendsto G f :=
+  epiTendsto_def.mpr ((epiTendsto_def.mp h).congr' (hFG.mono fun _ hn ↦ by simp only [hn]))
+
 /-- An epi-limit is lower semicontinuous, without any countability assumption. -/
 theorem lowerSemicontinuous (h : EpiTendsto F f) : LowerSemicontinuous f := by
   rw [← (epiTendsto_iff_gammaLiminf_eq_and_gammaLimsup_eq.mp h).1]
@@ -182,5 +188,11 @@ unique epi-limit. -/
   have h : EpiTendsto (fun _ ↦ f) (lscRegularization f) := by
     simpa only [iInf_const] using Antitone.epiTendsto (F := fun _ ↦ f) antitone_const
   exact ⟨h.unique, fun he ↦ he ▸ h⟩
+
+/-- **The lower semicontinuous regularization of a convex function is convex.** -/
+theorem _root_.Convex.convex_epigraph_lscRegularization [AddCommMonoid X] [SMul ℝ X]
+    [ContinuousAdd X] [ContinuousConstSMul ℝ X] (hf : Convex ℝ {p : X × ℝ | f p.1 ≤ p.2}) :
+    Convex ℝ {p : X × ℝ | lscRegularization f p.1 ≤ p.2} :=
+  (epiTendsto_const_iff.2 rfl).convex_epigraph (.of_forall fun _ ↦ hf)
 
 end TauCeti
