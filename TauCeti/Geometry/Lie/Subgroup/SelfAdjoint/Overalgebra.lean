@@ -138,16 +138,6 @@ theorem inf_nonnegEigenspaces_ad_le_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
     · exact le_rfl
     · exact h μ (mem_restrictedRoots_iff_exists.2 ⟨hμ0, Z, hZ, hZ0⟩) hX
 
-/-- If the Lie algebra of `G` is stable under transposition and `𝔞` consists of symmetric matrices,
-`Zᵀ` lies in `𝔤_{-μ}` for every `Z ∈ 𝔤_μ`. -/
-private theorem transpose_mem_restrictedRootSpace_neg (hs : ∀ H ∈ 𝔞, H.IsSymm)
-    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) {μ : Dual ℝ 𝔞} {Z : Matrix m m ℝ}
-    (hZ : Z ∈ G.restrictedRootSpace 𝔞 μ) : Zᵀ ∈ G.restrictedRootSpace 𝔞 (-μ) := by
-  obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-  refine mem_restrictedRootSpace.2 ⟨hstar Z hZG, fun H ↦ ?_⟩
-  rw [LinearMap.neg_apply, neg_smul,
-    (hs H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hZμ H)]
-
 /-- `Subgroup.inf_nonnegEigenspaces_ad_eq_iff` for elements of a space `𝔞` of commuting matrices. -/
 private theorem inf_nonnegEigenspaces_ad_eq_iff_of_commute (hs : ∀ H ∈ 𝔞, H.IsSymm)
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
@@ -159,10 +149,8 @@ private theorem inf_nonnegEigenspaces_ad_eq_iff_of_commute (hs : ∀ H ∈ 𝔞,
     G.linearLieSubalgebra.toSubmodule ⊓ (ad ℝ (Matrix m m ℝ) X).nonnegEigenspaces =
         G.linearLieSubalgebra.toSubmodule ⊓ (ad ℝ (Matrix m m ℝ) Y).nonnegEigenspaces ↔
       ∀ Z ∈ G.linearLieAlgebra, (Commute Z (X : Matrix m m ℝ) ↔ Commute Z (Y : Matrix m m ℝ)) := by
-  have hneg {μ : Dual ℝ 𝔞} (hμ : μ ∈ G.restrictedRoots 𝔞) : -μ ∈ G.restrictedRoots 𝔞 := by
-    obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
-    exact mem_restrictedRoots_iff_exists.2 ⟨neg_ne_zero.2 hμ0, Zᵀ,
-      transpose_mem_restrictedRootSpace_neg hs hstar hZ, (transpose_eq_zero (M := Z)).not.2 hZ0⟩
+  have hneg {μ : Dual ℝ 𝔞} (hμ : μ ∈ G.restrictedRoots 𝔞) : -μ ∈ G.restrictedRoots 𝔞 :=
+    (neg_mem_restrictedRoots_iff hstar hs).2 hμ
   have hker {Z A : Matrix m m ℝ} : Commute Z A ↔ Z ∈ LinearMap.ker (ad ℝ (Matrix m m ℝ) A) := by
     rw [LinearMap.mem_ker, ad_apply, ← commute_iff_lie_eq, Commute.symm_iff]
   rw [inf_nonnegEigenspaces_ad_le_iff hs hc hle] at hX hY
@@ -347,7 +335,7 @@ theorem exists_eq_nonnegEigenspaces_of_le
     rcases le_or_gt 0 (μ H₀) with h0 | h0
     · exact hroot hZ hZ0 h0
     · -- `Zᵀ ∈ 𝔤_{-μ}` lies in `𝔮`, so `0 ≤ -μ Y`. Hence `μ Y = 0`, and `Z = Zᵀᵀ ∈ 𝔮`.
-      have hZT := transpose_mem_restrictedRootSpace_neg h𝔞.isSymm hstar hZ
+      have hZT := (transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞.isSymm).2 hZ
       have hZT0 : Zᵀ ≠ 0 := (transpose_eq_zero (M := Z)).not.2 hZ0
       obtain ⟨h1, h2⟩ := hY (-μ) Zᵀ hZT (hroot hZT hZT0 (by simpa using h0.le)) hZT0
       rw [LinearMap.neg_apply] at h1 h2
