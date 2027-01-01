@@ -25,7 +25,9 @@ Hausdorff measure of its reduced boundary, and of the part of its essential boun
 finite weighted perimeter in `Ω` has locally finite perimeter there
 (`TauCeti.exists_totalVariationOn_indicator_ne_top_of_weightedPerimeter_ne_top`), so the
 reduced-boundary formula holds for it
-(`TauCeti.weightedPerimeter_eq_lintegral_reducedBoundary_of_ne_top`).
+(`TauCeti.weightedPerimeter_eq_lintegral_reducedBoundary_of_ne_top`). The density `e^{−W}` is
+integrable on the reduced boundary of every set of finite weighted perimeter
+(`TauCeti.integrableOn_exp_neg_reducedBoundary`).
 
 The proof combines `V_μ(u; Ω) = ∫_Ω e^{−W} d|Du|`
 (`TauCeti.weightedVariation_eq_lintegral_variationMeasure`) with De Giorgi's theorem
@@ -104,5 +106,19 @@ theorem weightedPerimeter_eq_lintegral_reducedBoundary_of_ne_top (hW : ContDiff 
         ∂μHE[finrank ℝ E - 1] :=
   weightedPerimeter_eq_lintegral_reducedBoundary hW (locallyIntegrableOn_indicator_const hs 1)
     (exists_totalVariationOn_indicator_ne_top_of_weightedPerimeter_ne_top hW hs h)
+
+/-- For a `C¹` weight `W`, the density `e^{−W}` is integrable, for the `(n − 1)`-dimensional
+Hausdorff measure, on the reduced boundary in `Ω` of a set of finite weighted perimeter in `Ω`. The
+set need not be null-measurable, since otherwise its reduced boundary is empty. -/
+theorem integrableOn_exp_neg_reducedBoundary (hW : ContDiff ℝ 1 W)
+    (h : weightedPerimeter W Ω s ≠ ∞) :
+    IntegrableOn (fun x => Real.exp (-W x)) (reducedBoundary volume Ω s)
+      μHE[finrank ℝ E - 1] := by
+  obtain hs | ⟨x, hx⟩ := (reducedBoundary volume Ω s).eq_empty_or_nonempty
+  · simp [hs]
+  obtain ⟨hu, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
+  exact ⟨hW.continuous.neg.rexp.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal
+    (ae_of_all _ fun _ => (Real.exp_pos _).le)).2
+    (weightedPerimeter_eq_lintegral_reducedBoundary hW hu hfin ▸ h.lt_top)⟩
 
 end TauCeti

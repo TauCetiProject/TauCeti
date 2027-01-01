@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Basic
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Away
-import TauCeti.RingTheory.GradedAlgebra.Veronese.Basic
+import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Veronese
 
 /-!
 # The section ring of a divisor
@@ -336,15 +336,8 @@ constant field of `F` (`TauCeti.riemannRochSpace_zero`). -/
 theorem exists_riemannRochSpace_mul_eq_pow (D : Divisor k F)
     [Algebra.FiniteType (sectionRingGrade D 0) (sectionRing D)] :
     ∃ e, 0 < e ∧ ∀ ⦃e'⦄, e ∣ e' → ∀ ⦃m⦄, m ≠ 0 →
-      riemannRochSpace ((m * e') • D) = riemannRochSpace (e' • D) ^ m := by
-  obtain ⟨e, he, hgen⟩ :=
-    TauCeti.GradedAlgebra.exists_grade_mul_eq_pow (sectionRingGrade D)
-  refine ⟨e, he, fun {e'} he' {m} hm ↦ ?_⟩
-  have hgrade := hgen (e' := e') he' (m := m) hm
-  have hmap := congrArg (Submodule.map (coeffSubalgebra.evalOne _).toLinearMap) hgrade
-  rw [coeffSubalgebra.map_evalOne_grade, Submodule.map_pow,
-    coeffSubalgebra.map_evalOne_grade] at hmap
-  exact hmap
+      riemannRochSpace ((m * e') • D) = riemannRochSpace (e' • D) ^ m :=
+  coeffSubalgebra.exists_mul_eq_pow fun n : ℕ ↦ riemannRochSpace (n • D)
 
 /-! ### The homogeneous localizations of the section ring -/
 

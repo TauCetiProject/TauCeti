@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -23,6 +24,9 @@ scalar automorphisms of `L` and `K`, and commutes with bialgebra morphisms. This
 splitting-field characters with geometric characters while retaining the Galois action. In
 particular an automorphism of `K` fixing `L` fixes all characters over `K`
 (`GroupLike.smul_eq_self_of_span_eq_top`).
+
+An isomorphism of scalar rings over `k` identifies the characters without any splitting assumption
+(`AlgEquiv.groupLikeScalarCongr`).
 
 The construction uses `groupLikeBaseChangeEquiv` and `baseChangeTowerBialgEquiv`.
 -/
@@ -54,6 +58,14 @@ theorem val_groupLikeScalarTowerHom (x : _root_.GroupLike L (L ⊗[k] A)) :
     BialgEquiv.val_mapGroupLike, val_groupLikeBaseChange]
   exact TensorProduct.baseChangeTowerBialgEquiv_one_tmul k L A K x.val
 
+/-- Extending the coefficients of a character from a scalar ring to itself does nothing. -/
+@[simp]
+theorem _root_.GroupLike.groupLikeScalarTowerHom_self (x : _root_.GroupLike L (L ⊗[k] A)) :
+    groupLikeScalarTowerHom (K := L) x = x := by
+  apply _root_.GroupLike.val_injective
+  rw [val_groupLikeScalarTowerHom, TauCeti.IsScalarTower.toAlgHom_self,
+    Algebra.TensorProduct.map_id, AlgHom.id_apply]
+
 /-- Extending the coefficients of a character through a tower commutes with a bialgebra
 morphism. -/
 @[simp]
@@ -70,6 +82,20 @@ theorem _root_.BialgHom.groupLikeScalarTowerHom_mapGroupLike {B : Type*} [Semiri
   | tmul a b => simp only [Algebra.TensorProduct.map_tmul, Bialgebra.TensorProduct.map_tmul,
       IsScalarTower.toAlgHom_apply, AlgHom.id_apply, BialgHom.id_apply]
 
+/-- Compatible scalar automorphisms commute with extending the coefficients of a character through a
+tower.
+
+This is an explicit rewrite rule: `simp` cannot infer `σ` from the left-hand side. -/
+theorem groupLikeScalarTowerHom_smul (σ : K ≃ₐ[k] K) (τ : L ≃ₐ[k] L)
+    (hστ : ∀ a, σ (algebraMap L K a) = algebraMap L K (τ a)) (x : _root_.GroupLike L (L ⊗[k] A)) :
+    groupLikeScalarTowerHom (τ • x) = σ • groupLikeScalarTowerHom (K := K) x := by
+  apply _root_.GroupLike.val_injective
+  simp only [ScalarAut.val_smul, val_groupLikeScalarTowerHom]
+  induction x.val using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
+  | tmul a b => simp only [ScalarAut.smul_tmul, Algebra.TensorProduct.map_tmul,
+      IsScalarTower.toAlgHom_apply, AlgHom.id_apply, hστ]
+
 /-- **Splitting persists up a tower.** If `L ⊗[k] A` is spanned by its group-like elements,
 then so is `K ⊗[k] A` for every `L`-algebra `K`: the extended characters span it. -/
 theorem span_groupLike_eq_top_of_scalarTower
@@ -85,7 +111,66 @@ theorem span_groupLike_eq_top_of_scalarTower
   rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
   exact ⟨groupLikeScalarTowerHom x, by simp⟩
 
+/-- Extending the coefficients of a character from `L` to `K` and back to `L` does not change it, if
+the composite of the structure maps `L → K → L` is the identity. -/
+theorem groupLikeScalarTowerHom_comp_eq_id [Algebra K L] [IsScalarTower k K L]
+    (h : ∀ a : L, algebraMap K L (algebraMap L K a) = a) :
+    (groupLikeScalarTowerHom (k := k) (L := K) (K := L) (A := A)).comp
+      (groupLikeScalarTowerHom (L := L)) = MonoidHom.id _ :=
+  MonoidHom.ext fun x ↦ _root_.GroupLike.val_injective <| by
+    rw [MonoidHom.comp_apply, val_groupLikeScalarTowerHom, val_groupLikeScalarTowerHom]
+    induction x.val using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul a b => simp [h]
+
 end Map
+
+section Congr
+
+variable {k L K A : Type*} [CommSemiring k] [CommSemiring L]
+  [Algebra k L] [CommSemiring K] [Algebra k K] [Semiring A] [Bialgebra k A] (e : L ≃ₐ[k] K)
+
+/-- **Characters over isomorphic scalar rings.** An isomorphism `e : L ≃ₐ[k] K` identifies the
+characters over `L` with the characters over `K`, without a splitting assumption. -/
+noncomputable def _root_.AlgEquiv.groupLikeScalarCongr :
+    _root_.GroupLike L (L ⊗[k] A) ≃* _root_.GroupLike K (K ⊗[k] A) :=
+  letI : Algebra L K := e.toRingEquiv.toRingHom.toAlgebra
+  letI : Algebra K L := e.symm.toRingEquiv.toRingHom.toAlgebra
+  haveI : IsScalarTower k L K := .of_algebraMap_eq fun x ↦ (e.commutes x).symm
+  haveI : IsScalarTower k K L := .of_algebraMap_eq fun x ↦ (e.symm.commutes x).symm
+  MonoidHom.toMulEquiv (groupLikeScalarTowerHom (k := k)) (groupLikeScalarTowerHom (k := k))
+    (groupLikeScalarTowerHom_comp_eq_id e.symm_apply_apply)
+    (groupLikeScalarTowerHom_comp_eq_id e.apply_symm_apply)
+
+/-- The inverse comparison of characters over isomorphic scalar rings is the comparison for
+`e.symm`. -/
+@[simp]
+theorem _root_.AlgEquiv.groupLikeScalarCongr_symm :
+    (e.groupLikeScalarCongr (A := A)).symm = e.symm.groupLikeScalarCongr := (rfl)
+
+/-- The comparison of characters over isomorphic scalar rings applies `e` to the scalars. -/
+@[simp]
+theorem _root_.AlgEquiv.val_groupLikeScalarCongr
+    (x : _root_.GroupLike L (L ⊗[k] A)) :
+    (e.groupLikeScalarCongr x).val =
+      Algebra.TensorProduct.map e.toAlgHom (AlgHom.id k A) x.val := by
+  let _ : Algebra L K := e.toRingEquiv.toRingHom.toAlgebra
+  have : IsScalarTower k L K := .of_algebraMap_eq fun x ↦ (e.commutes x).symm
+  -- `e.groupLikeScalarCongr` is by definition the extension of coefficients along `e`
+  exact val_groupLikeScalarTowerHom x
+
+/-- The comparison of characters over isomorphic scalar rings intertwines an automorphism of `L`
+with its conjugate by `e`. -/
+theorem _root_.AlgEquiv.groupLikeScalarCongr_smul
+    (σ : L ≃ₐ[k] L) (x : _root_.GroupLike L (L ⊗[k] A)) :
+    e.groupLikeScalarCongr (σ • x) = e.autCongr σ • e.groupLikeScalarCongr x := by
+  let _ : Algebra L K := e.toRingEquiv.toRingHom.toAlgebra
+  have : IsScalarTower k L K := .of_algebraMap_eq fun x ↦ (e.commutes x).symm
+  -- `e.groupLikeScalarCongr` is by definition the extension of coefficients along `e`
+  exact groupLikeScalarTowerHom_smul (e.autCongr σ) σ
+    (fun a ↦ by simp [RingHom.algebraMap_toAlgebra]) x
+
+end Congr
 
 variable {k L K A : Type*} [CommRing k] [CommRing L] [Algebra k L]
   [CommRing K] [Algebra k K] [Algebra L K] [IsScalarTower k L K]
@@ -135,12 +220,8 @@ theorem groupLikeScalarTowerEquiv_smul
     (x : _root_.GroupLike L (L ⊗[k] A)) :
     groupLikeScalarTowerEquiv (K := K) hspan (τ • x) =
       σ • groupLikeScalarTowerEquiv (K := K) hspan x := by
-  apply _root_.GroupLike.val_injective
-  simp only [ScalarAut.val_smul, val_groupLikeScalarTowerEquiv]
-  induction x.val using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
-  | tmul a b => simp only [ScalarAut.smul_tmul, Algebra.TensorProduct.map_tmul,
-      IsScalarTower.toAlgHom_apply, AlgHom.id_apply, hστ]
+  rw [groupLikeScalarTowerEquiv_apply, groupLikeScalarTowerEquiv_apply,
+    groupLikeScalarTowerHom_smul σ τ hστ]
 
 /-- **Characters defined over `L` are fixed by the automorphisms fixing `L`.** If the group-like
 elements of `L ⊗[k] A` span it, then a `k`-automorphism of `K` fixing `L` fixes every group-like

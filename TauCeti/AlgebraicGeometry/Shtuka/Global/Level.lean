@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
 /-!
 # Level structures on global shtukas
@@ -98,6 +97,11 @@ for a morphism `i'` which is equal to the composite. -/
 lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
     levelMap S u ≫ levelMap S i = levelMap S i' := by
   rw [← hu, levelMap, levelMap, levelMap, Over.pullbackLeftMap_comp]
+
+/-- The morphism `id_S × i` lies over `i`. -/
+lemma levelMap_commSq (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
+    CommSq (levelMap S i) (pullback.snd S.hom N.hom) (pullback.snd S.hom f) i.left :=
+  ⟨Over.pullbackLeftMap_snd S.hom i⟩
 
 /-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
 lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
@@ -785,17 +789,8 @@ variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsFinite N.ho
 /-- **Existence.** Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`.
 Every global shtuka over `Spec Ω` whose legs avoid `N` has a level structure along `N`. -/
 instance nonempty (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
-    Nonempty (LevelStructure h E) := by
-  have := essSurj_ofBundle (ha := ha) (n := n) (f := N.hom)
-    (c := (PEmpty.elim : PEmpty.{1} → Fin m))
-    (y := (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom)))
-    fun _ ↦ legsCompl_eq_top _ isEmptyElim
-  let : N.left.Over (Spec (.of k)) := ⟨N.hom⟩
-  have : IsFinite (N.left ↘ Spec (.of k)) := ‹IsFinite N.hom›
-  let E' := (restrictLevel i h).obj E
-  obtain ⟨e⟩ := FixedRank.nonempty_iso_free_of_isFinite k ((ofBundle ha _ n _).objPreimage E')
-  exact ⟨((ofBundle ha _ n _).objObjPreimageIso E').symm ≪≫ (ofBundle ha _ n _).mapIso e ≪≫
-    ofBundleFreeIso _ _ _ _⟩
+    Nonempty (LevelStructure h E) :=
+  nonempty_iso_trivial (fun _ ↦ legsCompl_eq_top _ isEmptyElim) _
 
 /-- Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`. A global shtuka
 over `Spec Ω` whose legs avoid `N` has as many level structures along `N` as there are elements of

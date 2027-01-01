@@ -219,7 +219,7 @@ theorem row_def (A : PackedMatrix m n) (i : ℕ) :
   -- which are the operations `%`, `>>>`, `*` and `^` of `ℕ` by unfolding the instances. No lemma
   -- rewrites `Nat.mod a b` to `a % b`, so `change` restates the definition in notation.
   change A.toNat >>> (width m n * n * i) % 2 ^ (width m n * n) = _
-  rw [Nat.bitField, Nat.shiftRight_eq_div_pow]
+  rw [Nat.bitField]
 
 /-- The entry in row `i` and column `k` is field `k` of `width m n` bits of row `i`. -/
 theorem entry_def (A : PackedMatrix m n) (i k : ℕ) :
@@ -228,7 +228,7 @@ theorem entry_def (A : PackedMatrix m n) (i k : ℕ) :
   -- which are the operations `%`, `>>>`, `*` and `^` of `ℕ` by unfolding the instances. No lemma
   -- rewrites `Nat.mod a b` to `a % b`, so `change` restates the definition in notation.
   change A.row i >>> (width m n * k) % 2 ^ width m n = _
-  rw [Nat.bitField, Nat.shiftRight_eq_div_pow]
+  rw [Nat.bitField]
 
 section NeZero
 
@@ -355,7 +355,7 @@ protected theorem mul_def (A B : PackedMatrix m n) :
   -- product and restates it in notation, for the rewriting below.
   change ofFn m n (fun i k ↦
     Nat.sumRange (fun j ↦ A.entry i j * B.row j) n >>> (width m n * k) % 2 ^ width m n) = _
-  simp only [Nat.sumRange_eq_sum_range, Nat.shiftRight_eq_div_pow, Nat.bitField]
+  simp only [Nat.sumRange_eq_sum_range, Nat.bitField]
 
 /-- The unit unfolded: the entries are `1` on the diagonal and `0` elsewhere, reduced modulo
 `m`. -/
@@ -380,7 +380,7 @@ theorem entry_mul (A B : PackedMatrix m n) (i k : ℕ) :
         · rw [A.entry_eq_zero fun h ↦ hi h.1, zero_mul]
         · rw [B.entry_eq_zero fun h ↦ hk h.2, mul_zero]
     rw [(A * B).entry_eq_zero h, hzero, Nat.zero_mod]
-  rw [PackedMatrix.mul_def, entry_ofFn, ite_eq_left h, Nat.bitField, pow_mul]
+  rw [PackedMatrix.mul_def, entry_ofFn, ite_eq_left h, Nat.bitField_eq_div_mod, pow_mul]
   congr 1
   -- The unreduced row is the word, in base `2 ^ width m n`, of the sums of products of entries.
   have hrow : ∑ j ∈ Finset.range n, A.entry i j * B.row j = ∑ l ∈ Finset.range n,
