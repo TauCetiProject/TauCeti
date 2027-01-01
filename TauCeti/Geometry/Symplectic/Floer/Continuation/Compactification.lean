@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Embedding
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.ConnectingOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.End
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Exact
 
 /-!
 # Compactified moduli spaces of continuation cylinders
@@ -47,6 +47,13 @@ The rest points of the translation flows of the two ends are the one-periodic or
 finite sets of levels that avoid and separate their actions exist by
 `Set.Finite.exists_finite_disjoint_inter_Ioo_nonempty`.
 
+The results assume conditions on the orbits and on the levels, as in
+`TauCeti.Dynamics.Flow.BrokenOrbit.Space`. Admissible tilts exist for bounded levels that avoid the
+actions of the orbits in `Q`. Compactness, and the composition maps being closed embeddings, assume
+that both ends have finitely many one-periodic orbits in `Q` and that there are countably many
+levels. The description of the boundary assumes that the levels of each end separate the actions of
+its orbits in `Q`. The open subspace of unbroken cylinders assumes all of these.
+
 No transversality is assumed. Accordingly nothing is said about manifold charts of the compactified
 space, or about which broken cylinders are limits of unbroken ones.
 
@@ -68,16 +75,25 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 In the same namespace:
 
-* `IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy`: every large tilt is admissible.
-* `IsTiltedFloerHomotopy.isCompact_brokenContinuationSpace`: the compactified space is compact.
+* `IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy`: every large tilt is admissible, for
+  bounded levels that avoid the actions of the orbits in `Q`.
+* `IsFloerHomotopy.tiltedAction_endCylinder`: over an end `σ` the tilted action is the action of the
+  end, minus `m tanh σ`.
+* `IsTiltedFloerHomotopy.isCompact_brokenContinuationSpace`: the compactified space is compact, if
+  both ends have finitely many one-periodic orbits in `Q` and there are countably many levels.
 * `IsTiltedFloerHomotopy.brokenContinuationSpaceSourceComp_assoc`,
   `IsTiltedFloerHomotopy.brokenContinuationSpaceTargetComp_sourceComp`,
   `IsTiltedFloerHomotopy.brokenContinuationSpaceTargetComp_assoc`: the composition maps are
   associative.
 * `IsTiltedFloerHomotopy.brokenContinuationSpaceBoundary_eq_iUnion_range`: the boundary is the
-  union of the images of the two kinds of composition maps, which are closed embeddings.
+  union of the images of the two kinds of composition maps, if the levels of each end separate the
+  actions of its orbits in `Q`.
+* `IsTiltedFloerHomotopy.isClosedEmbedding_brokenContinuationSpaceSourceComp`,
+  `IsTiltedFloerHomotopy.isClosedEmbedding_brokenContinuationSpaceTargetComp`: the composition maps
+  are closed embeddings, if both ends have finitely many one-periodic orbits in `Q` and there are
+  countably many levels.
 * `IsTiltedFloerHomotopy.isOpenEmbedding_continuationCylinderRecord`: the space of continuation
-  cylinders is an open subspace, the complement of the boundary.
+  cylinders is an open subspace, the complement of the boundary, under all of these conditions.
 
 ## References
 
@@ -200,47 +216,19 @@ theorem IsNondegenerate.IsFloerHomotopy.exists_forall_isTiltedFloerHomotopy [T2S
     fun i ↦ (hB₀ _ (mem_range_self i)).trans_lt hm.2.2.1,
     fun i ↦ (hB₁ _ (mem_range_self i)).trans_lt hm.2.2.2⟩
 
-/-- **The space of broken Floer trajectories** with values in `Q` between two Floer cylinders `p`
-and `q`, which are stationary if the space is not empty: the space of broken orbits of the
-translation flow, recorded on the levels `c` of the action. -/
-noncomputable abbrev floerBrokenCylinderSpace {ι : Type*} (ω : SmoothTwoForm I M)
-    (α : SmoothForm I M ℝ 1) (H : ℝ → M → ℝ)
-    (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M)
-    (c : ι → ℝ) (p q : floerCylinderSpace ω H J Q) :=
-  Flow.brokenOrbitSpace (floerCylinderFlow ω H J Q)
-    (fun u ↦ exactLoopAction α.val H fun t ↦ u.val (0, t)) c p q
-
-/-- **The action decreases strictly along the translation flow on Floer cylinders**, away from its
-rest points. -/
-theorem IsNondegenerate.exactLoopAction_floerCylinderFlow_lt [T2Space M]
-    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H₀))
-    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J₀)
-      (univ ×ˢ (extChartAt I β).target))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J₀ t x)) (u : floerCylinderSpace ω H₀ J₀ Q)
-    (c : ℝ) (hc : 0 < c) (hu : floerCylinderFlow ω H₀ J₀ Q c u ≠ u) :
-    exactLoopAction α.val H₀ (fun t ↦ (floerCylinderFlow ω H₀ J₀ Q c u).val (0, t)) <
-      exactLoopAction α.val H₀ fun t ↦ u.val (0, t) := by
-  have hns : ∃ s t, u.val (s, t) ≠ u.val (0, t) := by
-    by_contra! hst
-    exact hu (forall_floerCylinderFlow_eq_iff.2 hst c)
-  simpa using (mem_floerCylinderSpace.1 u.property).1.strictAnti_exactLoopAction hω hα hH hJ hJt
-    hns hc
+/-- **The tilted action over an end** `σ` is the action of the end, minus `m tanh σ`. -/
+theorem IsNondegenerate.IsFloerHomotopy.tiltedAction_endCylinder (h : hω.IsFloerHomotopy r G J)
+    {σ : EReal} {H' : ℝ → M → ℝ} {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hE : IsFloerEnd r G J σ H' J') (u : floerCylinderSpace ω H' J' Q) :
+    tiltedAction α r G m (h.endCylinder hE u).val =
+      exactLoopAction α.val H' (fun t ↦ u.val (0, t)) - m * EReal.tanh σ := by
+  simp [tiltedAction_def, shiftedAction_def, exactLoopAction_def, hE.hamiltonian_eq]
 
 namespace IsNondegenerate.IsTiltedFloerHomotopy
 
 variable (h : hω.IsTiltedFloerHomotopy α r G J Q H₀ J₀ H₁ J₁ c₀ c₁ m)
 
 /-! ### The two ends inside the space of shifted cylinders -/
-
-include h in
-/-- Over an end `σ` the tilted action is the action, minus `m tanh σ`. -/
-private theorem tiltedAction_endCylinder {σ : EReal} {H' : ℝ → M → ℝ}
-    {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hE : IsFloerEnd r G J σ H' J') (u : floerCylinderSpace ω H' J' Q) :
-    tiltedAction α r G m (h.endCylinder hE u).val =
-      exactLoopAction α.val H' (fun t ↦ u.val (0, t)) - m * EReal.tanh σ := by
-  simp [tiltedAction_def, shiftedAction_def, exactLoopAction_def, hE.hamiltonian_eq]
 
 include h in
 /-- The tilt exceeds the actions of the Floer cylinders of an end. -/
@@ -436,6 +424,7 @@ noncomputable def brokenContinuationSpaceTargetComp (p : floerCylinderSpace ω H
 
 /-- The record of a composite breaking over `-∞` is the concatenation of the two records, the first
 one viewed as a record of shifted cylinders over `-∞`. -/
+@[simp]
 theorem coe_brokenContinuationSpaceSourceComp_apply
     (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z})
     (w : floerBrokenCylinderSpace ω α H₀ J₀ Q c₀ p z.val × h.brokenContinuationSpace z.val q) :
@@ -448,6 +437,7 @@ theorem coe_brokenContinuationSpaceSourceComp_apply
 
 /-- The record of a composite breaking over `+∞` is the concatenation of the two records, the second
 one viewed as a record of shifted cylinders over `+∞`. -/
+@[simp]
 theorem coe_brokenContinuationSpaceTargetComp_apply
     (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z})
     (w : h.brokenContinuationSpace p z.val × floerBrokenCylinderSpace ω α H₁ J₁ Q c₁ z.val q) :
@@ -590,14 +580,39 @@ variable
         ∃ i, c₁ i ∈ Ioo (exactLoopAction α.val H₁ x) (exactLoopAction α.val H₁ y))
 
 omit [T2Space M] in
-/-- The level `0` lies between the tilted actions over the two ends. -/
-private theorem zero_mem_Ioo (p : floerCylinderSpace ω H₀ J₀ Q) (q : floerCylinderSpace ω H₁ J₁ Q) :
+/-- **The level `0` lies between the tilted actions over the two ends**, so it indexes a point of
+every record in the compactified space. -/
+theorem zero_mem_Ioo_tiltedAction_endCylinder (p : floerCylinderSpace ω H₀ J₀ Q)
+    (q : floerCylinderSpace ω H₁ J₁ Q) :
     (0 : ℝ) ∈ Ioo (tiltedAction α r G m (h.endCylinder h.right q).val)
       (tiltedAction α r G m (h.endCylinder h.left p).val) := by
   have hp := (abs_lt.1 (h.abs_exactLoopAction_lt h.left p)).1
   have hq := (abs_lt.1 (h.abs_exactLoopAction_lt h.right q)).2
   rw [h.tiltedAction_endCylinder, h.tiltedAction_endCylinder, EReal.tanh_bot, EReal.tanh_top]
   constructor <;> linarith
+
+omit [T2Space M] in
+/-- Two rest points over the same end `σ` are separated by a level of this end, shifted by
+`m tanh σ`, if the levels of this end separate the actions of the orbits. -/
+private theorem exists_level_sub_mem_Ioo {σ : EReal} {H' : ℝ → M → ℝ}
+    {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} (hE : IsFloerEnd r G J σ H' J')
+    {ι : Type*} {c : ι → ℝ}
+    (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1, (∀ t, x t ∈ Q) →
+      ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1, (∀ t, y t ∈ Q) →
+        exactLoopAction α.val H' x < exactLoopAction α.val H' y →
+          ∃ i, c i ∈ Ioo (exactLoopAction α.val H' x) (exactLoopAction α.val H' y))
+    (x y : {z | ∀ c, floerCylinderFlow ω H' J' Q c z = z})
+    (hxy : tiltedAction α r G m (h.endCylinder hE x.val).val <
+      tiltedAction α r G m (h.endCylinder hE y.val).val) :
+    ∃ i, c i - m * EReal.tanh σ ∈ Ioo (tiltedAction α r G m (h.endCylinder hE x.val).val)
+      (tiltedAction α r G m (h.endCylinder hE y.val).val) := by
+  rw [h.tiltedAction_endCylinder, h.tiltedAction_endCylinder, sub_lt_sub_iff_right] at hxy
+  obtain ⟨i, hi⟩ := hsep _ (mem_periodicSolutions_of_floerCylinderFlow_eq x.property)
+    (fun t ↦ (mem_floerCylinderSpace.1 x.val.property).2 _) _
+    (mem_periodicSolutions_of_floerCylinderFlow_eq y.property)
+    (fun t ↦ (mem_floerCylinderSpace.1 y.val.property).2 _) hxy
+  rw [h.tiltedAction_endCylinder, h.tiltedAction_endCylinder]
+  exact ⟨i, sub_lt_sub_right hi.1 _, sub_lt_sub_right hi.2 _⟩
 
 include h hsep₀ hsep₁
 
@@ -612,25 +627,15 @@ private theorem exists_tiltedLevels_mem_Ioo (x y : shiftedCylinderSpace ω r G J
       Ioo (tiltedAction α r G m x.val) (tiltedAction α r G m y.val) := by
   rcases h.exists_endCylinder_eq hx with ⟨x, rfl⟩ | ⟨x, rfl⟩ <;>
     rcases h.exists_endCylinder_eq hy with ⟨y, rfl⟩ | ⟨y, rfl⟩
-  · simp only [h.tiltedAction_endCylinder, sub_lt_sub_iff_right] at hxy
-    obtain ⟨i, hi⟩ := hsep₀ _ (mem_periodicSolutions_of_floerCylinderFlow_eq x.property)
-      (fun t ↦ (mem_floerCylinderSpace.1 x.val.property).2 _) _
-      (mem_periodicSolutions_of_floerCylinderFlow_eq y.property)
-      (fun t ↦ (mem_floerCylinderSpace.1 y.val.property).2 _) hxy
-    refine ⟨.inl i, ?_⟩
-    rw [h.tiltedAction_endCylinder, h.tiltedAction_endCylinder, EReal.tanh_bot, tiltedLevels_inl]
-    constructor <;> linarith [hi.1, hi.2]
-  · exact absurd hxy ((h.zero_mem_Ioo x.val y.val).1.trans (h.zero_mem_Ioo x.val y.val).2).not_gt
-  · exact ⟨.inr (.inl ()), h.zero_mem_Ioo y.val x.val⟩
-  · simp only [h.tiltedAction_endCylinder, sub_lt_sub_iff_right] at hxy
-    obtain ⟨i, hi⟩ := hsep₁ _ (mem_periodicSolutions_of_floerCylinderFlow_eq x.property)
-      (fun t ↦ (mem_floerCylinderSpace.1 x.val.property).2 _) _
-      (mem_periodicSolutions_of_floerCylinderFlow_eq y.property)
-      (fun t ↦ (mem_floerCylinderSpace.1 y.val.property).2 _) hxy
-    refine ⟨.inr (.inr i), ?_⟩
-    rw [h.tiltedAction_endCylinder, h.tiltedAction_endCylinder, EReal.tanh_top,
-      tiltedLevels_inr_inr]
-    constructor <;> linarith [hi.1, hi.2]
+  · obtain ⟨i, hi⟩ := h.exists_level_sub_mem_Ioo h.left hsep₀ x y hxy
+    rw [EReal.tanh_bot, mul_neg_one, sub_neg_eq_add] at hi
+    exact ⟨.inl i, hi⟩
+  · have h0 := h.zero_mem_Ioo_tiltedAction_endCylinder x.val y.val
+    exact absurd hxy (h0.1.trans h0.2).not_gt
+  · exact ⟨.inr (.inl ()), h.zero_mem_Ioo_tiltedAction_endCylinder y.val x.val⟩
+  · obtain ⟨i, hi⟩ := h.exists_level_sub_mem_Ioo h.right hsep₁ x y hxy
+    rw [EReal.tanh_top, mul_one] at hi
+    exact ⟨.inr (.inr i), hi⟩
 
 /-- **The boundary of the compactified space is the union of its product faces.** Let the levels
 separate the actions of the one-periodic orbits in `Q` at both ends. A broken continuation cylinder
@@ -702,6 +707,16 @@ private noncomputable def orbitHomeomorph :
     (fun z ↦ by simpa using forall_floerCylinderFlow_eq_iff.1 p.property z.1 z.2) (by simp)
     fun z ↦ by simpa using forall_floerCylinderFlow_eq_iff.1 q.property z.1 z.2
 
+omit [T2Space M] in
+/-- The class of a continuation cylinder `u` is the class of the point `(0, u)`. -/
+private theorem orbitHomeomorph_symm_apply
+    (u : continuationCylinderSpace ω G J Q (fun t ↦ p.val.val (0, t)) fun t ↦ q.val.val (0, t)) :
+    (h.orbitHomeomorph p q).symm u =
+      Quotient.mk _ ((h.connectingOrbitHomeomorph (by simp)
+        (fun z ↦ by simpa using forall_floerCylinderFlow_eq_iff.1 p.property z.1 z.2) (by simp)
+        fun z ↦ by simpa using forall_floerCylinderFlow_eq_iff.1 q.property z.1 z.2).symm (0, u)) :=
+  h.connectingOrbitQuotientHomeomorph_symm_apply _ _ _ _ u
+
 /-- **The moduli space of continuation cylinders inside its compactification.** Let `p` and `q` be
 rest points over `-∞` and `+∞`. A continuation cylinder `u` from the loop of `p` to the loop of `q`,
 with values in `Q`, is sent to the record of the orbit of `(0, u)`, the family of the translates of
@@ -711,6 +726,13 @@ noncomputable def continuationCylinderRecord :
       h.brokenContinuationSpace p.val q.val) :=
   (Flow.orbitRecord h.tiltedAction_lt h.continuous_tilted (tiltedLevels c₀ c₁ m)
     (h.endCylinder_ne p.val q.val)).comp ⟨_, (h.orbitHomeomorph p q).symm.continuous⟩
+
+/-- The map to the compactification sends a continuation cylinder to the record of its class. -/
+private theorem continuationCylinderRecord_apply
+    (u : continuationCylinderSpace ω G J Q (fun t ↦ p.val.val (0, t)) fun t ↦ q.val.val (0, t)) :
+    h.continuationCylinderRecord p q u = Flow.orbitRecord h.tiltedAction_lt h.continuous_tilted
+      (tiltedLevels c₀ c₁ m) (h.endCylinder_ne p.val q.val) ((h.orbitHomeomorph p q).symm u) :=
+  (rfl)
 
 /-- **The record of a continuation cylinder `u` consists of translates of `u`**: on every level it
 is the pair of a finite shift `s` and the translate `u(· + s, ·)`, whose tilted action is the
@@ -729,15 +751,12 @@ theorem exists_coe_continuationCylinderRecord_apply_eq
     obtain ⟨-, _, _, _, -, -, -, hrec⟩ :=
       Flow.mem_brokenOrbitSpace.1 (h.continuationCylinderRecord p q u).property
     exact ⟨s, hs, hs ▸ (hrec i).1⟩
-  have hu : (h.orbitHomeomorph p q).symm u = Quotient.mk _ _ :=
-    h.connectingOrbitQuotientHomeomorph_symm_apply _ _ _ _ u
   -- The record consists of the points at which the orbit of `(0, u)` crosses the levels.
   obtain ⟨s, hs⟩ : ∃ s, (h.continuationCylinderRecord p q u).val i =
-      shiftedCylinderFlow ω r G J Q s _ :=
-    ⟨_, (congrArg (fun m' ↦ (Flow.orbitRecord h.tiltedAction_lt h.continuous_tilted
-      (tiltedLevels c₀ c₁ m) (h.endCylinder_ne p.val q.val) m').val i) hu).trans
-        (Flow.coe_orbitRecord_mk_apply h.tiltedAction_lt h.continuous_tilted
-          (h.endCylinder_ne p.val q.val) _ i)⟩
+      shiftedCylinderFlow ω r G J Q s _ := by
+    rw [h.continuationCylinderRecord_apply, h.orbitHomeomorph_symm_apply]
+    exact ⟨_, Flow.coe_orbitRecord_mk_apply h.tiltedAction_lt h.continuous_tilted
+      (h.endCylinder_ne p.val q.val) _ i⟩
   exact ⟨s, (congrArg Subtype.val hs).trans <|
     Prod.ext (by simp) (by simp [snd_shiftedCylinderFlow])⟩
 
@@ -752,7 +771,8 @@ theorem range_continuationCylinderRecord :
 /-- **The moduli space of continuation cylinders is embedded in its compactification.** -/
 theorem isEmbedding_continuationCylinderRecord : IsEmbedding (h.continuationCylinderRecord p q) :=
   (Flow.isEmbedding_orbitRecord h.tiltedAction_lt h.continuous_tilted _
-    ⟨.inr (.inl ()), h.zero_mem_Ioo p.val q.val⟩).comp (h.orbitHomeomorph p q).symm.isEmbedding
+    ⟨.inr (.inl ()), h.zero_mem_Ioo_tiltedAction_endCylinder p.val q.val⟩).comp
+    (h.orbitHomeomorph p q).symm.isEmbedding
 
 /-- **The moduli space of continuation cylinders is an open subspace of its compactification**, if
 there are finitely many one-periodic orbits in `Q` at both ends and the countably many levels

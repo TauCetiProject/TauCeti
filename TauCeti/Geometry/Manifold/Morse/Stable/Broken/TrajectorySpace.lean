@@ -521,13 +521,8 @@ variable {x z y : M}
 `f z`, which holds when `z` is a critical point and the levels are regular values. -/
 noncomputable def morseBrokenTrajectorySpaceConcat (hz : ∀ i, c i ≠ f z) :
     C(hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y,
-      hX.morseBrokenTrajectorySpace c x y) where
-  toFun w := ⟨concatLevelRecords c hz w.1.val w.2.val,
-    Flow.concatLevelRecords_mem_brokenOrbitSpace hz
-      ⟨value_lt_of_mem_morseBrokenTrajectorySpace w.2.property,
-        value_lt_of_mem_morseBrokenTrajectorySpace w.1.property⟩ w.1.property w.2.property⟩
-  continuous_toFun := ((continuous_concatLevelRecords hz).comp
-    (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
+      hX.morseBrokenTrajectorySpace c x y) :=
+  Flow.brokenOrbitSpaceConcat hX.apply_flow_lt_of_flow_ne hX.mdifferentiable.continuous hz
 
 /-- The record underlying a concatenation is the concatenation of the records. -/
 @[simp]
@@ -535,7 +530,7 @@ theorem coe_morseBrokenTrajectorySpaceConcat_apply (hz : ∀ i, c i ≠ f z)
     (w : hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) :
     (hX.morseBrokenTrajectorySpaceConcat hz w : c ⁻¹' Ioo (f y) (f x) → M) =
       concatLevelRecords c hz w.1.val w.2.val :=
-  (rfl)
+  Flow.coe_brokenOrbitSpaceConcat_apply _ _ hz w
 
 /-- As records of broken trajectories, a concatenation on the trajectory spaces is the
 concatenation `TauCeti.IsAdaptedPseudoGradient.morseRecordsConcat` of the records. -/
@@ -553,10 +548,7 @@ theorem morseBrokenTrajectorySpaceConcat_assoc {s : M} (hz : ∀ i, c i ≠ f z)
     (d : hX.morseBrokenTrajectorySpace c s y) :
     hX.morseBrokenTrajectorySpaceConcat hs (hX.morseBrokenTrajectorySpaceConcat hz (a, b), d) =
       hX.morseBrokenTrajectorySpaceConcat hz (a, hX.morseBrokenTrajectorySpaceConcat hs (b, d)) :=
-  Subtype.ext <| by
-    simpa only [coe_morseBrokenTrajectorySpaceConcat_apply] using
-      concatLevelRecords_assoc hz hs (value_lt_of_mem_morseBrokenTrajectorySpace b.property).le
-        _ _ _
+  Flow.brokenOrbitSpaceConcat_assoc _ _ hz hs a b d
 
 /-- **Concatenations lie in the boundary.** If some level of `c` lies strictly between `f z` and
 `f x`, no concatenation of broken trajectories from `x` to `z` and from `z` to `y` is unbroken. -/

@@ -42,7 +42,11 @@ Finitely many separating levels exist (`Flow.exists_finite_separating_levels`).
 For a rest point `r` with `f q < f r < f p`, putting broken orbits from `p` to `r` and from `r` to
 `q` end to end is a map of spaces of broken orbits (`Flow.brokenOrbitSpaceComp`), defined on the
 whole product and strictly associative. If the levels separate the values at the rest points, the
-boundary is the union of the images of these maps.
+boundary is the union of the images of these maps. The inequalities `f q < f r < f p` hold as soon
+as there is a pair of such broken orbits, so the concatenation at `r` is defined for all `p` and
+`q`, as soon as no level is equal to `f r` (`Flow.brokenOrbitSpaceConcat`). This is the form in
+which the composition maps enter the chain systems on families of spaces indexed by all pairs of
+rest points, such as `TauCeti.TwistingChainSystem` and `TauCeti.ContinuationChainSystem`.
 
 The Morse complex and the Floer complex are built from such spaces: there `X` is a closed manifold
 or a compact space of solutions of the Floer equation, `φ` is the negative gradient flow or the
@@ -62,7 +66,8 @@ other instance is `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpace`, in
 * `Flow.orbitRecords`, `Flow.brokenOrbitSpace`: the records of the unbroken orbits from `p` to `q`,
   and the space of broken orbits.
 * `Flow.brokenOrbitSpaceBoundary`: its boundary, the broken orbits that are not unbroken.
-* `Flow.brokenOrbitSpaceComp`: the composition maps.
+* `Flow.brokenOrbitSpaceComp`: the composition maps, and `Flow.brokenOrbitSpaceConcat`: the
+  concatenation at any point, defined on the whole product.
 * `Flow.orbitRecord`: the map from the space of unparametrized orbits to the space of broken orbits.
 
 ## Main results
@@ -70,11 +75,16 @@ other instance is `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpace`, in
 * `Flow.isCompact_brokenOrbitSpace`: for countably many levels, the space of broken orbits is
   compact.
 * `Flow.isClosedEmbedding_brokenOrbitSpaceComp`: for countably many levels, the composition maps are
-  closed embeddings; `Flow.brokenOrbitSpaceComp_assoc`: they are associative.
+  closed embeddings; `Flow.brokenOrbitSpaceComp_assoc`: they are associative. Likewise
+  `Flow.isClosedEmbedding_brokenOrbitSpaceConcat` and `Flow.brokenOrbitSpaceConcat_assoc` for the
+  concatenations.
+* `Flow.IsBrokenOrbit.forall_apply_eq_of_apply_eq`: a function that does not decrease along the
+  orbits is constant on a broken orbit if it has the same value at its two ends.
 * `Flow.IsBrokenOrbit.exists_eq_cast_of_forall_flow_eq`: a record on separating levels determines
   its broken orbit.
-* `Flow.brokenOrbitSpaceBoundary_eq_iUnion`: for separating levels, the boundary is the union of the
-  images of the composition maps.
+* `Flow.brokenOrbitSpaceBoundary_eq_iUnion`, `Flow.brokenOrbitSpaceBoundary_eq_iUnion_range_concat`:
+  for separating levels, the boundary is the union of the images of the composition maps, and of
+  the concatenations at the rest points.
 * `Flow.isOpenEmbedding_orbitRecord`, `Flow.range_orbitRecord`: the space of unparametrized orbits
   is, for countably many separating levels, an open subspace of the space of broken orbits; its
   image is the complement of the boundary.
@@ -164,6 +174,21 @@ theorem exists_finite_separating_levels (f : X → ℝ) (hfin : {x | ∀ t, φ t
   obtain ⟨C, hC, hdisj, hsep⟩ := (hfin.image f).exists_finite_disjoint_inter_Ioo_nonempty
   exact ⟨C, hC, fun x hx ↦ disjoint_right.1 hdisj (mem_image_of_mem f hx),
     fun x y hx hy ↦ hsep _ (mem_image_of_mem f hx) _ (mem_image_of_mem f hy)⟩
+
+/-- **A function that does not decrease along orbits is constant on a broken orbit if its values at
+the two ends agree.** Here `h` does not decrease from the first end of an orbit to any of its
+points, and from there to the second end. -/
+theorem IsBrokenOrbit.forall_apply_eq_of_apply_eq {α : Type*} [PartialOrder α] {h : X → α}
+    (hh : ∀ {a b x}, x ∈ φ.unstableSet a ∩ φ.stableSet b → h a ≤ h x ∧ h x ≤ h b) {k : ℕ}
+    {y : Fin (k + 1) → X} {z : Fin k → X} (hb : IsBrokenOrbit φ y z)
+    (he : h (y 0) = h (y (Fin.last k))) :
+    (∀ j, h (y j) = h (y 0)) ∧ ∀ j, h (z j) = h (y 0) := by
+  have hmono : Monotone fun j ↦ h (y j) :=
+    Fin.monotone_iff_le_succ.2 fun j ↦ (hh (hb.rel j)).1.trans (hh (hb.rel j)).2
+  have hy (j : Fin (k + 1)) : h (y j) = h (y 0) :=
+    ((hmono (Fin.le_last j)).trans he.ge).antisymm (hmono (Fin.zero_le j))
+  exact ⟨hy, fun j ↦ ((hh (hb.rel j)).2.trans (hy _).le).antisymm
+    ((hy _).ge.trans (hh (hb.rel j)).1)⟩
 
 section Fixed
 
@@ -284,6 +309,49 @@ theorem apply_lt_of_mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X}
 /-- The space of broken orbits from `p` to `q` is empty if `f p ≤ f q`. -/
 theorem brokenOrbitSpace_eq_empty_of_le (h : f p ≤ f q) : brokenOrbitSpace φ f c p q = ∅ :=
   brokenRecords_eq_empty_of_le (apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf) h
+
+/-- If there are broken orbits from `p` to `r` and from `r` to `q`, then `f r` lies strictly between
+`f q` and `f p`. -/
+theorem apply_mem_Ioo_of_mem_brokenOrbitSpace {w₁ : c ⁻¹' Ioo (f r) (f p) → X}
+    {w₂ : c ⁻¹' Ioo (f q) (f r) → X} (h₁ : w₁ ∈ brokenOrbitSpace φ f c p r)
+    (h₂ : w₂ ∈ brokenOrbitSpace φ f c r q) : f r ∈ Ioo (f q) (f p) :=
+  mem_Ioo_of_mem_brokenRecords h₁ h₂ (apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf)
+
+/-! ### Concatenation at any point -/
+
+/-- **The concatenation of broken orbits at `r`**, if no level is equal to `f r`: a broken orbit
+from `p` to `r` followed by one from `r` to `q` is a broken orbit from `p` to `q`. If `f r` does not
+lie strictly between `f q` and `f p`, there are no such pairs, and otherwise this is
+`Flow.brokenOrbitSpaceComp`. -/
+noncomputable def brokenOrbitSpaceConcat (hr : ∀ i, c i ≠ f r) :
+    C(brokenOrbitSpace φ f c p r × brokenOrbitSpace φ f c r q, brokenOrbitSpace φ f c p q) :=
+  brokenRecordsConcat φ f _ (apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf) hr
+
+/-- The record of a concatenation is the concatenation of the records. -/
+@[simp]
+theorem coe_brokenOrbitSpaceConcat_apply (hr : ∀ i, c i ≠ f r)
+    (w : brokenOrbitSpace φ f c p r × brokenOrbitSpace φ f c r q) :
+    (brokenOrbitSpaceConcat hlt hf hr w).val = concatLevelRecords c hr w.1.val w.2.val :=
+  coe_brokenRecordsConcat_apply _ hr w
+
+/-- If `f r` lies strictly between `f q` and `f p`, the concatenation at `r` is the composition map
+at `r`. -/
+theorem brokenOrbitSpaceConcat_eq_comp (hr : ∀ i, c i ≠ f r) (h : f r ∈ Ioo (f q) (f p)) :
+    brokenOrbitSpaceConcat (c := c) hlt hf hr = brokenOrbitSpaceComp φ f hr h :=
+  brokenRecordsConcat_eq_comp _ hr h
+
+/-- Concatenation is an embedding. -/
+theorem isEmbedding_brokenOrbitSpaceConcat (hr : ∀ i, c i ≠ f r) :
+    IsEmbedding (brokenOrbitSpaceConcat (c := c) (p := p) (q := q) hlt hf hr) :=
+  isEmbedding_brokenRecordsConcat _ hr
+
+/-- **Concatenation is associative.** -/
+theorem brokenOrbitSpaceConcat_assoc (hr : ∀ i, c i ≠ f r) {r' : X} (hr' : ∀ i, c i ≠ f r')
+    (u : brokenOrbitSpace φ f c p r) (v : brokenOrbitSpace φ f c r r')
+    (w : brokenOrbitSpace φ f c r' q) :
+    brokenOrbitSpaceConcat hlt hf hr' (brokenOrbitSpaceConcat hlt hf hr (u, v), w) =
+      brokenOrbitSpaceConcat hlt hf hr (u, brokenOrbitSpaceConcat hlt hf hr' (v, w)) :=
+  brokenRecordsConcat_assoc _ hr hr' u v w
 
 /-! ### Unparametrized orbits -/
 
@@ -414,6 +482,15 @@ theorem brokenOrbitSpaceComp_mem_brokenOrbitSpaceBoundary (hr : ∀ i, c i ≠ f
   (isConnectingRelation_unstableSet_inter_stableSet
     hlt hf).brokenRecordsComp_mem_brokenRecordsBoundary hr h hne w
 
+/-- **Concatenations are broken.** If some level lies between `f r` and `f p`, no concatenation at
+`r` is unbroken. -/
+theorem brokenOrbitSpaceConcat_mem_brokenOrbitSpaceBoundary (hr : ∀ i, c i ≠ f r)
+    (hne : (c ⁻¹' Ioo (f r) (f p)).Nonempty)
+    (w : brokenOrbitSpace φ f c p r × brokenOrbitSpace φ f c r q) :
+    brokenOrbitSpaceConcat hlt hf hr w ∈ brokenOrbitSpaceBoundary φ f c p q :=
+  (isConnectingRelation_unstableSet_inter_stableSet
+    hlt hf).brokenRecordsConcat_mem_brokenRecordsBoundary hr hne w
+
 /-! ### Compactness -/
 
 section Compact
@@ -474,6 +551,17 @@ theorem isClosedEmbedding_brokenOrbitSpaceComp (hr : ∀ i, c i ≠ f r) (h : f 
   have := hK (x := r) (y := q)
   exact (map_continuous _).isClosedEmbedding (isEmbedding_brokenOrbitSpaceComp hr h).injective
 
+/-- **Concatenation is a closed embedding**, for countably many levels, none of them the value at
+one of the finitely many rest points. -/
+theorem isClosedEmbedding_brokenOrbitSpaceConcat (hr : ∀ i, c i ≠ f r) :
+    IsClosedEmbedding (brokenOrbitSpaceConcat (c := c) (p := p) (q := q) hlt hf hr) := by
+  have hK {x y : X} : CompactSpace (brokenOrbitSpace φ f c x y) :=
+    isCompact_iff_compactSpace.1 (isCompact_brokenOrbitSpace hlt hf hc hfin)
+  have := hK (x := p) (y := r)
+  have := hK (x := r) (y := q)
+  exact (map_continuous _).isClosedEmbedding
+    (isEmbedding_brokenOrbitSpaceConcat hlt hf hr).injective
+
 end Compact
 
 /-! ### The boundary and the interior -/
@@ -492,6 +580,14 @@ theorem brokenOrbitSpaceBoundary_eq_iUnion :
         range (brokenOrbitSpaceComp φ f (hc r r.property) h) :=
   (isConnectingRelation_unstableSet_inter_stableSet hlt hf).brokenRecordsBoundary_eq_iUnion hc
     fun a ha b hb ↦ hsep a b ha hb
+
+/-- **The boundary is the union of the images of the concatenations** at the rest points, if the
+levels avoid and separate the values at the rest points. -/
+theorem brokenOrbitSpaceBoundary_eq_iUnion_range_concat :
+    brokenOrbitSpaceBoundary φ f c p q =
+      ⋃ r : {x | ∀ t, φ t x = x}, range (brokenOrbitSpaceConcat hlt hf (hc r r.property)) :=
+  (isConnectingRelation_unstableSet_inter_stableSet
+    hlt hf).brokenRecordsBoundary_eq_iUnion_range_concat hc fun a ha b hb ↦ hsep a b ha hb
 
 include hc in
 /-- **The boundary is closed** in the space of broken orbits, if the flow has finitely many rest

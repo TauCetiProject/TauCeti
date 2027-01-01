@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Flow.BrokenOrbit.Concat
+public import TauCeti.Dynamics.Flow.BrokenOrbit.Space
 
 /-!
 # Broken orbits inside a larger flow
@@ -37,11 +37,12 @@ of the composition maps of a continuation chain system (`TauCeti.ContinuationCha
 
 ## Main results
 
-* `Flow.IsBrokenOrbit.forall_apply_eq_of_apply_eq`: a function that does not decrease along the
-  orbits of `φ` is constant on a broken orbit if it has the same value at its two ends. Its level
-  sets satisfy the condition on broken orbits above.
 * `Flow.IsBrokenOrbitEmbedding.brokenOrbitSpaceHomeomorph_concat`: the homeomorphisms are
   compatible with concatenation.
+* `Flow.IsBrokenOrbitEmbedding.isEmbedding_concatLeft`,
+  `Flow.IsBrokenOrbitEmbedding.isEmbedding_concatRight`: the two kinds of concatenation maps are
+  embeddings, and closed embeddings under the hypotheses of
+  `Flow.isClosedEmbedding_brokenOrbitSpaceConcat`.
 * `concatLeft_concat`, `concatRight_concatLeft`, `concatRight_concatRight`, in the namespace
   `Flow.IsBrokenOrbitEmbedding`: the associativity relations.
 
@@ -59,22 +60,6 @@ public section
 open Filter Function Set Topology TauCeti
 
 namespace Flow
-
-/-- **A function that does not decrease along orbits is constant on a broken orbit if its values at
-the two ends agree.** Here `h` does not decrease from the first end of an orbit to any of its
-points, and from there to the second end. -/
-theorem IsBrokenOrbit.forall_apply_eq_of_apply_eq {X α : Type*} [TopologicalSpace X]
-    [PartialOrder α] {φ : _root_.Flow ℝ X} {h : X → α}
-    (hh : ∀ {a b x}, x ∈ φ.unstableSet a ∩ φ.stableSet b → h a ≤ h x ∧ h x ≤ h b) {k : ℕ}
-    {y : Fin (k + 1) → X} {z : Fin k → X} (hb : IsBrokenOrbit φ y z)
-    (he : h (y 0) = h (y (Fin.last k))) :
-    (∀ j, h (y j) = h (y 0)) ∧ ∀ j, h (z j) = h (y 0) := by
-  have hmono : Monotone fun j ↦ h (y j) :=
-    Fin.monotone_iff_le_succ.2 fun j ↦ (hh (hb.rel j)).1.trans (hh (hb.rel j)).2
-  have hy (j : Fin (k + 1)) : h (y j) = h (y 0) :=
-    ((hmono (Fin.le_last j)).trans he.ge).antisymm (hmono (Fin.zero_le j))
-  exact ⟨hy, fun j ↦ ((hh (hb.rel j)).2.trans (hy _).le).antisymm
-    ((hy _).ge.trans (hh (hb.rel j)).1)⟩
 
 variable {X Y ι κ : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
@@ -137,9 +122,9 @@ theorem level_ne (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a) (hr : ∀ i, c
 from `e p` to `e q`. -/
 theorem apply_mem_unstableSet_inter_stableSet_iff (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
     {y : Y} : e y ∈ φ.unstableSet (e p) ∩ φ.stableSet (e q) ↔
-      y ∈ ψ.unstableSet p ∩ ψ.stableSet q := by
-  simp only [mem_inter_iff, mem_unstableSet, mem_stableSet, h.isEmbedding.tendsto_nhds_iff,
-    comp_def, h.map_flow]
+      y ∈ ψ.unstableSet p ∩ ψ.stableSet q :=
+  and_congr (h.isEmbedding.isInducing.map_mem_unstableSet_iff h.map_flow)
+    (h.isEmbedding.isInducing.map_mem_stableSet_iff h.map_flow)
 
 /-- The levels of `g` between `g q` and `g p` are those of `f` between `f (e q)` and `f (e p)`. -/
 private noncomputable def levelEquiv (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a) (p q : Y) :
@@ -264,17 +249,33 @@ noncomputable def concatRight (hr : ∀ i, c i ≠ f (e r)) (x : X) (q : Y) :
   (brokenOrbitSpaceConcat hlt hf hr).comp
     (ContinuousMap.prodMap (.id _) ⟨_, (h.brokenOrbitSpaceHomeomorph r q).continuous⟩)
 
+/-- A concatenation with a broken orbit of `ψ` in front is the concatenation of its image. -/
+@[simp]
 theorem concatLeft_apply (hr : ∀ i, c i ≠ f (e r)) {x : X}
     (w : brokenOrbitSpace ψ g d p r × brokenOrbitSpace φ f c (e r) x) :
     h.concatLeft hlt hf hr p x w =
       brokenOrbitSpaceConcat hlt hf hr (h.brokenOrbitSpaceHomeomorph p r w.1, w.2) :=
   (rfl)
 
+/-- A concatenation with a broken orbit of `ψ` at the end is the concatenation of its image. -/
+@[simp]
 theorem concatRight_apply (hr : ∀ i, c i ≠ f (e r)) {x : X}
     (w : brokenOrbitSpace φ f c x (e r) × brokenOrbitSpace ψ g d r q) :
     h.concatRight hlt hf hr x q w =
       brokenOrbitSpaceConcat hlt hf hr (w.1, h.brokenOrbitSpaceHomeomorph r q w.2) :=
   (rfl)
+
+/-- Concatenation with a broken orbit of `ψ` in front is an embedding. -/
+theorem isEmbedding_concatLeft (hr : ∀ i, c i ≠ f (e r)) (p : Y) (x : X) :
+    IsEmbedding (h.concatLeft hlt hf hr p x) :=
+  (isEmbedding_brokenOrbitSpaceConcat hlt hf hr).comp
+    ((h.brokenOrbitSpaceHomeomorph p r).prodCongr (.refl _)).isEmbedding
+
+/-- Concatenation with a broken orbit of `ψ` at the end is an embedding. -/
+theorem isEmbedding_concatRight (hr : ∀ i, c i ≠ f (e r)) (x : X) (q : Y) :
+    IsEmbedding (h.concatRight hlt hf hr x q) :=
+  (isEmbedding_brokenOrbitSpaceConcat hlt hf hr).comp
+    ((Homeomorph.refl _).prodCongr (h.brokenOrbitSpaceHomeomorph r q)).isEmbedding
 
 /-- The concatenations with a broken orbit of `ψ` in front are those of `φ` at the point `e r`. -/
 theorem range_concatLeft (hr : ∀ i, c i ≠ f (e r)) (p : Y) (x : X) :
@@ -320,7 +321,7 @@ theorem concatRight_concatLeft {Z μ : Type*} [TopologicalSpace Z] {χ : _root_.
     (v : brokenOrbitSpace φ f c (e r) (e' s)) (w : brokenOrbitSpace χ g' d' s s') :
     h'.concatRight hlt hf hs (e p) s' (h.concatLeft hlt hf hr p (e' s) (u, v), w) =
       h.concatLeft hlt hf hr p (e' s') (u, h'.concatRight hlt hf hs (e r) s' (v, w)) := by
-  simp only [concatLeft_apply]
+  simp only [concatLeft_apply, concatRight_apply]
   exact brokenOrbitSpaceConcat_assoc hlt hf hr hs _ _ _
 
 end Concat
