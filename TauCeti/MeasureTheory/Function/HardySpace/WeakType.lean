@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.AtomicNorm
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.WeakType
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
 

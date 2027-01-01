@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Change of framing for affine Deligne–Lusztig point loci
@@ -27,6 +28,8 @@ carries the locus for `b` onto the locus for `h * b * (σ h)⁻¹`.
 * `TauCeti.ADLV.affineDeligneLusztigSubMulAction`: the `σ`-centralizer of `b`, the stabilizer of
   `b` under twisted conjugation, preserves the locus for `b`. For the loop group of a reductive
   group with Frobenius this is the action of `J_b(F)` on `X_w(b)`.
+* `TauCeti.ADLV.mem_stabilizer_iff_of_coe_eq`: an element `j` of the `σ`-centralizer of `b` fixes
+  the point `gI` of the locus exactly when `g⁻¹ * j * g ∈ I`.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_nonempty`: if a homomorphism `κ` intertwines `σ`
   with `τ` and kills `I`, then a nonempty locus forces `κ b` and `κ w` to be `τ`-twisted
   conjugate. For commutative targets this says that `κ b` and `κ w` have the same image in the
@@ -128,6 +131,16 @@ def affineDeligneLusztigSubMulAction (σ : H →* H) (I : Subgroup H) (b w : H) 
     (affineDeligneLusztigSubMulAction σ I b w : Set (H ⧸ I)) =
       affineDeligneLusztigPoints σ I b w :=
   (rfl)
+
+/-- An element `j` of the `σ`-centralizer of `b` fixes the point `gI` exactly when
+`g⁻¹ * j * g ∈ I`. -/
+theorem mem_stabilizer_iff_of_coe_eq {σ : H →* H} {I : Subgroup H} {b w g : H}
+    {p : affineDeligneLusztigSubMulAction σ I b w} (hp : (p : H ⧸ I) = g)
+    {j : @MulAction.stabilizer H H _ σ.twistedConjAction b} :
+    j ∈ MulAction.stabilizer (@MulAction.stabilizer H H _ σ.twistedConjAction b) p ↔
+      g⁻¹ * j * g ∈ I := by
+  rw [SubMulAction.stabilizer_of_subMul, hp, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
+    smul_quotientGroup_mk_eq_self_iff]
 
 /-- If a homomorphism `κ` intertwines `σ` with `τ` and kills `I`, then a nonempty point locus
 forces `κ w` to be a `τ`-twisted conjugate of `κ b`. For a commutative target this says that

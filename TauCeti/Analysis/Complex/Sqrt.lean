@@ -19,8 +19,12 @@ exactly on the slit plane. Hence `√(z²) = z` for `Re z > 0` (`Complex.sqrt_sq
 `‖√z - √w‖ Re √w ≤ ‖z - w‖` for all `z` and `w`
 (`Complex.norm_sqrt_sub_sqrt_mul_sqrt_re_le`), where `Re √w ≥ √(‖w‖ / 2)` if `Re w ≥ 0`
 (`Complex.sqrt_norm_div_two_le_sqrt_re`). Translating by a real `t ≥ 0` does not decrease the
-real part of the root (`Complex.sqrt_re_le_sqrt_ofReal_add_re`). These facts control the branches
-in algebraic transformations involving sums of principal roots. The file also records the values
+real part of the root (`Complex.sqrt_re_le_sqrt_ofReal_add_re`). For principal powers,
+`z ^ (1 / 2) = √z` (`Complex.cpow_one_half_eq_sqrt`) and `(√z) ^ s = z ^ (s / 2)`
+(`Complex.sqrt_cpow`); also `log √z = log z / 2` (`Complex.log_sqrt`). These facts control the
+branches in algebraic transformations involving sums of principal roots
+(`Complex.arg_sqrt_add_sqrt_mem_Ioc`). Such a sum vanishes exactly when both radicands vanish
+(`Complex.sqrt_add_sqrt_eq_zero_iff`). The file also records the values
 `√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
@@ -82,6 +86,18 @@ theorem sq_sqrt (z : ℂ) : sqrt z ^ 2 = z :=
 theorem sqrt_eq_zero_iff {z : ℂ} : sqrt z = 0 ↔ z = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ sqrt_zero⟩
   rw [← sq_sqrt z, h, zero_pow two_ne_zero]
+
+/-- Two principal square roots sum to zero exactly when both radicands are zero. -/
+@[simp]
+theorem sqrt_add_sqrt_eq_zero_iff {z w : ℂ} : sqrt z + sqrt w = 0 ↔ z = 0 ∧ w = 0 := by
+  constructor
+  · intro h
+    have he : z = w := by
+      rw [← sq_sqrt z, eq_neg_of_add_eq_zero_left h, neg_sq, sq_sqrt]
+    subst w
+    simpa [← two_mul] using h
+  · rintro ⟨rfl, rfl⟩
+    simp
 
 /-- The principal square root is nonzero on the open right half-plane. -/
 theorem sqrt_ne_zero_of_re_pos {z : ℂ} (hz : 0 < z.re) : sqrt z ≠ 0 :=
@@ -179,6 +195,40 @@ theorem sqrt_im_pos {z : ℂ} (h : 0 < z.im) : 0 < (sqrt z).im := by
 /-- The principal square root undoes squaring on the open right half-plane. -/
 theorem sqrt_sq_of_re_pos {z : ℂ} (hz : 0 < z.re) : sqrt (z ^ 2) = z :=
   sq_cpow_two_inv hz
+
+/-- The principal half-power is the principal square root. -/
+theorem cpow_one_half_eq_sqrt (z : ℂ) : z ^ (1 / 2 : ℂ) = sqrt z := by
+  rw [sqrt, one_div]
+
+/-- A principal power of the principal square root: `(√z) ^ s = z ^ (s / 2)` for all `z` and `s`. -/
+theorem sqrt_cpow (z s : ℂ) : sqrt z ^ s = z ^ (s / 2) := by
+  have him : (log z * 2⁻¹).im = arg z / 2 := by
+    rw [← div_eq_mul_inv, div_ofNat_im, log_im]
+  rw [sqrt, ← cpow_mul _ (by rw [him]; linarith [neg_pi_lt_arg z, Real.pi_pos])
+    (by rw [him]; linarith [arg_le_pi z, Real.pi_pos]), inv_mul_eq_div]
+
+/-- The principal logarithm of the principal square root: `log √z = log z / 2` for all `z`. -/
+theorem log_sqrt (z : ℂ) : log (sqrt z) = log z / 2 := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  have him : (log z / 2).im = arg z / 2 := by rw [div_ofNat_im, log_im]
+  rw [sqrt, cpow_def_of_ne_zero hz, ← div_eq_mul_inv,
+    log_exp (by rw [him]; linarith [neg_pi_lt_arg z, Real.pi_pos])
+      (by rw [him]; linarith [arg_le_pi z, Real.pi_pos])]
+
+/-- A sum of two principal square roots has argument in `(-π/2, π/2]`. -/
+theorem arg_sqrt_add_sqrt_mem_Ioc (z w : ℂ) :
+    arg (sqrt z + sqrt w) ∈ Set.Ioc (-(π / 2)) (π / 2) := by
+  have h (u : ℂ) : 0 < (sqrt u).re ∨ 0 ≤ (sqrt u).im := by
+    rw [← neg_pi_div_two_lt_arg_iff, ← log_im, log_sqrt, div_ofNat_im, log_im]
+    linarith [neg_pi_lt_arg u]
+  have hz := sqrt_re_nonneg z
+  have hw := sqrt_re_nonneg w
+  rw [Set.mem_Ioc, neg_pi_div_two_lt_arg_iff, arg_le_pi_div_two_iff, add_re, add_im]
+  refine ⟨?_, .inl (add_nonneg hz hw)⟩
+  rcases h z with h₁ | h₁
+  · exact .inl (add_pos_of_pos_of_nonneg h₁ hw)
+  · exact (h w).imp (add_pos_of_nonneg_of_pos hz) (add_nonneg h₁)
 
 /-- The modulus of the principal square root is the square root of the modulus. -/
 @[simp]
@@ -292,6 +342,11 @@ theorem exists_sq_eq_and_star_mul_self_eq_one {z : ℂˣ} (hz : normSq z = 1) :
 theorem ofReal_sqrt_ne_zero {x : ℝ} (hx : 0 < x) : (√x : ℂ) ≠ 0 := by
   exact_mod_cast (Real.sqrt_pos.mpr hx).ne'
 
+/-- For `j ≤ n`, the real square root of the binomial coefficient `n.choose j` is nonzero
+after casting to `ℂ`. -/
+theorem ofReal_sqrt_choose_ne_zero {n j : ℕ} (hj : j ≤ n) : (√(n.choose j) : ℂ) ≠ 0 :=
+  ofReal_sqrt_ne_zero (Nat.cast_pos.2 (Nat.choose_pos hj))
+
 /-- The real square root of a nonnegative real, cast to `ℂ`, squares back to it:
 `(√x : ℂ) ^ 2 = x`. -/
 theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
@@ -355,6 +410,14 @@ theorem sqrt_ofReal_of_nonpos {x : ℝ} (hx : x ≤ 0) : sqrt x = √(-x) * I :=
 /-- The complex number `1 + i` is nonzero. -/
 theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
+
+/-- `(1 + √(1 − z))/2` has positive real part. -/
+theorem half_add_sqrt_one_sub_re_pos (z : ℂ) : 0 < (1 / 2 + sqrt (1 - z) / 2).re := by
+  have h := sqrt_re_nonneg (1 - z)
+  have h2 : (1 / 2 + sqrt (1 - z) / 2).re = (1 + (sqrt (1 - z)).re) / 2 := by
+    rw [← add_div, div_ofNat_re, add_re, one_re]
+  rw [h2]
+  positivity
 
 end Complex
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented.Exact
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 
 /-!
 # Finite presentation and restriction to an open subgroup of finite index

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Geometry.RingedSpace.SheafedSpace
+public import TauCeti.Geometry.RingedSpace.BasicOpen
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 import TauCeti.CategoryTheory.Thin
@@ -30,12 +31,20 @@ the maps that come with it:
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`: the endomorphism of `q_* 𝒪_X` given by `φ`.
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheafRestrict`: the restriction of functions from
   `q⁻¹ U` to an open `V ⊆ q⁻¹ U`.
+* `AlgebraicGeometry.SheafedSpace.pushforwardRingedSpace`: the space `Z` with the sheaf of rings
+  `q_* 𝒪_X`, for ringed spaces. The basic open on it of a section `s` over `U` is the largest open
+  `V ⊆ U` such that the function `s` is invertible on `q⁻¹ V`.
 
 ## Main results
 
 * `AlgebraicGeometry.SheafedSpace.sheafMap_comp_pushforwardSheafEnd`: functions pulled back
   from `Z` are invariant under `φ`; for ringed spaces,
   `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd_hom_app_sheafMap` says so on sections.
+* `AlgebraicGeometry.SheafedSpace.le_basicOpen_pushforwardRingedSpace_iff`: the characterization of
+  the basic opens of `q_* 𝒪_X` in terms of those of `X`.
+* `AlgebraicGeometry.SheafedSpace.inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd`: if `φ`
+  is local on stalks, then on `q⁻¹ U` the preimage under `φ` of the basic open of a function is the
+  basic open of its image under the endomorphism given by `φ`.
 -/
 
 public section
@@ -116,6 +125,15 @@ theorem pushforwardSheafRestrict_apply {U : Opens Z} {V : Opens X}
 
 variable {q}
 
+/-- The restriction to `q⁻¹ U` of a section `s` of `q_* 𝒪_X` over `U` is `s`, regarded as a function
+on `q⁻¹ U`. This is not a `simp` lemma: `pushforwardSheafRestrict q le_rfl s` is the form in which
+statements about functions on `X`, such as those on basic opens below, refer to `s`. -/
+theorem pushforwardSheafRestrict_le_rfl {U : Opens Z} (s : (pushforwardSheaf q).obj.obj (op U)) :
+    pushforwardSheafRestrict q le_rfl s = s :=
+  -- this is the restriction map of `𝒪_X` along the identity of `q⁻¹ U`
+  (pushforwardSheafRestrict_apply q le_rfl s).trans
+    (ConcreteCategory.congr_hom (X.presheaf.map_id (op ((Opens.map q.hom.base).obj U))) s)
+
 /-- The functions pulled back from `Z` are `φ`-invariant. This is
 `sheafMap_comp_pushforwardSheafEnd` on sections. -/
 @[simp]
@@ -147,6 +165,57 @@ theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
     j.op ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
 
 end Ring
+
+section BasicOpen
+
+/-- The space `Z` with the sheaf of rings `q_* 𝒪_X`, for a morphism `q : X ⟶ Z` of ringed spaces. -/
+abbrev pushforwardRingedSpace {X Z : RingedSpace.{v, w}} (q : X ⟶ Z) : RingedSpace.{v, w} where
+  carrier := Z.carrier
+  presheaf := (pushforwardSheaf q).obj
+  IsSheaf := (pushforwardSheaf q).property
+
+-- Mathlib defines `RingedSpace.basicOpen` only for spaces and rings in the same universe
+variable {X Z : RingedSpace.{v, v}} (q : X ⟶ Z) {U V : Opens Z}
+
+/-- **The basic opens of `q_* 𝒪_X`**: an open `V ⊆ U` lies in the basic open of a section `s` of
+`q_* 𝒪_X` over `U` exactly when `q⁻¹ V` lies in the basic open of `s` as a function on `q⁻¹ U`. -/
+theorem le_basicOpen_pushforwardRingedSpace_iff (hVU : V ≤ U)
+    (s : (pushforwardSheaf q).obj.obj (op U)) :
+    V ≤ (pushforwardRingedSpace q).basicOpen s ↔
+      (Opens.map q.hom.base).obj V ≤ X.basicOpen (pushforwardSheafRestrict q le_rfl s) := by
+  rw [X.le_basicOpen_iff ((Opens.map q.hom.base).map (homOfLE hVU)).le,
+    map_pushforwardSheafRestrict le_rfl le_rfl (homOfLE hVU),
+    (pushforwardRingedSpace q).le_basicOpen_iff hVU s, pushforwardSheafRestrict_le_rfl]
+  -- the presheaf of `pushforwardRingedSpace q` is that of `pushforwardSheaf q` by definition
+  exact Iff.rfl
+
+/-- The function `s` on `q⁻¹ U` is invertible on the preimage of the basic open of `s` as a section
+of `q_* 𝒪_X`. -/
+theorem preimage_basicOpen_pushforwardRingedSpace_le (s : (pushforwardSheaf q).obj.obj (op U)) :
+    (Opens.map q.hom.base).obj ((pushforwardRingedSpace q).basicOpen s) ≤
+      X.basicOpen (pushforwardSheafRestrict q le_rfl s) :=
+  (le_basicOpen_pushforwardRingedSpace_iff q ((pushforwardRingedSpace q).basicOpen_le s) s).mp
+    le_rfl
+
+variable {q}
+
+/-- If `φ` is local on stalks, then on `q⁻¹ U` the preimage under `φ` of the locus where the
+function `s` is invertible is the locus where its image under `pushforwardSheafEnd` is
+invertible. -/
+theorem inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd {φ : X ⟶ X}
+    [∀ x, IsLocalHom (φ.hom.stalkMap x).hom]
+    (w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom)
+    (s : (pushforwardSheaf q).obj.obj (op U)) :
+    (Opens.map q.hom.base).obj U ⊓
+        (Opens.map φ.hom.base).obj (X.basicOpen (pushforwardSheafRestrict q le_rfl s)) =
+      X.basicOpen
+        (pushforwardSheafRestrict q le_rfl ((pushforwardSheafEnd w).hom.app (op U) s)) := by
+  rw [pushforwardSheafRestrict_le_rfl, pushforwardSheafRestrict_le_rfl,
+    pushforwardSheafEnd_hom_app]
+  exact RingedSpace.inf_preimage_basicOpen_eq_basicOpen_appLE φ
+    (PresheafedSpace.map_base_obj_le_of_comp_eq w U) s
+
+end BasicOpen
 
 end
 

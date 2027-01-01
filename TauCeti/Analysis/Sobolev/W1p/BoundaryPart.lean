@@ -344,27 +344,27 @@ as soon as `closure Γ` and `closure Γ'` agree on `tsupport ψ` in the sense
 `closure Γ ∩ tsupport ψ ⊆ closure Γ'`. Only the part of `Γ` where `ψ` may be nonzero matters; for
 `Γ = Γ'` the condition holds trivially. -/
 theorem W1p.localizeL_mem_w1pVanishingOnSubmodule {U : Opens E} (hU : U ≤ Omega) {psi : E → ℝ}
-    {M : ℝ} (hpsi : ContDiff ℝ ∞ psi) (hM : 0 ≤ M) (hpsiM : ∀ x ∈ U, |psi x| ≤ M)
+    {M : ℝ} (hpsi : ContDiff ℝ ∞ psi) (hpsiM : ∀ x ∈ U, |psi x| ≤ M)
     (hgradM : ∀ x ∈ U, ‖∇ psi x‖ ≤ M) (hs : (Omega : Set E) ∩ tsupport psi ⊆ U) {Γ' : Set E}
     (hΓ : closure Γ ∩ tsupport psi ⊆ closure Γ') {u : W1p mu U p}
     (hu : u ∈ w1pVanishingOnSubmodule mu U p Γ') :
-    W1p.localizeL hU psi hpsi hM hpsiM hgradM hs u ∈ w1pVanishingOnSubmodule mu Omega p Γ := by
+    W1p.localizeL hU psi hpsi hpsiM hgradM hs u ∈ w1pVanishingOnSubmodule mu Omega p Γ := by
   refine w1pVanishingOnSubmodule_subset_of_isClosed
     ((w1pVanishingOnSubmodule mu Omega p Γ).isClosed.preimage
-      (W1p.localizeL hU psi hpsi hM hpsiM hgradM hs).continuous) (fun φ hφ => ?_) hu
+      (W1p.localizeL hU psi hpsi hpsiM hgradM hs).continuous) (fun φ hφ => ?_) hu
   -- The product `ψ φ` is a test function on the whole space with support inside those of `ψ`
   -- and `φ`.
   obtain ⟨Φ, hΦφ⟩ : ∃ Φ : 𝓓((⊤ : Opens E), ℝ), ⇑Φ = fun x => psi x * φ x :=
     ⟨⟨fun x => psi x * φ x, hpsi.mul φ.contDiff, φ.hasCompactSupport.mul_left, subset_univ _⟩,
       rfl⟩
   -- Localizing the generator `φ` gives the generator `ψ φ`: off `U`, `ψ` vanishes on `Ω`.
-  have hΦ : W1p.localizeL hU psi hpsi hM hpsiM hgradM hs
+  have hΦ : W1p.localizeL hU psi hpsi hpsiM hgradM hs
       (W1p.restrictL (le_top : U ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ)) =
       W1p.restrictL (le_top : Omega ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p Φ) := by
     refine W1p.ext_value (Lp.ext ?_)
     have hφU := (ae_restrict_iff' U.isOpen.measurableSet).1
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) φ)
-    filter_upwards [W1p.value_localizeL_ae hU hpsi hM hpsiM hgradM hs
+    filter_upwards [W1p.value_localizeL_ae hU hpsi hpsiM hgradM hs
         (W1p.restrictL (le_top : U ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ)),
       ae_restrict_of_ae hφU,
       W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : Omega ≤ ⊤) Φ,
@@ -434,45 +434,28 @@ carries `W^{1,p}_{Γ'}(Ω)` into `W^{1,p}_{Γ' ∪ Γ}(Ω)`. The product of `ψ`
 `Γ'` is a test function supported in both supports, so it is a generator for `Γ' ∪ Γ`, and
 continuity extends this to the closure. -/
 theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union {psi : E → ℝ} {M : ℝ}
-    (hpsi : ContDiff ℝ ∞ psi) (hM : 0 ≤ M) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
+    (hpsi : ContDiff ℝ ∞ psi) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) (hΓ : Disjoint (tsupport psi) (closure Γ))
     {Γ' : Set E} {u : W1p mu Omega p} (hu : u ∈ w1pVanishingOnSubmodule mu Omega p Γ') :
-    W1p.contDiffSMul psi hpsi hM hpsiM hgradM u ∈ w1pVanishingOnSubmodule mu Omega p (Γ' ∪ Γ) := by
-  have hclosed : IsClosed (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM ⁻¹'
-      (w1pVanishingOnSubmodule mu Omega p (Γ' ∪ Γ) : Set (W1p mu Omega p))) :=
-    (w1pVanishingOnSubmodule mu Omega p (Γ' ∪ Γ)).isClosed.preimage
-      (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM).continuous
-  have h := w1pVanishingOnSubmodule_subset_of_isClosed hclosed (fun φ hφ => ?_) hu
-  · simpa only [mem_preimage, SetLike.mem_coe, W1p.contDiffSMulL_apply] using h
-  -- The product `ψ φ` is a test function on the whole space with support inside both supports.
-  obtain ⟨Φ, hΦφ⟩ : ∃ Φ : 𝓓((⊤ : Opens E), ℝ), ⇑Φ = fun x => psi x * φ x :=
-    ⟨⟨fun x => psi x * φ x, hpsi.mul φ.contDiff, φ.hasCompactSupport.mul_left, subset_univ _⟩,
-      rfl⟩
-  have hΦ : W1p.contDiffSMul psi hpsi hM hpsiM hgradM
-      (W1p.restrictL (le_top : Omega ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ)) =
-      W1p.restrictL (le_top : Omega ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p Φ) := by
-    refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hpsi hM hpsiM hgradM
-        (W1p.restrictL (le_top : Omega ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ)),
-      W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : Omega ≤ ⊤) φ,
-      W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : Omega ≤ ⊤) Φ]
-      with x h h₁ h₂
-    rw [h, h₁, h₂, smul_eq_mul, hΦφ]
-  simp only [mem_preimage, SetLike.mem_coe, W1p.contDiffSMulL_apply, hΦ]
-  refine W1p.restrictL_ofTestFunctionₗ_mem_w1pVanishingOnSubmodule ?_
-  rw [closure_union, disjoint_union_right, hΦφ]
-  exact ⟨hφ.mono_left (tsupport_mul_subset_right (f := psi) (g := φ)),
-    hΓ.mono_left (tsupport_mul_subset_left (f := psi) (g := φ))⟩
+    W1p.contDiffSMul psi hpsi hpsiM hgradM u ∈ w1pVanishingOnSubmodule mu Omega p (Γ' ∪ Γ) := by
+  have h : W1p.localizeL le_rfl psi hpsi hpsiM hgradM inter_subset_left u =
+      W1p.contDiffSMul psi hpsi hpsiM hgradM u :=
+    (W1p.restrictL_self _).symm.trans
+      (W1p.restrictL_localizeL le_rfl hpsi hpsiM hgradM inter_subset_left u)
+  rw [← h]
+  refine W1p.localizeL_mem_w1pVanishingOnSubmodule le_rfl hpsi hpsiM hgradM inter_subset_left ?_ hu
+  rw [closure_union, union_inter_distrib_right, hΓ.symm.inter_eq, union_empty]
+  exact inter_subset_left
 
 /-- **`W^{1,p}_Γ(Ω)` is stable under multiplication by a smooth function** `ψ` bounded together
 with its gradient on `Ω`. -/
 theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule {psi : E → ℝ} {M : ℝ}
-    (hpsi : ContDiff ℝ ∞ psi) (hM : 0 ≤ M) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
+    (hpsi : ContDiff ℝ ∞ psi) (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) {u : W1p mu Omega p}
     (hu : u ∈ w1pVanishingOnSubmodule mu Omega p Γ) :
-    W1p.contDiffSMul psi hpsi hM hpsiM hgradM u ∈ w1pVanishingOnSubmodule mu Omega p Γ := by
+    W1p.contDiffSMul psi hpsi hpsiM hgradM u ∈ w1pVanishingOnSubmodule mu Omega p Γ := by
   simpa only [union_empty] using
-    W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union hpsi hM hpsiM hgradM
+    W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union hpsi hpsiM hgradM
       (Γ := ∅) (by simp) hu
 
 /-! ### Whole-space Sobolev functions supported away from `closure Γ` -/
@@ -486,27 +469,17 @@ Neither `ψ` nor `w` is assumed compactly supported: `w` is a limit of test func
 space, and the cutoff carries each of them to a generator of `W^{1,p}_Γ(Ω)`. This is the analogue
 of `TauCeti.W1p.restrictL_contDiffSMul_mem_w1p0Submodule`, which asks `tsupport ψ ⊆ Ω` instead. -/
 theorem W1p.restrictL_contDiffSMul_mem_w1pVanishingOnSubmodule (hp : p ≠ (∞ : ℝ≥0∞)) {psi : E → ℝ}
-    (hpsi : ContDiff ℝ ∞ psi) {M : ℝ} (hM : 0 ≤ M)
+    (hpsi : ContDiff ℝ ∞ psi) {M : ℝ}
     (hpsiM : ∀ x ∈ (⊤ : Opens E), |psi x| ≤ M) (hgradM : ∀ x ∈ (⊤ : Opens E), ‖∇ psi x‖ ≤ M)
     (hts : Disjoint (tsupport psi) (closure Γ)) (w : W1p mu ⊤ p) :
-    W1p.restrictL (le_top : Omega ≤ ⊤) (W1p.contDiffSMul psi hpsi hM hpsiM hgradM w) ∈
+    W1p.restrictL (le_top : Omega ≤ ⊤) (W1p.contDiffSMul psi hpsi hpsiM hgradM w) ∈
       w1pVanishingOnSubmodule mu Omega p Γ := by
-  -- The functions with this property form a closed set containing every test function.
-  have hclosed : IsClosed {v : W1p mu ⊤ p | W1p.restrictL (le_top : Omega ≤ ⊤)
-      (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM v) ∈ w1pVanishingOnSubmodule mu Omega p Γ} :=
-    (w1pVanishingOnSubmodule mu Omega p Γ).isClosed.preimage
-      ((W1p.restrictL le_top).comp (W1p.contDiffSMulL psi hpsi hM hpsiM hgradM)).continuous
-  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun phi => ?_)
-    (W1p.mem_w1p0Submodule_top hp w)
-  · simpa only [mem_ofPred_eq, W1p.contDiffSMulL_apply] using hmem
-  -- The product `ψ φ` is a test function on the whole space with support inside that of `ψ`.
-  obtain ⟨Phi, hPhi⟩ : ∃ Phi : 𝓓((⊤ : Opens E), ℝ), ⇑Phi = psi * (phi : E → ℝ) :=
-    ⟨⟨psi * (phi : E → ℝ), hpsi.mul phi.contDiff, phi.hasCompactSupport.mul_left,
-      subset_univ _⟩, rfl⟩
-  rw [mem_ofPred_eq, W1p.contDiffSMulL_apply,
-    W1p.contDiffSMul_ofTestFunctionₗ hpsi hM hpsiM hgradM phi Phi hPhi]
-  exact W1p.restrictL_ofTestFunctionₗ_mem_w1pVanishingOnSubmodule
-    (hPhi ▸ hts.mono_left tsupport_mul_subset_left)
+  -- The restriction of `w` lies in `W^{1,p}_∅(Ω)`, and the cutoff adds `Γ` to the empty set.
+  have hw : W1p.restrictL (le_top : Omega ≤ ⊤) w ∈ w1pVanishingOnSubmodule mu Omega p ∅ :=
+    W1p.restrictL_mem_w1pVanishingOnSubmodule le_top (by simp) (W1p.mem_w1p0Submodule_top hp w)
+  rw [W1p.restrictL_contDiffSMul le_top hpsi hpsiM hgradM]
+  simpa only [empty_union] using
+    W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union hpsi _ _ hts hw
 
 /-! ### Compactly supported functions vanishing near `Γ` -/
 
@@ -521,13 +494,13 @@ theorem W1p.restrictL_mem_w1pVanishingOnSubmodule_of_isCompact (hp : p ≠ (∞ 
     (hw : ∀ᵐ x ∂mu, x ∉ K → W1p.value w x = 0) :
     W1p.restrictL (le_top : Omega ≤ ⊤) w ∈ w1pVanishingOnSubmodule mu Omega p Γ := by
   -- A cutoff `χ`, equal to one near `K` and supported away from `closure Γ`.
-  obtain ⟨chi, M, hchi, -, hchi_one, -, hchi_ts, hM0, hchiM, hgradM⟩ :=
+  obtain ⟨chi, M, hchi, -, hchi_one, -, hchi_ts, -, hchiM, hgradM⟩ :=
     hK.exists_contDiff_cutoff_with_bounds isClosed_closure.isOpen_compl
       (subset_compl_iff_disjoint_right.2 hKΓ)
   -- Since `χ = 1` on `K`, outside of which `w` vanishes, `χ w = w`.
-  have hcw : W1p.contDiffSMul chi hchi hM0 (fun x _ => hchiM x) (fun x _ => hgradM x) w = w := by
+  have hcw : W1p.contDiffSMul chi hchi (fun x _ => hchiM x) (fun x _ => hgradM x) w = w := by
     refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hchi hM0 (fun x _ => hchiM x)
+    filter_upwards [W1p.value_contDiffSMul_ae hchi (fun x _ => hchiM x)
       (fun x _ => hgradM x) w, ae_restrict_of_ae hw] with x h1 h2
     rw [h1]
     by_cases hxK : x ∈ K
@@ -535,7 +508,7 @@ theorem W1p.restrictL_mem_w1pVanishingOnSubmodule_of_isCompact (hp : p ≠ (∞ 
       rw [hx1, one_smul]
     · rw [h2 hxK, smul_zero]
   rw [← hcw]
-  exact W1p.restrictL_contDiffSMul_mem_w1pVanishingOnSubmodule hp hchi hM0 _ _
+  exact W1p.restrictL_contDiffSMul_mem_w1pVanishingOnSubmodule hp hchi _ _
     (subset_compl_iff_disjoint_right.1 hchi_ts) w
 
 /-- **A compactly supported locally Lipschitz function vanishing near `Γ` lies in

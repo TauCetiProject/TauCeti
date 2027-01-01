@@ -38,7 +38,11 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 * `TauCeti.ConstantGroup.flat_coordinateHopfAlgebra`: this algebra is flat if `H` is.
 * `TauCeti.ConstantGroup.coaction_comp` and `TauCeti.ConstantGroup.action_comp_hom`: change of the
   acting group.
+* `TauCeti.ConstantGroup.coaction_comp_of_equivariant` and
+  `TauCeti.ConstantGroup.action_hom_comp_of_equivariant`: change of the affine group.
 * `TauCeti.ConstantGroup.action_act_unop_hom`: the coaction formula for arbitrary points.
+* `TauCeti.ConstantGroup.ofConv_grpObjPointsMulEquiv_action_act`: the same formula for points
+  given by algebra homomorphisms.
 * `TauCeti.ConstantGroup.action_act_eval`: an element of `Γ` acts by composition with the
   inverse automorphism.
 
@@ -91,6 +95,19 @@ theorem coaction_comp {Δ : Type u} [Finite Δ] [Group Δ] (ρ : Γ →* Aut H) 
   rw [AlgHom.comp_apply, coordinateRingTensorAlgEquiv_map_coordinateMap,
     coordinateRingTensorAlgEquiv_coaction, coordinateRingTensorAlgEquiv_coaction,
     MonoidHom.comp_apply, map_inv]
+
+/-- An equivariant morphism commutes with the coactions. -/
+theorem coaction_comp_of_equivariant {H' : _root_.CommHopfAlgCat.{u} R} {ρ : Γ →* Aut H}
+    {ρ' : Γ →* Aut H'} {φ : H' ⟶ H}
+    (h : ∀ γ, (ρ' γ).asIso.hom ≫ φ = φ ≫ (ρ γ).asIso.hom) :
+    (coaction ρ).comp (φ.hom : H' →ₐ[R] H) =
+      (Algebra.TensorProduct.map (AlgHom.id R _) (φ.hom : H' →ₐ[R] H)).comp (coaction ρ') := by
+  ext x
+  apply (coordinateRingTensorAlgEquiv R Γ H).injective
+  ext γ
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, coordinateRingTensorAlgEquiv_map_algHom,
+    coordinateRingTensorAlgEquiv_coaction, coordinateRingTensorAlgEquiv_coaction]
+  exact congr(($(h γ⁻¹)).hom x).symm
 
 /-- The action of a point of the constant group on a point of an affine group. -/
 private def pointAct (ρ : Γ →* Aut H) (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
@@ -203,6 +220,19 @@ theorem action_comp_hom {Δ : Type u} [Finite Δ] [Group Δ] (ρ : Γ →* Aut H
   ext x
   simp
 
+/-- The compatibility condition of `GrpObj.Action.coordinateMap` for the identity of `Γ_R` and an
+equivariant homomorphism `Spec H → Spec H'`. -/
+theorem action_hom_comp_of_equivariant {H' : _root_.CommHopfAlgCat.{u} R} {ρ : Γ →* Aut H}
+    {ρ' : Γ →* Aut H'} {φ : H' ⟶ H}
+    (h : ∀ γ, (ρ' γ).asIso.hom ≫ φ = φ ≫ (ρ γ).asIso.hom) :
+    (action ρ).hom ≫ CommHopfAlgCat.Hom.grpObjMap φ =
+      (CommHopfAlgCat.Hom.grpObjMap (𝟙 (.of R (coordinateRing R Γ))) ⊗ₘ
+        CommHopfAlgCat.Hom.grpObjMap φ) ≫ (action ρ').hom := by
+  rw [action_hom, action_hom]
+  apply Quiver.Hom.unop_inj
+  ext x
+  simpa using DFunLike.congr_fun (coaction_comp_of_equivariant h) x
+
 /-- On arbitrary points, the product of the two algebra maps evaluates the coaction. -/
 theorem action_act_unop_hom (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)ᵒᵖ}
     (g : X ⟶ CommHopfAlgCat.grpObj (.of R (coordinateRing R Γ)))
@@ -210,6 +240,18 @@ theorem action_act_unop_hom (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)ᵒᵖ}
     ((action ρ).act g n).unop.hom =
       (Algebra.TensorProduct.productMap g.unop.hom n.unop.hom).comp (coaction ρ) := by
   rw [GrpObj.Action.act_def, action_hom, unop_hom_lift_comp, pointAct]
+
+/-- The coaction formula `action_act_unop_hom` for points that are given by algebra
+homomorphisms. -/
+theorem ofConv_grpObjPointsMulEquiv_action_act (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R)
+    (g : WithConv (coordinateRing R Γ →ₐ[R] A)) (n : WithConv (H →ₐ[R] A)) :
+    (CommHopfAlgCat.grpObjPointsMulEquiv H (op A) ((action ρ).act
+        ((CommHopfAlgCat.grpObjPointsMulEquiv (.of R (coordinateRing R Γ)) (op A)).symm g)
+        ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n))).ofConv =
+      (Algebra.TensorProduct.productMap g.ofConv n.ofConv).comp (coaction ρ) := by
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, action_act_unop_hom,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom]
 
 /-- **The action of an element.** On points, an element `γ` of `Γ` acts by composition with the
 automorphism of `γ⁻¹`. -/
@@ -220,11 +262,9 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
           (toConv ((Algebra.ofId R A).comp (eval R Γ γ))))
         ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n)) =
       BialgHom.mapDomain (ρ γ⁻¹).asIso.hom.hom n := by
-  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, action_act_unop_hom, ← pointAct]
-  -- Expose both inverse points before simplifying the underlying algebra maps.
-  rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
-  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, pointAct_eval, BialgHom.mapDomain_apply]
+  apply ofConv_injective
+  rw [ofConv_grpObjPointsMulEquiv_action_act, ofConv_toConv, ← pointAct, pointAct_eval,
+    BialgHom.mapDomain_apply, ofConv_toConv]
 
 /-- The coordinate algebra of the semidirect product with a finite constant group is the algebra of
 functions from the group to `H`. -/

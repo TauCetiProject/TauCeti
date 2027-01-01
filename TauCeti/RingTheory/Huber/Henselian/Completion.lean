@@ -49,6 +49,8 @@ Injectivity of the same quotient maps shows likewise that the image of `Iⁿ` is
   on `A` to `ι`, and its inverse restricts on `Aʰ` to the lift of the completion map of `A`.
 * `TauCeti.Huber.PairOfDefinition.Henselization.isDenseInducing_algebraMap`: `ι` is a dense
   inducing map; the topology of `A` is induced from `Aʰ`, and `A` is dense in `Aʰ`.
+* `TauCeti.Huber.Pair.denseRange_henselizationHom`: hence the canonical morphism of Huber pairs
+  `(A, A⁺) → (A, A⁺)ʰ` has dense range.
 * `TauCeti.Huber.PairOfDefinition.Henselization.map_completionRingOfDefinition_completionEquiv`:
   the isomorphism carries `Â₀` onto the completed ring of definition of `Aʰ`.
 * `TauCeti.Huber.PairOfDefinition.Henselization.map_completionIdealImage_completionEquiv`: it
@@ -249,6 +251,14 @@ end TauCeti.Huber.PairOfDefinition.Henselization
 namespace TauCeti.Huber.Pair
 
 open PairOfDefinition.Henselization (completionEquiv completionEquiv_symm_coe)
+
+/-- **The canonical morphism `(A, A⁺) → (A, A⁺)ʰ` has dense range**, since `A → Aʰ` is a dense
+inducing map (`TauCeti.Huber.PairOfDefinition.Henselization.isDenseInducing_algebraMap`). -/
+theorem denseRange_henselizationHom {A : Type u} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [IsHuberRing A] (S : Pair A) (P : PairOfDefinition A) :
+    DenseRange (S.henselizationHom P).toRingHom := by
+  rw [Hom.toRingHom_henselizationHom]
+  exact (PairOfDefinition.Henselization.isDenseInducing_algebraMap P).dense
 
 variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [IsHuberRing A]

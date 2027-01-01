@@ -222,10 +222,21 @@ theorem dvd_natDegree_of_dvd_trunc_exp {n : ℕ} {g : ℚ[X]} (hg : g ∣ trunc 
     exact exists_int_padicRealValuation (by exact_mod_cast hx)
   intro m hm
   obtain ⟨t, hkt, rfl⟩ := exists_eq_of_mem_newtonSlopes_trunc_exp_of_prime hk hm
-  exact ⟨-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)), by
+  refine ⟨-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)), by
     simp only [Rat.cast_neg, Rat.cast_div, Rat.cast_sub, Rat.cast_pow, Rat.cast_natCast,
-      Rat.cast_one, Rat.cast_mul],
-    (pow_dvd_pow p hkt).trans (Rat.pow_dvd_den_neg_pow_sub_one_div hp.pos t)⟩
+      Rat.cast_one, Rat.cast_mul], (pow_dvd_pow p hkt).trans ?_⟩
+  rw [Rat.neg_den]
+  have h1 : 1 ≤ p ^ t := one_le_pow₀ hp.one_le
+  have heq : ((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t) =
+      (((p ^ t - 1 : ℕ) : ℤ) : ℚ) / ((((p - 1) * p ^ t : ℕ) : ℤ) : ℚ) := by
+    simp [Nat.cast_sub hp.one_le, Nat.cast_sub h1]
+  rw [heq]
+  have hD : (((p - 1) * p ^ t : ℕ) : ℤ) ≠ 0 := by
+    have : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
+    positivity
+  refine Rat.dvd_den_div_of_coprime hD (Int.natCast_dvd_natCast.mpr (dvd_mul_left _ _)) ?_
+  rw [Int.natAbs_natCast]
+  exact (Nat.coprime_self_sub_left h1).2 (Nat.coprime_one_left _)
 
 /-- **Degrees of factors of the truncated exponential**: if `pᵏ` divides `n`, then `pᵏ` divides
 the degree of every factor of `1 + x + ⋯ + xⁿ / n!` in `ℚ[X]`. The number `p` need not be

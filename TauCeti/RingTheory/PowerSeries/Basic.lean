@@ -52,6 +52,8 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
   algebra homomorphisms respects identities and composition.
+* `PowerSeries.map_map_algebraMap`: extending the coefficients to an `A`-algebra `S` and then
+  mapping along `S →ₐ[A] T` is extending them to `T`.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -74,6 +76,8 @@ coefficients `map f` acts on the constant coefficient.
   is preserved by natural powers.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
+* `PowerSeries.coeff_apply_pow_mul`: the coefficients of `c (r ^ m * x)` for a multiplicative map
+  `c` to power series that sends `r` to a constant.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
 * `PowerSeries.apply_coeff_X_pow_mul_mul_pow` gives the weighted coefficient of `X ^ k * f`
@@ -95,8 +99,8 @@ coefficients `map f` acts on the constant coefficient.
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
-* `Polynomial.coe_one_sub_X_pow`: the polynomial `(1 - X) ^ N`, viewed as a power series, is
-  `(1 - X) ^ N`, over every ring.
+* `Polynomial.coe_one_sub_X_pow_pow`: the polynomial `(1 - X ^ N) ^ k`, viewed as a power series,
+  is `(1 - X ^ N) ^ k`, over every ring.
 * `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
   `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
@@ -309,6 +313,13 @@ theorem mapAlgHom_comp (g : S →ₐ[A] T) (f : R →ₐ[A] S) :
     simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, map_comp,
       RingHom.comp_apply]
 
+/-- A series over `A` with coefficients extended to an `A`-algebra `S` and then mapped along an
+`A`-algebra homomorphism `S →ₐ[A] T` is the same series with coefficients extended to `T`. -/
+@[simp]
+theorem map_map_algebraMap (f : S →ₐ[A] T) (φ : A⟦X⟧) :
+    map (f : S →+* T) (map (algebraMap A S) φ) = map (algebraMap A T) φ := by
+  rw [← RingHom.comp_apply, ← map_comp, f.comp_algebraMap]
+
 end AlgHom
 
 end Map
@@ -467,6 +478,13 @@ theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := 
   ext n
   simp
 
+/-- If a multiplicative map `c` to a power series ring sends `r` to a constant `a`, the coefficients
+of `c (r ^ m * x)` are `a ^ m` times those of `c x`. -/
+theorem coeff_apply_pow_mul {M G : Type*} [Monoid M] [FunLike G M R⟦X⟧]
+    [MonoidHomClass G M R⟦X⟧] {c : G} {r : M} {a : R} (hr : c r = C a) (m k : ℕ) (x : M) :
+    coeff k (c (r ^ m * x)) = a ^ m * coeff k (c x) := by
+  rw [map_mul, map_pow, hr, ← map_pow, coeff_C_mul]
+
 /-- For any monoid-valued function `v`, multiplication by `X ^ k` moves the coefficient
 of degree `n` to degree `n + k` and multiplies its weighted value on the right by `c ^ k`. -/
 theorem apply_coeff_X_pow_mul_mul_pow {S : Type*} [Semiring S]
@@ -564,9 +582,11 @@ theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
     ((∑ i ∈ s, f i : R[X]) : R⟦X⟧) = ∑ i ∈ s, (f i : R⟦X⟧) :=
   map_sum coeToPowerSeries.ringHom f s
 
-/-- The power series of the polynomial `(1 - X) ^ N` is `(1 - X) ^ N`. -/
-theorem coe_one_sub_X_pow {R : Type*} [Ring R] (N : ℕ) :
-    (((1 - X : R[X]) ^ N : R[X]) : R⟦X⟧) = (1 - PowerSeries.X) ^ N := by
+/-- The power series of the polynomial `(1 - X ^ N) ^ k` is `(1 - X ^ N) ^ k`. The simp lemma
+applies before `Polynomial.coe_pow`, which leaves the coercion of `1 - X ^ N`. -/
+@[simp↓]
+theorem coe_one_sub_X_pow_pow {R : Type*} [Ring R] (N k : ℕ) :
+    (((1 - X ^ N : R[X]) ^ k : R[X]) : R⟦X⟧) = (1 - PowerSeries.X ^ N) ^ k := by
   rw [← coeToPowerSeries.ringHom_apply, map_pow, map_sub]
   simp
 

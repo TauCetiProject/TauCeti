@@ -30,9 +30,9 @@ The matrix `TauCeti.SymplecticForm.floerMatrix` counts, modulo two, the connecti
   which `K` is a neighbourhood. Without a bound, a family of trajectories may leave `K`.
 * **Regularity.** The linearized operators of the nonstationary trajectories in `K` are onto on
   `W^{1,2}`. The gluing theorem uses `W^{1,q}` for some `2 < q < ∞`. Between different orbits, the
-  operators are then onto on `W^{1,q}` too, because surjectivity does not depend on the exponent
-  (`TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_iff`), and by the
-  index formula the dimension of their kernels is the difference of the degrees.
+  operators are then onto on `W^{1,q}` too, because surjectivity does not depend on the exponent,
+  and by the index formula the dimension of their kernels is the difference of the degrees
+  (`TauCeti.SymplecticForm.surjective_floerSobolevOperator_and_finrank_ker_eq`).
 
 For orbits `x` and `z` whose degrees differ by two, the space of connecting trajectories and
 once-broken trajectories from `x` to `z` modulo translation is then a compact one-dimensional
@@ -111,9 +111,9 @@ theorem exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (by simp)
   have hJ2 := hJ.of_le (m := 2) (by simp)
-  have hdeg (y : ω.periodicOrbitsIn H K) := intCast_floerDegree hH₂ hL y
-    (hnd _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
-      (periodicOrbitsIn.apply_mem y))
+  have hndw (y : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic y)
+    (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.apply_mem y)
+  have hdeg (y : ω.periodicOrbitsIn H K) := intCast_floerDegree hH₂ hL y (hndw y)
   have hx := periodicOrbitsIn.hasDerivAt x
   have hz := periodicOrbitsIn.hasDerivAt z
   have h' : (floerDegree hH₂ z : ℝ) = floerDegree hH₂ x + 2 := by exact_mod_cast h
@@ -129,8 +129,10 @@ theorem exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq
   have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
   have hregq {y₀ y₁ : ω.periodicOrbitsIn H K} (hne : y₀ ≠ y₁) {v : ℝ × ℝ → F}
       (hv : ω.IsConnectingTrajectory H J K y₀ y₁ v) :=
-    surjective_floerSobolevOperator_and_finrank_ker_eq hω hH3 hHper hJ2 hJper hJc hL hnd hreg
-      (hH₂ := hH₂) (q := 4) (by norm_num) ENNReal.ofNat_ne_top hne hv
+    surjective_floerSobolevOperator_and_finrank_ker_eq hω hH3 hHper hJ2 hJper hJc hL
+      (hH₂ := hH₂) (hndw y₀) (hndw y₁) hv
+      (hreg _ _ _ hv (hv.exists_apply_ne_apply_zero fun h ↦ hne (Subtype.ext h))) (q := 4)
+      (by norm_num) ENNReal.ofNat_ne_top
   refine ⟨hfin, exists_chartedSpace_compactifiedModuliSpace_boundary_eq (q := 4) (by norm_num)
     ENNReal.ofNat_ne_top hH hHper hJ hJper hK
     (fun t y _ ↦ (hJc t y).tames) hL hnd hx hz (fun h ↦ hne (Subtype.ext h)) μ hμ

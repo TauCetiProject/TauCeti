@@ -56,12 +56,12 @@ The counting argument, for solutions of any expected degree, is in
 continuation maps of two choices of data is treated in
 `TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy`.
 
-Only solutions with values in `B` are counted. The numbers of once-broken cylinders are expected to
-be even when `B` satisfies an a priori bound: every finite-energy Floer cylinder of the homotopy
-between orbits in `B`, and every connecting trajectory of its ends between such orbits, has its
-values in `B`. For an arbitrary compact set `B` a one-dimensional family of cylinders may leave `B`,
-and the numbers need not be even. The results here do not assume the bound, and evenness is not
-proved here.
+Only solutions with values in `B` are counted. For an arbitrary compact set `B` a one-dimensional
+family of cylinders may leave `B`, and the numbers of once-broken cylinders need not be even. They
+are even when `B` satisfies an a priori bound: `B` is a neighbourhood of a compact set that contains
+the solutions in `B` that enter the argument
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.ChainMap`). The results here do not assume
+the bound.
 
 ## References
 

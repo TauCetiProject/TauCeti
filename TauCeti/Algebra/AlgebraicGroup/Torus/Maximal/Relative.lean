@@ -105,19 +105,8 @@ theorem _root_.BialgEquiv.isMaximalTorusIn_comapOfSurjective_iff
     {K : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k K} (e : H ≃ₐc[k] K) :
     IsMaximalTorusIn H T (I.comapOfSurjective e.toBialgHom e.surjective) ↔
       IsMaximalTorusIn K (e.toBialgHom.mapDomain ⁻¹' T) I := by
-  let c := OrderEmbedding.ofMapLEIff
-    (fun J : HopfIdeal k K ↦ J.comapOfSurjective e.toBialgHom e.surjective)
-    (fun _ _ ↦ comapOfSurjective_le_comapOfSurjective_iff e.toBialgHom e.surjective)
-  let P : Set (HopfIdeal k H) := {J | torusCommHopfAlgProperty k
-    (FiniteTypeCommHopfAlgCat.quotient H J) ∧
-      ↑(quotientPointsSubgroup H.obj J (CommAlgCat.of k k)) ⊆ T}
-  have hsurj : P ⊆ Set.range c := fun J _ ↦
-    ⟨_, comapOfSurjective_bialgEquiv_symm_apply J e⟩
-  have key := c.minimal_apply_mem_iff hsurj (x := I)
-  simp only [P, c, OrderEmbedding.coe_ofMapLEIff, Set.mem_ofPred_eq] at key
   unfold IsMaximalTorusIn
-  rw [key]
-  refine iff_of_eq (congrArg (fun p ↦ Minimal p I) (funext fun J ↦ propext ?_))
+  refine e.toBialgHom.minimal_comapOfSurjective_iff e.bijective fun J ↦ ?_
   refine and_congr ?_ ?_
   · let φ : H ≅ K := ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk e)
     have hφ : FiniteTypeCommHopfAlgCat.toBialgHom φ.hom = e.toBialgHom := by
