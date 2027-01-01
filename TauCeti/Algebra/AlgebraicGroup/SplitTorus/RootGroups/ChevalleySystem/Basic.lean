@@ -16,9 +16,10 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 Let `T` be a split maximal torus of an affine group `G` of finite type over a commutative ring `R`,
 and let `x_i : 𝔾ₐ → G` be a system of root groups for `T` and a root datum `P`
 (`TauCeti.SplitMaximalTorus.RootGroups`), with the Weyl elements
-`n_i(u) = x_i(u) x_{-i}(-u⁻¹) x_i(u)`. Conjugation by `n_i(1)` maps the root group of `α_j` to the
-root group of `s_i α_j`, but it need not respect the parametrizations. The `x_i` are a
-**Chevalley system** if it does so up to signs: for all roots `α_i` and `α_j`,
+`n_i(u) = x_i(u) x_{-i}(-u⁻¹) x_i(u)`. Since `n_i(1)` acts on `T` through the reflection `s_i`, the
+torus acts on the conjugate `a ↦ n_i(1) x_j(a) n_i(1)⁻¹` through the root `s_i α_j`, as it does on
+`x_{s_i j}`. The `x_i` are a **Chevalley system** if these two homomorphisms `𝔾ₐ → G` agree up to a
+sign of the parameter: for all roots `α_i` and `α_j`,
 
 `n_i(1) x_j(a) n_i(1)⁻¹ = x_{s_i j}(± a)`.
 
@@ -27,13 +28,14 @@ destroys this property. For example, the standard root groups `a ↦ 1 + a E_{kl
 are a Chevalley system, and they are no longer one if those of `±(α + β)`, for the simple roots `α`
 and `β`, are rescaled by `2` and `1 / 2`.
 
-The purpose of the definition is that a Chevalley system is determined up to signs by its root
-groups for the roots of a base, and so by a pinning: if `n_i(1)` belongs to a simple root, then the
-formula above computes `x_{s_i j}` from `x_j`, and every root is conjugate to a simple root under
-the simple reflections. More generally, consider a homomorphism between groups with Chevalley
-systems and a map of the roots which commutes with the simple reflections. If the homomorphism
-matches the simple root groups and the simple coroots along this map, then it matches all root
-groups up to signs. In the other direction, it suffices to check the condition for the simple
+The purpose of the definition is that, for a finite root datum, a Chevalley system is determined up
+to signs by its root groups for the roots of a base, and so by a pinning: if `n_i(1)` belongs to a
+simple root, then the formula above computes `x_{s_i j}` from `x_j`, and every root is conjugate to
+a simple root under the simple reflections. More generally, consider a homomorphism between groups
+with Chevalley systems, where the root datum of the source is finite, and a map of the roots which
+commutes with the simple reflections. If the homomorphism matches the simple root groups and the
+simple coroots along this map, then it matches all root groups up to signs. In the
+other direction, for a finite root datum it suffices to check the condition for the simple
 reflections `s_i`.
 
 ## Main definitions
@@ -44,6 +46,9 @@ reflections `s_i`.
   parametrized root groups in this way, up to signs.
 
 ## Main results
+
+The first four results assume that the root datum has finitely many roots; for the homomorphisms
+this is the root datum of the source.
 
 * `TauCeti.SplitMaximalTorus.RootGroups.isChevalleySystem_of_base`: Chevalley systems can be checked
   on the simple reflections.
@@ -221,11 +226,12 @@ variable {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L] {r' : ℕ} {ι' Y' 
 
 /-- **A homomorphism which matches the simple root groups and simple coroots of two Chevalley
 systems matches all root groups up to signs.** Let `x_i` and `x'_k` be Chevalley systems of `G` and
-`G'`, and let `e` be a map of the roots with `e(s_i j) = s_{e(i)} e(j)` for the roots `i` of a base
-and all roots `j`. If a homomorphism `φ : G → G'` satisfies `φ ∘ x_i = x'_{e(i)}` and
-`φ ∘ α_i^∨ = α'_{e(i)}^∨` for the roots `i` of the base, then `φ(x_j(a)) = x'_{e(j)}(± a)` for all
-roots `j`. The coroots cannot be omitted: conjugation by a point of the root group of the highest
-root fixes the simple root groups, but not the opposite ones. -/
+`G'`, where the root datum of `G` is finite, and let `e` be a map of the roots with
+`e(s_i j) = s_{e(i)} e(j)` for the roots `i` of a base and all roots `j`. If a homomorphism
+`φ : G → G'` satisfies `φ ∘ x_i = x'_{e(i)}` and `φ ∘ α_i^∨ = α'_{e(i)}^∨` for the roots `i` of the
+base, then `φ(x_j(a)) = x'_{e(j)}(± a)` for all roots `j`. The coroots cannot be omitted:
+conjugation by a point of the root group of the highest root fixes the simple root groups, but not
+the opposite ones. -/
 theorem IsChevalleySystem.exists_rootHom_comp_eq [Finite ι] (hD : D.IsChevalleySystem)
     (hD' : D'.IsChevalleySystem) (b : P.Base) {e : ι → ι'}
     (he : ∀ i ∈ b.support, ∀ j, e (P.reflectionPerm i j) = Q.reflectionPerm (e i) (e j))
@@ -241,20 +247,17 @@ theorem IsChevalleySystem.exists_rootHom_comp_eq [Finite ι] (hD : D.IsChevalley
     obtain ⟨ε, hε⟩ := ih
     obtain ⟨δ, hδ⟩ := hD k j
     obtain ⟨δ', hδ'⟩ := hD' (e k) (e j)
-    refine ⟨δ' * (ε * δ), BialgHom.eq_scaleBialgHom_comp_iff.mpr fun A _ _ a ↦ ?_⟩
-    let : CommRing A := (algebraMap R A).commSemiringToCommRing
+    refine ⟨δ' * (ε * δ), (D.rootHom_comp_eq_scaleBialgHom_comp_iff D').mpr fun A _ _ a ↦ ?_⟩
     have hn : f.mapDomain (D.weylElement k (1 : Aˣ)) = D'.weylElement (e k) 1 := by
       simpa using D.mapDomain_weylElement D' (c := 1) (hl k hk) (by simpa using hx k hk) (1 : Aˣ)
-    have hj := BialgHom.eq_scaleBialgHom_comp_iff.mp hε A (((δ : ℤ) : A) * a)
-    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← rootPoints_ofAdd, ← rootPoints_ofAdd,
-      map_intCast] at hj
-    have h := hδ A (((δ : ℤ) : A) * a)
-    rw [← mul_assoc, Int.cast_units_mul_self, one_mul] at h
-    have h' := congrArg f.mapDomain h
-    rw [map_mul f.mapDomain, map_mul f.mapDomain, hn, hj, hδ', mul_left_inj] at h'
-    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← rootPoints_ofAdd, ← rootPoints_ofAdd,
-      he k hk, ← h', map_intCast]
-    simp only [Units.val_mul, Int.cast_mul, mul_assoc]
+    -- Apply `φ` to `n_k(1) x_j(δ a) = x_{s_k j}(a) n_k(1)`.
+    have h := congrArg f.mapDomain (hδ A (((δ : ℤ) : A) * a))
+    have hδa : ((δ : ℤ) : A) * (((δ : ℤ) : A) * a) = a := by
+      rw [← mul_assoc, Int.cast_units_mul_self, one_mul]
+    simp only [hδa, map_mul f.mapDomain, hn, D.mapDomain_rootPoints_ofAdd D' hε, map_intCast, hδ',
+      mul_left_inj] at h
+    simp only [he k hk, ← h, Units.val_mul, Int.cast_mul, map_mul (algebraMap R A), map_intCast,
+      mul_assoc]
 
 /-- **Images of Chevalley systems.** Let `φ : G → G'` be a homomorphism which sends the root groups
 `x_i` of a Chevalley system of `G` to the root groups `x'_{e(i)}` of a system of `G'`, for a
@@ -266,7 +269,7 @@ theorem IsChevalleySystem.of_rootHom_comp_eq (hD : D.IsChevalleySystem) {e : ι 
     (hx : ∀ i, (D.rootHom i).hom.comp f = (D'.rootHom (e i)).hom) : D'.IsChevalleySystem := by
   have hp (A : Type u) [CommRing A] [Algebra R A] (i : ι) (a : A) :
       f.mapDomain (D.rootPoints i (.ofAdd a)) = D'.rootPoints (e i) (.ofAdd a) := by
-    rw [rootPoints_ofAdd, rootPoints_ofAdd, ← hx, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    simpa using D.mapDomain_rootPoints_ofAdd D' (c := 1) (by simpa using hx i) a
   refine hsurj.forall.mpr fun i ↦ hsurj.forall.mpr fun j ↦ ?_
   obtain ⟨ε, hε⟩ := hD i j
   refine ⟨ε, fun A _ _ a ↦ ?_⟩
@@ -294,9 +297,9 @@ theorem IsChevalleySystem.rescale (hD : D.IsChevalleySystem) (ε : ι → ℤˣ)
   rw [rescale_weylElement, rescale_rootPoints, rescale_rootPoints, mul_one, hc, hc, h]
   simp only [Units.val_mul, Int.cast_mul, ← mul_assoc, Int.cast_units_mul_self, one_mul]
 
-/-- **The root groups of a Chevalley system are conjugate to simple root groups.** For every root
-`α_j` there are a simple root `α_i`, a product `n` of Weyl elements `n_k(1)` of simple roots and a
-sign `ε` such that `x_j(a) = n x_i(ε a) n⁻¹`. -/
+/-- **The root groups of a Chevalley system are conjugate to simple root groups.** Let the root
+datum be finite, with a base. For every root `α_j` there are a simple root `α_i`, a product `n` of
+Weyl elements `n_k(1)` of simple roots and a sign `ε` such that `x_j(a) = n x_i(ε a) n⁻¹`. -/
 theorem IsChevalleySystem.exists_rootPoints_eq_conj [Finite ι] (hD : D.IsChevalleySystem)
     (b : P.Base) (j : ι) :
     ∃ i ∈ b.support, ∃ n ∈ Subgroup.closure ((D.weylElement · (1 : Rˣ)) '' b.support), ∃ ε : ℤˣ,
@@ -321,10 +324,10 @@ section Unique
 
 variable {D' : T.RootGroups P}
 
-/-- **Uniqueness of Chevalley systems.** Let `D` be a Chevalley system and let `D'` be a system of
-root groups for the same torus and root datum, with the same root groups for the roots of a base.
-Then `D'` is a Chevalley system if and only if it is obtained from `D` by changing signs, where the
-signs of opposite roots have the same image in the base ring. -/
+/-- **Uniqueness of Chevalley systems.** Let the root datum be finite. Let `D` be a Chevalley system
+and let `D'` be a system of root groups for the same torus and root datum, with the same root groups
+for the roots of a base. Then `D'` is a Chevalley system if and only if it is obtained from `D` by
+changing signs, where the signs of opposite roots have the same image in the base ring. -/
 theorem IsChevalleySystem.isChevalleySystem_iff_exists_rescale_eq [Finite ι]
     (hD : D.IsChevalleySystem) (b : P.Base) (h : ∀ i ∈ b.support, D.rootHom i = D'.rootHom i) :
     D'.IsChevalleySystem ↔ ∃ (ε : ι → ℤˣ) (hε : _),

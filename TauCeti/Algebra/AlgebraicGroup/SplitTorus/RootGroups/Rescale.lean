@@ -42,12 +42,14 @@ determined by its differential, because the multiples `n α_i` with `n ≥ 2` ar
   `TauCeti.SplitMaximalTorus.RootGroups.rescale_eq_rescale_iff`: a system whose root groups are
   `a ↦ x_i(c_i a)` is the rescaling by the `c_i`, and the rescaled system determines the `c_i`.
   These need no hypothesis on `P` or on the cotangent space.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_comp_eq_scaleBialgHom_comp_iff`: a homomorphism of
+  groups maps `x_i(a)` to `x'_k(c a)` if and only if it does so on points.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootHom_opposite_comp_eq` and
   `TauCeti.SplitMaximalTorus.RootGroups.mapDomain_weylElement`: a homomorphism of groups which maps
   `x_i` and the coroot `α_i^∨` to a scaled root group and its coroot does the same for `x_{-i}`,
   with the inverse scalar, and for the Weyl elements.
-* `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_weylElement_mul_inv`: the conjugates of
-  Weyl elements by the `n_i(1)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_weylElement_mul_inv`: if `n_i(1)` conjugates
+  `x_j(a)` to `x_{s_i j}(c a)`, then it conjugates `n_j(u)` to `n_{s_i j}(c u)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.rescale_weylElement`,
   `TauCeti.SplitMaximalTorus.RootGroups.rescale_rootVector` and
   `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rescale`: the Weyl elements, the root vectors and
@@ -72,6 +74,39 @@ namespace TauCeti.SplitMaximalTorus.RootGroups
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+
+section Hom
+
+variable (D : T.RootGroups P) {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L] {r' : ℕ}
+  {ι' Y' : Type*} [AddCommGroup Y'] {T' : SplitMaximalTorus R L r'}
+  {Q : RootDatum ι' (ULift.{u} (Fin r') →₀ ℤ) Y'} (D' : T'.RootGroups Q) {f : L →ₐc[R] H}
+  {i : ι} {k : ι'} {c : R}
+
+/-- If a homomorphism `φ : G → G'` satisfies `φ ∘ x_i = x'_k(c ·)`, then `φ(x_i(a)) = x'_k(c a)` on
+the points with values in the algebras of every universe. Here `φ` is given by `f` on coordinate
+rings. -/
+theorem mapDomain_rootPoints_ofAdd
+    (h : (D.rootHom i).hom.comp f = (scaleBialgHom c).comp (D'.rootHom k).hom)
+    {A : Type*} [CommRing A] [Algebra R A] (a : A) :
+    f.mapDomain (D.rootPoints i (.ofAdd a)) =
+      D'.rootPoints k (.ofAdd (algebraMap R A c * a)) := by
+  rw [rootPoints_ofAdd, rootPoints_ofAdd, ← mapDomain_scaleBialgHom_comp, ← h,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- **Scaled root groups on points.** A homomorphism `φ : G → G'` satisfies `φ ∘ x_i = x'_k(c ·)` if
+and only if `φ(x_i(a)) = x'_k(c a)` on the points with values in the algebras in the universe of
+`R`. -/
+theorem rootHom_comp_eq_scaleBialgHom_comp_iff :
+    (D.rootHom i).hom.comp f = (scaleBialgHom c).comp (D'.rootHom k).hom ↔
+      ∀ (A : Type u) [CommRing A] [Algebra R A] (a : A),
+        f.mapDomain (D.rootPoints i (.ofAdd a)) =
+          D'.rootPoints k (.ofAdd (algebraMap R A c * a)) := by
+  refine ⟨fun h A _ _ a ↦ D.mapDomain_rootPoints_ofAdd D' h a, fun h ↦
+    BialgHom.eq_scaleBialgHom_comp_iff.mpr fun A _ _ a ↦ ?_⟩
+  let : CommRing A := (algebraMap R A).commSemiringToCommRing
+  simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply, rootPoints_ofAdd] using h A a
+
+end Hom
 
 section Opposite
 
@@ -105,10 +140,9 @@ theorem mapDomain_weylElement {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L
     f.mapDomain (D.weylElement i u) =
       D'.weylElement k (Units.map (algebraMap R A : R →* A) c * u) := by
   have hy := D.rootHom_opposite_comp_eq D' hl hx
-  simp only [weylElement_def, map_mul, rootPoints_ofAdd, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, hx, hy]
-  simp only [mapDomain_scaleBialgHom_comp, mul_neg, mul_inv, Units.val_mul, ← map_inv,
-    Units.coe_map, MonoidHom.coe_ofClass]
+  simp only [weylElement_def, map_mul, D.mapDomain_rootPoints_ofAdd D' hx,
+    D.mapDomain_rootPoints_ofAdd D' hy, mul_neg, mul_inv, Units.val_mul, ← map_inv, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 /-- **Weyl elements of conjugate roots.** If `n_i(1) x_j(a) n_i(1)⁻¹ = x_{s_i j}(c a)` for a unit
 `c`, then `n_i(1) n_j(u) n_i(1)⁻¹ = n_{s_i j}(c u)`. -/
@@ -122,13 +156,12 @@ theorem weylElement_mul_weylElement_mul_inv {j : ι}
   have hn : AlgHom.mapValue (Algebra.ofId R A) (D.weylElement i (1 : Rˣ)) = D.weylElement i 1 := by
     rw [mapValue_weylElement, map_one]
   rw [← hn, ← HopfAlgebra.mapDomain_pointConjugationBialgEquiv]
-  refine D.mapDomain_weylElement D ?_ (BialgHom.eq_scaleBialgHom_comp_iff.mpr fun B _ _ b ↦ ?_) u
+  refine D.mapDomain_weylElement D ?_
+    ((D.rootHom_comp_eq_scaleBialgHom_comp_iff D).mpr fun B _ _ b ↦ ?_) u
   · rw [← BialgHom.conjCocharacter_def, conjCocharacter_cocharacter_weylElement,
       P.coroot_reflectionPerm]
-  · let : CommRing B := (algebraMap R B).commSemiringToCommRing
-    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      HopfAlgebra.mapDomain_pointConjugationBialgEquiv, mapValue_weylElement, map_one,
-      mul_inv_eq_iff_eq_mul, ← rootPoints_ofAdd, ← rootPoints_ofAdd, h]
+  · rw [HopfAlgebra.mapDomain_pointConjugationBialgEquiv, mapValue_weylElement, map_one,
+      mul_inv_eq_iff_eq_mul, h]
 
 end Opposite
 
