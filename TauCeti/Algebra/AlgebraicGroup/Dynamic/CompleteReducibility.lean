@@ -42,7 +42,8 @@ when the group of rational points of its Zariski closure does, because `P(λ)` a
   a point of the unipotent subgroup `U(λ)` is enough.
 * `Subgroup.isGCompletelyReducible_closure_range_iff`: the criterion for a family of generators.
 * `Subgroup.isGCompletelyReducible_quotientPointsSubgroup_vanishingIdeal_iff`: over a field, a
-  subgroup of `G(k)` is completely reducible exactly when its Zariski closure is.
+  subgroup of `G(k)` is completely reducible exactly when the group of rational points of its
+  Zariski closure is.
 
 ## References
 

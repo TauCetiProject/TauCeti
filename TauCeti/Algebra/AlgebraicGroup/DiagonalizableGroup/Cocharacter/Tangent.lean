@@ -111,16 +111,19 @@ theorem lie_cocharacterTangent_cocharacterTangent (y y' : Dual ℤ X) :
 theorem range_derivationComp_eq_span [Module.Free ℤ X] [Module.Finite ℤ X] :
     LinearMap.range (derivationComp (B := R) π) =
       Submodule.span R (Set.range (cocharacterTangent π)) := by
-  have h := congrArg (Submodule.map (Derivation.cotangentLinearEquiv (R := R) (A := H)
-    (B := R)).toLinearMap) (range_tangentVector_eq_span π)
-  rw [Submodule.map_span, ← Set.range_comp] at h
-  refine (h.symm.trans (Submodule.ext fun d ↦ ?_)).symm.trans
-    (congrArg (fun f ↦ Submodule.span R (Set.range f)) (funext (cocharacterTangent_apply π)).symm)
-  simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
-    LinearEquiv.coe_toLinearMap, cotangentLinearEquiv_tangentVector]
-  rw [← (DiagonalizableGroup.tangentLinearEquiv R X R).symm.surjective.exists
-    (p := fun c ↦ derivationComp (B := R) π c = d)]
-  exact LinearMap.mem_range.symm
+  -- Tangent vectors of `G` correspond to linear forms on the cotangent space.
+  have hc : (LinearMap.range (tangentVector π)).map
+      (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap =
+        LinearMap.range (derivationComp (B := R) π) := by
+    ext d
+    simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
+      LinearEquiv.coe_toLinearMap, cotangentLinearEquiv_tangentVector]
+    rw [← (DiagonalizableGroup.tangentLinearEquiv R X R).symm.surjective.exists
+      (p := fun v ↦ derivationComp (B := R) π v = d)]
+    exact LinearMap.mem_range.symm
+  rw [← hc, range_tangentVector_eq_span, Submodule.map_span, ← Set.range_comp]
+  refine congrArg (fun f ↦ Submodule.span R (Set.range f)) (funext fun y ↦ ?_)
+  rw [Function.comp_apply, LinearEquiv.coe_toLinearMap, cocharacterTangent_apply]
 
 variable (V : Type*) [AddCommGroup V] [Module R V] [Comodule R H V]
 

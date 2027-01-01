@@ -226,6 +226,7 @@ theorem traceForm_eq_zero_of_forall_isNilpotent_of_mem_lieIdeal [IsNoetherian R 
     {I : LieIdeal R L} (hI : ∀ x ∈ I, IsNilpotent (toEnd R L M x)) {x : L} (hx : x ∈ I) (y : L) :
     traceForm R L M x y = 0 :=
   have : LieModule.IsNilpotent I M :=
+    -- By definition, an element of `I` acts on `M` as the underlying element of `L`.
     (isNilpotent_iff_forall' (R := R)).mpr fun z ↦ hI z z.property
   traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent hx y
 

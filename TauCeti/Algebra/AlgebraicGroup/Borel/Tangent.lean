@@ -83,7 +83,9 @@ theorem exists_isBorelOverAlgClosed_le_lieSubalgebra
       (FiniteTypeCommHopfAlgCat.quotient H I).obj :=
     Set.geometricallyConnected_quotient_algebraicHullHopfIdeal _
   have hUV : LieModule.IsNilpotent U V :=
-    (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ hU' u u.property
+    (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ by
+      rw [LieSubalgebra.toEnd_eq]
+      exact hU' u u.property
   have hsolv : IsSolvable (I.lieSubalgebra (B := k)) := by
     refine isSolvable_of_forall_lie_mem_of_isNilpotent (V := V) (U := U) fun W hW d hd w hw ↦ ?_
     rw [hlie]

@@ -115,8 +115,9 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
     have := LieSubmodule.lie_mem_lie (LieSubmodule.mem_top (R := R) (L := U) (⟨u, hu⟩ : U)) hw
     rwa [← lowerCentralSeries_succ, LieSubalgebra.coe_bracket_of_module,
       ← LieSubmodule.mem_toSubmodule] at this
-  have hWM (i : ℕ) (m : M) {w : V} (hw : w ∈ W i) : ⁅m, w⁆ ∈ W i :=
-    h (W i) (fun u hu w hw ↦ hW i.le_succ (hU i hu hw)) m m.property w hw
+  have hWM (i : ℕ) (m : M) {w : V} (hw : w ∈ W i) : ⁅m, w⁆ ∈ W i := by
+    rw [LieSubalgebra.coe_bracket_of_module]
+    exact h (W i) (fun u hu w hw ↦ hW i.le_succ (hU i hu hw)) m m.property w hw
   have hsc (i : ℕ) (m : M) {w : V} (hw : w ∈ W i) :
       ∃ a : R, ∃ w' ∈ W (i + 1), ⁅m, w⁆ = a • w + w' := by
     obtain ⟨_, ha, w', hw', heq⟩ := Submodule.mem_sup.mp <|
@@ -124,11 +125,13 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
         (sup_le ((Submodule.span_singleton_le_iff_mem _ _).mpr hw) (hW i.le_succ) : _ ≤ W i) hz)
         m m.property w (Submodule.mem_sup_left (Submodule.mem_span_singleton_self w))
     obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp ha
-    exact ⟨a, w', hw', heq.symm⟩
+    exact ⟨a, w', hw', by rw [LieSubalgebra.coe_bracket_of_module, heq]⟩
   have key (j : ℕ) : ∀ i, ∀ x ∈ derivedSeries R M (j + 1), ∀ w ∈ W i, ⁅x, w⁆ ∈ W (i + j + 1) := by
     induction j with
     | zero =>
-      refine fun i ↦ lie_mem_of_mem_derivedSeries_succ fun a _ b _ w hw ↦ ?_
+      intro i
+      rw [derivedSeries_def, derivedSeriesOfIdeal_succ]
+      refine LieIdeal.lie_mem_of_mem_lie fun a _ b _ w hw ↦ ?_
       obtain ⟨α, w₁, hw₁, ha⟩ := hsc i a hw
       obtain ⟨β, w₂, hw₂, hb⟩ := hsc i b hw
       have : ⁅⁅a, b⁆, w⁆ = (β • w₁ + ⁅a, w₂⁆) - (α • w₂ + ⁅b, w₁⁆) := by
@@ -138,7 +141,9 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
       exact sub_mem (add_mem (Submodule.smul_mem _ _ hw₁) (hWM _ a hw₂))
         (add_mem (Submodule.smul_mem _ _ hw₂) (hWM _ b hw₁))
     | succ j ih =>
-      refine fun i ↦ lie_mem_of_mem_derivedSeries_succ fun a ha b hb w hw ↦ ?_
+      intro i
+      rw [derivedSeries_def, derivedSeriesOfIdeal_succ]
+      refine LieIdeal.lie_mem_of_mem_lie fun a ha b hb w hw ↦ ?_
       rw [lie_lie]
       exact hW (by omega : i + (j + 1) + 1 ≤ i + j + 1 + j + 1)
         (sub_mem (ih _ a ha _ (ih i b hb w hw)) (ih _ b hb _ (ih i a ha w hw)))

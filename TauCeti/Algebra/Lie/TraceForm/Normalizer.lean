@@ -85,9 +85,9 @@ theorem TauCeti.traceForm_eq_zero_of_mem_normalizer_of_isNilpotent {R L V : Type
   have : LieModule.IsNilpotent I V := by
     rw [← isNilpotent_range_toEnd_iff (R := R), hr, isNilpotent_range_toEnd_iff]
     infer_instance
-  -- `N(U)` acts on `V` by restriction, so its trace form is the restriction of that of `L`.
-  exact traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent (M := V) (I := I)
+  have h := traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent (M := V) (I := I)
     (x := ⟨x, U.le_normalizer hx⟩) ((U.mem_idealOfLeNormalizer le_rfl).mpr hx) ⟨y, hy⟩
+  rwa [traceForm_lieSubalgebra_mk_left] at h
 
 namespace LinearMap.BilinForm.Nondegenerate
 
@@ -152,6 +152,7 @@ private theorem mem_of_forall_traceForm_eq_zero (U : LieSubalgebra k L)
       infer_instance
   have hn : LieModule.IsNilpotent U L := by
     refine (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ ?_
+    rw [LieSubalgebra.toEnd_eq, ← ad_eq_toEnd]
     exact isNilpotent_ad_of_isNilpotent_toEnd V (hU u u.property)
   obtain ⟨m, hm⟩ := (isNilpotent_iff_exists_ucs_eq_top k).mp hn
   suffices key : ∀ i, ∀ z ∈ (U.toLieSubmodule).ucs i,
@@ -198,7 +199,9 @@ theorem exists_le_mem_iff_forall_mem_normalizer
     (fun U ↦ (∀ x ∈ U, IsNilpotent (toEnd k L V x)) ∧ ∀ φ ∈ A, ∀ x ∈ U, φ x ∈ U) U₀ ⟨hU₀, hAU₀⟩
   obtain ⟨hUn, hUA⟩ := hmax.prop
   have hUV : LieModule.IsNilpotent U V :=
-    (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ hUn u u.property
+    (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ by
+      rw [LieSubalgebra.toEnd_eq]
+      exact hUn u u.property
   have hNmap (φ) (hφ : φ ∈ A) := LieSubalgebra.map_normalizer_eq_self_of_forall_mem (hUA φ hφ)
   let S := U.normalizer.toSubmodule ⊓ (traceForm k L V).orthogonal U.normalizer.toSubmodule
   have hS {x : L} : x ∈ S ↔ x ∈ U.normalizer ∧ ∀ y ∈ U.normalizer, traceForm k L V x y = 0 := by

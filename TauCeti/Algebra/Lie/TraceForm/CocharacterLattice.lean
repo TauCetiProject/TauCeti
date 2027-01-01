@@ -68,7 +68,7 @@ parabolic subgroup, the one attached to the cocharacter `x₀`, whose unipotent 
   group has a positive multiple represented by an element of the group.
 * `TauCeti.IsCocharacterLattice.nondegenerate_traceForm`: the trace form is nondegenerate on `L`.
 * `TauCeti.IsCocharacterLattice.exists_le_iSup_eigenspace_forall_mem`: the grading element of a
-  nilpotently acting subalgebra.
+  subalgebra `U = N(U)^⊥`.
 
 ## References
 
@@ -327,16 +327,18 @@ theorem nondegenerate_traceForm [CharZero k] [IsFaithful k L V] (hd : IsCocharac
     LinearMap.mem_ker.mpr (LinearMap.ext fun z ↦ by
       rw [traceForm_apply_lie_apply, LinearMap.mem_ker.mp hx, LinearMap.zero_apply,
         LinearMap.zero_apply])
-  refine fun x hx ↦ (Submodule.span_le (p := ⊥)).mpr ?_ (hd.le_span_setOf_forall_lie_eq_smul
-    (fun y w hw ↦ lie_skew (d y) w ▸ neg_mem (hlie hw (d y))) hx)
+  refine fun x hx ↦ (Submodule.mem_bot k).mp <| (Submodule.span_le (p := ⊥)).mpr ?_
+    (hd.le_span_setOf_forall_lie_eq_smul
+      (fun y w hw ↦ lie_skew (d y) w ▸ neg_mem (hlie hw (d y))) hx)
   rintro e ⟨he, c, hc⟩
+  rw [SetLike.mem_coe, Submodule.mem_bot]
   by_contra he₀
   by_cases hc₀ : ∀ y, c y = 0
   · exact he₀ (hzero he (hd.mem_span_range fun y ↦ by rw [hc, hc₀, zero_smul]))
   · obtain ⟨h, hh, f, t⟩ := hd.exists_isSl2Triple he₀ hc (not_forall.mp hc₀)
     exact t.h_ne_zero (hzero (t.lie_e_f ▸ hlie he f) hh)
 
-/-! ### The grading element of a nilpotently acting subalgebra -/
+/-! ### The grading element of a subalgebra `U = N(U)^⊥` -/
 
 variable [IsFaithful k L V]
 
@@ -454,7 +456,7 @@ private theorem toSubmodule_le_iSup_eigenspace_ad [CharZero k] (hd : IsCocharact
   have hn₀ : 0 < n := pos_of_mul_pos_left (h₄ ▸ by positivity) (Nat.cast_nonneg m')
   exact Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn₀ (hn ▸ hee))
 
-/-- **The grading element of a nilpotently acting subalgebra.** Let `L` have a cocharacter lattice
+/-- **The grading element of a subalgebra `U = N(U)^⊥`.** Let `L` have a cocharacter lattice
 `d : Y → L`, and let `V` be a finite-dimensional faithful representation with trace form `B`, on
 which the lattice acts diagonalizably with integer eigenvalues. Let `U` be a subalgebra normalized
 by the lattice such that `U = N(U)^⊥`.
