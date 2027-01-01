@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 
@@ -26,6 +27,8 @@ second. This file compares the subrings and carries submodules from the second t
 
 * `TauCeti.PrimePadicIso.integers_eq_integralScalarSubring`: the two subrings of `ℂ` are equal.
 * `TauCeti.PrimePadicIso.mem_restrictIntegers`: restriction does not change the underlying set.
+* `TauCeti.PrimePadicIso.isFullLattice_restrictIntegers`: the restriction of a full lattice of a
+  complex vector space is a full lattice.
 -/
 
 public section
@@ -56,5 +59,22 @@ theorem mem_restrictIntegers {ι : PrimePadicIso}
     {L : Submodule (RingHom.integralScalarSubring ι.iso.toRingHom) M} {x : M} :
     x ∈ ι.restrictIntegers L ↔ x ∈ L :=
   Iff.rfl
+
+/-- Restricting a submodule along an equality of subrings of `ℂ` preserves full lattices. -/
+private theorem isFullLattice_comap_inclusion {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {A B : Subring ℂ} (h : A = B) (L : Submodule B V) [hL : L.IsFullLattice ℂ] :
+    (L.comap (σ₁₂ := Subring.inclusion h.le)
+      { toFun := id
+        map_add' _ _ := rfl
+        map_smul' _ _ := rfl }).IsFullLattice ℂ := by
+  subst h
+  exact hL
+
+/-- A full lattice over the integral scalars of the embedding of `ι` is a full lattice over the
+local integers `ι.integers`. -/
+instance isFullLattice_restrictIntegers {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (ι : PrimePadicIso) (L : Submodule (RingHom.integralScalarSubring ι.iso.toRingHom) V)
+    [L.IsFullLattice ℂ] : (ι.restrictIntegers L).IsFullLattice ℂ :=
+  isFullLattice_comap_inclusion ι.integers_eq_integralScalarSubring L
 
 end TauCeti.PrimePadicIso

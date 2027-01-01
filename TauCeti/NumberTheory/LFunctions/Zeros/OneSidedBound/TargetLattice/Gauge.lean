@@ -86,22 +86,6 @@ local notation "E" => P.hostField (22 * D.e)
 local notation "Φ" => P.hostCMType (22 * D.e)
 local notation "Twists" => MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e)
 
-private theorem norm_iso_inverseGainFactor_mul_rpow_le_one (ι : PrimePadicIso)
-    (loss : Nat.Primes → ℝ)
-    (hloss : ι.primeIndex ∉ D.normalizationPrimes → loss ι.primeIndex ≤ 0) :
-    ‖ι.iso (D.inverseGainFactor loss : ℚ)‖ *
-      (ι.prime : ℝ) ^ (loss ι.primeIndex - D.primeGain ι.primeIndex) ≤ 1 := by
-  have hle := ι.norm_iso_inverseGainFactor_mul_rpow_le_one D.normalizationPrimes D.primeGain loss
-    fun hp ↦ by
-      rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes
-        fun hs ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr hs))]
-      exact hloss hp
-  have hdef : D.normalizationPrimes.inverseGainFactor D.primeGain loss =
-      D.inverseGainFactor loss := by
-    rw [D.normalizationPrimes_def]
-    exact (D.inverseGainFactor_def loss).symm
-  rwa [hdef] at hle
-
 section GaugeLattice
 
 variable [IsCMField (P.hostField (22 * D.e))] [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]

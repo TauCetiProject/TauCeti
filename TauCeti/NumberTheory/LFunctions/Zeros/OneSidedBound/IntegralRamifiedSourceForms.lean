@@ -55,6 +55,9 @@ gives a complex basis via `Module.Basis.extendOfIsFullLattice`.
   of a pair.
 * `TauCeti.OneSidedBound.AdmissibleData.finrank_ramifiedSourceLattice`: the rank of the ramified
   source lattice is the complex dimension of the ramified source forms.
+* `TauCeti.OneSidedBound.AdmissibleData.isFullLattice_ramifiedSourceLatticeAt`,
+  `TauCeti.OneSidedBound.AdmissibleData.finrank_ramifiedSourceLatticeAt`: the ramified source
+  lattice at a pair is a full lattice, with the same rank.
 
 ## Provenance
 
@@ -164,5 +167,27 @@ theorem mem_ramifiedSourceLatticeAt_iff (ι : PrimePadicIso) {φ : D.ramifiedSou
     φ ∈ D.ramifiedSourceLatticeAt ι ↔
       (φ : D.sourceForms) ∈ D.integralSourceForms ι.prime ι.iso.toRingHom :=
   PrimePadicIso.mem_restrictIntegers.trans (D.mem_ramifiedSourceLattice_iff ι.prime _)
+
+/-- The ramified source lattice at a pair is a full lattice in the ramified source forms. -/
+instance isFullLattice_ramifiedSourceLatticeAt (ι : PrimePadicIso) :
+    (D.ramifiedSourceLatticeAt ι).IsFullLattice ℂ :=
+  ι.isFullLattice_restrictIntegers _
+
+/-- The ramified source lattice at a pair is finitely generated over the local integers. -/
+instance finite_ramifiedSourceLatticeAt (ι : PrimePadicIso) :
+    Module.Finite ι.integers (D.ramifiedSourceLatticeAt ι) :=
+  Submodule.IsLattice.finite ℂ _
+
+/-- The ramified source lattice at a pair is free over the local integers. -/
+instance free_ramifiedSourceLatticeAt (ι : PrimePadicIso) :
+    Module.Free ι.integers (D.ramifiedSourceLatticeAt ι) :=
+  Submodule.IsLattice.free_of_valuationRing ℂ _
+
+/-- The rank of the ramified source lattice at a pair over the local integers is the complex
+dimension of the ramified source forms. -/
+theorem finrank_ramifiedSourceLatticeAt (ι : PrimePadicIso) :
+    Module.finrank ι.integers (D.ramifiedSourceLatticeAt ι) =
+      Module.finrank ℂ D.ramifiedSourceForms :=
+  Submodule.IsFullLattice.finrank_eq ℂ _
 
 end TauCeti.OneSidedBound.AdmissibleData

@@ -151,6 +151,21 @@ theorem padicNorm_inverseGainFactor_of_floor_neg_eq_zero (p : Nat.Primes)
       fun hs ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr hs))
     rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hs, zero_sub, h hp, zpow_zero]
 
+/-- Removing the rounded net gain does not lose integrality: at a pair `ι` with prime `p`, the norm
+of the inverse gain factor times `p ^ (loss p - gain p)` is at most one, provided `loss p ≤ 0` when
+`p` is outside the normalization primes. -/
+theorem norm_iso_inverseGainFactor_mul_rpow_le_one (ι : PrimePadicIso)
+    (loss : Nat.Primes → ℝ)
+    (hloss : ι.primeIndex ∉ D.normalizationPrimes → loss ι.primeIndex ≤ 0) :
+    ‖ι.iso (D.inverseGainFactor loss : ℚ)‖ *
+      (ι.prime : ℝ) ^ (loss ι.primeIndex - D.primeGain ι.primeIndex) ≤ 1 := by
+  rw [inverseGainFactor]
+  refine ι.norm_iso_inverseGainFactor_mul_rpow_le_one D.normalizationPrimes D.primeGain loss
+    fun hp ↦ ?_
+  rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes
+    fun hs ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr hs))]
+  exact hloss hp
+
 /-- The level prime does not occur among the small nonsplit primes, since it is beyond
 the second cutoff. -/
 @[simp] theorem levelPrime_notMem_smallNonsplitPrimes :
