@@ -16,6 +16,11 @@ strand on the right of the diagram obtained by gluing the original half-diagrams
 
 ## Main results
 
+* `TauCeti.TLDiagram.bottomHalf_tensor_id_one_apply_last`,
+  `TauCeti.TLDiagram.bottomHalf_tensor_id_one_apply_castSucc`,
+  `TauCeti.TLDiagram.topHalf_tensor_id_one_apply_last`,
+  `TauCeti.TLDiagram.topHalf_tensor_id_one_apply_castSucc`: adding a straight strand on the right
+  adds a last defect to both halves and keeps them on the old points.
 * `TauCeti.TLDiagram.through_tensor_id_one`: adding a straight strand on the right adds one
   through strand.
 * `TauCeti.TLDiagram.mk_glue_lastDefectEquiv_symm`: gluing commutes with adjoining a last defect
@@ -34,6 +39,92 @@ namespace TauCeti
 namespace TLDiagram
 
 variable {n m k : ℕ}
+
+section
+
+open PlanarMatching
+
+/-- The partners in a diagram `f : n → m` with a straight strand added on its right.
+A boundary point `i` before `n` keeps its label, and a point from `n` on moves up by two. -/
+private theorem coe_tensor_id_one_matching_val_apply (f : TLDiagram n m) (i : Fin (n + m))
+    (x : Fin ((n + 1) + (m + 1)))
+    (hx : (x : ℕ) = if (i : ℕ) < n then (i : ℕ) else (i : ℕ) + 2) :
+    ((f.tensor (id 1)).matching.val.val x : ℕ) =
+      if (f.matching.val.val i : ℕ) < n then (f.matching.val.val i : ℕ)
+      else (f.matching.val.val i : ℕ) + 2 := by
+  let a : Fin (n + m + 1) := ⟨n, by omega⟩
+  have he : x = Fin.cast (show n + m + 2 = (n + 1) + (m + 1) by omega) (a.skipPair i) := by
+    apply Fin.ext
+    rw [Fin.val_cast, Fin.val_skipPair]
+    exact hx
+  rw [matching_tensor_id_one, he, cast_apply_val_apply, Fin.val_cast,
+    insertArc_val_skipPair, Fin.val_skipPair]
+
+/-- A straight strand added on the right of `f : n → m` joins the new bottom-right point
+`n` to the new top-right point, whose cyclic label is `n + 1`. -/
+private theorem coe_tensor_id_one_matching_val_apply_last_bottom (f : TLDiagram n m) :
+    ((f.tensor (id 1)).matching.val.val ⟨n, by omega⟩ : ℕ) = n + 1 := by
+  let a : Fin (n + m + 1) := ⟨n, by omega⟩
+  have he : (⟨n, by omega⟩ : Fin ((n + 1) + (m + 1))) =
+      Fin.cast (show n + m + 2 = (n + 1) + (m + 1) by omega) a.castSucc := Fin.ext rfl
+  rw [matching_tensor_id_one, he, cast_apply_val_apply, Fin.val_cast,
+    insertArc_val_castSucc, Fin.val_succ]
+
+/-- The added rightmost straight strand, read from its top endpoint, returns to its bottom
+endpoint. -/
+private theorem coe_tensor_id_one_matching_val_apply_last_top (f : TLDiagram n m) :
+    ((f.tensor (id 1)).matching.val.val ⟨n + 1, by omega⟩ : ℕ) = n := by
+  let a : Fin (n + m + 1) := ⟨n, by omega⟩
+  have he : (⟨n + 1, by omega⟩ : Fin ((n + 1) + (m + 1))) =
+      Fin.cast (show n + m + 2 = (n + 1) + (m + 1) by omega) a.succ := Fin.ext rfl
+  rw [matching_tensor_id_one, he, cast_apply_val_apply, Fin.val_cast,
+    insertArc_val_succ, Fin.val_castSucc]
+
+end
+
+/-- Adding a straight strand on the right makes the new last bottom point a defect. -/
+@[simp]
+theorem bottomHalf_tensor_id_one_apply_last (f : TLDiagram n m) :
+    (f.tensor (id 1)).bottomHalf.val (Fin.last n) = Fin.last n := by
+  have hlast : (Fin.last n).castAdd (m + 1) = (⟨n, by omega⟩ : Fin ((n + 1) + (m + 1))) :=
+    Fin.ext rfl
+  exact (bottomHalf_apply_eq_self_iff _ _).mpr
+    (by rw [hlast, coe_tensor_id_one_matching_val_apply_last_bottom])
+
+/-- Adding a straight strand on the right keeps the bottom half on the old bottom points. -/
+@[simp]
+theorem bottomHalf_tensor_id_one_apply_castSucc (f : TLDiagram n m) (j : Fin n) :
+    (f.tensor (id 1)).bottomHalf.val j.castSucc = (f.bottomHalf.val j).castSucc := by
+  have hj := j.isLt
+  have h := coe_tensor_id_one_matching_val_apply f (j.castAdd m) (j.castSucc.castAdd (m + 1))
+    (by simp [hj])
+  apply Fin.ext
+  rw [bottomHalf_apply, bottomHalf_apply]
+  split_ifs at h ⊢ <;> simp only [Fin.val_castSucc] at h ⊢ <;> omega
+
+/-- Adding a straight strand on the right makes the new last top point a defect. -/
+@[simp]
+theorem topHalf_tensor_id_one_apply_last (f : TLDiagram n m) :
+    (f.tensor (id 1)).topHalf.val (Fin.last m) = Fin.last m := by
+  have key : ∀ x : Fin ((n + 1) + (m + 1)), (x : ℕ) = n + 1 →
+      ((f.tensor (id 1)).matching.val.val x : ℕ) = n := by
+    rintro x hx
+    rw [show x = ⟨n + 1, by omega⟩ from Fin.ext hx]
+    exact coe_tensor_id_one_matching_val_apply_last_top f
+  refine (topHalf_apply_eq_self_iff _ _).mpr ?_
+  rw [key] <;> simp
+
+/-- Adding a straight strand on the right keeps the top half on the old top points. -/
+@[simp]
+theorem topHalf_tensor_id_one_apply_castSucc (f : TLDiagram n m) (j : Fin m) :
+    (f.tensor (id 1)).topHalf.val j.castSucc = (f.topHalf.val j).castSucc := by
+  have hj := j.isLt
+  have h := coe_tensor_id_one_matching_val_apply f ⟨n + m - 1 - j, by omega⟩
+    ⟨n + 1 + (m + 1) - 1 - (j : ℕ), by omega⟩ (by simp only; split_ifs <;> omega)
+  apply Fin.ext
+  rw [topHalf_apply, topHalf_apply]
+  simp only [Fin.val_castSucc]
+  split_ifs at h ⊢ <;> simp only [Fin.val_castSucc] <;> omega
 
 /-- **Gluing commutes with adjoining a last defect.** Adjoining a defect after the last point of
 the bottom half-diagram `B` and of the top half-diagram `T`, both with `k` defects, and gluing
