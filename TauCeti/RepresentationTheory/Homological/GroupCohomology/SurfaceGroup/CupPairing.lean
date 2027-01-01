@@ -208,35 +208,6 @@ private theorem cup_handle_eq_zero (hc : ∀ w w', c (w * w') = σ w (c w') + c 
 
 end Steps
 
-/-! ### Prefixes of the surface relator -/
-
-/-- The product of the first `n` handle commutators of the surface relator, in the free group. -/
-private def handlePrefix (g n : ℕ) : FreeGroup (OrientableGenerator g 0) :=
-  ((List.ofFn (orientableHandle g 0)).take n).prod
-
-private theorem handlePrefix_zero : handlePrefix g 0 = 1 := by
-  simp [handlePrefix]
-
-private theorem handlePrefix_succ (i : Fin g) :
-    handlePrefix g (i + 1) = handlePrefix g i * orientableHandle g 0 i := by
-  rw [handlePrefix, handlePrefix, List.prod_take_succ _ _ (by simp), List.getElem_ofFn]
-
-private theorem handlePrefix_self : handlePrefix g g = orientableRelator g 0 := by
-  rw [handlePrefix, List.take_of_length_le (by simp), orientableRelator_zero_eq_prod]
-
-/-- A sum of increments across the handles telescopes to the increment across the relator. -/
-private theorem sum_handlePrefix_sub {M : Type*} [AddCommGroup M]
-    (G : FreeGroup (OrientableGenerator g 0) → M) :
-    ∑ i : Fin g, (G (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i)) -
-        G (handlePrefix g i)) =
-      G (orientableRelator g 0) - G 1 := by
-  have h (i : Fin g) : handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i) =
-      handlePrefix g (i + 1) := by
-    simp [handlePrefix_succ, orientableHandle_def, mul_assoc]
-  simp_rw [h]
-  rw [Fin.sum_univ_eq_sum_range (fun n ↦ G (handlePrefix g (n + 1)) - G (handlePrefix g n)) g,
-    Finset.sum_range_sub (fun n ↦ G (handlePrefix g n)) g, handlePrefix_self, handlePrefix_zero]
-
 /-! ### The cup product pairing on tuples -/
 
 variable (ρ : Representation k (Orientable g 0) V) (B : LinearMap.BilinForm k V)
@@ -261,48 +232,35 @@ with `p₁ = q a⁻¹`, `p₂ = q a⁻¹ b⁻¹` and `p₃ = q a⁻¹ b⁻¹ a`
 surface group it is Goldman's cup product pairing (`Representation.orientableCocyclesPairing`). -/
 noncomputable def orientableCupPairing : LinearMap.BilinForm k (OrientableGenerator g 0 → V) :=
   ∑ i : Fin g,
-    (cupTerm ρ B (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) (.a i) -
-        cupTerm ρ B (handlePrefix g i * (of (.a i))⁻¹) (.a i) +
-      (cupTerm ρ B (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) (.b i) -
-        cupTerm ρ B (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) (.b i)))
-
-/-- The defining formula, with the prefixes written through `handlePrefix`. -/
-private theorem orientableCupPairing_apply' (v v' : OrientableGenerator g 0 → V) :
-    orientableCupPairing ρ B v v' =
-      ∑ i : Fin g,
-        (B (foxMap (ρ.comp (PresentedGroup.mk _))
-              (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
-            (ρ.comp (PresentedGroup.mk _) (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹)
-              (v' (.a i))) -
-          B (foxMap (ρ.comp (PresentedGroup.mk _)) (handlePrefix g i * (of (.a i))⁻¹) v)
-            (ρ.comp (PresentedGroup.mk _) (handlePrefix g i * (of (.a i))⁻¹) (v' (.a i))) +
-        (B (foxMap (ρ.comp (PresentedGroup.mk _))
-              (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) v)
-            (ρ.comp (PresentedGroup.mk _)
-              (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) (v' (.b i))) -
-          B (foxMap (ρ.comp (PresentedGroup.mk _))
-              (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
-            (ρ.comp (PresentedGroup.mk _) (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹)
-              (v' (.b i))))) := by
-  simp only [orientableCupPairing, cupTerm, LinearMap.sum_apply, LinearMap.add_apply,
-    LinearMap.sub_apply, LinearMap.compl₁₂_apply, LinearMap.comp_apply, LinearMap.proj_apply]
+    (cupTerm ρ B (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) (.a i) -
+        cupTerm ρ B (orientableHandlePrefix g i * (of (.a i))⁻¹) (.a i) +
+      (cupTerm ρ B (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) (.b i) -
+        cupTerm ρ B (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) (.b i)))
 
 /-- The defining formula of `Representation.orientableCupPairing`, with
-`q = ((List.ofFn (orientableHandle g 0)).take i).prod` the product of the handles before the
-`i`-th one and `c_v w = foxMap _ w v` the free cocycle of `v`. -/
+`q = orientableHandlePrefix g i` the product of the handles before the `i`-th one and
+`c_v w = foxMap _ w v` the free cocycle of `v`. -/
 theorem orientableCupPairing_apply (v v' : OrientableGenerator g 0 → V) :
     orientableCupPairing ρ B v v' =
       ∑ i : Fin g,
-        let σ := ρ.comp (PresentedGroup.mk _)
-        let q := ((List.ofFn (orientableHandle g 0)).take i).prod
-        let a := of (OrientableGenerator.a (m := 0) i)
-        let b := of (OrientableGenerator.b (m := 0) i)
-        (B (foxMap σ (q * a⁻¹ * b⁻¹) v) (σ (q * a⁻¹ * b⁻¹) (v' (.a i))) -
-            B (foxMap σ (q * a⁻¹) v) (σ (q * a⁻¹) (v' (.a i))) +
-          (B (foxMap σ (q * a⁻¹ * b⁻¹ * a) v) (σ (q * a⁻¹ * b⁻¹ * a) (v' (.b i))) -
-            B (foxMap σ (q * a⁻¹ * b⁻¹) v) (σ (q * a⁻¹ * b⁻¹) (v' (.b i))))) :=
-  -- The statement is `orientableCupPairing_apply'` with `handlePrefix g i` and the `let`s unfolded.
-  orientableCupPairing_apply' ρ B v v'
+        (B (foxMap (ρ.comp (PresentedGroup.mk _))
+              (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
+            (ρ.comp (PresentedGroup.mk _)
+              (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) (v' (.a i))) -
+          B (foxMap (ρ.comp (PresentedGroup.mk _)) (orientableHandlePrefix g i * (of (.a i))⁻¹) v)
+            (ρ.comp (PresentedGroup.mk _) (orientableHandlePrefix g i * (of (.a i))⁻¹)
+              (v' (.a i))) +
+        (B (foxMap (ρ.comp (PresentedGroup.mk _))
+              (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) v)
+            (ρ.comp (PresentedGroup.mk _)
+              (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i))
+              (v' (.b i))) -
+          B (foxMap (ρ.comp (PresentedGroup.mk _))
+              (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
+            (ρ.comp (PresentedGroup.mk _)
+              (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) (v' (.b i))))) := by
+  simp only [orientableCupPairing, cupTerm, LinearMap.sum_apply, LinearMap.add_apply,
+    LinearMap.sub_apply, LinearMap.compl₁₂_apply, LinearMap.comp_apply, LinearMap.proj_apply]
 
 variable {ρ B}
 
@@ -316,13 +274,13 @@ theorem orientableCupPairing_add_swap (hB : TauCeti.Representation.IsInvariantFo
       B (foxMap (ρ.comp (PresentedGroup.mk _)) (orientableRelator g 0) v)
         (foxMap (ρ.comp (PresentedGroup.mk _)) (orientableRelator g 0) v') := by
   set σ := ρ.comp (PresentedGroup.mk {orientableRelator g 0})
-  have h := sum_handlePrefix_sub (g := g) fun w ↦ B (foxMap σ w v) (foxMap σ w v')
+  have h := sum_orientableHandlePrefix_sub (g := g) fun w ↦ B (foxMap σ w v) (foxMap σ w v')
   rw [foxMap_one, LinearMap.zero_apply, map_zero, LinearMap.zero_apply, sub_zero] at h
-  rw [orientableCupPairing_apply', orientableCupPairing_apply', ← Finset.sum_add_distrib, ← h]
+  rw [orientableCupPairing_apply, orientableCupPairing_apply, ← Finset.sum_add_distrib, ← h]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have := cup_handle_add_swap (hB.comp _) (c := fun w ↦ foxMap σ w v)
     (c' := fun w ↦ foxMap σ w v') (fun w w' ↦ foxMap_mul σ w w' v)
-    (fun w w' ↦ foxMap_mul σ w w' v') (handlePrefix g i) (of (.a i)) (of (.b i))
+    (fun w w' ↦ foxMap_mul σ w w' v') (orientableHandlePrefix g i) (of (.a i)) (of (.b i))
   simpa only [foxMap_of] using this
 
 /-- **The cup product with a coboundary.** For an invariant form, the tuple
@@ -333,12 +291,12 @@ theorem orientableCupPairing_coboundary (hB : TauCeti.Representation.IsInvariant
     orientableCupPairing ρ B (fun x ↦ ρ (PresentedGroup.of x) Y - Y) v =
       -B Y (foxMap (ρ.comp (PresentedGroup.mk _)) (orientableRelator g 0) v) := by
   set σ := ρ.comp (PresentedGroup.mk {orientableRelator g 0})
-  have h := sum_handlePrefix_sub (g := g) fun w ↦ B Y (foxMap σ w v)
+  have h := sum_orientableHandlePrefix_sub (g := g) fun w ↦ B Y (foxMap σ w v)
   rw [foxMap_one, LinearMap.zero_apply, map_zero, sub_zero] at h
-  rw [orientableCupPairing_apply', ← h, ← Finset.sum_neg_distrib]
+  rw [orientableCupPairing_apply, ← h, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have := cup_handle_coboundary (hB.comp _) (c' := fun w ↦ foxMap σ w v)
-    (fun w w' ↦ foxMap_mul σ w w' v) Y (handlePrefix g i) (of (.a i)) (of (.b i))
+    (fun w w' ↦ foxMap_mul σ w w' v) Y (orientableHandlePrefix g i) (of (.a i)) (of (.b i))
   simpa only [foxMap_of, foxMap_coboundary] using this
 
 /-- The pairing of `v` with a tuple supported at the generator `a_i`. -/
@@ -346,11 +304,12 @@ private theorem orientableCupPairing_single_a (v : OrientableGenerator g 0 → V
     (y : V) :
     orientableCupPairing ρ B v (Pi.single (.a i) y) =
       B (foxMap (ρ.comp (PresentedGroup.mk _))
-          (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
-        (ρ.comp (PresentedGroup.mk _) (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) y) -
-      B (foxMap (ρ.comp (PresentedGroup.mk _)) (handlePrefix g i * (of (.a i))⁻¹) v)
-        (ρ.comp (PresentedGroup.mk _) (handlePrefix g i * (of (.a i))⁻¹) y) := by
-  rw [orientableCupPairing_apply', Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
+          (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
+        (ρ.comp (PresentedGroup.mk _)
+          (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) y) -
+      B (foxMap (ρ.comp (PresentedGroup.mk _)) (orientableHandlePrefix g i * (of (.a i))⁻¹) v)
+        (ρ.comp (PresentedGroup.mk _) (orientableHandlePrefix g i * (of (.a i))⁻¹) y) := by
+  rw [orientableCupPairing_apply, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
     (by simp)]
   simp
 
@@ -359,30 +318,18 @@ private theorem orientableCupPairing_single_b (v : OrientableGenerator g 0 → V
     (y : V) :
     orientableCupPairing ρ B v (Pi.single (.b i) y) =
       B (foxMap (ρ.comp (PresentedGroup.mk _))
-          (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) v)
+          (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) v)
         (ρ.comp (PresentedGroup.mk _)
-          (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) y) -
+          (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i)) y) -
       B (foxMap (ρ.comp (PresentedGroup.mk _))
-          (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
-        (ρ.comp (PresentedGroup.mk _) (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) y) := by
-  rw [orientableCupPairing_apply', Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
+          (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) v)
+        (ρ.comp (PresentedGroup.mk _)
+          (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹) y) := by
+  rw [orientableCupPairing_apply, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
     (by simp)]
   simp
 
 /-! ### Adding a handle along a trivial generator -/
-
-/-- The product of the first `n ≤ g` handles of `S⁺(g + 1, 0)` is the image of the product of the
-first `n` handles of `S⁺(g, 0)`. -/
-private theorem map_castSucc_handlePrefix {n : ℕ} (hn : n ≤ g) :
-    FreeGroup.map OrientableGenerator.castSucc (handlePrefix g n) = handlePrefix (g + 1) n := by
-  induction n with
-  | zero => simp [handlePrefix_zero]
-  | succ n ih =>
-    -- Both prefixes grow by the `n`-th handle, and the generator inclusion maps one to the other.
-    have h := handlePrefix_succ (g := g) ⟨n, hn⟩
-    have h' := handlePrefix_succ (g := g + 1) ⟨n, by omega⟩
-    simp only at h h'
-    simp [h, h', ih (by omega)]
 
 /-- **The cup product pairing is unchanged by a handle along a trivial generator.** Let `ρ'` be a
 representation of `S⁺(g + 1, 0)` which agrees with the representation `ρ` of `S⁺(g, 0)` on the
@@ -399,8 +346,8 @@ theorem orientableCupPairing_comp_castSucc {ρ' : Representation k (Orientable (
     (hv' : v' (.b (Fin.last g)) = 0) :
     orientableCupPairing ρ B (v ∘ OrientableGenerator.castSucc)
         (v' ∘ OrientableGenerator.castSucc) = orientableCupPairing ρ' B v v' := by
-  rw [← add_zero (orientableCupPairing ρ B _ _), orientableCupPairing_apply',
-    orientableCupPairing_apply', Fin.sum_univ_castSucc]
+  rw [← add_zero (orientableCupPairing ρ B _ _), orientableCupPairing_apply,
+    orientableCupPairing_apply, Fin.sum_univ_castSucc]
   set σ := ρ.comp (PresentedGroup.mk {orientableRelator g 0})
   set σ' := ρ'.comp (PresentedGroup.mk {orientableRelator (g + 1) 0})
   set φ := FreeGroup.map (OrientableGenerator.castSucc (g := g) (m := 0))
@@ -417,8 +364,8 @@ theorem orientableCupPairing_comp_castSucc {ρ' : Representation k (Orientable (
   congr 1
   · -- The first `g` handles of `S⁺(g + 1, 0)` are the images of those of `S⁺(g, 0)`.
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hq : handlePrefix (g + 1) (i.castSucc : ℕ) = φ (handlePrefix g i) := by
-      rw [Fin.val_castSucc, map_castSucc_handlePrefix i.isLt.le]
+    have hq : orientableHandlePrefix (g + 1) (i.castSucc : ℕ) = φ (orientableHandlePrefix g i) := by
+      rw [Fin.val_castSucc, map_castSucc_orientableHandlePrefix i.isLt.le]
     have ha' : (of (.a i.castSucc) : FreeGroup (OrientableGenerator (g + 1) 0)) =
         φ (of (.a i)) := by simp [φ]
     have hb' : (of (.b i.castSucc) : FreeGroup (OrientableGenerator (g + 1) 0)) =
@@ -560,11 +507,11 @@ theorem nondegenerate_orientableCupPairing [FiniteDimensional k V]
       σ p₂⁻¹ (foxMap σ p₂ v) = σ p₁⁻¹ (foxMap σ p₁ v) := by
     refine sub_eq_zero.mp (hB'.1 _ fun y ↦ ?_)
     rw [map_sub, LinearMap.sub_apply, hσ.apply_left, hσ.apply_left, inv_inv, inv_inv, h]
-  have key (n : ℕ) (hn : n ≤ g) : foxMap σ (handlePrefix g n) v = 0 ∧
+  have key (n : ℕ) (hn : n ≤ g) : foxMap σ (orientableHandlePrefix g n) v = 0 ∧
       ∀ j : Fin g, (j : ℕ) < n → v (.a j) = 0 ∧ v (.b j) = 0 := by
     induction n with
     | zero =>
-      exact ⟨by rw [handlePrefix_zero, foxMap_one, LinearMap.zero_apply],
+      exact ⟨by rw [orientableHandlePrefix_zero, foxMap_one, LinearMap.zero_apply],
         fun j hj ↦ absurd hj (Nat.not_lt_zero _)⟩
     | succ n ih =>
       obtain ⟨hq, hprev⟩ := ih (by omega)
@@ -573,10 +520,10 @@ theorem nondegenerate_orientableCupPairing [FiniteDimensional k V]
       have h₁ := hcoef fun y ↦ (orientableCupPairing_single_a v i y).symm.trans (hv _)
       have h₂ := hcoef fun y ↦ (orientableCupPairing_single_b v i y).symm.trans (hv _)
       obtain ⟨ha, hb, hnext⟩ := cup_handle_eq_zero (c := fun w ↦ foxMap σ w v)
-        (fun w w' ↦ foxMap_mul σ w w' v) (fun w ↦ foxMap_inv σ w v) (handlePrefix g i)
+        (fun w w' ↦ foxMap_mul σ w w' v) (fun w ↦ foxMap_inv σ w v) (orientableHandlePrefix g i)
         (of (.a i)) (of (.b i)) hq h₁ h₂
       refine ⟨?_, fun j hj ↦ ?_⟩
-      · rw [← hi, handlePrefix_succ, orientableHandle_def]
+      · rw [← hi, orientableHandlePrefix_succ, orientableHandle_def]
         simpa only [mul_assoc] using hnext
       · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
         · exact hprev j hj

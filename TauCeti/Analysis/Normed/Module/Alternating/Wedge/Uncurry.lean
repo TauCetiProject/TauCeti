@@ -49,6 +49,8 @@ alternatization is absorbed into the outer one
   form, for any continuous bilinear pairing, evaluated on vectors as an alternating sum.
 * `ContinuousAlternatingMap.pairedWedge_apply_two_one`: the resulting three-term formula for the
   wedge of a two-form with a one-form.
+* `ContinuousAlternatingMap.pairedWedge_apply_one_two`: the three-term formula for the wedge of a
+  one-form with a two-form.
 -/
 
 public section
@@ -292,5 +294,22 @@ theorem pairedWedge_apply_two_one (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ 
     fun _ _ ↦ rfl, pairedWedge_apply_eq_sum, Fin.sum_univ_three, h₀, h₁, h₂]
   simp
   module
+
+/-- **The wedge of a one-form and a two-form, evaluated**: for a bilinear map `μ`,
+`(φ ∧ ψ)(u, v, w) = μ(φ(u), ψ(v, w)) - μ(φ(v), ψ(u, w)) + μ(φ(w), ψ(u, v))`. -/
+theorem pairedWedge_apply_one_two (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : E [⋀^Fin 1]→L[ℝ] F₁)
+    (ψ : E [⋀^Fin 2]→L[ℝ] F₂) (u v w : E) :
+    pairedWedge μ μ.continuous₂ φ ψ ![u, v, w] =
+      μ (φ ![u]) (ψ ![v, w]) - μ (φ ![v]) (ψ ![u, w]) + μ (φ ![w]) (ψ ![u, v]) := by
+  have h₀ : (0 : Fin 3).removeNth ![u, v, w] = ![v, w] := by ext i; fin_cases i <;> rfl
+  have h₁ : (1 : Fin 3).removeNth ![u, v, w] = ![u, w] := by ext i; fin_cases i <;> rfl
+  have h₂ : (2 : Fin 3).removeNth ![u, v, w] = ![u, v] := by ext i; fin_cases i <;> rfl
+  have h := pairedWedge_apply_eq_sum μ φ ψ ![u, v, w]
+  rw [Fin.sum_univ_three, h₀, h₁, h₂] at h
+  -- The cast of `Fin 3` in `pairedWedge_apply_eq_sum` does not change the vectors.
+  refine Eq.trans (congrArg _ ?_) (h.trans ?_)
+  · ext i; fin_cases i <;> rfl
+  · simp
+    module
 
 end ContinuousAlternatingMap
