@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.RSymbols.Extraction
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.FusionBasis
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Monoidal
 
 /-!
@@ -26,8 +27,6 @@ additivity of the tensor product of `C` is used.
 ## Main definitions
 
 * `TauCeti.FSymbols.Reconstruction.extractedBraided`: the reconstruction functor is braided.
-* `TauCeti.FSymbols.Reconstruction.braidedOfEq`: the same for F- and R-symbols that are given and
-  satisfy the defining equations of the extracted ones.
 
 ## Main results
 
@@ -35,6 +34,9 @@ additivity of the tensor product of `C` is used.
   inverse of the isomorphism given by pre-R-symbols to the R-matrices.
 * `TauCeti.FSymbols.Reconstruction.tensorator_comp_functor_map_braiding`: the tensorator carries the
   isomorphism of the model given by pre-R-symbols to the braiding of `C`.
+* `TauCeti.FusionBasis.exists_braidedEquivalence_model`: a category with given F- and R-symbols is
+  equivalent to their model as a linear braided category, by an equivalence that carries the
+  standard fusion basis to the given one.
 
 ## References
 
@@ -149,37 +151,39 @@ theorem extractedBraided_toMonoidal :
     (extractedBraided S φ hS).toMonoidal = extractedMonoidal S φ hS :=
   (rfl)
 
-section OfEq
-
-variable {P : FSymbols R N} (h : φ.fSymbols hS = P) (Q : RSymbols P)
-  (hQ : ∀ a b c i, φ.basis a b c i =
-    ∑ j, Q.R a b c i j • ((β_ (S a) (S b)).hom ≫ φ.basis b a c j))
-
-/-- The braided structure on the realization functor of F-symbols `P` that are equal to the
-F-symbols of a fusion basis `φ`, for R-symbols `Q` of `P` that express `φ` in the braided fusion
-basis. Its monoidal structure is `TauCeti.FSymbols.Reconstruction.monoidalOfEq`. -/
-@[instance_reducible]
-def braidedOfEq :
-    letI := Q.braidedCategory
-    (functor P.toPreFSymbols S).Braided :=
-  letI := Q.braidedCategory
-  { monoidalOfEq S φ hS h with
-    braided X Y := by
-      have key := tensorator_comp_functor_map_braiding S Q.toPreRSymbols φ hQ X Y
-      rwa [← monoidalOfEq_μ S φ hS h X Y, ← monoidalOfEq_μ S φ hS h Y X,
-        ← RSymbols.braidedCategory_braiding] at key }
-
--- This is not a simp lemma, because simp would also try it on the monoidal structure of
--- `extractedBraided`, and unifying that with `braidedOfEq` is expensive.
-/-- The monoidal structure of `TauCeti.FSymbols.Reconstruction.braidedOfEq` is
-`TauCeti.FSymbols.Reconstruction.monoidalOfEq`. -/
-theorem braidedOfEq_toMonoidal :
-    letI := Q.braidedCategory
-    (braidedOfEq S φ hS h Q hQ).toMonoidal = monoidalOfEq S φ hS h :=
-  (rfl)
-
-end OfEq
-
 end TauCeti.FSymbols.Reconstruction
+
+namespace TauCeti.FusionBasis
+
+universe u v w z
+
+variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommRing R] {N : FusionRules ι}
+  {C : Type w} [Category.{z} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
+  [MonoidalCategory C] [BraidedCategory C] [MonoidalPreadditive C] [MonoidalLinear R C] {S : ι → C}
+
+/-- **Braided reconstruction for given symbols.** Let `S` be a split simple family with a fusion
+basis `φ` whose F-symbols are `P`, and let `Q` be R-symbols for `P` that express `φ` in the braided
+fusion basis. There is a linear braided equivalence from the model of `P`, braided by `Q`, and
+isomorphisms of the images of the simple objects with the members of `S` that carry the standard
+fusion basis to `φ`. The proof takes the reconstruction equivalence, since `Q` is the system of
+R-symbols extracted from `φ`. -/
+theorem exists_braidedEquivalence_model (φ : FusionBasis R S N) (hS : IsSplitSimpleFamily R S)
+    {P : FSymbols R N} (h : φ.fSymbols hS = P) (Q : RSymbols P)
+    (hQ : ∀ a b c i, φ.basis a b c i =
+      ∑ j, Q.R a b c i j • ((β_ (S a) (S b)).hom ≫ φ.basis b a c j)) :
+    letI := Q.braidedCategory
+    ∃ (E : FSymbols.Model P.toPreFSymbols ≌ C) (_ : E.functor.Braided) (_ : E.functor.Additive)
+      (_ : E.functor.Linear R)
+      (e : ∀ a, E.functor.obj (FSymbols.Model.simple P.toPreFSymbols a) ≅ S a),
+        (P.standardFusionBasis.map E.functor).congrIso e = φ := by
+  subst h
+  obtain rfl : Q = φ.rSymbols hS := φ.eq_rSymbols_of_basis_eq hS hQ
+  -- The functor of the reconstruction equivalence unfolds to the reconstruction functor.
+  exact ⟨FSymbols.Reconstruction.equivalence _ S hS,
+    FSymbols.Reconstruction.extractedBraided S φ hS,
+    inferInstanceAs (FSymbols.Reconstruction.functor _ S).Additive, inferInstance,
+    FSymbols.Reconstruction.simpleIso _ S, φ.congrIso_map_reconstructionFunctor hS⟩
+
+end TauCeti.FusionBasis
 
 end

@@ -30,9 +30,8 @@ functors if and only if there are isomorphisms `F (S a) ≅ G (S a)` that carry 
   property is monoidal.
 * `TauCeti.FusionBasis.exists_iso_isMonoidal_iff`: the criterion for the existence of a monoidal
   natural isomorphism.
-* `TauCeti.FusionBasis.congrIso_map_comp` and `TauCeti.FusionBasis.congrIso_map_inverse`: if
-  functors carry fusion bases to each other up to isomorphisms of the members of the families, then
-  so do their composite and, for an equivalence, its inverse.
+* `TauCeti.FusionBasis.congrIso_map_inverse`: if a monoidal equivalence carries `φ` to `ψ`, up to
+  isomorphisms of the members of the families, then its inverse carries `ψ` to `φ`.
 -/
 
 public section
@@ -88,25 +87,11 @@ theorem congrIso_map_of_isMonoidal (τ : F ≅ G) [NatTrans.IsMonoidal τ.hom] :
       NatTrans.naturality, NatTrans.IsMonoidal.tensor_assoc, tensorHom_comp_tensorHom_assoc,
       Iso.inv_hom_id_app, id_tensorHom_id, Category.id_comp]
 
-section Transport
-
-variable {T : ι → D} {φ} {ψ : FusionBasis R T N}
-
-/-- If `F` carries `φ` to `ψ` and `G` carries `ψ` to `θ`, up to isomorphisms of the members of the
-families, then `F ⋙ G` carries `φ` to `θ`. -/
-theorem congrIso_map_comp {E : Type*} [Category* E] [Preadditive E] [Linear R E]
-    [MonoidalCategory E] {U : ι → E} {θ : FusionBasis R U N} (F : C ⥤ D) [F.Additive] [F.Linear R]
-    [F.Full] [F.Faithful] [F.Monoidal] (G : D ⥤ E) [G.Additive] [G.Linear R] [G.Full] [G.Faithful]
-    [G.Monoidal] {e : ∀ a, F.obj (S a) ≅ T a} {e' : ∀ a, G.obj (T a) ≅ U a}
-    (h : (φ.map F).congrIso e = ψ) (h' : (ψ.map G).congrIso e' = θ) :
-    (φ.map (F ⋙ G)).congrIso (fun a ↦ G.mapIso (e a) ≪≫ e' a) = θ := by
-  rw [← h', ← h, map_congrIso, map_map, congrIso_congrIso]
-
 /-- If a monoidal equivalence carries `φ` to `ψ`, up to isomorphisms of the members of the families,
 then its inverse carries `ψ` to `φ`. -/
 theorem congrIso_map_inverse (E : C ≌ D) [E.functor.Additive] [E.functor.Linear R]
-    [E.functor.Monoidal] [E.inverse.Monoidal] [E.IsMonoidal] {e : ∀ a, E.functor.obj (S a) ≅ T a}
-    (h : (φ.map E.functor).congrIso e = ψ) :
+    [E.functor.Monoidal] [E.inverse.Monoidal] [E.IsMonoidal] {T : ι → D} {ψ : FusionBasis R T N}
+    {e : ∀ a, E.functor.obj (S a) ≅ T a} (h : (φ.map E.functor).congrIso e = ψ) :
     (ψ.map E.inverse).congrIso
       (fun a ↦ (E.inverse.mapIso (e a)).symm ≪≫ E.unitIso.symm.app (S a)) = φ := by
   have : NatTrans.IsMonoidal E.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal E.unit)
@@ -115,8 +100,6 @@ theorem congrIso_map_inverse (E : C ≌ D) [E.functor.Additive] [E.functor.Linea
   rw [← h, map_congrIso, map_map, congrIso_congrIso]
   simp only [Iso.self_symm_id_assoc]
   exact (φ.congrIso_map_of_isMonoidal E.unitIso.symm).trans φ.map_id
-
-end Transport
 
 variable [HasFiniteBiproducts C] [MonoidalPreadditive D]
 
