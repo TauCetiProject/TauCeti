@@ -17,6 +17,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
+import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Coinduced
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
