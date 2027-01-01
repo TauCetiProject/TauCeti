@@ -108,9 +108,12 @@ theorem geometricCharacterBaseChange_smul (σ : Field.absoluteGaloisGroup K)
   apply GroupLike.val_injective
   rw [geometricCharacterBaseChange, MonoidHom.comp_apply, MonoidHom.comp_apply, h, val_smul,
     MulEquiv.coe_toMonoidHom, BialgEquiv.val_mapGroupLike, BialgEquiv.val_mapGroupLike,
-    ScalarAut.val_smul, ← ScalarAut.rTensor_toLinearMap_eq_smul,
-    ← ScalarAut.rTensor_toLinearMap_eq_smul]
-  exact TensorProduct.baseChangeTowerBialgEquiv_symm_map k K H _ τ.toAlgHom _
+    ScalarAut.val_smul, ← ScalarAut.algebraTensorProductMap_eq_smul,
+    ← ScalarAut.algebraTensorProductMap_eq_smul, AlgEquiv.toAlgHom_restrictScalars,
+    TensorProduct.baseChangeTowerBialgEquiv_symm_map]
+  -- `val_smul` states the action of `σ` without `Field.absoluteGaloisGroup.toAlgEquiv`,
+  -- which is the identity by definition.
+  rfl
 
 /-- **Dependence on the embedding of algebraic closures**: precomposing `φ` with an element `γ` of
 the absolute Galois group of `k` amounts to acting by `γ` first. -/

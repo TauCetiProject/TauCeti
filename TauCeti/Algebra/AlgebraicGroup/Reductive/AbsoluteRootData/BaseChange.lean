@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.BaseChange
-public import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+public import TauCeti.FieldTheory.Galois.Compositum
 
 /-!
 # The absolute root datum under extension of the ground field
@@ -36,10 +36,10 @@ action of `γ`. The two restrictions to the absolute Galois group of `K` are con
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.torusGaloisAction_baseChange`,
-  `TauCeti.AbsoluteRootData.galoisAction_baseChange` and
-  `TauCeti.AbsoluteRootData.dualGaloisAction_baseChange`: the Galois actions are restricted along
-  `φ`.
+* `TauCeti.AbsoluteRootData.torusGaloisAction_baseChange_apply`,
+  `TauCeti.AbsoluteRootData.galoisAction_baseChange_apply` and
+  `TauCeti.AbsoluteRootData.dualGaloisAction_baseChange_apply`: the Galois actions are restricted
+  along `φ`.
 * `TauCeti.AbsoluteRootData.comparison_baseChange_comp_toAlgEquiv`: the canonical equivalence
   between the based root data for two embeddings.
 * `TauCeti.AbsoluteRootData.dualGaloisAction_baseChange_eq_autCongr`: the dual action of `γ`
@@ -164,52 +164,46 @@ theorem toMul_characterEquiv_baseChange (x : X) :
 /-- **The Galois action on the root datum of the torus of `G_K` is the restriction along `φ` of the
 action on that of the torus of `G`.** -/
 @[simp]
-theorem torusGaloisAction_baseChange :
-    (D.baseChange φ).torusGaloisAction =
-      D.torusGaloisAction.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
-  refine MonoidHom.ext fun σ ↦ RootPairing.Equiv.weightHom_injective _ <|
+theorem torusGaloisAction_baseChange_apply (σ : Field.absoluteGaloisGroup K) :
+    (D.baseChange φ).torusGaloisAction σ =
+      D.torusGaloisAction (toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ)) := by
+  refine RootPairing.Equiv.weightHom_injective _ <|
     (D.baseChange φ).characterMulEquiv_injective (D.baseChange φ) ?_
   rw [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightHom_apply,
     characterMulEquiv_torusGaloisAction]
   refine ((characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_).symm
-  rw [toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange, MonoidHom.comp_apply,
+  rw [toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange,
     toMul_characterEquiv_weightEquiv_torusGaloisAction, MulDistribMulAction.toMulAut_apply,
-    MulDistribMulAction.toMulEquiv_apply]
-  exact HopfIdeal.characterBaseChangeEquiv_smul _ _ φ σ _
+    MulDistribMulAction.toMulEquiv_apply, HopfIdeal.characterBaseChangeEquiv_smul]
 
 /-- **The Galois action on the based root datum of `G_K` is the restriction along `φ` of the action
 on that of `G`.** -/
 @[simp]
-theorem galoisAction_baseChange :
-    (D.baseChange φ).galoisAction =
-      D.galoisAction.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
+theorem galoisAction_baseChange_apply (σ : Field.absoluteGaloisGroup K) :
+    (D.baseChange φ).galoisAction σ =
+      D.galoisAction (toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ)) := by
   have := D.finite_index
-  refine MonoidHom.ext fun σ ↦ ((D.baseChange φ).galoisAction_apply σ).trans ?_
-  rw [torusGaloisAction_baseChange, MonoidHom.comp_apply D.torusGaloisAction,
-    MonoidHom.comp_apply D.galoisAction, D.galoisAction_apply]
+  refine ((D.baseChange φ).galoisAction_apply σ).trans ?_
+  rw [torusGaloisAction_baseChange_apply, D.galoisAction_apply]
   -- The root datum and the base of `D.baseChange φ` are those of `D` by definition.
   rfl
 
 /-- The Galois action on the based root datum of `G_K`, with values in the based automorphisms, is
 the restriction along `φ` of the action for `G`. -/
 @[simp]
-theorem basedGaloisAction_baseChange :
-    (D.baseChange φ).basedGaloisAction =
-      D.basedGaloisAction.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) :=
-  MonoidHom.ext fun σ ↦ Subtype.ext <| by
-    rw [coe_basedGaloisAction_apply, galoisAction_baseChange,
-      MonoidHom.comp_apply D.galoisAction, MonoidHom.comp_apply D.basedGaloisAction,
-      D.coe_basedGaloisAction_apply]
+theorem basedGaloisAction_baseChange_apply (σ : Field.absoluteGaloisGroup K) :
+    (D.baseChange φ).basedGaloisAction σ =
+      D.basedGaloisAction (toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ)) :=
+  Subtype.ext <| by
+    rw [coe_basedGaloisAction_apply, galoisAction_baseChange_apply, D.coe_basedGaloisAction_apply]
 
 /-- **The dual Galois action for `G_K` is the restriction along `φ` of that for `G`.** -/
-theorem dualGaloisAction_baseChange :
-    (D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction =
-      (D.base.dualGaloisAction D.basedGaloisAction).comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
-  rw [basedGaloisAction_baseChange, RootPairing.Base.dualGaloisAction_comp]
+theorem dualGaloisAction_baseChange_apply (σ : Field.absoluteGaloisGroup K) :
+    (D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction σ =
+      D.base.dualGaloisAction D.basedGaloisAction
+        (toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ)) := by
+  rw [RootPairing.Base.dualGaloisAction_apply, basedGaloisAction_baseChange_apply,
+    RootPairing.Base.dualGaloisAction_apply]
   -- The root datum and the base of `D.baseChange φ` are those of `D` by definition.
   rfl
 
@@ -263,7 +257,7 @@ theorem dualGaloisAction_baseChange_eq_autCongr (σ : Field.absoluteGaloisGroup 
             (φ.comp (toAlgEquiv γ).toAlgHom)).basedGaloisAction σ :
           (D.baseChange
             (φ.comp (toAlgEquiv γ).toAlgHom)).rootDatum.flip.Aut) := by
-  rw [D.dualGaloisAction_baseChange, D.dualGaloisAction_baseChange]
+  rw [D.dualGaloisAction_baseChange_apply, D.dualGaloisAction_baseChange_apply]
   -- Both sides are products in the automorphism group, so do not rewrite them as compositions.
   simp [AlgHom.restrictAbsoluteGaloisGroup_comp,
     RootPairing.Equiv.autCongr_eq_mul_mul_inv, mul_assoc, -RootPairing.Equiv.mul_eq_comp]

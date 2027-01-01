@@ -32,7 +32,9 @@ The action of `W` on the dual based root datum is the dual of
 
 Let `K / k` be a field extension, and let `φ` be an embedding over `k` of the algebraic closure of
 `k` in that of `K`. The root datum of `D.baseChange φ` is that of `D`, so `G` and `G_K` have the
-same dual group. The absolute Galois group of `K` acts on it through restriction along `φ`.
+same dual group. The absolute Galois group of `K` acts on it through restriction along `φ`. More
+generally, let `W' → W` be a homomorphism over this restriction, for instance that of Weil groups
+for a completion `K` of a number field `k`. Then `W'` acts through `W' → W`.
 
 ## Main definitions
 
@@ -123,45 +125,38 @@ section BaseChange
 
 open Field.absoluteGaloisGroup (toAlgEquiv)
 
-variable {K : Type v} [Field K] [Algebra k K]
-  {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
+variable {K : Type v} [Field K] [Algebra k K] {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
+  {W' : Type*} [Group W'] {f' : W' →* Field.absoluteGaloisGroup K} {g : W' →* W}
+  (hg : ∀ w, f (g w) = toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup (f' w)))
 
 section Restrict
 
 variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
   {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
   {p : Pinning R H r} {N : p.torus.RootModel p.borel D.base.flip}
-  (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
+  (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
 
-variable (φ) in
-/-- **The action on the dual group of `G_K` given by that for `G`**: the absolute Galois group
-of `K` acts through its restriction along `φ`. -/
+/-- **The action on the dual group of `G_K` given by that for `G`.** Let `W` act through a
+homomorphism to the absolute Galois group of `k`, and `W'` through one to that of `K`, and let
+`g : W' → W` lie over the restriction along `φ`. Then `W'` acts on the dual group through `g`. -/
 def restrictPinnedAction : N.PinnedAction
-    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction) :=
-  .ofIsPinnedIso (L.coordinate.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom))
-    fun σ ↦ by
-      rw [D.dualGaloisAction_baseChange]
-      exact L.isPinnedIso_coordinate _
+    (((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction).comp f') :=
+  .ofIsPinnedIso (L.coordinate.comp g) fun w ↦ by
+    simpa [D.dualGaloisAction_baseChange_apply, ← hg] using L.isPinnedIso_coordinate (g w)
 
 @[simp]
-theorem restrictPinnedAction_coordinate : (D.restrictPinnedAction φ L).coordinate =
-    L.coordinate.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) :=
+theorem restrictPinnedAction_coordinate :
+    (D.restrictPinnedAction hg L).coordinate = L.coordinate.comp g :=
   PinnedAction.ofIsPinnedIso_coordinate _ _
 
 end Restrict
 
-variable {N : p.torus.RootModel p.borel D.base.flip}
-  (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
-  (L' : N.PinnedAction
-    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
-
+include hg in
 /-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
-theorem pinnedAction_baseChange_coordinate : L'.coordinate =
-    L.coordinate.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
-  rw [Subsingleton.elim L' (D.restrictPinnedAction φ L), restrictPinnedAction_coordinate]
+theorem pinnedAction_baseChange_coordinate (L' : N.PinnedAction
+      (((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction).comp f')) :
+    L'.coordinate = L.coordinate.comp g := by
+  rw [Subsingleton.elim L' (D.restrictPinnedAction hg L), restrictPinnedAction_coordinate]
 
 end BaseChange
 

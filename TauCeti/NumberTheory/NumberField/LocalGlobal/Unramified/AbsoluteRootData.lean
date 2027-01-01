@@ -61,7 +61,7 @@ theorem torusGaloisAction_baseChange_eq_one_of_mem_inertiaSubgroup {E : Type u} 
     {σ : Field.absoluteGaloisGroup (v.adicCompletion F)}
     (hσ : σ ∈ inertiaSubgroup (v.adicCompletion F)) :
     (D.baseChange φ).torusGaloisAction σ = 1 := by
-  rw [torusGaloisAction_baseChange]
+  rw [torusGaloisAction_baseChange_apply]
   let i : E →ₐ[F] AlgebraicClosure F := IsAlgClosed.lift
   let _ : Algebra E (AlgebraicClosure F) := i.toRingHom.toAlgebra
   have : IsScalarTower F E (AlgebraicClosure F) := .of_algebraMap_eq fun a ↦ (i.commutes a).symm
