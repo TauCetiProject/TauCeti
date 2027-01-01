@@ -438,11 +438,14 @@ universe w u
 
 open Bicategory
 
-variable {B : Type*} [Category* B] {F H : LocallyDiscrete B ⥤ᵖ Cat.{w, u}}
+variable {B : Type*} [Bicategory B] [IsLocallyDiscrete B] {F H : B ⥤ᵖ Cat.{w, u}}
 
 /-- A strong transformation between pseudofunctors on a locally discrete bicategory with values in
 `Cat`, from its functors `φ a` on the fibres, its naturality isomorphisms `e f` and their unit and
-composition coherences, stated on objects. -/
+composition coherences, stated on objects. Local discreteness makes the coherence for
+`2`-cells automatic. The generality in the source bicategory follows the GromovWitten
+contributors' [StrongTransOfDiscrete.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/StrongTransOfDiscrete.lean#L56-L106)
+(Apache 2.0). -/
 -- The body is exposed so that the components and the naturality isomorphisms are `φ` and `e` by
 -- definition.
 @[expose] def ofComponents (φ : ∀ a, F.obj a ⥤ H.obj a)
@@ -476,13 +479,13 @@ variable (φ : ∀ a, F.obj a ⥤ H.obj a)
 
 /-- The components of `ofComponents` are the given functors. -/
 @[simp]
-lemma ofComponents_app_toFunctor (a : LocallyDiscrete B) :
+lemma ofComponents_app_toFunctor (a : B) :
     ((ofComponents φ e hid hcomp).app a).toFunctor = φ a :=
   rfl
 
 /-- The naturality isomorphisms of `ofComponents` are the given natural isomorphisms. -/
 @[simp]
-lemma ofComponents_naturality_hom_toNatTrans_app {a b : LocallyDiscrete B} (f : a ⟶ b)
+lemma ofComponents_naturality_hom_toNatTrans_app {a b : B} (f : a ⟶ b)
     (x : F.obj a) :
     ((ofComponents φ e hid hcomp).naturality f).hom.toNatTrans.app x = (e f).hom.app x :=
   rfl
@@ -490,7 +493,7 @@ lemma ofComponents_naturality_hom_toNatTrans_app {a b : LocallyDiscrete B} (f : 
 /-- The inverses of the naturality isomorphisms of `ofComponents` are those of the given natural
 isomorphisms. -/
 @[simp]
-lemma ofComponents_naturality_inv_toNatTrans_app {a b : LocallyDiscrete B} (f : a ⟶ b)
+lemma ofComponents_naturality_inv_toNatTrans_app {a b : B} (f : a ⟶ b)
     (x : F.obj a) :
     ((ofComponents φ e hid hcomp).naturality f).inv.toNatTrans.app x = (e f).inv.app x :=
   rfl
