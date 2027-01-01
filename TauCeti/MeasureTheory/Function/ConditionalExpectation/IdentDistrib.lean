@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.Probability.IdentDistrib.Basic
+import TauCeti.Probability.Independence.RelativeCondExp
 
 /-!
 # Relative conditional expectations and equality of joint laws
@@ -32,6 +34,10 @@ each event `{M ∈ B}` on which `ξ j` is integrable, and these integrals sum to
 The joint-law hypothesis holds for exchangeable families
 (`TauCeti.Probability.ExchangeableFamily.identDistrib_prod_sampleMean`).
 
+Conditioning on more information that is independent of the pair `(ξ j, M)` changes nothing: if `m₂`
+is such a σ-algebra, then `𝔼(ξ j | σ(M) ⊔ m₂) = M`
+(`TauCeti.isRelativeCondExp_sampleMean_sup_of_indep`).
+
 ## Main results
 
 * `TauCeti.SigmaIntegrable.of_identDistrib`: σ-integrability with respect to `m ≤ σ(Y)` depends
@@ -41,6 +47,8 @@ The joint-law hypothesis holds for exchangeable families
 * `TauCeti.isRelativeCondExp_sampleMean`: if every coordinate has the same joint law with the
   sample mean `M`, then `M` is a relative conditional expectation of every coordinate given
   `σ(M)`.
+* `TauCeti.isRelativeCondExp_sampleMean_sup_of_indep`: this remains true for the coordinate `ξ j`
+  when a σ-algebra independent of `(ξ j, M)` is adjoined to `σ(M)`.
 
 ## References
 
@@ -129,5 +137,20 @@ theorem isRelativeCondExp_sampleMean [NormedSpace ℝ E] {ι : Type*} [Fintype �
     _ = ∫ x in M ⁻¹' B, ξ j x ∂μ := by
         simp_rw [(hlaw' _).setIntegral_preimage_eq hB, Finset.sum_const, Finset.card_univ,
           ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ hcard]
+
+/-- **A coordinate conditions to the sample mean, also given independent information.** Let `ξ i`,
+`i ∈ ι`, be finitely many functions with mean `M = (card ι)⁻¹ ∑ i, ξ i`, and suppose that every
+pair `(ξ i, M)` has the same joint law as `(ξ i₀, M)`, where `ξ i₀` is σ-integrable with respect to
+`σ(M)`. If `m₂` is independent of the pair `(ξ j, M)`, then `M` is a relative conditional
+expectation of `ξ j` given `σ(M) ⊔ m₂`. -/
+theorem isRelativeCondExp_sampleMean_sup_of_indep [NormedSpace ℝ E] {ι : Type*} [Fintype ι]
+    {ξ : ι → Ω → E} {M : Ω → E} {hm : mE.comap M ≤ m0} (hM : AEStronglyMeasurable M μ)
+    (hMξ : M = (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
+    (hlaw : ∀ i, IdentDistrib (fun ω ↦ (ξ i ω, M ω)) (fun ω ↦ (ξ i₀ ω, M ω)) μ μ)
+    (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) {j : ι} {m₂ : MeasurableSpace Ω}
+    (hind : Indep (.comap (fun ω ↦ (ξ j ω, M ω)) inferInstance) m₂ μ) (h₂ : m₂ ≤ m0) :
+    IsRelativeCondExp (sup_le hm h₂) μ (ξ j) M :=
+  have ⟨hσ, h⟩ := isRelativeCondExp_sampleMean (hm := hm) hM hMξ hlaw hi₀ j
+  h.sup_of_indep_comap_prodMk hσ .rfl hind h₂
 
 end TauCeti
