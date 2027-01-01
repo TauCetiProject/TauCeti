@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Induction
 import Mathlib.MeasureTheory.Measure.Haar.Basic
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.Topology.Algebra.Group.Units
@@ -86,7 +87,7 @@ theorem traceDistribution_normalizedParabolicIndGL_obj (hG : HasCofinalUnitProOr
   have hPK : (blockTriangularGroup F b : Set (GL m F)) * (integralGL 𝒪[F] F m : Set (GL m F)) =
       univ := by
     refine eq_univ_of_forall fun g ↦ ?_
-    obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g⁻¹
+    obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g⁻¹
     exact ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by simp [← _root_.mul_inv_rev, ← h]⟩
   let X := (normalizedInflationGL.{u, v, v', w} 𝕜 b r).obj W
   have hM (a) : leviProdUnitriangularHomeomorph b F (a, 1) =
