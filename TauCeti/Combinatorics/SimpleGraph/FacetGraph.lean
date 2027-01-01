@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
+import TauCeti.Data.Finset.Card
 
 /-!
 # The facet graph of a family of finite sets
@@ -45,6 +46,13 @@ and Kleitman hold.
 * `Finset.isNormalComplex_iff`: `C` is normal exactly when any two members containing `S` are
   joined by a walk in the facet graph through members containing `S`.
 * `Finset.IsNormalComplex.connected`: the facet graph of a nonempty normal family is connected.
+* `Finset.isNormalComplex_iff_of_card_eq`: for a family of `d`-element sets, normality only has to
+  be checked on the stars of the sets with at most `d - 2` elements.
+* `Finset.isNormalComplex_iff_preconnected_of_card_le_two`: a family of sets with at most two
+  elements is normal exactly when its facet graph is preconnected.
+* `Finset.isNormalComplex_of_exists_exchange`: a family in which any two distinct members admit
+  an exchange of one element, as the bases of a matroid do, is normal.
+* `Finset.isNormalComplex_powersetCard`: the family of all `d`-element subsets of `V` is normal.
 
 ## References
 
@@ -91,6 +99,21 @@ theorem facetGraph_adj_iff_of_card_eq {C : Finset (Finset α)} {d : ℕ} {X Y : 
   refine ⟨fun h ↦ ⟨fun hXY ↦ ?_, by omega⟩, fun h ↦ by omega⟩
   rw [hXY, inter_self, hY] at h
   omega
+
+/-- Adjacent members of the facet graph have the same number of elements. -/
+theorem card_eq_of_facetGraph_adj {C : Finset (Finset α)} {X Y : C} (h : C.facetGraph.Adj X Y) :
+    #(X : Finset α) = #(Y : Finset α) := by
+  rw [facetGraph_adj] at h
+  exact card_sdiff_eq_card_sdiff_iff.1 (h.1.trans h.2.symm)
+
+/-- Members of `C` joined by a walk in the facet graph have the same number of elements. In
+particular a family with a preconnected facet graph is pure. -/
+theorem card_eq_of_facetGraph_reachable {C : Finset (Finset α)} {X Y : C}
+    (h : C.facetGraph.Reachable X Y) : #(X : Finset α) = #(Y : Finset α) := by
+  obtain ⟨p⟩ := h
+  induction p with
+  | nil => rfl
+  | cons h _ ih => exact (card_eq_of_facetGraph_adj h).trans ih
 
 /-- For a family of `k`-element sets, the facet graph is the induced subgraph of the Johnson
 graph `J(|α|, k)` on the members: the inclusion preserves and reflects adjacency. -/
@@ -241,5 +264,83 @@ theorem connected (hC : C.IsNormalComplex) (hne : C.Nonempty) : C.facetGraph.Con
   ⟨hC.preconnected⟩
 
 end IsNormalComplex
+
+/-- For a family `C` of `d`-element sets, normality only has to be checked on the stars of the sets
+with at most `d - 2` elements: two distinct members sharing `d - 1` elements are adjacent. -/
+theorem isNormalComplex_iff_of_card_eq {C : Finset (Finset α)} {d : ℕ} (hC : ∀ X ∈ C, #X = d) :
+    C.IsNormalComplex ↔
+      ∀ S : Finset α, #S + 2 ≤ d → (C.facetGraph.induce (C.facetStar S)).Preconnected := by
+  refine ⟨fun h S _ ↦ h S, fun h S ↦ ?_⟩
+  by_cases hS : #S + 2 ≤ d
+  · exact h S hS
+  rintro ⟨X, hX⟩ ⟨Y, hY⟩
+  by_cases hXY : X = Y
+  · subst hXY
+    rfl
+  refine SimpleGraph.Adj.reachable (SimpleGraph.induce_adj.2 ?_)
+  refine (facetGraph_adj_iff_of_card_eq (hC X X.property) (hC Y Y.property)).2 ⟨hXY, ?_⟩
+  have hle : #S ≤ #((X : Finset α) ∩ Y) := card_le_card (subset_inter hX hY)
+  have hlt : #((X : Finset α) ∩ Y) < d := by
+    rw [← hC X X.property]
+    refine card_lt_card (inter_subset_left.ssubset_of_ne fun he ↦ hXY (Subtype.ext ?_))
+    refine eq_of_subset_of_card_le (inter_eq_left.1 he) ?_
+    rw [hC X X.property, hC Y Y.property]
+  omega
+
+/-- A family of sets with at most two elements is a normal complex exactly when its facet graph is
+preconnected. This fails for families of three-element sets. -/
+theorem isNormalComplex_iff_preconnected_of_card_le_two {C : Finset (Finset α)}
+    (hC : ∀ X ∈ C, #X ≤ 2) : C.IsNormalComplex ↔ C.facetGraph.Preconnected := by
+  refine ⟨fun h ↦ h.preconnected, fun h ↦ ?_⟩
+  obtain rfl | ⟨X, hX⟩ := C.eq_empty_or_nonempty
+  · exact fun S X ↦ absurd X.val.property (notMem_empty _)
+  refine (isNormalComplex_iff_of_card_eq fun Y hY ↦
+    card_eq_of_facetGraph_reachable (h ⟨Y, hY⟩ ⟨X, hX⟩)).2 fun S hS ↦ ?_
+  obtain rfl : S = ∅ := card_eq_zero.1 (by have := hC X hX; dsimp only at hS; omega)
+  exact fun Y Z ↦ SimpleGraph.reachable_induce_iff.2
+    ((h Y Z).elim fun p ↦ ⟨p, fun _ _ ↦ empty_subset _⟩)
+
+/-- If any two distinct members `X` and `Y` of `C` admit an exchange, that is, some element of
+`X \ Y` can be replaced in `X` by some element of `Y \ X` without leaving `C`, then `C` is a normal
+complex. The bases of a matroid have this property. -/
+theorem isNormalComplex_of_exists_exchange {C : Finset (Finset α)}
+    (h : ∀ X ∈ C, ∀ Y ∈ C, X ≠ Y → ∃ a ∈ X \ Y, ∃ b ∈ Y \ X, insert b (X.erase a) ∈ C) :
+    C.IsNormalComplex := by
+  refine isNormalComplex_iff.2 fun S X Y hX hY ↦ ?_
+  -- Each exchange keeps `S` and brings `X` closer to `Y`.
+  induction hn : #((X : Finset α) \ Y) using Nat.strong_induction_on generalizing X with
+  | _ n ih =>
+  by_cases hXY : X = Y
+  · subst hXY
+    exact ⟨.nil, by simpa using hX⟩
+  obtain ⟨a, ha, b, hb, hZ⟩ := h X X.property Y Y.property (Subtype.coe_ne_coe.2 hXY)
+  rw [mem_sdiff] at ha hb
+  have hab : a ≠ b := ne_of_mem_of_not_mem ha.1 hb.2
+  have hadj : C.facetGraph.Adj X ⟨_, hZ⟩ := by
+    refine facetGraph_adj.2 ⟨card_eq_one.2 ⟨a, ?_⟩, card_eq_one.2 ⟨b, ?_⟩⟩ <;> ext x <;>
+      simp only [mem_sdiff, mem_insert, mem_erase, mem_singleton] <;> grind
+  have hSZ : S ⊆ insert b ((X : Finset α).erase a) := fun x hx ↦
+    mem_insert_of_mem (mem_erase.2 ⟨ne_of_mem_of_not_mem (hY hx) ha.2, hX hx⟩)
+  have hlt : #(insert b ((X : Finset α).erase a) \ Y) < n := by
+    rw [← hn, insert_sdiff_of_mem _ hb.1, erase_sdiff_comm]
+    exact card_erase_lt_of_mem (mem_sdiff.2 ha)
+  obtain ⟨p, hp⟩ := ih _ hlt ⟨_, hZ⟩ hSZ rfl
+  exact ⟨.cons hadj p, by simpa using ⟨hX, fun Z hZC hZp ↦ hp ⟨Z, hZC⟩ hZp⟩⟩
+
+/-- The family of all `d`-element subsets of `V` is a normal complex. For `d + 1 = |V|` it consists
+of the facets of the boundary of the simplex on `V`. -/
+theorem isNormalComplex_powersetCard (V : Finset α) (d : ℕ) :
+    (V.powersetCard d).IsNormalComplex := by
+  refine isNormalComplex_of_exists_exchange fun X hX Y hY hXY ↦ ?_
+  rw [mem_powersetCard] at hX hY
+  have hcard : #X = #Y := hX.2.trans hY.2.symm
+  obtain ⟨a, ha⟩ : (X \ Y).Nonempty :=
+    sdiff_nonempty.2 fun h ↦ hXY (eq_of_subset_of_card_le h hcard.ge)
+  obtain ⟨b, hb⟩ : (Y \ X).Nonempty :=
+    sdiff_nonempty.2 fun h ↦ hXY (eq_of_subset_of_card_le h hcard.le).symm
+  refine ⟨a, ha, b, hb, ?_⟩
+  rw [mem_sdiff] at ha hb
+  refine mem_powersetCard.2 ⟨insert_subset (hY.1 hb.1) ((erase_subset _ _).trans hX.1), ?_⟩
+  rw [card_insert_erase ha.1 hb.2, hX.2]
 
 end Finset
