@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Exceptional
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Ray
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TorusLabel
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass
 
 /-!
 # The weights of embedded images in Taubes's count
@@ -36,6 +37,9 @@ the image of a framed torus has the default label `0`, hence the series `f_(-, 0
   the image of a curve is such a torus is read off the curve itself
   (`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_squareZeroTorusImages_iff`). No exceptional
   sphere is a square-zero torus (`TauCeti.disjoint_exceptionalImages_squareZeroTorusImages`).
+  For the orientation by `J`, an embedded component of multiplicity at least two of a good cycle
+  is a square-zero torus
+  (`TauCeti.IsGoodCycle.range_mem_squareZeroTorusImages_of_one_lt_mult`).
 * `TauCeti.embeddedCurveSeries J hE B ε S` is the **local series** of an image `S`: the series
   `f_(σ, i)` of the label `(σ, i)` of `S` (`TauCeti.embeddedTorusLabel`) when `S` is a
   square-zero torus, and `1 + ε S t` otherwise, where `ε S` is the sign of the ordinary
@@ -556,6 +560,33 @@ theorem intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages
     ((HomologicalOrientation.mem_squareZeroTorusImages_iff G' _ hE).1 hS).2.2, neg_zero]
 
 end SmoothAlmostComplexStructure
+
+namespace IsGoodCycle
+
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
+/-- **Repeated components are square-zero tori.** If the class `c i` of a component of a good cycle
+is the class of an embedded pseudoholomorphic curve `C`, and `m i ≥ 2`, then the image of `C` is an
+embedded torus of square zero. By `TauCeti.IsGoodCycle.eq_empty_of_one_lt_mult` and
+`TauCeti.IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult` the component contains none of the
+points and is orthogonal to the canonical class. -/
+theorem range_mem_squareZeroTorusImages_of_one_lt_mult
+    {ι P : Type*} [Fintype ι] [Fintype P] {c : ι → secondHomology X} {m δ : ι → ℕ}
+    {pts : ι → Finset P}
+    (h : IsGoodCycle (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl)
+      (J.canonicalClass G' hE) A c m δ pts) {i : ι}
+    (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i) (hi : 1 < m i) :
+    range C.toFun ∈ squareZeroTorusImages J
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) := by
+  have hB := HomologicalOrientation.isSymm_intersectionForm
+    ((J.orientation hE).toHomologicalOrientation hE) hE rfl
+  have hsq := h.apply_self_eq_zero_of_one_lt_mult hB hi
+  have hκ := h.apply_canonical_eq_zero_of_one_lt_mult hB hi
+  rw [← hC] at hsq hκ
+  have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
+  exact C.range_mem_squareZeroTorusImages_iff.2 ⟨by lia, hsq⟩
+
+end IsGoodCycle
 
 /-- **For the complex orientation, the count with Taubes's weights vanishes in every bad class.**
 Let `X` be a closed almost complex four-manifold, oriented by `J`. If `A` is not good, the count

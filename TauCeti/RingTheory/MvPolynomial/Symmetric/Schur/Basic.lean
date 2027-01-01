@@ -187,8 +187,7 @@ theorem sum_mul_rowLen_rev_le_sum_mul_weight {R : Type*} [Ring R] [PartialOrder 
   set g : ℕ → R := fun i => (μ.rowLen i : R)
   have hfg (k : ℕ) (hk : k ≤ n + 1) : ∑ i ∈ range k, f i ≤ ∑ i ∈ range k, g i := by
     have h := SemistandardYoungTableau.sum_content_sub_le_sum_take_rowLens T.val hT hk
-    rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst,
-      ← YoungDiagram.sum_range_rowLen_eq_card_filter_fst] at h
+    rw [YoungDiagram.sum_take_rowLens] at h
     simp only [f, g, ← Nat.cast_sum, Nat.add_sub_cancel] at h ⊢
     exact Nat.mono_cast h
   have hsum : ∑ i ∈ range (n + 1), f i = ∑ i ∈ range (n + 1), g i := by

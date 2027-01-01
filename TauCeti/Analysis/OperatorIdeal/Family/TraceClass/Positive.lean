@@ -64,6 +64,8 @@ trace of the covariance.
 * `ContinuousLinearMap.IsPositive.positiveTrace_eq_nuclearENorm` and
   `ContinuousLinearMap.IsPositive.mem_traceClass_iff_positiveTrace_ne_top`: a positive operator is
   trace class exactly when its positive trace is finite, and the positive trace is its trace norm.
+* `ContinuousLinearMap.lowerSemicontinuousOn_positiveTrace`: the positive trace is lower
+  semicontinuous on the cone of positive operators.
 * `ContinuousLinearMap.IsPositive.nuclearENorm_eq_tsum_inner`: the trace norm of a positive operator
   is the sum of its diagonal entries in any Hilbert basis.
 * `ContinuousLinearMap.IsPositive.trace_eq_toReal_positiveTrace`: on a positive operator the trace
@@ -215,6 +217,14 @@ theorem IsPositive.positiveTrace_eq_nuclearENorm {T : E →L[𝕜] E} (hT : T.Is
   obtain ⟨S, rfl⟩ := isPositive_iff_exists_eq_adjoint_comp_self.1 hT
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   rw [positiveTrace_adjoint_comp_self S b, nuclearENorm_adjoint_comp_self S b]
+
+/-- The positive trace is lower semicontinuous on the cone of positive operators for the norm
+topology. -/
+theorem lowerSemicontinuousOn_positiveTrace :
+    LowerSemicontinuousOn (positiveTrace : (E →L[𝕜] E) → ℝ≥0∞) {T | 0 ≤ T} :=
+  fun T hT ↦ (lowerSemicontinuous_nuclearENorm.lowerSemicontinuousWithinAt _ T)
+    |>.congr_of_eventuallyEq hT <| eventually_mem_nhdsWithin.mono fun _ hS ↦
+      (nonneg_iff_isPositive.1 hS).positiveTrace_eq_nuclearENorm.symm
 
 /-- **The trace norm of a positive operator is the sum of its diagonal entries** in any Hilbert
 basis: `‖T‖₁ = ∑ᵢ ⟪T bᵢ, bᵢ⟫` in `ℝ≥0∞`. -/

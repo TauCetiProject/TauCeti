@@ -110,6 +110,53 @@ theorem groupScheme_hom_ext_of_simpleRoot {Y : _root_.CommHopfAlgCat.{0} ℤ}
   · simpa only [D.rootSubgroup_reflectionPerm_simpleIndex_eq_kostantRootSubgroupToToral]
       using hneg i
 
+/-- Morphisms into the coordinate Hopf algebra of a Chevalley datum are equal if they agree after
+restriction to both signs of the simple root subgroups. This is the coordinate form of
+`TauCeti.DynkinType.ChevalleyDatum.groupScheme_hom_ext_of_simpleRoot`. -/
+theorem coordinateHopfAlgebra_hom_ext_of_simpleRoot {Y : _root_.CommHopfAlgCat.{0} ℤ}
+    {f g : Y ⟶ D.coordinateHopfAlgebra}
+    (hpos : ∀ i, f ≫ D.rootSubgroupCoordinateMap (t.simpleIndex ht i) =
+      g ≫ D.rootSubgroupCoordinateMap (t.simpleIndex ht i))
+    (hneg : ∀ i, f ≫ D.rootSubgroupCoordinateMap ((t.simplyConnectedRootDatum ht).reflectionPerm
+        (t.simpleIndex ht i) (t.simpleIndex ht i)) =
+      g ≫ D.rootSubgroupCoordinateMap ((t.simplyConnectedRootDatum ht).reflectionPerm
+        (t.simpleIndex ht i) (t.simpleIndex ht i))) :
+    f = g := by
+  have key (γ) (h : f ≫ D.rootSubgroupCoordinateMap γ = g ≫ D.rootSubgroupCoordinateMap γ) :
+      D.rootSubgroup γ ≫ (hopfSpec (CommRingCat.of ℤ)).map f.op =
+        D.rootSubgroup γ ≫ (hopfSpec (CommRingCat.of ℤ)).map g.op := by
+    rw [rootSubgroup_comp_hopfSpec_map, rootSubgroup_comp_hopfSpec_map, h]
+  exact Quiver.Hom.op_inj ((hopfSpec.fullyFaithful (R := CommRingCat.of ℤ)).map_injective
+    (D.groupScheme_hom_ext_of_simpleRoot _ _ (fun i ↦ key _ (hpos i)) fun i ↦ key _ (hneg i)))
+
+/-- **The simple root subgroups of a Chevalley datum generate its group scheme**, in coordinates: a
+closed subgroup scheme of `G_D` through which the root subgroups of the positive and negative simple
+roots factor is all of `G_D`. -/
+theorem hopfIdeal_eq_bot_of_le_ker_simpleRoot
+    {J : HopfIdeal ℤ D.coordinateHopfAlgebra}
+    (hpos : ∀ i, J.toIdeal ≤
+      RingHom.ker (D.rootSubgroupCoordinateMap (t.simpleIndex ht i)).hom.toAlgHom.toRingHom)
+    (hneg : ∀ i, J.toIdeal ≤ RingHom.ker (D.rootSubgroupCoordinateMap
+      ((t.simplyConnectedRootDatum ht).reflectionPerm
+        (t.simpleIndex ht i) (t.simpleIndex ht i))).hom.toAlgHom.toRingHom) : J = ⊥ := by
+  let c : Fin t.rank ⊕ Fin t.rank → (D.coordinateHopfAlgebra ⟶ _) :=
+    Sum.elim (fun i ↦ D.rootSubgroupCoordinateMap (t.simpleIndex ht i)) fun i ↦
+      D.rootSubgroupCoordinateMap ((t.simplyConnectedRootDatum ht).reflectionPerm
+        (t.simpleIndex ht i) (t.simpleIndex ht i))
+  -- The simple root subgroups generate `G_D` as a subgroup of `GLₙ`, hence as a group.
+  have hc : CommHopfAlgCat.commonKernelHopfIdeal c = ⊥ := by
+    rw [CommHopfAlgCat.commonKernelHopfIdeal_eq_map_mkQuotient_of_comp
+        (fun i ↦ kostantRootSubgroupCoordinateMap (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
+          D.representation D.lattice D.representation_mem_lattice i
+          (D.isNilpotent_representation_rootGenerator i) D.basis) _ c
+        (Sum.forall.mpr ⟨D.mkQuotient_comp_rootSubgroupCoordinateMap_simpleIndex,
+          D.mkQuotient_comp_rootSubgroupCoordinateMap_reflectionPerm_simpleIndex⟩),
+      ← kostantGeneratedDefiningIdeal_def, ← D.toralDefiningIdeal_eq_generated,
+      HopfIdeal.map_eq_bot_iff]
+    exact CommHopfAlgCat.toIdeal_le_ker_of_mkQuotient_comp (Category.comp_id _)
+  rw [← le_bot_iff, ← hc, CommHopfAlgCat.le_commonKernelHopfIdeal_iff]
+  exact Sum.forall.mpr ⟨hpos, hneg⟩
+
 end
 
 end TauCeti.DynkinType.ChevalleyDatum

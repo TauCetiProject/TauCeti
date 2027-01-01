@@ -52,6 +52,8 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
   no mass to a point of `s` where `f` is infinite.
 * `TauCeti.setLIntegral_le_add_mul_measure_sdiff`: if `f ≤ c` almost everywhere on `s \ t`, then
   `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.
+* `TauCeti.setLIntegral_eq_setLIntegral_inter`: if `f` vanishes almost everywhere on `s \ t`, then
+  `∫⁻ x in s, f x ∂μ = ∫⁻ x in s ∩ t, f x ∂μ`.
 * `TauCeti.setLIntegral_le_of_measure_le` and `TauCeti.setLIntegral_eq_iff_of_measure_eq`: the
   bathtub inequality and its equality characterization for lower Lebesgue integrals.
 
@@ -219,6 +221,16 @@ theorem setLIntegral_le_add_mul_measure_sdiff {f : α → ℝ≥0∞} {s : Set �
     _ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t) := by
         gcongr
         exact (setLIntegral_mono_ae aemeasurable_const hfc).trans_eq (setLIntegral_const _ _)
+
+/-- A function that vanishes almost everywhere on `s \ t` has the same lower integral over `s` as
+over `s ∩ t`. Neither `f`, `s`, nor `t` needs to be measurable. -/
+theorem setLIntegral_eq_setLIntegral_inter {f : α → ℝ≥0∞} {s t : Set α}
+    (hf : ∀ᵐ x ∂μ, x ∈ s \ t → f x = 0) : ∫⁻ x in s, f x ∂μ = ∫⁻ x in s ∩ t, f x ∂μ := by
+  refine le_antisymm ?_ (lintegral_mono_set inter_subset_left)
+  have hle : ∀ᵐ x ∂μ, x ∈ s \ (s ∩ t) → f x ≤ 0 := by
+    filter_upwards [hf] with x hx hxs
+    exact (hx (by rwa [sdiff_self_inter] at hxs)).le
+  simpa using setLIntegral_le_add_mul_measure_sdiff (s ∩ t) hle
 
 /-- **Bathtub inequality.** If `I` has finite measure `μ I ≤ μ s` and `f ≤ c` almost everywhere on
 `I` while `c ≤ f` almost everywhere outside `I`, then `∫⁻ x in I, f x ∂μ ≤ ∫⁻ x in s, f x ∂μ`.

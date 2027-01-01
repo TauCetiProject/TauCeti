@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import TauCeti.Analysis.CStarAlgebra.PedersenIdeal.CompactOperator
-import TauCeti.Analysis.CStarAlgebra.Trace.Density
-import TauCeti.Analysis.InnerProductSpace.Gram.Factor
+import TauCeti.Analysis.CStarAlgebra.Trace.ClosedDomain
+import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 
 /-!
 # The canonical trace on bounded and on compact operators
@@ -21,8 +21,8 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 Let `H` be a complex Hilbert space. The canonical trace `Tr T = ∑ᵢ ⟪bᵢ, T bᵢ⟫ ∈ [0, ∞]` of a
 positive operator (`ContinuousLinearMap.positiveTrace`) is a faithful lower semicontinuous trace on
 the C⋆-algebra `B(H)` in Dixmier's sense (`TauCeti.isTrace_positiveTrace`,
-`TauCeti.isFaithful_positiveTrace`, `TauCeti.lowerSemicontinuousOn_positiveTrace`). Its domain
-ideals are the classical ones: `𝔫_Tr` consists of the Hilbert–Schmidt operators
+`TauCeti.isFaithful_positiveTrace`, `ContinuousLinearMap.lowerSemicontinuousOn_positiveTrace`). Its
+domain ideals are the classical ones: `𝔫_Tr` consists of the Hilbert–Schmidt operators
 (`TauCeti.mem_sqIntegrable_positiveTrace_iff`), `𝔪_Tr` is the trace class
 (`TauCeti.domain_positiveTrace`), and the linear extension of `Tr` to `𝔪_Tr` is the trace
 `ContinuousLinearMap.trace` of trace-class operators (`TauCeti.linearMap_positiveTrace`).
@@ -36,13 +36,12 @@ defined iff `H` is finite-dimensional (`TauCeti.isDenselyDefined_positiveTrace_i
 
 Additivity, homogeneity and the trace identity are properties of the positive trace. Lower
 semicontinuity holds because on positive operators `Tr` is the trace norm, a sum of continuous
-functions. A trace-class operator `T` lies in `𝔪_Tr` because `T = W |T|` with `W` bounded and
-`|T| = √(T† T)` positive of finite trace.
+functions. A trace-class operator `T` lies in `𝔪_Tr` because `T = U |T|` for the polar factor `U`
+and `|T| = √(T† T)` positive of finite trace.
 
 ## Main results
 
-* `TauCeti.isTrace_positiveTrace`, `TauCeti.isFaithful_positiveTrace`,
-  `TauCeti.lowerSemicontinuousOn_positiveTrace`: `Tr` is a faithful lower semicontinuous trace on
+* `TauCeti.isTrace_positiveTrace`, `TauCeti.isFaithful_positiveTrace`: `Tr` is a faithful trace on
   `B(H)`.
 * `TauCeti.mem_sqIntegrable_positiveTrace_iff`, `TauCeti.domain_positiveTrace`,
   `TauCeti.linearMap_positiveTrace`: `𝔫_Tr`, `𝔪_Tr` and the linear extension.
@@ -54,7 +53,9 @@ functions. A trace-class operator `T` lies in `𝔪_Tr` because `T = W |T|` with
   `TauCeti.isDenselyDefined_positiveTrace_compactOperatorIdeal`,
   `TauCeti.isSemifinite_positiveTrace_compactOperatorIdeal`: the canonical trace on `K(H)`.
 * `TauCeti.mem_sqIntegrable_positiveTrace_compactOperatorIdeal_iff`,
-  `TauCeti.mem_domain_positiveTrace_compactOperatorIdeal_iff`: its domain ideals.
+  `TauCeti.mem_domain_positiveTrace_compactOperatorIdeal_iff`,
+  `TauCeti.linearMap_positiveTrace_compactOperatorIdeal`: its domain ideals and the linear
+  extension.
 
 ## References
 
@@ -87,14 +88,6 @@ theorem isTrace_positiveTrace : IsTrace (positiveTrace : (H →L[ℂ] H) → ℝ
 theorem isFaithful_positiveTrace : IsFaithful (positiveTrace : (H →L[ℂ] H) → ℝ≥0∞) :=
   isFaithful_iff.2 fun _ hT h ↦ (nonneg_iff_isPositive.1 hT).positiveTrace_eq_zero_iff.1 h
 
-/-- The canonical trace on `B(H)` is lower semicontinuous on the positive cone for the norm
-topology. -/
-theorem lowerSemicontinuousOn_positiveTrace :
-    LowerSemicontinuousOn (positiveTrace : (H →L[ℂ] H) → ℝ≥0∞) {T | 0 ≤ T} :=
-  fun T hT ↦ (lowerSemicontinuous_nuclearENorm.lowerSemicontinuousWithinAt _ T)
-    |>.congr_of_eventuallyEq hT <| eventually_mem_nhdsWithin.mono fun _ hS ↦
-      (nonneg_iff_isPositive.1 hS).positiveTrace_eq_nuclearENorm.symm
-
 /-- The square-integrable elements of the canonical trace on `B(H)` are the Hilbert–Schmidt
 operators. -/
 theorem mem_sqIntegrable_positiveTrace_iff {T : H →L[ℂ] H} :
@@ -118,16 +111,15 @@ theorem domain_positiveTrace : domain (positiveTrace : (H →L[ℂ] H) → ℝ�
   refine le_antisymm ?_ fun T hT ↦ ?_
   · rw [domain_def, Submodule.span_le]
     exact fun _ ↦ mem_traceClass_of_mem_finitePart
-  · -- `T = W |T|` with `W` bounded, and `|T|` is positive of finite trace.
-    obtain ⟨W, -, -, hW, -⟩ := exists_contraction_of_gram_eq
-      (A := T.modulus) (T := T) (by rw [adjoint_modulus, modulus_comp_modulus])
-    rw [← hW]
-    refine isTrace_positiveTrace.mul_mem_domain_left W (finitePart_subset_domain ?_)
+  · -- `T = U |T|` for the polar factor `U`, and `|T|` is positive of finite trace.
+    rw [← T.polarFactor_comp_modulus]
+    refine isTrace_positiveTrace.mul_mem_domain_left T.polarFactor (finitePart_subset_domain ?_)
     exact mem_finitePart.2 ⟨nonneg_iff_isPositive.2 T.isPositive_modulus,
       lt_top_iff_ne_top.2 (T.mem_traceClass_iff_positiveTrace_modulus_ne_top.1 hT)⟩
 
 /-- The linear extension of the canonical trace to its domain, the trace class, is the trace of
 trace-class operators. -/
+@[simp]
 theorem linearMap_positiveTrace
     (T : domain (positiveTrace : (H →L[ℂ] H) → ℝ≥0∞)) :
     isTrace_positiveTrace.linearMap T = (T : H →L[ℂ] H).trace := by
@@ -172,9 +164,8 @@ theorem isFaithful_positiveTrace_compactOperatorIdeal :
 
 /-- The canonical trace on `K(H)` is lower semicontinuous on the positive cone. -/
 theorem lowerSemicontinuousOn_positiveTrace_compactOperatorIdeal :
-    LowerSemicontinuousOn (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) {T | 0 ≤ T} := by
-  rw [TwoSidedIdeal.coe_starAlgHom]
-  exact lowerSemicontinuousOn_positiveTrace.comp continuous_subtypeVal.continuousOn fun _ hT ↦ hT
+    LowerSemicontinuousOn (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) {T | 0 ≤ T} :=
+  lowerSemicontinuousOn_positiveTrace.comp_nonUnitalStarAlgHom _
 
 /-- The square-integrable elements of the canonical trace on `K(H)` are the Hilbert–Schmidt
 operators. -/
@@ -188,24 +179,33 @@ theorem mem_sqIntegrable_positiveTrace_compactOperatorIdeal_iff {T : compactOper
 theorem mem_domain_positiveTrace_compactOperatorIdeal_iff {T : compactOperatorIdeal ℂ H} :
     T ∈ domain (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) ↔
       (T : H →L[ℂ] H) ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule := by
-  -- The inclusion, as a linear map. The algebraic operations of the ideal are those of `B(H)` by
-  -- definition.
-  let L : compactOperatorIdeal ℂ H →ₗ[ℂ] (H →L[ℂ] H) :=
-    { toFun S := S, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  have hmem {S : compactOperatorIdeal ℂ H} :
-      S ∈ finitePart (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) ↔
-        L S ∈ finitePart positiveTrace := by
-    simp only [mem_finitePart, Function.comp_apply, TwoSidedIdeal.starAlgHom_apply]
-    rfl
-  -- Both domains are spanned by the positive operators of finite trace, which are compact.
-  have himage : L '' finitePart (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) =
-      finitePart positiveTrace := by
-    refine Set.Subset.antisymm (Set.image_subset_iff.2 fun _ ↦ hmem.1) fun S hS ↦ ?_
-    have hS' := isCompactOperator_of_mem_finiteSubmodule_traceClass
-      (mem_traceClass_of_mem_finitePart hS)
-    exact ⟨⟨S, mem_compactOperatorIdeal.2 hS'⟩, hmem.2 hS, rfl⟩
-  rw [← domain_positiveTrace, domain_def, domain_def, ← himage, Submodule.span_image]
-  exact (Subtype.val_injective.mem_set_image (f := L)).symm
+  -- A positive operator of finite trace is trace class, hence compact.
+  have hJ : finitePart (positiveTrace : (H →L[ℂ] H) → ℝ≥0∞) ⊆ compactOperatorIdeal ℂ H :=
+    fun _ hS ↦ mem_compactOperatorIdeal.2 <|
+      isCompactOperator_of_mem_finiteSubmodule_traceClass (mem_traceClass_of_mem_finitePart hS)
+  rw [← domain_positiveTrace]
+  exact mem_domain_comp_starAlgHom_iff hJ
+
+/-- The linear extension of the canonical trace on `K(H)` to its domain, the trace class, is the
+trace of trace-class operators. -/
+@[simp]
+theorem linearMap_positiveTrace_compactOperatorIdeal
+    (T : domain (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom)) :
+    isTrace_positiveTrace_compactOperatorIdeal.linearMap T =
+      ((T : compactOperatorIdeal ℂ H) : H →L[ℂ] H).trace := by
+  have hmem (S : domain (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom)) :
+      ((S : compactOperatorIdeal ℂ H) : H →L[ℂ] H) ∈
+        ((traceClass ℂ).operatorGauge H H).finiteSubmodule :=
+    mem_domain_positiveTrace_compactOperatorIdeal_iff.1 S.property
+  let f : domain (positiveTrace ∘ (compactOperatorIdeal ℂ H).starAlgHom) →ₗ[ℂ] ℂ :=
+    { toFun S := ((S : compactOperatorIdeal ℂ H) : H →L[ℂ] H).trace
+      map_add' S S' := trace_add (hmem S) (hmem S')
+      map_smul' c S := trace_smul c ((S : compactOperatorIdeal ℂ H) : H →L[ℂ] H) }
+  have hf : f = isTrace_positiveTrace_compactOperatorIdeal.linearMap :=
+    isTrace_positiveTrace_compactOperatorIdeal.eq_linearMap fun S hS ↦ by
+      have hS₀ : (0 : H →L[ℂ] H) ≤ S := (mem_finitePart.1 hS).1
+      simpa [f] using (nonneg_iff_isPositive.1 hS₀).trace_eq_toReal_positiveTrace
+  exact (LinearMap.congr_fun hf T).symm
 
 /-- The canonical trace on `K(H)` is densely defined: it is finite on the positive finite-rank
 operators, which are dense. -/
