@@ -113,17 +113,17 @@ theorem caputoDeriv_sub_of_contDiffOn {α : ℝ} {m : ℕ} (hα : α ≤ m)
     caputoDeriv α (fun t ↦ f t - g t) x = caputoDeriv α f x - caputoDeriv α g x := by
   let P (h : ℝ → E) (t : ℝ) :=
     ∑ k ∈ Finset.range ⌈α⌉₊, (t ^ k / (k ! : ℝ)) • iteratedDerivWithin k h (Ici 0) 0
-  have hp (t : ℝ) : P (f - g) t = P f t - P g t := by
+  have hp (t : ℝ) : P (fun y ↦ f y - g y) t = P f t - P g t := by
     unfold P
-    rw [← Finset.sum_sub_distrib]
+    rw [← Pi.sub_def, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hkm := (Finset.mem_range.mp hk).le.trans (Nat.ceil_le.mpr hα)
     rw [iteratedDerivWithin_sub self_mem_Ici (uniqueDiffOn_Ici 0)
       ((hf 0 self_mem_Ici).of_le (mod_cast hkm)) ((hg 0 self_mem_Ici).of_le (mod_cast hkm)),
       smul_sub]
   have hP (h : ℝ → E) : ContDiffOn ℝ m (P h) (Ici 0) := by unfold P; fun_prop
-  change riemannLiouvilleDeriv α (fun t ↦ f t - g t - P (f - g) t) x = _
-  simp only [hp, sub_sub_sub_comm (f _) (g _)]
+  unfold P at hp
+  simp only [caputoDeriv_def, hp, sub_sub_sub_comm (f _) (g _)]
   exact riemannLiouvilleDeriv_sub_of_contDiffOn hα (hf.sub (hP f)) (hg.sub (hP g)) hx
 
 /-- At positive ceiling `n + 1` the defining sum is the Taylor polynomial of degree `n`. -/
@@ -144,7 +144,7 @@ theorem caputoDeriv_eq_fractionalIntegral {α : ℝ} {m : ℕ} (hm : (m : ℝ) -
   obtain _ | n := m
   · have hα : α < 0 := by simpa using hm'
     simpa [caputoDeriv_def, Nat.ceil_eq_zero.2 hα.le] using
-      riemannLiouvilleDeriv_of_neg hα hf.continuousOn hx
+      riemannLiouvilleDeriv_of_neg_of_continuousOn hα hf.continuousOn hx
   have hceil : ⌈α⌉₊ = n + 1 := (Nat.ceil_eq_iff n.succ_ne_zero).2 ⟨by simpa using hm, hm'.le⟩
   have hfloor : ⌊α⌋₊ = n := by
     have hn : (n : ℝ) < α := by simpa using hm

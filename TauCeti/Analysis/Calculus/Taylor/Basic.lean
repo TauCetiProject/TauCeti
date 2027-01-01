@@ -15,7 +15,6 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
-import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 
 /-!
 # Taylor polynomials and remainder estimates
@@ -131,23 +130,28 @@ theorem contDiff_taylorWithinEval (f : ℝ → E) (n : ℕ) (s : Set ℝ) (x₀ 
   simp only [funext (taylor_within_apply f n s x₀)]
   exact ContDiff.sum fun j _ ↦ by fun_prop
 
+/-- The `k`-th derivative of the Taylor polynomial of degree `m + k` of `f` is the Taylor polynomial
+of degree `m` of the `k`-th derivative of `f`. The derivatives of `f` are taken within `s`, those of
+the polynomial within any set `t` of unique differentiability, and `f` need not be
+differentiable. -/
+theorem iteratedDerivWithin_taylorWithinEval_add (f : ℝ → E) (m k : ℕ) (s : Set ℝ) {t : Set ℝ}
+    (ht : UniqueDiffOn ℝ t) (x₀ : ℝ) {x : ℝ} (hx : x ∈ t) :
+    iteratedDerivWithin k (taylorWithinEval f (m + k) s x₀) t x =
+      taylorWithinEval (iteratedDerivWithin k f s) m s x₀ x := by
+  induction k generalizing f with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedDerivWithin_succ', ← add_assoc, iteratedDerivWithin_succ', ← ih]
+    exact iteratedDerivWithin_congr (fun y hy ↦
+      (hasDerivAt_taylorWithinEval_succ f (m + k)).hasDerivWithinAt.derivWithin (ht y hy)) hx
+
 /-- The Taylor polynomial of order `n` of `f` at `x₀` has the same derivatives of order at most `n`
 at `x₀` as `f`, all derivatives being taken within `s`. -/
 theorem iteratedDerivWithin_taylorWithinEval_self (hs : UniqueDiffOn ℝ s) (hx₀s : x₀ ∈ s) {k : ℕ}
     (hk : k ≤ n) :
     iteratedDerivWithin k (taylorWithinEval f n s x₀) s x₀ = iteratedDerivWithin k f s x₀ := by
-  have hT : taylorWithinEval f n s x₀ = fun x ↦ ∑ j ∈ Finset.range (n + 1),
-      (x - x₀) ^ j • ((j ! : ℝ)⁻¹ • iteratedDerivWithin j f s x₀) := by
-    ext x
-    simp only [taylor_within_apply, smul_smul, mul_comm]
-  rw [iteratedDerivWithin_eq_iteratedDeriv hs
-    (contDiff_taylorWithinEval f n s x₀).contDiffAt hx₀s, hT,
-    iteratedDeriv_sum_range_pow_sub_smul,
-    Finset.sum_eq_single k (fun j _ hj ↦ ?_) fun hk' ↦ absurd (by simpa using hk) hk']
-  · simp [Nat.descFactorial_self, smul_smul, Nat.cast_ne_zero.2 (Nat.factorial_ne_zero k)]
-  · rcases hj.lt_or_gt with hj | hj
-    · simp [Nat.descFactorial_of_lt hj]
-    · simp [zero_pow (Nat.sub_ne_zero_of_lt hj)]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [iteratedDerivWithin_taylorWithinEval_add f m k s hs x₀ hx₀s, taylorWithinEval_self]
 
 end TaylorPolynomial
 
@@ -465,21 +469,6 @@ section IteratedDeriv
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The `k`-th derivative of the Taylor polynomial of degree `m + k` of `f` is the Taylor polynomial
-of degree `m` of the `k`-th derivative of `f`. The derivatives of `f` are taken within `s`, those of
-the polynomial within any set `t` of unique differentiability, and `f` need not be
-differentiable. -/
-theorem iteratedDerivWithin_taylorWithinEval_add (f : ℝ → E) (m k : ℕ) (s : Set ℝ) {t : Set ℝ}
-    (ht : UniqueDiffOn ℝ t) (x₀ : ℝ) {x : ℝ} (hx : x ∈ t) :
-    iteratedDerivWithin k (taylorWithinEval f (m + k) s x₀) t x =
-      taylorWithinEval (iteratedDerivWithin k f s) m s x₀ x := by
-  induction k generalizing f with
-  | zero => simp
-  | succ k ih =>
-    rw [iteratedDerivWithin_succ', ← add_assoc, iteratedDerivWithin_succ', ← ih]
-    exact iteratedDerivWithin_congr (fun y hy ↦
-      (hasDerivAt_taylorWithinEval_succ f (m + k)).hasDerivWithinAt.derivWithin (ht y hy)) hx
-
 /-- The difference of `f` and its Taylor polynomial of degree `n` at `x₀` has vanishing derivatives
 of order `k ≤ n` at `x₀`, all taken within `s`. -/
 theorem iteratedDerivWithin_sub_taylorWithinEval_self {f : ℝ → E} {n k : ℕ} {s : Set ℝ}
@@ -496,7 +485,7 @@ theorem iteratedDerivWithin_sub_taylorWithinEval {f : ℝ → E} {n k : ℕ} {s 
     (hf : ContDiffWithinAt ℝ n f t x) :
     iteratedDerivWithin k (f - taylorWithinEval f n s x₀) t x =
       iteratedDerivWithin k f t x := by
-  change n + 1 ≤ k at hk
+  rw [← Nat.add_one_le_iff] at hk
   induction k, hk using Nat.le_induction generalizing x <;>
     have he := hf.eventually (by simp) <;>
     rw [insert_eq_of_mem hx] at he
