@@ -50,6 +50,7 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
   is odd exactly when `a + b` is;
 * `IsPrimitiveRoot.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four`: `a + b i` is a unit
   exactly when `a² + b² = 1`;
+* `IsPrimitiveRoot.mem_zpowers_unit_toInteger_of_four`: every unit is a power of `i`;
 * `TauCeti.finrank_eq_two_of_isCyclotomicExtension_four`: `[K : ℚ] = 2`;
 * `TauCeti.card_infinitePlace_eq_one_of_four`: `K` has a single infinite place;
 * `TauCeti.exists_intCast_add_intCast_mul_I_eq_of_four`,
@@ -70,6 +71,11 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `TauCeti.absNorm_span_natCast_four`: the absolute norm of `q ℤ[i]` is `q²`;
 * `NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four`: the absolute norm of
   `x ℤ[i]` is the norm of `x`;
+* `TauCeti.absNorm_mod_four_ne_three_of_four`: the absolute norm of an ideal of `ℤ[i]` is not `3`
+  modulo `4`;
+* `TauCeti.norm_sub_add_norm_add_of_four`: the parallelogram law for the norm of `ℤ[i]`;
+* `TauCeti.exists_two_mul_norm_sub_mul_le_of_four`: division in `ℤ[i]` with a remainder of norm at
+  most half the norm of the divisor;
 * `TauCeti.prime_natCast_of_mod_four_eq_three`: a rational prime `q ≡ 3 (mod 4)` stays prime in
   `ℤ[i]`, and
   `TauCeti.idealQuotientMk_span_natCast_pow_eq_idealQuotientMk_apply_of_mod_four_eq_three`
@@ -209,6 +215,24 @@ theorem isUnit_intCast_add_intCast_mul_toInteger_iff_of_four {a b : ℤ} :
     have h' : ((a : 𝓞 K)) ^ 2 + (b : 𝓞 K) ^ 2 = 1 := by exact_mod_cast h
     linear_combination (-(b : 𝓞 K) ^ 2) * hsq + h'
 
+/-- Every unit of `𝓞 K = ℤ[i]` is a power of `i`. -/
+theorem mem_zpowers_unit_toInteger_of_four (u : (𝓞 K)ˣ) :
+    u ∈ Subgroup.zpowers (hζ.toInteger_isPrimitiveRoot.isUnit four_ne_zero).unit := by
+  have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
+  obtain ⟨a, b, hab⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) (u : 𝓞 K)
+  have h := hζ.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four.1 (hab ▸ u.isUnit)
+  have ha : -1 ≤ a ∧ a ≤ 1 := ⟨by nlinarith [sq_nonneg b], by nlinarith [sq_nonneg b]⟩
+  have hb : -1 ≤ b ∧ b ≤ 1 := ⟨by nlinarith [sq_nonneg a], by nlinarith [sq_nonneg a]⟩
+  have hpow {k : ℕ} (hk : hζ.toInteger ^ k = u) :
+      u ∈ Subgroup.zpowers (hζ.toInteger_isPrimitiveRoot.isUnit four_ne_zero).unit :=
+    ⟨k, Units.ext (by simpa using hk)⟩
+  obtain ⟨ha₁, ha₂⟩ := ha
+  obtain ⟨hb₁, hb₂⟩ := hb
+  interval_cases a <;> interval_cases b <;> try exact absurd h (by decide)
+  · exact hpow (k := 2) (by rw [hsq, ← hab]; simp)
+  · exact hpow (k := 3) (by rw [pow_succ, hsq, ← hab]; simp)
+  · exact hpow (k := 1) (by rw [pow_one, ← hab]; simp)
+  · exact hpow (k := 0) (by rw [pow_zero, ← hab]; simp)
 end IsPrimitiveRoot
 
 namespace TauCeti
@@ -376,6 +400,79 @@ theorem natCast_absNorm_span_singleton_of_four (x : 𝓞 K) :
   exact natCast_absNorm_span_singleton_of_isTotallyComplex x
 
 end NumberField.RingOfIntegers
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
+
+/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is a sum of two squares, so it is not `3`
+modulo `4`. -/
+theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : Ideal.absNorm I % 4 ≠ 3 := by
+  have := isPrincipalIdealRing_ringOfIntegers_four K
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  obtain ⟨x, rfl⟩ := IsPrincipalIdealRing.principal I
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  have hN := _root_.NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four
+    ((a : 𝓞 K) + (b : 𝓞 K) * hζ.toInteger)
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four] at hN
+  rw [Ideal.submodule_span_eq]
+  intro h
+  have h4 := congrArg (Int.cast : ℤ → ZMod 4) hN
+  push_cast at h4
+  rw [(ZMod.natCast_eq_natCast_iff' _ 3 4).2 h] at h4
+  exact (by decide : ∀ a b : ZMod 4, ((3 : ℕ) : ZMod 4) ≠ a ^ 2 + b ^ 2) _ _ h4
+
+/-- **The parallelogram law** for the norm of `𝓞 K = ℤ[i]`, the square of the complex absolute
+value. -/
+theorem norm_sub_add_norm_add_of_four (x y : 𝓞 K) :
+    Algebra.norm ℤ (x - y) + Algebra.norm ℤ (x + y) =
+      2 * (Algebra.norm ℤ x + Algebra.norm ℤ y) := by
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  obtain ⟨c, d, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) y
+  rw [show ((a : 𝓞 K) + b * hζ.toInteger) - (c + d * hζ.toInteger) =
+      ((a - c : ℤ) : 𝓞 K) + (b - d : ℤ) * hζ.toInteger by push_cast; ring,
+    show ((a : 𝓞 K) + b * hζ.toInteger) + (c + d * hζ.toInteger) =
+      ((a + c : ℤ) : 𝓞 K) + (b + d : ℤ) * hζ.toInteger by push_cast; ring]
+  simp only [hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
+  ring
+
+/-- **Division with the nearest remainder in `𝓞 K = ℤ[i]`**: modulo `y ≠ 0`, every element is
+congruent to one of norm at most half the norm of `y`. -/
+theorem exists_two_mul_norm_sub_mul_le_of_four (x : 𝓞 K) {y : 𝓞 K} (hy : y ≠ 0) :
+    ∃ z, 2 * Algebra.norm ℤ (x - z * y) ≤ Algebra.norm ℤ y := by
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
+  have hy' := Algebra.norm_ne_zero_iff (R := ℤ).2 hy
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  obtain ⟨c, d, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) y
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four] at hy' ⊢
+  set n := c ^ 2 + d ^ 2 with hn
+  have hn0 : 0 < n := (by positivity : 0 ≤ n).lt_of_ne' hy'
+  -- balanced division gives a multiple of `n` at distance at most `n / 2`
+  have key (A : ℤ) : ∃ m : ℤ, 4 * (A - m * n) ^ 2 ≤ n ^ 2 := by
+    clear_value n
+    lift n to ℕ using hn0.le
+    have hn0' : 0 < n := by exact_mod_cast hn0
+    have h₁ := Int.le_bmod (x := A) hn0'
+    have h₂ := Int.bmod_lt (x := A) hn0'
+    refine ⟨A.bdiv n, ?_⟩
+    rw [← Int.bmod_eq_self_sub_bdiv_mul]
+    have h₃ : -(n : ℤ) ≤ 2 * A.bmod n := by lia
+    have h₄ : 2 * A.bmod n ≤ n := by lia
+    nlinarith
+  obtain ⟨m, hm⟩ := key (a * c + b * d)
+  obtain ⟨k, hk⟩ := key (b * c - a * d)
+  refine ⟨m + k * hζ.toInteger, ?_⟩
+  rw [show ((a : 𝓞 K) + b * hζ.toInteger) - (m + k * hζ.toInteger) * (c + d * hζ.toInteger) =
+      ((a - (m * c - k * d) : ℤ) : 𝓞 K) + (b - (m * d + k * c) : ℤ) * hζ.toInteger by
+    push_cast; linear_combination (-(k : 𝓞 K) * d) * hsq,
+    hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
+  have hnorm : n * ((a - (m * c - k * d)) ^ 2 + (b - (m * d + k * c)) ^ 2) =
+      (a * c + b * d - m * n) ^ 2 + (b * c - a * d - k * n) ^ 2 := by rw [hn]; ring
+  nlinarith [hnorm]
+
+end TauCeti
 
 namespace TauCeti
 
