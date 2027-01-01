@@ -269,4 +269,23 @@ theorem integralPoints_mul_parabolic_eq_univ [IsDomain R] [IsDiscreteValuationRi
     ⟨w, by simp [AlgHom.pointsBaseChange_def]⟩)
     ((baseChangePointsMulEquiv_mem_parabolic_iff l q).mpr hq)
 
+/-- **The limit of an integral point is integral.** Let `λ` be a cocharacter over `R` and let
+`R → K` be injective. If a point of `P(λ)(K)` extends to `R`, then so does its limit in `Z(λ)(K)`.
+So `P(λ)(K) ∩ G(R)` is the product of `Z(λ)(K) ∩ G(R)` and `U(λ)(K) ∩ G(R)`, by
+`TauCeti.Cocharacter.leviDecompositionInfEquiv`. -/
+theorem limit_mem_integralPoints {K : Type*} [CommRing K] [Algebra R K] [FaithfulSMul R K]
+    (g : parabolic K (l.baseChangeCocharacter K))
+    (hg : g.val ∈ IntegralModel.integralPoints R K H) :
+    limit K (l.baseChangeCocharacter K) g ∈ IntegralModel.integralPoints R K H := by
+  obtain ⟨g, hP⟩ := g
+  obtain ⟨w, rfl⟩ := IntegralModel.mem_integralPoints_iff_exists.mp hg
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply] at hP
+  have hw : w ∈ parabolic R l := (mapValue_mem_parabolic_iff (φ := Algebra.ofId R K)
+    (FaithfulSMul.algebraMap_injective R K)).mp
+      ((baseChangePointsMulEquiv_mem_parabolic_iff l _).mp hP)
+  refine IntegralModel.mem_integralPoints_iff_exists.mpr ⟨limit R l ⟨w, hw⟩, ?_⟩
+  simp only [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply]
+  rw [mapValue_limit]
+  exact baseChangePointsMulEquiv_limit l _
+
 end TauCeti.Cocharacter

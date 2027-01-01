@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.AdjointDet
 public import TauCeti.NumberTheory.LocalField.Topology
@@ -13,6 +14,9 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.Separation
+import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
+import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
+import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Modulus
 
 /-!
@@ -43,6 +47,8 @@ used here. For the standard parabolic subgroups of `GL_n`, in terms of matrices,
 ## Main results
 
 * `BialgHom.conjModulus_unipotent`: `mod_U(p) = |det(Ad(p) | Lie U(λ))|`.
+* `BialgHom.lintegral_unipotent_conj`: the substitution `n ↦ p n p⁻¹` in integrals over `U(λ)(K)`.
+* `BialgHom.modularCharacter_unipotent_eq_one`: `U(λ)(K)` is unimodular.
 * `BialgHom.parabolicModulusChar_apply`: the value `u ^ (-v(det(Ad(p) | Lie U(λ))))`.
 * `BialgHom.parabolicModulusChar_eq_one_of_mem_unipotent`: the character is trivial on
   `U(λ)(K)`.
@@ -62,6 +68,7 @@ used here. For the standard parabolic subgroups of `GL_n`, in terms of matrices,
 public section
 
 open ValuativeRel TauCeti TauCeti.Cocharacter TauCeti.PointTopology
+open scoped ENNReal NNReal
 
 universe u
 
@@ -87,6 +94,41 @@ theorem conjModulus_unipotent_eq_zpow (p : parabolic K l) :
     (unipotent K l).conjModulus (Subgroup.inclusion parabolic_le_normalizer_unipotent p) =
       (Nat.card 𝓀[K] : ℚ≥0) ^ (-(normalizedValuation K (l.unipotentAdjointDet p)).toAdd) := by
   rw [conjModulus_unipotent, normalizedAbsoluteValue_coe]
+
+open MeasureTheory MeasureTheory.Measure in
+/-- **Change of variables for conjugation on a dynamic unipotent subgroup.** For `p ∈ P(λ)(K)`, the
+substitution `n ↦ p n p⁻¹` multiplies integrals over `U(λ)(K)` by `|det(Ad(p) | Lie U(λ))|⁻¹`. -/
+theorem lintegral_unipotent_conj [MeasurableSpace (unipotent K l)] [BorelSpace (unipotent K l)]
+    (lam : Measure (unipotent K l)) [lam.IsHaarMeasure] (p : parabolic K l)
+    (f : WithConv (H →ₐ[K] K) → ℝ≥0∞) :
+    ∫⁻ n : unipotent K l, f (p * n * (p : WithConv (H →ₐ[K] K))⁻¹) ∂lam =
+      ((normalizedAbsoluteValue K (l.unipotentAdjointDet p : Kˣ) : ℝ≥0) : ℝ≥0∞)⁻¹ *
+        ∫⁻ n : unipotent K l, f n ∂lam := by
+  have : SecondCountableTopology (unipotent K l) := by
+    rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+    exact (PointTopology.quotientPointsSubgroupContinuousMulEquiv K (.of K H)
+      l.unipotentDefiningHopfIdeal).symm.toHomeomorph.secondCountableTopology
+  let g := Subgroup.inclusion parabolic_le_normalizer_unipotent p
+  have h := mulEquivHaarChar_mul_lintegral_comp lam ((unipotent K l).normalizerConj g) fun n ↦ f n
+  have h0 := mulEquivHaarChar_pos ((unipotent K l).normalizerConj g)
+  rw [← h, ← l.conjModulus_unipotent p, ← mulEquivHaarChar_normalizerConj_eq_conjModulus,
+    ENNReal.inv_mul_cancel_left (by exact_mod_cast h0.ne') ENNReal.coe_ne_top]
+  simp [g]
+
+open MeasureTheory.Measure in
+/-- **The points of a dynamic unipotent subgroup are a unimodular group.** -/
+theorem modularCharacter_unipotent_eq_one :
+    (modularCharacter : unipotent K l →* ℝ≥0) = 1 := by
+  borelize ↥(unipotent K l)
+  ext u : 1
+  let p : parabolic K l := ⟨u, unipotent_le_parabolic u.property⟩
+  have h : (unipotent K l).normalizerConj (Subgroup.inclusion parabolic_le_normalizer_unipotent p) =
+      ContinuousAut.conj u := by
+    ext v : 2
+    simp [p]
+  rw [← MeasureTheory.mulEquivHaarChar_conj, ← h, mulEquivHaarChar_normalizerConj_eq_conjModulus,
+    conjModulus_unipotent, l.unipotentAdjointDet_eq_one_of_mem_unipotent u.property]
+  simp
 
 section Monoid
 

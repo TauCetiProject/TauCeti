@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
@@ -23,6 +24,8 @@ scheme, and `U(λ)(A)` is locally compact if the space of `A`-points of this sch
 * `BialgHom.isClosed_unipotent`: `U(λ)(A)` is closed in `G(A)`.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
+* `BialgHom.isClosed_levi`, `BialgHom.locallyCompactSpace_levi`: the same for the dynamic Levi
+  subgroup `Z(λ)`, over rings.
 -/
 
 public section
@@ -61,5 +64,23 @@ instance locallyCompactSpace_unipotent {R H A : Type*} [CommRing R] [CommRing H]
     LocallyCompactSpace (unipotent A l) := by
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
+
+/-- The points of the dynamic Levi subgroup with values in a T1 algebra are closed in the points of
+the ambient group. -/
+theorem isClosed_levi {R H A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    [CommRing A] [Algebra R A] [TopologicalSpace A] [T1Space A] (l : H →ₐc[R] LaurentPolynomial R) :
+    IsClosed (levi A l : Set (WithConv (H →ₐ[R] A))) := by
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
+  exact isClosed_quotientPointsSubgroup A (.of R H) (leviDefiningHopfIdeal l)
+
+/-- The points of a dynamic Levi subgroup are a locally compact subgroup of the ambient points if
+the points of its coordinate ring are a locally compact space. The ambient group need not be of
+finite type. -/
+instance locallyCompactSpace_levi {R H A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    [CommRing A] [Algebra R A] [TopologicalSpace A] (l : H →ₐc[R] LaurentPolynomial R)
+    [LocallyCompactSpace (WithConv ((H ⧸ (leviDefiningHopfIdeal l).toIdeal) →ₐ[R] A))] :
+    LocallyCompactSpace (levi A l) := by
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
+  exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) (leviDefiningHopfIdeal l)
 
 end BialgHom
