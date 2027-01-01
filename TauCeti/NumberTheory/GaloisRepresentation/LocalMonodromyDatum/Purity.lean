@@ -53,8 +53,10 @@ this is the special case of transport along an isomorphism of data proved in
 ## Main results
 
 * `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.unique`: the monodromy operator is unique.
-* `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.conj_frobenius`: `ρ(Φ) N ρ(Φ)⁻¹ = q⁻¹ N` for
-  every Frobenius element `Φ`.
+* `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.conj_of_coe_eq_frobClass_pow`,
+  `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.conj_frobenius`: `ρ(x) N ρ(x)⁻¹ = q⁻ⁿ N` for
+  `x` in the `n`-th power of the Frobenius class, and `ρ(Φ) N ρ(Φ)⁻¹ = q⁻¹ N` for every Frobenius
+  element `Φ`.
 * `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.monodromyFiltration_le_comap`: Frobenius elements
   preserve the monodromy filtration.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_iff_of_isMonodromyOperator`: purity may be
@@ -122,23 +124,30 @@ theorem IsMonodromyOperator.unique (h : D.IsMonodromyOperator ρ N)
   Representation.HasExpMonodromy.unique h h' fun U hU ↦
     (D.exists_algebraMap_tame_ne_zero_of_isOpen U hU).imp fun _ hσ ↦ ⟨hσ.1, hσ.2.isUnit⟩
 
+/-- **Elements over a power of Frobenius scale the monodromy operator**: `ρ(x) N ρ(x)⁻¹ = q⁻ⁿ N`
+for every `x` in the class `frobClass ^ n`. For `n = 0`, inertia commutes with `N`. -/
+theorem IsMonodromyOperator.conj_of_coe_eq_frobClass_pow (h : D.IsMonodromyOperator ρ N) {x : H}
+    {n : ℕ} (hx : (x : H ⧸ D.inertia) = D.frobClass ^ n) :
+    ρ x * N * ρ x⁻¹ = ((D.q : E) ^ n)⁻¹ • N := by
+  -- `ρ(x)` intertwines `ρ` on inertia with its conjugate by `x`, and conjugation by `x` scales the
+  -- tame character by `q⁻ⁿ`.
+  have hN : ρ x ∘ₗ N = (((D.q : E) ^ n)⁻¹ • N) ∘ₗ ρ x := by
+    refine Representation.HasExpMonodromy.comp_eq_smul_comp h h
+      (φ := (MulAut.conjNormal x : MulAut D.inertia).toMonoidHom)
+      (ContinuousAut.continuous_mulAut_conjNormal x) (fun σ ↦ ?_) fun U hU ↦ ?_
+    · simp [← Module.End.mul_eq_comp, ← map_mul]
+    · obtain ⟨σ, hσ, ha⟩ := D.exists_algebraMap_tame_ne_zero_of_isOpen (E := E) U hU
+      refine ⟨σ, hσ, ha.isUnit, ?_⟩
+      simp only [MulEquiv.coe_toMonoidHom, D.tame_conj_of_coe_eq_frobClass_pow hx σ, map_mul,
+        map_inv₀, map_pow, map_natCast]
+  rw [Module.End.mul_eq_comp (ρ x) N, hN, ← Module.End.mul_eq_comp, mul_assoc, ← map_mul,
+    mul_inv_cancel, map_one, mul_one]
+
 /-- **Frobenius twists the monodromy operator by `q⁻¹`**: `ρ(Φ) N ρ(Φ)⁻¹ = q⁻¹ N` for every
 Frobenius element `Φ`. -/
 theorem IsMonodromyOperator.conj_frobenius (h : D.IsMonodromyOperator ρ N) {Φ : H}
     (hΦ : Φ ∈ D.frobenius) : ρ Φ * N * ρ Φ⁻¹ = (D.q : E)⁻¹ • N := by
-  -- `ρ(Φ)` intertwines `ρ` on inertia with its conjugate by `Φ`, and conjugation by `Φ` scales the
-  -- tame character by `q⁻¹`.
-  have hN : ρ Φ ∘ₗ N = ((D.q : E)⁻¹ • N) ∘ₗ ρ Φ := by
-    refine Representation.HasExpMonodromy.comp_eq_smul_comp h h
-      (φ := (MulAut.conjNormal Φ : MulAut D.inertia).toMonoidHom)
-      (ContinuousAut.continuous_mulAut_conjNormal Φ) (fun σ ↦ ?_) fun U hU ↦ ?_
-    · simp [← Module.End.mul_eq_comp, ← map_mul]
-    · obtain ⟨σ, hσ, ha⟩ := D.exists_algebraMap_tame_ne_zero_of_isOpen (E := E) U hU
-      refine ⟨σ, hσ, ha.isUnit, ?_⟩
-      simp only [MulEquiv.coe_toMonoidHom, D.tame_conj Φ (mem_frobenius.1 hΦ) σ, map_mul, map_inv₀,
-        map_natCast]
-  rw [Module.End.mul_eq_comp (ρ Φ) N, hN, ← Module.End.mul_eq_comp, mul_assoc, ← map_mul,
-    mul_inv_cancel, map_one, mul_one]
+  simpa using h.conj_of_coe_eq_frobClass_pow (n := 1) (by simpa using hΦ)
 
 /-- The commutation relation `N ρ(Φ) = q ρ(Φ) N` of the monodromy operator with a Frobenius
 element `Φ`. -/
@@ -149,19 +158,27 @@ theorem IsMonodromyOperator.mul_frobenius (h : D.IsMonodromyOperator ρ N) {Φ :
   simp only [mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one, smul_mul_assoc] at h'
   rw [h', smul_smul, mul_inv_cancel₀ hq, one_smul]
 
-/-- **Frobenius elements preserve the monodromy filtration** of the monodromy operator. -/
-theorem IsMonodromyOperator.monodromyFiltration_le_comap (h : D.IsMonodromyOperator ρ N)
-    {Φ : H} (hΦ : Φ ∈ D.frobenius) (a : ℤ) :
-    N.monodromyFiltration a ≤ (N.monodromyFiltration a).comap (ρ Φ) := by
-  have hq : (D.q : E)⁻¹ ≠ 0 := inv_ne_zero D.natCast_q_ne_zero
-  let e := LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.toHomUnits Φ)
-  have he : e.conj N = (D.q : E)⁻¹ • N := by
-    rw [← h.conj_frobenius hΦ]
-    ext x
+/-- Elements over a power of Frobenius, in particular inertia, preserve the monodromy filtration of
+the monodromy operator. -/
+theorem IsMonodromyOperator.monodromyFiltration_le_comap_of_coe_eq_frobClass_pow
+    (h : D.IsMonodromyOperator ρ N) {x : H} {n : ℕ}
+    (hx : (x : H ⧸ D.inertia) = D.frobClass ^ n) (a : ℤ) :
+    N.monodromyFiltration a ≤ (N.monodromyFiltration a).comap (ρ x) := by
+  have hq : ((D.q : E) ^ n)⁻¹ ≠ 0 := inv_ne_zero (pow_ne_zero n D.natCast_q_ne_zero)
+  let e := LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.toHomUnits x)
+  have he : e.conj N = ((D.q : E) ^ n)⁻¹ • N := by
+    rw [← h.conj_of_coe_eq_frobClass_pow hx]
+    ext v
     simp [e, LinearEquiv.conj_apply_apply, ← LinearEquiv.coe_inv,
       ← LinearMap.GeneralLinearGroup.toLinearEquiv_inv, ← map_inv]
   rw [← Submodule.map_le_iff_le_comap]
   exact (N.map_monodromyFiltration_of_conj_eq_smul e hq he a).le
+
+/-- **Frobenius elements preserve the monodromy filtration** of the monodromy operator. -/
+theorem IsMonodromyOperator.monodromyFiltration_le_comap (h : D.IsMonodromyOperator ρ N)
+    {Φ : H} (hΦ : Φ ∈ D.frobenius) (a : ℤ) :
+    N.monodromyFiltration a ≤ (N.monodromyFiltration a).comap (ρ Φ) :=
+  h.monodromyFiltration_le_comap_of_coe_eq_frobClass_pow (n := 1) (by simpa using hΦ) a
 
 /-- The zero endomorphism is a monodromy operator exactly when an open subgroup of inertia acts
 trivially. -/
