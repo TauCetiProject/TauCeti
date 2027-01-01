@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Quiver.Covering
 public import Mathlib.CategoryTheory.FiberedCategory.HomLift
 public import Mathlib.CategoryTheory.Category.Pointed
 public import Mathlib.CategoryTheory.IsoCat
@@ -12,6 +13,7 @@ public import Mathlib.CategoryTheory.Discrete.Basic
 public import Mathlib.CategoryTheory.Category.Cat.Op
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 import Mathlib.CategoryTheory.Adjunction.Limits
+import TauCeti.CategoryTheory.IsoCat
 import TauCeti.CategoryTheory.FiberedCategory.HomLift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Strict
 
@@ -36,14 +38,10 @@ namespace CategoryTheory.Functor
 
 variable {E C D : Type*} [Category* E] [Category* C] [Category* D] (U : E ⥤ C)
 
-/-- The action of a functor on arrows with fixed source and variable target. -/
-def mapFrom (X : E) (arrow : Σ Y, X ⟶ Y) : Σ Z, U.obj X ⟶ Z :=
-  ⟨U.obj arrow.1, U.map arrow.2⟩
-
 /-- A left covering functor (discrete opfibration) uniquely lifts arrows out of each object. -/
 class IsLeftCovering : Prop where
   /-- Both the target and the lift are unique. -/
-  bijective (X : E) : Function.Bijective (U.mapFrom X)
+  bijective (X : E) : Function.Bijective (U.toPrefunctor.star X)
 
 /-- A right covering functor (discrete fibration) uniquely lifts arrows into each object. -/
 class IsRightCovering : Prop where
@@ -53,13 +51,13 @@ class IsRightCovering : Prop where
 theorem isRightCovering_iff_op : U.IsRightCovering ↔ U.op.IsLeftCovering :=
   ⟨fun h ↦ h.op, IsRightCovering.mk⟩
 
-theorem mapFrom_eq_iff {X Y : E} {Z : C} (f : U.obj X ⟶ Z) (φ : X ⟶ Y) :
-    U.mapFrom X ⟨Y, φ⟩ = ⟨Z, f⟩ ↔ U.IsHomLift f φ := by
+theorem star_eq_iff_isHomLift {X Y : E} {Z : C} (f : U.obj X ⟶ Z) (φ : X ⟶ Y) :
+    U.toPrefunctor.star X ⟨Y, φ⟩ = ⟨Z, f⟩ ↔ U.IsHomLift f φ := by
   constructor
   · intro h
     obtain rfl : U.obj Y = Z := congrArg Sigma.fst h
     rw [← eq_of_heq (Sigma.mk.inj h).2]
-    infer_instance
+    exact inferInstanceAs (U.IsHomLift (U.map φ) φ)
   · intro h
     obtain rfl := IsHomLift.codomain_eq U f φ
     rw [IsHomLift.eq_of_isHomLift U f φ]
@@ -68,7 +66,7 @@ theorem mapFrom_eq_iff {X Y : E} {Z : C} (f : U.obj X ⟶ Z) (φ : X ⟶ Y) :
 theorem isLeftCovering_iff :
     U.IsLeftCovering ↔ ∀ (X : E) {Z : C} (f : U.obj X ⟶ Z),
       ∃! arrow : Σ Y, X ⟶ Y, U.IsHomLift f arrow.2 := by
-  simp only [← mapFrom_eq_iff]
+  simp only [← star_eq_iff_isHomLift]
   constructor
   · rintro ⟨h⟩ X Z f
     exact (Function.bijective_iff_existsUnique _).mp (h X) ⟨Z, f⟩
@@ -88,29 +86,24 @@ instance [U.IsRightCovering] [V.IsRightCovering] : (U ⋙ V).IsRightCovering whe
 
 theorem IsLeftCovering.of_comp [V.IsLeftCovering] [(U ⋙ V).IsLeftCovering] :
     U.IsLeftCovering where
-  bijective X := by
-    have h := IsLeftCovering.bijective (U := U ⋙ V) X
-    refine ⟨fun _ _ he ↦ h.1 (congrArg (V.mapFrom _) he), fun f ↦ ?_⟩
-    obtain ⟨g, hg⟩ := h.2 (V.mapFrom _ f)
-    exact ⟨g, (IsLeftCovering.bijective (U := V) _).1 hg⟩
+  bijective X := (Function.Bijective.of_comp_iff'
+    (IsLeftCovering.bijective (U := V) (U.obj X)) (U.toPrefunctor.star X)).mp
+      (IsLeftCovering.bijective (U := U ⋙ V) X)
 
 theorem isIso_iff_isLeftCovering :
     U.IsIso ↔ U.IsLeftCovering ∧ Function.Bijective U.obj := by
   constructor
   · intro h
-    refine ⟨⟨fun X ↦ ⟨?_, ?_⟩⟩, U.bijective_obj⟩
-    · rintro ⟨Y, f⟩ ⟨Z, g⟩ e
-      obtain rfl := U.bijective_obj.1 (Sigma.mk.inj e).1
-      exact Sigma.ext rfl (heq_of_eq (U.map_injective (eq_of_heq (Sigma.mk.inj e).2)))
-    · rintro ⟨Z, f⟩
-      obtain ⟨Y, rfl⟩ := U.bijective_obj.2 Z
-      obtain ⟨g, rfl⟩ := U.map_surjective f
-      exact ⟨⟨Y, g⟩, rfl⟩
+    refine ⟨⟨fun X ↦ ?_⟩, U.bijective_obj⟩
+    change Function.Bijective (Sigma.map U.obj (fun Y ↦ U.map (X := X) (Y := Y)))
+    exact ⟨U.bijective_obj.1.sigma_map fun _ ↦ U.map_injective,
+      U.bijective_obj.2.sigma_map fun _ ↦ U.map_surjective⟩
   · rintro ⟨h, hb⟩
     refine ⟨⟨?_⟩, ⟨?_⟩, hb⟩
-    · intro X Y f g e
-      have he : U.mapFrom X ⟨Y, f⟩ = U.mapFrom X ⟨Y, g⟩ := by simp [mapFrom, e]
-      exact eq_of_heq (Sigma.mk.inj ((h.bijective X).1 he)).2
+    · intro X Y
+      have hinj : Function.Injective (Sigma.map U.obj (fun Y ↦ U.map (X := X) (Y := Y))) :=
+        (h.bijective X).1
+      exact hinj.of_sigma_map Y
     · intro X Y f
       obtain ⟨⟨Z, g⟩, e⟩ := (h.bijective X).2 ⟨U.obj Y, f⟩
       obtain rfl := hb.1 (Sigma.mk.inj e).1
@@ -120,22 +113,11 @@ theorem isIso_iff_isRightCovering :
     U.IsIso ↔ U.IsRightCovering ∧ Function.Bijective U.obj := by
   rw [isRightCovering_iff_op]
   have hb : Function.Bijective U.op.obj ↔ Function.Bijective U.obj :=
-    ⟨fun h ↦ ⟨fun _ _ e ↦ congrArg unop (h.1 (congrArg op e)), fun Y ↦
-      let ⟨X, e⟩ := h.2 (op Y)
-      ⟨X.unop, congrArg unop e⟩⟩, fun h ↦ ⟨fun _ _ e ↦ congrArg op (h.1 (congrArg unop e)),
-      fun Y ↦ let ⟨X, e⟩ := h.2 Y.unop
-              ⟨op X, congrArg op e⟩⟩⟩
+    ⟨fun h ↦ equivToOpposite.symm.bijective.comp (h.comp equivToOpposite.bijective),
+      fun h ↦ equivToOpposite.bijective.comp (h.comp equivToOpposite.symm.bijective)⟩
   rw [← hb, ← isIso_iff_isLeftCovering]
-  constructor
-  · intro h
-    exact { bijective_obj := hb.mpr U.bijective_obj }
-  · intro h
-    exact { faithful := ⟨fun e ↦ congrArg Quiver.Hom.unop
-              (U.op.map_injective (congrArg Quiver.Hom.op e))⟩
-            full := ⟨fun f ↦ by
-              obtain ⟨g, hg⟩ := U.op.map_surjective f.op
-              exact ⟨g.unop, congrArg Quiver.Hom.unop hg⟩⟩
-            bijective_obj := hb.mp U.op.bijective_obj }
+  exact ⟨fun _ ↦ U.asIsomorphism.op.isIso_functor,
+    fun _ ↦ U.op.asIsomorphism.unop.isIso_functor⟩
 
 private theorem outgoing_eq {A : Type*} [Category* A] [IsDiscrete A] (X : A)
     (a b : Σ Y, X ⟶ Y) : a = b := by
@@ -195,8 +177,8 @@ private theorem leftCovering_snd (G : D ⥤ C) [U.IsLeftCovering] :
     (π₂ U G).IsLeftCovering where
   bijective X := by
     have compatible {Y : StrictCategoricalPullback U G} (φ : X ⟶ Y) :
-        U.mapFrom X.fst ⟨Y.fst, φ.fst⟩ = ⟨G.obj Y.snd, eqToHom X.eq ≫ G.map φ.snd⟩ :=
-      (U.mapFrom_eq_iff _ _).mpr (IsHomLift.of_commsq _ _ _ rfl Y.eq (by simp))
+        U.toPrefunctor.star X.fst ⟨Y.fst, φ.fst⟩ = ⟨G.obj Y.snd, eqToHom X.eq ≫ G.map φ.snd⟩ :=
+      (U.star_eq_iff_isHomLift _ _).mpr (IsHomLift.of_commsq _ _ _ rfl Y.eq (by simp))
     constructor
     · rintro ⟨⟨A, B, h⟩, φ⟩ ⟨⟨A', B', h'⟩, ψ⟩ e
       change (⟨B, φ.snd⟩ : Σ Z, X.snd ⟶ Z) = ⟨B', ψ.snd⟩ at e
