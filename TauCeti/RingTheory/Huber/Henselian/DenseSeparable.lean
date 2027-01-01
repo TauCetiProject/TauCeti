@@ -92,6 +92,19 @@ private theorem PairOfDefinition.derivative_eval_add_ne_zero [IsHuberRing L]
 
 variable [IsTateRing L]
 
+/-- The roots of the rescaled polynomial `a * f(b * X)` are the `y` for which `b * y` is a root of
+`f`. -/
+private theorem isRoot_rescale_iff {K : Type*} [Field K] (f : K[X]) {a b : K} (ha : a ≠ 0)
+    (y : K) : (C a * f.comp (C b * X)).IsRoot y ↔ f.IsRoot (b * y) := by
+  simp [IsRoot, ha]
+
+/-- The derivative of the rescaled polynomial `a * f(b * X)` is nonzero at `y` exactly when that of
+`f` is nonzero at `b * y`. -/
+private theorem eval_derivative_rescale_ne_zero_iff {K : Type*} [Field K] (f : K[X]) {a b : K}
+    (ha : a ≠ 0) (hb : b ≠ 0) (y : K) :
+    (C a * f.comp (C b * X)).derivative.eval y ≠ 0 ↔ f.derivative.eval (b * y) ≠ 0 := by
+  simp [derivative_comp, ha, hb]
+
 omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] [IsTateRing L] in
 /-- Rescaling by powers of a pseudouniformiser moves a point `θ` and the coefficients of a
 polynomial `f` into a given ring of definition. The roots of the rescaled polynomial
@@ -135,8 +148,7 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
     M.toSubring.exists_pairOfDefinition_ringOfDefinition_eq_comap hϖ.isUnit.unit hϖ hϖM
       (by simpa using M.inv_mem hϖM) P
   have hQ (x : M) : x ∈ Q.ringOfDefinition ↔ (x : L) ∈ P.ringOfDefinition := by
-    rw [hQ', Subring.mem_comap]
-    exact Iff.rfl
+    rw [hQ', Subring.mem_comap, Subring.subtype_apply]
   obtain ⟨g, rfl⟩ := (mem_lifts (f := M.subtype) f).mp <|
     (lifts_iff_coeff_lifts f).mpr fun i ↦ ⟨⟨_, hfM i⟩, rfl⟩
   lift y to M using hyM
@@ -208,10 +220,9 @@ theorem eventually_mem_subfield_of_isRoot {f : L[X]} {θ : L} (hfθ : f.IsRoot �
   have h0 : ϖ ≠ 0 := hϖ.isUnit.ne_zero
   have hθ' : (ϖ ^ n)⁻¹ * (θ * ϖ ^ n) = θ := by field_simp
   have h := P.eventually_mem_subfield_of_isRoot hg hθ
-    (by rw [IsRoot, eval_C_mul, eval_comp, eval_C_mul, eval_X, hθ', hfθ.eq_zero, mul_zero])
-    (by rw [derivative_C_mul, eval_C_mul, derivative_comp, derivative_C_mul, derivative_X, mul_one,
-          eval_mul, eval_C, eval_comp, eval_C_mul, eval_X, hθ']
-        exact mul_ne_zero (pow_ne_zero _ h0) (mul_ne_zero (inv_ne_zero (pow_ne_zero _ h0)) hd)) hϖ
+    (by rwa [isRoot_rescale_iff f (pow_ne_zero m h0), hθ'])
+    (by rwa [eval_derivative_rescale_ne_zero_iff f (pow_ne_zero m h0)
+      (inv_ne_zero (pow_ne_zero n h0)), hθ']) hϖ
   filter_upwards [((continuous_mul_const (ϖ ^ n)).tendsto θ).eventually h]
     with y hy M hM hϖM hfM hyM
   have hnM := pow_mem hϖM n
@@ -295,22 +306,17 @@ theorem eventually_exists_isRoot {n : ℕ} {p : Fin n → L} {θ : L}
     have h := hg i
     rw [coeff_C_mul, comp_C_mul_X_coeff] at h
     simpa [T, finsetSum_coeff, coeff_X_pow, Fin.val_inj] using h
-  have hTd (q : Fin n → L) (y : L) :
-      (∑ i : Fin n, C (T q i) * X ^ (i : ℕ) : L[X]).derivative.eval y = ϖ ^ m * ((ϖ ^ k)⁻¹ *
-        (∑ i : Fin n, C (q i) * X ^ (i : ℕ) : L[X]).derivative.eval ((ϖ ^ k)⁻¹ * y)) := by
-    rw [hT, derivative_C_mul, eval_C_mul, derivative_comp, derivative_C_mul, derivative_X, mul_one,
-      eval_mul, eval_C, eval_comp, eval_C_mul, eval_X]
+  have hm0 := pow_ne_zero m h0
+  have hk0 := inv_ne_zero (pow_ne_zero k h0)
   have hTc : Continuous T := by fun_prop
   have h := P.eventually_exists_isRoot hTp hθ
-    (by rw [hT, IsRoot, eval_C_mul, eval_comp, eval_C_mul, eval_X, hθ', hfθ.eq_zero, mul_zero])
-    (by rw [hTd, hθ']
-        exact mul_ne_zero (pow_ne_zero _ h0) (mul_ne_zero (inv_ne_zero (pow_ne_zero _ h0)) hd))
+    (by rwa [hT, isRoot_rescale_iff _ hm0, hθ'])
+    (by rwa [hT, eval_derivative_rescale_ne_zero_iff _ hm0 hk0, hθ'])
     ((continuous_const_mul (ϖ ^ k)⁻¹).continuousAt.preimage_mem_nhds (hθ'.symm ▸ hW))
   filter_upwards [(hTc.tendsto p).eventually h] with q ⟨y, hyW, hy, hy'⟩
-  rw [hT, IsRoot, eval_C_mul, eval_comp, eval_C_mul, eval_X] at hy
-  rw [hTd] at hy'
-  exact ⟨_, hyW, (mul_eq_zero_iff_left (pow_ne_zero m h0)).mp hy,
-    right_ne_zero_of_mul (right_ne_zero_of_mul hy')⟩
+  rw [hT, isRoot_rescale_iff _ hm0] at hy
+  rw [hT, eval_derivative_rescale_ne_zero_iff _ hm0 hk0] at hy'
+  exact ⟨_, hyW, hy, hy'⟩
 
 /-- **Continuity of a simple root.** Let `θ` be a simple root of a polynomial `f` over a complete
 Hausdorff Tate field `L`, and suppose that the coefficients of `f` lie in the closure of a subfield

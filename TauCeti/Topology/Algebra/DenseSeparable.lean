@@ -71,6 +71,8 @@ theorem HasDenseSeparableGenerator.of_isSeparable {k : Subfield L}
     (F : IntermediateField k L) [FiniteDimensional k F] [Algebra.IsSeparable k F]
     (h : F.toSubfield.HasDenseSeparableGenerator) : k.HasDenseSeparableGenerator := by
   obtain ⟨θ, hθ, h⟩ := h
+  -- `F` and `F.toSubfield` have the same carrier and the same inclusion into `L` by definition, so
+  -- separability over one is separability over the other.
   have hθ' : IsSeparable F θ := hθ
   have := IntermediateField.adjoin.finiteDimensional hθ'.isIntegral
   have : Algebra.IsSeparable F (IntermediateField.adjoin F {θ}) :=
@@ -108,11 +110,15 @@ theorem HasDenseSeparableGenerator.of_finite_formallyUnramified {A B : Type*}
   let := ((ε.comp φ).codRestrict k fun a ↦ Subfield.subset_closure ⟨a, rfl⟩).toAlgebra
   have : IsScalarTower A k L := .of_algebraMap_eq fun a ↦ rfl
   let ε' : B →ₐ[A] L := { ε with commutes' := fun a ↦ rfl }
+  have hε : ⇑ε' = ε := rfl
   let q : k ⊗[A] B →ₐ[k] L := AlgHom.liftEquiv A k B L ε'
   have hfin : Module.Finite k q.range :=
     Module.Finite.of_surjective q.rangeRestrict.toLinearMap q.rangeRestrict_surjective
   let F : IntermediateField k L :=
     q.range.toIntermediateField' (isField_of_isIntegral_of_isField' (Field.toIsField k))
+  have hFq : F.toSubalgebra = q.range := toSubalgebra_toIntermediateField' _ _
+  -- By construction `F` has the same carrier and the same `k`-algebra structure as `q.range`, so
+  -- the finiteness of `q.range` and the surjection onto it are also those of `F`.
   have : FiniteDimensional k F := hfin
   have : Algebra.IsSeparable k F :=
     AlgHom.isSeparable_of_surjective (E := F) q.rangeRestrict q.rangeRestrict_surjective
@@ -120,16 +126,22 @@ theorem HasDenseSeparableGenerator.of_finite_formallyUnramified {A B : Type*}
   have hq : q.toLinearMap = ε'.toLinearMap.liftBaseChange k := by
     ext b
     simp [q]
-  have hspan : LinearMap.range q.toLinearMap = Submodule.span k (Set.range ε') := by
-    rw [hq, LinearMap.range_liftBaseChange, LinearMap.coe_range, AlgHom.coe_toLinearMap]
-  have hmem (x : L) : x ∈ F.toSubfield ↔ x ∈ Submodule.span k (Set.range ε') := by
-    rw [← hspan]
-    exact Iff.rfl
+  have hspan : LinearMap.range q.toLinearMap = Submodule.span k (Set.range ε) := by
+    rw [hq, LinearMap.range_liftBaseChange, LinearMap.coe_range, AlgHom.coe_toLinearMap, hε]
+  have hmem (x : L) : x ∈ F.toSubfield ↔ x ∈ Submodule.span k (Set.range ε) := by
+    rw [IntermediateField.mem_toSubfield, ← IntermediateField.mem_toSubalgebra, hFq, ← hspan,
+      AlgHom.mem_range, LinearMap.mem_range]
+    simp only [AlgHom.toLinearMap_apply]
   have hk : k ≤ Subfield.closure (Set.range ε) :=
     Subfield.closure_mono (Set.range_comp_subset_range φ ε)
-  have hle : Submodule.span k (Set.range ε') ≤
-      Subalgebra.toSubmodule (Subfield.extendScalars hk).toSubalgebra :=
-    Submodule.span_le.mpr Subfield.subset_closure
+  have hle {x : L} (hx : x ∈ Submodule.span k (Set.range ε)) :
+      x ∈ Subfield.closure (Set.range ε) := by
+    rw [← Subfield.mem_extendScalars hk, ← IntermediateField.mem_toSubalgebra,
+      ← Subalgebra.mem_toSubmodule]
+    refine Submodule.span_le.mpr (fun y hy ↦ ?_) hx
+    rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra,
+      Subfield.mem_extendScalars]
+    exact Subfield.subset_closure hy
   have hF : F.toSubfield = Subfield.closure (Set.range ε) :=
     le_antisymm (fun x hx ↦ hle ((hmem x).mp hx))
       (Subfield.closure_le.mpr fun x hx ↦ (hmem x).mpr (Submodule.subset_span hx))
