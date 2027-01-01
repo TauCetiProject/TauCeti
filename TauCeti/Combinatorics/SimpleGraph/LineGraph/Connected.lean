@@ -80,8 +80,8 @@ theorem ncard_biUnion_le_of_connected_induce_lineGraph (hS : (G.lineGraph.induce
     obtain ⟨⟨e, he, hevw⟩, -⟩ := (fromEdgeSet_adj _).mp hvw
     exact mem_biUnion he (by simp [hevw])
   have h := (connected_induce_fromEdgeSet_of_lineGraph hS).card_vert_le_card_edgeSet_add_one
-  rwa [Nat.card_congr ((lineGraphInduceIso hsupp).trans (G.induceLineGraphIso S).symm).toEquiv]
-    at h
+  rwa [Nat.card_congr ((lineGraphInduceIso hsupp).trans (G.induceLineGraphIso S).symm).toEquiv,
+    Nat.card_coe_set_eq, Nat.card_coe_set_eq] at h
 
 /-- Let `D` be a `Z`-flap of the line graph of `G`, for a set `Z` of edges, and let `x` be an end of
 an edge in `D`. Then every vertex `y` that is reachable from `x` without the edges in `Z` is an end

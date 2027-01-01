@@ -193,22 +193,19 @@ private theorem exists_disjoint_supp_of_forall_isFlap {ι : Type*} {A : ι → S
   replace hC i : ∃ y ∈ A i, (G.deleteEdges (Subtype.val '' Z)).Reachable x y := by
     obtain ⟨y, hyA, hy⟩ := not_disjoint_iff.mp (hC i)
     exact ⟨y, hyA, ConnectedComponent.mem_supp_connectedComponentMk_iff.mp hy⟩
-  by_cases! hx : ∃ e : G.edgeSet, x ∈ (e : Sym2 V) ∧ e ∉ Z
-  · -- A single flap contains an edge at each vertex of the component, so it meets every `A i`.
-    obtain ⟨e, hxe, he⟩ := hx
-    obtain ⟨D, hD, heD⟩ := G.lineGraph.exists_isFlap_superset (X := Z) (S := {e})
-      .of_subsingleton (disjoint_singleton_right.mpr he)
-    obtain ⟨i, hi⟩ := hZ D hD
-    obtain ⟨y, hyA, hxy⟩ := hC i
-    obtain ⟨f, hf, hyf⟩ := hD.exists_mem_of_reachable_deleteEdges ⟨e, heD rfl, hxe⟩ hxy
-    exact hi.notMem_of_mem_left ⟨y, hyA, hyf⟩ hf
-  · -- All edges at `x` are deleted, so `x` is the only vertex of its component.
-    obtain ⟨i, hi⟩ := hA x
-    obtain ⟨y, hyA, hxy⟩ := hC i
-    refine hi (hxy.imp_of_adj (p := (x = ·)) ?_ rfl ▸ hyA)
-    rintro _ b hab rfl
-    obtain ⟨hab, habZ⟩ := deleteEdges_adj.mp hab
-    exact (habZ ⟨⟨_, hab⟩, hx _ (Sym2.mem_mk_left _ b), rfl⟩).elim
+  -- Some `A i` avoids `x` and meets the component of `x`, so an edge at `x` is not deleted.
+  obtain ⟨i, hi⟩ := hA x
+  obtain ⟨y, hyA, hxy⟩ := hC i
+  obtain ⟨b, hb⟩ := mem_support_of_reachable (ne_of_mem_of_not_mem hyA hi).symm hxy
+  obtain ⟨hab, habZ⟩ := deleteEdges_adj.mp hb
+  -- The flap of this edge has an edge at each vertex of the component, so it meets every `A i`.
+  obtain ⟨D, hD, heD⟩ := G.lineGraph.exists_isFlap_superset (X := Z) (S := {⟨s(x, b), hab⟩})
+    .of_subsingleton (disjoint_singleton_right.mpr fun h ↦ habZ ⟨_, h, rfl⟩)
+  obtain ⟨j, hj⟩ := hZ D hD
+  obtain ⟨z, hzA, hxz⟩ := hC j
+  obtain ⟨f, hf, hzf⟩ :=
+    hD.exists_mem_of_reachable_deleteEdges ⟨_, heD rfl, Sym2.mem_mk_left x b⟩ hxz
+  exact hj.notMem_of_mem_left ⟨z, hzA, hzf⟩ hf
 
 /-- **The connecting lemma for edges**, due to Joret, Lochet and Seweryn. Let `A i` be `k` sets of
 vertices of a graph `G` with `m` edges, and let `r > 0`. Then either a connected set of at most
@@ -254,7 +251,7 @@ theorem exists_connected_or_exists_forall_connectedComponent_deleteEdges_disjoin
     · obtain ⟨e, ⟨v, hv, hve⟩, he⟩ := hA i
       exact ⟨v, hv, hfin.mem_toFinset.mpr (mem_biUnion he hve)⟩
   · refine .inr ⟨Z.toFinite.toFinset.map (.subtype _), by simp, ?_, ?_⟩
-    · rwa [Finset.card_map, ← ncard_eq_toFinset_card]
+    · rwa [Finset.card_map, ← ncard_eq_toFinset_card, ← Nat.card_coe_set_eq G.edgeSet]
     · rw [Finset.coe_map, Finite.coe_toFinset]
       exact exists_disjoint_supp_of_forall_isFlap hx hZA
 
