@@ -67,7 +67,7 @@ theorem weilOperator_apply (J : SmoothAlmostComplexStructure I M) (φ : SmoothFo
   have he := congrArg (fun z : E [⋀^Fin k]→L[ℝ] F ↦ z v)
     ((h.apply x).compContinuousLinearMap_eq_smul (J.apply_apply x))
   erw [ContinuousAlternatingMap.compContinuousLinearMap_apply, smul_apply] at he
-  change (Complex.I ^ ij.1 * (-Complex.I) ^ ij.2) • ((J.typeProjection ij.1 ij.2 φ).val x v : F) = _
+  rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply]
   exact he.symm
 
 /-- On forms of degree `k` the square of the Weil operator is multiplication by `(-1)^k`. -/
@@ -91,16 +91,8 @@ theorem mextDerivₗ_weilOperator_of_mextDerivₗ_eq_del_add_delBar
   have h := J.isOfType_typeProjection (Finset.mem_antidiagonal.mp hij) φ
   rw [h.weilOperator_eq_smul, SmoothForm.mextDerivₗ_smul, hd, dC_apply, map_smul, map_sub,
     h.del.weilOperator_eq_smul, h.delBar.weilOperator_eq_smul, pow_succ, pow_succ]
-  rw [smul_sub, smul_smul, smul_smul, smul_add]
-  have hi (a b : ℂ) : Complex.I * (a * (b * -Complex.I)) = a * b := by
-    rw [show Complex.I * (a * (b * -Complex.I)) = -(a * b) * (Complex.I * Complex.I)
-      by ring, Complex.I_mul_I]
-    ring
-  have hj (a b : ℂ) : Complex.I * (a * Complex.I * b) = -(a * b) := by
-    rw [show Complex.I * (a * Complex.I * b) = a * b * (Complex.I * Complex.I) by ring,
-      Complex.I_mul_I, mul_neg_one]
-  rw [hi, hj, neg_smul, sub_neg_eq_add]
-  exact add_comm ..
+  match_scalars <;>
+    linear_combination (Complex.I ^ ij.1 * (-Complex.I) ^ ij.2) * Complex.I_mul_I
 
 open scoped TauCeti.ComplexManifold
 

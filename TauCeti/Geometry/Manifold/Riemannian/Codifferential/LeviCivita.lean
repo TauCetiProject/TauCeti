@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Isometry.DifferentialForm
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Codifferential
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Dual
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Wedge
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -37,7 +38,9 @@ of `(k + 1)`-forms. This is the expression `d* = -∑ᵢ ι_{eᵢ} ∇_{eᵢ}` o
 theory in an orthonormal frame, through which the Witten Laplacian and the Bochner and Weitzenböck
 formulas are expanded. On flat space it is `Orientation.codifferential_eq_neg_sum_curryLeft`.
 
-The proof is by induction on the degree and uses no local coordinates.
+The formula does not require the manifold to be Hausdorff. Restrict to a Hausdorff open
+neighbourhood of `x` and use naturality of `d*` and `∇` under open inclusions to transfer the
+identity back to `M`. On the neighbourhood the proof proceeds by induction on the degree.
 
 * In degree one, `d*σ = -div σ♯`
   (`TauCeti.SmoothForm.codifferential_apply_eq_neg_divergence_metricDual`) and the Levi-Civita
@@ -53,7 +56,7 @@ The proof is by induction on the degree and uses no local coordinates.
   `∑ᵢ β(∇_{eᵢ} Y, eᵢ, ·)` of the second term against the alternating form `β` vanishes
   (`ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm`).
 
-Every tangent vector at `x` is the value of a gradient `grad f`
+On a Hausdorff manifold every tangent vector at `x` is the value of a gradient `grad f`
 (`TauCeti.exists_contMDiffMap_mvfderiv_eq`), so the formula for `β` in degree `k + 2`, evaluated
 on `(Y x, v₁, …, vₖ)`, follows from the formula for the `(k + 1)`-form `ι_Y β`.
 
@@ -65,11 +68,9 @@ operators `ι_(grad g)` and `df ∧ ·` satisfy the Leibniz rules
 `∇_u (ι_(grad g) β) = ι_(grad g) ∇_u β + ι_{∇_u grad g} β`
 (`TauCeti.SmoothForm.leviCivitaConnection_gradInteriorₗ`) and
 `∇_u (df ∧ α) = (∇_u grad f)♭ ∧ α + df ∧ ∇_u α`
-(`TauCeti.SmoothForm.leviCivitaConnection_extDerivWedgeₗ`). The second is proved by induction on
-the degree: contracting with `grad g` and using the Koszul identity
-`ι_(grad g) (df ∧ α) + df ∧ ι_(grad g) α = ⟪grad g, grad f⟫ α` reduces it to the rule for the form
-`ι_(grad g) α` of lower degree. These are the inputs of Witten's frame formula for the Hessian
-term of the Witten Laplacian.
+(`TauCeti.SmoothForm.leviCivitaConnection_extDerivWedgeₗ`). The second follows from the
+covariant product rule for the wedge and the compatibility of the connection with the metric.
+These are the inputs of Witten's frame formula for the Hessian term of the Witten Laplacian.
 
 ## Main results
 
@@ -271,7 +272,7 @@ theorem codifferential_apply_eq_neg_sum_leviCivitaConnection {k l m : ℕ}
 /-- **The codifferential of a two-form is minus its divergence as a bilinear form.** If the smooth
 two-form `S` is read as the field `b` of bilinear forms, then `(d*S)(a) = -∑ᵢ (∇_{eᵢ} b)(eᵢ, a)`
 for the Levi-Civita connection. -/
-theorem codifferential_apply_eq_neg_divergenceBilinearTensor [T2Space M] {m l : ℕ}
+theorem codifferential_apply_eq_neg_divergenceBilinearTensor {m l : ℕ}
     (o : Manifold.Orientation I M (Fin m)) (hkl : 1 + 1 + l = m) (S : SmoothForm I M ℝ 2)
     {b : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ}
     (hb : ∀ y (u w : TangentSpace I y), S.val y ![u, w] = b y u w)
@@ -284,11 +285,13 @@ theorem codifferential_apply_eq_neg_divergenceBilinearTensor [T2Space M] {m l : 
   rw [codifferential_apply_eq_neg_sum_leviCivitaConnection o hkl S x e,
     divergenceBilinearTensor_apply_eq_sum _ _ e]
   refine congrArg Neg.neg (Finset.sum_congr rfl fun i _ ↦ ?_)
-  obtain ⟨X, hX, hXx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ (e i)
-  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ a
-  rw [← hXx]
-  have hXd : MDiffAt (T% X) x := hX.mdifferentiableAt (by simp)
-  have hYd : MDiffAt (T% Y) x := hY.mdifferentiableAt (by simp)
+  let X := FiberBundle.extend E (e i)
+  let Y := FiberBundle.extend E a
+  have hXd : MDiffAt (T% X) x := mdifferentiableAt_extend I E (e i)
+  have hYd : MDiffAt (T% Y) x := mdifferentiableAt_extend I E a
+  have hXx : X x = e i := FiberBundle.extend_apply_self _ _
+  have hYx : Y x = a := FiberBundle.extend_apply_self _ _
+  rw [← hXx, ← hYx]
   have happ {Z W : Π y : M, TangentSpace I y} (hZ : MDiffAt (T% Z) x) (hW : MDiffAt (T% W) x) :
       ∀ j, MDiffAt (T% ((![Z, W] : Fin 2 → Π y : M, TangentSpace I y) j)) x := fun j ↦ by
     fin_cases j
@@ -352,84 +355,43 @@ theorem leviCivitaConnection_gradInteriorₗ {k : ℕ} (g : C^∞⟮I, M; ℝ⟯
     (leviCivitaConnection I M).continuousAlternatingMap_interior_apply (β.mdifferentiableAt x)
       ((Manifold.contMDiff_mgradient_infty g.contMDiff).mdifferentiableAt (by simp)) u w]
 
-/-- The covariant derivative of `⟪grad g, grad f⟫ α`, by the Leibniz rule and the compatibility
-of the Levi-Civita connection with the metric. -/
-private theorem leviCivitaConnection_inner_mgradient_smul {k : ℕ} (f g : C^∞⟮I, M; ℝ⟯)
-    (α : SmoothForm I M ℝ k) (x : M) (u : TangentSpace I x) :
-    (leviCivitaConnection I M).continuousAlternatingMap (Fin k) (trivial ℝ)
-        ((fun y ↦ ⟪Manifold.mgradient I g y, Manifold.mgradient I f y⟫) • α.val) x u =
-      ⟪Manifold.mgradient I g x, Manifold.mgradient I f x⟫ •
-          (leviCivitaConnection I M).continuousAlternatingMap (Fin k) (trivial ℝ) α.val x u +
-        (⟪leviCivitaConnection I M (Manifold.mgradient I g) x u, Manifold.mgradient I f x⟫ +
-          ⟪Manifold.mgradient I g x, leviCivitaConnection I M (Manifold.mgradient I f) x u⟫) •
-          α.val x := by
-  have hg : MDiffAt (T% (Manifold.mgradient I g)) x :=
-    (Manifold.contMDiff_mgradient_infty g.contMDiff).mdifferentiableAt (by simp)
-  have hf : MDiffAt (T% (Manifold.mgradient I f)) x :=
-    (Manifold.contMDiff_mgradient_infty f.contMDiff).mdifferentiableAt (by simp)
-  rw [((leviCivitaConnection I M).continuousAlternatingMap (Fin k)
-      (trivial ℝ)).isCovariantDerivativeOnUniv.leibniz (α.mdifferentiableAt x)
-      (MDifferentiableAt.inner_bundle (F := E) (E := fun y : M ↦ TangentSpace I y) hg hf),
-    add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-    (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq (fun _ ↦ u) hg hf]
-
 /-- **The Leibniz rule for exterior multiplication by `df`**:
 `∇_u (df ∧ α) = (∇_u grad f)♭ ∧ α + df ∧ ∇_u α` at `x`. -/
-theorem leviCivitaConnection_extDerivWedgeₗ [T2Space M] {k : ℕ} (f : C^∞⟮I, M; ℝ⟯)
+theorem leviCivitaConnection_extDerivWedgeₗ {k : ℕ} (f : C^∞⟮I, M; ℝ⟯)
     (α : SmoothForm I M ℝ k) (x : M) (u : TangentSpace I x) :
     (leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1)) (trivial ℝ)
         (extDerivWedgeₗ f k α).val x u =
       wedgeCovector (leviCivitaConnection I M (Manifold.mgradient I f) x u) k (α.val x) +
         wedgeCovector (Manifold.mgradient I f x) k
           ((leviCivitaConnection I M).continuousAlternatingMap (Fin k) (trivial ℝ) α.val x u) := by
-  -- Contracting with `grad g` reduces the rule to the form `ι_{grad g} α` of lower degree.
-  revert α
-  induction k with
-  | zero =>
-    intro α
-    refine (ContinuousAlternatingMap.curryLeftLI (𝕜 := ℝ)).injective
-      (ContinuousLinearMap.ext fun w ↦ ?_)
-    simp only [ContinuousAlternatingMap.curryLeftLI_apply]
-    obtain ⟨g, rfl⟩ := Manifold.exists_contMDiffMap_mgradient_eq x w
-    -- `ι_{grad g} (df ∧ α) = ⟪grad g, grad f⟫ α` for a function `α`.
-    have hF : (gradInteriorₗ g 0 (extDerivWedgeₗ f 0 α)).val =
-        (fun y ↦ ⟪Manifold.mgradient I g y, Manifold.mgradient I f y⟫) • α.val :=
-      funext fun y ↦ gradInteriorₗ_extDerivWedgeₗ_zero_apply f g α y
-    have hι := leviCivitaConnection_gradInteriorₗ g (extDerivWedgeₗ f 0 α) x u
-    rw [hF, leviCivitaConnection_inner_mgradient_smul, extDerivWedgeₗ_apply_eq_wedgeCovector] at hι
-    simp only [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply, map_add,
-      curryLeftFlipL_wedgeCovector_zero] at hι ⊢
-    linear_combination (norm := module) -hι
-  | succ k ih =>
-    intro α
-    refine (ContinuousAlternatingMap.curryLeftLI (𝕜 := ℝ)).injective
-      (ContinuousLinearMap.ext fun w ↦ ?_)
-    simp only [ContinuousAlternatingMap.curryLeftLI_apply]
-    obtain ⟨g, rfl⟩ := Manifold.exists_contMDiffMap_mgradient_eq x w
-    -- The Koszul identity `ι_{grad g} (df ∧ α) + df ∧ ι_{grad g} α = ⟪grad g, grad f⟫ α`,
-    -- differentiated along `u`.
-    have hF : (gradInteriorₗ g (k + 1) (extDerivWedgeₗ f (k + 1) α)).val +
-        (extDerivWedgeₗ f k (gradInteriorₗ g k α)).val =
-        (fun y ↦ ⟪Manifold.mgradient I g y, Manifold.mgradient I f y⟫) • α.val :=
-      funext fun y ↦ (add_comm _ _).trans (extDerivWedgeₗ_gradInteriorₗ_add_apply f g α y)
-    have hD := congrArg (fun β ↦ (leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1))
-      (trivial ℝ) β x u) hF
-    rw [((leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1))
-        (trivial ℝ)).isCovariantDerivativeOnUniv.add
-      ((gradInteriorₗ g (k + 1) (extDerivWedgeₗ f (k + 1) α)).mdifferentiableAt x)
-      ((extDerivWedgeₗ f k (gradInteriorₗ g k α)).mdifferentiableAt x), add_apply, ih,
-      leviCivitaConnection_inner_mgradient_smul, leviCivitaConnection_gradInteriorₗ,
-      leviCivitaConnection_gradInteriorₗ, gradInteriorₗ_apply,
-      extDerivWedgeₗ_apply_eq_wedgeCovector, map_add] at hD
-    simp only [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply, map_add] at hD ⊢
-    have K₁ := curryLeftFlipL_wedgeCovector_add
-      (leviCivitaConnection I M (Manifold.mgradient I g) x u) (Manifold.mgradient I f x) k (α.val x)
-    have K₂ := curryLeftFlipL_wedgeCovector_add (Manifold.mgradient I g x)
-      (leviCivitaConnection I M (Manifold.mgradient I f) x u) k (α.val x)
-    have K₃ := curryLeftFlipL_wedgeCovector_add (Manifold.mgradient I g x)
-      (Manifold.mgradient I f x) k
-      ((leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1)) (trivial ℝ) α.val x u)
-    linear_combination (norm := module) hD - K₁ - K₂ - K₃
+  have hcast {p q : ℕ} (h : p = q) (β : SmoothForm I M ℝ p)
+      (v : Fin q → TangentSpace I x) :
+      (leviCivitaConnection I M).continuousAlternatingMap (Fin q) (trivial ℝ)
+        (LinearEquiv.cast (R := ℝ) (M := fun j ↦ SmoothForm I M ℝ j) h β).val x u v =
+      (leviCivitaConnection I M).continuousAlternatingMap (Fin p) (trivial ℝ)
+        β.val x u (v ∘ Fin.cast h) := by
+    cases h
+    rfl
+  have hdf : mvfderiv I f x = innerSL ℝ (Manifold.mgradient I f x) := by
+    ext w
+    rw [innerSL_apply_apply, Manifold.inner_mgradient]
+  have hcov : (leviCivitaConnection I M).continuousAlternatingMap (Fin 1) (trivial ℝ)
+      (mextDerivₗ I 0 (ofFunction f)).val x u =
+      ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
+        (innerSL ℝ (leviCivitaConnection I M (Manifold.mgradient I f) x u)) := by
+    ext w
+    have hw : w = ![w 0] := by
+      rw [Matrix.vec_single_eq_const]
+      exact funext fun i ↦ congrArg w (Subsingleton.elim i 0)
+    rw [hw, leviCivitaConnection_one_apply, mextDerivₗ_apply, coe_ofFunction,
+      RoughForm.metricDual_mextDeriv_ofFunction,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply, innerSL_apply_apply,
+      Matrix.cons_val_zero]
+  ext v
+  rw [extDerivWedgeₗ_def, hcast, continuousAlternatingMap_wedge, hcov, mextDerivₗ_apply,
+    coe_ofFunction, mextDeriv_ofFunction, hdf]
+  simp only [add_apply, ← ContinuousAlternatingMap.wedge_def, wedgeCovector_apply,
+    alternatingFormEquiv_wedgeLeft_apply, LinearEquiv.apply_symm_apply]
 
 end SmoothForm
 

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex.Lefschetz.Conne
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Commutator
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.AlmostKahler
 import TauCeti.Geometry.Symplectic.Manifold.Kahler.Connection
 
@@ -59,7 +60,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
     [FiniteDimensional ℝ E]
-    {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
     {J : SmoothAlmostComplexStructure I M} {k : ℕ}
 
 omit [FiniteDimensional ℝ E] in
@@ -67,31 +67,6 @@ private theorem apply_neg_apply (J : SmoothAlmostComplexStructure I M)
     (x : M) (w : TangentSpace I x) : J x (-J x w) = w :=
   (map_neg (J.toEndomorphism x) (J x w)).trans
     ((congrArg Neg.neg (J.apply_apply x w)).trans (_root_.neg_neg w))
-
--- Evaluate the pullback on parallel test fields.
-private theorem covariantDerivative_comp_of_parallel
-    (a b : SmoothForm I M ℝ k)
-    (hb : ∀ (y : M) (w : Fin k → TangentSpace I y), b.val y w = a.val y (fun i ↦ J y (w i)))
-    (x : M) (hp : cov.hom cov J.toEndomorphism x = 0)
-    (u : TangentSpace I x) (v : Fin k → TangentSpace I x) :
-    cov.continuousAlternatingMap (Fin k) (trivial ℝ) b.val x u v =
-      cov.continuousAlternatingMap (Fin k) (trivial ℝ) a.val x u (fun i ↦ J x (v i)) := by
-  choose S hs hx hz using fun i ↦
-    cov.exists_section_covariantDerivative_eq_zero x u (v i)
-  let T (i : Fin k) (y : M) := J y (S i y)
-  have ht (i) : MDiffAt (T% (T i)) x := J.mdifferentiableAt_apply (hs i)
-  have htz (i) : cov (T i) x u = 0 := by
-    unfold T
-    rw [cov.covariantDerivative_clm_apply_of_hom_eq_zero cov
-      (J.mdifferentiableAt_toEndomorphism x) (hs i) hp u, hz, map_zero]
-  have he : v = fun i ↦ S i x := funext fun i ↦ (hx i).symm
-  rw [he, cov.continuousAlternatingMap_apply_of_parallel (trivial ℝ)
-    (b.mdifferentiableAt x) hs hz, trivial_apply]
-  simp only [hb]
-  have ha := cov.continuousAlternatingMap_apply_of_parallel (trivial ℝ)
-    (a.mdifferentiableAt x) ht htz
-  rw [trivial_apply] at ha
-  exact ha.symm
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -115,7 +90,10 @@ private theorem mextDerivₗ_comp_neg_of_parallel
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [wedgeCovector_apply_eq_sum, wedgeCovector_apply_eq_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hinner, covariantDerivative_comp_of_parallel a b hb x hp]
+  have hp' : (lc).hom (lc) J.toEndomorphism x (e i) = 0 := by rw [hp, zero_apply]
+  rw [hinner, (lc).continuousAlternatingMap_comp_of_parallel (trivial ℝ)
+    (a.mdifferentiableAt x) (J.mdifferentiableAt_toEndomorphism x)
+    (Filter.Eventually.of_forall hb) hp']
   have he : (fun t ↦ J x ((j.removeNth (fun z ↦ -J x (v z))) t)) = j.removeNth v := by
     funext t
     exact apply_neg_apply J x (v (j.succAbove t))
@@ -168,7 +146,7 @@ local notation "lc" => leviCivitaConnection I M
 include hc
 
 /-- On an almost Kähler manifold the fundamental form is coclosed, in either orientation.
-The traces in the orthonormal frames `eᵢ` and `J eᵢ` cancel. -/
+This holds in every dimension and requires no integrability assumption on `J`. -/
 theorem codifferential_kahlerTwoForm_of_isClosed {l : ℕ} (h : 1 + 1 + l = m) :
     codifferential o h (J.kahlerTwoForm hJ) = 0 := by
   refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
@@ -210,7 +188,7 @@ private theorem neg_complexCodifferentialOrZero_funSMulₗ_kahlerTwoForm (f : C^
     have hm := (o.fact_finrank_tangentSpace x).out
     rw [Submodule.coe_zero, Pi.zero_apply]
     exact ((J.kahlerTwoForm hJ).val x).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega)
-  rw [hω, map_zero, map_zero, map_zero, neg_zero, map_zero, map_zero]
+  simp only [hω, map_zero, neg_zero]
 
 /-- **The Kähler identity on functions.** The term `L d*` vanishes in degree zero.
 Closedness of the fundamental form suffices even for an almost complex structure. -/
@@ -233,11 +211,17 @@ theorem neg_complexCodifferentialOrZero_lefschetz_zero (φ : SmoothForm I M ℂ 
   have hv : v = ![v 0] := by
     rw [Matrix.vec_single_eq_const]
     exact funext fun i ↦ congrArg v (Subsingleton.elim i 0)
-  rw [hv, dC_apply_apply, ← mextDerivₗ_zero_apply, mextDerivₗ_mapCoeff, coe_mapCoeff,
-    RoughForm.mapCoeff_apply, gradInteriorₗ_apply, ContinuousAlternatingMap.curryLeft_apply_apply,
-    kahlerTwoForm_apply_two, J.inner_apply_left_eq_neg_swap hJ, Manifold.inner_mgradient_right,
-    coe_mapCoeff, RoughForm.mapCoeff_apply, mextDerivₗ_zero_apply, map_neg]
-  simp [f]
+  have hdf (w : TangentSpace I x) :
+      mvfderiv I (fun y ↦ (mapCoeff Complex.ofRealCLM a).val y 0) x w =
+        Complex.ofRealCLM (mvfderiv I f x w) := by
+    simp only [coe_mapCoeff, RoughForm.mapCoeff_apply]
+    exact Complex.ofRealCLM.mvfderiv_comp_apply
+      (f.contMDiff.mdifferentiableAt (by simp)) w
+  have hι : (gradInteriorₗ f 1 (J.kahlerTwoForm hJ)).val x ![v 0] =
+      -mvfderiv I f x (J x (v 0)) := by
+    rw [gradInteriorₗ_apply, ContinuousAlternatingMap.curryLeft_apply_apply,
+      kahlerTwoForm_apply_two, J.inner_apply_left_eq_neg_swap hJ, Manifold.inner_mgradient_right]
+  rw [hv, dC_apply_apply, hdf, coe_mapCoeff, RoughForm.mapCoeff_apply, hι, map_neg]
 
 include hN
 
