@@ -26,6 +26,8 @@ the chronological future of a point in a spacetime with a continuous metric.
 
 ## Main results
 
+* `TauCeti.Manifold.exists_isPiecewiseC1CurveWithVelocityIn_of_mem`: every point with a tangent
+  vector in an open set `C` is the endpoint of a curve with velocities in `C`.
 * `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.eventually_exists_endpoint_eq`: the points
   near `γ b` are endpoints of curves on `[a, b]` from `γ a` with velocities in `C`.
 * `TauCeti.Manifold.isOpen_setOf_exists_isPiecewiseC1CurveWithVelocityIn`: the endpoints of the
@@ -73,24 +75,29 @@ private theorem isOpen_chartPairs (hC : IsOpen C) (x : M) : IsOpen (chartPairs C
   refine and_congr_right fun hz ↦ ?_
   simp only [tangentMapWithin, mfderivWithin_of_mem_nhds (hV.mem_nhds hz)]
 
+/-- Read in the chart at `x`, a tangent vector at `x` that lies in `C` gives a pair of
+`chartPairs C x`. -/
+private theorem mk_mem_chartPairs {x : M} {v : TangentSpace I x} (hv : TotalSpace.mk' E x v ∈ C) :
+    (⟨extChartAt I x x, v⟩ : E × E) ∈ chartPairs C x := by
+  refine ⟨mem_extChartAt_target _, ?_⟩
+  have hid : mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm (extChartAt I x x) =
+      ContinuousLinearMap.id ℝ _ := by
+    simpa only [mfderivWithin_univ, I.range_eq_univ] using
+      mfderivWithin_range_extChartAt_symm (I := I) (x := x)
+  convert hv using 1
+  dsimp only
+  rw [hid]
+  exact congrArg (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) y v) (extChartAt_to_inv _)
+
 /-- Read in the chart at `γ b`, the left velocity at `b` of a curve on `[a, b]` with velocities in
 `C` gives a pair of `chartPairs C (γ b)`. -/
 private theorem mk_curveVelocityWithin_mem_chartPairs
     (h : IsPiecewiseC1CurveWithVelocityIn C γ a b) :
     (⟨extChartAt I (γ b) (γ b), curveVelocityWithin I γ (Iic b) b⟩ : E × E) ∈
       chartPairs C (γ b) := by
-  refine ⟨mem_extChartAt_target _, ?_⟩
-  have hid : mfderiv 𝓘(ℝ, E) I (extChartAt I (γ b)).symm (extChartAt I (γ b) (γ b)) =
-      ContinuousLinearMap.id ℝ _ := by
-    simpa only [mfderivWithin_univ, I.range_eq_univ] using
-      mfderivWithin_range_extChartAt_symm (I := I) (x := γ b)
   have hmem := h.left_mem b ⟨h.lt, le_rfl⟩
   rw [curveVelocityLiftWithin_apply] at hmem
-  convert hmem using 1
-  dsimp only
-  rw [hid]
-  exact congrArg (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) y
-    (curveVelocityWithin I γ (Iic b) b)) (extChartAt_to_inv _)
+  exact mk_mem_chartPairs hmem
 
 /-- A straight segment `t ↦ y + (t - s₀) • w`, read in the extended chart at `x`, is a curve on
 `[s₀, b]` with velocities in `C` as soon as each pair `(y + (t - s₀) • w, w)` is in
@@ -112,6 +119,27 @@ private theorem isPiecewiseC1CurveWithVelocityIn_extChartAt_symm_segment {x : M}
   rw [curveVelocityWithin_eq_derivWithin, (hℓ t).hasDerivWithinAt.derivWithin hu] at hv
   rw [curveVelocityLiftWithin_apply]
   exact hv ▸ (hseg t ht).2
+
+/-- **Points with a tangent vector in an open set `C` are endpoints of curves with velocities in
+`C`.** On a manifold without boundary, if a tangent vector at `x` lies in an open set `C` of tangent
+vectors, then `x` is the endpoint of a piecewise `C¹` curve with one-sided velocities in `C`, on an
+interval `[a, b]` with any given `b`. -/
+theorem exists_isPiecewiseC1CurveWithVelocityIn_of_mem (hC : IsOpen C) {x : M}
+    {v : TangentSpace I x} (hv : TotalSpace.mk' E x v ∈ C) (b : ℝ) :
+    ∃ γ a, IsPiecewiseC1CurveWithVelocityIn C γ a b ∧ γ b = x := by
+  let w : E := v
+  have hcont : Continuous fun t : ℝ ↦ (extChartAt I x x - (b - t) • w, w) := by fun_prop
+  have hev : ∀ᶠ t in 𝓝[≤] b, (extChartAt I x x - (b - t) • w, w) ∈ chartPairs C x :=
+    nhdsWithin_le_nhds <| hcont.continuousAt.preimage_mem_nhds <|
+      (isOpen_chartPairs hC x).mem_nhds (by simpa using mk_mem_chartPairs hv)
+  obtain ⟨a, hab, ha⟩ := mem_nhdsLE_iff_exists_Icc_subset.1 hev
+  refine ⟨_, a, isPiecewiseC1CurveWithVelocityIn_extChartAt_symm_segment
+    (x := x) (y := extChartAt I x x - (b - a) • w) (w := w) hab fun t ht ↦ ?_, ?_⟩
+  · have hpt : extChartAt I x x - (b - a) • w + (t - a) • w = extChartAt I x x - (b - t) • w := by
+      module
+    rw [hpt]
+    exact ha ht
+  · simp
 
 /-- Let `ball (φ x) ρ ×ˢ ball v ρ ⊆ chartPairs C x`, where `φ` is the extended chart at `x`. If a
 curve with velocities in `C` on `[a, s₀]` ends at a point whose chart image lies in `ball (φ x) ρ`,

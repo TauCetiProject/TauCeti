@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Curve.AbsolutelyContinuous
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
 import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -166,38 +167,13 @@ theorem IsFutureTimelikeCurveOn.continuousOn (h : τ.IsFutureTimelikeCurveOn γ 
     ContinuousOn γ s :=
   h.isFutureCausalCurveOn.continuousOn
 
-omit [TopologicalSpace M] in
-/-- Concatenation on arbitrary intervals, for a property of curves on closed intervals that depends
-only on the values there and is preserved by concatenation. -/
-private theorem forall_if_le {P : (ℝ → M) → ℝ → ℝ → Prop}
-    (hcongr : ∀ {γ δ : ℝ → M} {c d : ℝ}, P γ c d → EqOn δ γ (Icc c d) → P δ c d)
-    (hif : ∀ {γ δ : ℝ → M} {a b c : ℝ}, P γ a b → P δ b c → γ b = δ b →
-      P (fun x ↦ if x ≤ b then γ x else δ x) a c)
-    (hγ : ∀ c ∈ s, ∀ d ∈ s, c < d → P γ c d) (hδ : ∀ c ∈ t, ∀ d ∈ t, c < d → P δ c d)
-    (hs : IsGreatest s b) (ht : IsLeast t b) (hb : γ b = δ b) :
-    ∀ c ∈ s ∪ t, ∀ d ∈ s ∪ t, c < d → P (fun x ↦ if x ≤ b then γ x else δ x) c d := by
-  have hmem_s : ∀ x ∈ s ∪ t, x ≤ b → x ∈ s := fun x hx hxb ↦
-    hx.elim id fun hxt ↦ le_antisymm hxb (ht.2 hxt) ▸ hs.1
-  have hmem_t : ∀ x ∈ s ∪ t, b ≤ x → x ∈ t := fun x hx hbx ↦
-    hx.elim (fun hxs ↦ le_antisymm hbx (hs.2 hxs) ▸ ht.1) id
-  intro c hc d hd hcd
-  rcases le_or_gt d b with hdb | hbd
-  · exact hcongr (hγ c (hmem_s c hc (hcd.le.trans hdb)) d (hmem_s d hd hdb) hcd)
-      fun x hx ↦ ite_eq_left (hx.2.trans hdb)
-  rcases le_or_gt b c with hbc | hcb
-  · refine hcongr (hδ c (hmem_t c hc hbc) d (hmem_t d hd hbd.le) hcd) fun x hx ↦ ?_
-    rcases (hbc.trans hx.1).eq_or_lt with rfl | hbx
-    · simpa using hb
-    · exact ite_eq_right hbx.not_ge
-  · exact hif (hγ c (hmem_s c hc hcb.le) b hs.1 hcb) (hδ b ht.1 d (hmem_t d hd hbd.le) hbd) hb
-
 /-- **Concatenation** of a future-directed timelike curve on an interval ending at `b` with one on
 an interval beginning at `b`. -/
 theorem IsFutureTimelikeCurveOn.if_le (hγ : τ.IsFutureTimelikeCurveOn γ s)
     (hδ : τ.IsFutureTimelikeCurveOn δ t) (hs : IsGreatest s b) (ht : IsLeast t b)
     (hb : γ b = δ b) :
     τ.IsFutureTimelikeCurveOn (fun x ↦ if x ≤ b then γ x else δ x) (s ∪ t) :=
-  forall_if_le (fun h he ↦ h.congr he) (fun h h' hb ↦ h.if_le h' hb) hγ hδ hs ht hb
+  forall_Icc_ite_le (fun h he ↦ h.congr he) (fun h h' hb ↦ h.if_le h' hb) hγ hδ hs ht hb
 
 /-- **Concatenation** of a future-directed causal curve on an interval ending at `b` with one on an
 interval beginning at `b`. -/
@@ -205,7 +181,7 @@ theorem IsFutureCausalCurveOn.if_le (hγ : τ.IsFutureCausalCurveOn γ s)
     (hδ : τ.IsFutureCausalCurveOn δ t) (hs : IsGreatest s b) (ht : IsLeast t b)
     (hb : γ b = δ b) :
     τ.IsFutureCausalCurveOn (fun x ↦ if x ≤ b then γ x else δ x) (s ∪ t) :=
-  forall_if_le (fun h he ↦ h.congr he) (fun h h' hb ↦ h.if_le h' hb) hγ hδ hs ht hb
+  forall_Icc_ite_le (fun h he ↦ h.congr he) (fun h h' hb ↦ h.if_le h' hb) hγ hδ hs ht hb
 
 /-- **Change of parameter** of a future-directed timelike curve on an interval, by a function that
 is a piecewise `C¹` change of parameter on every closed subinterval. -/

@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.ExtChartAt.Lipschitz
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz.Union
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Locally Lipschitz curves in a manifold
@@ -151,6 +152,18 @@ theorem isLocallyLipschitzCurveOn_modelSpace_iff {γ : ℝ → E} :
     PartialEquiv.refl_source, mapsTo_univ, true_and, PartialEquiv.refl_coe, Function.id_comp]
   exact forall₂_congr fun t _ ↦ ⟨fun ⟨U, hU, K, hK⟩ ↦ ⟨K, U, hU, hK⟩,
     fun ⟨K, U, hU, hK⟩ ↦ ⟨U, hU, K, hK⟩⟩
+
+/-- A curve that is locally Lipschitz on `[a, b]` for all `a < b` in a set `s` of parameters is
+locally Lipschitz on `s`. The set need not be an interval. -/
+theorem isLocallyLipschitzCurveOn_of_forall_Icc
+    (h : ∀ a ∈ s, ∀ b ∈ s, a < b → IsLocallyLipschitzCurveOn I γ (Icc a b)) :
+    IsLocallyLipschitzCurveOn I γ s := fun t ht ↦ by
+  obtain ⟨c, hc, d, hd, -, htcd, hnhds⟩ := exists_mem_exists_mem_Icc_mem_nhdsWithin ht ht
+  have hcd : IsLocallyLipschitzCurveOn I γ (Icc c d) := by
+    rcases (htcd.1.trans htcd.2).eq_or_lt with rfl | hlt
+    · simp
+    · exact h c hc d hd hlt
+  exact (hcd t htcd).imp fun _ hU ↦ ⟨nhdsWithin_le_of_mem hnhds hU.1, hU.2⟩
 
 /-- A `C¹` curve on a convex set of parameters is locally Lipschitz. -/
 theorem _root_.ContMDiffOn.isLocallyLipschitzCurveOn (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s)

@@ -40,6 +40,8 @@ Translations of the parameter preserve it for every `C`.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_iff_of_ne_zero`: if the vectors of `C` are
   nonzero, the differentiability at almost every parameter follows from the condition on the
   velocity.
+* `TauCeti.Manifold.forall_isLipschitzCurveWithVelocityIn_iff`: the condition on all closed
+  subintervals of an arbitrary interval.
 * `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.isLipschitzCurveWithVelocityIn`: piecewise `C¹`
   curves with one-sided velocities in `C` are locally Lipschitz curves with velocities in `C`.
 * `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.mono`,
@@ -219,6 +221,21 @@ theorem isLipschitzCurveWithVelocityIn_iff_of_ne_zero (hC : ∀ p ∈ C, p.snd �
     fun h ↦ ⟨h.1, h.2.1, h.2.2.mono fun t ht ↦ ⟨mdifferentiableAt_of_curveVelocity_ne_zero <| by
       have h0 := hC _ ht
       rwa [curveVelocityLift_snd] at h0, ht⟩⟩⟩
+
+/-- **Arbitrary parameter intervals.** On an interval `s`, a curve is locally Lipschitz with
+velocities in `C` on every `[a, b]` with `a < b` in `s` iff it is locally Lipschitz on `s` and at
+almost every parameter of `s` it is differentiable with velocity in `C`. -/
+theorem forall_isLipschitzCurveWithVelocityIn_iff {s : Set ℝ} (hs : s.OrdConnected) :
+    (∀ a ∈ s, ∀ b ∈ s, a < b → IsLipschitzCurveWithVelocityIn C γ a b) ↔
+      IsLocallyLipschitzCurveOn I γ s ∧ ∀ᵐ t ∂volume.restrict s,
+        MDifferentiableAt 𝓘(ℝ, ℝ) I γ t ∧ curveVelocityLift I γ t ∈ C := by
+  refine ⟨fun h ↦ ⟨isLocallyLipschitzCurveOn_of_forall_Icc fun a ha b hb hab ↦
+      (h a ha b hb hab).isLocallyLipschitzCurveOn, ?_⟩, fun h a ha b hb hab ↦
+    ⟨hab, h.1.mono (hs.out ha hb), ae_restrict_of_ae_restrict_of_subset (hs.out ha hb) h.2⟩⟩
+  rw [ae_restrict_iff' hs.measurableSet]
+  exact ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb hab ↦
+    ((ae_restrict_iff' measurableSet_Icc).1 (h a ha b hb hab).ae_mem).mono
+      fun _ ht hmem ↦ ht (Ioo_subset_Icc_self hmem.2)
 
 /-- **Reversal.** If `C'` is the set of negatives of the vectors of `C`, then the reversed curve
 `t ↦ γ (-t)` has velocities in `C'` on `[-b, -a]` iff `γ` has velocities in `C` on `[a, b]`. -/
