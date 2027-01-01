@@ -124,11 +124,11 @@ theorem mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero :
   simp only [Subtype.forall, and_imp, funext_iff, (EquivLike.surjective φ).forall, h,
     Pi.zero_apply]
 
-/-- **Cusp forms are tested on maximal parabolic subgroups**: for a reductive group `G`, a cusp form
+/-- **Cusp forms are tested on maximal parabolic subgroups**: for a connected group `G`, a cusp form
 is an automorphic form `f` with `f_P = 0` for every maximal proper parabolic subgroup `P` of `G`
 over `K`. -/
 theorem mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero
-    (hG : reductiveCommHopfAlgProperty K G) :
+    (hG : geometricallyConnectedCommHopfAlgProperty K G.obj) :
     f ∈ d.cuspForms ↔
       adelicSmoothFunctions.IsAutomorphicForm Γ (Subgroup.pi Set.univ d.compactSubgroup)
         d.height f ∧

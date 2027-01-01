@@ -63,9 +63,9 @@ ambient group.
   the same interpretation, read in the opposite direction for a bundled algebra.
 * `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_conjugate`: the points of a conjugate subgroup are
   the conjugate of its points.
-* `TauCeti.CommHopfAlgCat.exists_conjugate_comapOfSurjective_inv_eq_iff`: closed subgroups are
+* `TauCeti.HopfIdeal.exists_conjugate_comapOfSurjective_inv_eq_iff`: closed subgroups are
   conjugate exactly when their inverse images under an isomorphism are.
-* `TauCeti.CommHopfAlgCat.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq`: two closed
+* `TauCeti.HopfIdeal.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq`: two closed
   subgroups have inverse images conjugate to the same subgroup exactly when they are conjugate.
 * `TauCeti.HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup`: a subgroup's own
   rational points fix its defining ideal, without reducedness assumptions.
@@ -607,43 +607,44 @@ theorem _root_.TauCeti.HopfIdeal.eq_conjugate_of_forall_mem_iff {I J : HopfIdeal
   obtain ⟨y, rfl⟩ := (MulAut.conj (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)).surjective x
   rw [MulAut.conj_apply, h, pointConjugation_mem_conjugate_iff]
 
+end CommHopfAlgCat
+
+namespace HopfIdeal
+
 section Iso
 
 open CategoryTheory
 
+variable {R : Type*} [CommRing R] {H K : _root_.CommHopfAlgCat R}
+
 /-- Under an isomorphism of affine groups, two closed subgroups are conjugate by a rational point
 exactly when their inverse images are. -/
-theorem exists_conjugate_comapOfSurjective_inv_eq_iff {R : Type*} [CommRing R]
-    {H K : _root_.CommHopfAlgCat R} (e : H ≅ K) (I J : HopfIdeal R H) :
+theorem exists_conjugate_comapOfSurjective_inv_eq_iff (I J : HopfIdeal R H) (e : H ≅ K) :
     (∃ g : WithConv (K →ₐ[R] R),
       (I.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
         J.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2) ↔
       ∃ g : WithConv (H →ₐ[R] R), I.conjugate g = J := by
-  refine ⟨fun h ↦ ?_, HopfIdeal.exists_conjugate_eq_comapOfSurjective I J _ _⟩
-  simpa only [comapOfSurjective_inv_hom] using HopfIdeal.exists_conjugate_eq_comapOfSurjective _ _
-    e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 h
+  refine ⟨fun h ↦ ?_, exists_conjugate_eq_comapOfSurjective I J _ _⟩
+  simpa only [CommHopfAlgCat.comapOfSurjective_inv_hom] using
+    exists_conjugate_eq_comapOfSurjective _ _
+      e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 h
 
-/-- Let `φ : G ≃ G'` be an isomorphism of affine groups, let `P₁` and `P₂` be closed subgroups of
-`G'`, and let `Q` be a closed subgroup of `G` conjugate to `φ⁻¹(P₁)`. Then `Q` is conjugate to
-`φ⁻¹(P₂)` exactly when `P₁` and `P₂` are conjugate. -/
-theorem exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq {R : Type*} [CommRing R]
-    {H K : _root_.CommHopfAlgCat R} (e : H ≅ K) {P₁ P₂ : HopfIdeal R H} {Q : HopfIdeal R K}
-    {x : WithConv (K →ₐ[R] R)}
-    (hx : (P₁.comapOfSurjective e.inv.hom
+/-- Let `φ : G ≃ G'` be an isomorphism of affine groups, let `P` and `P'` be closed subgroups of
+`G'`, and let `Q` be a closed subgroup of `G` conjugate to `φ⁻¹(P')`. Then `Q` is conjugate to
+`φ⁻¹(P)` exactly when `P'` is conjugate to `P`. -/
+theorem exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq (P : HopfIdeal R H)
+    (e : H ≅ K) {P' : HopfIdeal R H} {Q : HopfIdeal R K} {x : WithConv (K →ₐ[R] R)}
+    (hx : (P'.comapOfSurjective e.inv.hom
       (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate x = Q) :
     (∃ g : WithConv (K →ₐ[R] R),
-      (P₂.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
+      (P.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
         Q) ↔
-      ∃ g : WithConv (H →ₐ[R] R), P₁.conjugate g = P₂ := by
-  rw [← exists_conjugate_comapOfSurjective_inv_eq_iff e, ← hx,
-    ← HopfIdeal.mem_orbit_iff_exists_conjugate_eq, ← HopfIdeal.mem_orbit_iff_exists_conjugate_eq,
-    ← HopfIdeal.smul_eq_conjugate, MulAction.smul_mem_orbit_iff, MulAction.mem_orbit_symm]
+      ∃ g : WithConv (H →ₐ[R] R), P.conjugate g = P' := by
+  rw [← exists_conjugate_comapOfSurjective_inv_eq_iff P P' e, ← hx,
+    ← mem_orbit_iff_exists_conjugate_eq, ← mem_orbit_iff_exists_conjugate_eq,
+    ← smul_eq_conjugate, MulAction.smul_mem_orbit_iff]
 
 end Iso
-
-end CommHopfAlgCat
-
-namespace HopfIdeal
 
 variable {R : Type u} [CommRing R]
 variable {H : Type v} [CommRing H] [HopfAlgebra R H]

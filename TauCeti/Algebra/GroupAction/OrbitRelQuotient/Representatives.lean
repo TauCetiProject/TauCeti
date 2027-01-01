@@ -66,4 +66,12 @@ theorem MulAction.equivSubtypeOrbitRelQuotient_symm_apply_eq_iff
   rw [Equiv.symm_apply_eq, Subtype.ext_iff, coe_equivSubtypeOrbitRelQuotient_apply, eq_comm,
     orbitRel.Quotient.mem_orbit]
 
+/-- The inverse of `equivSubtypeOrbitRelQuotient` sends the orbit of `f i` back to `i`. -/
+@[simp]
+theorem MulAction.equivSubtypeOrbitRelQuotient_symm_apply_mk
+    (hf : ∀ i, ∀ x ∈ orbit G (f i), p x) (h : ∀ x, p x → ∃! i, f i ∈ orbit G x) (i : ι)
+    (hi : ∀ x ∈ orbitRel.Quotient.orbit (G := G) (Quotient.mk'' (f i)), p x) :
+    (equivSubtypeOrbitRelQuotient hf h).symm ⟨Quotient.mk'' (f i), hi⟩ = i :=
+  (equivSubtypeOrbitRelQuotient_symm_apply_eq_iff hf h).mpr (orbitRel.Quotient.mem_orbit.mpr rfl)
+
 end TauCeti

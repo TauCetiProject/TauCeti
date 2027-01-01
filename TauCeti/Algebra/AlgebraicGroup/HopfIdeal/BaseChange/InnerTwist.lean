@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.ScalarConjugation
-import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
 # Closed subgroups under an inner twist
@@ -66,7 +65,7 @@ theorem mapBaseChangeHopfIdeal_comapOfSurjective_inv {σ : L ≃ₐ[k] L} {g : G
     have h₂ := congrArg _root_.CommHopfAlgCat.Hom.hom h₁
     rwa [_root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_comp,
       _root_.CommHopfAlgCat.innerConjugationIso_hom_hom] at h₂
-  rw [mapBaseChangeHopfIdeal_comapOfSurjective]
+  rw [HopfIdeal.mapBaseChangeHopfIdeal_comapOfSurjective]
   ext x
   rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.conjugate_eq_comapOfSurjective,
     HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, hinv, BialgHom.comp_apply]
@@ -82,9 +81,7 @@ theorem IsInnerTwist.hasGaloisStableConjugacyClass_comapOfSurjective_inv_iff (he
   rw [HopfIdeal.hasGaloisStableConjugacyClass_iff, HopfIdeal.hasGaloisStableConjugacyClass_iff]
   refine forall_congr' fun σ ↦ ?_
   obtain ⟨g, hg⟩ := isInnerTwist_iff.mp he σ
-  rw [mapBaseChangeHopfIdeal_comapOfSurjective_inv hg,
-    ← exists_conjugate_comapOfSurjective_inv_eq_iff e,
-    ← HopfIdeal.mem_orbit_iff_exists_conjugate_eq, ← HopfIdeal.mem_orbit_iff_exists_conjugate_eq,
-    ← HopfIdeal.smul_eq_conjugate, MulAction.smul_mem_orbit_iff]
+  exact P.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq e
+    (mapBaseChangeHopfIdeal_comapOfSurjective_inv hg P).symm
 
 end TauCeti.GaloisPoints

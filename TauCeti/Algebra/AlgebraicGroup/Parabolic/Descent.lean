@@ -9,11 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Over
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
-import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Representatives
 
 /-!
@@ -43,7 +41,7 @@ a parabolic subgroup of `G'` over `k`, then the class of `ψ⁻¹(P_L)` is Galoi
 corresponds to exactly one parabolic subgroup of `G` over `k` that contains `B`. Two parabolic
 subgroups `P₁` and `P₂` of `G'` over `k` correspond to the same subgroup of `G` if and only if they
 are conjugate under `G'(L)`
-(`TauCeti.CommHopfAlgCat.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq`).
+(`TauCeti.HopfIdeal.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq`).
 
 Hopf ideals reverse inclusion: `Q ≤ B` means that the subgroup cut out by `Q` contains the one cut
 out by `B`.
@@ -78,19 +76,7 @@ universe u
 
 variable {k L : Type u} [Field k] [Field L] [Algebra k L]
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {B Q : HopfIdeal k H} {C P : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)}
-
-/-- A closed subgroup of `G` that contains a Borel subgroup over `k` is parabolic exactly when its
-base change to an extension field `L` is. -/
-theorem IsBorelOver.isParabolicOver_baseChangeHopfIdeal_iff (hB : IsBorelOver k H B)
-    (hQB : Q ≤ B) :
-    IsParabolicOver L (CommHopfAlgCat.baseChange (K := L) H)
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := L) Q) ↔ IsParabolicOver k H Q := by
-  refine ⟨fun hQ ↦ hB.isParabolicOver.of_le hQB ?_, fun hQ ↦ hQ.baseChange L⟩
-  exact (smoothCommHopfAlgProperty_iff _).mp ((smoothCommHopfAlgProperty_quotient_baseChange_iff
-    (K := L) Q).mp ((smoothCommHopfAlgProperty_iff _).mpr hQ.smooth))
-
-variable [IsAlgClosed L]
+  {B Q : HopfIdeal k H} {C P : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)} [IsAlgClosed L]
 
 section Descent
 
@@ -156,7 +142,7 @@ theorem IsParabolicOver.existsUnique_conjugate_eq_baseChangeHopfIdeal
     (isParabolicOver_iff_isParabolicOverAlgClosed.mp hP).exists_le_isBorelOverAlgClosed
   obtain ⟨Q, ⟨hQB, g, hg⟩, huniq⟩ := hB.existsUnique_conjugate_eq_baseChangeHopfIdeal
     (isBorelOver_iff_isBorelOverAlgClosed.mpr hC) hPC hP'
-  exact ⟨Q, ⟨⟨(hB.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp (hg ▸ hP.conjugate g), hQB⟩, g,
+  exact ⟨Q, ⟨⟨(hB.isParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp (hg ▸ hP.conjugate g), hQB⟩, g,
     hg⟩, fun Q' h ↦ huniq Q' ⟨h.1.2, h.2⟩⟩
 
 variable (L) in
@@ -193,6 +179,21 @@ theorem IsBorelOver.coe_galoisStableParabolicConjugacyClassEquiv_apply (hB : IsB
   unfold galoisStableParabolicConjugacyClassEquiv
   exact MulAction.coe_equivSubtypeOrbitRelQuotient_apply _ _ _
 
+/-- The parabolic subgroup attached to the conjugacy class of `Q_L`, for a parabolic subgroup `Q` of
+`G` containing `B`, is `Q`. -/
+@[simp]
+theorem IsBorelOver.galoisStableParabolicConjugacyClassEquiv_symm_apply_mk (hB : IsBorelOver k H B)
+    (Q : {Q : HopfIdeal k H // IsParabolicOver k H Q ∧ Q ≤ B})
+    (h : ∀ I ∈ MulAction.orbitRel.Quotient.orbit
+        (G := WithConv (CommHopfAlgCat.baseChange (K := L) H →ₐ[L] L))
+        (Quotient.mk'' (CommHopfAlgCat.baseChangeHopfIdeal (K := L) Q.val)),
+      IsParabolicOver L (CommHopfAlgCat.baseChange (K := L) H) I ∧
+        I.HasGaloisStableConjugacyClass) :
+    (hB.galoisStableParabolicConjugacyClassEquiv L).symm
+      ⟨Quotient.mk'' (CommHopfAlgCat.baseChangeHopfIdeal (K := L) Q.val), h⟩ = Q :=
+  (Equiv.symm_apply_eq _).mpr
+    (Subtype.ext (hB.coe_galoisStableParabolicConjugacyClassEquiv_apply Q).symm)
+
 /-- The parabolic subgroup attached to a Galois-stable conjugacy class `O` is the unique closed
 subgroup of `G` over `k` that contains `B` and whose base change to `L` is in `O`. -/
 theorem IsBorelOver.coe_galoisStableParabolicConjugacyClassEquiv_symm_apply_eq_iff
@@ -213,7 +214,7 @@ theorem IsBorelOver.coe_galoisStableParabolicConjugacyClassEquiv_symm_apply_eq_i
     exact ⟨((hB.galoisStableParabolicConjugacyClassEquiv L).symm O).property.2, h.mp rfl⟩
   · rintro ⟨hQB, hQO⟩
     exact congrArg Subtype.val ((h (Q' := ⟨Q,
-      (hB.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp (O.property _ hQO).1, hQB⟩)).mpr hQO)
+      (hB.isParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff hQB).mp (O.property _ hQO).1, hQB⟩)).mpr hQO)
 
 /-- **Parabolic subgroups of an inner form.** Let `B` be a Borel subgroup of `G` over `k`, let
 `ψ : G_L ≃ G'_L` be an inner twist and let `P` be a parabolic subgroup of `G'` over `k`. There is

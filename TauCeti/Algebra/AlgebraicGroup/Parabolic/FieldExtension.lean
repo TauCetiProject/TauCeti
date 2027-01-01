@@ -21,6 +21,10 @@ Consequently, over a field the parabolic subgroups in the sense of
 parabolic subgroups over the base in the sense of `TauCeti.HopfIdeal.IsParabolicOver`, which tests
 every geometric fiber.
 
+For a closed subgroup that contains a parabolic subgroup, being parabolic can also be tested after a
+single base change. This holds over every commutative ring and for every faithfully flat base
+change, in particular for every extension of fields.
+
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.baseChange`: a parabolic subgroup over an
@@ -30,6 +34,9 @@ every geometric fiber.
   the base are the parabolic subgroups.
 * `TauCeti.HopfIdeal.isParabolicOver_iff_isParabolicOverAlgClosed`: the same comparison over an
   algebraically closed field, where no base change is needed.
+* `TauCeti.HopfIdeal.IsParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff`: a closed subgroup
+  containing a parabolic subgroup is parabolic exactly when its base change along a faithfully flat
+  ring extension is.
 
 ## References
 
@@ -44,6 +51,18 @@ open CategoryTheory
 namespace TauCeti.HopfIdeal
 
 universe u
+
+/-- A closed subgroup of `G` that contains a parabolic subgroup over `R` is parabolic exactly when
+its base change to a faithfully flat `R`-algebra `S`, for instance an extension field of a field, is
+parabolic. -/
+theorem IsParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff {R S : Type u} [CommRing R]
+    [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S] {H : _root_.CommHopfAlgCat.{u} R}
+    [Algebra.FiniteType R H] {P Q : HopfIdeal R H} (hP : IsParabolicOver R H P) (hQP : Q ≤ P) :
+    IsParabolicOver S (CommHopfAlgCat.baseChange (K := S) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := S) Q) ↔ IsParabolicOver R H Q := by
+  refine ⟨fun hQ ↦ hP.of_le hQP ?_, fun hQ ↦ hQ.baseChange S⟩
+  exact (smoothCommHopfAlgProperty_iff _).mp ((smoothCommHopfAlgProperty_quotient_baseChange_iff
+    (K := S) Q).mp ((smoothCommHopfAlgProperty_iff _).mpr hQ.smooth))
 
 /-- **A parabolic subgroup stays parabolic after an extension of algebraically closed fields.** If
 `I` cuts out a parabolic subgroup `P` of a finite-type affine group `G` over an algebraically
