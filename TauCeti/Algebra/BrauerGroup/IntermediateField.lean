@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Basic
 public import TauCeti.Algebra.BrauerGroup.BaseChange
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.RingTheory.TensorProduct.AlgEquiv
 import TauCeti.RingTheory.TensorProduct.FiniteExtension
 
 /-!
@@ -20,7 +21,7 @@ the Brauer group of `L` to statements about finite extensions of `K`.
 
 ## Main result
 
-* `TauCeti.BrauerGroup.exists_finiteDimensional_mem_range_baseChange`: for `L / K` algebraic, each
+* `BrauerGroup.exists_finiteDimensional_mem_range_baseChange`: for `L / K` algebraic, each
   class in `BrauerGroup L` is in the range of `BrauerGroup.baseChange E L` for some intermediate
   field `E` of `L / K` that is finite over `K`.
 
@@ -36,7 +37,9 @@ open scoped TensorProduct
 
 universe u
 
-namespace TauCeti.BrauerGroup
+namespace BrauerGroup
+
+open TauCeti TauCeti.BrauerGroup
 
 /-- **Brauer classes over an algebraic extension come from finite subextensions.** If `L / K` is
 algebraic, then every class in the Brauer group of `L` is the base change of a class over an
@@ -46,11 +49,12 @@ theorem exists_finiteDimensional_mem_range_baseChange (K : Type*) {L : Type u} [
     ∃ E : IntermediateField K L, FiniteDimensional K E ∧ x ∈ (baseChange E L).range := by
   induction x using BrauerGroup.inductionOn with
   | h A =>
-    obtain ⟨E, B, hE, _, ⟨e⟩⟩ := Algebra.exists_finiteDimensional_subalgebra_baseChange K L A
+    obtain ⟨E, B, hE, _, hB⟩ := Algebra.exists_finiteDimensional_subalgebra_baseChange K L A
+    let e : L ⊗[E] B ≃ₐ[L] A := hB.algEquiv
     have : Algebra.IsCentral L (L ⊗[E] B) := .of_algEquiv' L e.symm
     have : IsSimpleRing (L ⊗[E] B) := .of_ringEquiv e.symm.toRingEquiv inferInstance
     have : Algebra.IsCentral E B := .of_baseChange (L := L)
     have : IsSimpleRing B := .of_baseChange (K := E) (L := L)
     exact ⟨E, hE, mk (CSA.of E B), (baseChange_mk ..).trans (mk_eq_mk_of_algEquiv e)⟩
 
-end TauCeti.BrauerGroup
+end BrauerGroup

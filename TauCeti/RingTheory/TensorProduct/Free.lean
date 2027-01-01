@@ -13,11 +13,11 @@ import TauCeti.RingTheory.TensorProduct.Maps
 /-!
 # Bases of scalar extensions
 
-Let `R → S` be a map of commutative semirings, `T` an `S`-algebra, `U` an `R`-algebra and
-`u : U →ₐ[R] T` an `R`-algebra map, where `T` and `U` need not be commutative. The `S`-algebra map
-`S ⊗[R] U → T`, `x ⊗ y ↦ x * u y`, is bijective as soon as `u` carries a basis of `U` over `R` to
-a basis of `T` over `S`: it carries the basis `1 ⊗ bᵢ` of `S ⊗[R] U` over `S` (Mathlib's
-`Algebra.TensorProduct.basis`) to that basis of `T`.
+Let `R → S → T` be a tower of commutative semirings, `U` a commutative `R`-algebra and
+`u : U →ₐ[R] T` an `R`-algebra map. The `S`-algebra map `S ⊗[R] U → T`, `x ⊗ y ↦ x * u y`, is
+bijective as soon as `u` carries a basis of `U` over `R` to a basis of `T` over `S`: it carries the
+basis `1 ⊗ bᵢ` of `S ⊗[R] U` over `S` (Mathlib's `Algebra.TensorProduct.basis`) to that basis of
+`T`.
 
 The coordinates in these bases are natural in the algebra: for `φ : A →ₐ[R] A'`, the coordinates
 of `(φ ⊗ id) x` in the basis `1 ⊗ bᵢ` of `A' ⊗[R] M` are `φ` applied to those of `x`.
@@ -57,19 +57,16 @@ namespace Algebra.TensorProduct
 carries a basis `bᵢ` of `U` over `R` to a basis of `T` over `S`, then the `S`-algebra map
 `S ⊗[R] U → T`, `x ⊗ y ↦ x * u y`, is bijective. -/
 theorem lift_bijective_of_basis {R S U T : Type*} [CommSemiring R] [CommSemiring S]
-    [Semiring U] [Semiring T] [Algebra R S] [Algebra R U] [Algebra S T] [Algebra R T]
+    [CommSemiring U] [CommSemiring T] [Algebra R S] [Algebra R U] [Algebra S T] [Algebra R T]
     [IsScalarTower R S T] (u : U →ₐ[R] T) {ι : Type*}
     (bU : Module.Basis ι R U) (bT : Module.Basis ι S T) (hb : ∀ i, bT i = u (bU i)) :
-    Function.Bijective (lift (Algebra.ofId S T) u fun x y ↦
-      (Algebra.ofId_apply T x).symm ▸ Algebra.commute_algebraMap_left x (u y)) := by
+    Function.Bijective (lift (Algebra.ofId S T) u fun _ _ ↦ .all _ _) := by
   let b := basis S bU
-  have hψ : (lift (Algebra.ofId S T) u fun x y ↦
-      (Algebra.ofId_apply T x).symm ▸ Algebra.commute_algebraMap_left x (u y)).toLinearMap =
+  have hψ : (lift (Algebra.ofId S T) u fun _ _ ↦ .all _ _).toLinearMap =
       (b.equiv bT (Equiv.refl ι)).toLinearMap :=
     b.ext fun i ↦ by
-      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, basis_apply,
-        AlgHom.toLinearMap_apply, lift_tmul]
-      simp [hb]
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
+      simp [b, hb]
   rw [← AlgHom.coe_toLinearMap, hψ]
   exact (b.equiv bT (Equiv.refl ι)).bijective
 
