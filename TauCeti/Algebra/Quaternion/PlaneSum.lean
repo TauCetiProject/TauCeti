@@ -250,18 +250,21 @@ theorem exteriorStar_prodHermitianForm_prodSquareMixedEquiv_planeBasis_tmul
         (prodSquareMixedEquiv E U₁ U₂ (planeBasis a b c₁ i ⊗ₜ planeBasis a b c₂ k)) =
       algebraMap R E (![1, c₁] i * ![1, c₂] k) •
         prodSquareMixedEquiv E U₁ U₂ (planeBasis a b c₁ i.rev ⊗ₜ planeBasis a b c₂ k.rev) := by
-  -- `j² = c` in each quaternion algebra, and a scalar of `R` leaves a plane as a scalar of `R[ω]`.
-  have hj (c : R) : (⟨0, 0, 1, 0⟩ * ⟨0, 0, 1, 0⟩ : ℍ[R,a,b,c]) = c • 1 := by ext <;> simp
-  have hof (c r : R) (x : ℍ[R,a,b,c]) : BaseChangeModule.of (ofQuadraticAlgebra c) (r • x) =
-      algebraMap R E r • BaseChangeModule.of (ofQuadraticAlgebra c) x := by
-    rw [BaseChangeModule.lsmul_of, AlgHom.commutes, ← Algebra.commutes, ← Algebra.smul_def]
-  have h0 : (0 : Fin 2).rev = 1 := rfl
-  have h1 : (1 : Fin 2).rev = 0 := rfl
-  revert i k
-  simp only [Fin.forall_fin_two, h0, h1, planeBasis_zero, planeBasis_one, Matrix.cons_val_zero,
-    Matrix.cons_val_one, exteriorStar_prodHermitianForm_prodSquareMixedEquiv_tmul, one_mul, hj, hof,
-    map_one, map_mul, one_smul, TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', map_smul,
-    Submodule.coe_smul, smul_smul, mul_comm, and_self]
+  -- In each plane, right multiplication by `j` sends `bᵢ` to `dᵢ b₁₋ᵢ`, because `j² = c`.
+  have hmul (c : R) (i : Fin 2) : ∃ x : ℍ[R,a,b,c],
+      planeBasis a b c i = BaseChangeModule.of (ofQuadraticAlgebra c) x ∧
+      BaseChangeModule.of (ofQuadraticAlgebra c) (x * ⟨0, 0, 1, 0⟩) =
+        algebraMap R E (![1, c] i) • planeBasis a b c i.rev := by
+    fin_cases i
+    · exact ⟨1, by simp⟩
+    · refine ⟨⟨0, 0, 1, 0⟩, by simp, ?_⟩
+      simp only [BaseChangeModule.lsmul_of, planeBasis_zero, Fin.mk_one, Fin.reduceRev]
+      exact congrArg _ (by ext <;> simp)
+  obtain ⟨x, hx, hxj⟩ := hmul c₁ i
+  obtain ⟨z, hz, hzj⟩ := hmul c₂ k
+  -- The operator is `x ⊗ z ↦ x j₁ ⊗ z j₂`, so the two scalars multiply.
+  rw [hx, hz, exteriorStar_prodHermitianForm_prodSquareMixedEquiv_tmul, hxj, hzj,
+    TensorProduct.smul_tmul_smul, map_smul, Submodule.coe_smul, map_mul]
 
 end QuaternionAlgebra
 
