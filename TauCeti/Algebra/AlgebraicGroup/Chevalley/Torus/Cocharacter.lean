@@ -101,14 +101,7 @@ theorem mulEquiv_pointsHom_torusCocharacter (A : Type v) [CommRing A] [Algebra �
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
       (Cocharacter.pointsHom A (D.torusCocharacter l) u) =
         D.torusPoints A fun i ↦ u ^ l i := by
-  rw [torusCocharacter, SplitMaximalTorus.cocharacter_def, BialgHom.pointsHom_cocharacter,
-    mulEquiv_mapDomain_splitMaximalTorus_coordinateMap]
-  congr 1
-  ext i
-  -- The coordinate `i` is the value at the character of the basis vector `i`.
-  simpa [coweight_single] using
-    congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom
-      (D.coordinateRootDatum.toLinearMap.coweightCocharacter (coweight _ l)) u
-      (.ofAdd (Finsupp.single (ULift.up i) 1)))
+  rw [torusCocharacter, mulEquiv_pointsHom_cocharacter_splitMaximalTorus]
+  simp only [coweight_single]
 
 end TauCeti.DynkinType.ChevalleyDatum
