@@ -273,9 +273,8 @@ theorem card_algEquiv_curveField_le_twelve :
   have h3 : (rationalBranchPlaces transcendental_genX).card = 3 := by
     rw [card_rationalBranchPlaces transcendental_genX finrank_adjoin_genX]
     exact card_filter_support_different_eq_three
-  have h := card_algEquiv_le_of_three_le_card_rationalBranchPlaces isFunctionField_curveField
-    isIntegrallyClosedIn_curveField genus_curveField.ge transcendental_genX finrank_adjoin_genX
-    h3.ge
+  have h := card_algEquiv_le_of_three_le_card_rationalBranchPlaces isIntegrallyClosedIn_curveField
+    genus_curveField.ge transcendental_genX finrank_adjoin_genX h3.ge
   rwa [h3] at h
 
 end CharThreeGenusDrop

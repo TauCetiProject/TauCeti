@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 public import TauCeti.FieldTheory.RatFunc.Map
-import TauCeti.Algebra.Polynomial.Squarefree.Basic
+import TauCeti.Algebra.Squarefree
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
@@ -86,8 +86,8 @@ private instance (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K] : NeZero (
 factors are coprime. -/
 theorem squarefree_quintic : Squarefree quintic := by
   rw [quintic_def]
-  refine Polynomial.squarefree_mul_X_sq_sub_one two_ne_zero (irreducible_X_pow_sub_C_X (ZMod 3) 3)
-    fun h ↦ ?_
+  refine (irreducible_X_pow_sub_C_X (ZMod 3) 3).squarefree_mul
+    (separable_X_pow_sub_C 1 (by exact_mod_cast two_ne_zero) one_ne_zero).squarefree fun h ↦ ?_
   have := natDegree_le_of_dvd h (X_pow_sub_C_ne_zero (by norm_num) _)
   rw [natDegree_X_pow_sub_C, natDegree_X_pow_sub_C] at this
   omega
@@ -185,7 +185,8 @@ theorem natDegree_cubic : (cubic K).natDegree = 3 := by
 /-- The cubic is squarefree: `X ^ 2 - 1` is separable and `τ` is not one of its roots. -/
 theorem squarefree_cubic : Squarefree (cubic K) := by
   rw [cubic_def]
-  refine Polynomial.squarefree_mul_X_sq_sub_one two_ne_zero (irreducible_X_sub_C _) ?_
+  refine (irreducible_X_sub_C _).squarefree_mul
+    (separable_X_pow_sub_C 1 (by exact_mod_cast two_ne_zero) one_ne_zero).squarefree ?_
   rw [dvd_iff_isRoot, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero]
   exact cubeRoot_sq_ne_one K
 

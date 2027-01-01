@@ -110,10 +110,7 @@ theorem ker_rationalBranchPermHom (h3 : 3 ≤ (rationalBranchPlaces hx).card) :
       ((k⟮x⟯).val.isIntegrallyClosedIn (k⟮x⟯).val.injective hex) (rationalBranchPlaces hx) _
       (fun P hP ↦ ((mem_rationalBranchPlaces_iff hx).mp hP).2) ?_
     rwa [genus_adjoin_simple_eq_zero]
-  · rw [MonoidHom.mem_ker] at hσ ⊢
-    refine Equiv.ext fun P ↦ Subtype.ext ?_
-    rw [rationalBranchPermHom_apply, hσ, one_smul]
-    rfl
+  · exact ker_le_ker_placePermHomOfInvariant _ _ hσ
 
 /-- **The kernel of the action on the branch places is the group of automorphisms over `k(x)`**
 when at least three branch places are rational, for instance over an algebraically closed field:
@@ -129,54 +126,60 @@ theorem ker_branchPermHom (h3 : 3 ≤ (rationalBranchPlaces hx).card) :
     have h := congrArg (fun e : Equiv.Perm (branchPlaces hx) ↦
       (e ⟨P, ((mem_rationalBranchPlaces_iff hx).mp P.property).1⟩ : Place k k⟮x⟯)) hσ
     simpa using h
-  · rw [← ker_restrictAdjoinHom hF hex hg hx hdeg, MonoidHom.mem_ker] at hσ
-    rw [MonoidHom.mem_ker]
-    refine Equiv.ext fun P ↦ Subtype.ext ?_
-    rw [branchPermHom_apply, hσ, one_smul]
-    rfl
+  · rw [← ker_restrictAdjoinHom hF hex hg hx hdeg] at hσ
+    exact ker_le_ker_placePermHomOfInvariant _ _ hσ
 
-include hF hex hg hx hdeg in
+include hex hg hx hdeg in
 /-- **The automorphism group of a hyperelliptic function field with three rational branch places
 is finite**, over any field of characteristic other than two: the action on the rational branch
 places has finite image, and its kernel is the group of automorphisms over `k(x)`, of order two. -/
 theorem finite_algEquiv_of_three_le_card_rationalBranchPlaces
     (h3 : 3 ≤ (rationalBranchPlaces hx).card) : Finite (F ≃ₐ[k] F) := by
+  have hF : IsFunctionField k F := hx.isFunctionField_adjoin.finite_extension
   refine (rationalBranchPermHom hF hex hg hx hdeg).finite_iff_finite_ker_range.mpr
     ⟨?_, inferInstance⟩
   rw [ker_rationalBranchPermHom hF hex hg hx hdeg h3]
   infer_instance
 
-include hF hex hg hx hdeg in
+include hex hg hx hdeg in
 /-- **The order of the automorphism group is at most `2 · r!`**, where `r ≥ 3` is the number of
 rational branch places of `k(x)`: the quotient by the hyperelliptic involution embeds in their
 symmetric group. -/
 theorem card_algEquiv_le_of_three_le_card_rationalBranchPlaces
     (h3 : 3 ≤ (rationalBranchPlaces hx).card) :
     Nat.card (F ≃ₐ[k] F) ≤ 2 * (rationalBranchPlaces hx).card.factorial := by
-  have _hfin := finite_algEquiv_of_three_le_card_rationalBranchPlaces hF hex hg hx hdeg h3
+  have hF : IsFunctionField k F := hx.isFunctionField_adjoin.finite_extension
+  have _hfin := finite_algEquiv_of_three_le_card_rationalBranchPlaces hex hg hx hdeg h3
   rw [← Subgroup.card_ker_mul_card_range (rationalBranchPermHom hF hex hg hx hdeg),
     ker_rationalBranchPermHom hF hex hg hx hdeg h3,
     IntermediateField.natCard_fixingSubgroup_of_finrank_eq_two k⟮x⟯ hdeg]
   refine Nat.mul_le_mul_left 2 (Subgroup.card_le_card_group _ |>.trans ?_)
   rw [Nat.card_perm, Nat.card_eq_fintype_card, Fintype.card_coe]
 
-include hF hex hg hx hdeg in
+omit [FiniteDimensional k⟮x⟯ F] [Algebra.IsSeparable k⟮x⟯ F] in
+include hg hx hdeg in
 /-- **The automorphism group of a hyperelliptic function field is finite** over an algebraically
 closed field of characteristic other than two: all `2g + 2 ≥ 6` branch places are rational. -/
-theorem finite_algEquiv_of_finrank_adjoin_eq_two [IsAlgClosed k] : Finite (F ≃ₐ[k] F) :=
-  finite_algEquiv_of_three_le_card_rationalBranchPlaces hF hex hg hx hdeg (by
-    rw [rationalBranchPlaces_eq_branchPlaces, card_branchPlaces hx hdeg]
-    omega)
+theorem finite_algEquiv_of_finrank_adjoin_eq_two [IsAlgClosed k] : Finite (F ≃ₐ[k] F) := by
+  have : FiniteDimensional k⟮x⟯ F := Module.finite_of_finrank_pos (by omega)
+  have : Algebra.IsSeparable k⟮x⟯ F := Algebra.isSeparable_of_finrank_eq_two
+    (by rw [← map_ofNat (algebraMap k k⟮x⟯) 2]; exact (map_ne_zero _).mpr two_ne_zero) hdeg
+  exact finite_algEquiv_of_three_le_card_rationalBranchPlaces isIntegrallyClosedIn_of_isAlgClosed
+    hg hx hdeg (by rw [rationalBranchPlaces_eq_branchPlaces, card_branchPlaces hx hdeg]; omega)
 
-include hF hex hg hx hdeg in
+omit [FiniteDimensional k⟮x⟯ F] [Algebra.IsSeparable k⟮x⟯ F] in
+include hg hx hdeg in
 /-- **The order of the automorphism group is at most `2 · (2g + 2)!`** over an algebraically closed
 field: the quotient by the hyperelliptic involution embeds in the symmetric group of the `2g + 2`
 branch places. -/
 theorem card_algEquiv_le_of_finrank_adjoin_eq_two [IsAlgClosed k] :
     Nat.card (F ≃ₐ[k] F) ≤ 2 * (2 * genus k F + 2).factorial := by
-  have h := card_algEquiv_le_of_three_le_card_rationalBranchPlaces hF hex hg hx hdeg (by
-    rw [rationalBranchPlaces_eq_branchPlaces, card_branchPlaces hx hdeg]
-    omega)
+  have : FiniteDimensional k⟮x⟯ F := Module.finite_of_finrank_pos (by omega)
+  have : Algebra.IsSeparable k⟮x⟯ F := Algebra.isSeparable_of_finrank_eq_two
+    (by rw [← map_ofNat (algebraMap k k⟮x⟯) 2]; exact (map_ne_zero _).mpr two_ne_zero) hdeg
+  have h := card_algEquiv_le_of_three_le_card_rationalBranchPlaces
+    isIntegrallyClosedIn_of_isAlgClosed hg hx hdeg
+    (by rw [rationalBranchPlaces_eq_branchPlaces, card_branchPlaces hx hdeg]; omega)
   rwa [rationalBranchPlaces_eq_branchPlaces, card_branchPlaces hx hdeg] at h
 
 end TauCeti
