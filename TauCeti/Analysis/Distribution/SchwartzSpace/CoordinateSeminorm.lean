@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
-public import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
-import TauCeti.Analysis.Distribution.TemperateGrowth
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Monomial
 import TauCeti.Analysis.Normed.Module.Multilinear.Basis
-import TauCeti.LinearAlgebra.Multilinear.Basis
 
 /-!
 # The Schwartz topology in coordinates
@@ -50,33 +46,7 @@ open scoped SchwartzMap
 namespace SchwartzMap
 
 variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {d : ℕ}
-
-/-- The iterated derivative of a Schwartz function along a word in the vectors `v i` depends only on
-the multi-index of the word. -/
-theorem iteratedLineDerivOp_comp_eq_multiIndexWord {n : ℕ} (v : Fin d → E) (r : Fin n → Fin d)
-    (f : 𝓢(E, F)) : ∂^{v ∘ r} f = ∂^{v ∘ multiIndexWord (wordMultiIndex r)} f := by
-  ext x
-  rw [iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_eq_iteratedFDeriv,
-    ← iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (mod_cast f.smooth _),
-    ← iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (mod_cast f.smooth _),
-    ← List.map_ofFn, ← List.map_ofFn,
-    ((ofFn_perm_ofFn_multiIndexWord r).map v).iteratedFDerivAlong_eq
-      (n := n) (mod_cast f.smooth _) (by simp)]
-
-/-- The coordinate partial derivatives of order `n` span the iterated derivatives of order `n` along
-constant vectors: `∂^{v} f` is the sum over the words `r` of length `n` of the products of
-coordinates `∏ j, b.repr (v j) (r j)` times the partial derivative for the multi-index of `r`. -/
-theorem iteratedLineDerivOp_eq_sum_multiIndexWord {n : ℕ} (b : Module.Basis (Fin d) ℝ E)
-    (v : Fin n → E) (f : 𝓢(E, F)) :
-    ∂^{v} f = ∑ r : Fin n → Fin d,
-      (∏ j, b.repr (v j) (r j)) • ∂^{b ∘ multiIndexWord (wordMultiIndex r)} f := by
-  ext x
-  simp_rw [← iteratedLineDerivOp_comp_eq_multiIndexWord]
-  simpa [iteratedLineDerivOp_eq_iteratedFDeriv, Function.comp_def] using
-    (iteratedFDeriv ℝ n f x).toMultilinearMap.apply_eq_sum_prod_repr_smul (fun _ ↦ b) v
-
-variable [RCLike 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+  [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {d : ℕ}
 
 variable (𝕜) in
 /-- The seminorm `p_{α,β}(f) = sup_x |x ^ α| ‖∂ ^ β f x‖` on Schwartz space, for multi-indices
@@ -85,24 +55,29 @@ variable (𝕜) in
 noncomputable def coordSeminorm (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) :
     Seminorm 𝕜 𝓢(E, F) :=
   (SchwartzMap.seminorm 𝕜 0 0).comp
-    (smulLeftCLM F (fun x ↦ ((∏ i, b.repr x i ^ α i : ℝ) : 𝕜)) ∘L
-      iteratedLineDerivOpCLM 𝕜 𝓢(E, F) (b ∘ multiIndexWord β)).toLinearMap
+    -- Unlike `smulLeftCLM`, `bilinLeftCLM` can be evaluated without a growth hypothesis.
+    ({
+      toFun f := bilinLeftCLM (ContinuousLinearMap.lsmul ℝ ℝ).flip
+        (g := fun x ↦ ∏ i, b.repr x i ^ α i)
+        (.prod _ fun i _ ↦ (Function.HasTemperateGrowth.id.basis_repr b i).fun_pow _)
+        (∂^{b ∘ multiIndexWord β} f)
+      map_add' f g := by rw [iteratedLineDerivOp_add, map_add]
+      map_smul' c f := by
+        ext x
+        simpa using smul_comm (∏ i, b.repr x i ^ α i) c _ } : 𝓢(E, F) →ₗ[𝕜] 𝓢(E, F))
 
 /-- The seminorm `p_{α,β}(f)` is the least upper bound of `|x ^ α| ‖∂ ^ β f x‖`. -/
 theorem coordSeminorm_le_iff {b : Module.Basis (Fin d) ℝ E} {α β : Fin d → ℕ} {f : 𝓢(E, F)}
     {M : ℝ} : coordSeminorm 𝕜 b α β f ≤ M ↔
       ∀ x, |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖ ≤ M := by
-  have : FiniteDimensional ℝ E := .of_basis b
-  have hα : (fun x ↦ ((∏ i, b.repr x i ^ α i : ℝ) : 𝕜)).HasTemperateGrowth :=
-    (RCLike.hasTemperateGrowth_ofReal 𝕜).comp <| Function.HasTemperateGrowth.prod _ fun i _ ↦
-      (Function.HasTemperateGrowth.basis_repr .id b i).fun_pow _
-  have key (x : E) : ‖smulLeftCLM F (fun x ↦ ((∏ i, b.repr x i ^ α i : ℝ) : 𝕜))
-      (∂^{b ∘ multiIndexWord β} f) x‖ =
-      |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖ := by
-    rw [smulLeftCLM_apply_apply hα, norm_smul, RCLike.norm_ofReal]
-  simp_rw [← key]
-  refine ⟨fun h x ↦ (norm_le_seminorm 𝕜 _ x).trans h, fun h ↦ ?_⟩
-  exact seminorm_le_bound 𝕜 0 0 _ ((norm_nonneg _).trans (h 0)) fun x ↦ by simpa using h x
+  simp only [coordSeminorm, Seminorm.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
+  refine ⟨fun h x ↦ ?_, fun h ↦ seminorm_le_bound 𝕜 0 0 _ ?_ fun x ↦ ?_⟩
+  · simpa only [bilinLeftCLM_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
+      norm_smul, Real.norm_eq_abs] using (norm_le_seminorm 𝕜 _ x).trans h
+  · exact (by positivity : (0 : ℝ) ≤ _).trans (h 0)
+  · simpa only [pow_zero, one_mul, norm_iteratedFDeriv_zero, bilinLeftCLM_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, norm_smul,
+      Real.norm_eq_abs] using h x
 
 variable (𝕜) in
 /-- The seminorm `p_{α,β}(f)` bounds `|x ^ α| ‖∂ ^ β f x‖` at every point `x`. -/
@@ -112,8 +87,8 @@ theorem le_coordSeminorm (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ
 
 /-- The seminorm `p_{α,β}` is at most a constant times the seminorm `sup_x ‖x‖ ^ k ‖D ^ n f x‖` with
 `k = |α|` and `n = |β|`. -/
-theorem coordSeminorm_le_mul_seminorm (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ)
-    (f : 𝓢(E, F)) :
+theorem coordSeminorm_le_mul_seminorm (f : 𝓢(E, F)) (b : Module.Basis (Fin d) ℝ E)
+    (α β : Fin d → ℕ) :
     coordSeminorm 𝕜 b α β f ≤ ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ (∑ i, α i) *
       (∏ i, ‖b i‖ ^ β i) * SchwartzMap.seminorm 𝕜 (∑ i, α i) (∑ i, β i) f := by
   refine coordSeminorm_le_iff.2 fun x ↦ ?_
@@ -133,7 +108,7 @@ theorem coordSeminorm_le_mul_seminorm (b : Module.Basis (Fin d) ℝ E) (α β : 
 /-- The seminorm `sup_x ‖x‖ ^ k ‖D ^ n f x‖` is at most a constant times the sum, over the
 multi-indices `β` of the words of length `n`, of `p_{0,β}` and of `‖b i‖ ^ k p_{k e_i,β}` for all
 coordinates `i`, where `k e_i` is `Pi.single i k`. -/
-theorem seminorm_le_mul_sum_coordSeminorm (b : Module.Basis (Fin d) ℝ E) (k n : ℕ) (f : 𝓢(E, F)) :
+theorem seminorm_le_mul_sum_coordSeminorm (f : 𝓢(E, F)) (b : Module.Basis (Fin d) ℝ E) (k n : ℕ) :
     SchwartzMap.seminorm 𝕜 k n f ≤
       (d + 1) ^ (k - 1) * ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ n *
         ∑ r : Fin n → Fin d, (coordSeminorm 𝕜 b 0 (wordMultiIndex r) f +
@@ -175,7 +150,7 @@ theorem withSeminorms_coordSeminorm (b : Module.Basis (Fin d) ℝ E) :
     (Seminorm.IsBounded.of_real fun ⟨k, n⟩ ↦ ?_)
   · refine ⟨{(∑ i, m.1 i, ∑ i, m.2 i)}, ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ (∑ i, m.1 i) *
       (∏ i, ‖b i‖ ^ m.2 i), fun f ↦ ?_⟩
-    simpa using coordSeminorm_le_mul_seminorm b m.1 m.2 f
+    simpa using coordSeminorm_le_mul_seminorm f b m.1 m.2
   · -- The weights `1` and `x_i ^ k`, and the multi-indices of the words of length `n`.
     let s : Finset ((Fin d → ℕ) × (Fin d → ℕ)) :=
       insert 0 (Finset.univ.image fun i ↦ Pi.single i k) ×ˢ
@@ -185,7 +160,7 @@ theorem withSeminorms_coordSeminorm (b : Module.Basis (Fin d) ℝ E) :
     let p (m : (Fin d → ℕ) × (Fin d → ℕ)) : Seminorm 𝕜 𝓢(E, F) := coordSeminorm 𝕜 b m.1 m.2
     have hs (m : (Fin d → ℕ) × (Fin d → ℕ)) (hm : m ∈ s) : p m f ≤ s.sup p f :=
       Seminorm.le_finset_sup_apply hm
-    refine (seminorm_le_mul_sum_coordSeminorm b k n f).trans ?_
+    refine (seminorm_le_mul_sum_coordSeminorm f b k n).trans ?_
     rw [mul_assoc _ (∑ _r : Fin n → Fin d, _), Finset.sum_mul]
     gcongr with r
     rw [add_mul, one_mul, Finset.sum_mul]

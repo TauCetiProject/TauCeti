@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
+public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Multilinear.Basis
 
 /-!
 # Directional differentiation and linear maps on Schwartz space
@@ -20,6 +23,10 @@ Directional derivatives of a Schwartz function commute, since its second derivat
 and they commute with translation (`SchwartzMap.lineDerivOp_compSubConstCLM`) and with
 multiplication by a constant from any normed field acting on the values, provided this action
 commutes with real scalar multiplication (`SchwartzMap.lineDerivOp_smul`).
+Hence an iterated derivative along a word in finitely many vectors depends only on the multi-index
+of the word (`SchwartzMap.iteratedLineDerivOp_comp_eq_multiIndexWord`), and the coordinate partial
+derivatives of order `n` in a basis span all iterated derivatives of order `n` along constant
+vectors (`SchwartzMap.iteratedLineDerivOp_eq_sum_multiIndexWord`).
 Near a point where a Schwartz function is constant, its line derivatives vanish
 (`SchwartzMap.lineDerivOp_eventuallyEq_zero`).
 For a Schwartz function valued in a finite `L^p` product, such as Euclidean space, taking a
@@ -248,6 +255,45 @@ protected theorem lineDerivOp_smul {R : Type*} [NormedField R] [NormedSpace R F]
     [SMulCommClass ℝ R F] (f : 𝓢(V, F)) (c : R) (v : V) : ∂_{v} (c • f) = c • ∂_{v} f := by
   ext x
   simp [lineDerivOp_apply_eq_fderiv, fderiv_const_smul f.differentiableAt]
+
+/-- Iterated directional differentiation commutes with multiplication by a constant `c` from any
+normed field `R` acting on the values, provided this action commutes with real scalar
+multiplication; see `SchwartzMap.lineDerivOp_smul`. -/
+@[simp]
+protected theorem iteratedLineDerivOp_smul {R : Type*} [NormedField R] [NormedSpace R F]
+    [SMulCommClass ℝ R F] (f : 𝓢(V, F)) (c : R) {n : ℕ} (v : Fin n → V) :
+    ∂^{v} (c • f) = c • ∂^{v} f := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [LineDeriv.iteratedLineDerivOp_succ_left, ih, SchwartzMap.lineDerivOp_smul,
+      ← LineDeriv.iteratedLineDerivOp_succ_left]
+
+open TauCeti in
+/-- The iterated derivative of a Schwartz function along a word in the vectors `v i` depends only on
+the multi-index of the word. -/
+theorem iteratedLineDerivOp_comp_eq_multiIndexWord (f : 𝓢(V, F)) {d n : ℕ} (v : Fin d → V)
+    (r : Fin n → Fin d) : ∂^{v ∘ r} f = ∂^{v ∘ multiIndexWord (wordMultiIndex r)} f := by
+  ext x
+  rw [iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_eq_iteratedFDeriv,
+    ← iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (mod_cast f.smooth _),
+    ← iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (mod_cast f.smooth _),
+    ← List.map_ofFn, ← List.map_ofFn,
+    ((ofFn_perm_ofFn_multiIndexWord r).map v).iteratedFDerivAlong_eq
+      (n := n) (mod_cast f.smooth _) (by simp)]
+
+open TauCeti in
+/-- The coordinate partial derivatives of order `n` span the iterated derivatives of order `n` along
+constant vectors: `∂^{v} f` is the sum over the words `r` of length `n` of the products of
+coordinates `∏ j, b.repr (v j) (r j)` times the partial derivative for the multi-index of `r`. -/
+theorem iteratedLineDerivOp_eq_sum_multiIndexWord (f : 𝓢(V, F)) {d n : ℕ}
+    (b : Module.Basis (Fin d) ℝ V) (v : Fin n → V) :
+    ∂^{v} f = ∑ r : Fin n → Fin d,
+      (∏ j, b.repr (v j) (r j)) • ∂^{b ∘ multiIndexWord (wordMultiIndex r)} f := by
+  ext x
+  simp_rw [← iteratedLineDerivOp_comp_eq_multiIndexWord]
+  simpa [iteratedLineDerivOp_eq_iteratedFDeriv, Function.comp_def] using
+    (iteratedFDeriv ℝ n f x).toMultilinearMap.apply_eq_sum_prod_repr_smul (fun _ ↦ b) v
 
 variable [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedSpace 𝕜 G]
 
