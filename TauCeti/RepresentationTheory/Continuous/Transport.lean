@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Character
 public import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # Transporting a continuous representation along a continuous linear equivalence
@@ -41,6 +42,8 @@ so nothing is lost by pinning a model.
 * `ContRepresentation.congr_refl` and `ContinuousLinearEquiv.congr_congr`: the
   transport is functorial, so "transportable onto" is an equivalence relation on representations
   (symmetry is `simp` from these two).
+* `LinearIsometryEquiv.norm_congr_sub_one`: transport along a linear isometry equivalence preserves
+  the operator-norm distance of each action operator to the identity.
 * `ContinuousLinearEquiv.character_congr`: the transport has the same character.
 * `LinearIsometryEquiv.matrixCoeff_congr`: the matrix coefficients of the transport at the
   transported vectors are those of the original representation.
@@ -116,6 +119,20 @@ theorem congr_congr {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] (e :
   DFunLike.ext _ _ fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
 
 end Congr
+
+section CongrNorm
+
+variable {𝕜 G V W : Type*} [NontriviallyNormedField 𝕜] [Monoid G]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+
+/-- Transport along a linear isometry equivalence preserves the operator-norm distance of each
+action operator to the identity. -/
+theorem _root_.LinearIsometryEquiv.norm_congr_sub_one (e : V ≃ₗᵢ[𝕜] W)
+    (π : ContRepresentation 𝕜 G V) (g : G) :
+    ‖congr e.toContinuousLinearEquiv π g - 1‖ = ‖π g - 1‖ := by
+  rw [coe_congr, ← e.norm_conjContinuousAlgEquiv_apply (π g - 1), _root_.map_sub, map_one]
+
+end CongrNorm
 
 section CongrCharacter
 

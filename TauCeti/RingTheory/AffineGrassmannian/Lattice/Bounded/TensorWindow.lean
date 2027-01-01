@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.BaseChange
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.CoefficientWindow
 public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
 public import TauCeti.RingTheory.Grassmannian.Basic
+import TauCeti.LinearAlgebra.Submodule.Correspondence
 import TauCeti.RingTheory.Grassmannian.BaseChange
 
 /-!
@@ -30,7 +32,14 @@ with the submodules of `A ⊗[R] latticeQuotient R (ι → R) (-N) N` that the s
 whose quotient is finite projective over `A`. This identification commutes with arbitrary base
 change of `A` (`TauCeti.ProjectiveLattice.boundedTensorEquiv_baseChange`). Raising the bound from
 `N` to `N + 1` takes the inverse image under the upper projection followed by the image under
-the lower inclusion of windows (`TauCeti.ProjectiveLattice.boundedTensorEquiv_succ`).
+the lower inclusion of windows (`TauCeti.ProjectiveLattice.boundedTensorEquiv_succ`). For any
+submodule `K` of the smaller window, this gives a submodule `K'` of the larger one. For a Laurent
+vector `v`, the class of `v` in the larger window agrees modulo `K'` with the coefficientwise lift
+of its class in the smaller one
+(`mk_sub_baseChange_windowTransitionInclusion_comp_section_mk_mem_map_comap` in the namespace
+`TauCeti.AffineGrassmannian`), and the lowest coefficient of its class is the coefficient of
+`X ^ (-N - 1)` of `v`
+(`TauCeti.AffineGrassmannian.baseChange_windowTransitionLowestCoeff_symm_mk`).
 
 The quotient by the submodule of `Λ` is `X ^ (-N) A⟦X⟧^ι ⧸ Λ`
 (`TauCeti.ProjectiveLattice.quotientBoundedTensorEquiv`), and powers of the shift detect the
@@ -190,7 +199,83 @@ theorem piLatticeQuotientTensorEquiv_rTensor
   | tmul x q => simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
   | add y z hy hz => simp only [map_add, Pi.add_apply, hy, hz]
 
+omit [Algebra A B] [IsScalarTower R A B] in
+/-- Scalar extension along a homomorphism `φ` of `R`-algebras sends the tensor of the class of a
+Laurent vector `v` to the tensor of the class of its coefficientwise image. -/
+theorem rTensor_piLatticeQuotientTensorEquiv_symm_mk (φ : A →ₐ[R] B) (v : piLattice A ι a) :
+    φ.toLinearMap.rTensor _
+        ((piLatticeQuotientTensorEquiv R A ι a b).symm (Submodule.Quotient.mk v)) =
+      (piLatticeQuotientTensorEquiv R B ι a b).symm (Submodule.Quotient.mk
+        ⟨fun i ↦ HahnSeries.mapRingHom (φ : A →+* B) (v.val i),
+          map_mem_piLattice v.property⟩) := by
+  algebraize [(φ : A →+* B)]
+  have : IsScalarTower R A B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  have h := piLatticeQuotientTensorEquiv_rTensor (B := B)
+    ((piLatticeQuotientTensorEquiv R A ι a b).symm (Submodule.Quotient.mk v))
+  rw [LinearEquiv.apply_symm_apply, piLatticeQuotientMap_mk] at h
+  -- the algebra structure of `B` over `A` is the one defined by `φ`
+  exact (LinearEquiv.eq_symm_apply _).2 h
+
 end TauCeti.LaurentSeries
+
+namespace TauCeti.AffineGrassmannian
+
+/-! ### Classes of Laurent vectors in consecutive windows -/
+
+open TauCeti.LaurentSeries
+
+variable (R : Type*) [CommRing R] (n N : ℕ) {A : Type*} [CommRing A] [Algebra R A]
+
+/-- For `v ∈ X ^ (-N) A⟦X⟧ⁿ`, the class of `v` in the window `[-N-1,N+1)` agrees with the
+coefficientwise lift of its class in the window `[-N,N)`, modulo the submodule which `K` gives. -/
+theorem mk_sub_baseChange_windowTransitionInclusion_comp_section_mk_mem_map_comap
+    (K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (Fin n → R) (-(N : ℤ)) N))
+    (v : piLattice A (Fin n) (-(N : ℤ))) :
+    (piLatticeQuotientTensorEquiv R A (Fin n) (-((N : ℤ) + 1)) ((N : ℤ) + 1)).symm
+          (Submodule.Quotient.mk ⟨v, piLattice_antitone (by omega) v.property⟩) -
+        (windowTransitionInclusion R n N ∘ₗ windowTransitionSection R n N).baseChange A
+          ((piLatticeQuotientTensorEquiv R A (Fin n) (-(N : ℤ)) N).symm
+            (Submodule.Quotient.mk v)) ∈
+      (K.comap ((windowTransitionProjection R n N).baseChange A)).map
+        ((windowTransitionInclusion R n N).baseChange A) := by
+  -- compare both classes with the class of `v` in the window `[-N,N+1)`
+  have h := Submodule.sub_mem_map_comap
+    (baseChange_windowTransitionProjection_comp_section R n N A)
+    ((windowTransitionInclusion R n N).baseChange A) K
+    ((piLatticeQuotientTensorEquiv R A (Fin n) (-(N : ℤ)) ((N : ℤ) + 1)).symm
+      (Submodule.Quotient.mk v))
+  rwa [← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
+    (LinearEquiv.eq_symm_apply _).2 (piLatticeQuotientTensorEquiv_inclusion_symm_mk _ v),
+    (LinearEquiv.eq_symm_apply _).2 (piLatticeQuotientTensorEquiv_projection_symm_mk _ v)] at h
+
+/-- The scalar extension of the lowest coefficient of the window `[-N-1,N+1)` reads the lowest
+coefficient of the corresponding Laurent jet. -/
+theorem piScalarRight_baseChange_windowTransitionLowestCoeff
+    (y : A ⊗[R] HahnModule.latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1))
+    (i : Fin n) :
+    TensorProduct.piScalarRight R A A (Fin n)
+        ((windowTransitionLowestCoeff R n N).baseChange A y) i =
+      piLatticeQuotientEquiv A (Fin n) _ _ (piLatticeQuotientTensorEquiv R A (Fin n) _ _ y) i
+        ⟨-((N : ℤ) + 1), Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩ := by
+  induction y using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, Pi.add_apply, hy, hz]
+  | tmul x w => simp
+
+/-- On the class of `v ∈ X ^ (-N - 1) A⟦X⟧ⁿ`, the scalar extension of the lowest coefficient is the
+coefficient of `X ^ (-N - 1)` of `v`. -/
+theorem baseChange_windowTransitionLowestCoeff_symm_mk
+    (v : piLattice A (Fin n) (-((N : ℤ) + 1))) :
+    (windowTransitionLowestCoeff R n N).baseChange A
+        ((piLatticeQuotientTensorEquiv R A (Fin n) (-((N : ℤ) + 1)) ((N : ℤ) + 1)).symm
+          (Submodule.Quotient.mk v)) =
+      (TensorProduct.piScalarRight R A A (Fin n)).symm
+        fun i ↦ (v.val i).coeff (-((N : ℤ) + 1)) := by
+  rw [LinearEquiv.eq_symm_apply]
+  funext k
+  rw [piScalarRight_baseChange_windowTransitionLowestCoeff, LinearEquiv.apply_symm_apply,
+    piLatticeQuotientEquiv_mk]
+
+end TauCeti.AffineGrassmannian
 
 namespace TauCeti.ProjectiveLattice
 

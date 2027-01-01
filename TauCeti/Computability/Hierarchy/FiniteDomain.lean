@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import TauCeti.Computability.Hierarchy.Closure
 public import TauCeti.Computability.Hierarchy.One
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Computability.Partrec.Code
 import TauCeti.Computability.SingleOracle.Padding
 import TauCeti.Computability.SingleOracle.Prefix
 import TauCeti.Computability.SingleOracle.Recursion
@@ -443,23 +444,19 @@ theorem IsSigma.oneOneReducible_finite_dom_eval (hp : IsSigma ∅ 2 p) :
   obtain ⟨q, hq, hpq⟩ := isSigma_succ_iff.1 hp
   have hre : REPred (fun a : α × ℕ => ¬q a) :=
     isSigma_one_empty_iff_rePred.1 (isSigma_not_iff.2 hq)
-  obtain ⟨d, hd⟩ := Nat.Partrec.Code.exists_code.1 hre
-  let f : α → Nat.Partrec.Code := fun x => (d.curry (encode x)).prefixDom
+  let f : α → Nat.Partrec.Code := fun x => (hre.to₂.specialize x).prefixDom
   have hf : Primrec f :=
-    Nat.Partrec.Code.primrec_prefixDom.comp
-      (Nat.Partrec.Code.primrec₂_curry.comp (Primrec.const d) Primrec.encode)
+    Nat.Partrec.Code.primrec_prefixDom.comp hre.to₂.primrec_specialize
   refine ⟨f, hf.to_comp, ?_, fun x => ?_⟩
   · intro x₁ x₂ h
-    exact encode_injective
-      (Nat.Partrec.Code.curry_inj (Nat.Partrec.Code.prefixDom_inj.1 h)).2
+    exact hre.to₂.specialize_inj.1 (Nat.Partrec.Code.prefixDom_inj.1 h)
   · rw [hpq x]
-    simp only [f, Nat.Partrec.Code.finite_dom_eval_prefixDom_iff, Nat.Partrec.Code.eval_curry]
+    simp only [f, Nat.Partrec.Code.finite_dom_eval_prefixDom_iff]
     refine exists_congr fun y => ?_
-    have hdy := congrFun hd (encode (x, y))
-    rw [encodek, encode_prod_val, encode_nat] at hdy
-    have hdom : (d.eval (Nat.pair (encode x) y)).Dom ↔ ¬q (x, y) := by
-      simp [hdy, Part.assert]
-    exact (not_iff_comm.1 hdom.symm).symm
+    have hdom : ((hre.to₂.specialize x).eval y).Dom ↔ ¬q (x, y) := by
+      rw [← encode_nat y, hre.to₂.eval_specialize]
+      simp [Part.assert]
+    rw [hdom, not_not]
 
 /-- The finite-domain predicate on ordinary `Nat.Partrec.Code` programs is one-one equivalent to
 `finiteDomain ∅`. -/

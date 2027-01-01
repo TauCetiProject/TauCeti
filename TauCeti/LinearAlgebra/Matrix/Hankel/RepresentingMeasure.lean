@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Markov
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -53,6 +54,10 @@ The finite-support moment determinacy theorem
 
 ## Main results
 
+* `TauCeti.Represents.isProbabilityMeasure`: a measure representing `m` with `m 0 = 1` is a
+  probability measure.
+* `TauCeti.Represents.ae_abs_le`: a measure representing `m` is carried by `[-R, R]` when
+  `m (2 * n) ≤ C * R ^ (2 * n)` for all `n`.
 * `TauCeti.RepresentsUpTo.integral_eval`: integration against a representing measure is the
   Riesz functional on the polynomials of degree at most `d`.
 * `TauCeti.RepresentsUpTo.dotProduct_hankelMatrix_mulVec`: the Hankel form of the section of
@@ -170,6 +175,22 @@ theorem Represents.integrable_pow (h : Represents μ m) (k : ℕ) :
 /-- The integral of `x ^ k` against a measure representing `m` is `m k`. -/
 theorem Represents.integral_pow (h : Represents μ m) (k : ℕ) : ∫ x, x ^ k ∂μ = m k :=
   (h k).2
+
+/-- A measure representing a sequence `m` with `m 0 = 1` is a probability measure. -/
+theorem Represents.isProbabilityMeasure (h : Represents μ m) (h0 : m 0 = 1) :
+    IsProbabilityMeasure μ := by
+  have := (h.representsUpTo 0).isFiniteMeasure
+  have h1 : μ.real Set.univ = 1 := by simpa [h0] using h.integral_pow 0
+  exact ⟨by rw [← ofReal_measureReal, h1, ENNReal.ofReal_one]⟩
+
+/-- **Supports from moment growth.** If `μ` represents `m` and the even moments grow at most like
+`m (2 * n) ≤ C * R ^ (2 * n)` for some `R ≥ 0`, then `μ` is carried by `[-R, R]`. -/
+theorem Represents.ae_abs_le (h : Represents μ m) {C R : ℝ} (hR : 0 ≤ R)
+    (hm : ∀ n, m (2 * n) ≤ C * R ^ (2 * n)) : ∀ᵐ x ∂μ, |x| ≤ R := by
+  have := measure_lt_abs_eq_zero_of_integral_pow_le (f := fun x : ℝ => x) hR
+    (fun n => h.integrable_pow (2 * n)) fun n => (h.integral_pow (2 * n)).trans_le (hm n)
+  rw [ae_iff]
+  simpa only [not_le] using this
 
 end Defs
 

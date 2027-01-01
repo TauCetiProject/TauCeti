@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Algebra.Polynomial.EraseLead
 public import Mathlib.Algebra.Polynomial.RingDivision
@@ -14,10 +15,12 @@ public import Mathlib.Algebra.Polynomial.RingDivision
 
 The coefficients of `p(-X)` are those of `p` with alternating signs
 (`Polynomial.coeff_comp_neg_X`), and erasing the leading term commutes with `X ↦ -X`
-(`Polynomial.eraseLead_comp_neg_X`). Comparing the lowest nonzero coefficients shows that if
-`p(-X) = c p` for a nonzero `p` over a domain, then `c = (-1) ^ m`, where `m` is the multiplicity
-of `0` as a root of `p` (`Polynomial.neg_one_pow_rootMultiplicity_zero_of_comp_neg_X_eq`): an even
-or odd polynomial vanishes at `0` to even or odd order.
+(`Polynomial.eraseLead_comp_neg_X`). So `p(-X)` is monic of degree `n` exactly when `p` has degree
+`n` and leading coefficient `(-1) ^ n` (`Polynomial.isMonicOfDegree_comp_neg_X_iff`). Comparing
+the lowest nonzero coefficients shows that if `p(-X) = c p` for a nonzero `p` over a domain, then
+`c = (-1) ^ m`, where `m` is the multiplicity of `0` as a root of `p`
+(`Polynomial.neg_one_pow_rootMultiplicity_zero_of_comp_neg_X_eq`): an even or odd polynomial
+vanishes at `0` to even or odd order.
 -/
 
 public section
@@ -39,6 +42,16 @@ theorem eraseLead_comp_neg_X (p : R[X]) : (p.comp (-X)).eraseLead = p.eraseLead.
   ext n
   simp only [eraseLead_coeff, coeff_comp_neg_X, natDegree_comp_neg_X]
   split_ifs <;> simp
+
+/-- `p(-X)` is monic of degree `n` exactly when `(-1) ^ n p` is, that is, when `p` has degree `n`
+and leading coefficient `(-1) ^ n`. -/
+theorem isMonicOfDegree_comp_neg_X_iff {p : R[X]} {n : ℕ} :
+    (p.comp (-X)).IsMonicOfDegree n ↔ ((-1) ^ n * p).IsMonicOfDegree n := by
+  have hu : IsUnit ((-1 : R) ^ n) := isUnit_neg_one.pow n
+  rw [show ((-1) ^ n : R[X]) = C ((-1) ^ n) by simp, isMonicOfDegree_iff', isMonicOfDegree_iff',
+    natDegree_comp_neg_X, natDegree_C_mul_of_isUnit hu, Monic, Monic, comp_neg_X_leadingCoeff_eq,
+    leadingCoeff_C_mul_of_isUnit hu]
+  exact and_congr_right fun h ↦ by rw [h]
 
 /-- If `p(-X) = c p` for a nonzero polynomial `p` over a domain, then `c = (-1) ^ m`, where `m` is
 the multiplicity of `0` as a root of `p`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Invertible
 
 /-!
@@ -80,6 +81,14 @@ noncomputable def operCoordChange (φ : FormalCoordinate R) : R⸨X⸩ ≃ R⸨X
 theorem operCoordChange_apply (φ : FormalCoordinate R) (q : R⸨X⸩) :
     operCoordChange φ q =
       LaurentSeries.substFormEquiv 2 φ q - HahnSeries.C ⅟(2 : R) * φ.schwarzian := (rfl)
+
+/-- The formula `q^φ = (φ')² q(φ) - (1/2) {φ, X}` in terms of the unit `φ'` of `R⸨X⸩` and its
+Schwarzian along `d/dX`. -/
+theorem operCoordChange_eq (φ : FormalCoordinate R) (q : R⸨X⸩) :
+    operCoordChange φ q = (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
+      ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit := by
+  rw [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
+    HahnSeries.invOf_ofNat, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
 
 @[simp]
 theorem operCoordChange_one : operCoordChange (1 : FormalCoordinate R) = .refl _ :=
@@ -189,15 +198,8 @@ theorem exists_pointGauge_eq_operTangent_operCoordChange (φ : FormalCoordinate 
       (tangentOfMatrix 2 ((φ.derivativeUnit : R⸨X⸩) • A.map (LaurentSeries.substAlgEquiv φ))) =
         operTangent R (operCoordChange φ q) := by
   have h := exists_pointGauge_smul_map_eq_operTangent (laurentSeriesAlgebraDerivation R)
-    (laurentSeriesAlgebraDerivation R) (σ := (LaurentSeries.substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩))
-    (v := φ.derivativeUnit)
-    (fun f ↦ by rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]) hA
-  have hq : (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
-      ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit =
-        operCoordChange φ q := by
-    rw [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
-      HahnSeries.invOf_ofNat, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
-  simpa only [RingHom.coe_coe, hq] using h
+    (laurentSeriesAlgebraDerivation R) φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hA
+  simpa only [RingHom.coe_coe, operCoordChange_eq] using h
 
 /-! ### The action of vector fields -/
 
@@ -221,6 +223,24 @@ theorem operLieDeriv_eq (a q : R⸨X⸩) :
   simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply,
     laurentSeriesAlgebraDerivation_apply, Function.iterate_succ, Function.iterate_zero,
     Function.comp_apply, id_eq, HahnSeries.invOf_ofNat, map_ofNat]
+
+section Relative
+
+-- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- The infinitesimal change of coordinate, written with the derivation of Laurent series as a
+derivation over a base ring `k`. -/
+theorem operLieDeriv_eq_relativeLaurentSeriesDerivation (k : Type*) [CommRing k] [Algebra k R]
+    (v q : R⸨X⸩) :
+    operLieDeriv v q = v * relativeLaurentSeriesDerivation k R q +
+      2 * (relativeLaurentSeriesDerivation k R v * q) - ⅟(2 : R⸨X⸩) *
+        relativeLaurentSeriesDerivation k R (relativeLaurentSeriesDerivation k R
+          (relativeLaurentSeriesDerivation k R v)) := by
+  simp only [operLieDeriv_eq, relativeLaurentSeriesDerivation_apply,
+    laurentSeriesAlgebraDerivation_apply]
+
+end Relative
 
 @[simp]
 theorem operLieDeriv_zero (q : R⸨X⸩) : operLieDeriv 0 q = 0 := by
@@ -257,6 +277,20 @@ theorem mapRingHom_operLieDeriv {S : Type*} [CommRing S] [Invertible (2 : S)] (�
   simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, Function.iterate_succ,
     Function.iterate_zero, Function.comp_apply, id_eq, map_sub, map_add, map_mul,
     _root_.LaurentSeries.derivative_mapRingHom, map_invOf_ofNat, map_ofNat]
+
+/-- Up to elements killed by the scalar `e`, the infinitesimal change of coordinate `δ_a q` depends
+only on `a` and `q` up to such elements. -/
+theorem C_mul_operLieDeriv_congr {e : R} {a a' q q' : R⸨X⸩}
+    (ha : HahnSeries.C e * a = HahnSeries.C e * a')
+    (hq : HahnSeries.C e * q = HahnSeries.C e * q') :
+    HahnSeries.C e * operLieDeriv a q = HahnSeries.C e * operLieDeriv a' q' := by
+  let D := laurentSeriesAlgebraDerivation R
+  have hD {b b' : R⸨X⸩} (h : HahnSeries.C e * b = HahnSeries.C e * b') :
+      HahnSeries.C e * D b = HahnSeries.C e * D b' := by
+    simpa [D] using congrArg D h
+  rw [operLieDeriv_eq, operLieDeriv_eq]
+  linear_combination a * hD hq + D q' * ha + 2 * (D a * hq + q' * hD ha) -
+    ⅟(2 : R⸨X⸩) * hD (hD (hD ha))
 
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/
