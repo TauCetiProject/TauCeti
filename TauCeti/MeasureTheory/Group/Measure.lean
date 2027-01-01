@@ -363,13 +363,9 @@ theorem isMulLeftInvariant_comap_of_map_mul_left_eq_self {G M F : Type*} [Group 
       Measure.comap_apply₀ _ _ hc.1 hc.2 (hs.preimage (by fun_prop)).nullMeasurableSet,
       Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet]
     have himg : f '' ((g * ·) ⁻¹' s) = (f g * ·) ⁻¹' (f '' s) := by
-      ext x
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        exact ⟨g * y, hy, by simp⟩
-      · rintro ⟨y, hy, hyx⟩
-        refine ⟨g⁻¹ * y, by simpa using hy, ?_⟩
-        rw [map_mul, hyx, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
+      refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ ⟨g * y, hy, map_mul f g y⟩) ?_
+      rintro x ⟨y, hy, hyx⟩
+      exact ⟨g⁻¹ * y, by simpa using hy, by simp [hyx, ← mul_assoc, ← map_mul f]⟩
     rw [himg, ← Measure.map_apply₀ (by fun_prop) ((h g).symm ▸ hc.2 s hs), h g]
   · rw [Measure.comap_undef hc, Measure.map_zero]
 
@@ -405,13 +401,9 @@ theorem isMulRightInvariant_comap_of_map_mul_right_eq_self {G M F : Type*} [Grou
       Measure.comap_apply₀ _ _ hc.1 hc.2 (hs.preimage (by fun_prop)).nullMeasurableSet,
       Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet]
     have himg : f '' ((· * g) ⁻¹' s) = (· * f g) ⁻¹' (f '' s) := by
-      ext x
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        exact ⟨y * g, hy, by simp⟩
-      · rintro ⟨y, hy, hyx⟩
-        refine ⟨y * g⁻¹, by simpa using hy, ?_⟩
-        rw [map_mul, hyx, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
+      refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ ⟨y * g, hy, map_mul f y g⟩) ?_
+      rintro x ⟨y, hy, hyx⟩
+      exact ⟨y * g⁻¹, by simpa using hy, by simp [hyx, mul_assoc, ← map_mul f]⟩
     rw [himg, ← Measure.map_apply₀ (by fun_prop) ((h g).symm ▸ hc.2 s hs), h g]
   · rw [Measure.comap_undef hc, Measure.map_zero]
 
