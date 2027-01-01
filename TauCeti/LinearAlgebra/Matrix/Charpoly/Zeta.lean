@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Charpoly.Projective
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
@@ -55,6 +56,8 @@ surface of genus one acting on `H₁` by `A` is
 
 * `Matrix.mk_trace_pow_succ_mul_charpolyRev`: Newton's identities as the power series identity
   `(∑ₖ tr (A ^ (k + 1)) Xᵏ) det (1 - X A) = -d/dX det (1 - X A)`.
+* `LinearMap.mk_projectiveTrace_pow_succ_mul_projectiveCharpolyRev`: the same identity for an
+  endomorphism of a finite projective module.
 * `Matrix.logOf_charpolyRev`: `log det (1 - X A) = -∑ₖ tr (A ^ k) Xᵏ / k`.
 * `Matrix.subst_exp_mul_charpolyRev`, `Matrix.subst_exp_eq_inv_charpolyRev`: the trace–determinant
   formula `exp (∑ₖ tr (A ^ k) Xᵏ / k) = det (1 - X A)⁻¹`.
@@ -197,6 +200,31 @@ end FinTwo
 end Matrix
 
 namespace LinearMap
+
+section Projective
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
+  [Module.Projective R M]
+
+/-- **Newton's identities for a finite projective module.** The generating series of the traces of
+the positive powers of `f` is minus the logarithmic derivative of `det (1 - X f)`:
+`(∑ₖ tr (f ^ (k + 1)) Xᵏ) det (1 - X f) = -d/dX det (1 - X f)`. -/
+theorem mk_projectiveTrace_pow_succ_mul_projectiveCharpolyRev (f : Module.End R M) :
+    (PowerSeries.mk fun k ↦ projectiveTrace R M (f ^ (k + 1))) * (projectiveCharpolyRev f : R⟦X⟧) =
+      -d⁄dX (projectiveCharpolyRev f : R⟦X⟧) := by
+  obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  have hσ : (σ ∘ₗ f ∘ₗ π) ∘ₗ σ = σ ∘ₗ f := by rw [comp_assoc, comp_assoc, h, comp_id]
+  have hpow (k : ℕ) : (σ ∘ₗ f ∘ₗ π : Module.End R (Fin n → R)) ^ (k + 1) =
+      (σ ∘ₗ (f ^ (k + 1) : Module.End R M)) ∘ₗ π := by
+    rw [pow_succ, Module.End.mul_eq_comp, ← comp_assoc, Module.End.commute_pow_left_of_commute hσ,
+      pow_succ, Module.End.mul_eq_comp, comp_assoc, comp_assoc, comp_assoc]
+  rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin n)) π σ h,
+    ← Matrix.mk_trace_pow_succ_mul_charpolyRev]
+  congr 3 with k
+  rw [LinearMap.toMatrix_pow, ← trace_eq_matrix_trace, hpow, ← projectiveTrace_eq_trace,
+    projectiveTrace_cyclic, ← comp_assoc, h, id_comp]
+
+end Projective
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [Module.Finite R M]

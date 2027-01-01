@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 -- `AlgHom.projectiveCharpolyRev_lmul_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Polynomial.QDerivative
+import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -50,6 +51,10 @@ If `π : R ^ n → M` and `σ : M → R ^ n` split `M` off a free module, then
 * it commutes with base change (`LinearMap.projectiveCharpolyRev_baseChange`);
 * it is `1` for the zero endomorphism (`LinearMap.projectiveCharpolyRev_zero`) and is unchanged
   by passing to the transpose `f.dualMap` (`LinearMap.projectiveCharpolyRev_dualMap`);
+* it agrees for `g ∘ f` and `f ∘ g`, where `f : M → N` and `g : N → M` are linear maps between
+  finite projective modules of possibly different ranks
+  (`LinearMap.projectiveCharpolyRev_comp_comm`), and it is multiplicative in short exact
+  sequences (`LinearMap.projectiveCharpolyRev_eq_mul_of_exact`);
 * scaling `f` by `c` rescales the variable, `det (1 - X (c f)) = det (1 - c X f)`
   (`LinearMap.projectiveCharpolyRev_smul`), so the coefficient in degree `i` is multiplied by
   `c ^ i` (`LinearMap.coeff_projectiveCharpolyRev_smul`), and the polynomials for `c f` and `f`
@@ -235,6 +240,46 @@ theorem projectiveCharpolyRev_zero : projectiveCharpolyRev (0 : Module.End R M) 
   obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin n)) π σ h, zero_comp,
     comp_zero, map_zero, Matrix.charpolyRev_zero]
+
+/-- **Cyclicity.** `det (1 - X g f) = det (1 - X f g)` for linear maps `f : M → N` and `g : N → M`
+between finite projective modules. Unlike the determinants of `g ∘ f` and `f ∘ g`, these agree
+without a hypothesis on the ranks. -/
+theorem projectiveCharpolyRev_comp_comm {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.Finite R N] [Module.Projective R N] (f : M →ₗ[R] N) (g : N →ₗ[R] M) :
+    projectiveCharpolyRev (g ∘ₗ f) = projectiveCharpolyRev (f ∘ₗ g) := by
+  obtain ⟨m, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  obtain ⟨n, π', σ', -, -, h'⟩ := Module.Finite.exists_comp_eq_id_of_projective R N
+  have hM : σ ∘ₗ (g ∘ₗ f) ∘ₗ π = (σ ∘ₗ g ∘ₗ π') ∘ₗ (σ' ∘ₗ f ∘ₗ π) := by
+    ext x : 2
+    simp [← comp_apply π' σ', h']
+  have hN : σ' ∘ₗ (f ∘ₗ g) ∘ₗ π' = (σ' ∘ₗ f ∘ₗ π) ∘ₗ (σ ∘ₗ g ∘ₗ π') := by
+    ext x : 2
+    simp [← comp_apply π σ, h]
+  rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin m)) π σ h,
+    projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin n)) π' σ' h', hM, hN,
+    toMatrix_comp _ (Pi.basisFun R (Fin n)), toMatrix_comp _ (Pi.basisFun R (Fin m)),
+    Matrix.charpolyRev_mul_comm]
+
+open scoped TensorProduct in
+/-- **Multiplicativity in short exact sequences.** Let `0 → M' → M → M'' → 0` be a short exact
+sequence of finite projective modules, given by an injective `i`, a surjective `p` and
+`Function.Exact i p`. If the endomorphisms `f'`, `f` and `f''` of the three terms are intertwined by
+`i` and `p`, then `det (1 - X f) = det (1 - X f') * det (1 - X f'')`. -/
+theorem projectiveCharpolyRev_eq_mul_of_exact {M' M'' : Type*} [AddCommGroup M'] [Module R M']
+    [Module.Finite R M'] [Module.Projective R M'] [AddCommGroup M''] [Module R M'']
+    [Module.Finite R M''] [Module.Projective R M''] {i : M' →ₗ[R] M} {p : M →ₗ[R] M''}
+    (hi : Function.Injective i) (hip : Function.Exact i p) (hp : Function.Surjective p)
+    {f : Module.End R M} {f' : Module.End R M'} {f'' : Module.End R M''}
+    (hf' : f ∘ₗ i = i ∘ₗ f') (hf'' : p ∘ₗ f = f'' ∘ₗ p) :
+    projectiveCharpolyRev f = projectiveCharpolyRev f' * projectiveCharpolyRev f'' := by
+  simp only [projectiveCharpolyRev_def]
+  refine projectiveDet_eq_mul_of_exact (i := i.baseChange R[X]) (p := p.baseChange R[X])
+    (Module.Flat.lTensor_preserves_injective_linearMap i hi) (lTensor_exact R[X] hip hp)
+    (p.baseChange_surjective R[X] hp) ?_ ?_
+  · ext m
+    simp [← comp_apply f i, hf']
+  · ext m
+    simp [← comp_apply p f, hf'']
 
 /-- Scaling `f` by `c` rescales the variable: `det (1 - X (c f))` is `det (1 - X f)` evaluated at
 `c X`. -/
