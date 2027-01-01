@@ -87,8 +87,8 @@ theorem hallLittlewoodAlternant_comp_perm (t : R) (x : Fin n → L) (a : Fin n �
   refine Fintype.sum_equiv (Equiv.mulLeft σ) _ _ fun w ↦ ?_
   simp [smul_smul, ← mul_assoc]
 
-/-- At nonzero points `x_i`, adding a constant `c` to the exponents multiplies the alternating sum by
-`(∏ i, x_i) ^ c`. -/
+/-- At nonzero points `x_i`, adding a constant `c` to the exponents multiplies the alternating sum
+by `(∏ i, x_i) ^ c`. -/
 theorem hallLittlewoodAlternant_add_const (t : R) {x : Fin n → L} (hx : ∀ i, x i ≠ 0)
     (a : Fin n → ℤ) (c : ℤ) :
     hallLittlewoodAlternant t x (fun i ↦ a i + c) =

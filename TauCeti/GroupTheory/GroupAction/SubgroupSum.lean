@@ -71,14 +71,14 @@ theorem actionSum_smul (H : Subgroup G) (f : X → V) {h : G} (hh : h ∈ H) (x 
     H.actionSum f (h • x) = H.actionSum f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
   simp only [actionSum_apply]
-  exact Fintype.sum_equiv (Equiv.mulRight ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ fun σ ↦ by simp
+  exact Fintype.sum_equiv (Equiv.mulRight ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ (by simp)
 
 /-- The sums over `H` do not change when the function is translated by an element of `H`. -/
 theorem actionSum_comp_smul (H : Subgroup G) (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
     H.actionSum (fun y ↦ f (h • y)) x = H.actionSum f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
   simp only [actionSum_apply]
-  exact Fintype.sum_equiv (Equiv.mulLeft ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ fun σ ↦ by simp
+  exact Fintype.sum_equiv (Equiv.mulLeft ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ (by simp)
 
 /-- The sums over `H` are additive in the function. -/
 theorem actionSum_sum (H : Subgroup G) {ι : Type*} (s : Finset ι) (f : ι → X → V) (x : X) :
@@ -115,10 +115,7 @@ theorem card_nsmul_actionSum_eq_of_le {H P : Subgroup G} (hHP : H ≤ P) {f : X 
   have := Fintype.ofFinite (P.map (toPermHom G X))
   have h₁ : Nat.card (H.map (toPermHom G X)) • P.actionSum f x =
       ∑ σ : H.map (toPermHom G X), P.actionSum f ((σ : Equiv.Perm X) x) := by
-    rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
-    refine (sum_eq_card_nsmul fun σ _ ↦ ?_).symm
-    obtain ⟨_, g, hg, rfl⟩ := σ
-    exact P.actionSum_smul f (hHP hg) x
+    rw [← actionSum_apply, H.actionSum_of_forall_smul_eq fun g hg ↦ P.actionSum_smul f (hHP hg) x]
   have h₂ : Nat.card (P.map (toPermHom G X)) • H.actionSum f x =
       ∑ τ : P.map (toPermHom G X), H.actionSum (fun y ↦ f ((τ : Equiv.Perm X) y)) x := by
     rw [Nat.card_eq_fintype_card, ← Finset.card_univ]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Reindexing sums and products over increasing pairs
@@ -95,6 +96,7 @@ theorem sum_filter_lt_add_smul_single_sub_single {A : Type*} [Ring A] {i j : ι}
     grind
   simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sum_add_distrib, ← mul_sum,
     sum_sub_distrib, h, hcard]
-  rw [Nat.cast_add, Nat.cast_one, sub_add_cancel_left, mul_neg_one, sub_eq_add_neg]
+  push_cast
+  noncomm_ring
 
 end TauCeti

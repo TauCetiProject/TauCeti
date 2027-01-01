@@ -7,10 +7,11 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.RankOne
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.GroupTheory.GroupAction.SubgroupSum
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.GroupTheory.GroupAction.SubgroupSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Adjacent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
@@ -180,13 +181,7 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Finite (ResidueField R)] [Field V] [
   have hXorb : X = MulAction.orbit (GL (Fin n) R) x₀ := by
     ext x
     induction x using QuotientGroup.induction_on with | H g => ?_
-    rw [hX, MulAction.mem_orbit_iff, DoubleCoset.mem_doubleCoset]
-    constructor
-    · rintro ⟨_, ⟨a, rfl⟩, b, hb, rfl⟩
-      exact ⟨a, by rw [hsmul, QuotientGroup.mk_mul_of_mem _ hb]⟩
-    · rintro ⟨a, ha⟩
-      rw [hsmul, QuotientGroup.eq] at ha
-      exact ⟨_, ⟨a, rfl⟩, _, ha, by group⟩
+    exact (hX g).trans (mem_doubleCoset_range_iff_mk_mem_orbit _ hsmul)
   have hfin : X.Finite := by
     refine (Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset (integralGL R K (Fin n)) ℕ
       D).isHeckeFunction.finite_support.subset fun x hx ↦ ?_
@@ -208,6 +203,7 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Finite (ResidueField R)] [Field V] [
     · exact Subgroup.actionSum_smul _ f hg x
     exact actionSum_swap_smul hϖ hπ hN hK hij (hrel i j hij) hf x
   · intro g hg
-    exact (hmk _).trans ((apply_map_iwahori_mul_diagonal hπ hN hK hlam hg).trans (hmk D).symm)
+    simp only [f, MulAction.orbit.coe_smul, x₀, hsmul, hmk]
+    exact apply_map_iwahori_mul_diagonal hπ hN hK hlam hg
 
 end HeckeRing.GLn

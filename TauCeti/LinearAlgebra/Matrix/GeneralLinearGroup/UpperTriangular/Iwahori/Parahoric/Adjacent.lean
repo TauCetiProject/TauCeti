@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
-import TauCeti.Data.Fin.Basic
 
 /-!
 # The parahoric subgroups of adjacent transpositions
@@ -123,32 +122,19 @@ theorem closure_iwahori_union_permutationGL_swap_eq_top [IsLocalRing R] (n : ℕ
   set H := Subgroup.closure ((iwahori (Fin n) R : Set (GL (Fin n) R)) ∪
       {g | ∃ i j : Fin n, i ⋖ j ∧ g = permutationGL (Equiv.swap i j)})
   have hI : iwahori (Fin n) R ≤ H := fun _ h ↦ Subgroup.subset_closure (Or.inl h)
-  have hperm (σ : Equiv.Perm (Fin n)) : permutationGL (k := R) σ ∈ H := by
-    obtain _ | n := n
-    · rw [Subsingleton.elim (permutationGL σ) 1]
-      exact one_mem H
-    have hσ : σ ∈ Submonoid.closure (Set.range fun i : Fin n ↦ Equiv.swap i.castSucc i.succ) := by
-      rw [Equiv.Perm.mclosure_swap_castSucc_succ]
-      exact Submonoid.mem_top σ
-    induction hσ using Submonoid.closure_induction with
-    | mem _ h =>
-      obtain ⟨i, rfl⟩ := h
-      exact Subgroup.subset_closure (Or.inr ⟨_, _, Fin.castSucc_covBy_succ i, rfl⟩)
-    | one => rw [map_one]; exact one_mem H
-    | mul a b _ _ ha hb => rw [map_mul]; exact mul_mem ha hb
-  have hsurj : Function.Surjective (GeneralLinearGroup.map (n := Fin n) (residue R)) :=
-    GeneralLinearGroup.map_surjective _ residue_surjective
+  have hB : upperTriangularGroup (Fin n) (ResidueField R) ≤
+      H.map (GeneralLinearGroup.map (residue R)) := fun b hb ↦ by
+    obtain ⟨g, rfl⟩ := GeneralLinearGroup.map_surjective _ residue_surjective b
+    refine ⟨g, hI ?_, rfl⟩
+    rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup]
+    exact hb
   have hmap : H.map (GeneralLinearGroup.map (residue R)) = ⊤ := by
-    rw [← top_le_iff, ← closure_upperTriangularGroup_union_range_permutationGL,
-      Subgroup.closure_le, Set.union_subset_iff]
-    constructor
-    · intro b hb
-      obtain ⟨g, rfl⟩ := hsurj b
-      refine ⟨g, hI ?_, rfl⟩
-      rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup]
-      exact hb
-    · rintro _ ⟨σ, rfl⟩
-      exact ⟨_, hperm σ, map_permutationGL _ σ⟩
+    refine eq_top_of_upperUnitriangularGroup_le _
+      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup.trans hB)
+      (fun t ↦ hB (diagGL_mem_upperTriangularGroup t)) fun {i j} hij ↦ ?_
+    rw [transvectionWeylElement_eq_diagGL_mul_permutationGL]
+    exact mul_mem (hB (diagGL_mem_upperTriangularGroup _))
+      ⟨_, Subgroup.subset_closure (Or.inr ⟨i, j, hij, rfl⟩), map_permutationGL _ _⟩
   rw [← Subgroup.comap_map_eq_self ((RingHom.ker_map_le_iwahori (residue R)).trans hI), hmap,
     Subgroup.comap_top]
 
