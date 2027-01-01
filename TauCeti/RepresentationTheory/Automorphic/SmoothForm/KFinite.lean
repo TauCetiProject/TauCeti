@@ -36,6 +36,11 @@ translation.
 
 * `TauCeti.adelicSmoothFunctions.mem_uniformGrowth_of_isBigO`: a function which is finite under `K`
   and the centre of the enveloping algebra and is `O(H ^ N)` has all derivatives `O(H ^ N)`.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_isGFinite`: a smooth automorphic form is an
+  automorphic form for a subgroup `K` of `G` exactly if it is `K`-finite.
+* `TauCeti.adelicSmoothFunctions.gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation`: for any
+  subgroup `K` of `G`, the `K`-finite vectors in the smooth automorphic forms are the automorphic
+  forms.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite`:
   the automorphic forms are the `K`-finite smooth automorphic forms.
 * `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.lie`,
@@ -63,12 +68,44 @@ namespace TauCeti.adelicSmoothFunctions
 
 open TauCeti.UniversalEnvelopingAlgebra
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
   {H : GroupHeight (G × D)} {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D}
-  (C : Lie.ReductiveCartanDatum I G)
+
+/-- A smooth automorphic form is an automorphic form for the subgroup `K` if and only if it is
+`K`-finite. Here `K` may be any subgroup of `G`. -/
+theorem isAutomorphicForm_iff_isGFinite [CompleteSpace E] {K : Subgroup G}
+    (hf : f ∈ smoothAutomorphicForms I H Γ) :
+    IsAutomorphicForm Γ K H f ↔ Representation.IsGFinite ((rightTranslate I G D).comp
+      ((MonoidHom.inl G D).comp K.subtype)) f :=
+  ⟨fun h ↦ h.compactFinite, fun h ↦ ⟨smoothAutomorphicForms_le_leftInvariant hf, h,
+    (mem_smoothAutomorphicForms.1 hf).2,
+    hasModerateGrowth_of_mem_smoothAutomorphicForms H.one_le hf⟩⟩
+
+variable (H Γ) in
+/-- The `K`-finite vectors of the representation on the smooth automorphic forms, as a subspace of
+its carrier, are the automorphic forms. Here `K` may be any subgroup of `G`. -/
+theorem gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation [CompleteSpace E]
+    (K : Subgroup G) :
+    Representation.gFiniteSubmodule
+      ((smoothAutomorphicFormsSubrepresentation I H Γ).toRepresentation.comp
+        ((MonoidHom.inl G D).comp K.subtype)) =
+      (automorphicForms I Γ K H.one_le).comap
+        (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule.subtype := by
+  ext f
+  -- the representation on the restricted subrepresentation is the restricted representation, by
+  -- `Subrepresentation.toRepresentation_res`
+  have hK : Representation.IsGFinite ((smoothAutomorphicFormsSubrepresentation I H Γ)
+      |>.toRepresentation.comp ((MonoidHom.inl G D).comp K.subtype)) f ↔ _ :=
+    ((smoothAutomorphicFormsSubrepresentation I H Γ).res
+      ((MonoidHom.inl G D).comp K.subtype)).isGFinite_toRepresentation_iff f
+  have hf := mem_smoothAutomorphicFormsSubrepresentation.1 f.property
+  rw [Representation.mem_gFiniteSubmodule, hK, Submodule.mem_comap, mem_automorphicForms,
+    Submodule.subtype_apply, isAutomorphicForm_iff_isGFinite hf]
+
+variable [FiniteDimensional ℝ E] (C : Lie.ReductiveCartanDatum I G)
 
 section Growth
 
@@ -114,9 +151,7 @@ theorem isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite :
       Representation.IsGFinite ((rightTranslate I G D).comp
         ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f := by
   refine ⟨fun hf ↦ ⟨mem_smoothAutomorphicForms.2 ⟨?_, hf.centerFinite⟩, hf.compactFinite⟩,
-    fun ⟨hf, hfK⟩ ↦ ⟨smoothAutomorphicForms_le_leftInvariant hf, hfK,
-      (mem_smoothAutomorphicForms.1 hf).2,
-      hasModerateGrowth_of_mem_smoothAutomorphicForms H.one_le hf⟩⟩
+    fun ⟨hf, hfK⟩ ↦ (isAutomorphicForm_iff_isGFinite hf).2 hfK⟩
   obtain ⟨N, -, hN⟩ := hf.growth.isBigO
   exact (mem_uniformModerateGrowth H.one_le).2
     ⟨hf.left, N, mem_uniformGrowth_of_isBigO C hf.compactFinite hf.centerFinite hN⟩
@@ -170,27 +205,6 @@ theorem lie_mem_cuspForms [IsTopologicalGroup G] [IsTopologicalGroup D]
 end Lie
 
 variable (H Γ) in
-/-- The `K`-finite vectors of the representation on the smooth automorphic forms, as a subspace of
-its carrier, are the automorphic forms. -/
-theorem gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation :
-    Representation.gFiniteSubmodule
-      ((smoothAutomorphicFormsSubrepresentation I H Γ).toRepresentation.comp
-        ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) =
-      (automorphicForms I Γ C.fixedSubgroup H.one_le).comap
-        (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule.subtype := by
-  ext f
-  -- the representation on the restricted subrepresentation is the restricted representation, by
-  -- `Subrepresentation.toRepresentation_res`
-  have hK : Representation.IsGFinite ((smoothAutomorphicFormsSubrepresentation I H Γ)
-      |>.toRepresentation.comp ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f ↔ _ :=
-    ((smoothAutomorphicFormsSubrepresentation I H Γ).res
-      ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)).isGFinite_toRepresentation_iff f
-  have hf := mem_smoothAutomorphicFormsSubrepresentation.1 f.property
-  rw [Representation.mem_gFiniteSubmodule, hK, Submodule.mem_comap, mem_automorphicForms,
-    isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite, Submodule.subtype_apply,
-    and_iff_right hf]
-
-variable (H Γ) in
 /-- **The automorphic forms are the `K`-finite vectors of the smooth automorphic forms**, for the
 action of `K` by right translation. The equivalence does not change the underlying function on
 `G × D` (`coe_kFiniteEquiv`). -/
@@ -199,7 +213,8 @@ def kFiniteEquiv :
       ((smoothAutomorphicFormsSubrepresentation I H Γ).toRepresentation.comp
         ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) ≃ₗ[ℂ]
       automorphicForms I Γ C.fixedSubgroup H.one_le :=
-  (LinearEquiv.ofEq _ _ (gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation H Γ C)).trans
+  (LinearEquiv.ofEq _ _
+    (gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation H Γ C.fixedSubgroup)).trans
     (Submodule.comapSubtypeEquivOfLe <| (automorphicForms_le_smoothAutomorphicForms C).trans_eq
       (smoothAutomorphicFormsSubrepresentation_toSubmodule H).symm)
 
