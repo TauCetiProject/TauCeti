@@ -7,7 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Basic
 public import TauCeti.Probability.Moments.CenteredCovariance
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
@@ -35,8 +36,9 @@ finite second moment. Then `c` is square integrable on `T × T`, and the covaria
 * `TauCeti.covarianceFunction_def`, `TauCeti.covarianceFunction_eq_integral`: the covariance
   function as a covariance and as an integral.
 * `TauCeti.covarianceFunction_comm`, `TauCeti.covarianceFunction_self`,
-  `TauCeti.covarianceFunction_const`, `TauCeti.posSemidef_covarianceFunction`: symmetry, the
-  variance on the diagonal, the value zero for a deterministic field, and positive semidefiniteness.
+  `TauCeti.covarianceFunction_const`: symmetry, variance on the diagonal, and zero covariance
+  for a deterministic field. For positive semidefiniteness, apply
+  `TauCeti.IsSecondOrderField.posSemidef_covariance` to `fun x ω ↦ U ω x`.
 * `TauCeti.memLp_covarianceFunction`: the covariance function of a field that represents a
   square-integrable random element of `L²(μT)` is in `L²(μT ⊗ μT)`, for every s-finite sample
   measure.
@@ -103,12 +105,6 @@ theorem covarianceFunction_const (P : Measure Ω) [IsProbabilityMeasure P] (m : 
   ext x y
   simp [covarianceFunction_def]
 
-/-- The covariance function of a field with square-integrable values is positive semidefinite. -/
-theorem posSemidef_covarianceFunction {P : Measure Ω} [IsFiniteMeasure P] {U : Ω → T → ℝ}
-    (hU : ∀ x, MemLp (fun ω ↦ U ω x) 2 P) : Matrix.PosSemidef (covarianceFunction P U) :=
-  Matrix.posSemidef_iff_forall_posSemidef_submatrix.2 fun _ v ↦
-    posSemidef_covariance fun i ↦ hU (v i)
-
 variable [MeasurableSpace T] {P : Measure Ω} {μT : Measure T} [SFinite μT]
   {U : Ω → T → ℝ} {u : Ω → Lp ℝ 2 μT}
 
@@ -118,9 +114,7 @@ private theorem ae_coeFn_sub_integral_ae_eq [SFinite P]
     (hUu : ∀ᵐ ω ∂P, u ω =ᵐ[μT] U ω) :
     ∀ᵐ ω ∂P, ⇑(u ω - ∫ ω', u ω' ∂P) =ᵐ[μT] fun x ↦ U ω x - ∫ ω', U ω' x ∂P := by
   filter_upwards [hUu] with ω hω
-  filter_upwards [Lp.coeFn_sub (u ω) (∫ ω', u ω' ∂P), hω, hu.coeFn_integral_Lp hU hUu]
-    with x h₁ h₂ h₃
-  rw [h₁, Pi.sub_apply, h₂, h₃]
+  exact Lp.coeFn_sub_ae_eq_of_ae_eq hω (hu.coeFn_integral_Lp hU hUu)
 
 /-- The centered field is square integrable on `Ω × T`. -/
 private theorem memLp_sub_integral_prod [IsFiniteMeasure P]
@@ -177,29 +171,19 @@ theorem isKernelOperatorL2_centeredCovariance
       filter_upwards
         [isKernelOperatorL2_def.1 (isKernelOperatorL2_integralOperatorL2_toLp hW) f, hv]
         with ω h₁ h₂
-      rw [h₁, L2.inner_def]
-      refine integral_congr_ae ?_
-      filter_upwards [h₂] with y hy
-      rw [hy, real_inner_eq_re_inner, RCLike.inner_apply]
-      simp
+      rw [h₁, L2.inner_eq_integral_mul h₂]
+      simp only [mul_comm]
     have hv₂ := hu.sub_integral
     have hm := hv₂.aestronglyMeasurable
     have hint : Integrable (fun ω ↦ ⟪f, u ω - ∫ ω', u ω' ∂P⟫ • (u ω - ∫ ω', u ω' ∂P)) P :=
       memLp_one_iff_integrable.1 ((hv₂.const_inner (𝕜 := ℝ) f).smul (p := 2) (q := 2) hv₂)
-    have hid := hm.aestronglyMeasurable_id_map
-    have hid' : AEStronglyMeasurable (fun y ↦ ⟪f, y⟫ • y)
-        (P.map fun ω ↦ u ω - ∫ ω', u ω' ∂P) := by
-      simpa only [id] using hid.const_inner.fun_smul hid
-    rw [centeredCovariance_def, covarianceOperator_apply
-        ((memLp_map_measure_iff hid hm.aemeasurable).2 hv₂),
-      integral_map hm.aemeasurable hid', ContinuousLinearMap.comp_apply]
+    rw [centeredCovariance_apply P hu, ContinuousLinearMap.comp_apply]
+    simp_rw [real_inner_comm f]
     refine (hint.coeFn_integral_Lp
       (X := fun ω x ↦ ⟪f, u ω - ∫ ω', u ω' ∂P⟫ * (U ω x - ∫ ω', U ω' x ∂P)) ?_ ?_).trans ?_
     · exact hm.const_inner.comp_fst.mul hW.aestronglyMeasurable
     · filter_upwards [hv] with ω hω
-      filter_upwards [Lp.coeFn_smul ⟪f, u ω - ∫ ω', u ω' ∂P⟫ (u ω - ∫ ω', u ω' ∂P), hω]
-        with x h₁ h₂
-      rw [h₁, Pi.smul_apply, h₂, smul_eq_mul]
+      exact Lp.coeFn_smul_ae_eq_of_ae_eq ⟪f, u ω - ∫ ω', u ω' ∂P⟫ hω
     · refine .trans (.of_forall fun x ↦ ?_)
         (isKernelOperatorL2_def.1 (isKernelOperatorL2_integralOperatorL2_toLp hW') _).symm
       refine integral_congr_ae ?_
@@ -216,12 +200,9 @@ theorem inner_centeredCovariance_eq_integral_covarianceFunction
     (hUu : ∀ᵐ ω ∂P, u ω =ᵐ[μT] U ω) (f g : Lp ℝ 2 μT) :
     ⟪centeredCovariance P u f, g⟫ =
       ∫ x, g x * ∫ y, covarianceFunction P U x y * f y ∂μT ∂μT := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [isKernelOperatorL2_def.1 (isKernelOperatorL2_centeredCovariance hU hu hUu) f]
-    with x hx
-  rw [hx]
-  simp
+  rw [real_inner_comm]
+  exact L2.inner_eq_integral_mul
+    (isKernelOperatorL2_def.1 (isKernelOperatorL2_centeredCovariance hU hu hUu) f)
 
 end TauCeti
 
