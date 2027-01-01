@@ -100,14 +100,10 @@ theorem exists_eq_determinantGroupLike_zpow [IsDomain R] {n : ℕ}
 /-- **The powers of the determinant of `GLₙ` are distinct** for `n ≠ 0`. -/
 theorem determinantGroupLike_zpow_injective [Nontrivial R] (n : ℕ) [NeZero n] :
     Function.Injective fun k : ℤ ↦ determinantGroupLike R n ^ k := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   intro k l h
-  have h' := congrArg (coordinateBialgHomOfDiagonal R
-    (Pi.mulSingle (0 : Fin (n + 1)) (MultiplicativeGroup.groupLikeT R))).mapGroupLike h
-  simp only [map_zpow, mapGroupLike_coordinateBialgHomOfDiagonal_mulSingle] at h'
-  have hT := congrArg GroupLike.val h'
-  rw [MultiplicativeGroup.groupLikeT_zpow_val, MultiplicativeGroup.groupLikeT_zpow_val] at hT
-  -- `LaurentPolynomial.T k` is by definition the monomial `single k 1`.
-  exact AddMonoidAlgebra.single_left_injective one_ne_zero hT
+  refine Multiplicative.ofAdd.injective <| MonoidAlgebra.single_left_injective (one_ne_zero (α := R))
+    (injective_determinantCoordinateMap (NeZero.pos n) ?_)
+  rw [determinantCoordinateMap_single, determinantCoordinateMap_single]
+  exact congrArg (fun g : GroupLike R (coordinateHopfAlgebra R n) ↦ (1 : R) • g.val) h
 
 end TauCeti.GeneralLinear

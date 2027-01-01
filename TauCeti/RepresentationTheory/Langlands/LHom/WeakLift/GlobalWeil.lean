@@ -26,7 +26,8 @@ namely `ω ^ k ν`, where `ν` corresponds to `χ` under the reciprocity map `W_
 Frobenius elements to uniformizers.
 
 The automorphic representations of `GL₁` are the Hecke characters. So these are cases of Langlands'
-functoriality conjecture, at the finite places. For `n = 1` and `π = ω` no hypothesis is left. For
+functoriality conjecture, at the finite places. For the one-dimensional representations
+`π = ω ∘ det`, and so for the Hecke characters themselves if `n = 1`, no hypothesis is left. For
 `n = 0` the source is the trivial group, and the lift of the trivial representation is `ν`. Nothing
 is claimed here about the archimedean places.
 
@@ -38,7 +39,7 @@ Weak lifts do not exist along every L-homomorphism. Along the one given by
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_zpow_mul_globalWeilHomEquiv_symm`: the
   weak lift to `GL₁` over `W_K`.
 * `TauCeti.Langlands.LHom.existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation`:
-  **functoriality from `GL_n` to `GL₁`** over `W_K`. For `n = 1` and `π = ω` this is
+  **functoriality from `GL_n` to `GL₁`** over `W_K`. For `π = ω ∘ det` this is
   `existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation_of_heckeCharacter` in the same
   namespace.
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_globalWeilHomEquiv_symm`: the weak
@@ -110,15 +111,16 @@ theorem existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation
   exact ⟨_, (isWeakLift_detRepresentation_iff_eq_zpow_mul_globalWeilHomEquiv_symm hk hπ hω).2 rfl,
     fun _ ↦ (isWeakLift_detRepresentation_iff_eq_zpow_mul_globalWeilHomEquiv_symm hk hπ hω).1⟩
 
-/-- **Functoriality from `GL₁` to `GL₁`**: along every L-homomorphism from the L-group of `GL₁` to
-itself, every Hecke character has exactly one weak lift to a Hecke character. -/
+/-- **Functoriality to `GL₁` for one-dimensional representations**: along every L-homomorphism from
+the L-group of `GL_n` to that of `GL₁`, the representation `ω ∘ det` of a Hecke character `ω` has
+exactly one weak lift to a Hecke character. For `n = 1` the representation is `ω` itself. -/
 theorem existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation_of_heckeCharacter
-    (φ : LHom (1 : GlobalWeilGroup K →* Aut (coordinateHopfAlgebra ℂ 1))
+    (φ : LHom (1 : GlobalWeilGroup K →* Aut (coordinateHopfAlgebra ℂ n))
       (1 : GlobalWeilGroup K →* Aut (coordinateHopfAlgebra ℂ 1))) (ω : HeckeCharacter K) :
-    ∃! μ : HeckeCharacter K, φ.IsWeakLift globalWeilFrobeniusSet (ω.detRepresentation (Fin 1))
+    ∃! μ : HeckeCharacter K, φ.IsWeakLift globalWeilFrobeniusSet (ω.detRepresentation (Fin n))
       (μ.detRepresentation (Fin 1)) :=
-  φ.existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation (ω := ω)
-    (eventually_exists_hasSatakeParameterAt_detRepresentation_fin_one ω) fun z x ↦ by simp
+  φ.existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation (ω := ω ^ n)
+    (eventually_exists_hasSatakeParameterAt_detRepresentation ω n) fun z x ↦ by simp
 
 /-- **The weak lift along a quasicharacter of the global Weil group.** Let `r : W_K → GL₁(ℂ)` be the
 homomorphism of a quasicharacter `χ`. If `π` has Satake parameters at almost all places, for example

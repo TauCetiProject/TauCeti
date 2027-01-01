@@ -37,6 +37,7 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
 ## Main definitions
 
 * `TauCeti.Langlands.LHom.generalLinearHom`: the matrix part `GL_n(E) × W → GL_m(E)`.
+* `TauCeti.Langlands.LHom.detCharacter`: the character `w ↦ det φ(1, w)` of `W`.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom`: the L-homomorphism of `r : W → GL_m(E)`.
 * `TauCeti.Langlands.LHom.determinantZPow`: the L-homomorphism `det ^ k` from `GL_n` to `GL₁`.
 * `TauCeti.Langlands.LHom.diagonalZPow`: the L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from
@@ -61,8 +62,9 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
   `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
   the identity, composition, pull-back and conjugation for `det ^ k`.
 * `TauCeti.Langlands.LHom.exists_hom_eq_hom_determinantZPow`,
-  `TauCeti.Langlands.LHom.exists_det_generalLinearHom_eq`: every L-homomorphism from the L-group of
-  `GL_n` to that of `GL₁` is `(t, w) ↦ (det(t) ^ k χ(w), w)`.
+  `TauCeti.Langlands.LHom.exists_det_generalLinearHom_eq`: over a domain, every L-homomorphism from
+  the L-group of `GL_n` to that of `GL₁` is `(t, w) ↦ (det(t) ^ k χ(w), w)`, for an integer `k` and
+  `χ = detCharacter φ`.
 * `TauCeti.Langlands.LHom.generalLinearHom_diagonalZPow_apply`: the map
   `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points.
 * `TauCeti.Langlands.LHom.determinantZPow_comp_diagonalZPow`,

@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.TopologicalAbelianization
 
 /-!
 # The local Weil maps of the global Weil group
@@ -51,7 +52,8 @@ arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
 * `AlgHom.globalWeilToAbsolute_localWeilMap`: compatibility with the maps to the absolute Galois
   groups.
 * `AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative_localWeilMap`: compatibility with the
-  maps `W_{L/K} → C_K` to the idele class group of `K`.
+  maps `W_{L/K} → C_K` to the idele class group of `K`, and
+  `AlgHom.globalWeilToIdeleClass_localWeilMap`: compatibility with the map `W_K → C_K`.
 * `AlgHom.exists_localWeilMap_eq_conj`: if the embeddings `j` and `j'` differ by the image of an
   element of `W_K`, their local Weil maps are conjugate.
 
@@ -196,6 +198,17 @@ theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative_localW
   obtain ⟨w, _, κ, hκ⟩ := exists_forall_apply_algebraMap_eq j ι
   exact (AlgHom.isLocalWeilMap_globalWeilToRelative_comp_localWeilMap j ι
     hκ).relativeGlobalWeilToIdeleClass_apply hg
+
+/-- **The local Weil map is compatible with the reciprocity maps** `W_{K_v} → K_vˣ` and
+`W_K → C_K`: if `g ∈ W_{K_v}` represents the Artin symbol of `x ∈ K_vˣ`, then the image of
+`j.localWeilMap g` in `C_K` is the class of the idele with component `x` at `v` and `1`
+elsewhere. -/
+theorem _root_.AlgHom.globalWeilToIdeleClass_localWeilMap
+    {g : WeilGroup (v.adicCompletion K)} {x : (v.adicCompletion K)ˣ}
+    (hg : (g : TopologicalAbelianization (WeilGroup (v.adicCompletion K))) = weilArtinMap _ x) :
+    globalWeilToIdeleClass K (j.localWeilMap g) = IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x := by
+  rw [← (Algebra.ofId K (SeparableClosure K)).relativeGlobalWeilToIdeleClass_globalWeilToRelative]
+  exact j.relativeGlobalWeilToIdeleClass_globalWeilToRelative_localWeilMap _ hg
 
 /-! ### Change of the embedding -/
 

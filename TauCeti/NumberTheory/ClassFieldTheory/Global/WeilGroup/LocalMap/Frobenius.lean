@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Absolute
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.TopologicalAbelianization
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -29,8 +28,6 @@ of `K_v`. In particular its norm is the absolute norm `N(v)`.
 
 ## Main results
 
-* `AlgHom.globalWeilToIdeleClass_localWeilMap`: the local Weil maps are compatible with the
-  reciprocity maps to the idele class group.
 * `TauCeti.ClassFieldTheory.globalWeilFrobeniusSet_nonempty`,
   `TauCeti.ClassFieldTheory.conj_mem_globalWeilFrobeniusSet_iff`: there are Frobenius elements at
   every finite place, and they are stable under conjugation.
@@ -53,18 +50,6 @@ open scoped NNReal
 namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K] {v : HeightOneSpectrum (𝓞 K)}
-
-/-- **The local Weil map is compatible with the reciprocity maps** `W_{K_v} → K_vˣ` and
-`W_K → C_K`: if `g ∈ W_{K_v}` represents the Artin symbol of `x ∈ K_vˣ`, then the image of
-`j.localWeilMap g` in `C_K` is the class of the idele with component `x` at `v` and `1`
-elsewhere. -/
-theorem _root_.AlgHom.globalWeilToIdeleClass_localWeilMap
-    (j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
-    {g : WeilGroup (v.adicCompletion K)} {x : (v.adicCompletion K)ˣ}
-    (hg : (g : TopologicalAbelianization (WeilGroup (v.adicCompletion K))) = weilArtinMap _ x) :
-    globalWeilToIdeleClass K (j.localWeilMap g) = IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x := by
-  rw [← (Algebra.ofId K (SeparableClosure K)).relativeGlobalWeilToIdeleClass_globalWeilToRelative]
-  exact j.relativeGlobalWeilToIdeleClass_globalWeilToRelative_localWeilMap _ hg
 
 variable (v) in
 /-- **The Frobenius elements at a finite place `v` in the global Weil group**: the conjugates of the
