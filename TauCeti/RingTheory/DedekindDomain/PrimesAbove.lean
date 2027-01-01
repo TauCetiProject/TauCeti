@@ -46,12 +46,10 @@ The Selmer group of the fraction field of `B` relative to these primes is
 * `IsDedekindDomain.HeightOneSpectrum.primesAbove_compl` and
   `IsDedekindDomain.HeightOneSpectrum.primesAbove_primesAbove`: taking the primes above a set
   commutes with complements, and is transitive in a tower.
-* `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`: finitely many primes lie above a
-  finite set.
+* `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`: for an integral extension, injective or
+  not, finitely many primes lie above a finite set.
 * `IsDedekindDomain.HeightOneSpectrum.tendsto_under_cofinite`: consequently, contraction tends to
-  the cofinite filter along the cofinite filter;
-  `IsDedekindDomain.HeightOneSpectrum.tendsto_under_cofinite_of_isFractionRing` is the variant
-  for rings mapping compatibly to a common nontrivial algebra over a fraction field.
+  the cofinite filter along the cofinite filter.
 * `IsDedekindDomain.HeightOneSpectrum.finite_liesOver`: finitely many height one primes lie over
   a given one.
 
@@ -218,32 +216,26 @@ instance finite_liesOver [IsDedekindDomain B] (v : HeightOneSpectrum R) :
 
 end
 
-/-- Only finitely many primes of `B` lie above a finite set of primes of `R`. -/
+/-- Only finitely many primes of `B` lie above a finite set of primes of `R`. The map `R → B` need
+not be injective. -/
 lemma primesAbove_finite [IsDomain R] [IsDedekindDomain B] [Algebra.IsIntegral R B]
-    [FaithfulSMul R B] {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
-    (primesAbove R B S).Finite := by
+    {S : Set (HeightOneSpectrum R)} (hS : S.Finite) : (primesAbove R B S).Finite := by
   refine hS.preimage' fun v _ ↦ ?_
-  simp only [Set.preimage, Set.mem_singleton_iff, under_eq_iff_liesOver]
-  exact Set.finite_coe_iff.mp (finite_liesOver B v)
+  obtain h | ⟨w, rfl⟩ := (under R (B := B) ⁻¹' {v}).eq_empty_or_nonempty
+  · exact h ▸ Set.finite_empty
+  -- As `B` is integral over `R`, the ideal `w ∩ R` is larger than the kernel of `R → B`.
+  have hw : (under R w).asIdeal.map (algebraMap R B) ≠ ⊥ := fun h ↦
+    (Ideal.IsIntegral.under_lt_under (R := R) (bot_lt_iff_ne_bot.mpr w.ne_bot)).not_ge
+      (Ideal.map_le_iff_le_comap.mp h.le)
+  exact (Ideal.finite_factors hw).subset fun w' hw' ↦ Ideal.dvd_iff_le.mpr <|
+    Ideal.map_le_iff_le_comap.mpr (congrArg asIdeal (Set.mem_singleton_iff.mp hw')).ge
 
 /-- Only finitely many primes of `B` contract to each prime of `R`, so contraction tends to the
 cofinite filter along the cofinite filter. -/
-lemma tendsto_under_cofinite [IsDomain R] [IsDedekindDomain B] [Algebra.IsIntegral R B]
-    [FaithfulSMul R B] :
+lemma tendsto_under_cofinite [IsDomain R] [IsDedekindDomain B] [Algebra.IsIntegral R B] :
     Filter.Tendsto (under R (B := B)) Filter.cofinite Filter.cofinite :=
   Filter.Tendsto.cofinite_of_finite_preimage_singleton fun v ↦
     (primesAbove_finite R B (Set.finite_singleton v)).to_subtype
-
-/-- `tendsto_under_cofinite` when `R` and `B` map compatibly to a nontrivial algebra `L`
-over the fraction field `K` of `R`: the tower `R → K → L` makes the algebra map `R → B`
-injective. -/
-lemma tendsto_under_cofinite_of_isFractionRing [IsDomain R] [IsDedekindDomain B]
-    [Algebra.IsIntegral R B] (K L : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
-    [Semiring L] [Nontrivial L]
-    [Algebra K L] [Algebra R L] [IsScalarTower R K L] [Algebra B L] [IsScalarTower R B L] :
-    Filter.Tendsto (under R (B := B)) Filter.cofinite Filter.cofinite :=
-  have := FaithfulSMul.of_field_isFractionRing R B K L
-  tendsto_under_cofinite R B
 
 end HeightOneSpectrum
 

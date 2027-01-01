@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
-import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 
 /-!
@@ -34,16 +35,20 @@ In the namespace `TauCeti.GlobalNumberFields.HeckeCharacter`:
 * `finiteComponent_baseChange_of_finrank_eq_one` and
   `conductorExponent_baseChange_of_finrank_eq_one`: with local degree one, the component and the
   conductor exponent at `u` are those at `w`.
+* `baseChange_apply_primeIdeleClass`: if `χ` is unramified at `w`, the base change takes the value
+  `χ(ϖ_w) ^ f` at the prime idele class at `u`, where `f` is the residue degree of `u` over `w`.
 -/
 
 public section
 
 noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField TauCeti.ClassFieldTheory
 open scoped AdicCompletionExtension
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
+
+section
 
 variable {E L : Type*} [Field E] [NumberField E] [Field L] [NumberField L] [Algebra E L]
   (χ : HeckeCharacter E) {w : HeightOneSpectrum (𝓞 E)} (u : HeightOneSpectrum (𝓞 L))
@@ -91,5 +96,32 @@ theorem conductorExponent_baseChange_of_finrank_eq_one :
     (baseChange L χ).conductorExponent u = χ.conductorExponent w :=
   χ.conductorExponent_baseChange_of_ramificationIdx_eq_one u
     (ramificationIdx_eq_one_of_finrank_eq_one w u h1)
+
+end
+
+/-- **The base change of a Hecke character at the prime idele classes.** Let `u` be a finite place
+of `L` over the place `w` of `E`, with residue degree `f`. If `χ` is unramified at `w`, the value of
+the base change of `χ` at the prime idele class at `u` is the `f`-th power of the value of `χ` at
+the prime idele class at `w`. -/
+theorem baseChange_apply_primeIdeleClass {E L : Type} [Field E] [NumberField E] [Field L]
+    [NumberField L] [Algebra E L] {χ : HeckeCharacter E} {w : HeightOneSpectrum (𝓞 E)}
+    (hw : χ.conductorExponent w = 0) (u : HeightOneSpectrum (𝓞 L)) [u.asIdeal.LiesOver w.asIdeal] :
+    baseChange L χ (primeIdeleClass L u) =
+      χ (primeIdeleClass E w) ^ u.asIdeal.inertiaDeg (𝓞 E) := by
+  obtain ⟨ϖ, hϖ, hu⟩ := exists_isUniformizer_primeIdeleClass_eq L u
+  obtain ⟨π, hπ, hπw⟩ := exists_isUniformizer_primeIdeleClass_eq E w
+  rw [hu, hπw, ← finiteComponent_apply, ← finiteComponent_apply,
+    finiteComponent_baseChange (w := w), ← map_pow]
+  -- The norm of `ϖ` and `π ^ f` have the same absolute value `N(u)⁻¹ = N(w) ^ (-f)`.
+  refine χ.finiteComponent_eq_of_valued_eq hw <|
+    (WithZeroMulInt.toNNReal_strictMono (HeightOneSpectrum.one_lt_absNorm_nnreal w)).injective <|
+      NNReal.coe_injective ?_
+  rw [← FinitePlace.norm_def, ← FinitePlace.norm_def, Algebra.coe_normUnits,
+    norm_norm_adicCompletion, Units.val_pow_eq_pow_val, norm_pow,
+    FinitePlace.norm_adicCompletion_eq_absNorm_zpow u ϖ.ne_zero,
+    FinitePlace.norm_adicCompletion_eq_absNorm_zpow w π.ne_zero,
+    u.isUniformizer_iff_valued_eq_exp_neg_one.1 hϖ, w.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ,
+    WithZero.log_exp, zpow_neg_one, zpow_neg_one, inv_pow, ← Nat.cast_pow,
+    Ideal.absNorm_pow_inertiaDeg w.asIdeal]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

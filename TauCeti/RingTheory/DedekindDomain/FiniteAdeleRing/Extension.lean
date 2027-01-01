@@ -78,7 +78,7 @@ domains: the component at a height-one prime `w` of `B` is the image of the comp
 `w.under R` under the completion map `K_{w.under R} → L_w`. -/
 noncomputable def finiteAdeleExtension : FiniteAdeleRing R K →+* FiniteAdeleRing B L :=
   RestrictedProduct.mapAlongRingHom _ _ (HeightOneSpectrum.under R)
-    (HeightOneSpectrum.tendsto_under_cofinite_of_isFractionRing R B K L)
+    (HeightOneSpectrum.tendsto_under_cofinite R B)
     (fun w ↦ HeightOneSpectrum.adicCompletionExtension K L (w.under R) w)
     (eventually_mapsTo_adicCompletionExtension R K B L)
 
@@ -107,7 +107,7 @@ theorem continuous_finiteAdeleExtension : Continuous (finiteAdeleExtension R K B
   apply RestrictedProduct.mapAlong_continuous
   case φ_cont => exact fun w ↦ HeightOneSpectrum.continuous_adicCompletionExtension K L _ w
   case hφ => exact eventually_mapsTo_adicCompletionExtension R K B L
-  case hf => exact HeightOneSpectrum.tendsto_under_cofinite_of_isFractionRing R B K L
+  case hf => exact HeightOneSpectrum.tendsto_under_cofinite R B
 
 variable {R K B L} in
 /-- The extension map of finite adele rings preserves and reflects integrality. -/
