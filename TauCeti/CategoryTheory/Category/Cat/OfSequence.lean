@@ -19,6 +19,8 @@ For categories `C n` and functors `T n : C n ⥤ C (n + 1)`, this file gives the
 
 * `TauCeti.CategoryTheory.sequentialDiagram`: the diagram `ℕ ⥤ Cat`.
 * `TauCeti.CategoryTheory.sequentialDiagram.transition`: the composite `C i ⥤ C j` for `i ≤ j`.
+* `TauCeti.CategoryTheory.sequentialDiagram.stageIso`: isomorphisms `T n ⋙ G (n + 1) ≅ G n`
+  compose to an isomorphism for each transition.
 
 ## Main results
 
@@ -26,6 +28,8 @@ For categories `C n` and functors `T n : C n ⥤ C (n + 1)`, this file gives the
 * `TauCeti.CategoryTheory.sequentialDiagram.faithful_transition_of_forall`,
   `TauCeti.CategoryTheory.sequentialDiagram.full_transition_of_forall`: a transition functor is
   faithful, respectively full, if the steps that it composes are.
+* `TauCeti.CategoryTheory.sequentialDiagram.stageIso_trans_hom_app`: the isomorphisms `stageIso`
+  are compatible with composition.
 
 ## References
 
@@ -34,7 +38,7 @@ For categories `C n` and functors `T n : C n ⥤ C (n + 1)`, this file gives the
 
 public section
 
-universe v' u'
+universe w' w v' u'
 
 namespace TauCeti.CategoryTheory
 
@@ -119,6 +123,64 @@ instance faithful_transition [∀ n, (T n).Faithful] {i j : ℕ} (h : i ≤ j) :
 /-- The transition functors are full if the functors `T n` are. -/
 instance full_transition [∀ n, (T n).Full] {i j : ℕ} (h : i ≤ j) : (transition T h).Full :=
   full_transition_of_forall T h fun _ _ _ ↦ inferInstance
+
+section Stages
+
+variable {T} {D : Type w} [Category.{w'} D] (G : ∀ n, C n ⥤ D) (γ : ∀ n, T n ⋙ G (n + 1) ≅ G n)
+
+/-- The isomorphisms `T n ⋙ G (n + 1) ≅ G n` compose to an isomorphism for each transition. -/
+noncomputable def stageIso {i j : ℕ} (h : i ≤ j) : transition T h ⋙ G j ≅ G i :=
+  Nat.leRec (motive := fun j h ↦ (transition T h ⋙ G j ≅ G i))
+    (eqToIso (congrArg (· ⋙ G i) (transition_self T i)))
+    (fun j h e ↦ eqToIso (congrArg (· ⋙ G (j + 1)) (transition_le_succ T h)) ≪≫
+      Functor.isoWhiskerLeft (transition T h) (γ j) ≪≫ e) h
+
+/-- The isomorphism `stageIso` for the identity transition. -/
+@[simp]
+theorem stageIso_self_hom_app (i : ℕ) (X : C i) :
+    (stageIso G γ (le_refl i)).hom.app X =
+      (G i).map (eqToHom (congrArg (·.obj X) (transition_self T i))) := by
+  rw [stageIso, Nat.leRec_self, eqToIso.hom, eqToHom_app, eqToHom_map]
+
+/-- The isomorphism `stageIso` for a transition with one more step. -/
+theorem stageIso_le_succ_hom_app {i j : ℕ} (h : i ≤ j) (X : C i) :
+    (stageIso G γ (Nat.le_succ_of_le h)).hom.app X =
+      (G (j + 1)).map (eqToHom (congrArg (·.obj X) (transition_le_succ T h))) ≫
+        (γ j).hom.app ((transition T h).obj X) ≫ (stageIso G γ h).hom.app X := by
+  rw [stageIso, Nat.leRec_succ _ _ h, Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app,
+    NatTrans.comp_app, eqToIso.hom, eqToHom_app, eqToHom_map]
+  rfl
+
+/-- The isomorphism `stageIso` for one step is the given isomorphism. -/
+@[simp]
+theorem stageIso_succ_hom_app (i : ℕ) (X : C i) :
+    (stageIso G γ (Nat.le_succ i)).hom.app X =
+      (G (i + 1)).map (eqToHom (congrArg (·.obj X) (transition_succ T i))) ≫
+        (γ i).hom.app X := by
+  have h := (γ i).hom.naturality (eqToHom (congrArg (·.obj X) (transition_self T i)))
+  rw [stageIso_le_succ_hom_app G γ (le_refl i), stageIso_self_hom_app]
+  refine (congrArg _ h.symm).trans ?_
+  rw [Functor.comp_map, ← Functor.map_comp_assoc, eqToHom_map, eqToHom_trans]
+  rfl
+
+/-- The isomorphisms `stageIso` are compatible with composition. -/
+theorem stageIso_trans_hom_app {i j k : ℕ} (h : i ≤ j) (h' : j ≤ k) (X : C i) :
+    (stageIso G γ (h.trans h')).hom.app X =
+      (G k).map (eqToHom (congrArg (·.obj X) (transition_trans T h h'))) ≫
+        (stageIso G γ h').hom.app ((transition T h).obj X) ≫ (stageIso G γ h).hom.app X := by
+  induction k, h' using Nat.le_induction with
+  | base =>
+    rw [stageIso_self_hom_app, ← Functor.map_comp_assoc, eqToHom_trans, eqToHom_refl,
+      CategoryTheory.Functor.map_id, Category.id_comp]
+  | succ k h' ih =>
+    have e := (γ k).hom.naturality (eqToHom (congrArg (·.obj X) (transition_trans T h h')))
+    rw [Functor.comp_map] at e
+    rw [stageIso_le_succ_hom_app G γ (h.trans h'), stageIso_le_succ_hom_app G γ h', ih,
+      ← reassoc_of% e, ← Functor.map_comp_assoc, eqToHom_map, eqToHom_trans, Category.assoc,
+      ← Functor.map_comp_assoc, eqToHom_trans]
+    exact congrArg _ (Category.assoc _ _ _).symm
+
+end Stages
 
 end sequentialDiagram
 

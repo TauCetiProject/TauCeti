@@ -19,6 +19,7 @@ sequence, with uniqueness up to isomorphism.
 
 ## Main definitions
 
+* `TauCeti.CategoryTheory.SequentialColimit.cocone`: the pseudo-cocone of the functors `G n`.
 * `TauCeti.CategoryTheory.SequentialColimit.desc`: the induced functor on the 2-colimit.
 * `TauCeti.CategoryTheory.SequentialColimit.homOfStages`,
   `TauCeti.CategoryTheory.SequentialColimit.isoOfStages`: natural transformations and isomorphisms
@@ -47,59 +48,9 @@ open _root_.CategoryTheory sequentialDiagram
 variable {C : ℕ → Type u'} [∀ n, Category.{v'} (C n)] {T : ∀ n, C n ⥤ C (n + 1)}
   {D : Type w} [Category.{w'} D] (G : ∀ n, C n ⥤ D) (γ : ∀ n, T n ⋙ G (n + 1) ≅ G n)
 
-/-- The isomorphisms `T n ⋙ G (n + 1) ≅ G n` compose to an isomorphism for each transition. -/
-noncomputable def stageIso {i j : ℕ} (h : i ≤ j) : transition T h ⋙ G j ≅ G i :=
-  Nat.leRec (motive := fun j h ↦ (transition T h ⋙ G j ≅ G i))
-    (eqToIso (congrArg (· ⋙ G i) (transition_self T i)))
-    (fun j h e ↦ eqToIso (congrArg (· ⋙ G (j + 1)) (transition_le_succ T h)) ≪≫
-      Functor.isoWhiskerLeft (transition T h) (γ j) ≪≫ e) h
-
-/-- The isomorphism `stageIso` for the identity transition. -/
-@[simp]
-theorem stageIso_self_hom_app (i : ℕ) (X : C i) :
-    (stageIso G γ (le_refl i)).hom.app X =
-      (G i).map (eqToHom (congrArg (·.obj X) (transition_self T i))) := by
-  rw [stageIso, Nat.leRec_self, eqToIso.hom, eqToHom_app, eqToHom_map]
-
-/-- The isomorphism `stageIso` for a transition with one more step. -/
-theorem stageIso_le_succ_hom_app {i j : ℕ} (h : i ≤ j) (X : C i) :
-    (stageIso G γ (Nat.le_succ_of_le h)).hom.app X =
-      (G (j + 1)).map (eqToHom (congrArg (·.obj X) (transition_le_succ T h))) ≫
-        (γ j).hom.app ((transition T h).obj X) ≫ (stageIso G γ h).hom.app X := by
-  rw [stageIso, Nat.leRec_succ _ _ h, Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app,
-    NatTrans.comp_app, eqToIso.hom, eqToHom_app, eqToHom_map]
-  rfl
-
-/-- The isomorphism `stageIso` for one step is the given isomorphism. -/
-@[simp]
-theorem stageIso_succ_hom_app (i : ℕ) (X : C i) :
-    (stageIso G γ (Nat.le_succ i)).hom.app X =
-      (G (i + 1)).map (eqToHom (congrArg (·.obj X) (transition_succ T i))) ≫
-        (γ i).hom.app X := by
-  have h := (γ i).hom.naturality (eqToHom (congrArg (·.obj X) (transition_self T i)))
-  rw [stageIso_le_succ_hom_app G γ (le_refl i), stageIso_self_hom_app]
-  refine (congrArg _ h.symm).trans ?_
-  rw [Functor.comp_map, ← Functor.map_comp_assoc, eqToHom_map, eqToHom_trans]
-  rfl
-
-/-- The isomorphisms `stageIso` are compatible with composition. -/
-theorem stageIso_trans_hom_app {i j k : ℕ} (h : i ≤ j) (h' : j ≤ k) (X : C i) :
-    (stageIso G γ (h.trans h')).hom.app X =
-      (G k).map (eqToHom (congrArg (·.obj X) (transition_trans T h h'))) ≫
-        (stageIso G γ h').hom.app ((transition T h).obj X) ≫ (stageIso G γ h).hom.app X := by
-  induction k, h' using Nat.le_induction with
-  | base =>
-    rw [stageIso_self_hom_app, ← Functor.map_comp_assoc, eqToHom_trans, eqToHom_refl,
-      CategoryTheory.Functor.map_id, Category.id_comp]
-  | succ k h' ih =>
-    have e := (γ k).hom.naturality (eqToHom (congrArg (·.obj X) (transition_trans T h h')))
-    rw [Functor.comp_map] at e
-    rw [stageIso_le_succ_hom_app G γ (h.trans h'), stageIso_le_succ_hom_app G γ h', ih,
-      ← reassoc_of% e, ← Functor.map_comp_assoc, eqToHom_map, eqToHom_trans, Category.assoc,
-      ← Functor.map_comp_assoc, eqToHom_trans]
-    exact congrArg _ (Category.assoc _ _ _).symm
-
 /-- Functors on the stages with isomorphisms at the successor steps form a pseudo-cocone. -/
+-- Exposed: the types in `cocone_iso` contain the functors `(cocone G γ).app n`.
+@[expose]
 noncomputable def cocone :
     FilteredTwoColimit.Cocone (sequentialDiagram T).toPseudofunctor' D where
   app := G
@@ -109,10 +60,24 @@ noncomputable def cocone :
     rw [(sequentialDiagram T).toPseudofunctor'_compIso_hom]
     exact stageIso_trans_hom_app G γ (leOfHom a) (leOfHom b) X
 
+/-- The pseudo-cocone `cocone` consists of the given functors. -/
+@[simp]
+theorem cocone_app (n : ℕ) : (cocone G γ).app n = G n :=
+  rfl
+
+/-- The comparison isomorphisms of the pseudo-cocone `cocone` are the isomorphisms `stageIso`. -/
+@[simp]
+theorem cocone_iso {i j : ℕ} (a : i ⟶ j) : (cocone G γ).iso a = stageIso G γ (leOfHom a) :=
+  rfl
+
 /-- **Existence in the universal property.** Functors `G n : C n ⥤ D` with isomorphisms
 `T n ⋙ G (n + 1) ≅ G n` induce a functor on the 2-colimit. -/
 noncomputable def desc : SequentialColimit T ⥤ D :=
   FilteredTwoColimit.desc (cocone G γ)
+
+/-- The induced functor is the functor that the pseudo-cocone `cocone` induces. -/
+theorem desc_def : desc G γ = FilteredTwoColimit.desc (cocone G γ) :=
+  (rfl)
 
 /-- The induced functor restricts to the given functor on each stage. -/
 noncomputable def ιDescIso (n : ℕ) : ι T n ⋙ desc G γ ≅ G n :=
