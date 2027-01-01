@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Reindex
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
 import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
@@ -30,7 +31,9 @@ transpose-stable subgroup of this kind is a self-adjoint linear group
 (`Subgroup.IsSelfAdjointLinearGroup.of_forall_eval_eq_zero`). This file applies this criterion to
 the classical groups:
 
-* `GL m ℝ` (`Subgroup.isSelfAdjointLinearGroup_top`);
+* `GL m ℝ` (`Subgroup.isSelfAdjointLinearGroup_top`), and `GL m ℂ`, embedded in the real matrices
+  of twice the size by `Matrix.GeneralLinearGroup.realify`
+  (`Subgroup.isSelfAdjointLinearGroup_range_realify`);
 * `SL m ℝ`, as the range of `Matrix.SpecialLinearGroup.toGL`
   (`Subgroup.isSelfAdjointLinearGroup_range_toGL`), whose Lie algebra consists of the matrices of
   trace zero (`Subgroup.mem_linearLieAlgebra_range_toGL_iff`);
@@ -83,6 +86,18 @@ variable (m) in
 /-- `GL m ℝ` is a self-adjoint linear group. -/
 theorem isSelfAdjointLinearGroup_top : (⊤ : Subgroup (GL m ℝ)).IsSelfAdjointLinearGroup :=
   .of_forall_eval_eq_zero (ι := Empty) Empty.elim (by simp) fun _ _ ↦ mem_top _
+
+variable (m) in
+/-- The realification of `GL m 𝕜`, for `𝕜 = ℝ` or `ℂ`, is a self-adjoint linear group. -/
+theorem isSelfAdjointLinearGroup_range_realify (𝕜 : Type*) [RCLike 𝕜] :
+    (realify m 𝕜).range.IsSelfAdjointLinearGroup where
+  isClosed := isClosed_range_realify m 𝕜
+  star_mem := by
+    rintro _ ⟨g, rfl⟩
+    exact ⟨star g, Units.ext (by simp [coe_realify, realify_star])⟩
+  finite_connectedComponents :=
+    (realifyEquivRange m 𝕜).continuous.finite_connectedComponents_of_surjective
+      (realifyEquivRange m 𝕜).surjective
 
 variable (m) in
 /-- `SL m ℝ`, the range of `Matrix.SpecialLinearGroup.toGL`, is a self-adjoint linear group. -/

@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Adjoint
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Symplectic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
+import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
 import TauCeti.Geometry.Lie.RealReductive.SelfAdjoint
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -17,12 +19,12 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 
 A closed subgroup `H ≤ GL(m, ℝ)`, stable under the transpose and with finitely many connected
 components, is a real reductive Lie group, for any Lie group structure on the topological group `H`
-(`TauCeti.Lie.isRealReductive_of_star_mem`), such as the one of the closed-subgroup theorem. Two
-cases are written out:
+(`TauCeti.Lie.isRealReductive_of_star_mem`), such as the one of the closed-subgroup theorem. The
+groups `GL(n, ℝ)` and, through its realification, `GL(n, ℂ)` are real reductive for any real Lie
+group structure (`TauCeti.Lie.isRealReductive_generalLinearGroup`). Two cases are written out:
 
-* **`GL(n, ℝ)`**, with its Lie group structure as the group of units of the matrix algebra
-  (`TauCeti.Lie.isRealReductive_generalLinearGroup`). For the datum
-  `TauCeti.Lie.CartanInvolution.generalLinear n`, the Cartan involution is `θ g = (gᵀ)⁻¹`, its
+* **`GL(n, ℝ)`**, with its Lie group structure as the group of units of the matrix algebra. For the
+  datum `TauCeti.Lie.CartanInvolution.generalLinear n`, the Cartan involution is `θ g = (gᵀ)⁻¹`, its
   fixed subgroup `K` is `O(n)`, and `𝔭 = ker (dθ + 1)` consists of the symmetric matrices, so the
   global Cartan decomposition is the polar decomposition.
 * **`Sp(2n, ℝ)`**, which is self-adjoint (`Subgroup.isSelfAdjointLinearGroup_GLSymplecticFin`), so
@@ -52,6 +54,13 @@ open scoped ContDiff Manifold Matrix.Norms.L2Operator
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- `GL(n, ℝ)` and `GL(n, ℂ)` have a global matrix-cover model: the realification, an isomorphism
+onto a self-adjoint linear group. -/
+theorem TauCeti.FiniteCartanMatrixModel.nonempty_generalLinearGroup (𝕜 : Type*) [RCLike 𝕜]
+    (n : Type*) [Fintype n] [DecidableEq n] : Nonempty (FiniteCartanMatrixModel (GL n 𝕜)) :=
+  ⟨(Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).finiteCartanMatrixModel.congr
+    (realifyEquivRange n 𝕜).symm⟩
 
 namespace TauCeti.Lie
 
@@ -170,9 +179,11 @@ end SymplecticAdjoint
 
 end CartanInvolution
 
-/-- **`GL(n, ℝ)` is real reductive.** -/
-theorem isRealReductive_generalLinearGroup (n : ℕ) :
-    IsRealReductive 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) :=
-  isRealReductive_iff_nonempty_cartanInvolution.2 ⟨.generalLinear n⟩
+/-- **`GL(n, ℝ)` and `GL(n, ℂ)` are real reductive**, for any real Lie group structure on them. -/
+theorem isRealReductive_generalLinearGroup (𝕜 : Type*) [RCLike 𝕜] (n : Type*) [Fintype n]
+    [DecidableEq n] [ChartedSpace HE (GL n 𝕜)] [LieGroup I ∞ (GL n 𝕜)] :
+    IsRealReductive I (GL n 𝕜) :=
+  isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
+    (FiniteCartanMatrixModel.nonempty_generalLinearGroup 𝕜 n)
 
 end TauCeti.Lie
