@@ -8,15 +8,19 @@ module
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.BoundedVariation.OneDimensional.IntegrationByParts
+import TauCeti.MeasureTheory.Measure.Continuity
+import Mathlib.MeasureTheory.VectorMeasure.Integral
+import Mathlib.MeasureTheory.VectorMeasure.Order
 
 /-!
 # Monotone weighted sums over finite families
 
 A continuous nonincreasing function on a compact interval is the tail of a finite Stieltjes
-measure. Fubini's theorem then compares a weighted sum over a finite family of real points with
-an integral, when the cumulative sums of the family are close to a continuously differentiable
-function. The endpoints of the interval are counted with weight one half. The exact discrepancy
+measure. Integration by parts for functions of bounded variation then compares a weighted sum
+over a finite family of real points with an integral, when the cumulative sums of the family are
+close to a continuously differentiable function. The endpoints of the interval are counted
+with weight one half. The exact discrepancy
 is expressed through the differences between the cumulative sums and that function; bounding it
 gives Lehman's estimate for an arbitrary differentiable error bound.
 
@@ -107,43 +111,6 @@ private lemma eq_add_measureReal_univ_of_measure {a b : ℝ} (hab : a ≤ b) {φ
     exact iff_of_true ht.1 (mem_univ t)
   exact congrArg ENNReal.toReal (measure_congr he)
 
-private lemma integrable_weighted_kernel {a b : ℝ} {g : ℝ → ℝ} {μ : Measure ℝ}
-    [IsFiniteMeasure μ] (hg : IntegrableOn g (Ioc a b)) :
-    Integrable (Function.uncurry fun x t ↦ if x < t then g x else 0)
-      (((volume : Measure ℝ).restrict (Ioc a b)).prod μ) := by
-  let ν := (volume : Measure ℝ).restrict (Ioc a b)
-  have hgν : Integrable g ν := hg
-  have hprod : Integrable (fun z : ℝ × ℝ ↦ g z.1 * (1 : ℝ)) (ν.prod μ) :=
-    hgν.mul_prod (integrable_const 1)
-  have hs : MeasurableSet {z : ℝ × ℝ | z.1 < z.2} :=
-    measurableSet_lt measurable_fst measurable_snd
-  convert hprod.indicator hs using 1
-  ext z
-  simp [indicator, Function.uncurry]
-
-private lemma setIntegral_Iio_weighted_kernel {a b : ℝ} {G g : ℝ → ℝ}
-    (hG : ∀ x ∈ Icc a b, HasDerivAt G (g x) x) (hg : IntegrableOn g (Ioc a b))
-    (t : ℝ) (ht : t ∈ Ioc a b) :
-    (∫ x, (if x < t then g x else 0) ∂((volume : Measure ℝ).restrict (Ioc a b))) =
-      G t - G a := by
-  have he : (fun x ↦ if x < t then g x else 0) = (Iio t).indicator g := by
-    ext x
-    simp [indicator]
-  rw [he, integral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio]
-  have hset : Iio t ∩ Ioc a b = Ioo a t := by
-    ext x
-    simp only [mem_inter_iff, mem_Iio, mem_Ioc, mem_Ioo]
-    constructor <;> intro h
-    · exact ⟨h.2.1, h.1⟩
-    · exact ⟨h.2, h.1, h.2.le.trans ht.2⟩
-  rw [hset, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le ht.1.le]
-  apply intervalIntegral.integral_eq_sub_of_hasDerivAt
-  · intro x hx
-    rw [uIcc_of_le ht.1.le] at hx
-    exact hG x ⟨hx.1, hx.2.trans ht.2⟩
-  · exact (intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1.le).2
-      (hg.mono_set (Ioc_subset_Ioc_right ht.2))
-
 /-- **Integration by parts for a tail measure.** If φ(x) = φ(b) + μ{t | x < t} on [a, b]
 for a finite measure μ concentrated on (a, b], and G has integrable derivative g on [a, b],
 then ∫_a^b φ(x) g(x) dx = φ(b) G(b) - φ(a) G(a) + ∫ G dμ. The measure μ may have atoms,
@@ -154,37 +121,56 @@ theorem integral_mul_deriv_eq_mul_sub_mul_add_integral {a b : ℝ} (hab : a ≤ 
     (hG : ∀ x ∈ Icc a b, HasDerivAt G (g x) x) (hg : IntervalIntegrable g volume a b) :
     (∫ x in a..b, φ x * g x) =
       φ b * G b - φ a * G a + ∫ t, G t ∂μ := by
-  let ν := (volume : Measure ℝ).restrict (Ioc a b)
-  have hν : ∀ᵐ t ∂ν, t ∈ Ioc a b := ae_restrict_mem measurableSet_Ioc
-  have hgν : Integrable g ν := (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hg
-  have hGcont : ContinuousOn G (Icc a b) := fun x hx ↦
-    (hG x hx).continuousAt.continuousWithinAt
-  have hGμ : Integrable G μ := integrable_of_continuousOn_ae hμ hGcont
-  let K : ℝ → ℝ → ℝ := fun x t ↦ if x < t then g x else 0
-  have hK : Integrable (Function.uncurry K) (ν.prod μ) := integrable_weighted_kernel hgν
-  have hmass := eq_add_measureReal_univ_of_measure hab hμ hrep
-  have hpoint : ∀ᵐ x ∂ν, φ x * g x =
-      φ b * g x + ∫ t, K x t ∂μ := by
-    filter_upwards [hν] with x hx
-    dsimp only [K]
-    rw [integral_ite_lt, hrep x (Ioc_subset_Icc_self hx)]
-    ring
-  have htotal : (∫ x in Ioc a b, g x) = G b - G a := by
-    rw [← intervalIntegral.integral_of_le hab]
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun x hx ↦ hG x (by simpa [uIcc_of_le hab] using hx))
-      hg
-  -- Expand the weight into its tail integral and exchange the order of integration.
-  rw [intervalIntegral.integral_of_le hab]
-  dsimp only [ν] at hpoint hK
-  rw [integral_congr_ae hpoint,
-    integral_add (f := fun x ↦ φ b * g x) (g := fun x ↦ ∫ t, K x t ∂μ)
-      (hgν.const_mul _) hK.integral_prod_left, integral_const_mul,
-    integral_integral_swap hK,
-    integral_congr_ae (hμ.mono fun t ht ↦ setIntegral_Iio_weighted_kernel hG hgν t ht),
-    integral_sub hGμ (integrable_const _), integral_const, htotal, hmass]
-  simp only [smul_eq_mul]
-  ring
+  have hmono : MonotoneOn (fun x ↦ -φ x) (Icc a b) := by
+    intro x hx y hy hxy
+    simp only [hrep x hx, hrep y hy, neg_le_neg_iff, add_le_add_iff_left]
+    exact measureReal_mono (Ioi_subset_Ioi hxy)
+  have hφbv : BoundedVariationOn (fun x ↦ -φ x) (Icc a b) := by
+    have h := hmono.eVariationOn_eq (left_mem_Icc.mpr hab) (right_mem_Icc.mpr hab)
+    rw [inter_self] at h
+    exact h.trans_ne ENNReal.ofReal_ne_top
+  have hright : ∀ x ∈ Icc a b, ContinuousWithinAt (fun y ↦ -φ y) (Icc x b) x := by
+    intro x hx
+    have ht : ContinuousWithinAt (fun y ↦ μ (Ioi y)) (Ici x) x :=
+      Measure.continuousWithinAt_Ici_measure_setOf_lt μ (f := id)
+    have hr : ContinuousWithinAt (fun y ↦ μ.real (Ioi y)) (Icc x b) x :=
+      (ENNReal.tendsto_toReal (measure_ne_top μ (Ioi x))).comp (ht.mono Icc_subset_Ici_self)
+    exact ((continuousWithinAt_const.add hr).neg).congr
+      (fun y hy ↦ congrArg Neg.neg (hrep y ⟨hx.1.trans hy.1, hy.2⟩))
+      (congrArg Neg.neg (hrep x hx))
+  have htail (x : ℝ) : μ.real (Ioi x) = μ.real (Ioc x b) := by
+    refine congrArg ENNReal.toReal (measure_congr (hμ.mono fun t ht ↦ ?_))
+    exact (⟨fun h ↦ ⟨h, ht.2⟩, fun h ↦ h.1⟩ : t ∈ Ioi x ↔ t ∈ Ioc x b)
+  have hν : μ.toSignedMeasure = hφbv.vectorMeasureIcc hab := by
+    refine (hφbv.eq_vectorMeasureIcc_iff hab hright _).2 ⟨?_, fun x hx ↦ ?_⟩
+    · rw [Measure.toSignedMeasure_restrict_eq_restrict_toSignedMeasure μ _ measurableSet_Ioc,
+        Measure.toSignedMeasure_congr (Measure.restrict_eq_self_of_ae_mem hμ)]
+    · have h := measureReal_union (μ := μ) (s₁ := Ioc a x) (s₂ := Ioc x b)
+        (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
+      rw [Ioc_union_Ioc_eq_Ioc hx.1 hx.2, ← htail a, ← htail x] at h
+      rw [Measure.toSignedMeasure_apply_measurable measurableSet_Ioc, hrep a ⟨le_rfl, hab⟩,
+        hrep x hx]
+      linarith
+  have hprim : ∀ x ∈ Icc a b, (∫ t in a..x, g t) = G x - G a := by
+    intro x hx
+    refine intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y hy ↦ hG y ?_)
+      (hg.mono_set (uIcc_subset_uIcc_left (by simpa [uIcc_of_le hab] using hx)))
+    rw [uIcc_of_le hx.1] at hy
+    exact ⟨hy.1, hy.2.trans hx.2⟩
+  have hibp := hφbv.intervalIntegral_smul_eq_sub (k := g) hab hg
+  have hGμ : Integrable G μ := integrable_of_continuousOn_ae hμ
+    (fun x hx ↦ (hG x hx).continuousAt.continuousWithinAt)
+  rw [← hν, hprim b ⟨hab, le_rfl⟩] at hibp
+  simp only [smul_eq_mul, mul_neg, intervalIntegral.integral_neg] at hibp
+  have he : (fun x ↦ ∫ t in a..x, g t) =ᵐ[μ] fun x ↦ G x - G a :=
+    hμ.mono fun x hx ↦ hprim x (Ioc_subset_Icc_self hx)
+  have hscalar : ContinuousLinearMap.lsmul ℝ ℝ = (ContinuousLinearMap.lsmul ℝ ℝ).flip := by
+    ext; simp
+  rw [hscalar, MeasureTheory.VectorMeasure.integral_toSignedMeasure, integral_congr_ae he,
+    integral_sub hGμ (integrable_const _), integral_const, smul_eq_mul] at hibp
+  rw [eq_add_measureReal_univ_of_measure hab hμ hrep]
+  simp only [mul_comm (φ _) (g _)]
+  linarith
 
 /-- The cumulative sum of a finite weighted family, counting points at or below the height. -/
 private noncomputable def cumulative {ι : Type*} (s : Finset ι) (m γ : ι → ℝ) (t : ℝ) : ℝ :=
