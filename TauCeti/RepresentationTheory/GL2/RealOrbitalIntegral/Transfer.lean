@@ -53,7 +53,7 @@ it is the difference of the boundary values at the two points with `T² + X² = 
   supported modulo the centre.
 * `TauCeti.GL2.hasCompactSupport_ellipticTransfer`: `φ` has compact support if `θ` is supported in
   an annulus.
-* `TauCeti.GL2.ellipticTransfer_rotation_conj`: `φ` is invariant under conjugation by rotations.
+* `TauCeti.GL2.ellipticTransfer_rotation_conj'`: `φ` is invariant under conjugation by rotations.
 * `TauCeti.GL2.ellipticTransfer_smul`: `φ` has the same homogeneity under real scalars as `θ`.
 * `TauCeti.GL2.ellipticTransfer_scalar`: the values at scalar matrices.
 * `TauCeti.GL2.exists_integral_orbitalMeasure_ellipticTransfer`: elliptic orbital integrals.
@@ -198,9 +198,10 @@ private theorem contDiffAt_deriv_transferProfile {m n : ℕ∞} (hθ : ContDiffO
   exact (((hQ hq).differentiableAt hn).hasFDerivAt.comp_hasDerivAt q.2.1 h2).deriv
 
 /-- The derivative of `X F` has integral zero. -/
-private theorem integral_deriv_transferProfile (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (T : ℝ) {n : ℝ}
-    (hn : n ≠ 0) : ∫ X, deriv (fun X : ℝ ↦ X • transferProfile θ T X n) X = 0 := by
-  simpa using integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := volume)
+private theorem integral_deriv_transferProfile (lam : Measure ℝ) [lam.IsAddHaarMeasure]
+    (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (T : ℝ) {n : ℝ} (hn : n ≠ 0) :
+    ∫ X, deriv (fun X : ℝ ↦ X • transferProfile θ T X n) X ∂lam = 0 := by
+  simpa using integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := lam)
     (contDiff_smul_transferProfile hθ T hn) (hasCompactSupport_smul_transferProfile T n) (1 : ℝ)
 
 /-- The integral of the derivative of `X F` over `|X| > y` is a difference of boundary values. -/
@@ -236,10 +237,10 @@ theorem ellipticTransfer_def (θ : ℂ → E) (M : Matrix (Fin 2) (Fin 2) ℝ) :
 
 /-- The transfer is invariant under conjugation by rotations. -/
 @[simp]
-theorem ellipticTransfer_rotation_conj (θ : ℂ → E) (k : GLSpecialOrthogonal (Fin 2) ℝ)
+theorem ellipticTransfer_rotation_conj' (θ : ℂ → E) (k : GLSpecialOrthogonal (Fin 2) ℝ)
     (M : Matrix (Fin 2) (Fin 2) ℝ) :
     ellipticTransfer θ ((k : G).val⁻¹ * M * (k : G).val) = ellipticTransfer θ M := by
-  rw [ellipticTransfer, ellipticTransfer, skewCoord_rotation_conj, ← coe_units_inv,
+  rw [ellipticTransfer, ellipticTransfer, skewCoord_rotation_conj', ← coe_units_inv,
     trace_units_conj', det_units_conj']
 
 open scoped Matrix.Norms.Operator in
@@ -429,8 +430,9 @@ theorem exists_isCompact_support_ellipticTransfer_subset_mul_center (θ : ℂ �
 /-- **The averaged constant term of the transfer vanishes.** At the identity this is the vanishing
 of the unipotent orbital integral. -/
 theorem averagedConstantTerm_ellipticTransfer_eq_zero (hθ : ContDiffOn ℝ 1 θ {0}ᶜ)
-    (κ : Measure (GLSpecialOrthogonal (Fin 2) ℝ)) (t : Fin 2 → ℝˣ) :
-    (finTwoMeasure (volume : Measure ℝ)).averagedConstantTerm κ (fun g : G ↦ ellipticTransfer θ g)
+    (lam : Measure ℝ) [lam.IsAddHaarMeasure] (κ : Measure (GLSpecialOrthogonal (Fin 2) ℝ))
+    (t : Fin 2 → ℝˣ) :
+    (finTwoMeasure lam).averagedConstantTerm κ (fun g : G ↦ ellipticTransfer θ g)
       (GeneralLinearGroup.diagonal t) = 0 := by
   rw [averagedConstantTerm_def]
   refine integral_eq_zero_of_ae (ae_of_all _ fun k ↦ ?_)
@@ -443,14 +445,14 @@ theorem averagedConstantTerm_ellipticTransfer_eq_zero (hθ : ContDiffOn ℝ 1 θ
     have h1 : (diagonal (fun i ↦ (t i : ℝ)) * !![1, x; 0, 1]).trace = t 0 + t 1 := by
       simp [trace_fin_two]
     have h2 : (diagonal (fun i ↦ (t i : ℝ)) * !![1, x; 0, 1]).det = t 0 * t 1 := by simp
-    rw [Units.val_mul, Units.val_mul, coe_units_inv, ellipticTransfer_rotation_conj, hM,
+    rw [Units.val_mul, Units.val_mul, coe_units_inv, ellipticTransfer_rotation_conj', hM,
       ellipticTransfer, h1, h2, skewCoord_diagonal_mul_unipotent, neg_mul]
   have h0 : (t 0 : ℝ) * t 1 ≠ 0 := mul_ne_zero (t 0).ne_zero (t 1).ne_zero
   simp only [Pi.zero_apply]
-  rw [integral_finTwoMeasure_coe volume fun g : G ↦ ellipticTransfer θ
+  rw [integral_finTwoMeasure_coe lam fun g : G ↦ ellipticTransfer θ
     ((k : G)⁻¹ * (GeneralLinearGroup.diagonal t * g) * k : G)]
-  simp only [h]
-  rw [Measure.integral_comp_mul_left F, integral_deriv_transferProfile hθ _ h0, smul_zero]
+  simp only [h, ← smul_eq_mul (-(t 0 : ℝ))]
+  rw [Measure.integral_comp_smul lam F, integral_deriv_transferProfile lam hθ _ h0, smul_zero]
 
 /-- Orbital integrals of the transfer as integrals over the skew coordinate. -/
 private theorem integral_orbit_eq (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (μ : Measure G)
@@ -474,7 +476,7 @@ theorem integral_orbitalMeasure_ellipticTransfer_eq_zero_of_isHyperbolic
     ∫ h : G, ellipticTransfer θ h ∂μ.orbitalMeasure ν le_rfl = 0 := by
   obtain ⟨C, -, -, hC⟩ := exists_map_skewCoord_orbitalMeasure_centralizer μ hg ν
   rw [integral_orbit_eq hθ, hC, integral_smul_measure,
-    integral_deriv_transferProfile hθ _ (GeneralLinearGroup.det_ne_zero g), smul_zero]
+    integral_deriv_transferProfile volume hθ _ (GeneralLinearGroup.det_ne_zero g), smul_zero]
 
 /-- **The elliptic orbital integrals of the transfer.** For Haar measures on `GL₂(ℝ)` and on its
 centre there is a constant `C > 0` such that, for every function `θ` on `ℂ` that is continuously

@@ -136,7 +136,7 @@ private theorem skewCoord_orbit (w : ℂˣ) (k : SO₂) (a : ℝˣ) (z : Subgrou
   have h' : (y * k : G)⁻¹ * ofC w * (y * k) = (k : G)⁻¹ * (y⁻¹ * ofC w * y) * k := by
     group
   rw [h, Subgroup.conj_smul_eq_of_le_centralizer (Subgroup.center_le_centralizer _), h',
-    Units.val_mul, Units.val_mul, coe_units_inv, skewCoord_rotation_conj,
+    Units.val_mul, Units.val_mul, coe_units_inv, skewCoord_rotation_conj',
     skewCoord_inv_mul_ofComplexUnits_mul]
 
 variable (μ : Measure G) [μ.IsHaarMeasure]
@@ -229,8 +229,8 @@ theorem exists_map_skewCoord_orbitalMeasure_center (ν : Measure (Subgroup.cente
   have : LocallyCompactSpace (Subgroup.center G) :=
     Subgroup.isClosed_center.locallyCompactSpace
   have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
-  obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_real μ (realUnitsMultHaar.prod ν) continuous_torusHom
-    range_torusHom
+  obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_real μ volume haar (realUnitsMultHaar.prod ν)
+    continuous_torusHom range_torusHom
   let κ : ℝ≥0∞ := (haar : Measure SO₂) univ * ENNReal.ofReal (2 * π)
   have hκ : κ ≠ 0 := mul_ne_zero (NeZero.ne _) (by simp [pi_pos])
   have hκ' : κ ≠ ∞ := ENNReal.mul_ne_top (measure_ne_top _ _) ENNReal.ofReal_ne_top
@@ -280,7 +280,7 @@ private theorem map_skewCoord_diagonal (t : Fin 2 → ℝˣ) :
       (fun n : upperUnitriangularGroup (Fin 2) ℝ ↦
         skewCoord (GeneralLinearGroup.diagonal t * n : G)) ∘ Prod.fst := by
     funext p
-    simp only [Units.val_mul, coe_units_inv, skewCoord_rotation_conj, Function.comp_apply]
+    simp only [Units.val_mul, coe_units_inv, skewCoord_rotation_conj', Function.comp_apply]
   have hN : (finTwoMeasure (volume : Measure ℝ)).map
       (fun n : upperUnitriangularGroup (Fin 2) ℝ ↦
         skewCoord (GeneralLinearGroup.diagonal t * n : G)) =
@@ -306,8 +306,8 @@ private theorem exists_map_skewCoord_orbitalMeasure_diagonal {H : Subgroup G} (�
   have : SigmaCompactSpace (diagonalTorus ℝ 2) := hcl.isClosedEmbedding_subtypeVal.sigmaCompactSpace
   have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative hcl ν
-  obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_real μ ν (i := (diagonalTorus ℝ 2).subtype)
-    continuous_subtypeVal (Subgroup.range_subtype _)
+  obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_real μ volume haar ν
+    (i := (diagonalTorus ℝ 2).subtype) continuous_subtypeVal (Subgroup.range_subtype _)
   have hu : 1 - ((t 1 / t 0 : ℝˣ) : ℝ) ≠ 0 :=
     sub_ne_zero.2 fun h ↦ ht (div_eq_one.1 (Units.ext h.symm)).symm
   have h := congrArg (Measure.map fun g : G ↦ skewCoord g) (smul_orbitalMeasure_eq_smul_map hHt hd

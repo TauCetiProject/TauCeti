@@ -10,9 +10,11 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -87,23 +89,23 @@ theorem lintegral_lintegral_Ioi_inv_mul_comp_inv_add_mul_one_add_sq {h : ℝ →
       ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi (1 : ℝ), h u := by
   let F (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√s)⁻¹ * h √s
   have hF : Measurable F := by fun_prop
-  have hpolar (r θ : ℝ) : 1 + (r * cos θ) ^ 2 + (r * sin θ) ^ 2 = r ^ 2 + 1 := by
-    linear_combination r ^ 2 * sin_sq_add_cos_sq θ
+  have hball : (Module.finrank ℝ ℂ : ℝ≥0∞) * volume (Metric.ball (0 : ℂ) 1) =
+      ENNReal.ofReal (2 * π) := by
+    simp [ENNReal.ofReal_mul, ← ENNReal.ofReal_coe_nnreal]
   calc
     _ = ∫⁻ x : ℝ, ∫⁻ w : ℝ, F (1 + x ^ 2 + w ^ 2) :=
       lintegral_congr fun x ↦ lintegral_Ioi_inv_mul_comp_inv_add_mul (by positivity)
     _ = ∫⁻ p : ℝ × ℝ, F (1 + p.1 ^ 2 + p.2 ^ 2) := by
       rw [Measure.volume_eq_prod, lintegral_prod _ (by fun_prop)]
-    _ = ∫⁻ p in Ioi (0 : ℝ) ×ˢ Ioo (-π) π, ENNReal.ofReal p.1 * F (p.1 ^ 2 + 1) := by
-      rw [← lintegral_comp_polarCoord_symm, polarCoord_target]
-      simp only [polarCoord_symm_apply, hpolar, smul_eq_mul]
-    _ = ∫⁻ r in Ioi (0 : ℝ), ∫⁻ _ in Ioo (-π) π, ENNReal.ofReal r * F (r ^ 2 + 1) := by
-      rw [Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop)]
-    _ = ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (2 * π) * (ENNReal.ofReal r * F (r ^ 2 + 1)) := by
-      refine lintegral_congr fun r ↦ ?_
-      rw [setLIntegral_const, Real.volume_Ioo, sub_neg_eq_add, ← two_mul, mul_comm]
-    _ = ENNReal.ofReal (2 * π) * ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r * F (r ^ 2 + 1) :=
-      lintegral_const_mul _ (by fun_prop)
+    _ = ∫⁻ z : ℂ, F (‖z‖ ^ 2 + 1) := by
+      rw [← Complex.volume_preserving_equiv_real_prod.lintegral_comp (by fun_prop)]
+      refine lintegral_congr fun z ↦ ?_
+      rw [Complex.measurableEquivRealProd_apply, Complex.sq_norm, Complex.normSq_apply]
+      ring_nf
+    _ = ENNReal.ofReal (2 * π) * ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r * F (r ^ 2 + 1) := by
+      rw [lintegral_fun_norm_addHaar (f := fun r ↦ F (r ^ 2 + 1)) (by fun_prop), hball,
+        Complex.finrank_real_complex]
+      simp only [Nat.add_one_sub_one, pow_one]
     _ = ENNReal.ofReal (2 * π) * ∫⁻ u in Ioi (1 : ℝ), h u := by
       have hsub := setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add 1 h
       rw [sqrt_one] at hsub

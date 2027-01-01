@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.MeasureTheory.Group.Arithmetic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 public import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal
@@ -16,14 +15,9 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal
 # The rotations in `GL₂(ℝ)`
 
 The group `SO(2)`, which is `TauCeti.GLSpecialOrthogonal (Fin 2) ℝ`, consists of the rotations, the
-images of the circle under `TauCeti.circleRotation`. Every element of `GL₂(ℝ)` is a product
-`n(x) diag(t₀, t₁) k` with `n(x) = !![1, x; 0, 1]` and a rotation `k`. In contrast to the Iwasawa
-decomposition with the full orthogonal group and a positive diagonal factor
-(`TauCeti.iwasawaHomeomorph`), the diagonal factor is arbitrary here, and the factors are not
-unique.
-
-A function of a real `2 × 2` matrix that is invariant under conjugation by rotations depends only
-on the trace, the determinant and the *skew coordinate* `M₁₀ - M₀₁`.
+images of the circle under `TauCeti.circleRotation`. A function of a real `2 × 2` matrix that is
+invariant under conjugation by rotations depends only on the trace, the determinant and the
+*skew coordinate* `M₁₀ - M₀₁`.
 
 ## Main definitions
 
@@ -33,14 +27,13 @@ on the trace, the determinant and the *skew coordinate* `M₁₀ - M₀₁`.
 
 * `TauCeti.GLSpecialOrthogonal.mem_iff_exists_circleRotation`: the elements of `SO(2)` are the
   rotations.
-* `TauCeti.GL2.exists_eq_upperRightHom_mul_diagonal_mul_rotation`: the Iwasawa decomposition.
-* `Matrix.skewCoord_rotation_conj`: the skew coordinate is invariant under conjugation by rotations.
+* `Matrix.skewCoord_rotation_conj'`: the skew coordinate is invariant under conjugation by
+  rotations.
 -/
 
 public section
 
 open Matrix
-open Matrix.GeneralLinearGroup (upperRightHom)
 
 namespace TauCeti
 
@@ -65,35 +58,6 @@ theorem coe_inv_orthogonalGroupToGL_circleRotation (z : Circle) :
       !![(z : ℂ).re, -(z : ℂ).im; (z : ℂ).im, (z : ℂ).re] := by
   rw [← map_inv, ← map_inv, orthogonalGroupToGL_coe, coe_circleRotation, Circle.coe_inv_eq_conj,
     Complex.conj_re, Complex.conj_im, neg_neg]
-
-/-- **The Iwasawa decomposition of `GL₂(ℝ)`**, with an arbitrary diagonal factor and a rotation:
-`g = n(x) diag(t₀, t₁) k`. -/
-theorem exists_eq_upperRightHom_mul_diagonal_mul_rotation (g : GL (Fin 2) ℝ) :
-    ∃ (x : ℝ) (t : Fin 2 → ℝˣ) (k : GLSpecialOrthogonal (Fin 2) ℝ),
-      g = upperRightHom x * GeneralLinearGroup.diagonal t * k := by
-  -- Rotate the lower row `(c, d)` of `g` to `(0, r)`.
-  let z : ℂ := ⟨g 1 1, -g 1 0⟩
-  let w : Circle := Circle.exp z.arg
-  have hw : (‖z‖ : ℂ) * w = z := by rw [Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
-  have hr : ‖z‖ * (w : ℂ).re = g 1 1 := by simpa [z] using congrArg Complex.re hw
-  have hi : -(‖z‖ * (w : ℂ).im) = g 1 0 := by
-    rw [neg_eq_iff_eq_neg]
-    simpa [z] using congrArg Complex.im hw
-  let k : GLSpecialOrthogonal (Fin 2) ℝ :=
-    ⟨_, GLSpecialOrthogonal.mem_iff_exists_circleRotation.2 ⟨w, rfl⟩⟩
-  obtain ⟨u, hu⟩ : ∃ u : GL (Fin 2) ℝ, u = g * (k : GL (Fin 2) ℝ)⁻¹ := ⟨_, rfl⟩
-  have h10 : u 1 0 = 0 := by
-    have hk : (k : GL (Fin 2) ℝ)⁻¹.val = !![(w : ℂ).re, -(w : ℂ).im; (w : ℂ).im, (w : ℂ).re] :=
-      coe_inv_orthogonalGroupToGL_circleRotation w
-    rw [hu, Units.val_mul, hk, eta_fin_two g.val, mul_fin_two, ← hr, ← hi]
-    simp only [of_apply, cons_val_one, cons_val_zero]
-    ring
-  have h00 := GeneralLinearGroup.a_ne_zero_of_c_eq_zero h10
-  have h11 := GeneralLinearGroup.d_ne_zero_of_c_eq_zero h10
-  refine ⟨u 0 1 / u 1 1, ![Units.mk0 _ h00, Units.mk0 _ h11], k, ?_⟩
-  rw [← mul_inv_eq_iff_eq_mul, ← hu]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [h10, h11]
 
 end GL2
 
@@ -143,7 +107,7 @@ theorem measurable_skewCoord_coe_units : Measurable fun g : GL (Fin 2) ℝ ↦ s
 
 /-- The skew coordinate is invariant under conjugation by rotations. -/
 @[simp]
-theorem skewCoord_rotation_conj (k : GLSpecialOrthogonal (Fin 2) ℝ)
+theorem skewCoord_rotation_conj' (k : GLSpecialOrthogonal (Fin 2) ℝ)
     (M : Matrix (Fin 2) (Fin 2) ℝ) :
     skewCoord ((k : GL (Fin 2) ℝ).val⁻¹ * M * (k : GL (Fin 2) ℝ).val) = skewCoord M := by
   obtain ⟨k, hk⟩ := k
