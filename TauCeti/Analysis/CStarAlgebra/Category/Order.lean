@@ -22,6 +22,8 @@ partial order `CStarAlgebra.spectralOrder (End X)`. This file proves:
   `CategoryTheory.End.dagger_comp_self_comp_le` in `End X` (whose specializations
   `self_comp_dagger_comp_le f (dagger g)` and `dagger_comp_self_comp_le (dagger f) g` give the
   categorical Cauchy–Schwarz inequalities);
+* `CategoryTheory.End.sqrt_asHom_comp_eq_comp_sqrt_asHom`: an arrow which intertwines two positive
+  endomorphisms intertwines their square roots;
 * `TauCeti.CStarCategory.self_comp_dagger_eq_norm_sq_smul_id` and
   `TauCeti.CStarCategory.dagger_comp_self_eq_norm_sq_smul_id`: when the source (respectively
   target) of `f` has scalar endomorphisms, `f ≫ dagger f` (respectively `dagger f ≫ f`) is
@@ -86,6 +88,60 @@ theorem dagger_comp_self_comp_le (f : X ⟶ Y) (g : Y ⟶ Z) :
     End.of (dagger (f ≫ g) ≫ (f ≫ g)) ≤ (‖f‖ ^ 2) • End.of (dagger g ≫ g) := by
   simpa only [dagger_comp, dagger_dagger, CStarCategory.norm_dagger] using
     self_comp_dagger_comp_le (dagger g) (dagger f)
+
+/-- The arrow underlying a positive endomorphism is self-adjoint. -/
+theorem dagger_asHom_of_nonneg {a : End X} (ha : 0 ≤ a) : dagger a.asHom = a.asHom :=
+  congrArg End.asHom ha.isSelfAdjoint.star_eq
+
+/-- **Square roots of intertwined positive endomorphisms are intertwined.** If `f : X ⟶ Y`
+intertwines the positive endomorphisms `a` of `X` and `b` of `Y`, then it intertwines their square
+roots. -/
+theorem sqrt_asHom_comp_eq_comp_sqrt_asHom {a : End X} {b : End Y} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    {f : X ⟶ Y} (h : a.asHom ≫ f = f ≫ b.asHom) :
+    (CFC.sqrt a).asHom ≫ f = f ≫ (CFC.sqrt b).asHom := by
+  have hs : (CFC.sqrt a).asHom ≫ (CFC.sqrt a).asHom = a.asHom :=
+    congrArg End.asHom (CFC.sqrt_mul_sqrt_self a ha)
+  have ht : (CFC.sqrt b).asHom ≫ (CFC.sqrt b).asHom = b.asHom :=
+    congrArg End.asHom (CFC.sqrt_mul_sqrt_self b hb)
+  have hs' : dagger (CFC.sqrt a).asHom = (CFC.sqrt a).asHom :=
+    dagger_asHom_of_nonneg (CFC.sqrt_nonneg a)
+  have ht' : dagger (CFC.sqrt b).asHom = (CFC.sqrt b).asHom :=
+    dagger_asHom_of_nonneg (CFC.sqrt_nonneg b)
+  rw [← sub_eq_zero]
+  set s := (CFC.sqrt a).asHom with hsdef
+  set t := (CFC.sqrt b).asHom
+  set g := s ≫ f - f ≫ t with hg
+  -- The defect `g` satisfies `s ≫ g = -(g ≫ t)`, so `s ≫ g ≫ dagger g` is both positive, as a
+  -- product of commuting positive elements, and negative.
+  have hsg : s ≫ g = -(g ≫ t) := by
+    rw [hg, Preadditive.comp_sub, Preadditive.sub_comp, reassoc_of% hs, h, Category.assoc,
+      Category.assoc, ht, neg_sub]
+  have hneg : End.of (g ≫ dagger g) * CFC.sqrt a =
+      -End.of (g ≫ (CFC.sqrt b).asHom ≫ dagger g) := by
+    ext
+    simp only [End.mul_asHom, End.neg_asHom]
+    rw [← hsdef, ← Category.assoc, hsg, Preadditive.neg_comp, Category.assoc]
+  have hpos := comp_comp_dagger_nonneg g (CFC.sqrt_nonneg b)
+  have hG := self_comp_dagger_nonneg g
+  have hcomm : Commute (End.of (g ≫ dagger g)) (CFC.sqrt a) :=
+    (hG.isSelfAdjoint.commute_iff (CFC.sqrt_nonneg a).isSelfAdjoint).2
+      (hneg ▸ hpos.isSelfAdjoint.neg)
+  have hzero : s ≫ g ≫ dagger g = 0 := by
+    have h₀ := le_antisymm (hneg.trans_le (neg_nonpos.2 hpos))
+      (hcomm.mul_nonneg hG (CFC.sqrt_nonneg a))
+    exact congrArg End.asHom h₀
+  have hsg₀ : s ≫ g = 0 := by
+    rw [← CStarCategory.self_comp_dagger_eq_zero, dagger_comp, Category.assoc,
+      reassoc_of% hzero, Limits.zero_comp]
+  have hgt₀ : g ≫ t = 0 := by rwa [hsg, neg_eq_zero] at hsg₀
+  -- Hence `g ≫ dagger g = g ≫ dagger f ≫ s`, whose square vanishes.
+  have hgg : g ≫ dagger g = g ≫ dagger f ≫ s := by
+    conv_lhs => rw [hg, dagger_sub, dagger_comp, dagger_comp, hs', ht', ← hg]
+    rw [Preadditive.comp_sub, reassoc_of% hgt₀, Limits.zero_comp, sub_zero]
+  rw [← CStarCategory.self_comp_dagger_eq_zero, ← CStarCategory.self_comp_dagger_eq_zero]
+  conv_lhs => rw [dagger_comp, dagger_dagger]; enter [1]; rw [hgg]
+  rw [Category.assoc, Category.assoc, reassoc_of% hsg₀, Limits.zero_comp, Limits.comp_zero,
+    Limits.comp_zero]
 
 end CategoryTheory.End
 
