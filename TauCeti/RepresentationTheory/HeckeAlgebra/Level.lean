@@ -291,6 +291,7 @@ theorem doubleCosetBasis_apply (d : DoubleCoset.Quotient (K : Set G) K) :
   Module.Basis.mk_apply _ _ d
 
 /-- The basis vector at the double coset `K g K` is the indicator function of `K g K`. -/
+@[simp↓]
 theorem doubleCosetBasis_mk (g : G) :
     doubleCosetBasis K A (DoubleCoset.mk K K g) = indicatorDoubleCoset K A g := by
   rw [doubleCosetBasis_apply]

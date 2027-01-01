@@ -45,6 +45,8 @@ exponents is in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular
   the index of `I ∩ m⁻¹ I m` in `I` is `q`.
 * `Valuation.cellIndex_glAffineTitsSystem_of_mem_simple`: the index `q_s` of a simple reflection `s`
   is `q`.
+* `Valuation.isHeckeTriple_glAffineTitsSystem`: if the residue field is finite, `G₁` commensurates
+  `I`.
 * `Valuation.cellIndex_glAffineTitsSystem`: the index `q_w` of an element `w` of the affine Weyl
   group is `q ^ ℓ w`.
 * `Valuation.relIndex_toConjAct_smul_map_iwahori`: `[I : I ∩ m I m⁻¹] = q ^ ℓ(m)` for every monomial
@@ -224,6 +226,15 @@ theorem cellIndex_glAffineTitsSystem_of_mem_simple {s : (v.glAffineTitsSystem hv
     ← QuotientGroup.mk_inv,
     v.cellIndex_glAffineTitsSystem_eq_relIndex hv (TitsSystem.coe_mem_bruhatCell_mk _ _)]
   simp only [Subgroup.coe_inv, ConjAct.toConjAct_inv]
+
+/-- If the residue field is finite, the matrices whose determinant has order zero commensurate the
+Iwahori subgroup. -/
+instance isHeckeTriple_glAffineTitsSystem [Finite (IsLocalRing.ResidueField v.valuationSubring)] :
+    IsHeckeTriple (⊤ : Submonoid G₁[v, n + 1]) (v.glAffineTitsSystem hv n).subgroupB
+      (v.glAffineTitsSystem hv n).subgroupB :=
+  TitsSystem.isHeckeTriple_of_cellIndex_ne_zero _ fun _ hs ↦ by
+    rw [v.cellIndex_glAffineTitsSystem_of_mem_simple hv hs]
+    exact Nat.card_pos.ne'
 
 /-- **The index formula for the affine Weyl group**: `q_w = q ^ ℓ w`, where `q` is the order of the
 residue field, or `0` if the residue field is infinite. -/
