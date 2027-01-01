@@ -188,12 +188,13 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space N]
 
 omit [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Matrix entries under diffeomorphisms.** Let `Φ : M → N` be a diffeomorphism, and let `A` and
-`B` be maps of sections semilinear over the compositions with `Φ` and `Φ⁻¹`. For a set `K ⊆ N` and
-a compact set `K' ⊆ M`, there are finitely many cut-off frame coefficients `gᵢ bⱼ*(tᵢ ·)` of `F` and
-smooth functions `hᵢⱼ` on `M` such that, for every operator `P : Γ(E) → Γ(F)` sending the sections
-supported in `Φ⁻¹(K)` to sections supported in `K'`, the matrix entry of `B ∘ P ∘ A` along
-`ψ t⁻¹ v` agrees on the functions supported in `K` with the pushforward along `Φ` of the operator
+/-- **Matrix entries under diffeomorphisms.** Let `F` have finite-dimensional fibres, let
+`Φ : M → N` be a diffeomorphism, and let `A` and `B` be maps of sections semilinear over the
+compositions with `Φ` and `Φ⁻¹`. For a set `K ⊆ N` and a compact set `K' ⊆ M`, there are finitely
+many cut-off frame coefficients `gᵢ bⱼ*(tᵢ ·)` of `F` and smooth functions `hᵢⱼ` on `M` such that,
+for every operator `P : Γ(E) → Γ(F)` sending the sections supported in `Φ⁻¹(K)` to sections
+supported in `K'`, the matrix entry of `B ∘ P ∘ A` along `ψ t⁻¹ v` agrees on the functions
+supported in `K` with the pushforward along `Φ` of the operator
 `u ↦ ∑ᵢⱼ hᵢⱼ · gᵢ bⱼ*(tᵢ (P (u · A (ψ t⁻¹ v))))` on the functions on `M`. -/
 theorem exists_forall_sectionEntry_comp_comp_eq_pushforwardOperator [FiniteDimensional ℂ W]
     (hA : ∀ (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) s,

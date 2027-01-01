@@ -325,6 +325,31 @@ theorem IsSectionUniformlyProperlySupported.sectionEntry {ι : Type*}
   simp only [sectionEntry_eq_comp]
   exact hP.cutoffFrameCoeff_comp_comp_toSpanSingleton t' χ hχ ℓ (t.cutoffFrameSection ψ hψ v)
 
+omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Scalar families tensored with sections.** If a family `(Aᵢ)` of operators on functions is
+uniformly properly supported, then so is the family `s ↦ Aᵢ (L s) σ` of operators between bundles,
+for an operator `L` from sections of `E` to functions such that `L s` vanishes wherever `s` does,
+and a smooth section `σ` of `F`. -/
+theorem IsUniformlyProperlySupported.toSpanSingleton_comp_comp {ι : Type*}
+    {A : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hA : IsUniformlyProperlySupported A)
+    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hL : ∀ s x, s x = 0 → L s x = 0) (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    IsSectionUniformlyProperlySupported fun i ↦
+      (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ ∘ₗ A i ∘ₗ L := by
+  refine isSectionUniformlyProperlySupported_iff.2 fun K hK ↦ ?_
+  obtain ⟨K', hK', hA₁, hA₂⟩ := isUniformlyProperlySupported_iff.1 hA K hK
+  refine ⟨K', hK', fun i s hs ↦ ?_, fun i s hs x hx ↦ ?_⟩
+  · rw [ContMDiffSection.tsupport_def] at hs
+    -- `L s` vanishes wherever `s` does.
+    have hs' : tsupport (L s) ⊆ K := by
+      refine (closure_mono fun y hy ↦ ?_).trans hs
+      exact fun hy0 ↦ hy (hL s y hy0)
+    exact (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ σ).trans
+      (inter_subset_left.trans (hA₁ i _ hs'))
+  · simp [hA₂ i (L s) (hs.mono fun y hy ↦ hL s y hy) x hx]
+
 omit [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
 /-- **Scalar families tensored with cut-off frames.** If a family `(Aᵢ)` of operators on functions
 is uniformly properly supported, then so is the family `s ↦ Aᵢ (ρ ℓ₀(e s)) σ` of operators between
@@ -338,31 +363,21 @@ theorem IsUniformlyProperlySupported.toSpanSingleton_comp_comp_cutoffFrameCoeff 
     (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     IsSectionUniformlyProperlySupported fun i ↦
       (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ ∘ₗ A i ∘ₗ
-        e.cutoffFrameCoeff ρ hρ ℓ₀ := by
-  refine isSectionUniformlyProperlySupported_iff.2 fun K hK ↦ ?_
-  obtain ⟨K', hK', hA₁, hA₂⟩ := isUniformlyProperlySupported_iff.1 hA K hK
-  refine ⟨K', hK', fun i s hs ↦ ?_, fun i s hs x hx ↦ ?_⟩
-  · rw [ContMDiffSection.tsupport_def] at hs
-    -- The coefficient of `s` vanishes wherever `s` does.
-    have hs' : tsupport (e.cutoffFrameCoeff ρ hρ ℓ₀ s) ⊆ K := by
-      refine (closure_mono fun y hy ↦ ?_).trans hs
-      exact fun hy0 ↦ hy (by simp [hy0])
-    exact (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ σ).trans
-      (inter_subset_left.trans (hA₁ i _ hs'))
-  · simp [hA₂ i (e.cutoffFrameCoeff ρ hρ ℓ₀ s) (hs.mono fun y hy ↦ by simp [hy]) x hx]
+        e.cutoffFrameCoeff ρ hρ ℓ₀ :=
+  hA.toSpanSingleton_comp_comp (fun s x h ↦ by simp [h]) σ
 
 /-- **Reading an operator along a combination of cut-off frame sections.** Reading an operator `P`
 along the section `∑ᵢⱼ aᵢⱼ · ρᵢ tᵢ⁻¹ bⱼ` and through a cut-off frame coefficient is the sum of the
 matrix entries of `P` in the frames `ρᵢ tᵢ⁻¹ bⱼ`, composed with the multiplications by `aᵢⱼ`. -/
 theorem cutoffFrameCoeff_comp_comp_toSpanSingleton_sum_smul_eq_sum_sectionEntry {ι ι' : Type*}
-    [Fintype ι] [Fintype ι'] (c : ι → M) (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρ : ∀ i, tsupport (ρ i) ⊆ (trivializationAt V E (c i)).baseSet) (b : ι' → V)
+    [Fintype ι] [Fintype ι'] (T : ι → Trivialization V (π V E))
+    [∀ i, MemTrivializationAtlas (T i)] (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hρ : ∀ i, tsupport (ρ i) ⊆ (T i).baseSet) (b : ι' → V)
     (a : ι → ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
     (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     t'.cutoffFrameCoeff χ hχ ℓ ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _
-        (∑ i, ∑ j, a i j • (trivializationAt V E (c i)).cutoffFrameSection (ρ i) (hρ i)
-          (b j))).restrictScalars ℂ =
-      ∑ i, ∑ j, TauCeti.sectionEntry (trivializationAt V E (c i)) (ρ i) (hρ i) (b j) t' χ hχ ℓ P ∘ₗ
+        (∑ i, ∑ j, a i j • (T i).cutoffFrameSection (ρ i) (hρ i) (b j))).restrictScalars ℂ =
+      ∑ i, ∑ j, TauCeti.sectionEntry (T i) (ρ i) (hρ i) (b j) t' χ hχ ℓ P ∘ₗ
         LinearMap.mulLeft ℂ (a i j) := by
   refine LinearMap.ext fun f ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,

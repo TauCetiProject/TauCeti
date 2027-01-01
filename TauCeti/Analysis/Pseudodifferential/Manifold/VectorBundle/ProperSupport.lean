@@ -52,8 +52,12 @@ compactly supported sections.
   `TauCeti.IsSectionProperlySupported.exists_hasCompactSupport_smul_comp_comp_smul_eq`: for a
   compactly supported `f`, there is a compactly supported `θ` with `f P θ = f P`, the same for all
   members `P` of a uniformly properly supported family.
-* `TauCeti.isSectionProperlySupported_smul_comp_comp_smul`: compressions `s ↦ f · P (g s)` by
-  compactly supported functions are properly supported.
+* `TauCeti.isSectionUniformlyProperlySupported_smul_comp_comp_smul`,
+  `TauCeti.isSectionProperlySupported_smul_comp_comp_smul`: compressions `s ↦ f · P (g s)` by
+  compactly supported functions are (uniformly) properly supported.
+* `TauCeti.IsSectionUniformlyProperlySupported.of_local`,
+  `TauCeti.IsSectionProperlySupported.of_local`: (families of) local operators are (uniformly)
+  properly supported.
 * `IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`:
   the nonzero pieces `gᵢ Q gⱼ` of a properly supported operator along a locally finite family are
   locally finite.
@@ -307,6 +311,38 @@ theorem isSectionUniformlyProperlySupported_of_compactSpace [CompactSpace M]
     have hs0 : s = 0 := ContMDiffSection.ext fun y ↦ hs.self_of_nhdsSet y (mem_univ y)
     simp [hs0]⟩
 
+/-- **Compressions by compactly supported functions are uniformly properly supported.** For
+complex-valued smooth functions `f` and `g` with compact supports, the family `s ↦ f · Pᵢ (g s)` is
+uniformly properly supported, whatever the `Pᵢ` are, with `K' = supp f ∪ supp g`. -/
+theorem isSectionUniformlyProperlySupported_smul_comp_comp_smul
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g)
+    (P : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    IsSectionUniformlyProperlySupported fun i ↦ f • (P i ∘ₗ (g • LinearMap.id)) :=
+  isSectionUniformlyProperlySupported_iff.2 fun _ _ ↦ ⟨tsupport f ∪ tsupport g,
+    hf.isCompact.union hg.isCompact, fun _ s _ ↦
+    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
+      (inter_subset_left.trans subset_union_left), fun _ s hs x _ ↦ by
+    -- `g s = 0`, since `s` vanishes near the support of `g`.
+    have hgs : g • s = 0 := by
+      ext y
+      rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+      by_cases hy : y ∈ tsupport g
+      · simp [hs.self_of_nhdsSet y (subset_union_right hy)]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+    simp [hgs]⟩
+
+/-- A family of **local** operators between bundles, ones such that `Pᵢ s` vanishes at every point
+near which `s` vanishes, is uniformly properly supported, with `K' = K`. -/
+theorem IsSectionUniformlyProperlySupported.of_local [T2Space M]
+    (hP : ∀ i s x, (∀ᶠ y in 𝓝 x, s y = 0) → P i s x = 0) :
+    IsSectionUniformlyProperlySupported P := by
+  refine fun K hK ↦ ⟨K, hK, fun i s hs ↦ ?_,
+    fun i s hs x hx ↦ hP i s x (hs.filter_mono (nhds_le_nhdsSet hx))⟩
+  refine (ContMDiffSection.tsupport_subset_iff hK.isClosed).2 fun x hxK ↦ hP i s x ?_
+  filter_upwards [hK.isClosed.isOpen_compl.mem_nhds hxK] with y hy
+  exact s.eq_zero_of_notMem_tsupport fun h ↦ hy (hs h)
+
 theorem IsSectionUniformlyProperlySupported.add (hP : IsSectionUniformlyProperlySupported P)
     (hQ : IsSectionUniformlyProperlySupported Q) :
     IsSectionUniformlyProperlySupported (P + Q) :=
@@ -445,18 +481,8 @@ theorem isSectionProperlySupported_smul_comp_comp_smul
     (hg : HasCompactSupport g)
     (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     IsSectionProperlySupported (f • (P ∘ₗ (g • LinearMap.id))) :=
-  isSectionProperlySupported_iff.2 fun _ _ ↦ ⟨tsupport f ∪ tsupport g,
-    hf.isCompact.union hg.isCompact, fun s _ ↦
-    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
-      (inter_subset_left.trans subset_union_left), fun s hs x _ ↦ by
-    -- `g s = 0`, since `s` vanishes near the support of `g`.
-    have hgs : g • s = 0 := by
-      ext y
-      rw [ContMDiffSection.smul_apply_of_normedAlgebra]
-      by_cases hy : y ∈ tsupport g
-      · simp [hs.self_of_nhdsSet y (subset_union_right hy)]
-      · simp [image_eq_zero_of_notMem_tsupport hy]
-    simp [hgs]⟩
+  (isSectionUniformlyProperlySupported_smul_comp_comp_smul hf hg fun _ : Unit ↦
+    P).isSectionProperlySupported ()
 
 /-- **A properly supported operator between bundles only sees its input on a compact set.** For a
 properly supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P u`
@@ -499,12 +525,9 @@ theorem IsSectionProperlySupported.comp {U : Type*} [NormedAddCommGroup U] [Norm
 /-- A **local** operator between bundles, one such that `P s` vanishes at every point near which
 `s` vanishes, is properly supported, with `K' = K`. -/
 theorem IsSectionProperlySupported.of_local [T2Space M]
-    (hP : ∀ s x, (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0) : IsSectionProperlySupported P := by
-  refine fun K hK ↦ ⟨K, hK, fun s hs ↦ ?_,
-    fun s hs x hx ↦ hP s x (hs.filter_mono (nhds_le_nhdsSet hx))⟩
-  refine (ContMDiffSection.tsupport_subset_iff hK.isClosed).2 fun x hxK ↦ hP s x ?_
-  filter_upwards [hK.isClosed.isOpen_compl.mem_nhds hxK] with y hy
-  exact s.eq_zero_of_notMem_tsupport fun h ↦ hy (hs h)
+    (hP : ∀ s x, (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0) : IsSectionProperlySupported P :=
+  (IsSectionUniformlyProperlySupported.of_local (P := fun _ : Unit ↦ P) fun _ ↦
+    hP).isSectionProperlySupported ()
 
 /-- An operator between bundles which is linear over the complex-valued smooth functions, that is,
 a smooth bundle map, is properly supported. -/

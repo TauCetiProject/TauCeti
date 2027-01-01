@@ -32,8 +32,9 @@ charts of the maximal atlas and all trivializations in the atlases of the bundle
 depend on any choice of these. It is the parameter-dependent form of
 `TauCeti.sectionClassicalPseudodifferentialOperators`.
 
-In a chart `e` over whose source `E` and `F` are trivialized by `t` and `t'`, the entries assemble
-into one matrix-valued symbol: the compression
+If `E` and `F` have finite-dimensional fibres, then in a chart `e` over whose source `E` and `F`
+are trivialized by `t` and `t'`, the entries assemble into one matrix-valued symbol: the
+compression
 
 `u ↦ φ · t' (P(r) (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹`
 
@@ -65,10 +66,10 @@ is the quantization of `a(·, ·, r)` for a weakly parameter-dependent symbol `a
 * `toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionWeakParameterPseudodifferentialOperators`:
   scalar families tensored with cut-off frames.
 * `TauCeti.exists_quantizeSchwartzValue_toSymbol_eq_apply_chartCutoffSection`: the matrix-valued
-  symbol in a chart.
-* `cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_weakParameterPseudodifferentialOperators`: reading
-  a family along an arbitrary smooth section of `E` gives a weakly parametric pseudodifferential
-  operator on functions.
+  symbol in a chart, for bundles with finite-dimensional fibres.
+* `cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_weakParameterPseudodifferentialOperators`: if `E`
+  has finite-dimensional fibres, reading a family along an arbitrary smooth section of `E` gives a
+  weakly parametric pseudodifferential operator on functions.
 
 ## References
 
@@ -259,12 +260,13 @@ theorem
 
 /-! ### The matrix-valued symbol in a chart -/
 
-/-- **Chart compressions of weakly parametric operators between bundles.** Let `P` be a weakly
-parametric pseudodifferential operator of frequency order `m` and anisotropy `d` from `E` to `F`,
-`e` a chart of the maximal atlas whose source lies in the base sets of trivializations `t` of `E`
-and `t'` of `F`, and `φ`, `ψ` cutoffs with compact supports in the chart target. Then there is one
-weakly parameter-dependent symbol `a` of frequency order `m` and anisotropy `d`, with values in
-`V →L[ℂ] W`, such that for every `r ∈ R` the compression
+/-- **Chart compressions of weakly parametric operators between bundles.** Let `E` and `F` have
+finite-dimensional fibres, let `P` be a weakly parametric pseudodifferential operator of frequency
+order `m` and anisotropy `d` from `E` to `F`, `e` a chart of the maximal atlas whose source lies in
+the base sets of trivializations `t` of `E` and `t'` of `F`, and `φ`, `ψ` cutoffs with compact
+supports in the chart target. Then there is one weakly parameter-dependent symbol `a` of frequency
+order `m` and anisotropy `d`, with values in `V →L[ℂ] W`, such that for every `r ∈ R` the
+compression
 
 `u ↦ φ · t' (P(r) (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹`
 
@@ -304,12 +306,13 @@ theorem exists_quantizeSchwartzValue_toSymbol_eq_apply_chartCutoffSection
 
 /-! ### Reading a family along a section -/
 
-/-- **Reading a weakly parametric operator along a section.** If `P` is a weakly parametric
-pseudodifferential operator from `E` to `F`, then for every smooth section `s` of `E`, every
-trivialization `t'` of `F` in its atlas, every real smooth function `χ` supported in its base set
-and every complex-linear functional `ℓ` on the model fibre of `F`, the family
-`f ↦ χ · ℓ(t' (P(r) (f · s)))` is a weakly parametric pseudodifferential operator on functions, of
-the same orders. The matrix entries of `P` are the case of cut-off frame sections `s = ψ t⁻¹ v`. -/
+/-- **Reading a weakly parametric operator along a section.** If `E` has finite-dimensional fibres
+and `P` is a weakly parametric pseudodifferential operator from `E` to `F`, then for every smooth
+section `s` of `E`, every trivialization `t'` of `F` in its atlas, every real smooth function `χ`
+supported in its base set and every complex-linear functional `ℓ` on the model fibre of `F`, the
+family `f ↦ χ · ℓ(t' (P(r) (f · s)))` is a weakly parametric pseudodifferential operator on
+functions, of the same orders. The matrix entries of `P` are the case of cut-off frame sections
+`s = ψ t⁻¹ v`. -/
 theorem cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_weakParameterPseudodifferentialOperators
     [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
     (hP : P ∈ sectionWeakParameterPseudodifferentialOperators R d m)
@@ -332,8 +335,8 @@ theorem cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_weakParameterPseudodiffer
       comp_mulLeft_mem_weakParameterPseudodifferentialOperators (hP.2 _ _ _ _ _ _ _ _) _,
     fun r f hf ↦ ?_⟩
   have h := LinearMap.congr_fun
-    (cutoffFrameCoeff_comp_comp_toSpanSingleton_sum_smul_eq_sum_sectionEntry t' χ hχ ℓ c ψ hψ
-      (Module.finBasis ℂ V) a (P r)) f
+    (cutoffFrameCoeff_comp_comp_toSpanSingleton_sum_smul_eq_sum_sectionEntry t' χ hχ ℓ
+      (fun i ↦ trivializationAt V E (c i)) ψ hψ (Module.finBasis ℂ V) a (P r)) f
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply] at h ⊢
   rw [hss' f hf, h]
