@@ -150,23 +150,37 @@ private noncomputable def forgetIso :
       GerbRep.forgetToEquivariant T τ ⋙ EquivariantModuleCat.forget K D :=
   letI := MulSemiringAction.compHom K S.rightHom
   letI := MulSemiringAction.compHom K T.rightHom
-  NatIso.ofComponents (fun V ↦ Iso.refl (ModuleCat.of K V.toEquivariant)) fun _ ↦ (rfl)
+  NatIso.ofComponents (fun V ↦ Iso.refl (ModuleCat.of K V.toEquivariant)) fun u ↦ by
+    refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
+    exact ModuleCat.hom_ext (LinearMap.ext fun v ↦
+      gerbRepRestrictFunctor_map_hom_hom_apply f φ hq hb u v)
+
+/-- The components of the comparison of underlying vector spaces are identities. -/
+private theorem forgetIso_hom_app (V : GerbRep.{f, k, y, d, k} T τ) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    letI := MulSemiringAction.compHom K T.rightHom
+    (forgetIso f φ hq hb).hom.app V = 𝟙 (ModuleCat.of K V.toEquivariant) :=
+  NatIso.ofComponents_hom_app _ _ V
 
 /-- The comparisons satisfy the coherence laws because they do on underlying vector spaces. -/
 private noncomputable def coreMonoidal : (gerbRepRestrictFunctor.{k} f φ hq hb).CoreMonoidal := by
   letI := MulSemiringAction.compHom K S.rightHom
   letI := MulSemiringAction.compHom K T.rightHom
   refine .ofFaithful (forgetIso f φ hq hb) (unitIso f φ hq hb) (tensorIso f φ hq hb) ?_ ?_
-  · rw [GerbRep.forgetToEquivariant_comp_forget_ε, GerbRep.forgetToEquivariant_comp_forget_ε]
-    refine ModuleCat.hom_ext (LinearMap.ext fun a ↦ ?_)
-    exact unitIso_hom_apply f φ hq hb a
+  · rw [GerbRep.forgetToEquivariant_comp_forget_ε, GerbRep.forgetToEquivariant_comp_forget_ε,
+      forgetIso_hom_app]
+    refine (Category.id_comp _).trans ((Category.comp_id _).trans ?_)
+    exact ModuleCat.hom_ext (LinearMap.ext fun a ↦ unitIso_hom_apply f φ hq hb a)
   · intro V W
+    rw [forgetIso_hom_app, forgetIso_hom_app, forgetIso_hom_app]
+    refine ((Category.assoc _ _ _).symm.trans (Category.comp_id _)).trans (Eq.trans ?_
+      ((congrArg (· ≫ _) (MonoidalCategory.id_tensorHom_id _ _)).trans (Category.id_comp _)).symm)
     refine ModuleCat.hom_ext (TensorProduct.ext' fun v w ↦ ?_)
-    refine Eq.trans ?_ (GerbRep.forgetToEquivariant_comp_forget_μ_tmul V W v w).symm
-    refine Eq.trans (congrArg (tensorIso f φ hq hb V W).hom.hom.hom
+    refine (congrArg (tensorIso f φ hq hb V W).hom.hom.hom
       (GerbRep.forgetToEquivariant_comp_forget_μ_tmul (V.restrict f φ hq hb)
-        (W.restrict f φ hq hb) v w)) ?_
-    exact tensorIso_hom_apply f φ hq hb V W (tmul K v w)
+        (W.restrict f φ hq hb) v w)).trans ?_
+    exact (tensorIso_hom_apply f φ hq hb V W (tmul K v w)).trans
+      (GerbRep.forgetToEquivariant_comp_forget_μ_tmul V W v w).symm
 
 /-- Restriction along a homomorphism over the common quotient that induces the dual of `f` on
 bands is a strong monoidal functor for the diagonal tensor product with sum grading. -/
