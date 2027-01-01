@@ -43,10 +43,6 @@ The index `k = 0` is excluded from the supremum: `G^⊠0` has one vertex, and th
 * `SimpleGraph.indepNum_le_shannonCapacity`: `α(G) ≤ Θ(G)` on a finite vertex type.
 * `SimpleGraph.indepNum_strongPow_le_shannonCapacity_pow`: `α(G^⊠k) ≤ Θ(G)^k` for every `k` on a
   finite vertex type.
-* `SimpleGraph.shannonCapacity_le_of_colorable_compl`: Shannon's bound `Θ(G) ≤ m` if the vertices
-  of `G` are covered by `m` cliques.
-* `SimpleGraph.shannonCapacity_eq_indepNum_of_colorable_compl`: `Θ(G) = α(G)` if the vertices of
-  `G` are covered by `α(G)` cliques.
 * `SimpleGraph.shannonCapacity_nonneg`, `SimpleGraph.one_le_shannonCapacity`,
   `SimpleGraph.shannonCapacity_le_natCard`: `0 ≤ Θ(G)`, and `1 ≤ Θ(G) ≤ n` on a nonempty finite
   vertex type with `n` vertices.
@@ -108,37 +104,6 @@ theorem shannonCapacity_le {b : ℝ}
     G.shannonCapacity ≤ b := by
   rw [shannonCapacity_def]
   exact ciSup_le fun k => by simpa only [Nat.cast_add_one] using h (k + 1) k.succ_ne_zero
-
-variable {G} in
-/-- If the vertices of `G` are covered by `m` cliques, then `α(G^⊠k) ≤ m ^ k`. -/
-theorem indepNum_strongPow_le_pow_of_colorable_compl {m : ℕ} (h : Gᶜ.Colorable m) (k : ℕ) :
-    (G.strongPow k).indepNum ≤ m ^ k := by
-  obtain ⟨C⟩ := h
-  -- Colouring a word letter by letter is a colouring of the complement of `G^⊠k`.
-  have hC : (G.strongPow k)ᶜ.Coloring (Fin k → Fin m) :=
-    Coloring.mk (fun x i ↦ C (x i)) fun {x y} hxy hC ↦ by
-      rw [compl_adj, strongPow_adj, not_and] at hxy
-      refine hxy.2 hxy.1 fun i ↦ ?_
-      by_contra! hi
-      exact C.valid ((compl_adj _ _ _).2 hi) (congrFun hC i)
-  rw [← cliqueNum_compl, ← Nat.lt_succ_iff]
-  exact (hC.colorable.cliqueFree (by simp)).cliqueNum_lt
-
-variable {G} in
-/-- If the vertices of `G` are covered by `m` cliques, then the term `α(G^⊠k)^(1/k)` with `k ≥ 1`
-is at most `m`. -/
-theorem indepNum_strongPow_rpow_le_of_colorable_compl {m : ℕ} (h : Gᶜ.Colorable m) {k : ℕ}
-    (hk : k ≠ 0) : ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) ≤ m := by
-  rw [one_div, Real.rpow_inv_le_iff_of_pos (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    (by positivity), Real.rpow_natCast]
-  exact_mod_cast indepNum_strongPow_le_pow_of_colorable_compl h k
-
-variable {G} in
-/-- **Shannon's clique cover bound.** If the vertices of `G` are covered by `m` cliques, then
-`Θ(G) ≤ m`. -/
-theorem shannonCapacity_le_of_colorable_compl {m : ℕ} (h : Gᶜ.Colorable m) :
-    G.shannonCapacity ≤ m :=
-  G.shannonCapacity_le fun _ hk ↦ indepNum_strongPow_rpow_le_of_colorable_compl h hk
 
 /-- The Shannon capacity is nonnegative. -/
 theorem shannonCapacity_nonneg : 0 ≤ G.shannonCapacity := by
@@ -212,21 +177,6 @@ theorem indepNum_strongPow_le_shannonCapacity_pow [Finite V] (k : ℕ) :
     exact_mod_cast (G.indepNum_strongPow_le_natCard_pow 0).trans_eq (pow_zero _)
   have h := pow_le_pow_left₀ (by positivity) (G.indepNum_strongPow_rpow_le_shannonCapacity hk) k
   rwa [one_div, Real.rpow_inv_natCast_pow (by positivity) hk] at h
-
-variable {G} in
-/-- If the vertices of `G` are covered by `α(G)` cliques, then `Θ(G) = α(G)`. -/
-theorem shannonCapacity_eq_indepNum_of_colorable_compl (h : Gᶜ.Colorable G.indepNum) :
-    G.shannonCapacity = G.indepNum := by
-  refine (shannonCapacity_le_of_colorable_compl h).antisymm ?_
-  -- The clique cover bounds the supremum, so its first term `α(G)` is at most `Θ(G)`.
-  rw [shannonCapacity_def]
-  refine le_of_eq_of_le ?_ (le_ciSup
-    (f := fun k : ℕ ↦ ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((1 : ℝ) / (k + 1)))
-    ⟨G.indepNum, ?_⟩ 0)
-  · simp [indepNum_congr G.strongPowOneIso]
-  · rintro - ⟨j, rfl⟩
-    simpa only [Nat.cast_add_one] using
-      indepNum_strongPow_rpow_le_of_colorable_compl h j.succ_ne_zero
 
 /-- A graph on a nonempty finite vertex type has Shannon capacity at least `1`. -/
 theorem one_le_shannonCapacity [Finite V] [Nonempty V] : 1 ≤ G.shannonCapacity :=

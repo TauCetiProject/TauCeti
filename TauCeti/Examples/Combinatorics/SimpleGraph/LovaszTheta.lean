@@ -31,21 +31,23 @@ import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.CompleteMultipartite
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Uniqueness
+import TauCeti.Data.Finset.ProdSlice
 import TauCeti.Examples.Combinatorics.SimpleGraph.Coloring.Fractional
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Examples for the Lovász theta function and the Shannon capacity
 
-This file evaluates the theorems on the Lovász theta function `ϑ` on small graphs, and shows
-that their hypotheses cannot be dropped.
+This file evaluates the theorems on the Lovász theta function `ϑ` on small graphs, and gives
+examples where a conclusion fails for a graph that does not satisfy the hypotheses.
 
 * **The pentagon.** Two explicit matrices certify `ϑ(C₅) = √5`: a positive semidefinite matrix
   `B` of trace `1` that vanishes on the edges and has entry sum `√5`, and a matrix `A` that is `1`
   off the edges and satisfies `A ≤ √5 • 1`. The sandwich `2 < √5 < 3` is strict on both sides.
   The ratio bound is attained by every odd cycle.
 * **The path on three vertices** has `ϑ(P₃) = ϑ(P₃ᶜ) = 2`, so the complement inequality
-  `n ≤ ϑ(G) ϑ(Gᶜ)` can be strict, and its equality case needs vertex-transitivity.
+  `n ≤ ϑ(G) ϑ(Gᶜ)` can be strict. Equality holds for vertex-transitive graphs, but not for all
+  graphs.
 * **Other cycles.** `ϑ(C₇)` is `3.3177` to four places, strictly between `3` and `4`. The
   formula for odd cycles fails for `C₄` and for `cycleGraph 1`.
 * **The Petersen graph** has `ϑ = 4` and its complement has `ϑ = 5 / 2`.
@@ -241,7 +243,7 @@ private theorem cos_pi_div_seven_cubic :
 
 -- `ϑ(C₇) = 7 cos (π / 7) / (1 + cos (π / 7))` is `3.3177` to four places. It lies strictly between
 -- `α(C₇) = 3` and the number `4` of cliques covering `C₇`.
-example : |(cycleGraph 7).lovaszTheta - 3.3177| < 1 / 10 ^ 4 ∧ (cycleGraph 7).indepNum = 3 := by
+example : |(cycleGraph 7).lovaszTheta - 3.3177| < 1 / 20000 ∧ (cycleGraph 7).indepNum = 3 := by
   refine ⟨?_, indepNum_cycleGraph (by decide)⟩
   have hc := cos_pi_div_seven_cubic
   have h₁ : (1 : ℝ) / 2 < cos (π / 7) := by
@@ -250,7 +252,7 @@ example : |(cycleGraph 7).lovaszTheta - 3.3177| < 1 / 10 ^ 4 ∧ (cycleGraph 7).
       (by linarith [pi_pos])
   rw [lovaszTheta_cycleGraph (by decide) (by norm_num), Nat.cast_ofNat]
   set c := cos (π / 7)
-  have h₂ : 0.90094 < c := by
+  have h₂ : 0.90096 < c := by
     by_contra! h
     nlinarith [mul_nonneg (sub_nonneg.2 h₁.le) (sub_nonneg.2 h)]
   have h₃ : c < 0.90099 := by
@@ -302,8 +304,9 @@ example : petersenGraph.lovaszTheta = 4 ∧ petersenGraphᶜ.lovaszTheta = 5 / 2
   push_cast at h
   linarith
 
--- Regularity is needed in the ratio bound `ϑ (d - λₙ) ≤ n (-λₙ)`: the star `K_(1,3)` has `ϑ = 3`,
--- maximum degree `3` and `λₙ = -√3`, and `3 (3 + √3) > 4 √3`.
+-- The ratio bound `ϑ (d - λₙ) ≤ n (-λₙ)` for `d`-regular graphs does not hold for all graphs with
+-- the maximum degree in place of `d`: the star `K_(1,3)` has `ϑ = 3`, maximum degree `3` and
+-- `λₙ = -√3`, and `3 (3 + √3) > 4 √3`.
 example : (completeBipartiteGraph Unit (Fin 3)).lovaszTheta = 3 ∧
     (completeBipartiteGraph Unit (Fin 3)).maxDegree = 3 ∧
     (completeBipartiteGraph Unit (Fin 3)).smallestEigenvalue = -√3 ∧
@@ -356,15 +359,11 @@ example : (cycleGraph 5 ⊠ cycleGraph 5).lovaszTheta = 5 ∧
 example : (cycleGraph 5 □ cycleGraph 5).indepNum = 10 := by
   apply le_antisymm
   · obtain ⟨s, hs⟩ := (cycleGraph 5 □ cycleGraph 5).exists_isNIndepSet_indepNum
-    rw [← hs.card_eq, card_eq_sum_card_fiberwise (f := Prod.fst) (t := univ) (by simp)]
+    rw [← hs.card_eq, ← sum_card_prodSlice]
     refine (sum_le_card_nsmul univ _ 2 fun i _ ↦ ?_).trans (by simp)
-    have hi : (cycleGraph 5).IsIndepSet
-        (({p ∈ s | p.1 = i}.image Prod.snd : Finset (Fin 5)) : Set (Fin 5)) := by
-      intro a ha b hb hab h
-      simp only [coe_image, coe_filter, Set.mem_image, Set.mem_ofPred_eq, Prod.exists,
-        exists_eq_right] at ha hb
-      exact hs.isIndepSet ha hb (by simp [hab]) (by simp [boxProd_adj, h])
-    rw [← card_image_of_injOn (f := Prod.snd) fun p hp q hq h ↦ Prod.ext (by simp_all) h]
+    have hi : (cycleGraph 5).IsIndepSet (s.prodSlice i : Set (Fin 5)) := by
+      rw [coe_prodSlice]
+      exact (boxProdRight _ _ i).toHom.isIndepSet_preimage hs.isIndepSet
     exact hi.card_le_indepNum.trans_eq (indepNum_cycleGraph (by decide))
   · have hs : (cycleGraph 5 □ cycleGraph 5).IsIndepSet
         (({0, 2} ×ˢ univ).image fun p : Fin 5 × Fin 5 ↦ (p.2, p.2 + p.1) :

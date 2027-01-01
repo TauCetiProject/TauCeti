@@ -62,7 +62,10 @@ public theorem shannonCapacity_eq_indepNum_iff_of_natCard_le_five {V : Type*} [F
     rw [e.shannonCapacity_eq, indepNum_congr e, shannonCapacity_cycleGraph_five,
       indepNum_cycleGraph (by decide)] at h
     norm_num [Real.sqrt_eq_iff_eq_sq] at h
-  · exact fun h ↦ shannonCapacity_eq_indepNum_of_colorable_compl
-      ((colorable_compl_indepNum_iff_of_natCard_le_five hV).mpr h)
+  · intro h
+    have := Fintype.ofFinite V
+    have hθ := (lovaszTheta_eq_indepNum_iff_of_card_le_five
+      (by rwa [← Nat.card_eq_fintype_card])).mpr h
+    exact (G.shannonCapacity_le_lovaszTheta.trans_eq hθ).antisymm G.indepNum_le_shannonCapacity
 
 end SimpleGraph
