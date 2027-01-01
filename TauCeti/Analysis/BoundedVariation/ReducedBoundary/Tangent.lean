@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.DeGiorgi
-public import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
 public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -15,6 +14,7 @@ import TauCeti.Analysis.BoundedVariation.Hyperplane
 import TauCeti.Analysis.BoundedVariation.Rectifiable
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.Analysis.Convex.Cone.InfDist
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 import TauCeti.MeasureTheory.Measure.Vague
 
 /-!
@@ -240,19 +240,17 @@ theorem ae_approximateTangentPlane_reducedBoundary :
       approximateTangentPlane (finrank ℝ E - 1) (reducedBoundary volume Ω s) x =
         (ℝ ∙ outerNormal volume Ω s x)ᗮ := by
   rw [ae_restrict_iff' measurableSet_reducedBoundary]
-  have hS := countablyRectifiable_reducedBoundary (μ := volume) (Ω := Ω) (s := s)
-  -- Surface measure may fail to be locally finite outside Ω. Compare both planes on finite pieces.
-  refine hS.ae_of_forall_finite measurableSet_reducedBoundary.nullMeasurableSet
-    fun A hA hAm hAfin ↦ ?_
-  have : IsFiniteMeasure (μHE[finrank ℝ E - 1].restrict A) := isFiniteMeasure_restrict.2 hAfin
-  filter_upwards [(hS.mono hA).ae_existsUnique_isApproximateTangentPlane hAm,
-    (hS.mono hA).ae_isApproximateTangentPlane_of_subset hAm hAfin hA] with x hu hsub hxA
-  have hx := hA hxA
   by_cases hn : 2 ≤ finrank ℝ E
-  · have hp := isApproximateTangentPlane_reducedBoundary hn hx
-    exact hp.approximateTangentPlane_eq fun _ hq ↦
-      (hu hxA).unique (hsub hxA _ hq) (hsub hxA _ hp)
-  · have hν : outerNormal volume Ω s x ≠ 0 :=
+  · have hS := countablyRectifiable_reducedBoundary (μ := volume) (Ω := Ω) (s := s)
+    refine IsTangentPlaneField.ae_eq
+      (isTangentPlaneField_of_ae_isApproximateTangentPlane hS ?_)
+      (isTangentPlaneField_of_ae_isApproximateTangentPlane hS ?_)
+      hS measurableSet_reducedBoundary.nullMeasurableSet
+    · exact Eventually.of_forall fun _ hx ↦ isApproximateTangentPlane_approximateTangentPlane
+        ⟨_, isApproximateTangentPlane_reducedBoundary hn hx⟩
+    · exact Eventually.of_forall fun _ hx ↦ isApproximateTangentPlane_reducedBoundary hn hx
+  · filter_upwards with x hx
+    have hν : outerNormal volume Ω s x ≠ 0 :=
       norm_ne_zero_iff.mp ((norm_outerNormal hx).trans_ne one_ne_zero)
     rw [show finrank ℝ E - 1 = 0 by omega, approximateTangentPlane_zero, eq_comm,
       ← Submodule.finrank_eq_zero,
