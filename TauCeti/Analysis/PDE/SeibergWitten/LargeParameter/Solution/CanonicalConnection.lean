@@ -232,15 +232,10 @@ theorem exists_forall_norm_sub_unitSectionConnection_apply_le_of_forall_ne_zero 
     exists_forall_norm_sub_unitSectionConnection_apply_le_of_forall_le_dist o hQ hρ h₂ hcov hcomp
       hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ one_pos
   refine ⟨C, hC, r₀, hr₀, fun r hr θ η χ h α hα hαχ hne σ z v ↦ ?_⟩
-  have hsr : 0 < c' * √r := mul_pos hc' (Real.sqrt_pos.2 (by linarith))
   -- The estimate holds for every `R ≥ 1 / √r`; let `R` tend to infinity.
-  have hlim : Tendsto (fun R ↦ C * (1 / r + √r * Real.exp (-(c' * √r * R))) * ‖v‖ * ‖σ z‖)
-      atTop (𝓝 (C * (1 / r + √r * 0) * ‖v‖ * ‖σ z‖)) :=
-    (((((Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hsr)).const_mul √r).const_add _).const_mul C).mul_const
-        _).mul_const _
-  rw [mul_zero, add_zero, mul_one_div] at hlim
-  exact ge_of_tendsto hlim ((eventually_ge_atTop (1 / √r)).mono fun R hR ↦
-    hcmp r hr h hα hαχ z R hR (fun y hy ↦ absurd hy (hne y)) σ v)
+  refine le_of_eventually_le_add_mul_exp_neg (b := C * √r * ‖v‖ * ‖σ z‖)
+    (mul_pos hc' (Real.sqrt_pos.2 (by linarith))) ((eventually_ge_atTop (1 / √r)).mono
+      fun R hR ↦ ?_)
+  exact (hcmp r hr h hα hαχ z R hR (fun y hy ↦ absurd hy (hne y)) σ v).trans_eq (by ring)
 
 end TauCeti.SeibergWitten

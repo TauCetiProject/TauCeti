@@ -11,6 +11,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.ExponentialDecay
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Decay of the gradient of large-parameter solutions away from the zeros
@@ -44,6 +45,9 @@ the exponential decay, `q` can be taken of size `1 + r exp (-c √r R)` on the b
   of the gradient.
 * `TauCeti.SeibergWitten.exists_forall_innerCovariantDerivative_add_le_of_forall_ne_zero`: the
   bound `C / r²` for solutions without zeros.
+* `TauCeti.SeibergWitten.le_of_eventually_le_add_mul_exp_neg`: a bound `a + b exp (-k R)` for all
+  large `R`, with `k > 0`, gives the bound `a`. It derives the estimates without zeros from those
+  at distance `R`.
 
 ## References
 
@@ -97,6 +101,15 @@ private theorem le_mul_add_of_le_or {S A N r e e₁ e₂ E : ℝ} (hA : 0 ≤ A)
         gcongr
         · nlinarith [sq_nonneg N]
         · exact le_add_of_nonneg_left hi
+
+/-- **Letting the distance go to infinity.** If `s ≤ a + b exp (-k R)` for all large `R`, where
+`k > 0`, then `s ≤ a`. -/
+theorem le_of_eventually_le_add_mul_exp_neg {s a b k : ℝ} (hk : 0 < k)
+    (h : ∀ᶠ R in atTop, s ≤ a + b * Real.exp (-(k * R))) : s ≤ a := by
+  have he : Tendsto (fun R ↦ b * Real.exp (-(k * R))) atTop (𝓝 0) := by
+    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_id.const_mul_atTop hk)).const_mul b
+  exact Filter.Tendsto.le_of_eventually_le_add he h
 
 /-- Taubes's gradient bound `a + r b ≤ C r w₊ + C`, for `a, b ≥ 0` and `w₊ ≤ 1`, gives
 `a + b ≤ 2 C r`. -/
@@ -155,10 +168,7 @@ private theorem exists_forall_le_of_le_mul_laplaceBeltrami_add {E : Type*} [Norm
   have h := hdecay S z (2 / √r) (R / 2) (A * r) ((N * (1 + r * e) / r) ^ 2) (by positivity) ?_
     (by positivity) (by positivity) (by positivity) (fun y _ ↦ hSs y) (fun y _ ↦ hS y)
     fun y hy _ ↦ ?_
-  · refine h.trans_eq ?_
-    congr 4
-    field_simp
-    ring
+  · rwa [show c₂ * (R / 2) / (2 / √r) = c₂ / 4 * √r * R by field_simp; ring] at h
   · rw [div_le_comm₀ hsr hh₀]
     exact Real.le_sqrt_of_sq_le hrh
   · rw [show (2 / √r) ^ 2 = 4 / r by rw [div_pow, Real.sq_sqrt hr0.le]; norm_num]
@@ -415,13 +425,9 @@ theorem exists_forall_innerCovariantDerivative_add_le_of_forall_ne_zero {Λ : �
     exists_forall_innerCovariantDerivative_add_le_of_forall_le_dist o hQ hρ h₂ hcov hcomp hcd hJs
       hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
   refine ⟨C, hC, r₀, hr₀, fun r hr θ η χ h α hα hαχ hne z ↦ ?_⟩
-  have hsr : 0 < c' * √r := mul_pos hc' (Real.sqrt_pos.2 (by linarith))
   -- The estimate holds for every `R`; let `R` tend to infinity.
-  have hlim : Tendsto (fun R ↦ C * (1 / r ^ 2 + r * Real.exp (-(c' * √r * R)))) atTop
-      (𝓝 (C * (1 / r ^ 2 + r * 0))) :=
-    (((Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hsr)).const_mul r).const_add _).const_mul C
-  rw [mul_zero, add_zero, mul_one_div] at hlim
-  exact ge_of_tendsto' hlim fun R ↦ hdec r hr h hα hαχ z R fun y hy ↦ absurd hy (hne y)
+  refine le_of_eventually_le_add_mul_exp_neg (b := C * r) (mul_pos hc' (Real.sqrt_pos.2
+    (by linarith))) (.of_forall fun R ↦ ?_)
+  exact (hdec r hr h hα hαχ z R fun y hy ↦ absurd hy (hne y)).trans_eq (by ring)
 
 end TauCeti.SeibergWitten
