@@ -17,8 +17,8 @@ Let `B` be a finite projective algebra over a commutative ring `K`, and let `G` 
 over `B` with coordinate Hopf algebra `H`. A closed subgroup `T` of `G`, given by a Hopf ideal `I`
 of `H`, defines a closed subgroup `Res_{B/K} T` of `Res_{B/K} G`. This file defines its Hopf ideal
 and identifies the quotient by this ideal with the coordinate Hopf algebra of `Res_{B/K} T`. A point
-of `Res_{B/K} G` with values in a `K`-algebra `R` is a point of `G` with values in `B ⊗[K] R`, and it
-lies in `Res_{B/K} T` exactly when this point of `G` lies in `T`.
+of `Res_{B/K} G` with values in a `K`-algebra `R` is a point of `G` with values in `B ⊗[K] R`, and
+it lies in `Res_{B/K} T` exactly when this point of `G` lies in `T`.
 
 The characters of `Res_{L/K} T`, for a finite separable field extension `L/K`, are described in
 `TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.WeilRestriction`.
