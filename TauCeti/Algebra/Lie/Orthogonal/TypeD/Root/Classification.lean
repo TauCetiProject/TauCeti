@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.Root.AllGenerators
+import TauCeti.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -453,41 +454,53 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [NoZeroDivisors K]
 -- its underlying submodule have definitionally the same carrier type. The `change` exposes the
 -- underlying submodule so that the corresponding root-space classification can rewrite it.
 
-/-- Over a field away from characteristic two, the root space of a coordinate-difference root
-`εᵢ - εⱼ` with `i ≠ j` has dimension one. -/
+/-- When `2` is regular, the root space of a coordinate-difference root
+`εᵢ - εⱼ` with `i ≠ j` has rank one. -/
 @[simp]
-theorem finrank_rootSpace_typeDWeightSub_eq_one {K : Type*} [Field K]
-    (h2 : (2 : K) ≠ 0) {i j : ι} (hij : i ≠ j) :
+theorem finrank_rootSpace_typeDWeightSub_eq_one
+    (h2 : IsRegular (2 : K)) {i j : ι} (hij : i ≠ j) :
     Module.finrank K (LieAlgebra.rootSpace
       (typeDDiagonalCartan K ι) (typeDWeightSub i j)) = 1 := by
   change Module.finrank K
     (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (typeDWeightSub i j)).toSubmodule = 1
-  rw [rootSpace_typeDWeightSub_eq_span (IsRegular.of_ne_zero h2) hij]
-  exact finrank_span_singleton (differenceRootGenerator_ne_zero i j)
+  rw [rootSpace_typeDWeightSub_eq_span h2 hij]
+  refine Module.finrank_span_singleton_of_injective fun a b hab => ?_
+  -- Compare the entries at `(inl i, inl j)`, where the generator is `±1`.
+  have hentry := congrArg (fun X : LieAlgebra.Orthogonal.typeD ι K =>
+    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (.inl i) (.inl j)) hab
+  simpa [differenceRootMatrix_def] using hentry
 
-/-- Over a field away from characteristic two, the root space of a positive coordinate-sum root
-`εᵢ + εⱼ` with `i ≠ j` has dimension one. -/
+/-- When `2` is regular, the root space of a positive coordinate-sum root
+`εᵢ + εⱼ` with `i ≠ j` has rank one. -/
 @[simp]
-theorem finrank_rootSpace_typeDWeightAdd_eq_one {K : Type*} [Field K]
-    (h2 : (2 : K) ≠ 0) {i j : ι} (hij : i ≠ j) :
+theorem finrank_rootSpace_typeDWeightAdd_eq_one
+    (h2 : IsRegular (2 : K)) {i j : ι} (hij : i ≠ j) :
     Module.finrank K (LieAlgebra.rootSpace
       (typeDDiagonalCartan K ι) (typeDWeightAdd i j)) = 1 := by
   change Module.finrank K
     (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (typeDWeightAdd i j)).toSubmodule = 1
-  rw [rootSpace_typeDWeightAdd_eq_span (IsRegular.of_ne_zero h2) hij]
-  exact finrank_span_singleton (sumRootGenerator_ne_zero i j hij)
+  rw [rootSpace_typeDWeightAdd_eq_span h2 hij]
+  refine Module.finrank_span_singleton_of_injective fun a b hab => ?_
+  -- Compare the entries at `(inl i, inr j)`, where the generator is `±1`.
+  have hentry := congrArg (fun X : LieAlgebra.Orthogonal.typeD ι K =>
+    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (.inl i) (.inr j)) hab
+  simpa [sumRootMatrix_def, hij] using hentry
 
-/-- Over a field away from characteristic two, the root space of a negative coordinate-sum root
-`-εᵢ - εⱼ` with `i ≠ j` has dimension one. -/
+/-- When `2` is regular, the root space of a negative coordinate-sum root
+`-εᵢ - εⱼ` with `i ≠ j` has rank one. -/
 @[simp]
-theorem finrank_rootSpace_neg_typeDWeightAdd_eq_one {K : Type*} [Field K]
-    (h2 : (2 : K) ≠ 0) {i j : ι} (hij : i ≠ j) :
+theorem finrank_rootSpace_neg_typeDWeightAdd_eq_one
+    (h2 : IsRegular (2 : K)) {i j : ι} (hij : i ≠ j) :
     Module.finrank K (LieAlgebra.rootSpace
       (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j))) = 1 := by
   change Module.finrank K
     (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j))).toSubmodule = 1
-  rw [rootSpace_neg_typeDWeightAdd_eq_span (IsRegular.of_ne_zero h2) hij]
-  exact finrank_span_singleton (negSumRootGenerator_ne_zero i j hij)
+  rw [rootSpace_neg_typeDWeightAdd_eq_span h2 hij]
+  refine Module.finrank_span_singleton_of_injective fun a b hab => ?_
+  -- Compare the entries at `(inr i, inl j)`, where the generator is `±1`.
+  have hentry := congrArg (fun X : LieAlgebra.Orthogonal.typeD ι K =>
+    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (.inr i) (.inl j)) hab
+  simpa [negSumRootMatrix_def, hij] using hentry
 
 end TypeDStd
 

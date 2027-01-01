@@ -43,7 +43,11 @@ namespace TauCeti.TypeDStd
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {K ι : Type*} [Field K] [DecidableEq ι] [Fintype ι]
+variable {ι : Type*} [DecidableEq ι] [Fintype ι]
+
+section CommRing
+
+variable {K : Type*} [CommRing K]
 
 private theorem lie_differenceRootGenerator_opposite (i j : ι) :
     ⁅differenceRootGenerator (K := K) i j, differenceRootGenerator (K := K) j i⁆ =
@@ -62,7 +66,7 @@ private theorem lie_sumRootGenerator_negSumRootGenerator (i j : ι) (hij : i ≠
     sub_eq_add_neg, hij, add_zero, zero_add, Pi.single_neg, map_add, map_neg,
     AddMemClass.coe_add, NegMemClass.coe_neg]
 
-private theorem typeDDiagonalEquiv_sub_ne_zero (i j : ι) (hij : i ≠ j) :
+private theorem typeDDiagonalEquiv_sub_ne_zero [Nontrivial K] (i j : ι) (hij : i ≠ j) :
     (typeDDiagonalEquiv (K := K) (Pi.single i 1 - Pi.single j 1) :
       typeDDiagonalCartan K ι) ≠ 0 := by
   intro hzero
@@ -71,7 +75,7 @@ private theorem typeDDiagonalEquiv_sub_ne_zero (i j : ι) (hij : i ≠ j) :
   have := congrFun hfun i
   simp [hij] at this
 
-private theorem typeDDiagonalEquiv_add_neg_ne_zero (i j : ι) (hij : i ≠ j) :
+private theorem typeDDiagonalEquiv_add_neg_ne_zero [Nontrivial K] (i j : ι) (hij : i ≠ j) :
     (typeDDiagonalEquiv (K := K) (Pi.single i (-1) + Pi.single j (-1)) :
       typeDDiagonalCartan K ι) ≠ 0 := by
   intro hzero
@@ -81,9 +85,11 @@ private theorem typeDDiagonalEquiv_add_neg_ne_zero (i j : ι) (hij : i ≠ j) :
   have := congrFun hfun i
   simp [hij] at this
 
+end CommRing
+
 section Simple
 
-variable [CharZero K]
+variable {K : Type*} [Field K] [CharZero K]
 
 private theorem exists_lieBasis_e_mem_of_cartan_mem
     (n : ℕ) (hn : 4 ≤ n)

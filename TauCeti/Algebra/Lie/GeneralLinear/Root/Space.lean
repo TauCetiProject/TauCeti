@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 public import TauCeti.LinearAlgebra.Eigenspace.Diagonal
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.Algebra.Lie.Weights.Semisimple
+import TauCeti.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -300,12 +301,9 @@ carries the same hypotheses. -/
 theorem finrank_rootSpace_glWeightSub_eq_one (h2 : IsRegular (2 : R)) {i j : n} (hij : i ≠ j) :
     Module.finrank R
       (LieAlgebra.rootSpace (diagonalCartan R n) (glWeightSub R n i j)).toSubmodule = 1 := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Module.finrank_subsingleton
-  have hinj : Function.Injective (LinearMap.toSpanSingleton R (Matrix n n R) (single i j 1)) :=
+  rw [rootSpace_glWeightSub_eq_span h2 hij]
+  exact Module.finrank_span_singleton_of_injective
     fun a b hab => by simpa using congrFun (congrFun hab i) j
-  rw [rootSpace_glWeightSub_eq_span h2 hij, ← LinearMap.range_toSpanSingleton,
-    LinearMap.finrank_range_of_inj hinj, Module.finrank_self]
 
 /-- For `[NoZeroDivisors R]`, a function on the diagonal Cartan subalgebra, linear or not, that is
 not one of the `εₐ - ε_b` has trivial root space. -/
