@@ -25,6 +25,8 @@ smoothness or growth.
 
 ## Main results
 
+* `TauCeti.isWhittakerFunction_coeHom_compAddChar_iff`: for a unitary character `ψ`, with values in
+  the unit circle, the equivariance in terms of the character `ψ(u₀₁ + u₁₂ + ⋯)` in the circle.
 * `TauCeti.isWhittakerFunction_iff_mem_coindV`: for `ψ` with values in `ℂˣ`, the Whittaker functions
   are the elements of a coinduced representation.
 * `TauCeti.isWhittakerFunction_whittakerMap`: the functions `g ↦ ℓ (ρ g v)`, for a Whittaker
@@ -63,6 +65,20 @@ theorem isWhittakerFunction_iff : IsWhittakerFunction ψ W ↔
     ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) (g : GL (Fin (n + 1)) R),
       W (u * g) = UpperUnitriangularGroup.adjacentChar ψ 1 u * W g :=
   Iff.rfl
+
+/-- For a unitary character `ψ`, with values in the unit circle, `W` is a Whittaker function if and
+only if `W(u g) = ψ(u₀₁ + u₁₂ + ⋯) W(g)`, where the character of `u` is formed in the circle. -/
+theorem isWhittakerFunction_coeHom_compAddChar_iff {ψ : AddChar R Circle} :
+    IsWhittakerFunction (Circle.coeHom.compAddChar ψ) W ↔
+      ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) (g : GL (Fin (n + 1)) R),
+        W (u * g) = UpperUnitriangularGroup.adjacentChar ψ 1 u * W g := by
+  have h (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+      UpperUnitriangularGroup.adjacentChar (Circle.coeHom.compAddChar ψ) 1 u =
+        (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ) := by
+    rw [UpperUnitriangularGroup.adjacentChar_apply, UpperUnitriangularGroup.adjacentChar_apply,
+      MonoidHom.coe_compAddChar, Function.comp_apply]
+    exact Circle.coeHom_apply _
+  simp only [isWhittakerFunction_iff, h]
 
 /-- For a character `ψ` with values in `ℂˣ`, the Whittaker functions are the elements of the
 representation of `GLₙ₊₁(R)` coinduced from the character of the upper-unitriangular subgroup. In

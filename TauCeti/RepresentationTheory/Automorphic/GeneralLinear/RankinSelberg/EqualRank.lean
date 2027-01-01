@@ -64,12 +64,6 @@ namespace TauCeti.GlobalNumberFields
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {ψ : AddChar 𝔸[K] Circle}
   {φ φ' : GL (Fin (n + 1)) 𝔸[K] → ℂ} {Φ : (Fin (n + 1) → 𝔸[K]) → ℂ}
 
-/-- The last row of `γ g` is `ξ g`, for the last row `ξ` of a matrix `γ` over `K`. -/
-private theorem row_last_map_mul (γ : GL (Fin (n + 1)) K) (g : GL (Fin (n + 1)) 𝔸[K]) :
-    (map (algebraMap K 𝔸[K]) γ * g : GL (Fin (n + 1)) 𝔸[K]).val.row (Fin.last n) =
-      (algebraMap K 𝔸[K] ∘ γ.val.row (Fin.last n)) ᵥ* g.val := by
-  rw [Units.val_mul, row_mul_eq_vecMul_row, val_map_apply, row_map]
-
 /-- The value at `γ g` of a left `N(K)`-invariant function, for the representative `γ` of the coset
 in `N(K) \ GLₙ(K)` with last row `ξ` and remaining coset `p`. -/
 private theorem apply_map_out_lastRowEquiv_mul {X : Type*} {f : GL (Fin (n + 1)) 𝔸[K] → X}
@@ -113,7 +107,7 @@ private theorem tsum_whittakerCoefficient_mul_row (hψ : Continuous ψ) (h1 : ψ
     have hrow : (leftCornerGL (map (algebraMap K 𝔸[K]) p.out) 0 *
         (map (algebraMap K 𝔸[K]) (t ξ) * g)).val.row (Fin.last n) =
         (algebraMap K 𝔸[K] ∘ ξ.val) ᵥ* g.val := by
-      rw [← ht ξ, ← row_last_map_mul]
+      rw [← ht ξ, ← row_map, ← val_map_apply, ← row_mul_eq_vecMul_row, ← Units.val_mul]
       exact funext fun j ↦ coe_leftCornerGL_mul_apply_last ..
     rw [← hrow]
     refine apply_map_out_lastRowEquiv_mul (f := fun g ↦

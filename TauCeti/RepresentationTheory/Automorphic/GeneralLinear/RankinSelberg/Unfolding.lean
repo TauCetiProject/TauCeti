@@ -89,14 +89,6 @@ variable (μ : Measure (GL (Fin (n + 1)) 𝔸[K])) [μ.IsMulLeftInvariant] [SFin
   (ν : Measure (upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])) [ν.IsHaarMeasure]
   {ψ : AddChar 𝔸[K] Circle} {W φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
 
-/-- The values of a Whittaker function at the points of `N(𝔸)`, in terms of `ψ_N`. -/
-private theorem apply_coe_mul (hW : IsWhittakerFunction (Circle.coeHom.compAddChar ψ) W)
-    (u : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) (g : GL (Fin (n + 1)) 𝔸[K]) :
-    W (u * g) = UpperUnitriangularGroup.adjacentChar ψ 1 u * W g := by
-  rw [isWhittakerFunction_iff.1 hW, UpperUnitriangularGroup.adjacentChar_apply,
-    UpperUnitriangularGroup.adjacentChar_apply, MonoidHom.coe_compAddChar, Function.comp_apply]
-  exact congrArg (· * _) (Circle.coeHom_apply _)
-
 /-- The product of a Whittaker function for `ψ` and a left `N(K)`-invariant function is left
 `N(K)`-invariant. -/
 private theorem apply_mul_of_mem (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
@@ -107,7 +99,7 @@ private theorem apply_mul_of_mem (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) 
     (ha : a ∈ principalUpperUnitriangularSubgroup K (Fin (n + 1))) (g : GL (Fin (n + 1)) 𝔸[K]) :
     (W * φ) (a * g) = (W * φ) g := by
   obtain ⟨γ, rfl⟩ := (mem_principalUpperUnitriangularSubgroup K).1 ha
-  rw [Pi.mul_apply, Pi.mul_apply, apply_coe_mul hW, hφ,
+  rw [Pi.mul_apply, Pi.mul_apply, isWhittakerFunction_coeHom_compAddChar_iff.1 hW, hφ,
     UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
     Circle.coe_one, one_mul]
 
@@ -117,7 +109,7 @@ private theorem setLIntegral_eNorm_mul (hW : IsWhittakerFunction (Circle.coeHom.
     (s : Set (upperUnitriangularGroup (Fin (n + 1)) 𝔸[K])) (g : GL (Fin (n + 1)) 𝔸[K]) :
     ∫⁻ u in s, ‖(W * φ) (u * g)‖ₑ ∂ν = ‖W g‖ₑ * ∫⁻ u in s, ‖φ (u * g)‖ₑ ∂ν := by
   rw [← lintegral_const_mul' _ _ eNorm_ne_top]
-  simp [apply_coe_mul hW]
+  simp [isWhittakerFunction_coeHom_compAddChar_iff.1 hW]
 
 /-- The integral of `W φ` over `N(K) \ N(𝔸) g`, in terms of the Whittaker coefficient of `φ`. -/
 private theorem setIntegral_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
@@ -138,7 +130,7 @@ private theorem setIntegral_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) =
     refine inv_eq_of_mul_eq_one_left ?_
     rw [← Circle.coe_mul, UpperUnitriangularGroup.adjacentChar_mul_adjacentChar_inv,
       Circle.coe_one]
-  simp only [Pi.mul_apply, apply_coe_mul hW, h]
+  simp only [Pi.mul_apply, isWhittakerFunction_coeHom_compAddChar_iff.1 hW, h]
   ring
 
 /-- **Absolute convergence of the unfolded sum.** Let `W` be a measurable Whittaker function for `ψ`
