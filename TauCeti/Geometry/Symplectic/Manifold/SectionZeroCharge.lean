@@ -334,20 +334,20 @@ theorem sectionZeroCharge_eq_sum {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
       (hcov z hz).imp fun _ ↦ mem_range_subdisc.2
 
 /-- **Cutting off is restriction to a subdisc.** If every zero of `α ∘ σ ∘ D_ρ` has norm less than
-`ρ₀ < ρ`, where `D_ρ` is the radial retraction of `𝔻` onto the closed disc of radius `ρ`, the zero
-charge of `σ ∘ D_ρ` for `α` is that of the restriction of `σ` to the subdisc `B(0, ρ)`. -/
-theorem sectionZeroCharge_comp_discRetraction_eq_comp_subdisc {σ : C(𝔻, Y)} {ρ₀ ρ : ℝ}
-    (hρ : 0 < ρ) (hρ₁ : ρ < 1) (hρ₀ : ρ₀ < ρ)
-    (hσ : ∀ z, (α (σ (discRetraction ρ hρ.le hρ₁ z))).snd = 0 → ‖(z : ℂ)‖ < ρ₀) :
+`ρ`, where `D_ρ` is the radial retraction of `𝔻` onto the closed disc of radius `ρ`, the zero charge
+of `σ ∘ D_ρ` for `α` is that of the restriction of `σ` to the subdisc `B(0, ρ)`. -/
+theorem sectionZeroCharge_comp_discRetraction_eq_comp_subdisc {σ : C(𝔻, Y)} {ρ : ℝ}
+    (hρ : 0 < ρ) (hρ₁ : ρ < 1)
+    (hσ : ∀ z, (α (σ (discRetraction ρ hρ.le hρ₁ z))).snd = 0 → ‖(z : ℂ)‖ < ρ) :
     α.sectionZeroCharge (σ.comp (discRetraction ρ hρ.le hρ₁)) =
       α.sectionZeroCharge (σ.comp (subdisc 0 ρ (by simpa using hρ₁.le) hρ)) := by
   have hα : IsCompact ((σ.comp (discRetraction ρ hρ.le hρ₁)) ⁻¹' {y | (α y).snd = 0}) :=
-    (Complex.UnitDisc.isCompact_setOf_norm_le (hρ₀.trans hρ₁)).of_isClosed_subset
+    (Complex.UnitDisc.isCompact_setOf_norm_le hρ₁).of_isClosed_subset
       ((α.continuous.isClosed_setOf_snd_eq_zero (𝕜 := ℂ)).preimage (ContinuousMap.continuous _))
       fun z hz ↦ (hσ z hz).le
   rw [α.sectionZeroCharge_eq_sum (ι := Unit) hα (fun _ ↦ 0) (fun _ ↦ ρ)
     (fun _ ↦ by simpa using hρ₁.le) (fun _ ↦ hρ) (fun i j hij ↦ (hij rfl).elim)
-    fun z hz ↦ ⟨(), mem_ball_zero_iff.2 ((hσ z hz).trans hρ₀)⟩,
+    fun z hz ↦ ⟨(), mem_ball_zero_iff.2 (hσ z hz)⟩,
     Finset.univ_unique, Finset.sum_singleton, ContinuousMap.comp_assoc]
   congr 2
   ext1 z

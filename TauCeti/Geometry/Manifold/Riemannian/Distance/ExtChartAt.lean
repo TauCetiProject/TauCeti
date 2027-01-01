@@ -20,8 +20,8 @@ metric.
 
 ## Main results
 
-* `TauCeti.exists_eventually_riemannianEDist_le`: the truncated Riemannian distance and the distance
-  in the extended chart at `x` bound each other near `x`.
+* `TauCeti.exists_eventually_biLipschitz_riemannianEDist_extChartAt`: the truncated Riemannian
+  distance and the distance in the extended chart at `x` bound each other near `x`.
 * `TauCeti.exists_metricSpace_biLipschitz_extChartAt`: existence of a metric that is comparable to
   all extended charts near their base points.
 -/
@@ -37,8 +37,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- Near a point `x` of a Riemannian manifold, the Riemannian distance truncated at `1` and the
 distance in the extended chart at `x` are comparable. -/
-theorem exists_eventually_riemannianEDist_le {I : ModelWithCorners ℝ E H} {X : Type*}
-    [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X] [T3Space X]
+theorem exists_eventually_biLipschitz_riemannianEDist_extChartAt {I : ModelWithCorners ℝ E H}
+    {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X] [T3Space X]
     [RiemannianBundle (fun x : X ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : X ↦ TangentSpace I x)] (x : X) :
     ∃ L : ℝ, 0 < L ∧ ∀ᶠ y : X × X in 𝓝 (x, x),
@@ -92,7 +92,7 @@ theorem exists_metricSpace_biLipschitz_extChartAt [FiniteDimensional ℝ E]
   have : IsContinuousRiemannianBundle E (fun x : X ↦ TangentSpace I x) :=
     Bundle.instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
   refine ⟨MetricSpace.ofTruncatedRiemannianMetric I X, rfl, fun x ↦ ?_⟩
-  obtain ⟨L, hL, h⟩ := exists_eventually_riemannianEDist_le (I := I) x
+  obtain ⟨L, hL, h⟩ := exists_eventually_biLipschitz_riemannianEDist_extChartAt (I := I) x
   refine ⟨L, hL, h.mono fun y hy ↦ ?_⟩
   rw [MetricSpace.ofTruncatedRiemannianMetric_dist I y.1 y.2]
   exact hy

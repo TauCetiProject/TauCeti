@@ -6,31 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ClosestPoint.Estimate
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Complex.Conformal.Laplacian
+import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.Geometry.Symplectic.AlmostComplex
 
 /-!
-# Pseudoholomorphic curves in dimension four have no interior closest point
+# The weighted distance of pseudoholomorphic curves in dimension four has no interior minimum
 
-In an almost complex manifold of real dimension four, two holomorphic curves that are close to each
-other at interior points must meet. For holomorphic curves in `ℂ²` this is the stability of
-intersections. This file proves the local statement behind it for a variable almost complex
+In real dimension four, intersections of holomorphic curves are stable: if a holomorphic map `u`
+meets a curve at a point that is isolated in the domain of `u`, then it also meets the nearby
+curves. This file proves a local statement behind this stability for a variable almost complex
 structure `J`, without any assumption on the area of the curves: the squared distance between the
 points of two `J`-holomorphic maps, multiplied by `e^{-ψ}` for a weight `ψ` whose Laplacian is large
-compared with its gradient, has no positive local minimum
-(`TauCeti.exists_forall_not_eventually_le`).
+compared with its gradient, has no positive interior local minimum
+(`TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic`). The weight is needed: the
+distance between two parallel complex lines in `ℂ²` is constant.
 
 Real dimension four enters through a dimension count. The tangent planes of the two curves and the
 complex line through the difference `f` of the two points are spanned by `2 + 2 + 2 > 4` real
 directions, so the two curves can be moved, not both trivially, in such a way that `f` changes by a
-complex multiple of itself. Along this motion `TauCeti.exists_forall_laplacian_le` bounds the
-Laplacian of the weight at a minimum.
+complex multiple of itself. Along this motion
+`TauCeti.exists_eventually_laplacian_le_of_jHolomorphic_of_isLocalMin` bounds the Laplacian of the
+weight at a minimum.
 
 ## Main results
 
-* `TauCeti.exists_forall_not_eventually_le`: there is no interior minimum, with constants uniform
-  near a point of the first curve and over all curves that come close to it.
+* `TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic`: the weighted squared distance
+  has no positive interior local minimum, with constants uniform near a point of the first curve and
+  over all curves that come close to it.
 
 ## References
 
@@ -41,19 +47,12 @@ Laplacian of the weight at a minimum.
 
 public section
 
-open Filter Topology
+open Filter InnerProductSpace Topology
 
 namespace TauCeti
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- The derivative of an affine reparametrization `ζ ↦ u (z + a ζ)`. -/
-private theorem hasFDerivAt_affine {u : ℂ → W} {z a ζ : ℂ}
-    (hu : DifferentiableAt ℝ u (z + a * ζ)) :
-    HasFDerivAt (fun ζ ↦ u (z + a * ζ))
-      ((fderiv ℝ u (z + a * ζ)).comp (ContinuousLinearMap.mul ℝ ℂ a)) ζ :=
-  hu.hasFDerivAt.comp ζ ((ContinuousLinearMap.mul ℝ ℂ a).hasFDerivAt.const_add z)
 
 /-- An affine reparametrization `ζ ↦ u (z + a ζ)` of a `C²` map is `C²`, its derivative is that of
 `u` applied after multiplication by `a`, and its Laplacian at `0` is `|a|²` times that of `u`. -/
@@ -63,59 +62,16 @@ private theorem affine_jet {u : ℂ → W} {z : ℂ} (a : ℂ) (hu : ContDiffAt 
       fderiv ℝ (fderiv ℝ (fun ζ ↦ u (z + a * ζ))) 0 1 1 +
         fderiv ℝ (fderiv ℝ (fun ζ ↦ u (z + a * ζ))) 0 Complex.I Complex.I =
       ‖a‖ ^ 2 • (fderiv ℝ (fderiv ℝ u) z 1 1 + fderiv ℝ (fderiv ℝ u) z Complex.I Complex.I) := by
-  have ht : Tendsto (fun ζ : ℂ ↦ z + a * ζ) (𝓝 0) (𝓝 z) :=
-    Continuous.tendsto' (by fun_prop) _ _ (by simp)
   have h0 : z + a * 0 = z := by simp
-  have hev : ∀ᶠ ζ in 𝓝 0, ∀ w, fderiv ℝ (fun ζ ↦ u (z + a * ζ)) ζ w =
-      fderiv ℝ u (z + a * ζ) (a * w) := by
-    filter_upwards [ht.eventually (hu.eventually (by simp))] with ζ hζ w
-    rw [(hasFDerivAt_affine (hζ.differentiableAt two_ne_zero)).fderiv]
-    rfl
-  have hc : ContDiffAt ℝ 2 (fun ζ ↦ u (z + a * ζ)) 0 :=
-    ContDiffAt.comp (g := u) (0 : ℂ) (by rwa [h0]) (by fun_prop)
-  refine ⟨hc, hev, ?_⟩
-  have hd := hu.fderiv_right (m := 1) le_rfl
-  have hB (w : ℂ) : fderiv ℝ (fderiv ℝ (fun ζ ↦ u (z + a * ζ))) 0 w w =
-      fderiv ℝ (fderiv ℝ u) z (a * w) (a * w) := by
-    have h1 := ((hc.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero).hasFDerivAt
-      |>.clm_apply (hasFDerivAt_const w (0 : ℂ))
-    have h2 := (hasFDerivAt_affine (u := fderiv ℝ u) (z := z) (a := a) (ζ := 0)
-      (by rw [h0]; exact hd.differentiableAt one_ne_zero)).clm_apply
-        (hasFDerivAt_const (a * w) (0 : ℂ))
-    have := DFunLike.congr_fun (h1.unique (h2.congr_of_eventuallyEq (hev.mono fun ζ h ↦ h w))) w
-    simpa using this
-  rw [hB, hB]
-  set B := fderiv ℝ (fderiv ℝ u) z
-  have hs : B Complex.I 1 = B 1 Complex.I := (hu.isSymmSndFDerivAt (by simp)).eq _ _
-  have e1 : a * 1 = a.re • 1 + a.im • Complex.I := by
-    apply Complex.ext <;> simp
-  have e2 : a * Complex.I = (-a.im) • 1 + a.re • Complex.I := by
-    apply Complex.ext <;> simp
-  have e3 : ‖a‖ ^ 2 = a.re ^ 2 + a.im ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]; ring
-  rw [e1, e2, e3]
-  simp only [map_add, map_smul, add_apply, smul_apply, hs]
-  module
-
-/-- If `J² = -1`, a nonzero vector `f` and `J f` are linearly independent. -/
-private theorem eq_zero_of_smul_add_smul {J : V →L[ℝ] V} (hsq : ∀ v, J (J v) = -v) {f : V}
-    (hf : f ≠ 0) {a b : ℝ} (h : a • f + b • J f = 0) : a = 0 ∧ b = 0 := by
-  have h1 : a • J f - b • f = 0 := by
-    have := congrArg J h
-    rw [map_add, map_smul, map_smul, hsq, map_zero] at this
-    rw [← this]; module
-  have h2 : (a ^ 2 + b ^ 2) • f = 0 := by
-    calc (a ^ 2 + b ^ 2) • f = a • (a • f + b • J f) - b • (a • J f - b • f) := by module
-      _ = 0 := by rw [h, h1]; simp
-  have h3 := (smul_eq_zero.1 h2).resolve_right hf
-  constructor <;> nlinarith [sq_nonneg a, sq_nonneg b]
-
-/-- A complex linear map from `ℂ` is determined by its value at `1`. -/
-private theorem apply_eq_re_smul_add_im_smul {J : V →L[ℝ] V} {T : ℂ →L[ℝ] V}
-    (hT : ∀ w, T (Complex.I * w) = J (T w)) (w : ℂ) : T w = w.re • T 1 + w.im • J (T 1) := by
-  rw [← hT, mul_one, ← map_smul, ← map_smul, ← map_add]
-  congr 1
-  apply Complex.ext <;> simp
+  have ht : Tendsto (fun ζ : ℂ ↦ z + a * ζ) (𝓝 0) (𝓝 z) :=
+    Continuous.tendsto' (by fun_prop) _ _ h0
+  refine ⟨ContDiffAt.comp (g := u) (0 : ℂ) (by rwa [h0]) (by fun_prop), ?_, ?_⟩
+  · filter_upwards [ht.eventually (hu.eventually (by simp))] with ζ hζ w
+    rw [(hζ.differentiableAt two_ne_zero).hasFDerivAt.comp_add_mul.fderiv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply']
+  · have h := laplacian_comp_add_mul (z := z) (a := a) (ζ := 0) (by rwa [h0])
+    simpa only [h0, laplacian_eq_iteratedFDeriv_complexPlane, iteratedFDeriv_two_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one] using h
 
 /-- **Dimension count.** In real dimension at most four, for a nonzero vector `f` and two real
 linear maps `S`, `T` from `ℂ`, some nonzero pair `(a, b)` makes `T b - S a` a complex multiple of
@@ -138,20 +94,19 @@ private theorem exists_combination [FiniteDimensional ℝ V] (hV : Module.finran
   refine ⟨a, b, c₁, c₂, ?_, hL⟩
   by_contra! h
   obtain ⟨rfl, rfl⟩ := h
-  obtain ⟨rfl, rfl⟩ := eq_zero_of_smul_add_smul hsq hf (by rw [← hL]; simp)
+  obtain ⟨rfl, rfl⟩ := LinearIndependent.pair_iff.1
+    ((AlmostComplexStructure.ofLinearMap J hsq).linearIndependent_pair hf) c₁ c₂
+    (by rw [AlmostComplexStructure.ofLinearMap_apply, ← hL]; simp)
   exact hne rfl
 
 /-- A complex linear map from `ℂ` with a nonzero zero vanishes. -/
 private theorem eq_zero_of_apply_eq_zero {J : V →L[ℝ] V} (hsq : ∀ v, J (J v) = -v) {T : ℂ →L[ℝ] V}
     (hT : ∀ w, T (Complex.I * w) = J (T w)) {b : ℂ} (hb : b ≠ 0) (h : T b = 0) : T = 0 := by
-  have h1 : T 1 = 0 := by
-    by_contra h1
-    rw [apply_eq_re_smul_add_im_smul hT] at h
-    obtain ⟨h2, h3⟩ := eq_zero_of_smul_add_smul hsq h1 h
-    exact hb (Complex.ext h2 h3)
-  ext w
-  rw [apply_eq_re_smul_add_im_smul hT, h1]
-  simp
+  have hI : T Complex.I = J (T 1) := by simpa using hT 1
+  have h1 := T.norm_mul_norm_apply_one_le_of_apply_I_eq hI hsq le_rfl b
+  rw [h, norm_zero, mul_zero] at h1
+  exact (ContinuousLinearMap.eq_zero_iff_apply_one_eq_zero_of_apply_I_eq (K := ℂ) hI).2
+    (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h1 (norm_pos_iff.2 hb)))
 
 /-- Precomposing a `J`-holomorphic map with `ζ ↦ z + a ζ` gives a `J`-holomorphic map, with
 derivative `du_z(a)` in the direction `1` at `0`. -/
@@ -169,9 +124,9 @@ private theorem affine_isJHolomorphic {J : V → V →L[ℝ] V} {u : ℂ → V} 
   filter_upwards [u1, hza.eventually hCR] with ζ h1 h2
   rw [h1, h1, mul_one, mul_comm a Complex.I, h2]
 
-/-- The bounds of `exists_forall_laplacian_le`, rescaled by the speed `α` of a reparametrization,
-force `α = 0` and then `η = 0` when the Laplacian `Λ` of the weight is large compared with its
-gradient `G`. -/
+/-- The bounds of `exists_eventually_laplacian_le_of_jHolomorphic_of_isLocalMin`, rescaled by the
+speed `α` of a reparametrization, force `α = 0` and then `η = 0` when the Laplacian `Λ` of the
+weight is large compared with its gradient `G`. -/
 private theorem eq_zero_of_bounds {C M G α ξ η n g Λ : ℝ} (hC : 0 < C) (hM : 0 < M) (hG : 0 ≤ G)
     (hα : 0 ≤ α) (hξ0 : 0 ≤ ξ) (hη0 : 0 ≤ η) (hn0 : 0 ≤ n) (hn : n * (1 + G) < 1) (hg0 : 0 ≤ g)
     (hξ : ξ ≤ M * α) (hg : g ≤ 2 * (G * α)) (h1 : η ≤ C * (ξ + n * g))
@@ -200,19 +155,17 @@ private theorem eq_zero_of_bounds {C M G α ξ η n g Λ : ℝ} (hC : 0 < C) (hM
     nlinarith
   exact ⟨hα0, le_antisymm (by simpa [hα0] using h3) hη0⟩
 
-/-- **Two pseudoholomorphic curves have no interior closest point, in real dimension four.** Let `J`
-be a `C²` almost complex structure on a space of real dimension at most four, `Q` a `C²` field of
+/-- **The weighted squared distance of two pseudoholomorphic curves has no positive interior local
+minimum, in real dimension four**, if the Laplacian of the weight is large. Let `J` be a
+`C²` almost complex structure on a space of real dimension at most four, `Q` a `C²` field of
 `J`-invariant inner products and `u` a `J`-holomorphic map near `z₀`. Then there is a constant `C`
 such that, for `z` near `z₀` and `p ≠ u z` near `u z₀`, for every `J`-holomorphic `φ` immersed at
 `0` with `φ 0 = p`, and every `C²` weight `ψ` with `C (1 + |∇ψ(z)|) < Δψ(z)` and
 `|p - u z| (1 + |∇ψ(z)|) < 1`, the function `(x, ζ) ↦ Q(u x)(φ ζ - u x, φ ζ - u x) e^{-ψ(x)}` has no
-local minimum at `(z, 0)`.
-
-By a dimension count some nonzero pair of speeds `(a, b)` makes `b φ'(0) - a u'(z)` a complex
-multiple of `p - u z`; the estimate `TauCeti.exists_forall_laplacian_le` then applies to
-`ζ ↦ u (z + a ζ)` and `ζ ↦ φ (b ζ)`. -/
-theorem exists_forall_not_eventually_le [FiniteDimensional ℝ V] (hV : Module.finrank ℝ V ≤ 4)
-    {J : V → V →L[ℝ] V} {Q : V → V →L[ℝ] V →L[ℝ] ℝ} {u : ℂ → V} {z₀ : ℂ}
+local minimum at `(z, 0)`. -/
+theorem exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic [FiniteDimensional ℝ V]
+    (hV : Module.finrank ℝ V ≤ 4) {J : V → V →L[ℝ] V} {Q : V → V →L[ℝ] V →L[ℝ] ℝ}
+    {u : ℂ → V} {z₀ : ℂ}
     (hJ : ContDiffAt ℝ 2 J (u z₀)) (hQ : ContDiffAt ℝ 2 Q (u z₀))
     (hsq : ∀ᶠ x in 𝓝 (u z₀), ∀ v, J x (J x v) = -v)
     (hs : ∀ᶠ x in 𝓝 (u z₀), ∀ v w, Q x v w = Q x w v)
@@ -228,7 +181,8 @@ theorem exists_forall_not_eventually_le [FiniteDimensional ℝ V] (hV : Module.f
       ¬ ∀ᶠ x : ℂ × ℂ in 𝓝 (y.1, 0),
         Q (u y.1) (y.2 - u y.1) (y.2 - u y.1) * Real.exp (ψ x.1 - ψ y.1) ≤
           Q (u x.1) (φ x.2 - u x.1) (φ x.2 - u x.1) := by
-  obtain ⟨C, hC, hb⟩ := exists_forall_laplacian_le hJ hQ hsq hs hinv hpos
+  obtain ⟨C, hC, hb⟩ :=
+    exists_eventually_laplacian_le_of_jHolomorphic_of_isLocalMin hJ hQ hsq hs hinv hpos
   set M := ‖fderiv ℝ u z₀‖ + 1
   have hM0 : 0 < M := by positivity
   have hMb : ∀ᶠ z in 𝓝 z₀, ‖fderiv ℝ u z‖ < M :=

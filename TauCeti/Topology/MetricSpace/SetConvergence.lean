@@ -28,6 +28,10 @@ distance `⊤` from every point and empty sets and empty limits need no separate
   `TauCeti.mem_outerLimit_iff_liminf_infEDist_eq_zero`).
   The upper limit of `infEDist x (C i)` is at most the distance from `x` to the inner limit
   (`TauCeti.limsup_infEDist_le_infEDist_innerLimit`).
+* In a pseudometric space, the real distances `infDist x (C i)` from a point `x` of a Kuratowski
+  limit tend to `0` (`TauCeti.IsKuratowskiLimit.tendsto_infDist_zero`), and those from the points
+  near a point outside the limit are eventually bounded below, if the sets are nonempty
+  (`TauCeti.IsKuratowskiLimit.exists_pos_eventually_le_infDist`).
 * A totally bounded subset of the inner limit eventually lies in any given thickening of the sets
   `C i` (`TotallyBounded.eventually_subset_thickening_of_subset_innerLimit`).
 * **Distance functions.** In a proper metric space, the sets `C i` converge to a closed set `D`
@@ -189,6 +193,35 @@ theorem isKuratowskiLimit_iff_tendsto_hausdorffEDist {K : Set X} (hK : IsCompact
   ⟨fun h => h.tendsto_hausdorffEDist hK hCK, isKuratowskiLimit_of_tendsto_hausdorffEDist hD⟩
 
 end PseudoEMetricSpace
+
+section PseudoMetricSpace
+
+variable [PseudoMetricSpace X]
+
+/-- The distances from a point of a Kuratowski limit to the sets tend to `0`. -/
+theorem IsKuratowskiLimit.tendsto_infDist_zero (h : IsKuratowskiLimit l C D) {x : X}
+    (hx : x ∈ D) : Tendsto (fun i ↦ infDist x (C i)) l (𝓝 0) := by
+  have h0 := mem_innerLimit_iff_tendsto_infEDist.1
+    (mem_innerLimit_iff.2 (h.eventually_inter_nonempty x hx))
+  simpa only [infDist, Function.comp_def, ENNReal.toReal_zero] using
+    (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h0
+
+/-- The distances from the points near a point outside a Kuratowski limit to the sets are eventually
+bounded below by a positive constant. The sets have to be nonempty, since `infDist x ∅ = 0`. -/
+theorem IsKuratowskiLimit.exists_pos_eventually_le_infDist (h : IsKuratowskiLimit l C D)
+    (hne : ∀ᶠ i in l, (C i).Nonempty) {x : X} (hx : x ∉ D) :
+    ∃ c > 0, ∀ᶠ y : ι × X in l ×ˢ 𝓝 x, c ≤ infDist y.2 (C y.1) := by
+  obtain ⟨U, hU, hCU⟩ := h.exists_mem_nhds_eventually_disjoint x hx
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
+  refine ⟨ε / 2, half_pos hε, ?_⟩
+  filter_upwards [prod_mem_prod (inter_mem hCU hne) (ball_mem_nhds x (half_pos hε))]
+    with y ⟨⟨h1, h2⟩, h3⟩
+  refine (le_infDist h2).2 fun p hp ↦ not_lt.1 fun hlt ↦ disjoint_left.1 h1 hp (hεU ?_)
+  have h4 := dist_triangle_left p x y.2
+  rw [mem_ball] at h3 ⊢
+  linarith
+
+end PseudoMetricSpace
 
 /-- If for each `x` some choice of nearest points in `C i` converges to a nearest point in the
 closed set `D`, then the sets converge to `D` in the sense of Kuratowski. -/

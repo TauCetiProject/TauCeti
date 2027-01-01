@@ -14,13 +14,14 @@ import TauCeti.Topology.VectorBundle.ZeroSection
 
 The limit zero charges of a section zero-charge limit `s` with support `Z` satisfy the vacuum,
 homotopy, degree and additivity laws of a positive cohomology assignment. Positivity is a further
-property of the sections. This file proves it on `C¹` pseudoholomorphic discs in almost complex
-manifolds of real dimension at most four, when the zero sets of the sections `s k` consist of
-pseudoholomorphic discs, converge to `Z` in the sense of Kuratowski, and are met positively by
-pseudoholomorphic discs.
+property of the sections. This file proves it on the `C¹` pseudoholomorphic discs that meet `Z` in a
+nonempty compact set, in almost complex manifolds of real dimension at most four, when the zero sets
+of the sections `s k` consist of pseudoholomorphic discs, converge to `Z` in the sense of
+Kuratowski, and are met positively by pseudoholomorphic discs.
 
-A pseudoholomorphic disc `σ` meeting `Z` could a priori miss the zeros of every `s k`, and then its
-limit charge would be `0`. This is excluded by `TauCeti.eventually_exists_mem_of_isKuratowskiLimit`.
+A pseudoholomorphic disc `σ` with `σ⁻¹(Z)` nonempty and compact could a priori miss the zeros of
+every `s k`, and then its limit charge would be `0`. This is excluded by
+`TauCeti.IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiLimit`.
 So for large `k` the restriction of `σ` to a slightly smaller disc meets the zeros of `s k`, and the
 limit charge of `σ` is the positive zero charge of this restriction.
 
@@ -43,26 +44,6 @@ open TauCeti.Complex.UnitDisc
 open scoped Complex.UnitDisc ContDiff Manifold
 
 namespace TauCeti
-
-/-- If `σ` sends only points of norm less than `ρ₀ < ρ` into `Z`, then eventually the zeros of `s k`
-on the disc `σ` cut off at radius `ρ` have norm less than `ρ₀`. -/
-private theorem IsSectionZeroChargeLimit.eventually_norm_lt_of_snd_eq_zero {Y ι : Type*}
-    [TopologicalSpace Y] {L : Y → Type*} [∀ y, AddCommGroup (L y)] [∀ y, Module ℂ (L y)]
-    [∀ y, TopologicalSpace (L y)] [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L]
-    [VectorBundle ℂ ℂ L] [∀ y, IsTopologicalAddGroup (L y)] [∀ y, ContinuousSMul ℂ (L y)]
-    {l : Filter ι} {s : ι → C(Y, TotalSpace ℂ L)} {Z : Set Y} (h : IsSectionZeroChargeLimit l s Z)
-    {σ : C(𝔻, Y)} {ρ₀ ρ : ℝ} (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) (hρ₀ : ρ₀ < ρ)
-    (hσ : ∀ z, σ z ∈ Z → ‖(z : ℂ)‖ < ρ₀) :
-    ∀ᶠ k in l, ∀ z, (s k (σ (discRetraction ρ hρ hρ₁ z))).snd = 0 → ‖(z : ℂ)‖ < ρ₀ := by
-  have hdisj : Disjoint (σ '' ({z | ‖(z : ℂ)‖ ≤ ρ} \ {z | ‖(z : ℂ)‖ < ρ₀})) Z := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨w, hw, rfl⟩ hwZ
-    exact hw.2 (hσ w hwZ)
-  filter_upwards [h.eventually_ne_zero (((Complex.UnitDisc.isCompact_setOf_norm_le hρ₁).diff
-    (isOpen_setOf_norm_lt ρ₀)).image σ.continuous) hdisj] with k hk z hz
-  by_contra hzρ
-  refine hk _ (mem_image_of_mem σ ⟨norm_coe_discRetraction_apply_le z, fun hz' ↦ hzρ ?_⟩) hz
-  exact (discRetraction_apply_eq_and_norm_lt hz' hρ₀.le).2
 
 variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -99,16 +80,22 @@ theorem IsSectionZeroChargeLimit.limitSectionZeroCharge_pos [T2Space X] [SigmaCo
     have hz1 : ‖z‖ < 1 := (mem_closedBall_zero_iff.1 hz).trans_lt (hρ₀ρ.trans hρ₁)
     exact hσρ₀ (.mk z hz1) (by simpa [← hu] using hzZ)
   obtain ⟨z₁, hz₁⟩ := hmeet
-  have hev := eventually_exists_mem_of_isKuratowskiLimit hE hZ
+  have hev := hJu.eventually_exists_mem_of_isKuratowskiLimit hE hZ
     (hC.mono fun k hk ↦ ⟨(s k).continuous.isClosed_setOf_snd_eq_zero (𝕜 := ℂ), hk⟩)
-    isOpen_ball huC hJu (isCompact_closedBall 0 ρ₀) (closedBall_subset_ball (hρ₀ρ.trans hρ₁))
+    isOpen_ball huC (isCompact_closedBall 0 ρ₀) (closedBall_subset_ball (hρ₀ρ.trans hρ₁))
     ⟨z₁, mem_closedBall_zero_iff.2 (hσρ₀ z₁ hz₁).le, by rwa [hu]⟩
     fun z hz hzZ ↦ ball_subset_interior_closedBall (mem_ball_zero_iff.2 (hσ' z hz hzZ))
-  have hK := h.eventually_norm_lt_of_snd_eq_zero hρ.le hρ₁ hρ₀ρ hσρ₀
+  -- The indicator of the nonzero values avoids the fibre of `(s k y).snd`, which depends on `k`.
+  have hK : ∀ᶠ k in l, ∀ z, (s k (σ (discRetraction ρ hρ.le hρ₁ z))).snd = 0 → ‖(z : ℂ)‖ < ρ₀ := by
+    classical
+    simpa using eventually_forall_mem_of_apply_discRetraction_eq_zero (F := fun _ ↦ ℂ)
+      (α := fun k y ↦ if (s k y).snd = 0 then 0 else 1) (by simpa using h.eventually_ne_zero)
+      hρ.le hρ₁ (isOpen_setOf_norm_lt ρ₀) (fun z hz ↦ hz.trans hρ₀ρ) hσρ₀
   obtain ⟨k, hk, hkpos, hkZ, z, hz, hzk⟩ :=
     ((h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge hρ.le hρ₁ hρ₀ρ hσρ₀).and
       (hpos.and (hK.and hev))).exists
-  rw [← hk, (s k).sectionZeroCharge_comp_discRetraction_eq_comp_subdisc hρ hρ₁ hρ₀ρ hkZ]
+  rw [← hk, (s k).sectionZeroCharge_comp_discRetraction_eq_comp_subdisc hρ hρ₁
+    fun z hz ↦ (hkZ z hz).trans hρ₀ρ]
   set θ := subdisc 0 ρ (by simpa using hρ₁.le) hρ with hθ
   have hθ' (w : 𝔻) : ‖(θ w : ℂ)‖ = ρ * ‖(w : ℂ)‖ := by simp [hθ, abs_of_pos hρ]
   have hsub : ball ((0 : ℂ)) ρ ⊆ ball 0 1 := ball_subset_ball hρ₁.le

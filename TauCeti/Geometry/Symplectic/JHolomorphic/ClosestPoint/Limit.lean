@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Topology.MetricSpace.SetConvergence
 
 /-!
 # Persistence of intersections with converging sets under a maximum principle
@@ -24,7 +25,8 @@ points of `D`. In general `u` may miss every `C n`. This file shows that it even
 if the distance from `u z` to `C n` obeys a maximum principle near the points that `u` sends into
 `Z`, formulated through a comparable function `F`, a *closest point penalty*
 (`TauCeti.IsClosestPointPenaltyAt`). For pseudoholomorphic curves in an almost complex
-four-manifold, such a function comes from `TauCeti.exists_forall_not_eventually_le`.
+four-manifold, such a function comes from
+`TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic`.
 
 ## The argument
 
@@ -180,7 +182,7 @@ structure IsClosestPointPenaltyAt (C : ι → Set X) (u : ℂ → X) (z₀ : ℂ
   /-- The penalty is at most `K` times the squared distance. -/
   eventually_le_sq : ∀ᶠ y in 𝓝 (z₀, u z₀), F y ≤ K * dist (u y.1) y.2 ^ 2
   /-- The weighted penalty has no local minimum where the Laplacian of the weight is large. -/
-  eventually_not_min : ∀ᶠ y in 𝓝 (z₀, u z₀), ∀ n, y.2 ∈ C n → u y.1 ∉ C n →
+  eventually_not_isLocalMin : ∀ᶠ y in 𝓝 (z₀, u z₀), ∀ n, y.2 ∈ C n → u y.1 ∉ C n →
     ∀ ψ : ℂ → ℝ, ContDiff ℝ 2 ψ → K * F y * (1 + ‖fderiv ℝ ψ y.1‖) ^ 2 < 1 →
       K * (1 + ‖fderiv ℝ ψ y.1‖) <
         fderiv ℝ (fderiv ℝ ψ) y.1 1 1 + fderiv ℝ (fderiv ℝ ψ) y.1 Complex.I Complex.I →
@@ -422,7 +424,7 @@ private theorem IsClosestPointPenaltyAt.exists_radius [LocallyCompactSpace X] {C
   have hK := h.one_le
   -- a product neighbourhood on which every local property holds
   obtain ⟨U, hU, A₀, hA₀, hUA⟩ := mem_nhds_prod_iff.1 (h.eventually_continuousAt.and
-    (h.eventually_sq_le.and (h.eventually_le_sq.and h.eventually_not_min)))
+    (h.eventually_sq_le.and (h.eventually_le_sq.and h.eventually_not_isLocalMin)))
   obtain ⟨A, hA, hAA₀, hAc⟩ := local_compact_nhds hA₀
   obtain ⟨ε, hε, hεA⟩ := Metric.mem_nhds_iff.1 (interior_mem_nhds.2 hA)
   obtain ⟨r₁, hr₁, hr₁U⟩ := Metric.mem_nhds_iff.1 (inter_mem (inter_mem hN hU)
@@ -465,31 +467,6 @@ private theorem IsClosestPointPenaltyAt.exists_radius [LocallyCompactSpace X] {C
     linarith
 
 /-! ### The limit -/
-
-/-- The distances from a point of a Kuratowski limit to the sets tend to `0`. -/
-private theorem tendsto_infDist_nhds_zero {l : Filter ι} {C : ι → Set X} {Z : Set X}
-    (hZ : IsKuratowskiLimit l C Z) {x : X} (hx : x ∈ Z) :
-    Tendsto (fun n ↦ infDist x (C n)) l (𝓝 0) := by
-  refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le infDist_nonneg,
-    fun a ha ↦ ?_⟩
-  filter_upwards [hZ.eventually_inter_nonempty x hx (ball x a) (ball_mem_nhds x ha)]
-    with n ⟨p, hp, hpx⟩
-  exact (infDist_le_dist_of_mem hp).trans_lt (mem_ball'.1 hpx)
-
-/-- The distances from the points near a point outside a Kuratowski limit to the sets are eventually
-bounded below. -/
-private theorem exists_pos_eventually_le_infDist {l : Filter ι} {C : ι → Set X} {Z : Set X}
-    (hZ : IsKuratowskiLimit l C Z) (hne : ∀ᶠ n in l, (C n).Nonempty) {x : X} (hx : x ∉ Z) :
-    ∃ c > 0, ∀ᶠ y : ι × X in l ×ˢ 𝓝 x, c ≤ infDist y.2 (C y.1) := by
-  obtain ⟨U, hU, hCU⟩ := hZ.exists_mem_nhds_eventually_disjoint x hx
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
-  refine ⟨ε / 2, half_pos hε, ?_⟩
-  filter_upwards [prod_mem_prod (inter_mem hCU hne) (ball_mem_nhds x (half_pos hε))]
-    with y ⟨⟨h1, h2⟩, h3⟩
-  refine (le_infDist h2).2 fun p hp ↦ not_lt.1 fun hlt ↦ disjoint_left.1 h1 hp (hεU ?_)
-  have h4 := dist_triangle_left p x y.2
-  rw [mem_ball] at h3 ⊢
-  linarith
 
 /-- Near `z`, the distance from `u` to the sets `C n` is eventually at least `m n ^ (1 - δ)` for
 some `δ > 0`: it is of a larger order than the minimal distance `m n` over `D`. -/
@@ -587,12 +564,12 @@ theorem eventually_exists_mem_of_isClosestPointPenaltyAt [LocallyCompactSpace X]
     (hmiss.and hne).mono fun n hn ↦ ((hC n).notMem_iff_infDist_pos hn.2).1 (hn.1 _ (hζD n))
   have hmlim : Tendsto m l' (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
     ⟨squeeze_zero (fun n ↦ infDist_nonneg) (fun n ↦ hmle n z₁ hz₁)
-      (tendsto_infDist_nhds_zero hZ' hz₁Z), hm0⟩
+      (hZ'.tendsto_infDist_zero hz₁Z), hm0⟩
   have hm1 : ∀ᶠ n in l', 0 < m n ∧ m n < 1 :=
     hm0.and ((tendsto_nhds_of_tendsto_nhdsWithin hmlim).eventually_lt_const one_pos)
   -- away from `Z` the distances decay slowly
   have hslow (z) (hz : z ∈ D) (hzZ : u z ∉ Z) : IsSlow l' C u D m z := by
-    obtain ⟨c, hc, h⟩ := exists_pos_eventually_le_infDist hZ' hne hzZ
+    obtain ⟨c, hc, h⟩ := hZ'.exists_pos_eventually_le_infDist hne hzZ
     have hsmall : Tendsto (fun n ↦ m n ^ (1 - 1 / 2 : ℝ)) l' (𝓝 0) := by
       have h := ((Real.continuous_rpow_const (q := 1 - 1 / 2) (by norm_num)).tendsto 0).comp
         (tendsto_nhds_of_tendsto_nhdsWithin hmlim)

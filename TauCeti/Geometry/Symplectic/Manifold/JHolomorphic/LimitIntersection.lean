@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.Riemannian.Distance.ExtChartAt
 import TauCeti.Geometry.Symplectic.JHolomorphic.ClosestPoint.Basic
@@ -25,13 +26,14 @@ import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 Let `C n` be closed sets in an almost complex manifold of real dimension at most four, each a union
 of pseudoholomorphic discs, and suppose that they converge to a closed set `Z` in the sense of
 Kuratowski. The limit `Z` can be very irregular when the areas of the `C n` are unbounded. This file
-proves that a pseudoholomorphic map `u` meeting `Z` nevertheless meets `C n` for all large `n`
-(`TauCeti.eventually_exists_mem_of_isKuratowskiLimit`).
+nevertheless proves the following for a `C¹` pseudoholomorphic map `u` near a compact set `D ⊆ ℂ`.
+If `u` meets `Z` on `D`, but only at interior points of `D`, then `u` meets `C n` on `D` for all
+large `n` (`TauCeti.IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiLimit`).
 
 In each chart the squared distance between `u z` and a point of `C n`, measured by a form invariant
 under the almost complex structure, obeys a maximum principle by
-`TauCeti.exists_forall_not_eventually_le`. The charts are compared through one metric on the
-manifold (`TauCeti.exists_metricSpace_biLipschitz_extChartAt`), and
+`TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic`. The charts are compared
+through one metric on the manifold (`TauCeti.exists_metricSpace_biLipschitz_extChartAt`), and
 `TauCeti.eventually_exists_mem_of_isClosestPointPenaltyAt` gives the conclusion.
 
 ## Main definitions
@@ -41,9 +43,12 @@ manifold (`TauCeti.exists_metricSpace_biLipschitz_extChartAt`), and
 
 ## Main results
 
-* `TauCeti.eventually_exists_mem_of_isKuratowskiLimit`: persistence of intersections.
-* `TauCeti.IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs`,
-  `TauCeti.HasPseudoholomorphicDiscs.iUnion`: embedded curves and their unions are examples.
+* `TauCeti.IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiLimit`: persistence of
+  intersections.
+* `TauCeti.IsPseudoholomorphic.hasPseudoholomorphicDiscs_range`,
+  `TauCeti.IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs`,
+  `TauCeti.HasPseudoholomorphicDiscs.iUnion`: immersed curves, embedded curves and their unions are
+  examples.
 
 ## References
 
@@ -93,12 +98,15 @@ theorem HasPseudoholomorphicDiscs.iUnion {X : Type*} [TopologicalSpace X] [Chart
   obtain ⟨v, hv0, hv1, hv⟩ := h i p hi
   exact ⟨v, hv0, hv1, hv.mono fun ζ h ↦ ⟨mem_iUnion_of_mem i h.1, h.2⟩⟩
 
-/-- The image of an embedded closed pseudoholomorphic curve consists of pseudoholomorphic discs. -/
-theorem IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs {X : Type}
-    [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
-    {J : SmoothAlmostComplexStructure I X} {S : Set X}
-    (hS : IsEmbeddedPseudoholomorphicImage J S) : HasPseudoholomorphicDiscs J S := by
-  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+/-- **Immersed curves consist of pseudoholomorphic discs.** The image of a `C¹` pseudoholomorphic
+map with injective differentials from a Riemann surface consists of pseudoholomorphic discs. The
+surface need not be compact or connected, and the map need not be injective. -/
+theorem IsPseudoholomorphic.hasPseudoholomorphicDiscs_range {X S : Type*} [TopologicalSpace X]
+    [ChartedSpace H X] [IsManifold I ∞ X] [TopologicalSpace S] [ChartedSpace ℂ S]
+    [IsManifold 𝓘(ℂ) ∞ S] {J : SmoothAlmostComplexStructure I X} {f : S → X}
+    (hJf : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
+    (hf : ContMDiff 𝓘(ℝ, ℂ) I 1 f) (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) :
+    HasPseudoholomorphicDiscs J (range f) := by
   rintro _ ⟨b, rfl⟩
   set χ := chartAt ℂ b
   have hχ : ∀ᶠ ζ in 𝓝 (0 : ℂ), χ b + ζ ∈ χ.target := by
@@ -110,9 +118,9 @@ theorem IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs {X : Type}
   have hsymm : ∀ᶠ ζ in 𝓝 (0 : ℂ), ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 (fun ζ ↦ χ.symm (χ b + ζ)) ζ :=
     hχ.mono fun ζ hζ ↦ ((contMDiffOn_chart_symm (I := 𝓘(ℝ, ℂ))).contMDiffAt
       (χ.open_target.mem_nhds hζ)).comp ζ (htr ζ)
-  refine ⟨C.toFun ∘ fun ζ ↦ χ.symm (χ b + ζ), by simp [χ], fun h ↦ ?_, ?_⟩
+  refine ⟨f ∘ fun ζ ↦ χ.symm (χ b + ζ), by simp [χ], fun h ↦ ?_, ?_⟩
   · have h1 := (mfderiv_comp_eq_zero_iff_of_injective
-      (C.isImmersion.mfderiv_injective one_ne_zero _)
+      (himm _)
       (hsymm.self_of_nhds.mdifferentiableAt one_ne_zero)).1 h
     have hinv := isInvertible_mfderiv_extChartAt_symm (I := 𝓘(ℝ, ℂ)) (x := b) (y := χ b + 0)
       (by simpa using hχ.self_of_nhds)
@@ -122,14 +130,13 @@ theorem IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs {X : Type}
         have he : ⇑(extChartAt 𝓘(ℝ, ℂ) b).symm ∘ (fun ζ : ℂ ↦ χ b + ζ) =
             fun ζ ↦ χ.symm (χ b + ζ) := by ext; simp [χ]
         rw [he]; exact h1)
-    have h3 : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun ζ : ℂ ↦ χ b + ζ) 0 (ContinuousLinearMap.id ℝ ℂ) :=
-      ((hasFDerivAt_id (0 : ℂ)).const_add (χ b)).hasMFDerivAt
-    rw [h3.mfderiv] at h2
-    have h4 : (1 : ℂ) = 0 := congrArg (fun T : ℂ →L[ℝ] ℂ ↦ T 1) h2
-    exact one_ne_zero h4
+    have hd : fderiv ℝ (fun ζ : ℂ ↦ χ b + ζ) 0 = ContinuousLinearMap.id ℝ ℂ :=
+      ((hasFDerivAt_id (0 : ℂ)).const_add (χ b)).fderiv
+    have h3 := DFunLike.congr_fun h2 ((NormedSpace.fromTangentSpace (0 : ℂ)).symm (1 : ℂ))
+    simp [mfderiv_eq_fderiv, hd] at h3
   · filter_upwards [hχ, hsymm] with ζ hζ hζs
-    refine ⟨mem_range_self _, C.isImmersion.contMDiff.contMDiffAt.comp ζ hζs,
-      (isPseudoholomorphic_iff.1 C.isPseudoholomorphic _).comp
+    refine ⟨mem_range_self _, hf.contMDiffAt.comp ζ hζs,
+      (isPseudoholomorphic_iff.1 hJf _).comp
         ((isPseudoholomorphicAt_chartAt_symm hζ).comp ?_)⟩
     have htrJ : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth
         (AlmostComplexStructure.ofComplexModule ℂ).constSmooth (fun ζ : ℂ ↦ χ b + ζ) univ :=
@@ -137,6 +144,15 @@ theorem IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs {X : Type}
         (DifferentiableOn.isConstStructureJHolomorphicOn_ofComplexModule (by fun_prop))
     exact (htrJ.isPseudoholomorphicWithinAt (mem_univ ζ)).isPseudoholomorphicAt_of_mem_nhds
       univ_mem
+
+/-- The image of an embedded closed pseudoholomorphic curve consists of pseudoholomorphic discs. -/
+theorem IsEmbeddedPseudoholomorphicImage.hasPseudoholomorphicDiscs {X : Type}
+    [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
+    {J : SmoothAlmostComplexStructure I X} {S : Set X}
+    (hS : IsEmbeddedPseudoholomorphicImage J S) : HasPseudoholomorphicDiscs J S := by
+  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+  exact C.isPseudoholomorphic.hasPseudoholomorphicDiscs_range C.isImmersion.contMDiff
+    (C.isImmersion.mfderiv_injective one_ne_zero)
 
 end Discs
 
@@ -231,19 +247,6 @@ private theorem eventually_fderiv_extChartAt_comp_mul_I
   exact J.fderiv_extChartAt_comp_apply_eq_inChart y hζ.1.continuousAt hζy
     (by simpa using hζ.2.mfderiv_apply_commute w)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- A nonzero manifold derivative stays nonzero in charts. -/
-private theorem fderiv_extChartAt_comp_ne_zero (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z)
-    (h0 : mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0) (hy : u z ∈ (extChartAt I y).source) :
-    fderiv ℝ (extChartAt I y ∘ u) z ≠ 0 := by
-  have hinv := isInvertible_mfderiv_extChartAt (I := I) hy
-  intro h
-  have hd : DifferentiableAt ℝ (extChartAt I y ∘ u) z :=
-    ((mdifferentiableAt_extChartAt (by simpa using hy)).comp z hu).differentiableAt
-  have h1 := hd.hasFDerivAt
-  rw [h] at h1
-  exact h0 ((mfderiv_comp_eq_zero_iff_of_injective hinv.injective hu).1 h1.hasMFDerivAt.mfderiv)
-
 /-- The value at `(z, p)` of the invariant form of the almost complex structure at `u z` on the
 difference of `p` and `u z`, all in the extended chart at `x₀`. It is comparable to the squared
 distance between `p` and `u z` near `x₀`. -/
@@ -292,8 +295,9 @@ private theorem exists_eventually_penalty_le (J : SmoothAlmostComplexStructure I
     (hc.tendsto.eventually_le_const (lt_add_one _))] with y hy
   exact (invForm_self_le _ _).trans (by gcongr)
 
-/-- **The penalty has no interior minimum.** This is `TauCeti.exists_forall_not_eventually_le` in
-the extended chart at `u z`, with constants that do not depend on the set `S`. -/
+/-- **The penalty has no interior minimum.** This is
+`TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic` in the extended chart at
+`u z`, with constants that do not depend on the set `S`. -/
 private theorem exists_eventually_not_penalty_le (hE : finrank ℝ E ≤ 4)
     (hu : ∀ᶠ ζ in 𝓝 z, ContMDiffAt 𝓘(ℝ, ℂ) I 1 u ζ ∧
       IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u ζ) :
@@ -312,8 +316,8 @@ private theorem exists_eventually_not_penalty_le (hE : finrank ℝ E ≤ 4)
   have hu₀ : ContinuousAt u z := hu.self_of_nhds.1.continuousAt
   obtain ⟨a, ha, hcoer⟩ := exists_norm_sq_le_invForm E
   have hA := contDiffAt_inChart_self J (u z)
-  obtain ⟨C₀, hC₀, hflat⟩ := exists_forall_not_eventually_le hE (u := φ ∘ u) (z₀ := z) hA
-    (contDiffAt_invForm hA) hsq
+  obtain ⟨C₀, hC₀, hflat⟩ := exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic hE
+    (u := φ ∘ u) (z₀ := z) hA (contDiffAt_invForm hA) hsq
     (.of_forall fun x v w ↦ by
       rw [invForm_apply, invForm_apply, real_inner_comm,
         real_inner_comm (toEuclidean (J.inChart (u z) x w))])
@@ -336,7 +340,7 @@ private theorem exists_eventually_not_penalty_le (hE : finrank ℝ E ≤ 4)
   have hv₁ := hv'.self_of_nhds.1
   refine hy (fun h ↦ huS ((extChartAt I (u z)).injOn hys hyu h ▸ hyS)) (φ ∘ v) ψ (congrArg φ hv0)
     (contDiffAt_extChartAt_comp_of_eventually hv' hvs)
-    (fderiv_extChartAt_comp_ne_zero (hv₁.mdifferentiableAt one_ne_zero) hv1 hvs)
+    ((hv₁.continuousAt.fderiv_extChartAt_comp_eq_zero_iff hvs).not.2 hv1)
     (eventually_fderiv_extChartAt_comp_mul_I hv' hvs) hψ.contDiffAt h1 h2 ?_
   have hvt : Tendsto v (𝓝 0) (𝓝[S] y.2) := tendsto_nhdsWithin_iff.2
     ⟨hv0 ▸ hv₁.continuousAt.tendsto, hv.mono fun ζ h ↦ h.1⟩
@@ -405,14 +409,15 @@ pseudoholomorphic discs converge to `Z` in the sense of Kuratowski, and let `u` 
 pseudoholomorphic map on a neighborhood of a compact set `D ⊆ ℂ`. If `u` meets `Z` on `D`, but only
 at interior points of `D`, then eventually `u` meets `C n` on `D`. No bound on the area of the sets
 `C n` is assumed. -/
-theorem eventually_exists_mem_of_isKuratowskiLimit [TopologicalSpace X]
+theorem IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiLimit [TopologicalSpace X]
     [ChartedSpace H X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
     [T2Space X] [SigmaCompactSpace X]
+    {u : ℂ → X} {U D : Set ℂ}
+    (hJu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u U)
     (hE : finrank ℝ E ≤ 4) {ι : Type*} {l : Filter ι} {C : ι → Set X} {Z : Set X}
     (hZ : IsKuratowskiLimit l C Z)
     (hC : ∀ᶠ n in l, IsClosed (C n) ∧ HasPseudoholomorphicDiscs J (C n))
-    {u : ℂ → X} {U D : Set ℂ} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u U)
-    (hJu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u U)
+    (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u U)
     (hD : IsCompact D) (hDU : D ⊆ U) (hmeet : ∃ z ∈ D, u z ∈ Z)
     (hint : ∀ z ∈ D, u z ∈ Z → z ∈ interior D) :
     ∀ᶠ n in l, ∃ z ∈ D, u z ∈ C n := by

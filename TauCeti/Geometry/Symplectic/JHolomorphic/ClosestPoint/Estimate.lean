@@ -10,8 +10,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Calculus.ContDiff.LocalBound
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Geometry.Symplectic.AlmostComplex
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The Laplacian estimate at a closest point of two pseudoholomorphic maps
@@ -30,12 +33,13 @@ variable `J` and `Q` every error term is proportional to the squared distance `|
 stays bounded after division by it.
 
 The condition on the derivative is what real dimension four provides, when `u` and `φ` are
-reparametrized: see `TauCeti.exists_forall_not_eventually_le` in
+reparametrized: see `TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic` in
 `TauCeti.Geometry.Symplectic.JHolomorphic.ClosestPoint.Basic`.
 
 ## Main results
 
-* `TauCeti.exists_forall_laplacian_le`: the estimate, with a constant that is uniform near a point.
+* `TauCeti.exists_eventually_laplacian_le_of_jHolomorphic_of_isLocalMin`: the estimate, with a
+  constant that is uniform near a point.
 
 ## References
 
@@ -55,25 +59,14 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### Algebra of a form and a complex structure at a point -/
 
-/-- For a symmetric `J`-invariant form `q`, the vectors `J f` and `f` are orthogonal. -/
-private theorem apply_rotate_self {J : V →L[ℝ] V} {q : V →L[ℝ] V →L[ℝ] ℝ}
-    (hs : ∀ v w, q v w = q w v) (hinv : ∀ v w, q (J v) (J w) = q v w)
-    (hsq : ∀ v, J (J v) = -v) (f : V) : q (J f) f = 0 := by
-  have h1 := hinv (J f) f
-  rw [hsq, hs _ (J f)] at h1
-  simp only [map_neg] at h1
-  linarith
-
 /-- **First order.** If the derivative of `f` is `c₁ f + c₂ J f + r` with a small error `r`, the
-derivative of `q f f` is `2 c₁ q f f` up to a controlled error. Here `m` bounds the speed at which
-the symmetric `J`-invariant form `q` varies. -/
+derivative of `q f f` is `2 c₁ q f f` up to a controlled error, if `f` and `J f` are orthogonal for
+the symmetric form `q`. Here `m` bounds the speed at which `q` varies. -/
 private theorem jet_first {J : V →L[ℝ] V} {q q₁ : V →L[ℝ] V →L[ℝ] ℝ} {f r : V} {K m c₁ c₂ : ℝ}
     (hK : 1 ≤ K) (hm : 0 ≤ m) (hq : ‖q‖ ≤ K) (hq₁ : ‖q₁‖ ≤ K * m) (hr : ‖r‖ ≤ K * ‖f‖ * m)
-    (hs : ∀ v w, q v w = q w v) (hinv : ∀ v w, q (J v) (J w) = q v w)
-    (hsq : ∀ v, J (J v) = -v) :
+    (hs : ∀ v w, q v w = q w v) (h0 : q (J f) f = 0) :
     |q₁ f f + q (c₁ • f + c₂ • J f + r) f + q f (c₁ • f + c₂ • J f + r) - 2 * c₁ * q f f| ≤
       3 * K ^ 2 * m * ‖f‖ ^ 2 := by
-  have h0 := apply_rotate_self hs hinv hsq f
   have e : q₁ f f + q (c₁ • f + c₂ • J f + r) f + q f (c₁ • f + c₂ • J f + r) - 2 * c₁ * q f f
       = q₁ f f + 2 * q r f := by
     rw [hs f]
@@ -107,12 +100,10 @@ private theorem jet_second {J : V →L[ℝ] V} {q qₛ qₜ q₂ : V →L[ℝ] V
     (hqₛ : ‖qₛ‖ ≤ K * m) (hqₜ : ‖qₜ‖ ≤ K * m) (hq₂ : ‖q₂‖ ≤ K * m ^ 2)
     {fₛ fₜ : V} (hfₛ : fₛ = c₁ • f + c₂ • J f) (hfₜ : fₜ = -c₂ • f + c₁ • J f + r)
     (hr : ‖r‖ ≤ K * ‖f‖ * m) (hf₂ : ‖f₂‖ ≤ K * (‖f‖ * m ^ 2 + m * ‖fₛ‖))
-    (hs : ∀ v w, q v w = q w v) (hinv : ∀ v w, q (J v) (J w) = q v w)
-    (hsq : ∀ v, J (J v) = -v) :
+    (hs : ∀ v w, q v w = q w v) (hinv : ∀ v w, q (J v) (J w) = q v w) (h0 : q (J f) f = 0) :
     q₂ f f + 2 * (qₛ fₛ f + qₛ f fₛ) + 2 * (qₜ fₜ f + qₜ f fₜ) + (q f₂ f + q f f₂) +
       2 * q fₛ fₛ + 2 * q fₜ fₜ ≤
       4 * (c₁ ^ 2 + c₂ ^ 2) * q f f + 14 * K ^ 3 * ‖f‖ ^ 2 * (m ^ 2 + m * (|c₁| + |c₂|)) := by
-  have h0 := apply_rotate_self hs hinv hsq f
   have hrot := norm_rotate_le hK hJ f
   have hqq : ∀ a b : ℝ, q (a • f + b • J f) (a • f + b • J f) = (a ^ 2 + b ^ 2) * q f f :=
     fun a b ↦ by
@@ -261,18 +252,16 @@ private theorem line_test {A A' : ℝ → V →L[ℝ] V →L[ℝ] ℝ} {A₂ : V
   have hG0 : G' 0 = 0 := hmin'.hasDerivAt_eq_zero hG.self_of_nhds
   have a1 := hA.self_of_nhds
   have a2 := hf.self_of_nhds
-  have hG2 := ((((hA₂.clm_apply a2).add (a1.clm_apply hf₂)).clm_apply a2).add
-    ((a1.clm_apply a2).clm_apply hf₂)).sub ((hψ.self_of_nhds.exp.mul hψ₂).const_mul q)
+  have hG2 : HasDerivAt G' _ 0 :=
+    ((((hA₂.clm_apply a2).fun_add (a1.clm_apply hf₂)).clm_apply a2).fun_add
+      ((a1.clm_apply a2).clm_apply hf₂)).fun_sub ((hψ.self_of_nhds.exp.fun_mul hψ₂).const_mul q)
   have hnn := deriv_deriv_nonneg_of_isLocalMin hG.self_of_nhds.continuousAt hmin'
   have hd : deriv G =ᶠ[𝓝 0] G' := hG.mono fun s hs ↦ hs.deriv
-  rw [hd.deriv_eq] at hnn
-  have h2 := hG2.deriv
+  rw [hd.deriv_eq, hG2.deriv] at hnn
   constructor
   · simp only [G', hψ0, Real.exp_zero, one_mul, add_apply] at hG0
     linarith
-  · have h3 : deriv G' 0 = _ := h2
-    rw [h3] at hnn
-    simp only [hψ0, Real.exp_zero, one_mul, add_apply, Pi.add_apply] at hnn
+  · simp only [hψ0, Real.exp_zero, one_mul, add_apply] at hnn
     nlinarith
 
 /-- For a `J`-holomorphic map, differentiating the equation `∂ₜu = J(u) ∂ₛu` expresses the Laplacian
@@ -434,36 +423,6 @@ private theorem second_diff {J₀ J₁ : V →L[ℝ] V} {d₀ d₁ : V →L[ℝ]
     (norm_add_le_of_le b3 b4))).trans (le_of_eq ?_)
   ring
 
-/-- A `C²` map is close to its value at `x₀` near `x₀`. -/
-private theorem eventually_norm_sub_le {g : V → W} {x₀ : V} (hg : ContDiffAt ℝ 2 g x₀) {ε : ℝ}
-    (hε : 0 < ε) : ∀ᶠ x in 𝓝 x₀, ‖g x - g x₀‖ ≤ ε := by
-  filter_upwards [hg.continuousAt (Metric.ball_mem_nhds _ hε)] with x hx
-  exact (mem_ball_iff_norm.1 hx).le
-
-/-- A continuous family of forms which is positive definite at `x₀` is uniformly positive definite
-near `x₀`. -/
-private theorem eventually_coercive [FiniteDimensional ℝ V] {Q : V → V →L[ℝ] V →L[ℝ] ℝ} {x₀ : V}
-    (hQ : ContDiffAt ℝ 2 Q x₀) (hpos : ∀ v, v ≠ 0 → 0 < Q x₀ v v) :
-    ∃ κ : ℝ, 0 < κ ∧ ∀ᶠ x in 𝓝 x₀, ∀ v, κ * ‖v‖ ^ 2 ≤ Q x v v := by
-  obtain ⟨κ, hκ, hle⟩ : ∃ κ : ℝ, 0 < κ ∧ ∀ v ∈ Metric.sphere (0 : V) 1, κ ≤ Q x₀ v v := by
-    have hc : ContinuousOn (fun v ↦ Q x₀ v v) (Metric.sphere (0 : V) 1) := by fun_prop
-    obtain h | h := (Metric.sphere (0 : V) 1).eq_empty_or_nonempty
-    · exact ⟨1, one_pos, by simp [h]⟩
-    · obtain ⟨v, hv, hmin⟩ := (isCompact_sphere (0 : V) 1).exists_isMinOn h hc
-      exact ⟨_, hpos v (ne_zero_of_mem_unit_sphere ⟨v, hv⟩), fun w hw ↦ hmin hw⟩
-  refine ⟨κ / 2, half_pos hκ, ?_⟩
-  filter_upwards [eventually_norm_sub_le hQ (half_pos hκ)] with x hx' v
-  have h1 := (abs_le.1 ((Q x - Q x₀).le_of_opNorm₂_le_of_le hx' (le_refl ‖v‖) (le_refl ‖v‖))).1
-  have h2 : κ * ‖v‖ ^ 2 ≤ Q x₀ v v := by
-    obtain rfl | hv := eq_or_ne v 0
-    · simp
-    have h3 := hle (‖v‖⁻¹ • v) (by simp [norm_smul, hv])
-    simp only [map_smul, smul_apply, smul_eq_mul] at h3
-    calc κ * ‖v‖ ^ 2 ≤ (‖v‖⁻¹ * (‖v‖⁻¹ * Q x₀ v v)) * ‖v‖ ^ 2 := by gcongr
-      _ = Q x₀ v v := by field_simp
-  simp only [sub_apply] at h1
-  nlinarith
-
 /-- For a small distance `n` the error term in the bound for the speed `η` is absorbed. -/
 private theorem absorb {K n ξ η g k : ℝ} (hK : 1 ≤ K) (hn : 0 ≤ n) (hξ : 0 ≤ ξ) (hg : 0 ≤ g)
     (hnK : n < (12 * K ^ 4)⁻¹) (hη : η ≤ ξ + K * k * n) (hk : k ≤ g + 6 * K ^ 3 * (ξ + η)) :
@@ -513,30 +472,15 @@ private structure PairBounds (J : V → V →L[ℝ] V) (Q : V → V →L[ℝ] V 
         ‖G 1 0‖ ≤ M * ‖fderiv ℝ u 0 1‖ ∧ ‖G Complex.I 0‖ ≤ M * ‖fderiv ℝ u 0 1‖ ∧
         ‖G₂ 1 + G₂ Complex.I‖ ≤ M * ‖fderiv ℝ u 0 1‖ ^ 2
 
-/-- A `C²` map and its derivative are bounded and Lipschitz near a point. -/
-private theorem exists_eventually_norm_le {g : V → W} {x₀ : V} (hg : ContDiffAt ℝ 2 g x₀) :
-    ∃ M : ℝ, 1 ≤ M ∧ ∀ᶠ y : V × V in 𝓝 (x₀, x₀), ‖g y.1‖ ≤ M ∧ ‖g y.2‖ ≤ M ∧
-      ‖fderiv ℝ g y.1‖ ≤ M ∧ ‖fderiv ℝ g y.2‖ ≤ M ∧ ‖g y.2 - g y.1‖ ≤ M * ‖y.2 - y.1‖ ∧
-      ‖fderiv ℝ g y.2 - fderiv ℝ g y.1‖ ≤ M * ‖y.2 - y.1‖ := by
-  have hd := hg.fderiv_right (m := 1) le_rfl
-  obtain ⟨L₁, t₁, ht₁, hL₁⟩ := (hg.of_le one_le_two).exists_lipschitzOnWith
-  obtain ⟨L₂, t₂, ht₂, hL₂⟩ := hd.exists_lipschitzOnWith
-  have c2 := hg.continuousAt.norm.eventually_lt_const (lt_add_one _)
-  have c3 := hd.continuousAt.norm.eventually_lt_const (lt_add_one _)
-  have n2 := norm_nonneg (g x₀)
-  have n3 := norm_nonneg (fderiv ℝ g x₀)
-  have n4 : (0 : ℝ) ≤ L₁ := L₁.coe_nonneg
-  have n5 : (0 : ℝ) ≤ L₂ := L₂.coe_nonneg
-  have hfst : Tendsto Prod.fst (𝓝 (x₀, x₀)) (𝓝 x₀) := continuous_fst.tendsto (x₀, x₀)
-  have hsnd : Tendsto Prod.snd (𝓝 (x₀, x₀)) (𝓝 x₀) := continuous_snd.tendsto (x₀, x₀)
-  refine ⟨L₁ + L₂ + (‖g x₀‖ + 1) + (‖fderiv ℝ g x₀‖ + 1), by linarith, ?_⟩
-  filter_upwards [hfst.eventually c2, hsnd.eventually c2, hfst.eventually c3, hsnd.eventually c3,
-    hfst.eventually ht₁, hsnd.eventually ht₁, hfst.eventually ht₂, hsnd.eventually ht₂]
-    with y h1 h2 h3 h4 h5 h6 h7 h8
-  refine ⟨by linarith, by linarith, by linarith, by linarith,
-    (hL₁.norm_sub_le h6 h5).trans ?_, (hL₂.norm_sub_le h8 h7).trans ?_⟩ <;>
-  · gcongr
-    linarith
+/-- Under `PairBounds`, the vectors `J x f` and `f` are orthogonal for `Q x`. -/
+private theorem PairBounds.form_apply_self_eq_zero {J : V → V →L[ℝ] V}
+    {Q : V → V →L[ℝ] V →L[ℝ] ℝ} {M : ℝ} {x p : V} (h : PairBounds J Q M x p) (f : V) :
+    Q x (J x f) f = 0 := by
+  have h0 := (AlmostComplexStructure.ofLinearMap (J x) h.sq_left).bilinForm_apply_apply_self_eq_zero
+    (g := (Q x).toBilinForm) ((Q x).isSymm_toBilinForm_iff.2 h.symm)
+    (fun v w ↦ by simpa [AlmostComplexStructure.ofLinearMap_apply] using h.invariant v w) f
+  rw [h.symm]
+  simpa [AlmostComplexStructure.ofLinearMap_apply] using h0
 
 /-- The bounds `PairBounds` hold with one constant for all pairs of points near `x₀`. -/
 private theorem PairBounds.exists_eventually [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V}
@@ -546,25 +490,37 @@ private theorem PairBounds.exists_eventually [FiniteDimensional ℝ V] {J : V �
     (hpos : ∀ v, v ≠ 0 → 0 < Q x₀ v v) :
     ∃ M : ℝ, 1 ≤ M ∧ ∀ᶠ y : V × V in 𝓝 (x₀, x₀), PairBounds J Q M y.1 y.2 := by
   obtain ⟨K₁, hK₁, hb₁⟩ := comp_bounds hQ hJ hsq
-  obtain ⟨κ, hκ, hlow⟩ := eventually_coercive hQ hpos
-  obtain ⟨L, hL, hb⟩ := exists_eventually_norm_le hJ
+  -- the coercivity of `Q x₀` persists for all nearby forms, in particular for `Q x`
+  obtain ⟨κ, hκ, hlow⟩ : ∃ κ : ℝ, 0 < κ ∧ ∀ᶠ x in 𝓝 x₀, ∀ v, κ * ‖v‖ ^ 2 ≤ Q x v v := by
+    obtain ⟨c, hc, hcQ⟩ := (isCompact_singleton (x := x₀)).exists_pos_forall_mul_norm_sq_le
+      (continuousOn_singleton Q x₀) (by simpa using hpos)
+    have h := isCompact_univ.eventually_forall_mul_norm_sq_le (X := Unit) (L := Set.univ)
+      (b := fun y : Unit × (V →L[ℝ] V →L[ℝ] ℝ) ↦ y.2) continuous_snd.continuousOn
+      (Set.mem_univ (Q x₀)) (half_lt_self hc) fun _ _ ↦ hcQ x₀ rfl
+    rw [nhdsWithin_univ] at h
+    exact ⟨c / 2, half_pos hc,
+      hQ.continuousAt.eventually (h.mono fun _ h ↦ h () (Set.mem_univ _))⟩
+  obtain ⟨L₁, hL₁, hb₀⟩ := (hJ.of_le one_le_two).exists_eventually_norm_le_and_norm_sub_le
+  obtain ⟨L₂, hL₂, hb₂⟩ :=
+    (hJ.fderiv_right (m := 1) le_rfl).exists_eventually_norm_le_and_norm_sub_le
   have hκ' : 0 < κ⁻¹ := inv_pos.2 hκ
   have hfst : Tendsto Prod.fst (𝓝 (x₀, x₀)) (𝓝 x₀) := continuous_fst.tendsto (x₀, x₀)
   have hsnd : Tendsto Prod.snd (𝓝 (x₀, x₀)) (𝓝 x₀) := continuous_snd.tendsto (x₀, x₀)
   have hJ' := hJ.eventually (by simp)
-  have l1 : K₁ ≤ K₁ + L + κ⁻¹ := by linarith
-  have l2 : L ≤ K₁ + L + κ⁻¹ := by linarith
-  refine ⟨K₁ + L + κ⁻¹, by linarith, ?_⟩
-  filter_upwards [hb, hfst.eventually hb₁, hfst.eventually hlow, hfst.eventually hs,
+  have l1 : K₁ ≤ K₁ + (L₁ + L₂) + κ⁻¹ := by linarith
+  have l2 : L₁ ≤ K₁ + (L₁ + L₂) + κ⁻¹ := by linarith
+  have l3 : L₂ ≤ K₁ + (L₁ + L₂) + κ⁻¹ := by linarith
+  refine ⟨K₁ + (L₁ + L₂) + κ⁻¹, by linarith, ?_⟩
+  filter_upwards [hb₀, hb₂, hfst.eventually hb₁, hfst.eventually hlow, hfst.eventually hs,
     hfst.eventually hinv, hfst.eventually hsq, hsnd.eventually hsq, hfst.eventually hJ',
-    hsnd.eventually hJ'] with y ⟨b1, b2, b3, b4, b5, b6⟩ ⟨q1, q2⟩ hlow hs hinv hsq hsq' hJ hJ'
+    hsnd.eventually hJ'] with y ⟨b1, b2, b5⟩ ⟨b3, b4, b6⟩ ⟨q1, q2⟩ hlow hs hinv hsq hsq' hJ hJ'
   refine ⟨hJ, hJ', hsq, hsq', hs, hinv, fun v ↦ ?_, q1.trans l1, b1.trans l2, b2.trans l2,
-    b3.trans l2, b4.trans l2, b5.trans (by gcongr), b6.trans (by gcongr), fun u hu0 hu hCR ↦ ?_⟩
+    b3.trans l3, b4.trans l3, b5.trans (by gcongr), b6.trans (by gcongr), fun u hu0 hu hCR ↦ ?_⟩
   · have h1 := hlow v
     have h2 : 0 ≤ Q y.1 v v := le_trans (by positivity) h1
     calc ‖v‖ ^ 2 = κ⁻¹ * (κ * ‖v‖ ^ 2) := by field_simp
       _ ≤ κ⁻¹ * Q y.1 v v := by gcongr
-      _ ≤ (K₁ + L + κ⁻¹) * Q y.1 v v := by gcongr; linarith
+      _ ≤ (K₁ + (L₁ + L₂) + κ⁻¹) * Q y.1 v v := by gcongr; linarith
   · obtain ⟨G, G₂, hG, g1, g2, g3⟩ := q2 u hu0 hu hCR
     exact ⟨G, G₂, hG, g1.trans (by gcongr), g2.trans (by gcongr), g3.trans (by gcongr)⟩
 
@@ -649,11 +605,12 @@ private theorem PairBounds.le_of_eventually_le {J : V → V →L[ℝ] V} {Q : V 
   have hq1 : ‖G 1 0‖ ≤ K * m := q1.trans (by gcongr)
   have hqI : ‖G Complex.I 0‖ ≤ K * m := qI.trans (by gcongr)
   have S := jet_second hK1 hm0 (h.norm_left.trans hMK) bQ hq1 hqI
-    (q2.trans (by gcongr : _ ≤ K * m ^ 2)) hF1 hFI hr hf₂ h.symm h.invariant h.sq_left
+    (q2.trans (by gcongr : _ ≤ K * m ^ 2)) hF1 hFI hr hf₂ h.symm h.invariant
+    (h.form_apply_self_eq_zero _)
   have F1 := jet_first (c₁ := c₁) (c₂ := c₂) (r := 0) (f := φ 0 - u 0) hK1 hm0 bQ hq1
-    (by rw [norm_zero]; positivity) h.symm h.invariant h.sq_left
+    (by rw [norm_zero]; positivity) h.symm (h.form_apply_self_eq_zero _)
   have F2 := jet_first (c₁ := -c₂) (c₂ := c₁) (f := φ 0 - u 0) hK1 hm0 bQ hqI hr h.symm
-    h.invariant h.sq_left
+    (h.form_apply_self_eq_zero _)
   rw [add_zero, ← hF1] at F1
   rw [← hFI] at F2
   have hlow := h.le_apply (φ 0 - u 0)
@@ -674,7 +631,8 @@ by a complex multiple of `p - x`, and let `ψ` be a real function with `ψ 0 = 0
 `log Q(u)(φ - u, φ - u) - ψ` has a local minimum at `0`. Then `∂ₛφ` is controlled by `∂ₛu` and the
 gradient of `ψ`, and `Δψ` is at most quadratic in the speeds of `u` and `φ` and linear in the
 gradient of `ψ`; no negative power of the distance `|p - x|` appears. -/
-theorem exists_forall_laplacian_le [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V}
+theorem exists_eventually_laplacian_le_of_jHolomorphic_of_isLocalMin [FiniteDimensional ℝ V]
+    {J : V → V →L[ℝ] V}
     {Q : V → V →L[ℝ] V →L[ℝ] ℝ} {x₀ : V} (hJ : ContDiffAt ℝ 2 J x₀) (hQ : ContDiffAt ℝ 2 Q x₀)
     (hsq : ∀ᶠ x in 𝓝 x₀, ∀ v, J x (J x v) = -v) (hs : ∀ᶠ x in 𝓝 x₀, ∀ v w, Q x v w = Q x w v)
     (hinv : ∀ᶠ x in 𝓝 x₀, ∀ v w, Q x (J x v) (J x w) = Q x v w)
