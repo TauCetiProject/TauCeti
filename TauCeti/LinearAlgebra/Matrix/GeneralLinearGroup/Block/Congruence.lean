@@ -62,6 +62,8 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
   decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
 * `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
   elements of the image of a principal congruence subgroup, in terms of their entries.
+* `TauCeti.mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup`: a block unitriangular
+  matrix lifts along a ring homomorphism exactly when its entries above the diagonal blocks do.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
   `P_lev(J, K)` (`TauCeti.BlockCongruenceSubgroup.ker_diagBlocks`), surjective for `J` in the
   Jacobson radical (`TauCeti.BlockCongruenceSubgroup.diagBlocks_surjective`).
@@ -420,6 +422,19 @@ theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
         obtain rfl | hij := eq_or_ne i j
         · simp [g]
         · simp [g, hij, h]
+
+/-- Let `f : R → S` be a ring homomorphism. A block unitriangular matrix over `S` is the image of an
+invertible matrix over `R` if and only if its entries above the diagonal blocks lie in the image of
+`f`. -/
+theorem mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup {S : Type*}
+    [CommRing S] {f : R →+* S} {u : GL m S} (hu : u ∈ unitriangularSubgroup lev S) :
+    u ∈ (GeneralLinearGroup.map (n := m) f).range ↔ ∀ ⦃i j⦄, lev i < lev j → u i j ∈ f.range := by
+  let := f.toAlgebra
+  have hker : (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (⊤ : Ideal R))).ker = ⊤ :=
+    eq_top_iff.2 fun g _ ↦ (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun _ _ ↦ trivial
+  have key := mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup (J := (⊤ : Ideal R)) hu
+  rw [hker, ← MonoidHom.range_eq_map] at key
+  simpa [RingHom.algebraMap_toAlgebra] using key
 
 end Ranking
 

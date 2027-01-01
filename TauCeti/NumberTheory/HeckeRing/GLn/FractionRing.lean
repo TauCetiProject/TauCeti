@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 import Mathlib.Tactic.Group
@@ -62,8 +61,6 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
   `μ ∘ det` is trivial on `GL_ι(R)` exactly when `μ` is trivial on `Rˣ`
   (`HeckeRing.GLn.integralGL_le_ker_comp_det_iff`).
-* `HeckeRing.GLn.diagonal_mem_integralGL_of_mul_mem`: the diagonal part of an integral upper
-  triangular matrix is integral.
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -216,33 +213,6 @@ theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ int
   refine ⟨GeneralLinearGroup.det k, ?_⟩
   rw [GeneralLinearGroup.val_det_apply, RingHom.map_det, GeneralLinearGroup.val_map_apply,
     RingHom.mapMatrix_apply]
-
-/-- The diagonal part of an integral upper triangular matrix is integral: for an algebra `K` over a
-commutative ring `R`, if `t * u ∈ GL_m(R)` with `t` diagonal and `u` upper unitriangular, then
-`t ∈ GL_m(R)`. Here `GL_m(R)` is the image in `GL_m(K)`, and `R → K` need not be injective. -/
-theorem diagonal_mem_integralGL_of_mul_mem {m R K : Type*} [Fintype m] [LinearOrder m]
-    [CommRing R] [CommRing K] [Algebra R K] {t : m → Kˣ} {u : GL m K}
-    (hu : u ∈ TauCeti.upperUnitriangularGroup m K)
-    (h : GeneralLinearGroup.diagonal t * u ∈ integralGL R K m) :
-    GeneralLinearGroup.diagonal t ∈ integralGL R K m := by
-  -- It suffices to lift `u`: its entries are those of `t * u`, times the diagonal entries of
-  -- `(t * u)⁻¹`, which are the inverses of those of `t`.
-  refine ((integralGL R K m).mul_mem_cancel_right ?_).1 h
-  obtain ⟨B, hB⟩ := inv_mem h
-  obtain ⟨A, hA⟩ := h
-  have hA_apply (i j : m) : algebraMap R K (A i j) = t i * u i j := by
-    simpa using congr($hA i j)
-  have hB_apply (i : m) : algebraMap R K (B i i) = ((t i)⁻¹ : Kˣ) := by
-    have hu' := TauCeti.UpperUnitriangularGroup.mem_iff.1 (inv_mem hu)
-    rw [_root_.mul_inv_rev, ← map_inv] at hB
-    simpa [-coe_units_inv, -map_inv, hu'.apply_diag] using congr($hB i i)
-  refine ⟨TauCeti.upperUnitriangularOfEntries fun p ↦
-    B p.val.fst p.val.fst * A p.val.fst p.val.snd, ?_⟩
-  rw [← TauCeti.UpperUnitriangularGroup.coe_map]
-  refine congrArg Subtype.val (a₂ := ⟨u, hu⟩) (TauCeti.UpperUnitriangularGroup.ext fun i j hij ↦ ?_)
-  rw [TauCeti.UpperUnitriangularGroup.map_apply, TauCeti.coe_upperUnitriangularOfEntries_apply,
-    TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem _ _ hij.ne hij, map_mul, hA_apply, hB_apply,
-    Units.inv_mul_cancel_left]
 
 /-- When `R → K` is injective, the diagonal entries of an upper triangular matrix in `GL_m(R)` are
 units of `R`. -/
