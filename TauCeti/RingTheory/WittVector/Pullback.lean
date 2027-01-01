@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.RingTheory.LocalRing.Pullback
 public import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Truncated.Basic
-import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Witt vectors of pullbacks
@@ -103,19 +103,15 @@ theorem exists_awayNatCastMap_sub_mem_range {R₀ : Type*} [CommRing R₀] [Char
   obtain ⟨b, rfl⟩ := hN' _ (Nat.le_add_left N' N)
   generalize N + N' = n at hxy ⊢
   simp only [map_mul, map_pow, Localization.awayNatCastMap_algebraMap,
-    Localization.awayNatCastMap_invSelf, ← sub_mul, ← map_sub] at hxy ⊢
-  simp only [IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff,
-    ← Ideal.mem_span_singleton, ← ker_truncate, RingHom.sub_mem_ker_iff,
-    ← TruncatedWittVector.map_wittVector_truncate] at hxy
-  choose c hc hc' using fun i ↦ h ((truncate n a).coeff i)
-    ((truncate n b).coeff i) (by
-      rw [← TruncatedWittVector.map_coeff, hxy, TruncatedWittVector.map_coeff])
+    Localization.awayNatCastMap_invSelf] at hxy
+  rw [TauCeti.WittVector.algebraMap_mul_invSelf_pow_sub_mem_range_iff] at hxy
+  choose c hc hc' using fun i : Fin n ↦ h (a.coeff i) (b.coeff i) (by
+    simpa using congr(($hxy).coeff i))
   refine ⟨algebraMap _ _ (TruncatedWittVector.mk p c).out *
     IsLocalization.Away.invSelf (p : WittVector p R₀) ^ n, ?_, ?_⟩ <;>
   · simp only [map_mul, map_pow, Localization.awayNatCastMap_algebraMap,
-      Localization.awayNatCastMap_invSelf, ← sub_mul, ← map_sub]
-    simp only [IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff,
-      ← Ideal.mem_span_singleton, ← ker_truncate, RingHom.sub_mem_ker_iff,
+      Localization.awayNatCastMap_invSelf,
+      TauCeti.WittVector.algebraMap_mul_invSelf_pow_sub_mem_range_iff,
       ← TruncatedWittVector.map_wittVector_truncate]
     ext i
     simp [hc, hc']

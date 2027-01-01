@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.VectorQuotient
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.LoopQuotient
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.WittVector.FractionRing
@@ -42,7 +42,7 @@ the roots of `N` with the Newton point of `b`, and the correction is the sum of 
 parts. For `GL_2` and `ν - μ = ±2` it is `0` and `-2`.
 
 The dimensions are those of subfunctors of the quotients `S ↦ (𝕃 S)^ι ⧸ Λ_S` by lattices
-(`TauCeti.AffineGrassmannian.wittVectorQuotientFunctor`). If `Λ' ≤ Λ` and `b σ(Λ') ≤ Λ`, then `f`
+(`TauCeti.AffineGrassmannian.wittLoopQuotientFunctor`). If `Λ' ≤ Λ` and `b σ(Λ') ≤ Λ`, then `f`
 induces a map from the quotient by `Λ'` to that by `Λ`. The dimension relative to `Λ'` exceeds that
 relative to `Λ` by the length of `Λ ⧸ Λ'`. So the formula above says that the preimage of `Y` in the
 quotient by `Λ'` has dimension `dim Y + length (Λ ⧸ Λ') + ∑ i, min (ν i) 0`, for a subfunctor `Y` of
@@ -138,17 +138,17 @@ private theorem wittLangMapAux_mk (h : Λ' ≤ Λ) (hb : wittFrobeniusTwist r b 
 /-- **The twisted Lang map.** If `Λ' ≤ Λ` and `b σ(Λ') ≤ Λ`, then `x ↦ b σ(x) - x` induces a map
 from `S ↦ (𝕃 S)^ι ⧸ Λ'_S` to `S ↦ (𝕃 S)^ι ⧸ Λ_S`. -/
 noncomputable def wittLangMap (h : Λ' ≤ Λ) (hb : wittFrobeniusTwist r b Λ' ≤ Λ) :
-    wittVectorQuotientFunctor.{w} Λ' ⟶ wittVectorQuotientFunctor Λ where
+    wittLoopQuotientFunctor.{w} Λ' ⟶ wittLoopQuotientFunctor Λ where
   app S := ↾wittLangMapAux h hb S.obj
   naturality S T f := by
     refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      wittVectorQuotientFunctor_map_mk]
+      wittLoopQuotientFunctor_map_mk]
     -- `rw` does not see that the components of this map are `wittLangMapAux`
     refine (wittLangMapAux_mk h hb T.obj _).trans (Eq.trans ?_
-      (congrArg ((wittVectorQuotientFunctor Λ).map f) (wittLangMapAux_mk h hb S.obj x)).symm)
-    rw [wittVectorQuotientFunctor_map_mk, map_sub, compLeft_wittFrobeniusMulVec f.hom.hom]
+      (congrArg ((wittLoopQuotientFunctor Λ).map f) (wittLangMapAux_mk h hb S.obj x)).symm)
+    rw [wittLoopQuotientFunctor_map_mk, map_sub, compLeft_wittFrobeniusMulVec f.hom.hom]
 
 /-- The twisted Lang map sends the class of `x` to the class of `b σ(x) - x`. -/
 @[simp]
@@ -160,16 +160,16 @@ theorem wittLangMap_app_mk (h : Λ' ≤ Λ) (hb : wittFrobeniusTwist r b Λ' ≤
 
 /-- The twisted Lang maps for different pairs of lattices are compatible with the projections. -/
 @[reassoc]
-theorem wittVectorQuotientMap_comp_wittLangMap {Λ₀ Λ₀' : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)}
+theorem wittLoopQuotientMap_comp_wittLangMap {Λ₀ Λ₀' : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)}
     (h : Λ' ≤ Λ) (hb : wittFrobeniusTwist r b Λ' ≤ Λ) (h₀ : Λ₀' ≤ Λ₀)
     (hb₀ : wittFrobeniusTwist r b Λ₀' ≤ Λ₀) (hΛ : Λ₀ ≤ Λ) (hΛ' : Λ₀' ≤ Λ') :
-    wittVectorQuotientMap.{w} hΛ' ≫ wittLangMap h hb =
-      wittLangMap h₀ hb₀ ≫ wittVectorQuotientMap hΛ := by
+    wittLoopQuotientMap.{w} hΛ' ≫ wittLangMap h hb =
+      wittLangMap h₀ hb₀ ≫ wittLoopQuotientMap hΛ := by
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, wittVectorQuotientMap_app_mk, wittLangMap_app_mk,
-    wittLangMap_app_mk, wittVectorQuotientMap_app_mk]
+    ConcreteCategory.comp_apply, wittLoopQuotientMap_app_mk, wittLangMap_app_mk,
+    wittLangMap_app_mk, wittLoopQuotientMap_app_mk]
 
 end LangMap
 
@@ -214,9 +214,9 @@ private theorem mem_range_map_of_wittLangMap_mem_range [CharP k p] (hr : r ≠ 0
         (Λ.awayNatCastBaseChange (WittVector.map (algebraMap k K))))
     {K : Type w} [Field K] [IsAlgClosed K] [Algebra k K]
     (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) {L : PerfectFpAlgCat.{w} p k}
-    (hL : IsField L.obj) (φ : ⟨of k K, hK⟩ ⟶ L) (x : (wittVectorQuotientFunctor Λ').obj L)
-    (hx : (wittLangMap h hb).app L x ∈ Set.range ((wittVectorQuotientFunctor Λ).map φ)) :
-    x ∈ Set.range ((wittVectorQuotientFunctor Λ').map φ) := by
+    (hL : IsField L.obj) (φ : ⟨of k K, hK⟩ ⟶ L) (x : (wittLoopQuotientFunctor Λ').obj L)
+    (hx : (wittLangMap h hb).app L x ∈ Set.range ((wittLoopQuotientFunctor Λ).map φ)) :
+    x ∈ Set.range ((wittLoopQuotientFunctor Λ').map φ) := by
   obtain ⟨L, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hL
   have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
@@ -237,7 +237,7 @@ private theorem mem_range_map_of_wittLangMap_mem_range [CharP k p] (hr : r ≠ 0
   let j' := (Localization.awayNatCastMap p (WittVector.map (p := p) (ψ : L →+* M))).compLeft ι
   have hmem : wittFrobeniusMulVec r b M (j' (x - j x₀)) - j' (x - j x₀) ∈
       Λ.awayNatCastBaseChange (WittVector.map (algebraMap k M)) := by
-    rw [wittVectorQuotientFunctor_map_mk, wittLangMap_app_mk, eq_comm, Submodule.Quotient.eq,
+    rw [wittLoopQuotientFunctor_map_mk, wittLangMap_app_mk, eq_comm, Submodule.Quotient.eq,
       mem_toSubmodule] at hy
     have := compLeft_mem_awayNatCastBaseChange (WittVector.map (ψ : L →+* M)) hy
     rw [awayNatCastBaseChange_map_algebraMap] at this
@@ -246,15 +246,15 @@ private theorem mem_range_map_of_wittLangMap_mem_range [CharP k p] (hr : r ≠ 0
     exact this
   obtain ⟨c, hc⟩ := exists_sub_compLeft_mem (K := K) hr M (hsurj M) hmem
   refine ⟨Submodule.Quotient.mk (x₀ + c),
-    (preservesFieldIntersections_wittVectorQuotientFunctor Λ').map_injective
+    (preservesFieldIntersections_wittLoopQuotientFunctor Λ').map_injective
       (L := ⟨of k M, hM⟩) (Field.toIsField L) (ObjectProperty.homMk (ofHom ψ)) ?_⟩
   have hχ : algebraMap K M = (ψ : L →+* M).comp (φ.hom.hom : K →+* L) :=
     (RingHom.algebraMap_toAlgebra χ.toRingHom).trans (AlgHom.comp_toRingHom ψ φ.hom.hom)
   rw [hχ, WittVector.map_comp, Localization.compLeft_awayNatCastMap_comp_apply] at hc
-  rw [wittVectorQuotientFunctor_map_mk]
+  rw [wittLoopQuotientFunctor_map_mk]
   -- `rw` does not see through the coercions of `ψ` as a morphism of algebras
-  refine (wittVectorQuotientFunctor_map_mk _ _).trans
-    (Eq.trans ?_ (wittVectorQuotientFunctor_map_mk _ _).symm)
+  refine (wittLoopQuotientFunctor_map_mk _ _).trans
+    (Eq.trans ?_ (wittLoopQuotientFunctor_map_mk _ _).symm)
   refine (Submodule.Quotient.eq _).2 ?_
   have : j' (j (x₀ + c)) - j' x = -(j' (x - j x₀) - j' (j c)) := by
     rw [map_add, map_add, map_sub]
@@ -269,7 +269,7 @@ private theorem dimension_preimage_wittLangMap_of_surjOn [CharP k p] (hr : r ≠
       Set.SurjOn (fun x ↦ wittFrobeniusMulVec r b K x - x)
         (Λ'.awayNatCastBaseChange (WittVector.map (algebraMap k K)))
         (Λ.awayNatCastBaseChange (WittVector.map (algebraMap k K))))
-    {Y : Subfunctor (wittVectorQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
+    {Y : Subfunctor (wittLoopQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
     dimension (Y.preimage (wittLangMap h hb)).toFunctor = dimension Y.toFunctor := by
   refine dimension_preimage_eq hY (fun K _ _ _ hK y ↦ ?_) ?_
   · have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
@@ -436,18 +436,18 @@ theorem dimension_preimage_wittLangMap_add [IsAlgClosed k] [CharP k p] (hr : r �
       (b.val.mulVecSemilinear (Localization.awayNatCastMap p
         ((WittVector.frobenius : 𝕎 k →+* 𝕎 k) ^ r))).HasNewtonSlopes (p : 𝕃 k) ν)
     {d : ℕ} (hd : (d : ℚ) = ∑ i, max (-ν i) 0)
-    {Y : Subfunctor (wittVectorQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
+    {Y : Subfunctor (wittLoopQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
     dimension (Y.preimage (wittLangMap h hb)).toFunctor + d =
       dimension Y.toFunctor + (Module.length (𝕎 k) (RelQuotient Λ Λ') : ℕ∞) := by
   obtain ⟨Λ₀, Λ₀', d', hd', hΛ, hΛ', h₀, hb₀, hlen, hsurj⟩ :=
     exists_adapted_lattices.{w} hr hν Λ Λ'
   obtain rfl : d = d' := by exact_mod_cast hd.trans hd'.symm
   -- Compute the dimension of the preimage in the quotient by `Λ₀'` in two ways.
-  have h₁ := dimension_preimage_wittVectorQuotientMap hΛ' (hY.preimage (wittLangMap h hb))
+  have h₁ := dimension_preimage_wittLoopQuotientMap hΛ' (hY.preimage (wittLangMap h hb))
   have h₂ := dimension_preimage_wittLangMap_of_surjOn hr h₀ hb₀ hsurj
-    (hY.preimage (wittVectorQuotientMap hΛ))
-  rw [dimension_preimage_wittVectorQuotientMap hΛ hY, ← Subfunctor.preimage_comp,
-    ← wittVectorQuotientMap_comp_wittLangMap h hb h₀ hb₀ hΛ hΛ', Subfunctor.preimage_comp, h₁] at h₂
+    (hY.preimage (wittLoopQuotientMap hΛ))
+  rw [dimension_preimage_wittLoopQuotientMap hΛ hY, ← Subfunctor.preimage_comp,
+    ← wittLoopQuotientMap_comp_wittLangMap h hb h₀ hb₀ hΛ hΛ', Subfunctor.preimage_comp, h₁] at h₂
   have h₃ := length_relQuotient_eq_add h₀ hΛ
   rw [length_relQuotient_eq_add hΛ' h, hlen] at h₃
   have hfin : Module.length (𝕎 k) (RelQuotient Λ' Λ₀') ≠ ⊤ :=
@@ -491,7 +491,7 @@ theorem dimension_preimage_wittLangMap_inverseTranspose_kronecker_add [Field k] 
       (D.val.mulVecSemilinear (Localization.awayNatCastMap p
         ((WittVector.frobenius : 𝕎 k →+* 𝕎 k) ^ r))).HasNewtonSlopes (p : 𝕃 k) μ)
     {d : ℕ} (hd : (d : ℚ) = ∑ i, ∑ j, max (μ j - ν i) 0)
-    {Y : Subfunctor (wittVectorQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
+    {Y : Subfunctor (wittLoopQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
     dimension (Y.preimage (wittLangMap h hb)).toFunctor + d =
       dimension Y.toFunctor + (Module.length (𝕎 k) (RelQuotient Λ Λ') : ℕ∞) := by
   let := IsFractionRing.toField (𝕎 k) (K := 𝕃 k)

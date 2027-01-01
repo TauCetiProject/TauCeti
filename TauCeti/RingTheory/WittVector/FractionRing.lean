@@ -25,6 +25,7 @@ import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.Truncated.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -76,6 +77,9 @@ Frobenius.
   `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
 * `TauCeti.WittVector.awayNatCastMap_map_frobenius_pow`: on `W(-)[1/p]` the powers of the Frobenius
   are natural in the ring.
+* `TauCeti.WittVector.algebraMap_mul_invSelf_pow_sub_mem_range_iff`: for a perfect ring `R`, the
+  fractions `a / p ^ n` and `b / p ^ n` agree modulo `W(R)` exactly when the truncations of `a` and
+  `b` at `n` agree.
 * `TauCeti.WittVector.natCast_p_away_ne_zero`, `TauCeti.WittVector.isUniformizer_natCast_p_away`:
   `p` is not zero in `W(k)[1/p]`, and it is a uniformizer for a perfect field `k`.
 * `TauCeti.WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
@@ -327,6 +331,19 @@ theorem awayNatCastMap_map_frobenius_pow {p : ℕ} [Fact p.Prime] {R S : Type*} 
         (Localization.awayNatCastMap p (_root_.WittVector.map f) x) := by
   rw [← RingHom.comp_apply, ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp,
     ← Localization.awayNatCastMap_comp, _root_.WittVector.map_comp_frobenius_pow]
+
+/-- Let `R` be a perfect ring of characteristic `p`. Two elements `a / p ^ n` and `b / p ^ n` of
+`W(R)[1/p]` are congruent modulo `W(R)` exactly when the truncations of `a` and `b` at `n` agree. -/
+theorem algebraMap_mul_invSelf_pow_sub_mem_range_iff {p : ℕ} [Fact p.Prime] {R : Type*}
+    [CommRing R] [CharP R p] [PerfectRing R p] {a b : WittVector p R} {n : ℕ} :
+    algebraMap _ (Localization.Away (p : WittVector p R)) a *
+          IsLocalization.Away.invSelf (p : WittVector p R) ^ n -
+        algebraMap _ _ b * IsLocalization.Away.invSelf (p : WittVector p R) ^ n ∈
+        Set.range (algebraMap (WittVector p R) (Localization.Away (p : WittVector p R))) ↔
+      _root_.WittVector.truncate n a = _root_.WittVector.truncate n b := by
+  have := _root_.WittVector.faithfulSMul_away_p_of_perfectRing (p := p) (R := R)
+  rw [← sub_mul, ← map_sub, IsLocalization.Away.algebraMap_mul_invSelf_pow_mem_range_iff,
+    ← RingHom.sub_mem_ker_iff, _root_.WittVector.ker_truncate, Ideal.mem_span_singleton]
 
 section Away
 

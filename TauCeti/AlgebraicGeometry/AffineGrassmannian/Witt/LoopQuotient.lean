@@ -39,20 +39,20 @@ coordinate `i`.
 
 ## Main definitions
 
-* `TauCeti.AffineGrassmannian.wittVectorQuotientFunctor Λ`: the functor `S ↦ (𝕃 S)^ι ⧸ Λ_S`.
-* `TauCeti.AffineGrassmannian.wittVectorQuotientMap`: the projection from the quotient by `Λ'` to
+* `TauCeti.AffineGrassmannian.wittLoopQuotientFunctor Λ`: the functor `S ↦ (𝕃 S)^ι ⧸ Λ_S`.
+* `TauCeti.AffineGrassmannian.wittLoopQuotientMap`: the projection from the quotient by `Λ'` to
   that by `Λ`, for `Λ' ≤ Λ`.
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.preservesFieldIntersections_wittVectorQuotientFunctor`: a vector
+* `TauCeti.AffineGrassmannian.preservesFieldIntersections_wittLoopQuotientFunctor`: a vector
   modulo `Λ` which is defined over two perfect fields is defined over their intersection.
-* `TauCeti.AffineGrassmannian.wittVectorQuotientMap_refl`,
-  `TauCeti.AffineGrassmannian.wittVectorQuotientMap_comp`: functoriality of the projections.
+* `TauCeti.AffineGrassmannian.wittLoopQuotientMap_refl`,
+  `TauCeti.AffineGrassmannian.wittLoopQuotientMap_comp`: functoriality of the projections.
 * `TauCeti.AffineGrassmannian.algebraMap_comp_sub_mem_diagonal_iff`: for natural exponents `a`, two
   vectors over `W(S)` are congruent modulo `diag(p ^ a) W(S)^ι` exactly when the truncations of
   their `i`-th coordinates at `a i` agree.
-* `TauCeti.AffineGrassmannian.dimension_preimage_wittVectorQuotientMap`: the dimension of the
+* `TauCeti.AffineGrassmannian.dimension_preimage_wittLoopQuotientMap`: the dimension of the
   preimage under the projection of a subfunctor whose inclusion is a fieldwise embedding.
 
 ## References
@@ -86,7 +86,7 @@ variable {ι : Type v} [Finite ι] {k : Type u} [CommRing k]
 
 /-- The functor `S ↦ (𝕃 S)^ι ⧸ Λ_S` on perfect `k`-algebras, where `𝕃 S = W(S)[1/p]` and `Λ_S` is
 the base change of the lattice `Λ` along `W(k) → W(S)`. -/
-noncomputable abbrev wittVectorQuotientFunctor (Λ : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)) :
+noncomputable abbrev wittLoopQuotientFunctor (Λ : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)) :
     PerfectFpAlgCat.{w} p k ⥤ Type (max v w) where
   obj S := (ι → 𝕃 S.obj) ⧸
     (Λ.awayNatCastBaseChange (WittVector.map (algebraMap k S.obj))).toSubmodule
@@ -124,8 +124,8 @@ variable {Λ Λ' : ProjectiveLattice (WittVector p k) (Localization.Away (p : Wi
 -- This is a `simp↓` lemma because `simp` would otherwise unfold the functor first.
 /-- A map of algebras acts on the class of a vector through the coordinates of the vector. -/
 @[simp↓]
-theorem wittVectorQuotientFunctor_map_mk (f : S ⟶ T) (x : ι → 𝕃 S.obj) :
-    (wittVectorQuotientFunctor Λ).map f (Submodule.Quotient.mk x) = Submodule.Quotient.mk
+theorem wittLoopQuotientFunctor_map_mk (f : S ⟶ T) (x : ι → 𝕃 S.obj) :
+    (wittLoopQuotientFunctor Λ).map f (Submodule.Quotient.mk x) = Submodule.Quotient.mk
       ((Localization.awayNatCastMap p (WittVector.map (f.hom.hom : S.obj →+* T.obj))).compLeft ι
         x) := by
   rw [← Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
@@ -133,41 +133,41 @@ theorem wittVectorQuotientFunctor_map_mk (f : S ⟶ T) (x : ι → 𝕃 S.obj) :
   rfl
 
 /-- For `Λ' ≤ Λ`, the projection `(𝕃 S)^ι ⧸ Λ'_S → (𝕃 S)^ι ⧸ Λ_S`. -/
-noncomputable def wittVectorQuotientMap (h : Λ' ≤ Λ) :
-    wittVectorQuotientFunctor.{w} Λ' ⟶ wittVectorQuotientFunctor Λ where
+noncomputable def wittLoopQuotientMap (h : Λ' ≤ Λ) :
+    wittLoopQuotientFunctor.{w} Λ' ⟶ wittLoopQuotientFunctor Λ where
   app S := ↾Submodule.factor (toSubmodule_le_toSubmodule.2
     (awayNatCastBaseChange_mono (WittVector.map (algebraMap k S.obj)) h))
   naturality S T f := by
     refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, wittVectorQuotientFunctor_map_mk]
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, wittLoopQuotientFunctor_map_mk]
     -- both sides are the class of the image of `x`, as `Submodule.factor` preserves representatives
-    exact (wittVectorQuotientFunctor_map_mk f x).symm
+    exact (wittLoopQuotientFunctor_map_mk f x).symm
 
 /-- The projection sends the class of `x` to the class of `x`. -/
 @[simp]
-theorem wittVectorQuotientMap_app_mk (h : Λ' ≤ Λ) (x : ι → 𝕃 S.obj) :
-    (wittVectorQuotientMap h).app S (Submodule.Quotient.mk x) = Submodule.Quotient.mk x :=
+theorem wittLoopQuotientMap_app_mk (h : Λ' ≤ Λ) (x : ι → 𝕃 S.obj) :
+    (wittLoopQuotientMap h).app S (Submodule.Quotient.mk x) = Submodule.Quotient.mk x :=
   (rfl)
 
 /-- The projection for `Λ ≤ Λ` is the identity. -/
 @[simp]
-theorem wittVectorQuotientMap_refl (Λ : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)) :
-    wittVectorQuotientMap.{w} (le_refl Λ) = 𝟙 _ := by
+theorem wittLoopQuotientMap_refl (Λ : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)) :
+    wittLoopQuotientMap.{w} (le_refl Λ) = 𝟙 _ := by
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [wittVectorQuotientMap_app_mk, NatTrans.id_app, ConcreteCategory.id_apply]
+  rw [wittLoopQuotientMap_app_mk, NatTrans.id_app, ConcreteCategory.id_apply]
 
 /-- The projections for `Λ'' ≤ Λ' ≤ Λ` compose to the projection for `Λ'' ≤ Λ`. -/
 @[reassoc (attr := simp)]
-theorem wittVectorQuotientMap_comp {Λ'' : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)}
+theorem wittLoopQuotientMap_comp {Λ'' : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)}
     (h' : Λ'' ≤ Λ') (h : Λ' ≤ Λ) :
-    wittVectorQuotientMap.{w} h' ≫ wittVectorQuotientMap h =
-      wittVectorQuotientMap (h'.trans h) := by
+    wittLoopQuotientMap.{w} h' ≫ wittLoopQuotientMap h =
+      wittLoopQuotientMap (h'.trans h) := by
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, wittVectorQuotientMap_app_mk,
-    wittVectorQuotientMap_app_mk, wittVectorQuotientMap_app_mk]
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, wittLoopQuotientMap_app_mk,
+    wittLoopQuotientMap_app_mk, wittLoopQuotientMap_app_mk]
 
 end Functor
 
@@ -181,11 +181,11 @@ variable {ι : Type v} {k : Type u} [Field k]
 `z`, over the larger algebra, differs from `g⁻¹ x` by an integral vector. -/
 private theorem map_mk_mulVec_eq_mk_iff [Fintype ι] [DecidableEq ι] (g : GL ι (𝕃 k))
     {S T : PerfectFpAlgCat.{w} p k} (f : S ⟶ T) (z : ι → 𝕃 S.obj) (x : ι → 𝕃 T.obj) :
-    (wittVectorQuotientFunctor (g • standard (𝕎 k) (𝕃 k) ι)).map f
+    (wittLoopQuotientFunctor (g • standard (𝕎 k) (𝕃 k) ι)).map f
         (Submodule.Quotient.mk ((wittMapGL S.obj g).val *ᵥ z)) = Submodule.Quotient.mk x ↔
       ∀ i, Localization.awayNatCastMap p (WittVector.map (f.hom.hom : S.obj →+* T.obj)) (z i) -
         ((wittMapGL T.obj g⁻¹).val *ᵥ x) i ∈ Set.range (algebraMap (𝕎 T.obj) (𝕃 T.obj)) := by
-  rw [wittVectorQuotientFunctor_map_mk, Submodule.Quotient.eq, mem_toSubmodule,
+  rw [wittLoopQuotientFunctor_map_mk, Submodule.Quotient.eq, mem_toSubmodule,
     awayNatCastBaseChange_GL_smul_standard, mem_GL_smul, mulVec_sub, compLeft_wittMapGL_mulVec,
     GeneralLinearGroup.inv_mulVec_mulVec, mem_standard, ← map_inv]
   simp only [Pi.sub_apply, RingHom.compLeft_apply, Function.comp_apply]
@@ -194,9 +194,9 @@ private theorem map_mk_mulVec_eq_mk_iff [Fintype ι] [DecidableEq ι] (g : GL ι
 `(𝕃 k)^ι` for a field `k`. If a class in `(𝕃 K)^ι ⧸ Λ_K` and one in `(𝕃 L)^ι ⧸ Λ_L`, for perfect
 fields `K` and `L`, agree over a perfect field containing both, then they come from a class over the
 intersection of `K` and `L`. -/
-theorem preservesFieldIntersections_wittVectorQuotientFunctor
+theorem preservesFieldIntersections_wittLoopQuotientFunctor
     [Finite ι] (Λ : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)) :
-    PreservesFieldIntersections (wittVectorQuotientFunctor.{w} Λ) where
+    PreservesFieldIntersections (wittLoopQuotientFunctor.{w} Λ) where
   exists_map_eq {K L M} hK hL hM φ ψ x y h := by
     classical
     have := Fintype.ofFinite ι
@@ -211,7 +211,7 @@ theorem preservesFieldIntersections_wittVectorQuotientFunctor
     obtain ⟨M, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hM
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    rw [wittVectorQuotientFunctor_map_mk, wittVectorQuotientFunctor_map_mk,
+    rw [wittLoopQuotientFunctor_map_mk, wittLoopQuotientFunctor_map_mk,
       Submodule.Quotient.eq, mem_toSubmodule, awayNatCastBaseChange_GL_smul_standard, mem_GL_smul,
       mulVec_sub, ← map_inv, ← compLeft_wittMapGL_mulVec φ.hom.hom,
       ← compLeft_wittMapGL_mulVec ψ.hom.hom, mem_standard] at h
@@ -332,7 +332,7 @@ private noncomputable def fiberMap [Fintype ι] [DecidableEq ι]
     (Λ' : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)) (g : GL ι (𝕃 k)) (μ : ι → ℕ)
     {S : PerfectFpAlgCat.{w} p k} (x : ι → 𝕃 S.obj) :
     PerfectFpAlgCat.affineSpace.{w} p S.obj (Σ i, Fin (μ i)) ⟶
-      perfectRestrictScalars (algebraMap k S.obj) ⋙ wittVectorQuotientFunctor.{w} Λ' where
+      perfectRestrictScalars (algebraMap k S.obj) ⋙ wittLoopQuotientFunctor.{w} Λ' where
   app T := ↾fun t ↦ Submodule.Quotient.mk <|
     fiberPoint (T := ((perfectRestrictScalars (algebraMap k S.obj)).obj T).obj) g
       (perfectStructureMap T).hom.hom.toRingHom x t
@@ -340,7 +340,7 @@ private noncomputable def fiberMap [Fintype ι] [DecidableEq ι]
     refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
     -- The functor on the right is a composite, whose maps `rw` does not unfold; and affine space
     -- sends `φ` to the composition with `φ`.
-    refine Eq.trans ?_ (wittVectorQuotientFunctor_map_mk
+    refine Eq.trans ?_ (wittLoopQuotientFunctor_map_mk
       ((perfectRestrictScalars (algebraMap k S.obj)).map φ) _).symm
     refine congrArg Submodule.Quotient.mk (Eq.trans ?_ (compLeft_fiberPoint _ _ _ _ _).symm)
     exact congrArg (fun f ↦ fiberPoint g f x _)
@@ -363,7 +363,7 @@ private theorem bijOn_fiberMap [Fintype ι] [DecidableEq ι] {g : GL ι (𝕃 k)
     {S : PerfectFpAlgCat.{w} p k} (x : ι → 𝕃 S.obj) {T : PerfectFpAlgCat.{w} p S.obj}
     (hT : IsField T.obj) :
     Set.BijOn ((fiberMap (g • ProjectiveLattice.diagonal (fun i ↦ (μ i : ℤ)) hp) g μ x).app T)
-      Set.univ ((fiber (wittVectorQuotientMap h) (Submodule.Quotient.mk x)).obj T) := by
+      Set.univ ((fiber (wittLoopQuotientMap h) (Submodule.Quotient.mk x)).obj T) := by
   let T' := (perfectRestrictScalars (algebraMap k S.obj)).obj T
   let f : S.obj →+* T'.obj := (perfectStructureMap T).hom.hom.toRingHom
   have : Nontrivial T'.obj := hT.nontrivial
@@ -372,12 +372,12 @@ private theorem bijOn_fiberMap [Fintype ι] [DecidableEq ι] {g : GL ι (𝕃 k)
   have hp' : IsUnit (algebraMap (𝕎 T'.obj) (𝕃 T'.obj) p) := IsLocalization.Away.algebraMap_isUnit _
   have hΛ := awayNatCastBaseChange_GL_smul_diagonal (S := T'.obj) g (fun i ↦ (μ i : ℤ)) hp hp'
   have hfib (y : ι → 𝕃 T'.obj) :
-      (Submodule.Quotient.mk y : (wittVectorQuotientFunctor
+      (Submodule.Quotient.mk y : (wittLoopQuotientFunctor
           (g • ProjectiveLattice.diagonal (fun i ↦ (μ i : ℤ)) hp)).obj T') ∈
-          (fiber (wittVectorQuotientMap h) (Submodule.Quotient.mk x)).obj T ↔
+          (fiber (wittLoopQuotientMap h) (Submodule.Quotient.mk x)).obj T ↔
         (y : ι → 𝕃 T'.obj) - (Localization.awayNatCastMap p (WittVector.map f)).compLeft ι x ∈
             wittMapGL T'.obj g • standard (𝕎 T'.obj) (𝕃 T'.obj) ι := by
-    rw [mem_fiber, wittVectorQuotientFunctor_map_mk]
+    rw [mem_fiber, wittLoopQuotientFunctor_map_mk]
     refine (Submodule.Quotient.eq _).trans ?_
     rw [mem_toSubmodule, awayNatCastBaseChange_GL_smul_standard]
     -- `T'` is `T` with the scalars restricted to `k`, and `f` is its structure map over `S`
@@ -399,10 +399,10 @@ private theorem bijOn_fiberMap [Fintype ι] [DecidableEq ι] {g : GL ι (𝕃 k)
 `Λ' ≤ Λ` be lattices in `(𝕃 k)^ι`. The preimage of a subfunctor `Y` of `S ↦ (𝕃 S)^ι ⧸ Λ_S` in
 `S ↦ (𝕃 S)^ι ⧸ Λ'_S` has dimension `dim Y + length (Λ ⧸ Λ')`, if the inclusion of `Y` is a fieldwise
 embedding. -/
-theorem dimension_preimage_wittVectorQuotientMap [Finite ι] [CharP k p] [PerfectRing k p]
+theorem dimension_preimage_wittLoopQuotientMap [Finite ι] [CharP k p] [PerfectRing k p]
     {Λ Λ' : ProjectiveLattice (𝕎 k) (𝕃 k) (ι → 𝕃 k)} (h : Λ' ≤ Λ)
-    {Y : Subfunctor (wittVectorQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
-    dimension (Y.preimage (wittVectorQuotientMap h)).toFunctor =
+    {Y : Subfunctor (wittLoopQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
+    dimension (Y.preimage (wittLoopQuotientMap h)).toFunctor =
       dimension Y.toFunctor + (Module.length (𝕎 k) (RelQuotient Λ Λ') : ℕ∞) := by
   classical
   have := Fintype.ofFinite ι
@@ -413,7 +413,7 @@ theorem dimension_preimage_wittVectorQuotientMap [Finite ι] [CharP k p] [Perfec
   have hlen := ha.length_relQuotient hp
   obtain ⟨g, rfl, rfl⟩ := hasRelativePosition_iff.1 ha
   refine dimension_preimage_eq_dimension_add_of_bijOn
-    (preservesFieldIntersections_wittVectorQuotientFunctor _) (fun K _ _ _ hK x ↦ ?_) hY
+    (preservesFieldIntersections_wittLoopQuotientFunctor _) (fun K _ _ _ hK x ↦ ?_) hY
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   refine ⟨_, fiberMap (S := ⟨of k K, hK⟩) _ g a x, fun T hT ↦ bijOn_fiberMap h x hT, ?_⟩
   have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
