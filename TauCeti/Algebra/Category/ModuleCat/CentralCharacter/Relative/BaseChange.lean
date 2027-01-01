@@ -93,6 +93,18 @@ theorem relativeDiscreteCentralCharacterModules_moduleCatBaseChange (f : R ⟶ S
   exact ⟨relativeDiscreteModules_moduleCatBaseChange f hM.1,
     relativeCentralCharacterModules_moduleCatBaseChange f hM.2⟩
 
+/-- Let `f ∘ χ'` be the scalar extension of a character `χ` with values in `k`. If the center of `Λ`
+acts on the family `Y` through `χ'`, it acts on the reduction of `Y` along `f` through `χ`. -/
+theorem centralCharacterModules_discreteReduction {f : R ⟶ S} {χ : Subalgebra.center k Λ →ₐ[k] k}
+    {χ' : Subalgebra.center k Λ →ₐ[k] R} (hχ : f.hom.comp χ' = (Algebra.ofId k S).comp χ)
+    {Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory}
+    (hY : relativeCentralCharacterModules χ' Y.obj) :
+    centralCharacterModules χ ((discreteReduction Λ f).obj Y).obj := by
+  rw [discreteReduction_obj_obj]
+  -- `forgetCoefficients` is the restriction of scalars in the criterion, by definition
+  exact (relativeCentralCharacterModules_ofId_comp_iff χ _).1
+    (hχ ▸ relativeCentralCharacterModules_moduleCatBaseChange f hY)
+
 variable {χ : Subalgebra.center k Λ →ₐ[k] R} {ψ : Subalgebra.center k Λ →ₐ[k] S}
   {φ : Subalgebra.center k Λ →ₐ[k] T}
 

@@ -31,6 +31,8 @@ equivalence of it.
 * `TauCeti.CylinderSobolev.reflectionJetLp_jetLp`: the reflection of the `Lᵖ` jet of a test section
   is the `Lᵖ` jet of the reflected test section.
 * `TauCeti.CylinderSobolev.reflectionJetLp_mem_W1p`: the reflection preserves `W^{1,p}`.
+* `TauCeti.CylinderSobolev.continuousValue_reflection`: for `2 < p < ∞`, the continuous
+  representative of the reflection of an element is the reflection of its continuous representative.
 -/
 
 public section
@@ -129,5 +131,22 @@ theorem reflection_symm (a : ℝ) : (reflection V p a).symm = reflection V p a :
 theorem reflection_toW1p (a : ℝ) (ξ : testSection V) :
     reflection V p a (toW1p p ξ) = toW1p p ⟨_, comp_const_sub_mem_testSection ξ.property a⟩ :=
   Subtype.ext <| by rw [coe_reflection, coe_toJetClosure, coe_toJetClosure, reflectionJetLp_jetLp]
+
+/-- **The Sobolev embedding commutes with point reflections**: the continuous representative of the
+reflection of an element of `W1p V p` is the reflection of its continuous representative. As these
+functions have period one in `t`, the reflection `(s, t) ↦ (a - s, 1 - t)` agrees with
+`z ↦ (a, 0) - z` on them. -/
+theorem continuousValue_reflection [CompleteSpace V] (hp : 2 < p) (hpt : p ≠ ∞) (a : ℝ)
+    (x : W1p V p) (z : ℝ × ℝ) :
+    continuousValue p (reflection V p a x) z = continuousValue p x ((a, 0) - z) := by
+  have hz : (a, 1) - z = (a - z.1, -z.2 + 1) := by ext <;> simp [sub_eq_neg_add]
+  have h : continuousValue p (reflection V p a x) z = continuousValue p x ((a, 1) - z) := by
+    refine StripSobolev.jetClosure_induction (isClosed_eq
+      ((continuous_eval_const_continuousValue z).comp (reflection V p a).continuous)
+      (continuous_eval_const_continuousValue _)) (fun ξ ↦ ?_) x
+    rw [reflection_toW1p, coe_continuousValue_toW1p hp hpt, coe_continuousValue_toW1p hp hpt]
+  rw [h, hz, continuousValue_add_one hp hpt]
+  congr 1
+  ext <;> simp
 
 end TauCeti.CylinderSobolev

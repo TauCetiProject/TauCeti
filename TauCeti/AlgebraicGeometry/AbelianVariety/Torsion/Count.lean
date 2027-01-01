@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
 /-!
@@ -25,20 +26,22 @@ as its rank (`TauCeti.GroupScheme.natCard_ker_zpowGroupHom_of_isSepClosed`), whi
 `[n]`. Thus the group `A(Ω)[n]` has exactly `deg [n]` elements
 (`AbelianVariety.natCard_torsionBy_geometricPoints`).
 
-Applying this count at every divisor `d` of `n`, the structure criterion for `n`-torsion groups
-(`TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff`) shows that `A(Ω)[n]` is free
-of rank `r` over `ℤ/n` exactly when `deg [d] = d ^ r` for every `d ∣ n`
-(`AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`).
-Once `deg [n] = n ^ (2 dim A)` is known, this gives the classical rank `2 dim A`. At a prime `ℓ`
-nonzero in `K` the rank is that of the Tate module,
-`TauCeti.AlgebraicGeometry.AbelianVariety.pow_finrank_tateModule`.
+If `A` has dimension `g`, then `deg [n] = |n|^{2g}`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`), so `A(Ω)[n]` has `|n|^{2g}`
+elements. Applying this count at every divisor of `n`, the structure criterion for `n`-torsion
+groups (`TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff`) shows that `A(Ω)[n]` is free
+of rank `2g` over `ℤ/n`. Invertibility of `n` in `K` cannot be dropped: in characteristic `p` the
+group `E(Ω)[p]` of an elliptic curve has order `1` or `p`, although `E[p]` has rank `p²`.
 
 ## Main results
 
 * `AbelianVariety.natCard_torsionBy_geometricPoints`: `#A(Ω)[n] = deg [n]` when `(n : K) ≠ 0` and
   `Ω` is a separably closed extension of `K`.
-* `AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`: `A(Ω)[n] ≅ (ℤ/n)^r` if and only
-  if `deg [d] = d ^ r` for every divisor `d` of `n`.
+* `AbelianVariety.natCard_torsionBy_geometricPoints_of_dim_eq`: `#A(Ω)[n] = |n|^{2g}` for such
+  `n` and `Ω`, if `A` has dimension `g`.
+* `AbelianVariety.natCard_ker_zpowGroupHom_of_dim_eq`: the same count for the rational points of `A`
+  over a separably closed field.
+* `AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`: `A(Ω)[n] ≅ (ℤ/n)^{2g}`.
 
 ## References
 
@@ -48,7 +51,7 @@ nonzero in `K` the rank is that of the Tate module,
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry MonoidalCategory
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
@@ -79,19 +82,38 @@ theorem natCard_torsionBy_geometricPoints {n : ℤ} (hn : (n : K) ≠ 0) :
   -- up to unfolding `Additive`, so the two cardinalities agree definitionally.
   exact hpoints
 
-/-- **The torsion of the geometric points is free over `ℤ/n` exactly when the degrees of
-multiplication by the divisors of `n` are the right powers.** For a natural number `n` nonzero
-in `K` and a separably closed extension `Ω` of `K`, `A(Ω)[n] ≅ (ℤ/n)^r` if and only if
-`deg [d] = d ^ r` for every divisor `d` of `n`. -/
-theorem nonempty_torsionBy_addEquiv_iff_deg_mulBy {n : ℕ} (hn : (n : K) ≠ 0) (r : ℕ) :
-    Nonempty (AddSubgroup.torsionBy (A.Points Ω) (n : ℤ) ≃+ (Fin r → ZMod n)) ↔
-      ∀ d : ℕ, d ∣ n → deg (mulBy A d) = d ^ r := by
+/-- **The number of geometric `n`-torsion points.** If `A` has dimension `g` and `n` is an integer
+nonzero in `K`, then `A(Ω)[n]` has `|n|^{2g}` elements for every separably closed extension `Ω`
+of `K`. -/
+theorem natCard_torsionBy_geometricPoints_of_dim_eq {g : ℕ} (hg : A.dim = g) {n : ℤ}
+    (hn : (n : K) ≠ 0) :
+    Nat.card (AddSubgroup.torsionBy (A.Points Ω) n) = n.natAbs ^ (2 * g) := by
+  rw [A.natCard_torsionBy_geometricPoints Ω hn, A.deg_mulBy_of_dim_eq hg]
+
+/-- **The number of rational `n`-torsion points.** If `A` has dimension `g` over a separably closed
+field `K` and `n` is an integer nonzero in `K`, then `A` has `|n|^{2g}` rational points killed by
+`n`. This is `natCard_torsionBy_geometricPoints_of_dim_eq` for `Ω = K`, stated for the sections of
+`A` over `Spec K`. -/
+theorem natCard_ker_zpowGroupHom_of_dim_eq [IsSepClosed K] {g : ℕ} (hg : A.dim = g) {n : ℤ}
+    (hn : (n : K) ≠ 0) :
+    Nat.card (zpowGroupHom n :
+      (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) →* (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver)).ker =
+        n.natAbs ^ (2 * g) := by
+  rw [ker_zpowGroupHom_eq_torsionBy, ← A.natCard_torsionBy_geometricPoints_of_dim_eq K hg hn]
+  exact Nat.card_congr ((specSectionsMulEquiv K A.toOver).toAdditive.torsionByCongr n).toEquiv
+
+/-- **The geometric torsion of an abelian variety.** If `A` has dimension `g` and `n` is a natural
+number nonzero in `K`, then `A(Ω)[n]` is isomorphic to `(ℤ/n)^{2g}` for every separably closed
+extension `Ω` of `K`, such as the separable closure. -/
+theorem nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod {g : ℕ} (hg : A.dim = g) {n : ℕ}
+    (hn : (n : K) ≠ 0) :
+    Nonempty (AddSubgroup.torsionBy (A.Points Ω) (n : ℤ) ≃+ (Fin (2 * g) → ZMod n)) := by
   have hn₀ : n ≠ 0 := by rintro rfl; exact hn Nat.cast_zero
   rw [TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff hn₀]
-  refine forall₂_congr fun d hd ↦ ?_
+  intro d hd
   have hd : ((d : ℤ) : K) ≠ 0 := by
     rw [Int.cast_natCast]
     exact ne_zero_of_dvd_ne_zero hn (Nat.cast_dvd_cast hd)
-  rw [A.natCard_torsionBy_geometricPoints Ω hd]
+  rw [A.natCard_torsionBy_geometricPoints_of_dim_eq Ω hg hd, Int.natAbs_natCast]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

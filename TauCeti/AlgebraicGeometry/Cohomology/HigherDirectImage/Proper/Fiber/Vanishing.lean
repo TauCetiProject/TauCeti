@@ -5,10 +5,10 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Affine
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Rank
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Zero
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 
@@ -105,13 +105,7 @@ theorem isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartCl
   let := (g.appLE (U i) V hVU).hom.toAlgebra
   let := f.preimageOverAffineOpen (hU i)
   let := f'.preimageOverAffineOpen hV
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M (hU i) (hMU i)
-  exact bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
-    _ hN hfin (fun I _ ↦
-      (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-        M (hU i) (n + 1) I).mp (h i I))
+  exact f.bijective_cohomologyBaseChange_preimageOverAffineOpen M (hU i) n (hMU i) (h i)
     (H.isPullback_resLE_preimage (hU i) hV hVU)
 
 include hMU h₁ in

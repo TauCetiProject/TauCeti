@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Equivariant
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.TensorProduct.MapLinear
 
@@ -40,6 +41,8 @@ lies on the zero fibre.
 
 * `TauCeti.ComoduleAlgebra.symmetricAlgebra`: the comodule-algebra structure on the symmetric
   algebra of a comodule.
+* `TauCeti.ComoduleAlgebra.symmetricAlgebra_coact_mem_decomposeTensor`: the coaction preserves the
+  polynomial grading.
 * `TauCeti.ComoduleAlgebra.decompose_mem_coinvariants_symmetricAlgebra`: homogeneous components
   of a coinvariant in a symmetric algebra are coinvariant.
 * `BialgHom.symmetricAlgebra_corestrict`: the symmetric algebra of a corestricted comodule is the
@@ -103,17 +106,21 @@ theorem symmetricAlgebra_coact :
       (Comodule.symmetricAlgebraCoact R H M).toLinearMap :=
   Comodule.symmetricAlgebra_coact
 
+/-- The coaction of the symmetric algebra of a comodule preserves the polynomial grading. -/
+theorem symmetricAlgebra_coact_mem_decomposeTensor {n : ℕ} {x : SymmetricAlgebra R M}
+    (hx : x ∈ SymmetricAlgebra.homogeneousSubmodule R M n) :
+    Comodule.coact (R := R) (C := H) x ∈
+      DirectSum.decomposeTensor (SymmetricAlgebra.homogeneousSubmodule R M) H n := by
+  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
+  exact Comodule.symmetricAlgebraCoact_mem_decomposeTensor hx
+
 /-- The homogeneous components of an invariant of the symmetric algebra of a comodule are
 invariant. -/
 theorem decompose_mem_coinvariants_symmetricAlgebra {x : SymmetricAlgebra R M}
     (hx : x ∈ coinvariants R H (SymmetricAlgebra R M)) (n : ℕ) :
     (DirectSum.decompose (SymmetricAlgebra.homogeneousSubmodule R M) x n : SymmetricAlgebra R M) ∈
-      coinvariants R H (SymmetricAlgebra R M) := by
-  rw [← SetLike.mem_coe, coe_coinvariants] at hx ⊢
-  exact Comodule.decompose_mem_fixedSubcomodule _
-    (fun _ _ hy ↦ by
-      rw [Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
-      exact Comodule.symmetricAlgebraCoact_mem_decomposeTensor hy) hx n
+      coinvariants R H (SymmetricAlgebra R M) :=
+  isHomogeneous_coinvariants (fun _ _ ↦ symmetricAlgebra_coact_mem_decomposeTensor) n hx
 
 /-- The generator of the symmetric algebra of a comodule given by a fixed vector is invariant. -/
 theorem ι_mem_coinvariants_symmetricAlgebra {m : M} (hm : m ∈ Comodule.fixedSubcomodule R H M) :
@@ -227,7 +234,7 @@ theorem coact_lift (f : Comodule.Hom R H M A) (x : SymmetricAlgebra R M) :
     Comodule.coact (R := R) (C := H) (SymmetricAlgebra.lift f.toLinearMap x) =
       Algebra.TensorProduct.map (SymmetricAlgebra.lift f.toLinearMap) (AlgHom.id R H)
         (Comodule.coact (R := R) (C := H) x) :=
-  coact_apply_of_toLinearMap_eq (liftHom_toLinearMap f) x
+  AlgHom.coact_apply_of_toLinearMap_eq _ (liftHom_toLinearMap f) x
 
 /-- The equivariant lift of a comodule morphism `M → A` maps invariants of `Sym M` to invariants of
 `A`. -/
@@ -414,7 +421,7 @@ theorem coact_map_symmetricAlgebra (f : Hom R H M N) (p : SymmetricAlgebra R M) 
     coact (R := R) (C := H) (SymmetricAlgebra.map R f.toLinearMap p) =
       Algebra.TensorProduct.map (SymmetricAlgebra.map R f.toLinearMap) (AlgHom.id R H)
         (coact (R := R) (C := H) p) :=
-  ComoduleAlgebra.coact_apply_of_toLinearMap_eq (symmetricAlgebraMap_toLinearMap f) p
+  AlgHom.coact_apply_of_toLinearMap_eq _ (symmetricAlgebraMap_toLinearMap f) p
 
 /-- The map of symmetric algebras that a comodule morphism induces preserves invariants. -/
 theorem map_mem_coinvariants_symmetricAlgebra (f : Hom R H M N) {p : SymmetricAlgebra R M}

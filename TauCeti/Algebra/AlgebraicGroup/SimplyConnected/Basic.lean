@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Isomorphism
 
 /-!
@@ -36,6 +37,10 @@ every central-isogeny coordinate map out of it is surjective.
 * `TauCeti.SimplyConnectedSemisimpleCommHopfAlgCat`: the corresponding full subcategory.
 * `TauCeti.simplyConnectedSemisimpleCommHopfAlgProperty_iff_forall_surjective`: the coordinate
   surjectivity criterion.
+* `TauCeti.simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso`: invariance under isomorphisms
+  of the underlying groups of finite type.
+* `TauCeti.simplyConnectedSemisimpleCommHopfAlgProperty_of_isCocomm`: the trivial group is simply
+  connected.
 
 ## References
 
@@ -126,6 +131,22 @@ theorem simplyConnectedSemisimpleCommHopfAlgProperty_iff_forall_surjective
     exact (ObjectProperty.isIso_hom_iff f).mp <|
       (ObjectProperty.isIso_hom_iff f.hom).mp hIso
 
+/-- A commutative semisimple group, which is trivial, is simply connected. -/
+theorem simplyConnectedSemisimpleCommHopfAlgProperty_of_isCocomm
+    (H : SemisimpleCommHopfAlgCat.{u} k) [Coalgebra.IsCocomm k H.obj] :
+    simplyConnectedSemisimpleCommHopfAlgProperty k H := by
+  rw [simplyConnectedSemisimpleCommHopfAlgProperty_iff_forall_surjective]
+  intro K f hf
+  -- The group `Spec H` is trivial, so all of `Spec K` is the kernel, which is central.
+  have hker : CommHopfAlgCat.kernelHopfIdeal f.hom.hom = ⊥ := by
+    rw [CommHopfAlgCat.kernelHopfIdeal_def, ← H.property.bot_eq_augmentation_of_isCocomm,
+      HopfIdeal.map_bot]
+  have hcentral := ((CommHopfAlgCat.isCentralIsogeny_iff _).1 hf).2.2
+  rw [hker] at hcentral
+  have : Coalgebra.IsCocomm k K.obj := HopfIdeal.isCentral_bot_iff_isCocomm.1 hcentral
+  rw [f.hom.hom.surjective_iff_kernelHopfIdeal_eq_augmentation, hker]
+  exact K.property.bot_eq_augmentation_of_isCocomm
+
 /-- Simple connectivity in Hopf coordinates is invariant under isomorphism. -/
 instance (k : Type u) [Field k] :
     (simplyConnectedSemisimpleCommHopfAlgProperty k).IsClosedUnderIsomorphisms where
@@ -138,6 +159,15 @@ instance (k : Type u) [Field k] :
           ((AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map e.hom.hom.hom.op)).mpr hf
     let _ : IsIso (e.hom ≫ f) := hH L (e.hom ≫ f) hcomp
     exact IsIso.of_isIso_comp_left e.hom f
+
+/-- Two isomorphic semisimple groups are simultaneously simply connected, for isomorphisms of the
+underlying groups of finite type. -/
+theorem simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (e : H ≅ K)
+    (hH : semisimpleCommHopfAlgProperty k H) (hK : semisimpleCommHopfAlgProperty k K) :
+    simplyConnectedSemisimpleCommHopfAlgProperty k ⟨H, hH⟩ ↔
+      simplyConnectedSemisimpleCommHopfAlgProperty k ⟨K, hK⟩ :=
+  (simplyConnectedSemisimpleCommHopfAlgProperty k).prop_iff_of_iso (ObjectProperty.isoMk _ e)
 
 /-- The category of simply connected semisimple finite-type commutative Hopf algebras over a
 field. -/

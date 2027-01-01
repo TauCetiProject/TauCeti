@@ -18,8 +18,9 @@ import TauCeti.Combinatorics.TopologicalCombinatorics.Sperner
 Small cases of the staircase subdivision of the scaled simplex and of Sperner's lemma on it.
 
 * The numbers of grid points and of cells for `n = 1, 2, 3` and `N ≤ 4`.
-* For `n = 1` the cells are the `N` unit segments of `[0, N]`.
-* For `n = 2` and `N = 2` the six grid points with their owners, and the four cells.
+* For `n = 1` the cells are the `N` unit segments of `[0, N]` (`kuhnCells_one`).
+* For `n = 2` and `N = 2` the six grid points (`simplexGrid_two_two`) with their owners, and the
+  four cells.
 * The labelling by the least nonzero coordinate for `n = 2` and `N = 2`: its only fully labelled
   cell has the vertices `(0, 0, 2)`, `(0, 1, 1)`, `(1, 0, 1)`, with the owners `0, 1, 2` and the
   labels `2, 1, 0`.
@@ -31,6 +32,7 @@ Small cases of the staircase subdivision of the scaled simplex and of Sperner's 
 
 * F. E. Su, *Rental harmony: Sperner's lemma in fair division*, Amer. Math. Monthly 106 (1999),
   930–942, §§2–3.
+* H. W. Kuhn, *Some combinatorial lemmas in topology*, IBM J. Res. Develop. 4 (1960), 518–524.
 -/
 
 public section
@@ -62,7 +64,8 @@ theorem kuhnVertex_segment (N k : ℤ) :
 
 /-- For `n = 1` the cells are the `N` unit segments: the base points are `(k, N - k)` for
 `k < N`, and there is only one order of the single step. -/
-example (N : ℕ) : kuhnCells 1 N = (range N).image fun k : ℕ => (![(k : ℤ), N - k], 1) := by
+theorem kuhnCells_one (N : ℕ) :
+    kuhnCells 1 N = (range N).image fun k : ℕ => (![(k : ℤ), N - k], 1) := by
   refine (eq_of_subset_of_card_le (image_subset_iff.2 fun k hk => ?_) ?_).symm
   · have := mem_range.1 hk
     refine mem_kuhnCells.2 ⟨fun t i => ?_, by simp⟩
@@ -72,7 +75,7 @@ example (N : ℕ) : kuhnCells 1 N = (range N).image fun k : ℕ => (![(k : ℤ),
     simpa using congrFun (Prod.ext_iff.1 h).1 0
 
 /-- The six grid points for `n = 2` and `N = 2`. -/
-example : simplexGrid 2 2 =
+theorem simplexGrid_two_two : simplexGrid 2 2 =
     {![0, 0, 2], ![0, 1, 1], ![1, 0, 1], ![0, 2, 0], ![1, 1, 0], ![2, 0, 0]} := by
   refine (eq_of_subset_of_card_le (fun x hx => ?_) ?_).symm
   · simp only [mem_insert, mem_singleton] at hx

@@ -22,6 +22,9 @@ import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
 -- `Matrix.piMatrix_eq_sum_single` decomposes `z` in `mul_piMatrixIntertwiner`.
 import TauCeti.Data.Matrix.Basis
+-- `Matrix.OrthogonalIdempotents.card_le_card` bounds the block sizes in
+-- `sum_card_le_card_of_injective`.
+import TauCeti.LinearAlgebra.Matrix.Rank
 -- `IsSeparable.algHom` projects a separable central element onto one block.
 import TauCeti.FieldTheory.Separable.AlgHom
 
@@ -63,6 +66,13 @@ over the factors, so matrix splittings of a tensor product assemble over such a 
 
 * `TauCeti.piLeftMatrixEquiv`: `A i`-algebra isomorphisms `A i ⊗[R] B ≃ₐ[A i] Matrix n n (A i)`
   assemble into one `(∀ i, A i) ⊗[R] B ≃ₐ[∀ i, A i] Matrix n n (∀ i, A i)`.
+
+Two facts read off the matrix units of the blocks:
+
+* `Matrix.forall_pi_mul_comm_iff_forall_subsingleton`: a product of matrix algebras over a
+  nontrivial commutative semiring is commutative exactly when every block has size at most one;
+* `Matrix.sum_card_le_card_of_injective`: if a finite product of matrix algebras embeds in the
+  `n × n` matrices over a field, then the block sizes add up to at most `n`.
 
 Homomorphisms out of a finite product `Π i, Matrix (d i) (d i) R` are controlled by the images of
 the blockwise matrix units, feeding the retract criteria in
@@ -361,6 +371,53 @@ end piLeftMatrixEquiv
 end TauCeti
 
 namespace Matrix
+
+section Blocks
+
+variable {R ι : Type*} {d : ι → Type*} [∀ i, Fintype (d i)]
+
+/-- A product of matrix algebras over a nontrivial commutative semiring is commutative exactly when
+every block has size at most one. -/
+theorem forall_pi_mul_comm_iff_forall_subsingleton [CommSemiring R] [Nontrivial R] :
+    (∀ a b : Π i, Matrix (d i) (d i) R, a * b = b * a) ↔ ∀ i, Subsingleton (d i) := by
+  classical
+  refine ⟨fun h i ↦ ⟨fun p q ↦ by_contra fun hpq ↦ ?_⟩, fun h a b ↦ ?_⟩
+  · have h' := congrFun (h (Pi.single i (single p q 1)) (Pi.single i (single q q 1))) i
+    simpa [single_mul_single_of_ne _ _ _ _ (Ne.symm hpq), single_apply_of_row_ne (Ne.symm hpq)]
+      using congrFun₂ h' p q
+  · ext i p q
+    obtain rfl := Subsingleton.elim p q
+    simp only [Pi.mul_apply, Matrix.mul_apply, Fintype.sum_subsingleton _ p, mul_comm]
+
+/-- If a finite product of matrix algebras over a nontrivial semiring embeds in the `n × n` matrices
+over a field, then the block sizes add up to at most `n`. The embedding need not preserve the
+unit. -/
+theorem sum_card_le_card_of_injective [NonAssocSemiring R] [Nontrivial R] [Fintype ι]
+    {K n F : Type*} [Field K] [Fintype n] [FunLike F (Π i, Matrix (d i) (d i) R) (Matrix n n K)]
+    [NonUnitalRingHomClass F (Π i, Matrix (d i) (d i) R) (Matrix n n K)] (f : F)
+    (hf : Function.Injective f) : ∑ i, Fintype.card (d i) ≤ Fintype.card n := by
+  classical
+  -- The images of the diagonal matrix units are nonzero orthogonal idempotents.
+  have he : OrthogonalIdempotents fun x : Σ i, d i ↦
+      f (Pi.single x.1 (single x.2 x.2 (1 : R))) := by
+    refine ⟨fun x ↦ ?_, fun x y hxy ↦ ?_⟩
+    · rw [IsIdempotentElem, ← map_mul, ← Pi.single_mul, single_mul_single_same, one_mul]
+    · obtain ⟨i, p⟩ := x
+      obtain ⟨j, q⟩ := y
+      rw [← map_mul]
+      refine (congrArg f ?_).trans (map_zero f)
+      obtain rfl | hij := eq_or_ne i j
+      · have hpq : p ≠ q := fun h ↦ hxy (by rw [h])
+        rw [← Pi.single_mul, single_mul_single_of_ne _ _ _ _ hpq, Pi.single_zero]
+      · ext k : 1
+        obtain rfl | hk := eq_or_ne k i
+        · simp [Pi.single_eq_of_ne hij]
+        · simp [Pi.single_eq_of_ne hk]
+  simpa using OrthogonalIdempotents.card_le_card he fun x h0 ↦ by
+    have h1 := congrFun (hf (h0.trans (map_zero f).symm)) x.1
+    simpa using congrFun₂ h1 x.2 x.2
+
+end Blocks
 
 section NonemptyExtend
 
