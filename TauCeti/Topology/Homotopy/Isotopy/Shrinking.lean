@@ -15,11 +15,24 @@ import TauCeti.Topology.Maps.Extend
 /-!
 # Alexander's trick for shrinking compact sets
 
-Transport a continuous injective self-map along the positive-time embeddings of a shrinking
-compact set, extending by the identity outside each image. Pasting on the closed swept image
-and off the open set swept out by the allowed support gives continuity, including at the
-time-zero collapse. In a surface chart at a boundary point, the open part of a half-ball can
-include points on its flat face.
+`TauCeti.isotopic_of_shrinking` joins the identity to a continuous injective self-map of a
+Hausdorff space `X` by an isotopy through embeddings. The continuous family `j t : K → X`
+from a compact space `K` is an embedding at positive times and constant at time zero.
+For a subset `A : Set K`, the theorem assumes that the self-map fixes the complement of
+`j 1 '' A` and that the positive-time images `j t '' A` sweep out an open subset of the
+whole cylinder `I × X`.
+
+For local corrections in a surface boundary chart, `K` can be a closed half-ball and `A`
+its relatively open part in the half-plane, including points on the flat face. Swept
+openness concerns the images of this part in the topology of the surface as time varies.
+
+The normed-space counterpart is `Homeomorph.alexanderIsotopy` in
+`TauCeti.Topology.Homotopy.Isotopy.Alexander`.
+
+## References
+
+* B. Farb and D. Margalit, *A Primer on Mapping Class Groups*, Section 2.2.1, Lemma 2.1
+  (the Alexander lemma).
 -/
 
 open Set Function Topology unitInterval
@@ -95,12 +108,14 @@ public theorem isotopic_of_shrinking (j : I → K → X)
     exact congrFun (extend_comp_eq_of_forall_notMem_range (e := id) hf_out) x
   have hc : Continuous F := continuous_of_swept_image hj hH_emb.continuous hA
     (fun _ h ↦ image_subset_range _ _ h.2) hF hfix
-  refine Isotopic.of_isotopy ⟨⟨⟨F, hc⟩, hzero, hone⟩, fun t ↦ ?_⟩
-  rcases eq_or_ne t 0 with rfl | ht
-  · have hslice : (fun x ↦ F (0, x)) = id := funext hzero
-    exact Eq.mpr (congrArg IsEmbedding hslice) IsEmbedding.id
-  have hjt : IsCompact (range (j t)) := isCompact_range (hj.curry_right (x := t))
-  exact (hjt.isClosedEmbedding_extend_comp_id (hji t ht) hH_emb.injective
-    (hc.curry_right (x := t))).isEmbedding
+  have hemb (t : I) : IsEmbedding (fun x ↦ F (t, x)) := by
+    rcases eq_or_ne t 0 with rfl | ht
+    · have hslice : (fun x ↦ F (0, x)) = id := funext hzero
+      rw [hslice]
+      exact IsEmbedding.id
+    have hjt : IsCompact (range (j t)) := isCompact_range (hj.curry_right (x := t))
+    exact (hjt.isClosedEmbedding_extend_comp_id (hji t ht) hH_emb.injective
+      (hc.curry_right (x := t))).isEmbedding
+  exact Isotopic.of_isotopy ⟨⟨⟨F, hc⟩, hzero, hone⟩, hemb⟩
 
 end TauCeti
