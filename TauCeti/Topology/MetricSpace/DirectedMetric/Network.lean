@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Topology.Order.LeftRightNhds
 public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
 
 /-!
@@ -25,7 +27,7 @@ See D. Dauvergne, *The 27 geodesic networks in the directed landscape*, §1.
 
 public section
 
-open Set
+open Set Topology
 
 namespace TauCeti
 
@@ -123,8 +125,8 @@ def directedGeodesicNetworkVertices (e : X × ℝ → X × ℝ → EReal) (p q :
   insert p (insert q {z | z.2 ∈ Ioo p.2 q.2 ∧ ∃ γ δ : ℝ → X,
     (γ p.2 = p.1 ∧ γ q.2 = q.1 ∧ IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1) ∧
     (δ p.2 = p.1 ∧ δ q.2 = q.1 ∧ IsDirectedGeodesic e δ p.2 q.2 ∧ δ z.2 = z.1) ∧
-    ((∃ u ∈ Ioo p.2 z.2, ∀ r ∈ Ioo u z.2, γ r ≠ δ r) ∨
-      ∃ u ∈ Ioo z.2 q.2, ∀ r ∈ Ioo z.2 u, γ r ≠ δ r)})
+    ((∀ᶠ r in 𝓝[<] z.2, γ r ≠ δ r) ∨
+      ∀ᶠ r in 𝓝[>] z.2, γ r ≠ δ r)})
 
 /-- A vertex is an endpoint or a meeting of two geodesics that separate on one side. -/
 @[simp low] theorem mem_directedGeodesicNetworkVertices_iff {e : X × ℝ → X × ℝ → EReal}
@@ -133,8 +135,8 @@ def directedGeodesicNetworkVertices (e : X × ℝ → X × ℝ → EReal) (p q :
       z.2 ∈ Ioo p.2 q.2 ∧ ∃ γ δ : ℝ → X,
       (γ p.2 = p.1 ∧ γ q.2 = q.1 ∧ IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1) ∧
       (δ p.2 = p.1 ∧ δ q.2 = q.1 ∧ IsDirectedGeodesic e δ p.2 q.2 ∧ δ z.2 = z.1) ∧
-      ((∃ u ∈ Ioo p.2 z.2, ∀ r ∈ Ioo u z.2, γ r ≠ δ r) ∨
-        ∃ u ∈ Ioo z.2 q.2, ∀ r ∈ Ioo z.2 u, γ r ≠ δ r) := Iff.rfl
+      ((∀ᶠ r in 𝓝[<] z.2, γ r ≠ δ r) ∨
+        ∀ᶠ r in 𝓝[>] z.2, γ r ≠ δ r) := Iff.rfl
 
 /-- The initial point is always a vertex, even when there are no geodesics. -/
 @[simp] theorem left_mem_directedGeodesicNetworkVertices (e : X × ℝ → X × ℝ → EReal)
@@ -161,11 +163,11 @@ theorem directedGeodesicNetworkVertices_eq_pair_of_injOn {e : X × ℝ → X × 
     have hn : (δ r, r) ∈ directedGeodesicNetwork e p q := ⟨hr, δ, hc, hd, hf, rfl⟩
     exact congrArg Prod.fst (h hm hn rfl)
   exfalso
-  rcases hsep with ⟨u, hu, hne⟩ | ⟨u, hu, hne⟩
-  · obtain ⟨r, hr⟩ := exists_between hu.2
-    exact hne r hr (he r ⟨(hu.1.trans hr.1).le, (hr.2.trans ht).le⟩)
-  · obtain ⟨r, hr⟩ := exists_between hu.1
-    exact hne r hr (he r ⟨(hs.trans hr.1).le, (hr.2.trans hu.2).le⟩)
+  rcases hsep with hl | hr
+  · obtain ⟨r, hne, hr⟩ := (hl.and (Ioo_mem_nhdsLT hs)).exists
+    exact hne (he r ⟨hr.1.le, (hr.2.trans ht).le⟩)
+  · obtain ⟨r, hne, hl⟩ := (hr.and (Ioo_mem_nhdsGT ht)).exists
+    exact hne (he r ⟨(hs.trans hl.1).le, hl.2.le⟩)
 
 /-- The Dirichlet network has no interior vertices. -/
 @[simp] theorem directedGeodesicNetworkVertices_dirichletMetric (p q : ℝ × ℝ) :
