@@ -108,7 +108,7 @@ theorem existsUnique_isPinnedIso_dualPi
     ∃! e : iteratedTensorProduct.{u, u} R H ≅ H', (pinningPi M φ).IsPinnedIso N g.dualPi e := by
   simp_rw [isPinnedIso_iff]
   exact (pinningPi M φ).existsUnique_pinning_comapOfIso_eq_reindex N g.dualPi
-    (RootPairing.Base.map_dualPi g hg)
+    (g.map_dualPi hg)
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
   {a : ∀ k, Γ →* (b k).basedAut} {a' : Γ →* c.basedAut}
@@ -150,8 +150,8 @@ theorem dualGroup_prod :
     g.dualPi.weightEquiv).trans N.characterEquiv).toAddEquiv
   obtain ⟨e, he, -⟩ := existsUnique_isPinnedIso_dualPi M N g hg φ
   have h (γ : Γ) := piAction_hom_comp he L L'
-    (RootPairing.Base.coe_dualGaloisAction_of_dualPi g (ha γ))
-  refine ⟨LGroup.piPointsEquivOfIso K e, LGroup.piPointsEquivOfIso_pointsAction K e h,
+    (g.coe_dualGaloisAction_of_dualPi (ha γ))
+  refine ⟨LGroup.piPointsEquivOfIso K e, fun γ ↦ LGroup.piPointsEquivOfIso_pointsAction K e (h γ),
     fun t k ↦ ?_, fun x ↦ ?_, LGroup.piContinuousMulEquivOfIso K e h, fun x ↦ ?_⟩
   · rw [LGroup.piPointsEquivOfIso_apply, ← RootPairing.Equiv.weightEquiv_dualPi]
     exact (iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain _ _ _ _ k).symm.trans

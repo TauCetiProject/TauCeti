@@ -49,17 +49,6 @@ variable {R : Type u} [CommRing R] {κ : Type*} [Finite κ] [DecidableEq κ]
   (φ : (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ))
 
 omit [Finite κ] in
-/-- The inclusion of a factor followed by the projection to it is the identity. -/
-private theorem piProjection_comp_piInclusion (k : κ) :
-    (SplitTorus.piProjection φ k).hom.hom.comp (SplitTorus.piInclusion φ k).hom.hom =
-      .id (Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ)) := by
-  refine MonoidHom.ext fun χ ↦ ?_
-  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
-  refine (congrArg (SplitTorus.piProjection φ k).hom.hom
-    (SplitTorus.piInclusion_ofAdd φ k χ)).trans ((SplitTorus.piProjection_ofAdd φ k _).trans ?_)
-  exact congrArg Multiplicative.ofAdd (by rw [AddEquiv.symm_apply_apply, Pi.single_eq_same])
-
-omit [Finite κ] in
 /-- Compatibility with the inclusion of a factor, as an identity of homomorphisms and on
 characters. -/
 private theorem comp_piInclusion_eq_iff {k : κ}
@@ -90,7 +79,7 @@ private theorem comp_comp_eq_id (k : κ)
         (SplitTorus.piInclusion φ k).hom.hom) =
       .id (Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ)) := by
   rw [MonoidHom.comp_assoc _ (SplitTorus.piInclusion φ k).hom.hom, ← hw, MonoidHom.comp_assoc,
-    ← MonoidHom.comp_assoc _ w, h, MonoidHom.id_comp, piProjection_comp_piInclusion]
+    ← MonoidHom.comp_assoc _ w, h, MonoidHom.id_comp, SplitTorus.piProjection_comp_piInclusion]
 
 section Points
 
@@ -135,7 +124,7 @@ theorem conjugatesBy_pi_iff
   · have ht := (mul_mapDomain_eq_iff T φ w _).1 (hg.mapValue_mul_mapDomain
       (IsScalarTower.toAlgHom R B _) (pointsMap (SplitTorus.piProjection φ k).hom.hom t)) k
     rwa [h, pointsMap_comp, MonoidHom.comp_apply, ← MonoidHom.comp_apply (pointsMap _),
-      ← pointsMap_comp, piProjection_comp_piInclusion, pointsMap_id, MonoidHom.id_apply,
+      ← pointsMap_comp, SplitTorus.piProjection_comp_piInclusion, pointsMap_id, MonoidHom.id_apply,
       BialgHom.mapDomain_mapValue_apply] at ht
   · refine (mul_mapDomain_eq_iff T φ w t).2 fun k ↦ ?_
     rw [h, pointsMap_comp, MonoidHom.comp_apply, BialgHom.mapDomain_mapValue_apply]
@@ -160,7 +149,7 @@ private theorem comp_piInclusion_eq [Nontrivial B]
     (hg.mapValue_mul_mapDomain (IsScalarTower.toAlgHom R B _) t') k
   have ht : pointsMap ι t' = pointsMap ι t := by
     rw [← MonoidHom.comp_apply, ← pointsMap_comp, MonoidHom.comp_assoc,
-      piProjection_comp_piInclusion, MonoidHom.comp_id]
+      SplitTorus.piProjection_comp_piInclusion, MonoidHom.comp_id]
   rw [ht, key] at key'
   have := BialgHom.mapDomain_injective_of_surjective _ (T k).surjective (mul_right_cancel key')
   rw [← MonoidHom.comp_apply, ← pointsMap_comp, pointsMap_groupLikePoint, pointsMap_groupLikePoint,

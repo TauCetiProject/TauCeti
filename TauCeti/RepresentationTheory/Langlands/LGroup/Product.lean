@@ -377,18 +377,28 @@ theorem piPointsEquivOfIso_apply (x : WithConv (G →ₐ[k] K)) (i : ι) :
   (iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain.{u, v, u} k (CommAlgCat.of k K) H _
     i).trans (congrArg _ (BialgEquiv.mapDomainMulEquiv_apply _ x))
 
-variable {τ : W →* Aut G}
-  (h : ∀ w, (piAction.{u, u} σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom)
+/-- The point of `G` with the components `y i` is the image of the point of the product with these
+components. This is not a simp lemma: it would rewrite the inverse before
+`MulEquiv.apply_symm_apply` applies. -/
+theorem piPointsEquivOfIso_symm_apply (y : ∀ i, WithConv (H i →ₐ[k] K)) :
+    (piPointsEquivOfIso K e).symm y = BialgHom.mapDomain e.inv.hom
+      ((iteratedTensorProductPointsMulEquiv.{u, v, u} k (CommAlgCat.of k K) H).symm y) :=
+  BialgEquiv.mapDomainMulEquiv_symm_apply _ _
 
-include h in
-/-- If the isomorphism `G ≅ ∏ i, G i` is equivariant, then `W` acts on the points of `G` factor by
-factor. -/
-theorem piPointsEquivOfIso_pointsAction (w : W) (x : WithConv (G →ₐ[k] K)) (i : ι) :
+variable {τ : W →* Aut G}
+
+/-- If the isomorphism `G ≅ ∏ i, G i` intertwines the actions of `w`, then `w` acts on the points of
+`G` factor by factor. -/
+theorem piPointsEquivOfIso_pointsAction {w : W}
+    (h : (piAction.{u, u} σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom)
+    (x : WithConv (G →ₐ[k] K)) (i : ι) :
     piPointsEquivOfIso K e (pointsAction τ K w x) i =
       pointsAction (σ i) K w (piPointsEquivOfIso K e x i) := by
-  rw [piPointsEquivOfIso_apply, piPointsEquivOfIso_apply, mapDomain_pointsAction e.hom (h w)]
+  rw [piPointsEquivOfIso_apply, piPointsEquivOfIso_apply, mapDomain_pointsAction e.hom h]
   exact mapDomain_includeFactor_pointsAction_piAction.{u, v, u} σ w
     (BialgHom.mapDomain e.hom.hom x) i
+
+variable (h : ∀ w, (piAction.{u, u} σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom)
 
 /-- The L-group of a product is that of every group that is equivariantly isomorphic to it. -/
 private def congrOfIso : LGroup (piAction.{u, u} σ) K ≃* LGroup τ K :=
@@ -419,6 +429,23 @@ theorem coe_piEquivOfIso_apply (x : LGroup τ K) :
     exact (piPointsEquivOfIso_apply K e x.left i).symm
   · rw [piProj_right, congrOfIso_symm_right]
 
+/-- The point of `G` in the element given by a point `y` of the fibre product is the one whose
+components are the points in the coordinates of `y`. -/
+@[simp]
+theorem piEquivOfIso_symm_left (y : piFiberProduct fun i ↦ pointsAction (σ i) K) :
+    ((piEquivOfIso K e h).symm y).left =
+      (piPointsEquivOfIso K e).symm fun i ↦ (y.val.1 i).left := by
+  refine (MulEquiv.eq_symm_apply _).2 (funext fun i ↦ ?_)
+  have hy := congr(($((piEquivOfIso K e h).apply_symm_apply y)).val.1 i)
+  rw [coe_piEquivOfIso_apply] at hy
+  exact congrArg SemidirectProduct.left hy
+
+@[simp]
+theorem piEquivOfIso_symm_right (y : piFiberProduct fun i ↦ pointsAction (σ i) K) :
+    ((piEquivOfIso K e h).symm y).right = y.val.2 := by
+  have hy := congr(($((piEquivOfIso K e h).apply_symm_apply y)).val.2)
+  rwa [coe_piEquivOfIso_apply] at hy
+
 variable [TopologicalSpace K] [TopologicalSpace W] [IsTopologicalSemiring K]
 
 /-- The isomorphism of `LGroup.piEquivOfIso` is one of topological groups. -/
@@ -437,6 +464,12 @@ def piContinuousMulEquivOfIso : LGroup τ K ≃ₜ* piFiberProduct fun i ↦ poi
 theorem coe_piContinuousMulEquivOfIso :
     ⇑(piContinuousMulEquivOfIso K e h) = piEquivOfIso K e h :=
   funext fun x ↦ congrFun (coe_piContinuousMulEquiv (σ := σ) (K := K)) ((congrOfIso K e h).symm x)
+
+@[simp]
+theorem coe_piContinuousMulEquivOfIso_symm :
+    ⇑(piContinuousMulEquivOfIso K e h).symm = (piEquivOfIso K e h).symm :=
+  funext fun y ↦ (piContinuousMulEquivOfIso K e h).symm_apply_eq.2 <| by
+    rw [coe_piContinuousMulEquivOfIso, MulEquiv.apply_symm_apply]
 
 end OfIso
 

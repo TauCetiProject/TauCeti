@@ -27,10 +27,14 @@ group of a product is the product of the dual groups, with the Galois group acti
 * `RootPairing.Equiv.pi`: the equivalence of orthogonal sums given by equivalences of the factors.
 * `RootPairing.Equiv.piAut`: the homomorphism from the product of the automorphism groups of the
   factors to the automorphism group of the orthogonal sum.
+* `RootPairing.Base.piBasedAut`: the action of the based automorphisms of the factors on the
+  orthogonal sum.
 
 ## Main results
 
 * `RootPairing.Equiv.autFlip_piAut_smul`: `autFlip` acts factor by factor.
+* `RootPairing.weylGroup_pi`: the Weyl group of an orthogonal sum is the product of the Weyl groups
+  of the factors.
 * `RootPairing.Base.piAut_mem_basedAut_iff`: an automorphism given by automorphisms of the factors
   preserves the base of the sum exactly when each of them preserves the base of its factor.
 * `RootPairing.dualGaloisAction_piAut_comp_pi_smul`: the dual of the action on an orthogonal sum.
@@ -38,6 +42,8 @@ group of a product is the product of the dual groups, with the Galois group acti
 ## References
 
 * A. Borel, *Automorphic L-functions*, §2.
+* N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Ch. VI, §1.2 (the Weyl group of an
+  orthogonal sum).
 * M. Demazure, A. Grothendieck (eds.), *Schémas en groupes III* (SGA 3), Exposé XXI, §6.
 -/
 
@@ -176,7 +182,44 @@ theorem autFlip_piAut_smul (f : ∀ k, (P k).Aut) (y : ∀ k, N k) :
   simp only [autFlip_smul_coweight, coweightEquiv_piAut, LinearEquiv.piCongrRight_symm,
     LinearEquiv.piCongrRight_apply]
 
+/-- The reflection in the root `i` of the factor `k`, extended by the identity to the other factors,
+is the reflection in the root `⟨k, i⟩` of the orthogonal sum. -/
+@[simp]
+theorem piAut_mulSingle_reflection (k : κ) (i : ι k) :
+    piAut P (Pi.mulSingle k (reflection (P k) i)) = reflection (RootPairing.pi P) ⟨k, i⟩ := by
+  refine weightHom_injective _ (LinearEquiv.ext fun x ↦ funext fun l ↦ ?_)
+  rw [weightHom_apply_eq_smul, weightHom_apply_eq_smul, reflection_smul, reflection_pi_apply,
+    piAut_smul]
+  obtain rfl | hl := eq_or_ne l k
+  · simp
+  · simp [hl]
+
 end Equiv
+
+variable (P) in
+/-- **The Weyl group of an orthogonal sum is the product of the Weyl groups of the factors**, acting
+factor by factor. -/
+theorem weylGroup_pi :
+    (RootPairing.pi P).weylGroup =
+      (Subgroup.pi Set.univ fun k ↦ (P k).weylGroup).map (Equiv.piAut P) := by
+  refine le_antisymm ((Subgroup.closure_le _).2 ?_) (Subgroup.map_le_iff_le_comap.2 ?_)
+  · rintro _ ⟨⟨k, i⟩, rfl⟩
+    exact ⟨_, (Subgroup.mulSingle_mem_pi _ _).2 fun _ ↦ (P k).reflection_mem_weylGroup i,
+      Equiv.piAut_mulSingle_reflection k i⟩
+  · refine Subgroup.pi_le_iff.2 fun k ↦ Subgroup.map_le_iff_le_comap.2 <|
+      (Subgroup.closure_le _).2 ?_
+    rintro _ ⟨i, rfl⟩
+    rw [SetLike.mem_coe, Subgroup.mem_comap, Subgroup.mem_comap, MonoidHom.mulSingle_apply,
+      Equiv.piAut_mulSingle_reflection]
+    exact reflection_mem_weylGroup _ _
+
+/-- An automorphism that comes from automorphisms of the factors lies in the Weyl group of the
+orthogonal sum exactly when each of them lies in the Weyl group of its factor. -/
+@[simp]
+theorem Equiv.piAut_mem_weylGroup_iff {f : ∀ k, (P k).Aut} :
+    piAut P f ∈ (RootPairing.pi P).weylGroup ↔ ∀ k, f k ∈ (P k).weylGroup := by
+  rw [weylGroup_pi, Subgroup.mem_map_iff_mem (piAut_injective P), Subgroup.mem_pi]
+  simp
 
 /-- An automorphism that comes from automorphisms of the factors preserves the base of the
 orthogonal sum exactly when each of them preserves the base of its factor. -/
@@ -185,6 +228,29 @@ theorem Base.piAut_mem_basedAut_iff {b : ∀ k, (P k).Base} {f : ∀ k, (P k).Au
     Equiv.piAut P f ∈ (Base.pi b).basedAut ↔ ∀ k, f k ∈ (b k).basedAut := by
   simp only [mem_basedAut_iff_forall_mem_support, mem_support_pi_iff, Equiv.indexEquiv_piAut_apply]
   exact ⟨fun h k i hi ↦ h ⟨k, i⟩ hi, fun h i hi ↦ h _ _ hi⟩
+
+namespace Base
+
+variable (b : ∀ k, (P k).Base)
+
+/-- **The based automorphisms of the factors act on the orthogonal sum** by based automorphisms. -/
+noncomputable def piBasedAut : (∀ k, (b k).basedAut) →* (Base.pi b).basedAut :=
+  ((Equiv.piAut P).comp (MonoidHom.piMap fun k ↦ (b k).basedAut.subtype)).codRestrict _
+    fun f ↦ piAut_mem_basedAut_iff.2 fun k ↦ (f k).property
+
+@[simp]
+theorem coe_piBasedAut_apply (f : ∀ k, (b k).basedAut) :
+    (piBasedAut b f : (RootPairing.pi P).Aut) = Equiv.piAut P fun k ↦ (f k : (P k).Aut) :=
+  congrArg Subtype.val (MonoidHom.codRestrict_apply _ _ _ f)
+
+/-- The product of the groups of based automorphisms of the factors acts faithfully on the
+orthogonal sum. -/
+theorem piBasedAut_injective : Function.Injective (piBasedAut b) := fun f g h ↦
+  funext fun k ↦ Subtype.ext <| congrFun (Equiv.piAut_injective P <|
+    (coe_piBasedAut_apply b f).symm.trans ((congrArg Subtype.val h).trans
+      (coe_piBasedAut_apply b g))) k
+
+end Base
 
 /-- **The dual of an action on an orthogonal sum**, on coweights: if `Γ` acts on the factors through
 `μ k`, then the dual action is the dual of `μ k` on the factor `k`. -/

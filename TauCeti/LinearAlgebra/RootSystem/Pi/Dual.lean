@@ -26,8 +26,6 @@ with its Galois action, with finite products of groups.
 
 * `RootPairing.Equiv.piFlip`: the comparison of the orthogonal sum of the duals with the dual of the
   orthogonal sum.
-* `RootPairing.Base.piBasedAut`: the action of the based automorphisms of the factors on the
-  orthogonal sum.
 * `RootPairing.Equiv.dualPi`: the dual of a root pairing that is equivalent to an orthogonal sum, as
   the orthogonal sum of the duals.
 
@@ -99,23 +97,6 @@ theorem map_piFlip_pi_flip :
   classical
   exact Base.ext (by ext i; simp)
 
-/-- **The based automorphisms of the factors act on the orthogonal sum** by based automorphisms. -/
-def piBasedAut : (∀ k, (b k).basedAut) →* (Base.pi b).basedAut :=
-  ((Equiv.piAut P).comp (MonoidHom.piMap fun k ↦ (b k).basedAut.subtype)).codRestrict _
-    fun f ↦ piAut_mem_basedAut_iff.2 fun k ↦ (f k).property
-
-@[simp]
-theorem coe_piBasedAut_apply (f : ∀ k, (b k).basedAut) :
-    (piBasedAut b f : (RootPairing.pi P).Aut) = Equiv.piAut P fun k ↦ (f k : (P k).Aut) :=
-  congrArg Subtype.val (MonoidHom.codRestrict_apply _ _ _ f)
-
-/-- The product of the groups of based automorphisms of the factors acts faithfully on the
-orthogonal sum. -/
-theorem piBasedAut_injective : Function.Injective (piBasedAut b) := fun f g h ↦
-  funext fun k ↦ Subtype.ext <| congrFun (Equiv.piAut_injective P <|
-    (coe_piBasedAut_apply b f).symm.trans ((congrArg Subtype.val h).trans
-      (coe_piBasedAut_apply b g))) k
-
 /-- **The dual of an action on an orthogonal sum** is the sum of the duals. -/
 theorem coe_dualGaloisAction_piBasedAut_comp_pi {Γ : Type*} [Monoid Γ]
     (a : ∀ k, Γ →* (b k).basedAut) (γ : Γ) :
@@ -149,25 +130,34 @@ theorem Equiv.weightEquiv_dualPi : g.dualPi.weightEquiv = g.coweightEquiv.symm :
   rw [dualPi, weightEquiv_comp, weightEquiv_symm, weightEquiv_flip, weightEquiv_piFlip]
   exact LinearEquiv.refl_trans _
 
+@[simp]
+theorem Equiv.coweightEquiv_dualPi : g.dualPi.coweightEquiv = g.weightEquiv.symm := by
+  rw [dualPi, coweightEquiv_comp, coweightEquiv_symm, coweightEquiv_flip, coweightEquiv_piFlip]
+  exact LinearEquiv.trans_refl _
+
+@[simp]
+theorem Equiv.indexEquiv_dualPi : g.dualPi.indexEquiv = g.indexEquiv :=
+  _root_.Equiv.ext fun i ↦ by simp [dualPi]
+
 /-- If `g` matches the sum of the bases `b k` with the base `c`, then `g.dualPi` matches the sum of
 the dual bases with the dual of `c`. -/
-theorem Base.map_dualPi {b : ∀ k, (P k).Base} {c : Q.Base} (h : (Base.pi b).map g = c) :
+theorem Equiv.map_dualPi {b : ∀ k, (P k).Base} {c : Q.Base} (h : (Base.pi b).map g = c) :
     (Base.pi fun k ↦ (b k).flip).map g.dualPi = c.flip := by
   classical
-  rw [← h, flip_map, ← map_piFlip_pi_flip]
+  rw [← h, Base.flip_map, ← Base.map_piFlip_pi_flip]
   ext i
-  simp [Equiv.dualPi]
+  simp
 
 /-- If `g` carries the action given by the actions `a k` on the factors to the action `a'`, then
 `g.dualPi` carries the action given by the duals of the `a k` to the dual of `a'`. -/
-theorem Base.coe_dualGaloisAction_of_dualPi {b : ∀ k, (P k).Base} {c : Q.Base} {Γ : Type*}
+theorem Equiv.coe_dualGaloisAction_of_dualPi {b : ∀ k, (P k).Base} {c : Q.Base} {Γ : Type*}
     [Monoid Γ] {a : ∀ k, Γ →* (b k).basedAut} {a' : Γ →* c.basedAut} {γ : Γ}
-    (h : (a' γ : Q.Aut) = g.autCongr ((piBasedAut b).comp (MonoidHom.pi a) γ)) :
+    (h : (a' γ : Q.Aut) = g.autCongr ((Base.piBasedAut b).comp (MonoidHom.pi a) γ)) :
     (c.dualGaloisAction a' γ : Q.flip.Aut) =
-      g.dualPi.autCongr ((piBasedAut fun k ↦ (b k).flip).comp
+      g.dualPi.autCongr ((Base.piBasedAut fun k ↦ (b k).flip).comp
         (MonoidHom.pi fun k ↦ (b k).dualGaloisAction (a k)) γ) := by
-  rw [coe_dualGaloisAction_of_autCongr _ _ g h, coe_dualGaloisAction_piBasedAut_comp_pi,
-    Equiv.dualPi, Equiv.autCongr_comp, MulEquiv.trans_apply]
+  rw [Base.coe_dualGaloisAction_of_autCongr _ _ g h,
+    Base.coe_dualGaloisAction_piBasedAut_comp_pi, dualPi, autCongr_comp, MulEquiv.trans_apply]
 
 end Congr
 

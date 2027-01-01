@@ -33,6 +33,8 @@ for this family is obtained from one on the product of the two lattices.
 
 * `TauCeti.SplitTorus.piInclusion_injective`: the character groups of the factors embed in that of
   the product.
+* `TauCeti.SplitTorus.piProjection_comp_piInclusion`: the inclusion of a factor followed by the
+  projection to it is the identity.
 * `TauCeti.SplitTorus.pairwise_disjoint_range_piInclusion`: the images of the character groups of
   two different factors meet only in the trivial character.
 -/
@@ -114,6 +116,17 @@ omit [DecidableEq κ] in
 theorem piProjection_ofAdd (k : κ) (χ : ULift.{u} (Fin n) →₀ ℤ) :
     (piProjection φ k).hom.hom (.ofAdd χ) = .ofAdd (φ.symm χ k) :=
   (rfl)
+
+/-- The inclusion of a factor followed by the projection to it is the identity. -/
+@[simp]
+theorem piProjection_comp_piInclusion (k : κ) :
+    (piProjection φ k).hom.hom.comp (piInclusion φ k).hom.hom =
+      .id (Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ)) := by
+  refine MonoidHom.ext fun χ ↦ ?_
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
+  refine (congrArg (piProjection φ k).hom.hom (piInclusion_ofAdd φ k χ)).trans
+    ((piProjection_ofAdd φ k _).trans ?_)
+  exact congrArg Multiplicative.ofAdd (by rw [AddEquiv.symm_apply_apply, Pi.single_eq_same])
 
 /-- The standard lattice of rank `n` as the product of the standard lattices of ranks `r k`, for a
 bijection `e` of the coordinates. -/

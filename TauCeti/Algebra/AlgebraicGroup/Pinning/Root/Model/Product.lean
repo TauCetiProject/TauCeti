@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 public import TauCeti.LinearAlgebra.RootSystem.Pi.Dual
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylProduct
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 
 /-!
@@ -24,8 +23,8 @@ the sense of `TauCeti.SplitMaximalTorus.RootModel`. Then the products of the `T 
 roots of the product are known from those of the factors. What has to be shown is that the Weyl
 group of the product torus is that of the orthogonal sum. By
 `TauCeti.SplitMaximalTorus.mem_weylGroup_pi_iff` it is the product of the Weyl groups of the
-`T k`, and a product of elements of the Weyl groups of the `P k` is a product of reflections in
-the roots of the sum.
+`T k`, and by `RootPairing.weylGroup_pi` the Weyl group of the orthogonal sum is the product of
+those of the `P k`.
 
 For pinned groups, the product of pinned isomorphisms is pinned over the sum of the equivalences of
 root data. So if a monoid `Q` acts on every `(P k, b k)`, and these actions lift to the pinned
@@ -55,8 +54,6 @@ lattice, as in `TauCeti.SplitMaximalTorus.pi`.
 
 * B. Conrad, *Reductive Group Schemes* (2014), Definition 6.1.1 and Theorem 6.1.17.
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXIII, Définition 1.1.
-* N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Ch. VI, §1.2 (the Weyl group of an
-  orthogonal sum).
 -/
 
 public section
@@ -90,32 +87,6 @@ private theorem piCharacterEquiv_single (k : κ) (x : X k) :
     piCharacterEquiv M φ (Pi.single k x) = φ (Pi.single k ((M k).characterEquiv x)) :=
   congrArg φ (funext
     (Pi.apply_single (fun k ↦ (M k).characterEquiv) (fun _ ↦ map_zero _) k x))
-
-/-- The reflection in a root of the factor `i.1` is the reflection of this factor. -/
-private theorem piAut_mulSingle_reflection (i : Σ k, ι k) :
-    RootPairing.Equiv.piAut P (Pi.mulSingle i.1 (RootPairing.Equiv.reflection (P i.1) i.2)) =
-      RootPairing.Equiv.reflection (RootPairing.pi P) i := by
-  refine RootPairing.Equiv.weightHom_injective _ (LinearEquiv.ext fun x ↦ funext fun l ↦ ?_)
-  rw [RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply_eq_smul,
-    RootPairing.Equiv.reflection_smul, RootPairing.reflection_pi_apply,
-    RootPairing.Equiv.piAut_smul]
-  obtain rfl | hl := eq_or_ne l i.1
-  · simp
-  · simp [hl]
-
-/-- Products of elements of the Weyl groups of the factors lie in the Weyl group of the orthogonal
-sum. -/
-private theorem piAut_mem_weylGroup (u : ∀ k, (P k).weylGroup) :
-    RootPairing.Equiv.piAut P (fun k ↦ u k) ∈ (RootPairing.pi P).weylGroup := by
-  suffices h : Subgroup.pi Set.univ (fun k ↦ (P k).weylGroup) ≤
-      (RootPairing.pi P).weylGroup.comap (RootPairing.Equiv.piAut P) from
-    h fun k _ ↦ (u k).property
-  refine Subgroup.pi_le_iff.2 fun k ↦ Subgroup.map_le_iff_le_comap.2 ?_
-  rw [RootPairing.weylGroup, Subgroup.closure_le]
-  rintro _ ⟨i, rfl⟩
-  rw [SetLike.mem_coe, Subgroup.mem_comap, Subgroup.mem_comap, MonoidHom.mulSingle_apply,
-    piAut_mulSingle_reflection ⟨k, i⟩]
-  exact RootPairing.reflection_mem_weylGroup _ _
 
 /-- An automorphism `w` of the characters which acts on every factor as `u k` acts on the whole
 lattice as the product of the `u k`. -/
@@ -170,11 +141,12 @@ private theorem weylGroup_pi_eq :
     have hv' := (forall_single_iff M φ (fun k ↦ (M k).weylGroupEquiv (v k)) w).1 (by simpa using hv)
     refine ⟨e.autCongr _, ?_, (he _ w).2 hv'⟩
     rw [SetLike.mem_coe, ← e.map_weylGroup]
-    exact Subgroup.mem_map_of_mem _ (piAut_mem_weylGroup _)
+    exact Subgroup.mem_map_of_mem _
+      (RootPairing.Equiv.piAut_mem_weylGroup_iff.2 fun k ↦ Subtype.property _)
   · let u : ∀ k, (P k).weylGroup := Pi.mulSingle i.1 (RootPairing.weylGroup.ofIdx (P i.1) i.2)
     have hu : RootPairing.Equiv.piAut P (fun k ↦ (u k : (P k).Aut)) =
         RootPairing.Equiv.reflection (RootPairing.pi P) i := by
-      rw [← piAut_mulSingle_reflection]
+      rw [← RootPairing.Equiv.piAut_mulSingle_reflection]
       congr 1
       funext k
       exact Pi.apply_mulSingle (fun k ↦ ((↑) : (P k).weylGroup → (P k).Aut)) (fun _ ↦ rfl) i.1 _ k
