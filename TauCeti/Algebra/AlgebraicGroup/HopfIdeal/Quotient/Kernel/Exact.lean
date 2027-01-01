@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finiteness
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -48,6 +49,7 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
   (`mapPointsFunctor_app_surjective_of_faithfullyFlat`).
 * The quotient map is an isogeny exactly when the subgroup is finite
   (`IsShortExact.isIsogeny_iff_moduleFinite`).
+* On group schemes, the quotient map is surjective (`IsShortExact.surjective_hopfSpec_map`).
 * When `G` is finite projective over the base and `Q` is of finite type, the quotient map
   `G → Q` is finite locally free (`IsShortExact.moduleProjective`).
 * Short exact sequences are stable under arbitrary base change (`IsShortExact.baseChange`), and
@@ -72,6 +74,8 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
 * `TauCeti.CommHopfAlgCat.IsShortExact.coinvariants_eq_range`: `O(Q) = O(G)^N`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.ker_mapPointsFunctor_app_eq_range`: exactness on points.
 * `TauCeti.CommHopfAlgCat.IsShortExact.isIsogeny_iff_moduleFinite`: finite kernels and isogenies.
+* `TauCeti.CommHopfAlgCat.IsShortExact.surjective_hopfSpec_map`: the quotient map is a surjective
+  morphism of schemes.
 * `TauCeti.CommHopfAlgCat.IsShortExact.moduleProjective`: the quotient map of finite projective
   groups is finite locally free.
 * `TauCeti.CommHopfAlgCat.IsShortExact.baseChange`: base change of short exact sequences.
@@ -212,6 +216,19 @@ theorem baseChange (h : IsShortExact p i) (T : Type w) [CommRing T] [Algebra R T
     rw [← baseChangeHopfIdeal_kernelHopfIdeal, baseChangeHopfIdeal_toIdeal, ← h.ker_eq]
     exact Algebra.TensorProduct.lTensor_ker (A := T) i.hom.toAlgHom h.surjective
   exact ⟨hp, hi, hker⟩
+
+section Scheme
+
+variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{u} R} {p : Q ⟶ G} {i : G ⟶ N}
+
+/-- The quotient map `G ⟶ Q` of a short exact sequence is a surjective morphism of schemes. -/
+theorem surjective_hopfSpec_map (h : IsShortExact p i) :
+    AlgebraicGeometry.Surjective
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map p.op).hom.hom.left := by
+  rw [hopfSpec_map_hom_hom_left]
+  exact ((AlgebraicGeometry.flat_and_surjective_SpecMap_iff _).mpr h.faithfullyFlat).2
+
+end Scheme
 
 end IsShortExact
 
