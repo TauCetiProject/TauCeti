@@ -16,6 +16,7 @@ import TauCeti.Analysis.Convex.Polyhedron.Boundary
 import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import TauCeti.Data.Int.Cast.Pi
 import TauCeti.Geometry.Convex.Cone.Face.Exposed
+import TauCeti.Geometry.Convex.Cone.Face.Intrinsic
 import TauCeti.Geometry.Toric.Algebraic.Cone.RationalDuality
 import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -351,18 +352,10 @@ theorem exists_isFaceOf_solutionCone_ne_iff {Φ : Matrix κ ι ℤ} (h : Φ.posi
     {x : ι → ℝ} (hx : x ∈ Φ.solutionCone) :
     (∃ F : PointedCone ℝ (ι → ℝ), F.IsFaceOf Φ.solutionCone ∧ F ≠ Φ.solutionCone ∧ x ∈ F) ↔
       ∃ i, x i = 0 := by
-  refine ⟨fun ⟨F, hF, hne, hxF⟩ => ?_, fun ⟨i, hi⟩ => ?_⟩
-  · by_contra! h0
-    exact hne (le_antisymm hF.le fun y hy =>
-      mem_of_isFaceOf_solutionCone_of_support_subset hF hxF hy fun i _ => h0 i)
-  · obtain ⟨α, hα⟩ := h
-    refine ⟨Φ.solutionConeFace {i}ᶜ, (Φ.solutionConeFace {i}ᶜ).isFaceOf, fun heq => ?_,
-      mem_solutionConeFace.2 ⟨hx, fun j hj hji => hj (hji ▸ hi)⟩⟩
-    have : (fun i => (α i : ℝ)) ∈ Φ.solutionConeFace {i}ᶜ := by
-      rw [← PointedCone.Face.mem_toPointedCone, heq]
-      exact natCast_mem_solutionCone_iff.2 (mem_positiveSolutions.1 hα).1
-    have hi' : i ∈ support fun i => (α i : ℝ) :=
-      Nat.cast_ne_zero.2 ((mem_positiveSolutions.1 hα).2 i).ne'
-    exact (mem_solutionConeFace.1 this).2 hi' rfl
+  rw [PointedCone.exists_isFaceOf_ne_mem_iff hx, intrinsicInterior_solutionCone h,
+    Set.mem_ofPred_eq, not_and]
+  push Not
+  exact ⟨fun h0 => (h0 hx).imp fun i hi => hi.antisymm ((mem_solutionCone.1 hx).1 i),
+    fun ⟨i, hi⟩ _ => ⟨i, hi.le⟩⟩
 
 end Matrix
