@@ -43,6 +43,8 @@ covered, by isometry invariance. Independent centred exponential coordinates giv
   `τ_n` by `√C`.
 * `TauCeti.thinShellConjecture_of_thinShellVar_le`: such a bound in every dimension, with the same
   `C`, implies the thin-shell conjecture.
+* `TauCeti.thinShellConjecture_iff`: the thin-shell conjecture is a uniform bound for the thin-shell
+  widths of the individual isotropic log-concave probability measures.
 
 ## References
 
@@ -275,8 +277,14 @@ isotropic log-concave probability measure on `ℝⁿ` is bounded uniformly in th
 def ThinShellConjecture : Prop :=
   ∃ C : ℝ, ∀ n, supThinShellWidth n ≤ C
 
+/-- The thin-shell conjecture says that one constant bounds the thin-shell width of every isotropic
+log-concave probability measure on `ℝⁿ`, for all `n`. -/
 theorem thinShellConjecture_iff :
-    ThinShellConjecture ↔ ∃ C : ℝ, ∀ n, supThinShellWidth n ≤ C := Iff.rfl
+    ThinShellConjecture ↔
+      ∃ C : ℝ, ∀ (n : ℕ) (μ : Measure (EuclideanSpace ℝ (Fin n))) [IsProbabilityMeasure μ],
+        μ.HasLogConcaveDensity volume → IsCenteredWithCovariance id LinearMap.id μ →
+          μ.thinShellWidth ≤ C :=
+  exists_congr fun _ ↦ forall_congr' fun _ ↦ supThinShellWidth_le_iff
 
 /-- The thin-shell conjecture follows from a bound `Var ‖X‖² ≤ C n` for all isotropic log-concave
 random vectors `X` in `ℝⁿ`, with `C` independent of `n`. -/
