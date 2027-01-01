@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Closed embeddings into `GL_n` that diagonalize a cocharacter
@@ -68,7 +69,7 @@ theorem exists_isClosedEmbedding_generalLinearGroup (l : H →ₐc[k] LaurentPol
   -- of `λ` becomes diagonal.
   let pA := AlgHom.mapValue (Algebra.ofId k A) p
   let ψ : WithConv (H →ₐ[k] A) →* GL (Fin n) A :=
-    (MulAut.conj (GeneralLinear.pointsMulEquiv n pA)⁻¹).toMonoidHom.comp
+    (ContinuousAut.conj (GeneralLinear.pointsMulEquiv n pA)⁻¹).toMulEquiv.toMonoidHom.comp
       (GeneralLinear.ClosedImmersion.onPoints ⟨n, φ, hφ⟩ A)
   have hψ (x : WithConv (H →ₐ[k] A)) :
       ψ x = GeneralLinear.pointsMulEquiv n (pA⁻¹ * mapDomain φ x * pA) := by
@@ -80,12 +81,8 @@ theorem exists_isClosedEmbedding_generalLinearGroup (l : H →ₐc[k] LaurentPol
     rw [← oppositeCocharacter_comp, hw, oppositeCocharacter_conjCocharacter,
       GeneralLinear.oppositeCocharacter_weightCocharacter]
   refine ⟨n, w, ψ, ?_, ?_, ?_, ?_, fun t ↦ ?_⟩
-  · have h := ((Homeomorph.mulLeft (GeneralLinear.pointsMulEquiv n pA)⁻¹).trans
-      (Homeomorph.mulRight (GeneralLinear.pointsMulEquiv n pA))).isClosedEmbedding.comp
-        (GeneralLinear.ClosedImmersion.isClosedEmbedding_onPoints ⟨n, φ, hφ⟩ A)
-    convert h using 1
-    ext x : 1
-    simp [ψ]
+  · exact (ContinuousAut.conj _).toHomeomorph.isClosedEmbedding.comp
+      (GeneralLinear.ClosedImmersion.isClosedEmbedding_onPoints ⟨n, φ, hφ⟩ A)
   · ext x
     rw [mem_unipotent_iff_of_surjective φ hφ, hw, mem_unipotent_conjCocharacter_iff,
       GeneralLinear.Dynamic.mem_unipotent_weightCocharacter_iff, Subgroup.mem_comap, hψ,
