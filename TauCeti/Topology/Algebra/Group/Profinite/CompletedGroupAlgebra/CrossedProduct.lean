@@ -9,8 +9,8 @@ public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
 import TauCeti.Algebra.CrossedProduct.Noncommutative.GroupExtension
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.BaseChange
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Conjugation
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CosetBasis
 
 /-!
@@ -39,21 +39,6 @@ variable (R : Type*) [CommRing R] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
   [SeparatelyContinuousMul Γ] {H : Subgroup Γ} [H.Normal]
   (s : H.quotientExtension.Section) (hs : s 1 = 1)
 
-/-- The action of `Γ` on the completed group algebra of a normal subgroup by conjugation. -/
-private def conjNormalAlgEquiv :
-    Γ →* (completedGroupAlgebra R H ≃ₐ[R] completedGroupAlgebra R H) where
-  toFun g := domCongr R (ContinuousAut.conjNormal g)
-  map_one' := AlgEquiv.ext fun x ↦ by
-    have h : ((1 : ContinuousAut H) : H →* H) = MonoidHom.id H := MonoidHom.ext fun a ↦ by simp
-    simp only [map_one, coe_domCongr, h, map_id, AlgHom.id_apply, AlgEquiv.one_apply]
-  map_mul' g h := AlgEquiv.ext fun x ↦ by
-    simp only [AlgEquiv.mul_apply, coe_domCongr, ← AlgHom.comp_apply, ← map_comp]
-    congr 2
-    exact MonoidHom.ext fun a ↦ by simp
-
-private theorem conjNormalAlgEquiv_apply (g : Γ) :
-    conjNormalAlgEquiv R (H := H) g = domCongr R (ContinuousAut.conjNormal g) := rfl
-
 /-- The crossed system of a normalized section of the quotient by a normal subgroup.
 The construction itself does not require openness or finite index. -/
 def crossedSystem : CrossedSystem R (completedGroupAlgebra R H) (Γ ⧸ H) :=
@@ -75,7 +60,8 @@ def crossedSystem : CrossedSystem R (completedGroupAlgebra R H) (Γ ⧸ H) :=
 @[simp]
 theorem crossedSystem_action (q : Γ ⧸ H) :
     (crossedSystem R s hs).action q = domCongr R (ContinuousAut.conjNormal (s q)) :=
-  s.crossedSystem_action hs (conjNormalAlgEquiv R) (of R H).toHomUnits _ _ q
+  (s.crossedSystem_action hs (conjNormalAlgEquiv R) (of R H).toHomUnits _ _ q).trans
+    (conjNormalAlgEquiv_apply R (s q))
 
 @[simp]
 theorem crossedSystem_factor (q r : Γ ⧸ H) :
