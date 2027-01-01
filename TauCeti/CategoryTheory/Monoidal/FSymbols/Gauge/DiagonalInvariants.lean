@@ -39,24 +39,12 @@ The hypotheses concern one block: `N_{ab}^e * N_{ec}^d ≤ 1` for all `e`, and
 public section
 
 open Finset
-open Matrix.GeneralLinearGroup (coe_diagonal_apply)
 
 namespace TauCeti
 
 universe u v
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R] {N : FusionRules ι}
-
-/-- Two different indices of a composite fusion basis have different internal labels, if every
-internal label has at most one basis vector. -/
-private theorem fst_ne_of_ne {κ : Type*} {m n : κ → ℕ} (h : ∀ e, m e * n e ≤ 1)
-    {x y : Σ e, Fin (m e) × Fin (n e)} (hxy : x ≠ y) : x.1 ≠ y.1 := by
-  obtain ⟨e, p⟩ := x
-  obtain ⟨e', q⟩ := y
-  rintro rfl
-  have : Subsingleton (Fin (m e) × Fin (n e)) :=
-    Fintype.card_le_one_iff_subsingleton.mp (by simpa using h e)
-  exact hxy (by rw [Subsingleton.elim p q])
 
 namespace FusionRules.gaugeGroup
 
@@ -70,17 +58,21 @@ theorem exists_units_smul_F_eq (hL : ∀ e, N.N a b e * N.N e c d ≤ 1)
     ∃ (s : N.Left a b c d → Rˣ) (t : N.Right a b c d → Rˣ),
       (∀ x y, (g • P).F a b c d x y = s x * P.F a b c d x y * ↑(t y)⁻¹) ∧
         ∀ y x, (g • P).Finv a b c d y x = t y * P.Finv a b c d y x * ↑(s x)⁻¹ := by
+  have : ∀ e, Subsingleton (Fin (N.N a b e) × Fin (N.N e c d)) :=
+    fun e ↦ Fintype.card_le_one_iff_subsingleton.mp (by simpa using hL e)
+  have : ∀ f, Subsingleton (Fin (N.N b c f) × Fin (N.N a f d)) :=
+    fun f ↦ Fintype.card_le_one_iff_subsingleton.mp (by simpa using hR f)
   obtain ⟨s, hs⟩ := (mem_range_diagGL_iff (g := left g a b c d)).mpr fun x y h ↦ by
     rw [left_val]
-    exact Matrix.blockDiagonal'_apply_ne _ _ _ (fst_ne_of_ne hL h)
+    exact Matrix.blockDiagonal'_apply_ne _ _ _ (Sigma.fst_injective.ne h)
   obtain ⟨t, ht⟩ := (mem_range_diagGL_iff (g := right g a b c d)).mpr fun x y h ↦ by
     rw [right_val]
-    exact Matrix.blockDiagonal'_apply_ne _ _ _ (fst_ne_of_ne hR h)
+    exact Matrix.blockDiagonal'_apply_ne _ _ _ (Sigma.fst_injective.ne h)
   refine ⟨s, t, fun x y ↦ ?_, fun y x ↦ ?_⟩
-  · rw [smul_preFSymbols_F, change_def, ← hs, ← ht, ← map_inv, coe_diagonal_apply,
-      coe_diagonal_apply, Matrix.mul_diagonal, Matrix.diagonal_mul, Pi.inv_apply]
-  · rw [smul_preFSymbols_Finv, ← hs, ← ht, ← map_inv, coe_diagonal_apply,
-      coe_diagonal_apply, Matrix.mul_diagonal, Matrix.diagonal_mul, Pi.inv_apply]
+  · rw [smul_preFSymbols_F, change_def, ← hs, ← ht, ← map_inv]
+    simp [-map_inv]
+  · rw [smul_preFSymbols_Finv, ← hs, ← ht, ← map_inv]
+    simp [-map_inv]
 
 /-- **Products along closed walks are gauge invariant.** If every internal label has at most one
 basis vector in the two composite fusion spaces of the block `F^{abc}_d`, then the products

@@ -321,11 +321,13 @@ theorem Finv_eq_of_mul_eq_one (P : PreFSymbols R N) {a b c d : ι}
   rw [← Matrix.one_mul (P.Finv a b c d), ← h, Matrix.mul_assoc, P.F_mul_Finv, Matrix.mul_one]
 
 /-- The products `F[x, y] * F⁻¹[y, x]` in the row `x` add up to `1`. -/
+@[simp]
 theorem sum_F_mul_Finv_row (P : PreFSymbols R N) {a b c d : ι} (x : N.Left a b c d) :
     ∑ y, P.F a b c d x y * P.Finv a b c d y x = 1 := by
   rw [← Matrix.mul_apply, P.F_mul_Finv, Matrix.one_apply_eq]
 
 /-- The products `F[x, y] * F⁻¹[y, x]` in the column `y` add up to `1`. -/
+@[simp]
 theorem sum_F_mul_Finv_column (P : PreFSymbols R N) {a b c d : ι} (y : N.Right a b c d) :
     ∑ x, P.F a b c d x y * P.Finv a b c d y x = 1 := by
   simp_rw [mul_comm (P.F a b c d _ y)]

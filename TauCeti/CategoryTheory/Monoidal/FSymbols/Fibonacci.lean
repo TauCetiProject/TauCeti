@@ -270,14 +270,14 @@ theorem fibonacci_Finv_apply (x : R) (hx : x ^ 2 + x = 1) (a b c d : FibonacciLa
   rw [fibonacci, ofGenerators_toPreFSymbols]
   rfl
 
-/-- The gauge-invariant products `F[p, q] * F⁻¹[q, p]` in the row of the unit of `F^{τττ}_τ` are
-`x²` and `x`, which add up to `1`. -/
+/-- The gauge-invariant products `F[p, q] * F⁻¹[q, p]` of `F^{τττ}_τ` are `x²` on the diagonal and
+`x` elsewhere. They add up to `1` in every row and in every column. -/
 example (x : R) (hx : x ^ 2 + x = 1) (p : FusionRules.fibonacci.Left .tau .tau .tau .tau)
-    (q : FusionRules.fibonacci.Right .tau .tau .tau .tau) (hp : p.1 = .one) :
+    (q : FusionRules.fibonacci.Right .tau .tau .tau .tau) :
     (fibonacci x hx).F .tau .tau .tau .tau p q * (fibonacci x hx).Finv .tau .tau .tau .tau q p =
-      if q.1 = .one then x ^ 2 else x := by
-  rw [fibonacci_F_apply, fibonacci_Finv_apply, hp]
-  cases q.1 <;> simp [sq]
+      if p.1 = q.1 then x ^ 2 else x := by
+  rw [fibonacci_F_apply, fibonacci_Finv_apply]
+  cases p.1 <;> cases q.1 <;> simp [sq]
 
 /-- A ring homomorphism maps the Fibonacci F-symbols of `x` to those of its image. -/
 theorem map_fibonacci (f : R →+* S) (x : R) (hx : x ^ 2 + x = 1) :
