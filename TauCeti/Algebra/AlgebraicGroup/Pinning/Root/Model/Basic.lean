@@ -208,6 +208,28 @@ of the inverse automorphism. -/
       .ofAdd (M.characterEquiv (g⁻¹ • M.characterEquiv.symm x)) := by
   rw [← MulAut.inv_apply, ← map_inv, characterAut_apply]
 
+/-- An automorphism of the root datum is determined by its action on the characters. -/
+theorem characterAut_injective : Function.Injective M.characterAut := fun g g' h ↦
+  FaithfulSMul.eq_of_smul_eq_smul fun x : X ↦ by
+    simpa using DFunLike.congr_fun h (.ofAdd (M.characterEquiv x))
+
+/-- On the Weyl group of the root datum the action on the characters is the inverse of
+`weylGroupEquiv`. -/
+theorem characterAut_coe (w : P.weylGroup) :
+    M.characterAut w = (M.weylGroupEquiv.symm w).val := by
+  ext1 x
+  obtain ⟨x, rfl⟩ := (Multiplicative.ofAdd.surjective.comp M.characterEquiv.surjective) x
+  rw [Function.comp_apply, characterAut_apply, LinearEquiv.symm_apply_apply]
+  exact (M.weylGroupEquiv_symm_apply w x).symm
+
+/-- Every element of the Weyl group of the torus is the action of an element of the Weyl group of
+the root datum. -/
+theorem exists_characterAut_eq_of_mem_weylGroup
+    {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
+    (hw : w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
+    ∃ v : P.weylGroup, M.characterAut v = w :=
+  ⟨M.weylGroupEquiv ⟨w, hw⟩, by rw [characterAut_coe, MulEquiv.symm_apply_apply]⟩
+
 section TorusHom
 
 variable {ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [AddCommGroup X'']

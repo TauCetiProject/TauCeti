@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Levi
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 
 /-!
 # Twisted class functions of a reductive group are determined on a maximal torus
@@ -130,24 +129,8 @@ theorem twistedClassFunctionsRestrict_injective {T : SplitMaximalTorus k H r} {B
       (MonoidAlgebra.mapDomainBialgHom k (M.characterAut g).toMonoidHom).comp
         T.coordinateMap.hom) :
     Function.Injective (twistedClassFunctionsRestrict T.coordinateMap.hom hσ) := by
-  have := M.finite_index
-  -- The cocharacter `2ρ^∨` of `T`.
-  let ψ := (M.cocharacterEquiv (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
-  have hψ (x : X) : pairing (.ofAdd (M.characterEquiv x)) ψ =
-      pairing (.ofAdd x) (P.twoWeylCocharacter b) := by
-    rw [P.pairing_ofAdd_twoWeylCocharacter]
-    simp [ψ]
-  have hψg : ψ.comp (M.characterAut g).toMonoidHom = ψ := by
-    refine MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective ?_
-    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    obtain ⟨y, rfl⟩ := M.characterEquiv.surjective x
-    have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y
-    rw [← hψ, ← hψ] at h
-    simpa [pairing_def] using h
-  refine T.twistedClassFunctionsRestrict_injective hH hσ hψg fun α hα ↦ ?_
-  obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff α).mp hα
-  rw [hψ]
-  exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
+  obtain ⟨ψ, hψg, hψ⟩ := M.exists_cocharacter_comp_characterAut_eq hg
+  exact T.twistedClassFunctionsRestrict_injective hH hσ hψg hψ
 
 /-- **Injectivity for an action that preserves a pinning.** Let a monoid `Q` act on a pinned
 reductive group over a field of characteristic zero, by a lift of an action on the based root datum.

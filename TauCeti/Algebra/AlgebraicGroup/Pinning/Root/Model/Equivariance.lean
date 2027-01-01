@@ -36,8 +36,9 @@ with the central points.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isPinnedIso_coordinate`: the values of a lift
-  are pinned isomorphisms.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isPinnedIso_coordinate` and
+  `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isPinnedIso_coordinate_inv`: the values of a
+  lift and their inverses are pinned isomorphisms.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.subsingleton`: uniqueness of the lift.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.conjAut_coordinate` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.coordinate_hom_comp`: pinned isomorphisms are
@@ -86,6 +87,12 @@ theorem PinnedAction.isPinnedIso_coordinate (L : M.PinnedAction a) (q : Q) :
     rw [← L.dualCotangentMap_simpleRootVector, ← LinearMap.comp_apply,
       ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp]
     simp
+
+/-- The automorphism by which `q` acts on points in a lift of a based action is pinned over the
+inverse of the automorphism of `q`. -/
+theorem PinnedAction.isPinnedIso_coordinate_inv (L : M.PinnedAction a) (q : Q) :
+    M.IsPinnedIso M (a q : P.Aut)⁻¹ ((L.coordinate q)⁻¹).asIso :=
+  (L.isPinnedIso_coordinate q).symm
 
 /-- A lift of a based action acts by automorphisms which are pinned in the sense of
 `TauCeti.Pinning.pinnedAut`. -/

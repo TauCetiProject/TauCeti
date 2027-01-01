@@ -484,7 +484,7 @@ theorem prod_map_dividedDifference_braidWord (k l : b.support) :
         fun m : b.support ↦ P.dividedDifference m).prod =
       ((CoxeterSystem.braidWord (TauCeti.coxeterMatrixOfBase P b) l k).map
         fun m : b.support ↦ P.dividedDifference m).prod :=
-  b.prod_map_braidWord_eq_of_rankTwo P.dividedDifference
+  b.prod_map_braidWord_eq_of_rankTwo (fun m ↦ P.dividedDifference m)
     (fun _ _ h ↦ P.commute_dividedDifference_of_isOrthogonal h)
     (fun _ _ ↦ P.dividedDifference_braid_three) (fun _ _ ↦ P.dividedDifference_braid_four)
     (fun _ _ ↦ P.dividedDifference_braid_six) k l

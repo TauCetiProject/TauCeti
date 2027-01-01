@@ -38,6 +38,8 @@ map is surjective. Two hypotheses remain: each dominant weight fixed by `g` is a
 some representation, and each element of the Weyl group that commutes with `g` has a rational
 representative fixed by `σ`. The second is not automatic. It fails for the conjugation of `GL₂` by a
 diagonal matrix that is not scalar, which acts trivially on the diagonal torus.
+In characteristic zero it holds if `σ` preserves a pinning, by
+`TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.mem_weylGroupOfFixedPoints_iff`.
 
 ## Main results
 

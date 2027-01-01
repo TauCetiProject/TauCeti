@@ -69,7 +69,9 @@ variable (σ : H →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R X) {f : X →*
 `D(X) → G`: the automorphisms of `X` through which the rational points of `G` fixed by `σ` act on
 `D(X)`. For the maximal torus of a pinned split reductive group over a field and an automorphism `σ`
 that preserves the pinning, this is the subgroup of the Weyl group fixed by `σ`, whose analogue for
-root data is `RootPairing.fixedWeylGroup`. In general it can be smaller than that subgroup. -/
+root data is `RootPairing.fixedWeylGroup`; in characteristic zero this is
+`TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.weylGroupOfFixedPoints_eq_map`. In general it can
+be smaller than that subgroup. -/
 def weylGroupOfFixedPoints : Subgroup (MulAut X) where
   carrier := {w | ∃ n : WithConv (H →ₐ[R] R), σ.mapDomain n = n ∧ π.ConjugatesBy n w.toMonoidHom}
   one_mem' := ⟨1, map_one _, conjugatesBy_one⟩

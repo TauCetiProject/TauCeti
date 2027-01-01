@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Exponential
+import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
+import TauCeti.RepresentationTheory.Lie.AdNilpotent
+
+/-!
+# The Weyl point of an `sl₂`-triple
+
+Let `G = Spec H` be an affine group over a field `k` of characteristic zero, and let `(h, e, f)` be
+an `sl₂`-triple in the Lie algebra of `G`. The elements `e` and `f` are nilpotent, so they have
+exponentials in `G(k)`. The rational point `n = exp(e) exp(-f) exp(e)` of `G` is the image of the
+matrix `!![0, 1; -1, 0]` under the homomorphism `SL₂ → G` with differential given by the triple.
+This file defines `n` directly by the exponentials.
+
+On a finite-dimensional representation `n` acts by the product of the three exponentials of
+operators. In the adjoint representation this gives the reflection `y ↦ y - c • h` on the elements
+`y` with `⁅y, e⁆ = c • e` and `⁅y, f⁆ = -(c • f)`. If `h` is a coroot of a torus, then the elements
+of the Lie algebra of the torus have this property, and `n` represents the reflection in the Weyl
+group.
+
+## Main definitions
+
+* `IsSl2Triple.weylPoint`: the rational point `exp(e) exp(-f) exp(e)`.
+
+## Main results
+
+* `IsSl2Triple.mapDomain_weylPoint`: a homomorphism of groups carries the Weyl point of a triple to
+  that of its image.
+* `IsSl2Triple.basePointsRepresentation_weylPoint`: the operator of the Weyl point in a
+  finite-dimensional representation.
+* `IsSl2Triple.basePointsRepresentation_adjoint_weylPoint`: the Weyl point acts as a reflection in
+  the adjoint representation.
+
+## References
+
+* R. W. Carter, *Simple Groups of Lie Type*, §6.4 and §7.2.
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 20.
+-/
+
+public section
+
+open TauCeti TauCeti.Bialgebra WithConv
+
+namespace IsSl2Triple
+
+universe u v
+
+variable {k : Type u} {H : Type v} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+  {h e f : Derivation k H (CounitAlgebra k H k)}
+
+/-- **The Weyl point of an `sl₂`-triple** `(h, e, f)` in the Lie algebra of an affine group over a
+field of characteristic zero: the rational point `exp(e) exp(-f) exp(e)`. -/
+noncomputable def weylPoint (t : IsSl2Triple h e f) : WithConv (H →ₐ[k] k) :=
+  letI : Algebra ℚ H := Algebra.compHom H (algebraMap ℚ k)
+  toConv (expPoint e t.exists_iterate_leftInvariantDerivation_e_eq_zero) *
+    toConv (expPoint (-f) t.neg_symm.exists_iterate_leftInvariantDerivation_e_eq_zero) *
+      toConv (expPoint e t.exists_iterate_leftInvariantDerivation_e_eq_zero)
+
+/-- **Naturality of the Weyl point.** A homomorphism of groups whose differential carries the
+raising and the lowering element of one triple to those of another carries the Weyl point of the
+first triple to that of the second. -/
+theorem mapDomain_weylPoint {H' : Type*} [CommRing H'] [HopfAlgebra k H'] (t : IsSl2Triple h e f)
+    (φ : H' →ₐc[k] H) {h' e' f' : Derivation k H' (CounitAlgebra k H' k)}
+    (t' : IsSl2Triple h' e' f') (he : derivationComp φ e = e') (hf : derivationComp φ f = f') :
+    φ.mapDomain t.weylPoint = t'.weylPoint := by
+  subst he hf
+  let : Algebra ℚ H := Algebra.compHom H (algebraMap ℚ k)
+  let : Algebra ℚ H' := Algebra.compHom H' (algebraMap ℚ k)
+  have h₁ := φ.mapDomain_toConv_expPoint e t.exists_iterate_leftInvariantDerivation_e_eq_zero
+    t'.exists_iterate_leftInvariantDerivation_e_eq_zero
+  have h₂ := φ.mapDomain_toConv_expPoint (-f)
+    t.neg_symm.exists_iterate_leftInvariantDerivation_e_eq_zero
+    (by rw [map_neg]; exact t'.neg_symm.exists_iterate_leftInvariantDerivation_e_eq_zero)
+  rw [weylPoint, weylPoint, map_mul, map_mul, h₁, h₂]
+  simp only [map_neg]
+
+open Comodule in
+/-- The raising element of an `sl₂`-triple acts nilpotently on every finite-dimensional
+representation. -/
+theorem isNilpotent_differential_e {M : Type*} [AddCommGroup M] [Module k M] [FiniteDimensional k M]
+    [Comodule k H M] (t : IsSl2Triple h e f) :
+    IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) e) :=
+  isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+    t.exists_iterate_leftInvariantDerivation_e_eq_zero
+
+open Comodule in
+/-- On a finite-dimensional representation the Weyl point of a triple acts by the product of the
+exponentials of the operators of `e`, `-f` and `e`. -/
+theorem basePointsRepresentation_weylPoint {M : Type*} [AddCommGroup M] [Module k M] [Module ℚ M]
+    [FiniteDimensional k M] [Comodule k H M] (t : IsSl2Triple h e f) :
+    Comodule.basePointsRepresentation (H := H) M t.weylPoint =
+      IsNilpotent.exp (Comodule.differential (R := k) (H := H) (M := M) e) *
+        IsNilpotent.exp (-Comodule.differential (R := k) (H := H) (M := M) f) *
+          IsNilpotent.exp (Comodule.differential (R := k) (H := H) (M := M) e) := by
+  let : Algebra ℚ H := Algebra.compHom H (algebraMap ℚ k)
+  have h₁ {d : Derivation k H (CounitAlgebra k H k)}
+      (hd : ∀ a, ∃ n, (leftInvariantDerivation d)^[n] a = 0) :=
+    Comodule.basePointsRepresentation_expPoint (M := M) hd <|
+      isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+        hd
+  rw [weylPoint, map_mul, map_mul, h₁, h₁, map_neg]
+
+attribute [local instance] Derivation.adjointComodule in
+/-- **The Weyl point acts as a reflection in the adjoint representation.** If `y` has weight `c` on
+`e` and weight `-c` on `f`, then the Weyl point of `(h, e, f)` carries `y` to `y - c • h`. The
+triple is given in the model of the Lie algebra by linear forms on the cotangent space. -/
+theorem basePointsRepresentation_adjoint_weylPoint {H : Type u} [CommRing H] [HopfAlgebra k H]
+    [Module.Finite k (CotangentSpace k H)] {h e f y : Module.Dual k (CotangentSpace k H)}
+    (t : IsSl2Triple h e f) {c : k} (hye : ⁅y, e⁆ = c • e) (hyf : ⁅y, f⁆ = -(c • f)) :
+    Comodule.basePointsRepresentation (H := H) (Module.Dual k (CotangentSpace k H))
+      (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).weylPoint y =
+        y - c • h := by
+  let _ : LieAlgebra ℚ (Module.Dual k (CotangentSpace k H)) := ratLieAlgebra k _
+  have he : IsNilpotent (LieAlgebra.ad k (Module.Dual k (CotangentSpace k H)) e) :=
+    isNilpotent_apply_of_lie_eq_smul (ρ := LieAlgebra.ad k _) (two_ne_zero (α := k))
+      (t.lie_h_e_smul k)
+  have hf : IsNilpotent (LieAlgebra.ad k (Module.Dual k (CotangentSpace k H)) f) :=
+    isNilpotent_apply_of_lie_eq_smul (ρ := LieAlgebra.ad k _) (two_ne_zero (α := k))
+      (t.symm.lie_h_e_smul k)
+  rw [← weylAut_apply_of_lie_eq_smul he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero t
+    hye hyf, weylAut_apply, expAd_apply _ he, expAd_apply _ (by simpa using hf.neg),
+    expAd_apply _ he, basePointsRepresentation_weylPoint]
+  simp only [Derivation.cotangentDualLieEquiv_apply,
+    differential_adjointComodule_cotangentLinearEquiv, map_neg, mul_apply_eq_comp]
+  -- The two sides use different `ℚ`-module structures, and such a structure is unique.
+  congr! <;> exact Subsingleton.elim _ _
+
+end IsSl2Triple

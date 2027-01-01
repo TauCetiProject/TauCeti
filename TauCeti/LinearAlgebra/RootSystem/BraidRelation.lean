@@ -67,8 +67,8 @@ product to `{0, 1, 2, 3}` and the case analysis closes.
 * `RootPairing.weylGroup.pow_coxeterMatrixOfBase_ofIdx_mul_ofIdx_eq_one`: the braid
   relations of that Coxeter matrix hold in the Weyl group.
 * `RootPairing.Base.prod_map_braidWord_eq_of_rankTwo`: any family of monoid elements indexed by the
-  roots that satisfies the rank-two braid relations satisfies the braid relations of the Coxeter
-  matrix of a base.
+  simple roots that satisfies the rank-two braid relations satisfies the braid relations of the
+  Coxeter matrix of a base.
 
 ## References
 
@@ -347,11 +347,11 @@ variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup
   (b : P.Base)
 
 /-- **The braid relations of the Coxeter matrix of a base, from the rank-two relations.** Let
-`F` assign to each root an element of a monoid such that, for simple roots, the values commute on
-orthogonal roots and satisfy the alternating relations of length `3`, `4`, `6` at Cartan entries
+`F` assign to each simple root an element of a monoid such that the values commute on orthogonal
+roots and satisfy the alternating relations of length `3`, `4`, `6` at Cartan entries
 `(-1, -1)`, `(-1, -2)`, `(-1, -3)`. Then for simple roots `αₖ`, `αₗ` with Coxeter entry `m`, the
 two alternating products of `F k` and `F l` of length `m` agree. -/
-theorem prod_map_braidWord_eq_of_rankTwo {A : Type*} [Monoid A] (F : ι → A)
+theorem prod_map_braidWord_eq_of_rankTwo {A : Type*} [Monoid A] (F : b.support → A)
     (h₀ : ∀ i j : b.support, P.IsOrthogonal i j → Commute (F i) (F j))
     (h₃ : ∀ i j : b.support, P.pairing i j = -1 → P.pairing j i = -1 →
       F i * F j * F i = F j * F i * F j)
@@ -360,8 +360,8 @@ theorem prod_map_braidWord_eq_of_rankTwo {A : Type*} [Monoid A] (F : ι → A)
     (h₆ : ∀ i j : b.support, P.pairing i j = -1 → P.pairing j i = -3 →
       F i * F j * F i * F j * F i * F j = F j * F i * F j * F i * F j * F i)
     (k l : b.support) :
-    ((braidWord (coxeterMatrixOfBase P b) k l).map fun m : b.support ↦ F m).prod =
-      ((braidWord (coxeterMatrixOfBase P b) l k).map fun m : b.support ↦ F m).prod := by
+    ((braidWord (coxeterMatrixOfBase P b) k l).map F).prod =
+      ((braidWord (coxeterMatrixOfBase P b) l k).map F).prod := by
   rcases eq_or_ne k l with rfl | hkl
   · rfl
   have hc (k l : b.support) : (b.cartanMatrix k l : R) = P.pairing k l := by

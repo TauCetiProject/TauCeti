@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Differentiated actions of diagonalizable groups
@@ -25,7 +26,10 @@ antipode. In positive characteristic distinct characters can have the same diffe
 the weight-space inclusion in an eigenspace need not be an equality. On a torsion-free comodule
 over a domain, equality holds whenever the tangent vector separates characters
 (`weightSpace_eq_eigenspace_differential_of_injective`); it is enough that it separates a set of
-characters containing all the weights (`weightSpace_eq_eigenspace_differential_of_injOn`).
+characters containing all the weights (`weightSpace_eq_eigenspace_differential_of_injOn`). When
+distinct characters are separated only by varying the tangent vector, a weight space is still the
+intersection of the eigenspaces of all tangent vectors
+(`weightSpace_eq_iInf_eigenspace_differential`).
 
 The differential of characters is additive: `Derivation.algEquivSelf_apply_single_mul`,
 `Derivation.algEquivSelf_apply_single_inv` and `Derivation.algEquivSelf_apply_single_prod` give the
@@ -178,6 +182,27 @@ theorem weightSpace_eq_eigenspace_differential_of_injective [IsDomain R] [Module
           (d (MonoidAlgebra.single x 1))) :=
   weightSpace_eq_eigenspace_differential_of_injOn V π d (s := Set.univ)
     (fun x hx ↦ (hx (Set.mem_univ x)).elim) hd.injOn (Set.mem_univ x)
+
+/-- **Character spaces are joint eigenspaces.** When the tangent vectors of `D(X)` together separate
+characters in a domain `R` and `V` is torsion-free, each character space is the intersection of the
+corresponding eigenspaces of the differentiated actions of all tangent vectors. No single tangent
+vector has to separate the characters. -/
+theorem weightSpace_eq_iInf_eigenspace_differential [IsDomain R] [Module.IsTorsionFree R V]
+    (π : H →ₐc[R] MonoidAlgebra R X)
+    (hX : Function.Injective fun (x : X) (d : Derivation R (MonoidAlgebra R X)
+      (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) R)) ↦
+        Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) R
+          (d (MonoidAlgebra.single x 1))) (x : X) :
+    weightSpace V π.toCoalgHom x =
+      ⨅ d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) R),
+        Module.End.eigenspace
+          (Comodule.differential (R := R) (H := H) (M := V) (derivationComp π d))
+          (Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) R
+            (d (MonoidAlgebra.single x 1))) := by
+  classical
+  exact (iInf_eigenspace_eq_of_iSup_eq_top _
+    (fun y ↦ le_iInf fun d ↦ weightSpace_le_eigenspace_differential V π d y)
+    (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top hX x).symm
 
 variable {k : Type*} [Field k] {A : Type*} [CommRing A] [Bialgebra k A]
 variable [Module k V] [Comodule k A V]

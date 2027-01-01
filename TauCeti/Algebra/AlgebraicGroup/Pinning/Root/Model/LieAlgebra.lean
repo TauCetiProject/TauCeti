@@ -39,6 +39,8 @@ generate `Lie G`.
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.lie_torusVector`: the action of `Lie T` on a root space.
+* `TauCeti.SplitMaximalTorus.RootModel.dualCotangentMap_torusVector`: a homomorphism that restricts
+  to the tori maps the vectors of `Lie T` through its effect on the weights.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple_of_mem_adjointWeightSpace`: every nonzero
   root vector belongs to an `sl₂`-triple whose semisimple element is the coroot.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple`: the `sl₂`-triple of a simple root
@@ -53,7 +55,7 @@ generate `Lie G`.
 
 public section
 
-open Module
+open CategoryTheory Module
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -93,6 +95,24 @@ theorem range_torusVector : LinearMap.range M.torusVector =
     LinearMap.range (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)
       T.coordinateMap.hom) :=
   LinearEquiv.range_comp ..
+
+/-- **Naturality of the vectors of `Lie T`.** If a homomorphism of groups restricts to the tori of
+two root models as the homomorphism given by the map `u` of weight lattices, then its differential
+carries the vector of `v` to the vector of `v ∘ u`. -/
+theorem dualCotangentMap_torusVector {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {H' : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H']
+    [Module.Projective R (Bialgebra.CotangentSpace R H')] {r' : ℕ} {P' : RootDatum ι' X' Y'}
+    {b' : P'.Base} {T' : SplitMaximalTorus R H' r'} {B' : HopfIdeal R H'} (M' : T'.RootModel B' b')
+    {f : H' ⟶ H} {u : X' →ₗ[ℤ] X}
+    (hf : f ≫ T.coordinateMap = T'.coordinateMap ≫ M'.torusHom M u) (v : X →ₗ[ℤ] R) :
+    Derivation.dualCotangentMap f.hom (M.torusVector v) = M'.torusVector (v ∘ₗ u) := by
+  have h := congrArg _root_.CommHopfAlgCat.Hom.hom hf
+  rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, hom_torusHom] at h
+  rw [torusVector_apply, torusVector_apply, BialgHom.dualCotangentMap_tangentVector, h]
+  refine (BialgHom.tangentVector_mapDomainBialgHom_comp (X := ULift.{u} (Fin r') →₀ ℤ)
+    (Y := ULift.{u} (Fin r) →₀ ℤ) T'.coordinateMap.hom _ _).trans
+      (congrArg _ (LinearMap.ext fun x ↦ ?_))
+  simp
 
 /-- `M.torusVector v` acts on the root space of a weight `x` by the scalar `v x`. -/
 theorem lie_torusVector (v : X →ₗ[ℤ] R) {x : X}

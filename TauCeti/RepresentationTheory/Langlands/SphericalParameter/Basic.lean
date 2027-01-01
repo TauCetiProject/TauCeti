@@ -35,8 +35,10 @@ no hypothesis on the characteristic.
 
 The parameters are the `σ`-conjugacy classes that meet `T(k)`. If `G` is of finite type, `T` is the
 centralizer of a cocharacter fixed by `f`, and every element of the Weyl group that commutes with
-`f` has a representative fixed by `σ`, then a character is determined by its parameter. For the
-trivial cocycle and `a = 1` the algebra is `BialgHom.weylInvariantsOfFixedPoints`, by
+`f` has a representative fixed by `σ`, then a character is determined by its parameter. In
+characteristic zero the last two conditions hold for automorphisms that preserve a pinning; see
+`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.sphericalParameter_injective`. For the trivial
+cocycle and `a = 1` the algebra is `BialgHom.weylInvariantsOfFixedPoints`, by
 `BialgHom.weylInvariantsOfFixedPoints_eq_monoidAlgebraInvariants`.
 
 If `σ` is the action of an element `w` of a group acting on `G`, then the `σ`-conjugacy classes in
