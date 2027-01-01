@@ -109,7 +109,8 @@ theorem map_naiveFiltration_pi (M : Submonoid (∀ i, D i)) [IsLocalization M K'
   have key (i : ι) (y : D i) : y ∈ (F i).ideal n ↔
       ∃ x ∈ (naiveFiltration (F i) (c i)).ideal n, π i x = y := by
     rw [← Ideal.mem_map_iff_of_surjective _ (hsurj i), ← AlgFiltration.map_ideal, hπ]
-  simp only [AlgFiltration.pi_ideal, Ideal.mem_pi, key, Classical.skolem, funext_iff]
+  simp only [AlgFiltration.pi_ideal, Ideal.mem_pi, key, Classical.skolem, funext_iff,
+    RingHom.pi_apply, RingHom.comp_apply, Pi.evalRingHom_apply]
   exact exists_congr fun x ↦ forall_and.symm
 
 end TauCeti.QHodge

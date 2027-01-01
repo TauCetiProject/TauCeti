@@ -214,17 +214,17 @@ noncomputable def glueProj : Glue K c' →+* D :=
     ext x
     have := congr(constantCoeff $(RingHom.mem_pullback.1 x.property))
     rw [H'.constantCoeff_apply, constantCoeff_map] at this
-    exact this
+    simpa using this
 
 @[simp]
 theorem algebraMap_glueProj_left (x : Glue K c') :
-    algebraMap D D' (H'.glueProj E x) = π' (x : Q' × K⟦X⟧).1 :=
-  E.algebraMap_lift_left _ x
+    algebraMap D D' (H'.glueProj E x) = π' (x : Q' × K⟦X⟧).1 := by
+  simp [glueProj]
 
 @[simp]
 theorem algebraMap_glueProj_right (x : Glue K c') :
-    algebraMap D K (H'.glueProj E x) = constantCoeff (x : Q' × K⟦X⟧).2 :=
-  E.algebraMap_lift_right _ x
+    algebraMap D K (H'.glueProj E x) = constantCoeff (x : Q' × K⟦X⟧).2 := by
+  simp [glueProj]
 
 include H' E
 
@@ -257,8 +257,8 @@ private theorem exists_glueProj_eq [IsPrecomplete (Ideal.span {h'}) Q'] {n : ℕ
   refine ⟨⟨(y - h' * y₁, C (algebraMap D K d) + X * u), RingHom.mem_pullback.2 ?_⟩, ?_, ?_⟩
   · simp only [map_sub, map_add, map_mul, H'.map_self, map_C, map_X]
     linear_combination hw
-  · rw [naiveFiltration_ideal]
-    exact add_mem hdK (AlgFiltration.X_mul_mem_powerSeries_ideal_iff.2 hu)
+  · rw [naiveFiltration_ideal, Ideal.mem_comap]
+    simpa using add_mem hdK (AlgFiltration.X_mul_mem_powerSeries_ideal_iff.2 hu)
   · refine E.injective (Prod.ext ?_ ?_)
     · simp [hyd, H'.proj_self_eq_zero]
     · simp
@@ -291,13 +291,14 @@ theorem isRationalComparison_glue [IsPrecomplete (Ideal.span {h'}) Q'] :
         have := RingHom.mem_pullback.1 x.property
         rwa [hy, hu, map_mul, map_mul, H'.map_self, map_X] at this
       exact Ideal.mem_span_singleton.2
-        ⟨⟨(y, u), RingHom.mem_pullback.2 hyu⟩, Subtype.ext (Prod.ext hy hu)⟩
+        ⟨⟨(y, u), RingHom.mem_pullback.2 hyu⟩,
+          Subtype.ext (Prod.ext (by simpa using hy) (by simpa using hu))⟩
     · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
       refine E.injective (Prod.ext ?_ ?_)
       · simp [H'.proj_self_eq_zero]
       · simp
   map_self := by simp
-  constantCoeff_apply x := (H'.algebraMap_glueProj_right E x).symm
+  constantCoeff_apply x := by simp
 
 omit [Algebra D D'] [Algebra D K] H' E in
 /-- **The glued ring recovers `Q'`** modulo every element `s` which becomes invertible in `K⟦X⟧`.
@@ -352,25 +353,27 @@ end IsRationalComparison
 `K → K'`, the ring glued from `D'⟦X⟧` and `K⟦X⟧` along `K'⟦X⟧` is `D⟦X⟧`. -/
 noncomputable def glueMapEquiv (E : ExactSquare D D' K K') :
     D⟦X⟧ ≃+* Glue K (PowerSeries.map (algebraMap D' K')) :=
-  E.powerSeries.equivPullback
+  E.powerSeries.equivPullback.trans <| .subringCongr <| by
+    ext x
+    simp [algebraMap_apply'']
 
 @[simp]
 theorem coe_glueMapEquiv_apply (E : ExactSquare D D' K K') (f : D⟦X⟧) :
     (glueMapEquiv E f : D'⟦X⟧ × K⟦X⟧) =
-      (PowerSeries.map (algebraMap D D') f, PowerSeries.map (algebraMap D K) f) :=
-  E.powerSeries.coe_equivPullback_apply f
+      (PowerSeries.map (algebraMap D D') f, PowerSeries.map (algebraMap D K) f) := by
+  simp [glueMapEquiv, algebraMap_apply'']
 
 @[simp]
 theorem map_glueMapEquiv_symm_left (E : ExactSquare D D' K K')
     (x : Glue K (PowerSeries.map (algebraMap D' K'))) :
-    PowerSeries.map (algebraMap D D') ((glueMapEquiv E).symm x) = (x : D'⟦X⟧ × K⟦X⟧).1 :=
-  E.powerSeries.algebraMap_equivPullback_symm_left x
+    PowerSeries.map (algebraMap D D') ((glueMapEquiv E).symm x) = (x : D'⟦X⟧ × K⟦X⟧).1 := by
+  simpa using congr(Prod.fst $(coe_glueMapEquiv_apply E ((glueMapEquiv E).symm x))).symm
 
 @[simp]
 theorem map_glueMapEquiv_symm_right (E : ExactSquare D D' K K')
     (x : Glue K (PowerSeries.map (algebraMap D' K'))) :
-    PowerSeries.map (algebraMap D K) ((glueMapEquiv E).symm x) = (x : D'⟦X⟧ × K⟦X⟧).2 :=
-  E.powerSeries.algebraMap_equivPullback_symm_right x
+    PowerSeries.map (algebraMap D K) ((glueMapEquiv E).symm x) = (x : D'⟦X⟧ × K⟦X⟧).2 := by
+  simpa using congr(Prod.snd $(coe_glueMapEquiv_apply E ((glueMapEquiv E).symm x))).symm
 
 /-- `glueMapEquiv` identifies the variable of `D⟦X⟧` with the element `(X, X)` of the glued ring. -/
 @[simp]
