@@ -13,7 +13,7 @@ public import Mathlib.Topology.Algebra.Group.Basic
 
 The type synonym `ConjAct G`, through which a group `G` acts by conjugation, carries the topology of
 `G`. It is a topological group when `G` is, and compact, locally
-compact or second countable when `G` is.
+compact, σ-compact or second countable when `G` is.
 
 ## Main results
 
@@ -46,6 +46,10 @@ instance instCompactSpaceConjAct [CompactSpace G] : CompactSpace (ConjAct G) :=
 /-- The conjugation-action copy of a locally compact space is locally compact. -/
 instance instLocallyCompactSpaceConjAct [LocallyCompactSpace G] : LocallyCompactSpace (ConjAct G) :=
   inferInstanceAs (LocallyCompactSpace G)
+
+/-- The conjugation-action copy of a σ-compact space is σ-compact. -/
+instance instSigmaCompactSpaceConjAct [SigmaCompactSpace G] : SigmaCompactSpace (ConjAct G) :=
+  inferInstanceAs (SigmaCompactSpace G)
 
 /-- The conjugation-action copy of a second countable space is second countable. -/
 instance instSecondCountableTopologyConjAct [SecondCountableTopology G] :
