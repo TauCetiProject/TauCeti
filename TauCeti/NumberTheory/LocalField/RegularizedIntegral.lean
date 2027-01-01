@@ -261,14 +261,6 @@ end Algebra
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {ψ : Kˣ →* ℂˣ} {c : E} {f : K → E}
   [MeasurableSpace K] [BorelSpace K] {μ : Measure K} [μ.IsAddHaarMeasure]
 
-omit [NormedSpace ℂ E] in
-/-- Dilation by `a ≠ 0` preserves integrability. -/
-private theorem integrable_comp_units_mul_left (hf : Integrable f μ) (a : Kˣ) :
-    Integrable (fun x ↦ f (a * x)) μ := by
-  refine (integrable_map_equiv (MeasurableEquiv.mulLeft₀ (a : K) a.ne_zero) f).1 ?_
-  rw [MeasurableEquiv.coe_mulLeft₀, Measure.map_units_mul_left_addHaar]
-  exact hf.smul_measure_nnreal
-
 /-- The dilation difference of a locally integrable function with tail `ψ` is integrable. -/
 theorem HasCharacterTail.integrable_dilationSub (hf : HasCharacterTail ψ c f)
     (hfi : LocallyIntegrable f μ) (a : Kˣ) : Integrable (dilationSub ψ a f) μ := by
@@ -277,7 +269,7 @@ theorem HasCharacterTail.integrable_dilationSub (hf : HasCharacterTail ψ c f)
   have hfa : IntegrableOn (fun x ↦ f (a * x)) S μ := by
     have hT : IsCompact ((a * · : K → K) '' S) := hS.isCompact.image (continuous_const_mul (a : K))
     have h := (hfi.integrableOn_isCompact hT).integrable_indicator hT.measurableSet
-    exact (integrable_comp_units_mul_left h a).integrableOn.congr_fun
+    exact ((Measure.integrable_comp_mul_left_addHaar_iff μ a.ne_zero).2 h).integrableOn.congr_fun
       (fun x hx ↦ Set.indicator_of_mem (Set.mem_image_of_mem _ hx) f) hS.isCompact.measurableSet
   refine (integrableOn_iff_integrable_of_support_subset (subset_tsupport _)).1 ?_
   exact (hfi.integrableOn_isCompact hS.isCompact).sub (hfa.smul _)
@@ -294,8 +286,8 @@ theorem integral_dilationSub (hf : Integrable f μ) (a : Kˣ) :
   have ha : ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ) ≠ 0 :=
     NNRat.cast_ne_zero.2 ((normalizedAbsoluteValue K).ne_zero a.ne_zero)
   simp only [dilationSub_apply]
-  rw [integral_sub hf ((integrable_comp_units_mul_left hf a).fun_smul _), integral_smul,
-    integral_comp_units_mul_left]
+  have hfa := (Measure.integrable_comp_mul_left_addHaar_iff μ a.ne_zero).2 hf
+  rw [integral_sub hf (hfa.fun_smul _), integral_smul, integral_comp_units_mul_left]
   match_scalars
   field_simp
 
@@ -450,10 +442,9 @@ private theorem HasCharacterTail.integrable_of_eventually_eq_zero (hf : HasChara
     simp only [hre]
     exact lintegral_pow_mul_comp_pow_mul_left a eNorm_ne_top (fun x ↦ ‖dilationSub ψ a f x‖ₑ) i
   have hmeas (i : ℕ) :
-      AEMeasurable (fun x ↦ ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ) μ := by
-    have h := integrable_comp_units_mul_left hD (a ^ i)
-    rw [Units.val_pow_eq_pow_val] at h
-    exact h.aestronglyMeasurable.eNorm.const_mul _
+      AEMeasurable (fun x ↦ ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ) μ :=
+    ((Measure.integrable_comp_mul_left_addHaar_iff μ
+      (pow_ne_zero i a.ne_zero)).2 hD).aestronglyMeasurable.eNorm.const_mul _
   rw [lintegral_tsum hmeas]
   simp only [hterm]
   rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric]

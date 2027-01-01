@@ -83,6 +83,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   `MeasureTheory.Measure.lintegral_comp_mul_left_addHaar`,
   `MeasureTheory.Measure.integral_comp_mul_left_addHaar`: preimage, pushforward, and integral
   change of variables under multiplication on `K`.
+* `MeasureTheory.Measure.integrable_comp_mul_left_addHaar_iff`: invariance of integrability under
+  multiplication by `a ≠ 0` on `K`.
 * `MeasureTheory.Measure.integral_comp_add_right_sub_eq_zero`: `∫ (f(x + t) - f(x)) dμ(x) = 0` for
   every locally integrable `f` on `K`, also when `f` is not integrable.
 * `MeasureTheory.Measure.addHaar_image_mulVec`: a square matrix over `𝒪[K]` whose determinant is
@@ -580,6 +582,15 @@ theorem integral_comp_mul_left_addHaar {F : Type*} [NormedAddCommGroup F] [Norme
   rw [he, map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul μ ha, integral_smul_nnreal_measure,
     NNReal.smul_def, NNReal.coe_inv] at h
   exact h.symm
+
+/-- Integrability on `K` is invariant under `x ↦ a * x` (`a ≠ 0`). -/
+theorem integrable_comp_mul_left_addHaar_iff {F : Type*} [NormedAddCommGroup F] {a : K}
+    (ha : a ≠ 0) {f : K → F} : Integrable (fun x ↦ f (a * x)) μ ↔ Integrable f μ := by
+  have hfun : (fun x : K ↦ a * x) = (a • ·) := funext fun x ↦ (smul_eq_mul a x).symm
+  have h0 := inv_ne_zero (coe_normalizedAbsoluteValue_ne_zero ha)
+  refine (integrable_map_equiv (MeasurableEquiv.mulLeft₀ a ha) f).symm.trans ?_
+  rw [MeasurableEquiv.coe_mulLeft₀, hfun, map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul μ ha]
+  exact integrable_smul_measure (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top
 
 /-- For locally integrable `f` the integral of `f(x + t) - f(x)` is zero, also when `f` is not
 integrable. If the difference is not integrable either, this holds by the convention that its
