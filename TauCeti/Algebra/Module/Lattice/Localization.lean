@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.LinearAlgebra.Pi
 
@@ -20,12 +21,14 @@ independent family in an `A`-module is `A`-linearly independent, so a finitely g
 lattices:
 
 * the image under a surjective `A`-linear map (`Submodule.isFullLattice_map_of_isLocalization`);
-* finite products (`Submodule.IsFullLattice.pi_of_isLocalization`);
+* finite products (`Submodule.IsFullLattice.pi_of_isLocalization`), and the product of two full
+  lattices (`Submodule.IsFullLattice.prod_of_isLocalization`);
 * the intersection of two full lattices, when it is finitely generated
   (`Submodule.IsFullLattice.inf_of_fg_of_isLocalization`).
 
 The cases of the total ring of fractions are `Submodule.isFullLattice_map`,
-`Submodule.IsFullLattice.pi` and `Submodule.IsFullLattice.inf_of_fg`.
+`Submodule.IsFullLattice.pi`, `Submodule.IsFullLattice.prod` and
+`Submodule.IsFullLattice.inf_of_fg`.
 Preimages under injective maps are treated in `Submodule.isFullLattice_comap_of_isLocalization`.
 -/
 
@@ -55,6 +58,17 @@ theorem IsFullLattice.pi_of_isLocalization {ι : Type*} [Finite ι] {V : ι → 
   fg := fg_pi fun i ↦ IsLattice.fg A (M i)
   linearIndepOn _ _ h := h.localization A S
   span_eq_top := span_pi_eq_top fun _ ↦ IsFullLattice.span_eq_top
+
+/-- Over a localization, the product of two full lattices is a full lattice of the product. -/
+theorem IsFullLattice.prod_of_isLocalization {V W : Type*} [AddCommGroup V] [Module R V]
+    [Module A V] [IsScalarTower R A V] [AddCommGroup W] [Module R W] [Module A W]
+    [IsScalarTower R A W] (M : Submodule R V) (N : Submodule R W) [M.IsFullLattice A]
+    [N.IsFullLattice A] (S : Submonoid R) [IsLocalization S A] : (M.prod N).IsFullLattice A where
+  fg := (IsLattice.fg A M).prod (IsLattice.fg A N)
+  linearIndepOn _ _ h := h.localization A S
+  span_eq_top := by
+    rw [prod_coe, span_prod_eq (R := A) M.zero_mem N.zero_mem, IsFullLattice.span_eq_top,
+      IsFullLattice.span_eq_top, prod_top]
 
 /-- Over a localization, the intersection of two full lattices is a full lattice as soon as it is
 finitely generated. -/

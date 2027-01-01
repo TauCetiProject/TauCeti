@@ -819,18 +819,15 @@ end Pi
 
 section Prod
 
-variable {R A V W : Type*} [CommRing R] [Field A] [Algebra R A] [IsFractionRing R A]
+variable {R A V W : Type*} [CommRing R] [CommRing A] [Algebra R A] [IsFractionRing R A]
   [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
   [AddCommGroup W] [Module R W] [Module A W] [IsScalarTower R A W]
 
-/-- The product of two full lattices is a full lattice of the product. -/
+/-- Over the total ring of fractions, the product of two full lattices is a full lattice of the
+product. -/
 instance IsFullLattice.prod (M : Submodule R V) (N : Submodule R W) [M.IsFullLattice A]
-    [N.IsFullLattice A] : (M.prod N).IsFullLattice A where
-  __ := IsLattice.of_fg A ((IsLattice.fg A M).prod (IsLattice.fg A N))
-  span_eq_top := by
-    rw [Submodule.prod_coe, Submodule.span_prod_eq (R := A) M.zero_mem N.zero_mem,
-      _root_.Submodule.IsFullLattice.span_eq_top, _root_.Submodule.IsFullLattice.span_eq_top,
-      Submodule.prod_top]
+    [N.IsFullLattice A] : (M.prod N).IsFullLattice A :=
+  .prod_of_isLocalization M N (nonZeroDivisors R)
 
 end Prod
 

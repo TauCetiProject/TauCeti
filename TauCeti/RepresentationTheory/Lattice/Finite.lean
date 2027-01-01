@@ -41,8 +41,9 @@ of `L`, one exponent `N` serves for all `x` outside `𝔪 L`
 multiple `M` contained in `L` but not in `𝔪 L`, and then `𝔪 ^ N L ⊆ M ⊆ L`, which leaves finitely
 many `M`.
 
-Completeness enters through compactness, and semisimplicity cannot be dropped: see
-`TauCeti.Examples.RepresentationTheory.Lattice.Finite`.
+Completeness enters through compactness, and is assumed in the form `IsPrecomplete`, since a
+discrete valuation ring is always separated for the topology of its maximal ideal. Semisimplicity
+cannot be dropped: see `TauCeti.Examples.RepresentationTheory.Lattice.Finite`.
 
 ## References
 
@@ -62,11 +63,11 @@ namespace Representation
 section Irreducible
 
 variable {O K G V : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-  [IsAdicComplete (maximalIdeal O) O] [Finite (ResidueField O)] [Field K] [Algebra O K]
+  [IsPrecomplete (maximalIdeal O) O] [Finite (ResidueField O)] [Field K] [Algebra O K]
   [IsFractionRing O K] [Monoid G] [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
   {ρ : Representation K G V}
 
-omit [IsAdicComplete (maximalIdeal O) O] [Finite (ResidueField O)] in
+omit [IsPrecomplete (maximalIdeal O) O] [Finite (ResidueField O)] in
 /-- Let `O` be a discrete valuation ring with maximal ideal `𝔪` and fraction field `K`. In a stable
 lattice `S` of a representation over `K`, every vector whose orbit spans the representation space
 over `K` generates a subrepresentation over `O` containing some `𝔪 ^ n S`. For an irreducible
