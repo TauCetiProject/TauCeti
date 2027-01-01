@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PrescribedValues
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
 # The kernel of a pinned action
@@ -20,8 +21,8 @@ Let `H` be a pinned group over `k` with a root model `M` for a based root datum 
 (`TauCeti.SplitMaximalTorus.RootModel.PinnedAction`). This file shows that `L` and `a` have the same
 kernel, if `k` is a domain of characteristic zero: two elements of `Q` act on `H` by the same
 automorphism exactly when they act on the based root datum by the same automorphism. The same holds
-for the action on `H_S`, for a nonzero `k`-algebra `S`, and for the action on `H(R)`, for a domain
-`R` with infinitely many units.
+for the action on `H_S`, for a nonzero `k`-algebra `S`, and for the action on `H(R)`, if the unit
+group of `R` has exponent zero, for example if `R` is a domain with infinitely many units.
 
 One direction evaluates points of the torus on characters, and needs no hypothesis on `k`. The other
 direction is the uniqueness of pinned isomorphisms
@@ -123,11 +124,12 @@ theorem eq_of_baseChangeAction_eq {S : Type*} [CommRing S] [Nontrivial S] [Algeb
       CommHopfAlgCat.algHomBaseChangePointsMulEquiv_pointsAction,
       CommHopfAlgCat.pointsAction_congr h]
 
-/-- If two elements act in the same way on the `R`-points of the pinned group, for a domain `R` with
-infinitely many units, then they act in the same way on the based root datum. Over a field with two
-elements, for example, a split torus has only one point, so every action on its points is
+/-- If two elements act in the same way on the `R`-points of the pinned group, and the unit group of
+`R` has exponent zero, then they act in the same way on the based root datum. The condition holds
+for a domain `R` with infinitely many units (`Units.exponent_eq_zero_iff_infinite`). Over a field
+with two elements, for example, a split torus has only one point, so every action on its points is
 trivial. -/
-theorem eq_of_pointsAction_eq {R : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ] [Algebra k R]
+theorem eq_of_pointsAction_eq {R : Type*} [CommRing R] (hR : Monoid.exponent Rˣ = 0) [Algebra k R]
     (h : CommHopfAlgCat.pointsAction L.coordinate R q =
       CommHopfAlgCat.pointsAction L.coordinate R q') : a q = a q' := by
   refine Subtype.ext <| inv_injective <| eq_of_smul_eq_smul fun x : X ↦ sub_eq_zero.mp ?_
@@ -135,7 +137,7 @@ theorem eq_of_pointsAction_eq {R : Type*} [CommRing R] [IsDomain R] [Infinite R�
   have : Module.Free ℤ (Additive (Multiplicative X)) :=
     .of_equiv (AddEquiv.additiveMultiplicative X).symm.toIntLinearEquiv
   refine ofAdd_eq_one.mp <|
-    DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one (K := R) fun t ↦ ?_
+    DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one hR fun t ↦ ?_
   rw [ofAdd_sub, map_div, div_eq_one]
   exact L.apply_inv_smul_eq h t x
 
@@ -150,12 +152,12 @@ theorem coordinate_apply_eq_iff [IsDomain k] [CharZero k] :
   exact hq.eq (L.isPinnedIso_coordinate q')
 
 /-- Two elements act in the same way on the `R`-points of the pinned group exactly when they act in
-the same way on the based root datum, for a domain `R` with infinitely many units. -/
-theorem pointsAction_coordinate_apply_eq_iff {R : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ]
-    [Algebra k R] [IsDomain k] [CharZero k] :
+the same way on the based root datum, if the unit group of `R` has exponent zero. -/
+theorem pointsAction_coordinate_apply_eq_iff {R : Type*} [CommRing R]
+    (hR : Monoid.exponent Rˣ = 0) [Algebra k R] [IsDomain k] [CharZero k] :
     CommHopfAlgCat.pointsAction L.coordinate R q = CommHopfAlgCat.pointsAction L.coordinate R q' ↔
       a q = a q' :=
-  ⟨L.eq_of_pointsAction_eq,
+  ⟨L.eq_of_pointsAction_eq hR,
     fun h ↦ CommHopfAlgCat.pointsAction_congr (L.coordinate_apply_eq_iff.mpr h) R⟩
 
 /-- Two elements act in the same way on the base change of the pinned group to a nonzero algebra `S`
@@ -189,7 +191,8 @@ datum, for a domain `R` with infinitely many units. -/
 theorem pointsAction_coordinate_apply_eq_one_iff {R : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ]
     [Algebra k R] [IsDomain k] [CharZero k] :
     CommHopfAlgCat.pointsAction L.coordinate R q = 1 ↔ a q = 1 := by
-  simpa only [map_one] using L.pointsAction_coordinate_apply_eq_iff (R := R) (q' := 1)
+  simpa only [map_one] using L.pointsAction_coordinate_apply_eq_iff
+    ((Units.exponent_eq_zero_iff_infinite R).mpr inferInstance) (q' := 1)
 
 /-- An element acts on the pinned group with the same order as on the based root datum. -/
 @[simp]

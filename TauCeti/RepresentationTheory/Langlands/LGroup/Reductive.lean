@@ -10,7 +10,8 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.GroupWithZero.Units.Basic
-import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.RepresentationTheory.Langlands.LGroup.PinnedAction
 
 /-!
 # The L-group of a reductive group
@@ -25,7 +26,8 @@ commutative `K`-algebra `A` of coefficients.
 For `W = Γ_k` and the identity this is the Galois form of the L-group. For the Weil group of a local
 or global field `k` and its homomorphism to `Γ_k` it is the Weil form.
 
-If `f` is continuous, the L-group is a topological group for every topological ring of coefficients.
+If `W` is a topological group and `f` is continuous, the L-group is a topological group for every
+topological ring of coefficients.
 It is the direct product of `G^∨(A)` and `W`, compatibly with the topologies, if `W` acts trivially
 on the based root datum of `G`, for example if `G` is split. Conversely, if `A` is not the zero
 ring, then an element `w` of `W` commutes with `G^∨(A)` only if it acts trivially on the based root
@@ -41,7 +43,8 @@ datum.
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.isTopologicalGroup_lGroup`: the L-group is a topological group.
+* `TauCeti.AbsoluteRootData.isTopologicalGroup_lGroup`: the L-group is a topological group if `W`
+  is one and `f` is continuous.
 * `TauCeti.AbsoluteRootData.forall_commute_inl_inr_iff`: the elements of `W` which commute with the
   points of the dual group.
 
@@ -88,7 +91,8 @@ section Topology
 
 variable [TopologicalSpace W] [TopologicalSpace A] {f}
 
-/-- **The L-group of a reductive group is a topological group** if `W → Γ_k` is continuous. -/
+/-- **The L-group of a reductive group is a topological group** if `W` is a topological group and
+`W → Γ_k` is continuous. -/
 theorem isTopologicalGroup_lGroup [IsTopologicalGroup W] [IsTopologicalSemiring A]
     (hf : Continuous f) : IsTopologicalGroup (D.LGroup N f A) :=
   Langlands.LGroup.isTopologicalGroup (D.isOpen_ker_pinnedAction_coordinate _ hf) A
@@ -123,15 +127,12 @@ trivially on the based root datum of `G`**, for points in a nonzero ring. So the
 L-group do not commute if `W` acts nontrivially, as for a quasi-split unitary group. -/
 theorem forall_commute_inl_inr_iff [Nontrivial A] {w : W} :
     (∀ x, Commute (inl x : D.LGroup N f A) (inr w)) ↔ D.galoisAction (f w) = 1 := by
-  have hker : w ∈ (D.dualGroupAction N f).coordinate.ker ↔ D.galoisAction (f w) = 1 := by
-    rw [D.ker_pinnedAction_coordinate_eq_comap, Subgroup.mem_comap, MonoidHom.mem_ker]
-  refine ⟨fun h ↦ ?_, fun h ↦ Langlands.LGroup.commute_inl_inr_of_mem_ker (hker.mpr h)⟩
-  -- The points in the infinite field `K` embed into the points in `A`, and they detect the action.
-  rw [← hker, (D.dualGroupAction N f).ker_coordinate, ← PinnedAction.ker_pointsAction_coordinate
-    (D.dualGroupAction N f) K, MonoidHom.mem_ker]
-  refine MulEquiv.ext fun x ↦ AlgHom.mapValue_injective (φ := Algebra.ofId K A)
-    (algebraMap K A).injective ?_
-  have hx := (commute_inr_iff.mp (h (AlgHom.mapValue (Algebra.ofId K A) x))).1
-  rwa [left_inl, ← CommHopfAlgCat.mapValue_pointsAction] at hx
+  -- The unit group of `A` contains the unit group of the infinite field `K`.
+  have hA : Monoid.exponent Aˣ = 0 := by
+    rw [← Nat.zero_dvd, ← (Units.exponent_eq_zero_iff_infinite K).mpr inferInstance]
+    exact Monoid.exponent_dvd_of_monoidHom _ (Units.map_injective (algebraMap K A).injective)
+  rw [Langlands.LGroup.forall_commute_inl_inr_iff_of_pinnedAction _ hA, ← MonoidHom.mem_ker,
+    ← (D.dualGroupAction N f).ker_coordinate, D.ker_pinnedAction_coordinate_eq_comap,
+    Subgroup.mem_comap, MonoidHom.mem_ker]
 
 end TauCeti.AbsoluteRootData

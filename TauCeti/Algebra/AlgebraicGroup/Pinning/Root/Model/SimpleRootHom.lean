@@ -25,8 +25,9 @@ action `a`, then `q · x_i(c) = x_{a(q) i}(c)` for every `c` in an algebra over 
 preserves the simple root groups together with their parametrizations.
 
 The uniqueness holds in every characteristic, since the multiples `n α_i` with `n ≥ 2` are not
-weights of `T` on `Lie G`. The existence of `x_i` is not proved here. For a system of root groups it
-is `TauCeti.SplitMaximalTorus.RootGroups.isSimpleRootHom_rootHom`.
+weights of `T` on `Lie G`. The existence of `x_i` is not proved in general, but only for a system of
+root groups with the root vectors of the pinning
+(`TauCeti.SplitMaximalTorus.RootGroups.isSimpleRootHom_rootHom`).
 
 ## Main definitions
 
@@ -40,6 +41,10 @@ is `TauCeti.SplitMaximalTorus.RootGroups.isSimpleRootHom_rootHom`.
   the simple root homomorphisms.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.pointsAction_simpleRootHom`: **a lift of a based
   action permutes the simple root homomorphisms.**
+* `TauCeti.SplitMaximalTorus.RootModel.isSimpleRootHom_map_iff`: the transport of a root model along
+  an isomorphism of based root data has the same simple root homomorphisms.
+* `TauCeti.SplitMaximalTorus.RootGroups.isSimpleRootHom_rootHom`: the root groups of the simple
+  roots are the simple root homomorphisms, if they have the root vectors of the pinning.
 
 ## References
 

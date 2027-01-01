@@ -125,13 +125,14 @@ theorem descendSplittingField_coordinate_apply
 
 section Torus
 
-variable {S : Type u} [CommRing S] [ConnectedSpace (PrimeSpectrum S)]
+variable {W : Type*} [Monoid W] {f : W →* Field.absoluteGaloisGroup k}
+  {S : Type u} [CommRing S] [ConnectedSpace (PrimeSpectrum S)]
   {H' : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S H'] [Algebra.Smooth S H']
   {p' : Pinning S H' r} {N' : p'.torus.RootModel p'.borel D.base.flip}
 
 /-- **The action on the maximal torus of the dual group** is the action on homomorphisms out of the
-coweights: `(w • t) y = t (w⁻¹ • y)`, where `W` acts on the coweights through the Galois action on
-the based root datum. -/
+coweights: `(w • t) y = t ((f w)⁻¹ • y)`, where the absolute Galois group acts on the coweights
+through the Galois action on the based root datum. -/
 theorem pinnedAction_pointsAction_torusPoints
     (L : N'.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f)) {A : Type*}
     [CommRing A] [Algebra S A] (w : W) (t : Multiplicative Y →* Aˣ) :
@@ -150,15 +151,16 @@ end Torus
 
 section Field
 
-variable {K : Type u} [Field K] [CharZero K] {H' : _root_.CommHopfAlgCat.{u} K}
+variable {W W' : Type*} [Monoid W] [Monoid W'] {K : Type u} [Field K] [CharZero K]
+  {H' : _root_.CommHopfAlgCat.{u} K}
   [Algebra.FiniteType K H'] [Algebra.Smooth K H'] {p' : Pinning K H' r}
   (N' : p'.torus.RootModel p'.borel D.base.flip)
 
 /-- **The action on the dual group of a reductive group.** Let `G` be a reductive group over `k`
 with an absolute root datum `D`, and let `N'` realize the dual based root datum on a pinned group
-over a field of characteristic zero. A group `W` over the absolute Galois group of `k` acts on this
-pinned group by the unique lift of its action on the dual based root datum. For the absolute Galois
-group itself take `f` to be the identity. -/
+over a field of characteristic zero. A group `W` (or only a monoid) over the absolute Galois group
+of `k` acts on this pinned group by the unique lift of its action on the dual based root datum. For
+the absolute Galois group itself take `f` to be the identity. -/
 def dualGroupAction (f : W →* Field.absoluteGaloisGroup k) :
     N'.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f) :=
   N'.pinnedLift _
@@ -166,7 +168,7 @@ def dualGroupAction (f : W →* Field.absoluteGaloisGroup k) :
 /-- The action of `W'` through a homomorphism `g : W' → W` over the absolute Galois group is the
 restriction of the action of `W` along `g`. -/
 @[simp]
-theorem dualGroupAction_coordinate_comp {W' : Type*} [Group W'] (g : W' →* W) :
+theorem dualGroupAction_coordinate_comp (f : W →* Field.absoluteGaloisGroup k) (g : W' →* W) :
     (D.dualGroupAction N' (f.comp g)).coordinate = (D.dualGroupAction N' f).coordinate.comp g :=
   (congrArg PinnedAction.coordinate (Subsingleton.elim (D.dualGroupAction N' (f.comp g))
     ((D.dualGroupAction N' f).comp g))).trans (PinnedAction.comp_coordinate _ g)
