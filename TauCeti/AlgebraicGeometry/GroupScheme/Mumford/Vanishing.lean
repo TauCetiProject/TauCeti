@@ -53,15 +53,10 @@ theorem unitHom_eq_zero_of_mem_ker_mumfordClass_of_ne_one {L : InvertibleSheaf G
     (s : 𝟙_ G.left.Modules ⟶ L.obj) : s = 0 := by
   by_contra hs
   have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom
-  have : Subsingleton (LineBundleClass (𝟙_ (Over (Spec (.of K)))).left) :=
-    inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of K))))
   -- The inversion is an isomorphism with `[-1]^* L ≅ L^∨`.
   have hinv : LineBundleClass.pullback ι[G].left (LineBundleClass.mk L) =
-      LineBundleClass.mk L.dual := by
-    have h := pullback_zpow_id_of_mem_ker_mumfordClass hL (-1)
-    rwa [zpow_neg_one, ← GrpObj.inv_eq_inv, Subsingleton.elim
-      (LineBundleClass.pullback η[G].left (LineBundleClass.mk L)) 1, LineBundleClass.pullback_one,
-      one_zpow, _root_.mul_one, zpow_neg_one, LineBundleClass.inv_mk] at h
+      LineBundleClass.mk L.dual :=
+    (pullback_inv_left_of_mem_ker_mumfordClass hL).trans (LineBundleClass.inv_mk L)
   obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp ((LineBundleClass.pullback_mk _ _).symm.trans hinv)
   let F := Scheme.Modules.pullback ι[G].left
   have : F.IsEquivalence := inferInstance

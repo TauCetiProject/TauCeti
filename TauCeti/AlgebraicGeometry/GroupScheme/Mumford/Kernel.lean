@@ -30,7 +30,8 @@ at a point `a : T ⟶ G` lies in the kernel for the base change `G_T`
 `x ↦ x^*c / 1^*c` is a homomorphism from `T`-points of `G` to `Pic(T)`
 (`kerMumfordClassPointHom`). On a group scheme, taking `x = 𝟙 G` (the universal point) gives
 `[n]^*c = cⁿ · π^*(e^*c)^{1 - n}` for every integer `n`
-(`pullback_zpow_id_of_mem_ker_mumfordClass`).
+(`pullback_zpow_id_of_mem_ker_mumfordClass`). If every line bundle on `S` is trivial, this gives
+`[-1]^*c = c⁻¹` (`pullback_inv_left_of_mem_ker_mumfordClass`).
 
 The quotient `MumfordQuotient G = Pic(G) / ker (mumfordClass G)` carries an injective homomorphism
 `MumfordQuotient.toMumfordClass` into `Pic(G ×ₛ G)`, so two classes have the same image in it
@@ -249,6 +250,19 @@ theorem pullback_zpow_id_of_mem_ker_mumfordClass {G : Over S} [GrpObj G]
       c ^ n * LineBundleClass.pullback G.hom (LineBundleClass.pullback η[G].left c) ^ (1 - n) := by
   rw [pullback_zpow_of_mem_ker_mumfordClass hc, Over.id_left, LineBundleClass.pullback_id,
     Hom.one_def, Over.comp_left, Over.toUnit_left, LineBundleClass.pullback_comp]
+
+/-- **Classes in the kernel of the Mumford correspondence are antisymmetric** if every line bundle
+on the base `S` is trivial, for example if `S` is the spectrum of a field: `[-1]^*c = c⁻¹`. -/
+theorem pullback_inv_left_of_mem_ker_mumfordClass [Subsingleton (LineBundleClass S)] {G : Over S}
+    [GrpObj G] {c : LineBundleClass G.left} (hc : c ∈ (mumfordClass G).ker) :
+    LineBundleClass.pullback ι[G].left c = c⁻¹ := by
+  -- The unit object of `Over S` has underlying scheme `S`.
+  have : Subsingleton (LineBundleClass (𝟙_ (Over S)).left) :=
+    inferInstanceAs (Subsingleton (LineBundleClass S))
+  have h := pullback_zpow_id_of_mem_ker_mumfordClass hc (-1)
+  rwa [zpow_neg_one, ← GrpObj.inv_eq_inv, Subsingleton.elim
+    (LineBundleClass.pullback η[G].left c) 1, LineBundleClass.pullback_one, one_zpow,
+    _root_.mul_one, zpow_neg_one] at h
 
 /-! ### The quotient by the kernel -/
 

@@ -43,7 +43,10 @@ line bundles have the same Néron–Tate height, by
   `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_tateLimit_of_antisymmetric`: for
   symmetric and antisymmetric classes, `h^NT_c` is a single Tate limit.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_pullback_toSchemeHom`:
-  `h^NT_(φ^* c) = h^NT_c ∘ φ` for a homomorphism `φ` of abelian varieties.
+  `h^NT_(φ^* c) = h^NT_c ∘ φ` for a homomorphism `φ` of abelian varieties. It is a case of
+  `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_mul_of_weilHeight_eq_smul_pullback`:
+  an identity of Weil heights along a homomorphism of groups of points holds exactly for the
+  Néron–Tate heights.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_zsmul_of_symmetric` and
   `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_zsmul_of_antisymmetric`:
   `h^NT_c(n P) = n² h^NT_c(P)` for symmetric `c` and `h^NT_c(n P) = n h^NT_c(P)` for
@@ -282,19 +285,58 @@ theorem neronTateHeight_eq_zero_of_isOfFinOrder {c : LineBundleClass A.toScheme}
 
 /-! ### Functoriality and multiplication by integers -/
 
+/-- **Transport of the Néron–Tate height along a homomorphism of groups of points.** Let `A` and `B`
+be abelian varieties, possibly over different base fields, and `e : A(Ω) → B(Ω')` a homomorphism of
+groups. If the Weil height of `c` is `r` times the pullback along `e` of the Weil height of `d`, up
+to bounded functions, then the same holds exactly for the Néron–Tate heights:
+`h^NT_c(P) = r h^NT_d(e(P))`. -/
+theorem neronTateHeight_eq_mul_of_weilHeight_eq_smul_pullback {K' : Type u} [Field K']
+    [Height.GeneralizedGlobalField K'] {B : AbelianVariety K'} {Ω' : Type u} [Field Ω']
+    [Algebra K' Ω'] [Algebra.IsAlgebraic K' Ω'] {c : LineBundleClass A.toScheme}
+    {d : LineBundleClass B.toScheme} (e : A.Points Ω →+ B.Points Ω') {r : ℝ}
+    (h : A.weilHeight Ω (.ofMul c) = r • HeightClass.pullback e (B.weilHeight Ω' (.ofMul d)))
+    (P : A.Points Ω) : A.neronTateHeight Ω c P = r * B.neronTateHeight Ω' d (e P) := by
+  obtain ⟨q, l, hq, hl, hd, hd'⟩ := exists_neronTateHeight_eq_add Ω' d
+  have key := neronTateHeight_eq_add Ω (c := c) (q := r • (q ∘ e)) (l := r • (l ∘ e))
+    (fun Q ↦ by simp only [Pi.smul_apply, Function.comp_apply, map_nsmul, hq, mul_smul_comm])
+    (fun Q ↦ by simp only [Pi.smul_apply, Function.comp_apply, map_nsmul, hl, mul_smul_comm])
+    (by rw [h, ← hd, HeightClass.pullback_mk, ← smul_add, ← Pi.add_comp,
+      ← Submodule.Quotient.mk_smul])
+  rw [key, hd']
+  simp only [Pi.add_apply, Pi.smul_apply, Function.comp_apply, smul_eq_mul, mul_add]
+
 /-- **Functoriality of the Néron–Tate height.** For a homomorphism `φ : A ⟶ B` of abelian varieties,
 `h^NT_(φ^* c)(P) = h^NT_c(φ(P))`. -/
 theorem neronTateHeight_pullback_toSchemeHom {B : AbelianVariety K} (φ : A ⟶ B)
     (c : LineBundleClass B.toScheme) :
     A.neronTateHeight Ω (LineBundleClass.pullback (Hom.toSchemeHom φ) c) =
       B.neronTateHeight Ω c ∘ Points.mapHom Ω φ := by
-  obtain ⟨q, l, hq, hl, h, h'⟩ := exists_neronTateHeight_eq_add Ω c
-  rw [h']
-  refine neronTateHeight_eq_add Ω (q := q ∘ Points.mapHom Ω φ) (l := l ∘ Points.mapHom Ω φ)
-    (fun P ↦ ?_) (fun P ↦ ?_) ?_
-  · simp only [Function.comp_apply, map_nsmul, hq]
-  · simp only [Function.comp_apply, map_nsmul, hl]
-  · rw [weilHeight_pullback_toSchemeHom, ← h, HeightClass.pullback_mk, Pi.add_comp]
+  funext P
+  rw [neronTateHeight_eq_mul_of_weilHeight_eq_smul_pullback Ω (Points.mapHom Ω φ) (r := 1)
+    (by rw [weilHeight_pullback_toSchemeHom, one_smul]) P, one_mul, Function.comp_apply]
+
+open scoped Hom in
+/-- The Néron–Tate height of `[-1]^* c` at `P` is the Néron–Tate height of `c` at `-P`. -/
+@[simp]
+theorem neronTateHeight_pullback_inv (c : LineBundleClass A.toScheme) (P : A.Points Ω) :
+    A.neronTateHeight Ω (LineBundleClass.pullback ι[A.toOver].left c) P =
+      A.neronTateHeight Ω c (-P) := by
+  have h := congrFun (neronTateHeight_pullback_toSchemeHom Ω (𝟙 A)⁻¹ c) P
+  rwa [Hom.toSchemeHom, Hom.toOverHom_inv, Hom.toOverHom_id,
+    LineBundleClass.pullback_inv_point, Over.id_left, LineBundleClass.pullback_id,
+    Function.comp_apply, Points.mapHom_inv, Points.mapHom_id] at h
+
+/-- The Néron–Tate height of a symmetric class is an even function. -/
+theorem neronTateHeight_neg_of_symmetric {c : LineBundleClass A.toScheme}
+    (hc : LineBundleClass.pullback ι[A.toOver].left c = c) (P : A.Points Ω) :
+    A.neronTateHeight Ω c (-P) = A.neronTateHeight Ω c P := by
+  rw [← neronTateHeight_pullback_inv, hc]
+
+/-- The Néron–Tate height of an antisymmetric class is an odd function. -/
+theorem neronTateHeight_neg_of_antisymmetric {c : LineBundleClass A.toScheme}
+    (hc : LineBundleClass.pullback ι[A.toOver].left c = c⁻¹) (P : A.Points Ω) :
+    A.neronTateHeight Ω c (-P) = -A.neronTateHeight Ω c P := by
+  rw [← neronTateHeight_pullback_inv, hc, neronTateHeight_inv, Pi.neg_apply]
 
 /-- **The Néron–Tate height of a symmetric class** satisfies `h^NT_c(n P) = n² h^NT_c(P)` for every
 integer `n`. -/

@@ -25,6 +25,11 @@ function,
 * `h_c(n P) = n h_c(P)` if `c` is antisymmetric, that is `[-1]^* c = c⁻¹`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.pullback_zsmul_weilHeight_of_antisymmetric`).
 
+The Weil height on `A(Ω)` is compatible with extension of `Ω`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.pullback_map_weilHeight`), and a finite extension
+`K' / K` of the base field multiplies it by `[K' : K]`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.weilHeight_pullback_baseChangeπ`).
+
 ## References
 
 * B. Conrad, *Chow's K/k-image and K/k-trace, and the Lang–Néron theorem*, Enseign. Math. 52
@@ -103,6 +108,47 @@ theorem weilHeight_pullback_toSchemeHom (φ : A ⟶ B) (c : LineBundleClass B.to
   congr 2
   funext P
   exact Additive.toMul.injective (Points.toMul_mapHom φ P).symm
+
+/-- **Extension of the field of values.** The Weil height on `A(Ω)` is the restriction of the Weil
+height on `A(Ω')` along the map `A(Ω) → A(Ω')` of a homomorphism `f : Ω → Ω'` of algebraic
+extensions of `K`. -/
+theorem pullback_map_weilHeight {Ω' : Type u} [Field Ω'] [Algebra K Ω'] [Algebra.IsAlgebraic K Ω']
+    (f : Ω →ₐ[K] Ω') (c : Additive (LineBundleClass A.toScheme)) :
+    HeightClass.pullback (Points.map f) (A.weilHeight Ω' c) = A.weilHeight Ω c := by
+  have := A.isProjectiveOver
+  have h : Points.schemePointsEquiv A Ω' ∘ Points.map f =
+      SchemePointTopology.mapAlgHom f ∘ Points.schemePointsEquiv A Ω := by
+    funext P
+    refine Subtype.ext ?_
+    simp only [Function.comp_apply, SchemePointTopology.mapAlgHom_val,
+      Points.schemePointsEquiv_apply_val, Points.toMul_map_left]
+  rw [weilHeight_apply, weilHeight_apply, ← pullback_mapAlgHom_weilHeight K Ω f c,
+    ← LinearMap.comp_apply, ← HeightClass.pullback_comp, h, HeightClass.pullback_comp,
+    LinearMap.comp_apply]
+
+/-- **Change of the base field.** Let `K'` be a finite extension of `K` inside `Ω`, with the places
+extended from `K`. Under the identification `A_{K'}(Ω) = A(Ω)`, the Weil height relative to `K'` of
+the base change of `c` to `A_{K'}` is `[K' : K]` times the Weil height of `c` relative to `K`. -/
+theorem weilHeight_pullback_baseChangeπ (K' : Type u) [Field K'] [Algebra K K']
+    [FiniteDimensional K K'] [Algebra K' Ω] [IsScalarTower K K' Ω] [Algebra.IsAlgebraic K' Ω]
+    (c : LineBundleClass A.toScheme) :
+    (letI := Height.GeneralizedGlobalField.extend K K';
+      (A.baseChange K').weilHeight Ω (.ofMul (LineBundleClass.pullback (A.baseChangeπ K') c))) =
+      Module.finrank K K' • HeightClass.pullback (Points.baseChangeEquiv A K' Ω)
+        (A.weilHeight Ω (.ofMul c)) := by
+  let := Height.GeneralizedGlobalField.extend K K'
+  have := A.isProjectiveOver
+  have := (A.baseChange K').isProjectiveOver
+  have hf : A.baseChangeπ K' ≫ (A.toScheme ↘ Spec (.of K)) =
+      ((A.baseChange K').toScheme ↘ Spec (.of K')) ≫ Spec.algebraMap K K' :=
+    (A.isPullback_baseChangeπ K').w
+  rw [weilHeight_apply, weilHeight_apply, weilHeight_pullback_extend K Ω K' _ hf c,
+    map_nsmul, ← LinearMap.comp_apply, ← HeightClass.pullback_comp, ← LinearMap.comp_apply,
+    ← HeightClass.pullback_comp]
+  refine congrArg (Module.finrank K K' • HeightClass.pullback · _) (funext fun P ↦ ?_)
+  refine Subtype.ext ?_
+  simp only [Function.comp_apply, SchemePointTopology.map_val, SchemePointTopology.restrictBase_val,
+    Points.schemePointsEquiv_apply_val, Points.toMul_baseChangeEquiv_left]
 
 private theorem pullback_zsmul_weilHeight {c : LineBundleClass A.toScheme} {n m : ℤ}
     (h : LineBundleClass.pullback (Hom.toSchemeHom (mulBy A n)) c = c ^ m) :
