@@ -105,9 +105,7 @@ theorem eval_hsymm_fin_two {R : Type*} [CommSemiring R] (f : Fin 2 → R) (d : �
       = ∑ i ∈ Finset.range (d + 1), f 0 ^ i * f 1 ^ (d - i) := by
   rw [eval_hsymm, ← Fin.sum_univ_eq_sum_range _ (d + 1),
     ← Equiv.sum_comp (symFinTwoEquiv d).symm]
-  refine Fintype.sum_congr _ _ fun i => ?_
-  rw [coe_symFinTwoEquiv_symm_apply]
-  simp
+  exact Fintype.sum_congr _ _ fun i => prod_map_symFinTwoEquiv_symm f i
 
 /-- **The monomial expansion of the complete homogeneous symmetric polynomial**: `h_d` is the sum of
 the monomials `∏ᵢ X_i ^ γ_i` over the exponent vectors `γ` of total degree `d`.  This is the

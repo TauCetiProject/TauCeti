@@ -93,6 +93,18 @@ theorem congr_isConj (h : π.HasSatakeParameterAt v t) (ht : IsConj t t') :
     π.HasSatakeParameterAt v t' :=
   hasSatakeParameterAt_iff.2 ((hasSatakeParameterAt_iff.1 h).congr_isConj ht)
 
+/-- A Satake parameter at a place is semisimple. -/
+theorem isSemisimple (h : π.HasSatakeParameterAt v t) :
+    Module.End.IsSemisimple t.val.mulVecLin :=
+  (hasSatakeParameterAt_iff.1 h).isSemisimple
+
+/-- A semisimple matrix with the characteristic polynomial of a Satake parameter at a place is a
+Satake parameter there. -/
+theorem congr_charpoly (h : π.HasSatakeParameterAt v t)
+    (ht' : Module.End.IsSemisimple t'.val.mulVecLin) (ht : t.val.charpoly = t'.val.charpoly) :
+    π.HasSatakeParameterAt v t' :=
+  hasSatakeParameterAt_iff.2 ((hasSatakeParameterAt_iff.1 h).congr_charpoly ht' ht)
+
 /-- **The Satake parameter at a place and the central character.** If scalar matrices act on `π`
 through a character `ω` of the finite ideles and `π` has the Satake parameter `t` at `v`, then `ω`
 is trivial on the units at `v`, and `det t = ω(ϖ)` for every uniformizer `ϖ` at `v`. -/

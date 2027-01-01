@@ -44,6 +44,8 @@ two forms above.
 
 ## Main results
 
+* `TauCeti.Langlands.LHom.isWeakLift_iff_charpoly_eq`: along an admissible L-homomorphism, weak
+  lifts are characterized by the characteristic polynomials of the Satake parameters.
 * `TauCeti.Langlands.LHom.isWeakLift_id_iff`: `π` is a weak lift of itself along the
   identity exactly if it has Satake parameters at almost all places.
 * `TauCeti.Langlands.LHom.IsWeakLift.comp`: weak lifts compose.
@@ -121,6 +123,17 @@ theorem isWeakLift_iff_forall :
     fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩)
   exact (h w hw).congr_isConj <| φ.generalLinearHom.toMonoidHom.map_isConj <|
     (Prod.isConj_iff _ _).2 ⟨ht.isConj ht', .refl w⟩
+
+/-- **Weak lifts along admissible L-homomorphisms and characteristic polynomials**: `P` is a weak
+lift of `π` exactly if, at almost all places `v`, there is a Satake parameter `t` of `π` such that
+for all `w ∈ Φ v` some Satake parameter of `P` has the characteristic polynomial of `φ(t, w)`. -/
+theorem isWeakLift_iff_charpoly_eq (hφ : φ.IsAdmissible) :
+    φ.IsWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t ∧
+      ∀ w ∈ Φ v, ∃ s, P.HasSatakeParameterAt v s ∧
+        s.val.charpoly = (φ.generalLinearHom (t, w)).val.charpoly :=
+  eventually_congr <| .of_forall fun _ ↦ exists_congr fun _ ↦ and_congr_right fun ht ↦
+    forall₂_congr fun _ _ ↦ ⟨fun h ↦ ⟨_, h, rfl⟩, fun ⟨_, hs, h⟩ ↦
+      hs.congr_charpoly (hφ.isSemisimple_generalLinearHom ht.isSemisimple) h⟩
 
 /-- **Weak lifts depend only on the conjugacy classes of the Frobenius elements**: if at almost all
 places every element of `Φ' v` is conjugate to an element of `Φ v`, then a weak lift for `Φ` is a
