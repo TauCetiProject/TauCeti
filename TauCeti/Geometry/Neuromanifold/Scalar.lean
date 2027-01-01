@@ -51,23 +51,19 @@ section Fibres
 
 variable {M : Type*} [MulOneClass M]
 
-/-- A coefficient `a` is recovered from the function `x ↦ a * x` by evaluating at `1`. -/
-private theorem mul_apply_injective : Function.Injective fun (a : M) (x : M) => a * x :=
-  fun a b h => by simpa using congrFun h 1
-
 /-- Two parameters of a scalar model are equivalent exactly when they have the same coefficient:
 the realized function `x ↦ φ w * x` takes the value `φ w` at `1`. -/
 theorem parameterSetoid_mul_iff (φ : W → M) (w v : W) :
     parameterSetoid (fun w (x : M) => φ w * x) w v ↔ φ w = φ v := by
   rw [(parameterSetoid_eq_ker_iff (E := fun a (x : M) => a * x) (c := φ) fun _ => rfl).2
-    mul_apply_injective.injOn, Setoid.ker_def]
+    (smul_left_injective' (M := M) (α := M)).injOn, Setoid.ker_def]
 
 /-- The fibre of a scalar model over the function `x ↦ a * x` is the set of parameters with
 coefficient `a`. -/
 @[simp] theorem fiber_mul_mul (φ : W → M) (a : M) :
     fiber (fun w (x : M) => φ w * x) (fun x => a * x) = φ ⁻¹' {a} :=
-  fiber_apply_eq_preimage (E := fun a (x : M) => a * x) (c := φ) mul_apply_injective
-    (fun _ => rfl) a
+  fiber_apply_eq_preimage (E := fun a (x : M) => a * x) (c := φ)
+    (smul_left_injective' (M := M) (α := M)) (fun _ => rfl) a
 
 end Fibres
 
