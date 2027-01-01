@@ -63,7 +63,9 @@ the derivative of a branch through a substitution of degree `d ≤ m` lies in `L
 multiplies the exponent, the margin survives exactly when `K (m² - 1) < m²`
 (`TauCeti.mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`); for the distortion
 `K = (1 + k) / (1 - k)` of a Beltrami bound `k < 1` this is `k (2m² - 1) < 1`
-(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`). The Morrey
+(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`), and some such `k`
+exists for each `m ≥ 1`
+(`TauCeti.exists_pos_lt_one_one_add_div_one_sub_mul_lt_two`). The Morrey
 exponent of `p_m` is `1 - 2 / p_m = 1 / (m + 1)` (`TauCeti.one_sub_two_div_two_add_two_div`), and
 for `0 < k ≤ m`, `p_m (1 - 2 / k) ≤ p_m (1 - 2 / m) = 2 - 2 / m - 4 / m² < 2`
 (`TauCeti.two_add_two_div_mul_one_sub_two_div_le`, `TauCeti.two_add_two_div_mul_one_sub_two_div`,
@@ -134,6 +136,24 @@ theorem one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff {m k 
     div_lt_iff₀ (sub_pos.2 hk)]
   -- `(1 + k) (m² - 1) < m² (1 - k)` is `k (2m² - 1) < 1` after expanding.
   constructor <;> intro h <;> linarith
+
+/-- For each `m ≥ 1` some Beltrami bound `k ∈ (0, 1)` has a distortion `K = (1 + k) / (1 - k) ≥ 1`
+which keeps the exponent `p_m (1 - 1 / m)` below `2`: for instance `k = 1 / (2m²)`. -/
+theorem exists_pos_lt_one_one_add_div_one_sub_mul_lt_two {m : ℕ} (hm : m ≠ 0) :
+    ∃ k : ℝ, 0 < k ∧ k < 1 ∧ 1 ≤ (1 + k) / (1 - k) ∧
+      (1 + k) / (1 - k) * ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 := by
+  have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hm)
+  have hM : (2 : ℝ) ≤ 2 * (m : ℝ) ^ 2 := by nlinarith
+  set k := (2 * (m : ℝ) ^ 2)⁻¹
+  have hk₀ : 0 < k := inv_pos.2 (by linarith)
+  have hk : k < 1 := inv_lt_one_of_one_lt₀ (by linarith)
+  have hk2 : k * (2 * (m : ℝ) ^ 2) = 1 := inv_mul_cancel₀ (by linarith)
+  refine ⟨k, hk₀, hk, ?_, (one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff
+    (Nat.cast_ne_zero.2 hm) hk).2 ?_⟩
+  · rw [one_le_div (sub_pos.2 hk)]
+    linarith
+  · rw [mul_sub, hk2]
+    linarith
 
 /-- The Morrey exponent of `p_m = 2 + 2 / m` is `1 - 2 / p_m = 1 / (m + 1)`. -/
 theorem one_sub_two_div_two_add_two_div {m : ℝ} (hm : m ≠ 0) (hm₁ : m + 1 ≠ 0) :
