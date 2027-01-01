@@ -309,19 +309,13 @@ theorem mirabolicGL_eq_columnRowFixingSubgroup :
     mirabolicGL F n = columnRowFixingSubgroup F ∅ {Fin.last n} :=
   (rfl)
 
-/-- The mirabolic subgroup consists of the left corner matrices. -/
-theorem range_uncurry_leftCornerGL_eq_mirabolicGL :
-    Set.range (Function.uncurry (leftCornerGL : GL (Fin n) F → (Fin n → F) → _)) =
-      mirabolicGL F n := by
-  rw [mirabolicGL_eq_columnRowFixingSubgroup, range_uncurry_leftCornerGL]
-
 variable {F n}
 
 /-- An invertible matrix is mirabolic exactly when its last row is the last standard row. -/
 theorem mem_mirabolicGL_iff {g : GL (Fin (n + 1)) F} :
     g ∈ mirabolicGL F n ↔ ∀ j, (g : Matrix (Fin (n + 1)) (Fin (n + 1)) F) (Fin.last n) j =
       (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) F) (Fin.last n) j := by
-  rw [← SetLike.mem_coe, ← range_uncurry_leftCornerGL_eq_mirabolicGL,
+  rw [mirabolicGL_eq_columnRowFixingSubgroup, ← SetLike.mem_coe, ← range_uncurry_leftCornerGL,
     mem_range_uncurry_leftCornerGL_iff]
 
 namespace mirabolicGL
@@ -329,7 +323,7 @@ namespace mirabolicGL
 /-- The matrix `[[a, x], [0, 1]]` as an element of the mirabolic subgroup. -/
 def mk (a : GL (Fin n) F) (x : Fin n → F) : mirabolicGL F n :=
   ⟨leftCornerGL a x, by
-    rw [← SetLike.mem_coe, ← range_uncurry_leftCornerGL_eq_mirabolicGL]
+    rw [mirabolicGL_eq_columnRowFixingSubgroup, ← SetLike.mem_coe, ← range_uncurry_leftCornerGL]
     exact ⟨(a, x), rfl⟩⟩
 
 @[simp]
@@ -340,7 +334,7 @@ theorem coe_mk (a : GL (Fin n) F) (x : Fin n → F) :
 /-- Every element of the mirabolic subgroup has the form `[[a, x], [0, 1]]`. -/
 theorem exists_eq_mk (g : mirabolicGL F n) : ∃ a x, g = mk a x := by
   obtain ⟨g, hg⟩ := g
-  rw [← SetLike.mem_coe, ← range_uncurry_leftCornerGL_eq_mirabolicGL] at hg
+  rw [mirabolicGL_eq_columnRowFixingSubgroup, ← SetLike.mem_coe, ← range_uncurry_leftCornerGL] at hg
   obtain ⟨⟨a, x⟩, rfl⟩ := hg
   exact ⟨a, x, rfl⟩
 

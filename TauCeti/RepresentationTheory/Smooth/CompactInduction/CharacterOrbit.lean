@@ -379,13 +379,17 @@ theorem compactInductionToRep_injective :
 /-- **The Bernstein–Zelevinsky exact sequence**: if the orbit of `θ` consists of the nonzero points
 of `Y`, then the image of `c-Ind_H^G V_{N,θ}` in `V` is the kernel of `V → V_N`. -/
 theorem exact_compactInductionToRep_toCoinvariantsMkQ :
-    Exact (h.compactInductionToRep ρ hL hq) (ρ.toCoinvariantsMkQ N) := fun v ↦ by
-  refine (Coinvariants.mk_eq_zero (ρ.comp N.subtype)).trans ⟨fun hv ↦ ⟨_,
-    h.compactInductionToRep_coinvariantsKerEquivCompactInduction ρ hL hq ⟨v, hv⟩⟩, ?_⟩
-  rintro ⟨f, rfl⟩
-  obtain ⟨v, rfl⟩ := EquivLike.surjective (h.coinvariantsKerEquivCompactInduction ρ hL hq) f
-  rw [compactInductionToRep_coinvariantsKerEquivCompactInduction]
-  exact v.property
+    Exact (h.compactInductionToRep ρ hL hq) (ρ.toCoinvariantsMkQ N) := by
+  have hsub : (ρ.toCoinvariantsKerSubtype N).toLinearMap =
+      (Coinvariants.ker (ρ.comp N.subtype)).subtype :=
+    LinearMap.ext (ρ.toCoinvariantsKerSubtype_apply N)
+  have hex := (LinearEquiv.precomp_exact_iff_exact
+    (e := (h.coinvariantsKerEquivCompactInduction ρ hL hq).symm.toLinearEquiv)).2
+      (exact_subtype_mkQ (Coinvariants.ker (ρ.comp N.subtype)))
+  rw [← hsub, Equiv.toLinearEquiv_toLinearMap, ← IntertwiningMap.comp_toLinearMap,
+    ← compactInductionToRep, IntertwiningMap.coe_toLinearMap] at hex
+  -- The quotient map to the coinvariants is `Submodule.mkQ` of its kernel by definition.
+  exact hex
 
 end IsOpenCharacterOrbit
 
