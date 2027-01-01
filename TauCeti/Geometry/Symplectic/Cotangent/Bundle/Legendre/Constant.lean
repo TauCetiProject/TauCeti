@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hamilton
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Legendre.Metric
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.IntegralCurve.Prod
 
 /-!
 # The kinetic Hamiltonian of a metric with constant coefficients
@@ -28,8 +26,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`, for a metric `
 
 * `hamiltonianVectorField_kineticHamiltonian_of_forall_apply_eq`: the Hamiltonian vector field of
   the kinetic Hamiltonian is `(p^♯, 0)`.
-* `isMIntegralCurve_kineticHamiltonian_iff_of_forall_apply_eq`: its integral curves are
-  `t ↦ (q + t p^♯, p)`.
+* `isMIntegralCurveOn_kineticHamiltonian_iff_of_forall_apply_eq`: its integral curves on an interval
+  are `t ↦ (q + (t - t₀) p^♯, p)`.
 
 ## References
 
@@ -97,58 +95,33 @@ theorem hamiltonianVectorField_kineticHamiltonian_of_forall_apply_eq
   exact congrArg (fun v : E ↦ ((v, 0) : E × (E →L[ℝ] ℝ)))
     (sharp_eq_inverse_of_forall_apply_eq hg z.proj z.snd).symm
 
-/-- The integral curves of the field `(q, p) ↦ (S p, 0)` on a product of normed spaces are the lines
-`t ↦ (q + t S(p), p)`. -/
-private theorem isMIntegralCurve_apply_snd_zero_iff {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] (S : G → F) {c : ℝ → F × G} :
-    IsMIntegralCurve (I := 𝓘(ℝ, F × G)) c (fun y ↦ ((S y.2, 0) : F × G)) ↔
-      ∀ t, c t = ((c 0).1 + t • S (c 0).2, (c 0).2) := by
-  refine ⟨fun h t ↦ ?_, fun h ↦ isMIntegralCurve_iff_isIntegralCurve.2 fun t ↦ ?_⟩
-  · have h' := isMIntegralCurve_iff_isMIntegralCurveOn.1 h
-    have hfst (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.fst y v = v.1 :=
-      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_fst, ContinuousLinearMap.coe_fst'])
-    have hsnd (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.snd y v = v.2 :=
-      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_snd, ContinuousLinearMap.coe_snd'])
-    have hp (r : ℝ) : (c r).2 = (c 0).2 := by
-      simpa using h'.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.snd) (c := 0)
-        isPreconnected_univ (fun _ _ ↦ differentiableAt_snd.mdifferentiableAt)
-        (fun u _ ↦ hsnd (c u) (S (c u).2, 0))
-        (Set.mem_univ 0) (Set.mem_univ r)
-    refine Prod.ext ?_ (hp t)
-    simpa using h'.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.fst) (c := S (c 0).2)
-      isPreconnected_univ (fun _ _ ↦ differentiableAt_fst.mdifferentiableAt)
-      (fun u _ ↦ (hfst (c u) (S (c u).2, 0)).trans (congrArg S (hp u)))
-      (Set.mem_univ 0) (Set.mem_univ t)
-  · have h1 : HasDerivAt (fun t : ℝ ↦ (c 0).1 + t • S (c 0).2) (S (c 0).2) t := by
-      simpa using ((hasDerivAt_id' t).smul_const (S (c 0).2)).const_add (c 0).1
-    rw [h t, funext h]
-    exact h1.prodMk (hasDerivAt_const t (c 0).2)
-
-/-- **The Hamiltonian flow of a metric with constant coefficients is by straight lines.** A curve in
-`T*E` whose momentum at time `0` has sharp `u` is an integral curve of the Hamiltonian vector field
-of `½ g⁻¹(p, p)` exactly when its momentum is constant and its position moves on the line with
+/-- **The Hamiltonian flow of a metric with constant coefficients is by straight lines.** Let `δ`
+be a curve in `T*E` whose momentum at a time `t₀` of a preconnected set of times `s`, such as an
+interval, has sharp `u`. It is an integral curve on `s` of the Hamiltonian vector field of
+`½ g⁻¹(p, p)` exactly when on `s` its momentum is constant and its position moves on the line with
 velocity `u`. -/
-theorem isMIntegralCurve_kineticHamiltonian_iff_of_forall_apply_eq
-    (hg : ∀ x v w : E, g x v w = B v w) {δ : ℝ → CotangentBundle 𝓘(ℝ, E) E} {u : E}
-    (hu : g.sharp (δ 0).proj (δ 0).snd = u) :
-    IsMIntegralCurve δ ((symplecticForm 𝓘(ℝ, E) E).hamiltonianVectorField g.kineticHamiltonian) ↔
-      ∀ t, δ t = TotalSpace.mk' (E →L[ℝ] ℝ) ((δ 0).proj + t • u) (δ 0).snd := by
+theorem isMIntegralCurveOn_kineticHamiltonian_iff_of_forall_apply_eq
+    (hg : ∀ x v w : E, g x v w = B v w) {δ : ℝ → CotangentBundle 𝓘(ℝ, E) E} {s : Set ℝ}
+    (hs : IsPreconnected s) {t₀ : ℝ} (ht₀ : t₀ ∈ s) {u : E}
+    (hu : g.sharp (δ t₀).proj (δ t₀).snd = u) :
+    IsMIntegralCurveOn δ
+        ((symplecticForm 𝓘(ℝ, E) E).hamiltonianVectorField g.kineticHamiltonian) s ↔
+      ∀ t ∈ s, δ t =
+        TotalSpace.mk' (E →L[ℝ] ℝ) ((δ t₀).proj + (t - t₀) • u) (δ t₀).snd := by
   let S : (E →L[ℝ] ℝ) →L[ℝ] E := B.inverse
-  obtain rfl : S (δ 0).snd = u :=
-    (sharp_eq_inverse_of_forall_apply_eq hg _ (δ 0).snd).symm.trans hu
+  obtain rfl : S (δ t₀).snd = u :=
+    (sharp_eq_inverse_of_forall_apply_eq hg _ (δ t₀).snd).symm.trans hu
   -- In the global coordinates `(q, p)` the vector field is `(S p, 0)`.
   have hconj := (modelSpaceDiffeomorph E).isMIntegralCurveOn_comp_iff (by simp)
     (X := (symplecticForm 𝓘(ℝ, E) E).hamiltonianVectorField g.kineticHamiltonian)
-    (Y := fun y ↦ ((S y.2, 0) : E × (E →L[ℝ] ℝ))) (γ := δ) (s := Set.univ) fun z ↦ by
+    (Y := fun y ↦ ((S y.2, 0) : E × (E →L[ℝ] ℝ))) (γ := δ) (s := s) fun z ↦ by
       rw [mfderiv_modelSpaceDiffeomorph_apply,
         hamiltonianVectorField_kineticHamiltonian_of_forall_apply_eq hg,
         modelSpaceDiffeomorph_apply]
       exact congrArg (fun v : E ↦ ((v, 0) : E × (E →L[ℝ] ℝ)))
         (sharp_eq_inverse_of_forall_apply_eq hg z.proj z.snd)
-  refine isMIntegralCurve_iff_isMIntegralCurveOn.trans <| hconj.symm.trans <|
-    isMIntegralCurve_iff_isMIntegralCurveOn.symm.trans <|
-    (isMIntegralCurve_apply_snd_zero_iff S).trans <|
-    forall_congr' fun t ↦ Iff.trans ?_ (modelSpaceDiffeomorph E).injective.eq_iff
+  refine hconj.symm.trans <| (isMIntegralCurveOn_apply_snd_zero_iff S hs ht₀).trans <|
+    forall₂_congr fun t _ ↦ Iff.trans ?_ (modelSpaceDiffeomorph E).injective.eq_iff
   simp only [Diffeomorph.coe_toEquiv, Function.comp_apply, modelSpaceDiffeomorph_apply]
   -- The fibres of `T*E` are `E →L[ℝ] ℝ` by definition, so the two sides are the same equation.
   exact Iff.rfl

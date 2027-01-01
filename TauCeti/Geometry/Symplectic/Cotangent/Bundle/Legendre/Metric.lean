@@ -50,9 +50,6 @@ covector kinetic energy `‖p‖² / 2` of `Cogeodesic.lean` plus the potential.
 * `TauCeti.legendreMap_mechanicalLagrangian_ofRiemannianBundle_rieszDual` and
   `TauCeti.norm_legendreMap_mechanicalLagrangian_ofRiemannianBundle_snd`: the Riemannian Legendre
   map inverts the Riesz isomorphism and is isometric on fibres.
-* `TauCeti.IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_ofRiemannianBundle` and
-  `TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticEnergy`: the Hamiltonian of a Riemannian
-  mechanical Lagrangian is the covector kinetic energy plus the potential.
 
 ## References
 
@@ -234,25 +231,6 @@ theorem kineticHamiltonian_ofRiemannianBundle :
   rw [ContMDiffNondegenerateMetric.kineticHamiltonian_eq_apply_sharp, sharp_ofRiemannianBundle,
     CotangentBundle.kineticEnergy_apply, Riemannian.Tensor.norm_sq_eq_apply_rieszDual]
   ring
-
-/-- The Hamiltonian of a Riemannian mechanical Lagrangian is covector kinetic energy plus
-its potential. -/
-theorem IsHyperregularLagrangian.hamiltonian_mechanicalLagrangian_ofRiemannianBundle
-    {V : M → ℝ} (h : IsHyperregularLagrangian
-      (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) V))
-    (p : CotangentBundle I M) :
-    h.hamiltonian p = CotangentBundle.kineticEnergy I M p + V p.proj := by
-  rw [h.hamiltonian_mechanicalLagrangian_eq_add, kineticHamiltonian_ofRiemannianBundle]
-
-/-- **The Hamiltonian of the kinetic Lagrangian is the kinetic energy of covectors.** For the
-Lagrangian `½ ‖v‖²` of a Riemannian metric, the Hamiltonian `E_L ∘ FL⁻¹` is `‖p‖² / 2`, for the
-norm of covectors induced by the metric. -/
-theorem IsHyperregularLagrangian.hamiltonian_eq_kineticEnergy
-    (h : IsHyperregularLagrangian
-      (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)) :
-    h.hamiltonian = CotangentBundle.kineticEnergy I M := by
-  funext p
-  simp
 
 end Riemannian
 

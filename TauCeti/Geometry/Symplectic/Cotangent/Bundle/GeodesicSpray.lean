@@ -52,7 +52,8 @@ connection is Mathlib's `CovariantDerivative.leviCivitaConnection`, so the Lagra
 of `½ ‖v‖²` is its geodesic spray `CovariantDerivative.geodesicSpray`
 (`TauCeti.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray`). The Hamiltonian of this
 hyperregular Lagrangian is the kinetic energy `‖p‖² / 2` of covectors
-(`TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticEnergy`, in
+(`TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticHamiltonian` and
+`TauCeti.kineticHamiltonian_ofRiemannianBundle`, in
 `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Legendre.Metric` with the hyperregularity and the
 Riesz identities of the Legendre map), so the Legendre map carries the
 geodesic spray to the cogeodesic field, the Hamiltonian vector field of the kinetic energy for the
