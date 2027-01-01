@@ -12,8 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability
 
 -- Non-public: the factorization through the Weyl element is used to prove multiplicativity and the
 -- singularity criterion of the `2 × 2` determinant; invertible upper triangular matrices only for
--- the latter; relabelling indices preserves the class in `K₁` (`AlgebraicK1.mk_reindexGL`); the
--- signed Weyl word is elementary, which computes the determinant of a permutation matrix.
+-- the latter; relabelling indices preserves the class in `K₁` (`AlgebraicK1.mk_reindexGL`).
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
 import TauCeti.LinearAlgebra.Matrix.WeylElementFinTwo

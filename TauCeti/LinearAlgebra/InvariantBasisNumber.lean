@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.LocalRing.Residue
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 
 /-!
-# The rank condition along ring homomorphisms and for local rings
+# The rank condition along ring homomorphisms, for local rings and for monoid algebras
 
 A semiring `R` satisfies the rank condition when every surjective linear map `Rⁿ → Rᵐ` has
 `m ≤ n`; equivalently, `B * A = 1` for an `n × m` matrix `A` and an `m × n` matrix `B` forces
@@ -23,6 +23,10 @@ satisfies the rank condition. Hence every local ring satisfies the rank conditio
 particular has invariant basis number. Mathlib provides these instances for commutative rings and
 for division rings; the local case is needed to identify the projective `K₀` of a noncommutative
 local ring with `ℤ`.
+
+A monoid algebra `R[K]` maps onto `R` by the augmentation, so it satisfies the rank condition
+whenever `R` does. In particular an integral group ring `ℤ[π]` has invariant basis number, which
+the class in the reduced `K₁` of an isomorphism between based free `ℤ[π]`-modules needs.
 
 ## Main results
 
