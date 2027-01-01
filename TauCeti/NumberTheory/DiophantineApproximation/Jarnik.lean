@@ -75,15 +75,16 @@ private theorem le_add_one_of_not_far {w : List (Fin R)} {d d' : Fin R}
   -- Step 1: both fractions are the same, since they are closer than `R² H⁻¹`.
   have hR2 : (R : ℝ) + 1 ≤ R ^ 2 := by nlinarith [(show (2 : ℝ) ≤ R by exact_mod_cast hR)]
   have hfr : (a : ℝ) / q = a' / q' := by
-    have key := div_eq_div_of_abs_div_sub_div_lt (K := ℝ) (a := a) (a' := a')
-      (q := (q : ℤ)) (q' := (q' : ℤ))
+    by_contra hne
+    have key := one_div_mul_le_abs_div_sub_div (K := ℝ) (a := a) (a' := a')
+      (q := (q : ℤ)) (q' := (q' : ℤ)) (by exact_mod_cast hne)
     push_cast at key
     have h12 : (R : ℝ) ^ 2 * q ^ 2 < H ∧ (R : ℝ) ^ 2 * q' ^ 2 < H := by
       rw [hH]; exact_mod_cast And.intro hq2 hq2'
     have hlt : (R : ℝ) ^ 2 / H < 1 / ((q : ℝ) * q') := by
       rw [div_lt_div_iff₀ hH0 (by positivity)]
       nlinarith [h12.1, h12.2, mul_nonneg (sq_nonneg (R : ℝ)) (sq_nonneg ((q : ℝ) - q'))]
-    refine key ?_
+    refine (not_le_of_gt ?_) key
     have t1 := abs_sub_le ((a : ℝ) / q) (Real.ofDigits ω) (a' / q')
     have t2 := abs_sub_le (Real.ofDigits ω) (Real.ofDigits ω') (a' / q')
     have t3 := abs_sub_comm ((a : ℝ) / q) (Real.ofDigits ω)

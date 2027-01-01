@@ -42,8 +42,6 @@ lower bounds behind exponents of approximation.
   rational `r` with `r.den ≤ X` and `|ξ - r| < 1 / (r.den X)`.
 * `TauCeti.one_div_mul_le_abs_div_sub_div`: in a linearly ordered field, distinct fractions
   `a/q ≠ a'/q'` with integer denominators satisfy `1/(q q') ≤ |a/q - a'/q'|`.
-* `TauCeti.div_eq_div_of_abs_div_sub_div_lt`: two fractions `a / q`, `a' / q'` with
-  integer denominators that lie less than `1 / (q q')` apart are equal.
 
 ## Implementation notes
 
@@ -368,13 +366,5 @@ theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
   calc 1 / ((q : K) * q') ≤ |1 / ((q : K) * q')| := le_abs_self _
     _ = 1 / |(q : K) * q'| := by rw [abs_div, abs_one]
     _ ≤ _ := div_le_div_of_nonneg_right hone (abs_nonneg _)
-
-/-- Two fractions with integer denominators that lie less than `1 / (q q')` apart are
-equal. -/
-theorem div_eq_div_of_abs_div_sub_div_lt {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a a' q q' : ℤ}
-    (h : |(a : K) / q - a' / q'| < 1 / ((q : K) * q')) : (a : K) / q = a' / q' := by
-  by_contra hne
-  exact (not_le_of_gt h) (one_div_mul_le_abs_div_sub_div hne)
 
 end TauCeti
