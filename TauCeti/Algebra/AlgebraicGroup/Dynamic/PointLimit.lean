@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 
 /-!

@@ -72,6 +72,7 @@ theorem comp_orbitAlgHom {S : Type*} [CommSemiring S] [Algebra R S] (φ : H →�
 
 /-- The value of the orbit map of `q` at a point `g` of `G` over the base is the translate of `q` by
 `g`. -/
+@[simp]
 theorem _root_.WithConv.ofConv_comp_orbitAlgHom (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
     g.ofConv.comp (orbitAlgHom H q) = q.pointAct g := by
   rw [comp_orbitAlgHom, toConv_ofConv, Algebra.ofId_self, AlgHom.id_comp]
