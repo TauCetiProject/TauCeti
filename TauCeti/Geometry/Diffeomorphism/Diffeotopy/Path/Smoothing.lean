@@ -91,10 +91,11 @@ theorem exists_path_homotopic (h : ι.HasLocalIsotopy) (hn : n ≤ ∞) {f g : G
   · rw [Diffeotopy.final_def, ← hp 1, p.target]
   · intro t
     simp only [Path.cast_coe, Path.map_coe, Function.comp_apply, map_mul, hp]
-  · have hγ : ((γ₁.map (continuous_const_mul f)).cast (mul_one f).symm hfg.symm) = γ :=
-      Path.ext (funext fun t ↦ by simp [γ₁])
-    rw [← hγ]
-    exact (hh.map (ContinuousMap.mulLeft f)).pathCast _ _
+  · refine Path.Homotopic.of_coe_eq ?_ ?_ (hh.map (ContinuousMap.mulLeft f))
+    · funext t
+      rw [Path.map_coe, Function.comp_apply, ContinuousMap.coe_mulLeft]
+      simp only [γ₁, Path.cast_coe, Path.map_coe, Function.comp_apply, mul_inv_cancel_left]
+    · rw [Path.cast_coe, Path.map_coe, Path.map_coe, ContinuousMap.coe_mulLeft]
 
 end HasLocalIsotopy
 

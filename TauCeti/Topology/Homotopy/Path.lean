@@ -182,19 +182,30 @@ theorem exists_homotopic_interpolation {x y : X} {W : Set X} (q : Path x y)
   let xW : W := ⟨x, q.source ▸ hq 0⟩
   let yW : W := ⟨y, q.target ▸ hq 1⟩
   let qW : Path xW yW := q.codRestrict hq
+  -- The endpoints of each trace reduce by evaluating `const` and `subtypeVal`.
   let p : Path x y := F.toHomotopy.evalAt yW
   refine ⟨p, ?_, ?_⟩
   · have hy : yW = ⟨q 1, hq 1⟩ := Subtype.ext q.target.symm
-    exact fun t ↦ congrArg (fun w ↦ F (t, w)) hy
+    intro t
+    change F.toHomotopy.evalAt yW t = _
+    rw [ContinuousMap.Homotopy.evalAt_apply, ContinuousMap.HomotopyWith.coe_toHomotopy, hy]
   · have hconst : qW.map (ContinuousMap.const W x).continuous = Path.refl x := by
       refine Path.ext (funext fun t ↦ ?_)
       exact (congrFun (map_coe qW (ContinuousMap.const W x).continuous) t).trans
         ((ContinuousMap.const_apply x (qW t)).trans (refl_apply x t).symm)
     have hfixed : F.toHomotopy.evalAt xW = Path.refl x := by
       ext t
-      exact F.eq_fst t (x := xW) rfl
-    have hmap : qW.map (ContinuousMap.subtypeVal W).continuous = q :=
-      q.map_codRestrict (x := xW) (y := yW) hq
+      change F.toHomotopy.evalAt xW t = Path.refl x t
+      rw [ContinuousMap.Homotopy.evalAt_apply, ContinuousMap.HomotopyWith.coe_toHomotopy,
+        F.eq_fst t (x := xW) rfl, ContinuousMap.const_apply, refl_apply]
+    have hmap : qW.map (ContinuousMap.subtypeVal W).continuous = q := by
+      calc
+        _ = qW.map continuous_subtypeVal := by
+          ext t
+          change qW.map (ContinuousMap.subtypeVal W).continuous t =
+            qW.map continuous_subtypeVal t
+          simp only [Path.map_coe, Function.comp_apply, ContinuousMap.subtypeVal_apply]
+        _ = q := map_codRestrict (x := xW) (y := yW) q hq
     have h := Homotopic.map_trans_evalAt F.toHomotopy qW
     rw [hmap, hconst, hfixed] at h
     exact ((Homotopic.refl_trans q).symm.trans h.symm).trans (Homotopic.refl_trans p)
