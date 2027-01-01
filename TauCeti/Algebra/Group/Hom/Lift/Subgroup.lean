@@ -106,7 +106,8 @@ theorem existsUnique_forall_mem_apply_eq
     ∃! ψ : T →* M, ∀ σ (hσ : σ ∈ S), ψ ⟨φ σ, hST ▸ Subgroup.mem_map_of_mem φ hσ⟩ = χ σ := by
   -- The surjection `S → T` given by `φ`.
   let r : S →* T := (MulEquiv.subgroupCongr hST).toMonoidHom.comp (φ.subgroupMap S)
-  have hr (σ : S) : r σ = ⟨φ σ, hST ▸ Subgroup.mem_map_of_mem φ σ.property⟩ := rfl
+  have hr (σ : S) : r σ = ⟨φ σ, hST ▸ Subgroup.mem_map_of_mem φ σ.property⟩ :=
+    Subtype.ext (by simp [r])
   have hrs : Function.Surjective r :=
     (MulEquiv.subgroupCongr hST).surjective.comp (φ.subgroupMap_surjective S)
   have hker : r.ker ≤ (χ.comp S.subtype).ker := fun σ hσ ↦ by
