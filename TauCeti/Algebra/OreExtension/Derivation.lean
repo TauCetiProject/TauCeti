@@ -304,12 +304,25 @@ coefficient. -/
 theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (coeff P k) :=
   coeff_mapRingHom ..
 
+/-- The homomorphism of rings of differential operators induced by `φ` is semilinear over `φ`. -/
+@[simp]
+protected theorem map_smul (a : A) (P : D.OperatorRing) :
+    map φ hφ (a • P) = φ a • map φ hφ P :=
+  mapRingHom_smul ..
+
 /-- The coefficients of the image of `P` under the homomorphism induced by `φ`, as a finitely
 supported function. -/
 @[simp]
 theorem toFinsupp_map (P : D.OperatorRing) :
     (map φ hφ P).toFinsupp = P.toFinsupp.mapRange φ (map_zero φ) :=
   Finsupp.ext fun n ↦ by simpa [coeff_def] using coeff_map φ hφ P n
+
+/-- The image of the differential operator `P = ∑ bᵢ Xⁱ` under the homomorphism induced by `φ` acts
+by `x ↦ ∑ φ bᵢ D'^[i] x`. The case `φ = id` is `Derivation.OperatorRing.smul_eq_sum`. -/
+theorem map_smul_eq_sum (P : D.OperatorRing) (x : A') :
+    map φ hφ P • x = P.toFinsupp.sum fun i b ↦ φ b * D'^[i] x := by
+  simp only [smul_eq_sum, coeff_def, toFinsupp_map]
+  exact Finsupp.sum_mapRange_index (h := fun i b ↦ b * D'^[i] x) (by simp)
 
 /-- An operator comes from `D.OperatorRing` along `φ` exactly when its coefficients are in the range
 of `φ`. -/
