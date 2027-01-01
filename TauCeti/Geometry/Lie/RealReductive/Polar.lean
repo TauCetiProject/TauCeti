@@ -100,8 +100,6 @@ theorem finite_quotient_connectedComponentOfOne [IsTopologicalGroup G] :
     Finite (G ⧸ Subgroup.connectedComponentOfOne G) := by
   have := I.t2Space_of_lieGroup (G := G) ∞
   have := I.locallyPathConnectedSpace_of_chartedSpace G
-  have := QuotientGroup.discreteTopology
-    (N := Subgroup.connectedComponentOfOne G) isOpen_connectedComponent
   -- By the Cartan decomposition `G = K exp 𝔭`, every component meets the compact subgroup `K`.
   have hsurj : Function.Surjective fun k : D.fixedSubgroup ↦
       (k : G ⧸ Subgroup.connectedComponentOfOne G) := fun x ↦ by

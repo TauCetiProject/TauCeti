@@ -101,7 +101,7 @@ theorem mem_smoothAutomorphicStage_iff_centralAction {f : UniformGrowthStage I H
 variable (I H Γ J N) in
 /-- A smaller ideal of the centre defines a larger stage. -/
 theorem smoothAutomorphicStage_antitone : Antitone (smoothAutomorphicStage I H Γ J N) :=
-  fun _ _ h ↦ biInf_mono h
+  fun _ _ h _ hf ↦ mem_smoothAutomorphicStage.2 fun z hz ↦ mem_smoothAutomorphicStage.1 hf z (h hz)
 
 /-! ### Topology -/
 

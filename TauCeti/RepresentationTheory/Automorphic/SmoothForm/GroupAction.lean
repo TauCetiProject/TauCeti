@@ -25,8 +25,9 @@ action `TauCeti.Lie.centerAd`. This file proves that the action is then jointly 
 orbit maps are smooth with the enveloping algebra as derived action, and that it has moderate growth
 if the adjoint representation has moderate growth for the height. For an open level and a
 boundaryless model with corners the stage is a Fréchet space
-(`TauCeti.UniformGrowthStage.completeSpace_smoothAutomorphicStage`), and hence a smooth Fréchet
-representation of `G`.
+(`TauCeti.UniformGrowthStage.completeSpace_smoothAutomorphicStage`). So in that case it is a smooth
+representation of `G` on a Fréchet space, and it is of moderate growth under the same condition on
+the adjoint representation.
 
 The stability of `𝔞` is no restriction for a group with finitely many components, such as a real
 reductive group (`TauCeti.Lie.CartanInvolution.finite_quotient_connectedComponentOfOne`). The
@@ -212,8 +213,9 @@ open UniformGrowthStage
 /-- **The space of smooth automorphic forms is the union of the stages for stable ideals**, if `G`
 has finitely many components. The stages have open level, real exponent and an ideal of finite
 codimension which is stable under the adjoint action, so `G` acts on each of them. If the model with
-corners is boundaryless, they are complete (`completeSpace_smoothAutomorphicStage`) and hence smooth
-Fréchet representations of `G`. -/
+corners is boundaryless, they are Fréchet spaces (`completeSpace_smoothAutomorphicStage`). The
+action has moderate growth if the adjoint representation has moderate growth for the height
+(`exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow`). -/
 theorem mem_smoothAutomorphicForms_iff_exists_stable_stage [FiniteDimensional ℝ E]
     [IsTopologicalGroup G] [Finite (G ⧸ Subgroup.connectedComponentOfOne G)]
     {f : adelicSmoothFunctions I G D} :

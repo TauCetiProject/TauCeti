@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.GroupAction
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 public import TauCeti.RepresentationTheory.Continuous.KFinite
-import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.RepresentationTheory.Compact.LocallyConvex.GFiniteDensity
 
 /-!
@@ -24,9 +24,11 @@ file proves that, for `𝔞` of finite codimension, the automorphic forms are de
 
 If `𝔞` is stable under the adjoint action, `G` acts on the stage by right translation, and the
 automorphic forms are the `K`-finite vectors of this representation. So for an open level and a
-boundaryless model the stage is a smooth Fréchet representation of `G` whose `K`-finite vectors are
-the automorphic forms of level `J` and exponent `N` annihilated by `𝔞`. No finiteness of
-multiplicities is proved here.
+boundaryless model the stage is a smooth representation of `G` on a Fréchet space, whose `K`-finite
+vectors are the automorphic forms of level `J` and exponent `N` annihilated by `𝔞`. It has moderate
+growth if the adjoint representation has moderate growth for the height
+(`TauCeti.UniformGrowthStage.exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow`). No
+finiteness of multiplicities is proved here.
 
 Density does not need the stability of `𝔞`, as the elements of `K` in the identity component of `G`
 act trivially on the centre and form a subgroup of finite index in `K`. It follows that every smooth
@@ -137,7 +139,6 @@ theorem dense_automorphicForms_smoothAutomorphicStage (hK : IsCompact (K : Set G
         Set (smoothAutomorphicStage I H Γ J N 𝔞)) := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := isCompact_iff_compactSpace.1 hK
-  have := I.locallyPathConnectedSpace_of_chartedSpace G
   have := completeSpace_smoothAutomorphicStage (H := H) (Γ := Γ) (N := N) (𝔞 := 𝔞) hJ
   have : IsUniformAddGroup (smoothAutomorphicStage I H Γ J N 𝔞) :=
     (smoothAutomorphicStage I H Γ J N 𝔞).toAddSubgroup.isUniformAddGroup
@@ -147,7 +148,9 @@ theorem dense_automorphicForms_smoothAutomorphicStage (hK : IsCompact (K : Set G
   -- in `K`. It acts trivially on the centre, so it acts on the stage, and `S`-finite vectors are
   -- `K`-finite.
   let S := (Subgroup.connectedComponentOfOne G).comap K.subtype
-  have hS : IsOpen (S : Set K) := isOpen_connectedComponent.preimage continuous_subtypeVal
+  have hS : IsOpen (S : Set K) := by
+    rw [Subgroup.coe_comap]
+    exact (Subgroup.isOpen_connectedComponentOfOne I).preimage continuous_subtypeVal
   have : CompactSpace S := isCompact_iff_compactSpace.1 (S.isClosed_of_isOpen hS).isCompact
   have : Finite (K ⧸ S) := S.quotient_finite_of_isOpen hS
   have : S.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
