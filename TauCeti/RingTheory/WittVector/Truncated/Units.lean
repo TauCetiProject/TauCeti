@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
@@ -17,6 +19,16 @@ Over any commutative ring `R`, a finite Witt vector `x : W_n(R)` is a unit if an
 its ghost components are units (`TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent`). In
 particular, an integer invertible in `R` is invertible in every `W_n(R)`, and conversely when `n`
 is positive, so `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
+
+A Witt vector `x : W(R)` is a unit exactly when all of its truncations are
+(`WittVector.isUnit_iff_forall_isUnit_truncate`), since the inverses of the truncations are
+compatible. The `n`-th ghost component of `x` is `x₀ ^ (p ^ n)` modulo `p`
+(`WittVector.natCast_dvd_ghostComponent_sub_coeff_zero_pow`), so when `p` lies in the Jacobson
+radical of `R`, the Witt vector `x` is a unit exactly when its zeroth coordinate `x₀` is
+(`WittVector.isUnit_iff_isUnit_coeff_zero_of_natCast_mem_jacobson`). This holds for instance over
+a ring complete for an ideal containing `p`; in characteristic `p` it is
+`WittVector.isUnit_iff_isUnit_coeff_zero`. Some hypothesis on `p` is needed: over `ℚ`, the Witt
+vector with ghost components `(1, 0, 0, …)` has zeroth coordinate `1` but is not a unit.
 
 ## References
 
@@ -77,3 +89,52 @@ theorem isUnit_natCast_iff {m n : ℕ} :
     fun h ↦ isUnit_natCast h _⟩
 
 end TruncatedWittVector
+
+namespace WittVector
+
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+
+/-- A Witt vector is a unit exactly when all of its truncations are units. -/
+theorem isUnit_iff_forall_isUnit_truncate {x : WittVector p R} :
+    IsUnit x ↔ ∀ n, IsUnit (truncate n x) := by
+  refine ⟨fun hx n ↦ hx.map _, fun hx ↦ ?_⟩
+  -- The inverses of the truncations are compatible under restriction, so their coordinates are
+  -- the coordinates of a single Witt vector `y`, which is then an inverse of `x`.
+  have hcompat {m n : ℕ} (h : m ≤ n) : TruncatedWittVector.truncate h ↑(hx n).unit⁻¹ =
+      (↑(hx m).unit⁻¹ : TruncatedWittVector p m R) := by
+    refine (Units.inv_eq_of_mul_eq_one_left ?_).symm
+    rw [IsUnit.unit_spec, ← TruncatedWittVector.truncate_wittVector_truncate h x, ← map_mul,
+      IsUnit.val_inv_mul, map_one]
+  let y : WittVector p R :=
+    mk p fun k ↦ (↑(hx (k + 1)).unit⁻¹ : TruncatedWittVector p (k + 1) R).coeff (Fin.last k)
+  have hy (n : ℕ) : truncate n y = ↑(hx n).unit⁻¹ := by
+    refine TruncatedWittVector.ext fun i ↦ ?_
+    rw [coeff_truncate, coeff_mk, ← hcompat (Nat.succ_le_of_lt i.isLt),
+      TruncatedWittVector.coeff_truncate]
+    rfl
+  refine IsUnit.of_mul_eq_one y (sub_eq_zero.1 ?_)
+  rw [← Ideal.mem_bot, ← TruncatedWittVector.iInf_ker_truncate, Submodule.mem_iInf]
+  intro n
+  rw [RingHom.mem_ker, map_sub, map_mul, hy, IsUnit.mul_val_inv, map_one, sub_self]
+
+/-- The `n`-th ghost component of a Witt vector `x` is `x₀ ^ (p ^ n)` modulo `p`. -/
+theorem natCast_dvd_ghostComponent_sub_coeff_zero_pow (n : ℕ) (x : WittVector p R) :
+    (p : R) ∣ ghostComponent n x - x.coeff 0 ^ p ^ n := by
+  rw [ghostComponent_apply, aeval_wittPolynomial, Finset.sum_range_succ', pow_zero, one_mul,
+    Nat.sub_zero, add_sub_cancel_right]
+  exact Finset.dvd_sum fun i _ ↦ (dvd_pow_self _ i.succ_ne_zero).mul_right _
+
+/-- **Units of Witt vectors.** If `p` lies in the Jacobson radical of `R`, a Witt vector over `R`
+is a unit exactly when its zeroth Witt coordinate is a unit of `R`. -/
+theorem isUnit_iff_isUnit_coeff_zero_of_natCast_mem_jacobson (hp : (p : R) ∈ Ring.jacobson R)
+    {x : WittVector p R} : IsUnit x ↔ IsUnit (x.coeff 0) := by
+  refine ⟨fun hx ↦ by simpa using hx.map (constantCoeff (p := p) (R := R)), fun hx ↦ ?_⟩
+  refine isUnit_iff_forall_isUnit_truncate.2 fun n ↦
+    (TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent _).2 fun i ↦ ?_
+  obtain ⟨c, hc⟩ := natCast_dvd_ghostComponent_sub_coeff_zero_pow (p := p) i x
+  rw [TruncatedWittVector.ghostComponent_wittVector_truncate, ← sub_add_cancel
+    (ghostComponent i x) (x.coeff 0 ^ p ^ (i : ℕ)), hc, add_comm,
+    TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right c _ hp)]
+  exact hx.pow _
+
+end WittVector
