@@ -138,6 +138,13 @@ theorem bernsteinPoly_id {n : ℕ} (hn : (n : K) ≠ 0) : bernsteinPoly n (fun x
   simp only [smul_sum, ← Nat.cast_smul_eq_nsmul K, smul_smul, inv_mul_cancel₀ hn, one_smul] at h
   simp only [bernsteinPoly_eq_sum_smul, div_eq_inv_mul, h]
 
+/-- The barycentre of the nodes `k/n` with the weights `bₙ,ₖ(x)` is `x`. -/
+theorem sum_eval_bernsteinPolynomial_smul_div {n : ℕ} (hn : (n : K) ≠ 0) (x : K) :
+    ∑ k ∈ range (n + 1), (bernsteinPolynomial K n k).eval x • ((k : K) / n) = x := by
+  have h := TauCeti.eval_bernsteinPoly n (fun t : K ↦ t) x
+  rw [bernsteinPoly_id hn, eval_X] at h
+  simpa only [smul_eq_mul, mul_comm] using h.symm
+
 /-- `Bₙ f` interpolates `f` at `0`. -/
 @[simp]
 theorem eval_zero_bernsteinPoly (n : ℕ) (f : K → K) : (bernsteinPoly n f).eval 0 = f 0 := by

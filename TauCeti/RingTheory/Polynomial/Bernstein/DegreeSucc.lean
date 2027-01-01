@@ -120,4 +120,14 @@ theorem bernsteinPoly_sub_bernsteinPoly_succ {n : ℕ} (hn : 1 ≤ n) (f : K →
     div_self hn1, Nat.cast_zero, zero_div] at h1 h2 h3
   linear_combination (1 - X) * h1 + X * h2 - h3
 
+/-- Averbach's formula at a point, with the second divided differences written as quotients. -/
+theorem eval_bernsteinPoly_sub_eval_succ {n : ℕ} (hn : 1 ≤ n) (f : K → K) (x : K) :
+    (bernsteinPoly n f).eval x - (bernsteinPoly (n + 1) f).eval x =
+      1 / ((n : K) * (n + 1)) * x * (1 - x) *
+        ∑ k ∈ range n,
+          (slope f ((k + 1) / (n + 1)) ((k + 1) / n) - slope f (k / n) ((k + 1) / (n + 1))) /
+            ((k + 1) / n - k / n) * (bernsteinPolynomial K (n - 1) k).eval x := by
+  rw [← eval_sub, bernsteinPoly_sub_bernsteinPoly_succ hn]
+  simp only [eval_mul, eval_finsetSum, eval_C, eval_X, eval_sub, eval_one]
+
 end TauCeti

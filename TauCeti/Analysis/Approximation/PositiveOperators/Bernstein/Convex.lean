@@ -49,22 +49,16 @@ variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {f : K �
 
 /-! ### Comparison with the function -/
 
-/-- The barycentre of the nodes `k/n` with the weights `bₙ,ₖ(x)` is `x`. -/
-private theorem sum_eval_bernsteinPolynomial_smul_div (hn : 1 ≤ n) (x : K) :
-    ∑ k ∈ range (n + 1), (bernsteinPolynomial K n k).eval x • ((k : K) / n) = x := by
-  have h := TauCeti.eval_bernsteinPoly n (fun t : K ↦ t) x
-  rw [bernsteinPoly_id (Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hn)), eval_X] at h
-  simpa only [smul_eq_mul, mul_comm] using h.symm
-
 /-- For `n ≥ 1`, the Bernstein polynomial `Bₙ f` of a function that is convex on `[0, 1]` is at
 least `f` on `[0, 1]`. -/
 theorem ConvexOn.le_eval_bernsteinPoly (hf : ConvexOn K (Icc 0 1) f) (hn : 1 ≤ n)
     (hx : x ∈ Icc 0 1) : f x ≤ (bernsteinPoly n f).eval x := by
+  have hn0 : (n : K) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hn)
   have h := hf.map_sum_le (t := range (n + 1)) (p := fun k ↦ (k : K) / n)
     (fun k _ ↦ bernsteinPolynomial.eval_nonneg n k hx.1 hx.2)
     (by rw [← eval_finsetSum, bernsteinPolynomial.sum, eval_one])
     fun k hk ↦ Nat.cast_div_mem_Icc (mem_range_succ_iff.1 hk)
-  rw [sum_eval_bernsteinPolynomial_smul_div hn] at h
+  rw [sum_eval_bernsteinPolynomial_smul_div hn0] at h
   simpa only [TauCeti.eval_bernsteinPoly, smul_eq_mul, mul_comm] using h
 
 /-- For `n ≥ 1`, the Bernstein polynomial `Bₙ f` of a function that is strictly convex on `[0, 1]`
@@ -78,20 +72,10 @@ theorem StrictConvexOn.lt_eval_bernsteinPoly (hf : StrictConvexOn K (Icc 0 1) f)
     fun k hk ↦ Nat.cast_div_mem_Icc (mem_range_succ_iff.1 hk)).2
       -- the nodes `0` and `1` differ
       ⟨0, by simp, n, by simp, by simp [hn0]⟩
-  rw [sum_eval_bernsteinPolynomial_smul_div hn] at h
+  rw [sum_eval_bernsteinPolynomial_smul_div hn0] at h
   simpa only [TauCeti.eval_bernsteinPoly, smul_eq_mul, mul_comm] using h
 
 /-! ### Decrease in the degree -/
-
-/-- Averbach's formula at a point, with the second divided differences written as quotients. -/
-private theorem eval_bernsteinPoly_sub_eval_succ (hn : 1 ≤ n) (f : K → K) (x : K) :
-    (bernsteinPoly n f).eval x - (bernsteinPoly (n + 1) f).eval x =
-      1 / ((n : K) * (n + 1)) * x * (1 - x) *
-        ∑ k ∈ range n,
-          (slope f ((k + 1) / (n + 1)) ((k + 1) / n) - slope f (k / n) ((k + 1) / (n + 1))) /
-            ((k + 1) / n - k / n) * (bernsteinPolynomial K (n - 1) k).eval x := by
-  rw [← eval_sub, bernsteinPoly_sub_bernsteinPoly_succ hn]
-  simp only [eval_mul, eval_finsetSum, eval_C, eval_X, eval_sub, eval_one]
 
 /-- For `n ≥ 1`, the Bernstein polynomials of a function that is convex on `[0, 1]` satisfy
 `Bₙ₊₁ f ≤ Bₙ f` on `[0, 1]`. -/
