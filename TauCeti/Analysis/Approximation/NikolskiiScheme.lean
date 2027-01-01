@@ -86,8 +86,9 @@ theorem eLpNorm_le_of_nikolskii {S : ℕ → Set (Ω → E)} {D : ℝ} {p r C : 
     subst hpt hrt
     simpa using h n hn a ha
   have hp' : p.toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hp, hpt⟩
-  have key := eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_top_le_mul (f := a) (μ := μ)
-    hp hpr (h n hn a ha)
+  have key := eLpNorm_le_rpow_mul_eLpNorm_of_le_of_le (f := a) (μ := μ) (q := r)
+    hp hpr le_top (h n hn a ha)
+  simp only [ENNReal.inv_top, ENNReal.toReal_zero, sub_zero] at key
   have hθ : 0 ≤ (p⁻¹.toReal - r⁻¹.toReal) / p⁻¹.toReal := by
     exact div_nonneg (sub_nonneg.2 (ENNReal.toReal_mono (ENNReal.inv_ne_top.2 hp)
       (ENNReal.inv_le_inv.2 hpr))) ENNReal.toReal_nonneg
