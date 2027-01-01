@@ -160,10 +160,9 @@ theorem changeLevel_apply_castHom {R : Type*} [CommMonoidWithZero R] {p m n : �
   · rw [MulChar.map_nonunit _ hb, MulChar.map_nonunit]
     have hm := Nat.pos_of_ne_zero (NeZero.ne m)
     obtain ⟨a, rfl⟩ := ZMod.intCast_surjective b
-    rw [Int.isUnit_intCast_iff_gcd_eq_one, Int.gcd_def, Int.natAbs_natCast, ← Nat.Coprime,
-      Nat.coprime_pow_right_iff (hm.trans_le h)] at hb
-    rwa [map_intCast, Int.isUnit_intCast_iff_gcd_eq_one, Int.gcd_def, Int.natAbs_natCast,
-      ← Nat.Coprime, Nat.coprime_pow_right_iff hm]
+    simp only [map_intCast, ZMod.isUnit_intCast_iff_isCoprime, Nat.cast_pow,
+      IsCoprime.pow_left_iff hm, IsCoprime.pow_left_iff (hm.trans_le h)] at hb ⊢
+    exact hb
 
 /-- At an even level, a Dirichlet character vanishes on even residue classes. -/
 theorem apply_eq_zero_of_even {R : Type*} [CommMonoidWithZero R] {N : ℕ}
