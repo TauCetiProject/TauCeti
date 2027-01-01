@@ -67,7 +67,10 @@ variable [Fintype α] [DecidableEq α]
     outDegree (Hom (α := α) (n := n)) u = Fintype.card α := by
   simp [outDegree_eq_sum]
 
-/-- Every vertex has one incoming arrow for each letter, so the graph is balanced. -/
+/-- Every vertex has as many incoming arrows as there are letters, so the graph is balanced. For
+`n > 0` all of them append the same letter, the last letter of the vertex, and there is one for each
+possible first letter of the source; for `n = 0` they are the loops at the empty word, one for each
+appended letter. -/
 @[simp] theorem inDegree_hom (u : Fin n → α) :
     inDegree (Hom (α := α) (n := n)) u = Fintype.card α := by
   simp [inDegree_eq_sum]

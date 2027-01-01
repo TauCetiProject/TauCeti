@@ -96,7 +96,8 @@ cap classes of actual loops.
   `TauCeti.Floer.SphericalCapClass.glueEquiv`.
 * `TauCeti.Floer.SphericalCapClass.congrLoop`: the cap classes of two loops with the same values
   and propositionally equal base points are identified; the identification is transitive
-  (`TauCeti.Floer.SphericalCapClass.congrLoop_trans`) and commutes with reflection
+  (`TauCeti.Floer.SphericalCapClass.congrLoop_trans`), preserves differences
+  (`TauCeti.Floer.SphericalCapClass.congrLoop_vsub_congrLoop`) and commutes with reflection
   (`TauCeti.Floer.SphericalCapClass.reflect_congrLoop`).
 * `TauCeti.Floer.SphericalCapClass.lift`: the descent of a function on raw caps obeying a recapping
   law.
@@ -647,6 +648,15 @@ theorem congrLoop_trans {x' x'' : X} (hx : x = x') (hx' : x' = x'') {γ' : Ω X 
   subst hx hx'
   obtain rfl : γ = γ' := Path.ext (funext hγ)
   obtain rfl : γ = γ'' := Path.ext (funext hγ')
+  rw [congrLoop_refl, congrLoop_refl]
+
+/-- Identifying the cap classes of equal loops preserves the classes by which they differ. -/
+@[simp]
+theorem congrLoop_vsub_congrLoop {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t)
+    (q' q : SphericalCapClass ω c γ) :
+    congrLoop hx hγ q' -ᵥ congrLoop hx hγ q = q' -ᵥ q := by
+  subst hx
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
   rw [congrLoop_refl, congrLoop_refl]
 
 /-- Gluing the identity homotopy of equal loops is identifying their cap classes. -/

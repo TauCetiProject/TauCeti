@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.DerivativeBounds
 import TauCeti.Analysis.Spline.BSpline.PeanoKernel
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.BoundedSmul
 import TauCeti.Order.Fin.Basic
@@ -31,9 +32,11 @@ supported in `[t j, t (j+k+1)]`, namely the `(k+1)`-st derivative of
 `G x * (x - t (j+1)) ⋯ (x - t (j+k)) / k!`, where `G` passes smoothly from `0` to `1` across the
 support. The integral of a `(k+1)`-st derivative against a B-spline is a multiple of a divided
 difference, which depends only on the derivatives at the knots of order below the multiplicity.
-For `a ≤ b`, `1 ≤ p ≤ ∞` and a density `g` with `|g| ≤ M` on `[a, b]`, the integral of `‖g x • f x‖`
-over `[a, b]` is at most `M (b - a)^(1 - 1/p)` times the `Lᵖ` seminorm on `[a, b]` of an arbitrary
-function `f`, by `TauCeti.lintegral_enorm_apply_le_mul_eLpNorm` with the operators `g x • id`.
+
+Suppose `a < b`, `1 ≤ p ≤ ∞`, `|g| ≤ C / (b - a)` on `[a, b]` and `L` is a continuous linear
+functional of norm at most one. Applying `TauCeti.eNorm_integral_apply_le_eLpNorm` to the operators
+`g x • L` bounds the absolute value of the integral of `g x • L (f x)` over `[a, b]` by
+`C (b - a)^(-1/p)` times the `Lᵖ` seminorm of any function `f` on that interval.
 
 ## Main results
 
@@ -41,6 +44,7 @@ function `f`, by `TauCeti.lintegral_enorm_apply_le_mul_eLpNorm` with the operato
 * `Monotone.exists_dual_bSpline`: a dual density bounded by `(2k+3) 9^k / (t (j+k+1) - t j)`.
 * `Monotone.eNorm_coeff_le_eLpNorm`: the coefficient bound in a real seminormed space, `1 ≤ p ≤ ∞`.
 * `Monotone.abs_coeff_le_eLpNorm`: the coefficient bound for real splines, `1 ≤ p ≤ ∞`.
+* `Monotone.linearIndependent_bSpline_of_ae_eq`: independence in `Lᵖ` for nondegenerate spans.
 
 ## References
 
@@ -252,16 +256,13 @@ theorem _root_.Monotone.eNorm_coeff_le_eLpNorm {E : Type*} [SeminormedAddCommGro
       (integral_mul_sum_mul_of_biorthogonal (fun i ↦ L (c i))
         (fun i ↦ (integrable_bSpline t k i).bdd_mul hg.aestronglyMeasurable (.of_forall hgn))
         fun i ↦ by simpa only [Fin.val_inj] using hgd i).symm
+  rw [← eNorm_norm, hcoeff]
   have hC : ENNReal.ofReal ((2 * k + 3) * 9 ^ k) = (2 * k + 3) * 9 ^ k := by
     exact_mod_cast ENNReal.ofReal_natCast ((2 * k + 3) * 9 ^ k)
-  have hh := (ENNReal.ofReal_pos.2 (sub_pos.2 hj)).ne'
-  rw [← eNorm_norm, hcoeff]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_enorm_apply_le_mul_eLpNorm
-    (W := Set.univ) (.of_forall fun x _ ↦ (norm_smul_le (g x) L).trans
-      ((mul_le_of_le_one_right (norm_nonneg _) hL).trans (hgn x))) hp (by simp)).trans_eq ?_)
-  rw [Measure.restrict_apply_univ, Real.volume_Icc, ENNReal.ofReal_div_of_pos (sub_pos.2 hj), hC,
-    one_div, sub_eq_add_neg (1 : ℝ), ENNReal.rpow_add _ _ hh ENNReal.ofReal_ne_top,
-    ENNReal.rpow_one, ← mul_assoc, ENNReal.div_mul_cancel hh ENNReal.ofReal_ne_top]
+  rw [← hC, ← Real.volume_Icc, ← Measure.restrict_apply_univ]
+  refine eNorm_integral_apply_le_eLpNorm (A := fun x ↦ g x • L) hp (.of_forall fun x ↦ ?_) f
+  rw [measureReal_restrict_apply_univ, Real.volume_real_Icc_of_le hj.le]
+  exact (norm_smul_le (g x) L).trans ((mul_le_of_le_one_right (norm_nonneg _) hL).trans (hgn x))
 
 /-- The coefficient bound for real splines: for nondecreasing knots, `1 ≤ p ≤ ∞`, `j < n` and
 `h = t (j+k+1) - t j > 0`, the absolute value of `c j` is at most `(2k+3) 9^k h^(-1/p)` times the
@@ -274,5 +275,25 @@ theorem _root_.Monotone.abs_coeff_le_eLpNorm {t : ℕ → ℝ} (ht : Monotone t)
           (volume.restrict (Icc (t j) (t (j + k + 1)))) := by
   simpa only [Real.eNorm_eq_ofReal_abs, smul_eq_mul, mul_comm (c _), Finset.sum_range] using
     ht.eNorm_coeff_le_eLpNorm k hp (fun i : Fin n ↦ c i) (j := ⟨j, hj⟩) hsupp
+
+/-- Nondegenerate B-splines are linearly independent in `Lᵖ` on any interval containing
+their knot spans. The representatives `B i` need only agree almost everywhere. -/
+theorem _root_.Monotone.linearIndependent_bSpline_of_ae_eq {t : ℕ → ℝ}
+    {n k : ℕ} {a b : ℝ} (ht : Monotone t)
+    (hs : ∀ i : Fin n, Icc (t i) (t (i + k + 1)) ⊆ Icc a b)
+    (hnd : ∀ i : Fin n, t i < t (i + k + 1)) {p : ℝ≥0∞}
+    {B : Fin n → Lp ℝ p (volume.restrict (Icc a b))}
+    (hB : ∀ i, ⇑(B i) =ᵐ[volume.restrict (Icc a b)] bSpline t k i) :
+    LinearIndependent ℝ B := by
+  refine Fintype.linearIndependent_iff.mpr fun c hc j ↦ ?_
+  have hz : (fun x ↦ ∑ i : Fin n, bSpline t k i x • c i) =ᵐ[volume.restrict (Icc a b)] 0 := by
+    have he := Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ c i • B i)
+    filter_upwards [he, Lp.eq_zero_iff_ae_eq_zero.mp hc,
+      ae_all_iff.mpr (fun i ↦ Lp.coeFn_smul_ae_eq_of_ae_eq (c i) (hB i))] with x hx hx₀ h
+    simpa only [h, Pi.smul_apply, smul_eq_mul, mul_comm (c _)] using hx.symm.trans hx₀
+  have hj := ht.eNorm_coeff_le_eLpNorm k (p := 1) le_rfl c (hnd j)
+  rw [eLpNorm_eq_zero_of_ae_zero (hz.filter_mono
+    (ae_mono (Measure.restrict_mono (hs j) le_rfl))), mul_zero] at hj
+  simpa using hj
 
 end TauCeti

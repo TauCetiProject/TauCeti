@@ -45,7 +45,7 @@ computed in `TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Dimensi
 
 For `g > 0`, the closed subscheme `W_{g-1}` is the one underlying the theta divisor. It is an
 effective Cartier divisor by `isEffectiveCartier_ker_effectivePicardLocusι`, in
-`TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor`.
+`TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor.Basic`.
 
 The results which use that `Picᵈ_{X/k}` is proper also assume that `Pic⁰_{X/k}` is representable.
 

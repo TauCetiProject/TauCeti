@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ComplexLineCone
 public import TauCeti.Geometry.Manifold.Current.Mass.FormCurrent
 public import TauCeti.Geometry.Manifold.Current.Positive.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Geometry.Manifold.Current.Mass.Compactness
@@ -55,6 +56,8 @@ constant times the bound for the pairings
   to the integral of its cone defect.
 * `TauCeti.Current.isPositive_of_mapClusterPt_formCurrent`: weak limits are positive when the cone
   defects tend to zero in `L¹` on compact sets.
+* `TauCeti.Manifold.Orientation.formCurrent_smulLeftCLM_kahlerTwoForm`: the current of a two-form
+  `Θ` on the test form `f ω` is `∫ f ⟪ω, Θ⟫`, for the Kähler form `ω` of a compatible metric.
 * `TauCeti.SmoothTwoForm.Tames.exists_lintegral_enorm_le`: the mass is controlled by the pairing
   with a taming form and the cone defect.
 * `TauCeti.SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_isPositive`: existence of closed
@@ -206,6 +209,45 @@ theorem Current.isPositive_of_mapClusterPt_formCurrent
   linarith
 
 end Pairing
+
+/-! ### Pairing with cutoffs of the Kähler form -/
+
+section Kahler
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [I.Boundaryless] [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **The current of a two-form on a cutoff of the Kähler form.** On a closed oriented Riemannian
+four-manifold with a compatible almost complex structure `J` and Kähler form `ω`, the current of a
+continuous two-form `Θ` takes the value `∫ f ⟪ω, Θ⟫` on the test form `f ω`, for every smooth
+function `f`. This uses that `ω` is self-dual. -/
+theorem Manifold.Orientation.formCurrent_smulLeftCLM_kahlerTwoForm
+    (hJo : J.IsCompatibleOrientation o) (hΘ : IsSmoothForm I 0 Θ) (f : C^∞⟮I, M; ℝ⟯) :
+    o.formCurrent Θ (BundleTest.smulLeftCLM f
+      (TestForm.ofSmoothForm (J.kahlerTwoForm hJo.inner_apply_apply)
+        (isClosed_tsupport _).isCompact)) =
+      ∫ x, f x * alternatingFormInner (TangentSpace I x) 2
+        ((J.kahlerTwoForm hJo.inner_apply_apply).val x) (Θ x) ∂riemannianVolume I M := by
+  rw [o.formCurrent_apply_eq_integral_inner hΘ]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  have : Fact (finrank ℝ (TangentSpace I x) = 4) := o.fact_finrank_tangentSpace x
+  have hω := congrArg (fun G : SmoothForm I M ℝ 2 ↦ G.val x) hJo.hodgeStar_kahlerTwoForm
+  have hη := congrArg (alternatingFormEquiv (TangentSpace I x) 2).symm hω
+  rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply,
+    Orientation.alternatingFormEquiv_symm_formHodgeStar] at hη
+  have hf := TestForm.formEquiv_smulLeftCLM f (TestForm.ofSmoothForm
+    (J.kahlerTwoForm hJo.inner_apply_apply) (isClosed_tsupport _).isCompact)
+  have hfx := congrArg (fun s ↦ s x) hf
+  simp only [BundleTest.smulLeftCLM_apply, TestForm.coe_formEquiv_ofSmoothForm] at hfx
+  simp only [hfx, RoughForm.hodgeStar_apply]
+  rw [Orientation.alternatingFormEquiv_symm_formHodgeStar, map_smul, real_inner_smul_left,
+    alternatingFormInner_apply]
+  exact congrArg (f x * ·)
+    (Orientation.inner_hodgeStar_right_of_hodgeStar_eq_self _ even_two _ hη _)
+
+end Kahler
 
 /-! ### Mass absorption and closed positive weak limits -/
 

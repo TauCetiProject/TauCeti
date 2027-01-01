@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Cotangent
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.IsoLocus
-import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Blowup
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
@@ -220,17 +219,11 @@ theorem intersectionNumber_blowupComponent_comap_singularLocus
   let J := (X.singularLocus K).comap (X.singularLocus K).blowupToBase
   have hJ : J.IsEffectiveCartier := (X.singularLocus K).isEffectiveCartier_comap_blowupToBase
   have hJ' : (J.comap (X.blowupComponent v).ι).IsEffectiveCartier := hJ.comap _
-  -- The divisor of `J` on the component is an open subscheme of the scheme of branch points.
-  have hpb := J.isPullback_comap_subschemeι (X.blowupComponent v).ι
-  have : IsOpenImmersion (IdealSheafData.subschemeMap (J.comap (X.blowupComponent v).ι) J
-      (X.blowupComponent v).ι (J.le_map_comap _)) :=
-    MorphismProperty.of_isPullback hpb inferInstance
   have : Etale ((J.comap (X.blowupComponent v).ι).subschemeι ≫
       (X.blowupComponent v).toScheme ↘ Spec (.of K)) := by
-    have := X.etale_comap_blowupToBase_singularLocus_subschemeι_comp hnodal
-    rw [blowupComponent_over, hpb.w_assoc]
-    infer_instance
-  -- So its degree is the number of its points, the points of `v` over the nodes.
+    rw [blowupComponent_over]
+    exact X.etale_comap_ι_comap_blowupToBase_subschemeι_comp hnodal _
+  -- So the degree is the number of points of the divisor, the points of `v` over the nodes.
   have himage : (X.blowupComponent v).ι '' ((X.blowupComponent v).ι ⁻¹' (J.support : Set _)) =
       (v : Set (X.singularLocus K).blowup) ∩
         (X.singularLocus K).blowupToBase ⁻¹' ((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ := by

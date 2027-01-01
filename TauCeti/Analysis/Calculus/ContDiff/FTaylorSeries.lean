@@ -44,7 +44,8 @@ derivatives on an open set, recovering a smooth limit with those derivatives, an
 `IsOpen.exists_contDiffOn_tendstoLocallyUniformlyOn_iteratedFDeriv` produces a `Cᵏ` limit of maps
 whose derivatives through order `k` are uniformly Cauchy on compact sets, for a complete target.
 
-Taylor series with matching coefficients glue across two closed sets on their union.
+Taylor series with matching coefficients glue across two closed sets on their union
+(`HasFTaylorSeriesUpToOn.piecewise`).
 For a closed cover of the whole space this gives a global piecewise Cᵏ criterion.
 Finite sums and constant scalar multiples carry the corresponding coefficientwise series.
 Basic evaluation and identity formulas for `ftaylorSeries` are also provided
@@ -362,6 +363,26 @@ theorem _root_.HasFTaylorSeriesUpToOn.const_smul {k : ℕ∞ω} {f : E → F}
   exact (hf.continuousLinearMap_comp (c • ContinuousLinearMap.id 𝕜 F)).congr_series
     (fun m _ x _ ↦ by ext; simp)
 
+/-- Taylor series on two closed sets whose coefficients through order `k` agree on the intersection
+glue to a Taylor series of the piecewise function on the union. -/
+theorem _root_.HasFTaylorSeriesUpToOn.piecewise {k : ℕ∞ω} {f g : E → F}
+    {p q : E → FormalMultilinearSeries 𝕜 E F} {s t : Set E}
+    [DecidablePred (· ∈ s)]
+    (hf : HasFTaylorSeriesUpToOn k f p s) (hg : HasFTaylorSeriesUpToOn k g q t)
+    (hs : IsClosed s) (ht : IsClosed t)
+    (hmatch : ∀ x ∈ s ∩ t, ∀ m : ℕ, m ≤ k → p x m = q x m) :
+    HasFTaylorSeriesUpToOn k (s.piecewise f g) (s.piecewise p q) (s ∪ t) := by
+  refine .union_of_isClosed ?_ ?_ hs ht
+  · exact (hf.congr fun x hx ↦ by simp [hx]).congr_series fun m _ x hx ↦ by simp [hx]
+  · refine (hg.congr fun x hx ↦ ?_).congr_series fun m hm x hx ↦ ?_
+    · by_cases hxs : x ∈ s
+      · rw [piecewise_eq_of_mem s f g hxs, ← hf.zero_eq x hxs, ← hg.zero_eq x hx,
+          hmatch x ⟨hxs, hx⟩ 0 (by simp)]
+      · simp [hxs]
+    · by_cases hxs : x ∈ s
+      · simpa only [piecewise_eq_of_mem s p q hxs] using (hmatch x ⟨hxs, hx⟩ m hm).symm
+      · simp [hxs]
+
 /-- Piecewise functions on two closed sets covering the space are Cᵏ when all boundary Taylor
 terms through order k agree. -/
 theorem _root_.HasFTaylorSeriesUpToOn.contDiff_piecewise {k : ℕ∞} {f g : E → F}
@@ -371,28 +392,7 @@ theorem _root_.HasFTaylorSeriesUpToOn.contDiff_piecewise {k : ℕ∞} {f g : E �
     (hs : IsClosed s) (ht : IsClosed t) (hcover : s ∪ t = univ)
     (hmatch : ∀ x ∈ s ∩ t, ∀ m : ℕ, m ≤ k → p x m = q x m) :
     ContDiff 𝕜 k (s.piecewise f g) := by
-  classical
-  let r : E → FormalMultilinearSeries 𝕜 E F := s.piecewise p q
-  have hvalue (x : E) (hx : x ∈ s ∩ t) : f x = g x := by
-    rw [← hf.zero_eq x hx.1, ← hg.zero_eq x hx.2, hmatch x hx 0 (by simp)]
-  have hf' : HasFTaylorSeriesUpToOn k (s.piecewise f g) r s := by
-    apply (hf.congr (fun x hx ↦ by simp [hx])).congr_series
-    intro m _ x hx
-    simp [r, hx]
-  have hg' : HasFTaylorSeriesUpToOn k (s.piecewise f g) r t := by
-    have hfunction : HasFTaylorSeriesUpToOn k (s.piecewise f g) q t := by
-      apply hg.congr
-      intro x hx
-      by_cases hxs : x ∈ s
-      · simpa only [Set.piecewise_eq_of_mem s f g hxs] using hvalue x ⟨hxs, hx⟩
-      · simp [hxs]
-    apply hfunction.congr_series
-    intro m hm x hx
-    by_cases hxs : x ∈ s
-    · simpa only [r, Set.piecewise_eq_of_mem s p q hxs] using
-        (hmatch x ⟨hxs, hx⟩ m (by exact_mod_cast hm)).symm
-    · simp [r, hxs]
-  have hglobal := hf'.union_of_isClosed hg' hs ht
+  have hglobal := hf.piecewise hg hs ht fun x hx m hm ↦ hmatch x hx m (by exact_mod_cast hm)
   rw [hcover] at hglobal
   exact contDiffOn_univ.mp hglobal.contDiffOn
 

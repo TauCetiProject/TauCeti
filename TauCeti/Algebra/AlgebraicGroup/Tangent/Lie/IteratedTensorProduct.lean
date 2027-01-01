@@ -32,6 +32,8 @@ that of each of its components is.
 * `CommHopfAlgCat.derivationPiLieEquiv_derivationComp_projectFactor`,
   `CommHopfAlgCat.derivationPiLieEquiv_symm_apply`: the differential of the embedding of a factor,
   and the inverse isomorphism as a sum of these.
+* `CommHopfAlgCat.iSup_range_dualCotangentMap_projectFactor`: the differentials of the embeddings of
+  the factors span the Lie algebra of the product.
 * `CommHopfAlgCat.exists_iterate_leftInvariantDerivation_eq_zero_iff_forall`: local nilpotence is
   tested on the components.
 
@@ -147,6 +149,23 @@ theorem derivationPiLieEquiv_symm_apply (R : Type u) [CommRing R] {ι : Type*} [
   derivation_ext_of_includeFactor fun j ↦ by
     rw [derivationComp_includeFactor_derivationPiLieEquiv_symm,
       derivationComp_includeFactor_sum_projectFactor]
+
+/-- **The Lie algebra of a finite product is the sum of the Lie algebras of the factors**: the
+images of the differentials of the embeddings of the factors span. -/
+theorem iSup_range_dualCotangentMap_projectFactor :
+    ⨆ i, LinearMap.range (Derivation.dualCotangentMap (projectFactor R H i).hom) = ⊤ := by
+  let _ := Fintype.ofFinite ι
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  let e := Derivation.cotangentLinearEquiv (R := R) (A := iteratedTensorProduct R H) (B := R)
+  have hy : y = ∑ i, Derivation.dualCotangentMap (projectFactor R H i).hom
+      ((Derivation.cotangentLinearEquiv (R := R) (A := H i) (B := R)).symm
+        (derivationPiLieEquiv R H R (e y) i)) := by
+    refine e.injective ?_
+    rw [map_sum]
+    simp only [e, Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply]
+    rw [← derivationPiLieEquiv_symm_apply, LieEquiv.symm_apply_apply]
+  rw [hy]
+  exact Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i (LinearMap.mem_range_self _ _)
 
 variable {R H} in
 /-- **The invariant vector field of a tangent vector to a product is locally nilpotent exactly when
