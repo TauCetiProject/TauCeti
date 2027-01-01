@@ -44,6 +44,8 @@ the signed denominator map combines `σ g` with multiplication by `denom g τ`.
   involution `J : z ↦ -conj z` negates the real part, preserves the imaginary part, and is an
   involution of `ℍ`.
 * `UpperHalfPlane.J_notMem_glPos`: the matrix `J` does not have positive determinant.
+* `UpperHalfPlane.val_J_mul_mul_val_J`: conjugation by `J` changes the signs of the off-diagonal
+  entries of a matrix.
 * `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J`,
   `Matrix.SpecialLinearGroup.J_mul_mapGL`: conjugation by `J` realizes `conjJ` on the image of
   `SL(2, R)` in `GL(2, ℝ)`.
@@ -230,6 +232,12 @@ theorem J_smul_J_smul (τ : ℍ) : J • J • τ = τ := by
 theorem J_notMem_glPos : J ∉ GL(2, ℝ)⁺ := by
   rw [Matrix.mem_glpos, det_J]
   norm_num
+
+/-- Conjugation by `J = diag(-1, 1)` changes the signs of the off-diagonal entries of a matrix. -/
+theorem val_J_mul_mul_val_J (M : Matrix (Fin 2) (Fin 2) ℝ) :
+    (J : Matrix (Fin 2) (Fin 2) ℝ) * M * J = !![M 0 0, -M 0 1; -M 1 0, M 1 1] := by
+  rw [val_J, Matrix.eta_fin_two M]
+  simp
 
 /-- Conjugation by `J` realizes `conjJ` on the image of `SL(2, R)` in `GL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J {R : Type*} [CommRing R]

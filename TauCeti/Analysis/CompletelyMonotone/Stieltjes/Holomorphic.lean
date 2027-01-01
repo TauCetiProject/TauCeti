@@ -133,6 +133,11 @@ is the holomorphic extension of the Stieltjes function represented by `μ, a, b`
 def stieltjesExtension (μ : Measure ℝ≥0) (a b : ℝ≥0) (z : ℂ) : ℂ :=
   ((a : ℝ) : ℂ) / z + ((b : ℝ) : ℂ) + ∫ x, (z + ((x : ℝ) : ℂ))⁻¹ ∂μ
 
+/-- The integral formula for the complex Stieltjes transform. -/
+theorem stieltjesExtension_def :
+    stieltjesExtension μ a b z =
+      ((a : ℝ) : ℂ) / z + ((b : ℝ) : ℂ) + ∫ x, (z + ((x : ℝ) : ℂ))⁻¹ ∂μ := (rfl)
+
 /-- The complex Stieltjes transform is complex differentiable at every point of the slit plane,
 with derivative `-a / z² - ∫ x, (z + x)⁻² ∂μ`. -/
 theorem hasDerivAt_stieltjesExtension (hμ : Integrable stieltjesWeight μ) (hz : z ∈ slitPlane) :
