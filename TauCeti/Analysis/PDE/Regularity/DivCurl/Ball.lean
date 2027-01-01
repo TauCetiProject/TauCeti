@@ -256,6 +256,12 @@ private theorem exists_oneForm (e : OrthonormalBasis ι ℝ E)
   simp [e.inner_eq_ite]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The linear coordinates `x ↦ ⟪e k, x⟫` are smooth. -/
+private theorem contDiff_inner_basis (e : OrthonormalBasis ι ℝ E) (k : ι) :
+    ContDiff ℝ ∞ fun x : E ↦ ⟪e k, x⟫ :=
+  (innerSL ℝ (e k)).contDiff
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The linear coordinates `x ↦ ⟪e k, x⟫` are bounded by one on the unit ball. -/
 private theorem abs_inner_basis_le_one (e : OrthonormalBasis ι ℝ E) (k : ι) :
     ∀ x ∈ unitBallOpens E, |⟪e k, x⟫| ≤ 1 := fun x hx ↦ by
@@ -273,7 +279,7 @@ private theorem norm_gradient_inner_basis_le_one (e : OrthonormalBasis ι ℝ E)
 /-- Multiplication by the linear coordinate `x ↦ ⟪e k, x⟫` on `W^{1,p}` of the unit ball. -/
 private def coordMul (e : OrthonormalBasis ι ℝ E) (k : ι) :
     W1p volume (unitBallOpens E) p →L[ℝ] W1p volume (unitBallOpens E) p :=
-  W1p.contDiffSMulL (fun x ↦ ⟪e k, x⟫) (innerSL ℝ (e k)).contDiff (abs_inner_basis_le_one e k)
+  W1p.contDiffSMulL (fun x ↦ ⟪e k, x⟫) (contDiff_inner_basis e k) (abs_inner_basis_le_one e k)
     fun x _ ↦ norm_gradient_inner_basis_le_one e k x
 
 private theorem value_coordMul (e : OrthonormalBasis ι ℝ E) (k : ι)
