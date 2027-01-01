@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.MonoidalComp
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 /-!
 # Integral tensor generators
@@ -34,6 +35,10 @@ powers of `A ⊗ U`.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.IsIntegralTensorGenerator.of_tensorThickHull`: a finite projective
+  representation whose thick tensor hull contains an integral tensor generator is one.
+* `TauCeti.FGComoduleCat.IsIntegralTensorGenerator.corestrict`: transport along an isomorphism of
+  coordinate rings.
 * `BialgHom.exists_isLeftResolution_of_comp_eq_id`: the resolutions over one coefficient ring can be
   found after an isomorphism of coordinate rings.
 
@@ -112,6 +117,51 @@ structure IsIntegralTensorGenerator (U : FGComoduleCat.{u, v, u} R C) : Prop whe
       IsLeftResolution ε ∧ (∀ n, tensorThickHull ((baseChange R C A).obj U) (K.X n)) ∧
         ∃ E : Submodule A (A ⊗[R] C), E.FG ∧
           ∀ n, Comodule.matrixCoefficientSubmodule (R := A) (C := A ⊗[R] C) (M := K.X n) ≤ E
+
+namespace IsIntegralTensorGenerator
+
+variable {U U' : FGComoduleCat.{u, v, u} R C}
+
+/-- A finite projective comodule whose thick tensor hull contains an integral tensor generator is an
+integral tensor generator. -/
+theorem of_tensorThickHull (hU : IsIntegralTensorGenerator U)
+    (hU' : FGComoduleCat.isProjective R C U') (h : tensorThickHull U' U) : IsIntegralTensorGenerator U' where
+  isProjective := hU'
+  exists_isLeftResolution A _ _ V hV := by
+    obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
+    exact ⟨K, ε, hε, fun n ↦
+      tensorThickHull_le_iff.mpr (tensorThickHull_baseChange A h) _ (hK n), hE⟩
+
+/-- A comodule isomorphic to an integral tensor generator is an integral tensor generator. -/
+theorem of_iso (hU : IsIntegralTensorGenerator U) (e : U ≅ U') : IsIntegralTensorGenerator U' :=
+  hU.of_tensorThickHull ((FGComoduleCat.isProjective R C).prop_of_iso e hU.isProjective)
+    ((tensorThickHull U').prop_of_iso e.symm (tensorThickHull_self U'))
+
+/-- **Integral tensor generators and isomorphisms of coordinate rings.** Corestriction along an
+isomorphism of bialgebras carries integral tensor generators to integral tensor generators. -/
+theorem corestrict (hU : IsIntegralTensorGenerator U) {D : Type y} [Semiring D] [Bialgebra R D]
+    (e : C ≃ₐc[R] D) :
+    IsIntegralTensorGenerator ((FGComoduleCat.corestrict e.toBialgHom.toCoalgHom).obj U) where
+  isProjective := (e.toBialgHom.toCoalgHom.isProjective_corestrict_obj_iff U).mpr hU.isProjective
+  exists_isLeftResolution A _ _ := by
+    let i : (FGComoduleCat.corestrict e.toBialgHom.toCoalgHom) ⋙
+        FGComoduleCat.corestrict e.symm.toBialgHom.toCoalgHom ≅ 𝟭 (FGComoduleCat.{u, v, u} R C) :=
+      (e.toBialgHom.corestrictCompIso e.symm.toBialgHom).symm ≪≫
+        eqToIso (by rw [show e.symm.toBialgHom.comp e.toBialgHom = .id R C from
+          BialgHom.ext e.symm_apply_apply]) ≪≫ corestrictBialgHomId R C
+    refine BialgHom.exists_isLeftResolution_of_comp_eq_id
+      (Bialgebra.TensorProduct.map (.id A A) e.symm.toBialgHom)
+      (Bialgebra.TensorProduct.map (.id A A) e.toBialgHom) ?_ fun V hV ↦ ?_
+    · rw [← TauCeti.Bialgebra.TensorProduct.map_comp, BialgHom.id_comp,
+        show e.toBialgHom.comp e.symm.toBialgHom = .id R D from BialgHom.ext e.apply_symm_apply]
+      exact BialgHom.ext fun x ↦ by simp
+    obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
+    -- Here `Bialgebra.TensorProduct.map_toCoalgHom` holds by definition.
+    exact ⟨K, ε, hε, fun n ↦ tensorThickHull_le_iff.mpr ((tensorThickHull _).prop_of_iso
+      ((corestrictCompBaseChangeIso A e.symm.toBialgHom.toCoalgHom).symm.app _ ≪≫
+        (baseChange R C A).mapIso (i.app U)) (tensorThickHull_self _)) _ (hK n), hE⟩
+
+end IsIntegralTensorGenerator
 
 end Generator
 

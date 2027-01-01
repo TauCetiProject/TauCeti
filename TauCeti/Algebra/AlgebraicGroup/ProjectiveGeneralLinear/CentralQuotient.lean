@@ -76,12 +76,7 @@ theorem isCentralQuotient_conjugationMap :
     -- The composite is trivial because the kernel contains the universal scalar matrix.
     have h := (mapDomain_conjugationMap_eq_one_iff n R _).mpr
       ⟨toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative ℤ))), rfl⟩
-    refine DFunLike.ext _ _ fun b ↦ ?_
-    have hb := DFunLike.congr_fun (congrArg WithConv.ofConv h) b
-    rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, AlgHom.id_apply,
-      AlgHom.convOne_apply] at hb
-    rw [BialgHom.comp_apply, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply,
-      Bialgebra.unitBialgHom_apply]
-    exact hb
+    exact BialgHom.ext fun b ↦ by
+      simpa [BialgHom.mapDomain_apply_apply] using congr($(h).ofConv b)
 
 end TauCeti.ProjectiveGeneralLinear

@@ -53,15 +53,13 @@ instance : IsIdempotentComplete (RelativeHopfModuleCat.{w} R H A) where
       exact LinearMap.ext fun x ↦ (p.map_coact x).symm
     let := Comodule.ofRetract _ _ hri' h
     have hrc (x : X) :
-        coact (R := R) (C := H) (r x) = (r.restrictScalars R).rTensor H (coact x) := by
-      have hx := (Comodule.ofRetractProj _ _ hri' h).map_coact_apply x
-      rw [Comodule.ofRetractProj_toLinearMap, Comodule.ofRetractProj_apply] at hx
-      exact hx.symm
+        coact (R := R) (C := H) (r x) = (r.restrictScalars R).rTensor H (coact x) :=
+      (Comodule.ofRetractProj _ _ hri' h).coact_apply_of_toLinearMap_eq
+        (Comodule.ofRetractProj_toLinearMap _ _ hri' h) x
     have hic (y : LinearMap.range p.hom) :
-        coact (R := R) (C := H) (i y) = (i.restrictScalars R).rTensor H (coact y) := by
-      have hy := (Comodule.ofRetractι _ _ hri' h).map_coact_apply y
-      rw [Comodule.ofRetractι_toLinearMap, Comodule.ofRetractι_apply] at hy
-      exact hy.symm
+        coact (R := R) (C := H) (i y) = (i.restrictScalars R).rTensor H (coact y) :=
+      (Comodule.ofRetractι _ _ hri' h).coact_apply_of_toLinearMap_eq
+        (Comodule.ofRetractι_toLinearMap _ _ hri' h) y
     have := IsRelativeHopfModule.of_surjective (R := R) (H := H) r p.hom.surjective_rangeRestrict
       hrc
     exact ⟨of R H A (LinearMap.range p.hom), ofHom i hic, ofHom r hrc, hom_ext hri, hom_ext hir⟩

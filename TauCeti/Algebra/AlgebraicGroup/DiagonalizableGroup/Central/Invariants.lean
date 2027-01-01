@@ -41,6 +41,8 @@ The property of being such a quotient is stable under extension of scalars.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient`: `i` presents the quotient by the image of a
   homomorphism from `D(X)` to the center.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.invariantsFunctor`: the functor `V ↦ V^{D(X)}`.
+* `TauCeti.DiagonalizableGroup.IsCentralQuotient.invariantsAdjunction`: it is right adjoint to
+  restriction.
 
 ## Main results
 
@@ -164,8 +166,7 @@ theorem baseChange (A : Type*) [CommRing A] [Algebra R A] :
     have hi : (Bialgebra.TensorProduct.map (.id A A) i).toCoalgHom.toLinearMap =
         i.toCoalgHom.toLinearMap.baseChange A :=
       TensorProduct.AlgebraTensorModule.ext fun a b ↦ by
-        rw [LinearMap.baseChange_tmul]
-        exact Bialgebra.TensorProduct.map_tmul ..
+        simp
     rw [hC, ← h.range_eq, hi, LinearMap.range_baseChange]
 
 /-- The composite `D(X) → G → Q` is trivial. -/
@@ -279,6 +280,56 @@ theorem corestrict_map_corestrictCompInvariantsFunctorIso_hom_app
         (weightFunctorι π.toCoalgHom h.map_comul_eq_comm_map_comul 1).app
           ((corestrict i.toCoalgHom).obj E) := by
   simp [corestrictCompInvariantsFunctorIso]
+
+/-- **The universal property of invariants.** The functor of invariants is right adjoint to
+restriction along `G → Q`: a morphism to `V` from a representation of `Q`, regarded as a
+representation of `G`, takes values in the invariants of `V`. -/
+noncomputable def invariantsAdjunction :
+    corestrict.{u, y, v, w} i.toCoalgHom ⊣ h.invariantsFunctor where
+  unit := h.corestrictCompInvariantsFunctorIso.inv
+  counit := h.invariantsFunctorCompCorestrictIso.hom ≫
+    weightFunctorι π.toCoalgHom h.map_comul_eq_comm_map_comul 1
+  left_triangle_components E := by
+    rw [NatTrans.comp_app]
+    exact (congrArg _ (h.corestrict_map_corestrictCompInvariantsFunctorIso_hom_app E).symm).trans
+      (by rw [← Functor.map_comp, Iso.inv_hom_id_app]; exact (corestrict _).map_id E)
+  right_triangle_components V := by
+    let ε := h.invariantsFunctorCompCorestrictIso.hom ≫
+      weightFunctorι.{u, v, w} π.toCoalgHom h.map_comul_eq_comm_map_comul 1
+    have : IsSplitMono ((weightFunctorι π.toCoalgHom h.map_comul_eq_comm_map_comul 1).app V) :=
+      .mk' ⟨_, weightFunctorι_app_weightFunctorπ_app V⟩
+    have : Mono (ε.app V) := by
+      rw [NatTrans.comp_app]
+      infer_instance
+    -- The counit `ε` is a monomorphism, so its two values on `V^{D(X)}` agree by naturality.
+    have hε : (corestrict i.toCoalgHom).map (h.invariantsFunctor.map (ε.app V)) =
+        ε.app ((corestrict i.toCoalgHom).obj (h.invariantsFunctor.obj V)) :=
+      (cancel_mono (ε.app V)).mp (ε.naturality (ε.app V))
+    have hV : h.invariantsFunctor.map (ε.app V) =
+        h.corestrictCompInvariantsFunctorIso.hom.app (h.invariantsFunctor.obj V) :=
+      (corestrict i.toCoalgHom).map_injective <| hε.trans <| (NatTrans.comp_app _ _ _).trans
+        (h.corestrict_map_corestrictCompInvariantsFunctorIso_hom_app _).symm
+    exact (congrArg _ hV).trans (Iso.inv_hom_id_app _ _)
+
+/-- The unit of `invariantsAdjunction` is the identification of a representation of `Q` with the
+invariants of its restriction to `G`. -/
+@[simp]
+theorem invariantsAdjunction_unit :
+    h.invariantsAdjunction.{u, v, w, x, y}.unit = h.corestrictCompInvariantsFunctorIso.inv :=
+  (rfl)
+
+/-- The counit of `invariantsAdjunction` is the inclusion of the invariants. -/
+@[simp]
+theorem invariantsAdjunction_counit :
+    h.invariantsAdjunction.{u, v, w, x, y}.counit = h.invariantsFunctorCompCorestrictIso.hom ≫
+      weightFunctorι π.toCoalgHom h.map_comul_eq_comm_map_comul 1 :=
+  (rfl)
+
+/-- The representation `V^{D(X)}` is projective if `V` is. -/
+theorem isProjective_invariantsFunctor_obj {V : FGComoduleCat.{u, v, w} R C}
+    (hV : isProjective R C V) : isProjective R B (h.invariantsFunctor.obj V) :=
+  (i.toCoalgHom.isProjective_corestrict_obj_iff _).mp <| (isProjective R C).prop_of_iso
+    (h.invariantsFunctorCompCorestrictIso.app V).symm (isProjective_weightFunctor_obj hV)
 
 /-- **The functor of invariants preserves exact sequences.** -/
 theorem exact_invariantsFunctor_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V} {g : V ⟶ W}

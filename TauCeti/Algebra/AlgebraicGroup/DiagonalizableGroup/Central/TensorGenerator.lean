@@ -73,7 +73,7 @@ permutation of a concatenation of members of `S`. Let `P` be a thick class of re
 the quotient which is closed under tensor products and contains the tensor unit and the tensor
 products of the words in `S`. Then `P` contains the invariants of all comodules in the thick tensor
 hull of `U`. -/
-theorem tensorThickHull_le_inverseImage_invariantsFunctor
+private theorem tensorThickHull_le_inverseImage_invariantsFunctor
     {P : ObjectProperty (FGComoduleCat.{u, y, u} R B)} [P.IsLinearlySplitThick] [P.IsMonoidal]
     {ι : Type s} {Y : ι → FGComoduleCat.{u, v, u} R C} {f : ι → X}
     (hY : ∀ j, weightSpace (Y j) π.toCoalgHom (f j) = ⊤)
