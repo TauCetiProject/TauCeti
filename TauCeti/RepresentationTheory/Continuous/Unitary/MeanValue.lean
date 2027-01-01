@@ -193,6 +193,7 @@ def orbitSecondMoment (ξ : V) : V →L[ℂ] V :=
         _ = ‖ξ‖ ^ 2 * ‖v‖ * ‖w‖ := by ring
 
 /-- The defining property of the second moment operator. -/
+@[simp]
 theorem inner_orbitSecondMoment_left (ξ v w : V) :
     ⟪hπ.orbitSecondMoment hc M ξ v, w⟫_ℂ =
       M (hπ.matrixCoeffComplexUCB hc v ξ * star (hπ.matrixCoeffComplexUCB hc w ξ)) := by

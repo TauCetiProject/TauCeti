@@ -147,7 +147,14 @@ instance : StarRing (ComplexUCB G) where
   star_mul _ _ := ext fun _ => star_mul _ _
   star_add _ _ := ext fun _ => star_add _ _
 
+/-- The star of `f` in `ComplexUCB G` is the star of `f` as a bounded continuous function. -/
 @[simp]
+theorem coe_star (f : ComplexUCB G) :
+    ((star f : ComplexUCB G) : G →ᵇ ℂ) = star (f : G →ᵇ ℂ) :=
+  (rfl)
+
+/-- The star of `f` takes the conjugate values. -/
+-- Not a simp lemma: `simp` proves it from `coe_star` and `BoundedContinuousFunction.star_apply`.
 theorem star_apply (f : ComplexUCB G) (x : G) :
     ((star f : ComplexUCB G) : G →ᵇ ℂ) x = star ((f : G →ᵇ ℂ) x) :=
   (rfl)

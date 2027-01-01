@@ -100,14 +100,24 @@ def gnsRepresentation (hM : M.IsLeftInvariant) :
     ContRepresentation ℂ G M.toPositiveLinearMap.GNS :=
   (CStarAction.ofMulActionBounded G G).gnsImplementingGroup (toPositiveLinearMap_action hM)
 
+/-- The left regular representation sends the class of `b` in the completion to the class of
+`x ↦ b (g⁻¹ * x)`. -/
+@[simp]
+theorem gnsRepresentation_apply_coe (hM : M.IsLeftInvariant) (g : G)
+    (b : M.toPositiveLinearMap.PreGNS) :
+    gnsRepresentation hM g b =
+      (M.toPositiveLinearMap.toPreGNS ((M.toPositiveLinearMap.ofPreGNS b).compContinuous
+        (ContinuousMap.mulLeft g⁻¹)) : M.toPositiveLinearMap.GNS) := by
+  rw [← ofMulActionBounded_self_apply]
+  exact (CStarAction.ofMulActionBounded G G).gnsImplementingGroup_apply_coe
+    (toPositiveLinearMap_action hM) g b
+
 /-- The left regular representation sends the class of `f` to the class of `x ↦ f (g⁻¹ * x)`. -/
 -- Not a simp lemma: `toGNS_apply` already rewrites the class map to the completion embedding.
 theorem gnsRepresentation_toGNS (hM : M.IsLeftInvariant) (g : G) (f : G →ᵇ ℂ) :
     gnsRepresentation hM g (M.toPositiveLinearMap.toGNS f) =
       M.toPositiveLinearMap.toGNS (f.compContinuous (ContinuousMap.mulLeft g⁻¹)) := by
-  rw [← ofMulActionBounded_self_apply]
-  exact (CStarAction.ofMulActionBounded G G).gnsImplementingGroup_apply_toGNS
-    (toPositiveLinearMap_action hM) g f
+  simp [PositiveLinearMap.toGNS_apply]
 
 /-- The left regular representation on the GNS space of a left-invariant mean is unitary. -/
 theorem isUnitary_gnsRepresentation (hM : M.IsLeftInvariant) :
