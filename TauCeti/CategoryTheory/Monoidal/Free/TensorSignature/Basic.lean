@@ -684,12 +684,12 @@ theorem natTrans_ext {F G : S.FreeMonoidal ⥤ D} [F.LaxMonoidal] [hε : Epi (ε
       α.app (X ⊗ ⟨Y⟩) = β.app (X ⊗ ⟨Y⟩) := by
     induction Y generalizing X with
     | of a =>
+      -- Induction gives `⟨.of a⟩`; fold it back to `of a` so `rw` can cancel `μ F X (of a)`.
       change α.app (X ⊗ of a) = β.app (X ⊗ of a)
       rw [← cancel_epi (μ F X (of a)), NatTrans.IsMonoidal.tensor,
         NatTrans.IsMonoidal.tensor, hX, h a]
     | unit => exact α.app_eq_of_iso β (ρ_ X).symm hX
-    | tensor Y Z ihY ihZ =>
-      exact α.app_eq_of_iso β (α_ X ⟨Y⟩ ⟨Z⟩) (ihZ _ (ihY X hX))
+    | tensor Y Z ihY ihZ => exact α.app_eq_of_iso β (α_ X ⟨Y⟩ ⟨Z⟩) (ihZ _ (ihY X hX))
   ext X
   refine α.app_eq_of_iso β (λ_ X) (append X.as (𝟙_ _) ?_)
   rw [← cancel_epi (ε F), NatTrans.IsMonoidal.unit, NatTrans.IsMonoidal.unit]
