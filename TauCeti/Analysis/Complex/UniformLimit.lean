@@ -16,6 +16,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 
 /-!
 # Uniform limits of holomorphic maps on a complex normed space
@@ -194,8 +195,7 @@ theorem UniformCauchySeqOn.exists_tendstoUniformlyOn_of_differentiableOn
     · simp [Metric.tendstoUniformlyOn_iff]
     · exact (Bornology.isBounded_singleton (x := (0 : E))).subset
         (image_subset_iff.mpr fun _ _ => rfl)
-  choose! f hf using fun z (hz : z ∈ S) => cauchy_map_iff_exists_tendsto.mp (h.cauchy_map hz)
-  have ht := h.tendstoUniformlyOn_of_tendsto hf
+  obtain ⟨f, ht⟩ := h.exists_tendstoUniformlyOn
   exact ⟨f, ht, ht.continuousOn_isBounded_differentiableOn hU hUS hF⟩
 
 /-- **A locally uniform limit of holomorphic maps is holomorphic.** If holomorphic maps `F n` on an

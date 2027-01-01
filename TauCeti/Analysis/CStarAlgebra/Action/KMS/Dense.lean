@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The dense analytic criterion for KMS states
@@ -43,27 +44,12 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 private theorem exists_isKMSFunction_of_tendsto {u : ℕ → A} {F : ℕ → ℂ → ℂ}
     (hu : Tendsto u atTop (𝓝 b)) (hF : ∀ n, α.IsKMSFunction β φ a (u n) (F n)) :
     ∃ G, α.IsKMSFunction β φ a b G := by
-  classical
-  -- The strip estimate converts norm convergence of coefficients to uniform Cauchy convergence.
-  have hC : UniformCauchySeqOn F atTop (im ⁻¹' uIcc 0 β) := by
-    rw [Metric.uniformCauchySeqOn_iff]
-    intro ε hε
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu.cauchySeq
-      (ε / (‖φ‖ * ‖a‖ + 1)) (by positivity)
-    refine ⟨N, fun m hm n hn z hz => ?_⟩
-    have hnorm := ((hF m).sub_right (hF n)).norm_le hz
-    have hdist := hN m hm n hn
-    rw [dist_eq_norm] at hdist ⊢
-    calc
-      ‖F m z - F n z‖ ≤ ‖φ‖ * ‖a‖ * ‖u m - u n‖ := hnorm
-      _ ≤ (‖φ‖ * ‖a‖ + 1) * ‖u m - u n‖ :=
-        mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
-      _ < ε := by
-        rw [lt_div_iff₀ (by positivity : 0 < ‖φ‖ * ‖a‖ + 1)] at hdist
-        simpa only [mul_comm] using hdist
+  have hC : UniformCauchySeqOn F atTop (im ⁻¹' uIcc 0 β) :=
+    uniformCauchySeqOn_of_dist_le_mul_dist hu (‖φ‖ * ‖a‖) (.of_forall fun p z hz => by
+      simpa only [dist_eq_norm] using ((hF p.1).sub_right (hF p.2)).norm_le hz)
   obtain ⟨G, hG, hU⟩ := IsStripFunction.exists_tendstoUniformlyOn_of_uniformCauchySeqOn
-    (.of_forall fun n => (hF n).isStripFunction) hC
-  refine ⟨G, hG.continuousOn, hG.differentiableOn, hG.isBounded_image, ?_, ?_⟩
+    (.of_forall fun n => (hF n).toIsStripFunction) hC
+  refine ⟨G, hG, ?_, ?_⟩
   · intro t
     exact tendsto_nhds_unique (hU.tendsto_at (x := (t : ℂ)) (by simp))
       (((φ.continuous.comp (continuous_const.mul

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.SpecificLimits.SqLeMulDoubling
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Ground states of C⋆-algebra dynamics
@@ -161,21 +162,9 @@ theorem isGroundStateFunction_apply_mul_entireExtension_iff (hb : α.IsEntireAna
 private theorem exists_isGroundStateFunction_of_tendsto {u : ℕ → A} {F : ℕ → ℂ → ℂ}
     (hu : Tendsto u atTop (𝓝 b)) (hF : ∀ n, α.IsGroundStateFunction φ a (u n) (F n)) :
     ∃ G, α.IsGroundStateFunction φ a b G := by
-  classical
-  -- The half-plane estimate converts norm convergence of coefficients to uniform convergence.
-  have hC : UniformCauchySeqOn F atTop {z | 0 ≤ z.im} := by
-    rw [Metric.uniformCauchySeqOn_iff]
-    intro ε hε
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu.cauchySeq
-      (ε / (‖φ‖ * ‖a‖ + 1)) (by positivity)
-    refine ⟨N, fun m hm n hn z hz => ?_⟩
-    have hdist := hN m hm n hn
-    rw [dist_eq_norm, lt_div_iff₀ (by positivity)] at hdist
-    rw [dist_eq_norm]
-    calc
-      ‖F m z - F n z‖ ≤ ‖φ‖ * ‖a‖ * ‖u m - u n‖ := ((hF m).sub_right (hF n)).norm_le hz
-      _ ≤ (‖φ‖ * ‖a‖ + 1) * ‖u m - u n‖ := by gcongr; linarith
-      _ < ε := by linarith
+  have hC : UniformCauchySeqOn F atTop {z | 0 ≤ z.im} :=
+    uniformCauchySeqOn_of_dist_le_mul_dist hu (‖φ‖ * ‖a‖) (.of_forall fun p z hz => by
+      simpa only [dist_eq_norm] using ((hF p.1).sub_right (hF p.2)).norm_le hz)
   obtain ⟨G, hU, hc, hb, hd⟩ := hC.exists_tendstoUniformlyOn_of_differentiableOn
     (isOpen_lt continuous_const continuous_im) (ofPred_subset_ofPred.mpr fun _ => le_of_lt)
     (.of_forall fun n => ⟨(hF n).continuousOn, (hF n).isBounded_image, (hF n).differentiableOn⟩)

@@ -78,10 +78,7 @@ it is bounded and continuous on the closed strip between the real axis and the l
 `im z = β`, holomorphic on the open strip, and has the boundary values
 `F t = φ (a α_t(b))` and `F (t + iβ) = φ (α_t(b) a)`. -/
 structure IsKMSFunction (α : CStarAction (Multiplicative ℝ) A) (β : ℝ) (φ : A →L[ℂ] ℂ)
-    (a b : A) (F : ℂ → ℂ) : Prop where
-  continuousOn : ContinuousOn F (im ⁻¹' uIcc 0 β)
-  differentiableOn : DifferentiableOn ℂ F (im ⁻¹' uIoo 0 β)
-  isBounded_image : Bornology.IsBounded (F '' (im ⁻¹' uIcc 0 β))
+    (a b : A) (F : ℂ → ℂ) : Prop extends IsStripFunction β F where
   apply_ofReal (t : ℝ) : F t = φ (a * α (Multiplicative.ofAdd t) b)
   apply_ofReal_add_mul_I (t : ℝ) : F (t + β * I) = φ (α (Multiplicative.ofAdd t) b * a)
 
@@ -89,10 +86,6 @@ variable {α : CStarAction (Multiplicative ℝ) A} {β : ℝ} {φ : A →L[ℂ] 
   {F G : ℂ → ℂ}
 
 namespace IsKMSFunction
-
-/-- Forget the prescribed boundary values of a KMS function. -/
-theorem isStripFunction (hF : α.IsKMSFunction β φ a b F) : IsStripFunction β F :=
-  ⟨hF.continuousOn, hF.isBounded_image, hF.differentiableOn⟩
 
 /-- A KMS function agrees on the strip with any function that is continuous on the closed
 strip, holomorphic on the open strip and has the same values on the real axis. -/
@@ -106,7 +99,7 @@ theorem eqOn_of_apply_ofReal (hF : α.IsKMSFunction β φ a b F)
 /-- **Uniqueness of KMS functions.** Two KMS functions of the same pair agree on the strip. -/
 theorem eqOn (hF : α.IsKMSFunction β φ a b F) (hG : α.IsKMSFunction β φ a b G) :
     EqOn F G (im ⁻¹' uIcc 0 β) :=
-  hF.isStripFunction.eqOn hG.isStripFunction fun t =>
+  hF.toIsStripFunction.eqOn hG.toIsStripFunction fun t =>
     (hF.apply_ofReal t).trans (hG.apply_ofReal t).symm
 
 /-- Subtracting KMS functions with the same first coefficient subtracts the second
@@ -114,8 +107,7 @@ coefficients. -/
 theorem sub_right {c : A} (hF : α.IsKMSFunction β φ a b F)
     (hG : α.IsKMSFunction β φ a c G) :
     α.IsKMSFunction β φ a (b - c) (fun z => F z - G z) := by
-  have h := hF.isStripFunction.sub hG.isStripFunction
-  refine ⟨h.continuousOn, h.differentiableOn, h.isBounded_image, ?_, ?_⟩
+  refine ⟨hF.toIsStripFunction.sub hG.toIsStripFunction, ?_, ?_⟩
   · intro t
     simp [hF.apply_ofReal, hG.apply_ofReal, mul_sub]
   · intro t
@@ -135,7 +127,7 @@ private theorem norm_le_of_im_eq (hF : α.IsKMSFunction β φ a b F) {z : ℂ}
 /-- **Norm bound.** A KMS function is bounded on the strip by `‖φ‖ ‖a‖ ‖b‖`. -/
 theorem norm_le (hF : α.IsKMSFunction β φ a b F) {z : ℂ} (hz : z ∈ im ⁻¹' uIcc 0 β) :
     ‖F z‖ ≤ ‖φ‖ * ‖a‖ * ‖b‖ :=
-  hF.isStripFunction.norm_le
+  hF.toIsStripFunction.norm_le
     (fun t => hF.norm_le_of_im_eq (Or.inl (ofReal_im t)))
     (fun t => hF.norm_le_of_im_eq (Or.inr (by simp))) hz
 
@@ -162,11 +154,11 @@ theorem isKMSFunction_apply_mul_entireExtension_iff (hb : α.IsEntireAnalytic b)
     α.IsKMSFunction β φ a b (fun z => φ (a * α.entireExtension b z)) ↔
       ∀ t : ℝ, φ (a * α.entireExtension b (t + β * I)) =
         φ (α (Multiplicative.ofAdd t) b * a) := by
-  refine ⟨fun h => h.apply_ofReal_add_mul_I, fun h => ⟨?_, ?_, ?_, ?_, h⟩⟩
+  refine ⟨fun h => h.apply_ofReal_add_mul_I, fun h => ⟨⟨?_, ?_, ?_⟩, ?_, h⟩⟩
   · exact (differentiable_apply_mul_entireExtension α φ a b).continuous.continuousOn
-  · exact (differentiable_apply_mul_entireExtension α φ a b).differentiableOn
   · simpa [image_image] using (φ.comp (ContinuousLinearMap.mul ℂ A a)).lipschitzWith.isBounded_image
       (isBounded_image_entireExtension_im_preimage α b (s := uIcc 0 β) (Metric.isBounded_Icc _ _))
+  · exact (differentiable_apply_mul_entireExtension α φ a b).differentiableOn
   · exact fun t => by rw [hb.entireExtension_ofReal]
 
 section Pullback
@@ -181,10 +173,10 @@ theorem Hom.isKMSFunction_iff (π : Hom α γ) {φ : B →L[ℂ] ℂ} {ψ : A �
     α.IsKMSFunction β ψ a b F ↔ γ.IsKMSFunction β φ (π a) (π b) F := by
   have h₁ (t : ℝ) : ψ (a * α (.ofAdd t) b) = φ (π a * γ (.ofAdd t) (π b)) := by simp [hψ]
   have h₂ (t : ℝ) : ψ (α (.ofAdd t) b * a) = φ (γ (.ofAdd t) (π b) * π a) := by simp [hψ]
-  exact ⟨fun hF => ⟨hF.continuousOn, hF.differentiableOn, hF.isBounded_image,
+  exact ⟨fun hF => ⟨hF.toIsStripFunction,
       fun t => (hF.apply_ofReal t).trans (h₁ t),
       fun t => (hF.apply_ofReal_add_mul_I t).trans (h₂ t)⟩,
-    fun hF => ⟨hF.continuousOn, hF.differentiableOn, hF.isBounded_image,
+    fun hF => ⟨hF.toIsStripFunction,
       fun t => (hF.apply_ofReal t).trans (h₁ t).symm,
       fun t => (hF.apply_ofReal_add_mul_I t).trans (h₂ t).symm⟩⟩
 
@@ -219,17 +211,17 @@ theorem isKMSState_zero_iff :
   · obtain ⟨F, hF⟩ := hω.exists_isKMSFunction a b
     simpa [ofReal_zero ▸ hF.apply_ofReal 0] using hF.apply_ofReal_add_mul_I 0
   -- on the real axis the KMS function is `z ↦ ω (a α_{re z}(b))`
-  refine ⟨fun z => ω (a * α (Multiplicative.ofAdd z.re) b), ?_, ?_, ?_, fun t => by simp,
+  refine ⟨fun z => ω (a * α (Multiplicative.ofAdd z.re) b), ⟨?_, ?_, ?_⟩, fun t => by simp,
     fun t => by simp [htr]⟩
   · exact ((map_continuous ω).comp (continuous_const.mul (α.continuous_apply
       (continuous_ofAdd.comp continuous_re) continuous_const))).continuousOn
-  · rw [uIoo_self, preimage_empty]
-    exact differentiableOn_empty
   · refine isBounded_iff_forall_norm_le.mpr ⟨‖(ω : A →L[ℂ] ℂ)‖ * (‖a‖ * ‖b‖), ?_⟩
     rintro _ ⟨z, -, rfl⟩
     refine ((ω : A →L[ℂ] ℂ).le_opNorm _).trans ?_
     gcongr
     exact (norm_mul_le _ _).trans_eq (by rw [StarAlgEquiv.norm_map])
+  · rw [uIoo_self, preimage_empty]
+    exact differentiableOn_empty
 
 /-- On a commutative C⋆-algebra every state is a `0`-KMS state, for every dynamics. -/
 theorem isKMSState_zero_iff_of_comm {B : Type*} [NonUnitalCommCStarAlgebra B] [PartialOrder B]

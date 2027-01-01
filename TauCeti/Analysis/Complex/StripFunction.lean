@@ -13,14 +13,14 @@ import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 # Bounded holomorphic functions on a horizontal strip
 
 `IsStripFunction c f` allows either sign of the height `c`, including the degenerate
-strip at height zero. The two boundary norms control the whole strip. Scalar functions
+strip at height zero. The two boundary norms control the whole strip. Functions
 are determined by their values on the real edge. Uniformly Cauchy families with values
 in a Banach space converge uniformly to strip functions.
 
-These estimates extend KMS coefficients from a dense real subspace to its closure.
-They extract the action-independent arguments of
-`TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic` and
-`TauCeti.Analysis.CStarAlgebra.Action.KMS.Dense`, which now use them.
+KMS functions for a C⋆-action are strip functions with prescribed boundary values.
+The norm estimate turns uniform control of differences on the two edges into uniform
+control throughout the strip. This lets existence of KMS functions pass from a dense
+set of coefficients to its closure.
 
 ## References
 
@@ -47,6 +47,23 @@ namespace IsStripFunction
 
 variable {c : ℝ} {f g : ℂ → E}
 
+/-- Constant functions are strip functions at every height. -/
+theorem const (v : E) : IsStripFunction c (fun _ => v) where
+  continuousOn := continuousOn_const
+  isBounded_image := (Bornology.isBounded_singleton (x := v)).subset
+    (image_subset_iff.mpr fun _ _ => rfl)
+  differentiableOn := differentiableOn_const _
+
+/-- The zero function is a strip function at every height. -/
+theorem zero : IsStripFunction c (0 : ℂ → E) := const 0
+
+/-- Changing the values outside the closed strip preserves the strip conditions. -/
+theorem congr (hf : IsStripFunction c f) (h : EqOn g f (im ⁻¹' uIcc 0 c)) :
+    IsStripFunction c g where
+  continuousOn := hf.continuousOn.congr h
+  isBounded_image := h.image_eq.symm ▸ hf.isBounded_image
+  differentiableOn := hf.differentiableOn.congr (h.mono (preimage_mono Ioo_subset_Icc_self))
+
 /-- The difference of two strip functions is a strip function. -/
 theorem sub (hf : IsStripFunction c f) (hg : IsStripFunction c g) :
     IsStripFunction c (f - g) where
@@ -71,8 +88,12 @@ theorem const_smul (hf : IsStripFunction c f) (a : ℂ) :
     simpa only [image_image] using (lipschitzWith_smul a).isBounded_image hf.isBounded_image
   differentiableOn := hf.differentiableOn.const_smul a
 
-/-- Scalar strip functions agreeing on the real axis agree on the whole closed strip. -/
-theorem eqOn {f g : ℂ → ℂ} (hf : IsStripFunction c f) (hg : IsStripFunction c g)
+/-- The negative of a strip function is a strip function. -/
+theorem neg (hf : IsStripFunction c f) : IsStripFunction c (-f) := by
+  simpa only [zero_sub] using (zero.sub hf)
+
+/-- Strip functions agreeing on the real axis agree on the whole closed strip. -/
+theorem eqOn (hf : IsStripFunction c f) (hg : IsStripFunction c g)
     (he : ∀ t : ℝ, f t = g t) : EqOn f g (im ⁻¹' uIcc 0 c) :=
   eqOn_im_preimage_uIcc_of_eq_on_real_axis hf.continuousOn hf.differentiableOn
     hg.continuousOn hg.differentiableOn he

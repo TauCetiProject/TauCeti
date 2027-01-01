@@ -234,12 +234,17 @@ theorem eqOn_zero_im_preimage_uIcc_of_zero_on_real_axis {c : ℝ}
 
 /-- Two continuous functions on the strip from the real axis to height `c`, holomorphic
 inside, agree throughout the strip if they agree on the real axis. -/
-theorem eqOn_im_preimage_uIcc_of_eq_on_real_axis {g : ℂ → ℂ} {c : ℝ}
+theorem eqOn_im_preimage_uIcc_of_eq_on_real_axis {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f g : ℂ → E} {c : ℝ}
     (hf : ContinuousOn f (im ⁻¹' uIcc 0 c)) (hf' : DifferentiableOn ℂ f (im ⁻¹' uIoo 0 c))
     (hg : ContinuousOn g (im ⁻¹' uIcc 0 c)) (hg' : DifferentiableOn ℂ g (im ⁻¹' uIoo 0 c))
-    (he : ∀ t : ℝ, f t = g t) : EqOn f g (im ⁻¹' uIcc 0 c) :=
-  fun _ hz => sub_eq_zero.mp <| eqOn_zero_im_preimage_uIcc_of_zero_on_real_axis
-    (hf.sub hg) (hf'.sub hg') (fun t => by simp [he]) hz
+    (he : ∀ t : ℝ, f t = g t) : EqOn f g (im ⁻¹' uIcc 0 c) := by
+  intro z hz
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).mpr fun L => sub_eq_zero.mp ?_
+  exact eqOn_zero_im_preimage_uIcc_of_zero_on_real_axis
+    ((L.continuous.comp_continuousOn hf).sub (L.continuous.comp_continuousOn hg))
+    ((L.comp_differentiableOn hf').sub (L.comp_differentiableOn hg'))
+    (fun t => by simp [he]) hz
 
 /-- **Conjugation symmetry of a holomorphic function real on the axis.** On a preconnected
 conjugation-symmetric open set `Ω` meeting the real axis, a holomorphic function that is real on
