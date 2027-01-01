@@ -30,11 +30,11 @@ tensor product of given subspaces (`TauCeti.PiTensorProduct.mem_range_map_subtyp
 
 * `Representation.invariants_piExternalTensor`: the invariants of an external tensor product.
 * `Representation.piTensorProductInvariantsEquiv`: the same as a linear equivalence.
-* `Representation.invariants_piExternalTensor_ne_bot_iff`: an external tensor product has nonzero
-  invariants exactly when each factor does.
+* `Representation.invariants_piExternalTensor_ne_bot_iff`: an external tensor product of
+  representations over a field has nonzero invariants exactly when each factor does.
 * `Representation.Equiv.invariants_comp_piMap_ne_bot_iff`: a representation which is equivalent to
-  an external tensor product has a nonzero vector fixed by a product of groups `H i`, acting through
-  homomorphisms `H i →* G i`, exactly when each factor has one fixed by `H i`.
+  an external tensor product over a field has a nonzero vector fixed by a product of groups `H i`,
+  acting through homomorphisms `H i →* G i`, exactly when each factor has one fixed by `H i`.
 * `Representation.Equiv.invariants_comp_subtype_pi_ne_bot_iff`: the same for the product of
   subgroups `H i` of `G i`. For hyperspecial subgroups this is the criterion for spherical
   representations.

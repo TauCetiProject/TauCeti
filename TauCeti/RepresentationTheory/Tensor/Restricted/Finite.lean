@@ -16,10 +16,12 @@ import TauCeti.Topology.Algebra.RestrictedProduct.Finite
 /-!
 # Irreducible admissible representations of a finite product of groups
 
-Over a finite index type a restricted product of groups is the plain product. So the main step of
-Flath's theorem for restricted products, the existence of factorizable vectors
+Let `k` be an algebraically closed field, and let `G i`, for `i` in a finite set, be topological
+groups with compact open subgroups whose pro-orders are invertible in `k`. Over a finite index type
+a restricted product of groups is the plain product. So the main step of Flath's theorem for
+restricted products, the existence of factorizable vectors
 (`Representation.exists_isFactorizableVector`), gives the factorization of irreducible admissible
-representations of a finite product `∏ i, G i` of topological groups with compact open subgroups.
+representations of `∏ i, G i` over `k` as external tensor products of representations of the `G i`.
 The factors are irreducible and admissible, and they are unique up to equivalence
 (`Representation.nonempty_equiv_piExternalTensor_iff`).
 
@@ -29,15 +31,16 @@ representations of a product of groups such as an adjoint group:
 * `τ` has a nonzero vector fixed by a product of subgroups exactly when each factor has one
   (`Representation.Equiv.invariants_comp_subtype_pi_ne_bot_iff`), so the factors of a spherical
   representation are spherical;
-* over `ℂ`, `τ` is unitarizable exactly when each factor is
+* if `k = ℂ`, then `τ` is unitarizable exactly when each factor is
   (`Representation.Equiv.isUnitarizable_iff_forall`);
 * `τ` is generic, for a product of Whittaker data, exactly when each factor is
   (`Representation.Equiv.nontrivial_intertwiningMap_comp_piMap_iff`).
 
 ## Main results
 
-* `Representation.IsIrreducible.exists_equiv_piExternalTensor_of_isAdmissible`: irreducible
-  admissible representations of a finite product are external tensor products.
+* `Representation.IsIrreducible.exists_equiv_piExternalTensor_of_isAdmissible`: over an
+  algebraically closed field, irreducible admissible representations of a finite product of groups,
+  with compact open subgroups of invertible pro-order, are external tensor products.
 
 ## References
 

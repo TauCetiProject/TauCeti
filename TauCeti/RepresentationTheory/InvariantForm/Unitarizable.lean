@@ -34,7 +34,7 @@ form. For smooth representations of reductive groups over local fields this is t
   when its values have absolute value `1`.
 * `Representation.isUnitarizable_charTwist_iff`: twists by such characters preserve and reflect
   unitarizability.
-* `Representation.isUnitarizable_of_finite`: complex representations of finite groups are
+* `Representation.isUnitarizable_of_finite`: representations of finite groups over `ℝ` or `ℂ` are
   unitarizable.
 -/
 
@@ -126,12 +126,12 @@ theorem isUnitarizable_ofLinearCharacter_iff {𝕜 G : Type*} [RCLike 𝕜] [Mon
     ⟨innerₛₗ 𝕜, inferInstance, isInvariantSesqForm_iff.2 (by simp)⟩
   exact charTwist_trivial χ ▸ h.charTwist hχ
 
-/-- **The unitarian trick for a finite group**: every complex representation of a finite group is
-unitarizable. -/
-theorem isUnitarizable_of_finite {G V : Type*} [Group G] [Finite G] [AddCommGroup V] [Module ℂ V]
-    (ρ : Representation ℂ G V) : ρ.IsUnitarizable := by
+/-- **The unitarian trick for a finite group**: every representation of a finite group over `ℝ` or
+`ℂ` is unitarizable. -/
+theorem isUnitarizable_of_finite [Group G] [Finite G] [AddCommGroup V] [Module 𝕜 V]
+    (ρ : Representation 𝕜 G V) : ρ.IsUnitarizable := by
   open scoped ComplexOrder in
   obtain ⟨B, hinv, hB, h0⟩ := exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero ρ
-  exact ⟨B, ⟨hB.isSymm, fun v hv ↦ (Complex.pos_iff.1 ((hB.nonneg v).lt_of_ne' (h0 v hv))).1⟩, hinv⟩
+  exact ⟨B, ⟨hB.isSymm, fun v hv ↦ (RCLike.pos_iff.1 ((hB.nonneg v).lt_of_ne' (h0 v hv))).1⟩, hinv⟩
 
 end Representation
