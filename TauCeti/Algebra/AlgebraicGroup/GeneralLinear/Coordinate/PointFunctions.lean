@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
-public import TauCeti.Algebra.AlgebraicGroup.Representation.OfPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointFunctions
 
 /-!
 # Coordinate functions on closed subgroups of `SLₙ`
@@ -31,7 +31,7 @@ open MvPolynomial
 
 namespace TauCeti.GeneralLinear
 
-variable {k G H m : Type*} [Field k] [Group G] [CommRing H] [HopfAlgebra k H] {n : ℕ}
+variable {k G H m : Type*} [CommRing k] [Group G] [CommRing H] [HopfAlgebra k H] {n : ℕ}
 
 /-- **Coordinate functions are polynomials in the matrix entries.** Let `q : O(GLₙ) → H` be a
 surjection of algebras and `e` an identification of `G` with the points of `H`, under which `g` has

@@ -112,16 +112,7 @@ theorem _root_.TauCeti.isRationalRep_iff_hasCoefficientsIn_pointFunctions :
     rw [HopfAlgebra.mem_pointFunctions,
       mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq]
     simp only [pointsMulEquiv_symm_apply]
-  rw [hfun]
-  constructor
-  · intro h
-    have := h.finite
-    exact (Representation.hasCoefficientsIn_iff_toMatrix_mem (Module.finBasis ℂ W)).mpr
-      ((isRationalRep_iff_forall_mem_rationalFunctions _).mp h)
-  · intro h
-    have := h.finite
-    exact (isRationalRep_iff_forall_mem_rationalFunctions (Module.finBasis ℂ W)).mpr
-      ((Representation.hasCoefficientsIn_iff_toMatrix_mem _).mp h)
+  rw [hfun, isRationalRep_iff_hasCoefficientsIn]
 
 /-- A rational representation has coefficients in the coordinate functions of `GLₙ`. -/
 theorem hasCoefficientsIn_pointFunctions (hρ : IsRationalRep ρ) : ρ.HasCoefficientsIn
@@ -292,19 +283,16 @@ noncomputable def lieModuleEquivOfEquiv (hρ : IsRationalRep ρ) (hσ : IsRation
     letI := LieRingModule.compLieHom W hρ.differential
     letI := LieRingModule.compLieHom V hσ.differential
     W ≃ₗ⁅ℂ,Matrix (Fin n) (Fin n) ℂ⁆ V :=
-  letI := LieRingModule.compLieHom W hρ.differential
-  letI := LieRingModule.compLieHom V hσ.differential
-  { φ.toLinearEquiv with
-    map_lie' := fun {X w} ↦
-      (hρ.isIntertwiningMap_iff_forall_map_differential hσ φ.toLinearEquiv.toLinearMap).mp
-        ⟨φ.toIntertwiningMap.isIntertwining⟩ X w }
+  hρ.hasCoefficientsIn_pointFunctions.equivLieModuleEquiv hσ.hasCoefficientsIn_pointFunctions _
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n) φ
 
 /-- `TauCeti.IsRationalRep.lieModuleEquivOfEquiv` is the given equivalence. -/
 @[simp]
 theorem lieModuleEquivOfEquiv_apply (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (φ : ρ.Equiv σ) (w : W) :
     lieModuleEquivOfEquiv hρ hσ φ w = φ w :=
-  (rfl)
+  hρ.hasCoefficientsIn_pointFunctions.equivLieModuleEquiv_apply hσ.hasCoefficientsIn_pointFunctions
+    _ (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n) φ w
 
 end Intertwining
 
@@ -317,13 +305,8 @@ product (`TauCeti.Comodule.tensor`) of their comodules. -/
 theorem comodule_tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
     (hρ.tprod hσ).comodule =
       (letI := hρ.comodule; letI := hσ.comodule
-        Comodule.tensor ℂ (coordinateHopfAlgebra ℂ n) W V) := by
-  let _ := hρ.comodule
-  let _ := hσ.comodule
-  refine ((hρ.tprod hσ).eq_comodule (Comodule.tensor ℂ _ W V) fun g ↦
-    TensorProduct.ext' fun w v ↦ ?_).symm
-  rw [Comodule.basePointsRepresentation_tensor_tmul, basePointsRepresentation_comodule,
-    basePointsRepresentation_comodule, Representation.tprod_apply, TensorProduct.map_tmul]
+        Comodule.tensor ℂ (coordinateHopfAlgebra ℂ n) W V) :=
+  hρ.hasCoefficientsIn_pointFunctions.comodule_tprod hσ.hasCoefficientsIn_pointFunctions
 
 /-- **The differential of a tensor product of rational representations** is the tensor product
 of their differentials, `d(ρ ⊗ σ) X = dρ X ⊗ 1 + 1 ⊗ dσ X`: differentiating carries the tensor
@@ -331,19 +314,17 @@ product of representations of `GL n ℂ` to the tensor product of representation
 theorem differential_tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (X : Matrix (Fin n) (Fin n) ℂ) :
     (hρ.tprod hσ).differential X =
-      (hρ.differential X).rTensor V + (hσ.differential X).lTensor W := by
-  let _ := hρ.comodule
-  let _ := hσ.comodule
-  rw [differential_eq_matrixDifferential, comodule_tprod, matrixDifferential_tensor,
-    differential_eq_matrixDifferential, differential_eq_matrixDifferential]
+      (hρ.differential X).rTensor V + (hσ.differential X).lTensor W :=
+  hρ.hasCoefficientsIn_pointFunctions.differential_tprod hσ.hasCoefficientsIn_pointFunctions _ X
 
 /-- **The differential of a tensor product of rational representations** acts by the Leibniz
 rule: `d(ρ ⊗ σ) X (w ⊗ v) = dρ X w ⊗ v + w ⊗ dσ X v`. -/
 theorem differential_tprod_tmul (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (X : Matrix (Fin n) (Fin n) ℂ) (w : W) (v : V) :
     (hρ.tprod hσ).differential X (w ⊗ₜ v) =
-      hρ.differential X w ⊗ₜ v + w ⊗ₜ hσ.differential X v := by
-  rw [differential_tprod, LinearMap.add_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
+      hρ.differential X w ⊗ₜ v + w ⊗ₜ hσ.differential X v :=
+  hρ.hasCoefficientsIn_pointFunctions.differential_tprod_tmul hσ.hasCoefficientsIn_pointFunctions
+    _ X w v
 
 variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [LieRingModule (Matrix (Fin n) (Fin n) ℂ) M]
   [LieModule ℂ (Matrix (Fin n) (Fin n) ℂ) M] [AddCommGroup N] [Module ℂ N]

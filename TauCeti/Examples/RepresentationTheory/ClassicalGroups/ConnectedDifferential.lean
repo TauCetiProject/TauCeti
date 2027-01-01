@@ -43,18 +43,19 @@ example : (stdSymplecticRep ℂ 1).invariants = ⊥ := by
     rw [LieAlgebra.Symplectic.mem_sp_iff_mul_J_add_J_mul_transpose_eq_zero]
     simp [J, fromBlocks_multiply, fromBlocks_transpose, fromBlocks_add]
   have hi := congrFun (((Symplectic.hasCoefficientsIn_stdSymplecticRep ℂ
-    1).mem_invariants_iff_spDifferential w).mp hw ⟨_, hX⟩) i
+    1).mem_invariants_iff_forall_spDifferential_apply_eq_zero w).mp hw ⟨_, hX⟩) i
   rcases i with i | i <;> simpa [fromBlocks_mulVec, neg_mulVec] using hi
 
 -- `SO₃(ℂ)` fixes no nonzero vector of `ℂ³`.
 example (ρ : Representation ℂ (Matrix.specialOrthogonalGroup (Fin 3) ℂ) (Fin 3 → ℂ))
     (hρ : ∀ g, ρ g = Matrix.mulVecLin (g : Matrix (Fin 3) (Fin 3) ℂ)) : ρ.invariants = ⊥ := by
   refine (Submodule.eq_bot_iff _).mpr fun w hw ↦ funext fun j ↦ ?_
-  have h := SpecialOrthogonal.hasCoefficientsIn_of_apply_eq_mulVecLin ℂ 3 hρ
+  have h := Representation.hasCoefficientsIn_polynomialFunctions_of_apply_eq_mulVecLin hρ
   have hij (i : Fin 3) (hi : i ≠ j) : w j = 0 := by
     have hX : single i j (1 : ℂ) - single j i 1 ∈ LieAlgebra.Orthogonal.so (Fin 3) ℂ := by
       simp [LieAlgebra.Orthogonal.mem_so]
-    have hw' := congrFun ((h.mem_invariants_iff_soDifferential w).mp hw ⟨_, hX⟩) i
+    have hw' := congrFun
+      ((h.mem_invariants_iff_forall_soDifferential_apply_eq_zero w).mp hw ⟨_, hX⟩) i
     rw [h.soDifferential_of_apply_eq_mulVecLin hρ] at hw'
     simpa [sub_mulVec, single_mulVec, hi, hi.symm] using hw'
   fin_cases j

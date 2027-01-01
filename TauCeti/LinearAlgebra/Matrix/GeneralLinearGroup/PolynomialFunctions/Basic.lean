@@ -14,7 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `TauCeti.Matrix.entryPolynomialFunctions`, of which the polynomial functions on `GL n k` are a
 -- case.
-public import TauCeti.LinearAlgebra.Matrix.Polynomial.Functions
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Functions
 
 /-!
 # Polynomial and rational functions on the general linear group

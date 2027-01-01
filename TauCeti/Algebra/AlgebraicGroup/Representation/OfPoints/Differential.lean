@@ -191,20 +191,24 @@ each `ρ g` exactly when it is preserved by each `dρ X`. -/
 theorem mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential (S : Submodule k W) :
     S ∈ ρ.invtSubmodule ↔ ∀ X, S ∈ Module.End.invtSubmodule (hρ.differential τ X) := by
   let _ := hρ.comodule
+  -- The cited theorem is stated for bundled Hopf algebras. The carrier of `CommHopfAlgCat.of k H`
+  -- is `H` by definition, so the comodule of `ρ` is also a comodule over it.
   let _ : Comodule k (CommHopfAlgCat.of k H) W := hρ.comodule
   rw [hρ.mem_invtSubmodule_iff_exists_subcomodule]
-  refine (S.exists_subcomodule_iff_forall_differential_mem_of_geometricallyConnected hH).trans
-    (τ.surjective.forall.trans ?_)
   simp only [Module.End.mem_invtSubmodule, differential_apply]
-  rfl
+  exact (S.exists_subcomodule_iff_forall_differential_mem_of_geometricallyConnected hH).trans
+    τ.surjective.forall
 
 /-- **Fixed vectors.** For a connected group in characteristic zero, a vector is fixed by each
 `ρ g` exactly when each `dρ X` sends it to zero. -/
 theorem mem_invariants_iff_forall_differential_apply_eq_zero (w : W) :
     w ∈ ρ.invariants ↔ ∀ X, hρ.differential τ X w = 0 := by
   let _ := hρ.comodule
+  -- The cited theorem is stated for bundled Hopf algebras. The carrier of `CommHopfAlgCat.of k H`
+  -- is `H` by definition, so the comodule of `ρ` is also a comodule over it.
   let _ : Comodule k (CommHopfAlgCat.of k H) W := hρ.comodule
   rw [hρ.mem_invariants_iff_coact_eq]
+  simp only [differential_apply]
   exact (Comodule.coact_eq_tmul_one_iff_forall_differential_eq_zero_of_geometricallyConnected hH
     w).trans τ.surjective.forall
 
@@ -213,9 +217,14 @@ actions of `G` exactly when it commutes with their differentials. -/
 theorem isIntertwiningMap_iff_forall_map_differential (f : W →ₗ[k] V) :
     IsIntertwiningMap ρ σ f ↔
       ∀ X w, f (hρ.differential τ X w) = hσ.differential τ X (f w) := by
+  let _ := hρ.comodule
+  let _ := hσ.comodule
+  -- The cited theorem is stated for bundled Hopf algebras. The carrier of `CommHopfAlgCat.of k H`
+  -- is `H` by definition, so the comodules of `ρ` and `σ` are also comodules over it.
   let _ : Comodule k (CommHopfAlgCat.of k H) W := hρ.comodule
   let _ : Comodule k (CommHopfAlgCat.of k H) V := hσ.comodule
   rw [hρ.isIntertwiningMap_iff_map_coact hσ]
+  simp only [differential_apply]
   exact (f.map_coact_iff_map_differential_of_geometricallyConnected hH).trans
     τ.surjective.forall
 
@@ -347,6 +356,25 @@ theorem equivLieModuleEquiv_symm_apply
       letI := LieRingModule.compLieHom V (hσ.differential τ)
       W ≃ₗ⁅k,L⁆ V) (w : W) :
     (hρ.equivLieModuleEquiv hσ τ hH).symm φ w = φ w :=
+  (rfl)
+
+/-- The identity equivalence corresponds to the identity isomorphism of the Lie module. -/
+@[simp]
+theorem equivLieModuleEquiv_refl :
+    letI := LieRingModule.compLieHom W (hρ.differential τ)
+    hρ.equivLieModuleEquiv hρ τ hH (.refl ρ) = LieModuleEquiv.refl :=
+  (rfl)
+
+/-- Composition of equivalences of representations corresponds to composition of Lie module
+isomorphisms. -/
+@[simp]
+theorem equivLieModuleEquiv_trans (hπ : π.HasCoefficientsIn (pointFunctions e))
+    (φ : ρ.Equiv σ) (ψ : σ.Equiv π) :
+    letI := LieRingModule.compLieHom W (hρ.differential τ)
+    letI := LieRingModule.compLieHom V (hσ.differential τ)
+    letI := LieRingModule.compLieHom U (hπ.differential τ)
+    hρ.equivLieModuleEquiv hπ τ hH (φ.trans ψ) =
+      (hρ.equivLieModuleEquiv hσ τ hH φ).trans (hσ.equivLieModuleEquiv hπ τ hH ψ) :=
   (rfl)
 
 /-- Inverse equivalences of representations correspond to inverse Lie module isomorphisms. -/

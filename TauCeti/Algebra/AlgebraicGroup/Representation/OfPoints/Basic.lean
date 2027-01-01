@@ -7,11 +7,13 @@ module
 
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Submodule
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointFunctions
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Dual
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 public import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 public import TauCeti.RepresentationTheory.HasCoefficientsIn
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
+import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
 import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
 
 /-!
@@ -30,7 +32,6 @@ vectors and morphisms of `ρ` in the comodule.
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.pointFunctions`: the coordinate functions, as functions on `G`.
 * `Representation.HasCoefficientsIn.comodule`: the comodule of a representation of `G` with
   coefficients in the coordinate functions.
 
@@ -58,96 +59,16 @@ public section
 
 open TauCeti TensorProduct WithConv
 
-namespace TauCeti
-
-namespace HopfAlgebra
-
-variable {k G H : Type*} [Field k] [Group G] [CommRing H] [HopfAlgebra k H]
-
-/-- **The coordinate functions on a group of points**: for `e : G ≃* (H →ₐ[k] k)`, the functions
-`g ↦ x(e g)` on `G` given by elements `x` of `H`. -/
-noncomputable def pointFunctions (e : G ≃* WithConv (H →ₐ[k] k)) : Subalgebra k (G → k) :=
-  (AlgHom.pi fun g ↦ (e g).ofConv).range
-
-variable {e : G ≃* WithConv (H →ₐ[k] k)}
-
-/-- A function on `G` is a coordinate function when an element of `H` takes its values. -/
-theorem mem_pointFunctions {a : G → k} :
-    a ∈ pointFunctions e ↔ ∃ x : H, ∀ g, (e g).ofConv x = a g := by
-  simp [pointFunctions, funext_iff]
-
-/-- An element of `H` gives a coordinate function. -/
-theorem apply_mem_pointFunctions (x : H) : (fun g ↦ (e g).ofConv x) ∈ pointFunctions e :=
-  mem_pointFunctions.mpr ⟨x, fun _ ↦ rfl⟩
-
-/-- The coordinate functions are stable under inversion on the group, by the antipode. -/
-theorem comp_inv_mem_pointFunctions {a : G → k} (ha : a ∈ pointFunctions e) :
-    (fun g ↦ a g⁻¹) ∈ pointFunctions e := by
-  obtain ⟨x, hx⟩ := mem_pointFunctions.mp ha
-  exact mem_pointFunctions.mpr ⟨HopfAlgebra.antipode k x, fun g ↦ by
-    rw [← hx, map_inv, WithConv.algHom_inv_def, ofConv_toConv, AlgHom.antipodeComp_apply]⟩
-
-end HopfAlgebra
-
-end TauCeti
-
-namespace LinearMap
-
-variable {k H M N : Type*} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
-  [Algebra.FiniteType k H] [IsReduced H] [AddCommGroup M] [Module k M] [Comodule k H M]
-  [AddCommGroup N] [Module k N] [Comodule k H N]
-
-/-- **Points detect comodule morphisms.** Over an algebraically closed field, a linear map between
-representations of a reduced affine group of finite type is a morphism of comodules exactly when
-it commutes with the action of each base-valued point. -/
-theorem map_coact_iff_map_basePointsRepresentation (f : M →ₗ[k] N) :
-    TensorProduct.map f LinearMap.id ∘ₗ Comodule.coact (R := k) (C := H) =
-        Comodule.coact (R := k) (C := H) ∘ₗ f ↔
-      ∀ (g : WithConv (H →ₐ[k] k)) (m : M),
-        f (Comodule.basePointsRepresentation (H := H) M g m) =
-          Comodule.basePointsRepresentation (H := H) N g (f m) := by
-  refine ⟨fun h ↦ Comodule.Hom.map_basePointsRepresentation ⟨f, h⟩, fun h ↦ ?_⟩
-  refine LinearMap.ext fun m ↦ sub_eq_zero.mp ?_
-  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
-    (fun p : H →ₐ[k] k ↦ p.toLinearMap)
-    (fun x hx ↦ eq_of_forall_algHom_apply_eq (k := k) (K := k) fun p ↦
-      (hx p).trans (map_zero p).symm) _ fun p ↦ ?_
-  have hp := h (toConv p) m
-  simp only [Comodule.basePointsRepresentation_apply_eq_tensorComponent] at hp
-  rw [map_sub, sub_eq_zero, LinearMap.comp_apply, LinearMap.comp_apply, tensorComponent_map,
-    LinearMap.comp_id]
-  exact hp
-
-end LinearMap
-
-namespace TauCeti.Comodule
-
-variable {k H M : Type*} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
-  [Algebra.FiniteType k H] [IsReduced H] [AddCommGroup M] [Module k M]
-
-/-- Over an algebraically closed field, two representations of a reduced affine group of finite
-type on the same vector space coincide if their base-valued points act alike. -/
-theorem ext_of_basePointsRepresentation_eq {c₁ c₂ : Comodule k H M}
-    (h : ∀ g : WithConv (H →ₐ[k] k),
-      (letI := c₁; basePointsRepresentation (H := H) M g) =
-        (letI := c₂; basePointsRepresentation (H := H) M g)) : c₁ = c₂ := by
-  have hcoact := (@LinearMap.map_coact_iff_map_basePointsRepresentation
-    k H M M _ _ _ _ _ _ _ _ c₁ _ _ c₂ LinearMap.id).mpr fun g m ↦ LinearMap.congr_fun (h g) m
-  ext m
-  simpa only [TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id] using
-    LinearMap.congr_fun hcoact m
-
-end TauCeti.Comodule
-
 namespace Representation
 
 open TauCeti.HopfAlgebra
 
-variable {k G H W V : Type*} [Field k] [Group G] [CommRing H] [HopfAlgebra k H]
-  {e : G ≃* WithConv (H →ₐ[k] k)} [AddCommGroup W] [Module k W] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G W} {σ : Representation k G V}
+section OfComodule
 
-/-- A finite-dimensional representation of `G` that a comodule integrates has coefficients in the
+variable {k G H W : Type*} [CommSemiring k] [Group G] [CommRing H] [HopfAlgebra k H]
+  {e : G ≃* WithConv (H →ₐ[k] k)} [AddCommMonoid W] [Module k W] {ρ : Representation k G W}
+
+/-- A finitely generated representation of `G` that a comodule integrates has coefficients in the
 coordinate functions. -/
 theorem hasCoefficientsIn_pointFunctions_of_comodule [Module.Finite k W] [Comodule k H W]
     (h : ∀ g, Comodule.basePointsRepresentation (H := H) W (e g) = ρ g) :
@@ -156,7 +77,12 @@ theorem hasCoefficientsIn_pointFunctions_of_comodule [Module.Finite k W] [Comodu
     ⟨Comodule.matrixCoefficient (C := H) f w, fun g ↦ by
       rw [Comodule.apply_matrixCoefficient, h, matrixCoefficient_apply]⟩⟩
 
-variable [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
+end OfComodule
+
+variable {k G H W V : Type*} [Field k] [Group G] [CommRing H] [HopfAlgebra k H]
+  {e : G ≃* WithConv (H →ₐ[k] k)} [AddCommGroup W] [Module k W] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G W} {σ : Representation k G V}
+  [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
 
 namespace HasCoefficientsIn
 
@@ -178,24 +104,22 @@ private theorem exists_comodule (h : ρ.HasCoefficientsIn (pointFunctions e)) :
     rw [← AlgHom.convMul_apply, ← map_mul, hY, map_sum, map_mul, LinearMap.toMatrix_mul,
       Matrix.mul_apply]
     simp [hY]
-  have hcounit (i j) : Coalgebra.counit (R := k) (Y i j) =
-      (Pi.basisFun k _).repr ((Pi.basisFun k _) j) i := by
+  have hcounit : (Matrix.of Y).map (Bialgebra.counitAlgHom k H) = 1 := by
+    ext i j
     have h1 := hY i j 1
     rw [map_one, map_one, LinearMap.toMatrix_one] at h1
-    simpa [Matrix.one_apply, Pi.single_apply, eq_comm] using h1
-  have hY' := (Comodule.map_comul_iff k (Matrix.of Y)).mpr hcomul
-  let _ := Comodule.matrixComodule k (Matrix.of Y) hY' hcounit
-  let c : Comodule k H W := Comodule.Transport b.equivFun.symm
-  refine ⟨c, fun g ↦ b.ext fun j ↦ ?_⟩
-  have hb : b.equivFun (b j) = Pi.basisFun k _ j := by
-    ext l
-    simp [Pi.basisFun_apply, Pi.single_apply, eq_comm]
-  rw [Comodule.basePointsRepresentation_apply_eq_tensorComponent, Comodule.transport_coact_apply,
-    LinearEquiv.symm_symm, hb, Comodule.matrixComodule_coact k (Matrix.of Y) hY' hcounit,
-    Comodule.matrixCoact_apply_basisFun,
-    ← b.sum_repr (ρ g (b j))]
-  simp only [map_sum, TensorProduct.map_tmul, LinearMap.tensorComponent_tmul]
-  simp [hY, LinearMap.toMatrix_apply]
+    simpa using h1
+  have hcomul' := (Comodule.map_comul_iff k (Matrix.of Y)).mpr hcomul
+  let φ := GeneralLinear.coordinateBialgHomOfMultiplicative k _ (Matrix.of Y) hcomul' hcounit
+  refine ⟨b.comoduleOfCoordinateBialgHom φ, fun g ↦ ?_⟩
+  -- The point `e g` acts by the matrix `(e g) (Y i j)`, which is the matrix of `ρ g`.
+  have hφ : (GeneralLinear.pointToGeneralLinear _ (BialgHom.mapDomain φ (e g)) :
+      Matrix _ _ k) = LinearMap.toMatrix b b (ρ g) := by
+    ext i j
+    rw [GeneralLinear.pointToGeneralLinear_apply, BialgHom.mapDomain_apply_apply,
+      GeneralLinear.coordinateBialgHomOfMultiplicative_X]
+    exact hY i j g
+  rw [b.basePointsRepresentation_comoduleOfCoordinateBialgHom, hφ, Matrix.toLin_toMatrix]
 
 /-- **The comodule of a representation of the group of points**: the unique `H`-comodule structure
 on the carrier of `ρ` on which the point `e g` acts by `ρ g`, for each `g`. See
