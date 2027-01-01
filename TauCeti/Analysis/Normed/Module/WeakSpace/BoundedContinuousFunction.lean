@@ -80,17 +80,6 @@ theorem iterated_limits_eval_eq_of_isCompact_closure_toWeakSpace [NontriviallyNo
 
 variable [RCLike 𝕜]
 
-/-- A set of bounded continuous functions is relatively weakly compact if and only if the set of
-their extensions to the Stone–Čech compactification is. -/
-private theorem isCompact_closure_toWeakSpace_image_stoneCech_iff {S : Set (X →ᵇ 𝕜)} :
-    IsCompact (closure (toWeakSpace 𝕜 C(StoneCech X, 𝕜) ''
-      (stoneCechLinearIsometryEquiv X 𝕜 𝕜 '' S))) ↔
-      IsCompact (closure (toWeakSpace 𝕜 (X →ᵇ 𝕜) '' S)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.closure_toWeakSpace_image
-    (stoneCechLinearIsometryEquiv X 𝕜 𝕜).toContinuousLinearEquiv.toContinuousLinearMap⟩
-  simpa [image_image] using h.closure_toWeakSpace_image
-    (stoneCechLinearIsometryEquiv X 𝕜 𝕜).symm.toContinuousLinearEquiv.toContinuousLinearMap
-
 /-- **Grothendieck's double-limit criterion** for bounded continuous functions. Let `D` be a dense
 subset of a topological space `X` and let `S ⊆ X →ᵇ 𝕜` be bounded. Then `S` has weakly compact
 closure if and only if, for all sequences `f` in `S` and `x` in `D` such that the iterated limits
@@ -105,7 +94,9 @@ theorem isCompact_closure_toWeakSpace_iff_forall_tendsto {D : Set X} (hD : Dense
           a = b := by
   refine ⟨fun h f x hf _ u v a b hu ha hv hb ↦
     iterated_limits_eval_eq_of_isCompact_closure_toWeakSpace h hf hu ha hv hb, fun h ↦ ?_⟩
-  rw [← isCompact_closure_toWeakSpace_image_stoneCech_iff,
+  rw [← (stoneCechLinearIsometryEquiv X 𝕜 𝕜).toContinuousLinearEquiv
+      |>.isCompact_closure_toWeakSpace_image_iff,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     (denseRange_stoneCechUnit.dense_image continuous_stoneCechUnit
       hD).isCompact_closure_toWeakSpace_iff_forall_tendsto
       ((stoneCechLinearIsometryEquiv X 𝕜 𝕜).lipschitzWith.isBounded_image hS)]
@@ -121,8 +112,9 @@ theorem isCompact_closure_toWeakSpace_mul {S T : Set (X →ᵇ 𝕜)}
     (hS : IsCompact (closure (toWeakSpace 𝕜 (X →ᵇ 𝕜) '' S)))
     (hT : IsCompact (closure (toWeakSpace 𝕜 (X →ᵇ 𝕜) '' T))) :
     IsCompact (closure (toWeakSpace 𝕜 (X →ᵇ 𝕜) '' (S * T))) := by
-  rw [← isCompact_closure_toWeakSpace_image_stoneCech_iff] at hS hT ⊢
-  rw [← coe_stoneCechStarAlgEquiv] at hS hT ⊢
+  rw [← (stoneCechLinearIsometryEquiv X 𝕜 𝕜).toContinuousLinearEquiv
+      |>.isCompact_closure_toWeakSpace_image_iff,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ← coe_stoneCechStarAlgEquiv] at hS hT ⊢
   rw [image_mul]
   exact ContinuousMap.isCompact_closure_toWeakSpace_mul hS hT
 

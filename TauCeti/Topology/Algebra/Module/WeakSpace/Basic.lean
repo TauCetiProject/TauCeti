@@ -24,7 +24,8 @@ scalars the real parts of these values suffice
 weak convergence be used without unfolding the definition of `WeakSpace` as a `WeakBilin` space;
 for instance, continuous linear maps preserve weak convergence
 (`ContinuousLinearMap.tendsto_toWeakSpace_comp`). They also preserve relative weak compactness
-(`IsCompact.closure_toWeakSpace_image`).
+(`IsCompact.closure_toWeakSpace_image`), and continuous linear equivalences also reflect it
+(`ContinuousLinearEquiv.isCompact_closure_toWeakSpace_image_iff`).
 No injectivity of the duality pairing is needed, since the weak topology is induced by the
 evaluations. Sequential closedness of an image `toWeakSpace 𝕜 E '' s` likewise translates directly
 to closure of `s` under limits of weakly convergent sequences
@@ -92,6 +93,25 @@ theorem _root_.IsCompact.closure_toWeakSpace_image {F : Type*} [AddCommMonoid F]
     (WeakSpace.map_apply L _).trans (by rw [LinearEquiv.symm_apply_apply])
   simpa only [Set.image_image, h] using
     hS.closure_image (WeakSpace.map L).continuous.continuousOn
+
+/-- The image of a set under a continuous linear equivalence is relatively weakly compact if and
+only if the set is. Unlike `IsCompact.closure_toWeakSpace_image`, this needs no separation of the
+weak topologies, because the equivalence is a homeomorphism between them. -/
+theorem _root_.ContinuousLinearEquiv.isCompact_closure_toWeakSpace_image_iff {F : Type*}
+    [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] (e : E ≃L[𝕜] F) {S : Set E} :
+    IsCompact (closure (toWeakSpace 𝕜 F '' (e '' S))) ↔
+      IsCompact (closure (toWeakSpace 𝕜 E '' S)) := by
+  let Φ : WeakSpace 𝕜 E ≃ₜ WeakSpace 𝕜 F :=
+    { toFun := WeakSpace.map (e : E →L[𝕜] F)
+      invFun := WeakSpace.map (e.symm : F →L[𝕜] E)
+      left_inv := e.symm_apply_apply
+      right_inv := e.apply_symm_apply
+      continuous_toFun := (WeakSpace.map (e : E →L[𝕜] F)).continuous
+      continuous_invFun := (WeakSpace.map (e.symm : F →L[𝕜] E)).continuous }
+  have h : toWeakSpace 𝕜 F '' (e '' S) = Φ '' (toWeakSpace 𝕜 E '' S) := by
+    simp only [Set.image_image]
+    rfl
+  rw [h, ← Φ.image_closure, Φ.isCompact_image]
 
 /-- Weak convergence in a product of topological modules implies coordinatewise weak convergence. -/
 theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}
