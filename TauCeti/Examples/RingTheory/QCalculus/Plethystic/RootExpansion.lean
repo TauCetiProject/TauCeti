@@ -58,19 +58,17 @@ variable {σ K : Type*} [CommRing K] [Algebra ℚ K] {k : σ →₀ ℕ}
 /-- For `k ≠ 0`, the potential of the family `L = t ^ k` is `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
-  rw [plethysticPotential_monomial hk, map_one, map_one, one_mul]
+  simp [plethysticPotential_monomial hk]
 
 /-- For `k ≠ 0`, the potential of the family `L = q t ^ k` is also `Li₂(t ^ k)`. -/
 example (hk : k ≠ 0) : plethysticPotential K (monomial k (T 1 : ℤ[T;T⁻¹])) =
     (rationalPolylogSeries 2).subst (monomial k (1 : K)) := by
-  rw [plethysticPotential_monomial hk, LaurentPolynomial.eval₂_T, one_zpow, Units.val_one, map_one,
-    one_mul]
+  simp [plethysticPotential_monomial hk]
 
 /-- For `k ≠ 0`, the discriminant of the family `L = t ^ k` is the inverse of `1 - t ^ k`. -/
 theorem plethysticDiscriminant_monomial_one_mul (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (1 : ℤ[T;T⁻¹])) * (1 - monomial k 1) = 1 := by
-  have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by
-    simp [constantCoeff_monomial_of_ne_zero hk]
+  have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by simp [hk]
   refine (logOf_inj (by simp [h]) (by simp)).1 ?_
   rw [logOf_mul (by simp) h, logOf_plethysticDiscriminant_monomial hk]
   simp
@@ -78,8 +76,7 @@ theorem plethysticDiscriminant_monomial_one_mul (hk : k ≠ 0) :
 /-- For `k ≠ 0`, the discriminant of the family `L = q t ^ k` is `1 - t ^ k`. -/
 theorem plethysticDiscriminant_monomial_T_one (hk : k ≠ 0) :
     plethysticDiscriminant K (monomial k (T 1 : ℤ[T;T⁻¹])) = 1 - monomial k 1 := by
-  have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by
-    simp [constantCoeff_monomial_of_ne_zero hk]
+  have h : constantCoeff (1 - monomial k (1 : K)) = 1 := by simp [hk]
   refine (logOf_inj (by simp) h).1 ?_
   have h2 : (1 : K) - 2 = -1 := by norm_num
   rw [logOf_plethysticDiscriminant_monomial hk, LaurentPolynomial.derivative_T]

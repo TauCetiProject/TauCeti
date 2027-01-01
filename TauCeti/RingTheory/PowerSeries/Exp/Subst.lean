@@ -176,10 +176,8 @@ theorem exists_subst_exp_eq_map_C_mul {G : MvPowerSeries σ (PowerSeries A)}
     (PowerSeries.constantCoeff_subst_of_constantCoeff_zero hY0 _).trans (by simp)
   obtain ⟨W, hW⟩ := C_X_dvd_iff.2 (show map PowerSeries.constantCoeff
     ((exp (PowerSeries A)).subst (C PowerSeries.X * Y) - 1) = 0 by
-      rw [map_sub, map_subst_exp _ (.of_constantCoeff_zero hY0), map_mul, map_C,
-        PowerSeries.constantCoeff_X, map_zero, zero_mul, map_one,
-        PowerSeries.subst_zero_eq_C_constantCoeff]
-      simp)
+      simp [map_subst_exp _ (.of_constantCoeff_zero hY0),
+        PowerSeries.subst_zero_eq_C_constantCoeff])
   refine ⟨W, hcancel hW (by rw [map_sub, hE0, map_one, sub_self]), ?_⟩
   rw [← hW, add_sub_cancel, map_subst_exp _ (.of_constantCoeff_zero (by simp [hG])),
     ← PowerSeries.subst_exp_add (.of_constantCoeff_zero hB) (.of_constantCoeff_zero hY0), ← hY,

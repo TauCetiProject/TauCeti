@@ -152,12 +152,10 @@ private theorem two_mul_coeff_one_termNum (hu : (u : K⟦X⟧) = PowerSeries.C (
         LaurentPolynomial.eval₂ (Int.castRingHom K) 1 (derivative (coeff k L)) *
           (r * (ζ : K) ^ (r - 1)) := by
       have h := congrArg PowerSeries.constantCoeff hD
-      rw [smul_eq_mul, map_mul, RingHom.ext_int (algebraMap ℤ K⟦X⟧) (Int.castRingHom K⟦X⟧), hval,
-        Units.val_pow_eq_pow_val, Derivation.restrictScalars_apply,
-        Derivation.restrictScalars_apply, hder] at h
-      rw [← h, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_derivative,
-        termNum, coeff_adamsExpand_nsmul, one_apply, RingHom.one_def, RingHom.id_apply, coeff_map]
-      simp
+      simp only [RingHom.ext_int (algebraMap ℤ K⟦X⟧) (Int.castRingHom K⟦X⟧), smul_eq_mul, map_mul,
+        Units.val_pow_eq_pow_val, Derivation.restrictScalars_apply, hval, hder] at h
+      rw [← h, termNum, coeff_adamsExpand_nsmul]
+      simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_derivative]
     rw [hone, coeff_adamsExpand_nsmul, coeff_adamsExpand_nsmul]
     simp only [one_apply, RingHom.one_def, RingHom.id_apply, coeff_map,
       coeff_plethysticDiscriminantExponent]
@@ -230,7 +228,7 @@ private theorem exists_map_term_eq {m : ℕ}
       rw [div_eq_inv_mul, mul_smul, eq_inv_smul_iff₀ two_ne_zero]
       simpa [Algebra.smul_def, map_ofNat (algebraMap ℚ K) 2] using h1
     refine ⟨g, ?_, ?_⟩
-    · rw [hg, mul_smul_comm, mul_smul_comm, smul_smul, zpow_neg, zpow_ofNat, sq, mul_inv]
+    · simp [hg, smul_smul, zpow_ofNat, sq]
     · rw [hg0, map_rat_smul (PowerSeries.coeff 1), mul_smul_comm, h2, zpow_neg, zpow_ofNat,
         zpow_neg_one]
       match_scalars <;> field_simp
@@ -301,7 +299,7 @@ theorem exists_map_logOf_eq_plethysticPotential_add (hF : constantCoeff F = 1)
     have hsum : coeff n (map PowerSeries.constantCoeff G) =
         (1 / 2 : ℚ) • coeff n (((m : ℚ) ^ 2)⁻¹ • expand m hm (plethysticPotential K L)) -
           (1 / 2 : ℚ) • (m : ℚ)⁻¹ • coeff n (expand m hm (logOf (plethysticDiscriminant K L))) -
-            coeff n (plethysticRootSum L m ζ) := by
+            coeff n (plethysticRootSum m ζ L) := by
       rw [hV, hδ, coeff_plethysticRootSum, sum_filter, coeff_map, hG, map_sum,
         sum_congr rfl fun r _ ↦ hg0 n r]
       simp only [sum_sub_distrib, smul_sum]
@@ -337,7 +335,7 @@ private theorem exists_map_logOf_eq_ringInverse_log_mul_add (hF : constantCoeff 
       zero_add] at h
     exact HahnSeries.ofPowerSeries_injective (h.symm.trans (map_zero _).symm)
   refine ⟨G - C e * map PowerSeries.C V, by simp [hG00, hV], ?_, ?_⟩
-  · rw [hG, he, map_sub, map_mul, map_C, map_map, HahnSeries.ofPowerSeries_comp_C, map_add]
+  · simp only [hG, he, map_sub, map_mul, map_C, map_map, HahnSeries.ofPowerSeries_comp_C, map_add]
     ring
   · have hhalf : C (algebraMap ℚ K (1 / 2)) * V = (1 / 2 : ℚ) • V := by
       ext n
@@ -345,7 +343,8 @@ private theorem exists_map_logOf_eq_ringInverse_log_mul_add (hF : constantCoeff 
     have hCV : map PowerSeries.constantCoeff (map PowerSeries.C V) = V := by
       ext n
       simp
-    rw [map_sub, hG0, map_mul, map_C, he0, hCV, hhalf, logOf_expand m hm (by simp)]
+    simp only [map_sub, map_mul, map_C, hG0, he0, hCV, hhalf]
+    rw [logOf_expand m hm (by simp)]
     module
 
 /-- **The expansion of an admissible power series at a root of unity.** Let `ψ_r q = q ^ r` for the

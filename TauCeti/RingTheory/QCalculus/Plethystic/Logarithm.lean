@@ -382,8 +382,7 @@ theorem plethysticLog_adamsExpand (r : ℕ+) {F : MvPowerSeries σ R} (hF : cons
 theorem plethysticLog_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) {c : R}
     (hc : ∀ r : ℕ+, ψ r c = c ^ (r : ℕ)) :
     plethysticLog ψ (1 - monomial k c) = -monomial k c := by
-  have h0 := constantCoeff_monomial_of_ne_zero hk c
-  refine (plethysticLog_eq_iff ψ (by simp [h0])).2 ⟨by simp [h0], ?_⟩
+  refine (plethysticLog_eq_iff ψ (by simp [hk])).2 ⟨by simp [hk], ?_⟩
   ext n
   rw [coeff_logOf_one_sub_monomial hk, map_neg, map_neg, coeff_adamsSum_monomial]
   refine congrArg Neg.neg (sum_congr rfl fun r _ ↦ ?_)
@@ -433,8 +432,8 @@ theorem coeff_logOf_sub_adamsExpand_logOf {F : MvPowerSeries σ R} (hF : constan
   refine sum_congr rfl fun r hr ↦ ?_
   obtain ⟨hr, c, rfl⟩ := mem_filter.1 hr
   rw [Nat.mul_div_cancel_left _ m.pos, natCoe_apply,
-    zeta_apply_ne (right_ne_zero_of_mul (Nat.pos_of_mem_divisors hr).ne'), Nat.cast_one, one_div,
-    smul_smul, Nat.cast_mul, mul_inv]
+    zeta_apply_ne (right_ne_zero_of_mul (Nat.pos_of_mem_divisors hr).ne')]
+  simp [smul_smul, mul_comm]
 
 /-! ### Integrality -/
 

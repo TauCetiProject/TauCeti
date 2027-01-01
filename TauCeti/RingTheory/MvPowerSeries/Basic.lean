@@ -188,6 +188,7 @@ theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :
   exact Function.mem_support
 
 /-- A monomial `c t ^ k` with `k ≠ 0` has constant coefficient `0`. -/
+@[simp]
 theorem constantCoeff_monomial_of_ne_zero {σ : Type*} {k : σ →₀ ℕ} (hk : k ≠ 0) (c : R) :
     constantCoeff (monomial k c) = 0 := by
   classical

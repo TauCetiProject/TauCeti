@@ -98,29 +98,31 @@ theorem coeff_expand_polylogSum (s : ℤ) (f : MvPowerSeries σ K) {m : ℕ} (hm
   refine sum_congr rfl fun r hr ↦ ?_
   obtain ⟨hr, c, rfl⟩ := mem_filter.1 hr
   have hc : c ≠ 0 := right_ne_zero_of_mul (Nat.pos_of_mem_divisors hr).ne'
-  rw [Nat.mul_div_cancel_left _ m.pos, polylogWeight_div s hc,
-    smul_smul, Nat.cast_mul, mul_zpow, ← mul_assoc, ← zpow_add₀ (Nat.cast_ne_zero.2 hm),
-    add_neg_cancel, zpow_zero, one_mul]
+  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
+  rw [Nat.mul_div_cancel_left _ m.pos, polylogWeight_div s hc, smul_smul]
+  congr 1
+  push_cast
+  rw [mul_zpow, zpow_neg (m : ℚ)]
+  field_simp
 
 /-- For a monomial `f = c t ^ k` with `k ≠ 0` the sum has one term, `c Li_s(t ^ k)`. -/
 theorem polylogSum_monomial (s : ℤ) {k : σ →₀ ℕ} (hk : k ≠ 0) (c : K) :
     polylogSum s (monomial k c) =
       C c * (rationalPolylogSeries s).subst (monomial k (1 : K)) := by
+  classical
   ext n
   rw [polylogSum, coeff_adamsSum_monomial, coeff_C_mul,
     PowerSeries.coeff_subst_eq_sum_range_degree (constantCoeff_monomial_of_ne_zero hk 1), mul_sum]
   refine sum_congr rfl fun r _ ↦ ?_
   rcases eq_or_ne r 0 with rfl | hr
   · simp
-  · rw [polylogWeight_div s hr, coeff_rationalPolylogSeries, ite_eq_right hr, monomial_pow, one_pow,
-      mul_smul_comm, ← coeff_C_mul, ← monomial_zero_eq_C_apply, monomial_mul_monomial]
-    simp
+  · rw [polylogWeight_div s hr]
+    simp [coeff_rationalPolylogSeries, hr, monomial_pow, coeff_monomial]
 
 /-- In weight `1`, the sum for a monomial `c t ^ k` with `k ≠ 0` is `-c log (1 - t ^ k)`. -/
 theorem polylogSum_one_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (c : K) :
     polylogSum 1 (monomial k c) = -(C c * logOf (1 - monomial k (1 : K))) := by
-  have h0 := constantCoeff_monomial_of_ne_zero hk (1 : K)
-  have h := subst_rationalPolylogSeries_one_one_sub (f := 1 - monomial k (1 : K)) (by simp [h0])
+  have h := subst_rationalPolylogSeries_one_one_sub (f := 1 - monomial k (1 : K)) (by simp [hk])
   rw [sub_sub_cancel] at h
   rw [polylogSum_monomial 1 hk, h, mul_neg]
 
