@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Lame.Basic
+import TauCeti.Data.Nat.MulSucc
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
@@ -40,7 +41,9 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
 ## Main definitions
 
 * `TauCeti.lameTypeFactor k s c d z`: the type factor `sn^s cn^c dn^d` at `z`.
-* `TauCeti.lameTypeDegree s c d`: its number of factors `s + c + d`.
+* `TauCeti.lameTypeFactorSq k s c d`: the polynomial `ξ^s (1 − ξ)^c (1 − k²ξ)^d`, whose value at
+  `ξ = sn² z` is the square of the type factor (`TauCeti.lameTypeFactor_sq`).
+* `TauCeti.lameTypeDegree s c d`: the number `s + c + d` of factors of the type factor.
 * `TauCeti.lamePolynomialOperator ν k s c d`: the linear operator `L` on `ℝ[X]` with
   `L P = −4ξ(1 − ξ)(1 − k²ξ) P'' − 2A(ξ) P' + (h₀ + (ν(ν + 1) − t(t + 1)) k² ξ) P`, where
   `A(ξ) = (1 + 2s)(1 − ξ)(1 − k²ξ) − (1 + 2c) ξ(1 − k²ξ) − (1 + 2d) k² ξ(1 − ξ)`,
@@ -718,12 +721,11 @@ private theorem lameSubdiag_eq_zero {n m : ℕ} (hm : 2 * m + lameTypeDegree s c
 private theorem lameSubdiag_ne_zero (hk₀ : k ≠ 0) {n i : ℕ}
     (hi : 2 * i + lameTypeDegree s c d ≠ n) : lameSubdiag n k s c d (i + 1) ≠ 0 := by
   refine mul_ne_zero (pow_ne_zero 2 hk₀) fun h ↦ hi ?_
-  have h' : ((2 * i + lameTypeDegree s c d : ℕ) - n : ℝ) *
-      ((2 * i + lameTypeDegree s c d : ℕ) + n + 1) = 0 := by
-    push_cast at h ⊢
-    linear_combination h
-  have hpos : (0 : ℝ) < (2 * i + lameTypeDegree s c d : ℕ) + n + 1 := by positivity
-  exact_mod_cast sub_eq_zero.1 ((mul_eq_zero.1 h').resolve_right hpos.ne')
+  apply Nat.strictMono_mul_succ.injective
+  apply Nat.cast_injective (R := ℝ)
+  dsimp
+  push_cast at h ⊢
+  linear_combination h
 
 /-- For `k ≠ 0`, `k² < 1` and `2i + t < n`, the product `aᵢ cᵢ₊₁` of opposite off-diagonal entries
 is positive: both factors are negative. -/
@@ -879,42 +881,68 @@ theorem lameTypeFactor_mul_eval_add_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1)
   ring
 
 /-- The polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d`, whose value at `ξ = sn² z` is the square of the
-type factor `sn^s cn^c dn^d` at `z`. -/
-private def typeFactorSq (k : ℝ) (s c d : Bool) : ℝ[X] :=
+type factor `sn^s cn^c dn^d` at `z` (`TauCeti.lameTypeFactor_sq`). -/
+def lameTypeFactorSq (k : ℝ) (s c d : Bool) : ℝ[X] :=
   (if s then X else 1) * (if c then 1 - X else 1) * (if d then 1 - C (k ^ 2) * X else 1)
 
-private theorem lameTypeFactor_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z : ℝ) :
-    lameTypeFactor k s c d z ^ 2 = (typeFactorSq k s c d).eval (jacobiSn k z ^ 2) := by
+/-- The defining formula of `lameTypeFactorSq`. -/
+theorem lameTypeFactorSq_def (k : ℝ) (s c d : Bool) :
+    lameTypeFactorSq k s c d =
+      (if s then X else 1) * (if c then 1 - X else 1) *
+        (if d then 1 - C (k ^ 2) * X else 1) := (rfl)
+
+/-- The square of the type factor is polynomial in `sn² z` wherever the radicand of `dn`
+is nonnegative. -/
+theorem lameTypeFactor_sq_of_nonneg {k z : ℝ} (hz : 0 ≤ 1 - k ^ 2 * jacobiSn k z ^ 2)
+    (s c d : Bool) :
+    lameTypeFactor k s c d z ^ 2 = (lameTypeFactorSq k s c d).eval (jacobiSn k z ^ 2) := by
   have hcn : jacobiCn k z ^ 2 = 1 - jacobiSn k z ^ 2 := by
     linear_combination Real.jacobiSn_sq_add_jacobiCn_sq k z
   have hdn : jacobiDn k z ^ 2 = 1 - k ^ 2 * jacobiSn k z ^ 2 := by
-    linear_combination Real.jacobiDn_sq_add_sq_mul_jacobiSn_sq hk z
+    rw [Real.jacobiDn_def, Real.sq_sqrt hz]
   cases s <;> cases c <;> cases d <;>
-    simp [lameTypeFactor_def, typeFactorSq, mul_pow, hcn, hdn]
+    simp [lameTypeFactor_def, lameTypeFactorSq, mul_pow, hcn, hdn]
+
+/-- For `k² ≤ 1`, the square of the type factor `sn^s cn^c dn^d` at `z` is the value of
+`ξ^s (1 - ξ)^c (1 - k²ξ)^d` at `ξ = sn² z`. -/
+theorem lameTypeFactor_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z : ℝ) :
+    lameTypeFactor k s c d z ^ 2 = (lameTypeFactorSq k s c d).eval (jacobiSn k z ^ 2) :=
+  lameTypeFactor_sq_of_nonneg (Real.one_sub_sq_mul_jacobiSn_sq_nonneg hk z) s c d
 
 /-- The value of `ξ^s (1 - ξ)^c (1 - k²ξ)^d P(ξ)²` at `ξ = sn² z` is the square of
 `sn^s cn^c dn^d P(sn²)` at `z`. -/
-private theorem eval_typeFactorSq_mul_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (P : ℝ[X])
+private theorem eval_lameTypeFactorSq_mul_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (P : ℝ[X])
     (z : ℝ) :
-    (typeFactorSq k s c d * P ^ 2).eval (jacobiSn k z ^ 2) =
+    (lameTypeFactorSq k s c d * P ^ 2).eval (jacobiSn k z ^ 2) =
       (lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) ^ 2 := by
   rw [eval_mul, eval_pow, ← lameTypeFactor_sq hk, mul_pow]
 
-private theorem typeFactorSq_ne_zero (k : ℝ) (s c d : Bool) : typeFactorSq k s c d ≠ 0 := by
+/-- The polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d` is nonzero, also for `k = 0`. -/
+@[simp] theorem lameTypeFactorSq_ne_zero (k : ℝ) (s c d : Bool) : lameTypeFactorSq k s c d ≠ 0 := by
   have h₁ : (1 - X : ℝ[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
   have h₂ : (1 - C (k ^ 2) * X : ℝ[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
-  rw [typeFactorSq]
+  rw [lameTypeFactorSq]
   refine mul_ne_zero (mul_ne_zero ?_ ?_) ?_ <;> split_ifs <;>
     first | exact one_ne_zero | exact X_ne_zero | exact h₁ | exact h₂
 
-private theorem natDegree_typeFactorSq {k : ℝ} (hk₀ : k ≠ 0) (s c d : Bool) :
-    (typeFactorSq k s c d).natDegree = lameTypeDegree s c d := by
+/-- For `k ≠ 0`, the polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d` has degree `s + c + d`. -/
+@[simp] theorem natDegree_lameTypeFactorSq {k : ℝ} (hk₀ : k ≠ 0) (s c d : Bool) :
+    (lameTypeFactorSq k s c d).natDegree = lameTypeDegree s c d := by
   have h₁ : (1 - X : ℝ[X]).natDegree = 1 := by compute_degree!
   have h₂ : (1 - C k ^ 2 * X : ℝ[X]).natDegree = 1 := by compute_degree!
   have h₁' : (1 - X : ℝ[X]) ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
   have h₂' : (1 - C k ^ 2 * X : ℝ[X]) ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
   cases s <;> cases c <;> cases d <;>
-    simp [typeFactorSq, lameTypeDegree_def, natDegree_mul, h₁, h₂, h₁', h₂', X_ne_zero]
+    simp [lameTypeFactorSq, lameTypeDegree_def, natDegree_mul, h₁, h₂, h₁', h₂', X_ne_zero]
+
+/-- The polynomial representing the square of a Lamé polynomial has degree equal to its
+order when the modulus is nonzero. -/
+theorem IsLamePolynomial.natDegree_lameTypeFactorSq_mul_sq {n : ℕ} {k h : ℝ} {s c d : Bool}
+    {P : ℝ[X]} (hP : IsLamePolynomial n k h s c d P) (hk₀ : k ≠ 0) :
+    (lameTypeFactorSq k s c d * P ^ 2).natDegree = n := by
+  rw [natDegree_mul (lameTypeFactorSq_ne_zero k s c d) (pow_ne_zero 2 hP.ne_zero),
+    natDegree_pow, natDegree_lameTypeFactorSq hk₀, ← hP.two_mul_natDegree_add_lameTypeDegree]
+  ring
 
 /-- For `u = sn^s cn^c dn^d P(sn²)` and `U(ξ) = ξ^s (1 - ξ)^c (1 - k²ξ)^d P(ξ)²`, so that
 `u² = U(sn²)`, the product `u u'` is `sn cn dn U'(sn²)`. -/
@@ -923,16 +951,16 @@ private theorem mul_deriv_lameTypeFactor_mul_eval {k : ℝ} (hk : k ^ 2 < 1) (s 
     lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) *
         deriv (fun z ↦ lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) z =
       jacobiSn k z * (jacobiCn k z * jacobiDn k z) *
-        (derivative (typeFactorSq k s c d * P ^ 2)).eval (jacobiSn k z ^ 2) := by
+        (derivative (lameTypeFactorSq k s c d * P ^ 2)).eval (jacobiSn k z ^ 2) := by
   set u := fun z ↦ lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) with hu
   have h₁ : HasDerivAt (fun z ↦ u z ^ 2) (2 * u z * deriv u z) z := by
     simpa using (differentiable_lameTypeFactor_mul_eval hk s c d P z).hasDerivAt.fun_pow 2
   have hsq : (fun z ↦ u z ^ 2) =
-      fun z ↦ (typeFactorSq k s c d * P ^ 2).eval (jacobiSn k z ^ 2) := by
+      fun z ↦ (lameTypeFactorSq k s c d * P ^ 2).eval (jacobiSn k z ^ 2) := by
     funext z
-    rw [hu, eval_typeFactorSq_mul_sq hk.le]
+    rw [hu, eval_lameTypeFactorSq_mul_sq hk.le]
   rw [hsq] at h₁
-  have h₂ := ((typeFactorSq k s c d * P ^ 2).hasDerivAt _).comp z
+  have h₂ := ((lameTypeFactorSq k s c d * P ^ 2).hasDerivAt _).comp z
     (Real.hasDerivAt_jacobiSn_sq hk z)
   linear_combination (h₁.unique h₂) / 2
 
@@ -948,23 +976,23 @@ theorem ofReal_lameTypeFactor_mul_eval_ne_zero {k : ℝ} (hk : k ^ 2 < 1) {s c d
 Wronskian `u w' - u' w = W`, and let `U = ξ^s (1 - ξ)^c (1 - k²ξ)^d P²` and `V` likewise, so
 that `u² = U(sn²)` and `w² = V(sn²)`. Then `W² U V = ξ(1 - ξ)(1 - k²ξ) (U V' - U' V)²` as
 polynomials. -/
-private theorem C_sq_mul_mul_eq_typeFactorSq_mul_wronskian_sq {k : ℝ} (hk : k ^ 2 < 1)
+private theorem C_sq_mul_mul_eq_lameTypeFactorSq_mul_wronskian_sq {k : ℝ} (hk : k ^ 2 < 1)
     {s c d s' c' d' : Bool} {P P' : ℝ[X]} {W : ℝ}
     (hW : ∀ x, lameTypeFactor k s c d x * P.eval (jacobiSn k x ^ 2) *
         deriv (fun z ↦ lameTypeFactor k s' c' d' z * P'.eval (jacobiSn k z ^ 2)) x -
       deriv (fun z ↦ lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) x *
         (lameTypeFactor k s' c' d' x * P'.eval (jacobiSn k x ^ 2)) = W) :
-    C (W ^ 2) * (typeFactorSq k s c d * P ^ 2) * (typeFactorSq k s' c' d' * P' ^ 2) =
-      typeFactorSq k true true true *
-        wronskian (typeFactorSq k s c d * P ^ 2) (typeFactorSq k s' c' d' * P' ^ 2) ^ 2 := by
+    C (W ^ 2) * (lameTypeFactorSq k s c d * P ^ 2) * (lameTypeFactorSq k s' c' d' * P' ^ 2) =
+      lameTypeFactorSq k true true true *
+      wronskian (lameTypeFactorSq k s c d * P ^ 2) (lameTypeFactorSq k s' c' d' * P' ^ 2) ^ 2 := by
   set u := fun z ↦ lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) with hu
   set w := fun z ↦ lameTypeFactor k s' c' d' z * P'.eval (jacobiSn k z ^ 2) with hw
-  set U := typeFactorSq k s c d * P ^ 2 with hU
-  set V := typeFactorSq k s' c' d' * P' ^ 2 with hV
+  set U := lameTypeFactorSq k s c d * P ^ 2 with hU
+  set V := lameTypeFactorSq k s' c' d' * P' ^ 2 with hV
   refine sub_eq_zero.1 (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero hk
     (s := false) (c := false) (d := false) fun z ↦ ?_)
-  have hUz : U.eval (jacobiSn k z ^ 2) = u z ^ 2 := eval_typeFactorSq_mul_sq hk.le s c d P z
-  have hVz : V.eval (jacobiSn k z ^ 2) = w z ^ 2 := eval_typeFactorSq_mul_sq hk.le s' c' d' P' z
+  have hUz : U.eval (jacobiSn k z ^ 2) = u z ^ 2 := eval_lameTypeFactorSq_mul_sq hk.le s c d P z
+  have hVz : V.eval (jacobiSn k z ^ 2) = w z ^ 2 := eval_lameTypeFactorSq_mul_sq hk.le s' c' d' P' z
   have hΦ := lameTypeFactor_sq hk.le true true true z
   have hA : u z * deriv u z = jacobiSn k z * (jacobiCn k z * jacobiDn k z) *
       (derivative U).eval (jacobiSn k z ^ 2) :=
@@ -987,7 +1015,7 @@ private theorem C_sq_mul_mul_eq_typeFactorSq_mul_wronskian_sq {k : ℝ} (hk : k 
 degree, then `W = 0`: otherwise the left side has even degree and the right side odd degree. -/
 private theorem eq_zero_of_C_sq_mul_mul_eq {k : ℝ} (hk₀ : k ≠ 0) {U V G : ℝ[X]} {W : ℝ}
     (hU : U ≠ 0) (hV : V ≠ 0) (hUV : U.natDegree = V.natDegree)
-    (h : C (W ^ 2) * U * V = typeFactorSq k true true true * G ^ 2) : W = 0 := by
+    (h : C (W ^ 2) * U * V = lameTypeFactorSq k true true true * G ^ 2) : W = 0 := by
   by_contra hW
   have hC : C (W ^ 2) ≠ 0 := C_ne_zero.2 (pow_ne_zero 2 hW)
   have hG : G ≠ 0 := by
@@ -996,8 +1024,8 @@ private theorem eq_zero_of_C_sq_mul_mul_eq {k : ℝ} (hk₀ : k ≠ 0) {U V G : 
     exact mul_ne_zero (mul_ne_zero hC hU) hV h
   have hdeg := congrArg natDegree h
   rw [natDegree_mul (mul_ne_zero hC hU) hV, natDegree_mul hC hU, natDegree_C,
-    natDegree_mul (typeFactorSq_ne_zero k true true true) (pow_ne_zero 2 hG), natDegree_pow,
-    natDegree_typeFactorSq hk₀, lameTypeDegree_scd, hUV] at hdeg
+    natDegree_mul (lameTypeFactorSq_ne_zero k true true true) (pow_ne_zero 2 hG), natDegree_pow,
+    natDegree_lameTypeFactorSq hk₀, lameTypeDegree_scd, hUV] at hdeg
   omega
 
 /-- For `k ≠ 0` and `k² < 1`, two Lamé polynomials of the same order and eigenvalue have zero
@@ -1017,15 +1045,12 @@ private theorem wronskian_ofReal_lameTypeFactor_mul_eval_eq_zero {k : ℝ} (hk�
   have hW (x : ℝ) := hP.isHillSolution.wronskian_eq hP'.isHillSolution x 0
   simp only [hderiv hud, hderiv hwd] at hW
   norm_cast at hW
-  have hdeg {s c d : Bool} {P : ℝ[X]} (hP : IsLamePolynomial n k h s c d P) :
-      (typeFactorSq k s c d * P ^ 2).natDegree = n := by
-    rw [natDegree_mul (typeFactorSq_ne_zero k s c d) (pow_ne_zero 2 hP.ne_zero),
-      natDegree_pow, natDegree_typeFactorSq hk₀, ← hP.two_mul_natDegree_add_lameTypeDegree]
-    ring
   have hW0 := eq_zero_of_C_sq_mul_mul_eq hk₀
-    (mul_ne_zero (typeFactorSq_ne_zero k s c d) (pow_ne_zero 2 hP.ne_zero))
-    (mul_ne_zero (typeFactorSq_ne_zero k s' c' d') (pow_ne_zero 2 hP'.ne_zero))
-    ((hdeg hP).trans (hdeg hP').symm) (C_sq_mul_mul_eq_typeFactorSq_mul_wronskian_sq hk hW)
+    (mul_ne_zero (lameTypeFactorSq_ne_zero k s c d) (pow_ne_zero 2 hP.ne_zero))
+    (mul_ne_zero (lameTypeFactorSq_ne_zero k s' c' d') (pow_ne_zero 2 hP'.ne_zero))
+    ((hP.natDegree_lameTypeFactorSq_mul_sq hk₀).trans
+      (hP'.natDegree_lameTypeFactorSq_mul_sq hk₀).symm)
+    (C_sq_mul_mul_eq_lameTypeFactorSq_mul_wronskian_sq hk hW)
   rw [hderiv hud, hderiv hwd]
   exact_mod_cast hW0
 
