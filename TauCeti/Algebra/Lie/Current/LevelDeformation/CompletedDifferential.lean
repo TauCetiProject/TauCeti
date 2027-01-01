@@ -203,15 +203,16 @@ def centerChartPoissonBracket : PoissonBracket K (LaurentCoordinateAlgebra ι K)
 /-- The values of the bracket in coordinates. -/
 theorem centerChartPoissonBracket_apply (f g : LaurentCoordinateAlgebra ι K) :
     centerChartPoissonBracket e f g = e.symm (completedCenterBracket Φ hΦ hΦs a (e f) (e g)) := by
-  rw [centerChartPoissonBracket, PoissonBracket.congr_apply, AlgHom.centerPoissonBracket_apply]
-  -- both sides are the same value of the inverse of `e`, as an algebra and as a topological algebra
-  rfl
+  rw [centerChartPoissonBracket, PoissonBracket.congr_apply, AlgHom.centerPoissonBracket_apply,
+    AlgEquiv.symm_symm, ← ContinuousAlgEquiv.symm_toAlgEquiv, ContinuousAlgEquiv.coe_toAlgEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv]
 
 /-- The isomorphism `e` is a Poisson homomorphism to the center. -/
 theorem isPoissonHom_centerChartPoissonBracket :
     PoissonBracket.IsPoissonHom (centerChartPoissonBracket e)
-      (completedCenterPoissonBracket Φ hΦ hΦs a) e.toAlgEquiv.toAlgHom :=
-  (PoissonBracket.isPoissonHom_congr e.toAlgEquiv.symm _).symm
+      (completedCenterPoissonBracket Φ hΦ hΦs a) e.toAlgEquiv.toAlgHom := by
+  simpa only [centerChartPoissonBracket, AlgEquiv.symm_symm] using
+    (PoissonBracket.isPoissonHom_congr e.toAlgEquiv.symm _).symm
 
 /-- The bracket in coordinates is jointly continuous. -/
 theorem continuous_centerChartPoissonBracket :

@@ -274,13 +274,6 @@ theorem vacuumMode_ncoeff_currentField_sub_sum_mem (x : L) (v : VacuumModule Φ 
   · rw [← limπ_vacuumMode, ← mem_completedOrderLeftIdeal]
     exact hv i hi
 
-/-- Two elements of `Û` are equal if they agree modulo the kernel of `Û → U / I_N`, for all `N`. -/
-private theorem eq_of_forall_sub_mem {x y : Û}
-    (h : ∀ N : ℕ, x - y ∈ completedOrderLeftIdeal Φ hΦ hΦs a N) : x = y :=
-  sub_eq_zero.1 <| (orderQuotientTower Φ hΦ hΦs a).lim_ext fun N ↦ by
-    rw [map_zero, ← mem_completedOrderLeftIdeal]
-    exact h N
-
 /-! ### Homotheties -/
 
 section Homothety
@@ -316,7 +309,7 @@ private theorem coordinateCompletedEnvelopingAut_homothety_vacuumMode_smul
   have hD : Dᵤ (e[x, n] • v) = (u : K) ^ n • e[x, n] • Dᵤ v := by
     rw [vacuumCoordinateAction_smul, coordinateEnvelopingAut_homothety_envelopingι, smul_assoc]
   -- Compare the mode recursions of the two sides modulo each `I_N`.
-  refine eq_of_forall_sub_mem fun N ↦ ?_
+  refine eq_of_forall_sub_mem_completedOrderLeftIdeal fun N ↦ ?_
   obtain ⟨M₁, h₁⟩ := exists_forall_vacuumMode_add_mem v m N
   obtain ⟨M₂, h₂⟩ := exists_forall_vacuumMode_add_mem (Dᵤ v) m N
   have hl := (coordinateCompletedEnvelopingAut_mem_completedOrderLeftIdeal_iff
@@ -411,7 +404,7 @@ theorem vectorFieldCompletedEnvelopingDerivation_single_one_vacuumMode (m : ℤ)
         vectorFieldCompletedEnvelopingDerivation_single_one_envelopingι_single_tmul,
         sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm]
       module
-    refine eq_of_forall_sub_mem fun N ↦ ?_
+    refine eq_of_forall_sub_mem_completedOrderLeftIdeal fun N ↦ ?_
     obtain ⟨M₁, h₁⟩ := exists_forall_vacuumMode_sub_recursionSum_mem x n m N v
     obtain ⟨M₂, h₂⟩ := exists_forall_vacuumMode_sub_recursionSum_mem x n m N
       (vacuumDegreeOperator Φ hΦ hΦs a v)
@@ -443,7 +436,11 @@ private theorem vectorFieldCompletedEnvelopingDerivation_single_zero_recursionSu
       vectorFieldCompletedEnvelopingDerivation_single_envelopingι_single_tmul,
       smul_mul_assoc, mul_smul_comm]
     push_cast
-    ring_nf
+    -- bring the indices of equal modes and currents to the same form
+    rw [show 0 + (n - M) - 1 = n - (M + 1) by ring, show (0 : ℤ) + M - 1 = M - 1 by ring,
+      show m + M - 1 = m - 1 + M by ring, show m - 1 + (M + 1 : ℤ) = m + M by ring,
+      show n + m - M - 1 = n + (m - 1) - M by ring, show n + m - (M + 1) = n + (m - 1) - M by ring,
+      add_sub_cancel_right (M : ℤ) 1]
     module
 
 /-- **The derivation `d/dt` on the modes**: `d/dt (v₍ₘ₎) = m v₍ₘ₋₁₎`. By
@@ -463,7 +460,7 @@ theorem vectorFieldCompletedEnvelopingDerivation_one_vacuumMode (m : ℤ)
   | add v w hv hw => simp only [map_add, hv, hw, smul_add]
   | smul r v hv => simp only [map_smul, hv, smul_comm r]
   | ncoeff_apply x n v hv =>
-    refine eq_of_forall_sub_mem fun N ↦ ?_
+    refine eq_of_forall_sub_mem_completedOrderLeftIdeal fun N ↦ ?_
     -- by continuity `d/dt` maps some `I_K` into `I_N`
     obtain ⟨K, -, hK⟩ := (((hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).tendsto_iff
       (hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a)).1

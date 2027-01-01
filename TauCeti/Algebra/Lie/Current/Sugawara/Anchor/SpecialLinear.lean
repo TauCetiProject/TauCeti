@@ -126,14 +126,24 @@ local notation "σ" =>
   AlgEquiv.toAlgHom (ContinuousAlgEquiv.toAlgEquiv (ContinuousAlgEquiv.symm
     (slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h)))
 
+private theorem coe_toAlgHom_slCriticalCenterEquiv_symm :
+    ⇑σ = (slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm := by
+  rw [AlgEquiv.coe_toAlgHom, ContinuousAlgEquiv.coe_toAlgEquiv]
+
+/-- The isomorphism `q_(i,j) ↦ S_(i+2)[-j-1]` is a Poisson homomorphism to the center. -/
+theorem isPoissonHom_slPoissonBracket :
+    PoissonBracket.IsPoissonHom ρ (completedCenterPoissonBracket Φ hΦ hΦs a) σ :=
+  isPoissonHom_centerChartPoissonBracket _
+
 variable (hΦ hΦs) in
 /-- **The morphism `θ` at the critical level for `sl n`**, for `n = m + 1`, on all the continuous
 differentials of the center. -/
 def slOuterDerivationHom :
     LieRinehartAlgebra.Hom σ (PoissonBracket.CompletedCotangent ρ hρ)
       (ContinuousOuterDerivation K Û) :=
-  completedCotangentToOuterDerivation (slCriticalCenterEquiv h).symm.continuous hρ
-    (isPoissonHom_centerChartPoissonBracket _)
+  completedCotangentToOuterDerivation (χ := σ)
+    (by rw [coe_toAlgHom_slCriticalCenterEquiv_symm]; exact ContinuousAlgEquiv.continuous _) hρ
+    (isPoissonHom_slPoissonBracket h)
 
 /-- The morphism `θ` is continuous. -/
 theorem continuous_slOuterDerivationHom : Continuous (slOuterDerivationHom hΦ hΦs h) :=
@@ -145,9 +155,8 @@ theorem slOuterDerivationHom_completedD_slCriticalCenterEquiv (z : Subalgebra.ce
     slOuterDerivationHom hΦ hΦs h (PoissonBracket.completedD ρ hρ (slCriticalCenterEquiv h z)) =
       centerCotangentToOuterDerivation Φ hΦ hΦs a
         ((completedCenterPoissonBracket Φ hΦ hΦs a).d z) := by
-  refine (completedCotangentToOuterDerivation_completedD ..).trans ?_
-  congr 2
-  exact (slCriticalCenterEquiv h).symm_apply_apply z
+  rw [slOuterDerivationHom, completedCotangentToOuterDerivation_completedD,
+    coe_toAlgHom_slCriticalCenterEquiv_symm, ContinuousAlgEquiv.symm_apply_apply]
 
 /-- The value of `θ` at `dq_(i,j)` is its value on the algebraic differential `dS_(i+2)[-j-1]`. -/
 theorem slOuterDerivationHom_completedD_coord (i : Fin m) (j : ℤ) :
@@ -187,7 +196,9 @@ variable {R : Type*} [CommRing R] [Algebra K R] (q : Fin m → R⸨X⸩)
 
 private theorem slCentralCharacter_comp :
     (slCentralCharacter h q).comp σ = eval q (exists_isPoleBound q) :=
-  AlgHom.ext fun f ↦ slCentralCharacter_slCriticalCenterEquiv_symm h q f
+  AlgHom.ext fun f ↦ by
+    rw [AlgHom.comp_apply, coe_toAlgHom_slCriticalCenterEquiv_symm,
+      slCentralCharacter_slCriticalCenterEquiv_symm]
 
 /-- **The first-order motion of the central characters of `sl n` along `θ`.** Let the derivation `D`
 represent `θ ξ`, and let `e` be a scalar of square zero. The motion `χ_q + e (χ_q ∘ D)` of the
@@ -201,9 +212,9 @@ theorem firstOrderCharacter_slCentralCharacter_of_mkQ_eq (e : R) (he : e * e = 0
         PoissonBracket.hamiltonianOperator ρ hρ q (ξ.valueAt q (exists_isPoleBound q)) i) := by
   ext z
   obtain ⟨f, rfl⟩ := (slCriticalCenterEquiv h).symm.surjective z
-  rw [slCentralCharacter_slCriticalCenterEquiv_symm]
-  exact AlgHom.congr_fun (LieRinehartAlgebra.Hom.firstOrderCharacter_comp_of_mkQ_eq hD
-    (slCentralCharacter_comp h q) e he) f
+  rw [slCentralCharacter_slCriticalCenterEquiv_symm,
+    ← LieRinehartAlgebra.Hom.firstOrderCharacter_comp_of_mkQ_eq hD (slCentralCharacter_comp h q)
+      e he, AlgHom.comp_apply, coe_toAlgHom_slCriticalCenterEquiv_symm]
 
 variable [NeZero m]
 
@@ -225,11 +236,13 @@ private theorem coeff_hamiltonianOperator_single_zero (r : ℤ) (i : Fin m) (l s
   have hg : (Pi.single 0 (HahnSeries.single r 1) : Fin m → R⸨X⸩) =
       gradient q (exists_isPoleBound q) (coord (k := K) 0 (-r - 1)) := by
     rw [gradient_coord, show -1 - (-r - 1) = r by ring]
+  have hr : -(-r - 1) - 1 = r := by ring
   rw [hg, PoissonBracket.coeff_hamiltonianOperator_gradient,
     ← slCentralCharacter_slCriticalCenterEquiv_symm (hΦ := hΦ) (hΦs := hΦs) h,
-    slPoissonBracket_apply, ContinuousAlgEquiv.symm_apply_apply, slCriticalCenterEquiv_symm_coord,
-    slCriticalCenterEquiv_symm_coord, Fin.val_zero, zero_add, show -(-r - 1) - 1 = r by ring, hbr,
-    AlgHom.map_smul_of_tower, map_zsmul, slCentralCharacter_slCriticalTraceMode]
+    slPoissonBracket_apply]
+  simp only [ContinuousAlgEquiv.symm_apply_apply, slCriticalCenterEquiv_symm_coord, Fin.val_zero,
+    zero_add, hr, hbr]
+  rw [AlgHom.map_smul_of_tower, map_zsmul, slCentralCharacter_slCriticalTraceMode]
 
 /-- **The motion by translation.** The value `P_q(1, 0, …, 0)` of the Hamiltonian operator, the
 motion of `χ_q` along `θ(dq_(0,-1)) = 2 n a⁻¹ [d/dt]`, is `-2 n a⁻¹ q'`. -/
@@ -241,8 +254,9 @@ theorem hamiltonianOperator_slPoissonBracket_single_zero_one (i : Fin m) :
     (-l - 1 - 1) (-l - 1) (by rw [HahnSeries.single_zero_one,
       vectorFieldCompletedEnvelopingDerivation_one_slCriticalTraceMode])
   rw [HahnSeries.single_zero_one] at hc
-  rw [hc, HahnSeries.coeff_neg, HahnSeries.coeff_smul, LaurentSeries.coeff_derivative, ← smul_neg,
-    ← neg_smul, show -(-l - 1 - 1) - 1 = l + 1 by ring, show -(l + 1) = -l - 1 by ring]
+  have hl : -(-l - 1 - 1) - 1 = l + 1 := by ring
+  simp only [hc, hl, HahnSeries.coeff_neg, HahnSeries.coeff_smul, LaurentSeries.coeff_derivative]
+  module
 
 /-- **The motion by rescaling.** The value `P_q(t, 0, …, 0)` of the Hamiltonian operator, the
 motion of `χ_q` along `θ(dq_(0,-2)) = 2 n a⁻¹ [t d/dt]`, has the components
@@ -253,13 +267,43 @@ theorem hamiltonianOperator_slPoissonBracket_single_single_one (i : Fin m) :
       -((2 * (m + 1) * a⁻¹ : K) • (HahnSeries.single 1 1 * LaurentSeries.derivative R (q i) +
         (i + 2 : ℕ) • q i)) := by
   ext l
-  rw [coeff_hamiltonianOperator_single_zero (hΦ := hΦ) (hΦs := hΦs) h q 1 i l (-l - 1)
+  have hc := coeff_hamiltonianOperator_single_zero (hΦ := hΦ) (hΦs := hΦs) h q 1 i l (-l - 1)
     (-l - 1 + 1 - (i + 2 : ℕ))
-    (vectorFieldCompletedEnvelopingDerivation_single_one_slCriticalTraceMode h _ _),
-    HahnSeries.coeff_neg, HahnSeries.coeff_smul, HahnSeries.coeff_add,
-    LaurentSeries.coeff_single_one_mul_derivative, HahnSeries.coeff_smul, ← smul_neg,
-    ← natCast_zsmul, ← add_smul, ← neg_smul, show -(-l - 1) - 1 = l by ring,
-    show -l - 1 + 1 - ((i + 2 : ℕ) : ℤ) = -(l + (i + 2 : ℕ)) by ring]
+    (vectorFieldCompletedEnvelopingDerivation_single_one_slCriticalTraceMode h _ _)
+  have hl : -(-l - 1) - 1 = l := by ring
+  simp only [hc, hl, HahnSeries.coeff_neg, HahnSeries.coeff_smul, HahnSeries.coeff_add,
+    LaurentSeries.coeff_single_one_mul_derivative]
+  module
+
+include h in
+private theorem two_mul_mul_inv_ne_zero : (2 * (m + 1) * a⁻¹ : K) ≠ 0 := by
+  have : Nontrivial (Fin (m + 1)) :=
+    Fin.nontrivial_iff_two_le.2 (Nat.succ_le_succ (Nat.one_le_iff_ne_zero.2 (NeZero.ne m)))
+  have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
+  exact mul_ne_zero (mul_ne_zero two_ne_zero (Nat.cast_add_one_ne_zero m)) (inv_ne_zero ha)
+
+variable {q} in
+/-- `P_q(1, 0, …, 0)` vanishes exactly when all the series `q i` are constant. -/
+theorem hamiltonianOperator_slPoissonBracket_single_zero_one_eq_zero_iff :
+    PoissonBracket.hamiltonianOperator ρ hρ q (Pi.single 0 1) = 0 ↔
+      ∀ i, q i = HahnSeries.single 0 ((q i).coeff 0) := by
+  have := HasUniqueDiv.of_isTorsionFree K R
+  have hc := two_mul_mul_inv_ne_zero h
+  simp only [funext_iff, hamiltonianOperator_slPoissonBracket_single_zero_one, Pi.zero_apply,
+    neg_eq_zero, smul_eq_zero_iff_right hc, LaurentSeries.derivative_eq_zero_iff_eq_single]
+
+variable {q} in
+/-- `P_q(t, 0, …, 0)` vanishes exactly when every `q i` is a multiple of `t^{-i-2}`. -/
+theorem hamiltonianOperator_slPoissonBracket_single_single_one_eq_zero_iff :
+    PoissonBracket.hamiltonianOperator ρ hρ q (Pi.single 0 (HahnSeries.single 1 1)) = 0 ↔
+      ∀ i, q i = HahnSeries.single (-(i + 2 : ℕ) : ℤ) ((q i).coeff (-(i + 2 : ℕ))) := by
+  have := HasUniqueDiv.of_isTorsionFree K R
+  have hc := two_mul_mul_inv_ne_zero h
+  have hn (i : Fin m) : -((i + 2 : ℕ) • q i) = (-(i + 2 : ℕ) : ℤ) • q i := by
+    rw [neg_smul, natCast_zsmul]
+  simp only [funext_iff, hamiltonianOperator_slPoissonBracket_single_single_one, Pi.zero_apply,
+    neg_eq_zero, smul_eq_zero_iff_right hc, add_eq_zero_iff_eq_neg, hn,
+    LaurentSeries.single_one_mul_derivative_eq_zsmul_iff]
 
 end Motion
 
@@ -281,7 +325,8 @@ theorem centralCharacterModules_sl_derivationExtension_iff {M : ModuleCat.{w} Û
         (ModuleCat.of Û (DerivationExtension (D : derivationLieAlgebra K Û) M)) ↔
       PoissonBracket.hamiltonianOperator ρ hρ q (ξ.valueAt q (exists_isPoleBound q)) = 0 :=
   LieRinehartAlgebra.Hom.centralCharacterModules_derivationExtension_iff_of_mkQ_eq
-    (slCentralCharacter_comp h q) (slCriticalCenterEquiv h).symm.surjective hD hM
+    (slCentralCharacter_comp h q) (by
+      rw [coe_toAlgHom_slCriticalCenterEquiv_symm]; exact ContinuousAlgEquiv.surjective _) hD hM
 
 /-- **Nonvanishing of the self-extensions of `sl n` along moving characters.** Let the center of
 `Û` act on the nonzero discrete module `M` by the character `χ_q`. If `P_q(ξ(q)) ≠ 0`, then the
@@ -297,13 +342,6 @@ theorem selfExtClass_sl_ne_zero {M : (discreteModules.{max u w} Û).FullSubcateg
 
 variable [NeZero m]
 
-include h in
-private theorem two_mul_mul_inv_ne_zero : (2 * (m + 1) * a⁻¹ : K) ≠ 0 := by
-  have : Nontrivial (Fin (m + 1)) :=
-    Fin.nontrivial_iff_two_le.2 (Nat.succ_le_succ (Nat.one_le_iff_ne_zero.2 (NeZero.ne m)))
-  have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
-  exact mul_ne_zero (mul_ne_zero two_ne_zero (Nat.cast_add_one_ne_zero m)) (inv_ne_zero ha)
-
 /-- The completed Witt vector field `t^r d/dt` represents `θ ξ` for a multiple `ξ` of
 `dq_(0,-r-1)`, for which `P_q(ξ(q))` vanishes exactly when `P_q(t^r, 0, …, 0)` does. -/
 private theorem exists_mkQ_vectorField_eq (r : ℤ) :
@@ -317,15 +355,16 @@ private theorem exists_mkQ_vectorField_eq (r : ℤ) :
         PoissonBracket.hamiltonianOperator ρ hρ q (ξ.valueAt q (exists_isPoleBound q)) = 0 ↔
           PoissonBracket.hamiltonianOperator ρ hρ q (Pi.single 0 (HahnSeries.single r 1)) = 0 := by
   have hc := two_mul_mul_inv_ne_zero h
-  refine ⟨(2 * (m + 1) * a⁻¹ : K)⁻¹ • LaurentCoordinateAlgebra.d (Fin m) K (coord 0 (-r - 1)), ?_,
-    fun q ↦ ?_⟩
+  refine ⟨algebraMap K (LaurentCoordinateAlgebra (Fin m) K) (2 * (m + 1) * a⁻¹ : K)⁻¹ •
+    LaurentCoordinateAlgebra.d (Fin m) K (coord 0 (-r - 1)), ?_, fun q ↦ ?_⟩
   · have hθ := slOuterDerivationHom_completedD_coord_zero (hΦ := hΦ) (hΦs := hΦs) h (-r - 1)
     rw [show -(-r - 1) - 1 = r by ring] at hθ
-    rw [← algebraMap_smul (LaurentCoordinateAlgebra (Fin m) K), map_smul,
-      PoissonBracket.ofCompletedDifferential_d, algebraMap_smul, map_smul, hθ, inv_smul_smul₀ hc]
-  · rw [← algebraMap_smul (LaurentCoordinateAlgebra (Fin m) K), LinearMap.map_smulₛₗ,
-      CompletedDifferential.valueAt_d, gradient_coord, show -1 - (-r - 1) = r by ring,
-      LinearMap.map_smul, RingHom.coe_coe, AlgHom.commutes, algebraMap_smul,
+    rw [map_smul, PoissonBracket.ofCompletedDifferential_d, algebraMap_smul, map_smul, hθ,
+      inv_smul_smul₀ hc]
+  · have hr : -1 - (-r - 1) = r := by ring
+    rw [LinearMap.map_smulₛₗ, CompletedDifferential.valueAt_d, gradient_coord, hr,
+      LinearMap.map_smul]
+    simp only [RingHom.coe_coe, AlgHom.commutes, algebraMap_smul,
       smul_eq_zero_iff_right (inv_ne_zero hc)]
 
 /-- **The self-extensions along the Witt vector fields.** Let the center of `Û` act on the nonzero
@@ -350,25 +389,6 @@ theorem extClass_sl_single_ne_zero (r : ℤ) {M : (discreteModules.{max u w} Û)
   obtain ⟨ξ, hξ, hP⟩ := exists_mkQ_vectorField_eq (hΦ := hΦ) (hΦs := hΦs) h r
   have hne := selfExtClass_sl_ne_zero h hM (mt (hP q).1 hq)
   rwa [LieRinehartAlgebra.Hom.selfExtClass_eq_extClass _ hξ] at hne
-
-/-- `P_q(1, 0, …, 0)` vanishes exactly when all the series `q i` are constant. -/
-theorem hamiltonianOperator_slPoissonBracket_single_zero_one_eq_zero_iff :
-    PoissonBracket.hamiltonianOperator ρ hρ q (Pi.single 0 1) = 0 ↔
-      ∀ i, q i = HahnSeries.single 0 ((q i).coeff 0) := by
-  have hc := two_mul_mul_inv_ne_zero h
-  simp only [funext_iff, hamiltonianOperator_slPoissonBracket_single_zero_one, Pi.zero_apply,
-    neg_eq_zero, smul_eq_zero_iff_right hc, LaurentSeries.derivative_eq_zero_iff_eq_single]
-
-/-- `P_q(t, 0, …, 0)` vanishes exactly when every `q i` is a multiple of `t^{-i-2}`. -/
-theorem hamiltonianOperator_slPoissonBracket_single_single_one_eq_zero_iff :
-    PoissonBracket.hamiltonianOperator ρ hρ q (Pi.single 0 (HahnSeries.single 1 1)) = 0 ↔
-      ∀ i, q i = HahnSeries.single (-(i + 2 : ℕ) : ℤ) ((q i).coeff (-(i + 2 : ℕ))) := by
-  have hc := two_mul_mul_inv_ne_zero h
-  rw [funext_iff]
-  refine forall_congr' fun i ↦ ?_
-  rw [hamiltonianOperator_slPoissonBracket_single_single_one, Pi.zero_apply, neg_eq_zero,
-    smul_eq_zero_iff_right hc, add_eq_zero_iff_eq_neg, ← natCast_zsmul, ← neg_smul,
-    LaurentSeries.single_one_mul_derivative_eq_zsmul_iff]
 
 /-- **The self-extension along `d/dt`** of a nonzero discrete module with central character `χ_q`
 has a nonzero class in `Ext¹(M, M)` if some series `q i` is not constant. -/

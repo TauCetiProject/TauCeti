@@ -123,12 +123,13 @@ theorem hamiltonianOperator_smul_completedOperPoisson {r : R}
       (PoissonBracket.continuous_apply _ hρ (coord () j)) () =
         algebraMap R S r • operLieDeriv (HahnSeries.single (-1 - j) 1) q := by
     ext l
-    rw [coeff_derivationValue, PoissonBracket.smul_apply, _root_.smul_apply, map_smul,
+    simp only [coeff_derivationValue, PoissonBracket.smul_apply, _root_.smul_apply, map_smul,
       eval_completedOperPoisson_coord, gradient_coord, Pi.single_eq_same, HahnSeries.coeff_smul,
       algebraMap_smul]
   rw [PoissonBracket.coeff_hamiltonianOperator, Fintype.sum_unique, hH, map_smul,
-    residueProductPairing_operLieDeriv_eq_neg_swap, operLieDeriv_smul, HahnSeries.coeff_smul]
-  simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
+    residueProductPairing_operLieDeriv_eq_neg_swap]
+  simp [operLieDeriv_smul, LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul,
+    -algebraMap_smul]
 
 /-- **The anchor of a continuous differential on the space of opers**: at the oper with coordinate
 `q`, the Hamiltonian derivation of `ξ` for the bracket `r {·, ·}` is the vector `P_q(r ξ(q))`, where

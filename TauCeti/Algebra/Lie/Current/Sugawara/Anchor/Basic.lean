@@ -191,10 +191,10 @@ theorem characterDeformation_comp_sugawaraOperHom_of_mkQ_eq
       evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
         (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
           ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
-            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
-  characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
-    rw [LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD,
-      apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ]
+            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) := by
+  have hm := LieRinehartAlgebra.Hom.characterDeformation_comp_of_mkQ_eq hD
+    (comp_sugawaraOperHom hΦ hΦs h χ hχ)
+  simpa only [hamiltonianOperator_smul_completedOperPoisson, Algebra.algebraMap_self_apply] using hm
 
 /-- **Every vector `P_(q_χ)(v)` is a motion of the central character `χ`.** Let `dim L` be nonzero
 in `K`. For every Laurent series `v` there is a continuous differential `ξ` on the space of opers
@@ -274,13 +274,12 @@ theorem firstOrderCharacter_operCentralCharacter_of_mkQ_eq [Invertible (2 : S)] 
       operCentralCharacter h hs (q + HahnSeries.C e *
         operLieDeriv (algebraMap K S (-(6 / (a * Module.finrank K L))) •
           ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q) := by
+  have hm := LieRinehartAlgebra.Hom.firstOrderCharacter_comp_of_mkQ_eq hD
+    (AlgHom.ext (operCentralCharacter_sugawaraOperHom h hs q)) e he
+  simp only [hamiltonianOperator_smul_completedOperPoisson] at hm
   ext z
   obtain ⟨x, rfl⟩ := (sugawaraOperEquiv h hs).surjective z
-  rw [Derivation.firstOrderCharacter_apply, sugawaraOperEquiv_apply,
-    LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, operCentralCharacter_sugawaraOperHom,
-    operCentralCharacter_sugawaraOperHom, operCentralCharacter_sugawaraOperHom,
-    PoissonBracket.ofCompletedDifferential_lie, eval_completedSharp_smul_completedOperPoisson,
-    eval_add_C_mul (exists_isPoleBound _) (exists_isPoleBound _) he]
+  rw [sugawaraOperEquiv_apply, operCentralCharacter_sugawaraOperHom, ← hm, AlgHom.comp_apply]
 
 end OperCharacter
 
