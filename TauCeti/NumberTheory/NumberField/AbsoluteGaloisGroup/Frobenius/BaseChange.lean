@@ -75,7 +75,8 @@ theorem coe_integralClosureEquivOfAlgebra (x : integralClosure (𝓞 K) (Algebra
 
 /-- The isomorphism of integral closures intertwines the restriction of `τ ∈ G_L` to `Kᵃˡᵍ` with
 `τ`. -/
-@[simp]
+-- Not a simp lemma: the `simpNF` linter would fail on the left side, where the search for a
+-- `MulActionSemiHomClass` instance times out.
 theorem integralClosureEquivOfAlgebra_mapOfAlgebra_smul (τ : Field.absoluteGaloisGroup L)
     (x : integralClosure (𝓞 K) (AlgebraicClosure K)) :
     integralClosureEquivOfAlgebra K L (Field.absoluteGaloisGroup.mapOfAlgebra K L τ • x) =
@@ -122,7 +123,8 @@ theorem comapOfAlgebra_smul (τ : Field.absoluteGaloisGroup L) :
     comapOfAlgebra K (τ • Q) =
       Field.absoluteGaloisGroup.mapOfAlgebra K L τ • comapOfAlgebra K Q := by
   ext x
-  simp [Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
+  simp [Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv,
+    integralClosureEquivOfAlgebra_mapOfAlgebra_smul]
 
 variable {K Q}
 
