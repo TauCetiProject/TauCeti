@@ -235,8 +235,7 @@ theorem isVertex_append {u v : List ℕ} :
 subtree at `[j]`. -/
 @[simp] theorem isVertex_cons {j : ℕ} {u : List ℕ} :
     T.IsVertex (j :: u) ↔ 1 ≤ j ∧ (j : ℕ∞) ≤ T.val [] ∧ (T.subtree [j]).IsVertex u := by
-  change T.IsVertex ([j] ++ u) ↔ _
-  rw [isVertex_append]
+  rw [← List.singleton_append (l := u), isVertex_append]
   simpa only [List.nil_append, and_assoc] using
     and_congr_left' (isVertex_append_singleton_iff_le (T := T) (u := []) (j := j))
 
@@ -251,10 +250,8 @@ theorem val_subtree_eq_zero_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u)
 /-- The subtree at a fixed address is a continuous function of the tree. -/
 @[continuity, fun_prop]
 theorem continuous_subtree {u : List ℕ} : Continuous fun T : ExtendedTree ↦ T.subtree u := by
-  refine continuous_induced_rng.2 ?_
-  change Continuous (fun (T : ExtendedTree) (v : List ℕ) ↦ T.val (u ++ v))
-  exact (Pi.continuous_precomp (X := ℕ∞) (u ++ ·)).comp
-    (continuous_subtypeVal (p := IsExtendedCanonical))
+  refine continuous_induced_rng.2 (continuous_pi fun v ↦ ?_)
+  simpa only [Function.comp_apply, val_subtree_apply] using continuous_val_apply (u := u ++ v)
 
 /-- The subtree at a fixed address is a measurable function of the tree. -/
 @[fun_prop]
@@ -273,16 +270,15 @@ theorem subtree_extendedPrune {d : List ℕ → ℕ∞} {u : List ℕ} (hu : IsE
 /-! ### The locally finite trees -/
 
 /-- A locally finite tree, seen as an extended tree with the same degrees. -/
-def extendLocal (T : LocallyFiniteTree) : ExtendedTree :=
+def extendLocal : LocallyFiniteTree → ExtendedTree :=
   MapsTo.restrict (Pi.map fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞))
     {d | IsCanonical d} {d | IsExtendedCanonical d}
-    (fun _ hd ↦ isExtendedCanonical_natCast.2 hd) T
+    (mapsTo_iff_subset_preimage.2 fun _ hd ↦ isExtendedCanonical_natCast.2 hd)
 
 /-- `extendLocal T` has the degrees of `T`. -/
 @[simp] theorem val_extendLocal_apply (T : LocallyFiniteTree) (u : List ℕ) :
     (extendLocal T).val u = T.val u := by
-  unfold extendLocal
-  rfl
+  rw [extendLocal, MapsTo.val_restrict_apply, Pi.map_apply]
 
 /-- `extendLocal T` has the vertices of `T`. -/
 @[simp] theorem isVertex_extendLocal {T : LocallyFiniteTree} {u : List ℕ} :
@@ -307,9 +303,8 @@ of `T` at `u`. At an absent word both sides are the one-vertex tree. -/
 /-- The locally finite trees, with pointwise convergence of degrees, are a subspace of the extended
 trees. -/
 theorem isEmbedding_extendLocal : IsEmbedding extendLocal := by
-  unfold extendLocal
-  exact (IsEmbedding.piMap fun _ ↦ ENat.isEmbedding_natCast).restrict
-    (fun _ hd ↦ isExtendedCanonical_natCast.2 hd)
+  rw [extendLocal]
+  exact (IsEmbedding.piMap fun _ ↦ ENat.isEmbedding_natCast).restrict _
 
 /-- The inclusion of the locally finite trees in the extended trees is continuous. -/
 @[continuity, fun_prop]
@@ -324,15 +319,12 @@ theorem measurable_extendLocal : Measurable extendLocal :=
 /-- The locally finite trees are the extended trees all of whose degrees are finite. -/
 theorem range_extendLocal :
     range extendLocal = {T : ExtendedTree | ∀ u, T.val u ≠ ⊤} := by
-  have hr : range extendLocal = Subtype.val ⁻¹'
-      (Pi.map fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞)) '' {d | IsCanonical d} :=
-    MapsTo.range_restrict _ _ _ (fun _ hd ↦ isExtendedCanonical_natCast.2 hd)
   have hs : {d : List ℕ → ℕ | IsCanonical d} =
       (Pi.map fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞)) ⁻¹' {d | IsExtendedCanonical d} :=
     Set.ext fun _ ↦ isExtendedCanonical_natCast.symm
-  rw [hr, hs, image_preimage_eq_range_inter, range_piMap]
+  rw [extendLocal, MapsTo.range_restrict, hs, image_preimage_eq_range_inter, range_piMap]
   ext T
-  change T.val ∈ (pi univ fun _ ↦ range ((↑) : ℕ → ℕ∞)) ∩ {d | IsExtendedCanonical d} ↔ _
+  rw [mem_preimage, mem_inter_iff, mem_univ_pi]
   simp [lt_top_iff_ne_top]
 
 end TauCeti

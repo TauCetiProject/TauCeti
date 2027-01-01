@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Instances
@@ -122,7 +123,8 @@ theorem isCanonical_iff {d : List ℕ → ℕ} :
     IsCanonical d ↔ ∀ (u : List ℕ) (j : ℕ), ¬(1 ≤ j ∧ j ≤ d u) → d (u ++ [j]) = 0 := by
   rw [IsCanonical]
 
-/-- For a degree function with finite values, being canonical is `TauCeti.IsCanonical`. -/
+/-- A natural-valued degree function is canonical as one with values in `ℕ∞` exactly when it is
+canonical. -/
 @[simp] theorem isExtendedCanonical_natCast {d : List ℕ → ℕ} :
     IsExtendedCanonical (fun v ↦ (d v : ℕ∞)) ↔ IsCanonical d := by
   simp [isExtendedCanonical_iff, isCanonical_iff]
@@ -149,8 +151,8 @@ function of the subtree at `[j]`. -/
     IsAddress d (j :: u) ↔ 1 ≤ j ∧ j ≤ d [] ∧ IsAddress (fun v ↦ d (j :: v)) u := by
   rw [IsAddress]
 
-/-- For a degree function with finite values, the addresses are those of
-`TauCeti.IsAddress`. -/
+/-- A natural-valued degree function has the same addresses as the one with values in `ℕ∞` obtained
+by casting. -/
 @[simp] theorem isExtendedAddress_natCast {d : List ℕ → ℕ} {u : List ℕ} :
     IsExtendedAddress (fun v ↦ (d v : ℕ∞)) u ↔ IsAddress d u := by
   induction u generalizing d with
@@ -236,9 +238,9 @@ theorem val_extendedPrune_natCast (d : List ℕ → ℕ) :
 /-- `prune` is the identity on canonical degree functions. -/
 @[simp] theorem IsCanonical.val_prune {d : List ℕ → ℕ} (hd : IsCanonical d) :
     (prune d).val = d := by
-  exact Function.Injective.piMap
-    (f := fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞)) (fun _ ↦ Nat.cast_injective)
-    ((val_extendedPrune_natCast d).symm.trans (isExtendedCanonical_natCast.2 hd).val_extendedPrune)
+  funext u
+  simpa only [val_extendedPrune_natCast, Nat.cast_inj] using
+    congrFun (isExtendedCanonical_natCast.2 hd).val_extendedPrune u
 
 /-- Pruning a locally finite tree gives it back. -/
 @[simp] theorem prune_eq_self (T : LocallyFiniteTree) : prune T.val = T :=

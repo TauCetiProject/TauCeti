@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ENat.Lattice
+public import Mathlib.Data.ENat.Monoid
+import Mathlib.Data.List.Induction
 
 /-!
 # Ulam–Harris addresses and pruning
@@ -82,7 +83,7 @@ def IsExtendedAddress (d : List ℕ → ℕ∞) : List ℕ → Prop
   rw [IsExtendedAddress]
   trivial
 
-/-- `j :: u` is an address of `d` when `1 ≤ j ≤ d []` and `u` is an address of the degree
+/-- `j :: u` is an address of `d` exactly when `1 ≤ j ≤ d []` and `u` is an address of the degree
 function of the subtree at `[j]`. -/
 @[simp] theorem isExtendedAddress_cons (d : List ℕ → ℕ∞) (j : ℕ) (u : List ℕ) :
     IsExtendedAddress d (j :: u) ↔
