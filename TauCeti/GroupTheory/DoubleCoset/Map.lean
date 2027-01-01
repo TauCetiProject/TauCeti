@@ -31,6 +31,9 @@ left subgroup, and `DoubleCoset.image_doubleCoset_subgroupOf` and
 of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`. The equivalence
 `DoubleCoset.leftCosetsEquivOfComap` transports the space of left cosets inside a double coset
 when the right subgroup is a full preimage.
+`DoubleCoset.mem_doubleCoset_comap_iff_of_surjective` reflects double-coset membership for
+preimage subgroups along a surjective homomorphism, and `DoubleCoset.quotientEquivOfSurjective`
+is the induced equivalence of double-coset spaces.
 `Subgroup.mem_doubleCoset_subgroupOf_iff` compares double cosets in a subgroup `P` with
 double cosets in the ambient group.
 
@@ -328,6 +331,18 @@ theorem quotientMap_surjective_iff (hH : H ≤ H'.comap φ) (hK : K ≤ K'.comap
   · obtain ⟨_, ⟨a, ha, _, ⟨x, rfl⟩, rfl⟩, b, hb, rfl⟩ := Set.eq_univ_iff_forall.1 h g
     exact ⟨mk H K x, DoubleCoset.eq.2 ⟨a, ha, b, hb, rfl⟩⟩
 
+/-- A surjective homomorphism reflects membership in double cosets of preimage subgroups:
+`x` lies in the double coset of `a` for the preimages of `H'` and `K'` exactly when `φ x` lies
+in the double coset of `φ a` for `H'` and `K'`. -/
+theorem mem_doubleCoset_comap_iff_of_surjective (hφ : Function.Surjective φ) {a x : G} :
+    x ∈ doubleCoset a (H'.comap φ : Set G) (K'.comap φ) ↔
+      φ x ∈ doubleCoset (φ a) (H' : Set G') K' := by
+  have h := map_mem_doubleCoset_map_iff (H := H'.comap φ) (K := K'.comap φ) (a := a) (x := x)
+    (Subgroup.ker_le_comap φ H')
+  rw [Subgroup.map_comap_eq_self_of_surjective hφ,
+    Subgroup.map_comap_eq_self_of_surjective hφ] at h
+  exact h.symm
+
 /-- A surjective homomorphism induces a bijection from the double cosets of the preimages of two
 subgroups to the double cosets of those subgroups. -/
 noncomputable def quotientEquivOfSurjective (hφ : Function.Surjective φ)
@@ -350,11 +365,15 @@ the double coset of its image. -/
 theorem quotientEquivOfSurjective_apply_mk (hφ : Function.Surjective φ)
     (hH : H = H'.comap φ) (hK : K = K'.comap φ) (g : G) :
     quotientEquivOfSurjective hφ hH hK (mk H K g) = mk H' K' (φ g) := by
-  -- The equivalence applies the map induced by φ, which acts through φ on representatives.
-  exact quotientMap_apply_mk hH.symm.ge
-    (Subgroup.map_le_iff_le_comap.1
-      ((congrArg (Subgroup.map φ) hK).trans
-        (Subgroup.map_comap_eq_self_of_surjective hφ K')).le) g
+  exact quotientMap_apply_mk hH.le hK.le g
+
+/-- The inverse of the equivalence induced by a surjective homomorphism sends the double coset of
+`φ g` to the double coset of `g`. -/
+@[simp]
+theorem quotientEquivOfSurjective_symm_apply_mk (hφ : Function.Surjective φ)
+    (hH : H = H'.comap φ) (hK : K = K'.comap φ) (g : G) :
+    (quotientEquivOfSurjective hφ hH hK).symm (mk H' K' (φ g)) = mk H K g :=
+  (Equiv.symm_apply_eq _).2 (quotientEquivOfSurjective_apply_mk hφ hH hK g).symm
 
 end QuotientMap
 

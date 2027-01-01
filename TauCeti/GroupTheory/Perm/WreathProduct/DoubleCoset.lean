@@ -123,16 +123,8 @@ theorem mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq [Finite ι] {κ 
         (fiberSubgroup D c' : Set (WreathProduct D ι)) ↔
       ∀ b : κ' × κ, Nat.card {x : ι // (c' x, c (g.right x)) = b} =
         Nat.card {x : ι // (c' x, c (g'.right x)) = b} := by
-  have hsurj : Function.Surjective
-      (SemidirectProduct.rightHom : WreathProduct D ι →* Equiv.Perm ι) :=
-    SemidirectProduct.rightHom_surjective
   rw [fiberSubgroup_eq_comap c, fiberSubgroup_eq_comap c',
-    ← DoubleCoset.map_mem_doubleCoset_map_iff (φ := SemidirectProduct.rightHom)
-      (H := (TauCeti.fiberSubgroup c).comap SemidirectProduct.rightHom)
-      (K := (TauCeti.fiberSubgroup c').comap SemidirectProduct.rightHom)
-      (Subgroup.ker_le_comap _ _),
-    Subgroup.map_comap_eq_self_of_surjective hsurj,
-    Subgroup.map_comap_eq_self_of_surjective hsurj]
+    DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective]
   exact TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq c c' g.right g'.right
 
 /-- Two elements of a wreath product on a finite index type lie in the same double coset of two
@@ -143,9 +135,9 @@ theorem mem_doubleCoset_iff_contingencyTable_eq [Finite ι] (A C : Set ι)
         (blockSubgroup D C : Set (WreathProduct D ι)) ↔
       TauCeti.contingencyTable A C g.right = TauCeti.contingencyTable A C g'.right := by
   rw [blockSubgroup_eq_fiberSubgroup, blockSubgroup_eq_fiberSubgroup,
-    mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq,
-    ← TauCeti.mem_doubleCoset_iff_contingencyTable_eq,
-    TauCeti.mem_doubleCoset_fiberSubgroup_iff_natCard_fiber_pair_eq]
+    fiberSubgroup_eq_comap, fiberSubgroup_eq_comap,
+    DoubleCoset.mem_doubleCoset_comap_iff_of_surjective SemidirectProduct.rightHom_surjective]
+  exact TauCeti.mem_doubleCoset_iff_contingencyTable_eq A C g.right g'.right
 
 /-- Every nonnegative integer table with the cardinalities of the blocks and their complements
 as margins is the contingency table of some element of the wreath product. -/
