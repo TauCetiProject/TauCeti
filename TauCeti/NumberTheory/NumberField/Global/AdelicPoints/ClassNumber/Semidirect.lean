@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Functoriality
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.MultiplicativeType
 
 /-!
 # Class numbers of semidirect products
@@ -50,8 +50,8 @@ The semidirect product is given in one of three ways:
 * `TauCeti.AdelicPoints.finite_classSet_of_leftInverse`,
   `TauCeti.AdelicPoints.finite_classSet_of_isComplement`: if the class set of `L` is finite, then
   so is that of `G`.
-* `TauCeti.AdelicPoints.finite_classSet_of_isComplement_of_torus`: over a number field, the class
-  sets of `G` are finite when `L` is a torus.
+* `TauCeti.AdelicPoints.finite_classSet_of_isComplement_of_multiplicativeType`: over a number field,
+  the class sets of `G` are finite when `L` is of multiplicative type, for instance a torus.
 
 ## References
 
@@ -185,12 +185,13 @@ theorem finite_classSet_of_isComplement {G : _root_.CommHopfAlgCat.{u} F}
 
 /-- Let `G` be an affine group of finite type over a number field `F`, with a normal closed subgroup
 `N` that has strong approximation with respect to the infinite places, for instance a unipotent one.
-If `N` has a torus as a complement, then the class set `G(F)\G(𝔸_{F,f})/U` is finite for every open
-subgroup `U`. -/
-theorem finite_classSet_of_isComplement_of_torus [NumberField F] [Algebra.IsIntegral ℤ R]
-    {G : FiniteTypeCommHopfAlgCat.{u, u} F} {I J : HopfIdeal F G} (hIJ : I.IsComplement J)
-    (hI : I.IsNormal) (hN : HasStrongApproximation R F (CommHopfAlgCat.quotient G.obj I) ∅)
-    (hJ : torusCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.quotient G J))
+If `N` has a complement of multiplicative type, for instance a torus, then the class set
+`G(F)\G(𝔸_{F,f})/U` is finite for every open subgroup `U`. -/
+theorem finite_classSet_of_isComplement_of_multiplicativeType [NumberField F]
+    [Algebra.IsIntegral ℤ R] {G : FiniteTypeCommHopfAlgCat.{u, u} F} {I J : HopfIdeal F G}
+    (hIJ : I.IsComplement J) (hI : I.IsNormal)
+    (hN : HasStrongApproximation R F (CommHopfAlgCat.quotient G.obj I) ∅)
+    (hJ : multiplicativeTypeCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.quotient G J))
     {U : Subgroup (FiniteAdelicPoints R F G)} (hU : IsOpen (U : Set (FiniteAdelicPoints R F G))) :
     Finite (ClassSet U) := by
   have : Finite (ClassSet (U.comap (BialgHom.mapDomain (CommHopfAlgCat.mkQuotient G.obj J).hom))) :=

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
@@ -112,6 +113,12 @@ theorem exists_finiteGalois_groupLikeSpanned_baseChange
       (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hspanE)
   exact ⟨M, (DiagonalizableGroup.groupLikeSpannedProperty M).prop_of_iso
     (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) k M H) (hsplitE.baseChange M)⟩
+
+/-- A group of multiplicative type is commutative: its coordinate Hopf algebra is cocommutative. -/
+theorem isCocomm (hH : multiplicativeTypeCommHopfAlgProperty k H) :
+    _root_.Coalgebra.IsCocomm k H.obj :=
+  let ⟨_, hL⟩ := hH.exists_finiteGalois_groupLikeSpanned_baseChange
+  (MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2 hL).isCocomm
 
 /-- Every finite-type group of multiplicative type is diagonalizable over a finite algebraic
 extension. -/
