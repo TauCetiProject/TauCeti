@@ -9,6 +9,7 @@ public import TauCeti.Algebra.CentralSimple.MaximalEtale.Basic
 public import TauCeti.FieldTheory.Galois.GaloisSet.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.FieldTheory.Galois.GaloisSet.Etale
+import TauCeti.RingTheory.Etale.Splitting
 
 /-!
 # Representatives of the conjugacy classes of maximal étale subalgebras
@@ -112,7 +113,7 @@ protected theorem finite [Finite (GaloisSet K (deg K A))] (hS : IsMaximalEtaleTr
   let Φ (E : S) :
       MulAction.orbitRel.Quotient (Equiv.Perm (Fin (deg K A))) (GaloisSet K (deg K A)) :=
     Quotient.mk'' (.ofAlgebra E.val
-      ((GaloisSet.nonempty_equiv_algHom_iff E.val).2 (hmax E).finrank_eq).some)
+      ((Algebra.Etale.nonempty_equiv_algHom_iff K E.val _).2 (hmax E).finrank_eq).some)
   exact Finite.of_injective Φ fun E F h ↦
     Subtype.ext (hS.eq_of_nonempty_algEquiv F.property E.property
       ((GaloisSet.ofAlgebra_mem_orbit_ofAlgebra_iff _ _).1 (Quotient.exact' h))).symm
