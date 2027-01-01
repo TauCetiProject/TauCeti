@@ -58,6 +58,8 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
   exactly when `X ⧸ ℤΦ` is.
 * `TauCeti.SplitMaximalTorus.RootModel.torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff`:
   the centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free.
+* `TauCeti.SplitMaximalTorus.RootModel.centerDefiningIdeal_eq_augmentation_iff`: the centre is
+  trivial exactly when `X = ℤΦ`.
 
 ## References
 
@@ -282,6 +284,38 @@ theorem mapValue_centerPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] 
       M.centerPointsMulEquiv hZ A' ((Units.map f.toMonoidHom).comp χ) := by
   rw [coe_centerPointsMulEquiv_apply, coe_centerPointsMulEquiv_apply, M.mapValue_torusPoints,
     MonoidHom.comp_assoc]
+
+/-- **The centre is trivial exactly when the roots span the character lattice**, if the split
+maximal torus contains the centre. If the centre is trivial, the torus does contain it: see
+`rootSpan_eq_top_of_centerDefiningIdeal_eq_augmentation`. -/
+theorem centerDefiningIdeal_eq_augmentation_iff :
+    CommHopfAlgCat.centerDefiningIdeal H = HopfIdeal.augmentation k H ↔ P.rootSpan ℤ = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · refine (Submodule.eq_top_iff').mpr fun x ↦ ?_
+    obtain ⟨f, hf⟩ := M.centerCoordinateMap_surjective
+      (MonoidAlgebra.of k _ (.ofAdd ((P.rootSpan ℤ).mkQ x)))
+    -- The function `f` restricts to a constant function on the trivial group.
+    have hmem : f - algebraMap k H (Coalgebra.counit f) ∈
+        HopfIdeal.kerOfSurjective M.centerCoordinateMap M.centerCoordinateMap_surjective := by
+      rw [M.kerOfSurjective_centerCoordinateMap hZ, h]
+      simp
+    rw [HopfIdeal.mem_kerOfSurjective, map_sub, sub_eq_zero, hf] at hmem
+    rw [AlgHomClass.commutes, MonoidAlgebra.of_apply, MonoidAlgebra.coe_algebraMap,
+      Function.comp_apply, MonoidAlgebra.single_inj] at hmem
+    simpa using hmem.resolve_right (by simp) |>.1
+  · refine (CommHopfAlgCat.centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one
+      H).mpr fun A g hg ↦ ?_
+    have : Subsingleton (X ⧸ P.rootSpan ℤ) := Submodule.Quotient.subsingleton_iff.mpr h
+    have h1 : (M.centerPointsMulEquiv hZ A).symm ⟨g, HopfAlgebra.mem_center.mpr hg⟩ = 1 :=
+      MonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 1, map_one, map_one]
+    exact congrArg Subtype.val ((MulEquiv.symm_apply_eq _).mp h1 |>.trans (map_one _))
+
+omit hZ in
+/-- **If the centre is trivial, the roots span the character lattice.** -/
+theorem rootSpan_eq_top_of_centerDefiningIdeal_eq_augmentation
+    (h : CommHopfAlgCat.centerDefiningIdeal H = HopfIdeal.augmentation k H) :
+    P.rootSpan ℤ = ⊤ :=
+  (M.centerDefiningIdeal_eq_augmentation_iff (h ▸ HopfIdeal.le_augmentation k H _)).mp h
 
 /-- **The centre of the abstract group of points.** If the split maximal torus contains the centre
 and the rational points are Zariski dense, then for every `k`-algebra `A` the centre of the abstract
