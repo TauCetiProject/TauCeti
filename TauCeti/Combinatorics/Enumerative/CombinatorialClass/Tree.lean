@@ -29,6 +29,9 @@ commutes with isomorphisms, so it passes to the isomorphism classes.
 * `TauCeti.CombinatorialClass.freeTrees`: trees.
 * `TauCeti.CombinatorialClass.edgeRootedTrees`: trees with a distinguished edge.
 * `TauCeti.CombinatorialClass.arcRootedTrees`: trees with a distinguished oriented edge.
+* `TauCeti.CombinatorialClass.rootedTrees.mk`: the class of a finite rooted tree on any vertex
+  type, characterized by `rootedTrees.mk_eq_mk_iff` and `rootedTrees.size_mk`; every class is of
+  this form by `rootedTrees.exists_mk_eq`.
 
 ## Main results
 
@@ -264,12 +267,11 @@ private theorem iso_of_pack_eq {n m : ℕ} {p : RT n} {q : RT m} (h : pack p = p
     eq_of_heq (Sigma.mk.inj_iff.1 h).2
   exact rootedTreeRel_iff.1 (((equivalence_rootedTreeRel n).quot_mk_eq_iff p q).1 hq)
 
-
 /-- The class `t` is realized by the rooted graph `(G, r)`. -/
-private def Realizes (t : rootedTrees.Carrier) {V : Type} (G : SimpleGraph V) (r : V) : Prop :=
+private def Realizes (t : rootedTrees.Carrier) {V : Type*} (G : SimpleGraph V) (r : V) : Prop :=
   ∃ φ : G ≃g (rep t).val.1, φ r = (rep t).val.2
 
-private theorem Realizes.iso {t u : rootedTrees.Carrier} {V W : Type}
+private theorem Realizes.iso {t u : rootedTrees.Carrier} {V W : Type*}
     {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
     (ht : Realizes t G r) (hu : Realizes u H s) (h : t = u) :
     ∃ φ : G ≃g H, φ r = s := by
@@ -278,7 +280,7 @@ private theorem Realizes.iso {t u : rootedTrees.Carrier} {V W : Type}
   obtain ⟨ψ, hψ⟩ := hu
   exact ⟨φ.trans ψ.symm, by simp [hφ, ← hψ]⟩
 
-private theorem Realizes.unique {t u : rootedTrees.Carrier} {V W : Type}
+private theorem Realizes.unique {t u : rootedTrees.Carrier} {V W : Type*}
     {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
     (ht : Realizes t G r) (hu : Realizes u H s) (φ : G ≃g H) (hφ : φ r = s) : t = u := by
   obtain ⟨α, hα⟩ := ht
@@ -287,46 +289,46 @@ private theorem Realizes.unique {t u : rootedTrees.Carrier} {V W : Type}
   refine pack_eq_of_iso ((α.symm.trans φ).trans β) ?_
   simp [← hα, hφ, hβ]
 
-private theorem Realizes.card {t : rootedTrees.Carrier} {V : Type}
+private theorem Realizes.card {t : rootedTrees.Carrier} {V : Type*}
     {G : SimpleGraph V} {r : V} (ht : Realizes t G r) : rootedTrees.size t = Nat.card V := by
   obtain ⟨φ, _⟩ := ht
   have h : Nat.card V = t.1 := by simpa using Nat.card_congr φ.toEquiv
   have hs : rootedTrees.size t = t.1 := size_rootedTrees t
   exact hs.trans h.symm
 
-private theorem Realizes.trans {t : rootedTrees.Carrier} {V W : Type}
+private theorem Realizes.trans {t : rootedTrees.Carrier} {V W : Type*}
     {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
     (ht : Realizes t H s) (φ : G ≃g H) (hφ : φ r = s) : Realizes t G r := by
   obtain ⟨ψ, hψ⟩ := ht
   exact ⟨φ.trans ψ, by simp [hφ, hψ]⟩
 
-private theorem exists_realizes {V : Type} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
+private theorem realizes_pack {n : ℕ} (p : RT n) : Realizes (pack p) p.val.1 p.val.2 :=
+  iso_of_pack_eq (pack_rep (pack p)).symm
+
+private theorem exists_realizes {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
     (r : V) : ∃ t, Realizes t G r := by
   let e := Finite.equivFin V
   let p : RT (Nat.card V) :=
     ⟨(G.comap e.symm, e r), (Iso.comap e.symm G).isTree_iff.mpr hG⟩
-  -- The packed representative is realized by the graph itself.
-  have hp : Realizes (pack p) p.val.1 p.val.2 :=
-    iso_of_pack_eq (pack_rep (pack p)).symm
-  refine ⟨pack p, hp.trans (Iso.comap e.symm G).symm ?_⟩
+  refine ⟨pack p, (realizes_pack p).trans (Iso.comap e.symm G).symm ?_⟩
   simp [p]
 
 /-- The isomorphism class of a finite tree G with distinguished root r. -/
-noncomputable def rootedTrees.mk {V : Type} [Finite V] (G : SimpleGraph V) (r : V)
+noncomputable def rootedTrees.mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
     (hG : G.IsTree) : rootedTrees.Carrier := (exists_realizes hG r).choose
 
-private theorem realizes_rootedClass {V : Type} [Finite V] {G : SimpleGraph V} {r : V}
+private theorem realizes_rootedClass {V : Type*} [Finite V] {G : SimpleGraph V} {r : V}
     (hG : G.IsTree) : Realizes (rootedTrees.mk G r hG) G r :=
   (exists_realizes hG r).choose_spec
 
-private theorem rootedClass_eq {V W : Type} [Finite V] {G : SimpleGraph V} {H : SimpleGraph W}
+private theorem rootedClass_eq {V W : Type*} [Finite V] {G : SimpleGraph V} {H : SimpleGraph W}
     {r : V} {s : W} {hG : G.IsTree} {t : rootedTrees.Carrier}
     (ht : Realizes t H s) (φ : G ≃g H) (hφ : φ r = s) : rootedTrees.mk G r hG = t :=
   (realizes_rootedClass hG).unique ht φ hφ
 
 /-- Two finite rooted trees determine the same isomorphism class exactly when there is a graph
 isomorphism between them that sends root to root. -/
-theorem rootedTrees.mk_eq_mk_iff {V W : Type} [Finite V] [Finite W]
+theorem rootedTrees.mk_eq_mk_iff {V W : Type*} [Finite V] [Finite W]
     {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
     {hG : G.IsTree} {hH : H.IsTree} :
     rootedTrees.mk G r hG = rootedTrees.mk H s hH ↔ ∃ φ : G ≃g H, φ r = s := by
@@ -337,12 +339,9 @@ theorem rootedTrees.mk_eq_mk_iff {V W : Type} [Finite V] [Finite W]
 
 /-- The size of the class of a finite rooted tree is the number of its vertices. -/
 @[simp]
-theorem rootedTrees.size_mk {V : Type} [Finite V] (G : SimpleGraph V) (r : V)
+theorem rootedTrees.size_mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
     (hG : G.IsTree) : rootedTrees.size (rootedTrees.mk G r hG) = Nat.card V :=
   (realizes_rootedClass hG).card
-
-private theorem realizes_pack {n : ℕ} (p : RT n) : Realizes (pack p) p.val.1 p.val.2 :=
-  iso_of_pack_eq (pack_rep (pack p)).symm
 
 private theorem rootedClass_pack {n : ℕ} (p : RT n) :
     rootedTrees.mk p.val.1 p.val.2 p.property = pack p :=
@@ -351,6 +350,17 @@ private theorem rootedClass_pack {n : ℕ} (p : RT n) :
 private theorem rootedClass_rep (t : rootedTrees.Carrier) :
     rootedTrees.mk (rep t).val.1 (rep t).val.2 (rep t).property = t := by
   rw [rootedClass_pack, pack_rep]
+
+/-- The class of a rooted tree on `Fin n` is the class of that representative. -/
+theorem rootedTrees.mk_eq_mk_quot {n : ℕ} (p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}) :
+    rootedTrees.mk p.val.1 p.val.2 p.property = ⟨n, Quot.mk _ p⟩ :=
+  rootedClass_pack p
+
+/-- Every class of rooted trees is the class of a rooted tree on `Fin n` for some `n`. -/
+theorem rootedTrees.exists_mk_eq (t : rootedTrees.Carrier) :
+    ∃ n, ∃ p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree},
+      rootedTrees.mk p.val.1 p.val.2 p.property = t :=
+  ⟨_, rep t, rootedClass_rep t⟩
 
 /-! ### The dissymmetry theorem -/
 

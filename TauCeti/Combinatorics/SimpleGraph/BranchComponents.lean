@@ -143,10 +143,6 @@ theorem _root_.SimpleGraph.IsTree.cutRoot_unique (hG : G.IsTree) (r : V)
     exact (ConnectedComponent.mem_supp_iff c _).1 v.property
   exact Subtype.ext (Subtype.ext (congrArg (fun x : G.neighborSet r ↦ x.val) ha))
 
-/-- Every connected component left after deleting a vertex of a tree is itself a tree. -/
-theorem _root_.SimpleGraph.IsTree.induce_compl_connectedComponent_isTree (hG : G.IsTree) (r : V)
-    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) : c.toSimpleGraph.IsTree :=
-  (hG.isAcyclic.induce _).isTree_connectedComponent c
 
 /-- **Deleting a vertex of degree `n` from a finite tree leaves `n` components, and they are paths
 as soon as the complement has degree at most two.**
