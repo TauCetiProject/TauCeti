@@ -11,9 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.ComplexManifold
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Connections on the holomorphic tangent bundle
