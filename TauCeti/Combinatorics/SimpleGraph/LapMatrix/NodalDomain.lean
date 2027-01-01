@@ -103,7 +103,9 @@ at most `c`.
 ## References
 
 * E. B. Davies, G. M. L. Gladwell, J. Leydold and P. F. Stadler, *Discrete nodal domain
-  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Definition 1, Theorem 2 and Lemmas 1 and 2.
+  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Definition 1, Theorem 2 and Lemmas 1 and 2,
+  numbered as in the preprint of Davies, Leydold and Stadler,
+  [arXiv:math/0009120v1](https://arxiv.org/abs/math/0009120v1).
 * K. Naderi and K. Pankrashkin, *Introduction to Spectral Graph Theory*, Compact Textbooks in
   Mathematics, Birkhäuser, 2025, Definitions 3.2.1 and 3.2.3 and Theorem 3.3.5.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §5.3
@@ -111,8 +113,8 @@ at most `c`.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application
   to graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
 * D. A. Spielman, *Spectral and Algebraic Graph Theory*, draft of April 2, 2025, Theorem 24.5.1
-  (the case `t ≤ 0` for connected graphs, proved there by a block argument with
-  Perron–Frobenius theory, which the strict inequality above replaces).
+  (stated for `t ≤ 0` and connected graphs, and proved there only for `t = 0`, by a block argument
+  with Perron–Frobenius theory, which the strict inequality above replaces).
 * The definition of `SimpleGraph.weakNodalDomainCount` also appears in B. Braams, `lean-ASGT`,
   `ASGT/LaplacianSpectra/NodalDomains.lean` (<https://github.com/bjbraams/lean-ASGT>).
 -/
@@ -486,7 +488,7 @@ section Weak
 /-- **A weak nodal domain of `ψ`** (Davies, Gladwell, Leydold and Stadler, Definition 1): a set of
 vertices maximal among those that induce a connected subgraph and on which `ψ` takes no two
 values of opposite strict signs. Unlike a strong nodal domain, a weak nodal domain may contain
-vertices where `ψ` vanishes, and two weak nodal domains may meet at such vertices. -/
+vertices where `ψ` vanishes, and two distinct weak nodal domains may meet at such vertices. -/
 def IsWeakNodalDomain (ψ : V → ℝ) (D : Set V) : Prop :=
   Maximal (fun D : Set V => (G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) D
 

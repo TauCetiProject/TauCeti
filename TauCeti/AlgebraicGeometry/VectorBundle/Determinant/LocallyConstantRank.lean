@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Core
+public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.LocallyConstantRank
 
@@ -31,7 +32,9 @@ free sheaves. On sheaves of constant rank `r` it agrees with the fixed-rank dete
 * `FiniteLocallyFreeSheaf.determinantCore X`: the determinant as a functor on the core of the
   category of finite locally free sheaves;
 * `FiniteLocallyFreeSheaf.detIsoDeterminant`: in constant rank `r`, `det E` is the fixed-rank
-  determinant `⋀ʳ E`.
+  determinant `⋀ʳ E`;
+* `LineBundleClass.mk_det_congr`: isomorphic sheaves have the same determinant class;
+* `LineBundleClass.mk_det_free`: a finite free sheaf has trivial determinant.
 
 ## References
 
@@ -390,6 +393,30 @@ theorem detToFiniteLocallyFreeIso_naturality {L M : InvertibleSheaf X} (φ : L �
   rw [reassoc_of% hd', reassoc_of% h', reassoc_of% hn', hψ]
 
 end InvertibleSheaf
+
+namespace LineBundleClass
+
+open FiniteLocallyFreeSheaf
+
+/-- The class of the determinant of a finite locally free sheaf depends only on the isomorphism
+class of the underlying sheaf of modules. -/
+theorem mk_det_congr {E F : FiniteLocallyFreeSheaf X} (e : E.obj ≅ F.obj) :
+    mk (det E) = mk (det F) :=
+  mk_eq_mk_iff.2 ⟨(SheafOfModules.isInvertible X).ι.mapIso
+    (detCongr (ObjectProperty.isoMk _ e))⟩
+
+/-- **A finite free sheaf has trivial determinant.** -/
+@[simp]
+theorem mk_det_free (I : Type u) [Finite I] : mk (det (free X I)) = 1 := by
+  let e : I ≃ ULift.{u} (Fin (Nat.card I)) := (Finite.equivFin I).trans Equiv.ulift.symm
+  rw [mk_det_congr (F := (FixedRank.free X (Nat.card I)).obj)
+    (eqToIso (free_obj X I) ≪≫ _root_.SheafOfModules.freeFunctor.mapIso e.toIso ≪≫
+      eqToIso (by rw [FixedRank.free_obj, free_obj, _root_.SheafOfModules.freeFunctor_obj])),
+    ← mk_trivial, mk_eq_mk_iff]
+  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso
+    (detIsoDeterminant (FixedRank.free X _) ≪≫ determinantFreeIso X _)⟩
+
+end LineBundleClass
 
 end
 

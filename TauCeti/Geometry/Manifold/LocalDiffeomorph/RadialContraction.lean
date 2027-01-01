@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
 # Radial contractions as local diffeomorphisms
@@ -32,6 +33,10 @@ diffeomorphic to the entire model space `E`
 a point therefore contains a small embedded ball, the image of an injective local diffeomorphism
 from any normed space of the same dimension
 (`TauCeti.exists_isLocalDiffeomorph_injective_apply_zero_eq`).
+
+Composing with the inverse contraction in one factor, a partial diffeomorphism to a product `V × E`
+restricts to one whose target is the product of a ball of `V` and the whole of `E`, up to a change
+of the coordinate in `E` alone (`PartialDiffeomorph.exists_target_eq_ball_prod_univ`).
 -/
 
 public section
@@ -193,5 +198,59 @@ theorem exists_isLocalDiffeomorph_injective_apply_zero_eq
       rw [← Φ.symm_apply_apply ⟨p, hpW⟩, hΦ]
       simp [Ψ]
     rw [Function.comp_apply, this]
+
+omit [FiniteDimensional ℝ E] in
+/-- The product of the identity on an open set of `V` and the inverse of a partial diffeomorphism of
+`E`, as a partial diffeomorphism of the normed space `V × E`. -/
+private theorem exists_eq_id_prodMap_symm {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (κ : PartialDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) E E n) {B : Set V} (hB : IsOpen B) :
+    ∃ Ξ : PartialDiffeomorph 𝓘(ℝ, V × E) 𝓘(ℝ, V × E) (V × E) (V × E) n,
+      Ξ.source = B ×ˢ κ.target ∧ Ξ.target = B ×ˢ κ.source ∧ ∀ z, Ξ z = (z.1, κ.symm z.2) := by
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+  exact ⟨((ContinuousLinearEquiv.refl ℝ V).toPartialDiffeomorph.restrOpen B hB).prod κ.symm,
+    by simp, by simp, fun z ↦ by simp⟩
+
+/-- **Partial diffeomorphisms onto a ball times a vector space.** Let `Φ` be a `C^n` partial
+diffeomorphism (`n ≤ ∞`) from a manifold to a product `V × E` of normed spaces, with `E`
+finite-dimensional, and let `x` be a point of its source. After restricting `Φ` and changing the
+coordinate in `E` by a `C^n` partial diffeomorphism `ρ` of `E` that fixes the coordinate of `x`, its
+target is the product of a ball of `V` and the whole of `E`. -/
+theorem _root_.PartialDiffeomorph.exists_target_eq_ball_prod_univ
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {E' H M : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E' H} [TopologicalSpace M] [ChartedSpace H M]
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, V × E) M (V × E) n) (hn : n ≤ ∞) {x : M} (hx : x ∈ Φ.source) :
+    ∃ (Ψ : PartialDiffeomorph I 𝓘(ℝ, V × E) M (V × E) n)
+      (ρ : PartialDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) E E n) (r : ℝ),
+      0 < r ∧ x ∈ Ψ.source ∧ Ψ.source ⊆ Φ.source ∧
+        Ψ.target = Metric.ball (Φ x).1 r ×ˢ univ ∧ ρ (Φ x).2 = (Φ x).2 ∧
+        ∀ y ∈ Ψ.source, (Φ y).2 ∈ ρ.source ∧ Ψ y = ((Φ y).1, ρ (Φ y).2) := by
+  obtain ⟨⟨r, r'⟩, ⟨hr, hr'⟩, hball⟩ :=
+    (Metric.nhds_basis_ball.prod_nhds Euclidean.nhds_basis_ball).mem_iff.1
+      (Φ.open_target.mem_nhds (Φ.map_source hx))
+  let κ := radialContractionPartialDiffeomorph (Φ x).2 hn hr'
+  have hκs : κ.source = univ := radialContractionPartialDiffeomorph_source _ hn hr'
+  have hκt : κ.target = Euclidean.ball (Φ x).2 r' :=
+    radialContractionPartialDiffeomorph_target _ hn hr'
+  have hκx : κ (Φ x).2 = (Φ x).2 := radialContractionPartialDiffeomorph_self _ hn hr'
+  obtain ⟨Ξ, hΞs, hΞt, hΞ⟩ :=
+    exists_eq_id_prodMap_symm κ (Metric.isOpen_ball (x := (Φ x).1) (ε := r))
+  refine ⟨Φ.trans Ξ, κ.symm, r, hr, ?_, ?_, ?_, ?_, fun y hy ↦ ?_⟩
+  · rw [PartialDiffeomorph.trans_source, hΞs, hκt]
+    exact ⟨hx, Metric.mem_ball_self hr, Euclidean.mem_ball_self hr'⟩
+  · rw [PartialDiffeomorph.trans_source]
+    exact inter_subset_left
+  · rw [PartialDiffeomorph.trans_target, hΞt, hκs, inter_eq_left]
+    rintro ⟨a, b⟩ ⟨ha, -⟩
+    have hb : b ∈ κ.source := hκs ▸ mem_univ b
+    have hab : Ξ (a, κ b) = (a, b) := (hΞ _).trans (Prod.ext rfl (κ.left_inv hb))
+    have hsymm : Ξ.symm (a, b) = (a, κ b) := (congrArg Ξ.symm hab).symm.trans
+      (Ξ.left_inv (hΞs ▸ ⟨ha, κ.map_source hb⟩))
+    rw [mem_preimage, hsymm]
+    exact hball ⟨ha, hκt ▸ κ.map_source hb⟩
+  · nth_rw 1 [← hκx]
+    exact κ.left_inv (hκs ▸ mem_univ _)
+  · rw [PartialDiffeomorph.trans_source, hΞs] at hy
+    exact ⟨hy.2.2, by rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hΞ]⟩
 
 end TauCeti

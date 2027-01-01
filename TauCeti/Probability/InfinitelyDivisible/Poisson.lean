@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -52,6 +53,8 @@ More generally, the compound Poisson law with finite jump measure `λ` has the t
   jump measure.
 * `TauCeti.LevyTriplet.gaussian_add_compoundPoisson`: a triplet with a finite Lévy measure is the
   sum of a Gaussian and a compound Poisson triplet.
+* `TauCeti.LevyTriplet.restrict_add_compoundPoisson`: a triplet is the sum of its restriction to a
+  set `s` containing `[-1, 1]` and of the compound Poisson triplet of the jumps outside `s`.
 * `TauCeti.hasLevyTriplet_compoundPoissonMeasure`: the compound Poisson law with jump measure `λ`
   has the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`.
 
@@ -217,6 +220,25 @@ theorem gaussian_add_compoundPoisson (T : LevyTriplet) [IsFiniteMeasure T.levyMe
   · simp
   · simp only [add_levyMeasure, gaussian_levyMeasure, compoundPoisson_levyMeasure, zero_add]
     exact Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 T.measure_zero)
+
+/-- **Splitting off the large jumps.** Let `s` be a measurable set that contains `[-1, 1]` and on
+whose complement the Lévy measure `ν` of `T` is finite. Then `T` is the sum of its restriction to
+the jumps in `s` and of the compound Poisson triplet with jump measure `ν|_{sᶜ}`. The drift is not
+changed, because the jumps outside `s` are not compensated. For `s = [-r, r]` with `r ≥ 1`, the
+measure `ν|_{sᶜ}` is finite by `TauCeti.LevyTriplet.isFiniteMeasure_restrict_compl_Icc`. -/
+theorem restrict_add_compoundPoisson (T : LevyTriplet) {s : Set ℝ} (hs : MeasurableSet s)
+    (h1 : Set.Icc (-1) 1 ⊆ s) [IsFiniteMeasure (T.levyMeasure.restrict sᶜ)] :
+    T.restrict s + compoundPoisson (T.levyMeasure.restrict sᶜ) = T := by
+  ext1
+  · have h0 : ∫ x in sᶜ, Real.truncate 1 x ∂T.levyMeasure = 0 :=
+      setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ Real.truncate_of_lt_abs
+        (Set.mem_compl_Icc_neg_self_iff.1 (Set.compl_subset_compl.2 h1 hx))
+    simp [h0]
+  · simp
+  · have h0 : (T.levyMeasure.restrict sᶜ).restrict {0}ᶜ = T.levyMeasure.restrict sᶜ :=
+      Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 <| by
+        simpa using (T.restrict sᶜ).measure_zero)
+    simp [h0, Measure.restrict_add_restrict_compl hs]
 
 end LevyTriplet
 

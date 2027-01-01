@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
-# Smoothness of equivariant maps out of a principal bundle
+# Smoothness of equivariant maps of principal bundles
 
 Let `Q` be a principal `H`-bundle and `R` a principal `K`-bundle over `B`, and let `g : Q → R` be a
 map of fibres equivariant along a smooth map `ψ : H → K`. The values of `g` on one smooth local
@@ -22,6 +24,11 @@ particular `g` is smooth as soon as its composite with one smooth map of fibres
 The case of interest is the canonical map `f : p ↦ [p, 1]` to an extension `Q = P ×_χ H` of the
 structure group: a map of fibres from `P ×_χ H` to a principal bundle, equivariant along a smooth
 map of the structure groups, is smooth when its restriction to `P` is.
+
+When `ψ` is a smooth embedding and `g` is smooth, smoothness of maps into `Q` can be tested after
+composition with `g` (`TauCeti.PrincipalBundle.contMDiffWithinAt_totalSpace_iff_of_equivariant`).
+The case of interest is the inclusion `g` of a reduction `Q` of the structure group of `R` to an
+embedded Lie subgroup.
 
 ## References
 
@@ -100,5 +107,74 @@ theorem contMDiff_fiberwiseMap_of_comp [Nonempty F] {f : ∀ b, P b → Q b}
     ManifoldTotalSpace.contMDiffAt_section_comp v hf.contMDiffAt contMDiffAt_id,
     ManifoldTotalSpace.contMDiffAt_section_comp (φ := fun b ↦ g b ∘ f b) v hgf.contMDiffAt
       contMDiffAt_id⟩
+
+section Embedding
+
+omit [LieGroup IH n H]
+
+variable [ContMDiffMul IH n H]
+  {G : Type*} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG n G]
+  {S : B → Type*} [TopologicalSpace (TotalSpace G S)] [∀ b, TopologicalSpace (S b)]
+  [FiberBundle G S] [∀ b, MulAction Gᵐᵒᵖ (S b)] [PrincipalBundle G S]
+  {ψ : H → G} (hψ : IsSmoothEmbedding IH IG n ψ)
+  {φ : ∀ b, Q b → S b} (hφ : ∀ b (q : Q b) (h : H), φ b (op h • q) = op (ψ h) • φ b q)
+  (hφc : ContMDiff (IB.prod IH) (IB.prod IG) n (fiberwiseMap (F := H) (F' := G) φ))
+  {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] {HM : Type*} [TopologicalSpace HM]
+  {IM : ModelWithCorners 𝕜 EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  {f : M → B} {p : ∀ x, Q (f x)} {s : Set M} {x₀ : M}
+
+include hψ hφ hφc
+
+/-- **Smoothness of a map into a principal bundle, tested after an equivariant map.** Let
+`φ : Q → S` be a `C^n` map of fibres between principal bundles, equivariant along a `C^n` embedding
+`ψ` of the structure groups. A map into `Q` is `C^n` within a set at a point exactly when its
+composite with `φ` is. -/
+theorem contMDiffWithinAt_totalSpace_iff_of_equivariant :
+    ContMDiffWithinAt IM (IB.prod IH) n (fun x ↦ homeomorph H Q ⟨f x, p x⟩) s x₀ ↔
+      ContMDiffWithinAt IM (IB.prod IG) n (fun x ↦ homeomorph G S ⟨f x, φ _ (p x)⟩) s x₀ := by
+  refine ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩
+  · simpa only [Function.comp_def, fiberwiseMap_homeomorph] using
+      hφc.contMDiffAt.comp_contMDiffWithinAt x₀ hp
+  have := fun b ↦ nonempty_fiber_of_nonempty H Q b
+  have hf : ContMDiffWithinAt IM IB n f s x₀ := (ManifoldTotalSpace.contMDiffWithinAt_iff.1 hp).1
+  -- Near `f x₀`, take a `C^n` local section `σ` of `Q`; its image under `φ` is `C^n`.
+  let σ (b : B) : Q b := (trivializationAt H Q (f x₀)).symm b 1
+  have hσ : ContMDiffAt IB (IB.prod IH) n (fun b ↦ homeomorph H Q ⟨b, σ b⟩) (f x₀) := by
+    simpa only [preferredSection_def] using
+      contMDiffAt_preferredSection (n := n) (G := H) (P := Q) (IB := IB) (IG := IH) (f x₀)
+  have hφσ : ContMDiffAt IB (IB.prod IG) n (fun b ↦ homeomorph G S ⟨b, φ b (σ b)⟩) (f x₀) := by
+    simpa only [Function.comp_def, fiberwiseMap_homeomorph] using
+      hφc.contMDiffAt.comp (f x₀) hσ
+  -- The quotient of the map by `σ` is `C^n` in `G`, so in `H`.
+  have hdiv : ContMDiffWithinAt IM IH n (fun x ↦ division H (σ (f x)) (p x)) s x₀ :=
+    hψ.contMDiffWithinAt_iff_comp.2 <|
+      ((hφσ.comp_contMDiffWithinAt x₀ hf).division hp).congr
+        (fun _ _ ↦ map_division (hφ _) _ _) (map_division (hφ _) _ _)
+  simpa only [smul_division] using (hσ.comp_contMDiffWithinAt x₀ hf).totalSpaceMk_smul hdiv
+
+/-- A map into `Q` is `C^n` at a point exactly when its composite with a `C^n` map of fibres
+`φ : Q → S`, equivariant along a `C^n` embedding of the structure groups, is. -/
+theorem contMDiffAt_totalSpace_iff_of_equivariant :
+    ContMDiffAt IM (IB.prod IH) n (fun x ↦ homeomorph H Q ⟨f x, p x⟩) x₀ ↔
+      ContMDiffAt IM (IB.prod IG) n (fun x ↦ homeomorph G S ⟨f x, φ _ (p x)⟩) x₀ :=
+  contMDiffWithinAt_totalSpace_iff_of_equivariant hψ hφ hφc
+
+/-- A map into `Q` is `C^n` on a set exactly when its composite with a `C^n` map of fibres
+`φ : Q → S`, equivariant along a `C^n` embedding of the structure groups, is. -/
+theorem contMDiffOn_totalSpace_iff_of_equivariant :
+    ContMDiffOn IM (IB.prod IH) n (fun x ↦ homeomorph H Q ⟨f x, p x⟩) s ↔
+      ContMDiffOn IM (IB.prod IG) n (fun x ↦ homeomorph G S ⟨f x, φ _ (p x)⟩) s :=
+  forall₂_congr fun _ _ ↦ contMDiffWithinAt_totalSpace_iff_of_equivariant hψ hφ hφc
+
+/-- A map into `Q` is `C^n` exactly when its composite with a `C^n` map of fibres `φ : Q → S`,
+equivariant along a `C^n` embedding of the structure groups, is. -/
+theorem contMDiff_totalSpace_iff_of_equivariant :
+    ContMDiff IM (IB.prod IH) n (fun x ↦ homeomorph H Q ⟨f x, p x⟩) ↔
+      ContMDiff IM (IB.prod IG) n (fun x ↦ homeomorph G S ⟨f x, φ _ (p x)⟩) :=
+  forall_congr' fun _ ↦ contMDiffAt_totalSpace_iff_of_equivariant hψ hφ hφc
+
+end Embedding
 
 end TauCeti.PrincipalBundle

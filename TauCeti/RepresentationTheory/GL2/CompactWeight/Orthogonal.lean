@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.GKModule.Twist
 public import TauCeti.RepresentationTheory.GL2.CompactCartan.Orthogonal
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Module
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -46,6 +47,8 @@ irreducible finite-dimensional modules are twists of such modules by the charact
 ## Main results
 
 * `TauCeti.CompactWeightModule.orthogonalRep_weightVector`: `g • v_ℓ = z(g) ^ (ε ℓ) v_{ε ℓ}`.
+* `TauCeti.CompactWeightModule.orthogonalRep_neg_one_apply`: `-1` acts by `(-1) ^ ε` on the vectors
+  supported on weights `ℓ ≡ ε mod 2`.
 * `TauCeti.CompactWeightModule.aeval_orthogonalRep_eq_zero_iff`: if the roots of `q` among the
   `z(g) ^ ℓ` are those with `ℓ ∈ S`, then `q(g)` kills exactly the vectors supported on `S`.
 * `TauCeti.CompactWeightModule.orthogonalRep_orthogonalDiagonalReflection`: `A` acts by the
@@ -107,6 +110,33 @@ private theorem orthogonalRep_weightBasis_of_det_eq_one {g : orthogonalGroup (Fi
     (hg : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1) (ℓ : ℤ) :
     orthogonalRep k μ g (weightBasis k μ ℓ) = orthogonalPhase g ^ ℓ • weightBasis k μ ℓ := by
   simp [orthogonalRep_weightVector, orthogonalSign_of_det_eq_one hg]
+
+/-- The action of `O(2)` in the coordinates of the weight vectors depends on neither parameter: two
+vectors with the same coordinates, in `TauCeti.CompactWeightModule k μ` and in
+`TauCeti.CompactWeightModule k' μ'`, have images under `g ∈ O(2)` with the same coordinates. -/
+theorem equivFinsupp_orthogonalRep_congr {k' μ' : ℂ} (g : orthogonalGroup (Fin 2) ℝ)
+    {v : CompactWeightModule k μ} {v' : CompactWeightModule k' μ'}
+    (h : equivFinsupp k μ v = equivFinsupp k' μ' v') :
+    equivFinsupp k μ (orthogonalRep k μ g v) = equivFinsupp k' μ' (orthogonalRep k' μ' g v') := by
+  rw [← sum_smul_weightVector v, ← sum_smul_weightVector v', h]
+  simp
+
+/-- **The central element `-1` of `O(2)` acts by the parity of the weights**: by `(-1) ^ ε` on the
+vectors supported on weights `ℓ ≡ ε mod 2`. -/
+theorem orthogonalRep_neg_one_apply {ε : ZMod 2} {v : CompactWeightModule k μ}
+    (hv : equivFinsupp k μ v ∈ Finsupp.supported ℂ ℂ {ℓ : ℤ | (ℓ : ZMod 2) = ε}) :
+    orthogonalRep k μ (-1) v = (-1 : ℂ) ^ ε.val • v := by
+  conv_rhs => rw [← sum_smul_weightVector v]
+  conv_lhs => rw [← sum_smul_weightVector v]
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun ℓ hℓ ↦ ?_
+  have hε : (ℓ : ZMod 2) = ε := (Finsupp.mem_supported ℂ _).1 hv hℓ
+  have hpow : (-1 : ℂ) ^ ℓ = (-1) ^ ε.val := by
+    rw [← zpow_natCast]
+    refine neg_one_zpow_eq_of_even_sub (even_iff_two_dvd.2 ?_)
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 (by simp [hε])
+  rw [map_smul, orthogonalRep_weightVector, orthogonalSign_neg_one, one_mul,
+    orthogonalPhase_neg_one, hpow, smul_comm]
 
 open Polynomial in
 /-- **The kernel of a polynomial in a rotation**: if the roots of `q` among the powers
