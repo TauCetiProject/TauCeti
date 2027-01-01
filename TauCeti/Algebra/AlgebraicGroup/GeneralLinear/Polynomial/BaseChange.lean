@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Extension of scalars for the polynomial representations of `GLₙ`
@@ -71,20 +72,14 @@ with every `R`-algebra `A`, because it becomes the same map over `A`. -/
 theorem lTensor_coalgHomDesc_twistedPolynomialCoalgHom_injective (N : ℕ) (m : ℤ) :
     Function.Injective ((Pi.coalgHomDesc fun d : Fin (N + 1) ↦
       twistedPolynomialCoalgHom R n d m).toLinearMap.lTensor A) := by
-  let ε := TensorProduct.piRight R A A (fun d : Fin (N + 1) ↦
-      (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d : ℕ)).toSubmodule) ≪≫ₗ
-    LinearEquiv.piCongrRight fun d : Fin (N + 1) ↦
-      (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).toLinearEquiv
-  refine .of_comp (f := coordinateHopfAlgebraBaseChangeBialgEquiv R A n) ?_
-  convert (coalgHomDesc_twistedPolynomialCoalgHom_injective A n N m).comp ε.injective using 1
-  ext z
-  dsimp only [Function.comp_apply]
-  induction z with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a p =>
-    simpa [ε, TensorProduct.tmul_sum, -twistedPolynomialCoalgHom_apply] using
-      Finset.sum_congr rfl fun (d : Fin (N + 1)) _ ↦
-        coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m a (p d)
+  have h := coalgHomDesc_twistedPolynomialCoalgHom_injective A n N m
+  rw [← CoalgHom.coe_toLinearMap, Pi.coalgHomDesc_toLinearMap] at h
+  rw [Pi.coalgHomDesc_toLinearMap]
+  exact LinearMap.lTensor_lsum_injective _ _
+    (fun d ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d : _ →+ _))
+    (fun d ↦ (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).injective)
+    (coordinateHopfAlgebraBaseChangeBialgEquiv R A n : _ →+ _)
+    (fun d ↦ coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m) h
 
 end Coordinate
 
