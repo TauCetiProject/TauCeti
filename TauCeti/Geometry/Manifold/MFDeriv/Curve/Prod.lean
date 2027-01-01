@@ -20,7 +20,8 @@ differentiable curve in a product manifold to the pair of velocities of its two 
   velocities of its projections.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_curveVelocity`: the unrestricted case.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_curveVelocity_of_hasDerivAt_fst`: when the first factor
-  is the scalar field and has a derivative witness `c`, the first component is `c`.
+  is a normed space and the first coordinate has a derivative witness `c`, the first component
+  is `c`.
 -/
 
 public section
@@ -63,15 +64,15 @@ theorem tangentSpaceProdEquiv_curveVelocity {q : 𝕜 → M × N} {s : 𝕜}
   simpa only [curveVelocityWithin_univ] using
     tangentSpaceProdEquiv_curveVelocityWithin (s := Set.univ) hq.mdifferentiableWithinAt
 
-/-- The first component of the product velocity is the ordinary derivative of the scalar
-coordinate. -/
-theorem tangentSpaceProdEquiv_curveVelocity_of_hasDerivAt_fst {q : 𝕜 → 𝕜 × N} {s c : 𝕜}
-    (hq : MDifferentiableAt 𝓘(𝕜) (𝓘(𝕜).prod J) q s)
+/-- When the first factor is a normed space, the first component of the product velocity is the
+ordinary derivative of the first coordinate. -/
+theorem tangentSpaceProdEquiv_curveVelocity_of_hasDerivAt_fst {q : 𝕜 → E × N} {s : 𝕜} {c : E}
+    (hq : MDifferentiableAt 𝓘(𝕜) (𝓘(𝕜, E).prod J) q s)
     (hc : HasDerivAt (Prod.fst ∘ q) c s) :
-    tangentSpaceProdEquiv (q s) (curveVelocity (𝓘(𝕜).prod J) q s) =
+    tangentSpaceProdEquiv (q s) (curveVelocity (𝓘(𝕜, E).prod J) q s) =
       (c, curveVelocity J (Prod.snd ∘ q) s) := by
   rw [tangentSpaceProdEquiv_curveVelocity hq, curveVelocity_eq_deriv, hc.deriv]
-  -- The tangent space of the scalar model is definitionally the scalar field.
+  -- The tangent space of the normed space `E` is definitionally `E`.
   rfl
 
 end TauCeti.Manifold

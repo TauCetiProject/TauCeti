@@ -185,7 +185,7 @@ theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
         ω.hamiltonianVectorField (H t) (v (a, t)) := by
   have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 := by
     rw [stdComplexLineReal_eq]
-    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq hst
+    exact Manifold.mfderiv_apply_mk_zero_eq_zero_of_apply_eq hst
   refine ⟨hs0, ?_⟩
   -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
   -- an almost complex structure is injective, since `J (J w) = -w`.
@@ -347,7 +347,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff (hω : ω.IsNon
     have hs (z : ℝ × ℝ) (hz : z ∈ (univ : Set ℝ) ×ˢ Icc 0 1) :
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 := by
       rw [stdComplexLineReal_eq]
-      exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq
+      exact Manifold.mfderiv_apply_mk_zero_eq_zero_of_apply_eq
         (.of_forall fun s ↦ hst s z.2 hz.2)
     rw [setLIntegral_congr_fun (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ by
       rw [(hiff z hz).2 (hs z hz), ENNReal.ofReal_zero]]

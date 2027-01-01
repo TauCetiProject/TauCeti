@@ -121,15 +121,15 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
 * `TauCeti.Manifold.curveVelocity_apply_curve`: the velocity of a curve `u ↦ f u (γ u)` carried by
   a moving family is the velocity of the family plus the image of the velocity of `γ`.
 * `TauCeti.Manifold.mfderiv_comp_snd_apply_mk_zero` and
-  `TauCeti.Manifold.mfderiv_comp_snd_apply_zero_one`: for a map `(a, b) ↦ x b` on `F × 𝕜`, the
-  differential vanishes on `(v, 0)` and evaluates to the velocity of `x` on `(0, 1)`.
+  `TauCeti.Manifold.mfderiv_comp_snd_apply_zero_one`: the differential of a map `(a, b) ↦ x b`
+  vanishes on `(v, 0)` and, for a curve `x`, evaluates to its velocity on `(0, 1)`.
 * `TauCeti.Manifold.mfderiv_comp_fst_apply_one_zero` and
-  `TauCeti.Manifold.mfderiv_comp_fst_apply_zero_mk`: for a map `(a, b) ↦ x a` on `𝕜 × F`, the
-  differential evaluates to the velocity of `x` on `(1, 0)` and vanishes on `(0, v)`.
-* `TauCeti.Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq` and
-  `TauCeti.Manifold.apply_eq_of_mfderiv_apply_one_zero_eq_zero`: a map `w : 𝕜 × F → M` locally
-  constant along a horizontal line has zero derivative in the first coordinate direction (no
-  differentiability needed); conversely, over `ℝ` and on a `C¹` manifold, a map differentiable
+  `TauCeti.Manifold.mfderiv_comp_fst_apply_zero_mk`: the differential of a map `(a, b) ↦ x a`
+  vanishes on `(0, v)` and, for a curve `x`, evaluates to its velocity on `(1, 0)`.
+* `TauCeti.Manifold.mfderiv_apply_mk_zero_eq_zero_of_apply_eq` and
+  `TauCeti.Manifold.apply_eq_of_mfderiv_apply_one_zero_eq_zero`: a map `w : F' × F → M` locally
+  constant along a slice `F' × {t}` has zero derivative in the directions of `F'` (no
+  differentiability needed); conversely, for `F' = ℝ` and on a `C¹` manifold, a map differentiable
   along the line whose first-coordinate derivative vanishes along it is constant on it.
 * `HasMFDerivWithinAt.fst_curve`, `HasMFDerivWithinAt.snd_curve`, `HasMFDerivAt.fst_curve`, and
   `HasMFDerivAt.snd_curve`: the components of a curve in a product move with the components of its
@@ -844,19 +844,20 @@ would otherwise keep `simp` from reaching. -/
 theorem curveVelocity_const (x : M) : curveVelocity I (fun _ : 𝕜 ↦ x) t = 0 := by
   rw [← curveVelocityWithin_univ, curveVelocityWithin_const]
 
-/-- A map `(a, b) ↦ x b` on `F × 𝕜`, which depends only on the second coordinate, has zero
+/-- A map `(a, b) ↦ x b` on `F × F'`, which depends only on the second coordinate, has zero
 differential on any vector `(v, 0)` along the first factor. -/
 @[simp]
-theorem mfderiv_comp_snd_apply_mk_zero {x : 𝕜 → M} {p : F × 𝕜} {v : F} :
-    mfderiv 𝓘(𝕜, F × 𝕜) I (fun z : F × 𝕜 ↦ x z.2) p (v, 0) = 0 := by
-  -- Read `F × 𝕜` as a product manifold, where `TauCeti.mfderiv_comp_snd` applies.
-  have h := TauCeti.mfderiv_comp_snd (I := 𝓘(𝕜, F)) (J := 𝓘(𝕜, 𝕜)) (I'' := I) x p
+theorem mfderiv_comp_snd_apply_mk_zero {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {x : F' → M} {p : F × F'} {v : F} :
+    mfderiv 𝓘(𝕜, F × F') I (fun z : F × F' ↦ x z.2) p (v, 0) = 0 := by
+  -- Read `F × F'` as a product manifold, where `TauCeti.mfderiv_comp_snd` applies.
+  have h := TauCeti.mfderiv_comp_snd (I := 𝓘(𝕜, F)) (J := 𝓘(𝕜, F')) (I'' := I) x p
   rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
   rw [← Function.comp_def x Prod.snd, h]
-  -- The composite acts on `TangentSpace 𝓘(𝕜, F) p.1 × TangentSpace 𝓘(𝕜, 𝕜) p.2`, the vector is in
-  -- `TangentSpace 𝓘(𝕜, F × 𝕜) p`: the same type only up to the `TangentSpace` synonym, so
+  -- The composite acts on `TangentSpace 𝓘(𝕜, F) p.1 × TangentSpace 𝓘(𝕜, F') p.2`, the vector is in
+  -- `TangentSpace 𝓘(𝕜, F × F') p`: the same type only up to the `TangentSpace` synonym, so
   -- `ContinuousLinearMap.comp_apply` does not rewrite and the evaluation is closed by unfolding.
-  exact map_zero (mfderiv 𝓘(𝕜, 𝕜) I x p.2)
+  exact map_zero (mfderiv 𝓘(𝕜, F') I x p.2)
 
 /-- The differential of a map `(a, b) ↦ x b` on `F × 𝕜` in the direction `(0, 1)` is the velocity
 of `x`. -/
@@ -884,29 +885,33 @@ theorem mfderiv_comp_fst_apply_one_zero {x : 𝕜 → M} {p : 𝕜 × F} :
   -- synonym.
   rfl
 
-/-- A map `(a, b) ↦ x a` on `𝕜 × F`, which depends only on the first coordinate, has zero
+/-- A map `(a, b) ↦ x a` on `F' × F`, which depends only on the first coordinate, has zero
 differential on any vector `(0, v)` along the second factor. -/
 @[simp]
-theorem mfderiv_comp_fst_apply_zero_mk {x : 𝕜 → M} {p : 𝕜 × F} {v : F} :
-    mfderiv 𝓘(𝕜, 𝕜 × F) I (fun z : 𝕜 × F ↦ x z.1) p (0, v) = 0 := by
-  -- Read `𝕜 × F` as a product manifold, where `TauCeti.mfderiv_comp_fst` applies.
-  have h := TauCeti.mfderiv_comp_fst (I := 𝓘(𝕜, 𝕜)) (J := 𝓘(𝕜, F)) (I'' := I) x p
+theorem mfderiv_comp_fst_apply_zero_mk {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {x : F' → M} {p : F' × F} {v : F} :
+    mfderiv 𝓘(𝕜, F' × F) I (fun z : F' × F ↦ x z.1) p (0, v) = 0 := by
+  -- Read `F' × F` as a product manifold, where `TauCeti.mfderiv_comp_fst` applies.
+  have h := TauCeti.mfderiv_comp_fst (I := 𝓘(𝕜, F')) (J := 𝓘(𝕜, F)) (I'' := I) x p
   rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
   rw [← Function.comp_def x Prod.fst, h]
   -- As in `mfderiv_comp_snd_apply_mk_zero`, the evaluation is closed up to the `TangentSpace`
   -- synonym.
-  exact map_zero (mfderiv 𝓘(𝕜, 𝕜) I x p.1)
+  exact map_zero (mfderiv 𝓘(𝕜, F') I x p.1)
 
-/-- A map `w : 𝕜 × F → M` that is locally constant along the line at height `t` near `u` has
-zero differential at `(u, t)` in the direction of the first coordinate. No differentiability is
-needed: the differential is zero where `w` is not differentiable. -/
-theorem mfderiv_apply_one_zero_eq_zero_of_apply_eq {w : 𝕜 × F → M} {u : 𝕜} {t : F} {p : M}
+/-- A map `w : F' × F → M` that is locally constant along the slice at height `t` near `u` has
+zero differential at `(u, t)` in the directions `(v, 0)` of the first factor. No differentiability
+is needed: the differential is zero where `w` is not differentiable. -/
+theorem mfderiv_apply_mk_zero_eq_zero_of_apply_eq {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace 𝕜 F'] {w : F' × F → M} {u v : F'} {t : F} {p : M}
     (h : ∀ᶠ q in 𝓝 u, w (q, t) = p) :
-    mfderiv 𝓘(𝕜, 𝕜 × F) I w (u, t) (1, 0) = 0 := by
-  by_cases hw : MDifferentiableAt 𝓘(𝕜, 𝕜 × F) I w (u, t)
-  · have h1 := curveVelocity_eq_mfderiv_fst (f := fun a b ↦ w (a, b)) hw
-    rw [Filter.EventuallyEq.curveVelocity_eq (γ' := fun _ ↦ p) h, curveVelocity_const] at h1
-    exact h1.symm
+    mfderiv 𝓘(𝕜, F' × F) I w (u, t) (v, 0) = 0 := by
+  by_cases hw : MDifferentiableAt 𝓘(𝕜, F' × F) I w (u, t)
+  · -- Read `F' × F` as a product manifold, to compare with the constant map along the slice.
+    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at hw ⊢
+    refine (hw.mfderiv_apply_inl_eq_of_eventuallyEq (g := fun _ ↦ p) h v).trans ?_
+    rw [mfderiv_const]
+    exact zero_apply _
   · rw [mfderiv_zero_of_not_mdifferentiableAt hw]
     exact zero_apply _
 
