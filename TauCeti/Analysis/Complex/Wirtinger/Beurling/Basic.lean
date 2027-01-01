@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.MihlinHormander
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
@@ -139,6 +140,7 @@ theorem norm_beurlingL2_apply (u : Lp F 2 (volume : Measure ℂ)) : ‖beurlingL
 
 /-- The Beurling operator on `L²` commutes with continuous complex-linear maps of the
 coefficients. -/
+@[simp]
 theorem beurlingL2_compLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
     [CompleteSpace G] (L : F →L[ℂ] G) (u : Lp F 2 (volume : Measure ℂ)) :
     beurlingL2 G (L.compLp u) = L.compLp (beurlingL2 F u) := by
@@ -308,32 +310,23 @@ theorem beurlingLp_ae_eq_beurlingL2 (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0�
 
 /-- The Beurling operator on `Lᵖ` commutes with continuous complex-linear maps of the
 coefficients. -/
+@[simp]
 theorem beurlingLp_compLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
     [CompleteSpace G] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (L : F →L[ℂ] G)
     (u : Lp F p (volume : Measure ℂ)) :
     beurlingLp p hp hp_top (L.compLp u) = L.compLp (beurlingLp p hp hp_top u) := by
-  -- Both sides are continuous in `u`, and on Schwartz functions they come from the `L²` operator.
-  have hd : DenseRange (SchwartzMap.toLpCLM ℂ F p (volume : Measure ℂ)) :=
-    SchwartzMap.denseRange_toLpCLM (E := ℂ) (F := F) (μ := volume) hp_top
-  rw [← L.compLpL_apply, ← L.compLpL_apply]
-  refine congrFun (hd.equalizer
-    ((beurlingLp p hp hp_top).continuous.comp (L.compLpL p volume).continuous)
-    ((L.compLpL p volume).continuous.comp (beurlingLp p hp hp_top).continuous)
-    (funext fun g ↦ Lp.ext ?_)) u
-  simp only [Function.comp_apply, SchwartzMap.toLpCLM_apply,
-    ContinuousLinearMap.compLpL_apply]
-  have hg : L.compLp (g.toLp p (volume : Measure ℂ)) =ᵐ[volume]
-      L.compLp (g.toLp 2 (volume : Measure ℂ)) := by
-    filter_upwards [L.coeFn_compLp (g.toLp p (volume : Measure ℂ)),
-      L.coeFn_compLp (g.toLp 2 (volume : Measure ℂ)),
-      g.coeFn_toLp (zero_lt_one.trans hp).ne' (volume : Measure ℂ),
-      g.coeFn_toLp two_ne_zero (volume : Measure ℂ)] with z h₁ h₂ h₃ h₄
-    rw [h₁, h₂, h₃, h₄]
-  refine (beurlingLp_ae_eq_beurlingL2 hp hp_top hg).trans ?_
-  rw [beurlingL2_compLp]
-  filter_upwards [L.coeFn_compLp (beurlingL2 F (g.toLp 2 (volume : Measure ℂ))),
-    L.coeFn_compLp (beurlingLp p hp hp_top (g.toLp p (volume : Measure ℂ))),
-    beurlingLp_toLp hp hp_top g] with z h₁ h₂ h₃
-  exact h₁.trans ((congrArg L h₃.symm).trans h₂.symm)
+  have h : (beurlingLp p hp hp_top).comp (L.compLpL p volume) =
+      (L.compLpL p volume).comp (beurlingLp p hp hp_top) := by
+    -- On Schwartz functions both sides come from the `L²` operator.
+    refine ContinuousLinearMap.ext_schwartzMap_toLp hp_top fun g ↦ Lp.ext ?_
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compLpL_apply,
+      ← SchwartzMap.toLp_postcompCLM]
+    refine (beurlingLp_toLp hp hp_top _).trans ?_
+    rw [SchwartzMap.toLp_postcompCLM, beurlingL2_compLp]
+    filter_upwards [L.coeFn_compLp (beurlingL2 F (g.toLp 2 (volume : Measure ℂ))),
+      L.coeFn_compLp (beurlingLp p hp hp_top (g.toLp p (volume : Measure ℂ))),
+      beurlingLp_toLp hp hp_top g] with z h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  exact DFunLike.congr_fun h u
 
 end TauCeti

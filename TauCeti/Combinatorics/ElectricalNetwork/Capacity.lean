@@ -35,10 +35,11 @@ grows with `A` and with `B`, and raising the conductances raises every energy an
 capacity.
 
 Capacities from a single vertex `y` also bound the equilibrium potential at `y`: the walk from `y`
-starts afresh at each return to `y`, so it enters `A` before `B` with probability at most
-`cap({y}, A) / cap({y}, B)`. The proof given here compares potentials instead of paths: by the
-maximum principle, `P_·(τ_A < τ_B) ≤ P_·(τ_A < τ_y) + P_y(τ_A < τ_B) * (1 - P_·(τ_B < τ_y))` on the
-component of `y`, and the weighted average over the first step from `y` is the bound.
+starts afresh at each return to `y`, so, if `y` can reach `B`, it enters `A` before `B` with
+probability at most `cap({y}, A) / cap({y}, B)`. The proof given here compares potentials instead of
+paths: for `y` outside `A ∪ B`, by the maximum principle,
+`P_·(τ_A < τ_B) ≤ P_·(τ_A < τ_y) + P_y(τ_A < τ_B) * (1 - P_·(τ_B < τ_y))` on the component of `y`,
+and the weighted average over the first step from `y` is the bound.
 
 ## Main definitions
 
@@ -54,33 +55,36 @@ component of `y`, and the weighted average over the first step from `y` is the b
   that a potential equal to `1` on `A`, to `0` on `B` and harmonic elsewhere sends out of `A`.
 * `TauCeti.ElectricalNetwork.capacity_singleton_union_of_forall_mem_support`: the capacities from a
   cut vertex `x` to sets on two different sides of it add up.
-* `TauCeti.ElectricalNetwork.capacity_eq_dirichletEnergy`: the capacity is the Dirichlet energy of
-  the equilibrium potential.
+* `TauCeti.ElectricalNetwork.capacity_eq_dirichletEnergy`: the capacity between disjoint sets is the
+  Dirichlet energy of the equilibrium potential.
 * `TauCeti.ElectricalNetwork.capacity_comm` and
   `TauCeti.ElectricalNetwork.capacity_pos_of_reachable`: the capacity between disjoint sets is
   symmetric, and positive when a vertex of one can reach a vertex of the other;
-  `TauCeti.ElectricalNetwork.capacity_pos` is the case of a preconnected network.
+  `TauCeti.ElectricalNetwork.capacity_pos` is the case of nonempty sets in a preconnected network.
 * `TauCeti.ElectricalNetwork.isLeast_dirichletEnergy_capacity`: **Dirichlet's principle for
-  sets**, and `TauCeti.ElectricalNetwork.dirichletEnergy_eq_capacity_iff`: the equilibrium
-  potential is its only minimizer.
+  sets**, for disjoint `A` and `B`, and
+  `TauCeti.ElectricalNetwork.dirichletEnergy_eq_capacity_iff`: on a preconnected network, if `A ∪ B`
+  is nonempty, the equilibrium potential is its only minimizer.
 * `TauCeti.ElectricalNetwork.capacity_mono_left`, `TauCeti.ElectricalNetwork.capacity_mono_right`
-  and `TauCeti.ElectricalNetwork.capacity_le_of_cond_le`: monotonicity in the sets and Rayleigh's
-  monotonicity law.
-* `TauCeti.ElectricalNetwork.capacity_singleton`: the capacity between two vertices is the
-  effective conductance, and `TauCeti.ElectricalNetwork.hitBefore_singleton_div_capacity`: the
-  equilibrium potential between them divided by the capacity is the voltage of a unit current.
+  and `TauCeti.ElectricalNetwork.capacity_le_of_cond_le`: for disjoint sets, monotonicity in the
+  sets and Rayleigh's monotonicity law.
+* `TauCeti.ElectricalNetwork.capacity_singleton`: on a preconnected network, the capacity between
+  two distinct vertices is the effective conductance, and
+  `TauCeti.ElectricalNetwork.hitBefore_singleton_div_capacity`: the equilibrium potential between
+  them divided by the capacity is the voltage of a unit current.
 * `TauCeti.ElectricalNetwork.dirichletGreen_apply`: **the Green function through capacities**,
-  `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)` for the Green function
-  `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet problem outside `B`.
+  `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)` for `x` and `y` outside `B`, when every vertex can reach
+  `B`, for the Green function `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet
+  problem outside `B`.
 * `TauCeti.ElectricalNetwork.hitBefore_le_capacity_div`: **the renewal bound**
   `P_y(τ_A < τ_B) ≤ cap({y}, A) / cap({y}, B)` for a vertex `y` that can reach `B`, and
   `TauCeti.ElectricalNetwork.hitBefore_mul_capacity_le`, its product form for every vertex;
   `TauCeti.ElectricalNetwork.hitBefore_mul_capacity_le_of_subset` allows the capacity to any finite
   subset of `A ∪ B` in place of `cap({y}, B)`.
 * `TauCeti.ElectricalNetwork.hitBefore_le_of_capacity_le` and
-  `TauCeti.ElectricalNetwork.one_sub_le_hitBefore_of_capacity_le`: `P_y(τ_A < τ_B)` is at most `δ`
-  when `cap({y}, A) ≤ δ * cap({y}, B)`, and at least `1 - δ` when
-  `cap({y}, B) ≤ δ * cap({y}, A)`.
+  `TauCeti.ElectricalNetwork.one_sub_le_hitBefore_of_capacity_le`: for a vertex `y ∉ B` that can
+  reach `B`, `P_y(τ_A < τ_B)` is at most `δ` when `cap({y}, A) ≤ δ * cap({y}, B)`, and at least
+  `1 - δ` when `cap({y}, B) ≤ δ * cap({y}, A)`.
 
 ## References
 
