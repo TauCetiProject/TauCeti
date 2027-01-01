@@ -81,6 +81,7 @@ theorem encard_frontier_connectedComponentIn_compl_iUnion_le_of_existsUnique {ι
     rw [← closure_iUnion_of_finite]
     exact (frontier_connectedComponentIn_compl_subset_frontier x).trans frontier_subset_closure
   choose f hf using fun y : frontier v ↦ mem_iUnion.1 (hfr y.property)
+  rw [← ENat.card_coe_set_eq]
   exact ENat.card_le_card_of_injective (f := f) fun y z hyz ↦ Subtype.ext <| hsub (f y)
     ⟨frontier_subset_closure y.property, hf y⟩ ⟨frontier_subset_closure z.property, hyz ▸ hf z⟩
 
