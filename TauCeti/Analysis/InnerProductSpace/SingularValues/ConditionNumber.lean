@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import TauCeti.Analysis.Normed.Group.RelativeApproximation
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Spectral condition number of a linear map
@@ -15,6 +16,9 @@ For an injective map on a nontrivial domain, `LinearMap.condTwo` is the ratio of
 greatest stretch to the least. A relative perturbation of size `ε` changes each image by
 at most `condTwo A * ε` times its norm. In particular, injectivity persists when this
 factor is less than one.
+
+Nonzero scaling and isometric changes of coordinates preserve the ratio. On the output
+side even an isometric embedding suffices, since it preserves every image norm.
 -/
 
 public section
@@ -49,6 +53,40 @@ theorem condTwo_id [Nontrivial E] : (id : E →ₗ[𝕜] E).condTwo = 1 := by
   have hid : toContinuousLinearMap (id : E →ₗ[𝕜] E) = ContinuousLinearMap.id 𝕜 E :=
     ContinuousLinearMap.ext fun _ ↦ by simp
   rw [condTwo_def, minimalStretch_id, div_one, hid, ContinuousLinearMap.norm_id]
+
+/-- Nonzero scaling multiplies both stretches by the same positive factor. -/
+@[simp]
+theorem condTwo_smul {c : 𝕜} (hc : c ≠ 0) (A : E →ₗ[𝕜] F) :
+    (c • A).condTwo = A.condTwo := by
+  rw [condTwo_def, condTwo_def, map_smul, norm_smul, minimalStretch_smul,
+    mul_div_mul_left _ _ (norm_ne_zero_iff.mpr hc)]
+
+/-- Negation preserves the spectral condition number. -/
+@[simp]
+theorem condTwo_neg (A : E →ₗ[𝕜] F) : (-A).condTwo = A.condTwo := by
+  rw [condTwo_def, condTwo_def, map_neg, norm_neg, minimalStretch_neg]
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+
+/-- An isometric embedding of the output space preserves the spectral condition number. -/
+@[simp]
+theorem condTwo_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[𝕜] F) :
+    (W.toLinearMap ∘ₗ A).condTwo = A.condTwo := by
+  rw [condTwo_def, condTwo_def, norm_toContinuousLinearMap_linearIsometry_comp,
+    minimalStretch_linearIsometry_comp]
+
+/-- An isometric change of output coordinates preserves the spectral condition number. -/
+@[simp]
+theorem condTwo_linearIsometryEquiv_comp (U : F ≃ₗᵢ[𝕜] G) (A : E →ₗ[𝕜] F) :
+    ((U : F →ₗ[𝕜] G) ∘ₗ A).condTwo = A.condTwo :=
+  condTwo_linearIsometry_comp U.toLinearIsometry A
+
+/-- An isometric change of input coordinates preserves the spectral condition number. -/
+@[simp]
+theorem condTwo_comp_linearIsometryEquiv (A : E →ₗ[𝕜] F) (U : G ≃ₗᵢ[𝕜] E) :
+    (A ∘ₗ (U : G →ₗ[𝕜] E)).condTwo = A.condTwo := by
+  rw [condTwo_def, condTwo_def, norm_toContinuousLinearMap_comp_linearIsometryEquiv,
+    minimalStretch_comp_linearIsometryEquiv]
 
 /-- A noninjective map has zero minimal stretch and hence zero condition number. -/
 @[simp]

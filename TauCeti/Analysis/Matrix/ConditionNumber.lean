@@ -36,6 +36,7 @@ each vector.
   reciprocal of the least singular value, `‖A⁻¹‖ = ℓ(A)⁻¹`, for every square matrix.
 * `Matrix.conditionNumber_eq_singularValues_div`: `κ(A) = σ₀ / σ_(N-1)`.
 * `Matrix.condTwo_eq_conditionNumber`: the rectangular and square definitions agree.
+* `Matrix.condTwo_smul` and `Matrix.condTwo_neg`: nonzero scaling and negation preserve the ratio.
 * `Matrix.norm_toEuclideanLin_le_condTwo_mul`: relative error in the image of a vector.
 * `Matrix.le_norm_toEuclideanLin_add_of_norm_le`: lower bound on the perturbed norm.
 * `Matrix.rank_add_eq_card_of_condTwo_mul_lt_one`: preservation of full column rank.
@@ -144,6 +145,17 @@ theorem condTwo_of_isEmpty [IsEmpty n] (A : Matrix m n 𝕜) : A.condTwo = 0 := 
 @[simp]
 theorem condTwo_one [Nonempty n] : (1 : Matrix n n 𝕜).condTwo = 1 := by
   rw [condTwo_eq_conditionNumber, TauCeti.conditionNumber_one]
+
+/-- Multiplying a rectangular matrix by a nonzero scalar preserves its condition number. -/
+@[simp]
+theorem condTwo_smul {c : 𝕜} (hc : c ≠ 0) (A : Matrix m n 𝕜) :
+    (c • A).condTwo = A.condTwo := by
+  rw [← condTwo_toEuclideanLin, map_smul, LinearMap.condTwo_smul hc, condTwo_toEuclideanLin]
+
+/-- Negating a rectangular matrix preserves its condition number. -/
+@[simp]
+theorem condTwo_neg (A : Matrix m n 𝕜) : (-A).condTwo = A.condTwo := by
+  rw [← condTwo_toEuclideanLin, map_neg, LinearMap.condTwo_neg, condTwo_toEuclideanLin]
 
 /-- The spectral condition number is nonnegative, including for deficient rank. -/
 theorem condTwo_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.condTwo := by
