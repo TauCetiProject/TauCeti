@@ -41,8 +41,8 @@ for `A` to be a `C^r` embedded `k`-submanifold near `x` (`TauCeti.IsEmbeddedSubm
 * **Graphs** `{(y, f y)} ⊆ F × G` of functions `f : F → G` of class `C^r` near `y` are `C^r`
   submanifolds near each point over `y` (`ContDiffOn.isEmbeddedSubmanifoldAt_graph`,
   `ContDiff.isEmbeddedSubmanifoldAt_graph`).
-* **Regular zero sets.** If `A` is near `x` the zero set of a `C^r` map `f` between Banach spaces
-  over `ℝ` or `ℂ` whose derivative at `x` is onto with a finite-dimensional kernel,
+* **Regular zero sets.** If `A` is near `x` the zero set of a `C^r` map `f`, `r ≠ 0`, between
+  Banach spaces over `ℝ` or `ℂ` whose derivative at `x` is onto with a finite-dimensional kernel,
   then `A` is a `C^r` submanifold near `x` of dimension `dim ker f'(x)`
   (`HasFDerivAt.isEmbeddedSubmanifoldAt_of_eventually`).
 

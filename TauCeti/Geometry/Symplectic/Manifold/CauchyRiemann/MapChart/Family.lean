@@ -13,12 +13,15 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.ZeroOn
 
 Let `J_a`, `a ∈ P`, be a smooth family of almost complex structures on `N` with parameters in a
 Banach space, and let `Φ (x, v) = (x, φ_x v)` be a fibrewise chart from a vector bundle `V → M` to
-`M × N`. For each `a` the Cauchy–Riemann section of `J_a`, read in `Φ`, is a map
-`ξ ↦ P_ξ (½ (df + J_a(f) ∘ df ∘ j))`, `f x = φ_x (ξ x)`, from `W^{1,p}(M, V)` to
-`L^p(M, Hom(TM, V))` (`TauCeti.SobolevSection.cauchyRiemannMapChart`). It is a smooth function of
+`M × N`. For `p > dim M` and each `a`, the Cauchy–Riemann section of `J_a`, read in `Φ`, is a map
+`ξ ↦ P_ξ (½ (df + J_a(f) ∘ df ∘ j))`, `f x = φ_x (ξ x)`, from the sections in `W^{1,p}(M, V)` with
+values in the source of `Φ` to `L^p(M, Hom(TM, V))`
+(`TauCeti.SobolevSection.cauchyRiemannMapChart`). Near each such section it is a smooth function of
 the pair `(ξ, a)` (`TauCeti.SobolevSection.contDiffAt_cauchyRiemannMapChart_freezeSmooth`): it is
-the *universal* Cauchy–Riemann section, whose zeros are the pairs of a structure in the family and
-a curve which is pseudoholomorphic for it.
+the *universal* Cauchy–Riemann section. Its zeros are the pairs `(ξ, a)` for which `f` solves the
+Cauchy–Riemann equation of `J_a` weakly, `Df + J_a(f) ∘ Df ∘ j = 0` almost everywhere for a weak
+differential `Df` of `f`; on a closed Riemann surface and for `p > 2`, these are the pairs for
+which `f` is a smooth `J_a`-holomorphic curve.
 
 This file computes the derivative of its coefficient in `a`, pointwise: if `J_{a₀ + s b}` has
 velocity `Y` at `s = 0`, the derivative of the coefficient operator along `ξ` in the direction `b`

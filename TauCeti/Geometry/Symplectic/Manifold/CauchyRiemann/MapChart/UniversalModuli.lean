@@ -27,7 +27,9 @@ a manifold `N` with parameters in a Banach space, and `u : S → N` a `J_{a₀}`
 curve `v`. Near `(u, a₀)` the maps are written as `x ↦ φ_x (ξ x)` for sections `ξ` of `u^*TN` of
 class `W^{1,p}`, `2 < p < ∞`, in a fibrewise chart `Φ (x, v) = (x, φ_x v)` such as the exponential
 map along `u`, and the universal moduli space becomes a subset
-`TauCeti.SobolevSection.universalModuliSpace` of `W^{1,p}(S, u^*TN) × P`.
+`TauCeti.SobolevSection.universalModuliSpace` of `W^{1,p}(S, u^*TN) × P`. The chart is normalized
+along the zero section: `φ_x 0 = u x`, and the derivative of `φ_x` at `0` is the identity of
+`T_{u x} N`.
 
 It is, near `(0, a₀)`, the zero set of the universal Cauchy–Riemann section
 `(ξ, a) ↦ ∂bar_{J_a}(φ(ξ))` with values in the `(0,1)`-forms of class `L^p` along `u`. The
@@ -175,7 +177,8 @@ omit [T2Space S] in
 /-- **The derivative of the Cauchy–Riemann section in the almost complex structure.** Let `Y` be the
 derivative at `s = 0` of the almost complex structures `J_{a₀ + s b}`. Then the derivative in the
 direction `b` of the Cauchy–Riemann section of `J_a` at the curve `u` is the class of the variation
-form `½ Y(u) ∘ du ∘ j`. -/
+form `½ Y(u) ∘ du ∘ j`. This uses the normalization of the chart along the zero section,
+`φ_x 0 = u x` with the identity as the derivative of `φ_x` at `0`. -/
 theorem fderiv_cauchyRiemannMapChart_freezeSmooth_zero
     (hY : ∀ (y : N) (v : TangentSpace I' y),
       HasDerivAt (F := E') (fun s : ℝ ↦ J.tangentEndomorphism (a₀ + s • b, y) v) (Y y v) 0) :
@@ -219,7 +222,8 @@ include hproj h0 hΦu hΦL in
 Riemann surface. The derivative at `(0, a₀)` of the universal Cauchy–Riemann section
 `(ξ, a) ↦ ∂bar_{J_a}(φ(ξ))`, with values in the `(0,1)`-forms, is `(w, b) ↦ D_u w + T b`, where
 `D_u` is the linearized Cauchy–Riemann operator of `u` and `T` is the partial derivative in the
-almost complex structure. -/
+almost complex structure. The chart is normalized along the zero section: `φ_x 0 = u x`, and the
+derivative of `φ_x` at `0` is the identity. -/
 theorem hasFDerivAt_cauchyRiemannZeroOneMapChart_freezeSmooth_zero (hp_top : p ≠ ⊤) :
     letI : AddCommGroup (zeroOneSobolevSections A volume p 0) := Submodule.addCommGroup _
     HasFDerivAt (fun q : SobolevSection A volume p 1 × P ↦
@@ -245,7 +249,8 @@ include hproj h0 hΦu hΦL hu in
 omit [T2Space S] in
 /-- The partial derivative of the universal section in the almost complex structure, with values in
 the `(0,1)`-forms: in a direction `b` in which the almost complex structures have velocity `Y` it is
-the class of the variation form `½ Y(u) ∘ du ∘ j`. -/
+the class of the variation form `½ Y(u) ∘ du ∘ j`, for a chart normalized along the zero section,
+`φ_x 0 = u x` with the identity as the derivative of `φ_x` at `0`. -/
 theorem coe_fderiv_cauchyRiemannZeroOneMapChart_freezeSmooth_zero
     (hY : ∀ (y : N) (v : TangentSpace I' y),
       HasDerivAt (F := E') (fun s : ℝ ↦ J.tangentEndomorphism (a₀ + s • b, y) v) (Y y v) 0) :

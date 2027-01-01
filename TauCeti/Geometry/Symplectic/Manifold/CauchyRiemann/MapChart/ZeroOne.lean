@@ -48,7 +48,8 @@ connection.
 * `TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff`: near `0` it has the
   same zeros as the unprojected section. More generally, let `(ξ q, K q)` be a family of sections
   and almost complex structures with value `(0, J)` at `q₀`, whose coefficient operators are
-  continuous at `q₀`. If the fibre derivative of `Φ` along the zero section is complex linear for
+  continuous at `q₀` and such that `ξ q` takes values in the source of `Φ` for `q` near `q₀`. If
+  the fibre derivative of `Φ` along the zero section is complex linear for
   `J`, then the two sections of `K q` vanish at `ξ q` simultaneously for `q` near `q₀`
   (`TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_of_continuousAt`).
 * `TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_isPseudoholomorphic`:

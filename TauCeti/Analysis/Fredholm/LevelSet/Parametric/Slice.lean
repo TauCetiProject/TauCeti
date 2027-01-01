@@ -15,9 +15,9 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 /-!
 # Slice charts for the solution sets of a parametrized Fredholm equation
 
-Let `f : E × Λ → F` be a `C^n` map of Banach spaces whose derivative at a zero `z₀` is
-`(ξ, b) ↦ D ξ + T b`, where `D` is Fredholm and `D` and `T` together are onto. Suppose that near
-`z₀` the zeros of `f` are the points of a set `Z ⊆ E × Λ`, given by some other description.
+Let `f : E × Λ → F` be a `C^n` map of Banach spaces, `n ≠ 0`, whose derivative at a zero `z₀`
+is `(ξ, b) ↦ D ξ + T b`, where `D` is Fredholm and `D` and `T` together are onto. Suppose that
+near `z₀` the zeros of `f` are the points of a set `Z ⊆ E × Λ`, given by some other description.
 
 * The universal solution set `Z` is flattened near `z₀` by an ambient chart onto the subspace
   `ker (D.coprod T)` (`ContinuousLinearMap.IsFredholm.exists_isSliceChart_ker_coprod`). If `Λ` is
