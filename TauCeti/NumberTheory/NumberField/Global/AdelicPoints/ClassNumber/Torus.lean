@@ -269,13 +269,8 @@ theorem finiteIndex_range_finiteDiagonal_sup (hT : torusCommHopfAlgProperty F T)
   have hU' : IsOpen (U.map j.toMulEquiv.toMonoidHom : Set (FiniteAdelicPoints (𝓞 F) F T.obj)) :=
     j.toHomeomorph.isOpenMap _ hU
   have h := finiteIndex_range_finiteDiagonal_sup_ringOfIntegers hT hU'
-  have hj : (finiteDiagonal (𝓞 F) F T.obj).range =
-      (finiteDiagonal R F T.obj).range.map j.toMulEquiv.toMonoidHom := by
-    rw [MonoidHom.map_range]
-    congr 1
-    ext1 g
-    exact (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
-  rw [hj, ← Subgroup.map_sup] at h
+  rw [← map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv (R := R),
+    ← Subgroup.map_sup] at h
   exact ⟨(Subgroup.index_map_equiv _ j.toMulEquiv).symm.trans_ne h.index_ne_zero⟩
 
 /-- **Finiteness of the class number of a torus.** For a torus `T` over a number field `F` and an

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 
 /-!
 # Homomorphisms between general linear groups on invertible matrices
@@ -33,6 +33,8 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 * `TauCeti.GeneralLinear.comp_matrixHom_mulVec`: so is its action on vectors; in particular an
   equality `g • v = w` with `v` and `w` over `R` is preserved by homomorphisms of `R`-algebras
   (`TauCeti.GeneralLinear.matrixHom_map_mulVec_algebraMap_comp_eq`).
+* `TauCeti.GeneralLinear.piScalarRight_endOfPoint_corestrictStandardComodule`: its values are the
+  matrices by which the points of `GLₙ` act on the representation `Rᵐ` given by `φ`.
 * `TauCeti.GeneralLinear.matrixHom_id`, `TauCeti.GeneralLinear.matrixHom_comp`: it is functorial in
   `φ`.
 * `TauCeti.GeneralLinear.continuous_matrixHom`: it is continuous over a topological ring.
@@ -137,6 +139,20 @@ theorem matrixHom_map_mulVec_algebraMap_comp_eq {B : Type*} [CommRing B] [Algebr
   have hf (u : Fin m → R) : f ∘ algebraMap R A ∘ u = algebraMap R B ∘ u :=
     funext fun i ↦ f.commutes (u i)
   rw [← hf, ← hf, ← comp_matrixHom_mulVec, h]
+
+/-- **The action on a representation, on matrices.** Let `Rᵐ` be the representation of `GLₙ` given
+by `φ`. In the coordinates `A ⊗[R] Rᵐ ≃ Aᵐ` the point of `GLₙ` named by `g` acts by the matrix
+`matrixHom φ A g`. -/
+theorem piScalarRight_endOfPoint_corestrictStandardComodule (g : GL (Fin n) A)
+    (x : A ⊗[R] (Fin m → R)) :
+    letI := corestrictStandardComodule R m φ
+    TensorProduct.piScalarRight R A A (Fin m)
+        (Comodule.endOfPoint (Fin m → R) (generalLinearToPoint (R := R) n g).ofConv x) =
+      (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ
+        TensorProduct.piScalarRight R A A (Fin m) x := by
+  let _ := standardComodule R m
+  rw [matrixHom_apply, pointsMulEquiv_symm_apply, BialgHom.mapDomain_apply, pointsMulEquiv_apply,
+    ← piScalarRight_endOfPoint, ofConv_toConv, ← Comodule.endOfPoint_corestrict]
 
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/

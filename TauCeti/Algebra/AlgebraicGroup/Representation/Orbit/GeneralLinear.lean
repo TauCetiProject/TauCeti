@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed
+public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer.GeneralLinear
+import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
+import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Reductive
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.Topology.Algebra.Module.ModuleTopology
+
+/-!
+# Closed orbits in representations of `GLₙ`, on matrices
+
+Let `φ : O(GLₘ) → O(GLₙ)` be a representation of `GLₙ` on `kᵐ`, for a field `k`, and let `w` be a
+vector of `kᵐ` whose orbit is closed in the sense of algebraic geometry, as in
+`TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed`. This file reads the orbit on matrices:
+over an algebraically closed topological field `K` over `k`, for instance `ℂ`, the vectors `g • w`
+with `g` in `GLₙ(K)` form a closed subset of `Kᵐ`.
+
+It also puts into coordinates the theorem that homogeneous spaces of linearly reductive subgroups
+are closed orbits: every linearly reductive closed subgroup of `GLₙ` is the scheme-theoretic
+stabilizer of a vector with closed orbit in a representation of `GLₙ` on some `kᵐ`. In
+characteristic zero the linearly reductive groups are those whose geometric identity component is
+reductive.
+
+## Main results
+
+* `TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec_of_isAlgClosed`: closed orbits are closed
+  in `Kᵐ`.
+* `TauCeti.GeneralLinear.ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal`: a linearly
+  reductive closed subgroup of `GLₙ` is the stabilizer of a vector of some `kᵐ` with closed orbit.
+
+## References
+
+* A. Borel, Harish-Chandra, *Arithmetic subgroups of algebraic groups*, Ann. of Math. 75 (1962),
+  485–535, §3.8.
+-/
+
+public section
+
+open Matrix WithConv
+open scoped TensorProduct
+
+namespace TauCeti.GeneralLinear
+
+universe u v
+
+/-- **Closed orbits on matrices.** Let `φ : O(GLₘ) → O(GLₙ)` be a representation of `GLₙ` on `kᵐ`,
+and let `w` be a vector of `kᵐ` whose orbit is closed. Over an algebraically closed topological
+field `K` over `k`, the translates of `w` by the matrices in `GLₙ(K)` form a closed subset
+of `Kᵐ`. -/
+theorem isClosed_range_matrixHom_mulVec_of_isAlgClosed {k : Type*} [CommRing k] {m n : ℕ}
+    (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k n) (w : Fin m → k)
+    (hw : letI := corestrictStandardComodule k m φ
+      IsClosed (Set.range (PrimeSpectrum.comap
+        (Comodule.orbitCoordinates (R := k) (H := coordinateHopfAlgebra k n) w).toRingHom)))
+    (K : Type*) [Field K] [IsAlgClosed K] [Algebra k K] [TopologicalSpace K] [IsTopologicalRing K]
+    [T1Space K] :
+    IsClosed (Set.range fun g : GL (Fin n) K ↦
+      (matrixHom φ K g : Matrix (Fin m) (Fin m) K) *ᵥ (algebraMap k K ∘ w)) := by
+  let _ := corestrictStandardComodule k m φ
+  let _ : TopologicalSpace (K ⊗[k] (Fin m → k)) := moduleTopology K _
+  have : IsModuleTopology K (K ⊗[k] (Fin m → k)) := ⟨rfl⟩
+  let e := (TensorProduct.piScalarRight k K K (Fin m)).toContinuousLinearEquivOfIsModuleTopology
+  convert e.toHomeomorph.isClosed_image.2 (Comodule.isClosed_range_endOfPoint_tmul (K := K) hw)
+  have hsurj : Function.Surjective fun g : GL (Fin n) K ↦
+      (generalLinearToPoint (R := k) n g).ofConv := by
+    simp_rw [← pointsMulEquiv_symm_apply]
+    exact ofConv_surjective.comp (pointsMulEquiv (R := k) (A := K) n).symm.surjective
+  rw [← Set.range_comp, ← hsurj.range_comp]
+  refine congrArg Set.range (funext fun g ↦ ?_)
+  have h := piScalarRight_endOfPoint_corestrictStandardComodule φ g (1 ⊗ₜ[k] w)
+  rw [TensorProduct.piScalarRight_one_tmul] at h
+  simp only [Function.comp_apply, ContinuousLinearEquiv.coe_toHomeomorph, e,
+    LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
+  exact h.symm
+
+/-- **Linearly reductive subgroups of `GLₙ` are stabilizers of vectors with closed orbit.** Let `e`
+be a closed immersion of a linearly reductive group `Spec H` over a field `k` into `GLₙ`. There are
+a representation `φ : O(GLₘ) → O(GLₙ)` of `GLₙ` on some `kᵐ` and a vector `w` of `kᵐ` such that
+the image of `Spec H` is the scheme-theoretic stabilizer of `w` and the orbit of `w` under `GLₙ` is
+closed. -/
+theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal {k : Type u} [Field k] {H : Type v}
+    [CommRing H] [HopfAlgebra k H] (e : ClosedImmersion k H)
+    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
+    ∃ (m : ℕ) (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k e.dim)
+      (w : Fin m → k), letI := corestrictStandardComodule k m φ
+      RingHom.ker (e.coord : coordinateHopfAlgebra k e.dim →+* H) =
+          (Comodule.stabilizerHopfIdeal k (coordinateHopfAlgebra k e.dim) w).toIdeal ∧
+        IsClosed (Set.range (PrimeSpectrum.comap (Comodule.orbitCoordinates (R := k)
+          (H := coordinateHopfAlgebra k e.dim) w).toRingHom)) := by
+  have hI := (Coalgebra.isLinearlyReductive_iff_of_coalgEquiv k
+    (HopfIdeal.kerLiftBialgEquiv e.coord e.surjective).toCoalgEquiv).2 hH
+  obtain ⟨V, _, _, _, _, w, hw, -, hcl⟩ :=
+    HopfIdeal.exists_isClosed_orbit_of_isLinearlyReductive
+      (H := .of k (coordinateHopfAlgebra k e.dim)) _ hI
+  let b := Module.finBasis k V
+  refine ⟨_, Comodule.coordinateBialgHom (H := coordinateHopfAlgebra k e.dim) b, b.equivFun w, ?_⟩
+  rw [← b.transport_equivFun]
+  let _ := Comodule.Transport (R := k) (C := coordinateHopfAlgebra k e.dim) b.equivFun
+  let f := Comodule.transportToHom (R := k) (C := coordinateHopfAlgebra k e.dim) b.equivFun
+  have hfb : ⇑f = b.equivFun := funext (Comodule.transportToHom_apply _)
+  have hf : Function.Injective f := hfb ▸ b.equivFun.injective
+  rw [← hfb, Comodule.stabilizerHopfIdeal_map_of_injective f hf,
+    Comodule.isClosed_range_comap_orbitCoordinates_map_iff hf]
+  exact ⟨by rw [hw]; exact (HopfIdeal.kerOfSurjective_toIdeal e.coord e.surjective).symm, hcl⟩
+
+end TauCeti.GeneralLinear

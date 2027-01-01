@@ -21,6 +21,10 @@ identities hold over arbitrary commutative base rings, including in rank zero.
 This uses `TauCeti.Comodule.coordinateBialgHom`, `TauCeti.GeneralLinear.standardComodule`
 and transport of comodules along linear equivalences.
 
+In particular every representation on a finite free module is, in the coordinates given by a basis,
+the standard representation corestricted along its coordinate map
+(`Module.Basis.transport_equivFun`).
+
 A base-valued point `g` acts on the comodule recovered from `f` by the matrix of the point
 `g ∘ f` of `GLₙ` (`Module.Basis.basePointsRepresentation_comoduleOfCoordinateBialgHom`).
 
@@ -114,6 +118,19 @@ theorem comoduleOfCoordinateBialgHom_coordinateBialgHom (b : Basis (Fin n) R M)
   congr 1
   funext i
   rw [GeneralLinear.genericMatrix_apply, Comodule.coordinateBialgHom_X]
+
+/-- **A representation in coordinates.** Transported to `Rⁿ` along the basis `b`, a representation
+is the standard representation of `GLₙ` corestricted along its coordinate map. So
+`b.equivFun` is an isomorphism of representations between the two. -/
+theorem transport_equivFun (b : Basis (Fin n) R M) [Comodule R H M] :
+    Comodule.Transport (R := R) (C := H) b.equivFun =
+      GeneralLinear.corestrictStandardComodule R n (Comodule.coordinateBialgHom (H := H) b) := by
+  let _ := GeneralLinear.corestrictStandardComodule R n (Comodule.coordinateBialgHom (H := H) b)
+  -- The inverse of `b.equivFun` transports the second representation to the first.
+  have h := Comodule.transport_symm (R := R) (C := H) b.equivFun.symm
+  rw [← comoduleOfCoordinateBialgHom, comoduleOfCoordinateBialgHom_coordinateBialgHom,
+    LinearEquiv.symm_symm] at h
+  exact h
 
 /-- Comodule structures on a finite free module correspond to coordinate representation maps.
 The chosen basis specifies the identification of its linear group with `GLₙ`. -/

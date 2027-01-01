@@ -783,6 +783,17 @@ theorem finiteAdelicPointsExtensionContinuousMulEquiv_symm_finiteDiagonal
   (ContinuousMulEquiv.symm_apply_eq _).2
     (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
 
+variable {H' : Type*} [Semiring H'] [HopfAlgebra K H'] in
+/-- The change of the ring of integers carries the subgroup of rational points onto the subgroup of
+rational points. -/
+theorem map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv :
+    (finiteDiagonal R K H').range.map
+        (finiteAdelicPointsExtensionContinuousMulEquiv R K H' B).toMulEquiv.toMonoidHom =
+      (finiteDiagonal B K H').range := by
+  rw [MonoidHom.map_range]
+  exact congrArg MonoidHom.range
+    (MonoidHom.ext finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal)
+
 variable {H' : Type*} [Semiring H'] [Bialgebra K H'] in
 /-- The inverse of the change of the ring of integers is natural in the coordinate bialgebra. -/
 theorem mapDomain_finiteAdelicPointsExtensionContinuousMulEquiv_symm (φ : H →ₐc[K] H')
