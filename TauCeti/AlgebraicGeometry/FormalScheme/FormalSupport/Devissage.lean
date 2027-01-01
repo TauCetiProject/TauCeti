@@ -51,6 +51,10 @@ ideal sheaf `ker i` of `Y`. For `𝒥 = ker i` the hypothesis is `rfl`, and for 
 * `TauCeti.FormalScheme.hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator`: the filtration.
 * `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_eq_sum` and
   `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_of_of_ker_le_annihilator`: the inverse.
+* `TauCeti.FormalScheme.map_ιOfLE_isFinitePresentation_cohK0EquivCohSupported`: after forgetting the
+  support, the dévissage isomorphism is the direct image `K′₀(Y) → K′₀(X)`.
+* `TauCeti.FormalScheme.of_mem_range_cohK0Pushforward`: the class in `K′₀(X)` of a coherent module
+  formally supported on `Y` comes from `K′₀(Y)`.
 * `TauCeti.FormalScheme.map_ιOfLE_cohK0EquivCohSupported`: compatibility with enlarging the support.
 * `TauCeti.FormalScheme.cohK0Pushforward_bijective_of_formallySupported_eq` and
   `TauCeti.FormalScheme.cohK0Pushforward_bijective_of_ker_eq_pow`: direct image is an isomorphism on
@@ -184,7 +188,36 @@ theorem cohK0EquivCohSupported_symm_of_of_ker_le_annihilator (F : 𝒥.cohSuppor
   rw [AddEquiv.symm_apply_eq, cohK0EquivCohSupported_of]
   exact AbelianK0.of_congr (ObjectProperty.isoMk _ e)
 
+/-- The dévissage isomorphism `K′₀(Y) ≃+ K₀(Coh_Y(X))`, followed by the map to `K′₀(X)` which
+forgets the support, is direct image along `i`. -/
+@[simp]
+theorem map_ιOfLE_isFinitePresentation_cohK0EquivCohSupported [X.IsLocallyNoetherian]
+    [EssentiallySmall.{w''} X.Coh] (x : CohK0 Y) :
+    (AbelianK0.map (ObjectProperty.ιOfLE 𝒥.cohSupported_le_isFinitePresentation)
+      (cohK0EquivCohSupported i h x : AbelianK0 𝒥.cohSupported.FullSubcategory) : CohK0 X) =
+      cohK0Pushforward i x := by
+  suffices ((AbelianK0.map (ObjectProperty.ιOfLE 𝒥.cohSupported_le_isFinitePresentation)).comp
+      (cohK0EquivCohSupported (𝒥 := 𝒥) i h).toAddMonoidHom : CohK0 Y →+ CohK0 X) =
+      cohK0Pushforward i from DFunLike.congr_fun this x
+  refine AbelianK0.hom_ext fun G ↦ ?_
+  rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, cohK0EquivCohSupported_of,
+    AbelianK0.map_of, cohK0Pushforward_of]
+  exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
+
 end
+
+/-- The class in `K′₀(X)` of a coherent module which is formally supported on a noetherian closed
+formal subscheme `Y` is a direct image from `K′₀(Y)`. -/
+theorem of_mem_range_cohK0Pushforward [X.IsLocallyNoetherian] [EssentiallySmall.{w''} X.Coh]
+    (i : Y ⟶ X) [IsClosedImmersion i] (F : X.Coh)
+    (hF : (IdealSheafData.ker i).formallySupported F.obj) :
+    (.of F : CohK0 X) ∈ (cohK0Pushforward i : CohK0 Y →+ CohK0 X).range := by
+  let F' : (IdealSheafData.ker i).cohSupported.FullSubcategory :=
+    ⟨F.obj, IdealSheafData.cohSupported_iff.mpr ⟨inferInstance, hF⟩⟩
+  refine ⟨(cohK0EquivCohSupported.{w, u + 1} i rfl).symm (.of F'), ?_⟩
+  rw [← map_ιOfLE_isFinitePresentation_cohK0EquivCohSupported.{w, u + 1, w''} i rfl,
+    AddEquiv.apply_symm_apply, AbelianK0.map_of]
+  exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
 
 /-! ### Changing the closed formal subscheme -/
 

@@ -43,7 +43,10 @@ The structure sheaf is formally supported on `Y` exactly when `𝒥` is locally 
   on `V(𝒥)` is formally supported on the inverse image `V(𝒥 · 𝒪_X)`
   (`formallySupported_extension_pullback`), and direct images along a morphism whose kernel
   contains a power of `𝒥`, such as the inclusion of `V(𝒥 ^ n)`, are formally supported on `V(𝒥)`
-  (`formallySupported_pushforward_of_pow_le_ker`).
+  (`formallySupported_pushforward_of_pow_le_ker`);
+* if `f` is a closed immersion and the direct image of a module is formally supported on `V(𝒥)`,
+  then the module is formally supported on `V(𝒥 · 𝒪_X)`
+  (`formallySupported_extension_of_pushforward`).
 
 No finiteness is assumed on the modules; for coherent modules on a noetherian formal scheme this is
 the notion of support used for `K`-theory with supports.
@@ -326,6 +329,17 @@ theorem formallySupported_extension_pullback {𝒥 : Y.IdealSheafData} {F : Y.Mo
     refine ⟨(Opens.map f.hom.base).obj U, hxU, n, ?_⟩
     rw [← extension_ofOpen, ← extension_pow, ← extension_mul]
     exact (extension_mono hn f).trans (extension_annihilator_le f F)
+
+/-- If direct image along `f : X ⟶ Y` is faithful, for instance if `f` is a closed immersion, and
+the direct image of `G` is formally supported on the closed formal subscheme `V(𝒥)` of `Y`, then `G`
+is formally supported on the inverse image `V(𝒥 · 𝒪_X)`. -/
+theorem formallySupported_extension_of_pushforward {𝒥 : Y.IdealSheafData} (f : X ⟶ Y)
+    [(Modules.pushforward f).Faithful] {G : X.Modules}
+    (h : 𝒥.formallySupported ((Modules.pushforward f).obj G)) :
+    (𝒥.extension f).formallySupported G :=
+  (𝒥.extension f).formallySupported.prop_of_epi
+    ((Modules.pullbackPushforwardAdjunction f).counit.app G)
+    (formallySupported_extension_pullback h f)
 
 /-- Direct images along a morphism `f : X ⟶ Y` whose kernel contains a power of `𝒥`, for instance
 the inclusion of the closed formal subscheme `V(𝒥 ^ n)`, are formally supported on `V(𝒥)`. -/
