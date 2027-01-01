@@ -98,6 +98,9 @@ theorem singularCohomology_modTwo_eq_of_ne_zero {n : ℕ} (hn : finrank ℝ E = 
   have key {x y : X.singularCohomology (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2)
       (ModuleCat.of (ZMod 2) (ZMod 2)) n} (hx : x ≠ 0) (hy : y ≠ 0) : x = y :=
     ZModModule.eq_of_ne_zero_of_rank_le_one (rank_singularCohomology_le_one (ZMod 2) hn) hx hy
+  -- The target of `e` is the restriction of scalars along `f` of the cohomology with coefficients
+  -- `𝟙_ (ModuleCat (ZMod 2))`, whose underlying group is that of the type of `key` by definition:
+  -- `restrictScalars` keeps the carrier, and the unit object is `ModuleCat.of (ZMod 2) (ZMod 2)`.
   exact e.toLinearEquiv.injective (key (e.toLinearEquiv.map_ne_zero_iff.2 ha)
     (e.toLinearEquiv.map_ne_zero_iff.2 hb))
 

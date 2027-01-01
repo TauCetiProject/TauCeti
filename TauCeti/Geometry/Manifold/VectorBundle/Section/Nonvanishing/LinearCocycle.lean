@@ -83,8 +83,12 @@ theorem exists_contMDiffOn_forall_ne_zero_of_linearCocycle (hdim : finrank ℝ E
   refine ⟨fun i x ↦ A (indexAt x) i x (s x), fun i ↦ ?_, fun i x hx h ↦ hs x ?_, fun i j x hx ↦
     (hcomp _ _ _ x ⟨⟨hindex x, hx.1⟩, hx.2⟩ _).symm⟩
   · have : MemTrivializationAtlas (Z.localTriv i) := ⟨mem_range_self i⟩
-    exact ((Z.localTriv i).contMDiffOn_section_baseSet_iff (n := ∞) (IB := I) (s := s)).1
+    have h := ((Z.localTriv i).contMDiffOn_section_baseSet_iff (n := ∞) (IB := I) (s := s)).1
       s.contMDiff.contMDiffOn
+    rw [← VectorBundleCore.baseSet_at] at h
+    simp only [VectorBundleCore.localTriv_apply] at h
+    -- `Z.baseSet`, `Z.indexAt` and `Z.coordChange` are `U`, `indexAt` and `A` by definition of `Z`.
+    exact h
   · -- The fibre `Z.Fiber x` is `F` by definition.
     exact h0 hx h
 

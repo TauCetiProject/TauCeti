@@ -46,8 +46,8 @@ flat connections on `P` through their holonomy.
   `P` is infinitesimally irreducible. The Euler formula then gives `dim H¹_A(ad P) = 6g - 6`
   (`TauCeti.GaugeModuli.finrank_adCohomologyOne_add_six_of_not_liftsAlong`), whether or not the
   finite stabilizer is trivial, and the framed deformation space has dimension `6g - 3`.
-* **The moduli space.** The holonomy tuple embeds the moduli space of flat connections on `P`, with
-  the quotient of the weak Whitney topology, in the holonomy model
+* **The moduli space.** When `B` is compact, the holonomy tuple embeds the moduli space of flat
+  connections on `P`, with the quotient of the weak Whitney topology, in the holonomy model
   `TauCeti.GaugeModuli.relationModuliSO3 (-1) g`, as an open and closed subspace
   (`TauCeti.GaugeModuli.isOpenEmbedding_flatModuliToRelationModuliSO3`,
   `TauCeti.GaugeModuli.isClosedEmbedding_flatModuliToRelationModuliSO3`). Its image consists of the
@@ -57,10 +57,10 @@ flat connections on `P` through their holonomy.
 The holonomy model is the quotient of `relationModuli 2 (-1) g`, a compact manifold of dimension
 `6g - 6` when it is nonempty, by a finite group
 (`TauCeti.GaugeModuli.relationModuliSO3EquivCenterTwistQuotient`). The image is not shown here to
-be the whole model: this file assumes neither that `B` is compact nor that it has dimension `2`.
-When `B` is moreover compact, of dimension `2` and in `Type`, all principal `SO(3)`-bundles over
-`B` with `w₂ ≠ 0` are isomorphic, so the image is the whole model and the holonomy map is a
-homeomorphism; this is proved in
+be the whole model: the embedding theorems assume that `B` is compact, but nothing in this file
+assumes that it has dimension `2`. When `B` is compact, of dimension `2` and in `Type`, all
+principal `SO(3)`-bundles over `B` with `w₂ ≠ 0` are isomorphic, so the image is the whole model
+and the holonomy map is a homeomorphism; this is proved in
 `TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Homeomorph`.
 
 ## Main definitions

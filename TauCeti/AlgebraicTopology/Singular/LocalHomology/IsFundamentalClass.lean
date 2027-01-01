@@ -459,6 +459,8 @@ theorem rank_singularHomology_le_one [T2Space M] [CompactSpace M] [ConnectedSpac
     (K : Type w) [DivisionRing K] :
     Module.rank K (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).obj
       (ModuleCat.of K K)).obj (TopCat.of M) : ModuleCat.{w} K) ≤ 1 := by
+  -- By definition, the value of `singularHomologyFunctor` at `TopCat.of M` is the homology of the
+  -- simplicial set `TopCat.toSSet.obj (TopCat.of M)`, where the classes below live.
   by_cases h : ∃ μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of K K) n :
       ModuleCat.{w} K), μ ≠ 0
   · obtain ⟨μ, hμ⟩ := h

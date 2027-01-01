@@ -26,8 +26,9 @@ scalars and the image of `SU(2)`.
 * `Quaternion.det_unitsToGL`: the determinant of the matrix of `q` is the square of its norm.
 * `Quaternion.specialUnitaryGroupToUnits_injective`,
   `Quaternion.coe_specialUnitaryGroupToUnits_injective`,
-  `Quaternion.coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center`,
   `Quaternion.mem_range_specialUnitaryGroupToUnits_iff`: `SU(2)` is the group of unit quaternions.
+* `Quaternion.coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center`: the unit quaternion
+  of a central element of `SU(2)` is `1` or `-1`.
 * `Quaternion.exists_eq_algebraMap_mul_specialUnitaryGroupToUnits`: the polar decomposition of a
   nonzero quaternion.
 -/

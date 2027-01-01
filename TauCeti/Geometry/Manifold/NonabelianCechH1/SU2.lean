@@ -56,6 +56,9 @@ local notation "I₂" => Matrix.specialUnitaryGroup.model (Fin 2) ℂ
 private noncomputable def quat : SU2 →* ℍ[ℝ] :=
   (Units.coeHom ℍ[ℝ]).comp specialUnitaryGroupToUnits
 
+/-- `quat g` is the coercion of the unit quaternion of `g`. -/
+private theorem quat_apply (g : SU2) : quat g = (specialUnitaryGroupToUnits g : ℍ[ℝ]) := rfl
+
 /-- Conjugation by a central element of `SU(2)`, which is a sign
 (`Quaternion.coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center`), is trivial on the
 quaternions. -/
@@ -84,8 +87,8 @@ theorem SU2.exists_contMDiffOn_mul_eq_mul_of_mem_center (hdim : finrank ℝ E �
   let A (i j : ι) (x : M) : ℍ[ℝ] →L[ℝ] ℍ[ℝ] :=
     ContinuousLinearMap.mul ℝ ℍ[ℝ] (quat (d i j x)) ∘L
       (ContinuousLinearMap.mul ℝ ℍ[ℝ]).flip (quat (d' i j x)⁻¹)
-  have hA (i j x v) : A i j x v = quat (d i j x) * v * quat (d' i j x)⁻¹ :=
-    (mul_assoc _ _ _).symm
+  have hA (i j x v) : A i j x v = quat (d i j x) * v * quat (d' i j x)⁻¹ := by
+    simp [A, mul_assoc]
   have hself : ∀ i, ∀ x ∈ U i, ∀ v, A i i x v = v := by
     intro i x hx v
     obtain ⟨z, hz, h, h'⟩ := hdd' i i i x ⟨⟨hx, hx⟩, hx⟩
@@ -105,19 +108,23 @@ theorem SU2.exists_contMDiffOn_mul_eq_mul_of_mem_center (hdim : finrank ℝ E �
       (contMDiff_coe_specialUnitaryGroupToUnits.comp_contMDiffOn (hd i j))
     have h₂ := (ContinuousLinearMap.mul ℝ ℍ[ℝ]).flip.contMDiff (n := ∞) |>.comp_contMDiffOn
       (contMDiff_coe_specialUnitaryGroupToUnits.comp_contMDiffOn (hd' i j).inv)
+    simp only [A, quat_apply]
     exact h₁.clm_comp h₂
   obtain ⟨s, hs, hs₀, hsA⟩ := exists_contMDiffOn_forall_ne_zero_of_linearCocycle (I := I) (U := U)
     (A := A) (by rw [Quaternion.finrank_eq_four]; omega) hU hcov hself hcomp hsmooth
   obtain ⟨r, hr, hrq⟩ := exists_contMDiffOn_specialUnitaryGroupToUnits_eq
-  -- By definition `quat g` is the coercion of `specialUnitaryGroupToUnits g`.
-  have hrq' (v : ℍ[ℝ]) (hv : v ≠ 0) : quat (r v) = ‖v‖⁻¹ • v := hrq v hv
+  have hrq' (v : ℍ[ℝ]) (hv : v ≠ 0) : quat (r v) = ‖v‖⁻¹ • v := by
+    rw [quat_apply]; exact hrq v hv
   refine ⟨fun i x ↦ r (s i x), fun i ↦ hr.comp (hs i) fun x hx ↦ hs₀ i x hx, fun i j x hx ↦ ?_⟩
-  have hnorm (g : SU2) : ‖quat g‖ = 1 := norm_specialUnitaryGroupToUnits g
+  have hnorm (g : SU2) : ‖quat g‖ = 1 := by
+    rw [quat_apply]; exact norm_specialUnitaryGroupToUnits g
   have hn : ‖s j x‖ = ‖s i x‖ := by
     rw [hsA i j x hx, hA, norm_mul, norm_mul, hnorm, hnorm, one_mul, mul_one]
   have hs : s j x * quat (d' i j x) = quat (d i j x) * s i x := by
     rw [hsA i j x hx, hA, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
   apply coe_specialUnitaryGroupToUnits_injective
+  beta_reduce
+  rw [← quat_apply, ← quat_apply]
   calc quat (r (s j x) * d' i j x)
       = ‖s j x‖⁻¹ • (s j x * quat (d' i j x)) := by
         rw [map_mul, hrq' _ (hs₀ j x hx.2), smul_mul_assoc]

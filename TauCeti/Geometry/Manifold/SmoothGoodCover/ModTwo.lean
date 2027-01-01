@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.Nat.Prime.Basic
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.SingularCohomology
-import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Manifold.TopDegree
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
