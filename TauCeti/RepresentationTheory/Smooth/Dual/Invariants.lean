@@ -17,7 +17,9 @@ identifies the fixed smooth functionals with the algebraic dual of the fixed vec
 extends a functional by precomposing with the averaging projector. This fixed-space dual
 equivalence commutes with smooth transposes for compact open subgroups of invertible pro-order.
 In particular, a fixed smooth functional is determined by its values on the fixed vectors. Every
-smooth functional is fixed by such a subgroup as soon as one exists.
+smooth functional is fixed by such a subgroup as soon as one exists. In that case the smooth dual
+also separates points, if the module is projective
+(`Representation.exists_smoothDual_apply_ne_zero`).
 The general restriction square for every subgroup is proved in `RepresentationTheory.Invariants`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
@@ -191,8 +193,22 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_iff_dualMap_surje
       (σ.smoothDualInvariantsEquiv U hU).apply_symm_apply]
     exact hm
 
-
 end Invariants
+
+/-- A nonzero vector of a smooth representation on a projective module has a nonzero value under
+some smooth functional, as soon as one compact open subgroup of invertible pro-order exists. -/
+theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ≠ 0) :
+    ∃ l : ρ.dual.smoothVectors.toSubmodule, l.val v ≠ 0 := by
+  obtain ⟨U, hUc, hU, hUv⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ
+    hU₀ hA (IsSmooth.mem_smoothVectors v)
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hUc
+  have : IsSmooth (ρ.comp U.toSubgroup.subtype) := .comp continuous_subtypeVal
+  -- A linear form `l` with `l v ≠ 0`, precomposed with the average over `U`, is smooth.
+  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
+  refine ⟨⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l⟩, ?_⟩
+  rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU <|
+    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 (hUv u hu)]
 
 section Field
 
