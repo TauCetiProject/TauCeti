@@ -8,12 +8,9 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.SherringtonKirkpatrick.Basic
 
-import Mathlib.Probability.Distributions.Gaussian.Fernique
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Integral
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Tilted
 import TauCeti.Probability.Distributions.Gaussian.Transforms
