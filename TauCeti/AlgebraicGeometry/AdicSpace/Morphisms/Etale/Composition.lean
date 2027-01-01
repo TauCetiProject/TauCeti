@@ -77,7 +77,7 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
   have : IsTateRing (residueFieldValuation y.val).Completion :=
     (isAnalyticPoint_of_isTateRing y.val).isTateRing_residueFieldCompletion hy.1
   let ε := residueFieldCompletionHom U y
-  have hε := dense_closure_range_residueFieldCompletionHom U y
+  have hε := dense_subfieldClosure_range_residueFieldCompletionHom U y
   have hp := specializes_residueFieldCompletionPoint y.val
   let η := (ε.comp g).comp (c.hom.comp f)
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := B)

@@ -131,7 +131,7 @@ theorem residueFieldCompletionHom_toRingHom :
 
 /-- The image of `A` generates a dense subfield of the completed residue field at a point of
 `Spa(A, A⁺)`. -/
-theorem dense_closure_range_residueFieldCompletionHom :
+theorem dense_subfieldClosure_range_residueFieldCompletionHom :
     Dense (Subfield.closure (Set.range (residueFieldCompletionHom S x).toRingHom) :
       Set (residueFieldValuation x.val).Completion) := by
   refine (dense_setOf_mul_residueFieldCompletionMap_eq x.val).mono ?_

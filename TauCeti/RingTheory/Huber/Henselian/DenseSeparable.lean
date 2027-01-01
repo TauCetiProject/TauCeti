@@ -38,7 +38,8 @@ powers of a pseudouniformiser.
 ## Main definitions and results
 
 * `TauCeti.Huber.eventually_mem_subfield_of_isRoot`: Krasner's lemma: closed subfields containing
-  a point close to a simple root of a polynomial over them contain the root.
+  a given pseudouniformiser, the coefficients of a polynomial and a point close enough to a simple
+  root of it contain the root.
 * `TauCeti.Huber.PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent`: local uniqueness of
   simple roots.
 * `TauCeti.Huber.exists_aeval_eq_zero_mem_nhds`: continuity of simple roots.
