@@ -69,7 +69,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory
-open scoped ContDiff Manifold Distributions NNReal InnerProductSpace
+open scoped ContDiff Manifold Distributions InnerProductSpace
 
 namespace TauCeti
 
@@ -128,11 +128,9 @@ private theorem exists_monoidHom_rpow_of_innerProductSpace [NeZero n]
     hψ hρψ hc ψ _ ρ hρ (Module.finBasis ℂ V) hψ hρψ hP hd.le
   rw [LinearMap.ker_eq_bot.2 hker, Submodule.map_bot] at hker'
   obtain ⟨Λ, h1, hΛ, hneg, hposP⟩ := hPe.exists_monoidHom_rpow hE hP hd hA h hpos hker'
-  have hz (z : ℝ) : ∃ σ : ℝ≥0, z = σ ∨ z = -σ := (le_total 0 z).elim
-    (fun hz ↦ ⟨⟨z, hz⟩, .inl rfl⟩) fun hz ↦ ⟨⟨-z, neg_nonneg.2 hz⟩, .inr (neg_neg z).symm⟩
   refine ⟨Λ, h1, hΛ, fun z u v ↦ ?_, fun z lam u hu ↦ ?_⟩
   · rw [← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp]
-    obtain ⟨σ, rfl | rfl⟩ := hz z
+    obtain ⟨σ, rfl | rfl⟩ := z.nnreal_dichotomy
     · -- The positive powers of the realization are self-adjoint.
       obtain ⟨hu, hu'⟩ := hposP σ u
       obtain ⟨hv, hv'⟩ := hposP σ v
@@ -148,7 +146,7 @@ private theorem exists_monoidHom_rpow_of_innerProductSpace [NeZero n]
     have hu' := sectionChartSobolevRealization_toLp_of_eq_smul hμ hc ψ e ρ hρ (Module.finBasis ℂ V)
       hψ hρψ hd.le hP hu
     refine ContMDiffSection.toLp_injective 2 μ ?_
-    obtain ⟨σ, rfl | rfl⟩ := hz z
+    obtain ⟨σ, rfl | rfl⟩ := z.nnreal_dichotomy
     · obtain ⟨_, hσ⟩ := hposP σ u
       obtain ⟨_, hσ'⟩ := LinearPMap.posPow_apply_of_apply_eq_smul hpos hker' σ ⟨_, hdom⟩ hu'
       rw [← hσ, map_smul]
@@ -202,8 +200,9 @@ theorem exists_monoidHom_rpow_of_forall_integral_inner_eq [NeZero n]
   have hQ := conj_mem_sectionClassicalPseudodifferentialOperators hP S.symm hS₀' hS₀
   have hQe := hPe.conj hP S.symm hS₀' hS₀
   have hσ x ξ : sectionClassicalPrincipalSymbol d (S.symm.conj P) x ξ =
-      sectionClassicalPrincipalSymbol d P x ξ :=
-    sectionClassicalPrincipalSymbol_conj_of_apply_eq hP (L := fun x ↦ .refl ℂ (E x)) hS' x ξ
+      sectionClassicalPrincipalSymbol d P x ξ := by
+    rw [sectionClassicalPrincipalSymbol_conj_of_apply_eq hP (L := fun x ↦ .refl ℂ (E x)) hS',
+      LinearEquiv.conj_refl]
   obtain ⟨Λ, h1, hΛ, hsymm, heig⟩ := hQe.exists_monoidHom_rpow_of_innerProductSpace hμ hE' hQ hd
     (fun u v ↦ by simpa only [hPS, hS] using hPP (S u) (S v))
     (fun u ↦ by simpa only [hPS, hS] using hPnn (S u))
@@ -220,8 +219,9 @@ theorem exists_monoidHom_rpow_of_forall_integral_inner_eq [NeZero n]
     rw [h1, hPS, LinearEquiv.apply_symm_apply]
   · obtain ⟨hz, hze, hzσ⟩ := hΛ z
     refine ⟨conj_mem_sectionClassicalPseudodifferentialOperators hz S hS₀ hS₀',
-      hze.conj hz S hS₀ hS₀', fun x ξ ↦ (sectionClassicalPrincipalSymbol_conj_of_apply_eq hz
-        (L := fun x ↦ .refl ℂ (E x)) hS x ξ).trans ((hzσ x ξ).trans ?_)⟩
+      hze.conj hz S hS₀ hS₀', fun x ξ ↦ ?_⟩
+    rw [sectionClassicalPrincipalSymbol_conj_of_apply_eq hz (L := fun x ↦ .refl ℂ (E x)) hS,
+      LinearEquiv.conj_refl, hzσ]
     obtain rfl | hξ := eq_or_ne ξ 0
     · simp
     have := VectorBundle.finiteDimensional ℂ V E x

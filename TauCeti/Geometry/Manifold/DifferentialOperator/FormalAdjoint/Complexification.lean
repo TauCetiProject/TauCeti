@@ -419,17 +419,6 @@ theorem IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset
 
 end LinearMap
 
-/-- Conjugation `a ↦ tmulConj a` of `ℂ ⊗ V` is antiunitary for the Hermitian metric of the
-complexification of a Riemannian metric `g`. -/
-private theorem inner_tmulConj_left (g : ContMDiffRiemannianMetric I n F V) (x : M)
-    (a b : ℂ ⊗[ℝ] V x) :
-    letI := fun x ↦ g.complexificationNormedAddCommGroup x
-    letI := fun x ↦ g.complexificationInnerProductSpace x
-    ⟪tmulConj (V x) a, b⟫_ℂ = conj ⟪a, tmulConj (V x) b⟫_ℂ := by
-  rw [g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-    g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-    ← LinearMap.BilinForm.sesqComplexification_tmulConj_tmulConj, tmulConj_tmulConj]
-
 /-- **Conjugation preserves adjoint identities.** Two complex-linear operators between the smooth
 sections of `ℂ ⊗ V` and `ℂ ⊗ W` satisfy `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for the Hermitian metrics
 of the complexifications of `gV` and `gW` exactly when their conjugates `Pᶜ` and `Qᶜ`
@@ -452,8 +441,9 @@ theorem ContMDiffSection.forall_integral_inner_intrinsicConj_eq_iff [MeasurableS
   let := fun x ↦ gW.complexificationNormedAddCommGroup x
   let := fun x ↦ gW.complexificationInnerProductSpace x
   have hV (x : M) (a b : ℂ ⊗[ℝ] V x) : ⟪a, tmulConj (V x) b⟫_ℂ = conj ⟪tmulConj (V x) a, b⟫_ℂ := by
-    rw [inner_tmulConj_left gV, Complex.conj_conj]
-  simp only [intrinsicConj_apply, conjEquiv_apply, hV, inner_tmulConj_left gW, integral_conj,
+    rw [gV.complexificationInnerProductSpace_inner_tmulConj_left, Complex.conj_conj]
+  simp only [intrinsicConj_apply, conjEquiv_apply, hV,
+    gW.complexificationInnerProductSpace_inner_tmulConj_left, integral_conj,
     (starRingEnd ℂ).injective.eq_iff]
   simp only [← conjEquiv_apply]
   refine ⟨fun h u v ↦ ?_, fun h u v ↦ h _ _⟩

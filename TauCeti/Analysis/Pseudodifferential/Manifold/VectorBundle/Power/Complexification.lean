@@ -139,15 +139,13 @@ theorem exists_monoidHom_rpow_complexifyLinearMap [NeZero n]
   -- eigensections of `P_ℂ`, since conjugation preserves them. So `Λ z` is real.
   have hreal (z : Multiplicative ℝ) : ∃ R : Module.End ℝ Cₛ^∞⟮I₀; F, V⟯,
       complexifyLinearMap R = (Λ z).val := by
+    obtain ⟨z, rfl⟩ := Multiplicative.ofAdd.surjective z
     refine intrinsicConj_eq_self_iff.1 (hPe.eq_of_forall_apply_eq_of_apply_eq_smul hμ hE hP hm hPP'
-      ((forall_integral_inner_intrinsicConj_eq_iff (P := (Λ z).val) (Q := (Λ z).val)).2
-        (hsymm z.toAdd)) (hsymm z.toAdd) fun u lam hu ↦ ?_)
+      (forall_integral_inner_intrinsicConj_eq_iff.2 (hsymm z)) (hsymm z) fun u lam hu ↦ ?_)
     have hu' : complexifyLinearMap P (conjEquiv I₀ F ∞ V u) = (lam : ℂ) • conjEquiv I₀ F ∞ V u := by
       rw [complexifyLinearMap_conjEquiv, hu, map_smulₛₗ, Complex.conj_ofReal]
-    have h : (Λ z).val (conjEquiv I₀ F ∞ V u) = ((lam ^ z.toAdd : ℝ) : ℂ) • conjEquiv I₀ F ∞ V u :=
-      heig z.toAdd lam _ hu'
-    rw [intrinsicConj_apply, h, map_smulₛₗ, Complex.conj_ofReal, conjEquiv_conjEquiv]
-    exact (heig z.toAdd lam u hu).symm
+    rw [intrinsicConj_apply, heig z lam _ hu', map_smulₛₗ, Complex.conj_ofReal,
+      conjEquiv_conjEquiv, heig z lam u hu]
   choose R hR using hreal
   let R' : Multiplicative ℝ →* Module.End ℝ Cₛ^∞⟮I₀; F, V⟯ :=
     { toFun := R
