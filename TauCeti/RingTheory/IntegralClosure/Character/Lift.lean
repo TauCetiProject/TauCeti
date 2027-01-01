@@ -7,10 +7,11 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Flat.Stability
-import Mathlib.RingTheory.Ideal.GoingDown
 import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.IntegralClosure.Character.Descent
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 
 /-!
@@ -29,22 +30,22 @@ of the Deligne–Serre lifting lemma; which lifted characters occur on a given m
 question.
 
 The proof is the Deligne–Serre argument for the ring `D = O ⊗[R] B`, which is integral and flat
-over `O`. The kernel `𝔐` of the character `red ⊗ φ` of `D` is prime. Going down along `O → D`
-gives a prime `𝔑 ⊆ 𝔐` of `D` meeting `O` in zero. The domain `D ⧸ 𝔑` is integral over `O` and
-contains it, so the inclusion of `O` in `Ω` extends to a map `D ⧸ 𝔑 → Ω`, which is injective by
-incomparability. This gives an `O`-algebra map `θ : D → Ω` with `ker θ ⊆ 𝔐`
-(`Ideal.exists_algHom_ker_le`). The values of `θ` are integral over `O`, hence over `R`, so they
-lie in `O`. For `d ∈ D` the difference `d - θ d` lies in `ker θ ⊆ 𝔐`, so `red (θ d)` is the value
-of `red ⊗ φ` at `d`; at `d = 1 ⊗ b` this is `φ b`.
+over `O`, hence has going down over `O`. The kernel `𝔐` of the character `red ⊗ φ` of `D` is
+prime. Going down along `O → D` gives a prime `𝔑 ⊆ 𝔐` of `D` meeting `O` in zero. The domain
+`D ⧸ 𝔑` is integral over `O` and contains it, so the inclusion of `O` in `Ω` extends to a map
+`D ⧸ 𝔑 → Ω`, which is injective by incomparability. This gives an `O`-algebra map `θ : D → Ω`
+with `ker θ ⊆ 𝔐` (`Ideal.exists_algHom_ker_le`). The values of `θ` are integral over `O`, which
+is integrally closed in `Ω`, so they lie in `O`. For `d ∈ D` the difference `d - θ d` lies in
+`ker θ ⊆ 𝔐`, so `red (θ d)` is the value of `red ⊗ φ` at `d`; at `d = 1 ⊗ b` this is `φ b`.
 
-Flatness cannot be dropped. For `R = ℤ`, `Ω = ℂ`, `B = ℤ × 𝔽_p` and `φ` the projection to
-ring map `ψ : B → O` kills `(0, 1)`, since `p • (0, 1) = 0` and `O` has characteristic zero, while
-`φ (0, 1) = 1`.
+Flatness cannot be dropped. For `R = ℤ`, `Ω = ℂ`, `B = ℤ × 𝔽_p`, `k = 𝔽_p` and `φ` the
+projection to `𝔽_p`, every ring map `ψ : B → O` kills `(0, 1)`, since `p • (0, 1) = 0` and `O` has
+characteristic zero, while `φ (0, 1) = 1`.
 
 ## Main results
 
-* `Ideal.exists_algHom_ker_le`: every prime of an integral, flat algebra over a subring of an
-  algebraically closed field contains the kernel of an algebra map to that field.
+* `Ideal.exists_algHom_ker_le`: every prime of an integral algebra with going down over a subring
+  of an algebraically closed field contains the kernel of an algebra map to that field.
 * `AlgHom.exists_integralClosure_lift`: a character of an integral, flat `R`-algebra with values
   in a domain lifts through any `R`-algebra map from the integral closure of `R` in an
   algebraically closed field.
@@ -61,14 +62,16 @@ open TensorProduct
 
 namespace Ideal
 
-/-- **Every prime of a flat integral extension contains the kernel of an embedding.** Let `D` be
-an integral, flat algebra over a subring `A` of an algebraically closed field `Ω`. Every prime `𝔐`
-of `D` contains the kernel of some `A`-algebra map `D → Ω`. -/
+/-- **Every prime of an integral extension with going down contains the kernel of an embedding.**
+Let `D` be an integral algebra with going down, for instance an integral flat one, over a subring
+`A` of an algebraically closed field `Ω`. Every prime `𝔐` of `D` contains the kernel of some
+`A`-algebra map `D → Ω`. -/
 theorem exists_algHom_ker_le {A D Ω : Type*} [CommRing A] [CommRing D] [Algebra A D] [Field Ω]
-    [IsAlgClosed Ω] [Algebra A Ω] [FaithfulSMul A Ω] [Algebra.IsIntegral A D] [Module.Flat A D]
+    [IsAlgClosed Ω] [Algebra A Ω] [FaithfulSMul A Ω] [Algebra.IsIntegral A D]
+    [Algebra.HasGoingDown A D]
     (𝔐 : Ideal D) [𝔐.IsPrime] : ∃ θ : D →ₐ[A] Ω, RingHom.ker (θ : D →+* Ω) ≤ 𝔐 := by
   have := (FaithfulSMul.algebraMap_injective A Ω).isDomain
-  -- Going down along the flat map `A → D` gives a prime `𝔑 ⊆ 𝔐` over the zero ideal of `A`.
+  -- Going down along `A → D` gives a prime `𝔑 ⊆ 𝔐` over the zero ideal of `A`.
   obtain ⟨𝔑, h𝔑𝔐, h𝔑, h𝔑0⟩ :=
     exists_ideal_le_liesOver_of_le (p := (⊥ : Ideal A)) (q := 𝔐.under A) 𝔐 bot_le
   have hinj : Function.Injective (algebraMap A (D ⧸ 𝔑)) := by
@@ -111,13 +114,11 @@ theorem exists_integralClosure_lift [Algebra.IsIntegral R B] [Module.Flat R B]
   have : (RingHom.ker (Φ : integralClosure R Ω ⊗[R] B →+* k)).IsPrime := RingHom.ker_isPrime _
   obtain ⟨θ, hθ⟩ := Ideal.exists_algHom_ker_le (A := integralClosure R Ω) (Ω := Ω)
     (RingHom.ker (Φ : integralClosure R Ω ⊗[R] B →+* k))
-  -- The values of `θ` are integral over `O`, hence over `R`: they lie in `O`.
-  have hθmem (d : integralClosure R Ω ⊗[R] B) : θ d ∈ integralClosure R Ω :=
-    isIntegral_trans (θ d) ((Algebra.IsIntegral.isIntegral (R := integralClosure R Ω) d).map θ)
+  -- The values of `θ` are integral over `O`, which is integrally closed in `Ω`: they lie in `O`.
   let ψ : B →ₐ[R] integralClosure R Ω :=
-    ((θ.restrictScalars R).comp Algebra.TensorProduct.includeRight).codRestrict _
-      fun b ↦ hθmem _
-  have hψ (b : B) : (ψ b : Ω) = θ (1 ⊗ₜ[R] b) := coe_codRestrict _ _ _ b
+    (θ.codRestrictOfIsIntegrallyClosedIn.restrictScalars R).comp Algebra.TensorProduct.includeRight
+  have hψ (b : B) : (ψ b : Ω) = θ (1 ⊗ₜ[R] b) :=
+    algebraMap_codRestrictOfIsIntegrallyClosedIn θ _
   refine ⟨ψ, AlgHom.ext fun b ↦ ?_⟩
   -- `1 ⊗ b - ψ b ⊗ 1` is killed by `θ`, hence by `red ⊗ φ`.
   have hmem : (1 : integralClosure R Ω) ⊗ₜ[R] b - ψ b ⊗ₜ[R] (1 : B) ∈

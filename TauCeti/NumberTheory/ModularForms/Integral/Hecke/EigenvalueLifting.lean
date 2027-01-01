@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
 import TauCeti.NumberTheory.ModularForms.Integral.Lattice
 import TauCeti.NumberTheory.MulChar.Basic
-import TauCeti.RingTheory.IntegralClosure.CharacterLift
+import TauCeti.RingTheory.IntegralClosure.Character.Lift
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -148,6 +148,18 @@ private def IsGood (χ : (ZMod N)ˣ →* ℂˣ)
   (∀ f ∈ cuspFormCharSpace k χ, T f ∈ cuspFormCharSpace k χ) ∧
     ∀ f ∈ cuspFormCharSpace k χ, f ∈ redZero red → T f ∈ redZero red
 
+/-- If `T` and `S` act on `g` modulo `red` by `x` and `y`, then `T + S` acts by `x + y`. -/
+private theorem add_sub_smul_mem_redZero
+    {T S : Module.End ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)} {x y : integralClosure ℤ ℂ}
+    (hx : T g - (x : ℂ) • g ∈ redZero red) (hy : S g - (y : ℂ) • g ∈ redZero red) :
+    (T + S) g - ((x + y : integralClosure ℤ ℂ) : ℂ) • g ∈ redZero red := by
+  have heq : (T + S) g - ((x + y : integralClosure ℤ ℂ) : ℂ) • g =
+      (T g - (x : ℂ) • g) + (S g - (y : ℂ) • g) := by
+    rw [LinearMap.add_apply, Subalgebra.coe_add, add_smul]
+    abel
+  rw [heq]
+  exact add_mem hx hy
+
 /-- If `T` and `S` act on `g` modulo `red` by `x` and `y`, then `T S` acts by `x y`. -/
 private theorem mul_sub_smul_mem_redZero (hg : g ∈ cuspFormCharSpace k χ)
     {T S : Module.End ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)} (hT : IsGood red χ T)
@@ -200,18 +212,25 @@ private theorem isGood_and_exists_of_mem [NeZero N] (hg : g ∈ cuspFormCharSpac
     obtain ⟨hTg, x, hx⟩ := hT
     obtain ⟨hSg, y, hy⟩ := hS
     refine ⟨⟨fun f hf ↦ add_mem (hTg.1 f hf) (hSg.1 f hf),
-      fun f hf hf' ↦ add_mem (hTg.2 f hf hf') (hSg.2 f hf hf')⟩, x + y, ?_⟩
-    have heq : (T + S) g - ((x + y : integralClosure ℤ ℂ) : ℂ) • g =
-        (T g - (x : ℂ) • g) + (S g - (y : ℂ) • g) := by
-      rw [LinearMap.add_apply, Subalgebra.coe_add, add_smul]
-      abel
-    rw [heq]
-    exact add_mem hx hy
+      fun f hf hf' ↦ add_mem (hTg.2 f hf hf') (hSg.2 f hf hf')⟩, x + y,
+      add_sub_smul_mem_redZero red hx hy⟩
   | mul T S _ _ hT hS =>
     obtain ⟨hTg, x, hx⟩ := hT
     obtain ⟨hSg, y, hy⟩ := hS
     exact ⟨⟨fun f hf ↦ hTg.1 _ (hSg.1 f hf), fun f hf hf' ↦ hTg.2 _ (hSg.1 f hf) (hSg.2 f hf hf')⟩,
       x * y, mul_sub_smul_mem_redZero red hg hTg hSg hx hy⟩
+
+/-- If `red` kills every coefficient of `c g`, where the `q`-expansion of `g` is the image of a
+series `G` over `O`, then `red c` kills every coefficient of `G` modulo `red`. -/
+private theorem red_mul_coeff_eq_zero {G : PowerSeries (integralClosure ℤ ℂ)}
+    (hG : qExpansion 1 g = G.map (algebraMap _ ℂ)) {c : integralClosure ℤ ℂ}
+    (hc : (c : ℂ) • g ∈ redZero red) (n : ℕ) : red c * red (PowerSeries.coeff n G) = 0 := by
+  have h := (mem_redZero red).1 hc n
+  -- the `n`-th coefficient of `c g` is the image of `c * G.coeff n`
+  rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N), map_smul,
+    CuspForm.qExpansionCoeffₗ_apply, hG] at h
+  rw [← map_mul, ← coe_mem_redKer_iff]
+  simpa using h
 
 variable [IsDomain R]
 
@@ -229,11 +248,8 @@ private theorem red_eq_of_sub_smul_mem_redZero {G : PowerSeries (integralClosure
       ((y - x : integralClosure ℤ ℂ) : ℂ) • g := by
     rw [Subalgebra.coe_sub, sub_smul]
     abel
-  have hmem := (mem_redZero red).1 (hsub ▸ sub_mem hx hy) n
-  rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N), map_smul,
-    CuspForm.qExpansionCoeffₗ_apply, hG, PowerSeries.coeff_map, Subalgebra.algebraMap_apply,
-    smul_eq_mul, ← Subalgebra.coe_mul, coe_mem_redKer_iff, map_mul, map_sub, mul_eq_zero,
-    sub_eq_zero] at hmem
+  have hmem := red_mul_coeff_eq_zero red hG (hsub ▸ sub_mem hx hy) n
+  rw [map_sub, mul_eq_zero, sub_eq_zero] at hmem
   exact (hmem.resolve_right hn).symm
 
 /-- The residual character of the integral Hecke algebra on a residual eigenvector `g`: every
@@ -272,15 +288,7 @@ private theorem exists_algHom_heckeTDiamondCuspIntegralAlgebra [NeZero N]
         exact zero_mem _
       map_add' T S := by
         rw [← map_add]
-        refine hred ?_
-        have heq : ((T + S : heckeTDiamondCuspIntegralAlgebra N k) : Module.End ℂ _) g -
-            ((x T + x S : integralClosure ℤ ℂ) : ℂ) • g =
-            ((T : Module.End ℂ _) g - (x T : ℂ) • g) +
-              ((S : Module.End ℂ _) g - (x S : ℂ) • g) := by
-          rw [Subalgebra.coe_add, LinearMap.add_apply, Subalgebra.coe_add, add_smul]
-          abel
-        rw [heq]
-        exact add_mem (hx T) (hx S) }
+        exact hred (add_sub_smul_mem_redZero red (hx T) (hx S)) }
   exact ⟨φ.toIntAlgHom, fun T y hy ↦ hred hy⟩
 
 open scoped IsMulCommutative in
@@ -323,31 +331,32 @@ theorem exists_eigenform_of_residual_eigenvector [NeZero N]
     (fun T _ hx ↦ apply_mem_diamondIntegral_of_mem_heckeTDiamondCuspIntegralAlgebra T.property hx)
     ψℂ
     (by rw [(RingHom.injective_iff_ker_eq_bot _).1 Subtype.val_injective]; exact bot_le)
+  have hfT (T : heckeTDiamondCuspIntegralAlgebra N k) :
+      (T : Module.End ℂ _) f = (ψ T : ℂ) • f := by
+    simpa [ψℂ] using hf T
   -- its diamond eigenvalues form its nebentypus `χ'`
   let δ : (ZMod N)ˣ →* heckeTDiamondCuspIntegralAlgebra N k :=
     { toFun d := ⟨diamondOpCusp k d, diamondOpCusp_mem_heckeTDiamondCuspIntegralAlgebra N k d⟩
       map_one' := Subtype.ext (diamondOpCusp_one k)
       map_mul' d e := Subtype.ext (diamondOpCusp_mul k d e) }
+  have hδ (d : (ZMod N)ˣ) : (δ d : Module.End ℂ _) = diamondOpCusp k d := by simp [δ]
   let χ' : (ZMod N)ˣ →* ℂˣ := ((ψℂ : heckeTDiamondCuspIntegralAlgebra N k →* ℂ).comp δ).toHomUnits
+  have hχ' (d : (ZMod N)ˣ) : (χ' d : ℂ) = ψ (δ d) := by simp [χ', ψℂ]
   have hfχ : f ∈ cuspFormCharSpace k χ' := (mem_cuspFormCharSpace_iff k χ' f).2 fun d ↦ by
-    rw [diamondOpCuspHom_apply]
-    exact hf (δ d)
+    rw [diamondOpCuspHom_apply, ← hδ, hfT, hχ']
   -- `f` is an eigenvector of every `Tₚ`; normalize it
   let t (p : ℕ) : heckeTDiamondCuspIntegralAlgebra N k :=
     if hp : p.Prime then ⟨_, heckeTCuspNat_mem_heckeTDiamondCuspIntegralAlgebra N k hp⟩ else 1
   have ht (p : ℕ) (hp : p.Prime) :
-      t p = ⟨_, heckeTCuspNat_mem_heckeTDiamondCuspIntegralAlgebra N k hp⟩ := by
+      (t p : Module.End ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) =
+        heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) := by
     simp [t, hp]
   obtain ⟨F, -, hF1, hFχ, hFa⟩ := Eigenform.exists_normalized_of_forall_prime hfχ hf0
-    (fun p ↦ ψℂ (t p)) fun p hp ↦ by
-      rw [ht p hp]
-      exact hf ⟨_, heckeTCuspNat_mem_heckeTDiamondCuspIntegralAlgebra N k hp⟩
+    (fun p ↦ ψ (t p)) fun p hp ↦ by rw [← ht p hp, hfT]
   refine ⟨F, hF1, fun d ↦ ?_, fun p hp ↦ ⟨ψ (t p), (hFa p hp).symm, hred _ (c p) ?_⟩⟩
   · have hχ : IsIntegral ℤ (χ d : ℂ) := χ.isIntegral_coe_apply d
-    refine ⟨ψ (δ d), ⟨_, hχ⟩, by rw [hFχ]; rfl, rfl, hred (δ d) ⟨_, hχ⟩ ?_⟩
-    -- `δ d` is the diamond operator `⟨d⟩`, by the definition of the local monoid hom `δ`
-    change diamondOpCusp k d g - (χ d : ℂ) • g ∈ redZero red
-    rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hg, sub_self]
+    refine ⟨ψ (δ d), ⟨_, hχ⟩, by rw [hFχ, hχ'], rfl, hred (δ d) ⟨_, hχ⟩ ?_⟩
+    rw [hδ, diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hg, sub_self]
     exact zero_mem _
   · rw [ht p hp]
     exact hc' p hp

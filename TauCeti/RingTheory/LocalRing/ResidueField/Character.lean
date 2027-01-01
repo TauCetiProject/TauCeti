@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.IntegralClosure.Character.Lift
 
 /-!
 # Residual characters of algebras over a local ring
@@ -70,29 +70,14 @@ theorem exists_isPrime_le_ker_under_eq_bot [IsDomain O] [Algebra.HasGoingDown O 
 /-- An integral algebra `H` with going down over a local domain `O` has an `O`-algebra map to an
 algebraic closure of the fraction field `K` of `O` whose kernel lies in the kernel of a given
 residual character. -/
-theorem exists_algHom_algebraicClosure_ker_le [IsDomain O] [Algebra.HasGoingDown O H]
+theorem exists_algHom_algebraicClosure_ker_le [Algebra.HasGoingDown O H]
     [Algebra.IsIntegral O H] (χ : H →ₐ[O] ResidueField O) (K : Type*) [Field K] [Algebra O K]
     [IsFractionRing O K] :
     ∃ φ : H →ₐ[O] AlgebraicClosure K,
       RingHom.ker (φ : H →+* AlgebraicClosure K) ≤ RingHom.ker (χ : H →+* ResidueField O) := by
-  obtain ⟨P, hPQ, hP, hbot⟩ := χ.exists_isPrime_le_ker_under_eq_bot
-  have hinj : Function.Injective (algebraMap O (H ⧸ P)) := by
-    rw [RingHom.injective_iff_ker_eq_bot, ← hbot]
-    ext x
-    simp [Ideal.under, ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq_zero_iff_mem]
-  have hΩ := algebraMap_injective_of_field_isFractionRing O (AlgebraicClosure K) K
-    (AlgebraicClosure K)
-  have := Module.isTorsionFree_iff_algebraMap_injective.mpr hinj
-  have := Module.isTorsionFree_iff_algebraMap_injective.mpr hΩ
-  have : Algebra.IsAlgebraic O (H ⧸ P) := Algebra.IsIntegral.isAlgebraic
-  let ι : H ⧸ P →ₐ[O] AlgebraicClosure K := IsAlgClosed.lift
-  -- `ι` is injective: its kernel meets `O` only in zero, and `H ⧸ P` is integral over `O`.
-  have hι : Function.Injective ι :=
-    (RingHom.injective_iff_ker_eq_bot (ι : H ⧸ P →+* AlgebraicClosure K)).mpr <|
-    Ideal.eq_bot_of_under_eq_bot (R := O) <| by
-      ext x
-      simp [map_eq_zero_iff _ hΩ]
-  refine ⟨ι.comp (Ideal.Quotient.mkₐ O P), fun x hx ↦ hPQ ?_⟩
-  simpa [map_eq_zero_iff _ hι, Ideal.Quotient.eq_zero_iff_mem] using hx
+  have := (faithfulSMul_iff_algebraMap_injective O (AlgebraicClosure K)).2 <|
+    algebraMap_injective_of_field_isFractionRing O (AlgebraicClosure K) K (AlgebraicClosure K)
+  have := RingHom.ker_isPrime (χ : H →+* ResidueField O)
+  exact Ideal.exists_algHom_ker_le _
 
 end AlgHom

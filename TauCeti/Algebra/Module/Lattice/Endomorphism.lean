@@ -210,12 +210,13 @@ theorem AlgHom.exists_ne_zero_forall_apply_eq_smul_of_isFullLattice {L : Submodu
     ∃ v : V, v ≠ 0 ∧ ∀ a, ρ a v = ψ a • v := by
   -- `A` acts on the lattice `L` through the restriction `σ` of `ρ`.
   let σ : A →ₐ[R] Module.End R L :=
-    { toFun a := ((ρ a).restrictScalars R).restrict (hρ a)
-      map_one' := by ext; simp [LinearMap.restrict_apply]
-      map_mul' a b := by ext; simp only [map_mul]; rfl
-      map_zero' := by ext; simp [LinearMap.restrict_apply]
-      map_add' a b := by ext; simp only [map_add]; rfl
-      commutes' r := by ext; simp [LinearMap.restrict_apply, Algebra.algebraMap_eq_smul_one] }
+    { toFun a := ((ρ a).restrictScalars R).restrict fun x hx ↦ by
+        simpa only [LinearMap.coe_restrictScalars] using hρ a x hx
+      map_one' := by ext; simp
+      map_mul' a b := by ext; simp
+      map_zero' := by ext; simp
+      map_add' a b := by ext; simp
+      commutes' r := by ext; simp [Algebra.algebraMap_eq_smul_one] }
   have hσ (a : A) (x : L) : (σ a x : V) = ρ a x := rfl
   let _ : Module A L := Module.compHom L σ.toRingHom
   have := σ.isScalarTower_compHom (M := L)
