@@ -465,12 +465,30 @@ theorem sum_range_weighted_diag_flip_of_eq_zero {ι B : Type*} [AddCommMonoid B]
     obtain ⟨ha, hi, hq⟩ := hmem
     exact not_or.mp (mt (hzero a ha i hi q hq) hne) |>.imp Nat.lt_of_not_ge Nat.lt_of_not_ge
 
+/-- Scalars compatible with the multiplication on both sides commute on products, even if they do
+not commute with each other. -/
+private theorem smul_smul_mul_comm {R B : Type*} [Mul B] [SMul R B] [IsScalarTower R B B]
+    [SMulCommClass R B B] (r s : R) (b c : B) : r • s • (b * c) = s • r • (b * c) := by
+  rw [← mul_smul_comm, ← smul_mul_assoc, mul_smul_comm, smul_mul_assoc]
+
+/-- A power of a product of two scalars acts on products as the product of the powers, even if the
+scalars do not commute with each other. -/
+private theorem mul_pow_smul_mul_eq {R B : Type*} [Monoid R] [Mul B] [SMul R B] [IsScalarTower R R B]
+    [IsScalarTower R B B] [SMulCommClass R B B] (t u : R) (k : ℕ) (b c : B) :
+    (t * u) ^ k • (b * c) = t ^ k • u ^ k • (b * c) := by
+  have hmul (r s : R) (x : B) : (r * s) • x = r • s • x := smul_assoc r s x
+  induction k generalizing b c with
+  | zero => rw [pow_zero, pow_zero, pow_zero, ← hmul, one_mul]
+  | succ k ih =>
+    rw [pow_succ, pow_succ, pow_succ, hmul, hmul, hmul, hmul, ← mul_smul_comm u,
+      ← smul_mul_assoc t, ih, smul_mul_assoc, smul_smul_mul_comm, mul_smul_comm]
+
 /-- A coefficient-one normal-ordering identity for three sequences gives a factorization of their
 finite generating sums, provided the reordered terms vanish when `N ≤ p + k` or `N ≤ q + k`.
 The inner index `k` contributes one power of each parameter per step, giving the factor
-`(t * u) ^ k`. The scalar parameters only need a commutative monoid. The products of coefficients
-are left-associated, so their multiplication can be nonassociative. -/
-theorem sum_smul_mul_sum_smul_of_mul_eq_sum {R : Type*} [CommMonoid R]
+`(t * u) ^ k`. The scalar parameters only need a monoid, which need not be commutative. The products
+of coefficients are left-associated, so their multiplication can be nonassociative. -/
+theorem sum_smul_mul_sum_smul_of_mul_eq_sum {R : Type*} [Monoid R]
     {B : Type*} [NonUnitalNonAssocSemiring B] [DistribSMul R B] [IsScalarTower R R B]
     [IsScalarTower R B B] [SMulCommClass R B B]
     (Dx Dy Dz : ℕ → B) (N : ℕ)
@@ -490,8 +508,12 @@ theorem sum_smul_mul_sum_smul_of_mul_eq_sum {R : Type*} [CommMonoid R]
   rw [hterm, sum_range_weighted_diag_flip_of_eq_zero (range N) id id
     (I := fun m n => range (min m n + 1))]
   · conv_rhs => simp only [sum_mul_sum, ← sum_product']
-    simp only [sum_product, smul_mul_smul_comm, id_eq, Nat.add_sub_cancel, mul_pow, pow_add]
-    simp only [mul_assoc, mul_left_comm, mul_comm]
+    simp only [sum_product, id_eq, Nat.add_sub_cancel]
+    refine sum_congr rfl fun p _ ↦ sum_congr rfl fun k _ ↦ sum_congr rfl fun q _ ↦ ?_
+    have hmul (r s : R) (x : B) : (r * s) • x = r • s • x := smul_assoc r s x
+    simp only [smul_mul_assoc, mul_smul_comm, pow_add, hmul]
+    rw [smul_smul_mul_comm ((t * u) ^ k), mul_pow_smul_mul_eq, ← mul_smul_comm (u ^ k),
+      smul_smul_mul_comm (t ^ k)]
   · intro m hm n _ k
     simp only [mem_range, Nat.lt_succ_iff, le_min_iff, id_eq]
     omega

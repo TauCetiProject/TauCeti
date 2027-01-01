@@ -350,7 +350,7 @@ private theorem exists_nthProduct_nthProduct_sub_apply_eq_sum (A B C : VertexOpe
       show n + m + k - (j : ℤ) - i = m + n + k - i - j by ring,
       show m + n + k - ((i : ℤ) + j) = m + n + k - i - j by ring, add_comm n m, add_comm j i]
     module
-  · rw [← TauCeti.sum_range_triangle K f hf]
+  · rw [← TauCeti.sum_range_triangle K f fun i _ j _ ↦ hf i j]
     simp only [← Nat.sum_antidiagonal_eq_sum_range_succ f]
     refine sum_congr rfl fun s _ ↦ ?_
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_zsmul, smul_sum]
