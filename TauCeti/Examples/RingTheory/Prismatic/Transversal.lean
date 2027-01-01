@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.RingTheory.Prismatic.Crystalline
 public import TauCeti.RingTheory.Prismatic.Orientation
 public import TauCeti.RingTheory.Prismatic.QDeRham
-import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.DeltaRing.Distinguished.Regular
 import TauCeti.RingTheory.Prismatic.Transversal.Regular
 
@@ -43,15 +42,6 @@ section QDeRham
 /-- The element `q = 1 + t` of `ℤ_[p]⟦t⟧`, so that `t = q - 1`. -/
 local notation "q" => (1 + PowerSeries.X : PowerSeries ℤ_[p])
 
-/-- For the `q`-de Rham `δ`-structure, `φ^r([p]_q) = [p]_{q ^ (p ^ r)}`. -/
-theorem frobenius_pow_qInteger (r : ℕ) :
-    letI := DeltaRing.qDeRham p
-    (DeltaRing.frobenius p (PowerSeries ℤ_[p]) ^ r) (qInteger q p) = qInteger (q ^ p ^ r) p := by
-  let := DeltaRing.qDeRham p
-  have hq : DeltaRing.frobenius p (PowerSeries ℤ_[p]) q = q ^ p := by
-    rw [DeltaRing.frobenius_apply, DeltaRing.delta_one_add_X_qDeRham, mul_zero, add_zero]
-  rw [map_qInteger, pow_apply_of_apply_eq_pow hq]
-
 /-- `(p, [p]_q)` is a regular sequence in `ℤ_[p]⟦q - 1⟧`. -/
 theorem isRegular_natCast_qInteger :
     RingTheory.Sequence.IsRegular (PowerSeries ℤ_[p])
@@ -70,7 +60,7 @@ example (r : ℕ) :
     RingTheory.Sequence.IsRegular (PowerSeries ℤ_[p])
       [(p : PowerSeries ℤ_[p]), qInteger (q ^ p ^ r) p] := by
   let := DeltaRing.qDeRham p
-  rw [← frobenius_pow_qInteger]
+  rw [← DeltaRing.frobenius_pow_qInteger_qDeRham]
   exact (DeltaRing.isFrobeniusLift_frobenius p _).isRegular_natCast_pow_apply
     (isRegular_natCast_qInteger p) r
 
@@ -80,7 +70,7 @@ theorem isRegular_qInteger_qInteger {r s : ℕ} (hrs : r ≠ s) :
     RingTheory.Sequence.IsRegular (PowerSeries ℤ_[p])
       [qInteger (q ^ p ^ r) p, qInteger (q ^ p ^ s) p] := by
   let := DeltaRing.qDeRham p
-  rw [← frobenius_pow_qInteger, ← frobenius_pow_qInteger]
+  rw [← DeltaRing.frobenius_pow_qInteger_qDeRham, ← DeltaRing.frobenius_pow_qInteger_qDeRham]
   exact (Prism.qDeRham p).isRegular_frobenius_pow_frobenius_pow
     DeltaRing.isDistinguished_qInteger_qDeRham (isRegular_natCast_qInteger p) hrs
 

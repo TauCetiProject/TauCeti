@@ -27,8 +27,7 @@ distinguished elements from Bhatt and Scholze, *Prisms and prismatic cohomology*
 * if `d, p ∈ rad(A)`, then `d` is distinguished if and only if `p ∈ (d, φ d)` (Lemma 2.25);
 * if `d ∈ rad(A)`, distinguishedness only depends on the ideal `(d)` (Lemma 2.25);
 * for an ideal `J`, if `p ∈ rad(A)` then the elements `δ x` for `x ∈ J` generate the unit ideal if
-  and only if `p ∈ J + φ(J) A`, the condition in the definition of a prism, and in that case
-  `p ∈ φ^r(J) A + φ^s(J) A` for all `r ≠ s`.
+  and only if `p ∈ J + φ(J) A`, the condition in the definition of a prism.
 
 Lemmas 2.23 and 2.24 and the last part of Lemma 2.25 assume `p ∈ rad(A)` in the source; the
 proofs here only use it to make `h` a unit, by writing `δ (x * y) = x ^ p * δ y + δ x * φ y`.
@@ -36,6 +35,13 @@ proofs here only use it to make `h` a unit, by writing `δ (x * y) = x ^ p * δ 
 The converse in Lemma 2.25 is proved modulo every maximal ideal `m` containing `δ d`, rather than
 after a completion as in the source: writing `p = a d + b φ d` gives
 `p * (1 - b δ d) = c * d`, and applying `δ` and reducing modulo `m` gives `1 = 0`.
+
+The file also proves that if `p ∈ rad(A)` and `p ∈ J + φ(J) A` for an ideal `J`, then
+`p ∈ φ^r(J) A + φ^s(J) A` for all `r ≠ s`. For `J = (d)` with `d` distinguished this is a step of
+Anschütz and Le Bras towards the regularity of the sequence `(φ^r(d), φ^s(d))`. They show by
+induction on `r` that `φ^r(d) ≡ p u` modulo `d` for a unit `u`. For a general `J` there is no such
+generator, and the proof here works modulo a maximal ideal containing the elements `a` with
+`a p ∈ J + φ^k(J) A`.
 
 ## Main definitions
 
@@ -61,13 +67,16 @@ after a completion as in the source: writing `p = a d + b φ d` gives
 * `TauCeti.DeltaRing.span_delta_image_eq_top_iff`: `δ(J)` generates the unit ideal if and only if
   `p ∈ J + φ(J) A`, and then `p ∈ J ^ p + φ(J) A`
   (`TauCeti.DeltaRing.natCast_mem_pow_sup_map_frobenius`).
-* `TauCeti.DeltaRing.natCast_mem_map_frobenius_pow_sup_map_frobenius_pow`: if `p ∈ J + φ(J) A`, then
-  `p ∈ φ^r(J) A + φ^s(J) A` for `r ≠ s`.
+* `TauCeti.DeltaRing.natCast_mem_map_frobenius_pow_sup_map_frobenius_pow`: if `p ∈ rad(A)` and
+  `p ∈ J + φ(J) A`, then `p ∈ φ^r(J) A + φ^s(J) A` for `r ≠ s`.
 
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
   Definition 2.19, Example 2.20 (1), Lemmas 2.23–2.25.
+* J. Anschütz and A.-C. Le Bras, *Prismatic Dieudonné theory*, arXiv:1907.10525, Lemma 2.1.7, whose
+  proof refers to *The p-completed cyclotomic trace in degree 2*, arXiv:1907.10530, Lemmas 3.3
+  and 3.6; the congruence `φ^r(d) ≡ p u` modulo `d` is Lemma 3.5 there.
 -/
 
 public section
@@ -276,7 +285,10 @@ theorem span_delta_image_eq_top_iff (hpJ : (p : A) ∈ Ring.jacobson A) :
     exact hδ a ha
 
 /-- Let `J` be an ideal of a `δ`-ring with `p` in the Jacobson radical. If `p ∈ J + φ(J) A`, then
-`p ∈ J + φ^k(J) A` for every `k > 0`. -/
+`p ∈ J + φ^k(J) A` for every `k > 0`. For `J = (d)` with `d` distinguished this follows from the
+congruence `φ^k(d) ≡ p u` modulo `d`, for a unit `u`, of Anschütz and Le Bras (*The p-completed
+cyclotomic trace in degree 2*, Lemma 3.5); the proof here is different, and works modulo a maximal
+ideal. -/
 theorem natCast_mem_sup_map_frobenius_pow (hpJ : (p : A) ∈ Ring.jacobson A)
     (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) {k : ℕ} (hk : 0 < k) :
     (p : A) ∈ J ⊔ J.map (frobenius p A ^ k) := by
@@ -315,7 +327,8 @@ theorem natCast_mem_sup_map_frobenius_pow (hpJ : (p : A) ∈ Ring.jacobson A)
     (m.pow_mem_of_mem hpm _ (Nat.sub_pos_of_lt hp.out.one_lt)))).mp hmem
 
 /-- Let `J` be an ideal of a `δ`-ring with `p` in the Jacobson radical. If `p ∈ J + φ(J) A`, then
-`p ∈ φ^r(J) A + φ^s(J) A` for all `r ≠ s`. -/
+`p ∈ φ^r(J) A + φ^s(J) A` for all `r ≠ s`. For `J = (d)` with `d` distinguished this is a step in
+the proof of Anschütz and Le Bras, *Prismatic Dieudonné theory*, Lemma 2.1.7. -/
 theorem natCast_mem_map_frobenius_pow_sup_map_frobenius_pow (hpJ : (p : A) ∈ Ring.jacobson A)
     (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) {r s : ℕ} (hrs : r ≠ s) :
     (p : A) ∈ J.map (frobenius p A ^ r) ⊔ J.map (frobenius p A ^ s) := by

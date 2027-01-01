@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.DeltaRing.Distinguished
+import TauCeti.RingTheory.Prismatic.Frobenius.Ideal
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -42,7 +43,7 @@ public section
 
 namespace TauCeti.DeltaRing
 
-open Ideal RingTheory.Sequence
+open Ideal Prismatic.BKTwist RingTheory.Sequence
 
 variable {p : ℕ} {A : Type*} [CommRing A]
 
@@ -50,18 +51,6 @@ section FrobeniusLift
 
 variable {φ : A →+* A} (hφ : IsFrobeniusLift p φ) {M : Type*} [AddCommGroup M] [Module A M] {x : A}
 include hφ
-
-/-- The iterates of a Frobenius lift carry `x` into the ideal `(p, x)`. -/
-theorem IsFrobeniusLift.pow_apply_mem_span_natCast_self (x : A) (r : ℕ) :
-    (φ ^ r) x ∈ span {(p : A), x} := by
-  induction r with
-  | zero =>
-    rw [pow_zero, RingHom.one_def, RingHom.id_apply]
-    exact subset_span (Set.mem_insert_of_mem _ rfl)
-  | succ r ih =>
-    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply]
-    exact span_le.mpr (Set.pair_subset (subset_span (Set.mem_insert _ _)) ih)
-      (hφ.mem_span_natCast_self _)
 
 /-- If `(p, x)` is a weakly regular sequence on a module, then so is `(p, φ^r(x))` for a Frobenius
 lift `φ`. -/
@@ -75,12 +64,11 @@ theorem IsFrobeniusLift.isWeaklyRegular_natCast_pow_apply (h : IsWeaklyRegular M
 lift `φ`. -/
 theorem IsFrobeniusLift.isRegular_natCast_pow_apply
     (h : RingTheory.Sequence.IsRegular M [(p : A), x]) (r : ℕ) :
-    RingTheory.Sequence.IsRegular M [(p : A), (φ ^ r) x] where
-  toIsWeaklyRegular := hφ.isWeaklyRegular_natCast_pow_apply h.toIsWeaklyRegular r
-  top_ne_smul := (ne_top_of_le_ne_top h.top_ne_smul.symm <| Submodule.smul_mono_left <| by
-    rw [ofList_pair, ofList_pair]
-    exact span_le.mpr (Set.pair_subset (subset_span (Set.mem_insert _ _))
-      (hφ.pow_apply_mem_span_natCast_self x r))).symm
+    RingTheory.Sequence.IsRegular M [(p : A), (φ ^ r) x] := by
+  refine h.of_isWeaklyRegular_of_ofList_le
+    (hφ.isWeaklyRegular_natCast_pow_apply h.toIsWeaklyRegular r) ?_
+  rw [ofList_pair, ofList_pair, span_insert, span_insert, ← frobeniusIdeal_span_singleton]
+  exact sup_le le_sup_left (frobeniusIdeal_le_span_sup _ hφ r)
 
 end FrobeniusLift
 
@@ -111,12 +99,12 @@ sequence for all `r ≠ s`. -/
 theorem IsDistinguished.isRegular_frobenius_pow_frobenius_pow (hd : IsDistinguished p d)
     (hpJ : (p : A) ∈ Ring.jacobson A) (h : RingTheory.Sequence.IsRegular A [(p : A), d]) {r s : ℕ}
     (hrs : r ≠ s) :
-    RingTheory.Sequence.IsRegular A [(frobenius p A ^ r) d, (frobenius p A ^ s) d] where
-  toIsWeaklyRegular := hd.isWeaklyRegular_frobenius_pow_frobenius_pow hpJ h.toIsWeaklyRegular hrs
-  top_ne_smul := (ne_top_of_le_ne_top h.top_ne_smul.symm <| Submodule.smul_mono_left <| by
-    rw [ofList_pair, ofList_pair]
-    exact span_le.mpr (Set.pair_subset
-      ((isFrobeniusLift_frobenius p A).pow_apply_mem_span_natCast_self d r)
-      ((isFrobeniusLift_frobenius p A).pow_apply_mem_span_natCast_self d s))).symm
+    RingTheory.Sequence.IsRegular A [(frobenius p A ^ r) d, (frobenius p A ^ s) d] := by
+  refine h.of_isWeaklyRegular_of_ofList_le
+    (hd.isWeaklyRegular_frobenius_pow_frobenius_pow hpJ h.toIsWeaklyRegular hrs) ?_
+  rw [ofList_pair, ofList_pair, span_insert, span_insert, ← frobeniusIdeal_span_singleton,
+    ← frobeniusIdeal_span_singleton]
+  exact sup_le (frobeniusIdeal_le_span_sup _ (isFrobeniusLift_frobenius p A) r)
+    (frobeniusIdeal_le_span_sup _ (isFrobeniusLift_frobenius p A) s)
 
 end TauCeti.DeltaRing
