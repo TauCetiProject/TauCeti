@@ -49,8 +49,8 @@ A function continuous on an order-connected set, with property (N) there and wit
 derivative almost everywhere, is monotone (`TauCeti.HasLusinN.monotoneOn_of_ae_deriv_nonneg`).
 Almost every value is taken only at points with positive derivative; but if `f d < f c` and
 `c < d`, a value between them is taken for the last time in `[c, d]` at a point where the
-derivative cannot be positive. If the derivative is `0` almost everywhere on `[a, b]`, the function
-is constant (`TauCeti.HasLusinN.eq_of_ae_hasDerivAt_zero`).
+derivative cannot be positive. If the derivative is `0` almost everywhere, the function is constant
+(`TauCeti.HasLusinN.eq_of_ae_hasDerivAt_zero`).
 -/
 
 public section
@@ -228,24 +228,24 @@ theorem HasLusinN.monotoneOn_of_ae_deriv_nonneg {s : Set ℝ} (hn : HasLusinN f 
   obtain ⟨t, hxt, ht⟩ := (hgt.and (eventually_mem_set.mpr (Ioc_mem_nhdsGT hxd))).exists
   exact (hafter t ht).not_ge (hfx.ge.trans hxt.le)
 
-/-- A function continuous on `[a, b]`, with Lusin's property (N) on `[a, b]` and with derivative
-`0` at almost every point of `[a, b]`, is constant on `[a, b]`. -/
-theorem HasLusinN.eq_of_ae_hasDerivAt_zero {a b : ℝ} (hn : HasLusinN f (Icc a b))
-    (hc : ContinuousOn f (Icc a b)) (h0 : ∀ᵐ x, x ∈ Icc a b → HasDerivAt f 0 x) :
-    ∀ x ∈ Icc a b, f x = f a := by
-  intro x hx
-  have ha : a ∈ Icc a b := left_mem_Icc.2 (hx.1.trans hx.2)
-  have hneg : HasLusinN (-f) (Icc a b) := hasLusinN_def.2 fun t ht h ↦ by
+/-- **Constancy from Lusin's property (N).** A function continuous on an order-connected set `s`,
+with property (N) on `s` and with derivative `0` at almost every interior point of `s`, is constant
+on `s`. -/
+theorem HasLusinN.eq_of_ae_hasDerivAt_zero {s : Set ℝ} (hn : HasLusinN f s) (hs : s.OrdConnected)
+    (hc : ContinuousOn f s) (h0 : ∀ᵐ x, x ∈ interior s → HasDerivAt f 0 x) :
+    ∀ x ∈ s, ∀ y ∈ s, f x = f y := by
+  have hneg : HasLusinN (-f) s := hasLusinN_def.2 fun t ht h ↦ by
     rw [show (-f) '' t = -(f '' t) by simp only [← image_neg_eq_neg, image_image, Pi.neg_def],
       Measure.measure_neg]
     exact hasLusinN_def.1 hn t ht h
-  -- Both `f` and `-f` are monotone.
-  refine le_antisymm (neg_le_neg_iff.1 (hneg.monotoneOn_of_ae_deriv_nonneg ordConnected_Icc hc.neg
-    ?_ ?_ ha hx hx.1)) (hn.monotoneOn_of_ae_deriv_nonneg ordConnected_Icc hc ?_ ?_ ha hx hx.1)
-  all_goals filter_upwards [h0] with z hz hzI
-  · exact (hz (interior_subset hzI)).neg.differentiableAt
-  · simp [(hz (interior_subset hzI)).neg.deriv]
-  · exact (hz (interior_subset hzI)).differentiableAt
-  · exact (hz (interior_subset hzI)).deriv.ge
+  have hmono : MonotoneOn f s := hn.monotoneOn_of_ae_deriv_nonneg hs hc
+    (h0.mono fun _ h hx ↦ (h hx).differentiableAt) (h0.mono fun _ h hx ↦ (h hx).deriv.ge)
+  have hanti : MonotoneOn (-f) s := hneg.monotoneOn_of_ae_deriv_nonneg hs hc.neg
+    (h0.mono fun _ h hx ↦ (h hx).neg.differentiableAt)
+    (h0.mono fun _ h hx ↦ by simp [(h hx).neg.deriv])
+  have key {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≤ y) : f x = f y :=
+    (hmono hx hy hxy).antisymm (neg_le_neg_iff.1 (hanti hx hy hxy))
+  intro x hx y hy
+  exact (le_total x y).elim (key hx hy) fun hyx ↦ (key hy hx hyx).symm
 
 end TauCeti

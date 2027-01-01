@@ -170,52 +170,6 @@ theorem HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le {γ : ℝ �
   rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hsx] at hn
   nlinarith
 
-/-- Let `F` and `V` have derivatives `L` and `M` within `P` at `x`, let the oscillation of `F` about
-its value at the right end of an interval with endpoints in `P` be at most the increment of `V`,
-and let every `y` near `x` have points of `P` on both sides at distance at most `ε |y - x|`, for
-each `ε > 0`. Then `F` has the full derivative `L` at `x`. -/
-theorem HasDerivWithinAt.hasDerivAt_of_abs_sub_le {F V : ℝ → ℝ} {P : Set ℝ}
-    {x L M : ℝ} (hF : HasDerivWithinAt F L P x)
-    (hV : HasDerivWithinAt V M P x)
-    (hFV : ∀ u ∈ P, ∀ v ∈ P, ∀ t ∈ Icc u v, |F t - F v| ≤ V v - V u)
-    (hP : ∀ ε > 0, ∀ᶠ y in 𝓝 x, (P ∩ Icc (y - ε * |y - x|) y).Nonempty ∧
-      (P ∩ Icc y (y + ε * |y - x|)).Nonempty) : HasDerivAt F L x := by
-  rw [hasDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
-  intro c hc
-  have hC : 0 < 6 + 2 * |M| + |L| := by positivity
-  obtain ⟨η, hη, hη1, hηc⟩ : ∃ η > 0, η ≤ 1 ∧ η * (6 + 2 * |M| + |L|) ≤ c :=
-    ⟨min 1 (c / (6 + 2 * |M| + |L|)), by positivity, min_le_left _ _,
-      (le_div_iff₀ hC).1 (min_le_right _ _)⟩
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
-    (((hasDerivWithinAt_iff_isLittleO.1 hF).def hη).and
-      ((hasDerivWithinAt_iff_isLittleO.1 hV).def hη)))
-  filter_upwards [hP η hη, Metric.ball_mem_nhds x (half_pos hr)] with y hy hyr
-  obtain ⟨⟨u, huP, hu⟩, v, hvP, hv⟩ := hy
-  rw [Metric.mem_ball, Real.dist_eq] at hyr
-  simp only [Real.dist_eq, Real.norm_eq_abs, smul_eq_mul] at hball ⊢
-  have hh : η * |y - x| ≤ |y - x| := mul_le_of_le_one_left (abs_nonneg _) hη1
-  -- Points of `P` this close to `y` satisfy the two derivative estimates at `x`.
-  have key (z : ℝ) (hz : z ∈ P) (hzy : |z - y| ≤ η * |y - x|) :
-      |F z - F x - (z - x) * L| ≤ η * (2 * |y - x|) ∧
-        |V z - V x - (z - x) * M| ≤ η * (2 * |y - x|) := by
-    have hzx : |z - x| ≤ 2 * |y - x| := by linarith [abs_sub_le z y x]
-    have h := hball (hzx.trans_lt (by linarith)) hz
-    exact ⟨h.1.trans (by gcongr), h.2.trans (by gcongr)⟩
-  have huy : |u - y| ≤ η * |y - x| := by rw [abs_le]; constructor <;> linarith [hu.1, hu.2]
-  have hvy : |v - y| ≤ η * |y - x| := by rw [abs_le]; constructor <;> linarith [hv.1, hv.2]
-  have hLv : |(v - y) * L| ≤ η * |y - x| * |L| := by rw [abs_mul]; gcongr
-  have hMv : |(v - u) * M| ≤ 2 * (η * |y - x|) * |M| := by
-    rw [abs_mul]
-    gcongr
-    linarith [abs_sub_le v y u, abs_sub_comm y u]
-  have h₁ := (abs_le.1 (hFV u huP v hvP y ⟨hu.2, hv.1⟩))
-  have h₂ := abs_le.1 (key u huP huy).2
-  have h₃ := abs_le.1 (key v hvP hvy).2
-  have h₄ := abs_le.1 (key v hvP hvy).1
-  have h₅ := mul_le_mul_of_nonneg_right hηc (abs_nonneg (y - x))
-  rw [abs_le] at hLv hMv ⊢
-  constructor <;> linarith
-
 open Asymptotics in
 /-- The first order expansion at the left end point of an interval, along increments `h → 0⁺`. -/
 theorem HasDerivWithinAt.isLittleO_const_add_sub {E : Type*} [NormedAddCommGroup E]

@@ -156,6 +156,7 @@ theorem IsACGStarOn.hasLusinN (h : IsACGStarOn F E) : HasLusinN F E := by
 at almost every point of `[a, b]` is constant on `[a, b]`. -/
 theorem IsACGStarOn.eq_of_ae_hasDerivAt_zero (h : IsACGStarOn F (Icc a b))
     (h0 : ∀ᵐ x, x ∈ Icc a b → HasDerivAt F 0 x) : ∀ x ∈ Icc a b, F x = F a :=
-  h.hasLusinN.eq_of_ae_hasDerivAt_zero h.1 h0
+  fun x hx ↦ h.hasLusinN.eq_of_ae_hasDerivAt_zero ordConnected_Icc h.1
+    (h0.mono fun _ h hx ↦ h (interior_subset hx)) x hx a (left_mem_Icc.2 (hx.1.trans hx.2))
 
 end TauCeti

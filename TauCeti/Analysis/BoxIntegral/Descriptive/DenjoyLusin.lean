@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 import TauCeti.Analysis.BoxIntegral.Descriptive.LusinN
-import TauCeti.Analysis.Calculus.Deriv.Basic
-import TauCeti.MeasureTheory.Covering.OneDim
+import TauCeti.Analysis.Real.DiniDeriv.DenjoyYoungSaks
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 
 /-!
@@ -31,12 +30,12 @@ It follows that if `deriv F x ≥ 0` for almost every `x ∈ E`, then `F` is mon
 
 ## Implementation notes
 
-It is enough to treat a set `P` on which the restricted variation of `F` is finite. Let `V x` be the
-restricted variation of `F` on `P ∩ (-∞, x]`, a monotone function. For `u < v` in `P` the
-oscillation of `F` on `[u, v]` is at most `V v - V u`. Almost every `x ∈ P` is a point of
-differentiability of `V` and of `F` restricted to `P`, and a density point of `P`. A point `y` near
-such an `x` lies between points `u ≤ y ≤ v` of `P` at distance `o(y - x)` from each other, so that
-`|F y - F v| ≤ V v - V u = o(y - x)`, and the derivative within `P` is the full derivative.
+It is enough to treat a set `P` on which the restricted variation of `F` is finite. Let `W y` be the
+supremum of the restricted variations of `F` on `P ∩ (-∞, u]` over `u ∈ P`, `u ≤ y`, a monotone
+function of `y ∈ ℝ`. If `x ∈ P` and `y < x` is not to the left of all of `P`, then
+`|F y - F x| ≤ W x - W y`. So where `W` is differentiable, the two left Dini derivatives of `F` are
+finite, and by the Denjoy–Young–Saks theorem (`TauCeti.Real.ae_differentiableAt_of_dini`) `F` is
+differentiable at almost every such point.
 
 ## References
 
@@ -53,32 +52,64 @@ namespace TauCeti
 
 variable {F : ℝ → ℝ} {E P : Set ℝ}
 
+/-- If `F` has finite restricted variation on `P`, there is a monotone function `w` on the line
+such that `|F y - F x| ≤ w x - w y` for `x ∈ P` and `y ≤ x`, unless `y` lies to the left of all
+of `P`. -/
+private theorem exists_monotone_abs_sub_le (h : eVariationStarOn F P ≠ ∞) :
+    ∃ w : ℝ → ℝ, Monotone w ∧
+      ∀ u ∈ P, ∀ x ∈ P, ∀ y ∈ Icc u x, |F y - F x| ≤ w x - w y := by
+  let W (y : ℝ) : ℝ≥0∞ := ⨆ u ∈ P ∩ Iic y, eVariationStarOn F (P ∩ Iic u)
+  have hfin (y : ℝ) : W y ≠ ∞ :=
+    ne_top_of_le_ne_top h (iSup₂_le fun _ _ ↦ eVariationStarOn_mono inter_subset_left)
+  have hmono : Monotone W := fun y z hyz ↦ biSup_mono fun _ hu ↦ ⟨hu.1, hu.2.trans hyz⟩
+  refine ⟨fun y ↦ (W y).toReal, fun y z hyz ↦ ENNReal.toReal_mono (hfin z) (hmono hyz),
+    fun u₀ hu₀ x hx y hy ↦ ?_⟩
+  have hW : W y + edist (F y) (F x) ≤ W x := by
+    rw [ENNReal.biSup_add (show (P ∩ Iic y).Nonempty from ⟨u₀, hu₀, hy.1⟩)]
+    refine iSup₂_le fun u hu ↦ ?_
+    have hux : u ≤ x := hu.2.trans hy.2
+    calc eVariationStarOn F (P ∩ Iic u) + edist (F y) (F x)
+        ≤ eVariationStarOn F (P ∩ Iic u) + eVariationStarOn F {u, x} := by
+          gcongr
+          exact (edist_le_ediam_of_mem (mem_image_of_mem F (mem_Icc.2 ⟨hu.2, hy.2⟩))
+            (mem_image_of_mem F (right_mem_Icc.2 hux))).trans
+              (ediam_image_Icc_le_eVariationStarOn (by simp) (by simp))
+      _ ≤ eVariationStarOn F (P ∩ Iic u ∪ {u, x}) :=
+          eVariationStarOn_add_le_union <| by
+            rintro a ha b (rfl | rfl)
+            exacts [ha.2, ha.2.trans hux]
+      _ ≤ eVariationStarOn F (P ∩ Iic x) := eVariationStarOn_mono <| by
+          rintro a (ha | rfl | rfl)
+          exacts [⟨ha.1, ha.2.trans hux⟩, ⟨hu.1, hux⟩, ⟨hx, le_rfl⟩]
+      _ ≤ W x := le_iSup₂_of_le x ⟨hx, le_rfl⟩ le_rfl
+  have := ENNReal.toReal_mono (hfin x) hW
+  rw [ENNReal.toReal_add (hfin y) (edist_ne_top _ _), ← dist_edist, Real.dist_eq] at this
+  exact le_sub_iff_add_le'.2 this
+
 /-- A function with finite restricted variation on `P` is differentiable at almost every point of
 `P`. -/
 private theorem ae_differentiableAt_of_eVariationStarOn_ne_top (h : eVariationStarOn F P ≠ ∞) :
     ∀ᵐ x, x ∈ P → DifferentiableAt ℝ F x := by
-  have hfin (x : ℝ) : eVariationStarOn F (P ∩ Iic x) ≠ ∞ :=
-    ne_top_of_le_ne_top h (eVariationStarOn_mono inter_subset_left)
-  let V (x : ℝ) : ℝ := (eVariationStarOn F (P ∩ Iic x)).toReal
-  have hV : Monotone V := fun x y hxy ↦
-    ENNReal.toReal_mono (hfin y) (eVariationStarOn_mono (by gcongr))
-  have hFV : ∀ u ∈ P, ∀ v ∈ P, ∀ t ∈ Icc u v, |F t - F v| ≤ V v - V u := by
-    intro u hu v hv t ht
-    have huv := ht.1.trans ht.2
-    have h₁ : eVariationStarOn F (P ∩ Iic u) + edist (F t) (F v) ≤
-        eVariationStarOn F (P ∩ Iic v) := le_trans (by
-      gcongr
-      exact edist_le_ediam_of_mem (mem_image_of_mem F ht)
-        (mem_image_of_mem F (right_mem_Icc.2 huv)))
-      (eVariationStarOn_inter_Iic_add_ediam_le hu hv huv)
-    have h₂ := ENNReal.toReal_mono (hfin v) h₁
-    rw [ENNReal.toReal_add (hfin u) (edist_ne_top _ _), ← dist_edist, Real.dist_eq] at h₂
-    exact le_sub_iff_add_le'.2 h₂
-  have hBV : BoundedVariationOn F P := ne_top_of_le_ne_top h eVariationOn_le_eVariationStarOn
-  filter_upwards [hBV.locallyBoundedVariationOn.ae_differentiableWithinAt_of_mem,
-    hV.ae_differentiableAt, P.ae_eventually_nonempty_inter_Icc] with x hFx hVx hx hxP
-  exact ((hFx hxP).hasDerivWithinAt.hasDerivAt_of_abs_sub_le
-    hVx.hasDerivAt.hasDerivWithinAt hFV (hx hxP)).differentiableAt
+  obtain ⟨w, hw, hFw⟩ := exists_monotone_abs_sub_le h
+  have hleast : {x | IsLeast P x}.Subsingleton := fun _ hx _ hy ↦ hx.unique hy
+  filter_upwards [hw.ae_differentiableAt, Real.ae_differentiableAt_of_dini F,
+    measure_eq_zero_iff_ae_notMem.1 (hleast.measure_zero volume)] with x hwx hdini hx hxP
+  obtain ⟨u, hu, hux⟩ : ∃ u ∈ P, u < x := by
+    by_contra! hle
+    exact hx ⟨hxP, hle⟩
+  -- To the left of `x`, the increments of `F` are at most `(deriv w x + c) * (x - y)`.
+  have hleft (c : ℝ) (hc : 0 < c) :
+      ∀ᶠ y in 𝓝[<] x, |F y - F x| ≤ (deriv w x + c) * (x - y) := by
+    filter_upwards [((hasDerivAt_iff_isLittleO.1 hwx.hasDerivAt).def hc).filter_mono
+      nhdsWithin_le_nhds, Ioo_mem_nhdsLT hux] with y hy hyx
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg (sub_neg.2 hyx.2), smul_eq_mul] at hy
+    linarith [hFw u hu x hxP y ⟨hyx.1.le, hyx.2.le⟩, (abs_le.1 hy).1]
+  refine hdini (.inr (ne_bot_of_le_ne_bot (EReal.coe_ne_bot (-deriv w x)) ?_))
+    (.inl (ne_top_of_le_ne_top (EReal.coe_ne_top (deriv w x)) ?_))
+  · exact Real.le_lowerLeftDini_of_eventually_sub_le fun c hc ↦ (hleft c hc).mono fun y hy ↦ by
+      linarith [(abs_le.1 hy).2]
+  · exact Real.upperLeftDini_le_of_eventually_le_sub fun c hc ↦ (hleft c hc).mono fun y hy ↦ by
+      linarith [(abs_le.1 hy).1]
 
 /-- **The Denjoy–Lusin theorem.** A function which is `VBG*` on an arbitrary set `E` is
 differentiable, as a function on the line, at almost every point of `E`. -/

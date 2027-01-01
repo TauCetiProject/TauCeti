@@ -52,6 +52,8 @@ Series 5, AMS 1994, Chapter V, Definitions 4.2 and 4.4, pp. 82–83, and of B. S
 * `TauCeti.sum_ediam_image_Icc_le_eVariationStarOn`, `TauCeti.AbsContStarOn.exists_sum_ediam_lt`:
   the bound by the restricted variation, and the AC* condition, for families indexed by an
   arbitrary finite set of indices;
+* `TauCeti.eVariationStarOn_add_le_union`: the restricted variation is superadditive over sets one
+  of which lies to the left of the other;
 * `TauCeti.eVariationOn_le_eVariationStarOn`: the variation on `E` is at most the restricted
   variation;
 * `TauCeti.AbsContStarOn.of_ediam_le_lintegral`: `F` is AC* on `E` if its oscillation on every
@@ -213,33 +215,41 @@ theorem sum_ediam_image_Icc_le_eVariationStarOn {ι : Type*} {s : Finset ι} {I 
   rw [← hsum fun q ↦ Metric.ediam (F '' Icc q.1 q.2)]
   exact sum_ediam_le_eVariationStarOn hp
 
-/-- Adding an interval `[c, d]` with endpoints in `E` to the families with endpoints in
-`E ∩ (-∞, c]`: the restricted variation grows by at least the oscillation of `F` on `[c, d]`. -/
-theorem eVariationStarOn_inter_Iic_add_ediam_le {c d : ℝ} (hc : c ∈ E) (hd : d ∈ E)
-    (hcd : c ≤ d) :
-    eVariationStarOn F (E ∩ Iic c) + Metric.ediam (F '' Icc c d) ≤
-      eVariationStarOn F (E ∩ Iic d) := by
-  have : Nonempty {p // IsIntervalFamilyIn (E ∩ Iic c) p} :=
+/-- The oscillation of `F` on an interval `[c, d]` with endpoints in `E` is at most the restricted
+variation. -/
+theorem ediam_image_Icc_le_eVariationStarOn {c d : ℝ} (hc : c ∈ E) (hd : d ∈ E) :
+    Metric.ediam (F '' Icc c d) ≤ eVariationStarOn F E := by
+  rcases lt_or_ge d c with hdc | hcd
+  · simp [Icc_eq_empty_of_lt hdc]
+  simpa using sum_ediam_image_Icc_le_eVariationStarOn (F := F) (s := {()}) (I := fun _ ↦ (c, d))
+    (fun _ _ ↦ ⟨hc, hd, hcd⟩) (by simp)
+
+/-- **The restricted variation is superadditive.** If no point of `s` is greater than a point of
+`t`, the restricted variations on `s` and on `t` add up to at most the restricted variation on
+`s ∪ t`. The inequality can be strict: intervals with one endpoint in `s` and the other in `t`
+contribute only to the restricted variation on `s ∪ t`. -/
+theorem eVariationStarOn_add_le_union {s t : Set ℝ} (h : ∀ x ∈ s, ∀ y ∈ t, x ≤ y) :
+    eVariationStarOn F s + eVariationStarOn F t ≤ eVariationStarOn F (s ∪ t) := by
+  have hne (E : Set ℝ) : Nonempty {p // IsIntervalFamilyIn E p} :=
     ⟨(0, fun _ ↦ 0), by simp [IsIntervalFamilyIn]⟩
-  rw [eVariationStarOn, ENNReal.iSup_add]
-  refine iSup_le fun ⟨p, hp⟩ ↦ ?_
-  let I : Option ℕ → ℝ × ℝ := fun o ↦ o.elim (c, d) p.2
-  have h := sum_ediam_image_Icc_le_eVariationStarOn (F := F) (E := E ∩ Iic d)
-    (s := (Finset.range p.1).insertNone) (I := I) ?_ ?_
-  · rw [Finset.sum_insertNone] at h
-    rw [add_comm]
-    exact h
-  · rintro (_ | i) hi
-    · exact ⟨⟨hc, hcd⟩, ⟨hd, le_rfl⟩, hcd⟩
+  refine ENNReal.iSup_add_iSup_le fun ⟨p, hp⟩ ⟨q, hq⟩ ↦ ?_
+  have hpq (i : ℕ) (hi : i < p.1) (j : ℕ) (hj : j < q.1) :
+      Disjoint (Ioo (p.2 i).1 (p.2 i).2) (Ioo (q.2 j).1 (q.2 j).2) :=
+    disjoint_left.2 fun _ hx hx' ↦
+      (hx'.1.trans hx.2).not_ge (h _ (hp.1 i hi).2.1 _ (hq.1 j hj).1)
+  have := sum_ediam_image_Icc_le_eVariationStarOn (F := F) (E := s ∪ t)
+    (s := (Finset.range p.1).disjSum (Finset.range q.1)) (I := Sum.elim p.2 q.2) ?_ ?_
+  · simpa only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr] using this
+  · rintro (i | j) hi
     · have := hp.1 i (by simpa using hi)
-      exact ⟨⟨this.1.1, this.1.2.trans hcd⟩, ⟨this.2.1.1, this.2.1.2.trans hcd⟩, this.2.2⟩
-  · have hdisj (i : ℕ) (hi : i < p.1) : Disjoint (Ioo c d) (Ioo (p.2 i).1 (p.2 i).2) :=
-      disjoint_left.2 fun t ht ht' ↦ (ht.1.trans ht'.2).not_ge (hp.1 i hi).2.1.2
-    rintro (_ | i) hi (_ | j) hj hij
-    · exact absurd rfl hij
-    · exact hdisj j (by simpa using hj)
-    · exact (hdisj i (by simpa using hi)).symm
+      exact ⟨.inl this.1, .inl this.2.1, this.2.2⟩
+    · have := hq.1 j (by simpa using hi)
+      exact ⟨.inr this.1, .inr this.2.1, this.2.2⟩
+  · rintro (i | i) hi (j | j) hj hij
     · exact hp.2 (by simpa using hi) (by simpa using hj) (by simpa using hij)
+    · exact hpq i (by simpa using hi) j (by simpa using hj)
+    · exact (hpq j (by simpa using hj) i (by simpa using hi)).symm
+    · exact hq.2 (by simpa using hi) (by simpa using hj) (by simpa using hij)
 
 /-- The variation of `F` on `E`, which only sees the values on `E`, is at most the restricted
 variation. -/
