@@ -389,9 +389,10 @@ theorem ricciTensor_leviCivitaConnection_rescale
   have h :=
     ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
   rw [h.ricciTensor_conformal h' (by simp) x u v]
-  simp only [ContMDiffNondegenerateMetric.gradient_ofRiemannianBundle,
+  simp only [ContMDiffNondegenerateMetric.laplacian_ofRiemannianBundle,
+    ContMDiffNondegenerateMetric.gradient_ofRiemannianBundle,
     ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, real_inner_self_eq_norm_sq,
-    I.hessian_eq_inner_leviCivitaConnection_mgradient, laplaceBeltrami_def, divergence_def]
+    I.hessian_eq_inner_leviCivitaConnection_mgradient]
   ring
 
 /-- **Scalar curvature under conformal change.** Let `g` be a smooth metric on a manifold of
@@ -426,10 +427,10 @@ theorem scalarCurvature_rescale
   have h :=
     ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
   rw [hS, h.scalarCurvature_conformal h' (by simp) x, scalarCurvature_def, hfφ]
-  simp only [ContMDiffNondegenerateMetric.gradient_ofRiemannianBundle,
+  simp only [ContMDiffNondegenerateMetric.laplacian_ofRiemannianBundle,
+    ContMDiffNondegenerateMetric.gradient_ofRiemannianBundle,
     ContMDiffNondegenerateMetric.scalarCurvature_ofRiemannianBundle,
-    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, real_inner_self_eq_norm_sq,
-    laplaceBeltrami_def, divergence_def]
+    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, real_inner_self_eq_norm_sq]
 
 /-- **Scalar curvature under conformal change on a surface.** Let `g` be a smooth metric on a
 surface and `f = e^(2φ)` a smooth positive function. Then

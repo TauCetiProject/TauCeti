@@ -30,6 +30,8 @@ dual.
 
 ## Main results
 
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_gradient`: the flat of the gradient is the
+  differential.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.eq_gradient_iff`: the gradient is the only vector
   whose pairing is the differential.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.inverse_mvfderiv`: the gradient is the image of the
@@ -107,6 +109,11 @@ theorem apply_gradient_left (u : M → ℝ) (x : M) (v : TangentSpace I x) :
 theorem apply_gradient_right (u : M → ℝ) (x : M) (v : TangentSpace I x) :
     g x v (g.gradient u x) = mvfderiv I u x v :=
   g.apply_apply_sharp x _ v
+
+/-- The flat of the metric gradient is the differential, `(grad u)^♭ = du`. This is
+`apply_gradient_left` as an equality of covectors. -/
+theorem apply_gradient (u : M → ℝ) (x : M) : g x (g.gradient u x) = mvfderiv I u x :=
+  ContinuousLinearMap.ext (g.apply_gradient_left u x)
 
 /-- The metric gradient is the only vector whose pairing is the differential. -/
 theorem eq_gradient_iff {u : M → ℝ} {x : M} {v : TangentSpace I x} :
