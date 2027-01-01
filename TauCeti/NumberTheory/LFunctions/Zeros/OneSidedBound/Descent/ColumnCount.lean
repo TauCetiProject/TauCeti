@@ -184,8 +184,7 @@ theorem colsMinusAt_eq_zero_of_lt (j : ℕ) (τ : InfinitePlace (P.hostField (22
   · exact D.colsMinusAt_eq_zero_of_le j τ hri
   · have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
     have _ : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
-    have hfar := D.targetRow_add_liftWeight_gap τ j (3 ^ D.e' - i)
-    rw [ite_eq_left (by omega)] at hfar
+    have hfar := D.le_targetRow_add_liftWeight_of_lt τ (j := j) (q := 3 ^ D.e' - i) (by omega)
     have htg : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
     rw [colsMinusAt_def, Int.toNat_eq_zero]
     have := min_le_right (D.targetRow τ (3 ^ D.e' - i - 1))

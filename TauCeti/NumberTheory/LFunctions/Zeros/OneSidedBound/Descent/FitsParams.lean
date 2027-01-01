@@ -112,13 +112,14 @@ private theorem isSeparated_descentCenterSystem (j : ℕ) (τ : InfinitePlace E)
     omega
   · rw [descentCenterSystem] at hy ⊢
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hy
-    have hfar := D.targetRow_add_liftWeight_gap τ j i
     simp only [mul_neg, sub_neg_eq_add]
     have habs : (2 * ((3 ^ D.e') ^ 8 : ℕ) : ℤ) ≤
         |2 * D.targetRow τ i + 2 * (D.liftWeight j (P.hostPlaceEquiv s τ) : ℤ)| := by
-      split_ifs at hfar <;> rw [le_abs]
-      · left; omega
-      · right; omega
+      by_cases hq : (i : ℕ) < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1
+      · have hfar := D.le_targetRow_add_liftWeight_of_lt τ hq
+        rw [le_abs]; left; omega
+      · have hfar := D.targetRow_add_liftWeight_le_of_le τ (not_lt.1 hq)
+        rw [le_abs]; right; omega
     omega
 
 /-- `D.paramW τ` with signs `D.signsW j` is the empty-block parameter of `descentCenterSystem`. -/
@@ -132,10 +133,13 @@ private theorem isParam_paramW_descentCenterSystem (j : ℕ) (τ : InfinitePlace
     have hflips : (D.descentCenterSystem j τ).Flips () (D.paramW τ i) ↔
         (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 ≤ (i : ℕ) := by
       rw [CenterSystem.flips_iff_of_kind_eq_down _ rfl]
-      have hfar := D.targetRow_add_liftWeight_gap τ j i
       have hg : 0 < (3 ^ D.e') ^ 8 := by positivity
       simp only [descentCenterSystem, paramW_def]
-      split_ifs at hfar <;> constructor <;> intro h <;> omega
+      by_cases hq : (i : ℕ) < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1
+      · have hfar := D.le_targetRow_add_liftWeight_of_lt τ hq
+        exact ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩
+      · have hfar := D.targetRow_add_liftWeight_le_of_le τ (not_lt.1 hq)
+        exact ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩
     by_cases hi : (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 ≤ (i : ℕ)
     · rw [D.signsW_eq_neg_one_iff.2 hi,
         show ({c ∈ (Finset.univ : Finset Unit) |
@@ -155,71 +159,50 @@ private def targetParamShift (j : ℕ) (τ : InfinitePlace E) (u : ℕ) : ℤ :=
   else if u < a + 5 * 3 ^ D.e' then ((5 * 3 ^ D.e' / 2 : ℕ) : ℤ) - (u - a)
   else D.targetRow τ (u - 5 * 3 ^ D.e') + D.liftWeight j (P.hostPlaceEquiv s τ)
 
-/-- Step identity for `targetParamShift` before the sign cut `a = k + j - 1`. -/
-private theorem targetParamShift_step_of_lt {j : ℕ} (τ : InfinitePlace E)
-    {q : ℕ} (hqa : q < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) :
+/-- Step identity for `targetParamShift` on `q < r + t`. -/
+private theorem targetParamShift_step {j : ℕ} (τ : InfinitePlace E) {q : ℕ}
+    (hq : q < 3 ^ D.e' + 5 * 3 ^ D.e') :
     2 * ((D.colsPlusAt j τ (q + 1) : ℤ) + D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1))) +
       2 = 2 * (D.targetParamShift j τ q - D.targetParamShift j τ (q + 1)) := by
-  have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
+  have h2mr : 2 * 2 ^ D.e ≤ 3 ^ D.e' := D.two_mul_chainLength_le_rank
   have _ : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
   have ht_odd : (5 * 3 ^ D.e') % 2 = 1 :=
     Nat.odd_iff.1 ((by decide : Odd 5).mul (Odd.pow (by decide)))
   have ht_sub : (5 * 3 ^ D.e' - 1) / 2 = 5 * 3 ^ D.e' / 2 := by omega
   have htg : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
-  have hfar := D.targetRow_add_liftWeight_gap τ j
-  have hminus : D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = 0 :=
-    D.colsMinusAt_eq_zero_of_lt j τ (by omega)
-  have hfq := hfar q; rw [ite_eq_left hqa] at hfq
-  have hfq1 := hfar (q + 1)
-  have hanti : D.targetRow τ (q + 1) < D.targetRow τ q := D.strictAnti_targetRow τ q.lt_add_one
-  rw [hminus, Nat.cast_zero, add_zero, colsPlusAt_def, Nat.add_sub_cancel, ht_sub]
   dsimp only [targetParamShift]
-  by_cases hq1 : q + 1 < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1
-  · rw [ite_eq_left hq1] at hfq1
-    rw [ite_eq_left hqa, ite_eq_left hq1, max_eq_left (by omega)]
-    omega
-  · rw [ite_eq_right hq1] at hfq1
-    have hq1_lt : q + 1 < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 + 5 * 3 ^ D.e' := by omega
-    rw [ite_eq_left hqa, ite_eq_right hq1, ite_eq_left hq1_lt, max_eq_right (by omega)]
-    omega
-
-/-- Step identity for `targetParamShift` from the sign cut `a = k + j - 1` on. -/
-private theorem targetParamShift_step_of_le {j : ℕ} (τ : InfinitePlace E) {q : ℕ}
-    (hq : q + 1 < 3 ^ D.e' + 5 * 3 ^ D.e') (hqa : (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 ≤ q) :
-    2 * ((D.colsPlusAt j τ (q + 1) : ℤ) + D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1))) +
-      2 = 2 * (D.targetParamShift j τ q - D.targetParamShift j τ (q + 1)) := by
-  have h2mr : 2 * 2 ^ D.e ≤ 3 ^ D.e' := D.two_mul_chainLength_le_rank
-  have hm : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
-  have ht_odd : (5 * 3 ^ D.e') % 2 = 1 :=
-    Nat.odd_iff.1 ((by decide : Odd 5).mul (Odd.pow (by decide)))
-  have ht_sub : (5 * 3 ^ D.e' - 1) / 2 = 5 * 3 ^ D.e' / 2 := by omega
-  have htg : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
-  have hfar := D.targetRow_add_liftWeight_gap τ j
-  have hplus : D.colsPlusAt j τ (q + 1) = 0 := D.colsPlusAt_eq_zero_of_le j τ (by omega)
-  rw [hplus, Nat.cast_zero, zero_add]
-  dsimp only [targetParamShift]
-  by_cases hq1 : q + 1 < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 + 5 * 3 ^ D.e'
-  · have hzero : D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = 0 :=
-      D.colsMinusAt_eq_zero_of_lt j τ (by omega)
-    rw [hzero, Nat.cast_zero, ite_eq_right (not_lt.2 hqa), ite_eq_left (by omega),
-      ite_eq_right (by omega), ite_eq_left hq1]
-    omega
-  · have hidx : 3 ^ D.e' - (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = q + 1 - 5 * 3 ^ D.e' := by omega
-    have hidx1 : q + 1 - 5 * 3 ^ D.e' - 1 = q - 5 * 3 ^ D.e' := by omega
-    rw [colsMinusAt_def, hidx, hidx1, ht_sub]
-    have hfu := hfar (q + 1 - 5 * 3 ^ D.e'); rw [ite_eq_right (by omega)] at hfu
-    have hfu1 := hfar (q - 5 * 3 ^ D.e')
-    by_cases hqt : q < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 + 5 * 3 ^ D.e'
-    · rw [ite_eq_left (by omega)] at hfu1
-      rw [ite_eq_right (not_lt.2 hqa), ite_eq_left hqt, ite_eq_right (by omega),
-        ite_eq_right hq1, min_eq_right (by omega)]
+  by_cases hqa : q < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1
+  · rw [D.colsMinusAt_eq_zero_of_lt j τ (by omega), Nat.cast_zero, add_zero, colsPlusAt_def,
+      Nat.add_sub_cancel, ht_sub]
+    have hfq := D.le_targetRow_add_liftWeight_of_lt τ hqa
+    have hanti := D.strictAnti_targetRow τ q.lt_add_one
+    by_cases hq1 : q + 1 < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1
+    · have hfq1 := D.le_targetRow_add_liftWeight_of_lt τ hq1
+      rw [ite_eq_left hqa, ite_eq_left hq1, max_eq_left (by omega)]; omega
+    · have hfq1 := D.targetRow_add_liftWeight_le_of_le τ (not_lt.1 hq1)
+      rw [ite_eq_left hqa, ite_eq_right hq1, ite_eq_left (by omega), max_eq_right (by omega)]
       omega
-    · rw [ite_eq_right (by omega)] at hfu1
-      rw [ite_eq_right (not_lt.2 hqa), ite_eq_right hqt, ite_eq_right (by omega),
-        ite_eq_right hq1, min_eq_left (by omega)]
-      have hanti : D.targetRow τ (q + 1 - 5 * 3 ^ D.e') < D.targetRow τ (q - 5 * 3 ^ D.e') :=
-        D.strictAnti_targetRow τ (by omega)
+  · rw [D.colsPlusAt_eq_zero_of_le j τ (by omega), Nat.cast_zero, zero_add]
+    by_cases hq1 : q + 1 < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 + 5 * 3 ^ D.e'
+    · rw [D.colsMinusAt_eq_zero_of_lt j τ (by omega), Nat.cast_zero,
+        ite_eq_right hqa, ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_left hq1]
       omega
+    · rw [colsMinusAt_def,
+        show 3 ^ D.e' - (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = q + 1 - 5 * 3 ^ D.e' by omega,
+        show q + 1 - 5 * 3 ^ D.e' - 1 = q - 5 * 3 ^ D.e' by omega, ht_sub]
+      have hfu := D.targetRow_add_liftWeight_le_of_le τ (j := j) (q := q + 1 - 5 * 3 ^ D.e')
+        (by omega)
+      by_cases hqt : q < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 + 5 * 3 ^ D.e'
+      · have hfu1 := D.le_targetRow_add_liftWeight_of_lt τ (j := j) (q := q - 5 * 3 ^ D.e')
+          (by omega)
+        rw [ite_eq_right hqa, ite_eq_left hqt, ite_eq_right (by omega), ite_eq_right hq1,
+          min_eq_right (by omega)]; omega
+      · have hfu1 := D.targetRow_add_liftWeight_le_of_le τ (j := j) (q := q - 5 * 3 ^ D.e')
+          (by omega)
+        have hanti := D.strictAnti_targetRow τ (show q - 5 * 3 ^ D.e' < q + 1 - 5 * 3 ^ D.e' by
+          omega)
+        rw [ite_eq_right hqa, ite_eq_right hqt, ite_eq_right (by omega), ite_eq_right hq1,
+          min_eq_left (by omega)]; omega
 
 section DescentPair
 
@@ -283,11 +266,7 @@ theorem paramV_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ} (hj : j ≤
     omega
   have h_step (q : ℕ) (hq : q + 1 < 3 ^ D.e' + 5 * 3 ^ D.e') :
       f q - f (q + 1) = L q - L (q + 1) := by
-    have hs : 2 * ((D.colsPlusAt j τ (q + 1) : ℤ) +
-        D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1))) + 2 =
-        2 * (D.targetParamShift j τ q - D.targetParamShift j τ (q + 1)) :=
-      if hqa : q < a then D.targetParamShift_step_of_lt τ hqa
-      else D.targetParamShift_step_of_le τ hq (not_lt.1 hqa)
+    have hs := D.targetParamShift_step (j := j) τ (Nat.lt_of_succ_lt hq)
     dsimp only [f, L]
     rw [doubledHCParameter_def, doubledHCParameter_def,
       columnHighestWeight_eq_columnHighestWeight_succ_add hq,
