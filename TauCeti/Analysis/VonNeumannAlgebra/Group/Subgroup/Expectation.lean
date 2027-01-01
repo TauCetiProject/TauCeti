@@ -17,7 +17,8 @@ import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.MultiplicativeDomain
 For a subgroup `H` of `Γ`, truncating the Fourier coefficients of `x ∈ L(Γ)` to `H` defines the
 canonical conditional expectation `E : L(Γ) → L(H)`. It is the Fourier multiplier of the indicator
 function of `H`, which is positive definite. It preserves the canonical trace, is faithful and
-normal.
+normal. The results below assume that singletons in `Γ` are measurable, for instance that `Γ` is
+discrete.
 
 The **Pimsner–Popa constant** of `E` is the largest `c ≥ 0` with `E(x) ≥ c x` for all `x ≥ 0`. We
 bound it above: if some subgroup of `Γ` of order `n` meets `H` trivially, then `c ≤ n⁻¹`. In

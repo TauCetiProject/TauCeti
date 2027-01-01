@@ -172,11 +172,13 @@ private theorem commute_of_coeff_eq_zero
   -- Expand both matrix entries along the coefficients of `x`, then compare term by term.
   have h₁ : HasSum (fun k : Γ ↦ groupVonNeumannCoeff x k * ⟪δ m, T (δ (k * g))⟫_ℂ)
       ⟪δ m, (T * x) (δ g)⟫_ℂ := by
+    rw [mul_apply_eq_comp]
     refine ((Equiv.mulRight g).hasSum_iff.2
       (δ.hasSum_inner_mul_inner_apply T (δ m) (x (δ g)))).congr_fun fun k ↦ ?_
     simp [δ, inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff hx]
   have h₂ : HasSum (fun k : Γ ↦ groupVonNeumannCoeff x k * ⟪δ (k⁻¹ * m), T (δ g)⟫_ℂ)
       ⟪δ m, (x * T) (δ g)⟫_ℂ := by
+    rw [mul_apply_eq_comp]
     refine (((Equiv.inv Γ).trans (Equiv.mulRight m)).hasSum_iff.2
       (δ.hasSum_inner_mul_inner_apply x (δ m) (T (δ g)))).congr_fun fun k ↦ ?_
     simp [δ, inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff hx, mul_comm]

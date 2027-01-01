@@ -16,7 +16,8 @@ import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 Let `S` be the group of finitely supported permutations of an infinite type `α`, and for a set `s`
 of points let `S_s` be the subgroup of permutations fixing `s` pointwise. This file computes the
 inclusion `L(S_s) ⊆ L(S)` of group von Neumann algebras when `s` has infinite complement, for
-instance when `s` is finite.
+instance when `s` is finite. The results below assume that singletons in `S` are measurable, for
+instance that `S` is discrete.
 
 * The relative commutant `L(S_s)' ∩ L(S)` is the von Neumann algebra of the group of permutations
   supported in `s`. In particular the inclusion is irreducible when `s` has at most one point.
@@ -87,7 +88,8 @@ theorem Set.Subsingleton.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_
     Subgroup.vonNeumannSubalgebra_bot]
 
 /-- **Factoriality of the stabilizers.** For a set `s` of points with infinite complement, the von
-Neumann algebra of the finitely supported permutations fixing `s` pointwise is a factor. -/
+Neumann algebra of the finitely supported permutations fixing `s` pointwise is a factor, provided
+singletons in the group of finitely supported permutations are measurable. -/
 theorem Set.Infinite.isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary (hs : sᶜ.Infinite) :
     (fixingSubgroup (finitary α) s).vonNeumannSubalgebra.IsFactor := by
   have hbot : fixingSubgroup (finitary α) s ⊓ fixingSubgroup (finitary α) sᶜ = ⊥ := by
@@ -99,8 +101,8 @@ theorem Set.Infinite.isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary (hs :
     (Subgroup.vonNeumannSubalgebra_le_groupVonNeumannAlgebra _))
 
 variable (α) in
-/-- The group von Neumann algebra of the finitary symmetric group of an infinite type is a
-factor. -/
+/-- The group von Neumann algebra of the finitary symmetric group of an infinite type, with
+measurable singletons, is a factor. -/
 theorem TauCeti.isFactor_groupVonNeumannAlgebra_finitary [Infinite α] :
     (groupVonNeumannAlgebra (finitary α)).IsFactor := by
   simpa using (Set.finite_empty (α := α)).infinite_compl

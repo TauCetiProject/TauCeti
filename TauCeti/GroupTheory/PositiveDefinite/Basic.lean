@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Restriction, limits, zero extension and induction of positive-definite functions
@@ -145,8 +146,7 @@ theorem extend_subtype {H : Subgroup G} {φ : H → 𝕜}
     (of fun g h : G ↦ Function.extend Subtype.val φ 0 (g⁻¹ * h)).PosSemidef := by
   classical
   -- The `H`-coordinate of `g` relative to the chosen representative of the coset `gH`.
-  let c : G → H := fun g ↦
-    ⟨(g : G ⧸ H).out⁻¹ * g, QuotientGroup.eq.mp (QuotientGroup.out_eq' (g : G ⧸ H))⟩
+  let c : G → H := QuotientGroup.sectionOffset Quotient.out QuotientGroup.out_eq'
   -- The kernel is the Hadamard product of the indicator of `gH = hH` with `φ (c g⁻¹ * c h)`.
   convert (H.posSemidef_ite_mem (R := 𝕜)).hadamard (hφ.submatrix c) using 1
   ext g h

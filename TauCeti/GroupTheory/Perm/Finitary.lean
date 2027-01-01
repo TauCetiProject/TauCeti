@@ -145,7 +145,7 @@ theorem Set.Nonempty.exists_natCard_eq_disjoint_fixingSubgroup_finitary (hs : s.
   obtain ⟨a, ha⟩ := hs
   -- Let a cyclic group of order `n` act by translations on a copy of itself through `a`.
   let C := Multiplicative (ZMod n)
-  have : Finite C := inferInstanceAs (Finite (ZMod n))
+  have : Finite C := .of_equiv (ZMod n) Multiplicative.ofAdd
   have hC : Nat.card C = n := (Nat.card_congr Multiplicative.toAdd).trans (Nat.card_zmod n)
   obtain ⟨f'⟩ : Nonempty (Fin n ↪ α) := by
     simpa [← Cardinal.lift_mk_le', ← Cardinal.natCast_le_toENat] using hn
