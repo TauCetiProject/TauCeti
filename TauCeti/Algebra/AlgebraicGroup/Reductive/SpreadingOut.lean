@@ -56,7 +56,7 @@ universe u
 
 section
 
-variable {A : Type u} [CommRing A] [IsDomain A]
+variable {A : Type u} [CommRing A]
 
 -- In the proofs below, `FiniteTypeCommHopfAlgCat.baseChange (K := R) H` is by definition the
 -- coordinate algebra `R ⊗[A] H`, and properties are moved between the two forms by type ascription.
@@ -74,6 +74,7 @@ private theorem exists_ne_zero_forall_reductive_baseChange_aux (K : Type u) [Fie
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type u) [Field k] [Algebra A k] [IsAlgClosed k],
       algebraMap A k a ≠ 0 →
         reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) := by
+  have : IsDomain A := (IsFractionRing.injective A K).isDomain
   let L := AlgebraicClosure K
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
   have : FaithfulSMul A L := .trans A K L
@@ -122,6 +123,7 @@ theorem exists_ne_zero_forall_reductive_baseChange (K : Type u) [Field K] [CharZ
     (hH : reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)) :
     ∃ a : A, a ≠ 0 ∧ ∀ (B : Type u) [CommRing B] [Algebra A B], IsUnit (algebraMap A B a) →
       reductiveCommHopfAlgPropertyOver B (FiniteTypeCommHopfAlgCat.baseChange (K := B) H) := by
+  have : IsDomain A := (IsFractionRing.injective A K).isDomain
   have : Algebra.Smooth K (K ⊗[A] H) := hH.smooth
   obtain ⟨r, hr, hsm⟩ := exists_ne_zero_forall_smooth_tensorProduct A H K
   -- After inverting `r` the group is smooth, and the fibres can be treated over `A₁ = A[1/r]`.

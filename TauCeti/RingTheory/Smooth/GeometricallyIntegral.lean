@@ -111,10 +111,11 @@ private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : T
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B : Type*}
-    (L : Type*) [CommRing A] [IsDomain A] [CommRing B] [Algebra A B] [Algebra.Smooth A B] [Field L]
+    (L : Type*) [CommRing A] [CommRing B] [Algebra A B] [Algebra.Smooth A B] [Field L]
     [IsAlgClosed L] [Algebra A L] [FaithfulSMul A L] [IsDomain (L ⊗[A] B)] :
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [IsAlgClosed k] [Algebra A k],
       algebraMap A k a ≠ 0 → IsDomain (k ⊗[A] B) := by
+  have : IsDomain A := (FaithfulSMul.algebraMap_injective A L).isDomain
   have : Module.Flat A B := Algebra.Smooth.flat A B
   have hinj : Function.Injective (Algebra.TensorProduct.includeRight : B →ₐ[A] L ⊗[A] B) :=
     Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective A L)
