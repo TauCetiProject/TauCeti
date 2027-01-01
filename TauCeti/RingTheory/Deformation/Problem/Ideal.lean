@@ -53,6 +53,12 @@ theorem mem_conditionIdeal_iff {a : R.obj.left} :
       ρ.map f ∈ D.continuousLiftSubfunctor.obj B → f.hom.left.hom a = 0 := by
   simp only [conditionIdeal, Submodule.mem_iInf, RingHom.mem_ker, RingHom.coe_coe]
 
+/-- Weakening the deformation problem shrinks its condition ideal. -/
+theorem conditionIdeal_antitone :
+    Antitone (fun E : DeformationProblem Λ ρbar ↦ E.conditionIdeal ρ) :=
+  fun _ _ h _ ha ↦ (mem_conditionIdeal_iff _ ρ).mpr fun B f hf ↦
+    (mem_conditionIdeal_iff _ ρ).mp ha B f (continuousLiftSubfunctor_le_iff.mpr h B hf)
+
 /-- The condition ideal is contained in the maximal ideal because the residual lift satisfies
 every deformation problem. -/
 theorem conditionIdeal_le_maximalIdeal :
@@ -111,6 +117,15 @@ theorem map_mem_iff_conditionIdeal_le_ker (f : R ⟶ A) :
   have h := D.map_mem_continuousLiftSubfunctor_obj (quotientLift hI f hf)
     (D.map_toQuotient_conditionIdeal_mem ρ)
   rwa [← ContinuousLift.map_comp, toQuotient_comp_quotientLift] at h
+
+/-- The condition ideal is zero exactly when the original lift satisfies the deformation problem. -/
+theorem conditionIdeal_eq_bot_iff :
+    D.conditionIdeal ρ = ⊥ ↔ ρ ∈ D.continuousLiftSubfunctor.obj R := by
+  have h := D.map_mem_iff_conditionIdeal_le_ker ρ (𝟙 R)
+  rw [ContinuousLift.map_id, ObjectProperty.FullSubcategory.id_hom, Over.id_left,
+    CommAlgCat.hom_id, AlgHom.id_toRingHom,
+    (RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id, le_bot_iff] at h
+  exact h.symm
 
 /-- The condition ideal is characterized by the deformation condition tested on all
 coefficient maps. -/

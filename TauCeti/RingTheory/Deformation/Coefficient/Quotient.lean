@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+public import TauCeti.CategoryTheory.Subfunctor.Representable
 public import TauCeti.RingTheory.AdicCompletion.Finite
 public import TauCeti.RingTheory.Deformation.CompleteLocalAlg
 
@@ -20,8 +20,9 @@ maps of coefficient algebras that kill the ideal.
 The coefficient quotient and its lift follow `ArtinLocalAlg.quotient` and
 `ArtinLocalAlg.quotientLift` in `TauCeti.RingTheory.Deformation.ArtinLocalAlg`.
 
-The passage to a corepresenting quotient follows the construction for ordinary algebras in
-`CategoryTheory.Functor.CorepresentableBy.quotientOfLE`.
+The passage to a corepresenting quotient uses
+`CategoryTheory.Functor.CorepresentableBy.ofEpiOfLE`, which abstracts the construction for ordinary
+algebras in `CategoryTheory.Functor.CorepresentableBy.quotientOfLE`.
 -/
 
 public section
@@ -57,12 +58,14 @@ theorem augmentation_quotient (hI : I ≠ ⊤) :
       Ideal.Quotient.liftₐ I A.augmentation fun _ ha ↦
         augmentation_eq_zero_iff.mpr (le_maximalIdeal hI ha) := by
   simp only [quotient, augmentation_mk']
+  -- The carrier of the bundled quotient unfolds to the usual ideal quotient.
   rfl
 
 /-- The quotient morphism in the complete coefficient category. -/
 def toQuotient (hI : I ≠ ⊤) : A ⟶ A.quotient I hI :=
   homMk' (Ideal.Quotient.mkₐ Λ I) (by
     rw [augmentation_quotient]
+    -- The carrier of the bundled quotient unfolds to the usual ideal quotient.
     exact Ideal.Quotient.liftₐ_comp _ _ _)
 
 @[simp]
@@ -158,16 +161,10 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
 
 /-- A subfunctor cut out by a proper ideal in a complete local representing algebra
 is corepresented by its quotient. -/
-noncomputable def completeLocalQuotientOfLE : S.toFunctor.CorepresentableBy (R.quotient I hI) where
-  homEquiv {A} := (quotientHomEquiv hI).trans <|
-    (e.homEquiv.subtypeEquiv (q := fun y : T.toFunctor.obj A ↦ y.val ∈ S.obj A)
-      fun f ↦ (hS f).symm).trans (Equiv.subtypeSubtypeEquivSubtype fun {_} hx ↦ hST A hx)
-  homEquiv_comp f g := by
-    apply Subtype.ext
-    -- Both subtype equivalences preserve the underlying ambient point.
-    change (e.homEquiv (quotientHomEquiv hI (g ≫ f)).val).val = _
-    rw [quotientHomEquiv_apply_val, ← Category.assoc]
-    exact congrArg (fun y : T.toFunctor.obj _ ↦ y.val) (e.homEquiv_comp f (toQuotient hI ≫ g))
+noncomputable def completeLocalQuotientOfLE : S.toFunctor.CorepresentableBy (R.quotient I hI) :=
+  e.ofEpiOfLE hST (toQuotient hI) fun {_} f ↦ (hS f).trans
+    ⟨fun hf ↦ ⟨quotientLift hI f hf, toQuotient_comp_quotientLift hI f hf⟩,
+      fun ⟨g, hg⟩ ↦ hg ▸ (quotientHomEquiv hI g).property⟩
 
 /-- A map out of the quotient classifies the element classified by its composite
 with the quotient morphism. -/
@@ -175,7 +172,8 @@ with the quotient morphism. -/
 theorem completeLocalQuotientOfLE_homEquiv_val {A : CompleteLocalAlg Λ k}
     (g : R.quotient I hI ⟶ A) :
     ((e.completeLocalQuotientOfLE hST hI hS).homEquiv g).val =
-      (e.homEquiv (toQuotient hI ≫ g)).val := (rfl)
+      (e.homEquiv (toQuotient hI ≫ g)).val :=
+  e.ofEpiOfLE_homEquiv_val _ _ _ g
 
 /-- The classifying map for a point of the subfunctor restricts to the ambient
 classifying map along the quotient morphism. -/
@@ -183,9 +181,7 @@ classifying map along the quotient morphism. -/
 theorem toQuotient_comp_completeLocalQuotientOfLE_homEquiv_symm {A : CompleteLocalAlg Λ k}
     (x : S.toFunctor.obj A) :
     toQuotient hI ≫ (e.completeLocalQuotientOfLE hST hI hS).homEquiv.symm x =
-      e.homEquiv.symm ⟨x.val, hST A x.property⟩ := by
-  rw [Equiv.eq_symm_apply]
-  exact Subtype.ext <| by
-    rw [← completeLocalQuotientOfLE_homEquiv_val e hST hI hS, Equiv.apply_symm_apply]
+      e.homEquiv.symm ⟨x.val, hST A x.property⟩ :=
+  e.comp_ofEpiOfLE_homEquiv_symm _ _ _ x
 
 end CategoryTheory.Functor.CorepresentableBy
