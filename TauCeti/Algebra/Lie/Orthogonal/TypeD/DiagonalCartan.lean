@@ -255,6 +255,8 @@ instance : IsLieAbelian (typeDDiagonalCartan K ι) where
   trivial A B := by
     apply Subtype.ext
     apply Subtype.ext
+    rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero,
+      ZeroMemClass.coe_zero]
     exact (mem_typeDDiagonalCartan_iff_isDiag.mp A.property).lie_eq_zero
       (mem_typeDDiagonalCartan_iff_isDiag.mp B.property)
 

@@ -94,7 +94,7 @@ theorem coe_lie_apply_of_mem_slComplexRealDiagonal
       ((((H : Matrix n n ℂ) k k).re - ((H : Matrix n n ℂ) l l).re : ℝ) : ℂ) *
         (X : Matrix n n ℂ) k l := by
   rw [LieSubalgebra.coe_bracket,
-    Matrix.IsDiag.lie_apply hH.1, Complex.ofReal_sub,
+    (mem_slComplexRealDiagonal.mp hH).1.lie_apply, Complex.ofReal_sub,
     ofReal_re_apply_self_of_mem_slComplexRealDiagonal hH,
     ofReal_re_apply_self_of_mem_slComplexRealDiagonal hH]
 
@@ -210,7 +210,9 @@ theorem isMaximalAbelianInP_slComplexRealDiagonal :
       (slComplexRealDiagonal n) := by
   refine LieEquiv.isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <|
     .mk slComplexRealDiagonal_le_cartanP
-      (fun _ hX _ hY ↦ Subtype.ext (Matrix.IsDiag.lie_eq_zero hX.1 hY.1))
+      (fun _ hX _ hY ↦ Subtype.ext <| by
+        rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
+        exact (mem_slComplexRealDiagonal.mp hX).1.lie_eq_zero (mem_slComplexRealDiagonal.mp hY).1)
       fun 𝔟 h𝔟 h𝔟ab hle Y hY ↦ ?_
   have hdiag : (Y : Matrix n n ℂ).IsDiag :=
     mem_restrictedRootSpace_zero_slComplexRealDiagonal_iff.mp

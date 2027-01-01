@@ -15,7 +15,6 @@ public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.Algebra.Lie.SpecialLinear.Root.Base
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The diagonal Cartan subalgebra and the positive base of `sl₂`
@@ -79,8 +78,9 @@ variable {R}
 
 /-- Membership in the diagonal Cartan is diagonality of the matrix. -/
 theorem mem_slTwoDiagonalCartan_iff_isDiag {x : SpecialLinear.sl (Fin 2) R} :
-    x ∈ slTwoDiagonalCartan R ↔ (x : Matrix (Fin 2) (Fin 2) R).IsDiag :=
-  mem_specialLinearDiagonalCartan_iff 1 R x
+    x ∈ slTwoDiagonalCartan R ↔ (x : Matrix (Fin 2) (Fin 2) R).IsDiag := by
+  rw [slTwoDiagonalCartan]
+  exact mem_specialLinearDiagonalCartan_iff 1 R x
 
 /-- An element of the diagonal Cartan is its top diagonal entry times `h = E₀₀ - E₁₁`. -/
 theorem eq_smul_singleSubSingle_of_mem_slTwoDiagonalCartan {x : SpecialLinear.sl (Fin 2) R}
@@ -94,8 +94,9 @@ theorem eq_smul_singleSubSingle_of_mem_slTwoDiagonalCartan {x : SpecialLinear.sl
 
 /-- The multiples of `h = E₀₀ - E₁₁` lie in the diagonal Cartan. -/
 theorem singleSubSingle_mem_slTwoDiagonalCartan (a : R) :
-    SpecialLinear.singleSubSingle (0 : Fin 2) 1 a ∈ slTwoDiagonalCartan R :=
-  singleSubSingle_mem_specialLinearDiagonalCartan (r := 1) 0 1 a
+    SpecialLinear.singleSubSingle (0 : Fin 2) 1 a ∈ slTwoDiagonalCartan R := by
+  rw [slTwoDiagonalCartan]
+  exact singleSubSingle_mem_specialLinearDiagonalCartan (r := 1) 0 1 a
 
 /-- **The diagonal Cartan is the line spanned by `h = E₀₀ - E₁₁`.** -/
 theorem mem_slTwoDiagonalCartan_iff {x : SpecialLinear.sl (Fin 2) R} :
@@ -192,8 +193,9 @@ simultaneous eigenvectors spanning `sl₂`, so no algebraic closure is needed fo
 decomposition. This is the rank-one case of
 `TauCeti.instIsTriangularizableSpecialLinearDiagonalCartan`. -/
 instance slTwoDiagonalCartan_isTriangularizable :
-    LieModule.IsTriangularizable R (slTwoDiagonalCartan R) (SpecialLinear.sl (Fin 2) R) :=
-  instIsTriangularizableSpecialLinearDiagonalCartan (r := 1)
+    LieModule.IsTriangularizable R (slTwoDiagonalCartan R) (SpecialLinear.sl (Fin 2) R) := by
+  unfold slTwoDiagonalCartan
+  exact instIsTriangularizableSpecialLinearDiagonalCartan (r := 1)
 
 variable [Nontrivial R]
 
@@ -204,36 +206,44 @@ noncomputable def slTwoRoot : Weight R (slTwoDiagonalCartan R) (SpecialLinear.sl
 
 variable {R}
 
+/-- The value of `α` is the difference of the two diagonal entries. -/
+private theorem slTwoRoot_apply_eq_sub (x : slTwoDiagonalCartan R) :
+    slTwoRoot R x = x.val.val 0 0 - x.val.val 1 1 := by
+  have h (y : specialLinearDiagonalCartan 1 R) :
+      specialLinearRoot 1 R 0 1 zero_ne_one y = y.val.val 0 0 - y.val.val 1 1 := by
+    rw [specialLinearRoot_apply, specialLinearEpsilon_apply, specialLinearEpsilon_apply]
+  -- By definition, `slTwoRoot R` is this root of `slTwoDiagonalCartan R`, which is
+  -- `specialLinearDiagonalCartan 1 R`.
+  exact h x
+
 /-- The value of `α` is twice the top diagonal entry. -/
 @[simp]
-theorem slTwoRoot_apply (x : slTwoDiagonalCartan R) : slTwoRoot R x = 2 * x.val.val 0 0 :=
-  (specialLinearRoot_apply (r := 1) zero_ne_one x).trans <|
-    (congrArg₂ (· - ·) (specialLinearEpsilon_apply (r := 1) 0 x)
-      ((specialLinearEpsilon_apply (r := 1) 1 x).trans
-        (val_one_one_eq_neg_val_zero_zero x.val))).trans (by ring)
+theorem slTwoRoot_apply (x : slTwoDiagonalCartan R) : slTwoRoot R x = 2 * x.val.val 0 0 := by
+  rw [slTwoRoot_apply_eq_sub, val_one_one_eq_neg_val_zero_zero]
+  ring
 
 /-- `α(h) = 2`. -/
 theorem slTwoRoot_slTwoCartanGenerator : slTwoRoot R (slTwoCartanGenerator R) = 2 := by
   rw [slTwoRoot_apply, coe_slTwoCartanGenerator, val_singleSubSingle_zero_zero, mul_one]
 
 /-- `α` is a nonzero weight, that is, a root. -/
-theorem slTwoRoot_isNonZero [NeZero (2 : R)] : (slTwoRoot R).IsNonZero :=
-  specialLinearRoot_isNonZero (r := 1) zero_ne_one
+theorem slTwoRoot_isNonZero [NeZero (2 : R)] : (slTwoRoot R).IsNonZero := by
+  unfold slTwoRoot slTwoDiagonalCartan
+  exact specialLinearRoot_isNonZero (r := 1) zero_ne_one
 
 /-- `e = E₀₁` is a root vector for the simple root. -/
 theorem single_zero_one_mem_rootSpace_slTwoRoot (c : R) :
     SpecialLinear.single (0 : Fin 2) 1 zero_ne_one c ∈
-      rootSpace (slTwoDiagonalCartan R) (slTwoRoot R) :=
-  single_mem_rootSpace_specialLinearRoot (r := 1) zero_ne_one c
+      rootSpace (slTwoDiagonalCartan R) (slTwoRoot R) := by
+  unfold slTwoRoot slTwoDiagonalCartan
+  exact single_mem_rootSpace_specialLinearRoot (r := 1) zero_ne_one c
 
 /-- `f = E₁₀` is a root vector for the negative of the simple root. -/
 theorem single_one_zero_mem_rootSpace_neg_slTwoRoot (c : R) :
     SpecialLinear.single (1 : Fin 2) 0 one_ne_zero c ∈
-      rootSpace (slTwoDiagonalCartan R) (-slTwoRoot R) :=
-  have h : -⇑(slTwoRoot R) = specialLinearRoot 1 R 1 0 one_ne_zero := funext fun x ↦
-    (congrArg (- ·) (specialLinearRoot_apply (r := 1) zero_ne_one x)).trans <|
-      (neg_sub _ _).trans (specialLinearRoot_apply (r := 1) one_ne_zero x).symm
-  h ▸ single_mem_rootSpace_specialLinearRoot (r := 1) one_ne_zero c
+      rootSpace (slTwoDiagonalCartan R) (-slTwoRoot R) := by
+  unfold slTwoRoot slTwoDiagonalCartan
+  exact single_mem_rootSpace_neg_specialLinearRoot (r := 1) zero_ne_one c
 
 end CommRing
 
@@ -270,11 +280,13 @@ variable {K : Type*} [Field K] [CharZero K]
 /-- **The weights of the adjoint action**: a nonzero weight of the diagonal Cartan is `±α`. -/
 theorem eq_slTwoRoot_or_eq_neg_slTwoRoot {χ : Weight K (slTwoDiagonalCartan K)
     (SpecialLinear.sl (Fin 2) K)} (hχ : χ.IsNonZero) : χ = slTwoRoot K ∨ χ = -slTwoRoot K := by
+  unfold slTwoRoot slTwoDiagonalCartan at *
   obtain ⟨i, j, hij, h⟩ := exists_eq_specialLinearRoot (r := 1) hχ
   fin_cases i <;> fin_cases j
   · exact absurd rfl hij
   · exact .inl h
-  · exact .inr <| h.trans (neg_specialLinearRoot (r := 1) zero_ne_one).symm
+  · rw [neg_specialLinearRoot]
+    exact .inr h
   · exact absurd rfl hij
 
 variable (K) in
@@ -287,8 +299,9 @@ noncomputable def slTwoRootIndex :
 /-- The weight underlying `slTwoRootIndex` is `α`. -/
 @[simp]
 theorem coe_slTwoRootIndex : (slTwoRootIndex K : Weight K (slTwoDiagonalCartan K)
-    (SpecialLinear.sl (Fin 2) K)) = slTwoRoot K :=
-  coe_specialLinearRootIndex (r := 1) zero_ne_one
+    (SpecialLinear.sl (Fin 2) K)) = slTwoRoot K := by
+  unfold slTwoRootIndex slTwoRoot slTwoDiagonalCartan
+  exact coe_specialLinearRootIndex (r := 1) zero_ne_one
 
 /-- The root index of `-α` is the reflection of `α` in itself. -/
 theorem eq_reflectionPerm_slTwoRootIndex
@@ -322,11 +335,11 @@ noncomputable def slTwoPositiveBase :
 /-- The base has the single simple root `α`. -/
 @[simp]
 theorem slTwoPositiveBase_support : (slTwoPositiveBase K).support = {slTwoRootIndex K} := by
+  unfold slTwoPositiveBase slTwoRootIndex slTwoDiagonalCartan
   ext i
-  rw [Finset.mem_singleton]
-  refine (mem_specialLinearPositiveBase_support_iff (r := 1)).trans ?_
-  rw [Fin.exists_fin_one, specialLinearSimpleRootIndex_def, eq_comm]
-  exact Iff.rfl
+  rw [Finset.mem_singleton, mem_specialLinearPositiveBase_support_iff, Fin.exists_fin_one,
+    eq_comm]
+  simp only [specialLinearSimpleRootIndex_def, Fin.castSucc_zero, Fin.succ_zero_eq_one]
 
 /-- The root `α` is simple. -/
 theorem slTwoRootIndex_mem_support : slTwoRootIndex K ∈ (slTwoPositiveBase K).support := by
@@ -345,8 +358,11 @@ theorem slTwoPositiveBase_positive_generator :
 
 /-- The coroot of the simple root is `h = E₀₀ - E₁₁`. -/
 @[simp]
-theorem coroot_slTwoRoot : IsKilling.coroot (slTwoRoot K) = slTwoCartanGenerator K :=
-  Subtype.ext <| coe_coroot_specialLinearRoot (r := 1) zero_ne_one
+theorem coroot_slTwoRoot : IsKilling.coroot (slTwoRoot K) = slTwoCartanGenerator K := by
+  ext1
+  rw [coe_slTwoCartanGenerator]
+  unfold slTwoRoot slTwoDiagonalCartan
+  exact coe_coroot_specialLinearRoot (r := 1) zero_ne_one
 
 /-- The simple root of `sl₂`, as an element of the root system, is the weight `2`. -/
 theorem rootSystem_root_slTwoRootIndex :

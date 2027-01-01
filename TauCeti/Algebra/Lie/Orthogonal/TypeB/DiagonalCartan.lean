@@ -280,6 +280,8 @@ instance : IsLieAbelian (typeBDiagonalCartan K ι) where
     obtain ⟨e, he⟩ := B.property
     apply Subtype.ext
     apply Subtype.ext
+    rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero,
+      ZeroMemClass.coe_zero]
     exact Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_typeBDiagonalMatrix d)
       (he ▸ isDiag_typeBDiagonalMatrix e)
 

@@ -81,8 +81,7 @@ def specialLinearRoot (i j : Fin (r + 1)) (hij : i ≠ j) :
   genWeightSpace_ne_bot' := by
     have h := (specialLinearRootBasis r K).genWeightSpace_ne_bot_of_weight_basis
       (fun p h => lie_specialLinearDiagonalCartan_specialLinearRootBasis h p) (.inr ⟨(i, j), hij⟩)
-    rw [specialLinearRootBasisWeight_inr] at h
-    exact h
+    rwa [specialLinearRootBasisWeight_inr, funext (LinearMap.sub_apply _ _)] at h
 
 /-- The root `εᵢ - εⱼ` evaluates as the difference of two diagonal entries. -/
 @[simp]
@@ -95,8 +94,18 @@ theorem specialLinearRoot_apply {i j : Fin (r + 1)} (hij : i ≠ j)
 theorem single_mem_rootSpace_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) (c : K) :
     single i j hij c ∈
       rootSpace (specialLinearDiagonalCartan r K) (specialLinearRoot r K i j hij) :=
-  weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun h =>
-    lie_specialLinearDiagonalCartan_single h hij c)
+  weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun h => by
+    rw [lie_specialLinearDiagonalCartan_single, specialLinearRoot_apply, LinearMap.sub_apply])
+
+/-- The matrix unit `Eⱼᵢ` is a root vector for the negative of the root `εᵢ - εⱼ`. -/
+theorem single_mem_rootSpace_neg_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) (c : K) :
+    single j i hij.symm c ∈
+      rootSpace (specialLinearDiagonalCartan r K) (-specialLinearRoot r K i j hij) := by
+  have h : -⇑(specialLinearRoot r K i j hij) = specialLinearRoot r K j i hij.symm := by
+    ext x
+    rw [Pi.neg_apply, specialLinearRoot_apply, specialLinearRoot_apply, neg_sub]
+  rw [h]
+  exact single_mem_rootSpace_specialLinearRoot hij.symm c
 
 /-- The weight `εᵢ - εⱼ` is a root: it is nonzero, as it takes the value `2` on `Eᵢᵢ - Eⱼⱼ`. -/
 theorem specialLinearRoot_isNonZero [NeZero (2 : K)] {i j : Fin (r + 1)} (hij : i ≠ j) :
@@ -149,9 +158,7 @@ theorem coe_coroot_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
       sl (Fin (r + 1)) K) = singleSubSingle i j 1 :=
   ((isSl2Triple_single (R := K) hij).h_eq_coroot (specialLinearRoot_isNonZero hij)
     (single_mem_rootSpace_specialLinearRoot hij 1)
-    (by
-      rw [← Weight.coe_neg, neg_specialLinearRoot]
-      exact single_mem_rootSpace_specialLinearRoot hij.symm 1)).symm
+    (single_mem_rootSpace_neg_specialLinearRoot hij 1)).symm
 
 /-- The roots `εᵢ - εⱼ` and `εₖ - εₗ` coincide exactly when `i = k` and `j = l`: their coroots
 `Eᵢᵢ - Eⱼⱼ` and `Eₖₖ - Eₗₗ` must agree. -/

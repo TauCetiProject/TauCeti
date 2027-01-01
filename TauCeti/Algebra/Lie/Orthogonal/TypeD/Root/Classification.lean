@@ -374,6 +374,12 @@ private theorem exists_entry_weight_eq_of_rootSpace_ne_bot [NoZeroDivisors K]
     exact hab ((mem_rootSpace_typeDDiagonalCartan_iff chi X).mp hX a b hne)
   exact ⟨X, a, b, hab, hweight⟩
 
+/-- In characteristic two, the weight `εᵢ + εᵢ` is zero. -/
+private theorem typeDWeightAdd_self_eq_zero (h2 : (2 : K) = 0) (i : ι) :
+    typeDWeightAdd (K := K) i i = 0 := by
+  ext A
+  simp [typeDWeightAdd_apply, ← two_mul, h2]
+
 /-- A nonzero function on the diagonal Cartan with a nontrivial root space is `εᵢ - εⱼ`, `εᵢ + εⱼ`,
 or `-εᵢ - εⱼ` for two distinct coordinates. This is the forward direction of
 `TauCeti.TypeDStd.rootSpace_typeDDiagonalCartan_ne_bot_iff`. -/
@@ -398,20 +404,16 @@ private theorem exists_eq_weight_of_rootSpace_ne_bot [NoZeroDivisors K]
     · intro hij
       subst j
       by_cases h2 : (2 : K) = 0
-      · refine hchi ?_
-        rw [← hweight, typeDMatrixWeight_inl_inr]
-        ext A
-        simp [typeDWeightAdd_apply, ← two_mul, h2]
+      · exact hchi (by rw [← hweight, LinearMap.coe_zero_iff, typeDMatrixWeight_inl_inr,
+          typeDWeightAdd_self_eq_zero h2])
       · exact hab (eq_zero_of_eq_neg_self h2 (typeD.apply_inl_inr X i i))
     · simpa using hweight.symm
   · refine ⟨i, j, ?_, Or.inr (Or.inr ?_)⟩
     · intro hij
       subst j
       by_cases h2 : (2 : K) = 0
-      · refine hchi ?_
-        rw [← hweight, typeDMatrixWeight_inr_inl]
-        ext A
-        simp [typeDWeightAdd_apply, ← two_mul, h2]
+      · exact hchi (by rw [← hweight, LinearMap.coe_zero_iff, typeDMatrixWeight_inr_inl,
+          typeDWeightAdd_self_eq_zero h2, neg_zero])
       · exact hab (eq_zero_of_eq_neg_self h2 (typeD.apply_inr_inl X i i))
     · simpa using hweight.symm
   · refine ⟨j, i, ?_, Or.inl ?_⟩
@@ -450,9 +452,19 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [NoZeroDivisors K]
 
 /-! ## Dimensions -/
 
--- In the three proofs below there is no propositional equality to rewrite: a Lie submodule and
--- its underlying submodule have definitionally the same carrier type. The `change` exposes the
--- underlying submodule so that the corresponding root-space classification can rewrite it.
+/-- If a root space is the line through an element one of whose entries is a unit, then its rank is
+one. -/
+private theorem finrank_rootSpace_eq_one_of_eq_span {chi : typeDDiagonalCartan K ι → K}
+    {g : LieAlgebra.Orthogonal.typeD ι K}
+    (hspan : (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi).toSubmodule = K ∙ g)
+    {a b : ι ⊕ ι} (hg : IsUnit ((g : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b)) :
+    Module.finrank K (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi) = 1 := by
+  -- A Lie submodule and its underlying submodule have definitionally the same carrier type.
+  change Module.finrank K (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi).toSubmodule = 1
+  rw [hspan]
+  refine Module.finrank_span_singleton_of_injective fun c d hcd => hg.mul_left_injective ?_
+  simpa using congrArg (fun X : LieAlgebra.Orthogonal.typeD ι K =>
+    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b) hcd
 
 /-- When `2` is regular, the root space of a coordinate-difference root
 `εᵢ - εⱼ` with `i ≠ j` has rank one. -/
@@ -460,15 +472,9 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [NoZeroDivisors K]
 theorem finrank_rootSpace_typeDWeightSub_eq_one
     (h2 : IsRegular (2 : K)) {i j : ι} (hij : i ≠ j) :
     Module.finrank K (LieAlgebra.rootSpace
-      (typeDDiagonalCartan K ι) (typeDWeightSub i j)) = 1 := by
-  change Module.finrank K
-    (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (typeDWeightSub i j)).toSubmodule = 1
-  rw [rootSpace_typeDWeightSub_eq_span h2 hij]
-  refine Module.finrank_span_singleton_of_injective fun a b hab => ?_
-  -- Compare the entries at `(inl i, inl j)`, where the generator is `±1`.
-  have hentry := congrArg (fun X : LieAlgebra.Orthogonal.typeD ι K =>
-    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (.inl i) (.inl j)) hab
-  simpa [differenceRootMatrix_def] using hentry
+      (typeDDiagonalCartan K ι) (typeDWeightSub i j)) = 1 :=
+  finrank_rootSpace_eq_one_of_eq_span (rootSpace_typeDWeightSub_eq_span h2 hij)
+    (a := .inl i) (b := .inl j) (by simp [differenceRootMatrix_def])
 
 /-- When `2` is regular, the root space of a positive coordinate-sum root
 `εᵢ + εⱼ` with `i ≠ j` has rank one. -/
@@ -476,15 +482,9 @@ theorem finrank_rootSpace_typeDWeightSub_eq_one
 theorem finrank_rootSpace_typeDWeightAdd_eq_one
     (h2 : IsRegular (2 : K)) {i j : ι} (hij : i ≠ j) :
     Module.finrank K (LieAlgebra.rootSpace
-      (typeDDiagonalCartan K ι) (typeDWeightAdd i j)) = 1 := by
-  change Module.finrank K
-    (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (typeDWeightAdd i j)).toSubmodule = 1
-  rw [rootSpace_typeDWeightAdd_eq_span h2 hij]
-  refine Module.finrank_span_singleton_of_injective fun a b hab => ?_
-  -- Compare the entries at `(inl i, inr j)`, where the generator is `±1`.
-  have hentry := congrArg (fun X : LieAlgebra.Orthogonal.typeD ι K =>
-    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (.inl i) (.inr j)) hab
-  simpa [sumRootMatrix_def, hij] using hentry
+      (typeDDiagonalCartan K ι) (typeDWeightAdd i j)) = 1 :=
+  finrank_rootSpace_eq_one_of_eq_span (rootSpace_typeDWeightAdd_eq_span h2 hij)
+    (a := .inl i) (b := .inr j) (by simp [sumRootMatrix_def, hij])
 
 /-- When `2` is regular, the root space of a negative coordinate-sum root
 `-εᵢ - εⱼ` with `i ≠ j` has rank one. -/
@@ -492,15 +492,9 @@ theorem finrank_rootSpace_typeDWeightAdd_eq_one
 theorem finrank_rootSpace_neg_typeDWeightAdd_eq_one
     (h2 : IsRegular (2 : K)) {i j : ι} (hij : i ≠ j) :
     Module.finrank K (LieAlgebra.rootSpace
-      (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j))) = 1 := by
-  change Module.finrank K
-    (LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j))).toSubmodule = 1
-  rw [rootSpace_neg_typeDWeightAdd_eq_span h2 hij]
-  refine Module.finrank_span_singleton_of_injective fun a b hab => ?_
-  -- Compare the entries at `(inr i, inl j)`, where the generator is `±1`.
-  have hentry := congrArg (fun X : LieAlgebra.Orthogonal.typeD ι K =>
-    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (.inr i) (.inl j)) hab
-  simpa [negSumRootMatrix_def, hij] using hentry
+      (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j))) = 1 :=
+  finrank_rootSpace_eq_one_of_eq_span (rootSpace_neg_typeDWeightAdd_eq_span h2 hij)
+    (a := .inr i) (b := .inl j) (by simp [negSumRootMatrix_def, hij])
 
 end TypeDStd
 

@@ -44,12 +44,17 @@ variable {R : Type u} [CommRing R] {L : Type v} [LieRing L] [LieAlgebra R L]
 
 include hb
 
+/-- The hypothesis on a basis of weight vectors, for the endomorphisms by which `L` acts. -/
+private theorem toEnd_apply_basis (i : ι) (x : L) : toEnd R L M x (b i) = μ i x • b i := by
+  rw [toEnd_apply_apply, hb]
+
 /-- A module with a basis of weight vectors is triangularizable: every basis vector is an
 eigenvector of each element of `L`. -/
 theorem isTriangularizable_of_weight_basis : IsTriangularizable R L M where
   maxGenEigenspace_eq_top x :=
     eq_top_mono (iSup_mono fun _ => Module.End.eigenspace_le_maxGenEigenspace)
-      (b.iSup_eigenspace_eq_top (f := toEnd R L M x) (a := fun i => μ i x) fun i => hb i x)
+      (b.iSup_eigenspace_eq_top (f := toEnd R L M x) (a := fun i => μ i x) fun i =>
+        b.toEnd_apply_basis hb i x)
 
 /-- The weight of a basis vector is a weight of the module: its generalized weight space contains
 that basis vector. -/
@@ -64,7 +69,7 @@ theorem weightSpace_eq_span_singleton_of_weight_basis [NoZeroDivisors R]
     (hμ : Function.Injective μ) (i : ι) :
     (weightSpace M (μ i : L → R)).toSubmodule = R ∙ b i := by
   rw [toSubmodule_weightSpace, b.iInf_eigenspace_eq_span_image (f := toEnd R L M)
-    (a := fun i => (μ i : L → R)) hb]
+    (a := fun i => (μ i : L → R)) (b.toEnd_apply_basis hb)]
   simp [DFunLike.coe_injective.eq_iff, hμ.eq_iff]
 
 end CommRing
@@ -134,7 +139,8 @@ theorem genWeightSpace_ne_bot_iff_of_weight_basis [Nontrivial R] (χ : L → R) 
     genWeightSpace M χ ≠ ⊥ ↔ ∃ i, (μ i : L → R) = χ := by
   rw [b.genWeightSpace_eq_weightSpace_of_weight_basis hb, ne_eq,
     ← LieSubmodule.toSubmodule_eq_bot, toSubmodule_weightSpace,
-    b.iInf_eigenspace_eq_span_image (f := toEnd R L M) (a := fun i => (μ i : L → R)) hb]
+    b.iInf_eigenspace_eq_span_image (f := toEnd R L M) (a := fun i => (μ i : L → R))
+      (b.toEnd_apply_basis hb)]
   simp [Submodule.span_eq_bot, b.ne_zero]
 
 /-- A basis of weight vectors gives linear generalized weights vanishing on brackets. -/
