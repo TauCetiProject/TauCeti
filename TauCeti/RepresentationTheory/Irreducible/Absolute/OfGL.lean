@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Spanning
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Span
 import TauCeti.RepresentationTheory.Irreducible
@@ -59,6 +60,8 @@ dimension. In dimension two, two anticommuting values already suffice away from 
   in dimension at least two.
 * `MonoidHom.hasInvariantLine_iff_not_isIrreducible_ofGL`: in dimension two, an invariant line
   is the same as reducibility.
+* `MonoidHom.HasInvariantLine.exists_isDiag_conj`: in dimension two, a semisimple `ρ` with an
+  invariant line is conjugate to a representation by diagonal matrices.
 * `MonoidHom.hasInvariantLine_map_iff_not_isAbsolutelyIrreducible_ofGL`: in dimension two, `ρ`
   has an invariant line over an algebraically closed extension exactly when it is not absolutely
   irreducible.
@@ -209,6 +212,44 @@ theorem hasInvariantLine_iff_not_isIrreducible_ofGL (hn : Fintype.card n = 2) :
   have hlt : finrank K W.toSubmodule < 2 := hfin ▸ Submodule.finrank_lt
     fun htop' ↦ htop (Subrepresentation.toSubmodule_injective htop')
   omega
+
+/-- **A semisimple two-dimensional matrix representation with an invariant line is a sum of two
+characters**: the invariant line has an invariant complement, so the matrices `ρ x` become diagonal
+in a common basis. -/
+theorem HasInvariantLine.exists_isDiag_conj
+    [(Representation.ofGL ρ).IsSemisimpleRepresentation] (h : ρ.HasInvariantLine)
+    (hn : Fintype.card n = 2) :
+    ∃ g : GL n K, ∀ x, (g⁻¹ * ρ x * g).val.IsDiag := by
+  obtain ⟨W, hW⟩ := hasInvariantLine_iff_exists_subrepresentation.1 h
+  obtain ⟨W', hWW'⟩ := exists_isCompl W
+  have hc := Subrepresentation.isCompl_toSubmodule.2 hWW'
+  have hW' : finrank K W'.toSubmodule = 1 := by
+    have := Submodule.finrank_add_eq_of_isCompl hc
+    rw [hW, finrank_fintype_fun_eq_card, hn] at this
+    omega
+  obtain ⟨⟨v, hv⟩, hv0, hvs⟩ := finrank_eq_one_iff'.1 hW
+  obtain ⟨⟨v', hv'⟩, hv0', hvs'⟩ := finrank_eq_one_iff'.1 hW'
+  have hli : LinearIndependent K ![v, v'] :=
+    (LinearIndependent.pair_iff' fun h ↦ hv0 (Subtype.ext h)).2 fun a ha ↦ hv0' <| Subtype.ext <|
+      Submodule.disjoint_def.1 hc.disjoint _ (ha ▸ W.toSubmodule.smul_mem a hv) hv'
+  let i := Fintype.equivFinOfCardEq hn
+  let b := (basisOfLinearIndependentOfCardEqFinrank hli (by simp [hn])).reindex i.symm
+  let e := Pi.basisFun K n
+  refine ⟨⟨e.toMatrix b, b.toMatrix e, e.toMatrix_mul_toMatrix_flip b,
+    b.toMatrix_mul_toMatrix_flip e⟩, fun x ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hvs ⟨_, W.apply_mem_toSubmodule x hv⟩
+  obtain ⟨c', hc'⟩ := hvs' ⟨_, W'.apply_mem_toSubmodule x hv'⟩
+  have hx : (ρ x).val = LinearMap.toMatrix e e (Representation.ofGL ρ x) := by
+    rw [Representation.ofGL_apply, LinearMap.toMatrix_eq_toMatrix', toLin'_apply',
+      toMatrix'_mulVecLin]
+  rw [Units.val_mul, Units.val_mul, Units.inv_mk, hx,
+    basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix,
+    (b.toMatrix_eq_diagonal_iff b _ (![c, c'] ∘ i)).2 fun j ↦ ?_]
+  · exact isDiag_diagonal _
+  · obtain ⟨j, rfl⟩ := i.symm.surjective j
+    fin_cases j
+    · simpa [b] using (congrArg Subtype.val hc).symm
+    · simpa [b] using (congrArg Subtype.val hc').symm
 
 end Field
 
