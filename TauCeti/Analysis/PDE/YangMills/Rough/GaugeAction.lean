@@ -420,16 +420,14 @@ theorem ae_exists_covariantDerivOfFDeriv_sub_eq_Ad {B B' : E → E →L[ℝ] S.N
     simpa using congrArg (fun T => T v w) hDx
   have hlie (Y Z : S.NormedLieAlgebra) : ((⁅Y, Z⁆ : S.NormedLieAlgebra) : Matrix n n ℂ) =
       (Y : Matrix n n ℂ) * Z - Z * Y := by simp [Ring.lie_def]
-  have hsub (Y Z : S.NormedLieAlgebra) :
-      ((Y - Z : S.NormedLieAlgebra) : Matrix n n ℂ) = (Y : Matrix n n ℂ) - Z := by simp
-  have hadd (Y Z : S.NormedLieAlgebra) :
-      ((Y + Z : S.NormedLieAlgebra) : Matrix n n ℂ) = (Y : Matrix n n ℂ) + Z := by simp
   have hDXx' : (DX x v w : Matrix n n ℂ) = (DA x v w : Matrix n n ℂ) - DB x v w := by
     simp [hDXx]
-  beta_reduce
-  rw [covariantDerivOfFDeriv_apply, covariantDerivOfFDeriv_apply, hX, hAd, hadd, hadd, hlie, hlie,
-    hAd, hBx, hcoe, hDM_apply, hDN_apply, hDXx', Pi.sub_apply, sub_apply, hsub]
-  simp only [mul_sub, sub_mul, mul_add, add_mul, mul_assoc, hinv]
+  -- Use the covariance `hX` of `A - B` before the differences are expanded.
+  simp only [covariantDerivOfFDeriv_apply, hX]
+  simp only [hAd, hlie, hBx, hcoe, hDM_apply, hDN_apply, hDXx', Pi.sub_apply, sub_apply,
+    NormedLieAlgebra.toMatrixLieAlgebra_add, NormedLieAlgebra.toMatrixLieAlgebra_sub,
+    AddMemClass.coe_add, AddSubgroupClass.coe_sub, mul_sub, sub_mul, mul_add, add_mul, mul_assoc,
+    hinv]
   abel
 
 /-- **Composition of critical gauge transformations**: `O₁·(O₂·A) = (O₁O₂)·A`, for

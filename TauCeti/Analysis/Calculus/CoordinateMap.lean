@@ -127,13 +127,22 @@ theorem centeredCoords_apply (b : Basis ι 𝕜 E) (c x : E) (i : ι) :
     b.centeredCoords c x i = b.repr (x - c) i := by
   simp [centeredCoords]
 
+@[simp]
+theorem centeredCoords_symm_apply (b : Basis ι 𝕜 E) (c : E) (y : ι → 𝕜) :
+    (b.centeredCoords c).symm y = b.equivFun.symm y + c := by
+  rw [Homeomorph.symm_apply_eq]
+  ext i
+  rw [centeredCoords_apply, add_sub_cancel_right, ← b.equivFun_apply, LinearEquiv.apply_symm_apply]
+
 theorem contDiff_centeredCoords (b : Basis ι 𝕜 E) (c : E) {n : WithTop ℕ∞} :
     ContDiff 𝕜 n (b.centeredCoords c) :=
   b.equivFunL.contDiff.comp (contDiff_id.sub contDiff_const)
 
 theorem contDiff_centeredCoords_symm (b : Basis ι 𝕜 E) (c : E) {n : WithTop ℕ∞} :
-    ContDiff 𝕜 n (b.centeredCoords c).symm :=
-  b.equivFunL.symm.contDiff.add contDiff_const
+    ContDiff 𝕜 n (b.centeredCoords c).symm := by
+  have h : ⇑(b.centeredCoords c).symm = fun y => ∑ i, y i • b i + c := funext fun y => by simp
+  rw [h]
+  fun_prop
 
 /-- In the coordinates of the basis `b` centred at `c`, the map which applies `φ` to the coordinate
 `j` and fixes the others is a translation in the direction `b j`. -/

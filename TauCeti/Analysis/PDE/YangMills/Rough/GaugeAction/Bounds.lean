@@ -139,26 +139,32 @@ theorem eLpNormW1_sub_le (h : S.IsGaugeTransformOn Ω O A A' μ)
   ring
 
 /-- **The critical norm of a gauge transform**, in terms of a second potential. In dimension
-`d ≥ 3`, let `A` and `B` be rough potentials, let `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A` and
-`B' = O·B`. If the critical norms of `A`, `B` and `B'` are at most `M`, then that of `A'` is at most
-`3 M + 4 κ M ^ 2`, where `κ` is the norm of the bracket of the Lie algebra. -/
+`d ≥ 3`, let `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A` and `B' = O·B`. If the critical norms of
+`A`, `B` and `B'` are at most `M`, then that of `A'` is at most `3 M + 4 κ M ^ 2`, where `κ` is the
+norm of the bracket of the Lie algebra. -/
 theorem eLpNormW1_le (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTransformOn Ω O B B' μ)
-    (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E)
-    (hA : S.IsRoughPotential Ω A μ) (hB : S.IsRoughPotential Ω B μ) {M : ℝ≥0∞}
+    (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E) {M : ℝ≥0∞}
     (hAM : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω A μ ≤ M)
     (hBM : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω B μ ≤ M)
     (hB'M : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω B' μ ≤ M) :
     eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω A' μ ≤
       3 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 := by
+  rcases eq_or_ne M ∞ with rfl | hM
+  · simp
   have hp : (1 : ℝ≥0∞) ≤ finrank ℝ E / 2 := (ENNReal.one_lt_natCast_div_two_iff.2 hd).le
   have hq : (1 : ℝ≥0∞) ≤ finrank ℝ E := Nat.one_le_cast.2 (by omega)
+  -- Potentials of finite critical norm are rough potentials.
+  have hrough {X : E → E →L[ℝ] S.NormedLieAlgebra}
+      (hX : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω X μ ≤ M) : S.IsRoughPotential Ω X μ :=
+    isRoughPotential_iff.2 (memW1pLoc_of_eLpNormW1_ne_top (one_pos.trans_le hp).ne'
+      ENNReal.half_le_self (ne_top_of_le_ne_top hM hX))
   have hAB : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω (A - B) μ ≤ M + M :=
     (TauCeti.eLpNormW1_sub_le hq hp).trans (add_le_add hAM hBM)
   calc _ = eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) Ω (B' + (A' - B')) μ := by
         rw [add_sub_cancel]
     _ ≤ M + ((M + M) + ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * (M + M) * (M + M)) := by
-        refine (eLpNormW1_add_le hq hp).trans (add_le_add hB'M ((h.eLpNormW1_sub_le h' hO hd hA
-          hB).trans ?_))
+        refine (eLpNormW1_add_le hq hp).trans (add_le_add hB'M ((h.eLpNormW1_sub_le h' hO hd
+          (hrough hAM) (hrough hBM)).trans ?_))
         gcongr
         · exact eLpNorm_le_eLpNormW1.trans hBM
         · exact eLpNorm_le_eLpNormW1.trans hB'M

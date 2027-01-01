@@ -259,12 +259,8 @@ theorem IsPotentialOn.exists_sup (h₁ : D.IsPotentialOn W₁ T₁ A₁) (h₂ :
   have hgΦA := hgA.comp_contDiffOn_diffeo (hΦ.of_le one_le_two) hdet hmaps
   -- The bound for `A₂' = (g ∘ Φ) · A₂`, by comparison with `Φ^*A₁ = (g ∘ Φ) · Φ^*A₂`.
   have hA₂'M : eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) W₂ A₂' μ ≤
-      3 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 := by
-    rcases eq_or_ne M ∞ with rfl | hM
-    · simp
-    exact hA₂'.eLpNormW1_le hgΦA hgΦ hd (h₂.isRoughPotential hd hW₂)
-      (isRoughPotential_iff.2 (memW1pLoc_of_eLpNormW1_ne_top (one_pos.trans_le hp).ne'
-        ENNReal.half_le_self (ne_top_of_le_ne_top hM hΦA₂))) hA₂ hΦA₂ hΦA₁
+      3 * M + 4 * ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ * M ^ 2 :=
+    hA₂'.eLpNormW1_le hgΦA hgΦ hd hA₂ hΦA₂ hΦA₁
   obtain ⟨T, A, hA, hT₁, -, hAA₁, hAA₂⟩ := exists_isPotentialOn_sup (h₁.mono hV)
     (h₂.mul_left hd hgΦ hA₂') (hV.trans hW₁) hW₂ fun i => by
       filter_upwards [hgT i] with x hx hxV hxW hi
