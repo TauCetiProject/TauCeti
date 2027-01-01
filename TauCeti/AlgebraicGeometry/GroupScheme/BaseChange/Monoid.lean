@@ -17,6 +17,9 @@ through pullback symmetry. Its unit is the base change of the unit section of `G
 `S'' ×_S G ⟶ S' ×_S G` induced by `S'' ⟶ S'` and the iterated base change
 `S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` are compatible with the units and the multiplications, and
 so is the pullback symmetry `S' ×_S G ≅ G ×_S S'` to the base change `(Over.pullback g).obj G`.
+The identifications `S ×_S G ≅ G` and `S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` of base changes along an
+identity and along a composite are isomorphisms of monoid schemes
+(`TauCeti.GroupScheme.baseChangeIdIso`, `TauCeti.GroupScheme.baseChangeCompIso`).
 -/
 
 public section
@@ -257,6 +260,51 @@ theorem baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (t : S'' 
       ← Category.assoc, ← Category.assoc]
     congr 1
     apply pullback.hom_ext <;> simp
+
+/-- The base change of a scheme `X` over `S` along `𝟙 S` is `X`: the projection `S ×_S X ⟶ X` is an
+isomorphism over `S`. -/
+def baseChangeIdIso (X : Over S) : Over.mk (pullback.fst (𝟙 S) X.hom) ≅ X :=
+  Over.isoMk (asIso (pullback.snd (𝟙 S) X.hom)) (by simp [← pullback.condition])
+
+/-- The identification `S ×_S X ≅ X` is the second projection. -/
+@[simp]
+theorem baseChangeIdIso_hom_left (X : Over S) :
+    (baseChangeIdIso X).hom.left = pullback.snd (𝟙 S) X.hom :=
+  (rfl)
+
+/-- The identification `S ×_S G ≅ G` is a homomorphism of monoid schemes. -/
+instance isMonHom_baseChangeIdIso_hom : IsMonHom (baseChangeIdIso G).hom where
+  one_hom := by
+    ext1
+    simp
+  mul_hom := by
+    ext1
+    simp [Over.tensorHom_left]
+
+/-- For a scheme `X` over `S` and morphisms `t : S'' ⟶ S'` and `g : S' ⟶ S`, the iterated base
+change `S'' ×_{S'} (S' ×_S X)` is isomorphic over `S''` to the base change `S'' ×_S X` along the
+composite. -/
+def baseChangeCompIso (X : Over S) (g : S' ⟶ S) (t : S'' ⟶ S') :
+    Over.mk (pullback.fst t (Over.mk (pullback.fst g X.hom)).hom) ≅
+      Over.mk (pullback.fst (t ≫ g) X.hom) :=
+  Over.isoMk (pullbackRightPullbackFstIso g X.hom t) (by simp)
+
+/-- The underlying morphism of `baseChangeCompIso` is the pasting isomorphism of pullbacks. -/
+@[simp]
+theorem baseChangeCompIso_hom_left (X : Over S) (g : S' ⟶ S) (t : S'' ⟶ S') :
+    (baseChangeCompIso X g t).hom.left = (pullbackRightPullbackFstIso g X.hom t).hom :=
+  (rfl)
+
+/-- The identification `S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` is a homomorphism of monoid schemes. -/
+instance isMonHom_baseChangeCompIso_hom (t : S'' ⟶ S') :
+    IsMonHom (baseChangeCompIso G g t).hom where
+  one_hom := by
+    ext1
+    exact baseChangeMonObj_one_left_comp_pullbackRightPullbackFstIso_hom g t
+  mul_hom := by
+    ext1
+    refine (baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom g t).trans ?_
+    simp [Over.tensorHom_left]
 
 section PullbackFunctor
 

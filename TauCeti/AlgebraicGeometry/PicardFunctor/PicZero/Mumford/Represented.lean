@@ -44,6 +44,14 @@ variable {S : Scheme.{u}} {G P : Over S} [MonObj G]
 def mumfordPicardZeroMorphism : G ⟶ P :=
   (Functor.RepresentableBy.uliftYoneda G).homOfNatTrans hP (mumfordPicardZeroMap hc)
 
+/-- The represented Mumford morphism is the morphism of representing objects induced by the
+Mumford map to `Pic⁰`. -/
+@[simp]
+theorem homOfNatTrans_mumfordPicardZeroMap :
+    (Functor.RepresentableBy.uliftYoneda.{u + 1} G).homOfNatTrans hP (mumfordPicardZeroMap hc) =
+      hP.mumfordPicardZeroMorphism hc :=
+  (rfl)
+
 /-- The represented morphism sends each test point to its Mumford class. -/
 @[simp↓]
 theorem homEquiv'_comp_mumfordPicardZeroMorphism {T : Over S} (a : T ⟶ G) :
@@ -71,12 +79,10 @@ theorem isMonHom_mumfordPicardZeroMorphism :
     letI := CommGrpObj.ofRepresentableBy P _ hP
     IsMonHom (hP.mumfordPicardZeroMorphism hc) := by
   let := CommGrpObj.ofRepresentableBy P _ hP
-  apply (isMonHom_iff_mul_hom _).2
-  let e := hP.homMulEquiv (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat)
-    (G ⊗ G)
-  apply e.injective
-  rw [← lift_fst_comp_snd_comp, ← Hom.mul_def]
-  simp only [e, map_mul, MonObj.mul_eq_mul, homMulEquiv_comp_mumfordPicardZeroMorphism]
+  rw [← homOfNatTrans_mumfordPicardZeroMap]
+  exact isMonHom_homOfNatTrans_of_app_mul
+    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ hP fun _ a b ↦ by
+      simpa only [uliftYoneda_homEquiv_apply] using mumfordPicardZeroMap_app_mul hc a b
 
 /-- The represented Mumford morphism as a morphism of group schemes. -/
 def mumfordPicardZeroGroupHom {G : Over S} [GrpObj G]

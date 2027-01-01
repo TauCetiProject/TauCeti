@@ -14,10 +14,11 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
 For a monoid scheme `G` over `S` and a morphism `g : S₁ ⟶ S`, the base change
 `G_{S₁} = S₁ ×_S G` carries the monoid structure `baseChangeMonObj`. This file records how the
 Mumford class of `G_{S₁}` behaves under the comparison morphisms between base changes: it
-commutes with the restriction `G_{S₂} ⟶ G_{S₁}` along `b : S₂ ⟶ S₁`, and its triviality is
-preserved by the identification of the base changes along equal morphisms, by the iterated
-base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`, and by the pullback symmetry
-`S₁ ×_S G ≅ G ×_S S₁` to the base change `(Over.pullback g).obj G`.
+commutes with pullback along the projection `G_{S₁} ⟶ G` and with the restriction
+`G_{S₂} ⟶ G_{S₁}` along `b : S₂ ⟶ S₁`, and its triviality is preserved by the identification of
+the base changes along equal morphisms, by the iterated base change
+`S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`, and by the pullback symmetry `S₁ ×_S G ≅ G ×_S S₁` to the base
+change `(Over.pullback g).obj G`.
 -/
 
 public section
@@ -32,6 +33,19 @@ universe u
 attribute [local instance] baseChangeMonObj
 
 variable {S : Scheme.{u}} {G : Over S} [MonObj G]
+
+/-- The Mumford class commutes with pullback along the projection `S₁ ×_S G ⟶ G` of the base change
+of `G` along `g : S₁ ⟶ S`. -/
+theorem pullback_map_mumfordClass_snd {S₁ : Scheme.{u}} (g : S₁ ⟶ S)
+    (c : LineBundleClass G.left) :
+    LineBundleClass.pullback
+        (pullback.map (pullback.fst g G.hom) (pullback.fst g G.hom) G.hom G.hom
+          (pullback.snd g G.hom) (pullback.snd g G.hom) g pullback.condition pullback.condition)
+        (mumfordClass G c) =
+      mumfordClass (Over.mk (pullback.fst g G.hom))
+        (LineBundleClass.pullback (pullback.snd g G.hom) c) :=
+  pullback_map_mumfordClass (H := Over.mk (pullback.fst g G.hom)) g (pullback.snd g G.hom)
+    pullback.condition (baseChangeMonObj_one_left_snd g) (baseChangeMonObj_mul_left_snd g) c
 
 /-- Restriction to the base change along `b ≫ g` of a line-bundle class on the base change of `G`
 along `g` commutes with the Mumford class. -/

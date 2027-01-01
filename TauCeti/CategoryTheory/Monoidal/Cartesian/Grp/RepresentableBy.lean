@@ -36,6 +36,11 @@ corepresentation is a representation of a presheaf of groups on `Cᵒᵖ`, to wh
   laws cover the unit, powers, finite products, inverses, and division.
 * `CategoryTheory.Functor.grpObjOfCorepresentableBy`: the group object structure on the opposite
   of an object corepresenting a functor to groups.
+
+## Main results
+
+* `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans_of_app_mul`: a multiplicative map
+  from the points of a monoid object to `F` is represented by a homomorphism.
 -/
 
 public section
@@ -174,6 +179,25 @@ theorem homMulEquiv_symm_apply {T : D} (x : F.obj (op T)) :
     letI := GrpObj.ofRepresentableBy Y F α
     (α.homMulEquiv T).symm x = α.homEquiv'.symm x :=
   Functor.RepresentableBy.homMulEquivOfMonCat_symm_apply (F := F ⋙ forget₂ GrpCat MonCat) α x
+
+/-- Let `M` represent a presheaf of sets `H`, and let `Y` represent the underlying presheaf of sets
+of a presheaf of groups `F`. If `M` is a monoid object and a map `φ : H ⟶ F` is multiplicative on
+the points of `M` over every test object, then the morphism `M ⟶ Y` that represents `φ` is a
+homomorphism of monoid objects, for the group structure `GrpObj.ofRepresentableBy Y F α`. -/
+theorem isMonHom_homOfNatTrans_of_app_mul {H : Dᵒᵖ ⥤ Type w} {M : D} [MonObj M]
+    (R : H.RepresentableBy M) (α : (F ⋙ forget _).RepresentableBy Y) {φ : H ⟶ F ⋙ forget GrpCat}
+    (hφ : ∀ (T : D) (a b : T ⟶ M), φ.app (op T) (R.homEquiv (a * b)) =
+      (φ.app (op T) (R.homEquiv a) : F.obj (op T)) * φ.app (op T) (R.homEquiv b)) :
+    letI := GrpObj.ofRepresentableBy Y F α
+    IsMonHom (R.homOfNatTrans α φ) := by
+  let := GrpObj.ofRepresentableBy Y F α
+  have h {T : D} (a : T ⟶ M) :
+      α.homMulEquiv T (a ≫ R.homOfNatTrans α φ) = φ.app (op T) (R.homEquiv a) :=
+    (α.homMulEquiv_apply _).trans (R.homEquiv_comp_homOfNatTrans α φ a)
+  apply (isMonHom_iff_mul_hom _).2
+  apply (α.homMulEquiv (M ⊗ M)).injective
+  rw [← lift_fst_comp_snd_comp, ← Hom.mul_def]
+  simp only [map_mul, MonObj.mul_eq_mul, h, hφ]
 
 end CategoryTheory.Functor.RepresentableBy
 

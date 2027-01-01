@@ -1,0 +1,378 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.PointMap
+import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Group
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.BaseChange
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
+import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
+import TauCeti.AlgebraicGeometry.Normalization.SpecIntegralClosure
+import TauCeti.CategoryTheory.MorphismProperty.Limits
+
+/-!
+# Polarizations
+
+Let `A` be an abelian scheme over `S`, with dual `A^∨`. A polarization of `A` is a homomorphism
+`λ : A ⟶ A^∨` whose restriction to every geometric fibre `A_s` is the Mumford map
+`φ_L : x ↦ t_x^*L ⊗ L⁻¹` of an ample line bundle `L` on `A_s`. The line bundle `L` is only asked to
+exist on the geometric fibres: it need not come from a line bundle on `A`, even when `S` is the
+spectrum of a field.
+
+The dual represents the translation-invariant rigidified Picard functor `Pic⁰` of `A`
+(`TauCeti.GroupScheme.rigidifiedPicardZeroFunctor`). By the Yoneda lemma, a morphism `A ⟶ A^∨` is
+therefore a natural map from the points of `A` to `Pic⁰`. The definition
+`TauCeti.GroupScheme.IsPolarization` is stated for such maps. It does not use a representing
+scheme, and it makes sense for every monoid scheme `G`. Representing schemes are the subject of
+`TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Polarization.Represented`.
+
+## Main definitions
+
+* `TauCeti.GroupScheme.IsPolarization`: a map from the points of `G` to `Pic⁰` is a polarization.
+
+## Main results
+
+* `TauCeti.GroupScheme.isPolarization_iff`: the definition in terms of line-bundle classes on
+  `G ×_S G`.
+* `TauCeti.GroupScheme.isPolarization_mumfordPicardZeroMap`: the Mumford map of a relatively ample
+  line bundle with trivial cube class is a polarization. On an abelian scheme over a locally
+  Noetherian base every cube class is trivial (`LineBundleClass.cubeClass_eq_one`).
+* `TauCeti.GroupScheme.IsPolarization.baseChange`, `TauCeti.GroupScheme.IsPolarization.pullback`:
+  polarizations are stable under base change and under pullback `f^∨ ∘ λ ∘ f` along affine
+  homomorphisms `f`, for instance closed immersions and isogenies.
+* `TauCeti.GroupScheme.isPolarization_iff_exists_eq_mumfordPicardZeroMap`: over an algebraically
+  closed field, the polarizations are the Mumford maps of ample line bundles.
+* `TauCeti.GroupScheme.isPolarization_iff_forall_fromSpecAlgebraicClosure`,
+  `TauCeti.GroupScheme.isPolarization_iff_exists_baseChangePointMap_eq_mumfordPicardZeroMap`: it is
+  enough to consider one geometric point over each point of `S`. In particular a homomorphism over
+  a field is a polarization exactly when it is the Mumford map of an ample line bundle over an
+  algebraic closure.
+* `TauCeti.GroupScheme.IsPolarization.app_mk_surjective`: on an abelian scheme, a polarization is
+  surjective on geometric points.
+* `TauCeti.GroupScheme.IsPolarization.isFinite_hom_of_forall_app_eq_one`: on a proper group scheme
+  the trivial homomorphism is a polarization only if the group scheme is finite, so never on an
+  abelian scheme of positive relative dimension over a nonempty base.
+
+## References
+
+* D. Mumford, J. Fogarty and F. Kirwan, *Geometric Invariant Theory*, Chapter 6, §2,
+  Definition 6.3.
+* J. S. Milne, *Abelian Varieties* (2008), I, §11.
+* D. Mumford, *Abelian Varieties*, §8, Theorem 1, and §13.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj Opposite
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
+
+universe u
+
+namespace TauCeti.GroupScheme
+
+noncomputable section
+
+attribute [local instance] baseChangeMonObj
+
+variable {S : Scheme.{u}} {G : Over S} [MonObj G]
+
+/-- **Polarizations.** A map `φ` from the points of `G` to the translation-invariant rigidified
+Picard functor `Pic⁰` is a *polarization* if it is a homomorphism and, for every point
+`s : Spec Ω ⟶ S` with `Ω` algebraically closed, its base change to the geometric fibre `G_s` is the
+Mumford map `φ_L` of an ample line bundle `L` on `G_s`. For an abelian scheme `A` with dual `A^∨`,
+these are the polarizations `A ⟶ A^∨`. -/
+structure IsPolarization
+    (φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat) :
+    Prop where
+  /-- A polarization is a homomorphism on points. -/
+  protected map_mul {T : Over S} (a b : T ⟶ G) :
+    φ.app (op T) ⟨a * b⟩ =
+      (φ.app (op T) ⟨a⟩ : (rigidifiedPicardZeroFunctor G).obj (op T)) * φ.app (op T) ⟨b⟩
+  /-- On every geometric fibre a polarization is the Mumford map of an ample line bundle. -/
+  exists_isAmple (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S) :
+    ∃ L : InvertibleSheaf (pullback s G.hom), (LineBundleClass.mk L).IsAmple ∧
+      baseChangePointMap φ s ≫ Functor.whiskerRight
+        (rigidifiedPicardZeroFunctorι (Over.mk (pullback.fst s G.hom))) (forget CommGrpCat) =
+      mumfordPicardMap (G := Over.mk (pullback.fst s G.hom)) L
+
+variable {φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat}
+
+/-- A polarization on `T`-points, as a homomorphism of groups to `Pic⁰(T)`. -/
+def IsPolarization.pointHom (hφ : IsPolarization φ) (T : Over S) :
+    (T ⟶ G) →* (rigidifiedPicardZeroFunctor G).obj (op T) :=
+  MonoidHom.mk' (fun a ↦ φ.app (op T) ⟨a⟩) hφ.map_mul
+
+/-- The homomorphism on `T`-points given by a polarization evaluates it. -/
+@[simp]
+theorem IsPolarization.pointHom_apply (hφ : IsPolarization φ) {T : Over S} (a : T ⟶ G) :
+    hφ.pointHom T a = φ.app (op T) ⟨a⟩ :=
+  (rfl)
+
+/-- A homomorphism `φ` from the points of `G` to `Pic⁰` is a polarization exactly when, for every
+geometric point `s` of the base, the restriction of its class on `G ×_S G` to `G_s × G_s` is the
+normalized Mumford class of an ample class on `G_s`. -/
+theorem isPolarization_iff :
+    IsPolarization φ ↔
+      (∀ (T : Over S) (a b : T ⟶ G), φ.app (op T) ⟨a * b⟩ =
+        (φ.app (op T) ⟨a⟩ : (rigidifiedPicardZeroFunctor G).obj (op T)) * φ.app (op T) ⟨b⟩) ∧
+      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S),
+        ∃ c : LineBundleClass (pullback s G.hom), c.IsAmple ∧
+          LineBundleClass.pullback
+            (pullback.map (pullback.fst s G.hom) (pullback.fst s G.hom) G.hom G.hom
+              (pullback.snd s G.hom) (pullback.snd s G.hom) s pullback.condition
+              pullback.condition) (pointMapClass φ) =
+            mumfordClass (Over.mk (pullback.fst s G.hom)) c := by
+  have h (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S)
+      (L : InvertibleSheaf (pullback s G.hom)) :=
+    comp_ι_eq_mumfordPicardMap_iff (G := Over.mk (pullback.fst s G.hom))
+      (φ := baseChangePointMap φ s) (L := L)
+  simp only [pointMapClass_baseChangePointMap] at h
+  refine ⟨fun hφ ↦ ⟨fun T ↦ hφ.map_mul, fun Ω _ _ s ↦ ?_⟩,
+    fun hφ ↦ ⟨hφ.1 _, fun Ω _ _ s ↦ ?_⟩⟩
+  · obtain ⟨L, hL, hs⟩ := hφ.exists_isAmple Ω s
+    exact ⟨_, hL, (h Ω s L).mp hs⟩
+  · obtain ⟨c, hc, hs⟩ := hφ.2 Ω s
+    obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+    exact ⟨L, hc, (h Ω s L).mpr hs⟩
+
+/-- **The Mumford map of a relatively ample line bundle is a polarization.** Here the cube class of
+`L` is assumed to be trivial, which is automatic on an abelian scheme over a locally Noetherian
+base. -/
+theorem isPolarization_mumfordPicardZeroMap {L : InvertibleSheaf G.left}
+    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1)
+    (ha : (LineBundleClass.mk L).IsRelativelyAmple G.hom) :
+    IsPolarization (mumfordPicardZeroMap hc) := by
+  refine isPolarization_iff.mpr ⟨fun T ↦ mumfordPicardZeroMap_app_mul hc, fun Ω _ _ s ↦
+    ⟨LineBundleClass.pullback (pullback.snd s G.hom) (LineBundleClass.mk L),
+      (ha.of_isPullback (IsPullback.of_hasPullback s G.hom).flip).isAmple, ?_⟩⟩
+  rw [pointMapClass_mumfordPicardZeroMap, pullback_map_mumfordClass_snd]
+
+/-- The fibre condition in the definition of a polarization, for the base change of `φ` along `g`
+and a geometric point `s` of the new base, is the condition for `φ` at the composite `s ≫ g`. -/
+private theorem exists_isAmple_baseChangePointMap_iff {S₁ S₂ : Scheme.{u}} (g : S₁ ⟶ S)
+    (s : S₂ ⟶ S₁) :
+    (∃ c : LineBundleClass (pullback s (pullback.fst g G.hom)), c.IsAmple ∧
+      pointMapClass (baseChangePointMap (baseChangePointMap φ g) s) =
+        mumfordClass (Over.mk (pullback.fst s (Over.mk (pullback.fst g G.hom)).hom)) c) ↔
+    ∃ c : LineBundleClass (pullback (s ≫ g) G.hom), c.IsAmple ∧
+      pointMapClass (baseChangePointMap φ (s ≫ g)) =
+        mumfordClass (Over.mk (pullback.fst (s ≫ g) G.hom)) c := by
+  let e := (baseChangeCompIso G g s).hom
+  refine (LineBundleClass.pullbackEquiv
+    (pullbackRightPullbackFstIso g G.hom s)).surjective.exists.trans (exists_congr fun c ↦ ?_)
+  rw [LineBundleClass.pullbackEquiv_apply, LineBundleClass.isAmple_pullback_iff_of_isIso]
+  refine and_congr_right fun _ ↦ ?_
+  have he : (e ▷ _).left ≫ (_ ◁ e).left = (e ⊗ₘ e).left := by
+    rw [← Over.comp_left, ← tensorHom_def]
+  rw [baseChangePointMap_baseChangePointMap, pointMapClass_uliftYoneda_map_comp,
+    pointMapClass_comp_rigidifiedPicardZeroFunctorPullback, LineBundleClass.pullback_comp, he,
+    ← baseChangeCompIso_hom_left, ← pullback_mumfordClass e]
+  simpa only [LineBundleClass.pullbackEquiv_apply, asIso_hom] using
+    (LineBundleClass.pullbackEquiv (asIso (e ⊗ₘ e).left)).injective.eq_iff
+      (a := pointMapClass (baseChangePointMap φ (s ≫ g)))
+
+/-- **Polarizations are stable under base change.** -/
+protected theorem IsPolarization.baseChange (hφ : IsPolarization φ) {S' : Scheme.{u}} (g : S' ⟶ S) :
+    IsPolarization (baseChangePointMap φ g) := by
+  refine isPolarization_iff.mpr ⟨fun T a b ↦ ?_, fun Ω _ _ s ↦ ?_⟩
+  · have h := congrArg ((rigidifiedPicardZeroFunctorBaseChangeIso G g).inv.app (op T))
+      (hφ.map_mul (baseChangePointToBase G.hom g a) (baseChangePointToBase G.hom g b))
+    rw [map_mul] at h
+    simpa only [baseChangePointMap_app, baseChangePointToBase_mul] using h
+  · simpa only [Over.mk_hom, pointMapClass_baseChangePointMap] using
+      (exists_isAmple_baseChangePointMap_iff g s).mpr <| by
+        simpa only [pointMapClass_baseChangePointMap] using (isPolarization_iff.mp hφ).2 Ω (s ≫ g)
+
+/-- **Checking polarizations after base change.** Let `g i : S' i ⟶ S` be morphisms through which
+every geometric point of `S` factors. A homomorphism `φ` is a polarization exactly when its base
+changes along all the `g i` are polarizations. -/
+theorem isPolarization_iff_forall_baseChange {I : Type*} {S' : I → Scheme.{u}}
+    (g : ∀ i, S' i ⟶ S) (hg : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S),
+      ∃ (i : I) (t : Spec (.of Ω) ⟶ S' i), t ≫ g i = s)
+    (hφ : ∀ (T : Over S) (a b : T ⟶ G), φ.app (op T) ⟨a * b⟩ =
+      (φ.app (op T) ⟨a⟩ : (rigidifiedPicardZeroFunctor G).obj (op T)) * φ.app (op T) ⟨b⟩) :
+    IsPolarization φ ↔ ∀ i, IsPolarization (baseChangePointMap φ (g i)) := by
+  refine ⟨fun h i ↦ h.baseChange (g i), fun h ↦ isPolarization_iff.mpr ⟨hφ, fun Ω _ _ s ↦ ?_⟩⟩
+  obtain ⟨i, t, rfl⟩ := hg Ω s
+  simpa only [pointMapClass_baseChangePointMap] using
+    (exists_isAmple_baseChangePointMap_iff (g i) t).mp <| by
+      simpa only [Over.mk_hom, pointMapClass_baseChangePointMap] using
+        (isPolarization_iff.mp (h i)).2 Ω t
+
+/-- **One geometric point over each point of the base is enough.** A homomorphism `φ` is a
+polarization exactly when it is one over an algebraic closure of the residue field of every point
+of `S`. -/
+theorem isPolarization_iff_forall_fromSpecAlgebraicClosure
+    (hφ : ∀ (T : Over S) (a b : T ⟶ G), φ.app (op T) ⟨a * b⟩ =
+      (φ.app (op T) ⟨a⟩ : (rigidifiedPicardZeroFunctor G).obj (op T)) * φ.app (op T) ⟨b⟩) :
+    IsPolarization φ ↔
+      ∀ x : S, IsPolarization (baseChangePointMap φ (S.fromSpecAlgebraicClosure x)) :=
+  isPolarization_iff_forall_baseChange _
+    (fun _ _ _ s ↦ Scheme.exists_comp_fromSpecAlgebraicClosure_eq s) hφ
+
+/-- **Pullback of polarizations.** If `ψ` is a polarization of `H` and `f : G ⟶ H` is a homomorphism
+whose underlying morphism is affine, then `f^∨ ∘ ψ ∘ f` is a polarization of `G`. For instance `f`
+can be the inclusion of an abelian subscheme or an isogeny. -/
+protected theorem IsPolarization.pullback {H : Over S} [MonObj H]
+    {ψ : uliftYoneda.{u + 1}.obj H ⟶ rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat}
+    (hψ : IsPolarization ψ) (f : G ⟶ H) [IsMonHom f] [IsAffineHom f.left] :
+    IsPolarization (uliftYoneda.{u + 1}.map f ≫ ψ ≫
+      Functor.whiskerRight f.rigidifiedPicardZeroFunctorPullback (forget CommGrpCat)) := by
+  refine isPolarization_iff.mpr ⟨fun T a b ↦ ?_, fun Ω _ _ s ↦ ?_⟩
+  · have h := congrArg (f.rigidifiedPicardZeroFunctorPullback.app (op T))
+      (hψ.map_mul (a ≫ f) (b ≫ f))
+    rw [map_mul, ← MonObj.mul_comp] at h
+    simpa using h
+  · obtain ⟨c, hc, hs⟩ := (isPolarization_iff.mp hψ).2 Ω s
+    let f' := Over.pullbackLeftHom s f
+    have : MorphismProperty.RespectsIso (@IsAffineHom.{u} : MorphismProperty Scheme.{u}) :=
+      MorphismProperty.IsStableUnderBaseChange.respectsIso
+    have : IsAffineHom f'.left := by
+      rw [Over.pullbackLeftHom_left, Over.pullbackLeftMap_def,
+        MorphismProperty.pullbackMap_iff_overPullbackMap @IsAffineHom]
+      exact MorphismProperty.overPullbackMap s f ‹_›
+    refine ⟨LineBundleClass.pullback f'.left c, hc.pullback _, ?_⟩
+    rw [← pullback_mumfordClass f', ← hs, ← pointMapClass_baseChangePointMap,
+      ← pointMapClass_baseChangePointMap]
+    simp only [baseChangePointMap_uliftYoneda_map_comp,
+      baseChangePointMap_comp_rigidifiedPicardZeroFunctorPullback]
+    simp only [pointMapClass_uliftYoneda_map_comp,
+      pointMapClass_comp_rigidifiedPicardZeroFunctorPullback, LineBundleClass.pullback_comp]
+    congr 1
+    apply pullback.hom_ext <;>
+      simp [f', Over.tensorHom_left, Over.whiskerLeft_left, Over.whiskerRight_left]
+
+/-- **Polarizations over an algebraically closed field** are exactly the Mumford maps `φ_L` of ample
+line bundles `L` with trivial cube class. -/
+theorem isPolarization_iff_exists_eq_mumfordPicardZeroMap {K : Type u} [Field K] [IsAlgClosed K]
+    {G : Over (Spec (.of K))} [MonObj G]
+    {φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat} :
+    IsPolarization φ ↔ ∃ (L : InvertibleSheaf G.left)
+      (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1),
+      (LineBundleClass.mk L).IsAmple ∧ φ = mumfordPicardZeroMap hc := by
+  refine ⟨fun hφ ↦ ?_, ?_⟩
+  · obtain ⟨c, hc, hs⟩ := (isPolarization_iff.mp hφ).2 K (𝟙 _)
+    let p := pullback.snd (𝟙 (Spec (.of K))) G.hom
+    obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective (LineBundleClass.pullback (inv p) c)
+    have hLc : c = LineBundleClass.pullback p (LineBundleClass.mk L) := by
+      rw [hL, LineBundleClass.pullback_comp, IsIso.hom_inv_id, LineBundleClass.pullback_id]
+    have hm : pointMapClass φ = mumfordClass G (LineBundleClass.mk L) := by
+      have h := pullback_map_mumfordClass_snd (𝟙 (Spec (.of K))) (LineBundleClass.mk L)
+      rw [← hLc, ← hs] at h
+      apply (LineBundleClass.pullbackEquiv (asIso (pullback.map _ _ _ _ p p (𝟙 _)
+        pullback.condition pullback.condition))).injective
+      simpa only [LineBundleClass.pullbackEquiv_apply, asIso_hom] using h.symm
+    have hcube : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1 := by
+      refine (cubeClass_eq_one_iff_mumfordPicardMap_app_mul L).mpr fun T a b ↦ ?_
+      have h := comp_ι_eq_mumfordPicardMap_iff.mpr hm
+      have hmul := congrArg ((rigidifiedPicardZeroFunctorι G).app (op T)) (hφ.map_mul a b)
+      rw [map_mul] at hmul
+      rw [← h]
+      simpa using hmul
+    refine ⟨L, hcube, hL ▸ hc.pullback _, pointMapClass_injective ?_⟩
+    rw [hm, pointMapClass_mumfordPicardZeroMap]
+  · rintro ⟨L, hc, ha, rfl⟩
+    exact isPolarization_mumfordPicardZeroMap hc (ha.isRelativelyAmple _)
+
+/-- **Polarizations over a field.** Let `E` be an algebraic closure of the field `K`. A homomorphism
+`φ` over `K` is a polarization exactly when its base change to `E` is the Mumford map of an ample
+line bundle over `E`. -/
+theorem isPolarization_iff_exists_baseChangePointMap_eq_mumfordPicardZeroMap {K E : Type u}
+    [Field K] [Field E] [Algebra K E] [IsAlgClosure K E] {G : Over (Spec (.of K))} [MonObj G]
+    {φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat}
+    (hφ : ∀ (T : Over (Spec (.of K))) (a b : T ⟶ G), φ.app (op T) ⟨a * b⟩ =
+      (φ.app (op T) ⟨a⟩ : (rigidifiedPicardZeroFunctor G).obj (op T)) * φ.app (op T) ⟨b⟩) :
+    IsPolarization φ ↔
+      ∃ (L : InvertibleSheaf (pullback (Spec.map (CommRingCat.ofHom (algebraMap K E))) G.hom))
+        (hc : LineBundleClass.cubeClass (G := Over.mk (pullback.fst
+          (Spec.map (CommRingCat.ofHom (algebraMap K E))) G.hom)) (LineBundleClass.mk L) = 1),
+        (LineBundleClass.mk L).IsAmple ∧
+          baseChangePointMap φ (Spec.map (CommRingCat.ofHom (algebraMap K E))) =
+            mumfordPicardZeroMap hc := by
+  have := IsAlgClosure.isAlgClosed K (K := E)
+  have := IsAlgClosure.isAlgebraic (R := K) (K := E)
+  exact (isPolarization_iff_forall_baseChange (I := Unit)
+    (fun _ ↦ Spec.map (CommRingCat.ofHom (algebraMap K E)))
+    (fun Ω _ _ s ↦ ⟨(), Scheme.Hom.exists_comp_eq_of_isIntegralHom _ s⟩) hφ).trans
+    ((forall_const _).trans isPolarization_iff_exists_eq_mumfordPicardZeroMap)
+
+section Group
+
+attribute [local instance] baseChangeGrpObj
+
+variable {G : Over S} [GrpObj G] [IsProper G.hom]
+  {φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat}
+
+/-- The geometric fibres of `G` are finite if a polarization of `G` is trivial. -/
+private theorem IsPolarization.isFinite_pullback_fst_of_forall_app_eq_one (hφ : IsPolarization φ)
+    (h : ∀ (T : Over S) (a : T ⟶ G),
+      φ.app (op T) ⟨a⟩ = (1 : (rigidifiedPicardZeroFunctor G).obj (op T)))
+    (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S) :
+    IsFinite (pullback.fst s G.hom) := by
+  obtain ⟨c, hc, hs⟩ := (isPolarization_iff.mp hφ).2 Ω s
+  rw [pointMapClass_eq_one_iff.mpr h, LineBundleClass.pullback_one] at hs
+  have : IsProper (Over.mk (pullback.fst s G.hom)).hom := by
+    simp only [Over.mk_hom]
+    infer_instance
+  simpa only [Over.mk_hom] using isFinite_hom_of_isRelativelyAmple_of_mem_ker_mumfordClass
+    (G := Over.mk (pullback.fst s G.hom)) (hc.isRelativelyAmple _) (MonoidHom.mem_ker.mpr hs.symm)
+
+/-- **The trivial homomorphism is rarely a polarization.** If a polarization of a proper group
+scheme `G` sends every point to the trivial class, then `G` is finite over `S`. So on an abelian
+scheme of positive relative dimension over a nonempty base the trivial homomorphism is not a
+polarization. -/
+theorem IsPolarization.isFinite_hom_of_forall_app_eq_one (hφ : IsPolarization φ)
+    (h : ∀ (T : Over S) (a : T ⟶ G),
+      φ.app (op T) ⟨a⟩ = (1 : (rigidifiedPicardZeroFunctor G).obj (op T))) :
+    IsFinite G.hom :=
+  G.hom.isFinite_iff_forall_pullback_fromSpecAlgebraicClosure.mpr fun _ ↦
+    hφ.isFinite_pullback_fst_of_forall_app_eq_one h _ _
+
+/-- **Polarizations are surjective on geometric points.** Let `G` be a proper group scheme over `S`
+with geometrically integral fibres, for instance an abelian scheme. For a polarization `φ` and a
+geometric point `s` of `S`, every translation-invariant class on the fibre `G_s` is the value of `φ`
+at a point of `G` over `s`. -/
+theorem IsPolarization.app_mk_surjective [GeometricallyIntegral G.hom] (hφ : IsPolarization φ)
+    {Ω : Type u} [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S) :
+    Function.Surjective (φ.app (op (Over.mk s))) := by
+  intro y
+  obtain ⟨c, hc, hs⟩ := (isPolarization_iff.mp hφ).2 Ω s
+  have hy := (mem_rigidifiedPicardZeroSubgroup_mk_iff G s _).mp
+    (rigidifiedPicardZeroFunctorι_app_mem G y)
+  let G' := Over.mk (pullback.fst s G.hom)
+  have : IsProper G'.hom := by
+    simp only [G', Over.mk_hom]
+    infer_instance
+  have : GeometricallyIntegral G'.hom := by
+    simp only [G', Over.mk_hom]
+    infer_instance
+  obtain ⟨a, ha⟩ := exists_pairing_eq_of_mem_ker_mumfordClass
+    (G := G') hc (MonoidHom.mem_ker.mpr hy)
+  let a' : Over.mk s ⟶ G := Over.homMk (a.left ≫ pullback.snd s G.hom) (by
+    have := Over.w a
+    simp only [G', Over.mk_hom, Over.tensorUnit_hom] at this
+    simp [← pullback.condition, reassoc_of% this])
+  refine ⟨⟨a'⟩, toLineBundleClass_rigidifiedPicardZeroFunctorι_app_injective G _ ?_⟩
+  refine (toLineBundleClass_app_eq_pullback_pointMapClass φ a').trans (Eq.trans ?_ ha)
+  have hmap : (a' ▷ G).left = (lift (toUnit G' ≫ a) (𝟙 G')).left ≫
+      pullback.map (pullback.fst s G.hom) (pullback.fst s G.hom) G.hom G.hom
+        (pullback.snd s G.hom) (pullback.snd s G.hom) s pullback.condition pullback.condition := by
+    apply pullback.hom_ext
+    · refine (Over.whiskerRight_left_fst _).trans ?_
+      simp [a', G']
+    · refine (Over.whiskerRight_left_snd _).trans ?_
+      simp [G']
+  rw [hmap, ← LineBundleClass.pullback_comp, hs]
+  simp only [G', mumfordClass_eq_pairing, LineBundleClass.pullback_pairing, lift_fst, lift_snd]
+
+end Group
+
+end
+
+end TauCeti.GroupScheme

@@ -73,8 +73,7 @@ theorem mumfordClass_mk_pullback_snd_eq_one_iff {S' : Scheme.{u}} (s : S' ⟶ Sp
       GeometricallyIntegral.pullback_fst_comp G.hom G.hom
     GeometricallyIntegral.isIntegral_of_subsingleton (pullback.fst G.hom G.hom ≫ G.hom)
   have h := IsPullback.of_hasPullback s G.hom
-  rw [← pullback_map_mumfordClass (H := Over.mk (pullback.fst s G.hom)) s (pullback.snd s G.hom)
-    pullback.condition (baseChangeMonObj_one_left_snd s) (baseChangeMonObj_mul_left_snd s) c]
+  rw [← pullback_map_mumfordClass_snd s c]
   exact (LineBundleClass.pullback_injective (IsPullback.pullback_map h h).flip).eq_iff'
     (LineBundleClass.pullback_one _)
 

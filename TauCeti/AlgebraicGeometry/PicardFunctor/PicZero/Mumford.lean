@@ -109,6 +109,18 @@ theorem rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app {L : Invertib
       (mumfordPicardMap L).app (op T) ⟨a⟩ :=
   types_congr_hom (NatTrans.congr_app (mumfordPicardZeroMap_comp_ι hc) (op T)) ⟨a⟩
 
+/-- The Mumford map to `Pic⁰` is multiplicative on points. -/
+theorem mumfordPicardZeroMap_app_mul {L : InvertibleSheaf G.left}
+    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a b : T ⟶ G) :
+    (mumfordPicardZeroMap hc).app (op T) ⟨a * b⟩ =
+      ((mumfordPicardZeroMap hc).app (op T) ⟨a⟩ : (rigidifiedPicardZeroFunctor G).obj (op T)) *
+        (mumfordPicardZeroMap hc).app (op T) ⟨b⟩ :=
+  rigidifiedPicardZeroFunctorι_app_injective G (op T) <| by
+    rw [rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app, map_mul,
+      rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app,
+      rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app]
+    exact mumfordPicardMap_app_mul_of_cubeClass_eq_one hc a b
+
 /-- **The Mumford homomorphism to `Pic⁰`.** For a line bundle `L` with trivial cube class, the
 Mumford map to `Pic⁰` on `T`-points as a monoid homomorphism. -/
 def mumfordPicardZeroHom {L : InvertibleSheaf G.left}
@@ -118,11 +130,7 @@ def mumfordPicardZeroHom {L : InvertibleSheaf G.left}
   map_one' := rigidifiedPicardZeroFunctorι_app_injective G (op T) <| by
     rw [rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app, map_one]
     exact mumfordPicardMap_app_one L T
-  map_mul' a b := rigidifiedPicardZeroFunctorι_app_injective G (op T) <| by
-    rw [rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app, map_mul,
-      rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app,
-      rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app]
-    exact mumfordPicardMap_app_mul_of_cubeClass_eq_one hc a b
+  map_mul' := mumfordPicardZeroMap_app_mul hc
 
 /-- The Mumford homomorphism to `Pic⁰` evaluates the Mumford map to `Pic⁰`. -/
 @[simp]
