@@ -74,8 +74,8 @@ variable {C : Type*} [CommRing C] [Algebra R C] (l : H →ₐc[R] LaurentPolynom
 
 /-- If `F` reduces, along `φ`, to the extension over the affine line of the conjugation family of
 `g₀`, then the point `l(T)⁻¹ · F · l(T)` over `C[T;T⁻¹]` reduces to the constant point `g₀`. -/
-private theorem mapValue_inv_genericPoint_mul_mul {D : Type*} [CommRing D] [Algebra R D] (φ : C →ₐ[R] D)
-    (F : WithConv (H →ₐ[R] Polynomial C)) (g₀ : WithConv (H →ₐ[R] D))
+private theorem mapValue_inv_genericPoint_mul_mul {D : Type*} [CommRing D] [Algebra R D]
+    (φ : C →ₐ[R] D) (F : WithConv (H →ₐ[R] Polynomial C)) (g₀ : WithConv (H →ₐ[R] D))
     (hF : ofPolyPoint D (AlgHom.mapValue (Polynomial.mapAlgHom φ) F) = conjugate D l g₀) :
     AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ φ)
       ((genericPoint C l)⁻¹ * ofPolyPoint C F * genericPoint C l) = constPoint D g₀ := by

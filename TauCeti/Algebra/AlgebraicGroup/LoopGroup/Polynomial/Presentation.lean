@@ -9,14 +9,13 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Prese
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.DoubleCoset
-import TauCeti.GroupTheory.DoubleCoset.Identity
 
 /-!
 # Polynomial loops in presented matrix groups
 
 Let `I` be an integral Hopf ideal of the coordinate algebra of `GLₙ`, let `𝒢` be the closed subgroup
-of `GLₙ` over `ℤ` that it defines, and let `R` be a commutative ring. The loop groups of `𝒢` over `R`
-are then matrix groups, given by presentations
+of `GLₙ` over `ℤ` that it defines, and let `R` be a commutative ring. The loop groups of `𝒢` over
+`R` are then matrix groups, given by presentations
 (`TauCeti.GeneralLinear.IntegralPointsPresentation`) over `R[t]`, `R⟦t⟧`, `R[t, t⁻¹]` and `R⸨t⸩`.
 This file states the comparison of polynomial and formal loops for these matrix groups, in the form
 in which it applies to split groups given by matrices, such as Chevalley groups.
@@ -25,7 +24,7 @@ in which it applies to split groups given by matrices, such as Chevalley groups.
 
 In the namespace `TauCeti.GeneralLinear.IntegralPointsPresentation`:
 
-* `comap_range_map_toLaurentSeries`: `𝒢(R[t, t⁻¹]) ∩ 𝒢(R⟦t⟧) = 𝒢(R[t])` inside `𝒢(R⸨t⸩)`.
+* `comap_range_map_laurentSeries`: `𝒢(R[t, t⁻¹]) ∩ 𝒢(R⟦t⟧) = 𝒢(R[t])` inside `𝒢(R⸨t⸩)`.
 * `map_toLaurentSeries_mem_doubleCoset_loopPoint_iff`: if `𝒢` is smooth, the formal and the
   polynomial double coset of `t^λ` contain the same polynomial loops.
 
@@ -89,7 +88,7 @@ private theorem coe_range_map_laurentSeries :
 
 /-- **Polynomial loops meet positive formal loops in positive polynomial loops**, for presented
 matrix groups: `𝒢(R[t, t⁻¹]) ∩ 𝒢(R⟦t⟧) = 𝒢(R[t])` inside `𝒢(R⸨t⸩)`. -/
-theorem comap_range_map_toLaurentSeries :
+theorem comap_range_map_laurentSeries :
     (P'.map Q' (algebraMap R⟦X⟧ R⸨X⸩)).range.comap (Q.map Q' LaurentPolynomial.toLaurentSeries) =
       (P.map Q Polynomial.toLaurent).range := by
   refine SetLike.coe_injective (Set.ext fun g ↦ ?_)

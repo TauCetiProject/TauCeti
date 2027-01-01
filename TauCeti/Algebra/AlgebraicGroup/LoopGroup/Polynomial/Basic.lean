@@ -252,8 +252,11 @@ theorem comap_range_mapValue_ofPowerSeriesAlg (R : Type w) [CommRing R] [Algebra
   ext g
   rw [Subgroup.mem_comap, MonoidHom.mem_range, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
     ← MonoidHom.mem_mrange, Cocharacter.ofPolyPoint_def,
-    AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective,
-    AlgHom.mem_mrange_mapValue_iff Polynomial.toLaurent_injective]
+    AlgHom.mem_mrange_mapValue_iff
+      (by simpa only [HahnSeries.coe_ofPowerSeriesAlg] using HahnSeries.ofPowerSeries_injective),
+    AlgHom.mem_mrange_mapValue_iff
+      (by simpa only [AlgHom.coe_restrictScalars', Polynomial.coe_toLaurentAlg] using
+        Polynomial.toLaurent_injective)]
   refine forall_congr' fun h ↦ ?_
   simpa using LaurentPolynomial.toLaurentSeries_mem_range_ofPowerSeries_iff
 

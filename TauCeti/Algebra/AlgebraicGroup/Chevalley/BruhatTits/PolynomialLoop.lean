@@ -93,7 +93,7 @@ variable {R : Type v} [CommRing R]
 /-- Inside `𝒢(R⸨t⸩)`, the polynomial loops that are positive formal loops are the positive
 polynomial loops: `𝒢(R[t, t⁻¹]) ∩ 𝒢(R⟦t⟧) = 𝒢(R[t])`. -/
 theorem comap_range_map_laurentSeries : (ι⁺(R)).range.comap ιₚ(R) = (ιₚ⁺(R)).range :=
-  (D.pointsPresentation _).comap_range_map_toLaurentSeries _ _ _
+  (D.pointsPresentation _).comap_range_map_laurentSeries _ _ _
 
 /-- **Polynomial and formal double cosets of `t^l` agree on polynomial loops.** For a cocharacter
 `l` of the torus and a commutative ring `R`, a polynomial loop `g ∈ 𝒢(R[t, t⁻¹])` lies in

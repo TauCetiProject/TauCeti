@@ -155,8 +155,7 @@ theorem exists_congruenceSubgroup_le_positiveLoopStabilizer_loopPoint [Algebra.F
   -- Take `N` at least as large as all weights of the generators `s`.
   refine ⟨s.sup fun h ↦ (conjugationAlgHom l h).coeff.support.sup Int.toNat, fun R _ _ g hg ↦ ?_⟩
   have hinj : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
-    rw [HahnSeries.coe_ofPowerSeriesAlg]
-    exact HahnSeries.ofPowerSeries_injective
+    simpa only [HahnSeries.coe_ofPowerSeriesAlg] using HahnSeries.ofPowerSeries_injective
   rw [mem_positiveLoopStabilizer_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
     AlgHom.mem_mrange_mapValue_iff hinj]
   suffices h : ⊤ ≤ (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩).range.comap

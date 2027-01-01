@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
-import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # The scaling substitution `X ↦ X T`
