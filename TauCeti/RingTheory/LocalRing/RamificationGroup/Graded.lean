@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.GroupAction.PowSMul
 import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 import TauCeti.RingTheory.LocalRing.Monogenic
 
@@ -114,6 +115,11 @@ faithful then `G_0` is cyclic.
   `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: a finite `G_0 / G_1` is cyclic,
   divides `#k - 1`, and is of order prime to a positive residue characteristic `p` (with
   `¬ p ∣ [G_0 : G_1]` in all characteristics).
+* `TauCeti.IsLocalRing.mem_ramificationGroup_one_of_tameCharacter_eq_one_of_pow_mem`: an element
+  of the kernel of the tame character lies in `G_1` as soon as a power of it with exponent nonzero
+  in the residue field does, without separability.
+* `TauCeti.IsLocalRing.coe_tameCharacter_eq_neg_one_of_sq_eq_one`: for a faithful action, an
+  involution in `G_0` has tame character `-1`.
 * `TauCeti.IsLocalRing.ker_tameCharacter_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacterGraded_injective_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacter_injective_of_charZero`, and
@@ -185,21 +191,13 @@ theorem smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup {n k : ℕ} {σ :
 
 /-- At positive depth the powers of `σ ∈ G_{n+1}` act to first order like multiples of `σ`:
 `σ ^ m x - x ≡ m (σ x - x)` modulo `𝔪 ^ (n + 3)`. -/
-private theorem smul_pow_sub_sub_nsmul_mem {n : ℕ} {σ : G}
+private theorem pow_smul_sub_sub_nsmul_mem_maximalIdeal_pow {n : ℕ} {σ : G}
     (hσ : σ ∈ ramificationGroup G S (n + 1 : ℕ)) (m : ℕ) (x : S) :
-    σ ^ m • x - x - m • (σ • x - x) ∈ maximalIdeal S ^ (n + 3) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hy : σ ^ m • x - x ∈ maximalIdeal S ^ (n + 1 + 1) :=
-      mem_ramificationGroup_natCast_iff.mp (pow_mem hσ m) x
-    have hD := smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup hσ hy
-    have hsplit : σ ^ (m + 1) • x - x - (m + 1) • (σ • x - x) =
-        (σ ^ m • x - x - m • (σ • x - x)) + (σ • (σ ^ m • x - x) - (σ ^ m • x - x)) := by
-      simp only [pow_succ', mul_smul, smul_sub, add_nsmul, one_nsmul]
-      abel
-    rw [hsplit]
-    exact add_mem ih (Ideal.pow_le_pow_right (by omega) hD)
+    σ ^ m • x - x - m • (σ • x - x) ∈ maximalIdeal S ^ (n + 3) :=
+  pow_smul_sub_sub_nsmul_mem (I := (maximalIdeal S ^ (n + 2)).toAddSubgroup)
+    (J := (maximalIdeal S ^ (n + 3)).toAddSubgroup) (mem_ramificationGroup_natCast_iff.mp hσ)
+    (fun _ hy ↦ Ideal.pow_le_pow_right (by omega)
+      (smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup hσ hy)) m x
 
 /-- A positive integer index is a successor of a natural number. -/
 private theorem exists_natCast_add_one_eq {i : ℤ} (hi : 0 < i) : ∃ n : ℕ, i = (n + 1 : ℕ) :=
@@ -261,7 +259,7 @@ theorem pow_mem_ramificationGroup_of_charP (p : ℕ) [CharP (ResidueField S) p] 
   have hpd : p • (σ • x - x) ∈ maximalIdeal S ^ (n + 3) := by
     rw [nsmul_eq_mul, pow_succ']
     exact Ideal.mul_mem_mul hp (mem_ramificationGroup_natCast_iff.mp hσ x)
-  simpa using add_mem (smul_pow_sub_sub_nsmul_mem hσ p x) hpd
+  simpa using add_mem (pow_smul_sub_sub_nsmul_mem_maximalIdeal_pow hσ p x) hpd
 
 /-- At positive depth, `σ ∈ G_i` lies in `G_{i+1}` as soon as some power `σ ^ m` does, for an
 exponent `m` that is nonzero in the residue field. -/
@@ -276,7 +274,7 @@ theorem mem_ramificationGroup_add_one_of_pow_mem {i : ℤ} (hi : 0 < i) {σ : G}
     rwa [← residue_ne_zero_iff_isUnit, map_natCast]
   refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_
   rw [← nsmul_eq_mul]
-  simpa using sub_mem (hpow x) (smul_pow_sub_sub_nsmul_mem hσ m x)
+  simpa using sub_mem (hpow x) (pow_smul_sub_sub_nsmul_mem_maximalIdeal_pow hσ m x)
 
 /-- **In residue characteristic `p` every element of a positive-depth graded piece `G_i / G_{i+1}`
 satisfies `x ^ p = 1`**, by `TauCeti.IsLocalRing.pow_mem_ramificationGroup_of_charP`. -/
@@ -693,6 +691,63 @@ theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRin
     exact (hord ▸ IsPrimitiveRoot.orderOf _).neZero'.out (CharP.cast_eq_zero _ p)
   · rw [zero_dvd_iff]
     exact Nat.card_pos.ne'
+
+/-- **Tame elements of the kernel of the tame character lie in `G_1`.** If `θ_0(σ) = 1` and some
+power `σ ^ m`, for an exponent `m` that is nonzero in the residue field, lies in `G_1`, then
+`σ ∈ G_1`. This is the depth-zero counterpart of
+`TauCeti.IsLocalRing.mem_ramificationGroup_add_one_of_pow_mem`, and it needs no hypothesis on the
+residue extension, in contrast to `TauCeti.IsLocalRing.ker_tameCharacter`. -/
+theorem mem_ramificationGroup_one_of_tameCharacter_eq_one_of_pow_mem
+    {σ : ramificationGroup G S 0} (hθ : tameCharacter G S σ = 1) {m : ℕ}
+    (hm : (m : ResidueField S) ≠ 0) (hpow : (σ : G) ^ m ∈ ramificationGroup G S 1) :
+    (σ : G) ∈ ramificationGroup G S 1 := by
+  have hI (x : S) : (σ : G) • x - x ∈ maximalIdeal S := by
+    simpa using (mem_ramificationGroup_natCast_iff (n := 0)).mp σ.property x
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
+  have hσπ := (tameCharacter_eq_one_iff_smul_sub_mem hπ).mp hθ
+  -- Since `θ_0(σ) = 1`, the operator `σ - 1` maps `𝔪` into `𝔪 ^ 2`.
+  have hJ (y : S) (hy : y ∈ maximalIdeal S) : (σ : G) • y - y ∈ maximalIdeal S ^ 2 := by
+    obtain ⟨z, rfl⟩ := Ideal.mem_span_singleton'.mp (hπ.maximalIdeal_eq ▸ hy)
+    rw [smul_mul', (by ring : (σ : G) • z * (σ : G) • π - z * π =
+      (σ : G) • z * ((σ : G) • π - π) + ((σ : G) • z - z) * π)]
+    refine add_mem (Ideal.mul_mem_left _ _ hσπ) ?_
+    rw [pow_two]
+    exact Ideal.mul_mem_mul (hI z) ((mem_maximalIdeal π).mpr hπ.not_isUnit)
+  -- So `σ ^ m x - x ≡ m (σ x - x)` modulo `𝔪 ^ 2`, where `m` is a unit.
+  refine (mem_ramificationGroup_natCast_iff (n := 1)).mpr fun x ↦ ?_
+  have hu : IsUnit (m : S) := by
+    rwa [← residue_ne_zero_iff_isUnit, map_natCast]
+  refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_
+  rw [← nsmul_eq_mul]
+  have hexp : (σ : G) ^ m • x - x - m • ((σ : G) • x - x) ∈ maximalIdeal S ^ 2 :=
+    pow_smul_sub_sub_nsmul_mem (I := (maximalIdeal S).toAddSubgroup)
+      (J := (maximalIdeal S ^ 2).toAddSubgroup) hI hJ m x
+  simpa using sub_mem ((mem_ramificationGroup_natCast_iff (n := 1)).mp hpow x) hexp
+
+/-- **An involution in inertia has tame character `-1`.** If `G` acts faithfully and `σ ∈ G_0`
+satisfies `σ ^ 2 = 1` and `σ ≠ 1`, then `θ_0(σ) = -1`. No hypothesis on the residue extension or
+the residue characteristic is needed. In residue characteristic two, `-1 = 1`. Otherwise
+`θ_0(σ) = 1` would put `σ` in `G_1`, by
+`TauCeti.IsLocalRing.mem_ramificationGroup_one_of_tameCharacter_eq_one_of_pow_mem`, where an
+element of order prime to the residue characteristic acts trivially. -/
+theorem coe_tameCharacter_eq_neg_one_of_sq_eq_one [FaithfulSMul G S]
+    {σ : ramificationGroup G S 0} (hσ2 : σ ^ 2 = 1) (hσ1 : σ ≠ 1) :
+    (tameCharacter G S σ : ResidueField S) = -1 := by
+  have hsq : (tameCharacter G S σ : ResidueField S) * tameCharacter G S σ = 1 := by
+    rw [← Units.val_mul, ← map_mul, ← pow_two, hσ2, map_one, Units.val_one]
+  obtain h | h := mul_self_eq_one_iff.mp hsq
+  swap
+  · exact h
+  by_cases h2 : (2 : ResidueField S) = 0
+  · rw [h]
+    linear_combination h2
+  have hpow : (σ : G) ^ 2 = 1 := by rw [← Subgroup.coe_pow, hσ2, Subgroup.coe_one]
+  have hm : ((2 : ℕ) : ResidueField S) ≠ 0 := by exact_mod_cast h2
+  have htriv := mem_ker_toRingAut_of_mem_ramificationGroup_one_of_pow_eq_one
+    (mem_ramificationGroup_one_of_tameCharacter_eq_one_of_pow_mem (Units.ext h) hm
+      (hpow ▸ one_mem _)) hm hpow
+  rw [TauCeti.MulSemiringAction.ker_toRingAut_eq_bot, Subgroup.mem_bot] at htriv
+  exact absurd (Subtype.ext htriv) hσ1
 
 /-! ### The positive-depth graded embeddings -/
 
