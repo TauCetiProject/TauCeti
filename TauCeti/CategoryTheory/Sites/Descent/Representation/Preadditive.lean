@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.Sites.Descent.Representation.Pullback
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Additive
 
 /-!
 # Representations in a pseudofunctor with additive structure
@@ -16,6 +17,8 @@ additive, then the representations of a presheaf of groups in `F` form a preaddi
 Forgetting the action is additive. Given a base morphism and a homomorphism from the new group
 presheaf to the restriction of the original one, the pullback functor
 (`CategoryTheory.Pseudofunctor.Representation.pullback`) is also additive.
+When descent along a family is an equivalence, the functor associated with any cocycle on that
+family is additive.
 
 The operations on morphisms and the transfer of the additive group structure follow the pattern
 of Kim Morrison's construction for a fixed monoid in `Mathlib.CategoryTheory.Action.Limits`.
@@ -94,3 +97,23 @@ instance {S' : C} {G' : (Over S')ᵒᵖ ⥤ GrpCat.{v'}} (p : S' ⟶ S) (φ : G'
     exact (F.map p.op.toLoc).toFunctor.map_add
 
 end CategoryTheory.Pseudofunctor.Representation
+
+namespace CategoryTheory.PresheafOfGroups.OneCocycle
+
+open Pseudofunctor.LocallyDiscreteOpToCat
+
+universe t v v' u u'
+
+/-- For a pseudofunctor with preadditive fibres and additive pullbacks, a cocycle on a family
+along which descent is an equivalence gives an additive functor on representations. -/
+instance additive_associated {C : Type u} [Category.{v} C]
+    {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} {S : C} {G : (Over S)ᵒᵖ ⥤ GrpCat.{v'}}
+    {ι : Type t} {X : ι → C} {f : ∀ i, X i ⟶ S} [∀ X, Preadditive (F.obj X)]
+    [∀ ⦃X Y : LocallyDiscrete Cᵒᵖ⦄ (g : X ⟶ Y), (F.map g).toFunctor.Additive]
+    [(F.toDescentData f).IsEquivalence] (γ : OneCocycle G fun i ↦ Over.mk (f i)) :
+    (γ.associated (F := F)).Additive :=
+  have (i : ι) : (γ.associated (F := F) ⋙ (F.map (f i).op.toLoc).toFunctor).Additive :=
+    Functor.additive_of_iso (γ.associatedCompMapIso (F := F) i).symm
+  ((F.faithful_toDescentData_iff f).1 inferInstance).additive_of_comp (γ.associated (F := F))
+
+end CategoryTheory.PresheafOfGroups.OneCocycle

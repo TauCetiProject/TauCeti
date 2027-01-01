@@ -152,6 +152,13 @@ theorem IsSequenceForm.nonneg (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ →
   sequence_induction hρ (by rw [hx.apply_none]; exact zero_le_one)
     (fun j a h ↦ by rw [hx.apply_some]; exact mul_nonneg h (hb j a)) s
 
+/-- For a forest, the sequence form of weights with values in `{0, 1}` has values in `{0, 1}`. -/
+theorem IsSequenceForm.eq_zero_or_eq_one (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j)
+    {b : ∀ j, A j → ℝ} {x : Option (Σ j, A j) → ℝ} (hx : IsSequenceForm parent b x)
+    (hb : ∀ j a, b j a = 0 ∨ b j a = 1) (s : Option (Σ j, A j)) : x s = 0 ∨ x s = 1 :=
+  sequence_induction hρ (.inr hx.apply_none)
+    (fun j a h ↦ by rw [hx.apply_some]; rcases h with h | h <;> simp [h, hb j a]) s
+
 variable [∀ j, Fintype (A j)]
 
 /-- For a forest, the sequence form of a behavioral strategy lies in the sequence-form polytope. -/

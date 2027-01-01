@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GaloisGerb.Category
+public import TauCeti.RepresentationTheory.GaloisGerb.Linear
 public import TauCeti.Algebra.Module.GradedModule.Quotient
-import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
 # Kernels of morphisms of gerb representations
@@ -15,7 +14,14 @@ import Mathlib.CategoryTheory.Functor.EpiMono
 The action restricts to the linear kernel. Its weight spaces are the intersections
 with the source weight spaces. A morphism `g` whose composite with `f` vanishes
 factors uniquely through `kernelι f` by `kernelLift`, `kernelLift_ι` and `kernelLift_unique`.
-The hypothesis states vanishing pointwise so that we need no zero morphisms on `GerbRep`.
+The identity `kernelι_comp` makes the inclusion a kernel fork. For every morphism of
+gerb representations, `isLimitKernelFork` exhibits this fork as a limit, giving
+`HasKernels` for the category.
+
+## References
+
+* R. Kottwitz, *B(G) for all local and global fields*, §2.
+* Compare `TauCeti.GradedModuleCat.kernelIsLimit` for graded modules.
 -/
 
 public section
@@ -138,6 +144,32 @@ theorem kernelLift_ι_apply (u : U.toEquivariant) :
 theorem kernelLift_unique (l : U ⟶ kernel f) (hl : l ≫ kernelι f = g) :
     l = kernelLift f g h :=
   (cancel_mono (kernelι f)).mp (hl.trans (kernelLift_ι f g h).symm)
+
+open CategoryTheory.Limits
+
+/-- The kernel inclusion followed by the original morphism is zero. -/
+@[reassoc (attr := simp)]
+theorem kernelι_comp : kernelι f ≫ f = 0 := by
+  let := MulSemiringAction.compHom K S.rightHom
+  apply hom_ext
+  rw [comp_hom, zero_hom]
+  apply EquivariantModuleCat.hom_ext
+  rw [EquivariantModuleCat.comp_hom, EquivariantModuleCat.zero_hom]
+  exact LinearMap.ext (apply_kernelι f)
+
+/-- The inclusion of the graded kernel is a categorical kernel of `f`. -/
+def isLimitKernelFork : IsLimit (KernelFork.ofι (kernelι f) (kernelι_comp f)) := by
+  letI := MulSemiringAction.compHom K S.rightHom
+  refine KernelFork.IsLimit.ofι _ _ (fun g hg ↦ kernelLift f g ?_)
+    (fun g _ ↦ kernelLift_ι f g _) (fun g _ ↦ kernelLift_unique f g _)
+  intro u
+  simpa only [comp_hom, zero_hom, EquivariantModuleCat.comp_hom,
+    EquivariantModuleCat.zero_hom, LinearMap.comp_apply, LinearMap.zero_apply] using
+    congrArg (fun m ↦ m.hom.hom u) hg
+
+/-- The category of gerb representations has kernels. -/
+instance : HasKernels (GerbRep.{f, k, x, e, v} S rho) where
+  has_limit f := HasLimit.mk ⟨_, isLimitKernelFork f⟩
 
 end
 

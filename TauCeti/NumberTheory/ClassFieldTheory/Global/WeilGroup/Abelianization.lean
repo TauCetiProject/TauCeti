@@ -29,7 +29,7 @@ vanishes and `H²(S, C_L)` has `#S` elements, and the fundamental class has orde
 
 These are statements about abstract groups. The topology of `W_{L/K}` is not used, and the
 identification of the invariant idele classes of `L` with the idele class group of `K` is not made
-here.
+here. Both are in `TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity`.
 
 ## Main definitions
 
@@ -45,6 +45,9 @@ here.
   is the commutator subgroup.
 * `TauCeti.ClassFieldTheory.range_transfer_relativeGlobalWeilExtension`: the values of the transfer
   are the Galois-invariant idele classes.
+* `TauCeti.ClassFieldTheory.ker_transfer_restrict_relativeGlobalWeilExtension`,
+  `TauCeti.ClassFieldTheory.range_transfer_restrict_relativeGlobalWeilExtension`: the same for the
+  inverse image in `W_{L/K}` of a subgroup of `Gal(L/K)`.
 * `TauCeti.ClassFieldTheory.exists_transfer_relativeGlobalWeilExtension_eq_prod_smul_iff`: the
   transfer of `w` is a norm exactly when the image of `w` in `Gal(L/K)` is a product of commutators.
 
@@ -59,7 +62,7 @@ public section
 
 noncomputable section
 
-open NumberField TauCeti.GroupExtension
+open CategoryTheory Limits NumberField TauCeti.GroupExtension
 open scoped AdeleGaloisAction
 
 namespace TauCeti.ClassFieldTheory
@@ -67,17 +70,50 @@ namespace TauCeti.ClassFieldTheory
 variable (K L : Type) [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   [IsGalois K L]
 
+omit [NumberField K] [IsGalois K L] in
+/-- `H¹(S, C_L) = 0` on every subgroup `S` of `Gal(L/K)`, in the form in which Tate's hypotheses are
+stated for group extensions. -/
+private theorem isZero_groupCohomology_one_res (S : Subgroup Gal(L/K)) :
+    IsZero (groupCohomology (Rep.res S.subtype
+      (Rep.ofMulDistribMulAction Gal(L/K) (IdeleClassGroup (𝓞 L) L))) 1) := by
+  have := subsingleton_groupCohomology_one_res_ideleClassRep S
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-- The order of `Gal(L/K)` divides that of the class of the relative Weil extension. -/
+private theorem natCard_dvd_addOrderOf_cohomologyClass
+    (σ : (relativeGlobalWeilExtension K L).Section) (hσ : σ 1 = 1) :
+    Nat.card Gal(L/K) ∣ addOrderOf
+      (factorSet (M := IdeleClassGroup (𝓞 L) L) σ hσ
+        (inducesAction_relativeGlobalWeilExtension K L)).cohomologyClass := by
+  rw [cohomologyClass_factorSet_relativeGlobalWeilExtension, addOrderOf_ideleClassFundamentalClass,
+    IsGalois.card_aut_eq_finrank]
+
 private theorem bijective_abelianizationTransfer :
     Function.Bijective (GroupExtension.InducesAction.abelianizationTransfer
-      (M := IdeleClassGroup (𝓞 L) L) (inducesAction_relativeGlobalWeilExtension K L)) := by
-  refine GroupExtension.InducesAction.bijective_abelianizationTransfer
+      (M := IdeleClassGroup (𝓞 L) L) (inducesAction_relativeGlobalWeilExtension K L)) :=
+  GroupExtension.InducesAction.bijective_abelianizationTransfer
     (M := IdeleClassGroup (𝓞 L) L) (inducesAction_relativeGlobalWeilExtension K L)
     (normalizeSection (relativeGlobalWeilExtension K L).surjInvRightHom) (normalizeSection_one _)
-    (fun _ _ S _ ↦ ?_) (fun _ _ S _ ↦ natCard_groupCohomology_two_res_ideleClassRep S) ?_
-  · have := subsingleton_groupCohomology_one_res_ideleClassRep S
-    exact ModuleCat.isZero_of_subsingleton _
-  · rw [cohomologyClass_factorSet_relativeGlobalWeilExtension,
-      addOrderOf_ideleClassFundamentalClass, IsGalois.card_aut_eq_finrank]
+    (fun _ _ S _ ↦ isZero_groupCohomology_one_res K L S)
+    (fun _ _ S _ ↦ natCard_groupCohomology_two_res_ideleClassRep S)
+    (natCard_dvd_addOrderOf_cohomologyClass K L _ _)
+
+private theorem inducesAction_restrict_relativeGlobalWeilExtension (S : Subgroup Gal(L/K)) :
+    GroupExtension.InducesAction (M := IdeleClassGroup (𝓞 L) L)
+      ((relativeGlobalWeilExtension K L).restrict S) :=
+  GroupExtension.InducesAction.restrict (M := IdeleClassGroup (𝓞 L) L)
+    (inducesAction_relativeGlobalWeilExtension K L) S
+
+private theorem bijective_abelianizationTransfer_restrict (S : Subgroup Gal(L/K)) :
+    Function.Bijective (GroupExtension.InducesAction.abelianizationTransfer
+      (M := IdeleClassGroup (𝓞 L) L)
+      (inducesAction_restrict_relativeGlobalWeilExtension K L S)) :=
+  GroupExtension.InducesAction.bijective_abelianizationTransfer_restrict
+    (M := IdeleClassGroup (𝓞 L) L) (inducesAction_relativeGlobalWeilExtension K L)
+    (normalizeSection (relativeGlobalWeilExtension K L).surjInvRightHom) (normalizeSection_one _)
+    (fun _ _ T _ ↦ isZero_groupCohomology_one_res K L T)
+    (fun _ _ T _ ↦ natCard_groupCohomology_two_res_ideleClassRep T)
+    (natCard_dvd_addOrderOf_cohomologyClass K L _ _) S
 
 /-- **The abelianization of the relative Weil group** `W_{L/K}` is the group of Galois-invariant
 idele classes of `L`. The isomorphism is induced by the transfer `W_{L/K} → C_L`. -/
@@ -127,6 +163,25 @@ theorem range_transfer_relativeGlobalWeilExtension :
     (bijective_abelianizationTransfer K L).surjective
 
 variable {K L}
+
+/-- Let `S` be a subgroup of `Gal(L/K)`. The kernel of the transfer to `C_L` on the inverse image of
+`S` in `W_{L/K}` is the commutator subgroup of this inverse image. -/
+theorem ker_transfer_restrict_relativeGlobalWeilExtension (S : Subgroup Gal(L/K)) :
+    (((relativeGlobalWeilExtension K L).restrict S).transfer (M := IdeleClassGroup (𝓞 L) L)).ker =
+      commutator (S.comap (relativeGlobalWeilExtension K L).rightHom) :=
+  GroupExtension.InducesAction.ker_transfer_eq_commutator (M := IdeleClassGroup (𝓞 L) L)
+    (inducesAction_restrict_relativeGlobalWeilExtension K L S)
+    (bijective_abelianizationTransfer_restrict K L S).injective
+
+/-- Let `S` be a subgroup of `Gal(L/K)`. The values of the transfer to `C_L` on the inverse image of
+`S` in `W_{L/K}` are the idele classes of `L` that `S` fixes. -/
+theorem range_transfer_restrict_relativeGlobalWeilExtension (S : Subgroup Gal(L/K)) :
+    (((relativeGlobalWeilExtension K L).restrict S).transfer
+      (M := IdeleClassGroup (𝓞 L) L)).range =
+        FixedPoints.subgroup S (IdeleClassGroup (𝓞 L) L) :=
+  GroupExtension.InducesAction.range_transfer_eq_fixedPoints (M := IdeleClassGroup (𝓞 L) L)
+    (inducesAction_restrict_relativeGlobalWeilExtension K L S)
+    (bijective_abelianizationTransfer_restrict K L S).surjective
 
 /-- The transfer of `w ∈ W_{L/K}` is a norm from the idele class group of `L` exactly when the image
 of `w` in `Gal(L/K)` lies in the commutator subgroup. -/

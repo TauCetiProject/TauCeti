@@ -199,6 +199,15 @@ theorem toAdjoint_comp_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap
     D.toAdjoint ≫ adjointMap f hf = f ≫ E.toAdjoint :=
   toAdjoint_comp_adjointLift _ _
 
+/-- The coordinate morphism of the induced morphism of adjoint data, as a morphism of center
+quotients, commutes with the inclusions of center-coinvariant functions. -/
+@[reassoc]
+theorem adjointMap_comap_comp_centerQuotientι (f : D ⟶ E)
+    (hf : Function.Injective f.comap.hom) :
+    ((adjointMap f hf).comap : E.G.obj.centerQuotient.obj ⟶ D.G.obj.centerQuotient.obj) ≫
+      D.G.obj.centerQuotientι = E.G.obj.centerQuotientι ≫ f.comap :=
+  FiniteTypeCommHopfAlgCat.liftCenterQuotient_comp_centerQuotientι _ _
+
 /-- The identity induces the identity of the adjoint datum. -/
 @[simp]
 theorem adjointMap_id :
@@ -218,11 +227,8 @@ group homomorphism is surjective with central kernel, for instance a central iso
 isomorphism of adjoint data. -/
 theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : IsIso (adjointMap f hf) := by
-  have h := congrArg Hom.comap (toAdjoint_comp_adjointMap f hf)
-  rw [comp_comap, comp_comap, toAdjoint_comap, toAdjoint_comap] at h
-  -- The groups of `D.adjoint` and `E.adjoint` are the center quotients by definition
-  -- (`adjoint_G`), so `h` is the equation which characterizes the isomorphism of center quotients.
-  rw [isIso_iff_isIso_comap, D.G.property.centerQuotientIsoOfIsCentral_hom_unique f.comap hf hker h]
+  rw [isIso_iff_isIso_comap, D.G.property.centerQuotientIsoOfIsCentral_hom_unique f.comap hf hker
+    (adjointMap_comap_comp_centerQuotientι f hf)]
   exact Iso.isIso_hom _
 
 /-- The adjoint datum of a torus datum has trivial group. -/

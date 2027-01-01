@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Tensor products across a tower of scalar extensions
 
 The comparison equivalence inserts a scalar extension into one factor. On pure tensors,
 the forward map inserts a unit and the inverse moves the middle scalar to the last factor.
-The comparison is natural in the last factor.
+The comparison is natural in the last factor. It turns the conjugation of a map between scalar
+extensions by a scalar automorphism into the conjugation by a semilinear map of the last factor.
 -/
 
 public section
@@ -82,6 +83,28 @@ theorem insertBaseChangeLeft_map (g : T →ₐ[S] U) (x : A ⊗[R] T) :
   induction x using _root_.TensorProduct.inductionOn with
   | tmul a t => simp
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Let `σ` be an automorphism of `S` over `R`, let `s : T → U` be `σ`-semilinear over `S`, and let
+`f` be a map between the scalar extensions of `A` and `B` to `S`. Through the comparison, `f ⊗ id`
+becomes a map from `A ⊗[R] T` to `B ⊗[R] T`, and similarly for `U`. Then `id ⊗ s` intertwines the
+map of `f` for `T` with the map of the conjugate `σ • f (σ⁻¹ • x)` for `U`. -/
+theorem insertBaseChangeLeft_symm_map_scalarConj {B : Type*} [Semiring B] [Algebra R B]
+    (σ : S ≃ₐ[R] S) (f : S ⊗[R] A →ₐ[S] S ⊗[R] B) (s : T →ₐ[R] U)
+    (hs : ∀ (r : S) (t : T), s (r • t) = σ r • s t) (x : A ⊗[R] T) :
+    (insertBaseChangeLeft R S B U).symm (map (f.scalarConj σ) (AlgHom.id S U)
+        (insertBaseChangeLeft R S A U (map (AlgHom.id R A) s x))) =
+      map (AlgHom.id R B) s ((insertBaseChangeLeft R S B T).symm
+        (map f (AlgHom.id S T) (insertBaseChangeLeft R S A T x))) := by
+  induction x using _root_.TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a t =>
+    simp only [map_tmul, AlgHom.id_apply, insertBaseChangeLeft_tmul, AlgHom.scalarConj_tmul,
+      one_smul]
+    generalize f (1 ⊗ₜ[R] a) = y
+    induction y using _root_.TensorProduct.inductionOn with
+    | tmul r b => simp [TauCeti.ScalarAut.smul_tmul, hs]
+    | add x y hx hy =>
+      simp only [TauCeti.ScalarAut.smul_add_tensor, _root_.TensorProduct.add_tmul, map_add, hx, hy]
 
 end ScalarTower
 
