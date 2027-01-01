@@ -20,8 +20,9 @@ For an integer `n`, the points over the separable closure of the scheme-theoreti
 (`TauCeti.AlgebraicGeometry.AbelianVariety.torsionPointsEquiv`). This specializes
 `TauCeti.GroupScheme.torsionPointsMulEquiv` and is written additively.
 
-If `n` is nonzero in the ground field, then the torsion points do not change under extension of a
-separably closed field (`AbelianVariety.Points.mem_range_map_of_nsmul_eq_zero`).
+If `n` is nonzero in the ground field, then the `n`-torsion points with values in an algebra with
+connected spectrum over a separably closed field `Ω` come from points with values in `Ω`
+(`AbelianVariety.Points.mem_range_map_of_nsmul_eq_zero`).
 -/
 
 public section
@@ -67,10 +68,10 @@ theorem torsionPointsEquiv_symm_apply_torsionι (A : AbelianVariety K) (n : ℤ)
       (x : (A.Points (SeparableClosure K))).toMul := by
   rw [← coe_torsionPointsEquiv_apply, AddEquiv.apply_symm_apply]
 
-/-- **Torsion points do not change under extension of a separably closed field.** Let `ψ : Ω → L` be
-a homomorphism of `K`-algebras from a separably closed extension `Ω` of `K` to a ring with connected
-or empty spectrum, for instance a local ring or a domain, and `n` a natural number nonzero in `K`.
-Every point of `A` with values in `L` killed by `n` comes from a point with values in `Ω`. -/
+/-- **Torsion points descend to a separably closed field.** Let `ψ : Ω → L` be a homomorphism of
+`K`-algebras from a separably closed extension `Ω` of `K` to a ring with connected or empty
+spectrum, for instance a local ring or a domain, and `n` a natural number nonzero in `K`. Every
+point of `A` with values in `L` killed by `n` comes from a point with values in `Ω`. -/
 theorem Points.mem_range_map_of_nsmul_eq_zero {A : AbelianVariety K} {Ω L : Type u} [Field Ω]
     [IsSepClosed Ω] [Algebra K Ω] [CommRing L] [PreconnectedSpace (PrimeSpectrum L)] [Algebra K L]
     (ψ : Ω →ₐ[K] L) {n : ℕ} (hn : (n : K) ≠ 0) {P : A.Points L} (hP : n • P = 0) :

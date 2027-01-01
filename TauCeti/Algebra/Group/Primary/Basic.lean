@@ -33,7 +33,8 @@ This file records foundational properties of Mathlib's `CommGroup.primaryCompone
 
 ## Main definitions and statements
 
-* `MonoidHom.primaryComponent`, `AddMonoidHom.primaryComponent`
+* `MonoidHom.primaryComponent`, `AddMonoidHom.primaryComponent`, injective for an injective
+  homomorphism (`MonoidHom.primaryComponent_injective`, `AddMonoidHom.primaryComponent_injective`)
 * `MulEquiv.primaryComponent`, `AddEquiv.primaryComponent`
 * `CommGroup.primaryComponentProdMulEquiv`, `AddCommGroup.primaryComponentProdAddEquiv`
 * `IsPGroup.primaryComponentEquiv`, `IsAddPGroup.primaryComponentEquiv`
@@ -70,6 +71,13 @@ theorem MonoidHom.coe_primaryComponent_apply {G H : Type*} [CommGroup G] [CommGr
     (f : G →* H) (n : ℕ) (x : CommGroup.primaryComponent G n) :
     (f.primaryComponent n x : H) = f x :=
   (rfl)
+
+/-- An injective homomorphism is injective on `n`-primary components. -/
+@[to_additive /-- An injective homomorphism is injective on `n`-primary components. -/]
+theorem MonoidHom.primaryComponent_injective {G H : Type*} [CommGroup G] [CommGroup H]
+    {f : G →* H} (hf : Function.Injective f) (n : ℕ) :
+    Function.Injective (f.primaryComponent n) :=
+  MonoidHom.restrict_injective _ hf
 
 @[to_additive (attr := simp)]
 theorem MonoidHom.primaryComponent_id (G : Type*) [CommGroup G] (n : ℕ) :

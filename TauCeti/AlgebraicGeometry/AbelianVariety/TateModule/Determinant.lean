@@ -45,8 +45,6 @@ This holds for all endomorphisms, with both sides equal to `0` when `f` is not a
 * `AbelianVariety.tateMap_bijective_iff`: for every homomorphism `f`, `T_ℓ f` is bijective exactly
   when `ℓ` does not divide `deg f`.
 * `AbelianVariety.norm_det_tateMap`: `|det T_ℓ f|_ℓ = |deg f|_ℓ` for every endomorphism `f`.
-* `AbelianVariety.det_tateMap_baseChange`: `det T_ℓ f` does not change under extension of the ground
-  field.
 * `AbelianVariety.det_tateMap_ne_zero_iff`: an endomorphism `f` is an isogeny exactly when
   `det T_ℓ f ≠ 0`.
 
@@ -127,14 +125,6 @@ theorem tateMap_bijective_iff (f : A ⟶ B) (hℓ : (ℓ : K) ≠ 0) :
   refine (Nat.one_lt_pow (hp.factorization_pos_of_dvd (deg_pos hf).ne' hd).ne' hp.one_lt).ne ?_
   rw [← hf.index_range_tateMap hℓ, LinearMap.range_eq_top.mpr h.surjective]
   simp
-
-/-- **The determinant on the Tate module does not change under extension of the ground field**, for
-a prime `ℓ` nonzero in the ground field. -/
-theorem det_tateMap_baseChange (f : A ⟶ A) (L : Type u) [Field L] [Algebra K L]
-    (hℓ : (ℓ : K) ≠ 0) :
-    LinearMap.det (tateMap ℓ (Hom.baseChange f L)) = LinearMap.det (tateMap ℓ f) := by
-  rw [tateMap_homBaseChange_eq_comp f IsSepClosed.lift hℓ]
-  exact LinearMap.det_conj _ _
 
 /-- **The determinant of an endomorphism on the Tate module and its degree have the same `ℓ`-adic
 absolute value.** Here `ℓ` is a prime nonzero in the ground field and `f` any endomorphism of `A`;

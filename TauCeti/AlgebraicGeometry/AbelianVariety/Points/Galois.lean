@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.RepresentationTheory.Continuous.TopRep.Zsmul
 
@@ -47,6 +48,7 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
 * `AbelianVariety.pointRepH1Equiv`: the comparison of its degree-one continuous cohomology with
   cocycle classes for the action of `Gal(Kˢ/K)` on `A(Kˢ)`.
 * `AbelianVariety.KerCoeff`: the discrete `G_L`-module `A(Lˢ)[φ]`.
+* `AbelianVariety.kerMapHomEquivKerCoeff`: `A(Lˢ)[φ]` is the kernel of `φ` on the points `A(Lˢ)`.
 * `AbelianVariety.kerCoeffMap`: the map `A(Lˢ)[φ] → A'(Lˢ)[φ']` of a commutative square.
 
 ## Main results
@@ -469,6 +471,22 @@ section Kernel
 
 variable {φ : A ⟶ B}
 
+variable (L φ) in
+/-- The Galois module `A(Lˢ)[φ]` is the kernel of `φ` on the group of points `A(Lˢ)`. -/
+def kerMapHomEquivKerCoeff : (Points.mapHom (SeparableClosure L) φ).ker ≃+ KerCoeff L φ :=
+  (A.pointCoeffEquiv L).kerEquivOfComp (B.pointCoeffEquiv L) (pointCoeffMap_pointCoeffEquiv φ)
+
+@[simp]
+theorem coe_kerMapHomEquivKerCoeff_apply (P : (Points.mapHom (SeparableClosure L) φ).ker) :
+    (kerMapHomEquivKerCoeff L φ P : A.PointCoeff L) = A.pointCoeffEquiv L P := by
+  rw [kerMapHomEquivKerCoeff, AddEquiv.coe_kerEquivOfComp_apply]
+
+@[simp]
+theorem coe_kerMapHomEquivKerCoeff_symm_apply (P : KerCoeff L φ) :
+    ((kerMapHomEquivKerCoeff L φ).symm P : A.Points (SeparableClosure L)) =
+      (A.pointCoeffEquiv L).symm P := by
+  rw [kerMapHomEquivKerCoeff, AddEquiv.coe_kerEquivOfComp_symm_apply]
+
 /-- The kernel of `[n]` on `A(Lˢ)` is the `n`-torsion subgroup. -/
 theorem ker_pointCoeffMap_mulBy (n : ℤ) :
     (pointCoeffMap L (mulBy A n) : A.PointCoeff L →+ A.PointCoeff L).ker =
@@ -499,6 +517,14 @@ def kerCoeffBaseChange : KerCoeff L φ →+ KerCoeff M φ :=
 theorem coe_kerCoeffBaseChange (P : KerCoeff L φ) :
     (kerCoeffBaseChange φ τ P : A.PointCoeff M) = A.pointCoeffBaseChange τ P :=
   (rfl)
+
+/-- The map `A(Lˢ)[φ] → A(Mˢ)[φ]` is extension of scalars on the kernels of `φ` on points. -/
+@[simp]
+theorem kerCoeffBaseChange_kerMapHomEquivKerCoeff
+    (P : (Points.mapHom (SeparableClosure L) φ).ker) :
+    kerCoeffBaseChange φ τ (kerMapHomEquivKerCoeff L φ P) =
+      kerMapHomEquivKerCoeff M φ (Points.kerMap (τ.restrictScalars K) φ P) :=
+  Subtype.ext <| by simp
 
 /-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is injective. -/
 theorem kerCoeffBaseChange_injective : Function.Injective (kerCoeffBaseChange φ τ) :=

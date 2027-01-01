@@ -97,7 +97,7 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
   is zero. It is enough that some positive integer kills the `p`-power torsion
   (`TauCeti.TateModule.subsingleton_of_exponentExists_primaryComponent`).
-* `TauCeti.TateModule.map_injective_iff_subsingleton_ker`: a homomorphism `g` induces an
+* `TauCeti.TateModule.map_injective_iff_subsingleton_tateModule_ker`: a homomorphism `g` induces an
   injective map on Tate modules exactly when `T_p (ker g) = 0`, for instance if its kernel is
   finite (`TauCeti.TateModule.map_injective_of_finite_ker`).
 
@@ -1045,7 +1045,7 @@ instance subsingleton_of_finite [Finite A] : Subsingleton (TateModule p A) :=
 /-- **The map of Tate modules induced by a homomorphism `g` is injective exactly when the Tate
 module of `ker g` is zero.** By `subsingleton_of_exponentExists_primaryComponent` this holds if the
 `p`-primary component of `ker g` has bounded exponent. -/
-theorem map_injective_iff_subsingleton_ker {B : Type*} [AddCommGroup B] (g : A →+ B) :
+theorem map_injective_iff_subsingleton_tateModule_ker {B : Type*} [AddCommGroup B] (g : A →+ B) :
     Function.Injective (map (p := p) g) ↔ Subsingleton (TateModule p g.ker) := by
   have hi : Function.Injective (map (p := p) g.ker.subtype) :=
     map_injective_of_injective g.ker.subtype_injective
@@ -1060,7 +1060,7 @@ theorem map_injective_iff_subsingleton_ker {B : Type*} [AddCommGroup B] (g : A �
 /-- **A homomorphism with finite kernel induces an injective map on Tate modules.** -/
 theorem map_injective_of_finite_ker {B : Type*} [AddCommGroup B] (g : A →+ B) [Finite g.ker] :
     Function.Injective (map (p := p) g) :=
-  (map_injective_iff_subsingleton_ker g).mpr inferInstance
+  (map_injective_iff_subsingleton_tateModule_ker g).mpr inferInstance
 
 /-- **Serre's lemma on the Tate module.** An endomorphism `φ` of finite order of `T_p A` such that
 `φ t` and `t` have the same projection to `A[p ^ k]` for every `t`, with `p ^ k ≥ 3`, is the

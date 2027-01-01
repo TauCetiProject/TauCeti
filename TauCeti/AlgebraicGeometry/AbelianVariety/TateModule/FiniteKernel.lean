@@ -8,13 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.KernelPoints
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.BaseChange
-import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Isogeny
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 
@@ -26,8 +26,9 @@ Let `f : A ⟶ B` be a homomorphism of abelian varieties over a field `K` and `�
 kernel is finite: if the kernel were infinite, it would contain a nonzero abelian variety over the
 algebraic closure of `K`, whose nonzero Tate module would be killed by `T_ℓ f`. Conversely, since
 the Tate module of a finite group is zero, `T_ℓ f` is injective as soon as `f` has finite kernel on
-points with values in a separably closed field, for every prime `ℓ`. It follows that such an `f` is
-finite (`AbelianVariety.isFinite_toSchemeHom_iff_finite_ker_mapHom`, in
+points with values in a separably closed field, for every prime `ℓ`
+(`AbelianVariety.tateMap_injective_of_finite_ker_mapHom`). It follows that such an `f` is finite
+(`AbelianVariety.isFinite_toSchemeHom_iff_finite_ker_mapHom`, in
 `TauCeti.AlgebraicGeometry.AbelianVariety.Points.GeometricKernel`).
 
 If moreover `dim B ≤ dim A`, for instance if `f` is an endomorphism, then `T_ℓ f` is injective
@@ -37,8 +38,6 @@ torsion cokernel, for instance if it is bijective: then `T_ℓ A` and `T_ℓ B` 
 
 ## Main results
 
-* `AbelianVariety.tateMap_injective_of_finite_ker_mapHom`: if the kernel of `A(Ω) → B(Ω)` is finite,
-  for a separably closed extension `Ω` of `K`, then `T_ℓ f` is injective for every prime `ℓ`.
 * `AbelianVariety.isFinite_toSchemeHom_iff_tateMap_injective`: `f` is finite exactly when `T_ℓ f` is
   injective.
 * `AbelianVariety.isIsogeny_iff_tateMap_injective`: if `dim B ≤ dim A`, then `f` is an isogeny
@@ -63,19 +62,6 @@ open scoped Hom
 universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K} {ℓ : ℕ} [Fact ℓ.Prime]
-
-/-- **A homomorphism whose kernel has finitely many points with values in a separably closed
-extension of the ground field has injective Tate map**, for every prime `ℓ`, including the
-characteristic. -/
-theorem tateMap_injective_of_finite_ker_mapHom (ℓ : ℕ) [Fact ℓ.Prime] (f : A ⟶ B) (Ω : Type u)
-    [Field Ω] [IsSepClosed Ω] [Algebra K Ω] [Finite (Points.mapHom Ω f).ker] :
-    Function.Injective (tateMap ℓ f) := by
-  -- the points with values in the separable closure of `K` are among those with values in `Ω`
-  let σ : SeparableClosure K →ₐ[K] Ω := IsSepClosed.lift
-  have : Finite (Points.mapHom (SeparableClosure K) f).ker :=
-    .of_injective _ (Points.kerMap_injective σ σ.toRingHom.injective f)
-  simpa only [Function.Injective, tateMap_apply] using
-    TateModule.map_injective_of_finite_ker (p := ℓ) (Points.mapHom (SeparableClosure K) f)
 
 /-- A homomorphism with injective Tate map is finite. This is one direction of
 `isFinite_toSchemeHom_iff_tateMap_injective`. -/
@@ -128,13 +114,11 @@ theorem isIsogeny_iff_tateMap_injective_and_nsmul_mem_range (f : A ⟶ B) (hℓ 
     ⟨deg f, (deg_pos hf).ne', hf.nsmul_mem_range_tateMap ℓ y⟩⟩, fun ⟨h, hc⟩ ↦ ?_⟩
   refine (isIsogeny_iff_tateMap_injective f ?_ hℓ).mpr h
   have := B.finite_tateModule hℓ
-  have ht : Module.IsTorsion ℤ_[ℓ] (B.tateModule ℓ ⧸ LinearMap.range (tateMap ℓ f)) := fun y ↦ by
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    obtain ⟨m, hm, hy⟩ := hc y
-    refine ⟨⟨m, mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.mpr hm)⟩, ?_⟩
-    rw [Submonoid.mk_smul, Nat.cast_smul_eq_nsmul, ← Submodule.Quotient.mk_smul,
-      Submodule.Quotient.mk_eq_zero]
-    exact hy
+  have ht : Module.IsTorsion ℤ_[ℓ] (B.tateModule ℓ ⧸ LinearMap.range (tateMap ℓ f)) :=
+    (Submodule.isTorsion'_quotient_iff _ (nonZeroDivisors ℤ_[ℓ])).mpr fun y ↦ by
+      obtain ⟨m, hm, hy⟩ := hc y
+      exact ⟨m, mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.mpr hm),
+        by rwa [Nat.cast_smul_eq_nsmul]⟩
   -- so `T_ℓ A` and `T_ℓ B` have the same rank, which is twice the dimension
   have hr := (LinearMap.range (tateMap ℓ f)).finrank_quotient_add_finrank
   rw [_root_.Module.finrank_eq_zero_iff_isTorsion.mpr ht, LinearMap.finrank_range_of_inj h,

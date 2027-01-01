@@ -8,8 +8,9 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.Connected
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
-import TauCeti.CategoryTheory.Comma.Over.Lift
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Finite fibres of field-valued points
@@ -24,8 +25,9 @@ homomorphism of group schemes this says that its kernel has finitely many `Ω`-v
 * `AlgebraicGeometry.Scheme.Hom.finite_comp_eq`: a quasi-compact, locally quasi-finite morphism has
   finitely many `Ω`-valued points above each `Ω`-valued point of the target.
 * `AlgebraicGeometry.Scheme.Hom.finite_comp_eq_comp`: more generally, such a morphism has finitely
-  many lifts of a morphism that factors through a locally Artinian scheme, for instance a constant
-  one, if the source of the lifted morphism is reduced with finitely many connected components.
+  many lifts of a morphism that factors through a totally disconnected scheme, for instance a
+  constant one, if the source of the lifted morphism is reduced with finitely many connected
+  components.
 * `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
   field.
 -/
@@ -57,12 +59,12 @@ theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq {X Y : Scheme.{u}} (f : X �
 
 /-- **A constant morphism from a reduced scheme with finitely many connected components has finitely
 many lifts along a quasi-compact, locally quasi-finite morphism.** Let `f : X ⟶ Y` be such a
-morphism, `s : S ⟶ Y` with `S` locally Artinian, for instance the spectrum of a field, and
+morphism, `s : S ⟶ Y` with `S` totally disconnected, for instance the spectrum of a field, and
 `φ : T ⟶ S` with `T` reduced and with finitely many connected components. Then there are finitely
 many `v : T ⟶ X` with `v ≫ f = φ ≫ s`. -/
 theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq_comp {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [LocallyQuasiFinite f] [QuasiCompact f] {S : Scheme.{u}} [IsLocallyArtinian S] (s : S ⟶ Y)
-    {T : Scheme.{u}} [IsReduced T] [Finite (ConnectedComponents T)] (φ : T ⟶ S) :
+    [LocallyQuasiFinite f] [QuasiCompact f] {S : Scheme.{u}} [TotallyDisconnectedSpace S]
+    (s : S ⟶ Y) {T : Scheme.{u}} [IsReduced T] [Finite (ConnectedComponents T)] (φ : T ⟶ S) :
     Finite {v : T ⟶ X // v ≫ f = φ ≫ s} := by
   -- restrict to the residue field at one point of each connected component
   choose t ht using ConnectedComponents.surjective_coe (X := T)
@@ -73,10 +75,13 @@ theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq_comp {X Y : Scheme.{u}} (f :
       {x : Spec (.of (T.residueField (t c))) ⟶ X // x ≫ f = q c ≫ φ ≫ s} :=
     ⟨q c ≫ v.val, by rw [Category.assoc, v.property]⟩
   refine Finite.of_injective F fun v w h ↦ Subtype.ext ?_
-  -- lifts are morphisms into `X ×[Y] S`, which is finite over `S`
-  have : IsFinite (pullback.snd f s) := .of_locallyQuasiFinite _
+  -- lifts are morphisms into `X ×[Y] S`, which is locally quasi-finite over `S`, so its fibre
+  -- product with itself over `S` is totally disconnected
+  have := (pullback.fst (pullback.snd f s) (pullback.snd f s) ≫
+    pullback.snd f s).totallyDisconnectedSpace_of_locallyQuasiFinite
   have hvw : pullback.lift v.val φ v.property = pullback.lift w.val φ w.property :=
-    TauCeti.AlgebraicGeometry.ext_of_isReduced_of_isIntegralHom (pullback.snd f s) (by simp) q
+    TauCeti.AlgebraicGeometry.ext_of_isReduced_of_totallyDisconnectedSpace_pullback
+      (pullback.snd f s) (by simp) q
       (fun x ↦ ⟨x, IsLocalRing.closedPoint (T.residueField (t x)),
         ConnectedComponents.coe_eq_coe'.mp <|
           (congrArg _ (T.fromSpecResidueField_apply _ _)).trans (ht x)⟩)

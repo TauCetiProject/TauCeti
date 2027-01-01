@@ -15,7 +15,9 @@ public import Mathlib.FieldTheory.SeparableClosure
 The integral Tate module is the inverse limit of the prime-power torsion of the points over the
 separable closure, with multiplication by the prime as transition maps. A homomorphism of abelian
 varieties acts by postcomposition on each torsion level and gives a continuous linear map on the
-inverse limit.
+inverse limit. This map is injective if the homomorphism has finite kernel on points with values in
+a separably closed extension of the ground field
+(`AbelianVariety.tateMap_injective_of_finite_ker_mapHom`).
 
 ## References
 
@@ -59,6 +61,19 @@ theorem coe_proj_tateMap (f : A ⟶ B) (x : A.tateModule ℓ) (n : ℕ) :
       (TateModule.proj n x : A.Points (SeparableClosure K)).toMul ≫ Hom.toOverHom f := by
   simp only [tateMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
     Points.toMul_mapHom]
+
+/-- **A homomorphism whose kernel has finitely many points with values in a separably closed
+extension of the ground field has injective Tate map**, for every prime `ℓ`, including the
+characteristic. -/
+theorem tateMap_injective_of_finite_ker_mapHom (f : A ⟶ B) (Ω : Type u)
+    [Field Ω] [IsSepClosed Ω] [Algebra K Ω] [Finite (Points.mapHom Ω f).ker] :
+    Function.Injective (tateMap ℓ f) := by
+  -- the points with values in the separable closure of `K` are among those with values in `Ω`
+  let σ : SeparableClosure K →ₐ[K] Ω := IsSepClosed.lift
+  have : Finite (Points.mapHom (SeparableClosure K) f).ker :=
+    .of_injective _ (Points.kerMap_injective σ σ.toRingHom.injective f)
+  simpa only [Function.Injective, tateMap_apply] using
+    TateModule.map_injective_of_finite_ker (p := ℓ) (Points.mapHom (SeparableClosure K) f)
 
 /-- The map on Tate modules is continuous for the inverse-limit topology. -/
 theorem continuous_tateMap (f : A ⟶ B) :

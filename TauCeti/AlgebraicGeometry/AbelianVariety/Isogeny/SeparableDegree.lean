@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Points.GeometricKernel
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant.GeometricFiber
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ResidueField
-import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
 # The kernel of a surjective homomorphism on geometric points and the separable degree
@@ -46,8 +45,8 @@ For an étale isogeny the kernel has exactly `deg f` elements, also when `Ω` is
 * `AbelianVariety.deg_eq_natCard_ker_mapHom_mul_finInsepDegree`: the degree is the number of
   elements of the kernel times the inseparable degree.
 * `AbelianVariety.factorization_natCard_ker_mapHom_eq_factorization_deg`: the degree and the number
-  of elements of the kernel have the same `ℓ`-adic valuation, for `ℓ` nonzero in `K`; here the
-  field may be separably closed.
+  of elements of the kernel have the same `ℓ`-adic valuation, for a prime `ℓ` nonzero in `K`; here
+  the field may be separably closed.
 
 ## References
 
@@ -120,9 +119,10 @@ theorem deg_eq_natCard_ker_mapHom_mul_finInsepDegree (f : A ⟶ B)
       (Points.natCard_ker_mapHom_eq_zero_iff_not_isIsogeny f Ω).mpr hf, zero_mul]
 
 /-- **The degree of a surjective homomorphism and the order of its geometric kernel have the same
-`ℓ`-adic valuation**, for `ℓ` nonzero in the ground field. If `Ω` is algebraically closed, they
-differ by a power of the characteristic exponent; it is enough that `Ω` be separably closed, since
-the part of the kernel prime to the characteristic does not change over an algebraic closure. -/
+`ℓ`-adic valuation**, for a prime `ℓ` nonzero in the ground field. If `Ω` is algebraically closed,
+they differ by a power of the characteristic exponent; it is enough that `Ω` be separably closed,
+since the part of the kernel prime to the characteristic does not change over an algebraic closure.
+If `ℓ` is not prime, both sides are `0`, by the convention for `Nat.factorization`. -/
 theorem factorization_natCard_ker_mapHom_eq_factorization_deg (f : A ⟶ B)
     [Surjective (Hom.toSchemeHom f)] (Ω : Type u) [Field Ω] [IsSepClosed Ω] [Algebra K Ω] {ℓ : ℕ}
     (hℓ : (ℓ : K) ≠ 0) :

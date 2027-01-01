@@ -6,13 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
-public import Mathlib.FieldTheory.IsSepClosed
-public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
-import TauCeti.CategoryTheory.Comma.Over
-import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # Fibres of homomorphisms of abelian varieties on points
@@ -98,11 +94,11 @@ theorem finite_ker_mapHom (f : A ⟶ B) [IsFinite (Hom.toSchemeHom f)] (L : Type
   exact ((Equiv.subtypeEquivRight fun _ ↦ AddMonoidHom.mem_ker).trans
     (fiberEquiv f 0)).finite_iff.mpr (h0 ▸ (Hom.toSchemeHom f).finite_comp_eq_comp _ _)
 
-/-- **The fibres of an unramified homomorphism do not change under extension of a separably closed
-field.** Let `f : A ⟶ B` be unramified, for instance étale, and `ψ : Ω → L` a homomorphism of
-`K`-algebras from a separably closed field to a ring with connected or empty spectrum, for instance
-a local ring or a domain. A point `P` of `A` with values in `L` whose image under `f` comes from a
-point `Q` with values in `Ω` itself comes from a point with values in `Ω`. -/
+/-- **Points in the fibres of an unramified homomorphism descend to a separably closed field.** Let
+`f : A ⟶ B` be unramified, for instance étale, and `ψ : Ω → L` a homomorphism of `K`-algebras from a
+separably closed field to a ring with connected or empty spectrum, for instance a local ring or a
+domain. A point `P` of `A` with values in `L` whose image under `f` comes from a point `Q` with
+values in `Ω` itself comes from a point with values in `Ω`. -/
 theorem mem_range_map_of_mapHom_eq_map (f : A ⟶ B) [FormallyUnramified (Hom.toSchemeHom f)]
     {Ω L : Type u} [Field Ω] [IsSepClosed Ω] [Algebra K Ω] [CommRing L]
     [PreconnectedSpace (PrimeSpectrum L)] [Algebra K L] (ψ : Ω →ₐ[K] L) {P : A.Points L}

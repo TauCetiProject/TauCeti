@@ -9,11 +9,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Integral
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
-import TauCeti.RingTheory.KrullDimension.Zero
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
-# Rigidity of morphisms into an integral scheme over a totally disconnected base
+# Rigidity of morphisms into a scheme integral over a totally disconnected base
 
 A scheme integral over a totally disconnected scheme, for instance over the spectrum of a field, is
 totally disconnected (`AlgebraicGeometry.Scheme.Hom.totallyDisconnectedSpace_of_isIntegralHom`).
@@ -23,7 +23,8 @@ as they agree at one residue field point of each connected component of `X`
 of the target with itself be totally disconnected
 (`TauCeti.AlgebraicGeometry.ext_of_isReduced_of_totallyDisconnectedSpace_pullback`).
 
-The analogous statement for unramified morphisms, over any base and with `X` possibly nonreduced, is
+The analogous statement for a morphism `Y ⟶ Z` that is separated, unramified and locally of finite
+type, over any base `Z` and for a preconnected scheme `X`, possibly nonreduced, is
 `TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`.
 -/
 
@@ -77,7 +78,7 @@ theorem ext_of_isReduced_of_totallyDisconnectedSpace_pullback {f g : X ⟶ Y} (s
   have hg : k = g := by simpa [d] using congr($hk ≫ pullback.snd s s)
   exact hf.symm.trans hg
 
-/-- **Morphisms from a reduced scheme into an integral scheme over a totally disconnected base are
+/-- **Morphisms from a reduced scheme into a scheme integral over a totally disconnected base are
 determined at one point of each connected component.** Let `X` be reduced and `s : Y ⟶ Z` integral
 with `Z` totally disconnected, for instance the spectrum of a field. Two morphisms `X ⟶ Y` over the
 same morphism to `Z` are equal if they agree on a family of test schemes `q i : W i ⟶ X` whose

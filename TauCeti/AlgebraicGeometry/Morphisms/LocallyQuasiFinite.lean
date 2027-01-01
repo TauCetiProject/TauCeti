@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.QuasiFinite.Height
 
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -40,6 +41,8 @@ of the chart is mapped into a hypersurface.
   locally of finite type is locally quasi-finite.
 * `AlgebraicGeometry.IsSeparated.of_locallyQuasiFinite_of_discreteTopology`: a locally quasi-finite
   morphism to a scheme with discrete underlying space is separated.
+* `AlgebraicGeometry.Scheme.Hom.totallyDisconnectedSpace_of_locallyQuasiFinite`: the source of a
+  locally quasi-finite morphism to a totally disconnected scheme is totally disconnected.
 * `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage`: a proper morphism is
   quasi-finite at points lying over an affine open whose inverse image is affine.
 * `AlgebraicGeometry.Scheme.Hom.QuasiFiniteAt.finite_residueField`: the residue field extension
@@ -141,6 +144,13 @@ instance (priority := low) LocallyQuasiFinite.of_formallyUnramified {X Y : Schem
   have htype := htype.finiteType_appLE hU hV e
   algebraize [(f.appLE U V e).hom]
   exact RingHom.quasiFinite_algebraMap.mpr inferInstance
+
+/-- The source of a locally quasi-finite morphism to a totally disconnected scheme is totally
+disconnected, since the fibres are discrete. -/
+theorem Scheme.Hom.totallyDisconnectedSpace_of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] [TotallyDisconnectedSpace Y] : TotallyDisconnectedSpace X :=
+  .of_isTotallyDisconnected_preimage_singleton f.continuous fun y ↦
+    (f.isDiscrete_preimage_singleton y).isTotallyDisconnected
 
 /-- A locally quasi-finite morphism to a scheme with discrete underlying space, for instance to the
 spectrum of a field, is separated: its source and the fibre product of two copies of the source are

@@ -51,7 +51,9 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
 * `CategoryTheory.Over.map_obj_hom_of_comp`: a lift of a structure map remains a lift
   after composing to the base.
 * `CategoryTheory.Over.Hom.exists_comp_eq_iff`: a morphism over `S` factors through another one
-  exactly when the underlying morphisms do.
+  exactly when the underlying morphisms do. More precisely, the lifts of a morphism along another
+  one in the category of objects over `S` are the lifts of the underlying morphism
+  (`CategoryTheory.Over.Hom.liftEquiv`).
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
   pullback of it.
 * `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a morphism `i`
@@ -112,14 +114,34 @@ theorem Hom.comp_hom_eq_of_comp_left_eq {C : Type u} [Category.{v} C] {S A : C}
   exact (f.comp_hom_eq_of_comm (i := 𝟙 A) (w.trans (Category.id_comp y).symm)).trans
     (Category.id_comp _)
 
+/-- The lifts of `y : Z ⟶ Y` along `f : X ⟶ Y` in the category of objects over `S` are the lifts of
+the underlying morphism of `y` along that of `f`. -/
+def Hom.liftEquiv {C : Type u} [Category.{v} C] {S : C} {X Y Z : Over S} (f : X ⟶ Y) (y : Z ⟶ Y) :
+    {x : Z ⟶ X // x ≫ f = y} ≃ {l : Z.left ⟶ X.left // l ≫ f.left = y.left} where
+  toFun x := ⟨x.val.left, by rw [← Over.comp_left, x.property]⟩
+  invFun l := ⟨Over.homMk l.val ((f.comp_hom_eq_of_comp_left_eq l.property).trans (Over.w y)),
+    Over.OverMorphism.ext ((Over.comp_left _ _).trans l.property)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem Hom.liftEquiv_apply_val {C : Type u} [Category.{v} C] {S : C} {X Y Z : Over S}
+    (f : X ⟶ Y) (y : Z ⟶ Y) (x : {x : Z ⟶ X // x ≫ f = y}) :
+    (f.liftEquiv y x).val = x.val.left :=
+  (rfl)
+
+@[simp]
+theorem Hom.liftEquiv_symm_apply_val_left {C : Type u} [Category.{v} C] {S : C} {X Y Z : Over S}
+    (f : X ⟶ Y) (y : Z ⟶ Y) (l : {l : Z.left ⟶ X.left // l ≫ f.left = y.left}) :
+    ((f.liftEquiv y).symm l).val.left = l.val :=
+  (rfl)
+
 /-- **Factorization over a base.** A morphism `y : Z ⟶ Y` over `S` factors through `f : X ⟶ Y` over
 `S` exactly when its underlying morphism factors through that of `f`. -/
 theorem Hom.exists_comp_eq_iff {C : Type u} [Category.{v} C] {S : C} {X Y Z : Over S}
     (f : X ⟶ Y) (y : Z ⟶ Y) :
     (∃ g : Z ⟶ X, g ≫ f = y) ↔ ∃ g : Z.left ⟶ X.left, g ≫ f.left = y.left :=
-  ⟨fun ⟨g, hg⟩ ↦ ⟨g.left, (Over.comp_left ..).symm.trans (congrArg _ hg)⟩,
-    fun ⟨g, hg⟩ ↦ ⟨Over.homMk g ((f.comp_hom_eq_of_comp_left_eq hg).trans (Over.w y)),
-      Over.OverMorphism.ext hg⟩⟩
+  nonempty_subtype.symm.trans ((f.liftEquiv y).nonempty_congr.trans nonempty_subtype)
 
 /-- A morphism in a slice category forms a commutative square with the structure morphisms and the
 identity of the base. -/

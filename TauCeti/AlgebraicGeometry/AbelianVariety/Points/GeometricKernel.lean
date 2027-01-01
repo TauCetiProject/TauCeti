@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Primary.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
-public import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.FiniteKernel
@@ -34,7 +33,9 @@ its kernel do not change under such an extension
 (`AbelianVariety.Points.kerMap_bijective_of_isFinite`); otherwise both kernels are infinite.
 
 If `Ω` is only separably closed, then the kernel can acquire new points, but none of order prime to
-the characteristic: the `ℓ`-adic valuation of the order does not change, for `ℓ` nonzero in `K`
+the characteristic: for `ℓ` nonzero in `K`, the points of the kernel killed by a power of `ℓ` do not
+change (`AbelianVariety.Points.primaryComponent_kerMap_bijective`). So the `ℓ`-adic valuation of the
+order does not change, for a prime `ℓ` nonzero in `K`
 (`AbelianVariety.Points.factorization_natCard_ker_mapHom_congr`).
 -/
 
@@ -131,11 +132,35 @@ theorem natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Field Ω] [IsAlg
     rw [(natCard_ker_mapHom_eq_zero_iff f Ω).mpr hf,
       natCard_ker_mapHom_eq_zero_of_not_isFinite hf ψ]
 
+/-- **Over a separably closed field, the prime-to-characteristic part of the kernel is invariant
+under extension of scalars.** Let `Ω` be a separably closed extension of `K` and `ψ : Ω → L` a
+homomorphism of `K`-algebras to a ring with connected spectrum, for instance a local ring or a
+domain. For a natural number `ℓ` nonzero in `K`, every point of the kernel of `A(L) → B(L)` killed
+by a power of `ℓ` comes from exactly one such point of the kernel of `A(Ω) → B(Ω)`. The kernels may
+be infinite. -/
+theorem primaryComponent_kerMap_bijective (f : A ⟶ B) {Ω L : Type u} [Field Ω] [IsSepClosed Ω]
+    [Algebra K Ω] [CommRing L] [ConnectedSpace (PrimeSpectrum L)] [Algebra K L] (ψ : Ω →ₐ[K] L)
+    {ℓ : ℕ} (hℓ : (ℓ : K) ≠ 0) : Function.Bijective ((kerMap ψ f).primaryComponent ℓ) := by
+  have := PrimeSpectrum.nonempty_iff_nontrivial.mp (inferInstance : Nonempty (PrimeSpectrum L))
+  have hψ : Function.Injective ψ := ψ.toRingHom.injective
+  refine ⟨(kerMap ψ f).primaryComponent_injective (kerMap_injective ψ hψ f) ℓ, ?_⟩
+  rintro ⟨⟨P, hP⟩, hPℓ⟩
+  obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp hPℓ
+  have hkP : ℓ ^ k • P = 0 := by simpa using congrArg Subtype.val hk
+  obtain ⟨Q, rfl⟩ := mem_range_map_of_nsmul_eq_zero ψ (by simpa using pow_ne_zero k hℓ) hkP
+  have hQ : Q ∈ (mapHom Ω f).ker := AddMonoidHom.mem_ker.mpr <| map_injective ψ hψ <| by
+    rw [map_mapHom, AddMonoidHom.mem_ker.mp hP, map_zero]
+  have hQℓ : (⟨Q, hQ⟩ : (mapHom Ω f).ker) ∈ AddCommGroup.primaryComponent (mapHom Ω f).ker ℓ :=
+    AddCommGroup.mem_primaryComponent.mpr
+      ⟨k, Subtype.ext (map_injective ψ hψ (by simpa using hkP))⟩
+  exact ⟨⟨⟨Q, hQ⟩, hQℓ⟩, Subtype.ext (Subtype.ext (by simp))⟩
+
 /-- **Over a separably closed field, the prime-to-characteristic part of the order of the kernel is
 invariant under extension of scalars.** Let `Ω` be a separably closed extension of `K` and
 `ψ : Ω → L` a homomorphism of `K`-algebras to a reduced ring with connected spectrum, for instance a
-domain. For `ℓ` nonzero in `K`, the orders of the kernels of `A(Ω) → B(Ω)` and `A(L) → B(L)` have
-the same `ℓ`-adic valuation. If `Ω` is algebraically closed, the orders are equal
+domain. For a prime `ℓ` nonzero in `K`, the orders of the kernels of `A(Ω) → B(Ω)` and
+`A(L) → B(L)` have the same `ℓ`-adic valuation. If `ℓ` is not prime, both sides are `0`, by the
+convention for `Nat.factorization`. If `Ω` is algebraically closed, the orders are equal
 (`natCard_ker_mapHom_congr`). -/
 theorem factorization_natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Field Ω] [IsSepClosed Ω]
     [Algebra K Ω] [CommRing L] [IsReduced L] [ConnectedSpace (PrimeSpectrum L)] [Algebra K L]
@@ -154,21 +179,7 @@ theorem factorization_natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Fi
   apply Nat.pow_right_injective hp.two_le
   beta_reduce
   rw [← AddCommGroup.natCard_primaryComponent _ hp, ← AddCommGroup.natCard_primaryComponent _ hp]
-  -- the points killed by a power of `ℓ` are the same over `Ω` and over `L`
-  refine Nat.card_congr (.ofBijective ((kerMap ψ f).primaryComponent ℓ)
-    ⟨fun P Q h ↦ Subtype.ext (kerMap_injective ψ ψ.toRingHom.injective f
-      (by simpa using congrArg Subtype.val h)), ?_⟩)
-  rintro ⟨⟨P, hP⟩, hPℓ⟩
-  obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp hPℓ
-  have hℓk : ((ℓ ^ k : ℕ) : K) ≠ 0 := by simpa using pow_ne_zero k hℓ
-  have hkP : ℓ ^ k • P = 0 := by simpa using congrArg Subtype.val hk
-  obtain ⟨Q, rfl⟩ := mem_range_map_of_nsmul_eq_zero ψ hℓk hkP
-  have hQ : Q ∈ (mapHom Ω f).ker := AddMonoidHom.mem_ker.mpr <| map_injective ψ ψ.injective <| by
-    rw [map_mapHom, AddMonoidHom.mem_ker.mp hP, map_zero]
-  have hQℓ : (⟨Q, hQ⟩ : (mapHom Ω f).ker) ∈ AddCommGroup.primaryComponent (mapHom Ω f).ker ℓ :=
-    AddCommGroup.mem_primaryComponent.mpr
-      ⟨k, Subtype.ext (map_injective ψ ψ.injective (by simpa using hkP))⟩
-  exact ⟨⟨⟨Q, hQ⟩, hQℓ⟩, Subtype.ext (Subtype.ext (by simp))⟩
+  exact Nat.card_congr (.ofBijective _ (primaryComponent_kerMap_bijective f ψ hℓ))
 
 end Points
 

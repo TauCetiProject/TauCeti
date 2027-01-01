@@ -36,7 +36,8 @@ with values in `Lˢᵉᵖ`, that is a point of the base change `A_L` with values
 * `AbelianVariety.tateMap_homBaseChange_tateModuleBaseChange`: the map is natural in homomorphisms
   of abelian varieties, with respect to `AbelianVariety.Hom.baseChange`. For `ℓ` invertible in `K`,
   the Tate map of `f_L` is therefore conjugate to that of `f`
-  (`AbelianVariety.tateMap_homBaseChange_eq_comp`).
+  (`AbelianVariety.tateMap_homBaseChange_eq_comp`), and an endomorphism has the same determinant on
+  both Tate modules (`AbelianVariety.det_tateMap_homBaseChange`).
 * `AbelianVariety.tateModuleBaseChange_tateModuleGaloisRepresentation`: the map is
   Galois-equivariant along the restriction map `TauCeti.absoluteGaloisGroupMap σ` from
   `Gal(Lˢᵉᵖ / L)` to `Gal(Kˢᵉᵖ / K)`.
@@ -235,6 +236,15 @@ theorem tateMap_homBaseChange_eq_comp {A B : AbelianVariety K} (f : A ⟶ B)
         (A.tateModuleBaseChangeEquiv σ hℓ).symm.toLinearMap := by
   rw [← LinearMap.comp_assoc, LinearEquiv.eq_comp_toLinearMap_symm]
   exact LinearMap.ext fun x ↦ by simpa using tateMap_homBaseChange_tateModuleBaseChange ℓ f σ x
+
+variable {ℓ} in
+/-- **The determinant on the Tate module does not change under extension of the ground field**, for
+a prime `ℓ` nonzero in the ground field. -/
+@[simp]
+theorem det_tateMap_homBaseChange {A : AbelianVariety K} (f : A ⟶ A) (hℓ : (ℓ : K) ≠ 0) :
+    LinearMap.det (tateMap ℓ (Hom.baseChange f L)) = LinearMap.det (tateMap ℓ f) := by
+  rw [tateMap_homBaseChange_eq_comp f IsSepClosed.lift hℓ]
+  exact LinearMap.det_conj _ _
 
 /-- The base-change map of Tate modules is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, it
 intertwines the action of the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` on
