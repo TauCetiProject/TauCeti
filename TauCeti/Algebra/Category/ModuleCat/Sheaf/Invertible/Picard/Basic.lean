@@ -113,6 +113,8 @@ instance : CommGroup (Pic R) :=
   letI : CommMonoid (Pic R) :=
     inferInstanceAs (CommMonoid (Skeleton (isInvertible (ringCatSheaf R)).FullSubcategory))
   commGroupOfIsUnit fun x ↦ x.ind fun M _ ↦ .of_mul_eq_one (mk M.dual) <| by
+    -- by definition, the product of `Pic R` is that of `Skeleton`, and the tensor product in the
+    -- full subcategory is that of the underlying modules
     refine (Skeleton.toSkeleton_tensorObj (C := (isInvertible (ringCatSheaf R)).FullSubcategory)
       ⟨M, _⟩ ⟨M.dual, _⟩).symm.trans ?_
     exact ((isInvertible (ringCatSheaf R)).toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _).2
@@ -122,6 +124,8 @@ instance : CommGroup (Pic R) :=
 @[simp]
 theorem mk_tensorObj [IsInvertible.{u, u, u} M] [IsInvertible.{u, u, u} N] :
     mk (M ⊗ N) = mk M * mk N :=
+  -- by definition, the product of `Pic R` is that of `Skeleton`, and the tensor product in the full
+  -- subcategory is that of the underlying modules
   Skeleton.toSkeleton_tensorObj (C := (isInvertible (ringCatSheaf R)).FullSubcategory)
     ⟨M, _⟩ ⟨N, _⟩
 

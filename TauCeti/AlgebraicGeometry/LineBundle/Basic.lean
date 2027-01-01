@@ -111,10 +111,8 @@ def LocalTrivializations.ofForallMem {M : X.Modules} (V : X → X.Opens)
 abbrev isInvertible : ObjectProperty X.Modules :=
   TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf)
 
-instance : (isInvertible X).IsClosedUnderIsomorphisms where
-  of_iso e hM := by
-    have := hM
-    exact TauCeti.SheafOfModules.IsInvertible.of_iso (R := X.ringCatSheaf) e
+instance : (isInvertible X).IsClosedUnderIsomorphisms :=
+  inferInstanceAs (_root_.SheafOfModules.isInvertible X.ringCatSheaf).IsClosedUnderIsomorphisms
 
 /-- The structure sheaf, regarded as a sheaf of modules over itself, is an invertible sheaf. -/
 instance isInvertible_unit :

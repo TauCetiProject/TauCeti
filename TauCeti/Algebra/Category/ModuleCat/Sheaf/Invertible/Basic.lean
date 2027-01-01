@@ -123,6 +123,9 @@ theorem IsInvertible.of_iso (e : M ≅ N) [h : IsInvertible M] : IsInvertible N 
   obtain ⟨q, hq⟩ := h.exists_isInvertible
   exact ⟨SheafOfModules.LocalGeneratorsData.ofIso q e, hq.ofIso e⟩
 
+instance : (SheafOfModules.isInvertible R).IsClosedUnderIsomorphisms where
+  of_iso e hM := IsInvertible.of_iso e (h := hM)
+
 section
 
 variable [J.WEqualsLocallyBijective AddCommGrpCat.{u}] [HasSheafify J AddCommGrpCat.{u}]

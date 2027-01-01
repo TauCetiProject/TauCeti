@@ -422,12 +422,26 @@ section Desc
 
 variable {M : SheafOfModules.{u} (ringCatSheaf R)}
 
-/-- A morphism from the module of `P` sends `m = r • frame p` to `r` times the value at `frame p`. -/
+/-- A morphism from the module of `P` sends `m = r • frame p` to `r` times its value at
+`frame p`. -/
 private lemma val_app_eq_coordEquiv_smul (φ : P.toSheafOfModules ⟶ M) (p : P.sheaf.obj.obj U)
     (m : P.toSheafOfModules.val.obj U) :
     φ.val.app U m = coordEquiv p m • φ.val.app U (frame p) :=
   (congrArg (φ.val.app U) (coordEquiv_smul_frame p m).symm).trans
     (SheafOfModules.val_app_smul φ _ _)
+
+/-- The sheaf of sets underlying a sheaf of modules. By definition, its restriction maps are those
+of the sheaf of modules. -/
+private abbrev setSheaf (M : SheafOfModules.{u} (ringCatSheaf R)) : Sheaf J (Type u) :=
+  (sheafCompose J (forget AddCommGrpCat.{u})).obj ((SheafOfModules.toSheaf _).obj M)
+
+variable (P) in
+/-- Sections of a sheaf of modules are equal if their restrictions to the objects over which `P` has
+a section are. -/
+private lemma eq_of_forall_val_map_eq {y z : M.val.obj U}
+    (h : ∀ (V : Cᵒᵖ) (f : U ⟶ V), P.sheaf.obj.obj V → M.val.map f y = M.val.map f z) : y = z :=
+  -- the restriction maps of `setSheaf M` are those of `M`, by definition
+  P.eq_of_forall_map_eq (F := setSheaf M) h
 
 /-- Two morphisms from the module of `P` are equal if they agree on the frames `frame p`. -/
 @[ext]
@@ -435,9 +449,7 @@ lemma toSheafOfModules_hom_ext {φ ψ : P.toSheafOfModules ⟶ M}
     (h : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U),
       φ.val.app U (frame p) = ψ.val.app U (frame p)) : φ = ψ := by
   refine SheafOfModules.hom_ext <| PresheafOfModules.hom_ext fun U ↦ ModuleCat.hom_ext <|
-    LinearMap.ext fun m ↦ P.eq_of_forall_map_eq
-      (F := (sheafCompose J (forget AddCommGrpCat.{u})).obj ((SheafOfModules.toSheaf _).obj M))
-      fun V f p ↦ ?_
+    LinearMap.ext fun m ↦ eq_of_forall_val_map_eq P fun V f p ↦ ?_
   refine (PresheafOfModules.naturality_apply φ.val f m).symm.trans
     (Eq.trans ?_ (PresheafOfModules.naturality_apply ψ.val f m))
   exact (val_app_eq_coordEquiv_smul φ p _).trans
@@ -448,10 +460,6 @@ variable (s : ∀ U, P.sheaf.obj.obj U → M.val.obj U)
     M.val.map f (s U p) = s V (P.sheaf.obj.map f p))
   (hsmul : ∀ (U : Cᵒᵖ) (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U),
     s U (g • p) = (((unitsGrpSheafObjEquiv R U).symm g : (R.obj.obj U)ˣ) : R.obj.obj U) • s U p)
-
-/-- The sheaf of sets underlying a sheaf of modules. -/
-private abbrev setSheaf (M : SheafOfModules.{u} (ringCatSheaf R)) : Sheaf J (Type u) :=
-  (sheafCompose J (forget AddCommGrpCat.{u})).obj ((SheafOfModules.toSheaf _).obj M)
 
 open MonoidalCategory in
 /-- The map `(p, m) ↦ r • s p`, where `r` is the coordinate of `m` with respect to `p`. -/
@@ -491,6 +499,7 @@ private lemma descApp_eq (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj
 private lemma map_descApp (f : U ⟶ V) (m : P.toSheafOfModules.val.obj U) :
     M.val.map f (descApp s hmap hsmul U m) =
       descApp s hmap hsmul V (P.toSheafOfModules.val.map f m) :=
+  -- the restriction maps of `setSheaf` are those of the sheaves of modules, by definition
   (NatTrans.naturality_apply (P.descOfSMulInvariant (descPairing s hmap)
     (descPairing_smul s hmap hsmul)).hom f m).symm
 
@@ -503,7 +512,7 @@ private lemma map_descApp_eq (f : U ⟶ V) (p : P.sheaf.obj.obj V)
 
 private lemma descApp_add (m n : P.toSheafOfModules.val.obj U) :
     descApp s hmap hsmul U (m + n) = descApp s hmap hsmul U m + descApp s hmap hsmul U n := by
-  refine P.eq_of_forall_map_eq (F := setSheaf M) fun V f p ↦ ?_
+  refine eq_of_forall_val_map_eq P fun V f p ↦ ?_
   have h : coordEquiv p (P.toSheafOfModules.val.map f (m + n)) =
       coordEquiv p (P.toSheafOfModules.val.map f m) +
         coordEquiv p (P.toSheafOfModules.val.map f n) :=
@@ -517,7 +526,7 @@ private lemma descApp_add (m n : P.toSheafOfModules.val.obj U) :
 
 private lemma descApp_smul (r : R.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
     descApp s hmap hsmul U (r • m) = r • descApp s hmap hsmul U m := by
-  refine P.eq_of_forall_map_eq (F := setSheaf M) fun V f p ↦ ?_
+  refine eq_of_forall_val_map_eq P fun V f p ↦ ?_
   have h : coordEquiv p (P.toSheafOfModules.val.map f (r • m)) =
       R.obj.map f r * coordEquiv p (P.toSheafOfModules.val.map f m) :=
     (congrArg (coordEquiv p) (PresheafOfModules.map_smul P.toSheafOfModules.val f r m)).trans

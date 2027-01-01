@@ -25,6 +25,10 @@ The class of the module in `H¹(X, 𝒪ˣ)` is that of its torsor of frames, on 
 multiplication. In the convention of `CategoryTheory.Sheaf.Torsor.oneCocycle`, the cocycle of the
 sections `eᵢ` of this torsor is `gᵢⱼ⁻¹`.
 
+This is the description of the Picard group by sheaves of modules. The description by line bundles
+is `TauCeti.ContMDiffPicardGroup`, the group of isomorphism classes of tensor-invertible `C^n`
+vector bundle cores. The comparison of the two groups is not proved here.
+
 ## Main declarations
 
 * `TauCeti.HolomorphicPicardGroup I X`: the Picard group of `X`.
@@ -50,7 +54,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   (X : Type) [TopologicalSpace X] [ChartedSpace H X]
 
 /-- The Picard group of a complex manifold `X`: the isomorphism classes of invertible modules over
-the sheaf of holomorphic functions, with the tensor product as multiplication. -/
+the sheaf of holomorphic functions, with the tensor product as multiplication. For the group of
+isomorphism classes of line bundles, given by vector bundle cores, see
+`TauCeti.ContMDiffPicardGroup`. -/
 abbrev HolomorphicPicardGroup : Type 1 :=
   Sheaf.Pic (holomorphicStructureSheaf I X)
 
