@@ -31,6 +31,9 @@ and `W`.
 
 ## Main results
 
+* `WeierstrassCurve.VariableChange.det_toMatrix`: the determinant is `u⁵`.
+* `WeierstrassCurve.VariableChange.toMatrix_transpose_submatrix_finRotate_symm`: the transposed
+  substitution matrix in the order `Z, X, Y`.
 * `WeierstrassCurve.VariableChange.toMatrix_mul`: `toMatrix` is an anti-homomorphism, matching the
   action `(C * C') • W = C • C' • W`.
 * `WeierstrassCurve.VariableChange.toMatrix_map`: `toMatrix` commutes with mapping along a ring
@@ -88,6 +91,24 @@ def toMatrix (C : VariableChange R) : Matrix (Fin 3) (Fin 3) R :=
 theorem toMatrix_def (C : VariableChange R) :
     C.toMatrix = !![(C.u : R) ^ 2, 0, C.r; (C.u : R) ^ 2 * C.s, (C.u : R) ^ 3, C.t; 0, 0, 1] :=
   (rfl)
+
+/-- The determinant of the projective change of variables is the fifth power of its scale. -/
+@[simp]
+theorem det_toMatrix (C : VariableChange R) :
+    C.toMatrix.det = (C.u : R) ^ 5 := by
+  rw [toMatrix_def, Matrix.det_fin_three]
+  simp
+  ring
+
+open Matrix in
+/-- The transposed substitution matrix in the coordinate order `Z, X, Y`, corresponding to
+Fisher's ordered basis `1, x, y` in *The invariants of a genus one curve*, §6. -/
+theorem toMatrix_transpose_submatrix_finRotate_symm (C : VariableChange R) :
+    C.toMatrixᵀ.submatrix (finRotate 3).symm (finRotate 3).symm =
+      !![1, C.r, C.t; 0, (C.u : R) ^ 2, (C.u : R) ^ 2 * C.s; 0, 0, (C.u : R) ^ 3] := by
+  rw [toMatrix_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;> rfl
 
 @[simp]
 theorem toMatrix_one : toMatrix (1 : VariableChange R) = 1 := by

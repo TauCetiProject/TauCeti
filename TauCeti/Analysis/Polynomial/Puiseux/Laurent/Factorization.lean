@@ -42,6 +42,46 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
   {U : Set E} [SimplyConnectedSpace U] {F : E × ℂ → ℂ[X]} {d a c : ℕ} {R : ℝ}
   {u v : E × ℂ → ℂ}
 
+/-- **Laurent forms at a point of the hyperplane.** Suppose that near `(x, 0)` the leading and
+constant coefficients of `F` are powers of `y` times analytic units, and that, after the
+substitution `y = t ^ n`, analytic functions `s i` split the integral normalization off `t = 0`
+and are the multiples of the branches `r i` by the leading coefficient there. Then near `(x, 0)`
+each branch is `t ^ e * w` off `t = 0`, for an analytic unit `w` and some `e ≥ -(n * a)`. -/
+private theorem exists_eventually_eq_zpow_mul_of_powerSubstitution
+    {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {F : E × 𝕜 → Polynomial 𝕜} {u v : E × 𝕜 → 𝕜}
+    {d a c n : ℕ} {x : E} {r s : Fin d → E × 𝕜 → 𝕜} (hn : n ≠ 0)
+    (hu : AnalyticAt 𝕜 u (x, 0)) (hu0 : u (x, 0) ≠ 0)
+    (hv : AnalyticAt 𝕜 v (x, 0)) (hv0 : v (x, 0) ≠ 0)
+    (hlead : ∀ᶠ b in 𝓝 (x, (0 : 𝕜)), (F b).coeff d = b.2 ^ a * u b)
+    (hconst : ∀ᶠ b in 𝓝 (x, (0 : 𝕜)), (F b).coeff 0 = b.2 ^ c * v b)
+    (hs : ∀ i, AnalyticAt 𝕜 (s i) (x, 0))
+    (hscale : ∀ᶠ b in 𝓝 (x, (0 : 𝕜)), b.2 ≠ 0 → ∀ i,
+      (F (b.1, b.2 ^ n)).coeff d * r i b = s i b)
+    (hnorm : ∀ᶠ b in 𝓝 (x, (0 : 𝕜)), b.2 ≠ 0 →
+      (F (b.1, b.2 ^ n)).integralNormalization = ∏ i, (X - C (s i b)))
+    (i : Fin d) :
+    ∃ e : ℤ, -(n * a : ℤ) ≤ e ∧ ∃ w : E × 𝕜 → 𝕜, AnalyticAt 𝕜 w (x, 0) ∧ w (x, 0) ≠ 0 ∧
+      ∀ᶠ b in 𝓝 (x, (0 : 𝕜)), b.2 ≠ 0 → r i b = b.2 ^ e * w b := by
+  let q : E × 𝕜 → E × 𝕜 := fun b ↦ (b.1, b.2 ^ n)
+  have hq : AnalyticAt 𝕜 q (x, 0) := analyticAt_fst.prod (analyticAt_snd.pow n)
+  have hqx : q (x, 0) = (x, 0) := by simp only [q, zero_pow hn]
+  have hqt : Tendsto q (𝓝 (x, 0)) (𝓝 (x, 0)) := by simpa only [hqx] using hq.continuousAt.tendsto
+  -- The trailing coefficient forces each normalized root to have constant finite
+  -- order. Dividing by the leading coefficient gives the Laurent exponent and bound.
+  obtain ⟨m, w, hw, hw0, hform⟩ := TauCeti.exists_root_eq_zpow_mul_unit
+    (P := fun b ↦ F (q b)) (r := r) (a := n * c) (c := n * a) hs
+    (hv.comp_of_eq hq hqx) (by simpa only [comp_apply, hqx] using hv0)
+    (hu.comp_of_eq hq hqx) (by simpa only [comp_apply, hqx] using hu0) hnorm
+    ((hqt.eventually hlead).mono fun b hb ↦ by
+      simpa only [q, comp_apply, sub_zero, ← pow_mul] using hb)
+    ((hqt.eventually hconst).mono fun b hb ↦ by
+      simpa only [q, comp_apply, sub_zero, ← pow_mul] using hb) hscale
+  refine ⟨(m i : ℤ) - (n * a : ℕ), ?_, w i, hw i, hw0 i, ?_⟩
+  · push_cast
+    omega
+  · simpa only [sub_zero] using hform.mono fun b hb hb0 ↦ hb.2 hb0 i
+
 /-- **Nonmonic Puiseux Laurent factorization with parameters.** Analytic coefficients,
 constant degree and nonzero discriminant off `y = 0`, and power-times-unit leading and
 constant coefficients suffice to construct a complete distinct splitting after `y = t ^ d!`.
@@ -91,51 +131,15 @@ theorem exists_analyticOnNhd_nonmonic_laurent
       d.factorial_ne_zero hfit hdeg hu (fun b hb ↦ hu0 b ⟨hb.1, hb.2.1⟩)
       (fun b hb ↦ hlead b ⟨hb.1, hb.2.1⟩) hg (fun b hb ↦ (hr b hb).2)
   refine ⟨R', hR', hfit, r, g, hra, hg, hr, ?_⟩
-  have hlocal : ∀ i x, x ∈ U →
-      ∃ e : ℤ, -(d.factorial * a : ℤ) ≤ e ∧ ∃ w : E × ℂ → ℂ,
-        AnalyticAt ℂ w (x, 0) ∧ w (x, 0) ≠ 0 ∧
-          ∀ᶠ b in 𝓝 (x, (0 : ℂ)), b.2 ≠ 0 → r i b = b.2 ^ e * w b := by
-    intro i x hx
-    by_cases hd : d = 0
-    · subst d
-      exact Fin.elim0 i
-    let q : E × ℂ → E × ℂ := fun b ↦ (b.1, b.2 ^ d.factorial)
-    have hq : AnalyticOnNhd ℂ q (U ×ˢ ball 0 R') := fun _ _ ↦
-      analyticAt_fst.prod (analyticAt_snd.pow d.factorial)
-    have hqmem : MapsTo q (U ×ˢ ball 0 R') (U ×ˢ ball 0 R) :=
-      (mapsTo_id U).prodMap (mapsTo_pow_ball_zero d.factorial_ne_zero hfit)
-    have hx' : (x, (0 : ℂ)) ∈ U ×ˢ ball 0 R' := ⟨hx, mem_ball_self hR'⟩
+  have hlocal (i : Fin d) (x : E) (hx : x ∈ U) := by
     have hxR : (x, (0 : ℂ)) ∈ U ×ˢ ball 0 R := ⟨hx, mem_ball_self hR⟩
-    have hscale' : ∀ᶠ b in 𝓝 (x, (0 : ℂ)), b.2 ≠ 0 → ∀ i,
-        (F (q b)).coeff d * r i b = s i b := by
-      filter_upwards [(hU.prod isOpen_ball).mem_nhds hx'] with b hb hb0
-      exact hscale b ⟨hb.1, hb.2, hb0⟩
-    have hnorm' : ∀ᶠ b in 𝓝 (x, (0 : ℂ)), b.2 ≠ 0 →
-        (F (q b)).integralNormalization = ∏ i, (X - C (s i b)) := by
-      filter_upwards [(hU.prod isOpen_ball).mem_nhds hx'] with b hb hb0
-      exact hnorm b ⟨hb.1, hb.2, hb0⟩
-    have hleadq : ∀ᶠ b in 𝓝 (x, (0 : ℂ)),
-        (F (q b)).coeff d = b.2 ^ (d.factorial * a) * u (q b) := by
-      filter_upwards [(hU.prod isOpen_ball).mem_nhds hx'] with b hb
-      simpa only [q, ← pow_mul] using hlead _ (hqmem hb)
-    have hconstq : ∀ᶠ b in 𝓝 (x, (0 : ℂ)),
-        (F (q b)).coeff 0 = b.2 ^ (d.factorial * c) * v (q b) := by
-      filter_upwards [(hU.prod isOpen_ball).mem_nhds hx'] with b hb
-      simpa only [q, ← pow_mul] using hconst _ (hqmem hb)
-    -- The trailing coefficient forces each normalized root to have constant finite
-    -- order. Dividing by the leading coefficient gives the Laurent exponent and bound.
-    obtain ⟨m, w, hw, hw0, hform⟩ := TauCeti.exists_root_eq_zpow_mul_unit
-      (fun i ↦ hsa i _ hx') ((hv.comp hq hqmem) _ hx')
-      (by simpa only [comp_apply, q, zero_pow d.factorial_ne_zero] using hv0 _ hxR)
-      ((hu.comp hq hqmem) _ hx')
-      (by simpa only [comp_apply, q, zero_pow d.factorial_ne_zero] using hu0 _ hxR) hnorm'
-      (by simpa only [sub_zero, comp_apply] using hleadq)
-      (by simpa only [sub_zero, comp_apply] using hconstq)
-      hscale'
-    refine ⟨(m i : ℤ) - (d.factorial * a : ℕ), ?_, w i, hw i, hw0 i, ?_⟩
-    · push_cast
-      omega
-    · simpa only [sub_zero] using (hform.mono fun b hb hb0 ↦ hb.2 hb0 i)
+    have hx' : (x, (0 : ℂ)) ∈ U ×ˢ ball 0 R' := ⟨hx, mem_ball_self hR'⟩
+    have hnR := (hU.prod isOpen_ball).eventually_mem hxR
+    have hnR' := (hU.prod isOpen_ball).eventually_mem hx'
+    exact exists_eventually_eq_zpow_mul_of_powerSubstitution d.factorial_ne_zero
+      (hu _ hxR) (hu0 _ hxR) (hv _ hxR) (hv0 _ hxR) (hnR.mono hlead) (hnR.mono hconst)
+      (fun i ↦ hsa i _ hx') (hnR'.mono fun b hb hb0 ↦ hscale b ⟨hb.1, hb.2, hb0⟩)
+      (hnR'.mono fun b hb hb0 ↦ hnorm b ⟨hb.1, hb.2, hb0⟩) i
   have hr0 (i : Fin d) (b : E × ℂ) (hb : b ∈ U ×ˢ (ball 0 R' \ {0})) :
       r i b ≠ 0 := by
     have hroot : (F (b.1, b.2 ^ d.factorial)).IsRoot (r i b) := by
@@ -146,16 +150,12 @@ theorem exists_analyticOnNhd_nonmonic_laurent
         ⟨hb.1, mapsTo_pow_ball_zero d.factorial_ne_zero hfit hb.2.1⟩]
       exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ hb.2.2))
         (hv0 _ ⟨hb.1, mapsTo_pow_ball_zero d.factorial_ne_zero hfit hb.2.1⟩)
-    intro hri
-    apply hconst0
-    rw [coeff_zero_eq_eval_zero]
-    simpa only [hri, IsRoot] using hroot
+    exact fun hri ↦ hconst0 (by simpa only [coeff_zero_eq_eval_zero, hri, IsRoot] using hroot)
   -- Globalize each branch's Laurent unit germs using nonvanishing off the hyperplane.
-  have hUc : IsConnected U := isConnected_iff_connectedSpace.mpr inferInstance
   have hglobal (i : Fin d) := TauCeti.exists_analyticOnNhd_eq_zpow_mul
-    hU hUc isOpen_ball (hra i) (hr0 i) (fun x hx ↦ by
-      obtain ⟨e, -, w, hw⟩ := hlocal i x hx
-      exact ⟨e, w, hw⟩)
+    hU (isConnected_iff_connectedSpace.mpr inferInstance) isOpen_ball (hra i) (hr0 i) (fun x hx ↦
+      let ⟨e, _, w, hw⟩ := hlocal i x hx
+      ⟨e, w, hw⟩)
   choose e w hw hw0 hform using hglobal
   refine ⟨e, w, ?_, hw, hw0, fun b hb i ↦ hform i b hb⟩
   -- Uniqueness identifies the global exponent with a bounded local exponent.
@@ -163,10 +163,11 @@ theorem exists_analyticOnNhd_nonmonic_laurent
   intro i
   obtain ⟨n, hn, v, hv, hv0, hvform⟩ := hlocal i x₀ hx₀
   have hx₀' : (x₀, (0 : ℂ)) ∈ U ×ˢ ball 0 R' := ⟨hx₀, mem_ball_self hR'⟩
-  have heq : e i = n := TauCeti.laurentExponent_eq (hw i _ hx₀') (hw0 i _ hx₀')
-    hv hv0 (by
-      filter_upwards [(hU.prod isOpen_ball).mem_nhds hx₀'] with b hb hb0
-      exact hform i b ⟨hb.1, hb.2, hb0⟩) hvform
+  have heq : e i = n := ((hw i _ hx₀').eventually_analyticAt_curry_right.mono
+    fun _ h ↦ h.continuousAt).eq_and_eventuallyEq_of_eventually_zpow_smul_eq (hw0 i _ hx₀')
+    (hv.eventually_analyticAt_curry_right.mono fun _ h ↦ h.continuousAt) hv0 (by
+      filter_upwards [(hU.prod isOpen_ball).mem_nhds hx₀', hvform] with b hb hvb hb0
+      simpa only [smul_eq_mul] using (hform i b ⟨hb.1, hb.2, hb0⟩).symm.trans (hvb hb0)) |>.1
   rwa [heq]
 
 end TauCeti.Polynomial

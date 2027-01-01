@@ -52,14 +52,22 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
 * `TauCeti.HaarMeasureWithValues.integratedAction_ofMeasureRCLike_apply`: on a smooth
   real or complex Banach representation of a Hausdorff topological group, the integrated action
   for a left-invariant Borel measure finite on compact sets is given by the Bochner integral.
+* `TauCeti.HaarMeasureWithValues.integratedAction_congr`: `f · v` depends only on the orbit map
+  `g ↦ ρ(g) v` on the support of `f`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_trivial`: on a trivial representation,
   `f · v = (∫ f dμ) • v`.
+* `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`,
+  `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRightRep`,
+  `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRightRep_eq_smul`: the action
+  of the left and right translates of a test function.
 * `TauCeti.HaarMeasureWithValues.integratedAction_convolution`:
   `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_regular`: the integrated action on the
   translation representation of the test functions is left convolution.
 * `TauCeti.HaarMeasureWithValues.map_integratedAction`: intertwining maps commute with the
   integrated action.
+* `TauCeti.HaarMeasureWithValues.integratedAction_eq_zero_of_subquotient`: a test function that acts
+  by zero on a representation acts by zero on its subquotients.
 * `TauCeti.HaarMeasureWithValues.integratedAction_mem`: a submodule stable under `G` is stable
   under the integrated action.
 * `TauCeti.HaarMeasureWithValues.integratedAction_eq_sum`: on the vectors fixed by an open
@@ -133,6 +141,19 @@ theorem integratedAction_apply (f : compactlySupported A G A) (v : V) :
     integratedAction μ ρ f v = μ.integral (ρ.orbitIntegrand f v) :=
   (rfl)
 
+variable {ρ} in
+/-- The vector `f · v` depends only on the orbit map `g ↦ ρ(g) v` on the support of `f`: if
+`ρ(g) v = σ(g) w` for every `g` with `f(g) ≠ 0`, then `f · v` for `ρ` is `f · w` for `σ`. -/
+theorem integratedAction_congr {σ : Representation A G V} [σ.IsSmooth]
+    {f : compactlySupported A G A} {v w : V} (h : ∀ g ∈ support f.val, ρ g v = σ g w) :
+    integratedAction μ ρ f v = integratedAction μ σ f w := by
+  rw [integratedAction_apply, integratedAction_apply]
+  congr 1
+  ext g
+  by_cases hg : f.val g = 0
+  · simp [hg]
+  · simp [h g hg]
+
 /-- On a trivial representation, `f · v = (∫ f dμ) • v`. -/
 @[simp]
 theorem integratedAction_trivial (f : compactlySupported A G A) (v : V) :
@@ -170,6 +191,20 @@ theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]
   ext g
   simp only [compactlySupported.map_apply, orbitIntegrand_apply, map_smul,
     IntertwiningMap.toLinearMap_apply, φ.isIntertwining]
+
+variable {μ ρ} in
+/-- A test function that acts by zero on `ρ` acts by zero on every subquotient of `ρ`, that is, on
+every quotient `τ` of a representation `σ` that embeds into `ρ`. -/
+theorem integratedAction_eq_zero_of_subquotient {W U : Type*} [AddCommMonoid W] [Module A W]
+    [AddCommMonoid U] [Module A U] {σ : Representation A G W} {τ : Representation A G U}
+    [σ.IsSmooth] [τ.IsSmooth] {f : compactlySupported A G A} (hf : integratedAction μ ρ f = 0)
+    {i : σ.IntertwiningMap ρ} (hi : Function.Injective i) {p : σ.IntertwiningMap τ}
+    (hp : Function.Surjective p) : integratedAction μ τ f = 0 := by
+  ext u
+  obtain ⟨w, rfl⟩ := hp u
+  have hw : integratedAction μ σ f w = 0 := hi <| by
+    rw [map_integratedAction, map_zero, hf, LinearMap.zero_apply]
+  rw [← map_integratedAction, hw, map_zero, LinearMap.zero_apply]
 
 /-- The integrated action on a subrepresentation is the restriction of the integrated action. -/
 @[simp]
@@ -236,14 +271,11 @@ theorem integratedAction_compactOpenIndicator (K : CompactOpens G) (a : A) {v : 
     (hv : ∀ g ∈ K, ρ g v = v) :
     integratedAction μ ρ ⟨compactOpenIndicator K a, compactOpenIndicator_mem_compactlySupported K a⟩
       v = μ K • a • v := by
-  classical
-  rw [integratedAction_apply, ← μ.integral_compactOpenIndicator]
-  congr 1
-  ext g
-  simp only [orbitIntegrand_apply, coe_compactOpenIndicator]
-  by_cases hg : g ∈ K
-  · simp [Set.indicator_of_mem (SetLike.mem_coe.2 hg), hv g hg]
-  · simp [Set.indicator_of_notMem (mt SetLike.mem_coe.1 hg)]
+  rw [integratedAction_congr μ (σ := trivial A G V) (w := v), integratedAction_trivial,
+    μ.integral_compactOpenIndicator, smul_assoc]
+  intro g hg
+  rw [coe_compactOpenIndicator] at hg
+  simpa using hv g (Set.support_indicator_subset hg)
 
 end Action
 
@@ -296,6 +328,27 @@ theorem integratedAction_regular (f h : compactlySupported A G A) :
       ext y
       simp [ev, orbitIntegrand_apply, convolutionKernel_apply, smul_eq_mul]
 
+/-- **Right translation of a test function.** For `(r_g f)(x) = f(x g)` and the right translate
+`(g⁻¹ • μ)(E) = μ(E g⁻¹)` of the Haar measure, `(r_g f) ·_μ v = f ·_{g⁻¹ • μ} ρ(g⁻¹) v`. -/
+theorem integratedAction_compactlySupportedRightRep (g : G) (f : compactlySupported A G A) (v : V) :
+    integratedAction μ ρ (compactlySupportedRightRep A G A g f) v =
+      integratedAction (rightTranslation A A G g⁻¹ μ) ρ f (ρ g⁻¹ v) := by
+  rw [integratedAction_apply, integratedAction_apply, integral_rightTranslation]
+  congr 1
+  ext x
+  simp [compactlySupportedRep_apply_coe, MulOpposite.smul_eq_mul_unop, ← mul_apply_eq_comp,
+    ← map_mul]
+
+/-- **Right translation of a test function, in terms of the character `χ_G`** of right translation
+of Haar measures: `(r_g f) · v = χ_G(g)⁻¹ • (f · ρ(g⁻¹) v)` for `(r_g f)(x) = f(x g)`. -/
+theorem integratedAction_compactlySupportedRightRep_eq_smul {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (h₀ : HasUnitProOrder A U₀) (g : G)
+    (f : compactlySupported A G A) (v : V) :
+    integratedAction μ ρ (compactlySupportedRightRep A G A g f) v =
+      (rightTranslationCharacter A hU₀ h₀ g)⁻¹ • integratedAction μ ρ f (ρ g⁻¹ v) := by
+  rw [integratedAction_compactlySupportedRightRep, rightTranslation_apply_eq_smul hU₀ h₀,
+    integratedAction_smul_measure, map_inv, Units.smul_def]
+
 /-- **Conjugation and right translation.** For the conjugate test function
 `(g • f)(x) = f(g⁻¹ x g)` and the right translate `(g • μ)(E) = μ(E g)` of the Haar measure,
 `(g • f) ·_{g • μ} v = ρ(g) (f ·_μ ρ(g⁻¹) v)`. -/
@@ -303,12 +356,8 @@ theorem integratedAction_rightTranslation_conjAct (g : G) (f : compactlySupporte
     integratedAction (rightTranslation A A G g μ) ρ
         (compactlySupportedRep A (ConjAct G) G A (ConjAct.toConjAct g) f) v =
       ρ g (integratedAction μ ρ f (ρ g⁻¹ v)) := by
-  rw [← integratedAction_compactlySupportedRep, integratedAction_apply, integratedAction_apply,
-    integral_rightTranslation]
-  congr 1
-  ext x
-  simp [compactlySupportedRep_apply_coe, ConjAct.smul_def, MulOpposite.smul_eq_mul_unop, mul_assoc,
-    ← mul_apply_eq_comp, ← map_mul]
+  rw [compactlySupportedRep_conjAct, integratedAction_compactlySupportedRep,
+    integratedAction_compactlySupportedRightRep, inv_self_apply]
 
 /-- **Convolution acts by composition.** `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`. -/
 theorem integratedAction_convolution (f₁ f₂ : compactlySupported A G A) (v : V) :

@@ -46,6 +46,7 @@ of projective space.
 
 ## Main results
 
+* `Projectivization.instIndiscreteTopology`: `ℙ K V` is indiscrete when `V` is.
 * `Projectivization.isOpen_linearProjectionDomain`: the points where a continuous linear map does
   not vanish form an open set.
 * `Projectivization.continuousOn_normalizedRep`: the representative normalized by a continuous
@@ -100,6 +101,11 @@ section Topology
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 
 variable [TopologicalSpace V]
+
+/-- The projective space of a space with the indiscrete topology is indiscrete. -/
+instance instIndiscreteTopology [IndiscreteTopology V] : IndiscreteTopology (ℙ K V) :=
+  .of_forall_inseparable <| isQuotientMap_mk'.surjective.forall₂.2 fun v w ↦
+    (Inseparable.all v w).map continuous_mk'
 
 /-- The set of points at which a continuous linear map does not vanish, the domain of
 `Projectivization.linearProjection G`, is open. -/

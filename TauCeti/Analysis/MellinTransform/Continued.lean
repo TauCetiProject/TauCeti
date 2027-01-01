@@ -36,11 +36,13 @@ and if `f(t) ∼ ∑ b_k t^{-β_k}` as `t → +∞`, symmetrically (DLMF 2.5.28)
 The expansions are `Asymptotics.HasAsymptoticExpansion` in the scales `t ↦ t^{α_k}` along `𝓝[>] 0`
 and `t ↦ t^{-β_k}` along `atTop`. For `f = O(t^{-b})` at `+∞`, `mellinContAtZero f a α n` minus
 its principal parts `a_k/(z + α_k)` is holomorphic on the strip `-Re α_n < Re z < b`, and for
-`f = O(t^c)` at `0+`, `mellinContAtTop f b β n` plus `b_k/(z - β_k)` is holomorphic on
+`f = O(t^c)` at `0+`, `mellinContAtTop f b β n` plus the terms `b_k/(z - β_k)` is holomorphic on
 `-c < Re z < Re β_n`. Successive continuations agree where both are defined, and every one of them
 equals `𝓜f(z)` wherever the Mellin integral converges absolutely. The last statement needs no
 restriction on `z`: a nonzero coefficient `a_k` of an expansion with strictly increasing
-`Re α_k` forces `Re (z + α_k) > 0` at every point of absolute convergence.
+`Re α_k` forces `Re (z + α_k) > 0` at every point of absolute convergence. The integrals are Bochner
+integrals of functions with values in a complex normed space `E`; the identities which subtract
+terms of an expansion, move the split point or rescale the variable assume `E` complete.
 
 The two continuations are exchanged by the substitution `t ↦ t⁻¹`
 (`TauCeti.mellinContAtTop_eq_mellinContAtZero`), which is how the results at `+∞` are derived
@@ -50,7 +52,7 @@ this shows that the continuation of `t ↦ f(x t)`, whose coefficients are `x^{�
 `x^{-β_k} b_k`), is `x^{-z}` times that of `f`, as for the Mellin transform itself.
 
 These continuations are the analytic input of the Mellin-transform methods for the asymptotics
-of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributional methods of DLMF §2.6.
+of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(ii)) and of the distributional methods of DLMF §2.6.
 
 ## Main definitions
 
@@ -61,7 +63,7 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
 
 * `TauCeti.mellinContAtZero_indicator_Ioc`, `TauCeti.mellinContAtTop_indicator_Ioi`: the
   continuations of the truncations `(Ioc 0 1).indicator f` and `(Ioi 1).indicator f` are those of
-  `f` with the complementary Mellin integral removed (DLMF 2.5.25, 2.5.27).
+  `f` with the complementary Mellin integral removed (rearrangements of DLMF 2.5.26, 2.5.28).
 * `TauCeti.mellinContAtZero_zero_eq_mellin`, `TauCeti.mellinContAtTop_zero_eq_mellin`: with no
   terms subtracted, each continuation is the Mellin integral split at `1`.
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
@@ -105,7 +107,7 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
 
 ## References
 
-* [DLMF] *NIST Digital Library of Mathematical Functions*, §2.5(ii)–(iii),
+* [DLMF] *NIST Digital Library of Mathematical Functions*, §2.5(ii),
   <https://dlmf.nist.gov/2.5.ii>.
 * R. Wong, *Asymptotic Approximations of Integrals*, Academic Press, 1989, Chapter III.
 -/
@@ -139,8 +141,9 @@ theorem mellinContAtZero_def (f : ℝ → E) (a : ℕ → E) (α : ℕ → ℂ) 
         ∑ k ∈ Finset.range n, (z + α k)⁻¹ • a k + ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • f t :=
   (rfl)
 
-/-- **DLMF 2.5.25.** The continuation of `𝓜f₁` through an expansion at `0+`, for the truncation
-`f₁ = (Ioc 0 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(1, ∞)` removed:
+/-- A rearrangement of DLMF 2.5.26: the continuation of `𝓜f₁` through an expansion at `0+`, for the
+truncation `f₁ = (Ioc 0 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(1, ∞)`
+removed:
 `∫₀¹ t^{z-1} (f(t) - ∑_{k<n} a_k t^{α_k}) dt + ∑_{k<n} a_k/(z + α_k)`. -/
 theorem mellinContAtZero_indicator_Ioc (f : ℝ → E) (a : ℕ → E) (α : ℕ → ℂ) (n : ℕ) (z : ℂ) :
     mellinContAtZero ((Ioc 0 1).indicator f) a α n z =
@@ -469,8 +472,9 @@ theorem mellinContAtTop_def (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (
         ∑ k ∈ Finset.range n, (z - β k)⁻¹ • b k :=
   (rfl)
 
-/-- **DLMF 2.5.27.** The continuation of `𝓜f₂` through an expansion at `+∞`, for the truncation
-`f₂ = (Ioi 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(0, 1]` removed:
+/-- A rearrangement of DLMF 2.5.28: the continuation of `𝓜f₂` through an expansion at `+∞`, for the
+truncation `f₂ = (Ioi 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(0, 1]`
+removed:
 `∫₁^∞ t^{z-1} (f(t) - ∑_{k<n} b_k t^{-β_k}) dt - ∑_{k<n} b_k/(z - β_k)`. -/
 theorem mellinContAtTop_indicator_Ioi (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (n : ℕ) (z : ℂ) :
     mellinContAtTop ((Ioi 1).indicator f) b β n z =
@@ -834,8 +838,9 @@ theorem integrableOn_Ioi_cpow_smul_sub_sum (hf : LocallyIntegrableOn f (Ioi 0)) 
   have h := hj.trans (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α))).isBigO
   rwa [hre] at h
 
-/-- `tⁿ` times the remainder after `n + 1` terms is integrable on `(0, ∞)` when `f` is locally
-integrable on `(0, ∞)` and `tⁿ f(t)` is integrable on `(0, 1]`. -/
+/-- For an expansion at `+∞` through `n + 1` terms with `0 < α < 1`, `tⁿ` times the remainder after
+`n + 1` terms is integrable on `(0, ∞)` when `f` is locally integrable on `(0, ∞)` and `tⁿ f(t)` is
+integrable on `(0, 1]`. -/
 theorem integrableOn_pow_smul_sub_sum_succ (hα₀ : 0 < α) (hα₁ : α < 1)
     (hf : LocallyIntegrableOn f (Ioi 0)) {n : ℕ}
     (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1))
@@ -894,9 +899,9 @@ theorem mellinContAtTop_succ_natCast_add_one [CompleteSpace E] (hα₀ : 0 < α)
     (by simp only [add_re, natCast_re, one_re]; linarith))
     (Or.inr (by simp only [add_re, natCast_re, ofReal_re, one_re]; linarith))
 
-/-- At `n + 1`, the continued Mellin transform through `n + 1` terms is the absolutely convergent
-Mellin integral of the remainder `f_{n+1}`, when `f` is locally integrable on `(0, ∞)` and `tⁿ f(t)`
-is integrable on `(0, 1]`. -/
+/-- For an expansion at `+∞` through `n + 1` terms with `0 < α < 1`, the continued Mellin transform
+through `n + 1` terms is, at `n + 1`, the absolutely convergent Mellin integral of the remainder
+`f_{n+1}`, when `f` is locally integrable on `(0, ∞)` and `tⁿ f(t)` is integrable on `(0, 1]`. -/
 theorem mellinContAtTop_natCast_add_one_eq_integral [CompleteSpace E] (hα₀ : 0 < α)
     (hα₁ : α < 1) (hf : LocallyIntegrableOn f (Ioi 0)) {n : ℕ}
     (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1))

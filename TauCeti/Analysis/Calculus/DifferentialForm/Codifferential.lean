@@ -259,7 +259,8 @@ theorem integral_alternatingFormInner_extDeriv_eq_codifferential
     rw [hb, o.volumeForm_robust b (o.finOrthonormalBasis_orientation _ hn), Basis.det_self]
   -- Integration by parts for `φ ∧ ⋆ψ`.
   have hparts := b.toBasis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (k := k) (l := l)
-    (by omega) hφ (o.contDiff_formHodgeStar_comp hkl hψ) (hc.comp_left (map_zero _))
+    (by omega) (fun _ _ ↦ hφ.contDiffAt) (o.contDiff_formHodgeStar_comp hkl hψ)
+    (hc.comp_left (map_zero _))
   rw [b.addHaar_eq_volume] at hparts
   -- The left side is `∫ dφ ∧ ⋆ψ`.
   have hleft (x : V) : (extDeriv φ x).wedge (o.formHodgeStar hkl (ψ x))

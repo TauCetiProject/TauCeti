@@ -71,7 +71,7 @@ noncomputable def ofPolynomial : AlgebraicBelyiPair k :=
   haveI := isScalarTower_ratFuncAlgebraOfTranscendental ht
   have hX : algebraMap (RatFunc k) (RatFunc k) RatFunc.X = aeval RatFunc.X q :=
     algebraMap_ratFuncAlgebraOfTranscendental_X _
-  haveI := finiteDimensional_of_aeval_eq RatFunc.adjoin_X hX
+  haveI := finiteDimensional_ratFunc_of_adjoin_simple_eq_top (k := k) RatFunc.adjoin_X
   { carrier := RatFunc k
     isAlgebraicBelyiPair := .of_criticalValues_subset RatFunc.adjoin_X hX hcrit }
 

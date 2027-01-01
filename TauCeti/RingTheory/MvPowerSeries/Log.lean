@@ -43,7 +43,8 @@ and the series without constant term, and it turns products into sums.
 * `MvPowerSeries.map_logOf`, `MvPowerSeries.logOf_subst`, `MvPowerSeries.logOf_expand`,
   `MvPowerSeries.logOf_rescale`: the logarithm commutes with coefficient homomorphisms and with
   substitutions.
-* `MvPowerSeries.coeff_logOf_one_sub_monomial`: the coefficients of `log (1 - c t ^ k)`.
+* `MvPowerSeries.coeff_logOf_one_sub`: the coefficients of `log (1 - g)`, for `g` with constant
+  coefficient `0`, and `MvPowerSeries.coeff_logOf_one_sub_monomial`: those of `log (1 - c t ^ k)`.
 * `MvPowerSeries.coeff_logOf_eq_coeff`: `f` and `log f` have the same coefficient at `t ^ n` if no
   `t ^ k` with `0 < k < n` occurs in `f`.
 -/
@@ -175,24 +176,31 @@ theorem logOf_rescale (c : σ → A) {f : MvPowerSeries σ A} (hf : constantCoef
 
 /-! ### Coefficients -/
 
+/-- If `g` has constant coefficient `0`, the logarithm of `1 - g` is `-∑ g ^ r / r`. The terms with
+`r > |n|` do not contribute to the coefficient of `t ^ n`. -/
+theorem coeff_logOf_one_sub {g : MvPowerSeries σ A} (hg : constantCoeff g = 0) (n : σ →₀ ℕ) :
+    coeff n (logOf (1 - g)) =
+      -∑ r ∈ Finset.range (n.degree + 1), (r : ℚ)⁻¹ • coeff n (g ^ r) := by
+  rw [logOf, sub_sub_cancel_left, PowerSeries.coeff_subst_eq_sum_range_degree (by simp [hg]),
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  -- The signs of `(-1) ^ (r + 1) / r` and of `(-g) ^ r` multiply to `-1`.
+  have hs : (-1 : ℚ) ^ (r + 1) / r * (-1) ^ r = -(r : ℚ)⁻¹ := by
+    rw [div_mul_eq_mul_div, ← pow_add, Odd.neg_one_pow ⟨r, by ring⟩, neg_div, one_div]
+  rw [PowerSeries.coeff_log, ite_eq_right hr, algebraMap_smul, ← neg_one_smul ℚ g, smul_pow,
+    LinearMap.map_smul_of_tower, smul_smul, hs, neg_smul]
+
 /-- The logarithm of `1 - c t ^ k` is `-∑ c ^ r t ^ (r k) / r`. The terms with `r > |n|` do not
 contribute to the coefficient of `t ^ n`. -/
 theorem coeff_logOf_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (c : A) (n : σ →₀ ℕ) :
     coeff n (logOf (1 - monomial k c)) =
       -∑ r ∈ Finset.range (n.degree + 1), (r : ℚ)⁻¹ • coeff n (monomial (r • k) (c ^ r)) := by
-  have hc : constantCoeff (-monomial k c) = 0 := by
+  have hc : constantCoeff (monomial k c) = 0 := by
     simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff,
       coeff_monomial_ne hk.symm]
-  rw [logOf, sub_sub_cancel_left, PowerSeries.coeff_subst_eq_sum_range_degree hc,
-    ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  -- The signs of `(-1) ^ (r + 1) / r` and of `(-c t ^ k) ^ r` multiply to `-1`.
-  have hs : (-1 : ℚ) ^ (r + 1) / r * (-1) ^ r = -(r : ℚ)⁻¹ := by
-    rw [div_mul_eq_mul_div, ← pow_add, Odd.neg_one_pow ⟨r, by ring⟩, neg_div, one_div]
-  rw [PowerSeries.coeff_log, ite_eq_right hr, algebraMap_smul, ← neg_one_smul ℚ (monomial k c),
-    smul_pow, monomial_pow, LinearMap.map_smul_of_tower, smul_smul, hs, neg_smul]
+  simp only [coeff_logOf_one_sub hc, monomial_pow]
 
 /-- **Lowest terms of the logarithm.** If no `t ^ k` with `0 < k < n` occurs in `f`, then `f` and
 `log f` have the same coefficient at `t ^ n`. -/
