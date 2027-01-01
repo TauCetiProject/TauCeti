@@ -11,12 +11,11 @@ public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Completed.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.TrivialKernelExtension.Continuous.Basic
-import Mathlib.NumberTheory.Padics.ProperSpace
+import TauCeti.NumberTheory.Cyclotomic.TateTwist
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.MazurFiniteness
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RepresentationTheory.TrivialKernelExtension.Continuous.Existence
-import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # Universal continuous extensions for Galois groups with restricted ramification
@@ -91,16 +90,6 @@ theorem hasInitial_continuousSectionedExtension [IsNoetherianRing R] [IsAdicComp
 end General
 
 section Cyclotomic
-
-/-- The Tate twist `ℤ_p(j)`, that is, `ℤ_p` with `Gal(L / K)` acting by the `j`-th power of the
-cyclotomic character of `L`, is a continuous representation for the `p`-adic topology. -/
-theorem finiteAdicRepresentations_cyclotomicCharacter_zpow (K L : Type*) [Field K] [Field L]
-    [Algebra K L] (p : ℕ) [Fact p.Prime] (j : ℤ) :
-    finiteAdicRepresentations (Ideal.span {(p : ℤ_[p])}) (Rep.of (Representation.ofLinearCharacter
-      (((cyclotomicCharacter L p).comp (MulSemiringAction.toRingAut Gal(L/K) L)) ^ j))) :=
-  finiteAdicRepresentations_ofLinearCharacter
-    (PadicInt.maximalIdeal_eq_span_p (p := p) ▸ IsLocalRing.isAdic_maximalIdeal ℤ_[p])
-    (Units.continuous_val.comp ((cyclotomicCharacter.continuous p K L).zpow j))
 
 variable {K : Type v} {Ω : Type} [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
   {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) {L : IntermediateField K Ω} [Normal K L]
