@@ -38,6 +38,7 @@ namespace ContinuousLinearMap
 
 /-- For a Hermitian inner product and a real inner product with the same norm, the gradient of the
 real part of a complex linear functional `φ` is the vector which represents `φ`. -/
+@[simp]
 theorem reGradient_restrictScalars (φ : E →L[ℂ] ℂ) :
     (φ.restrictScalars ℝ).reGradient = (toDual ℂ E).symm φ := by
   refine ext_inner_right ℝ fun v ↦ ?_
@@ -46,6 +47,7 @@ theorem reGradient_restrictScalars (φ : E →L[ℂ] ℂ) :
 
 /-- For a Hermitian inner product and a real inner product with the same norm, the gradient of the
 imaginary part of a complex linear functional `φ` is `i` times the vector which represents `φ`. -/
+@[simp]
 theorem imGradient_restrictScalars (φ : E →L[ℂ] ℂ) :
     (φ.restrictScalars ℝ).imGradient = Complex.I • (toDual ℂ E).symm φ := by
   refine ext_inner_right ℝ fun v ↦ ?_

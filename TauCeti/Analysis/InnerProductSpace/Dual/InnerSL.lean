@@ -85,6 +85,7 @@ end Prod
 
 /-- On a real Hilbert space the inverse of the Riesz map `innerSL ℝ` is the inverse of
 `InnerProductSpace.toDual`. -/
+@[simp]
 theorem inverse_innerSL_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (q : StrongDual ℝ E) :
     (innerSL ℝ : E →L[ℝ] StrongDual ℝ E).inverse q = (toDual ℝ E).symm q := by

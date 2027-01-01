@@ -104,7 +104,7 @@ theorem dbarSection_apply₂ {m : Π y : M, V₁ y → V₂ y → V₃ y} (B : F
     Trivialization.symmL_apply _ hx₂, Trivialization.symmL_apply _ hx₃,
     Trivialization.apply_mk_symm _ hx₁, Trivialization.apply_mk_symm _ hx₂,
     Trivialization.apply_mk_symm _ hx₃]
-  exact dbarFunction_clm_apply₂ _ B hf hg v
+  exact dbarFunction_of_bilinear _ B hf hg v
 
 section Hom
 
