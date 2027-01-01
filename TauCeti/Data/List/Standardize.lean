@@ -36,8 +36,8 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
 * `List.getElem_stdWord_le_getElem_stdWord_iff`,
   `List.getElem_stdWord_lt_getElem_stdWord_iff_of_lt`: the standardization preserves the
   comparisons of letters read from left to right.
-* `List.stdWord_ofFn_comp_swap`, `List.stdWord_append_cons_cons_swap`: exchanging two distinct
-  adjacent letters exchanges their ranks.
+* `List.stdWord_append_cons_cons_swap`: exchanging two distinct adjacent letters exchanges
+  their ranks.
 * `List.stdWord_eq_self_iff`: a word is its own standardization exactly when it is a permutation of
   `0, 1, …, n - 1`.
 
@@ -122,17 +122,6 @@ theorem getElem_stdWord_lt_getElem_stdWord_iff_of_lt {w : List α} {i j : ℕ} (
   simp only [getElem_stdWord]
   exact Tuple.standardize_lt_standardize_iff_of_lt w.get (Fin.mk_lt_mk.mpr hij)
 
-/-- Exchanging two adjacent entries of different values of a tuple exchanges their ranks. -/
-theorem stdWord_ofFn_comp_swap {n : ℕ} (v : Fin n → α) {i j : Fin n}
-    (hij : (j : ℕ) = i + 1) (hv : v i ≠ v j) :
-    (ofFn (v ∘ Equiv.swap i j)).stdWord =
-      ofFn fun k => (Tuple.standardize v (Equiv.swap i j k) : ℕ) := by
-  rw [stdWord_ofFn]
-  congr 1
-  funext k
-  rw [Tuple.standardize_def, Tuple.sort_comp_swap hij hv, mul_inv_rev, Equiv.swap_inv,
-    Equiv.Perm.mul_apply, ← Tuple.standardize_def]
-
 /-- Swapping two distinct adjacent letters swaps their ranks in the standardization. The ranks
 of the prefix and of the suffix stay where they are. -/
 theorem stdWord_append_cons_cons_swap {p q : List α} {a b : α} (hab : a ≠ b) {P Q : List ℕ}
@@ -150,7 +139,9 @@ theorem stdWord_append_cons_cons_swap {p q : List α} {a b : α} (hab : a ≠ b)
     simpa using h
   have hw' : p ++ b :: a :: q = ofFn (w.get ∘ Equiv.swap i j) :=
     append_cons_cons_eq_ofFn_comp_swap p q a b (ofFn_get w).symm rfl rfl
-  rw [hw', stdWord_ofFn_comp_swap w.get (i := i) (j := j) rfl (by rwa [hwi, hwj])]
+  rw [hw', stdWord_ofFn,
+    Tuple.standardize_comp_swap (v := w.get) (i := i) (j := j) rfl (by rwa [hwi, hwj])]
+  simp only [Equiv.Perm.mul_apply]
   refine (append_cons_cons_eq_ofFn_comp_swap P Q A B
     (f := fun k => (Tuple.standardize w.get k : ℕ)) (i := i) (j := j) ?_ hP.symm
     (by simp [j, hP])).symm
