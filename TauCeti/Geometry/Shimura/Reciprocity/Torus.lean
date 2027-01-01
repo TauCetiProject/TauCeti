@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AnalyticPoints.Torus
+public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexNorm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ContinuousExistence
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
@@ -121,8 +121,8 @@ variable {K K' : Subgroup (PureDatum.ofTorus T h).FiniteAdelicPoints}
 def torusGaloisAction (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints)) :
     Field.absoluteGaloisGroupAbelianization E →*
       Equiv.Perm (AnalyticPoints (PureDatum.ofTorus T h) K) :=
-  (QuotientGroup.lift _ (AnalyticPoints.translationHom K)
-    (AnalyticPoints.rationalClosure_le_ker_translationHom hK)).comp
+  (QuotientGroup.lift _ (LocallySymmetricSpace.translationHom _ K)
+    (LocallySymmetricSpace.topologicalClosure_range_finiteDiagonal_le_ker_translationHom _ hK)).comp
     (torusReciprocity T h).toMonoidHom
 
 variable (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints))
@@ -133,7 +133,7 @@ translation by `g`. -/
 theorem torusGaloisAction_eq_translationHom {σ : Field.absoluteGaloisGroupAbelianization E}
     {g : (PureDatum.ofTorus T h).FiniteAdelicPoints}
     (hg : torusReciprocity T h σ = (g : _ ⧸ _)) :
-    torusGaloisAction hK σ = AnalyticPoints.translationHom K g := by
+    torusGaloisAction hK σ = LocallySymmetricSpace.translationHom _ K g := by
   simp [torusGaloisAction, hg]
 
 /-- The element `art_E(s)` sends `[x, a]_K` to `[x, r_h(s) a]_K`. -/
@@ -159,7 +159,8 @@ theorem isOpen_ker_torusGaloisAction :
     IsOpen ((torusGaloisAction hK).ker : Set (Field.absoluteGaloisGroupAbelianization E)) := by
   rw [torusGaloisAction, ← MonoidHom.comap_ker, QuotientGroup.ker_lift]
   exact (QuotientGroup.isOpenMap_coe _
-    (AnalyticPoints.isOpen_ker_translationHom hK)).preimage (torusReciprocity T h).continuous_toFun
+    (LocallySymmetricSpace.isOpen_ker_translationHom _ hK)).preimage
+      (torusReciprocity T h).continuous_toFun
 
 include hK in
 /-- **Finite-level reciprocity.** For an open subgroup `K` of `T(𝔸_f)`, there is exactly one action

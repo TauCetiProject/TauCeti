@@ -26,6 +26,10 @@ The target level is allowed to be larger than `g⁻¹ U' g`, so that both legs o
 correspondence `X_U ← X_{U ∩ g U g⁻¹} → X_U`, `[x, a] ↦ [x, a]` and `[x, a] ↦ [x, a g]`, are maps of
 this form.
 
+If `G` is commutative, then `g⁻¹ U g = U` for every `g`, and `G(𝔸_{K,f})` acts on each `X_U`. If `U`
+is open, then an open subgroup acts trivially. If also `E` is a point, then the kernel of the action
+is `G(K) U`, and it contains the closure of `G(K)`.
+
 If `U` normalizes `U' ≤ U`, then the fibres of `X_{U'} → X_U` are the orbits of `U` acting on
 `X_{U'}` by right translations.
 
@@ -34,6 +38,8 @@ If `U` normalizes `U' ≤ U`, then the fibres of `X_{U'} → X_U` are the orbits
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.rightTranslation`: the map `[x, a]_{U'} ↦ [x, a g]_U`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.translate`: the homeomorphism
   `r_g : X_{U'} ≃ₜ X_U` for `U' = g U g⁻¹`.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.translationHom E U`: the action of `G(𝔸_{K,f})` on
+  `X_U` for commutative `G`.
 
 ## Main results
 
@@ -45,6 +51,8 @@ If `U` normalizes `U' ≤ U`, then the fibres of `X_{U'} → X_U` are the orbits
   maps.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap_eq_levelMap_iff`: the fibres of
   `X_{U'} → X_U` when `U` normalizes `U'`.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.ker_translationHom`: for commutative `G` and a point
+  `E`, the kernel of the action on `X_U` is `G(K) U`.
 
 ## References
 
@@ -133,6 +141,87 @@ theorem levelMap_eq_levelMap_iff (hU : U' ≤ U) (hn : ∀ u ∈ U, ∀ u' ∈ U
     levelMap hU t = levelMap hU s ↔ ∃ u, ∃ hu : u ∈ U, rightTranslation u (hn u hu) s = t := by
   cases s
   simp [levelMap_eq_mk_iff]
+
+/-! ### Translations for a commutative group -/
+
+section Commutative
+
+variable [Coalgebra.IsCocomm K H]
+
+variable (E U) in
+/-- **Translation for a commutative group.** If `G` is commutative, then `G(𝔸_{K,f})` acts on `X_U`
+for every `U`, the element `g` acting by `[x, a]_U ↦ [x, a g]_U`. -/
+def translationHom : FiniteAdelicPoints R K H →* Equiv.Perm (LocallySymmetricSpace E U) where
+  toFun g :=
+    { toFun := rightTranslation g fun u hu ↦ by rwa [inv_mul_cancel_comm]
+      invFun := rightTranslation g⁻¹ fun u hu ↦ by rwa [inv_mul_cancel_comm]
+      left_inv := fun s ↦ by cases s; simp
+      right_inv := fun s ↦ by cases s; simp }
+  map_one' := by ext s; cases s; simp
+  map_mul' g g' := by ext s; cases s; simp [mul_assoc, mul_comm g]
+
+/-- The translation by `g` sends `[x, a]_U` to `[x, a g]_U`. -/
+@[simp]
+theorem translationHom_mk (g : FiniteAdelicPoints R K H) (x : E) (a : FiniteAdelicPoints R K H) :
+    translationHom E U g (mk U x a) = mk U x (a * g) :=
+  rightTranslation_mk _ x a
+
+/-- The inverse of the translation by `g` sends `[x, a]_U` to `[x, a g⁻¹]_U`. -/
+@[simp]
+theorem translationHom_symm_mk (g : FiniteAdelicPoints R K H) (x : E)
+    (a : FiniteAdelicPoints R K H) :
+    (translationHom E U g).symm (mk U x a) = mk U x (a * g⁻¹) := by
+  simp [Equiv.symm_apply_eq]
+
+variable (E U) in
+/-- The level `U` acts trivially on `X_U`. -/
+theorem le_ker_translationHom : U ≤ (translationHom E U).ker := by
+  intro u hu
+  rw [MonoidHom.mem_ker]
+  ext s
+  cases s
+  simp [hu]
+
+variable (E U) in
+/-- When `E` has at most one point, the rational points act trivially on `X_U`. -/
+theorem range_finiteDiagonal_le_ker_translationHom [Subsingleton E] :
+    (finiteDiagonal R K H).range ≤ (translationHom E U).ker := by
+  rintro _ ⟨γ, rfl⟩
+  rw [MonoidHom.mem_ker]
+  ext s
+  cases s with | _ x a
+  rw [translationHom_mk, mul_comm, ← rational_smul_def, Equiv.Perm.one_apply, ← mk_smul_smul γ x a,
+    Subsingleton.elim (γ • x) x]
+
+variable (E U) in
+/-- When `E` is a point, the elements of `G(𝔸_{K,f})` that act trivially on `X_U` are those of
+`G(K) U`. -/
+theorem ker_translationHom [Nonempty E] [Subsingleton E] :
+    (translationHom E U).ker = (finiteDiagonal R K H).range ⊔ U := by
+  refine le_antisymm (fun g hg ↦ ?_)
+    (sup_le (range_finiteDiagonal_le_ker_translationHom E U) (le_ker_translationHom E U))
+  have h := DFunLike.congr_fun hg (mk U (Classical.arbitrary E) 1)
+  rw [translationHom_mk, one_mul, Equiv.Perm.one_apply, eq_comm, mk_eq_mk_iff] at h
+  obtain ⟨γ, u, hu, -, rfl⟩ := h
+  rw [rational_smul_def, mul_one]
+  exact Subgroup.mul_mem_sup ⟨γ, rfl⟩ hu
+
+variable (E) in
+/-- If `U` is open, then an open subgroup of `G(𝔸_{K,f})` acts trivially on `X_U`. -/
+theorem isOpen_ker_translationHom (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) :
+    IsOpen ((translationHom E U).ker : Set (FiniteAdelicPoints R K H)) :=
+  Subgroup.isOpen_mono (le_ker_translationHom E U) hU
+
+variable (E) in
+/-- If `U` is open and `E` has at most one point, then not only `G(K)` but also its closure in
+`G(𝔸_{K,f})` acts trivially on `X_U`. -/
+theorem topologicalClosure_range_finiteDiagonal_le_ker_translationHom [Subsingleton E]
+    (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) :
+    (finiteDiagonal R K H).range.topologicalClosure ≤ (translationHom E U).ker :=
+  Subgroup.topologicalClosure_minimal _ (range_finiteDiagonal_le_ker_translationHom E U)
+    (Subgroup.isClosed_of_isOpen _ (isOpen_ker_translationHom E hU))
+
+end Commutative
 
 /-! ### Translations as homeomorphisms -/
 

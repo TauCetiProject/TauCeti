@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Points
 public import TauCeti.Geometry.Shimura.Reciprocity.Functoriality
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
+import TauCeti.Geometry.Shimura.AnalyticPoints.Torus
 
 /-!
 # Canonical models of the Shimura varieties of a torus

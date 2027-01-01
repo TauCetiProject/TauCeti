@@ -33,6 +33,8 @@ class of a Shimura datum it is the space of analytic points of the Shimura varie
 ## Main definitions
 
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.toClassSet`: the projection `[x, a]_U ↦ G(K) a U`.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.equivClassSet E U`: this projection as a bijection
+  `X_U ≃ G(K)\G(𝔸_{K,f})/U`, when `E` is a point.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.fiberMap U a`: the map `Γ_a\E → X_U`,
   `[x] ↦ [x, a]_U`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.sigmaFiberHomeomorph`: the decomposition for open `U`
@@ -52,6 +54,8 @@ class of a Shimura datum it is the space of analytic points of the Shimura varie
   when `x` and `y` are in one orbit of `Γ_a`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_left_surjective`: if the class set of `U` is a
   point, then `x ↦ [x, a]_U` is surjective.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.discreteTopology_of_subsingleton`: `X_U` is discrete
+  if `U` is open and `E` is a point.
 
 ## References
 
@@ -101,6 +105,23 @@ theorem subsingleton_of_subsingleton_classSet [Subsingleton E] [Subsingleton (Cl
     Subsingleton (LocallySymmetricSpace E U) :=
   toClassSet_injective.subsingleton
 
+variable (E U) in
+/-- When `E` is a point, `X_U` is the class set `G(K)\G(𝔸_{K,f})/U`. -/
+def equivClassSet [Nonempty E] [Subsingleton E] : LocallySymmetricSpace E U ≃ ClassSet U :=
+  .ofBijective toClassSet ⟨toClassSet_injective, toClassSet_surjective⟩
+
+/-- The bijection with the class set is the projection `X_U → G(K)\G(𝔸_{K,f})/U`. -/
+@[simp]
+theorem coe_equivClassSet [Nonempty E] [Subsingleton E] : ⇑(equivClassSet E U) = toClassSet :=
+  (rfl)
+
+/-- The double coset of `a` corresponds to `[x, a]_U`, where `x` is the point of `E`. Not `@[simp]`:
+the left-hand side does not determine the term `x`. -/
+theorem equivClassSet_symm_mk [Nonempty E] [Subsingleton E] (x : E)
+    (a : FiniteAdelicPoints R K H) :
+    (equivClassSet E U).symm (DoubleCoset.mk (finiteDiagonal R K H).range U a) = mk U x a :=
+  (Equiv.symm_apply_eq _).2 <| by rw [coe_equivClassSet, toClassSet_mk]
+
 /-- Level maps are compatible with the projections to the class sets. -/
 @[simp]
 theorem toClassSet_levelMap (h : U' ≤ U) (s : LocallySymmetricSpace E U') :
@@ -117,6 +138,14 @@ theorem isLocallyConstant_toClassSet [TopologicalSpace E]
   refine (IsLocallyConstant.iff_continuous _).2
     ((continuous_iff_forall_continuous_mk hU).2 fun a ↦ ?_)
   simpa only [toClassSet_mk] using continuous_const
+
+/-- When `E` has at most one point and `U` is open, `X_U` is discrete. -/
+theorem discreteTopology_of_subsingleton [TopologicalSpace E] [Subsingleton E]
+    (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) :
+    DiscreteTopology (LocallySymmetricSpace E U) :=
+  let _ : TopologicalSpace (ClassSet U) := ⊥
+  have : DiscreteTopology (ClassSet U) := ⟨rfl⟩
+  .of_continuous_injective (isLocallyConstant_toClassSet hU).continuous toClassSet_injective
 
 /-! ### The fibres over the class set -/
 
