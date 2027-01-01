@@ -37,6 +37,12 @@ addition (Mathlib's `ContinuousLinearMap.coprod_add`), subtraction of coproducts
 * `ContinuousLinearMap.coprod_zero_comp_prod_zero`: `(f.coprod 0).comp (g.prod 0) = f.comp g`.
 * `ContinuousLinearMap.mem_ker_coprod_zero_iff`: `(x, y)` lies in the kernel of `f.coprod 0`
   exactly when `x` lies in the kernel of `f`.
+* `ContinuousLinearMap.ker_coprod_zero_eq_bot`: `f.coprod 0` is injective when `f` is and the
+  second factor is trivial.
+* `ContinuousLinearMap.prod_comp_fst_comp_eq_id_of_coprod_zero`,
+  `ContinuousLinearMap.fst_comp_comp_prod_eq_id_of_coprod_zero`: the first component of a right
+  (left) inverse of `(f.coprod 0).prod (l.comp (fst R M₁ M₂))` is a right (left) inverse of
+  `f.prod l`.
 * `ContinuousLinearMap.comp_fst_eq_zero_iff`: a map vanishes once its pullback along the first
   projection does, `f.comp (fst R M₁ M₂) = 0 ↔ f = 0`.
 * `ContinuousLinearMap.coprod_sub`: `(f₁ - g₁).coprod (f₂ - g₂) = f₁.coprod f₂ - g₁.coprod g₂`.
@@ -86,6 +92,34 @@ exactly when `x` lies in the kernel of `f`. -/
 theorem mem_ker_coprod_zero_iff {f : M₁ →L[R] M} {x : M₁} {y : M₂} :
     (x, y) ∈ (f.coprod (0 : M₂ →L[R] M)).ker ↔ x ∈ f.ker := by
   simp [coprod_zero_right]
+
+/-- The kernel of the coproduct of an injective map `f` with the zero map on a trivial second
+factor is trivial. -/
+theorem ker_coprod_zero_eq_bot [Subsingleton M₂] {f : M₁ →L[R] M} (hf : f.ker = ⊥) :
+    (f.coprod (0 : M₂ →L[R] M)).ker = ⊥ :=
+  LinearMap.ker_eq_bot'.2 fun x hx ↦ Prod.ext
+    (LinearMap.ker_eq_bot'.1 hf x.1 ((mem_ker_coprod_zero_iff (y := x.2)).1 hx))
+    (Subsingleton.elim _ _)
+
+/-- If `I` is a right inverse of `(x, y) ↦ (f x, l x)` extended by the zero map on a second
+factor, then its first component `fst ∘ I` is a right inverse of `x ↦ (f x, l x)`. -/
+theorem prod_comp_fst_comp_eq_id_of_coprod_zero {Z : Type*} [TopologicalSpace Z]
+    [AddCommMonoid Z] [Module R Z] {f : M₁ →L[R] M} {l : M₁ →L[R] Z} {I : M × Z →L[R] M₁ × M₂}
+    (h : ((f.coprod (0 : M₂ →L[R] M)).prod (l.comp (fst R M₁ M₂))).comp I =
+      ContinuousLinearMap.id R (M × Z)) :
+    (f.prod l).comp ((fst R M₁ M₂).comp I) = ContinuousLinearMap.id R (M × Z) := by
+  rw [← h]
+  ext x <;> simp
+
+/-- If `I` is a left inverse of `(x, y) ↦ (f x, l x)` extended by the zero map on a second
+factor, then its first component `fst ∘ I` is a left inverse of `x ↦ (f x, l x)`. -/
+theorem fst_comp_comp_prod_eq_id_of_coprod_zero {Z : Type*} [TopologicalSpace Z]
+    [AddCommMonoid Z] [Module R Z] {f : M₁ →L[R] M} {l : M₁ →L[R] Z} {I : M × Z →L[R] M₁ × M₂}
+    (h : I.comp ((f.coprod (0 : M₂ →L[R] M)).prod (l.comp (fst R M₁ M₂))) =
+      ContinuousLinearMap.id R (M₁ × M₂)) :
+    ((fst R M₁ M₂).comp I).comp (f.prod l) = ContinuousLinearMap.id R M₁ := by
+  ext x
+  simpa using congrArg Prod.fst (DFunLike.congr_fun h (x, 0))
 
 /-- The kernel of the composite stabilized by `(g ∘L D₁).coprod D₂` consists of triples
 `(x, (l₁, l₂))` for which `(f x + D₁ l₁, l₂)` lies in the kernel of `g.coprod D₂`. -/

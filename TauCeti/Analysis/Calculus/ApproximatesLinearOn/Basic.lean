@@ -25,7 +25,9 @@ of the Peetre estimate used in local properness arguments.
 
 Mathlib's local surjectivity and injectivity theorems also locate a unique zero of a map
 approximating a linear equivalence on a closed ball:
-`ApproximatesLinearOn.exists_eq_zero_of_two_mul_norm_le`.
+`ApproximatesLinearOn.exists_eq_zero_of_two_mul_norm_le`. If the linear map has a kernel, a
+linear constraint completing it to an equivalence picks out one zero, with the value of the
+constraint at the centre (`ApproximatesLinearOn.exists_eq_zero_and_apply_eq_of_two_mul_norm_le`).
 
 A map on a convex set `S` with a derivative within `S` that stays close to a linear map `A`
 admitting a continuous linear left inverse `P` is injective on `S`, and that derivative is
@@ -180,6 +182,31 @@ theorem exists_eq_zero_of_two_mul_norm_le [CompleteSpace E] {f : E → F} {f' : 
       push_cast
       linarith [mul_le_mul_of_nonneg_left hf' c.coe_nonneg]
   exact ⟨a, ha, hfa, fun z hz hfz ↦ hinj hz (hsub ha) (hfz.trans hfa.symm)⟩
+
+/-- Let `f` approximate a continuous linear map `f'` on a closed ball around `b`, and let `ℓ` be a
+continuous linear constraint such that `(f', ℓ)` has a two-sided inverse of norm at most `C`. If the
+constant of the approximation is at most `(2 * C)⁻¹`, then `f` has a zero within `2 * C * ‖f b‖` of
+`b` at which `ℓ` has the value `ℓ b`, as soon as that radius fits in the ball, and this zero is the
+only one in the ball with this value of `ℓ`. -/
+theorem exists_eq_zero_and_apply_eq_of_two_mul_norm_le [CompleteSpace E] {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E → F} {f' : E →L[𝕜] F} {b : E} {r : ℝ} {c : ℝ≥0}
+    (hf : ApproximatesLinearOn f f' (Metric.closedBall b r) c) {ℓ : E →L[𝕜] G} {I : F × G →L[𝕜] E}
+    (hI₁ : (f'.prod ℓ).comp I = ContinuousLinearMap.id 𝕜 _)
+    (hI₂ : I.comp (f'.prod ℓ) = ContinuousLinearMap.id 𝕜 _) {C : ℝ} (hI : ‖I‖ ≤ C)
+    (hc : 2 * C * c ≤ 1) (hr : 2 * C * ‖f b‖ ≤ r) :
+    ∃ a ∈ Metric.closedBall b (2 * C * ‖f b‖), f a = 0 ∧ ℓ a = ℓ b ∧
+      ∀ z ∈ Metric.closedBall b r, f z = 0 → ℓ z = ℓ b → z = a := by
+  have hg : ApproximatesLinearOn (fun x ↦ (f x, ℓ x - ℓ b))
+      (ContinuousLinearEquiv.ofContinuousLinearMap _ I hI₁ hI₂ : E →L[𝕜] F × G)
+      (Metric.closedBall b r) c := fun x hx y hy ↦ by
+    simpa [Prod.norm_def] using hf x hx y hy
+  have hb : ‖(f b, ℓ b - ℓ b)‖ = ‖f b‖ := by simp [Prod.norm_def]
+  obtain ⟨a, ha, hz, huniq⟩ := hg.exists_eq_zero_of_two_mul_norm_le (C := C)
+    (by rwa [ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+      ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]) hc (by rwa [hb])
+  rw [hb] at ha
+  exact ⟨a, ha, congrArg Prod.fst hz, sub_eq_zero.1 (congrArg Prod.snd hz),
+    fun z hzr hfz hℓz ↦ huniq z hzr (Prod.ext hfz (sub_eq_zero.2 hℓz))⟩
 
 /-- If `fderiv 𝕜 g` is `κ`-approximated by `L` on a convex set `s` on which `g` is differentiable,
 and `g` has a critical point `y` in `s`, then `g` changes by at most

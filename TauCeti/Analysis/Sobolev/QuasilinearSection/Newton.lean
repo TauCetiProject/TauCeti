@@ -45,7 +45,8 @@ linearization, with a bounded right inverse, persists on a ball around the refer
 radius depends only on these constants and on `‖Q‖`.
 
 **The Newton step.** By the quadratic mean value inequality this Lipschitz bound turns the
-remainder `S x - D₀ x` into a quadratic one, which is what the contraction argument of
+remainder `S x - D₀ x` into a quadratic one
+(`TauCeti.norm_quasilinearSection_sub_sub_le`), which is what the contraction argument of
 `TauCeti.exists_mem_range_norm_le_apply_eq_zero_of_norm_hasFDerivWithin_sub_le` needs. For
 coefficients that are moreover `C¹` in `y`, so that `D_x` is the derivative of `S`
 (`TauCeti.hasStrictFDerivAt_quasilinearSection`) and `A` is `K`-Lipschitz because its derivative
@@ -257,6 +258,39 @@ private theorem hasFDerivAt_add_quasilinearSection_and_norm_sub_le
   refine ⟨fun x ↦ (hS x).hasFDerivAt.const_add c, fun x ↦ ?_⟩
   simpa [two_mul] using norm_quasilinearLinearization_sub_le hU hAc hA'c hG'c hw hb hbB hAC hAL hA'K
     hA'L hG'K hG'L x 0
+
+/-- **The quadratic estimate of a quasilinear section.** Under the bounds on the coefficients of
+`TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero`, the quasilinear section `S`
+differs from its linearization `D₀` at `0` by a quadratic remainder:
+`‖S x - S y - D₀ (x - y)‖ ≤ (Λ / 2) (‖x‖ + ‖y‖) ‖x - y‖` for all `x`, `y` in `X`, where
+`Λ = ‖e‖ (2 K + M B + N)`. -/
+theorem norm_quasilinearSection_sub_sub_le
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
+    (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
+    (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
+    (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
+    (hG : ∀ z y, HasFDerivAt (G z) (G' z y) y) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (G' z)) (x y : X) :
+    ‖quasilinearSection e A G w b x - quasilinearSection e A G w b y -
+        quasilinearLinearization e A A' G' w b 0 (x - y)‖ ≤
+      ‖e‖ * (2 * K + M * B + N) / 2 * (‖x‖ + ‖y‖) * ‖x - y‖ := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hU hAc hGc hA'c hG'c hw
+    hb hbB hAC hA hA'K hA'L hG hG'K hG'L 0
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ≥0, (Λ : ℝ) = ‖e‖ * (2 * K + M * B + N) := ⟨⟨_, by positivity⟩, rfl⟩
+  have h := norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le
+    (f := fun x ↦ 0 + quasilinearSection e A G w b x)
+    (f' := quasilinearLinearization e A A' G' w b) (L := Λ) (δ := max ‖x‖ ‖y‖)
+    (fun x _ ↦ (hf x).hasFDerivWithinAt) (fun x _ ↦ by simpa [hΛ] using hf' x)
+    x (by simp) y (by simp)
+  rw [hΛ] at h
+  refine (congrArg norm ?_).trans_le h
+  rw [map_sub]
+  abel
 
 /-- **Zeros of a quasilinear section near an approximate solution.** Let `e` give continuous
 representatives of the values of the elements of a complete space `X` of jets, and let `b` be

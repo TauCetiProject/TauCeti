@@ -84,6 +84,10 @@ one. If `M` contains `w_R + ξ_R` for all large `R`, then the family is one end 
 all elements of `M` near the broken pair of pants
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End`).
 
+For data that depend on parameters, when `D_u` is invertible only together with the derivative of
+the Floer operator in the parameters, the map and the parameter are corrected together
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Family`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
