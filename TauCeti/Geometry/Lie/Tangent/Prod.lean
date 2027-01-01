@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Tangent.Differential
+public import TauCeti.Algebra.Lie.Prod.BaseChange
+public import TauCeti.Geometry.Lie.Tangent.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
-# The dual of the tangent Lie algebra of a product of groups
+# The tangent Lie algebra of a product of groups and its dual
 
 The tangent Lie algebra of a product `G × K` at the identity is the product of those of `G` and
 `K` (`TauCeti.Manifold.tangentSpaceProdEquiv` at `1`), with the differentials of the projections
 `pr_G`, `pr_K` and inclusions of `G × K` as the linear projections and inclusions
-(`MonoidHom.groupLieAlgebraMap_fst` and its companions). Dually, a pair of covectors `ν ∈ 𝔤*`,
+(`MonoidHom.groupLieAlgebraMap_fst` and its companions). For Lie groups this identification
+`Lie(G × K) ≃ 𝔤 × 𝔨` respects brackets, and it stays an isomorphism of Lie algebras after extension
+of scalars, for instance from `ℝ` to `ℂ`. Dually, a pair of covectors `ν ∈ 𝔤*`,
 `ν' ∈ 𝔨*` gives the covector `ν ∘ d(pr_G) + ν' ∘ d(pr_K)` on the Lie algebra of `G × K`, and
 this is a linear equivalence `𝔤* × 𝔨* ≃ Lie(G × K)*` whose inverse restricts a covector along the
 inclusions of the two factors.
@@ -23,13 +26,16 @@ inclusions of the two factors.
 
 * `TauCeti.Lie.groupLieAlgebraDualProdDualEquivDual`: the linear equivalence
   `𝔤* × 𝔨* ≃ Lie(G × K)*`.
+* `TauCeti.Lie.groupLieAlgebraProdEquiv`: the isomorphism of Lie algebras `Lie(G × K) ≃ 𝔤 × 𝔨`.
+* `TauCeti.Lie.baseChangeGroupLieAlgebraProdEquiv`: its extension of scalars
+  `A ⊗ Lie(G × K) ≃ (A ⊗ 𝔤) × (A ⊗ 𝔨)`.
 -/
 
 public section
 
 noncomputable section
 
-open scoped Manifold
+open scoped Manifold TensorProduct
 
 namespace TauCeti.Lie
 
@@ -129,5 +135,116 @@ theorem groupLieAlgebraDualProdDualEquivDual_symm_apply
         ω ∘ₗ ((MonoidHom.inr G K).groupLieAlgebraMap J (I.prod J)).toLinearMap) := by
   rw [LinearEquiv.symm_apply_eq,
     groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inl_groupLieAlgebraMap_inr]
+
+/-! ### The isomorphism of Lie algebras -/
+
+section LieEquiv
+
+variable [LieGroup I (minSmoothness 𝕜 3) G] [LieGroup J (minSmoothness 𝕜 3) K]
+  [CompleteSpace E] [CompleteSpace F]
+
+variable (I G J K) in
+/-- **The Lie algebra of a product of two Lie groups is the product of the Lie algebras**, in the
+coordinates given by the differentials of the two projections. This is the binary case of
+`TauCeti.Lie.groupLieAlgebraPiEquiv`, without a family of groups in one universe. -/
+def groupLieAlgebraProdEquiv :
+    GroupLieAlgebra (I.prod J) (G × K) ≃ₗ⁅𝕜⁆ GroupLieAlgebra I G × GroupLieAlgebra J K where
+  -- The tangent space of the product at the identity reduces to the product of the two model
+  -- spaces, with the componentwise linear structure, as does the product of the tangent spaces.
+  toFun X := X
+  invFun Y := Y
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  map_lie' {X Y} := by
+    have h₁ := (MonoidHom.fst G K).groupLieAlgebraMap_lie (J := I.prod J) (I := I)
+      contMDiffAt_fst X Y
+    have h₂ := (MonoidHom.snd G K).groupLieAlgebraMap_lie (J := I.prod J) (I := J)
+      contMDiffAt_snd X Y
+    rw [MonoidHom.groupLieAlgebraMap_fst] at h₁
+    rw [MonoidHom.groupLieAlgebraMap_snd] at h₂
+    -- The underlying map is the identity of the product of the model spaces, so the components of
+    -- both sides are the values of the two linear projections.
+    exact Prod.ext h₁ h₂
+
+/-- The components of the isomorphism are the differentials of the two projections. -/
+theorem groupLieAlgebraProdEquiv_apply (X : GroupLieAlgebra (I.prod J) (G × K)) :
+    groupLieAlgebraProdEquiv I G J K X =
+      ((MonoidHom.fst G K).groupLieAlgebraMap (I.prod J) I X,
+        (MonoidHom.snd G K).groupLieAlgebraMap (I.prod J) J X) := by
+  rw [MonoidHom.groupLieAlgebraMap_fst, MonoidHom.groupLieAlgebraMap_snd]
+  -- Both sides are `X`, seen in the product of the model spaces.
+  rfl
+
+/-- The inverse isomorphism on `𝔤` is the differential of the inclusion of `G`. -/
+@[simp]
+theorem groupLieAlgebraProdEquiv_symm_inl (X : GroupLieAlgebra I G) :
+    (groupLieAlgebraProdEquiv I G J K).symm (X, 0) =
+      (MonoidHom.inl G K).groupLieAlgebraMap I (I.prod J) X := by
+  rw [LieEquiv.symm_apply_eq, groupLieAlgebraProdEquiv_apply,
+    MonoidHom.groupLieAlgebraMap_fst_groupLieAlgebraMap_inl,
+    MonoidHom.groupLieAlgebraMap_snd_groupLieAlgebraMap_inl]
+
+/-- The inverse isomorphism on `𝔨` is the differential of the inclusion of `K`. -/
+@[simp]
+theorem groupLieAlgebraProdEquiv_symm_inr (Y : GroupLieAlgebra J K) :
+    (groupLieAlgebraProdEquiv I G J K).symm (0, Y) =
+      (MonoidHom.inr G K).groupLieAlgebraMap J (I.prod J) Y := by
+  rw [LieEquiv.symm_apply_eq, groupLieAlgebraProdEquiv_apply,
+    MonoidHom.groupLieAlgebraMap_fst_groupLieAlgebraMap_inr,
+    MonoidHom.groupLieAlgebraMap_snd_groupLieAlgebraMap_inr]
+
+variable (A : Type*) [CommRing A] [Algebra 𝕜 A]
+
+variable (I G J K) in
+/-- The extension of scalars of `TauCeti.Lie.groupLieAlgebraProdEquiv`: the isomorphism of Lie
+algebras `A ⊗ Lie(G × K) ≃ (A ⊗ 𝔤) × (A ⊗ 𝔨)`. For real Lie groups and `A = ℂ` it describes the
+complexified Lie algebra of a product. -/
+def baseChangeGroupLieAlgebraProdEquiv :
+    A ⊗[𝕜] GroupLieAlgebra (I.prod J) (G × K) ≃ₗ⁅A⁆
+      (A ⊗[𝕜] GroupLieAlgebra I G) × (A ⊗[𝕜] GroupLieAlgebra J K) :=
+  ((groupLieAlgebraProdEquiv I G J K).baseChange A).trans
+    (LieAlgebra.Prod.baseChangeEquiv 𝕜 A (GroupLieAlgebra I G) (GroupLieAlgebra J K))
+
+/-- The components of the isomorphism are the extensions of the differentials of the projections. -/
+theorem baseChangeGroupLieAlgebraProdEquiv_apply
+    (X : A ⊗[𝕜] GroupLieAlgebra (I.prod J) (G × K)) :
+    baseChangeGroupLieAlgebraProdEquiv I G J K A X =
+      (((MonoidHom.fst G K).groupLieAlgebraMap (I.prod J) I).toLinearMap.baseChange A X,
+        ((MonoidHom.snd G K).groupLieAlgebraMap (I.prod J) J).toLinearMap.baseChange A X) := by
+  induction X using TensorProduct.inductionOn with
+  | tmul a X =>
+    rw [baseChangeGroupLieAlgebraProdEquiv, LieEquiv.trans_apply, LieEquiv.baseChange_tmul,
+      LieAlgebra.Prod.baseChangeEquiv_tmul, groupLieAlgebraProdEquiv_apply,
+      LinearMap.baseChange_tmul, LinearMap.baseChange_tmul, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_coe]
+  | add X Y hX hY => simp only [map_add, hX, hY, Prod.mk_add_mk]
+
+/-- The inverse isomorphism on `A ⊗ 𝔤` is the extension of the differential of the inclusion of
+`G`. -/
+@[simp]
+theorem baseChangeGroupLieAlgebraProdEquiv_symm_inl (X : A ⊗[𝕜] GroupLieAlgebra I G) :
+    (baseChangeGroupLieAlgebraProdEquiv I G J K A).symm (X, 0) =
+      ((MonoidHom.inl G K).groupLieAlgebraMap I (I.prod J)).toLinearMap.baseChange A X := by
+  rw [LieEquiv.symm_apply_eq, baseChangeGroupLieAlgebraProdEquiv_apply]
+  induction X using TensorProduct.inductionOn with
+  | tmul a X => simp
+  | add X Y hX hY =>
+    rw [map_add, map_add, map_add, ← Prod.mk_add_mk, ← hX, ← hY, Prod.mk_add_mk, add_zero]
+
+/-- The inverse isomorphism on `A ⊗ 𝔨` is the extension of the differential of the inclusion of
+`K`. -/
+@[simp]
+theorem baseChangeGroupLieAlgebraProdEquiv_symm_inr (Y : A ⊗[𝕜] GroupLieAlgebra J K) :
+    (baseChangeGroupLieAlgebraProdEquiv I G J K A).symm (0, Y) =
+      ((MonoidHom.inr G K).groupLieAlgebraMap J (I.prod J)).toLinearMap.baseChange A Y := by
+  rw [LieEquiv.symm_apply_eq, baseChangeGroupLieAlgebraProdEquiv_apply]
+  induction Y using TensorProduct.inductionOn with
+  | tmul a X => simp
+  | add X Y hX hY =>
+    rw [map_add, map_add, map_add, ← Prod.mk_add_mk, ← hX, ← hY, Prod.mk_add_mk, add_zero]
+
+end LieEquiv
 
 end TauCeti.Lie
