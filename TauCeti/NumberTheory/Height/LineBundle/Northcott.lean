@@ -47,8 +47,8 @@ immersion into projective space
 
 * P. Deligne, *Preuve des conjectures de Tate et de Shafarevitch (d'après G. Faltings)*,
   Séminaire Bourbaki 616 (1983), §1.7 and Rappel 1.8.
-* E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Theorem 2.4.9, for projective
-  space.
+* E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Theorem 2.4.9, for ample line
+  bundles, and Theorem 1.6.8, for projective space.
 * M. Hindry and J. H. Silverman, *Diophantine Geometry: An Introduction*, Theorem B.3.2.
 -/
 
