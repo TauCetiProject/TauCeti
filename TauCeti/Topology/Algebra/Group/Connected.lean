@@ -715,8 +715,10 @@ theorem _root_.MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker {G' : Type
   let C := Subgroup.connectedComponentOfOne G'
   let g : C.comap f →* C := (f.domRestrict _).codRestrict _ fun x ↦ x.property
   have : Finite g.ker := f.finite_ker_codRestrict_domRestrict _ _ _
-  have hgopen : IsOpenMap g :=
-    IsOpenMap.restrictPreimage hopen (C : Set G')
+  -- The domain `C.comap f` of `g` has carrier `f ⁻¹' C` by definition, and on it `g` is the
+  -- restriction of `f` to this preimage.
+  have hg : ⇑g = (C : Set G').restrictPreimage f := funext fun _ ↦ Subtype.ext rfl
+  have hgopen : IsOpenMap g := hg ▸ hopen.restrictPreimage (C : Set G')
   obtain ⟨x, hx, hxy⟩ := (map_connectedComponentOfOne_eq_top_of_finite_ker hgopen).ge
     (Subgroup.mem_top ⟨y, hy⟩)
   exact ⟨x, Subgroup.map_connectedComponentOfOne_le (f := (Subgroup.subtype _))

@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.GroupTheory.Subgroup.Elliptic
 public import TauCeti.RepresentationTheory.Langlands.EnhancementGroup
+public import TauCeti.RepresentationTheory.Langlands.LiftedComponentGroup
 public import TauCeti.Topology.Algebra.Group.Connected
 
 import TauCeti.Algebra.Group.Subgroup.Map
@@ -30,9 +31,16 @@ quotient is the component group `π₀(S_ψ)`, and for `N = 1` it is `S_ψ`.
 
 Kaletha defines `S_ψ^♮` through the simply connected cover `p` of the derived group: he divides
 `S_ψ` by the image of the identity component of the group of points of the cover that are fixed by
-the lifted adjoint action of `ψ`. This group lies in `p⁻¹(S_ψ)`, and
-`MonoidHom.relativeEnhancementKernel_range_eq` shows that the image of the identity component of
-`p⁻¹(S_ψ)` is `(S_ψ ∩ N)°`. The definition here does not mention the cover.
+the lifted adjoint action of `ψ`. The definition here does not mention the cover. The two agree for
+the following reason. The fixed points lie in the full preimage `p⁻¹(S_ψ)`, which can be larger, but
+both have the same identity component: on the identity component of `p⁻¹(S_ψ)`, each map
+`x ↦ x⁻¹ · Ad(ψ(d))(x)` is continuous with values in the finite kernel of `p` and is trivial at `1`,
+so it is trivial. By `MonoidHom.relativeEnhancementKernel_range_eq`, the image of the identity
+component of `p⁻¹(S_ψ)` is `(S_ψ ∩ N)°`. Only this last statement is proved in this file. The
+comparison with the fixed points is not formalized here, as the lifted action is not constructed;
+`MonoidHom.connectedComponentIn_preimage_fixedPoints` is the general form of the argument. The
+conclusion departs from a remark of Kaletha (§4 of the paper cited below), which calls the quotient
+of `S_ψ` by `(S_ψ ∩ N)°` different from `S_ψ^♮` when the centre of `G` is not connected.
 
 The quotient of `S_ψ^♮` by the image of `Z(G^∨)^{W_F}` is the enhancement group
 `S_ψ / (S_ψ° Z(G^∨)^{W_F})` of `MonoidHom.EnhancementGroup`
@@ -55,7 +63,8 @@ proof also uses the open mapping theorem, for which the two subgroups have to be
 
 ## Main results
 
-* `MonoidHom.relativeEnhancementKernel_range_eq`: the description through a cover of `N`.
+* `MonoidHom.relativeEnhancementKernel_range_eq`: for a cover `p` of `N` with finite kernel,
+  `(S_ψ ∩ N)°` is the image of the identity component of the full preimage `p⁻¹(S_ψ)`.
 * `MonoidHom.ker_relativeEnhancementGroupMap`: under the conditions above, the kernel of the
   projection onto the enhancement group is the image of `Z(L) ∩ ker π`.
 * `MonoidHom.relativeEnhancementCenterHom_surjective_iff`: under the same conditions, this image is
@@ -153,18 +162,18 @@ theorem relativeEnhancementKernel_le_enhancementKernel :
   (ψ.relativeEnhancementKernel_le_connectedComponentOfOne π N).trans
     (ψ.connectedComponentOfOne_le_enhancementKernel π)
 
-/-- **The description through a cover.** Let `p : H →* L` be continuous with finite kernel and open
-as a map onto its range, and let its range lie in the kernel of `π`. The identity component of
-`S_ψ ∩ p(H)` is the image of the identity component of `p⁻¹(S_ψ)`. For the simply connected cover of
-the derived group of `G^∨` this compares two descriptions of `S_ψ^♮`. -/
+/-- **The description through the full preimage in a cover.** Let `p : H →* L` be continuous with
+finite kernel and open as a map onto its range, and let its range lie in the kernel of `π`. The
+identity component of `S_ψ ∩ p(H)` is the image of the identity component of the lifted centralizer
+`p⁻¹(S_ψ)`. This is the full preimage, not the subgroup of the points fixed by a lifted adjoint
+action of `ψ`, through which Kaletha defines `S_ψ^♮`. -/
 theorem relativeEnhancementKernel_range_eq {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] {p : H →* L} (hp : Continuous p) (hopen : IsOpenMap p.rangeRestrict)
     [Finite p.ker] (hπ : p.range ≤ π.ker) :
     ψ.relativeEnhancementKernel π p.range =
-      (((Subgroup.centralizer (Set.range ψ)).comap p).ambientConnectedComponentOfOne.map
-        p).subgroupOf _ := by
-  rw [relativeEnhancementKernel, Subgroup.map_ambientConnectedComponentOfOne_comap hp hopen,
-    inf_assoc, inf_eq_right.mpr hπ]
+      ((ψ.liftedCentralizer p).ambientConnectedComponentOfOne.map p).subgroupOf _ := by
+  rw [relativeEnhancementKernel, liftedCentralizer_def,
+    Subgroup.map_ambientConnectedComponentOfOne_comap hp hopen, inf_assoc, inf_eq_right.mpr hπ]
 
 /-- The quotient `S_ψ / (S_ψ ∩ N)°` of the centralizer of `ψ` in the kernel of `π` by the identity
 component of its intersection with `N`. For the derived group `N` of the dual group it is the group
