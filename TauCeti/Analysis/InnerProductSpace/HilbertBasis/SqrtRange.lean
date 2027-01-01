@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.SqrtRange
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 
 /-!
@@ -22,7 +23,6 @@ solvability of `C^{1/2} x = y`; in general `y` must in addition be orthogonal to
 
 ## Main results
 
-* `HilbertBasis.isSelfAdjoint_of_apply_eq_smul`: `C` is self-adjoint.
 * `HilbertBasis.cfc_sqrt_apply`: `C^{1/2} bᵢ = √aᵢ bᵢ`.
 * `HilbertBasis.ker_cfc_sqrt_eq_bot_iff`: `C^{1/2}` is injective exactly when every `aᵢ` is
   positive.
@@ -40,18 +40,6 @@ namespace HilbertBasis
 
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] (b : HilbertBasis ι 𝕜 E) {C : E →L[𝕜] E} {a : ι → ℝ}
-
-/-- An operator that is diagonal in a Hilbert basis, with real entries, is self-adjoint. -/
-theorem isSelfAdjoint_of_apply_eq_smul (hC : ∀ i, C (b i) = (a i : 𝕜) • b i) :
-    IsSelfAdjoint C := by
-  classical
-  rw [ContinuousLinearMap.isSelfAdjoint_iff']
-  refine b.ext_continuousLinearMap fun i ↦ b.repr.injective <| lp.ext <| funext fun j ↦ ?_
-  rw [b.repr_apply_apply, b.repr_apply_apply, ContinuousLinearMap.adjoint_inner_right, hC, hC,
-    inner_smul_left, inner_smul_right, conj_ofReal]
-  rcases eq_or_ne j i with rfl | hij
-  · rfl
-  · rw [b.orthonormal.2 hij, mul_zero, mul_zero]
 
 variable [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
 
@@ -93,8 +81,9 @@ theorem mem_sqrtRange_iff (hC : ∀ i, C (b i) = (a i : 𝕜) • b i) {y : E} :
     refine ⟨h0, (b.orthonormal.inner_products_summable x).of_norm_bounded fun i ↦ ?_⟩
     rcases le_or_gt (a i) 0 with hi | hi
     · simp [h0 i hi]
-    · rw [hcoord, norm_mul, mul_pow, norm_ofReal, sq_abs, Real.sq_sqrt hi.le,
-        mul_div_cancel_left₀ _ hi.ne', norm_pow, norm_norm]
+    · have hcancel (r : ℝ) : √(a i) ^ 2 * r / a i = r := by
+        rw [Real.sq_sqrt hi.le, mul_div_cancel_left₀ _ hi.ne']
+      simp [hcoord, mul_pow, hcancel]
   · rintro ⟨h0, hy⟩
     -- The solution has the coordinates `⟪bᵢ, y⟫ / √aᵢ`.
     have hmem : Memℓp (fun i ↦ ⟪b i, y⟫_𝕜 / (√(a i) : 𝕜)) 2 := by
@@ -127,5 +116,34 @@ theorem sqrtRange_le_sqrtRange (hC : ∀ i, C (b i) = (a i : 𝕜) • b i) {C' 
       calc ‖⟪b i, y⟫_𝕜‖ ^ 2 * a i ≤ ‖⟪b i, y⟫_𝕜‖ ^ 2 * (K * a' i) :=
             mul_le_mul_of_nonneg_left (h i) (sq_nonneg _)
         _ = K * ‖⟪b i, y⟫_𝕜‖ ^ 2 * a' i := by ring
+
+open ContinuousLinearMap in
+/-- If `C₁` and `C₂` are diagonal in `b` with strictly positive entries `a₁ᵢ` and nonnegative
+entries `a₂ᵢ`, and `C₂^{1/2} = C₁^{1/2} S`, then `S S† - P` has diagonal entries `a₂ᵢ / a₁ᵢ - 1`,
+where `P` is the projection onto `(ker C₁^{1/2})ᗮ`. -/
+theorem comp_adjoint_sub_starProjection_apply {H ι : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] (b : HilbertBasis ι ℝ H)
+    {C₁ C₂ S : H →L[ℝ] H} {a₁ a₂ : ι → ℝ} (ha₁ : ∀ i, 0 < a₁ i) (ha₂ : ∀ i, 0 ≤ a₂ i)
+    (h₁ : ∀ i, C₁ (b i) = a₁ i • b i) (h₂ : ∀ i, C₂ (b i) = a₂ i • b i)
+    (hS : cfc Real.sqrt C₂ = cfc Real.sqrt C₁ ∘L S) (i : ι) :
+    (S ∘L adjoint S - (cfc Real.sqrt C₁).kerᗮ.starProjection) (b i) =
+      (a₂ i / a₁ i - 1) • b i := by
+  have hker : (cfc Real.sqrt C₁).ker = ⊥ := (b.ker_cfc_sqrt_eq_bot_iff h₁).2 ha₁
+  have hSb (j : ι) : S (b j) = (√(a₂ j) / √(a₁ j)) • b j := by
+    refine LinearMap.ker_eq_bot.1 hker ?_
+    have h := DFunLike.congr_fun hS (b j)
+    rw [b.cfc_sqrt_apply h₂] at h
+    refine h.symm.trans ?_
+    simp [b.cfc_sqrt_apply h₁, smul_smul, div_mul_cancel₀ _ (Real.sqrt_pos.2 (ha₁ j)).ne']
+  have hadj : adjoint S = S :=
+    isSelfAdjoint_iff'.1 (b.isSelfAdjoint_of_apply_eq_smul (a := fun j ↦ √(a₂ j) / √(a₁ j)) hSb)
+  have hP : (cfc Real.sqrt C₁).kerᗮ.starProjection (b i) = b i :=
+    Submodule.starProjection_eq_self_iff.2 <| by
+      rw [hker, Submodule.bot_orthogonal_eq_top]
+      exact Submodule.mem_top
+  have hratio : √(a₂ i) / √(a₁ i) * (√(a₂ i) / √(a₁ i)) = a₂ i / a₁ i := by
+    rw [div_mul_div_comm, Real.mul_self_sqrt (ha₂ i), Real.mul_self_sqrt (ha₁ i).le]
+  simp only [sub_apply, comp_apply, hadj, hSb, map_smul, hP, smul_smul, hratio, sub_smul,
+    one_smul]
 
 end HilbertBasis

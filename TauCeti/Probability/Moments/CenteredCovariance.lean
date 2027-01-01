@@ -23,7 +23,8 @@ operator `C = centeredCovariance μ X` is Mathlib's (uncentered)
 `ProbabilityTheory.covarianceOperator` of the law of `X - m`. The definition and the positivity of
 `C` need neither separability of `H` nor a moment assumption.
 
-The other results assume that `H` is separable. For `MemLp X 2 μ`, the covariance identity
+A Hilbert basis in which `C` is diagonal with positive entries is countable.
+The remaining results assume that `H` is separable. For `MemLp X 2 μ`, the covariance identity
 `⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫` holds and `X - m` lies almost surely in the closure of
 the range of `C`.
 
@@ -41,7 +42,8 @@ translation invariance and the vanishing for constant `X` need a probability mea
 
 ## Main results
 
-All but `TauCeti.isPositive_centeredCovariance` are for a separable `H`.
+`HilbertBasis.countable_of_centeredCovariance_apply_eq_smul` and
+`TauCeti.isPositive_centeredCovariance` hold without separability or finiteness of the measure.
 
 * `TauCeti.inner_centeredCovariance`: the covariance identity, and positivity
   (`TauCeti.isPositive_centeredCovariance`).
@@ -94,6 +96,34 @@ theorem centeredCovariance_def (X : Ω → H) :
 without any moment assumption. -/
 theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X).IsPositive :=
   isPositive_covarianceOperator
+
+/-- A Hilbert basis is countable if the centered covariance operator of some measure is diagonal in
+it with positive entries, since the sum of the entries is at most the second centered moment. -/
+theorem _root_.HilbertBasis.countable_of_centeredCovariance_apply_eq_smul {μ : Measure H}
+    {ι : Type*}
+    (b : HilbertBasis ι ℝ H) {a : ι → ℝ} (ha : ∀ i, 0 < a i)
+    (h : ∀ i, centeredCovariance μ id (b i) = a i • b i) : Countable ι := by
+  rw [centeredCovariance_def] at h
+  set κ := μ.map fun x ↦ id x - ∫ y, id y ∂μ
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · infer_instance
+  have hκ : MemLp id 2 κ := of_not_not fun hn ↦
+    smul_ne_zero (ha i₀).ne' (b.orthonormal.ne_zero i₀) <| by
+      rw [← h i₀, covarianceOperator_of_not_memLp hn]
+      rfl
+  have hint (i : ι) : Integrable (fun x ↦ ⟪b i, x⟫ ^ 2) κ := (hκ.const_inner (b i)).integrable_sq
+  have hai (i : ι) : a i = ∫ x, ⟪b i, x⟫ ^ 2 ∂κ := by
+    have h' := covarianceOperator_inner hκ (b i) (b i)
+    simpa [h i, inner_smul_left, b.orthonormal.1 i, ← sq] using h'
+  have hsum : Summable a := by
+    refine summable_of_sum_le (c := ∫ x, ‖x‖ ^ 2 ∂κ) (fun i ↦ (ha i).le) fun s ↦ ?_
+    simp_rw [hai]
+    rw [← integral_finsetSum s fun i _ ↦ hint i]
+    refine integral_mono (integrable_finsetSum s fun i _ ↦ hint i)
+      (hκ.integrable_norm_pow two_ne_zero) fun x ↦ ?_
+    simpa using b.orthonormal.sum_inner_products_le x (s := s)
+  have hsupp := hsum.countable_support
+  rwa [Function.support_eq_univ fun i ↦ (ha i).ne', Set.countable_univ_iff] at hsupp
 
 variable [TopologicalSpace.SeparableSpace H]
 

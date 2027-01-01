@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 public import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 
 /-!
 # Diagonal operators in a Hilbert basis
@@ -159,6 +161,14 @@ theorem adjoint_diagonal [CompleteSpace E] (m : ℓ^∞(ι, 𝕜)) :
 theorem isSelfAdjoint_diagonal [CompleteSpace E] {m : ℓ^∞(ι, 𝕜)} (hm : IsSelfAdjoint m) :
     IsSelfAdjoint (b.diagonal m) := by
   rw [ContinuousLinearMap.isSelfAdjoint_iff', adjoint_diagonal, hm.star_eq]
+
+/-- An operator that is diagonal in a Hilbert basis with real entries is self-adjoint. -/
+theorem isSelfAdjoint_of_apply_eq_smul [CompleteSpace E] {C : E →L[𝕜] E} {a : ι → ℝ}
+    (hC : ∀ i, C (b i) = (a i : 𝕜) • b i) : IsSelfAdjoint C := by
+  rw [ContinuousLinearMap.isSelfAdjoint_iff']
+  refine b.ext_continuousLinearMap fun i ↦ ext_inner_right 𝕜 fun x ↦ ?_
+  rw [ContinuousLinearMap.adjoint_inner_left, b.inner_apply_of_apply_eq_smul hC, hC,
+    inner_smul_left, RCLike.conj_ofReal]
 
 /-- **Strong continuity of diagonal operators in the entries.** If the entries `m a` are bounded
 uniformly by `C` and converge pointwise on `ι` to `m₀`, then `b.diagonal (m a) x → b.diagonal m₀ x`
