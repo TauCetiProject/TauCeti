@@ -30,6 +30,8 @@ facts split a big Witt vector according to divisibility properties of its indice
   disjoint on the proper divisors of `n`.
 * `TauCeti.BigWittVector.coeff_natCast_mul_of_forall_dvd`: the coordinate of `n * x` at `k` is
   `n * x_k` if the coordinates of `x` at the proper divisors of `k` vanish.
+* `TauCeti.BigWittVector.isNilpotent_natCast_iff`: for a finite nonempty truncation set `S`, a
+  natural number is nilpotent in `W_S(R)` exactly when it is nilpotent in `R`.
 
 ## References
 
@@ -179,5 +181,34 @@ theorem coeff_natCast_mul_of_forall_dvd {k : ℕ} (n : ℕ) {x : BigWittVector S
     rw [Nat.cast_succ, add_mul, one_mul,
       coeff_add_of_forall_dvd fun d hd hne ↦ Or.inr (h d hd hne), ih, Nat.cast_succ, add_mul,
       one_mul]
+
+/-- If `n ^ r = 0` in `R`, then `n ^ (r * N) = 0` in `W_S(R)` for every `S` contained in
+`{1, …, N}`: each factor `n ^ r` kills one more coordinate. -/
+theorem natCast_pow_mul_eq_zero {n r N : ℕ} (hn : (n : R) ^ r = 0) (hS : S ≤ TruncationSet.Ioc N) :
+    (n : BigWittVector S R) ^ (r * N) = 0 := by
+  suffices h : ∀ k, ∀ d ∈ S, d ≤ k → ((n : BigWittVector S R) ^ (r * k)).coeff d = 0 by
+    refine ext fun d ↦ ?_
+    by_cases hd : d ∈ S
+    · rw [h N d hd (TruncationSet.mem_Ioc.1 (hS hd)).2, coeff_zero]
+    · rw [coeff_eq_zero_of_notMem _ d hd, coeff_zero]
+  intro k
+  induction k with
+  | zero => exact fun d hd hd₀ ↦ absurd hd₀ (S.pos_of_mem hd).not_ge
+  | succ k ih =>
+    intro d hd hdk
+    rw [Nat.mul_succ, pow_add, mul_comm, ← Nat.cast_pow, coeff_natCast_mul_of_forall_dvd _
+      fun e he hne ↦ ih e (S.mem_of_dvd hd he) (Nat.le_of_lt_succ
+        (((Nat.le_of_dvd (S.pos_of_mem hd) he).lt_of_ne hne).trans_le hdk)),
+      Nat.cast_pow, hn, zero_mul]
+
+/-- A natural number is nilpotent in `W_S(R)`, for a finite nonempty truncation set `S`, exactly
+when it is nilpotent in `R`. -/
+theorem isNilpotent_natCast_iff {n : ℕ} (hS : (S : Set ℕ).Finite) (h1 : 1 ∈ S) :
+    IsNilpotent (n : BigWittVector S R) ↔ IsNilpotent (n : R) := by
+  refine ⟨fun h ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
+  · simpa using h.map ((Pi.evalRingHom _ ⟨1, h1⟩).comp (ghostMap (S := S) (R := R)))
+  · obtain ⟨N, hN⟩ := hS.bddAbove
+    exact ⟨_, natCast_pow_mul_eq_zero hr fun d hd ↦
+      TruncationSet.mem_Ioc.2 ⟨S.pos_of_mem hd, hN hd⟩⟩
 
 end TauCeti.BigWittVector
