@@ -68,6 +68,7 @@ theorem sharp_minkowskiMetric_of_forall_apply_eq {p : ℝ × E} {a : ℝ} {b : E
     {φ : ℝ × E →L[ℝ] ℝ} (hφ : ∀ v : ℝ × E, φ v = a * v.1 + ⟪b, v.2⟫_ℝ) :
     (minkowskiMetric E k).val.sharp p (φ : ℝ × E →ₗ[ℝ] ℝ) = ((-a, b) : ℝ × E) := by
   refine (((minkowskiMetric E k).val.eq_sharp_iff p _ _).2 fun w ↦ ?_).symm
+  rw [val_apply]
   -- Read the tangent vector `w` as an element of `ℝ × E`.
   have key (v : ℝ × E) : minkowskiForm E (-a, b) v = φ v := by simp [hφ]
   exact (minkowskiMetric_apply p _ w).trans (key w)

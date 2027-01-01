@@ -18,8 +18,9 @@ signature (`TauCeti.Manifold.ContMDiffNondegenerateMetric`), and let
 `L(v) = ½ g(v, v) - V(x)` be its mechanical Lagrangian (`TauCeti.mechanicalLagrangian g V`).
 This file records the basic mechanics of `L` that need neither a connection nor geodesics: `L` is
 as smooth as the potential, and it is hyperregular, since its Legendre map `v ↦ g(v, ·)` is
-fibrewise the invertible flat map of `g`. Its Hamiltonian `E_L ∘ FL⁻¹` is the **kinetic Hamiltonian**
-`H(x, ξ) = ½ g⁻¹_x(ξ, ξ)` of `g` plus the potential, where `g⁻¹` is the inverse metric on covectors.
+fibrewise the invertible flat map of `g`. Its Hamiltonian `E_L ∘ FL⁻¹` is the **kinetic
+Hamiltonian** `H(x, ξ) = ½ g⁻¹_x(ξ, ξ)` of `g` plus the potential, where `g⁻¹` is the inverse metric
+on covectors.
 
 For a Riemannian metric, given by the ambient Riemannian bundle instance, the Legendre map is the
 inverse of the Riesz isomorphism and is isometric on fibres, so the Hamiltonian `E_L ∘ FL⁻¹` is the

@@ -45,7 +45,8 @@ dual.
   function is continuous, whatever the regularity of the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.dualForm_eq_apply_sharp_sharp` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNull_dualForm_iff_isNull_sharp`: the inverse
-  metric on covectors is the metric on their sharps, so a covector is null exactly when its sharp is.
+  metric on covectors is the metric on their sharps, so a covector is null exactly when its sharp
+  is.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.dualForm_mvfderiv`: the inverse metric on
   differentials is the metric on gradients.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.orthogonal_span_gradient_pair`: the orthogonal

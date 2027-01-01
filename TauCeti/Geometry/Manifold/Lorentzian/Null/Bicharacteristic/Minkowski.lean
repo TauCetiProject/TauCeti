@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Legendre.Constant
 On Minkowski space `ℝ × E`, with metric `-dt² + ⟪dx, dx⟫`, write a covector as
 `(s, y) ↦ τ s + ⟪ξ, y⟫`. The kinetic Hamiltonian is `½ (-τ² + ‖ξ‖²)`, and Hamilton's equations read
 
-`ṫ = -τ`, `ẋ = ξ`, `τ̇ = 0`, `ξ̇ = 0`.
+`t' = -τ`, `x' = ξ`, `τ' = 0`, `ξ' = 0`.
 
 So the integral curves are the straight lines with constant covector and velocity
 `(-τ, ξ) = (τ, ξ)^♯`, and the null bicharacteristics are those with `‖ξ‖² = τ²` and `(τ, ξ) ≠ 0`.
@@ -63,11 +63,12 @@ theorem kineticHamiltonian_minkowskiMetric_of_forall_apply_eq
 /-- The Minkowski metric has constant coefficients. -/
 private theorem minkowskiMetric_apply_eq_zero_apply (x v w : ℝ × E) :
     (minkowskiMetric E k).val x v w =
-      ((minkowskiMetric E k).val (0 : ℝ × E) : (ℝ × E) →L[ℝ] (ℝ × E) →L[ℝ] ℝ) v w :=
-  (minkowskiMetric_apply x v w).trans (minkowskiMetric_apply (0 : ℝ × E) v w).symm
+      ((minkowskiMetric E k).val (0 : ℝ × E) : (ℝ × E) →L[ℝ] (ℝ × E) →L[ℝ] ℝ) v w := by
+  rw [val_apply, val_apply]
+  exact (minkowskiMetric_apply x v w).trans (minkowskiMetric_apply (0 : ℝ × E) v w).symm
 
 /-- **Hamilton's equations on Minkowski space**: at the covector `(s, y) ↦ τ s + ⟪ξ, y⟫` the
-Hamiltonian vector field of `½ (-τ² + ‖ξ‖²)` is `ṫ = -τ`, `ẋ = ξ`, `τ̇ = 0`, `ξ̇ = 0`. -/
+Hamiltonian vector field of `½ (-τ² + ‖ξ‖²)` is `t' = -τ`, `x' = ξ`, `τ' = 0`, `ξ' = 0`. -/
 theorem hamiltonianVectorField_kineticHamiltonian_minkowskiMetric
     {p : CotangentBundle 𝓘(ℝ, ℝ × E) (ℝ × E)}
     (hp : ∀ v : ℝ × E, p.snd v = τ * v.1 + ⟪ξ, v.2⟫_ℝ) :
@@ -87,9 +88,9 @@ theorem isMIntegralCurve_kineticHamiltonian_minkowskiMetric_iff
     IsMIntegralCurve δ ((symplecticForm 𝓘(ℝ, ℝ × E) (ℝ × E)).hamiltonianVectorField
         (minkowskiMetric E k).val.kineticHamiltonian) ↔
       ∀ t, δ t = TotalSpace.mk' (ℝ × E →L[ℝ] ℝ)
-        ((δ 0).proj + t • ((-τ, ξ) : ℝ × E)) (δ 0).snd := by
-  rw [isMIntegralCurve_kineticHamiltonian_iff_of_forall_apply_eq
-    minkowskiMetric_apply_eq_zero_apply, sharp_minkowskiMetric_of_forall_apply_eq hδ]
+        ((δ 0).proj + t • ((-τ, ξ) : ℝ × E)) (δ 0).snd :=
+  isMIntegralCurve_kineticHamiltonian_iff_of_forall_apply_eq minkowskiMetric_apply_eq_zero_apply
+    (sharp_minkowskiMetric_of_forall_apply_eq hδ)
 
 /-- **The null bicharacteristics of Minkowski space** are the straight lines
 `s ↦ ((t - s τ, x + s ξ), (τ, ξ))` with `‖ξ‖² = τ²` and `(τ, ξ) ≠ 0`. -/
@@ -110,15 +111,15 @@ theorem isNullBicharacteristicOn_minkowskiMetric_iff
         · have hz (v : ℝ × E) : 0 = τ * v.1 + ⟪ξ, v.2⟫_ℝ :=
             (DFunLike.congr_fun h v).symm.trans (hp v)
           exact Prod.ext (by simpa using (hz (1, 0)).symm)
-            (inner_self_eq_zero.1 (by simpa using (hz (0, ξ)).symm))
+            (by simpa using (hz (0, ξ)).symm)
         · obtain ⟨rfl, rfl⟩ := Prod.mk_eq_zero.1 h
           exact ContinuousLinearMap.ext fun v ↦ (hp v).trans (by simp)
   rw [← isMIntegralCurve_kineticHamiltonian_minkowskiMetric_iff (k := k) hδ,
     isMIntegralCurve_iff_isMIntegralCurveOn]
-  refine ⟨fun h ↦ ⟨h.1, (hnull hδ).1 (h.2 0 (Set.mem_univ 0))⟩, fun h ↦ ⟨h.1, fun t _ ↦ ?_⟩⟩
+  refine ⟨fun h ↦ ⟨h.isMIntegralCurveOn, (hnull hδ).1 (h.isNull_snd 0 (Set.mem_univ 0))⟩,
+    fun h ↦ ⟨h.1, fun t _ ↦ ?_⟩⟩
   have ht := (isMIntegralCurve_kineticHamiltonian_minkowskiMetric_iff hδ).1
     (isMIntegralCurve_iff_isMIntegralCurveOn.2 h.1) t
-  rw [ht]
-  exact (hnull hδ).2 h.2
+  exact (hnull (p := δ t) (by rw [ht]; exact hδ)).2 h.2
 
 end TauCeti.Manifold
