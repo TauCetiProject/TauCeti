@@ -50,10 +50,10 @@ points shadowing longer and longer finite parts shadows a bi-infinite pseudo-orb
   metric space, at scales up to half an expansivity constant the shadowing point of a bi-infinite
   pseudo-orbit is unique.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isPeriodicPt_forall_dist_iterate_le`:
-  the closing lemma, on a compact space.
+  the closing lemma, on a compact metric space.
 * `exists_isPeriodicPt_forall_dist_iterate_le_of_apply_eq`, in the namespace
-  `Homeomorph.HasHyperbolicLocalProductStructure`: on a compact space, a pseudo-orbit that returns
-  to its starting point is shadowed by a periodic orbit.
+  `Homeomorph.HasHyperbolicLocalProductStructure`: on a compact metric space, a pseudo-orbit that
+  returns to its starting point is shadowed by a periodic orbit.
 
 ## References
 
@@ -304,7 +304,7 @@ open TauCeti
 
 variable {X : Type*} [MetricSpace X] {f : X ≃ₜ X}
 
-/-- **Shadowing lemma** with uniqueness: for a homeomorphism `f` of a compact space with
+/-- **Shadowing lemma** with uniqueness: for a homeomorphism `f` of a compact metric space with
 hyperbolic local product structure, expansive with constant `δ`, and every `β > 0` with
 `2 β ≤ δ`, some `α > 0` makes every bi-infinite `α`-pseudo-orbit of `f` `β`-shadowed by exactly
 one orbit. By `Homeomorph.isExpansive_toEquiv_of_contraction`, `δ` can be the scale `δ*` of the
@@ -325,8 +325,8 @@ theorem existsUnique_forall_dist_zpow_le [CompactSpace X]
     rw [← coe_zpow]
     exact hy n
 
-/-- **Closing lemma**: for a homeomorphism `f` of a compact space with hyperbolic local product
-structure and every `ε > 0` there is `η > 0` such that every point `y` with
+/-- **Closing lemma**: for a homeomorphism `f` of a compact metric space with hyperbolic local
+product structure and every `ε > 0` there is `η > 0` such that every point `y` with
 `dist (f^[m] y) y < η` has a point `z` with `f^[m] z = z` whose orbit `ε`-shadows that of `y` at
 the times `0, …, m`. -/
 theorem exists_isPeriodicPt_forall_dist_iterate_le [CompactSpace X]
@@ -375,8 +375,8 @@ theorem exists_isPeriodicPt_forall_dist_iterate_le [CompactSpace X]
       _ ≤ ε / 2 + ε / 2 := add_le_add hz0 (hy.le.trans (min_le_right _ _))
       _ = ε := add_halves ε
 
-/-- **Shadowing lemma** for periodic pseudo-orbits: for a homeomorphism `f` of a compact space with
-hyperbolic local product structure and every `ε > 0` there is `α > 0` such that every
+/-- **Shadowing lemma** for periodic pseudo-orbits: for a homeomorphism `f` of a compact metric
+space with hyperbolic local product structure and every `ε > 0` there is `α > 0` such that every
 `α`-pseudo-orbit `x 0, …, x m` of `f` with `x m = x 0` is `ε`-shadowed by a point `y` with
 `f^[m] y = y`. -/
 theorem exists_isPeriodicPt_forall_dist_iterate_le_of_apply_eq [CompactSpace X]
