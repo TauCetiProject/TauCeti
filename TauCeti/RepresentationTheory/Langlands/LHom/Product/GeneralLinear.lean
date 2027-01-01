@@ -28,8 +28,8 @@ products `GL₂ × GL₂ → GL₄` and `GL₂ × GL₃ → GL₆`.
 
 * `TauCeti.Langlands.LHom.piGeneralLinearHom`: the matrix part of an L-homomorphism from the L-group
   of `∏ i, GL_{n i}` to the L-group of `GL_m`.
-* `TauCeti.Langlands.LHom.blockDiagonal`, `TauCeti.Langlands.LHom.kroneckerPi`: the direct sum and the
-  tensor product.
+* `TauCeti.Langlands.LHom.blockDiagonal`, `TauCeti.Langlands.LHom.kroneckerPi`: the direct sum and
+  the tensor product.
 
 ## Main results
 
@@ -239,7 +239,8 @@ theorem isAdmissible_blockDiagonal (e : (Σ i, Fin (n i)) ≃ Fin m) :
 
 /-- The tensor product is an admissible L-homomorphism. -/
 @[simp]
-theorem isAdmissible_kroneckerPi (e : (∀ i, Fin (n i)) ≃ Fin m) : (kroneckerPi E W e).IsAdmissible :=
+theorem isAdmissible_kroneckerPi (e : (∀ i, Fin (n i)) ≃ Fin m) :
+    (kroneckerPi E W e).IsAdmissible :=
   isAdmissible_ofEquivariant ..
 
 end Admissible

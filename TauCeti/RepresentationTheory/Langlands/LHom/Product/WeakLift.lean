@@ -20,8 +20,9 @@ representations `π i` of `GL_{n i}(𝔸ᶠ)` along `β` if, at almost all place
 Satake parameter `t i` and `P` has the Satake parameter `β(t, w)` for every Frobenius element `w` at
 `v`. This is the analogue of `TauCeti.Langlands.LHom.IsWeakLift` for the group `∏ i, GL_{n i}`.
 Informally, the tuple of the `t i` is the Satake parameter at `v` of the external tensor product of
-the `π i`, which is not formalized here. The sets `Φ v` of Frobenius elements are parameters, with the conventions explained there. In
-particular the definition is meant for sets `Φ v` that are nonempty at almost all places.
+the `π i`, which is not formalized here. The sets `Φ v` of Frobenius elements are parameters, with
+the conventions explained there. In particular the definition is meant for sets `Φ v` that are
+nonempty at almost all places.
 
 If `β` is the direct sum, then `P` has at almost all places the Satake parameters of the isobaric
 sum of the `π i`; if `β` is a tensor product `GL_a × GL_b → GL_{ab}`, then `P` is a weak functorial
@@ -88,8 +89,7 @@ def IsPiWeakLift
     (Φ : HeightOneSpectrum O → Set W)
     (π : ∀ i, Representation ℂ (GL (Fin (n i)) (FiniteAdeleRing O F)) (V i))
     (P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V') : Prop :=
-  ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ, (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧
-    ∀ w ∈ Φ v, P.HasSatakeParameterAt v (β.piGeneralLinearHom (t, w))
+  IsWeakLiftOf β.piGeneralLinearHom Φ (fun v t ↦ ∀ i, (π i).HasSatakeParameterAt v (t i)) P
 
 variable
   {β : LHom (piAction.{0, 0} fun i ↦ (1 : W →* Aut (coordinateHopfAlgebra ℂ (n i))))
@@ -104,7 +104,7 @@ theorem isPiWeakLift_iff :
     β.IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
       (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧
         ∀ w ∈ Φ v, P.HasSatakeParameterAt v (β.piGeneralLinearHom (t, w)) :=
-  .rfl
+  isWeakLiftOf_iff
 
 /-- **The choice of the Satake parameters does not matter**: `P` is a weak lift of the family `π`
 exactly if every `π i` has Satake parameters at almost all places and, at almost all places, every
@@ -113,13 +113,8 @@ theorem isPiWeakLift_iff_forall :
     β.IsPiWeakLift Φ π P ↔ (∀ i, ∀ᶠ v in cofinite, ∃ t, (π i).HasSatakeParameterAt v t) ∧
       ∀ᶠ v in cofinite, ∀ t : ∀ i, GL (Fin (n i)) ℂ, (∀ i, (π i).HasSatakeParameterAt v (t i)) →
         ∀ w ∈ Φ v, P.HasSatakeParameterAt v (β.piGeneralLinearHom (t, w)) := by
-  rw [isPiWeakLift_iff, ← eventually_all, ← eventually_and]
-  refine eventually_congr (.of_forall fun v ↦
-    ⟨fun ⟨t, ht, h⟩ ↦ ⟨fun i ↦ ⟨t i, ht i⟩, fun t' ht' w hw ↦ ?_⟩, fun ⟨ht, h⟩ ↦ ?_⟩)
-  · exact (h w hw).congr_isConj <| β.piGeneralLinearHom.toMonoidHom.map_isConj <|
-      (Prod.isConj_iff _ _).2 ⟨Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i), .refl w⟩
-  · choose t ht using ht
-    exact ⟨t, ht, h t ht⟩
+  simp only [← eventually_all, Classical.skolem]
+  exact isWeakLiftOf_iff_forall fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i)
 
 /-- If `t v i` is a Satake parameter of `π i` at almost all places `v`, then `P` is a weak lift of
 the family exactly if the `β(t v, w)` are Satake parameters of `P` at almost all places. -/
@@ -129,24 +124,19 @@ theorem isPiWeakLift_iff_of_eventually {t : HeightOneSpectrum O → ∀ i, GL (F
       P.HasSatakeParameterAt v (β.piGeneralLinearHom (t v, w)) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · filter_upwards [(isPiWeakLift_iff_forall.1 h).2, ht] with v h ht using h _ ht
-  · filter_upwards [h, ht] with v h ht using ⟨_, ht, h⟩
+  · exact isPiWeakLift_iff.2 <| by filter_upwards [h, ht] with v h ht using ⟨_, ht, h⟩
 
 /-- **Weak lifts of a family depend only on the conjugacy classes of the Frobenius elements.** -/
 theorem IsPiWeakLift.of_isConj (h : β.IsPiWeakLift Φ π P)
-    (hΦ : ∀ᶠ v in cofinite, ∀ w' ∈ Φ' v, ∃ w ∈ Φ v, IsConj w w') : β.IsPiWeakLift Φ' π P := by
-  filter_upwards [h, hΦ] with v ⟨t, ht, h⟩ hΦ
-  refine ⟨t, ht, fun w' hw' ↦ ?_⟩
-  obtain ⟨w, hw, hww⟩ := hΦ w' hw'
-  exact (h w hw).congr_isConj <| β.piGeneralLinearHom.toMonoidHom.map_isConj <|
-    (Prod.isConj_iff _ _).2 ⟨.refl t, hww⟩
+    (hΦ : ∀ᶠ v in cofinite, ∀ w' ∈ Φ' v, ∃ w ∈ Φ v, IsConj w w') : β.IsPiWeakLift Φ' π P :=
+  IsWeakLiftOf.of_isConj h hΦ
 
 /-- A weak lift of a family has Satake parameters at almost all places, if there are Frobenius
 elements at almost all places. -/
 theorem IsPiWeakLift.eventually_exists_hasSatakeParameterAt (h : β.IsPiWeakLift Φ π P)
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
-    ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s := by
-  filter_upwards [h, hΦ] with v ⟨t, _, h⟩ ⟨w, hw⟩
-  exact ⟨_, h w hw⟩
+    ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s :=
+  IsWeakLiftOf.eventually_exists_hasSatakeParameterAt h hΦ
 
 /-- **Weak lifts of a family are unique at almost all places**, if there are Frobenius elements at
 almost all places. -/
@@ -155,9 +145,9 @@ theorem IsPiWeakLift.eventually_isConj
     (h : β.IsPiWeakLift Φ π P) (h' : β.IsPiWeakLift Φ π P')
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
     ∀ᶠ v in cofinite, ∀ s s', P.HasSatakeParameterAt v s → P'.HasSatakeParameterAt v s' →
-      IsConj s s' := by
-  filter_upwards [h, (isPiWeakLift_iff_forall.1 h').2, hΦ] with v ⟨t, ht, h⟩ h' ⟨w, hw⟩ s s' hs hs'
-  exact (hs.isConj (h w hw)).trans ((h' t ht w hw).isConj hs')
+      IsConj s s' :=
+  IsWeakLiftOf.eventually_isConj
+    (fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i)) h h' hΦ
 
 /-- **Weak lifts of a family are invariant under isomorphism** of the representations. -/
 theorem isPiWeakLift_congr {U : ι → Type*} [∀ i, AddCommGroup (U i)] [∀ i, Module ℂ (U i)]
@@ -174,18 +164,15 @@ point of `GL_m`. -/
 theorem isPiWeakLift_smul_iff
     [SeparatelyContinuousMul (LGroup (1 : W →* Aut (coordinateHopfAlgebra ℂ m)) ℂ)]
     (g : WithConv (coordinateHopfAlgebra ℂ m →ₐ[ℂ] ℂ)) :
-    (g • β).IsPiWeakLift Φ π P ↔ β.IsPiWeakLift Φ π P := by
-  have hg (x) : IsConj (β.piGeneralLinearHom x) ((g • β).piGeneralLinearHom x) :=
-    isConj_iff.2 ⟨_, (β.piGeneralLinearHom_smul_apply g x).symm⟩
-  exact eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦ and_congr_right fun _ ↦
-    forall₂_congr fun w _ ↦ ⟨fun h ↦ h.congr_isConj (hg _).symm, fun h ↦ h.congr_isConj (hg _)⟩
+    (g • β).IsPiWeakLift Φ π P ↔ β.IsPiWeakLift Φ π P :=
+  (isWeakLiftOf_congr_isConj fun x ↦
+    isConj_iff.2 ⟨_, (β.piGeneralLinearHom_smul_apply g x).symm⟩).symm
 
 /-- A weak lift along `ψ` of a weak lift of a family along `β` is a weak lift of the family along
 `ψ ∘ β`. -/
 theorem IsWeakLift.comp_isPiWeakLift {Q : Representation ℂ (GL (Fin l) (FiniteAdeleRing O F)) V''}
     (hψ : ψ.IsWeakLift Φ P Q) (hβ : β.IsPiWeakLift Φ π P) : (ψ.comp β).IsPiWeakLift Φ π Q := by
-  filter_upwards [(isWeakLift_iff_forall.1 hψ).2, hβ] with v hψ ⟨t, ht, hP⟩
-  exact ⟨t, ht, fun w hw ↦ by simpa using hψ _ (hP w hw) w hw⟩
+  simpa [isPiWeakLift_iff, isWeakLiftOf_iff] using hψ.comp_isWeakLiftOf hβ
 
 /-! ### Lifts along composites with products -/
 
@@ -215,7 +202,7 @@ theorem isWeakLift_comp_pi_iff (hφ : ∀ i, (φ i).IsWeakLift Φ ρ (π i))
     (hρ : ∀ᶠ v in cofinite, ∃ t, ρ.HasSatakeParameterAt v t)
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
     (β.comp (pi φ)).IsWeakLift Φ ρ P ↔ β.IsPiWeakLift Φ π P := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_pi hφ hρ⟩
+  refine ⟨fun h ↦ isPiWeakLift_iff.2 ?_, fun h ↦ h.comp_pi hφ hρ⟩
   filter_upwards [isWeakLift_iff.1 h,
     eventually_all.2 fun i ↦ (isWeakLift_iff_forall.1 (hφ i)).2, hΦ] with v ⟨t, ht, h⟩ hφ ⟨w₀, hw₀⟩
   refine ⟨fun i ↦ (φ i).generalLinearHom (t, w₀), fun i ↦ hφ i t ht w₀ hw₀, fun w hw ↦ ?_⟩
