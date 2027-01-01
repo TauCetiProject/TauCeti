@@ -62,7 +62,7 @@ theorem contMDiff_hyperboloid {m : ℕ∞ω} :
 
 private theorem injective_mfderiv_slice (x : E) :
     Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) (fun x : E ↦ ((0, x) : ℝ × E)) x) :=
-  injective_mfderiv_of_hasFDerivAt (hasFDerivAt_slice x) fun _ ↦ rfl
+  injective_mfderiv_of_hasFDerivAt (hasFDerivAt_slice x) fun v ↦ by simp
 
 private theorem injective_mfderiv_hyperboloid (x : E) :
     Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E)
@@ -127,7 +127,7 @@ private theorem normal_hyperboloid (x : E) :
       (minkowskiMetric E k).val.orthogonalNormalSpace 𝓘(ℝ, E)
         (fun x : E ↦ (Hyperboloid.parametrization x : ℝ × E)) x :=
   mem_orthogonalNormalSpace_of_hasFDerivAt (Hyperboloid.hasFDerivAt_parametrization x) fun v ↦ by
-    rw [← toBilinForm_lorentzForm]
+    rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply]
     exact Hyperboloid.lorentzForm_eq_zero_of_mem_tangent _ (Hyperboloid.tangentLift_mem _ v)
 
 /-- The position vector of the future unit hyperboloid is future-directed timelike. -/
@@ -179,12 +179,15 @@ theorem isTimelikeImmersion_timeAxis :
   have hderiv (t : ℝ) : mfderiv 𝓘(ℝ) 𝓘(ℝ, ℝ × E) (fun t : ℝ ↦ ((t, 0) : ℝ × E)) t =
       ContinuousLinearMap.inl ℝ ℝ E :=
     (ContinuousLinearMap.inl ℝ ℝ E).hasFDerivAt.hasMFDerivAt.mfderiv
+  -- `hinj` and `hone` are stated for plain vectors, and are read below at tangent vectors.
+  have hinj : Injective (ContinuousLinearMap.inl ℝ ℝ E) := fun a b h ↦ by simpa using h
+  have hone : ContinuousLinearMap.inl ℝ ℝ E 1 = (1, 0) := ContinuousLinearMap.inl_apply ..
   refine ⟨ContMDiff.isImmersion_of_injective_mfderiv (n := 1)
     (contMDiff_iff_contDiff.2 (contDiff_id.prodMk contDiff_const)) le_rfl fun t ↦ ?_,
     fun t ↦ isTimelikeAt_iff.2 ⟨(1 : ℝ), ?_⟩⟩
   · rw [hderiv]
-    exact LinearMap.inl_injective
+    exact hinj
   · rw [hderiv]
-    exact isTimelike_minkowskiMetric_one_zero _
+    exact hone ▸ isTimelike_minkowskiMetric_one_zero _
 
 end TauCeti.Manifold.MinkowskiHypersurface
