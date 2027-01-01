@@ -51,6 +51,9 @@ linearly topologized commutative algebra `S` are the mode families of `(V, D)` w
 * `Derivation.ModeAlgebra.continuousAlgHom_ext`: continuous homomorphisms to a Hausdorff algebra are
   determined by their values at the modes.
 * `Derivation.ModeAlgebra.derivation_ext_of_continuous`: the same for continuous derivations.
+* `Derivation.ModeAlgebra.bijective_laurentEquiv_map`: the continuous homomorphisms from the
+  completed mode algebra to a discrete algebra, as homomorphisms of differential algebras to Laurent
+  series.
 * `Derivation.ModeAlgebra.dense_adjoin_range_mode_of_adjoin_eq_top`: the polynomials in the modes of
   generators of the differential algebra `V` are dense.
 
@@ -470,6 +473,28 @@ end Lift
 @[simp]
 theorem lift_modes : lift (modes D) = .id k _ := by
   ext; simp
+
+/-- **Homomorphisms to discrete algebras.** Suppose that the modes of a mode family `Y` with values
+in `S` are the images of the universal modes under an isomorphism from the completed mode algebra of
+`(V, D)` to `S`. For a discrete commutative `k`-algebra `R`, the continuous homomorphisms
+`χ : S → R` then correspond to the homomorphisms of differential algebras from `V` to the Laurent
+series over `R`, by `v ↦ ∑ₘ χ(v[m]) t^(-m-1)`. -/
+theorem bijective_laurentEquiv_map [CommRing S] [Algebra k S] [TopologicalSpace S]
+    {Y : ModeFamily D S} (e : D.ModeAlgebra ≃A[k] S)
+    (he : ∀ m v, e ((modes D).mode m v) = Y.mode m v)
+    (R : Type*) [CommRing R] [Algebra k R] [TopologicalSpace R] [DiscreteTopology R] :
+    Function.Bijective fun χ : S →A[k] R ↦ ModeFamily.laurentEquiv (Y.map χ) := by
+  refine ModeFamily.laurentEquiv.bijective.comp ⟨fun χ χ' h ↦ ?_, fun W ↦ ?_⟩
+  · have key : χ.comp (e : D.ModeAlgebra →A[k] S) = χ'.comp (e : D.ModeAlgebra →A[k] S) :=
+      continuousAlgHom_ext fun m v ↦ by simpa [he] using congr(($h).mode m v)
+    ext x
+    simpa using DFunLike.congr_fun key (e.symm x)
+  · obtain rfl := DiscreteTopology.eq_bot (X := R)
+    let _ : UniformSpace R := ⊥
+    have : IsUniformAddGroup R := ⟨DiscreteUniformity.uniformContinuous _ _⟩
+    refine ⟨(lift W).comp (e.symm : S →A[k] D.ModeAlgebra), ?_⟩
+    ext m v
+    simp [← he]
 
 /-! ### Functoriality -/
 
