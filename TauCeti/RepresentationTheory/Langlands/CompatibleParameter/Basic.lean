@@ -107,6 +107,8 @@ namespace TauCeti.Langlands
 
 universe u
 
+-- The Weil topology on `WeilGroup 𝔽 F E` is defined if the algebraic closure of `𝔽` in `E` is
+-- infinite.
 variable {𝔽 F E : Type*} [Field 𝔽] [Fintype 𝔽] [Field F] [Algebra 𝔽 F] [Field E] [Algebra F E]
   [Algebra 𝔽 E] [Normal F E] [Infinite (algebraicClosure 𝔽 E)]
   [∀ P : Place 𝔽 F, Finite P.ResidueField]

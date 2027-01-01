@@ -428,8 +428,8 @@ theorem toFiniteForm_apply (x : LGroup σ K) :
 /-- If `W` is itself the finite group `Q`, then the comparison with the finite form `G ⋊ Q` is
 `TauCeti.ConstantGroup.semidirectPoint`. -/
 theorem toFiniteForm_id (x : LGroup ρ K) :
-    toFiniteForm (MonoidHom.comp_id ρ) x = ConstantGroup.semidirectPoint ρ K x :=
-  toFiniteForm_apply _ x
+    toFiniteForm (MonoidHom.comp_id ρ) x = ConstantGroup.semidirectPoint ρ K x := by
+  rw [toFiniteForm_apply, MonoidHom.id_apply]
 
 -- The next lemmas are not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in the
 -- type of `toFiniteForm` to a tensor product, so their left sides are not in `simp` normal form.
