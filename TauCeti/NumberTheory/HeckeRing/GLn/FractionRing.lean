@@ -75,8 +75,6 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
-* `HeckeRing.GLn.commensurable_map_integralGL`: the image in `GL_ι(K)` of a subgroup of finite index
-  in `GL_ι(R)` is commensurable with `GL_ι(R)`.
 * `HeckeRing.GLn.commensurator_map_ker_eq_top`: the commensurator of the image in `GL_ι(K)` of a
   principal congruence subgroup of `GL_ι(R)` is the whole group.
 * `HeckeRing.GLn.isHeckeTriple_map_ker`: the resulting `IsHeckeTriple` instance.
@@ -360,14 +358,6 @@ theorem integralGLResidue_map_of_comp [IsLocalRing R] [FaithfulSMul R K] [IsLoca
 
 end Map
 
-variable (R K ι) in
-/-- The image in `GL_ι(K)` of a subgroup of finite index in `GL_ι(R)`, for instance of the principal
-congruence subgroup of a level `J` with `R ⧸ J` finite, is commensurable with `GL_ι(R)`. -/
-theorem commensurable_map_integralGL (H : Subgroup (GL ι R)) [H.FiniteIndex] :
-    Commensurable (H.map (GeneralLinearGroup.map (algebraMap R K))) (integralGL R K ι) := by
-  rw [integralGL, MonoidHom.range_eq_map]
-  exact (top_right_iff.mpr inferInstance).map _
-
 section Commensurator
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
@@ -414,7 +404,7 @@ theorem commensurator_integralGL_eq_top : commensurator (integralGL R K ι) = �
     rw [ne_eq, Ideal.span_singleton_eq_bot]
     exact mul_ne_zero (nonZeroDivisors.ne_zero hb) (nonZeroDivisors.ne_zero hc))
   have hN : (N.map φ).IsFiniteRelIndex (integralGL R K ι) :=
-    (commensurable_map_integralGL R K ι N).1
+    (commensurable_map_range φ N).1
   refine isFiniteRelIndex_of_le_left (integralGL R K ι) (H := N.map φ) ?_
   -- and it lies in `g GL_ι(R) g⁻¹`
   rintro _ ⟨γ, hγ, rfl⟩
@@ -438,7 +428,7 @@ theorem commensurator_map_ker_eq_top {J : Ideal R} :
       commensurator_eq_top_iff]
     exact fun g ↦ ⟨by simp⟩
   · have : Finite (R ⧸ J) := Ring.HasFiniteQuotients.finiteQuotient hJ
-    rw [(commensurable_map_integralGL R K ι _).eq, commensurator_integralGL_eq_top]
+    rw [(commensurable_map_range _ _).eq, commensurator_integralGL_eq_top]
 
 /-- The images of the principal congruence subgroups define Hecke rings of `GL_ι(K)`. -/
 instance isHeckeTriple_map_ker {J : Ideal R} : IsHeckeTriple (⊤ : Submonoid (GL ι K))

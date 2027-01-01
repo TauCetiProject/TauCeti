@@ -136,9 +136,10 @@ theorem mem_contractingSubmonoid_of_forall_exists_eq_mul {M : Type*} [Group M] {
   exact ⟨n, hn, by simpa using hy 1⟩
 
 /-- **Positive elements are contracting**, for a subgroup `K` with an Iwahori factorization with
-respect to `N`, `φ : M → G` and `N'`. This is
-`Subgroup.mem_contractingSubmonoid_of_forall_exists_eq_mul`, which does not use that the factors are
-unique. -/
+respect to `N`, `φ : M → G` and `N'`. Let `a` be a positive element of `M` such that conjugation by
+`a⁻¹` maps `φ⁻¹(K)` into itself, and let `φ a` normalize `N`. Then `φ a` is contracting for
+`(K, N)`. This is a case of `Subgroup.mem_contractingSubmonoid_of_forall_exists_eq_mul`, which does
+not use that the factors are unique. -/
 theorem HasIwahoriFactorization.mem_contractingSubmonoid {M : Type*} [Group M] {N' : Subgroup G}
     {φ : M →* G} (h : K.HasIwahoriFactorization N N' φ) {a : M}
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)

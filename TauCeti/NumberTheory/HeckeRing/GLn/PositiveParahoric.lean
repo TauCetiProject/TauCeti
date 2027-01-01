@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
+import TauCeti.GroupTheory.Commensurable
 import TauCeti.NumberTheory.HeckeRing.Algebra
 import TauCeti.NumberTheory.HeckeRing.ExactMul
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
@@ -105,7 +106,7 @@ theorem isHeckeTriple_positiveParahoricMonoid {L : Type*} [Field L] [Algebra O L
     exact Ring.HasFiniteQuotients.finiteQuotient hK
   refine .of_diagonal (fun _ ⟨q, hq, hqg⟩ ↦ hqg ▸ map_mem_positiveParahoricMonoid hq ϖ) ?_
   -- `𝒬` is commensurable with `GL_I(O)`, whose commensurator is everything.
-  rw [(HeckeRing.GLn.commensurable_map_integralGL O L I (blockCongruenceSubgroup b ⊤ K)).eq,
+  rw [(Subgroup.commensurable_map_range _ (blockCongruenceSubgroup b ⊤ K)).eq,
     HeckeRing.GLn.commensurator_integralGL_eq_top]
   exact fun _ _ ↦ Subgroup.mem_top _
 

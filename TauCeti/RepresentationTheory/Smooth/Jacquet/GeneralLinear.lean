@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 
@@ -65,7 +64,7 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le
     fun U _ ↦ ?_
   obtain ⟨s, hs, hsU⟩ := mem_nhds_induced _ _ _ |>.1 (U.isOpen.mem_nhds U.one_mem)
   obtain ⟨r, hr, hrs, hrA⟩ :=
-    GeneralLinear.exists_map_ker_map_quotientMk_subset_hasUnitProOrder hA hs
+    exists_map_ker_map_quotientMk_subset_hasUnitProOrder hA hs
   have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
     (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
   exact ⟨_, _, a, isCompact_map_ker_map_quotientMk r, isOpen_map_ker_map_quotientMk r, hrA,
