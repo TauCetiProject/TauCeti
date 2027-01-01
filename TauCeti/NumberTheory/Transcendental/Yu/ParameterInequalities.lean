@@ -30,8 +30,9 @@ form:
 * **The number of stages.** `J₀` is the least integer with `L_n < q ^ J₀`, that is
   `⌊log_q L_n⌋ + 1` if `L_n ≥ 1` and `0` if `L_n = 0`. Then `q ^ J₀ ≤ max(1, q L_n)`, so that
   `J₀ log q ≤ log max(1, q L_n)`, as in Yu's (2.39).
-* **The normalisation `ρ`.** The hypothesis `w z ^ ρ ≤ ‖σ z‖` forces `ρ ≥ 0`: at `z = p`,
-  `0 < w p ≤ 1` while `‖p‖ = 1 / p < 1`. So bounds on the exponent multiply through by `ρ`.
+* **The normalisation `ρ`.** The hypothesis `w z ^ ρ ≤ ‖σ z‖` forces `ρ > 0`, by
+  `NumberField.FinitePlace.pos_of_forall_rpow_le_norm`. So bounds on the exponent multiply
+  through by `ρ`.
 * **The bound `Θ`.** `Θ = 4 ^ (L₋₁ + 1)`, by `Nat.lcmUpto_le_four_pow`. So the factor `Θ ^ T` of
   `X₀` contributes `T (L₋₁ + 1) log 4`, the analogue of Yu's `T (L₋₁ + 1) log 3`.
 * **The length.** The logarithm of the nested product is at most a sum of logarithms:
@@ -123,22 +124,6 @@ private theorem log_max_one_le {L₁ L₀ S T q J₀ ℓ : ℕ} (hℓ : 0 < ℓ)
   have hX : (c₀ - 1)⁻¹ * Real.log X₀ = Real.log X₀ / (c₀ - 1) := by rw [inv_mul_eq_div]
   rw [hX]
   linarith only [hfac, hbern, hT']
-
-/-- If `w z ^ ρ ≤ ‖σ z‖` for every `z`, then `ρ ≥ 0`: at `z = p`, `0 < w p ≤ 1` while
-`‖σ p‖ = 1 / p < 1`. -/
-private theorem nonneg_of_forall_rpow_le_norm {p : ℕ} [Fact p.Prime] {K F : Type*} [NormedField K]
-    [NormedAlgebra ℚ_[p] K] [Field F] [NumberField F] (σ : F →+* K) (w : FinitePlace F) {ρ : ℝ}
-    (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) : 0 ≤ ρ := by
-  by_contra! hneg
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  have hw0 : 0 < w (p : F) :=
-    FinitePlace.pos_iff.2 (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-  have hw1 : w (p : F) ≤ 1 := by simpa using FinitePlace.apply_le_one w (p : 𝓞 F)
-  have h1 := Real.one_le_rpow_of_pos_of_le_one_of_nonpos hw0 hw1 hneg.le
-  have h2 : ‖σ (p : F)‖ < 1 := by
-    rw [map_natCast, ← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap', Padic.norm_p]
-    exact inv_lt_one_of_one_lt₀ hp1
-  linarith [hσ (p : F)]
 
 /-- The least `J₀` with `L < q ^ J₀` satisfies `q ^ J₀ ≤ max(1, q L)`. -/
 private theorem exists_lt_pow_and_pow_le_max {q : ℕ} (hq : 1 < q) (L : ℕ) :
@@ -337,7 +322,7 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_parameter_inequalities
     (p : ℝ) ^ (-U) < ‖∏ j, σ (algebraMap E F (β j)) ^ b j - 1‖ := by
   intro N ℓ X Z hfirst U hU
   have hq1 : 1 < q := hqp.one_lt
-  have hρ := nonneg_of_forall_rpow_le_norm (p := p) σ w hσ
+  have hρ := (w.pos_of_forall_rpow_le_norm σ hσ).le
   -- The number of stages, and `Θ = 4 ^ (L₋₁ + 1) ≥ lcm(1, …, L₋₁ + 1)`.
   obtain ⟨J₀, hLJ₀, hqJ₀⟩ := exists_lt_pow_and_pow_le_max hq1 (L none)
   have hJ₀log : (J₀ : ℝ) * Real.log q ≤ Real.log (max 1 ((q : ℝ) * L none)) := by
@@ -351,10 +336,7 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_parameter_inequalities
     hζG he hζ r r' hr hβζ hq hqp hγ hγq hγy hG₁q hx hy hζq hu2 hx₀ hdeg hε hb hb_le L₁ L₀ L hA hLJ₀
     hΞ hΞb S T hcount hc₀ hdeficit hΘ hΘe
   extract_lets P Z₀ at key
-  have hmA : 0 ≤ (Fintype.card ι : ℝ) * A := by
-    rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
-    · simp
-    · exact mul_nonneg (Nat.cast_nonneg _) (le_trans (by positivity) (hA j))
+  have hmA := card_mul_nonneg hA
   have hZ : Z₀ ≤ Module.finrank ℚ F * Z :=
     exponent_le β hV hqp.pos (p ^ kappa p e) S T L₁ L₀ L hJ₀log hmA hc₀
   have hρZ : ρ * Z₀ ≤ ρ * Module.finrank ℚ F * Z := by
