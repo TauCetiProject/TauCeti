@@ -46,14 +46,17 @@ theorem comap_glueMapEquiv_naiveFiltration_int :
       ((PowerSeries.map (algebraMap (∀ p : Nat.Primes, ℤ_[p]) L)).pullbackSnd
         (PowerSeries.map (algebraMap ℚ L)))).comap (glueMapEquiv (exactSquare_int L) : ℤ⟦X⟧ →+* _) =
       (Ideal.span {X}).algFiltration := by
-  rw [comap_glueMapEquiv_naiveFiltration, AlgFiltration.powerSeries_algFiltration_bot]
-  ext1
-  funext n
-  rw [AlgFiltration.comap_ideal, AlgFiltration.map_ideal, Ideal.algFiltration_ideal]
-  cases n with
-  | zero => rw [pow_zero, Ideal.one_eq_top, Ideal.map_top, Ideal.comap_top]
-  | succ n =>
-    rw [Ideal.bot_pow n.succ_ne_zero, Ideal.map_bot]
-    exact Ideal.comap_bot_of_injective _ (algebraMap ℤ ℚ).injective_int
+  have hsat : ((⊥ : Ideal ℤ).algFiltration.map (algebraMap ℤ ℚ)).comap (algebraMap ℤ ℚ) =
+      (⊥ : Ideal ℤ).algFiltration := by
+    ext1
+    funext n
+    rw [AlgFiltration.comap_ideal, AlgFiltration.map_ideal, Ideal.algFiltration_ideal]
+    cases n with
+    | zero => rw [pow_zero, Ideal.one_eq_top, Ideal.map_top, Ideal.comap_top]
+    | succ n =>
+      rw [Ideal.bot_pow n.succ_ne_zero, Ideal.map_bot]
+      exact Ideal.comap_bot_of_injective _ (algebraMap ℤ ℚ).injective_int
+  rw [comap_glueMapEquiv_naiveFiltration _ hsat, ← naiveFiltration_map_algebraMap hsat,
+    isRationalComparison_map.naiveFiltration_eq_algFiltration hsat (by simp)]
 
 end TauCeti.Examples
