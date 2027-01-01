@@ -276,11 +276,16 @@ theorem map_algebraMap (a : DividedPowerAlgebra R M) :
       algebraMap _ (DividedPowerForms S N P) (DividedPowerAlgebra.map S f a) :=
   ExteriorAlgebra.semilinearMap_algebraMap _ a
 
+private theorem map_ι (ω : DividedPowerAlgebra R M ⊗[R] Q) :
+    DividedPowerForms.map S f g (ExteriorAlgebra.ι _ ω) =
+      ExteriorAlgebra.ι _ (mapOneForms S f g ω) := by
+  rw [map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_ι]
+
 @[simp]
 theorem map_ι_tmul (a : DividedPowerAlgebra R M) (q : Q) :
     DividedPowerForms.map S f g (ExteriorAlgebra.ι _ (a ⊗ₜ[R] q)) =
       ExteriorAlgebra.ι _ (DividedPowerAlgebra.map S f a ⊗ₜ[S] g q) := by
-  rw [map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_ι, mapOneForms_tmul]
+  rw [map_ι, mapOneForms_tmul]
 
 /-- The maps of divided-power forms preserve the exterior degree. -/
 theorem map_mem_restrictScalarsIntegerGrading {p : ℤ} {x : DividedPowerForms R M Q}
@@ -320,18 +325,22 @@ theorem liftExterior_derivation_map {π : M →ₗ[R] Q} {π' : N →ₗ[S] P}
         | succ n =>
           rw [derivation_dp_succ, derivation_dp_succ, mapOneForms_tmul,
             DividedPowerAlgebra.map_apply_dp, h]
-      rw [Derivation.leibniz, map_add, map_smulₛₗ, map_smulₛₗ, hx, hm, map_mul,
-        Derivation.leibniz, DividedPowerAlgebra.map_apply_dp]
-      simp
+      rw [Derivation.leibniz, map_add, map_smulₛₗ, map_smulₛₗ, hx, hm]
+      simp [Derivation.leibniz, DividedPowerAlgebra.map_apply_dp]
+  have hι (a : DividedPowerAlgebra R M) :
+      DividedPowerForms.map S f g (ExteriorAlgebra.ι _ (derivation π a)) =
+        ExteriorAlgebra.ι _ (derivation π' (DividedPowerAlgebra.map S f a)) := by
+    rw [map_ι, hd]
   refine (isExtDeriv_liftExterior_derivation π).apply_semilinearMap
     (isExtDeriv_liftExterior_derivation π') hd (fun ω ↦ ?_) x
   induction ω using TensorProduct.inductionOn with
   | tmul a q =>
-    rw [mapOneForms_tmul, Derivation.liftExterior_ι_tmul, Derivation.liftExterior_ι_tmul, map_mul,
-      ExteriorAlgebra.semilinearMap_ι, ExteriorAlgebra.semilinearMap_ι, hd, mapOneForms_tmul,
-      map_one]
+    rw [← map_eq_semilinearMap, mapOneForms_tmul]
+    simp [Derivation.liftExterior_ι_tmul, hι]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- The identity maps of both modules, over unchanged coefficients, induce the identity algebra map
+of the divided-power forms. -/
 @[simp]
 theorem map_id : DividedPowerForms.map R (LinearMap.id : M →ₗ[R] M) (LinearMap.id : Q →ₗ[R] Q) =
     AlgHom.id R _ := by

@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.Category
 public import TauCeti.AlgebraicTopology.DividedPowerSimplex.Pullback
-import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Data.Fin.PredAbove
 
 /-!
 # The simplicial DG algebra of relative divided-power forms
@@ -39,6 +39,13 @@ to `∑_{a + b = r} γₐ(xᵢ) γ_b(xᵢ₊₁)`.
 * `TauCeti.DividedPowerSimplex.map_predAbove_dpCoord_self`,
   `TauCeti.DividedPowerSimplex.map_predAbove_dcoord_self`: the `i`-th degeneracy on `γᵣ(xᵢ)` and
   `dxᵢ`.
+
+## Implementation notes
+
+The simplicial DG algebra, its structure maps and the formulas for faces and degeneracies follow
+the polynomial forms `TauCeti.PolynomialSimplex.simplicialDGAlgebra` of
+`TauCeti/AlgebraicTopology/RationalHomotopy/PolynomialSimplex/Forms.lean`, including the
+computation of the fibre of a degeneracy over the collapsed vertex.
 
 ## References
 
@@ -85,15 +92,17 @@ theorem simplicialDGAlgebra_map_hom {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) 
 `Fin.succAbove i`. -/
 @[simp high]
 theorem simplicialDGAlgebra_map_δ_hom {n : ℕ} (i : Fin (n + 2)) :
-    ((simplicialDGAlgebra R).map (SimplexCategory.δ i).op).hom = pullback R i.succAbove :=
-  (rfl)
+    ((simplicialDGAlgebra R).map (SimplexCategory.δ i).op).hom = pullback R i.succAbove := by
+  rw [simplicialDGAlgebra_map_hom]
+  exact congrArg (pullback R) (SimplexCategory.coe_δ i)
 
 /-- The degeneracy operator `sᵢ`, the image of `SimplexCategory.σ i`, is the pullback along
 `Fin.predAbove i`. -/
 @[simp high]
 theorem simplicialDGAlgebra_map_σ_hom {n : ℕ} (i : Fin (n + 1)) :
-    ((simplicialDGAlgebra R).map (SimplexCategory.σ i).op).hom = pullback R i.predAbove :=
-  (rfl)
+    ((simplicialDGAlgebra R).map (SimplexCategory.σ i).op).hom = pullback R i.predAbove := by
+  rw [simplicialDGAlgebra_map_hom]
+  exact congrArg (pullback R) (SimplexCategory.coe_σ i)
 
 end Simplicial
 
@@ -129,10 +138,8 @@ theorem map_succAbove_dcoord_succAbove (i : Fin (n + 2)) (j : Fin (n + 1)) :
 theorem map_predAbove_dpCoord_self (i : Fin (n + 1)) (r : ℕ) :
     DividedPowerSimplex.map S i.predAbove (dpCoord R (Fin (n + 1)) r i) =
       ∑ a ∈ Finset.antidiagonal r,
-        dpCoord S (Fin (n + 2)) a.1 i.castSucc * dpCoord S (Fin (n + 2)) a.2 i.succ := by
-  refine map_dpCoord_of_fiber_eq_pair S _ Fin.castSucc_lt_succ.ne (fun l ↦ ?_) r
-  simp only [Fin.ext_iff, Fin.val_predAbove, Fin.val_castSucc, Fin.val_succ]
-  split_ifs <;> omega
+        dpCoord S (Fin (n + 2)) a.1 i.castSucc * dpCoord S (Fin (n + 2)) a.2 i.succ :=
+  map_dpCoord_of_fiber_eq_pair S _ Fin.castSucc_lt_succ.ne (fun _ ↦ Fin.predAbove_eq_self_iff) r
 
 /-- The `i`-th degeneracy sends `dxᵢ` to `dxᵢ + dxᵢ₊₁`. -/
 theorem map_predAbove_dcoord_self (i : Fin (n + 1)) :
