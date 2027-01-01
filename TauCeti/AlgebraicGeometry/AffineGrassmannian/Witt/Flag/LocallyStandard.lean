@@ -205,11 +205,12 @@ private theorem exists_map_ne_zero_and_isStandardChain
       rw [← RingHom.comp_apply, hψ]
       exact isUnit_of_mul_isUnit_right hfa
 
+omit [CharP S p] in
 /-- **Flags are translates of the standard chain locally on `Spec S`.** Let `Λ` be a tuple of Witt
-vector lattices over a perfect ring `S` of characteristic `p`. Its base change to every perfect
-field is a translate of the standard chain if and only if there are finitely many `f ∈ S` which
-generate the unit ideal such that the base change of `Λ` to each `S[1/f]` is one. -/
-theorem forall_isStandardChain_awayNatCastBaseChange_iff :
+vector lattices over a perfect ring `S` with `p = 0`. Its base change to every perfect field of
+characteristic `p` is a translate of the standard chain if and only if there are finitely many
+`f ∈ S` which generate the unit ideal such that the base change of `Λ` to each `S[1/f]` is one. -/
+theorem forall_isStandardChain_awayNatCastBaseChange_iff (hp : (p : S) = 0) :
     (∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K),
       IsStandardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))
         fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ)) ↔
@@ -218,7 +219,9 @@ theorem forall_isStandardChain_awayNatCastBaseChange_iff :
         fun i ↦ (Λ i).awayNatCastBaseChange
           (WittVector.map (algebraMap S (Localization.Away f))) := by
   refine ⟨fun hΛ ↦ ?_, fun ⟨s, hs, hΛ⟩ K _ _ _ φ ↦ ?_⟩
-  · suffices h : Ideal.span {f : S | IsStandardChain
+  · obtain _ | _ := subsingleton_or_charP_of_natCast_eq_zero Fact.out hp
+    · exact ⟨∅, Subsingleton.elim _ _, by simp⟩
+    suffices h : Ideal.span {f : S | IsStandardChain
         (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 (Localization.Away f)))
           fun i ↦ (Λ i).awayNatCastBaseChange
             (WittVector.map (algebraMap S (Localization.Away f)))} = ⊤ by
@@ -226,7 +229,7 @@ theorem forall_isStandardChain_awayNatCastBaseChange_iff :
       exact ⟨s, hs', hs⟩
     by_contra h
     obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ h
-    obtain ⟨K, _, _, _, φ, hφ⟩ := M.exists_ringHom_perfectField_ker_eq (CharP.cast_eq_zero S p)
+    obtain ⟨K, _, _, _, φ, hφ⟩ := M.exists_ringHom_perfectField_ker_eq hp
     obtain ⟨f, hφf, hf⟩ := exists_map_ne_zero_and_isStandardChain hΛ φ
     exact hφf (hφ.ge (hle (Ideal.subset_span hf)))
   · obtain ⟨f, hfs, hf : φ f ≠ 0⟩ := Set.not_subset.1 fun h ↦

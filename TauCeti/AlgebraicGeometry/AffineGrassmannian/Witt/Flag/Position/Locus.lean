@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Admissible
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.PerfectClosure
 
 /-!
 # Admissible loci in the Witt vector affine flag variety
@@ -47,13 +48,18 @@ without a point, which is not closed.
 * `TauCeti.AffineGrassmannian.mem_wittChainPositionInLocus_iff_wittChainPositionSet_eq_univ`: over
   a ring `S` of characteristic `p`, the points of the locus are those where the set of primes
   `wittChainPositionSet` is all of `Spec S`.
+* `TauCeti.AffineGrassmannian.mem_wittChainPositionInLocus_empty`: the locus for the empty set of
+  labels is empty.
 * `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittChainPositionInLocus_ι`: whether a point over
   a perfect field lies in the locus can be tested over an extension field.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittChainPositionInLocus_iff` and
   `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittAdmissibleLocus_iff`: for a lower set `A`,
   and in particular for the admissible set, the locus is closed.
-* `TauCeti.AffineGrassmannian.mem_wittAdmissibleLocus_iff_of_isField`: the points of the admissible
-  locus over a perfect field.
+* `TauCeti.AffineGrassmannian.mem_wittAdmissibleLocus` and
+  `TauCeti.AffineGrassmannian.mem_wittAdmissibleLocus_iff_of_isField`: the points of the admissible
+  locus over a ring and over a perfect field.
+* `TauCeti.AffineGrassmannian.wittAdmissibleLocus_comp_perm`: the admissible locus depends only on
+  the conjugacy class of `μ`.
 * `TauCeti.AffineGrassmannian.wittAdmissibleLocus_eq_wittChainPositionLocus` and
   `TauCeti.AffineGrassmannian.mem_wittAdmissibleLocus_zero`: the admissible locus of a central
   cocharacter is a single stratum, and for `μ = 0` it is the locus where `α` and `β` agree and are
@@ -171,8 +177,27 @@ theorem wittChainPositionInLocus_singleton
     wittChainPositionInLocus {w} α β = wittChainPositionLocus w α β := by
   ext S x
   rw [mem_wittChainPositionInLocus, mem_wittChainPositionLocus]
-  refine forall₅_congr fun _ _ _ _ _ ↦ hasWittChainPositionIn_iff.trans ?_
-  simp only [Set.mem_singleton_iff, exists_eq_left]
+  exact forall₅_congr fun _ _ _ _ _ ↦ hasWittChainPositionIn_singleton (S := S.obj)
+
+/-- The points of the locus for a single label `w`. This rule comes before the general one for
+membership, so that `simp` reaches the normal form of `wittChainPositionLocus w α β`. -/
+@[simp↓ high]
+theorem mem_wittChainPositionInLocus_singleton
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)} {x : F.obj S} :
+    x ∈ (wittChainPositionInLocus {w} α β).obj S ↔ x ∈ (wittChainPositionLocus w α β).obj S := by
+  rw [wittChainPositionInLocus_singleton]
+
+/-- The locus for the empty set of labels is empty: it has a point over `S` only if `S` is the zero
+ring. -/
+@[simp↓ high]
+theorem mem_wittChainPositionInLocus_empty {x : F.obj S} :
+    x ∈ (wittChainPositionInLocus ∅ α β).obj S ↔ Subsingleton S.obj := by
+  rw [mem_wittChainPositionInLocus]
+  refine ⟨fun h ↦ not_nontrivial_iff_subsingleton.1 fun _ ↦ ?_, fun _ _ _ _ _ φ ↦
+    (not_nontrivial S.obj φ.domain_nontrivial).elim⟩
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal S.obj
+  obtain ⟨K, _, _, _, φ, -⟩ := m.exists_ringHom_perfectField_ker_eq S.property.natCast_eq_zero
+  exact not_hasWittChainPositionIn_empty (h φ)
 
 /-- The locus where the relative position is `w` is contained in the locus for `A`, if `w ∈ A`. -/
 theorem wittChainPositionLocus_le_wittChainPositionInLocus
@@ -269,6 +294,20 @@ theorem wittAdmissibleLocus_def (μ : Fin (n + 1) → ℤ) : wittAdmissibleLocus
       (diagonalRootBase.{v} n).admissibleSet fun i ↦ μ i.down) α β :=
   (rfl)
 
+/-- A point `x` lies in the admissible locus of `μ` exactly when, at every perfect field point,
+`α x` and `β x` are flags in relative position `w` for some `w` in the `μ`-admissible set. -/
+@[simp↓]
+theorem mem_wittAdmissibleLocus {μ : Fin (n + 1) → ℤ} {x : F.obj S} :
+    x ∈ (wittAdmissibleLocus.{w, u, v} α β μ).obj S ↔
+      ∀ ⦃K : Type w⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S.obj →+* K),
+        ∃ w, diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1) w ∈
+            (diagonalRootBase.{v} n).admissibleSet (fun i ↦ μ i.down) ∧
+          HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) w
+            (fun i ↦ (α.app S x i).awayNatCastBaseChange (WittVector.map φ))
+            fun i ↦ (β.app S x i).awayNatCastBaseChange (WittVector.map φ) := by
+  rw [wittAdmissibleLocus_def, mem_wittChainPositionInLocus]
+  exact forall₅_congr fun _ _ _ _ _ ↦ hasWittChainPositionIn_iff (S := S.obj)
+
 /-- Over a perfect field, a point `x` lies in the admissible locus of `μ` exactly when `α x` and
 `β x` are in relative position `w` for some `w` in the `μ`-admissible set. -/
 theorem mem_wittAdmissibleLocus_iff_of_isField (hS : IsField S.obj) {μ : Fin (n + 1) → ℤ}
@@ -278,6 +317,47 @@ theorem mem_wittAdmissibleLocus_iff_of_isField (hS : IsField S.obj) {μ : Fin (n
         x ∈ (wittChainPositionLocus w α β).obj S := by
   simp only [wittAdmissibleLocus_def, mem_wittChainPositionInLocus_iff_of_isField hS,
     Set.mem_preimage]
+
+/-- At a point of the admissible locus, `α` takes values in the affine flag variety. -/
+theorem wittAdmissibleLocus_le_preimage_left (μ : Fin (n + 1) → ℤ) :
+    wittAdmissibleLocus.{w, u, v} α β μ ≤ (wittFlags p k (n + 1)).preimage α := by
+  rw [wittAdmissibleLocus_def]
+  exact wittChainPositionInLocus_le_preimage_left
+
+/-- At a point of the admissible locus, `β` takes values in the affine flag variety. -/
+theorem wittAdmissibleLocus_le_preimage_right (μ : Fin (n + 1) → ℤ) :
+    wittAdmissibleLocus.{w, u, v} α β μ ≤ (wittFlags p k (n + 1)).preimage β := by
+  rw [wittAdmissibleLocus_def]
+  exact wittChainPositionInLocus_le_preimage_right
+
+/-- The preimage of the admissible locus under a natural map `f` is the admissible locus for `f ≫ α`
+and `f ≫ β`. -/
+@[simp]
+theorem preimage_wittAdmissibleLocus (μ : Fin (n + 1) → ℤ) (f : G ⟶ F) :
+    (wittAdmissibleLocus.{w, u, v} α β μ).preimage f =
+      wittAdmissibleLocus.{w, u, v} (f ≫ α) (f ≫ β) μ := by
+  simp only [wittAdmissibleLocus_def, preimage_wittChainPositionInLocus]
+
+variable (α β) in
+/-- A point over a perfect field lies in the admissible locus if this holds over some perfect
+extension field. -/
+theorem isFieldwiseEmbedding_wittAdmissibleLocus_ι (μ : Fin (n + 1) → ℤ) :
+    IsFieldwiseEmbedding (wittAdmissibleLocus.{w, u, v} α β μ).ι := by
+  rw [wittAdmissibleLocus_def]
+  exact isFieldwiseEmbedding_wittChainPositionInLocus_ι _ α β
+
+/-- **The admissible locus depends only on the conjugacy class of the cocharacter**: permuting the
+coordinates of `μ` does not change it. -/
+@[simp]
+theorem wittAdmissibleLocus_comp_perm (μ : Fin (n + 1) → ℤ) (σ : Perm (Fin (n + 1))) :
+    wittAdmissibleLocus.{w, u, v} α β (μ ∘ σ) = wittAdmissibleLocus.{w, u, v} α β μ := by
+  rw [wittAdmissibleLocus_def, wittAdmissibleLocus_def,
+    (diagonalRootBase.{v} n).admissibleSet_eq_of_mem_orbit (μ := fun i ↦ μ i.down)]
+  -- The linear part of the element `σ⁻¹` of the Iwahori–Weyl group carries `μ` to `μ ∘ σ`.
+  refine ⟨⟨_, (RootPairing.mem_extendedAffineWeylGroup_iff _).1
+    (diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1) (.inr σ⁻¹)).property |>.1⟩,
+    funext fun i ↦ ?_⟩
+  exact (diagonalExtendedAffineWeylGroupMulEquiv_linear_apply _ _ i).trans (by simp)
 
 /-- **The admissible locus is closed.** If `x` is a point of `F` over `S` such that `α x` is a point
 of the affine flag variety, then there is an ideal `J` of `S` such that the image of `x` along
@@ -311,7 +391,7 @@ theorem wittAdmissibleLocus_eq_wittChainPositionLocus {μ : Fin (n + 1) → ℤ}
 /-- The admissible locus of the trivial cocharacter consists of the points where `α` and `β` are
 equal flags. In particular, if `α` is the constant map to the standard chain and `β` the inclusion
 of the affine flag variety, then this locus is the base point. -/
-@[simp]
+@[simp↓ high]
 theorem mem_wittAdmissibleLocus_zero {x : F.obj S} :
     x ∈ (wittAdmissibleLocus.{w, u, v} α β 0).obj S ↔
       α.app S x ∈ (wittFlags p k (n + 1)).obj S ∧ α.app S x = β.app S x := by

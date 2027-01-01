@@ -136,6 +136,28 @@ theorem HasWittChainPositionIn.mono (h : HasWittChainPositionIn A Λ Λ' φ) (hA
     HasWittChainPositionIn B Λ Λ' φ :=
   h.imp fun _ hw ↦ hw.imp_left (hAB ·)
 
+/-- For a single label `w` the condition is that the relative position is `w`. -/
+@[simp]
+theorem hasWittChainPositionIn_singleton
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} :
+    HasWittChainPositionIn {w} Λ Λ' φ ↔
+      HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) w
+        (fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ))
+        fun i ↦ (Λ' i).awayNatCastBaseChange (WittVector.map φ) := by
+  simp only [hasWittChainPositionIn_iff, Set.mem_singleton_iff, exists_eq_left]
+
+/-- No relative position lies in the empty set. -/
+@[simp]
+theorem not_hasWittChainPositionIn_empty : ¬ HasWittChainPositionIn ∅ Λ Λ' φ := by
+  simp only [hasWittChainPositionIn_iff, Set.mem_empty_iff_false, false_and, exists_false,
+    not_false_eq_true]
+
+/-- At a field point, the relative position lies in `A ∪ B` if and only if it lies in `A` or in `B`.
+-/
+theorem hasWittChainPositionIn_union : HasWittChainPositionIn (A ∪ B) Λ Λ' φ ↔
+    HasWittChainPositionIn A Λ Λ' φ ∨ HasWittChainPositionIn B Λ Λ' φ := by
+  simp only [hasWittChainPositionIn_iff, Set.mem_union, or_and_right, exists_or]
+
 /-- Exchanging the two flags inverts their relative position. -/
 theorem hasWittChainPositionIn_inv_iff :
     HasWittChainPositionIn A⁻¹ Λ' Λ φ ↔ HasWittChainPositionIn A Λ Λ' φ := by
@@ -199,7 +221,11 @@ theorem wittChainPositionSet_mono (h : A ⊆ B) :
 /-- There is no prime where the relative position lies in the empty set. -/
 @[simp]
 theorem wittChainPositionSet_empty : wittChainPositionSet ∅ Λ Λ' = ∅ :=
-  Set.eq_empty_of_forall_notMem fun _ ⟨_, hw, _⟩ ↦ hw
+  Set.eq_empty_of_forall_notMem fun _ ↦ not_hasWittChainPositionIn_empty
+
+/-- Exchanging `Λ` and `Λ'` inverts the relative positions. -/
+theorem wittChainPositionSet_inv : wittChainPositionSet A⁻¹ Λ' Λ = wittChainPositionSet A Λ Λ' :=
+  Set.ext fun _ ↦ hasWittChainPositionIn_inv_iff
 
 /-- The set for a union is the union of the sets. -/
 theorem wittChainPositionSet_iUnion {I : Sort*}
@@ -212,9 +238,8 @@ theorem wittChainPositionSet_iUnion {I : Sort*}
 /-- The set for the union of `A` and `B` is the union of the sets for `A` and for `B`. -/
 theorem wittChainPositionSet_union :
     wittChainPositionSet (A ∪ B) Λ Λ' =
-      wittChainPositionSet A Λ Λ' ∪ wittChainPositionSet B Λ Λ' := by
-  simp only [Set.union_eq_iUnion, wittChainPositionSet_iUnion, Bool.apply_cond
-    (wittChainPositionSet · Λ Λ')]
+      wittChainPositionSet A Λ Λ' ∪ wittChainPositionSet B Λ Λ' :=
+  Set.ext fun _ ↦ hasWittChainPositionIn_union
 
 /-- **Base change.** The preimage of the set under the map of spectra given by `f : S → T` is the
 set for the base changes of `Λ` and `Λ'` along `f`. -/
@@ -642,7 +667,8 @@ private theorem isClosed_wittChainPositionSet_bruhatIic
         fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ))
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
     IsClosed (wittChainPositionSet (bruhatIic.{v} w) Λ Λ') := by
-  obtain ⟨s, hs, hsΛ⟩ := forall_isStandardChain_awayNatCastBaseChange_iff.1 hΛ
+  obtain ⟨s, hs, hsΛ⟩ :=
+    (forall_isStandardChain_awayNatCastBaseChange_iff (CharP.cast_eq_zero S p)).1 hΛ
   refine (PrimeSpectrum.isClosed_iff_of_span_eq_top hs).2 fun f hf ↦ ?_
   cases subsingleton_or_nontrivial (Localization.Away f)
   · exact Set.subsingleton_of_subsingleton.isClosed
