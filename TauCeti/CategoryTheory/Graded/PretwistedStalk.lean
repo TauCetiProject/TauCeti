@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Graded.MultiplicityFiltration
-import TauCeti.Algebra.DirectSum.Submodule
 
 /-!
 # Pretwisted stalks and triangularity
@@ -77,26 +76,8 @@ included elementary tensors. This gives a common presentation for all filtration
 theorem isTriangularWith_iff_mem_span {N : ℕ} (F : Filtration P.obj N) :
     P.IsTriangularWith F ↔ P.twist ∈ Submodule.span R
       {t | ∃ (i j : C) (f : P.obj.obj i →ₗ[R] P.obj.obj j), f ∈ F.lowering i j ∧
-        ∃ a : homModule (R := R) i j, inclusion P.obj P.obj i j (f ⊗ₜ[R] a) = t} := by
-  classical
-  calc
-    _ ↔ P.twist ∈ DirectSum.piSubmodule (M := Component P.obj P.obj)
-        (fun p ↦ F.loweringComponent p.1 p.2) := by
-      rw [P.isTriangularWith_iff, DirectSum.mem_piSubmodule_iff]
-      simp only [projection_eq_component, Prod.forall, DirectSum.apply_eq_component R]
-    _ ↔ _ := by
-      rw [DirectSum.piSubmodule_eq_iSup_map_lof]
-      simp only [inclusion_eq_lof]
-      apply Iff.of_eq
-      congr 1
-      refine le_antisymm (iSup_le ?_) (Submodule.span_le.mpr ?_)
-      · rintro ⟨i, j⟩
-        refine Submodule.map_le_iff_le_comap.mpr (F.loweringComponent_le_iff.mpr ?_)
-        intro f hf a
-        exact Submodule.subset_span ⟨i, j, f, hf, a, rfl⟩
-      · rintro _ ⟨i, j, f, hf, a, rfl⟩
-        exact Submodule.mem_iSup_of_mem (i, j)
-          (Submodule.mem_map_of_mem (F.tmul_mem_loweringComponent hf a))
+        ∃ a : homModule (R := R) i j, inclusion P.obj P.obj i j (f ⊗ₜ[R] a) = t} :=
+  (P.isTriangularWith_iff F).trans (F.forall_projection_mem_loweringComponent_iff_mem_span P.twist)
 
 /-- For projective Hom-modules, (TM1) for a given filtration says precisely that every
 component, restricted to any step, vanishes modulo the preceding step. -/
