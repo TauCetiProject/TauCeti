@@ -558,7 +558,8 @@ theorem gelfandRadius_le_of_newtonSlopes_eq_zero
   rw [newtonSlopes_def] at h
   have hc0 : 0 ≤ c := by simpa using (norm_nonneg _).trans (hc 1)
   have := max_gelfandRadius_eq_max_spectralValue hD hv hc
-  rw [Polynomial.spectralValue_eq_zero_of_newtonSlopes_eq_zero h, max_eq_left hc0] at this
+  rw [Polynomial.spectralValue_eq_zero_of_newtonSlopes_eq_zero (fun _ ↦ w.top_iff.mp) h,
+    max_eq_left hc0] at this
   exact this ▸ le_max_right c _
 
 end Complete

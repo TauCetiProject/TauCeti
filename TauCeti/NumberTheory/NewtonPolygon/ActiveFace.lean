@@ -268,11 +268,14 @@ theorem rpow_eq_spectralValue_of_mem_newtonSlopes (hb : 1 < b)
   exact rpow_eq_spectralValue_of_monic hb hv (monic_C_mul_of_mul_leadingCoeff_eq_one
     (inv_mul_cancel₀ ha)) (hs ▸ hm) (hs ▸ hle)
 
+end GreatestSlope
+
 /-- If a polynomial `f` has no finite slopes, then all of its coefficients below the degree
 vanish, so its spectral value is `0`. -/
-theorem spectralValue_eq_zero_of_newtonSlopes_eq_zero {f : K[X]} (h : f.newtonSlopes v = 0) :
-    spectralValue f = 0 := by
-  have hcard := card_newtonSlopes f v fun x hx ↦ v.top_iff.mp hx
+theorem spectralValue_eq_zero_of_newtonSlopes_eq_zero {R : Type*} [SeminormedRing R]
+    {v : AddValuation R (WithTop ℝ)} (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (h : f.newtonSlopes v = 0) : spectralValue f = 0 := by
+  have hcard := card_newtonSlopes f v hv
   rw [h, Multiset.card_zero] at hcard
   refine le_antisymm (ciSup_le fun i ↦ ?_) (spectralValue_nonneg f)
   rcases lt_or_ge i f.natDegree with hi | hi
@@ -280,7 +283,5 @@ theorem spectralValue_eq_zero_of_newtonSlopes_eq_zero {f : K[X]} (h : f.newtonSl
       coeff_eq_zero_of_lt_natTrailingDegree (by omega), norm_zero, one_div, ← Nat.cast_sub hi.le,
       Real.zero_rpow (inv_ne_zero (by exact_mod_cast (Nat.sub_pos_of_lt hi).ne'))]
   · rw [spectralValueTerms_of_natDegree_le _ hi]
-
-end GreatestSlope
 
 end Polynomial
