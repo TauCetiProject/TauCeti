@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Dilatation
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Line
+import Mathlib.Analysis.Complex.Conformal
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Plane
@@ -219,18 +220,19 @@ theorem ProjectsPositivelyAt.projectedBeltramiNorm_lt_one (h : J.ProjectsPositiv
     rw [J.projectedBeltramiNorm_eq_zero_of_mfderiv_eq_zero (ContinuousLinearMap.ext h0)]
     exact one_pos
 
-/-- **The projected Beltrami norm is a Beltrami coefficient.** Where `dp` is surjective with
-`J`-invariant kernel and `J` projects positively, the projected Beltrami norm is the modulus of the
-Beltrami coefficient of the complex structure induced by `J` on the tangent space of the surface. -/
+/-- **The projected Beltrami norm is a Beltrami coefficient.** Where `dp` is surjective and `J`
+projects positively, the projected Beltrami norm is the modulus of the Beltrami coefficient of the
+complex structure induced by `J` on the tangent space of the surface. -/
 theorem ProjectsPositivelyAt.projectedBeltramiNorm_eq_norm_coefficientEquiv
-    (h : J.ProjectsPositivelyAt p y) (hs : Function.Surjective (mfderiv I' 𝓘(ℝ, ℂ) p y))
-    (hJ : ∀ v, mfderiv I' 𝓘(ℝ, ℂ) p y v = 0 →
-      mfderiv I' 𝓘(ℝ, ℂ) p y (J.almostComplexStructureAt y v) = 0) :
+    (h : J.ProjectsPositivelyAt p y) (hs : Function.Surjective (mfderiv I' 𝓘(ℝ, ℂ) p y)) :
     J.projectedBeltramiNorm p y = ‖(Beltrami.coefficientEquiv
-      ⟨_, (projectsPositivelyAt_iff_tames_descend hs hJ).1 h⟩).val‖ := by
+      ⟨_, (projectsPositivelyAt_iff_tames_descend hs fun v hv ↦
+        (congrArg _ (J.almostComplexStructureAt_apply y v)).trans
+          (h.mfderiv_apply_eq_zero hv)).1 h⟩).val‖ := by
   obtain ⟨v, hv⟩ := hs (1 : ℂ)
   have hv0 : mfderiv I' 𝓘(ℝ, ℂ) p y v ≠ 0 := hv ▸ one_ne_zero (α := ℂ)
-  have hK := (J.almostComplexStructureAt y).descend_apply _ hs hJ v
+  have hK := (J.almostComplexStructureAt y).descend_apply _ hs (fun v hv ↦
+    (congrArg _ (J.almostComplexStructureAt_apply y v)).trans (h.mfderiv_apply_eq_zero hv)) v
   simp only [ContinuousLinearMap.coe_coe, almostComplexStructureAt_apply] at hK
   rw [hv] at hK
   rw [Beltrami.norm_coefficientEquiv, h.projectedBeltramiNorm_eq hv0]
@@ -280,12 +282,10 @@ private theorem exists_continuousAt_mul_mfderiv (hp : ContMDiffAt I' 𝓘(ℝ, �
       have h := continuousLinearMapAt_trivializationAt_ofComplexManifold hz (1 : ℂ)
       refine .trans (congrArg (T.continuousLinearMapAt ℝ (p z)) ?_) h
       exact ((ofComplexManifold_apply (p z) (1 : ℂ)).trans (mul_one I)).symm
-    refine (ContinuousLinearMap.apply_eq_re_smul_one_add_im_smul_I (F := ℂ)
-      (T.continuousLinearMapAt ℝ (p z)) a).trans ?_
-    refine (congrArg (fun w ↦ a.re • c z + a.im • w) hI).trans ?_
-    conv_rhs => rw [← re_add_im a]
-    simp only [real_smul]
-    ring
+    have h := real_linearMap_map_smul_complex
+      (ℓ := (T.continuousLinearMapAt ℝ (p z) : ℂ →L[ℝ] ℂ).toLinearMap) hI a 1
+    simp only [smul_eq_mul, mul_one] at h
+    exact h.trans (mul_comm _ _)
   -- The coordinate of a continuous field along `p` is continuous.
   have key (V : ∀ z : X, TangentSpace I' z)
       (hV : ContMDiffAt I' I'.tangent 0 (fun z ↦ TotalSpace.mk' E z (V z)) y) :
