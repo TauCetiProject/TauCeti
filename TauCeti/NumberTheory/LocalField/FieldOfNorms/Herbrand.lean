@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.FieldOfNorms.ArithmeticallyProfinite
 public import TauCeti.RingTheory.LocalRing.Herbrand.Filtration
 public import TauCeti.Topology.Algebra.Group.Filtration.PiecewiseAffine
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
 # Herbrand functions of arithmetically profinite extensions
@@ -37,12 +36,6 @@ namespace IntermediateField.IsArithmeticallyProfinite
 
 variable {K : Type*} [Field K] {L : IntermediateField K (AlgebraicClosure K)}
   {O : ValuationSubring (AlgebraicClosure K)}
-
-/-- For an APF extension, every join `G_K^u ⊔ G_L` has finite index in the absolute Galois group. -/
-theorem finiteIndex_sup_fixingSubgroup (h : L.IsArithmeticallyProfinite O) (u : ℝ) :
-    (absoluteUpperRamificationGroup K O u ⊔ L.fixingSubgroup).FiniteIndex := by
-  have := Subgroup.quotient_finite_of_isOpen _ (isArithmeticallyProfinite_iff.mp h u)
-  exact Subgroup.finiteIndex_of_finite_quotient
 
 private theorem finiteIndex_filtration_sup_fixingSubgroup (h : L.IsArithmeticallyProfinite O)
     (hO : O.decompositionSubgroup K = ⊤) :
