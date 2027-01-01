@@ -103,12 +103,13 @@ private theorem mem_ker_faces_succ (B : Coefficient k S₀) (n : ℕ)
     (x : (word G B (n + 2)).space) :
     x ∈ ((faces G B (n + 1)).restrictScalars k).ker ↔
       rTensorRight k V S₀ᵐᵒᵖ (faces G B n) x = 0 ∧ lastFace G (word G B n).space x = 0 := by
-  rw [faces_succ, LinearMap.mem_ker, LinearMap.restrictScalars_apply]
+  rw [LinearMap.mem_ker, LinearMap.restrictScalars_apply, faces_succ]
   -- The successor target has the product carrier of `Coefficient.prod`.
   -- Expose its two coordinates and the componentwise zero.
   change (rTensorRight k V S₀ᵐᵒᵖ (faces G B n) x, lastFaceRight G (word G B n) x) =
     (0, 0) ↔ _
-  rw [lastFaceRight_apply, Prod.mk.injEq]
+  -- The argument of the last face is the recursive word with two `snocLetter`s exposed.
+  erw [lastFaceRight_apply, Prod.mk.injEq]
 
 variable [IsSemisimpleRing (G.piece 0)]
 
@@ -131,8 +132,9 @@ theorem ker_faces (B : Coefficient k S₀) : ∀ n,
     erw [← ker_snoc G (B := word G B (n + 1))
       (D := faceTarget G B n) (faces G B n)]
     ext x
-    rw [mem_ker_faces_succ, Submodule.mem_inf, LinearMap.mem_ker,
-      LinearMap.restrictScalars_apply, LinearMap.mem_ker]
+    -- Membership in the intersection of the two kernels is definitionally the pair
+    -- of zero equations. Restricting scalars leaves the value of the first map unchanged.
+    exact mem_ker_faces_succ G B n x
 
 /-- The kernel over the opposite base identifies with the right strand itself. -/
 theorem ker_faces_eq_rightStrand (B : Coefficient k S₀) (n : ℕ) :
