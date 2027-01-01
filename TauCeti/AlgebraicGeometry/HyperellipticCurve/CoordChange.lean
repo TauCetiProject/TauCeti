@@ -519,6 +519,42 @@ noncomputable instance : MulAction (CoordChange R g) (Model R g) where
         homogSubst_mul_matrix, add_homogSubst, ofNat_mul_homogSubst, C_mul_homogSubst]
       linear_combination (2 * C ((γ₁.e⁻¹ : Rˣ) : R) * γ₁.t) * hu
 
+/-! ### The substitution identity -/
+
+/-- For a change of coordinates in any `R`-algebra, if
+`a x' + b = D m` and `D ^ (g + 1) Y = e y' + t(x')` for `D = c x' + d`, then substituting
+`x = m`, `y = Y` into the equation of `W` gives, after multiplying by `D ^ (2g + 2)`, the
+equation of `γ • W` at `(x', y')` multiplied by `e²`. -/
+theorem pow_mul_equation_eq (γ : CoordChange R g) (W : Model R g) {L : Type*}
+    [CommRing L] [Algebra R L] {x' y' m Y : L}
+    (hm : algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 0 0) * x' +
+        algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 0 1) =
+      (algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 0) * x' +
+        algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 1)) * m)
+    (hY : (algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 0) * x' +
+        algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 1)) ^ (g + 1) * Y =
+      algebraMap R L γ.e * y' + aeval x' γ.t) :
+    (algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 0) * x' +
+        algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 1)) ^ (2 * g + 2) *
+        (Y ^ 2 + aeval m W.h * Y - aeval m W.f) =
+      algebraMap R L γ.e ^ 2 * (y' ^ 2 + aeval x' (γ • W).h * y' - aeval x' (γ • W).f) := by
+  have hF := aeval_homogSubst_of_eq_mul W.natDegree_f_le _ hm
+  have hH := aeval_homogSubst_of_eq_mul W.natDegree_h_le _ hm
+  set D := algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 0) * x' +
+    algebraMap R L ((γ.M : Matrix (Fin 2) (Fin 2) R) 1 1)
+  set E := algebraMap R L γ.e
+  set I := algebraMap R L ((γ.e⁻¹ : Rˣ) : R)
+  set T := aeval x' γ.t
+  set F := aeval x' (W.f.homogSubst (2 * g + 2) γ.M)
+  set H := aeval x' (W.h.homogSubst (g + 1) γ.M)
+  have hEI : E * I = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+  have hh : aeval x' (γ • W).h = I * (2 * T + H) := by simp [smul_h, I, T, H, map_ofNat]
+  have hf : aeval x' (γ • W).f = I ^ 2 * (F - T ^ 2 - H * T) := by simp [smul_f, I, T, H, F]
+  clear_value D E I T F H
+  rw [hh, hf]
+  linear_combination (D ^ (g + 1) * Y + E * y' + T + H) * hY -
+    D ^ (g + 1) * Y * hH + hF + (-(E * (2 * T + H) * y') + (E * I + 1) * (F - T ^ 2 - H * T)) * hEI
+
 /-! ### The Weierstrass form and base change -/
 
 /-- **The Weierstrass form after a change of coordinates.** The form `4f' + h'²` of `γ • W` is
