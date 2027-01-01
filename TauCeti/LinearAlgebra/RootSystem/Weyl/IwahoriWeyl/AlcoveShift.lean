@@ -64,6 +64,8 @@ then the codimension.
   preserving the base preserves the length.
 * `RootPairing.Base.exists_diagramAut_eq_conj`: for a based automorphism `σ` and an element `ω` of
   length zero, `Ad(ω) ∘ σ` acts on the affine Weyl group as a diagram automorphism.
+* `RootPairing.Base.exists_conjExtendedAffineWeylGroup_inclusion_simple_eq`: a based automorphism
+  permutes the simple reflections of the affine Weyl group.
 * `RootPairing.Base.iwahoriWeylLength_ofIdx_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_ofIdx`: multiplication by a simple reflection of the
   finite Weyl group changes the length by `1`, with the sign given by a shift along the simple root.
@@ -426,6 +428,18 @@ theorem exists_diagramAut_eq_conj (σ : b.basedAut) (ω : P.componentAlcoveStabi
         b.iwahoriWeylLength_conjExtendedAffineWeylGroup σ.property,
         iwahoriWeylLength_inclusion_affineWeylGroup]
   exact ⟨e, he, fun x ↦ by rw [← h, hψ]⟩
+
+variable {b} in
+/-- **A based automorphism permutes the simple reflections** of the affine Weyl group. -/
+theorem exists_conjExtendedAffineWeylGroup_inclusion_simple_eq (σ : b.basedAut)
+    (s : b.AffineDynkinNode) :
+    ∃ t, P.conjExtendedAffineWeylGroup σ
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) =
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t) := by
+  obtain ⟨e, he, h⟩ := exists_diagramAut_eq_conj σ 1
+  exact ⟨e s, by simpa using (h (b.componentAffineWeylCoxeterSystem.simple s)).symm⟩
 
 /-- **Left multiplication by a simple reflection changes the length by one.** For a simple root `αᵢ`
 with reflection `s`, `ℓ(s f) = ℓ(f) + 1` if the shift of `f` along `αᵢ` is nonnegative, and
