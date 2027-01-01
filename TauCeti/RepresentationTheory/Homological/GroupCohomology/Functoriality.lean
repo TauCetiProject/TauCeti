@@ -253,6 +253,31 @@ theorem map_bijective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} {f : G 
     map_congr (by ext; simp [e]) (by ext; simp [e']) n
   exact h ▸ (mapIso e e' he n).toLinearEquiv.bijective
 
+/-- A group isomorphism preserves singleness of `H¹` of matching representations. -/
+theorem subsingleton_H1_of_mulEquiv {H M : Type u} [Group H]
+    [AddCommGroup M] [Module k M] (e : G ≃* H)
+    (ρ : Representation k G M) (σ : Representation k H M)
+    (heq : ∀ g, ρ g = σ (e g))
+    (h : Subsingleton (H1 (Rep.of ρ))) :
+    Subsingleton (H1 (Rep.of σ)) := by
+  let f : G →* H := e.toMonoidHom
+  have hf : Function.Bijective f := e.bijective
+  let φ : Rep.res f (Rep.of σ) ⟶ Rep.of ρ := Rep.ofHom
+    { toLinearMap := LinearMap.id
+      isIntertwining' := fun g => by
+        ext v
+        simp only [LinearMap.id_comp, LinearMap.comp_id, MonoidHom.comp_apply]
+        have hg : ρ g = σ (f g) := heq g
+        rw [← hg] }
+  have hφ : Function.Bijective (Rep.Hom.hom φ) := by
+    constructor
+    · intro a b hab
+      exact hab
+    · intro a
+      exact ⟨a, rfl⟩
+  have hbij := map_bijective hf hφ 1
+  exact ⟨fun x y => hbij.1 (Subsingleton.elim _ _)⟩
+
 /-- In degree zero, a compatible pair `(f, φ)` with `φ` injective induces an injection: on
 invariants it is the restriction of `φ`. No hypothesis on `f` is needed. -/
 theorem map_zero_injective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} (f : G →* H)
