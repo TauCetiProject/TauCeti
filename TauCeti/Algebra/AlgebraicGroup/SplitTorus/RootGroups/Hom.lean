@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Reindex
 import TauCeti.Algebra.Bialgebra.Equiv
-import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
@@ -103,9 +102,10 @@ theorem rootHom_comp_eq_scaleBialgHom_comp [Module.Projective R (Bialgebra.Cotan
     rw [T.hom_reindex_coordinateMap, ← hα]
     exact ((D.hasConjugationWeight i).scale c).mapDomainBialgHom_comp _
   · have hn' : e.weightEquiv.toAddEquiv.symm (n • Q.root (e.indexEquiv i)) = n • P.root i := by
-      rw [← hroot, ← map_nsmul]
-      exact e.weightEquiv.toAddEquiv.symm_apply_apply _
+      rw [map_nsmul, (AddEquiv.symm_apply_eq _).mpr (by simpa using hroot.symm)]
     rw [← ofAdd_nsmul]
+    -- The next two lemmas are about characters of the standard torus. These are the elements of the
+    -- lattice by definition, but not syntactically, so `rw` does not find the left-hand sides.
     refine (T.adjointWeightSpace_reindex _ _).trans ?_
     rw [hn']
     exact (congrArg _ (ofAdd_nsmul n _)).trans (D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn)

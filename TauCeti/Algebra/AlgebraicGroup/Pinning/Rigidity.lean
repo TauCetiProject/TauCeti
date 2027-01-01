@@ -102,9 +102,9 @@ theorem baseChange_comapOfIso_injective_of_rootGroups (P : Pinning R L r)
       (((P.baseChange S).isSimpleRoot_comapOfIso_iff f _).mpr hS)
     rw [comapOfIso_rootVector, comapOfIso_rootVector, hc S, map_smul, map_smul] at hv
     exact (c.isUnit.map (algebraMap R S)).smul_left_cancel.mp hv
-  · refine (congrArg (Derivation.adjointWeightSpace · _) (congrArg _
-      (CommHopfAlgCat.coe_ofIso e).symm)).trans ?_
-    rw [← Derivation.map_dualCotangentMap_adjointWeightSpace,
+  · have he : e.hom.hom = (_root_.CommHopfAlgCat.ofIso e).toBialgHom :=
+      (CommHopfAlgCat.coe_ofIso e).symm
+    rw [he, ← Derivation.map_dualCotangentMap_adjointWeightSpace,
       (D.baseChange S).adjointWeightSpace_ofAdd_root_pow_eq_bot i hn, Submodule.map_bot]
 
 /-- **Uniqueness of isomorphisms of pinned groups, in every characteristic.** Let `P` be a pinning

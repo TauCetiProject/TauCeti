@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import Mathlib.LinearAlgebra.RootSystem.Base
-public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RootGroups
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Rigidity

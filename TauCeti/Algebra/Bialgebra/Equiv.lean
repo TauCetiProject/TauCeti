@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Equiv
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Bialgebra equivalences
@@ -59,10 +60,8 @@ theorem symm_trans_apply (e₁ : A ≃ₐc[R] B) (e₂ : B ≃ₐc[R] C) (z : C)
 /-- Composition with a bialgebra equivalence can be cancelled on the left. -/
 @[simp]
 theorem toBialgHom_comp_inj (e : B ≃ₐc[R] C) {f g : A →ₐc[R] B} :
-    e.toBialgHom.comp f = e.toBialgHom.comp g ↔ f = g := by
-  refine ⟨fun h ↦ BialgHom.ext fun a ↦ e.injective ?_, fun h ↦ h ▸ rfl⟩
-  have ha := DFunLike.congr_fun h a
-  rwa [BialgHom.comp_apply, BialgHom.comp_apply] at ha
+    e.toBialgHom.comp f = e.toBialgHom.comp g ↔ f = g :=
+  BialgHom.cancel_left (by rw [coe_toBialgHom]; exact e.injective)
 
 end Trans
 

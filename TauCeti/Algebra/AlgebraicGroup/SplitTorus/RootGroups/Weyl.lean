@@ -440,17 +440,11 @@ theorem weylGroup_eq_map_weylGroup [ConnectedSpace (PrimeSpectrum R)] {H : CommH
   -- An element of the Weyl group of `T` stays in the Weyl group over `E`. The carrier of the base
   -- change is `E ⊗[R] H` by definition, so the hypothesis gives its connectedness.
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := E) H)) := ‹_›
-  have hE := BialgHom.conj_mem_weylGroup_of_baseChange T.surjective (T.baseChange E).surjective
-    (.refl _) (fun h ↦ by
-      rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_tmul, one_smul]
-      exact (DFunLike.congr_fun (MonoidAlgebra.domCongr_refl ..) _).symm) hw
-  rw [BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b
+  have hE := BialgHom.mem_weylGroup_of_baseChange T.surjective (T.baseChange E).surjective
+    (T.baseChange_coordinateMap_hom_one_tmul E) hw
+  rwa [BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b
     (D.baseChange E).nontrivialAdjointWeights_eq_range_root
     (D.baseChange E).reflection_mem_weylGroup] at hE
-  -- The base change does not relabel the characters, so `hE` is about the conjugate of `w` by `1`.
-  have hw' : (MulEquiv.refl _).symm.trans (MulEquiv.trans w (.refl _)) = w :=
-    MulEquiv.ext fun _ ↦ by simp
-  rwa [hw'] at hE
 
 end RootGroups
 
