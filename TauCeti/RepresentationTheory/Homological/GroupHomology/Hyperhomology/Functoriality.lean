@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.BarMap
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
 
 /-!
 # Functoriality of group hyperhomology
@@ -37,6 +38,10 @@ coinvariants with the terms of the bar resolution are exact. For representations
 
 * `MonoidHom.groupHyperhomologyMap_id`, `MonoidHom.groupHyperhomologyMap_comp`:
   compatibility with identities and composites.
+* `MonoidHom.homologyMap_groupHyperhomologyBicomplexMap_f`: on the homology of a column, the induced
+  map of bicomplexes is `groupHomology.map`.
+* `HomologicalComplex.homologyMap_groupHyperhomologyBicomplex_d`: on the homology of the columns,
+  the differential of the bicomplex is the map of group homology induced by that of `C`.
 * `HomologicalComplex.isIso_groupHyperhomologyFunctor_map`: invariance under quasi-isomorphisms.
 * `Rep.groupHyperhomologySingleIso_hom_naturality`: comparison with `groupHomology.map`.
 
@@ -124,6 +129,25 @@ instance isIso_groupHyperhomologyFunctor_map (φ : C ⟶ C') [QuasiIso φ] (n : 
   rw [groupHyperhomologyFunctor_map, ← total_map_groupHyperhomologyBicomplexFunctor_map]
   exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 (h.quasiIsoAt n)
 
+/-- The identification of the homology of the column `p` of the bicomplex computing group
+hyperhomology with the group homology of `C_p` is natural for the differentials of `C`. -/
+@[reassoc]
+lemma homologyMap_groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ)
+    (p p' q : ℕ) :
+    homologyMap (C.groupHyperhomologyBicomplex.d p p') q ≫
+        (C.groupHyperhomologyBicomplexColumnHomologyIso p' q).hom =
+      (C.groupHyperhomologyBicomplexColumnHomologyIso p q).hom ≫
+        groupHomology.map (MonoidHom.id G) (C.d p p') q := by
+  have h : (groupHomology.inhomogeneousChainsIso (C.X p)).inv ≫
+      groupHomology.chainsMap (MonoidHom.id G) (C.d p p') =
+        (Rep.barComplex k G).coinvariantsTensorFunctor.map (C.d p p') ≫
+          (groupHomology.inhomogeneousChainsIso (C.X p')).inv := by
+    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+    exact TauCeti.groupHomology.inhomogeneousChainsIso_hom_naturality (C.d p p')
+  rw [groupHomology.map]
+  simp only [groupHyperhomologyBicomplexColumnHomologyIso_hom, groupHyperhomologyBicomplex_d,
+    ← homologyMap_comp, Category.assoc, Iso.inv_hom_id_assoc, h]
+
 end HomologicalComplex
 
 namespace MonoidHom
@@ -156,6 +180,20 @@ lemma groupHyperhomologyBicomplexMap_f (f : G →* H)
       (C.groupHyperhomologyBicomplexXIso p).hom ≫ f.barCoinvariantsMap (φ.f p) ≫
         (D.groupHyperhomologyBicomplexXIso p).inv :=
   (rfl)
+
+/-- On the homology of the column `p`, the induced map of bicomplexes is the map
+`H_q(G, C_p) ⟶ H_q(H, D_p)` of group homology induced by `f` and `φ.f p`. -/
+@[reassoc]
+lemma homologyMap_groupHyperhomologyBicomplexMap_f (f : G →* H)
+    (φ : C ⟶ ((Rep.resFunctor f).mapHomologicalComplex _).obj D) (p q : ℕ) :
+    homologyMap ((f.groupHyperhomologyBicomplexMap φ).f p) q ≫
+        (D.groupHyperhomologyBicomplexColumnHomologyIso p q).hom =
+      (C.groupHyperhomologyBicomplexColumnHomologyIso p q).hom ≫
+        groupHomology.map f (φ.f p) q := by
+  rw [groupHomology.map]
+  simp only [groupHyperhomologyBicomplexColumnHomologyIso_hom, ← homologyMap_comp,
+    groupHyperhomologyBicomplexMap_f, Category.assoc, Iso.inv_hom_id_assoc]
+  rw [f.barCoinvariantsMap_inhomogeneousChainsIso_inv]
 
 /-- Along the identity homomorphism, the induced map of bicomplexes is the functorial one. -/
 lemma groupHyperhomologyBicomplexMap_id (φ : C ⟶ C') :

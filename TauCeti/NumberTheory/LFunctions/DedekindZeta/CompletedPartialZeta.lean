@@ -307,12 +307,7 @@ private theorem hasMellin_mellinKernel_idealLattice_sub_mellinConstant_tsum
           (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s)) := by
   have hm := hasMellin_mellinKernel_sub hD.measurableSet hD.isBounded (idealLattice K I) s
     (integrableOn_unitCone_archNorm_cpow_mul_latticeTheta_sub_one I hD hs)
-  have hconst : (mellinConstant K : ℂ) = (2 : ℂ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℂ) *
-      ((surfaceHaar K).real (Subtype.val ⁻¹' D) : ℂ) := by
-    rw [mellinConstant_eq_mul_surfaceHaar_real hD]
-    push_cast
-    rfl
-  rwa [← hconst, unitCone_integral_eq_tsum hD I hs] at hm
+  rwa [← ofReal_mellinConstant_eq_mul_surfaceHaar_real hD, unitCone_integral_eq_tsum hD I hs] at hm
 
 /-- On `Re s > 1`, `(mellinKernelFEPair hD (idealLattice K I)).Λ (s / 2)` equals the completed
 partial zeta series of `I`. -/

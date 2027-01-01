@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Pullback of quasi-coherent submodules and their quotients
@@ -228,18 +227,15 @@ sections of the original submodule. This is the converse of `of_forall_submodule
 theorem submodule_eq_span {A : X.affineOpens} {B : Y.affineOpens} (hB : B.val ≤ g ⁻¹ᵁ A.val) :
     D'.submodule B = Submodule.span Γ(Y, B)
       ((fun s ↦ φ.app B (g.pullbackSectionsLE M A B hB s)) '' D.submodule A) := by
-  -- The range of `g^* N ⟶ M'` on sections over `B` is spanned by its values on the pulled-back
-  -- sections, which span the sections of `g^* N`.
-  have hspan := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := Γ(Y, B))
-    (g.span_range_pullbackSectionsLE D.sheaf A.property B.property hB)
-    (((pullback g).map D.ι ≫ φ).appₗ B)
-  have hcomp : ((pullback g).map D.ι ≫ φ).appₗ B ∘ g.pullbackSectionsLE D.sheaf A B hB =
+  have hcomp : (fun s ↦ ((pullback g).map D.ι ≫ φ).app B
+      (g.pullbackSectionsLE D.sheaf A B hB s)) =
       (fun s ↦ φ.app B (g.pullbackSectionsLE M A B hB s)) ∘ D.ι.app A := by
     funext t
-    simp only [Function.comp_apply, Hom.appₗ_apply, Hom.comp_app, ConcreteCategory.comp_apply,
+    simp only [Function.comp_apply, Hom.comp_app, ConcreteCategory.comp_apply,
       g.pullbackSectionsLE_naturality]
-  rwa [← LinearMap.coe_range, ← Hom.affineRange_submodule, iff_affineRange_eq.mp H,
-    Submodule.span_eq, hcomp, Set.range_comp, D.range_ι_app, D.sections_eq] at hspan
+  rw [← iff_affineRange_eq.mp H, Hom.affineRange_submodule,
+    g.range_appₗ_pullback D.sheaf _ A.property B.property hB, hcomp, Set.range_comp,
+    D.range_ι_app, D.sections_eq]
 
 /-- **Pullback commutes with quotients.** The isomorphism `g^* (M / N) ≅ M' / N'` induced by an
 isomorphism `φ : g^* M ⟶ M'`. No flatness is assumed. -/

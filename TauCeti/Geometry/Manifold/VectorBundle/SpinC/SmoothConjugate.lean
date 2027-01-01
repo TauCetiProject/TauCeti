@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
-import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.EquivariantMap
 
 /-!
@@ -118,19 +118,16 @@ variable [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
   [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)]
 
 /-- **The frame map of the charge conjugate is smooth** when that of `s` is: the case of
-charge conjugation of `TauCeti.OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extend`. -/
+charge conjugation of
+`TauCeti.OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extendSpinC`. -/
 theorem contMDiff_fiberwiseMap_frameFiber_chargeConj (s : SpinCStructure F E n)
     (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber)) :
     ContMDiff (IB.prod IC) (IB.prod IO) ∞
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.chargeConj.frameFiber) :=
-  OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extend s hχ
+  s.contMDiff_fiberwiseMap_frameFiber_extendSpinC _ hχ
     (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_chargeConj (realCliffordForm n 0) hQ)
-    spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
-    (contMDiff_realChargeConj n hQ)
-    (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange n hQ)
-    (fun g _ ↦ coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply
-      n hQ g _) hs
+    (contMDiff_realChargeConj n hQ) hs
 
 end TauCeti.SpinCStructure
 

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CurvatureLevel
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeInvariance.Curvature
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
 # The moduli space of weakly flat connections of Sobolev class
@@ -35,11 +36,18 @@ class `H^(s + 1)` is a remark not formalized here.
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.sobolevCurvatureLevel_eq_weaklyFlatConnections`: the weakly flat
+  connections are the level of the curvature `0`.
+* `TauCeti.AssociatedBundle.sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff`: a Sobolev
+  gauge function sends a smooth flat connection to another one if and only if it is a smooth gauge
+  function which does so.
 * `TauCeti.AssociatedBundle.weaklyFlatConnectionsOfSmooth_mem_orbit_iff`: smooth flat connections
   are related by `TauCeti.AssociatedBundle.sobolevGaugeTransformationGroup` if and only if they are
   equivalent under smooth gauge transformations.
-* `TauCeti.AssociatedBundle.exists_smul_eq_weaklyFlatConnectionsOfSmooth`: arbitrarily close to a
-  weakly flat connection there is a smooth flat connection in its orbit.
+* `TauCeti.AssociatedBundle.exists_sobolevGaugeExp_eq_weaklyFlatConnectionsOfSmooth`,
+  `TauCeti.AssociatedBundle.exists_smul_eq_weaklyFlatConnectionsOfSmooth`: a weakly flat connection
+  is moved to a smooth flat connection by the exponential of an arbitrarily small section. So
+  arbitrarily close to it there is a smooth flat connection in its orbit.
 
 ## Implementation notes
 
@@ -112,38 +120,19 @@ private theorem sobolevCurvature_ofContMDiffSection_eq_zero_iff
   rwa [LinearEquiv.map_zero, zero_toContMDiffSection, LinearMap.map_zero,
     ZeroMemClass.coe_zero] at h
 
-/-- Smooth gauge transformations preserve weak flatness, since they preserve flatness of smooth
-connections, which are dense in the weakly flat ones. -/
-private theorem sobolevCurvature_sobolevGaugeTransform_eq_zero
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s) (u : gaugeGroup G P I₀ IG)
-    {a : B.sobolevSpace s} (ha : sobolevCurvature hβ hΘ B C hs ht a = 0) :
-    sobolevCurvature hβ hΘ B C hs ht (sobolevGaugeTransform hΘ B s u a) = 0 := by
-  have hcl := closure_ofContMDiffSection_gaugeCurvature_eq hβ hΘ B C hs ht (ζ := 0)
-    fun x v z ↦ by rw [ZeroMemClass.coe_zero, val_zero_apply, map_zero, zero_apply]
-  rw [LinearEquiv.map_zero, zero_toContMDiffSection, LinearMap.map_zero,
-    ZeroMemClass.coe_zero] at hcl
-  refine hcl.subset (map_mem_closure (continuous_sobolevGaugeTransform hΘ B s u) (hcl.superset ha)
-    ?_)
-  rintro _ ⟨η, hη, rfl⟩
-  refine ⟨gaugeTransform hΘ u η, ?_, (sobolevGaugeTransform_ofContMDiffSection hΘ B s u η).symm⟩
-  rw [mem_ofPred_eq, add_coe_gaugeTransform]
-  exact (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)).gaugeCurvature_smul_eq_zero
-    hβ hη u
-
 /-- **The weakly flat connections of class `H^s`**, `dim M < 2 s`: the one-forms `a` of class `H^s`
 with values in `ad P` for which the curvature of `Θ + a` vanishes in a Sobolev space of order
 `t ≤ s - 1`. They are preserved by the action of `sobolevGaugeTransformationGroup`. -/
 def weaklyFlatConnections (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s) :
     SubMulAction (sobolevGaugeTransformationGroup hΘ A B hs) (B.sobolevSpace s) where
   carrier := {a | sobolevCurvature hβ hΘ B C hs ht a = 0}
-  smul_mem' g := by
-    refine sobolevGaugeTransformationGroup_induction hΘ A B hs (p := fun g ↦ ∀ {a},
-      sobolevCurvature hβ hΘ B C hs ht a = 0 → sobolevCurvature hβ hΘ B C hs ht (g a) = 0)
-      (fun ξ a ha ↦ ?_) (fun u a ha ↦ ?_) (fun _ _ hg hh _ ha ↦ hg (hh ha)) g.property
-    · rw [CovariantDerivative.sobolevGaugeExpHomeomorph_apply]
-      exact (sobolevCurvature_sobolevGaugeExp_eq_zero_iff hβ hΘ A B C hs ht ξ a).2 ha
-    · rw [sobolevGaugeHomeomorph_apply]
-      exact sobolevCurvature_sobolevGaugeTransform_eq_zero hβ hΘ B C hs ht u ha
+  smul_mem' g a ha := by
+    -- This is the level of the curvature form `0`.
+    have h := (sobolevCurvatureLevel hβ hΘ A B C hs ht (ζ := 0)
+      fun _ ↦ map_zero _).smul_mem g (x := a)
+    rw [mem_sobolevCurvatureLevel_iff, mem_sobolevCurvatureLevel_iff, LinearEquiv.map_zero,
+      zero_toContMDiffSection, LinearMap.map_zero] at h
+    exact h ha
 
 variable (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
 
@@ -153,8 +142,19 @@ theorem mem_weaklyFlatConnections_iff {a : B.sobolevSpace s} :
     a ∈ weaklyFlatConnections hβ hΘ A B C hs ht ↔ sobolevCurvature hβ hΘ B C hs ht a = 0 :=
   Iff.rfl
 
+/-- The weakly flat connections are the connections of class `H^s` with curvature `0`. -/
+theorem sobolevCurvatureLevel_eq_weaklyFlatConnections {ζ : adTensorialForms G P I₀ IG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, gaugePullback u ζ = ζ) (h0 : ζ = 0) :
+    sobolevCurvatureLevel hβ hΘ A B C hs ht hζ = weaklyFlatConnections hβ hΘ A B C hs ht := by
+  subst h0
+  refine SetLike.ext fun a ↦ ?_
+  rw [mem_sobolevCurvatureLevel_iff, mem_weaklyFlatConnections_iff, LinearEquiv.map_zero,
+    zero_toContMDiffSection, LinearMap.map_zero]
+
 /-- The action of `sobolevGaugeTransformationGroup` on the weakly flat connections, stated
-separately because its search is slow for Sobolev spaces. -/
+separately because its search is slow for Sobolev spaces. It is reducible, so that it agrees with
+`SubMulAction.mulAction` in instance search. -/
+@[reducible]
 instance instMulActionWeaklyFlatConnections :
     MulAction (sobolevGaugeTransformationGroup hΘ A B hs)
       (weaklyFlatConnections hβ hΘ A B C hs ht) :=
@@ -162,6 +162,7 @@ instance instMulActionWeaklyFlatConnections :
 
 /-- The scalar multiplication underlying `instMulActionWeaklyFlatConnections`, as a shortcut for
 instance search. -/
+@[reducible]
 instance instSMulWeaklyFlatConnections :
     SMul (sobolevGaugeTransformationGroup hΘ A B hs) (weaklyFlatConnections hβ hΘ A B C hs ht) :=
   (instMulActionWeaklyFlatConnections hβ hΘ A B C hs ht).toSMul
@@ -205,6 +206,39 @@ theorem coe_weaklyFlatConnectionsOfSmooth (α : flatConnectionForms G P I₀ IG 
         (((mem_flatConnectionForms_iff hβ).1 α.property).1.isAdTensorialForm_sub hΘ)⟩) :=
   (rfl)
 
+/-- Distinct smooth flat connections are distinct as weakly flat connections. -/
+theorem weaklyFlatConnectionsOfSmooth_injective :
+    Function.Injective (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht) := fun α α' h ↦ by
+  have h' := congrArg Subtype.val h
+  rw [coe_weaklyFlatConnectionsOfSmooth, coe_weaklyFlatConnectionsOfSmooth] at h'
+  exact Subtype.ext (sub_left_injective (congrArg Subtype.val
+    (adTensorialOneFormsEquivSection.injective (B.ofContMDiffSection_injective s h'))))
+
+/-- **Sobolev gauge functions relating smooth flat connections are the smooth ones**: an element `u`
+of `sobolevGaugeGroup` sends the smooth flat connection `α` to the smooth flat connection `α'` if
+and only if `u` is smooth and `u • α = α'`. -/
+theorem sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff
+    {u : sobolevGaugeGroup (P := P) A
+      (hs.trans (by linarith) : (finrank ℝ (CoordinateSpace n) : ℝ) < 2 * (s + 1))}
+    {α α' : flatConnectionForms G P I₀ IG hβ} :
+    sobolevGaugeAction hΘ A B hs u • weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α =
+        weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α' ↔
+      ∃ hu : u.val ∈ gaugeGroup G P I₀ IG, (⟨u.val, hu⟩ : gaugeGroup G P I₀ IG) • α = α' := by
+  rw [← Subtype.coe_inj, coe_smul_weaklyFlatConnections, coe_weaklyFlatConnectionsOfSmooth,
+    coe_weaklyFlatConnectionsOfSmooth, sobolevGaugeAction_apply_ofContMDiffSection_eq_iff]
+  refine exists_congr fun hu ↦ ?_
+  rw [Subtype.ext_iff, coe_gaugeTransform, add_sub_cancel, ← SubMulAction.val_smul]
+  exact sub_left_inj.trans Subtype.coe_inj
+
+/-- A smooth gauge function acts on smooth flat connections, viewed as weakly flat connections, by
+its action on connection forms. -/
+theorem sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth {u : ManifoldTotalSpace G P → G}
+    (hu : u ∈ gaugeGroup G P I₀ IG) (α : flatConnectionForms G P I₀ IG hβ) :
+    sobolevGaugeAction hΘ A B hs ⟨u, gaugeGroup_le_sobolevGaugeGroup A _ hu⟩ •
+        weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α =
+      weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht ((⟨u, hu⟩ : gaugeGroup G P I₀ IG) • α) :=
+  (sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff hβ hΘ A B C hs ht).2 ⟨hu, rfl⟩
+
 /-- **Smooth flat connections are related by `sobolevGaugeTransformationGroup` if and only if they
 are equivalent under smooth gauge transformations.** -/
 theorem weaklyFlatConnectionsOfSmooth_mem_orbit_iff {α α' : flatConnectionForms G P I₀ IG hβ} :
@@ -214,22 +248,31 @@ theorem weaklyFlatConnectionsOfSmooth_mem_orbit_iff {α α' : flatConnectionForm
       α ∈ MulAction.orbit (gaugeGroup G P I₀ IG) α' := by
   constructor
   · rintro ⟨g, hg⟩
-    have hg' := congrArg Subtype.val hg
-    rw [coe_smul_weaklyFlatConnections, coe_weaklyFlatConnectionsOfSmooth,
-      coe_weaklyFlatConnectionsOfSmooth] at hg'
-    have h := mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup hΘ A B g.property hg'
-    rw [add_sub_cancel, add_sub_cancel] at h
-    exact SubMulAction.mem_orbit_subMul_iff.2 h
+    obtain ⟨u, rfl⟩ := sobolevGaugeAction_surjective hΘ A B hs g
+    obtain ⟨hu, h⟩ :=
+      (sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff hβ hΘ A B C hs ht).1 hg
+    exact ⟨_, h⟩
   · rintro ⟨u, hu⟩
-    refine ⟨⟨_, sobolevGaugeHomeomorph_mem_sobolevGaugeTransformationGroup hΘ A B hs u⟩,
-      Subtype.ext ?_⟩
-    rw [coe_smul_weaklyFlatConnections, coe_weaklyFlatConnectionsOfSmooth,
-      coe_weaklyFlatConnectionsOfSmooth, sobolevGaugeHomeomorph_apply,
-      sobolevGaugeTransform_ofContMDiffSection]
-    refine congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
-      (Subtype.ext ?_)
-    rw [coe_gaugeTransform, add_sub_cancel]
-    exact congrArg (·.val - Θ) hu
+    exact ⟨_, (sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff hβ hΘ A B C hs ht
+      (u := ⟨u.val, gaugeGroup_le_sobolevGaugeGroup A _ u.property⟩)).2 ⟨u.property, hu⟩⟩
+
+/-- **Every weakly flat connection `Θ + a` is moved to a smooth flat connection by the exponential
+of an arbitrarily small section of class `H^(s + 1)`.** -/
+theorem exists_sobolevGaugeExp_eq_weaklyFlatConnectionsOfSmooth
+    (a : weaklyFlatConnections hβ hΘ A B C hs ht) {U : Set (A.sobolevSpace (s + 1))}
+    (hU : U ∈ 𝓝 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∃ ξ ∈ U, ∃ α, (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α).val =
+      (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+        (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a.val := by
+  obtain ⟨ξ, hξ, η, hη, hF⟩ :=
+    exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero hβ hΘ A B C hs ht
+      ((mem_weaklyFlatConnections_iff hβ hΘ A B C hs ht).1 a.property) hU
+  refine ⟨ξ, hξ, ⟨Θ + η.val, (mem_flatConnectionForms_iff hβ).2
+    ⟨hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property), hF⟩⟩, ?_⟩
+  rw [hη, coe_weaklyFlatConnectionsOfSmooth]
+  exact congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
+    (Subtype.ext (add_sub_cancel_left _ _))
 
 /-- **Every weakly flat connection has smooth flat connections in its orbit, arbitrarily close to
 it.** -/
@@ -243,23 +286,15 @@ theorem exists_smul_eq_weaklyFlatConnectionsOfSmooth (a : weaklyFlatConnections 
       Θ).sobolevGaugeExp A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a.val :=
     (CovariantDerivative.contDiff_sobolevGaugeExp (n := 0) _ A B _ hs).continuous.comp
       (Continuous.prodMk_left a.val)
-  obtain ⟨ξ, hξ, η, hη, hF⟩ :=
-    exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero hβ hΘ A B C hs ht
-      ((mem_weaklyFlatConnections_iff hβ hΘ A B C hs ht).1 a.property)
-      (hcont.continuousAt.preimage_mem_nhds (by rwa [CovariantDerivative.sobolevGaugeExp_zero]))
+  obtain ⟨ξ, hξ, α, hα⟩ := exists_sobolevGaugeExp_eq_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht
+    a (hcont.continuousAt.preimage_mem_nhds (by rwa [CovariantDerivative.sobolevGaugeExp_zero]))
   let g : sobolevGaugeTransformationGroup hΘ A B hs :=
     ⟨_, sobolevGaugeExpHomeomorph_mem_sobolevGaugeTransformationGroup hΘ A B hs ξ⟩
   have hg : (g • a).val = (covariantDerivative (F := AdjointModule IG G)
       Θ).sobolevGaugeExp A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a.val := by
     rw [coe_smul_weaklyFlatConnections,
       CovariantDerivative.sobolevGaugeExpHomeomorph_apply]
-  refine ⟨g, hVU ?_, ⟨Θ + η.val, (mem_flatConnectionForms_iff hβ).2
-    ⟨hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property), hF⟩⟩, Subtype.ext ?_⟩
-  · rw [mem_preimage, hg]
-    exact hξ
-  · rw [hg, hη, coe_weaklyFlatConnectionsOfSmooth]
-    exact congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
-      (Subtype.ext (add_sub_cancel_left _ _))
+  exact ⟨g, hVU (by rw [mem_preimage, hg]; exact hξ), α, Subtype.ext (hα.trans hg.symm)⟩
 
 /-! ### The moduli spaces -/
 
@@ -269,23 +304,18 @@ bijection from smooth flat connections modulo smooth gauge transformations to we
 connections of class `H^s` modulo `sobolevGaugeTransformationGroup`. -/
 def flatModuliEquivSobolevFlatModuli :
     flatModuli G P I₀ IG hβ ≃ sobolevFlatModuli hβ hΘ A B C hs ht :=
-  .ofBijective (Quotient.map' (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht) fun _ _ h ↦
-      (weaklyFlatConnectionsOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht).2 h) <| by
-    refine ⟨?_, ?_⟩
-    · rintro ⟨α⟩ ⟨α'⟩ h
-      exact Quotient.sound' ((weaklyFlatConnectionsOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht).1
-        (Quotient.exact' h))
-    · rintro ⟨a⟩
+  MulAction.orbitRelQuotientEquivOfIff (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht)
+    (fun _ _ ↦ weaklyFlatConnectionsOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht) fun a ↦ by
       obtain ⟨g, -, α, hα⟩ := exists_smul_eq_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht a
         univ_mem
-      exact ⟨Quotient.mk'' α, Quotient.sound' ⟨g, hα.symm⟩⟩
+      exact ⟨α, g⁻¹, inv_smul_eq_iff.2 hα⟩
 
 /-- The bijection sends the class of `α` to the Sobolev class of `α`. -/
 @[simp]
 theorem flatModuliEquivSobolevFlatModuli_mk (α : flatConnectionForms G P I₀ IG hβ) :
     flatModuliEquivSobolevFlatModuli hβ hΘ A B C hs ht (Quotient.mk'' α) =
       Quotient.mk'' (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α) :=
-  (rfl)
+  MulAction.orbitRelQuotientEquivOfIff_mk _ _ _ α
 
 /-- The inverse of the bijection sends the Sobolev class of a smooth flat connection `α` to the
 class of `α`. -/

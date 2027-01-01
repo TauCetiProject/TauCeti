@@ -22,6 +22,10 @@ centralizer computation it rests on.
 
 ## Main results
 
+* `Algebra.TensorProduct.tmul_mem_center`: a pure tensor of central elements is central in
+  `A ⊗[R] B`, over `R`.
+* `Algebra.TensorProduct.tmul_mem_center_baseChange`: `l ⊗ₜ a` is central in `L ⊗[K] A`, over `L`,
+  when `a` is central in `A`.
 * `Algebra.TensorProduct.forall_commute_tmul_one_iff`: for `A` central over `K` and `B` free, the
   centralizer of `A ⊗ 1` in `A ⊗[K] B` is exactly `1 ⊗ B`. This is Mathlib's
   `Subalgebra.centralizer_coe_range_includeLeft_eq_center_tensorProduct` specialized to
@@ -62,6 +66,14 @@ theorem tmul_mem_center {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring 
   have hr := includeRight_map_center_le R A B ⟨b, hb, rfl⟩
   simpa only [AlgHom.coe_toRingHom, includeLeft_apply, includeRight_apply, tmul_mul_tmul,
     mul_one, one_mul] using (Subalgebra.center R (A ⊗[R] B)).mul_mem hl hr
+
+/-- A pure tensor `l ⊗ₜ a` with `a` central in `A` is central in the scalar extension `L ⊗[K] A`,
+as an algebra over `L`. Compare `Algebra.TensorProduct.tmul_mem_center`, for the centre over `K`. -/
+theorem tmul_mem_center_baseChange {K L A : Type*} [CommSemiring K] [CommSemiring L] [Algebra K L]
+    [Semiring A] [Algebra K A] (l : L) {a : A} (ha : a ∈ Subalgebra.center K A) :
+    l ⊗ₜ[K] a ∈ Subalgebra.center L (L ⊗[K] A) :=
+  Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
+    tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · l)) ha
 
 /-- **The centralizer of `A ⊗ 1` in `A ⊗[K] B` is `1 ⊗ B`**, for `A` a central `K`-algebra and `B`
 free: an element of `A ⊗[K] B` commutes with every `a ⊗ₜ 1` exactly when it is of the form

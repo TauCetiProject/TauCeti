@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Pushforward.BaseCh
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Coordinate
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-import TauCeti.AlgebraicGeometry.Scheme.HomExt
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Base change of the Hopf-ideal locus of a group scheme

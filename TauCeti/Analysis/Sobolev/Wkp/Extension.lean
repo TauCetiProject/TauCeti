@@ -73,7 +73,8 @@ private theorem extend_testFunction_iteratedGradient (hsub : Omega ≤ Omega') (
     exact tsupport_iteratedGradientChain_subset (phi : E → ℝ) k
   refine extendByZeroLpₗᵢ_eq_of_ae_eq ℝ Omega.isOpen.nullMeasurableSet
     (SetLike.coe_subset_coe.mpr hsub)
-    ((subset_tsupport _).trans (hs.trans phi.tsupport_subset))
+    (ae_of_all _ (Function.support_subset_iff'.1
+      ((subset_tsupport _).trans (hs.trans phi.tsupport_subset))))
     (iteratedGradientTestFunctionLp_apply_ae p k phi) ?_
   have heq : ((TestFunction.monoCLM ℝ phi : 𝓓(Omega', ℝ)) : E → ℝ) = phi := by
     simp [TestFunction.monoCLM_apply, hsub]

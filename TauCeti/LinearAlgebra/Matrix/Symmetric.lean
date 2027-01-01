@@ -90,6 +90,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.IsSymm.of_mul_eq_smul_one`: if `G` is symmetric and `G * H = a • 1` with `a` regular,
   then `H` is symmetric.
 * `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
+* `Matrix.transpose_inv_eq_smul_iff`: an invertible matrix satisfies `Cᵀ = ε C` exactly when its
+  inverse does.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
 * `Matrix.IsSymm.sub_smul_dotProduct_mulVec_sub_smul`: the bilinear form of a symmetric matrix on
@@ -209,6 +211,20 @@ theorem isSymm_mul_nonsing_inv_of_transpose_mul_eq {n R : Type*} [Fintype n] [De
           mul_nonsing_inv _ hM, Matrix.mul_one]
     _ = N * M⁻¹ := by
         rw [← h, ← Matrix.mul_assoc, nonsing_inv_mul _ hMT, Matrix.one_mul]
+
+/-- An invertible matrix `C` satisfies `Cᵀ = ε C` exactly when its inverse does. For `ε = 1` and
+`ε = -1` these are the symmetric and the skew-symmetric matrices. -/
+theorem transpose_inv_eq_smul_iff {I R : Type*} [CommRing R] [DecidableEq I] [Fintype I]
+    {C : Matrix I I R} (hC : IsUnit C) {ε : R} : C⁻¹ᵀ = ε • C⁻¹ ↔ Cᵀ = ε • C := by
+  have key {D : Matrix I I R} (hD : IsUnit D) (h : Dᵀ = ε • D) : D⁻¹ᵀ = ε • D⁻¹ := by
+    have hdet := (isUnit_iff_isUnit_det D).mp hD
+    have h1 : ε • D⁻¹ᵀ * D = 1 := by
+      rw [Matrix.smul_mul, ← Matrix.mul_smul, ← h, ← transpose_mul, mul_nonsing_inv _ hdet,
+        transpose_one]
+    simpa using congrArg transpose (inv_eq_left_inv h1)
+  refine ⟨fun h ↦ ?_, key hC⟩
+  simpa [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det C).mp hC)] using
+    key (isUnit_nonsing_inv_iff.mpr hC) h
 
 /-- Expanding the quadratic form of a symmetric matrix at a sum. -/
 theorem IsSymm.add_dotProduct_mulVec_add {ι R : Type*} [Fintype ι] [CommSemiring R]

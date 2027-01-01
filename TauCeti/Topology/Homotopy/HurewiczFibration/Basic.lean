@@ -39,6 +39,9 @@ products and base change.
   subset of the total space closed under joining by paths is a Hurewicz fibration.
 * `TauCeti.IsHurewiczFibration.codRestrict`: the corestriction of a Hurewicz fibration to a subset
   of the base containing its range is a Hurewicz fibration.
+* `TauCeti.IsHurewiczFibration.restrictPreimage_subtypeVal_comp`: a Hurewicz fibration over a
+  subset `W` of `X` restricts to a Hurewicz fibration over each subset of `X` whose paths do not
+  leave `W`.
 * `Homeomorph.isHurewiczFibration`, `TauCeti.isHurewiczFibration_id`,
   `TauCeti.isHurewiczFibration_fst`, `TauCeti.isHurewiczFibration_of_subsingleton`:
   homeomorphisms, the identity, product projections and maps to a subsingleton are Hurewicz
@@ -137,6 +140,35 @@ instance a path component of the base containing the range, is a Hurewicz fibrat
 theorem codRestrict (hp : IsHurewiczFibration.{w} p) {S : Set B} (hS : ∀ e, p e ∈ S) :
     IsHurewiczFibration.{w} (Set.codRestrict p S hS) :=
   ⟨hp.1.codRestrict hS, fun A _ ↦ (hp.2 A).codRestrict hS⟩
+
+/-- **A fibration over a subset, restricted over a subset of the ambient space.** Let `p : E → W` be
+a Hurewicz fibration over a subset `W` of `X`, and `S` a subset of `X` such that a path in `S`
+starting in `W` stays in `W`. Then the map from the part of `E` over `S` to `S` is a Hurewicz
+fibration, although `E → X` need not be one. -/
+theorem restrictPreimage_subtypeVal_comp {X : Type v} [TopologicalSpace X] {W : Set X} {p : E → W}
+    (hp : IsHurewiczFibration.{w} p) {S : Set X}
+    (hS : ∀ ⦃a b : S⦄, (a : X) ∈ W → Joined a b → (b : X) ∈ W) :
+    IsHurewiczFibration.{w} (S.restrictPreimage (Subtype.val ∘ p)) := by
+  -- It is the pullback of `p` to `S ∩ W`, followed by the inclusion of `S ∩ W` into `S`.
+  have hincl : IsHurewiczFibration.{w} (Subtype.val : {a : S | (a : X) ∈ W} → S) :=
+    (Homeomorph.refl S).isHurewiczFibration.comp_subtypeVal hS
+  let g : C({a : S | (a : X) ∈ W}, W) := ⟨fun a ↦ ⟨a.val.val, a.property⟩, by fun_prop⟩
+  have hmem (x : {x : {a : S | (a : X) ∈ W} × E // g x.1 = p x.2}) :
+      x.val.2 ∈ Subtype.val ∘ p ⁻¹' S := by
+    rw [Set.mem_preimage, Function.comp_apply, ← x.property]
+    exact x.val.1.val.property
+  let e : (Subtype.val ∘ p ⁻¹' S : Set E) ≃ₜ
+      {x : {a : S | (a : X) ∈ W} × E // g x.1 = p x.2} :=
+    { toFun x := ⟨(⟨⟨p x.val, x.property⟩, (p x.val).property⟩, x.val), rfl⟩
+      invFun x := ⟨x.val.2, hmem x⟩
+      left_inv _ := rfl
+      right_inv x := Subtype.ext (Prod.ext
+        (Subtype.ext (Subtype.ext (congrArg Subtype.val x.property).symm)) rfl)
+      continuous_toFun := ((((continuous_subtypeVal.comp (hp.continuous.comp
+        continuous_subtypeVal)).subtype_mk _).subtype_mk _).prodMk
+          continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_snd.comp continuous_subtypeVal).subtype_mk hmem }
+  exact hincl.comp (IsHurewiczFibration.comp_homeomorph (hp.pullback g) e)
 
 end IsHurewiczFibration
 

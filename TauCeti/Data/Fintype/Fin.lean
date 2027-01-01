@@ -9,6 +9,7 @@ public import Mathlib.Algebra.GroupWithZero.Invertible
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Fintype.Fin
 public import Mathlib.Data.Multiset.Range
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.List.Permutation
 import Mathlib.Order.Interval.Finset.Nat
 
@@ -24,7 +25,8 @@ entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. A
 of values `{a, b}` exactly when it is `![a, b]` or `![b, a]` (`Fin.univ_val_map_eq_pair_iff`). The
 final segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), and the
 elements of `Fin (n + 1)` satisfying a predicate are counted by splitting off the last index
-(`Fin.card_filter_univ_castSucc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
+(`Fin.card_filter_univ_castSucc`). So appending an entry to a tuple enlarges the fibre over that
+entry by one (`Fin.card_fiber_snoc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
 index `0` (`Finset.card_filter_eq_ite_add_card_filter_succ`).
 
 If the cast of `n` is a unit, so is the cast of the cardinality of `Fin n`
@@ -86,6 +88,14 @@ theorem card_filter_univ_castSucc {n : ℕ} (p : Fin (n + 1) → Prop) [Decidabl
     filter_congr fun x _ => (congrArg p (castSuccEmb_apply x)).to_iff
   rw [hfilter]
   split_ifs <;> simp
+
+/-- Appending `c` to a tuple `g` adds one to the size of the fibre over `c`, and does not change the
+sizes of the other fibres. -/
+theorem card_fiber_snoc {β : Type*} [DecidableEq β] {n : ℕ} (g : Fin n → β) (b c : β) :
+    Nat.card {i // Fin.snoc (α := fun _ => β) g c i = b} =
+      Nat.card {i // g i = b} + if c = b then 1 else 0 := by
+  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter_univ_castSucc,
+    snoc_castSucc, snoc_last]
 
 /-- Split a filtered count over `S : Finset (Fin (n + 1))` at the index `0`. -/
 theorem _root_.Finset.card_filter_eq_ite_add_card_filter_succ {n : ℕ} (S : Finset (Fin (n + 1)))

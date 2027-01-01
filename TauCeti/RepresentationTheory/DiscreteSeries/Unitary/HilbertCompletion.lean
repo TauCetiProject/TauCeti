@@ -45,6 +45,8 @@ in `ℋ_B` is smooth; and the smooth vectors of `π_ℋ` are dense
   continuous into the unitary group of `ℋ_B` with the strong operator topology.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.isUnitaryRep_hilbertRep`: `π_ℋ` is a unitary representation
   of exponent `0` whose invariant form is the inner product of `ℋ_B`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.commute_hilbertRep_iff`: operators of two unitary
+  representations with invariant form `B` commute on `ℋ_B` exactly when they commute on `X`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.exists_norm_hilbertRep_le`: `π_ℋ` keeps the growth
   `‖π_ℋ g‖ ≤ C ‖g‖ ^ A` of `π`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.isDerivedAction_hilbertRep`: if `ρ` is the derivative of
@@ -95,6 +97,17 @@ theorem hilbertRep_toHilbertCompletion (g : Matrix.unitaryGroupOf J) (x : X) :
       B.toHilbertCompletion hπ.conj_symm hπ.pos (π g x) :=
   -- `π_ℋ` is `hilbertCompletionHom π` by definition
   ContinuousLinearMap.hilbertCompletionHom_toHilbertCompletion π hπ.invariant g x
+
+/-- Operators of two unitary representations of possibly different unitary groups and exponents
+with the same invariant form commute on the common Hilbert completion exactly when they commute
+on the original normed space. -/
+theorem commute_hilbertRep_iff {n' : Type*} [Fintype n'] [DecidableEq n']
+    {J' : Matrix n' n' ℂ} {A' : ℕ} {π' : Matrix.unitaryGroupOf J' →* X →L[ℂ] X}
+    (hπ' : IsUnitaryRep A' π' B) (g : Matrix.unitaryGroupOf J) (g' : Matrix.unitaryGroupOf J') :
+    Commute (hπ.hilbertRep g) (hπ'.hilbertRep g') ↔ Commute (π g) (π' g') := by
+  simpa only [hilbertRep] using
+    ContinuousLinearMap.commute_hilbertCompletionHom_iff (hB := hπ.conj_symm) (hpos := hπ.pos)
+      π π' hπ.invariant hπ'.invariant g g'
 
 /-- The embedding `j : X → ℋ_B` as a continuous intertwiner from `π` to `π_ℋ`: the intertwiner
 `ContinuousLinearMap.toHilbertCompletionIntertwiningMap` of `π`. Through

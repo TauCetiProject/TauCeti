@@ -402,6 +402,21 @@ theorem eq_of_mem_treeSegment (h : FourPointCondition T) {a b x y : T}
     (hx : x ∈ treeSegment a b) (hy : y ∈ treeSegment a b) (hxy : dist a x = dist a y) : x = y := by
   rw [← dist_eq_zero, h.dist_eq_abs_sub_of_mem_treeSegment hx hy, hxy, sub_self, abs_zero]
 
+/-- The endpoint distances determine the distance to every point of a segment. -/
+theorem dist_eq_max_of_mem_treeSegment (h : FourPointCondition X) {x y m : X}
+    (hm : m ∈ treeSegment x y) (z : X) :
+    dist z m = max (dist z x - dist x m) (dist z y - dist m y) := by
+  refine le_antisymm ?_ (max_le ?_ ?_)
+  · rw [mem_treeSegment] at hm
+    have h4 := h.dist_add_dist_le_max z m x y
+    rw [dist_comm m x] at h4
+    rw [le_max_iff]
+    rcases le_max_iff.mp h4 with hx | hy
+    · left; linarith
+    · right; linarith
+  · linarith [dist_triangle z m x, dist_comm m x]
+  · linarith [dist_triangle z m y]
+
 /-- Under the four-point condition, a point `x` of `[[a, b]]` is at most as far from any point `y`
 as the farther of `a` and `b` is. -/
 theorem dist_le_max_of_mem_treeSegment (h : FourPointCondition X) {a b x : X}

@@ -65,8 +65,8 @@ theorem mem_flowDomain_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     (s, y) ∈ flowDomain (timeVectorField φ) :=
   (isCompleteVectorField_timeVectorField φ).mem_flowDomain s y
 
-/-- The maximal flow of the negative suspension field is defined at every time and point. -/
-@[simp high]
+/-- The maximal flow of the negative suspension field is defined at every time and point.
+Not `@[simp]`: `simp` proves it by `TauCeti.mem_flowDomain_neg_iff`. -/
 theorem mem_flowDomain_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     (s, y) ∈ flowDomain (-timeVectorField φ) :=
   (isCompleteVectorField_neg_timeVectorField φ).mem_flowDomain s y

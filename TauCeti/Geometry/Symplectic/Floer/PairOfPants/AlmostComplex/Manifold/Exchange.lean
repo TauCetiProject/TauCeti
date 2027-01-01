@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Manifold.Exchange
+public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capping
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
 /-!
 # Almost complex structures along the input-exchange family in a manifold
@@ -52,11 +53,11 @@ properties follow fiberwise from the linear construction:
   (`TauCeti.SmoothTwoForm.Compatible.contMDiffAt_exchangeAlmostComplex`).
 
 Finally, the member `c = 1` of the family of Floer data is the pullback of the pair-of-pants data
-with exchanged inputs along `w ↦ 1 - w`: if `u` solves the Floer equation in `M` at `1 - w` for the
-exchanged pair-of-pants data, then `u (1 - ·)` solves it at `w` for `(K_1, J_1)`
-(`TauCeti.SmoothTwoForm.Compatible.isComplexLinearMap_perturbedMFDeriv_exchange_one`). This uses
-the naturality of the intrinsic perturbed derivative under the exchange
-(`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_one_sub`).
+with exchanged inputs along `w ↦ 1 - w`: `u (1 - ·)` solves the Floer equation in `M` at `w` for
+`(K_1, J_1)` exactly when `u` solves it at `1 - w` for the exchanged pair-of-pants data
+(`TauCeti.SmoothTwoForm.Compatible.isComplexLinearMap_perturbedMFDeriv_exchange_one_iff`). This uses
+the naturality of the intrinsic perturbed derivative under point reflections
+(`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff`).
 
 ## References
 
@@ -366,20 +367,25 @@ theorem contMDiffAt_exchangeAlmostComplex {F G N : Type*} [NormedAddCommGroup F]
 /-! ### Solutions at the end of the family -/
 
 /-- **Solutions at the end of the family.** Let `σ'(z) = (1, 0) - z` be the exchange `w ↦ 1 - w`
-in the real coordinates `ℝ × ℝ ≃ ℂ`, let the Hamiltonians `H_q` on `M` have period one and be
-`C¹`, and let the output structures `J ∞` have period one. If `u` is differentiable at the point
-`σ'(z)` of `S` and solves the Floer equation there for the pair-of-pants data with exchanged
-inputs, then `u ∘ σ'` solves the Floer equation at `z` for the member `c = 1` of the
-input-exchange family: the perturbation `TauCeti.Floer.exchangePerturbation H 1` with the almost
-complex structure `exchangeAlmostComplex h₀ J hJ 1`. -/
-theorem isComplexLinearMap_perturbedMFDeriv_exchange_one {H : Puncture → ℝ → M → ℝ}
-    (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    (hJp : Periodic (J inf) 1) (hJ' : ∀ q t, σ.Tames (Floer.exchangeEndData J q t))
-    {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm ((1, 0) - z) ≠ 0 ∧
-      Complex.equivRealProdCLM.symm ((1, 0) - z) ≠ 1)
-    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u ((1, 0) - z))
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+in the real coordinates `ℝ × ℝ ≃ ℂ`, let the output Hamiltonian `H_∞` on `M` and the output
+structures `J ∞` have period one, and let `σ'(z)` be a point of `S`. Then `u ∘ σ'` solves the Floer
+equation at `z` for the member `c = 1` of the input-exchange family, the perturbation
+`TauCeti.Floer.exchangePerturbation H 1` with the almost complex structure
+`exchangeAlmostComplex h₀ J hJ 1`, exactly when `u` solves the Floer equation at `σ'(z)` for the
+pair-of-pants data with exchanged inputs. No differentiability is needed. -/
+theorem isComplexLinearMap_perturbedMFDeriv_exchange_one_iff {H : Puncture → ℝ → M → ℝ}
+    (hH : Periodic (H inf) 1) (hJp : Periodic (J inf) 1)
+    (hJ' : ∀ q t, σ.Tames (Floer.exchangeEndData J q t)) (u : ℝ × ℝ → M) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm ((1, 0) - z) ≠ 0 ∧
+      Complex.equivRealProdCLM.symm ((1, 0) - z) ≠ 1) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.exchangeAlmostComplex J hJ 1 (Complex.equivRealProdCLM.symm z)).almostComplexStructureAt
+        (u ((1, 0) - z)))
+      (σ.perturbedMFDeriv
+        (fun z x ↦ Floer.exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ Floer.exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (fun w ↦ u ((1, 0) - w)) z).toLinearMap ↔
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((h₀.pairOfPantsAlmostComplex (Floer.exchangeEndData J) hJ' ⟨_, hz⟩).almostComplexStructureAt
         (u ((1, 0) - z)))
       (σ.perturbedMFDeriv
@@ -387,31 +393,14 @@ theorem isComplexLinearMap_perturbedMFDeriv_exchange_one {H : Puncture → ℝ �
           (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ Floer.pairOfPantsPerturbation (Floer.exchangeEndData H)
           (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u ((1, 0) - z)).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      ((h₀.exchangeAlmostComplex J hJ 1 (Complex.equivRealProdCLM.symm z)).almostComplexStructureAt
-        (u ((1, 0) - z)))
-      (σ.perturbedMFDeriv
-        (fun z x ↦ Floer.exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ Floer.exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (u ∘ fun z ↦ (1, 0) - z) z).toLinearMap := by
-  set e := Complex.equivRealProdCLM.symm
-  have hσ : 1 - e ((1, 0) - z) = e z := by
-    apply Complex.ext <;> simp [e]
+        u ((1, 0) - z)).toLinearMap := by
   -- The structure at `z` is the exchanged pair-of-pants structure at `σ'(z)`.
   have hJz := exchangeAlmostComplex_one h₀ J hJ hJp hJ' ⟨_, hz⟩
-  simp only [hσ] at hJz
+  simp only [Complex.equivRealProdCLM_symm_prodMk_zero_sub, Complex.ofReal_one,
+    sub_sub_cancel] at hJz
   rw [hJz]
-  -- The perturbation is the pullback along `σ'` of the exchanged pair-of-pants perturbation,
-  -- which is differentiable in the target point at `σ'(z)`.
-  have hK (v : ℂ) : MDifferentiableAt I 𝓘(ℝ)
-      (fun x ↦ Floer.pairOfPantsPerturbation (Floer.exchangeEndData H) (e ((1, 0) - z)) x v)
-      (u ((1, 0) - z)) := by
-    have hd := Floer.contMDiffAt_pairOfPantsPerturbation (Floer.periodic_exchangeEndData hH)
-      (Floer.contMDiff_uncurry_exchangeEndData hHs) ⟨_, hz⟩ (u ((1, 0) - z))
-    exact ((hd.comp _ (contMDiffAt_const.prodMk contMDiffAt_id)).clm_apply
-      contMDiffAt_const).mdifferentiableAt one_ne_zero
-  exact σ.isComplexLinearMap_perturbedMFDeriv_comp_one_sub (Floer.exchangePerturbation_one (hH inf))
-    hu hK h
+  have hP (v : ℂ) := Floer.component_eq_neg_comp_one_sub (Floer.exchangePerturbation_one hH) v
+  exact σ.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff u (1, 0) z _
+    (congrFun (hP 1) z) (congrFun (hP Complex.I) z)
 
 end TauCeti.SmoothTwoForm.Compatible

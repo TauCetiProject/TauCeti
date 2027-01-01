@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.DividedPowers.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 
@@ -13,6 +14,8 @@ public import Mathlib.RingTheory.Kaehler.Basic
 
 Let `B` be an `A`-algebra and `δ` divided powers on an ideal `J` of `B`. An `A`-derivation `θ` of
 `B` is a *divided power derivation* if `θ (δ_n x) = δ_(n-1) x • θ x` for all `x ∈ J` and `n ≥ 1`.
+Every derivation into a module on which the factorials act injectively is one
+(`DividedPowers.isDPDerivation_of_isSMulRegular`).
 The quotient of `Ω[B⁄A]` by the elements `d (δ_n x) - δ_(n-1) x • d x` carries the universal one.
 
 ## References
@@ -26,6 +29,8 @@ The quotient of `Ω[B⁄A]` by the elements `d (δ_n x) - δ_(n-1) x • d x` ca
 -/
 
 public noncomputable section
+
+open scoped Nat
 
 namespace DividedPowers
 
@@ -51,6 +56,18 @@ theorem IsDPDerivation.map_dpow_succ {θ : Derivation A B M} (hθ : δ.IsDPDeriv
   by_cases hx : x ∈ J
   · exact hθ hx n
   · simp [δ.dpow_null hx]
+
+/-- A derivation into a module on which the factorials act injectively, for instance a module
+without `ℤ`-torsion, is a divided power derivation. -/
+theorem isDPDerivation_of_isSMulRegular (h : ∀ n : ℕ, IsSMulRegular M (n ! : B))
+    (θ : Derivation A B M) : δ.IsDPDerivation θ := by
+  refine δ.isDPDerivation_def.2 fun x hx n ↦ h (n + 1) ?_
+  -- multiplied by `(n + 1)!`, both sides are `θ (x ^ (n + 1))`
+  calc ((n + 1)! : B) • θ (δ.dpow (n + 1) x) = θ (x ^ (n + 1)) := by
+        rw [← δ.factorial_mul_dpow_eq_pow hx, θ.leibniz, θ.map_natCast, smul_zero, add_zero]
+    _ = ((n + 1)! : B) • δ.dpow n x • θ x := by
+        rw [θ.leibniz_pow, Nat.add_sub_cancel, ← δ.factorial_mul_dpow_eq_pow hx, mul_smul,
+          ← Nat.cast_smul_eq_nsmul B, smul_smul, ← Nat.cast_mul, ← Nat.factorial_succ]
 
 variable {δ} in
 /-- A linear map carries divided power derivations to divided power derivations. -/

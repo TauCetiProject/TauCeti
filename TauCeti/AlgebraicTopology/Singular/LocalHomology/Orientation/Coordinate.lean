@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Model
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Real
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
@@ -44,7 +45,8 @@ turns the first kind of orientation into the second.
   of the coordinates `φ x` at the points `x` form a homological orientation
   (`TauCeti.IsOrientingCoordinates.homologicalOrientation`). On a compact arc in a chart around
   `x`, they are all restrictions of one class, the class of a path crossing the whole arc
-  upwards for `φ x`, so they are compatible with transport along the paths inside the arc.
+  upwards for `φ x`, and such local consistency makes them an orientation
+  (`TauCeti.HomologicalOrientation.ofLocalClass`).
 
 ## Main definitions
 
@@ -52,6 +54,8 @@ turns the first kind of orientation into the second.
   selected by a local coordinate.
 * `TauCeti.IsOrientingCoordinates.homologicalOrientation`: the homological orientation of a
   one-manifold given by orienting coordinates.
+* `TauCeti.realHomologicalOrientation`: the positive orientation of `ℝ`, given by the identity
+  coordinate.
 
 ## Main results
 
@@ -261,20 +265,17 @@ section OrientingCoordinates
 
 variable [T2Space M] [FiniteDimensional ℝ E] {U : M → Set M} {φ : M → M → ℝ}
 
-/-- Every point `x` of a one-manifold with orienting coordinates has a neighbourhood along whose
-paths transport carries the local orientation of the coordinate at the start to that of the
-coordinate at the end. On a compact arc `K'` in a chart around `x`, inside `U x`, all these local
-orientations are restrictions of one class of `H₁(M, M ∖ K')`: the class of a path crossing
-the whole arc upwards for `φ x`. -/
-private lemma exists_mem_nhds_localOrientationTransport (hφ : IsOrientingCoordinates U φ)
+/-- Every point `x` of a one-manifold with orienting coordinates has a neighbourhood along which
+the local orientations of the coordinates are the restrictions of one class. On a compact arc `K'`
+in a chart around `x`, inside `U x`, they are the restrictions of the class in
+`H₁(M, M ∖ K')` of a path crossing the whole arc upwards for `φ x`. -/
+private lemma exists_mem_nhds_localHomologyRestriction_eq (hφ : IsOrientingCoordinates U φ)
     (x : M) :
-    ∃ N ∈ 𝓝 x, ∀ {a b : M} (γ : Path a b), (∀ t, γ t ∈ N) →
-      localOrientationTransport M E 1
-          (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b)
-          (localOrientationOfCoordinate hE (hφ.isOpen a) (hφ.continuousOn a) (hφ.injOn a)
-            (hφ.mem a)) =
-        localOrientationOfCoordinate hE (hφ.isOpen b) (hφ.continuousOn b) (hφ.injOn b)
-          (hφ.mem b) := by
+    ∃ K ∈ 𝓝 x, ∃ β : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) K 1,
+      ∀ y (hy : y ∈ K), localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (singleton_subset_iff.2 hy) 1 β =
+          (localOrientationOfCoordinate hE (hφ.isOpen y) (hφ.continuousOn y) (hφ.injOn y)
+            (hφ.mem y)).val := by
   set R := ModuleCat.of ℤ (ULift.{0} ℤ)
   set c := chartAt E x
   have hcxx : c.symm (c x) = x := c.left_inv (mem_chart_source E x)
@@ -311,15 +312,9 @@ private lemma exists_mem_nhds_localOrientationTransport (hφ : IsOrientingCoordi
         (hφ.injOn x) (hK'U he) γ hγU (hγK e he).1 (hγK e he).2,
       ← ConcreteCategory.comp_apply, Category.assoc,
       singularHomologyMap_pathPairHom_localHomologyRestriction]
-  refine ⟨c.symm '' ball (c x) r, ?_, fun {a b} γ' hγ' ↦ Subtype.ext ?_⟩
-  · simpa [hcxx] using c.symm.image_mem_nhds (c.map_source (mem_chart_source E x))
-      (ball_mem_nhds _ hr)
-  have hγ'K : ∀ t, γ' t ∈ c.symm '' K := fun t ↦
-    image_mono ball_subset_closedBall (hγ' t)
-  rw [coe_localOrientationTransport, hres (γ'.source ▸ hγ'K 0), hres (γ'.target ▸ hγ'K 1),
-    ← ConcreteCategory.comp_apply,
-    localHomologyRestriction_comp_localHomologyTransport R c (convex_closedBall _ _)
-      (isCompact_closedBall _ _) hKt γ' hγ'K 1]
+  refine ⟨K', ?_, _, fun e he ↦ (hres he).symm⟩
+  rw [← hcxx]
+  exact c.symm.image_mem_nhds (c.map_source (mem_chart_source E x)) (closedBall_mem_nhds _ hr)
 
 /-- **The homological orientation of orienting coordinates.** On a Hausdorff manifold `M`
 modelled on a one-dimensional space, orienting coordinates `(U, φ)`
@@ -330,8 +325,8 @@ orientation at `x` is the one selected by the coordinate `φ x`
 (`TauCeti.IsOrientingCoordinates.coe_homologicalOrientation_apply_eq_pathPairHom`). -/
 def IsOrientingCoordinates.homologicalOrientation (hφ : IsOrientingCoordinates U φ) :
     HomologicalOrientation M E 1 :=
-  .ofLocal (fun x ↦ localOrientationOfCoordinate hE (hφ.isOpen x) (hφ.continuousOn x)
-    (hφ.injOn x) (hφ.mem x)) (exists_mem_nhds_localOrientationTransport hE hφ)
+  .ofLocalClass (fun x ↦ localOrientationOfCoordinate hE (hφ.isOpen x) (hφ.continuousOn x)
+    (hφ.injOn x) (hφ.mem x)) (exists_mem_nhds_localHomologyRestriction_eq hE hφ)
 
 /-- The local orientation at `x` of the homological orientation of orienting coordinates is the
 one selected by the coordinate `φ x`. -/
@@ -340,7 +335,7 @@ theorem IsOrientingCoordinates.homologicalOrientation_apply (hφ : IsOrientingCo
     (x : M) :
     hφ.homologicalOrientation hE x = localOrientationOfCoordinate hE (hφ.isOpen x)
       (hφ.continuousOn x) (hφ.injOn x) (hφ.mem x) :=
-  HomologicalOrientation.ofLocal_apply _ _ x
+  HomologicalOrientation.ofLocalClass_apply _ _ x
 
 /-- The local orientation at `x` of the homological orientation of orienting coordinates is the
 one selected by every coordinate ordering `M` like `φ x` near `x`. -/
@@ -374,5 +369,31 @@ theorem IsOrientingCoordinates.coe_homologicalOrientation_apply_eq_pathPairHom
   exact coe_localOrientationOfCoordinate_eq_pathPairHom hE _ _ _ _ γ hγ h₀ h₁
 
 end OrientingCoordinates
+
+section Real
+
+omit hE in
+/-- **The positive orientation of `ℝ`**, the homological orientation of the identity coordinate,
+whose local orientation at `x` is `TauCeti.realLocalOrientation x`
+(`TauCeti.realHomologicalOrientation_apply`). -/
+def realHomologicalOrientation : HomologicalOrientation ℝ ℝ 1 :=
+  IsOrientingCoordinates.homologicalOrientation (finrank_self ℝ) isOrientingCoordinates_univ_id
+
+omit hE in
+/-- The local orientations of the positive orientation of `ℝ`. -/
+@[simp]
+theorem realHomologicalOrientation_apply (x : ℝ) :
+    realHomologicalOrientation x = realLocalOrientation x := by
+  -- Both are the class of a path crossing `x` upwards.
+  let γ : C(I, ℝ) := ⟨fun t ↦ x - 1 + 2 * t, by fun_prop⟩
+  have h₀ : γ 0 < x := by simp [γ]
+  have h₁ : x < γ 1 := by simp only [γ, ContinuousMap.coe_mk, Icc.coe_one]; linarith
+  refine Subtype.ext ?_
+  rw [realHomologicalOrientation,
+    IsOrientingCoordinates.coe_homologicalOrientation_apply_eq_pathPairHom _ _ γ
+      (fun _ ↦ mem_univ _) h₀ h₁,
+    coe_realLocalOrientation_eq_pathPairHom γ h₀ h₁]
+
+end Real
 
 end TauCeti

@@ -187,6 +187,15 @@ theorem identityComponent_vanishingIdeal_eq_of_isFiniteRelIndex
     apply le_trans _ (le_identityComponent _)
     exact vanishingIdeal_antitone h
 
+/-- **The rational points of a reduced closed subgroup are dense in it**, over an algebraically
+closed field: the closure of `N(k)` is `N`. -/
+@[simp]
+theorem vanishingIdeal_quotientPointsSubgroup [IsAlgClosed K] (I : HopfIdeal K A)
+    [IsReduced (FiniteTypeCommHopfAlgCat.quotient A I)] :
+    vanishingIdeal (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K)) = I :=
+  le_antisymm (le_of_quotientPointsSubgroup_le (H := A.obj) (K := K)
+    (le_quotientPointsSubgroup_vanishingIdeal _)) ((le_vanishingIdeal_iff _ I).mpr le_rfl)
+
 /-- Let `N` and `N'` be closed subgroups with `N` reduced, over an algebraically closed field. If
 `N'(k) ∩ N(k)` has finite index in `N(k)`, then `N'` contains the identity component of `N`. -/
 theorem le_identityComponent_of_isFiniteRelIndex [IsAlgClosed K] (I J : HopfIdeal K A)
@@ -195,11 +204,9 @@ theorem le_identityComponent_of_isFiniteRelIndex [IsAlgClosed K] (I J : HopfIdea
       (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K))] :
     J ≤ I.identityComponent := by
   have := isPrime_identityComponent I
-  -- The rational points are dense in the reduced closed subgroup defined by `I`.
   have hI : vanishingIdeal (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K)) ≤
       I.identityComponent :=
-    (le_of_quotientPointsSubgroup_le (H := A.obj) (K := K)
-      (le_quotientPointsSubgroup_vanishingIdeal _)).trans I.le_identityComponent
+    (vanishingIdeal_quotientPointsSubgroup I).trans_le I.le_identityComponent
   exact ((le_vanishingIdeal_iff _ J).mpr le_rfl).trans
     (vanishingIdeal_le_of_isPrime_of_isFiniteRelIndex _ _ hI)
 

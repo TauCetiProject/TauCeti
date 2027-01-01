@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Coproduct
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import Mathlib.CategoryTheory.RepresentedBy
 import TauCeti.AlgebraicGeometry.Limits.Sigma
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
 # Relative representability of coproducts of representable moduli problems
@@ -36,6 +37,8 @@ surjective only over parts of `B` are combined into one which is surjective over
   classified by a point of the `i`-th member of the disjoint union.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_sigma`: properties local on the
   source pass to the coproduct.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_quasiCompact_sigma`: a finite
+  family of quasi-compact problems has a quasi-compact coproduct.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_surjective_sigma`: a jointly
   surjective family has a surjective coproduct.
 
@@ -225,6 +228,20 @@ theorem hasProperty_sigma {W : MorphismProperty Scheme.{u}} [IsZariskiLocalAtSou
   (hasProperty_iff _).mpr fun X ↦ by
     rw [sigma_rep]
     exact IsZariskiLocalAtSource.sigmaDesc fun i ↦ (hasProperty_iff _).mp (h i) X
+
+/-- The problem represented by a finite coproduct is quasi-compact over `Ell/B` if the members of
+the family are. -/
+theorem hasProperty_quasiCompact_sigma [Finite ι] (h : ∀ i, (D i).HasProperty @QuasiCompact) :
+    (sigma D R).HasProperty @QuasiCompact :=
+  (hasProperty_iff _).mpr fun X ↦ by
+    rw [sigma_rep]
+    have key (i : ι) : QuasiCompact (Sigma.ι (fun i ↦ ((D i).rep X).left) i ≫
+        (Scheme.sigmaOver fun i ↦ (D i).rep X).hom) := by
+      simpa using (hasProperty_iff _).mp (h i) X
+    have : Finite (sigmaOpenCover fun i ↦ ((D i).rep X).left).I₀ := by
+      rwa [sigmaOpenCover_I₀]
+    -- the members of `sigmaOpenCover` are the coprojections by definition
+    exact .of_openCover _ (sigmaOpenCover fun i ↦ ((D i).rep X).left) key
 
 /-- The problem represented by a coproduct is surjective over `Ell/B` if the members of the family
 are jointly surjective. -/

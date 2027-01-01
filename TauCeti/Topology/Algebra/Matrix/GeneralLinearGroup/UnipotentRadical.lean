@@ -8,8 +8,11 @@ module
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -21,9 +24,14 @@ for a ranking `b` of the indices, the unipotent radical of a standard parabolic 
 homeomorphism from `N` to `𝔫`. It turns conjugation by `p ∈ P` into the linear map
 `Ad(p) X = p X p⁻¹`, and left translation by `u ∈ N` into the affine map `X ↦ u X + (u - 1)`.
 
+For two blocks, `N` consists of the matrices `[[1, X], [0, 1]]`, and `X ↦ [[1, X], [0, 1]]` is an
+isomorphism of topological groups from the additive group of the rectangular matrices `X` to `N`.
+
 ## Main definitions
 
 * `TauCeti.unitriangularHomeomorph R b`: the homeomorphism `u ↦ u - 1`.
+* `TauCeti.blockUnipotentHomeomorph R p`: the homeomorphism `X ↦ [[1, X], [0, 1]]` for two blocks;
+  `TauCeti.blockUnipotentHomeomorph_add` says that it is a homomorphism.
 
 ## Main results
 
@@ -115,5 +123,66 @@ theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
 instance locallyCompactSpace_unitriangularSubgroup [LocallyCompactSpace R] :
     LocallyCompactSpace (unitriangularSubgroup b R) :=
   (unitriangularHomeomorph R b).isClosedEmbedding.locallyCompactSpace
+
+section TwoBlocks
+
+variable (R) (p : m → Prop) [DecidablePred p]
+
+/-- For the blocks `p` and `¬ p` of indices, the block upper unitriangular group is homeomorphic to
+the rectangular matrices `X`, by `X ↦ [[1, X], [0, 1]]`. -/
+def blockUnipotentHomeomorph :
+    Matrix {i // p i} {i // ¬ p i} R ≃ₜ unitriangularSubgroup (fun i ↦ decide (¬ p i)) R where
+  toFun X := ⟨(Equiv.sumCompl p).reindexGL R (upperBlockGL X),
+    (mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL p).2 ⟨X, rfl⟩⟩
+  invFun u := .of fun i j ↦ (u : GL m R) i j
+  left_inv X := by
+    ext i j
+    simp [coe_reindexGL_sumCompl_upperBlockGL_apply, i.property, j.property]
+  right_inv u := by
+    obtain ⟨_, hu⟩ := u
+    obtain ⟨X, rfl⟩ := (mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL p).1 hu
+    congr
+    ext i j
+    simp [coe_reindexGL_sumCompl_upperBlockGL_apply, i.property, j.property]
+  continuous_toFun := (((Equiv.sumCompl p).continuous_reindexGL (R := R)).comp
+    continuous_upperBlockGL).subtype_mk _
+  continuous_invFun := continuous_matrix fun i j ↦
+    (Units.continuous_val.comp continuous_subtypeVal).matrix_elem i.val j.val
+
+variable {R}
+
+/-- The matrix of `blockUnipotentHomeomorph R p X` is `[[1, X], [0, 1]]`. -/
+@[simp]
+theorem coe_blockUnipotentHomeomorph (X : Matrix {i // p i} {i // ¬ p i} R) :
+    (blockUnipotentHomeomorph R p X : GL m R) = (Equiv.sumCompl p).reindexGL R (upperBlockGL X) :=
+  (rfl)
+
+/-- The inverse of `blockUnipotentHomeomorph` takes the block with rows in `p` and columns
+in `¬ p`. -/
+@[simp]
+theorem blockUnipotentHomeomorph_symm_apply
+    (u : unitriangularSubgroup (fun i ↦ decide (¬ p i)) R) (i : {i // p i}) (j : {i // ¬ p i}) :
+    (blockUnipotentHomeomorph R p).symm u i j = (u : GL m R) i j :=
+  (rfl)
+
+/-- The map `X ↦ [[1, X], [0, 1]]` is a homomorphism from the additive group of matrices. -/
+@[simp]
+theorem blockUnipotentHomeomorph_add (X Y : Matrix {i // p i} {i // ¬ p i} R) :
+    blockUnipotentHomeomorph R p (X + Y) =
+      blockUnipotentHomeomorph R p X * blockUnipotentHomeomorph R p Y :=
+  Subtype.ext (by simp)
+
+/-- The matrix `[[1, 0], [0, 1]]` is the identity. -/
+@[simp]
+theorem blockUnipotentHomeomorph_zero : blockUnipotentHomeomorph R p 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- The inverse of `[[1, X], [0, 1]]` is `[[1, -X], [0, 1]]`. -/
+@[simp]
+theorem blockUnipotentHomeomorph_neg (X : Matrix {i // p i} {i // ¬ p i} R) :
+    blockUnipotentHomeomorph R p (-X) = (blockUnipotentHomeomorph R p X)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by simp [← blockUnipotentHomeomorph_add])
+
+end TwoBlocks
 
 end TauCeti

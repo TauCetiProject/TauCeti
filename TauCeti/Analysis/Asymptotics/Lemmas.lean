@@ -100,6 +100,9 @@ nonzero limit `g'(0)`.
 A function asymptotically equivalent to an eventually nonvanishing function is itself eventually
 nonvanishing; this lets one divide by a solution `w ∼ y` of a differential equation.
 
+A power of a factor `F → 1` with `F = 1 + O(g)` can be removed from an expansion with error `O(g)`
+and bounded main term. This is how an asymptotic normalisation of a function is divided out.
+
 A function `g` with `f x ‖g x‖` eventually bounded along a filter on which `f → ∞` tends to `0`.
 For `f y = y` on the real line, a bound on `y ‖g y‖` for large `y` also bounds `y |Im g y|` when
 `g` is complex-valued. These are the decay estimates read off along the imaginary axis from
@@ -114,14 +117,18 @@ resolvent-type functions, which are `O(1 / y)` there.
   `f(σ) = O((σ - a)⁻¹)` along it.
 * `Asymptotics.isBigO_norm_pow_norm_pow_nhds_zero_of_le`: `‖x‖ ^ m = O(‖x‖ ^ n)` at the origin
   whenever `n ≤ m`.
-* `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a normed
-  division ring whenever `n ≤ m`.
+* `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a
+  seminormed ring whenever `n ≤ m`.
+* `Asymptotics.isBigO_mul_pow`: if `f = O(ε ^ m)`, `g = O(ε ^ n)` and `ε → 0`, then
+  `f g = O(ε ^ k)` for `k ≤ m + n`.
 * `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` along a filter on a normed division
   ring, then `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along it.
 * `Asymptotics.IsBigO.norm_pow_of_tendsto_zero`: if `f = O(g)` and `g → 0`, then
   `‖f‖ ^ m = O(g ^ n)` for `n ≤ m`.
 * `Asymptotics.isBigO_norm_of_isBigO_sub_norm_pow`: `w x - x = O(‖x‖ ^ k)` at the origin with
   `k ≥ 1` implies `w x = O(‖x‖)` there.
+* `Asymptotics.isBigO_sum_div_pow_cobounded`: a finite sum `∑ c_k z^{-e_k}` with every `e_k ≥ N`
+  is `O(‖z‖ ^ (-N))` at infinity.
 * `Asymptotics.isBigO_inv_pow_cobounded_of_norm_le`: a bound `‖g x‖ ≤ A / ‖x - c‖ ^ n` for
   `‖x - c‖ > R` gives `g = O(x⁻¹ ^ n)` at infinity.
 * `Asymptotics.isBigO_inv_infDist_pow`: `(infDist y A)⁻¹ ^ M = O((infDist y A)⁻¹ ^ N)` as `y → x`
@@ -166,6 +173,8 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Asymptotics.IsEquivalent.mul_of_tendsto_one`: if `u ~ v` and `f → 1`, then `u * f ~ v`.
 * `Asymptotics.IsEquivalent.eventually_le_div`: for real functions, if `f ~ g`, `g * w → c` and `w`
   is eventually positive, then `f x ≤ K / w x` eventually, for every `K > c`.
+* `Asymptotics.IsBigO.sub_of_pow_smul_sub`: if `F → 1` and `F = 1 + O(g)`, then
+  `F ^ n • x = a + O(g)` with bounded `a` gives `x = a + O(g)`.
 * `Asymptotics.IsBigO.exists_norm_le_div_log`: `f = O((log x)⁻¹)` at `atTop` gives a uniform bound
   `‖f x‖ ≤ C / log x` on `[a, ∞)` (`a > 1`) when `f` is bounded on each `[a, b]`.
 * `Asymptotics.exists_forall_norm_le_mul_rpow_of_isBigO`: finitely many bounds `O(t ^ e k)` as
@@ -178,6 +187,8 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
   along a set containing all large positive reals, with `s` purely imaginary, restricts to
   `O(x ^ p)` as `x → +∞`.
+* `TauCeti.exists_pos_mul_le_norm_add` bounds `‖a₀ + p k‖` below by a positive multiple of
+  `1 + ‖p k‖` whenever the translate is nonzero and `‖p k‖ → ∞` along the cofinite filter.
 * `TauCeti.mul_abs_pow_le_of_forall_mul_pow_le`: weighted terms bounded by `A` at a radius `q > 0`
   are bounded by `A * (|c| / q)ⁿ` at the radius `c`.
 * `TauCeti.continuousAt_of_isBigO_dist`: `dist (u y) (u x) = O(dist y x)` as `y → x` implies
@@ -247,12 +258,24 @@ theorem isBigO_norm_pow_norm_pow_nhds_zero_of_le {E : Type*} [SeminormedAddGroup
   simp only [one_mul, norm_pow, Real.norm_of_nonneg (norm_nonneg x)]
   exact pow_le_pow_of_le_one (norm_nonneg x) (by simpa [Metric.mem_closedBall] using hx) h
 
-/-- In a normed division ring `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m`
-Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
-theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {m n : ℕ}
-    (h : n ≤ m) : (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n :=
-  isBigO_norm_norm.1 <| by
-    simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := 𝕜) h
+/-- In a seminormed ring, `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m` in a
+normed division ring Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
+theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [SeminormedRing 𝕜] {m n : ℕ} (h : n ≤ m) :
+    (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n := by
+  have hb : (fun x : 𝕜 ↦ x ^ (m - n)) =O[𝓝 0] fun _ ↦ (1 : ℝ) :=
+    ((continuous_pow (m - n)).tendsto (0 : 𝕜)).isBigO_one ℝ
+  refine ((hb.mul (isBigO_refl (fun x : 𝕜 ↦ x ^ n) _).norm_right).congr
+    (fun x ↦ ?_) fun x ↦ one_mul _).of_norm_right
+  rw [← pow_add, Nat.sub_add_cancel h]
+
+/-- The product of an `O(ε ^ m)` and an `O(ε ^ n)` is `O(ε ^ k)` for `k ≤ m + n`, along a filter on
+which `ε → 0`. -/
+theorem isBigO_mul_pow {α R 𝕜 : Type*} [SeminormedRing R] [NormedRing 𝕜] [NormMulClass 𝕜]
+    {l : Filter α} {ε : α → 𝕜} {f g : α → R} {m n k : ℕ} (hε : Tendsto ε l (𝓝 0))
+    (hf : f =O[l] fun a ↦ ε a ^ m) (hg : g =O[l] fun a ↦ ε a ^ n) (hk : k ≤ m + n) :
+    (fun a ↦ f a * g a) =O[l] fun a ↦ ε a ^ k :=
+  ((hf.mul hg).congr_right fun _ ↦ (pow_add _ _ _).symm).trans
+    ((isBigO_pow_pow_nhds_zero_of_le hk).comp_tendsto hε)
 
 /-- If each `w i` is `O(h ^ n)` along a filter `l` on a normed division ring, then
 `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along `l`. -/
@@ -298,6 +321,19 @@ theorem isBigO_inv_pow_cobounded_of_norm_le {𝕜 E : Type*} [NormedDivisionRing
     IsEquivalent.isBigO_symm <| (isLittleO_const_id_cobounded (-c)).congr_left fun x ↦ by simp
   exact hgc.trans ((hx.inv_rev ((Bornology.eventually_ne_cobounded 0).mono
     fun _ h h0 ↦ absurd h0 h)).pow n)
+
+/-- **A finite sum of inverse powers decays like the lowest one.** If every exponent `e k`, for
+`k ∈ t`, is at least `N`, then `∑ k ∈ t, c k / z ^ e k = O(‖z‖ ^ (-N))` along `cobounded 𝕜`. -/
+theorem isBigO_sum_div_pow_cobounded {ι 𝕜 : Type*} [NormedDivisionRing 𝕜] {c : ι → 𝕜}
+    {e : ι → ℕ} {t : Finset ι} {N : ℕ} (he : ∀ k ∈ t, N ≤ e k) :
+    (fun z : 𝕜 ↦ ∑ k ∈ t, c k / z ^ e k)
+      =O[Bornology.cobounded 𝕜] fun z ↦ ‖z‖ ^ (-(N : ℝ)) := by
+  refine IsBigO.fun_sum fun k hk ↦ IsBigO.of_bound ‖c k‖ ?_
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop 1] with z hz
+  rw [norm_div, norm_pow, Real.norm_of_nonneg (by positivity), Real.rpow_neg (norm_nonneg z),
+    Real.rpow_natCast, div_eq_mul_inv]
+  gcongr
+  exact he k hk
 
 /-- **A power bound survives a dilation of the variable.** If `g = O(u ^ p)` along `l`, `x > 0`,
 and `t ↦ x t` tends to `l` along a filter `l'` eventually in `(0, ∞)`, then `t ↦ g (x t)` is
@@ -563,6 +599,25 @@ theorem IsEquivalent.eventually_le_div {α : Type*} {l : Filter α} {f g w : α 
   filter_upwards [hw, hf.eventually_le_const hK] with x h₀ h₁
   exact (le_div_iff₀ h₀).2 h₁
 
+/-- **A factor `1 + O(g)` can be removed from an expansion.** If `F` tends to `1` along `l`,
+`F = 1 + O(g)`, and `F ^ n • x = a + O(g)` with a bounded main term `a`, then `x = a + O(g)`. -/
+theorem IsBigO.sub_of_pow_smul_sub {α 𝕜 E G : Type*} [NormedDivisionRing 𝕜]
+    [SeminormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SeminormedAddCommGroup G]
+    {l : Filter α} {F : α → 𝕜} {x a : α → E} {g : α → G} {n : ℕ}
+    (h : (fun t ↦ F t ^ n • x t - a t) =O[l] g) (hF : Tendsto F l (𝓝 1))
+    (hFg : (fun t ↦ F t - 1) =O[l] g) (ha : a =O[l] fun _ ↦ (1 : ℝ)) :
+    (fun t ↦ x t - a t) =O[l] g := by
+  -- `F ^ n - 1 = (∑ i < n, F ^ i) (F - 1)`, and the sum is bounded.
+  have hpow : (fun t ↦ F t ^ n - 1) =O[l] fun t ↦ ‖g t‖ :=
+    (((tendsto_finsetSum (Finset.range n) fun i _ ↦ hF.pow i).isBigO_one ℝ).mul
+      hFg.norm_right).congr (fun t ↦ geom_sum_mul _ _) fun t ↦ one_mul _
+  -- `x - a = (F ^ n)⁻¹ • ((F ^ n • x - a) - (F ^ n - 1) • a)`
+  refine .of_norm_right <| ((((hF.pow n).inv₀ (by simp)).isBigO_one ℝ).smul
+    (h.norm_right.sub ((hpow.smul ha).congr_right fun t ↦ mul_one _))).congr' ?_
+      (.of_forall fun t ↦ one_mul _)
+  filter_upwards [hF.eventually_ne one_ne_zero] with t ht
+  rw [sub_smul, one_smul, sub_sub_sub_cancel_right, ← smul_sub, inv_smul_smul₀ (pow_ne_zero n ht)]
+
 /-- **An eventual `O((log x)⁻¹)` bound holds on a whole half-line `[a, ∞)` (`a > 1`).** If
 `f = O((log x)⁻¹)` at `atTop` and `f` is bounded on every compact interval `[a, b]`, then there is
 a constant `C ≥ 0` with `‖f x‖ ≤ C / log x` for all `x ≥ a`. Unlike
@@ -718,6 +773,22 @@ end InfDist
 end Asymptotics
 
 namespace TauCeti
+
+open Asymptotics in
+/-- When `‖p k‖` tends to infinity, every nonzero translate `a₀ + p k` has norm at least
+a fixed positive multiple of `1 + ‖p k‖`. -/
+theorem exists_pos_mul_le_norm_add {ι E : Type*} [NormedAddCommGroup E] {p : ι → E}
+    (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop) (a₀ : E) :
+    ∃ θ : ℝ, 0 < θ ∧ ∀ k, a₀ + p k ≠ 0 → θ * (1 + ‖p k‖) ≤ ‖a₀ + p k‖ := by
+  have hO : (fun k ↦ 1 + ‖p k‖) =O[cofinite] (fun k ↦ a₀ + p k) := by
+    have h₁ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := (1 : ℝ))
+      (v := fun k ↦ ‖p k‖) (tendsto_norm_atTop_atTop.comp hp)
+    have h₂ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := a₀) (v := p) hp
+    exact h₁.isBigO.trans h₂.isBigO_symm.norm_left
+  obtain ⟨C, hC, hbound⟩ := bound_of_isBigO_cofinite hO
+  refine ⟨C⁻¹, inv_pos.mpr hC, fun k hk ↦ (inv_mul_le_iff₀ hC).mpr ?_⟩
+  simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖p k‖)] using
+    hbound hk
 
 /-- If the weighted terms `aₙ qⁿ` of a real sequence at a radius `q > 0` are bounded by `A`, then
 at the radius `c` its weighted terms are bounded by `A * (|c| / q)ⁿ`. Applied to the coefficient

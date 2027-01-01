@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Integral.CircleAverage
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.Probability.Distributions.Steinhaus.Basic
 
 /-!
@@ -21,6 +25,10 @@ coefficient law of Steinhaus random sums. The invariance comes from
 are those of one independent phase (`TauCeti.IndependentPhases`): the real part of a uniform phase
 has mean zero (`TauCeti.Probability.integral_re_phaseLaw`) and second moment `1 / 2`
 (`TauCeti.Probability.integral_re_sq_phaseLaw`).
+
+Integration against this law agrees with the unit circle average
+(`TauCeti.Probability.integral_phaseLaw_eq_circleAverage`). Continuity on the circle suffices for
+membership in every `Lᵖ` of the phase law (`ContinuousOn.memLp_phaseLaw`).
 
 ## References
 
@@ -57,6 +65,27 @@ theorem ae_norm_eq_one_phaseLaw : ∀ᵐ z ∂phaseLaw, ‖z‖ = 1 := by
   rw [phaseLaw_def, ae_map_iff (AddCircle.fourier 1).continuous.measurable.aemeasurable
     (measurableSet_eq_fun measurable_norm measurable_const)]
   exact Filter.Eventually.of_forall fun t ↦ by simp
+
+/-- Integration against the uniform phase law is the average over the complex unit circle. -/
+theorem integral_phaseLaw_eq_circleAverage {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (f : ℂ → G) : ∫ z, f z ∂phaseLaw = Real.circleAverage f 0 1 := by
+  have he : MeasurableEmbedding (AddCircle.fourier 1 : AddCircle (1 : ℝ) → ℂ) := by
+    refine ((AddCircle.fourier 1).continuous.isClosedEmbedding fun s t h ↦ ?_).measurableEmbedding
+    simp only [AddCircle.fourier_one] at h
+    exact AddCircle.injective_toCircle one_ne_zero (Subtype.ext h)
+  rw [phaseLaw_def, he.integral_map, ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
+  simp
+
+open Metric in
+/-- A function continuous on the unit circle belongs to every `Lᵖ` of the uniform phase law,
+including `L^∞`. -/
+theorem _root_.ContinuousOn.memLp_phaseLaw {E : Type*} [NormedAddCommGroup E] {f : ℂ → E}
+    (hf : ContinuousOn f (sphere 0 1)) (p : ENNReal) : MemLp f p phaseLaw := by
+  have hmem : ∀ᵐ z ∂phaseLaw, z ∈ sphere (0 : ℂ) 1 :=
+    ae_norm_eq_one_phaseLaw.mono fun _ hz ↦ mem_sphere_zero_iff_norm.2 hz
+  rw [← Measure.restrict_eq_self_of_ae_mem hmem]
+  exact hf.memLp_restrict_of_subset_isCompact (isCompact_sphere _ _)
+    isClosed_sphere.measurableSet Set.Subset.rfl p
 
 /-- Multiplication by a fixed complex number of norm one preserves the uniform phase law. -/
 theorem phaseLaw_map_const_mul {a : ℂ} (ha : ‖a‖ = 1) :

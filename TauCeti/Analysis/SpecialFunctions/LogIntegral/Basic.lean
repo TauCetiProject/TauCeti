@@ -42,6 +42,8 @@ the fundamental theorem of calculus applied to `t ↦ t / log t`, together with 
   `Li b - Li a = ∫ t in a..b, (log t)⁻¹` for `a, b > 1`.
 * `TauCeti.Real.hasDerivAt_logIntegral`, `TauCeti.Real.deriv_logIntegral` —
   its derivative `(log x)⁻¹` for `x > 1`.
+* `TauCeti.Real.le_logIntegral_sub_logIntegral` —
+  `(b - a) / log b ≤ Li b - Li a` for `a, b > 1`.
 * `TauCeti.Real.le_logIntegral` — the elementary lower bound `(x - 2) / log x ≤ Li x`
   for `x > 1`.
 * `TauCeti.Real.logIntegral_le_sub_div_log_two` — the elementary upper bound
@@ -191,14 +193,20 @@ theorem logIntegral_nonneg {x : ℝ} (hx : 2 ≤ x) : 0 ≤ logIntegral x := by
   rw [logIntegral_def]
   simpa using integral_inv_log_pow_nonneg 1 one_lt_two hx
 
+/-- For `a, b > 1`, the change in the offset logarithmic integral from `a` to `b` is
+at least `(b - a) / log b`. -/
+theorem le_logIntegral_sub_logIntegral {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    (b - a) / Real.log b ≤ logIntegral b - logIntegral a := by
+  rw [logIntegral_sub_logIntegral_eq_integral_inv_log ha hb]
+  rcases le_total a b with hab | hba
+  · simpa only [pow_one] using le_integral_inv_log_pow 1 ha hab
+  · rw [intervalIntegral.integral_symm, le_neg, ← neg_div, neg_sub]
+    simpa only [pow_one] using integral_inv_log_pow_le 1 hb hba
+
 /-- The elementary lower bound `(x - 2) / log x ≤ Li x` for `x > 1`, by monotonicity of the
 logarithm. For `1 < x < 2` both sides are negative. -/
 theorem le_logIntegral {x : ℝ} (hx : 1 < x) : (x - 2) / Real.log x ≤ logIntegral x := by
-  rw [logIntegral_def]
-  rcases le_total 2 x with h | h
-  · simpa using le_integral_inv_log_pow 1 one_lt_two h
-  · rw [intervalIntegral.integral_symm, le_neg, ← neg_div, neg_sub]
-    simpa using integral_inv_log_pow_le 1 hx h
+  simpa only [logIntegral_two, sub_zero] using le_logIntegral_sub_logIntegral one_lt_two hx
 
 /-- The elementary upper bound `Li x ≤ (x - 2) / log 2` for `x > 1`, by monotonicity of the
 logarithm. For `1 < x < 2` both sides are negative. -/

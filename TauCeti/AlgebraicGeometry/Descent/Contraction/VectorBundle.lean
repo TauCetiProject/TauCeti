@@ -241,8 +241,7 @@ def fullyFaithfulPullback (hf : ∀ U, IsIso (f.app U)) : (pullback f).FullyFait
   .ofCompFaithful (G := toFiniteLocallyFree X)
     (((Functor.FullyFaithful.ofFullyFaithful (toFiniteLocallyFree Y)).comp
       (FiniteLocallyFreeSheaf.fullyFaithfulPullback f hf)).ofIso
-        (NatIso.ofComponents (pullbackToFiniteLocallyFreeIso f)
-          (pullbackToFiniteLocallyFreeIso_naturality f)))
+        (toFiniteLocallyFreeCompPullbackIso f))
 
 end InvertibleSheaf
 

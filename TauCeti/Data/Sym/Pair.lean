@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Sym.Basic
+public import TauCeti.Data.Sym.Basic
 
 /-!
 # Unordered pairs as elements of `Sym α 2`
 
-Every `s : Sym α 2` is a pair `x ::ₛ y ::ₛ .nil` (`Sym.exists_eq_pair`). An unordered pair
+Every `s : Sym α 2` is a pair `x ::ₛ y ::ₛ .nil` (`Sym.exists_eq_pair`), which is the unordered
+tuple of `![x, y]` (`Sym.ofFn_pair`). An unordered pair
 `s : Sym α 2` containing two distinct points `a` and `b` is the pair `a ::ₛ b ::ₛ .nil`
 (`Sym.mem_and_mem_iff`), as for `Sym2` (`Sym2.mem_and_mem_iff`). This is how a fibre of a
 two-to-one map, known to contain two distinct points, is identified with them. More
@@ -28,6 +29,11 @@ variable {α : Type*}
 theorem exists_eq_pair (s : Sym α 2) : ∃ x y, s = x ::ₛ y ::ₛ .nil := by
   obtain ⟨x, y, hxy⟩ := Multiset.card_eq_two.1 s.property
   exact ⟨x, y, Sym.coe_injective (by simpa [Sym.coe_cons] using hxy)⟩
+
+/-- The unordered tuple of `![x, y]` is the pair `x ::ₛ y ::ₛ .nil`. -/
+theorem ofFn_pair (x y : α) : ofFn ![x, y] = x ::ₛ y ::ₛ .nil :=
+  (ofFn_cons x ![y]).trans <| congrArg _ <|
+    (ofFn_cons y ![]).trans <| congrArg _ <| Subsingleton.elim _ _
 
 /-- An unordered pair contains the two distinct points `a` and `b` exactly when it is the pair
 `a ::ₛ b ::ₛ .nil`. -/

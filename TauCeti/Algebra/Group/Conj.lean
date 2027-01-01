@@ -46,6 +46,8 @@ conjugacy, with no finiteness assumption.
   `TauCeti.isRealClass_iff_inv_eq` identifying it with being fixed by inversion.
 * `ConjClasses.ncard_carrier_inv` and `ConjClasses.card_carrier_inv`: a conjugacy
   class and its inverse have the same size, in `Set.ncard` and in `Nat.card` form.
+* `ConjClasses.bijOn_out_conj`: conjugating by coset representatives of the centralizer runs once
+  through a conjugacy class.
 * `ConjClasses.ncard_carrier_mk` and `ConjClasses.card_carrier_mk`: the size of a
   conjugacy class is the index of the centralizer of any of its members, in `Set.ncard` and in
   `Nat.card` form.
@@ -82,6 +84,8 @@ conjugacy, with no finiteness assumption.
   with `ConjClasses.map_pow` the consequence that the power is natural in the monoid, and
   `ConjClasses.carrier_map_of_surjective` the carrier of the image under a surjective
   homomorphism of groups.
+* `ConjClasses.map_injective_iff`: `ConjClasses.map f` is injective exactly when `f` reflects
+  conjugacy.
 * `ConjClasses.map_coeHom_injective`: the conjugacy classes of units inject into the conjugacy
   classes of the monoid.
 * `MulEquiv.conjClassesEquiv`: a multiplicative equivalence induces an equivalence of
@@ -234,6 +238,21 @@ to `(C⁻¹).carrier.ncard` and the simp normal form linter rejects the pair; th
 `ConjClasses.ncard_carrier_inv`. -/
 theorem card_carrier_inv (C : ConjClasses G) : Nat.card (C⁻¹).carrier = Nat.card C.carrier :=
   ncard_carrier_inv C
+
+/-- Conjugating `g` by representatives of the left cosets of its centralizer runs once through the
+conjugacy class of `g`. The centralizer is given as a subgroup `H` with a proof that it is the
+centralizer, so that the lemma applies to other descriptions of it. -/
+theorem bijOn_out_conj {g : G} {H : Subgroup G} (hH : H = Subgroup.centralizer {g}) :
+    Set.BijOn (fun q : G ⧸ H ↦ q.out * g * q.out⁻¹) Set.univ (ConjClasses.mk g).carrier := by
+  subst hH
+  have hconj (x y : G) : x * g * x⁻¹ = y * g * y⁻¹ ↔
+      (x : G ⧸ Subgroup.centralizer {g}) = y := by
+    rw [QuotientGroup.eq, Subgroup.mul_mem_centralizer_singleton_iff, inv_inv]
+  refine ⟨fun q _ ↦ ?_, fun q _ q' _ h ↦ ?_, fun x hx ↦ ?_⟩
+  · exact mem_carrier_iff_mk_eq.2 (mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨q.out, rfl⟩).symm)
+  · simpa using (hconj _ _).1 h
+  · obtain ⟨y, rfl⟩ := isConj_iff.1 (mk_eq_mk_iff_isConj.1 (mem_carrier_iff_mk_eq.1 hx)).symm
+    exact ⟨y, Set.mem_univ _, (hconj _ _).2 (QuotientGroup.out_eq' _)⟩
 
 /-- **The size of a conjugacy class is the index of the centralizer of any of its members.** The
 class is the orbit of `g` under the conjugation action and the centralizer is the stabilizer, so
@@ -571,6 +590,23 @@ theorem pow_mul (C : ConjClasses M) (i j : ℕ) : (C ^ i) ^ j = C ^ (i * j) := b
 theorem map_mk {N : Type*} [Monoid N] (f : M →* N) (a : M) :
     map f (ConjClasses.mk a) = ConjClasses.mk (f a) := rfl
 
+/-- The class of `a` maps to the class of `b` exactly when `b` is conjugate to `f a`. -/
+theorem map_mk_eq_mk_iff_isConj {N : Type*} [Monoid N] {f : M →* N} {a : M} {b : N} :
+    map f (ConjClasses.mk a) = ConjClasses.mk b ↔ IsConj b (f a) := by
+  rw [map_mk, mk_eq_mk_iff_isConj, isConj_comm]
+
+/-- A conjugacy class maps to the class of `b` exactly when `b` is conjugate to the image of the
+chosen representative. -/
+theorem map_eq_mk_iff_isConj_out {N : Type*} [Monoid N] {f : M →* N} {C : ConjClasses M} {b : N} :
+    map f C = ConjClasses.mk b ↔ IsConj b (f C.out) := by
+  rw [← map_mk_eq_mk_iff_isConj, mk_out]
+
+/-- The map on conjugacy classes induced by a homomorphism `f` is injective exactly when `f`
+reflects conjugacy. -/
+theorem map_injective_iff {N : Type*} [Monoid N] {f : M →* N} :
+    Function.Injective (map f) ↔ ∀ a b, IsConj (f a) (f b) → IsConj a b := by
+  simp only [Function.Injective, forall_isConj, map_mk, mk_eq_mk_iff_isConj]
+
 /-- Under a surjective homomorphism of groups, the image of a conjugacy class is the class whose
 members are the images of its members. -/
 theorem carrier_map_of_surjective {G H : Type*} [Group G] [Group H] {f : G →* H}
@@ -763,10 +799,8 @@ theorem mk_ne_mk_of_orderOf_ne {a b : M} (h : orderOf a ≠ orderOf b) :
 /-- Two units that are conjugate in the monoid `M` are conjugate in the group of units, so the
 conjugacy classes of units inject into the conjugacy classes of `M`. -/
 theorem map_coeHom_injective (M : Type*) [Monoid M] :
-    Function.Injective (ConjClasses.map (Units.coeHom M)) := by
-  refine ConjClasses.forall_isConj.mpr fun u ↦ ConjClasses.forall_isConj.mpr fun v h ↦ ?_
-  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
-  exact ConjClasses.mk_eq_mk_iff_isConj.mpr (IsConj.units_val_iff.mp h)
+    Function.Injective (ConjClasses.map (Units.coeHom M)) :=
+  map_injective_iff.mpr fun _ _ ↦ IsConj.units_val_iff.mp
 
 /-- **A nonidentity square in the cyclic group of order four.** The generator has order four, its
 class squares to the class of the element of order two, and those two classes are distinct. A group
