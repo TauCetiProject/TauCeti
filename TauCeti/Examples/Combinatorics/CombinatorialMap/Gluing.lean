@@ -24,7 +24,8 @@ open Equiv Function CombinatorialMap TauCeti.Examples.SmallMaps
 -- The host keeps darts 1, 3, 5. The filling sends these darts to 0, 4, 2, respectively.
 example :
     let T := triangle.toLocallyFiniteMap
-    ∃ (iM iF : T.offFace 0 → Fin 6), IsGluing T 0 T 0 T iM iF := by
+    ∃ (iM iF : T.offFace 0 → Fin 6),
+      IsGluing T.toCombinatorialMap 0 T.toCombinatorialMap 0 T.toCombinatorialMap iM iF := by
   intro T
   have hT : T.toCombinatorialMap = triangle := toCombinatorialMap_toLocallyFiniteMap _
   let q := swap (2 : Fin 6) 4 * T.α
@@ -109,7 +110,8 @@ example :
     let F := singleEdge.toLocallyFiniteMap
     ∃ (G : LocallyFiniteMap (M.offFace 0 ⊕ F.offFace 0))
       (d d' : M.offFace 0), (d : Fin 4) = 1 ∧ (d' : Fin 4) = 2 ∧
-      IsGluing M 0 F 0 G Sum.inl Sum.inr ∧ G.α (.inl d) = .inl d' := by
+      IsGluing M.toCombinatorialMap 0 F.toCombinatorialMap 0 G.toCombinatorialMap Sum.inl Sum.inr ∧
+      G.α (.inl d) = .inl d' := by
   intro M F
   have hM : M.toCombinatorialMap = digon := toCombinatorialMap_toLocallyFiniteMap _
   have hF : F.toCombinatorialMap = singleEdge := toCombinatorialMap_toLocallyFiniteMap _

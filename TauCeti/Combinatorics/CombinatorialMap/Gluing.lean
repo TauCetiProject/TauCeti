@@ -12,7 +12,7 @@ import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
-# Gluing locally finite maps along a face
+# Gluing combinatorial maps along a face
 
 The hole and the filling boundary must be simple faces of the same positive degree, and every
 hole dart must have its opposite outside the hole. The two marked faces are removed. Their
@@ -20,6 +20,9 @@ opposite darts are paired by matching the boundary walks in reverse order, start
 darts. When both darts of a filling edge lie on
 the removed face, their two host partners are paired directly. In particular, a single-edge
 filling folds a digon. All other faces survive with their original cyclic orders.
+
+The gluing presentation determines the result up to isomorphism. For locally finite pieces,
+the construction gives a locally finite gluing.
 
 The geometric operation is described by Bertoin, Curien and Kortchemski, *Random planar maps &
 growth-fragmentations*, Ann. Probab. 46 (2018), 207–260, §§2.1–2.2 (arXiv:1507.02265).
@@ -101,13 +104,23 @@ theorem inl_inr_iff {d : M.offFace η} {x : F.offFace r} :
   · rintro ⟨j, hd, hx⟩
     exact .seam j hd hx
 
+/-- A filling dart and a host dart are paired exactly when they lie opposite the same index along
+the two oppositely oriented walks. -/
+@[simp]
+theorem inr_inl_iff {d : M.offFace η} {x : F.offFace r} :
+    GluingPair M η F r (.inr x) (.inl d) ↔
+      ∃ j : ℕ, M.α ((M.facePerm⁻¹ ^ j) η) = d ∧ F.α ((F.facePerm ^ j) r) = x :=
+  ⟨fun h ↦ inl_inr_iff.mp h.symm, fun h ↦ (inl_inr_iff.mpr h).symm⟩
+
 private theorem boundary_pow_eq_iff (hp : M.faceDegree η = F.faceDegree r) (j k : ℕ) :
     (M.facePerm⁻¹ ^ j) η = (M.facePerm⁻¹ ^ k) η ↔
       (F.facePerm ^ j) r = (F.facePerm ^ k) r := by
   simp only [← zpow_natCast, zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd,
     Perm.inv_def, minimalPeriod_symm, ← CombinatorialMap.faceDegree_def, hp]
 
-private theorem exists_pair (hp : M.faceDegree η = F.faceDegree r)
+/-- Every surviving dart has a prescribed opposite when the marked faces have the same finite
+positive degree and each hole dart has its opposite outside the hole. -/
+theorem exists_pair (hp : M.faceDegree η = F.faceDegree r)
     (hη : η ∈ periodicPts M.facePerm)
     (hg : ∀ d, M.facePerm.SameCycle η d → M.α d ∈ M.offFace η)
     (a : M.offFace η ⊕ F.offFace r) : ∃ b, GluingPair M η F r a b := by
@@ -139,7 +152,9 @@ private theorem exists_pair (hp : M.faceDegree η = F.faceDegree r)
     obtain ⟨j, -, hj⟩ := hc.exists_pos_pow_eq_of_mem_periodicPts hr
     exact ⟨.inl ⟨_, hostDart j⟩, .seamSymm j rfl (by rw [hj, F.α_α])⟩
 
-private theorem right_unique (hp : M.faceDegree η = F.faceDegree r)
+/-- Equal marked face degrees ensure that a surviving dart has at most one prescribed opposite.
+This also applies when both marked faces are infinite and have degree zero. -/
+theorem right_unique (hp : M.faceDegree η = F.faceDegree r)
     {c : M.offFace η ⊕ F.offFace r}
     (hab : GluingPair M η F r a b) (hac : GluingPair M η F r a c) : b = c := by
   have hM (j : ℕ) : M.facePerm.SameCycle η ((M.facePerm⁻¹ ^ j) η) :=
@@ -151,7 +166,9 @@ private theorem right_unique (hp : M.faceDegree η = F.faceDegree r)
   cases hab <;> cases hac <;>
     grind [CombinatorialMap.α_α, Subtype.ext, Equiv.injective]
 
-private theorem ne (hp : M.faceDegree η = F.faceDegree r) (h : GluingPair M η F r a b) : a ≠ b := by
+/-- When the marked face degrees agree, every prescribed pair consists of distinct darts.
+This also applies when both degrees are zero. -/
+theorem ne (hp : M.faceDegree η = F.faceDegree r) (h : GluingPair M η F r a b) : a ≠ b := by
   rintro rfl
   cases h with
   | host h => exact M.α_free _ h
@@ -168,8 +185,8 @@ outside the hole. The injections of the surviving darts together exhaust the glu
 The face permutations on the surviving darts are preserved, and all new edges are prescribed by
 `GluingPair`. This includes the folded seam when the filling is the single edge. -/
 @[mk_iff]
-structure IsGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap E) (r : E)
-    {X : Type*} (G : LocallyFiniteMap X) (iM : M.offFace η → X) (iF : F.offFace r → X) : Prop where
+structure IsGluing (M : CombinatorialMap D) (η : D) (F : CombinatorialMap E) (r : E)
+    {X : Type*} (G : CombinatorialMap X) (iM : M.offFace η → X) (iF : F.offFace r → X) : Prop where
   /-- The hole and the filling boundary are simple of the same degree. -/
   simple : ∃ p, M.IsSimpleFace η p ∧ F.IsSimpleFace r p
   /-- Each hole dart has its opposite dart outside the hole. -/
@@ -183,19 +200,19 @@ structure IsGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap E) (r
   face_filling : ∀ (x : F.offFace r), G.facePerm (iF x) =
     iF ⟨F.facePerm x, F.facePerm_mem_offFace_iff.mpr x.property⟩
   /-- The edge involution realizes all prescribed pairs. -/
-  edge : ∀ {a b}, GluingPair M.toCombinatorialMap η F.toCombinatorialMap r a b →
+  edge : ∀ {a b}, GluingPair M η F r a b →
     G.α (Sum.elim iM iF a) = Sum.elim iM iF b
 
 namespace IsGluing
 
-variable {M : LocallyFiniteMap D} {F : LocallyFiniteMap E} {η : D} {r : E}
-variable {X Y : Type*} {G : LocallyFiniteMap X} {G' : LocallyFiniteMap Y}
+variable {M : CombinatorialMap D} {F : CombinatorialMap E} {η : D} {r : E}
+variable {X Y : Type*} {G : CombinatorialMap X} {G' : CombinatorialMap Y}
 variable {iM : M.offFace η → X} {iF : F.offFace r → X}
 variable {jM : M.offFace η → Y} {jF : F.offFace r → Y}
 
 private theorem exists_pair_of_isGluing (h : IsGluing M η F r G iM iF)
     (a : M.offFace η ⊕ F.offFace r) :
-    ∃ b, GluingPair M.toCombinatorialMap η F.toCombinatorialMap r a b := by
+    ∃ b, GluingPair M η F r a b := by
   obtain ⟨p, hM, hF⟩ := h.simple
   exact GluingPair.exists_pair (hM.faceDegree_eq.trans hF.faceDegree_eq.symm)
     hM.mem_periodicPts h.genuine a
@@ -203,7 +220,7 @@ private theorem exists_pair_of_isGluing (h : IsGluing M η F r G iM iF)
 /-- The images of two surviving darts are opposite exactly when they form a prescribed pair. -/
 theorem edge_iff (h : IsGluing M η F r G iM iF) {a b : M.offFace η ⊕ F.offFace r} :
     G.α (Sum.elim iM iF a) = Sum.elim iM iF b ↔
-      GluingPair M.toCombinatorialMap η F.toCombinatorialMap r a b := by
+      GluingPair M η F r a b := by
   refine ⟨fun hab ↦ ?_, h.edge⟩
   obtain ⟨c, hc⟩ := h.exists_pair_of_isGluing a
   exact h.bijective.injective ((h.edge hc).symm.trans hab) ▸ hc
@@ -264,19 +281,22 @@ private theorem gluing_periodic (M : LocallyFiniteMap D) (η : D) (F : LocallyFi
   · have ha : M.α a ∉ M.offFace η := fun ha ↦ h (by
       rw [Perm.mul_apply, he (.host (d' := ⟨_, ha⟩) rfl)]
       simp [i, σ, CombinatorialMap.facePerm_apply])
-    exact Or.inl ⟨a, ⟨M.α a, not_not.mp (M.mem_offFace.not.mp ha), M.α_α a⟩, rfl⟩
+    exact Or.inl ⟨a, ⟨M.α a, not_not.mp (M.mem_offFace.not.mp ha), M.α_α a⟩, by simp [i]⟩
   · have hb : F.α b ∉ F.offFace r := fun hb ↦ h (by
       rw [Perm.mul_apply, he (.filling (x' := ⟨_, hb⟩) rfl)]
       simp [i, σ, CombinatorialMap.facePerm_apply])
-    exact Or.inr ⟨b, ⟨F.α b, not_not.mp (F.mem_offFace.not.mp hb), F.α_α b⟩, rfl⟩
+    exact Or.inr ⟨b, ⟨F.α b, not_not.mp (F.mem_offFace.not.mp hb), F.α_α b⟩, by simp [i]⟩
 
 /-- A genuine simple hole admits a gluing with any filling having a simple boundary of the same
 degree. A filling can be disconnected, and its marked face can be the face of a single edge.
-The resulting darts form the disjoint sum of the two sets of surviving darts. -/
+The resulting darts form the disjoint sum of the two sets of surviving darts, and the underlying
+combinatorial maps satisfy `IsGluing`. -/
 theorem exists_isGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap E) (r : E)
     {p : ℕ} (hM : M.IsSimpleFace η p) (hF : F.IsSimpleFace r p)
     (hg : ∀ d, M.facePerm.SameCycle η d → M.α d ∈ M.offFace η) :
-    ∃ G : LocallyFiniteMap (M.offFace η ⊕ F.offFace r), IsGluing M η F r G Sum.inl Sum.inr := by
+    ∃ G : LocallyFiniteMap (M.offFace η ⊕ F.offFace r),
+      IsGluing M.toCombinatorialMap η F.toCombinatorialMap r G.toCombinatorialMap
+        Sum.inl Sum.inr := by
   classical
   have hp := hM.faceDegree_eq.trans hF.faceDegree_eq.symm
   have htotal := GluingPair.exists_pair hp hM.mem_periodicPts hg
@@ -288,8 +308,10 @@ theorem exists_isGluing (M : LocallyFiniteMap D) (η : D) (F : LocallyFiniteMap 
       α a = b := by rw [Involutive.coe_toPerm]; exact GluingPair.right_unique hp (hedge a) h
   let φ := Perm.sumCongr (M.facePerm.subtypePerm fun _ ↦ M.facePerm_mem_offFace_iff (r := η))
     (F.facePerm.subtypePerm fun _ ↦ F.facePerm_mem_offFace_iff (r := r))
-  have hα : IsPerfectMatching α := isPerfectMatching_iff.mpr
-    ⟨hinv.toPerm_involutive, fun a ↦ (GluingPair.ne hp (hedge a)).symm⟩
+  have hα : IsPerfectMatching α := by
+    refine isPerfectMatching_iff.mpr ⟨hinv.toPerm_involutive, fun a ↦ ?_⟩
+    rw [Involutive.coe_toPerm]
+    exact (GluingPair.ne hp (hedge a)).symm
   let N := CombinatorialMap.ofFacePerm φ α hα
   have hN : ∀ d, d ∈ periodicPts N.σ := by
     rw [CombinatorialMap.ofFacePerm_σ]
