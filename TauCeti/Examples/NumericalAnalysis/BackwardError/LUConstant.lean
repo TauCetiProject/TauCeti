@@ -12,7 +12,8 @@ import TauCeti.Analysis.Matrix.BackwardError
 # The constant in the backward error of solving by LU factorization
 
 A linear system `A z = b` is solved by computed LU factors `L`, `U` of `A` and two substitutions,
-`L y = b` and `U x = y`. The computed `x` satisfies `(A + ΔA) x = b` with
+`L y = b` and `U x = y`. If every diagonal entry of `U` is nonzero and `n u < 1`, then
+the computed `x` satisfies `(A + ΔA) x = b` with
 `|ΔA| ≤ (3 γₙ + γₙ²) |L| |U|` (`TauCeti.IsRoundedLU.exists_solve_backwardError`). Higham's
 Theorem 9.4 states the constant `2 γₙ`. This file shows that `2 γₙ` is too small under the standard
 model of floating-point arithmetic, with the additions of the inner sums in any order.
