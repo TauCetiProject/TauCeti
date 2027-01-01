@@ -8,13 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.RingTheory.TensorProduct.BaseChange.ScalarTower
 public import TauCeti.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.WeilRestriction.Basic
 public import TauCeti.RingTheory.WeilRestriction.Composition
 import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Weil restriction of affine group schemes
@@ -107,7 +107,9 @@ base change of `A`: for `B' = B ⊗[A] A'`, the algebra isomorphism
   points `WeilRestriction.pointsMulEquiv_mapDomain_baseChangeBialgEquiv` and its naturality
   `WeilRestriction.baseChangeBialgEquiv_naturality`.
 * `TauCeti.Algebra.WeilRestriction.evalPoints`: the homomorphism `(Res_{B/A} G)(T) →* G(S)` induced
-  by any homomorphism `T → S` over `A` to a `B`-algebra, natural in `T`, in `S` and in `G`.
+  by any homomorphism `T → S` over `A` to a `B`-algebra, natural in `T`, in `S` and in `G`, and
+  compatible with extension of coefficients
+  (`WeilRestriction.evalPoints_congrInsertBaseChangeLeft_mapValue_includeRight`).
 
 ## References
 
@@ -1367,6 +1369,19 @@ theorem mapValue_evalPoints {S' : Type*} [CommRing S'] [Algebra A S'] [Algebra B
   rw [evalPoints_apply, evalPoints_apply, AlgHom.mapValue_mapValue]
   congr 2
   ext; simp
+
+open _root_.Algebra.TensorProduct (congrInsertBaseChangeLeft includeRight) in
+/-- The evaluation commutes with extension of coefficients to an `A`-algebra `C`, for the
+isomorphism `C ⊗[A] T ≃ (B ⊗[A] C) ⊗[B] S`, `c ⊗ t ↦ (1 ⊗ c) ⊗ ψ t`. -/
+theorem evalPoints_congrInsertBaseChangeLeft_mapValue_includeRight (C : Type*) [CommRing C]
+    [Algebra A C] (ψ : T ≃ₐ[A] S) (f : WithConv (WeilRestriction A B H →ₐ[A] T)) :
+    evalPoints H (congrInsertBaseChangeLeft B C ψ : C ⊗[A] T →ₐ[A] (B ⊗[A] C) ⊗[B] S)
+        (AlgHom.mapValue (includeRight : T →ₐ[A] C ⊗[A] T) f) =
+      AlgHom.mapValue (includeRight : S →ₐ[B] (B ⊗[A] C) ⊗[B] S)
+        (evalPoints H (ψ : T →ₐ[A] S) f) := by
+  rw [evalPoints_mapValue, mapValue_evalPoints]
+  refine congrArg (evalPoints H · f) (AlgHom.ext fun t ↦ ?_)
+  simp [_root_.Algebra.TensorProduct.one_def]
 
 /-- The evaluation is natural in the group `G`. -/
 theorem evalPoints_mapDomain_mapBialgHom {H' : Type*} [CommRing H'] [Bialgebra B H']
