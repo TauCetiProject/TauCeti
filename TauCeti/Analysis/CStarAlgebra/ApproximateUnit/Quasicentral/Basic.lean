@@ -73,6 +73,11 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
 * `TwoSidedIdeal.tendsto_toWeakSpace_commutator` and
   `TwoSidedIdeal.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit`: weak convergence of
   commutators along any left approximate unit of a closed two-sided ideal.
+* `TwoSidedIdeal.exists_ge_norm_lt_one_norm_apply_lt`: above a given positive strict contraction
+  in a closed two-sided ideal there is a positive strict contraction on which finitely many
+  real-linear maps that tend weakly to `0` along the approximate unit are small.
+* `TwoSidedIdeal.exists_ge_norm_mul_sub_lt_norm_commutator_lt_norm_apply_lt`: the same, together
+  with approximation of a left identity and of commutation on finite sets.
 * `TwoSidedIdeal.exists_ge_norm_lt_one_commutator_lt`: finite-set commutator approximation by a
   positive strict contraction above a given positive strict contraction in a closed two-sided ideal.
 * `TwoSidedIdeal.quasicentralApproximateUnit`: the canonical quasicentral approximate unit filter
@@ -262,69 +267,54 @@ section Quasicentral
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   (I : TwoSidedIdeal A) [hI : IsClosed (I : Set A)]
 
-/-- Given a positive strict contraction `e₀` in a closed two-sided ideal `I`, a finite set `F` of
-elements of `A`, and `ε > 0`, there exists a positive contraction `e ∈ I` above `e₀` whose
-commutator with every element of `F` has norm strictly less than `ε`. -/
-private theorem exists_ge_norm_le_one_commutator_lt {e₀ : A} (he₀I : e₀ ∈ I) (he₀₀ : 0 ≤ e₀)
-    (he₀₁ : ‖e₀‖ < 1) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
-    ∃ e ∈ I, e₀ ≤ e ∧ ‖e‖ ≤ 1 ∧ ∀ a ∈ F, ‖e * a - a * e‖ < ε := by
-  classical
-  -- 1. Weak convergence of commutators along the approximate-unit tail `U = {e ≥ e₀ | ‖e‖ ≤ 1}`.
+/-- Given a positive strict contraction `e₀` in a closed two-sided ideal `I`, finitely many
+real-linear maps `f i` whose values converge weakly to `0` along the approximate unit of `I`,
+and `ε > 0`, there exists a positive contraction `e ∈ I` above `e₀` with `‖f i e‖ < ε`. -/
+private theorem exists_ge_norm_le_one_norm_apply_lt {ι : Type*} [Finite ι] (f : ι → A →ₗ[ℝ] A)
+    (hf : ∀ i, Tendsto (fun e : I.toNonUnitalStarSubalgebra => toWeakSpace ℂ A (f i e))
+      (CStarAlgebra.approximateUnit I.toNonUnitalStarSubalgebra) (𝓝 (toWeakSpace ℂ A 0)))
+    {e₀ : A} (he₀I : e₀ ∈ I) (he₀₀ : 0 ≤ e₀) (he₀₁ : ‖e₀‖ < 1) {ε : ℝ} (hε : 0 < ε) :
+    ∃ e ∈ I, e₀ ≤ e ∧ ‖e‖ ≤ 1 ∧ ∀ i, ‖f i e‖ < ε := by
+  have := Fintype.ofFinite ι
   let S := I.toNonUnitalStarSubalgebra
   let s₀ : S := ⟨e₀, I.mem_toNonUnitalStarSubalgebra.mpr he₀I⟩
-  let U : Set S := {e : S | s₀ ≤ e ∧ ‖e‖ ≤ 1}
-  have hU_mem : U ∈ CStarAlgebra.approximateUnit S := by
-    have hU_eq : U = {x : S | s₀ ≤ x} ∩ Metric.closedBall 0 1 := by
-      ext x
-      simp [U, Metric.mem_closedBall]
-    rw [hU_eq]
-    exact (CStarAlgebra.hasBasis_approximateUnit S).mem_of_mem ⟨he₀₀, he₀₁⟩
+  let U : Set S := Set.Ici s₀ ∩ Metric.closedBall 0 1
+  have hU : Convex ℝ U := (convex_Ici s₀).inter (convex_closedBall 0 1)
+  have hU_mem : U ∈ CStarAlgebra.approximateUnit S :=
+    (CStarAlgebra.hasBasis_approximateUnit S).mem_of_mem ⟨he₀₀, he₀₁⟩
   let lU : Filter U := (CStarAlgebra.approximateUnit S).comap ((↑) : U → S)
   have hlU_neBot : lU.NeBot :=
     Filter.comap_coe_neBot_of_le_principal (le_principal_iff.mpr hU_mem)
-  let φ : U → (F → A) := fun e a => ((e.val : A) * a.val - a.val * (e.val : A))
-  have hweak : Tendsto (fun e : U => toWeakSpace ℂ (F → A) (φ e)) lU
-      (𝓝 (toWeakSpace ℂ (F → A) 0)) :=
-    TauCeti.tendsto_toWeakSpace_pi_iff.mpr fun a =>
-      (I.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit
-        (CStarAlgebra.increasingApproximateUnit S) a.val).comp tendsto_comap
-  -- 2. Apply Mazur's lemma to find a convex combination with small commutator norms on `F`.
-  have h0_mem : (0 : F → A) ∈ closure (convexHull ℝ (Set.range φ)) :=
+  let φ : U → (ι → A) := fun e i => f i (e.val : A)
+  have hweak : Tendsto (fun e : U => toWeakSpace ℂ (ι → A) (φ e)) lU
+      (𝓝 (toWeakSpace ℂ (ι → A) 0)) :=
+    TauCeti.tendsto_toWeakSpace_pi_iff.mpr fun i => (hf i).comp tendsto_comap
+  have h0_mem : (0 : ι → A) ∈ closure (convexHull ℝ (Set.range φ)) :=
     TauCeti.mem_closure_convexHull_range_of_tendsto_weak hweak
   obtain ⟨y, hy_ball, hy_hull⟩ :=
     mem_closure_iff_nhds.mp h0_mem (Metric.ball 0 ε) (Metric.ball_mem_nhds 0 hε)
   rw [convexHull_range_eq_exists_affineCombination] at hy_hull
   obtain ⟨s, w, hw, hsum, rfl⟩ := hy_hull
   rw [Finset.affineCombination_eq_linear_combination _ _ _ hsum] at hy_ball
-  -- 3. Verify that the convex combination lies in `I`, dominates `e₀`, and is a contraction.
-  let e : S := ∑ i ∈ s, w i • i.val
-  have he_ge : s₀ ≤ e := by
-    have h1 : s₀ = ∑ i ∈ s, w i • s₀ := by rw [← Finset.sum_smul, hsum, one_smul]
-    rw [h1]
-    exact Finset.sum_le_sum fun i hi => smul_le_smul_of_nonneg_left i.property.1 (hw i hi)
-  have he_coe : (e : A) = ∑ i ∈ s, w i • (i.val : A) := by simp [e]
-  have he_norm : ‖(e : A)‖ ≤ 1 := by
-    calc ‖(e : A)‖ = ‖∑ i ∈ s, w i • (i.val : A)‖ := by rw [he_coe]
-      _ ≤ ∑ i ∈ s, ‖w i • (i.val : A)‖ := norm_sum_le s _
-      _ = ∑ i ∈ s, w i * ‖(i.val : A)‖ := Finset.sum_congr rfl fun i hi => by
-          rw [norm_smul, Real.norm_of_nonneg (hw i hi)]
-      _ ≤ ∑ i ∈ s, w i * 1 := Finset.sum_le_sum fun i hi =>
-          mul_le_mul_of_nonneg_left i.property.2 (hw i hi)
-      _ = 1 := by simp [hsum]
-  refine ⟨(e : A), I.mem_toNonUnitalStarSubalgebra.mp e.property, he_ge, he_norm, fun a ha => ?_⟩
-  have hcomm : (e : A) * a - a * (e : A) = (∑ i ∈ s, w i • φ i) ⟨a, ha⟩ := by
-    simp only [he_coe, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib,
-      Finset.sum_apply, Pi.smul_apply, φ, smul_mul_assoc, mul_smul_comm, smul_sub]
-  rw [hcomm]
-  have hy_lt : ‖∑ i ∈ s, w i • φ i‖ < ε := by simpa [Metric.mem_ball] using hy_ball
-  exact (norm_le_pi_norm (∑ i ∈ s, w i • φ i) ⟨a, ha⟩).trans_lt hy_lt
+  let e : S := ∑ j ∈ s, w j • j.val
+  have he : e ∈ U := hU.sum_mem hw hsum fun j _ => j.property
+  have he_coe : (e : A) = ∑ j ∈ s, w j • (j.val : A) := by simp [e]
+  refine ⟨(e : A), I.mem_toNonUnitalStarSubalgebra.mp e.property, he.1,
+    mem_closedBall_zero_iff.mp he.2, fun i => ?_⟩
+  have happ : f i (e : A) = (∑ j ∈ s, w j • φ j) i := by
+    simp only [he_coe, map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, φ]
+  rw [happ]
+  have hy_lt : ‖∑ j ∈ s, w j • φ j‖ < ε := by simpa [Metric.mem_ball] using hy_ball
+  exact (norm_le_pi_norm (∑ j ∈ s, w j • φ j) i).trans_lt hy_lt
 
-/-- Given a positive strict contraction `e₀` in a closed two-sided ideal `I`, a finite set `F` of
-elements of `A`, and `ε > 0`, there exists a positive strict contraction `e ∈ I` above `e₀` whose
-commutator with every element of `F` has norm strictly less than `ε`. -/
-theorem exists_ge_norm_lt_one_commutator_lt {e₀ : A} (he₀I : e₀ ∈ I) (he₀₀ : 0 ≤ e₀)
-    (he₀₁ : ‖e₀‖ < 1) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
-    ∃ e ∈ I, e₀ ≤ e ∧ ‖e‖ < 1 ∧ ∀ a ∈ F, ‖e * a - a * e‖ < ε := by
+/-- Given a positive strict contraction `e₀` in a closed two-sided ideal `I`, finitely many
+real-linear maps `f i` whose values converge weakly to `0` along the approximate unit of `I`,
+and `ε > 0`, there exists a positive strict contraction `e ∈ I` above `e₀` with `‖f i e‖ < ε`. -/
+theorem exists_ge_norm_lt_one_norm_apply_lt {ι : Type*} [Finite ι] (f : ι → A →ₗ[ℝ] A)
+    (hf : ∀ i, Tendsto (fun e : I.toNonUnitalStarSubalgebra => toWeakSpace ℂ A (f i e))
+      (CStarAlgebra.approximateUnit I.toNonUnitalStarSubalgebra) (𝓝 (toWeakSpace ℂ A 0)))
+    {e₀ : A} (he₀I : e₀ ∈ I) (he₀₀ : 0 ≤ e₀) (he₀₁ : ‖e₀‖ < 1) {ε : ℝ} (hε : 0 < ε) :
+    ∃ e ∈ I, e₀ ≤ e ∧ ‖e‖ < 1 ∧ ∀ i, ‖f i e‖ < ε := by
   let t : ℝ := (1 + ‖e₀‖) / 2
   have ht_pos : 0 < t := by
     have := norm_nonneg e₀
@@ -340,19 +330,32 @@ theorem exists_ge_norm_lt_one_commutator_lt {e₀ : A} (he₀I : e₀ ∈ I) (he
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ht_pos.le), inv_mul_lt_iff₀ ht_pos, mul_one]
     dsimp [t]
     linarith
-  obtain ⟨e, heI, he_ge, he_norm, he_comm⟩ :=
-    I.exists_ge_norm_le_one_commutator_lt he₀'_mem he₀'_nonneg he₀'_norm F hε
-  refine ⟨t • e, ?_, ?_, ?_, fun a ha => ?_⟩
+  obtain ⟨e, heI, he_ge, he_norm, he_lt⟩ :=
+    I.exists_ge_norm_le_one_norm_apply_lt f hf he₀'_mem he₀'_nonneg he₀'_norm hε
+  refine ⟨t • e, ?_, ?_, ?_, fun i => ?_⟩
   · rw [← Complex.coe_smul]
     exact I.smul_mem_of_isClosed _ heI
   · simpa [smul_smul, mul_inv_cancel₀ ht_pos.ne'] using
       smul_le_smul_of_nonneg_left he_ge ht_pos.le
   · rw [norm_smul, Real.norm_of_nonneg ht_pos.le]
     exact (mul_le_of_le_one_right ht_pos.le he_norm).trans_lt ht_lt
-  · have hEq : (t • e) * a - a * (t • e) = t • (e * a - a * e) := by
-      rw [smul_mul_assoc, mul_smul_comm, smul_sub]
-    rw [hEq, norm_smul, Real.norm_of_nonneg ht_pos.le]
-    exact (mul_le_of_le_one_left (norm_nonneg _) ht_lt.le).trans_lt (he_comm a ha)
+  · rw [map_smul, norm_smul, Real.norm_of_nonneg ht_pos.le]
+    exact (mul_le_of_le_one_left (norm_nonneg _) ht_lt.le).trans_lt (he_lt i)
+
+/-- Given a positive strict contraction `e₀` in a closed two-sided ideal `I`, a finite set `F` of
+elements of `A`, and `ε > 0`, there exists a positive strict contraction `e ∈ I` above `e₀` whose
+commutator with every element of `F` has norm strictly less than `ε`. -/
+theorem exists_ge_norm_lt_one_commutator_lt {e₀ : A} (he₀I : e₀ ∈ I) (he₀₀ : 0 ≤ e₀)
+    (he₀₁ : ‖e₀‖ < 1) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
+    ∃ e ∈ I, e₀ ≤ e ∧ ‖e‖ < 1 ∧ ∀ a ∈ F, ‖e * a - a * e‖ < ε := by
+  let f : F → A →ₗ[ℝ] A := fun a => LinearMap.mulRight ℝ a.val - LinearMap.mulLeft ℝ a.val
+  have hf : ∀ a : F, Tendsto (fun e : I.toNonUnitalStarSubalgebra => toWeakSpace ℂ A (f a e))
+      (CStarAlgebra.approximateUnit I.toNonUnitalStarSubalgebra) (𝓝 (toWeakSpace ℂ A 0)) :=
+    fun a => I.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit
+      (CStarAlgebra.increasingApproximateUnit _) a.val
+  obtain ⟨e, heI, he_ge, he_norm, he_lt⟩ :=
+    I.exists_ge_norm_lt_one_norm_apply_lt f hf he₀I he₀₀ he₀₁ hε
+  exact ⟨e, heI, he_ge, he_norm, fun a ha => he_lt ⟨a, ha⟩⟩
 
 /-- Filter basis generating the canonical quasicentral approximate unit of a closed two-sided
 ideal `I`. -/
@@ -549,6 +552,48 @@ theorem quasicentralSet_nonempty (G : Finset I) (F : Finset A) {ε : ℝ} (hε :
   (exists_isQuasicentralApproximateUnit_iff_forall_finset I).mp
     I.exists_isQuasicentralApproximateUnit G F ε hε
 
+/-- Given a positive strict contraction `p` in a closed two-sided ideal `I`, a finite set `H` of
+elements of `I`, a finite set `F` of elements of `A`, finitely many real-linear maps `f i`
+whose values converge weakly to `0` along the approximate unit of `I`, and `ε > 0`, there is a
+positive strict contraction `e ∈ I` above `p` with `‖e * b - b‖ < ε` on `H`,
+`‖e * a - a * e‖ < ε` on `F` and `‖f i e‖ < ε`. -/
+theorem exists_ge_norm_mul_sub_lt_norm_commutator_lt_norm_apply_lt {ι : Type*} [Finite ι]
+    (f : ι → A →ₗ[ℝ] A)
+    (hf : ∀ i, Tendsto (fun e : I.toNonUnitalStarSubalgebra => toWeakSpace ℂ A (f i e))
+      (CStarAlgebra.approximateUnit I.toNonUnitalStarSubalgebra) (𝓝 (toWeakSpace ℂ A 0)))
+    {p : A} (hpI : p ∈ I) (hp₀ : 0 ≤ p) (hp₁ : ‖p‖ < 1) (H F : Finset A) (hH : ∀ b ∈ H, b ∈ I)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ e ∈ I, p ≤ e ∧ ‖e‖ < 1 ∧ (∀ b ∈ H, ‖e * b - b‖ < ε) ∧
+      (∀ a ∈ F, ‖e * a - a * e‖ < ε) ∧ ∀ i, ‖f i e‖ < ε := by
+  classical
+  have hge : ∀ᶠ e in I.quasicentralApproximateUnit, p ≤ e :=
+    mem_of_superset (I.hasBasis_quasicentralApproximateUnit.mem_of_mem
+      (i := (⟨p, hpI, hp₀, hp₁⟩, ∅, 1)) zero_lt_one) fun e he => he.2.1
+  have happ : ∀ᶠ e in I.quasicentralApproximateUnit, ∀ b ∈ H, ‖e * b - b‖ < ε := by
+    rw [eventually_all_finset]
+    intro b hb
+    have hl := I.isQuasicentralApproximateUnit_quasicentralApproximateUnit
+    simpa [dist_eq_norm] using
+      Metric.tendsto_nhds.mp (hl.tendsto_mul_right (hH b hb)) _ hε
+  obtain ⟨e₀, he₀I, he₀₀, he₀₁, G, δ, hδ, hsub⟩ :=
+    I.mem_quasicentralApproximateUnit_iff.mp (hge.and happ)
+  let g : ↥(F ∪ G) ⊕ ι → A →ₗ[ℝ] A :=
+    Sum.elim (fun a => LinearMap.mulRight ℝ a.val - LinearMap.mulLeft ℝ a.val) f
+  have hg : ∀ j, Tendsto (fun e : I.toNonUnitalStarSubalgebra => toWeakSpace ℂ A (g j e))
+      (CStarAlgebra.approximateUnit I.toNonUnitalStarSubalgebra) (𝓝 (toWeakSpace ℂ A 0)) := by
+    rintro (a | i)
+    · exact I.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit
+        (CStarAlgebra.increasingApproximateUnit _) a.val
+    · exact hf i
+  obtain ⟨e, heI, hle, he₁, hlt⟩ := I.exists_ge_norm_lt_one_norm_apply_lt g hg he₀I he₀₀ he₀₁
+    (lt_min hδ hε)
+  have hcomm : ∀ a ∈ F ∪ G, ‖e * a - a * e‖ < min δ ε := fun a ha => hlt (.inl ⟨a, ha⟩)
+  have h := hsub ⟨heI, hle, he₁.le, fun a ha =>
+    (hcomm a (Finset.mem_union_right _ ha)).trans_le (min_le_left _ _)⟩
+  exact ⟨e, heI, h.1, he₁, h.2,
+    fun a ha => (hcomm a (Finset.mem_union_left _ ha)).trans_le (min_le_right _ _),
+    fun i => (hlt (.inr i)).trans_le (min_le_right _ _)⟩
+
 /-- At step `n + 1`, the positive strict contraction `v (n + 1)` approximates a left identity
 on `H n` within `ε n` and commutes with `X n` within `η n`. The sequence starts at zero and
 is increasing. Neither the ideal nor the ambient algebra needs to be separable. -/
@@ -558,34 +603,15 @@ theorem exists_seq_monotone_norm_mul_sub_lt_norm_commutator_lt
     ∃ v : ℕ → A, v 0 = 0 ∧ (∀ n, v n ∈ I ∧ 0 ≤ v n ∧ ‖v n‖ < 1) ∧ Monotone v ∧
       (∀ n, ∀ b ∈ H n, ‖v (n + 1) * b - b‖ < ε n) ∧
       ∀ n, ∀ x ∈ X n, ‖v (n + 1) * x - x * v (n + 1)‖ < η n := by
-  let V := {w : A // w ∈ I ∧ 0 ≤ w ∧ ‖w‖ < 1}
-  have hl := I.isQuasicentralApproximateUnit_quasicentralApproximateUnit
-  have hstep : ∀ (n : ℕ) (p : V), ∃ w : V, p.val ≤ w.val ∧
-      (∀ b ∈ H n, ‖w.val * b - b‖ < ε n) ∧ ∀ x ∈ X n, ‖w.val * x - x * w.val‖ < η n := by
-    intro n p
-    have hge : ∀ᶠ e in I.quasicentralApproximateUnit, p.val ≤ e :=
-      mem_of_superset (I.hasBasis_quasicentralApproximateUnit.mem_of_mem
-        (i := (p, ∅, 1)) zero_lt_one) fun e he => he.2.1
-    have happ : ∀ᶠ e in I.quasicentralApproximateUnit, ∀ b ∈ H n, ‖e * b - b‖ < ε n := by
-      rw [eventually_all_finset]
-      intro b hb
-      simpa [dist_eq_norm] using
-        Metric.tendsto_nhds.mp (hl.tendsto_mul_right (hH n b hb)) _ (hε n)
-    have hcomm : ∀ᶠ e in I.quasicentralApproximateUnit,
-        ∀ x ∈ X n, ‖e * x - x * e‖ < η n := by
-      rw [eventually_all_finset]
-      intro x _
-      simpa using Metric.tendsto_nhds.mp (hl.tendsto_commutator x) _ (hη n)
-    obtain ⟨e₀, he₀I, he₀0, he₀1, F, δ, hδ, hsub⟩ :=
-      I.mem_quasicentralApproximateUnit_iff.mp (hge.and (happ.and hcomm))
-    obtain ⟨e, heI, hle, he1, heF⟩ :=
-      I.exists_ge_norm_lt_one_commutator_lt he₀I he₀0 he₀1 F hδ
-    exact ⟨⟨e, heI, he₀0.trans hle, he1⟩, hsub ⟨heI, hle, he1.le, heF⟩⟩
-  choose next hmono happ hcomm using hstep
-  let seq : ℕ → V := Nat.rec ⟨0, I.zero_mem, le_rfl, by simp⟩ next
-  exact ⟨fun n => (seq n).val, rfl, fun n => (seq n).property,
-    monotone_nat_of_le_succ fun n => hmono n (seq n), fun n => happ n (seq n),
-    fun n => hcomm n (seq n)⟩
+  obtain ⟨v, h0, hv, hm, h⟩ := I.exists_seq_monotone_of_forall_exists_ge
+    (P := fun n w => (∀ b ∈ H n, ‖w * b - b‖ < ε n) ∧ ∀ x ∈ X n, ‖w * x - x * w‖ < η n)
+    fun n p hpI hp₀ hp₁ => by
+      obtain ⟨e, heI, hle, he₁, happ, hcomm, -⟩ :=
+        I.exists_ge_norm_mul_sub_lt_norm_commutator_lt_norm_apply_lt (ι := Empty) (fun i => i.elim)
+          (fun i => i.elim) hpI hp₀ hp₁ (H n) (X n) (hH n) (lt_min (hε n) (hη n))
+      exact ⟨e, heI, hle, he₁, fun b hb => (happ b hb).trans_le (min_le_left _ _),
+        fun x hx => (hcomm x hx).trans_le (min_le_right _ _)⟩
+  exact ⟨v, h0, hv, hm, fun n => (h n).1, fun n => (h n).2⟩
 
 /-- The recursion behind
 `TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`: a monotone
