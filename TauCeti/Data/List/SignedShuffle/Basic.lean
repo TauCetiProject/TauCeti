@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Commute.Defs
 public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Data.List.Perm.Basic
 public import TauCeti.Data.List.BarSum
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 import TauCeti.Data.List.Shuffle
@@ -159,7 +157,7 @@ theorem shuffleSum_comm (u v : List α) (u' v' : List β) (K : List α → List 
   have h : shuffleSum u v K = fun w' ↦ shuffleSum u v (fun w ↦ K w w') :=
     funext fun w' ↦ map_shuffleSum (Pi.evalAddMonoidHom _ w') u v K
   rw [← h]
-  exact (map_shuffleSum (shuffleSumHom u' v') u v K).symm
+  simpa only [shuffleSumHom_apply] using (map_shuffleSum (shuffleSumHom u' v') u v K).symm
 
 /-- The signed shuffle sum for a one-letter word `[b]`, in terms of its last letter. -/
 private theorem shuffleSum_concat_singleton (a b : α) (u : List α) (F : List α → M) :

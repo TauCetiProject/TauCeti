@@ -77,7 +77,8 @@ theorem domDomCongrList_apply (T : MultilinearMap σ (fun _ : Fin n ↦ N₁) N�
       zero_apply]
 
 /-- The map `T.domDomCongrList w` is zero unless `w` contains every index exactly once. -/
-theorem domDomCongrList_eq_zero (T : MultilinearMap σ (fun _ : Fin n ↦ N₁) N₂) {w : List ι}
+theorem domDomCongrList_eq_zero_of_not_nodup_and_forall_mem
+    (T : MultilinearMap σ (fun _ : Fin n ↦ N₁) N₂) {w : List ι}
     (hw : ¬ (w.Nodup ∧ ∀ i, i ∈ w)) : T.domDomCongrList w = 0 :=
   dite_eq_right (by tauto)
 

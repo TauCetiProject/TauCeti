@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Data.List.SignedShuffle.Cyclic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Word
-import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.LinearAlgebra.Multilinear.Curry
 import Mathlib.Tactic.Module
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Multilinear.ContractNth
 
 /-!
 # The cyclic shuffle product on normalized Hochschild chains
@@ -46,6 +47,10 @@ commutative, then the identity of `A` in place of both maps gives the internal p
 * `TauCeti.normalizedHochschildChains.b_shuffle`: the Hochschild boundary is a signed derivation for
   the shuffle product.
 * `TauCeti.normalizedHochschildChains.b_cyclicShuffle`: the boundary of the cyclic shuffle product.
+* `TauCeti.normalizedHochschildChains.map_shuffle`,
+  `TauCeti.normalizedHochschildChains.shuffle_map_map`, and the same for `cyclicShuffle`:
+  functoriality. In particular, the internal products of a commutative algebra are the external
+  ones followed by the multiplication.
 * `TauCeti.normalizedHochschildChains.B_shuffle_of_bPred_eq_zero`: on cycles, Connes' boundary is a
   signed derivation for the shuffle product, up to the boundary of the cyclic shuffle product.
 
@@ -103,20 +108,36 @@ private theorem mem_of_perm {p q : ℕ} {w : List (Fin (p + 1) ⊕ Fin (q + 1))}
   rw [hw.mem_iff]
   rcases i with i | i <;> cases i using Fin.cases <;> simp [varL, varR, mem_ofFn']
 
+/-- A multilinear map in the entries of two tuples, after applying `f` and `g` to the entries, as a
+multilinear map in the first tuple with values in multilinear maps in the second one. -/
+private def compVars {M : Type*} [AddCommGroup M] [Module k M] {p q : ℕ}
+    (Φ : MultilinearMap (RingHom.id k) (fun _ : Fin (p + 1) ⊕ Fin (q + 1) ↦ C) M) :
+    MultilinearMap (RingHom.id k) (fun _ : Fin (p + 1) ↦ A)
+      (MultilinearMap (RingHom.id k) (fun _ : Fin (q + 1) ↦ A') M) :=
+  ((MultilinearMap.compLinearMapₗ fun _ ↦ g.toLinearMap).compMultilinearMap
+    Φ.currySum).compLinearMap fun _ ↦ f.toLinearMap
+
+private theorem compVars_apply {M : Type*} [AddCommGroup M] [Module k M] {p q : ℕ}
+    (Φ : MultilinearMap (RingHom.id k) (fun _ : Fin (p + 1) ⊕ Fin (q + 1) ↦ C) M)
+    (a : Fin (p + 1) → A) (b : Fin (q + 1) → A') :
+    compVars f g Φ a b = Φ (Sum.elim (f ∘ a) (g ∘ b)) := by
+  simp [compVars, Function.comp_def]
+
 /-- The bilinear map on normalized chains given by a multilinear map in the entries of two tuples,
 after applying `f` and `g` to the entries. -/
 private def liftVars {M : Type*} [AddCommGroup M] [Module k M] {p q : ℕ}
     (Φ : MultilinearMap (RingHom.id k) (fun _ : Fin (p + 1) ⊕ Fin (q + 1) ↦ C) M)
     (hΦ : ∀ c, 1 ∈ (varL p q ++ varR p q).map c → Φ c = 0) :
     normalizedHochschildChains k A p →ₗ[k] normalizedHochschildChains k A' q →ₗ[k] M :=
-  lift₂ (((MultilinearMap.compLinearMapₗ fun _ ↦ g.toLinearMap).compMultilinearMap
-      Φ.currySum).compLinearMap fun _ ↦ f.toLinearMap)
-    (fun a i hi ha ↦ MultilinearMap.ext fun b ↦ hΦ _ <| by
+  lift₂ (compVars f g Φ)
+    (fun a i hi ha ↦ MultilinearMap.ext fun b ↦ by
       obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 hi
-      refine mem_map.2 ⟨.inl i.succ, by simp [varL, mem_ofFn'], by simp [ha]⟩)
-    fun a b i hi hb ↦ hΦ _ <| by
+      rw [compVars_apply, zero_apply]
+      exact hΦ _ (mem_map.2 ⟨.inl i.succ, by simp [varL, mem_ofFn'], by simp [ha]⟩))
+    fun a b i hi hb ↦ by
       obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 hi
-      refine mem_map.2 ⟨.inr i.succ, by simp [varR, mem_ofFn'], by simp [hb]⟩
+      rw [compVars_apply]
+      exact hΦ _ (mem_map.2 ⟨.inr i.succ, by simp [varR, mem_ofFn'], by simp [hb]⟩)
 
 private theorem exists_liftVars_word (u : List A) (v : List A') (a : A) (b : A') (M : Type*)
     [AddCommGroup M] [Module k M] : ∃ c : Fin (u.length + 1) ⊕ Fin (v.length + 1) → C,
@@ -136,27 +157,15 @@ private theorem exists_liftVars_word (u : List A) (v : List A') (a : A) (b : A')
   · have hu := word_cons_ofFn k A a u.get
     have hv := word_cons_ofFn k A' b v.get
     rw [ofFn_get] at hu hv
-    rw [hu, hv]
-    exact lift₂_tensor_tensor _ _ _ _ _
+    rw [hu, hv, liftVars, lift₂_tensor_tensor, compVars_apply]
 
-/-- The normalized tensor with its first two variables multiplied. -/
-private def mulTensor (n : ℕ) : MultilinearMap (RingHom.id k) (fun _ : Fin (n + 2) ↦ C)
-    (normalizedHochschildChains k C n) :=
-  LinearMap.uncurryLeft <|
-    (multilinearCurryLeftEquiv (RingHom.id k) (fun _ : Fin (n + 1) ↦ C) _).symm.toLinearMap ∘ₗ
-      (LinearMap.mul k C).compr₂ (tensor k C n).curryLeft
-
-private theorem mulTensor_cons_cons (n : ℕ) (c d : C) (a : Fin n → C) :
-    mulTensor (k := k) (C := C) n (Fin.cons c (Fin.cons d a : Fin (n + 1) → C)) =
-      tensor k C n (Fin.cons (c * d) a) := by
-  simp [mulTensor]
-
-private theorem evalList_mulTensor (n : ℕ) (c d : C) (w : List C) :
-    (mulTensor (k := k) (C := C) n).evalList (c :: d :: w) = word k C n (c * d :: w) := by
+private theorem evalList_compContractNth (n : ℕ) (c d : C) (w : List C) :
+    ((tensor k C n).compContractNth 0).evalList (c :: d :: w) = word k C n (c * d :: w) := by
   by_cases hn : w.length = n
   · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
     rw [← ofFn_cons, ← ofFn_cons, MultilinearMap.evalList_ofFn, word_cons_ofFn,
-      mulTensor_cons_cons]
+      MultilinearMap.compContractNth_apply, Fin.castSucc_zero, Fin.contractNth_zero_cons,
+      Fin.cons_zero, Fin.tail_cons]
   · rw [MultilinearMap.evalList_of_length_ne _ (by simpa using hn),
       word_eq_zero_of_length_ne k C (by simpa using hn)]
 
@@ -172,17 +181,20 @@ private theorem evalList_curryLeft_tensor (n : ℕ) (w : List C) :
 
 private theorem shuffleVars_apply (p q n : ℕ) (c : Fin (p + 1) ⊕ Fin (q + 1) → C) :
     shuffleSum (varL p q) (varR p q)
-      (fun w ↦ (mulTensor (k := k) (C := C) n).domDomCongrList (.inl 0 :: .inr 0 :: w)) c =
+      (fun w ↦ ((tensor k C n).compContractNth 0).domDomCongrList (.inl 0 :: .inr 0 :: w)) c =
     shuffleSum ((varL p q).map c) ((varR p q).map c)
       (fun w ↦ word k C n (c (.inl 0) * c (.inr 0) :: w)) := by
-  rw [shuffleSum_map]
-  refine (map_shuffleSum (FunLike.evalAddMonoidHom
+  have h := map_shuffleSum (FunLike.evalAddMonoidHom
     (MultilinearMap (RingHom.id k) (fun _ ↦ C) (normalizedHochschildChains k C n)) c)
-    _ _ _).trans (shuffleSum_congr fun w hw ↦ ?_)
+    (varL p q) (varR p q) fun w ↦
+      ((tensor k C n).compContractNth 0).domDomCongrList (.inl 0 :: .inr 0 :: w)
+  simp only [FunLike.evalAddMonoidHom_apply] at h
+  rw [shuffleSum_map, h]
+  refine shuffleSum_congr fun w hw ↦ ?_
   have hw' : Sum.inl 0 :: Sum.inr 0 :: w ~ .inl 0 :: varL p q ++ .inr 0 :: varR p q :=
     ((hw.cons _).trans perm_middle.symm).cons _
   exact (MultilinearMap.domDomCongrList_apply _ (nodup_of_perm hw') (mem_of_perm hw') c).trans
-    (evalList_mulTensor n _ _ _)
+    (evalList_compContractNth n _ _ _)
 
 /-- **The shuffle product of normalized Hochschild chains**, for algebra maps `f : A → C` and
 `g : A' → C`. On tensors, it is the signed sum of the tensors `(f a * g a') ⊗ w`, where `a` and `a'`
@@ -191,9 +203,10 @@ are the initial entries and `w` is a shuffle of the images of the other entries.
 def shuffle (p q n : ℕ) : normalizedHochschildChains k A p →ₗ[k]
     normalizedHochschildChains k A' q →ₗ[k] normalizedHochschildChains k C n :=
   liftVars f g (shuffleSum (varL p q) (varR p q)
-      fun w ↦ (mulTensor n).domDomCongrList (.inl 0 :: .inr 0 :: w)) fun c hc ↦
+      fun w ↦ ((tensor k C n).compContractNth 0).domDomCongrList (.inl 0 :: .inr 0 :: w)) fun c hc ↦
     (shuffleVars_apply p q n c).trans <| (shuffleSum_congr fun _ hw ↦
-      word_cons_eq_zero k C _ (hw.mem_iff.2 (by rwa [← map_append]))).trans (shuffleSum_zero _ _)
+      word_cons_eq_zero_of_one_mem k C _ (hw.mem_iff.2 (by rwa [← map_append]))).trans
+        (shuffleSum_zero _ _)
 
 /-- The shuffle product of two words. -/
 theorem shuffle_word {p q : ℕ} (n : ℕ) {u : List A} {v : List A'} (hu : u.length = p)
@@ -260,7 +273,7 @@ private theorem commute_of_mem (hfg : ∀ a b, Commute (f a) (g b)) (u : List A)
   simp [hfg]
 
 /-- The shuffle product of chains of degrees `p` and `q` has degree `p + q`. -/
-theorem shuffle_eq_zero {p q n : ℕ} (h : p + q ≠ n) (x : normalizedHochschildChains k A p)
+theorem shuffle_eq_zero_of_add_ne {p q n : ℕ} (h : p + q ≠ n) (x : normalizedHochschildChains k A p)
     (y : normalizedHochschildChains k A' q) : shuffle f g p q n x y = 0 := by
   refine eq_zero_of_word _ (fun a u b v hu hv ↦ ?_) x y
   rw [shuffle_word f g n hu hv, ← shuffleSum_zero (u.map f) (v.map g)]
@@ -274,9 +287,10 @@ theorem b_shuffle (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : ℕ)
     (x : normalizedHochschildChains k A p) (y : normalizedHochschildChains k A' q) :
     b k C n (shuffle f g p q (n + 1) x y) = shuffle f g (p - 1) q n (bPred k A p x) y +
       (-1 : ℤ) ^ p • shuffle f g p (q - 1) n x (bPred k A' q y) := by
-  refine eq_add_zsmul_of_word ((shuffle f g p q (n + 1)).compr₂ (b k C n))
+  have h := eq_add_zsmul_of_word ((shuffle f g p q (n + 1)).compr₂ (b k C n))
     ((shuffle f g (p - 1) q n).comp (bPred k A p)) ((shuffle f g p (q - 1) n).compl₂ (bPred k A' q))
     ((-1) ^ p) (fun a u b v hu hv ↦ ?_) x y
+  · simpa only [LinearMap.compr₂_apply, LinearMap.comp_apply, LinearMap.compl₂_apply] using h
   have h₁ := map_bPred_word f ((shuffle f g (p - 1) q n).flip (word k A' q (b :: v)))
     (L := fun d t ↦ shuffleSum t (v.map g) fun w ↦ word k C n (d * g b :: w))
     (fun d t ht ↦ shuffle_word f g n ht hv d b) a hu
@@ -297,17 +311,19 @@ private theorem cyclicShuffleVars_apply (p q n : ℕ) (c : Fin (p + 1) ⊕ Fin (
       ((tensor k C (n + 1)).curryLeft 1).domDomCongrList c =
     cyclicShuffleSum (c (.inl 0)) ((varL p q).map c) (c (.inr 0)) ((varR p q).map c)
       (fun w ↦ word k C (n + 1) (1 :: w)) := by
-  rw [cyclicShuffleSum_map]
-  refine (map_cyclicShuffleSum (FunLike.evalAddMonoidHom
+  have h := map_cyclicShuffleSum (FunLike.evalAddMonoidHom
     (MultilinearMap (RingHom.id k) (fun _ ↦ C) (normalizedHochschildChains k C (n + 1))) c)
-    _ _ _ _ _).trans (cyclicShuffleSum_congr fun w hw ↦ ?_)
+    (.inl 0) (varL p q) (.inr 0) (varR p q) ((tensor k C (n + 1)).curryLeft 1).domDomCongrList
+  simp only [FunLike.evalAddMonoidHom_apply] at h
+  rw [cyclicShuffleSum_map, h]
+  refine cyclicShuffleSum_congr fun w hw ↦ ?_
   exact (MultilinearMap.domDomCongrList_apply _ (nodup_of_perm hw) (mem_of_perm hw) c).trans
     (evalList_curryLeft_tensor n _)
 
 private theorem cyclicShuffleSum_word_eq_zero {a b : C} {u v : List C} (n : ℕ)
     (h : 1 ∈ a :: u ++ b :: v) :
     cyclicShuffleSum a u b v (fun w ↦ word k C n (1 :: w)) = 0 :=
-  (cyclicShuffleSum_congr fun _ hw ↦ word_cons_eq_zero k C _ (hw.mem_iff.2 h)).trans
+  (cyclicShuffleSum_congr fun _ hw ↦ word_cons_eq_zero_of_one_mem k C _ (hw.mem_iff.2 h)).trans
     (cyclicShuffleSum_zero a u b v)
 
 /-- The cyclic shuffle product without its sign. -/
@@ -346,7 +362,7 @@ theorem cyclicShuffle_word {p q : ℕ} (n : ℕ) {u : List A} {v : List A'} (hu 
   rw [← cyclicShuffleAux_word f g n hu hv, cyclicShuffle, zsmul_apply_apply]
 
 /-- The cyclic shuffle product of chains of degrees `p` and `q` has degree `p + q + 2`. -/
-theorem cyclicShuffle_eq_zero {p q n : ℕ} (h : p + q + 1 ≠ n)
+theorem cyclicShuffle_eq_zero_of_add_ne {p q n : ℕ} (h : p + q + 1 ≠ n)
     (x : normalizedHochschildChains k A p) (y : normalizedHochschildChains k A' q) :
     cyclicShuffle f g p q n x y = 0 := by
   refine eq_zero_of_word _ (fun a u b v hu hv ↦ ?_) x y
@@ -360,20 +376,21 @@ theorem cyclicShuffle_eq_zero {p q n : ℕ} (h : p + q + 1 ≠ n)
 theorem B_cyclicShuffle {p q : ℕ} (n : ℕ) (x : normalizedHochschildChains k A p)
     (y : normalizedHochschildChains k A' q) :
     B k C (n + 1) (cyclicShuffle f g p q n x y) = 0 := by
-  refine eq_zero_of_word ((cyclicShuffle f g p q n).compr₂ (B k C (n + 1)))
-    (fun a u b v hu hv ↦ ?_) x y
+  rw [← LinearMap.compr₂_apply (cyclicShuffle f g p q n)]
+  refine eq_zero_of_word _ (fun a u b v hu hv ↦ ?_) x y
   rw [LinearMap.compr₂_apply, cyclicShuffle_word f g n hu hv, map_zsmul, map_cyclicShuffleSum,
     cyclicShuffleSum_congr (G := fun _ ↦ 0) fun w _ ↦ ?_, cyclicShuffleSum_zero, zsmul_zero]
   rw [B_word, ← cyclicSum_zero 1 w]
-  exact cyclicSum_congr fun s r _ ↦ word_cons_eq_zero k C _ (by simp)
+  exact cyclicSum_congr fun s r _ ↦ word_cons_eq_zero_of_one_mem k C _ (by simp)
 
 /-- The cyclic shuffle product vanishes if the first factor is in the image of Connes' boundary. -/
 @[simp]
 theorem cyclicShuffle_B_left {p q : ℕ} (n : ℕ) (x : normalizedHochschildChains k A p)
     (y : normalizedHochschildChains k A' q) :
     cyclicShuffle f g (p + 1) q n (B k A p x) y = 0 := by
-  refine eq_zero_of_word ((cyclicShuffle f g (p + 1) q n).comp (B k A p))
-    (fun a u b v hu hv ↦ ?_) x y
+  rw [← LinearMap.comp_apply (cyclicShuffle f g (p + 1) q n)]
+  refine eq_zero_of_word _ (fun a u b v hu hv ↦ ?_) x y
+  rw [LinearMap.comp_apply, ← LinearMap.flip_apply (cyclicShuffle f g (p + 1) q n)]
   refine (map_B_word f ((cyclicShuffle f g (p + 1) q n).flip (word k A' q (b :: v)))
     (L := fun _ ↦ 0) (fun t ht ↦ ?_) a hu).trans (cyclicSum_zero _ _)
   rw [LinearMap.flip_apply, cyclicShuffle_word f g n ht hv,
@@ -384,8 +401,9 @@ theorem cyclicShuffle_B_left {p q : ℕ} (n : ℕ) (x : normalizedHochschildChai
 theorem cyclicShuffle_B_right {p q : ℕ} (n : ℕ) (x : normalizedHochschildChains k A p)
     (y : normalizedHochschildChains k A' q) :
     cyclicShuffle f g p (q + 1) n x (B k A' q y) = 0 := by
-  refine eq_zero_of_word ((cyclicShuffle f g p (q + 1) n).compl₂ (B k A' q))
-    (fun a u b v hu hv ↦ ?_) x y
+  rw [← LinearMap.compl₂_apply (cyclicShuffle f g p (q + 1) n)]
+  refine eq_zero_of_word _ (fun a u b v hu hv ↦ ?_) x y
+  rw [LinearMap.compl₂_apply]
   refine (map_B_word g (cyclicShuffle f g p (q + 1) n (word k A p (a :: u)))
     (L := fun _ ↦ 0) (fun t ht ↦ ?_) b hv).trans (cyclicSum_zero _ _)
   rw [cyclicShuffle_word f g n hu ht, cyclicShuffleSum_word_eq_zero _ (by simp), zsmul_zero]
@@ -490,6 +508,70 @@ theorem B_shuffle_of_bPred_eq_zero (hfg : ∀ a b, Commute (f a) (g b)) {p q : �
         b k C (n + 1) (cyclicShuffle f g p q (n + 1) x y) := by
   rw [b_cyclicShuffle f g hfg, hx, hy, map_zero, map_zero, LinearMap.zero_apply, zsmul_zero]
   abel
+
+/-! ### Functoriality -/
+
+section Functoriality
+
+variable {D A₀ A₀' : Type*} [Ring D] [Algebra k D] [Ring A₀] [Algebra k A₀] [Ring A₀']
+  [Algebra k A₀']
+
+/-- Two bilinear maps on normalized chains agree if they agree on pairs of words of the appropriate
+lengths. -/
+private theorem eq_of_word {M : Type*} [AddCommGroup M] [Module k M] {p q : ℕ}
+    (φ ψ : normalizedHochschildChains k A p →ₗ[k] normalizedHochschildChains k A' q →ₗ[k] M)
+    (h : ∀ (a : A) (u : List A) (b : A') (v : List A'), u.length = p → v.length = q →
+      φ (word k A p (a :: u)) (word k A' q (b :: v)) =
+        ψ (word k A p (a :: u)) (word k A' q (b :: v)))
+    (x : normalizedHochschildChains k A p) (y : normalizedHochschildChains k A' q) :
+    φ x y = ψ x y := by
+  simpa using eq_add_zsmul_of_word φ ψ 0 0 (fun a u b v hu hv ↦ by simpa using h a u b v hu hv) x y
+
+/-- The shuffle product is natural in the algebra of its values. -/
+theorem map_shuffle (h : C →ₐ[k] D) (p q n : ℕ) (x : normalizedHochschildChains k A p)
+    (y : normalizedHochschildChains k A' q) :
+    map h n (shuffle f g p q n x y) = shuffle (h.comp f) (h.comp g) p q n x y := by
+  rw [← LinearMap.compr₂_apply (shuffle f g p q n)]
+  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  rw [LinearMap.compr₂_apply, shuffle_word f g n hu hv, shuffle_word _ _ n hu hv, map_shuffleSum,
+    AlgHom.coe_comp, AlgHom.coe_comp, ← List.map_map, ← List.map_map, shuffleSum_map]
+  simp
+
+/-- The shuffle product is natural in the algebras of its two factors. -/
+theorem shuffle_map_map (f' : A₀ →ₐ[k] A) (g' : A₀' →ₐ[k] A') (p q n : ℕ)
+    (x : normalizedHochschildChains k A₀ p) (y : normalizedHochschildChains k A₀' q) :
+    shuffle f g p q n (map f' p x) (map g' q y) =
+      shuffle (f.comp f') (g.comp g') p q n x y := by
+  rw [← LinearMap.compl₁₂_apply (shuffle f g p q n)]
+  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  rw [LinearMap.compl₁₂_apply, map_word, map_word, map_cons, map_cons,
+    shuffle_word f g n (by rwa [length_map]) (by rwa [length_map]), shuffle_word _ _ n hu hv]
+  simp
+
+/-- The cyclic shuffle product is natural in the algebra of its values. -/
+theorem map_cyclicShuffle (h : C →ₐ[k] D) (p q n : ℕ) (x : normalizedHochschildChains k A p)
+    (y : normalizedHochschildChains k A' q) : map h (n + 1) (cyclicShuffle f g p q n x y) =
+      cyclicShuffle (h.comp f) (h.comp g) p q n x y := by
+  rw [← LinearMap.compr₂_apply (cyclicShuffle f g p q n)]
+  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  rw [LinearMap.compr₂_apply, cyclicShuffle_word f g n hu hv, cyclicShuffle_word _ _ n hu hv,
+    map_zsmul, map_cyclicShuffleSum, AlgHom.coe_comp, AlgHom.coe_comp, ← List.map_map,
+    ← List.map_map, Function.comp_apply, Function.comp_apply, cyclicShuffleSum_map]
+  simp
+
+/-- The cyclic shuffle product is natural in the algebras of its two factors. -/
+theorem cyclicShuffle_map_map (f' : A₀ →ₐ[k] A) (g' : A₀' →ₐ[k] A') (p q n : ℕ)
+    (x : normalizedHochschildChains k A₀ p) (y : normalizedHochschildChains k A₀' q) :
+    cyclicShuffle f g p q n (map f' p x) (map g' q y) =
+      cyclicShuffle (f.comp f') (g.comp g') p q n x y := by
+  rw [← LinearMap.compl₁₂_apply (cyclicShuffle f g p q n)]
+  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  rw [LinearMap.compl₁₂_apply, map_word, map_word, map_cons, map_cons,
+    cyclicShuffle_word f g n (by rwa [length_map]) (by rwa [length_map]),
+    cyclicShuffle_word _ _ n hu hv]
+  simp
+
+end Functoriality
 
 end Product
 

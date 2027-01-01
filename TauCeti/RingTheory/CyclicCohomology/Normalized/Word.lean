@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Data.List.CyclicSum
 public import TauCeti.LinearAlgebra.Multilinear.EvalList
-public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.Map
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Data.List.Rotate
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -29,6 +29,7 @@ over the rotations, with an initial unit.
 
 * `TauCeti.normalizedHochschildChains.b_word`: the Hochschild boundary of a word.
 * `TauCeti.normalizedHochschildChains.B_word`: Connes' boundary of a word.
+* `TauCeti.normalizedHochschildChains.map_word`: functoriality in the algebra.
 
 ## References
 
@@ -75,7 +76,8 @@ theorem word_eq_zero_of_length_ne {n : ℕ} {w : List A} (h : w.length ≠ n + 1
   MultilinearMap.evalList_of_length_ne _ h
 
 /-- A word with a unit after its initial letter gives the zero normalized chain. -/
-theorem word_cons_eq_zero {n : ℕ} (c : A) {w : List A} (h : 1 ∈ w) : word R A n (c :: w) = 0 := by
+theorem word_cons_eq_zero_of_one_mem {n : ℕ} (c : A) {w : List A} (h : 1 ∈ w) :
+    word R A n (c :: w) = 0 := by
   by_cases hn : w.length = n
   · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
     obtain ⟨i, hi⟩ := (mem_ofFn' _ _).1 h
@@ -146,6 +148,16 @@ theorem bPred_word {n : ℕ} (c : A) {w : List A} (hw : w.length = n) :
   | succ n => rw [bPred_succ]; exact b_word R A n c w
 
 end Boundary
+
+/-- The map on normalized chains induced by an algebra homomorphism applies it to the letters. -/
+@[simp]
+theorem map_word {R A A' : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring A'] [Algebra R A']
+    (f : A →ₐ[R] A') (n : ℕ) (w : List A) : map f n (word R A n w) = word R A' n (w.map f) := by
+  by_cases hn : w.length = n + 1
+  · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
+    rw [word_ofFn, map_tensor, map_ofFn, word_ofFn]
+  · rw [word_eq_zero_of_length_ne R A hn, map_zero,
+      word_eq_zero_of_length_ne R A' (by rwa [length_map])]
 
 end normalizedHochschildChains
 

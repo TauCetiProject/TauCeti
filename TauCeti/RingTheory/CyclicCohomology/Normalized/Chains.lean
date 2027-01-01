@@ -186,8 +186,11 @@ def lift₂ (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (m + 1) ↦ A)
   lift ⟨(cochainEquiv R A' M n).symm.toLinearMap.compMultilinearMap
       (φ.codRestrict (normalizedHochschildCochains R A' M n)
         fun a ↦ mem_normalizedHochschildCochains_iff.2 (hφ' a)),
-    mem_normalizedHochschildCochains_iff.2 fun a i hi ha ↦
-      (congrArg (cochainEquiv R A' M n).symm (Subtype.ext (hφ a i hi ha))).trans (map_zero _)⟩
+    mem_normalizedHochschildCochains_iff.2 fun a i hi ha ↦ by
+      have h : φ.codRestrict (normalizedHochschildCochains R A' M n)
+          (fun a ↦ mem_normalizedHochschildCochains_iff.2 (hφ' a)) a = 0 :=
+        Subtype.ext (by rw [MultilinearMap.codRestrict_apply_coe, hφ a i hi ha, Submodule.coe_zero])
+      rw [LinearMap.compMultilinearMap_apply, h, map_zero]⟩
 
 /-- The bilinear extension evaluates on a pair of tensors as the original map. -/
 @[simp]

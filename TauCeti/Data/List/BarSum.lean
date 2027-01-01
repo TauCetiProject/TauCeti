@@ -95,7 +95,57 @@ theorem elimLast_cons_cons (K : α → List α → M) (a b : α) (w : List α) :
     elimLast K (a :: b :: w) = elimLast (fun d w' ↦ K d (a :: w')) (b :: w) := by
   simp [elimLast]
 
+/-- The function `elimHead K` is natural in the alphabet. -/
+theorem elimHead_map (f : β → α) (K : α → List α → M) (w : List β) :
+    elimHead K (w.map f) = elimHead (fun d t ↦ K (f d) (t.map f)) w := by
+  cases w <;> simp
+
+/-- The function `elimLast K` is natural in the alphabet. -/
+theorem elimLast_map (f : β → α) (K : α → List α → M) (w : List β) :
+    elimLast K (w.map f) = elimLast (fun d t ↦ K (f d) (t.map f)) w := by
+  rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp
+
+/-- The function `elimHead K` vanishes if `K` is zero. -/
+@[simp]
+theorem elimHead_zero (w : List α) : elimHead (fun _ _ ↦ (0 : M)) w = 0 := by
+  cases w <;> simp
+
+/-- The function `elimLast K` vanishes if `K` is zero. -/
+@[simp]
+theorem elimLast_zero (w : List α) : elimLast (fun _ _ ↦ (0 : M)) w = 0 := by
+  rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp
+
+/-- A map which preserves zero commutes with `elimHead`. -/
+theorem map_elimHead [Zero N] [FunLike G M N] [ZeroHomClass G M N] (f : G) (K : α → List α → M)
+    (w : List α) : f (elimHead K w) = elimHead (fun d t ↦ f (K d t)) w := by
+  cases w <;> simp
+
+/-- A map which preserves zero commutes with `elimLast`. -/
+theorem map_elimLast [Zero N] [FunLike G M N] [ZeroHomClass G M N] (f : G) (K : α → List α → M)
+    (w : List α) : f (elimLast K w) = elimLast (fun d t ↦ f (K d t)) w := by
+  rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp
+
 end Elim
+
+/-- The function `elimHead K` is additive in `K`. -/
+theorem elimHead_add [AddZeroClass M] (K L : α → List α → M) (w : List α) :
+    elimHead (fun d t ↦ K d t + L d t) w = elimHead K w + elimHead L w := by
+  cases w <;> simp
+
+/-- The function `elimLast K` is additive in `K`. -/
+theorem elimLast_add [AddZeroClass M] (K L : α → List α → M) (w : List α) :
+    elimLast (fun d t ↦ K d t + L d t) w = elimLast K w + elimLast L w := by
+  rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp
+
+/-- The function `elimHead K` commutes with subtraction. -/
+theorem elimHead_sub [SubNegZeroMonoid M] (K L : α → List α → M) (w : List α) :
+    elimHead (fun d t ↦ K d t - L d t) w = elimHead K w - elimHead L w := by
+  cases w <;> simp
+
+/-- The function `elimLast K` commutes with subtraction. -/
+theorem elimLast_sub [SubNegZeroMonoid M] (K L : α → List α → M) (w : List α) :
+    elimLast (fun d t ↦ K d t - L d t) w = elimLast K w - elimLast L w := by
+  rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp
 
 /-! ### Sums over decompositions -/
 
@@ -136,6 +186,22 @@ theorem splitSum_append_cons (K : List α → List α → M) (w : List α) (a : 
   induction w generalizing K with
   | nil => simp [splitSum_cons]
   | cons b w ih => simp only [cons_append, splitSum_cons, ih, add_assoc]
+
+/-- A function of the last letter of the first word of a decomposition gives the same sum as the
+function of the first letter of the second word. -/
+theorem splitSum_elimLast_eq_elimHead (A : List α → α → List α → M) (w : List α) :
+    splitSum (fun s p ↦ elimLast (fun d s' ↦ A s' d p) s) w =
+      splitSum (fun s p ↦ elimHead (fun d p' ↦ A s d p') p) w := by
+  induction w generalizing A with
+  | nil => simp
+  | cons a w ih =>
+    have h₁ : splitSum (fun s p ↦ elimLast (fun d s' ↦ A s' d p) (a :: s)) w =
+        A [] a w + splitSum (fun s p ↦ elimLast (fun d s' ↦ A (a :: s') d p) s) w := by
+      cases w with
+      | nil => simp
+      | cons b w => simp [splitSum_cons]
+    rw [splitSum_cons, h₁, ih (fun s ↦ A (a :: s)), splitSum_cons]
+    simp
 
 /-- The sum over decompositions is additive in the function. -/
 theorem splitSum_add (K L : List α → List α → M) (w : List α) :

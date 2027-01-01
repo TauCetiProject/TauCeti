@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Data.List.CyclicSum
 public import TauCeti.Data.List.SignedShuffle.Basic
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.FreeMonoid.Basic
 import Mathlib.Algebra.Group.Indicator
 import Mathlib.Algebra.Ring.Parity
@@ -44,7 +43,9 @@ one of the factors.
 * `List.shuffleSum_hochschildSum`: the Hochschild boundary is a signed derivation for the shuffle
   product of words with commuting letters.
 * `List.cyclicShuffleSum_eq_splitSum`: an explicit formula for the sum over cyclic shuffles.
-* `List.cyclicShuffleSum_add_elimLast`: the cyclic shuffles which start with `a` or `b`.
+* `List.cyclicShuffleSum_add_elimLast`: comparing the sum over cyclic shuffles with the sum after
+  moving the last letter to the front leaves the cyclic shuffles starting with `a` and the rotations
+  of those ending with `b`.
 * `List.cyclicShuffleSum_barSum`: the bar boundary of a cyclic shuffle product.
 
 ## Implementation notes
@@ -474,18 +475,18 @@ private theorem cyclicSum_markHead_sub_cyclicSum_markLast (F : List α → M) (c
         S (w.map unmarked) (filterMark (fun t ↦ LeftFirst (m * t)) fun w ↦ F (c :: w)) -
           S (w.map unmarked) (filterMark (fun t ↦ LeftFirst (t * m)) fun w ↦ F (c :: w)) := by
   have h₁ : elimHead (fun x X ↦ S X (markHead F x) - S X (markLast F x)) = fun w ↦
-      elimHead (fun x X ↦ S X (markHead F x)) w - elimHead (fun x X ↦ S X (markLast F x)) w := by
-    ext w; cases w <;> simp
+      elimHead (fun x X ↦ S X (markHead F x)) w - elimHead (fun x X ↦ S X (markLast F x)) w :=
+    funext fun w ↦ elimHead_sub _ _ _
   rw [← cyclicSum_sub, ← h₁, cyclicSum_elimHead_eq fun d hd t ↦ ?_, markHead_mk, markLast_mk]
   obtain ⟨d, _, rfl⟩ := mem_map.1 hd
   simp [markHead_mk, markLast_mk]
 
-/-- **The cyclic shuffles starting with one of the two initial letters.** Compare the signed sum
-of `F` over the cyclic shuffles of `a :: u` and `b :: v` with that of the function of the rotated
-word, in which the last letter is moved to the front. The terms cancel, except for the cyclic
-shuffles starting with `a` and the rotations of the cyclic shuffles ending with `b`. These are `a`
-followed by a shuffle of `u` and a rotation of `b :: v`, and `b` followed by a shuffle of a rotation
-of `a :: u` and `v`. -/
+/-- **The cyclic shuffles starting with `a` or ending with `b`.** Compare the signed sum of `F` over
+the cyclic shuffles of `a :: u` and `b :: v` with that of the function of the rotated word, in which
+the last letter is moved to the front. The terms cancel, except for the cyclic shuffles starting
+with `a` and the rotations of the cyclic shuffles ending with `b`. These are `a` followed by a
+shuffle of `u` and a rotation of `b :: v`, and `b` followed by a shuffle of a rotation of `a :: u`
+and `v`. -/
 theorem cyclicShuffleSum_add_elimLast (a : α) (u : List α) (b : α) (v : List α)
     (F : List α → M) :
     cyclicShuffleSum a u b v F + (-1 : ℤ) ^ (u.length + v.length) •
@@ -626,8 +627,7 @@ private theorem cyclicSum_commutatorSum_marked [Mul α] {a b : α} {u v : List �
         (-1 : ℤ) ^ u.length • shuffleSum u v (fun w ↦ cyclicSum (a * b) w F) := by
   have hK : (fun w ↦ cyclicSum (a * b) w F) = splitSum fun w₁ w₂ ↦
       (-1 : ℤ) ^ ((w₁.length + w₂.length) * w₂.length) • F (w₂ ++ (a * b) :: w₁) :=
-    funext fun w ↦ (cyclicSum_eq_splitSum _ _ _).trans <|
-      splitSum_congr fun s p h ↦ by rw [← h, length_append]
+    funext fun w ↦ cyclicSum_eq_splitSum_length_add _ _ _
   rw [hK, shuffleSum_splitSum, cyclicSum_eq_splitSum, splitSum_map, ← splitSum_zsmul]
   refine splitSum_congr fun u₁ u₂ hu' ↦ ?_
   rw [cyclicSum_eq_splitSum, splitSum_map, ← splitSum_zsmul, ← splitSum_zsmul]
