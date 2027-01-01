@@ -76,8 +76,9 @@ section CompleteSpace
 variable [CompleteSpace E]
 
 /-- A function of uniform moderate growth is a measurable function of moderate growth. -/
-theorem adelicSmoothFunctions.val_mem_moderateGrowthSubmodule (ν : Measure (G × Gf))
-    {f : adelicSmoothFunctions I G Gf} (hf : f ∈ uniformModerateGrowth I K Γ) :
+theorem adelicSmoothFunctions.val_mem_moderateGrowthSubmodule_of_mem_uniformModerateGrowth
+    (ν : Measure (G × Gf)) {f : adelicSmoothFunctions I G Gf}
+    (hf : f ∈ uniformModerateGrowth I K Γ) :
     f.val ∈ K.moderateGrowthSubmodule ℂ ℂ ν :=
   GroupHeight.mem_moderateGrowthSubmodule.2
     ⟨(adelicSmoothFunctions.continuous f).aestronglyMeasurable, by
@@ -90,7 +91,7 @@ variable (I K Γ J N) in
 def UniformGrowthStage.toModerateGrowth (ν : Measure (G × Gf)) :
     UniformGrowthStage I K Γ J N →ₗ[ℂ] K.moderateGrowthSubmodule ℂ ℂ ν :=
   LinearMap.codRestrict _ ((adelicSmoothFunctions I G Gf).val.toLinearMap ∘ₗ toSmooth I K Γ J N)
-    fun f ↦ val_mem_moderateGrowthSubmodule ν
+    fun f ↦ val_mem_moderateGrowthSubmodule_of_mem_uniformModerateGrowth ν
       (uniformGrowthStage_le_uniformModerateGrowth (toSmooth_mem f))
 
 @[simp]
@@ -140,6 +141,15 @@ def smoothing : adelicSchwartzStage I K.restrictFst (C : Set Gf) (J' : Subgroup 
     (fun _ _ _ ↦ ext <| by simp) (fun _ _ _ ↦ ext <| by simp)
     (fun _ _ _ ↦ ext <| by simp) (fun _ _ _ ↦ ext <| by simp)
 
+/-- On the underlying smooth functions `R(Φ)` is `TauCeti.AdelicSchwartzFunction.smoothing`. -/
+theorem toSmooth_smoothing
+    (φ : adelicSchwartzStage I K.restrictFst (C : Set Gf) (J' : Subgroup Gf))
+    (f : UniformGrowthStage I K Γ J N) :
+    toSmooth I K Γ J'.toSubgroup N (smoothing Γ hK C J J' N (m := m) φ f) =
+      AdelicSchwartzFunction.smoothing hK (.ofStage C J' φ)
+        (toModerateGrowth I K Γ J N (μ.prod m) f) := by
+  rw [smoothing, LinearMap.mk₂_apply, toSmooth_mk]
+
 /-- The values of `R(Φ) f` are `∫ p, Φ p * f (x * p) ∂(μ.prod m)`. -/
 @[simp]
 theorem toSmooth_smoothing_apply
@@ -147,7 +157,7 @@ theorem toSmooth_smoothing_apply
     (f : UniformGrowthStage I K Γ J N) (x : G × Gf) :
     (toSmooth I K Γ J'.toSubgroup N (smoothing Γ hK C J J' N (m := m) φ f)).val x =
       ∫ p, φ.val p.2 p.1 * (toSmooth I K Γ J N f).val (x * p) ∂μ.prod m := by
-  simp [smoothing]
+  simp [toSmooth_smoothing]
 
 variable (I K) in
 /-- **The seminorms of a smoothed function.** For every exponent `N` there are a constant `A` and a
@@ -169,7 +179,9 @@ theorem exists_forall_seminorm_smoothing_le (N : ℝ) :
   have hf (p : G × Gf) :
       ‖(toModerateGrowth I K Γ J N (μ.prod m) f).val p‖ ≤ seminorm 1 f * K p ^ N := by
     simpa using norm_representation_le 1 f p
-  simpa [smoothing, AdelicSchwartzFunction.representation_smoothing] using h _ _ _ hf x
+  rw [toSmooth_smoothing, AdelicSchwartzFunction.representation_smoothing,
+    AdelicSchwartzFunction.integralSeminorm_apply]
+  exact h _ _ _ hf x
 
 variable (Γ C J J' N) in
 /-- **Smoothing is jointly continuous on the stages**: `R(Φ) f` depends continuously on the pair of

@@ -36,8 +36,8 @@ operators can be composed without changing the level.
   `TauCeti.UniformModerateGrowth.finiteHecke_inclusion`: the operators commute with the enveloping
   algebra, with right translation by `G`, and with the inclusions for a smaller group and a larger
   height.
-* `TauCeti.UniformModerateGrowth.finiteHecke_normalizedIndicator_eq_self_iff`: `R(e_J)` is a
-  continuous projection onto the functions of level `J`.
+* `TauCeti.UniformModerateGrowth.finiteHecke_normalizedIndicator_eq_self_iff`: `R(e_J)` fixes
+  exactly the functions of level `J`.
 
 ## References
 
@@ -71,15 +71,15 @@ variable [IsTopologicalGroup D] (ν : HaarMeasureWithValues ℂ D)
 /-- The operator `R(a)`, from which `finiteHecke` is defined. -/
 private def heckeCLM (a : compactlySupported ℂ D ℂ) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H Γ :=
-  restrictL (integratedAction ν (finiteRightTranslate I G D) a) fun _ N ↦
+  restrictL (integratedAction ν (finiteRightTranslate I G D) a ∘ₗ toSmooth I H Γ) fun _ N ↦
     ⟨⟨_, IsSmooth.isOpen_stabilizer (ρ := compactlySupportedRep ℂ D D ℂ) a⟩, N,
-      UniformGrowthStage.finiteHecke ν le_rfl, UniformGrowthStage.toSmooth_finiteHecke ν le_rfl⟩
+      UniformGrowthStage.finiteHecke ν le_rfl, by simp⟩
 
 private theorem toSmooth_heckeCLM (a : compactlySupported ℂ D ℂ)
     (f : UniformModerateGrowth I H Γ) :
     toSmooth I H Γ (heckeCLM ν a f) =
-      integratedAction ν (finiteRightTranslate I G D) a (toSmooth I H Γ f) :=
-  toSmooth_restrictL _ _ f
+      integratedAction ν (finiteRightTranslate I G D) a (toSmooth I H Γ f) := by
+  simp [heckeCLM]
 
 /-- **The finite Hecke operators** `R(a)`, for `a` locally constant with compact support, as
 continuous operators on the space of functions of uniform moderate growth. -/
@@ -152,8 +152,7 @@ theorem finiteHeckeAction_apply (b : HeckeAlgebra ν) :
   (rfl)
 
 /-- For a compact open subgroup `J`, the operator of the normalized indicator `e_J` fixes exactly
-the functions of level `J`. It is a continuous projection onto them, since `e_J` is idempotent in
-the Hecke algebra. -/
+the functions of level `J`. -/
 theorem finiteHecke_normalizedIndicator_eq_self_iff {J : OpenSubgroup D}
     (hJ : IsCompact (J : Set D)) (h : IsUnit (ν (J.toCompactOpens hJ)))
     {f : UniformModerateGrowth I H Γ} :

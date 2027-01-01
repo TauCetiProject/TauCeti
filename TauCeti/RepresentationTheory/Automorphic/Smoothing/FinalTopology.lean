@@ -80,7 +80,7 @@ variable (I K Γ) in
 def toModerateGrowth [CompleteSpace E] (ν : Measure (G × Gf)) :
     UniformModerateGrowth I K Γ →ₗ[ℂ] K.moderateGrowthSubmodule ℂ ℂ ν :=
   LinearMap.codRestrict _ ((adelicSmoothFunctions I G Gf).val.toLinearMap ∘ₗ toSmooth I K Γ)
-    fun f ↦ val_mem_moderateGrowthSubmodule ν (toSmooth_mem f)
+    fun f ↦ val_mem_moderateGrowthSubmodule_of_mem_uniformModerateGrowth ν (toSmooth_mem f)
 
 @[simp]
 theorem coe_toModerateGrowth [CompleteSpace E] (ν : Measure (G × Gf))
@@ -88,70 +88,42 @@ theorem coe_toModerateGrowth [CompleteSpace E] (ν : Measure (G × Gf))
     (toModerateGrowth I K Γ ν f).val = (toSmooth I K Γ f).val :=
   (rfl)
 
+/-- The inclusion of a stage does not change the underlying measurable function of moderate
+growth. -/
+@[simp]
+theorem toModerateGrowth_ofStage [CompleteSpace E] (ν : Measure (G × Gf)) {J : OpenSubgroup Gf}
+    {N : ℝ} (f : UniformGrowthStage I K Γ J.toSubgroup N) :
+    toModerateGrowth I K Γ ν (ofStage I K Γ J N f) =
+      UniformGrowthStage.toModerateGrowth I K Γ J.toSubgroup N ν f :=
+  Subtype.ext <| by
+    rw [coe_toModerateGrowth, toSmooth_ofStage, UniformGrowthStage.coe_toModerateGrowth]
+
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {μ : Measure G} [μ.IsMulLeftInvariant]
   {m : Measure Gf} [SFinite m] [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant]
   (hK : K.restrictFst.HasIntegrableInvPow μ)
 
-/-- On the stages `R(Φ) f` is the smoothing of the stages. -/
-private theorem smoothing_toModerateGrowth_ofStage {C : Compacts Gf} {J J' : OpenSubgroup Gf}
-    {N : ℝ}
-    (φ : adelicSchwartzStage I K.restrictFst (C : Set Gf) (J' : Subgroup Gf))
-    (f : UniformGrowthStage I K Γ J.toSubgroup N) :
-    AdelicSchwartzFunction.smoothing hK (.ofStage C J' φ)
-        (toModerateGrowth I K Γ (μ.prod m) (ofStage I K Γ J N f)) =
-      toSmooth I K Γ (ofStage I K Γ J' N
-        (UniformGrowthStage.smoothing Γ hK C J.toSubgroup J' N (m := m) φ f)) :=
-  Subtype.ext <| funext fun x ↦ by simp
-
-private theorem smoothing_toModerateGrowth_mem (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
-    (f : UniformModerateGrowth I K Γ) :
-    AdelicSchwartzFunction.smoothing hK Φ (toModerateGrowth I K Γ (μ.prod m) f) ∈
-      uniformModerateGrowth I K Γ := by
-  obtain ⟨C, J', φ, rfl⟩ := Φ.exists_ofStage_eq
-  obtain ⟨J, N, g, rfl⟩ := exists_ofStage_eq f
-  rw [smoothing_toModerateGrowth_ofStage]
-  exact toSmooth_mem _
-
-variable (Γ) in
-/-- The linear map underlying `R(Φ)`. -/
-private def smoothingₗ (Φ : AdelicSchwartzFunction I K.restrictFst Gf) :
-    UniformModerateGrowth I K Γ →ₗ[ℂ] UniformModerateGrowth I K Γ where
-  toFun f := mk _ (smoothing_toModerateGrowth_mem (m := m) hK Φ f)
-  map_add' f g := ext <| by simp
-  map_smul' c f := ext <| by simp
-
-private theorem toSmooth_smoothingₗ (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
-    (f : UniformModerateGrowth I K Γ) :
-    toSmooth I K Γ (smoothingₗ Γ (m := m) hK Φ f) =
-      AdelicSchwartzFunction.smoothing hK Φ (toModerateGrowth I K Γ (μ.prod m) f) :=
-  toSmooth_mk _ _
-
 variable [T2Space Gf]
-
-private theorem continuous_smoothingₗ (Φ : AdelicSchwartzFunction I K.restrictFst Gf) :
-    Continuous (smoothingₗ Γ (m := m) hK Φ) := by
-  obtain ⟨C, J', φ, rfl⟩ := Φ.exists_ofStage_eq
-  exact (continuous_iff_continuous_comp _).2 fun J N ↦ ((ofStage I K Γ J' N).continuous.comp
-    ((UniformGrowthStage.continuous_smoothing Γ hK C J.toSubgroup J' N (m := m)).comp
-      (.prodMk_right φ))).congr fun f ↦ ext <| by
-        rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, toSmooth_smoothingₗ,
-          smoothing_toModerateGrowth_ofStage]
 
 /-- **Smoothing by adelic Schwartz functions** as continuous operators on the space of functions of
 uniform moderate growth: `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)`. -/
 def smoothing : AdelicSchwartzFunction I K.restrictFst Gf →ₗ[ℂ]
     UniformModerateGrowth I K Γ →L[ℂ] UniformModerateGrowth I K Γ where
-  toFun Φ := ⟨smoothingₗ Γ (m := m) hK Φ, continuous_smoothingₗ hK Φ⟩
-  map_add' Φ Ψ := ContinuousLinearMap.ext fun f ↦ ext <| by simp [toSmooth_smoothingₗ]
-  map_smul' c Φ := ContinuousLinearMap.ext fun f ↦ ext <| by simp [toSmooth_smoothingₗ]
+  toFun Φ := restrictL
+    (AdelicSchwartzFunction.smoothing hK Φ ∘ₗ toModerateGrowth I K Γ (μ.prod m)) fun J N ↦ by
+      obtain ⟨C, J', φ, rfl⟩ := Φ.exists_ofStage_eq
+      exact ⟨J', N, ⟨UniformGrowthStage.smoothing Γ hK C J.toSubgroup J' N (m := m) φ,
+        (UniformGrowthStage.continuous_smoothing Γ hK C J.toSubgroup J' N (m := m)).comp
+          (.prodMk_right φ)⟩, fun f ↦ by simp [UniformGrowthStage.toSmooth_smoothing]⟩
+  map_add' Φ Ψ := ContinuousLinearMap.ext fun f ↦ ext <| by simp
+  map_smul' c Φ := ContinuousLinearMap.ext fun f ↦ ext <| by simp
 
 variable (Φ Φ' : AdelicSchwartzFunction I K.restrictFst Gf) (f : UniformModerateGrowth I K Γ)
 
 /-- On the underlying smooth functions `R(Φ)` is `TauCeti.AdelicSchwartzFunction.smoothing`. -/
 theorem toSmooth_smoothing :
     toSmooth I K Γ (smoothing (m := m) hK Φ f) = AdelicSchwartzFunction.smoothing hK Φ
-      (toModerateGrowth I K Γ (μ.prod m) f) :=
-  toSmooth_smoothingₗ hK Φ f
+      (toModerateGrowth I K Γ (μ.prod m) f) := by
+  simp [smoothing]
 
 /-- `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)`. -/
 @[simp]
@@ -169,7 +141,9 @@ theorem smoothing_ofStage {C : Compacts Gf} {J J' : OpenSubgroup Gf} {N : ℝ}
     (f : UniformGrowthStage I K Γ J.toSubgroup N) :
     smoothing (m := m) hK (.ofStage C J' φ) (ofStage I K Γ J N f) =
       ofStage I K Γ J' N (UniformGrowthStage.smoothing Γ hK C J.toSubgroup J' N (m := m) φ f) :=
-  ext <| (toSmooth_smoothing hK _ _).trans (smoothing_toModerateGrowth_ofStage hK φ f)
+  ext <| by
+    rw [toSmooth_smoothing, toModerateGrowth_ofStage, toSmooth_ofStage,
+      UniformGrowthStage.toSmooth_smoothing]
 
 variable (Γ) in
 /-- `R(Φ) f` depends continuously on the pair of `Φ` in a stage of adelic Schwartz functions and `f`
