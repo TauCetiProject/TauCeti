@@ -76,12 +76,12 @@ private theorem isNormalScheme_M_of_actsTransitivelyOnGeometricPoints {Q : Modul
   have := hD.baseChangeFunctor_obj_rep_structureMap U inferInstance
   let C₀ := (isCoarseAtlas_projection R DQ he hs hρ (hasInvariantAffineCover_of_isAffineHom _
     (simultaneousBaseAction_asIso_hom_comp_structureMap R ρ))).coarseModuliData
-  -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
-  have : IsNormalScheme (U.baseChangeFunctor.obj (D.rep U)).base :=
-    inferInstanceAs (IsNormalScheme (D.rep U).left)
-  -- the scheme of `C₀` is the quotient, by `IsCoarseAtlas.coarseModuliData_M`
-  have : IsNormalScheme C₀.M :=
-    inferInstanceAs (IsNormalScheme (quotient (simultaneousBaseAction R ρ)))
+  have : IsNormalScheme (U.baseChangeFunctor.obj (D.rep U)).base := by
+    rw [EllObj.baseChangeFunctor_obj_base]
+    infer_instance
+  have : IsNormalScheme C₀.M := by
+    rw [IsCoarseAtlas.coarseModuliData_M]
+    infer_instance
   exact .of_isOpenImmersion (C.mapIso C₀ (Iso.refl P)).hom
 
 /-- **Normality of the coarse moduli scheme where some `N ≥ 3` is invertible.** If `N ≥ 3` is
