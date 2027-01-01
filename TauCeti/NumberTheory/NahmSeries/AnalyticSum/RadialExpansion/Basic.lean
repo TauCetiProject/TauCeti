@@ -43,7 +43,8 @@ If `M` is a period of the phase, the Nahm sum itself is the sum over all classes
 `e(Q(r) θ)`. For rational data and `θ = a / m` there is always such an `M`. For `θ = 0` there is one
 class and no condition on the datum, and the expansion begins with the positive constant `K_{A,B}`.
 In `TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion.GaussFactor` the sum over the
-classes is factored for odd `m`.
+classes is factored for rational data and `θ = a / m`, if `m` is odd and prime to a denominator and
+strong period of the quadratic exponent.
 
 The expansions are additive: the error of the truncation below `ε ^ K` is `O(ε ^ K)`. Nothing is
 divided by the sum over the classes, whose terms may cancel. This happens for `A = 1`, `B = 0`,

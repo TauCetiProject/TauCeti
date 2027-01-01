@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.DedekindEta.RootOfUnity
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Tail
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.RootsOfUnity.LogOneSub
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.QPochhammer

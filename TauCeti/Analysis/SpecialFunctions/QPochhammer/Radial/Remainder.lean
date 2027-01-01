@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.BernoulliPolynomials
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer.Log
+import TauCeti.Analysis.Complex.RootsOfUnity.LogOneSub
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
@@ -118,50 +119,6 @@ private theorem sum_range_polylog_zero_pow_succ (hζ : IsPrimitiveRoot ζ m) (hw
   rw [sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 0 (z * w),
     polylog_zero_weight_pow_of_isPrimitiveRoot hζ hw, mul_inv_cancel_left₀ hm]
 
-/-- The distribution relation of `Log (1 - z)` for the powers `ζ, …, ζ ^ m`. -/
-private theorem sum_range_log_one_sub_pow_succ (hζ : IsPrimitiveRoot ζ m) (hw : w ^ m ≠ 1) :
-    ∑ a ∈ range m, Complex.log (1 - ζ ^ (a + 1) * w) = Complex.log (1 - w ^ m) := by
-  rw [sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ Complex.log (1 - z * w),
-    hζ.log_one_sub_pow hw]
-
-/-- The sum of the logarithms `Log (1 - z)` for the powers `ζ, …, ζ ^ m`, weighted by the
-exponents. -/
-private theorem sum_range_succ_mul_log_one_sub (hζ : ζ ^ m = 1) (w : ℂ) :
-    ∑ a ∈ range m, (a + 1 : ℂ) * Complex.log (1 - ζ ^ (a + 1) * w) =
-      ∑ r ∈ range m, r * Complex.log (1 - ζ ^ r * w) + m * Complex.log (1 - w) := by
-  simpa using sum_range_succ_nsmul_pow_succ_of_pow_eq_one hζ fun z ↦ Complex.log (1 - z * w)
-
-/-- **Cyclic root shift of the logarithm of the cyclic dilogarithm.** Replacing `w` by `ζ w` in
-`∑_{r < m} r Log (1 - ζ ^ r w)` adds `m Log (1 - w) - Log (1 - w ^ m)`. This is the logarithmic form
-of `IsPrimitiveRoot.one_sub_pow_mul_cyclicDilog_mul`, for principal logarithms. -/
-theorem _root_.IsPrimitiveRoot.sum_mul_log_one_sub_pow_mul_mul (hζ : IsPrimitiveRoot ζ m)
-    (hw : w ^ m ≠ 1) :
-    ∑ r ∈ range m, r * Complex.log (1 - ζ ^ r * (ζ * w)) =
-      ∑ r ∈ range m, r * Complex.log (1 - ζ ^ r * w) + m * Complex.log (1 - w) -
-        Complex.log (1 - w ^ m) := by
-  have hD := sum_range_succ_mul_log_one_sub hζ.pow_eq_one w
-  simp only [add_mul, one_mul, sum_add_distrib, sum_range_log_one_sub_pow_succ hζ hw] at hD
-  have hrot (r : ℕ) : ζ ^ r * (ζ * w) = ζ ^ (r + 1) * w := by ring
-  simpa only [hrot] using eq_sub_of_add_eq hD
-
-/-- **Iterated cyclic root shift of the logarithm of the cyclic dilogarithm.** Replacing `w` by
-`ζ ^ k w` in `∑_{r < m} r Log (1 - ζ ^ r w)` adds
-`m ∑_{j < k} Log (1 - ζ ^ j w) - k Log (1 - w ^ m)`. -/
-theorem _root_.IsPrimitiveRoot.sum_mul_log_one_sub_pow_mul_pow_mul (hζ : IsPrimitiveRoot ζ m)
-    (hw : w ^ m ≠ 1) (k : ℕ) :
-    ∑ r ∈ range m, r * Complex.log (1 - ζ ^ r * (ζ ^ k * w)) =
-      ∑ r ∈ range m, r * Complex.log (1 - ζ ^ r * w) +
-        m * ∑ j ∈ range k, Complex.log (1 - ζ ^ j * w) - k * Complex.log (1 - w ^ m) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hwk : (ζ ^ k * w) ^ m = w ^ m := by
-      rw [mul_pow, pow_right_comm, hζ.pow_eq_one, one_pow, one_mul]
-    rw [pow_succ', mul_assoc, hζ.sum_mul_log_one_sub_pow_mul_mul (hwk ▸ hw), ih, hwk,
-      sum_range_succ]
-    push_cast
-    ring
-
 /-- **Cyclic root shift.** Replacing `w` by `ζ w` amounts to replacing `ν` by `ν - 1`, up to the
 first factor of the product and the change of the term quadratic in `ν`. -/
 theorem _root_.IsPrimitiveRoot.pochhammerRadialPsi_mul_left (hζ : IsPrimitiveRoot ζ m)
@@ -202,8 +159,14 @@ private theorem pochhammerRadialPsi_eq_sub_sum (hζ : IsPrimitiveRoot ζ m) (hw 
   have hdil : polylog 2 (w ^ m) = m * ∑ r ∈ range m, polylog 2 (ζ ^ r * w) := by
     simpa using polylog_distribution_of_isPrimitiveRoot 2 hζ hm (.inr le_rfl)
   have hP := sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 2 (z * w)
-  rw [sum_range_sum_range_two_bernoulli_mul_polylog, sum_range_succ_mul_log_one_sub hζ.pow_eq_one,
-    sum_range_log_one_sub_pow_succ hζ hw, hP, pochhammerRadialPsi, hdil, polylog_zero_weight]
+  have hL := (sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦
+    Complex.log (1 - z * w)).trans (hζ.log_one_sub_pow hw).symm
+  have hD : ∑ a ∈ range m, (a + 1 : ℂ) * Complex.log (1 - ζ ^ (a + 1) * w) =
+      ∑ r ∈ range m, r * Complex.log (1 - ζ ^ r * w) + m * Complex.log (1 - w) := by
+    simpa using sum_range_succ_nsmul_pow_succ_of_pow_eq_one hζ.pow_eq_one
+      fun z ↦ Complex.log (1 - z * w)
+  rw [sum_range_sum_range_two_bernoulli_mul_polylog, hD, hL, hP, pochhammerRadialPsi,
+    hdil, polylog_zero_weight]
   field_simp
   ring
 

@@ -34,10 +34,11 @@ is a sum over the residues modulo `m` only. Here `D_ζ` is the cyclic dilogarith
 series `TauCeti.nahmSaddleGaussianSeries` of Gaussian means, which contains the factor
 `exp (-C ε / m)`.
 
-The expansion of the Nahm sum in `TauCeti.isBigO_exp_neg_mul_analyticNahmSum_add_sub` is a sum over
-the residues modulo `m d`. By the Chinese remainder theorem the phase of a term is the product of a
-function of the residue modulo `d` and a function of the residue modulo `m`, and the other factors
-depend only on the residue modulo `m`. The sum over the residues modulo `d` is the Gauss factor.
+The expansion of the Nahm sum in `TauCeti.isBigO_exp_neg_mul_analyticNahmSum_add_sub`, for the
+period `m d` of the phase, is a sum over the residues modulo `m d`. By the Chinese remainder theorem
+the phase of a term is the product of a function of the residue modulo `d` and a function of the
+residue modulo `m`, and the other factors depend only on the residue modulo `m`. The sum over the
+residues modulo `d` is the Gauss factor.
 
 The expansion is additive: the error of the truncation below `ε ^ K` is `O(ε ^ K)`, and nothing is
 divided by `G` or by the constant term of `S`. The Gauss factor can vanish, for instance for
@@ -88,14 +89,12 @@ theorem nahmRadialConstant_def (A : Matrix ι ι ℝ) (B : ι → ℝ) (m : ℕ)
 
 /-- The constant `c` in terms of the leading constant `TauCeti.nahmLeadingConstant` of the
 asymptotics on the imaginary axis, for the linear part `B / m`. -/
-theorem nahmRadialConstant_eq_nahmLeadingConstant_mul {A : Matrix ι ι ℝ} (h : ∃! x, NahmEq A x)
-    (B : ι → ℝ) (m : ℕ) :
+theorem nahmRadialConstant_eq_nahmLeadingConstant_mul (A : Matrix ι ι ℝ) (B : ι → ℝ) (m : ℕ) :
     nahmRadialConstant A B m = nahmLeadingConstant A (fun i ↦ B i / m) *
       ∏ i, (1 - nahmSolution A i) ^ (1 - 1 / m : ℝ) := by
-  have hx := nahmEq_nahmSolution_of_existsUnique h
   rw [nahmRadialConstant_def, nahmLeadingConstant_def, mul_assoc, ← prod_mul_distrib]
   refine congrArg _ (prod_congr rfl fun i _ ↦ ?_)
-  rw [mul_assoc, ← Real.rpow_add (sub_pos.2 (hx.lt_one i))]
+  rw [mul_assoc, ← Real.rpow_add (sub_pos.2 (nahmSolution_lt_one A i))]
   congr 2
   ring
 
@@ -104,9 +103,9 @@ exactly one solution, as they do for a positive definite matrix
 (`TauCeti.existsUnique_nahmEq`). -/
 theorem nahmRadialConstant_pos {A : Matrix ι ι ℝ} (hA : A.PosSemidef) (h : ∃! x, NahmEq A x)
     (B : ι → ℝ) (m : ℕ) : 0 < nahmRadialConstant A B m := by
-  rw [nahmRadialConstant_eq_nahmLeadingConstant_mul h]
+  rw [nahmRadialConstant_eq_nahmLeadingConstant_mul]
   exact mul_pos (nahmLeadingConstant_pos hA h _) <| prod_pos fun i _ ↦
-    Real.rpow_pos_of_pos (sub_pos.2 ((nahmEq_nahmSolution_of_existsUnique h).lt_one i)) _
+    Real.rpow_pos_of_pos (sub_pos.2 (nahmSolution_lt_one A i)) _
 
 /-- At order one the constant is the leading constant `TauCeti.nahmLeadingConstant` of the
 asymptotics on the imaginary axis. -/
@@ -228,7 +227,7 @@ theorem constantCoeff_nahmRadialSeries (D : NahmDatum ℚ ι) (a : ℤ) (m : ℕ
   simp [nahmRadialSeries_def]
 
 /-- The series `S` depends only on `a` modulo `m`. This does not hold for the Gauss factor
-`TauCeti.nahmGaussFactor`, which depends on `a` modulo `m d`. -/
+`TauCeti.nahmGaussFactor`, which depends on `a` modulo `d`. -/
 theorem nahmRadialSeries_congr (D : NahmDatum ℚ ι) {a b : ℤ} [NeZero m] (h : a ≡ b [ZMOD m]) :
     nahmRadialSeries D a m = nahmRadialSeries D b m := by
   have hζ : cexp (2 * π * I * (a / m : ℝ)) = cexp (2 * π * I * (b / m : ℝ)) := by
