@@ -29,8 +29,10 @@ space, nor that the dynamic unipotent subgroup is the unipotent radical.
 
 A point lies in the dynamic parabolic exactly when it kills the coefficient ideal
 (`BialgHom.mem_parabolic_iff_toIdeal_le_ker`). So membership can be tested after an injective map of
-value algebras (`TauCeti.Cocharacter.mapValue_mem_parabolic_iff`). The extension over the origin of
-the conjugates of such a point is homogeneous
+value algebras (`TauCeti.Cocharacter.mapValue_mem_parabolic_iff`). It follows that a product `u z`
+of points of the dynamic unipotent and Levi subgroups is defined over a subring exactly when both
+factors are (`TauCeti.Cocharacter.mul_mem_range_mapValue_iff`). The extension over the origin of
+the conjugates of a point of the dynamic parabolic is homogeneous
 (`TauCeti.Cocharacter.ofConv_extend_coeff_conjugationAlgHom`).
 
 A cocharacter factors through its own dynamic parabolic (`BialgHom.parabolicCocharacter`).
@@ -385,6 +387,30 @@ theorem mapValue_mem_parabolic_iff {B : Type*} [CommRing B] [Algebra R B]
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     ← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
   exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff (.of R H) _ hφ g
+
+/-- **The Levi decomposition of a point descends to the ring over which the point is defined.** Let
+`φ : A → B` be injective, for instance the inclusion of the integers of a local field. A product
+`u z` with `u ∈ U(l)(B)` and `z ∈ Z(l)(B)` comes from a point over `A` exactly when both `u` and `z`
+do. -/
+theorem mul_mem_range_mapValue_iff {B : Type*} [CommRing B] [Algebra R B]
+    {l : H →ₐc[R] LaurentPolynomial R}
+    {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {u z : WithConv (H →ₐ[R] B)}
+    (hu : u ∈ unipotent B l) (hz : z ∈ levi B l) :
+    u * z ∈ (AlgHom.mapValue (H := H) φ).range ↔
+      u ∈ (AlgHom.mapValue (H := H) φ).range ∧ z ∈ (AlgHom.mapValue (H := H) φ).range := by
+  refine ⟨?_, fun h ↦ mul_mem h.1 h.2⟩
+  rintro ⟨g, hg⟩
+  have hgP : g ∈ parabolic A l := (mapValue_mem_parabolic_iff hφ).mp
+    (hg ▸ mul_mem (unipotent_le_parabolic hu) (levi_le_parabolic hz))
+  have hz' : z ∈ (AlgHom.mapValue (H := H) φ).range := by
+    obtain ⟨huP, hu1⟩ := mem_unipotent_iff.mp hu
+    refine ⟨limit A l ⟨g, hgP⟩, ?_⟩
+    calc AlgHom.mapValue φ (limit A l ⟨g, hgP⟩)
+      _ = limit B l (⟨u, huP⟩ * ⟨z, levi_le_parabolic hz⟩) := by
+        rw [mapValue_limit]
+        exact congrArg _ (Subtype.ext hg)
+      _ = z := by rw [map_mul, hu1, one_mul, limit_of_mem_levi hz]
+  exact ⟨(mul_mem_cancel_right hz').mp ⟨g, hg⟩, hz'⟩
 
 /-- The universal point of a closed subgroup of the dynamic parabolic, that is, of a closed subgroup
 whose defining ideal contains the coefficient ideal, lies in the dynamic parabolic. -/

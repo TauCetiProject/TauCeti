@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.GenericFiber
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
@@ -48,6 +49,10 @@ generic fibres then holds for their extensions too.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge`: isomorphisms
   extend, and two models of the same group become isomorphic.
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_exists_baseChangeCocharacter_enlarge`:
+  cocharacters extend to an enlargement of a model.
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_localPoints_of_enlarge`: a property of
+  the integral points at almost all places may be checked on enlargements of the model.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_localPoints_eq`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_globalPoints_eq`: two models of the same
   group have the same integral points outside a finite set of places.
@@ -222,9 +227,65 @@ theorem exists_finset_existsUnique_bialgEquiv_enlarge (M : SIntegerModel R K H S
             (N.enlarge T).genericFiberEquiv (1 ⊗ₜ a) := by
   simpa using M.exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv N (.refl K H)
 
+/-- **Cocharacters extend to integral models.** For all `T` containing a suitable finite set of
+places, a cocharacter `l` of `G` is induced by a cocharacter over the `T`-integers of the
+enlargement of a given model to `T`. -/
+theorem exists_finset_exists_baseChangeCocharacter_enlarge (M : SIntegerModel R K H S)
+    (l : H →ₐc[K] LaurentPolynomial K) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
+      ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
+        ∃ m : (M.enlarge T).coord →ₐc[T.integer K] LaurentPolynomial (T.integer K),
+          m.baseChangeCocharacter K = l.comp (M.enlarge T).genericFiberEquiv.toBialgHom := by
+  classical
+  obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S.integer K) M.coord).FG)
+  -- The finitely many coefficients of `l` on generators of the model are integral at almost all
+  -- places.
+  obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R)
+    (t.biUnion fun a ↦ (l (M.genericFiberEquiv (1 ⊗ₜ a))).coeff.finite_range.toFinset)
+  refine ⟨S₀, fun T hT _ _ ↦ ?_⟩
+  obtain ⟨m, hm⟩ := BialgHom.exists_baseChangeCocharacter_comp_eq_of_adjoin_eq_top
+    (K := T.integer K) (FaithfulSMul.algebraMap_injective (T.integer K) K)
+    (l.comp M.genericFiberEquiv.toBialgHom) ht fun a ha n ↦ ⟨⟨_, hS₀ T hT <|
+      Finset.mem_biUnion.mpr ⟨a, ha, (Set.Finite.mem_toFinset _).mpr (Set.mem_range_self n)⟩⟩, rfl⟩
+  refine ⟨m, ?_⟩
+  let E := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K) (T.integer K) M.coord K
+  have key (x : K ⊗[T.integer K] (T.integer K ⊗[S.integer K] M.coord)) :
+      m.baseChangeCocharacter K x = l (M.genericFiberEquiv (E x)) := by
+    have h := DFunLike.congr_fun hm (E x)
+    rwa [BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
+      BialgEquiv.coe_toBialgHom, BialgEquiv.symm_apply_apply] at h
+  rw [enlarge_genericFiberEquiv]
+  -- The coordinate algebra of `M.enlarge T` is `𝒪_{K,T} ⊗[𝒪_{K,S}] 𝓗` by definition
+  -- (`enlarge_coord`). This is used here and for the type of `m`, since an equality of bundled Hopf
+  -- algebras cannot be rewritten in the type of a homomorphism.
+  exact DFunLike.ext _ _ key
+
 end Enlarge
 
 section Points
+
+/-- **Passing to an enlargement.** A property of the integral points `M(𝒪_v)` holds at all places
+`v ∉ S` outside a finite set if, for all `T` containing a given finite set of places, it holds for
+the enlargement of `M` to `T` at all places `v ∉ T` outside a finite set. -/
+theorem exists_finset_forall_localPoints_of_enlarge (M : SIntegerModel R K H S)
+    {P : ∀ v, Subgroup (AdelicPoints.LocalPoints R K H v) → Prop}
+    (S₀ : Finset (HeightOneSpectrum R))
+    (h : ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
+      ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
+        ∃ S₁ : Finset (HeightOneSpectrum R), ∀ v ∉ S₁, ∀ hv : v ∉ T,
+          P v ((M.enlarge T).localPoints v hv)) :
+    ∃ S₁ : Finset (HeightOneSpectrum R), ∀ v ∉ S₁, ∀ hv : v ∉ S, P v (M.localPoints v hv) := by
+  classical
+  let T : Set (HeightOneSpectrum R) := ↑S₀ ∪ S
+  have hST : S ⊆ T := Set.subset_union_right
+  let := (Subalgebra.inclusion (Set.integer_mono K hST)).toAlgebra
+  have : IsScalarTower (S.integer K) (T.integer K) K :=
+    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hST) K
+  obtain ⟨S₁, hS₁⟩ := h T Set.subset_union_left
+  refine ⟨S₀ ∪ S₁, fun v hv₀ hv ↦ ?_⟩
+  rw [Finset.notMem_union] at hv₀
+  have hvT : v ∉ T := by simp [T, hv₀.1, hv]
+  exact M.localPoints_enlarge T v hvT hv ▸ hS₁ v hv₀.2 hvT
 
 /-- Let `M` and `N` be integral models of `G` and `G'`. A homomorphism `G → G'` with coordinate map
 `φ` carries the integral points of `M` to integral points of `N` at all places outside `S`, `S'` and
