@@ -69,6 +69,8 @@ with `L²` methods.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_tmul_tmul`,
   `complexificationInnerProductSpace_inner_eq_sesqComplexification`: it is the sesquilinear
   complexification of `g`.
+* `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_tmulConj_left`:
+  conjugation of `ℂ ⊗ E` is antiunitary for the Hermitian metric.
 * `Bundle.ContMDiffRiemannianMetric.re_inner_complexificationInnerProductSpace`: the real part of
   the Hermitian metric is the complexified metric.
 * `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexification`: the norm of the
@@ -343,6 +345,17 @@ theorem complexificationInnerProductSpace_inner_eq_sesqComplexification
       rw [complexificationInnerProductSpace_inner_tmul_tmul,
         LinearMap.BilinForm.sesqComplexification_tmul_tmul,
         ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+
+/-- **Conjugation is antiunitary** for the Hermitian metric of the complexification:
+`⟪conj v, w⟫ = conj ⟪v, conj w⟫` for the conjugation `TauCeti.tmulConj` of `ℂ ⊗[ℝ] E x`. -/
+theorem complexificationInnerProductSpace_inner_tmulConj_left
+    (g : ContMDiffRiemannianMetric IB n F E) (x : B) (v w : ℂ ⊗[ℝ] E x) :
+    letI := g.complexificationNormedAddCommGroup x
+    letI := g.complexificationInnerProductSpace x
+    Inner.inner ℂ (tmulConj (E x) v) w = conj (Inner.inner ℂ v (tmulConj (E x) w)) := by
+  rw [g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
+    g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
+    ← LinearMap.BilinForm.sesqComplexification_tmulConj_tmulConj, tmulConj_tmulConj]
 
 /-- The real part of the Hermitian metric of the complexification is the complexified metric,
 `Re ⟪v, w⟫ = g_ℂ(v, w)`. -/
