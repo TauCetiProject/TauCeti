@@ -80,23 +80,12 @@ theorem ksStatistic_quantile_comp_le {κ : Type*} [Fintype κ] (P : Measure ℝ)
     {u : κ → ℝ} (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1) :
     ksStatistic P (fun i ↦ P.quantile (u i)) ≤
       ksStatistic (volume.restrict (Ioo (0 : ℝ) 1)) u := by
-  classical
-  rcases isEmpty_or_nonempty κ with hκ | hκ
-  · simp
   rw [ksStatistic_le_iff]
   intro t
-  rw [empiricalCdf_quantile_comp P hu]
-  rcases (cdf_nonneg P t).eq_or_lt with h0 | h0
-  · have he : empiricalCdf u (cdf P t) = 0 := empiricalCdf_eq_zero_iff.2 fun i ↦ h0 ▸ (hu i).1
-    rw [he, ← h0, sub_self, abs_zero]
-    exact ksStatistic_nonneg _ _
-  · rcases (cdf_le_one P t).eq_or_lt with h1 | h1
-    · have he : empiricalCdf u (cdf P t) = 1 := empiricalCdf_eq_one_iff.2 fun i ↦ h1 ▸ (hu i).2.le
-      rw [he, h1, sub_self, abs_zero]
-      exact ksStatistic_nonneg _ _
-    · simpa only [TauCeti.Probability.cdf_volume_restrict_Ioo
-          (s := cdf P t) ⟨h0, h1⟩] using
-        abs_empiricalCdf_sub_cdf_le_ksStatistic (volume.restrict (Ioo (0 : ℝ) 1)) u (cdf P t)
+  rw [empiricalCdf_quantile_comp P hu, restrict_Ioo_eq_restrict_Icc]
+  simpa only [TauCeti.Probability.cdf_volume_restrict_Icc_zero_one
+    ⟨cdf_nonneg P t, cdf_le_one P t⟩] using
+    abs_empiricalCdf_sub_cdf_le_ksStatistic (volume.restrict (Icc (0 : ℝ) 1)) u (cdf P t)
 
 private theorem integral_ksStatistic_le_of_two_le {n : ℕ} (hn : 2 ≤ n) :
     ∫ x : Fin n → ℝ, ksStatistic (volume.restrict (Ioo (0 : ℝ) 1)) x
