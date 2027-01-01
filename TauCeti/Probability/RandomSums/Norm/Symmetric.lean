@@ -108,12 +108,9 @@ theorem eLpNorm_lawNorm_smul_eq_eLpNorm_sum_smul (hi : iIndepFun a P)
     eLpNorm (fun ω ↦ μ.lawNorm p (fun i ↦ a i ω • x i)) p P =
       eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p P := by
   borelize E
-  have hsmul (i : ι) : Measurable fun c : 𝕜 ↦ c • x i := measurable_smul_const (x i)
-  exact (hi.comp _ hsmul).eLpNorm_lawNorm_eq_eLpNorm_sum
+  exact (hi.comp _ fun i ↦ measurable_smul_const (x i)).eLpNorm_lawNorm_eq_eLpNorm_sum
     (fun i ↦ (hs i).aemeasurable.aestronglyMeasurable.smul_const (x i))
-    (fun i ↦ TauCeti.symmetricLaw_iff.2 fun c hc ↦ by
-      simpa only [Function.comp_def, smul_assoc] using
-        (TauCeti.symmetricLaw_iff.1 (hs i) c hc).comp (hsmul i)) hμ
+    (fun i ↦ (hs i).smul_const (x i)) hμ
 
 /-- **Upper comparison by the moduli.** If independent symmetric scalar coefficients satisfy
 `‖aᵢ‖ ≤ ‖cᵢ‖` almost surely, then for every `1 ≤ p ≤ ∞` the `Lᵖ` norm of `∑ aᵢ xᵢ` is at most the

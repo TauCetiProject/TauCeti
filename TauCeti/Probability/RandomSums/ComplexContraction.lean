@@ -9,11 +9,8 @@ public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.Distributions.Steinhaus.Affine
-import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.FinTwo
 import TauCeti.Probability.Independence.PhaseContraction
 import TauCeti.Probability.IndependentSeries.ExtendedMoment
@@ -21,7 +18,7 @@ import TauCeti.Probability.IndependentSeries.ExtendedMoment
 /-!
 # The complex contraction principle at every exponent
 
-Let `Z i` be finitely many independent random vectors in a complex normed space whose laws are
+Let `Z i` be finitely many independent random vectors in a complex seminormed space whose laws are
 invariant under multiplication by every complex number of modulus one
 (`TauCeti.SymmetricLaw ℂ`). If `‖a i‖ ≤ ‖b i‖` for all `i`, then
 
@@ -32,13 +29,14 @@ complex-symmetric terms from an independent sum does not increase its `Lᵖ` nor
 with a complex-symmetric coefficient law is monotone in the modulus of each weight.
 
 For `1 ≤ p ≤ ∞` the contraction principle is a convexity statement, and it holds over the real
-numbers as well. Below one it is special to complex scalars. For independent real signs `r₁, r₂`,
-deleting `r₂` turns `‖r₁ + r₂‖ₚ = 2 ^ (1 - 1 / p)` into `‖r₁‖ₚ = 1`, so that the constant one fails
-for `p < 1`. For a uniform phase `z` and vectors `x, y`, the function
+numbers as well. For `0 < p < 1` it is special to complex scalars. For independent real signs
+`r₁, r₂` and such `p`, deleting `r₂` turns `‖r₁ + r₂‖ₚ = 2 ^ (1 - 1 / p) < 1` into `‖r₁‖ₚ = 1`, so
+that the constant one fails. For a uniform phase `z` and vectors `x, y`, the function
 `c ↦ ‖x + c • y‖ ^ p` is subharmonic for every `p > 0`. Hence its circular means, the
 `p`-th moments of `x + (c * z) • y`, are nondecreasing in `‖c‖`. Since a phase can be
 inserted in one summand without changing the norm of the sum, integrating this inequality over the
-remaining summands changes the coefficients one at a time.
+remaining summands (`TauCeti.Probability.eLpNorm_add_smul_mono_of_phase_invariant`) changes the
+coefficients one at a time.
 
 No moment, completeness or separability is assumed, and both sides may be infinite. Only the
 summands whose coefficients change need a symmetric law
@@ -52,10 +50,11 @@ any law if all the others are symmetric
   complex-symmetric, `‖Y + c • N‖ₚ` is nondecreasing in `‖c‖`.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_mono_complex`: the contraction principle for
   finite independent sums.
-* `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_subset_complex`: deletion of terms from a
-  finite independent sum.
-* `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_tendstoInMeasure_complex`: a finite subsum
-  of an independent series is bounded by the limit in measure of the series.
+* `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_subset_complex`: deletion of
+  complex-symmetric terms from a finite independent sum.
+* `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_tendstoInMeasure_complex`: if an independent
+  series converges in measure, then the `Lᵖ` norm of a finite subsum is at most that of the limit,
+  provided that every omitted term is complex-symmetric.
 * `MeasureTheory.Measure.lawNorm_smul_mono_complex`: monotonicity of random norms in the moduli of
   the weights.
 
@@ -64,120 +63,48 @@ any law if all the others are symmetric
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II:
   Probabilistic Methods and Operator Theory*, Springer, 2017, §6.1, pp. 5–10, for `1 ≤ p ≤ ∞`, and
   the proof of Theorem 6.6.5, pp. 50–51, for the use of subharmonicity.
+* The product-law argument for random norms follows
+  `MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le` in
+  `TauCeti.Probability.RandomSums.UnitRandomization`.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Filter
 open TauCeti (SymmetricLaw symmetricLaw_iff)
-open TauCeti.Probability (partialSum partialSum_apply phaseLaw ae_norm_eq_one_phaseLaw)
+open TauCeti.Probability (partialSum partialSum_apply)
 open scoped ENNReal Topology
 
 namespace ProbabilityTheory
 
-variable {Ω ι E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {Ω ι E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E] [NormedSpace ℂ E]
   {μ : Measure Ω}
 
-/-- If multiplying `c` by a phase does not change the norm of `Y + c • N`, then this norm is
-nondecreasing in `‖c‖`. No independence is needed. -/
-private theorem eLpNorm_add_smul_mono_of_phase_invariant [SFinite μ] {Y N : Ω → E}
-    (hY : AEStronglyMeasurable Y μ) (hN : AEStronglyMeasurable N μ) {p : ℝ≥0∞}
+/-- If multiplying the coefficient at `j` by a phase never changes the norm of a linear combination,
+then this norm is nondecreasing in the modulus of that coefficient. -/
+private theorem eLpNorm_sum_update_smul_mono [SFinite μ] [Fintype ι] [DecidableEq ι]
+    {Z : ι → Ω → E} (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) (d : ι → ℂ) (j : ι) {p : ℝ≥0∞}
     (hphase : ∀ c z : ℂ, ‖z‖ = 1 →
-      eLpNorm (fun ω ↦ Y ω + z • c • N ω) p μ = eLpNorm (fun ω ↦ Y ω + c • N ω) p μ)
+      eLpNorm (fun ω ↦ ∑ i, Function.update d j (z * c) i • Z i ω) p μ =
+        eLpNorm (fun ω ↦ ∑ i, Function.update d j c i • Z i ω) p μ)
     {a b : ℂ} (hab : ‖a‖ ≤ ‖b‖) :
-    eLpNorm (fun ω ↦ Y ω + a • N ω) p μ ≤ eLpNorm (fun ω ↦ Y ω + b • N ω) p μ := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · have hm : AEStronglyMeasurable (fun ω ↦ Y ω + a • N ω) μ := hY.add (hN.const_smul a)
-    rw [eLpNorm_exponent_zero hm]
-    exact zero_le
-  have hF (c : ℂ) : AEStronglyMeasurable (fun q : ℂ × Ω ↦ Y q.2 + q.1 • c • N q.2)
-      (phaseLaw.prod μ) :=
-    hY.comp_snd.add (measurable_fst.aestronglyMeasurable.smul (hN.const_smul c).comp_snd)
-  -- Averaging over the phase of `c` does not change the norm.
-  have havg (c : ℂ) : eLpNorm (fun ω ↦ Y ω + c • N ω) p μ =
-      eLpNorm (fun ω ↦ eLpNorm (fun z : ℂ ↦ Y ω + z • c • N ω) p phaseLaw) p μ := by
-    rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left (hF c),
-      TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hF c),
-      eLpNorm_congr_ae (ae_norm_eq_one_phaseLaw.mono fun z hz ↦ hphase c z hz)]
-    simpa using (eLpNorm_const (eLpNorm (fun ω ↦ Y ω + c • N ω) p μ) hp
-      (IsProbabilityMeasure.ne_zero phaseLaw)).symm
-  obtain ⟨c, hc, rfl⟩ : ∃ c : ℂ, ‖c‖ ≤ 1 ∧ c * b = a := by
-    by_cases hb : b = 0
-    · exact ⟨0, by simp, by simpa [hb, eq_comm] using hab⟩
-    · exact ⟨a / b, by simpa using div_le_one_of_le₀ hab (norm_nonneg _), div_mul_cancel₀ a hb⟩
-  rw [havg, havg]
-  refine eLpNorm_mono_eNorm (hF (c * b)).eLpNorm_prod_left fun ω ↦ ?_
-  simpa [smul_smul, mul_assoc, mul_left_comm c] using
-    TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le one_ne_zero (c := c)
-      (by simpa using pow_le_one₀ (n := 2) (norm_nonneg _) hc) p (Y ω) (b • N ω)
+    eLpNorm (fun ω ↦ ∑ i, Function.update d j a i • Z i ω) p μ ≤
+      eLpNorm (fun ω ↦ ∑ i, Function.update d j b i • Z i ω) p μ := by
+  have hsplit (c : ℂ) (ω : Ω) : ∑ i, Function.update d j c i • Z i ω =
+      ∑ i ∈ Finset.univ \ {j}, d i • Z i ω + c • Z j ω := by
+    rw [add_comm, ← Finset.sum_update_of_mem (Finset.mem_univ j)]
+    exact Finset.sum_congr rfl fun i _ ↦ Function.apply_update (fun i (c : ℂ) ↦ c • Z i ω) d j c i
+  simp only [hsplit] at hphase ⊢
+  exact TauCeti.Probability.eLpNorm_add_smul_mono_of_phase_invariant
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (d i)) (hZ j) hphase hab
 
-/-- Separate the term at `j` from a linear combination whose coefficient there is `c`. -/
-private theorem sum_update_smul [Fintype ι] [DecidableEq ι] (d : ι → ℂ) (j : ι) (c : ℂ)
-    (x : ι → E) :
-    ∑ i, Function.update d j c i • x i = ∑ i ∈ Finset.univ.erase j, d i • x i + c • x j := by
-  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j), Function.update_self]
-  congr 1
-  exact Finset.sum_congr rfl fun i hi ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-
-variable [MeasurableSpace E] [BorelSpace E]
-
-/-- **Contraction of independent complex-symmetric noise.** If `Y` and `N` are independent and the
-law of `N` is invariant under multiplication by phases, then the `Lᵖ` norm of `Y + c • N` is
-nondecreasing in `‖c‖`, for every exponent `p`. -/
-theorem IndepFun.eLpNorm_add_smul_mono_complex [IsFiniteMeasure μ] {Y N : Ω → E}
-    (h : IndepFun Y N μ) (hY : AEStronglyMeasurable Y μ) (hN : AEStronglyMeasurable N μ)
-    (hs : SymmetricLaw ℂ N μ) {a b : ℂ} (hab : ‖a‖ ≤ ‖b‖) (p : ℝ≥0∞) :
-    eLpNorm (Y + a • N) p μ ≤ eLpNorm (Y + b • N) p μ := by
-  have := h.isZeroOrProbabilityMeasure
-  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
-  · simp
-  refine eLpNorm_add_smul_mono_of_phase_invariant hY hN (fun c z hz ↦ ?_) hab
-  have hi : iIndepFun ![Y, c • N] μ :=
-    TauCeti.Probability.iIndepFun_fin_two_iff.2 (h.comp measurable_id (measurable_const_smul c))
-  have hsymm (i : Fin 2) (hi0 : i ≠ 0) (w : ℂ) (hw : ‖w‖ = 1) :
-      IdentDistrib (fun ω ↦ w • ![Y, c • N] i ω) (![Y, c • N] i) μ μ := by
-    obtain rfl := Fin.eq_one_of_ne_zero i hi0
-    simpa [Function.comp_def, Pi.smul_def, smul_comm w c] using
-      (symmetricLaw_iff.1 hs w hw).comp (measurable_const_smul c)
-  simpa [Fin.sum_univ_two] using hi.eLpNorm_sum_smul_eq_of_phase_invariant_except_one
-    (by simp [Fin.forall_fin_two, hY, hN.const_smul c]) 0 hsymm (u := ![1, z])
-    (by simp [Fin.forall_fin_two, hz]) p
-
-/-- Deleting independent complex-symmetric noise does not increase the `Lᵖ` norm, for every
-exponent `p`. Neither summand is assumed to belong to `Lᵖ`. For noise that is only invariant under
-negation, `ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add` needs `1 ≤ p`. -/
-theorem IndepFun.eLpNorm_le_eLpNorm_add_complex [IsFiniteMeasure μ] {Y N : Ω → E}
-    (h : IndepFun Y N μ) (hY : AEStronglyMeasurable Y μ) (hN : AEStronglyMeasurable N μ)
-    (hs : SymmetricLaw ℂ N μ) (p : ℝ≥0∞) :
-    eLpNorm Y p μ ≤ eLpNorm (Y + N) p μ := by
-  simpa using h.eLpNorm_add_smul_mono_complex hY hN hs (a := 0) (b := 1) (by simp) p
+variable [MeasurableSpace E] [OpensMeasurableSpace E]
 
 namespace iIndepFun
 
-/-- A linear combination of all but one of finitely many independent random vectors is independent
-of the remaining one. Addition need not be measurable on the product of the target with itself. -/
-private theorem indepFun_sum_erase_smul [Fintype ι] [DecidableEq ι] {Z : ι → Ω → E}
-    (hi : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) (d : ι → ℂ) (j : ι) :
-    IndepFun (fun ω ↦ ∑ i ∈ Finset.univ.erase j, d i • Z i ω) (Z j) μ := by
-  have hm : AEMeasurable (fun ω (i : Finset.univ.erase j) ↦ Z i ω) μ :=
-    .of_eval fun i ↦ (hZ i).aemeasurable
-  have hu : Measurable fun (z : Finset.univ.erase j → E) (i : Finset.univ.erase j) ↦ d i • z i :=
-    .of_eval fun i ↦ (measurable_pi_apply i).const_smul (d i)
-  have hsum := ((((hasLaw_map hm).identDistrib HasLaw.id).comp hu).finsetSum Finset.univ
-    fun i _ ↦ (hZ i).const_smul (d i)).aemeasurable_snd
-  have h := (hi.indepFun_finset_of_aemeasurable (S := Finset.univ.erase j) (T := {j}) (by simp)
-    (fun i _ ↦ (hZ i).aemeasurable) fun i _ ↦ (hZ i).aemeasurable).comp₀ hm
-      (.of_eval fun i ↦ (hZ i).aemeasurable) hsum
-      (measurable_pi_apply ⟨j, Finset.mem_singleton_self j⟩).aemeasurable
-  have heq : (fun ω ↦ ∑ i ∈ Finset.univ.erase j, d i • Z i ω) =
-      fun ω ↦ ∑ i : Finset.univ.erase j, d i • Z i ω :=
-    funext fun ω ↦ (Finset.sum_coe_sort (Finset.univ.erase j) fun i ↦ d i • Z i ω).symm
-  rw [heq]
-  exact h
-
 /-- **The complex contraction principle at every exponent.** Let `Z i` be finitely many independent
-random vectors in a complex normed space, and let `‖a i‖ ≤ ‖b i‖` for all `i`. If `Z i` has a law
-invariant under multiplication by phases whenever `a i ≠ b i`, then
+random vectors in a complex seminormed space, and let `‖a i‖ ≤ ‖b i‖` for all `i`. If `Z i` has a
+law invariant under multiplication by phases whenever `a i ≠ b i`, then
 `‖∑ i, a i • Z i‖ₚ ≤ ‖∑ i, b i • Z i‖ₚ` for every `p`, including `0 < p < 1`. -/
 theorem eLpNorm_sum_smul_mono_complex [Fintype ι] {Z : ι → Ω → E} (hi : iIndepFun Z μ)
     (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) {a b : ι → ℂ}
@@ -200,16 +127,18 @@ theorem eLpNorm_sum_smul_mono_complex [Fintype ι] {Z : ι → Ω → E} (hi : i
       rw [← s.piecewise_eq_of_notMem b a hj, Function.update_eq_self]
     rcases eq_or_ne (a j) (b j) with h | h
     · rw [← h, hself]
-    have hmono := (hi.indepFun_sum_erase_smul hZ d j).eLpNorm_add_smul_mono_complex
-      (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (d i)) (hZ j) (hs j h)
-      (hab j) p
-    have hsplit (c : ℂ) : (fun ω ↦ ∑ i, Function.update d j c i • Z i ω) =
-        (fun ω ↦ ∑ i ∈ Finset.univ.erase j, d i • Z i ω) + c • Z j :=
-      funext fun ω ↦ sum_update_smul d j c fun i ↦ Z i ω
-    rwa [← hsplit, ← hsplit, hself] at hmono
+    -- Only the coefficient at `j` changes, and the law of `Z j` is invariant under phases.
+    have hmono := eLpNorm_sum_update_smul_mono hZ d j (p := p) (fun c z hz ↦
+      hi.eLpNorm_sum_smul_eq_of_forall_norm_eq hZ
+        (fun i hne ↦ by
+          have hij : i = j := by_contra fun hij ↦ hne (by simp [hij])
+          rw [hij]
+          exact symmetricLaw_iff.1 (hs j h))
+        (fun i ↦ by by_cases hij : i = j <;> simp [hij, hz]) p) (hab j)
+    rwa [hself] at hmono
 
 /-- **The complex contraction principle with one arbitrary summand.** Let `Z i` be finitely many
-independent random vectors in a complex normed space, all but `Z j` with a law invariant under
+independent random vectors in a complex seminormed space, all but `Z j` with a law invariant under
 multiplication by phases. If `‖a i‖ ≤ ‖b i‖` for all `i`, including `i = j`, then
 `‖∑ i, a i • Z i‖ₚ ≤ ‖∑ i, b i • Z i‖ₚ` for every `p`, including `0 < p < 1`. -/
 theorem eLpNorm_sum_smul_mono_complex_of_ne [Fintype ι] {Z : ι → Ω → E} (hi : iIndepFun Z μ)
@@ -222,23 +151,10 @@ theorem eLpNorm_sum_smul_mono_complex_of_ne [Fintype ι] {Z : ι → Ω → E} (
       = eLpNorm (fun ω ↦ ∑ i, Function.update a j (a j) i • Z i ω) p μ := by
         rw [Function.update_eq_self]
     _ ≤ eLpNorm (fun ω ↦ ∑ i, Function.update a j (b j) i • Z i ω) p μ := by
-        simp only [sum_update_smul]
-        refine eLpNorm_add_smul_mono_of_phase_invariant
-          (Y := fun ω ↦ ∑ i ∈ Finset.univ.erase j, a i • Z i ω)
-          (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (a i)) (hZ j)
-          (fun c z hz ↦ ?_) (hab j)
-        -- A phase at `j` amounts to the inverse phase at all the other summands.
-        have h := (hi.comp _ fun i ↦ measurable_const_smul (Function.update a j c i))
-          |>.eLpNorm_sum_smul_eq_of_phase_invariant_except_one
-            (fun i ↦ (hZ i).const_smul (Function.update a j c i)) j
-            (fun i hij w hw ↦ by
-              simpa only [Function.comp_def, smul_comm w] using
-                (symmetricLaw_iff.1 (hs i hij) w hw).comp
-                  (measurable_const_smul (Function.update a j c i)))
-            (u := Function.update 1 j z)
-            (fun i ↦ by rcases eq_or_ne i j with rfl | hij <;> simp [*]) p
-        simpa only [Function.comp_apply, smul_smul, ← Pi.mul_apply, ← Function.update_mul, one_mul,
-          sum_update_smul] using h
+        refine eLpNorm_sum_update_smul_mono hZ a j (fun c z hz ↦ ?_) (hab j)
+        exact hi.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j
+          (fun i hij ↦ symmetricLaw_iff.1 (hs i hij))
+          (fun i ↦ by by_cases hij : i = j <;> simp [hij, hz]) p
     _ ≤ eLpNorm (fun ω ↦ ∑ i, b i • Z i ω) p μ :=
         hi.eLpNorm_sum_smul_mono_complex hZ
           (fun i h ↦ hs i fun hij ↦ h (by rw [hij, Function.update_self]))
@@ -273,7 +189,14 @@ theorem eLpNorm_finsetSum_le_of_tendstoInMeasure_complex {Z : ℕ → Ω → E} 
     (hs : ∀ i ∉ s, SymmetricLaw ℂ (Z i) μ) {S : Ω → E}
     (hc : TendstoInMeasure μ (partialSum Z) atTop S) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤ eLpNorm S p μ := by
-  refine ge_of_tendsto (hi.tendsto_eLpNorm_partialSum_of_tendstoInMeasure hZ hc p) ?_
+  have ht : Tendsto (fun n ↦ eLpNorm (partialSum Z n) p μ) atTop (𝓝 (eLpNorm S p μ)) := by
+    -- Independence passes to the coarser Borel σ-algebra, which then replaces the given one.
+    have hborel : @Measurable E E _ (borel E) id := measurable_id'' OpensMeasurableSpace.borel_le
+    let _ : MeasurableSpace E := borel E
+    have : BorelSpace E := ⟨rfl⟩
+    have hiE : iIndepFun Z μ := hi.comp (fun _ ↦ id) fun _ ↦ hborel
+    exact hiE.tendsto_eLpNorm_partialSum_of_tendstoInMeasure hZ hc p
+  refine ge_of_tendsto ht ?_
   filter_upwards [eventually_ge_atTop (s.sup id).succ] with n hn
   simpa only [← partialSum_apply Z n] using
     (hi.restrict (Finset.range n)).eLpNorm_finsetSum_le_of_subset_complex (fun i _ ↦ hZ i)
@@ -281,33 +204,49 @@ theorem eLpNorm_finsetSum_le_of_tendstoInMeasure_complex {Z : ℕ → Ω → E} 
 
 end iIndepFun
 
+/-- **Contraction of independent complex-symmetric noise.** If `Y` and `N` are independent and the
+law of `N` is invariant under multiplication by phases, then the `Lᵖ` norm of `Y + c • N` is
+nondecreasing in `‖c‖`, for every exponent `p`. -/
+theorem IndepFun.eLpNorm_add_smul_mono_complex [IsFiniteMeasure μ] {Y N : Ω → E}
+    (h : IndepFun Y N μ) (hY : AEStronglyMeasurable Y μ) (hN : AEStronglyMeasurable N μ)
+    (hs : SymmetricLaw ℂ N μ) {a b : ℂ} (hab : ‖a‖ ≤ ‖b‖) (p : ℝ≥0∞) :
+    eLpNorm (Y + a • N) p μ ≤ eLpNorm (Y + b • N) p μ := by
+  have := h.isZeroOrProbabilityMeasure
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
+  have hi : iIndepFun ![Y, N] μ := TauCeti.Probability.iIndepFun_fin_two_iff.2 h
+  simpa [Fin.sum_univ_two, Pi.add_def, Pi.smul_def] using
+    hi.eLpNorm_sum_smul_mono_complex (a := ![1, a]) (b := ![1, b])
+      (by simp [Fin.forall_fin_two, hY, hN]) (by simp [Fin.forall_fin_two, hs])
+      (by simp [Fin.forall_fin_two, hab]) p
+
+/-- Deleting independent complex-symmetric noise does not increase the `Lᵖ` norm, for every
+exponent `p`. Neither summand is assumed to belong to `Lᵖ`. For noise that is only invariant under
+negation, `ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add` needs `1 ≤ p`. -/
+theorem IndepFun.eLpNorm_le_eLpNorm_add_complex [IsFiniteMeasure μ] {Y N : Ω → E}
+    (h : IndepFun Y N μ) (hY : AEStronglyMeasurable Y μ) (hN : AEStronglyMeasurable N μ)
+    (hs : SymmetricLaw ℂ N μ) (p : ℝ≥0∞) :
+    eLpNorm Y p μ ≤ eLpNorm (Y + N) p μ := by
+  simpa using h.eLpNorm_add_smul_mono_complex hY hN hs (a := 0) (b := 1) (by simp) p
+
 end ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
 /-- For a coefficient law on `ℂ` invariant under multiplication by phases, the random norm of a
 weighted tuple is monotone in the modulus of each weight, for every exponent `p`. For a
-field-symmetric law on `ℝ` or `ℂ`, `MeasureTheory.Measure.lawNorm_smul_mono` needs `1 ≤ p`. -/
-theorem lawNorm_smul_mono_complex {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+field-symmetric law on `ℝ` or `ℂ`, `MeasureTheory.Measure.lawNorm_smul_mono` needs `1 ≤ p`. The
+product-law argument is that of `MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`. -/
+theorem lawNorm_smul_mono_complex {E ι : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
     [Fintype ι] {g : Measure ℂ} [IsProbabilityMeasure g] (hg : SymmetricLaw ℂ id g)
     {a b : ι → ℂ} (hab : ∀ i, ‖a i‖ ≤ ‖b i‖) (p : ℝ≥0∞) (x : ι → E) :
     lawNorm g p (a • x) ≤ lawNorm g p (b • x) := by
   borelize E
-  have hi : iIndepFun (fun i (z : ι → ℂ) ↦ z i • x i) (Measure.pi fun _ : ι ↦ g) :=
-    (iIndepFun_pi (X := fun _ (z : ℂ) ↦ z) fun _ ↦ aemeasurable_id).comp
-      (fun i (c : ℂ) ↦ c • x i) fun _ ↦ by fun_prop
-  have hs (i : ι) : SymmetricLaw ℂ (fun z : ι → ℂ ↦ z i • x i) (Measure.pi fun _ : ι ↦ g) := by
-    refine symmetricLaw_iff.2 fun c hc ↦ ?_
-    have h := symmetricLaw_iff.1 (SymmetricLaw.of_identDistrib
-      ((measurePreserving_eval (fun _ : ι ↦ g) i).hasLaw.identDistrib
-        (MeasurePreserving.id g).hasLaw) hg) c hc
-    simpa only [Function.comp_def, smul_assoc] using h.comp (measurable_smul_const (x i))
-  have heq (c : ι → ℂ) : (fun z : ι → ℂ ↦ ∑ i, z i • (c • x) i) =
-      fun z ↦ ∑ i, c i • z i • x i :=
-    funext fun z ↦ Finset.sum_congr rfl fun i _ ↦ by rw [Pi.smul_apply', smul_comm]
-  rw [lawNorm_def, lawNorm_def, heq, heq]
-  exact hi.eLpNorm_sum_smul_mono_complex
-    (fun i ↦ (by fun_prop : Continuous fun z : ι → ℂ ↦ z i • x i).aestronglyMeasurable)
-    (fun i _ ↦ hs i) hab p
+  rw [lawNorm_smul_eq_eLpNorm_sum_smul, lawNorm_smul_eq_eLpNorm_sum_smul]
+  exact (iIndepFun_pi (X := fun i (z : ℂ) ↦ z • x i) fun i ↦
+      (measurable_smul_const (x i)).aemeasurable)
+    |>.eLpNorm_sum_smul_mono_complex
+      (fun i ↦ (by fun_prop : Continuous fun z : ι → ℂ ↦ z i • x i).aestronglyMeasurable)
+      (fun i _ ↦ (hg.eval_pi i).smul_const (x i)) hab p
 
 end MeasureTheory.Measure
