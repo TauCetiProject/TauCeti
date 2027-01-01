@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.LogAbsCosSubCos
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Arcsine.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Log.AbsCosSubCos
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Cosine.Transfer
-import TauCeti.Probability.Distributions.Arcsine.Geometry
 
 /-!
 # The logarithmic kernel and the Chebyshev polynomials
@@ -29,6 +28,10 @@ points. Since the integral of `log (d y)` depends only on the number of points, 
 
 ## Main results
 
+* `Polynomial.Chebyshev.integrable_log_abs_sub_measureT`: for every real `x`, `log |x - y|` is
+  integrable in `y` against `measureT`.
+* `Polynomial.Chebyshev.integral_log_abs_sub_measureT`: for `x ∈ [-1, 1]`,
+  `∫ log |x - y| d measureT(y) = -π log 2`.
 * `Polynomial.Chebyshev.integrable_log_abs_sub_mul_eval_T_real_measureT`: for every real `x` and
   every `k`, `log |x - y| T ℝ k (y)` is integrable in `y` against `measureT`.
 * `Polynomial.Chebyshev.integral_log_abs_sub_mul_eval_T_real_measureT`: for `x ∈ [-1, 1]` and
@@ -48,19 +51,9 @@ open MeasureTheory Real Set
 
 namespace Polynomial.Chebyshev
 
-/-- The integral of `f` against `measureT` is half the integral of `f (cos θ)` over a full
-period. -/
-private lemma integral_measureT_eq_integral_zero_two_pi (f : ℝ → ℝ) :
-    ∫ x, f x ∂measureT = 2⁻¹ * ∫ θ in 0..2 * π, f (cos θ) := by
-  rw [integral_measureT_eq_integral_arcsineMeasure,
-    TauCeti.Probability.integral_arcsineMeasure_eq_intervalIntegral, smul_eq_mul, ← mul_assoc]
-  congr 1
-  · field_simp
-  · exact intervalIntegral.integral_congr fun θ _ ↦ by congr 1; ring
-
 /-- For every real `x`, the logarithmic kernel `y ↦ log |x - y|` is integrable against the
 Chebyshev weight. -/
-private lemma integrable_log_abs_sub (x : ℝ) :
+theorem integrable_log_abs_sub_measureT (x : ℝ) :
     Integrable (fun y ↦ log |x - y|) measureT := by
   by_cases hx : x ∈ Icc (-1) 1
   · rw [← TauCeti.measurePreserving_cos_chebyshev.integrable_comp
@@ -75,22 +68,18 @@ private lemma integrable_log_abs_sub (x : ℝ) :
 
 /-- For `x ∈ [-1, 1]`, `∫ log |x - y| d measureT(y) = -π log 2`: the logarithmic potential of the
 Chebyshev weight is constant on `[-1, 1]`. -/
-private lemma integral_log_abs_sub {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
+theorem integral_log_abs_sub_measureT {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
     ∫ y, log |x - y| ∂measureT = -(π * log 2) := by
   have h := integral_log_abs_cos_sub_cos (arccos x)
   rw [cos_arccos hx.1 hx.2] at h
-  rw [integral_measureT_eq_integral_zero_two_pi, h]
+  rw [integral_measureT_eq_inv_two_mul_integral_cos, h]
   ring
-
-/-- On `[-1, 1]`, and so `measureT`-almost everywhere, `T ℝ k` is at most `1` in absolute value. -/
-private lemma ae_norm_eval_T_real_le_one (k : ℕ) : ∀ᵐ y ∂measureT, ‖(T ℝ k).eval y‖ ≤ 1 :=
-  TauCeti.ae_mem_Icc_measureT.mono fun _ hy ↦ abs_eval_T_real_le_one k (abs_le.2 hy)
 
 /-- For every real `x` and every `k`, `y ↦ log |x - y| T ℝ k (y)` is integrable against the
 Chebyshev weight. -/
 theorem integrable_log_abs_sub_mul_eval_T_real_measureT (x : ℝ) (k : ℕ) :
     Integrable (fun y ↦ log |x - y| * (T ℝ k).eval y) measureT :=
-  (integrable_log_abs_sub x).mul_bdd (T ℝ k).continuous.aestronglyMeasurable
+  (integrable_log_abs_sub_measureT x).mul_bdd (T ℝ k).continuous.aestronglyMeasurable
     (ae_norm_eval_T_real_le_one k)
 
 /-- For `x ∈ [-1, 1]` and `k ≠ 0`, `∫ log |x - y| T ℝ k (y) d measureT(y) = -(π / k) T ℝ k (x)`:
@@ -104,7 +93,7 @@ theorem integral_log_abs_sub_mul_eval_T_real_measureT {k : ℕ} (hk : k ≠ 0) {
   have hT := T_real_cos (θ := arccos x) (n := k)
   rw [hcos, Int.cast_natCast] at hT
   rw [hcos, ← hT] at h
-  rw [integral_measureT_eq_integral_zero_two_pi]
+  rw [integral_measureT_eq_inv_two_mul_integral_cos]
   simp only [T_real_cos, Int.cast_natCast]
   rw [h]
   ring
@@ -118,7 +107,7 @@ theorem abs_sum_eval_T_real_le {ι : Type*} [Fintype ι] {r : ι → ℝ}
     {k : ℕ} (hk : k ≠ 0) :
     |∑ i, (T ℝ k).eval (r i)| ≤ k * (log M + Fintype.card ι * log 2) := by
   have hsum : Integrable (fun y ↦ ∑ i, log |r i - y|) measureT :=
-    integrable_finsetSum _ fun i _ ↦ integrable_log_abs_sub (r i)
+    integrable_finsetSum _ fun i _ ↦ integrable_log_abs_sub_measureT (r i)
   -- `D` is `log M` minus the logarithm of the product of the distances; it is nonnegative.
   set D : ℝ → ℝ := fun y ↦ log M - ∑ i, log |r i - y|
   have hD0 : ∀ᵐ y ∂measureT, 0 ≤ D y := by
@@ -130,8 +119,8 @@ theorem abs_sum_eval_T_real_le {ι : Type*} [Fintype ι] {r : ι → ℝ}
   have hint : ∫ y, D y ∂measureT = π * (log M + Fintype.card ι * log 2) := by
     simp only [D]
     rw [integral_sub (integrable_const _) hsum,
-      integral_finsetSum _ fun i _ ↦ integrable_log_abs_sub (r i)]
-    simp only [integral_log_abs_sub (hr _), Finset.sum_const, Finset.card_univ,
+      integral_finsetSum _ fun i _ ↦ integrable_log_abs_sub_measureT (r i)]
+    simp only [integral_log_abs_sub_measureT (hr _), Finset.sum_const, Finset.card_univ,
       nsmul_eq_mul, integral_const, smul_eq_mul, Measure.real, TauCeti.chebyshevMeasureT_univ,
       ENNReal.toReal_ofReal pi_pos.le]
     ring
@@ -151,8 +140,9 @@ theorem abs_sum_eval_T_real_le {ι : Type*} [Fintype ι] {r : ι → ℝ}
     rw [norm_mul, Real.norm_of_nonneg h0]
     exact mul_le_of_le_one_right h0 h1
   have hk' : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
-  rw [hmom, hint, Real.norm_eq_abs, abs_mul, abs_of_pos (div_pos pi_pos hk'),
-    div_mul_eq_mul_div, mul_div_assoc, mul_le_mul_iff_right₀ pi_pos, div_le_iff₀ hk'] at hle
-  rwa [mul_comm (k : ℝ)]
+  have hpos : 0 < π / k := div_pos pi_pos hk'
+  rw [hmom, hint, Real.norm_eq_abs, abs_mul, abs_of_pos hpos] at hle
+  refine le_of_mul_le_mul_left (hle.trans_eq ?_) hpos
+  field_simp
 
 end Polynomial.Chebyshev

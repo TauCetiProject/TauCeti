@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 
@@ -23,6 +24,8 @@ infrastructure to identify the normalized Chebyshev functions on `measureT` with
 
 ## Main declarations
 
+* `Polynomial.Chebyshev.integral_measureT_eq_inv_two_mul_integral_cos`: an integral against
+  `measureT` is half the integral of the pullback along `Real.cos` over the full period `[0, 2π]`.
 * `TauCeti.chebyshevAngleMeasure` is Lebesgue measure restricted to `(0, π]`.
 * `TauCeti.quasiMeasurePreserving_cos_chebyshevAngleMeasure`: the cosine pulls Lebesgue null sets
   of `[-1, 1]` back to null sets of `(0, π]`.
@@ -35,6 +38,15 @@ public section
 namespace TauCeti
 
 open MeasureTheory Polynomial.Chebyshev
+
+/-- The integral of `f` against `measureT` is half the integral of `f (cos θ)` over the full period
+`[0, 2π]`. No integrability is assumed. -/
+theorem _root_.Polynomial.Chebyshev.integral_measureT_eq_inv_two_mul_integral_cos (f : ℝ → ℝ) :
+    ∫ x, f x ∂measureT = 2⁻¹ * ∫ θ in (0)..2 * Real.pi, f (Real.cos θ) := by
+  have hper : Function.Periodic (fun θ ↦ f (Real.cos θ)) (2 * Real.pi) := Real.cos_periodic.comp f
+  rw [integral_measureT_eq_integral_cos,
+    hper.intervalIntegral_eq_two_smul_of_even (.of_forall fun θ ↦ by rw [Real.cos_neg]),
+    mul_div_cancel_left₀ _ two_ne_zero, smul_eq_mul, inv_mul_cancel_left₀ two_ne_zero]
 
 /-- Lebesgue measure on the angular interval `(0, π]`. The choice of half-open endpoints matches
 `intervalIntegral.integral_of_le`; changing either endpoint does not change the measure. -/

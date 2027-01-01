@@ -13,6 +13,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The Fourier coefficients of `log (sin x)`
@@ -20,19 +22,23 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
 For every `k ≠ 0`, `∫₀^π log (sin x) cos (2 k x) dx = -π / (2 k)`, and
 `∫₀^π log (sin x) sin (2 k x) dx = 0`. Together with Mathlib's `integral_log_sin_zero_pi`, the case
 `k = 0` of the first integral, these are the Fourier coefficients of the `π`-periodic function
-`log |sin x|`.
+`log |sin x|`. In the variable `θ = 2 x`, the cosine coefficient of any translate of this function
+follows by convolution with the cosine.
 
 ## Main results
 
-* `Real.integral_log_sin_mul_cos_two_mul`: `∫₀^π log (sin x) cos (2 k x) dx = -π / (2 k)`.
-* `Real.integral_log_sin_mul_sin_two_mul`: `∫₀^π log (sin x) sin (2 k x) dx = 0`.
+* `TauCeti.integral_log_sin_mul_cos_two_mul`: `∫₀^π log (sin x) cos (2 k x) dx = -π / (2 k)`
+  for `k ≠ 0`.
+* `TauCeti.integral_log_sin_mul_sin_two_mul`: `∫₀^π log (sin x) sin (2 k x) dx = 0`.
+* `TauCeti.integral_log_sin_add_div_two_mul_cos_mul`:
+  `∫₀^{2π} log (sin ((θ + a) / 2)) cos (k θ) dθ = -(π / k) cos (k a)` for `k ≠ 0`.
 -/
 
 public section
 
-open MeasureTheory Polynomial.Chebyshev
+open MeasureTheory Polynomial.Chebyshev Real
 
-namespace Real
+namespace TauCeti
 
 /-- For `k ≠ 0`, `∫₀^π log (sin x) cos (2 k x) dx = -π / (2 k)`. For `k = 0` the integral is
 `-π log 2`, by `integral_log_sin_zero_pi`. -/
@@ -91,4 +97,41 @@ theorem integral_log_sin_mul_sin_two_mul (k : ℕ) :
   simp only [sin_pi_sub, hsin, mul_neg, intervalIntegral.integral_neg, sub_self, sub_zero] at h
   linarith
 
-end Real
+/-- For `k ≠ 0` and every real `a`,
+`∫₀^{2π} log (sin ((θ + a) / 2)) cos (k θ) dθ = -(π / k) cos (k a)`. Here `log` is Mathlib's real
+logarithm, so that `log (sin x) = log |sin x|`. -/
+theorem integral_log_sin_add_div_two_mul_cos_mul {k : ℕ} (hk : k ≠ 0) (a : ℝ) :
+    ∫ θ in 0..2 * π, log (sin ((θ + a) / 2)) * cos (k * θ) = -(π / k) * cos (k * a) := by
+  set g : ℝ → ℝ := fun u ↦ log (sin (u / 2))
+  have hper : g.Periodic (2 * π) := fun u ↦ by
+    simp only [g, add_div, mul_div_cancel_left₀ π two_ne_zero, sin_add_pi, log_neg_eq_log]
+  have heven (u : ℝ) : g (-u) = g u := by
+    simp only [g, neg_div, sin_neg, log_neg_eq_log]
+  have hg : IntervalIntegrable g volume (-π) π := by
+    simpa [g, div_eq_inv_mul] using
+      (intervalIntegrable_log_sin (a := -π / 2) (b := π / 2)).comp_mul_left (c := 2⁻¹)
+  have hperiod {f : ℝ → ℝ} (hf : f.Periodic (2 * π)) :
+      ∫ θ in -π..π, cos (k * θ) * f θ = ∫ θ in 0..2 * π, cos (k * θ) * f θ := by
+    have h : (fun θ ↦ cos (k * θ) * f θ).Periodic (2 * π) := fun θ ↦ by
+      simp only [mul_add, cos_add_nat_mul_two_pi, hf θ]
+    simpa [neg_div] using h.intervalIntegral_neg_div_two_eq
+  -- The unshifted coefficient, by the substitution `u = 2 x`.
+  have hcoeff : ∫ u in 0..2 * π, cos (k * u) * g u = -(π / k) := by
+    have h := intervalIntegral.integral_comp_mul_left (a := 0) (b := π)
+      (fun u ↦ cos (k * u) * g u) (two_ne_zero' ℝ)
+    have hcongr (x : ℝ) : cos (k * (2 * x)) * g (2 * x) = log (sin x) * cos (2 * k * x) := by
+      simp only [g, mul_div_cancel_left₀ x two_ne_zero]
+      ring_nf
+    simp only [hcongr, integral_log_sin_mul_cos_two_mul hk, mul_zero, smul_eq_mul] at h
+    field_simp at h ⊢
+    linarith
+  have hconv := hper.integral_cos_int_mul_smul_comp_sub_neg_pi_pi_of_even (.of_forall heven) hg
+    k (-a)
+  simp only [Int.cast_natCast, smul_eq_mul, mul_neg, cos_neg] at hconv
+  rw [hperiod hper, hperiod (hper.const_sub (-a)), hcoeff] at hconv
+  have hshift (θ : ℝ) : log (sin ((θ + a) / 2)) * cos (k * θ) = cos (k * θ) * g (-a - θ) := by
+    rw [show -a - θ = -(θ + a) by ring, heven, mul_comm]
+  simp only [hshift]
+  rw [hconv, mul_comm]
+
+end TauCeti

@@ -7,9 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.PosLog
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.LogSinMulCos
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Log.SinMulCos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 
 /-!
@@ -58,58 +57,22 @@ theorem integral_log_abs_cos_sub_cos (φ : ℝ) :
     hint, smul_eq_mul]
   ring
 
-/-- The Fourier integral of the translate `θ ↦ log (sin (θ / 2 + a / 2))`, over a full period. -/
-private lemma integral_log_sin_half_mul_cos_mul {k : ℕ} (hk : k ≠ 0) (a : ℝ) :
-    ∫ θ in 0..2 * π, log (sin (θ / 2 + a / 2)) * cos (k * θ) = -π / k * cos (k * a) := by
-  set g : ℝ → ℝ := fun x ↦ log (sin x) * cos (2 * k * x - k * a)
-  have hg : g.Periodic π := fun x ↦ by
-    simp only [g]
-    rw [sin_add_pi, log_neg_eq_log,
-      show 2 * k * (x + π) - k * a = 2 * k * x - k * a + k * (2 * π) by ring,
-      cos_add_nat_mul_two_pi]
-  have hlog : IntervalIntegrable (fun x ↦ log (sin x)) volume 0 π := intervalIntegrable_log_sin
-  calc ∫ θ in 0..2 * π, log (sin (θ / 2 + a / 2)) * cos (k * θ)
-      = ∫ θ in 0..2 * π, g (θ / 2 + a / 2) := by
-        refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-        simp only [g]
-        congr 2
-        ring
-    _ = 2 * ∫ x in a / 2..a / 2 + π, g x := by
-        rw [intervalIntegral.integral_comp_div_add _ two_ne_zero, smul_eq_mul]
-        congr 2 <;> ring
-    _ = 2 * ∫ x in 0..π, (cos (k * a) * (log (sin x) * cos (2 * k * x)) +
-          sin (k * a) * (log (sin x) * sin (2 * k * x))) := by
-        rw [hg.intervalIntegral_add_eq (a / 2) 0, zero_add]
-        congr 1
-        refine intervalIntegral.integral_congr fun x _ ↦ ?_
-        simp only [g, cos_sub]
-        ring
-    _ = -π / k * cos (k * a) := by
-        rw [intervalIntegral.integral_add
-            ((hlog.mul_continuousOn (by fun_prop)).const_mul _)
-            ((hlog.mul_continuousOn (by fun_prop)).const_mul _),
-          intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-          integral_log_sin_mul_cos_two_mul hk, integral_log_sin_mul_sin_two_mul]
-        field_simp
-        ring
-
 /-- For `k ≠ 0`, `∫₀^{2π} log |cos φ - cos θ| cos (k θ) dθ = -(2π / k) cos (k φ)`. For `k = 0` the
 integral is `-2π log 2`, by `Real.integral_log_abs_cos_sub_cos`. -/
 theorem integral_log_abs_cos_sub_cos_mul_cos {k : ℕ} (hk : k ≠ 0) (φ : ℝ) :
     ∫ θ in 0..2 * π, log |cos φ - cos θ| * cos (k * θ) = -(2 * π / k) * cos (k * φ) := by
-  have hint (a : ℝ) : IntervalIntegrable (fun θ ↦ log (sin (θ / 2 + a / 2)) * cos (k * θ))
+  have hint (a : ℝ) : IntervalIntegrable (fun θ ↦ log (sin ((θ + a) / 2)) * cos (k * θ))
       volume 0 (2 * π) := by
     have h := ((intervalIntegrable_log_sin (a := a / 2) (b := π + a / 2)).comp_add_right
       (a / 2)).comp_mul_left (c := 2⁻¹)
     refine IntervalIntegrable.mul_continuousOn ?_ (by fun_prop)
-    simpa [Function.comp_def, div_eq_inv_mul, mul_comm π] using h
+    simpa [Function.comp_def, div_eq_inv_mul, mul_add, mul_comm π] using h
   have hae : ∀ᵐ θ : ℝ, θ ∈ Set.uIoc 0 (2 * π) → log |cos φ - cos θ| * cos (k * θ) =
-      log 2 * cos (k * θ) + (log (sin (θ / 2 + φ / 2)) * cos (k * θ) +
-        log (sin (θ / 2 + -φ / 2)) * cos (k * θ)) := by
+      log 2 * cos (k * θ) + (log (sin ((θ + φ) / 2)) * cos (k * θ) +
+        log (sin ((θ + -φ) / 2)) * cos (k * θ)) := by
     filter_upwards [ae_cos_ne (cos φ)] with θ hθ _
-    have hfac : cos φ - cos θ = 2 * (sin (θ / 2 + φ / 2) * sin (θ / 2 + -φ / 2)) := by
-      rw [cos_sub_cos, show (φ - θ) / 2 = -(θ / 2 + -φ / 2) by ring, sin_neg,
-        show (φ + θ) / 2 = θ / 2 + φ / 2 by ring]
+    have hfac : cos φ - cos θ = 2 * (sin ((θ + φ) / 2) * sin ((θ + -φ) / 2)) := by
+      rw [cos_sub_cos, show (φ - θ) / 2 = -((θ + -φ) / 2) by ring, sin_neg, add_comm φ θ]
       ring
     have h0 := sub_ne_zero.2 hθ.symm
     rw [hfac] at h0 ⊢
@@ -124,8 +87,9 @@ theorem integral_log_abs_cos_sub_cos_mul_cos {k : ℕ} (hk : k ≠ 0) (φ : ℝ)
   rw [intervalIntegral.integral_congr_ae hae,
     intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
       ((hint φ).add (hint (-φ))),
-    intervalIntegral.integral_add (hint φ) (hint (-φ)), intervalIntegral.integral_const_mul, hcos,
-    integral_log_sin_half_mul_cos_mul hk, integral_log_sin_half_mul_cos_mul hk, mul_neg, cos_neg]
+    intervalIntegral.integral_add (hint φ) (hint (-φ))]
+  simp only [intervalIntegral.integral_const_mul, hcos,
+    TauCeti.integral_log_sin_add_div_two_mul_cos_mul hk, mul_neg, cos_neg]
   ring
 
 end Real

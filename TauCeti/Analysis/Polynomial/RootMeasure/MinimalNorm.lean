@@ -73,8 +73,9 @@ theorem Splits.abs_integral_eval_T_rootMeasure_le {p : ℝ[X]} (hp : p.Splits)
   refine h.trans_eq ?_
   field_simp
 
-/-- A supremum norm on `[-1, 1]` whose root of order the degree is below `exp ε / 2` bounds the
-Chebyshev moments of the zeros of a monic polynomial by `k ε`. -/
+/-- Let `p` be a monic real polynomial whose zeros are all real and lie in `[-1, 1]`. If the root of
+order `natDegree p` of its supremum norm on `[-1, 1]` is below `exp ε / 2`, then for every `k ≠ 0`
+the average of `T ℝ k` over the zeros of `p` is at most `k ε` in absolute value. -/
 private lemma abs_integral_eval_T_rootMeasure_le_of_iSup_lt {p : ℝ[X]} (hmon : p.Monic)
     (hp : p.Splits) (hroots : ∀ x ∈ p.roots, x ∈ Icc (-1 : ℝ) 1) {ε : ℝ}
     (h : (⨆ x : Icc (-1 : ℝ) 1, |p.eval (x : ℝ)|) ^ (1 / (p.natDegree : ℝ)) < Real.exp ε / 2)
@@ -101,14 +102,14 @@ private lemma abs_integral_eval_T_rootMeasure_le_of_iSup_lt {p : ℝ[X]} (hmon :
   rw [Real.log_pow, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hn),
     Real.log_div (Real.exp_ne_zero ε) two_ne_zero, Real.log_exp, sub_add_cancel]
 
-/-- **Zeros of polynomials of asymptotically minimal norm.** Let `p i` be monic real polynomials
-whose zeros are all real and lie in `[-1, 1]`. If the upper limit along `l` of
-`(sup_{[-1, 1]} |p i|) ^ (1 / natDegree (p i))` is at most `1 / 2`, then for every `f` continuous on
-`[-1, 1]` the average of `f` over the zeros of `p i` tends to its integral against the arcsine law
-`π⁻¹ • measureT`. The hypothesis on the norms excludes constant polynomials eventually. -/
+/-- **Zeros of polynomials of asymptotically minimal norm.** Let `p i` be real polynomials which,
+eventually along `l`, are monic with all zeros real and in `[-1, 1]`. If the upper limit along `l`
+of `(sup_{[-1, 1]} |p i|) ^ (1 / natDegree (p i))` is at most `1 / 2`, then for every `f` continuous
+on `[-1, 1]` the average of `f` over the zeros of `p i` tends to its integral against the arcsine
+law `π⁻¹ • measureT`. The hypothesis on the norms excludes constant polynomials eventually. -/
 theorem tendsto_integral_rootMeasure_of_limsup_le {ι : Type*} {l : Filter ι} {p : ι → ℝ[X]}
-    (hmon : ∀ i, (p i).Monic) (hsplits : ∀ i, (p i).Splits)
-    (hroots : ∀ i, ∀ x ∈ (p i).roots, x ∈ Icc (-1 : ℝ) 1)
+    (hmon : ∀ᶠ i in l, (p i).Monic) (hsplits : ∀ᶠ i in l, (p i).Splits)
+    (hroots : ∀ᶠ i in l, ∀ x ∈ (p i).roots, x ∈ Icc (-1 : ℝ) 1)
     (hnorm : limsup (fun i ↦ ENNReal.ofReal
         ((⨆ x : Icc (-1 : ℝ) 1, |(p i).eval (x : ℝ)|) ^ (1 / ((p i).natDegree : ℝ)))) l ≤
       ENNReal.ofReal (1 / 2))
@@ -125,15 +126,20 @@ theorem tendsto_integral_rootMeasure_of_limsup_le {ι : Type*} {l : Filter ι} {
     rw [Real.exp_log two_pos, h0, Nat.cast_zero, div_zero, Real.rpow_zero, div_self two_ne_zero]
       at hi
     exact lt_irrefl _ hi
-  -- Weyl's criterion needs probability measures for every index, so constants are replaced by `X`.
-  set q : ι → ℝ[X] := fun i ↦ if (p i).natDegree = 0 then X else p i
-  have hqp : ∀ᶠ i in l, q i = p i := hdeg.mono fun i hi ↦ ite_eq_right hi
+  -- Weyl's criterion needs probability measures on `[-1, 1]` for every index, so the polynomials
+  -- without zeros, or with a zero outside `[-1, 1]`, are replaced by `X`.
+  classical
+  set q : ι → ℝ[X] := fun i ↦
+    if (p i).roots ≠ 0 ∧ ∀ x ∈ (p i).roots, x ∈ Icc (-1 : ℝ) 1 then p i else X
+  have hqp : ∀ᶠ i in l, q i = p i := by
+    filter_upwards [hdeg, hsplits, hroots] with i hi hs hr
+    refine ite_eq_left ⟨fun h0 ↦ hi ?_, hr⟩
+    rw [hs.natDegree_eq_card_roots, h0, Multiset.card_zero]
   have hq (i : ι) : (q i).roots ≠ 0 ∧ ∀ x ∈ (q i).roots, x ∈ Icc (-1 : ℝ) 1 := by
-    by_cases h : (p i).natDegree = 0
-    · simp [q, h]
-    · simp only [q, h, ↓reduceIte]
-      refine ⟨fun h0 ↦ h ?_, hroots i⟩
-      rw [(hsplits i).natDegree_eq_card_roots, h0, Multiset.card_zero]
+    simp only [q]
+    split_ifs with h
+    · exact h
+    · simp
   have (i : ι) : IsProbabilityMeasure (q i).rootMeasure :=
     isProbabilityMeasure_rootMeasure (hq i).1
   have hcompl (i : ι) : (q i).rootMeasure (Icc (-1 : ℝ) 1)ᶜ = 0 := by
@@ -144,10 +150,10 @@ theorem tendsto_integral_rootMeasure_of_limsup_le {ι : Type*} {l : Filter ι} {
     (hqp.mono fun i hi ↦ by rw [hi])
   rw [Metric.tendsto_nhds]
   intro ε hε
-  filter_upwards [hlt (ε := ε / (2 * k)) (by positivity), hqp] with i hi hqi
+  filter_upwards [hlt (ε := ε / (2 * k)) (by positivity), hqp, hmon, hsplits, hroots] with
+    i hi hqi hm hs hr
   rw [hqi, dist_zero_right, Real.norm_eq_abs]
-  refine (abs_integral_eval_T_rootMeasure_le_of_iSup_lt (hmon i) (hsplits i) (hroots i) hi
-    hk).trans_lt ?_
+  refine (abs_integral_eval_T_rootMeasure_le_of_iSup_lt hm hs hr hi hk).trans_lt ?_
   field_simp
   linarith
 

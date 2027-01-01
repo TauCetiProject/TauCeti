@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.WithDensity
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import Mathlib.Topology.Algebra.Polynomial
 
@@ -35,8 +36,9 @@ Dividing by the total mass gives the arcsine law `π⁻¹ • measureT`: the pro
 and `0` otherwise, `Polynomial.Chebyshev.pi_inv_mul_integral_eval_T_real_measureT`. The integral of
 `U ℝ n` against `measureT` is `π` for even `n`,
 `Polynomial.Chebyshev.integral_eval_U_real_measureT_of_even`. The measure `measureT` is symmetric
-under `x ↦ -x`, `Polynomial.Chebyshev.isNegInvariant_measureT`, and points have measure zero,
-`Polynomial.Chebyshev.nullSingletonClass_measureT`.
+under `x ↦ -x`, `Polynomial.Chebyshev.isNegInvariant_measureT`, points have measure zero,
+`Polynomial.Chebyshev.nullSingletonClass_measureT`, and `|T ℝ n| ≤ 1` almost everywhere,
+`Polynomial.Chebyshev.ae_norm_eval_T_real_le_one`.
 
 For finite-coordinate arguments, use `orthonormal_normalizedChebyshevTLp`
 together with Mathlib's generic `Orthonormal` coordinate and finite linear
@@ -401,6 +403,12 @@ theorem pi_inv_mul_integral_eval_T_real_measureT (k : ℕ) :
   · rw [hk, Nat.cast_zero, integral_eval_T_real_measureT_zero, inv_mul_cancel₀ pi_ne_zero]
   · rw [integral_eval_T_real_measureT_of_ne_zero (Int.natCast_ne_zero.mpr hk), mul_zero]
 
+/-- The polynomial `T ℝ n` is at most `1` in absolute value almost everywhere for the Chebyshev
+weight `measureT`, which is carried by `[-1, 1]`. -/
+theorem ae_norm_eval_T_real_le_one (n : ℤ) : ∀ᵐ x ∂measureT, ‖(T ℝ n).eval x‖ ≤ 1 := by
+  filter_upwards [TauCeti.ae_mem_Icc_measureT] with x hx
+  exact (norm_eq_abs _).trans_le (abs_eval_T_real_le_one n (abs_le.2 hx))
+
 /-- The integral of `U ℝ n` against the Chebyshev weight `measureT` is `π` for every even natural
 number `n`. -/
 theorem integral_eval_U_real_measureT_of_even {n : ℕ} (hn : Even n) :
@@ -411,8 +419,11 @@ theorem integral_eval_U_real_measureT_of_even {n : ℕ} (hn : Even n) :
   | succ m ih =>
     have h : U ℝ ((2 • (m + 1) : ℕ) : ℤ) =
         2 * T ℝ ((2 • m : ℕ) + 2 : ℤ) + U ℝ ((2 • m : ℕ) : ℤ) := by
-      rw [← U_eq_two_mul_T_add_U]
-      congr 1
+      have hidx : ((2 • (m + 1) : ℕ) : ℤ) = (2 • m : ℕ) + 2 := by
+        simp only [smul_eq_mul]
+        push_cast
+        ring
+      rw [hidx, U_eq_two_mul_T_add_U]
     simp only [h, eval_add, eval_mul, eval_ofNat]
     rw [integral_add (integrable_measureT (by fun_prop)) (integrable_measureT (by fun_prop)),
       integral_const_mul, integral_eval_T_real_measureT_of_ne_zero (by omega), ih (by simp)]
