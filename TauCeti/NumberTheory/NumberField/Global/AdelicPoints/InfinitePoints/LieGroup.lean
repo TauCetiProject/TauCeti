@@ -40,6 +40,8 @@ functions `TauCeti.AdelicTestFunction` on `G(K_∞) × G(𝔸_{K,f})`.
 ## Main results
 
 * `TauCeti.AdelicPoints.instLieGroupInfiniteLocalPoints`: `G(K_w)` is a real Lie group.
+* `TauCeti.AdelicPoints.instLieGroupPiInfiniteLocalPoints`: `∏_w G(K_w)` is a real Lie group of
+  every order of smoothness.
 * `TauCeti.AdelicPoints.instLieGroupInfinitePoints`: `G(K_∞)` is a real Lie group.
 * `TauCeti.AdelicPoints.infinitePointsDiffeomorph`: `G(K_∞)` is diffeomorphic to the product of
   the groups `G(K_w)`.
@@ -89,6 +91,18 @@ noncomputable abbrev infinitePointsModel :
     ModelWithCorners ℝ (∀ w : InfinitePlace K, ModelSpace K H w.Completion)
       (ModelPi fun w : InfinitePlace K ↦ ModelSpace K H w.Completion) :=
   .pi fun w : InfinitePlace K ↦ 𝓘(ℝ, ModelSpace K H w.Completion)
+
+/-! The product `∏_w G(K_w)` is an analytic Lie group by instance search. For functions on it and
+for its Lie algebra lower orders of smoothness are needed: search does not find these consequences
+within the default limits, because it unfolds the normed structures on the completions `K_w`. -/
+
+instance instLieGroupPiInfiniteLocalPoints (n : ℕ∞ω) :
+    LieGroup (infinitePointsModel K H) n (∀ w, InfiniteLocalPoints K H w) :=
+  .of_le (n := ω) le_top
+
+instance instContMDiffMulPiInfiniteLocalPoints (n : ℕ∞ω) :
+    ContMDiffMul (infinitePointsModel K H) n (∀ w, InfiniteLocalPoints K H w) :=
+  (instLieGroupPiInfiniteLocalPoints K H n).toContMDiffMul
 
 /-- The charts on `G(K_∞)` are the products of analytic charts on the groups `G(K_w)`. -/
 noncomputable instance instChartedSpaceInfinitePoints :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.BundleTest.Forms
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # The Witten Laplacian as a differential operator of Laplace type
@@ -45,6 +46,10 @@ principal part as `Δ`.
 
 * `TauCeti.wittenLaplacianSection_sub_hodgeLaplacianSection_mem_differentialOperators_zero`:
   `Δ_t - Δ` has order `0`.
+* `TauCeti.exists_wittenLaplacianSection_eq_add_smul_add_smul`: `Δ_t = Δ + t Q₁ + t² Q₂` for
+  operators `Q₁` and `Q₂` of order `0` independent of `t`.
+* `TauCeti.wittenLaplacianSection_pow_toContMDiffSection`: its iterates are those of the Witten
+  Laplacian of forms.
 * `TauCeti.wittenLaplacianSection_mem_differentialOperators_two`: `Δ_t` has order at most two.
 * `TauCeti.isSectionLaplaceType_wittenLaplacianSection`: `Δ_t` is of Laplace type with
   constant `1`.
@@ -119,6 +124,17 @@ theorem wittenLaplacianSection_zero :
   ext s x : 2
   rw [wittenLaplacianSection_apply, hodgeLaplacianSection_apply, wittenLaplacian_zero]
 
+/-- The iterates of the Witten Laplacian of sections are those of the Witten Laplacian of forms. -/
+@[simp]
+theorem wittenLaplacianSection_pow_toContMDiffSection (i : ℕ) (θ : SmoothForm I M ℝ k) :
+    (wittenLaplacianSection o f t hkl ^ i) (SmoothBundleForm.toContMDiffSection θ) =
+      SmoothBundleForm.toContMDiffSection ((wittenLaplacian o f t hkl ^ i) θ) := by
+  have h := Module.End.pow_apply_of_comp_eq (g := wittenLaplacian o f t hkl)
+    (g₂ := wittenLaplacianSection o f t hkl)
+    (f := (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) k).toLinearMap)
+    (LinearMap.ext fun θ ↦ by ext x : 1; simp) i θ
+  simpa using h
+
 variable [T2Space M]
 
 /-- **Witten's formula on sections**: `(Δ_t s)(x) = (Δ s)(x) + t K_f(x) (s(x)) + t² |df(x)|² s(x)`,
@@ -147,6 +163,35 @@ theorem wittenLaplacianSection_sub_hodgeLaplacianSection_mem_differentialOperato
       ContMDiffSection.smul_apply,
       wittenLaplacianSection_apply_eq_wittenHessianEnd, map_smul]
     module
+
+omit t in
+/-- The Witten Laplacian of sections is a quadratic pencil: its coefficients of `t` and `t²` are
+differential operators of order `0`. -/
+theorem exists_wittenLaplacianSection_eq_add_smul_add_smul :
+    ∃ Q₁ Q₂, Q₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
+          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
+          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
+          0 ∧
+      Q₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
+          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
+          Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯
+          0 ∧
+      ∀ t, wittenLaplacianSection o f t hkl =
+        hodgeLaplacianSection o hkl + t • Q₁ + t ^ 2 • Q₂ := by
+  -- The coefficients are read off from the values at `t = 1` and `t = -1`.
+  have h (t : ℝ) :=
+    wittenLaplacianSection_sub_hodgeLaplacianSection_mem_differentialOperators_zero o f t hkl
+  refine ⟨(1 / 2 : ℝ) • ((wittenLaplacianSection o f 1 hkl - hodgeLaplacianSection o hkl) -
+      (wittenLaplacianSection o f (-1) hkl - hodgeLaplacianSection o hkl)),
+    (1 / 2 : ℝ) • ((wittenLaplacianSection o f 1 hkl - hodgeLaplacianSection o hkl) +
+      (wittenLaplacianSection o f (-1) hkl - hodgeLaplacianSection o hkl)),
+    Submodule.smul_mem _ _ (sub_mem (h 1) (h (-1))),
+    Submodule.smul_mem _ _ (add_mem (h 1) (h (-1))), fun t ↦ ?_⟩
+  ext s x : 2
+  simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    ContMDiffSection.coe_add, ContMDiffSection.coe_sub, ContMDiffSection.coe_smul, Pi.add_apply,
+    Pi.sub_apply, Pi.smul_apply, wittenLaplacianSection_apply_eq_wittenHessianEnd]
+  module
 
 /-- The Witten Laplacian is a differential operator of order at most two on the smooth sections of
 the form bundle. -/

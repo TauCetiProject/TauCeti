@@ -142,18 +142,16 @@ theorem card_mul_sum_sq_dirac_sub_inv_card_eq (g : G) :
 theorem plancherelSum_uniformOfFinset_univ :
     plancherelSum (uniformOfFinset (univ : Finset G)) = 0 := by
   rw [← card_mul_sum_sq_sub_inv_card_eq_plancherelSum]
-  simp [measureReal_def]
+  simp
 
 /-- **The upper bound lemma** of Diaconis and Shahshahani: for a probability measure `ν` on a
 finite group, `4 ‖ν − U‖² ≤ Re (plancherelSum ν)`, where `U` is the uniform law and
 `‖ν − U‖ = tvDist ν U / 2` is the total variation distance normalized to lie in `[0, 1]`. -/
 theorem four_mul_sq_tvDist_div_two_le_re_plancherelSum (ν : Measure G) [IsProbabilityMeasure ν] :
     4 * (tvDist ν (uniformOfFinset univ) / 2) ^ 2 ≤ (plancherelSum ν).re := by
-  have hU (g : G) : (uniformOfFinset (univ : Finset G)).real {g} = (Fintype.card G : ℝ)⁻¹ := by
-    simp [measureReal_def]
   rw [← card_mul_sum_sq_sub_inv_card_eq_plancherelSum, Complex.ofReal_re]
   calc 4 * (tvDist ν (uniformOfFinset univ) / 2) ^ 2 = tvDist ν (uniformOfFinset univ) ^ 2 := by
         ring
-    _ ≤ _ := by simpa [hU] using tvDist_sq_le_card_mul_sum_sq ν (uniformOfFinset univ)
+    _ ≤ _ := by simpa using tvDist_sq_le_card_mul_sum_sq ν (uniformOfFinset univ)
 
 end MeasureTheory.Measure

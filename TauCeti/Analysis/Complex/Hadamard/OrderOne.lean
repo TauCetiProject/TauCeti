@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CanonicalProduct.Divisor
 public import TauCeti.Analysis.Complex.GrowthOrder
 import TauCeti.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.Complex.DivisorFactorization
@@ -37,6 +38,8 @@ uniformly on the complement of the zeros.
   `TauCeti.OrderLE.eq_mul_cexp_logDeriv_mul_divisorProductOne`, and
   `TauCeti.hadamard_of_orderLE_one`: Hadamard's factorization, with the product as
   `divisorProductOne f` and as a multipliable product over `ℂ`.
+* `TauCeti.OrderLE.eq_mul_divisorProductOne_of_even`: for even `f` the exponential factor is
+  constant, `f z = f 0 * divisorProductOne f z`.
 * `TauCeti.OrderLE.logDeriv_eq_add_tsum`,
   `TauCeti.OrderLE.summable_norm_divisor_mul_one_div_sub_add_one_div`, and
   `TauCeti.OrderLE.hasSumLocallyUniformlyOn_logDeriv_sub`: the partial-fraction expansion of
@@ -353,6 +356,13 @@ theorem OrderLE.eq_mul_cexp_logDeriv_mul_divisorProductOne (h : OrderLE f 1)
     f z = f 0 * exp (logDeriv f 0 * z) * divisorProductOne f z := by
   obtain ⟨a, ha, hfa⟩ := h.exists_eq_cexp_mul_divisorProductOne hf hf0
   rw [hfa z, exp_add, ha]
+
+/-- **Hadamard factorization of an even entire function of order at most one**.
+If `f 0 ≠ 0`, there is no exponential factor and `f z = f 0 * divisorProductOne f z`. -/
+theorem OrderLE.eq_mul_divisorProductOne_of_even (h : OrderLE f 1) (hf : Differentiable ℂ f)
+    (hf0 : f 0 ≠ 0) (heven : f.Even) (z : ℂ) : f z = f 0 * divisorProductOne f z := by
+  simpa [logDeriv_apply, heven.deriv_zero] using
+    h.eq_mul_cexp_logDeriv_mul_divisorProductOne hf hf0 z
 
 /-- **Hadamard's theorem at order at most one**, with the product taken over all of `ℂ`: for
 every `s` the family `ρ ↦ E₁(ρ⁻¹ s) ^ m_ρ` over `ℂ` is multipliable and

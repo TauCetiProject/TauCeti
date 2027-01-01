@@ -145,14 +145,6 @@ private theorem antipode_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
   | tmul s h => simp [TensorProduct.antipode_def]
   | add y z hy hz => simp only [map_add, add_apply, hy, hz]
 
-/-- A base-changed morphism acts as `LinearMap.lTensor` of the original one. -/
-private theorem hom_baseChangeMap_apply {L : _root_.CommHopfAlgCat.{v} k}
-    (φ : H ⟶ L) (y : K ⊗[k] H) :
-    (baseChangeMap (K := K) φ).hom y = (φ.hom : H →ₗ[k] L).lTensor K y := by
-  induction y using TensorProduct.inductionOn with
-  | tmul s h => rw [baseChangeMap_apply_tmul, LinearMap.lTensor_tmul, BialgHom.coe_toLinearMap]
-  | add y z hy hz => rw [map_add, map_add, hy, hz]
-
 /-- Over a basis of `K`, membership in a base-changed Hopf ideal `J_K` is membership of every
 coefficient in `J`. -/
 theorem _root_.Module.Basis.mem_baseChangeHopfIdeal_iff (J : HopfIdeal k H)

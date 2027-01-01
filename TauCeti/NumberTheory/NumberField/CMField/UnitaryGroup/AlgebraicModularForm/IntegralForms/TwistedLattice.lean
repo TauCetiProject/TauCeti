@@ -43,6 +43,9 @@ form integral at the conjugate pair `ι.conj` and a form integral at `ι`.
   integral at a pair exactly when its lift is an integral form at every allowed level.
 * `TauCeti.CMType.twistedLatticeOfIntegralForms_normSqAt`: the conjugate squared norm is the sum
   over classes of the Gram norms of the conjugated Weyl coordinates.
+* `TauCeti.CMType.twistedLatticeOfIntegralForms_normSqAt_eq_weylLevelFormNormSqAt`: at a free
+  distinguished level with finitely many double cosets, the twisted-lattice `normSqAt` equals
+  `weylLevelFormNormSqAt` of the distinguished lift.
 
 ## Provenance
 
@@ -202,5 +205,22 @@ theorem twistedLatticeOfIntegralForms_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
     FramedHermitianSpace.weylTwistedLatticeOfLevelForms_lift,
     FramedHermitianSpace.weylTwistedLatticeOfLevelForms_coord,
     FramedHermitianSpace.weylTwistedLatticeOfLevelForms_gram]
+
+/-- At a free distinguished level with finitely many double cosets, the conjugate squared norm of
+the gauge twisted lattice `CMType.twistedLatticeOfIntegralForms` equals `weylLevelFormNormSqAt` of
+the distinguished lift. -/
+theorem twistedLatticeOfIntegralForms_normSqAt_eq_weylLevelFormNormSqAt
+    (hfree : ∀ q : Classes[1],
+      Nat.card (mackeySubgroup q.out (K 1) (X).finiteRationalPoints) = 1)
+    (σ : ℂ ≃+* ℂ) (u : U) :
+    letI : ∀ t, NormedAddCommGroup Forms[t] :=
+      fun t ↦ (X).levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] :=
+      fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
+    (Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed).normSqAt σ u =
+      (X).weylLevelFormNormSqAt (fun _ ↦ n) μ ρ (K 1) (χ 1) σ (lift 1 u) := by
+  rw [Φ.twistedLatticeOfIntegralForms_normSqAt,
+    ← (X).weylTwistedLatticeOfLevelForms_normSqAt (fun _ ↦ n) μ ρ K χ lift allowed,
+    (X).weylTwistedLatticeOfLevelForms_normSqAt_eq_weylLevelFormNormSqAt _ _ _ _ _ _ _ hfree]
 
 end TauCeti.CMType

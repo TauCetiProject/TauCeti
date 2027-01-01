@@ -46,10 +46,9 @@ variable {X Y α : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 functions valued in any type `α`. -/
 theorem comap_injective_of_denseRange (φ : C(Y, X)) (hφ : DenseRange φ) :
     Function.Injective (comap φ : LocallyConstant X α → LocallyConstant Y α) :=
-  let _ : TopologicalSpace α := ⊥
-  have : DiscreteTopology α := ⟨rfl⟩
-  fun g₁ g₂ h ↦ LocallyConstant.coe_injective
-    (hφ.equalizer g₁.continuous g₂.continuous (congrArg DFunLike.coe h))
+  fun g₁ g₂ h ↦ LocallyConstant.coe_injective <|
+    g₁.isLocallyConstant.ext_on g₂.isLocallyConstant hφ <|
+      Set.forall_mem_range.2 fun y ↦ DFunLike.congr_fun h y
 
 /-- If `Y` is compact and every clopen subset of `Y` is the preimage under `φ : C(Y, X)` of a
 clopen subset of `X`, then pullback along `φ` is surjective on locally constant functions valued in

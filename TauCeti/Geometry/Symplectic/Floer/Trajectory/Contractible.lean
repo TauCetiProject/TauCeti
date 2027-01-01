@@ -81,11 +81,11 @@ theorem of_right_mem_contractiblePeriodicSolutions (hu : ContMDiff 𝓘(ℝ, ℝ
     IsFloerTrajectory ω H J x₀ x₁ u := by
   have hX := hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hH
   have hx := contractiblePeriodicSolutions_subset hx₁
-  exact ⟨hu, hper, hfl, hint, ⟨0, (exists_isCap_iff_of_tendsto_atTop
+  exact ⟨⟨⟨hu, hper, hfl⟩, hbot, htop⟩, hint, ⟨0, (exists_isCap_iff_of_tendsto_atTop
     (hω.contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (n := ⊤) hH hJ hu hfl) hper
     (contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX (mem_periodicSolutions.1 hx).1)
     (periodic_of_mem_periodicSolutions hx) htop 0).1
-      ((mem_contractiblePeriodicSolutions_iff_exists_isCap hX hx).1 hx₁)⟩, hbot, htop⟩
+      ((mem_contractiblePeriodicSolutions_iff_exists_isCap hX hx).1 hx₁)⟩⟩
 
 /-- **A chain of finite-energy solutions ending at a contractible orbit consists of Floer
 trajectories.** Contractibility passes back along the chain, so all the loops `γ j` between which
