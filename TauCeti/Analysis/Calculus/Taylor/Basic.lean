@@ -95,9 +95,9 @@ function divided by its parameter is completely monotone.
   polynomial of degree `m + k` of `f` is the Taylor polynomial of degree `m` of the `k`-th
   derivative of `f`.
 * `TauCeti.iteratedDerivWithin_sub_taylorWithinEval_self`,
-  `TauCeti.iteratedDerivWithin_succ_sub_taylorWithinEval`: `f` minus its Taylor polynomial of
+  `TauCeti.iteratedDerivWithin_sub_taylorWithinEval`: `f` minus its Taylor polynomial of
   degree `n` has vanishing derivatives of order at most `n` at the base point, and the same
-  derivative of order `n + 1` as `f`.
+  derivatives of all orders above `n` as `f`.
 
 ## References
 
@@ -489,20 +489,31 @@ theorem iteratedDerivWithin_sub_taylorWithinEval_self {f : ℝ → E} {n k : ℕ
   rw [iteratedDerivWithin_sub hx₀ hs hf (contDiff_taylorWithinEval f n s x₀).contDiffWithinAt,
     iteratedDerivWithin_taylorWithinEval_self hs hx₀ hk, sub_self]
 
-/-- The derivative of order `n + 1` of the difference of `f` and its Taylor polynomial of degree
-`n` is that of `f`, all taken within `s`. -/
-theorem iteratedDerivWithin_succ_sub_taylorWithinEval {f : ℝ → E} {n : ℕ} {s : Set ℝ}
-    (hs : UniqueDiffOn ℝ s) (x₀ : ℝ) {x : ℝ} (hx : x ∈ s)
-    (hf : ContDiffWithinAt ℝ (n + 1 : ℕ) f s x) :
-    iteratedDerivWithin (n + 1) (f - taylorWithinEval f n s x₀) s x =
-      iteratedDerivWithin (n + 1) f s x := by
-  -- the `n`-th derivative of the polynomial of degree `n` is constant
-  have hn : EqOn (iteratedDerivWithin n (taylorWithinEval f n s x₀) s)
-      (fun _ ↦ iteratedDerivWithin n f s x₀) s := fun y hy ↦ by
-    simpa using iteratedDerivWithin_taylorWithinEval_add f 0 n s hs x₀ hy
-  rw [iteratedDerivWithin_sub hx hs hf (contDiff_taylorWithinEval f n s x₀).contDiffWithinAt,
-    iteratedDerivWithin_succ (f := taylorWithinEval f n s x₀), derivWithin_congr hn (hn hx),
-    derivWithin_fun_const, sub_zero]
+/-- Above degree `n`, subtracting the Taylor polynomial leaves every derivative unchanged.
+The coefficients are taken within `s`, the outer derivatives within `t`. -/
+theorem iteratedDerivWithin_sub_taylorWithinEval {f : ℝ → E} {n k : ℕ} {s t : Set ℝ}
+    (ht : UniqueDiffOn ℝ t) (x₀ : ℝ) {x : ℝ} (hx : x ∈ t) (hk : n < k)
+    (hf : ContDiffWithinAt ℝ n f t x) :
+    iteratedDerivWithin k (f - taylorWithinEval f n s x₀) t x =
+      iteratedDerivWithin k f t x := by
+  change n + 1 ≤ k at hk
+  induction k, hk using Nat.le_induction generalizing x <;>
+    have he := hf.eventually (by simp) <;>
+    rw [insert_eq_of_mem hx] at he
+  case base =>
+    have h : iteratedDerivWithin n (f - taylorWithinEval f n s x₀) t =ᶠ[𝓝[t] x]
+        fun y ↦ iteratedDerivWithin n f t y - iteratedDerivWithin n f s x₀ := by
+      filter_upwards [self_mem_nhdsWithin, he] with y hy hfy
+      rw [iteratedDerivWithin_sub hy ht hfy (contDiff_taylorWithinEval f n s x₀).contDiffWithinAt]
+      congr 1
+      simpa using iteratedDerivWithin_taylorWithinEval_add f 0 n s ht x₀ hy
+    rw [iteratedDerivWithin_succ, h.derivWithin_eq_of_mem hx, derivWithin_sub_const,
+      ← iteratedDerivWithin_succ]
+  case succ k _ ih =>
+    rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ]
+    apply Filter.EventuallyEq.derivWithin_eq_of_mem _ hx
+    filter_upwards [self_mem_nhdsWithin, he] with y hy hfy
+    exact ih hy hfy
 
 end IteratedDeriv
 

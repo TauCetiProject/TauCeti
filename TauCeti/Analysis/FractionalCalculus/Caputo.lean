@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FractionalCalculus.RiemannLiouvilleDeriv
+public import Mathlib.Analysis.Calculus.Taylor
 import TauCeti.Analysis.Calculus.Taylor.Basic
-import TauCeti.Analysis.FractionalCalculus.Continuity
 import TauCeti.Analysis.FractionalCalculus.Deriv
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -29,6 +29,10 @@ and `m - 1 < α < m` it agrees with Caputo's formula `I^(m - α) f^(m)`.
 
 * `TauCeti.caputoDeriv_congr`: at `x ∈ (0, T)`, `D_*^α f` depends only on `f` on `[0, T)`.
 * `TauCeti.caputoDeriv_const_smul`: `D_*^α` commutes with scalar multiplication.
+* `TauCeti.caputoDeriv_sub_of_contDiffOn`: `D_*^α` respects differences of `C^m` functions for
+  `α ≤ m` at positive points.
+* `TauCeti.caputoDeriv_eq_riemannLiouvilleDeriv_sub_taylorWithinEval`: the Taylor polynomial
+  form when `⌈α⌉₊ = n + 1`.
 * `TauCeti.caputoDeriv_eq_riemannLiouvilleDeriv`: `D_*^α f = D^α f` if the derivatives of `f` of
   order less than `⌈α⌉₊` vanish at `0`.
 * `TauCeti.caputoDeriv_eq_fractionalIntegral`: Caputo's formula `D_*^α f = I^(m - α) f^(m)`.
@@ -101,11 +105,33 @@ theorem caputoDeriv_eq_riemannLiouvilleDeriv {α : ℝ} {f : ℝ → E}
     Finset.sum_eq_zero fun k hk ↦ by rw [h k (Finset.mem_range.1 hk), smul_zero]
   simp only [caputoDeriv_def, h0, sub_zero]
 
-/-- The Taylor sum in the definition of `TauCeti.caputoDeriv` is `taylorWithinEval`. -/
-private theorem sub_sum_pow_smul_eq_sub_taylorWithinEval (f : ℝ → E) (n : ℕ) :
-    (fun t : ℝ ↦ f t - ∑ j ∈ Finset.range (n + 1),
-      (t ^ j / (j ! : ℝ)) • iteratedDerivWithin j f (Ici 0) 0) =
-        f - taylorWithinEval f n (Ici 0) 0 := by
+/-- The Caputo derivative respects differences of functions of class `C^m` on `[0, ∞)`
+at every positive point for orders `α ≤ m`. -/
+theorem caputoDeriv_sub_of_contDiffOn {α : ℝ} {m : ℕ} (hα : α ≤ m)
+    {f g : ℝ → E} (hf : ContDiffOn ℝ m f (Ici 0)) (hg : ContDiffOn ℝ m g (Ici 0))
+    {x : ℝ} (hx : 0 < x) :
+    caputoDeriv α (fun t ↦ f t - g t) x = caputoDeriv α f x - caputoDeriv α g x := by
+  let P (h : ℝ → E) (t : ℝ) :=
+    ∑ k ∈ Finset.range ⌈α⌉₊, (t ^ k / (k ! : ℝ)) • iteratedDerivWithin k h (Ici 0) 0
+  have hp (t : ℝ) : P (f - g) t = P f t - P g t := by
+    unfold P
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    have hkm := (Finset.mem_range.mp hk).le.trans (Nat.ceil_le.mpr hα)
+    rw [iteratedDerivWithin_sub self_mem_Ici (uniqueDiffOn_Ici 0)
+      ((hf 0 self_mem_Ici).of_le (mod_cast hkm)) ((hg 0 self_mem_Ici).of_le (mod_cast hkm)),
+      smul_sub]
+  have hP (h : ℝ → E) : ContDiffOn ℝ m (P h) (Ici 0) := by unfold P; fun_prop
+  change riemannLiouvilleDeriv α (fun t ↦ f t - g t - P (f - g) t) x = _
+  simp only [hp, sub_sub_sub_comm (f _) (g _)]
+  exact riemannLiouvilleDeriv_sub_of_contDiffOn hα (hf.sub (hP f)) (hg.sub (hP g)) hx
+
+/-- At positive ceiling `n + 1` the defining sum is the Taylor polynomial of degree `n`. -/
+theorem caputoDeriv_eq_riemannLiouvilleDeriv_sub_taylorWithinEval {α : ℝ} {n : ℕ}
+    (hα : ⌈α⌉₊ = n + 1) (f : ℝ → E) (x : ℝ) :
+    caputoDeriv α f x = riemannLiouvilleDeriv α (f - taylorWithinEval f n (Ici 0) 0) x := by
+  rw [caputoDeriv_def, hα]
+  congr 1
   ext t
   simp only [Pi.sub_apply, taylor_within_apply, sub_zero, div_eq_inv_mul]
 
@@ -117,23 +143,22 @@ theorem caputoDeriv_eq_fractionalIntegral {α : ℝ} {m : ℕ} (hm : (m : ℝ) -
     caputoDeriv α f x = fractionalIntegral (m - α) (iteratedDerivWithin m f (Ici 0)) x := by
   obtain _ | n := m
   · have hα : α < 0 := by simpa using hm'
-    have hd := hasStrictDerivAt_fractionalIntegral_add_one_of_continuousOn (μ := -α) (T := x + 1)
-      (by linarith) (hf.continuousOn.mono Icc_subset_Ici_self) ⟨hx, lt_add_one x⟩
-    simpa [caputoDeriv_def, riemannLiouvilleDeriv_def, Nat.ceil_eq_zero.2 hα.le,
-      Nat.floor_of_nonpos hα.le, sub_eq_neg_add] using hd.hasDerivAt.deriv
+    simpa [caputoDeriv_def, Nat.ceil_eq_zero.2 hα.le] using
+      riemannLiouvilleDeriv_of_neg hα hf.continuousOn hx
   have hceil : ⌈α⌉₊ = n + 1 := (Nat.ceil_eq_iff n.succ_ne_zero).2 ⟨by simpa using hm, hm'.le⟩
   have hfloor : ⌊α⌋₊ = n := by
     have hn : (n : ℝ) < α := by simpa using hm
     exact (Nat.floor_eq_iff (n.cast_nonneg.trans hn.le)).2 ⟨hn.le, by simpa using hm'⟩
   have hu := uniqueDiffOn_Ici (0 : ℝ)
-  rw [caputoDeriv_def, riemannLiouvilleDeriv_def, hceil, hfloor,
-    sub_sum_pow_smul_eq_sub_taylorWithinEval,
+  rw [caputoDeriv_eq_riemannLiouvilleDeriv_sub_taylorWithinEval hceil,
+    riemannLiouvilleDeriv_def, hfloor,
     iteratedDeriv_fractionalIntegral (f := f - taylorWithinEval f n (Ici 0) 0) (sub_nonneg.2 hm'.le)
       (hf.sub (contDiff_taylorWithinEval f n (Ici 0) 0).contDiffOn)
       (fun k hk ↦ iteratedDerivWithin_sub_taylorWithinEval_self hu self_mem_Ici
         (Nat.le_of_lt_succ hk) ((hf 0 self_mem_Ici).of_le (mod_cast hk.le))) hx]
   exact fractionalIntegral_congr hx.le fun t ht ↦
-    iteratedDerivWithin_succ_sub_taylorWithinEval hu 0 ht.1.le (hf t ht.1.le)
+    iteratedDerivWithin_sub_taylorWithinEval hu 0 ht.1.le (Nat.lt_succ_self n)
+      ((hf t ht.1.le).of_le (by norm_cast; omega))
 
 /-- The relation between the Caputo and the Riemann–Liouville derivative: for `m - 1 < α ≤ m` and
 `f` of class `C^m` on `[0, ∞)`,
@@ -179,21 +204,12 @@ theorem caputoDeriv_natCast [CompleteSpace E] (n : ℕ) {f : ℝ → E}
   obtain _ | n := n
   · simpa [caputoDeriv_def] using riemannLiouvilleDeriv_natCast 0 hf.continuousOn hx
   rw [Nat.add_sub_cancel] at hf
-  rw [caputoDeriv_def, Nat.ceil_natCast, sub_sum_pow_smul_eq_sub_taylorWithinEval,
+  rw [caputoDeriv_eq_riemannLiouvilleDeriv_sub_taylorWithinEval (Nat.ceil_natCast (n + 1)),
     riemannLiouvilleDeriv_natCast _ (hf.continuousOn.sub
       (contDiff_taylorWithinEval f n (Ici 0) 0 (m := 0)).continuous.continuousOn) hx]
-  -- the first `n` derivatives of `f` minus its Taylor polynomial are differences, and the `n`-th
-  -- derivative of the polynomial of degree `n` is constant
-  have hc (y : ℝ) : iteratedDeriv n (taylorWithinEval f n (Ici 0) 0) y =
-      iteratedDerivWithin n f (Ici 0) 0 := by
-    simpa [iteratedDerivWithin_univ] using
-      iteratedDerivWithin_taylorWithinEval_add f 0 n (Ici 0) uniqueDiffOn_univ 0 (mem_univ y)
-  have h : iteratedDeriv n (f - taylorWithinEval f n (Ici 0) 0) =ᶠ[𝓝 x]
-      fun y ↦ iteratedDeriv n f y - iteratedDerivWithin n f (Ici 0) 0 := by
-    filter_upwards [Ioi_mem_nhds hx] with y hy
-    rw [iteratedDeriv_sub (hf.contDiffAt (Ici_mem_nhds hy))
-      (contDiff_taylorWithinEval f n (Ici 0) 0).contDiffAt, hc]
-  rw [iteratedDeriv_succ, h.deriv_eq, deriv_sub_const, ← iteratedDeriv_succ]
+  simpa only [iteratedDerivWithin_univ] using
+    iteratedDerivWithin_sub_taylorWithinEval (s := Ici 0) uniqueDiffOn_univ 0 (mem_univ x)
+      (Nat.lt_succ_self n) (hf.contDiffAt (Ici_mem_nhds hx)).contDiffWithinAt
 
 /-- **Power rule** for the Caputo derivative: `D_*^α t^β = Γ(β + 1) / Γ(β + 1 - α) x^(β - α)` for
 `β > ⌈α⌉₊ - 1` and `x > 0`. The reciprocal Gamma function is `0` at the poles of `Γ`. -/
