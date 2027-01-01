@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.RankDrop
 import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Fredholm.SardSmale
 import TauCeti.Geometry.RealAnalytic.Semianalytic.Decomposition
+import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
 # Singular directions of real analytic maps
@@ -335,13 +336,11 @@ theorem isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero (hf : AnalyticOn
     IsMeagre {v : E | ∃ u ∈ G, ∀ᶠ ξ in 𝓝 (0 : ℝ), f (u + ξ • v) = 0} := by
   wlog hF : CompleteSpace F generalizing F
   · -- Pass to the completion of `F`, in which `f` has the same zeros.
-    have hι (y : F) : (y : UniformSpace.Completion F) = 0 ↔ y = 0 := by
-      rw [← norm_eq_zero, UniformSpace.Completion.norm_coe, norm_eq_zero]
     have hf' : AnalyticOnNhd ℝ (fun x ↦ (f x : UniformSpace.Completion F)) G := fun x hx ↦
       ((UniformSpace.Completion.toComplL : F →L[ℝ] _).analyticAt _).comp (hf x hx)
     have h0' (x : E) (hx : x ∈ G) : ¬ (fun x ↦ (f x : UniformSpace.Completion F)) =ᶠ[𝓝 x] 0 :=
-      fun hx0 ↦ h0 x hx (hx0.mono fun y hy ↦ (hι _).1 hy)
-    simpa only [hι] using this hf' h0' inferInstance
+      fun hx0 ↦ h0 x hx (hx0.mono fun y hy ↦ UniformSpace.Completion.coe_eq_zero_iff.1 hy)
+    simpa only [UniformSpace.Completion.coe_eq_zero_iff] using this hf' h0' inferInstance
   wlog hG : IsOpen G generalizing G
   · -- Enlarge `G` to the open set of points where `f` is analytic, away from the closure of the
     -- points near which `f` vanishes; `G` lies in it since zeros near `x` accumulate only if `f`
@@ -363,12 +362,12 @@ theorem isMeagre_setOf_exists_eventually_apply_add_smul_eq_zero (hf : AnalyticOn
   obtain ⟨v₁, hv₁⟩ := exists_ne (0 : E)
   obtain ⟨ℓ, -, hℓv₁⟩ := exists_dual_vector ℝ v₁ (norm_ne_zero_iff.2 hv₁)
   have hker : IsNowhereDense {v : E | ℓ v = 0} := by
-    refine (isClosed_eq ℓ.continuous continuous_const).isNowhereDense_iff.2
-      (not_nonempty_iff_eq_empty.1 fun hne ↦ hv₁ ?_)
-    have htop := (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)).eq_top_of_nonempty_interior' hne
-    have hv : v₁ ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := htop ▸ Submodule.mem_top
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hℓv₁] at hv
-    exact norm_eq_zero.1 hv
+    -- `ℓ ≠ 0` since `ℓ v₁ = ‖v₁‖ ≠ 0`, so `ℓ` is nonzero on a dense set.
+    have hd : Dense {v : E | ∀ _ : Unit, ℓ v ≠ 0} :=
+      ContinuousLinearMap.dense_setOf_forall_apply_ne_zero (f := fun _ : Unit ↦ ℓ)
+        fun _ h ↦ hv₁ (norm_eq_zero.1 (by simpa [h] using hℓv₁.symm))
+    exact (isClosed_eq ℓ.continuous continuous_const).isNowhereDense_iff.2
+      (interior_eq_empty_iff_dense_compl.2 (hd.mono fun _ hv ↦ by exact hv ()))
   refine (hker.isMeagre.union (isMeagre_setOf_ne_zero_and_exists hf hG h0 ℓ)).mono fun v hv ↦ ?_
   by_cases hℓ : ℓ v = 0
   exacts [.inl hℓ, .inr ⟨hℓ, hv⟩]
