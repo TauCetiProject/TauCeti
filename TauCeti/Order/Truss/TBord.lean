@@ -258,6 +258,35 @@ noncomputable def length (X : TBord) : ℕ :=
 lemma length_def (X : TBord) : length X = Nat.card X.truss.sing :=
   (rfl)
 
+/-- Half the frame position of an element of `TBord` is at most the object's length. -/
+lemma framePos_div_two_le_length (X : TBord) (a : X.Carrier) :
+    (X.truss.framePos (X.truss.toFrame a) : ℕ) / 2 ≤ length X := by
+  let e := X.truss.toFrame.trans X.truss.framePos.toEquiv
+  let d := (X.truss.dim X.truss.endMin : ℕ)
+  let pos (i : Fin ((e a : ℕ) / 2)) : Fin (Fintype.card X.Carrier) :=
+    ⟨2 * i + d, by
+      have hi := i.isLt
+      have hd : d < 2 := (X.truss.dim X.truss.endMin).isLt
+      omega⟩
+  let sing (i : Fin ((e a : ℕ) / 2)) : X.truss.sing :=
+    ⟨e.symm (pos i), by
+      have hp : X.truss.framePos (X.truss.toFrame (e.symm (pos i))) = pos i :=
+        e.apply_symm_apply (pos i)
+      rw [OneTruss.mem_sing_iff, ← Fin.val_eq_zero_iff,
+        X.truss.val_dim_eq_add_framePos_mod_two, hp]
+      -- The offset makes the sum with the initial dimension even.
+      change (d + (2 * (i : ℕ) + d)) % 2 = 0
+      omega⟩
+  have hinj : Function.Injective sing := by
+    intro i j h
+    have hpos : pos i = pos j :=
+      e.symm.injective (congrArg Subtype.val h)
+    have hval : 2 * (i : ℕ) + d = 2 * (j : ℕ) + d := congrArg Fin.val hpos
+    exact Fin.ext (by omega)
+  -- Express the bound using the frame equivalence used to define `sing`.
+  change (e a : ℕ) / 2 ≤ length X
+  simpa only [Nat.card_fin, length_def] using Nat.card_le_card_of_injective sing hinj
+
 /-- The open 1-truss `𝕋(2k + 1, 1)` has length `k`. -/
 @[simp]
 lemma length_openOfLength (k : ℕ) : length (openOfLength k) = k := by

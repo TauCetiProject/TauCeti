@@ -261,13 +261,6 @@ lemma equivAugmentedSimplexCategory_inverse_obj (Y : _root_.AugmentedSimplexCate
 
 /-! ### The regular function -/
 
-/-- Half the frame position of an element of an open object of `TBord` is at most its length. -/
-lemma framePos_div_two_le_length (X : Open) (a : X.obj.Carrier) :
-    (X.obj.truss.framePos (X.obj.truss.toFrame a) : ℕ) / 2 ≤ length X.obj := by
-  have := (X.obj.truss.framePos (X.obj.truss.toFrame a)).isLt
-  have := card_carrier_eq_two_mul_length_add_one X.property
-  omega
-
 /-- Singular elements of an open object of `TBord` have odd frame positions. -/
 lemma framePos_mod_two_eq_one_of_mem_sing (X : Open) (a : X.obj.truss.sing) :
     (X.obj.truss.framePos (X.obj.truss.toFrame a) : ℕ) % 2 = 1 :=
@@ -291,7 +284,7 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
         (X.obj.truss.toFrame (f.hom.isBordism.regFun b : X.obj.Carrier)) : ℕ) / 2 =
       (TauCeti.SimplexCategory.cutOrderHom (singOrderHom f)
         ⟨(Y.obj.truss.framePos (Y.obj.truss.toFrame (b : Y.obj.Carrier)) : ℕ) / 2,
-          Nat.lt_succ_of_le (framePos_div_two_le_length Y b)⟩ : ℕ) := by
+          Nat.lt_succ_of_le (Y.obj.framePos_div_two_le_length b)⟩ : ℕ) := by
   have hrel : X.obj.truss.singRel Y.obj.truss f.hom.isBordism.singFun
       (f.hom.isBordism.regFun b) b :=
     f.hom.isBordism.rel_iff_singRel.1 (f.hom.isBordism.rel_regFun b)
@@ -300,7 +293,7 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
   refine congrArg Fin.val
     ((TauCeti.SimplexCategory.eq_cutOrderHom_apply_iff (singOrderHom f) _
       ⟨_, Nat.lt_succ_of_le
-        (framePos_div_two_le_length X (f.hom.isBordism.regFun b : X.obj.Carrier))⟩).2 ?_)
+        (X.obj.framePos_div_two_le_length (f.hom.isBordism.regFun b : X.obj.Carrier))⟩).2 ?_)
   intro i
   obtain ⟨c, rfl⟩ := (singEquivFin X).surjective i
   rw [singOrderHom_singEquivFin]
