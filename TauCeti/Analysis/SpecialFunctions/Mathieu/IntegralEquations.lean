@@ -7,8 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Translations
@@ -111,50 +110,35 @@ theorem IsMathieuSolution.intervalIntegral_mul (hw : IsMathieuSolution a q w) {K
     (hbd : ∀ z, deriv (K z) β * w β - K z β * deriv w β =
       deriv (K z) α * w α - K z α * deriv w α) :
     IsMathieuSolution a q fun z ↦ ∫ t in α..β, K z t * w t := by
-  have hK' := hK
-  replace hK : ContDiff ℂ 2 (Function.uncurry K) := hK.contDiff_of_finiteDimensional
+  have hKa (p) : AnalyticAt ℂ (Function.uncurry K) p :=
+    hK.differentiableOn.analyticAt_of_finiteDimensional Filter.univ_mem
   have hwc := hw.differentiable.continuous
-  -- The partial derivatives of `K` in the first variable, as directional derivatives.
-  have hK₁ : ContDiff ℂ 1 fun p : ℂ × ℂ ↦ fderiv ℂ (Function.uncurry K) p (1, 0) :=
-    (hK.fderiv_right (by norm_num)).clm_apply contDiff_const
-  have hd₁ (z t : ℂ) : HasDerivAt (fun z ↦ K z t) (fderiv ℂ (Function.uncurry K) (z, t) (1, 0)) z :=
-    hasDerivAt_slice_left (hK.differentiable (by norm_num) (z, t))
-  have hK₂ : Continuous fun p : ℂ × ℂ ↦
-      fderiv ℂ (fun p ↦ fderiv ℂ (Function.uncurry K) p (1, 0)) p (1, 0) :=
-    (hK₁.continuous_fderiv (by norm_num)).clm_apply continuous_const
-  have hd₂ (z t : ℂ) := hasDerivAt_slice_left (hK₁.differentiable (by norm_num) (z, t))
-  set K₁ : ℂ × ℂ → ℂ := fun p ↦ fderiv ℂ (Function.uncurry K) p (1, 0)
-  set K₂ : ℂ × ℂ → ℂ := fun p ↦ fderiv ℂ K₁ p (1, 0)
-  have hdd (z t : ℂ) : deriv (deriv fun z ↦ K z t) z = K₂ (z, t) := by
-    rw [funext fun z ↦ (hd₁ z t).deriv]
-    exact (hd₂ z t).deriv
-  have hc {L : ℂ × ℂ → ℂ} (hL : Continuous L) :
-      Continuous (Function.uncurry fun (z : ℂ) (t : ℝ) ↦ L (z, t) * w t) :=
-    (hL.comp (by fun_prop : Continuous fun p : ℂ × ℝ ↦ (p.1, (p.2 : ℂ)))).mul
-      (by fun_prop : Continuous fun p : ℂ × ℝ ↦ w p.2)
+  have hwi : IntervalIntegrable (fun t : ℝ ↦ w t) volume α β :=
+    (hwc.comp continuous_ofReal).intervalIntegrable α β
   have hG₁ (z : ℂ) : HasDerivAt (fun z ↦ ∫ t in α..β, K z t * w t)
-      (∫ t in α..β, K₁ (z, t) * w t) z :=
-    intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv Filter.univ_mem
-      (hc hK.continuous).continuousOn (fun t _ z _ ↦ (hd₁ z t).mul_const _)
-      (hc hK₁.continuous).continuousOn
-  have hG₂ (z : ℂ) : HasDerivAt (fun z ↦ ∫ t in α..β, K₁ (z, t) * w t)
-      (∫ t in α..β, K₂ (z, t) * w t) z :=
-    intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv Filter.univ_mem
-      (hc hK₁.continuous).continuousOn (fun t _ z _ ↦ (hd₂ z t).mul_const _) (hc hK₂).continuousOn
+      (∫ t in α..β, deriv (K · t) z * w t) z := by
+    simpa only [smul_eq_mul, Function.uncurry_apply_pair, mul_comm] using
+      hasDerivAt_intervalIntegral_smul_of_analyticAt (p := z) (fun t _ ↦ hKa (z, t)) hwi
+  have hG₂ (z : ℂ) : HasDerivAt (fun z ↦ ∫ t in α..β, deriv (K · t) z * w t)
+      (∫ t in α..β, deriv (deriv (K · t)) z * w t) z := by
+    simpa only [smul_eq_mul, Function.uncurry_apply_pair, mul_comm] using
+      hasDerivAt_intervalIntegral_smul_of_analyticAt (p := z) (fun t _ ↦ (hKa (z, t)).deriv_fst) hwi
   refine .mk (fun z ↦ (hG₁ z).differentiableAt) fun z ↦ ?_
-  have hi₂ : IntervalIntegrable (fun t : ℝ ↦ K₂ (z, t) * w t) volume α β :=
-    ((hc hK₂).comp (Continuous.prodMk_right z)).intervalIntegrable _ _
-  have hi₀ : IntervalIntegrable (fun t : ℝ ↦ (a - 2 * q * cos (2 * z)) * (K z t * w t))
-      volume α β :=
-    (((hc hK.continuous).comp (Continuous.prodMk_right z)).const_mul _).intervalIntegrable _ _
+  have hi {L : ℂ × ℂ → ℂ} (hL : Continuous L) :
+      IntervalIntegrable (fun t : ℝ ↦ L (z, t) * w t) volume α β :=
+    ((hL.comp (by fun_prop : Continuous fun t : ℝ ↦ (z, (t : ℂ)))).mul
+      (hwc.comp continuous_ofReal)).intervalIntegrable _ _
+  have hi₂ := hi (continuous_iff_continuousAt.2 fun p ↦ (hKa p).deriv_fst.deriv_fst.continuousAt)
+  have hi₀ := (hi hK.continuous).const_mul (a - 2 * q * cos (2 * z))
+  simp only [Function.uncurry_apply_pair] at hi₂ hi₀
   rw [funext fun z ↦ (hG₁ z).deriv, (hG₂ z).deriv, ← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hi₂ hi₀]
   -- By the equation for `K`, the integrand is the one of Green's identity for `K z`.
-  have h := hw.integral_deriv_deriv_add_mul (hK'.comp (by fun_prop : Differentiable ℂ (z, ·))) α β
+  have h := hw.integral_deriv_deriv_add_mul (hK.comp (by fun_prop : Differentiable ℂ (z, ·))) α β
   simp only [Function.comp_def, Function.uncurry_apply_pair] at h
   rw [← sub_eq_zero.2 (hbd z), ← h]
   refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  linear_combination w t * (hpde z t ht - hdd z t)
+  linear_combination w t * hpde z t ht
 
 end Kernel
 

@@ -34,8 +34,9 @@ at `0` and `π / 2` that single out the Mathieu functions `ce_{2n}`, `ce_{2n+1}`
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, §28.2(vi), equations 28.2.21–28.2.22 and
-  Table 28.2.2, <https://dlmf.nist.gov/28.2.vi>.
+* *NIST Digital Library of Mathematical Functions*, §28.2(v), Table 28.2.1 and equations
+  28.2.21–28.2.22, <https://dlmf.nist.gov/28.2.v>, and §28.2(vi), Table 28.2.2,
+  <https://dlmf.nist.gov/28.2.vi>.
 
 The statements are the counterparts for Mathieu's equation in the complex domain of those for
 Hill's equation on the real line in `TauCeti/Analysis/ODE/Hill/Reflection.lean`.

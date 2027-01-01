@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Complex.ExpSeries
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
+import TauCeti.Analysis.SpecialFunctions.Mathieu.IntegralEquations
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation
@@ -271,17 +272,17 @@ private lemma integral_mul_cexp_mul_eq_zero (hw : IsMathieuSolution a q w)
     (hper : ∀ z, w (z + π) = cexp (π * I * ν) * w z) (n : ℤ) :
     ∫ x in (0 : ℝ)..π, ((ν + 2 * n) ^ 2 - a + 2 * q * cos (2 * x)) *
       (cexp (-(I * (ν + 2 * n) * x)) * w x) = 0 := by
-  have hwc := hw.differentiable.continuous
-  have hd (x : ℝ) : HasDerivAt (fun y : ℝ ↦ deriv w y * cexp (-(I * (ν + 2 * n) * y)) +
-      I * (ν + 2 * n) * (w y * cexp (-(I * (ν + 2 * n) * y))))
-      (((ν + 2 * n) ^ 2 - a + 2 * q * cos (2 * x)) * (cexp (-(I * (ν + 2 * n) * x)) * w x)) x := by
-    have hE := ((hasDerivAt_id' (x : ℂ)).const_mul (I * (ν + 2 * n))).neg.cexp
-    have h := ((hw.hasDerivAt_deriv x).mul hE).add
-      (((hw.differentiable x).hasDerivAt.mul hE).const_mul (I * (ν + 2 * n)))
-    convert h.comp_ofReal using 1
-    linear_combination ((ν + 2 * n) ^ 2 * (cexp (-(I * (ν + 2 * n) * x)) * w x)) * I_sq
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hd x)
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  let k := fun z : ℂ ↦ cexp (-(I * (ν + 2 * n) * z))
+  have hk (z : ℂ) : HasDerivAt k (k z * -(I * (ν + 2 * n))) z := by
+    simpa [k] using ((hasDerivAt_id' z).const_mul (I * (ν + 2 * n))).neg.cexp
+  have hdk : deriv k = fun z ↦ k z * -(I * (ν + 2 * n)) := funext fun z ↦ (hk z).deriv
+  have h := hw.integral_deriv_deriv_add_mul (k := k) (fun z ↦ (hk z).differentiableAt) 0 π
+  rw [hdk] at h
+  rw [← neg_eq_zero, ← intervalIntegral.integral_neg]
+  refine Eq.trans (intervalIntegral.integral_congr fun x _ ↦ ?_) (h.trans ?_)
+  · rw [((hk x).mul_const _).deriv]
+    dsimp [k]
+    linear_combination -((ν + 2 * n) ^ 2 * (cexp (-(I * (ν + 2 * n) * x)) * w x)) * I_sq
   have hμ : cexp (-(I * (ν + 2 * n) * π)) * cexp (π * I * ν) = 1 := by
     rw [← exp_add, ← exp_int_mul_two_pi_mul_I (-n)]
     push_cast
@@ -290,8 +291,8 @@ private lemma integral_mul_cexp_mul_eq_zero (hw : IsMathieuSolution a q w)
   have hdw : deriv w π = cexp (π * I * ν) * deriv w 0 := by
     have h := congrArg (fun f ↦ deriv f 0) (funext hper)
     simpa [deriv_comp_add_const] using h
-  simp only [ofReal_zero, mul_zero, neg_zero, exp_zero, mul_one, hw0, hdw]
-  linear_combination (deriv w 0 + I * (ν + 2 * n) * w 0) * hμ
+  simp only [k, ofReal_zero, mul_zero, neg_zero, exp_zero, hw0, hdw]
+  linear_combination -(deriv w 0 + I * (ν + 2 * n) * w 0) * hμ
 
 /-- **The recurrence for the Fourier coefficients.** For a Floquet solution `w` with exponent `ν`,
 the Fourier coefficients on `[0, π]` of `x ↦ e^{-iνx} w(x)` solve the recurrence DLMF 28.2.19. -/
