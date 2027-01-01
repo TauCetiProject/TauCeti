@@ -10,16 +10,16 @@ import TauCeti.Algebra.Ring.Parity
 import TauCeti.RepresentationTheory.SU2.Euler.Haar
 import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 import TauCeti.RepresentationTheory.SU2.WignerSmallD.Addition
-import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 
 /-!
 # Orthonormality and the addition theorem for spherical harmonics
 
 The spherical harmonics `Y_l^m = TauCeti.SU2.sphericalHarmonic l i`, with `m = i - l`, form an
-orthonormal family on the unit sphere. Their sums of products over a fixed degree give the Legendre
-polynomial of the angle between two points. These identities are used to expand functions on the
-sphere in spherical harmonics.
+orthonormal family on the unit sphere. For unit vectors `x` and `y`, `4π/(2l+1)` times the sum
+over the magnetic indices of a fixed degree `l` of `conj (Y_l^m(x)) * Y_l^m(y)` is the Legendre
+polynomial at the inner product of `x` and `y`. These identities are used to expand functions on
+the sphere in spherical harmonics.
 
 Orthonormality follows from Schur orthogonality of the matrix elements of `SU(2)`, expressed in
 Euler angles. The addition theorem follows from the addition theorem for Wigner's small
@@ -27,7 +27,7 @@ Euler angles. The addition theorem follows from the addition theorem for Wigner'
 
 ## Main results
 
-* `TauCeti.SU2.integral_sphericalHarmonic_mul`: orthonormality in spherical coordinates.
+* `TauCeti.SU2.integral_conj_sphericalHarmonic_mul`: orthonormality in spherical coordinates.
 * `TauCeti.SU2.legendre_eq_sum_sphericalHarmonic`: the addition theorem.
 * `TauCeti.SU2.sum_norm_sq_sphericalHarmonic`: Unsöld's identity for the sum of squared norms.
 
@@ -44,7 +44,7 @@ public section
 noncomputable section
 
 open Complex Polynomial
-open scoped Real ComplexConjugate
+open scoped Real ComplexConjugate InnerProductSpace
 
 namespace TauCeti.SU2
 
@@ -130,7 +130,7 @@ private theorem inv_mul_sqrt_mul_integral_conj_sphericalHarmonic_mul
 /-- **Orthonormality of spherical harmonics** (DLMF 14.30.8). The integral over the unit sphere,
 in spherical coordinates, of `conj (Y_{l₁}^{m₁}) Y_{l₂}^{m₂}` is `1` if the two harmonics have the
 same degree and the same magnetic index within range, and `0` otherwise. -/
-theorem integral_sphericalHarmonic_mul
+theorem integral_conj_sphericalHarmonic_mul
     (l₁ l₂ i₁ i₂ : ℕ) :
     ∫ φ in (0 : ℝ)..2 * π, ∫ θ in (0 : ℝ)..π,
         conj (sphericalHarmonic l₁ i₁ (spherePoint θ φ)) *
@@ -148,8 +148,7 @@ theorem integral_sphericalHarmonic_mul
     have hK : K = (4 * π / (2 * l₁ + 1) : ℂ) := by
       dsimp only [K]
       rw [← ofReal_mul, Real.mul_self_sqrt (by positivity)]
-      push_cast
-      rfl
+      simp only [ofReal_div, ofReal_mul, ofReal_add, ofReal_natCast, ofReal_one, ofReal_ofNat]
     dsimp only [K] at hK
     rw [hK] at h
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
@@ -214,11 +213,13 @@ private theorem sum_sin_mul_wignerSmallD (l : ℕ) (θ₁ θ₂ x : ℝ) :
     have hs : ((-1 : ℝ) ^ (i + l)) * (-1) ^ (i + l) = 1 :=
       neg_one_pow_mul_neg_one_pow _
     dsimp only [f]
-    rw [show 2 * l + 1 - 1 - i = 2 * l - i by omega, hsin,
-      wignerSmallD_two_mul_sub l i hi', wignerSmallD_two_mul_sub l i hi']
+    rw [show 2 * l + 1 - 1 - i = 2 * l - i by omega, hsin]
+    rw [wignerSmallD_reflect (2 * l) i l hi' (by omega) θ₁,
+      wignerSmallD_reflect (2 * l) i l hi' (by omega) θ₂,
+      show 2 * l - l = l by omega]
     linear_combination
-      -(Real.sin (((i : ℝ) - l) * x) * wignerSmallD (2 * l) i l θ₁ *
-        wignerSmallD (2 * l) i l θ₂) * hs
+      (Real.sin (((i : ℝ) - l) * x) * wignerSmallD (2 * l) (2 * l - i) l θ₁ *
+        wignerSmallD (2 * l) (2 * l - i) l θ₂) * hs
   have h := Finset.sum_range_reflect f (2 * l + 1)
   rw [Finset.sum_congr rfl href, Finset.sum_neg_distrib] at h
   dsimp only [f] at h
@@ -265,10 +266,7 @@ private theorem normalized_conj_sphericalHarmonic_mul (l i : ℕ) (θ₁ θ₂ �
       wignerSmallD (2 * l) i l θ₁ * wignerSmallD (2 * l) i l θ₂) *
       (((-1 : ℂ) ^ (i + l) * (-1) ^ (i + l)) * hn' + hs)
 
-/-- **The addition theorem for spherical harmonics** (DLMF 14.30.9). The Legendre polynomial
-evaluated at the inner product of two points of the unit sphere is the sum over the magnetic
-indices of the corresponding products of spherical harmonics. -/
-theorem legendre_eq_sum_sphericalHarmonic (l : ℕ) (θ₁ θ₂ φ₁ φ₂ : ℝ) :
+private theorem jacobi_zero_zero_eval_cos_eq_sum_sphericalHarmonic (l : ℕ) (θ₁ θ₂ φ₁ φ₂ : ℝ) :
     (((jacobi (0 : ℝ) 0 l).eval
         (Real.cos θ₁ * Real.cos θ₂ + Real.sin θ₁ * Real.sin θ₂ * Real.cos (φ₁ - φ₂)) : ℝ) : ℂ) =
       (4 * π / (2 * l + 1) : ℂ) *
@@ -283,36 +281,43 @@ theorem legendre_eq_sum_sphericalHarmonic (l : ℕ) (θ₁ θ₂ φ₁ φ₂ : �
   push_cast at hsin ⊢
   rw [hsin, zero_mul, add_zero]
 
+/-- **The addition theorem for spherical harmonics** (DLMF 14.30.9). For unit vectors `x` and `y`,
+the Legendre polynomial evaluated at their inner product is `4π/(2l+1)` times the sum over the
+magnetic indices of `conj (Y_l^m(x)) * Y_l^m(y)`. -/
+theorem legendre_eq_sum_sphericalHarmonic (l : ℕ) {x y : EuclideanSpace ℝ (Fin 3)}
+    (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) :
+    (((jacobi (0 : ℝ) 0 l).eval ⟪x, y⟫_ℝ : ℝ) : ℂ) =
+      (4 * π / (2 * l + 1) : ℂ) *
+        ∑ i ∈ Finset.range (2 * l + 1),
+          conj (sphericalHarmonic l i x) * sphericalHarmonic l i y := by
+  obtain ⟨θ₁, -, φ₁, rfl⟩ := exists_spherePoint_eq hx
+  obtain ⟨θ₂, -, φ₂, rfl⟩ := exists_spherePoint_eq hy
+  have hinner : ⟪spherePoint θ₁ φ₁, spherePoint θ₂ φ₂⟫_ℝ =
+      Real.cos θ₁ * Real.cos θ₂ + Real.sin θ₁ * Real.sin θ₂ * Real.cos (φ₁ - φ₂) := by
+    simp [PiLp.inner_apply, Fin.sum_univ_three, Real.cos_sub]
+    ring
+  rw [hinner]
+  exact jacobi_zero_zero_eval_cos_eq_sum_sphericalHarmonic l θ₁ θ₂ φ₁ φ₂
+
 /-- **Unsöld's identity.** The sum of the squared norms of the spherical harmonics of degree `l`
 is constant on the unit sphere. -/
-theorem sum_norm_sq_sphericalHarmonic (l : ℕ) (θ φ : ℝ) :
-    ∑ i ∈ Finset.range (2 * l + 1), ‖sphericalHarmonic l i (spherePoint θ φ)‖ ^ 2 =
+theorem sum_norm_sq_sphericalHarmonic (l : ℕ) {x : EuclideanSpace ℝ (Fin 3)}
+    (hx : ‖x‖ = 1) :
+    ∑ i ∈ Finset.range (2 * l + 1), ‖sphericalHarmonic l i x‖ ^ 2 =
       (2 * l + 1) / (4 * π) := by
-  have h := legendre_eq_sum_sphericalHarmonic l θ θ φ φ
-  have harg : Real.cos θ * Real.cos θ + Real.sin θ * Real.sin θ * Real.cos (φ - φ) = 1 := by
-    simp only [sub_self, Real.cos_zero, mul_one]
-    nlinarith [Real.sin_sq_add_cos_sq θ]
+  have h := legendre_eq_sum_sphericalHarmonic l hx hx
+  have harg : ⟪x, x⟫_ℝ = 1 := by
+    rw [real_inner_self_eq_norm_sq, hx, one_pow]
   have hone : (jacobi (0 : ℝ) 0 l).eval 1 = 1 := by
-    rw [jacobi_def]
-    simp only [eval_smul, eval_finsetSum, eval_mul, eval_pow, eval_sub, eval_add, eval_X,
-      eval_one, sub_self]
-    rw [Finset.sum_eq_single l]
-    · have hc : jacobiCoeff (0 : ℝ) 0 0 l = 1 := by
-        simpa using (jacobiCoeff_natCast (R := ℝ) 0 0 0 l)
-      norm_num [hc, Rat.smul_def]
-    · intro k hk hkl
-      have hlt : k < l := lt_of_le_of_ne (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hkl
-      simp [zero_pow (Nat.sub_ne_zero_of_lt hlt)]
-    · intro hl
-      exact (hl (Finset.mem_range.2 (Nat.lt_succ_self l))).elim
+    rw [eval_one_jacobi_real, zero_add, ascPochhammer_eval_one, div_self (by positivity)]
   rw [harg, hone] at h
   simp only [Complex.conj_mul'] at h
   have hreal : (1 : ℝ) = (4 * π / (2 * l + 1)) *
-      ∑ i ∈ Finset.range (2 * l + 1), ‖sphericalHarmonic l i (spherePoint θ φ)‖ ^ 2 := by
+      ∑ i ∈ Finset.range (2 * l + 1), ‖sphericalHarmonic l i x‖ ^ 2 := by
     exact_mod_cast h
   have hπ : π ≠ 0 := Real.pi_ne_zero
   generalize (∑ i ∈ Finset.range (2 * l + 1),
-    ‖sphericalHarmonic l i (spherePoint θ φ)‖ ^ 2) = S at hreal ⊢
+    ‖sphericalHarmonic l i x‖ ^ 2) = S at hreal ⊢
   field_simp at hreal ⊢
   linarith
 
