@@ -68,7 +68,9 @@ theorem exists_opens_subset_diffeomorph_polydisc {E : Type*} [NormedAddCommGroup
     rw [coe_polydisc, ball_pi _ hr]
   rw [← hP] at hrC
   let C : Opens E := (polydisc (L (φ x)) fun _ ↦ r).comap ⟨L, L.continuous⟩
-  have hCt : (C : Set E) ⊆ φ.target ∩ φ.symm ⁻¹' s := fun z hz ↦ by simpa using hrC hz
+  have hCt : (C : Set E) ⊆ φ.target ∩ φ.symm ⁻¹' s := fun z hz ↦ by
+    simpa using hrC (Opens.mem_comap.1 hz)
+  have hxC : φ x ∈ C := Opens.mem_comap.2 (hP.ge (Metric.mem_ball_self hr))
   let U : Opens M := ⟨(chartAt E x).source ∩ φ ⁻¹' C,
     isOpen_extChartAt_preimage (I := 𝓘(ℂ, E)) x C.isOpen⟩
   let e := extChartAtRestrictDiffeomorph (I := 𝓘(ℂ, E)) n x (C := C) (U := U)
@@ -77,10 +79,9 @@ theorem exists_opens_subset_diffeomorph_polydisc {E : Type*} [NormedAddCommGroup
   let l := (L.toContDiffDiffeomorph n).subtype (U := C) (V := polydisc (L (φ x)) fun _ ↦ r)
     fun z ↦ by simp only [C, Opens.mem_comap, ContinuousMap.coe_mk,
       ContinuousLinearEquiv.coe_toContDiffDiffeomorph]
-  refine ⟨U, ⟨mem_chart_source E x, ?_⟩, fun y hy ↦ ?_, _, r, hr, ⟨e.trans l⟩⟩
-  · exact hP.ge (Metric.mem_ball_self hr)
-  · have hy' := (hCt hy.2).2
-    rwa [mem_preimage, φ.left_inv (by rw [extChartAt_source]; exact hy.1)] at hy'
+  refine ⟨U, ⟨mem_chart_source E x, hxC⟩, fun y hy ↦ ?_, _, r, hr, ⟨e.trans l⟩⟩
+  have hy' := (hCt hy.2).2
+  rwa [mem_preimage, φ.left_inv (by rw [extChartAt_source]; exact hy.1)] at hy'
 
 /-- **A coordinate disc on a Riemann surface.** Around each point `b`, inside a given
 neighbourhood of `b`, there is an open embedding `φ : ℂ → S` with `φ 0 = b`, pseudoholomorphic at
