@@ -98,7 +98,8 @@ theorem of_eq_zero_iff_arf_eq_zero (hq : Odd q) (F : EvenWallForm q) :
   · exact F.of_eq_zero_of_rank_eq_zero hr
   obtain ⟨u, v, huv, hu, hv⟩ := F.exists_hyperbolicPair_of_arf_eq_zero hq
     (Nat.pos_of_ne_zero hr) ha
-  obtain ⟨H, K, hH, ⟨e⟩⟩ := F.exists_sumIsometry_of_hyperbolicPair huv hu hv
+  obtain ⟨H, K, e, d, hd, hd', -⟩ := F.exists_sumIsometry_of_hyperbolicPair huv hu hv
+  have hH := H.isHyperbolicPlane_iff.mpr ⟨d, hd, hd'⟩
   have := e.rank_eq
   have he : of F = of K := by
     rw [of_eq_add_of_sumIsometry e, of_eq_zero_of_isHyperbolicPlane hH, zero_add]
@@ -107,7 +108,6 @@ theorem of_eq_zero_iff_arf_eq_zero (hq : Odd q) (F : EvenWallForm q) :
   rw [← arf_of, ← he, arf_of, ha]
 termination_by F.rank
 decreasing_by
-  obtain ⟨d, -⟩ := H.isHyperbolicPlane_iff.mp hH
   have h : 2 = H.rank := by simpa [WallLattice] using d.finrank_eq
   omega
 

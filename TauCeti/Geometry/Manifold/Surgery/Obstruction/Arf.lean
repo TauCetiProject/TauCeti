@@ -191,8 +191,9 @@ end EvenWallForm
 
 namespace EvenWallGroup
 
-/-- The Arf invariant of the reduced surgery kernel. In dimensions `4 * k + 2` this
-retains the given mod-two quadratic refinement. -/
+/-- The Arf homomorphism computes the Arf invariant using the quadratic refinement
+on the reduced lattice. In dimensions `4 * k + 2`, `EvenWallForm.modTwo` preserves
+the given mod-two refinement. -/
 def arf (q : ℕ) : EvenWallGroup q →+ ZMod 2 :=
   lift (fun F ↦ F.modTwo.arf)
     (fun e ↦ e.equivalent_modTwo.arf_eq)

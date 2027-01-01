@@ -74,7 +74,8 @@ theorem exists_sumIsometry_of_isCompl (S : Submodule ℤ (WallLattice F.rank))
     (hc : IsCompl S (F.pairing.orthogonal S)) :
     ∃ (H K : EvenWallForm q) (e : WallLattice H.rank ≃ₗ[ℤ] S),
       (∀ x y, H.pairing x y = F.pairing (e x) (e y)) ∧
-      (∀ x, H.quadratic x = F.quadratic (e x)) ∧ Nonempty (H.SumIsometry K F) := by
+      (∀ x, H.quadratic x = F.quadratic (e x)) ∧
+      ∃ s : H.SumIsometry K F, ∀ x, s.toLinearEquiv (x, 0) = ↑(e x) := by
   let T := F.pairing.orthogonal S
   have hc' : IsCompl T (F.pairing.orthogonal T) := by
     rw [F.pairing.orthogonal_orthogonal_of_sup_eq_top F.isRefl_pairing
@@ -85,16 +86,22 @@ theorem exists_sumIsometry_of_isCompl (S : Submodule ℤ (WallLattice F.rank))
   have h (s : S) (t : T) : F.pairing s t = 0 :=
     LinearMap.BilinForm.mem_orthogonal_iff.mp t.property s s.property
   have h' (t : T) (s : S) : F.pairing t s = 0 := F.isRefl_pairing.eq_zero (h s t)
-  refine ⟨H, K, e, he, he', ⟨⟨(e.prodCongr d).trans (S.prodEquivOfIsCompl T hc), ?_, ?_⟩⟩⟩
+  refine ⟨H, K, e, he, he', ⟨(e.prodCongr d).trans (S.prodEquivOfIsCompl T hc), ?_, ?_⟩, ?_⟩
   · intro x y
     simp [he, hd, h, h']
   · intro x
     simp [F.quadratic_add, he', hd', h]
+  · intro x
+    simp
 
-/-- An integral hyperbolic pair splits off a hyperbolic plane as a surgery form. -/
+/-- An integral hyperbolic pair splits off a hyperbolic plane whose coordinate vectors
+map to the prescribed pair under the sum isometry. -/
 theorem exists_sumIsometry_of_hyperbolicPair {u v : WallLattice F.rank}
     (huv : F.pairing u v = 1) (hu : F.quadratic u = 0) (hv : F.quadratic v = 0) :
-    ∃ H K : EvenWallForm q, H.IsHyperbolicPlane ∧ Nonempty (H.SumIsometry K F) := by
+    ∃ (H K : EvenWallForm q) (s : H.SumIsometry K F) (d : WallLattice 2 ≃ₗ[ℤ] WallLattice H.rank),
+      (∀ x y, H.pairing (d x) (d y) = x 0 * y 1 + (-1 : ℤ) ^ q * x 1 * y 0) ∧
+      (∀ x, H.quadratic (d x) = ((x 0 * x 1 : ℤ) : WallQuadraticValue q)) ∧
+      ∀ x, s.toLinearEquiv (d x, 0) = x 0 • u + x 1 • v := by
   have huu := F.pairing_self_eq_zero_of_quadratic_eq_zero hu
   have hvv := F.pairing_self_eq_zero_of_quadratic_eq_zero hv
   have hvu : F.pairing v u = (-1 : ℤ) ^ q := by rw [F.pairing_symmetry, huv, mul_one]
@@ -109,11 +116,11 @@ theorem exists_sumIsometry_of_hyperbolicPair {u v : WallLattice F.rank}
   have hc : IsCompl S (F.pairing.orthogonal S) :=
     (LinearMap.BilinForm.isModular_restrict_span_range (one_mem _) hA hd).isCompl_orthogonal
       (one_mem _) (fun _ _ ↦ one_dvd _)
-  obtain ⟨H, K, e, he, he', hsum⟩ := F.exists_sumIsometry_of_isCompl S hc
+  obtain ⟨H, K, e, he, he', s, hs⟩ := F.exists_sumIsometry_of_isCompl S hc
   let b := (Module.Basis.span li).equivFun.symm
   have hb (x : WallLattice 2) : (b x : WallLattice F.rank) = x 0 • u + x 1 • v := by
     simp [b, Module.Basis.equivFun_symm_apply, Fin.sum_univ_two, Module.Basis.span_apply]
-  refine ⟨H, K, H.isHyperbolicPlane_iff.mpr ⟨b.trans e.symm, ?_, ?_⟩, hsum⟩
+  refine ⟨H, K, s, b.trans e.symm, ?_, ?_, ?_⟩
   · intro x y
     simp only [LinearEquiv.trans_apply, he, LinearEquiv.apply_symm_apply, hb, map_add,
       map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, huu, hvv, huv, hvu]
@@ -122,6 +129,8 @@ theorem exists_sumIsometry_of_hyperbolicPair {u v : WallLattice F.rank}
     simp only [LinearEquiv.trans_apply, he', LinearEquiv.apply_symm_apply, hb,
       QuadraticMap.apply_smul_add_smul, hu, hv, F.polar_eq, huv]
     simp [zsmul_eq_mul]
+  · intro x
+    simp [hs, hb]
 
 /-- The rank of an orthogonal sum is the sum of the ranks. -/
 theorem SumIsometry.rank_eq {F G K : EvenWallForm q} (e : F.SumIsometry G K) :
