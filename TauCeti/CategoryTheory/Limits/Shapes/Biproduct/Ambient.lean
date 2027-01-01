@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.GrothendieckGroup.Split
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 
 /-!
 # Additive invariants and biproducts in an ambient category
@@ -14,6 +14,10 @@ An additive invariant of a category with binary biproducts respects isomorphisms
 finite sums in an ambient category when the invariant agrees on isomorphic images
 and the object assignment preserves binary sums up to isomorphism. This applies to formal
 sums in the matrix category, even when the original category has no zero object.
+## Main results
+
+* `TauCeti.exists_iso_biprod_biproduct`
+* `TauCeti.sum_eq_of_iso_biproduct`
 -/
 
 public section

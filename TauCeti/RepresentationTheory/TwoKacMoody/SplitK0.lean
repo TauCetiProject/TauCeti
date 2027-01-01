@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.DirectSum.Shift
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.CategoryTheory.Bicategory.Linear.LinCat
-public import TauCeti.CategoryTheory.GrothendieckGroup.Split.Biproduct
+public import TauCeti.CategoryTheory.GrothendieckGroup.Split
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Ambient
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.RepresentationTheory.TwoKacMoody.Family
 
@@ -195,7 +196,8 @@ theorem lie_splitK0E_splitK0F_eq_zero (i j : I)
   exact congrArg (DirectSum.lof ℤ X _ _) (DFunLike.congr_fun
     (SplitK0.map_congr (fun M ↦ ⟨e.app M⟩)) m)
 
-/-- The same-colour commutator is the coroot operator. -/
+/-- If ρ is invertible at every weight for colour `i`, the commutator of the raising and
+lowering operators for `i` is the coroot operator. -/
 theorem lie_splitK0E_splitK0F (i : I)
     (hρ : ∀ {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z),
       IsIso (G.rho i h h')) :
@@ -216,7 +218,8 @@ theorem lie_splitK0E_splitK0F (i : I)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- Each colour gives an integral sl₂ triple on split K₀, possibly zero. -/
+/-- If ρ is invertible at every weight for colour `i`, the operators for `i` form an
+integral sl₂ triple on split K₀, possibly zero. -/
 theorem isSl2TripleOrZero_splitK0 (i : I)
     (hρ : ∀ {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z),
       IsIso (G.rho i h h')) :
