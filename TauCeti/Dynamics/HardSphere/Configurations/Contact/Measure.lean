@@ -94,8 +94,9 @@ theorem reversal_ae_eq_negVelocities (hSphere : ∀ x, μ (sphere x ε) = 0) :
 
 variable {μ ν}
 
-/-- The contact scattering is almost-everywhere measurable for every measure absolutely
-continuous with respect to the phase measure. -/
+/-- If the position spheres of radius `ε` are null, then the contact scattering is
+almost-everywhere measurable for every measure absolutely continuous with respect to the phase
+measure. -/
 theorem aemeasurable_contactScatter (hSphere : ∀ x, μ (sphere x ε) = 0)
     {m : Measure (Fin N → X × EuclideanSpace ℝ (Fin d))}
     (hm : m ≪ Measure.pi fun _ : Fin N ↦ μ.prod ν) : AEMeasurable (contactScatter d ε) m :=
@@ -103,22 +104,22 @@ theorem aemeasurable_contactScatter (hSphere : ∀ x, μ (sphere x ε) = 0)
     (Filter.EventuallyEq.symm (hm.ae_le (contactScatter_ae_eq_id μ ν hSphere)))
 
 /-- **The contact scattering preserves the phase measure**, and every measure absolutely
-continuous with respect to it. -/
+continuous with respect to it, if the position spheres of radius `ε` are null. -/
 theorem map_contactScatter_eq_self (hSphere : ∀ x, μ (sphere x ε) = 0)
     {m : Measure (Fin N → X × EuclideanSpace ℝ (Fin d))}
     (hm : m ≪ Measure.pi fun _ : Fin N ↦ μ.prod ν) : m.map (contactScatter d ε) = m := by
   rw [Measure.map_congr (hm.ae_le (contactScatter_ae_eq_id μ ν hSphere)), Measure.map_id]
 
-/-- The reversal is almost-everywhere measurable for every measure absolutely continuous with
-respect to the phase measure. -/
+/-- If the position spheres of radius `ε` are null, then the reversal is almost-everywhere
+measurable for every measure absolutely continuous with respect to the phase measure. -/
 theorem aemeasurable_reversal (hSphere : ∀ x, μ (sphere x ε) = 0)
     {m : Measure (Fin N → X × EuclideanSpace ℝ (Fin d))}
     (hm : m ≪ Measure.pi fun _ : Fin N ↦ μ.prod ν) : AEMeasurable (reversal d ε) m :=
   measurable_negVelocities.aemeasurable.congr
     (Filter.EventuallyEq.symm (hm.ae_le (reversal_ae_eq_negVelocities μ ν hSphere)))
 
-/-- **The reversal preserves the phase measure** when the velocity law is invariant under
-`v ↦ −v`. -/
+/-- **The reversal preserves the phase measure** when the position spheres of radius `ε` are null
+and the velocity law is invariant under `v ↦ −v`. -/
 theorem map_reversal_eq_self [ν.IsNegInvariant] (hSphere : ∀ x, μ (sphere x ε) = 0) :
     (Measure.pi fun _ : Fin N ↦ μ.prod ν).map (reversal d ε) =
       Measure.pi fun _ : Fin N ↦ μ.prod ν := by
@@ -126,7 +127,7 @@ theorem map_reversal_eq_self [ν.IsNegInvariant] (hSphere : ∀ x, μ (sphere x 
     (measurePreserving_negVelocities μ fun _ ↦ ν).map_eq]
 
 /-- **The reversal preserves the phase measure restricted to the closed hard-core set** when the
-velocity law is invariant under `v ↦ −v`. -/
+position spheres of radius `ε` are null and the velocity law is invariant under `v ↦ −v`. -/
 theorem map_reversal_restrict_hardCoreSet_eq_self [ν.IsNegInvariant]
     (hSphere : ∀ x, μ (sphere x ε) = 0) :
     ((Measure.pi fun _ : Fin N ↦ μ.prod ν).restrict (hardCoreSet ε N)).map (reversal d ε) =
