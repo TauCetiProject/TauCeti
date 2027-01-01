@@ -16,15 +16,15 @@ import TauCeti.MeasureTheory.Integral.OddSymmetric
 # The matrix sine kernel of the orthogonal ensembles
 
 Let `S(t) = sin (π t) / (π t)`, `S(0) = 1`, so that `S(x - y)` is the sine kernel
-(`TauCeti.sineKernel`). The local eigenvalue statistics of the Gaussian orthogonal ensemble in the
-bulk are described by the `2 × 2` matrix kernel
+(`TauCeti.sineKernel`). The local eigenvalue statistics of the Gaussian orthogonal ensembles of even
+size in the bulk are described by the `2 × 2` matrix kernel
 
 `K(x, y) = !![-S'(t), S(t); -S(t), ∫₀ᵗ S(u) du - sign(t) / 2]`, `t = x - y`,
 
-(`TauCeti.goeSineKernel`): the limiting correlation functions are the Pfaffians
-`pf [K(xᵢ, xⱼ)]`, and the limiting gap probabilities the Fredholm Pfaffians of `K`. This file
-defines the kernel and proves its elementary properties. The convergence of the kernels of the
-Gaussian orthogonal ensembles to it is in
+(`TauCeti.goeSineKernel`): along even sizes, the limiting correlation functions are the Pfaffians
+`pf [K(xᵢ, xⱼ)]`, and the limiting gap probability of a bounded measurable set is the Fredholm
+Pfaffian of `K` on this set. This file defines the kernel and proves its elementary properties. The
+convergence of the kernels of the Gaussian orthogonal ensembles of even size to it is in
 `TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.BulkLimit`.
 
 ## Main definitions
@@ -58,7 +58,7 @@ open MeasureTheory Matrix Set
 namespace TauCeti
 
 /-- The **matrix sine kernel of the orthogonal ensembles**, the bulk scaling limit of the matrix
-kernel of the Gaussian orthogonal ensemble:
+kernels of the Gaussian orthogonal ensembles of even size:
 `K(x, y) = !![-S'(t), S(t); -S(t), ∫₀ᵗ S(u) du - sign(t) / 2]` with `S(t) = sinc (π t)` and
 `t = x - y`. -/
 def goeSineKernel (x y : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -33,7 +34,8 @@ form: the dominant weight in the Weyl orbit of `x` lies below `μ`.
 * `RootPairing.Equiv.image_saturatedSet`: an equivalence of root pairings carries saturated sets to
   saturated sets.
 * `RootPairing.mem_saturatedSet_iff_rootLE`: a dominant integral weight is a member exactly when it
-  lies below `μ`.
+  lies below `μ`. For coefficients in `ℤ` there is
+  `RootPairing.mem_saturatedSet_iff_rootLE_of_mem_dominantChamber`.
 * `RootPairing.mem_saturatedSet_iff_dominantRepresentative_rootLE`: an integral weight is a member
   exactly when its dominant representative lies below `μ`.
 * `RootPairing.sub_nsmul_root_mem_saturatedSet_of_le`: the set is convex along root strings.
@@ -180,6 +182,15 @@ theorem mem_saturatedSet_iff_rootLE [CharZero R]
   ⟨rootLE_of_mem_saturatedSet, fun h w ↦
     P.rootLE_trans b ((P.rootLE_iff_sub_mem_posRootCone b).mpr
       (sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral hx w)) h⟩
+
+/-- Over `ℤ`, where all weights are integral, a dominant weight belongs to the saturated set of `μ`
+exactly when it lies below `μ`. -/
+theorem mem_saturatedSet_iff_rootLE_of_mem_dominantChamber {M N : Type*} [AddCommGroup M]
+    [AddCommGroup N] {P : RootPairing ι ℤ M N} {b : P.Base} {μ x : M}
+    (hx : x ∈ dominantChamber P b) : x ∈ P.saturatedSet b μ ↔ P.rootLE b x μ :=
+  have := b.isReduced
+  mem_saturatedSet_iff_rootLE fun i hi ↦
+    Int.eq_ofNat_of_zero_le ((mem_dominantChamber P b x).mp hx i hi)
 
 /-- A dominant integral weight belongs to its own saturated set. -/
 theorem self_mem_saturatedSet [CharZero R] (hμ : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i μ = n) :
