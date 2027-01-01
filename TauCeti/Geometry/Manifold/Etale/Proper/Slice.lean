@@ -20,7 +20,8 @@ locally free smooth action of a Lie group, `X` is a disjoint union of slices thr
 each a submanifold transverse to the orbits of complementary dimension. The pullback of the
 action groupoid `G ⋉ M` along `σ` is Mathlib's induced category
 `CategoryTheory.InducedCategory (ActionCategory G M) σ`: its objects are the points of `X`, and
-its arrows from `x` to `y` are the elements `g ∈ G` with `g • σ x = σ y`. Every such `g` is kept,
+its arrows from `x` to `y` are the elements `g ∈ G` with `g • σ x = σ y`
+(`TauCeti.SliceGroupoid`). Every such `g` is kept,
 so the isotropy group of `x` is the whole stabilizer of `σ x`, including elements acting
 trivially on the slices (`CategoryTheory.ActionCategory.stabilizerMulEquivAutInducedCategory`).
 
@@ -56,6 +57,10 @@ by `TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses`. Countable
 families of slices with this property exist for every locally free smooth action on a second
 countable manifold (`TauCeti.exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot`). No
 freeness of the action, no effectiveness on slices and no compactness of `G` is assumed.
+
+## Main definitions
+
+* `TauCeti.SliceGroupoid`: the slice presentation, the pullback of `G ⋉ M` along `σ`.
 
 ## Main results
 
@@ -256,3 +261,15 @@ theorem isProperEtaleGroupoid_of_isLocalDiffeomorph_smul [IsTopologicalGroup G]
     (isProperMap_source_target hf ((ActionGroupoid.isProperMap_source_target_iff G M).2 ‹_›))
 
 end CategoryTheory.InducedCategory
+
+namespace TauCeti
+
+variable (G : Type*) {M X : Type*} [Monoid G] [MulAction G M]
+
+/-- The **slice presentation** given by an action of `G` on `M` and a map `σ : X → M`: the pullback
+of the action groupoid `G ⋉ M` along `σ`. Its objects are the points of `X` and its arrows `x ⟶ y`
+are the elements `h` of `G` with `h • σ x = σ y`. -/
+abbrev SliceGroupoid (σ : X → M) : Type _ :=
+  InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)
+
+end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.PrincipalBundle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.LeftAction
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.Etale.Proper.Slice.InvariantForm
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Trivial
 import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology
 
 /-!
@@ -235,16 +236,11 @@ theorem isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm
     IsConnectionForm (SmoothForm.mpullback (ManifoldTotalSpace.diffeomorphProd ∞ X G J I)
       (ManifoldTotalSpace.diffeomorphProd ∞ X G J I).contMDiff
       (sliceConnectionForm I G σ hσ A)) := by
-  set d := ManifoldTotalSpace.diffeomorphProd ∞ X G J I
   rw [sliceConnectionForm_def, SmoothForm.mpullback_mpullback]
   refine isConnectionForm_mpullback_of_apply_op_smul_eq_inv_smul hAξ hAg _ fun z g ↦ ?_
   -- The right action of `g` multiplies the fibre coordinate by `g` and fixes the base point.
-  have hd : d (op g • z) = ((d z).1, (d z).2 * g) := by
-    obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G (Bundle.Trivial X G)).surjective z
-    rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.diffeomorphProd_homeomorph,
-      ManifoldTotalSpace.diffeomorphProd_homeomorph]
-    exact Prod.ext rfl (op_smul_eq_mul g p.snd)
-  rw [Function.comp_apply, Function.comp_apply, hd, sliceBundleMap_mk_mul]
+  rw [Function.comp_apply, Function.comp_apply, ManifoldTotalSpace.diffeomorphProd_op_smul,
+    sliceBundleMap_mk_mul]
 
 /-! ### Curvature -/
 
@@ -284,7 +280,9 @@ group `G` acts smoothly on a σ-compact Hausdorff manifold `M` with trivial isot
 `M` carries a `𝔤`-valued one-form `A` with `(a • ·)^* A = Ad(a) ∘ A`, whose slice connection is a
 principal connection on the trivial bundle `X × G` of every smooth family of slices `σ : X → M`.
 When moreover the slice map `(h, y) ↦ h • σ y` is a local diffeomorphism, this connection is
-invariant under the arrows by `TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`. -/
+invariant under the arrows by `TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`, and it is an
+invariant form on the principal orbibundle of the slice presentation by
+`TauCeti.mpullback_sliceConnectionForm_mem_invariantForms`. -/
 theorem exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm
     [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [CompactSpace G] [T2Space M]
     [SigmaCompactSpace M]
