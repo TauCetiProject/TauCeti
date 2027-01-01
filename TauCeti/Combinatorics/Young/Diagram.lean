@@ -14,12 +14,13 @@ public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Interval.Finset.Defs
-public import TauCeti.Order.Interval.Set.OrdConnected
+public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Order.Interval.Finset.Nat
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Counting the cells of a Young diagram by rows

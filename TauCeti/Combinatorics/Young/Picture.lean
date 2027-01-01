@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.Combinatorics.Young.Diagram
 import Mathlib.Data.Set.Finite.Lemmas
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Pictures between skew shapes
