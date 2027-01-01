@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.NullCovector
 public import TauCeti.Analysis.PDE.CompressibleEuler.Residual
 import TauCeti.Algebra.GroupWithZero.Action.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
@@ -39,6 +40,8 @@ derivative of the field up to multiples of `r`.
   formula `TauCeti.CompressibleEuler.EquationOfState.innerExpression_eq`.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_congr`: it only involves the values of
   the derivative on `ker ζ`.
+* `TauCeti.CompressibleEuler.EquationOfState.innerExpression_smulRight_soundVector`: on the
+  derivative `η ⊗ r` it is twice the value of `η` on the null generator.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_eq_zero_iff` and
   `TauCeti.CompressibleEuler.EquationOfState.exists_sub_eq_smulRight_soundVector`: when the inner
   expression vanishes, the equations can be solved for the transverse derivative, uniquely modulo
@@ -370,6 +373,32 @@ theorem innerExpression_smulRight (hU : (U.1, U.2.2) ∈ e.domain)
     (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.innerExpression U ζ (ζ.smulRight Y) = 0 := by
   rw [innerExpression_apply, ← materialSymbol_apply, soundCovector_materialSymbol hU hζ]
+
+/-- **The inner expression in the direction of `r`.** On a derivative `η ⊗ r`, where
+`r = (1, -(c / ρ) N, 0)` is the vector of the covector `ζ` and `η` is any covector, the inner
+expression is `2 η (1, v - c N)`: it differentiates along the null generator. -/
+theorem innerExpression_smulRight_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
+    (hζ : ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
+    (η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    e.innerExpression U ζ (η.smulRight (e.soundVector U (waveNormal ζ))) =
+      2 * η (1, U.2.1 - e.soundSpeed (U.1, U.2.2) • waveNormal ζ) := by
+  have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
+  have hc := (e.soundSpeed_pos hU).ne'
+  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 :=
+    inner_self_eq_one_of_norm_eq_one (norm_waveNormal hζ)
+  have hdiv : ∑ i, η (0, EuclideanSpace.single i 1) *
+      (-(e.soundSpeed (U.1, U.2.2) / U.1) * waveNormal ζ i) =
+        -(e.soundSpeed (U.1, U.2.2) / U.1) * η (0, waveNormal ζ) := by
+    have h : η (0, waveNormal ζ) = ∑ i, waveNormal ζ i • η (0, EuclideanSpace.single i 1) :=
+      (η.comp (.inr ℝ ℝ _)).apply_eq_sum_single (waveNormal ζ)
+    rw [h, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_eq_mul]; ring
+  rw [innerExpression_eq hU, Prod.mk_sub_smul, map_sub, map_smul]
+  simp only [ContinuousLinearMap.smulRight_apply, soundVector_def, Prod.smul_fst, Prod.smul_snd,
+    Prod.fst_sub, Prod.snd_sub, PiLp.smul_apply, real_inner_smul_right, smul_eq_mul, hN, hdiv,
+    map_sub, map_smul]
+  field_simp
+  ring
 
 /-- **The inner expression involves only tangential derivatives.** At a future null covector `ζ`,
 two derivatives which agree on `ker ζ` have the same inner expression. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Composition
-public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv
+public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv.Basic
 import TauCeti.Combinatorics.Enumerative.Composition
 
 /-!
@@ -19,7 +19,7 @@ series of the flow of the modified equation determines the coefficients recursiv
 `f_j = d_j - ∑_{i ≥ 2} 1 / i! ∑_{k₁ + ⋯ + k_i = j} D_{k₁} ⋯ D_{k_{i-1}} f_{k_i}`, where
 `D_k g = g' f_k` is the Lie derivative along `f_k` and the inner sum runs over the compositions of
 `j` into `i` positive parts. The Lie derivative `TauCeti.lieDeriv` is imported from
-`TauCeti.Analysis.Calculus.FDeriv.LieDeriv`.
+`TauCeti.Analysis.Calculus.FDeriv.LieDeriv.Basic`.
 
 This file defines the coefficients `f_j` by this recursion, for arbitrary families `d` of maps
 (no smoothness is assumed; the Fréchet derivative of a map that is not differentiable is `0`), and

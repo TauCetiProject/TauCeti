@@ -21,6 +21,9 @@ analogue of Mathlib's `ContinuousAt.continuousLinearMapCoprod`. Likewise the ope
 `ContinuousLinearMap.pi (f x)` into a finite product, with `C^n` components `f x i`, is `C^n`
 (`ContDiffAt.continuousLinearMapPi`).
 
+The derivative of a `C¹` family `F` of operators, in a direction and on a vector which vary
+continuously, is continuous (`ContDiffOn.continuousOn_fderiv_apply_apply`).
+
 Along maps `σ` and `γ`, the derivative of `y ↦ F (σ y) (γ y)` is `F (σ x)` applied to the
 derivative of `γ`, plus a commutator term from the motion of the operator. For a family `F` that is
 `C¹` near a compact set `S`, this term is bounded by `C ‖∂σ‖ ‖γ‖` whenever `σ x ∈ S`
@@ -76,6 +79,15 @@ theorem ContDiffAt.continuousLinearMapPi {ι : Type*} [Fintype ι] {F' : ι → 
     simp [Finset.sum_apply]
   rw [hsum]
   exact ContDiffAt.sum fun i _ ↦ contDiffAt_const.clm_comp (hf i)
+
+/-- The derivative of a `C^n` family of operators with `1 ≤ n`, along a continuous map `σ`, in a
+direction `a` and on a vector `γ` which vary continuously, is continuous. -/
+theorem ContDiffOn.continuousOn_fderiv_apply_apply {Y : Type*} [TopologicalSpace Y]
+    {F : X → E →L[𝕜] G} {S : Set X} {n : ℕ∞ω} (hF : ContDiffOn 𝕜 n F S) (hS : IsOpen S)
+    (hn : 1 ≤ n) {σ a : Y → X} {γ : Y → E} {t : Set Y} (hσ : ContinuousOn σ t)
+    (hσS : Set.MapsTo σ t S) (ha : ContinuousOn a t) (hγ : ContinuousOn γ t) :
+    ContinuousOn (fun y ↦ fderiv 𝕜 F (σ y) (a y) (γ y)) t :=
+  (((hF.continuousOn_fderiv_of_isOpen hS hn).comp hσ hσS).clm_apply ha).clm_apply hγ
 
 /-- **The commutator of a moving operator family is bounded on a compact window.** Let
 `F : X → E →L[𝕜] G` be `C^n`, with `1 ≤ n`, at every point of a compact set `S`. There is a

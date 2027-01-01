@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Barotropic
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Data
+public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.Transport
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
-# Checks for the inner expression and for characteristic data
+# Checks for the inner expression, characteristic data and the transport equations
 
 Unless stated otherwise, the checks are in one space dimension, for the pressure law `p = ρ² / 2`
 and the state `ρ = 1`, `v = 0` of sound speed `1`, with the covector `ζ = dt - dx`, whose wave
@@ -25,6 +27,9 @@ normal is `-e₁`.
 * For the initial data `(1, a x)` on `x < 0` and the constant state `(1, 0)` on `{x = t}`, all
   conditions hold exactly when `a = 0`: the velocity component of the compatibility condition at the
   edge is `a = 0`.
+* If a solution is equal to the constant state `(1, 0)` on a sound-null hypersurface with conormal
+  `dt - dx`, then `α = ∂ₜρ` satisfies `(∂ₜ + ∂ₓ) α = (3 / 2) α²` there. This is the equation of the
+  simple waves `∂ₜρ + (3 √ρ - 2) ∂ₓρ = 0`.
 * Condition 5 is needed: in the region with the point `(0, 5)` removed, the hypersurface
   `{x = t + 5}` has empty edge, and the constant state on it satisfies nullity and the inner
   equation, while conditions 1 and 4 are vacuous. But the hypersurface does not issue from its edge.
@@ -196,6 +201,71 @@ theorem isCharacteristicData_halfSquare_linear_iff (a : ℝ) :
       rw [zero_smul]
     rw [hU]
     exact isCharacteristicData_halfSquare
+
+/-- The sound speed of `p = ρ² / 2` has the derivative `1 / 2` at the density `1`. -/
+private theorem hasDerivAt_soundSpeed_halfSquare : HasDerivAt halfSquare.soundSpeed (1 / 2) 1 := by
+  have h : halfSquare.soundSpeed =ᶠ[nhds 1] Real.sqrt := by
+    filter_upwards [lt_mem_nhds one_pos] with ρ hρ
+    have hpos : 0 < halfSquare.soundSpeed ρ := by
+      refine halfSquare.soundSpeed_pos ?_
+      rw [BarotropicEquationOfState.polytropic_domain]
+      exact hρ
+    have hsq := BarotropicEquationOfState.soundSpeed_polytropic_sq (k := 1 / 2) (γ := 2)
+      one_half_pos two_pos hρ
+    rw [← Real.sqrt_sq hpos.le, hsq]
+    norm_num
+  have hs := Real.hasDerivAt_sqrt one_ne_zero
+  rw [Real.sqrt_one, mul_one] at hs
+  exact hs.congr_of_eventuallyEq h
+
+/-- The coefficient of the Riccati equation at the state `(1, 0)` and the covector `dt - dx` is
+`3 / 2`. -/
+theorem riccatiCoefficient_halfSquare :
+    halfSquare.toEquationOfState.riccatiCoefficient (1, 0, 0) ζ₁ = 3 / 2 := by
+  have hnorm := (InnerProductSpace.norm_comp_inr_eq ζ₁_zero_mk).trans norm_neg_e₁
+  simp only [EquationOfState.riccatiCoefficient_def,
+    BarotropicEquationOfState.soundSpeed_toEquationOfState]
+  rw [hnorm, soundSpeed_one, hasDerivAt_soundSpeed_halfSquare.deriv]
+  norm_num
+
+/-- **The Riccati equation next to a constant state.** If a solution is equal to the constant state
+`(1, 0)` on a sound-null hypersurface with conormal `dt - dx`, then its time derivative `α = ∂ₜρ`
+satisfies `(∂ₜ + ∂ₓ) α = (3 / 2) α²` there. -/
+theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
+    {U : ℝ × EuclideanSpace ℝ (Fin 1) → ℝ × EuclideanSpace ℝ (Fin 1) × ℝ}
+    (hsol : halfSquare.toEquationOfState.IsSolution D U)
+    (h : halfSquare.toEquationOfState.IsSoundNullHypersurface U C D (fun _ ↦ (1, 0)) fun _ ↦ ζ₁)
+    (hU : ContDiffOn ℝ 2 U D) (hUC : EqOn U (fun _ ↦ (1, 0, 0)) C)
+    {p : ℝ × EuclideanSpace ℝ (Fin 1)} (hp : p ∈ C) :
+    fderivWithin ℝ (fun q ↦ (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D q).1) D p (1, e₁) =
+      3 / 2 * (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D p).1 ^ 2 := by
+  have hconst : halfSquare.toEquationOfState.IsSolution D fun _ ↦ (1, 0, 0) :=
+    EquationOfState.isSolution_const h.uniqueDiffOn 0 (by
+      rw [BarotropicEquationOfState.toEquationOfState_domain,
+        BarotropicEquationOfState.polytropic_domain]
+      exact ⟨one_pos, mem_univ _⟩)
+  have hpD := h.subset hp
+  have hdet (q) (hq : q ∈ C) := hconst.fderivWithin_sub_smulRight_eq hsol (h.congr hUC.symm)
+    continuousOn_const hUC hq
+  have hzero (q : ℝ × EuclideanSpace ℝ (Fin 1)) :
+      lieDerivWithin ℝ (fun _ ↦ ((1 : ℝ), (0 : EuclideanSpace ℝ (Fin 1)), (0 : ℝ)))
+        (fun _ ↦ (1, 0)) D q = 0 := by
+    rw [lieDerivWithin_apply, fderivWithin_const_apply, zero_apply]
+  simp only [fderivWithin_const_apply, hzero, Prod.fst_zero, zero_smul,
+    ContinuousLinearMap.smulRight_zero, sub_zero] at hdet
+  have hL : ContDiffOn ℝ 1 (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D) D :=
+    contDiffOn_lieDerivWithin hU contDiffOn_const h.uniqueDiffOn (by norm_num)
+  have hr : DifferentiableWithinAt ℝ (fun q ↦ halfSquare.toEquationOfState.soundVector (U q)
+      (waveNormal ζ₁)) D p :=
+    h.differentiableWithinAt_soundVector hsol.contDiffOn hsol.mem_domain hp
+  have hric := hsol.riccati h hU contDiffOn_const hp (Z := fun _ ↦ 0)
+    (hL.fst.differentiableOn one_ne_zero p hpD) (differentiableWithinAt_const _)
+    (fun q hq ↦ by rw [zero_add]; exact sub_eq_zero.1 (hdet q hq).2) rfl
+  rw [(hdet p hp).1, h.innerExpression_fderivWithin_congr (hsol.mem_domain p hpD) hp hr
+    (Y := fun _ ↦ halfSquare.toEquationOfState.soundVector (1, 0, 0) (waveNormal ζ₁))
+    (differentiableWithinAt_const _) (fun q hq ↦ by rw [hUC hq]), hUC hp] at hric
+  have hc : fderiv ℝ halfSquare.toEquationOfState.soundSpeed (1, 0) (0, 0) = 0 := map_zero _
+  simpa [riccatiCoefficient_halfSquare, waveNormal_ζ₁, soundSpeed_one, hc] using hric
 
 /-- The plane with the point `(0, 5)` removed. -/
 noncomputable abbrev puncturedPlane : Set (ℝ × EuclideanSpace ℝ (Fin 1)) :=
