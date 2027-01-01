@@ -25,6 +25,9 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 
 ## Main declarations
 
+* `ENNReal.div_le_mul_mul_of_le_mul`: a bound on a ratio transfers along multiplicative comparisons
+  of its numerator and denominator. It compares optimal constants defined as suprema of ratios, also
+  when a multiplier vanishes or the quantities being compared are infinite.
 * `ENNReal.toReal_one_sub_div`: `(1 - a / b).toReal = 1 - a.toReal / b.toReal` for `a ≤ b`.
 * `ENNReal.toReal_one_sub_descFactorial_div_pow`:
   `(1 - n.descFactorial m / n ^ m).toReal = 1 - (n.descFactorial m : ℝ) / n ^ m` for any `n m : ℕ`.
@@ -105,6 +108,20 @@ theorem div_le_div_iff {a b c d : ℝ≥0∞} (hb : b ≠ 0) (hb' : b ≠ ∞)
     (hd : d ≠ 0) (hd' : d ≠ ∞) : a / b ≤ c / d ↔ a * d ≤ c * b := by
   rw [ENNReal.div_le_iff_le_mul (.inl hb) (.inl hb'), mul_comm (_ / _),
     ← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hd) (.inl hd'), mul_comm b c]
+
+/-- Transport a ratio bound along comparisons of the numerator and denominator. The
+denominator multiplier must be finite. If it vanishes, the numerator `b` of the known ratio
+must vanish too. -/
+theorem div_le_mul_mul_of_le_mul {a b c d A B C : ℝ≥0∞}
+    (ha : a ≤ A * b) (hd : d ≤ B * c) (h : b / d ≤ C) (hB : B ≠ ∞)
+    (h₀ : B = 0 → b = 0) : a / c ≤ A * B * C := by
+  rcases eq_or_ne B 0 with hB₀ | hB₀
+  · have ha₀ : a = 0 := by simpa [h₀ hB₀] using ha
+    simp [ha₀]
+  calc a / c ≤ A * b / c := ENNReal.div_le_div_right ha _
+    _ = A * B * (b / (B * c)) := by
+      rw [mul_div_assoc, ← ENNReal.mul_div_mul_left _ _ hB₀ hB, mul_div_assoc, mul_assoc]
+    _ ≤ A * B * C := mul_le_mul_right ((ENNReal.div_le_div_left hd _).trans h) _
 
 /-- A positive finite denominator cancels from the ratio of two quotients. -/
 theorem div_div_div_cancel_right {u v t : ℝ≥0∞} (ht : t ≠ 0) (ht' : t ≠ ∞) :
