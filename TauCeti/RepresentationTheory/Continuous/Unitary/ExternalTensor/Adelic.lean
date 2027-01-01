@@ -74,7 +74,8 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator
           ((π.restrict (.inr G Gf)).subrepresentation M.toSubmodule
             M.contRepresentation_apply_mem_toSubmodule)).UnitarilyEquivalent π := by
   rw [adelicIntegratedOperator_tmul, lieIntegratedOperator_eq_integratedOperatorCc,
-    locallyConstantIntegratedOperator_eq_integratedOperatorCc] at hc h0
+    locallyConstantIntegratedOperator_eq_integratedOperatorCc,
+    ← ContinuousLinearMap.mul_def] at hc h0
   refine hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul hu
     (integratedOperatorCc_mem_adjoin_range _ _ μ _) (fun g ↦ ?_) hc h0
   -- The operator of `f` lies in the von Neumann algebra of `Gf`, which commutes with `G`.

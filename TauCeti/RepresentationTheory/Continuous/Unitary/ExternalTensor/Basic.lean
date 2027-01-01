@@ -106,7 +106,7 @@ theorem UnitarilyEquivalent.externalTensorCompletion (hπ : π.UnitarilyEquivale
 variable (π ρ) in
 /-- The flip `v ⊗ w ↦ w ⊗ v` identifies `π ⊠̂ ρ` with `ρ ⊠̂ π`, up to the exchange of the two
 groups. -/
-theorem unitarilyEquivalent_externalTensorCompletion_swap :
+theorem unitarilyEquivalent_externalTensorCompletion_comm :
     (π.externalTensorCompletion ρ).UnitarilyEquivalent
       ((ρ.externalTensorCompletion π).restrict (MulEquiv.prodComm (M := G) (N := H)).toMonoidHom) :=
   unitarilyEquivalent_iff.2 ⟨(commIsometry 𝕜 V W).completion, fun g u ↦ by
@@ -180,7 +180,7 @@ theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompleti
     {T : τ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H)} (hT : T ≠ 0) :
     τ.UnitarilyEquivalent ρ := by
   obtain ⟨e, he⟩ :=
-    unitarilyEquivalent_iff.1 (unitarilyEquivalent_externalTensorCompletion_swap π ρ)
+    unitarilyEquivalent_iff.1 (unitarilyEquivalent_externalTensorCompletion_comm π ρ)
   have hr : ((π.externalTensorCompletion ρ).restrict (.inr G H)).UnitarilyEquivalent
       ((ρ.externalTensorCompletion π).restrict (.inl H G)) :=
     unitarilyEquivalent_iff.2 ⟨e, fun h u ↦ by simpa using he (1, h) u⟩

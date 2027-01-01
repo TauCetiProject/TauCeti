@@ -114,7 +114,7 @@ theorem exists_linearIsometry_externalTensorCompletion
     simp [ρ, hE]
   have hJ (p : G × H) : J.toContinuousLinearMap ∘L σ.externalTensorCompletion ρ p =
       π p ∘L J.toContinuousLinearMap :=
-    completion_ext fun w m ↦ by simp [J, B, hρ, ContIntertwiningMap.apply_restrict_inl _ p]
+    completion_ext fun w m ↦ by simp [J, B, hρ, ContIntertwiningMap.apply_prod_apply_eq _ p]
   exact ⟨M, hirr.isClosed_range_evalLinearMap hσ hτ u, J,
     fun p x ↦ by simpa using DFunLike.congr_fun (hJ p) x,
     fun A w ↦ ⟨((w ⊗ₜ[ℂ] E A : W ⊗[ℂ] M.toSubmodule) : Completion _), by simp [J, B]⟩⟩
@@ -173,7 +173,8 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator
           ((π.restrict (.inr G H)).subrepresentation M.toSubmodule
             M.contRepresentation_apply_mem_toSubmodule)).UnitarilyEquivalent π := by
   have hr := hπ.restrict (.inl G H)
-  obtain ⟨N, hNc, hN⟩ := hr.exists_isTopologicallyIrreducible_of_isCompactOperator_mul hS hR hc h0
+  obtain ⟨N, hNc, hN⟩ := hr.exists_isTopologicallyIrreducible_of_isCompactOperator_mul hS
+    (fun g ↦ by simpa [restrict_apply] using hR g) hc h0
   have : CompleteSpace N.toSubmodule := hNc.completeSpace_coe
   have := hN.nontrivial
   obtain ⟨x, hx⟩ := exists_ne (0 : N.toSubmodule)

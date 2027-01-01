@@ -38,12 +38,6 @@ respects multiplication, and also the unit, of the family it is attached to.
 * `Module.End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute`,
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
-* `Module.End.HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute`: over an algebraically closed
-  field, a nonzero finite-dimensional eigenspace of the product `f * g` of two commuting
-  endomorphisms contains a common eigenvector of `f` and `g`.
-* `Module.End.HasEigenvalue.exists_mul_eq_of_commute`: over an algebraically closed field, every
-  eigenvalue of the product `f * g` of two commuting endomorphisms of a finite-dimensional space is
-  the product of an eigenvalue of `f` and one of `g`.
 -/
 
 public section
@@ -167,50 +161,5 @@ lemma map_one_of_iInf_genEigenspace_ne_bot
   have hbot := disjoint_genEigenspace (1 : End R M) contra k 1
   rw [htop, disjoint_top] at hbot
   exact h_ne <| eq_bot_iff.mpr <| (iInf_le _ 1).trans <| by simp [hbot]
-
-/-- Over an algebraically closed field, a nonzero finite-dimensional eigenspace of the product of
-two commuting endomorphisms contains a common eigenvector of the two. The space itself may be
-infinite-dimensional. -/
-theorem HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute {K V : Type*} [Field K]
-    [IsAlgClosed K] [AddCommGroup V] [Module K V] {f g : End K V} (h : Commute f g) {γ : K}
-    [FiniteDimensional K ((f * g).eigenspace γ)] (hγ : (f * g).HasEigenvalue γ) :
-    ∃ α β, α * β = γ ∧ f.eigenspace α ⊓ g.eigenspace β ≠ ⊥ := by
-  -- Take an eigenvector of `f` in `E = (f * g).eigenspace γ`, then one of `g` in the
-  -- intersection of `E` with the eigenspace of `f`. The general theorem on joint eigenvectors in
-  -- `JointEigenvector/Exists.lean` cannot be used, because that file imports this one indirectly.
-  have : Nontrivial ((f * g).eigenspace γ) := Submodule.nontrivial_iff_ne_bot.mpr hγ
-  have hfE : ∀ x ∈ (f * g).eigenspace γ, f x ∈ (f * g).eigenspace γ :=
-    mapsTo_genEigenspace_of_comm ((Commute.refl f).mul_left h.symm) γ 1
-  obtain ⟨α, hα⟩ := exists_eigenvalue (f.restrict hfE)
-  obtain ⟨v, hv⟩ := hα.exists_hasEigenvector
-  have hfv : f v = α • (v : V) := by
-    rw [← Submodule.coe_smul, ← hv.apply_eq_smul, LinearMap.coe_restrict_apply]
-  let F := (f * g).eigenspace γ ⊓ f.eigenspace α
-  have : Nontrivial F := (Submodule.nontrivial_iff_ne_bot).2 <| (Submodule.ne_bot_iff _).2
-    ⟨v, ⟨v.property, mem_eigenspace_iff.mpr hfv⟩,
-      fun h0 ↦ hv.2 (Subtype.ext h0)⟩
-  have : FiniteDimensional K F := Submodule.finiteDimensional_inf_left _ _
-  have hgF : ∀ x ∈ F, g x ∈ F := fun x hx ↦
-    ⟨mapsTo_genEigenspace_of_comm (h.mul_left (.refl g)) γ 1 hx.1,
-      mapsTo_genEigenspace_of_comm h α 1 hx.2⟩
-  obtain ⟨β, hβ⟩ := exists_eigenvalue (g.restrict hgF)
-  obtain ⟨w, hw⟩ := hβ.exists_hasEigenvector
-  have hw0 : (w : V) ≠ 0 := fun h0 ↦ hw.2 (Subtype.ext h0)
-  have hgw : g w = β • (w : V) := by
-    rw [← Submodule.coe_smul, ← hw.apply_eq_smul, LinearMap.coe_restrict_apply]
-  have hwfg : (w : V) ∈ f.eigenspace α ⊓ g.eigenspace β :=
-    ⟨w.property.2, mem_eigenspace_iff.mpr hgw⟩
-  exact ⟨α, β, smul_left_injective K hw0 <|
-    (mem_eigenspace_iff.mp (eigenspace_inf_le_mul f g α β hwfg)).symm.trans
-      (mem_eigenspace_iff.mp w.property.1), (Submodule.ne_bot_iff _).2 ⟨w, hwfg, hw0⟩⟩
-
-/-- Over an algebraically closed field, every eigenvalue of the product of two commuting
-endomorphisms of a finite-dimensional space is the product of an eigenvalue of each of them. -/
-theorem HasEigenvalue.exists_mul_eq_of_commute {K V : Type*} [Field K] [IsAlgClosed K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {f g : End K V} (h : Commute f g) {γ : K}
-    (hγ : (f * g).HasEigenvalue γ) :
-    ∃ α β, f.HasEigenvalue α ∧ g.HasEigenvalue β ∧ α * β = γ := by
-  obtain ⟨α, β, hαβ, hne⟩ := hγ.exists_eigenspace_inf_ne_bot_of_commute h
-  exact ⟨α, β, ne_bot_of_le_ne_bot hne inf_le_left, ne_bot_of_le_ne_bot hne inf_le_right, hαβ⟩
 
 end Module.End

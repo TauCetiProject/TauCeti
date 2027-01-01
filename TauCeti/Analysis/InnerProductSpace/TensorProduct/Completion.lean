@@ -37,7 +37,8 @@ operators on it.
   creation map `TensorProduct.tmulCLM` has partial adjoints contracting against a vector in one
   factor and generating amplified rank-one operators (`TensorProduct.flip_tmulCLM_comp_adjoint`,
   `TensorProduct.tmulCLM_comp_adjoint`). A bilinear map into a Hilbert space that multiplies inner
-  products extends to an isometry out of `E ⊗̂ F` (`TensorProduct.liftIsometryCompletion`).
+  products extends to an isometry out of `E ⊗̂ F` (`TensorProduct.liftIsometryCompletion`), which
+  is unique (`TensorProduct.eq_liftIsometryCompletion_iff`).
 * A bounded operator `f : E →L[𝕜] E'` induces the bounded operator `f ⊗ 1` on `E ⊗̂ F`, the
   *amplification* `f.rTensorCompletion F`, which extends `ContinuousLinearMap.rTensor` and sends
   `x ⊗ₜ y` to `f x ⊗ₜ y`. It is the only bounded operator doing so
@@ -916,13 +917,7 @@ a Hilbert space with `⟪B x y, B x' y'⟫ = ⟪x, x'⟫ ⟪y, y'⟫` extends to
 def liftIsometryCompletion (B : E →ₗ[𝕜] F →ₗ[𝕜] K)
     (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜) :
     Completion (E ⊗[𝕜] F) →ₗᵢ[𝕜] K :=
-  ((lift B).isometryOfInner fun u v ↦ by
-    induction u with
-    | add u₁ u₂ h₁ h₂ => simp only [map_add, inner_add_left, h₁, h₂]
-    | tmul x y =>
-      induction v with
-      | add v₁ v₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
-      | tmul x' y' => simp [hB]).fromCompletion
+  ((lift B).isometryOfInner (inner_lift_lift hB)).fromCompletion
 
 /-- On the algebraic tensor product, `liftIsometryCompletion B hB` is the linear map `lift B`. -/
 @[simp]
@@ -935,6 +930,15 @@ theorem liftIsometryCompletion_coe_tmul {B : E →ₗ[𝕜] F →ₗ[𝕜] K}
     (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜) (x : E) (y : F) :
     liftIsometryCompletion B hB (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = B x y := by
   rw [liftIsometryCompletion_coe, lift.tmul]
+
+/-- `liftIsometryCompletion B hB` is the only linear isometry out of `E ⊗̂ F` with
+`x ⊗ y ↦ B x y`. -/
+theorem eq_liftIsometryCompletion_iff {B : E →ₗ[𝕜] F →ₗ[𝕜] K}
+    (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜)
+    {T : Completion (E ⊗[𝕜] F) →ₗᵢ[𝕜] K} :
+    T = liftIsometryCompletion B hB ↔ ∀ x y, T (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = B x y := by
+  rw [← LinearIsometry.toContinuousLinearMap_inj, completion_ext_iff]
+  simp
 
 end LiftIsometry
 

@@ -82,7 +82,7 @@ namespace ContIntertwiningMap
 
 /-- An intertwining map `A` from `σ` into the restriction to `G` of a representation `π` of `G × H`
 satisfies `π (g, h) (A w) = π (1, h) (A (σ g w))`. -/
-theorem apply_restrict_inl {R G H V W : Type*} [Monoid G] [Monoid H] [Ring R]
+theorem apply_prod_apply_eq {R G H V W : Type*} [Monoid G] [Monoid H] [Ring R]
     [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
     [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
     {σ : ContRepresentation R G W} {π : ContRepresentation R (G × H) V}

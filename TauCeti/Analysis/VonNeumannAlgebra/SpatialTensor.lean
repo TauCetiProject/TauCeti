@@ -417,6 +417,7 @@ theorem spatialTensor_top_top :
       ((⊤ : VonNeumannAlgebra F) : Set (F →L[ℂ] F)) = ⊤ := by simp
 /-- On nontrivial `E` and `F`, `spatialTensor M N` consists of all bounded operators iff both `M`
 and `N` do. -/
+@[simp]
 theorem spatialTensor_eq_top_iff [Nontrivial E] [Nontrivial F] {M : VonNeumannAlgebra E}
     {N : VonNeumannAlgebra F} :
     spatialTensor (M : Set (E →L[ℂ] E)) (N : Set (F →L[ℂ] F)) = ⊤ ↔ M = ⊤ ∧ N = ⊤ := by
