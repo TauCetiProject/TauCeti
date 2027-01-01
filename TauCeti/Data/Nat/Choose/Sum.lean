@@ -86,6 +86,8 @@ coefficient one, so it splits off as `fₙ`.
 * `Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow`: its case `x = y`, `m = n`,
   `∑_{k ≤ n} C(n + k, k) yᵏ (2y)ⁿ⁻ᵏ = (4y)ⁿ`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
+* `Nat.sum_range_pow_div_factorial_mul_pow_div_factorial`: the binomial theorem in divided-power
+  form, `∑ j ≤ N, x ^ j / j! * (y ^ (N - j) / (N - j)!) = (x + y) ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
 * `Nat.one_sub_pow_mul_sum_range_pow_mul_choose` gives a closed form for the truncated
@@ -443,6 +445,16 @@ theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring 
       ring
     exact_mod_cast h
   rw [hN, one_div, inv_mul_cancel_left₀ hx]
+
+/-- **The binomial theorem in divided-power form**: in a semifield of characteristic zero,
+`∑ j ≤ N, x ^ j / j! * (y ^ (N - j) / (N - j)!) = (x + y) ^ N / N!`. -/
+theorem sum_range_pow_div_factorial_mul_pow_div_factorial {K : Type*} [Semifield K] [CharZero K]
+    (N : ℕ) (x y : K) :
+    ∑ j ∈ range (N + 1), x ^ j / j ! * (y ^ (N - j) / (N - j)!) = (x + y) ^ N / N ! := by
+  rw [eq_div_iff (Nat.cast_ne_zero.2 N.factorial_ne_zero), sum_mul, add_pow]
+  refine sum_congr rfl fun j hj ↦ ?_
+  rw [Nat.cast_choose K (Nat.lt_succ_iff.1 (mem_range.1 hj))]
+  field_simp
 
 /-- **The derivative of the binomial theorem** in factorial form: in a semifield of characteristic
 zero, `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`. For `y = 1 - x` the
