@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.TangentCone.TransverseDisc
 public import TauCeti.Analysis.Calculus.TransverseIntersection
 public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import Mathlib.Analysis.Calculus.TangentCone.ProperSpace
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
@@ -489,19 +490,16 @@ theorem image_mtangentConeAt_eq_tangentConeAt (hy : y ∈ q.source) {A : E ≃L[
     hs, tangentConeAt_inter_nhds ht]
 
 omit [ChartedSpace E M] in
-/-- If a chart `q` flattens `s` onto a subspace `L`, the tangent cone of `s` read in `q` at a point
-`y` of `s` contains `L`. -/
-private theorem subset_tangentConeAt_preimage_symm (hs : IsSliceChart q (L : Set E) s)
-    (hy : y ∈ q.source) (hys : y ∈ s) : (L : Set E) ⊆ tangentConeAt 𝕜 (q.symm ⁻¹' s) (q y) := by
-  intro v hv
-  have hc : Tendsto (fun c : 𝕜 ↦ q y + c • v) (𝓝[≠] 0) (𝓝 (q y)) := by
-    have h : ContinuousAt (fun c : 𝕜 ↦ q y + c • v) 0 := by fun_prop
-    simpa using h.tendsto.mono_left nhdsWithin_le_nhds
-  refine mem_tangentConeAt_of_add_smul_mem (l := 𝓝[≠] (0 : 𝕜)) (c := id) tendsto_id ?_
-  filter_upwards [hc (q.open_target.mem_nhds (q.map_source hy))] with c hct
-  rw [mem_preimage] at hct ⊢
-  rw [id, isSliceChart_iff.1 hs _ (q.map_target hct), q.right_inv hct]
-  exact L.add_mem ((isSliceChart_iff.1 hs y hy).1 hys) (L.smul_mem c hv)
+/-- If a chart `q` flattens `s` onto `S`, the tangent cone of `s` read in `q` at a point of its
+source is that of `S`. -/
+private theorem tangentConeAt_preimage_symm_eq_tangentConeAt {S : Set E} (hs : IsSliceChart q S s)
+    (hy : y ∈ q.source) : tangentConeAt 𝕜 (q.symm ⁻¹' s) (q y) = tangentConeAt 𝕜 S (q y) := by
+  have ht : q.target ∈ 𝓝 (q y) := q.open_target.mem_nhds (q.map_source hy)
+  have hset : q.symm ⁻¹' s ∩ q.target = S ∩ q.target := by
+    ext w
+    refine and_congr_left fun hw ↦ ?_
+    rw [mem_preimage, hs.mem_iff (q.map_target hw), q.right_inv hw]
+  rw [← tangentConeAt_inter_nhds ht, hset, tangentConeAt_inter_nhds ht]
 
 omit [ChartedSpace E M] in
 /-- If a chart `q` flattens `s` onto a closed subspace `L`, the tangent cone of `s` read in `q` at
@@ -509,13 +507,8 @@ a point `y` of `s` is `L`. -/
 theorem tangentConeAt_preimage_symm_eq (hs : IsSliceChart q (L : Set E) s)
     (hL : IsClosed (L : Set E)) (hy : y ∈ q.source) (hys : y ∈ s) :
     tangentConeAt 𝕜 (q.symm ⁻¹' s) (q y) = L := by
-  have ht : q.target ∈ 𝓝 (q y) := q.open_target.mem_nhds (q.map_source hy)
-  have hset : q.symm ⁻¹' s ∩ q.target = (L : Set E) ∩ q.target := by
-    ext w
-    refine and_congr_left fun hw ↦ ?_
-    rw [mem_preimage, isSliceChart_iff.1 hs _ (q.map_target hw), q.right_inv hw, SetLike.mem_coe]
-  rw [← tangentConeAt_inter_nhds ht, hset, tangentConeAt_inter_nhds ht,
-    L.tangentConeAt_eq hL ((isSliceChart_iff.1 hs y hy).1 hys)]
+  rw [tangentConeAt_preimage_symm_eq_tangentConeAt hs hy,
+    L.tangentConeAt_eq hL ((hs.mem_iff hy).1 hys)]
 
 /-- If `P ∘ q` vanishes on `s` near a point `y` of `s`, then `P` kills the tangent cone of `s`
 at `y`, carried into the chart `q` by the derivative `A` of the transition map. -/
@@ -557,9 +550,7 @@ private theorem isSliceChart_symm_trans {p : OpenPartialHomeomorph M E}
     fun z hz ↦ contDiffAt_of_mem_contDiffGroupoid ((contDiffGroupoid n 𝓘(𝕜, E)).symm hpq) hz,
     isSliceChart_iff.2 fun z hz ↦ ?_⟩
   · simp [hy, hyp]
-  · rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage] at hz
-    rw [mem_preimage, OpenPartialHomeomorph.coe_trans, Function.comp_apply]
-    exact isSliceChart_iff.1 hs _ hz.2
+  · exact (and_iff_right hz.1).symm.trans ((hs.comp p.symm).mem_iff hz)
 
 /-- The case of `isSliceChart_symm_trans` in which the first chart is the preferred chart at `y`,
 and `q` is in the maximal atlas. -/
@@ -583,21 +574,22 @@ private theorem exists_isSliceChart_of_chartAt (hq : q ∈ IsManifold.maximalAtl
     (he : IsSliceChart e (L : Set E) ((chartAt E y).symm ⁻¹' s)) :
     ∃ q' : OpenPartialHomeomorph M E, y ∈ q'.source ∧
       q' ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M ∧ IsSliceChart q' (L : Set E) s := by
-  let G := contDiffGroupoid n 𝓘(𝕜, E)
-  -- The map `g` that reads the preferred chart followed by `e` in the chart `q`.
-  set g := (q.symm.trans (chartAt E y)).trans e
-  have hg : g ∈ G := G.trans (hq _ (chart_mem_atlas E y)).1 (mem_contDiffGroupoid_iff_contDiffOn.2
-    ⟨fun z hz ↦ (hC z hz).contDiffWithinAt, fun z hz ↦ (hCs z hz).contDiffWithinAt⟩)
-  refine ⟨q.trans g, ?_, fun p hp ↦ ⟨?_, ?_⟩, isSliceChart_iff.2 fun z hz ↦ ?_⟩
-  · simp [g, hy, hye, mem_chart_source]
-  · rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_assoc]
-    exact G.trans (G.symm hg) (hq p hp).1
-  · rw [← OpenPartialHomeomorph.trans_assoc]
-    exact G.trans (hq p hp).2 hg
-  · have hzq : z ∈ q.source := hz.1
-    simp only [g, OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage,
-      OpenPartialHomeomorph.coe_trans, Function.comp_apply, q.left_inv hzq] at hz ⊢
-    rw [← isSliceChart_iff.1 he _ hz.2.2, mem_preimage, (chartAt E y).left_inv hz.2.1.2]
+  have hτ := (hq _ (chart_mem_atlas E y)).1
+  -- The preferred chart restricted to the source of `q`, as `q` followed by a transition map.
+  set p := q.trans (q.symm.trans (chartAt E y)) with hp
+  have hpA : p ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M := trans_mem_maximalAtlas_of_contDiffAt hq
+    (fun _ hz ↦ contDiffAt_of_mem_contDiffGroupoid hτ hz)
+    fun _ hz ↦ contDiffAt_of_mem_contDiffGroupoid ((contDiffGroupoid n 𝓘(𝕜, E)).symm hτ) hz
+  have hpz {z : M} (hz : z ∈ p.source) : p z = chartAt E y z ∧ z ∈ (chartAt E y).source := by
+    have hzq : z ∈ q.source := hz.1
+    simpa [hp, hzq, q.left_inv hzq] using hz
+  have hyp : y ∈ p.source := by simp [hp, hy, mem_chart_source]
+  have hype : p y ∈ e.source := (hpz hyp).1 ▸ hye
+  refine ⟨p.trans e, ⟨hyp, hype⟩, trans_mem_maximalAtlas_of_contDiffAt hpA hC hCs,
+    isSliceChart_iff.2 fun z hz ↦ ?_⟩
+  have hzp : z ∈ p.source := hz.1
+  rw [← (he.comp p).mem_iff hz, mem_inter_iff, mem_preimage, mem_preimage, (hpz hzp).1,
+    (chartAt E y).left_inv (hpz hzp).2, and_iff_right hzp]
 
 /-- **The tangent space of a flattened set.** If a chart `q` of the maximal atlas flattens `s`
 onto a closed subspace `L` near a point `y` of `s`, then the span of the tangent cone of `s` at `y`
@@ -670,8 +662,9 @@ theorem IsSliceChart.span_mtangentConeAt_sup_eq_top (hn : n ≠ 0)
       L.map (A.symm : E →ₗ[𝕜] E) ≤ Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) := by
     rintro _ ⟨v, hv, rfl⟩
     obtain ⟨w, hw, rfl⟩ : v ∈ A '' mtangentConeAt 𝓘(𝕜, E) s y :=
-      image_mtangentConeAt_eq_tangentConeAt (s := s) hy hA ▸
-        subset_tangentConeAt_preimage_symm hs hy hys hv
+      (image_mtangentConeAt_eq_tangentConeAt (s := s) hy hA).trans
+        (tangentConeAt_preimage_symm_eq_tangentConeAt hs hy) ▸
+          L.subset_tangentConeAt ((hs.mem_iff hy).1 hys) hv
     exact Submodule.subset_span (by simpa using hw)
   refine eq_top_iff.2 (le_trans ?_ (sup_le_sup (key h₁ hy₁) (key h₂ hy₂)))
   rw [← Submodule.map_sup, hL, Submodule.map_top, LinearMap.range_eq_top.2 A.symm.surjective]
@@ -834,22 +827,14 @@ private theorem level_chartAt_symm (hn : n ≠ 0) (hq : q ∈ IsManifold.maximal
       ⟨mem_chart_target E y, by
         rw [mem_preimage, e.left_inv (mem_chart_source E y)]; exact ⟨hyU, hy⟩⟩
   filter_upwards [hW] with z ⟨hz, hzU, hzq⟩
-  -- Near `w = e.symm z`, the map `e.symm` is the transition to `q`, then to the chart at `w`.
-  set w := e.symm z
+  -- Near `z`, the map `g ∘ e.symm` is the transition to `q` followed by `g ∘ q.symm`.
   have h₁ : ContDiffAt 𝕜 n (q ∘ e.symm) z :=
     contDiffAt_of_mem_contDiffGroupoid (hq _ (chart_mem_atlas E y)).2 ⟨hz, hzq⟩
-  have h₂ : ContDiffAt 𝕜 n (chartAt E w ∘ q.symm) (q w) :=
-    contDiffAt_of_mem_contDiffGroupoid (hq _ (chart_mem_atlas E w)).1
-      ⟨q.map_source hzq, by simp [q.left_inv hzq, mem_chart_source]⟩
-  have h₃ := (hg.contMDiffAt (hU.mem_nhds hzU)).contDiffAt_comp_chartAt_symm
-  have hzw : (chartAt E w ∘ q.symm) ((q ∘ e.symm) z) = chartAt E w w := by
-    simp [w, q.left_inv hzq]
-  have h := ((hzw ▸ h₃).comp z (h₂.comp z h₁)).sub (contDiffAt_const (c := c))
-  refine h.congr_of_eventuallyEq ?_
-  have hc := (e.continuousAt_symm hz).tendsto
-  filter_upwards [hc (q.open_source.mem_nhds hzq),
-    hc ((chartAt E w).open_source.mem_nhds (mem_chart_source E w))] with x hxq hxw
-  simp [q.left_inv hxq, (chartAt E w).left_inv hxw]
+  have h₂ : ContDiffAt 𝕜 n (g ∘ q.symm) (q (e.symm z)) :=
+    (hg.contMDiffAt (hU.mem_nhds hzU)).contDiffAt_comp_symm_of_mem_maximalAtlas hq hzq
+  refine ((h₂.comp z h₁).sub (contDiffAt_const (c := c))).congr_of_eventuallyEq ?_
+  filter_upwards [(e.continuousAt_symm hz).tendsto (q.open_source.mem_nhds hzq)] with x hxq
+  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, q.left_inv hxq]
 
 variable [CompleteSpace E] [CompleteSpace F]
 

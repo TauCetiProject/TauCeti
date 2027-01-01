@@ -341,23 +341,22 @@ theorem contDiffAt_symm_trans_symm_of_mem_maximalAtlas {q' : OpenPartialHomeomor
   contDiffAt_of_mem_contDiffGroupoid
     ((contDiffGroupoid n 𝓘(𝕜, E)).symm (IsManifold.compatible_of_mem_maximalAtlas hq hq')) hz
 
-variable [IsManifold 𝓘(𝕜, E) n M]
-
 /-- A chart `q` of the maximal atlas followed by a chart `e` of the model space which is `C^n` on
-its source, with `C^n` inverse on its target, is again a chart of the maximal atlas. -/
+its source, with `C^n` inverse on its target, is again a chart of the maximal atlas. The manifold
+need not be `C^n`: compatibility with the atlas is checked in the groupoid of `C^n` changes of
+coordinates. -/
 theorem trans_mem_maximalAtlas_of_contDiffAt {e : OpenPartialHomeomorph E E}
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (he : ∀ z ∈ e.source, ContDiffAt 𝕜 n e z)
     (hes : ∀ z ∈ e.target, ContDiffAt 𝕜 n e.symm z) :
     q.trans e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M := by
-  refine (IsManifold.mem_maximalAtlas_iff_contMDiffOn _).2 ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage] at hz
-    rw [OpenPartialHomeomorph.coe_trans]
-    exact ((contMDiffAt_iff_contDiffAt.2 (he _ hz.2)).comp z
-      (contMDiffAt_of_mem_maximalAtlas hq hz.1)).contMDiffWithinAt
-  · rw [OpenPartialHomeomorph.trans_target, mem_inter_iff, mem_preimage] at hz
-    rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.coe_trans]
-    exact ((contMDiffAt_symm_of_mem_maximalAtlas hq hz.2).comp z
-      (contMDiffAt_iff_contDiffAt.2 (hes _ hz.1))).contMDiffWithinAt
+  let G := contDiffGroupoid n 𝓘(𝕜, E)
+  have heG : e ∈ G := mem_contDiffGroupoid_iff_contDiffOn.2
+    ⟨fun z hz ↦ (he z hz).contDiffWithinAt, fun z hz ↦ (hes z hz).contDiffWithinAt⟩
+  refine fun p hp ↦ ⟨?_, ?_⟩
+  · rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_assoc]
+    exact G.trans (G.symm heG) (hq p hp).1
+  · rw [← OpenPartialHomeomorph.trans_assoc]
+    exact G.trans (hq p hp).2 heG
 
 /-- A chart `q` of the maximal atlas, followed by the inverse of a linear isomorphism `L`, a
 partial homeomorphism `ψ` that is `C^n` with `C^n` inverse, the translation by `-b` and a linear
