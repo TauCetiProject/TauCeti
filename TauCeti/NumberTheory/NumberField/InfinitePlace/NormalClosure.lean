@@ -24,7 +24,9 @@ Base change is `IsUnramifiedAtInfinitePlaces.adjoin_range_algebraMap`: the compo
 extension `K'` of the ground field is unramified over `K'` at the infinite places. It and the
 compositum theorem follow from the criterion
 `IsUnramifiedAtInfinitePlaces.adjoin_of_forall_conjugate_apply_eq` for an extension given by
-generators.
+generators, and from `IsUnramifiedAtInfinitePlaces.conjugate_apply_eq_of_isReal_comp`: if `L/K` is
+unramified at the infinite places, a complex embedding of an extension of `L` which is real on `K`
+is real on `L`.
 
 The compositum theorem `IsUnramifiedAtInfinitePlaces.iSup` and preservation under embedding
 images `AlgHom.isUnramifiedAtInfinitePlaces_fieldRange` give the normal-closure result.
@@ -60,7 +62,7 @@ theorem _root_.AlgHom.isUnramifiedAtInfinitePlaces_fieldRange (f : L →ₐ[K] M
 
 /-- Let `L/K` be unramified at the infinite places. A complex embedding of an extension of `L` which
 is real on `K` takes real values on `L`. -/
-private theorem conjugate_apply_eq_of_isReal_comp {N : Type*} [Field N]
+theorem conjugate_apply_eq_of_isReal_comp {N : Type*} [Field N]
     [IsUnramifiedAtInfinitePlaces K L] (g : L →+* N) {φ : N →+* ℂ}
     (hφ : ComplexEmbedding.IsReal (φ.comp (g.comp (algebraMap K L)))) (y : L) :
     ComplexEmbedding.conjugate φ (g y) = φ (g y) := by
