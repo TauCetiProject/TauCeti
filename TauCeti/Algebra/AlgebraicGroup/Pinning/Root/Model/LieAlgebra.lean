@@ -41,8 +41,6 @@ generate `Lie G`.
 * `TauCeti.SplitMaximalTorus.RootModel.lie_torusVector`: the action of `Lie T` on a root space.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple_of_mem_adjointWeightSpace`: every nonzero
   root vector belongs to an `sl₂`-triple whose semisimple element is the coroot.
-* `TauCeti.SplitMaximalTorus.RootModel.isPositiveRoot_root_iff`: the positive roots for the Borel
-  subgroup of the pinning are those of the base.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple`: the `sl₂`-triple of a simple root
   vector.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isPinning`: the pinning of `Lie G`.
@@ -148,29 +146,6 @@ section Pinning
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
-
-/-- **The positive roots of a pinned group are those of the base**: the root space of `αᵢ` lies in
-the Lie algebra of the Borel subgroup of the pinning exactly when `αᵢ` is positive for `b`. -/
-@[simp]
-theorem isPositiveRoot_root_iff (i : ι) :
-    p.torus.IsPositiveRoot p.borel (M.characterEquiv (P.root i)) ↔ b.IsPos i := by
-  obtain ⟨ht, h⟩ := p.torus.exists_isPositiveRoot_iff_pos p.reductive p.isBorel p.borel_le_torus
-  have key {j : ι} (hj : b.IsPos j) : 0 < ht (M.characterEquiv (P.root j)) := by
-    have h0 : 0 ≤ ht (M.characterEquiv (P.root j)) := by
-      have hmem := b.isPos_iff_root_mem_closure.mp hj
-      generalize P.root j = z at hmem
-      induction hmem using AddSubmonoid.closure_induction with
-      | mem x hx =>
-        obtain ⟨i, hi, rfl⟩ := hx
-        exact ((h _ (M.root_mem_nontrivialAdjointWeights i)).2.mp
-          ((M.isSimpleRoot_root_iff i).mpr hi).isPositiveRoot).le
-      | zero => simp
-      | add x y _ _ hx hy => simpa using add_nonneg hx hy
-    exact h0.lt_of_ne' (h _ (M.root_mem_nontrivialAdjointWeights j)).1
-  refine (h _ (M.root_mem_nontrivialAdjointWeights i)).2.trans ⟨fun hi ↦ ?_, key⟩
-  let := P.indexNeg
-  refine (RootPairing.Base.IsPos.or_neg b i).resolve_right fun hn ↦ ?_
-  exact hi.not_gt (by simpa using key hn)
 
 /-- **The simple coroots of the pinning.** The simple root vector of a node `i` belongs to an
 `sl₂`-triple whose lowering element is a root vector of `-αᵢ`, and whose semisimple element is the

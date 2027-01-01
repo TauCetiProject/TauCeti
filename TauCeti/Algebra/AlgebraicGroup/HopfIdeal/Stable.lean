@@ -130,16 +130,6 @@ theorem mapDomain_mkQuotient_pointsAction (hI : I.IsStable σ) {K : Type w} [Com
       pointsAction σ K w ((H.mkQuotient I).hom.mapDomain x) :=
   mapDomain_pointsAction _ (hI.mkQuotient_comp_quotientAction w).symm x
 
-/-- The intersection of a stable closed subgroup with another stable closed subgroup `N` is stable
-under the restricted action on `N`. -/
-theorem map_mkQuotient {J : HopfIdeal k H} (hJ : J.IsStable σ) (hI : I.IsStable σ) :
-    (J.map (H.mkQuotient I).hom).IsStable hI.quotientAction := by
-  refine isStable_iff.mpr fun w x hx ↦ ?_
-  rw [← mem_toIdeal, map_toIdeal] at hx
-  obtain ⟨y, hy, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ (H.mkQuotient_surjective I)).mp hx
-  exact congr($(hI.mkQuotient_comp_quotientAction w).hom y) ▸
-    mem_map_of_mem _ (hJ w _ (mem_toIdeal.mp hy))
-
 end IsStable
 
 /-- A closed subgroup is stable exactly when its inverse image under each of the automorphisms by

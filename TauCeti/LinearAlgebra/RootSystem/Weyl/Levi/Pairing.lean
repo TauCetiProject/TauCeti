@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Restrict
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 import TauCeti.GroupTheory.Perm.Basic
 
@@ -34,8 +33,6 @@ does the root pairing of the indivisible roots, `RootPairing.indivisible` in
 * `RootPairing.Base.leviPairing`: the root pairing of `M_J`.
 * `RootPairing.Base.leviBase`: its base `J`.
 * `RootPairing.Base.leviAut`: the restriction of an automorphism.
-* `RootPairing.Base.leviBasedAction`: the restriction of an action by based automorphisms which
-  preserve `J`.
 
 ## Main results
 
@@ -298,11 +295,6 @@ theorem inv_leviAut :
       simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ (-1) i :=
   Equiv.inv_restrictIdx _ hδ
 
-/-- The restriction to the Levi subgroup acts on the weights as the given automorphism. -/
-@[simp]
-theorem leviAut_smul (x : M) : leviAut hδ • x = δ • x := by
-  rw [← Equiv.weightMap_apply_eq_smul, ← Equiv.weightMap_apply_eq_smul, weightMap_leviAut]
-
 /-- An automorphism of finite order restricts to one of finite order. -/
 theorem isOfFinOrder_leviAut (h : IsOfFinOrder δ) : IsOfFinOrder (leviAut hδ) :=
   Equiv.isOfFinOrder_restrictIdx _ hδ h
@@ -318,55 +310,6 @@ theorem leviAut_mem_basedAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystall
   exact mem_support_leviBase.mpr
     ⟨⟨_, hmem⟩, coe_mem_leviRoots_iff.mp ((hδ i).mpr i.property),
       (coe_leviAut_indexEquiv hδ i).symm⟩
-
-/-- A based automorphism which maps `J` into itself permutes the roots of the Levi subgroup of
-`J`. -/
-theorem indexEquiv_mem_leviRoots_iff {δ : b.basedAut} (hJ : MapsTo (b.basedAutSupportPerm δ) J J)
-    (i : ι) : (δ : P.Aut).indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J := by
-  have hroot (i : ι) :
-      P.root ((δ : P.Aut).indexEquiv i) = Equiv.weightEquiv (δ : P.Aut) (P.root i) := by
-    rw [Equiv.root_indexEquiv_eq_smul, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply]
-  have h : b.basedAutSupportPerm δ '' J = J :=
-    eq_of_subset_of_ncard_le hJ.image_subset (ncard_image_of_injective _ (Equiv.injective _)).ge
-  have himage : P.root '' (Subtype.val '' J) =
-      Equiv.weightEquiv (δ : P.Aut) '' (P.root '' (Subtype.val '' J)) := by
-    conv_lhs => rw [← h]
-    simp only [image_image, coe_basedAutSupportPerm_apply, hroot]
-  rw [mem_leviRoots, mem_leviRoots, hroot]
-  conv_lhs => rw [himage]
-  exact Submodule.apply_mem_span_image_iff_mem_span (Equiv.weightEquiv (δ : P.Aut)).injective
-
-section BasedAction
-
-variable {W : Type*} [Monoid W] [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
-  (a : W →* b.basedAut) (hJ : ∀ w, MapsTo (b.basedAutSupportPerm (a w)) J J)
-
-/-- **Restriction of a based action to the Levi subgroup of `J`.** An action by based automorphisms
-which map `J` into itself restricts to an action on the root pairing of this subgroup by based
-automorphisms. On the weight and coweight spaces it is the given action. -/
-noncomputable def leviBasedAction : W →* (b.leviBase J).basedAut where
-  toFun w := ⟨leviAut (indexEquiv_mem_leviRoots_iff (hJ w)), leviAut_mem_basedAut _ (a w).property⟩
-  map_one' := Subtype.ext <| Equiv.weightHom_injective _ <| by ext; simp
-  map_mul' v w := Subtype.ext <| Equiv.weightHom_injective _ <| by ext; simp
-
-/-- The restricted action is given by the restrictions of the automorphisms. -/
-@[simp]
-theorem coe_leviBasedAction_apply (w : W) : (leviBasedAction a hJ w : (b.leviPairing J).Aut) =
-    leviAut (indexEquiv_mem_leviRoots_iff (hJ w)) :=
-  (rfl)
-
-/-- The restricted action on the weights is the given one. -/
-theorem leviBasedAction_smul (w : W) (x : M) :
-    (leviBasedAction a hJ w : (b.leviPairing J).Aut) • x = (a w : P.Aut) • x := by
-  rw [coe_leviBasedAction_apply, leviAut_smul]
-
-/-- The restricted action permutes the simple roots in `J` as the given action does. -/
-theorem coe_basedAutSupportPerm_leviBasedAction (w : W) (j : (b.leviBase J).support) :
-    ((b.leviBase J).basedAutSupportPerm (leviBasedAction a hJ w) j : ι) =
-      (a w : P.Aut).indexEquiv j := by
-  rw [coe_basedAutSupportPerm_apply, coe_leviBasedAction_apply, coe_leviAut_indexEquiv]
-
-end BasedAction
 
 end Aut
 
