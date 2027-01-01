@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import Mathlib.RingTheory.QuotSMulTop
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 
 /-!
 # Quotients by global functions
