@@ -366,7 +366,7 @@ private theorem mem_and_apply_eq_self_of_apply_mem_closedChamber [Finite G] [Fin
   rw [mem_stabilizer] at hhy
   set v := ρ h (ρ g x₀)
   -- For small `t > 0`, the point `y + t v` lies in the closed chamber.
-  obtain ⟨t, ht0, ht⟩ := exists_pos_add_smul_mem_closedChamber hgx hx₀ hS
+  obtain ⟨t, ht0, ht⟩ := exists_pos_add_smul_mem_closedChamber hgx hS
   -- The element `h g` maps the regular point `x + t x₀` of the open chamber to `y + t v`.
   have himg : ρ (h * g) (x + t • x₀) = y + t • v := by
     simp only [map_mul, mul_apply_eq_comp, map_add, map_smul]

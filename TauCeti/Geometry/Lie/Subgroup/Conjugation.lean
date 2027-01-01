@@ -100,12 +100,6 @@ theorem toConjAct_smul_mem_linearLieAlgebra_iff
   rw [mem_normalizer_iff.1 hg (TauCeti.expUnit (t • x)), ← TauCeti.expUnit_units_conj,
     ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_smul_comm, smul_mul_assoc]
 
-/-- The linear Lie algebra of `H` is contained in that of its normalizer. -/
-theorem mem_linearLieAlgebra_normalizer
-    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A] {H : Subgroup Aˣ} {x : A}
-    (hx : x ∈ H.linearLieAlgebra) : x ∈ (normalizer (H : Set Aˣ)).linearLieAlgebra :=
-  mem_linearLieAlgebra_iff.2 fun t ↦ le_normalizer (mem_linearLieAlgebra_iff.1 hx t)
-
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
 

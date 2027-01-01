@@ -97,10 +97,8 @@ private theorem reflection_mem_normalizerImage {Q : Subgroup (GL m ℝ)} (hQ : Q
     (hZ : Z ∈ Q.linearLieAlgebra) (hZT : Zᵀ ∈ Q.linearLieAlgebra) :
     reflection (LinearMap.BilinForm.apply_coroot
       (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ) ∈ normalizerImage G 𝔞 Q := by
-  have hmono {A : Matrix m m ℝ} (hA : A ∈ Q.linearLieAlgebra) : A ∈ G.linearLieAlgebra :=
-    mem_linearLieAlgebra_iff.2 fun t ↦ hQ (mem_linearLieAlgebra_iff.1 hA t)
   obtain ⟨c, k, hkc, -, hk⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hμ
-    (hmono hZ) (hmono hZT) hZ0 hZμ
+    (linearLieAlgebra_mono hQ hZ) (linearLieAlgebra_mono hQ hZT) hZ0 hZμ
   have hsub : Z - Zᵀ ∈ Q.linearLieAlgebra := by
     simpa [sub_eq_add_neg] using add_mem_linearLieAlgebra hZ (neg_mem_linearLieAlgebra hZT)
   exact mem_map.2 ⟨k, mem_subgroupOf.2 (hkc ▸ mem_linearLieAlgebra_iff.1 hsub c),
@@ -160,12 +158,13 @@ private theorem exists_forall_reflection_mem
     have hnonneg (w : normalizerImage G 𝔞 Q) : 0 ≤ μ H₀ * μ ((w : 𝔞 ≃ₗ[ℝ] 𝔞) H₀) := by
       by_contra! hneg
       have h1 := one_mem (normalizerImage G 𝔞 Q)
-      refine hr ?_
       rcases mul_neg_iff.1 hneg with ⟨h0, hw⟩ | ⟨h0, hw⟩
-      · exact h𝔞.reflection_mem_normalizerImage hQ hμ0 hZ0 hZμ
-          (hmem h1 hZG h0 (hZμ H₀)) (hmem w.property hZTG (by simpa using hw) (hZTμ _))
-      · exact h𝔞.reflection_mem_normalizerImage hQ hμ0 hZ0 hZμ
-          (hmem w.property hZG hw (hZμ _)) (hmem h1 hZTG (by simpa using h0) (hZTμ H₀))
+      · exact hr <| h𝔞.reflection_mem_normalizerImage hQ hμ0 hZ0 hZμ
+          (hmem h1 hZG h0 (by simpa using hZμ H₀))
+          (hmem w.property hZTG (by simpa using hw) (hZTμ _))
+      · exact hr <| h𝔞.reflection_mem_normalizerImage hQ hμ0 hZ0 hZμ
+          (hmem w.property hZG hw (hZμ _))
+          (hmem (c := -μ H₀) h1 hZTG (neg_pos.2 h0) (by simpa using hZTμ H₀))
     rw [hX, map_sum, Finset.mul_sum]
     exact Finset.sum_pos' (fun w _ ↦ hnonneg w)
       ⟨1, Finset.mem_univ _, by simpa using mul_self_pos.2 (hreg μ hμ)⟩

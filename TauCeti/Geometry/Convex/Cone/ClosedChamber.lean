@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 -- `Subspace.dualCoannihilator_dualAnnihilator_eq` are used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Order.Field.Pi
+import TauCeti.Analysis.Convex.Polyhedron.Irredundant
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -103,20 +104,22 @@ theorem mem_closedChamber_of_forall_eq_zero {α : ι → Dual ℝ V} {X p : V} (
 theorem self_mem_closedChamber (α : ι → Dual ℝ V) (X : V) : X ∈ closedChamber α X :=
   mem_closedChamber.mpr fun i ↦ mul_self_nonneg (α i X)
 
-/-- **Moving into the closed chamber.** If finitely many forms do not vanish at `X`, a point `p` of
-the closed chamber of `X` stays in it for a small positive time in every direction `v` lying on the
-side of `X` of the walls through `p`. -/
+/-- **Moving into the closed chamber.** For a finite family of forms, a point `p` of the closed
+chamber of `X` stays in it for a small positive time in every direction `v` lying on the side of `X`
+of the walls through `p`. -/
 theorem exists_pos_add_smul_mem_closedChamber [Finite ι] {α : ι → Dual ℝ V} {X p v : V}
-    (hp : p ∈ closedChamber α X) (hX : ∀ i, α i X ≠ 0) (hv : ∀ i, α i p = 0 → 0 ≤ α i v * α i X) :
+    (hp : p ∈ closedChamber α X) (hv : ∀ i, α i p = 0 → 0 ≤ α i v * α i X) :
     ∃ t : ℝ, 0 < t ∧ p + t • v ∈ closedChamber α X := by
-  obtain ⟨t, ht0, ht⟩ := exists_pos_forall_pos_add_mul (fun i ↦ α i p * α i X)
-    fun i ↦ α i v * α i X
-  refine ⟨t, ht0, mem_closedChamber.2 fun i ↦ ?_⟩
-  rw [map_add, map_smul, smul_eq_mul, add_mul, mul_assoc]
-  by_cases hi : α i p = 0
-  · rw [hi, zero_mul, zero_add]
-    exact mul_nonneg ht0.le (hv i hi)
-  · exact (ht i (.inl ((mem_closedChamber.1 hp i).lt_of_ne (mul_ne_zero hi (hX i)).symm))).le
+  -- The closed chamber is the polyhedron of the forms `α_i(X) α_i`.
+  have hmem (q : V) : q ∈ polyhedron (fun i ↦ α i X • α i) 0 ↔ q ∈ closedChamber α X := by
+    simp [mul_comm]
+  simp only [← hmem] at hp ⊢
+  refine (exists_pos_add_smul_mem_polyhedron_iff hp).2 fun i hi ↦ ?_
+  rw [mem_activeSet, LinearMap.smul_apply, smul_eq_mul, Pi.zero_apply, mul_eq_zero] at hi
+  rw [LinearMap.smul_apply, smul_eq_mul, mul_comm]
+  rcases hi with hX | hp0
+  · rw [hX, mul_zero]
+  · exact hv i hp0
 
 /-- If finitely many forms do not vanish at some point `X`, every point `p` lies in the closed
 chamber of a point at which no form vanishes, namely of `p + t • X` for small `t > 0`. -/

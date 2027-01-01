@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
+import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
 # The minimal parabolic subgroup depends only on the chamber
@@ -108,6 +109,7 @@ private theorem commutator_mem_linearLieSubalgebra_of_forall_smul_eq {S : Subgro
     (hH : H ∈ (normalizer (G : Set (GL m ℝ))).linearLieAlgebra) (hHX : Commute H X)
     (hZ : Z ∈ S.linearLieSubalgebra.toSubmodule) :
     H * Z - Z * H ∈ S.linearLieSubalgebra.toSubmodule := by
+  rw [LieSubalgebra.mem_toSubmodule] at hZ ⊢
   have hHS : H ∈ (normalizer (S : Set (GL m ℝ))).linearLieSubalgebra := by
     refine mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_iff.2 fun t ↦
       conjAct_pointwise_smul_iff.1 (hS _ (mem_linearLieAlgebra_iff.1 hH t) ?_))
@@ -188,8 +190,8 @@ theorem dynamicUnipotent_le_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
     G.dynamicUnipotent (H₀ : Matrix m m ℝ) ≤ G.dynamicUnipotent (H₁ : Matrix m m ℝ) ↔
       ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 < μ H₁ :=
   (dynamicUnipotent_le_iff_forall_restrictedRootSpace_le hs hc hle hG H₀).trans <|
-    forall₂_congr fun _ hμ ↦ imp_congr_right fun _ ↦ 
-      restrictedRootSpace_le_iff_of_forall_mem_iff hμ fun _ hZ hZ0 ↦
+    forall₂_congr fun _ hμ ↦ imp_congr_right fun _ ↦
+      Submodule.le_iff_of_forall_mem_iff (mem_restrictedRoots.1 hμ).2 fun _ hZ hZ0 ↦
         mem_linearLieSubalgebra_dynamicUnipotent_iff hZ hZ0 H₁
 
 /-- For closed `G` and a space `𝔞` of commuting symmetric matrices in the Lie algebra of its
@@ -226,9 +228,9 @@ theorem minimalParabolic_le_dynamicParabolic_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
       simpa using expUnit_smul_mem_dynamicLevi_of_commute (hle H hH) (hc H hH X X.property) 1
   rw [minimalParabolic_def, sup_le_iff, and_iff_right hMA,
     dynamicUnipotent_le_iff_forall_restrictedRootSpace_le hs hc
-      (fun H hH ↦ mem_linearLieAlgebra_normalizer (hle H hH)) hG]
+      (fun H hH ↦ linearLieAlgebra_mono le_normalizer (hle H hH)) hG]
   exact forall₂_congr fun _ hμ ↦ imp_congr_right fun _ ↦
-    restrictedRootSpace_le_iff_of_forall_mem_iff hμ fun _ hZ hZ0 ↦
+    Submodule.le_iff_of_forall_mem_iff (mem_restrictedRoots.1 hμ).2 fun _ hZ hZ0 ↦
       mem_linearLieSubalgebra_dynamicParabolic_iff hZ hZ0 X
 
 namespace IsMaximalAbelianSymmetric
@@ -272,7 +274,7 @@ theorem minimalParabolic_le_iff (hG : IsClosed (G : Set (GL m ℝ))) (H₀ H₁ 
   refine ⟨fun hle _ ↦ h𝔞.pos_of_minimalParabolic_le hle, fun h ↦ ?_⟩
   rw [minimalParabolic_def, minimalParabolic_def]
   exact sup_le_sup_left ((dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
-    (fun H hH ↦ mem_linearLieAlgebra_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG H₀ H₁).2 h) _
+    (fun H hH ↦ linearLieAlgebra_mono le_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG H₀ H₁).2 h) _
 
 /-- **The minimal parabolic subgroup depends only on the chamber, and determines it**: for a closed
 `G`, two elements of `𝔞` have the same group `P` if and only if the same restricted roots are

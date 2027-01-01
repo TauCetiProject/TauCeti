@@ -32,7 +32,6 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
 
 ## Main results
 
-* `Subgroup.restrictedRootSpace_le_iff_of_forall_mem_iff`: when a subspace contains `𝔤_μ`.
 * `Subgroup.transpose_mem_restrictedRootSpace_neg_iff`: `Zᵀ ∈ 𝔤_{-μ}` if and only if `Z ∈ 𝔤_μ`.
 * `Subgroup.neg_mem_restrictedRoots_iff`, `Subgroup.finite_restrictedRoots`.
 * `Subgroup.iSup_restrictedRootSpace`: the decomposition into restricted root spaces;
@@ -114,18 +113,6 @@ theorem mem_restrictedRoots :
 theorem mem_restrictedRoots_iff_exists :
     μ ∈ G.restrictedRoots 𝔞 ↔ μ ≠ 0 ∧ ∃ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ≠ 0 := by
   rw [mem_restrictedRoots, Submodule.ne_bot_iff]
-
-/-- **Containing a restricted root space**: if all nonzero elements of `𝔤_μ`, for a restricted root
-`μ`, lie in a subspace `V` under the same condition `q`, then `𝔤_μ ≤ V` if and only if `q` holds. -/
-theorem restrictedRootSpace_le_iff_of_forall_mem_iff (hμ : μ ∈ G.restrictedRoots 𝔞)
-    {V : Submodule ℝ (Matrix m m ℝ)} {q : Prop}
-    (h : ∀ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ≠ 0 → (Z ∈ V ↔ q)) :
-    G.restrictedRootSpace 𝔞 μ ≤ V ↔ q := by
-  obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
-  refine ⟨fun hle ↦ (h Z hZ hZ0).1 (hle hZ), fun hq Y hY ↦ ?_⟩
-  rcases eq_or_ne Y 0 with rfl | hY0
-  · exact zero_mem _
-  · exact (h Y hY hY0).2 hq
 
 /-- The restricted root space of `0` is the centralizer of `𝔞` in the Lie algebra of `G`. -/
 theorem mem_restrictedRootSpace_zero :
