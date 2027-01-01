@@ -23,10 +23,10 @@ public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 # Top-degree alternating forms and hyperplanes
 
 Let `V` be a vector space of dimension `n + 1`, let `f` be a covector and `v` a vector with
-`f v = 1`, so that `V = K v ⊕ ker f`. A top-degree alternating form `ω` on `V` is determined by
-the interior product `ι_v ω` restricted to the hyperplane `ker f`: a basis `b` of `ker f` extends
-to the basis `(v, b₀, …, b_(n-1))` of `V`, on which `ω` takes the value `(ι_v ω)(b)`. Hence `ω`
-vanishes exactly when this restriction does
+`f v = 1`, so that `V = K v ⊕ ker f`. A top-degree alternating map `ω` on `V`, with
+values in any module, is determined by the interior product `ι_v ω` restricted to the hyperplane
+`ker f`: a basis `b` of `ker f` extends to the basis `(v, b₀, …, b_(n-1))` of `V`, on which `ω`
+takes the value `(ι_v ω)(b)`. Hence `ω` vanishes exactly when this restriction does
 (`AlternatingMap.curryLeft_compLinearMap_subtype_eq_zero_iff`). For a nonzero vector `v`
 some covector takes the value `1` at `v`, so a top-degree form `ω` with `ι_v ω = 0` vanishes
 (`AlternatingMap.eq_zero_of_curryLeft_eq_zero`).
@@ -372,10 +372,11 @@ theorem smul_map_vecCons_eq {N : Type*} [AddCommGroup N] [Module K N]
   simpa [v, u', sub_eq_zero] using hz
 
 /-- **A top-degree form is determined by an interior product on a hyperplane.** On a space of
-dimension `n + 1`, let `f v = 1`. A top-degree alternating form `ω` vanishes exactly when the
-interior product `ι_v ω` vanishes on the hyperplane `ker f`. -/
-theorem curryLeft_compLinearMap_subtype_eq_zero_iff (hn : finrank K V = n + 1)
-    (ω : V [⋀^Fin (n + 1)]→ₗ[K] K) {f : Dual K V} {v : V} (hv : f v = 1) :
+dimension `n + 1`, let `f v = 1`. A top-degree alternating map `ω`, with values in any module,
+vanishes exactly when the interior product `ι_v ω` vanishes on the hyperplane `ker f`. -/
+theorem curryLeft_compLinearMap_subtype_eq_zero_iff {N : Type*} [AddCommGroup N] [Module K N]
+    (hn : finrank K V = n + 1) (ω : V [⋀^Fin (n + 1)]→ₗ[K] N) {f : Dual K V} {v : V}
+    (hv : f v = 1) :
     (ω.curryLeft v).compLinearMap (LinearMap.ker f).subtype = 0 ↔ ω = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h, zero_compLinearMap]⟩
   have := Module.finite_of_finrank_eq_succ hn
@@ -388,38 +389,42 @@ theorem curryLeft_compLinearMap_subtype_eq_zero_iff (hn : finrank K V = n + 1)
   set c := Basis.mkFinCons v b
     (fun a x hx hax ↦ by simpa [hv, LinearMap.mem_ker.1 hx] using congrArg f hax)
     (fun z ↦ ⟨-f z, by simp [hv]⟩)
-  rw [← map_basis_eq_zero_iff c, Basis.coe_mkFinCons]
+  rw [← map_basis_eq_zero_iff' c, Basis.coe_mkFinCons]
   -- `ω` evaluated on the extended basis is `ι_v ω` evaluated on the basis of `ker f`.
-  have h' := congrArg (fun g : (LinearMap.ker f) [⋀^Fin n]→ₗ[K] K ↦ g b) h
+  have h' := congrArg (fun g : (LinearMap.ker f) [⋀^Fin n]→ₗ[K] N ↦ g b) h
   simp only [compLinearMap_apply, curryLeft_apply_apply, zero_apply] at h'
   -- `Matrix.vecCons` is `Fin.cons`.
   exact h'
 
 /-- **A top-degree form with a nonzero vector in its kernel vanishes.** On a space of dimension
-`n + 1`, if `ι_v ω = 0` for a nonzero vector `v`, then the top-degree alternating form `ω` is
-zero. -/
-theorem eq_zero_of_curryLeft_eq_zero (hn : finrank K V = n + 1) (ω : V [⋀^Fin (n + 1)]→ₗ[K] K)
-    {v : V} (hv : v ≠ 0) (hω : ω.curryLeft v = 0) : ω = 0 := by
+`n + 1`, if `ι_v ω = 0` for a nonzero vector `v`, then the top-degree alternating map `ω`, with
+values in any module, is zero. -/
+theorem eq_zero_of_curryLeft_eq_zero {N : Type*} [AddCommGroup N] [Module K N]
+    (hn : finrank K V = n + 1) (ω : V [⋀^Fin (n + 1)]→ₗ[K] N) {v : V} (hv : v ≠ 0)
+    (hω : ω.curryLeft v = 0) : ω = 0 := by
   obtain ⟨f, hf⟩ := Projective.exists_dual_eq_one K hv
   rw [← curryLeft_compLinearMap_subtype_eq_zero_iff hn ω hf, hω, zero_compLinearMap]
 
-/-- **A nonzero top-degree form vanishes exactly on linearly dependent families.** On a
-finite-dimensional space `V`, a nonzero alternating form `ω` of degree `finrank K V` vanishes on a
-family `v` exactly when `v` is linearly dependent. -/
-theorem map_eq_zero_iff_not_linearIndependent [FiniteDimensional K V] {ι : Type*} [Fintype ι]
-    (hι : Fintype.card ι = finrank K V) {ω : V [⋀^ι]→ₗ[K] K} (hω : ω ≠ 0) {v : ι → V} :
-    ω v = 0 ↔ ¬LinearIndependent K v := by
+/-- **A nonzero top-degree form vanishes exactly on linearly dependent families.** On a space
+`V`, a nonzero alternating map `ω` of degree `finrank K V`, with values in any module, vanishes on
+a family `v` exactly when `v` is linearly dependent. -/
+theorem map_eq_zero_iff_not_linearIndependent {N ι : Type*} [AddCommGroup N] [Module K N]
+    [Fintype ι] (hι : Fintype.card ι = finrank K V) {ω : V [⋀^ι]→ₗ[K] N} (hω : ω ≠ 0)
+    {v : ι → V} : ω v = 0 ↔ ¬LinearIndependent K v := by
   refine ⟨fun h hv ↦ ?_, fun hv ↦ ω.map_linearDependent v hv⟩
-  have hb := (map_basis_ne_zero_iff (basisOfLinearIndependentOfCardEqFinrank' v hv hι) ω).2 hω
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact hω (AlternatingMap.ext fun w ↦ by rw [Subsingleton.elim w v, h, zero_apply])
+  have := Module.finite_of_finrank_pos (hι ▸ Fintype.card_pos)
+  have hb := (map_basis_ne_zero_iff' (basisOfLinearIndependentOfCardEqFinrank' v hv hι) ω).2 hω
   rw [coe_basisOfLinearIndependentOfCardEqFinrank'] at hb
   exact hb h
 
 /-- **A nonzero area form vanishes exactly on parallel pairs.** On a space of dimension two, a
-nonzero alternating form `ω` of degree two vanishes on `(u, w)`, for a nonzero `u`, exactly when
-`w` is a multiple of `u`. -/
-theorem map_eq_zero_iff_exists_smul_eq (hV : finrank K V = 2) {ω : V [⋀^Fin 2]→ₗ[K] K}
-    (hω : ω ≠ 0) {u : V} (hu : u ≠ 0) (w : V) : ω ![u, w] = 0 ↔ ∃ a : K, a • u = w := by
-  have := Module.finite_of_finrank_eq_succ hV
+nonzero alternating map `ω` of degree two, with values in any module, vanishes on `(u, w)`, for a
+nonzero `u`, exactly when `w` is a multiple of `u`. -/
+theorem map_eq_zero_iff_exists_smul_eq {N : Type*} [AddCommGroup N] [Module K N]
+    (hV : finrank K V = 2) {ω : V [⋀^Fin 2]→ₗ[K] N} (hω : ω ≠ 0) {u : V} (hu : u ≠ 0)
+    (w : V) : ω ![u, w] = 0 ↔ ∃ a : K, a • u = w := by
   rw [map_eq_zero_iff_not_linearIndependent (by simp [hV]) hω, LinearIndependent.pair_iff' hu]
   simp only [not_forall, not_not]
 
