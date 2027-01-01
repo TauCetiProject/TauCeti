@@ -16,10 +16,10 @@ import TauCeti.Combinatorics.SimpleGraph.Maps
 /-!
 # Havens and coveys
 
-A *haven of order `κ`* in a graph chooses, for each set `X` of at most `κ` vertices, an `X`-flap
-`β X`, so that `β Y ⊆ β X` whenever `X ⊆ Y`. A *covey* is a finite family of pairwise disjoint
-connected sets of vertices, any two of them joined by an edge. A covey with `h` members is the same
-as a system of branch sets of a complete minor on `h` vertices.
+A *haven of order `κ`* in a graph chooses, for each finite set `X` of at most `κ` vertices, an
+`X`-flap `β X`, so that `β Y ⊆ β X` whenever `X ⊆ Y`. A *covey* is a finite family of pairwise
+disjoint connected sets of vertices, any two of them joined by an edge. A covey with `h` members is
+the same as a system of branch sets of a complete minor on `h` vertices.
 
 This file proves the theorem of Alon, Seymour and Thomas that a graph on `n` vertices with a haven
 of order `h ^ (3 / 2) * n ^ (1 / 2)` has a covey with `h` members.
@@ -30,8 +30,8 @@ of order `h ^ (3 / 2) * n ^ (1 / 2)` has a covey with `h` members.
 
 ## Main results
 
-* `SimpleGraph.IsHaven.exists_isCovey_card_eq`: a haven of order `h ^ (3 / 2) * n ^ (1 / 2)` gives
-  a covey with `h` members.
+* `SimpleGraph.IsHaven.exists_isCovey_card_eq`: in a graph on `n` vertices, a haven of order
+  `h ^ (3 / 2) * n ^ (1 / 2)` gives a covey with `h` members.
 
 ## Implementation notes
 
@@ -45,7 +45,7 @@ connecting lemma in `β X` produces another such pair with a smaller value of
 
 * N. Alon, P. Seymour and R. Thomas, *A separator theorem for nonplanar graphs*,
   J. Amer. Math. Soc. 3 (1990), 801-808, <https://doi.org/10.1090/S0894-0347-1990-1065053-0>,
-  Theorem 1.5 and Section 3.
+  item (1.6) and Section 3.
 -/
 
 public section
@@ -143,9 +143,9 @@ private theorem IsNest.isNest_erase [DecidableEq (Set V)] (hX : IsNest G β s X 
     simp only [nestSize]
     lia
 
-/-- Suppose that no edge joins `B` to `β (X ∪ Z)`, and let `D` contain `B` and be a maximal
-connected set avoiding `β (X ∪ Z)` and the members other than `B`. Then the flap chosen for
-`Z ∩ D ∪ X \ B` lies in `β X` and avoids `D`. -/
+/-- Suppose that `X ∪ Z` has at most `κ` vertices and that no edge joins `B` to `β (X ∪ Z)`, and let
+`D` contain `B` and be a maximal connected set avoiding `β (X ∪ Z)` and the members other than `B`.
+Then the flap chosen for `Z ∩ D ∪ X \ B` lies in `β X` and avoids `D`. -/
 private theorem IsNest.haven_replace [Finite V] {D X' : Set V} (hβ : G.IsHaven κ β)
     (hX : IsNest G β s X 𝒞) (hκ : ((X ∪ Z).ncard : ℝ) ≤ κ)
     (hBadj : ∀ x ∈ β (X ∪ Z), ∀ y ∈ B, ¬G.Adj x y)
@@ -188,9 +188,10 @@ private theorem IsNest.haven_replace [Finite V] {D X' : Set V} (hβ : G.IsHaven 
     exact hmem _ (.inr ⟨hbX, fun hbB ↦ hbD (hBD hbB)⟩)
   exact ⟨fun v hv ↦ (key v hv).1, disjoint_right.mpr fun v hv ↦ (key v hv).2⟩
 
-/-- Suppose that `X` meets the member `B`, that `Z ⊆ β X` has at most `s` vertices, and that no edge
-joins `B` to `β (X ∪ Z)`. Let `D` contain `B` and be a maximal connected set avoiding `β (X ∪ Z)`
-and the other members. Then replacing `X` by `Z ∩ D ∪ X \ B` and `B` by `D` decreases the size. -/
+/-- Suppose that `X` meets the member `B`, that `Z ⊆ β X` has at most `s` vertices, that `X ∪ Z` has
+at most `κ` vertices, and that no edge joins `B` to `β (X ∪ Z)`. Let `D` contain `B` and be a
+maximal connected set avoiding `β (X ∪ Z)` and the other members. Then replacing `X` by
+`Z ∩ D ∪ X \ B` and `B` by `D` gives a nest of smaller size. -/
 private theorem IsNest.replace [Finite V] [DecidableEq (Set V)] {D : Set V}
     (hβ : G.IsHaven κ β) (hX : IsNest G β s X 𝒞) (hκ : ((X ∪ Z).ncard : ℝ) ≤ κ) (hB : B ∈ 𝒞)
     (hZβ : Z ⊆ β X) (hZs : (Z.ncard : ℝ) ≤ s) (hBadj : ∀ x ∈ β (X ∪ Z), ∀ y ∈ B, ¬G.Adj x y)
@@ -241,8 +242,8 @@ private theorem IsNest.replace [Finite V] [DecidableEq (Set V)] {D : Set V}
     simp only [nestSize]
     lia
 
-/-- If `Z ⊆ β X` has at most `s` vertices and no edge joins the member `B` to `β (X ∪ Z)`, then
-there is a smaller nest whose covey has no more members. -/
+/-- If `Z ⊆ β X` has at most `s` vertices, `X ∪ Z` has at most `κ` vertices and no edge joins the
+member `B` to `β (X ∪ Z)`, then there is a smaller nest whose covey has no more members. -/
 private theorem IsNest.exists_lt_of_separator [Finite V] (hβ : G.IsHaven κ β)
     (hX : IsNest G β s X 𝒞) (hκ : ((X ∪ Z).ncard : ℝ) ≤ κ) (hB : B ∈ 𝒞) (hZβ : Z ⊆ β X)
     (hZs : (Z.ncard : ℝ) ≤ s) (hBadj : ∀ x ∈ β (X ∪ Z), ∀ y ∈ B, ¬G.Adj x y) :
@@ -260,8 +261,8 @@ private theorem IsNest.exists_lt_of_separator [Finite V] (hβ : G.IsHaven κ β)
   refine ⟨_, _, h, (Finset.card_insert_le ..).trans ?_, hlt⟩
   rw [Finset.card_erase_add_one hB]
 
-/-- If every `Z`-flap of the graph induced on `β X` avoids the neighbours of some member, then so
-does `β (X ∪ Z)`. -/
+/-- If `X ∪ Z` has at most `κ` vertices and every `Z`-flap of the graph induced on `β X` avoids the
+neighbours of some member, then so does `β (X ∪ Z)`. -/
 private theorem IsHaven.exists_forall_not_adj [Finite V] (hβ : G.IsHaven κ β) {Z : Set (β X)}
     (hκ : ((X ∪ Subtype.val '' Z).ncard : ℝ) ≤ κ)
     (hA : ∀ C, (G.induce (β X)).IsFlap Z C →
@@ -280,8 +281,9 @@ private theorem IsHaven.exists_forall_not_adj [Finite V] (hβ : G.IsHaven κ β)
   rintro _ ⟨x, hx, rfl⟩ y hy hxy
   exact hB.notMem_of_mem_left ⟨y, hy, hxy⟩ (hSC hx)
 
-/-- While the covey has fewer than `h` members, there is a smaller nest whose covey has at most `h`
-members. -/
+/-- Let `s ≥ 1` with `h * n ≤ s ^ 2`, where `n` is the number of vertices, and let `β` be a haven of
+order `h * s`. While the covey has fewer than `h` members, there is a smaller nest whose covey has
+at most `h` members. -/
 private theorem IsNest.exists_lt [Finite V] {h : ℕ} (hs : 1 ≤ s) (hhs : h * Nat.card V ≤ s * s)
     (hβ : G.IsHaven (h * s) β) (hX : IsNest G β s X 𝒞) (hcard : 𝒞.card < h) :
     ∃ X' 𝒞', IsNest G β s X' 𝒞' ∧ 𝒞'.card ≤ h ∧ nestSize β X' 𝒞' < nestSize β X 𝒞 := by

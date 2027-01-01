@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Constant finite group schemes
@@ -56,7 +57,7 @@ open scoped CategoryTheory.MonObj
 
 namespace TauCeti.ConstantGroup
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 

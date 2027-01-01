@@ -138,15 +138,15 @@ private theorem exists_value_eq_value_restrictL_and_norm_le_of_cutoff [Decidable
   -- The cutoff `ψ u`, extended by zero, solves an equation on `H` with forcing `G`.
   obtain ⟨h, hh, hhle⟩ := hforce (a := a) (A := M * lam) (by positivity)
     (fun i j => (hsmooth i j).contDiffOn) (fun i j l hl x hx => hbd i j l hl x (hΩ₁H hx)) F U'
-  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hN hψN hgradN
+  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hψN hgradN
   rw [← hU'] at hmem
   obtain ⟨w, G, hw, hwv, hGn⟩ := exists_isWeakSolutionDirichlet_value_ae_eq_indicator_and_norm_eq
-    hM₀ hK₀ hΩ₁H hu hψ hψc (fun x hx => ⟨(hΩH x (hWU (hψs hx.1))).2 hx.2, hψs hx.1⟩) hN _ _ hmem hh
+    hM₀ hK₀ hΩ₁H hu hψ hψc (fun x hx => ⟨(hΩH x (hWU (hψs hx.1))).2 hx.2, hψs hx.1⟩) _ _ hmem hh
   -- The flat estimate on `H`, with `‖G‖ / λ ≤ Cf (D + M Q)` and `‖w‖ ≤ 2 N Q`.
   obtain ⟨W3, hW3, hW3s⟩ := hflat mu (D := ‖G‖ / lam) hν hHc hH ha hK
     (fun i j => (hsmooth i j).contDiffOn) hΛ hKM (fun i j l _ hl x hx => hbd i j l hl x hx)
     (fun l hl => (Wkp.seminorm_le_norm hl G).trans (by rw [div_mul_cancel₀ _ hlam.ne'])) hw
-  have hwle := (norm_coe_le_of_value_ae_eq_indicator hΩ₁H hψ hN _ _ hmem hwv).trans
+  have hwle := (norm_coe_le_of_value_ae_eq_indicator hΩ₁H hψ _ _ hmem hwv).trans
     (mul_le_mul_of_nonneg_left (hU' ▸ W1p.norm_restrictL_le _ u) (by positivity))
   have hGle : ‖G‖ / lam ≤ Cf * (D + M * Q) := by
     rw [div_le_iff₀ hlam, hGn]

@@ -22,14 +22,16 @@ cohomology `Sheaf.H G n` is `Ext^n(ℤ_J, G)`, the pair `(pb, c)` induces
 `Sheaf.H.pullback pb c G n : Hⁿ(C, G) →+ Hⁿ(D, pb G)`, the image of a class under `pb`
 precomposed with `c`. Without `c` an exact functor does not specify a map on cohomology.
 
-The main case is a morphism of sites: a continuous functor `u : C ⥤ D` that is final (for
+The main case is a morphism of sites given by a continuous functor `u : C ⥤ D` that is final (for
 instance representably flat) and whose sheaf pullback `u^* = u.sheafPullback` is exact. Then `c`
 is the inverse of the canonical isomorphism `u^* ℤ_J ≅ ℤ_K`
 (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`), and `Sheaf.H.pullback` is the
-pullback `Hⁿ(C, G) → Hⁿ(D, u^* G)` along the morphism of sites. (The Stacks Project, Tag 08J6,
-constructs this pullback through the derived pushforward instead; that description is not
-formalised here.) In degree zero it is restriction of global sections:
-`Sheaf.H.equiv₀_pullback_sheafPullback`.
+pullback `Hⁿ(C, G) → Hⁿ(D, u^* G)` along the morphism of sites. It can also be described by the
+derived pushforward, as the map induced by `G ⟶ u_* u^* G ⟶ Ru_* u^* G` followed by the
+identification `Hⁿ(C, Ru_* u^* G) = Hⁿ(D, u^* G)` of the Stacks Project, Remark 21.14.4 (08J6);
+see `CategoryTheory.Sheaf.H.pullback_eq_unit_comp` in
+`TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Derived`. In degree zero it is restriction
+of global sections: `Sheaf.H.equiv₀_pullback_sheafPullback`.
 
 ## Main declarations
 
@@ -45,12 +47,13 @@ formalised here.) In degree zero it is restriction of global sections:
   maps, for a commuting square `pb α ≫ φ₂ = φ₁ ≫ β`.
 * `CategoryTheory.Sheaf.H.map_app_pullback`: a natural transformation `τ : pb ⟶ pb'` applied
   after the pullback along `pb` gives the pullback along `pb'`.
-* `CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback`: pullback along an endofunctor
-  isomorphic to the identity is the identity, up to the identification `u₀^* G ≅ G`.
+* `CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback`: pullback along a continuous final
+  endofunctor isomorphic to the identity is the identity, up to the identification `u₀^* G ≅ G`.
 * `CategoryTheory.Sheaf.H.map_sheafPullbackComp'_inv_app_pullback`: pullback along `uv` is
   pullback along `u` and then `v`, for `u ⋙ v ≅ uv`, up to the identification
   `uv^* G ≅ v^* u^* G`.
-* `CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback`: for a morphism of sites, the pullback
+* `CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback`: for a morphism of sites as above and a
+  terminal object `T` of `C` with `u(T)` terminal, the pullback
   in degree zero is restriction of global sections along the unit of `u^* ⊣ u_*`; before
   evaluation, `CategoryTheory.Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map` describes
   the pulled-back morphism from the constant sheaf by the unit.
@@ -84,7 +87,8 @@ statement about the cohomology of quasi-coherent sheaves from affine opens to th
   of sites, the pullback in degree zero is the unit of `u^* ⊣ u_*` on sections over `U`,
   followed by restriction along `ψ`.
 * `CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback`: for a morphism of
-  sites and a terminal object `T` of `C` with `u(T)` terminal, the pullback over `T` agrees with
+  sites with `u` final and a terminal object `T` of `C` with `u(T)` terminal, the pullback over `T`
+  agrees with
   `Sheaf.H.pullback` under the terminal-object comparisons `Sheaf.cohomologyPresheafObjIsoH`. For
   the inverse image along a continuous map `f`, with `T = ⊤`, this compares pullback on the
   cohomology over the top open with pullback on the cohomology of the whole space.
@@ -169,7 +173,7 @@ lemma pullback_id_apply (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
     pullback (𝟭 _) (𝟙 _) G n x = x := by
   simp
 
-/-- Pullback along a continuous endofunctor `u₀` isomorphic to the identity, followed by the
+/-- Pullback along a continuous final endofunctor `u₀` isomorphic to the identity, followed by the
 identification `u₀^* G ≅ G`, is the identity on cohomology. -/
 lemma map_sheafPullbackId'_hom_app_pullback {u₀ : C ⥤ C} (e : u₀ ≅ 𝟭 C) [u₀.IsContinuous J J]
     [(u₀.sheafPushforwardContinuous AddCommGrpCat.{w} J J).IsRightAdjoint] [u₀.Final]
@@ -301,7 +305,8 @@ lemma whiskerLeft_toSheafify_comp_sheafPullback_map (G : Sheaf J AddCommGrpCat.{
     u.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv]
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) nat)
 
-/-- For a morphism of sites `u`, the pullback in degree zero is restriction of global sections:
+/-- For a morphism of sites `u` with `u` final, the pullback in degree zero is restriction of global
+sections:
 under `Sheaf.H.equiv₀` at a terminal object `T` of `C` whose image `u(T)` is terminal in `D`, it
 is the unit `G(T) ⟶ (u^* G)(u(T))` of the adjunction `u^* ⊣ u_*`. -/
 lemma equiv₀_pullback_sheafPullback {T : C} (hT : IsTerminal T) (huT : IsTerminal (u.obj T))
@@ -660,8 +665,9 @@ private lemma freeYonedaSheafIsoConstant_inv_comp_freeYonedaSheafToSheafPullback
 variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] [HasExt.{w} (Sheaf K AddCommGrpCat.{v})]
   [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{v} J K)]
 
-/-- For a morphism of sites `u` and a terminal object `T` of `C` whose image `u(T)` is terminal,
-pullback on the cohomology over `T` (`Sheaf.H'.pullback` along the identity of `u(T)`) agrees with
+/-- For a morphism of sites `u` with `u` final and a terminal object `T` of `C` whose image `u(T)`
+is terminal, pullback on the cohomology over `T` (`Sheaf.H'.pullback` along the identity of `u(T)`)
+agrees with
 pullback on the cohomology of the site (`Sheaf.H.pullback` along the inverse of
 `Functor.sheafPullbackConstantSheafIso`), under the terminal-object comparisons
 `Sheaf.cohomologyPresheafObjIsoH`. -/
