@@ -44,7 +44,7 @@ theorem exact_iff_weightMap (f : X ⟶ Y) (g : Y ⟶ Z) :
   have he (j : ℤ) (y : rightPiece G Y j) :
       weightMap G g j y = 0 ↔ g.hom y.val = 0 := by
     rw [← Subtype.coe_inj, weightMap_val, Submodule.coe_zero]
-  rw [GradedModuleCat.exact_iff_forall_mem_piece]
+  rw [f.isHomogeneous.exact_iff_forall_mem_piece g.isHomogeneous]
   constructor
   · intro h j y
     rw [he, mem_range_weightMap_iff,
