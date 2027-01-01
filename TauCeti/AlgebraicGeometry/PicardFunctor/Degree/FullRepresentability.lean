@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Decomposition
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Over
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.AtPoint
 import TauCeti.AlgebraicGeometry.PicardFunctor.Coproduct
