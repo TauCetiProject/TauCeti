@@ -126,8 +126,8 @@ private theorem ker_normalizedJacquetMk (μ : HaarMeasureWithValues R N) {U : Op
       (unitriangularSubgroup_le_blockTriangularGroup id), ← ker_steinbergIntegral hU hμ,
       LinearMap.mem_ker]
   refine SetLike.ext fun v ↦ ?_
-  rw [SmoothRep.mem_ker_normalizedJacquetMk_iff, IntertwiningMap.mem_ker,
-    twistedSteinbergIntegral_apply]
+  rw [IntertwiningMap.mem_ker, IntertwiningMap.mem_ker, twistedSteinbergIntegral_apply,
+    SmoothRep.normalizedJacquetMk_eq_zero_iff]
   -- The functor `resBlockTriangular` composes a representation with the inclusion of the subgroup,
   -- by definition, so this is `h`.
   exact h v

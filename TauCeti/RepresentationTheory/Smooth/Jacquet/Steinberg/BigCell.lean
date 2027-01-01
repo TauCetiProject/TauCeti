@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
-public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
+import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.AutModulus
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
+import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadical
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjectiveLine
 import TauCeti.Topology.LocallyConstant.CompactSupport.Puncture
 
@@ -66,7 +68,7 @@ public section
 
 noncomputable section
 
-open LocallyConstant Matrix Representation ValuativeRel
+open LocallyConstant Matrix Representation TopologicalSpace ValuativeRel
 
 namespace TauCeti.GL2
 
@@ -284,10 +286,25 @@ theorem steinbergIntegral_generalizedSteinberg_apply [ValuativeRel F]
   let p := Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t
   let φ : ContinuousAut N := (N).normalizerConj
     (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id) p)
-  have hφ : ContinuousAut.modulus N φ⁻¹ = (Nat.card 𝓀[F] : ℚ≥0) ^
-      (normalizedValuation F (blockRadicalAdDet F id p)).toAdd := by
-    rw [map_inv, ← Subgroup.conjModulus_apply, conjModulus_unitriangularSubgroup_eq_zpow,
-      ← _root_.zpow_neg, neg_neg]
+  have hφ : ContinuousAut.modulus N φ = (Nat.card 𝓀[F] : ℚ≥0) ^
+      (-(normalizedValuation F (blockRadicalAdDet F id p)).toAdd) := by
+    rw [← Subgroup.conjModulus_apply, conjModulus_unitriangularSubgroup_eq_zpow]
+  -- `N` has a compact open subgroup of invertible pro-order, so the modulus scales the volumes.
+  obtain ⟨ν, U, hU, hν⟩ :=
+    HaarMeasureWithValues.exists_unitriangularSubgroup_apply_eq_one (F := F) (id : Fin 2 → _)
+      (hq ▸ q.isUnit)
+  have hμ : μ.pushforward φ⁻¹ = ((q ^ (-(normalizedValuation F
+      (blockRadicalAdDet F id p)).toAdd) : Rˣ) : R) • μ := HaarMeasureWithValues.ext fun K ↦ by
+    have h := ν.hasUnitProOrder_of_isUnit U hU (hν ▸ isUnit_one)
+    rw [HaarMeasureWithValues.pushforward_apply,
+      HaarMeasureWithValues.toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply,
+      smul_eq_mul,
+      ← HaarMeasureWithValues.autModulus_apply_eq_zpow hU h hq hφ,
+      ← HaarMeasureWithValues.apply_map hU h φ]
+    refine congrArg μ (SetLike.ext fun x ↦ ?_)
+    rw [CompactOpens.mem_comap, ContinuousAut.compactOpens_map_eq_smul,
+      CompactOpens.mem_smul_iff_inv_smul_mem, ContinuousAut.smul_def]
+    simp
   have key : steinbergBigCellEquiv R F M (𝓢t t v) = compactlySupported.comapₗ R M
       φ⁻¹.toHomeomorph.toCocompactMap (steinbergBigCellEquiv R F M v) :=
     compactlySupported.ext fun n ↦ by
@@ -296,7 +313,7 @@ theorem steinbergIntegral_generalizedSteinberg_apply [ValuativeRel F]
         Subtype.ext (by simp [φ, p])
       rw [compactlySupported.comapₗ_apply, hn, steinbergBigCellEquiv_generalizedSteinberg_apply]
   rw [steinbergIntegral_apply, key, ← HaarMeasureWithValues.integral_pushforward,
-    μ.pushforward_eq_smul_of_modulus_eq_zpow hq hφ, Units.blockModulusChar_apply,
+    hμ, Units.blockModulusChar_apply,
     HaarMeasureWithValues.toCompactOpensAddContent_smul,
     CompactOpensAddContent.integral_smul_measure, steinbergIntegral_apply]
 

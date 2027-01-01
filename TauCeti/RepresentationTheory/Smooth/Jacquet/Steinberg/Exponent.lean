@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
-public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
 import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadical
