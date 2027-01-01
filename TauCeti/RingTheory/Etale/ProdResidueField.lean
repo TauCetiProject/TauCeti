@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.RingTheory.Etale.Locus
-import TauCeti.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.Prod
 
 /-!
 # The closed-point factor `A × κ(A)` over a local ring

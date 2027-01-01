@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
-import Mathlib.RingTheory.Ideal.Prod
-import Mathlib.RingTheory.Localization.Away.Basic
 
 /-!
 # Localizing a prime that survives in a localization
@@ -22,14 +20,10 @@ Mathlib records the contraction-indexed formulation where `q` is syntactically
 `S = Localization M` as `IsLocalization.localizationLocalizationAtPrimeIsoLocalization`; here `q`
 is given in advance, and `P` is either assumed to lie over `q` or constructed as `q S`.
 
-As an application, localizing a product `R₁ × R₂` of two commutative semirings at a prime `q`
-recovers a localization of `R₁` or of `R₂` at a prime whose preimage under the projection is `q`,
-since projecting onto a factor localizes `R₁ × R₂` away from `(1, 0)` or `(0, 1)`.
-
 ## Main results
 
-In the first three results `S` is a localization of `R` at `M`, and in the first two `U` is a
-localization of `S` at `P` forming a scalar tower `R → S → U`.
+Here `S` is a localization of `R` at `M`, and in the first two results `U` is a localization of `S`
+at `P` forming a scalar tower `R → S → U`.
 
 * `Submonoid.isLocalization_atPrime_of_liesOver`: if a prime `P` of `S` lies over a prime `q` of
   `R`, then `U` is a localization of `R` at `q`.
@@ -39,9 +33,6 @@ localization of `S` at `P` forming a scalar tower `R → S → U`.
 * `Submonoid.exists_algEquiv_localization_atPrime`: for a prime `q` of `R` disjoint from `M` and
   any localization `T` of `R` at `q`, there is a prime `P` of `S` lying over `q` with
   `T ≃ₐ[R] Localization.AtPrime P`.
-* `Ideal.exists_ringEquiv_localization_atPrime_prod`: any localization `T` of `R₁ × R₂` at a prime
-  `q` is isomorphic as a semiring to `Localization.AtPrime P` for a prime `P` of `R₁` or `R₂` whose
-  preimage under the corresponding projection is `q`, compatibly with that projection.
 -/
 
 public section
@@ -134,38 +125,3 @@ theorem exists_algEquiv_localization_atPrime (T : Type*) [CommSemiring T] [Algeb
     ⟨M.algEquivAtPrimeOfLiesOver T (Localization.AtPrime P) q P⟩⟩
 
 end Submonoid
-
-namespace Ideal
-
-/-- Every localization `T` of a product `R₁ × R₂` of two commutative semirings at a prime `q` is
-isomorphic as a semiring to the localization of `R₁` or of `R₂` at a prime whose preimage under the
-corresponding projection is `q`. The isomorphism sends the image of `x` in `T` to the image of the
-corresponding component of `x`. -/
-theorem exists_ringEquiv_localization_atPrime_prod {R₁ R₂ : Type*} [CommSemiring R₁]
-    [CommSemiring R₂] (q : Ideal (R₁ × R₂)) [q.IsPrime] (T : Type*) [CommSemiring T]
-    [Algebra (R₁ × R₂) T] [IsLocalization.AtPrime T q] :
-    (∃ (P : Ideal R₁) (_ : P.IsPrime), P.comap (RingHom.fst R₁ R₂) = q ∧
-      ∃ e : T ≃+* Localization.AtPrime P,
-        ∀ x : R₁ × R₂, e (algebraMap _ T x) = algebraMap R₁ _ x.1) ∨
-    ∃ (P : Ideal R₂) (_ : P.IsPrime), P.comap (RingHom.snd R₁ R₂) = q ∧
-      ∃ e : T ≃+* Localization.AtPrime P,
-        ∀ x : R₁ × R₂, e (algebraMap _ T x) = algebraMap R₂ _ x.2 := by
-  obtain ⟨P, _, rfl⟩ | ⟨P, _, rfl⟩ := (ideal_prod_prime q).mp inferInstance
-  · let := (RingHom.fst R₁ R₂).toAlgebra
-    have hP : P.comap (RingHom.fst R₁ R₂) = P.prod ⊤ := by simp [Ideal.prod]
-    have : P.LiesOver (P.prod (⊤ : Ideal R₂)) :=
-      ⟨by rw [under_def, RingHom.algebraMap_toAlgebra, hP]⟩
-    let e := (Submonoid.powers ((1, 0) : R₁ × R₂)).algEquivAtPrimeOfLiesOver T
-      (Localization.AtPrime P) (P.prod ⊤) P
-    refine .inl ⟨P, inferInstance, hP, e.toRingEquiv, fun x ↦ (e.commutes x).trans ?_⟩
-    rw [IsScalarTower.algebraMap_apply _ R₁, RingHom.algebraMap_toAlgebra, RingHom.coe_fst]
-  · let := (RingHom.snd R₁ R₂).toAlgebra
-    have hP : P.comap (RingHom.snd R₁ R₂) = Ideal.prod ⊤ P := by simp [Ideal.prod]
-    have : P.LiesOver (Ideal.prod (⊤ : Ideal R₁) P) :=
-      ⟨by rw [under_def, RingHom.algebraMap_toAlgebra, hP]⟩
-    let e := (Submonoid.powers ((0, 1) : R₁ × R₂)).algEquivAtPrimeOfLiesOver T
-      (Localization.AtPrime P) (Ideal.prod ⊤ P) P
-    refine .inr ⟨P, inferInstance, hP, e.toRingEquiv, fun x ↦ (e.commutes x).trans ?_⟩
-    rw [IsScalarTower.algebraMap_apply _ R₂, RingHom.algebraMap_toAlgebra, RingHom.coe_snd]
-
-end Ideal
