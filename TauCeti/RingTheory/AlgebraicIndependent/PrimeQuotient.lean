@@ -99,7 +99,7 @@ theorem isPrincipalIdealRing_of_trdeg_le_one [UniqueFactorizationMonoid B]
     (hB : Algebra.trdeg k B ≤ 1) : IsPrincipalIdealRing B :=
   .of_prime_ne_bot fun P hP hP0 ↦ by
     obtain ⟨p, hpP, hp⟩ := hP.exists_mem_prime_of_ne_bot hP0
-    have : Ring.KrullDimLE 1 B := krullDimLE_one_of_trdeg_le_one hB
+    have : Ring.KrullDimLE 1 B := krullDimLE_of_trdeg_le (n := 1) (by simpa using hB)
     have hmax := hp.isMaximal_span_singleton
     rw [← hmax.eq_of_le hP.ne_top ((Ideal.span_singleton_le_iff_mem P).2 hpP)]
     exact ⟨⟨p, rfl⟩⟩
