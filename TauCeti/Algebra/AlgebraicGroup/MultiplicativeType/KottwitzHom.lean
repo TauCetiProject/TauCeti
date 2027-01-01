@@ -11,7 +11,9 @@ public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Galois.Trace
+import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Dual
+import TauCeti.RingTheory.Norm.Equiv
 
 /-!
 # The Kottwitz homomorphism of a torus
@@ -51,6 +53,8 @@ quotients `γ(c) / c` for `γ ∈ Gal(L/K)`, whose cocharacters `γ λ - λ` van
 * `TauCeti.MultiplicativeType.kottwitzHom_mapValue`: compatibility with an automorphism `σ` of `K`
   that preserves `o`, for instance the Frobenius. If `λ` represents `κ_T(b)`, then `φ λ` represents
   `κ_T(σ(b))`, for every extension `φ` of `σ` to `L`.
+  It rests on `TauCeti.MultiplicativeType.cocharacterRepresentation_restrictNormalHom_mem_ker`: the
+  action of `φ` on cocharacters preserves the coinvariant kernel of `Gal(L/K)`.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mk`: the isomorphism from
   the `σ`-conjugacy classes in `T(K)` to the coinvariants of `Gal(M/k)` is induced by `κ_T`.
 * `TauCeti.MultiplicativeType.compMap_kottwitzHom_of_tower`: `κ_T` does not change if `L` is
@@ -149,7 +153,8 @@ theorem kottwitzHom_surjective (hsurj : Surjective o) : Surjective (kottwitzHom 
   intro c
   obtain ⟨t, ht⟩ := MonoidHom.toCoinvariants_surjective
     (ρ := (cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))
-    (cocharacterOfPoint_surjective hsplit (comp_normUnits_surjective hN hsurj)) c
+    (cocharacterOfPoint_surjective hsplit (o := o.comp (Algebra.normUnits K : Lˣ →* Kˣ))
+      (hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits)) c
   refine ⟨galoisNorm K t, Multiplicative.toAdd.injective ?_⟩
   rw [← ht, MonoidHom.toAdd_toCoinvariants_apply, kottwitzHom_galoisNorm, toAdd_ofAdd]
 
@@ -216,11 +221,7 @@ theorem apply_ofMul_eq_toAdd_of_kottwitzHom_eq {b : WithConv (H →ₐ[k] K)}
   rw [← hu, Algebra.coe_normUnits, IsGaloisGroup.algebraMap_norm_eq_prod Gal(L/K),
     mapValue_galoisNorm, map_prod, _root_.prod_apply, Units.coe_prod]
   refine Finset.prod_congr rfl fun γ _ ↦ ?_
-  rw [← AlgEquiv.toAlgHom_restrictScalars, splitPointsMulEquiv_mapValue_apply_eq_smul,
-    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal,
-    ← restrictRestrictAlgEquivMapHom_eq_restrictNormal, ← map_inv, hχ]
-  -- The action of `γ` on units is `γ` on their values, by definition.
-  rfl
+  rw [val_splitPointsMulEquiv_mapValue_gal, ← map_inv, hχ, AlgEquiv.smul_def]
 
 /-- **Characters defined over `K` have valuation zero on the kernel of the Kottwitz homomorphism.**
 If `κ_T(b) = 1`, then `o(χ(b)) = 0` for every character `χ` over `M` which is fixed by `Gal(L/K)`.
@@ -248,31 +249,29 @@ theorem kottwitzHom_mapValue_galoisNorm {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L
       .ofAdd (Coinvariants.mk _ (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ)
         (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) t).toAdd)) := by
   rw [← AlgEquiv.galoisNorm_mapValue_algEquiv σ φ hφ, kottwitzHom_galoisNorm,
-    toAdd_cocharacterOfPoint_mapValue_gal hsplit (comp_normUnits_comp_unitsMap hφ ho)]
+    toAdd_cocharacterOfPoint_mapValue_gal hsplit
+      -- An algebra isomorphism and the ring isomorphism it defines are the same map.
+      (σ.toRingEquiv.comp_normUnits_comp_unitsMap φ.toRingEquiv (RingHom.ext fun x ↦ (hφ x).symm)
+        ho)]
 
 omit [Coalgebra.IsCocomm k H] [FiniteDimensional K L] [IsGalois K L]
   [Group.FG (CharacterGroup k M H)] [IsMulTorsionFree (CharacterGroup k M H)] in
 /-- If `φ` extends an automorphism of `K`, it normalizes `Gal(L/K)`, so its action on cocharacters
-preserves the coinvariant kernel of `Gal(L/K)`. -/
-private theorem cocharacterRepresentation_restrictNormalHom_mem_ker {σ : K ≃ₐ[k] K}
+preserves the coinvariant kernel of `Gal(L/K)`. This makes the action of `φ` on the coinvariants
+`(X_*)_{Gal(L/K)}` well defined. -/
+theorem cocharacterRepresentation_restrictNormalHom_mem_ker {σ : K ≃ₐ[k] K}
     {φ : L ≃ₐ[k] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
     {l : CocharacterGroup k M H} (hl : l ∈ Coinvariants.ker
       ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :
     cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ) l ∈ Coinvariants.ker
-      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L)) := by
-  set ρ := cocharacterRepresentation k M H
-  set f := restrictRestrictAlgEquivMapHom k M K L
-  refine (Submodule.span_le (p := (Coinvariants.ker (ρ.comp f)).comap
-    (ρ (AlgEquiv.restrictNormalHom M φ)))).2 ?_ hl
-  rintro _ ⟨⟨γ, l⟩, rfl⟩
-  have h : AlgEquiv.restrictNormalHom M φ * f γ =
-      f (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ γ) *
-        AlgEquiv.restrictNormalHom M φ :=
-    AlgEquiv.ext fun x ↦ (algebraMap M L).injective <| by
-      simp [f, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes]
-  rw [SetLike.mem_coe, Submodule.mem_comap, map_sub, MonoidHom.comp_apply,
-    ← mul_apply_eq_comp, ← map_mul, h, map_mul, mul_apply_eq_comp, ← MonoidHom.comp_apply]
-  exact Coinvariants.sub_mem_ker _ _
+      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L)) :=
+  coinvariantsKer_map_le _ (ρ' := (cocharacterRepresentation k M H).comp
+      (restrictRestrictAlgEquivMapHom k M K L))
+    (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ)
+    (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ)) (fun γ l ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul,
+        restrictNormalHom_mul_restrictRestrictAlgEquivMapHom hφ, map_mul, mul_apply_eq_comp])
+    (Submodule.mem_map_of_mem hl)
 
 /-- **Compatibility with an automorphism of `K`, for an arbitrary point.** Let `σ` be an
 automorphism of `K` over `k` that preserves `o`, for instance the Frobenius, and let `φ` extend `σ`

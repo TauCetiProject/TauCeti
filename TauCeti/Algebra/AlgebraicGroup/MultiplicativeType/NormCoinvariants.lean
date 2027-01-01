@@ -163,12 +163,9 @@ private theorem splitPointsMulEquiv_mapValue_gal (γ : Gal(L/K)) (t : WithConv (
     letI := characterGroupGalAction (k := k) (K := K) (M := M) (L := L) (H := H)
     splitPointsMulEquiv L hsplit (AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars k) t) χ =
       γ • splitPointsMulEquiv L hsplit t (γ⁻¹ • χ) := by
-  rw [← AlgEquiv.toAlgHom_restrictScalars, splitPointsMulEquiv_mapValue_apply_eq_smul hsplit,
-    ← map_inv, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
-  -- By definition, `γ` acts on characters as its restriction to `M`, and on `Lˣ` in the same way
-  -- over `K` as over `k`.
-  exact congrArg (fun δ ↦ γ • splitPointsMulEquiv L hsplit t (δ • χ))
-    (IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal γ⁻¹).symm
+  refine Units.ext ?_
+  rw [val_splitPointsMulEquiv_mapValue_gal, AlgEquiv.smul_units_def, Units.coe_map,
+    MonoidHom.coe_ofClass, ← map_inv, MulAction.compHom_smul_def]
 
 variable [Coalgebra.IsCocomm k H] [FiniteDimensional K L]
   [Group.FG (CharacterGroup k M H)] [IsMulTorsionFree (CharacterGroup k M H)]
@@ -217,23 +214,6 @@ end Norm
 
 section Cocharacter
 
-omit [IsScalarTower k K L] in
-/-- If `o` is invariant under `σ`, then `o ∘ N` is invariant under every extension `φ` of `σ` to
-`L`, where `N` is the norm from `L` to `K`. -/
-theorem comp_normUnits_comp_unitsMap {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L}
-    (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x)) {o : Kˣ →* Multiplicative ℤ}
-    (ho : o.comp (Units.map (σ : K →* K)) = o) :
-    (o.comp (Algebra.normUnits K)).comp (Units.map (φ : L →* L)) = o.comp (Algebra.normUnits K) :=
-  -- An algebra isomorphism and the ring isomorphism it defines are the same map.
-  σ.toRingEquiv.comp_normUnits_comp_unitsMap φ.toRingEquiv (RingHom.ext fun x ↦ (hφ x).symm) ho
-
-/-- If `o` is surjective, so is `o ∘ N`, where `N` is the norm from `L` to `K`. -/
-theorem comp_normUnits_surjective
-    (hN : ∀ F : IntermediateField K L, Surjective (Algebra.norm F : L → F))
-    {o : Kˣ →* Multiplicative ℤ} (hsurj : Surjective o) :
-    Surjective (o.comp (Algebra.normUnits K : Lˣ →* Kˣ)) :=
-  hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits
-
 /-- The cocharacter of the quotient `γ(s) / s`, for `γ ∈ Gal(L/K)`, is `γ λ - λ` for the
 cocharacter `λ` of `s`, where `γ` acts on cocharacters over `M` through its restriction to `M`. -/
 theorem toAdd_cocharacterOfPoint_normUnits_mapValue_gal_div (o : Kˣ →* Multiplicative ℤ)
@@ -269,8 +249,9 @@ theorem ofAdd_mem_map_ker_galoisNorm [Coalgebra.IsCocomm k H] [FiniteDimensional
     simpa only [AddSubgroup.mem_toIntSubmodule, Subgroup.mem_toAddSubgroup'] using h hl
   refine Submodule.span_le.2 ?_
   rintro _ ⟨⟨γ, l⟩, rfl⟩
-  obtain ⟨s, hs⟩ := cocharacterOfPoint_surjective hsplit (comp_normUnits_surjective hN hsurj)
-    (.ofAdd l)
+  obtain ⟨s, hs⟩ := cocharacterOfPoint_surjective hsplit
+    (o := o.comp (Algebra.normUnits K : Lˣ →* Kˣ))
+    (hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits) (.ofAdd l)
   rw [SetLike.mem_coe, AddSubgroup.mem_toIntSubmodule, Subgroup.mem_toAddSubgroup',
     Subgroup.mem_map]
   refine ⟨AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars k) s / s, ?_,
@@ -288,6 +269,22 @@ variable [Coalgebra.IsCocomm k H] [FiniteDimensional K L] [IsGalois K L]
   {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
   (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap k K))
   {o : Kˣ →* Multiplicative ℤ} (ho : o.comp (Units.map (σ : K →* K)) = o)
+
+omit [IsScalarTower k K L] [FiniteDimensional K L] [IsGalois K L] in
+include hφ ho in
+/-- If `o` is invariant under `σ`, then `o ∘ N` is invariant under every extension `φ` of `σ` to
+`L`, where `N` is the norm from `L` to `K`. -/
+private theorem comp_normUnits_comp_unitsMap :
+    (o.comp (Algebra.normUnits K)).comp (Units.map (φ : L →* L)) = o.comp (Algebra.normUnits K) :=
+  -- An algebra isomorphism and the ring isomorphism it defines are the same map.
+  σ.toRingEquiv.comp_normUnits_comp_unitsMap φ.toRingEquiv (RingHom.ext fun x ↦ (hφ x).symm) ho
+
+omit [FiniteDimensional K L] [IsGalois K L] in
+include hN in
+/-- If `o` is surjective, so is `o ∘ N`. -/
+private theorem comp_normUnits_surjective (hsurj : Surjective o) :
+    Surjective (o.comp (Algebra.normUnits K : Lˣ →* Kˣ)) :=
+  hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits
 
 variable (hsurj : Surjective o)
   (hlang : ∀ n ≠ 0, ((o.comp (Algebra.normUnits K : Lˣ →* Kˣ)).ker : Set Lˣ) ⊆
