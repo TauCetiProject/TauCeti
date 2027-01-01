@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Orbit.Space
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.HomClasses
 import TauCeti.NumberTheory.LocalField.Unramified.Completion.AlgebraicClosure
 
 /-!
@@ -49,8 +50,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 * `IsNewtonRepresentative.newtonMap_eq`: the value at a class with a rational Newton representative
   `ν : D → G` is the class of `ν`.
 * `newtonMap_eq_ofHom_iff_of_isCentralPoint`: for central `ν` the converse holds.
-* `isBasic_iff_exists_newtonMap_eq_ofHom`: the basic classes are those whose value is the class of a
-  central homomorphism over `E`.
+* `isBasic_iff_exists_isCentralPoint_newtonMap_eq_ofHom`: the basic classes are those whose value is
+  the class of a central homomorphism over `E`.
 * `mem_newtonKernel_iff_newtonMap_eq`: the Newton kernel is the fibre over the trivial class.
 
 ## References
@@ -245,7 +246,7 @@ theorem newtonMap_eq_ofHom_iff_of_isCentralPoint {x : KottwitzSet E H}
 
 /-- **A class is basic exactly when its Newton point is the class of a central homomorphism
 `D → G` over `E`.** -/
-theorem isBasic_iff_exists_newtonMap_eq_ofHom {x : KottwitzSet E H} :
+theorem isBasic_iff_exists_isCentralPoint_newtonMap_eq_ofHom {x : KottwitzSet E H} :
     x.IsBasic ↔ ∃ ν : H →ₐc[E] SlopeProtorus.CoordinateRing E,
       HopfAlgebra.IsCentralPoint (toConv ν.toAlgHom) ∧ x.newtonMap = .ofHom ν := by
   rw [isBasic_iff_exists_isNewtonRepresentative_isCentralPoint]

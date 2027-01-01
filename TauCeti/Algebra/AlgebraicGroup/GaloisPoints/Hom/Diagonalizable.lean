@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hom.Action
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.ScalarMap
 public import Mathlib.FieldTheory.Normal.Defs
 import Mathlib.FieldTheory.KrullTopology
-import Mathlib.RingTheory.FiniteStability
 import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
@@ -124,8 +123,8 @@ theorem mapScalars_smul (ι : L →ₐ[k] M) (g : GaloisPoints k H L)
 /-- **Descent of conjugacy.** Let `L` be an algebraically closed field and `G` of finite type. If
 the extensions of scalars of two homomorphisms `D(X)_L → G_L` to some nonzero `L`-algebra `M` are
 conjugate by an element of `G(M)`, then they are conjugate by an element of `G(L)`. -/
-theorem exists_smul_eq_of_smul_mapScalars_eq {k L M H X : Type*} [CommRing k] [Field L]
-    [IsAlgClosed L] [Algebra k L] [CommRing M] [Nontrivial M] [Algebra k M] [CommRing H]
+theorem exists_smul_eq_of_smul_mapScalars_eq {k L M H X : Type*} [CommSemiring k] [Field L]
+    [IsAlgClosed L] [Algebra k L] [CommSemiring M] [Nontrivial M] [Algebra k M] [CommSemiring H]
     [HopfAlgebra k H] [Algebra.FiniteType k H] [CommMonoid X] (ι : L →ₐ[k] M)
     {f f' : L ⊗[k] H →ₐc[L] MonoidAlgebra L X} {x : GaloisPoints k H M}
     (h : x • BialgHom.mapScalars ι f = BialgHom.mapScalars ι f') :
@@ -338,8 +337,8 @@ theorem mk_eq_mk_iff_of_isCentralPoint {k H X L : Type*} [CommSemiring k] [CommR
 /-- **Extension of scalars from an algebraically closed field `L` is injective on conjugacy
 classes**, for a group of finite type. The target is any nonzero commutative `L`-algebra, for
 instance a larger field. -/
-theorem mapScalars_injective {k H X L M : Type*} [CommRing k] [Field L] [IsAlgClosed L]
-    [Algebra k L] [CommRing M] [Nontrivial M] [Algebra k M] [CommRing H] [HopfAlgebra k H]
+theorem mapScalars_injective {k H X L M : Type*} [CommSemiring k] [Field L] [IsAlgClosed L]
+    [Algebra k L] [CommSemiring M] [Nontrivial M] [Algebra k M] [CommSemiring H] [HopfAlgebra k H]
     [Algebra.FiniteType k H] [CommMonoid X] (ι : L →ₐ[k] M) :
     Function.Injective
       (mapScalars ι : DiagonalizableHomClasses k H X L → DiagonalizableHomClasses k H X M) := by
@@ -366,7 +365,7 @@ any extension of `k`, and `G` of finite type. Let `c` be a class over `L` fixed 
 agree over every algebraically closed field `M'` containing `L` and `F`. -/
 theorem mapScalars_eq_mapScalars_of_isAlgClosed {k H X L F M M' : Type*} [Field k] [Field L]
     [Algebra k L] [Normal k L] [Field F] [Algebra k F] [Field M] [Algebra k M] [Field M']
-    [IsAlgClosed M'] [Algebra k M'] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+    [IsAlgClosed M'] [Algebra k M'] [CommSemiring H] [HopfAlgebra k H] [Algebra.FiniteType k H]
     [CommMonoid X] {c : DiagonalizableHomClasses k H X L}
     (hc : ∀ σ : Gal(L/k), σ • c = c) {d : DiagonalizableHomClasses k H X F} {ι : L →ₐ[k] M}
     {j : F →ₐ[k] M} (h : mapScalars ι c = mapScalars j d) (ι' : L →ₐ[k] M') (j' : F →ₐ[k] M') :
