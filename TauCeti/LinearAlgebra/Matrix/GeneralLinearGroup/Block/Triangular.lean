@@ -48,6 +48,10 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: along any ring homomorphism, a block
   upper unitriangular matrix in the image of `GL n R` is the image of a block upper unitriangular
   matrix.
+* `TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono`: for a strictly
+  increasing ranking the block upper unitriangular matrices are the upper unitriangular ones.
+* `TauCeti.unitriangularSubgroup_le_ker_det`: block upper unitriangular matrices have determinant
+  one.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -169,6 +173,23 @@ def unitriangularSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) where
 
 @[simp] theorem mem_unitriangularSubgroup {g : GL n R} :
     g ∈ unitriangularSubgroup lev R ↔ (g : Matrix n n R).BlockUnitriangular lev := .rfl
+
+/-- Strictly increasing rankings yield the upper-unitriangular group. -/
+@[simp]
+theorem unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono {m β : Type*} [Fintype m]
+    [LinearOrder m] [LinearOrder β] {b : m → β} (hb : StrictMono b) :
+    unitriangularSubgroup b R = upperUnitriangularGroup m R := by
+  ext g
+  simp only [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff, blockUnitriangular_iff,
+    isUpperUnitriangular_iff, BlockTriangular, hb.lt_iff_lt, hb.injective.eq_iff]
+  exact and_congr_right fun _ ↦ ⟨fun h i ↦ by simpa using h (rfl : i = i), by
+    rintro h i _ rfl
+    simpa using h i⟩
+
+/-- Block upper unitriangular matrices have determinant one. -/
+theorem unitriangularSubgroup_le_ker_det :
+    unitriangularSubgroup lev R ≤ (GeneralLinearGroup.det : GL n R →* Rˣ).ker := fun _ hg ↦
+  MonoidHom.mem_ker.2 <| Units.ext ((mem_unitriangularSubgroup lev).1 hg).det_eq_one
 
 theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=

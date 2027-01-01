@@ -15,8 +15,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
-import TauCeti.NumberTheory.LocalField.Haar.Module
-import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+import TauCeti.NumberTheory.LocalField.Haar.Character
 
 /-!
 # The modulus character of a standard parabolic subgroup of `GL_n` and its square root
@@ -65,7 +64,7 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 public section
 
 open MeasureTheory MeasureTheory.Measure Matrix ValuativeRel
-open scoped ENNReal NNReal
+open scoped NNReal
 
 open TauCeti
 
@@ -82,26 +81,10 @@ theorem conjModulus_unitriangularSubgroup (p : blockTriangularGroup F b) :
         (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p) =
       normalizedAbsoluteValue F (blockRadicalAdDet F b p : F) := by
   borelize ↥(unitriangularSubgroup b F)
-  borelize ↥(strictBlockTriangularSubmodule F b)
-  let e := unitriangularHomeomorph F b
-  have : IsTopologicalAddGroup (strictBlockTriangularSubmodule F b) :=
-    IsModuleTopology.isTopologicalAddGroup F _
-  let μ : Measure (strictBlockTriangularSubmodule F b) := addHaar
-  have := isHaarMeasure_map_unitriangularHomeomorph_symm μ
-  have : (μ.map e.symm).Regular := Regular.map e.symm
-  obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup (unitriangularSubgroup b F)) := inferInstance
-  let n := Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p
-  have himage : e.symm ⁻¹' ((unitriangularSubgroup b F).normalizerConj n '' U) =
-      blockRadicalAd F b p '' (e.symm ⁻¹' U) := by
-    rw [← e.image_eq_preimage_symm, ← e.image_eq_preimage_symm, Set.image_image, Set.image_image]
-    exact Set.image_congr fun u _ ↦ unitriangularHomeomorph_normalizerConj p u
-  have h := measure_image_normalizerConj (unitriangularSubgroup b F) (μ.map e.symm) n U
-  rw [e.symm.measurableEmbedding.map_apply, himage,
-    addHaar_image_linearMap_of_isNonarchimedeanLocalField, ← e.symm.measurableEmbedding.map_apply,
-    ENNReal.mul_left_inj (U.isOpen.measure_pos _ ⟨1, U.toSubgroup.one_mem⟩).ne'
-      U.isCompact.measure_ne_top] at h
-  rw [val_blockRadicalAdDet_apply]
-  exact_mod_cast h.symm
+  have h := mulEquivHaarChar_normalizerConj_unitriangularSubgroup p
+  rw [mulEquivHaarChar_normalizerConj_eq_conjModulus, distribHaarChar_eq_normalizedAbsoluteValue]
+    at h
+  exact_mod_cast h
 
 /-- The conjugation modulus of the unipotent radical is `q ^ (-v(det(Ad(p) | 𝔫)))`, for `q` the
 order of the residue field. -/
