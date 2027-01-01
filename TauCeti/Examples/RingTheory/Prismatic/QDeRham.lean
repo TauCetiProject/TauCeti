@@ -102,9 +102,9 @@ example : IsAdicComplete
 example : letI := DeltaRing.qDeRham p; ¬ DeltaRing.IsPerfect p (PowerSeries ℤ_[p]) :=
   DeltaRing.not_isPerfect_qDeRham
 
-/-- **`ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]`** by `q ↦ ζ`, for a primitive `p`-th root of unity `ζ` in an
-extension field `L` of `ℚ_p`. -/
-example {L : Type*} [Field L] [Algebra ℤ_[p] L] [FaithfulSMul ℤ_[p] L] {ζ : L}
+/-- **`ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]`** by `q ↦ ζ`, for a primitive `p`-th root of unity `ζ` in a
+field `L` over `ℤ_[p]`. Such a field contains `ℚ_p`. -/
+example {L : Type*} [Field L] [Algebra ℤ_[p] L] {ζ : L}
     (hζ : IsPrimitiveRoot ζ p) :
     letI := DeltaRing.qDeRham p
     ∃ e : (PowerSeries ℤ_[p] ⧸ (Prism.qDeRham p).ideal) ≃ₐ[ℤ_[p]] Algebra.adjoin ℤ_[p] {ζ},

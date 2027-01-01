@@ -7,17 +7,19 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 public import TauCeti.RingTheory.Prismatic.BreuilKisin.Prism
-import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
+import TauCeti.FieldTheory.Minpoly.Dvd
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
-import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
+import TauCeti.RingTheory.Polynomial.Primitive
+import TauCeti.RingTheory.WittVector.TotallyRamified
 
 /-!
 # The reduction of the Breuil–Kisin prism
 
 Let `k` be a perfect field of characteristic `p`, and let `E ∈ W(k)[u]` be an Eisenstein polynomial
-at `(p)` of positive degree. If a nontrivial torsion-free `W(k)`-algebra `O` is generated over
-`W(k)` by a root `π` of `E`, then the reduction `W(k)⟦u⟧ ⧸ (E)` of the Breuil–Kisin prism is `O`,
-the class of `u` going to `π` (`TauCeti.Prism.breuilKisinReductionEquiv`).
+at `(p)` of positive degree. If a faithful `W(k)`-algebra `O` is generated over `W(k)` by a root
+`π` of `E`, then the reduction `W(k)⟦u⟧ ⧸ (E)` of the Breuil–Kisin prism is `O`, the class of `u`
+going to `π` (`TauCeti.Prism.breuilKisinReductionEquiv`).
 
 Such a pair `(O, π)` comes from a totally ramified extension: let `O` be a discrete valuation ring
 containing `W(k)`, local over it and with residue field `k`, for instance the ring of integers of a
@@ -58,21 +60,22 @@ section Root
 
 variable {E : Polynomial (WittVector p k)}
   (hE : E.IsEisensteinAt (Ideal.span {(p : WittVector p k)})) (hE₀ : 0 < E.natDegree)
-  {O : Type*} [CommRing O] [Nontrivial O] [Algebra (WittVector p k) O]
-  [Module.IsTorsionFree (WittVector p k) O] {π : O} (hπ : Polynomial.aeval π E = 0)
+  {O : Type*} [CommRing O] [Algebra (WittVector p k) O]
+  [FaithfulSMul (WittVector p k) O] {π : O} (hπ : Polynomial.aeval π E = 0)
   (hadj : Algebra.adjoin (WittVector p k) {π} = ⊤)
 
-/-- **The reduction of the Breuil–Kisin prism.** If a nontrivial torsion-free `W(k)`-algebra `O` is
-generated over `W(k)` by a root `π` of the Eisenstein polynomial `E`, then `W(k)⟦u⟧ ⧸ (E) ≃ O` by `u
-↦ π` (Bhatt and Scholze, Example 2.20 (4)). -/
+/-- **The reduction of the Breuil–Kisin prism.** If a faithful `W(k)`-algebra `O` is generated over
+`W(k)` by a root `π` of the Eisenstein polynomial `E`, then `W(k)⟦u⟧ ⧸ (E) ≃ O` by `u ↦ π` (Bhatt
+and Scholze, Example 2.20 (4)). -/
 def breuilKisinReductionEquiv :
     ((WittVector p k)⟦X⟧ ⧸ (breuilKisin hE hE₀).ideal) ≃ₐ[WittVector p k] O :=
   have hmax := (WittVector.irreducible p (k := k)).maximalIdeal_eq
   have hu : IsUnit E.leadingCoeff := Polynomial.IsEisensteinAt.isUnit_leadingCoeff (hmax ▸ hE)
   have : (Ideal.span {(p : WittVector p k)}).IsPrime := hmax ▸ inferInstance
   (Ideal.quotientEquivAlgOfEq _ (breuilKisin_ideal hE hE₀)).trans <|
-    hE.isWeaklyEisensteinAt.quotientSpanCoeAlgEquiv hu hπ
-      (fun _ ↦ (hE.dvd_iff_aeval_eq_zero hu hπ).2) hadj
+    hE.isWeaklyEisensteinAt.quotientSpanCoeAlgEquiv hu <|
+      (hE.irreducible this (Polynomial.isPrimitive_of_isUnit_leadingCoeff hu) hE₀).isAdjoinRoot
+        hπ hadj
 
 /-- The isomorphism `W(k)⟦u⟧ ⧸ (E) ≃ O` evaluates polynomials at `π`. -/
 @[simp]
@@ -81,7 +84,7 @@ theorem breuilKisinReductionEquiv_mk_coe (r : Polynomial (WittVector p k)) :
       (Ideal.Quotient.mk (breuilKisin hE hE₀).ideal (r : (WittVector p k)⟦X⟧)) =
         Polynomial.aeval π r := by
   rw [breuilKisinReductionEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Polynomial.IsWeaklyEisensteinAt.quotientSpanCoeAlgEquiv_mk_coe]
+    Polynomial.IsWeaklyEisensteinAt.quotientSpanCoeAlgEquiv_mk_coe, Irreducible.isAdjoinRoot_map]
 
 /-- The isomorphism `W(k)⟦u⟧ ⧸ (E) ≃ O` sends the class of `u` to `π`. -/
 @[simp]
@@ -96,6 +99,15 @@ theorem breuilKisinReductionEquiv_symm_self :
     (breuilKisinReductionEquiv hE hE₀ hπ hadj).symm π =
       Ideal.Quotient.mk (breuilKisin hE hE₀).ideal PowerSeries.X := by
   rw [AlgEquiv.symm_apply_eq, breuilKisinReductionEquiv_mk_X]
+
+/-- The isomorphism `W(k)⟦u⟧ ⧸ (E) ≃ O` is evaluation of power series at `π`: it is induced by every
+`W(k)`-algebra map `φ : W(k)⟦u⟧ → O` that sends `u` to `π`. -/
+theorem breuilKisinReductionEquiv_mk {φ : (WittVector p k)⟦X⟧ →ₐ[WittVector p k] O}
+    (hφ : φ PowerSeries.X = π) (r : (WittVector p k)⟦X⟧) :
+    breuilKisinReductionEquiv hE hE₀ hπ hadj (Ideal.Quotient.mk (breuilKisin hE hE₀).ideal r) =
+      φ r := by
+  rw [breuilKisinReductionEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk]
+  exact Polynomial.IsWeaklyEisensteinAt.quotientSpanCoeAlgEquiv_mk _ _ _ (by simpa using hφ) r
 
 end Root
 
@@ -118,15 +130,11 @@ theorem exists_breuilKisin_minpoly_reduction_algEquiv
       (e : ((WittVector p k)⟦X⟧ ⧸ (breuilKisin hE hE₀).ideal) ≃ₐ[WittVector p k] O),
       e (Ideal.Quotient.mk _ PowerSeries.X) = π := by
   have hmax := (WittVector.irreducible p (k := k)).maximalIdeal_eq
-  have : Module.Finite (ResidueField (WittVector p k)) (ResidueField O) :=
-    .of_surjective (Algebra.linearMap _ _) hres
-  have : IsPrecomplete (maximalIdeal (WittVector p k)) (WittVector p k) := hmax ▸ inferInstance
-  -- Since `W(k)` is complete and `p ≠ 0` in `O`, the discrete valuation ring `O` is finite.
-  have : Module.Finite (WittVector p k) O :=
-    IsDiscreteValuationRing.finite_of_isPrecomplete fun h ↦
-      (WittVector.irreducible p (k := k)).ne_zero <| FaithfulSMul.algebraMap_injective _ O <| by
-        rw [map_zero, ← Ideal.mem_bot, ← h, hmax]
-        exact Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self _)
+  have hp₀ : (p : O) ≠ 0 := by
+    simpa using (FaithfulSMul.algebraMap_eq_zero_iff (WittVector p k) O).not.2
+      (WittVector.irreducible p (k := k)).ne_zero
+  have := WittVector.moduleFinite_of_surjective_algebraMap_residueField hp₀
+    (surjective_algebraMap_residueField_iff.1 hres)
   have hE := IsDiscreteValuationRing.isEisensteinAt_minpoly hres hπ
   rw [hmax] at hE
   have hadj : Algebra.adjoin (WittVector p k) {π} = ⊤ := by
