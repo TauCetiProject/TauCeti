@@ -137,16 +137,16 @@ theorem isMaximalTorus_iff_minimal_comapOfSurjective {k : Type u} [Field k]
         (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf) := by
   have hker (I : HopfIdeal k K.obj) : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf ≤
       I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf := by
-    rw [← comapOfSurjective_bot]
-    exact comapOfSurjective_mono _ hf bot_le
+    simpa only [coe_relIsoOfSurjective_apply] using (relIsoOfSurjective _ hf I).property
   have htorus := torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf
   rw [isMaximalTorus_iff]
   refine ⟨fun h ↦ ⟨⟨(htorus J).mpr h.1, hker J⟩, fun I hI hIJ ↦ ?_⟩,
     fun h ↦ ⟨(htorus J).mp h.prop.1, fun I hI hIJ ↦ ?_⟩⟩
   · -- A torus of `G` that is contained in `Z` comes from a torus of `Z`.
     obtain ⟨I, rfl⟩ : ∃ I' : HopfIdeal k K.obj,
-        I = I'.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf :=
-      ⟨_, ((comapOfSurjective_map I _ hf).trans (sup_eq_left.mpr hI.2)).symm⟩
+        I'.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf = I := by
+      obtain ⟨I', hI'⟩ := (relIsoOfSurjective _ hf).surjective ⟨I, hI.2⟩
+      exact ⟨I', by rw [← coe_relIsoOfSurjective_apply, hI']⟩
     exact comapOfSurjective_mono _ hf
       (h.2 I ((htorus I).mp hI.1) ((comapOfSurjective_le_comapOfSurjective_iff _ hf).mp hIJ))
   · exact (comapOfSurjective_le_comapOfSurjective_iff _ hf).mp
@@ -214,8 +214,7 @@ theorem of_comapOfSurjective (f : H ⟶ K)
     IsMaximalTorus k K.obj J :=
   (isMaximalTorus_iff_minimal_comapOfSurjective f hf J).mpr <|
     Minimal.mono hJ (fun _ h ↦ h.1) ⟨hJ.torus, by
-      rw [← comapOfSurjective_bot]
-      exact comapOfSurjective_mono _ hf bot_le⟩
+      simpa only [coe_relIsoOfSurjective_apply] using (relIsoOfSurjective _ hf J).property⟩
 
 /-- A maximal torus of `G` contained in the closed subgroup cut out by `I` is a maximal torus of
 that closed subgroup. Hopf ideal order reverses inclusion of the represented subgroups. -/
