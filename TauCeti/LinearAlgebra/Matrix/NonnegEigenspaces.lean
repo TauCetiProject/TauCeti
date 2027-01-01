@@ -52,10 +52,10 @@ theorem mem_nonnegEigenspaces_ad_diagonal_iff {R n : Type*} [CommRing R] [Linear
         LinearMap.ker (entryLinearMap R R i j) from h hZ
     refine End.nonnegEigenspaces_le_iff.2 fun c hc W hW ↦ ?_
     have h := congrArg (fun A : Matrix n n R ↦ A i j) (End.mem_eigenspace_iff.1 hW)
-    rw [LieAlgebra.ad_apply, Ring.lie_def, Matrix.sub_apply, diagonal_mul, mul_diagonal,
-      Matrix.smul_apply, smul_eq_mul, ← sub_eq_zero] at h
-    have h' : (d i - d j - c) * W i j = 0 := by rw [← h]; ring
-    exact (mul_eq_zero.1 h').resolve_left (by linarith : d i - d j - c < 0).ne
+    rw [LieAlgebra.ad_apply, TauCeti.lie_apply_of_mem_diagonalCartan
+      (TauCeti.diagonal_mem_diagonalCartan d), diagonal_apply_eq, diagonal_apply_eq,
+      Matrix.smul_apply, smul_eq_mul, ← sub_eq_zero, ← sub_mul] at h
+    exact (mul_eq_zero.1 h).resolve_left (by linarith : d i - d j - c < 0).ne
   · intro h
     rw [matrix_eq_sum_single Z]
     refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_

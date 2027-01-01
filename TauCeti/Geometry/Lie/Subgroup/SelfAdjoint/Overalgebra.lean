@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
 import TauCeti.Algebra.Lie.Weights.Eigenvector
-import TauCeti.Analysis.InnerProductSpace.Trace.Commutator
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedReflection
 import TauCeti.LinearAlgebra.BilinearForm.Coroot
 import TauCeti.LinearAlgebra.Matrix.NonnegEigenspaces
@@ -228,17 +227,10 @@ theorem inf_nonnegEigenspaces_ad_eq_iff
       | zero => exact isSymm_zero
       | add A B _ _ hA hB => exact hA.add hB
       | smul c A _ hA => exact hA.smul c
-    have hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H' := fun H hH H' hH' ↦ by
-      induction hH, hH' using Submodule.span_induction₂ with
-      | mem_mem A B hA hB =>
+    have hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H' := fun H hH H' hH' ↦
+      Commute.span_left (fun A hA ↦ Commute.span_right (fun B hB ↦ by
         rcases hA with rfl | rfl | rfl <;> rcases hB with rfl | rfl | rfl <;>
-          first | exact Commute.refl _ | assumption | (symm; assumption)
-      | zero_left B _ => exact Commute.zero_left B
-      | zero_right A _ => exact Commute.zero_right A
-      | add_left A B C _ _ _ hA hB => exact hA.add_left hB
-      | add_right A B C _ _ _ hB hC => exact hB.add_right hC
-      | smul_left c A B _ _ h => exact h.smul_left c
-      | smul_right c A B _ _ h => exact h.smul_right c
+          first | exact Commute.refl _ | assumption | (symm; assumption)) H' hH') H hH
     have hle : 𝔞 ≤ G.linearLieSubalgebra.toSubmodule := Submodule.span_le.2 <| by
       rintro A (rfl | rfl | rfl) <;> exact mem_linearLieSubalgebra_iff.2 ‹_›
     exact inf_nonnegEigenspaces_ad_eq_iff_of_commute hs hc
@@ -247,40 +239,6 @@ theorem inf_nonnegEigenspaces_ad_eq_iff
       (Y := ⟨Y, Submodule.subset_span (by simp)⟩) hH₀X hH₀Y
   exact ⟨fun h ↦ (key (hXs.commute_of_mem_nonnegEigenspaces_ad hYs (h ▸ hself hX).2)).1 h,
     fun h ↦ (key ((h X hX).1 (Commute.refl X))).2 h⟩
-
-/-- Let `𝔮` be a Lie subalgebra of the real matrices containing `X` and `T = X * Xᵀ - Xᵀ * X`. The
-trace of `ad T` on `𝔮` is nonnegative, and if it is zero then `ad Xᵀ` preserves `𝔮`. -/
-private theorem trace_ad_nonneg_and_lie_transpose_mem {𝔮 : LieSubalgebra ℝ (Matrix m m ℝ)}
-    {X : Matrix m m ℝ} (hX : X ∈ 𝔮) (hT : X * Xᵀ - Xᵀ * X ∈ 𝔮) :
-    0 ≤ LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨_, hT⟩) ∧
-      (LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨_, hT⟩) = 0 → ∀ Z ∈ 𝔮, ⁅Xᵀ, Z⁆ ∈ 𝔮) := by
-  set f := ad ℝ (Matrix m m ℝ) X
-  set g := ad ℝ (Matrix m m ℝ) Xᵀ
-  have hf : ∀ Z ∈ 𝔮.toSubmodule, f Z ∈ 𝔮.toSubmodule := fun Z hZ ↦ by
-    rw [ad_apply]
-    exact 𝔮.lie_mem hX hZ
-  have had : ad ℝ (Matrix m m ℝ) (X * Xᵀ - Xᵀ * X) = f ∘ₗ g - g ∘ₗ f := by
-    rw [← Ring.lie_def, LieHom.map_lie, Ring.lie_def, End.mul_eq_comp, End.mul_eq_comp]
-  have hfg : ∀ Z ∈ 𝔮.toSubmodule, (f ∘ₗ g - g ∘ₗ f) Z ∈ 𝔮.toSubmodule := fun Z hZ ↦ by
-    rw [← had, ad_apply]
-    exact 𝔮.lie_mem hT hZ
-  have htr : LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨_, hT⟩) =
-      LinearMap.trace ℝ 𝔮.toSubmodule ((f ∘ₗ g - g ∘ₗ f).restrict hfg) :=
-    congrArg (LinearMap.trace ℝ 𝔮) <| LinearMap.ext fun Z ↦ Subtype.ext <| by
-      rw [LinearMap.coe_restrict_apply, ← had, ad_apply, ad_apply, LieSubalgebra.coe_bracket]
-  rw [htr]
-  by_cases hg : ∀ Z ∈ 𝔮.toSubmodule, g Z ∈ 𝔮.toSubmodule
-  · -- The trace of the commutator of the restrictions of `f` and `g` to `𝔮` is zero.
-    refine ⟨?_, fun _ Z hZ ↦ by
-      simpa only [g, ad_apply, LieSubalgebra.mem_toSubmodule] using hg Z hZ⟩
-    rw [← LinearMap.restrict_sub (f := f ∘ₗ g) (g := g ∘ₗ f) (fun _ hZ ↦ hf _ (hg _ hZ))
-      (fun _ hZ ↦ hg _ (hf _ hZ)), LinearMap.restrict_comp hg hf, LinearMap.restrict_comp hf hg,
-      map_sub, LinearMap.trace_comp_comm', sub_self]
-  · have h := LinearMap.BilinForm.trace_restrict_commutator_pos (TauCeti.isSymm_reTraceForm ℝ m m)
-      (TauCeti.posDef_reTraceForm ℝ m m) (T := f) (S := g) (fun Z W ↦ by
-        simpa only [f, g, ad_apply, conjTranspose_eq_transpose_of_trivial] using
-          TauCeti.reTraceForm_lie_apply X Z W) hf hfg hg
-    exact ⟨h.le, fun h0 ↦ (h.ne' h0).elim⟩
 
 namespace IsMaximalAbelianSymmetric
 
@@ -297,7 +255,7 @@ private theorem exists_forall_nonneg_and_transpose_mem
       0 ≤ μ Y ∧ (μ ≠ 0 → μ Y = 0 → Xᵀ ∈ 𝔮) := by
   -- `Y` represents the linear form `χ`, whose value at `H` is the trace of `ad H` on `𝔮`.
   let χ : Dual ℝ 𝔞 := LinearMap.trace ℝ 𝔮 ∘ₗ (ad ℝ 𝔮 : 𝔮 →ₗ[ℝ] End ℝ 𝔮) ∘ₗ
-    Submodule.inclusion (show 𝔞 ≤ 𝔮.toSubmodule from h𝔞𝔮)
+    Submodule.inclusion fun H hH ↦ (LieSubalgebra.mem_toSubmodule 𝔮).2 (h𝔞𝔮 H hH)
   have hχ (H : Matrix m m ℝ) (hH : H ∈ 𝔞) :
       χ ⟨H, hH⟩ = LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨H, h𝔞𝔮 H hH⟩) := by
     simp only [χ, LinearMap.comp_apply, LieHom.coe_toLinearMap]
@@ -314,14 +272,19 @@ private theorem exists_forall_nonneg_and_transpose_mem
     rw [TauCeti.reTraceForm_apply, conjTranspose_eq_transpose_of_trivial,
       (h𝔞.isSymm _ hT𝔞).eq, RCLike.re_to_real, trace_mul_comm] at h1
     rw [← trace_commutator_mul_of_commutator_eq_smul (hXμ Y), h1, hχ]
-  obtain ⟨hnonneg, hzero⟩ := trace_ad_nonneg_and_lie_transpose_mem hX𝔮 (h𝔞𝔮 _ hT𝔞)
+  have hTX : X * Xᵀ - Xᵀ * X = ⁅X, Xᴴ⁆ := by
+    rw [conjTranspose_eq_transpose_of_trivial, Ring.lie_def]
+  have hnonneg := LieSubalgebra.trace_ad_nonneg_of_coe_eq_lie_conjTranspose
+    (x := ⟨X, hX𝔮⟩) (t := ⟨_, h𝔞𝔮 _ hT𝔞⟩) hTX
+  have hzero := (LieSubalgebra.trace_ad_eq_zero_iff_of_coe_eq_lie_conjTranspose
+    (x := ⟨X, hX𝔮⟩) (t := ⟨_, h𝔞𝔮 _ hT𝔞⟩) hTX).1
   rw [← hT] at hnonneg hzero
   refine ⟨nonneg_of_mul_nonneg_left hnonneg (trace_mul_transpose_pos hX0), fun hμ0 h0 ↦ ?_⟩
   -- `ad Xᵀ` preserves `𝔮`, which contains some `H ∈ 𝔞` with `μ H ≠ 0`.
   obtain ⟨H, hH⟩ := DFunLike.ne_iff.1 hμ0
   have h2 := hzero (by rw [h0, zero_mul]) H (h𝔞𝔮 H H.property)
-  rw [Ring.lie_def, ← neg_sub, (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul
-    (hXμ H), neg_neg] at h2
+  rw [conjTranspose_eq_transpose_of_trivial, Ring.lie_def, ← neg_sub,
+    (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hXμ H), neg_neg] at h2
   exact (𝔮.toSubmodule.smul_mem_iff hH).1 h2
 
 /-- **Subalgebras containing the minimal parabolic subalgebra.** Let the Lie algebra `𝔤` of `G` be
@@ -350,7 +313,8 @@ theorem exists_eq_nonnegEigenspaces_of_le
   obtain ⟨Y, hY⟩ := h𝔞.exists_forall_nonneg_and_transpose_mem hstar h𝔞𝔮
   refine ⟨Y, Y.property, ?_⟩
   rw [inf_nonnegEigenspaces_ad_eq_iSup h𝔞.isSymm h𝔞.commute h𝔞.mem_linearLieAlgebra]
-  refine le_antisymm (le_of_forall_mem_restrictedRootSpace h𝔞.isSymm h𝔞.commute h𝔮
+  refine le_antisymm (le_of_forall_mem_restrictedRootSpace h𝔞.isSymm h𝔞.commute
+    ((LieSubalgebra.toSubmodule_le_toSubmodule _ _).2 h𝔮)
     (fun H hH Z hZ ↦ 𝔮.lie_mem (h𝔞𝔮 H hH) hZ) fun μ Z hZ hZ𝔮 hZ0 ↦ ?_)
     (iSup₂_le fun μ hμ Z hZ ↦ ?_)
   · exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem (hY μ Z hZ hZ𝔮 hZ0).1 hZ)

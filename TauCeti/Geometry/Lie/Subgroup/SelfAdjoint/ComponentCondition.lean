@@ -162,9 +162,9 @@ theorem linearComponentCondition_iff_range_eq (hG : IsClosed (G : Set (GL m ℝ)
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) :
     G.LinearComponentCondition 𝔞 ↔
       (G.orthogonalNormalizerToLinearEquiv 𝔞).range = G.restrictedWeylGroup 𝔞 := by
-  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra := by
-    simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      star_mem_linearLieAlgebra hstar hX
+  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra :=
+    mem_linearLieSubalgebra_iff.1 (transpose_mem_linearLieSubalgebra_l2_opNorm hstar
+      (mem_linearLieSubalgebra_iff.2 hX))
   set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
   rw [linearComponentCondition_iff_forall_exists_inv_mul_mem]
   refine ⟨fun h ↦
@@ -204,9 +204,9 @@ theorem linearComponentCondition_iff (hG : IsClosed (G : Set (GL m ℝ)))
     G.LinearComponentCondition 𝔞 ↔ ∀ k ∈ G.orthogonalNormalizer 𝔞,
       ConjAct.toConjAct k • G.dynamicUnipotent H₀ ≤ G.dynamicUnipotent H₀ →
         ∀ H ∈ 𝔞, Commute (k : Matrix m m ℝ) H := by
-  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra := by
-    simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      star_mem_linearLieAlgebra hstar hX
+  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra :=
+    mem_linearLieSubalgebra_iff.1 (transpose_mem_linearLieSubalgebra_l2_opNorm hstar
+      (mem_linearLieSubalgebra_iff.2 hX))
   lift H₀ to 𝔞 using hH₀.mem
   set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
   rw [h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp]

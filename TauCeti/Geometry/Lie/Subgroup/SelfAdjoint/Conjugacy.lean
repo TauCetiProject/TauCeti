@@ -363,9 +363,9 @@ theorem exists_smul_eq_and_forall_restrictedRoots_apply_pos_iff
   have hS := add_transpose_ne_zero_of_mem_restrictedRootSpace h𝔞'.isSymm hμ0 hX hX0
   have hbr (A : 𝔞') : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = -(μ A • (X + Xᵀ)) := by
     rw [← commutator_sub_transpose_eq_smul_add_transpose h𝔞'.isSymm hX A, neg_sub]
-  have hXT := (transpose_mem_restrictedRootSpace_neg_iff (fun Y hY ↦ by
-    simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      star_mem_linearLieAlgebra hstar hY) h𝔞'.isSymm).2 hX
+  have hXT := (transpose_mem_restrictedRootSpace_neg_iff (fun Y hY ↦
+    mem_linearLieSubalgebra_iff.1 (transpose_mem_linearLieSubalgebra_l2_opNorm hstar
+      (mem_linearLieSubalgebra_iff.2 hY))) h𝔞'.isSymm).2 hX
   have hZ : X - Xᵀ ∈ G.linearLieAlgebra := by
     simpa [sub_eq_add_neg] using add_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hX).1
       (neg_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hXT).1)
