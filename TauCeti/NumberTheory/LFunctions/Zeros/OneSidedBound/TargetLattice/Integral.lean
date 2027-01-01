@@ -28,8 +28,7 @@ and trivial class stabilisers, so the conjugate squared norm of the gauge lattic
 squared norm of the distinguished lift itself.
 
 The lifts are a **parameter**: this file builds the gauge twisted lattice of an arbitrary family of
-lifts into the chain levels, not the lattice of the chains of lifts of the target forms, whose
-covolume and injectivity are treated elsewhere.
+lifts into the chain levels, not the lattice of the chains of lifts of the target forms.
 
 ## Main definitions
 
