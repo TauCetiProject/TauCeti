@@ -52,8 +52,6 @@ namespace TauCeti
 
 variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
 
-local notation "𝐉" => indefiniteDiagonal p q ℂ
-
 namespace Matrix
 
 /-! ### Invariance under conjugation -/
