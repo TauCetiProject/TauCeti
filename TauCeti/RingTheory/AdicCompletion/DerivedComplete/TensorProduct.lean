@@ -37,7 +37,8 @@ induce bijections into all derived `S`-complete objects, such as `M ⟶ L_S M`
 On derived `S`-complete objects, the completed tensor product has the completion of `A` as a unit on
 both sides (`TauCeti.completedDerivedTensorAtLeftUnitor`,
 `TauCeti.completedDerivedTensorAtRightUnitor`), and `- ⊗̂ L` is left adjoint to `RHom_A(L, -)`
-(`TauCeti.completedDerivedTensorAtHomAdj`).
+(`TauCeti.completedDerivedTensorAtHomAdj`), naturally in `L`
+(`TauCeti.completedDerivedTensorAtHomAdj_homEquiv_naturality_one`).
 
 If every element of `T` divides an element of `S`, for instance if `T ≤ S`, then every derived
 `T`-complete object is derived `S`-complete, and the completion at `T` of the completed tensor
@@ -369,6 +370,26 @@ theorem completedDerivedTensorAtHomAdj_homEquiv (L : DerivedCategory (ModuleCat.
           ((derivedCompletionAtUnit S).app _) :=
     Adjunction.restrictReflective_unit_app_hom ..
   simp [Adjunction.homEquiv_unit, h]
+
+/-- **The completed tensor–Hom adjunction is natural in `L`.** For a morphism `f : L' ⟶ L` of
+`D(A)`, the bijection takes precomposition with the completion of `M ⊗^L f` to composition with
+`RHom_A(f, N)`. The objects `L` and `L'` need not be complete. -/
+theorem completedDerivedTensorAtHomAdj_homEquiv_naturality_one
+    {L L' : DerivedCategory (ModuleCat.{u} A)} (f : L' ⟶ L)
+    (M N : (derivedCompleteAt S).FullSubcategory)
+    (g : (reflector (derivedCompleteAt S).ι).obj
+      (((derivedTensor (ModuleCat.{u} A)).obj M.obj).obj L) ⟶ N) :
+    ((completedDerivedTensorAtHomAdj S L').homEquiv M N
+        ((reflector (derivedCompleteAt S).ι).map
+          (((derivedTensor (ModuleCat.{u} A)).obj M.obj).map f) ≫ g)).hom =
+      ((completedDerivedTensorAtHomAdj S L).homEquiv M N g).hom ≫
+        ((TauCeti.derivedHom A (ModuleCat.{u} A)).map f.op).app N.obj := by
+  rw [completedDerivedTensorAtHomAdj_homEquiv, completedDerivedTensorAtHomAdj_homEquiv,
+    ← derivedTensorHomAdj_homEquiv_naturality_one, ObjectProperty.FullSubcategory.comp_hom]
+  -- `derivedCompletionAt S` is the reflector followed by the inclusion, so its action on a morphism
+  -- is the underlying morphism of the action of the reflector (`Functor.comp_map`,
+  -- `ObjectProperty.ι_map`).
+  exact congrArg _ (derivedCompletionAtUnit_app_comp_map_assoc S _ g.hom)
 
 end CompletedTensor
 
