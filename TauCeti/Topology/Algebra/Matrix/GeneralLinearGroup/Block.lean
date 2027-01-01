@@ -47,35 +47,6 @@ theorem continuous_blockDiagonal'GL {ι R : Type*} {κ : ι → Type*} [Fintype 
   exact Continuous.matrix_blockDiagonal' <| continuous_pi fun i ↦
     Units.continuous_val.comp (continuous_apply i)
 
-/-- The image of the block-diagonal embedding `(gᵢ) ↦ diag(gᵢ)` consists of the invertible matrices
-which are block diagonal together with their inverse. -/
-private theorem range_blockDiagonal'GL {ι R : Type*} {κ : ι → Type*} [Fintype ι] [DecidableEq ι]
-    [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)] [Semiring R] :
-    Set.range (blockDiagonal'GL R κ) =
-      {u | ∀ i j, i.1 ≠ j.1 → u.val i j = 0 ∧ u⁻¹.val i j = 0} := by
-  ext u
-  refine ⟨?_, fun hu ↦ ?_⟩
-  · rintro ⟨g, rfl⟩ i j hij
-    rw [← map_inv, coe_blockDiagonal'GL, coe_blockDiagonal'GL]
-    exact ⟨blockDiagonal'_apply_ne _ _ _ hij, blockDiagonal'_apply_ne _ _ _ hij⟩
-  · have h (A : Matrix (Σ i, κ i) (Σ i, κ i) R) (hA : ∀ i j, i.1 ≠ j.1 → A i j = 0) :
-        blockDiagonal' (blockDiag' A) = A := by
-      ext ⟨i, a⟩ ⟨j, b⟩
-      obtain rfl | hij := eq_or_ne i j
-      · simp [blockDiag'_apply]
-      · rw [blockDiagonal'_apply_ne _ _ _ hij, hA _ _ hij]
-    have h₁ := h u.val fun i j hij ↦ (hu i j hij).1
-    have h₂ := h u⁻¹.val fun i j hij ↦ (hu i j hij).2
-    refine ⟨fun k ↦ ⟨blockDiag' u.val k, blockDiag' u⁻¹.val k, congrFun (?_ :
-      (fun k ↦ blockDiag' u.val k * blockDiag' u⁻¹.val k) = 1) k, congrFun (?_ :
-      (fun k ↦ blockDiag' u⁻¹.val k * blockDiag' u.val k) = 1) k⟩, Units.ext ?_⟩
-    · exact blockDiagonal'_injective (by rw [blockDiagonal'_mul, h₁, h₂, u.mul_inv,
-        blockDiagonal'_one])
-    · exact blockDiagonal'_injective (by rw [blockDiagonal'_mul, h₁, h₂, u.inv_mul,
-        blockDiagonal'_one])
-    · rw [coe_blockDiagonal'GL]
-      exact h₁
-
 /-- The block-diagonal embedding `(gᵢ) ↦ diag(gᵢ)` of `∏ᵢ GL (κ i) R` into `GL (Σ i, κ i) R` is a
 closed embedding if points of `R` are closed. -/
 theorem isClosedEmbedding_blockDiagonal'GL {ι R : Type*} {κ : ι → Type*} [Fintype ι]
@@ -90,7 +61,10 @@ theorem isClosedEmbedding_blockDiagonal'GL {ι R : Type*} {κ : ι → Type*} [F
       (ContinuousMulEquiv.piUnits (M := fun i ↦ Matrix (κ i) (κ i) R)).symm.isEmbedding using 1
     ext g : 2
     exact coe_blockDiagonal'GL g
-  · rw [range_blockDiagonal'GL]
+  · have hr : ((blockDiagonal'GL R κ).range : Set (GL (Σ i, κ i) R)) =
+        {u | ∀ i j, i.1 ≠ j.1 → u.val i j = 0 ∧ u⁻¹.val i j = 0} :=
+      Set.ext fun _ ↦ SetLike.mem_coe.trans mem_range_blockDiagonal'GL_iff
+    rw [← MonoidHom.coe_range, hr]
     simp only [Set.ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
       (isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)).inter

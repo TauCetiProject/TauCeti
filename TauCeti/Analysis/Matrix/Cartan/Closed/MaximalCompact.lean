@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
@@ -30,6 +31,11 @@ the topological groups with a global matrix-cover model.
 
 ## Proof
 
+This is the minimal-vector argument of Kempf and Ness, in its form for real groups due to Richardson
+and Slodowy, applied to the action of `H` on the pairs `(x, x⁻¹)`. The theory of minimal vectors of
+a linear group on a real inner product space is in
+`TauCeti.Analysis.InnerProductSpace.KempfNess.Basic`; the direct argument below does not use it.
+
 Let `L ≤ H` be compact. In `GL n 𝕜` there is a `b` with `b L b⁻¹` unitary
 (`Matrix.GeneralLinearGroup.exists_conj_smul_le_unitarySubgroup`). For the Frobenius norm, the
 function `F x = ‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2` has compact sublevel sets, so it has a minimum on the closed
@@ -42,9 +48,16 @@ and `g = k` is unitary.
 
 ## References
 
-* G. D. Mostow, *Self-adjoint groups*, Annals of Mathematics (2) 62 (1955), 44–55.
+* R. W. Richardson and P. J. Slodowy, *Minimum vectors for real reductive algebraic groups*, Journal
+  of the London Mathematical Society (2) 42 (1990), 409–429, for the method of the proof.
+* G. Kempf and L. Ness, *The length of vectors in representation spaces*, in: Algebraic Geometry
+  (Copenhagen 1978), Lecture Notes in Mathematics 732, Springer, 1979, 233–243, for the original
+  form of the method, over `ℂ`.
+* G. D. Mostow, *Self-adjoint groups*, Annals of Mathematics (2) 62 (1955), 44–55, for the polar
+  decomposition of a self-adjoint group.
 * S. Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Academic Press, 1978,
-  Chapter VI, §2 (the semisimple case).
+  Chapter VI, §2, for the statement of the theorem in the semisimple case. The proof there is
+  different: it uses a fixed point of the compact group in the symmetric space.
 -/
 
 public section
@@ -96,16 +109,6 @@ private theorem frobenius_norm_sq_add_unitary_mul_mul {u v : GL n 𝕜}
       ⟨w.val, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hw⟩ y
   simp only [_root_.mul_inv_rev, Units.val_mul, hl hu, hr hv, hl (inv_mem hv), hr (inv_mem hu)]
 
-/-- For Hermitian `p`, the point `p x` is the midpoint of `x` and `p² x` in the following sense. -/
-private theorem frobenius_norm_mul_self_mul_sub_sq {p : Matrix n n 𝕜} (hp : p.IsHermitian)
-    (x : Matrix n n 𝕜) :
-    ‖p * (p * x) - x‖ ^ 2 = ‖p * (p * x)‖ ^ 2 + ‖x‖ ^ 2 - 2 * ‖p * x‖ ^ 2 := by
-  have h : RCLike.re ⟪p * (p * x), x⟫_𝕜 = ‖p * x‖ ^ 2 := by
-    nth_rw 1 [← hp.eq]
-    rw [frobenius_inner_conjTranspose_mul_left, inner_self_eq_norm_sq]
-  rw [norm_sub_sq (𝕜 := 𝕜), h]
-  ring
-
 /-- Let `p` be Hermitian and write `F x = ‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2`. If `F x ≤ F (p x)` and
 `F (p² x) ≤ F x`, then `p² = 1`. -/
 private theorem mul_self_eq_one_of_frobenius_norm_sq_add_le {p x : GL n 𝕜}
@@ -119,8 +122,8 @@ private theorem mul_self_eq_one_of_frobenius_norm_sq_add_le {p x : GL n 𝕜}
   have hinv (y : GL n 𝕜) (q : GL n 𝕜) (hq : (q⁻¹).val.IsHermitian) :
       ‖((q * y)⁻¹).val‖ = ‖(q⁻¹).val * (y⁻¹).valᴴ‖ := by
     rw [← frobenius_norm_conjTranspose, _root_.mul_inv_rev, Units.val_mul, conjTranspose_mul, hq.eq]
-  have e₁ := frobenius_norm_mul_self_mul_sub_sq hp x.val
-  have e₂ := frobenius_norm_mul_self_mul_sub_sq hp' (x⁻¹).valᴴ
+  have e₁ := hp.frobenius_norm_mul_mul_sub_sq x.val
+  have e₂ := hp'.frobenius_norm_mul_mul_sub_sq (x⁻¹).valᴴ
   have e₃ : ‖((p * p * x)⁻¹).val‖ = ‖(p⁻¹).val * ((p⁻¹).val * (x⁻¹).valᴴ)‖ := by
     rw [mul_assoc, hinv _ _ hp', _root_.mul_inv_rev, Units.val_mul, conjTranspose_mul, hp'.eq]
   rw [hinv x p hp'] at h₁
@@ -150,12 +153,13 @@ theorem exists_mem_conj_smul_le_unitarySubgroup_of_isClosed (hH : IsClosed (H : 
     (hH.preimage (continuous_id.mul continuous_const : Continuous (· * b)))
     ⟨b⁻¹, by simp⟩
   refine ⟨x * b, hx, ?_⟩
-  rintro _ ⟨l, hl, rfl⟩
-  have hl : l ∈ L := hl
-  have hu : b * l * b⁻¹ ∈ unitarySubgroup (GL n 𝕜) := hb ⟨l, hl, rfl⟩
-  set g := x * b * l * (x * b)⁻¹ with hg
-  have hgH : g ∈ H := H.mul_mem (H.mul_mem hx (hLH hl)) (H.inv_mem hx)
-  have hgx : g * x = x * (b * l * b⁻¹) := by simp [hg, mul_assoc]
+  intro g hg
+  rw [mem_conj_smul] at hg
+  have hu : x⁻¹ * g * x ∈ unitarySubgroup (GL n 𝕜) :=
+    hb ((mem_conj_smul _ _ _).2 (by simpa [mul_assoc] using hg))
+  have hgH : g ∈ H := by
+    simpa [mul_assoc] using H.mul_mem (H.mul_mem hx (hLH hg)) (H.inv_mem hx)
+  have hgx : g * x = x * (x⁻¹ * g * x) := by simp [mul_assoc]
   -- the polar decomposition `g = k p²` in `H`
   obtain ⟨⟨k, X⟩, hkX, -⟩ := H.existsUnique_unitary_mul_exp_of_isClosed hH hstar hfin hgH
   obtain ⟨hXh, hXe⟩ := mem_hermitianLieSubmodule_iff.1 X.property
@@ -175,8 +179,7 @@ theorem exists_mem_conj_smul_le_unitarySubgroup_of_isClosed (hH : IsClosed (H : 
       (hmin _ (by simpa [mul_assoc] using H.mul_mem hpH hx)) (le_of_eq ?_)
     rw [← frobenius_norm_sq_add_unitary_mul_mul (inv_mem hk) hu x, ← hgx, hg',
       mul_assoc _ (p * p), inv_mul_cancel_left]
-  have hgU : g ∈ unitarySubgroup (GL n 𝕜) := by rwa [hg', hpp1, mul_one]
-  exact hgU
+  rwa [hg', hpp1, mul_one]
 
 /-- **Every compact subgroup of `H` is conjugate in `H` into the unitary elements of `H`**, for a
 closed subgroup `H` of `GL n 𝕜` stable under the conjugate transpose, with finitely many connected
@@ -188,8 +191,10 @@ theorem exists_conj_smul_le_unitarySubgroup_subgroupOf_of_isClosed
   obtain ⟨g, hg, h⟩ := exists_mem_conj_smul_le_unitarySubgroup_of_isClosed hH hstar hfin
     (map_subtype_le L) (isCompact_map hL H.subtype continuous_subtypeVal)
   refine ⟨⟨g, hg⟩, ?_⟩
-  rintro _ ⟨l, hl, rfl⟩
-  exact h ⟨l, mem_map_of_mem _ hl, rfl⟩
+  intro y hy
+  rw [mem_conj_smul] at hy
+  exact mem_subgroupOf.2
+    (h ((mem_conj_smul _ _ _).2 (by simpa using mem_map_of_mem H.subtype hy)))
 
 /-- **The maximal compact subgroups of `H` are the conjugates of its unitary part**, for a closed
 subgroup `H` of `GL n 𝕜` stable under the conjugate transpose, with finitely many connected
@@ -216,7 +221,9 @@ theorem exists_conj_smul_le_compactSubgroup {L : Subgroup G} (hL : IsCompact (L 
     M.star_mem M.finite_connectedComponents (Subgroup.isCompact_map hL M.π M.continuous_π)
   obtain ⟨g, rfl⟩ := M.surjective h
   refine ⟨g, ?_⟩
-  rintro _ ⟨l, hl, rfl⟩
-  simpa [Subgroup.mem_subgroupOf] using hh ⟨M.π l, Subgroup.mem_map_of_mem _ hl, rfl⟩
+  intro y hy
+  rw [mem_conj_smul] at hy
+  exact M.mem_compactSubgroup_iff.2 (Subgroup.mem_subgroupOf.1
+    (hh ((mem_conj_smul _ _ _).2 (by simpa using Subgroup.mem_map_of_mem M.π hy))))
 
 end TauCeti.FiniteCartanMatrixModel

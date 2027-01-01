@@ -22,8 +22,9 @@ embedding of `∏ i, H i` into `GL(∑ i, N i, ℝ)`, is a global matrix-cover m
 
 Its compact subgroup is the product of the compact subgroups of the factors
 (`TauCeti.FiniteCartanMatrixModel.pi_compactSubgroup`), and its Cartan automorphism acts
-coordinatewise (`TauCeti.FiniteCartanMatrixModel.pi_cartanInvolution_apply`). The size of the
-matrices and the numbering of their coordinates are not part of the API.
+coordinatewise (`TauCeti.FiniteCartanMatrixModel.pi_cartanInvolution_apply`). The kernel of its
+covering homomorphism is the product of the kernels (`TauCeti.FiniteCartanMatrixModel.pi_ker`). The
+size of the matrices and the numbering of their coordinates are not part of the API.
 -/
 
 public section
@@ -45,6 +46,10 @@ private def blockHom [DecidableEq ι] (N : ι → ℕ) :
   ((Fintype.equivFin (Σ i, Fin (N i))).reindexGL ℝ : _ →* _).comp
     (blockDiagonal'GL ℝ fun i ↦ Fin (N i))
 
+private theorem blockHom_apply [DecidableEq ι] (N : ι → ℕ) (g : ∀ i, GL (Fin (N i)) ℝ) :
+    blockHom N g = (Fintype.equivFin (Σ i, Fin (N i))).reindexGL ℝ (blockDiagonal'GL ℝ _ g) :=
+  (rfl)
+
 private theorem isClosedEmbedding_blockHom [DecidableEq ι] (N : ι → ℕ) :
     Topology.IsClosedEmbedding (blockHom N) := by
   have h : Topology.IsClosedEmbedding ((Fintype.equivFin (Σ i, Fin (N i))).reindexGL ℝ) := by
@@ -57,10 +62,9 @@ private theorem star_blockHom [DecidableEq ι] (N : ι → ℕ) (g : ∀ i, GL (
   have h : star (blockDiagonal'GL ℝ (fun i ↦ Fin (N i)) g) =
       blockDiagonal'GL ℝ (fun i ↦ Fin (N i)) (star g) := by
     ext1
-    rw [Units.coe_star, coe_blockDiagonal'GL, coe_blockDiagonal'GL, star_eq_conjTranspose,
-      blockDiagonal'_conjTranspose]
-    rfl
-  exact (Equiv.star_reindexGL _ ℝ _).trans (congrArg _ h)
+    simp only [Units.coe_star, coe_blockDiagonal'GL, star_eq_conjTranspose,
+      blockDiagonal'_conjTranspose, Pi.star_apply]
+  rw [blockHom_apply, Equiv.star_reindexGL, h, blockHom_apply]
 
 private theorem blockHom_mem_unitarySubgroup_iff [DecidableEq ι] {N : ι → ℕ}
     {g : ∀ i, GL (Fin (N i)) ℝ} :
@@ -80,13 +84,18 @@ private def piHom [DecidableEq ι] :
   continuous_toFun := (isClosedEmbedding_blockHom _).continuous.comp
     (.piMap fun _ ↦ continuous_subtypeVal)
 
+private theorem piHom_apply [DecidableEq ι] (h : ∀ i, (M i).H) :
+    piHom M h = blockHom (fun i ↦ (M i).N) fun i ↦ (h i).val :=
+  (rfl)
+
 private theorem isClosedEmbedding_piHom [DecidableEq ι] : Topology.IsClosedEmbedding (piHom M) :=
   (isClosedEmbedding_blockHom _).comp
     (.piMap fun i ↦ (M i).isClosed.isClosedEmbedding_subtypeVal)
 
 private theorem star_piHom [DecidableEq ι] (h : ∀ i, (M i).H) :
-    star (piHom M h) = piHom M fun i ↦ ⟨star (h i).val, (M i).star_mem _ (h i).property⟩ :=
-  star_blockHom _ _
+    star (piHom M h) = piHom M fun i ↦ ⟨star (h i).val, (M i).star_mem _ (h i).property⟩ := by
+  rw [piHom_apply, star_blockHom, piHom_apply]
+  exact congrArg _ (funext fun i ↦ Pi.star_apply _ i)
 
 /-- The covering homomorphism of the product of the models. -/
 private def piCover [DecidableEq ι] : (∀ i, G i) →* (piHom M).toMonoidHom.range :=
@@ -140,6 +149,13 @@ private theorem coe_pi_π [DecidableEq ι] (g : ∀ i, G i) :
     ((pi M).π g).val =
       blockHom (fun i ↦ (M i).N) fun i ↦ ((M i).π (g i) : GL (Fin (M i).N) ℝ) :=
   coe_piCover M g
+
+/-- The kernel of the covering homomorphism of a product of models is the product of the kernels of
+the covering homomorphisms. -/
+@[simp]
+theorem pi_ker [DecidableEq ι] :
+    (pi M).π.ker = Subgroup.pi Set.univ fun i ↦ (M i).π.ker :=
+  ker_piCover M
 
 /-- The compact subgroup of a product of models is the product of their compact subgroups. -/
 @[simp]

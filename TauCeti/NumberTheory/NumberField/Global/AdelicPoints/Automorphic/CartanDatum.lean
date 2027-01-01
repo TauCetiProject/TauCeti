@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
-public import TauCeti.Geometry.Lie.RealReductive.TraceForm
+public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CuspForm
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
-import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
-import TauCeti.Geometry.Lie.RealReductive.Matrix
 import TauCeti.Geometry.Lie.RealReductive.MaximalCompact
 import TauCeti.Geometry.Lie.RealReductive.Pi
 
@@ -44,7 +41,7 @@ public section
 
 noncomputable section
 
-open NumberField Matrix Matrix.GeneralLinearGroup TauCeti.CommHopfAlgCat
+open NumberField TauCeti.CommHopfAlgCat
 open scoped ContDiff Manifold NumberField Pointwise NumberField.InfinitePlace.Completion
 
 namespace TauCeti.AdelicPoints
@@ -52,32 +49,6 @@ namespace TauCeti.AdelicPoints
 open PointTopology TauCeti.Lie
 
 universe u
-
-/-! ### The general linear group -/
-
-/-- **The points of `GL_n` at an infinite place are a real reductive group.** -/
-theorem isRealReductive_infiniteLocalPoints_generalLinear {K : Type*} [Field K] (n : ℕ)
-    (w : InfinitePlace K) :
-    IsRealReductive 𝓘(ℝ, ModelSpace K (GeneralLinear.coordinateHopfAlgebra K n) w.Completion)
-      (InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w) := by
-  have h (𝕜 : Type) [RCLike 𝕜] (e : w.Completion ≃+* 𝕜) (he : Continuous e)
-      (he' : Continuous e.symm) :
-      Nonempty (FiniteCartanMatrixModel
-        (InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w)) :=
-    let f : GL (Fin n) w.Completion ≃ₜ* GL (Fin n) 𝕜 :=
-      { mapEquiv (Fin n) e with
-        continuous_toFun := Continuous.units_map _ (continuous_id.matrix_map he)
-        continuous_invFun := Continuous.units_map _ (continuous_id.matrix_map he') }
-    (FiniteCartanMatrixModel.nonempty_generalLinearGroup 𝕜 (Fin n)).map fun M ↦
-      M.congr ((GeneralLinear.pointsContinuousMulEquiv n).trans f).symm
-  refine isRealReductive_iff_nonempty_finiteCartanMatrixModel.2 ?_
-  obtain hw | hw := w.isReal_or_isComplex
-  · exact h ℝ (InfinitePlace.Completion.ringEquivRealOfIsReal hw)
-      (InfinitePlace.Completion.isometryEquivRealOfIsReal hw).continuous
-      (InfinitePlace.Completion.isometryEquivRealOfIsReal hw).symm.continuous
-  · exact h ℂ (InfinitePlace.Completion.ringEquivComplexOfIsComplex hw)
-      (InfinitePlace.Completion.isometryEquivComplexOfIsComplex hw).continuous
-      (InfinitePlace.Completion.isometryEquivComplexOfIsComplex hw).symm.continuous
 
 namespace AutomorphicData
 

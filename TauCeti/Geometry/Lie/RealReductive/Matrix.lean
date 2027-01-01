@@ -9,9 +9,7 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Adjoint
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Symplectic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
 import TauCeti.Geometry.Lie.RealReductive.SelfAdjoint
-import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -54,13 +52,6 @@ open scoped ContDiff Manifold Matrix.Norms.L2Operator
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- `GL(n, ℝ)` and `GL(n, ℂ)` have a global matrix-cover model: the realification, an isomorphism
-onto a self-adjoint linear group. -/
-theorem TauCeti.FiniteCartanMatrixModel.nonempty_generalLinearGroup (𝕜 : Type*) [RCLike 𝕜]
-    (n : Type*) [Fintype n] [DecidableEq n] : Nonempty (FiniteCartanMatrixModel (GL n 𝕜)) :=
-  ⟨(Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).finiteCartanMatrixModel.congr
-    (realifyEquivRange n 𝕜).symm⟩
 
 namespace TauCeti.Lie
 

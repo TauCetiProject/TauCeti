@@ -75,6 +75,8 @@ and the inner product together.
   subspace stable under the conjugate transpose and orthogonal to it.
 * `Matrix.IsHermitian.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg` — a Hermitian and a
   skew-Hermitian matrix are orthogonal for the real inner product.
+* `Matrix.IsHermitian.frobenius_norm_mul_mul_sub_sq` — for a Hermitian `P`,
+  `‖P² X - X‖² = ‖P² X‖² + ‖X‖² - 2 ‖P X‖²`.
 * `Matrix.UnitaryGroup.frobenius_inner_mul_left` and
   `Matrix.UnitaryGroup.frobenius_inner_mul_right` — left and right unitary multiplication preserve
   the Frobenius inner product on rectangular matrices. The real versions are
@@ -546,6 +548,17 @@ theorem IsHermitian.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg {A W : 
     (hA : A.IsHermitian) (hW : Wᴴ = -W) : ⟪A, W⟫_ℝ = 0 := by
   rw [frobenius_real_inner_eq_re_inner, frobenius_inner_eq_trace_conjTranspose_mul, hA.eq]
   exact hA.re_trace_mul_eq_zero_of_conjTranspose_eq_neg hW
+
+/-- For a Hermitian matrix `P`, the squared Frobenius distance between `X` and `P² X` is
+`‖P² X‖² + ‖X‖² - 2 ‖P X‖²`. -/
+theorem IsHermitian.frobenius_norm_mul_mul_sub_sq {P : Matrix m m 𝕜} (hP : P.IsHermitian)
+    (X : Matrix m n 𝕜) :
+    ‖P * (P * X) - X‖ ^ 2 = ‖P * (P * X)‖ ^ 2 + ‖X‖ ^ 2 - 2 * ‖P * X‖ ^ 2 := by
+  have h : RCLike.re ⟪P * (P * X), X⟫_𝕜 = ‖P * X‖ ^ 2 := by
+    nth_rw 1 [← hP.eq]
+    rw [frobenius_inner_conjTranspose_mul_left, inner_self_eq_norm_sq]
+  rw [norm_sub_sq (𝕜 := 𝕜), h]
+  ring
 
 /-- Left multiplication by a unitary matrix preserves the Frobenius inner product. -/
 @[simp↓]

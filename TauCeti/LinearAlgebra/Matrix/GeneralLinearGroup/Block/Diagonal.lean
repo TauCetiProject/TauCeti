@@ -29,6 +29,9 @@ invertible matrices so they act independently on the two summands.
   element.
 * `TauCeti.blockDiagonal'GL`: the block-diagonal embedding `(∀ i, GL (m' i) R) →* GL (Σ i, m' i) R`
   with blocks of varying sizes.
+* `TauCeti.blockDiagonal'GL_injective` and `TauCeti.mem_range_blockDiagonal'GL_iff`: this embedding
+  is injective, and its image consists of the invertible matrices which are block diagonal together
+  with their inverse.
 * `TauCeti.coe_fromBlocksGL` describes the underlying matrix, and
   `TauCeti.coe_fromBlocksGL_mul_fromRows` its product with a matrix split into two row blocks.
 * `TauCeti.fromBlocksGL_injective` and `TauCeti.mem_range_fromBlocksGL_iff` identify the product
@@ -111,6 +114,40 @@ theorem coe_blockDiagonal'GL_inv (g : ∀ i, GL (m' i) R) :
     ((blockDiagonal'GL R m' g)⁻¹ : GL (Σ i, m' i) R) =
       (blockDiagonal' fun i => ((g i)⁻¹ : GL (m' i) R) : Matrix (Σ i, m' i) (Σ i, m' i) R) := by
   rw [← map_inv, coe_blockDiagonal'GL, Pi.inv_def]
+
+/-- The block-diagonal embedding with blocks of varying sizes is injective. -/
+theorem blockDiagonal'GL_injective : Function.Injective (blockDiagonal'GL R m') := by
+  intro g h hgh
+  have hval := congrArg Units.val hgh
+  rw [coe_blockDiagonal'GL, coe_blockDiagonal'GL] at hval
+  exact funext fun i ↦ Units.ext (congrFun (blockDiagonal'_injective hval) i)
+
+/-- An invertible matrix lies in the image of the block-diagonal embedding if and only if it and its
+inverse are block diagonal. -/
+theorem mem_range_blockDiagonal'GL_iff {u : GL (Σ i, m' i) R} :
+    u ∈ (blockDiagonal'GL R m').range ↔
+      ∀ i j, i.1 ≠ j.1 → u.val i j = 0 ∧ u⁻¹.val i j = 0 := by
+  refine ⟨?_, fun hu ↦ ?_⟩
+  · rintro ⟨g, rfl⟩ i j hij
+    rw [← map_inv, coe_blockDiagonal'GL, coe_blockDiagonal'GL]
+    exact ⟨blockDiagonal'_apply_ne _ _ _ hij, blockDiagonal'_apply_ne _ _ _ hij⟩
+  · have h (A : Matrix (Σ i, m' i) (Σ i, m' i) R) (hA : ∀ i j, i.1 ≠ j.1 → A i j = 0) :
+        blockDiagonal' (blockDiag' A) = A := by
+      ext ⟨i, a⟩ ⟨j, b⟩
+      obtain rfl | hij := eq_or_ne i j
+      · simp [blockDiag'_apply]
+      · rw [blockDiagonal'_apply_ne _ _ _ hij, hA _ _ hij]
+    have h₁ := h u.val fun i j hij ↦ (hu i j hij).1
+    have h₂ := h u⁻¹.val fun i j hij ↦ (hu i j hij).2
+    refine ⟨fun k ↦ ⟨blockDiag' u.val k, blockDiag' u⁻¹.val k, congrFun (?_ :
+      (fun k ↦ blockDiag' u.val k * blockDiag' u⁻¹.val k) = 1) k, congrFun (?_ :
+      (fun k ↦ blockDiag' u⁻¹.val k * blockDiag' u.val k) = 1) k⟩, Units.ext ?_⟩
+    · exact blockDiagonal'_injective (by rw [blockDiagonal'_mul, h₁, h₂, u.mul_inv,
+        blockDiagonal'_one])
+    · exact blockDiagonal'_injective (by rw [blockDiagonal'_mul, h₁, h₂, u.inv_mul,
+        blockDiagonal'_one])
+    · rw [coe_blockDiagonal'GL]
+      exact h₁
 
 end Sigma
 

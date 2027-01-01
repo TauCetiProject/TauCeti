@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.RealReductive.TraceForm
+public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Analysis.Matrix.Cartan.Closed.MaximalCompact
 import TauCeti.Geometry.Lie.RealReductive.Conjugation
+import TauCeti.Geometry.Lie.RealReductive.TraceForm
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
@@ -31,8 +32,6 @@ of `G` can be the subgroup `K` of a Cartan involution, or of a reductive Cartan 
   data.
 * `TauCeti.Lie.IsRealReductive.exists_eq_conj_smul_of_maximal_isCompact`: any two maximal compact
   subgroups are conjugate.
-* `TauCeti.Lie.IsRealReductive.exists_maximal_isCompact_ge`: every compact subgroup lies in a
-  maximal one.
 
 ## References
 
@@ -106,15 +105,6 @@ theorem exists_eq_conj_smul_of_maximal_isCompact {K K' : Subgroup G}
     ∃ g : G, K' = MulAut.conj g • K := by
   obtain ⟨C, rfl⟩ := hG.maximal_isCompact_iff_exists_cartanInvolution.1 hK
   exact C.maximal_isCompact_iff_exists_eq_conj_smul.1 hK'
-
-/-- **Every compact subgroup of a real reductive group lies in a maximal compact subgroup.** -/
-theorem exists_maximal_isCompact_ge {L : Subgroup G} (hL : IsCompact (L : Set G)) :
-    ∃ K : Subgroup G, Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K ∧ L ≤ K := by
-  obtain ⟨C⟩ := isRealReductive_iff_nonempty_cartanInvolution.1 hG
-  obtain ⟨g, hg⟩ := C.exists_conj_smul_le_fixedSubgroup hL
-  refine ⟨MulAut.conj g⁻¹ • C.fixedSubgroup,
-    C.maximal_isCompact_iff_exists_eq_conj_smul.2 ⟨_, rfl⟩, ?_⟩
-  rwa [map_inv, ← Subgroup.pointwise_smul_subset_iff]
 
 end IsRealReductive
 

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Cartan.Closed.Pi
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Pi
-import TauCeti.Analysis.Matrix.Cartan.Closed.Pi
 
 /-!
 # Finite products of real reductive groups
@@ -41,11 +41,17 @@ namespace CartanInvolution
 variable [DecidableEq ι] (C : ∀ i, CartanInvolution (I i) (G i))
 
 /-- **The product of Cartan involutions** of finitely many Lie groups. Its model is the product of
-the models, and its involution acts coordinatewise
+the models (`TauCeti.Lie.CartanInvolution.pi_model`), and its involution acts coordinatewise
 (`TauCeti.Lie.CartanInvolution.pi_θ_apply`). -/
 def pi : CartanInvolution (ModelWithCorners.pi I) (∀ i, G i) :=
   have (i : ι) := topologicalGroup_of_lieGroup (G := G i) (I i) ∞
   ofModel _ (FiniteCartanMatrixModel.pi fun i ↦ (C i).model)
+
+/-- The model of a product of Cartan involutions is the product of their models. -/
+@[simp]
+theorem pi_model : (pi C).model = FiniteCartanMatrixModel.pi fun i ↦ (C i).model := by
+  have (i : ι) := topologicalGroup_of_lieGroup (G := G i) (I i) ∞
+  rw [pi, ofModel_model]
 
 /-- A product of Cartan involutions acts coordinatewise. -/
 @[simp]

@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
+import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
+import TauCeti.Topology.Algebra.Matrix.Realify
 
 /-!
 # The general linear group as a global matrix-cover model
@@ -26,6 +29,9 @@ orthogonal–symmetric polar example of the Cartan datum. For it:
   (`TauCeti.FiniteCartanMatrixModel.val_generalLinear_cartanHomeomorph_apply`);
 * the Cartan automorphism is the transpose-inverse `g ↦ (gᵀ)⁻¹`
   (`TauCeti.FiniteCartanMatrixModel.generalLinear_cartanInvolution_apply`).
+
+Through its realification, `GL(n, ℂ)` has a global matrix-cover model as well
+(`TauCeti.FiniteCartanMatrixModel.nonempty_generalLinearGroup`).
 
 ## References
 
@@ -110,5 +116,12 @@ theorem val_generalLinear_cartanInvolution_apply (g : GL (Fin N) ℝ) :
       ((g : Matrix (Fin N) (Fin N) ℝ)ᵀ)⁻¹ := by
   rw [generalLinear_cartanInvolution_apply, Matrix.coe_units_inv, Units.coe_star,
     Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
+
+/-- `GL(n, ℝ)` and `GL(n, ℂ)` have a global matrix-cover model: the realification, an isomorphism
+onto a self-adjoint linear group. -/
+theorem nonempty_generalLinearGroup (𝕜 : Type*) [RCLike 𝕜] (n : Type*) [Fintype n]
+    [DecidableEq n] : Nonempty (FiniteCartanMatrixModel (GL n 𝕜)) :=
+  ⟨(Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).finiteCartanMatrixModel.congr
+    (realifyEquivRange n 𝕜).symm⟩
 
 end TauCeti.FiniteCartanMatrixModel
