@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SetFamily.ColorabilityDefect
 public import TauCeti.Combinatorics.SimpleGraph.Kneser.ChromaticNumber
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+import Mathlib.Data.Fin.VecNotation
 
 /-!
 # Examples of Kneser graphs, their colourings and colourability defects

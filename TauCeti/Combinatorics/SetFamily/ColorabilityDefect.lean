@@ -15,8 +15,9 @@ A family `𝓕` of finite subsets of `α` is *2-colourable* when some map `c : �
 values on every member of `𝓕`. The 2-colourability defect `𝓕.twoColorabilityDefect`, written
 `cd₂ 𝓕` in the literature, is the least number of points of `α` whose removal leaves a
 2-colourable family, where removing a set `Y` of points discards the members of `𝓕` that meet `Y`.
-It is `⊤` when no finite set of points will do; for finite `α` this happens only when
-`∅ ∈ 𝓕`, since the empty set survives every removal and contains no two points.
+It is `⊤` when no finite set of points will do. This happens whenever `∅ ∈ 𝓕`, since the empty set
+survives every removal and contains no two points. For finite `α` it is the only case, since
+removing all points discards every nonempty set.
 
 The defect measures how far a family is from being 2-colourable. When every member of the family is
 nonempty, Dol'nikov's theorem `TauCeti.twoColorabilityDefect_le_chromaticNumber` bounds it by the
@@ -110,14 +111,13 @@ theorem twoColorabilityDefect_mono (h : 𝓕 ⊆ 𝓖) :
   le_twoColorabilityDefect_iff.2 fun _ _ hc =>
     twoColorabilityDefect_le_card fun S hS => hc S (h hS)
 
-/-- A family containing the empty set has defect `⊤`: the empty set avoids every removed set and
-contains no two points. -/
+/-- A family containing the empty set has defect `⊤`. -/
 theorem twoColorabilityDefect_eq_top_of_empty_mem (h : ∅ ∈ 𝓕) : 𝓕.twoColorabilityDefect = ⊤ :=
   top_le_iff.1 <| le_twoColorabilityDefect_iff.2 fun Y _ hc => by
     simpa using hc ∅ h (disjoint_empty_left Y)
 
-/-- Removing every point of a finite ground set discards all nonempty sets, so a family without
-the empty set has defect at most the number of points. -/
+/-- On a finite ground set, a family without the empty set has defect at most the number of
+points. -/
 theorem twoColorabilityDefect_le_fintype_card [Fintype α] (h : ∅ ∉ 𝓕) :
     𝓕.twoColorabilityDefect ≤ Fintype.card α :=
   twoColorabilityDefect_le_card (Y := Finset.univ) (c := fun _ => true) fun S hS hSY => by
@@ -134,8 +134,7 @@ theorem twoColorabilityDefect_eq_top_iff [Finite α] :
   exact ((twoColorabilityDefect_le_fintype_card h').trans_lt (ENat.natCast_lt_top _)).ne h
 
 /-- For `k ≥ 1`, the `k`-subsets of a finite set `α` have 2-colourability defect `|α| + 2 - 2k`,
-truncated at `0`. A 2-colouring of the points outside `Y` leaves no monochromatic `k`-subset exactly
-when both colour classes have fewer than `k` points, which needs `|α| - |Y| ≤ 2k - 2`. -/
+truncated at `0`. -/
 theorem twoColorabilityDefect_setOf_card_eq [Fintype α] {k : ℕ} (hk : 0 < k) :
     {S : Finset α | #S = k}.twoColorabilityDefect = (Fintype.card α + 2 - 2 * k : ℕ) := by
   classical
