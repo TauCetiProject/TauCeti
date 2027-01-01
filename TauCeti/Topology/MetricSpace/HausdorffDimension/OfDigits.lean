@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Real.OfDigits
 import TauCeti.Data.Fin.StrictMono
+import TauCeti.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -24,8 +25,6 @@ the digit set has Hausdorff dimension at least `log k / log R`.
 
 * `TauCeti.log_div_log_le_dimH_ofDigits_prefixRestricted`: the lower bound
   `log k / log R ≤ dimH` for the digit set of `D` when every `D w` has at least `k` elements.
-* `HolderOnWith.coe_le_dimH_of_subset_image`: a Hölder map on `s` whose image contains a set of
-  reals with nonempty interior has exponent at most `dimH s`.
 
 ## Implementation notes
 
@@ -47,19 +46,6 @@ image contains `[0, 1)`; `HolderOnWith.dimH_image_le` gives the bound.
 public section
 
 open scoped NNReal ENNReal
-
-/-- A Hölder map on `s` whose image contains a set of reals with nonempty interior has exponent
-at most `dimH s`. -/
-theorem HolderOnWith.coe_le_dimH_of_subset_image {X : Type*} [EMetricSpace X] {C r : ℝ≥0}
-    {f : X → ℝ} {s : Set X} {t : Set ℝ} (hf : HolderOnWith C r f s) (ht : (interior t).Nonempty)
-    (hts : t ⊆ f '' s) : (r : ℝ≥0∞) ≤ dimH s := by
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  have h1 : dimH t = 1 := by simpa using Real.dimH_of_nonempty_interior ht
-  have h3 : (1 : ℝ≥0∞) ≤ dimH s / r :=
-    h1.symm.le.trans ((dimH_mono hts).trans (hf.dimH_image_le (pos_iff_ne_zero.2 hr)))
-  rwa [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.coe_ne_zero.2 hr))
-    (Or.inl ENNReal.coe_ne_top), one_mul] at h3
 
 open Real (digitVal)
 
