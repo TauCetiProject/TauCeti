@@ -118,7 +118,7 @@ theorem apply_futureUnitNormal_mfderiv (v : TangentSpace J y) :
     (τ.futureUnitNormal_mem (J := J) (F := F) (y := y)) v
 
 /-- The future unit normal is `0` where the map is not spacelike. -/
-theorem futureUnitNormal_of_not_isSpacelikeAt (h : ¬ g.IsSpacelikeAt J F y) :
+theorem futureUnitNormal_eq_zero_of_not_isSpacelikeAt (h : ¬ g.IsSpacelikeAt J F y) :
     τ.futureUnitNormal J F y = 0 := by
   rw [futureUnitNormal, dite_eq_right]
   exact fun ⟨n, hn, hnt, _⟩ ↦ h (isSpacelikeAt_iff_exists_isTimelike.2 ⟨n, hn, hnt.isTimelike⟩)
@@ -128,7 +128,7 @@ theorem futureUnitNormal_of_not_isSpacelikeAt (h : ¬ g.IsSpacelikeAt J F y) :
 theorem futureUnitNormal_eq_zero_iff :
     τ.futureUnitNormal J F y = 0 ↔ ¬ g.IsSpacelikeAt J F y :=
   ⟨fun h0 h ↦ (τ.isFutureTimelike_futureUnitNormal h).ne_zero h0,
-    τ.futureUnitNormal_of_not_isSpacelikeAt⟩
+    τ.futureUnitNormal_eq_zero_of_not_isSpacelikeAt⟩
 
 section Hypersurface
 
@@ -171,8 +171,8 @@ theorem futureUnitNormal_neg (hdim : finrank ℝ E' + 1 = finrank ℝ E)
     · rw [isFutureTimelike_neg_iff, neg_neg]
       exact τ.isFutureTimelike_futureUnitNormal h
     · simpa using τ.apply_futureUnitNormal_self h
-  · rw [futureUnitNormal_of_not_isSpacelikeAt _ h, futureUnitNormal_of_not_isSpacelikeAt _ h,
-      neg_zero]
+  · rw [futureUnitNormal_eq_zero_of_not_isSpacelikeAt _ h,
+      futureUnitNormal_eq_zero_of_not_isSpacelikeAt _ h, neg_zero]
 
 /-! ### Regularity -/
 
