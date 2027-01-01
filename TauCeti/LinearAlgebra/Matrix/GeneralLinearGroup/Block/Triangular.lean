@@ -48,6 +48,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.transvection_mem_unitriangularSubgroup`: a transvection with its off-diagonal entry in a
   strictly later block column is block upper unitriangular.
+* `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: along any ring homomorphism, a block
+  upper unitriangular matrix in the image of `GL n R` is the image of a block upper unitriangular
+  matrix.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -184,6 +187,28 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
   ext g
   simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply,
     blockUnitriangular_map_iff f hf]
+
+/-- Along any ring homomorphism `f : R →+* S`, the images of the block upper unitriangular matrices
+over `R` are the block upper unitriangular matrices over `S` that are images of invertible matrices
+over `R`. -/
+theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] (f : R →+* S) :
+    (unitriangularSubgroup lev R).map (GeneralLinearGroup.map f) =
+      unitriangularSubgroup lev S ⊓ (GeneralLinearGroup.map f).range := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    exact ⟨by simpa using ((mem_unitriangularSubgroup lev).1 hu).map f, u, rfl⟩
+  rintro _ ⟨hq, q, rfl⟩
+  have hq' := blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup lev).1 hq)
+  -- `q` need not be unitriangular, so replace its entries on and below the diagonal blocks by
+  -- those of `1`; the image is unchanged, as there the image of `q` agrees with `1` already
+  let U : Matrix n n R := of fun i j ↦ if lev i < lev j then q i j else (1 : Matrix n n R) i j
+  have hU : U.BlockUnitriangular lev :=
+    blockUnitriangular_iff_forall_le.2 fun i j hji ↦ by simp [U, not_lt.2 hji]
+  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, (mem_unitriangularSubgroup lev).2 hU, ?_⟩
+  ext i j
+  by_cases hij : lev i < lev j
+  · simp [U, hij]
+  · simpa [U, hij, Matrix.one_apply, apply_ite f] using (hq' i j (not_lt.1 hij)).symm
 
 variable {lev}
 

@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Topology.Path.Extend.Basic
@@ -46,6 +47,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
+* `Continuous.eq_zero_of_nonneg_of_tendsto_integral_zero`: a nonnegative continuous
+  function on `ℝ` whose integrals over `[-R, R]` tend to `0` vanishes.
 * `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: for a vector-valued weight
   in a preordered real normed space where translations preserve strict order, assume interval
   integrability from the base point to every point of a set. The primitive is strictly increasing
@@ -157,12 +160,31 @@ not belong to any particular application.
   `∫ t in a..b, f t`.
 * `Path.intervalIntegral_extend_fract`: over `[0, 1]`, a loop read at the fractional part of the
   time has the same integrals as the loop itself.
+* `IntervalIntegrable.locallyIntegrableOn_Ici_iff`: changing the endpoint of a half-line preserves
+  local integrability if the function is integrable between the endpoints. This adapts a lemma
+  from B. Braams’s `lean-SFIT`, `SFIT/Laplace/Substitution.lean`.
 -/
 
 public section
 
 open MeasureTheory Set
 open scoped ComplexConjugate
+
+/-- If `f` is integrable between `a` and `b`, in either order, then `f` is locally integrable on
+`[a, ∞)` if and only if it is locally integrable on `[b, ∞)`. -/
+theorem IntervalIntegrable.locallyIntegrableOn_Ici_iff {E : Type*} [TopologicalSpace E]
+    [ENormedAddMonoid E] [TopologicalSpace.PseudoMetrizableSpace E] {f : ℝ → E} {μ : Measure ℝ}
+    [NullSingletonClass μ] {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    LocallyIntegrableOn f (Ici a) μ ↔ LocallyIntegrableOn f (Ici b) μ := by
+  have key {a b : ℝ} (hf : IntervalIntegrable f μ a b) (hb : LocallyIntegrableOn f (Ici b) μ) :
+      LocallyIntegrableOn f (Ici a) μ := by
+    refine locallyIntegrableOn_Ici_of_integrableOn_Icc fun T hT ↦
+      (integrableOn_congr_set_ae Ioc_ae_eq_Icc).1
+        ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).1 ?_)
+    rcases le_total T b with hTb | hbT
+    · exact hf.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le hT hTb))
+    · exact hf.trans (hb.integrableOn_uIcc_of_Ici hbT).intervalIntegrable
+  exact ⟨key hf.symm, key hf⟩
 
 /-- A nondecreasing integrand gives a supporting line for its primitive at either endpoint,
 even if the integrand has a jump there. -/
@@ -386,6 +408,22 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
   _root_.intervalIntegral.integral_mono_interval le_rfl hs.1 hst
     (ae_mono (Measure.restrict_mono (Ioc_subset_Ioc_right ht.2) le_rfl) hf)
     (hfi.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2)))
+
+open Filter Topology in
+/-- A nonnegative continuous function on `ℝ` whose integrals over `[-R, R]` tend to `0` as `R → ∞`
+vanishes. -/
+theorem _root_.Continuous.eq_zero_of_nonneg_of_tendsto_integral_zero {f : ℝ → ℝ} (hf : Continuous f)
+    (hf₀ : ∀ s, 0 ≤ f s) (h : Tendsto (fun R : ℝ ↦ ∫ s in -R..R, f s) atTop (𝓝 0)) (s : ℝ) :
+    f s = 0 := by
+  by_contra hs
+  -- The integral over `[-R₀, R₀]`, with `R₀ = |s| + 1`, is positive and bounds later ones below.
+  have hR₀ : (0 : ℝ) < |s| + 1 := by positivity
+  have hpos : 0 < ∫ s in -(|s| + 1)..|s| + 1, f s :=
+    _root_.intervalIntegral.integral_pos (by linarith) hf.continuousOn (fun x _ ↦ hf₀ x)
+      ⟨s, ⟨by linarith [neg_abs_le s], by linarith [le_abs_self s]⟩, (hf₀ s).lt_of_ne' hs⟩
+  refine hpos.not_ge (ge_of_tendsto h ((eventually_ge_atTop (|s| + 1)).mono fun R hR ↦ ?_))
+  exact _root_.intervalIntegral.integral_mono_interval (by linarith) (by linarith) hR
+    (ae_of_all _ hf₀) (hf.intervalIntegrable _ _)
 
 /-- Let `f` take values in a preordered real normed space where translations preserve strict
 order. Suppose `f` is interval integrable from `a` to each point of `s`. Its primitive is strictly
