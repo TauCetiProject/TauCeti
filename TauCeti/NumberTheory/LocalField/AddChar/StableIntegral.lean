@@ -21,12 +21,12 @@ import Mathlib.MeasureTheory.Integral.Prod
 
 Let `F` be a nonarchimedean local field, `ψ` a nontrivial continuous additive character of `F` with
 conductor exponent `ν`, and `i` a coordinate of `F^ι`. Let `L` be a subgroup of `F^ι` and `f` an
-integrable function on `L`. Suppose that the matrices `1 + eᵢ ᵗc`, `x ↦ x + (c ⬝ x) eᵢ`, for `c` in
-the box `(P ^ r)^ι`, have determinant of absolute value `1` and preserve `L` and `f`. Then the
-oscillatory integral of `ψ (xᵢ) f x` over `L` only sees the points of `L` in the box
-`(P ^ (-ν - r))^ι`. In particular, for a continuous `f` and compact `L`, the integrals over large
-`L` are all equal, although `f` need not be integrable on `F^ι`: their common value is the
-*stable integral* of `ψ (xᵢ) f x`.
+integrable function on `L`. For `m : ℤ` let `P ^ m = {a | valuation F a ≤ uniformizer F ^ m}`.
+Suppose that the matrices `1 + eᵢ ᵗc`, `x ↦ x + (c ⬝ x) eᵢ`, for `c` in the box `(P ^ r)^ι`, have
+determinant of absolute value `1` and preserve `L` and `f`. Then the oscillatory integral of
+`ψ (xᵢ) f x` over `L` only sees the points of `L` in the box `(P ^ (-ν - r))^ι`. In particular, for
+a continuous `f` and compact `L`, the integrals over large `L` are all equal, although `f` need not
+be integrable on `F^ι`: their common value is the *stable integral* of `ψ (xᵢ) f x`.
 
 The proof substitutes `x + (c ⬝ x) eᵢ` for `x`, which multiplies the integrand by `ψ (c ⬝ x)`, and
 averages over `c`.

@@ -49,10 +49,11 @@ maximal ideal, is open and compact as well.
   of `GL_n(𝒪[F])` has valuation zero.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
-* `HeckeRing.GLn.smul_mem_valuationBox_iff`: `GL_n(𝒪[F])` preserves the boxes `(P ^ m)^n`.
+* `HeckeRing.GLn.smul_mem_valuationBox_iff`: `GL_n(𝒪[F])` preserves the boxes `(P ^ m)^n`, where
+  `P ^ m = {a | valuation F a ≤ uniformizer F ^ m}`.
 * `HeckeRing.GLn.exists_mem_integralGL_smul_eq_add_single_dotProduct`,
   `HeckeRing.GLn.exists_valuationBox_forall_exists_mem_smul_eq_add_single_dotProduct`: the matrix
-  `1 + eᵢ ᵗc` is integral for `c ∈ P^n`, and close to `1` for `c` small.
+  `1 + eᵢ ᵗc` is integral for `c ∈ (P ^ 1)^n`, and close to `1` for `c` small.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
   Iwahori subgroup of `GL_n(F)` is open and compact.
 * `TauCeti.HasUnitProOrder.map_iwahori_integer`,
@@ -167,7 +168,7 @@ private theorem one_add_apply_ne_zero {c : n → F} (hc : c ∈ valuationBox F n
   rw [eq_neg_of_add_eq_zero_right h] at hlt
   simp at hlt
 
-/-- The matrix `1 + eᵢ ᵗc` of the map `x ↦ x + (c ⬝ᵥ x) eᵢ`, for `c ∈ P^n`. -/
+/-- The matrix `1 + eᵢ ᵗc` of the map `x ↦ x + (c ⬝ᵥ x) eᵢ`, for `c ∈ (P ^ 1)^n`. -/
 private noncomputable def oneAddSingleGL (i : n) (c : valuationBox F n 1) : GL n F :=
   oneSubVecMulVecGL (-Units.mk0 _ (one_add_apply_ne_zero c.property i)) (Pi.single i 1) (-c.val)
     (by simp)
@@ -205,7 +206,7 @@ private theorem continuous_oneAddSingleGL (i : n) :
     exact continuous_const.sub (continuous_const.matrix_vecMulVec
       (((continuous_const.add hi).inv₀ fun c ↦ one_add_apply_ne_zero c.property i).neg.smul hneg))
 
-/-- For `c ∈ P^n` the map `x ↦ x + (c ⬝ᵥ x) eᵢ` is given by a matrix in `GL_n(𝒪[F])`. -/
+/-- For `c ∈ (P ^ 1)^n` the map `x ↦ x + (c ⬝ᵥ x) eᵢ` is given by a matrix in `GL_n(𝒪[F])`. -/
 theorem exists_mem_integralGL_smul_eq_add_single_dotProduct (i : n) {c : n → F}
     (hc : c ∈ valuationBox F n 1) :
     ∃ g ∈ integralGL 𝒪[F] F n, ∀ x, g • x = x + Pi.single (M := fun _ ↦ F) i (c ⬝ᵥ x) :=
