@@ -118,8 +118,12 @@ theorem pairing_injective_of_finite_projective : Function.Injective (pairing R V
 
 /-- With finite projective last arrows, finite middle support makes the pairing surjective. -/
 theorem pairing_surjective (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
-    Function.Surjective (pairing R V i j) :=
-  TauCeti.DirectSum.pairing_surjective _ (fun x => (block_bijective x).2) h
+    Function.Surjective (pairing R V i j) := by
+  rw [pairing, TauCeti.DirectSum.pairing_surjective_iff]
+  refine ⟨fun x => (block_bijective x).2, h.subset fun x hx => ?_⟩
+  by_contra hn
+  have : Subsingleton (V x j ⊗[R] V i x) := not_nontrivial_iff_subsingleton.mp hn
+  exact (not_nontrivial_iff_subsingleton.mpr inferInstance) hx
 
 /-- The order-reversing comparison for a locally finite square. -/
 def pairingEquiv (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
