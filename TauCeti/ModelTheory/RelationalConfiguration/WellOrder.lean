@@ -292,11 +292,11 @@ theorem exists_mem_wellOrderClass_type_eq [Countable V] [Infinite V] (lt : L.Rel
   obtain ⟨e⟩ := nonempty_toType_equiv_iff_omega0_le_and_lt_omega_one (V := V).2 ⟨hωβ, hβ⟩
   -- Code the order of `β.ToType` transported to `V` along `e`.
   let r : V → V → Prop := fun x y => e.symm x < e.symm y
-  let S := relStructure lt r (Classical.arbitrary V)
+  let S := relStructure lt r
   let c := @ofStructure L V S
   let f : codeRel lt c ≃r ((· < ·) : β.ToType → β.ToType → Prop) :=
     ⟨e.symm, fun {x y} =>
-      ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r _ x y)).symm⟩
+      ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r x y)).symm⟩
   have : IsWellOrder V (codeRel lt c) := f.toRelEmbedding.isWellOrder
   exact ⟨c, mem_wellOrderClass.2 this, f.ordinalType_congr.trans (Ordinal.type_toType β)⟩
 
