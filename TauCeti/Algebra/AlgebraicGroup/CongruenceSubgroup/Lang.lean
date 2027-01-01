@@ -16,10 +16,8 @@ import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
-import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
-import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -63,14 +61,6 @@ section Lift
 variable {R H O : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [CommRing O]
   [IsLocalRing O] [Algebra R O] {p f : ℕ} [CharP (ResidueField O) p] {φ : O →ₐ[R] O}
 
-/-- A lift of a power map of the residue field preserves the powers of the maximal ideal. -/
-private theorem maximalIdeal_pow_le_comap {q : ℕ} (hq : q ≠ 0)
-    (hφ : ∀ x, residue O (φ x) = residue O x ^ q) (n : ℕ) :
-    maximalIdeal O ^ n ≤ (maximalIdeal O ^ n).comap φ := by
-  refine Ideal.pow_le_comap_pow_of_le_comap φ (fun x hx ↦ ?_) n
-  rw [Ideal.mem_comap, ← residue_eq_zero_iff]
-  exact (hφ x).trans (by rw [(residue_eq_zero_iff x).2 hx, zero_pow hq])
-
 /-- The map `φ - 1` is surjective on the successive quotients `𝔪 ^ (n + 1) / 𝔪 ^ (n + 2)`, viewed
 as ideals of `O / 𝔪 ^ (n + 2)`. -/
 private theorem exists_linearMap_surjective_sub_id [IsAdicComplete (maximalIdeal O) O]
@@ -81,8 +71,8 @@ private theorem exists_linearMap_surjective_sub_id [IsAdicComplete (maximalIdeal
         (maximalIdeal O ^ (n + 1)).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 2))),
       (∀ z, (Φ z : O ⧸ maximalIdeal O ^ (n + 2)) = Ideal.quotientMapₐ _ φ hφJ z) ∧
         Function.Surjective (Φ - LinearMap.id : _ →ₗ[R] _) := by
-  have hp := IsLocalRing.prime_of_residue_eq_pow (φ := φ.toRingHom) hf hφ
-  have : Fact p.Prime := ⟨hp⟩
+  have : Fact p.Prime :=
+    ⟨IsLocalRing.prime_of_residue_eq_pow (φ := φ.toRingHom) hf hφ⟩
   set I := maximalIdeal O ^ (n + 1)
   set J := maximalIdeal O ^ (n + 2)
   let φJ : O ⧸ J →ₐ[R] O ⧸ J := Ideal.quotientMapₐ J φ hφJ
@@ -91,7 +81,7 @@ private theorem exists_linearMap_surjective_sub_id [IsAdicComplete (maximalIdeal
       (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 z.property
     rw [← haz]
     exact Ideal.mem_map_of_mem _
-      (maximalIdeal_pow_le_comap (pow_ne_zero f hp.ne_zero) hφ (n + 1) ha)
+      (IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1) ha)
   refine ⟨{ toFun z := ⟨φJ z, hN z⟩
             map_add' a b := Subtype.ext (by simp)
             map_smul' r a := Subtype.ext (by simp) }, fun _ ↦ rfl, ?_⟩
@@ -111,16 +101,16 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
     (hy : y ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 1))) :
     ∃ x ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 1)),
       (x⁻¹ * AlgHom.mapValue φ x)⁻¹ * y ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 2)) := by
-  have hp := IsLocalRing.prime_of_residue_eq_pow (φ := φ.toRingHom) hf hφ
-  have hq : p ^ f ≠ 0 := pow_ne_zero f hp.ne_zero
   set I := maximalIdeal O ^ (n + 1)
   set J := maximalIdeal O ^ (n + 2)
   have hJI : J ≤ I := Ideal.pow_le_pow_right (by lia)
   have hIJ : I * I ≤ J := (pow_add _ _ _).symm.trans_le (Ideal.pow_le_pow_right (by lia))
   have : IsAdicComplete J O := IsAdicComplete.pow (by lia)
   have hφI : congruenceSubgroup R H I ≤ (congruenceSubgroup R H I).comap (AlgHom.mapValue φ) :=
-    congruenceSubgroup_le_comap_mapValue φ (maximalIdeal_pow_le_comap hq hφ _)
-  have hφJ := maximalIdeal_pow_le_comap hq hφ (n + 2)
+    congruenceSubgroup_le_comap_mapValue φ
+      (IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1))
+  have hφJ : J ≤ J.comap φ :=
+    IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 2)
   let φJ : O ⧸ J →ₐ[R] O ⧸ J := Ideal.quotientMapₐ J φ hφJ
   obtain ⟨Φ, hΦφ, hΦ⟩ := exists_linearMap_surjective_sub_id (R := R) h𝔪 hf hφ n hφJ
   -- lift the class of `y` in `Hom(ω, I / J)` along `φ - 1`, and then to a point
@@ -171,49 +161,37 @@ theorem exists_inv_mul_mapValue_eq_of_mem (h𝔪 : (maximalIdeal O).FG) (hf : f 
     (hyz : z⁻¹ * AlgHom.mapValue φ z * y⁻¹ ∈ congruenceSubgroup R H (maximalIdeal O)) :
     ∃ x, x * z⁻¹ ∈ congruenceSubgroup R H (maximalIdeal O) ∧
       x⁻¹ * AlgHom.mapValue φ x = y := by
-  have hq : p ^ f ≠ 0 :=
-    pow_ne_zero f (IsLocalRing.prime_of_residue_eq_pow (φ := φ.toRingHom) hf hφ).ne_zero
-  let K (n : ℕ) := congruenceSubgroup R H (maximalIdeal O ^ (n + 1))
-  let F (n : ℕ) := AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ R (maximalIdeal O ^ (n + 1)))
-  have hF {n : ℕ} {a b : WithConv (H →ₐ[R] O)} : F n a = F n b ↔ a * b⁻¹ ∈ K n := by
-    rw [mem_congruenceSubgroup_iff_mapValue_eq_one, map_mul, map_inv, mul_inv_eq_one]
-  have hφK (n : ℕ) : K n ≤ (K n).comap (AlgHom.mapValue φ) :=
-    congruenceSubgroup_le_comap_mapValue φ (maximalIdeal_pow_le_comap hq hφ _)
-  have step (n : ℕ) (x : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K n}) :
-      ∃ x' : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 1)}, x'.val * x.val⁻¹ ∈ K n := by
+  let K (n : ℕ) := congruenceSubgroup R H (maximalIdeal O ^ n)
+  have step (n : ℕ) (x : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 1)}) :
+      ∃ x' : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 2)},
+        x'.val * x.val⁻¹ ∈ K (n + 1) := by
     obtain ⟨x', hx', hxx'⟩ := exists_mul_inv_mem_congruenceSubgroup h𝔪 hf hφ n x.property
     exact ⟨⟨x', hx'⟩, hxx'⟩
   choose t ht using step
-  let s (n : ℕ) : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K n} :=
+  let s (n : ℕ) : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 1)} :=
     Nat.rec ⟨z, by simpa [K] using hyz⟩ t n
-  have hs {m n : ℕ} (h : m ≤ n) : F m (s n).val = F m (s m).val := by
-    induction n, h using Nat.le_induction with
-    | base => rfl
-    | succ n hmn ih =>
-      have hK : K n ≤ K m := congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right (by lia))
-      exact (hF.2 (hK (ht n (s n)))).trans ih
+  have hK (n : ℕ) : K (n + 1) ≤ K n :=
+    congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right n.le_succ)
   -- the limit of the solutions
-  let x : WithConv (H →ₐ[R] O) := toConv <| IsAdicComplete.liftAlgHomSucc (maximalIdeal O)
-    (fun n ↦ (F n (s n).val).ofConv) fun {m n} h ↦ by
-      rw [← hs h]
-      ext a
-      simp [F]
-  have hx (n : ℕ) : F n x = F n (s n).val :=
-    ofConv_injective (AlgHom.ext fun a ↦ by
-      rw [AlgHom.mapValue_apply]
-      exact IsAdicComplete.mk_liftAlgHomSucc _ _ _ n a)
-  refine ⟨x, by simpa [K, s] using hF.1 (hx 0), ?_⟩
-  have hxy (n : ℕ) : F n (x⁻¹ * AlgHom.mapValue φ x) = F n y := by
-    have h : F n (AlgHom.mapValue φ x) = F n (AlgHom.mapValue φ (s n).val) :=
-      hF.2 (by simpa only [Subgroup.mem_comap, map_mul, map_inv] using hφK n (hF.1 (hx n)))
-    rw [map_mul, map_inv, hx, h, ← map_inv, ← map_mul]
-    exact hF.2 (s n).property
-  generalize x⁻¹ * AlgHom.mapValue φ x = w at hxy
-  refine ofConv_injective (IsAdicComplete.algHom_ext (maximalIdeal O) fun n ↦ AlgHom.ext fun a ↦ ?_)
-  have h := congrArg ofConv (hxy n)
-  rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply] at h
-  exact Ideal.Quotient.eq.2 (Ideal.pow_le_pow_right n.le_succ
-    (Ideal.Quotient.eq.1 (DFunLike.congr_fun h a)))
+  obtain ⟨x, hx, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
+    (g := fun n ↦ (s n).val) fun n ↦ hK n (ht n (s n))
+  refine ⟨x, ?_, ?_⟩
+  · simpa [K, s] using mul_mem (hx 1) (ht 0 (s 0))
+  -- `x⁻¹ φ(x)` and `y` are both limits of the constant sequence `y`
+  have hφK (n : ℕ) : K n ≤ (K n).comap (AlgHom.mapValue φ) :=
+    congruenceSubgroup_le_comap_mapValue φ
+      (IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ n)
+  refine (existsUnique_forall_mul_inv_mem_congruenceSubgroup (I := maximalIdeal O)
+    (g := fun _ ↦ y) fun n ↦ by simp).unique (fun n ↦ ?_) fun n ↦ by simp
+  have h1 : (x : WithConv (H →ₐ[R] O) ⧸ K n) = (s n).val :=
+    (QuotientGroup.eq_iff_div_mem).2 (by simpa only [div_eq_mul_inv] using hx n)
+  have h2 : (AlgHom.mapValue φ x : WithConv (H →ₐ[R] O) ⧸ K n) = AlgHom.mapValue φ (s n).val :=
+    (QuotientGroup.eq_iff_div_mem).2 (by
+      simpa only [Subgroup.mem_comap, map_mul, map_inv, div_eq_mul_inv] using hφK n (hx n))
+  have h3 := (QuotientGroup.eq_one_iff _).2 (hK n (s n).property)
+  rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv] at h3
+  refine (QuotientGroup.eq_one_iff _).1 ?_
+  rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, h1, h2, h3]
 
 end Lift
 

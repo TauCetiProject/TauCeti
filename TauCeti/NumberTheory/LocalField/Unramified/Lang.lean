@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Algebra.AlgebraicGroup.Borel.Descent
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Lang
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
-import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 
@@ -112,17 +111,16 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
   have hy : AlgHom.mapValue ι y = r c := by
     rw [AlgHom.mapValue_apply]
     exact ofConv_injective (AlgHom.ext fun _ ↦ rfl)
+  have hι (b : 𝒪[Breve E]) : ι (integerFrobenius E b) = frobenius E (ι b) :=
+    coe_integerFrobenius_apply b
   have hφ : r (AlgHom.mapValue ((frobenius E : Breve E →ₐ[E] Breve E).restrictScalars K)
       (r.symm (AlgHom.mapValue ι x))) =
         AlgHom.mapValue ι
           (AlgHom.mapValue ((integerFrobenius E).toAlgHom.restrictScalars R) x) := by
-    rw [AlgHom.mapValue_apply ((integerFrobenius E).toAlgHom.restrictScalars R) x,
-      AlgHom.mapValue_apply, AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-    refine ofConv_injective (AlgHom.ext fun a ↦ (e.restrictPointsMulEquiv_apply _ a).trans ?_)
-    have hx : (r.symm (toConv (ι.comp x.ofConv))).ofConv (e (1 ⊗ₜ[R] a)) = (x.ofConv a : Breve E) :=
-      (e.restrictPointsMulEquiv_apply _ a).symm.trans
-        (DFunLike.congr_fun (congrArg ofConv (r.apply_symm_apply _)) a)
-    exact (congrArg (frobenius E) hx).trans (coe_integerFrobenius_apply _).symm
+    refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
+    rw [e.restrictPointsMulEquiv_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+      ← e.restrictPointsMulEquiv_apply, r.apply_symm_apply]
+    simp [hι]
   refine ⟨r.symm (AlgHom.mapValue ι x), r.injective ?_⟩
   rw [map_mul, hφ, ← hy, ← map_mul, r.apply_symm_apply, eq_mul_of_inv_mul_eq hx,
     inv_mul_cancel_right]
@@ -130,10 +128,10 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
 /-- **Quasi-splitness from a smooth model.** Let `K → E` be a homomorphism of fields which restricts
 to a map `R → 𝒪[E]`, and let `𝒢` be a formally smooth affine group over `R` with base change
 `G = Spec H` to `K`, whose fibre over the residue field of `E` is geometrically connected. Let `B`
-be a Borel subgroup of `G` over a normal extension `L` of `K`, and let `ι : L → Breve E` be a
-`K`-homomorphism. Suppose that for every `K`-endomorphism `σ` of `L`, the Borel subgroup `σ(B)` is
-the conjugate of `B` by a point `g ∈ G(L)` whose image `ι(g)` is integral on generators of the
-coordinate ring of `𝒢`. Then `G` has a Borel subgroup over `E`. -/
+be a Borel subgroup of `G` over an extension `L` of `K`, and let `ι : L → Breve E` be a
+`K`-homomorphism such that the Frobenius of `Breve E` restricts to an endomorphism `σ` of `L`.
+Suppose that `σ(B)` is the conjugate of `B` by a point `g ∈ G(L)` whose image `ι(g)` is integral on
+generators of the coordinate ring of `𝒢`. Then `G` has a Borel subgroup over `E`. -/
 theorem exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {K : Type u} [Field K] [Algebra R K]
     [Algebra K E] [Algebra R 𝒪[E]]
     (hR : ∀ r, algebraMap K E (algebraMap R K r) = algebraMap R 𝒪[E] r)
@@ -142,25 +140,20 @@ theorem exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {K : Type u} [Field K
       (CommHopfAlgCat.baseChange (K := 𝓀[E]) 𝒢))
     {H : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K H] (e : K ⊗[R] 𝒢 ≃ₐc[K] H)
     {s : Set 𝒢} (hs : Algebra.adjoin R s = ⊤) {L : Type u} [Field L] [Algebra K L]
-    [Normal K L]
     {B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)}
-    (hB : HopfIdeal.IsBorel L (CommHopfAlgCat.baseChange (K := L) H) B) (ι : L →ₐ[K] Breve E)
-    (hσ : ∀ σ : L →ₐ[K] L, ∃ g : WithConv (H →ₐ[K] L),
-      CommHopfAlgCat.mapScalarsHopfIdeal σ B = B.conjugate (AlgHom.baseChangePointsMulEquiv g) ∧
-        ∀ a ∈ s, ι (g.ofConv (e (1 ⊗ₜ[R] a))) ∈ 𝒪[Breve E]) :
+    (hB : HopfIdeal.IsBorel L (CommHopfAlgCat.baseChange (K := L) H) B) {ι : L →ₐ[K] Breve E}
+    {σ : L →ₐ[K] L}
+    (hσ : ((frobenius E : Breve E →ₐ[E] Breve E).restrictScalars K).comp ι = ι.comp σ)
+    {g : WithConv (H →ₐ[K] L)}
+    (hg : CommHopfAlgCat.mapScalarsHopfIdeal σ B = B.conjugate (AlgHom.baseChangePointsMulEquiv g))
+    (hgs : ∀ a ∈ s, ι (g.ofConv (e (1 ⊗ₜ[R] a))) ∈ 𝒪[Breve E]) :
     ∃ I : HopfIdeal E (CommHopfAlgCat.baseChange (K := E) H),
       HopfIdeal.IsBorel E (CommHopfAlgCat.baseChange (K := E) H) I := by
-  -- the automorphism of `L` induced by the Frobenius
-  let σ : L ≃ₐ[K] L := ι.restrictNormalHom ((frobenius E).restrictScalars K)
-  have hισ : ((frobenius E : Breve E →ₐ[E] Breve E).restrictScalars K).comp ι = ι.comp σ :=
-    AlgHom.ext fun x ↦
-      (ι.restrictNormalHom_commutes ((frobenius E).restrictScalars K) x).symm
-  obtain ⟨g, hg, hgs⟩ := hσ σ
   obtain ⟨h, hh⟩ := exists_mapValue_frobenius_mul_eq hR 𝒢 h𝒢 e hs (c := AlgHom.mapValue ι g)
     fun a ha ↦ by rw [AlgHom.mapValue_apply]; exact hgs a ha
   refine (hB.mapScalarsHopfIdeal ι).exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate
     (φ := frobenius E) (fun x ↦ (frobenius_eq_self_iff (E := E)).mp) ?_ hh
-  rw [CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal, hισ,
+  rw [CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal, hσ,
     ← CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal, hg,
     CommHopfAlgCat.mapScalarsHopfIdeal_conjugate]
 

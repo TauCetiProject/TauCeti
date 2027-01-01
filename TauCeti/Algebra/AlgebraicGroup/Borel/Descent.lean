@@ -179,8 +179,12 @@ theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate [PerfectField k
   let f : K →ₐ[k] Ω := L.val.comp (σ.comp i)
   obtain ⟨γ, hγ⟩ := AlgHom.range_mapValue_intermediateField_mono
     (((le_iSup E f).trans le_sup_right).trans hML) (hgE f)
-  have hL : L.val.toRingHom.FaithfullyFlat :=
-    RingHom.faithfullyFlat_algebraMap_iff.mpr (inferInstanceAs (Module.FaithfullyFlat L Ω))
+  -- the inclusion of `L` is the structure map of `Ω` over `L`
+  have hval : IsScalarTower.toAlgHom k L Ω = L.val := AlgHom.ext fun _ ↦ rfl
+  have hL : L.val.toRingHom.FaithfullyFlat := by
+    rw [← hval]
+    exact RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
+  rw [hval] at hγ
   refine ⟨γ, CommHopfAlgCat.mapScalarsHopfIdeal_injective hL ?_⟩
   have hσ : CommHopfAlgCat.mapScalarsHopfIdeal L.val
       (CommHopfAlgCat.mapScalarsHopfIdeal σ (CommHopfAlgCat.mapScalarsHopfIdeal i B₀)) =
@@ -189,6 +193,5 @@ theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate [PerfectField k
       CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal, AlgHom.comp_assoc]
   rw [hσ, ← hg, ← hγ, CommHopfAlgCat.mapScalarsHopfIdeal_conjugate,
     CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal, hi]
-  rfl
 
 end TauCeti.HopfIdeal

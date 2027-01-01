@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Teichmuller
@@ -40,6 +41,8 @@ semilinear map `u⁻¹ φ` (`LinearMap.exists_basis_isFixedPt_of_residue_eq_pow`
 ## Main results
 
 * `TauCeti.IsLocalRing.prime_of_residue_eq_pow`: the existence of a lift `φ` forces `p` to be prime.
+* `TauCeti.IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow`: a lift `φ` preserves the
+  powers of the maximal ideal.
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq`: if the residue field is algebraically closed, `φ`
   has elements of every minimal period `n ≥ 1`.
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq_of_injective`: so does every extension of `φ` to a
@@ -79,6 +82,18 @@ theorem prime_of_residue_eq_pow {O : Type*} [CommRing O] [IsLocalRing O] {p f : 
   -- if `p = 0`, then `φ 0` reduces to `0 ^ 0 = 1`
   rintro rfl
   simpa [hf] using hφ 0
+
+/-- If an endomorphism `φ` of a local ring lifts the `q`-power map of the residue field, then `φ`
+maps every power of the maximal ideal into itself. -/
+theorem maximalIdeal_pow_le_comap_of_residue_eq_pow {O F : Type*} [CommRing O] [IsLocalRing O]
+    [FunLike F O O] [RingHomClass F O O] {φ : F} {q : ℕ}
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ q) (n : ℕ) :
+    maximalIdeal O ^ n ≤ (maximalIdeal O ^ n).comap φ :=
+  -- if `q = 0`, then `φ 0` reduces to `0 ^ 0 = 1`
+  have hq : q ≠ 0 := fun h ↦ by simpa [h] using hφ 0
+  Ideal.pow_le_comap_pow_of_le_comap φ (fun x hx ↦ by
+    rw [Ideal.mem_comap, ← residue_eq_zero_iff, RingHom.coe_coe, hφ,
+      (residue_eq_zero_iff x).2 hx, zero_pow hq]) n
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {p f : ℕ} [Fact p.Prime]
   [CharP (ResidueField O) p] [IsAdicComplete (maximalIdeal O) O]

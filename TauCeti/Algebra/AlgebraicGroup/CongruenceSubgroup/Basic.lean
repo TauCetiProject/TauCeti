@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import Mathlib.RingTheory.AdicCompletion.RingHom
 import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 
@@ -45,6 +47,9 @@ representation theory of `p`-adic groups.
   `I ↦ G(R)_I` is monotone and preserves the top element, the bottom element and infima.
 * `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_pow_eq_bot`: over a noetherian local ring, the
   congruence subgroups of the levels `I ^ n` for a proper ideal `I` intersect trivially.
+* `TauCeti.HopfAlgebra.existsUnique_forall_mul_inv_mem_congruenceSubgroup`: over an `I`-adically
+  complete ring, a sequence of points whose successive quotients lie in the congruence subgroups of
+  the levels `I ^ N` has a unique limit.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_le_comap_mapDomain` and
   `congruenceSubgroup_le_comap_mapValue`: homomorphisms of groups and compatible maps of coefficient
   rings preserve congruence subgroups.
@@ -210,6 +215,41 @@ theorem iInf_congruenceSubgroup_pow_eq_bot [IsNoetherianRing R] [IsLocalRing R] 
     (hI : I ≠ ⊤) : ⨅ n : ℕ, congruenceSubgroup k H (I ^ n) = ⊥ := by
   rw [← congruenceSubgroup_iInf, Ideal.iInf_pow_eq_bot_of_isLocalRing I hI,
     congruenceSubgroup_bot]
+
+/-- **Convergence of sequences of points.** Let `R` be `I`-adically complete, and let `g 0, g 1, …`
+be points of `G(R)` such that `g (N + 1)` and `g N` differ by an element of the congruence subgroup
+of level `I ^ N`. Then exactly one point of `G(R)` differs from every `g N` by an element of the
+congruence subgroup of level `I ^ N`. For `g N` the partial products `u_N ⋯ u_1` with `u_(N + 1)` in
+the congruence subgroup of level `I ^ N`, this is the infinite product `⋯ u_2 u_1`. -/
+theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {k H R : Type*} [CommRing k] [CommRing H]
+    [_root_.HopfAlgebra k H] [CommRing R] [Algebra k R] {I : Ideal R} [IsAdicComplete I R]
+    {g : ℕ → WithConv (H →ₐ[k] R)}
+    (hg : ∀ N, g (N + 1) * (g N)⁻¹ ∈ congruenceSubgroup k H (I ^ N)) :
+    ∃! p : WithConv (H →ₐ[k] R), ∀ N, p * (g N)⁻¹ ∈ congruenceSubgroup k H (I ^ N) := by
+  let F (N : ℕ) := AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k (I ^ N))
+  have hF {N : ℕ} {a b : WithConv (H →ₐ[k] R)} :
+      a * b⁻¹ ∈ congruenceSubgroup k H (I ^ N) ↔ F N a = F N b := by
+    rw [mem_congruenceSubgroup_iff_mapValue_eq_one, map_mul, map_inv, mul_inv_eq_one]
+  have hgF {M N : ℕ} (h : M ≤ N) : F M (g N) = F M (g M) := by
+    induction N, h using Nat.le_induction with
+    | base => rfl
+    | succ N hMN ih =>
+      exact (hF.1 (congruenceSubgroup_mono k H R (Ideal.pow_le_pow_right hMN) (hg N))).trans ih
+  have hcompat {M N : ℕ} (h : M ≤ N) :
+      (Ideal.Quotient.factorₐ k (Ideal.pow_le_pow_right h)).comp (F N (g N)).ofConv =
+        (F M (g M)).ofConv := by
+    rw [← hgF h]
+    ext a
+    simp [F]
+  simp only [hF]
+  refine ⟨toConv (IsAdicComplete.liftAlgHom I (fun N ↦ (F N (g N)).ofConv) hcompat), fun N ↦ ?_,
+    fun p hp ↦ ofConv_injective ?_⟩
+  · refine ofConv_injective ?_
+    rw [AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv,
+      IsAdicComplete.mkₐ_comp_liftAlgHom]
+  · rw [ofConv_toConv]
+    refine IsAdicComplete.algHom_ext I fun N ↦ ?_
+    rw [IsAdicComplete.mkₐ_comp_liftAlgHom, ← hp N, AlgHom.mapValue_apply, ofConv_toConv]
 
 /-- A homomorphism of affine groups preserves congruence subgroups: pre-composition with a
 bialgebra map `φ : H₁ →ₐc[k] H₂` carries the congruence subgroup of `H₂` of level `I` into that

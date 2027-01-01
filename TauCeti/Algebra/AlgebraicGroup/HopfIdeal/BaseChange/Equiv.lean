@@ -135,21 +135,16 @@ theorem mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso
 theorem mapBaseChangeHopfIdeal_mono
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (e : K₁ ≃ₐ[k] K₂) {I₁ I₂ : HopfIdeal K₁ (baseChange (K := K₁) H)} (h : I₁ ≤ I₂) :
-    mapBaseChangeHopfIdeal e I₁ ≤ mapBaseChangeHopfIdeal e I₂ := by
-  rw [← HopfIdeal.toIdeal_le_toIdeal, mapBaseChangeHopfIdeal_toIdeal,
-    mapBaseChangeHopfIdeal_toIdeal]
-  exact Ideal.map_mono (HopfIdeal.toIdeal_le_toIdeal.mpr h)
+    mapBaseChangeHopfIdeal e I₁ ≤ mapBaseChangeHopfIdeal e I₂ :=
+  mapScalarsHopfIdeal_mono (e : K₁ →ₐ[k] K₂) h
 
 /-- Transport along the identity equivalence fixes every Hopf ideal. -/
 @[simp]
 theorem mapBaseChangeHopfIdeal_refl
     {K : Type w} [CommRing K] [Algebra k K]
     (I : HopfIdeal K (baseChange (K := K) H)) :
-    mapBaseChangeHopfIdeal (AlgEquiv.refl (R := k) (A₁ := K)) I = I := by
-  refine HopfIdeal.ext fun y ↦ ?_
-  rw [← HopfIdeal.mem_toIdeal, mapBaseChangeHopfIdeal_toIdeal,
-    Algebra.TensorProduct.congr_refl, AlgEquiv.refl_toAlgHom, AlgHom.id_toRingHom, Ideal.map_id,
-    HopfIdeal.mem_toIdeal]
+    mapBaseChangeHopfIdeal (AlgEquiv.refl (R := k) (A₁ := K)) I = I :=
+  mapScalarsHopfIdeal_id I
 
 /-- Transport along a composite algebra equivalence is the composition of transports. -/
 @[simp]
@@ -158,19 +153,8 @@ theorem mapBaseChangeHopfIdeal_trans
     [Algebra k K₁] [Algebra k K₂] [Algebra k K₃]
     (e₁ : K₁ ≃ₐ[k] K₂) (e₂ : K₂ ≃ₐ[k] K₃) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
     mapBaseChangeHopfIdeal (e₁.trans e₂) I =
-      mapBaseChangeHopfIdeal e₂ (mapBaseChangeHopfIdeal e₁ I) := by
-  have hrefl :
-      (AlgEquiv.refl (R := k) (A₁ := H)).trans (AlgEquiv.refl (R := k) (A₁ := H)) =
-        AlgEquiv.refl := by
-    ext x
-    rfl
-  have h : (mapBaseChangeHopfIdeal (e₁.trans e₂) I).toIdeal =
-      (mapBaseChangeHopfIdeal e₂ (mapBaseChangeHopfIdeal e₁ I)).toIdeal := by
-    rw [mapBaseChangeHopfIdeal_toIdeal, mapBaseChangeHopfIdeal_toIdeal,
-      mapBaseChangeHopfIdeal_toIdeal, Ideal.map_mapₐ, ← hrefl,
-      Algebra.TensorProduct.congr_trans]
-    rfl
-  exact HopfIdeal.ext fun y ↦ by rw [← HopfIdeal.mem_toIdeal, h, HopfIdeal.mem_toIdeal]
+      mapBaseChangeHopfIdeal e₂ (mapBaseChangeHopfIdeal e₁ I) :=
+  (mapScalarsHopfIdeal_mapScalarsHopfIdeal (e₂ : K₂ →ₐ[k] K₃) (e₁ : K₁ →ₐ[k] K₂) I).symm
 
 /-- Transport along `e` followed by transport along `e.symm` recovers the original Hopf ideal. -/
 @[simp]
@@ -257,14 +241,7 @@ theorem mapBaseChangeHopfIdeal_baseChangeHopfIdeal
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (e : K₁ ≃ₐ[k] K₂) (J : HopfIdeal k H) :
     mapBaseChangeHopfIdeal e (baseChangeHopfIdeal (K := K₁) J) =
-      baseChangeHopfIdeal (K := K₂) J := by
-  ext y
-  rw [mem_mapBaseChangeHopfIdeal_iff]
-  refine ⟨fun hy ↦ ?_, fun hy ↦ map_mem_baseChangeHopfIdeal J e.symm.toAlgHom hy⟩
-  have h := map_mem_baseChangeHopfIdeal J e.toAlgHom hy
-  have hcomp : e.toAlgHom.toLinearMap.comp e.symm.toLinearMap = LinearMap.id :=
-    LinearMap.ext fun a ↦ e.apply_symm_apply a
-  rwa [← LinearMap.comp_apply, ← TensorProduct.map_comp, hcomp, LinearMap.id_comp,
-    TensorProduct.map_id, LinearMap.id_apply] at h
+      baseChangeHopfIdeal (K := K₂) J :=
+  mapScalarsHopfIdeal_baseChangeHopfIdeal (e : K₁ →ₐ[k] K₂) J
 
 end TauCeti.CommHopfAlgCat

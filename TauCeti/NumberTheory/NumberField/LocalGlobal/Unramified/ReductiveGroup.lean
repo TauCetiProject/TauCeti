@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Descent
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.LocalField.Unramified.Lang
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ReductiveModel
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
@@ -102,18 +103,6 @@ theorem FiniteTypeCommHopfAlgCat.eventually_splitsOverUnramified_adicCompletion
   filter_upwards [(NumberField.ramifiedSupport K E).finite_toSet.compl_mem_cofinite] with v hv
   exact T.splitsOverUnramified_adicCompletion hv
 
-/-- At a place `v` of `K` unramified in `L`, the field `L` embeds over `K` in the completed maximal
-unramified extension of `K_v`. -/
-private theorem nonempty_algHom_breve {L : Type u} [Field L] [NumberField L] [Algebra K L]
-    {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ NumberField.ramifiedSupport K L) :
-    Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) := by
-  let φ : L →ₐ[K] AlgebraicClosure (v.adicCompletion K) := IsAlgClosed.lift
-  obtain ⟨M, hM⟩ := φ.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
-  exact ⟨((IsScalarTower.toAlgHom (v.adicCompletion K) (Unramified (v.adicCompletion K))
-    (Breve (v.adicCompletion K))).restrictScalars K).comp
-      (φ.codRestrict ((Unramified (v.adicCompletion K)).toSubalgebra.restrictScalars K)
-        fun x ↦ M.le_maximalUnramifiedExtension (hM x))⟩
-
 /-- **A reductive group over a number field is quasi-split at almost all places.** For all but
 finitely many finite places `v` of `K`, the base change to `K_v` of a connected reductive group over
 `K` has a Borel subgroup over `K_v`. -/
@@ -144,7 +133,12 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
       ((g σ).ofConv (M.genericFiberEquiv (1 ⊗ₜ a)))).eventually_forall_algHom_mem_integer (R := 𝓞 K)
   filter_upwards [S.finite_toSet.compl_mem_cofinite, hint,
     (NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvS hv hvL
-  obtain ⟨ι⟩ := nonempty_algHom_breve hvL
+  obtain ⟨ι⟩ := AlgHom.nonempty_algHom_breve_of_notMem_ramifiedSupport hvL
+  -- the automorphism of `L` induced by the Frobenius
+  let φ := MaxUnramifiedCompletion.frobenius (v.adicCompletion K)
+  let σ : L ≃ₐ[K] L := ι.restrictNormalHom (φ.restrictScalars K)
+  have hσ : (φ.toAlgHom.restrictScalars K).comp ι = ι.comp σ :=
+    AlgHom.ext fun x ↦ (ι.restrictNormalHom_commutes (φ.restrictScalars K) x).symm
   have hR (r : (S : Set (HeightOneSpectrum (𝓞 K))).integer K) :
       algebraMap K (v.adicCompletion K) r ∈ 𝒪[v.adicCompletion K] := by
     rw [v.integer_eq_adicCompletionIntegers]
@@ -152,8 +146,8 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
   let _ : Algebra ((S : Set (HeightOneSpectrum (𝓞 K))).integer K) 𝒪[v.adicCompletion K] :=
     (((algebraMap K (v.adicCompletion K)).comp (algebraMap _ K)).codRestrict _ hR).toAlgebra
   exact exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate (fun _ ↦ rfl) M.coord
-    (M.finiteTypeCoord_obj ▸ (hred _).geometricallyConnected) M.genericFiberEquiv hs hB ι
-    fun σ ↦ ⟨g σ, hg σ, fun a ha ↦ hv σ a ha _ ι⟩
+    (M.finiteTypeCoord_obj ▸ (hred _).geometricallyConnected) M.genericFiberEquiv hs hB hσ
+    (hg σ) fun a ha ↦ hv σ a ha _ ι
 
 /-- **A reductive group over a number field is unramified at almost all places.** For all but
 finitely many finite places `v` of `K`, the base change to `K_v` of a connected reductive group over
