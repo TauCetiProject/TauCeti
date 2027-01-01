@@ -116,6 +116,7 @@ theorem shortExact_map_extendScalars_map_forget_of_projective
     {T : ShortComplex (FrobeniusModuleCat σ)} (hT : (T.map (forget σ)).ShortExact)
     [hP : Module.Projective R T.X₃.carrier] :
     ((T.map (extendScalars f h)).map (forget τ)).ShortExact := by
+  -- The functor `forget σ` sends `T.X₃` to `T.X₃.carrier`, by definition.
   have : Module.Projective R (T.map (forget σ)).X₃ := hP
   let e : (T.map (extendScalars f h)).map (forget τ) ≅
       (T.map (forget σ)).map (ModuleCat.extendScalars f) :=
@@ -142,6 +143,8 @@ theorem shortExact_map_extendScalarsFiniteProjective
     (hT : (T.map ((isFiniteProjective σ).ι ⋙ forget σ)).ShortExact) :
     ((T.map (extendScalarsFiniteProjective f h)).map
       ((isFiniteProjective τ).ι ⋙ forget τ)).ShortExact := by
+  -- By definition, the inclusion `ι` keeps the objects, and `T.map (ι ⋙ forget σ)` is
+  -- `(T.map ι).map (forget σ)`. The restricted functor also is `extendScalars f h` on objects.
   have : Module.Projective R (T.map (isFiniteProjective σ).ι).X₃.carrier :=
     (isFiniteProjective_iff.mp T.X₃.property).2
   exact shortExact_map_extendScalars_map_forget_of_projective f h

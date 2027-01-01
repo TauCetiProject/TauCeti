@@ -111,8 +111,9 @@ theorem exists_iterate_frobenius_eq_oneTmul
     refine ⟨n + k, σ^[n] t • M.frobenius^[k] m, ?_⟩
     have hx := iterate_add_apply ((extendScalars f h).obj M).frobenius k n x
     rw [hm, extendScalars_frobenius_iterate_oneTmul, add_comm] at hx
-    rw [map_smulₛₗ, ← hx,
-      Semiconj.map_iterate_eq_iterate_add (g := f) (φ := σ) (ψ := τ) (RingHom.congr_fun h) ht]
+    have hs : f (σ^[n] t) = τ^[n + k] s := by
+      rw [(show Semiconj f σ τ from RingHom.congr_fun h).iterate_right n t, ← ht, iterate_add_apply]
+    rw [map_smulₛₗ, ← hx, hs]
     exact iterate_map_smulₛₗ _ _ _ _
 
 variable (hf : Bijective (RingHom.IterateColimit.map σ τ f (RingHom.congr_fun h)))
@@ -166,7 +167,13 @@ private theorem map_extendScalarsFiniteProjective_bijective
     Bijective ((extendScalarsFiniteProjective f h).map : (M ⟶ N) → _) := by
   have hunit (P : (isFiniteProjective σ).FullSubcategory) :
       Bijective ((extendScalarsFiniteProjective f h).map : (𝟙_ _ ⟶ P) → _) := by
-    rw [← Equiv.comp_bijective _ (isFiniteProjective τ).fullyFaithfulι.homEquiv]
+    -- On underlying morphisms, the restricted functor is scalar extension. The unit of the full
+    -- subcategory is the unit of the whole category by definition.
+    have hι : (isFiniteProjective τ).fullyFaithfulι.homEquiv ∘
+          (extendScalarsFiniteProjective f h).map =
+        (extendScalars f h).map ∘ (isFiniteProjective σ).fullyFaithfulι.homEquiv :=
+      funext fun g : 𝟙_ _ ⟶ P ↦ extendScalarsFiniteProjective_map_hom f h g
+    rw [← Equiv.comp_bijective _ (isFiniteProjective τ).fullyFaithfulι.homEquiv, hι]
     exact (map_extendScalars_tensorUnit_bijective h hf P.obj).comp
       (isFiniteProjective σ).fullyFaithfulι.homEquiv.bijective
   let F := extendScalarsFiniteProjective f h
@@ -284,6 +291,7 @@ theorem shortExact_map_extendScalarsFiniteProjective_iff
   let T' : ShortComplex (isFiniteProjective σ).FullSubcategory :=
     .mk (X₁ := ⟨K, isFiniteProjective_iff.2 ⟨hK, hK'⟩⟩) (ObjectProperty.homMk i) T.g
       (ObjectProperty.hom_ext _ (hom_ext w))
+  -- The maps of underlying modules of `T'` are those of `i` and `T.g`, by definition.
   have hT' : (T'.map ((isFiniteProjective σ).ι ⋙ forget σ)).ShortExact := s.shortExact
   -- Both first terms are kernels of `T.g`, since the forgetful functors reflect kernels.
   have k : IsLimit (KernelFork.ofι T.f T.zero) :=

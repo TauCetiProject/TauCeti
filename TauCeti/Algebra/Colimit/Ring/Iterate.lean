@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Data.Matrix.Basic
-import TauCeti.Algebra.Module.LinearMap.Iterate
 
 /-!
 # The colimit of a semiring along an endomorphism
@@ -324,13 +323,15 @@ theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ
     ∃ (n : ℕ) (v : Rˣ), Units.map (g : R →* S) v = (Units.map (ψ : S →* S))^[n] u := by
   obtain ⟨k, a, ha⟩ := (map_surjective_iff g hg).1 h.2 u
   obtain ⟨l, b, hb⟩ := (map_surjective_iff g hg).1 h.2 ↑u⁻¹
+  -- Iterates of a lift of an iterate are lifts of the later iterates.
+  have hlift {c : S} {k : ℕ} {a : R} (ha : ψ^[k] c = g a) (l : ℕ) : g (φ^[l] a) = ψ^[l + k] c := by
+    rw [hg.iterate_right l a, ← ha, Function.iterate_add_apply]
   -- The lifts `a` and `b` of iterates of `u` and `u⁻¹`, brought to the same iterate `k + l`, are
   -- inverse to each other after a further power of `φ`.
   have hab (c d : S) (hcd : c * d = 1) (k l : ℕ) (a b : R) (ha : ψ^[k] c = g a)
       (hb : ψ^[l] d = g b) : ∃ m, φ^[m] (φ^[l] a * φ^[k] b) = 1 := by
     have hab : g (φ^[l] a * φ^[k] b) = g 1 := by
-      rw [map_mul, hg.map_iterate_eq_iterate_add ha, hg.map_iterate_eq_iterate_add hb, add_comm l,
-        ← iterate_map_mul, hcd, iterate_map_one, map_one]
+      rw [map_mul, hlift ha, hlift hb, add_comm l, ← iterate_map_mul, hcd, iterate_map_one, map_one]
     obtain ⟨m, hm⟩ := (map_injective_iff g hg).1 h.1 _ _ ⟨0, hab⟩
     exact ⟨m, hm.trans (iterate_map_one φ m)⟩
   obtain ⟨m, hm⟩ := hab _ _ u.mul_inv k l a b ha hb
@@ -342,7 +343,7 @@ theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ
     Units.ext <| (Units.coe_map _ _).trans <| Eq.trans ?_ (hu _).symm⟩
   · rw [← iterate_map_mul, add_comm, Function.iterate_add_apply, hm, iterate_map_one]
   · rw [← iterate_map_mul, Function.iterate_add_apply, hm', iterate_map_one]
-  · exact hg.map_iterate_eq_iterate_add (hg.map_iterate_eq_iterate_add ha l).symm _
+  · exact hlift (hlift ha l).symm _
 
 section Matrix
 
@@ -379,7 +380,7 @@ theorem map_mapMatrix_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ
   -- Iterates of an entrywise map are computed entrywise.
   have hψ : Function.Semiconj (fun M : Matrix n n S ↦ M i j) ψ.mapMatrix ψ := fun M ↦ M.map_apply
   rw [(hψ.iterate_right _).eq, mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
-    hg.map_iterate_eq_iterate_add (ha (i, j)),
+    hg.iterate_right, ← ha (i, j), ← Function.iterate_add_apply,
     Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ _))]
 
 end Matrix

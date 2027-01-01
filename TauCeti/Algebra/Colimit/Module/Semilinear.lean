@@ -9,7 +9,6 @@ public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Colimit.Module.Iterate
 public import TauCeti.Algebra.Colimit.Ring.Iterate
-import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -439,8 +438,8 @@ public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_ze
     simp only [TauCeti.iterate_map_smulₛₗ F, hl, ← iterate_add_apply, add_comm k n]
   choose n r hr using (RingHom.IterateColimit.map_surjective_iff _ h).1 hbij.2
   have hlift {s : S} {k : ℕ} {t : R} (ht : τ^[k] s = algebraMap R S t) (l : ℕ) :
-      algebraMap R S (σ^[l] t) = τ^[l + k] s :=
-    h.map_iterate_eq_iterate_add ht l
+      algebraMap R S (σ^[l] t) = τ^[l + k] s := by
+    rw [h.iterate_right l t, ← ht, iterate_add_apply]
   have hψ {s : S} {k : ℕ} {t : R} (ht : τ^[k] s = algebraMap R S t) (x : M) :
       mk F (n s) (r s • F^[n s] x) = mk F k (t • F^[k] x) :=
     hmk (by rw [hlift (hr s), hlift ht, add_comm]) x

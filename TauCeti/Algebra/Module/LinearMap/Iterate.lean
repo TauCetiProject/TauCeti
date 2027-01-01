@@ -44,8 +44,6 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
-* `Function.Semiconj.map_iterate_eq_iterate_add`: lifts of iterates along a map intertwining two
-  self-maps can be moved to a later stage.
 * `Function.Semiconj.bijOn_fixedPoints`: an additive map intertwining an additive endomorphism with
   a self-map, and bijective up to their iterates, is a bijection on fixed points.
 * `TauCeti.iterate_map_rat_smul`: the iterates of an additive map between `ℚ`-modules preserve
@@ -55,13 +53,6 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 public section
 
 namespace TauCeti
-
-/-- Let `g` intertwine the self-maps `φ` and `ψ`. If `a` lifts the iterate `ψᵏ x` along `g`, then
-`φˡ a` lifts the later iterate `ψˡ⁺ᵏ x`. This brings lifts of several elements to a common stage. -/
-theorem _root_.Function.Semiconj.map_iterate_eq_iterate_add {α β : Type*} {g : α → β} {φ : α → α}
-    {ψ : β → β} (hg : Function.Semiconj g φ ψ) {k : ℕ} {x : β} {a : α} (ha : ψ^[k] x = g a)
-    (l : ℕ) : g (φ^[l] a) = ψ^[l + k] x := by
-  rw [(hg.iterate_right l).eq, ← ha, Function.iterate_add_apply]
 
 variable {F M : Type*} [FunLike F M M]
 
