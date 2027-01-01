@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
+import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # Maps at finite `W^{1,p}` distance from a reference map
@@ -85,13 +86,15 @@ interior of `B`, then for all `x ∈ W^{1,p}_0(U, V)` near zero the map `w + ξ`
 theorem eventually_forall_add_continuousValue_mem (hρ : HasBoundedGeometry U ρ) {s : Set (ℝ × ℝ)}
     {B : Set V} (hc : IsCompact (closure (w '' s))) (hB : closure (w '' s) ⊆ interior B) :
     ∀ᶠ x : W1p V U ρ p in 𝓝 0, ∀ z ∈ s, w z + continuousValue p hρ x z ∈ B := by
-  obtain ⟨δ, hδ, hδB⟩ := hc.exists_thickening_subset_open isOpen_interior hB
-  have hn : Continuous fun x : W1p V U ρ p ↦ ‖continuousValue p hρ x‖ :=
-    (continuousValue p hρ).continuous.norm
-  filter_upwards [hn.continuousAt.eventually_lt_const (u := δ) (by simpa using hδ)] with x hx z hz
-  refine interior_subset (hδB (Metric.mem_thickening_iff.2
-    ⟨w z, subset_closure (mem_image_of_mem w hz), ?_⟩))
-  simpa using ((continuousValue p hρ x).norm_coe_le_norm z).trans_lt hx
+  -- Restrict the increments to `s` and apply the lemma for bounded continuous functions on `s`.
+  have h : Tendsto (fun x : W1p V U ρ p ↦ (continuousValue p hρ x).compContinuous
+      ⟨((↑) : s → ℝ × ℝ), continuous_subtypeVal⟩) (𝓝 0) (𝓝 0) :=
+    ((BoundedContinuousFunction.continuous_compContinuous _).comp
+      (continuousValue p hρ).continuous).tendsto' 0 0 (by ext; simp)
+  filter_upwards [h.eventually (BoundedContinuousFunction.eventually_forall_add_mem hc
+    (fun z : s ↦ subset_closure (mem_image_of_mem w z.property))
+    (isOpen_interior.mem_nhdsSet.2 hB))] with x hx z hz
+  exact interior_subset (hx ⟨z, hz⟩)
 
 /-- **Small increments stay in the target set**, for a map `g` on `s` that agrees with `w`, such
 as a point of a space of maps in `C(s, V)`. If the closure of the range of `g` is compact and lies

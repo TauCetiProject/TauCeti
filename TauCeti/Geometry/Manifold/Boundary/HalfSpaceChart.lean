@@ -50,7 +50,7 @@ model.
 
 * `OpenPartialHomeomorph.halfSpaceChart`, with its source, target, apply and inverse laws, and
   `OpenPartialHomeomorph.contDiffOn_halfSpaceChart_symm_trans`.
-* `OpenPartialHomeomorph.exists_halfSpaceChart_apply_zero_eq`: a chart whose zeroth coordinate is
+* `OpenPartialHomeomorph.exists_halfSpaceChart_val_eq_zero`: a chart whose zeroth coordinate is
   `q` gives a half-space chart of a set that is `{0 ≤ q}` near a point where `q` vanishes, with the
   point at height zero.
 * `OpenPartialHomeomorph.exists_halfSpaceChart_val_ne_zero_of_isOpen_subset`: a chart at a point
@@ -160,7 +160,7 @@ variable {M : Type*} [TopologicalSpace M] {n : ℕ}
 /-- **A boundary half-space chart of a region cut out by a coordinate.** Suppose that `q x = 0`
 and that near `x` the set `s` is `{w | 0 ≤ q w}`. Then a chart of `M` at `x` whose zeroth
 coordinate is `q` restricts to a half-space chart of `s` in which `x` is at height zero. -/
-theorem exists_halfSpaceChart_apply_zero_eq
+theorem exists_halfSpaceChart_val_eq_zero
     (e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1)))) {s : Set M} {x : M}
     (hx : x ∈ s) {q : M → ℝ} (hq : q x = 0) {U : Set M} (hU : IsOpen U) (hxU : x ∈ U)
     (hs : ∀ w ∈ U, w ∈ s ↔ 0 ≤ q w) (hxe : x ∈ e.source) (he : ∀ w ∈ e.source, e w 0 = q w) :

@@ -67,14 +67,14 @@ theorem exists_chartedSpace_euclideanHalfSpace_boundary_eq_of_range_eq_preimage_
   obtain ⟨ha, hb⟩ := (hmem _).1 hx
   obtain ha | ha := ha.eq_or_lt
   · obtain ⟨e, hxe, he⟩ := hM' (j x) (.inl ha.symm)
-    obtain ⟨c, hc, hc0⟩ := e.exists_halfSpaceChart_apply_zero_eq hx (q := fun w ↦ p w - p (j x))
+    obtain ⟨c, hc, hc0⟩ := e.exists_halfSpaceChart_val_eq_zero hx (q := fun w ↦ p w - p (j x))
       (sub_self _) (isOpen_Iio.preimage hp) (show p (j x) < b by rwa [← ha])
       (fun w (hw : p w < b) ↦ by rw [hmem, sub_nonneg, ← ha, and_iff_left hw.le]) hxe he
     exact ⟨c, hc, iff_of_true hc0 (.inl ha.symm)⟩
   obtain hb | hb := hb.eq_or_lt
   · obtain ⟨e, hxe, he⟩ := hM' (j x) (.inr hb)
     obtain ⟨c, hc, hc0⟩ :=
-      (e.transHomeomorph (Homeomorph.neg _)).exists_halfSpaceChart_apply_zero_eq hx
+      (e.transHomeomorph (Homeomorph.neg _)).exists_halfSpaceChart_val_eq_zero hx
         (q := fun w ↦ -(p w - p (j x))) (by simp) (isOpen_Ioi.preimage hp) ha
         (fun w (hw : a < p w) ↦ by
           rw [hmem, neg_nonneg, sub_nonpos, hb, and_iff_right hw.le])
