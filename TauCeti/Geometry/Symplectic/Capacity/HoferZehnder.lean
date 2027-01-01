@@ -12,6 +12,7 @@ import TauCeti.Basic.ENNReal.Real
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.SeparatedMap
 
 /-!
@@ -188,13 +189,8 @@ theorem IsHZNormalized.comp {ψ : M → M₂} {U : Set M₂} {G : M₂ → ℝ}
     (hsurj : Function.Surjective ψ) (hG : IsHZNormalized I₂ U G) :
     IsHZNormalized I (ψ ⁻¹' U) (G ∘ ψ) where
   contMDiff := hG.contMDiff.comp hψ.contMDiff
-  isCompact_tsupport := by
-    -- `tsupport (G ∘ ψ)` is closed and lies in `ψ⁻¹(tsupport G)`, which lies in a compact set.
-    obtain ⟨K, hK, hsub⟩ := mem_cocompact'.1
-      (hcpt hG.isCompact_tsupport.compl_mem_cocompact)
-    refine hK.of_isClosed_subset (isClosed_tsupport _)
-      ((tsupport_comp_subset_preimage G hψ.contMDiff.continuous).trans ?_)
-    simpa using hsub
+  isCompact_tsupport := HasCompactSupport.comp_cocompactMap hG.isCompact_tsupport
+    ⟨⟨ψ, hψ.contMDiff.continuous⟩, hcpt⟩
   tsupport_subset_interior := (tsupport_comp_subset_preimage G hψ.contMDiff.continuous).trans <|
     (preimage_mono hG.tsupport_subset_interior).trans
       (preimage_interior_subset_interior_preimage hψ.contMDiff.continuous)
