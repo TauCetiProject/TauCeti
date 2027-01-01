@@ -17,9 +17,11 @@ import TauCeti.LinearAlgebra.Matrix.Range
 The McMillan degree of a realizable Markov sequence `M` is the least element of
 `TauCeti.realizationDims M`, the set of possible state dimensions. Over a field, every block
 Hankel matrix has rank at most this degree. Once both block horizons reach the degree, its
-rank is exactly the degree (`IsLeast.rank_blockHankelMatrix`). Over a commutative semiring
-satisfying the strong rank condition, any realization gives an upper bound, even for infinite
-input and output families (`TauCeti.rank_blockHankelMatrix_le_of_mem_realizationDims`).
+rank is exactly the degree (`IsLeast.rank_blockHankelMatrix`). Both channel sets may be
+infinite: a finite set of input columns spans all the others, and a realization of the
+restricted sequence extends to the original one by the same linear combinations.
+Over a commutative semiring satisfying the strong rank condition, any realization gives
+an upper bound (`TauCeti.rank_blockHankelMatrix_le_of_mem_realizationDims`).
 
 Over a field, a minimal realization must be controllable: a basis of the reachable subspace
 gives a realization on just that many states, with no need to extend the basis. Applying
@@ -99,7 +101,7 @@ variable {K m n p : Type*} [Field K] [Fintype n] [DecidableEq n] [Fintype m]
 
 /-- **Restriction to the reachable subspace.** The sequence `k ↦ C * A ^ k * B` of the given
 system admits a realization of dimension `finrank K (reachableSubspace A B)`. -/
-theorem exists_realization_finrank_reachableSubspace (A : Matrix n n K) (B : Matrix n m K)
+theorem finrank_reachableSubspace_mem_realizationDims (A : Matrix n n K) (B : Matrix n m K)
     (C : Matrix p n K) :
     finrank K (reachableSubspace A B) ∈ realizationDims (fun k => C * A ^ k * B) := by
   obtain ⟨P, _, _, hP⟩ := (reachableSubspace A B).exists_matrix_mul_eq_one_range_mulVecLin_eq
@@ -125,45 +127,50 @@ private theorem isControllable_of_minimal {M : ℕ → Matrix p m K}
   refine le_antisymm (rank_le_card_height _) ?_
   rw [rank_ctrbMatrix]
   rw [← funext (isRealization_iff.mp h)] at hmin
-  exact hmin (exists_realization_finrank_reachableSubspace A B C)
+  exact hmin (finrank_reachableSubspace_mem_realizationDims A B C)
 
-/-- A controllable and observable realization over a nontrivial commutative ring has
-state dimension equal to the rank of every block Hankel matrix with enough rows and columns
-of blocks.
-The output index type need not be finite. -/
-theorem IsControllable.rank_blockHankelMatrix {R : Type*} [CommRing R] [Nontrivial R]
-    {A : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R}
-    (hc : IsControllable A B) (ho : IsObservable A C)
-    {s t : ℕ} (hs : Fintype.card n ≤ s) (ht : Fintype.card n ≤ t) :
-    (blockHankelMatrix (fun k => C * A ^ k * B) s t).rank = Fintype.card n := by
-  have hr : LinearMap.range (extendedCtrbMatrix A B t).mulVecLin = ⊤ := by
-    rw [range_mulVecLin_extendedCtrbMatrix A B ht, (isControllable_iff A B).mp hc]
-  have hi : Function.Injective (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ.mulVecLin := by
-    intro x y hxy
-    apply (isObservable_iff_injective A C).mp ho
-    funext k i
-    simpa only [mulVecLin_apply, transpose_extendedCtrbMatrix_mulVec, Fin.val_castLE] using
-      congrFun hxy (Fin.castLE hs k, i)
-  rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix, ← finrank_range_mulVecLin,
-    mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ hr, LinearMap.finrank_range_of_inj hi,
-    finrank_fintype_fun_eq_card]
-
-variable [Finite p]
+-- Choose finitely many input columns spanning all the others. Any smaller realization
+-- of the restricted sequence would extend to the original one by the same column relations.
+omit [Fintype m] in
+private theorem exists_minimal_submatrix {M : ℕ → Matrix p m K}
+    {A : Matrix n n K} {B : Matrix n m K} {C : Matrix p n K}
+    (h : IsRealization M A B C) (hm : IsLeast (realizationDims M) (Fintype.card n)) :
+    ∃ f : Fin B.rank → m, IsLeast (realizationDims (fun k => C * A ^ k * B.submatrix id f))
+      (Fintype.card n) := by
+  have hb := Submodule.exists_fun_fin_finrank_span_eq K (Set.range B.col)
+  rw [finrank_span_range_col] at hb
+  obtain ⟨v, hv, hs, _⟩ := hb
+  choose f hf using hv
+  have hcol : (B.submatrix id f).col = v := funext hf
+  have hspan (j) : B.col j ∈ LinearMap.range (B.submatrix id f).mulVecLin := by
+    rw [range_mulVecLin, hcol, hs]
+    exact Submodule.subset_span ⟨j, rfl⟩
+  obtain ⟨D, hD⟩ := exists_mul_eq_of_range_le hspan
+  refine ⟨f, card_mem_realizationDims (A := A) (B := B.submatrix id f) (C := C)
+    (isRealization_iff.mpr fun _ => rfl), fun d hd => hm.2 ?_⟩
+  obtain ⟨U, V, W, hw⟩ := mem_realizationDims_iff.mp hd
+  refine mem_realizationDims_iff.mpr ⟨U, V * D, W, isRealization_iff.mpr fun k => ?_⟩
+  rw [← Matrix.mul_assoc, isRealization_iff.mp hw, Matrix.mul_assoc _ (B.submatrix id f), hD]
+  exact isRealization_iff.mp h k
 
 /-- **Minimality over a field.** A realization has the least possible number of states
-exactly when it is controllable and observable. -/
-theorem _root_.TauCeti.Matrix.isLeast_iff_isControllable_and_isObservable
+exactly when it is controllable and observable. The output type may be infinite. -/
+theorem _root_.TauCeti.IsRealization.isLeast_realizationDims_iff
     {M : ℕ → Matrix p m K} {A : Matrix n n K} {B : Matrix n m K} {C : Matrix p n K}
     (h : IsRealization M A B C) :
     IsLeast (realizationDims M) (Fintype.card n) ↔ IsControllable A B ∧ IsObservable A C := by
-  let := Fintype.ofFinite p
   constructor
   · intro hm
     refine ⟨isControllable_of_minimal h hm.2, ?_⟩
-    rw [isObservable_iff_isControllable_transpose]
-    apply isControllable_of_minimal h.transpose
-    rw [realizationDims_transpose]
-    exact hm.2
+    obtain ⟨f, hf⟩ := exists_minimal_submatrix h.transpose (by rwa [realizationDims_transpose])
+    have hc := isControllable_of_minimal (A := Aᵀ) (B := Cᵀ.submatrix id f) (C := Bᵀ)
+      (isRealization_iff.mpr fun _ => rfl) hf.2
+    have ho := hc.isObservable_transpose
+    rw [transpose_transpose] at ho
+    refine isObservable_iff_free_outputs_eq_zero.mpr fun x hx =>
+      isObservable_iff_free_outputs_eq_zero.mp ho x fun k => ?_
+    funext i
+    exact congrFun (hx k) (f i)
   · rintro ⟨hc, ho⟩
     refine ⟨card_mem_realizationDims h, ?_⟩
     intro d hd
@@ -174,19 +181,32 @@ theorem _root_.TauCeti.Matrix.isLeast_iff_isControllable_and_isObservable
 omit [Fintype m] in
 /-- **Over a field, the McMillan degree is the eventual Hankel rank.** If the least dimension
 of a realization of `M` is `r`, every block Hankel matrix has rank at most `r`. Equality holds
-as soon as each of the two block horizons reaches `r`. -/
-theorem _root_.IsLeast.rank_blockHankelMatrix [Finite m] {M : ℕ → Matrix p m K} {r : ℕ}
+as soon as each of the two block horizons reaches `r`. Both channel sets may be infinite. -/
+theorem _root_.IsLeast.rank_blockHankelMatrix {M : ℕ → Matrix p m K} {r : ℕ}
     (h : IsLeast (realizationDims M) r) :
     (∀ s t : ℕ, (blockHankelMatrix M s t).rank ≤ r) ∧
       ∀ s t : ℕ, r ≤ s → r ≤ t → (blockHankelMatrix M s t).rank = r := by
-  let := Fintype.ofFinite m
   obtain ⟨A, B, C, he⟩ := mem_realizationDims_iff.mp h.1
-  have hmin : IsLeast (realizationDims M) (Fintype.card (Fin r)) := by
-    simpa only [Fintype.card_fin] using h
-  obtain ⟨hc, ho⟩ := (TauCeti.Matrix.isLeast_iff_isControllable_and_isObservable he).mp hmin
+  obtain ⟨f, hf⟩ := exists_minimal_submatrix he (by rwa [Fintype.card_fin])
+  have hsub : IsRealization (fun k => C * A ^ k * B.submatrix id f) A (B.submatrix id f) C :=
+    isRealization_iff.mpr fun _ => rfl
+  obtain ⟨hc, ho⟩ := hsub.isLeast_realizationDims_iff.mp hf
   refine ⟨rank_blockHankelMatrix_le_of_mem_realizationDims h.1, ?_⟩
   intro s t hs ht
-  rw [← Fintype.card_fin r] at hs ht
-  simpa only [isRealization_iff.mp he, Fintype.card_fin] using hc.rank_blockHankelMatrix ho hs ht
+  refine le_antisymm (rank_blockHankelMatrix_le_of_mem_realizationDims h.1 s t) ?_
+  rw [← Fintype.card_fin r] at hs ht ⊢
+  rw [← hc.rank_blockHankelMatrix ho hs ht, ← funext (isRealization_iff.mp he)]
+  have : Module.Finite K (Submodule.span K
+      (Set.range (blockHankelMatrix (fun k => C * A ^ k * B) s t).col)) := by
+    rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix, span_col_mul]
+    infer_instance
+  conv_lhs => rw [← finrank_span_range_col]
+  conv_rhs => rw [← finrank_span_range_col]
+  refine Submodule.finrank_mono (Submodule.span_mono ?_)
+  rintro _ ⟨⟨j, i⟩, rfl⟩
+  refine ⟨(j, f i), ?_⟩
+  funext ⟨k, a⟩
+  rw [col_apply, col_apply, blockHankelMatrix_apply, blockHankelMatrix_apply]
+  rfl
 
 end Matrix
