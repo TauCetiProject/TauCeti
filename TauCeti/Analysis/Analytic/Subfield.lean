@@ -69,7 +69,7 @@ theorem apply_eq_zero_of_forall_algebraMap (p : FormalMultilinearSeries C (ι �
   -- On the `E`-points the term is a polynomial map with coefficients `p.mvCoeff α` in the
   -- `E`-vector space `G`, so these coefficients vanish.
   have hcoeff (α : ι → ℕ) (hα : α ∈ Finset.univ.piAntidiag n) : p.mvCoeff α = 0 :=
-    TauCeti.eq_zero_of_forall_sum_prod_pow_smul_eq_zero (K := E) (fun y ↦ by
+    TauCeti.eq_zero_of_forall_sum_prod_pow_smul_eq_zero (R := E) (fun y ↦ by
       simpa [apply_eq_sum_mvCoeff, ← map_pow, ← map_prod, algebraMap_smul] using h y) hα
   rw [apply_eq_sum_mvCoeff]
   exact Finset.sum_eq_zero fun α hα ↦ by rw [hcoeff α hα, smul_zero]
