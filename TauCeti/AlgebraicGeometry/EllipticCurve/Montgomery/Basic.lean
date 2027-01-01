@@ -59,6 +59,9 @@ and doubling and differential addition can be computed on it alone.
   `B ≠ 0` over a domain, `(x, y)` satisfies `B y² = x³ + A x² + x` (and is a nonsingular point of
   that cubic) exactly when `(B x, B² y)` satisfies the equation of `model A B` (and is a
   nonsingular point of it).
+* `TauCeti.Montgomery.nonsingular_model_iff_sq_ne_one_or`: for `B ≠ 0` over a
+  domain, a solution `(x, y)` of the Montgomery equation is singular exactly when `x² = 1` and
+  `2 (A + 2 x) = 0`.
 
 ## References
 
@@ -203,6 +206,28 @@ theorem nonsingular_model_iff (hB : B ≠ 0) (x y : R) :
   have h₂ : 2 * (B ^ 2 * y) = B * (2 * B * y) := by ring
   rw [h₁, h₂, mul_eq_zero, mul_eq_zero, pow_eq_zero_iff two_ne_zero]
   simp [hB]
+
+/-- **The singular point of a Montgomery curve.** For `B ≠ 0` over a domain, a solution `(x, y)` of
+`B y² = x³ + A x² + x` gives a nonsingular point of `model A B` exactly when `x² ≠ 1` or
+`2 (A + 2 x) ≠ 0`. So if `2 ≠ 0` a singular point has `x = ±1` and `A = -2 x`, and in
+characteristic two the singular points are the solutions with `x = 1`, for every `A`. -/
+theorem nonsingular_model_iff_sq_ne_one_or (hB : B ≠ 0) (x y : R) :
+    (model A B).toAffine.Nonsingular (B * x) (B ^ 2 * y) ↔
+      B * y ^ 2 = x ^ 3 + A * x ^ 2 + x ∧ (x ^ 2 ≠ 1 ∨ 2 * (A + 2 * x) ≠ 0) := by
+  rw [nonsingular_model_iff hB]
+  refine and_congr_right fun he ↦ ?_
+  rw [← not_and_or, ← not_and_or, not_iff_not]
+  constructor
+  · rintro ⟨hx, hy⟩
+    have h : x * (x ^ 2 - 1) = 0 := by linear_combination x * hx - y * hy + 2 * he
+    have hx₁ : x ^ 2 = 1 := by
+      refine sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_left ?_)
+      rintro rfl
+      exact hB (by linear_combination B * hx)
+    exact ⟨hx₁, by linear_combination x * hx - (3 * x + 2 * A) * hx₁⟩
+  · rintro ⟨hx, hA⟩
+    refine ⟨by linear_combination x * hA - hx, pow_eq_zero_iff two_ne_zero |>.mp ?_⟩
+    linear_combination 4 * B * he + 4 * B * (x + A) * hx + 2 * B * hA
 
 variable (A) in
 /-- The **distinguished point of order two** `T₀` of the monic Montgomery model, the affine point

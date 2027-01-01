@@ -27,9 +27,13 @@ the projective line is the projective `x`-coordinate of a native point, since `1
 while `(2 : 1)` is not, since `2³ + 2 = 3` is not a square modulo `7`: the projective
 `x`-coordinate is not surjective.
 
-The image consists of `(1 : 0)`, `(0 : 1)`, `(1 : 1)`, `(3 : 1)` and `(5 : 1)`.
-Only infinity and the distinguished point `(0, 0)` have singleton fibres. Each of the other
-three fibres has two native points, exchanged by negation.
+Being a square is not enough on a singular model, where the coordinate of the singular point must
+be excluded: `(-1 : 1)` does not lift to `y² = x (x + 1)²` over `ℚ`, and `(1 : 1)` does not lift to
+`y² = x³ + x² + x` over `𝔽₂`.
+
+For `y² = x³ + x` over `𝔽₇`, the image consists of `(1 : 0)`, `(0 : 1)`, `(1 : 1)`, `(3 : 1)` and
+`(5 : 1)`. Only infinity and the distinguished point `(0, 0)` have singleton fibres. Each of the
+other three fibres has two native points, exchanged by negation.
 
 On the same curve, `Q = (3, 3)` has additive order `8`, with `[1..8]Q` having `x`-coordinates
 `3, 1, 5, 0, 5, 1, 3, ∞`. Comparing `[5]Q` and `[3]Q` gives vanishing cross difference because
@@ -99,7 +103,7 @@ example : Pair.toProj ⟨(1 : ZMod 7), 1⟩ (Pair.ne_zero_iff.mpr (.inr one_ne_z
     Set.range (projectiveX 0 (one_ne_zero : (1 : ZMod 7) ≠ 0)) := by
   have : (model (0 : ZMod 7) 1).IsElliptic :=
     isElliptic_model_iff_ne_zero.mpr ⟨by decide, by decide, by decide⟩
-  rw [toProj_mem_range_projectiveX_iff, div_one]
+  rw [toProj_mem_range_projectiveX_iff_isSquare, div_one]
   exact ⟨3, by decide⟩
 
 -- `(2 : 1)` does not lift: `2³ + 0 · 2² + 2 = 3` is not a square in `𝔽₇`.
@@ -107,10 +111,28 @@ example : Pair.toProj ⟨(2 : ZMod 7), 1⟩ (Pair.ne_zero_iff.mpr (.inr one_ne_z
     Set.range (projectiveX 0 (one_ne_zero : (1 : ZMod 7) ≠ 0)) := by
   have : (model (0 : ZMod 7) 1).IsElliptic :=
     isElliptic_model_iff_ne_zero.mpr ⟨by decide, by decide, by decide⟩
-  rw [toProj_mem_range_projectiveX_iff, div_one]
+  rw [toProj_mem_range_projectiveX_iff_isSquare, div_one]
   rintro ⟨t, ht⟩
   revert t
   decide
+
+-- The square condition alone does not suffice on a singular model. On `y² = x (x + 1)²` over `ℚ`,
+-- `(-1)³ + 2 (-1)² + (-1) = 0` is a square, but `(-1, 0)` is the singular point, so `(-1 : 1)`
+-- does not lift.
+example : IsSquare (((-1) ^ 3 + 2 * (-1) ^ 2 + (-1)) / 1 : ℚ) ∧
+    Pair.toProj ⟨(-1 : ℚ), 1⟩ (Pair.ne_zero_iff.mpr (.inr one_ne_zero)) ∉
+      Set.range (projectiveX 2 (one_ne_zero : (1 : ℚ) ≠ 0)) := by
+  rw [toProj_mem_range_projectiveX_iff]
+  norm_num
+
+-- In characteristic two `(1 : 1)` never lifts, even when `A² ≠ 4`: on `y² = x³ + x² + x` over
+-- `𝔽₂`, the right-hand side at `x = 1` is the square `1`, but `(1, 1)` is singular.
+example : IsSquare ((1 ^ 3 + 1 * 1 ^ 2 + 1) / 1 : ZMod 2) ∧
+    Pair.toProj ⟨(1 : ZMod 2), 1⟩ (Pair.ne_zero_iff.mpr (.inr one_ne_zero)) ∉
+      Set.range (projectiveX 1 (one_ne_zero : (1 : ZMod 2) ≠ 0)) := by
+  rw [toProj_mem_range_projectiveX_iff, div_one]
+  refine ⟨⟨1, by decide⟩, fun h ↦ h.2.elim (· (one_pow 2)) (· ?_)⟩
+  exact mul_eq_zero_of_left (by decide) _
 
 open WeierstrassCurve
 
@@ -143,7 +165,7 @@ private theorem range_projectiveX_seven :
     all_goals
       have : (model (0 : ZMod 7) 1).IsElliptic :=
         isElliptic_model_iff_ne_zero.mpr ⟨by decide, one_ne_zero, by decide⟩
-      simp only [affineX, toProj_mem_range_projectiveX_iff, zero_mul, div_one]
+      simp only [affineX, toProj_mem_range_projectiveX_iff_isSquare, zero_mul, div_one]
     · exact ⟨0, by decide⟩
     · exact ⟨3, by decide⟩
     · exact ⟨3, by decide⟩
