@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
+import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Galois.Compositum
@@ -72,6 +73,8 @@ which statements about absolute Galois groups transport between isomorphic field
   the elements of `Kˢ` that `τ` maps into `L`.
 * `AlgHom.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top`: the map is injective if `L` and
   the image of `Kˢ` generate `Lˢ`.
+* `AlgHom.absoluteGaloisGroupMap_injective`: the map is injective if `L/K` is algebraic, separable
+  or not.
 * `AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap`: along compatible embeddings of normal
   extensions `E/K` and `M/L`, the image of `g ∈ G_L` in `G_K` acts on `E` as `g` acts on `M`.
 * `AlgHom.restrictNormalHom_absoluteGaloisGroupMap`: for `M` normal over `K` and over `L`, with
@@ -221,6 +224,24 @@ theorem _root_.AlgHom.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
   exact restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top <|
     (AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top
       (IsScalarTower.toAlgHom K (SeparableClosure K) (SeparableClosure L))).1 h
+
+/-- **For an algebraic extension `L/K`, separable or not, the map `G_L → G_K` is injective**: `Lˢ`
+is purely inseparable over the image of `Kˢ`, so an automorphism of `Lˢ` is determined by its
+values there. -/
+theorem _root_.AlgHom.absoluteGaloisGroupMap_injective [Algebra.IsAlgebraic K L] :
+    Function.Injective (absoluteGaloisGroupMap τ) := fun g g' h ↦ by
+  -- By definition of this algebra structure, the algebra map `Kˢ → Lˢ` is `τ`.
+  let := τ.toRingHom.toAlgebra
+  have : IsScalarTower K (SeparableClosure K) (SeparableClosure L) :=
+    .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  have : Algebra.IsAlgebraic K (SeparableClosure L) := .trans K L _
+  have : Algebra.IsAlgebraic (SeparableClosure K) (SeparableClosure L) := .tower_top (K := K) _
+  refine AlgEquiv.ext fun x ↦ DFunLike.congr_fun
+    (IsPurelyInseparable.injective_comp_algebraMap (SeparableClosure K) (SeparableClosure L)
+      (SeparableClosure L) (a₁ := (g : SeparableClosure L →+* SeparableClosure L))
+      (a₂ := (g' : SeparableClosure L →+* SeparableClosure L)) (RingHom.ext fun y ↦ ?_)) x
+  exact (absoluteGaloisGroupMap_commutes τ g y).symm.trans
+    (h ▸ absoluteGaloisGroupMap_commutes τ g' y)
 
 /-- Let `M/L` and `E/K` be normal with a compatible embedding `E → M`, and let `τ : Kˢ → Lˢ` extend,
 along `ι : E → Kˢ`, an embedding `ι' : M → Lˢ`. Then the image of `g ∈ G_L` in `G_K` acts on `ι(E)`

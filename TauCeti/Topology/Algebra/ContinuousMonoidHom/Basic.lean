@@ -265,6 +265,15 @@ theorem _root_.ContinuousMonoidHom.equivRangeOfIsEmbedding_symm_apply
   rw [← f.equivRangeOfIsEmbedding_apply hf]
   exact (f.equivRangeOfIsEmbedding hf).symm_apply_apply x
 
+/-- The homomorphism sends the preimage of a point of its range back to that point. -/
+@[simp]
+theorem _root_.ContinuousMonoidHom.apply_equivRangeOfIsEmbedding_symm
+    {A B : Type*} [Group A] [Group B] [TopologicalSpace A] [TopologicalSpace B]
+    (f : A →ₜ* B) (hf : Topology.IsEmbedding f) (u : MonoidHom.range (f : A →* B)) :
+    f ((f.equivRangeOfIsEmbedding hf).symm u) = u := by
+  obtain ⟨_, x, rfl⟩ := u
+  exact congrArg f (f.equivRangeOfIsEmbedding_symm_apply hf x)
+
 /-- The pointwise inverse of a continuous homomorphism into a commutative topological group has
 the same kernel. -/
 @[to_additive /-- The pointwise negation of a continuous additive homomorphism

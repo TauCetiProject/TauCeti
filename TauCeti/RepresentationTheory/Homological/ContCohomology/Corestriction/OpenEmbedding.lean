@@ -43,10 +43,13 @@ embedding, that it is transitive in towers, and that it satisfies the projection
 * `TauCeti.ContCohomology.explicitCorMap1_explicitMap1_of_range`,
   `TauCeti.ContCohomology.explicitCorMap2_explicitMap2_of_range`: on a class pulled back from the
   image `U` of `φ`, it is the corestriction of `U`.
-* `TauCeti.ContCohomology.explicitCorMap2_explicitMap2`: on a class pulled back from `G`, it is
+* `TauCeti.ContCohomology.explicitCorMap1_explicitMap1`,
+  `TauCeti.ContCohomology.explicitCorMap2_explicitMap2`: on a class pulled back from `G`, it is
   multiplication by the index of the image.
-* `TauCeti.ContCohomology.explicitCorMap2_explicitCorMap2`: transitivity.
-* `TauCeti.ContCohomology.explicitCorMap2_eq_of_conj`: invariance under conjugation by `G`.
+* `TauCeti.ContCohomology.explicitCorMap1_explicitCorMap1`,
+  `TauCeti.ContCohomology.explicitCorMap2_explicitCorMap2`: transitivity.
+* `TauCeti.ContCohomology.explicitCorMap1_eq_of_conj`,
+  `TauCeti.ContCohomology.explicitCorMap2_eq_of_conj`: invariance under conjugation by `G`.
 * `TauCeti.ContCohomology.explicitCorMap2_explicitCup11_explicitMap1`: the projection formula
   `cor (res a ⌣ b) = a ⌣ cor b` for classes `a` and `b` of degree one.
 
@@ -76,36 +79,36 @@ variable {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (φ : H →ₜ* G) (hφ : IsOpenEmbedding φ) [(φ : H →* G).range.FiniteIndex]
   (f : N →+ M) (hf : Continuous f) (hequiv : ∀ (h : H) (n : N), f (h • n) = φ h • f n)
 
-/-- The inverse of an open embedding of groups, on its image. -/
-private def rangeInv : (φ : H →* G).range →ₜ* H :=
-  (φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.toContinuousMonoidHom
-
-omit [IsTopologicalGroup G] [IsTopologicalGroup H] [(φ : H →* G).range.FiniteIndex] in
-/-- `φ` inverts `rangeInv`. -/
-private theorem apply_rangeInv (u : (φ : H →* G).range) : φ (rangeInv φ hφ u) = u := by
-  have := φ.equivRangeOfIsEmbedding_apply hφ.isEmbedding (rangeInv φ hφ u)
-  rw [rangeInv] at this ⊢
-  simpa using (congrArg Subtype.val this).symm
-
 omit [IsTopologicalGroup G] [IsTopologicalGroup H] [(φ : H →* G).range.FiniteIndex] in
 include hφ in
 /-- The image of an open embedding is open, stated for the image as a subgroup. -/
 private theorem isOpen_coe_range : IsOpen ((φ : H →* G).range : Set G) := by
   simpa using hφ.isOpen_range
 
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] [(φ : H →* G).range.FiniteIndex] in
+include hφ in
+/-- The inverse of an open embedding `φ` on a subgroup `U` equal to its image. -/
+private theorem exists_rangeInv (U : Subgroup G) (hU : (φ : H →* G).range = U) :
+    ∃ κ : U →ₜ* H, (∀ u : U, φ (κ u) = u) ∧ Function.Surjective κ := by
+  subst hU
+  exact ⟨(φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.toContinuousMonoidHom, by simp,
+    (φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.surjective⟩
+
 /-- **Corestriction in degree two along an open embedding** `φ : H → G` with image of finite index,
 and along a map `f : N → M` of coefficients with `f (h • n) = φ h • f n`. -/
 def explicitCorMap2 : H2 H N →+ H2 G M :=
   (explicitCor2 G M (φ : H →* G).range (isOpen_coe_range φ hφ)).comp
-    (explicitMap2 H N (φ : H →* G).range M (rangeInv φ hφ) f hf fun u n ↦ by
-      rw [hequiv, apply_rangeInv, Subgroup.smul_def])
+    (explicitMap2 H N (φ : H →* G).range M
+      (φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.toContinuousMonoidHom f hf
+      fun u n ↦ by simp [hequiv, Subgroup.smul_def])
 
 /-- **Corestriction in degree one along an open embedding** `φ : H → G` with image of finite index,
 and along a map `f : N → M` of coefficients with `f (h • n) = φ h • f n`. -/
 def explicitCorMap1 : H1 H N →+ H1 G M :=
   (explicitCor1 G M (φ : H →* G).range (isOpen_coe_range φ hφ)).comp
-    (explicitMap1 H N (φ : H →* G).range M (rangeInv φ hφ) f hf fun u n ↦ by
-      rw [hequiv, apply_rangeInv, Subgroup.smul_def])
+    (explicitMap1 H N (φ : H →* G).range M
+      (φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.toContinuousMonoidHom f hf
+      fun u n ↦ by simp [hequiv, Subgroup.smul_def])
 
 omit [IsTopologicalGroup H] in
 /-- The corestriction along `φ` in degree one is computed by any subgroup `U` equal to the image of
@@ -116,11 +119,9 @@ theorem explicitCorMap1_apply (U : Subgroup G) [U.FiniteIndex] (hU : IsOpen (U :
       explicitCor1 G M U hU
         (explicitMap1 H N U M κ f hf (fun u n ↦ by rw [hequiv, hκ, Subgroup.smul_def]) x) := by
   subst hrange
-  have h : rangeInv φ hφ = κ := by
-    ext u
-    exact hφ.injective ((apply_rangeInv φ hφ u).trans (hκ u).symm)
-  subst h
-  -- the definition uses the whole image of `φ` and `rangeInv φ hφ`
+  obtain rfl : (φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.toContinuousMonoidHom = κ :=
+    ContinuousMonoidHom.ext fun u ↦ hφ.injective (by simp [hκ])
+  -- this is now the definition, which uses the whole image of `φ`
   rfl
 
 /-- The corestriction along `φ` in degree two is computed by any subgroup `U` equal to the image of
@@ -131,21 +132,10 @@ theorem explicitCorMap2_apply (U : Subgroup G) [U.FiniteIndex] (hU : IsOpen (U :
       explicitCor2 G M U hU
         (explicitMap2 H N U M κ f hf (fun u n ↦ by rw [hequiv, hκ, Subgroup.smul_def]) x) := by
   subst hrange
-  have h : rangeInv φ hφ = κ := by
-    ext u
-    exact hφ.injective ((apply_rangeInv φ hφ u).trans (hκ u).symm)
-  subst h
-  -- the definition uses the whole image of `φ` and `rangeInv φ hφ`
+  obtain rfl : (φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.toContinuousMonoidHom = κ :=
+    ContinuousMonoidHom.ext fun u ↦ hφ.injective (by simp [hκ])
+  -- this is now the definition, which uses the whole image of `φ`
   rfl
-
-omit [IsTopologicalGroup G] [IsTopologicalGroup H] [(φ : H →* G).range.FiniteIndex] in
-include hφ in
-/-- The image of an open embedding `φ`, as an open subgroup, with the inverse of `φ` on it. -/
-private theorem exists_rangeInv :
-    ∃ U : Subgroup G, IsOpen (U : Set G) ∧ (φ : H →* G).range = U ∧
-      ∃ κ : U →ₜ* H, (∀ u : U, φ (κ u) = u) ∧ Function.Surjective κ :=
-  ⟨_, isOpen_coe_range φ hφ, rfl, rangeInv φ hφ, apply_rangeInv φ hφ,
-    (φ.equivRangeOfIsEmbedding hφ.isEmbedding).symm.surjective⟩
 
 omit [IsTopologicalGroup H] in
 /-- Corestriction along an open embedding `φ`, after pullback along the map `φ' : H → U` onto its
@@ -157,9 +147,7 @@ theorem explicitCorMap1_explicitMap1_of_range (U : Subgroup G) [U.FiniteIndex]
     (x : H1 U M) :
     explicitCorMap1 φ hφ f hf hequiv (explicitMap1 U M H N φ' f' hf' hequiv' x) =
       explicitCor1 G M U hU x := by
-  let κ : U →ₜ* H := (rangeInv φ hφ).comp
-    ⟨Subgroup.inclusion hrange.ge, continuous_inclusion hrange.ge⟩
-  have hκ (u : U) : φ (κ u) = u := apply_rangeInv φ hφ _
+  obtain ⟨κ, hκ, -⟩ := exists_rangeInv φ hφ U hrange
   rw [explicitCorMap1_apply φ hφ f hf hequiv U hU hrange κ hκ]
   congr 1
   refine DFunLike.congr_fun ((explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _).symm.trans
@@ -178,9 +166,7 @@ theorem explicitCorMap2_explicitMap2_of_range (U : Subgroup G) [U.FiniteIndex]
     (x : H2 U M) :
     explicitCorMap2 φ hφ f hf hequiv (explicitMap2 U M H N φ' f' hf' hequiv' x) =
       explicitCor2 G M U hU x := by
-  let κ : U →ₜ* H := (rangeInv φ hφ).comp
-    ⟨Subgroup.inclusion hrange.ge, continuous_inclusion hrange.ge⟩
-  have hκ (u : U) : φ (κ u) = u := apply_rangeInv φ hφ _
+  obtain ⟨κ, hκ, -⟩ := exists_rangeInv φ hφ U hrange
   rw [explicitCorMap2_apply φ hφ f hf hequiv U hU hrange κ hκ]
   congr 1
   refine DFunLike.congr_fun ((explicitMap2_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _).symm.trans
@@ -190,8 +176,31 @@ theorem explicitCorMap2_explicitMap2_of_range (U : Subgroup G) [U.FiniteIndex]
   · ext m
     simp [hff']
 
+omit [IsTopologicalGroup H] in
 /-- **Corestriction along an open embedding, after restriction along it, is multiplication by the
-index** of the image. -/
+index** of the image, in degree one. -/
+theorem explicitCorMap1_explicitMap1 (f' : M →+ N) (hf' : Continuous f')
+    (hequiv' : ∀ (h : H) (m : M), f' (φ h • m) = h • f' m) (hff' : ∀ m, f (f' m) = m)
+    (x : H1 G M) :
+    explicitCorMap1 φ hφ f hf hequiv (explicitMap1 G M H N φ f' hf' hequiv' x) =
+      (φ : H →* G).range.index • x := by
+  let φ' : H →ₜ* (φ : H →* G).range :=
+    ⟨(φ : H →* G).rangeRestrict, φ.continuous.subtype_mk _⟩
+  have hφ' (h : H) : (φ' h : G) = φ h := rfl
+  rw [← explicitCor1_comp_res1 G M _ (isOpen_coe_range φ hφ),
+    ← explicitCorMap1_explicitMap1_of_range φ hφ f hf hequiv _ _ rfl φ' hφ' f' hf'
+      (fun h m ↦ by rw [Subgroup.smul_def, hφ', hequiv']) hff',
+    explicitRes1_eq_explicitMap1]
+  congr 1
+  refine DFunLike.congr_fun ((explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans
+    (explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _)) x
+  · ext h
+    exact (hφ' h).symm
+  · ext m
+    simp
+
+/-- **Corestriction along an open embedding, after restriction along it, is multiplication by the
+index** of the image, in degree two. -/
 theorem explicitCorMap2_explicitMap2 (f' : M →+ N) (hf' : Continuous f')
     (hequiv' : ∀ (h : H) (m : M), f' (φ h • m) = h • f' m) (hff' : ∀ m, f (f' m) = m)
     (x : H2 G M) :
@@ -230,20 +239,24 @@ variable {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (ψ : K →ₜ* H) (hψ : IsOpenEmbedding ψ) [(ψ : K →* H).range.FiniteIndex]
   (g : P →+ N) (hg : Continuous g) (hequivg : ∀ (k : K) (p : P), g (k • p) = ψ k • g p)
 
-/-- **Transitivity of corestriction along open embeddings** `K → H → G`. The composite `χ` and its
-map `q` of coefficients are given together with their values. -/
-theorem explicitCorMap2_explicitCorMap2 (χ : K →ₜ* G) (hχ : IsOpenEmbedding χ)
-    [(χ : K →* G).range.FiniteIndex] (hχφ : ∀ k, χ k = φ (ψ k))
-    (q : P →+ M) (hq : Continuous q) (hequivq : ∀ (k : K) (p : P), q (k • p) = χ k • q p)
-    (hqf : ∀ p, q p = f (g p)) (x : H2 K P) :
-    explicitCorMap2 φ hφ f hf hequiv (explicitCorMap2 ψ hψ g hg hequivg x) =
-      explicitCorMap2 χ hχ q hq hequivq x := by
-  obtain ⟨U, hUo, hU, ρ, hρ, hρs⟩ := exists_rangeInv φ hφ
-  obtain ⟨V, hVo, hV, σ, hσ, hσs⟩ := exists_rangeInv ψ hψ
-  obtain ⟨W, hWo, hW, τ, hτ, -⟩ := exists_rangeInv χ hχ
-  have hUf : U.FiniteIndex := hU ▸ inferInstance
-  have hVf : V.FiniteIndex := hV ▸ inferInstance
-  have hWf : W.FiniteIndex := hW ▸ inferInstance
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] [IsTopologicalGroup K]
+  [(φ : H →* G).range.FiniteIndex] [(ψ : K →* H).range.FiniteIndex] in
+include hφ hψ in
+/-- The subgroups and maps which compute the corestrictions along open embeddings `K → H → G` and
+along their composite `χ`. Here `U` and `W` are the images of `φ` and `χ` in `G`, and `V` is the
+image of `ψ` in `H`; `ρ`, `σ` and `τ` are the inverses on them, and `κ : W → V` and the bijection
+`U ⧸ W ≃ H ⧸ V` are induced by `ρ`. -/
+private theorem exists_ranges_comp (χ : K →ₜ* G) (hχ : IsOpenEmbedding χ)
+    (hχφ : ∀ k, χ k = φ (ψ k)) (U W : Subgroup G) (V : Subgroup H) (hU : (φ : H →* G).range = U)
+    (hV : (ψ : K →* H).range = V) (hW : (χ : K →* G).range = W) :
+    ∃ (hWU : W ≤ U) (ρ : U →ₜ* H) (σ : V →ₜ* K) (τ : W →ₜ* K) (κ : W.subgroupOf U →ₜ* V)
+      (e : U ⧸ W.subgroupOf U ≃ H ⧸ V),
+      (∀ u, φ (ρ u) = u) ∧ (∀ v, ψ (σ v) = v) ∧ (∀ w, χ (τ w) = w) ∧
+      (∀ w, (κ w : H) = ρ w) ∧ (∀ u : U, e u = (ρ u : H ⧸ V)) ∧
+      ∀ w, σ (κ w) = τ (Subgroup.subgroupOfContinuousMulEquivOfLe hWU w) := by
+  obtain ⟨ρ, hρ, hρs⟩ := exists_rangeInv φ hφ U hU
+  obtain ⟨σ, hσ, -⟩ := exists_rangeInv ψ hψ V hV
+  obtain ⟨τ, hτ, -⟩ := exists_rangeInv χ hχ W hW
   have hWU : W ≤ U := by
     subst hU hW
     rintro _ ⟨k, rfl⟩
@@ -265,20 +278,60 @@ theorem explicitCorMap2_explicitCorMap2 (χ : K →ₜ* G) (hχ : IsOpenEmbeddin
     ⟨((ρ : U →* H).comp (W.subgroupOf U).subtype).codRestrict V hκ,
       (ρ.continuous.comp continuous_subtypeVal).subtype_mk hκ⟩
   have hκ' (w : W.subgroupOf U) : (κ w : H) = ρ w := rfl
-  rw [explicitCorMap2_apply φ hφ f hf hequiv U hUo hU ρ hρ,
-    explicitCorMap2_apply ψ hψ g hg hequivg V hVo hV σ hσ,
-    explicitCor2_pullback V (W.subgroupOf U) ρ κ hκ'
-      (QuotientGroup.congrOfSurjectiveOfKerLe (ρ : U →* H) hρs hker hmap)
-      (QuotientGroup.congrOfSurjectiveOfKerLe_mk _ hρs hker hmap) _ _ _ _
-      (Subgroup.subgroupOf_isOpen U W hWo),
-    explicitCorMap2_apply χ hχ q hq hequivq W hWo hW τ hτ,
-    explicitCor2_trans G M U W hWU hUo, AddMonoidHom.comp_apply, explicitCor2Le_apply]
+  exact ⟨hWU, ρ, σ, τ, κ, QuotientGroup.congrOfSurjectiveOfKerLe (ρ : U →* H) hρs hker hmap,
+    hρ, hσ, hτ, hκ', QuotientGroup.congrOfSurjectiveOfKerLe_mk _ hρs hker hmap,
+    fun w ↦ hχ.injective (by simp [hχφ (σ _), hσ, hκ', hρ, hτ])⟩
+
+omit [IsTopologicalGroup K] in
+/-- **Transitivity of corestriction along open embeddings** `K → H → G`, in degree one. The
+composite `χ` and its map `q` of coefficients are given together with their values. -/
+theorem explicitCorMap1_explicitCorMap1 (χ : K →ₜ* G) (hχ : IsOpenEmbedding χ)
+    [(χ : K →* G).range.FiniteIndex] (hχφ : ∀ k, χ k = φ (ψ k))
+    (q : P →+ M) (hq : Continuous q) (hequivq : ∀ (k : K) (p : P), q (k • p) = χ k • q p)
+    (hqf : ∀ p, q p = f (g p)) (x : H1 K P) :
+    explicitCorMap1 φ hφ f hf hequiv (explicitCorMap1 ψ hψ g hg hequivg x) =
+      explicitCorMap1 χ hχ q hq hequivq x := by
+  obtain ⟨hWU, ρ, σ, τ, κ, e, hρ, hσ, hτ, hκ, he, hστ⟩ :=
+    exists_ranges_comp φ hφ ψ hψ χ hχ hχφ _ _ _ rfl rfl rfl
+  have hU := isOpen_coe_range φ hφ
+  have hW := isOpen_coe_range χ hχ
+  rw [explicitCorMap1_apply φ hφ f hf hequiv _ hU rfl ρ hρ,
+    explicitCorMap1_apply ψ hψ g hg hequivg _ (isOpen_coe_range ψ hψ) rfl σ hσ,
+    explicitCor1_pullback _ _ ρ κ hκ e he _ _ _ _ (Subgroup.subgroupOf_isOpen _ _ hW),
+    explicitCorMap1_apply χ hχ q hq hequivq _ hW rfl τ hτ,
+    explicitCor1_trans G M _ _ hWU hU, AddMonoidHom.comp_apply, explicitCor1Le_apply]
+  congr 2
+  refine DFunLike.congr_fun ((explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _).symm.trans <|
+    (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans <|
+      explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x
+  · ext w
+    simp [hστ]
+  · ext p
+    simp [hqf]
+
+/-- **Transitivity of corestriction along open embeddings** `K → H → G`, in degree two. The
+composite `χ` and its map `q` of coefficients are given together with their values. -/
+theorem explicitCorMap2_explicitCorMap2 (χ : K →ₜ* G) (hχ : IsOpenEmbedding χ)
+    [(χ : K →* G).range.FiniteIndex] (hχφ : ∀ k, χ k = φ (ψ k))
+    (q : P →+ M) (hq : Continuous q) (hequivq : ∀ (k : K) (p : P), q (k • p) = χ k • q p)
+    (hqf : ∀ p, q p = f (g p)) (x : H2 K P) :
+    explicitCorMap2 φ hφ f hf hequiv (explicitCorMap2 ψ hψ g hg hequivg x) =
+      explicitCorMap2 χ hχ q hq hequivq x := by
+  obtain ⟨hWU, ρ, σ, τ, κ, e, hρ, hσ, hτ, hκ, he, hστ⟩ :=
+    exists_ranges_comp φ hφ ψ hψ χ hχ hχφ _ _ _ rfl rfl rfl
+  have hU := isOpen_coe_range φ hφ
+  have hW := isOpen_coe_range χ hχ
+  rw [explicitCorMap2_apply φ hφ f hf hequiv _ hU rfl ρ hρ,
+    explicitCorMap2_apply ψ hψ g hg hequivg _ (isOpen_coe_range ψ hψ) rfl σ hσ,
+    explicitCor2_pullback _ _ ρ κ hκ e he _ _ _ _ (Subgroup.subgroupOf_isOpen _ _ hW),
+    explicitCorMap2_apply χ hχ q hq hequivq _ hW rfl τ hτ,
+    explicitCor2_trans G M _ _ hWU hU, AddMonoidHom.comp_apply, explicitCor2Le_apply]
   congr 2
   refine DFunLike.congr_fun ((explicitMap2_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _).symm.trans <|
     (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans <|
       explicitMap2_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x
   · ext w
-    exact hχ.injective (by simp [hχφ (σ _), hσ, hκ', hρ, hτ])
+    simp [hστ]
   · ext p
     simp [hqf]
 
@@ -297,48 +350,65 @@ variable {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (ψ : H →ₜ* G) (hψ : IsOpenEmbedding ψ) [(ψ : H →* G).range.FiniteIndex]
   (q : N →+ M) (hq : Continuous q) (hequivq : ∀ (h : H) (n : N), q (h • n) = ψ h • q n)
 
-omit [IsTopologicalGroup H] in
-/-- Corestriction along an inner automorphism of `G`, with the action of the same element on the
-coefficients, is the identity. -/
-private theorem explicitCorMap2_inner (g : G) (c : G →ₜ* G) (hc : ∀ x, c x = g * x * g⁻¹)
-    (hco : IsOpenEmbedding c) [(c : G →* G).range.FiniteIndex] (s : M →+ M) (hs : ∀ m, s m = g • m)
-    (hsc : Continuous s) (hequivs : ∀ (x : G) (m : M), s (x • m) = c x • s m) (x : H2 G M) :
-    explicitCorMap2 c hco s hsc hequivs x = x := by
-  have hrange : (c : G →* G).range = ⊤ :=
-    MonoidHom.range_eq_top.2 fun y ↦ ⟨g⁻¹ * y * g, by simp [hc, mul_assoc]⟩
-  obtain ⟨t, ht⟩ : ∃ t : M →+ M, ∀ m, t m = g⁻¹ • m :=
-    ⟨DistribSMul.toAddMonoidHom M g⁻¹, fun _ ↦ rfl⟩
-  have htc : Continuous t := by simpa [funext ht] using continuous_const_smul g⁻¹
-  have hequivt (x : G) (m : M) : t (c x • m) = x • t m := by simp [hc, ht, smul_smul, mul_assoc]
-  have hx : explicitMap2 G M G M c t htc hequivt x = x := by
-    rw [explicitMap2_eq_of_conj G M G M (ContinuousMonoidHom.id G) c (.id M) t
-      continuous_id htc (by simp) hequivt g⁻¹ (by simp [hc]) (by simp [ht]), explicitMap2_id G M,
-      AddMonoidHom.id_apply]
-  conv_lhs => rw [← hx]
-  rw [explicitCorMap2_explicitMap2 _ _ _ _ _ _ _ _ (by simp [hs, ht]), hrange, Subgroup.index_top,
-    one_smul]
+omit [IsTopologicalAddGroup M] in
+/-- Conjugation by `g` as an open embedding `c : G → G`, with the actions `s` of `g` and `t` of
+`g⁻¹` on the coefficients. -/
+private theorem exists_inner (g : G) : ∃ (c : G →ₜ* G) (s t : M →+ M),
+    (∀ x, c x = g * x * g⁻¹) ∧ (∀ m, s m = g • m) ∧ (∀ m, t m = g⁻¹ • m) ∧
+    IsOpenEmbedding c ∧ (c : G →* G).range = ⊤ ∧ Continuous s ∧ Continuous t ∧
+    (∀ x m, s (x • m) = c x • s m) ∧ ∀ x m, t (c x • m) = x • t m := by
+  have hc (x : G) : MulAut.conj g x = g * x * g⁻¹ := MulAut.conj_apply g x
+  have hco : IsOpenEmbedding (MulAut.conj g) := by
+    convert ((Homeomorph.mulLeft g).trans (Homeomorph.mulRight g⁻¹)).isOpenEmbedding using 1
+    exact funext fun x ↦ by simp
+  exact ⟨⟨(MulAut.conj g).toMonoidHom, hco.continuous⟩, DistribSMul.toAddMonoidHom M g,
+    DistribSMul.toAddMonoidHom M g⁻¹, hc, fun _ ↦ rfl, fun _ ↦ rfl, hco,
+    MonoidHom.range_eq_top.2 (MulAut.conj g).surjective, continuous_const_smul g,
+    continuous_const_smul g⁻¹, fun x m ↦ by simp [smul_smul],
+    fun x m ↦ by simp [smul_smul, mul_assoc]⟩
 
-/-- **Corestriction does not change when the open embedding is conjugated**: the pairs `(φ, f)` and
-`(ψ, q)` with `ψ h = g φ(h) g⁻¹` and `q n = g • f n` have the same corestriction. -/
+omit [IsTopologicalGroup H] in
+/-- **Corestriction does not change when the open embedding is conjugated**, in degree one: the
+pairs `(φ, f)` and `(ψ, q)` with `ψ h = g φ(h) g⁻¹` and `q n = g • f n` have the same
+corestriction. -/
+theorem explicitCorMap1_eq_of_conj (g : G) (hconj : ∀ h, ψ h = g * φ h * g⁻¹)
+    (hqf : ∀ n, q n = g • f n) :
+    explicitCorMap1 ψ hψ q hq hequivq = explicitCorMap1 φ hφ f hf hequiv := by
+  obtain ⟨c, s, t, hc, hs, ht, hco, hrange, hsc, htc, hequivs, hequivt⟩ := exists_inner (M := M) g
+  have : (c : G →* G).range.FiniteIndex := hrange ▸ inferInstance
+  refine AddMonoidHom.ext fun x ↦ ?_
+  rw [← explicitCorMap1_explicitCorMap1 c hco s hsc hequivs φ hφ f hf hequiv ψ hψ
+    (by simp [hc, hconj]) q hq hequivq (by simp [hqf, hs])]
+  -- the pullback along `c` is the identity, and `c` is surjective
+  generalize explicitCorMap1 φ hφ f hf hequiv x = y
+  have hy : explicitMap1 G M G M c t htc hequivt y = y := by
+    rw [explicitMap1_eq_of_conj G M G M (ContinuousMonoidHom.id G) c (.id M) t
+      continuous_id (by simp) g⁻¹ (by simp [hc]) (by simp [ht]), explicitMap1_id G M,
+      AddMonoidHom.id_apply]
+  conv_lhs => rw [← hy]
+  rw [explicitCorMap1_explicitMap1 _ _ _ _ _ _ _ _ (by simp [hs, ht]), hrange,
+    Subgroup.index_top, one_smul]
+
+/-- **Corestriction does not change when the open embedding is conjugated**, in degree two: the
+pairs `(φ, f)` and `(ψ, q)` with `ψ h = g φ(h) g⁻¹` and `q n = g • f n` have the same
+corestriction. -/
 theorem explicitCorMap2_eq_of_conj (g : G) (hconj : ∀ h, ψ h = g * φ h * g⁻¹)
     (hqf : ∀ n, q n = g • f n) :
     explicitCorMap2 ψ hψ q hq hequivq = explicitCorMap2 φ hφ f hf hequiv := by
-  let c : G →ₜ* G := ⟨(MulAut.conj g).toMonoidHom,
-    ((continuous_const_mul g).mul_const g⁻¹).congr fun x ↦ (MulAut.conj_apply g x).symm⟩
-  have hc (x : G) : c x = g * x * g⁻¹ := MulAut.conj_apply g x
-  have hco : IsOpenEmbedding c := by
-    convert ((Homeomorph.mulLeft g).trans (Homeomorph.mulRight g⁻¹)).isOpenEmbedding using 1
-    exact funext fun x ↦ by simp [hc]
-  have hrange : (c : G →* G).range = ⊤ :=
-    MonoidHom.range_eq_top.2 fun y ↦ ⟨g⁻¹ * y * g, by simp [hc, mul_assoc]⟩
+  obtain ⟨c, s, t, hc, hs, ht, hco, hrange, hsc, htc, hequivs, hequivt⟩ := exists_inner (M := M) g
   have : (c : G →* G).range.FiniteIndex := hrange ▸ inferInstance
-  obtain ⟨s, hs⟩ : ∃ s : M →+ M, ∀ m, s m = g • m :=
-    ⟨DistribSMul.toAddMonoidHom M g, fun _ ↦ rfl⟩
-  have hsc : Continuous s := by simpa [funext hs] using continuous_const_smul g
-  have hequivs (x : G) (m : M) : s (x • m) = c x • s m := by simp [hc, hs, smul_smul]
   refine AddMonoidHom.ext fun x ↦ ?_
   rw [← explicitCorMap2_explicitCorMap2 c hco s hsc hequivs φ hφ f hf hequiv ψ hψ
-    (by simp [hc, hconj]) q hq hequivq (by simp [hqf, hs]), explicitCorMap2_inner g c hc hco s hs]
+    (by simp [hc, hconj]) q hq hequivq (by simp [hqf, hs])]
+  -- the pullback along `c` is the identity, and `c` is surjective
+  generalize explicitCorMap2 φ hφ f hf hequiv x = y
+  have hy : explicitMap2 G M G M c t htc hequivt y = y := by
+    rw [explicitMap2_eq_of_conj G M G M (ContinuousMonoidHom.id G) c (.id M) t
+      continuous_id htc (by simp) hequivt g⁻¹ (by simp [hc]) (by simp [ht]), explicitMap2_id G M,
+      AddMonoidHom.id_apply]
+  conv_lhs => rw [← hy]
+  rw [explicitCorMap2_explicitMap2 _ _ _ _ _ _ _ _ (by simp [hs, ht]), hrange,
+    Subgroup.index_top, one_smul]
 
 end Conjugation
 
@@ -377,10 +447,10 @@ theorem explicitCorMap2_explicitCup11_explicitMap1 (a : H1 G M) (b : H1 H N') :
     explicitCorMap2 φ hφ q hq hequivq
         (explicitCup11 H M' N' P' μ' hμ' hequiv' (explicitMap1 G M H M' φ r hr hequivr a) b) =
       explicitCup11 G M N P μ hμ hequiv a (explicitCorMap1 φ hφ f hf hequivf b) := by
-  obtain ⟨U, hUo, hU, ρ, hρ, -⟩ := exists_rangeInv φ hφ
-  have hUf : U.FiniteIndex := hU ▸ inferInstance
-  rw [explicitCorMap2_apply φ hφ q hq hequivq U hUo hU ρ hρ,
-    explicitCorMap1_apply φ hφ f hf hequivf U hUo hU ρ hρ, ← explicitCup_projection11]
+  obtain ⟨ρ, hρ, -⟩ := exists_rangeInv φ hφ _ rfl
+  have hU := isOpen_coe_range φ hφ
+  rw [explicitCorMap2_apply φ hφ q hq hequivq _ hU rfl ρ hρ,
+    explicitCorMap1_apply φ hφ f hf hequivf _ hU rfl ρ hρ, ← explicitCup_projection11]
   congr 1
   induction a using QuotientAddGroup.induction_on with
   | _ x =>

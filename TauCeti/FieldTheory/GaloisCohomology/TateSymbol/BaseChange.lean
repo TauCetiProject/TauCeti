@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The adic Tate symbol under change of field
@@ -155,31 +156,26 @@ theorem tateTwistTwoCoeffBaseChange_bijective :
 /-- The isomorphism `ℤ_ℓ(2) ≃ ℤ_ℓ(2)` of topological groups along an embedding `τ : Kˢ → Lˢ` of
 separable closures over `K`, for any extension `L / K`. -/
 def tateTwistTwoCoeffEquiv :
-    PadicTateTwistTwo ℓ (SeparableClosure K) ≃ₜ+ PadicTateTwistTwo ℓ (SeparableClosure L) where
-  __ := AddEquiv.ofBijective (tateTwistTwoCoeffBaseChange ℓ τ)
-    (tateTwistTwoCoeffBaseChange_bijective ℓ τ)
-  continuous_toFun := continuous_tateTwistTwoCoeffBaseChange ℓ τ
-  continuous_invFun := Continuous.continuous_symm_of_equiv_compact_to_t2
-    (f := (AddEquiv.ofBijective (tateTwistTwoCoeffBaseChange ℓ τ)
-      (tateTwistTwoCoeffBaseChange_bijective ℓ τ)).toEquiv)
-    (continuous_tateTwistTwoCoeffBaseChange ℓ τ)
+    PadicTateTwistTwo ℓ (SeparableClosure K) ≃ₜ+ PadicTateTwistTwo ℓ (SeparableClosure L) :=
+  .ofBijectiveOfCompact (tateTwistTwoCoeffBaseChange ℓ τ)
+    (continuous_tateTwistTwoCoeffBaseChange ℓ τ) (tateTwistTwoCoeffBaseChange_bijective ℓ τ)
 
 @[simp]
 theorem tateTwistTwoCoeffEquiv_apply (z : PadicTateTwistTwo ℓ (SeparableClosure K)) :
     tateTwistTwoCoeffEquiv ℓ τ z = tateTwistTwoCoeffBaseChange ℓ τ z :=
-  (rfl)
+  congrFun (ContinuousAddEquiv.coe_ofBijectiveOfCompact _ _ _) z
 
 @[simp]
 theorem tateTwistTwoCoeffEquiv_symm_tateTwistTwoCoeffBaseChange
     (z : PadicTateTwistTwo ℓ (SeparableClosure K)) :
-    (tateTwistTwoCoeffEquiv ℓ τ).symm (tateTwistTwoCoeffBaseChange ℓ τ z) = z :=
-  (tateTwistTwoCoeffEquiv ℓ τ).symm_apply_apply z
+    (tateTwistTwoCoeffEquiv ℓ τ).symm (tateTwistTwoCoeffBaseChange ℓ τ z) = z := by
+  rw [← tateTwistTwoCoeffEquiv_apply, ContinuousAddEquiv.symm_apply_apply]
 
 @[simp]
 theorem tateTwistTwoCoeffBaseChange_tateTwistTwoCoeffEquiv_symm
     (z : PadicTateTwistTwo ℓ (SeparableClosure L)) :
-    tateTwistTwoCoeffBaseChange ℓ τ ((tateTwistTwoCoeffEquiv ℓ τ).symm z) = z :=
-  (tateTwistTwoCoeffEquiv ℓ τ).apply_symm_apply z
+    tateTwistTwoCoeffBaseChange ℓ τ ((tateTwistTwoCoeffEquiv ℓ τ).symm z) = z := by
+  rw [← tateTwistTwoCoeffEquiv_apply, ContinuousAddEquiv.apply_symm_apply]
 
 /-- The inverse of the coefficient map along `τ` is equivariant along
 `absoluteGaloisGroupMap τ : G_L → G_K`. -/

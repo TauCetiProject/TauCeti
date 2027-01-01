@@ -71,33 +71,6 @@ section DegreeOne
 
 variable (ℓ) (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
 
-/-- The isomorphism `ℤ_ℓ(1) ≃ ℤ_ℓ(1)` along an embedding `τ : Kˢ → Lˢ`. -/
-private def tateTwistCoeffEquiv :
-    PadicTateTwist ℓ (SeparableClosure K) ≃ₜ+ PadicTateTwist ℓ (SeparableClosure L) :=
-  have h : Function.Bijective (TateModule.map (p := ℓ) (unitsCoeffBaseChange τ)) := by
-    rw [unitsCoeffBaseChange_def]
-    exact PadicTateTwist.map_bijective_of_isSepClosed
-      (τ : SeparableClosure K →+* SeparableClosure L)
-  { AddEquiv.ofBijective (TateModule.map (p := ℓ) (unitsCoeffBaseChange τ)) h with
-    continuous_toFun := TateModule.continuous_map _
-    continuous_invFun := Continuous.continuous_symm_of_equiv_compact_to_t2
-      (f := (AddEquiv.ofBijective (TateModule.map (p := ℓ) (unitsCoeffBaseChange τ)) h).toEquiv)
-      (TateModule.continuous_map _) }
-
-/-- `tateTwistCoeffEquiv ℓ τ` is the map of Tate modules along `τ`. -/
-private theorem tateTwistCoeffEquiv_apply (x : PadicTateTwist ℓ (SeparableClosure K)) :
-    tateTwistCoeffEquiv ℓ τ x = TateModule.map (unitsCoeffBaseChange τ) x :=
-  rfl
-
-/-- The inverse of `tateTwistCoeffEquiv ℓ τ` is equivariant along `G_L → G_K`. -/
-private theorem tateTwistCoeffEquiv_symm_smul (g : AbsoluteGaloisGroup L)
-    (x : PadicTateTwist ℓ (SeparableClosure L)) :
-    (tateTwistCoeffEquiv ℓ τ).symm (g • x) =
-      absoluteGaloisGroupMap τ g • (tateTwistCoeffEquiv ℓ τ).symm x := by
-  rw [ContinuousAddEquiv.symm_apply_eq, tateTwistCoeffEquiv_apply,
-    TateModule.map_smul_of_equivariant (unitsCoeffBaseChange_smul τ g),
-    ← tateTwistCoeffEquiv_apply, ContinuousAddEquiv.apply_symm_apply]
-
 variable [FiniteDimensional K L]
 
 /-- Corestriction `H¹(G_L, ℤ_ℓ(1)) → H¹(G_K, ℤ_ℓ(1))` along an embedding `τ : Kˢ → Lˢ`. -/
@@ -106,8 +79,9 @@ private def tateTwistCorAlong :
       H1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K)) :=
   explicitCorMap1 (absoluteGaloisGroupMap τ) τ.isOpenEmbedding_absoluteGaloisGroupMap
     (tateTwistCoeffEquiv ℓ τ).symm (tateTwistCoeffEquiv ℓ τ).symm.continuous
-    (tateTwistCoeffEquiv_symm_smul ℓ τ)
+    (tateTwistCoeffEquiv_symm_smul τ)
 
+omit [Fact ℓ.Prime] in
 /-- If `c` is a unit of the separable closure `L₀` of `K` in `L`, the corestriction of the adic
 Kummer class of `c` over `L` is the adic Kummer class of the norm of `c` from `L₀` to `K`. -/
 private theorem tateTwistCorAlong_kummer_separableClosure (hℓ : IsUnit (ℓ : K))
@@ -140,18 +114,20 @@ private theorem tateTwistCorAlong_kummer_separableClosure (hℓ : IsUnit (ℓ : 
   rw [← hpull, toAdd_padicTateTwistKummerMap, ← explicitCor0_embeddedUnitsInvariants K _ σ c,
     ← explicitCor1_tateKummerMap _ _ hU]
   exact explicitCorMap1_explicitMap1_of_range _ _ _ _ _ U hU hrange φ hφ _ _ _
-    (tateTwistCoeffEquiv ℓ τ).symm_apply_apply _
+    (tateTwistCoeffEquiv_symm_map τ) _
 
+omit [Fact ℓ.Prime] in
 /-- **Corestriction of adic Kummer classes is the norm**, once multiplied by the inseparable
 degree. -/
 private theorem finInsepDegree_nsmul_tateTwistCorAlong (hℓ : IsUnit (ℓ : K)) (hL : IsUnit (ℓ : L))
     (b : Lˣ) :
     Field.finInsepDegree K L • tateTwistCorAlong ℓ τ (padicTateTwistKummerMap ℓ L hL b).toAdd =
       (padicTateTwistKummerMap ℓ K hℓ (Algebra.normUnits K b)).toAdd := by
+  -- by definition, `[L : K]_i` is the degree of `L` over the separable closure of `K` in `L`
+  have hdeg : Field.finInsepDegree K L = Module.finrank (separableClosure K L) L := rfl
   have hpow : b ^ Field.finInsepDegree K L = Units.map (algebraMap (separableClosure K L) L)
       (Algebra.normUnits (separableClosure K L) b) := Units.ext <| by
-    simpa [Field.finInsepDegree] using
-      (Algebra.algebraMap_norm_of_isPurelyInseparable (separableClosure K L) (b : L)).symm
+    simp [hdeg, Algebra.algebraMap_norm_of_isPurelyInseparable]
   rw [← map_nsmul, ← toAdd_pow, ← map_pow, hpow,
     tateTwistCorAlong_kummer_separableClosure ℓ τ hℓ hL]
   exact congrArg (fun c ↦ (padicTateTwistKummerMap ℓ K hℓ c).toAdd)
@@ -256,7 +232,7 @@ theorem tateTwistTwoCor_adicKummerCup (hℓ : IsUnit (ℓ : K)) (a : Kˣ) (b : L
   refine explicitCorMap2_explicitCup11_explicitMap1 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (fun x y ↦ ?_) _ _
   refine (ContinuousAddEquiv.symm_apply_eq _).2 ?_
-  simp [← tateTwistCoeffEquiv_apply]
+  simp
 
 end DegreeTwo
 

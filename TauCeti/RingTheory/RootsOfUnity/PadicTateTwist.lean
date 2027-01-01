@@ -68,7 +68,7 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
 ## Main results
 
 * `TauCeti.PadicTateTwist.levelAddEquivRootsOfUnity`: the `n`-th level is `μ_{p^n}`.
-* `TauCeti.PadicTateTwist.instCompactSpace`: for nonzero `p`, `ℤ_p(1)` is compact over a domain.
+* `TauCeti.PadicTateTwist.instCompactSpace`: `ℤ_p(1)` is compact over a domain.
 * `TauCeti.PadicTateTwist.subsingleton_of_expChar`: over a reduced ring of exponential
   characteristic `p`, `ℤ_p(1) = 0`.
 * `TauCeti.PadicTateTwist.map_bijective_of_isSepClosed`: an extension of a separably closed field to
@@ -216,17 +216,20 @@ end Basic
 
 section Compact
 
-variable {p : ℕ} {K : Type*} [NeZero p] [CommRing K] [IsDomain K]
+variable {p : ℕ} {K : Type*} [CommRing K] [IsDomain K]
 
 /-- For nonzero `p`, every finite level of the `p`-adic Tate twist over a domain is finite. -/
-noncomputable instance instFiniteLevel (n : ℕ) :
+noncomputable instance instFiniteLevel [NeZero p] (n : ℕ) :
     Finite (TateModuleLevel p (Additive Kˣ) n) :=
   Finite.of_injective (levelAddEquivRootsOfUnity n) (levelAddEquivRootsOfUnity n).injective
 
-/-- For nonzero `p`, the `p`-adic Tate twist over a domain is compact in its inverse-limit
-topology. -/
-noncomputable instance instCompactSpace : CompactSpace (PadicTateTwist p K) :=
-  inferInstance
+/-- The `p`-adic Tate twist over a domain is compact in its inverse-limit topology. For `p = 0` it
+is trivial. -/
+instance instCompactSpace : CompactSpace (PadicTateTwist p K) := by
+  obtain rfl | hp := eq_or_ne p 0
+  · infer_instance
+  · have : NeZero p := ⟨hp⟩
+    infer_instance
 
 end Compact
 

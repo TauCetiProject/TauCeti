@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.Quotient
-import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.OpenSubgroup
+import TauCeti.FieldTheory.SeparableDegree
 
 /-!
 # The absolute Galois group of a finite separable extension as an open subgroup
@@ -730,34 +730,21 @@ theorem _root_.AlgHom.index_range_absoluteGaloisGroupMap :
       Field.finSepDegree K L := by
   obtain ⟨σ, hσ⟩ := τ.exists_algHom_separableClosure
   rw [τ.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableClosure hσ,
-    ← galoisSubgroup_toSubgroup, galoisSubgroup_index, Field.finSepDegree_eq, Field.sepDegree,
-    Module.finrank]
+    ← galoisSubgroup_toSubgroup, galoisSubgroup_index,
+    Field.finSepDegree_eq_finrank_separableClosure]
 
 /-- The image of `G_L` in `G_K` has finite index for a finite extension `L / K`. -/
 instance _root_.AlgHom.finiteIndex_range_absoluteGaloisGroupMap :
     (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range.FiniteIndex :=
   ⟨by rw [τ.index_range_absoluteGaloisGroupMap]; exact NeZero.ne _⟩
 
-/-- **For a finite extension `L / K`, separable or not, the map `G_L → G_K` is an open embedding.**
-It is injective because `Lˢ` is purely inseparable over the image of `Kˢ`. -/
+/-- **For a finite extension `L / K`, separable or not, the map `G_L → G_K` is an open
+embedding.** -/
 theorem _root_.AlgHom.isOpenEmbedding_absoluteGaloisGroupMap :
     Topology.IsOpenEmbedding (absoluteGaloisGroupMap τ) := by
   obtain ⟨σ, hσ⟩ := τ.exists_algHom_separableClosure
-  have hinj : Function.Injective (absoluteGaloisGroupMap τ) := fun g g' h ↦ by
-    let := τ.toRingHom.toAlgebra
-    have : IsScalarTower K (SeparableClosure K) (SeparableClosure L) :=
-      .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
-    have : Algebra.IsAlgebraic K (SeparableClosure L) := .trans K L _
-    have : Algebra.IsAlgebraic (SeparableClosure K) (SeparableClosure L) :=
-      .tower_top (K := K) _
-    refine AlgEquiv.ext fun x ↦ DFunLike.congr_fun
-      (IsPurelyInseparable.injective_comp_algebraMap (SeparableClosure K) (SeparableClosure L)
-        (SeparableClosure L) (a₁ := (g : SeparableClosure L →+* SeparableClosure L))
-        (a₂ := (g' : SeparableClosure L →+* SeparableClosure L)) (RingHom.ext fun y ↦ ?_)) x
-    have := (absoluteGaloisGroupMap_commutes τ g y).symm.trans
-      (h ▸ absoluteGaloisGroupMap_commutes τ g' y)
-    exact this
-  refine ⟨((absoluteGaloisGroupMap τ).continuous.isClosedEmbedding hinj).isEmbedding, ?_⟩
+  refine ⟨((absoluteGaloisGroupMap τ).continuous.isClosedEmbedding
+    τ.absoluteGaloisGroupMap_injective).isEmbedding, ?_⟩
   rw [← MonoidHom.coe_ofClass, ← MonoidHom.coe_range,
     τ.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableClosure hσ]
   exact isOpen_fixingSubgroup_fieldRange K _ σ

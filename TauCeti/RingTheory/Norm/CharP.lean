@@ -93,9 +93,9 @@ theorem Algebra.algebraMap_norm_of_isPurelyInseparable (K : Type*) {L : Type*} [
   have hdeg : finrank K K⟮x⟯ = ringExpChar K ^ n := by
     rw [adjoin.finrank hx, ← natDegree_map (algebraMap K L), hn, natDegree_pow, natDegree_X_sub_C,
       mul_one]
-  rw [_root_.Algebra.norm_eq_prod_roots L (by rw [hn]; exact (Splits.X_sub_C x).pow _), aroots_def,
-    hn, roots_pow, roots_X_sub_C, Multiset.prod_nsmul, Multiset.prod_singleton, ← pow_mul, ← hdeg,
-    finrank_mul_finrank]
+  rw [_root_.Algebra.norm_eq_prod_roots L (by rw [hn]; exact (Splits.X_sub_C x).pow _),
+    ← finrank_mul_finrank K K⟮x⟯ L, hdeg]
+  simp [aroots_def, hn, pow_mul, Multiset.prod_nsmul]
 
 end TauCeti
 
