@@ -27,8 +27,10 @@ the coinduced representation: it is `q σ(diag(π, 1)) + σ(diag(1, π))`.
 * `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL`: the formula above.
 * `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq`: with `q = s²` and the
   two values normalized by `s⁻¹` and `s`, the eigenvalue is `s (t₁ + t₂)`.
-* `Representation.sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq`: the value at `diag(π, 1)`
-  of the spherical function of the coinduced representation is `s (t₁ + t₂) / (q + 1)`.
+* `Representation.sphericalFunction_coindHeckeCharacter_diagGL`: the value at `diag(π, 1)` of the
+  spherical function of the coinduced representation is the eigenvalue divided by `q + 1`.
+* `Representation.sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq`: with the normalization
+  above, this value is `s (t₁ + t₂) / (q + 1)`.
 
 ## References
 
@@ -110,9 +112,30 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq
     mul_assoc, Units.mul_inv_cancel_left, mul_add]
 
 /-- **The first value of a spherical function of `GL₂`.** Let `ϖ R` be a maximal ideal, `π` the
-image of `ϖ` in `K`, and let `R ⧸ ϖ` have `q` elements. If `q = s²` in the field `A`,
-`σ(diag(π, 1)) = s⁻¹ t₁` and `σ(diag(1, π)) = s t₂`, then the spherical function of the coinduction
-of `σ` has the value `s (t₁ + t₂) / (q + 1)` at `diag(π, 1)`. -/
+image of `ϖ` in `K`, and let `R ⧸ ϖ` have `q` elements. The spherical function of the coinduction of
+`σ` has the value `(q σ(diag(π, 1)) + σ(diag(1, π))) / (q + 1)` at `diag(π, 1)`. If `q + 1` is zero
+in `A`, this value is `0`. -/
+theorem sphericalFunction_coindHeckeCharacter_diagGL {A : Type*} [Semifield A]
+    (σ : Representation A (upperTriangularGroup (Fin 2) K) A)
+    (hσ : ∀ b : upperTriangularGroup (Fin 2) K,
+      (b : GL (Fin 2) K) ∈ HeckeRing.GLn.integralGL R K (Fin 2) → σ b = 1)
+    [(Ideal.span {ϖ}).IsMaximal]
+    [FiniteStabilizerOrbits (GL (Fin 2) K)
+      (GL (Fin 2) K ⧸ HeckeRing.GLn.integralGL R K (Fin 2))]
+    (hπ : algebraMap R K ϖ = π) :
+    (σ.coindHeckeCharacter hBK hσ).sphericalFunction (GeneralLinearGroup.diagonal ![π, 1]) =
+      (Nat.card (R ⧸ Ideal.span {ϖ}) * σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 +
+        σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1) /
+          (Nat.card (R ⧸ Ideal.span {ϖ}) + 1) := by
+  have := (isCosetSystem_diagGL_upperTriangular_out (K := K) hπ).finite_of_isFiniteRelIndex
+  have : Finite (R ⧸ Ideal.span {ϖ}) := Finite.of_injective _ (Option.some_injective _)
+  rw [AlgHom.sphericalFunction_apply, coindHeckeCharacter_indicatorDoubleCoset_diagGL σ hBK hσ hπ,
+    relIndex_diagGL_two hπ, Nat.cast_add_one, div_eq_inv_mul]
+
+/-- **The first value of a spherical function of `GL₂` with half-modulus normalization.** Let `ϖ R`
+be a maximal ideal, `π` the image of `ϖ` in `K`, and let `R ⧸ ϖ` have `q` elements. If `q = s²` in
+the semifield `A`, `σ(diag(π, 1)) = s⁻¹ t₁` and `σ(diag(1, π)) = s t₂`, then the spherical function
+of the coinduction of `σ` has the value `s (t₁ + t₂) / (q + 1)` at `diag(π, 1)`. -/
 theorem sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq {A : Type*} [Semifield A]
     (σ : Representation A (upperTriangularGroup (Fin 2) K) A)
     (hσ : ∀ b : upperTriangularGroup (Fin 2) K,
@@ -126,10 +149,8 @@ theorem sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq {A : Type*} [Semif
     (h₂ : σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1 = s * t₂) :
     (σ.coindHeckeCharacter hBK hσ).sphericalFunction (GeneralLinearGroup.diagonal ![π, 1]) =
       s * (t₁ + t₂) / (Nat.card (R ⧸ Ideal.span {ϖ}) + 1) := by
-  have : Finite (R ⧸ Ideal.span {ϖ}) := Nat.finite_of_card_ne_zero fun h0 ↦
-    pow_ne_zero 2 s.ne_zero (by rw [← hq, h0, Nat.cast_zero])
-  rw [AlgHom.sphericalFunction_apply,
-    coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq σ hBK hσ hπ s t₁ t₂ hq h₁ h₂,
-    relIndex_diagGL_two hπ, Nat.cast_add_one, div_eq_inv_mul]
+  rw [sphericalFunction_coindHeckeCharacter_diagGL hBK σ hσ hπ,
+    ← coindHeckeCharacter_indicatorDoubleCoset_diagGL σ hBK hσ hπ,
+    coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq σ hBK hσ hπ s t₁ t₂ hq h₁ h₂]
 
 end Representation

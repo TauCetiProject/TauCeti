@@ -172,7 +172,7 @@ theorem map_eq_one_of_mem_upperUnitriangularGroup {R K m M : Type*} [CommRing R]
     φ b = 1 := by
   obtain ⟨t, ht⟩ := exists_diagGL_mul_mul_inv_mem_integralGL S hb
   let d := UpperTriangularGroup.diagonalHom (R := K) t
-  have h : d * b * d⁻¹ ∈ φ.ker := hφ _ (by simpa [d] using ht)
+  have h : d * b * d⁻¹ ∈ φ.ker := MonoidHom.mem_ker.2 (hφ _ (by simpa [d] using ht))
   simpa [mul_assoc] using φ.normal_ker.conj_mem _ h d⁻¹
 
 end HeckeRing.GLn

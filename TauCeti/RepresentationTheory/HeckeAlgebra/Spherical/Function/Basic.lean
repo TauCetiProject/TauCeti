@@ -165,11 +165,11 @@ theorem apply_eq_finsum_mul_sphericalFunction
   have hL (f : K.HeckeFunctionAlgebra A) :
       L f = ∑ᶠ q : G ⧸ K, f q.out * χ.sphericalFunction q.out := by
     simpa [L, π, v] using heckeOp_sphericalVector_apply (χ := χ) f 1
-  rw [← hL]
-  refine LinearMap.congr_fun (f := χ.toLinearMap) (g := L) (linearMap_ext fun g ↦ ?_) f
-  rw [AlgHom.toLinearMap_apply, ← relIndex_mul_sphericalFunction (hK g)]
-  simpa [L, π, v, sphericalVector_val] using
-    (Representation.doubleCosetOperator_coind_trivial_apply_one v.property g).symm
+  have hχ : χ.toLinearMap = L := linearMap_ext fun g ↦ by
+    rw [AlgHom.toLinearMap_apply, ← relIndex_mul_sphericalFunction (hK g)]
+    simpa [L, π, v, sphericalVector_val] using
+      (Representation.doubleCosetOperator_coind_trivial_apply_one v.property g).symm
+  rw [← hL, ← hχ, AlgHom.toLinearMap_apply]
 
 /-- A character of the Hecke algebra is determined by its spherical function. -/
 theorem sphericalFunction_injective
@@ -280,7 +280,7 @@ theorem HasSphericalCharacter.sphericalFunction_eq {k V : Type*} [Field k] [AddC
   funext g
   have := h.nontrivial
   obtain ⟨⟨v, hv⟩, hv0⟩ := exists_ne (0 : weightSpace (ρ.comp K.subtype) 1)
-  have hv0 : v ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
+  have hv0 : v ≠ 0 := by simpa using hv0
   have h1 := ((ρ.hasSphericalCharacter_iff K χ).1 h).2 (indicatorDoubleCoset K k g) v hv
   rw [heckeOp_indicatorDoubleCoset,
     ρ.doubleCosetOperator_apply_eq_sphericalFunction_smul K hK hρ g

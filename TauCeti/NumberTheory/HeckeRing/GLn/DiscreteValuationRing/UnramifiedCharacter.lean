@@ -54,8 +54,11 @@ theorem exists_apply_diagonalHom_zpow_eq (hϖ : Irreducible ϖ) (hπ : algebraMa
   have hv (x : Kˣ) : (v x : ℤᵐ⁰) = Ring.ordFrac R (x : K) := by simp [v]
   let L : (m → Kˣ) →* Multiplicative (m → ℤ) :=
     (MulEquiv.funMultiplicative m ℤ).symm.toMonoidHom.comp (v.compLeft m)
-  have hL {x : m → Kˣ} {a : m → ℤ} (h : ∀ i, v (x i) = .ofAdd (a i)) : L x = .ofAdd a :=
-    (MulEquiv.funMultiplicative m ℤ).symm_apply_eq.2 (funext h)
+  have hL {x : m → Kˣ} {a : m → ℤ} (h : ∀ i, v (x i) = .ofAdd (a i)) : L x = .ofAdd a := by
+    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_eq]
+    funext i
+    rw [MonoidHom.compLeft_apply, Function.comp_apply, h, MulEquiv.piMultiplicative_apply,
+      toAdd_ofAdd]
   refine ⟨ofLinearCharacter (ψ.comp (L.comp UpperTriangularGroup.diag)), fun b hb ↦ ?_, fun a ↦ ?_⟩
   · refine (ofLinearCharacter_apply_eq_one_iff _).2 ?_
     obtain ⟨g, hg⟩ := hb

@@ -63,13 +63,14 @@ theorem isSphericalFunction_sphericalFunction (hK : IsOpen (K : Set G)) (ν : Me
     let J : Subgroup K := (ConjAct.toConjAct y • K).subgroupOf K
     have hindex (g : G) : ((ConjAct.toConjAct g • K).relIndex K : 𝕜) ≠ 0 :=
       Nat.cast_ne_zero.2 Subgroup.IsFiniteRelIndex.relIndex_ne_zero
-    have : J.FiniteIndex := ⟨Subgroup.IsFiniteRelIndex.relIndex_ne_zero⟩
+    have : J.FiniteIndex := Subgroup.IsFiniteRelIndex.to_finiteIndex_subgroupOf
     have hJ : IsOpen (J : Set K) := by
-      refine IsOpen.preimage continuous_subtypeVal ?_
-      exact hK.smul (ConjAct.toConjAct y)
+      rw [Subgroup.coe_subgroupOf, Subgroup.coe_pointwise_smul, Subgroup.coe_subtype]
+      exact (hK.smul (ConjAct.toConjAct y)).preimage continuous_subtypeVal
     have hinv (k : K) (j : K) (hj : j ∈ J) :
         χ.sphericalFunction (x * (k * j : K) * y) = χ.sphericalFunction (x * k * y) := by
-      obtain ⟨l, hl, hlj⟩ := Subgroup.mem_subgroupOf.1 hj
+      obtain ⟨l, hl, hlj⟩ :=
+        (Subgroup.mem_smul_pointwise_iff_exists _ _ _).1 (Subgroup.mem_subgroupOf.1 hj)
       have hj' : x * (k * j : K) * y = x * k * y * l := by
         rw [Subgroup.coe_mul, ← hlj]
         simp [ConjAct.smul_def, mul_assoc]

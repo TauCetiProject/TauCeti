@@ -80,7 +80,8 @@ theorem HasSphericalCharacter.relIndex_smul_map_apply (h : π.HasSphericalCharac
     (ConjAct.toConjAct g • K).relIndex K • l (π g v) = χ (indicatorDoubleCoset K A g) • l v := by
   rw [← map_smul l, ← ((π.hasSphericalCharacter_iff K χ).1 h).2 _ v hv,
     heckeOp_indicatorDoubleCoset]
-  exact (π.map_doubleCosetOperator_apply l.toAddMonoidHom (fun k hk ↦ hl k hk _) hv).symm
+  simpa using (π.map_doubleCosetOperator_apply l.toAddMonoidHom (fun k hk ↦ by simp [hl k hk])
+    hv).symm
 
 /-- Uniqueness holds whenever the action of the coefficients on the fixed space is faithful. -/
 theorem HasSphericalCharacter.unique

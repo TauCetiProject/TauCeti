@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 
 /-!
